@@ -1,0 +1,13 @@
+ok   title (7 s played in 14 s) {} {"steps":206,"films":1}
+ok   first fight (47 s played in 30 s) {"weapon":"Tidepiercer","dug":0} {"steps":1423,"swings":19,"casts":11,"dodges":4,"roars":1,"metres":294}
+ok   first errand (66 s played in 2 s) {"level":3,"coins":63,"at":"13","left":16} {"steps":182,"jumps":1,"metres":27}
+       129s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 3 s) {"stone":15,"bought":"goods:chest","weapon":"Tidepiercer"} {"steps":197,"metres":32}
+ok   works (22 s played in 9 s) {"tree":"oak","chops":4,"wood":3,"dug":13,"built":5,"broken":5} {"steps":664,"metres":30}
+STOP watchtower (22 s played in 10 s) {} {"steps":675,"jumps":4,"metres":292}
+::warning title=The robot stopped at "watchtower" the first time (keys)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-18.1,86.9,-5.9],"health":"265/265","alive":true,"level":4,"coins":69,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   watchtower (16 s played in 15 s) {"metres":173,"seconds":6.6,"health":265} {"steps":477,"jumps":4,"metres":224}
+ok   powers (1304 s played in 37 s) {"casts":1,"lit":1,"blows":1,"grown":1,"greats":1,"burst":3,"felled":0} {"steps":3158,"casts":1,"jumps":1,"metres":216}
+       1327s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys, dice 1): 7 of 7 legs, 24 min of play in 1.8 min, "watchtower" at the second try
