@@ -1,0 +1,7 @@
+{
+ "wrong": [
+  "45 s with another app in front, and the page had to load again",
+  "went wrong in the page: console.error: The far forest has no pictures: TypeError: n.createBindGroupLayout is not a function. (In 'n.createBindGroupLayout({entries:i})', 'n.createBindGroupLayout' is undefined) @ createBindingsLayout@http://127.0.0.1:4223/assets/three.webgpu-DuCVJw5q.js:541:6013",
+  "went wrong in the page: error: TypeError: n.createBindGroupLayout is not a function. (In 'n.createBindGroupLayout({entries:i})', 'n.createBindGroupLayout' is undefined) @ createBindingsLayout@http://127.0.0.1:4223/assets/three.webgpu-DuCVJw5q.js:541:6013 (2 times)"
+ ]
+}
