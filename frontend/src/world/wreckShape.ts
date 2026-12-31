@@ -1,4 +1,4 @@
-import { clamp01, mix, smooth } from '../../../utils/maths.ts';
+import { clamp01, mix, smooth } from '../utils/maths.ts';
 // wreckShape.ts: the wreck's own numbers, which her model is built to (scripts/art/maps/) and her walls are solid by
 // (Wreck.tsx). She lies heeled over with her keel to the sea: x along her (bow at -x), -z the sea, +y up, y 0 the sand at her
 // middle. Her hull is first a ship standing upright: `a` across her (+ the side that is uppermost now), `b` up from the keel. Pure.

@@ -10,6 +10,8 @@ import { smoothstep } from '../utils/maths.ts';
 
 const linear = (h: string) => [1, 3, 5].map((i) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
 const CORALS = ['#FF5F7E', '#FF8A3C', '#C45BFF', '#FFD23C', '#FF6FD0', '#5CE0FF', '#8CFF7A'].map(linear);
+/** The corals' colour a share `k` of the way round them. */
+export const coralHue = (k: number): readonly number[] => CORALS[Math.floor(k * CORALS.length) % CORALS.length]!;
 const GREEN = [linear('#FFFFFF'), linear('#E8FFC0'), linear('#FFE9A0')], STARS = ['#FF7A3C', '#FF4F6A', '#B07CFF', '#FFC24A'].map(linear), ROCK = linear('#9FA79C');
 
 /** How warm the water is by the land's climate over it: 1 builds reefs, 0 grows kelp, and `murk` grows next to nothing. */
