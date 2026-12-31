@@ -1,0 +1,20 @@
+ok   title (7 s played in 15 s) {} {"steps":202,"films":1}
+ok   first fight (36 s played in 23 s) {"weapon":"Militia Sword","dug":0} {"steps":1093,"swings":21,"casts":14,"dodges":9,"roars":1,"metres":231}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.88 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (82 s played in 15 s) {"level":4,"coins":70,"at":"12","left":16} {"steps":665,"metres":83}
+       130s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 6 s) {"stone":15,"bought":"goods:chest","weapon":"Militia Sword"} {"steps":308,"metres":32}
+  ... powers, 45 s: 6508 steps, {"at":[3.8,52.9,0.8],"health":"235/235","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1385 s played in 80 s) {"casts":4,"lit":4,"blows":1,"grown":4,"greats":0,"burst":3,"felled":2} {"steps":5596,"casts":4,"falls":1,"metres":54}
+       1532s put away for 20 minutes in a fight, and all stood as it was left
+       1547s fell: {"at":[5.6,53,6.8],"health":"0/235","alive":false,"level":4,"coins":76,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 0.9 m","zombie 11.9 m"],"panel":[]}
+  the line cut 410 files, and 4 never came: /first-programs.bin, /fonts/alegreya-sans-500.woff2, /assets/block-texels-BKXaw9XF.bin, /fonts/alegreya-sans-700.woff2
+
+robot (phone, dice 1725, land 8231831717): 5 of 5 legs, 25 min of play in 2.3 min
