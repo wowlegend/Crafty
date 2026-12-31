@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { CARVED, DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.ts';
+import { CARVED, DEFAULT_WORLD_SEED, STACKED } from '../../src/world/worldSeed.ts';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore';
@@ -144,8 +144,8 @@ describe('block edits loaded before the world mounted reach the terrain worker w
     useGameStore.getState().setTerrainWorker(worker);
     expect(useGameStore.getState().terrainWorker).toBe(worker);
     expect(worker.postMessage, 'the published worker was never sent the edits loaded before it existed').toHaveBeenCalledTimes(1);
-    // The save holds no seed, so the world it loads is seed 12345, its mountains carved (world/worldSeed.js).
-    expect(worker.postMessage.mock.calls[0][0]).toEqual({ type: 'load_modifications', payload: { modifications: [EDIT], seed: DEFAULT_WORLD_SEED + CARVED, ring: useGameStore.getInitialState().ringAt, shut: [] } });
+    // The save holds no seed, so the world it loads is seed 12345, its mountains carved and rocks in its seas (world/worldSeed.js).
+    expect(worker.postMessage.mock.calls[0][0]).toEqual({ type: 'load_modifications', payload: { modifications: [EDIT], seed: DEFAULT_WORLD_SEED + CARVED + STACKED, ring: useGameStore.getInitialState().ringAt, shut: [] } });
     // A remount publishes again: the worker already holds these edits, so nothing is resent.
     const again = { postMessage: vi.fn() };
     useGameStore.getState().setTerrainWorker(null);
@@ -158,7 +158,7 @@ describe('block edits loaded before the world mounted reach the terrain worker w
     useGameStore.getState().setTerrainWorker(worker);
     expect(worker.postMessage, 'a publish with nothing pending sent something').not.toHaveBeenCalled();
     useGameStore.getState().loadWorldData(editedSave());
-    expect(worker.postMessage.mock.calls.map((c) => c[0])).toEqual([{ type: 'load_modifications', payload: { modifications: [EDIT], seed: DEFAULT_WORLD_SEED + CARVED, ring: useGameStore.getInitialState().ringAt, shut: [] } }]);
+    expect(worker.postMessage.mock.calls.map((c) => c[0])).toEqual([{ type: 'load_modifications', payload: { modifications: [EDIT], seed: DEFAULT_WORLD_SEED + CARVED + STACKED, ring: useGameStore.getInitialState().ringAt, shut: [] } }]);
     const next = { postMessage: vi.fn() };
     useGameStore.getState().setTerrainWorker(next);
     expect(next.postMessage).not.toHaveBeenCalled();

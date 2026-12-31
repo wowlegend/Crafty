@@ -51,9 +51,11 @@ function plan(a, b) {
     const y = stands(i * CELL, j * CELL);
     for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
       if (!di && !dj) continue;
-      // By its steeper half: a bank is no wider than that.
-      const x = (i + di) * CELL, z = (j + dj) * CELL, d = Math.hypot(di, dj) * CELL, mid = stands(x - (di * CELL) / 2, z - (dj * CELL) / 2), up = stands(x, z);
-      const sum = c + (d / 2) * (toll(mid - y, d / 2, wet(x, z)) + toll(up - mid, d / 2, wet(x, z))), k = key(i + di, j + dj);
+      // By its steeper half: a bank is no wider than that. But a rock that stands in the sea is (world/seaStacks.ts): there, by its steepest metre.
+      const x = (i + di) * CELL, z = (j + dj) * CELL, d = Math.hypot(di, dj) * CELL, swims = wet(x, z), parts = swims || wet(i * CELL, j * CELL) ? CELL : 2;
+      let sum = c, last = y;
+      for (let n = 1; n <= parts; n++) { const up = stands(Math.round((i + (di * n) / parts) * CELL), Math.round((j + (dj * n) / parts) * CELL)); sum += (d / parts) * toll(up - last, d / parts, swims); last = up; }
+      const k = key(i + di, j + dj);
       if (sum < (cost.get(k) ?? Infinity)) { cost.set(k, sum); back.set(k, [i, j]); push([sum + Math.hypot(i + di - bi, j + dj - bj) * CELL, i + di, j + dj, sum]); }
     }
   }

@@ -9,6 +9,7 @@ import { BEACH_BAND_TOP, SEA_LEVEL } from './oceanProfile.ts';
 import { hearthDistance } from './homeAnchor.ts';
 import { treelessAt } from './treeless.ts';
 import { CHUNK_SIZE, chunkOf } from './chunkLayout.ts';
+import { onStack } from './seaStacks.ts';
 import type { Flora } from './biomeTable.ts';
 import type { PlantedKind } from './treeKinds.ts';
 import type { ColumnHash, Noise } from './worldNoise.ts';
@@ -26,7 +27,11 @@ const ROOM: Readonly<{ great: number } & Partial<Record<TreeKind, number>>> = { 
 export const ROOM_MOST = 3;
 /** Rise over the four metres round a trunk that nothing grows on. */
 const STEEP = 3.4;
+/** The same on a rock in the sea: there one clings to a ledge. */
+const CLINGS = 8;
 
+/** The heart of a wood: what stands on a rock in the sea (seaStacks.ts), where no axe has been. */
+const HEART = 0.7;
 /** How wooded the land is here, about -1 to 1: broad woods, their hearts and clearings. */
 export function woodland(noise2D: Noise, x: number, z: number) {
   return noise2D(x * 0.013 + 311.7, z * 0.013 - 94.2) * 0.7 + noise2D(x * 0.045 - 41.3, z * 0.045 + 77.9) * 0.42;
@@ -84,9 +89,9 @@ function woodOf(block: number, flora: Flora, surfaceY: number): Wood | null {
 
 /** The chance that a column roots a tree, before neighbours thin it: for a reader that wants a wood's density and not
  *  its trees (world/farLevels.js). `block` is the column's top block, `flora` its biome's. */
-export function woodDensity(noise2D: Noise, block: number, flora: Flora, surfaceY: number, x: number, z: number) {
+export function woodDensity(noise2D: Noise, block: number, flora: Flora, surfaceY: number, x: number, z: number, continent = 0) {
   const wood = woodOf(block, flora, surfaceY);
-  return wood ? wood.density(woodland(noise2D, x, z)) : 0;
+  return !wood ? 0 : onStack(continent) ? DENSEST : wood.density(woodland(noise2D, x, z));
 }
 
 /** How far the ground climbs over the four metres round (x, z). */
@@ -186,14 +191,14 @@ export function plantChunk({ noise2D, hash, cx, cz, surfaceAt, clear = treelessA
     if (aboveTreeLine(y, s.n)) continue; // nothing grows above the tree line (world/columnSurface.ts)
     const wood = woodOf(block, s.biome.flora, y);
     if (!wood) continue;
-    const w = woodland(noise2D, x, z);
-    if (h >= wood.density(w)) continue;
+    const lofty = onStack(s.continent), w = lofty ? HEART : woodland(noise2D, x, z);
+    if (!lofty && h >= wood.density(w)) continue;
     let kind = wood.kind(hash(x, z, 7), w, noise2D(x * 0.0085 + 77.1, z * 0.0085 + 12.4));
     if (kind === 'stool' && y <= SEA_LEVEL + 1) kind = 'bigcap'; // a low one would lie under water: there stands a tall one
     // Of two too close together, the one with the lower draw stands: each column decides alone, so chunks agree.
-    const room = ROOM[kind] ?? ROOM_MOST;
+    const room = lofty ? 2 : ROOM[kind] ?? ROOM_MOST;
     if (crowded(hash, x, z, h, room)) continue;
-    if (groundRise(noise2D, x, z) > STEEP || clear(noise2D, x, z)) continue;
+    if (groundRise(noise2D, x, z) > (lofty ? CLINGS : STEEP) || clear(noise2D, x, z)) continue;
     out.push({ kind, x, z, seed: treeSeed(hash, x, z) });
   }
   return out;

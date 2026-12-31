@@ -33,9 +33,10 @@ export function chestFloor(x: number, z: number, top: number | null | undefined)
   return top - land > HANGS_M ? land : top;
 }
 
-/** Whether nobody could stand beside one there: on the bed of the sea or of a river, or in a tree's crown (`land` is what the tree grows on). A column
+/** Whether nobody could stand beside one there: on the bed of the sea or of a river, on a rock that stands in the sea, or in a tree's crown (`land` is what the tree grows on). A column
  *  whose ground is still to come answers for the water alone. */
 export function outOfReach(x: number, z: number, top: number | null | undefined, land: number | null | undefined): boolean {
   if (typeof top === 'number' && typeof land === 'number' && top - land > CROWN_M) return true;
-  return !(typeof top === 'number' && top >= SEA_LEVEL) && surfaceBlockUnderfoot(x, z).isWater;
+  const { isWater, stack } = surfaceBlockUnderfoot(x, z);
+  return stack || (isWater && !(typeof top === 'number' && top >= SEA_LEVEL));
 }
