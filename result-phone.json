@@ -1,0 +1,119 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.93,
+   "real": 14.084400000000024,
+   "did": {
+    "steps": 210,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Tidepiercer",
+    "dug": 0
+   },
+   "game": 23.991,
+   "real": 26.382900000000024,
+   "did": {
+    "steps": 727,
+    "swings": 21,
+    "casts": 8,
+    "dodges": 2,
+    "roars": 1,
+    "metres": 176
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 6,
+      "crowd": 6,
+      "run": {
+       "page": 315,
+       "card": 401,
+       "cardMost": 412,
+       "models": 58
+      },
+      "dawn": {
+       "page": 320,
+       "card": 412,
+       "cardMost": 413,
+       "models": 60
+      }
+     },
+     {
+      "minutes": 13,
+      "crowd": 10,
+      "run": {
+       "page": 356,
+       "card": 464,
+       "cardMost": 465,
+       "models": 77
+      },
+      "dawn": {
+       "page": 345,
+       "card": 476,
+       "cardMost": 480,
+       "models": 80
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 4,
+      "run": {
+       "page": 354,
+       "card": 479,
+       "cardMost": 488,
+       "models": 81
+      },
+      "dawn": {
+       "page": 361,
+       "card": 493,
+       "cardMost": 493,
+       "models": 83
+      }
+     }
+    ],
+    "most": 493,
+    "mobs": 16
+   },
+   "game": 1460.778,
+   "real": 588.3299,
+   "did": {
+    "steps": 44266,
+    "swings": 940,
+    "casts": 175,
+    "dodges": 182,
+    "heavies": 19,
+    "roars": 10,
+    "jumps": 157,
+    "drinks": 2,
+    "films": 4,
+    "metres": 8744
+   },
+   "said": [
+    "758s walking to corner 6 (117, -197) took over 150 s | {\"at\":[73.6,36.6,-226.5],\"health\":\"271/320\",\"alive\":true,\"level\":7,\"co"
+   ]
+  }
+ ],
+ "turned": []
+}
