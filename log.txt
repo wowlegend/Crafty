@@ -1,0 +1,23 @@
+ok   title (6 s played in 16 s) {} {"steps":193,"films":1}
+ok   first fight (30 s played in 19 s) {"weapon":"Militia Sword","dug":0} {"steps":895,"swings":16,"casts":6,"dodges":2,"roars":1,"metres":172}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (82 s played in 17 s) {"level":4,"coins":64,"at":"12","left":16} {"steps":680,"jumps":1,"metres":84}
+       120s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 7 s) {"stone":15,"bought":"goods:chest","weapon":"Militia Sword"} {"steps":308,"metres":32}
+ok   works (22 s played in 11 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":5} {"steps":652,"metres":28}
+STOP watchtower (21 s played in 12 s) {} {"steps":641,"jumps":3,"metres":289}
+::warning title=The robot stopped at "watchtower" the first time (touch)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-23.6,90.8,18.5],"health":"235/235","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   watchtower (12 s played in 10 s) {"metres":116,"seconds":4.7,"health":235} {"steps":373,"jumps":1,"metres":161}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+  ... powers, 45 s: 4544 steps, {"at":[-0.6,53,0.6],"health":"235/235","alive":true,"level":4,"coins":70,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1.6 m","zombie 3.2 m","zombie 4.7 m"],"panel":[]}
+ok   powers (1328 s played in 45 s) {"casts":2,"lit":2,"blows":1,"grown":1,"greats":0,"burst":1,"felled":1} {"steps":3878,"casts":2,"jumps":1,"falls":1,"metres":178}
+       1336s put away for 20 minutes in a fight, and all stood as it was left
+       1347s fell: {"at":[1.7,52.9,0.5],"health":"0/235","alive":false,"level":4,"coins":70,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 2 m","zombie 2 m","zombie 3.8 m","zombie 4.6 m"],"panel":[]}
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 2.1 min, "watchtower" at the second try
