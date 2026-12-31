@@ -28,7 +28,7 @@ const bearingFrom = (c, p) => deg(Math.atan2(p.x - c.x, -(p.z - c.z)));
 const apart = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const HOME = { x: 0, z: 0 };
 
-function world({ night = 1, away, refuse = () => false, landScore = () => 3, day = [], players = [{ x: 0, z: 0 }], worldBlocks = new Map(), flameDrain, seed = 42, health = null, lord } = {}) {
+function world({ night = 1, away, refuse = () => false, landScore = () => 3, day = [], players = [{ x: 0, z: 0 }], worldBlocks = new Map(), flameDrain, seed = 42, health = null, lord, lightNear } = {}) {
   let roll = 7;
   const state = { nightCount: night, isDay: false, gameTime: HALF_CYCLE_UNITS, worldSeed: seed, siege: null, hearthLit: true, hearthFlame: 1, lanterns: [],
     worldBlocks, notes: [], addNotification: (m) => state.notes.push(m), rushes: 0, startDawnRush: () => { state.rushes += 1; } };
@@ -57,7 +57,7 @@ function world({ night = 1, away, refuse = () => false, landScore = () => 3, day
     landScore,
     emit: (name, ...args) => sent.push([name, ...args]),
     lend: (n) => lends.push([n, state.siege.wave]),
-    lord,
+    lord, lightNear,
   });
   const w = {
     director, state, mobs, sent, lends, flames, players,
@@ -652,13 +652,13 @@ describe('the Hearth\'s flame', () => {
     return { w, e };
   };
 
-  it('goes out in 36 s under one marcher, told in quarters, with a line; the next marchers find nothing to go for', () => {
+  it('goes out in 36 s under one marcher, told in quarters; the next marchers find nothing to go for', () => {
     const { w } = atFire({ night: 1 });
     w.run(34);
     expect(w.state.hearthFlame).toBeGreaterThan(0);
     w.run(4);
     expect(w.flames.slice(0, 4)).toEqual([0.75, 0.5, 0.25, 0]);
-    expect(w.state.notes).toEqual(['notice.hearthDoused']);
+    expect(w.state.notes, 'that it went out is said by night/fireWatch.ts').toEqual([]);
     w.run(1);
     expect(w.standing().every((e) => e.hunts)).toBe(true);
   });
@@ -763,6 +763,20 @@ describe('a night with a lord', () => {
     w.kill(half);
     expect(w.state.siege.broken).toBe(true);
     expect(w.state.rushes).toBe(1);
+  });
+
+  it('when it puts the fire out and a shrine has a light for it, the night waits for that, and not for ever', () => {
+    for (const brought of [true, false]) {
+      const lord = lordOf(), w = world({ lord, lightNear: () => true });
+      lord.late = true;
+      w.run(FIRST_WAVE_S + 20);
+      w.state.hearthFlame = 0; lord.door.lose(true);
+      w.run(60);
+      expect([w.state.siege.broken, w.state.rushes]).toEqual([true, 0]);
+      if (brought) w.state.hearthFlame = 1;
+      w.run(brought ? 2 : 160);
+      expect(w.state.rushes).toBe(1);
+    }
   });
 
   it('when it wins the night ends too', () => {

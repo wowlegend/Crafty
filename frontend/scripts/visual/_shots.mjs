@@ -161,7 +161,7 @@ const fighting = ({ S, ms }) => {
 };
 /** A whole fight on the path below the village, from behind the hero, played by one who knows it (`dueller`): who comes, and when. */
 const battle = async ({ S, store, use, clock }) => {
-  const [{ mobsQuery, ecs }, { playerFight, onBlow }] = await Promise.all(['/src/ecs/world.ts', '/src/fight/playerFight.ts'].map(use));
+  const [{ mobsQuery, ecs }, { playerFight }, { onBlow }] = await Promise.all(['/src/ecs/world.ts', '/src/fight/playerFight.ts', '/src/fight/strike.ts'].map(use));
   for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
   store.setState((s) => ({ ambientGroups: { place: () => null }, _spawnTime: 0, level: 5, equipment: { ...s.equipment, weapon: 'Iron Sword' }, maxHealth: 240, playerHealth: 240, mana: s.maxMana }));
   const at = { x: -26, z: 44 }, rb = S().playerRigidBodyRef.current;
@@ -498,6 +498,44 @@ const palling = ({ S, store, ms }) => {
   if (newt && ms > 25000) { look(newt.position, 3); newt.creatureWins = 10; }
 };
 
+/** The last fire goes out: the village goes dark from it outward; a light is taken at the nearest shrine and carried home through who comes for it. */
+const dark = async ({ S, store, use }) => {
+  const [{ mobsQuery, ecs }, { nearestShrine }, { HEARTH_BRAZIER, HEARTH_Y }] = await Promise.all(['/src/ecs/world.ts', '/src/world/shrines.ts', '/src/world/homeAnchor.ts'].map(use));
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
+  const s = nearestShrine(0, 0, 40);
+  store.setState({ level: 14, controlsSeen: true, controlsCardDone: true, hearthLit: true, hearthFlame: 1, isDay: false, siege: null, litShrines: [`${s.cx}_${s.cz}`] });
+  const cam = S().gameCamera; cam.rotation.order = 'YXZ';
+  window.__dark = { shrine: s, fire: { ...HEARTH_BRAZIER, y: HEARTH_Y }, mobs: mobsQuery, keys: new Set(), step: 0 };
+  const rb = S().playerRigidBodyRef.current; rb.setTranslation({ x: HEARTH_BRAZIER.x + 2.2, y: HEARTH_Y + 1.6, z: HEARTH_BRAZIER.z + 5.6 }, true); rb.setLinvel?.({ x: 0, y: 0, z: 0 }, true);
+  cam.rotation.set(0, 0.37, 0);
+  window.__film.told = () => JSON.stringify({ at: rb.translation(), flame: S().hearthFlame, carried: S().lightCarried, step: window.__dark.step, day: S().isDay });
+};
+const darkening = ({ S, store, ms }) => {
+  const C = window.__dark, cam = S().gameCamera, rb = S().playerRigidBodyRef.current, p = rb.translation();
+  const key = (code, on) => { if (on === C.keys.has(code)) return; if (on) C.keys.add(code); else C.keys.delete(code); document.body.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code, bubbles: true })); };
+  const dt = Math.min(0.1, Math.max(0, ms - (C.ms ?? 0)) / 1000); C.ms = ms;
+  if (ms < 1) return;
+  const look = (to, k = 2, pitch = -0.04) => { const off = Math.atan2(-(to.x - p.x), -(to.z - p.z)) - cam.rotation.y; cam.rotation.y += Math.atan2(Math.sin(off), Math.cos(off)) * Math.min(1, dt * k); cam.rotation.x += (pitch - cam.rotation.x) * Math.min(1, dt * k); };
+  const stand = (x, y, z, to) => { rb.setTranslation({ x, y, z }, true); rb.setLinvel?.({ x: 0, y: 0, z: 0 }, true); cam.rotation.set(-0.04, Math.atan2(-(to.x - x), -(to.z - z)), 0); };
+  store.setState({ playerHealth: S().maxHealth });
+  const once = (n, act) => { if (C.step < n) { C.step = n; act(); } };
+  if (ms < 10500) { look(C.fire, 2, 0.02); if (ms > 2600) once(1, () => store.setState({ hearthFlame: 0 })); return; }
+  const s = C.shrine;
+  if (ms < 18500) {
+    once(2, () => stand(s.worldX + 1, s.surfaceY + 2.2, s.worldZ + 11.5, { x: s.worldX, z: s.worldZ }));
+    look({ x: s.worldX, z: s.worldZ }); key('KeyW', ms > 13200 && Math.hypot(p.x - s.worldX, p.z - s.worldZ) > 7.6);
+    key('KeyG', ms > 15200 && ms < 15500);
+    if (ms > 16600) look({ x: p.x * 2 - s.worldX - 9, z: p.z * 2 - s.worldZ }, 2.4);
+    return;
+  }
+  once(3, () => {
+    key('KeyG', false); store.setState({ lightCarried: true });
+    stand(C.fire.x + 0.6, C.fire.y + 1.6, C.fire.z + 27, C.fire);
+    for (const [x, z] of [[-6, 21], [6.5, 17], [-7, 12], [8, 9], [-4, -7]]) S().spawnMob(C.fire.x + x, C.fire.z + z, 'zombie');
+  });
+  look(C.fire); key('ShiftLeft', ms > 20600); key('KeyW', ms > 20600 && S().lightCarried && Math.hypot(p.x - C.fire.x, p.z - C.fire.z) > 3);
+};
+
 export const SHOTS = {
   ...TRAILER,
   ...Object.fromEntries(['t-horde', 't-horde-tall'].map((k) => [k, { ...TRAILER[k], ready: horde, each: nearing }])),
@@ -519,6 +557,7 @@ export const SHOTS = {
   carp: { size: [1280, 720], at: 0.1, weather: 'fair', seconds: 14.2, keep: [[3.2, 6.6], [7.1, 9.2], [9.7, 14.2]], ready: carp, each: leaper, begin: () => {}, wait: 6000 },
   isle: { size: [1280, 720], at: 0.42, weather: 'fair', seconds: 34, ready: isle, each: rider, begin: () => {}, wait: 4000 },
   pals: { size: [1280, 720], at: 0.1, weather: 'fair', seconds: 34, ready: pals, each: palling, begin: () => {}, wait: 4000 },
+  dark: { size: [1280, 720], at: 0.72, weather: 'clear', seconds: 33, keep: [[1, 9.4], [13, 18.4], [20.4, 32]], ready: dark, each: darkening, begin: () => {}, wait: 6000 },
   mine: { size: [1280, 720], at: 0.17, weather: 'clear', seconds: 60, ready: mine, each: mining, begin: () => {}, wait: 12000 },
   giant: { size: [1280, 640], at: 0.1, weather: 'fair', seconds: 7.2, loop: 0.8, where: island, begin: wake, wait: 1500,
     camera: (t, p) => ({ eye: inPlace(p, [13 - ease(t) * 3, 2.4 + ease(t) * 0.6, 72 - ease(t) * 5]), look: inPlace(p, [0, 9 + ease(t * 1.4) * 7.5, 0]), fov: 63 }) },

@@ -49,6 +49,10 @@ const surround = (p, want, tough = false) => p.page.evaluate(({ n, hard }) => {
 const keepUp = (p) => p.page.evaluate(() => { window.__ppKeep ??= setInterval(() => { const s = window.useGameStore.getState(); window.useGameStore.setState({ playerHealth: s.maxHealth, mana: s.maxMana ?? s.mana }); }, 100); });
 const letGo = (p) => p.page.evaluate(() => { clearInterval(window.__ppKeep); window.__ppKeep = undefined; window.__craftyLookbook.clearHostiles({ radius: 300 }); window.__craftyLookbook.setCycle(0.2); });
 
+/** Every element open, since a new player has fire alone and a press of another's key is refused; and the player's own book back. */
+export const openBook = (p) => p.page.evaluate(() => { const { runeBook } = window.useGameStore.getState(); window.__ppBook = runeBook; if (runeBook) window.useGameStore.setState({ runeBook: { ...runeBook, open: ['fire', 'frost', 'storm', 'void'] } }); });
+export const ownBook = (p) => p.page.evaluate(() => { if (window.__ppBook) window.useGameStore.setState({ runeBook: window.__ppBook }); });
+
 /** Where the player looks when a spell is for whoever is nearest. */
 const aim = (p) => p.page.evaluate(() => {
   const l = window.__craftyLookbook, b = window.useGameStore.getState().playerRigidBodyRef.current.translation();
@@ -111,8 +115,7 @@ export const SCENES = {
       await delay(1500);
       const spawned = await surround(p, STORM_MOBS, true);
       if (!spawned) throw new CouldNotMeasure('no hostile could be stood round the player');
-      // A new player has fire alone: the storm comes at level 3.
-      await p.page.evaluate(() => { const { runeBook } = window.useGameStore.getState(); window.__ppBook = runeBook; if (runeBook) window.useGameStore.setState({ runeBook: { ...runeBook, open: ['fire', 'frost', 'storm', 'void'] } }); });
+      await openBook(p);
       await keepUp(p);
       await this.act(p);
       // Mana is spent by a cast alone, and keepUp gives it back ten times a second: read it across one press.
@@ -138,7 +141,7 @@ export const SCENES = {
       await delay(340);
     },
     async leave(p) {
-      await p.page.evaluate(() => { if (window.__ppBook) window.useGameStore.setState({ runeBook: window.__ppBook }); });
+      await ownBook(p);
       await letGo(p);
     },
   },

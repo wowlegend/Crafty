@@ -27,6 +27,7 @@ def save(a, path, **over):
         im.save(path, quality=q, method=6)
         if os.path.getsize(path) <= LIMIT:
             return print(path, im.size, 'quality', q, os.path.getsize(path))
+    raise SystemExit(f'{path} is over {LIMIT} bytes at every quality')
 
 
 if __name__ == '__main__':

@@ -1,9 +1,9 @@
 """Make the game's packs of recorded moves: python3 make.py [husk sword ...], or with none all of moves/.
 
-fetch.py gets the recordings first. Each move is cut from one (moves/<name>.py says which frames, and when in the move each comes), fitted
-to the body's own skeleton (wear.py), stood on its feet, and packed (pack.py) into src/motion/packs/<body>.bin, which
-src/motion/recordings.ts gives to its model. --table DIR also writes <body>.moves.json there: each blow's times, the path of its edge and how
-far it steps, which is what a blow's timing and reach are tuned by.
+fetch.py gets the recordings first, and dog.py makes those of the beasts. Each move is cut from one (moves/<name>.py says which frames, and
+when in the move each comes), fitted to the body's own skeleton (wear.py), stood on its feet, and packed (pack.py) into
+src/motion/packs/<body>.bin, which src/motion/recordings.ts gives to its model. --table DIR also writes <body>.moves.json there: each blow's
+times, the path of its edge and how far it steps, which is what a blow's timing and reach are tuned by.
 """
 import argparse
 import importlib

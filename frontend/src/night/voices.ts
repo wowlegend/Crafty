@@ -27,7 +27,7 @@ const WINDUP_VOICE_OF_TYPE: Readonly<Record<string, NightVoice>> = {
 // Each voice's length in seconds: the makers read it, and the cap counts a voice as sounding for this long.
 const SECONDS = Object.freeze({
   windupHusk: 0.42, windupSkitterling: 0.3, windupDuskhound: 0.4, windupSpider: 0.36, windupMossBrute: 0.5,
-  windupBowDraw: 0.4, kindleFlare: 1.2, waveCall: 1.1, dawnSwell: 2.4,
+  windupBowDraw: 0.4, kindleFlare: 1.2, fireDies: 2.6, waveCall: 1.1, dawnSwell: 2.4,
   bloodHorn: 4.4, lordRoar: 1.9, crateThud: 0.7, coin: 0.34,
 });
 type BloodVoice = 'bloodHorn' | 'lordRoar' | 'crateThud' | 'coin';
@@ -86,6 +86,12 @@ export const NIGHT_VOICES: Readonly<Record<NightVoice, Maker>> = {
     const crackle = Math.random() < 0.004 ? noise() * 0.8 : 0;
     return rush + glow + crackle;
   }),
+  // The last fire goes out: its breath is drawn in and down, and what is left is one low stroke with nothing after it.
+  fireDies: (ctx) => { const soft = lowpass(ctx.sampleRate); return synth(ctx, SECONDS.fireDies, (t, k, turn) => {
+    const breath = soft(noise(), 0.35 * Math.exp(-t * 2.4) + 0.012) * Math.min(t * 6, 1) * Math.exp(-Math.max(0, t - 0.5) * 3.2) * 1.5;
+    const tn = Math.max(0, t - 0.62), ph = turn(tn > 0 ? 44 + 34 * Math.exp(-tn * 9) : 78);
+    return breath + (tn > 0 ? Math.sin(ph) * Math.min(tn * 60, 1) * Math.exp(-tn * 2.1) * 0.85 : 0) * (1 - k * k);
+  }); },
   // A wave rising: two short blasts on a low horn, the second a fourth higher.
   waveCall: (ctx) => synth(ctx, SECONDS.waveCall, (t, _k, turn) => {
     const second = t >= 0.5;

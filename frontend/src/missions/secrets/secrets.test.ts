@@ -226,6 +226,19 @@ it('tells a story that begins with Old Pike, turns at the owl and ends with him'
   expect([state.spineCard.mode, state.coins > had, secrets.tales.leads(), secrets.tales.talk('guide')]).toEqual(['done', true, null, false]);
 });
 
+it('speaks, once each, of the night the fire went out, on the day after and while it burns again', () => {
+  Object.assign(state, { missions: { bell: { done: true } }, isDay: true, nightCount: 4, fireOutOn: 4, hearthFlame: 0 });
+  stand({ x: 0, z: 0 });
+  secrets.tales.talk('smith');
+  expect(state.spineCard?.mode).not.toBe('dark');
+  state.hearthFlame = 1;
+  expect([secrets.tales.talk('smith'), state.spineCard.mode, secrets.tales.talk('guide'), state.spineCard.mode]).toEqual([true, 'dark', true, 'dark']);
+  secrets.tales.talk('smith');
+  expect(state.missions.tales.dark).toEqual({ smith: true, guide: true });
+  secrets.tales.talk('guide');
+  expect(state.spineCard.mode).toBe('offer');
+});
+
 it('looks the land over once for a story that waits to be heard, and not at every tick', () => {
   state.missions = { bell: { done: true } };
   stand({ x: 0, z: 0 }); far.looks = 0; run(10000);

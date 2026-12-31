@@ -1,6 +1,7 @@
 // run.ts: the lords of the dark in the running game. The world's leader settles who comes (rules.ts) at the dawn before, stands it up as the night's
 // last wave (night/siegeRun.ts NightLord), with its lamps and its halves, and says when it has won or fallen; every browser counts how its own
 // player fights, steps the fight (fight.ts), and pays its own player. What a world has of them is the store's `lords`, shared and saved.
+import { darkHour } from '../../game/fireOut.ts';
 import { Color } from 'three';
 import type { Ally, Mob } from '../../ecs/entity.ts';
 import type { GameState } from '../../store/gameState.ts';
@@ -111,7 +112,7 @@ export function installLords(): NightLord {
     },
     holdsDawn() {
       const s = get();
-      return !s.isDay && !s.dawnRush && !!s.siege && !s.siege.broken && nightShare(s) > HOLDS_AT && worldNow() - struckAt < WAITS_MS && lordsUp().length > 0;
+      return darkHour(s) || !s.isDay && !s.dawnRush && !!s.siege && !s.siege.broken && nightShare(s) > HOLDS_AT && worldNow() - struckAt < WAITS_MS && lordsUp().length > 0;
     },
     edge(e, look) {
       const n = naturesOf(e)[0];
@@ -137,7 +138,7 @@ export function installLords(): NightLord {
     for (const k of Object.keys(count)) delete count[k as Lean];
     for (const e of [...lordsUp(), ...lampsUp()]) { e.missionLost = true; retireMob(e); }
     fought.clear();
-    door?.lose();
+    door?.lose(how === 'fire');
   };
 
   /** Its fall, on every browser, as the stone goes up in the book. */

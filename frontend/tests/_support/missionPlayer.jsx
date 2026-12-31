@@ -35,8 +35,9 @@ const { toWorld, toLocal, siteYaw } = await import('../../src/missions/sites.ts'
  * @param {{ id: string, start: number[], middle: number[], doorsOf: (record: object) => Array }} o the mission, where the
  *   player starts and the middle of the ground to load (local x, h, z), and the scene's colliders for a record, each
  *   [name, whether it stands, half extents, centre, and its turn about y if it has one]
+ * @param {readonly (readonly [number[], number[], number[]])[]} [o.solids] what stands there for good: half extents, centre, and its turns about x, y and z
  */
-export function makeMissionPlayer(h, { id, start, middle, doorsOf }) {
+export function makeMissionPlayer(h, { id, start, middle, doorsOf, solids = [] }) {
   const S = () => useGameStore.getState();
   let io, site, missions, mobs = [], nowSpy, unwatch;
   const hurts = [];
@@ -170,6 +171,10 @@ export function makeMissionPlayer(h, { id, start, middle, doorsOf }) {
     const m = at(...(typeof middle === 'function' ? middle(site) : middle));
     load(m.x, m.z, 3);
     mountMeshes();
+    for (const [half, centre, turn] of solids) {
+      const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, siteYaw(site), 0)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn))), c = at(...centre);
+      h.world.createCollider(RAPIER.ColliderDesc.cuboid(...half).setTranslation(c.x, c.y, c.z).setRotation(q));
+    }
     const from = at(...(typeof start === 'function' ? start(site) : start));
     h.body = h.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(from.x, from.y, from.z));
     h.world.createCollider(RAPIER.ColliderDesc.capsule(0.5, 0.4), h.body);

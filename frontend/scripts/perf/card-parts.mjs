@@ -9,7 +9,7 @@
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { delay, launch, openPlay, serveBuild, settle } from './_page.mjs';
-import { SCENES as TIMED } from './_scenes.mjs';
+import { SCENES as TIMED, openBook, ownBook } from './_scenes.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; }, list = (k, d) => arg(k, d).split(',');
 const software = process.argv.includes('--software');
@@ -206,9 +206,9 @@ async function on({ share, grass = 'thick', frames = 30 }) {
 }
 /** And the crowd of the night by day, with powers thrown into it. */
 const SCENES = { ...TIMED, fight: {
-  async enter(p) { const made = await TIMED.night.enter(p); await p.page.evaluate(() => { window.__craftyLookbook.setCycle(0.2); }); await delay(1500); return made; },
+  async enter(p) { const made = await TIMED.night.enter(p); await openBook(p); await p.page.evaluate(() => { window.__craftyLookbook.setCycle(0.2); }); await delay(1500); return made; },
   async act(p) { for (const key of ['Digit3', 'Digit1', 'Digit2']) { await p.page.keyboard.press(key, { delay: 60 }); await delay(250); } },
-  leave: (p) => TIMED.night.leave(p),
+  async leave(p) { await ownBook(p); await TIMED.night.leave(p); },
 } };
 /** The missions' far scenes come a while after the world is seen, and among them the Rift over the start: until then a frame is short of them. */
 async function here(p, id = 'rift') {
