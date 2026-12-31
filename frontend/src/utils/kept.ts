@@ -8,6 +8,9 @@ const MOST = 4;
 const STORE = 'kept', USED = 'used';
 
 const asked = <T>(r: IDBRequest<T>) => new Promise<T>((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+/** Whoever has had no answer by then does without it: a browser has been known to leave a store shut for good. */
+const LATE_MS = 2000;
+const soon = <T>(answer: Promise<T>, without: T) => Promise.race([answer, new Promise<T>((late) => { setTimeout(late, LATE_MS, without); })]);
 let opened: Promise<IDBDatabase | null> | undefined;
 const open = () => (opened ??= (async () => {
   try {
@@ -34,28 +37,23 @@ export function shelf(kind: string, script: string, name: string, most = 100): S
   if (!HASHED.test(script)) return NOTHING;
   const version = script.slice(script.lastIndexOf('/') + 1), mine = `${version} ${name}`;
   const within = (which: string) => IDBKeyRange.bound([kind, which], [kind, which, []]);
-  const at = async (work: (s: IDBObjectStore) => Promise<void> | void) => {
-    const db = await open();
-    if (!db) return;
-    const t = db.transaction(STORE, 'readwrite', { durability: 'relaxed' });
-    try { await work(t.objectStore(STORE)); } catch { /* full, or shut: it is made again next time */ }
+  /** What `work` answers of the store, or nothing: full, shut or late, all is made again. */
+  const at = async <T>(mode: IDBTransactionMode, work: (s: IDBObjectStore) => Promise<T> | T): Promise<T | undefined> => {
+    try { return await soon(open().then((db) => db ? work(db.transaction(STORE, mode, { durability: 'relaxed' }).objectStore(STORE)) : undefined), undefined); } catch { return undefined; }
   };
+  const used = () => { void at('readwrite', (s) => { s.put(Date.now(), [USED, kind, mine]); }); };
   return {
     async all() {
-      const found = new Map<string, unknown>();
-      await at(async (s) => {
-        const [keys, things] = await Promise.all([asked(s.getAllKeys(within(mine))), asked(s.getAll(within(mine)))]);
-        keys.forEach((key, i) => found.set((key as string[])[2]!, things[i]));
-        if (keys.length) s.put(Date.now(), [USED, kind, mine]);
-      });
-      return found;
+      const [keys, things] = await at('readonly', (s) => Promise.all([asked(s.getAllKeys(within(mine))), asked(s.getAll(within(mine)))])) ?? [[], []];
+      if (keys.length) used();
+      return new Map(keys.map((key, i) => [(key as string[])[2]!, things[i]]));
     },
     async one(key) {
-      let found: unknown;
-      await at(async (s) => { found = await asked(s.get([kind, mine, key])); if (found !== undefined) s.put(Date.now(), [USED, kind, mine]); });
+      const found = await at('readonly', (s) => asked(s.get([kind, mine, key])));
+      if (found !== undefined) used();
       return found;
     },
-    put: (things) => at((s) => {
+    put: (things) => at('readwrite', (s) => {
       const range = IDBKeyRange.bound([USED, kind], [USED, kind, []]);
       for (const [key, thing] of things) s.put(thing, [kind, mine, key]);
       s.put(Date.now(), [USED, kind, mine]);
