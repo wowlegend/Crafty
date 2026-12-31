@@ -1,0 +1,8 @@
+ok   saves-tower-deck (8 s in 28) a page closed on the watchtower's deck opens with the hero up there, not on the ground under it
+ok   saves-bell-hall (17 s in 49) a page closed in the Sunken Bell's hall, twelve metres on from the last thing that was saved, opens right there, with the water where it was
+ok   saves-tower-turned (8 s in 35) a page closed in the Upside-Down Tower once it stands the other way up opens in the same room of the same tower
+ok   saves-rift-island (8 s in 30) a page closed on the Ember Rift's island opens up there, and the hero can walk about on it
+ok   saves-warden-again (7 s in 26) a page closed in the middle of the Warden's fight opens on one Warden, whole, and a hero who can move
+ok   saves-film-cut (7 s in 19) a page closed in the middle of a mission's film opens on the game: no film, no bars, and the hero can walk
+ok   saves-dead-in-hall (6 s in 10) who falls in a mission's hall and closes the page on the death screen wakes at its door, where Rise stands them, alive and whole
+       9s fell: {"at":[-170.5,41,-65.5],"health":"0/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"bell","goal":"mission.bell.go.bars","local":[0.5,10.1,-13.5],"record":{"tide":1,"heard":true,"seen":true,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
