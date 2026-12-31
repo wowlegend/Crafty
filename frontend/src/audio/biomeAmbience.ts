@@ -1,7 +1,8 @@
 // The air about the player, as a looping bed of filtered noise (SoundManager.tsx): each country's wind by the ground it blows over, the sea's
 // out on the water, what is left of either under a roof, the draught of a cave, and the deep when the head is under. It lies some 20 dB under
 // the music: heard when that rests, or is turned down.
-import { surfaceBlockUnderfoot } from '../world/climate.ts';
+import { lawHere, surfaceBlockUnderfoot } from '../world/climate.ts';
+import { AIR_HZ, UNDER_WATER_HZ } from './masterBus.ts';
 import type { Shelter } from './shelter.ts';
 
 /** The middle of the band that is left of the noise, Hz, and how loud it is. A high band of the same noise is far louder to the ear than a low
@@ -23,9 +24,13 @@ export const inCave = ({ deep }: Pick<Shelter, 'deep'>) => deep > 0.5;
 /** What a roof takes of the wind, and how much lower it is through one. */
 const ROOF_TAKES = 0.7, ROOF_LOWERS = 0.45;
 
+/** Up to which pitch one hears, Hz: all of it in the air, little under water, and most in the sea that one breathes (world/law.ts). */
+const BREATHED_HZ = 4200;
+export const hears = (submerged: boolean) => (submerged ? UNDER_WATER_HZ : lawHere() === 'deep' ? BREATHED_HZ : AIR_HZ);
+
 /** The bed for the player at a world position. `submerged`: their head is under water, whatever the column holds. */
 export function ambienceAt(worldX: number, worldZ: number, submerged = false, over: Pick<Shelter, 'roof' | 'deep'> = { roof: 0, deep: 0 }): Ambience {
-  if (submerged) return UNDERWATER;
+  if (submerged || lawHere() === 'deep') return UNDERWATER;
   if (inCave(over)) return CAVE;
   const { roof } = over;
   const { surfaceBlock, isWater } = surfaceBlockUnderfoot(worldX, worldZ), open = isWater ? SEA : LAND[surfaceBlock] ?? LAND[1];

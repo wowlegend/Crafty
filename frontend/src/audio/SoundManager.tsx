@@ -3,7 +3,7 @@ import { holdVoice, makeVoicesWhenIdle } from './voiceBank.ts';
 import { createVoiceMaker } from './voiceMaker.ts';
 import { glide } from './glide.ts';
 import { steadyNoise } from './noise.ts';
-import { createMasterBus, AIR_HZ, UNDER_WATER_HZ } from './masterBus.ts';
+import { createMasterBus } from './masterBus.ts';
 import { fightLine } from './fightLine.ts';
 import { weaponMoves } from '../game/weapons.ts';
 import { BEAST_FORMS } from '../game/beasts.ts';
@@ -13,7 +13,7 @@ import { firstBlow } from '../store/firstBlow.ts';
 import { askAgain } from '../utils/askAgain.ts';
 import { audioGain } from '../game/audioSettings.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
-import { ambienceAt, gustAt } from './biomeAmbience.ts';
+import { ambienceAt, gustAt, hears } from './biomeAmbience.ts';
 import { shelter } from './shelter.ts';
 import { playerPoint } from '../game/playerPoint.ts';
 import { skyWeather } from '../render/skyWeather.ts';
@@ -167,6 +167,8 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
         if (!pp) return;
         const amb = ambienceAt(pp.x, pp.z, submerged, shelter), t = ctx.currentTime;
         const blows = amb.label === 'underwater' || amb.label === 'cave' ? 1 : gustAt(t, Math.max(skyWeather.storm, skyWeather.dust, skyWeather.snow));
+        const air = masterBusRef.current?.air, hz = hears(submerged);
+        if (air && Math.abs(air.frequency.value / hz - 1) > 0.1) glide(air.frequency, hz, t, 0.4); // one came into a land with a sea over it, or left it
         glide(filter.frequency, amb.cutoff, t, WIND_GLIDES_S);
         glide(gain.gain, amb.gain * blows * volumeRef.current, t, WIND_GLIDES_S);
       }, WIND_EVERY_MS);
@@ -195,7 +197,7 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
   // Listened for and not drawn from: this stands over the whole game, and a swimmer crosses the surface again and again.
   useEffect(() => useGameStore.subscribe(({ submerged }, was) => {
     const bus = masterBusRef.current;
-    if (submerged !== was.submerged && bus?.air) glide(bus.air.frequency, submerged ? UNDER_WATER_HZ : AIR_HZ, bus.ctx.currentTime, submerged ? 0.12 : 0.25);
+    if (submerged !== was.submerged && bus?.air) glide(bus.air.frequency, hears(submerged), bus.ctx.currentTime, submerged ? 0.12 : 0.25);
   }), []);
 
   useEffect(() => () => { stopWind(); clearTimeout(askVoicesAgain.current); clearTimeout(askFightAgain.current); recordedFor.current = fightFor.current = null; }, []);
