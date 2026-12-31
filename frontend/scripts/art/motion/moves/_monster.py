@@ -26,10 +26,21 @@ def reactions(mouth=24, rest=8, turns=None, slow=1.0):
     return out
 
 
-def falls(mouth=24, rest=8, turns=None):
+def lies(rest=8, turns=None, slow=1.0):
+    """Down where it stands, asleep on its back, by day (game/wildLife.ts): the way it gets up, the other way round."""
+    t = lambda ms: round(ms * slow)  # noqa: E731
+    breath = lambda k: {**(turns or {}), 'jaw': (rest + 7 + 4 * k, 0, 0), 'chest': (-2.6 * k, 0, 0), 'head': (0, 9 + 2 * k, 0)}  # noqa: E731
+    return [
+        Cut('lieDown', 'Zombie_Stand_Up', [(0, 94), (t(700), 70), (t(1500), 42), (t(2500), 8)], lean=[(0, {**(turns or {}), 'jaw': (rest, 0, 0)}), (t(2500), breath(0))]),
+        Cut('sleep', 'Zombie_Stand_Up', [(0, 8), (t(4200), 8.4)], loop=True, fps=10, lean=[(0, breath(0)), (t(1700), breath(1)), (t(2300), breath(.85)), (t(4200), breath(0))]),
+    ]
+
+
+def falls(mouth=24, rest=8, turns=None, sleeps=True):
     g = lambda end: gape(end, mouth, rest, turns)
     return [
         Cut('launch', 'Flying_Back_Death', [(0, 2), (300, 12)], lean=g(300)),
         Cut('knockdown', 'Zombie_Death', [(0, 38), (260, 50), (420, 59), (800, 80)], lean=g(800)),
         Cut('rise', 'Zombie_Stand_Up', [(0, 8), (500, 42), (900, 70), (1200, 94)], then=(900, 'idle'), lean=g(1200)),
+        *(lies(rest, turns) if sleeps else []),
     ]

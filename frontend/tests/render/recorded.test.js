@@ -99,7 +99,7 @@ describe.each(BODIES)('%s', (name) => {
 });
 
 // Left alone (game/wildLife.ts): the cattle, the creatures that have recorded moves, and the pup.
-describe.each(BODIES.filter((b) => /^creature|^pet|ox$|boar$/.test(b)))('%s, left alone', (name) => {
+describe.each(BODIES.filter((b) => /^creature|^pet|ox$|boar$|husk$|picker$|brute$|duskhound$/.test(b)))('%s, left alone', (name) => {
   const at = () => { const root = skeleton(`render/models/${name}.glb`); return { root, me: makeRecorded(root, movesOf(name)) }; };
   const run = (me, mind, s, now = 1000) => { const seen = []; for (let k = 0; k < s * 60; k++) { stepRecorded(me, mind, DT, 0, now, now); const c = me.body.clip?.name ?? null; if (seen.at(-1) !== c) seen.push(c); } return seen; };
   const height = (root, joint) => { root.updateMatrixWorld(true); return root.getObjectByName(joint).getWorldPosition(new Vector3()).y; };
@@ -117,11 +117,17 @@ describe.each(BODIES.filter((b) => /^creature|^pet|ox$|boar$/.test(b)))('%s, lef
     expect(height(root, 'hips')).toBeCloseTo(stood, 1);
   });
 
-  it('is up at once when there is a fight', () => {
-    const { me } = at(), mind = { does: 'sleep' };
+  it('is up at once when there is a fight, but for a monster of the wild, which has to get there, struck or not', () => {
+    const { me } = at(), mind = { does: 'sleep', lastHit: 0, hitDirection: new Vector3(0, 0, 1) };
     run(me, mind, 9);
     mind.isAggro = true;
     expect(run(me, mind, 0.1)).toEqual([null]);
+    for (const struck of [{}, { lastHit: 1000, staggerUntil: 3000 }]) {
+      const m = at().me, foe = { does: 'sleep', natural: true, lastHit: 0, hitDirection: new Vector3(0, 0, 1) };
+      run(m, foe, 9);
+      Object.assign(foe, { isAggro: true, ...struck });
+      expect(run(m, foe, 0.1)).toEqual(['rise']);
+    }
   });
 });
 
