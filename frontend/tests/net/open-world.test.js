@@ -360,6 +360,18 @@ describe('an agent', () => {
     server.clear();
   });
 
+  it('steps away by itself from a child who stands still and asked for nothing', async () => {
+    const { ann, server } = w, child = () => server.world.places().find((p) => !p.key.startsWith('agent')), away = () => Math.hypot(body.at().x - child().x, body.at().z - child().z);
+    S().setGameTime(half * 0.2);
+    ann.go({ x: 70, z: 6 }); agent(76, 6); await w.seconds(1); server.clear();
+    let beside = 0;
+    for (let i = 0; i < 45; i++) { server.clear(); await w.seconds(1); if (away() < 8) beside += 1; }
+    expect(beside).toBeLessThan(26);
+    expect(away()).toBeGreaterThan(12);
+    expect(words()).toMatch(/asked for no company, so you step away/);
+    expect(body.take({ do: 'say', sign: 'wave' })).toBeTruthy();
+  });
+
   it('goes after nobody who did not ask, passes nobody at arm\'s length, and keeps its manners toward who hid it', async () => {
     const { ann, server } = w, child = () => server.world.places().find((p) => !p.key.startsWith('agent')), away = () => Math.hypot(body.at().x - child().x, body.at().z - child().z);
     S().setGameTime(half * 0.2);

@@ -5,7 +5,7 @@ import { callerAt, createCoopHandler, createLimiter, drawCode, Refusal, sameOrig
 import type { Op } from './door.ts';
 import type { Env } from './env.ts';
 import { agentCall } from './agents.ts';
-import { DAY_USD, fullAgain, PRICE } from './budget.ts';
+import { DAY_USD, fullAgain, OWN, PRICE } from './budget.ts';
 import { agentKey, houseOf, isKeeper, keepHero, read } from './keep.ts';
 import { isShut, pay, shut } from './purse.ts';
 import { WORDS } from '../src/data/countWords.ts';
@@ -95,32 +95,33 @@ async function counted(request: Request, env: Env, ctx: ExecutionContext): Promi
 async function world(request: Request, env: Env): Promise<Response> {
   const now = Date.now(), none = (status: number, more = {}) => new Response(null, { status, headers: { 'cache-control': 'no-store', ...more } });
   /** `part`: not the day is over but this household's share of it. */
-  const spent = (until: number, part = false) => none(429, { 'retry-after': String(Math.ceil((until - now) / 1000)), ...(part && { 'x-part': 'yes' }) });
+  const spent = (until: number, part = false) => none(429, { 'retry-after': String(Math.ceil((until - now) / 1000)), ...(part && { 'x-part': 'yes' }), ...villages }), villages = env.VILLAGES === 'yes' && { 'x-villages': 'yes' };
   if (env.OPEN_WORLDS !== 'yes') {
     // Every title asks this, so whoever is inside when they are shut is told within moments. Once nobody is, nobody is asked for more.
     if (!emptied && now - toldShut > 5000) { toldShut = now; emptied = await env.HALLS.get(env.HALLS.idFromName('open')).shut().then((n) => n === 0, () => false); }
     return none(404);
   }
-  const url = new URL(request.url), hall = env.HALLS.get(env.HALLS.idFromName('open')), over = now - closed.at < 30_000 && closed.until > now;
+  const url = new URL(request.url), asked = url.searchParams.get('world') ?? '', own = asked === 'own' || OWN.test(asked), hall = env.HALLS.get(env.HALLS.idFromName('open')), over = now - closed.at < 30_000 && closed.until > now;
   if (request.headers.get('upgrade') !== 'websocket') {
     if (url.searchParams.has('used')) { // for who looks after the site, and for whoever asks: this day's dollars by the hall's own count, beside where it stops
       if (!limit(callerOf(request), 2)) return none(429);
-      if (now - used.at > 30_000) { const { day, usd } = await hall.bill(); used = { at: now, said: { day, worlds: usd.worlds ?? 0, stop: DAY_USD.worlds } }; }
+      if (now - used.at > 30_000) { const { day, usd } = await hall.bill(); used = { at: now, said: { day, worlds: usd.worlds ?? 0, stop: DAY_USD.worlds, villages: usd.villages ?? 0 } }; }
       return Response.json(used.said, { headers: { 'cache-control': 'no-store' } });
     }
-    if (over) return spent(closed.until);
-    if (!url.searchParams.has('why') || !limit(callerOf(request), 2)) return none(426);
-    const { payer } = await houseOf(env, callerOf(request)), ok = !isShut('worlds', payer) && await pay(env, 'worlds', 2 * PRICE.asks, payer), why = ok ? await hall.why(payer) : { until: fullAgain(undefined, now), part: isShut('worlds', payer) };
-    return why ? spent(why.until, why.part) : none(426);
+    if (over && !own) return spent(closed.until);
+    if (!url.searchParams.has('why') || !limit(callerOf(request), 2)) return none(426, { ...villages });
+    if (own && !villages) return none(404);
+    const purse = own ? 'villages' : 'worlds', { payer } = await houseOf(env, callerOf(request)), ok = !isShut(purse) && !isShut(purse, payer) && await pay(env, purse, 2 * PRICE.asks, payer), why = ok ? await hall.why(payer, own ? asked : '') : { until: fullAgain(undefined, now), part: isShut(purse, payer) };
+    return why === 'gone' ? none(404) : why ? spent(why.until, why.part) : none(426, { ...villages });
   }
   if (!sameOrigin(new Request(request, { method: 'POST' })) || !limit(callerOf(request), env.CROWD === 'yes' ? 0 : 5)) return none(403);
-  if (over) return spent(closed.until);
-  const crowd = env.CROWD === 'yes', { house, payer } = await houseOf(env, callerOf(request)), wants = /^open-\d{1,4}$/.exec(url.searchParams.get('world') ?? '')?.[0], not = (url.searchParams.get('not') ?? '').split(',').filter((name) => /^open-\d{1,4}$/.test(name)).slice(0, 3);
-  if (isShut('worlds', payer)) return spent(fullAgain(undefined, now), true); // its part of the day is, as the hall said a moment ago
-  const place = await hall.place({ ...(!crowd && { house, payer }), wants, not });
+  if (own ? !villages : over) return own ? none(404) : spent(closed.until);
+  const crowd = env.CROWD === 'yes', { house, payer } = await houseOf(env, callerOf(request)), wants = /^open-\d{1,4}$/.exec(asked)?.[0], not = (url.searchParams.get('not') ?? '').split(',').filter((name) => /^open-\d{1,4}$/.test(name)).slice(0, 3);
+  if (own ? isShut('villages') || isShut('villages', payer) : isShut('worlds', payer)) return spent(fullAgain(undefined, now), true); // its part of the day is, as the hall said a moment ago
+  const place = own ? await hall.own(payer, asked === 'own' ? undefined : asked) : await hall.place({ ...(!crowd && { house, payer }), wants, not });
   if ('none' in place) { // they play alone
-    if (place.none === 'full') return none(503);
-    if (place.all) closed = { until: place.until, at: now }; else shut('worlds', payer);
+    if (place.none !== 'spent') return none(place.none === 'gone' ? 404 : 503);
+    if (own) shut('villages', place.all ? '' : payer); else if (place.all) closed = { until: place.until, at: now }; else shut('worlds', payer);
     return spent(place.until);
   }
   url.searchParams.set('world', place.world);

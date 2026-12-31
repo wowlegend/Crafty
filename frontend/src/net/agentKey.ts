@@ -21,9 +21,9 @@ export async function makeKey(): Promise<{ key: string } | { no: NoKey }> {
     return { key };
   } catch { return { no: 'offline' }; }
 }
-/** It plays no more. False when the server did not hear it: the key stays good then, and stays here. */
-export async function endKey(key: string): Promise<boolean> {
+/** It plays no more. False when the server did not hear it: the key stays good then, and stays here. `anew`: another is kept here already. */
+export async function endKey(key: string, anew = false): Promise<boolean> {
   const ok = await ask({ stop: key }).then((r) => r.ok, () => false);
-  if (ok) keep(null);
+  if (ok && !anew) keep(null);
   return ok;
 }
