@@ -1,0 +1,19 @@
+ok   title (6 s played in 14 s) {} {"steps":194,"films":1}
+ok   first fight (39 s played in 27 s) {"weapon":"Mason's Maul","dug":0} {"steps":1185,"swings":40,"casts":9,"dodges":5,"roars":3,"metres":193}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (80 s played in 15 s) {"level":4,"coins":74,"at":"12","left":16} {"steps":604,"metres":60}
+       129s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 7 s) {"stone":15,"bought":"goods:chest","weapon":"Mason's Maul"} {"steps":306,"metres":32}
+ok   works (26 s played in 12 s) {"tree":"oak","chops":4,"wood":3,"dug":12,"built":6,"broken":6} {"steps":776,"metres":39}
+ok   watchtower (12 s played in 7 s) {"metres":152,"seconds":5.9,"health":245} {"steps":369,"jumps":1,"metres":191}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1308 s played in 43 s) {"casts":1,"lit":1,"blows":1,"grown":1,"greats":0,"burst":2,"felled":1} {"steps":3264,"casts":1,"metres":194}
+       1529s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 2.1 min
