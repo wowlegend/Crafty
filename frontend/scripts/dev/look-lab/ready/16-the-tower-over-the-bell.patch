@@ -608,7 +608,7 @@ index 833b7780a..27888a19a 100644
      h.body = h.world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(from.x, from.y, from.z));
      h.world.createCollider(RAPIER.ColliderDesc.capsule(0.5, 0.4), h.body);
 diff --git a/frontend/tests/missions/sunken-bell-play.test.jsx b/frontend/tests/missions/sunken-bell-play.test.jsx
-index ca9a4c5d7..6b051bd2a 100644
+index eb783cfee..b561c3092 100644
 --- a/frontend/tests/missions/sunken-bell-play.test.jsx
 +++ b/frontend/tests/missions/sunken-bell-play.test.jsx
 @@ -32,6 +32,8 @@ vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: ()

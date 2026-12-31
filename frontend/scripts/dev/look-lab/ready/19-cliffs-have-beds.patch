@@ -355,7 +355,7 @@ index 8daed27b8..b65ef99c2 100644
      this._multiDrawCount = this._mergedDrawCount = n;
      this._multiDrawBytesPerElement = bytes;
 diff --git a/frontend/src/world/landMessages.ts b/frontend/src/world/landMessages.ts
-index 3591fd5c0..305831ecd 100644
+index eff81e7fc..50a268dcb 100644
 --- a/frontend/src/world/landMessages.ts
 +++ b/frontend/src/world/landMessages.ts
 @@ -6,6 +6,7 @@ import type { groundMode } from './groundMode.ts';
@@ -366,7 +366,7 @@ index 3591fd5c0..305831ecd 100644
  import type { TreeLeft } from './treeCut.ts';
  
  interface Cell { x: number; y: number; z: number }
-@@ -71,9 +72,11 @@ export interface ChunkMesh extends ChunkAt, ReturnType<typeof packMesh> {
+@@ -73,9 +74,11 @@ export interface ChunkMesh extends ChunkAt, ReturnType<typeof packMesh> {
    ores?: Float32Array;
    /** What of its trees and stones a body meets. */
    treeShape?: { positions: Float32Array; indices: ReturnType<typeof packIndices> } | null;
@@ -607,7 +607,7 @@ index 79fe8c70c..a2abf09ce 100644
  export const UNLIT = 0.25;
  export const PANE_DARK = 128;
 diff --git a/frontend/src/world/terrain.worker.ts b/frontend/src/world/terrain.worker.ts
-index 1f5303b3d..e6a733d67 100644
+index fe5bb40cc..7a48a8b2d 100644
 --- a/frontend/src/world/terrain.worker.ts
 +++ b/frontend/src/world/terrain.worker.ts
 @@ -31,6 +31,7 @@ import { coverTile } from './coverTile.ts';
@@ -618,7 +618,7 @@ index 1f5303b3d..e6a733d67 100644
  import { digest, forgetAllSent, forgetSent, forgetTrees, heldOf, holdsTrees, leaveOut } from './sentChunks.ts';
  import { withSolids } from './coverSolids.ts';
  import { cactusRecord, standingCacti, settleCactus, type CactusRecord, type CactusSpot } from './cactusSpots.ts';
-@@ -452,7 +453,7 @@ function postChunkMesh(cx: number, cz: number, key: string) {
+@@ -453,7 +454,7 @@ function postChunkMesh(cx: number, cz: number, key: string) {
    const meshData = ground ? smoothChunkMesh(cx, cz, key, blocks, ground) : generateMesh(cx, cz, blocks, biomeChunks.get(key));
    const cover = chunkCover(cx, cz, key, blocks, cacti);
    const mesh = packMesh(meshData), { ores } = meshData as { ores?: Float32Array };

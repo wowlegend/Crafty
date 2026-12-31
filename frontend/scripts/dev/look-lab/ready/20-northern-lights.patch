@@ -1,0 +1,219 @@
+diff --git a/docs/superpowers/decisions.d/2026-12-31-northern-lights.md b/docs/superpowers/decisions.d/2026-12-31-northern-lights.md
+new file mode 100644
+index 000000000..32c883c81
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2026-12-31-northern-lights.md
+@@ -0,0 +1,11 @@
++# Northern lights (Dec 31)
++
++The game had them since the new sky, and nobody would have noticed: fourteen slices of glow laid over each other gave a smear of teal, two nights in three at a
++third of its strength, and over the snow alone. They are curtains now (`render/aurora.ts`).
++
++- **Worked out and not gathered.** A curtain is a line that wanders over the land and hangs from a height upward. A look up runs through those heights, and where it
++  passes the line is solved for: between two of fourteen heights where the sign changes, twice nearer. So the hem is sharp, every ray stands upright, and a fold
++  seen along its own length is bright. Where a look just grazes a fold both crossings lie in one stretch; a curve through three heights finds them, or the
++  fold's edge was a flight of stairs.
++- **They light the snow** (the sky's light on the land goes green) and lie in the water, as a soft band under each curtain with no ray in it.
++- **When:** every clear night over the snow, and every third night, the first among them, over every land at half strength. Never in a red moon's night or the dragon's.
+diff --git a/frontend/src/render/Atmosphere.tsx b/frontend/src/render/Atmosphere.tsx
+index feb262e78..015f4d2ce 100644
+--- a/frontend/src/render/Atmosphere.tsx
++++ b/frontend/src/render/Atmosphere.tsx
+@@ -3,6 +3,7 @@
+ // weatherBoost), resolves THE SKY FRAME for the clock's cycle (render/mood.js sampleMood: the colour script under the
+ // danger overlays) into the one frame (skyFrameRef) every other reader reads: the sun
+ // billboard, the grade, the terrain and the far field. It is the ONLY caller of sampleMood (tests/gates/sky-readers-wiring-gates.test.jsx).
++import { auroraNow } from './aurora.ts';
+ import { setSkyLevel } from './skyLight.ts';
+ import { fallsFromTheSky, installSkyLight } from './skyLightNode.ts';
+ import { followEyeLight } from '../world/caves/eyeLight.ts';
+@@ -162,6 +163,9 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
+     const open = followEyeLight(delta);
+     // The land under the player throws the light back up in its own colour.
+     bounceInto(m, landColour(camera.position.x, camera.position.z), 1 - Math.min(1, Math.max(0, moodRef.current - 1)));
++    // Northern lights lie green on the snow.
++    const lights = auroraNow.value * m.stars;
++    m.hemiSky.r *= 1 - 0.4 * lights; m.hemiSky.g *= 1 + 0.8 * lights;
+     // Distance fog (terrain only -- the dome has fog:false). Background = horizon as a
+     // base colour in case the dome ever fails to cover a pixel.
+     if (!scene.fog) {
+diff --git a/frontend/src/render/aurora.ts b/frontend/src/render/aurora.ts
+new file mode 100644
+index 000000000..0647dc17b
+--- /dev/null
++++ b/frontend/src/render/aurora.ts
+@@ -0,0 +1,86 @@
++import { Fn, If, Loop, abs, clamp, exp, float, floor, fract, int, max, min, mix, select, sin, smoothstep, uniform, vec2, vec3, vec4 } from 'three/tsl';
++import type { Node } from 'three/webgpu';
++
++// The northern lights: curtains that hang over the snow country. A curtain is a line that wanders over the land, and it hangs from a height of 1 upward.
++// A look up at it runs through those heights, so where it passes the curtain is worked out and not gathered: the hem is sharp and every ray stands upright.
++
++type F = Node<'float'>;
++const times = Loop as unknown as (n: number, body: (at: { i: Node<'int'> }) => void) => void;
++const hash = (n: F): F => fract(sin(n.mul(127.1)).mul(43758.5453));
++/** Soft noise along a line, 0 to 1. */
++const soft = (x: F): F => { const i = floor(x).toVar(), f = smoothstep(0, 1, fract(x)); return mix(hash(i), hash(i.add(1)), f); };
++
++/** The curtains: how far off each hangs in heights of its own, which way it runs, its first number, and how bright it is. */
++const CURTAINS = [[3.1, 0.3, 0, 1], [-2.7, -0.4, 40, 1.1], [-5.4, 0.5, 90, 1.1], [6.2, -0.9, 130, 1]] as const;
++const STEPS = 14, TALL = 2.6, STEP = TALL / STEPS;
++const HEM = vec3(0.4, 0.55, 0.36), BODY = vec3(0.06, 1, 0.42), CROWN = vec3(0.5, 0.3, 1.5), TIP = vec3(1.3, 0.2, 0.8);
++/** What `of` says of curtain `i`. */
++const each = (i: Node<'int'>, of: (c: (typeof CURTAINS)[number]) => number): F => CURTAINS.reduceRight<F>((rest, c, k) => (k === CURTAINS.length - 1 ? rest : select(i.equal(k), float(of(c)), rest)), float(of(CURTAINS[CURTAINS.length - 1]!)));
++
++/** Curtain `n` as a look along `dir` meets it. */
++function curtain(n: Node<'int'>, dir: Node<'vec3'>, t: F) {
++  const h = max(dir.y, 0.03), off = each(n, (q) => q[0]).toVar(), c = each(n, (q) => Math.cos(q[1])).toVar(), s = each(n, (q) => Math.sin(q[1])).toVar(), own = each(n, (q) => q[2]).toVar(), bright = each(n, (q) => q[3]).toVar();
++  /** Over the land, for each height gained: along the curtain and across it. */
++  const way = vec2(dir.x.mul(c).add(dir.z.mul(s)), dir.z.mul(c).sub(dir.x.mul(s))).div(h).toVar(), stride = way.length().toVar();
++  /** How far past the curtain a look has come at height `a`. */
++  const across = (a: F): F => {
++    const x = way.x.mul(a).toVar();
++    return way.y.mul(a).sub(off).sub(sin(x.mul(0.62).add(t.mul(0.035)).add(own)).mul(0.9)).sub(sin(x.mul(1.7).sub(t.mul(0.06)).add(own.mul(2))).mul(0.42))
++      .sub(sin(x.mul(4.1).add(t.mul(0.13)).add(sin(x.mul(1.3).sub(t.mul(0.05))).mul(1.6))).mul(0.12));
++  };
++  return { way, stride, own, bright, across };
++}
++
++/** The lights along `dir`, a unit vector, at `t` seconds; `px` a pixel's width as an angle. */
++export const auroraNode = Fn(([dir, t, px]: [Node<'vec3'>, F, F]) => {
++  const glow = vec3(0).toVar();
++  times(CURTAINS.length, ({ i }) => {
++    const { way, stride, own, bright, across } = curtain(int(i).toVar(), dir, t);
++    const at = float(1).toVar(), was = across(float(1)).toVar();
++    times(STEPS, () => {
++      const next = at.add(STEP).toVar(), is = across(next).toVar();
++      // The two stretches it may go through the curtain in: x and y a height and how far past it the look is there, z and w the next.
++      const one = vec4(at, was, next, is).toVar(), two = vec4(0).toVar();
++      If(was.mul(is).greaterThan(0).and(min(abs(was), abs(is)).lessThan(stride.mul(STEP * 0.5))), () => {
++        // It may have gone through and come back, where the curtain folds: asked where a curve through three heights turns.
++        const mid = across(at.add(STEP / 2)).toVar(), bend = was.add(is).sub(mid.mul(2)), turn = clamp(was.sub(is).div(bend.mul(4)).add(0.5), 0.02, 0.98);
++        const fold = at.add(turn.mul(STEP)).toVar(), there = across(fold).toVar();
++        one.zw.assign(vec2(fold, there)); two.assign(vec4(fold, there, next, is));
++      });
++      times(2, ({ i: m }) => {
++        const q = select(int(m).equal(0), one, two).toVar();
++        If(q.y.mul(q.w).lessThan(0), () => {
++          const mid = mix(q.x, q.z, q.y.div(q.y.sub(q.w))).toVar(), gm = across(mid).toVar();
++          If(q.y.mul(gm).lessThan(0), () => { q.zw.assign(vec2(mid, gm)); }).Else(() => { q.xy.assign(vec2(mid, gm)); });
++          const a = mix(q.x, q.z, q.y.div(q.y.sub(q.w))).toVar(), x = way.x.mul(a).add(own.mul(7)).toVar(), far = stride.mul(a).toVar();
++          // Seen along its own length it is as bright as it is deep, and at the very fold it thins out.
++          const sheer = abs(across(a.add(0.02)).sub(across(a.sub(0.02)))).div(stride.mul(0.04)).toVar(), deep = min(float(1).div(sheer.add(0.17)), 4.5).mul(smoothstep(0, 0.34, sheer));
++          const fine = smoothstep(0.012, 0.003, px.mul(far).mul(far.add(1)));
++          const rays = mix(float(0.5), soft(x.mul(21).add(t.mul(0.23))), fine).mul(0.6).add(mix(float(0.5), soft(x.mul(57).sub(t.mul(0.31))), fine).mul(0.4)).toVar();
++          const wave = soft(x.mul(0.9).sub(t.mul(0.11))).mul(soft(x.mul(2.3).add(t.mul(0.17))).mul(0.6).add(0.4)).toVar();
++          const v = a.sub(1).div(rays.mul(0.9).add(0.4).mul(wave.mul(0.9).add(0.6))).toVar();
++          const lit = smoothstep(0, 0.08, v).mul(exp(v.mul(-2.1))).mul(rays.mul(rays).mul(2.6).add(0.2)).mul(wave.mul(2.6).add(0.25));
++          const hue = mix(mix(HEM, BODY, smoothstep(0.02, 0.12, v)), mix(CROWN, TIP, smoothstep(0.9, 1.7, v)), smoothstep(0.3, 1.05, v));
++          glow.addAssign(hue.mul(lit).mul(deep).mul(bright).mul(smoothstep(22, 8, far)));
++        });
++      });
++      at.assign(next); was.assign(is);
++    });
++    // What the curtain lights of the thin air round it.
++    glow.addAssign(BODY.mul(exp(abs(across(float(1.35))).mul(-1.1)).mul(bright.mul(0.055))));
++  });
++  return glow;
++}) as unknown as (dir: Node<'vec3'>, t: F, px: F) => Node<'vec3'>;
++
++/** How much of them is in the sky this frame, 0 to 1 (skyDriver.ts), for them, for the light they throw on the snow and for their image in the water. */
++export const auroraNow = uniform(0);
++
++/** Their image in water that is never quite still: no ray and no hem, a green band under each curtain with violet over it. */
++export const auroraInWater = (dir: Node<'vec3'>, t: F): Node<'vec3'> => {
++  const seen = vec3(0).toVar();
++  If(auroraNow.greaterThan(0.004), () => times(CURTAINS.length, ({ i }) => {
++    const c = curtain(int(i).toVar(), dir, t);
++    seen.addAssign(BODY.mul(exp(abs(c.across(float(1.3))).mul(-1.6)).mul(0.55)).add(CROWN.mul(exp(abs(c.across(float(2.1))).mul(-1.3)).mul(0.12))).mul(c.bright).mul(auroraNow));
++  }));
++  return seen;
++};
+diff --git a/frontend/src/render/skyDomeNodeMaterial.ts b/frontend/src/render/skyDomeNodeMaterial.ts
+index dd4f251a5..d392ec178 100644
+--- a/frontend/src/render/skyDomeNodeMaterial.ts
++++ b/frontend/src/render/skyDomeNodeMaterial.ts
+@@ -1,9 +1,10 @@
+ import { MeshBasicNodeMaterial } from 'three/webgpu';
+ import {
+-  Fn, If, Loop, uniform, varying, vec2, vec3, vec4, float, floor, fract, sin, cos, dot, max, min, pow, mix, smoothstep, length, exp, abs,
++  Fn, If, uniform, varying, vec2, vec3, vec4, float, floor, fract, sin, cos, dot, max, min, pow, mix, smoothstep, length, exp, abs,
+   normalize, cross, clamp, sqrt, sign, select, step, dFdx, dFdy, positionLocal,
+ } from 'three/tsl';
+ import * as THREE from 'three';
++import { auroraNode, auroraNow } from './aurora.ts';
+ import { billowNode } from './cloudFieldNode.ts';
+ import { cloudMap } from './cloudMapNode.ts';
+ import { makeSkyPalette, type SkyPalette } from './skyPalette.ts';
+@@ -88,7 +89,6 @@ export const skyUniforms = {
+   sunFace: uniform(new THREE.Color(1, 1, 1)) as unknown as Tint,
+   starTurn: uniform(0),
+   moonPhase: uniform(0.4),
+-  aurora: uniform(0),
+   meteorFrom: uniform(new THREE.Vector3(0, 1, 0)),
+   meteorTo: uniform(new THREE.Vector3(1, 1, 0)),
+   meteor: uniform(new THREE.Vector2(0, 0)), // how far along, how bright
+@@ -195,21 +195,9 @@ export function createSkyDomeNodeMaterial() {
+       const tail = smoothstep(u.meteor.x.sub(0.42), u.meteor.x, along).mul(float(1).sub(smoothstep(u.meteor.x, u.meteor.x.add(0.012), along)));
+       col.addAssign(vec3(0.8, 0.95, 1.2).mul(exp(wide.mul(wide).negate())).mul(tail.mul(tail)).mul(u.meteor.y).mul(up));
+ 
+-      // Curtains of light over the snow country.
+-      If(u.aurora.greaterThan(0.004).and(h.greaterThan(0.02)), () => {
+-        const glow = vec3(0).toVar();
+-        Loop(14, ({ i }) => {
+-          const k = float(i).div(13);
+-          const q = dir.xz.div(h.add(0.12)).mul(k.mul(0.55).add(1)).toVar();
+-          const t = u.uTime;
+-          const line = q.y.add(2.1).add(sin(q.x.mul(0.8).add(t.mul(0.05))).mul(0.9)).add(sin(q.x.mul(2.3).sub(t.mul(0.09))).mul(0.32));
+-          const line2 = q.y.add(4.4).add(sin(q.x.mul(0.6).sub(t.mul(0.04)).add(2)).mul(1.2)).add(sin(q.x.mul(1.7).add(t.mul(0.07))).mul(0.4));
+-          const rays = sin(q.x.mul(9).add(sin(q.x.mul(3.1).add(t.mul(0.21))).mul(3))).mul(0.3).add(0.7);
+-          const lit = exp(abs(line).mul(-5.5)).add(exp(abs(line2).mul(-4)).mul(0.6)).mul(rays);
+-          const fall = exp(k.mul(-2.6)).mul(smoothstep(0, 0.12, k));
+-          glow.addAssign(mix(vec3(0.1, 0.95, 0.5), vec3(0.42, 0.22, 0.95), smoothstep(0.15, 0.85, k)).mul(lit).mul(fall));
+-        });
+-        col.addAssign(glow.mul(u.aurora).mul(0.5).mul(smoothstep(0.02, 0.2, h)).mul(u.uStar));
++      // The northern lights (aurora.ts).
++      If(auroraNow.greaterThan(0.004).and(h.greaterThan(0.02)), () => {
++        col.addAssign(auroraNode(dir, u.uTime, px).mul(auroraNow).mul(smoothstep(0.03, 0.2, h)).mul(u.uStar));
+       });
+ 
+       // THE MOON: a globe with its seas, its phase, and the light it spills into the air round it.
+diff --git a/frontend/src/render/skyDriver.ts b/frontend/src/render/skyDriver.ts
+index 175c4edbf..82822c7bf 100644
+--- a/frontend/src/render/skyDriver.ts
++++ b/frontend/src/render/skyDriver.ts
+@@ -1,3 +1,4 @@
++import { auroraNow } from './aurora.ts';
+ import * as THREE from 'three';
+ import type { WebGPURenderer } from 'three/webgpu';
+ import { cloudMap, type CloudState } from './cloudMapNode.ts';
+@@ -102,7 +103,8 @@ export class SkyDriver {
+     // The night.
+     u.starTurn.value = cycle * Math.PI * 0.5; // a quarter turn a night: any faster and the stars are seen to crawl
+     u.moonPhase.value = MOON_AGE[day % MOON_AGE.length];
+-    u.aurora.value = w.cold * (1 - smooth(-0.5, -0.2, s)) * (1 - grey) * (day % 3 === 0 ? 1 : 0.35) * (1 - boss);
++    const great = day % 3 === 0;
++    auroraNow.value = Math.max(w.cold * (great ? 1 : 0.65), great ? 0.5 : 0) * (1 - smooth(-0.5, -0.2, s)) * (1 - grey) * (1 - boss) * (1 - sky.blood);
+     // Lightning lights the cloud it came from.
+     const k = strikeNow;
+     const reach = Math.hypot(k.x - eye.x, k.z - eye.z) || 1;
+diff --git a/frontend/src/render/waterMaterial.ts b/frontend/src/render/waterMaterial.ts
+index b1816ad84..71aa8587b 100644
+--- a/frontend/src/render/waterMaterial.ts
++++ b/frontend/src/render/waterMaterial.ts
+@@ -12,6 +12,7 @@ import {
+ } from './waterNodes.ts';
+ import { SEA_LEVEL } from '../world/oceanProfile.ts';
+ import { windAt, windTime } from './windNode.ts';
++import { auroraInWater } from './aurora.ts';
+ import { WAKE_SIZE, WAKE_STEP, type createWakes } from './waterWakes.ts';
+ import type { Tier } from './tierGovernor.ts';
+ import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
+@@ -214,6 +215,7 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
+     const R = reflect(V.negate(), calmN).toVar();
+     R.assign(normalize(vec3(R.x, max(R.y, 0.012), R.z)));
+     const sky = skyAlong(R).toVar();
++    sky.addAssign(auroraInWater(R, windTime) as Vec3);
+     if (!plain) {
+       const got = mirrored(steps)(positionView, cameraViewMatrix.mul(vec4(R, 0)).xyz, clamp(dist.mul(3), 24, 900)).toVar();
+       sky.assign(mix(sky, got.rgb, got.a));
