@@ -25,7 +25,7 @@ const jpegSize = (path) => {
 
 describe('the page\'s head', () => {
   it('a page whose first script is not there yet opens itself again for half a minute, each time after a longer wait, and then no more', () => {
-    const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((s) => s.includes('crafty_blank')), kept = new Map(), waits = [];
+    const script = html.split('<script>').map((part) => part.split('</script>')[0]).find((s) => s.includes('crafty_blank')), kept = new Map(), waits = [];
     let reloads = 0;
     const opens = () => { // one page, whose first script fails
       let failed = null;

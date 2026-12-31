@@ -18,11 +18,11 @@ test('the last seconds of a lord are a film that plays, upright, and it is there
   const lord = () => page.evaluate(() => window.__craftyTest.call('nightFilm'));
   await expect.poll(async () => (await lord()).left, { timeout: 90000 }).toBeGreaterThan(0);
   await seconds(page, 4); // the look at it is over
-  await page.evaluate(() => { window.__craftyTest.call('nightFilm', 0.7); });
-  await expect.poll(async () => (await lord()).films, { timeout: 30000 }).toBe(true);
+  // One blow takes a twelfth of a lord at most, so it is struck till it is near its end.
+  await expect.poll(() => page.evaluate(() => { const hit = window.__craftyTest.call, { left, full } = hit('nightFilm'); return hit('nightFilm', left / full > 0.32 ? 1 : 0); }), { timeout: 45000, intervals: [400] }).toMatchObject({ films: true });
   const rate = () => page.evaluate(() => new Promise((done) => { let n = 0; const from = performance.now(), on = () => { n += 1; if (performance.now() - from > 4000) done(n / 4); else requestAnimationFrame(on); }; requestAnimationFrame(on); }));
   const filmed = await rate();
-  await expect.poll(async () => { await page.evaluate(() => { window.__craftyTest.call('nightFilm', 1); }); return (await lord()).end; }, { timeout: 30000 }).toBe('won');
+  await expect.poll(async () => { await page.evaluate(() => { window.__craftyTest.call('nightFilm', 1); }); return (await lord()).end; }, { timeout: 45000, intervals: [400] }).toBe('won');
   await expect.poll(() => page.evaluate(() => window.__craftyTest.call('nightFilm').film), { timeout: 60000 }).not.toBeNull();
   const seen = await page.evaluate(async () => {
     const url = window.__craftyTest.call('nightFilm').film, film = Object.assign(document.createElement('video'), { src: url, muted: true });
