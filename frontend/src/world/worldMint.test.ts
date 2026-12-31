@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { continentAt, isPlayableSeed, mintWorldSeed } from './worldMint.ts';
 import { makeWorldNoise } from './worldNoise.js';
-import { CARVED, FIRST_WORLD_SEED } from './worldSeed.ts';
+import { CARVED, FIRST_WORLD_SEED, SPRINGS } from './worldSeed.ts';
 import { computeHeight, landBeforeMissions } from './heightAt.js';
 import { columnSurface } from './columnSurface.js';
 import { isSeaColumn } from './oceanProfile.js';
@@ -44,8 +44,9 @@ describe('the world a New World is', () => {
 
   it('draws another when a world will not do, and gives up on a broken die at the first world', () => {
     const rolls = [0.1, 0.2, 0.3];
+    const third = SPRINGS + CARVED + Math.floor(0.3 * CARVED);
     let i = 0;
-    expect(mintWorldSeed(() => rolls[i++], (s) => s === CARVED + Math.floor(0.3 * CARVED))).toBe(CARVED + Math.floor(0.3 * CARVED));
+    expect(mintWorldSeed(() => rolls[i++], (s) => s === third)).toBe(third);
     expect(mintWorldSeed(() => 0.5, () => false)).toBe(FIRST_WORLD_SEED);
   });
 });

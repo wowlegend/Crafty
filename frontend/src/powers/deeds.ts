@@ -43,10 +43,12 @@ export function nearest(at: Point, r: number, but?: Mob, up = 4.5, may: (e: Mob)
   return _near.sort((a, b) => a.d - b.d).map((n) => n.e);
 }
 
+/** How high over the feet of a low one it is asked: it stands on a shrine's step, whose top lies over its middle. */
+const over = (e: Mob, at = middle(e, heightOf(e))) => { at.y = Math.max(at.y, feetOf(e) + 0.9); return at; };
 /** Whether nothing stands between a place and a monster: the one rule for every blow (combat/blowPath.ts), and the stone of towers and arches,
  *  which is not ground. `feet` is where one who struck from there would stand. */
 export const opens = (from: Point, e: Mob, feet = from.y - 1.1) =>
-  blowLands(useGameStore.getState().getMobFloor, from, feet, e.position, feetOf(e)) && (GameMethods.wallBetween?.(from, middle(e, heightOf(e))) ?? null) === null;
+  blowLands(useGameStore.getState().getMobFloor, from, feet, e.position, feetOf(e)) && (GameMethods.wallBetween?.(from, over(e)) ?? null) === null;
 /** The same between two monsters, from over the steps the first may stand in. */
 export const opensFrom = (e: { position: Point }, o: Mob) => opens({ x: e.position.x, y: e.position.y + OVER_STEPS_M, z: e.position.z }, o, feetOf(e));
 /** `nearest`, but for whoever a wall hides from that place. */

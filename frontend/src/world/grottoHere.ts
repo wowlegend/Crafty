@@ -1,5 +1,5 @@
 // grottoHere.ts: the blue grotto that stands nearest (grottos.ts), for the page: who draws it, who takes its pearl and what swims and sails past it ask here.
-import { getClimateSeed, surfaceBlockUnderfoot } from './climate.ts';
+import { climateNoise, getClimateSeed, surfaceBlockUnderfoot } from './climate.ts';
 import { SEA_LEVEL } from './oceanProfile.ts';
 import { GROTTO_SQUARE_M, grottoIn, type Grotto } from './grottos.ts';
 
@@ -15,7 +15,7 @@ export function grottoNear(x: number, z: number): Grotto | null {
   const from = (v: number) => Math.floor((v - GROTTO_SEEN_M) / GROTTO_SQUARE_M), to = (v: number) => Math.floor((v + GROTTO_SEEN_M) / GROTTO_SQUARE_M);
   for (let j = from(z); j <= to(z); j++) for (let i = from(x); i <= to(x); i++) {
     const key = `${i} ${j}`;
-    if (!known.has(key)) { if (asked) continue; asked = true; known.set(key, grottoIn(i, j, surfaceBlockUnderfoot)); }
+    if (!known.has(key)) { if (asked) continue; asked = true; known.set(key, grottoIn(i, j, surfaceBlockUnderfoot, climateNoise())); }
     const g = known.get(key), d = g ? Math.hypot(g.x - x, g.z - z) : Infinity;
     if (d < least) { least = d; best = g!; }
   }

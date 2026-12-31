@@ -9,7 +9,7 @@ import { grownColliders } from '../world/chop.ts';
 import type { FootstepType } from '../world/climate.ts';
 import { COVER_KIND } from '../world/coverKinds.ts';
 import { openWaterFace } from '../world/openWater.ts';
-import { madeOf, opensForLens } from '../world/structureColliders.ts';
+import { isBuilt, madeOf, opensForLens } from '../world/structureColliders.ts';
 import { groundUnderfoot } from '../world/underfoot.ts';
 import type { Point } from '../types/place.ts';
 import type { Frame, Self } from './self.ts';
@@ -103,7 +103,7 @@ export function treadsOn(p: Self, { aboard, at, feetY }: Pick<Frame, 'aboard' | 
   const hit = world.castRay(new rapier.Ray(at, DOWN), at.y - feetY + 0.7, true, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined, body.current ?? undefined, others);
   const on = hit?.collider, made = on && madeOf(on);
   if (made) return made === 'wood' ? 'wood' : 'stone'; // a giant's back is shell
-  if (on && opensForLens(on)) return 'stone';
+  if (on && isBuilt(on)) return 'stone';
   if (on && grownColliders.has(on.handle)) {
     const kind = thingAt({ x: at.x, y: at.y - hit.timeOfImpact, z: at.z })?.kind;
     return kind === COVER_KIND.boulderA || kind === COVER_KIND.boulderB ? 'stone' : 'wood';

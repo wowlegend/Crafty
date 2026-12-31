@@ -4,13 +4,14 @@ import { landBeforeMissions } from '../../src/world/heightAt.js';
 import { missionHold } from '../../src/missions/sites.js';
 import { landmarkAt } from '../../src/world/shrines.js';
 import { isLandmarkChunk } from '../../src/world/landmarks.js';
-import { FIRST_WORLD_SEED } from '../../src/world/worldSeed.js';
+import { CARVED, FIRST_WORLD_SEED } from '../../src/world/worldSeed.js';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
 import {
   landmarksInSight, landmarkStanding, greatLandmarkOf, isGreatLandmark, NEAR_REACH, NEAR_FADE, FAR_REACH, FAR_FADE, GREAT_CELL,
 } from '../../src/world/landmarkField.js';
 import { LANDMARK_DESIGNS, placeLandmark, removeLandmark } from '../../src/world/landmarkDesigns.js';
 import { surfaceBlockAt } from '../../src/world/climate.js';
+import { builtClear, forgetBuilt } from '../../src/world/coverClear.ts';
 import { onLandmarkGround, landmarkFloors } from '../../src/world/landmarkGround.js';
 
 // Landmarks seen from afar: which are in sight, how faded, built to which design, and on what ground.
@@ -162,6 +163,11 @@ describe('what stands there', () => {
     expect(checked, 'SETUP: landmarks checked').toBeGreaterThan(100);
   });
 
+  it('what stands in a world stays there when a new kind of place comes: a world from before the warm springs has what it had', () => {
+    const kinds = (seed) => { seedClimate(seed); return [[1112, 488], [1336, -2504]].map(([x, z]) => landmarkStanding(landmarkAt(Math.floor(x / 16), Math.floor(z / 16))).kind); };
+    try { expect([kinds(12345 + CARVED), kinds(FIRST_WORLD_SEED)]).toEqual([['temple', 'whale'], ['hotspring', 'hotspring']]); } finally { seedClimate(12345); }
+  });
+
   it('in a new world nothing stands inside a great one, and the land lies level under the very same', () => {
     seedClimate(FIRST_WORLD_SEED);
     try {
@@ -184,6 +190,15 @@ describe('what stands there', () => {
     expect(onLandmarkGround(s.worldX + 6, s.worldZ)).toBe(true);
     expect(landmarkFloors(s.cx, s.cz).some((f) => f.x === s.worldX && f.z === s.worldZ && f.r > 3)).toBe(true);
     expect(onLandmarkGround(0, 0)).toBe(false);
+  });
+
+  it('nothing grows in the pools of a warm spring, in whichever chunk they lie', () => {
+    seedClimate(FIRST_WORLD_SEED); forgetBuilt();
+    try {
+      const at = { x: 1112, z: 488 }, clear = [];
+      for (let x = at.x - 25; x <= at.x + 25; x += 5) for (let z = at.z - 25; z <= at.z + 25; z += 5) if (Math.hypot(x - at.x, z - at.z) < 25) clear.push(builtClear(x, z));
+      expect(Math.max(...clear)).toBe(0);
+    } finally { seedClimate(12345); forgetBuilt(); }
   });
 
   it('one placed by hand is in sight like the rest until it is taken away', () => {

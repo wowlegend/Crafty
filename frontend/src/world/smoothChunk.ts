@@ -201,18 +201,32 @@ export function mergeMeshes(a: LandMesh, b: LandMesh): LandMesh {
   };
 }
 
+/** The corners of what glass turns up or down to a block, four a face, wound toward that block. */
+function panesUnderBlocks(blocks: Uint8Array) {
+  const out: number[] = [], layer = CHUNK_SIZE * CHUNK_SIZE, solid = (b: number | undefined) => b !== undefined && b !== 0 && b !== WATER && b !== GLASS;
+  for (let i = blocks.indexOf(GLASS); i >= 0; i = blocks.indexOf(GLASS, i + 1)) {
+    const y = Math.floor(i / layer), z = Math.floor((i % layer) / CHUNK_SIZE), x = i % CHUNK_SIZE;
+    if (solid(blocks[i + layer])) out.push(x, y + 1, z, x, y + 1, z + 1, x + 1, y + 1, z + 1, x + 1, y + 1, z);
+    if (solid(blocks[i - layer])) out.push(x, y, z, x + 1, y, z, x + 1, y, z + 1, x, y, z + 1);
+  }
+  return out;
+}
+
 /**
  * The cubes with their glass apart. Behind glass the other blocks show the face they turn to it, so they are meshed as if it were air; the glass is
  * what the whole mesh has of it, no face between two panes or on a wall. It goes last: solid, and drawn see-through (panes.ts) from `glassFrom` on.
+ * Whoever reads a column from above (groundIndex.ts) would leave the block over a pane and be in the open: `under`, solid and not drawn, says there is glass.
  */
-function withGlass(cubes: LandMesh, rest: LandMesh): LandMesh {
+function withGlass(cubes: LandMesh, rest: LandMesh, under: number[]): LandMesh {
   const quads: number[] = [];
   for (let q = 0; q < cubes.indices.length / 6; q++) if (cubes.colors[q * 12] === GLASS) quads.push(q);
   /** Four corners a quad, in the mesher's own order. */
-  const of = (from: Float32Array, size: number) => { const out = new Float32Array(quads.length * 4 * size); quads.forEach((q, i) => out.set(from.subarray(q * 4 * size, (q + 1) * 4 * size), i * 4 * size)); return out; };
-  const indices = new Uint32Array(quads.length * 6);
-  quads.forEach((q, i) => { for (let k = 0; k < 6; k++) indices[i * 6 + k] = cubes.indices[q * 6 + k] - (q - i) * 4; });
-  const glass = { positions: of(cubes.positions, 3), normals: of(cubes.normals, 3), colors: of(cubes.colors, 3), uvs: of(cubes.uvs, 2), ao: of(cubes.ao, 1), indices, surfaceIndexCount: 0, drawnIndexCount: 0, glassFrom: 0 };
+  const more = under.length / 3, of = (from: Float32Array, size: number) => { const out = new Float32Array((quads.length * 4 + more) * size); quads.forEach((q, i) => out.set(from.subarray(q * 4 * size, (q + 1) * 4 * size), i * 4 * size)); return out; };
+  const hidden = more / 4 * 6, first = quads.length * 4, indices = new Uint32Array(hidden + quads.length * 6), positions = of(cubes.positions, 3);
+  positions.set(under, first * 3);
+  for (let c = 0, at = 0; c < more; c += 4) for (const k of [0, 1, 2, 0, 2, 3]) indices[at++] = first + c + k;
+  quads.forEach((q, i) => { for (let k = 0; k < 6; k++) indices[hidden + i * 6 + k] = cubes.indices[q * 6 + k] - (q - i) * 4; });
+  const glass = { positions, normals: of(cubes.normals, 3), colors: of(cubes.colors, 3), uvs: of(cubes.uvs, 2), ao: of(cubes.ao, 1), indices, surfaceIndexCount: 0, drawnIndexCount: 0, glassFrom: hidden };
   return mergeMeshes(rest, glass);
 }
 
@@ -293,6 +307,7 @@ export function meshSmoothChunk({ cx, cz, blocks, ground, biomeIds, columns, chu
   const surfaceMesh = smoothMesh(s, type, columns.biome, height, columns.topY);
   const whole = (blocks: LandMesh) => ({ mesh: { ...mergeMeshes(blocks, surfaceMesh), blockCorners: blocks.positions.length / 3 }, field: s, height });
   if (!glazed) return whole(inOrder(cubes, clothed));
+  const under = panesUnderBlocks(cubeBuf);
   for (let i = cubeBuf.indexOf(GLASS); i >= 0; i = cubeBuf.indexOf(GLASS, i + 1)) cubeBuf[i] = 0;
-  return whole(withGlass(cubes, inOrder(generateMesh(cx, cz, cubeBuf, biomeIds), clothed)));
+  return whole(withGlass(cubes, inOrder(generateMesh(cx, cz, cubeBuf, biomeIds), clothed), under));
 }
