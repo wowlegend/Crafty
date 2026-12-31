@@ -33,7 +33,7 @@ export function saveOfNight(n: SentNight, code: string) {
 }
 
 /** Make the world of `code` and have this page load it, or go on with the one made from it before while its night is not over. `bad` for a link that says no
- *  night, `full` for a browser that has no room or keeps nothing. It stands last among the worlds till it is played: looking at it changes nothing of the player's own. */
+ *  night, `full` for a browser that has no room or keeps nothing. It stands last among the worlds, and behind the player's own till it is played on (game/worldBoot.ts): looking at it changes nothing of the player's own. */
 export function openNight(code: string): 'here' | 'bad' | 'full' {
   const n = readNight(code, (name) => !!weaponByName(name)), tab = sessionStore();
   if (!n) return 'bad';
@@ -45,7 +45,7 @@ export function openNight(code: string): 'here' | 'bad' | 'full' {
     return writeBootNote(tab, { world: begun.id }) ? 'here' : 'full';
   }
   const id = mintWorldId(), name = nextName(t('sent.world', { n: n.lord.night, lord: nameOf(t, n.lord.name) }), listWorlds().map((w) => w.name ?? ''));
-  if (!writeWorld(id, { name, created_at: new Date().toISOString(), is_owner: true }, save, { byAge: true }) || !writeBootNote(tab, { world: id })) return 'full';
+  if (!writeWorld(id, { name, created_at: new Date().toISOString(), is_owner: true }, save, { byAge: true, atAnyCost: false }) || !writeBootNote(tab, { world: id })) return 'full';
   useGameStore.setState({ titleNotice: 'sent.title' });
   return 'here';
 }

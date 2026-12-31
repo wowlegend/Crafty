@@ -21,14 +21,14 @@ export function startGame(root: { render(el: ReactElement): void }) {
     </ErrorBoundary>
   );
   const own = () => {
-    if (invitedTo !== null || toOpenWorld) history.replaceState(null, '', location.pathname); // a refresh stays with it
+    if (invitedTo !== null || toOpenWorld || nightSent !== null) history.replaceState(null, '', location.pathname); // a refresh stays with it
     if (askedToHold) startHolding(loadOwn); else loadOwn();
     play();
   };
-  if (nightSent !== null) {
+  if (nightSent !== null && !bootNoteWaits(sessionStore())) {
     import('./night/openNight.ts').then(({ openNight }) => openNight(nightSent!), () => 'later' as const).then((how) => {
-      if (how !== 'later') history.replaceState(null, '', location.pathname); // a refresh asks again only for what did not come
       own();
+      if (how === 'later') history.replaceState(null, '', `?night=${nightSent}`); // a refresh asks again only for what did not come
       if (how !== 'here') useGameStore.setState({ titleNotice: how === 'bad' ? 'boot.nightLost' : how === 'full' ? 'boot.nightFull' : 'boot.nightLater' });
     });
     return;

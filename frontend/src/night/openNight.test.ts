@@ -74,6 +74,13 @@ describe('a night that is only looked at', () => {
     expect(visitorsWorld(saves, sessionStorage)).toBe(null);
   });
 
+  it('is their own once it was played on past that night, at the title and at a friend\'s door', () => {
+    openNight(code());
+    const [{ id, name }] = listWorlds(), save = readWorld(id)!;
+    writeWorld(id, { name: name!, is_owner: true, saved_at: '2026-12-31T10:00:00Z' }, { ...save, progression: { ...save.progression, nightCount: 8 } });
+    expect([latestOwnedWorld(saves)!.entry.id, visitorsWorld(saves, sessionStorage)!.entry.id]).toEqual([id, id]);
+  });
+
   it('is one world however often its link is pressed, till its night is over', () => {
     const night = code();
     for (let i = 0; i < 3; i++) expect(openNight(night)).toBe('here');
