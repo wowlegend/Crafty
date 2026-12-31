@@ -1,0 +1,51 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 2,
+ "land": null,
+ "reached": 1,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 1.5450999999999768,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/play-out/phone2/title-phone.jpg"
+  },
+  {
+   "name": "bell",
+   "ok": false,
+   "error": "walking to the Warden (170, 64) took over 20 s | {\"at\":[150.5,32.3,57.5],\"health\":\"210/210\",\"alive\":true,\"level\":3,\"coins\":47,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":\"bell\",\"goal\":\"mission.bell.go.warden\",\"local\":[0.5,1.4,-11.5],\"record\":{\"tide\":0,\"heard\":true,\"seen\":true,\"low\":true,\"power\":true,\"tolled\":true,\"warden\":false,\"done\":false},\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 1395.624,
+   "real": 205.01740000000015,
+   "did": {
+    "steps": 5928,
+    "swings": 132,
+    "casts": 12,
+    "dodges": 9,
+    "heavies": 1,
+    "jumps": 30,
+    "drinks": 3,
+    "falls": 1,
+    "films": 2,
+    "metres": 636
+   },
+   "said": [
+    "25s walked 142 m to the bell",
+    "1262s put away for 20 minutes in the Sunken Bell, and all stood as it was left",
+    "1379s fell: {\"at\":[169.4,31,57.2],\"health\":\"0/210\",\"alive\":false,\"level\":3,\"coins\":47,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":\"bell\",\"goal\":\"mission.bell.go.warden\",\"local\":[0.2,0.1,-30.4],\"record\":{\"tide\":0,\"heard\":true,\"seen\":true,\"low\":true,\"power\":true,\"tolled\":true,\"warden\":false,\"done\":false},\"foes\":[\"moss_brute 3.1 m\"],\"panel\":[]}",
+    "1382s fell to the Warden, and goes down to it again",
+    "1382s a moss_brute stands in a wall at 169.3, 63.9: came from 168.0, 61.5, no act , tossed"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/play-out/phone2/bell-phone.jpg"
+  }
+ ],
+ "turned": []
+}

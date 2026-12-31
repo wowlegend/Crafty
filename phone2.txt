@@ -1,0 +1,14 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+  ... bell, 45 s: 935 steps, {"at":[140,49,57.2],"health":"170/170","alive":true,"level":1,"coins":4,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[0.2,18.1,-1],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+  ... bell, 90 s: 2179 steps, {"at":[167,31,60.2],"health":"130/170","alive":true,"level":1,"coins":4,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.plug","local":[3.2,0.1,-28],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":false,"tolled":false,"warden":false,"done":false},"foes":["skeleton 1.6 m","zombie 3.2 m","zombie 4.8 m"],"panel":[]}
+  ... bell, 135 s: 3541 steps, {"at":[161.6,30.9,60.6],"health":"91/210","alive":true,"level":3,"coins":43,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.warden","local":[3.6,0,-22.6],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":true,"tolled":true,"warden":false,"done":false},"foes":["moss_brute 3.5 m"],"panel":[]}
+  ... bell, 180 s: 4997 steps, {"at":[168.7,31,58.1],"health":"124/210","alive":true,"level":3,"coins":47,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.warden","local":[1.1,0.1,-29.7],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":true,"tolled":true,"warden":false,"done":false},"foes":["moss_brute 1.2 m"],"panel":[]}
+STOP bell (1396 s played in 205 s) {} {"steps":5928,"swings":132,"casts":12,"dodges":9,"heavies":1,"jumps":30,"drinks":3,"falls":1,"films":2,"metres":636}
+       25s walked 142 m to the bell
+       1262s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+       1379s fell: {"at":[169.4,31,57.2],"health":"0/210","alive":false,"level":3,"coins":47,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.warden","local":[0.2,0.1,-30.4],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":true,"tolled":true,"warden":false,"done":false},"foes":["moss_brute 3.1 m"],"panel":[]}
+       1382s fell to the Warden, and goes down to it again
+       1382s a moss_brute stands in a wall at 169.3, 63.9: came from 168.0, 61.5, no act , tossed
+::error title=The robot stopped at "bell" (phone)::walking to the Warden (170, 64) took over 20 s | {"at":[150.5,32.3,57.5],"health":"210/210","alive":true,"level":3,"coins":47,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.warden","local":[0.5,1.4,-11.5],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":true,"tolled":true,"warden":false,"done":false},"foes":[],"panel":[]}
+
+robot (phone, dice 2): 1 of 3 legs, 23 min of play in 3.4 min; stopped at "bell"
