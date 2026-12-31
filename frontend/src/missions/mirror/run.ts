@@ -9,7 +9,7 @@ import type { Point } from '../../types/place.ts';
 import type { BuiltSite, Local, MissionDeps, MissionKit, Rematch } from '../types.ts';
 import { FRESH, objective, sanitize, step, type MirrorEvent, type MirrorStory } from './rules.ts';
 import {
-  COURT, DOORS, KEEPER, LENS, MIRRORS, MIRROR_KEYS, OUT, PAST, POWER_CHEST, SHAFT, TREASURE, mirrorPlan,
+  COURT, DOORS, KEEPER, LENS, MIRRORS, MIRROR_KEYS, OUT, PAST, POWER_CHEST, SHAFT, SUN_MIRROR, TREASURE, mirrorPlan,
   type Door, type DoorKey, type MirrorKey,
 } from './plan.ts';
 import { aimFrom, traceBeam, type Beam, type Hall, type Holder, type Solid } from './beam.ts';
@@ -297,6 +297,7 @@ export function makeMirror(deps: MissionDeps<Game>) {
 
     fx,
     tick() {
+      kit.calls('glassRing', SUN_MIRROR.at, 0.42); // its great mirror, as a struck bowl of glass
       if (due && now() >= due.at) { const { then } = due; due = null; then(); }
       const up = keeper();
       if (up && filmed !== (up.again || 0) && inCourt(kit.me(), 3, 2)) {

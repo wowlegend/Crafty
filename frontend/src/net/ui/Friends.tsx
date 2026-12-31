@@ -30,7 +30,7 @@ import { isSwimming } from '../../game/swim.ts';
 import { openWaterFace } from '../../world/openWater.ts';
 import { seaFaceAt } from '../../world/seaFace.ts';
 import { FriendLife } from './friendLife.ts';
-import { makeCarried, stepCarried } from './carried.ts';
+import { makeCarried, stepCarried, wyrmOf } from './carried.ts';
 import { FriendWays } from './FriendWays.tsx';
 import { FriendFight } from '../../fight/friendFight.ts';
 import { grip } from '../../fight/fightView.ts';
@@ -598,7 +598,7 @@ function Friend({ f }: { f: Known }) {
         // The rod comes with the first line they cast (fishing/friendRod.ts).
         const r = rod.current;
         if (f.rod && !r.asked) { r.asked = true; askAgain(() => import('../../fishing/friendRod.ts')).then((made) => { if (rod.current !== r) return; r.now = new made.FriendRod(hero); world.current.add(r.now.air); }, () => {}); }
-        r.now?.step(alive ? f.rod : 0, root.current, facing, dt);
+        r.now?.step(alive ? f.rod : 0, root.current, facing, dt, wyrmOf(f));
         // In the saddle their eyes are where the rider's own are (fight/FightHero.tsx).
         if (c.on && top) { root.current.updateMatrixWorld(true); root.current.position.y += y + c.lift - 0.1 - top.getWorldPosition(_p).y; }
       } else hero.pose(m.pose, m.hipX, m.hipY, m.hipZ, m.cast);

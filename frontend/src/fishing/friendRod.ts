@@ -32,8 +32,8 @@ export class FriendRod {
     this.air.visible = false;
   }
 
-  /** After the body is posed. `told`: 0 put away, 1 out, 2 a fish on it. `yaw`: which way they look, as a camera turns. */
-  step(told: number, body: THREE.Object3D, yaw: number, dt: number) {
+  /** After the body is posed. `told`: 0 put away, 1 out, 2 a fish on it. `yaw`: which way they look, as a camera turns. `to`: where the line leads, when their page says. */
+  step(told: number, body: THREE.Object3D, yaw: number, dt: number, to: { x: number; z: number } | null = null) {
     const h = this.hold, fish = told === 2;
     if (told && !h.rod) { h.swing = 1.5; this.out = 0; }
     this.out += dt;
@@ -48,7 +48,7 @@ export class FriendRod {
     if (!this.arms.lay(body, dt, h)) return;
     this.hero.clasp(this.arms.second);
     const at = body.getWorldPosition(_float), sway = fish ? 0.12 * Math.sin(t * 1.7) : 0;
-    at.set(at.x - Math.sin(yaw + sway) * CAST_M, 0, at.z - Math.cos(yaw + sway) * CAST_M);
+    if (to) at.set(to.x, 0, to.z); else at.set(at.x - Math.sin(yaw + sway) * CAST_M, 0, at.z - Math.cos(yaw + sway) * CAST_M);
     at.y = seaFaceAt(at.x, at.z) + 0.03 - (fish ? 0.12 : 0);
     this.rod.bend(h.bend, _pull.subVectors(at, this.rod.group.getWorldPosition(_tip)), h.turn);
     this.rod.group.localToWorld(_tip.copy(this.rod.tip));
