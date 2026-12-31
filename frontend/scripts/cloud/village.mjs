@@ -62,8 +62,8 @@ if (MINUTES) { // four friends who play, by the server's own count
   }
   for (const p of four) p.go();
   await sleep(45_000);
-  const usd = (await used()).friends - start.friends;
-  console.log(`four friends for ${MINUTES} minutes: $${usd.toFixed(6)}, an hour $${(usd / MINUTES * 60).toFixed(5)}; all of this run before that $${(start.friends - before.friends).toFixed(6)}`);
+  const usd = (await used()).villages - start.villages;
+  console.log(`four friends for ${MINUTES} minutes: $${usd.toFixed(6)}, an hour $${(usd / MINUTES * 60).toFixed(5)}; all of this run before that $${(start.villages - before.villages).toFixed(6)}`);
 }
 console.log(`${said.filter(Boolean).length} of ${said.length}`);
 process.exit(said.every(Boolean) ? 0 : 1);

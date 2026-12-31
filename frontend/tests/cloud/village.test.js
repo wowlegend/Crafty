@@ -1,6 +1,7 @@
 // Villages that friends keep together (cloud/hall.ts own): only who has the name comes in, all of it is everybody's, it is there after a sleep,
-// and it is friends' money and not the open worlds'.
+// and it has a purse of its own and not the open worlds'.
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { fullAgain, spent } from '../../cloud/budget.ts';
 import { site, who } from '../_support/cloudSite.js';
 
 vi.mock('cloudflare:workers', () => ({ DurableObject: class { constructor(ctx, env) { this.ctx = ctx; this.env = env; } } }));
@@ -41,7 +42,7 @@ it('where they are not open yet nobody makes one or is told of any', async () =>
   expect((await s.ask('/api/world')).headers.get('x-villages')).toBe('yes');
 });
 
-it('four friends for an hour are paid by what friends may spend, and the open worlds pay nothing', async () => {
+it('four friends for an hour are paid by a purse of the villages, and neither the open worlds nor a friend\'s door pays', async () => {
   const ann = await s.come('198.51.100.1', who(1), { world: 'own' }), all = [ann];
   for (let i = 2; i < 5; i++) all.push(await s.come(`198.51.100.${i}`, who(i), { world: ann.world }));
   for (let t = 0; t < HOUR; t += 5000) { await pass(5000, all); for (const p of all) for (let k = 0; k < 50; k++) p.say(new ArrayBuffer(40)); }
@@ -49,9 +50,9 @@ it('four friends for an hour are paid by what friends may spend, and the open wo
   for (const p of all) p.leave();
   await pass(60_000);
   const { usd } = s.used();
-  expect(usd.worlds ?? 0).toBeLessThan(1e-5);
-  expect(usd.friends).toBeGreaterThan(0.006);
-  expect(usd.friends).toBeLessThan(0.02);
+  expect([(usd.worlds ?? 0) < 1e-5, usd.friends ?? 0]).toEqual([true, 0]);
+  expect(usd.villages).toBeGreaterThan(0.006);
+  expect(usd.villages).toBeLessThan(0.02);
   expect(s.worlds().size, 'nobody is sent there').toBe(0);
 });
 
@@ -60,7 +61,7 @@ it('a household makes three a day, and one that had its part goes home', async (
   for (let i = 0; i < 4; i++) { const c = await s.come('198.51.100.1', who(i), { world: 'own' }); made.push(c.status); c.leave?.(); await pass(2000); }
   expect(made).toEqual([101, 101, 101, 503]);
   const ann = await s.come('203.0.113.1', who(9), { world: 'own' });
-  s.env.HALLS.objects.get('open').ctx.storage.db.exec("UPDATE houses SET usd = 1 WHERE purse = 'friends'");
+  s.env.HALLS.objects.get('open').ctx.storage.db.exec("UPDATE houses SET usd = 1 WHERE purse = 'villages'");
   await pass(130_000, [ann]);
   expect(ann.ws.open).toBe(false);
   expect((await s.come('203.0.113.1', who(9), { world: ann.world })).status).toBe(429);
@@ -74,4 +75,11 @@ it('when all is shut whoever is in a village goes home too', async () => {
   await s.ask('/api/world');
   await pass(2000, [ann]);
   expect(ann.ws.open).toBe(false);
+});
+
+it('ten dollars of a month and no more, whatever the others left', () => {
+  const u = { day: '2026-12-24', usd: { villages: 0.4 }, past: { villages: 9.4 } }, now = Date.UTC(2026, 11, 24, 12);
+  const more = { ...u, past: { villages: 9.7 } };
+  expect([spent(u, 'villages', now), spent(more, 'villages', now), spent(more, 'friends', now), spent(more, 'worlds', now)]).toEqual([false, true, false, false]);
+  expect(new Date(fullAgain(more, now, 'villages')).toISOString().slice(0, 10)).toBe('2027-01-01');
 });

@@ -8,7 +8,7 @@ import { closeWorld, goHome, hide, hideBuilds, letIn, newCode, openWorld, remove
 import { normalizeCode } from '../signal.ts';
 import { CODE_LENGTH } from '../../../api/_coop/rooms.js';
 import { openHere } from '../openLink.ts';
-import { isVillage, lastVillage, NEW_VILLAGE } from '../village.ts';
+import { isVillage, NEW_VILLAGE, villages } from '../village.ts';
 import { usePad } from '../../input/pad.ts';
 import { isTouchDevice } from '../../input/touchDevice';
 import { mergeStrings } from '../../night/nightStrings.js';
@@ -73,7 +73,7 @@ function JoinByCode() {
 /** The way into a world open to all, where this site has them. */
 function OpenWorldWay() {
   const t = useT();
-  const [there, setThere] = useState({ all: false, villages: false }), mine = lastVillage();
+  const [there, setThere] = useState({ all: false, villages: false }), [mine, ...more] = villages();
   useEffect(() => { openHere().then(setThere, () => {}); }, []);
   const go = (to: string) => { location.search = `open=${to}`; };
   return there.all && (<>
@@ -82,6 +82,7 @@ function OpenWorldWay() {
         <h3 className="menu-h">{t('coop.village.title')}</h3>
         <p>{t('coop.village.about')}</p>
         {mine && <Button size="lg" onClick={() => go(mine)} data-testid="coop-village">{t('coop.village.back')}</Button>}
+        {more.map((v) => <Button key={v} size="sm" variant="ghost" onClick={() => go(v)}>{t('coop.village.other', { n: v.slice(-4) })}</Button>)}
         <Button size={mine ? 'sm' : 'lg'} variant={mine ? 'ghost' : 'primary'} onClick={() => go(NEW_VILLAGE)} data-testid="coop-village-new">{t('coop.village.new')}</Button>
       </section>
     )}

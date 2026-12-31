@@ -74,9 +74,9 @@ export class Hall extends DurableObject<Env> {
   #up(now: number) { return (this.ctx.storage.kv.get<[string, number][]>('up') ?? []).filter(([, at]) => now - at < AWAKE_MS * 2.5); }
   /** The way into the village `name`, or with none into a new one; or why there is none. A name that nobody was given wakes nothing. */
   async own(payer: string, name?: string): Promise<{ world: string } | { none: 'spent' | 'full' | 'gone'; until: number; all: boolean }> {
-    const { sql, kv } = this.ctx.storage, now = Date.now(), was = this.#used(now), all = spent(was, 'friends', now), no = (none: 'full' | 'gone') => ({ none, until: 0, all: false });
-    if (all || this.#over('friends', payer)) return { none: 'spent', until: fullAgain(was, now, 'friends'), all };
-    this.#count('friends', PRICE.rows, now, { [payer]: A_KNOCK });
+    const { sql, kv } = this.ctx.storage, now = Date.now(), was = this.#used(now), all = spent(was, 'villages', now), no = (none: 'full' | 'gone') => ({ none, until: 0, all: false });
+    if (all || this.#over('villages', payer)) return { none: 'spent', until: fullAgain(was, now, 'villages'), all };
+    this.#count('villages', PRICE.rows, now, { [payer]: A_KNOCK });
     if (name && !sql.exec('SELECT 1 FROM villages WHERE name = ?', name).toArray().length) return no('gone');
     const up = this.#up(now);
     if (up.length >= MOST_OWN && !up.some(([n]) => n === name)) return no('full');
@@ -101,7 +101,7 @@ export class Hall extends DurableObject<Env> {
 
   /** Why somebody was not let in just now, or null when nothing stands against it. */
   async why(payer: string, village = ''): Promise<{ until: number; part: boolean } | 'gone' | null> {
-    const now = Date.now(), used = this.#used(now), purse = village ? 'friends' : 'worlds', all = spent(used, purse, now);
+    const now = Date.now(), used = this.#used(now), purse = village ? 'villages' : 'worlds', all = spent(used, purse, now);
     if (all || this.#over(purse, payer)) return { until: fullAgain(used, now, purse), part: !all };
     return isOwn(village) && !this.ctx.storage.sql.exec('SELECT 1 FROM villages WHERE name = ?', village).toArray().length ? 'gone' : null;
   }
@@ -124,10 +124,10 @@ export class Hall extends DurableObject<Env> {
     // To write this down costs too, which is the agents' where they alone were there.
     const now = Date.now(), lines = (1 + 2 * Object.keys(paid).length) * PRICE.rows;
     if (isOwn(name)) {
-      const used = this.#count('friends', cost(use) + lines, now), up = this.#up(now).filter(([n]) => n !== name);
-      this.#lines('friends', paid);
+      const used = this.#count('villages', cost(use) + lines, now), up = this.#up(now).filter(([n]) => n !== name);
+      this.#lines('villages', paid);
       this.ctx.storage.kv.put('up', people ? [...up, [name, now]] : up);
-      return { on: !spent(used, 'friends', now), over: Object.keys(paid).filter((p) => this.#over('friends', p)), out: [] };
+      return { on: !spent(used, 'villages', now), over: Object.keys(paid).filter((p) => this.#over('villages', p)), out: [] };
     }
     const worlds = this.#worlds();
     let used = this.#count(alone ? 'agents' : 'worlds', Math.max(0, cost(use) - byAgents) + lines, now);

@@ -231,7 +231,7 @@ export class World extends DurableObject<Env> {
     if (this.#ending) return;
     this.#ending = true;
     console.warn('a line was held after its goodbye', { world: this.#name });
-    if (payer) this.#owes[payer] = this.#own ? HOUSE_USD.friends : HOUSE_USD.worlds;
+    if (payer) this.#owes[payer] = this.#own ? HOUSE_USD.villages : HOUSE_USD.worlds;
     try {
       this.#agentsOut();
       for (const [ws, c] of [...this.#callers]) { shut(ws, ENDS.again); c.link.close(); }

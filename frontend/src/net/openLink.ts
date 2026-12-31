@@ -37,7 +37,7 @@ export async function openLink(not: readonly string[] = [], to: string | null = 
   if (!up) {
     ws.close();
     // A socket that fails says nothing of why.
-    return await fetch(`/api/world?why${to ? `&world=${to}` : ''}`, { cache: 'no-store' }).then((r) => (r.status === 404 ? 'gone' : r.status !== 429 ? 'full' : r.headers.get('x-part') ? 'used' : 'spent'), () => 'full' as const);
+    return await fetch(`/api/world?why${to ? `&world=${to}` : ''}`, { cache: 'no-store' }).then((r) => (r.status === 404 && to?.startsWith('own') ? 'gone' : r.status !== 429 ? 'full' : r.headers.get('x-part') ? 'used' : 'spent'), () => 'full' as const);
   }
   const link = makeLink({ safe, fast, end: () => ws.close(), server: true });
   link.every = STATES_MS;

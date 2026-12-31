@@ -108,6 +108,7 @@ async function friends(n) {
 }
 
 it('hundreds of machines, each doing its worst at every door, cost no more than a day may', async () => {
+  s.env.VILLAGES = 'yes';
   // A three hundredth of the real day, for a day like that has millions of steps.
   for (const k of Object.keys(B.DAY_USD)) { B.DAY_USD[k] /= 300; B.HOUSE_USD[k] /= k === 'agents' ? 1 : 300; } // few agents do here what many would
   const most = Object.values(B.DAY_USD).reduce((a, b) => a + b, 0);
@@ -126,6 +127,8 @@ it('hundreds of machines, each doing its worst at every door, cost no more than 
       address = `10.${t >> 8}.${t & 255}.${k}`;
       const c = await s.come(address, k % 3 ? who(t * 10 + k) : null);
       if (c.ws) pages.push(c);
+      const v = await s.come(`11.${t >> 8}.${t & 255}.${k}`, k % 3 ? who(t * 10 + k) : null, { world: 'own' }); // and as many start a village
+      if (v.ws) pages.push(v);
       await Promise.all([1, 2, 3].map(() => s.ask('/api/coop', { method: 'POST', body: JSON.stringify({ op: 'open' }) }, address)));
       await coop('poll', { code: `ABC${t % 90}${k}`, secret: 'x'.repeat(32) }, address).catch(() => {});
       globalThis.WebSocketPair = class { constructor() { this[0] = this[1] = new Line(); } };
@@ -152,10 +155,10 @@ it('hundreds of machines, each doing its worst at every door, cost no more than 
   const bytes = [...s.env.HEROES.objects.values()].reduce((n, o) => { try { return n + o.ctx.storage.db.prepare('SELECT sum(length(CAST(body AS BLOB))) AS n FROM saves').get().n; } catch { return n; } }, 0);
   const cost = spend() + bytes * B.PRICE.bytes;
   console.info(`of ${most.toFixed(4)} dollars: ${cost.toFixed(4)} were spent, ${counted().toFixed(4)} counted, by purse ${JSON.stringify(s.used().usd)}; ${heroes.length} heroes, ${Math.round(bytes / 1e6)} MB, ${keys.length} agents, ${pairs.length} pairs, ${s.bill.web} requests to the site`);
-  expect(at, 'every purse is empty').toEqual({ worlds: true, agents: true, heroes: true, friends: true });
+  expect(at, 'every purse is empty').toEqual({ worlds: true, agents: true, heroes: true, friends: true, villages: true });
   expect(hall().get('blocks') * B.BLOCK, 'room that was counted').toBeGreaterThan(bytes);
   // A world tells the hall once a minute, so the last minute of each that was awake may come on top: four cents, however long the day.
-  const aMinute = s.worlds().size * 32 * 60 * 60 * B.PRICE.words;
+  const aMinute = (s.worlds().size + (hall().get('up') ?? []).length) * 32 * 60 * 60 * B.PRICE.words;
   expect(B.MOST_WORLDS * 32 * 60 * 60 * B.PRICE.words).toBeLessThan(0.04);
   expect(cost).toBeLessThan(counted());
   expect(cost).toBeLessThan(most + aMinute + 5 * 1.4e6 * B.PRICE.bytes); // and what was let in just before a purse was empty
