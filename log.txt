@@ -1,0 +1,9 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+  ... anything goes, 45 s: 1049 steps, {"at":[264.3,82.3,-147.2],"health":"325/325","alive":true,"level":7,"coins":1470,"day":true,"night":3,"story":{"index":3},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-36.2,-4.6,3.7],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":["duskhound 2.4 m","duskhound 5 m"],"panel":["showCredits"]}
+  ... anything goes, 90 s: 5480 steps, {"at":[187.6,57.8,-158.1],"health":"295/305","alive":true,"level":7,"coins":1474,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (188 s played in 93 s) {"where":"home","acts":362,"buttons":126,"panels":"FieldGuide Settings Controls Inventory QuestLog BuildingTools Powers LandMap Picture Credits WorldManager Achievements","falls":0} {"steps":5686,"films":1,"metres":556}
+       5s presses anything at home
+ok   save and reload (20 s played in 13 s) {"moved":0} {}
+ok   new world (21 s played in 32 s) {"land":31893555056} {}
+
+robot (keys, dice 2245): 4 of 4 legs, 4 min of play in 2.3 min
