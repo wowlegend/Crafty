@@ -16,10 +16,11 @@ export const STYLES = ['shaven', 'crop', 'crest', 'long', 'twists', 'buns'] as c
 export type Style = (typeof STYLES)[number];
 
 /** What comes up where a hero has trodden (scatter/steps.ts), and stands for a moment. The flowers are anybody's; each of the others is left to whoever
- *  beats a lord of the night with the body `of` (night/lords/rules.ts). A look names one by its place, counted from 1, so add at the end. */
+ *  beats a lord of the night with the body `of` (night/lords/rules.ts), and the stars to whoever binds a starlit creature (game/starlit.ts). A look names one by its place, counted from 1, so add at the end. */
 export const STEPS = [
   { id: 'flowers' }, { id: 'frost', of: 'glacimane' }, { id: 'embers', of: 'emberhusk' }, { id: 'flames', of: 'pyrehorn' }, { id: 'crystals', of: 'geodolith' },
   { id: 'mushrooms', of: 'moss_brute' }, { id: 'webs', of: 'spider' }, { id: 'wisps', of: 'skeleton' }, { id: 'dusk', of: 'duskhound' }, { id: 'lava', of: 'calderox' },
+  { id: 'stars', of: 'starlit' },
 ] as const satisfies readonly { id: string; of?: string }[];
 export type Step = (typeof STEPS)[number]['id'];
 /** What comes up in the steps of this hero: in Tansy's, flowers, unless she would rather have something else. */
@@ -101,7 +102,7 @@ export function stepsOwned(): ReadonlySet<number> {
   try { won = (localStorage.getItem(STEPPED) ?? '').split(','); } catch { /* the flowers alone */ }
   return new Set(STEPS.flatMap((s, i) => (!('of' in s) || won.includes(s.id) ? [i + 1] : [])));
 }
-/** This player had part in the fall of a lord with the body `type`: its step, if it is new to them. */
+/** This player had part in the fall of a lord with the body `type`, or bound what is `starlit`: its step, if it is new to them. */
 export function earnStep(type: string): Step | null {
   const n = STEPS.findIndex((s) => 'of' in s && s.of === type) + 1, mine = stepsOwned();
   if (!n || mine.has(n)) return null;
