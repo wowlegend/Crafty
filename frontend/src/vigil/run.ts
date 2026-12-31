@@ -214,7 +214,7 @@ export function installVigil(): () => void {
       s.addNotification?.(ringOf(v.step) === Infinity ? 'vigil.whole' : 'vigil.grows', 'reward');
     }
     if (v.out !== null && was.out === null) store.setState({ missionCard: { id: 'vigil.lost', at: worldNow(), grand: true } });
-    else if (v.held > was.held) store.setState({ missionCard: v.held % MARK_EVERY === 0 ? { id: 'vigil.mark', vars: { n: v.held }, at: worldNow(), grand: true } : { id: 'vigil.night', at: worldNow(), grand: true } });
+    else if (v.held > was.held) store.setState({ missionCard: { id: v.held % MARK_EVERY === 0 ? 'vigil.mark' : 'vigil.night', vars: { n: v.held }, at: worldNow(), grand: true } });
   }
 
   // ---- this player's hands ----

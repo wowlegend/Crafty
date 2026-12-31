@@ -10,8 +10,6 @@ on:
 permissions:
   contents: write # refs/robot/*, outside refs/heads
 
-concurrency: { group: 'together-${{ github.ref }}', cancel-in-progress: true }
-
 defaults:
   run:
     working-directory: frontend
