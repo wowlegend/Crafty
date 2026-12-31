@@ -9,6 +9,8 @@ import { liveBlocks, liveChests, SAVE_VERSION } from '../game/saveSchema.js';
 import { isItemName } from '../data/items.js';
 import { resolveWorldSeed } from '../world/worldSeed.js';
 import { liveGear, withPrizes } from '../travel/gear.ts';
+import { evened } from '../game/progression.ts';
+import { liveDark } from '../game/dark.ts';
 import type { Chest } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
 import { isInt, isObject } from './messages.ts';
@@ -71,6 +73,10 @@ export const SLOT_MOST = 80;
 type FriendShrines = [slot: string, opened: string[]][];
 const friendShrines = (save: Obj): FriendShrines => (Array.isArray(obj(save.progression).friendShrines) ? save.progression.friendShrines.filter((e: unknown) => Array.isArray(e) && e[0]?.length <= SLOT_MOST && Array.isArray(e[1])) : []);
 
+/** The way into `home`'s next level, at what a level costs now. A save from before the steps of the dark says it at the old cost (store/load.ts), and it is told by
+ *  its world's `dark`: in another's world, whose save has one, nobody could tell it any more. */
+const wayOn = ({ progression, game_state }: Obj) => { const { level, currentXP } = obj(progression); return obj(game_state).dark || !Number.isFinite(level) || !Number.isFinite(currentXP) ? currentXP : evened(level, currentXP); };
+
 /**
  * The save a guest's page loads: `home` (their own latest save, or a new player's) in the host's `world`
  * (readWorldPart), which its host keeps in `slot`, standing at `position`.
@@ -85,10 +91,10 @@ export function joinedSave(home: Obj, world: WorldPart, position: Point, slot: s
     world_data: world.world_data,
     chests: world.chests,
     // Its land stays as its host has it: what a load would make of an old world's mountains (world/worldMint.ts savedSeed), only its own page may.
-    game_state: { ...world.game_state, landKept: true, shrines: { reached: undefined, lit: undefined, ...obj(world.game_state.shrines), rewarded }, ...pick(obj(home.game_state), IN_HAND) },
+    game_state: { ...world.game_state, landKept: true, dark: liveDark(world.game_state.dark, world.nightCount), shrines: { reached: undefined, lit: undefined, ...obj(world.game_state.shrines), rewarded }, ...pick(obj(home.game_state), IN_HAND) },
     player_data: { ...obj(home.player_data), position },
     // The night in progress still pays at its dawn; the nights before the visit were not this player's.
-    progression: { ...obj(home.progression), travelGear: withPrizes(liveGear(obj(home.progression).travelGear), obj(home.game_state).missions), nightCount: world.nightCount, lastRewardedNight: Math.max(0, world.nightCount - (night ? 1 : 0)), emberBuildDay: undefined, bloodTally: undefined, sevenHeld: undefined, skinHeld: undefined },
+    progression: { ...obj(home.progression), currentXP: wayOn(home), travelGear: withPrizes(liveGear(obj(home.progression).travelGear), obj(home.game_state).missions), nightCount: world.nightCount, lastRewardedNight: Math.max(0, world.nightCount - (night ? 1 : 0)), emberBuildDay: undefined, bloodTally: undefined, sevenHeld: undefined, skinHeld: undefined },
   };
 }
 
@@ -106,7 +112,8 @@ export function homeSave(home: Obj, live: Obj, slot: string | null = null) {
     ...live,
     world_data: obj(home.world_data),
     chests: Array.isArray(home.chests) ? home.chests : [],
-    game_state: { ...obj(home.game_state), ...pick(live.game_state, IN_HAND) },
+    // The hero comes home with the way at what it costs now, so their world says that it is; where `live` is a save from before that too, neither is.
+    game_state: { ...obj(home.game_state), dark: obj(home.game_state).dark ?? (obj(live.game_state).dark ? liveDark(undefined, h.nightCount) : undefined), ...pick(live.game_state, IN_HAND) },
     player_data: { ...live.player_data, position: obj(home.player_data).position ?? live.player_data.position },
     progression,
   };

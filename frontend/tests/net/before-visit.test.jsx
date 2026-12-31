@@ -9,6 +9,7 @@ import * as saves from '../../src/game/worldSaves.js';
 import { keepBeforeVisit, keptBeforeVisit } from '../../src/net/beforeVisit.ts';
 import { joinedSave, homeSave, readWorldPart, worldPart } from '../../src/net/guestSave.js';
 import { SHARED_STATE } from '../../src/net/shared.js';
+import { xpForLevel } from '../../src/game/progression.ts';
 import { FIRST_BLOOD_NIGHT, bloodMoonUp } from '../../src/game/bloodMoon.ts';
 import { tallyOf } from '../../src/night/tally.ts';
 import { WorldManager } from '../../src/ui/menu/WorldManager.jsx';
@@ -30,6 +31,33 @@ beforeEach(() => {
   useGameStore.setState({ addNotification: () => {} });
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
+
+it('a hero from before levels cost the same has as much of the way at a friend\'s, and at home again', () => {
+  const host = buildSaveData(S(), { position: AT }), home = structuredClone(host), world = readWorldPart(wire(worldPart(host)), SHARED_STATE);
+  Object.assign(home.progression, { level: 15, currentXP: 14596 }); // half of the 29,192 it cost then
+  delete home.game_state.dark;
+  S().loadWorldData(joinedSave(home, world, AT, 'slot'));
+  const half = xpForLevel(15) / 2;
+  expect(Math.abs(S().currentXP - half)).toBeLessThan(2);
+  S().loadWorldData(homeSave(home, buildSaveData(S(), { position: AT }), 'slot'));
+  expect(Math.abs(S().currentXP - half)).toBeLessThan(2);
+});
+
+it('a world put back over a save from before then does not take the old way for the new', () => {
+  const kept = buildSaveData(S(), { position: AT }), old = structuredClone(kept);
+  delete kept.game_state.dark; delete old.game_state.dark;
+  Object.assign(old.progression, { level: 18, currentXP: 60000 });
+  S().loadWorldData(homeSave(kept, old));
+  expect([S().level, S().currentXP < xpForLevel(18)]).toEqual([18, true]);
+});
+
+it('a friend whose page is from before then is no reason to take the way twice', () => {
+  const host = buildSaveData(S(), { position: AT }), home = structuredClone(host);
+  Object.assign(home.progression, { level: 15, currentXP: 2000 });
+  delete host.game_state.dark;
+  S().loadWorldData(joinedSave(home, readWorldPart(wire(worldPart(host)), SHARED_STATE), AT, 'slot'));
+  expect(S().currentXP).toBe(2000);
+});
 
 describe('the host\'s world, kept as it was when friends came in', () => {
   /** A world in play with a house and a chest, saved, and a visit begun. */
