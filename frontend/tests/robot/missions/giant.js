@@ -1,5 +1,6 @@
 // giant.js: the giant, as whoever has read its goal line fights it: up the vines, at the crystals, off its feet when it bucks, out of
-// what is marked on the sand; then the treasure in its crown, and the game's own ending.
+// what is marked on the sand; then the treasure in its crown, the light home, the ring closing, and the game's own ending.
+import { HOME_RING } from '../../../src/world/hubLayout.ts';
 import { VINES, shellAt, shellPoint, shellTop } from '../../../src/missions/giant/plan.ts';
 import { toBody } from '../../../src/game/movingGround.ts';
 import { STORY, stepDone } from '../../../src/game/story.ts';
@@ -7,7 +8,7 @@ import { STORY, stepDone } from '../../../src/game/story.ts';
 const near = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 
 /** Where the player is on it, and one step at a time of the way up: the vine nearest by, up it, and on to the next cliff's. */
-function climber(p, see) {
+function climber(p, see, goal = null) {
   const { S, body, mission } = see;
   const run = () => mission('giant');
   const where = () => {
@@ -26,7 +27,7 @@ function climber(p, see) {
       const ring = [Math.max(31, Math.min(w.r, 36)), 23.4, 15.4][tier], off = Math.atan2(Math.sin(turnTo.a - w.a), Math.cos(turnTo.a - w.a));
       to = near(turnTo.a, w.a) * w.r < 1.6 ? shellPoint(turnTo.to[0] - 0.8, 0, turnTo.a) : shellPoint(ring, 0, w.a + Math.sign(off) * Math.min(Math.abs(off), 0.35));
     }
-    const g = run().bodyWorld(to), aim = Math.atan2(g.x - b.x, g.z - b.z) + (stuck > 0.35 ? side * 1.1 : 0), e = see.eye();
+    const g = goal && !row ? goal : run().bodyWorld(to), aim = Math.atan2(g.x - b.x, g.z - b.z) + (stuck > 0.35 ? side * 1.1 : 0), e = see.eye();
     const err = p.aim({ x: e.x + Math.sin(aim) * 5, y: e.y - 0.2, z: e.z + Math.cos(aim) * 5 });
     p.hands.move({ f: err < 0.7 ? 1 : 0 });
     const q = w.q, t = p.now();
@@ -40,9 +41,9 @@ function climber(p, see) {
   return { run, where, way, S };
 }
 
-/** Up it while it sleeps, or lies down again, until `done()`. */
-export async function climbUp(p, see, done, what, limit = 150) {
-  const c = climber(p, see);
+/** Up it while it sleeps, or lies down again, until `done()`; on its crown to `goal`, or to the middle. */
+export async function climbUp(p, see, done, what, { limit = 150, goal = null } = {}) {
+  const c = climber(p, see, goal);
   await p.until(() => c.run()?.colliders?.()?.shell, 20, 'the hill to be there to climb');
   for (let t = 0; t < limit; t += 0.033) {
     if (!c.S().isAlive) { p.hands.rest(); await p.rise(); }
@@ -56,7 +57,7 @@ export async function climbUp(p, see, done, what, limit = 150) {
 
 export const giant = {
   name: 'giant', limit: 900,
-  does: 'the giant wakes under the X, is climbed and broken crystal by crystal, its treasure is taken, and the game\'s ending comes and lets the player go on',
+  does: 'the giant wakes under the X, is climbed and broken crystal by crystal, its treasure is taken; the light of the map carries the player home, the ring closes, and the ending comes and lets them go on',
   async play(p, see) {
     const { S, body } = see;
     const c = climber(p, see), { run } = c, rec = () => run().record();
@@ -102,7 +103,15 @@ export const giant = {
     await p.picture('treasure');
     await p.talk();
     await p.until(() => rec().done, 3, 'the treasure to be taken');
-    await p.until(() => S().endingPending, 20, 'the ending to come after the treasure');
+    await p.until(() => !S().missionShot, 12, 'the film of the treasure to end');
+    if (S().endingPending) p.fail('the ending came on the island, before the ring closed');
+    if (p.hands.kind === 'keys') await p.press('KeyM'); else await p.tap('map-open');
+    await p.until(() => S().showLandMap, 5, 'the map of the land');
+    await p.tap('land-home'); await p.tap('land-go');
+    await p.until(() => Math.hypot(body().x - HOME_RING.x, body().z - HOME_RING.z) < 16 && !S().journey && !S().resumeSpawn, 60, 'the light to carry them home');
+    await p.until(() => S().missions.mend?.ring?.giant === true, 60, 'the last piece to rise');
+    await p.picture('ring whole');
+    await p.until(() => S().endingPending, 40, 'the ending to come as the ring closes');
     await p.show('ending-screen', 6);
     await p.until(() => document.querySelector('[data-testid="ending-choices"][data-awake]'), 20, 'the ending\'s choices');
     await p.tap('ending-stay');

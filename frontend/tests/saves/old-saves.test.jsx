@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { asTalents, placesAt, placesOf } from '../../src/game/soulbind.ts';
+import { seenAtFirst } from '../../src/game/seenLand.ts';
 import { liveSiege } from '../../src/game/cutSiege.ts';
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import { render } from '@testing-library/react';
@@ -63,7 +64,9 @@ function asItWas(save) {
   // The current format carries what this version no longer reads, for the version before to find; an older one leaves it.
   const over = (now, was = {}) => ({ ...now, ...Object.fromEntries(Object.entries(was).filter(([k]) => k in now || save.version === SAVE_VERSION)) });
   const { blocks, tools, magic } = save.player_data.inventory;
-  const game = { ...over(fresh.game, save.game_state), ...savedSeed(save.game_state, save.world_data.blocks, save.player_data.position) };
+  // What they have seen of the land begins, for a save from before the map, at every shrine they had walked to.
+  const seen = seenAtFirst([...(save.game_state?.shrines?.reached ?? []), ...(save.game_state?.shrines?.lit ?? [])]);
+  const game = { ...over(fresh.game, save.game_state), landSeen: (save.game_state?.landSeen ?? seen) || undefined, ...savedSeed(save.game_state, save.world_data.blocks, save.player_data.position) };
   return {
     blocks: save.world_data.blocks, chests: save.chests ?? [], bag: { blocks, tools, magic }, health: save.player_data.health, mana: save.player_data.mana,
     // The chest a new world begins with was opened long ago in any that was played before a save said so.
@@ -137,7 +140,7 @@ const DAYS_LATER = {
   selectedBlock: 'stone', activeSpell: 'iceball', gameTime: 7900, isDay: false, siege: liveSiege({ night: 7, wave: 2, felled: [0, 3] }, { isDay: false, nightCount: 7, worldSeed: 1 }), hearthLit: false, hearthFlame: 0.5, gameWon: true,
   reachedShrines: ['2_-6', '9_9'], rewardedShrines: ['9_9'], firstChestOpened: false, litShrines: ['9_9'], questSpine: { index: 5, accepted: true, done: false }, missions: { bell: { tide: 1, seen: true }, giant: { done: true } },
   bossActive: true, bossHealth: 800, bossDefeated: false, bossTier: 1, bossKillNight: 2, dragonCalled: true, playerHealth: 55, mana: 31,
-  pup: { name: 'Gale', stage: 2, wins: 14 }, travelGear: { glider: true, flown: true }, fishBook: { perch: { n: 3, best: 31 } }, ship: { x: 140, z: -310, yaw: 1.2 }, ringAt: [29, 55.05, 0], cavesShut: ['home1', '3,-2'], landKept: true,
+  pup: { name: 'Gale', stage: 2, wins: 14 }, travelGear: { glider: true, flown: true }, fishBook: { perch: { n: 3, best: 31 } }, ship: { x: 140, z: -310, yaw: 1.2 }, ringAt: [29, 55.05, 0], cavesShut: ['home1', '3,-2'], landKept: true, landSeen: seenAtFirst(['9_9']), landMark: { x: 210, z: -96 },
   runeBook: { ...newBook(), open: ['fire', 'void'], owned: { 'steel-blow': 2 }, worn: { blow: 'steel-blow' }, owed: ['any'] },
   cratesOut: 2, bloodTally: { night: 7, felled: 9, coins: 60, crates: 1 }, sevenHeld: 6, skinHeld: 5, flasks: 1, fellTo: { dragon: 2 },
   lords: { coming: { night: 7, type: 'pyrehorn', name: [8, 3], natures: ['veiled', 'stone'], saw: null, beat: 1, how: 'fell' }, marks: [{ name: [1, 5], natures: ['twice'], night: 4, beat: 0 }], tally: { blade: 12 } },

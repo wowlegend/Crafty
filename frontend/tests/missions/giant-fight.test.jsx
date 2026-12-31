@@ -34,8 +34,6 @@ const { begin, crystalFoot, nextAct, wakeFight } = await import('../../src/missi
 const { BARNACLES, heightAt, shellPoint, shellTop } = await import('../../src/missions/giant/plan.ts');
 
 const { act: request } = await import('../../src/net/role.ts');
-const { missionRuns } = await import('../../src/missions/live.ts');
-const { answered, closeEnding } = await import('../../src/ui/ending/ending.ts');
 const { pet, resetPet, stepPet } = await import('../../src/pets/petBrain.ts');
 const { newPup } = await import('../../src/pets/pup.ts');
 const { floorWithSteps } = await import('../../src/game/mobFloor.ts');
@@ -81,9 +79,7 @@ describe('the giant', () => {
     expect(p.S().giantFight, 'it never lay down').toBeNull();
     expect(p.run.record()).toMatchObject({ open: true, beaten: 1, done: false });
   }, 120000);
-  it('gives up its treasure once, and that wins the game', () => {
-    let won = 0;
-    p.run.onWin(() => { won += 1; answered(); });
+  it('gives up its treasure once, and that wins the world; the ending is owed, and waits for the ring at home (missions/mend/ring.ts)', () => {
     expect(p.climb(() => p.where().r < 5, 60), on()).toBe(true);
     p.seconds(0.3);
     expect(p.run.offer()).toBe('act.chest');
@@ -92,8 +88,8 @@ describe('the giant', () => {
     expect(p.run.record()).toMatchObject({ open: false, beaten: 1, done: true, broken: 0 });
     p.seconds(1);
     expect([p.run.broken(), p.run.tier()], 'it lies as the fight left it, its crystals gone and its coat its own').toEqual([4, 0]);
-    p.seconds(5);
-    expect(won).toBe(1);
+    p.seconds(8);
+    expect([p.S().gameWon, p.run.record().owed, p.S().endingPending]).toEqual([true, true, false]);
     expect(p.run.use(), 'a second treasure').toBe(false);
     // Out of its open crown and off, and up again from the sand: the chest lies in the top as before, and it sleeps on.
     p.place({ x: 20, y: GROUND, z: 60 });
@@ -102,43 +98,10 @@ describe('the giant', () => {
     expect(p.run.use()).toBe(true);
     expect(p.S().giantFight, 'it woke again the same night').toBeNull();
     expect(p.said.at(-1)).toBe('giant.again.asleep');
-    expect(won).toBe(1);
     p.place({ x: 420, y: GROUND, z: 0 });
     p.seconds(0.1);
     expect([p.run.broken(), p.run.tier()], 'ready for the next, once nobody sees it change').toEqual([0, 1]);
   }, 60000);
-  it('shows its ending again to whoever lost the page in front of it, until they have answered', () => {
-    let shown = 0;
-    p.run.onWin(() => { shown += 1; p.store.setState({ endingPending: true }); });
-    const saved = { ...p.run.record(), owed: true };
-    for (const [missions, times] of [[{ giant: saved }, 1], [{ giant: { ...saved, owed: false } }, 0], [{ giant: { heard: true, seen: true, woke: true, done: true, beaten: 1 } }, 0]]) {
-      shown = 0;
-      p.giant({ missions, endingPending: false, gameStarted: false });
-      p.place({ x: 20, y: GROUND, z: 60 });
-      p.seconds(10);
-      expect(shown, 'behind the title, where it would be answered unseen').toBe(0);
-      p.store.setState({ gameStarted: true });
-      p.seconds(10);
-      expect(shown, JSON.stringify(missions)).toBe(times);
-      if (times) { act(() => closeEnding()); expect(p.run.record().owed).toBe(false); }
-    }
-    // A treasure that stood open before the giant waited for the rest of the story: the ending comes when that is done too.
-    shown = 0;
-    missionRuns().bell = {}; // a place still to mend
-    p.giant({ missions: { giant: { heard: true, seen: true, woke: true, broken: 4, open: true, beaten: 1 } }, bossTier: 0, endingPending: false });
-    act(() => p.run.ask('treasure', 3));
-    p.seconds(12);
-    expect([shown, p.run.record()], 'the ring is whole and the dragon lives').toEqual([0, expect.objectContaining({ done: true, owed: true })]);
-    p.store.setState({ bossTier: 1 });
-    p.seconds(10);
-    expect(shown, 'the ring is still broken').toBe(0);
-    p.store.setState((s) => ({ missions: { ...s.missions, bell: { done: true } } }));
-    p.seconds(10);
-    act(() => closeEnding());
-    delete missionRuns().bell;
-    expect([shown, p.run.record().owed]).toEqual([1, false]);
-    p.run.onWin(null);
-  });
   it('films a rematch\'s prize by its own name, and the last piece of the ring once', () => {
     const titles = [{ beaten: 1 }, { beaten: 2, done: true }].map((more) => {
       p.giant({ missions: { giant: { heard: true, seen: true, woke: true, broken: 4, open: true, ...more } }, bossTier: 1, endingPending: false, missionShot: null });

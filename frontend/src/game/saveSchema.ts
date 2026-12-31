@@ -365,7 +365,7 @@ export const PERSISTED_KEYS = Object.freeze([
   '_tombstone', 'worldBlocks', 'chests', 'inventory', 'questState',
   'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'crates', 'weaponTemper', 'cratesOut', 'bloodTally', 'sevenHeld', 'skinHeld', 'binds', 'runeBook', 'coins', 'flasks', 'fellTo',
   'nightCount', 'lastRewardedNight', 'ember', 'emberBuildDay', 'squad', 'home', 'fieldGuide', 'pup',
-  'worldSeed', 'landKept', 'ringAt', 'cavesShut', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'hearthFlame', 'siege', 'lords', 'reachedShrines', 'rewardedShrines', 'firstChestOpened', 'litShrines',
+  'worldSeed', 'landKept', 'ringAt', 'cavesShut', 'landSeen', 'landMark', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'hearthFlame', 'siege', 'lords', 'reachedShrines', 'rewardedShrines', 'firstChestOpened', 'litShrines',
   'questSpine', 'missions', 'travelGear', 'fishBook', 'ship',
   'bossActive', 'bossHealth', 'bossDefeated', 'bossTier', 'bossKillNight', 'dragonCalled',
   'playerHealth', 'maxHealth', 'mana', 'maxMana',
@@ -496,6 +496,9 @@ export function buildSaveData(state: Persisted, { position, lying }: { position?
       landAsked: true, // whether an old world was carved rightly was settled as it was loaded (world/worldMint.ts)
       ringAt: state.ringAt,
       cavesShut: state.cavesShut,
+      // What of it the player has seen, and their mark on its map (game/seenLand.ts).
+      landSeen: state.landSeen || undefined,
+      landMark: state.landMark ?? undefined,
       selectedBlock: state.selectedBlock,
       activeSpell: state.activeSpell,
       isDay: state.isDay,

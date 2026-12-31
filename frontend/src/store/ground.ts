@@ -3,7 +3,7 @@
 import { playNow } from '../game/clock.ts';
 import type { BlockKey } from '../data/items.ts';
 import type { BuildMode } from '../game/buildFootprint.ts';
-import type { SavedSpot } from '../types/place.ts';
+import type { Flat, SavedSpot } from '../types/place.ts';
 import { BLOCK_ID } from '../world/blockIds.ts';
 import { voxelIndex } from '../world/chunkLayout.ts';
 import type { LandWorker, ToLand } from '../world/landMessages.ts';
@@ -58,6 +58,9 @@ export interface GroundFields {
   landKept: boolean;
   /** The caves this world does without, for what was built where they would be (world/caves/where.ts clearOf). */
   cavesShut: readonly string[];
+  /** What of the land the player has seen (game/seenLand.ts), as the save has it, and the place they have marked on its map. */
+  landSeen: string;
+  landMark: Flat | null;
 }
 export interface GroundTakes {
   setIsSpawnChunkLoaded: [loaded: boolean];
@@ -117,6 +120,8 @@ export const ground = (set: SetState, get: GetState) => ({
   // Where the great ring stands (world/ringSpot.ts).
   ringAt: ringSpot(),
   cavesShut: [],
+  landSeen: '',
+  landMark: null,
 
   selectedBlock: 'grass',
   building: 0,

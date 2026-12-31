@@ -46,6 +46,8 @@ export function followed(state: State, pp: Flat, cache: ShrineCache): Followed |
   if (road) return road.at ? { kind: 'mission', x: road.at.x, z: road.at.z } : null;
   const tale = taleMark();
   if (tale || goal !== 'free') return tale;
+  const untold = GameMethods.mission?.untold();
+  if (untold) return villager(untold);
   const s = darkShrine(state, pp, cache);
   return s ? { kind: 'shrine', x: s.worldX, z: s.worldZ } : null;
 }

@@ -2,7 +2,7 @@
 /**
  * look-prune.mjs — deletes look sheets (refs/look/<sha>, look.yml) and First Night takes
  * (refs/first-night/<sha>-take-<n>), two-player pictures (refs/coop/<sha>, coop.yml) and the robot player's
- * (refs/robot/<sha>-<hands>, robot.yml), the changed specs' (refs/specs/<sha>), the picture check's (refs/pictures/<sha>), the phone's (refs/phone/<sha>), films (refs/lab/<day>-<sha>-film, film.yml) and
+ * (refs/robot/<sha>-<hands>, robot.yml), the changed specs' (refs/specs/<sha>), the picture check's (refs/pictures/<sha>-<third>), the phone's (refs/phone/<sha>), films (refs/lab/<day>-<sha>-film, film.yml) and
  * the ones played by hand (refs/by-hand/<pr>) that nothing reads any more.
  *
  * Every look run on a PR and on main pushes about 2 MB of 800 px JPEGs to refs/look/<head sha>, and a ref is never

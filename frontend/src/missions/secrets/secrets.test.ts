@@ -212,14 +212,14 @@ it('tells a story that begins with Old Pike, turns at the owl and ends with him'
   expect(secrets.tales.talk('guide'), 'nobody tells one in a siege').toBe(false);
   state.siege = null;
   expect(secrets.tales.talk('guide')).toBe(true);
-  expect([state.spineCard.mode, secrets.tales.leads()]).toEqual(['offer', { x: owl.x, z: owl.z, to: null }]);
+  expect([state.spineCard.mode, secrets.tales.leads()]).toEqual(['offer', { x: owl.x, z: owl.z, of: 'guide', to: null }]);
   expect(secrets.tales.talk('guide')).toBe(true); // asked again, he says when to go
   expect(state.spineCard.mode).toBe('wait');
   // The owl's chest is opened.
   stand(owl); run(250);
   state.missions = { ...state.missions, secrets: { [owl.key]: HOME } }; secrets.changed(); run(3000);
   stand(secrets.owl.of(owl).burrow); expect(secrets.use()).toBe(true);
-  expect(secrets.tales.leads()).toEqual({ x: 0, z: 0, to: 'guide' });
+  expect(secrets.tales.leads()).toEqual({ x: 0, z: 0, of: 'guide', to: 'guide' });
   run(12000); expect(state.missionCard.id).toBe('tale.guide.found');
   stand({ x: 0, z: 0 }); const had = state.coins;
   expect(secrets.tales.talk('guide')).toBe(true);

@@ -2,6 +2,7 @@ import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
 import { holdFairWeather } from './_weatherHold.js';
 import { xpForLevel } from '../../src/game/progression.ts';
+import { hudMode } from '../../src/ui/hudLayout.ts';
 
 // Reads the store and the DOM's boxes, never a pixel: the page draws nothing (_fixtures.js lean).
 test.use({ lean: 'blind' });
@@ -72,6 +73,8 @@ async function walk(page, sizes, controls) {
     if (cdp) await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: safe });
     page.edge = safe; // what the glass takes of the page: a notch, a home bar
     await page.setViewportSize({ width, height });
+    // A busy machine lays it out again later than any wait of ours.
+    await page.waitForFunction((mode) => document.querySelector('.hud')?.dataset.hud === mode, hudMode(width, height, controls === THUMBS), { timeout: 20000 });
     await page.waitForTimeout(400);
     await check(page, 'at rest', [...HUD, ...controls]);
     // The choice of an element lies over nothing, but on a screen with room under the thumb over the belt of blocks: so it can stay up in a fight, and beside

@@ -9,7 +9,7 @@ import type { GameState } from '../store/gameState.ts';
 export const PANEL_FLAGS = [
   'showInventory', 'showForge', 'showBuildingTools', 'showSettings',
   'showChestInterface', 'showTradingInterface', 'showWorldManager', 'showCredits', 'showQuestLog', 'showControls',
-  'showPowers', 'showAchievements', 'showFieldGuide', 'showCrates', 'showFriends', 'showPupName', 'showSeaMap', 'showHomeScreen', 'showPicture',
+  'showPowers', 'showAchievements', 'showFieldGuide', 'showCrates', 'showFriends', 'showPupName', 'showSeaMap', 'showLandMap', 'showHomeScreen', 'showPicture',
 ] as const satisfies readonly (keyof GameState)[];
 export type PanelFlag = (typeof PANEL_FLAGS)[number];
 

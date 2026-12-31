@@ -65,6 +65,8 @@ export function markersNow(state: GameState, pp: Flat, props: CompassProps, cach
   if (mission) dest('mission', mission.x, mission.z, mission.hideWithin);
   const tale = taleMark();
   if (tale?.kind === 'tale') dest('tale', tale.x, tale.z, HIDE_WITHIN_M.tale, true);
+  // What the player has marked on their map (ui/map/LandMapPage.tsx).
+  if (state.landMark) dest('mark', state.landMark.x, state.landMark.z, 5, true);
   const star = GameMethods.mission?.secrets.stars.lying(pp);
   if (star) dest('star', star.x, star.z, HIDE_WITHIN_M.star, true);
   const shrine = far ? darkShrine(state, pp, cache) : null;

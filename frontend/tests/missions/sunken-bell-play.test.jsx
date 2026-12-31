@@ -219,6 +219,15 @@ describe('the Sunken Bell, start to finish', () => {
     const warden = p.mobs().find((e) => e.warden);
     expect(warden, 'the Warden is up').toBeTruthy();
     expect(warden.crusted).toBe(true);
+    // Up the stair after somebody who fled, it is back in the silt a moment later, as hurt as it was.
+    const up = at(0.5, 16.5, -3);
+    warden.position.set(up.x, up.y, up.z);
+    warden.health -= 7;
+    const left = warden.health;
+    seconds(2.5);
+    const hall = p.run().local(warden.position.x, warden.position.y, warden.position.z);
+    expect([Math.hypot(hall.x, hall.z - plan.HALL_Z) < 9, hall.h < 1, warden.health, p.mobs().filter((e) => e.warden).length]).toEqual([true, true, left, 1]);
+    seconds(1.5); // and out of it again, before it is fought
   });
 
   it('the Warden gives way only while its crust is off, and its wave is one a jump clears', () => {

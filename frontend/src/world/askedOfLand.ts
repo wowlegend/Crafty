@@ -3,6 +3,7 @@
 import { caveIn } from './caves/where.ts';
 import { climateNoise } from './climate.ts';
 import type { FromLand, ToLand } from './landMessages.ts';
+import { drawSquare } from './landMap.ts';
 import { makeTile } from './mapTile.ts';
 import { SEA_LEVEL } from './oceanProfile.ts';
 
@@ -16,6 +17,9 @@ export function mapFor({ mx, mz }: Asked<'map'>, seed: number, tell: Tell) {
   const go = () => { if (tile.fill(ROWS)) tell({ type: 'map_is', payload: { mx, mz, seed, data: tile.data } }, [tile.data.buffer]); else setTimeout(go, 0); };
   go();
 }
+
+/** A square of the land's map, some seventy milliseconds: they are asked for one at a time, with the page that shows them up and the world at rest. */
+export const squareFor = ({ sx, sz }: Asked<'square'>, seed: number, tell: Tell) => { const data = drawSquare(sx, sz); tell({ type: 'square_is', payload: { sx, sz, seed, data } }, [data.buffer]); };
 
 /** The cave of a square of the country, or null. */
 export const caveFor = ({ i, j }: Asked<'cave_in'>, seed: number, tell: Tell) => { tell({ type: 'cave_is', payload: { i, j, seed, cave: caveIn(climateNoise(), i, j) } }); };
