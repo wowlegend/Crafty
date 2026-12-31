@@ -2,16 +2,20 @@
 // eight-sided shape close to its model (render/coverModels.ts). They join the chunk's tree collider, so nothing new is
 // simulated; every face winds outward, which the ground probes rely on (groundIndex.ts).
 import { COVER_KIND as K, PROP_STRIDE } from './coverKinds.ts';
+import { CRAG_BLOCKS, CRAG_CORNERS } from './crag.ts';
 import { CHUNK_SIZE } from './chunkLayout.ts';
 import type { CoverThings } from './coverProps.ts';
 
 const SIDES = 8;
-/** Rings from foot to top as [height, half-width x, half-width z], metres at scale 1, and the least scale that is solid. */
-export const SOLIDS = [
-  { kind: K.boulderA, least: 0.7, rings: [[-0.2, 0.72, 0.7], [0.4, 0.7, 0.64], [0.88, 0.42, 0.36]] },
-  { kind: K.boulderB, least: 0.7, rings: [[-0.2, 0.46, 0.76], [0.4, 0.5, 0.6], [0.98, 0.46, 0.48]] },
-  { kind: K.log, least: 0, rings: [[-0.05, 1.28, 0.2], [0.25, 1.3, 0.28], [0.5, 1.26, 0.16]] },
-  { kind: K.stump, least: 0, rings: [[-0.1, 0.42, 0.42], [0.42, 0.29, 0.29]] },
+/** An eight-sided ring at a height, of these half widths. */
+const round = ([y, rx, rz]: readonly number[]) => Array.from({ length: SIDES }, (_, j) => { const t = ((j + 0.5) / SIDES) * Math.PI * 2; return [(Math.cos(t) * rx!) / Math.cos(Math.PI / SIDES), y!, (Math.sin(t) * rz!) / Math.cos(Math.PI / SIDES)]; });
+/** Rings of SIDES corners from foot to top, metres at scale 1, and the least scale that is solid. A crag is a shape for each of its blocks. */
+export const SOLIDS: { kind: number; least: number; rings: (readonly (readonly number[])[])[] }[] = [
+  { kind: K.boulderA, least: 0.7, rings: [[-0.2, 0.72, 0.7], [0.4, 0.7, 0.64], [0.88, 0.42, 0.36]].map(round) },
+  { kind: K.boulderB, least: 0.7, rings: [[-0.2, 0.46, 0.76], [0.4, 0.5, 0.6], [0.98, 0.46, 0.48]].map(round) },
+  { kind: K.log, least: 0, rings: [[-0.05, 1.28, 0.2], [0.25, 1.3, 0.28], [0.5, 1.26, 0.16]].map(round) },
+  { kind: K.stump, least: 0, rings: [[-0.1, 0.42, 0.42], [0.42, 0.29, 0.29]].map(round) },
+  ...CRAG_BLOCKS.map(({ corner }) => ({ kind: K.crag, least: 0, rings: [0, 1].map((t) => Array.from({ length: CRAG_CORNERS }, (_, k) => corner(k, t))) })),
 ];
 
 /** A chunk's shapes reach less than half a cell past it (world/groundIndex.ts), so a boulder across the seam is cut there. */
@@ -35,7 +39,7 @@ export function withSolids<S extends { positions: Float32Array; indices: Uint32A
       const put = (lx: number, ly: number, lz: number) => p.push(
         inside(x - cx * CHUNK_SIZE + scale * (r[0] * lx + nx * ly + a[0] * lz)), y + scale * (r[1] * lx + ny * ly + a[1] * lz), inside(z - cz * CHUNK_SIZE + scale * (r[2] * lx + nz * ly + a[2] * lz)),
       );
-      for (const [ly, rx, rz] of rings) for (let j = 0; j < SIDES; j++) { const t = ((j + 0.5) / SIDES) * Math.PI * 2; put((Math.cos(t) * rx) / Math.cos(Math.PI / SIDES), ly, (Math.sin(t) * rz) / Math.cos(Math.PI / SIDES)); }
+      for (const ring of rings) for (const [lx, ly, lz] of ring) put(lx!, ly!, lz!);
       const last = (rings.length - 1) * SIDES;
       for (let k = 0; k + 1 < rings.length; k++) {
         for (let j = 0; j < SIDES; j++) {

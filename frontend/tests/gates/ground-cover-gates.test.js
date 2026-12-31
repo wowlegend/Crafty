@@ -232,6 +232,17 @@ describe('what a body cannot walk through', () => {
     expect(box.getCenter(new THREE.Vector3()).distanceTo(new THREE.Vector3(4, 50.4, 8))).toBeLessThan(0.6);
   });
 
+  it('is a closed shape for each block of a crag, all of them facing out', () => {
+    const k = COVER_KINDS.findIndex((c) => c.name === 'crag'), data = new Float32Array(PROP_STRIDE), v = (p, i) => new THREE.Vector3().fromArray(p, i * 3);
+    data.set([8, 0, 8, 1, 0.7]);
+    const { positions: p, indices } = withSolids(null, { data, starts: COVER_KINDS.map((_, i) => +(i > k)).concat(1) }, 0, 0), blocks = SOLIDS.filter((s) => s.kind === k).length;
+    for (let b = 0; b < blocks; b++) {
+      let volume = 0;
+      for (let t = (indices.length / blocks) * b; t < (indices.length / blocks) * (b + 1); t += 3) volume += v(p, indices[t]).dot(v(p, indices[t + 1]).cross(v(p, indices[t + 2]))) / 6;
+      expect(volume, `block ${b}`).toBeGreaterThan(0.3);
+    }
+  });
+
   it('stops a body where it is seen to stand, and holds one up at its top', () => {
     const drawn = (position, index) => new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(position), 3)).setIndex([...index]), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
     /** How far out from (0, y, 0) it reaches, the mean of both ways along an axis. */

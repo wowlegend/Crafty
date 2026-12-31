@@ -50,7 +50,7 @@ export function feeler(world: RAPIER.World, rapier: typeof RAPIER): Feel {
     if (grownColliders.has(hit.collider.handle)) {
       // Close to, the hand itself may be in the trunk: then the wood is on this side of where the blade comes out.
       const tree = treeAtCell(...cell(0.2)) ?? treeAtCell(...cell(-0.2)), kind = tree ? null : thingAt(at)?.kind;
-      return { at, out, of: kind === COVER_KIND.boulderA || kind === COVER_KIND.boulderB ? 'stone' : 'wood', ...(tree && { tree }) };
+      return { at, out, of: kind === COVER_KIND.boulderA || kind === COVER_KIND.boulderB || kind === COVER_KIND.crag ? 'stone' : 'wood', ...(tree && { tree }) };
     }
     const block = blockForId(useGameStore.getState().worldBlocks.get(cell(0.2).join('_')) ?? 0);
     return { at, out, of: block ? (WOODEN.test(block) ? 'wood' : 'stone') : n.y > 0.12 ? 'earth' : 'stone' };

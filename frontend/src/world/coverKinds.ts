@@ -53,6 +53,11 @@ export const COVER_KINDS = Object.freeze([
   kind('spongetubes', 9, 44),
   kind('anemone', 6, 32, { share: true }),
   kind('starfish', 7, 24),
+  // On cliffs (world/cliffSide.ts).
+  kind('crag', 24, 118, { casts: true }),
+  kind('ivy', 12, 84),
+  kind('cushion', 9, 66, { share: true }),
+  kind('rockpine', 20, 108, { casts: true }),
 ]);
 export type CoverName = (typeof COVER_KINDS)[number]['name'];
 export const COVER_KIND = Object.freeze(Object.fromEntries(COVER_KINDS.map((k, i) => [k.name, i]))) as Readonly<Record<CoverName, number>>;

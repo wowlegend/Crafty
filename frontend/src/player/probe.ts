@@ -106,7 +106,7 @@ export function treadsOn(p: Self, { aboard, at, feetY }: Pick<Frame, 'aboard' | 
   if (on && opensForLens(on)) return 'stone';
   if (on && grownColliders.has(on.handle)) {
     const kind = thingAt({ x: at.x, y: at.y - hit.timeOfImpact, z: at.z })?.kind;
-    return kind === COVER_KIND.boulderA || kind === COVER_KIND.boulderB ? 'stone' : 'wood';
+    return kind === COVER_KIND.boulderA || kind === COVER_KIND.boulderB || kind === COVER_KIND.crag ? 'stone' : 'wood';
   }
   return groundUnderfoot(at.x, feetY, at.z, roofed(p, at, CAVE_ROOF_M));
 }

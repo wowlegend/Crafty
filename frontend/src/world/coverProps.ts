@@ -11,6 +11,7 @@ import { smoothstep } from '../utils/maths.ts';
 import { columnHeight, GRASS_MAX, type WholeTile } from './coverTile.ts';
 import type { CactusSpot } from './cactusSpots.ts';
 import { seaBed } from './seaBed.ts';
+import { CLIFF_NY, cliffSide } from './cliffSide.ts';
 import type { Columns } from './smoothChunk.ts';
 import type { Noise } from './worldNoise.ts';
 import { computeHeight } from './heightAt.ts';
@@ -159,6 +160,16 @@ export function coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cact
       const beach = (1 - smoothstep(SEA_LEVEL + 1.6, SEA_LEVEL + 3, h)) * (1 - site.shares[i * biomes + SWAMP]);
       if (beach > 0) shore(wx, wz, beach, cx, cz, x, z, groundAt);
       if (beach > 0.5) continue;
+      if (ny < CLIFF_NY) {
+        const flat = Math.hypot(nx, nz) || 1;
+        cliffSide({
+          wx, wz, nx, ny, nz, noise2D, shares: site.shares, from: i * biomes, stone: stoneTint(site.shares, i), fall: (m) => h - groundAt(x + 0.5 + (nx / flat) * m, z + 0.5 + (nz / flat) * m),
+          put: (k, { u, v, scale, yaw, lean, sink, tint, cap }) => {
+            if (COVER_KINDS[k].casts && (outpostDistance(wx + 0.5, wz + 0.5) < 14 || (trees && nearTree(trees, x, z, k)))) return;
+            put(k, wx + u, groundAt(x + u, z + v) - sink, wz + v, scale, yaw, nx * lean, nz * lean, hash01(wx, wz, 970 + k), tint, cap);
+          },
+        });
+      }
       for (let r = 0; r < RULES.length; r++) {
         const rule = RULES[r];
         if (ny < rule.flat) { roll += 8; continue; }
