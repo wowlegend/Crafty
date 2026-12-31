@@ -10,7 +10,7 @@ import type { Flat, Point } from '../../types/place.ts';
 import { GameMethods, type DamageKind, type DamageSource, type Judged } from '../../GameMethods.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { mobsQuery } from '../../ecs/world.ts';
-import { EVENTS, on } from '../../game/eventBus.ts';
+import { emit, EVENTS, on } from '../../game/eventBus.ts';
 import { tonight } from '../../game/bloodMoon.ts';
 import { isDuskApproaching } from '../../game/dayPhase.ts';
 import { HALF_CYCLE_UNITS } from '../../game/dayNight.ts';
@@ -161,6 +161,7 @@ export function installLords(): NightLord {
     moment.end = 'won'; moment.endAt = playNow(); moment.gifts = [];
     const s = get(), p = me(), here = Math.hypot(p.x - lastAt.x, p.z - lastAt.z) < PAID_M;
     if (!here) return;
+    emit(EVENTS.tookPart, 'lord');
     const twice = mark.beat > 0 ? 2 : 1, n = mark.night, pays = twice * paysAt(s.dark.step);
     s.addCoins?.(Math.round(pays * Math.min(PAY.most, PAY.coins + PAY.aNight * n)));
     s.grantXP?.(Math.round(pays * Math.min(PAY.xpMost, PAY.xp + PAY.xpANight * n)), 'Quest');

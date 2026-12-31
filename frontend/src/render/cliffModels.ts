@@ -14,17 +14,22 @@ function card(m: Mesh, at: V3, way: V3, right: V3, long: number, wide: number, r
   for (let k = 0; k < rows; k++) { const o = first + k * 2; m.t(o, o + 1, o + 3); m.t(o, o + 3, o + 2); }
 }
 
-/** Ivy: ropes of leaves that come out of a crack and hang down the rock, side by side and over each other. */
+/** Ivy: a mat of leaves on the rock, thick where it is rooted, that runs down it in ropes on brown stems, side by side and over each other. */
 export const ivy = () => both((m, near) => {
-  const r = dice(313), deep = lin('#2F6B2E'), light = lin('#86BE48');
-  for (let k = 0; k < (near ? 14 : 6); k++) {
-    const x = ((k * 0.618) % 1 - 0.5) * 2.1, long = r.in(1.1, 2.7) * (1 - Math.abs(x) * 0.32), z = r.in(-0.35, 0.3), aside = r.in(-0.16, 0.16);
-    const way = unit([aside, -0.03, 1]), roll = r.in(-0.35, 0.35), right = unit([1, roll, -aside]);
-    card(m, [x, 0.07 + r() * 0.09, z], way, right, long, (near ? 0.62 : 1) * r.in(0.85, 1.15), near ? 5 : 2, LAYER.vine, mix3(deep, light, r.in(0.1, 0.4)), mix3(deep, light, r.in(0.6, 1)), { bow: 0.12, sway: 0.07 });
+  const r = dice(313), deep = lin('#26592F'), light = lin('#64A142'), wood = lin('#4A3B26');
+  const ropes = Array.from({ length: near ? 11 : 6 }, (_, k) => {
+    const x = ((k * 0.618) % 1 - 0.5) * 2.1, long = r.in(1.1, 2.7) * (1 - Math.abs(x) * 0.32), z = r.in(-0.35, 0.2), aside = r.in(-0.16, 0.16), wave = r() * TAU;
+    return { x, long, z, aside, at: (t: number): V3 => [x + aside * long * t + 0.07 * Math.sin(wave + t * 7), 0.05, z + long * t] };
+  });
+  for (const { x, z, long, aside } of ropes) {
+    const roll = r.in(-0.35, 0.35);
+    card(m, [x, 0.07 + r() * 0.07, z], unit([aside, -0.03, 1]), unit([1, roll, -aside]), long, (near ? 0.6 : 1.05) * r.in(0.85, 1.15), near ? 5 : 2, LAYER.vine, mix3(deep, light, r.in(0.05, 0.3)), mix3(deep, light, r.in(0.5, 0.9)), { bow: 0.12, sway: 0.07 });
   }
-  if (near) for (let k = 0; k < 16; k++) {
-    const a = r.in(-1.1, 1.1), at: V3 = [((k * 0.618) % 1 - 0.5) * 1.9, 0.04, r.in(-0.4, 0.35)], way = unit([Math.sin(a), r.in(0.25, 0.7), Math.cos(a) * 0.8]), t = r();
-    card(m, at, way, unit(cross(way, add(UP, r.way(), 0.5))), r.in(0.3, 0.44), 0.36, 1, LAYER.broad2, mix3(deep, light, t * 0.4), mix3(deep, light, 0.5 + t * 0.5));
+  if (near) for (const { at } of ropes) tube(m, [at(0), at(0.3), at(0.6), at(0.92)], (t: number) => 0.022 * (1 - 0.7 * t), () => wood, { sides: 3 });
+  // The leaves themselves, each flat to the rock with its tip down, smaller and fewer toward the end of a rope.
+  for (let k = 0; k < (near ? 74 : 16); k++) {
+    const rope = ropes[k % ropes.length]!, t = r() ** 1.5, [px, , pz] = rope.at(t), a = r.in(-1, 1), way = unit([Math.sin(a), r.in(0.04, 0.4), Math.cos(a)]), s = (near ? 1 : 1.9) * (1 - 0.4 * t), lit = r();
+    card(m, [px! + r.in(-0.17, 0.17) * (1 - t * 0.5), 0.05 + r() * 0.07, pz!], way, unit(cross(way, add(UP, r.way(), 0.4))), r.in(0.26, 0.42) * s, 0.36 * s, 1, LAYER.broad2, mix3(deep, light, lit * 0.35), mix3(deep, light, 0.35 + lit * 0.65));
   }
 });
 

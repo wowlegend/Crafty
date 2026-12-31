@@ -22,6 +22,8 @@ const JUMP_M = 12;
 /** How often what the powers put on stage is told, and the notes a friend may send in a second (powers/mirror.ts sends 150). */
 const FX_MS = 60, NOTES_PER_S = 300;
 
+/** What carries a friend: its type and where it stands (pets/creatureRide.ts). */
+export interface Under { type: string; x: number; y: number; z: number }
 export type Pass = (from: PlayerId, o: Triple, notes: number[][]) => number[][];
 /** One of a friend's squad as it is drawn here. */
 interface Companion { type: string; at: Triple; yaw: number; hit: boolean; size: number; entity: Ally | null }
@@ -45,9 +47,9 @@ function bodyOf(type: string, id: string, at: THREE.Vector3): Ally | null {
 /**
  * `tell` reaches every other player but the one named; the `host` passes a friend's on to the others. `mends`: what this player says
  * may come late and all at once (net/allowance.ts). `pass`: which of a player's notes a world with rules of its own lets the others see.
- * `goes`: friend `id` does so now, or no longer.
+ * `goes`: friend `id` does so now, or no longer. `under`: where what carries that friend stands, while something of theirs does.
  */
-export function createPartySync({ host, mends, tell, goes, pass }: { host: boolean; mends: (id: PlayerId) => boolean; tell: (msg: Message, but?: PlayerId) => void; goes: (id: PlayerId, k: WayName, a: Way | null) => void; pass?: Pass }) {
+export function createPartySync({ host, mends, tell, goes, pass, under }: { host: boolean; mends: (id: PlayerId) => boolean; tell: (msg: Message, but?: PlayerId) => void; goes: (id: PlayerId, k: WayName, a: Way | null) => void; pass?: Pass; under?: (id: PlayerId) => Under | null }) {
   const packs = new Map<PlayerId, Companion[]>();
   const heard = new Map<PlayerId, ReturnType<typeof allowance>>();
   let sentAt = -Infinity, fxAt = -Infinity, sent = '[]';
@@ -119,6 +121,9 @@ export function createPartySync({ host, mends, tell, goes, pass }: { host: boole
       if (now - fxAt >= FX_MS) { fxAt = now; const told = GameMethods.powers?.tells(); if (told) tell({ t: 'fx', i: 0, ...told }); }
       const k = 1 - Math.exp(-10 * Math.min(dt, 0.1));
       for (const [fid, pack] of packs) {
+        const by = under?.(fid) ?? null, off = (p: Companion) => Math.hypot(p.at[0] - by!.x, p.at[1] - by!.y, p.at[2] - by!.z);
+        // Of two of one kind it is the one that was told of nearest to them.
+        const borne = by && pack.reduce<Companion | null>((a, p) => (p.type === by.type && (!a || off(p) < off(a)) ? p : a), null);
         pack.forEach((p, i) => {
           // Of a kind whose chunk is still on its way, it is drawn once it is known.
           if (!p.entity) {
@@ -126,12 +131,14 @@ export function createPartySync({ host, mends, tell, goes, pass }: { host: boole
             if (e) { ecs.add(e); p.entity = e; }
             return;
           }
-          const e = p.entity;
-          const [x, y, z] = p.at;
+          const e = p.entity, up = p === borne ? by : null;
+          let [x, y, z] = p.at;
+          // Under its rider it goes with them, and not by its own word, which comes seldomer and is as much older as their line is bad.
+          if (up) ({ x, y, z } = up);
           const far = Math.hypot(x - e.position.x, y - e.position.y, z - e.position.z);
-          if (far > JUMP_M) { e.position.set(x, y, z); e.snapSync = true; } else e.position.set(e.position.x + (x - e.position.x) * k, e.position.y + (y - e.position.y) * k, e.position.z + (z - e.position.z) * k);
+          if (up || far > JUMP_M) { e.position.set(x, y, z); e.snapSync = true; } else e.position.set(e.position.x + (x - e.position.x) * k, e.position.y + (y - e.position.y) * k, e.position.z + (z - e.position.z) * k);
           e.rotation = p.yaw;
-          e.isMoving = far > 0.08;
+          e.isMoving = far > (up ? dt * 0.6 : 0.08);
           if (p.size !== (e.missionSize ?? 1)) e.missionSize = p.size;
           if (p.hit) { p.hit = false; e.swung = true; }
         });

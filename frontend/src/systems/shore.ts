@@ -5,6 +5,7 @@ import type { FloorAt } from '../game/mobFloor.ts';
 import type { Flat, Point } from '../types/place.ts';
 import { surfaceBlockUnderfoot } from '../world/climate.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
+import { iceBears } from '../world/winterIce.ts';
 
 /** The lowest floor one wades out on; its water is a metre deeper than its floor is under it. */
 const WADES_TO = SEA_LEVEL - 0.5;
@@ -14,7 +15,7 @@ const NEAR_M = 6;
 /** Whether what one goes for is out on deep water: over its bed, not in a tunnel under it. */
 function atSea(to: Flat & Partial<Point>) {
   const { surfaceY } = surfaceBlockUnderfoot(to.x, to.z);
-  return surfaceY + 1 < WADES_TO && (to.y ?? Infinity) > surfaceY + 1;
+  return surfaceY + 1 < WADES_TO && (to.y ?? Infinity) > surfaceY + 1 && !iceBears(to.x, to.z, to.y ?? Infinity);
 }
 
 /** Those who wait at the water's edge just now. */

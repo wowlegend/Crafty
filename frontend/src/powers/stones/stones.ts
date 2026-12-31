@@ -63,7 +63,7 @@ const ground: Ground = {
 };
 
 /** Something of a mission's or the road's is there to press. The pup is always about, and is no reason to wait. */
-const hasOffer = () => { const o = GameMethods.mission?.offer(); return !!o && o !== 'act.pat' && o !== 'act.climb' && o !== 'act.stroke'; };
+const hasOffer = () => { const o = GameMethods.mission?.offer(); return !!o && o !== 'act.pat' && o !== 'act.climb' && o !== 'act.stroke' && !o.startsWith('act.little.'); };
 /** In a mission's place while it goes on, and in its hall even when it is done. */
 function onMission(p: Point): boolean {
   const s = S(), id = s.missionHere;

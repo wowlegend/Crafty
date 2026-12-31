@@ -3,6 +3,7 @@
 // what can be done about it. Letting go and fusing are for good, so each is asked once more, by name, before it is done (world/squadChoices.ts).
 import { useState, type ReactNode } from 'react';
 import { useT, type Line } from '../i18n/i18n.ts';
+import { secondKeys } from '../input/secondHands.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { CREATURES, isCreature } from '../game/creatures.ts';
 import { HYBRIDS, halfOf, readyIn, type Hybrid, type HybridId } from '../game/hybrids.ts';
@@ -120,8 +121,8 @@ export function SquadLook({ picked, onPick, onDone }: { picked: string | null; o
       <div className="look-name">{name}</div>
       {one.name && <div className="look-kind text-accent-raise">{kind}</div>}
       <p className="look-text">{t((c ? `creature.${c.id}.skill` : `squad.is.${one.type}`) as Line)}</p>
-      {carries(one.type) && <p className="look-text text-accent-raise">{t('friend.rides')}</p>}
-      {there < 0 && !touch && <p className="look-text text-text-muted" data-testid="squad-second">{t('second.how', { name })}</p>}
+      {there < 0 && carries(one.type) && <p className="look-text text-accent-raise">{t('friend.rides')}</p>}
+      {there < 0 && !touch && <p className="look-text text-text-muted" data-testid="squad-second">{t('second.how', { name, ...secondKeys() })}</p>}
       {c?.evolvesTo && <p className="look-text text-text-muted">{t('squad.wins', { n: Math.min(one.wins ?? 0, c.evolveWins ?? 0), all: c.evolveWins ?? 0, name: t(nameOf(c.evolvesTo)) })}</p>}
       {halves.map((h) => (
         <button key={h.id} type="button" className="look-text text-accent-raise squad-half" onClick={() => onPick(h.id)}>

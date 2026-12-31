@@ -66,7 +66,7 @@ export interface Events {
   /** The dragon of that tier fell (dragon/encounter.ts); every player there is paid for it. */
   dragonSlain: [tier: number];
   /** This player had their share in a boss's fall, and is paid for it: on their own page alone. */
-  tookPart: [boss: 'dragon'];
+  tookPart: [boss: 'dragon' | 'lord'];
   /** The player rose after a death at the light at (x, z) (player/place.ts's respawn, game/spawnPlacement.js respawnAnchor); a
    *  rise at the origin spawn sends none. */
   risen: [kind: string, x: number, z: number];

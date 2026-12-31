@@ -4,12 +4,13 @@ import type { Camera } from 'three';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 import type { Ally } from '../ecs/entity.ts';
 import { alliesQuery } from '../ecs/world.ts';
+import { GameMethods } from '../GameMethods.ts';
 import type { Line } from '../i18n/i18n.ts';
 import { reshaped } from '../powers/form.ts';
 import { eyeOf } from '../render/playerEye.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { atHand } from './atHand.ts';
-import { MOUNTS, carries, type MountKind } from './mounts.ts';
+import { MOUNTS, RIDDEN, carries, type MountKind } from './mounts.ts';
 import { deckPet } from './petAboard.ts';
 import { dismount, mount, onRide, rideNow, riding } from './ride.ts';
 
@@ -49,6 +50,12 @@ function carry(a: Ally, camera: Camera) {
   a.rotation = r.heading + Math.PI;
   a.snapSync = true;
 }
+
+/** Where a friend is, on foot or in a saddle, is told by the eye they would have on foot. */
+GameMethods.underRider = ({ x, y, z, ways: { ride } }) => {
+  const type = ride && RIDDEN[ride[0]!], way = (ride?.[2] ?? 0) / 100;
+  return type && carries(type) ? { type, x: x - Math.sin(way) * MOUNTS[type].back, y: y - EYE_HEIGHT_M - 0.4, z: z - Math.cos(way) * MOUNTS[type].back } : null;
+};
 
 // Down again, by the key (petBrain.ts touchPet), a fall or another mount: it stands where it stopped. Fused, let go or in another world it is gone from under them.
 onRide(() => { if (under && riding() !== under.type) { under.carries = null; under = null; } });

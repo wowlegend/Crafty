@@ -1,10 +1,12 @@
 // colourless.ts: a land whose colour has gone (world/law.ts, 'ash'), till something is lit in it: everything is drawn in the greys of an old print, and only round a
-// flame, a spell or whoever carries life is it as it was. What shines keeps its own colour however far off, so one sees where to go. `giveColour` opens a round of it
-// for good, which spreads from there over the land as spilled water would.
+// flame, a spell or whoever carries life is it as it was. What shines keeps its own colour however far off, so one sees where to go. A shrine that is lit opens a round of
+// it for good, which spreads from there over the land as spilled water would.
 import * as THREE from 'three';
 import { Fn, If, Loop, clamp, dot, float, getViewPosition, length, max, mix, sin, smoothstep, uniform, uniformArray, uv, vec3, vec4 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import type { Float, Vec3 } from '../types/nodes.ts';
+import { shrinePoint } from '../game/frontier.ts';
+import { surfaceBlockAt } from '../world/climate.ts';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.ts';
 import { litPlaces } from './lightPool.tsx';
 
@@ -12,14 +14,27 @@ const MOST = 14;
 const rounds = Array.from({ length: MOST }, () => new THREE.Vector4(0, 0, 0, 0));
 const much = uniform(0), lens = uniform(new THREE.Matrix4()), eye = uniform(new THREE.Matrix4()), time = uniform(0), count = uniform(0), sky = uniform(0);
 
-interface Given { x: number; y: number; z: number; metres: number; now: number }
-const given: Given[] = [];
-/** Colour comes back round a place, `metres` about it, in some seconds. */
-export const giveColour = (at: { x: number; y: number; z: number }, metres: number) => { given.push({ x: at.x, y: at.y, z: at.z, metres, now: 0 }); };
-export const forgetColour = () => { given.length = 0; };
+/** How far about a lit shrine the land has its colour again, metres, and how many of them at once: the nearest. */
+const SHRINE_M = 64, SHRINES = 4;
+interface Given { x: number; y: number; z: number; now: number }
+const all = new Map<string, Given>();
+let told: readonly string[] | undefined, given: Given[] = [], due = 0;
+/** Those lit before this page came to the land have given theirs already; round one lit now it spreads. */
+function shrines(lit: readonly string[], eye: { x: number; z: number }, dt: number) {
+  if (lit !== told) {
+    for (const key of all.keys()) if (!lit.includes(key)) all.delete(key);
+    for (const key of lit) { const at = all.has(key) ? null : shrinePoint(key); if (at) all.set(key, { ...at, y: surfaceBlockAt(at.x, at.z).groundY + 2, now: told ? 0 : SHRINE_M }); }
+    told = lit; due = 0;
+  }
+  if ((due -= dt) > 0) return;
+  due = 0.5;
+  const far = (g: Given) => Math.hypot(g.x - eye.x, g.z - eye.z);
+  given = [...all.values()].sort((a, b) => far(a) - far(b)).slice(0, SHRINES);
+}
 
-/** Once a frame. `on` 0 to 1: how far the land has lost its colour. */
-export function driveColourless(on: number, camera: THREE.Camera, me: { x: number; y: number; z: number } | null, dt: number) {
+const NONE: readonly string[] = [];
+/** Once a frame. `on` 0 to 1: how far the land has lost its colour; `lit`: the shrines that burn in it. */
+export function driveColourless(on: number, camera: THREE.Camera, me: { x: number; y: number; z: number } | null, dt: number, lit: readonly string[] = NONE) {
   much.value = on;
   if (on <= 0) return;
   lens.value.copy(camera.projectionMatrixInverse); eye.value.copy(camera.matrixWorld); time.value += dt;
@@ -27,7 +42,8 @@ export function driveColourless(on: number, camera: THREE.Camera, me: { x: numbe
   const put = (x: number, y: number, z: number, r: number) => { if (n < MOST && r > 0.2) rounds[n++]!.set(x, y, z, r); };
   if (me) put(me.x, me.y, me.z, 3.4);
   put(HEARTH_BRAZIER.x, HEARTH_Y + 1, HEARTH_BRAZIER.z, 24);
-  for (const g of given) { g.now += (g.metres - g.now) * (1 - Math.exp(-dt * 0.55)); put(g.x, g.y, g.z, g.now); }
+  shrines(lit, camera.position, dt);
+  for (const g of given) { g.now += (SHRINE_M - g.now) * (1 - Math.exp(-dt * 0.55)); put(g.x, g.y, g.z, g.now); }
   for (const l of litPlaces()) put(l.world.x, l.world.y, l.world.z, (l.distance || 14) * 0.95 * Math.min(1, l.intensity / 2));
   count.value = n;
   // The sky has its colour again over whoever stands where the land has.

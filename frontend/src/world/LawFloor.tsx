@@ -1,5 +1,5 @@
 // LawFloor.tsx: what a law (law.ts) makes solid. Under the long winter all the water bears you: a floor lies at the ice's face under whoever is about on it, and goes with
-// them a few steps at a time. In a cave or a mine that goes down past it, it is not there.
+// them a few steps at a time. In a cave, a mine or a hole that goes down past it, it is not there.
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { CuboidCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier';
@@ -22,7 +22,8 @@ function IceFloor() {
     if (x === w.x && z === w.z && w.due > 0) return;
     w.due = 0.25;
     // Its feet are 0.9 under its middle. Whoever has got under the ice, by a shaft or by a fall between two frames, is not thrown out through it.
-    const on = me.y - 0.9 > ICE_FACE - 0.6 && NEAR.some(([dx, dz]) => surfaceBlockUnderfoot(me.x + dx, me.z + dz).isWater);
+    const st = useGameStore.getState(), dug = surfaceBlockUnderfoot(me.x, me.z).isWater ? null : st.getMobFloor?.(me.x, me.z, me.y - 0.9);
+    const on = me.y - 0.9 > ICE_FACE - 0.6 && !(dug != null && dug < ICE_FACE - 1) && NEAR.some(([dx, dz]) => surfaceBlockUnderfoot(me.x + dx, me.z + dz).isWater);
     if (on === w.on && x === w.x && z === w.z) return;
     w.x = x; w.z = z; w.on = on;
     b.setTranslation({ x, y: on ? ICE_FACE - ICE_THICK / 2 : AWAY_Y, z }, true);

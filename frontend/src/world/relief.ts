@@ -58,6 +58,16 @@ function wear(k: number, t: number, x: number, y: number, z: number, slope: numb
   return broad + step * 0.7 + 0.42 * b.own * b.own + 0.5 * joint + 0.1 * brow + 0.1 * soft(x / 1.1, z / 1.1 + y / 1.3, 77);
 }
 
+/** Where on the cut stone what grows at a point of the land's surface takes root: as far in as the stone is worn there, and under a dark slot on the lip of the bed below it. */
+export function onStone(x: number, y: number, z: number, nx: number, ny: number, nz: number): readonly [x: number, y: number, z: number] {
+  const cut = ramp(EASY, STEEP, ny), level = Math.hypot(nx, nz) || 1, hx = nx / level, hz = nz / level, slope = Math.min(1, ny / level);
+  if (cut === 0) return [x, y, z];
+  let h = among(x, y, z), k = bedAt(h);
+  if (k % 2) { const down = h - BEDS[k] + 0.05; h -= down; y -= down; x += hx * down * slope; z += hz * down * slope; k -= 1; }
+  const d = cut * Math.min(DEEPEST, wear(k, Math.min(1, Math.max(0, (h - BEDS[k]) / (BEDS[k + 1] - BEDS[k]))), x, y, z, slope));
+  return [x - hx * d, y, z - hz * d];
+}
+
 /** A corner of what is being cut: where it lies on the surface, that surface's way out, how much of it is cut, its height among the beds, and whose light it has. */
 interface Corner { x: number; y: number; z: number; nx: number; ny: number; nz: number; w: number; h: number; from: number }
 const between = (a: Corner, b: Corner, t: number, h: number | null): Corner => {
