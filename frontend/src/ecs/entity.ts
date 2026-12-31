@@ -333,6 +333,8 @@ export type LootDrop = Pickup & {
   step?: DropStep;
   /** The player's blows on it: how many, its age at the last, what it holds, its age as it broke, whether that was told, and whether a friend's goes without its light (night/crateBreak.ts). */
   strike?: { n: number; at: number; readonly won: CrateHeld; burstAt?: number; told?: boolean; dim?: boolean };
+  /** One that bites, awake (night/crateBites.ts): its age at its next bite, and whether it is coming after somebody. */
+  bites?: { next: number; hops?: boolean };
   /** A friend's crate, whose blows are theirs: this page only shows them. */
   of?: PlayerId;
   landed?(drop: LootDrop, playerPos: Flat): void;

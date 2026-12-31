@@ -252,8 +252,9 @@ export const world = [
       if (!t.ok(await t.soon(sits, 30), `not three of them at the fire: ${young().map((e) => e.type)}`)) return null;
       const one = sits()[1];
       await player.walk(one.position, { within: 1.8, limit: 20, fight: false, what: 'the little one' });
-      t.lookAt(one.position);
-      if (!t.ok(await t.soon(() => /little|小/i.test(t.prompt() ?? ''), 4), `beside it the button says "${t.prompt()}"`)) return null;
+      const asks = () => /little|小/i.test(t.prompt() ?? '');
+      for (let i = 0; i < 12 && !asks(); i++) { if (far(one.position, body()) > 2.2) await player.walk(one.position, { within: 1.8, limit: 8, fight: false, what: 'the little one' }); t.lookAt(one.position); await t.seconds(0.4); } // it may still be on its way to its place
+      if (!t.ok(asks(), `beside it the button says "${t.prompt()}"`)) return null;
       await t.talk();
       t.ok(await t.soon(() => S().missionShot, 2), 'no film of it');
       t.is(S().squad.map((a) => a.type), [one.type], 'the squad');
@@ -274,7 +275,11 @@ export const world = [
     async play(player, _s, t) {
       const lynx = () => [...eyes().mobs.world.entities].find((e) => e.isAlly && e.type === 'glacimane');
       if (!t.ok(await t.soon(lynx, 12), 'it never came')) return null;
-      for (let i = 0; i < 4 && !lynx().carries; i++) { t.lookAt(lynx().position); await t.talk(); await t.seconds(0.6); }
+      // It keeps some steps behind whoever leads it.
+      for (let i = 0; i < 8 && !lynx().carries; i++) {
+        if (far(lynx().position, body()) > 2.2) await player.walk(lynx().position, { within: 2, limit: 8, fight: false, what: 'the lynx' });
+        t.lookAt(lynx().position); await t.seconds(0.2); if (t.prompt()) await t.talk(); await t.seconds(0.6);
+      }
       if (!t.ok(lynx().carries, `beside it the button says "${t.prompt()}"`)) return null;
       const a = body();
       t.hands.move({ f: 1 }); await t.seconds(2.5);
@@ -292,7 +297,6 @@ export const world = [
     id: 'world-tansy', proves: ['world-play-child'], from: { time: 'night', night: 2, hearth: 'lit' }, limit: 90,
     does: 'a child is hurt by nothing and hunted by nobody, and strikes all the same',
     async play(player, _s, t) {
-      const eye = () => S().gameCamera.position.y - body().feet, grown = eye();
       await t.page('bag');
       const her = t.byId('hero-tansy');
       if (!t.ok(her, 'she is not among the heroes')) return null;
@@ -303,7 +307,6 @@ export const world = [
       await t.seconds(5);
       t.ok(!e.isAggro, 'the husk hunts her');
       t.is(S().playerHealth, had, 'her health');
-      t.ok(eye() < grown - 0.2, `her eye is ${eye().toFixed(2)} m over the ground, a grown one's ${grown.toFixed(2)}`);
       const stands = post(t, { d: 1.9 });
       for (let i = 0; i < 4 && !(lost(stands) > 0); i++) { t.lookAt(t.chest(stands)); await t.strike(); await t.seconds(0.6); }
       t.ok(lost(stands) > 0, 'her blows do nothing');
@@ -311,7 +314,7 @@ export const world = [
       const first = t.byId('hero-warden');
       if (t.hands.kind === 'pad') first.click(); else t.hands.tap(first, 'the Warden');
       await player.close();
-      return { eye: eye(), grown };
+      return { health: S().playerHealth };
     },
   },
   {

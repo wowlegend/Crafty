@@ -28,9 +28,9 @@ export interface Crates {
 export type Prize = 'legendary' | 'mythic';
 type Kept = 'rare' | 'legendary' | 'mythic';
 
-/** The crate's name in the bag. */
 /** What a crate can be made like, by the place it came from (night/spoils.ts), in the order friends tell each other: add at the end. */
-export const CRATES_MADE = ['oak', 'sea', 'storm', 'lord'] as const;
+export const CRATES_MADE = ['oak', 'sea', 'storm', 'lord', 'bite'] as const;
+/** The crate's name in the bag. */
 export const CRATE = 'Weapon Crate';
 export const CRATE_PRICE = 45;
 
@@ -87,18 +87,19 @@ export const cratesUntil = (crates: Crates) => {
 };
 
 /** The rarity a roll of `u` (0 to 1) gives this record: the odds', raised to any guarantee that is due. */
-function rollRarity(crates: Crates, u: number): Rarity {
+function rollRarity(crates: Crates, u: number, least: Rarity): Rarity {
   let at = Math.min(0.999999, Math.max(0, u)) * 100;
   let got: Rarity = CRATE_RARITIES[0];
   for (const r of CRATE_RARITIES) { got = r; at -= ODDS[r]; if (at < 0) break; }
   for (const k of KEPT) if (crates[k] + 1 >= GUARANTEE[k] && rank(k) > rank(got)) got = k;
-  return crates.first && rank(got) < rank('rare') ? 'rare' : got; // the very first one stands the blow that would open a plain one
+  const floor = crates.first ? 'rare' : least; // the very first one stands the blow that would open a plain one
+  return rank(got) < rank(floor) ? floor : got;
 }
 
-/** Open one crate: `rarityU` and `pickU` are two rolls. Returns the weapon and the record after it. */
-export function rollCrate(crates: Crates, rarityU: number, pickU: number): { weapon: Weapon; crates: Crates } {
+/** Open one crate: `rarityU` and `pickU` are two rolls. `least`: it holds nothing plainer. Returns the weapon and the record after it. */
+export function rollCrate(crates: Crates, rarityU: number, pickU: number, least: Rarity = 'common'): { weapon: Weapon; crates: Crates } {
   // A prize is spent only where the crate would have held less: what luck or a guarantee gives is not it.
-  const rolled = rollRarity(crates, rarityU), prize = nextOwed(crates), spent = !!prize && rank(prize) > rank(rolled), rarity = spent ? prize : rolled;
+  const rolled = rollRarity(crates, rarityU, least), prize = nextOwed(crates), spent = !!prize && rank(prize) > rank(rolled), rarity = spent ? prize : rolled;
   const pool = CRATE_WEAPONS.filter((w) => w.rarity === rarity);
   const weapon = pool[Math.min(pool.length - 1, Math.floor(pickU * pool.length))];
   const { owed = [], first: _won, ...counts } = crates, left = spent ? owed.filter((_, i) => i !== owed.indexOf(prize)) : owed;

@@ -5,7 +5,9 @@ import { memo, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { LootDrop } from '../ecs/entity.ts';
-import { BREAKING, goesAfter, shownAfter } from '../game/crates.ts';
+import { BREAKING, goesAfter } from '../game/crates.ts';
+import { tells } from './crateBreak.ts';
+import { mouth } from './crateBites.ts';
 import { CRATE_RARITIES } from '../game/weapons.ts';
 import { CRATE_LIGHT, CrateModel, type CratePose } from '../render/CrateModel.tsx';
 import { heldBlade } from '../render/heldItems.ts';
@@ -29,7 +31,7 @@ const ease = (u: number) => 1 - (1 - Math.min(1, Math.max(0, u))) ** 3;
 export const CrateDropRender = memo(({ entity }: { entity: LootDrop }) => {
   const root = useRef<THREE.Group>(null), body = useRef<THREE.Group>(null);
   const [weapon, setWeapon] = useState<string | null>(null);
-  const pose = useMemo<CratePose>(() => ({ lid: 0, torn: -1, force: 0, light: CRATE_LIGHT.clone() }), []);
+  const pose = useMemo<CratePose>(() => ({ tongue: false, lid: 0, torn: -1, force: 0, light: CRATE_LIGHT.clone() }), []);
   useFrame(() => {
     const b = body.current, it = entity.strike;
     if (!root.current || !b) return;
@@ -46,7 +48,7 @@ export const CrateDropRender = memo(({ entity }: { entity: LootDrop }) => {
       b.position.set(0, MIDDLE - Math.cos(turn) * MIDDLE, -Math.sin(turn) * MIDDLE);
     } else if (it) {
       const after = entity.age - it.at, open = it.burstAt === undefined ? -1 : entity.age - it.burstAt, hop = Math.min(1, after / HOP_S), n = it.n;
-      const shown = LIGHT[open >= 0 ? it.won.weapon.rarity : shownAfter(n)];
+      const shown = entity.bites && open < 0 && n < 3 ? CRATE_LIGHT : LIGHT[open >= 0 ? it.won.weapon.rarity : tells(entity)];
       pose.light.lerp(shown, 0.25);
       if (open < 0) {
         const settle = Math.exp(-after * 5), hum = n > 1 ? 0.012 * n : 0;
@@ -55,6 +57,8 @@ export const CrateDropRender = memo(({ entity }: { entity: LootDrop }) => {
         b.scale.set(1 + 0.12 * settle, 1 - 0.16 * settle, 1 + 0.12 * settle).multiplyScalar(CRATE_SCALE);
         // What is in there pushes at the lid.
         pose.lid = 0.07 * n + Math.abs(Math.sin(after * 17)) * 0.05 * n * (0.35 + settle);
+        pose.tongue = entity.made === 'bite';
+        if (entity.bites) { const m = mouth(entity); pose.lid = m.lid; b.position.y += m.up; b.rotation.x += m.lid * 0.12; }
       } else {
         pose.torn = open; pose.force = CRATE_RARITIES.indexOf(it.won.weapon.rarity) / 4;
         const kick = Math.exp(-open * 7), away = Math.max(0, (open - goesAfter(it.won.weapon.rarity) - BREAKING.goneS + 0.3) / 0.3);

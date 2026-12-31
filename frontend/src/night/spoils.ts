@@ -16,6 +16,7 @@ import { spillPurse } from '../drops/spill.ts';
 import { layCrates, stepBroken, tellCrate } from './crateBreak.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { thunders } from '../render/skyWeather.ts';
+import { isBiter, stepBites } from './crateBites.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
 
 const DROP_POP = simStream('drop-pop');
@@ -67,6 +68,7 @@ const stepCrate: DropStep = (crate, delta, ctx) => {
   const broken = stepBroken(crate);
   if (broken) return broken;
   const pp = ctx.playerPos;
+  if (crate.bites) stepBites(crate, delta, pp, (x, z) => { const y = floor(x, z); return y !== null && Math.abs(y - p.y) < 0.7 && !walled(x, z); });
   const away = Math.hypot(pp.x - p.x, pp.z - p.z);
   if (away > NEAR_M && (crate.age >= PICKUP_LIFETIME_S || away > PICKUP_CULL_RANGE)) return BANKED;
   if (walled(p.x, p.z)) outOfTheHouse(p, floor, walled); // the village's houses come a few seconds into a visit
@@ -94,7 +96,7 @@ function taken(crate: LootDrop) {
 }
 
 /** What a crate that turns up there is made like: the sea's by the sea, the storm's under one. Whose lord left it says so itself. */
-const madeAt = ([, y]: Triple): CrateMade => (Math.abs(y - SEA_LEVEL) < BY_SEA_M ? 'sea' : thunders() ? 'storm' : 'oak');
+const madeAt = ([, y]: Triple): CrateMade => (Math.abs(y - SEA_LEVEL) < BY_SEA_M ? 'sea' : thunders() ? 'storm' : isBiter(Math.random()) ? 'bite' : 'oak');
 /** The shore lies this near the water's height, metres. */
 const BY_SEA_M = 2.5;
 
@@ -113,7 +115,7 @@ export function dropCrate(pos: Triple, away: Flat | null = null, wait = 0, made:
 /** The bag's own come down before the player, their locks to them, to be broken open: how many did (crateBreak.ts). */
 export const layOut = () => layCrates(({ x, y, z }, wait, away) => {
   ecs.add({
-    id: nextSpawnId(), isLootDrop: true, crate: true, item: CRATE, xp: 0, step: stepCrate, landed, taken,
+    id: nextSpawnId(), isLootDrop: true, crate: true, made: isBiter(Math.random()) ? 'bite' : 'oak', item: CRATE, xp: 0, step: stepCrate, landed, taken,
     position: new THREE.Vector3(x, y + 1.5, z), velocity: new THREE.Vector3(0, -1, 0), spin: away + DROP_POP() * 0.5 - 0.25, age: -wait,
   });
   useGameStore.setState((s) => ({ cratesOut: s.cratesOut + 1 }));
