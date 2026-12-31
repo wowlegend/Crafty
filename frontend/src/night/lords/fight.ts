@@ -20,7 +20,7 @@ import { HEARTH_BRAZIER, hearthDistance } from '../../world/homeAnchor.ts';
 import { HUB_BUILDINGS } from '../../world/hubLayout.ts';
 import { groundUnderfoot } from '../../world/underfoot.ts';
 import type { VoiceName } from '../../audio/voiceNames.ts';
-import { atItsFace, isGreat, isNature, judge, SPLIT, type Deed, type Mood, type Nature } from './rules.ts';
+import { atItsFace, isGreat, isNature, judge, SPLIT, type Deed, type Lord, type Mood, type Nature } from './rules.ts';
 
 const parsed = new Map<string, readonly Nature[]>();
 /** The natures of a body, which it carries as one word. */
@@ -32,6 +32,10 @@ export function naturesOf(e: Mob | Ally | null | undefined): readonly Nature[] {
 }
 export const isLord = (e: Mob | null | undefined): boolean => !!e?.missionLord;
 export const lordsUp = (): Mob[] => mobsQuery.entities.filter((e) => e.missionLord && e.health > 0 && !e.dyingUntil);
+/** Those that came for the night, and not the one at the end of the Lantern Road (missions/lanterns/), whose end is no business of the fire's. */
+export const nightLords = (): Mob[] => lordsUp().filter((e) => e.mission !== 'lanterns');
+/** The one at the end of the Lantern Road: who it is, since when it stands, and how much there was of it. */
+export const aloft: { lord: Lord | null; at: number; full: number } = { lord: null, at: -Infinity, full: 1 };
 export const lampsUp = (): Mob[] => mobsQuery.entities.filter((e) => e.missionLamp && e.health > 0 && !e.dyingUntil);
 
 export const OPEN_MS = Object.freeze({ mirrored: 7000, stone: 6000 });

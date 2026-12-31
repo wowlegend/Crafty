@@ -14,7 +14,7 @@ import { worldHears } from '../../net/company.ts';
 import { FIRE_WORDS_MS, fireSays } from '../fireWatch.ts';
 import { playNow } from '../../game/clock.ts';
 import { useWords } from '../../store/words.ts';
-import { lordsUp, naturesOf, said } from './fight.ts';
+import { aloft, lordsUp, naturesOf, said } from './fight.ts';
 import { book, comingIn, moment, SEEN_M } from './run.ts';
 import { stoneAt } from './stones.ts';
 import { SIGNS } from './signs.ts';
@@ -62,14 +62,14 @@ const WORD_MS = 2600, END_MS = 9000, LOST_MS = 5200, LOOK_MS = 120;
 let was: Was | null = null;
 
 function shown(): Shown {
-  const s = useGameStore.getState(), now = playNow(), up = lordsUp();
-  if (up.length && moment.lord) {
+  const s = useGameStore.getState(), now = playNow(), up = lordsUp(), it = up[0]?.mission === 'lanterns' ? aloft : moment;
+  if (up.length && it.lord) {
     const is = look(up), word = was ? wordOf(was, is, up) : null;
     was = is;
     if (word) { said.deed = word[0]; said.el = word[1]; said.at = now; }
     const talks = now - said.at < WORD_MS;
-    return { is: 'fight', seen: { lord: moment.lord, share: Math.round(200 * Math.min(1, up.reduce((n, e) => n + Math.max(0, e.health), 0) / Math.max(1, Number(up[0].missionFull) || moment.full))) / 200,
-      off: moment.lord.natures.filter((n) => answered(n, up)), word: talks ? said.deed : '', el: talks ? said.el : '', fresh: now - moment.at < 6500 } };
+    return { is: 'fight', seen: { lord: it.lord, share: Math.round(200 * Math.min(1, up.reduce((n, e) => n + Math.max(0, e.health), 0) / Math.max(1, Number(up[0].missionFull) || it.full))) / 200,
+      off: it.lord.natures.filter((n) => answered(n, up)), word: talks ? said.deed : '', el: talks ? said.el : '', fresh: now - it.at < 6500 } };
   }
   was = null;
   if (fireSays.is && now >= fireSays.at && now - fireSays.at < FIRE_WORDS_MS && !(fireSays.is === 'out' && (s.lightCarried || !fireIsOut(s)))) return { is: 'hearth', out: fireSays.is === 'out', fetch: worldHears('night.bringLight') && fireRoad(s, me())?.line === 'road.light.fetch', lord: moment.lord && moment.end === 'lost' && Math.abs(moment.endAt - fireSays.at) < 1500 ? moment.lord : null };
