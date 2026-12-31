@@ -200,16 +200,19 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
 
   const grown = max(float(1).sub(snow).sub(sand).sub(stone).sub(soil), 0).toVar();
   const thin = smoothstep(0.1, 0.24, slope.add(wander.mul(0.07))).mul(mix(float(0.75), float(0.45), smoothstep(20, 55, far)));
-  const leaves = wild.x.mul(mix(float(1), float(0.4), smoothstep(20, 55, far))).mul(smoothstep(0.5, 0.68, broad.r.mul(0.45).add(small.a.mul(0.55)))).mul(0.8);
+  // What is over three quarters is the heart of a wood (world/coverTile.ts): moss lies on the level ground there, and old leaves over more of it.
+  const wooded = min(wild.x.div(0.75), 1).toVar(), heart = smoothstep(0.76, 0.96, wild.x).mul(smoothstep(70, 30, far)).toVar();
+  const leaves = wooded.mul(mix(float(1), float(0.4), smoothstep(20, 55, far))).mul(smoothstep(float(0.5).sub(heart.mul(0.1)), float(0.68).sub(heart.mul(0.1)), broad.r.mul(0.45).add(small.a.mul(0.55)))).mul(0.8);
   const kept = grown.mul(float(1).sub(trail));
-  const mossy = float(1).sub(arid).mul(smoothstep(0.08, 0.2, slope)).mul(0.55).add(wild.x.mul(0.12));
+  const mossy = float(1).sub(arid).mul(smoothstep(0.08, 0.2, slope)).mul(0.55).add(wooded.mul(0.12));
   const ripples = smoothstep(0.56, 0.72, broad.r.add(small.a.sub(0.5).mul(0.3)));
   const w: N[] = [];
-  w[LAYER.turf] = kept.mul(float(1).sub(thin)).mul(float(1).sub(leaves));
+  const carpet = kept.mul(float(1).sub(thin)).mul(float(1).sub(leaves)).toVar(), moss = heart.mul(smoothstep(0.62, 0.42, small.r.mul(0.5).add(broad.a.mul(0.5)))).toVar();
+  w[LAYER.turf] = carpet.mul(float(1).sub(moss));
   w[LAYER.litter] = kept.mul(float(1).sub(thin)).mul(leaves);
   w[LAYER.dirt] = soil.add(stone.mul(cave).mul(0.55)).add(kept.mul(thin).mul(float(1).sub(mossy)));
   w[LAYER.path] = grown.mul(trail);
-  w[LAYER.moss] = kept.mul(thin).mul(mossy);
+  w[LAYER.moss] = kept.mul(thin).mul(mossy).add(carpet.mul(moss));
   w[LAYER.sand] = sand.mul(ripples);
   w[LAYER.dune] = sand.mul(float(1).sub(ripples));
   w[LAYER.snow] = snow;

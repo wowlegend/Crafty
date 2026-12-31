@@ -158,10 +158,11 @@ const lupin = () => posy(23, 3, 0.26, (m, near, r, x, z) => {
 /** How wide a fern's frond stands along its length: longest leaflets a third of the way. */
 const frondWide = (t: number) => Math.max(0.1, Math.min(1, 1.15 * Math.sin(Math.PI * Math.min(1, t * 0.84 + 0.17)) ** 0.7 * (1 - 0.22 * t)));
 const fern = () => both((m, near) => {
-  const r = dice(29), n = near ? 13 : 7;
+  // A shuttlecock: every second frond stands up in its middle, the others arch out round it.
+  const r = dice(29), n = near ? 14 : 8;
   for (let k = 0; k < n; k++) {
-    const a = (k / n) * TAU + r.in(-0.25, 0.25), long = r.in(0.72, 1.05), rise = r.in(0.8, 2.3), out = [Math.cos(a), 0, Math.sin(a)];
-    leaf(m, { at: mul(out, 0.02), way: [out[0], rise, out[2]], side: [-out[2], 0, out[0]], long, wide: long * (near ? 0.42 : 0.5), segs: near ? 6 : 2, droop: 0.36 + 0.22 * rise, fold: near ? 0.3 : 0, shape: frondWide,
+    const a = (k / n) * TAU + r.in(-0.25, 0.25), long = r.in(0.72, 1.05), rise = k % 2 ? r.in(2.4, 3.8) : r.in(0.9, 1.7), out = [Math.cos(a), 0, Math.sin(a)];
+    leaf(m, { at: mul(out, 0.02), way: [out[0], rise, out[2]], side: [-out[2], 0, out[0]], long, wide: long * (near ? 0.42 : 0.5), segs: near ? 6 : 2, droop: k % 2 ? r.in(0.32, 0.5) : r.in(0.42, 0.62), fold: near ? 0.3 : 0, shape: frondWide,
       from: mul(DEEP, 0.85), to: PALE, tint: 1, sap: 0.95, moss: 0.7, bend: 0.02, bendTo: 0.42, cut: 'frond', own: r() });
   }
 });
@@ -205,6 +206,10 @@ const treefern = () => both((m, near) => {
   }
 });
 
+/** Where the light of its own stands, for what is seen among leaves: before the hero the leaves draw in, and this has to go with them (coverPropNodeMaterial.ts), a ball
+ *  of the bush's heart about its own middle, `leaf.x` its radius, below nought. */
+const IN_LEAVES = -1;
+
 /** A leafy mound: a dark heart, and leafy twigs standing out of a handful of round lumps, each lit as part of the mound. */
 /** While it is a list, near leafy mounds tell their twigs to it and leave them out of their model. */
 let apart: number[] | null = null;
@@ -216,7 +221,8 @@ function shrubbery(m: Mesh, near: boolean, seed: number, lumps: readonly { at: V
   const heart = mix3(dark, light, near ? 0.5 : 0.1), over = mix3(dark, light, near ? 0.95 : 0.45), lit = near ? 0 : 0.14;
   // A thin young tree has none by the eye: its hearts were dark balls on its shoots.
   if (solid || !near) for (const l of lumps) {
-    blob(m, near ? 1 : 0, (d: V3) => add(l.at, d, l.r * (near ? 0.44 : solid ? 0.62 : 0.45)), (v: V3) => mix3(heart, over, smoothstep(0, top, v[1])), { tint: 1, fx: (v: V3) => [Math.max(0, v[1] - lift) * 0.12, near ? 0.7 : 0.35, 0, 0], keepNormals: true });
+    const round = l.r * (near ? 0.44 : solid ? 0.62 : 0.45);
+    blob(m, near ? 1 : 0, (d: V3) => add(l.at, d, round), (v: V3) => mix3(heart, over, smoothstep(0, top, v[1])), { tint: 1, fx: (v: V3) => [Math.max(0, v[1] - lift) * 0.12, near ? 0.7 : 0.35, IN_LEAVES, 0], keepNormals: true, leaf: [-round, 0, -1] });
   }
   const area = lumps.reduce((a, l) => a + l.r * l.r, 0);
   for (const l of lumps) {
@@ -259,6 +265,7 @@ const rosebush = () => both((m, near) => {
     if (at[1] < 0.08) continue;
     head(m, { at, way: unit(add(d, UP, 0.3)), petals: near ? 5 : 3, long: 0.058, wide: near ? 0.062 : 0.1, open: 0.75, from: mul(PETAL_WHITE, 0.62), to: PETAL_WHITE, eye: near ? lin('#FFD66B') : null, eyeSize: 0.014, bend: at[1] * 0.14, near, segs: 1 });
   }
+  for (let v = before; v < m.count; v++) m.f[v * 4 + 2] = IN_LEAVES;
 });
 
 /** A young tree: one whip that leans to the light with a shorter one beside it, and thin shoots up both, each with a few leaves at its end. A ball on a stick was a toy's. */

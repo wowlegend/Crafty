@@ -21,9 +21,19 @@ import { biomeShares, blendGrass, driftGrass, newGrass } from './coverBiomes.ts'
 import { smoothstep } from '../utils/maths.ts';
 import { bloomAt, newBloom } from './blooms.ts';
 import { bedColour, growthOf, newGrowth } from './seaBed.ts';
+import { woodland } from './treePlanting.ts';
 
 /** 0 on the bare round of a mission's great stone to 1 clear of it: its steps stand there, and grass grew up through them. */
 const sealClear = (noise2D: Noise, x: number, z: number, landAt: LandAt = landBeforeMissions(noise2D)) => smoothstep(SEAL_M - 0.4, SEAL_M + 2.2, Math.min(sealDistance(noise2D, x, z, landAt), pupSealDistance(noise2D, x + 0.5, z + 0.5), coveStoneDistance(noise2D, x, z, landAt)));
+
+/** How deep in a wood a column lies, 0 in the open to 1 where crowns close over it: grass is thin there, and moss, old leaves and ferns have the ground. */
+function woodHeart(noise2D: Noise, shares: Float32Array, x: number, z: number) {
+  // In open country only a copse's middle is one (world/treePlanting.ts WOODS says where trees stand close in each).
+  const wooded = Math.min(1, shares[BIOME_ID.forest]! * 1.1 + shares[BIOME_ID.taiga]!), open = shares[BIOME_ID.plains]! + shares[BIOME_ID.meadow]!;
+  if (wooded + open < 0.05) return 0;
+  const w = woodland(noise2D, x, z);
+  return Math.min(1, wooded * smoothstep(-0.2, 0.2, w) + open * smoothstep(0.4, 0.62, w));
+}
 
 /** The tallest grass a tile's byte can hold, metres. */
 export const GRASS_MAX = 1.6;
@@ -103,7 +113,7 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
   const landAt = landBeforeMissions(noise2D);
   const biomes = BIOME_NAMES.length;
   const site = {
-    shares: new Float32Array(n * biomes), ny: new Float32Array(n), clear: new Float32Array(n), dry: new Float32Array(n), whole: new Uint8Array(n),
+    shares: new Float32Array(n * biomes), ny: new Float32Array(n), clear: new Float32Array(n), dry: new Float32Array(n), deep: new Float32Array(n), whole: new Uint8Array(n),
   };
   for (let z = 0; z < CHUNK_SIZE; z++) {
     for (let x = 0; x < CHUNK_SIZE; x++) {
@@ -146,7 +156,10 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
         tip[o + k] = byte(g.tip[k] + (FROST[k] - g.tip[k]) * frost * 0.6);
         root[o + k] = byte(g.ground[k] + (FROST[k] - g.ground[k]) * frost * 0.85);
       }
-      wild[o] = byte((shares[BIOME_ID.forest] + shares[BIOME_ID.taiga] * 0.85 + shares[BIOME_ID.jungle] + shares[BIOME_ID.swamp] * 0.7) * (1 - shore));
+      const deep = woodHeart(noise2D, shares, wx, wz) * (1 - shore) * (1 - frost);
+      site.deep[i] = deep;
+      // Up to three quarters it is a country of woods; what is over that is the wood's own heart (world/groundLook.ts).
+      wild[o] = byte(0.75 * Math.min(1, shares[BIOME_ID.forest] + shares[BIOME_ID.taiga] * 0.85 + shares[BIOME_ID.jungle] + shares[BIOME_ID.swamp] * 0.7) * (1 - shore) + 0.25 * deep);
       wild[o + 1] = byte(shares[BIOME_ID.savanna] * 0.35 + shares[BIOME_ID.desert] * 0.8 + shares[BIOME_ID.mesa] * (1 - shore));
       wild[o + 2] = byte(shares[BIOME_ID.mesa] * (1 - shore)); // no beach is rust
       wild[o + 3] = byte(Math.max(trail, 0.85 * (1 - smoothstep(0.1, 1.5, outpostDistance(wx + 0.5, wz + 0.5)))));
@@ -175,8 +188,8 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
       const stone = columns.top[c] === STONE ? 0.25 : 1;
       // A hollow holds water and grows tall; a crest is grazed short.
       const hollow = (columnHeight(columns, x + 2, z) + columnHeight(columns, x - 2, z) + columnHeight(columns, x, z + 2) + columnHeight(columns, x, z - 2)) / 4 - h;
-      const tall = g.height * (1 + Math.max(-0.35, Math.min(0.5, hollow * 1.6))) * (0.45 + 0.55 * stand) * (1 - 0.6 * steep);
-      const density = g.density * (1 - 0.7 * frost) * stone * Math.max(0, 1 - 1.1 * steep) * Math.min(1, stand * 1.6); // none on a wall of rock
+      const tall = g.height * (1 + Math.max(-0.35, Math.min(0.5, hollow * 1.6))) * (0.45 + 0.55 * stand) * (1 - 0.6 * steep) * (1 - 0.42 * deep);
+      const density = g.density * (1 - 0.7 * frost) * stone * Math.max(0, 1 - 1.1 * steep) * Math.min(1, stand * 1.6) * (1 - 0.6 * deep); // none on a wall of rock
       shape[o + 2] = byte(tall / GRASS_MAX);
       shape[o + 3] = byte(density);
       bloom[o + 3] = byte(blooms * Math.min(1, stand * 1.6));
