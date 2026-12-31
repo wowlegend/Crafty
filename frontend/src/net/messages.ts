@@ -41,6 +41,8 @@ export interface Messages {
   left: { i: PlayerId; /** Their line broke: they did not go home. */ l?: boolean; /** Their page went, and may only be loading again. */ p?: boolean };
   /** Why; 'back': the host's page goes and may be here again in a moment, at the door `c` (net/leftOpen.ts); 'page': a friend's does. */
   bye: { r: string; c?: string };
+  /** The host's, to whoever is in: its door has a new code from here on. */
+  door: { c: string };
 
   // How a player looks and what they show; `i` is whose, which a friend leaves out of their own
   look: { i?: PlayerId; w: string | null; l: number; b: string | null; /** Which hero they are (game/heroes.ts). */ h?: number };
