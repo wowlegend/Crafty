@@ -1,0 +1,8 @@
+ok   title (6 s played in 15 s) {} {"steps":196,"films":1}
+ok   first fight (34 s played in 34 s) {"weapon":"Emberbrand","dug":7} {"steps":1025,"swings":20,"casts":10,"dodges":2,"roars":1,"metres":149}
+       12s a blow dug the ground, at a zombie 4.1 m off, -1.0 m up, with 80 left
+ok   first errand (65 s played in 3 s) {"level":3,"coins":62,"at":"8","left":16} {"steps":154,"metres":29}
+       116s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 4 s) {"stone":21,"bought":"goods:chest","weapon":"Emberbrand"} {"steps":198,"metres":35}
+ok   works (21 s played in 12 s) {"tree":"oak","chops":4,"wood":3,"dug":12,"built":3,"broken":3} {"steps":641,"metres":32}
+ok   watchtower (16 s played in 10 s) {"metres":176,"seconds":7.4,"health":245} {"steps":479,"jumps":4,"metres":224}
