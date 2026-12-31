@@ -29,7 +29,8 @@ declare module 'crafty-game' {
     body(who: Who): { take(order: object): object; look(): object; idle(): boolean; deeds(): Deeds; story(): string };
     join(link: Link, who: Who): void;
     tick(): void;
-    places(): { key: string; x: number; y: number; z: number }[];
+    /** `looks`: another number when they look another way. */
+    places(): { key: string; x: number; y: number; z: number; looks: number }[];
     /** What is new since `kept` was last called; a chest that is gone is null. */
     changes(): { cells: Placed[]; chests: [key: string, chest: object | null, whose: string][]; state: State };
     kept(): void;
@@ -43,7 +44,7 @@ declare module 'crafty-game' {
     /** There is another copy: said to whoever started it. */
     copied(key: string, copies: [at: number, blocks: number][]): void;
     say(key: string, line: string, tone?: 'info' | 'warn'): void;
-    remove(key: string, why?: 'removed' | 'used'): void;
+    remove(key: string, why?: 'removed' | 'used' | 'idle'): void;
     /** All that they built is gone. */
     raze(key: string, among?: ReadonlySet<string>): void;
     stop(why: 'spent' | 'closed' | 'gone'): void;

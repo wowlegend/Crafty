@@ -22,6 +22,9 @@ const WORDS_A_SECOND = 60, BYTES_A_SECOND = 40_000, SAVED_S = 10;
 const SOCKETS = SEATS + 8;
 /** A page that has not answered for so long no longer reads what it is sent, and it would pile up here. */
 const DEAF_MS = 60_000;
+/** A page whose hero neither moved nor looked about for so long has nobody at it, and it alone would keep this awake for the day's money. It goes by itself
+ *  sooner (src/net/handsOff.ts), unless it is an old one or no page at all. */
+const ASLEEP_MS = 20 * 60_000;
 /** Whom so many players report within a day is put out for a day; an agent sooner. Only who has played a while here counts, and all
  *  behind one address count once: one person with three pages open puts nobody out. */
 const REPORTS = 3, REPORTS_AGENT = 2, RAZED_MS = 60 * 60_000, DAY_MS = 86_400_000, KNOWN_MS = 5 * 60_000;
@@ -61,7 +64,7 @@ type Row = { id: number; x: number | null; y: number; z: number; out: number; pl
 /** What a socket keeps while this object is away: who pays for it, and how much it has said since its goodbye, at most. */
 interface Line { payer: string; said: number }
 /** One page's socket. */
-interface Caller { /** The link they came by, to a village. */ by: string | null; safe: Pipe; fast: Pipe; link: { close(): void }; house: string; payer: string; keeper: boolean; key: string | null; came: number; words: number; bytes: number; at: number; beats: Set<string>; answered: number }
+interface Caller { /** The link they came by, to a village. */ by: string | null; safe: Pipe; fast: Pipe; link: { close(): void }; house: string; payer: string; keeper: boolean; key: string | null; came: number; words: number; bytes: number; at: number; beats: Set<string>; answered: number; /** How their hero stands, and since when. */ pose: string; since: number }
 
 export class World extends DurableObject<Env> {
   #game: ReturnType<typeof newGame> | null = null;
@@ -180,7 +183,7 @@ export class World extends DurableObject<Env> {
     const safe = pipe(), fast = pipe();
     const link = game.makeLink({ safe, fast, end: () => this.#gone(ws), wired: () => true, longest: LONGEST });
     link.every = 100;
-    const caller: Caller = { by, safe, fast, link, house, payer, keeper, key: null, came: now, words: WORDS_A_SECOND * SAVED_S, bytes: BYTES_A_SECOND * SAVED_S, at: now, beats, answered: now };
+    const caller: Caller = { by, safe, fast, link, house, payer, keeper, key: null, came: now, words: WORDS_A_SECOND * SAVED_S, bytes: BYTES_A_SECOND * SAVED_S, at: now, beats, answered: now, pose: '', since: now };
     this.#callers.set(ws, caller);
     this.#sat[payer] = Math.max(this.#sat[payer] ?? 0, this.#seats('payer', true)[payer]);
     setTimeout(() => { if (!caller.key) link.close(); }, HELLO_MS);
@@ -189,12 +192,13 @@ export class World extends DurableObject<Env> {
       const { who, card } = hello as { who?: unknown; card?: unknown };
       const mine = typeof who === 'string' && /^(?!agent-|gone-)[\w-]{16,64}$/.test(who) ? who : null;
       const was = mine === null ? undefined : this.#sql<Row>('SELECT id, x, y, z, out, played FROM people WHERE key = ?', mine)[0];
-      // A village's newest link is good for all, an older one for whoever was in it.
-      const stale = this.#own && !was && by !== this.#link(), out = this.#own && !!was && was.out > now;
+      // A village's newest link is good for all, an older one for who started it and who has played there: not for a second device whose one look in it was for the day its
+      // player is put out.
+      const known = !!was && (was.played >= PLAYED_MS || this.ctx.storage.kv.get('starter') === String(was.id)), stale = this.#own && !known && by !== this.#link(), out = this.#own && !!was && was.out > now;
       const may = mine !== null && !stale && (was ? was.out <= Date.now() : this.#mayBeNew(caller, now));
       // They are here now: to wake a crowded world takes away what those built who have not been back.
       const world = may ? this.#by(payer, () => { if (was) this.#sql('UPDATE people SET seen = ? WHERE id = ?', now, was.id); return this.#wakes(); }) : null;
-      const no = world ? world.refuses(hello, was && String(was.id)) : stale ? 'gone' : out ? 'removed' : 'full';
+      const no = world ? world.refuses(hello, was && String(was.id)) : out ? 'removed' : stale ? 'gone' : 'full';
       if (no || mine === null || !world) {
         link.send({ t: 'no', why: no, ...(!this.#own && { name: this.#name }) }); // a village's name is the way into it, and this one may be somebody else's yet
         setTimeout(() => link.close(), 500);
@@ -647,7 +651,12 @@ export class World extends DurableObject<Env> {
     for (const r of this.#world?.reported() ?? []) this.#report(r.by, r.of, now);
     for (const w of this.#world?.wished() ?? []) this.ctx.waitUntil(this.#wish(w, now));
     for (const [key, { at }] of this.#agents) if (now - at > QUIET_MS) this.#agentGone(key);
-    for (const c of [...this.#callers.values()]) if (now - c.answered > DEAF_MS) c.link.close();
+    const poses = new Map(this.#world?.places().map((p) => [p.key, [p.x, p.y, p.z, p.looks].map((v) => v.toFixed(1)).join()]));
+    for (const c of [...this.#callers.values()]) {
+      if (now - c.answered > DEAF_MS) { c.link.close(); continue; }
+      const pose = poses.get(c.key ?? '') ?? '';
+      if (pose !== c.pose) { c.pose = pose; c.since = now; } else if (c.key && now - c.since > ASLEEP_MS) this.#world?.remove(c.key, 'idle');
+    }
   }
 
   #save(now = Date.now()) {

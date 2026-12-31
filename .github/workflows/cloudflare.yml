@@ -188,6 +188,8 @@ jobs:
       - run: npm install --no-audit --no-fund
       - id: it
         run: node scripts/cloud/village-there.mjs --step back --link '${{ needs.village-start.outputs.link }}' --y '${{ needs.village-start.outputs.y }}' --who '${{ needs.village-start.outputs.who }}'
+      - if: failure() # its link and its starter's number are in this log, which everybody can read: it does not stay
+        run: node scripts/cloud/village-there.mjs --step end --link '${{ needs.village-start.outputs.link }}' --y '${{ needs.village-start.outputs.y }}' --who '${{ needs.village-start.outputs.who }}'
 
   there-safari:
     if: github.event.action == 'labeled' && github.event.label.name == 'there'

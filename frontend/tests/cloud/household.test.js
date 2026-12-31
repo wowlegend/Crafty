@@ -126,7 +126,7 @@ it('a held line ends with the first word once the day is spent or its household 
 
 it('whoever is there when a line is cut is told to come again, and stands where they stood', async () => {
   const ann = await s.come('198.51.100.1', who(1)), bad = await s.come('203.0.113.7'), kept = db(), w = globalThis.cloudGame.last;
-  w.places = () => [...w.here.values()].map((h) => ({ key: h.key, x: 77, y: 2, z: 3 }));
+  w.places = () => [...w.here.values()].map((h) => ({ key: h.key, x: 77, y: 2, z: 3, looks: 0 }));
   for (let t = 0; t < 40; t++) { await pass(1000); ann.echo(); }
   for (let i = 0; i < 20_010; i++) bad.say('x');
   await pass(100);
