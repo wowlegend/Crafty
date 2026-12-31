@@ -24,13 +24,15 @@ export function fakeDevice() {
 }
 
 /** IN THE PAGE, before its own scripts and as text, handed the function above: a browser that has no card, as Safari in a simulator, is lent this one.
- *  The game plays in it whole, with nothing drawn; its screens are the browser's own. Safari there may well have WebGPU, and answers that it has no card. */
+ *  The game plays in it whole, with nothing drawn; its screens are the browser's own. Safari there may well have WebGPU, and answers that it has no card.
+ *  `__takeCardBack()` takes it away in Safari's own words, and whoever asks then is lent another. */
 export function lendFakeCard(make) {
   const own = navigator.gpu, ask = own?.requestAdapter.bind(own), real = HTMLCanvasElement.prototype.getContext;
   let lent = null;
   const lend = () => {
     if (lent) return lent;
     const { device, canvas } = make(), info = { description: 'lent, and draws nothing' };
+    device.lost = new Promise((gone) => { window.__takeCardBack = () => { lent = null; gone({ reason: 'destroyed', message: '' }); }; });
     device.adapterInfo = info;
     device.features.delete('texture-compression-bc'); // nothing would come back of a picture sent to be packed
     HTMLCanvasElement.prototype.getContext = function getContext(kind, ...a) { return kind === 'webgpu' ? canvas.getContext() : real.call(this, kind, ...a); };
@@ -38,6 +40,6 @@ export function lendFakeCard(make) {
     return (lent = { features: device.features, limits: device.limits, info, requestDevice: async () => lentOut });
   };
   if (!own) lend();
-  const gpu = { requestAdapter: async (...a) => (!lent && await ask(...a).catch(() => null)) || lend(), getPreferredCanvasFormat: () => own?.getPreferredCanvasFormat() ?? 'bgra8unorm' };
+  const gpu = { requestAdapter: async (...a) => (!lent && await ask?.(...a).catch(() => null)) || lend(), getPreferredCanvasFormat: () => own?.getPreferredCanvasFormat() ?? 'bgra8unorm' };
   Object.defineProperty(navigator, 'gpu', { value: gpu, configurable: true });
 }

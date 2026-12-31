@@ -43,7 +43,8 @@ export function runWords(run: Run, reader: Reader): { head: string; says: string
   else says.push(t('ran.steady'));
   if (run.losses) says.push(t('ran.losses', { n: run.losses }));
   if (run.errors) says.push(t('ran.errors', { n: run.errors }));
-  if (!run.closed) says.push(t('ran.sudden'));
+  if (run.hidden) says.push(t('ran.hidden', { time: new Date(run.hidden).toLocaleTimeString(reader.locale, { hour: 'numeric', minute: '2-digit' }) }));
+  else if (!run.closed) says.push(t('ran.sudden'));
   return { head: t('ran.head', { when: when(run.start, reader), length: s < 90 ? t('ran.sec', { n: Math.round(s) }) : t('ran.min', { n: Math.round(s / 60) }) }), says };
 }
 
@@ -55,11 +56,13 @@ export function diaryText(runs: Run[], browser: string, reader: Reader): string 
     ...runs.map((run) => {
       const { head, says } = runWords(run, reader);
       const { canvas, dpr, screen, touch, cap, ceiling, speed } = run.device;
+      const { hidden } = run, next = hidden ? Math.min(...runs.map((r) => r.start).filter((at) => at > hidden)) : Infinity;
       return [
         head, says.join(' '),
         t('ran.screen', { w: canvas[0], h: canvas[1], dpr: dpr.toFixed(2), sw: screen[0], sh: screen[1], ratio: screen[2], touch: touch ? t('ran.touch') : t('ran.noTouch') }),
         t('ran.limits', { cap: cap ? t('diag.capFps', { fps: cap }) : t('ran.noCap'), ceiling: tierName(ceiling, t), speed: speed === null ? t('ran.unmeasured') : speed.toPrecision(3) }),
-        ...(run.closed || !run.doing ? [] : [run.doing]),
+        ...((run.closed && !run.hidden) || !run.doing ? [] : [run.doing]),
+        ...(next < Infinity ? [`played again ${Math.round((next - run.hidden!) / 1000)} s after it was hidden`] : []),
         ...run.said.map(([what, at]) => `${clock(at)} ${what}`),
       ].join('\n');
     }),

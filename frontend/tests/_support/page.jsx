@@ -66,8 +66,8 @@ export async function put(id, state = {}, { name = `Save_${new Date(clock).toLoc
   writeWorld(id, { name, created_at: '2026-10-01T09:00:00.000Z', is_public: true, is_owner: true, saved_at: new Date(clock).toISOString() }, save);
 }
 
-/** The page opened, or opened again. `runs`: its world comes as far as a frame. Answers its store. */
-export async function open({ runs = true } = {}) {
+/** The page opened, or opened again. `runs`: its world comes as far as a frame; `until`: what it is waited for, where that is not its world. Answers its store. */
+export async function open({ runs = true, until } = {}) {
   later();
   vi.resetModules();
   const { useGameStore } = await import('../../src/store/useGameStore.tsx');
@@ -76,8 +76,10 @@ export async function open({ runs = true } = {}) {
   tab.store = useGameStore;
   tab.frame = runs ? () => settleBoot(sessionStorage, useGameStore.getState()._bootAttempt) : null;
   const { scenes } = tab;
+  const goesOn = sessionStorage.getItem('crafty.inPlay') !== null;
   await act(async () => { startGame({ render: (el) => render(el) }); });
-  if (!await whenLoaded(() => tab.scenes > scenes)) throw new Error('the scene, a download of its own, never came');
+  if (goesOn) await act(async () => { await new Promise((ok) => { setImmediate(ok); }); await vi.advanceTimersByTimeAsync(400); }); // it asks first whether the page that left the note is still there
+  if (!await whenLoaded(until ?? (() => tab.scenes > scenes))) throw new Error('the scene, a download of its own, never came');
   return useGameStore.getState;
 }
 
@@ -88,6 +90,19 @@ export function leave({ beforeunload = true, kept = false } = {}) {
     window.dispatchEvent(Object.assign(new Event('pagehide'), { persisted: kept }));
   });
   cleanup();
+}
+
+/** The page is ended with no word to it, as a phone does: what a real one leaves in the tab stays there. `away`: behind another app. */
+export function drop({ away = true } = {}) {
+  if (away) {
+    const sight = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    sight.mockRestore();
+  }
+  const left = Object.entries({ ...sessionStorage });
+  cleanup(); // a goodbye of React's, which a dead page does not say
+  sessionStorage.clear();
+  for (const [key, value] of left) sessionStorage.setItem(key, value);
 }
 
 /** The World Manager, over the page. */

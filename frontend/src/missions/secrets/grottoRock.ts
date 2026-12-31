@@ -62,8 +62,26 @@ function hueAt(x: number, y: number, z: number, ny: number, inside: boolean): P3
   return c;
 }
 
-/** The rock as it goes to the card. */
-export function grottoRock(): Baked {
+/** A net cut into `n` pieces about its upright, as many triangles in each. */
+export function pieces({ position, index }: Pick<Baked, 'position' | 'index'>, n: number) {
+  const count = index.length / 3, way = Float32Array.from({ length: count }, (_, t) => { const a = index[t * 3]! * 3; return Math.atan2(position[a + 2]!, position[a]!); });
+  const order = Uint32Array.from({ length: count }, (_, t) => t).sort((s, t) => way[s]! - way[t]!), each = Math.ceil(count / n);
+  return Array.from({ length: n }, (_, k) => {
+    const seat = new Map<number, number>(), points: number[] = [], faces: number[] = [];
+    for (const t of order.subarray(k * each, (k + 1) * each)) for (let c = 0; c < 3; c++) {
+      const v = index[t * 3 + c]!;
+      let to = seat.get(v);
+      if (to === undefined) { seat.set(v, to = seat.size); points.push(position[v * 3]!, position[v * 3 + 1]!, position[v * 3 + 2]!); }
+      faces.push(to);
+    }
+    return { points: Float32Array.from(points), faces: Uint32Array.from(faces) };
+  });
+}
+
+/** What of it is solid comes in so many: the physics takes one in a frame, and all of it at once held the picture for 30 to 50 ms. */
+const PIECES = 16;
+/** The rock as it goes to the card, and to the physics. */
+export function grottoRock(): Baked & { solid: ReturnType<typeof pieces> } {
   const nx = Math.round((X1 - X0) / NET) + 1, ny = Math.round((Y1 - Y0) / NET) + 1, nz = Math.round((Z1 - Z0) / NET) + 1, field = new Float32Array(nx * ny * nz), at = (i: number, j: number, k: number) => i + nx * (j + ny * k);
   for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
     const x = X0 + i * NET, y = Y0 + j * NET, z = Z0 + k * NET, r = hypot(x, z);
@@ -123,5 +141,6 @@ export function grottoRock(): Baked {
     for (let q = 0; q < 3; q++) { color[v * 3 + q] = byte(c[q as 0]! * shade); lit[v * 4 + q] = byte(inside ? c[q as 0]! * got[v * LIGHTS + 2 + q]! : 0); }
     lit[v * 4 + 3] = inside ? min(255, day * 1500) : 255;
   }
-  return { position: Float32Array.from(P), normal, color, lit, index: Uint32Array.from(I) };
+  const position = Float32Array.from(P), index = Uint32Array.from(I);
+  return { position, normal, color, lit, index, solid: pieces({ position, index }, PIECES) };
 }

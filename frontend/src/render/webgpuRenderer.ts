@@ -28,7 +28,7 @@ export async function createWebGPURenderer(defaults: object, options: object) {
   delete window.__device;
   const renderer = new WebGPURenderer({ ...defaults, ...options, ...(device && { device }), depth: (defaults as { depth?: boolean }).depth ?? false });
   (renderer as unknown as { _getFallback: null })._getFallback = null; // three's own is WebGL 2, which draws a broken world: a card that is gone says so instead
-  hearLosses(renderer as unknown as Required<Losing>);
+  hearLosses(renderer as unknown as Parameters<typeof hearLosses>[0]);
   await renderer.init().catch((cause: unknown) => { throw new NoDevice(String(cause), { cause }); });
   installSamePrograms(renderer);
   installFewLookUps();
@@ -42,15 +42,27 @@ export async function createWebGPURenderer(defaults: object, options: object) {
   return renderer;
 }
 
-/** Whether the page was in sight is known only as the card goes: the scene that asks (glDiagnostics.ts) may stand long after. */
-function hearLosses(renderer: Required<Losing>) {
-  const three = renderer.onDeviceLost;
+/** Whether the page was in sight is known only as the card goes: the scene that asks (glDiagnostics.ts) may stand long after. Disposed of, the renderer ends
+ *  its device itself: that is no loss, and nobody is told. */
+function hearLosses(renderer: Required<Losing> & { dispose(): Promise<void> }) {
+  const three = renderer.onDeviceLost, { dispose } = renderer;
   renderer.onDeviceLost = function onDeviceLost(info) { this.lostAway = !inSight(); three.call(this, info); };
+  renderer.dispose = function end() { this.onDeviceLost = () => {}; return dispose.call(this); };
+}
+
+/** Safari says `destroyed`, the word for a device the page ended itself, of one that it took back (three.js issue 35903), and three passes that word over: the
+ *  picture stood still for good, with the game going on behind it. */
+function hearTaken(renderer: WebGPURenderer, device: GPUDevice) {
+  void device.lost.then((info) => {
+    if (info.reason !== 'destroyed' || (renderer.backend as unknown as { device?: GPUDevice }).device !== device) return;
+    (renderer as unknown as Required<Losing>).onDeviceLost({ api: 'WebGPU', message: info.message || 'taken back', reason: info.reason, originalEvent: info });
+  });
 }
 
 /** What the game puts over three's own drawing, once the backend has its device. */
 function quicken(renderer: WebGPURenderer) {
   const { device } = renderer.backend as unknown as { device: GPUDevice };
+  hearTaken(renderer, device);
   installHandOver(device.queue, 'userAgentData' in navigator ? device : null); // Chrome's kind alone has that word, and that line
   installUniformArena(renderer.backend as unknown as Parameters<typeof installUniformArena>[0]);
   installLetGo(renderer.backend as unknown as Parameters<typeof installLetGo>[0]);

@@ -22,7 +22,7 @@ let first, next, lose, canvas, requestAdapter, sight;
 beforeEach(() => {
   ({ device: next } = fakeDevice());
   ({ device: first, canvas } = fakeDevice());
-  first.lost = new Promise((r) => { lose = () => r({ reason: 'unknown', message: 'the page was put away' }); });
+  first.lost = new Promise((r) => { lose = (reason = 'unknown') => r({ reason, message: 'the page was put away' }); });
   requestAdapter = vi.fn(async () => ({ features: next.features, info: {}, requestDevice: async () => next }));
   Object.defineProperty(navigator, 'gpu', { value: { getPreferredCanvasFormat: () => 'bgra8unorm', requestAdapter }, configurable: true });
   sight = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
@@ -84,6 +84,24 @@ it.each([
   expect(heard.times, 'nobody was told: the world is black for good').toBe(1);
   expect(await heard.back).toBe(true);
   expect([gl.backend.device === next, gl._isDeviceLost, heard.times]).toEqual([true, false, 1]);
+});
+
+it('one that Safari took back, and says was destroyed, is brought back too; one that went with the renderer is not', async () => {
+  const gl = await renderer(), heard = sceneStands(gl);
+  lose('destroyed');
+  await tick();
+  expect([gl._isDeviceLost, heard.times], 'nobody was told: the last picture stands for good').toEqual([true, 1]);
+  expect(await heard.back).toBe(true);
+  expect([gl.backend.device === next, gl._isDeviceLost, heard.times]).toEqual([true, false, 1]);
+
+  const end = vi.fn();
+  ({ device: first } = fakeDevice());
+  first.lost = new Promise((r) => { first.destroy = () => { end(); r({ reason: 'destroyed', message: '' }); }; });
+  window.__device = Promise.resolve(first);
+  const left = await renderer(), told = sceneStands(left);
+  await left.dispose(); // as R3F does where the canvas goes, for the crash screen
+  await tick();
+  expect([end.mock.calls.length, told.times]).toEqual([1, 0]);
 });
 
 it('a card that went while the player looked at another app is told from one that went in front of them, however late anybody asks', async () => {

@@ -117,5 +117,7 @@ export const panels = (set: SetState) => ({
   titleWay: null,
   // Set the first time the player enters play, and never unset. Whatever came near while the title was up waits a moment more.
   gameStarted: false,
+  // This page went on by itself with the game its last one was ended in (net/dropped.ts): what stands before play is a pause, and no beginning.
+  cameBack: false,
   markGameStarted: () => set((state) => (state.gameStarted ? {} : { gameStarted: true, _spawnTime: Date.now() })),
 }) satisfies Slice;
