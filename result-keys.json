@@ -1,0 +1,148 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 7,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.369,
+   "real": 14.1685,
+   "did": {
+    "steps": 193,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Mason's Maul",
+    "dug": 0
+   },
+   "game": 42.075,
+   "real": 25.339399999999905,
+   "did": {
+    "steps": 1275,
+    "swings": 27,
+    "casts": 6,
+    "dodges": 4,
+    "roars": 2,
+    "jumps": 4,
+    "metres": 251
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 64,
+    "at": "9",
+    "left": 16
+   },
+   "game": 65.874,
+   "real": 2.65990000000014,
+   "did": {
+    "steps": 178,
+    "metres": 42
+   },
+   "said": [
+    "124s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Mason's Maul"
+   },
+   "game": 6.369,
+   "real": 2.799,
+   "did": {
+    "steps": 193,
+    "metres": 34
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 3,
+    "broken": 3
+   },
+   "game": 21.516,
+   "real": 8.082800000000047,
+   "did": {
+    "steps": 652,
+    "metres": 30
+   },
+   "said": []
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 116,
+    "seconds": 4.7,
+    "health": 225
+   },
+   "game": 11.913,
+   "real": 5.0898000000000465,
+   "did": {
+    "steps": 361,
+    "metres": 162
+   },
+   "said": []
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 29,
+    "lit": 19,
+    "blows": 0,
+    "grown": 0,
+    "greats": 1,
+    "burst": 4,
+    "felled": 8
+   },
+   "game": 1438.59,
+   "real": 82.42669999999995,
+   "did": {
+    "steps": 7230,
+    "swings": 2,
+    "casts": 34,
+    "dodges": 1,
+    "jumps": 7,
+    "falls": 1,
+    "films": 1,
+    "metres": 430
+   },
+   "said": [
+    "1520s put away for 20 minutes in a fight, and all stood as it was left",
+    "1600s fell: {\"at\":[-6.7,53,2.2],\"health\":\"0/265\",\"alive\":false,\"level\":5,\"coins\":183,\"day\":false,\"night\":1,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[\"pyrehorn 1.8 m\"],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
