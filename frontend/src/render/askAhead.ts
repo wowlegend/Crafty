@@ -8,6 +8,7 @@ import { askDevice } from './askDevice.ts';
 import { livingDevice } from './pageDevice.ts';
 import { SMALL } from './small.ts';
 import type { Tier } from './tierGovernor.ts';
+import { atRest } from '../utils/turns.ts';
 
 /** What makes a thing on the card and of what. In a description, a thing that was made before stands as `{ $: Made }`. */
 type Value = string | number | boolean | null | Value[] | { [k: string]: Value };
@@ -102,7 +103,7 @@ export async function askAhead(again = true) {
     if (!device || !first) return;
     const { ahead, told, over } = handOut(device, navigator.gpu.getPreferredCanvasFormat()), asked = new Map<number, Promise<unknown>>();
     let open = true, still = () => {};
-    const end = () => { open = false; still(); over(); };
+    const off = new AbortController(), end = () => { open = false; off.abort(); still(); over(); };
     void device.lost.then(() => { end(); if (again) void askAhead(false); });
     const ask = (which: number[]) => { for (const i of which) if (!asked.has(i)) asked.set(i, ahead(first, i).catch(() => {})); };
     window.__askedAhead = told;
@@ -114,11 +115,16 @@ export async function askAhead(again = true) {
     still = useGameStore.subscribe((now, was) => { if (now.qualityTier !== was.qualityTier && !now.worldDrawn) ask(listFor(first.at, now.qualityTier, SMALL)); });
     setTimeout(end, KEPT);
     const next = await window.__programs!('next'), begun = new Set<number>();
+    let calm: Promise<void> | undefined;
     if (!next) return;
     await Promise.all(asked.values());
     const follow = async (_: unknown, k: number) => {
       for (let i; open && (i = listFor(next.at, tierNow(), SMALL).find((n) => !begun.has(n))) !== undefined;) {
-        if (k > 0 && i >= next.soon) return; // a fight's sparks come one at a time: by then somebody plays
+        if (i >= next.soon) { // a fight's sparks come one at a time, once the people are there and nothing in sight wants the cores
+          if (k > 0) return;
+          await (calm ??= atRest(off.signal));
+          if (!open) return;
+        }
         begun.add(i);
         await ahead(next, i).catch(() => {});
       }
