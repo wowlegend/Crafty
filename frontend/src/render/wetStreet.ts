@@ -37,8 +37,10 @@ export function streetLamps(lamps: readonly StreetLamp[], eye: Camera, burns: (l
   many.value = Math.min(STREET, near.length);
 }
 
+/** What stands overhead under a deck is the grey of the cloud, and not the sky's own blue. */
+const clouded = (c: Color) => { const k = Math.min(1, skyWeather.deck * 1.2), { skyHorizon: low } = skyFrameRef.current, y = (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) * 0.4 + (0.2126 * low.r + 0.7152 * low.g + 0.0722 * low.b) * 0.6; return c.setRGB(c.r + (y * 0.98 - c.r) * k * 0.85, c.g + (y - c.g) * k * 0.85, c.b + (y * 1.06 - c.b) * k * 0.85); };
 const LAMP = vec3(1, 0.56, 0.18);
-const horizon = uniform(new Color()).onFrameUpdate((_, u) => u.value.copy(skyFrameRef.current.skyHorizon)) as unknown as Tint, over = uniform(new Color()).onFrameUpdate((_, u) => u.value.copy(skyFrameRef.current.skyTop)) as unknown as Tint;
+const horizon = uniform(new Color()).onFrameUpdate((_, u) => u.value.copy(skyFrameRef.current.skyHorizon)) as unknown as Tint, over = uniform(new Color()).onFrameUpdate((_, u) => clouded(u.value.copy(skyFrameRef.current.skyTop))) as unknown as Tint;
 /** What a wet point at `p` that faces `n` (both of the world) throws back of the lamps, `still` 0 where a film lies on rough stone to 1 where water stands; and of the sky, where `sky` is 1. */
 export const lampsInWet = Fn(([p, n, still, sky]: [Vec3, Vec3, Float, Float]) => {
   const look = normalize(p.sub(cameraPosition)).toVar(), back = reflect(look, n).toVar(), slant = max(dot(look, n).negate(), 0).oneMinus().toVar();
