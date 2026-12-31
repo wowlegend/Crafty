@@ -1,0 +1,79 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1749,
+ "land": 7370062103,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 9.669,
+   "real": 23.924300000000017,
+   "did": {
+    "steps": 293,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives",
+    "dug": 0
+   },
+   "game": 29.436,
+   "real": 21.808,
+   "did": {
+    "steps": 892,
+    "swings": 14,
+    "casts": 11,
+    "dodges": 3,
+    "roars": 1,
+    "metres": 171
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "bell",
+    "acts": 396,
+    "buttons": 66,
+    "panels": "Settings Credits FieldGuide Powers Inventory QuestLog Achievements BuildingTools Controls WorldManager Picture",
+    "falls": 0
+   },
+   "game": 256.83900000000006,
+   "real": 145.56320000000002,
+   "did": {
+    "steps": 7783,
+    "casts": 1,
+    "dodges": 1,
+    "metres": 1710
+   },
+   "said": [
+    "77s presses anything at bell",
+    "237s taken out of rock at 56.1, 44.4, 204.8"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.528,
+   "real": 12.067,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

@@ -1,0 +1,11 @@
+ok   title (10 s played in 24 s) {} {"steps":293,"films":1}
+ok   first fight (29 s played in 22 s) {"weapon":"Twin Knives","dug":0} {"steps":892,"swings":14,"casts":11,"dodges":3,"roars":1,"metres":171}
+  ... anything goes, 45 s: 3244 steps, {"at":[50.6,44.6,205],"health":"210/210","alive":true,"level":3,"coins":60,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 5101 steps, {"at":[72.5,54.9,172.3],"health":"210/210","alive":true,"level":3,"coins":63,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 135 s: 8306 steps, {"at":[120.9,57.1,255.8],"health":"210/210","alive":true,"level":3,"coins":63,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["zombie 3.5 m","zombie 9.4 m","zombie 9.6 m","zombie 9.8 m"],"panel":[]}
+ok   anything goes (257 s played in 146 s) {"where":"bell","acts":396,"buttons":66,"panels":"Settings Credits FieldGuide Powers Inventory QuestLog Achievements BuildingTools Controls WorldManager Picture","falls":0} {"steps":7783,"casts":1,"dodges":1,"metres":1710}
+       77s presses anything at bell
+       237s taken out of rock at 56.1, 44.4, 204.8
+ok   save and reload (21 s played in 12 s) {"moved":0} {}
+
+robot (touch, dice 1749, land 7370062103): 4 of 4 legs, 5 min of play in 3.4 min
