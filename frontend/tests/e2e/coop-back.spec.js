@@ -62,12 +62,15 @@ test('a friend whose line drops, or who opens the invite twice, is in the world 
     await equip(tab);
     await tab.goto(`/?join=${code}`);
     await tab.getByTestId('join-knock').click();
+    await tab.waitForFunction(() => !!window.__craftyTest?.ready?.(), null, { timeout: 90000 });
+    await enter(tab);
     await isIn(tab, host);
     await expect(guest.getByTestId('coop-ended')).toContainText('another tab', { timeout: 10000 });
     await tab.waitForTimeout(30_000);
     expect(loads, 'the first tab came back and put the second one out').toBe(before + 1);
     expect((await friends(host)).length).toBe(1);
     await expect(tab.getByTestId('coop-ended')).toHaveCount(0);
+    expect(await store(tab, (st) => st.getState().slotConflict ?? null), 'a late save of the first tab stopped this one').toBe(null);
   } catch (e) {
     // The pages' own words on it: a run far away leaves nothing else to go by.
     for (const p of [host, ...guest.context().pages()]) console.log(p === host ? '[host]' : '[friend]', p.url(), JSON.stringify(await friends(p).catch(String)), await p.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').slice(0, 500)).catch(String));
