@@ -32,7 +32,8 @@ const JELLIES = [bell('#FF8AC8', '#FF3FA0', '#FFE0F2'), bell('#6FC8FF', '#2F7BFF
 /** `wide` how far its round goes from its middle, `rise` how far up and down, `turn` where in it they are. */
 export interface Shoal { x: number; y: number; z: number; wide: number; rise: number; turn: number; kind: ShoalKind }
 export const SQUARE_M = 26;
-export interface Bed { groundY: number; isWater: boolean; biome: BiomeName }
+/** `stack`: a great rock in the sea, which is no shore. */
+export interface Bed { groundY: number; isWater: boolean; biome: BiomeName; stack?: boolean }
 
 export type Asks = [bed: (x: number, z: number) => Bed, now: (x: number, z: number) => number | null | undefined];
 /** As high as they swim, and as low over the bed. */

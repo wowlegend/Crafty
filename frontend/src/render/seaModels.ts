@@ -4,20 +4,21 @@ import { TAU, add, blob, both, cross, dice, leaf, lin, mix3, mul, tube, unit, UP
 import { mix, smoothstep } from '../utils/maths.ts';
 import { KELP_TALL } from '../world/coverKinds.ts';
 
-const KELP = lin('#7C8F1E'), KELP_TIP = lin('#E3C93C'), HOLDFAST = lin('#6B5A2C');
-/** A giant kelp: ropes that rise from one root, each with a blade to every hand's breadth, all of them streaming. */
+const KELP = lin('#56600E'), KELP_TIP = lin('#DE901C'), HOLDFAST = lin('#6B5A2C');
+/** A giant kelp: ropes that rise from one root, and to every hand's breadth of them a long crinkled blade on a float (cutLeaf.ts), all of them streaming. */
 export const kelp = () => both((m, near) => {
   const r = dice(211);
   for (let k = 0; k < (near ? 3 : 2); k++) {
     const a = k * 2.3, x = Math.cos(a) * 0.16, z = Math.sin(a) * 0.16, high = KELP_TALL * 0.8 * [1, 0.82, 0.66][k]!, turn = r() * TAU;
     const at = (t: number): V3 => [x + Math.sin(t * 4.2 + turn) * 0.13 * t, high * t, z + Math.cos(t * 3.4 + turn) * 0.13 * t], bend = (t: number) => high * t ** 1.4 * 0.55;
     const n = near ? 9 : 4;
-    tube(m, Array.from({ length: n + 1 }, (_, i) => at(i / n)), (t) => 0.0085 * (1.25 - t * 0.7), (t) => mix3(HOLDFAST, KELP_TIP, t), { sides: 3, tint: 0.4, fx: (t) => [bend(t), 0.4, 0, 0] });
-    const blades = near ? 34 : 18;
+    tube(m, Array.from({ length: n + 1 }, (_, i) => at(i / n)), (t) => 0.0065 * (1.25 - t * 0.7), (t) => mix3(HOLDFAST, KELP_TIP, t), { sides: 3, tint: 0.4, fx: (t) => [bend(t), 0.4, 0, 0] });
+    const blades = near ? 46 : 36;
     for (let i = 0; i < blades; i++) {
-      const t = 0.1 + 0.9 * (i / (blades - 1)), q = turn + i * 2.4, tip = i === blades - 1, long = mix(0.38, 0.66, Math.sin(Math.PI * Math.min(1, t * 1.1))) * r.in(0.75, 1.2);
-      leaf(m, { at: at(t), way: unit([Math.cos(q), tip ? 1.6 : 0.75, Math.sin(q)]), side: [-Math.sin(q), 0.35, Math.cos(q)], long, wide: near ? 0.088 : 0.17, segs: near ? 5 : 2, belly: 0.3, droop: 0.5, fold: 0,
-        from: mul(KELP, 0.8), to: KELP_TIP, tint: 0.5, sap: 0.95, bend: bend(t), bendTo: bend(t) + long * 0.75 });
+      // The lower ones have rotted away, and toward the light they stand closer.
+      const t = 0.08 + 0.92 * (i / (blades - 1)) ** 0.85, q = turn + i * 2.4 + r.in(-0.3, 0.3), tip = i > blades - 4, long = (tip ? 0.34 : mix(0.26, 0.44, Math.sin(Math.PI * Math.min(1, t * 1.05)))) * r.in(0.75, 1.25) * (near ? 1 : 1.15);
+      leaf(m, { at: at(t), way: unit([Math.cos(q), tip ? 1.5 : r.in(0.1, 0.75), Math.sin(q)]), side: [-Math.sin(q), r.in(-0.5, 0.5), Math.cos(q)], long, wide: near ? 0.07 : 0.085, segs: near ? 4 : 3, droop: tip ? 0.25 : r.in(0.45, 0.95), fold: near && i % 3 ? 0.35 : 0,
+        from: KELP, to: KELP_TIP, tint: 0.4, sap: 0.68, bend: bend(t), bendTo: bend(t) + long * 0.9, cut: 'kelp', own: r(), shape: (at) => Math.min(1, 0.45 + Math.sin(Math.PI * Math.min(1, at * 0.94)) ** 0.7 * 0.7) });
     }
   }
   tube(m, [[0, -0.12, 0], [0, 0.05, 0], [0, 0.16, 0]], (t) => mix(0.2, 0.06, t), () => HOLDFAST, { sides: near ? 7 : 4 });
@@ -74,10 +75,10 @@ export const braincoral = () => both((m, near) => {
 
 /** A table coral: one broad plate on a short foot, with a smaller one under its edge. */
 export const tablecoral = () => both((m, near) => {
-  const r = dice(233), sides = near ? 26 : 10;
+  const r = dice(233), sides = near ? 44 : 14;
   for (const [x, z, y, wide] of [[0, 0, 0.62, 0.95], [0.62, 0.42, 0.34, 0.5]] as const) {
     tube(m, [[x * 0.7, -0.08, z * 0.7], [x * 0.9, y * 0.6, z * 0.9], [x, y, z]], (t) => mix(0.12, 0.2, t) * wide, () => mul(PETAL_WHITE, 0.5), { sides: near ? 8 : 5, tint: 1 });
-    const edge = Array.from({ length: sides }, (_, k) => wide * (1 + 0.1 * Math.sin(k * 1.9 + y * 9) + r.in(-0.04, 0.04)));
+    const edge = Array.from({ length: sides }, (_, k) => { const a = (k / sides) * TAU; return wide * (1 + 0.08 * Math.sin(a * 3 + y * 9) + 0.05 * Math.sin(a * 5 + y * 4) + 0.025 * Math.sin(a * 11) + r.in(-0.012, 0.012)); });
     const rings = [[0.12, -0.02, -1], [0.92, 0.05, -1], [1, 0.09, 0], [0.9, 0.11, 1], [0.45, 0.05, 1]] as const;
     let last: number[] | null = null;
     for (const [share, up, face] of rings) {

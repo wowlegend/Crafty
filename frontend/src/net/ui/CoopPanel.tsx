@@ -99,6 +99,7 @@ const Problem = ({ problem }: { problem: Why | null }) => {
   return problem ? <p className="friends-problem" role="alert">{sayWhy(t, problem, open)}</p> : null;
 };
 
+/** What is asked about: ending it, or else the hour of a copy. */
 const ENDS = -1;
 /** What whoever started a village may do about it, beside asking somebody to leave. */
 function YourVillage({ copies, onClose }: { copies: [at: number, blocks: number][]; onClose: () => void }) {
@@ -108,13 +109,13 @@ function YourVillage({ copies, onClose }: { copies: [at: number, blocks: number]
     <div className="friends-new" data-testid="coop-village-yours">
       <b>{t('coop.village.yours')}</b>
       <Button variant="secondary" onClick={newLink} data-testid="coop-village-link">{t('coop.village.link')}</Button>{t('coop.village.linkAbout')}
-      {copies.map(([at, n], i) => (ask === i ? (
+      {copies.map(([at, n]) => (ask === at ? (
         <React.Fragment key={at}>
-          <p>{t('coop.village.backAsk')}</p>
+          <p>{when(at)}. {t('coop.village.backAsk')}</p>
           <Button variant="danger" onClick={() => { goBackTo(at); onClose(); }} data-testid="coop-village-back-yes">{t('coop.village.backYes')}</Button>
           <Button variant="ghost" onClick={() => setAsk(null)}>{t('coop.notNow')}</Button>
         </React.Fragment>
-      ) : <Button key={at} variant="ghost" onClick={() => setAsk(i)} data-testid="coop-village-back">{t('coop.village.backTo', { when: when(at), n: n.toLocaleString(locale) })}</Button>))}
+      ) : <Button key={at} variant="ghost" onClick={() => setAsk(at)} data-testid="coop-village-back">{t('coop.village.backTo', { when: when(at), n: n.toLocaleString(locale) })}</Button>))}
       {ask === ENDS ? (
         <>
           <p>{t('coop.village.endAsk')}</p>

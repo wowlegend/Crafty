@@ -49,7 +49,7 @@ import { useIdle } from './render/useIdle.ts';
 import { usePixelBudgetDpr, upscaledDpr } from './render/pixelBudget.js';
 import { easedTo, leftTier } from './render/deviceTier.ts';
 import { CHUNK_SIZE } from './world/chunkLayout.ts';
-import { createGovernor, governorDecline, governorEases, governorSamples, governorWarm, renderDistanceFor, settledAfter } from './render/tierGovernor.js';
+import { createGovernor, governorDecline, governorEases, governorSamples, governorStands, governorWarm, renderDistanceFor, settledAfter } from './render/tierGovernor.js';
 import { quietFor } from './utils/turns.ts';
 import { useOwnHero } from './game/heroes.ts';
 import { fetchAhead, heroAhead } from './render/fetchAhead.ts';
@@ -167,6 +167,7 @@ export const GameScene = React.memo(function GameSceneRender({
     if (monitor && !governorWarm(monitor.index)) return null;
     const st = useGameStore.getState();
     if (st.pictureHeld) return null;
+    governorStands(governor, st.pointsEased, performance.now());
     const eased = monitor ? governorEases(governor, kind, performance.now(), st.qualityTier) : null;
     if (eased !== null) {
       if (kind === 'decline' && eased < 0.65) leftTier(st.qualityTier); // the next visit opens with the cheapest there is

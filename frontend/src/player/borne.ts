@@ -99,7 +99,7 @@ export function lendShoulders(): () => void {
     full: () => { const { carries } = S(); return !!carries && (borneBy(me().id) !== null || bearerOf(me().id) !== null); },
     bears: () => !!S().carries && borneBy(me().id) !== null,
     use() {
-      if (lent.full()) { endsHold(); act('coop.letGo'); return true; }
+      if (lent.full()) { if (lent.bears()) endsHold(); act('coop.letGo'); return true; }
       const other = mateInReach(way());
       if (other) act('coop.carry', { id: other.id });
       return !!other;

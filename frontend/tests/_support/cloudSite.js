@@ -5,8 +5,8 @@ import { makeLink } from '../../src/net/link.ts';
 import { makeRules } from '../../src/open/rules.ts';
 import { bells, namespace } from './cloudStand.js';
 
-/** How often any world ticked, twenty times for each second one is awake, and the one made last. Kept past vi.resetModules. */
-const seen = globalThis.cloudGame = { ticks: 0, last: null };
+/** How often any world ticked, twenty times for each second one is awake, the one made last, and whether nobody sits at the pages. Kept past vi.resetModules. */
+const seen = globalThis.cloudGame = { ticks: 0, last: null, still: false };
 /** As much of src/open/leader.ts as cloud/world.ts asks of it: who is here, and the real rules for what they build. */
 export function smallGame() {
   return {
@@ -21,7 +21,7 @@ export function smallGame() {
         body: ({ key }) => { bodies.add(key); return { take: () => ({}), look: () => ({}), idle: () => true, story: () => '1 min here: a look round', deeds: () => ({ nights: 0, felled: 0, fallen: 0, built: 0, places: 0, found: [] }) }; },
         room: (key) => others(key).length < 24,
         join(link, who) { rules.came(who.key, who.played, who.home); const h = { ...who, link }; here.set(link, h); const leave = link.onClose; link.onClose = () => { here.delete(link); rules.left(who.key); leave?.(); }; link.send({ t: 'welcome', name: who.world, ...(who.copies && { copies: who.copies }) }); link.onMessage = () => {}; },
-        tick() { seen.ticks += 1; }, places: () => [...here.values()].map((h) => ({ key: h.key, x: 1, y: 2, z: 3 })),
+        tick() { seen.ticks += 1; }, places: () => [...here.values()].map((h) => ({ key: h.key, x: 1, y: 2, z: 3, looks: seen.still ? 0 : seen.ticks })),
         changes: () => ({ cells: rules.changed().map((k) => [k, blocks.get(k) ?? null, rules.whose(k)]), chests: [], state: { gameTime: 1, nightCount: 0, hearthFlame: 1, book: rules.book() } }),
         kept: () => rules.kept(), stowed: () => false, reported: () => said.splice(0), report: (by, of) => said.push({ by, of }), wished: () => wishes.splice(0), wish: (w) => wishes.push(w), renamed: (n) => named.push(n), copied(key, copies) { for (const h of here.values()) if (h.key === key) h.link.send({ t: 'copied', copies }); }, named, say: (key, line) => lines.push([key, line]), lines,
         remove(key, why = 'removed') { bodies.delete(key); for (const h of [...here.values()]) if (h.key === key) { h.link.onMessage = null; h.link.send({ t: 'bye', r: why }); setTimeout(h.link.close, 200); } },
@@ -35,6 +35,7 @@ export function smallGame() {
 export async function site(vars = {}) {
   let w = await import('../../cloud/worker.ts');
   bells.clear();
+  globalThis.cloudGame.still = false;
   const bill = { rows: 0, reads: 0, requests: 0, web: 0, words: 0 }, env = { OPEN_WORLDS: 'yes', HEROES_KEPT: 'yes', AGENTS: 'yes', CROWD: 'no', KEEPER: '', ...vars };
   for (const [k, c] of Object.entries({ HALLS: 'Hall', WORLDS: 'World', SLIPS: 'Slip', HEROES: 'Hero', DOORS: 'Door', PAIRS: 'Pair', DAYS: 'Day', TALLIES: 'Tally' })) env[k] = namespace(w[c], env, bill);
   const AT = 'https://x.test';

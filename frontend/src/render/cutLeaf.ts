@@ -1,4 +1,4 @@
-import { Fn, If, atan, length, vec2, vec3, float, abs, floor, fract, sin, cos, fwidth, max, min, mix, pow, smoothstep, select, clamp } from 'three/tsl';
+import { Fn, If, atan, dot, length, vec2, vec3, float, abs, floor, fract, sin, cos, fwidth, max, min, mix, pow, smoothstep, select, clamp } from 'three/tsl';
 import type { Float, Vec3 } from '../types/nodes.ts';
 
 // Great leaves whose edge, slits and veins are cut in the picture and not in corners: a frond of thirty leaflets is a strip of a few triangles
@@ -9,8 +9,13 @@ export const CUTS = Object.freeze({ frond: 2, banana: 3, monstera: 4,
   /** A cactus's skin: across in ribs, a whole number on a crest, and along in metres; its dice are a rib's width in fifths of a metre. Spines and felt are painted on. */
   cactus: 5,
   /** The spines that stand off a crest: a ribbon along it, across from the skin outward, along in metres. */
-  spines: 6 });
+  spines: 6,
+  /** A blade of kelp, its float at its foot, crinkled, with an edge in ruffles. */
+  kelp: 7 });
 export type Cut = keyof typeof CUTS;
+
+/** A surface that winds through space with a channel on either side of it, -1.5 to 1.5: where a skin cuts it, the folds of a coral or of a weed. */
+export const weave = (at: Vec3) => { const p = at.add(sin(at.yzx.mul(0.53).add(1.7)).mul(1.3)).add(sin(at.zxy.mul(1.31)).mul(0.6)); return dot(sin(p), cos(p.yzx)) as Float; };
 
 const chance = (n: Float) => fract(sin(n.mul(12.9898)).mul(43758.547));
 
@@ -40,6 +45,17 @@ export const cutLeaf = (at: Vec3) => Fn(() => {
       const spine = float(1).sub(smoothstep(0.045, 0.085, x));
       told.z.assign(spine);
       told.y.assign(float(1).add(sin(s.mul(37.7)).mul(0.13).mul(near)).mul(mix(0.88, 1.1, smoothstep(0, 0.8, x))).mul(mix(1, 0.8, float(1).sub(smoothstep(0.085, 0.2, x)))));
+    }).ElseIf(which.greaterThan(6.5), () => {
+      const wave = own.mul(61).add(side.mul(2.3)), ruffle = sin(t.mul(41).add(wave)).mul(0.07).add(sin(t.mul(77).add(wave.mul(1.7))).mul(0.045)).mul(near);
+      const body = pow(max(sin(clamp(t.sub(0.09).mul(1.11), 0, 1).mul(3.1416)), 0), 0.62).mul(mix(0.92, 0.6, t.mul(t))), bulb = max(float(1).sub(pow(t.sub(0.055).div(0.05), 2)), 0).sqrt().mul(0.3);
+      told.x.assign(max(body.add(ruffle.mul(body)), bulb).sub(x));
+      told.y.assign(mix(1.15, 0.92, smoothstep(0.02, 0.2, x)).mul(select(t.lessThan(0.105), float(1.35), float(1))));
+      // Puckered between its edge and its middle, with fine creases on that; both lie on the blade and go with it. Too fine to see from afar, and not worked out there.
+      If(near.greaterThan(0.02).and(told.x.greaterThan(0)), () => {
+        const pucker = weave(vec3(x.mul(5), t.mul(46).sub(x.mul(4)), own.mul(50).add(side.mul(7)))), crease = weave(vec3(x.mul(19), t.mul(118), own.mul(31)));
+        told.y.mulAssign(mix(float(1), smoothstep(-1, 1.2, pucker).mul(0.75).add(0.6).mul(crease.mul(0.13).add(1)), smoothstep(0.03, 0.16, x).mul(near)));
+      });
+      told.z.assign(float(1).sub(smoothstep(0.02, 0.07, x)).mul(0.16).mul(near));
     }).ElseIf(which.greaterThan(5.5), () => {
       const px = fwidth(at.y).toVar(), v = fract(t.div(0.034)).sub(0.5).mul(0.034), out = at.x.mul(0.036), n = floor(t.div(0.034)), lean = chance(n.add(own.mul(91))).sub(0.5).mul(0.5);
       const ray = (slope: number, long: number) => max(abs(v.sub(out.mul(lean.add(slope)))), select(at.x.greaterThan(long), float(1), float(0)));

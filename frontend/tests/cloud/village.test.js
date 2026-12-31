@@ -56,6 +56,18 @@ it('four friends for an hour are paid by a purse of the villages, and neither th
   expect(s.worlds().size, 'nobody is sent there').toBe(0);
 });
 
+it('pages that nobody sits at go home, and leave the villages\' day to who plays', async () => {
+  const all = [];
+  for (let i = 1; i < 6; i++) all.push(await s.come(`198.51.${i}.1`, who(i), { world: 'own' }));
+  s.game().still = true;
+  await pass(19 * 60_000, all);
+  expect(all.every((p) => p.ws.open)).toBe(true);
+  await pass(3 * 60_000, all);
+  expect(all.map((p) => [p.ws.open, p.heard('bye')[0]?.r])).toEqual(all.map(() => [false, 'idle']));
+  await pass(60_000);
+  expect(s.used().usd.villages).toBeLessThan(0.02);
+});
+
 it('a household whose line broke on the way into a new one gets that one again', async () => {
   const goes = async () => { const p = await s.come('198.51.100.1', null, { world: 'own' }); p.leave(); await pass(20_000); return p.world; };
   expect(new Set([await goes(), await goes(), await goes(), await goes(), await goes()]).size).toBe(1);
@@ -107,12 +119,24 @@ describe('whoever started it', () => {
     expect(bob.ws.open).toBe(false);
     const [link] = s.game().last.named;
     expect(link).toMatch(/^own-[A-Z2-9]{12}$/);
+    await pass(11 * 60_000, [ann, cat]);
     cat.leave();
     await pass(400 * 24 * HOUR / 100, [ann]);
     const back = async (n, world) => { const p = await s.come(`203.0.113.${n}`, who(n), { world }); return p.heard('welcome')[0]?.name ?? p.heard('no')[0].why; };
     expect([await back(2, ann.world), await back(2, link), await back(22, ann.world)], 'him, and him by another name').toEqual(['removed', 'removed', 'gone']);
     expect([await back(3, ann.world), await back(4, link)], 'who was here, and who has the new link').toEqual([link, link]);
     expect((await s.ask(`/api/world?why&world=${link}`)).status).toBe(426);
+  });
+
+  it('is rid of him on the device he had looked in by, and lets back whoever has played there', async () => {
+    const ann = await starts(), bob = await s.come('198.51.100.2', who(2), { world: ann.world }), look = await s.come('198.51.100.2', who(22), { world: ann.world }), cat = await s.come('198.51.100.3', who(3), { world: ann.world });
+    await pass(1000, [ann, bob, look, cat]);
+    look.leave();
+    await pass(11 * 60_000, [ann, bob, cat]);
+    cat.leave();
+    await wishes(ann, { y: 'out', of: idOf(ann.world, 2) }, [ann, bob]);
+    const back = async (n) => { const p = await s.come(`203.0.113.${n}`, who(n), { world: ann.world }); return p.heard('welcome')[0]?.name ?? p.heard('no')[0].why; }, [link] = s.game().last.named;
+    expect([await back(22), await back(3), await back(1)]).toEqual(['gone', link, link]);
   });
 
   it('is one of them all: nobody else is asked, and a report does nothing', async () => {
