@@ -1,0 +1,6 @@
+ok   title (6 s played in 19 s) {} {"steps":169,"films":1}
+ok   first fight (25 s played in 29 s) {"weapon":"Worldbreaker","dug":0} {"steps":752,"swings":22,"casts":6,"dodges":2,"roars":1,"jumps":1,"metres":114}
+ok   death (3 s played in 2 s) {"fellAt":[1,12],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":101,"falls":1,"metres":3}
+       51s fell: {"at":[0.9,52,12.5],"health":"0/255","alive":false,"level":3,"coins":52,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+
+robot (phone, dice 2252): 3 of 3 legs, 1 min of play in 0.8 min
