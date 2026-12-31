@@ -1,0 +1,13 @@
+ok   title (7 s played in 19 s) {} {"steps":200,"films":1}
+ok   first fight (34 s played in 29 s) {"weapon":"Wood Axe","dug":0} {"steps":1017,"swings":24,"casts":11,"dodges":4,"roars":1,"metres":202}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (79 s played in 18 s) {"level":4,"coins":63,"at":"12","left":16} {"steps":574,"metres":47}
+       128s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 10 s) {"stone":15,"bought":"goods:chest","weapon":"Wood Axe"} {"steps":316,"metres":33}
+ok   works (22 s played in 12 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":4} {"steps":670,"metres":29}
+ok   watchtower (14 s played in 9 s) {"metres":153,"seconds":5.9,"health":235} {"steps":414,"jumps":2,"metres":197}
