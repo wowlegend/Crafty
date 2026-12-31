@@ -166,7 +166,7 @@ export function createTerrainNodeMaterial() {
     const wet = wetByShore(vLand.zw, worldPos.y, patches.a).toVar();
     If(smoothV.greaterThan(SMOOTH_MARK), () => {
       const rain = wetness.mul(smoothstep(0.5, 0.8, n.y)).mul(0.86); // puddles, and not a flood
-      layGround({ p: worldPos, n, dx, dy, far, small: patches, mat: vMat, wild: vWild, turf: vTurf, bed: vNormal.w, open: vLand.x, wet: max(rain, wet), cave: smoothstep(0.6, 0.2, vCave.w).toVar() }, { ...found, glow: shine });
+      layGround({ p: worldPos, n, dx, dy, far, small: patches, mat: vMat, wild: vWild, turf: vTurf, bed: vNormal.w, open: vLand.x, wet: max(rain, wet), cave: smoothstep(0.6, 0.2, vCave.w).toVar(), ledge: select(abs(smoothV.sub(SMOOTH_WORN)).lessThan(0.05), smoothstep(60, 34, far), float(0)) }, { ...found, glow: shine });
       // Only a skin of water over a thing shines: under the sea itself nothing does.
       const sunk = float(SEA_LEVEL).sub(worldPos.y).toVar();
       found.rough.assign(max(found.rough, wet.mul(smoothstep(0.05, 0.5, sunk)).mul(0.95)));
