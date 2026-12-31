@@ -47,6 +47,7 @@ export class Storage {
   }
   async getAlarm() { return this.alarmAt; }
   async setAlarm(at) { this.bill.rows += 1; this.alarmAt = Number(at); this.ring(); }
+  async deleteAlarm() { this.alarmAt = null; this.hush(); }
   hush() { clearTimeout(this.bell); bells.delete(this); }
   /** Cloudflare calls the object at that time, however far away it is. */
   ring() {

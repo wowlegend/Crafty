@@ -24,7 +24,7 @@ export function rememberWorld(name: string, n: number): boolean {
 function lastWorld() { try { const name = openHome()?.name ?? localStorage.getItem(WORLD_KEY) ?? ''; return NAME.test(name) ? `?world=${name}` : ''; } catch { return ''; } }
 
 /** A link into the world `to`, or the one they were last in, or whichever has room; or why there is none. `not`: worlds that just would not have them. */
-export async function openLink(not: readonly string[] = [], to: string | null = null): Promise<Link | 'full' | 'spent' | 'used' | 'gone'> {
+export async function openLink(not: readonly string[] = [], to: string | null = null): Promise<Link | 'full' | 'spent' | 'used' | 'gone' | 'closed'> {
   const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/world${not.length ? `?not=${not.join()}` : to ? `?world=${to}` : lastWorld()}`);
   ws.binaryType = 'arraybuffer';
   const pipe = () => ({ readyState: 'open' as RTCDataChannelState, get bufferedAmount() { return ws.bufferedAmount; }, binaryType: 'arraybuffer' as BinaryType, onmessage: null, onclose: null, onopen: null, send: (data: string | ArrayBuffer) => ws.send(data) }) as { -readonly [K in keyof Pipe]: Pipe[K] };
@@ -37,7 +37,7 @@ export async function openLink(not: readonly string[] = [], to: string | null = 
   if (!up) {
     ws.close();
     // A socket that fails says nothing of why.
-    return await fetch(`/api/world?why${to ? `&world=${to}` : ''}`, { cache: 'no-store' }).then((r) => (r.status === 404 && to?.startsWith('own') ? 'gone' : r.status !== 429 ? 'full' : r.headers.get('x-part') ? 'used' : 'spent'), () => 'full' as const);
+    return await fetch(`/api/world?why${to ? `&world=${to}` : ''}`, { cache: 'no-store' }).then((r) => (r.status === 404 && to?.startsWith('own') ? 'gone' : r.status === 410 ? 'closed' : r.status !== 429 ? 'full' : r.headers.get('x-part') ? 'used' : 'spent'), () => 'full' as const);
   }
   const link = makeLink({ safe, fast, end: () => ws.close(), server: true });
   link.every = STATES_MS;

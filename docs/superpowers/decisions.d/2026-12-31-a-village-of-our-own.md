@@ -15,7 +15,16 @@ Whoever has the link builds on while the others are away.
 - **Switch:** `VILLAGES` in `wrangler.jsonc`, "no". Until it is "yes" no page shows it and the server answers 404.
 - **Tried by** `scripts/cloud/village.mjs` against a real server at every change to the server.
 
-Before it opens to anybody: whoever made it has to be able to put somebody out and change the link, for a link travels, and one who has it
-can take the village down; a copy from yesterday to go back to; the privacy page has to say what is kept; and a village nobody has come to
-for a year and a half should go, with all in it, for no purse counts what it takes on the disk; and when `VILLAGES` goes back to
-"no" its link has to say "closed" and not "no such village".
+What it has so that it can be opened, all of it still switched off:
+
+- **Whoever started it** is the first who came in (`starter`, a row of its people: the browser's own number, so another browser of theirs is a
+  friend as any other). They can ask somebody to leave for good, which changes the link too, or change the link alone, twelve times a day.
+- **A link that was changed** lets in whoever was in the village before, and nobody new: friends who are away that day are not locked out, and one who
+  was put out does not come back by another name. The hall has every link of a village; the village knows which is the newest.
+- **Two copies**, each packed into one row (`cloud/copies.ts`): one is taken when 20 hours have gone since the last, before anybody changes anything more. To go
+  back makes a copy of what stood until then, so it can be taken back; four times a day, for it writes a row for each block that differs.
+- **After a year and a half with nobody there** it goes, with its links and copies.
+- **Switched off again**, its link says that the villages are closed.
+- No report counts there: friends' own has somebody who looks after it.
+
+Left: whoever loses the browser they started it in can look after it no longer. A village that is full stays full until somebody takes something down.

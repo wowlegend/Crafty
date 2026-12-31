@@ -180,7 +180,7 @@ interface Deps {
   /** This browser leads. A guest is given its id and the others by the host's welcome. */
   host: boolean;
   /** The world leads itself: a server is its host, with no player of its own, and runs every monster (src/open/leader.ts). */
-  led?: { /** So many blocks that this player put there stand. */ built?: (n: number) => void; /** How hard somebody's light blow is there (mobSync.ts). */ blowOf?: (p: Pick<Player, 'level' | 'weapon'>) => number; hands?: Hands; /** What a player may show: here a program is told of it. */ signs?: readonly string[]; /** Which of what a player's powers show the others see. */ shows?: Pass; about?: (from: PlayerId, of: PlayerId, what: Messages['about']['y']) => void };
+  led?: { /** So many blocks that this player put there stand. */ built?: (n: number) => void; /** How hard somebody's light blow is there (mobSync.ts). */ blowOf?: (p: Pick<Player, 'level' | 'weapon'>) => number; hands?: Hands; /** What a player may show: here a program is told of it. */ signs?: readonly string[]; /** Which of what a player's powers show the others see. */ shows?: Pass; about?: (from: PlayerId, of: PlayerId, what: Messages['about']['y']) => void; /** The village has another link now. */ renamed?: (name: string) => void };
   id?: PlayerId;
   /** This player's own. */
   card: Card;
@@ -532,8 +532,9 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     },
     about(from, { i, y }) {
       const by = friend(from);
-      if (led && by && (y === 'builds' || y === 'allBuilds')) { led.about?.(from, 0, y); return; }
-      if (!led || !by || !isInt(i) || i === from || !friend(i) || (y !== 'hide' && y !== 'show' && y !== 'report')) return;
+      if (led && by && (y === 'builds' || y === 'allBuilds' || y === 'link')) { led.about?.(from, 0, y); return; }
+      if (led && by && y === 'back' && isInt(i)) { led.about?.(from, i, y); return; }
+      if (!led || !by || !isInt(i) || i === from || !friend(i) || (y !== 'hide' && y !== 'show' && y !== 'report' && y !== 'out')) return;
       led.about?.(from, i, y);
       if (y === 'hide') veil(i, by);
       else if (y === 'show') { const v = veils.get(i)?.get(from); if (v) v.ends = true; }
@@ -543,7 +544,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
   const forGuest: Handlers = {
     away: wentAway,
     // Somebody hidden before is here again. Said back, for the server to keep this player from them too.
-    about(from, { i, y }) { if (!isInt(i) || y !== 'hide') return; if (!hides(i)) send(0, { t: 'about', i, y }); hidden.add(i); party.left(i); publish(); },
+    about(from, { i, y, n }) { if (y === 'link' && typeof n === 'string') { led?.renamed?.(n); return; } if (!isInt(i) || y !== 'hide') return; if (!hides(i)) send(0, { t: 'about', i, y }); hidden.add(i); party.left(i); publish(); },
     join(from, { f }) { if (isCard(f) && f.id > 0 && !friend(f.id)) { friends.push(Object.assign(newFriend(f), { coming: true })); publish(); } },
     left(from, { i, l, p }) { drop(i, l === true ? 'lost' : p === true ? 'page' : 'left'); },
     look(from, msg) { dress(friend(msg.i), msg); },
@@ -666,7 +667,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     /** What this player does about another, in a world open to strangers. */
     about(i: PlayerId, y: Messages['about']['y']) {
       send(0, { t: 'about', i, y });
-      if (y === 'builds' || y === 'allBuilds') return;
+      if (y !== 'hide' && y !== 'show' && y !== 'report') return;
       if (y === 'show') hidden.delete(i); else { hidden.add(i); party.left(i); }
       publish();
     },

@@ -44,6 +44,16 @@ const cat = await come(4, village), has = cat.S().worldBlocks;
 await turn([cat], 10);
 // What was taken down over the ground is as the land was made again: nothing is kept of it.
 expect(`a third, after it slept, finds all of it (${[roof, ...hut].map((k) => has.get(k) ?? '-')})`, has.get(roof) === 3 && !has.get(hut[9]) && hut.slice(0, 9).every((k) => has.get(k) === 3));
+// Whoever started it puts him out and has a new link; a friend who was here comes by the old one still.
+const again = await come(1, village), dan = await come(6, village);
+await turn([again, dan], 40);
+const his = again.friends().find((f) => f.id === dan.id);
+again.play.about(his.id, 'out');
+await turn([again, dan], 60);
+const [byOld, byNew, him, other] = await Promise.all([come(2, village), come(1, village)].map((p) => p.then((q) => q.world, (e) => e.message)).concat([come(6, village), come(7, village)].map((p) => p.then(() => 'in', (e) => e.message))));
+expect(`a friend comes in by the old link and is told the new one (${byOld === village ? 'the same' : 'another'})`, /^own-/.test(byOld) && byOld !== village && byNew === byOld);
+expect(`who was put out does not (${him}), nor does anybody new by the old link (${other})`, him.endsWith('removed') && other.endsWith('gone'));
+again.go();
 cat.go();
 const none = 'own-CDFHJKMNPQRT', wrong = await player(AT, N + 5, undefined, none).then(() => 'in', () => 'out'), why = await fetch(`${AT}/api/world?why&world=${none}`);
 expect('a name that nobody was given opens nothing, and says so', wrong === 'out' && why.status === 404);

@@ -12,7 +12,7 @@ export function smallGame() {
   return {
     makeLink, mintWorldSeed: () => 2 ** 32 + 7,
     openWorld(kept) {
-      const said = [], bodies = new Set(), here = new Map(), blocks = new Map(kept?.cells.map(([k, v]) => [k, v]) ?? []), rules = makeRules(kept?.cells ?? [], kept?.chests.map(([k, , w]) => [k, w]) ?? [], undefined, { book: kept?.book });
+      const said = [], wishes = [], named = [], lines = [], bodies = new Set(), here = new Map(), blocks = new Map(kept?.cells.map(([k, v]) => [k, v]) ?? []), rules = makeRules(kept?.cells ?? [], kept?.chests.map(([k, , w]) => [k, w]) ?? [], undefined, { book: kept?.book });
       const others = (key) => [...here.values()].filter((h) => h.key !== key);
       return seen.last = {
         blocks, rules, here, began: kept,
@@ -20,10 +20,10 @@ export function smallGame() {
         refuses(hello, key) { return !hello.card ? 'version' : this.room(key) ? null : 'full'; },
         body: ({ key }) => { bodies.add(key); return { take: () => ({}), look: () => ({}), idle: () => true, story: () => '1 min here: a look round', deeds: () => ({ nights: 0, felled: 0, fallen: 0, built: 0, places: 0, found: [] }) }; },
         room: (key) => others(key).length < 24,
-        join(link, who) { rules.came(who.key, who.played, who.home); const h = { ...who, link }; here.set(link, h); const leave = link.onClose; link.onClose = () => { here.delete(link); rules.left(who.key); leave?.(); }; link.send({ t: 'welcome', name: who.world }); link.onMessage = () => {}; },
+        join(link, who) { rules.came(who.key, who.played, who.home); const h = { ...who, link }; here.set(link, h); const leave = link.onClose; link.onClose = () => { here.delete(link); rules.left(who.key); leave?.(); }; link.send({ t: 'welcome', name: who.world, ...(who.copies && { copies: who.copies }) }); link.onMessage = () => {}; },
         tick() { seen.ticks += 1; }, places: () => [...here.values()].map((h) => ({ key: h.key, x: 1, y: 2, z: 3 })),
         changes: () => ({ cells: rules.changed().map((k) => [k, blocks.get(k) ?? null, rules.whose(k)]), chests: [], state: { gameTime: 1, nightCount: 0, hearthFlame: 1, book: rules.book() } }),
-        kept: () => rules.kept(), stowed: () => false, reported: () => said.splice(0), report: (by, of) => said.push({ by, of }),
+        kept: () => rules.kept(), stowed: () => false, reported: () => said.splice(0), report: (by, of) => said.push({ by, of }), wished: () => wishes.splice(0), wish: (w) => wishes.push(w), renamed: (n) => named.push(n), named, say: (key, line) => lines.push([key, line]), lines,
         remove(key, why = 'removed') { bodies.delete(key); for (const h of [...here.values()]) if (h.key === key) { h.link.onMessage = null; h.link.send({ t: 'bye', r: why }); setTimeout(h.link.close, 200); } },
         raze(key, among) { const gone = rules.of(key).filter((k) => !among || among.has(k)); rules.dug(key, gone.map((k) => [k, null])); for (const k of gone) blocks.delete(k); },
         stop(why) { for (const h of [...here.values()]) h.link.send({ t: 'bye', r: why }); },
@@ -48,7 +48,7 @@ export async function site(vars = {}) {
     /** Answer every beat, as a page does that reads what it is sent. */
     const echo = () => { const beats = ws.sent.filter((t) => t[0] === 'p'); ws.sent = ws.sent.filter((t) => typeof t === 'string' && t[0] === '.'); for (const t of beats) say(`q${t.slice(1)}`); };
     if (who) say(`.${JSON.stringify({ t: 'hello', v: 5, g: 'x', who, card: { name: [0, 0], colour: 0 } })}`);
-    return { status: 101, world, ws, o, say, echo, leave: () => { ws.close(); o.webSocketClose(ws); } };
+    return { status: 101, world, ws, o, say, echo, heard: (t) => ws.sent.filter((m) => typeof m === 'string' && m[0] === '.').map((m) => JSON.parse(m.slice(1))).filter((m) => m.t === t), leave: () => { ws.close(); o.webSocketClose(ws); } };
   }
   const hall = () => env.HALLS.objects.get('open')?.ctx.storage.kv;
   /** How many worlds are awake: they have a socket, whatever it says, or they tick. Ask once a second. */

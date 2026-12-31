@@ -3,6 +3,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import newGame, { type Deeds, type KeptChest, type Pipe, type Placed, type State, type World as Game } from 'crafty-game';
 import { A_HOUSE, AWAKE_MS, cost, HOUSE_USD, isOwn, PRICE, SEATS, STILL_MS, WORTH_A_ROW, type Use } from './budget.ts';
+import { apart, COPIES, COPY_EVERY_MS, pack, unpack, type Copy } from './copies.ts';
 import { ENDS } from '../api/_coop/relayEnds.js';
 import type { Env } from './env.ts';
 
@@ -49,6 +50,11 @@ const HEALS_MS = 3 * 86_400_000;
 /** A world this full lets go of what those built who have not been back for so long; of who hardly played, sooner. */
 const CROWDED_CELLS = 40_000, FORGOTTEN_MS = 30 * 86_400_000, UNKNOWN_MS = 550 * 86_400_000, PASSED_BY_MS = 86_400_000, PLAYED_MS = 10 * 60_000;
 
+/** Whom the starter of a village put out stays out; and how often in a day they may go back to a copy of it, for all of it is written anew. */
+const FOR_GOOD = Date.UTC(9999, 0), BACKS_A_DAY = 4;
+/** When each copy was taken, and under which name it lies; the newest first. */
+type Copied = { at: number; key: string }[];
+
 /** Who sends an agent: what its body goes by here, its key's name, who pays for it, and the home of who owns it. */
 export interface Player { key: string; card: unknown; slip: string; payer?: string; deeds?: Deeds; home?: string }
 /** Somebody as the table has them. */
@@ -56,7 +62,7 @@ type Row = { id: number; x: number | null; y: number; z: number; out: number; pl
 /** What a socket keeps while this object is away: who pays for it, and how much it has said since its goodbye, at most. */
 interface Line { payer: string; said: number }
 /** One page's socket. */
-interface Caller { safe: Pipe; fast: Pipe; link: { close(): void }; house: string; payer: string; keeper: boolean; key: string | null; came: number; words: number; bytes: number; at: number; beats: Set<string>; answered: number }
+interface Caller { /** The link they came by, to a village. */ by: string | null; safe: Pipe; fast: Pipe; link: { close(): void }; house: string; payer: string; keeper: boolean; key: string | null; came: number; words: number; bytes: number; at: number; beats: Set<string>; answered: number }
 
 export class World extends DurableObject<Env> {
   #game: ReturnType<typeof newGame> | null = null;
@@ -94,6 +100,8 @@ export class World extends DurableObject<Env> {
   get #own() { return isOwn(this.#name); }
   /** Not known till it has counted. */
   #crowded: boolean | undefined;
+  /** A copy is being packed, or gone back to. */
+  #copying = false;
   /** Everybody was told goodbye. */
   #ending = false;
 
@@ -130,7 +138,8 @@ export class World extends DurableObject<Env> {
   /* ---------- the sockets ---------- */
 
   override async fetch(request: Request): Promise<Response> {
-    this.#rise(new URL(request.url).searchParams.get('world') ?? '');
+    const { searchParams: asked } = new URL(request.url);
+    this.#rise(asked.get('world') ?? '');
     const house = request.headers.get('x-house') ?? '', same = [...this.#callers.values()].filter((c) => c.house === house).length;
     if (this.#ending || this.#callers.size >= SOCKETS || (same >= A_HOUSE && this.env.CROWD !== 'yes')) {
       this.#tell(); // the hall counted them as here
@@ -142,7 +151,7 @@ export class World extends DurableObject<Env> {
     this.ctx.acceptWebSocket(ws); // so that the object may be put away once nobody is here
     const payer = request.headers.get('x-payer') ?? '';
     ws.serializeAttachment({ payer, said: 0 } satisfies Line);
-    this.#greet(ws, house, payer, request.headers.get('x-keeper') === 'yes');
+    this.#greet(ws, house, payer, request.headers.get('x-keeper') === 'yes', asked.get('link'));
     return new Response(null, { status: 101, webSocket: theirs });
   }
 
@@ -158,7 +167,7 @@ export class World extends DurableObject<Env> {
   }
 
   /** The first word says who they are; then the game has them. The world wakes for nobody before. */
-  #greet(ws: WebSocket, house: string, payer: string, keeper: boolean) {
+  #greet(ws: WebSocket, house: string, payer: string, keeper: boolean, by: string | null) {
     const game = this.#game ??= newGame(), now = Date.now(), beats = new Set<string>();
     const pipe = (): Pipe => ({ readyState: 'open', bufferedAmount: 0, binaryType: 'arraybuffer', onmessage: null, onclose: null, onopen: null, send: (data) => {
       if (typeof data === 'string' && data[0] === 'p') {
@@ -171,7 +180,7 @@ export class World extends DurableObject<Env> {
     const safe = pipe(), fast = pipe();
     const link = game.makeLink({ safe, fast, end: () => this.#gone(ws), wired: () => true, longest: LONGEST });
     link.every = 100;
-    const caller: Caller = { safe, fast, link, house, payer, keeper, key: null, came: now, words: WORDS_A_SECOND * SAVED_S, bytes: BYTES_A_SECOND * SAVED_S, at: now, beats, answered: now };
+    const caller: Caller = { by, safe, fast, link, house, payer, keeper, key: null, came: now, words: WORDS_A_SECOND * SAVED_S, bytes: BYTES_A_SECOND * SAVED_S, at: now, beats, answered: now };
     this.#callers.set(ws, caller);
     this.#sat[payer] = Math.max(this.#sat[payer] ?? 0, this.#seats('payer', true)[payer]);
     setTimeout(() => { if (!caller.key) link.close(); }, HELLO_MS);
@@ -180,10 +189,12 @@ export class World extends DurableObject<Env> {
       const { who, card } = hello as { who?: unknown; card?: unknown };
       const mine = typeof who === 'string' && /^(?!agent-|gone-)[\w-]{16,64}$/.test(who) ? who : null;
       const was = mine === null ? undefined : this.#sql<Row>('SELECT id, x, y, z, out, played FROM people WHERE key = ?', mine)[0];
-      const may = mine !== null && (was ? was.out <= Date.now() : this.#mayBeNew(caller, now));
+      // A village's newest link is good for all, an older one for whoever was in it.
+      const stale = this.#own && !was && by !== this.#link(), out = this.#own && !!was && was.out > now;
+      const may = mine !== null && !stale && (was ? was.out <= Date.now() : this.#mayBeNew(caller, now));
       // They are here now: to wake a crowded world takes away what those built who have not been back.
       const world = may ? this.#by(payer, () => { if (was) this.#sql('UPDATE people SET seen = ? WHERE id = ?', now, was.id); return this.#wakes(); }) : null;
-      const no = world ? world.refuses(hello, was && String(was.id)) : 'full';
+      const no = world ? world.refuses(hello, was && String(was.id)) : stale ? 'gone' : out ? 'removed' : 'full';
       if (no || mine === null || !world) {
         link.send({ t: 'no', why: no, name: this.#name });
         setTimeout(() => link.close(), 500);
@@ -191,7 +202,8 @@ export class World extends DurableObject<Env> {
       }
       if (!was) { this.#sql('INSERT INTO people (key, seen) VALUES (?, ?)', mine, now); this.#isNew(caller, now); }
       caller.key = String(was?.id ?? this.#sql<{ id: number }>('SELECT id FROM people WHERE key = ?', mine)[0].id);
-      world.join(link, { key: caller.key, card, at: was && was.x !== null ? { x: was.x, y: was.y, z: was.z } : null, world: this.#name, played: was?.played ?? 0, home: payer, keeper });
+      if (this.#own && !was && this.ctx.storage.kv.get('starter') === undefined) this.#keep('starter', caller.key);
+      world.join(link, { key: caller.key, card, at: was && was.x !== null ? { x: was.x, y: was.y, z: was.z } : null, world: this.#own ? this.#link() : this.#name, played: was?.played ?? 0, home: payer, keeper, ...(this.#own && this.ctx.storage.kv.get('starter') === caller.key && { copies: this.#copies().map((c) => c.at) }) });
       this.#mark(payer, now); // a mark of a household is kept for a day, and from now something sees to that
       this.#tell();
     };
@@ -285,7 +297,72 @@ export class World extends DurableObject<Env> {
     const marks = [...new Set([this.#mark(house, now), this.#mark(payer, now)])], all = this.ctx.storage.kv.get<Record<number, number>>('new') ?? {};
     this.#keep('new', { ...all, ...Object.fromEntries(marks.map((n) => [n, (all[n] ?? 0) + 1])) });
   }
+  /* ---------- a village's own ---------- */
+
+  /** The link by which somebody new comes in. */
+  #link() { return this.ctx.storage.kv.get<string>('link') ?? this.#name; }
+  #copies() { return this.ctx.storage.kv.get<Copied>('copies') ?? []; }
+  /** What whoever started this village asked for. Whom they put out does not come in by another name either: the link they had is no good any more for that. */
+  async #wish({ by, y, of, n = 0 }: ReturnType<Game['wished']>[number], now: number) {
+    if (!this.#own || this.ctx.storage.kv.get('starter') !== by) return;
+    if (y === 'back') { await this.#goBack(by, n, now); return; }
+    if (y === 'out' && of) { this.#place([of]); this.#sql('UPDATE people SET out = ? WHERE id = ?', FOR_GOOD, Number(of)); this.#world?.remove(of); }
+    this.#use.asks += 1;
+    const name = await this.env.HALLS.get(this.env.HALLS.idFromName('open')).link(this.#name).catch((err) => { console.error('the hall gave no link', err); return null; });
+    if (!name) { this.#world?.say(by, 'coop.village.noLink', 'warn'); return; }
+    this.#keep('link', name);
+    this.#world?.renamed(name);
+  }
+  #stands(): Copy {
+    return { cells: this.#sql<{ x: number; y: number; z: number; v: number; who: number; at: number }>('SELECT * FROM cells').map((c) => [c.x, c.y, c.z, c.v, c.who, c.at]),
+      chests: this.#sql<{ cell: string; who: number; body: string }>('SELECT * FROM chests').map((c) => [c.cell, c.who, c.body]) };
+  }
+  /** `copy` is the newest from now on, and beside it stands `beside`, or else the one before. */
+  async #keepCopy(copy: Copy, at: number, beside?: string) {
+    const { kv } = this.ctx.storage, packed = await pack(copy), was = this.#copies(), key = `copy-${at}`;
+    this.#keep(key, packed);
+    const kept: Copied = [{ at, key }, ...was.filter((c) => !beside || c.key === beside)].slice(0, COPIES);
+    for (const c of was) if (!kept.some((k) => k.key === c.key)) { this.#use.rows += 1; kv.delete(c.key); }
+    this.#keep('copies', kept);
+  }
+  #copyWhenDue(now: number) {
+    if (!this.#own || now - (this.#copies()[0]?.at ?? 0) < COPY_EVERY_MS || this.#copying) return;
+    const copy = this.#stands();
+    if (!copy.cells.length) return;
+    this.#copying = true;
+    this.ctx.waitUntil(this.#keepCopy(copy, now).catch((err) => { console.error('no copy was made', err); }).finally(() => { this.#copying = false; }));
+  }
+  /** All of it stands as in copy `n` again. As it stood until now is a copy too, so that this can be taken back. Every page comes in anew. */
+  async #goBack(by: string, n: number, now: number) {
+    const { kv } = this.ctx.storage, copy = this.#copies()[n], day = Math.floor(now / DAY_MS), backs = kv.get<{ day: number; n: number }>('backs'), today = backs?.day === day ? backs.n : 0;
+    const packed = copy && today < BACKS_A_DAY && !this.#copying ? kv.get<Uint8Array>(copy.key) : null;
+    if (!packed) { this.#world?.say(by, 'coop.village.noBack', 'warn'); return; }
+    this.#copying = true;
+    try {
+      const then = await unpack(packed);
+      if (this.#ending || !this.#world) return;
+      this.#save();
+      this.#place(null);
+      const stood = this.#stands(), { gone, put } = apart(stood.cells, then.cells);
+      this.ctx.storage.transactionSync(() => {
+        for (const [x, y, z] of gone) this.#sql('DELETE FROM cells WHERE x = ? AND y = ? AND z = ?', x, y, z);
+        for (const c of put) this.#sql('INSERT OR REPLACE INTO cells VALUES (?, ?, ?, ?, ?, ?)', ...c);
+        this.#sql('DELETE FROM chests');
+        for (const c of then.chests) this.#sql('INSERT INTO chests VALUES (?, ?, ?)', ...c);
+      });
+      this.#keep('backs', { day, n: today + 1 });
+      // What it still has in hand is of what stood until now: none of it is kept.
+      const world = this.#world;
+      if (this.#clock) clearInterval(this.#clock);
+      this.#clock = this.#world = this.#game = null;
+      for (const [ws, c] of [...this.#callers]) { shut(ws, ENDS.again); c.link.close(); }
+      world.stop('closed');
+      await this.#keepCopy(stood, now, copy.key);
+    } finally { this.#copying = false; }
+  }
+
   #report(by: string, of: string, now: number) {
+    if (this.#own) return; // friends' own: who started it puts somebody out
     const caller = [...this.#callers.values()].find((c) => c.key === by), home = this.#homeOf(of);
     if (!caller) return;
     if (caller.keeper) { this.#putOut(of, now, true); return; }
@@ -402,6 +479,7 @@ export class World extends DurableObject<Env> {
     if (name) this.#rise(name);
     const salt = kv.get<{ at: number }>('salt');
     if (salt && now - salt.at >= DAY_MS) this.#unsalt();
+    if (await this.#passes(now)) return;
     const up = !!this.#world; // it shows what it has, whatever goes from the tables: that waits until it sleeps
     if (!up) this.#forget(now);
     if (this.#agents.size) { await this.#alarmAt(now + UP_MS); return; }
@@ -411,9 +489,20 @@ export class World extends DurableObject<Env> {
   }
   /** When the next of who was here is to be forgotten: who built something that stands, much later. A look at them all, once a day at most. */
   #next() {
+    if (this.#own) return (this.#lastSeen() ?? Infinity) + UNKNOWN_MS + 1000;
     const { gone, unknown } = this.#sql<{ gone: number | null; unknown: number | null }>("SELECT min(CASE WHEN id IN (SELECT who FROM cells UNION SELECT who FROM chests) THEN NULL ELSE seen END) AS gone, min(seen) AS unknown FROM people WHERE key NOT LIKE 'gone-%'")[0];
     if (unknown === null) return Infinity;
     return Math.max((this.ctx.storage.kv.get<number>('forgot') ?? 0) + DAY_MS, Math.min((gone ?? Infinity) + FORGOTTEN_MS, unknown + UNKNOWN_MS)) + 1000;
+  }
+  #lastSeen() { return this.#sql<{ at: number | null }>('SELECT max(seen) AS at FROM people')[0].at; }
+  /** A village that nobody came to for a year and a half goes, with all that is in it. */
+  async #passes(now: number) {
+    if (!this.#own || this.#here() || now - (this.#lastSeen() ?? now) < UNKNOWN_MS) return false;
+    await this.env.HALLS.get(this.env.HALLS.idFromName('open')).wentAway(this.#name);
+    await this.ctx.storage.deleteAlarm();
+    await this.ctx.storage.deleteAll();
+    this.ctx.abort('a village went'); // its tables are made as an object begins
+    return true;
   }
   /** All of them at once; the world hears nothing of it, for it ends. */
   #agentsOut() { this.#place([...this.#agents.keys()]); for (const a of this.#agents.values()) this.#deedsOf(a); this.#agents.clear(); }
@@ -440,7 +529,7 @@ export class World extends DurableObject<Env> {
   #forget(now: number) {
     if (now - (this.ctx.storage.kv.get<number>('forgot') ?? 0) < DAY_MS) return false;
     this.#keep('forgot', now);
-    this.#sql('DELETE FROM people WHERE seen < ? AND id NOT IN (SELECT who FROM cells) AND id NOT IN (SELECT who FROM chests)', now - FORGOTTEN_MS);
+    if (!this.#own) this.#sql('DELETE FROM people WHERE seen < ? AND id NOT IN (SELECT who FROM cells) AND id NOT IN (SELECT who FROM chests)', now - FORGOTTEN_MS);
     this.#sql("UPDATE people SET key = 'gone-' || id, x = NULL WHERE seen < ? AND key NOT LIKE 'gone-%'", now - UNKNOWN_MS);
     this.#sql("DELETE FROM owners WHERE who NOT IN (SELECT id FROM people WHERE key LIKE 'agent-%')");
     // Nobody new could build in a world that is full of what others left.
@@ -468,6 +557,7 @@ export class World extends DurableObject<Env> {
     if (!kept) this.#sql('INSERT INTO world (id, seed, state) VALUES (1, ?, ?)', seed, '');
     let cells: Placed[] = [], chests: KeptChest[] = [];
     if (kept) {
+      this.#copyWhenDue(now); // before anybody changes anything more
       const swept = this.#forget(now), all = this.#sql<{ x: number; y: number; z: number; v: number; who: number; at: number }>('SELECT * FROM cells');
       // A hole in the wild closes; one by something that stands, a cellar or a mine under a house, is somebody's.
       const built = new Set(all.filter((c) => c.v > 0).map((c) => `${c.x >> 3}_${c.z >> 3}`));
@@ -509,6 +599,7 @@ export class World extends DurableObject<Env> {
     if (now - this.#lookedAt < 1000) return;
     this.#lookedAt = now;
     for (const r of this.#world?.reported() ?? []) this.#report(r.by, r.of, now);
+    for (const w of this.#world?.wished() ?? []) this.ctx.waitUntil(this.#wish(w, now));
     for (const [key, { at }] of this.#agents) if (now - at > QUIET_MS) this.#agentGone(key);
     for (const c of [...this.#callers.values()]) if (now - c.answered > DEAF_MS) c.link.close();
   }
@@ -537,7 +628,7 @@ export class World extends DurableObject<Env> {
       });
       world.kept(); // else all of it is tried again
       this.#crowded = world.size() > CROWDED_CELLS;
-      if (now - this.#placedAt >= PLACES_MS) { this.#place(null, now); this.#placedAt = now; }
+      if (now - this.#placedAt >= PLACES_MS) { this.#place(null, now); this.#placedAt = now; this.#copyWhenDue(now); }
     } catch (err) { console.error('a save failed', err); }
   }
   /** Where they stand, of `keys` or of everybody. */

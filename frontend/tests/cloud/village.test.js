@@ -1,6 +1,6 @@
 // Villages that friends keep together (cloud/hall.ts own): only who has the name comes in, all of it is everybody's, it is there after a sleep,
 // and it has a purse of its own and not the open worlds'.
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fullAgain, spent } from '../../cloud/budget.ts';
 import { site, who } from '../_support/cloudSite.js';
 
@@ -82,4 +82,80 @@ it('ten dollars of a month and no more, whatever the others left', () => {
   const more = { ...u, past: { villages: 9.7 } };
   expect([spent(u, 'villages', now), spent(more, 'villages', now), spent(more, 'friends', now), spent(more, 'worlds', now)]).toEqual([false, true, false, false]);
   expect(new Date(fullAgain(more, now, 'villages')).toISOString().slice(0, 10)).toBe('2027-01-01');
+});
+
+describe('whoever started it', () => {
+  const db = (name) => s.env.WORLDS.objects.get(name).ctx.storage.db, idOf = (name, n) => String(db(name).prepare('SELECT id FROM people WHERE key = ?').get(who(n)).id);
+  const starts = async () => { const ann = await s.come('198.51.100.1', who(1), { world: 'own' }); await pass(2000, [ann]); return ann; };
+  const wishes = async (ann, w, pages = [ann]) => { s.game().last.wish({ by: idOf(ann.world, 1), ...w }); await pass(3000, pages); };
+
+  it('puts somebody out for good, whom neither the old link nor another name brings back, while friends still come by it', async () => {
+    const ann = await starts(), bob = await s.come('198.51.100.2', who(2), { world: ann.world }), cat = await s.come('198.51.100.3', who(3), { world: ann.world });
+    expect([ann, bob].map((p) => !!p.heard('welcome')[0].copies)).toEqual([true, false]);
+    await wishes(ann, { y: 'out', of: idOf(ann.world, 2) }, [ann, bob, cat]);
+    expect(bob.ws.open).toBe(false);
+    const [link] = s.game().last.named;
+    expect(link).toMatch(/^own-[A-Z2-9]{12}$/);
+    cat.leave();
+    await pass(400 * 24 * HOUR / 100, [ann]);
+    const back = async (n, world) => { const p = await s.come(`203.0.113.${n}`, who(n), { world }); return p.heard('welcome')[0]?.name ?? p.heard('no')[0].why; };
+    expect([await back(2, ann.world), await back(2, link), await back(22, ann.world)], 'him, and him by another name').toEqual(['removed', 'removed', 'gone']);
+    expect([await back(3, ann.world), await back(4, link)], 'who was here, and who has the new link').toEqual([link, link]);
+    expect((await s.ask(`/api/world?why&world=${link}`)).status).toBe(426);
+  });
+
+  it('is one of them all: nobody else is asked, and a report does nothing', async () => {
+    const ann = await starts(), bob = await s.come('198.51.100.2', who(2), { world: ann.world }), game = s.game().last;
+    game.wish({ by: idOf(ann.world, 2), y: 'out', of: idOf(ann.world, 1) });
+    for (const by of [2, 2, 2]) game.report(idOf(ann.world, by), idOf(ann.world, 1));
+    await pass(5000, [ann, bob]);
+    expect([ann.ws.open, bob.ws.open, game.named]).toEqual([true, true, []]);
+  });
+
+  /** The packing of a copy is real work, which no stepped clock hurries. */
+  const until = async (done, page) => { for (let i = 0; i < 3000 && !done(); i++) { await pass(100, [page]); await new Promise((r) => { setImmediate(r); }); } expect(done()).toBe(true); };
+
+  it('goes back to how it stood the day before, and back again', async () => {
+    const ann = await starts(), all = () => db(ann.world).prepare('SELECT x, v FROM cells ORDER BY x').all().map((c) => [c.x, c.v]);
+    const put = (n, x, v) => { const { rules, blocks } = s.game().last; rules.dug(idOf(ann.world, n), [[`${x}_5_100`, v]]); blocks.set(`${x}_5_100`, v); };
+    const kept = () => s.env.WORLDS.objects.get(ann.world).ctx.storage.kv.get('copies') ?? [];
+    for (let x = 100; x < 110; x++) put(1, x, 3);
+    await pass(70_000, [ann]);
+    ann.leave();
+    await pass(24 * HOUR);
+    const again = await s.come('198.51.100.1', who(1), { world: ann.world });
+    await pass(2000, [again]);
+    for (let x = 100; x < 110; x++) put(1, x, 0);
+    put(1, 200, 5);
+    await pass(20_000, [again]);
+    expect(all().filter(([, v]) => v === 3)).toEqual([]);
+    await until(() => kept().length === 2, again); // the first evening, and this morning
+    s.game().last.wish({ by: idOf(ann.world, 1), y: 'back', n: 0 });
+    await until(() => !again.ws.open, again);
+    expect(all()).toEqual(Array.from({ length: 10 }, (_, i) => [100 + i, 3]));
+    const third = await s.come('198.51.100.1', who(1), { world: ann.world });
+    expect(s.game().last.began.cells).toHaveLength(10);
+    await pass(2000, [third]);
+    await until(() => kept().length === 2, third);
+    s.game().last.wish({ by: idOf(ann.world, 1), y: 'back', n: 0 });
+    await until(() => !third.ws.open, third);
+    expect(all().find(([x]) => x === 200), 'what stood until then is a copy too').toEqual([200, 5]);
+    expect((await s.come('198.51.100.9', who(1), { world: ann.world })).heard('welcome')[0].copies).toHaveLength(2);
+  });
+});
+
+it('a village nobody comes to for a year and a half goes, with its links and all that stood there', async () => {
+  const ann = await s.come('198.51.100.1', who(1), { world: 'own' });
+  await pass(5000, [ann]);
+  ann.leave();
+  await pass(60_000);
+  for (let d = 0; d < 560; d += 10) await vi.advanceTimersByTimeAsync(10 * 24 * HOUR);
+  expect(s.env.HALLS.objects.get('open').ctx.storage.db.prepare('SELECT count(*) AS n FROM villages').get().n).toBe(0);
+  expect((await s.come('198.51.100.1', who(1), { world: ann.world })).status).toBe(404);
+});
+
+it('says closed, and not gone, when there are none any more', async () => {
+  const ann = await s.come('198.51.100.1', who(1), { world: 'own' });
+  s.env.VILLAGES = 'no';
+  expect((await s.ask(`/api/world?why&world=${ann.world}`)).status).toBe(410);
 });
