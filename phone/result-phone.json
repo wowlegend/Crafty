@@ -1,0 +1,47 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 1,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 2.0541999999999536,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/play-out/phone/title-phone.jpg"
+  },
+  {
+   "name": "bell",
+   "ok": false,
+   "error": "waited 2 s for the Warden to fall | {\"at\":[161,31,65.9],\"health\":\"90/210\",\"alive\":true,\"level\":3,\"coins\":13,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":\"bell\",\"goal\":\"mission.bell.go.warden\",\"local\":[8.9,0.1,-22],\"record\":{\"tide\":0,\"heard\":true,\"seen\":true,\"low\":true,\"power\":true,\"tolled\":true,\"warden\":false,\"done\":false},\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 1419.483,
+   "real": 118.96859999999987,
+   "did": {
+    "steps": 6651,
+    "swings": 77,
+    "casts": 3,
+    "dodges": 5,
+    "heavies": 2,
+    "jumps": 15,
+    "drinks": 2,
+    "films": 2,
+    "metres": 517
+   },
+   "said": [
+    "22s walked 141 m to the bell",
+    "1261s put away for 20 minutes in the Sunken Bell, and all stood as it was left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/play-out/phone/bell-phone.jpg"
+  }
+ ],
+ "turned": []
+}

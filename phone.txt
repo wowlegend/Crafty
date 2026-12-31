@@ -1,0 +1,9 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+  ... bell, 45 s: 1881 steps, {"at":[165.7,36,51.9],"health":"148/170","alive":true,"level":1,"coins":4,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.plug","local":[-5.1,5.1,-26.7],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":false,"tolled":false,"warden":false,"done":false},"foes":["zombie 2 m","zombie 4 m"],"panel":[]}
+  ... bell, 90 s: 4341 steps, {"at":[151.6,31,59.9],"health":"110/210","alive":true,"level":3,"coins":13,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.warden","local":[2.9,0.1,-12.6],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":true,"tolled":true,"warden":false,"done":false},"foes":[],"panel":[]}
+STOP bell (1419 s played in 119 s) {} {"steps":6651,"swings":77,"casts":3,"dodges":5,"heavies":2,"jumps":15,"drinks":2,"films":2,"metres":517}
+       22s walked 141 m to the bell
+       1261s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+::error title=The robot stopped at "bell" (phone)::waited 2 s for the Warden to fall | {"at":[161,31,65.9],"health":"90/210","alive":true,"level":3,"coins":13,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.warden","local":[8.9,0.1,-22],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":true,"tolled":true,"warden":false,"done":false},"foes":[],"panel":[]}
+
+robot (phone, dice 1): 1 of 3 legs, 24 min of play in 2.0 min; stopped at "bell"

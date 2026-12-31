@@ -1,0 +1,68 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 2.1915,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/play-out/keys/title-keys.jpg"
+  },
+  {
+   "name": "bell",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 128,
+    "level": 8,
+    "picks": 3,
+    "falls": 1
+   },
+   "game": 1401.366,
+   "real": 85.86509999999986,
+   "did": {
+    "steps": 6102,
+    "swings": 110,
+    "casts": 13,
+    "dodges": 6,
+    "heavies": 2,
+    "jumps": 24,
+    "drinks": 3,
+    "falls": 1,
+    "films": 4,
+    "metres": 588
+   },
+   "said": [
+    "21s walked 128 m to the bell",
+    "1253s put away for 20 minutes in the Sunken Bell, and all stood as it was left",
+    "1366s fell: {\"at\":[160.5,30.9,69.9],\"health\":\"0/315\",\"alive\":false,\"level\":8,\"coins\":800,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":\"bell\",\"goal\":\"mission.bell.go.warden\",\"local\":[12.9,0,-21.5],\"record\":{\"tide\":0,\"heard\":true,\"seen\":true,\"low\":true,\"power\":true,\"tolled\":true,\"warden\":false,\"done\":false},\"foes\":[\"moss_brute 3 m\"],\"panel\":[]}",
+    "1370s fell to the Warden, and goes down to it again"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/play-out/keys/bell-keys.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.528,
+   "real": 24.845,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/play-out/keys/save-and-reload-keys.jpg"
+  }
+ ],
+ "turned": []
+}

@@ -1,0 +1,65 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 2.1146999999999534,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/play-out/tablet/title-touch.jpg"
+  },
+  {
+   "name": "bell",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 219,
+    "level": 8,
+    "picks": 3,
+    "falls": 0
+   },
+   "game": 1390.344,
+   "real": 120.99980000000005,
+   "did": {
+    "steps": 5768,
+    "swings": 118,
+    "casts": 13,
+    "dodges": 10,
+    "heavies": 3,
+    "jumps": 19,
+    "drinks": 4,
+    "films": 4,
+    "metres": 730
+   },
+   "said": [
+    "31s walked 219 m to the bell",
+    "1269s put away for 20 minutes in the Sunken Bell, and all stood as it was left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/play-out/tablet/bell-touch.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 8.052,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/play-out/tablet/save-and-reload-touch.jpg"
+  }
+ ],
+ "turned": []
+}
