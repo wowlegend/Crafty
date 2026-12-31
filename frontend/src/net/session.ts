@@ -7,7 +7,7 @@ import { buildSaveData, savePosition } from '../game/saveSchema.js';
 import { deeds } from '../game/playerDeeds.js';
 import { tickWorldClock } from '../game/worldClock.js';
 import type { Point, SavedSpot, Triple } from '../types/place.ts';
-import { openRoom, renewRoom, pollRoom, answerKnock, closeRoom, knock, leaveDoor, waitAnswer, STRAIGHT, inviteLink, normalizeCode, SignalError } from './signal.ts';
+import { openRoom, renewRoom, pollRoom, answerKnock, closeRoom, knock, leaveDoor, waitAnswer, STRAIGHT, inviteLink, normalizeCode, reaches, SignalError } from './signal.ts';
 import type { Knock, Room, Ticket } from './signal.ts';
 import { offerLink, answerLink } from './link.ts';
 import type { Link } from './link.ts';
@@ -84,8 +84,9 @@ async function readWho(code: string): Promise<string> {
 }
 
 /** Why the last thing failed or ended; 'link': the two networks would not connect; 'relay': and today's relay is used up;
- *  'noanswer': nobody came to the door; 'back': the host's page went, and may be here again in a moment; 'ended': this player ended their village. */
-export type Problem = 'offline' | 'relay' | 'busy' | 'gone' | 'refused' | 'noanswer' | 'link' | 'version' | 'full' | 'lost' | 'closed' | 'removed' | 'spent' | 'used' | 'left' | 'back' | 'ended';
+ *  'noanswer': nobody came to the door; 'back': the host's page went, and may be here again in a moment; 'noline': this browser's own line is down, and it waits for it;
+ *  'elsewhere': they came in again in another tab; 'ended': this player ended their village. */
+export type Problem = 'offline' | 'relay' | 'busy' | 'gone' | 'refused' | 'noanswer' | 'link' | 'version' | 'full' | 'lost' | 'closed' | 'removed' | 'spent' | 'used' | 'left' | 'back' | 'noline' | 'elsewhere' | 'ended';
 export type NewsKind = 'join' | 'left' | 'page' | 'lost' | 'spent' | 'emote' | 'ping' | 'knock' | 'missed' | 'wentAway' | 'noRoom' | 'shut' | 'version' | 'self';
 
 /** What the screens show. */
@@ -407,7 +408,15 @@ export async function letIn(id: string) {
       setTimeout(to.close, 500);
       return;
     }
-    for (const old of ghosts(p, k)) p.link(old.id)?.close();
+    // Who comes in twice is here once. The page they had may be standing there still, in another tab, and is told so: by a line that only ends it would
+    // come back in and put this one out.
+    const were = ghosts(p, k);
+    if (were.length) {
+      for (const old of were) p.link(old.id)?.send({ t: 'bye', r: 'elsewhere' });
+      await sleep(300);
+      for (const old of were) p.link(old.id)?.close();
+      if (play !== p) { to.close(); return; }
+    }
     const first = !p.friends.length;
     const f = p.let(to, { name: card.name, colour: k.name.colour }, (w) => {
       GameMethods.ship?.mark();
@@ -539,6 +548,7 @@ export async function joinWorld(asked: string, waits = false, by?: string): Prom
         misses = 0;
       } catch (err) {
         const why = whyOf(err);
+        if (waits && why === 'offline') continue; // its line was down a moment ago, and there is as long as the host is waited for
         if (first || !why || why === 'gone' || ++misses > MISSES) throw err; // else the knock still stands
         continue;
       }
@@ -606,7 +616,7 @@ async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (p
     link.onClose = () => {
       // The goodbye of a page that goes is its last word, and on a poor line the line's own end overtakes it: whoever was in waits at the door as if they had
       // heard it, and is let in unasked. A line that breaks as soon as it is up would only load this page over and over.
-      if (!open && !link.spent && Date.now() - since > HELD_MS) { end('back', undefined, 'lost'); return; }
+      if (!open && !link.spent && Date.now() - since > HELD_MS && comesBack()) { end('back', undefined, 'lost'); return; }
       end(link.spent ? 'relay' : 'lost');
       if (open && get().problem === 'lost') void backToOpen(link.cut);
     };
@@ -742,8 +752,33 @@ function end(why: Problem, moved?: unknown, tell: string = why) {
   const code = why === 'back' ? normalizeCode(moved) ?? get().code : null;
   if (!code) return;
   history.replaceState(null, '', `${location.pathname}?join=${code}`);
-  keepWait(code, false, stoodAt(), cameBy);
+  void backToDoor(code, stoodAt());
+}
+
+let goesHome = false;
+/** Load this page again, at the host's door, once its own line is up: with none a load ends at the browser's "no internet", and on a first visit nothing is kept. */
+async function backToDoor(code: string, at: Left | null) {
+  const until = Date.now() + EXPECTS_MS;
+  while (!await reaches()) {
+    if (goesHome) return;
+    if (Date.now() > until) { set({ problem: 'lost' }); return; } // the host asks again about who comes later than that
+    set({ problem: 'noline' });
+    await sleep(WAIT_POLL_MS);
+  }
+  if (goesHome) return;
+  keepWait(code, false, at, cameBy);
   location.reload();
+}
+
+/** Whether a page whose line broke goes back by itself: three times in five minutes, or something is wrong that another load does not mend. */
+function comesBack(): boolean {
+  const KEY = 'crafty.brokeAt', now = Date.now();
+  try {
+    const were = (JSON.parse(sessionStorage.getItem(KEY) ?? '[]') as unknown[]).filter((t): t is number => typeof t === 'number' && now - t < 300_000);
+    if (were.length >= 3) return false;
+    sessionStorage.setItem(KEY, JSON.stringify([...were, now]));
+    return true;
+  } catch { return false; }
 }
 
 /** The page goes: closed, or only loading again (F5, graphics that were lost), and then it knocks by itself. */
@@ -761,6 +796,7 @@ export function leaveWorld() {
 /** Back to the player's own world. */
 export function goHome() {
   leaveWorld();
+  goesHome = true;
   location.assign(location.pathname);
 }
 

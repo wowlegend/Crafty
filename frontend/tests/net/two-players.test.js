@@ -2,7 +2,7 @@
 // nothing may be made, lost or done twice on the way.
 import { Vector3 } from 'three';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { twoPlayers } from '../_support/twoPlayers.js';
+import { player, twoPlayers } from '../_support/twoPlayers.js';
 import { dice } from '../_support/browserPage.js';
 import { ITEMS } from '../../src/data/items.js';
 import { ALL_WEAPONS } from '../../src/game/weapons.ts';
@@ -1399,6 +1399,43 @@ describe('one leaves the other playing', () => {
     });
   }
 
+  it('the friend\'s own line is down for half a minute: the page waits for it, and they are in again unasked', async () => {
+    const { host, friend } = w, isIn = (invite) => () => invite.playing && friend.coop().status === 'playing' && host.friends().some((f) => f.here && f.seen);
+    await w.seconds(11);
+    friend.page.wentTo = null;
+    friend.page.unplug();
+    await w.seconds(30);
+    expect([friend.coop().status, friend.coop().problem, friend.page.wentTo]).toEqual(['ended', 'noline', null]);
+    friend.page.plug();
+    expect(await w.until(() => friend.page.wentTo, 5)).toBe(true);
+    const back = await w.openInvite(friend.page.wentTo);
+    friend.page.unplug(); // and it is gone once more as the page comes up
+    await w.seconds(6);
+    friend.page.plug();
+    expect(await w.until(isIn(back), 30)).toBe(true);
+    await back.playing;
+    expect(host.coop().requests).toEqual([]);
+  });
+
+  it('the invite open in a second tab: the first says so and stands still, and the second plays on', async () => {
+    const { host, friend } = w, tab = player('friend again', w.space, {}, friend.disk);
+    // Both by the code of today: the host knows a browser by the code it came in by.
+    friend.page.close();
+    friend.page.tab.clear();
+    await w.join();
+    await w.seconds(11);
+    friend.page.wentTo = null;
+    const second = await w.openInvite(`?join=${host.coop().code}`, tab);
+    if (tab.coop().status === 'idle') second.knock();
+    expect(await w.until(() => second.playing && tab.coop().status === 'playing', 30)).toBe(true);
+    await second.playing;
+    await w.seconds(60);
+    expect([friend.coop().status, friend.coop().problem, friend.page.wentTo, tab.coop().status, host.friends().length]).toEqual(['ended', 'elsewhere', null, 'playing', 1]);
+    tab.page.close();
+    await w.openInvite(`?join=${host.coop().code}`);
+    await w.join();
+  });
+
   it.each([
     ['does not come back', 75, () => {}],
     ['comes back to another world', 10, async ({ host }) => { host.page.tab.setItem('crafty.boot', JSON.stringify({ fresh: true })); await host.open(); }],
@@ -1521,6 +1558,8 @@ describe('when the line of two who play by the relay breaks', () => {
     await chests(w, CHEST);
     friend.give('Diamond', 3);
     await w.seconds(0.5);
+    friend.page.tab.removeItem('crafty.brokeAt');
+    await w.seconds(11); // a line that breaks sooner is not gone after
     const was = census(w), ends = [host.game.session.currentPlay().link(friend.at().id), friend.game.session.currentPlay().link(0)];
     breakLine(w);
     friend.put(CHEST, 'Diamond', 3);

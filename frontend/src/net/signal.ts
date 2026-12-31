@@ -54,6 +54,10 @@ async function call(op: string, args?: object, options?: RequestInit): Promise<a
   throw new SignalError(KIND[body?.error] ?? 'offline', body?.error);
 }
 
+/** Whether this browser's own line is up: any answer of the service's is one, and the page a hotel's network puts in its place is none. */
+export const reaches = (): Promise<boolean> =>
+  fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"op":"there"}', signal: AbortSignal.timeout(4000) }).then((res) => res.json()).then(() => true, () => false);
+
 // A knock stays listed for a moment after it is answered, because the service's store shows a change late.
 const answered = new Set<string>();
 
