@@ -3,9 +3,9 @@ import { expect, it, onTestFinished } from 'vitest';
 import { buildMark } from '../../vite.config.js';
 import { rehearsal } from './_rehearsal.js';
 
-/** A main that both addresses serve. */
+/** A main that both addresses serve, whose build can be given a date (buildMark). */
 function served(files) {
-  const main = rehearsal(files);
+  const main = rehearsal({ 'vite.config.js': 'key=Dated', ...files });
   onTestFinished(main.close);
   main.has('refs/heads/live');
   main.has('refs/live/asked');
@@ -35,8 +35,8 @@ it('gives crafty.neondrop.gg no game known to be broken, whatever Vercel is give
 
 it('gives players the last good game again when they have a broken one that the guard cannot take back, and main once that is mended', () => {
   const main = served({ 'src/game.txt': 'plays', 'tests/e2e/a.spec.js': 'game.txt plays', '../wrangler.jsonc': '{ "name": "crafty", "vars": { "OPEN_WORLDS": "yes" } }', 'public/home.json': '{ "open": true }' });
-  const good = main.second()[0], shut = { '../wrangler.jsonc': '{ "name": "crafty", "vars": { "OPEN_WORLDS": "no" } }', 'public/home.json': '{ "open": false }' };
-  main.land(10, shut); // somebody in a hurry
+  const good = main.second()[0];
+  main.land(10, { '../wrangler.jsonc': '{ "name": "crafty", "vars": { "OPEN_WORLDS": "yes", "AGENTS": "yes", "CROWD": "yes" } }', 'public/home.json': '{ "open": false }' }); // switched since
   main.land(11, { 'src/game.txt': 'throws', '../.github/workflows/x.yml': 'on: push' });
   main.has('refs/heads/live'); // it went out as it landed
   expect(main.suite().says).toMatch(/^#11 broke the game.*not reverted/);
@@ -45,7 +45,8 @@ it('gives players the last good game again when they have a broken one that the 
   // GitHub takes no other workflows from a workflow than main has.
   const back = main.second().at(-1);
   expect(main.git('rev-parse', `${back}:.github/workflows`)).toBe(main.git('rev-parse', 'origin/main:.github/workflows'));
-  expect([main.git('show', `${back}:wrangler.jsonc`), main.git('show', `${back}:frontend/public/home.json`)], 'what was shut stays shut').toEqual(Object.values(shut));
+  expect(main.git('show', `${back}:frontend/public/home.json`), 'what was switched stays so').toBe('{ "open": false }');
+  expect(main.git('show', `${back}:wrangler.jsonc`), 'its leader may be older than the worlds it would lead').toBe('{ "name": "crafty", "vars": { "OPEN_WORLDS": "no", "AGENTS": "no", "CROWD": "yes" } }');
   // By a new date it would open the worlds that the broken one saved, and lose what it does not know of them (src/game/newerSave.test.ts).
   expect(dated(main, back)).toBe(dated(main, good));
   expect(Number(main.git('log', '-1', '--format=%ct', back)), 'control: it was made later').toBeGreaterThan(Date.parse(dated(main, good)) / 1000);
@@ -64,6 +65,26 @@ it('leaves players the broken game where its server is another one by now, and s
   expect(main.suite().says).toMatch(/^#11 broke the game \(a\), not reverted: .*; PLAYERS STILL HAVE IT$/);
   expect(given(main)).toEqual(['plays', 'throws']);
   expect(main.told(11).join()).toMatch(/players at crafty.neondrop.gg STILL HAVE IT: its server has changed/);
+}, 90_000);
+
+it('leaves players the broken game where the last good one would pass for the newest', () => {
+  const main = served({ 'vite.config.js': 'by the clock', 'src/game.txt': 'plays', 'tests/e2e/a.spec.js': 'game.txt plays' });
+  main.land(11, { 'src/game.txt': 'throws', '../.github/workflows/x.yml': 'on: push' });
+  main.has('refs/heads/live');
+  expect(main.suite().says).toMatch(/PLAYERS STILL HAVE IT$/);
+  expect(given(main)).toEqual(['plays', 'throws']);
+}, 90_000);
+
+it('judges main though what players have cannot be looked at, and says that too', () => {
+  const main = served({ 'src/game.txt': 'plays', 'tests/e2e/a.spec.js': 'game.txt plays' });
+  main.land(11, { 'src/game.txt': 'throws', '../.github/workflows/x.yml': 'on: push' });
+  for (const n of [12, 13, 14]) main.land(n, { 'src/o.txt': `${n}` });
+  const packs = main.read('package.json');
+  main.land(15, { 'package.json': '{ "scripts": { "prepare": "exit 1" } }' }); // `npm install` fails there and nowhere else
+  main.has('refs/heads/live');
+  main.land(16, { 'package.json': packs });
+  expect(main.suite().says).toMatch(/^#11 broke the game \(a\), not reverted: .*; PLAYERS STILL HAVE IT$/);
+  expect(main.told(11).join()).toMatch(/STILL HAVE IT: it could not be looked at/);
 }, 90_000);
 
 it('gives players the last good game again with the next guard where GitHub took none of it from this one', () => {

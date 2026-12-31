@@ -145,7 +145,7 @@ function read(rows, use) {
     const [type, size] = sizes[i];
     if (!(Number(size) >= 0)) throw new Error(`${row.id} ${row.name} cannot be read`);
     if (type === 'tree') continue;
-    if ((room -= Number(size)) < 0) { heaps.push([]); room = HEAP - Number(size); }
+    if (!heaps.length || (room -= Number(size)) < 0) { heaps.push([]); room = HEAP - Number(size); }
     heaps.at(-1).push(row);
   }
   for (const heap of heaps) {

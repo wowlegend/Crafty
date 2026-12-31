@@ -64,6 +64,11 @@ describe('opsec-scan', () => {
       expect(scan((d) => writeFileSync(join(d, '\u65e5\u8bb0.md'), home)).status).toBe(1);
     });
 
+    it('reads on when the first file is an empty one', () => {
+      expect(scan((d) => writeFileSync(join(d, 'a'), '')).status).toBe(0);
+      expect(scan((d) => { writeFileSync(join(d, 'a'), ''); writeFileSync(join(d, 'b.md'), home); }).status).toBe(1);
+    });
+
     it('passes a clean repo, and does not pass one it could not read', () => {
       expect(scan((d) => writeFileSync(join(d, 'notes.md'), 'see docs/notes.md\n')).status).toBe(0);
       expect(scan().status).toBe(3);

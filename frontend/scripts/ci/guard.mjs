@@ -393,6 +393,11 @@ async function revert(unit, files, line) {
   }
 }
 
+/** What players have is looked at beside the verdict on main, never in its way: null, or why they may have a broken game still. */
+function tries(what) {
+  try { return what() || null; } catch (e) { const why = String(e.stderr || e.message).trim().split('\n').pop(); log(`could not see to the game that players have: ${why}`); return `it could not be looked at (${why})`; }
+}
+
 async function main(dir) {
   // The revert is committed here, and `npm install` on a commit it stands on would turn a person's hooks on.
   git('config', 'core.hooksPath', '/dev/null');
@@ -445,7 +450,7 @@ async function main(dir) {
   const fresh = failed.filter((f) => !f.old);
   // An old one is named and left, but players may have it still: GitHub did not take the game of before, or the train sent a later one while that guard played.
   const stuck = failed.filter((f) => f.old && stops.has(f.file)).map((f) => f.file), had = stuck.length && green && given();
-  if (had && !steppedBack(had) && !within(had, green) && failing(had, stuck).length && !failing(green, stuck).length) stepBack(green, had, log);
+  if (had && !steppedBack(had) && !within(had, green)) tries(() => { if (failing(had, stuck).length && !failing(green, stuck).length) stepBack(green, had, log); });
   if (!fresh.length) return say('failure', summary(seen, old));
   // The landings since each one passed, or since all did for one that no suite has played: where that is not there yet nothing runs. The longest
   // range holds them all.
@@ -497,14 +502,18 @@ async function main(dir) {
     }
     // Main keeps it, or keeps players waiting for its hour with the mend, which is no reason for them to: when what they have is broken by it they get
     // main where that is mended, or else the last game that every spec passed.
-    const served = stays && given(), hurts = served && within(units[0].after, served) && failing(served, worst.map((b) => b.file)).length > 0;
     let back = '';
-    if (hurts && sound && cleared(sound)) mirror(sound, log, { urgent: true });
-    else if (hurts && green && !within(units[0].after, green)) {
+    const still = stays && tries(() => {
+      const files = worst.map((b) => b.file), served = given();
+      if (!served || !within(units[0].after, served) || !failing(served, files).length) return null;
+      if (sound && cleared(sound)) { mirror(sound, log, { urgent: true }); return null; }
+      if (!green || within(units[0].after, green)) return null;
+      if (failing(green, files).length) return 'the last good one cannot be played either by now';
       const why = stepBack(green, served, log);
-      back = why ? `; players at crafty.neondrop.gg STILL HAVE IT: ${why}` : `; till it is mended, players at crafty.neondrop.gg have the game of ${green.slice(0, 10)} again`;
-      if (why) text += '; PLAYERS STILL HAVE IT';
-    }
+      if (!why) back = `; till it is mended, players at crafty.neondrop.gg have the game of ${green.slice(0, 10)} again`;
+      return why;
+    });
+    if (still) { back = `; players at crafty.neondrop.gg STILL HAVE IT: ${still}`; text += '; PLAYERS STILL HAVE IT'; }
     said.push(text);
     for (const { pr } of units.filter((u) => u.pr)) {
       // The comment is what wakes the session that watches the PR. Once for each spec, and when it is taken back: a break still open is
