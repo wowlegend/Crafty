@@ -5,7 +5,7 @@ import { gpuMemory, trackGpuMemory } from '../../../scripts/perf/_gpuMemory.mjs'
 const models = new Set(); // the files asked for: each stays
 
 export function weighTheCard() {
-  trackGpuMemory();
+  trackGpuMemory({ packs: !!window.__robotSees });
   const ask = window.fetch;
   window.fetch = function counted(what, ...how) { const url = String(what?.url ?? what); if (/\.glb\b/.test(url)) models.add(url); return ask.call(this, what, ...how); };
 }
