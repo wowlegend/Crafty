@@ -5,7 +5,7 @@
 `src/world/ground/colour.avif`: each photo over its own mean, so a mean texel is linear 0.25 and the land's palette decides the
 colour; broad light and dark patches are taken out, since they are what gives a repeated tile away, and its creases are
 darkened. `src/world/ground/detail.avif` is grey, five tiles across: the slope in x and y, height, roughness, occlusion (grey,
-because a colour picture halves the resolution of its colour). A layer's place is its number in groundLook.ts LAYER.
+because a colour picture halves the resolution of its colour). A layer's place is its number in groundLayers.ts LAYER.
 """
 import sys
 from pathlib import Path

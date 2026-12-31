@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { BOW_Z, STERN_Z, DECK, RAIL, STEPS, MAST, WHEEL, GUN, halfBeam } from '../../../src/ship/shipShape.ts';
 import { COILS, RIG, SOLIDS } from '../../../src/ship/shipRig.ts';
 import { Mesh, along, box, clamp, clay, curve, lathe, mirrored, mix, move, plank, plate, rnd, slack, smooth, stuff, sweep, tube, v3 } from './kit.mjs';
-import { KEEL_Y, bowStations, deckOf, hull, hullNormal, railTop, sheer, stations, sternHalf, sternZ, transom } from './hull.mjs';
+import { KEEL_Y, bowStations, deckOf, hull, hullNormal, railTop, sheer, stations, sternHalf, transom } from './hull.mjs';
 
 const EMB = JSON.parse(readFileSync(new URL('./emblem.json', import.meta.url)));
 const PLANK = 0.21;
@@ -153,7 +153,7 @@ function rail(m) {
     return { p, x: N, y: up };
   };
   const A0 = v3();
-  const fwd = [...bowStations(26), -0.99].filter((z) => z <= GAP[0]).flatMap((z) => (z > -4.9 && z < -3.4 ? [z] : [z])).concat([-4.75, -4.65, -4.5, -4.35, -4.2, -4.05, -3.9, -3.75]).sort((a, b) => a - b);
+  const fwd = [...bowStations(26), -0.99].filter((z) => z <= GAP[0]).concat([-4.75, -4.65, -4.5, -4.35, -4.2, -4.05, -3.9, -3.75]).sort((a, b) => a - b);
   const right = fwd.map(at), left = right.slice(1).reverse().map((f) => ({ p: f.p.clone().setX(-f.p.x), x: v3(-f.x.x, 0, f.x.z).negate(), y: f.y.clone().setX(-f.y.x) }));
   right[0].x = v3(0, 0, -1);
   const turned = right.map((f) => ({ ...f }));
@@ -248,10 +248,10 @@ const tail = [v3(side * 1.98, 3.34 - y0, 0.02), v3(side * 1.62, 3.38 - y0, 0.02)
   }
 }
 /** A sheet of lit glass: its own little picture, the leaded half. */
-export function pane(line, right = false) {
+export function pane(line) {
   const m = new Mesh(), xs = line.map((p) => p[0]), ys = line.map((p) => p[1]);
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const idx = line.map(([x, y]) => { m.p.push(x, y, 0); m.n.push(0, 0, 1); m.uv.push((clamp((x - x0) / (x1 - x0), 0.02, 0.98) + (right ? 1 : 0)) / 2, 1 - clamp((y - y0) / (y1 - y0), 0.02, 0.98)); m.c.push(1, 1, 1); return m.count - 1; });
+  const idx = line.map(([x, y]) => { m.p.push(x, y, 0); m.n.push(0, 0, 1); m.uv.push(clamp((x - x0) / (x1 - x0), 0.02, 0.98) / 2, 1 - clamp((y - y0) / (y1 - y0), 0.02, 0.98)); m.c.push(1, 1, 1); return m.count - 1; });
   for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(line.map((p) => new THREE.Vector2(...p)), [])) m.tri(idx[a], idx[b], idx[c]);
   return m;
 }
@@ -611,7 +611,7 @@ function chest(m, at) {
     const line = [...Array.from({ length: 9 }, (_, i) => { const a = i / 8 * Math.PI; return v3(x, h + Math.sin(a) * (d * 0.4 + 0.02), Math.cos(a) * (d / 2 + 0.018)); })];
     o.add(sweep([[-0.03, -0.012], [-0.03, 0.008], [0.03, 0.008], [0.03, -0.012]], [v3(x, 0, d / 2 + 0.012), ...line, v3(x, 0, -d / 2 - 0.012)].map((p, i, A) => { const t = (A[i + 1] ?? p).clone().sub(A[i - 1] ?? p).normalize(); return { p, x: v3(1, 0, 0), y: t.clone().cross(v3(1, 0, 0)).negate().normalize().multiplyScalar(-1) }; }), gold));
   }
-  for (const s of [-1, 1]) for (const x of [-1, 1]) o.add(tube(ring(1, () => v3()).concat([v3(x * (w / 2 + 0.01), h - 0.02, s * d / 2), v3(x * (w / 2 + 0.01), h - 0.02, -s * d / 2)]).slice(1), 0.018, gold, { sides: 5 }));
+  for (const s of [-1, 1]) for (const x of [-1, 1]) o.add(tube([v3(x * (w / 2 + 0.01), h - 0.02, s * d / 2), v3(x * (w / 2 + 0.01), h - 0.02, -s * d / 2)], 0.018, gold, { sides: 5 }));
   o.add(box(w + 0.03, 0.035, 0.03, gold, { bevel: 0.008 }), move(0, h - 0.02, -d / 2 - 0.008));
   o.add(plate([[-0.06, -0.09], [0.06, -0.09], [0.075, 0.03], [0, 0.075], [-0.075, 0.03]], 0.03, gold, { bevel: 0.01 }), move(0, h - 0.03, -d / 2 - 0.02, 0, Math.PI, 0));
   m.add(o, at);

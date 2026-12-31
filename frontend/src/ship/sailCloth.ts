@@ -7,10 +7,8 @@
 // raised is half a sail standing over a half-sized roll.
 import { MAST } from './shipShape.ts';
 import { RIG } from './shipRig.ts';
+import { clamp01, mix, smooth } from '../utils/maths.ts';
 
-const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
-const mix = (a: number, b: number, k: number) => a + (b - a) * k;
-const smooth = (x: number) => { const t = clamp01(x); return t * t * (3 - 2 * t); };
 const { sin, cos, PI, sqrt, abs } = Math;
 
 type Kind = 'main' | 'jib' | 'top' | 'flag';

@@ -1,5 +1,5 @@
 // TravelRig.tsx: what flying looks like. A lazy chunk: it loads once the player owns a way to travel.
-//   TravelView  in the hands' own scene (render/ViewmodelLayer.jsx): the kite over the player's head and its two cords.
+//   TravelView  in the hands' own scene (render/ViewmodelLayer.tsx): the kite over the player's head and its two cords.
 //               The wing keeps the flight's own heading, so a look round finds it where a real one would hang.
 //   TravelAir   in the world: motes the traveller flies through, drawn out by their speed, and what shows where the air rises:
 //               embers over a relit shrine, wisps in the wind before the watchtower.
@@ -26,10 +26,10 @@ import { wingGeometry, rippleWing } from './wingGeometry.js';
 import { TRAVEL_VOICES } from './voices.ts';
 import { makeWindBed } from './windBed.ts';
 import { HookLine } from './HookLine.tsx';
+import { roll, smooth } from '../utils/maths.ts';
 
 registerVoices(TRAVEL_VOICES);
 
-const smooth = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 /** Past 1 and back: the cloth snapping taut. */
 const spring = (t: number) => (t >= 1 ? 1 : 1 + 2.4 * Math.pow(t - 1, 3) + 1.4 * Math.pow(t - 1, 2));
 
@@ -95,7 +95,6 @@ const EMBERS = 56, EMBER_SEE_M = 110;
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _v = new THREE.Vector3(), _z = new THREE.Vector3(0, 0, 1);
 const _c = new THREE.Color();
 const wrap = (d: number, box: number) => d - box * Math.round(d / box);
-const hash = (i: number, k: number) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
 
 /** A column of rising air to draw: its middle and foot, height, inner and outer radius, metres its top leans west, and its colour. */
 interface Column extends Point { h: number; r0: number; r1: number; lean: number; tint: THREE.Color }
@@ -112,7 +111,7 @@ const additive = () => new THREE.MeshBasicMaterial({ transparent: true, depthWri
 export function TravelAir() {
   const motes = useRef<THREE.InstancedMesh>(null), embers = useRef<THREE.InstancedMesh>(null), wind = useRef<ReturnType<typeof makeWindBed>>(null);
   const materials = useMemo(() => ({ mote: additive(), ember: additive() }), []);
-  const at = useMemo(() => Float32Array.from({ length: MOTES * 3 }, (_, i) => hash(i, 1) * MOTE_BOX), []);
+  const at = useMemo(() => Float32Array.from({ length: MOTES * 3 }, (_, i) => roll(i, 1) * MOTE_BOX), []);
   const site = useRef<{ key: string | null; list: Column[] }>({ key: null, list: [] });
   useEffect(() => () => { materials.mote.dispose(); materials.ember.dispose(); wind.current?.stop(); }, [materials]);
 
@@ -158,10 +157,10 @@ export function TravelAir() {
         const fade = smooth((EMBER_SEE_M - best) / 30);
         _q.identity();
         for (let i = 0; i < EMBERS; i++) {
-          const k = (hash(i, 2) + (time * (6 + 5 * hash(i, 3))) / near.h) % 1;
-          const r = near.r0 + (near.r1 - near.r0) * hash(i, 4), a = hash(i, 5) * 6.283 + k * 5;
+          const k = (roll(i, 2) + (time * (6 + 5 * roll(i, 3))) / near.h) % 1;
+          const r = near.r0 + (near.r1 - near.r0) * roll(i, 4), a = roll(i, 5) * 6.283 + k * 5;
           _p.set(near.x + Math.cos(a) * r - near.lean * k, near.y + k * near.h, near.z + Math.sin(a) * r);
-          _s.set(1, 1.5 + 5 * hash(i, 6), 1);
+          _s.set(1, 1.5 + 5 * roll(i, 6), 1);
           heat.setMatrixAt(i, _m.compose(_p, _q, _s));
           heat.setColorAt(i, _c.copy(near.tint).multiplyScalar(fade * smooth(k / 0.08) * smooth((1 - k) / 0.3)));
         }

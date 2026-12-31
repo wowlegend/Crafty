@@ -26,14 +26,14 @@ interface AuthoredKey {
   moon: { color: string; intensity: number };
   ambient: { color: string; intensity: number };
   hemi: { sky: string; ground: string; intensity: number };
-  fog: { color: string; density: number };
+  fog: { color: string };
   sky: { top: string; mid: string; horizon: string };
   glow: { color: string; strength: number };
   grade: Grade;
   stars: number; motes: number; exposure: number;
 }
 /** The colour grade (render/toneCurve.ts gradeNode). */
-export interface Grade { saturation: number; brightness: number; contrast: number }
+export interface Grade { saturation: number; contrast: number }
 
 const AUTHORED = {
   night: {
@@ -41,10 +41,10 @@ const AUTHORED = {
     moon: { color: '#AECBFF', intensity: 1.35 },
     ambient: { color: '#5C6C9C', intensity: 0.2 },
     hemi: { sky: '#7C9CE4', ground: '#3E5A78', intensity: 0.72 },
-    fog: { color: '#333B58', density: 0.0024 },
+    fog: { color: '#333B58' },
     sky: { top: '#0B1030', mid: '#14284E', horizon: '#354E7C' },
     glow: { color: '#000000', strength: 0 },
-    grade: { saturation: 0.04, brightness: 0, contrast: 0.12 },
+    grade: { saturation: 0.04, contrast: 0.12 },
     stars: 1, motes: 1, exposure: 1.7,
   },
   preDawn: {
@@ -52,10 +52,10 @@ const AUTHORED = {
     moon: { color: '#BCC8FF', intensity: 0.86 },
     ambient: { color: '#6A88C0', intensity: 0.24 },
     hemi: { sky: '#7CA6FF', ground: '#5E7C98', intensity: 1.55 },
-    fog: { color: '#4A6098', density: 0.0015 },
+    fog: { color: '#4A6098' },
     sky: { top: '#141C46', mid: '#34447E', horizon: '#8A90C0' },
     glow: { color: '#A890C0', strength: 0.22 },
-    grade: { saturation: 0.26, brightness: 0, contrast: 0.12 },
+    grade: { saturation: 0.26, contrast: 0.12 },
     stars: 0.14, motes: 0.3, exposure: 1.4,
   },
   sunrise: {
@@ -63,10 +63,10 @@ const AUTHORED = {
     moon: { color: '#B4C4FF', intensity: 0 },
     ambient: { color: '#E8BCA0', intensity: 0.3 },
     hemi: { sky: '#B4BCE8', ground: '#BC9078', intensity: 1.35 },
-    fog: { color: '#E8C2A8', density: 0.0006 },
+    fog: { color: '#E8C2A8' },
     sky: { top: '#3A5CA8', mid: '#9AA8D0', horizon: '#FFB8A0' },
     glow: { color: '#FFC08A', strength: 0.55 },
-    grade: { saturation: 0.1, brightness: 0, contrast: 0.12 },
+    grade: { saturation: 0.1, contrast: 0.12 },
     stars: 0, motes: 0, exposure: 1.0,
   },
   day: {
@@ -74,10 +74,10 @@ const AUTHORED = {
     moon: { color: '#B4C4FF', intensity: 0 },
     ambient: { color: '#C4D0D8', intensity: 0.12 },
     hemi: { sky: '#B4D8FF', ground: '#A8B884', intensity: 1.4 },
-    fog: { color: '#CFE3EC', density: 0.00045 },
+    fog: { color: '#CFE3EC' },
     sky: { top: '#3C6CCB', mid: '#5F9DE2', horizon: '#CFE6F2' },
     glow: { color: '#FFF0D8', strength: 0.20 },
-    grade: { saturation: 0.1, brightness: 0, contrast: 0.18 },
+    grade: { saturation: 0.1, contrast: 0.18 },
     stars: 0, motes: 0, exposure: 1.0,
   },
   sunset: {
@@ -85,10 +85,10 @@ const AUTHORED = {
     moon: { color: '#B4C4FF', intensity: 0 },
     ambient: { color: '#E8BC90', intensity: 0.34 },
     hemi: { sky: '#B0B4E6', ground: '#C08E64', intensity: 1.35 },
-    fog: { color: '#E8C6A0', density: 0.0006 },
+    fog: { color: '#E8C6A0' },
     sky: { top: '#3A5CA8', mid: '#8FA8D0', horizon: '#FFC27A' },
     glow: { color: '#FFB060', strength: 0.60 },
-    grade: { saturation: 0.1, brightness: 0, contrast: 0.12 },
+    grade: { saturation: 0.1, contrast: 0.12 },
     stars: 0, motes: 0, exposure: 1.0,
   },
   dusk: {
@@ -96,10 +96,10 @@ const AUTHORED = {
     moon: { color: '#C6CCFF', intensity: 0.86 },
     ambient: { color: '#6A84C4', intensity: 0.24 },
     hemi: { sky: '#7CA2FF', ground: '#5E789C', intensity: 1.7 },
-    fog: { color: '#525A90', density: 0.0014 },
+    fog: { color: '#525A90' },
     sky: { top: '#1A2350', mid: '#3A4C88', horizon: '#9A90C0' },
     glow: { color: '#C890B8', strength: 0.30 },
-    grade: { saturation: 0.3, brightness: 0, contrast: 0.12 },
+    grade: { saturation: 0.3, contrast: 0.12 },
     stars: 0.14, motes: 0.6, exposure: 1.4,
   },
 } satisfies Record<string, AuthoredKey>;
@@ -114,7 +114,7 @@ export const parseKey = (k: AuthoredKey) => ({
   moon: { color: col(k.moon.color), intensity: k.moon.intensity },
   ambient: { color: col(k.ambient.color), intensity: k.ambient.intensity },
   hemi: { sky: col(k.hemi.sky), ground: col(k.hemi.ground), intensity: k.hemi.intensity },
-  fog: { color: col(k.fog.color), density: k.fog.density },
+  fog: { color: col(k.fog.color) },
   sky: { top: col(k.sky.top), mid: col(k.sky.mid), horizon: col(k.sky.horizon) },
   glow: { color: col(k.glow.color), strength: k.glow.strength },
   grade: { ...k.grade },
@@ -183,10 +183,10 @@ export function makeScriptFrame() {
     moon: { color: new THREE.Color(), intensity: 0 },
     ambient: { color: new THREE.Color(), intensity: 0 },
     hemi: { sky: new THREE.Color(), ground: new THREE.Color(), intensity: 0 },
-    fog: { color: new THREE.Color(), density: 0 },
+    fog: { color: new THREE.Color() },
     sky: { top: new THREE.Color(), mid: new THREE.Color(), horizon: new THREE.Color() },
     glow: { color: new THREE.Color(), strength: 0 },
-    grade: { saturation: 0, brightness: 0, contrast: 0 },
+    grade: { saturation: 0, contrast: 0 },
     stars: 0, motes: 0, exposure: 1, daylight: 1,
   };
 }
@@ -204,13 +204,12 @@ function mixKeys(out: ScriptKey, a: ScriptKey, b: ScriptKey, t: number) {
   out.ambient.intensity = lerp(a.ambient.intensity, b.ambient.intensity, t);
   out.hemi.sky.lerpColors(a.hemi.sky, b.hemi.sky, t); out.hemi.ground.lerpColors(a.hemi.ground, b.hemi.ground, t);
   out.hemi.intensity = lerp(a.hemi.intensity, b.hemi.intensity, t);
-  out.fog.color.lerpColors(a.fog.color, b.fog.color, t); out.fog.density = lerp(a.fog.density, b.fog.density, t);
+  out.fog.color.lerpColors(a.fog.color, b.fog.color, t);
   out.sky.top.lerpColors(a.sky.top, b.sky.top, t);
   out.sky.mid.lerpColors(a.sky.mid, b.sky.mid, t);
   out.sky.horizon.lerpColors(a.sky.horizon, b.sky.horizon, t);
   out.glow.color.lerpColors(a.glow.color, b.glow.color, t); out.glow.strength = lerp(a.glow.strength, b.glow.strength, t);
   out.grade.saturation = lerp(a.grade.saturation, b.grade.saturation, t);
-  out.grade.brightness = lerp(a.grade.brightness, b.grade.brightness, t);
   out.grade.contrast = lerp(a.grade.contrast, b.grade.contrast, t);
   out.stars = lerp(a.stars, b.stars, t);
   out.motes = lerp(a.motes, b.motes, t);

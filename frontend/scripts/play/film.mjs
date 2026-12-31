@@ -59,7 +59,6 @@ try {
     const bot = makeBot({ skill: o.skill, seed: o.seed });
     bot.mind.sight = 26;
     bot.mind.eager = true;
-    const canvas = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0];
     const frames = [];
     let t = 0;
     for (const due of o.at) {
@@ -70,7 +69,7 @@ try {
       window.__craftyTest.call('leanScene', { blind: true });
     }
     bot.release();
-    return { frames, mobs: [], charge: 0, crates: S().inventory.blocks['Weapon Crate'] || 0 };
+    return { frames, mobs: [], charge: 0 };
   }, { skill: arg('opening'), seed: Number(arg('seed', 1)), at }) : await page.evaluate(async (o) => {
     const [{ mobsQuery }, { useGameStore }, { ecs }, { GameMethods }, { setActive }] = await Promise.all(
       ['/src/ecs/world.ts', '/src/store/useGameStore.tsx', '/src/ecs/world.ts', '/src/GameMethods.ts', '/src/input/inputState.ts'].map((u) => {
@@ -111,7 +110,6 @@ try {
     else if (o.act === 'heavy') { press('mousedown'); await run(260); for (const e of mobs) { e.staggerUntil = 0; } await run(560); press('mouseup'); }
     else if (o.act !== 'none') await new (Object.getPrototypeOf(async () => {}).constructor)('S', 'store', 'methods', 'mobs', 'clock', o.act)(S, useGameStore, GameMethods, mobs, clock);
     if (o.act === 'light') press('mouseup');
-    const canvas = [...document.querySelectorAll('canvas')].sort((a, b) => b.width * b.height - a.width * a.height)[0];
     const frames = [];
     let t = 0, next = 0;
     for (const due of o.at) {

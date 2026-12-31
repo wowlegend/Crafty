@@ -1,4 +1,4 @@
-// PetScene.jsx — the player's storm pup in the world, and whatever they ride: drawn from petBrain.js and ride.js each frame.
+// PetScene.tsx — the player's storm pup in the world, and whatever they ride: drawn from petBrain.ts and ride.ts each frame.
 import { eyeOf } from '../render/playerEye.ts';
 import React, { useMemo, useState, useSyncExternalStore } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
@@ -7,8 +7,13 @@ import { worldDelta } from '../game/worldClock.js';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
 import { HoundBody, type HoundAt, type HoundKind } from './HoundBody.tsx';
 import { MOUNTS, dismount, onRide, rideNow, riding } from './ride.ts';
+import { GameMethods } from '../GameMethods.ts';
+import { deckPet } from './petAboard.ts';
 import { pet, stepPet } from './petBrain.ts';
+import { Vector3 } from 'three';
 import { AGES } from './pup.ts';
+
+const _deck = new Vector3();
 
 export function PetScene() {
   const own = useGameStore((s) => !!s.pup);
@@ -20,7 +25,14 @@ export function PetScene() {
     const at = {} as HoundAt;
     return () => {
       if (!pet.placed) return null;
-      at.x = pet.x; at.y = pet.y; at.z = pet.z; at.yaw = pet.yaw;
+      at.x = pet.x; at.y = pet.y; at.z = pet.z; at.yaw = pet.yaw; at.on = null;
+      pet.pace = null;
+      const ship = deckPet.on ? GameMethods.ship : null;
+      if (!ship) return at;
+      // Off her as she lies this frame: a frame late, it slid about her deck.
+      const { x, y, z } = ship.onShip(deckPet, _deck);
+      at.x = x; at.y = y; at.z = z; at.yaw = deckPet.yaw; at.on = ship.turn;
+      pet.pace = deckPet.mps;
       return at;
     };
   }, []);

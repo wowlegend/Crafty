@@ -25,7 +25,7 @@ vi.mock('../../game/worldClock.ts', async (load) => ({ ...await load<object>(), 
 const net = vi.hoisted(() => ({ leads: true, at: { id: 0, x: 0, y: 0, z: 0 } }));
 vi.mock('../../net/role.ts', () => {
   const does: Record<string, (args: unknown, by: unknown) => void> = {};
-  return { leadsWorld: () => net.leads, onAct: (name: string, fn: () => void) => { does[name] = fn; }, act: (name: string, args: unknown) => { does[name](args, net.at); return true; } };
+  return { leadsWorld: () => net.leads, leaderAhead: () => 0, onAct: (name: string, fn: () => void) => { does[name] = fn; }, act: (name: string, args: unknown) => { does[name](args, net.at); return true; } };
 });
 vi.mock('../../net/players.ts', async (load) => ({ ...await load<object>(), me: () => net.at, players: () => [net.at], anyPlayerWithin: (x: number, z: number, r: number) => Math.hypot(net.at.x - x, net.at.z - z) <= r }));
 /** How often the land has been looked over for a mile about: some ms each, longer than a frame has to spare on a phone. */
@@ -41,7 +41,7 @@ let state: any, clock: number, said: string[], secrets: ReturnType<typeof makeSe
 beforeAll(() => { seedClimate(12345); });
 beforeEach(() => {
   clock = 5000; said = []; net.leads = true;
-  state = { missions: {}, isDay: true, gameTime: 100, level: 1, runeBook: newBook(), coins: 0, addNotification: (k: string) => said.push(k), addCoins: (n: number) => { state.coins += n; } };
+  state = { missions: {}, isDay: true, gameTime: 100, level: 1, runeBook: newBook(), coins: 0, addNotification: (k: string) => said.push(k), addCoins: (n: number) => { state.coins += n; }, grantXP: () => {} };
   secrets = makeSecrets({ getState: () => state, setState: (p) => { const was = state.missions; Object.assign(state, p); if (state.missions !== was) secrets.changed(); }, now: () => clock, mobs: () => mobs, remove: (e) => { mobs = mobs.filter((m) => m !== e); } });
 });
 const run = (ms: number) => { for (const end = clock + ms; clock < end; clock += 250) secrets.tick(); };
@@ -151,6 +151,21 @@ it('a friend who answers the king takes nobody\'s eyes or card in the halls unde
     run(8000);
     expect([!!shot, useGameStore.getState().missionCard === fighting, said], `${under} m under him`).toEqual([!under, !!under, ['secret.king.rune', 'notice.rune']]);
   }
+});
+
+it('the whale takes nobody\'s eyes in a hall under its bones, and a friend\'s ride home nobody\'s card who is off about something else', () => {
+  const [whale] = statuesNear({ x: 0, z: 0 }, 6000, ['whale']), fighting = { id: 'mission.bell.card.warden', at: 1 } as never;
+  const left = (off: number, under: number) => {
+    useGameStore.setState({ missionCard: fighting, missionShot: null });
+    state.missions = {}; secrets.reset(); said.length = 0;
+    stand({ x: whale.x + off, z: whale.z }); net.at.y -= under; run(500);
+    const film = !!useGameStore.getState().missionShot;
+    state.missions = { secrets: { [whale.key]: OPEN } }; secrets.changed();
+    return [film, useGameStore.getState().missionCard === fighting];
+  };
+  expect(left(45, 24)).toEqual([false, true]);
+  expect(left(45, 0)).toEqual([true, true]);
+  expect(left(10, 0)).toEqual([false, false]);
 });
 
 it('breathes a wind that carries a kite past every dream in one flight', () => {

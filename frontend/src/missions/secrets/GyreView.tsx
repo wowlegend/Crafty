@@ -17,7 +17,7 @@ import { useGameStore } from '../../store/useGameStore.tsx';
 import type { Float, Vec3, Vec4 } from '../../types/nodes.ts';
 import { GYRE_SEEN_M, type Gyres } from './gyre.ts';
 import { EDGE, HIGH, WALL, type Gyre } from './gyreWay.ts';
-import { GOLD } from './glows.ts';
+import { GOLD } from '../glows.ts';
 
 const c3 = (hex: string) => vec3(...hexLinear(hex));
 /** What the air in its wall is, over how light the hour is. */
@@ -145,8 +145,8 @@ export function Storms({ gyres }: { gyres: Pick<Gyres, 'near' | 'at' | 'shows' |
     if (now - wind.at < 250) return;
     wind.at = now;
     const m = nearest && k > 0.1 ? gyres.at(nearest) : null, e = camera.matrixWorld.elements;
-    // It roars all round whoever is in its wall, and is far away again in its eye.
-    wind.bed.hear(m ? Math.max(8, Math.abs(off - WALL) * (off < WALL ? 5 : 1)) : HEARD + 1, m ? ((m.x - c.x) * e[0]! + (m.z - c.z) * e[2]!) / Math.max(1, off) : 0);
+    // It roars all round whoever is in its wall, and is far away again in its eye, and up over a cave.
+    wind.bed.hear(m ? Math.max(8, Math.abs(off - WALL) * (off < WALL ? 5 : 1)) + Math.max(0, m.y - c.y - 4) * 8 : HEARD + 1, m ? ((m.x - c.x) * e[0]! + (m.z - c.z) * e[2]!) / Math.max(1, off) : 0);
   });
   return <>{near.map((q) => <OneGyre key={q.key} q={q} gyres={gyres} />)}</>;
 }

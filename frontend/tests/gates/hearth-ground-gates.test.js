@@ -89,7 +89,7 @@ function facesAt(x, z) {
   return out;
 }
 
-/** The game's two ground questions (world/groundIndex.js), answered from every triangle and not from its bins. */
+/** The game's two ground questions (world/groundIndex.ts), answered from every triangle and not from its bins. */
 function columnTop(x, z) {
   const f = facesAt(x, z);
   return f.length ? Math.max(...f.map((h) => h.y)) : null;
@@ -131,14 +131,13 @@ describe("the Hearth's ground", () => {
     }
     expect(steps, 'SETUP: every walk read').toBe(15 * 4 * REACH);
     expect(worst, `steepest step ${where}`).toBeLessThanOrEqual(STEP_UP);
-    // Beside the pad the ground eases to half a cell under the pad's top (world/heightAt.js hearthGrade), and reads a
-    // third of a metre under it at the column's centre: a kerb, not a step. The old apron's top there was a whole cell
-    // under the pad's.
+    // Beside the pad the ground eases to half a cell under the pad's top (world/heightAt.ts hearthGrade), and reads a third of a metre under it
+    // at the column's centre: a kerb, not a step.
     expect(flush, 'the ground beside the pad stands off its top').toBeLessThan(0.5);
   });
 
   it('lets a mob walk onto the pad from every bearing, as the ground snap allows it', () => {
-    // The walk game/localPath.js settleOnGround makes: the floor under the probe point (x + 0.1, z + 0.1), refused when
+    // The walk game/localPath.ts settleOnGround makes: the floor under the probe point (x + 0.1, z + 0.1), refused when
     // it lies more than STEP_UP over the feet in a column the mob has not stood in, or when the column has no floor.
     const walls = [];
     const BEARINGS = 64, FROM = HEARTH_RADIUS + 5, STEP = 0.1;
@@ -203,7 +202,7 @@ describe("the Hearth's ground", () => {
         for (let z = sz - half; z <= sz + half; z++) {
           read++;
           const px = x + 0.1, pz = z + 0.1;
-          // As game/mobFloor.js groundTop asks: one floor query SPAWN_SOLID_DEPTH under the top answers the top.
+          // As game/mobFloor.ts groundTop asks: one floor query SPAWN_SOLID_DEPTH under the top answers the top.
           const under = floorAt(px, pz, PAD_TOP - SPAWN_SOLID_DEPTH - 0.1, 0, SPAWN_SOLID_DEPTH + 1);
           if (Math.abs(columnTop(px, pz) - PAD_TOP) > 1e-6 || Math.abs(under - PAD_TOP) > 1e-6) shallow.push([x, z]);
           // A spawn reads the four neighbours too; at a square's rim they are the land outside it, caves and all.

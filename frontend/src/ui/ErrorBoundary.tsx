@@ -1,18 +1,8 @@
 import React, { type ErrorInfo, type ReactNode } from 'react';
 import { t } from '../i18n/i18n.ts';
 
-// M6 #8: the last-resort crash screen. Lifted out of index.jsx 2026-08-12 so it can be RENDERED by a
-// test rather than grepped. It used to live inside the bootstrap module, next to
-// `ReactDOM.createRoot(document.getElementById('root'))` and the `window.useGameStore` assignment — so
-// importing it meant booting the whole app, and the only reachable gate was a regex over index.jsx
-// asserting that two literal hex strings and the substring `window.location.reload` appeared somewhere
-// in the file. That gate could not tell whether the fallback renders, whether the button is wired, or
-// whether the component stack is actually withheld from players. It went red on a palette refactor and
-// stayed green through anything that mattered.
-//
-// The styles are deliberately SELF-CONTAINED inline hex rather than theme tokens or Tailwind classes:
-// this thing has to paint during a crash that may have happened before `applyThemeVars` ran or the CSS
-// loaded. A crash screen that depends on the system that crashed is not a crash screen.
+// The last screen there is, for a page that has crashed. Its colours are written out here: it must draw though the crash came before the theme or its
+// styles had loaded.
 interface Crash { hasError: boolean; error: Error | null; errorInfo: ErrorInfo | null }
 
 export class ErrorBoundary extends React.Component<{ children?: ReactNode; onCrash?: (error: Error) => void }, Crash> {

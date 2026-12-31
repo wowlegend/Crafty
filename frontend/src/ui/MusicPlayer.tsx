@@ -39,11 +39,8 @@ export default function MusicPlayer() {
   const wantRef = useRef<Track | null>(null);
   const fadeRef = useRef(0); // the frame that waits for the fade to end
 
-  // The tracks sound through the shared AudioContext, each through its own GainNode, which is where the fade, the
-  // music slider and Mute All act. A media element's own volume is not a control on an iPhone: WebKit locks it on a
-  // small screen and reads back 1 (HTMLMediaElement::setVolume), so a fade written there would play at full volume and
-  // Mute All could not silence it. Each GainNode feeds the speakers beside the effects' master bus and its
-  // limiter, through one gain that only a heavy blow moves (audio/masterBus.js `music`), where the media elements' own output went: the levels and the balance are the ones Kevin set.
+  // Each track has a gain of its own, where the fade, the slider and Mute All act: on an iPhone an element's own volume is locked at 1. They go to the
+  // speakers beside the effects and their limiter, by one gain that only a heavy blow moves (audio/masterBus.ts `music`).
   useEffect(() => {
     if (!audioContext) return undefined;
     const tracks = {} as Record<Track, Playing>;
@@ -78,14 +75,10 @@ export default function MusicPlayer() {
     };
     let offBuilt = () => {};
     if (!stream(useGameStore.getState())) offBuilt = useGameStore.subscribe((s) => { if (stream(s)) offBuilt(); });
-    // A play() refused outside a gesture (iOS, and a first visit in Chrome) is asked for again inside the next one, the
-    // Start tap included. The same gesture plays and pauses each other track once, because WebKit lifts an element's
-    // gesture restriction when it is played inside one (HTMLMediaElement::play), whatever it plays, so a later dusk or boss
-    // crossfade can start its track from a timer. It plays silence: with their own sound the tap asked for all six at once. A permitted play() clears `paused` before it returns and a refused one leaves it set
-    // (HTML, the play() method), so an event that carries no activation, a finger's pointerdown, primes nothing.
-    // While no track can be heard (music off, Mute All, the slider at 0) a gesture plays no element, as before the tracks
-    // went through Web Audio, so nothing decodes for a soundtrack nobody hears; the first gesture with a track wanted
-    // primes the rest.
+    // A play() refused outside a gesture (iOS, and a first visit in Chrome) is asked for again inside the next. The same gesture plays and pauses each
+    // other track once, since WebKit frees an element that is played inside one: a later dusk can then start its track from a timer. It plays silence,
+    // or the tap would fetch all six. A play() that is allowed clears `paused` before it returns, so an event that is no gesture primes nothing. While
+    // no track can be heard, nothing is played.
     const offGesture = onUserGesture(() => {
       if (!wantRef.current || tracks[wantRef.current].target === 0) return;
       for (const [key, t] of Object.entries(tracks)) {

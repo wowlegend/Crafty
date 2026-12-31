@@ -1,9 +1,7 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { isPlayPaused, tickWorldClock, worldDelta, isWorldFrozen, isWorldFrozenNow, worldNow } from './worldClock.js';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { tickWorldClock, worldDelta, isWorldFrozen, isWorldFrozenNow, worldNow } from './worldClock.js';
 import { useGameStore } from '../store/useGameStore';
 import { setActive } from '../input/inputState';
-
-// Mutation-Proof: in commit trailers, not here (DECISIONS 2026-10-28 15c).
 
 // Each test ticks on its own stretch of the clock, far past the last one: the clock's pause total is module state, and
 // a tick earlier than the previous one would read as time running backwards across a pause.
@@ -15,19 +13,6 @@ const noHitstop = () => useGameStore.setState({ hitstopUntil: 0, hitstopStart: 0
 
 beforeEach(() => { T += 1e6; noHitstop(); playing(); tickWorldClock(at(0)); });
 afterEach(() => { noHitstop(); playing(); tickWorldClock(at(900000)); useGameStore.setState({ gameStarted: false }); setActive(false); });
-
-describe('isPlayPaused — the player has stopped the game', () => {
-  const PAUSED = { gameStarted: true, isAlive: true, active: false };
-
-  it('is paused only when play has begun, the player is alive and input is dead', () => {
-    expect(isPlayPaused(PAUSED)).toBe(true);
-    expect(isPlayPaused({ ...PAUSED, active: true }), 'live input is play, not a pause').toBe(false);
-    expect(isPlayPaused({ ...PAUSED, gameStarted: false }), 'the world behind the title runs').toBe(false);
-    expect(isPlayPaused({ ...PAUSED, isAlive: false }), 'the death screen is not a pause').toBe(false);
-    expect(isPlayPaused({ ...PAUSED, isAlive: undefined }), 'an unset isAlive reads alive, as everywhere else').toBe(true);
-    expect(isPlayPaused(), 'no state is not a pause').toBe(false);
-  });
-});
 
 describe('the pause freezes the world through the one scale', () => {
   it('input going dead in play makes the frame scale 0, and live input makes it 1 again, as of the next tick', () => {
@@ -95,6 +80,40 @@ describe('worldNow — the world clock does not advance through a pause', () => 
     setActive(true);
     tickWorldClock(at(100));
     expect(worldNow() - w0).toBeCloseTo(100, 9);
+  });
+});
+
+describe('a blow\'s freeze', () => {
+  const freeze = (start, until) => useGameStore.setState({ hitstopStart: at(start), hitstopUntil: at(until) });
+
+  it('leaves the world clock behind by exactly its length, however the frames fall', () => {
+    const w0 = worldNow();
+    freeze(150, 350);
+    for (const t of [200, 300, 400, 500]) tickWorldClock(at(t));
+    expect(worldNow() - w0).toBeCloseTo(300, 9);
+  });
+
+  it('that a second blow lengthens counts whole', () => {
+    const w0 = worldNow();
+    freeze(1000, 1100);
+    tickWorldClock(at(1050));
+    expect(worldDelta(0.016)).toBe(0);
+    freeze(1000, 1180);
+    tickWorldClock(at(1200));
+    expect(worldNow() - w0).toBeCloseTo(1020, 9);
+    expect(worldDelta(0.016)).toBe(0.016);
+  });
+
+  it('that ends between two frames, with another begun before the second: both count', () => {
+    const spy = vi.spyOn(performance, 'now');
+    try {
+      const w0 = worldNow();
+      spy.mockReturnValue(at(90)); useGameStore.getState().triggerHitstop(10);
+      tickWorldClock(at(95));
+      spy.mockReturnValue(at(105)); useGameStore.getState().triggerHitstop(20);
+      tickWorldClock(at(111));
+      expect(worldNow() - w0).toBeCloseTo(95, 9);
+    } finally { spy.mockRestore(); }
   });
 });
 

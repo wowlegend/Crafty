@@ -11,9 +11,6 @@ import type { UniformOf } from '../types/nodes.ts';
 // The light motes' material (render/LightMotes.tsx): the drift wrapped in a square round the camera, the sway, the blink, the billboard quad
 // and the near-camera fade, all on the card.
 
-/** The motes' box half-extents (metres): the cloud wraps in it, centred on the camera. */
-export const MOTE_BOX = { w: 46, h: 26, d: 46 } as const;
-
 /** Lateral sway amplitude (m). */
 const MOTE_SWAY_AMP = 1.6;
 
@@ -22,12 +19,7 @@ function moteUniformValues() {
   return {
     uTime: 0,
     uOrigin: new THREE.Vector3(),
-    uBox: new THREE.Vector3(MOTE_BOX.w, MOTE_BOX.h, MOTE_BOX.d),
-    // KNOB (mote SIZE): base world-space quad scale (0.5 plane * this). Per-mote variance
-    // (0.6..1.4x) applied in the vertex shader for depth. ~2.2 reads as soft warm BOKEH at
-    // the 20-40m distances of the diorama view (verified live against the bright explore sky
-    // — smaller is invisible because additive over a bright sky needs area to register).
-    // Lower for finer dust, raise for chunkier orbs. THIS is the main "presence" lever.
+    // The quad's size: smaller, it is lost on a bright sky.
     uScale: 2.2,
     uColor: new THREE.Color(FIREFLY_COLOR),
     uOpacity: 0,
@@ -59,10 +51,10 @@ export function makeMoteMaterial() {
   // They live in the world, not on the camera: a square round it, which each leaves on one side to come in on the other,
   // and hang over the grass there, rising and sinking a little. Where the ground is not known none is lit.
   const sway = vec2(sin(u.uTime.mul(swayFreq).add(swayPhase)), cos(u.uTime.mul(swayFreq).mul(0.7).add(swayPhase)).mul(0.6)).mul(MOTE_SWAY_AMP);
-  const place = aSeed.xz.div(u.uBox.xz).mul(0.5).add(0.5).mul(FIELD).sub(u.uOrigin.xz);
+  const place = aSeed.xz.mul(FIELD).sub(u.uOrigin.xz);
   const xz = place.sub(floor(place.div(FIELD)).mul(FIELD)).sub(FIELD / 2).add(u.uOrigin.xz).add(sway).toVar();
   const ground = groundEasedNode(xz).toVar();
-  const hang = aSeed.y.div(u.uBox.y).mul(0.5).add(0.5);
+  const hang = aSeed.y;
   const y = ground.add(hang.mul(hang).mul(3.4)).add(sin(u.uTime.mul(rise).add(swayPhase.mul(3))).mul(0.45)).add(0.55);
   const worldCenter = vec3(xz.x, y, xz.y);
   // Each blinks in its own time: a slow swell of light, then dark.

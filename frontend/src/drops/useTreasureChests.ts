@@ -67,7 +67,7 @@ export const useTreasureChests = () => {
         if (by === me().id || known.current.has(key) || Math.hypot(x - p.x, z - p.z) > TOLD_M * 2 || countNearChests(chestsRef.current, openedRef.current, p) >= CHEST_BOARD_MAX) return;
         known.current.add(key);
         const { y, resolved } = standsAt(x, z);
-        setChests(prev => [...prev, { id: chestId.current++, position: [x, y, z], opened: false, resolved }]);
+        setChests(prev => [...prev, { id: chestId.current++, position: [x, y, z], resolved }]);
     }), []);
 
     // Generate chest near player periodically
@@ -96,7 +96,6 @@ export const useTreasureChests = () => {
             const newChest: Chest = {
                 id: chestId.current++,
                 position: [x, y, z],
-                opened: false,
                 resolved,
             };
 
@@ -121,7 +120,7 @@ export const useTreasureChests = () => {
             const { y, resolved } = standsAt(x, z);
 
             first.current = chestId.current++;
-            setChests([{ id: first.current, position: [x, y, z], opened: false, resolved }]);
+            setChests([{ id: first.current, position: [x, y, z], resolved }]);
         }
         // ONCE A WORLD, AND NOT ONCE A PAGE: the board is no part of a save, so every reload found it empty and lay the chest there again, full.
         // DEPS ARE [] AND THAT IS THE REST OF THE FIX. They used to be [chests.length], which reads as "spawn one
@@ -162,7 +161,7 @@ export const useTreasureChests = () => {
 
             const altar = altarOf(key as ShrineKey), { y, resolved } = altar ? { y: altar.y + 1, resolved: true } : standsAt(s.worldX, s.worldZ);
             // EXEMPT from the periodic spawner's 5-cap: a guaranteed, once-per-shrine reward.
-            setChests(prev => [...prev, { id: chestId.current++, position: [s.worldX, y, s.worldZ], opened: false, resolved, shrine: true, shrineKey: key }]);
+            setChests(prev => [...prev, { id: chestId.current++, position: [s.worldX, y, s.worldZ], resolved, shrine: true, shrineKey: key }]);
         }, 3000);
         return () => clearInterval(interval);
     }, []);
@@ -280,5 +279,5 @@ export const useTreasureChests = () => {
         useGameStore.setState({ treasureChestsList: chests.filter(c => !openedChestIds.has(c.id)) });
     }, [checkChestProximity, openChest, chests, openedChestIds]);
 
-    return { chests, openedChestIds, checkChestProximity, openChest };
+    return { chests, openedChestIds, openChest };
 };

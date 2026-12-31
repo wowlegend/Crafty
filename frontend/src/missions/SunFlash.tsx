@@ -6,6 +6,7 @@ import { useFrame } from '@react-three/fiber';
 import { worldNow } from '../game/worldClock.js';
 import { mayLight } from '../game/flashes.ts';
 import { PooledLight } from '../render/lightPool.jsx';
+import { shapeOf } from '../utils/shapes.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { FLASH } from './sunstone.ts';
 import { theirFlash, type Flash } from './thrown.ts';
@@ -25,10 +26,7 @@ function fan(): THREE.BufferGeometry {
     pos.push(0, 0, 0.03);
     col.push(0, 0, 0, 0, 0, 0, 1, 1, 1);
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  return g;
+  return shapeOf({ position: pos, color: col });
 }
 
 /** A round glow with no edge, as a small texture. */

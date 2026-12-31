@@ -1,6 +1,5 @@
-// What a creature is called wherever a player reads it (its nametag, the plate over the one aimed at, a counter's title), in
-// the player's language: a villager by its short name, a guardian by its own (`nameKey`, the line that holds it), any other
-// by its kind, "Blood Husk" where the blood moon brought it and "Blood Lord" for one that leads them.
+// creatureName.ts: what a creature is called wherever a player reads it, in their language: a villager by its short name, a guardian by its own (`nameKey`),
+// any other by its kind, and by its rank where the blood moon brought it.
 import { npcName } from '../i18n/npcName.js';
 import type { Line, Say } from '../i18n/i18n.ts';
 

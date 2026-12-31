@@ -1,9 +1,11 @@
+// TouchControls.tsx: what a finger plays with: the stick and the look, wherever they begin, and the buttons. The buttons here are where a finger
+// lands, and nothing to see: what is drawn is TouchControlsSurface.tsx, on the same rectangles (thumbCluster.ts).
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react';
-import { isTouchDevice } from '../input/touchDevice.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { settled } from '../game/road.ts';
 import { useT } from '../i18n/i18n.ts';
 import { useActiveInput } from '../input/useActiveInput.ts';
+import { isTouchDevice } from '../input/touchDevice.ts';
 import { setIntent, setStick, setActive, getInput } from '../input/inputState.ts';
 import { onFingerLost, onTurned } from '../input/letGo.ts';
 import { TAP_HOLD_MS, makePointerClaim } from '../input/touchHold.ts';
@@ -25,81 +27,44 @@ import { GuardPad } from './touch/GuardPad.tsx';
 import { useHand } from './touch/fightNow.ts';
 import { slideLook } from './touch/slideLook.ts';
 
-/**
- * TouchControls (M1 wiring + M2 visible surface) -- the touch overlay. Desktop-inert
- * BY CONSTRUCTION: it renders only on touch devices. It writes ONLY through setIntent / setActive /
- * store.performVerb -- NEVER reads the browser pointer-lock element (single-active-authority) and
- * NEVER setState per move (Game-Loop-Isolation, trap-6). The visible glyphs live in
- * <TouchControlsSurface> (pointerEvents:none); the transparent data-touch-btn hit-areas, aligned to
- * those glyphs, are the real targets.
- */
-interface Covered { powersOpen: boolean; otherPanelOpen: boolean }
-export default function TouchControls({ powersOpen = false, otherPanelOpen = false }: Partial<Covered>) {
-  if (!isTouchDevice()) return null;
-  return <TouchControlsLive powersOpen={powersOpen} otherPanelOpen={otherPanelOpen} />;
-}
-
-// PHASE 0c — PRESS-AND-HOLD CONTROLS (plan docs/superpowers/plans/2026-10-27-crafty-touch-hold.md).
-//
-// A press keeps its pointer: with capture, a thumb that drifts off the control still releases ON it. A synthetic or
-// already-ended pointer cannot be captured (setPointerCapture throws NotFoundError), and jsdom has no capture at all;
-// the release handlers below still end the hold, so the throw is swallowed rather than allowed to abort the press.
+// A press keeps its pointer, so that a thumb that drifts off the button still lifts on it. One that has already ended cannot be captured: the press
+// stands all the same, and a release handler ends it.
 function capturePointer(e: PointerEvent) {
-  const el = e.currentTarget;
-  if (!el || typeof el.setPointerCapture !== 'function') return;
-  try {
-    el.setPointerCapture(e.pointerId);
-  } catch {
-    // see above: the press stands; a release handler ends it
-  }
+  try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* see above */ }
 }
-// Every way a touch can end. iOS can swallow pointerup inside a system gesture and deliver pointercancel instead;
-// capture can be lost with neither; pointerleave covers a browser that does not capture. Each handler must be
-// idempotent, because one lift delivers pointerup AND lostpointercapture AND (for touch) pointerleave.
+// Every way a touch can end: iOS may swallow the lift inside a gesture of its own. One lift comes as several of these, so each handler may run twice.
 const releaseHandlers = (end: (e: PointerEvent) => void) => ({ onPointerUp: end, onPointerCancel: end, onLostPointerCapture: end, onPointerLeave: end });
-// A long press must not raise a platform menu over a hold control. Defensive: not verified on a device.
+// A long press raises no menu.
 const noMenu = (e: MouseEvent) => e.preventDefault();
-// Ends every hold at once: the hook's and the jump's intents drop, and the touch heavy is CANCELLED, never thrown. For every way a held
-// control loses its finger without a lift reaching it. The power button's own hold is PowerPad's to drop.
+// Every hold is let go, and the heavy blow is called off, never thrown: for a button that loses its finger with no lift. The power button's own is
+// PowerPad's to drop.
 function dropHolds(actionClaim: ReturnType<typeof makePointerClaim>) {
   if (actionClaim.clear()) cancelHeavy();
   GameMethods.fishing?.release();
   for (const held of ['hook', 'kite', 'jump'] as const) setIntent(held, false);
 }
 
-// powersOpen, otherPanelOpen: the Powers and the Feats flags, from App, for the hold cancel below. Show Stats is not a
-// panel (ui/panelState.js): it draws a readout in the canvas, and the buttons stay live under it.
 /** Where the move thumb has pushed the knob, pixels from its middle; null at rest. */
 type Nub = ReturnType<typeof handleTouchMove>;
 
-function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
+export default function TouchControls() {
   const t = useT();
   const rootRef = useRef<HTMLDivElement>(null);
   const routerRef = useRef(makeTouchRouter());
-  const active = useActiveInput();              // SAFE reactive read (transition-state only)
-  // W4-T11: the drawn knob follows the thumb by a direct DOM write, one a frame, never React state (GLI trap-6): where it
-  // should be, and the frame that will put it there.
+  const active = useActiveInput();
+  // The drawn knob follows the thumb by a write to its element, once a frame: where it should be, and the frame that will put it there.
   const nubRef = useRef<Nub>(null);
   const nubRafRef = useRef(0);
-  // The action button's held charge belongs to ONE finger: a second finger's press does not swing again
-  // or take the charge over, and its lift does not throw or end the first finger's heavy.
+  // A held blow belongs to one finger: a second neither strikes again nor ends it.
   const [actionClaim] = useState(() => makePointerClaim());
   const [look] = useState(() => ({ action: slideLook(), jump: slideLook(), hook: slideLook() }));
-  // EVERY surface that covers the game (panelState.js coveringSurfaceUp: a panel, the ending, the lost-context panel). A
-  // held control must not outlive one going up (review F3): the WORLD opener (a chest, through the interact verb) does
-  // not lower `active` on touch — there is no pointer lock to lose — so a held heavy kept slowing the walk behind the chest and
-  // threw on the lift. A boolean
-  // selector: it re-renders only on the open/close transition, so Game-Loop Isolation holds.
-  const storePanelOpen = useGameStore((s) => coveringSurfaceUp(s));
-  const panelOpen = storePanelOpen || powersOpen || otherPanelOpen;
-  // A hold must end however its control goes away, or the next press has no rising edge and is eaten. Input going
-  // dead (pause, death), a panel opening or unmounting drops it at once — the heavy is CANCELLED, never thrown.
+  // A panel, a death or a pause takes the button from under the thumb, and a hold that outlived it would eat the next press.
+  const panelOpen = useGameStore(coveringSurfaceUp);
   useEffect(() => {
     if (active && !panelOpen) return;
     dropHolds(actionClaim);
   }, [active, panelOpen, actionClaim]);
-  // An app switch, a system gesture or a turn of the phone can take the finger with no pointerup, cancel or lost capture reaching
-  // the control. The heavy kept charging, and its claim refused every later press on the action button.
+  // So does an app switch, a system gesture or a turn of the phone: the finger is gone and no lift ever comes.
   useEffect(() => onFingerLost(() => dropHolds(actionClaim)), [actionClaim]);
   useEffect(() => () => dropHolds(actionClaim), [actionClaim]);
 
@@ -109,32 +74,10 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
     const router = routerRef.current;
     const camera = () => useGameStore.getState().gameCamera;
 
-    // Touches that start on a UI control are owned by that control's own handler -- skip them here so a tap
-    // never also starts a move/look zone (no camera jump) and preventDefault() never eats its click.
-    //
-    // X3: this used to match ONLY `button[data-touch-btn]`, so a hotbar slot -- a `<button
-    // data-hotbar-block>` inside `[data-hud-interactive]` -- was treated as scenery, routed into a look-drag,
-    // and had its synthesized click suppressed. A voxel BUILDING game was locked to one block on iPad.
-    //
-    // Widening the selector alone did NOT fix it, which a live DOM probe showed and a code reading did not:
-    // this root is `inset:0` with default `pointer-events:auto`, so it was the TOPMOST element everywhere.
-    // `elementFromPoint` at a hotbar slot returned THIS DIV, never the hotbar, and the `data-touch-btn`
-    // buttons only ever worked because they are its CHILDREN. The ownership test was asking the wrong
-    // element. The root is now transparent to hit-testing (see the style below) so the real target is the
-    // HUD control itself; `t.target` is then exactly the element the touch began on.
+    // A touch that begins on a control is that control's own (input/touchOwnership.ts): it neither walks nor looks, and its click is not eaten.
     const isButton = (t: Touch) => ownsTouch(t.target);
-
-    // FOCUS GATE. `getInput().active` alone is not the invariant. There are TWO panel openers with
-    // different focus contracts: the bag lowers `active` by hand, the WORLD opener (Terrain's
-    // open(h), via the interact verb) does not — it gets away with it on desktop only because exiting
-    // pointer-lock lowers `active` as a side effect. On touch there is no pointer lock, so opening a chest
-    // by walking up to it left `active` true and every tap inside that panel was swallowed by the
-    // look-drag router. Reading the covering surfaces (panelState.js coveringSurfaceUp: every panel, the ending,
-    // the lost-context panel) instead of lowering `active` in a third place: two hand-maintained copies of
-    // this invariant already drifted once (2026-06-07), which is why panelState.js exists. Not the death
-    // screen: a death drops `active` itself (player/Player.tsx resetInput). Transient getState read
-    // at EVENT time — not a subscription, so Game-Loop-Isolation holds.
-    const touchFocusOpen = () => getInput().active && !coveringSurfaceUp(useGameStore.getState());
+    // `active` alone does not say it: a chest opened from the world leaves it up, since there is no lock to lose. The death screen drops it itself.
+    const live = () => getInput().active && !coveringSurfaceUp(useGameStore.getState());
 
     const placeKnob = (nub: Nub) => {
       const knob = rootRef.current?.querySelector<HTMLElement>('[data-touch-knob]');
@@ -152,20 +95,18 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
 
     const onStart = (e: TouchEvent) => {
       if (router.keep(e.touches)) rest();
-      if (!touchFocusOpen()) return; // focus gate: paused, or ANY panel open (see touchFocusOpen)
+      if (!live()) return;
       const w = window.innerWidth;
       let routed = false;
       for (const t of e.changedTouches) if (!isButton(t)) { router.onStart(t, w); routed = true; }
-      if (routed) e.preventDefault(); // skip for pure button taps so iOS does not suppress onPointerUp
+      if (routed) e.preventDefault(); // never for a tap on a button: iOS would hold back its lift
     };
     const onMove = (e: TouchEvent) => {
-      if (!touchFocusOpen()) return; // focus gate: let panel scroll / native touch through
+      if (!live()) return; // a panel scrolls
       const { lookSensitivity: sensitivity, invertTouch: inverted } = useGameStore.getState();
       const n = handleTouchMove(router, e.changedTouches, { camera: camera(), setStick, sensitivity, inverted });
       e.preventDefault();
-      // The move INTENTS are written every event inside handleTouchMove; this only nudges the drawn knob, and only when
-      // the move thumb is in this batch (n is null on a look-only event -> the held stick is not recentred).
-      if (n) {
+      if (n) { // null when only the look moved
         nubRef.current = n;
         nubRafRef.current ||= requestAnimationFrame(() => {
           nubRafRef.current = 0;
@@ -174,24 +115,16 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
       }
     };
     const onEnd = (e: TouchEvent) => {
-      // Cleanup runs UNCONDITIONALLY and before any gate: a touch that ends after the gate closed (a panel
-      // opened mid-drag) must still clear its intents, or the player keeps walking with no finger down.
+      // Whatever is up: a thumb that lifts after a panel opened must still stop the walk.
       const thumbLifted = handleTouchEnd(router, e.changedTouches, { setStick });
-      // preventDefault, however, is ONLY for touches we actually own. This handler used to be bound to the
-      // root layer, which never saw a menu touch, so an unconditional preventDefault here was harmless.
-      // Bound to `window` (X3) it sees every touchend in the app — and it suppressed the synthesized click
-      // on the title screen's "Start Adventure", killing touch cold-start outright.
-      if (touchFocusOpen() && [...e.changedTouches].some((t) => !ownsTouch(t.target))) e.preventDefault();
+      // Only for touches of the game's own: this hears every lift on the page, and would eat the title's clicks.
+      if (live() && [...e.changedTouches].some((t) => !ownsTouch(t.target))) e.preventDefault();
       // The stick's own thumb lifted, not just any finger: the knob goes home, and a frame still waiting to draw the
       // last move would push it back out.
       if (thumbLifted) rest();
     };
 
-    // X3: these listen on WINDOW, not on this root. The root is now `pointer-events:none` so a tap reaches
-    // the HUD control underneath it; that also means the root stops being an ancestor of the touch target,
-    // so a listener bound to it would never fire and move/look would die entirely. Window sees every touch
-    // regardless of which element it landed on, which is what a global input router actually wants.
-    // passive:false so preventDefault() actually cancels scroll/zoom/pull-to-refresh (spec section 4).
+    // On the window, since the layer itself takes no touch (its style below says why), and not passive, so that preventDefault stops a scroll or a zoom.
     window.addEventListener('touchstart', onStart, { passive: false });
     window.addEventListener('touchmove', onMove, { passive: false });
     window.addEventListener('touchend', onEnd, { passive: false });
@@ -204,7 +137,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
       stopTurn();
       cancelAnimationFrame(nubRafRef.current);
       setStick(0, 0); // clear on unmount
-      if (isTouchDevice()) setActive(false); // or the gate stays open with nothing to close it; the hands that took over play on (input/hands.ts)
+      if (isTouchDevice()) setActive(false); // no way to play is left, unless other hands took over (input/hands.ts)
     };
   }, []);
 
@@ -214,7 +147,6 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
   const hookAt = useHookButton(), hand = useHand();
   // Under the waking painting nobody sees them, and the browser would build twenty small programs of its own to draw them, just as the game asks for the card.
   const waking = useGameStore((s) => s.worldWaking);
-  // pointerEvents 'auto' re-enables hit-testing on each control, since the root below is now 'none' (X3).
   const hit: CSSProperties = { position: 'absolute', background: 'transparent', border: 'none', padding: 0, opacity: 0, pointerEvents: 'auto' };
   return (
     <div
@@ -222,11 +154,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
       data-touch-layer
       style={{
         position: 'fixed', inset: 0, zIndex: 40, touchAction: 'none',
-        // X3: pointerEvents 'none' is LOAD-BEARING, not cosmetic. This layer is inset:0 over the whole
-        // viewport, so while it was hit-testable it was the topmost element EVERYWHERE and swallowed every
-        // tap aimed at the HUD beneath it — the hotbar could not be clicked at all on touch. Its own
-        // controls opt back in via `hit` above, and the touch listeners moved to `window` so routing still
-        // sees everything. Do not "tidy" this back to auto.
+        // The layer lies over the whole screen: were it to take touches, nothing of the HUD under it could be pressed. Its buttons ask for them back.
         pointerEvents: 'none', visibility: waking ? 'hidden' : undefined,
         WebkitUserSelect: 'none', userSelect: 'none', WebkitTouchCallout: 'none',
       }}
@@ -239,14 +167,8 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
           style={{ ...hit, ...TOP_CLUSTER.pause }} />
       )}
       {active && (
-        // PHASE 0c: the primary is press-and-hold, as on the mouse. The press swings AT ONCE (never delayed to the
-        // release) and, on an attack, begins the heavy's charge; the release throws it once charged. Both go through
-        // the store seams player/keys.ts publishes beside performVerb, as the 'touch' source, so a compat mouseup from a
-        // second finger's tap cannot end this charge (heavyAttack.releaseHeavy checks the source). This used to
-        // dispatch on pointerup with no release at all, so the heavy could never be performed on touch.
-        // Per finger (F6): only the claiming pointer presses and only it releases; refused while a panel is open (F3).
-        // Each carries its event's own time (e.timeStamp): the game reads the hold on the finger, not on handlers a
-        // stall can hold apart — a tap whose lift was handled late threw the heavy.
+        // Held, as on the mouse: the press strikes at once and begins the great blow, the lift throws it. Each carries its event's own time, since a stall
+        // can hold two handlers apart and turn a tap into a hold.
         <button data-touch-btn aria-label={t('a11y.action')} data-testid="touch-action"
           onPointerDown={(e) => {
             if (panelOpen || !actionClaim.claim(e.pointerId)) return;
@@ -277,14 +199,10 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
           style={{ ...hit, ...THUMB_CLUSTER.jump }} />
       )}
       {active && (
-        // M3 #6: touch DODGE -- edge-triggered (the dodge state machine in player/dodge.ts consumes the intent,
-        // so one press = one roll); mirrors the glyph in TouchControlsSurface.
+        // One press, one roll.
         <button data-touch-btn aria-label={t('a11y.dodge')} data-testid="touch-dodge"
           onPointerDown={() => {
-            // PULSED: held long enough that a once-per-frame state machine
-            // cannot miss the rising edge, then cleared. Setting it true with no release relied entirely
-            // on the consumer to clear it, and the consumer only clears while input is LOCKED — so a tap
-            // that landed as a panel opened stayed queued and spent itself as a roll on the way back.
+            // Held up for a moment, so that what reads it once a frame cannot miss it, and then let go here: a tap as a panel opens must not wait for the way back.
             setIntent('dodge', true);
             setTimeout(() => setIntent('dodge', false), TAP_HOLD_MS);
           }}
@@ -301,7 +219,7 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
       )}
 
       {/* The bag: it opens the menu on the gear, and every other page is a tab from there. It opens under
-          the finger, so it taps as Pause does (input/touchTap.ts). Talk is the prompt's own (ui/hud/ActPrompt.jsx). */}
+          the finger, so it taps as Pause does (input/touchTap.ts). Talk is the prompt's own (ui/hud/ActPrompt.tsx). */}
       {active && (
         <button data-touch-btn {...onTap(() => { useGameStore.getState().setShowInventory(true); setActive(false); })} aria-label={t('a11y.bag')} data-testid="touch-bag"
           style={{ ...hit, ...TOP_CLUSTER.bag }} />

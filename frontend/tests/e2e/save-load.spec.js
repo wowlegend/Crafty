@@ -3,20 +3,12 @@ import { UNPLAYABLE, bootDev, holdOffMonsters, startPlayActive } from './_boot.j
 // Reads the store, the body and the page, never a pixel: the page draws nothing (_fixtures.js lean).
 test.use({ lean: 'blind' });
 
-// SAVE, RELOAD, CONTINUE: a returning player has what they had and stands where they stood. The page is played, the player
-// stands on land more than three chunks from the origin and saves, the tab is reloaded as F5 does, the title offers
-// Continue with the world's name and level, and it is clicked while the world builds. From the reload until 30 frames
-// after the body stands at the save it is sampled every frame: it must reach the save's column, never be more than 1 m
-// under the saved height there, still be there at the end, and the autosave after Continue must write that spot.
-// The far column is the point: the page boots over the origin, so the save's chunks are not there when the world is first
-// built, and a hold that lets go early drops the player through the gap.
-// The reload's boot leaves its attempt at the world before the first render and the running world takes it back
-// (game/worldBoot.js, systems/BootSettle.jsx): one left behind would hold the world on the next visit's title.
-// Every landing waits for it (ci.yml). Worlds made, switched and deleted: tests/gates/world-switch-boot-gates.test.jsx.
+// Save, reload, continue: who comes back has what they had and stands where they stood. They stand more than three chunks from the origin, for the page
+// is built round the origin first, and a hold that lets go early drops them through the gap: from the reload until 30 frames after they stand, every
+// frame says where the body is. The rest of coming back is tests/integration/one-page-and-the-next.test.jsx.
 
-/** In the page, before its scripts: a pointer lock is granted to a request made inside a trusted input event, or by the
- *  element that holds one, and refused otherwise, as a player's browser does. Headless Chromium granted the one the game
- *  asks for once the world is built, and play began with no Continue clicked. */
+/** In the page, before its scripts: the mouse is locked only for a press the browser trusts, or for what holds it already, as a player's
+ *  browser does. Headless Chromium grants more, and play began with no Continue pressed. */
 function lockOnGestureOnly() {
   const real = HTMLCanvasElement.prototype.requestPointerLock;
   const GESTURES = new Set(['click', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'keydown', 'touchend']);
@@ -50,9 +42,8 @@ const kept = () => {
   return { coins: s.coins, level: s.level, sword: s.inventory.blocks['Iron Sword'] || 0, won: s.gameWon };
 };
 
-/** In the page: hold the body high over each candidate until its chunk streams in, then find land there (ground above
- *  the sea at 28, the four capsule corners within 0.5 m of it) and stand the body on it, still for 20 drawn frames.
- *  Hostiles within 60 m are swept every frame. Returns where it stands, or why it could not. */
+/** In the page: the body held high over each candidate until its chunk is in, then stood on land there (dry, and level under its four
+ *  corners), still for 20 drawn frames, with no monster within 60 m. Where it stands, or why it could not. */
 async function standFar({ candidates, far }) {
   const frame = () => new Promise((r) => requestAnimationFrame(r));
   const s = () => window.useGameStore.getState();

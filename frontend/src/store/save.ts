@@ -80,7 +80,7 @@ export const save = (set: SetState, get: GetState, store: StoreApi<GameState>) =
     const saveData = migrateSaveData(rawSaveData);
     const owed = migrateRetired(saveData);
     // The save's own seed; one from before the field was played on 12345, whatever world is open now.
-    const land = savedSeed(saveData.game_state, saveData.world_data?.blocks ?? [], saveData.player_data?.position ?? null), { worldSeed } = land;
+    const land = savedSeed(saveData.game_state, saveData.world_data?.blocks ?? [], saveData.player_data?.position ?? null, rawSaveData.created_at), { worldSeed } = land;
     seedClimate(worldSeed);
     set((state) => {
       const loaded = fromSave(saveData, owed, state, land);
@@ -128,7 +128,8 @@ export const save = (set: SetState, get: GetState, store: StoreApi<GameState>) =
   startNewWorld: (id) => {
     const fresh = buildSaveData(store.getInitialState(), { position: { x: 0, y: 18, z: 0 } });
     // Land of its own (world/worldMint.ts): the slot's, when the world was named and made before this page.
-    fresh.game_state.worldSeed = (id && readWorld(id)?.game_state?.worldSeed) || mintWorldSeed();
+    const own = id ? readWorld(id)?.game_state : null;
+    Object.assign(fresh.game_state, own?.worldSeed ? { worldSeed: own.worldSeed, landKept: own.landKept === true } : { worldSeed: mintWorldSeed() });
     fresh.game_state.hearthLit = !readPrologueEligible(); // a player still to light their first Hearth finds this one cold
     get().loadWorldData(fresh);
     set({ resumeSpawn: null }); // nobody is held at the made-up place above

@@ -1,5 +1,5 @@
 // dock.ts — the cove's dock: planks, posts and rope from the beach out to where the ship lies, built once in the sea's own
-// frame (seaLand.js, +z home). `dockSolids` is what feet and hulls meet of it.
+// frame (seaLand.ts, +z home). `dockSolids` is what feet and hulls meet of it.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';

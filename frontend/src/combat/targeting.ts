@@ -1,31 +1,6 @@
-/**
- * targeting.ts — THE allegiance filter. One table, every player-damage path.
- *
- * WHY THIS EXISTS (the 18-domain review, 2026-07-14):
- * `mobsQuery = ecs.with('isMob','position','type')` and `npcSpawn.makeNpcEntity` sets `isMob: true`
- * on the four hub questgivers — deliberately, to reuse the MobModel renderer and the minimap mirror.
- * The AI tick gates them out (`!isStatic`). **Combat never did.** So every player-damage surface
- * happily targeted the merchant, the smith, the healer and the guide:
- *
- *   - melee cone      -> 2.7s of holding LMB permanently killed all four. No respawn path exists:
- *                        trading, the Forge, healing and the quest chain are gone for the rest of the run.
- *   - chain lightning -> auto-hopped onto passive villagers and livestock you never aimed at.
- *   - element zones   -> applied to `mobsQuery.entities` wholesale, so a fire zone burned questgivers.
- *   - ally squad AI   -> could be ordered onto one.
- *
- * THE THREE TIERS (this is a game-design decision, not just a bug fix):
- *   PROTECTED  (`isNPC`) — the hub questgivers. **Cannot be damaged by anything, ever.** Not a "very
- *                          high HP" mob, not a "they respawn" mob: an invariant. A player must not be
- *                          able to delete the game's service layer by mashing left-click.
- *   NEUTRAL    (`passive`, not isNPC) — livestock (Boar, Ox) and wild Settlers. Killable when you
- *                          DELIBERATELY aim at them (they are loot and XP), but NEVER auto-selected
- *                          by an auto-targeter. Chain lightning hopping to a cow you didn't aim at is
- *                          the bug; walking up and hunting the cow is the feature.
- *   HOSTILE    (everything else) — fully targetable, fully auto-targetable.
- *
- * `isNPC` is the exact key: it is set in exactly one place (`world/npcSpawn.js:25`) and only on the
- * four hub NPCs. Wild `villager`-type Settlers do not carry it.
- */
+// targeting.ts: whom the player's blows, spells and powers may touch. The hub's people (`isNPC`) are never hurt by anything: with them the shop, the Forge and
+// the healer would be gone for good. Livestock and wild Settlers (`passive`) are hurt by what is aimed at them, and nothing picks them by itself. Everything
+// else is fair game. Whose a body is, is tiers.ts.
 import type { Mob } from '../ecs/entity.ts';
 import type { Point } from '../types/place.ts';
 import { bodySizeOf } from '../game/mobSlide.ts';
@@ -36,17 +11,7 @@ import { isDefeated, isHostile, isProtected } from './tiers.ts';
 
 export { isDefeated, isHostile, isProtected };
 
-/**
- * May a player attack land on this entity AT ALL?
- * Livestock: yes (deliberate hunting). Hub NPCs: never. Corpses: never.
- *
- * The corpse exclusion is where the nearest-hit test used to lose the fight it had just won: an invisible
- * body stayed the NEAREST damageable entity and ate the next fireball, so the shot you aimed at the
- * zombie behind it simply vanished. Every one of the comparable systems -- element zones, squad AI, the
- * minimap mirror, nametags, the AI worker -- already filtered `health <= 0`; this module was the sole
- * omission, and it is the one the projectile hit-resolution goes through. Excluding here also stops a
- * second hit from re-running the whole damage side-effect chain on something already dead.
- */
+/** Whether an attack of the player's may land on it at all. Never on one that is dying: the nearest body would be that one, and it would eat the spell. */
 export function canPlayerDamage(e: Partial<Pick<Mob, 'isNPC' | 'health' | 'dyingUntil'>> | null | undefined) {
   return !!(e && !isProtected(e) && !isDefeated(e));
 }
@@ -63,15 +28,7 @@ export function damageableInCone(entities: readonly Mob[] | null | undefined, pl
   );
 }
 
-/**
- * NEAREST damageable entity within `range` — not first-in-ECS.
- *
- * The old `checkMobCollision` did `mobsQuery.entities.find(...)`, returning whatever miniplex happened
- * to hold first. A fireball aimed dead at a zombie standing in front of a cow would resolve against
- * the COW if the cow was inserted first. Projectile hit-resolution must be a nearest-hit test.
- *
- * With `floorAt` (the store's getMobFloor) one behind a wall is out of reach, however near.
- */
+/** The nearest within `range` that can be hurt; with `floorAt` (the store's getMobFloor), none that is behind a wall. */
 export function nearestDamageable(entities: readonly Mob[] | null | undefined, pos: Point, range = 3, floorAt: FloorAt | null = null): Mob | null {
   let best: Mob | null = null;
   let bestDist = Infinity;

@@ -1,4 +1,4 @@
-// climb.js: holds a player can climb, and how climbing moves them. Pure: travel.js feeds it the frame.
+// climb.ts: holds a player can climb, and how climbing moves them. Pure: travel.ts feeds it the frame.
 //
 // A hold is a strip up a face: a line from `a` to `b` in its owner's frame (the world, or a body that moves), `half` wide
 // either side, facing out along `n`. Walking or falling into one takes it; there is no key. Forward climbs, back climbs
@@ -10,9 +10,9 @@ import { fromBody, dirFromBody, type V3 } from '../game/movingGround.ts';
 /** A strip to climb: from `a` to `b` in the frame of `on`, the world's when null, facing out along `n`, `half` wide either side. */
 export interface HoldSpec { on: RigidBody | null; a: V3; b: V3; n: V3; half: number }
 export interface Hold extends HoldSpec { len: number; up: V3; side: V3 }
-export type ClimbEnd = 'over' | 'foot' | 'leapt' | 'off' | 'lost';
-/** A frame of the player's (travel/playerTravel.js): the body's middle, the lean, the gaze on the ground plane. */
-export interface ClimbFrame { pos: V3; dt: number; wish: boolean; wx: number; wz: number; fx: number; fz: number; grounded: boolean }
+type ClimbEnd = 'over' | 'foot' | 'leapt' | 'off' | 'lost';
+/** A frame of the player's (travel/playerTravel.ts): the body's middle, the lean, the gaze on the ground plane. */
+interface ClimbFrame { pos: V3; dt: number; wish: boolean; wx: number; wz: number; fx: number; fz: number; grounded: boolean }
 
 export const CLIMB = Object.freeze({
   up: 5.4, side: 3.4,       // m/s

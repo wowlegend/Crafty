@@ -34,6 +34,7 @@ const { WebGPURenderer, MeshStandardNodeMaterial } = await import('three/webgpu'
 let renderer, husk, card;
 beforeAll(async () => {
   husk = await loadCharacter(MOB_MODEL_URLS.zombie);
+  await loadCharacterModel(MOB_MODEL_URLS.emberhusk);
   await loadCharacterModel(BEASTS.ice.url); // before there is a card, or its pictures are packed for one
   const { device, canvas, live } = fakeDevice();
   card = live;
@@ -90,7 +91,7 @@ describe('what the card keeps of a thing that is gone', () => {
 
   it('a monster that died, a plain one and one of the blood moon', async () => {
     for (const elite of [undefined, 'blood']) {
-      const mob = (i) => <CharacterBody key={i} gltf={husk.gltf} motion={husk.motion} outline={false} entity={{ id: i, type: 'zombie', elite, position: new THREE.Vector3(), health: 5 }} />;
+      const mob = (i) => <CharacterBody key={i} gltf={husk.gltf} motion={husk.motion} entity={{ id: i, type: 'zombie', elite, position: new THREE.Vector3(), health: 5 }} />;
       expect(await passes(mob), elite ?? 'plain').toEqual([0, 0]);
     }
   }, 60_000);
@@ -98,6 +99,17 @@ describe('what the card keeps of a thing that is gone', () => {
   it('a beast\'s shape that was put off', async () => {
     const read = () => ({ deed: { speed: 0, ahead: 1, vy: 0, grounded: true, bornAt: 0, strikeAt: 0, hurtAt: 0, powerAt: 0 }, side: 0, flash: 0 });
     expect(await passes((i) => <BeastBody key={i} own element="ice" read={read} />)).toEqual([0, 0]);
+  }, 60_000);
+
+  it('whoever stood in the Hearth\'s fire yesterday', async () => {
+    const { Vision } = await import('../../src/night/lords/Vision.tsx');
+    const { hearthGlowRef } = await import('../../src/render/hearthGlow.ts');
+    const { isDay, nightCount, lords } = useGameStore.getState(), glow = hearthGlowRef.current;
+    hearthGlowRef.current = 1;
+    const comes = (i) => { useGameStore.setState({ isDay: true, nightCount: i + 1, lords: { coming: { night: i + 2, type: 'emberhusk', name: [1, 2], natures: ['stone'], saw: null, beat: 0, how: null }, marks: [], tally: {} } }); return <Vision key={i} />; };
+    expect((await passes(comes))[1]).toBe(0);
+    useGameStore.setState({ isDay, nightCount, lords });
+    hearthGlowRef.current = glow;
   }, 60_000);
 
   it('the grass of a quality that was left', async () => {

@@ -1,8 +1,5 @@
-// CratePanel.jsx: the weapon crates. The chances and the guarantees stand under the reel before anything is bought.
-//
-// The weapon is won and in the bag before the reel turns (store openCrate), so a skipped, closed or crashed reel loses
-// nothing. The reel is honest: every tile that flies past was rolled at the odds printed under it (game/crates.js
-// reelStrip). The first few turn slowly; after that a crate opens in about a second, and a press always skips.
+// CratePanel.tsx: the weapon crates. The weapon is won and in the bag before the reel turns (store openCrate), so a reel that is skipped or closed loses
+// nothing, and every tile that flies past was rolled at the odds printed under it. The first few turn slowly, then a crate opens in about a second.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { settled } from '../../game/road.ts';

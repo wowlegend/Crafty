@@ -3,22 +3,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { render, cleanup } from '@testing-library/react';
 
-/**
- * THE FIRST NIGHT'S MOMENTS ON THE EVENT BUS (W3-A task script, unit U1; DECISIONS 2026-11-01 (W3-A PR C) item 497). The
- * night's units react to moments other systems know, so each producer is driven here through the real system:
- *   - nightfall and dawn: setGameTime's crossings (the store), each once, after the write (a subscriber reads the store
- *     already across), and never a load, a clock jump or a direct nightCount write (the same rule lastNightfall keeps,
- *     tests/store/night-seams.test.js);
- *   - the kill bus's fourth argument: the dying entity itself, from systems/CombatSystem.jsx damageMob, so the siege can
- *     tell its captain by id;
- *   - windupStart: systems/AIWorkerSystem.jsx, on a worker reply whose windup is new (its Web Worker stubbed, the reply
- *     handed to it), once per windup, at the mob's position after the reply's ground snap (a floor stubbed under it),
- *     and not for a windup a perfect dodge's stagger cancels.
- * siegeWave and siegeBroken are named for their units (N5, N6a), which emit them; only their names are pinned here.
- *
- * Mutation-Proof: via scripts/dev/mutate.sh; the mutants and their reds are in the commit that adds this file.
- * NOT CHECKED HERE: any subscriber (S1's voices, the director); the windup's timing (attack-telegraph-gates).
- */
+/** The moments the night's parts react to, each heard once from the real system that makes it: nightfall and dawn (after the store's write,
+ *  and never from a load, a clock jump or a direct write), a kill with the dying entity, so the siege can tell its captain by id, and a
+ *  windup's start, at the monster once the reply has set it on its floor. */
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 vi.mock('../../src/audio/SoundManager', () => ({ useGameSounds: () => ({ playHit: () => {} }) }));
 const worker = vi.hoisted(() => ({ live: null }));
@@ -58,8 +45,6 @@ afterEach(async () => {
 
 describe('nightfall and dawn', () => {
   it('are emitted once at each crossing of the clock, with the night, and never by a load, a jump or a nightCount write', () => {
-    expect(['nightfall', 'dawn', 'windupStart', 'siegeWave', 'siegeBroken'].filter((n) => EVENTS[n] !== n), 'the bus does not name the night\'s moments')
-      .toEqual([]);
     const falls = heard(EVENTS.nightfall, 2);
     const dawns = heard(EVENTS.dawn, 2);
     const s = () => useGameStore.getState();

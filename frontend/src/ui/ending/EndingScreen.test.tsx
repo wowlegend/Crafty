@@ -82,7 +82,7 @@ describe('the ways on', () => {
 
   it('Play again is the same land, under the world\'s own name', () => {
     leave('again');
-    expect(startWorld.mock.calls).toEqual([[{ name: 'Skyhold', seed: 777, keep: 'Skyhold' }]]);
+    expect(startWorld.mock.calls).toEqual([[{ name: 'Skyhold', seed: 777, landKept: false, keep: 'Skyhold' }]]);
   });
   it('New world is another land', () => {
     leave('new');

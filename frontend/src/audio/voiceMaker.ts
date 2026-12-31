@@ -1,19 +1,17 @@
-import VoiceWorker from './voice.worker.ts?worker';
-
-import type { MadeVoice } from './voice.worker.ts';
-import { sureWorker } from '../utils/sureWorker.ts';
+import type { MadeVoice } from './voice.job.ts';
+import { helper, type Helper } from '../utils/helpers.ts';
 
 type Done = (voice: AudioBuffer | null) => void;
 export interface VoiceMaker { make(name: string): Promise<AudioBuffer | null>; stop(): void }
 
 /** Asks the voice worker for voices: `make(name)` resolves to the voice as an AudioBuffer on `ctx`, or null. */
 export function createVoiceMaker(ctx: BaseAudioContext): VoiceMaker {
-  let worker: Worker | null = null, gone = false; // gone: its script never came
+  let worker: Helper | null = null, gone = false; // gone: its script never came
   const waiting = new Map<string, Done>(); // name -> what to call with its voice
   const answer = (name: string, voice: AudioBuffer | null) => { const done = waiting.get(name); waiting.delete(name); done?.(voice); };
   const giveUp = () => { for (const name of [...waiting.keys()]) answer(name, null); };
   const start = () => {
-    const worker = sureWorker(() => new VoiceWorker());
+    const worker = helper('voice');
     worker.onerror = () => { gone = true; giveUp(); };
     worker.onmessage = ({ data: { name, channels } }: MessageEvent<MadeVoice>) => {
       if (!channels || ctx.state === 'closed') { answer(name, null); return; }

@@ -24,8 +24,6 @@ const BOSS_HIDE = bossHide(1);
  * clock never runs backwards across it and loses exactly the freeze plus the ramp; no hitstop cuts the ramp short; the
  * slain dragon stays mounted, dying, through it; and a second kill within 10 s, or the juice dial at 0, takes none.
  *
- * Mutation-Proof: see the commit trailer.
- *
  * BLIND SPOT: the collapse pose itself (dragon/Dragon.tsx, game/slowMo.js dragonFalls) is drawn only in a browser;
  * its numbers are slowMo.test.js's.
  */
@@ -105,6 +103,7 @@ describe('the kill', () => {
     expect(s.bossActive).toBe(false);
     expect(s.dragonDying, 'the slain dragon is not kept dying').toBe(true);
     expect(dragonMounted(s), 'the slain dragon is unmounted at the kill').toBe(true);
+    expect(s.hitstopUntil, 'the kill did not hold the world').toBeGreaterThan(0);
     expect(s.slowMoStart, 'the kill took no slow motion').toBeGreaterThan(0);
     expect(s.slowMoStart).toBeGreaterThanOrEqual(s.hitstopUntil);
     // It dies where it is seen: its whole death clip on the world's clock, with nothing written over it till then.

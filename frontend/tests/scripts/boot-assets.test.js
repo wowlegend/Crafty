@@ -4,7 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { inflateRawSync } from 'node:zlib';
 import { streamRapier, bakeBlockTexels } from '../../vite.config.js';
 import { TEXTURE_LAYER_COUNT, TILE_TEXELS } from '../../src/world/materialGrammar.js';
-import { packTexels, unpackTexels, loadBlockTexels, bakedTexels } from '../../src/world/blockTexels.js';
+import { loadBlockTexels } from '../../src/world/blockTexels.js';
+import { bakedTexels, packTexels, unpackTexels } from '../../src/world/texelFile.ts';
 import { paintBlockTexels, sharedVoxelTextures } from '../../src/world/proceduralTextures.js';
 
 // What a build prepares so the page does not have to: Rapier's WebAssembly as a file of its own, and the block textures

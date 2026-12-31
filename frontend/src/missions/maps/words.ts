@@ -1,4 +1,4 @@
-// The Three Maps' words, in every locale, merged into the table when the missions' chunk installs (missions/missions.js).
+// The Three Maps' words, in every locale, merged into the table when the missions' chunk installs (missions/missions.ts).
 import type { LinesOf } from '../../i18n/strings.ts';
 
 export const WORDS = {
@@ -189,7 +189,7 @@ export const WORDS = {
     'mission.maps.said.dig2': '咣当！这可不是沙子！',
     'mission.maps.said.chest': '有个大东西要上来了！',
     'mission.maps.said.whistle': '你吹了声口哨，她来了。',
-    'mission.maps.said.gone': '朋友把船叫走了。到登陆的沙滩吹口哨，她就会回来（交谈键）。',
+    'mission.maps.said.gone': '朋友把船叫走了。到登陆的沙滩吹口哨，她就会回来（对话键）。',
     'mission.maps.said.taken': '你吹了声口哨，可是朋友在船上。请他们来接你！',
     'maps.chart.title': '藏宝图',
     'maps.chart.none': '面包屑船长用左脚画的。三个记号，三块碎片。',

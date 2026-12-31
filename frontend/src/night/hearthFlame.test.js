@@ -1,31 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest';
-import { flameStep, flameShown, relightHearth, FLAME_DRAIN, RELIT_NOTICE } from './hearthFlame.js';
+import { relightHearth, RELIT_NOTICE } from './hearthFlame.js';
 import { EVENTS, on } from '../game/eventBus.js';
-
-// THE HEARTH'S FLAME (W3-A H1): the pure drain, the quarters the store shows, and the relight.
-describe('flameStep', () => {
-  it('two marchers on the brazier douse a full flame in 18 s, and never below 0', () => {
-    let f = 1;
-    for (let s = 0; s < 17; s++) f = flameStep(f, 2, 1);
-    expect(f, 'out before 18 s').toBeGreaterThan(0);
-    f = flameStep(f, 2, 1);
-    expect(f).toBeCloseTo(0, 9);
-    expect(flameStep(0.01, 2, 10)).toBe(0);
-  });
-
-  it('no marchers, or the bet switched off, drain nothing', () => {
-    expect(flameStep(0.6, 0, 100)).toBe(0.6);
-    expect(flameStep(0.6, 5, 100, 0)).toBe(0.6);
-    expect(flameStep(1, 1, 6)).toBeCloseTo(1 - 6 * FLAME_DRAIN, 9);
-  });
-});
-
-describe('flameShown', () => {
-  it('shows the quarter rounded up, and 0 only when the flame is out', () => {
-    expect([1, 0.99, 0.76, 0.75, 0.51, 0.5, 0.26, 0.25, 0.01, 0].map(flameShown)).toEqual([1, 1, 1, 0.75, 0.75, 0.5, 0.5, 0.25, 0.25, 0]);
-  });
-});
 
 describe('relightHearth', () => {
   const storeOf = (state) => ({ getState: () => state, setState: (p) => Object.assign(state, p) });

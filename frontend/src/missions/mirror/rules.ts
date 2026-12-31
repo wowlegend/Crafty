@@ -4,6 +4,7 @@ import type { Unread } from '../types.ts';
 import { MIRRORS, MIRROR_KEYS, type DoorKey, type MirrorKey } from './plan.ts';
 import { TURNS } from './beam.ts';
 import type { Line } from '../../i18n/i18n.ts';
+import { readable, set, unset } from '../record.ts';
 
 const FLAGS = ['heard', 'seen', 'first', 'hand', 'power', 'court', 'keeper', 'done'] as const;
 type Flag = typeof FLAGS[number];
@@ -12,13 +13,13 @@ export type MirrorStory = Readonly<Record<Flag, boolean> & { turns: Readonly<Rec
 export type MirrorEvent = 'heard' | 'seen' | 'turn' | 'lit' | 'power' | 'keeper' | 'treasure';
 
 const found = () => Object.fromEntries(MIRROR_KEYS.map((k) => [k, MIRRORS[k].turn])) as Record<MirrorKey, number>;
-export const FRESH: MirrorStory = Object.freeze({ ...Object.fromEntries(FLAGS.map((f) => [f, false])) as Record<Flag, false>, turns: Object.freeze(found()) });
+export const FRESH: MirrorStory = Object.freeze({ ...unset(FLAGS), turns: Object.freeze(found()) });
 const isMirror = (k: unknown): k is MirrorKey => MIRROR_KEYS.includes(k as MirrorKey);
 const isDoor = (k: unknown): k is DoorKey => k === 'first' || k === 'hand' || k === 'court';
 
 /** A story from a save or a friend: anything may stand in it. */
 export function sanitize(raw: Unread<MirrorStory>): MirrorStory {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ...FRESH };
+  if (!readable(raw)) return { ...FRESH };
   const turns = found();
   const s = { turns } as { -readonly [K in keyof MirrorStory]: MirrorStory[K] };
   const kept = (raw.turns ?? {}) as Partial<Record<MirrorKey, unknown>>;
@@ -32,17 +33,12 @@ export function sanitize(raw: Unread<MirrorStory>): MirrorStory {
   return s;
 }
 
-const set = (s: MirrorStory, flag: Flag): MirrorStory => (s[flag] ? s : { ...s, [flag]: true });
-
 /** `arg` is the mirror that turned, or the door whose eye the light found. */
 export function step(s: MirrorStory, event: MirrorEvent, arg?: unknown): MirrorStory {
   switch (event) {
-    case 'heard': return set(s, 'heard');
-    case 'seen': return set(s, 'seen');
+    case 'heard': case 'seen': case 'power': case 'keeper': return set(s, event);
     case 'turn': return isMirror(arg) ? { ...s, turns: { ...s.turns, [arg]: (s.turns[arg] + 1) % TURNS } } : s;
     case 'lit': return isDoor(arg) ? set(s, arg) : s;
-    case 'power': return set(s, 'power');
-    case 'keeper': return set(s, 'keeper');
     case 'treasure': return s.keeper ? set(s, 'done') : s;
     default: return s;
   }

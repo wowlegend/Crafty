@@ -8,9 +8,10 @@ import { GameMethods } from '../../GameMethods.ts';
 import type { World } from '@dimforge/rapier3d-compat';
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { ALL_CRYSTALS, FRESH, sanitize, step as stepStory, type GiantStory } from './rules.ts';
-import { CLAW_BLOWS, CRUST, CROWN_R, OWN_GOAL, begin, crystalBlows, crystalFoot, nextAct, wakeFight, type Foe } from './brain.ts';
+import { CRUST, CROWN_R, OWN_GOAL, begin, crystalBlows, crystalFoot, nextAct, wakeFight, type Foe } from './brain.ts';
+import { wrapAngle } from '../../utils/maths.ts';
 import {
-  BEAT, REACH, beamAt, boltAt, clawDown, copyPose, fromStance, into, lean, looseAt, makePose, marksOf, over, poseOf, standAt, sweepAt, underClaw, waveAt, wrap,
+  BEAT, REACH, beamAt, boltAt, clawDown, copyPose, into, lean, looseAt, makePose, marksOf, over, poseOf, standAt, sweepAt, underClaw, waveAt,
   type Act, type Fight, type Flat, type Mark, type Stand,
 } from './moves.ts';
 import { ARMS, BARNACLES, BELLY, CRYSTALS, EYES, footOf, heightAt, shellAt, shellPoint, shellTop } from './plan.ts';
@@ -33,6 +34,7 @@ import { tossPlayer, travelPose } from '../../travel/travel.ts';
 import { HOOK } from '../../travel/hook.ts';
 import { dismount, riding } from '../../pets/ride.ts';
 import { pet, petErrand } from '../../pets/petBrain.ts';
+import { deckPet } from '../../pets/petAboard.ts';
 import { STAGES } from '../../pets/pup.ts';
 import { hasPower } from '../powers.ts';
 import { getWeaponBaseDamage } from '../../game/equipment.ts';
@@ -275,7 +277,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
 
   /** A grown pup by its player's side goes for a claw stuck in the sand, and holds it there. */
   function sendPup(f: Fight, s: number, m: Mine) {
-    const to = f.aim, grown = getState().pup?.stage === 3 && pet.placed && m.alive && !riding();
+    const to = f.aim, grown = getState().pup?.stage === 3 && pet.placed && !deckPet.on && m.alive && !riding();
     if (!to || !grown || !clawDown(f, s) || (f.held && holder !== begun)) { petErrand.at = null; return; }
     const claw = toWorld({ ...to, y: 0 });
     petErrand.at ??= () => (fight()?.act === 'slam' ? claw : null);
@@ -298,7 +300,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     if (wave !== null && ringed !== begun && !m.on && !m.hangs && Math.abs(d - wave) < REACH.wave && m.feet.y < REACH.waveHigh) { ringed = begun; if (!hurt(HURT.wave, 'wave', pose)) knock(m, pose, 9, 7); }
     const b = sweepAt(f, s);
     if (b !== null && swept !== begun && !m.on && !m.hangs && m.feet.y < 4.5 && d > REACH.sweepIn && d < REACH.sweepOut) {
-      const off = wrap(Math.atan2(m.feet.x - pose.x, m.feet.z - pose.z) - pose.yaw);
+      const off = wrapAngle(Math.atan2(m.feet.x - pose.x, m.feet.z - pose.z) - pose.yaw);
       if (Math.abs(Math.abs(off) - Math.max(0, b)) < 0.16) { swept = begun; if (!hurt(HURT.sweep, 'sweep', pose)) knock(m, pose, 14, 9); }
     }
     const beam = beamAt(f, s);
@@ -587,7 +589,6 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
     hollow: () => hollow,
     /** 1 as this player's blow lands on it, gone in a third of a second. */
     jolt: () => Math.exp(-(now() - struckAt) / 110),
-    awake: () => fight() !== null, beaten: () => record().beaten,
     middle: () => { const s = site(); return s ? { x: s.x, z: s.z } : null; },
     /** The scene's: the bodies, in this physics world. Answers the way to take them out. */
     attach(world: World, rapier: Parameters<typeof makeColliders>[1]) {
@@ -701,4 +702,3 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
 }
 /** Where the chest lies half in the ground of the crown while it sleeps: over the mark a map would show. */
 export const CHEST: Xyz = Object.freeze({ x: 3.1, y: shellTop(3.1, 0), z: 0 });
-export { CLAW_BLOWS, fromStance };

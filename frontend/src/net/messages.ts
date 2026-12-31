@@ -41,6 +41,8 @@ export interface Messages {
   left: { i: PlayerId; /** Their line broke: they did not go home. */ l?: boolean; /** Their page went, and may only be loading again. */ p?: boolean };
   /** Why; 'back': the host's page goes and may be here again in a moment, at the door `c` (net/leftOpen.ts); 'page': a friend's does. */
   bye: { r: string; c?: string };
+  /** The host's, to whoever is in: its door has a new code from here on. */
+  door: { c: string };
 
   // How a player looks and what they show; `i` is whose, which a friend leaves out of their own
   look: { i?: PlayerId; w: string | null; l: number; b: string | null; /** Which hero they are (game/heroes.ts). */ h?: number };
@@ -88,8 +90,8 @@ export interface Messages {
   lead: { id: number; f: Record<string, unknown> };
   retire: { id: number };
   /** A blow: damage, kind, whether the player's own, shove, ms of stagger, whether that broke its windup, [slow, ms]; `b` whose;
-   *  `a` when it was made to turn on someone. */
-  hit: { id: number; d: number; y: DamageKind; o?: boolean; q?: boolean; a?: boolean; k: [x: number, z: number] | null; g?: [x: number, z: number] | null; s: number; w: boolean; l: [mult: number, ms: number] | null; b?: PlayerId };
+   *  `a` when it was made to turn on someone; `h` whether it was a great one, where that was asked, `n` that they would have it (GameMethods Judged). */
+  hit: { id: number; d: number; y: DamageKind; o?: boolean; q?: boolean; a?: boolean; k: [x: number, z: number] | null; g?: [x: number, z: number] | null; s: number; w: boolean; l: [mult: number, ms: number] | null; h?: boolean; n?: boolean; b?: PlayerId };
   /** What its body holds: ms left of each element (net/holdSync.ts HELD), its size, the share of its health its ice takes when it
    *  breaks, which way it was thrown, if it was, and `u` when what lifted it was a blade and not the void. */
   holds: { id: number; h: number[]; z: number; i: number; f: [x: number, z: number, size: number] | null; u?: boolean };

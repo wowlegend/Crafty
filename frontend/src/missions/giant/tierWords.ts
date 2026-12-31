@@ -7,7 +7,6 @@ export const TIER_WORDS = {
     'giant.again.ready': 'Isleback is restless. Open the chest to wake it for a rematch.',
     'giant.again.stronger': '{name} has learned something new.',
     'giant.again.tougher': '{name} is up again, and as strong as it has ever been.',
-    'giant.again.won': '{name} lies down again. Rematches won: {n}',
   },
   'zh-CN': {
     'giant.name': '岛背巨蟹',
@@ -16,6 +15,5 @@ export const TIER_WORDS = {
     'giant.again.ready': '岛背巨蟹睡得不安稳。打开宝箱叫醒它，再战一场。',
     'giant.again.stronger': '{name}学会了新招。',
     'giant.again.tougher': '{name}又醒了，从来没有这么强过。',
-    'giant.again.won': '{name}又趴下睡了。再战获胜次数：{n}',
   },
 };

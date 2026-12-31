@@ -11,13 +11,12 @@ import { standsOff } from '../render/playerEye.ts';
 import { cutaway, lookPast, MIDDLE, sightline } from '../render/seeThrough.ts';
 import { moveSight } from '../input/reticle.ts';
 import { playerFight } from './playerFight.ts';
+import { wrap } from './fighter.ts';
 import type { Off } from './shake.ts';
 import { form, reshaped } from '../powers/form.ts';
 import { viewNow } from './viewPick.ts';
 
 export const fightLook = {
-  /** Where the head has gone from where it rests, body space, metres: a crouch and a lunge carry the eye with them. */
-  head: { x: 0, y: 0, z: 0 },
   /** How far the eye stands off now, 0 in the head to 1 behind. What is drawn for one view asks this and not what was picked: a wall can bring the eye in. */
   out: 0,
   /** How far round the hero it has come from where the player looks, so that hero and foe stand side by side: what "ahead" means turns with it. */
@@ -160,7 +159,7 @@ export function skipFight(camera: PerspectiveCamera) {
 
 /** Lays this frame's on. `on`: the player is on foot. */
 export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, juice: number, room: Room) {
-  const { shake } = playerFight, { rotation, position: p } = camera, h = fightLook.head;
+  const { shake } = playerFight, { rotation, position: p } = camera;
   shake.amount = juice;
   const o = shake.step(dt), changed = reshaped(), fallen = playerFight.doing === 'fallen', behind = on && (changed || fallen || viewNow() === 'behind'); // a body not their own is seen from outside
   // A giant's eye is as high over the ground as a giant's is, and everything it stands off by is a giant's too.
@@ -172,9 +171,9 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
   if (!on && !fightLook.out) { fightLook.round = roundV = 0; tight = false; sightline.value.w = 0; moveSight(0, 0); camera.updateProjectionMatrix(); return; }
   if (lay && !fallen) fightLook.round = roundV = 0; // they rise somewhere else: nothing has to turn back what it went round them while they lay
   lay = fallen;
-  const k = fightLook.out, near = 1 - k, cp = Math.cos(rotation.x), sp = Math.sin(rotation.x);
+  const k = fightLook.out, cp = Math.cos(rotation.x), sp = Math.sin(rotation.x);
   drawnIn += (playerFight.filled ** 1.3 - drawnIn) * (1 - Math.exp(-dt * (playerFight.filled > drawnIn ? 7 : 11)));
-  let right = o.x - h.x * near, up = o.y + h.y * near + lift, ahead = o.z + h.z * near, yaw = o.yaw, pitch = o.pitch, c = Math.cos(rotation.y), s = Math.sin(rotation.y);
+  let right = o.x, up = o.y + lift, ahead = o.z, yaw = o.yaw, pitch = o.pitch, c = Math.cos(rotation.y), s = Math.sin(rotation.y);
 
   if (behind || k > 0) {
     // Whether the hero's head is under the water that the lens would hang in, and how much of the way back leaves it on the same side.
@@ -322,4 +321,3 @@ function aimedAt(p: P3, look: P3, room: Room): number {
   }
   return d;
 }
-const wrap = (a: number) => a - 2 * Math.PI * Math.floor((a + Math.PI) / (2 * Math.PI));

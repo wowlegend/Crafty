@@ -1,10 +1,10 @@
 /**
  * What the player is asking for this moment, whatever they ask with: the keys and the mouse (player/keys.ts) and the touch pads
- * (ui/TouchControls.jsx) write the same intents, and what acts on them cannot tell which.
+ * (ui/TouchControls.tsx) write the same intents, and what acts on them cannot tell which.
  *
  * Read it with getInput() inside the frame loop, never from React state: it is one object for the life of the page and
  * changes many times a second. `active` is whether input is live at all (the pointer is locked, or the touch layer has it);
- * that one changes seldom, so React may subscribe to it (useActiveInput.js).
+ * that one changes seldom, so React may subscribe to it (useActiveInput.ts).
  */
 
 import { digitsUp } from './bindings.ts';
@@ -14,7 +14,7 @@ import { joystickToMove } from './touchMath.ts';
 /**
  * Every intent. What is not plain from its name:
  *  - `roar`, `snare`: turning into the beast and binding a monster, read each frame by their own machines in the player's loop.
- *  - `forcePlace`: held while C is down; the click's router reads it (input/verbRouter.js).
+ *  - `forcePlace`: held while C is down; the click's router reads it (input/verbRouter.ts).
  *  - `kite`: the jump key as the finger has it. `jump` is spent by a jump and raised again by the key's repeat; this is down at
  *    a real press alone, and the kite opens and folds on it (travel/).
  *  - `hook`: the grappling hook's key or button, down while it is held.
@@ -47,7 +47,7 @@ export function setStick(x: number, y: number) {
   const rests = Math.hypot(x, y) < 0.05;
   if (rests && !_state.stick) return;
   _state.stick = rests ? null : { x, y };
-  const ways = joystickToMove(x, -y, 0.05);
+  const ways = joystickToMove(x, -y);
   for (const k of ['moveF', 'moveB', 'moveL', 'moveR'] as const) setIntent(k, ways[k]);
 }
 
@@ -58,11 +58,8 @@ export const takePress = (key: Intent) => _pressed.delete(key);
 const TAPPED: readonly Intent[] = ['jump', 'dodge', 'roar', 'snare'];
 const _frame = { ..._state };
 
-/**
- * The intents as the player's frame reads them: each as it is held now, and a tap that began and ended since the last
- * frame as held for this one. A hitch longer than a tap lost it otherwise, and a fight is where the hitches are. Called
- * once a frame, live or not, so that a tap made in a panel is spent there. The same object every time.
- */
+/** The intents as the player's frame reads them: as held now, and a tap that began and ended since the last frame as held for this one,
+ *  or a hitch would lose it. Once a frame, live or not, so that a tap made in a panel is spent there. The same object every time. */
 export function frameIntents(): Readonly<Input> {
   _frame.active = _state.active; _frame.stick = _state.stick;
   for (const k of INTENT_KEYS) _frame[k] = _state[k];
@@ -93,16 +90,13 @@ export function resetInput() {
   setActive(false);
 }
 
-/**
- * Drop every held intent and leave `active` alone. For a window that lost focus: the browser gives a held key's release to
- * whoever has focus now, so without this the player walks on after an alt-tab.
- */
+/** Drop every held intent: a window that lost focus never hears a key's release, and the player would walk on after an alt-tab. */
 export function clearHeldIntents() {
   for (const k of INTENT_KEYS) _state[k] = false;
   _state.stick = null;
   _pressed.clear();
 }
 
-/** Whether a row of choices numbered 1 to 9 is up (net/ui/CoopLayer.jsx), so that a digit chooses there and picks no spell. A controller goes over them by
+/** Whether a row of choices numbered 1 to 9 is up (net/ui/CoopLayer.tsx), so that a digit chooses there and picks no spell. A controller goes over them by
  *  its D-pad, and its digits are the elements still (gamepad.ts). */
 export const digitsTaken = () => digitsUp() && !padHeld();

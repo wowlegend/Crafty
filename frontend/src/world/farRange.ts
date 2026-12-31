@@ -94,12 +94,11 @@ export function hoursOf(dir: readonly number[], out: THREE.Vector4): THREE.Vecto
 
 const loader = new THREE.TextureLoader();
 async function picture(name: Parameters<typeof rangeFile>[0]) {
-  const file = rangeFile(name), early = await takeAhead(file), from = early ? URL.createObjectURL(new Blob([early])) : file;
-  const plain = await loader.loadAsync(from) as unknown as THREE.Texture<ImageBitmap>;
-  Object.assign(plain, { name: `range ${name}`, flipY: false, wrapS: THREE.RepeatWrapping, anisotropy: 2 });
-  const packed = await packPhoto(plain);
-  if (early && packed !== plain) URL.revokeObjectURL(from); // a plain one may ask for its picture again
-  return packed;
+  const file = rangeFile(name), early = await takeAhead(file);
+  // Read out as a bitmap it is unpacked off the page; as an <img> it was while the card took it, and the page stood.
+  const plain = early ? new THREE.Texture(await createImageBitmap(new Blob([early]), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })) : await loader.loadAsync(file) as unknown as THREE.Texture<ImageBitmap>;
+  Object.assign(plain, { name: `range ${name}`, flipY: false, wrapS: THREE.RepeatWrapping, anisotropy: 2, needsUpdate: true });
+  return packPhoto(plain);
 }
 
 interface FarRange { mesh: THREE.Object3D; follow(eye: THREE.Vector3, delta: number): void; dispose(): void }

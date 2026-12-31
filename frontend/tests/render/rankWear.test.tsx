@@ -28,7 +28,7 @@ beforeAll(async () => { for (const t of TYPES) ({ gltf: gltf[t] } = await loadCh
 const bodyMesh = (t) => makeCharacterInstance(gltf[t]).meshes.find((m) => m.part === 'body').mesh;
 const mount = async (type, elite) => {
   const entity = { type, elite, color: '#445544', health: 10, position: new THREE.Vector3() };
-  const h = await mountR3F(<CharacterBody gltf={gltf[type]} outline={false} entity={entity} />);
+  const h = await mountR3F(<CharacterBody gltf={gltf[type]} entity={entity} />);
   await h.step(1);
   const { scene } = h.three();
   scene.updateMatrixWorld(true);

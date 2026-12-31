@@ -3,10 +3,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { useGameSounds } from '../audio/SoundManager.jsx';
 import { isAnyPanelOpen } from './panelState.ts';
 
-/**
- * UISounds -- the soft open and close of the panels, every one of them (ui/panelState.js). A step from one panel to the
- * next, by a tab or a button, is neither: a panel is up before it and after it.
- */
+/** The soft open and close of the panels. A step from one to the next is neither. */
 export default function UISounds() {
   const open = useGameStore(isAnyPanelOpen);
   const { playUIOpen, playUIClose } = useGameSounds();

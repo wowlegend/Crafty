@@ -217,7 +217,7 @@ function stand(sha, out = []) {
   const packs = git('-C', tree, 'ls-files', '-s', '--', 'frontend/package.json', 'frontend/package-lock.json');
   if (packs !== packed) {
     packed = null;
-    for (const [cmd, ...args] of [['npm', 'install', '--no-audit', '--no-fund'], ['npx', 'playwright', 'install', 'chromium', 'webkit']]) {
+    for (const [cmd, ...args] of [['npm', 'install', '--no-audit', '--no-fund'], ['npx', 'playwright', 'install', 'chromium']]) {
       if (spawnSync(cmd, args, { cwd: join(tree, 'frontend'), stdio: 'inherit' }).status !== 0) throw new Error(`${cmd} ${args[0]} failed on ${sha.slice(0, 10)}`);
     }
     packed = packs;

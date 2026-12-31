@@ -1,6 +1,7 @@
 import { LADEN, TWIG_WORDS } from './twigs.ts';
 import { FRAME, HASH, WENT, WIND, type Kind } from './swardShaders.ts';
 import { SMALL } from '../small.ts';
+import { CARRIED } from '../trees/carriedTrees.ts';
 
 /** The trees whose own leaves are drawn at once, counted in parts of so many twigs. */
 export const TREES = SMALL ? 320 : 512, TWIGS = 256;
@@ -56,7 +57,7 @@ fn swayed(w: vec3f, t: f32, phase: f32, limb: f32, sway: vec2f) -> vec3f { let b
   let keep = tree.keep; let part = tree.part; let o = (tree.start + i) * ${TWIG_WORDS}u; let turn = tree.turn;
   let local = vec3f(bitcast<f32>(twigs[o]), bitcast<f32>(twigs[o + 1u]), bitcast<f32>(twigs[o + 2u])); let sb = unpack2x16float(twigs[o + 3u]); let more = unpack4x8unorm(twigs[o + 7u]); let sway = unpack4x8unorm(twigs[o + 8u]);
   var p = vec3f(local.x * turn.x + local.z * turn.y, local.y, local.z * turn.x - local.x * turn.y) * tree.at.w; p += vec3f(turn.z * p.y, 0., turn.w * p.y);
-  let phase = tree.look.z * 6.283; let limb = sway.z * 6.283 + phase; let was = p + swayed(windWhen(tree.at.xz, F.was.x, F.was.y), F.was.x, phase, limb, sway.xy) + tree.at.xyz; p += swayed(windAt(tree.at.xz), F.how.z, phase, limb, sway.xy) + tree.at.xyz;
+  let phase = tree.look.z * 6.283; let limb = sway.z * 6.283 + phase; let was = p + swayed(windWhen(tree.at.xz, F.was.x, F.was.y), F.was.x, phase, limb, sway.xy) + tree.at.xyz - F.carried.xyz * step(${CARRIED}., tree.look.z); p += swayed(windAt(tree.at.xz), F.how.z, phase, limb, sway.xy) + tree.at.xyz;
   let st = octed(unpack2x16snorm(twigs[o + 4u])); let fa = octed(unpack2x16snorm(twigs[o + 5u])); let turned = mat3x3f(vec3f(turn.x, 0., -turn.y), vec3f(0., 1., 0.), vec3f(turn.y, 0., turn.x)); let stem = turned * st; let face = turned * fa; var size = sb.x * tree.at.w; let middle = p + stem * size * .5;
   // what grows between a lens that stands off and its hero draws in, all the way there and well round them
   let out = middle - F.eye.xyz; let toward = F.hero.xyz - F.eye.xyz; let reach = max(length(toward), .001); let along = dot(out, toward) / reach; let shut = 1. - F.hero.w * max((1. - smoothstep(1.7, 2.9, length(out - toward * (along / reach)) - size * .4)) * (1. - smoothstep(reach - 1.3, reach - .3, along)), 1. - smoothstep(1.4, 3.4, length(out)));

@@ -43,7 +43,7 @@ export const PICKUP_LIFETIME_S = 90;
 export const PICKUP_CULL_RANGE = 100;
 /** Pickups alive at once: wisps with coins, and drops. A kill is at most six wisps and three coins. */
 export const MAX_XP_ORBS = 64;
-export const MAX_LOOT_DROPS = 32;
+const MAX_LOOT_DROPS = 32;
 
 /** From this near it comes to a player: a wisp and a coin, and a drop. One on its way keeps coming until they are so many times further off. */
 const WISP_REACH = 12, DROP_REACH = 7, CHASE = 2.5;

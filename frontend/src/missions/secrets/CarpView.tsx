@@ -6,14 +6,14 @@ import { useFrame } from '@react-three/fiber';
 import { worldNow } from '../../game/worldClock.ts';
 import { FISH_BY_ID, type FishId } from '../../fishing/fish.ts';
 import { fishGeometry, fishMaterial, wriggle } from '../../fishing/fishModel.ts';
-import { SEA_LEVEL } from '../../world/oceanProfile.ts';
 import { me } from '../../net/players.ts';
 import { show } from '../../powers/stage.ts';
 import { once } from '../mend/Seal.tsx';
 import type { Carp } from './carp.ts';
 import { CARP_SEEN_M } from './carp.ts';
 import { leapAt, type Gate } from './carpWay.ts';
-import { light, patch, roll, smooth } from './glows.ts';
+import { light, patch } from '../glows.ts';
+import { roll, smooth } from '../../utils/maths.ts';
 
 const MANY = 13, KOI: FishId = 'emberkoi', RINGS_M = 60;
 /** A leap at the fall: how long one carp takes from one to the next, seconds, and which share of that it is out of the water. */
@@ -30,7 +30,7 @@ function idle(g: Gate, i: number, t: number): number {
   if (k >= 1) return -1;
   // From some way out on the lake, up against the water, and down again nearer to where it came from.
   const aside = (roll(i, 3 + (turn % 7)) - 0.5) * 11, from = 5.5 + 3 * roll(i, 4), high = 2.6 + 6.2 * roll(i, 11 + (turn % 5)) ** 1.6, near = 0.4, back = 2.6 + 2 * roll(i, 5);
-  const at = (u: number, o: THREE.Vector3) => { const far = u < 0.55 ? from + (near - from) * smooth(u / 0.55) : near + (back - near) * ((u - 0.55) / 0.45); return o.set(g.foot.x + g.out.x * far - g.out.z * aside, SEA_LEVEL - 0.5 + high * 4 * u * (1 - u), g.foot.z + g.out.z * far + g.out.x * aside); };
+  const at = (u: number, o: THREE.Vector3) => { const far = u < 0.55 ? from + (near - from) * smooth(u / 0.55) : near + (back - near) * ((u - 0.55) / 0.45); return o.set(g.foot.x + g.out.x * far - g.out.z * aside, g.foot.y - 0.5 + high * 4 * u * (1 - u), g.foot.z + g.out.z * far + g.out.x * aside); };
   at(k, _p); at(Math.min(1, k + 0.03), _v).sub(_p);
   return k;
 }
@@ -59,16 +59,17 @@ function Shoal({ g, carp }: { g: Gate; carp: Carp }) {
       if (k < 0) _s.setScalar(0); else { _s.setScalar(size * (0.75 + 0.5 * roll(i, 9))); _q.setFromUnitVectors(_z, _v.normalize()); }
       // Rings where one leaves the water and where it comes down.
       const was = wet.current[i] ?? -1;
-      if (!with_ && off < RINGS_M && (was < 0) !== (k < 0) && p.y < SEA_LEVEL + 40) show('ring', 'frost', { x: _p.x, y: SEA_LEVEL + 0.12, z: _p.z }, 600, 0.9);
+      if (!with_ && off < RINGS_M && (was < 0) !== (k < 0) && p.y < g.foot.y + 40) show('ring', 'frost', { x: _p.x, y: g.foot.y + 0.12, z: _p.z }, 600, 0.9);
       wet.current[i] = k;
       fish.current.setMatrixAt(i, _m.compose(_p, _q, _s));
     }
     fish.current.instanceMatrix.needsUpdate = true;
     const beat = 0.8 + 0.2 * Math.sin(t * 1.7);
-    if (with_) { leapAt(g, with_.t, _w); glow.current.position.set(_w.x, _w.y, _w.z); } else glow.current.position.set(g.foot.x + g.out.x, SEA_LEVEL + 1.5, g.foot.z + g.out.z);
+    if (with_) { leapAt(g, with_.t, _w); glow.current.position.set(_w.x, _w.y, _w.z); } else glow.current.position.set(g.foot.x + g.out.x, g.foot.y + 1.5, g.foot.z + g.out.z);
     glow.current.quaternion.copy(camera.quaternion);
     glow.current.scale.setScalar(with_ ? 3.6 : 7 + off * 0.012);
     m.glow.opacity = (with_ ? 0.2 : 0.3) * beat * there;
+    under.current.position.set(g.foot.x + g.out.x * 3, g.foot.y + 0.14, g.foot.z + g.out.z * 3);
     m.under.opacity = 0.42 * beat * there * smooth((160 - off) / 60);
     under.current.visible = m.under.opacity > 0.01;
   });
@@ -76,7 +77,7 @@ function Shoal({ g, carp }: { g: Gate; carp: Carp }) {
     <group>
       <instancedMesh ref={fish} args={[shape(), skin(), MANY]} frustumCulled={false} />
       <mesh ref={glow} geometry={halo()} material={m.glow} frustumCulled={false} renderOrder={4} />
-      <mesh ref={under} geometry={pool()} material={m.under} position={[g.foot.x + g.out.x * 3, SEA_LEVEL + 0.14, g.foot.z + g.out.z * 3]} scale={8.5} renderOrder={2} />
+      <mesh ref={under} geometry={pool()} material={m.under} scale={8.5} renderOrder={2} />
     </group>
   );
 }

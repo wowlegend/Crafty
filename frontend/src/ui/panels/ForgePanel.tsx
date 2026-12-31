@@ -47,8 +47,7 @@ function priceParts(state: Buyer, offer: Offer) {
   return parts;
 }
 
-// A pointer press does not focus Buy, so Space or Enter pressed for the game cannot fire the last Buy clicked. Keyboard
-// focus does not reach a Buy in the game (InputManager closes the Forge on Tab); a Buy focused some other way keeps its keys.
+// A press does not focus Buy, so that Space or Enter pressed for the game cannot fire the last one clicked.
 const keepFocus = (e: MouseEvent) => e.preventDefault();
 
 function OfferRow({ offer, state, on, onLook }: { offer: Offer; state: Buyer; on: boolean; onLook: (row: string) => void }) {
@@ -70,7 +69,7 @@ function OfferLook({ offer, state, resting, onBuy }: { offer: Offer; state: Buye
   const t = useT();
   const parts = priceParts(state, offer);
   const pays = parts.every((p) => p.have >= p.need);
-    const rarity = getItemRarity(offer.give);
+  const rarity = getItemRarity(offer.give);
   const foot = <>
     <p className="look-text text-text-muted">{offerLine(t, offer)}</p>
     <div className="prices">{parts.map((p) => <PricePart key={p.item} {...p} testId={`forge-price-${offer.id}-${p.item}`} />)}</div>

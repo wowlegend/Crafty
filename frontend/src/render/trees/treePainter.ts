@@ -6,7 +6,7 @@ import { PiecePool, drawPiece, type PiecedMesh, type Shape } from '../pieces.ts'
 import { INSTANCE_FLOATS, type Grown } from './treeGeometry.ts';
 import { TreeNodeMaterial, TreeShadowNodeMaterial } from './treeNodeMaterial.ts';
 
-type Clocks = Record<'time' | 'tick', { value: number }>;
+type Clocks = Record<'tick', { value: number }>;
 type MakeMaterials = (layers: FoliageTextures) => { body: THREE.Material & { uniforms: Clocks }; shadow: THREE.Material };
 const makeMaterials: MakeMaterials = (layers) => ({ body: new TreeNodeMaterial(layers), shadow: new TreeShadowNodeMaterial(layers) });
 

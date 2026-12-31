@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as W from 'three/webgpu';
-import { createSkyDomeNodeMaterial, skyUniforms } from '../../src/render/skyDomeNodeMaterial.js';
+import { createSkyDomeNodeMaterial } from '../../src/render/skyDomeNodeMaterial.js';
 import { cloudMap } from '../../src/render/cloudMapNode.js';
 import { AirLife } from '../../src/render/airNode.js';
 import { buildNodeMesh } from './_nodeBuild.js';
@@ -31,6 +31,4 @@ describe('the sky under WebGPU', () => {
     }
     expect(meshes.length).toBe(20);
   });
-
-  it('starts with its clouds in full', () => expect(skyUniforms.uCloudCover.value).toBe(1));
 });

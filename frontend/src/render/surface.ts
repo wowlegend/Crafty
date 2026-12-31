@@ -13,8 +13,6 @@ import { opens } from './seeThroughNode.ts';
 /** `tile` metres a repeat, `bump` how deep the relief reads, `rough` and `metal` as a standard material has them. */
 const KINDS = {
   temple: { tile: 2.6, bump: 1.25, rough: 0.82, metal: 0 },
-  ashlar: { tile: 2.4, bump: 1.1, rough: 0.7, metal: 0 },
-  tiles: { tile: 2.4, bump: 1, rough: 0.55, metal: 0 },
   marble: { tile: 2.2, bump: 0.8, rough: 0.32, metal: 0 },
   rock: { tile: 2.4, bump: 1.3, rough: 0.85, metal: 0 },
   worn: { tile: 2.2, bump: 0.9, rough: 0.84, metal: 0 },

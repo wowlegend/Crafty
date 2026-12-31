@@ -1,4 +1,4 @@
-// FriendKite.tsx: the Ember Kite over a friend's head (net/ui/Friends.jsx), inside the group that stands at their feet and
+// FriendKite.tsx: the Ember Kite over a friend's head (net/ui/Friends.tsx), inside the group that stands at their feet and
 // faces +Z the way they look.
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';

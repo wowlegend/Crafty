@@ -65,7 +65,7 @@ describe('B2g — the hook is seeded from the RESTORED store, not from the confi
     useGameStore.setState({ bossHealth: MAX, bossActive: true, bossDefeated: false });
     const { result, rerender } = renderHook(() => useBossSystem(9));
     expect(result.current.bossPhase).toBe(0);
-    act(() => woundDragon(result.current.damageBoss, MAX * 0.5));
+    act(() => woundDragon(useGameStore.getState().damageBoss, MAX * 0.5));
     rerender();
     expect(result.current.bossPhase).toBe(1);
     expect(notices()).toEqual([expect.stringMatching(/It is wounded/)]);
@@ -97,7 +97,7 @@ describe('B2g — the hook is seeded from the RESTORED store, not from the confi
   it('mounts a defeated dragon as defeated, so it cannot be re-fought', () => {
     useGameStore.setState({ bossHealth: 0, bossActive: false, bossDefeated: true });
     const { result } = renderHook(() => useBossSystem(9));
-    expect(result.current.bossDefeated).toBe(true);
+    expect(useGameStore.getState().bossDefeated).toBe(true);
     expect(result.current.bossActive).toBe(false);
   });
 
@@ -106,7 +106,7 @@ describe('B2g — the hook is seeded from the RESTORED store, not from the confi
     // holds whatever was loaded and the save writes stale HP.
     useGameStore.setState({ bossHealth: MAX, bossActive: true, bossDefeated: false });
     const { result, rerender } = renderHook(() => useBossSystem(9));
-    act(() => woundDragon(result.current.damageBoss, 200));
+    act(() => woundDragon(useGameStore.getState().damageBoss, 200));
     rerender();
     expect(useGameStore.getState().bossHealth).toBe(MAX - 200);
   });
@@ -134,7 +134,7 @@ describe('a suspended encounter keeps its HP and re-arms the lair', () => {
     const hook = renderHook(({ l }) => useBossSystem(l), { initialProps: { l: 9 } });
     act(() => { vi.advanceTimersByTime(1600); });
     expect(hook.result.current.bossActive, 'SETUP: the arrival did not wake the dragon').toBe(true);
-    act(() => woundDragon(hook.result.current.damageBoss, (MAX - 300)));
+    act(() => woundDragon(useGameStore.getState().damageBoss, (MAX - 300)));
     hook.rerender({ l: 10 });
     expect(useGameStore.getState().bossHealth).toBe(300);
     expect(typeof useGameStore.getState().suspendBossEncounter, 'the give-up path is not published on the store').toBe('function');
@@ -286,7 +286,7 @@ describe('a give-up at the lair leaves the player standing in a quiet lair', () 
     expect(importer, 'SETUP: the first load and its retries').toHaveBeenCalledTimes(1 + DRAGON_RETRIES);
   };
 
-  // Six minutes, the length of the probe that found a lair re-armed by a timer at 70 s (REVIEW:w3b:give-up-gate-gaps):
+  // Six minutes, the length of the probe that found a lair re-armed by a timer at 70 s:
   // a minute's stand passed that build. Three give-up cycles (each a load and its retries) fit in it many times over.
   const STAND_S = 360;
   it('standing still six minutes after the give-up: no second wake, no further fetch, one entrance, one give-up', async () => {

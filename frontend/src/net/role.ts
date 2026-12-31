@@ -19,7 +19,7 @@ export type Actor = Pick<Player, 'id' | 'x' | 'y' | 'z'>;
 /** What an action was asked with. It may come from a friend's browser, so nothing is known of a field until it is checked. */
 export type Asked = { readonly [field: string]: unknown } | null | undefined;
 /** A number out of what was asked, and one that can be reckoned with. */
-export const isNumber = (v: unknown): v is number => Number.isFinite(v);
+export { isNumber } from './messages.ts';
 type Handler = (args: Asked, by: Actor) => void;
 type Send = (name: string, args: unknown) => boolean;
 

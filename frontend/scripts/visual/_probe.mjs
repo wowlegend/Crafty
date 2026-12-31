@@ -1,4 +1,4 @@
-// _probe.mjs — the pointer-lock stand-in the tools that click into play share (play-perf.mjs, look-e2e.mjs).
+// _probe.mjs — the pointer-lock stand-in the tools that click into play share (play-perf.mjs, safari.mjs).
 
 /**
  * IN-PAGE (hand it to `page.evaluate`). Opens the game's input gate in a page whose click the

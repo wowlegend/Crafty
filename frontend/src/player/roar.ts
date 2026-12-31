@@ -24,6 +24,13 @@ let lastMotif = -Infinity;
 const ENDING_SEC = 4.5;
 let toldOf = -Infinity;
 
+/** How long a form lasts as the player is dressed, s: Ember Fang makes it longer. */
+const formLasts = () => FORM_DURATION_SEC + wornAdds(useGameStore.getState(), 'roarSec');
+/** The form that is worn has at least `sec` more from now (Hungry Heart, powers/curseDeeds.ts). */
+export function feedForm(p: Self, sec: number) {
+  p.roar = { ...p.roar, activeSince: Math.max(p.roar.activeSince, playNow() / 1000 + sec - formLasts()) };
+}
+
 /**
  * The roar, held. It is stepped while the player is dead as well, so that a charge in flight ends there and does not go off as they
  * rise. A press only the price refused is told so ('short'), and so is a roar whose price was spent before it landed ('unpaid').
@@ -33,7 +40,7 @@ export function stepRoar(p: Self, f: Frame) {
   const roarEdge = roar && !p.prevRoar;
   p.prevRoar = roar;
   const st = useGameStore.getState();
-  const lasts = FORM_DURATION_SEC + wornAdds(st, 'roarSec'); // Ember Fang
+  const lasts = formLasts();
   const { sm, action } = decideTransform(p.roar, {
     isBeast: st.beastFormActive,
     roar,

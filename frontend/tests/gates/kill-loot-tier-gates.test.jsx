@@ -9,28 +9,12 @@ import { tierLootChance } from '../../src/game/lootTier';
 import { LOOT_TABLES } from '../../src/data/lootTables';
 import { getItemRarity } from '../../src/data/items';
 
-// These cases pin a roll through Math.random; the game draws from its seeded streams (src/game/simRandom.js),
-// so route those streams back to Math.random here.
+// The game draws from its seeded streams: here from Math.random, which the cases pin.
 vi.mock('../../src/game/simRandom.js', () => ({ simStream: () => () => Math.random(), simSeed: () => 0, pinSimRolls: () => {} }));
 
-/**
- * ONE FACT, ONE PREDICATE: WHERE DID THE MOB DIE? (AUDIT:numeric:kill-loot-tier-always-zero)
- *
- * The kill bus carries the position as an array [x, y, z] (game/mobKillBus.js; CombatSystem emits
- * `[entity.position.x, entity.position.y, entity.position.z]`). The loot roll read `position?.x` and `position?.z`, which
- * an array does not have, so every kill rolled at zone tier 0: "far from spawn drops rarer loot" (S7) never applied to a
- * mob kill, silently.
- *
- * This emits real kills on the real bus into the real useQuestSystem hook and reads what the roll pays. A zombie's Iron
- * Nugget (epic) drops with chance 0.3 x (1 + 0.25 x tier); with Math.random pinned just under and just over the
- * chance of the kill's own tier, the nugget drops exactly when the roll reads that tier. The positions put a large or
- * small y beside x and z, so reading the wrong array slot lands in another tier.
- *
- * NOT CHECKED: the emitter (CombatSystem's death path is closure-scoped; kill-attribution-gates pins its array shape),
- * and the ally and hazard sources (they bank no loot).
- *
- * Mutation-Proof: see the commit trailer.
- */
+/** Drops are rarer the further from home a monster died. A zombie's Iron Nugget drops with chance 0.3 x (1 + 0.25 x tier), so with the draw
+ *  pinned just under and just over the chance of a kill's own tier it drops exactly when the roll reads that tier. Each place has a large
+ *  or small height beside x and z, so reading the wrong one lands in another tier. */
 
 const NUGGET = LOOT_TABLES.zombie.find((r) => r.item === 'Iron Nugget');
 const chanceAt = (tier) => tierLootChance(NUGGET.chance, getItemRarity('Iron Nugget'), tier);

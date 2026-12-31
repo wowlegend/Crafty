@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { twoFriends } from '../_support/friendsInMissions.js';
-import { HARDEST } from '../../src/game/mobMoves.ts';
+import { HARDEST } from '../../src/game/traits.ts';
 
 /** What a friend's page that someone has changed can do to the host with monsters. */
 let g, hurt;

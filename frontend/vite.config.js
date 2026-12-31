@@ -23,7 +23,7 @@ function __again(url) {
     return (asks[url] ??= get(url).catch((e) => after(500)(e).then(anew)).catch((e) => after(1500)(e).then(anew))
         .catch((e) => after(4000)(e).then(anew)).catch((e) => { delete asks[url]; throw e; }));
 }
-const askAgain = () => ({
+const askAgain = ({ some = true } = {}) => ({
     name: 'crafty:ask-again',
     apply: 'build',
     // Once Vite has read each chunk's own imports, and before the service worker names the build by its content.
@@ -34,7 +34,7 @@ const askAgain = () => ({
             const code = chunk.code.replace(/\bimport\(([`'"])\.\/([\w.-]+\.js)\1\)/g, (_, _quote, file) => { sites += 1; return `__again("/assets/${file}")`; });
             if (code !== chunk.code) chunk.code = `${code}\n${__again}\n`;
         }
-        if (!sites) throw new Error('crafty:ask-again: no import() was found in the bundle');
+        if (some && !sites) throw new Error('crafty:ask-again: no import() was found in the bundle');
     } },
 });
 
@@ -85,7 +85,7 @@ export function bakeBlockTexels() {
             filter: { id: /[\\/]src[\\/]world[\\/]blockTexelsUrl\.ts$/ },
             async handler() {
                 const [{ paintBlockTexels }, { packTexels, unpackTexels }, { TILE_TEXELS, TEXTURE_LAYER_COUNT }] = await Promise.all([
-                    import('./src/world/proceduralTextures.ts'), import('./src/world/blockTexels.ts'), import('./src/world/materialGrammar.ts'),
+                    import('./src/world/proceduralTextures.ts'), import('./src/world/texelFile.ts'), import('./src/world/materialGrammar.ts'),
                 ]);
                 const texels = paintBlockTexels();
                 const packed = packTexels(texels, TILE_TEXELS, TEXTURE_LAYER_COUNT);
@@ -137,7 +137,7 @@ export function preloadScene() {
     };
 }
 
-// The commit a page was built from, in the page: `curl -s https://crafty-game.vercel.app/ | grep build`. A merge is not live
+// The commit a page was built from, in the page: `curl -s https://crafty.neondrop.gg/ | grep build`. A merge is not live
 // (scripts/ci/live.mjs), and this says what is. And when that game was made, by which it knows a world that a newer one saved
 // (src/game/newerSave.ts): the commit's own time and not the build's, for an older game can be built again. One that the guard gives players
 // again is a new commit, which says the date that game had (live.mjs stepBack).
@@ -316,8 +316,7 @@ export default defineConfig(({ command, mode, isPreview }) => ({
         outDir: mode === 'e2e' ? 'build-e2e' : 'build',
         sourcemap: false,
         // The browsers Crafty supports: the first versions that ship WebGPU on by default where they ship it (Chrome and
-        // Edge 140, Firefox 147, Safari 26), so nothing is lowered for older ones (Kevin, 2026-12-17: old versions "go
-        // obsolete"). render/rendererBackend.js awaits the adapter at its top level, which these all run.
+        // Edge 140, Firefox 147, Safari 26), so nothing is lowered for older ones.
         target: ['es2024', 'chrome140', 'edge140', 'firefox147', 'safari26'],
         // Suppress chunk size warnings: 3D games (Three.js, Rapier) inherently produce large bundles.
         // For zero-stutter gameplay, we intentionally want these loaded upfront.
@@ -348,5 +347,6 @@ export default defineConfig(({ command, mode, isPreview }) => ({
         },
     },
     // Only for a build: the worker pass spreads this output over its own default minify, so an undefined would turn it off.
-    worker: command === 'build' ? { rolldownOptions: { output: { minify: buildMinify(command, mode) } } } : {},
+    // The helpers read each of their jobs when it is first asked for (src/utils/helper.worker.ts), which only a module can.
+    worker: { format: 'es', ...(command === 'build' ? { plugins: () => [askAgain({ some: false })], rolldownOptions: { output: { minify: buildMinify(command, mode) } } } : {}) },
 }));

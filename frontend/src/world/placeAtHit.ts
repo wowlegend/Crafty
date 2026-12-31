@@ -42,7 +42,7 @@ function bodyCapsules(store: GameState): Capsule[] {
     // The live colliders, not BASE_CAPSULE: a beast form swaps the shape in place (game/beasts.ts setColliderToForm).
     // Placed from the body, not read from the collider: a teleport (the Player loop's respawn and load placements,
     // setTranslation) moves the body at once and its collider only at the next world step, and a click between the two
-    // read the capsule where it had been (chaos session deep, 120 Hz, lag 8, seed 1).
+    // read the capsule where it had been.
     for (let i = 0; i < body.numColliders(); i++) {
         const c = body.collider(i);
         const off = c.translationWrtParent() || { x: 0, y: 0, z: 0 };

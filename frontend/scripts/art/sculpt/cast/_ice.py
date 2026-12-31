@@ -80,7 +80,7 @@ def crystal(a, d, ln, w, turn=0.0, tip=.42, flat=1.0, worn=.003):
     return Prim(f, c, ln * .5 + w * 1.3)
 
 
-def eyes(rig_at, e, r, R, iris, bright, deep, lid, H, lids=.30, slit=1.0, gaze=0.0, glint=1.0, bone='head', voxel=None):
+def eyes(rig_at, e, r, R, iris, bright, deep, lid, H, lids=.30, slit=1.0, gaze=0.0, glint=1.0, bone='head', voxel=None, lid_ao=.4, lash=.10):
     """Both eyes, about `e` (the left one's middle) with radii r turned by R: [ball, glints, lids]. lids: how much of the eye they
     cover at rest. gaze: how far iris and pupil turn from the nose (negative: toward it). slit: the pupil's width over its height. Joints lid_L, lid_R sit at the eyes' middles."""
     e, r = V(e), V(r)
@@ -101,11 +101,11 @@ def eyes(rig_at, e, r, R, iris, bright, deep, lid, H, lids=.30, slit=1.0, gaze=0
             z = np.sqrt(max(0, 1 - (x * s) ** 2 - y ** 2))
             c = e + R @ (r * V(x * s, y, z)) * .985
             g.add(ell(c * M, V(q, q * 1.1, q * .16) * r[0] * glint, R if s > 0 else mirror(R)), GLINT, bone, 0)
-    li = Shell('lids', vx * 1.1, 360, 'body', ao=.4, edge=vx, soft=.002)
+    li = Shell('lids', vx * 1.1, 360, 'body', ao=lid_ao, edge=vx, soft=.002)
     big = r * 1.10
     a = np.radians(shut_angle(lids) - 70)  # the lid's edge, up from straight ahead; the rest of the dome waits inside the brow
     li.add(both(ell(e, big, R), plane(e, R @ V(0, -np.cos(a), np.sin(a)))), lid, 'lid_L', 0)
-    li.paint(plane(e + R @ V(0, np.cos(a), -np.sin(a)) * r[1] * .10, R @ V(0, np.cos(a), -np.sin(a))), LINER, r[1] * .06, sym=True)  # lashes
+    li.paint(plane(e + R @ V(0, np.cos(a), -np.sin(a)) * r[1] * lash, R @ V(0, np.cos(a), -np.sin(a))), LINER, r[1] * .06, sym=True)  # lashes
     li.ops += [(a, q.mirrored(), k, c, None if b is None else 'lid_R') for a, q, k, c, b in list(li.ops)]
     return [o, g, li]
 

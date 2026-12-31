@@ -183,11 +183,10 @@ export function makeGiantPlayer(h) {
             p.look({ x: me.x + Math.sin(a) * 5, y: h.camera.position.y, z: me.z + Math.cos(a) * 5 });
             p.keys({ moveF: true });
           } else if (on && w.r < 7.5 && f.crystal < 4) {
-            const c = run.target(), g = p.fromBody(p.shell(), c), d = Math.hypot(g.x - me.x, g.z - me.z), b = p.fromBody(p.shell(), { x: c.x * 1.25, y: c.y, z: c.z * 1.25 });
+            const c = run.target(), g = p.fromBody(p.shell(), c), d = Math.hypot(g.x - me.x, g.z - me.z);
             const dodge = f.act === 'swat' && s > 0.5 && s < 1.7 && skill;
             p.look({ x: g.x, y: g.y + 1.2, z: g.z });
             p.keys(dodge ? { moveB: true } : { moveF: d > 2.6 });
-            void b;
             if (!dodge && d < 3.8 && log.t > swingAt) { swingAt = log.t + 0.45; p.swing(false); }
           } else way();
           if (skill && on && f.act === 'buck' && s > 1.0 && s < 1.15 && !air) { p.jump(); air = 1; }

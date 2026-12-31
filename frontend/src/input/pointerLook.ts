@@ -1,37 +1,18 @@
-// pointerLook.ts — DESKTOP mouse-look (replaces drei <PointerLockControls>). drei/three's PLC only
-// rotated while its EXACT canvas was document.pointerLockElement (element-match-fragile, version-drift
-// prone across drei/three bumps) AND is untestable in a headless browser —
-// that combination silently broke mouse-look with no gate to catch it. This is the same
-// look MATH the touch path already uses (applyLook; its LOOK_BASE_SENSITIVITY is verbatim three PLC, so
-// identical feel), driven by raw mouse movementX/Y while ANY pointer lock is held (lenient — robust to
-// whether the canvas or the body holds the lock).
+// pointerLook.ts: the mouse turns the view while the page holds it, whichever element the lock is on, by the same maths as a finger (touchMath.ts).
 import type { Camera } from 'three';
 import { applyLook } from './touchMath.ts';
 
-/**
- * Apply ONE mouse-move delta to a camera (mutates camera.rotation; no DOM access -> unit-testable with a
- * plain {rotation:{x,y}} stub). movementX/Y are the pointer-lock raw deltas (px). Reuses applyLook's pitch
- * clamp + sensitivity scaling so desktop + touch look identically.
- */
-export function applyMouseLook(camera: Pick<Camera, 'rotation'> | null | undefined, movementX: number, movementY: number, sensitivity = 1, inverted = false) {
-  if (!camera || !camera.rotation) return;
+/** One move of the mouse, in pixels. */
+export function applyMouseLook(camera: Pick<Camera, 'rotation'>, movementX: number, movementY: number, sensitivity = 1, inverted = false) {
   const { yaw, pitch } = applyLook(camera.rotation.y, camera.rotation.x, movementX || 0, movementY || 0, sensitivity, inverted);
   camera.rotation.order = 'YXZ';
   camera.rotation.y = yaw;
   camera.rotation.x = pitch;
 }
 
-/**
- * Attach a document `mousemove` listener that calls `turn` with each move while a pointer lock is active. Lenient gate
- * (`document.pointerLockElement` truthy) so it works regardless of which element holds the lock — the free
- * cursor (menus/UI, no lock) never rotates the view.
- * Returns a cleanup fn. (Game-Loop-Isolation: raw event -> camera mutation, never React state.)
- */
+/** Hand `turn` each move of the mouse for as long as it is held. Returns what ends it. */
 export function attachPointerLook(turn: (dx: number, dy: number) => void): () => void {
-  const onMove = (e: MouseEvent) => {
-    if (!document.pointerLockElement) return; // only while locked
-    turn(e.movementX, e.movementY);
-  };
+  const onMove = (e: MouseEvent) => { if (document.pointerLockElement) turn(e.movementX, e.movementY); };
   document.addEventListener('mousemove', onMove);
   return () => document.removeEventListener('mousemove', onMove);
 }

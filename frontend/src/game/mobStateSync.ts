@@ -1,15 +1,5 @@
-// mobStateSync.ts — the ONE definition of what crosses the main-thread <-> AI-worker boundary per mob.
-//
-// WHY THIS EXISTS. The worker is stateless between ticks: every tick, AIWorkerSystem sends each mob's state,
-// the worker returns an update, and AIWorkerSystem stores it on the entity to send next tick. Any field the
-// worker RETURNS but the main thread does not SEND BACK dies between ticks, silently.
-//
-// That had already happened before this file: `wanderRoll` was returned by the worker and stored on the
-// entity, but the payload builder never sent it, so under a seed every re-roll was roll #1 — one
-// heading forever, the very defect mobWander.js was written to remove. And the shoulder charge (QUEUE
-// R1.2) needs four fields of state held across ticks, which would have died the same way. The payload
-// and the merge were two hand-typed lists in AIWorkerSystem.jsx; now they read one.
-//
+// mobStateSync.ts: what crosses between the main thread and the mobs' mind, per mob. The mind keeps nothing between ticks: what it answers with is stored on
+// the entity and sent back at the next, so a field left out here is forgotten every tick.
 import type { Mob } from '../ecs/entity.ts';
 import type { Triple } from '../types/place.ts';
 import type { Heights } from './localPath.ts';
@@ -17,7 +7,7 @@ import type { Attack } from './mobDamage.ts';
 import type { Prey } from './mobPrey.ts';
 
 /** Worker-owned per-mob state: returned by every tick, stored on the entity, and sent back next tick. */
-export const MOB_STATE_FIELDS = [
+const MOB_STATE_FIELDS = [
   'targetX', 'targetZ', 'isMoving', 'lastAttackTime', 'windupUntil', 'moveTimer', 'wanderRoll',
   'prey', // the id of the player it goes for (game/mobPrey.ts)
   'act', 'actPhase', 'actAt', 'actX', 'actZ', 'actHit', 'readyAt', 'tired', 'windupMs', 'rushing', // its move (game/mobBrain.ts)
@@ -134,12 +124,7 @@ export function buildMobPayload(e: Mob, { slow = 1, heightGrid = null, way = nul
 }
 export type MobPayload = ReturnType<typeof buildMobPayload>;
 
-/**
- * Store one worker update on its entity: the moved position and heading, the aggro flag, and every
- * worker-owned state field. Side effects that depend on the OLD value (the aggro growl edge) and on
- * main-thread services (ground snapping) stay with the caller, which runs them around this.
- * `asked` is the reply's `now`: one that was set down elsewhere since then stays where it was put.
- */
+/** Stores the mind's word on its entity. `asked` is the reply's `now`: one set down elsewhere since then stays where it was put. */
 export function applyMobUpdate(entity: Mob, u: MobUpdate, asked = Infinity) {
   if (!((entity.setDownAt ?? -Infinity) >= asked)) {
     entity.position.x = u.x;

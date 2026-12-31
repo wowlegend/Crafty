@@ -20,10 +20,14 @@ export const isBeaten = (e: Pick<Mob, 'beatenUntil'>, now: number): boolean => n
 /** Whether the squad and what flies by itself leave `e` alone: the thread is on it (`held`), or it lies there for the taking. */
 export const isSpared = (e: Pick<Mob, 'id' | 'beatenUntil'>, now: number, held: EntityId | null): boolean => e.id === held || isBeaten(e, now);
 
-/** What of `damage` is dealt to `e`, which is marked beaten here when it would have died. `wanted` is asked only then. */
-export function spared(e: Mob, damage: number, source: DamageSource, now: number, wanted: () => boolean): number {
-  if (isBeaten(e, now)) return isPlayersBlow(source) && now > e.beatenUntil! - BEATEN_MS + SAFE_MS ? damage : 0;
-  if (e.beatenUntil !== undefined || e.health - damage > 0 || !canBind(e) || !(isPlayerSource(source) || source === 'ally') || !wanted()) return damage;
+/** What of `damage` one that lies beaten takes: a blow that is meant for it, once the flurry is over. A friend's is meant unless it only `seeps`. */
+export const onBeaten = (e: Mob, damage: number, source: DamageSource, now: number, seeps = false): number =>
+  ((isPlayersBlow(source) || source === 'friend' && !seeps) && now > e.beatenUntil! - BEATEN_MS + SAFE_MS ? damage : 0);
+
+/** What of `damage` is dealt to `e`, which is marked beaten here when it would have died. `wanted`, whether whoever struck it would have it, is asked only then. */
+export function spared(e: Mob, damage: number, source: DamageSource, now: number, wanted: () => boolean, seeps = false): number {
+  if (isBeaten(e, now)) return onBeaten(e, damage, source, now, seeps);
+  if (e.beatenUntil !== undefined || e.health - damage > 0 || !canBind(e) || !(isPlayerSource(source) || source === 'ally' || source === 'friend') || !wanted()) return damage;
   beaten.at = now;
   e.beatenUntil = now + BEATEN_MS;
   e.staggerUntil = Math.max(e.staggerUntil ?? 0, e.beatenUntil);

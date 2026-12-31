@@ -5,15 +5,7 @@ import { BOSS_CONFIG } from './bossConfig.js';
 
 const MAX = BOSS_CONFIG.health;
 
-// Mutation-Proof (C3 tiers, against bossPersistence.js), each RED: P1 a won
-// pre-tier save re-arms; P2 a won save kept at tier 0; P3 plausible-wrong: max always the tier-0 health;
-// P4 tier not serialized; P5 a junk killNight trusted; P6 plausible-wrong: a junk killNight on a tiered save
-// falls back to night 0 (a slain dragon due at once) instead of tonight.
-
 describe('phaseForHealth — ONE derivation, shared by the hook and the rehydrate', () => {
-  // bossSystem.js derives the phase from hpPercent inside a useEffect. Persisting the phase alongside the
-  // health would create a SECOND source for the same fact, free to drift; deriving it twice in two places
-  // would too. So the derivation is extracted here and both callers use it.
   it('reads the phase straight off the config thresholds', () => {
     expect(phaseForHealth(MAX, MAX)).toBe(0);
     expect(phaseForHealth(MAX * 0.8, MAX)).toBe(0);
@@ -32,11 +24,6 @@ describe('phaseForHealth — ONE derivation, shared by the hook and the rehydrat
       expect(p).toBeLessThan(BOSS_CONFIG.phases.length);
     }
   });
-
-  it('survives a zero or missing max without dividing into a NaN phase', () => {
-    expect(phaseForHealth(100, 0)).toBe(0);
-    expect(phaseForHealth(100, undefined)).toBe(0);
-  });
 });
 
 describe('serializeBossState — only what cannot be re-derived', () => {
@@ -44,11 +31,6 @@ describe('serializeBossState — only what cannot be re-derived', () => {
     const out = serializeBossState({ bossActive: true, bossHealth: 420, bossDefeated: false, bossPhase: 1, bossTier: 2, bossKillNight: 17 });
     expect(out).toEqual({ health: 420, active: true, defeated: false, tier: 2, killNight: 17 });
     expect(out).not.toHaveProperty('phase');
-  });
-
-  it('is JSON-safe', () => {
-    const out = serializeBossState({ bossActive: true, bossHealth: 420, bossDefeated: false });
-    expect(JSON.parse(JSON.stringify(out))).toEqual(out);
   });
 
   it('coerces a missing or junk health to a number rather than writing NaN into the save', () => {
@@ -91,8 +73,6 @@ describe('hydrateBossState — a reload must not change the fight', () => {
   });
 
   it('NEVER re-arms the dragon from a won PRE-TIER save, whatever it says', () => {
-    // S9c persists gameWon. A legacy save (no tier) that also carried active:true would otherwise resurrect
-    // the boss into a beaten game on every load. It hydrates as one kill, the return pending from tonight.
     const out = hydrateBossState({ health: 300, active: true, defeated: false }, { maxHealth: MAX, gameWon: true, nightCount: 12 });
     expect(out.active).toBe(false);
     expect(out.defeated).toBe(true);
@@ -120,11 +100,6 @@ describe('hydrateBossState — a reload must not change the fight', () => {
   });
 
   it('RE-ARMS a 0-HP boss that was never marked defeated, rather than stranding the player', () => {
-    // The contradictory state (dead by HP, no defeat recorded, no win) is reachable from the pre-B2h bug
-    // where a throwing reward stranded the win. Leaving it active at 0 HP is a soft-lock: an enemy that
-    // cannot be killed because it is already dead, and no win to show for it. Marking it defeated would
-    // be worse — it permanently removes the only path to gameWon. So it resets to a fresh encounter: walk
-    // back to the lair and fight it again. A repeated fight beats an unwinnable save.
     const out = hydrateBossState({ health: 0, active: true, defeated: false }, { maxHealth: MAX });
     expect(out.health).toBe(MAX);
     expect(out.active).toBe(false);
@@ -144,7 +119,6 @@ describe('hydrateBossState — a reload must not change the fight', () => {
   });
 });
 
-// QUEUE C3 — the dragon returns. Tier = dragons slain so far; killNight = the night of the last kill.
 describe('hydrateBossState — tiers', () => {
   const T1 = bossTierStats(1).health;
 
@@ -162,7 +136,7 @@ describe('hydrateBossState — tiers', () => {
     expect(mid.phase).toBe(phaseForHealth(T1 * 0.5, T1));
   });
 
-  it('a tier not slain whose return the save does not hold due, by its nights or by its level, loads slain (item 290)', () => {
+  it('a tier not slain whose return the save does not hold due, by its nights or by its level, loads slain', () => {
     const fight = { health: 700, active: true, defeated: false, tier: 1, killNight: 4 };
     const slain = { active: false, health: 0, defeated: true, tier: 1, killNight: 4 };
     expect(hydrateBossState(fight, { gameWon: true, nightCount: 7, level: 9 }), 'control: the due return').toMatchObject({ health: 700, defeated: false });

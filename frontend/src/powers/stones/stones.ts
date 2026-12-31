@@ -24,7 +24,7 @@ import { floorAt } from '../spells.ts';
 import { show } from '../stage.ts';
 import { sound } from '../weight.ts';
 import type { Point } from '../../types/place.ts';
-import { aheadOf, meant, placesFor, type Ground } from './rules.ts';
+import { aheadOf, meant, placesFor, standAt, type Ground } from './rules.ts';
 
 export const RISE_MS = 1150, EACH_MS = 190, SINK_MS = 700, TAKE_MS = 900;
 /** A hostile this near sends them down, and none may be this near as they come. */
@@ -63,7 +63,7 @@ const ground: Ground = {
 };
 
 /** Something of a mission's or the road's is there to press. The pup is always about, and is no reason to wait. */
-const hasOffer = () => { const o = GameMethods.mission?.offer(); return !!o && o !== 'act.pat' && o !== 'act.climb'; };
+const hasOffer = () => { const o = GameMethods.mission?.offer(); return !!o && o !== 'act.pat' && o !== 'act.climb' && o !== 'act.stroke'; };
 /** In a mission's place while it goes on, and in its hall even when it is done. */
 function onMission(p: Point): boolean {
   const s = S(), id = s.missionHere;
@@ -91,9 +91,8 @@ function rise(p: Point, anywhere: boolean, mps: number): boolean {
   const at = placesFor(soles, eye.dir, ground, anywhere, anywhere ? undefined : aheadOf(mps));
   if (!at) return false;
   const now = worldNow();
-  // Two that are left stand on either side of the middle.
-  const from = offer.length === 1 ? 1 : 0;
-  standing.stones = offer.slice(0, 3).map((c, i) => ({ ...at[i + from], c, stir: stirOf(runeBook, c, level), had: (runeBook.owned as Record<string, number | undefined>)[c] ?? 0 }));
+  const places = standAt(at, offer.length);
+  standing.stones = offer.slice(0, 3).map((c, i) => ({ ...places[i], c, stir: stirOf(runeBook, c, level), had: (runeBook.owned as Record<string, number | undefined>)[c] ?? 0 }));
   standing.from = now;
   standing.sinks = 0;
   standing.taken = -1;

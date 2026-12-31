@@ -2,16 +2,8 @@
 /**
  * PROD SMOKE — load the artifact that actually ships.
  *
- * THE GAP THIS CLOSES. Every harness in this repo drives `vite` (the DEV server). `npm run build` runs in
- * CI and bundle-budget asserts the output's BYTES, but nothing has ever LOADED it. Vercel auto-deploys
- * that bundle on every push to main. So the coverage was: 100% of visual/e2e testing against a build that
- * never ships, and 0% against the one that does.
- *
- * Not hypothetical. Dev-only components behind `import.meta.env.DEV` cannot exist in production, so a
- * harness on the dev server can test surfaces that ship to nobody. And the failure class this repo keeps
- * shipping is precisely "compiles, gates green, never RUNS": four in one day on 2026-08-05. A production
- * bundle can be byte-perfect and still fail to boot — a DEV-only import tree-shaken to nothing, a
- * `import.meta.env` branch that only existed in dev, a minifier mangling a name something reflects on.
+ * The play specs run on a build with the test bridge in it and the probes on the dev server, so this is the one check that loads the bundle players
+ * get. One can compile and still not boot: an import dropped as dev-only, a branch on `import.meta.env`, a name the minifier changed.
  *
  * DELIBERATELY A SMOKE TEST, NOT A VISUAL GATE. It asks questions the build cannot answer: does it boot, does it log an error, does the card take
  * every shader the game gives it at the sea and draw the ground, the water and the sky with them (cardVerdict), does a setting last, and does the
@@ -169,11 +161,7 @@ if (import.meta.main) {
     if (await page.getByTestId('no-card').count()) errors.push('the page says that it has no card to draw with');
     console.log(`prod-smoke: booted, the page gave ${frames} frames in 4s`);
 
-    // SETTINGS PERSISTENCE — a PRODUCTION-ONLY defect, which is why it belongs here and nowhere else.
-    // `initSettingsPersistence` used to be the last statement of the DEV-only test-bridge effect, behind
-    // `if (!import.meta.env.DEV) return;`. So in the build Vercel ships, settings never hydrated and never
-    // persisted — while the dev server and the e2e suite both run with DEV true and
-    // saw it working. No unit test can see this: the difference IS the build.
+    // A setting lasts. The dev server and the e2e build have code of their own beside it, so only this build can say.
     const persistence = await page.evaluate(async () => {
       const KEY = 'crafty_settings';
       if (typeof window.useGameStore !== 'function') return { ok: false, why: 'no window.useGameStore in the prod bundle' };
@@ -271,7 +259,7 @@ if (import.meta.main) {
     console.error(`\n✖ prod-smoke: the PRODUCTION bundle failed to run cleanly (${errors.length} problem(s))\n`);
     for (const e of errors) console.error(`  • ${e}`);
     console.error(
-      '\n  This is the artifact Vercel deploys on every push. `npm run build` passing means it COMPILED;\n' +
+      '\n  This is the bundle players get. `npm run build` passing means it COMPILED;\n' +
         '  this is the only check that it RUNS. Reproduce locally with:\n' +
         '    npm run build && npx vite preview --port 4180 --strictPort\n'
     );
