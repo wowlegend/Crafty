@@ -2,7 +2,7 @@
 three hoops and two tassets, sabatons, and a heater shield with a boss."""
 from _armour import *  # noqa: F403
 
-IRON, DARK, EDGE, LEATHER, BRASS, LINING, FIELD, HIDE = '#9FA6AC', '#5E6266', '#C4CACD', '#5A3E2C', '#B08A4E', '#3A2E28', '#7A2F2A', '#85644A'
+IRON, DARK, EDGE, LEATHER, BRASS, LINING, FIELD, HIDE = '#9FA6AC', '#5E6266', '#C4CACD', '#5A3E2C', '#B08A4E', '#3A2E28', '#7A2F2A', '#9A7656'
 
 
 def make():
@@ -106,7 +106,7 @@ def make():
         b.add(ell(k + V(sg * 0.066, -0.004, -0.014), (0.010, 0.034, 0.038), rot(0, sg * 12, 0)), EDGE, {'shin' + sd: 0.6, 'thigh' + sd: 0.4}, 0.003)
 
     # --- The shield: a heater, its field painted in what is left of a red --------------------------------------------------
-    s = S.shell('shield', 0.0046, 1500, follow=0, edge=0.0018)
+    s = S.shell('shield', 0.0040, 3200, follow=0, edge=0.0018)
     u = np.linspace(0, 1, 11)[1:]
     side = [(0.205 * np.cos(v * np.pi / 2) ** 0.72, 0.06 - 0.36 * v ** 1.05) for v in u]
     line = [(-0.205, 0.215), (-0.10, 0.235), (0, 0.245), (0.10, 0.235), (0.205, 0.215), (0.207, 0.06), *side, *[(-x, y_) for x, y_ in side[-2::-1]], (-0.207, 0.06)]

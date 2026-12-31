@@ -3,7 +3,7 @@ gem in a silver frame, shoulders with crystals standing on them, and a tall shie
 from _armour import *  # noqa: F403
 from form_golem import crystal
 
-STEEL, NIGHT, SILVER, GEM, GEM2, PALE, LINING, HIDE, STRAP = '#46587C', '#2A3550', '#D9E3EC', '#7CC4EE', '#4E9BD8', '#CDEBFA', '#262B3A', '#4C5B80', '#86674C'
+STEEL, NIGHT, SILVER, GEM, GEM2, PALE, LINING, HIDE, STRAP = '#46587C', '#2A3550', '#D9E3EC', '#7CC4EE', '#4E9BD8', '#CDEBFA', '#262B3A', '#7484AE', '#94735A'
 
 
 def make():
@@ -119,7 +119,7 @@ def make():
     b.within((-0.36, -0.02, -0.16), (0.36, knee + 0.12, 0.27))
 
     # --- The shield --------------------------------------------------------------------------------------------------
-    s = S.shell('shield', 0.0046, 2600, follow=0, edge=0.0018)
+    s = S.shell('shield', 0.0040, 4400, follow=0, edge=0.0018)
     shape = face([(0, 0.335), (0.075, 0.270), (0.205, 0.255), (0.190, 0.080), (0.215, -0.030), (0.120, -0.235), (0, -0.385), (-0.120, -0.235), (-0.215, -0.030), (-0.190, 0.080), (-0.205, 0.255), (-0.075, 0.270)])
     bow = 0.055
     s.add(board(shape, bow, 0.0070), NIGHT, 'shield', 0)

@@ -236,12 +236,12 @@ def on_board(u, bow, bend=0.0, out=0.0, at=SHIELD):
 
 def lining(s, outline, bow, colour, bend=0.0, inset=0.030):
     """What the one who holds a shield sees of it all day: leather over wool, sewn down in diamonds."""
-    at, slab = SHIELD - V(0.0110, 0, 0), board(outline, bow, 0.0038, at=SHIELD - V(0.0110, 0, 0), grow=-inset, bend=bend)
+    at, slab = SHIELD - V(0.0095, 0, 0), board(outline, bow, 0.0030, at=SHIELD - V(0.0095, 0, 0), grow=-inset, bend=bend)
 
     def sewn(p):
         x, y = -(p[:, 2] - at[2]), p[:, 1] - at[1]
         a, b = np.abs(np.sin((x + y) * np.pi / 0.062)), np.abs(np.sin((x - y) * np.pi / 0.062))
-        return slab(p) - 0.0042 * np.minimum(a, b) ** 0.55 + 0.0012
+        return slab(p) - 0.0020 * np.minimum(a, b) ** 0.5 + 0.0010
     s.add(Prim(sewn, SHIELD, 0.45), colour, 'shield', 0.0008)  # noqa: F405
 
 
