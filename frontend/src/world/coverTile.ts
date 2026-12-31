@@ -1,6 +1,7 @@
 // A chunk's ground-cover tile: what the grass shader needs to know of each column (render/coverMap.ts puts the loaded
 // chunks' tiles side by side in four small textures, and every blade reads them where it stands). Built in the terrain
 // worker with the chunk's mesh, so an edit regrows its grass as generation grew it. Pure.
+import { lawAt } from './law.ts';
 import { CHUNK_AREA, CHUNK_SIZE, columnIndex, voxelIndex } from './chunkLayout.ts';
 import { APRON, SPAN, groundHeight } from './smoothMesher.ts';
 import { isGround, type Columns } from './smoothChunk.ts';
@@ -122,7 +123,7 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
       const bog = columns.top[c] === DIRT ? shares[BIOME_ID.swamp] : 0;
       // The beach band is sand under any climate: marram stands on it, thinner toward the water.
       // So is all the sand of the pirate sea's islands and its cove, however high it lies.
-      const shore = columns.top[c] === SAND && seaKeepsWhole(noise2D, wx, wz, landAt) ? 1 : (1 - smoothstep(SEA_LEVEL + 1.8, SEA_LEVEL + 4.5, h)) * (1 - bog);
+      const shore = columns.top[c] === SAND && seaKeepsWhole(noise2D, wx, wz, landAt) ? 1 : (1 - smoothstep(SEA_LEVEL + 1.8, SEA_LEVEL + 4.5, h)) * (1 - bog) * (lawAt(noise2D) === 'winter' && h > SEA_LEVEL ? 0 : 1);
       const g = driftGrass(blendGrass(shares, shore, grass), noise2D, wx, wz);
       tip[o + 3] = byte(g.dry);
       root[o + 3] = byte(g.clump);
