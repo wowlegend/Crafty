@@ -1,0 +1,11 @@
+ok   title (4 s played in 15 s) {} {"steps":114,"films":1}
+ok   first fight (39 s played in 34 s) {"weapon":"Militia Sword","dug":0} {"steps":1191,"swings":21,"casts":11,"dodges":4,"roars":1,"metres":237}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (81 s played in 27 s) {"level":3,"coins":65,"at":"12","left":16} {"steps":635,"metres":70}
+       131s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 9 s) {"stone":15,"bought":"goods:chest","weapon":"Militia Sword"} {"steps":308,"metres":32}
