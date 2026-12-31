@@ -97,6 +97,35 @@ export function stoneFace(c: Carved): Worn {
   };
 }
 
+/** What the king of the road is told each frame (missions/lanterns/volley.ts): how often he has cracked, how far he has drawn breath and how lately he was hurt, 0 to 1. */
+export interface KingTold { broken: number; breath: number; hurt: number; now: number; dt: number; /** The ground under him, from his own middle. */ floor: number }
+/** At which crack each piece of his face falls: the brow and the chin first, and the eyes last. */
+const FALLS_AT = [2, 2, 1, 3, 3, 3, 1, 2, 1];
+/** The same king, `tall` metres of him, in the air: at each crack a third of his face goes, and the light behind it shows. */
+export function kingFace(c: Carved, tall: number) {
+  const root = new THREE.Group(), k = tall / 0.80, pieces = Object.keys(c.at).filter((n) => n.startsWith('mask-')).map((n, i) => ({ mesh: thing(c, n), at: c.at[n]!, i, fell: 0 }));
+  const eyes = thing(c, 'eyes'), light = partsOf(c, 'eyes')[0], paint = partsOf(c, 'mask-0')[0];
+  root.add(eyes, ...pieces.map((p) => p.mesh));
+  return {
+    root,
+    step({ broken, breath, hurt, now, dt, floor }: KingTold) {
+      const shakes = hurt * hurt * 0.16, draws = breath * breath;
+      for (const p of pieces) {
+        const { mesh, at: [x, y, own], i } = p, goes = broken >= FALLS_AT[i % FALLS_AT.length]!;
+        p.fell = goes ? p.fell + dt : 0;
+        const f = p.fell, way = Math.sin(i * 7.3), drop = Math.max(floor + 0.2 - y * k, -9.8 * 0.5 * f * f + 1.6 * f), apart = 1 + 0.05 * draws + 0.02 * Math.sin(now / 900 + i) + 0.10 * hurt;
+        mesh.position.set(x * k * apart + way * 1.8 * Math.min(f, 1.2) + shakes * Math.sin(now / 17 + i), y * k * apart + drop + 0.05 * Math.sin(now / 760 + i * 1.3), own * k + (f ? 1.4 * Math.min(f, 1.2) : 0.25 * draws));
+        mesh.rotation.set(-1.7 * Math.min(f, 0.9), way * 1.2 * Math.min(f, 0.9), Math.sin(i * 5.7) * Math.min(f, 0.9));
+        mesh.scale.setScalar(k * Math.max(0.001, 1 - Math.max(0, f - 2.2) * 1.4)); mesh.visible = f < 2.9;
+      }
+      const burns = broken >= 3 ? 0 : 0.75 + 0.2 * Math.sin(now / 240) + 1.3 * draws + 1.2 * hurt;
+      eyes.scale.setScalar(k * (1 + 0.06 * draws)); eyes.visible = burns > 0;
+      if (light?.kind === 'glow') light.material.color.setScalar(HELD_GLOW.glow * burns);
+      if (paint?.kind === 'paint') paint.material.emissiveIntensity = HELD_GLOW.emissive * (0.12 + 1.1 * burns);
+    },
+  };
+}
+
 /** Clods that go round its feet, roots and all; and while it is under, the ground thrown up over it, coming. */
 export function earth(c: Carved): Worn {
   const ROUND = 12, HEAP = 12, N = ROUND + HEAP, kinds = [0, 1, 2].map((i) => many(c, `clod-${i}`, N / 3)), root = new THREE.Group();

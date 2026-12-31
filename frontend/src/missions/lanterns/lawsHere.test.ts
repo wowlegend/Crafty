@@ -27,8 +27,7 @@ describe('the laws on an island', () => {
   });
   it('a fire seed is shown on the ground before it takes those who stand there', () => {
     const l = make(), near = foe(1), far = foe(9); up = [near, far];
-    l.fell(['burst'], foe(0)); expect(hazards).toHaveLength(1); l.tick(['burst'], true); expect(GameMethods.damageMob).not.toHaveBeenCalled();
-    t += BURST.ms + 1; l.tick(['burst'], true);
+    l.fell(['burst'], foe(0)); expect(hazards).toHaveLength(1);     l.land(); expect(GameMethods.damageMob).not.toHaveBeenCalled(); t += BURST.ms + 1; l.land();
     expect(vi.mocked(GameMethods.damageMob!).mock.calls.map((c) => c[0])).toEqual([near.id]);
   });
   it('lightning marks where a player stands, and not before a trial has begun', () => {

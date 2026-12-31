@@ -7,7 +7,6 @@ import { CylinderCollider, RigidBody, TrimeshCollider, useRapier } from '@react-
 import { useGameStore } from '../../store/useGameStore.tsx';
 import { worldDelta, worldNow } from '../../game/worldClock.ts';
 import { aloftTrees, type CarriedTree } from '../../render/trees/carriedTrees.ts';
-import { PaintedTexture } from '../../render/paintedTexture.ts';
 import { PooledLight } from '../../render/lightPool.tsx';
 import { surface, surfacesHere } from '../../render/surface.ts';
 import { t } from '../../i18n/i18n.ts';
@@ -17,30 +16,17 @@ import { spare } from '../../utils/turns.ts';
 import { siteYaw, toWorld } from '../sites.ts';
 import { column as shaftShape, pillar } from '../pillar.ts';
 import { Powers } from '../rift/scene.tsx';
-import { DRESS, grassOf, groundOf, lampStrings, lanternShapes, rockOf, shardsOf, solidOf, type Span, treesOf } from './look.ts';
+import { King, StormBells } from './TrialViews.tsx';
+import { drawn, kit, light, once, pulse } from './glow.ts';
+import { bellAt, BELLS } from './bells.ts';
+import { DRESS, grassOf, groundOf, lampStrings, rockOf, shardsOf, solidOf, type Span, treesOf } from './look.ts';
 import type { RoadRun, Way } from './run.ts';
 import type { Singer } from './trials.ts';
 import { legsOf, ONCE, SONG, type Isle } from './rules.ts';
 import { groundAt, LAMP_AT, singerAt } from './shape.ts';
 
 interface RunProps { run: RoadRun }
-const once = <T,>(make: () => T) => { let made: T | undefined; return () => (made ??= make()); };
 const GLOW = '#FFB84A', SINGS = ['#FF7A5A', '#FFD25A', '#7FE08A', '#7FB8FF'] as const;
-
-export const drawn = (w: number, h: number, paint: (c: CanvasRenderingContext2D) => void) => { const map = new PaintedTexture(w, h); if (map.ctx) paint(map.ctx); map.take(); map.anisotropy = 4; return map; };
-const soft = (inner: number) => drawn(128, 128, (c) => {
-  const g = c.createRadialGradient(64, 64, 0, 64, 64, 63);
-  if (inner) { g.addColorStop(0, 'rgba(255,255,255,0.12)'); g.addColorStop(inner * 0.9, 'rgba(255,255,255,0.22)'); g.addColorStop(inner, 'rgba(255,255,255,1)'); }
-  else { g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.35, 'rgba(255,255,255,0.35)'); }
-  g.addColorStop(1, 'rgba(255,255,255,0)');
-  c.fillStyle = g; c.fillRect(0, 0, 128, 128);
-});
-const light = (map: THREE.Texture | null, more: THREE.MeshBasicMaterialParameters = {}) => new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false, ...more });
-export const kit = once(() => ({
-  ...lanternShapes(), halo: soft(0), ring: soft(0.9),
-  wood: new THREE.MeshStandardMaterial({ color: '#4A2F1E', roughness: 0.7 }), brass: new THREE.MeshStandardMaterial({ color: '#D9A441', roughness: 0.35, metalness: 0.7, emissive: '#6B4310' }),
-}));
-const pulse = (now: number, ms: number, k = 0) => 0.5 + 0.5 * Math.sin((now / ms) * Math.PI * 2 + k);
 
 /** A paper lantern `size` metres tall; `burns` says how brightly, 0 to 1. */
 export function Lantern({ size, burns, tint = GLOW, paper: hue = '#C8452F', handle = false }: { size: number; burns: () => number; tint?: string; paper?: string; handle?: boolean }) {
@@ -147,6 +133,7 @@ function Solid({ run }: RunProps) {
     <RigidBody key={here.key} type="fixed" colliders={false} position={[here.mid.x, here.mid.h, here.mid.z]}>
       <TrimeshCollider args={args} />
       {[-2.1, 2.1].map((x) => <CylinderCollider key={x} args={[4, 0.24]} position={[LAMP_AT.x + x, top + 4, LAMP_AT.z]} />)}
+      {here.isle.trial === 'bells' && Array.from({ length: BELLS.many }, (_, i) => { const p = bellAt(i); return <CylinderCollider key={i} args={[1.5, 0.8]} position={[p.x, (groundAt(here.isle, p.x, p.z) ?? 0) + 1.5, p.z]} />; })}
       {here.isle.trial === 'song' && Array.from({ length: SONG.stones }, (_, i) => { const p = singerAt(i, SONG.stones); return <CylinderCollider key={i} args={[1.2, 0.55]} position={[p.x, (groundAt(here.isle, p.x, p.z) ?? 0) + 1.2, p.z]} />; })}
     </RigidBody>
   );
@@ -329,5 +316,5 @@ export function RoadFar({ run }: RunProps) {
 }
 /** What is there only for whoever is on the road. */
 export function RoadScene({ run }: RunProps) {
-  return <><Powers run={run} /><Ways run={run} /><Rings run={run} /><Singers run={run} /></>;
+  return <><Powers run={run} /><Ways run={run} /><Rings run={run} /><Singers run={run} /><StormBells run={run} /><King run={run} /></>;
 }

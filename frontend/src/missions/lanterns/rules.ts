@@ -24,8 +24,9 @@ export const flightOf = (road: number) => Math.floor(road / FLIGHTS);
 export const lampNo = (run: { readonly day: number; readonly at: number }) => legsOf(run.day) * (LAST + 1) + run.at;
 export const LANDS = ['meadow', 'snow', 'ember', 'autumn', 'crystal'] as const;
 export type Land = (typeof LANDS)[number];
-/** crowd: beat who comes. duel: beat one great one. light: stay in a light that walks. thief: catch what runs. song: play back what the stones sing. */
-export const TRIALS = ['crowd', 'duel', 'light', 'thief', 'song'] as const;
+/** crowd: beat who comes. duel: beat one great one. light: stay in a light that walks. thief: catch what runs. song: play back what the stones sing.
+ *  bells: have the storm ring them. volley: strike a stone king's fire back at him. */
+export const TRIALS = ['crowd', 'duel', 'light', 'thief', 'song', 'bells', 'volley'] as const;
 export type Trial = (typeof TRIALS)[number] | 'lord';
 /** The two that are no fight. They never wait side by side: whoever came to fight found a fork with nothing on it for them. */
 const QUIET: readonly Trial[] = ['light', 'song'];

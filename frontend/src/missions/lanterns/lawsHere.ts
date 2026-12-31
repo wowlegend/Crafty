@@ -24,15 +24,15 @@ interface Deps {
   sound(name: VoiceName, p: Point, rate?: number, reach?: number): void;
 }
 const far = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
-interface Due extends Point { readonly at: number; readonly s: Strike; readonly bolt: boolean }
+interface Due extends Point { readonly at: number; readonly s: Strike; readonly bolt: boolean; readonly then?: (() => void) | undefined }
 
 export function makeLawsHere({ now, getState, foes, feet, ground, rises, sound }: Deps) {
   let struck: Due[] = [], fallen: { type: string; at: Point; due: number; health: number }[] = [], boltAt = 0, turn = 0, hurtAt: number | null = null, lost = 0;
   const again = new Set<Mob['id']>(), felt = new Map<Mob['id'], { health: number; at: number }>();
   /** A ring on the ground, and what stands in it when it closes is hurt: a player by the hazard (game/mobHazards.ts), a monster by this. */
-  function marks(p: Point, s: Strike, bolt: boolean) {
+  function marks(p: Point, s: Strike, bolt: boolean, then?: () => void) {
     if (!castHazard({ kind: 'slam', x: p.x, y: p.y, z: p.z, r: s.r, warnMs: s.ms, damage: Math.round(getState().maxHealth * s.player) })) return;
-    struck.push({ x: p.x, y: p.y, z: p.z, at: now() + s.ms, s, bolt });
+    struck.push({ x: p.x, y: p.y, z: p.z, at: now() + s.ms, s, bolt, then });
   }
   function lands(d: Due) {
     if (d.bolt) { lightning({ x: d.x, y: d.y + 26, z: d.z }, d, 2.2, 340); sound('zap', d, 0.7, 70); } else { show('nova', 420, { x: d.x, y: d.y + 0.2, z: d.z, r: d.s.r }); sound('riftFall', d, 1.5, 50); }
@@ -41,6 +41,7 @@ export function makeLawsHere({ now, getState, foes, feet, ground, rises, sound }
       GameMethods.damageMob?.(e.id, Math.ceil(e.maxHealth * (e.missionBoss ? 0.05 : d.s.foe)), d.bolt ? 'lightning' : 'fireball', 'player-dot');
       if (e.health > 0 && !e.missionBoss) stagger(e, 600);
     }
+    d.then?.();
   }
   return {
     clear() { struck = []; fallen = []; boltAt = 0; again.clear(); felt.clear(); },
@@ -52,10 +53,16 @@ export function makeLawsHere({ now, getState, foes, feet, ground, rises, sound }
         boltAt ||= t + BOLT.everyMs;
         if (t > boltAt && all.length) { boltAt = t + BOLT.everyMs / Math.sqrt(all.length); marks(all[turn++ % all.length]!, BOLT, true); }
       }
-      for (const d of struck.filter((o) => o.at <= t)) lands(d);
-      struck = struck.filter((o) => o.at > t);
       for (const f of fallen.filter((o) => o.due <= t)) { const id = rises(f, f.at, f.health); if (id !== null) { again.add(id); show('nova', 500, { ...f.at, r: 2 }); sound('riftRise', f.at, 1.7, 40); } }
       fallen = fallen.filter((o) => o.due > t);
+    },
+    marks,
+    /** Every frame, the leader's: a ring that has closed is struck then, and not at the next look at it. */
+    land() {
+      const t = now(), all = struck.filter((o) => o.at <= t);
+      if (!all.length) return;
+      struck = struck.filter((o) => o.at > t);
+      for (const d of all) lands(d);
     },
     /** Somebody is still to get up. */
     owed: () => fallen.length > 0,
