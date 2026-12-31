@@ -1,0 +1,10 @@
+brave 159.0.8154.59 gives {"webgpu":"apple","webgl":"ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Unspecified Version)","largest":16384,"cores":3,"memory":8,"storage":"2048 MB","worker":true,"sound":48000,"clock":0.1,"canvas":"made up a little","agent":"Chrome/159.0.0.0 Safari/537.36"}
+ok   title (4 s played in 15 s) {} {"steps":110,"films":1}
+  ... first fight, 45 s: 807 steps, {"at":[24.4,56,12.7],"health":"210/210","alive":true,"level":3,"coins":48,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["moss_brute 8.6 m"],"panel":[]}
+ok   first fight (33 s played in 58 s) {"weapon":"Watchman's Pike","dug":0} {"steps":1002,"swings":18,"casts":10,"dodges":1,"roars":1,"metres":215}
+ok   first errand (68 s played in 8 s) {"level":4,"coins":69,"at":"12","left":16} {"steps":237,"metres":63}
+       138s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (6 s played in 6 s) {"stone":15,"bought":"goods:chest","weapon":"Watchman's Pike"} {"steps":196,"metres":31}
+ok   save and reload (20 s played in 28 s) {"moved":0} {}
+
+robot (keys, dice 1): 5 of 5 legs, 2 min of play in 1.9 min
