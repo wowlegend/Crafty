@@ -22,7 +22,7 @@ const signOf = (law: Land | null, been: number) => drawn(690, 450, (c) => {
   c.strokeStyle = law ? SHINES[law] : SHINES.home; c.lineWidth = 9; c.strokeRect(14, 14, 662, 422);
   c.textAlign = 'center';
   const line = (text: string, y: number, px: number, color: string) => { let s = px; do { c.font = `600 ${s}px Grenze, "XiaoWei Core", "XiaoWei Rest", "Songti SC", serif`; s -= 4; } while (c.measureText(text).width > 610 && s > 24); c.fillStyle = color; c.fillText(text, 345, y); };
-  if (!law) { line(t('lanterns.wayhome'), 260, 130, '#FFF3DC'); return; }
+  if (!law) { line(t('lanterns.wayhome'), 215, 130, '#FFF3DC'); line(t('lawland.turn'), 366, 62, '#B9C0EA'); return; }
   line(t(`law.${law}`), 170, 108, '#F4F1FF');
   // One light for each land, and those they have seen burn.
   for (let i = 0; i < LANDS.length; i++) { c.beginPath(); c.arc(345 + (i - (LANDS.length - 1) / 2) * 46, 246, 13, 0, Math.PI * 2); c.fillStyle = i < been ? '#FFC765' : 'rgba(200,205,240,0.22)'; c.fill(); }

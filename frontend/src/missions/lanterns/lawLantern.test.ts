@@ -34,6 +34,11 @@ describe('the pale lantern', () => {
     s.travelGear = { lands: [first] };
     expect(lantern().next()).not.toBe(first);
   });
+  it('flies home from a land, and struck there, on to each of the others', () => {
+    story.away = 'winter';
+    const l = lantern(), saw = LANDS.map(() => { const n = l.next(); l.swing({ x: LAW_POST.x, y: 11, z: LAW_POST.z + 1.5 }, { x: 0, y: 0, z: -1 }); return n; });
+    expect([saw[0], new Set(saw).size, saw.includes('winter'), l.next()]).toEqual([null, LANDS.length, false, null]);
+  });
   it('lets them down again, and says why, with no room for the land or friends come meanwhile', () => {
     for (const [what, says] of [['room', 'save.failed'], ['friends', 'lawland.friends']] as const) {
       const l = lantern();
