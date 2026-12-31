@@ -13,7 +13,7 @@ import { landBeforeMissions } from '../world/heightAt.js';
 import { stampHomeAnchor, stampHub } from '../world/homeAnchor.js';
 import { withRingAhead } from '../world/ringSpot.ts';
 import { makeWorldNoise, vegRandom } from '../world/worldNoise.js';
-import { FIRST_WORLD_SEED } from '../world/worldSeed.ts';
+import { CARVED, FIRST_WORLD_SEED } from '../world/worldSeed.ts';
 import { missionSites } from '../missions/sites.js';
 import { missionRooms, otherRooms } from '../missions/stamp.ts';
 import { plantCacti } from '../world/cactusSpots.ts';
@@ -31,6 +31,7 @@ function markOf(seed: number, lists: string): string {
   const add = (v: number) => { h = Math.imul(h ^ v, 0x01000193); h ^= h >>> 15; };
   const { noise2D } = makeWorldNoise(seed);
 
+  add(Math.floor(seed / CARVED)); // what a seed says beside its land: a page that does not know it takes the world for another (worldSeed.ts)
   for (const [name, id] of Object.entries(BLOCK_ID)) { for (const c of name) add(c.charCodeAt(0)); add(id); }
   for (const [far, step] of GRIDS) {
     for (let x = -far; x <= far; x += step) {
