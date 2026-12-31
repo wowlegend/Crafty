@@ -28,7 +28,7 @@ import { type Asks, type Might, NEAR_M, NOVICE, mightOf, strangersMight, strange
 import { asByDay, scaledStats } from './encounters.ts';
 import { LEND_WAVE, LEND_NOTICE, lendsRoar, lendPatch } from './hearthLend.ts';
 import { buildAnchor } from './buildMemory.ts';
-import { AWAY_SHARE, FAR_NOTICE, FLAME_REACH_M, DOUSED_NOTICE, flameStep, flameShown, GUARDS_M, heldOff, wallsAt } from './hearthFlame.ts';
+import { AWAY_SHARE, FAR_NOTICE, FAR_NOTICE_ALL, FLAME_REACH_M, DOUSED_NOTICE, flameStep, flameShown, GUARDS_M, heldOff, wallsAt } from './hearthFlame.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { wayToFire } from '../world/villageWays.js';
 import { simStream } from '../game/simRandom.ts';
@@ -414,7 +414,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
     const next = flameShown(flame);
     if (next === shown) return;
     setState({ hearthFlame: next });
-    if (away && next > 0) { const vars = { n: Math.round(next * 4) }; s.addNotification?.(FAR_NOTICE, 'danger', { vars }); }
+    if (away && next > 0) { const vars = { n: Math.round(next * 4) }; s.addNotification?.(FAR_NOTICE, 'danger', { vars }); net.tell?.(FAR_NOTICE_ALL, 'danger'); }
     if (next === 0) { s.addNotification?.(DOUSED_NOTICE, 'warning'); net.tell?.(DOUSED_NOTICE, 'warning'); }
   };
 
