@@ -1,0 +1,12 @@
+ok   title (7 s played in 15 s) {} {"steps":220,"films":1}
+ok   first fight (29 s played in 35 s) {"weapon":"Worldbreaker","dug":0} {"steps":871,"swings":21,"casts":6,"dodges":3,"roars":1,"jumps":1,"metres":162}
+ok   first errand (71 s played in 7 s) {"level":4,"coins":68,"at":"9","left":14} {"steps":328,"swings":3,"heavies":1,"metres":61}
+       112s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 5 s) {"stone":15,"bought":"goods:chest","weapon":"Worldbreaker"} {"steps":210,"metres":40}
+ok   works (22 s played in 12 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":3,"broken":3} {"steps":653,"metres":32}
+ok   watchtower (12 s played in 8 s) {"metres":116,"seconds":4.7,"health":280} {"steps":358,"metres":162}
+  ... powers, 45 s: 6461 steps, {"at":[0.8,53,4],"health":"280/280","alive":true,"level":4,"coins":73,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   powers (1331 s played in 82 s) {"casts":2,"lit":2,"blows":0,"grown":1,"greats":1,"burst":2,"felled":1} {"steps":3980,"casts":2,"metres":159}
+       1525s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys, dice 1): 7 of 7 legs, 25 min of play in 2.7 min
