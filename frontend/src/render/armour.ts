@@ -106,7 +106,7 @@ export interface Dressed {
   look: string;
   /** The hero without what the armour covers. */
   geometry: THREE.BufferGeometry;
-  plates: { geometry: THREE.BufferGeometry; skeleton: THREE.Skeleton; like: THREE.MeshStandardMaterial; /** Whose pictures these are (nearPictures.ts). */ of: GLTF }[];
+  plates: { geometry: THREE.BufferGeometry; skeleton: THREE.Skeleton; like: THREE.MeshStandardMaterial; /** Whose pictures these are (nearPictures.ts). */ of: GLTF; /** It is the shield, which one's own eyes see as well. */ held: boolean }[];
   shield: Shield | null;
   dispose(): void;
 }
@@ -114,8 +114,8 @@ export interface Dressed {
 /** What of a hero (heroBody.tsx) the armour asks and sets. */
 export interface Wearer { id: HeroId; root: THREE.Object3D; geometry: THREE.BufferGeometry; far: boolean; flash: number; light: number; worn: Dressed | null }
 
-/** `hero` in what `look` says (game/armour.ts), once its suits are here. One that would not come is left off. */
-export async function dress(hero: Pick<Wearer, 'root' | 'geometry' | 'id'>, look: string): Promise<Dressed> {
+/** `hero` in what `look` says (game/armour.ts), once its suits are here. One that would not come is left off. `own`: the player's, whose shield is drawn by itself. */
+export async function dress(hero: Pick<Wearer, 'root' | 'geometry' | 'id'>, look: string, own = false): Promise<Dressed> {
   const suits = await Promise.all([...suitsOf(look)].map(async ([letter, slots]) => ({ slots, model: await loadCharacterModel(MODELS[SUITS[letter]]) })));
   const out: Dressed['plates'] = [], covered: number[][] = [];
   let shield: Shield | null = null;
@@ -124,7 +124,8 @@ export async function dress(hero: Pick<Wearer, 'root' | 'geometry' | 'id'>, look
     const skin = skinOf(model.gltf), hides = (model.gltf.scene.userData.hides as Hides | undefined)?.[hero.id];
     if (slots.includes('offhand')) shield = new Shield(hero.root);
     const bones = skin.skeleton.bones.map((b) => (b.name === 'shield' ? shield?.bone : hero.root.getObjectByName(b.name)) as THREE.Bone ?? hero.root as THREE.Bone);
-    out.push({ geometry: plates(skin, slots), skeleton: new THREE.Skeleton(bones, skin.skeleton.boneInverses), like: skin.material, of: model.gltf });
+    const parts: readonly (readonly ArmourSlot[])[] = own ? [slots.filter((s) => s !== 'offhand'), slots.filter((s) => s === 'offhand')].filter((p) => p.length) : [slots];
+    for (const part of parts) out.push({ geometry: plates(skin, part), skeleton: new THREE.Skeleton(bones, skin.skeleton.boneInverses), like: skin.material, of: model.gltf, held: own && part[0] === 'offhand' });
     for (const s of slots) if (hides?.[s]) covered.push(hides[s]);
   }
   const all = hero.geometry.index!.count / 3, hid = new Uint8Array(all), sure = covered.filter((runs) => runs.reduce((a, n) => a + n, 0) === all);

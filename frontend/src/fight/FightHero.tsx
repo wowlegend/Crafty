@@ -25,7 +25,7 @@ import { FriendKite } from '../travel/FriendKite.tsx';
 import { makeHero, stepLoose, useHero, type Hero } from '../render/heroBody.tsx';
 import { lightHero } from '../render/heroLight.ts';
 import { drawAs } from '../render/characterInstance.ts';
-import { ArmourWorn, useArmour } from '../render/ArmourWorn.tsx';
+import { ArmourWorn, HELD, useArmour } from '../render/ArmourWorn.tsx';
 import { armourLook } from '../game/armour.ts';
 import { faceAwake, faceView } from '../game/faceView.ts';
 import { HeldBlock } from '../render/HeldBlock.tsx';
@@ -111,7 +111,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
   const fx = fightEffects(), ghosts = useMemo(() => new Ghosts(hero.skeleton, hero.geometry), [hero]);
   useEffect(() => () => { ghosts.dispose(); hero.skeleton.dispose(); }, [ghosts, hero]);
   const group = useRef<THREE.Group>(null), whole = useRef<THREE.SkinnedMesh>(null), plates = useRef<THREE.Group>(null), arms = useRef<THREE.SkinnedMesh>(null);
-  const worn = useArmour(hero, useGameStore((s) => armourLook(s.equipment)));
+  const worn = useArmour(hero, useGameStore((s) => armourLook(s.equipment)), true);
   const own = useMemo(() => ({ arms: new OwnArms(hero.root), rod: new RodArms(hero.root, { L: hero.fistL, R: hero.fistR }), lift: -(hero.root.getObjectByName('root')?.position.y ?? 0) }), [hero]);
   const armGeometry = useMemo(() => OwnArms.only({ skeleton: hero.skeleton } as THREE.SkinnedMesh, hero.geometry), [hero]);
   const [style, setStyle] = useState(() => weaponMoves(weaponNow()).style), [long, setLong] = useState(() => longOf(weaponMoves(weaponNow())));
@@ -237,7 +237,8 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     lamp.intensity = faces && g.visible ? LAMP * (1 - Math.min(1, skyLevel.value)) : 0;
     if (lamp.intensity) { const { lens } = faceView, x = lens.x - eye.x, z = lens.z - eye.z, far = Math.hypot(x, z) || 1; lamp.anchor.position.set(eye.x + (x * 2 + z * 1.1) / far, eye.y + 1.5, eye.z + (z * 2 - x * 1.1) / far); }
     if (!g.visible) { fx.update(real, camera); ghosts.step(real, fx.bright, false); return; }
-    whole.current!.visible = plates.current!.visible = outside;
+    whole.current!.visible = outside;
+    for (const m of plates.current!.children[0]?.children ?? []) m.visible = outside || m.name === HELD;
     arms.current!.visible = !outside;
 
     // How it goes over the ground.

@@ -10,14 +10,14 @@ import { wantPictures } from './nearPictures.ts';
 import { MobRealMaterial } from './MobRealMaterial.tsx';
 
 /** What `hero` has on: `look` (game/armour.ts) once its suits are here, and until then what it had. Null while nothing is worn. */
-export function useArmour(hero: Wearer | null, look: string): Dressed | null {
+export function useArmour(hero: Wearer | null, look: string, own = false): Dressed | null {
   const [now, setNow] = useState<{ on: Dressed; hero: Wearer } | null>(null);
   useEffect(() => {
     if (!hero || look === BARE) { setNow(null); return; }
     let on = true;
-    dress(hero, look).then((d) => { if (on) setNow({ on: d, hero }); else d.dispose(); }, () => {});
+    dress(hero, look, own).then((d) => { if (on) setNow({ on: d, hero }); else d.dispose(); }, () => {});
     return () => { on = false; };
-  }, [hero, look]);
+  }, [hero, look, own]);
   useEffect(() => {
     if (!now) return;
     now.hero.worn = now.on;
@@ -26,6 +26,8 @@ export function useArmour(hero: Wearer | null, look: string): Dressed | null {
   return now && now.hero === hero ? now.on : null;
 }
 
+/** The shield of the player's own hero, by name: it stays when their eyes are where one looks from. */
+export const HELD = 'held-shield';
 const IDENTITY = new THREE.Matrix4();
 /** `near`: whether it is near enough for its whole pictures (nearPictures.ts). */
 export function ArmourWorn({ worn, hero, own = false, near }: { worn: Dressed; hero: Wearer; own?: boolean; near?: () => boolean }) {
@@ -40,8 +42,8 @@ export function ArmourWorn({ worn, hero, own = false, near }: { worn: Dressed; h
   });
   return (
     <group ref={all}>
-      {worn.plates.map(({ geometry, skeleton, like }) => (
-        <skinnedMesh key={geometry.uuid} geometry={geometry} skeleton={skeleton} castShadow receiveShadow frustumCulled={!own}
+      {worn.plates.map(({ geometry, skeleton, like, held }) => (
+        <skinnedMesh key={geometry.uuid} name={held ? HELD : undefined} geometry={geometry} skeleton={skeleton} castShadow receiveShadow frustumCulled={!own}
           onUpdate={(m) => m.bind(skeleton, IDENTITY)} onBeforeRender={() => drawAs(geometry, hero.far ? 'far' : 'near')} onBeforeShadow={() => drawAs(geometry, 'far')}>
           <MobRealMaterial own={own} like={like} />
         </skinnedMesh>
