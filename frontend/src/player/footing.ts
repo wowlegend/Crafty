@@ -13,6 +13,8 @@ import { isWorldFrozen, worldDelta } from '../game/worldClock.ts';
 import { setIntent } from '../input/inputState.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { foldTravel } from '../travel/travel.ts';
+import { lawHere } from '../world/climate.ts';
+import { PULL } from '../world/law.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { sayHowToSwim } from '../world/openWater.ts';
 import { openWaterAt } from './probe.ts';
@@ -148,7 +150,7 @@ export function stepRise(p: Self, f: Frame) {
   } else if (f.grounded) {
     p.velocityY = GLUE_VELOCITY;
   } else {
-    p.velocityY = applyGravity(p.velocityY, f.loco.gravityMult * (GameMethods.powers?.floats() ? 0.42 : 1), bodyDt);
+    p.velocityY = applyGravity(p.velocityY, f.loco.gravityMult * (GameMethods.powers?.floats() ? 0.42 : 1) * PULL[lawHere()], bodyDt);
     if (playerFight.drop) p.velocityY = Math.min(p.velocityY, -19); // a leap's blow drags its owner down
   }
 }

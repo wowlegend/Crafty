@@ -16,6 +16,7 @@ import { CASCADE_SPLITS } from './render/sunCascades.js';
 import { useWindowFocused } from './render/useWindowFocused.js';
 import { Atmosphere } from './render/Atmosphere.jsx';
 import { WaterSurface } from './render/WaterSurface.tsx';
+import { lawOf, PULL } from './world/law.ts';
 import { FarFieldSlot } from './world/FarFieldSlot.tsx';
 import { LightMotes } from './render/LightMotes.jsx';
 import { Sun } from './render/Sun';
@@ -122,6 +123,7 @@ export const GameScene = React.memo(function GameSceneRender({
     if (films && played) heroAhead(useOwnHero.getState().hero);
   }, []);
   const canvasRef = useRef<HTMLCanvasElement>(null); // the canvas (set in onCreated) — the element we pointer-lock
+  const pull = useGameStore((s) => PULL[lawOf(s.worldSeed)]), gravity = useMemo<[number, number, number]>(() => [0, -30 * pull, 0], [pull]);
   const withFriends = useGameStore((s) => s.withFriends);
   const qualityTier = useGameStore((s) => s.qualityTier);
   const dragonDying = useGameStore((s) => s.dragonDying);
@@ -345,7 +347,7 @@ export const GameScene = React.memo(function GameSceneRender({
 
         <Suspense fallback={null}>
           <ScatterView />
-          <Physics gravity={[0, -30, 0]}>
+          <Physics gravity={gravity}>
             <SpatialAudioController />
             <MinecraftWorld />
 
