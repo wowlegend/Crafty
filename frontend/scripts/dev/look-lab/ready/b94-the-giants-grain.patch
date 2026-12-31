@@ -1,0 +1,65 @@
+diff --git a/docs/superpowers/decisions.d/2027-01-01-the-giants-stones-close-by.md b/docs/superpowers/decisions.d/2027-01-01-the-giants-stones-close-by.md
+new file mode 100644
+index 000000000..c9218f87c
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2027-01-01-the-giants-stones-close-by.md
+@@ -0,0 +1,5 @@
++# The giant's stones, close by (January 1, 2027)
++
++The Wanderer was made to be seen over the woods. Since it can be climbed while it lies, one stands before its flank and sits among its shoulders, and there its stones were large smooth faces with a
++blurred picture on them. Within twenty-six metres the crag lies over them a second time, five times as fine, its beds are dark below and light above in the shade too, and its moss has tufts. Farther
++off nothing changed and nothing more is worked out.
+diff --git a/frontend/src/render/wanderer/look.ts b/frontend/src/render/wanderer/look.ts
+index 9aed5f84e..306e46f2a 100644
+--- a/frontend/src/render/wanderer/look.ts
++++ b/frontend/src/render/wanderer/look.ts
+@@ -3,11 +3,12 @@
+ import * as THREE from 'three';
+ import { MeshStandardNodeMaterial, type Node, type NodeBuilder } from 'three/webgpu';
+ import {
+-  Fn, If, abs, attribute, cameraViewMatrix, dFdx, dFdy, exp, float, int, ivec2, length, max, min, mix, normalLocal, normalize, positionGeometry, positionPrevious, positionView, positionWorld, select, sign, sin, smoothstep, textureLoad, uniformArray, uniform, varying, vec2, vec3, vec4,
++  Fn, If, abs, attribute, cameraViewMatrix, clamp, mx_noise_vec3, dFdx, dFdy, exp, float, int, ivec2, length, max, min, mix, normalLocal, normalize, positionGeometry, positionPrevious, positionView, positionWorld, select, sign, sin, smoothstep, textureLoad, uniformArray, uniform, varying, vec2, vec3, vec4,
+ } from 'three/tsl';
+ import type { Float, Vec2, Vec3, Vec4 } from '../../types/nodes.ts';
+ import { layerAt } from '../../world/groundLook.ts';
+ import { LAYER } from '../../world/groundLayers.ts';
++import { tufts } from '../cutLeaf.ts';
+ import { cloudShadeNode } from '../landNodes.ts';
+ import { sunDirRef } from '../mood.ts';
+ import { looksBack } from '../windNode.ts';
+@@ -81,21 +82,33 @@ export function makeWandererBody(shape: Sculpted) {
+   const wx = vec3(dFdx(own.x), dFdx(own.y), dFdx(own.z)), wy = vec3(dFdy(own.x), dFdy(own.y), dFdy(own.z));
+   const rough = layerAt(uvOf(own).mul(0.42), uvOf(wx).mul(0.42), uvOf(wy).mul(0.42), float(LAYER.crag)), rock = { rel: rough.rel.toVar(), lean: rough.lean.toVar() };
+   const sod = layerAt(own.xz.mul(0.5), wx.xz.mul(0.5), wy.xz.mul(0.5), float(LAYER.turf)), grass = { rel: sod.rel.toVar(), lean: sod.lean.toVar() };
++  // By a few steps that grain is a blur, and most who see it so are up there with it or stand before it as it sleeps: the same crag lies over it once more, five times as fine, and between
++  // the two it swells by a hand's breadth. (how light it is, its lean in x and in z)
++  const close = smoothstep(26, 7, length(positionView)).toVar();
++  const fine = Fn(() => {
++    const f = vec3(1, 0, 0).toVar();
++    If(close.greaterThan(0.01), () => { const l = layerAt(uvOf(own).mul(2.2).add(0.37), uvOf(wx).mul(2.2), uvOf(wy).mul(2.2), float(LAYER.crag)); f.assign(vec3(mix(float(1), l.rel.g, close), l.lean.mul(close))); });
++    return f;
++  })().toVar();
+   const patch = sin(own.x.mul(0.7).add(sin(own.z.mul(0.9)))).mul(sin(own.y.mul(0.8).add(own.z.mul(0.4)))).mul(0.5).add(0.5);
+   const up = varying(normalLocal.y, 'vUp') as unknown as Float;
+   // Moss lies on what looks up, and in the shade of the seams.
+-  const moss = smoothstep(0.42, 0.95, up.add(patch.mul(0.5)).add(rock.rel.g.sub(1).mul(0.35))).mul(0.85).toVar(), turf = smoothstep(0.42, 0.6, turf0.add(rock.rel.g.sub(1).mul(0.2))).toVar();
++  const moss = smoothstep(0.42, 0.95, up.add(patch.mul(0.5)).add(rock.rel.g.sub(1).mul(0.35)).add(fine.x.sub(1).mul(0.3))).mul(0.85).toVar(), turf = smoothstep(0.42, 0.6, turf0.add(rock.rel.g.sub(1).mul(0.2))).toVar();
+   const groove = max(exp(off.div(0.26).pow(2).negate()).mul(0.6), exp(vein.div(0.45).pow(2).negate())).mul(turf.oneMinus()).toVar();
+ 
+   m.colorNode = Fn(() => {
+     const grey = mix(lin('#8d8474'), lin('#c4b8a2'), patch).mul(rock.rel.mul(0.8).add(0.3)).toVar();
+     grey.mulAssign(mix(float(1), float(0.55), exp(off.div(0.3).pow(2).negate())).mul(mix(float(1), float(0.42), exp(vein.div(0.9).pow(2).negate())))); // what lies deep is dark
++    // What faces down on it is dark and what faces up is light, in the shade too, where no lamp shows its relief.
++    const leans = rock.lean.y.mul(1.1).add(fine.z), upright = side.y.lessThanEqual(max(side.x, side.z));
++    grey.mulAssign(fine.x.mul(0.7).add(0.3).mul(select(upright, clamp(leans.mul(-0.55).add(1), 0.45, 1.45), float(1))));
+     const green = mix(lin('#38501a'), lin('#7f9a34'), rock.rel.g.mul(0.5)).toVar();
++    If(close.greaterThan(0.01).and(moss.greaterThan(0.02)), () => { green.mulAssign(tufts(own).mul(close).mul(0.32).add(1)); });
+     const sward = mix(lin('#4a7a24'), lin('#a4bf49'), patch.mul(0.7).add(grass.rel.g.mul(0.2))).mul(grass.rel.mul(0.7).add(0.3));
+     return vec4(mix(mix(grey, green, moss.mul(groove.mul(0.5).oneMinus())), sward, turf).mul(open.mul(0.55).add(0.45)), 1);
+   })();
+   m.normalNode = Fn(() => {
+-    const n = normalize(stands.add(toward.mul(groove.mul(1.5)))).toVar(), lean = (mix(rock.lean.mul(1.1), grass.lean.mul(0.7), turf) as unknown as Vec2).toVar();
++    const n = normalize(stands.add(toward.mul(groove.mul(1.5))).add(mx_noise_vec3(own.mul(0.9)).mul(0.3))).toVar(), lean = (mix(rock.lean.mul(1.1).add(fine.yz), grass.lean.mul(0.7), turf) as unknown as Vec2).toVar();
+     const top = side.y.greaterThan(max(side.x, side.z)), across = side.x.greaterThan(side.z);
+     n.assign(normalize(n.add(select(top, vec3(lean.x, 0, lean.y), select(across, vec3(0, lean.y.negate(), lean.x), vec3(lean.x, lean.y.negate(), 0))).mul(0.8))));
+     const b = bones.element(int(which.add(0.5))) as unknown as Node<'mat4'>;

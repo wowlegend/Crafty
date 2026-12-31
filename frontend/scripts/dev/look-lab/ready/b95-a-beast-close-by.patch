@@ -1,0 +1,623 @@
+diff --git a/docs/superpowers/decisions.d/2027-01-01-a-beast-close-by.md b/docs/superpowers/decisions.d/2027-01-01-a-beast-close-by.md
+new file mode 100644
+index 000000000..4d138e7e5
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2027-01-01-a-beast-close-by.md
+@@ -0,0 +1,15 @@
++# A beast of the herds, close by (January 1, 2027)
++
++Five steps from a horse of a herd was the weakest place of the eighteenth walk: a barrel, a neck and four legs strapped to each other, flat planes, a mane like torn card and a tail like a board. The
++same model had to gallop by the dozen, and was made for thirty metres.
++
++Within 18 metres (13 and 9 on lesser cards), and for the nine nearest at most (six, three), a beast has a body of its own now, made of the same rings by a helper when its herd comes (`herdFlesh.ts`):
++
++- **One skin.** Barrel, neck and legs are fields that melt into each other; every corner of the old rings, three times as many of them, is moved onto the place where all of them together are nought, and
++  is turned as they turn there. What of a leg lies inside the barrel is left out. The limbs still turn as they did, on the card, by the numbers each corner had.
++- **What lies under it** (`herdRelief.ts`): the blade of the shoulder and the hollow behind it, ribs, hip, haunch, cheek and the socket of the eye, as places and lines that push the skin out or in. A
++  hollow is dark in its own colour too.
++- **Hair in locks:** 84 for a mane, 70 for a tail, eleven for a forelock, each some hairs side by side of unlike length.
++- **A coat shines**, broadly and in its own colour.
++
++8,600 triangles for a horse, and 1,700 for the same body with fewer rings, which is what stands within 60 metres (40, 26): it had 1,500 and no skin. The helper makes both in a second, once a breed; until then they are the ones from afar.
+diff --git a/frontend/src/render/coverNodes.ts b/frontend/src/render/coverNodes.ts
+index 92f7134b6..455de3a49 100644
+--- a/frontend/src/render/coverNodes.ts
++++ b/frontend/src/render/coverNodes.ts
+@@ -86,7 +86,8 @@ export const coverVaryings = {
+  * and the clouds' already in it, so nothing glows in the shade.
+  */
+ class CoverLighting extends PhongLightingModel {
+-  constructor() { super(false); }
++  private sheen: number;
++  constructor(sheen: number) { super(false); this.sheen = sheen; }
+ 
+   /** Skylight on a leaf is a deeper, bluer green than the sun's: a pale tip would go chalky in the shade. Straw and a red leaf keep their warmth there. */
+   override indirect(builder: NodeBuilder) {
+@@ -108,6 +109,8 @@ class CoverLighting extends PhongLightingModel {
+     const through = fx.x.mul(against.mul(1.5).add(0.16));
+     reflectedLight.directDiffuse.addAssign(lightColor.mul(albedo).mul(vec3(1.08, 1.1, 0.62)).mul(through));
+     const half = normalize(lightDirection.add(positionViewDirection));
++    // A coat's sheen: broad, and of its own colour.
++    if (this.sheen) reflectedLight.directDiffuse.addAssign(lightColor.mul(albedo.mul(this.sheen).add(0.02)).mul(pow(clamp(dot(normalView, half), 0, 1), 7)));
+     const glint = pow(clamp(dot(normalView, half), 0, 1), 22).mul(max(fx.y, 0)).mul(float(1).sub(nightShare.mul(0.75)));
+     reflectedLight.directSpecular.addAssign(lightColor.mul(glint).mul(0.12));
+   }
+@@ -132,7 +135,9 @@ export class CoverNodeMaterial extends MeshLambertNodeMaterial {
+     this.receivedShadowNode = Fn(([shadow]: [Vec3]) => shadow.mul(shade)) as unknown as () => Node; // called with the shadow
+   }
+ 
+-  override setupLightingModel() { return new CoverLighting(); }
++  /** How much of a well kept coat's sheen it has. */
++  sheen = 0;
++  override setupLightingModel() { return new CoverLighting(this.sheen); }
+ 
+   override setupPosition(builder: NodeBuilder) {
+     const p = super.setupPosition(builder);
+diff --git a/frontend/src/render/herdFlesh.ts b/frontend/src/render/herdFlesh.ts
+new file mode 100644
+index 000000000..747fce5c0
+--- /dev/null
++++ b/frontend/src/render/herdFlesh.ts
+@@ -0,0 +1,68 @@
++// herdFlesh.ts: what lies under the skin of a beast one stands beside (herdShape.ts): its barrel, neck and legs melt into each other, and shoulder, ribs, haunch and cheek stand out
++// of it. A point of its skin is put where they say, and turned as they turn.
++
++/** A ring of a limb: its middle, how wide it is to each side, how far it reaches up and down from there. */
++export type Bone = readonly (readonly [y: number, z: number, wide: number, up: number, down: number])[];
++/** A limb, `x` to either side of the middle, and over how much it melts into what it stands on. */
++export interface Part { bone: Bone; x: number; melts: number }
++/** What stands out of the skin by `out` metres, or lies in it: round (y, z), or along the way from there to a second place; `wide` is how far it runs out. */
++export type Relief = readonly [y: number, z: number, out: number, wide: number, y1?: number, z1?: number];
++
++/** How far off the skin of one limb is: under nought inside it. */
++function limb({ bone, x: off }: Part, x: number, y: number, z: number) {
++  let best = 1e3;
++  for (let i = 1; i < bone.length; i++) {
++    const a = bone[i - 1]!, b = bone[i]!, dy = b[0] - a[0], dz = b[1] - a[1], l2 = dy * dy + dz * dz;
++    if (l2 < 1e-9) continue;
++    const py = y - a[0], pz = z - a[1], t = (py * dy + pz * dz) / l2, k = t < 0 ? 0 : t > 1 ? 1 : t, l = Math.sqrt(l2);
++    // Across the bone, to its back or its belly, and round a bend; at either end it is cut off flat.
++    const s = dz < -Math.abs(dy) ? -1 : 1, v = ((py - dy * k) * dz - (pz - dz * k) * dy) / l * s, past = (t - k) * l, flat = (t < 0 && i === 1) || (t > 1 && i === bone.length - 1), h = flat ? v : Math.hypot(v, past);
++    const wide = a[2] + (b[2] - a[2]) * k, tall = v > 0 ? a[3] + (b[3] - a[3]) * k : a[4] + (b[4] - a[4]) * k, q = x - off, n = Math.sqrt((q / wide) ** 2 + (h / tall) ** 2), r = Math.hypot(q, h);
++    const near = n < 1e-6 ? -Math.min(wide, tall) : r - r / n, far = flat ? Math.hypot(Math.max(near, 0), past) : near;
++    if (far < best) best = far;
++  }
++  return best;
++}
++const meet = (a: number, b: number, k: number) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
++
++export function flesh(parts: readonly Part[], relief: readonly Relief[]) {
++  const at = (px: number, y: number, z: number) => {
++    const x = Math.abs(px);
++    let d = 1e3;
++    for (const p of parts) d = d > 900 ? limb(p, x, y, z) : meet(d, limb(p, x, y, z), p.melts);
++    return d > 0.12 ? d : d - stands(x, y, z);
++  };
++  const stands = (px: number, y: number, z: number) => {
++    const aside = Math.min(1, Math.abs(px) / 0.05);
++    let more = 0;
++    for (const [y0, z0, out, wide, y1, z1] of relief) {
++      let ey = y - y0, ez = z - z0;
++      if (y1 !== undefined && z1 !== undefined) { const wy = y1 - y0, wz = z1 - z0, k = Math.max(0, Math.min(1, (ey * wy + ez * wz) / (wy * wy + wz * wz))); ey -= wy * k; ez -= wz * k; }
++      const r = (ey * ey + ez * ez) / (wide * wide);
++      if (r < 6) more += out * aside * Math.exp(-r);
++    }
++    return more;
++  };
++  const E = 0.004;
++  const turn = (x: number, y: number, z: number): [number, number, number] => {
++    const gx = at(x + E, y, z) - at(x - E, y, z), gy = at(x, y + E, z) - at(x, y - E, z), gz = at(x, y, z + E) - at(x, y, z - E), l = Math.hypot(gx, gy, gz) || 1;
++    return [gx / l, gy / l, gz / l];
++  };
++  return {
++    turn,
++    /** How far the skin stands out there from what it lies on; under nought in a hollow. */
++    stands,
++    /** How far off the skin of all but limb `own` is. */
++    apart: (own: number, x: number, y: number, z: number) => parts.reduce((d, p, i) => (i === own ? d : Math.min(d, limb(p, Math.abs(x), y, z))), 1e3),
++    /** The place of the skin nearest (x, y, z), by a few steps. */
++    skin(x: number, y: number, z: number): [number, number, number] {
++      for (let i = 0; i < 4; i++) {
++        const d = at(x, y, z);
++        if (Math.abs(d) < 5e-4) break;
++        const [nx, ny, nz] = turn(x, y, z), go = Math.max(-0.06, Math.min(0.06, d));
++        x -= nx * go; y -= ny * go; z -= nz * go;
++      }
++      return [x, y, z];
++    },
++  };
++}
+diff --git a/frontend/src/render/herdMakers.ts b/frontend/src/render/herdMakers.ts
+new file mode 100644
+index 000000000..b15cb1872
+--- /dev/null
++++ b/frontend/src/render/herdMakers.ts
+@@ -0,0 +1,6 @@
++// herdMakers.ts: what herds.job.ts makes, by name; and the page, where there is no worker. The bodies of the beasts for whoever is near one, and for whoever stands beside it.
++import type { Breed } from '../world/herds.ts';
++import { herdPoints } from './herdShape.ts';
++
++const both = (breed: Breed) => () => ({ near: herdPoints(breed, 'near'), close: herdPoints(breed, 'close') });
++export const WORKS = { horse: both('horse'), lyrehorn: both('lyrehorn'), oryx: both('oryx'), caribou: both('caribou') };
+diff --git a/frontend/src/render/herdMaterial.ts b/frontend/src/render/herdMaterial.ts
+index c12583096..69830f372 100644
+--- a/frontend/src/render/herdMaterial.ts
++++ b/frontend/src/render/herdMaterial.ts
+@@ -72,6 +72,8 @@ export function beastPose(rest: Vec3, part: Vec4, hinge: Vec4, look: Vec4) {
+ 
+ export function createHerdMaterial() {
+   const vRest = varying(positionGeometry, 'vHerdRest'), vPart = varying(vec4(attribute('aPart', 'vec4').x, attribute('aLook', 'vec4').z, attribute('aLook', 'vec4').w, attribute('iCoat', 'vec4').w), 'vHerdPart');
++  /** A lock of hair: how far across it, 0 to 1 (under nought where there is none), and which. */
++  const vLock = varying(vec4(attribute('aPart', 'vec4').w.sub(2), attribute('aLook', 'vec4').y, 0, 0), 'vHerdLock');
+   const vSeed = varying(fract(attribute('iGait', 'vec4').w), 'vHerdSeed');
+   const material = new CoverNodeMaterial('herds', Fn((_: unknown, builder: NodeBuilder) => {
+     const coat = attribute('iCoat', 'vec4'), look = attribute('aLook', 'vec4'), posed = beastPose(positionGeometry, attribute('aPart', 'vec4'), attribute('aHinge', 'vec4'), look);
+@@ -89,7 +91,7 @@ export function createHerdMaterial() {
+     const y = vRest.y, z = vRest.z, x = abs(vRest.x), part = vPart.x, stuff = vPart.y, breed = vPart.w;
+     const lyre = is(breed, COAT.lyrehorn), oryx = is(breed, COAT.oryx), caribou = is(breed, COAT.caribou), horse = is(breed, COAT.horse);
+     const body = is(part, PART.body), fore = is(part, PART.fore), hind = is(part, PART.hind), leg = fore.add(hind), neck = is(part, PART.neck);
+-    const rough = mx_noise_float(vRest.mul(vec3(9, 9, 5)).add(vSeed.mul(31))), hairs = mx_noise_float(vRest.mul(vec3(70, 46, 24)));
++    const rough = mx_noise_float(vRest.mul(vec3(9, 9, 5)).add(vSeed.mul(31))), hairs = mx_noise_float(vRest.mul(vec3(70, 46, 24))), fine = mx_noise_float(vRest.mul(vec3(260, 190, 60)));
+     const at = y.add(rough.mul(0.018)), pale = base.mul(0.35).add(vec3(0.5, 0.46, 0.4)), dark = base.mul(0.16);
+     const c = base.mul(mix(float(0.8), 1.12, smoothstep(0.7, 1.2, y))).toVar();
+     // The one with the lyre: white under, a dark band along the flank, a white rump, and a face with a blaze down it.
+@@ -114,10 +116,14 @@ export function createHerdMaterial() {
+     c.assign(mix(c, vec3(0.055, 0.048, 0.042), is(stuff, STUFF.hoof)));
+     c.assign(mix(c, vec3(0.008), is(stuff, STUFF.eye)));
+     c.assign(mix(c, mix(base.mul(0.12), base.mul(1.5).add(0.12), step(0.62, fract(vSeed.mul(5.1)))), is(stuff, STUFF.hair)));
+-    return c.mul(rough.mul(0.1).add(hairs.mul(0.16)).add(1));
++    return c.mul(rough.mul(0.16).add(hairs.mul(0.16)).add(fine.mul(0.17)).add(1));
+   }) as unknown as (c: Vec3) => Vec3, true);
++  // A lock is some hairs side by side, each as long as it grew, and thinner toward its end.
++  const hair = vLock.x.mul(9), one = fract(sin(hair.floor().add(vLock.y.mul(57)).mul(12.9898)).mul(4375.8)), ends = one.mul(0.55).add(0.5), body = fract(hair).sub(0.5).abs().mul(2);
++  material.maskNode = vLock.x.lessThan(-0.5).or(vPart.y.lessThan(STUFF.hair - 0.5)).or(vPart.z.lessThan(ends).and(body.lessThan(smoothstep(0.25, 1.05, vPart.z.div(ends)).mul(0.75).oneMinus().add(0.05))));
++  material.sheen = 0.62;
+   // A body that gallops has no frames behind it to even out a shadow's grain, which lay on its shaded side as bright specks: what is mostly shade is shade.
+   const shaded = material.receivedShadowNode as unknown as (light: Vec3) => Vec3;
+-  material.receivedShadowNode = Fn(([light]: [Vec3]) => shaded(smoothstep(0.3, 0.85, light))) as unknown as () => Vec3;
++  material.receivedShadowNode = Fn(([light]: [Vec3]) => shaded(smoothstep(0.12, 0.92, light))) as unknown as () => Vec3;
+   return material;
+ }
+diff --git a/frontend/src/render/herdRelief.ts b/frontend/src/render/herdRelief.ts
+new file mode 100644
+index 000000000..24a6fc2f2
+--- /dev/null
++++ b/frontend/src/render/herdRelief.ts
+@@ -0,0 +1,23 @@
++// herdRelief.ts: what stands out of a beast's skin and what lies in it (herdFlesh.ts), as one sees it on a horse that shines in the sun: the blade of the shoulder and the hollow behind it,
++// the hip, the haunch and the line down it, the forearm, the cheek and the socket of the eye.
++import type { Breed } from '../world/herds.ts';
++import type { Relief } from './herdFlesh.ts';
++
++type At = readonly [y: number, z: number];
++/** Where things are on this breed: heights of its barrel and of its legs, a place on its head (how far down the nose, how far in from the brow), and one on its neck (how far up it, how far toward the crest). */
++interface Places { Y: (y: number) => number; L: (y: number) => number; head: (f: number, d: number) => At; neck: (u: number, above: number) => At }
++
++export function reliefOf(breed: Breed, { Y, L, head, neck }: Places): Relief[] {
++  const much = breed === 'horse' ? 1 : breed === 'caribou' ? 0.5 : 0.8;
++  const spot = ([y, z]: At, out: number, wide: number): Relief => [y, z, out * much, wide], line = ([y, z]: At, [y1, z1]: At, out: number, wide: number): Relief => [y, z, out * much, wide, y1, z1];
++  return [
++    line([Y(1.1), 0.24], [Y(0.9), 0.43], 0.013, 0.055), line([Y(1.08), 0.13], [Y(0.84), 0.2], -0.013, 0.034), spot([Y(0.87), 0.27], 0.016, 0.07), line([Y(0.82), 0.47], [Y(0.96), 0.52], 0.01, 0.045),
++    line([L(0.8), 0.33], [L(0.68), 0.34], 0.007, 0.045), spot([L(0.475), 0.35], 0.004, 0.022),
++    spot([Y(1.02), -0.27], -0.014, 0.055), spot([Y(1.085), -0.34], 0.013, 0.032), spot([Y(1.04), -0.47], 0.016, 0.085), line([Y(1.07), -0.6], [L(0.74), -0.52], -0.009, 0.02), line([L(0.98), -0.36], [L(0.8), -0.33], 0.012, 0.05),
++    spot([L(0.8), -0.29], 0.01, 0.035), line([L(0.7), -0.44], [L(0.6), -0.5], 0.006, 0.035), line([L(0.62), -0.55], [L(0.53), -0.585], -0.006, 0.014),
++    ...[-0.16, -0.09, -0.02, 0.05].map((z) => line([Y(1.0), z - 0.02], [Y(0.83), z + 0.01], -0.0032, 0.014)),
++    line(neck(0.1, -0.09), neck(0.8, -0.045), -0.01, 0.02), line(neck(0.15, 0.03), neck(0.7, 0.03), 0.006, 0.05),
++    spot(head(0.085, 0.045), 0.009, 0.05), line(head(0.15, 0.06), head(0.25, 0.115), 0.004, 0.011), spot(head(0.095, 0.008), 0.007, 0.022), line(head(0.2, 0.1), head(0.3, 0.165), -0.005, 0.014),
++    spot(head(0.35, 0.175), 0.006, 0.02), spot(head(0.362, 0.178), -0.011, 0.009), line(head(0.355, 0.215), head(0.385, 0.215), -0.004, 0.006),
++  ];
++}
+diff --git a/frontend/src/render/herdShape.ts b/frontend/src/render/herdShape.ts
+index 3fb3c2abe..68f8fc215 100644
+--- a/frontend/src/render/herdShape.ts
++++ b/frontend/src/render/herdShape.ts
+@@ -2,6 +2,9 @@
+ // turns (herdMaterial.ts), so one model stands, grazes, walks and gallops. It looks along +z, a metre and some at the withers.
+ import * as THREE from 'three';
+ import type { Breed } from '../world/herds.ts';
++import { makeSeededRandom } from '../game/seededRandom.ts';
++import { flesh, type Part } from './herdFlesh.ts';
++import { reliefOf } from './herdRelief.ts';
+ 
+ /** What a part is, for the card: which angles its two joints take. */
+ export const PART = { body: 0, neck: 1, fore: 2, hind: 3, tail: 4, mane: 5, horn: 6 } as const;
+@@ -14,7 +17,22 @@ const STILL: Limb = { part: PART.body, a: [0, 0], b: [0, 0], turns: () => [0, 0]
+ const smooth = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+ const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
+ 
++/** Rings between those given, on a curve through them. */
++function between(rings: readonly Ring[], times: number): Ring[] {
++  const at = (i: number) => rings[Math.max(0, Math.min(rings.length - 1, i))]!, curve = (a: number, b: number, c: number, d: number, t: number) => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
++  const out: Ring[] = [];
++  for (let i = 0; i < rings.length - 1; i++) for (let k = 0; k < times; k++) {
++    const t = k / times, [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)], of = (j: 0 | 1 | 2 | 3) => curve(a[j], b[j], c[j], d[j], t), down = (r: Ring) => r[4] ?? r[3], small = Math.min(b[2], c[2]) * 0.8;
++    out.push([of(0), of(1), Math.max(small, of(2)), Math.max(Math.min(b[3], c[3]) * 0.8, of(3)), Math.max(Math.min(down(b), down(c)) * 0.8, curve(down(a), down(b), down(c), down(d), t)), b[5] && c[5] ? [lerp(b[5][0], c[5][0], t), lerp(b[5][1], c[5][1], t)] : undefined]);
++  }
++  out.push(rings.at(-1)!);
++  return out;
++}
++
+ /** What sets one breed apart from another. */
++/** `near` and `close` wear a skin (herdFlesh.ts), the first with the rings as they are given; `fine` is those rings alone. */
++export type Detail = 'far' | 'fine' | 'near' | 'close';
++
+ interface Build {
+   /** Over the ground: how long its legs are beside the common ones. */ legs: number;
+   /** How deep and wide its barrel is. */ barrel: number;
+@@ -30,6 +48,8 @@ export const BUILDS: Readonly<Record<Breed, Build>> = {
+ };
+ 
+ class Shape {
++  /** The limbs that wear skin, for whoever is close enough to see it as one (herdFlesh.ts). */
++  skins: Part[] = []; skinned: { i: number; own: number }[] = []; melts = 0; close = false; skin = false;
+   at: number[] = []; hinge: number[] = []; part: number[] = []; look: number[] = []; index: number[] = [];
+   put(p: V3, limb: Limb, u: number, shade = 1, k = 0, turns = limb.turns(p[1], p[2], u)) {
+     const [w0, w1] = turns;
+@@ -43,12 +63,16 @@ class Shape {
+     if (out >= 0) this.index.push(a, b, c); else this.index.push(a, c, b);
+   }
+   /** A skin over `rings`, each square to the way to the next, `x` to one side of the middle. */
+-  loft(rings: readonly Ring[], sides: number, limb: Limb, { x = 0, k = 0, square = 1 }: { x?: number; k?: number; square?: number } = {}) {
++  loft(given: readonly Ring[], sides: number, limb: Limb, { x = 0, k = 0, square = 1 }: { x?: number; k?: number; square?: number } = {}) {
++    const own = this.skins.length, rings = this.close ? between(given, k === STUFF.hoof ? 1 : 3) : given;
++    if (this.skin && k === STUFF.hide && this.melts && x >= 0) this.skins.push({ bone: rings.map((r) => [r[0], r[1], r[2], r[3], r[4] ?? r[3]] as const), x, melts: this.melts });
+     const rows = rings.map(([y, z, wide, up, down = up, turns], i) => {
+       const a = rings[Math.max(0, i - 1)]!, b = rings[Math.min(rings.length - 1, i + 1)]!, dy = b[0] - a[0], dz = b[1] - a[1], n = (Math.hypot(dy, dz) || 1) * (dz < -Math.abs(dy) ? -1 : 1), uy = dz / n, uz = -dy / n, u = i / (rings.length - 1);
+       return Array.from({ length: sides }, (_, s) => {
+         const t = (s + 0.5) / sides * Math.PI * 2, c = Math.cos(t), q = Math.sin(t), out = q > 0 ? up : down, flat = Math.abs(c) ** square * Math.sign(c);
+-        return this.put([x + flat * wide, y + uy * q * out, z + uz * q * out], limb, u, lerp(0.62, 1, smooth(-0.9, 0.5, q)), k, turns);
++        const i = this.put([x + flat * wide, y + uy * q * out, z + uz * q * out], limb, u, lerp(0.62, 1, smooth(-0.9, 0.5, q)), k, turns);
++        if (this.skin && k === STUFF.hide && this.melts) this.skinned.push({ i, own });
++        return i;
+       });
+     });
+     for (let i = 1; i < rows.length; i++) for (let s = 0; s < sides; s++) {
+@@ -67,29 +91,40 @@ class Shape {
+     });
+     for (let i = 1; i < rows.length; i++) for (let s = 0; s < sides; s++) { const n = (s + 1) % sides, [x, y, z] = pts[i]!; this.face([rows[i - 1]![s]!, rows[i - 1]![n]!, rows[i]![s]!], x, y, z); this.face([rows[i - 1]![n]!, rows[i]![n]!, rows[i]![s]!], x, y, z); }
+   }
++  /** A ball. */
++  ball([x, y, z]: V3, r: number, limb: Limb, k: number) {
++    const rows = Array.from({ length: 6 }, (_, i) => { const a = i / 5 * Math.PI; return Array.from({ length: 9 }, (_, s) => { const q = s / 9 * Math.PI * 2; return this.put([x + Math.cos(a) * r, y + Math.sin(a) * Math.cos(q) * r, z + Math.sin(a) * Math.sin(q) * r], limb, 1, 1, k); }); });
++    for (let i = 1; i < 6; i++) for (let s = 0; s < 9; s++) { const n = (s + 1) % 9; this.face([rows[i - 1]![s]!, rows[i - 1]![n]!, rows[i]![s]!], x, y, z); this.face([rows[i - 1]![n]!, rows[i]![n]!, rows[i]![s]!], x, y, z); }
++  }
+   /** A thin sheet: rows of two. */
+-  sheet(rows: readonly (readonly [V3, V3, (readonly [number, number])?])[], limb: Limb, k: number, [x, y, z]: V3) {
++  sheet(rows: readonly (readonly [V3, V3, (readonly [number, number])?])[], limb: Limb, k: number, [x, y, z]: V3, light = 1) {
+     let last: readonly number[] | null = null;
+-    rows.forEach(([p, q, turns], i) => { const u = i / (rows.length - 1), row = [this.put(p, limb, u, 0.9, k, turns), this.put(q, limb, u, 1, k, turns)]; if (last) { this.face([last[0]!, last[1]!, row[0]!], x, y, z); this.face([last[1]!, row[1]!, row[0]!], x, y, z); } last = row; });
++    rows.forEach(([p, q, turns], i) => { const u = i / (rows.length - 1), row = [this.put(p, limb, u, 0.9 * light, k, turns), this.put(q, limb, u, light, k, turns)];
++      if (light !== 1) { this.part[row[0]! * 4 + 3] = 2; this.part[row[1]! * 4 + 3] = 3; this.look[row[0]! * 4 + 1] = light; } if (last) { this.face([last[0]!, last[1]!, row[0]!], x, y, z); this.face([last[1]!, row[1]!, row[0]!], x, y, z); } last = row; });
+   }
+ }
+ 
+ /** What a point is besides its part, `look.z`: hide, horn, hoof, eye, the inside of an ear, long hair. */
+ export const STUFF = { hide: 0, horn: 1, hoof: 2, eye: 3, hair: 4 } as const;
+ 
+-/** `fine` for those near by; the rest are a third of it. */
+-export function herdGeometry(breed: Breed, fine: boolean): THREE.InstancedBufferGeometry {
++export const herdGeometry = (breed: Breed, detail: Detail) => asGeometry(herdPoints(breed, detail));
++export interface HerdPoints { all: Float32Array; index: Uint32Array }
++export function herdPoints(breed: Breed, detail: Detail): HerdPoints {
++  const fine = detail !== 'far', close = detail === 'close', skin = close || detail === 'near';
+   const g = new Shape(), { legs, barrel: B, neck: N, ruff, tall, head: H, jowl, muzzle, nods, horns, mane, tail } = BUILDS[breed];
++  g.close = close; g.skin = skin;
+   /** How wide the neck is beside a common one's: a horse's is deep, and slim from behind. */
+   const W = breed === 'horse' ? 1.55 : N;
+   const L = (y: number) => y * legs, up = 0.86 * (legs - 1), few = <T>(all: readonly T[]) => (fine ? all : all.filter((_, i) => i % 2 === 0 || i === all.length - 1));
+   // The barrel: chest, shoulder, ribs, the tuck before the thighs, the croup.
+   const Y = (y: number) => y + up;
++  const front = breed === 'horse' ? 0.53 : 0.56;
+   const ribs: readonly Ring[] = [
+-    [Y(0.93), 0.56, 0.03, 0.05], [Y(0.93), 0.53, 0.09, 0.11, 0.11], [Y(0.94), 0.44, 0.145 * B, 0.185, 0.2 * B], [Y(0.95), 0.31, 0.175 * B, 0.25, 0.262 * B], [Y(0.95), 0.12, 0.195 * B, 0.215, 0.275 * B], [Y(0.95), -0.08, 0.205 * B, 0.198, 0.255 * B],
++    [Y(0.93), front, 0.03, 0.05], [Y(0.93), front - 0.03, 0.09, 0.11, 0.11], [Y(0.94), 0.44, 0.145 * B, 0.185, 0.2 * B], [Y(0.95), 0.31, 0.175 * B, 0.25, 0.262 * B], [Y(0.95), 0.12, 0.195 * B, 0.215, 0.275 * B], [Y(0.95), -0.08, 0.205 * B, 0.198, 0.255 * B],
+     [Y(0.96), -0.26, 0.188 * B, 0.2, 0.2 * B], [Y(0.97), -0.4, 0.178 * B, 0.215, 0.165 * B], [Y(0.97), -0.52, 0.15 * B, 0.19, 0.15], [Y(0.96), -0.61, 0.1, 0.13, 0.11], [Y(0.95), -0.655, 0.03, 0.05],
+   ];
+-  g.loft(few(ribs), fine ? 12 : 7, STILL);
++  g.melts = 0.14;
++  g.loft(few(ribs), close ? 28 : fine ? 12 : 7, STILL);
+   // The neck and the head: the neck bows from the withers, and the head turns on it.
+   const poll: readonly [number, number] = [Y(1.56) + tall, 0.66], root: readonly [number, number] = [Y(1.02), 0.34];
+   const long = Math.hypot(poll[0] - root[0], poll[1] - root[1]), neck: Limb = {
+@@ -97,21 +132,24 @@ export function herdGeometry(breed: Breed, fine: boolean): THREE.InstancedBuffer
+     turns: (y, z) => { const along = ((y - root[0]) * (poll[0] - root[0]) + (z - root[1]) * (poll[1] - root[1])) / (long * long); return [smooth(-0.1, 1, along) * 0.55 + 0.45 * Math.min(1, Math.max(0, along + 0.05)), smooth(0.9, 1.12, along)]; },
+   };
+   const on = (u: number, wide: number, above: number, below: number): Ring => [lerp(root[0], poll[0], u) - 0.03 * Math.sin(u * Math.PI), lerp(root[1], poll[1], u) + 0.02 * Math.sin(u * Math.PI), wide, above, below, [smooth(-0.15, 1, u) * 0.5 + 0.5 * Math.max(0, u), smooth(0.7, 1.1, u)]];
++  const deep = breed === 'horse' ? 1.25 : 1; // its neck comes out of its chest
+   const nape = ([
+-    [-0.28, 0.1 * W, 0.13, 0.16], [0, 0.105 * W, 0.17 * Math.sqrt(N), 0.17 + ruff], [0.25, 0.082 * W, 0.125 * Math.sqrt(N), 0.13 + ruff * 1.35], [0.5, 0.068 * W, 0.098 * Math.sqrt(N), 0.105 + ruff * 1.2], [0.76, 0.06 * Math.sqrt(W), 0.084 * Math.sqrt(N), 0.09 + ruff * 0.7],
++    [-0.28, 0.1 * W, 0.13, 0.16 * deep], [0, 0.105 * W, 0.17 * Math.sqrt(N), (0.17 + ruff) * deep], [0.25, 0.082 * W, 0.125 * Math.sqrt(N), (0.13 + ruff * 1.35) * deep], [0.5, 0.068 * W, 0.098 * Math.sqrt(N), 0.105 + ruff * 1.2], [0.76, 0.06 * Math.sqrt(W), 0.084 * Math.sqrt(N), 0.09 + ruff * 0.7],
+   ] as const);
+   const snout = Math.sqrt(H), cn = Math.cos(nods), sn = Math.sin(nods), to = (f: number, d: number, wide: number, above: number, below: number): Ring => { const blunt = snout * lerp(1, muzzle, smooth(0.2, 0.34, f)); return [poll[0] + 0.012 - (d * cn + f * sn) * H, poll[1] + (f * cn - d * sn) * H, wide * blunt, above * blunt, below * blunt, [1, smooth(-0.04, 0.12, f)]]; };
++  g.melts = 0.09;
+   g.loft(few<Ring>([
+     ...nape.map(([u, wide, above, below]) => on(u, wide, above, below)), on(0.98, 0.062, 0.078, 0.086),
+     to(0.05, 0.004, 0.066, 0.06, 0.085 * jowl), to(0.115, 0.034, 0.064, 0.06, 0.084 * jowl), to(0.19, 0.082, 0.052, 0.052, 0.066 * jowl), to(0.265, 0.132, 0.04, 0.043, 0.047 * jowl), to(0.33, 0.172, 0.038, 0.039, 0.041 * jowl), to(0.368, 0.196, 0.033, 0.034, 0.036), to(0.39, 0.21, 0.018, 0.018, 0.02),
+-  ]), fine ? 10 : 6, neck);
++  ]), close ? 22 : fine ? 10 : 6, neck);
++  g.melts = 0;
+   const headed: Limb = { ...neck, turns: () => [1, 1] }, P = (x: number, y: number, z: number): V3 => [x, poll[0] + y, poll[1] + z];
+   for (const s of [-1, 1]) {
+     // Ears, turned out, and an eye.
+     const e = breed === 'horse' ? 0.6 : 1;
+     if (breed === 'horse' && fine) g.stick([P(s * 0.044, 0.045, -0.004), P(s * 0.064, 0.105, -0.02), P(s * 0.07, 0.165, -0.006)], 0.034, 0.004, 5, headed, STUFF.hide);
+     else g.sheet([[P(s * 0.045, 0.05, -0.012), P(s * 0.055, 0.03, 0.02)], [P(s * (0.045 + 0.07 * e), 0.115, -0.05), P(s * (0.055 + 0.075 * e), 0.075, 0.01)], [P(s * (0.045 + 0.13 * e), 0.175, -0.06), P(s * (0.045 + 0.135 * e), 0.17, -0.05)]], headed, STUFF.hide, P(0, 0, -0.4));
+-    if (fine) { const f = 0.125, d = 0.018; g.stick([P(s * 0.05 * snout, -(d * cn + f * sn) * H, (f * cn - d * sn) * H), P(s * 0.069 * snout, -(d * cn + f * sn) * H, (f * cn - d * sn) * H)], 0.018, 0.007, 5, headed, STUFF.eye); }
++    if (fine && !skin) { const f = 0.125, d = 0.018; g.stick([P(s * 0.05 * snout, -(d * cn + f * sn) * H, (f * cn - d * sn) * H), P(s * 0.069 * snout, -(d * cn + f * sn) * H, (f * cn - d * sn) * H)], 0.018, 0.007, 5, headed, STUFF.eye); }
+     const n = fine ? 6 : 4;
+     if (horns === 'lyre') g.stick(few([P(s * 0.032, 0.05, 0.03), P(s * 0.06, 0.16, -0.01), P(s * 0.12, 0.29, -0.085), P(s * 0.155, 0.42, -0.14), P(s * 0.13, 0.54, -0.13), P(s * 0.1, 0.63, -0.075)]), 0.023, 0.005, n, headed, STUFF.horn);
+     if (horns === 'spears') g.stick(few([P(s * 0.03, 0.05, 0.02), P(s * 0.05, 0.3, -0.12), P(s * 0.075, 0.56, -0.29), P(s * 0.1, 0.82, -0.49)]), 0.021, 0.004, n, headed, STUFF.horn);
+@@ -127,22 +165,26 @@ export function herdGeometry(breed: Breed, fine: boolean): THREE.InstancedBuffer
+   const thick = Math.sqrt(B) * (breed === 'horse' ? 1.12 : breed === 'caribou' ? 1.16 : 1);
+   for (const s of [-1, 1]) {
+     const fore: Limb = { part: PART.fore, a: [L(0.86), 0.33], b: [L(0.47), 0.335], gallop: s < 0 ? 0.5 : 0.62, walk: s < 0 ? 0.25 : 0.75, turns: (y) => [smooth(L(0.98), L(0.72), y), smooth(L(0.52), L(0.43), y)] };
++    g.melts = 0.07;
+     g.loft(few<Ring>([
+       [L(1.0), 0.3, 0.045, 0.1], [L(0.86), 0.32, 0.07 * thick, 0.115], [L(0.72), 0.335, 0.058 * thick, 0.085], [L(0.6), 0.335, 0.041 * thick, 0.055], [L(0.51), 0.335, 0.034 * thick, 0.042], [L(0.45), 0.34, 0.034 * thick, 0.04],
+       [L(0.38), 0.332, 0.023 * thick, 0.028], [L(0.2), 0.332, 0.021 * thick, 0.026], [L(0.115), 0.334, 0.027 * thick, 0.032], [L(0.07), 0.35, 0.024 * thick, 0.028],
+-    ]), fine ? 7 : 4, fore, { x: s * 0.105 * B });
+-    g.loft([[0.066, 0.352, 0.028 * thick, 0.032], [-0.005, 0.372, 0.037 * thick, 0.046]], fine ? 7 : 4, fore, { x: s * 0.105 * B, k: STUFF.hoof });
++    ]), close ? 14 : fine ? 7 : 4, fore, { x: s * 0.105 * B });
++    g.loft([[0.066, 0.352, 0.028 * thick, 0.032], [-0.005, 0.372, 0.037 * thick, 0.046]], close ? 14 : fine ? 7 : 4, fore, { x: s * 0.105 * B, k: STUFF.hoof });
+     const hind: Limb = { part: PART.hind, a: [L(0.93), -0.42], b: [L(0.5), -0.565], gallop: s < 0 ? 0 : 0.11, walk: s < 0 ? 0 : 0.5, turns: (y) => [smooth(L(1.05), L(0.76), y), smooth(L(0.55), L(0.44), y)] };
++    g.melts = 0.09;
+     g.loft(few<Ring>([
+       [L(1.06), -0.44, 0.05, 0.13], [L(0.94), -0.43, 0.088 * thick, 0.165], [L(0.8), -0.42, 0.082 * thick, 0.15], [L(0.68), -0.44, 0.06 * thick, 0.105], [L(0.58), -0.5, 0.041 * thick, 0.062], [L(0.5), -0.55, 0.033 * thick, 0.048],
+       [L(0.41), -0.552, 0.024 * thick, 0.031], [L(0.21), -0.54, 0.022 * thick, 0.027], [L(0.115), -0.535, 0.027 * thick, 0.032], [L(0.07), -0.52, 0.024 * thick, 0.028],
+-    ]), fine ? 7 : 4, hind, { x: s * 0.1 * B });
+-    g.loft([[0.066, -0.518, 0.028 * thick, 0.032], [-0.005, -0.498, 0.037 * thick, 0.046]], fine ? 7 : 4, hind, { x: s * 0.1 * B, k: STUFF.hoof });
++    ]), close ? 14 : fine ? 7 : 4, hind, { x: s * 0.1 * B });
++    g.loft([[0.066, -0.518, 0.028 * thick, 0.032], [-0.005, -0.498, 0.037 * thick, 0.046]], close ? 14 : fine ? 7 : 4, hind, { x: s * 0.1 * B, k: STUFF.hoof });
+   }
++  g.melts = 0;
+   // The tail, and a horse's mane down the crest of its neck.
+   const dock: readonly [number, number] = [Y(1.05), -0.62], hangs: Limb = { ...STILL, part: PART.tail, a: dock, b: dock, turns: (y) => [smooth(dock[0] + 0.05, dock[0] - tail * 0.5, y) * 0.5 + 0.5 * Math.min(1, Math.max(0, (dock[0] - y) / tail)), 0] };
+   const T = (d: number, w: number): Ring => [dock[0] - d * tail, dock[1] - 0.05 * Math.sin(Math.min(1, d * 2.2) * Math.PI * 0.5) - (mane ? 0.07 * d : 0), w, w * 0.8];
+-  g.loft(few<Ring>(mane ? [T(-0.03, 0.028), T(0.08, 0.036), T(0.28, 0.062), T(0.55, 0.075), T(0.82, 0.055), T(1, 0.012)] : breed === 'oryx' ? [T(-0.05, 0.024), T(0.15, 0.018), T(0.45, 0.014), T(0.66, 0.036), T(0.86, 0.04), T(1, 0.01)] : [T(-0.06, 0.034), T(0.3, 0.04), T(0.65, 0.036), T(1, 0.008)]), fine ? 6 : 4, hangs, { k: mane ? STUFF.hair : STUFF.hide });
++  const core = close ? 0.6 : 1; // under the locks
++  g.loft(few<Ring>(mane ? [T(-0.03, 0.028), T(0.08, 0.036 * core), T(0.28, 0.062 * core), T(0.55, 0.075 * core), T(0.82, 0.055 * core), T(1, 0.012)] : breed === 'oryx' ? [T(-0.05, 0.024), T(0.15, 0.018), T(0.45, 0.014), T(0.66, 0.036), T(0.86, 0.04), T(1, 0.01)] : [T(-0.06, 0.034), T(0.3, 0.04), T(0.65, 0.036), T(1, 0.008)]), fine ? 6 : 4, hangs, { k: mane ? STUFF.hair : STUFF.hide });
+   if (mane) {
+     // It falls to one side of the neck in torn locks, and a little to the other; toward the ears it is thin.
+     const rows = fine ? 19 : 6, crest: Limb = { ...neck, part: PART.mane }, slant = Math.atan2(poll[1] - root[1], poll[0] - root[0]), girths = [...nape, [0.98, 0.062, 0.078, 0.086], [1.2, 0.05, 0.07, 0.08]] as const;
+@@ -154,12 +196,30 @@ export function herdGeometry(breed: Breed, fine: boolean): THREE.InstancedBuffer
+     for (const [s, much] of [[1, 1], [-1, 0.4]] as const) {
+       const full = Array.from({ length: rows }, (_, i) => { const t = i / (rows - 1); return { u: lerp(0.03, 1.02, t), long: much * (0.55 + 0.45 * Math.sin(Math.PI * lerp(0.1, 0.9, t))), torn: torn[(i * 3 + (s > 0 ? 0 : 2)) % 7]! }; });
+       g.sheet(full.map(({ u, long }) => [over(u, s, 0, 0.012), over(u, s, 0.85 * long, 0.02), on(u, 0, 0, 0)[5]!] as const), crest, STUFF.hair, [0, root[0], root[1]]);
+-      g.sheet(full.map(({ u, long, torn: t }) => [over(u, s, 0.85 * long, 0.02), over(u, s, (0.85 + 0.65 * t) * long, 0.022, much * 0.07 * t), on(u, 0, 0, 0)[5]!] as const), crest, STUFF.hair, [0, root[0], root[1]]);
++      if (!close) g.sheet(full.map(({ u, long, torn: t }) => [over(u, s, 0.85 * long, 0.02), over(u, s, (0.85 + 0.65 * t) * long, 0.022, much * 0.07 * t), on(u, 0, 0, 0)[5]!] as const), crest, STUFF.hair, [0, root[0], root[1]]);
++    }
++    if (close) {
++      // Lock by lock: each falls from the crest as hair falls, straight down, over those before it.
++      const dice = makeSeededRandom(`mane ${breed}`), way: V3 = [0, Math.cos(slant), Math.sin(slant)];
++      for (let i = 0; i < 84; i++) {
++        const u = lerp(0.02, 1, (i + dice()) / 84), s = dice() < 0.76 ? 1 : -1, long = (0.75 + 0.8 * dice()) * (0.72 + 0.4 * Math.sin(Math.PI * u)) * (s > 0 ? 1 : 0.6), off = 0.018 + 0.016 * dice(), wide = 0.02 + 0.02 * dice(), falls = 0.05 + 0.1 * dice(), curl = (dice() - 0.5) * 0.05;
++        g.sheet(Array.from({ length: 7 }, (_, k) => {
++          const t = k / 6, at = Math.max(-0.2, u - falls * t * t + curl * Math.sin(t * 5)), c = over(at, s, 0.1 + long * t, off + 0.01 * Math.sin(t * Math.PI), Math.max(0, long * t - 1.15) * 0.16), w = wide * (1 - 0.6 * t ** 3);
++          return [[c[0], c[1] - way[1] * w, c[2] - way[2] * w], [c[0] + s * 0.004, c[1] + way[1] * w, c[2] + way[2] * w], on(at, 0, 0, 0)[5]!] as const;
++        }), crest, STUFF.hair, [0, root[0], root[1]], 0.62 + 0.55 * dice());
++      }
++      for (let i = 0; i < 70; i++) {
++        const round = i * 2.4, from = dice() * 0.3, end = 0.72 + 0.4 * dice(), out = 0.5 + 0.7 * dice(), wide = 0.015 + 0.015 * dice(), curl = (dice() - 0.5) * 0.9;
++        g.sheet(Array.from({ length: 8 }, (_, k) => {
++          const t = k / 7, d = lerp(from, end, t), [y, back] = T(d, 0), r = 0.014 + 0.066 * out * Math.sin(Math.PI * Math.min(1, 0.12 + d * 0.8)), a = round + curl * t, w = wide * (1 - 0.6 * t ** 3), x = Math.sin(a) * r, z = back + Math.cos(a) * r;
++          return [[x - Math.cos(a) * w, y, z + Math.sin(a) * w], [x + Math.cos(a) * w, y, z - Math.sin(a) * w]] as const;
++        }), hangs, STUFF.hair, [0, Y(0.6), dock[1]], 0.6 + 0.55 * dice());
++      }
+     }
+     // The forelock lies on its brow, and the tail ends in locks.
+     const brow = (x: number, f: number, up: number): V3 => P(x, (up * cn - f * sn) * H, (f * cn + up * sn) * H);
+-    g.sheet(([[-0.03, 0.074, 0.02, 0], [0.05, 0.06, 0.028, 0], [0.115, 0.031, 0.022, 0.004], [0.18, -0.012, 0.004, 0.01]] as const).map(([f, up, wide, x]) => [brow(x - wide, f, up), brow(x + wide, f, up), [1, smooth(-0.04, 0.12, f)]] as const), headed, STUFF.hair, P(0, -0.5, -0.3));
+-    if (fine) for (const [x, z, end] of [[-0.05, 0.01, 1.02], [0.055, 0, 0.93], [0, -0.055, 1.12], [0.012, 0.05, 0.88]] as const) g.sheet([0.4, 0.62, 0.84, end].map((d, i) => {
++    if (!close) g.sheet(([[-0.03, 0.074, 0.02, 0], [0.05, 0.06, 0.028, 0], [0.115, 0.031, 0.022, 0.004], [0.18, -0.012, 0.004, 0.01]] as const).map(([f, up, wide, x]) => [brow(x - wide, f, up), brow(x + wide, f, up), [1, smooth(-0.04, 0.12, f)]] as const), headed, STUFF.hair, P(0, -0.5, -0.3));
++    if (fine && !close) for (const [x, z, end] of [[-0.05, 0.01, 1.02], [0.055, 0, 0.93], [0, -0.055, 1.12], [0.012, 0.05, 0.88]] as const) g.sheet([0.4, 0.62, 0.84, end].map((d, i) => {
+       const [y, back] = T(d, 0), wide = [0.03, 0.05, 0.036, 0.004][i]!, k = i / 3;
+       return [[x * (0.6 + k) - wide, y, back + z * (0.6 + k)], [x * (0.6 + k) + wide, y, back + z * (0.6 + k)]] as const;
+     }), hangs, STUFF.hair, [0, Y(0.6), -0.4]);
+@@ -170,18 +230,60 @@ export function herdGeometry(breed: Breed, fine: boolean): THREE.InstancedBuffer
+     const i = Math.max(1, ribs.findIndex((r) => r[1] <= z)), a = ribs[i - 1]!, b = ribs[i]!, k = Math.min(1, Math.max(0, (z - a[1]) / (b[1] - a[1]))), mid = lerp(a[0], b[0], k), reach = y > mid ? lerp(a[3], b[3], k) : lerp(a[4] ?? a[3], b[4] ?? b[3], k);
+     return lerp(a[2], b[2], k) * Math.sqrt(Math.max(0, 1 - ((y - mid) / reach) ** 2));
+   };
+-  for (let i = 0; i < g.at.length / 3; i++) {
++  if (!skin) for (let i = 0; i < g.at.length / 3; i++) {
+     const part = g.part[i * 4], x = g.at[i * 3]!, y = g.at[i * 3 + 1]!;
+     if (part !== PART.fore && part !== PART.hind) continue;
+     const k = smooth(L(0.72), L(0.95), y), skin = flank(y, g.at[i * 3 + 2]!) + lerp(0.005, -0.014, smooth(L(0.88), L(0.99), y));
+     if (k && Math.abs(x) > skin) g.at[i * 3] = Math.sign(x) * lerp(Math.abs(x), skin, k);
+   }
+ 
++  // Whoever is near sees one skin over all of it, with what lies under it.
++  const under = skin ? flesh(g.skins, reliefOf(breed, { Y, L, head: (f, d) => { const r = to(f, d, 1, 1, 1); return [r[0], r[1]]; }, neck: (u, above) => { const r = on(u, 0, 0, 0), slant = Math.atan2(poll[1] - root[1], poll[0] - root[0]); return [r[0] + above * Math.sin(slant), r[1] - above * Math.cos(slant)]; } })) : null;
++  if (under) {
++    const hidden = new Set<number>();
++    for (const { i, own } of g.skinned) {
++      const at = g.at.slice(i * 3, i * 3 + 3) as unknown as V3;
++      if (own && under.apart(own, ...at) < -0.004) hidden.add(i); // the barrel stays whole
++      const p = under.skin(...at), [, up] = under.turn(...p);
++      for (let k = 0; k < 3; k++) g.at[i * 3 + k] = p[k]!;
++      // What lies in a hollow is dark, and what looks down.
++      g.look[i * 4 + 1] = lerp(0.62, 1, smooth(-0.9, 0.4, up)) * Math.max(0.3, 1 + Math.min(0, under.stands(...p)) * 34);
++    }
++    // The top of a leg goes on inside the barrel, and would lie on it as a second skin, in each other's shadow.
++    // And where a limb melts in, a face or two of it is folded over: the barrel lies there whole.
++    const limbs = new Set(g.skinned.filter(({ own }) => own).map(({ i }) => i)), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), corner = (v: THREE.Vector3, i: number) => v.fromArray(g.at, i * 3);
++    const folded = (t: readonly number[]) => {
++      if (!t.every((i) => limbs.has(i))) return false;
++      corner(a, t[0]!); corner(b, t[1]!).sub(a); corner(c, t[2]!).sub(a);
++      const face = b.cross(c).normalize(), mid = [0, 1, 2].map((k) => (g.at[t[0]! * 3 + k]! + g.at[t[1]! * 3 + k]! + g.at[t[2]! * 3 + k]!) / 3) as unknown as V3;
++      return face.dot(c.set(...under.turn(...mid))) < 0.45;
++    };
++    g.index = g.index.flatMap((_, t, all) => (t % 3 || [0, 1, 2].every((k) => hidden.has(all[t + k]!)) || folded(all.slice(t, t + 3)) ? [] : all.slice(t, t + 3)));
++  }
++  const onHead = (x: number, f: number, d: number, off: number): V3 => { const p = under!.skin(x, poll[0] - (d * cn + f * sn) * H, poll[1] + (f * cn - d * sn) * H), n = under!.turn(...p); return [p[0] + n[0] * off, p[1] + n[1] * off, p[2] + n[2] * off]; };
++  if (under) for (const s of [-1, 1]) {
++    // Its eyes and its nostrils lie in the skin, wherever that came to be.
++    g.ball(onHead(s * 0.06 * snout, 0.118, 0.02, -0.0075), 0.0165 * Math.sqrt(H), headed, STUFF.eye); g.ball(onHead(s * 0.034 * snout, 0.366, 0.184, -0.0065), 0.0095 * Math.sqrt(H), headed, STUFF.eye);
++  }
++
++  if (under && close && mane) {
++    // The forelock falls from between its ears, over its brow.
++    const dice = makeSeededRandom('forelock');
++    for (let i = 0; i < 11; i++) {
++      const aside = (i - 5) / 5, long = 0.11 + 0.1 * dice(), wide = 0.012 + 0.008 * dice(), off = 0.007 + 0.008 * dice(), leans = 0.03 * aside + 0.014 * (dice() - 0.3);
++      g.sheet(Array.from({ length: 6 }, (_, k) => {
++        const t = k / 5, x = 0.016 * aside + leans * t, w = wide * (1 - 0.6 * t ** 3), f = -0.035 + (long + 0.035) * t;
++        return [onHead(x - w, f, -0.06, off), onHead(x + w, f, -0.06, off), [1, smooth(-0.04, 0.05, f)]] as const;
++      }), headed, STUFF.hair, P(0, -0.5, -0.3), 0.62 + 0.5 * dice());
++    }
++  }
++
+   const flat = new THREE.BufferGeometry();
+   flat.setAttribute('position', new THREE.Float32BufferAttribute(g.at, 3)); flat.setIndex(g.index); flat.computeVertexNormals();
+   // Where a leg leaves the body its skin turns as the body's does, or a seam shows there.
+   const seam = flat.attributes.normal!;
+-  for (let i = 0; i < seam.count; i++) {
++  if (under) for (const { i } of g.skinned) seam.setXYZ(i, ...under.turn(g.at[i * 3]!, g.at[i * 3 + 1]!, g.at[i * 3 + 2]!));
++  else for (let i = 0; i < seam.count; i++) {
+     const part = g.part[i * 4], y = g.at[i * 3 + 1]!, x = g.at[i * 3]!, k = part === PART.fore ? smooth(L(0.66), L(0.9), y) : part === PART.hind ? smooth(L(0.62), L(0.92), y) : 0;
+     if (!k) continue;
+     const nx = lerp(seam.getX(i), Math.sign(x) * 0.94, k), ny = lerp(seam.getY(i), (y - Y(0.95)) * 1.6, k), nz = seam.getZ(i) * (1 - k * 0.8), n = Math.hypot(nx, ny, nz) || 1;
+@@ -190,8 +292,11 @@ export function herdGeometry(breed: Breed, fine: boolean): THREE.InstancedBuffer
+   // One buffer for all that a point is, since a card takes no more than eight.
+   const n = g.at.length / 3, all = new Float32Array(n * 18), normals = flat.attributes.normal!.array;
+   for (let i = 0; i < n; i++) { all.set(g.at.slice(i * 3, i * 3 + 3), i * 18); all.set(normals.subarray(i * 3, i * 3 + 3), i * 18 + 3); all.set(g.hinge.slice(i * 4, i * 4 + 4), i * 18 + 6); all.set(g.part.slice(i * 4, i * 4 + 4), i * 18 + 10); all.set(g.look.slice(i * 4, i * 4 + 4), i * 18 + 14); }
++  return { all, index: Uint32Array.from(g.index) };
++}
++export function asGeometry({ all, index }: HerdPoints) {
+   const out = new THREE.InstancedBufferGeometry(), points = new THREE.InterleavedBuffer(all, 18);
+   for (const [name, size, at] of [['position', 3, 0], ['normal', 3, 3], ['aHinge', 4, 6], ['aPart', 4, 10], ['aLook', 4, 14]] as const) out.setAttribute(name, new THREE.InterleavedBufferAttribute(points, size, at));
+-  out.setIndex(g.index);
++  out.setIndex(new THREE.BufferAttribute(index, 1));
+   return out;
+ }
+diff --git a/frontend/src/render/herds.job.ts b/frontend/src/render/herds.job.ts
+new file mode 100644
+index 000000000..2402edc49
+--- /dev/null
++++ b/frontend/src/render/herds.job.ts
+@@ -0,0 +1,5 @@
++// herds.job.ts: puts a skin on the beasts of a herd, off the page.
++import { serveWorks } from '../utils/serveWorks.ts';
++import { WORKS } from './herdMakers.ts';
++
++export const job = serveWorks(WORKS);
+diff --git a/frontend/src/render/lightStagLook.ts b/frontend/src/render/lightStagLook.ts
+index ac78bad32..6139b2c8b 100644
+--- a/frontend/src/render/lightStagLook.ts
++++ b/frontend/src/render/lightStagLook.ts
+@@ -50,7 +50,7 @@ export function makeLightStag() {
+   const place = uniform(new THREE.Vector3());
+   /** How far it has gone to pieces, 0 to 1 and on; how bright it is; how fast it walks, 0 to 1. */
+   const apart = uniform(0), bright = uniform(0), walks = uniform(0);
+-  const pose = [at, gait, lie] as unknown as [Vec4, Vec4, Vec4], hide = herdGeometry('caribou', true), body = vec3(at.x, at.y.add(lie.w.mul(0.95)), at.z);
++  const pose = [at, gait, lie] as unknown as [Vec4, Vec4, Vec4], hide = herdGeometry('caribou', 'fine'), body = vec3(at.x, at.y.add(lie.w.mul(0.95)), at.z);
+ 
+   const quad = new THREE.PlaneGeometry(2, 2), g = new THREE.InstancedBufferGeometry(), all = strewn(hide);
+   g.index = quad.index;
+diff --git a/frontend/src/utils/helper.worker.ts b/frontend/src/utils/helper.worker.ts
+index 517a491e1..4dc596561 100644
+--- a/frontend/src/utils/helper.worker.ts
++++ b/frontend/src/utils/helper.worker.ts
+@@ -12,6 +12,7 @@ const JOBS = {
+   clay: () => import('../missions/tower/clay.job.ts'),
+   cracks: () => import('../render/cracks.job.ts'),
+   halls: () => import('../missions/halls/halls.job.ts'),
++  herds: () => import('../render/herds.job.ts'),
+   hotspring: () => import('../render/hotspring.job.ts'),
+   icefalls: () => import('../world/icefalls.job.ts'),
+   lair: () => import('../render/lair/lair.job.ts'),
+diff --git a/frontend/src/world/HerdsView.tsx b/frontend/src/world/HerdsView.tsx
+index 76a769c3b..8c027bbf4 100644
+--- a/frontend/src/world/HerdsView.tsx
++++ b/frontend/src/world/HerdsView.tsx
+@@ -7,16 +7,20 @@ import { makeSeededRandom } from '../game/seededRandom.ts';
+ import { worldDelta } from '../game/worldClock.ts';
+ import { GameMethods } from '../GameMethods.ts';
+ import { players, type Player } from '../net/players.ts';
+-import { herdGeometry } from '../render/herdShape.ts';
++import { asGeometry, herdGeometry } from '../render/herdShape.ts';
++import type { WORKS } from '../render/herdMakers.ts';
+ import { BEAST_STRIDE, beastBuffer, COAT, createHerdMaterial } from '../render/herdMaterial.ts';
+ import { useGameStore } from '../store/useGameStore.tsx';
+ import { shown } from '../utils/turns.ts';
++import { works } from '../utils/works.ts';
+ import { BREEDS, CELL, herdIn, homeHerd, Roaming, SEEN, type Breed, type Ground, type Herd } from './herds.ts';
+ import { inTheDark } from './caves/eyeLight.ts';
+ import { getClimateSeed, surfaceBlockAt } from './climate.ts';
+ 
+ /** How many beasts a full herd has, by how strong the card is, and how near one is drawn as it was modelled. */
+ const MANY = { low: 34, med: 48, high: 72 } as const, FINE_M = { low: 26, med: 40, high: 60 } as const;
++/** And how near one has a skin, muscles and single locks of hair, and how many at once: as a herd parts round whoever stands in it, only those right by. Its body is made by a helper once its herd is there. */
++const CLOSE_M = { low: 9, med: 13, high: 18 } as const, CLOSE_MOST = { low: 3, med: 6, high: 9 } as const, bodies = works<typeof WORKS>('herds', () => import('../render/herdMakers.ts'));
+ /** Over how much more than they are seen they grow from nothing. */
+ const FADES_M = 40;
+ /** None comes into being nearer than this, metres, but for the first look at the world. */
+@@ -28,12 +32,13 @@ const landAt = (x: number, z: number) => surfaceBlockAt(Math.floor(x), Math.floo
+ /** The herd that is there now, for a film's director and whoever else has to find it. */
+ export const herdsLive: { herd: Roaming | null } = { herd: null };
+ 
++/** Far, and, once they are made, near and close. */
+ interface Drawn { breed: Breed; meshes: THREE.Mesh[]; lists: THREE.InstancedInterleavedBuffer[] }
+ 
+ function makeHerds() {
+   const group = new THREE.Group(), material = createHerdMaterial(), drawn = new Map<Breed, Drawn>();
+   group.name = 'herds';
+-  let herd: Roaming | null = null, seed: unknown, looks = 9, time = 0, dust = 0, coats: Float32Array = new Float32Array(0), was: Float32Array = new Float32Array(0), wx = 0, wz = 0;
++  let gone = false, reach = 1, herd: Roaming | null = null, seed: unknown, looks = 9, time = 0, dust = 0, coats: Float32Array = new Float32Array(0), was: Float32Array = new Float32Array(0), wx = 0, wz = 0;
+   const cells = new Map<string, Herd | null>(), sound = hooves(), feet = new Map<Player['id'], { x: number; z: number; speed: number }>();
+   const ground: Ground = {
+     height: (x, z) => useGameStore.getState().getMobGroundLevel?.(x, z) ?? landAt(x, z).groundY + 0.5,
+@@ -43,14 +48,15 @@ function makeHerds() {
+   const drawnOf = (breed: Breed): Drawn => {
+     let it = drawn.get(breed);
+     if (it) return it;
+-    const lists: THREE.InstancedInterleavedBuffer[] = [], meshes = [true, false].map((fine) => {
+-      const shape = herdGeometry(breed, fine), mesh = new THREE.Mesh(shape, material);
++    const lists: THREE.InstancedInterleavedBuffer[] = [], meshes: THREE.Mesh[] = [], add = (shape: THREE.InstancedBufferGeometry) => {
++      const mesh = new THREE.Mesh(shape, material);
+       lists.push(beastBuffer(shape, MANY.high));
+       shape.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 60);
+       mesh.name = `herd ${breed}`; mesh.castShadow = mesh.receiveShadow = true; mesh.visible = false;
+-      group.add(mesh);
+-      return mesh;
+-    });
++      group.add(mesh); meshes.push(mesh);
++    };
++    add(herdGeometry(breed, 'far'));
++    void bodies(breed).then((made) => { if (!gone) { add(asGeometry(made.near)); add(asGeometry(made.close)); } });
+     drawn.set(breed, it = { breed, meshes, lists });
+     return it;
+   };
+@@ -78,10 +84,10 @@ function makeHerds() {
+   };
+ 
+   /** Writes each beast into the list of the near or the far, about the herd's own middle: a float has no room for a place ten thousand metres out. */
+-  const write = (h: Roaming, eye: THREE.Vector3, fineM: number) => {
+-    const { meshes, lists } = drawnOf(h.of.breed), n = [0, 0], first = Number.isNaN(was[0]!), mx = h.x, mz = h.z, my = h.beasts[0]!.floor;
++  const write = (h: Roaming, eye: THREE.Vector3, fineM: number, closeM: number) => {
++    const { meshes, lists } = drawnOf(h.of.breed), n = meshes.map(() => 0), first = Number.isNaN(was[0]!), mx = h.x, mz = h.z, my = h.beasts[0]!.floor;
+     for (let i = 0; i < h.beasts.length; i++) {
+-      const b = h.beasts[i]!, k = Math.hypot(b.x - eye.x, b.y - eye.y, b.z - eye.z) < fineM ? 0 : 1, to = lists[k]!.array as Float32Array, o = n[k]! * BEAST_STRIDE, w = i * 8, far = Math.hypot(b.x - eye.x, b.z - eye.z), size = b.size * Math.min(1, Math.max(0, (SEEN + FADES_M - far) / FADES_M));
++      const b = h.beasts[i]!, away = Math.hypot(b.x - eye.x, b.y - eye.y, b.z - eye.z), k = away > fineM || !meshes[2] ? 0 : away < closeM ? 2 : 1, to = lists[k]!.array as Float32Array, o = n[k]! * BEAST_STRIDE, w = i * 8, far = Math.hypot(b.x - eye.x, b.z - eye.z), size = b.size * Math.min(1, Math.max(0, (SEEN + FADES_M - far) / FADES_M));
+       n[k]!++;
+       to[o] = b.x - mx; to[o + 1] = b.y - my; to[o + 2] = b.z - mz; to[o + 3] = b.yaw; to[o + 4] = b.phase; to[o + 5] = b.gait; to[o + 6] = b.graze; to[o + 7] = b.dice;
+       to[o + 8] = b.slope; to[o + 9] = b.bank; to[o + 10] = b.look; to[o + 11] = size;
+@@ -126,7 +132,9 @@ function makeHerds() {
+       herd.step(delta, who);
+       group.visible = !under;
+       if (under) { sound(0, 0, camera, 0, 0); return; }
+-      write(herd, camera.position, FINE_M[st.qualityTier]);
++      write(herd, camera.position, FINE_M[st.qualityTier], CLOSE_M[st.qualityTier] * reach);
++      const by = (drawn.get(herd.of.breed)?.meshes[2]?.geometry as THREE.InstancedBufferGeometry | undefined)?.instanceCount ?? 0;
++      reach = Math.max(0.3, Math.min(1, reach + (by > CLOSE_MOST[st.qualityTier] ? -1.2 : 0.3) * delta));
+       // The ground they tear up, behind those in the rear, and the thunder of it.
+       let runs = 0;
+       for (const b of herd.beasts) runs += Math.max(0, b.gait);
+@@ -139,7 +147,7 @@ function makeHerds() {
+       }
+       sound(delta > 0 ? runs : 0, far, camera, herd.x, herd.z);
+     },
+-    dispose() { leave(); for (const { meshes } of drawn.values()) for (const m of meshes) m.geometry.dispose(); material.dispose(); sound(0, 0, null, 0, 0); },
++    dispose() { gone = true; leave(); for (const { meshes } of drawn.values()) for (const m of meshes) m.geometry.dispose(); material.dispose(); sound(0, 0, null, 0, 0); },
+   };
+ }
+ 

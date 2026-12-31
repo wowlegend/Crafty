@@ -635,7 +635,7 @@ index 27610e496..8b2458e29 100644
    };
  }
 diff --git a/frontend/src/world/groundLook.ts b/frontend/src/world/groundLook.ts
-index 1211a1e51..09db9d3a8 100644
+index e0540aa96..70bc05696 100644
 --- a/frontend/src/world/groundLook.ts
 +++ b/frontend/src/world/groundLook.ts
 @@ -8,6 +8,7 @@
@@ -644,11 +644,11 @@ index 1211a1e51..09db9d3a8 100644
  // faces. At med: rock 3 a side close by and 2 far off, and fewer sides at once.
 +import { HOLLOW_M, troddenAt } from '../render/trodden.ts';
  import { pebbles } from './pebbles.ts';
+ import { SEA_LEVEL } from './oceanProfile.ts';
  import { farSward } from './farSward.ts';
- import {
-@@ -352,6 +353,11 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
+@@ -355,6 +356,11 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
      const hollow = mix(vec3(0.9, 0.8, 0.7), vec3(0.8, 0.88, 0.98), snowy), crest = mix(vec3(1.07, 1.06, 1.03), vec3(1.03, 1.02, 1), snowy);
-     albedo.mulAssign(mix(vec3(1), mix(hollow, crest, clamp(wind.crest.add(wind.lee.mul(0.3)), 0, 1)), blown));
+     albedo.mulAssign(mix(vec3(1), mix(mix(hollow, vec3(0.74, 0.8, 0.82), sunk), mix(crest, vec3(1.16, 1.15, 1.1), sunk), clamp(wind.crest.add(wind.lee.mul(0.3)), 0, 1)), blown));
      lean.assign(mix(lean, lean.mul(0.45).add(wind.lean), blown));
 +    // Whoever walks leaves tracks (render/trodden.ts), hollows with a rim of what they threw up: blue in snow, and in sand as dark as it is a hand deep.
 +    const feet = troddenAt(p.xz).toVar(), pressed = feet.x.mul(blown).toVar();

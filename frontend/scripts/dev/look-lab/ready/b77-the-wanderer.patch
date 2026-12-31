@@ -270,7 +270,7 @@ index 000000000..3fc717a7a
 +  return null;
 +}
 diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
-index 76cb3cb3a..1c916627f 100644
+index 8aed947c8..62723c921 100644
 --- a/frontend/src/render/trees/growTree.ts
 +++ b/frontend/src/render/trees/growTree.ts
 @@ -27,9 +27,9 @@ const sub = (a: V3, b: V3) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -1505,13 +1505,13 @@ index 000000000..90e8ef8f9
 +  tell({ seed, long, path, rests }, [path.buffer]);
 +};
 diff --git a/frontend/tests/world/far-land.test.jsx b/frontend/tests/world/far-land.test.jsx
-index 1958d07c1..d22a6b5d8 100644
+index 7d692a312..b5ab28563 100644
 --- a/frontend/tests/world/far-land.test.jsx
 +++ b/frontend/tests/world/far-land.test.jsx
 @@ -80,6 +80,6 @@ describe('the land past the chunks', () => {
      const { growTree } = await import('../../src/render/trees/growTree.ts'), { job } = await import('../../src/render/trees/treeModels.job.ts'), grown = [];
      job(shapes.find((ask) => ask.kind === 'pine'), (m) => grown.push(m));
-     expect(grown[0].grown).toEqual([growTree('pine', 0, 1)]);
+     expect(grown[0].grown).toEqual([growTree('pine', 0, 1, false, true)]); // as it sits for it, with shoots of its own
 -    expect(new Set(shapes.map((ask) => ask.level))).toEqual(new Set([1]));
 +    expect(new Set(shapes.filter((ask) => ask.kind).map((ask) => ask.level))).toEqual(new Set([1])); // the Wanderer, mounted here too, asks for its stones
    });

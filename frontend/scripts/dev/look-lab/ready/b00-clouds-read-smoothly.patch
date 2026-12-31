@@ -32,7 +32,7 @@ index 858b71705..4ec73619a 100644
    // the last version's sheets on the first visit after an update.
    {
 diff --git a/frontend/scripts/dev/draw.mjs b/frontend/scripts/dev/draw.mjs
-index 3c193dd47..d3f4e7b7f 100644
+index 82dd12784..4e64c66ae 100644
 --- a/frontend/scripts/dev/draw.mjs
 +++ b/frontend/scripts/dev/draw.mjs
 @@ -317,6 +317,9 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn =
@@ -42,9 +42,9 @@ index 3c193dd47..d3f4e7b7f 100644
 +    // As in a browser: three writes a program by the pictures that are there when a thing is first drawn, and there most are still on their way. Every cloud had steps
 +    // on the page for weeks, and was smooth here.
 +    if (finish) { const only = renderer.render; renderer.render = onScreen; for (let k = 0; k < 2; k++) { shoot(t); await wait(0); } renderer.render = only; }
-     for (; t < time; t += 1 / 60) { step(t); if (Math.round(t * 60) % 15 === 0) await wait(0); }
      // What comes asks for more once a frame has seen it (the land, piece by piece): until thirty frames bring nothing new, for the far trees are
-     // looked after only every twelfth.
+     // looked after only every twelfth. Answers how many things there are.
+     const allHere = async () => {
 diff --git a/frontend/src/render/aurora.ts b/frontend/src/render/aurora.ts
 index 6c3015083..75e2099ca 100644
 --- a/frontend/src/render/aurora.ts
