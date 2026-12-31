@@ -20,7 +20,9 @@ export const lightningFlashRef = { current: 0 };
 
 /** How far the world has lost its colour, 0 to 1: beside a broken place (missions/mend/Seal.tsx). Below 0 it is richer than itself. */
 export const colourLossRef = { current: 0 };
-const LOSS_DESAT = 0.5;
+/** And while the last fire is out, by night, for whoever is near it (night/fireViews.tsx): then it is darker too. */
+export const fireLossRef = { current: 0 };
+const LOSS_DESAT = 0.5, LOSS_DARK = 0.3;
 
 /** The sun at noon in a clear sky, under a storm and over the dragon's fight. */
 export const NOON_SUNS: readonly Readonly<Dir>[] = [[-55, 48, -52], [-30, 40, -50], [-50, 30, -50]];
@@ -156,7 +158,8 @@ export function sampleMood(mood: number, cycle = NOON, out = _scratch, blood = 0
   out.daylight = sc.daylight * (1 - t2);
   out.exposure = lerp(e, 1, t2);
   out.grade.saturation = lerp(sc.grade.saturation - STORM_DESAT * t1, OB.grade.saturation, t2);
-  out.grade.saturation -= LOSS_DESAT * colourLossRef.current;
+  out.grade.saturation -= LOSS_DESAT * Math.min(1, colourLossRef.current + fireLossRef.current);
+  out.exposure *= 1 - LOSS_DARK * Math.max(0, fireLossRef.current);
   out.grade.contrast = lerp(sc.grade.contrast, OB.grade.contrast, t2);
   out.aoFloor.fromArray(aoFloorColor(out.ambient.toArray(_rgb) as typeof _rgb, _rgb));
 

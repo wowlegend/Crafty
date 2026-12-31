@@ -7,6 +7,7 @@
 import { GameMethods } from '../../GameMethods.ts';
 import { act, leadsWorld, onAct } from '../../net/role.ts';
 import { me } from '../../net/players.ts';
+import { fireIsOut } from '../../game/fireOut.ts';
 import { STORY, stepDone } from '../../game/story.ts';
 import { SHRINE_RISE_M, shrinePoint } from '../../game/frontier.ts';
 import { surfaceBlockAt } from '../../world/climate.ts';
@@ -77,13 +78,13 @@ export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<
 
   /** Where Talk would take the player from here: a part's place, or 'home'. */
   const way = (): Stone | 'home' | null => {
-    if (getState().missionShot || getState().journey || riding()) return null; // Talk gets a rider down
+    if (getState().missionShot || getState().journey || getState().lightCarried || riding()) return null; // Talk gets a rider down, and a light in hand is walked home
     if (home()) {
       const q = p(), i = PARTS.findIndex((_, k) => { if (k > 4) return false; const w = wayAt(k); return Math.hypot(q.x - w.x, q.z - w.z) < NEAR_M && q.y < 4; });
       return i >= 0 && done(PARTS[i]) && mend.places().some((k) => k.id === PARTS[i]) ? PARTS[i] as Stone : null;
     }
     const m = me();
-    return mend.places().some((at) => done(at.id as Part) && Math.hypot(m.x - at.x, m.z - at.z) < SEAL_M && Math.abs(m.y - at.y) < 5) ? 'home' : null;
+    return mend.places().some((at) => done(at.id as Part) && Math.hypot(m.x - at.x, m.z - at.z) < SEAL_M && Math.abs(m.y - at.y) < 5) && !fireIsOut(getState()) ? 'home' : null; // it runs under the fire, while there is one
   };
 
   return {

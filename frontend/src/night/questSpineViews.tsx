@@ -40,7 +40,7 @@ function TaleCard({ card, who, mode }: { card: object; who: Teller; mode: NonNul
     <div ref={measured(card)} data-testid="spine-card" data-tale={who} data-spine-mode={mode} className="says halo">
       <div className="says-who">{t(`spine.who.${who}`)}</div>
       <div className="says-line">{t(`tale.${who}.${mode}`)}</div>
-      {mode !== 'whole' && <div className="says-next">{t(mode === 'offer' ? 'tale.begun' : mode === 'wait' ? 'tale.open' : 'tale.paid', { xp: TALES[who].xp, coins: TALES[who].coins })}</div>}
+      {mode !== 'whole' && mode !== 'dark' && <div className="says-next">{t(mode === 'offer' ? 'tale.begun' : mode === 'wait' ? 'tale.open' : 'tale.paid', { xp: TALES[who].xp, coins: TALES[who].coins })}</div>}
     </div>
   );
 }
