@@ -9,6 +9,7 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { EVENTS, emit, on } from '../../src/game/eventBus.ts';
 import { net, setNetRole } from '../../src/net/role.ts';
 import { me, setFriends } from '../../src/net/players.ts';
+import { LED_ACTS } from '../../src/net/shared.ts';
 import { GameMethods } from '../../src/GameMethods.ts';
 import { bitesAt } from '../../src/drops/chestFind.ts';
 
@@ -111,7 +112,7 @@ describe('with a friend beside the player', () => {
 
 describe('a chest that is none', () => {
   beforeEach(() => { vi.useFakeTimers(); });
-  afterEach(() => { cleanup(); vi.useRealTimers(); });
+  afterEach(() => { cleanup(); vi.useRealTimers(); setNetRole('solo'); });
   const at = () => { for (let x = 100; ; x++) if (bitesAt(x, 0, 42)) return x; };
   const asleep = (nightCount) => {
     const x = at(), spawnMob = vi.fn();
@@ -134,4 +135,12 @@ describe('a chest that is none', () => {
     expect(GameMethods.pour).not.toHaveBeenCalled();
   });
   it('is a chest like any other in a world\'s first night', () => { expect(asleep(1).one().bites).toBeUndefined(); });
+  it('is a chest like any other in a world a server leads for strangers, which hears of none that wakes', () => {
+    setNetRole('guest', () => true, LED_ACTS);
+    const { one } = asleep(5);
+    GameMethods.pour = vi.fn(() => []);
+    expect(one().bites).toBeUndefined();
+    act(() => { useGameStore.getState().openNearbyChest(); });
+    expect(GameMethods.pour).toHaveBeenCalledTimes(1);
+  });
 });

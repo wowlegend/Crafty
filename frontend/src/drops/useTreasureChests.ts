@@ -61,9 +61,9 @@ onAct('drops.wake', (a, by) => {
     } });
 });
 
-/** What lies at (x, z): a chest of its kind, or from the second night on what looks like a gold one. */
+/** What lies at (x, z): a chest of its kind, or from the second night on what looks like a gold one, where whoever leads the world can stand it up. */
 function lies(x: number, z: number): Pick<Chest, 'kind' | 'bites'> {
-    const { worldSeed, nightCount } = useGameStore.getState(), bites = nightCount > 1 && bitesAt(x, z, worldSeed);
+    const { worldSeed, nightCount } = useGameStore.getState(), bites = nightCount > 1 && worldHears('drops.wake') && bitesAt(x, z, worldSeed);
     return bites ? { kind: 'gold', bites } : { kind: kindAt(x, z, worldSeed) };
 }
 
