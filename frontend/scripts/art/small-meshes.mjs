@@ -13,6 +13,18 @@ const SHARE = 0.4, ERROR = 0.003;
 /** Triangles. */
 const SMALL_PIECE = 100;
 const PACKED = 'EXT_meshopt_compression';
+/** What of a corner no phone shows is not sent: its place to half a millimetre, its turn as two numbers and not three, its colour to a hundredth of itself, where it lies in the
+ *  pictures to an eighth of their points. Each as [bytes, filter]. */
+const ROUNDED = {
+  POSITION: (v, n) => [MeshoptEncoder.encodeFilterExp(v, n, 12, 13, 'SharedComponent'), 'EXPONENTIAL'],
+  NORMAL: (v, n) => {
+    const unit = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) { const long = Math.hypot(v[i * 4], v[i * 4 + 1], v[i * 4 + 2]) || 1; for (let k = 0; k < 3; k++) unit[i * 4 + k] = v[i * 4 + k] / long; }
+    return [MeshoptEncoder.encodeFilterOct(unit, n, 4, 8), 'OCTAHEDRAL'];
+  },
+  COLOR_0: (v) => [v.map((x) => { const step = 2 ** Math.max(0, Math.floor(Math.log2(x || 1)) - 6); return Math.min(65535, Math.round(x / step) * step); })],
+  TEXCOORD_0: (v) => [v.map((x) => Math.min(65535, Math.round(x / 8) * 8))],
+};
 const KIND = { 5120: Int8Array, 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
 await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready, MeshoptSimplifier.ready]);
 
@@ -54,17 +66,18 @@ for (const file of process.argv.slice(2)) {
   const seen = (i) => { if (!to.has(i)) { to.set(i, kept.length); kept.push(i); } return to.get(i); };
   const next = { near: Uint16Array.from(fewer, seen), far: Uint16Array.from(rest, seen) };
   if (kept.length > 65535) throw new Error('too many corners');
-  const packed = new Map(), give = (accessor, bytes, count, stride, mode) => {
+  const packed = new Map(), give = (accessor, bytes, count, stride, mode, round) => {
     const a = doc.accessors[accessor], v = doc.bufferViews[a.bufferView];
     a.count = count;
     v.byteLength = bytes.length;
-    Object.assign(v.extensions[PACKED], { count, byteStride: stride, mode });
-    packed.set(a.bufferView, MeshoptEncoder.encodeGltfBuffer(bytes, count, stride, mode));
+    const [less, filter] = round?.(new KIND[a.componentType](bytes.buffer), count) ?? [bytes], sent = new Uint8Array(less.buffer, less.byteOffset, less.byteLength);
+    Object.assign(v.extensions[PACKED], { count, byteStride: stride, mode, filter });
+    packed.set(a.bufferView, mode === 'ATTRIBUTES' ? MeshoptEncoder.encodeVertexBufferLevel(sent, count, stride, 3, 1) : MeshoptEncoder.encodeGltfBuffer(sent, count, stride, mode));
   };
-  for (const a of Object.values(at)) {
+  for (const [name, a] of Object.entries(at)) {
     const { bufferView } = doc.accessors[a], stride = doc.bufferViews[bufferView].extensions[PACKED].byteStride, from = views[bufferView], out = new Uint8Array(kept.length * stride);
     kept.forEach((old, i) => out.set(from.subarray(old * stride, (old + 1) * stride), i * stride));
-    give(a, out, kept.length, stride, 'ATTRIBUTES');
+    give(a, out, kept.length, stride, 'ATTRIBUTES', ROUNDED[name]);
   }
   for (const [primitive, index] of [[near, next.near], [far, next.far]]) give(primitive.indices, new Uint8Array(index.buffer), index.length, 2, 'TRIANGLES');
   const parts = [];
