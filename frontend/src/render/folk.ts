@@ -11,8 +11,8 @@ const FIDGET_MS = 9000;
 /** Two who talk take turns this long, and the one who listens nods this far into the other's. */
 const TURN_MS = 6400, NOD_MS = 3000;
 
-interface FolkMind { met: boolean; greets: boolean; waved: number; alone: number; fidget: number; said: number }
-export const makeFolkMind = (): FolkMind => ({ met: false, greets: false, waved: -Infinity, alone: 0, fidget: 0, said: -1 });
+interface FolkMind { did: number; met: boolean; greets: boolean; waved: number; alone: number; fidget: number; said: number }
+export const makeFolkMind = (): FolkMind => ({ did: 0, met: false, greets: false, waved: -Infinity, alone: 0, fidget: 0, said: -1 });
 
 const SEATED: ReadonlySet<string> = new Set(['sitDown', 'sit', 'rise']);
 /** What it lets go of the moment you come, or it walks. */
@@ -20,10 +20,17 @@ const IDLE: ReadonlySet<string> = new Set(['work', 'fidget', 'talk', 'nod', 'ten
 
 /**
  * One frame, before the body steps. `stops`: it is a neighbour, who stands and turns to you; a settler goes on as they were.
- * `tells`: it is speaking to you. `turning`: it is not round to you yet. `doing`: what its day has it do here. `clock`: the world's, ms, the same for the two who talk; `first` is the one who begins.
+ * `plays`, since `playsFrom`: a move it has been given, done once, before all else (pets/childLife.ts). `tells`: it is speaking to you. `turning`: it is not round to you yet. `doing`: what its day has it do here. `clock`: the world's, ms, the same for the two who talk; `first` is the one who begins.
  */
-export function stepFolk(me: FolkMind, body: BodyMotion, { met, stops, standing, doing, tells = false, turning = false, first = false, clock = 0 }: { met: boolean; stops: boolean; standing: boolean; doing?: string | undefined; tells?: boolean | undefined; turning?: boolean; first?: boolean; clock?: number }, wnow: number): void {
+export function stepFolk(me: FolkMind, body: BodyMotion, { met, stops, standing, doing, tells = false, turning = false, first = false, clock = 0, plays = null, playsFrom = 0 }: { met: boolean; stops: boolean; standing: boolean; doing?: string | undefined; tells?: boolean | undefined; turning?: boolean; first?: boolean; clock?: number; plays?: string | null | undefined; playsFrom?: number | undefined }, wnow: number): void {
   const now = body.clip?.name ?? '';
+  if (plays && playsFrom !== me.did && standing && !SEATED.has(now)) {
+    me.did = playsFrom;
+    me.met = met;
+    me.alone = me.fidget = wnow;
+    body.play(plays, { blend: 150 });
+    return;
+  }
   // One on a bench keeps their seat, whoever comes: the head turns to you (characterInstance.ts lookAt).
   if (doing === 'sit' && body.has('sit') && (!turning || SEATED.has(now))) {
     if (!SEATED.has(now) || now === 'rise') body.play('sitDown', { blend: 320, stays: true });
