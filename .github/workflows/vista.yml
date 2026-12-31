@@ -92,6 +92,42 @@ jobs:
       - { timeout-minutes: 10, run: node scripts/visual/safari.mjs --only mac --minutes 4 --query grass=small --out safari-out }
       - { if: always(), timeout-minutes: 11, run: node scripts/visual/safari.mjs --only iphone --minutes 4 --query grass=small --out safari-out }
 
+  # What the patches that wait (look-lab/ready) cost on main, at every place of `[at a,b]`: both builds open at once, a moment of each in turn, and main
+  # against itself first, for the machine's own noise.
+  pair:
+    if: contains(github.event.head_commit.message, '[pair]')
+    concurrency: { group: mac-split, queue: max }
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      # A push that says `[instead]` times what those before it asked for: they give up their turn at the Mac.
+      - run: git fetch -q --depth 30 origin "$GITHUB_REF"; ! git log --format=%s "$GITHUB_SHA..FETCH_HEAD" | grep -F '[instead]'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: |
+          mkdir -p "$RUNNER_TEMP/own"; cp scripts/perf/card-parts.mjs "$RUNNER_TEMP/own/"; cp scripts/dev/look-lab/ready/*.patch "$RUNNER_TEMP/own/"
+          git fetch -q --depth 1 origin "$(cat scripts/dev/look-lab/ready/MADE-ON)"; git checkout -q -f FETCH_HEAD; git log -1 --format='%h %s'
+          cp "$RUNNER_TEMP/own"/*.mjs scripts/perf/
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium chromium-headless-shell
+      - run: |
+          mkdir -p ../b; npm run -s build | tail -1; mv build ../b/was; cp -R ../b/was ../b/twin
+          for p in "$RUNNER_TEMP"/own/*.patch; do (cd .. && git apply "$p" && echo "with $(basename "$p")") || exit 1; done
+          npm run -s build | tail -1; mv build ../b/now
+      - shell: bash --noprofile --norc {0}
+        env: { SAID: '${{ github.event.head_commit.message }}' }
+        run: |
+          case "$SAID" in *'[at '*) at=${SAID#*[at }; at=${at%%]*} ;; *) at=first,night ;; esac
+          sleep 30; uptime
+          echo '== main against itself'; node scripts/perf/card-parts.mjs --build ../b/twin --against ../b/was --screens phone --tiers low --places first --rounds 12
+          echo '== a phone'; node scripts/perf/card-parts.mjs --build ../b/now --against ../b/was --screens phone --tiers low --places "$at"
+          echo '== a laptop'; node scripts/perf/card-parts.mjs --build ../b/now --against ../b/was --screens laptop --tiers high --places "$at"
+          uptime
+
   # The price of the grass's parts on the card alone, in minutes: play-perf.mjs priceOf.
   price:
     if: contains(github.event.head_commit.message, '[price]')

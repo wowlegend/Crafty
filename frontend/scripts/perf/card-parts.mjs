@@ -5,6 +5,8 @@
 //   node scripts/perf/card-parts.mjs [--build build] [--tiers high,med] [--screens laptop,phone] [--places field,village,walk,fight,night] [--software]
 //   --by-pass   instead: every pass of the frame left out in turn, by its size and kind, the world's also with its corners and without its points, and what is
 //               left when none is drawn
+//   --against <build>   instead: this build against that one, both open at once and one held still while the other is timed, a moment of each in turn. A machine
+//               that slows down for a while slows them both, so the difference holds where two readings minutes apart are half as much again from each other.
 //   --shots <dir> [--cases 'all points']   no timing: the same moments drawn each way, in motion, as pictures
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -21,7 +23,7 @@ const POSES = {
   cliff: { far: true, position: [150, 42, 1250], lookAt: [175, 52, 1290] }, mesa: { far: true, position: [-575, 62, -1000], lookAt: [-520, 55.7, -1060] },
   dunes: { far: true, position: [-534, 42.5, -426], lookAt: [-500, 50, -475] },
   jungle: { position: [60, 55.4, 0], lookAt: [80, 56, 10] }, lane: { position: [14, 52.1, 30], lookAt: [0, 52.5, 0] }, hills: { position: [0, 62, 75], lookAt: [0, 50, 0] }, dawn: { cycle: 0.012, position: [0, 62, 75], lookAt: [0, 50, 0] }, 'dawn-lake': { cycle: 0.012, position: [530, 55, -880], lookAt: [600, 48, -1078] },
-  rift: { position: [0, 53.6, -22], lookAt: [14, 76, -60] }, snow: { position: [20, 52, 300], lookAt: [60, 46, 350] }, 'northern-lights': { cycle: 0.7, position: [20, 60, 330], lookAt: [-60, 85, 200] }, summit: { cycle: 0.3, position: [355, 190, 2080], lookAt: [-568, 140, 712] }, rainforest: { position: [88, 48.4, -250], lookAt: [76, 49, -275] }, swamp: { position: [616, 30.4, -324], lookAt: [632, 30, -308] }, isle: { position: [30, 34, -1010], lookAt: [24, 44, -1175] }, falls: { position: [-955, 42.5, 511], lookAt: [-1018, 76, 561] }, painted: { position: [-575, 80, -1000], lookAt: [-520, 55.7, -1140] }, desert: { position: [-453, 54, -452], lookAt: [-430, 53, -470] },
+  rift: { position: [0, 53.6, -22], lookAt: [14, 76, -60] }, snow: { position: [20, 52, 300], lookAt: [60, 46, 350] }, 'northern-lights': { cycle: 0.7, position: [20, 60, 330], lookAt: [-60, 85, 200] }, rainforest: { position: [88, 48.4, -250], lookAt: [76, 49, -275] }, swamp: { position: [616, 30.4, -324], lookAt: [632, 30, -308] }, isle: { position: [30, 34, -1010], lookAt: [24, 44, -1175] }, falls: { position: [-955, 42.5, 511], lookAt: [-1018, 76, 561] }, painted: { position: [-575, 80, -1000], lookAt: [-520, 55.7, -1140] }, desert: { position: [-453, 54, -452], lookAt: [-430, 53, -470] },
   // What a new player sees first: the village on its hill, and the great mountain behind it.
   first: { position: [8, 52.8, 34], lookAt: [-3, 59, 0] },
   // The same in a thunderstorm, toward where it ends.
@@ -128,7 +130,7 @@ function leavePasses() {
 }
 
 /** IN THE PAGE: sets the case, lets the picture settle, and answers with the quickest of `rounds`, ms a frame. */
-async function cardFrame({ share, grass = 'thick', times = {}, set = {}, less = [], hide = null, leave = [], pinch = [], frames = 3, rounds = 6 }) {
+async function cardFrame({ share, grass = 'thick', times = {}, set = {}, less = [], hide = null, leave = [], pinch = [], frames = 3, rounds = 6, warm = 14, stay = false }) {
   const { scene, gl } = window.__craftyLookbook.three(), { advance } = scene.__r3f.root.getState(), { queue } = gl.backend.device, { submit } = queue;
   window.__craftyShare = share;
   (window.__craftyPasses ??= new Set())[grass === 'thick' ? 'delete' : 'add']('sward');
@@ -158,7 +160,7 @@ async function cardFrame({ share, grass = 'thick', times = {}, set = {}, less = 
   const step = () => { gl._nodes.nodeFrame.update(); advance(clock += 1000 / 60); }, none = [];
   window.__pp.hold();
   try {
-    for (let i = 0; i < (anew ? 150 : touched.size ? 40 : 14); i++) {
+    for (let i = 0; i < (anew ? 150 : touched.size ? 40 : warm); i++) {
       step();
       if (touched.size) await new Promise((done) => { setTimeout(done, 40); }); // its shader is on the way
       const gone = hide === 'CLEAR' ? { test: (name, o) => [o.material].flat()[0]?.transparent } : hide ? new RegExp(hide) : grass === 'none' ? /^(grass-|sward$)/ : null;
@@ -179,7 +181,7 @@ async function cardFrame({ share, grass = 'thick', times = {}, set = {}, less = 
       await new Promise((done) => { setTimeout(done, 20); });
     }
     return best;
-  } finally { window.__clock = clock; window.__leave.clear(); window.__pinch.clear(); Object.assign(sward?.times ?? {}, usual); Object.assign(sward?.set ?? {}, usualSet); for (const f of back) f(); again(); for (const f of none) f(); window.__pp.go(); }
+  } finally { window.__clock = clock; window.__leave.clear(); window.__pinch.clear(); Object.assign(sward?.times ?? {}, usual); Object.assign(sward?.set ?? {}, usualSet); for (const f of back) f(); again(); for (const f of none) f(); if (!stay) window.__pp.go(); }
 }
 /** IN THE PAGE: the game goes on by hand for `frames`, drawn this way, and stays there. */
 async function on({ share, grass = 'thick', frames = 30 }) {
@@ -207,19 +209,57 @@ async function here(p, id = 'rift') {
   console.log(at ? `the ${id} is here, ${at / 1000} s after the page` : `the ${id} never came`);
   await delay(3000);
 }
+/** Brings the player to `place` and waits until all of it is there. */
+async function goTo(p, place) {
+  const at = POSES[place], L = (f, v) => p.page.evaluate(f, v);
+  if (!at) {
+    await L(() => window.__craftyLookbook.clear());
+    try { await SCENES[place].enter(p); } catch { await delay(3000); await SCENES[place].enter(p); } // a slow machine may miss the first press
+    return;
+  }
+  if (at.after) { await L((kind) => window.__craftyLookbook.weather(kind), at.after); await delay(2500); }
+  await L((kind) => window.__craftyLookbook.weather(kind), at.weather ?? 'fair');
+  const to = at.lair ? await intoLair(p, at) : at.by ? await toRuin(p, at) : at.cave ? await intoCave(p, at) : at.far ? await toFar(p, at) : at.site ? await L(within, at) : at;
+  await L((to) => { window.__craftyLookbook.setCycle(to.cycle); window.__craftyLookbook.pose(to); }, { ...to, cycle: at.cycle ?? 0.2 });
+  await delay(4000);
+  await settle(p, 30000);
+  if (!at.lair && !at.by && !at.cave && !at.far) await here(p, at.site);
+}
 const middle = (a) => a.toSorted((x, y) => x - y)[a.length >> 1];
 
 const shots = arg('--shots', ''), only = arg('--cases', ''), cases = Object.entries(CASES).filter(([name]) => !only || only.split(',').includes(name));
 if (shots) mkdirSync(shots, { recursive: true });
 const server = await serveBuild(resolve(arg('--build', join(import.meta.dirname, '../../build'))));
+const search = arg('--search', '&grass=thick'), against = arg('--against', '');
+/** Two builds side by side: what the card takes for a frame of each, and how much more this one's is (`from` and `to`: the middle half of the turns). */
+async function sideBySide() {
+  const other = await serveBuild(resolve(against)), hold = (p) => p.page.evaluate(() => window.__pp.hold()), go = async (p) => { await p.page.bringToFront(); await p.page.evaluate(() => window.__pp.go()); };
+  try {
+    for (const screen of list('--screens', 'phone,laptop')) for (const tier of list('--tiers', 'high')) {
+      const [width, height, dpr] = SCREENS[screen], open = (url) => openPlay(browser, url, { viewport: { width, height }, dpr, tier, before: leavePasses, search });
+      const now = await open(server.url);
+      await hold(now);
+      const was = await open(other.url), both = [now, was];
+      for (const place of list('--places', 'first,night')) try {
+        for (const p of both) { await hold(p === now ? was : now); await go(p); await goTo(p, place); await hold(p); }
+        const a = [], b = [];
+        for (let k = 0; k < Number(arg('--rounds', '16')); k++) for (const p of k % 2 ? both : both.toReversed()) (p === now ? b : a).push(await p.page.evaluate(cardFrame, { rounds: 2, warm: 4, stay: true }));
+        const more = b.map((v, i) => v - a[i]).toSorted((x, y) => x - y), n = (v) => +v.toFixed(2);
+        console.log('PAIR', JSON.stringify({ screen, tier, place, was: n(middle(a)), now: n(middle(b)), more: n(middle(more)), from: n(more[more.length >> 2]), to: n(more[(more.length * 3) >> 2]) }));
+        if (!POSES[place]) for (const p of both) { await go(p); await SCENES[place].leave?.(p); await hold(p); }
+      } catch (e) { console.log(`${screen} ${tier} ${place}:`, e.message); }
+      for (const p of both) { if (p.errors.length) console.log('errors', p === now ? 'now' : 'was', JSON.stringify(p.errors)); await p.context.close(); }
+    }
+  } finally { other.close(); }
+}
 let browser;
 try {
   browser = await launch({ custom: software ? (await import('../visual/local-eyes.mjs')).localChromium() : null });
-  for (const screen of list('--screens', 'laptop,phone')) for (const tier of list('--tiers', 'high,med')) {
-    const [width, height, dpr] = SCREENS[screen], p = await openPlay(browser, server.url, { viewport: { width, height }, dpr, tier, before: leavePasses, search: arg('--search', '&grass=thick') });
+  if (against) await sideBySide();
+  else for (const screen of list('--screens', 'laptop,phone')) for (const tier of list('--tiers', 'high,med')) {
+    const [width, height, dpr] = SCREENS[screen], p = await openPlay(browser, server.url, { viewport: { width, height }, dpr, tier, before: leavePasses, search });
     for (const place of list('--places', 'field,night')) try {
-      if (POSES[place]?.after) { await p.page.evaluate((kind) => window.__craftyLookbook.weather(kind), POSES[place].after); await delay(2500); }
-      if (POSES[place]) { await p.page.evaluate((kind) => window.__craftyLookbook.weather(kind), POSES[place].weather ?? 'fair'); await p.page.evaluate((at) => { window.__craftyLookbook.setCycle(at.cycle ?? 0.2); window.__craftyLookbook.pose(at); }, POSES[place].lair ? await intoLair(p, POSES[place]) : POSES[place].by ? await toRuin(p, POSES[place]) : POSES[place].cave ? await intoCave(p, POSES[place]) : POSES[place].far ? await toFar(p, POSES[place]) : POSES[place].site ? await p.page.evaluate(within, POSES[place]) : POSES[place]); await delay(4000); await settle(p, 30000); if (!POSES[place].lair && !POSES[place].by && !POSES[place].cave && !POSES[place].far) await here(p, POSES[place].site); } else { await p.page.evaluate(() => window.__craftyLookbook.clear()); try { await SCENES[place].enter(p); } catch { await delay(3000); await SCENES[place].enter(p); } } // a slow machine may miss the first press
+      await goTo(p, place);
       if (shots) {
         for (const [name, how] of [['as it is', {}], ...cases]) {
           for (let i = 0; i < Number(arg('--frames', '1')); i++) {
