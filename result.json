@@ -1,0 +1,76 @@
+{
+ "iphone": {
+  "browser": {
+   "agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1",
+   "page": [
+    956,
+    376
+   ],
+   "dpr": 3,
+   "fingers": 5,
+   "secure": true,
+   "asks": [
+    {
+     "got": "none",
+     "ms": 66
+    }
+   ],
+   "devices": 0,
+   "pointerLock": false
+  },
+  "title": true,
+  "start": "script",
+  "inWorld": true,
+  "touch": {
+   "page": [
+    440,
+    796
+   ],
+   "shown": [
+    "map-open",
+    "pause",
+    "action",
+    "power",
+    "use",
+    "jump",
+    "dodge",
+    "bag",
+    "view"
+   ],
+   "blocked": []
+  },
+  "renderer": "WebGPU (lent, and draws nothing)",
+  "walked": null,
+  "fell": 1,
+  "turned": {
+   "by": "script",
+   "degrees": 10
+  },
+  "tier": "low",
+  "canvas": [
+   825,
+   1492
+  ],
+  "alive": false,
+  "lostCard": false,
+  "played": false,
+  "stoppedAt": "the player did not walk",
+  "sideways": {
+   "page": [
+    956,
+    376
+   ],
+   "shown": [],
+   "blocked": []
+  },
+  "errors": [
+   "error: TypeError: this.device.createShaderModule is not a function. (In 'this.device.createShaderModule(p9)', 'this.device.createShaderModule' is undefined) @ createProgram@http://127.0.0.1:4223/assets/three.webgpu-CI04PK3L.js:542:35295 (4 times)",
+   "error: TypeError: l.createPipelineLayout is not a function. (In 'l.createPipelineLayout(Y7)', 'l.createPipelineLayout' is undefined) @ createRenderPipeline@http://127.0.0.1:4223/assets/three.webgpu-CI04PK3L.js:541:12454 (2 times)",
+   "error: TypeError: n.createBindGroupLayout is not a function. (In 'n.createBindGroupLayout({entries:i})', 'n.createBindGroupLayout' is undefined) @ createBindingsLayout@http://127.0.0.1:4223/assets/three.webgpu-CI04PK3L.js:541:6013 (61 times)",
+   "did not load: http://127.0.0.1:4223/assets/opening-tall.avc-Ctxa7qIM.mp4"
+  ],
+  "system": "iPhone 17 Pro Max simulator, iOS 26.5",
+  "simulator": true,
+  "noDriver": null
+ }
+}

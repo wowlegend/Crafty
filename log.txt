@@ -1,0 +1,30 @@
+https://crafty.neondrop.gg/
+mac [11s] macOS 26.7.3, Safari 27.2
+mac [171s] the page says: Crafty: an action RPG that opens from a link | https://crafty.neondrop.gg/ | The graphics did not start  This browser can draw Crafty, but it has no graphics card for it right now. Give it a moment and try again. If that does not help, close the browser and open it once more. On a computer, check that hardware acceleration is on in the browser's settings.  Try again Crafty  Keep the last fire. Mend the great ring.  Start adventure Play with friends Play with everyone Worlds Settings Waking the world 中文
+mac [171s] WRONG no land after 150 s ; the page says: Crafty: an action RPG that opens from a link | The graphics did not start  This browser can draw Crafty, but it has no graphics card for it right now. Give it a moment and try again. If that does not help, close the browser and open it once more. On a computer, check that hardware acceleration is on in the browser's settings.  Try again Crafty  
+[iphone 4s] starting iPhone 17 Pro Max, iOS 26.5
+[iphone 242s] iPhone 17 Pro Max simulator, iOS 26.5; the driver is up
+[iphone 301s] open: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1
+[iphone 352s] no picture of title: xcrun simctl io 60C9EB9B-A948-4676-9D5A-13A038DD93DE took over 40 s
+[iphone 352s] the title is up
+[iphone 401s] in the world (Start pressed by: script)
+[iphone 407s] touch controls: map-open, pause, action, power, use, jump, dodge, bag, view
+[iphone 422s] drawn by WebGPU (lent, and draws nothing)
+[iphone 480s] fell, and rises
+[iphone 521s] real press: The operation was aborted due to timeout
+[iphone 543s] walked: null
+[iphone 545s] turned: {"by":"script","degrees":10}
+[iphone 588s] no picture of play: xcrun simctl io 60C9EB9B-A948-4676-9D5A-13A038DD93DE took over 40 s
+-----IMG iphone-sideways
+-----END
+SAFARI {"name":"iphone","browser":{"agent":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1","page":[956,376],"dpr":3,"fingers":5,"secure":true,"asks":[{"got":"none","ms":66}],"devices":0,"pointerLock":false},"title":true,"start":"script","inWorld":true,"touch":{"page":[440,796],"shown":["map-open","pause","action","power","use","jump","dodge","bag","view"],"blocked":[]},"renderer":"WebGPU (lent, and draws nothing)","walked":null,"fell":1,"turned":{"by":"script","degrees":10},"tier":"low","canvas":[825,1492],"alive":false,"lostCard":false,"played":false,"stoppedAt":"the player did not walk","sideways":{"page":[956,376],"shown":[],"blocked":[]},"errors":["error: TypeError: this.device.createShaderModule is not a function. (In 'this.device.createShaderModule(p9)', 'this.device.createShaderModule' is undefined) @ createProgram@http://127.0.0.1:4223/assets/three.webgpu-CI04PK3L.js:542:35295 (4 times)","error: TypeError: l.createPipelineLayout is not a function. (In 'l.createPipelineLayout(Y7)', 'l.createPipelineLayout' is undefined) @ createRenderPipeline@http://127.0.0.1:4223/assets/three.webgpu-CI04PK3L.js:541:12454 (2 times)","error: TypeError: n.createBindGroupLayout is not a function. (In 'n.createBindGroupLayout({entries:i})', 'n.createBindGroupLayout' is undefined) @ createBindingsLayout@http://127.0.0.1:4223/assets/three.webgpu-CI04PK3L.js:541:6013 (61 times)","did not load: http://127.0.0.1:4223/assets/opening-tall.avc-Ctxa7qIM.mp4"],"system":"iPhone 17 Pro Max simulator, iOS 26.5","simulator":true,"noDriver":null}
+
+iphone (iPhone 17 Pro Max simulator, iOS 26.5): STOPPED: the player did not walk
+  the title came, and Start (a script's press) put the player in the world
+  drawn by WebGPU (lent, and draws nothing)
+  9 touch controls, all in reach
+  turned 10 degrees by a script's press
+  on its side: 0 controls, all in reach
+  4 thing(s) went wrong: error: TypeError: this.device.createShaderModule is not a function. (In 'this.device.createShaderModule(p9)', 'this.device.createShaderModule' is undefined) @ createProgram@http://127.0.0.1:4223/assets/three.webgpu-CI04PK3L.js:542:35295 (4 times) | error: TypeError: l.createPipelineLayout is not a function. (In 'l.createPipelineLayout(Y7)', 'l.createPipelineLayout' is undefined) @ createRenderPipeline@http://127.0.0.1:4223/assets/three.webgpu-CI04PK3L.js:541:12454 (2 times) | error: TypeError: n.createBindGroupLayout is not a function. (In 'n.createBindGroupLayout({entries:i})', 'n.createBindGroupLayout' is undefined) @ createBindingsLayout@http://127.0.0.1:4223/assets/three.webgpu-CI04PK3L.js:541:6013 (61 times) | did not load: http://127.0.0.1:4223/assets/opening-tall.avc-Ctxa7qIM.mp4
+A simulator draws with this Mac's own card: nothing here says how fast the game runs on a phone or a tablet.
+This build writes nothing to the console (CRAFTY_SAYS=1 npm run build keeps it), so an error the game caught is not in this list.
