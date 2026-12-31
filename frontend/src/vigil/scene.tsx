@@ -4,7 +4,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, type Node } from 'three/webgpu';
 import { positionLocal, positionWorld, cameraPosition, smoothstep, texture, uniform, uv, vec2, vec3, vec4, length } from 'three/tsl';
-import { RINGS, ringOf, type Fuel, type Load } from '../game/vigil.ts';
+import { lightOf, RINGS, ringOf, type Fuel, type Load } from '../game/vigil.ts';
 import { realDelta, worldNow } from '../game/worldClock.ts';
 import { light, patch } from '../missions/glows.ts';
 import { eyesPicture, smokePicture } from '../missions/maps/props/pictures.ts';
@@ -48,9 +48,9 @@ function Edge() {
   useFrame((_, dt) => {
     const v = vigilOf(), g = mesh.current;
     if (!v || !g) return;
-    const to = Math.min(GONE_M, ringOf(v.step)), d = realDelta(dt);
-    // It gives way as if pushed, and comes back faster than anybody runs.
-    if (Math.abs(dark.r - to) < 0.05) dark.r = to; else dark.r += (to - dark.r) * Math.min(1, d * (to > dark.r ? 0.9 : 1.6));
+    const s = useGameStore.getState(), to = Math.min(GONE_M, lightOf(v.step, s.hearthFlame, s.isDay)), d = realDelta(dt);
+    // It gives way as if pushed, creeps in on a fire that burns down, and is back at once where one went out.
+    if (Math.abs(dark.r - to) < 0.05) dark.r = to; else dark.r += (to - dark.r) * Math.min(1, d * (to > dark.r ? 0.9 : v.out === null && !s.isDay ? 0.5 : 1.6));
     const tall = 20 + dark.r * 0.2, deep = 46;
     g.visible = dark.r < RINGS[RINGS.length - 1] * 2;
     g.position.set(HEARTH_BRAZIER.x, HEARTH_Y - deep, HEARTH_BRAZIER.z);

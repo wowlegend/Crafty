@@ -38,6 +38,9 @@ const NEEDS = Object.freeze([2, 4, 6, 8, 10, 12] as const);
 /** And of each more, times that. */
 const EACH_MORE = 0.6;
 export const ringOf = (step: number): number => RINGS[step] ?? Infinity;
+/** What is left of that by night as the fire burns down, by the quarters it still has: the dark comes closer. */
+const LEFT = Object.freeze([0.5, 0.58, 0.72, 0.86, 1] as const);
+export const lightOf = (step: number, flame: number, isDay: boolean): number => ringOf(step) * (isDay ? 1 : LEFT[Math.max(0, Math.min(4, Math.round(flame * 4)))]);
 /** What the fire still has to be given in all at `step` before it grows, with `people` there; 0 once it is whole. */
 export const needOf = (step: number, people: number): number => (step >= NEEDS.length ? 0 : Math.ceil(NEEDS[step] * (1 + EACH_MORE * Math.max(0, people - 1))));
 
@@ -50,6 +53,14 @@ export const MOST_LOADS = 14;
 export const PACE = Object.freeze({ day: 2.4, night: 1.6 });
 /** Seconds of the first evening before the dark comes. */
 export const FIRST_EVENING_S = 26;
+
+/** By night the fire eats itself: so many quarters of its flame in the whole of night `night`, with `people` there. Four are all it has, so from the third
+ *  night on somebody has to go for wood while the others fight. */
+export const hungerOf = (night: number, people: number): number => Math.min(10, 2 + 0.75 * Math.max(0, night - 1)) + 0.8 * Math.max(0, people - 1) * Math.min(1, night / 3);
+/** What each thing gives back to it by night, for each that it is worth. */
+export const WARMS = 0.25;
+/** A night's seconds, as PACE has it. */
+export const NIGHT_S = 150;
 
 /** A quarter of the flame is what the fire pays to call one back who fell in the night; a friend's hand costs it nothing (net/lift.ts). */
 export const RISE_COSTS = 0.25;
