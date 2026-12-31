@@ -12,7 +12,7 @@ name: speed (real GPU)
 #
 # By hand: `gh workflow run speed.yml -f what=session`; `-f accept=true` takes a slowdown that was meant as the new measure.
 # On a branch a commit asks for itself, when it touches one of the paths below: `[speed]`, `[speed self]` (one build against
-# itself: the noise), `[session]`, or `[find <good>..<slow> walk med]`: which landing between the two made that scene slower.
+# itself: the noise), `[speed hold]` (the story's world against "Hold the night", in one build), `[session]`, or `[find <good>..<slow> walk med]`: which landing between the two made that scene slower.
 on:
   push:
     branches: [main, 'cloud/**', 'mac/**', 'claude/**']
@@ -72,7 +72,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium chromium-headless-shell
-      - run: node scripts/perf/speed.mjs ${{ inputs.accept && '--accept' || '' }} ${{ contains(github.event.head_commit.message, '[speed self]') && '--self' || '' }}
+      - run: node scripts/perf/speed.mjs ${{ inputs.accept && '--accept' || '' }} ${{ contains(github.event.head_commit.message, '[speed self]') && '--self' || '' }} ${{ contains(github.event.head_commit.message, '[speed hold]') && '--self --hold --scenes walk,night' || '' }}
         env:
           GH_TOKEN: ${{ github.token }}
           SAID: ${{ github.ref != 'refs/heads/main' && github.event.head_commit.message || '' }}
