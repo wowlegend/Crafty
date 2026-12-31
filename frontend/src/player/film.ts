@@ -63,12 +63,12 @@ export function stepFilmed(p: Self, f: Frame, state: RootState, frameDelta: numb
         face,
       };
       seeFight(eye, p.afoot, real, useGameStore.getState().juiceIntensity ?? 1, room);
-      if (faceView.window || faceView.on) seeFace(eye, body.nextTranslation(), solesOf(p), playerFight.me.yaw, p.afoot && !playerFight.doing && !p.boom && form.tall < 1.1 && form.dragon < 0.5 && useGameStore.getState().isAlive !== false, room);
+      seeFace(eye, body.nextTranslation(), solesOf(p), playerFight.me.yaw, p.afoot && !playerFight.doing && !p.boom && form.tall < 1.1 && form.dragon < 0.5 && useGameStore.getState().isAlive !== false, room);
       if (p.boom > 0) seePast(eye, middle.copy(body.nextTranslation()).setY(solesOf(p) + MIDDLE), p.boom, real, room);
     }
     // Under water is where the picture is taken, which may be over a diver's head.
     if (stepped && !away && fightLook.out) p.under = !deck && eye.position.y < (face(eye.position) ?? -Infinity);
-  }
+  } else faceIs(false);
   if (lookbookPose()) p.under = eye.position.y < (waterAt(p, eye.position) ?? -Infinity);
   // Whether the view drawn is under open water: the sea's look and the mix's (render/WaterSurface.tsx, SoundManager.tsx) go by
   // it. The title's and a film's are not, wherever the player's own eye is.

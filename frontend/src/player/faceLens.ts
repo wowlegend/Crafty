@@ -46,17 +46,17 @@ export function bestWay(ahead: number, sun: { x: number; y: number; z: number },
   return best;
 }
 
-let way: { yaw: number; rise: number; far: number; x: number; z: number } | null = null;
+let way: { yaw: number; rise: number; far: number; x: number; z: number; want: number } | null = null;
 
 /** Lays the lens over what this frame's camera is, after seeFight. `at`: the hero's eye; `can`: they are on their own feet, in their own body. */
 export function seeFace(camera: PerspectiveCamera, at: { x: number; y: number; z: number }, soles: number, ahead: number, can: boolean, room: Room) {
   const win = faceView.window;
   if (!win || !can) { way = null; faceIs(false); return; }
   const want = Math.max(FAR_MIN, Math.min(FAR_MAX, high(win, camera.aspect) * BACK)), mid = { x: at.x, y: soles + BELT, z: at.z };
-  // Looked for once, and again only when what they stand on has carried them well away.
-  if (!way || Math.hypot(way.x - at.x, way.z - at.z) > 6) {
+  // Looked for once, and again when a phone is turned over or what they stand on has carried them well away.
+  if (!way || Math.abs(way.want - want) > 1 || Math.hypot(way.x - at.x, way.z - at.z) > 40) {
     const from = { x: at.x, y: soles + FROM, z: at.z }, shins = { x: 0, y: 0, z: 0 };
-    way = { x: at.x, z: at.z, ...bestWay(ahead, sunDirRef.current, want, (yaw, rise) => room.sweep(from, { x: Math.sin(yaw) * Math.cos(rise), y: Math.sin(rise), z: Math.cos(yaw) * Math.cos(rise) }, FAR_MAX) ?? FAR_MAX, (yaw, rise, far) => {
+    way = { x: at.x, z: at.z, want, ...bestWay(ahead, sunDirRef.current, want, (yaw, rise) => room.sweep(from, { x: Math.sin(yaw) * Math.cos(rise), y: Math.sin(rise), z: Math.cos(yaw) * Math.cos(rise) }, FAR_MAX) ?? FAR_MAX, (yaw, rise, far) => {
       const flat = far * Math.cos(rise), y = FROM - SHINS + far * Math.sin(rise), long = Math.hypot(flat, y);
       shins.x = -Math.sin(yaw) * flat / long; shins.y = -y / long; shins.z = -Math.cos(yaw) * flat / long;
       const lens = { x: at.x + Math.sin(yaw) * flat, y: soles + SHINS + y, z: at.z + Math.cos(yaw) * flat };

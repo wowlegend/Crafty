@@ -216,7 +216,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     if (!g || !rb || !rec) return;
     const { me } = playerFight, camera = state.camera as THREE.PerspectiveCamera, real = realDelta(frameDelta), w = was.current;
     // On the bag's page they turn to whoever plays them, and breathe though the world stands.
-    const faces = faceView.on, dt = !faces ? worldDelta(frameDelta) : faceAwake() ? real : 0;
+    const faces = faceView.on, dt = !faces ? worldDelta(frameDelta) : faceAwake() ? real : worldDelta(frameDelta);
     const now = weaponNow(), m = weaponMoves(now);
     if (now !== w.holds) { w.holds = now; fx.wields(playerFight.me, m.trail, m.art); }
     if (m.style !== style) setStyle(m.style);
@@ -244,11 +244,11 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     const p = rb.nextTranslation(), h = Math.max(real, 1e-3), soles = p.y - SOLES_M, view = camera.rotation.y + Math.PI;
     const goes = under.step(p, playerFight.shell), vx = under.x / h, vz = under.z / h, k = 1 - Math.exp(-real * 14);
     if (goes && Math.hypot(vx, vz) < 40) { w.vx += (vx - w.vx) * k; w.vz += (vz - w.vz) * k; }
-    w.turn += under.turned; rec.body.yaw += under.turned;
+    w.turn += under.turned; rec.body.yaw += under.turned; if (w.faced !== null) w.faced += under.turned;
     const speed = Math.hypot(w.vx, w.vz), { doing, deed } = playerFight, t = playerFight.foes.target, foe = t && !t.dead ? t : null, wnow = worldNow();
     // From behind, the body runs the way it goes, faces whom it fights, what its hands are at or what it climbs, and stands as it stopped.
     const fights = !faces && (!!me.move || !!me.reaction || me.guard.up || !!foe), works = !!deed && wnow - deed.at < 700 || fishPose.rod > 0;
-    if (Number.isNaN(w.turn)) w.turn = rec.body.yaw = view;
+    if (Number.isNaN(w.turn)) w.turn = rec.body.yaw = faces ? me.yaw : view;
     w.turn = doing === 'climb' && outside ? travelPose.heading + Math.PI : !outside || fights ? me.yaw : doing === 'ride' ? rideNow().heading + Math.PI : works ? view : speed > (steered() && playerFight.clock - playerFight.busy > 0.6 ? 0.7 : 2.5) ? Math.atan2(w.vx, w.vz) : w.turn; // a step back out of a lunge, or a slip on a slope, turns nobody
     // The hook leaves the off hand with a throw.
     if ((travelPose.line > 0) !== w.thrown) { w.thrown = travelPose.line > 0; if (w.thrown && travelPose.mode !== 'haul') playerFight.act('throw', 0, 1.6); }
@@ -295,7 +295,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     hero.stow.step(outside && fishPose.rod === 0 && HANDS.test(doing) && !STRIKES.test(rec.body.acting ?? ''), style, real);
     kite.glide += ((outside && travelPose.mode === 'glide' ? 1 : 0) - kite.glide) * (1 - Math.exp(-dt * 9));
     kite.speed = speed; kite.vy = playerFight.rises;
-    w.yaw = view; w.pitch = camera.rotation.x;
+    if (!faces) { w.yaw = view; w.pitch = camera.rotation.x; }
     g.updateMatrixWorld(true);
     hero.fistR.getWorldPosition(handsNow.R); hero.palm.getWorldPosition(handsNow.L); // the hand itself: what it held may be on the back
     _v.set(0, 0, 1).transformDirection(hero.fistR.matrixWorld); // a weapon points out of the front of the fist (render/HeldOutside.tsx)

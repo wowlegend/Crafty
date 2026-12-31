@@ -57,7 +57,7 @@
 .doll-slot:disabled { cursor: default; } .doll-slot .slot { width: 100%; }
 .doll-slot:not(:disabled):hover .slot, .doll-slot:focus-visible .slot, .doll-slot[aria-current='true'] .slot { --w: 2px; --edge: rgb(var(--ui-accent-raise)); } .doll-slot:focus-visible { outline: none; }
 .hero-window { position: relative; display: grid; place-items: center; min-height: 0; cursor: grab; touch-action: none; }
-.hero-window:active { cursor: grabbing; }
+.hero-window:active { cursor: grabbing; } .hero-window:focus-visible { outline: 2px solid rgb(var(--ui-accent-raise)); outline-offset: -2px; }
 .hero-window > img { width: 100%; max-width: 220px; aspect-ratio: 1; object-fit: cover; opacity: 0.8; pointer-events: none; mask-image: radial-gradient(closest-side, #000 62%, transparent); }
 :root:has(.hero-window[data-seen='true']) .menu-frame { mask-image: radial-gradient(calc(var(--face-w) * 0.8) calc(var(--face-h) * 0.58) at var(--face-x) var(--face-y), transparent 58%, #000); }
 .heroes-col { min-height: auto; margin-top: 14px; }
@@ -96,8 +96,10 @@
   .menu-head { justify-content: flex-start; padding-left: 8px; } .menu-head > .pad { display: none; }
   .menu-page { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); padding-top: calc(78px + env(safe-area-inset-top)); }
   .gear { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 14px; }
-  .doll { height: 212px; flex: none; } .doll-side { gap: 8px; }
-  .heroes-col { flex-direction: row; align-items: center; gap: 14px; margin-top: 10px; } .heroes { grid-template-columns: repeat(3, 48px); }
+  /* The bag's list needs the height: who they are stands beside the hero, and all of it in a fifth of the page. */
+  .gear > .menu-col:first-child { flex-direction: row; height: clamp(142px, 23vh, 230px); gap: 14px; }
+  .doll { grid-template-columns: 44px minmax(0, 1fr) 44px; } .doll-side { gap: 5px; }
+  .heroes-col { margin: 0; justify-content: center; } .heroes-col .menu-h { display: none; } .heroes { grid-template-columns: 42px; gap: 6px; }
   .look { grid-template-columns: auto minmax(0, 1fr); justify-items: start; text-align: left; padding: 12px 14px; gap: 2px 14px; align-items: center; }
   .look-art { width: 56px; height: 56px; grid-row: 1 / span 2; } .look-art > :is(svg, img) { width: 44px; height: 44px; } .look-name { font-size: 21px; }
   .look > .stats, .look > .look-text, .look > .btn { grid-column: 1 / -1; } .look > .stats { grid-template-columns: 1fr 1fr; gap: 4px 18px; margin-top: 6px; } .look > .btn { width: 100%; margin-top: 6px; }
