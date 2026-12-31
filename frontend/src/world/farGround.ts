@@ -101,7 +101,7 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   // GRASS AND SOIL. Hue wanders between a yellower and a bluer green, and value a little, in patches.
   const warm = smoothstep(0.32, 0.68, broad.r.mul(0.6).add(mid.a.mul(0.4)));
   const red = mesaBy(arid).toVar('red') as Node<'float'>, ddx = dFdx(p).toVar('acrossX'), ddy = dFdy(p).toVar('acrossY');
-  const strata = Fn(() => { const s = vec3(0).toVar(); If(red.greaterThan(0.01), () => { s.assign(bedAt(p, ddx, ddy)); }); return s; })().toVar('strata');
+  const strata = Fn(() => { const s = vec3(0).toVar(); If(red.greaterThan(0.01), () => { s.assign(bedAt(p, n, ddx, ddy)); }); return s; })().toVar('strata');
   const turf0 = painted(g.mul(turfDrift(g, broad, mid)), strata, red, slope).mul(mix(0.88, 1.1, fine.r)) as Node<'vec3'>;
   // Worn earth shows where the turf thins on a slope.
   const soil = painted(mix(c3('#987B61'), c3('#BE8A5E'), arid), strata, red, slope) as Node<'vec3'>;
