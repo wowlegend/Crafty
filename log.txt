@@ -1,0 +1,11 @@
+firefox 159.0 gives {"webgpu":"yes","webgl":"Apple M1, or similar","largest":8192,"cores":3,"memory":"not told","storage":"10240 MB","worker":true,"sound":48000,"clock":1,"canvas":"as drawn","agent":"Gecko/20100101 Firefox/159.0"}
+ok   title (13 s played in 18 s) {} {"steps":409,"films":1}
+  ... first fight, 45 s: 2305 steps, {"at":[-10.5,57.1,-0.4],"health":"210/210","alive":true,"level":3,"coins":44,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... first fight, 90 s: 4197 steps, {"at":[-10.5,57.2,-0.2],"health":"210/210","alive":true,"level":3,"coins":49,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... first fight, 135 s: 6086 steps, {"at":[-9.3,56.1,0.1],"health":"210/210","alive":true,"level":3,"coins":49,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["moss_brute 9.1 m"],"panel":[]}
+STOP first fight (208 s played in 150 s) {} {"steps":6304,"swings":13,"casts":75,"roars":1,"jumps":6,"metres":634}
+::error title=The robot stopped at "first fight" (keys)::this leg ran out of real time | {"at":[-9.7,56.3,-0.4],"health":"210/210","alive":true,"level":3,"coins":49,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["moss_brute 8.6 m"],"panel":[]}
+  no picture: page.evaluate: this leg ran out of real time | {"at":[-9.7,56.3,-0.4],"health":"210/210","alive":true,"level":3,"coins":49,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["moss_brute 8.6 m"],"panel":[]}
+       and could not go on: nothing was saved yet
+
+robot (keys, dice 1): 1 of 5 legs, 4 min of play in 2.8 min; stopped at "first fight"
