@@ -53,6 +53,21 @@ describe('two who hold the night', () => {
     w.end();
   });
 
+  it('a star whose bearer leaves lies where they stood, and not out where it fell', async () => {
+    const out = RINGS[0] + 14, w = await start({ held: 1, star: 1, next: 2, loads: [{ id: 1, kind: 'star', x: out, y: 60, z: 0, by: null, n: 0 }] }), { host, friend } = w, star = () => host.S().vigil.loads[0];
+    host.store.setState({ vigil: { ...host.S().vigil, loads: [{ ...star(), y: host.page.ground.top(out, 0) + 0.35 }] } });
+    friend.go({ x: out, z: 0 });
+    await w.seconds(0.5);
+    friend.game.methods.GameMethods.vigil.use();
+    expect(await w.until(() => star().by === friend.at().id)).toBe(true);
+    for (let i = 1; i <= 10; i++) { friend.go({ x: out - i * 4, z: 0 }); await w.seconds(0.3); }
+    await w.seconds(1.5);
+    friend.game.session.leaveWorld();
+    expect(await w.until(() => star().by === null, 20)).toBe(true);
+    expect(Math.abs(star().x - (out - 40))).toBeLessThan(4);
+    w.end();
+  });
+
   it('a fire that burns at dawn is a night held on both pages, and one that goes out falls back to the mark, with that night before them again', async () => {
     const w = await start({ held: 6, best: 6, step: 2, mark: { held: 5, step: 1 } }, { nightCount: 6, gameTime: 6 * 1200 + 590 });
     const { host } = w;

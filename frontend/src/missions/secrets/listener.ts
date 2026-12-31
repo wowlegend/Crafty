@@ -79,7 +79,7 @@ export function makeListener({ say, sound, once, away, later, push, night }: Sha
       }
       if (does === 'stands' && t - since > 4.6 && !gave && d < b.r + 12) gives(b);
       if (does === 'stands' && t - since > STANDS_S) { turnsTo('goes'); sound('whaleSong', middle(b), 0.8, 140); later(1500, () => { sound('splash', middle(b), 0.45, 90); GameMethods.scatter?.splash(b.x, SEA_SPLASH, b.z, 10); }); }
-      if (does === 'goes' && t - since > GOES_S) turnsTo('by');
+      if (does === 'goes' && t - since > GOES_S) { turnsTo('by'); if (!gave && !paid(b)) { knocks = 0; struck = -1e9; } } // whoever ran for the shore can call it again
       // Who walks off is not waited for.
       if (does === 'comes' && (d > b.r + 14 || t - struck > 60)) rest();
       if (paid(b) || useGameStore.getState().isAlive === false) return;

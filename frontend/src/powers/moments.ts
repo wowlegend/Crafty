@@ -196,6 +196,7 @@ export function clearMoments() {
   for (const f of Object.values(DEEDS)) for (const p of PLACES) f[p].clear?.();
   for (const d of [...Object.values(BOND_DEEDS), ...Object.values(CURSE_DEEDS)]) d.clear?.();
   if (awake.heart) HEARTS_DO[awake.heart]?.clear?.();
+  for (const d of Object.values(WONDER_DEEDS)) d.clear?.();
   clearFields();
   clearLeft();
   dropCarry();
