@@ -1,0 +1,121 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.732,
+   "real": 14.047800000000018,
+   "did": {
+    "steps": 204,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Watchman's Pike",
+    "dug": 1
+   },
+   "game": 32.274,
+   "real": 34.19320000000001,
+   "did": {
+    "steps": 978,
+    "swings": 29,
+    "casts": 8,
+    "dodges": 6,
+    "roars": 1,
+    "metres": 159
+   },
+   "said": [
+    "16s a blow dug the ground, at a zombie 4.4 m off, -1.0 m up, with 80 left"
+   ]
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 6,
+      "crowd": 8,
+      "run": {
+       "page": 296,
+       "card": 459,
+       "cardMost": 459,
+       "models": 71
+      },
+      "dawn": {
+       "page": 292,
+       "card": 468,
+       "cardMost": 470,
+       "models": 72
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 11,
+      "run": {
+       "page": 316,
+       "card": 486,
+       "cardMost": 489,
+       "models": 73
+      },
+      "dawn": {
+       "page": 309,
+       "card": 501,
+       "cardMost": 503,
+       "models": 77
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 11,
+      "run": {
+       "page": 312,
+       "card": 511,
+       "cardMost": 517,
+       "models": 78
+      },
+      "dawn": {
+       "page": 310,
+       "card": 512,
+       "cardMost": 518,
+       "models": 79
+      }
+     }
+    ],
+    "most": 518,
+    "mobs": 16
+   },
+   "game": 1140.051,
+   "real": 653.4122,
+   "did": {
+    "steps": 34547,
+    "swings": 852,
+    "casts": 164,
+    "dodges": 157,
+    "heavies": 17,
+    "roars": 11,
+    "jumps": 15,
+    "drinks": 2,
+    "films": 3,
+    "metres": 7674
+   },
+   "said": [
+    "669s a blow dug the ground, at a duskhound 1.1 m off, -4.4 m up, with 218 left"
+   ]
+  }
+ ],
+ "turned": []
+}
