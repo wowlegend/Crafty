@@ -14,7 +14,7 @@ import mesh
 from _beast import Beast
 from build import Character
 from fur import Fur
-from rig import back as back_, bake, ease, ease_in, ease_out, keys, wave
+from rig import bake, ease, ease_in, ease_out, keys, wave
 from sdf import bezier, Prim, Shell, V, ball, both, cone, ell, noise, plane, rot, srgb
 
 COAT, PALE, CREAM, DEEP = '#A585F2', '#CDB6FF', '#FFF6F4', '#5B3CC4'
@@ -293,7 +293,7 @@ def hare(stage):
     L = {1: KIT, 2: YOUTH}[stage]
     H, C, young = L.H, L.head, stage == 1
     m = lambda x, y, z: C + H * V(x, y, z if z < .6 else .6 + (z - .6) * L.muzzle)  # noqa: E731
-    (ball_, lids), hinge = eyes(C, H, *EYE_AT, L.eye, turn=33, open_=62 if young else 50)
+    (ball_, lids), hinge = eyes(C, H, *EYE_AT, L.eye, turn=33, open_=62 if young else 50, fit=1.12 if young else 1.075)
 
     # An ear is a leaf: narrow at its root, widest past the middle. Three bones, the outer two loose.
     e0 = m(.36, .74, -.06)
@@ -548,123 +548,7 @@ def antelope():
            Fur('plume', tail, 240, lambda p, w: .120 + 0 * p[:, 0], lambda p, w: np.tile([0, -.75, -.6], (len(p), 1)), width=.50, lift=15, droop=20, seed=3, tip=pale)]
     sh = [head, nose, ball_, lids, ear, s, tail, gem, light, *fur]
     ex = {'walkMps': 1.4, 'runMps': 4.5}
-    return Character('creature-astralope', r, sh, herd(b, ex, Floor(r, [x for x in sh if x.name not in ('runes', 'crystals', 'ears')])), scale=scale, lift=-.6, size=1.15, extras=ex)
-
-
-def herd(b, ex, floor):
-    r, h = b.rig, b.h
-
-    def show(s, lids=0.0, turn=0.0, ears=(0, 0), tail=0.0, tilt=10.0, lift=0.0, meta=(0, 0, 0, 0)):
-        """turn: how far round the runes are, in half circles. They keep level however the head goes."""
-        p = b.pose(s, meta)
-        close(p, 90 * lids, 34)
-        for side, e, x in (('_L', ears[0], 1), ('_R', ears[1], -1)):
-            p.rot('ear' + side, -.7 * e, 0, -x * .5 * e).rot('tip' + side, -.2 * e)
-        p.rot('tail0', 20 + tail).rot('tail1', .5 * tail)
-        W = p.world('head')[0]
-        p.R[r.i('halo')] = W.T @ rot(tilt, 0, 4) @ rot(0, 180 * turn, 0)
-        p.T[r.i('halo')] = W.T @ V(0, lift, 0)
-        return p
-
-    def idle(t):
-        s = b.take('Idle', t, .5, 0)
-        s.hips = V(.006 * h * wave(t, 1), .006 * h * wave(t, 2), 0)
-        look = keys(t, (.10, 0), (.22, 1, ease), (.42, 1), (.54, -.7, ease), (.74, -.7), (.88, 0, ease))
-        b.nod(s, 'chest', x=-1.2 * wave(t, 2, .1))
-        b.nod(s, 'neck', x=-4 + 2 * wave(t, 1, .2), y=12 * look)
-        b.nod(s, 'head', x=3 + 1.5 * wave(t, 2, .3), y=13 * look, z=5 * wave(t, 1, .1))
-        tw = keys(t, (.30, 0), (.315, 1), (.35, 0), (.62, 0), (.635, 1), (.67, 0))
-        return show(s, shut(t, .12, .56, .59, wide=.020), t, (4 + 24 * tw, 4 + 26 * keys(t, (.46, 0), (.475, 1), (.51, 0))), 7 * wave(t, 2), 10 + 2 * wave(t, 1), .025 * wave(t, 1, .3))
-
-    def step(s, t):
-        b.nod(s, 'neck', x=-3 + 3 * wave(t, 2, .1))
-        b.nod(s, 'head', x=2 - 3 * wave(t, 2, .2), z=2 * wave(t, 1))
-        s.hips = s.hips + V(0, .010 * h * wave(t, 2), 0)
-
-    def leap(s, t):
-        b.nod(s, 'neck', x=10 + 6 * wave(t, 1, .1))
-        b.nod(s, 'head', x=-8 - 6 * wave(t, 1, .05))
-        s.hips = s.hips + V(0, .045 * h * (wave(t, 1, .02) - .4), 0)
-
-    def going(clip, mps, secs, duty, lift, strides, share, extra, ears, turn, land=None):
-        """A gait of several strides to a clip, so the runes go round at their own pace: half a circle each `turn` seconds."""
-        hold = {}
-
-        class Catch:                                                   # the gait's own state, before it is a pose
-            d, h, take, nod = b.d, b.h, b.take, b.nod
-
-            def pose(self, s):
-                hold['s'] = s
-        g = Beast.gait(Catch(), clip, mps, secs, duty, lift, share, land, (.02 * h, -.02 * h), extra)
-
-        def fn(t):
-            u = (t * strides) % 1.0
-            g(u)
-            return show(hold['s'], shut(t, .37, wide=.03), t * turn, (ears + 5 * wave(u, 1), ears + 5 * wave(u, 1, .1)), 14 * wave(u, 1), 10, .02 * wave(t, 1))
-        return bake(r, 'walk' if clip == 'Walk' else 'run', secs * strides, fn, True)
-
-    rear = b.rest()
-    rear.hips = V(0, -.03 * h, .02 * h)
-    b.nod(rear, 'hips', x=-34)
-    b.nod(rear, 'chest', x=-5)
-    b.nod(rear, 'neck', x=10)
-    b.nod(rear, 'head', x=26)
-    rear.feet[0], rear.feet[1] = V(0, .72 * h, .03 * h), V(0, .60 * h, .12 * h)
-    rear.paws[0] = rear.paws[1] = rot(62)
-    slam = b.rest()
-    slam.hips = V(0, -.10 * h, .12 * h)
-    b.nod(slam, 'hips', x=11)
-    b.nod(slam, 'neck', x=34)
-    b.nod(slam, 'head', x=22)
-    slam.feet[0], slam.feet[1] = V(0, 0, .22 * h), V(0, 0, .14 * h)
-
-    def windup(t):
-        s = b.blend(b.rest(), rear, back_(t))
-        return show(s, 0, .5 * ease_in(t, 1.6), (22 * t, 22 * t), 20 * t, 10 - 10 * t, .10 * ease(t))
-
-    def strike(t):
-        """Down with both fore hooves, antlers levelled, and the runes flung wide of it."""
-        s = b.blend(rear, slam, keys(t, (0, 0), (.17, 1, ease_in)))
-        s = b.blend(s, b.rest(), keys(t, (.42, 0), (1, 1, ease)))
-        s.hips = s.hips + V(0, -.05 * h * keys(t, (.15, 0), (.24, 1, ease_out), (.42, 0)), 0)
-        up = .10 * h * np.sin(np.pi * np.clip((t - .55) / .3, 0, 1))
-        s.feet[0] = s.feet[0] + V(0, up, 0)
-        return show(s, keys(t, (.10, 0), (.17, .8), (.35, 0)), .5 + 1.5 * ease_out(t, 2.0), (22 - 14 * t, 22 - 14 * t), 20 * (1 - t), 10 * t, .10 * (1 - ease(t / .3)))
-
-    def hit(t):
-        s = b.blend(b.rest(), b.take('Idle_HitReact_Left', t, .55, .8), min(1, t * 6) * (1 - ease((t - .7) / .3)))
-        e = keys(t, (0, 0), (.18, 1, ease_out), (1, 0, ease))
-        b.nod(s, 'neck', x=-10 * e, y=14 * e)
-        b.nod(s, 'head', x=-6 * e, z=10 * e)
-        return show(s, keys(t, (0, 0), (.12, 1), (.5, 1), (.75, 0)), 0, (44 * e, 40 * e), 10 * e, 10 + 16 * e, -.04 * e)
-
-    def death(t):
-        s = b.take('Death', min(1, t * 1.04), 1.0, 1.0)
-        k = ease((t - .25) / .6)
-        b.nod(s, 'head', z=-26 * k)                                    # so that it lies on its cheek, not on its antlers
-        p = show(s, keys(t, (.35, 0), (.60, 1), (1, 1)), .4 * ease_out(t), (24 * k, 24 * k), 0, 10 * (1 - k), 0)
-        p = floor(p, ease(min(1, t / .15)))
-        # The runes go out of the air, and lie on the grass about its head.
-        W, at = p.world('head')
-        now = p.world('halo')[1]
-        p.T[r.i('halo')] += W.T @ V(0, k * (.17 - now[1]), 0)
-        return p
-
-    def joy(t):
-        """A stot: up off all four hooves at once, straight as posts, for no reason but the day."""
-        air = np.sin(np.pi * np.clip((t - .20) / .52, 0, 1))
-        dip = np.sin(np.pi * np.clip(t / .22, 0, 1)) + .9 * np.sin(np.pi * np.clip((t - .70) / .30, 0, 1))
-        s = b.rest()
-        s.hips = V(0, (.34 * air - .075 * dip) * h, 0)
-        b.nod(s, 'hips', x=-7 * np.sin(2 * np.pi * np.clip((t - .20) / .52, 0, 1)), y=6 * wave(t, 1) * air)
-        b.nod(s, 'neck', x=-9 * air + 8 * dip)
-        b.nod(s, 'head', x=-9 * air + 6 * dip, z=12 * wave(t, 1, .05))
-        for k in range(4):
-            s.feet[k] = V(0, .34 * h * air * (1.0 if k < 2 else .92), (.05 if k < 2 else -.10) * h * air)
-            s.paws[k] = rot(34 * air)
-        return show(s, 1.0, t, (16 + 14 * air, 16 + 14 * air), 26 * air, 10, .05 * dip)
-    return [bake(r, 'idle', 5.0, idle, True), going('Walk', ex['walkMps'], 1.0, .62, .10 * h, 3, .9, step, 6, 1), going('Gallop', ex['runMps'], .56, .30, .20 * h, 4, .9, leap, 26, 1),
-            bake(r, 'windup', .5, windup), bake(r, 'strike', .6, strike), bake(r, 'hit', .4, hit), bake(r, 'death', 1.1, death), bake(r, 'joy', 1.2, joy, True)]
+    return Character('creature-astralope', r, sh, scale=scale, lift=-.6, size=1.15, extras=ex)
 
 
 def horns(gem, a, H):
@@ -806,5 +690,29 @@ def hops(b, L, floor):
             s.paws[k] = rot(30 * air)
         return show(s, 1.0, (18 * air + 8, 18 * air + 8), (-14 * air, flop[1] * (1 - .8 * air)), 30 * air)
 
+    def sleep(t):
+        """A loaf: down on all four with its feet under it, chin in, ears along its back."""
+        a, s = wave(t, 1), b.rest()
+        if young:
+            s.hips = V(0, -.27 * h + .006 * h * a, -.03 * h)
+        else:
+            s.hips = V(0, -.36 * h + .005 * h * a, -.02)
+            s.feet[:] = [V(0, 0, .13), V(0, 0, .11), V(.01, 0, -.01), V(-.01, 0, -.01)]
+        b.nod(s, 'hips', x=-3 if young else 20)
+        b.nod(s, 'chest', x=(9 if young else 12) + 1.2 * a)
+        b.nod(s, 'head', x=(14 if young else 6) - 1.5 * a)
+        return show(s, 1.0, (56, 60), (-10, flop[1] * .5), 8)
+
+    def graze(t):
+        """Nose down, and it nibbles; then up on its haunches a moment to see who is about."""
+        up = keys(t, (.60, 0), (.68, 1, ease), (.88, 1), (.97, 0, ease))
+        s, low_ = b.rest(), 1 - up
+        s.hips = V(0, -(.07 if young else .24) * h * low_, .03 * h * low_)
+        b.nod(s, 'hips', x=(6 if young else 16) * low_ - 4 * up)
+        b.nod(s, 'chest', x=(20 if young else 34) * low_ - 3 * up)
+        b.nod(s, 'head', x=(30 + 2.5 * wave(t, 16)) * low_ + (4 + 1.6 * wave(t, 20)) * up, y=11 * wave(t, 1) * low_ + 14 * up)
+        return show(s, shut(t, .22, .74, wide=.02), (20 - 14 * up, 24 - 16 * up), (0, flop[1]), 6 * wave(t, 3))
+
     return [bake(r, 'idle', 4.6, idle, True), bake(r, 'walk', L.walk[1], walk, True), bake(r, 'run', L.run[1], run, True), bake(r, 'windup', .5, windup), bake(r, 'strike', .6, strike),
-            bake(r, 'hit', .4, hit), bake(r, 'death', 1.0, death), bake(r, 'joy', 1.2, joy, True)]
+            bake(r, 'hit', .4, hit), bake(r, 'death', 1.0, death), bake(r, 'joy', 1.2, joy, True),
+            bake(r, 'sleep', 3.8, sleep, True), bake(r, 'graze', 5.4, graze, True)]

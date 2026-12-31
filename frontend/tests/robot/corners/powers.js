@@ -645,9 +645,9 @@ export const powers = [
       await t.wake(); await t.seconds(1.6);
       if (!t.ok(S().beastFormActive, 'no beast came of a full fire')) return;
       e.health = e.maxHealth; e.burnUntil = 0; t.lookAt(t.chest(e)); await t.step(2);
-      const mana = S().mana, d = far(body(), e.position);
-      await t.cast('fire', 1);
-      t.ok(S().mana < mana - 3, 'the flame costs a beast nothing');
+      const d = far(body(), e.position);
+      const paid = await t.spends(() => t.cast('fire', 1));
+      t.ok(paid > 3, `the flame costs a beast ${paid.toFixed(1)} mana`);
       t.ok(lost(e) > 3, `the flame does not reach one ${d.toFixed(1)} m ahead`);
     },
   },
@@ -925,7 +925,7 @@ export const powers = [
     does: 'a third rune of a family leaves a won Heart on, or says that it took it off',
     async play(player, _s, t) {
       await t.page('powers');
-      await player.tap('powers-place-guard'); await player.tap('rune-steel-guard'); await t.seconds(0.3);
+      await player.tap('powers-place-guard'); await player.tap('rune-steel-guard'); await t.seconds(0.7); // no double press, whose second half counts for nothing (input/ownPress.ts)
       t.is(S().runeBook.worn.guard, 'steel-guard', 'the third rune');
       await player.tap('rune-steel-guard'); await t.seconds(0.3);
       t.is(S().runeBook.heart, 'dragon', 'the Heart after the third rune was put in and taken out again');

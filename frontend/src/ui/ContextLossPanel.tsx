@@ -15,7 +15,7 @@ export function ContextLossPanel({ reload = reloadPage }: { reload?: () => void 
   const lost = useGameStore((s) => s.graphicsLost);
   const returning = useGameStore((s) => s.graphicsReturning);
   // The title has its own way back (ui/title/TitleScreen.jsx), and nothing on it is lost with the graphics.
-  const covered = useGameStore((s) => s.titleCovering);
+  const covered = useGameStore((s) => s.atTitle && !s.panelCovering);
   if (!lost || covered) return null;
   // The game is getting its picture back by itself (game/contextRecovery.ts onDeviceLost): it takes a second or two.
   if (returning) return <Standstill solid late role="alertdialog" testId="graphics-returning" text={t('ui.graphicsReturning')} />;

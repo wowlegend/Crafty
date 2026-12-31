@@ -32,6 +32,7 @@ import { isInputLive } from '../input/inputLive.ts';
 import { COST, QUICK_SHARE, type Cast } from './elements.ts';
 import { asks, fling as letFly, grip, heightOf, heldAt, nudge, putDown } from './bodies.ts';
 import { lightBlade, takeInHand } from './caster.ts';
+import { inBlood } from './curses.ts';
 import { eye } from './eye.ts';
 import { along, grow, inOpen, lightUp, mayHold, nearDragon, nearest, opens, rings, setsOut, woundDragon, world } from './deeds.ts';
 import { bites, goesOff, pounds, slash, sound, stop } from './weight.ts';
@@ -41,14 +42,13 @@ import { clearOwn, flights, later, lay, middle, patches, show, stage, stand, typ
 
 /** An awakened Heart casts for nothing. */
 const pay = (n: number) => woken() || (cursed('blood') ? payInBlood(n) : !!S().useMana?.(n));
-/** Blood Price: a spell costs life, a share of it for each mana, and the last of it is not for sale. */
-const LIFE_A_MANA = 0.0032;
 function payInBlood(n: number) {
-  const { playerHealth: hp, maxHealth } = S(), cost = maxHealth * n * LIFE_A_MANA;
+  const { playerHealth: hp, maxHealth } = S(), cost = inBlood(maxHealth, n);
   if (hp <= cost + 1) return false;
   useGameStore.setState({ playerHealth: Math.max(1, Math.round(hp - cost)) });
   return true;
 }
+const short = () => notifyDenied(cursed('blood') ? 'no-life' : 'no-mana');
 /** Whom a rune's great spell falls on: a monster, or the nearest of the dragon. */
 export interface Quarry { position: Point }
 /** What the runes make of a spell (moments.ts, which builds on this and so hands itself in). */
@@ -195,7 +195,7 @@ function stream() {
   if (now < streamed) return;
   streamed = now + STREAM.everyMs;
   // Out of mana it goes out, and only a new press lights it again.
-  if (!pay(COST.fire.great * STREAM.everyMs / 1000)) { delete down.fire; letGo('fire'); notifyDenied('no-mana'); return; }
+  if (!pay(COST.fire.great * STREAM.everyMs / 1000)) { delete down.fire; letGo('fire'); short(); return; }
   for (const e of nearest(eye.at, STREAM.m, undefined, 6)) {
     if (!inSight(e)) continue;
     const c = chest(e);
@@ -385,7 +385,7 @@ let queued: Cast | null = null;
 function castQuick(el: Cast) {
   const now = worldNow();
   if (now < nextQuick) { queued = el; return false; }
-  if (!pay(COST[el].quick)) { notifyDenied('no-mana'); return false; }
+  if (!pay(COST[el].quick)) { short(); return false; }
   nextQuick = now + PACE_MS;
   setsOut();
   const sends = () => { if (!hooks.thrown(el)) QUICK[el](); };
@@ -432,7 +432,7 @@ function begin(el: Cast) {
   // A rune's own great spell wants somebody to fall on, or a thing of the mission's that takes a blow, the giant's back or a bell.
   const own = !hooks.replaces(el, !!quarry() || !!GameMethods.mission?.aimsPast?.(eye.at, eye.dir, null));
   // The hand is paid for as it takes hold; the others as they are let go.
-  if (el === 'void' && own && !pay(COST.void.great)) { delete down.void; notifyDenied('no-mana'); return; }
+  if (el === 'void' && own && !pay(COST.void.great)) { delete down.void; short(); return; }
   held.el = el;
   held.from = worldNow();
   held.to = null;
@@ -445,7 +445,7 @@ function letGo(el: Cast) {
   held.el = null;
   if (el === 'fire' && held.own) return;
   if (el === 'void' && held.own) { throwHeld(eye.dir); return; }
-  if (!pay(COST[el].great)) { notifyDenied('no-mana'); return; }
+  if (!pay(COST[el].great)) { short(); return; }
   setsOut();
   if (!held.own) { const sends = () => hooks.sent(el, quarry()); sends(); if (cursed('blood')) later(420, sends); } else if (el === 'frost') ridge(); else stormStep();
   cast(el, true);
@@ -725,5 +725,6 @@ export function clearSpells() {
   callOff();
   step.on = false;
   clearOwn(spikes);
+  clearOwn(patches);
   nextQuick = streamed = rangAt = 0;
 }

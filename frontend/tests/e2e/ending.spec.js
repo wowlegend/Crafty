@@ -24,6 +24,7 @@ const awake = (page) => page.locator('[data-testid="ending-choices"][data-awake]
 /** Press `id`, which reloads the page, and wait for the game that comes back. */
 async function leaveBy(page, id) {
   await page.evaluate(() => { window.__before = true; });
+  await page.waitForTimeout(600); // the second press of a double one answers nothing (src/input/ownPress.ts)
   await page.getByTestId(id).click();
   await page.waitForFunction(() => !window.__before && typeof window.useGameStore === 'function' && window.__craftyTest?.ready?.(), null, { timeout: 90000 });
 }

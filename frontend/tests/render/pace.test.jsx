@@ -5,7 +5,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { Clock } from 'three';
 import { context } from '@react-three/fiber';
 import { PerformanceMonitor } from '@react-three/drei/core/PerformanceMonitor.js';
-import { act, cleanup, render, renderHook } from '@testing-library/react';
+import { act, cleanup, render, renderHook, screen } from '@testing-library/react';
 import { governorBounds, stepCap, switchKeepingClock } from '../../src/render/FrameCap.ts';
 import { createBeat, feelBeat } from '../../src/render/browserBeat.ts';
 import { BLUR_FPS, PANEL_FPS, TITLE_FPS, paceFor } from '../../src/render/canvasPace.ts';
@@ -19,6 +19,7 @@ import {
 import { sanitizeSettings } from '../../src/game/settingsPersist.ts';
 import { useGameStore } from '../../src/store/useGameStore.tsx';
 import { MenuSystem } from '../../src/ui/MenuSystem.tsx';
+import { SoundProvider } from '../../src/audio/SoundManager.tsx';
 
 const S = 1000;
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
@@ -110,6 +111,20 @@ describe('the pace', () => {
     };
     expect([covering({ showAchievements: true }), covering({}), covering({ showStats: true }), covering({ showStats: true, showAchievements: true })]).toEqual([true, false, false, true]);
     useGameStore.setState({ showAchievements: false });
+  });
+  it('the title\'s picture still hides the world under a page opened from it; PAUSED and every page that has the way on cover it as a panel does', () => {
+    const no = () => {};
+    const over = (state) => {
+      act(() => useGameStore.setState({ ...useGameStore.getInitialState(), isSpawnChunkLoaded: true, worldDrawn: true, atTitle: false, panelCovering: false, ...state }, true));
+      render(<SoundProvider><MenuSystem gameState={useGameStore.getState()} isPointerLocked={false} setIsPointerLocked={no} showAchievements={false} setShowAchievements={no} showPowers={false} setShowPowers={no} showStats={false} setShowStats={no} /></SoundProvider>);
+      const { atTitle, panelCovering } = useGameStore.getState(), paused = !!screen.queryByTestId('resume-overlay'), hidden = !!document.querySelector('.meadow');
+      cleanup();
+      return { atTitle, panelCovering, paused, hidden };
+    };
+    expect(over({ showFriends: true })).toEqual({ atTitle: true, panelCovering: true, paused: false, hidden: true });
+    expect(over({ gameStarted: true })).toEqual({ atTitle: false, panelCovering: true, paused: true, hidden: false });
+    for (const page of [{ endingPending: true }, { visitOver: true }, { slotConflict: { id: 'a' } }]) expect(over({ gameStarted: true, ...page }), JSON.stringify(page)).toEqual({ atTitle: false, panelCovering: true, paused: false, hidden: false });
+    act(() => useGameStore.setState(useGameStore.getInitialState(), true));
   });
 });
 

@@ -390,6 +390,28 @@ def moves(r, P, y0):
         h_ = keys(t, (0, 0), (.20, -.3), (.75, 1, ease_in), (1, 1))
         feet = [(.125 * k, 0, .05 * k, 0), (-.125 * k, 0, .05 * k, 0), (.115 * k, 0, -.05 * k, 0), (-.115 * k, 0, -.05 * k, 0)]
         return put((0, -drop * k, 0, 2 * k, 0, 3 * k), (bow * h_, 6 * h_), (-bow * .5 * h_, 0, 10 * h_), 6 * h_, max(0, h_), 0, tuck=-.4 * h_, feet=feet)
+
+    # The brow over which its chin comes to the grass, standing with its fore quarters let down.
+    LOW = (0, -drop * .42, .03, 5, 0, 0)
+
+    def bite(a):
+        R, at = put(LOW, (a, 0), (-a * .30, 0, 0), tuck=-.4).world('head')
+        return (at + R @ (V(P.C) - A('head') + P.H * V(0, -.86, .5)))[1]
+    graze_ = min(np.arange(0, 90, 1.0), key=lambda a: abs(bite(a) - .012))
+
+    def sleep(t):
+        """Into the shell: head in, feet in, the rim on the ground. A stone, but for its breath."""
+        b = wave(t, 1)
+        feet = [(-.02, 0, -.05, 0), (.02, 0, -.05, 0), (-.02, 0, .05, 0), (.02, 0, .05, 0)]
+        return put((0, -drop + .005 * (1 + b), 0, 1.0 + .4 * b, 0, 0), (12, 0), (4 + b, 0, 0), 0, 1, 0, tuck=1.0, feet=feet)
+
+    def graze(t):
+        """It crops the ground before it, a mouthful at a time, and lifts its chin to chew."""
+        up = keys(t, (.52, 0), (.62, 1, ease), (.86, 1), (.97, 0, ease))
+        chew, pull = wave(t, 8) * (.45 + .55 * up), max(0, wave(t, 4)) * (1 - up)
+        a = graze_ * (1 - .62 * up) - 5 * pull
+        return put(LOW, (a, 12 * wave(t, 1) * (1 - up)), (-a * .30 + 2 * pull, 0, 3 * wave(t, 2) * (1 - up)), 5 + 5 * chew, max(.16, blink(t, .30, .70)), 5 * wave(t, 1), tuck=-.4 * (1 - up))
     return [bake(r, 'idle', 4.4, idle, loop=True), bake(r, 'walk', P.walk[1], walk, loop=True), bake(r, 'run', P.run[1], run, loop=True), bake(r, 'windup', .5, windup), bake(r, 'strike', .6, strike),
-            bake(r, 'hit', .4, hit), bake(r, 'death', 1.1, death), bake(r, 'joy', 1.2, joy, loop=True)]
+            bake(r, 'hit', .4, hit), bake(r, 'death', 1.1, death), bake(r, 'joy', 1.2, joy, loop=True),
+            bake(r, 'sleep', 5.0, sleep, True), bake(r, 'graze', 6.0, graze, True)]
 

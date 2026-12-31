@@ -47,6 +47,30 @@ const KINDS_FOUGHT = Object.keys(KINDS);
 registerSworn();
 registerCreatureTypes();
 registerOreheart();
+describe('beasts nobody is after', () => {
+  const herd = () => Array.from({ length: 12 }, (_, i) => mob('cow', 30 + i * 3, 0, { id: `cow-${i}`, passive: true, isAggro: false, moveTimer: i * 0.3 }));
+  /** Metres each has walked in `seconds`, with a player at `x`. */
+  const walked = (night, x, seconds = 40) => {
+    const cows = herd(), went = cows.map(() => 0);
+    let was = cows.map((m) => ({ ...m.position }));
+    for (let i = 0; i < seconds / DT; i++) {
+      const now = 5_000_000 + i * DT * 1000;
+      const { updates } = think({ type: 'TICK', playerPos: [x, EYE, 0], now, delta: DT, night, mobs: cows.map((m) => buildMobPayload(m, { heightGrid: null, now })) });
+      updates.forEach((u) => applyMobUpdate(cows.find((m) => m.id === u.id), u));
+      cows.forEach((m, k) => { went[k] += Math.hypot(m.position.x - was[k].x, m.position.z - was[k].z); });
+      was = cows.map((m) => ({ ...m.position }));
+    }
+    return went;
+  };
+  const still = (went) => went.filter((m) => m < 0.5).length;
+
+  it('stroll by day, and most lie where they are at night', () => {
+    expect(still(walked(false, 0))).toBeLessThan(5);
+    expect(still(walked(true, 0))).toBeGreaterThan(5);
+  });
+  it('are up and about at night too with a player among them', () => { expect(still(walked(true, 45, 60).slice(4, 7))).toBeLessThan(3); });
+});
+
 describe('every kind fights', () => {
   it.each(KINDS_FOUGHT)('a %s hurts a player who only stands there, and says so at least a quarter of a second before', (type) => {
     const m = mob(type, 9, 0);

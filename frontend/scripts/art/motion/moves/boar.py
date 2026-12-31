@@ -1,5 +1,5 @@
 """The Boar: a barrel on short legs. The dog's gait with its back held stiff and its head low, and a gore that comes up from under."""
-from _beast import alert, flat, keyed, reactions
+from _beast import alert, calm, flat, keyed, reactions
 from cut import Cut
 
 BODY, PACK, BLADE = 'mob-boar', 'mob-boar', 0.22
@@ -17,5 +17,6 @@ CUTS = [
           (590, {'place': (0, .02, .24), 'chest': (-9, 0, 0), 'neck': (-16, 14, 0), 'head': (-26, 12, 12), 'pawF_L': (0, 0, .26), 'jaw': (14, 0, 0)}),
           (720, {'place': (0, 0, .2), 'chest': (-6, 0, 0), 'neck': (-10, 6, 0), 'head': (-14, 6, 6), 'pawF_L': (0, 0, .26)}),
           (1100, {}), live=[[490, 610]], also=flat(1100), next=760, out=900, hand='J', give=STIFF),
+    *calm(0.62, slow=0.9, neck=(40, 20), asleep=(44, -12), give=STIFF),
     *reactions(size=0.62),
 ]

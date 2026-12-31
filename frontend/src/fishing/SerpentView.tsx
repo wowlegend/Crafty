@@ -1,5 +1,5 @@
 // SerpentView.tsx: the Tidewyrm on the line, mounted only while it is: swims where the line leads, rears before it slams, and
-// at the end bows out of the water and goes. Its place is the float's (fishPose), its mood the cast's (line.ts).
+// at the end bows out of the water and goes. Its place is the float's (fishPose), its mood the cast's (line.ts). A friend's is the same one, from what their page tells (FriendSerpent.tsx).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -13,6 +13,7 @@ import { skyLevel } from '../render/skyLight.ts';
 import { askAgain } from '../utils/askAgain.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { BIG, BONES, poseSpine, skinGeometry, wrapSkin } from './serpent.ts';
+import { DOES, doesOf } from './line.ts';
 import { fishPose } from './fishPose.ts';
 import headUrl from './models/tidewyrm.glb?url';
 import hideUrl from './models/tidewyrm-hide.glb?url';
@@ -32,31 +33,43 @@ export function loadWyrm(): Promise<Wyrm> {
 const smooth = (t: number) => { const x = Math.min(1, Math.max(0, t)); return x * x * (3 - 2 * x); };
 const _p = new THREE.Vector3(), _o = new THREE.Object3D(), _ahead = new THREE.Vector3();
 
-/** How it stands, and where. */
-interface Mood { rear: number; sunk: number; was: boolean; x: number; z: number; set: boolean }
+/** One on a line: where the line leads, which way that lies from its angler, what it is about (line.ts DOES), and whose eyes it looks into. */
+export interface OnLine { x: number; z: number; dx: number; dz: number; does: number; eye: THREE.Vector3 }
+/** Writes how it is now; false while nobody has one. */
+export type ReadsLine = (out: OnLine, camera: THREE.Camera) => boolean;
+const ownLine: ReadsLine = (out, camera) => {
+  const { cast, from, fx, fz } = fishPose;
+  if (!cast || !from) return false;
+  out.x = fx; out.z = fz; out.dx = from.dx; out.dz = from.dz; out.does = doesOf(cast); out.eye.copy(camera.position);
+  return true;
+};
+
+/** How it stands, and where; `t` seconds of what it is about. */
+interface Mood { rear: number; sunk: number; was: boolean; x: number; z: number; set: boolean; does: number; t: number }
 
 /** Water thrown up where its body breaks it, as it leaps or slams. */
-const burst = (s: Mood, slam: boolean) => {
-  const x = s.x + (fishPose.from?.dx ?? 0) * 3, z = s.z + (fishPose.from?.dz ?? 0) * 3;
+const burst = (s: Mood, on: OnLine, slam: boolean) => {
+  const x = s.x + on.dx * 3, z = s.z + on.dz * 3;
   GameMethods.scatter?.splash(x, SEA_LEVEL, z, slam ? 9 : 6);
   if (slam) GameMethods.scatter?.surge(x, SEA_LEVEL, z, 26);
 };
 
 const IDENTITY = new THREE.Matrix4(), SKY = 0.42;
 
-export default function Serpent() {
+export default function Serpent({ reads = ownLine, breaks }: { reads?: ReadsLine; /** Hears of it as it leaps, or slams. */ breaks?: (slam: boolean, x: number, z: number) => void }) {
   const [model, setModel] = useState<Wyrm | null>(null);
   useEffect(() => {
     let on = true;
     loadWyrm().then((m) => { if (on) setModel(m); }, (e: unknown) => { console.warn('The Tidewyrm did not come:', e); });
     return () => { on = false; };
   }, []);
-  return model && <Swimming of={model} />;
+  return model && <Swimming of={model} reads={reads} breaks={breaks} />;
 }
 
-function Swimming({ of }: { of: Wyrm }) {
+function Swimming({ of, reads, breaks }: { of: Wyrm; reads: ReadsLine; breaks: ((slam: boolean, x: number, z: number) => void) | undefined }) {
   const head = useRef<THREE.Group>(null), worn = useRef<(THREE.Mesh | null)[]>([]);
-  const st = useRef<Mood>({ rear: 0, sunk: 9, was: false, x: 0, z: 0, set: false });
+  const st = useRef<Mood>({ rear: 0, sunk: 9, was: false, x: 0, z: 0, set: false, does: 0, t: 0 });
+  const on = useMemo<OnLine>(() => ({ x: 0, z: 0, dx: 0, dz: 1, does: 0, eye: new THREE.Vector3() }), []);
   const spine = useMemo(() => Array.from({ length: BONES }, () => new THREE.Vector3()), []);
   const hide = useMemo(() => skinGeometry(), []);
   const { root, skull, jaw } = useMemo(() => {
@@ -68,23 +81,25 @@ function Swimming({ of }: { of: Wyrm }) {
   useEffect(() => () => { hide.dispose(); skull.skeleton.dispose(); }, [hide, skull]);
 
   useFrame((state, delta) => {
-    const c = fishPose.cast, from = fishPose.from, dt = worldDelta(delta), time = worldNow() / 1000, s = st.current;
-    if (!c || !from || !head.current) return;
-    const up = c.rear > 0 || c.phase === 'land';
+    const dt = worldDelta(delta), time = worldNow() / 1000, s = st.current;
+    if (!head.current || !reads(on, state.camera)) return;
+    const { does } = on, up = does >= DOES.stands, beaten = does === DOES.beaten;
+    s.t = does === s.does ? s.t + dt : 0;
+    s.does = does;
     // It comes up fast and is down faster; beaten, it stands a moment and sinks.
-    const want = c.phase === 'land' ? 1 - smooth((c.t - 2.1) / 0.8) : c.rear > 0.22 ? 1 : 0;
+    const want = beaten ? 1 - smooth((s.t - 2.1) / 0.8) : does === DOES.stands ? 1 : 0;
     s.rear += (want - s.rear) * (1 - Math.exp(-dt * (want > s.rear ? 4.5 : 13)));
-    const sunk = c.phase === 'land' ? 18 * smooth((c.t - 2.4) / 1) : c.pullOut ? 1.4 : c.running ? 0.3 : 0.8;
+    const sunk = beaten ? 18 * smooth((s.t - 2.4) / 1) : does === DOES.goes ? 1.4 : does === DOES.runs ? 0.3 : 0.8;
     s.sunk += (sunk - s.sunk) * (1 - Math.exp(-dt * 3));
-    if (!s.set) { s.set = true; s.x = fishPose.fx; s.z = fishPose.fz; }
+    if (!s.set) { s.set = true; s.x = on.x; s.z = on.z; }
     const e = 1 - Math.exp(-dt * 6);
-    s.x += (fishPose.fx - s.x) * e; s.z += (fishPose.fz - s.z) * e;
-    poseSpine(spine, { x: s.x + from.dx, z: s.z + from.dz, face: SEA_LEVEL + 0.2, dx: from.dx, dz: from.dz, time, rear: s.rear, sunk: s.sunk, speed: c.running || c.pullOut ? 3.2 : 0.6 });
-    wrapSkin(hide, spine, from.dx, from.dz, time);
+    s.x += (on.x - s.x) * e; s.z += (on.z - s.z) * e;
+    poseSpine(spine, { x: s.x + on.dx, z: s.z + on.dz, face: SEA_LEVEL + 0.2, dx: on.dx, dz: on.dz, time, rear: s.rear, sunk: s.sunk, speed: does === DOES.runs || does === DOES.goes ? 3.2 : 0.6 });
+    wrapSkin(hide, spine, on.dx, on.dz, time);
     for (const m of worn.current) if (m) (m.material as Real).envMapIntensity = skyLevel.value * SKY;
     // The head: along the neck as it swims, on its angler as it stands.
     _ahead.copy(spine[0]).sub(spine[2]).normalize();
-    _p.copy(state.camera.position).sub(spine[0]).normalize();
+    _p.copy(on.eye).sub(spine[0]).normalize();
     _p.y -= 0.2; // it looks down its nose at them, its brow over its eyes
     _ahead.lerp(_p, s.rear * 0.85).normalize();
     head.current.position.copy(spine[0]);
@@ -93,7 +108,7 @@ function Swimming({ of }: { of: Wyrm }) {
     head.current.quaternion.slerp(_o.quaternion, 1 - Math.exp(-dt * 12));
     jaw.rotation.x = 0.12 + s.rear * (0.46 + 0.07 * Math.sin(time * 30));
 
-    if (up !== s.was && (up || c.phase === 'fight')) burst(s, !up);
+    if (up !== s.was) { burst(s, on, !up); breaks?.(!up, s.x, s.z); }
     s.was = up;
   });
 

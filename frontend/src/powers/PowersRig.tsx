@@ -99,6 +99,8 @@ export interface PowersDoor {
   strides(): Strides | null;
   /** The Heart sleeps again, before its time: where the player goes now is no place for a giant. */
   rest(): void;
+  /** How much of the awakened Heart's time is left, 1 to 0, or null while none is awake. */
+  left(): number | null;
   /** The body the player has instead of their own, for a friend to see. */
   body(): 'giant' | 'dragon' | null;
   /** A blow met the likeness that stood in for the player (Decoy). */
@@ -146,6 +148,7 @@ export function PowersRig({ looks }: { looks: Looks }) {
       planted: () => cursed('rooted'),
       tells, tellAgain, shows, forget,
       rest() { awake.until = Math.min(awake.until, worldNow()); },
+      left: () => (woken() ? (awake.until - worldNow()) / (awake.until - awake.from) : null),
       body: () => (woken('giant') ? 'giant' : woken('dragon') ? 'dragon' : null),
       hung(e, ms) { hang(e, ms, 'friend'); }, flung(e, way, size) { fling(e, { ...way, y: 0.12 }, 'friend', size); },
     };

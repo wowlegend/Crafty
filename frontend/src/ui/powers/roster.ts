@@ -3,6 +3,8 @@
 import { RUNE_GLYPHS } from '../../powers/runeGlyphs.ts';
 import type { IconName } from '../primitives/Icon.tsx';
 import { FAMILY_TONE } from '../../powers/tones.ts';
+import { isBond, type Bond } from '../../powers/bonds.ts';
+import type { Line } from '../../i18n/i18n.ts';
 
 export const PLACES = ['blow', 'heavy', 'spell', 'great', 'dodge', 'guard', 'kill'] as const;
 export type Place = typeof PLACES[number];
@@ -22,8 +24,6 @@ export const TIERS = 3;
 export const ELEMENT_LOOK: Record<ElementId, { icon: IconName; tone: string }> = {
   fire: { icon: 'fire', tone: '#FF7A3C' }, frost: { icon: 'ice', tone: '#6FC8FF' }, storm: { icon: 'lightning', tone: '#7FA2FF' }, void: { icon: 'void', tone: '#B98BFF' },
 };
-/** What each quick spell costs (powers/spells.ts COST). */
-export const SPELL_COST: Record<ElementId, number> = { fire: 10, frost: 8, storm: 12, void: 14 };
 export { FAMILY_TONE };
 export const HEART_TONE: Record<HeartId, string> = {
   beast: FAMILY_TONE.wild, blade: FAMILY_TONE.steel, prism: FAMILY_TONE.weave, void: FAMILY_TONE.pull, pack: FAMILY_TONE.many, dragon: '#C89BFF', giant: '#E3CFA8',
@@ -34,6 +34,9 @@ export const familyOf = (rune: RuneId) => rune.split('-')[0] as Family;
 export const runeGlyph = (rune: RuneId) => RUNE_GLYPHS[rune];
 export const heartGlyph = (heart: HeartId) => RUNE_GLYPHS[`heart-${heart}`];
 export const familyGlyph = (family: Family) => RUNE_GLYPHS[`family-${family}`];
+
+/** What does nothing because of a price (powers/book.ts idleUnder), by name. */
+export const idleNames = (idle: readonly (RuneId | Bond)[], t: (key: Line) => string) => idle.map((x) => t(isBond(x) ? `bond.${x}` : `rune.${x}`)).join(' \u00B7 ');
 
 export interface PowersView {
   /** The elements in hand, and the level each other comes at. */

@@ -97,6 +97,8 @@ export interface MissionRun {
   leaving?(): boolean;
   /** The height of its water's face over a point, or null where it holds none. */
   waterFace?(x: number, y: number, z: number): number | null;
+  /** Whether `p` is in the mouth of a hole that is the way down: its far edge is no step and no ledge for whoever ran over it (player/footing.ts). */
+  dropsAt?(p: Point): boolean;
   /** A spell reached `p`, as hard as `weight` quick ones. True when something of the mission took it; 'wall' when it only stopped it. */
   struckBySpell?(p: Point, weight?: number): boolean | 'wall';
   /** Whether a swing from `at` along `dir` would reach a thing of the mission and not a block. */
@@ -167,7 +169,7 @@ export type BuildHit = ReturnType<typeof castBuildRay>;
 export type PlacedBlocks = ReadonlyMap<string, number>;
 
 /** GameMethods.mission, the missions as the rest of the game asks them: the first with an answer gives it. */
-export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'struckBySpell' | 'clang' | 'use' | 'offer' | 'riseAt' | 'riseLate' | 'rose' | 'catches'>> {
+export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'dropsAt' | 'struckBySpell' | 'clang' | 'use' | 'offer' | 'riseAt' | 'riseLate' | 'rose' | 'catches'>> {
   ward(x: number, y: number, z: number): Ward | null;
   /** Whether its stone or sand stands at this point. */
   fills(x: number, y: number, z: number): boolean;
@@ -200,7 +202,7 @@ export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'st
   /** How high the steps under a great stone, or the sleeping giant, stand over a point: Infinity for the stone itself and for what
    *  is too high to step up from `feet`, null off them. */
   stepsAt(x: number, z: number, feet: number): number | null;
-  deck(): Deck | null;
+  deck(on: NonNullable<DeckPlace['on']>): Deck | null;
   mark(): CompassMark | null;
   road(): { id: MissionId; at: CompassMark | null } | null;
   /** The middles of the places whose missions are done. */

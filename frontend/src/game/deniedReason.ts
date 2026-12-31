@@ -3,6 +3,8 @@ import { t } from '../i18n/i18n.ts';
 
 export const DENIED = {
   'no-mana': 'deny.noMana',
+  // Blood Price (powers/curses.ts) takes life for a spell, and never the last of it.
+  'no-life': 'deny.noLife',
   // The fire is not full yet (powers/moments.ts awaken).
   'no-ember': 'deny.noEmber',
   // A drink (game/flasks.ts) with none left, and one nobody needs.

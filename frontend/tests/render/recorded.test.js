@@ -17,7 +17,10 @@ const TYPE = { 'mob-husk': 'zombie', 'mob-bonepicker': 'skeleton', 'mob-mossbrut
  *  the roar before a charge), and what a mission or a nature of a night's lord makes some of them do. Who runs it on another page is told of no
  *  name, and throws any blow it has. */
 const EVERY = /^((idle|walk|trot|run)\d?|swipe[LR]|bite|gore|(flinch|stagger)[FBLR]|die)$/, HOUND = /^(idle|walk|trot|run|bite|howl|joy)$/, LIES = /^mob-(husk|bonepicker|emberhusk|mossbrute|siltwarden)$/;
+/** What a beast does while nobody is near. */
+const CALM = /^(lieDown|sleep|rise|graze)$/;
 function asked(name, clip) {
+  if (CALM.test(clip)) return !/^mob-(husk|bonepicker|emberhusk|mossbrute|siltwarden)/.test(name);
   if (name.startsWith('pet-')) return HOUND.test(clip);
   const acts = Object.keys(kindOf(TYPE[name] ?? name.replace(/^\w+-/, '')).moves);
   return EVERY.test(clip) || acts.includes(clip) || (clip === 'roar' && acts.includes('charge')) || (clip === 'kneel' && LIES.test(name))
@@ -129,6 +132,33 @@ describe.each(BODIES)('%s', (name) => {
     const stood = hipsY();
     for (let k = 0; k < 120; k++) expect(stepRecorded(me, e, DT, 0, 1400 + k * 16.7, 1400)).toBe(true);
     expect(hipsY()).toBeLessThan(stood * 0.5); // on its back, a brute's chest is a hill of its own
+  });
+});
+
+// Left alone (game/wildLife.ts): the cattle, the creatures that have recorded moves, and the pup.
+describe.each(BODIES.filter((b) => /^creature|^pet|ox$|boar$/.test(b)))('%s, left alone', (name) => {
+  const at = () => { const root = skeleton(`render/models/${name}.glb`); return { root, me: makeRecorded(root, movesOf(name)) }; };
+  const run = (me, mind, s, now = 1000) => { const seen = []; for (let k = 0; k < s * 60; k++) { stepRecorded(me, mind, DT, 0, now, now); const c = me.body.clip?.name ?? null; if (seen.at(-1) !== c) seen.push(c); } return seen; };
+  const height = (root, joint) => { root.updateMatrixWorld(true); return root.getObjectByName(joint).getWorldPosition(new Vector3()).y; };
+
+  it('lies down, sleeps with its head above the ground, and gets up again', () => {
+    const { root, me } = at(), mind = { does: null };
+    run(me, mind, 0.2);
+    const stood = height(root, 'hips'), ground = height(root, 'root');
+    mind.does = 'sleep';
+    expect(run(me, mind, 9)).toEqual(['lieDown', 'sleep']);
+    expect(height(root, 'hips') - ground).toBeLessThan((stood - ground) * 0.86);
+    expect(height(root, 'head')).toBeGreaterThan(ground);
+    mind.does = null;
+    expect(run(me, mind, 5)).toEqual(['rise', null]);
+    expect(height(root, 'hips')).toBeCloseTo(stood, 1);
+  });
+
+  it('is up at once when there is a fight', () => {
+    const { me } = at(), mind = { does: 'sleep' };
+    run(me, mind, 9);
+    mind.isAggro = true;
+    expect(run(me, mind, 0.1)).toEqual([null]);
   });
 });
 

@@ -149,6 +149,8 @@ export interface Trip {
   climb?: ClimbWord | null;
   /** The air itself carries them: they float in it. */
   borne?: true;
+  /** For this one frame, and then they fly as after any leap: it takes nothing out of their hands. */
+  thrown?: true;
 }
 
 export const makeTravel = (): Travel => ({ tossed: false, hard: false, ride: makeRide(), climb: null, again: 0, mode: null, glide: null, hook: null, next: null, t: 0, blocked: 0, nowhere: new Wedge(NOWHERE_S, NOWHERE_M), vel: { x: 0, y: 0, z: 0 }, guard: false, held: false, pressed: false, hookHeld: false, hookPressed: false });
@@ -254,7 +256,8 @@ function stepHook(tr: Travel, f: TravelFrame, jump: boolean): HookWord | null {
     if (f.live && f.back && h.braced && !tr.next) { close(tr); return 'let'; }
   } else if (tr.mode === 'fling') {
     tr.t += f.dt;
-    if ((f.grounded && tr.t > 0.12 && tr.vel.y <= 0) || nowhere || (tr.blocked > STALL_S && !tr.tossed) || f.water || (!stepFling(tr.vel, tr.tossed && tr.hard ? NO_LEAN : f, f.dt) && !tr.tossed)) tr.mode = null;
+    // Water takes whoever comes down in it, not the swimmer on their way up a bank.
+    if ((f.grounded && tr.t > 0.12 && tr.vel.y <= 0) || nowhere || (tr.blocked > STALL_S && !tr.tossed) || (f.water && tr.vel.y <= 0) || (!stepFling(tr.vel, tr.tossed && tr.hard ? NO_LEAN : f, f.dt) && !tr.tossed)) tr.mode = null;
   }
   return said;
 }

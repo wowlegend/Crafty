@@ -1,9 +1,10 @@
-// mirror.ts: what the player's frame tells the screen, about seven times a second: the snare's rest for its button, whoever is looked at
-// for the bar over them, and what a click would do now for the crosshair.
+// mirror.ts: what the player's frame tells the screen, about seven times a second: the snare's rest for its button, how long a Heart stays
+// awake for the fire, whoever is looked at for the bar over them, and what a click would do now for the crosshair.
 import * as THREE from 'three';
 import { GameMethods } from '../GameMethods.ts';
 import { swingOrigin } from '../combat/swingOrigin.ts';
 import type { Mob } from '../ecs/entity.ts';
+import { greatNear } from '../fight/greatFoes.ts';
 import { playerFight } from '../fight/playerFight.ts';
 import { snareTakes } from '../game/allegiance.ts';
 import { snareRest } from '../game/soulbind.ts';
@@ -14,6 +15,7 @@ import { minHand } from '../input/inHand.ts';
 import { getInput } from '../input/inputState.ts';
 import { reticleState, setReticle } from '../input/reticle.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
+import { beastLeft } from './roar.ts';
 import type { Frame, Self } from './self.ts';
 
 const EVERY_S = 0.15;
@@ -23,6 +25,8 @@ export function mirror(p: Self, f: Frame) {
   if (now - p.mirroredAt <= EVERY_S) return;
   p.mirroredAt = now;
   useGameStore.getState().setAbilityCooldowns({ snare: snareRest(p.soulbind, f.verbNow) });
+  const s = useGameStore.getState(), left = s.beastFormActive ? beastLeft(p, f) : GameMethods.powers?.left() ?? null, heartLeft = left && Math.round(Math.min(1, Math.max(0, left)) * 100) / 100;
+  if (heartLeft !== s.heartLeft) useGameStore.setState({ heartLeft });
 
   // The very aim a click has (input/aimContext.ts), and the nearest in it.
   const way = new THREE.Vector3();
@@ -39,7 +43,7 @@ export function mirror(p: Self, f: Frame) {
   // A blow goes at whom it is for, under the sight or beside it: with nobody there the bar is of the one who is fought.
   const { foes } = playerFight, fought = !aimed && playerFight.ready && foes.opponent() ? foes.focus() : null, shown = aimed ?? (fought && foes.all.get(fought.id as number)?.e) ?? null;
   useGameStore.getState().setTargetEntity(shown
-    ? { id: shown.id, type: shown.type, npcName: shown.npcName, nameKey: shown.nameKey, role: shown.role, health: shown.health, maxHealth: shown.maxHealth, isAlly: !!shown.isAlly, binds: shown === aimed && useGameStore.getState().binds > 0 && snareTakes(shown), great: !!shown.great, trait: shown.trait ?? null, affix: shown.affix }
+    ? { id: shown.id, type: shown.type, npcName: shown.npcName, nameKey: shown.nameKey, role: shown.role, health: shown.health, maxHealth: shown.maxHealth, isAlly: !!shown.isAlly, binds: shown === aimed && useGameStore.getState().binds > 0 && snareTakes(shown), great: !!shown.great && (!!shown.missionSleeps || shown === greatNear()), trait: shown.trait ?? null, affix: shown.affix }
     : null);
 
   minHand(f.at, stance.engaged);

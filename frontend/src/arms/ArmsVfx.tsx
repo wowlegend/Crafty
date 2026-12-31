@@ -31,6 +31,7 @@ import { GameMethods } from '../GameMethods.ts';
 import { resetCataclysms, sky, stepCataclysms } from './cataclysm.ts';
 import { giveVerbs } from './verbGifts.ts';
 import { blades, resetRelics, startRelics, stepRelics, theirBlades } from './relicPowers.ts';
+import { padHeld } from '../input/pad.ts';
 import { isTouchDevice } from '../input/touchDevice.ts';
 import { skyLight } from '../render/skyLight.ts';
 
@@ -311,7 +312,7 @@ export function ArmsVfx() {
     const stop = useGameStore.subscribe((s, was) => {
       const f = s.activeBeastForm;
       if (!f || f === was.activeBeastForm || s.coach || (told[f] = (told[f] || 0) + 1) > 2) return;
-      s.addNotification?.(t('notice.beastPower', { power: t(`beast.power.${f}`), how: t(isTouchDevice() ? 'beast.holdTouch' : 'beast.hold') }), 'info');
+      s.addNotification?.(t('notice.beastPower', { power: t(`beast.power.${f}`), how: t(isTouchDevice() && !padHeld() ? 'beast.holdTouch' : 'beast.hold') }), 'info');
     });
     return () => { stop(); stopRelics(); stopGifts(); resetRelics(); resetCataclysms(); delete GameMethods.beastPower; resetBeastPower(); };
   }, []);
@@ -463,7 +464,7 @@ export function ArmsVfx() {
     for (const list of [blades, theirBlades]) for (const b of list) {
       if (nBlade >= BLADES) break;
       _p.set(b.x, b.y, b.z);
-      ghosts.setMatrixAt(nBlade++, _m.compose(_p, _q.setFromEuler(_e.set(0, -b.a, Math.PI / 2 - 0.25)), _k.set(1.9, 1.5, 1.9)));
+      ghosts.setMatrixAt(nBlade++, _m.compose(_p, _q.setFromEuler(_e.set(0, Math.PI / 2 - b.a, Math.PI / 2 - 0.25)), _k.set(1.9, 1.5, 1.9)));
     }
     ghosts.count = nBlade;
     ghosts.visible = nBlade > 0;

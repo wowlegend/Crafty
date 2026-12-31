@@ -177,8 +177,8 @@ function climb(tr: Travel, now: Now, press: boolean) {
 }
 
 const borneBy = { x: 0, y: 0, z: 0 }, BORNE: Trip = { on: true, vel: borneBy, opened: false, closed: null, hook: null, borne: true };
-/** Off a mushroom's cap: one frame, and then they fly as after any leap. */
-const THROWN: Trip = { on: true, vel: borneBy, opened: false, closed: null, hook: null };
+/** Off a mushroom's cap. */
+const THROWN: Trip = { on: true, vel: borneBy, opened: false, closed: null, hook: null, thrown: true };
 let borneNow = false, borneFor = false; // this frame, and the one before
 /** How fast they go about in a wind that carries them, and leave the ground in it, m/s. */
 const DRIFT_MPS = 5, LIFTS_OFF = 3;
@@ -307,7 +307,7 @@ export function travelPlayer(tr: Travel, now: Now): Readonly<Trip> | null {
   frame.fx = -Math.sin(frame.yaw); frame.fz = -Math.cos(frame.yaw);
   const wish = moveVector(frame.fx, frame.fz, input, 1);
   frame.wish = wish.moving && now.live; frame.wx = wish.x; frame.wz = wish.z;
-  frame.updraft = Math.max(updraftAt(pos.x, pos.y, pos.z, s.litShrines), GameMethods.mission?.air?.(pos) ?? 0);
+  frame.updraft = Math.max(updraftAt(pos.x, pos.y, pos.z, s.litShrines), GameMethods.mission?.air?.(pos) ?? 0, GameMethods.mission?.lift?.(pos) ?? 0);
   frame.water = now.face !== null && pos.y - FEET_M < now.face + 0.4;
   const trip = stepTravel(tr, frame);
   now_ = null;

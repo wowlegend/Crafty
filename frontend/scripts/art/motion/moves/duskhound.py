@@ -1,5 +1,5 @@
 """The Duskhound: a real dog's gait on a body made for the dark. It circles at a trot, comes in low at a gallop, and snaps."""
-from _beast import alert, flat, keyed, reactions
+from _beast import alert, calm, flat, keyed, reactions
 from cut import Cut
 
 BODY, PACK, BLADE = 'mob-duskhound', 'mob-duskhound', 0.18
@@ -21,5 +21,6 @@ CUTS = [
     # Down on its elbows with its eyes on you, then off the ground in one bound.
     Cut('rush', 'Dog_Spring', [(0, 24), (420, 27), (500, 34), (620, 46), (760, 58), (900, 64)], live=[[440, 860]], also=flat(900), next=860, out=900, hand='J',
         lean=[(0, {}), (300, {'neck': (10, 0, 0), 'head': (-12, 0, 0), 'jaw': (12, 0, 0)}), (430, {'neck': (8, 0, 0), 'head': (-10, 0, 0), 'jaw': (18, 0, 0)}), (620, {'jaw': (38, 0, 0), 'place': (0, .16, 0)}), (760, {'jaw': (30, 0, 0)}), (900, {})]),
+    *calm(grass=False),
     *reactions(),
 ]

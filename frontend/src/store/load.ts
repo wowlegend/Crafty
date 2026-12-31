@@ -108,7 +108,7 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
     litShrines: shrines.lit,
     bloodTally: liveTally(prog?.bloodTally),
     sevenHeld: Number.isInteger(prog?.sevenHeld) ? prog!.sevenHeld as number : null,
-    skinSpent: Number.isInteger(prog?.skinSpent) ? prog!.skinSpent as number : null,
+    skinHeld: Number.isInteger(prog?.skinHeld) ? prog!.skinHeld as number : null,
     cratesOut: 0,
 
     squad: liveSquad(prog?.squad),

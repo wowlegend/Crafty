@@ -6,6 +6,8 @@ import { CHUNK_SIZE, chunkOf } from './chunkLayout.ts';
 export const FAR_BUILDS_M = 900;
 /** The most boxes drawn at once, the nearest chunks' first. */
 export const FAR_BOXES = 6000;
+/** How many cells are gone over in a frame, to find what changed among all of them. */
+const A_FRAME = 2000;
 /** Its least corner, its size and its block. */
 export type Box = readonly [x: number, y: number, z: number, w: number, h: number, d: number, block: number];
 
@@ -30,24 +32,29 @@ export function boxesOf(cells: ReadonlyMap<string, readonly [x: number, y: numbe
 
 export function createFarBuilds() {
   const chunks = new Map<string, { cells: Map<string, readonly [number, number, number, number]>; boxes: Box[] | null }>();
-  let was: ReadonlyMap<string, number> = new Map();
+  let was: ReadonlyMap<string, number> = new Map(), pass: { now: ReadonlyMap<string, number>; cells: Iterator<[string, number]>; keys: Iterator<string>; moved: boolean } | null = null;
+  const put = (key: string, block: number, stands: { has(key: string): boolean }) => {
+    const [x, y, z] = key.split('_').map(Number), at = `${chunkOf(x)}_${chunkOf(z)}`;
+    let c = chunks.get(at);
+    if (block > 0) { if (!c) chunks.set(at, c = { cells: new Map(), boxes: null }); c.cells.set(key, [x, y, z, block]); } else if (!c?.cells.delete(key)) return false;
+    c!.boxes = null;
+    if (!c!.cells.size) chunks.delete(at);
+    return !stands.has(at);
+  };
   return {
-    /** Takes the world's blocks as they are now. True when anything built changed. */
-    take(now: ReadonlyMap<string, number>): boolean {
-      if (now === was) return false;
-      let moved = false;
-      const put = (key: string, block: number) => {
-        const [x, y, z] = key.split('_').map(Number), at = `${chunkOf(x)}_${chunkOf(z)}`;
-        let c = chunks.get(at);
-        if (block > 0) { if (!c) chunks.set(at, c = { cells: new Map(), boxes: null }); c.cells.set(key, [x, y, z, block]); } else if (!c?.cells.delete(key)) return;
-        c!.boxes = null;
-        moved = true;
-        if (!c!.cells.size) chunks.delete(at);
-      };
-      for (const [key, block] of now) if (was.get(key) !== block) put(key, block);
-      for (const key of was.keys()) if (!now.has(key)) put(key, 0);
-      was = now;
-      return moved;
+    /** Takes the world's blocks as they are now, some of them a call: one block set makes a new map of all there are. True when they are all taken and
+     *  something changed that is drawn, which what stands near is not. */
+    take(now: ReadonlyMap<string, number>, stands: { has(key: string): boolean }): boolean {
+      if (!pass && now === was) return false;
+      const p = pass ??= { now, cells: now.entries(), keys: was.keys(), moved: false };
+      for (let n = 0; n < A_FRAME; n++) {
+        const cell = p.cells.next();
+        if (!cell.done) { const [key, block] = cell.value; if (was.get(key) !== block && put(key, block, stands)) p.moved = true; continue; }
+        const key = p.keys.next();
+        if (key.done) { was = p.now; pass = null; return p.moved; }
+        if (!p.now.has(key.value) && put(key.value, 0, stands)) p.moved = true;
+      }
+      return false;
     },
     /** The boxes to draw for an eye at (x, z): those of chunks that do not stand near it, the nearest first. */
     seen(x: number, z: number, stands: { has(key: string): boolean }): Box[] {

@@ -84,7 +84,7 @@ function start() {
       // In play a new chunk waits for its frame (landFrame). Before the world is built, behind the title (which draws 10
       // frames a second) and in a hidden tab (none) it lands as it comes.
       const st = state();
-      streamer.arrived(payload, { hold: !view || landing || (st.isSpawnChunkLoaded && !st.titleCovering && document.visibilityState === 'visible') });
+      streamer.arrived(payload, { hold: !view || landing || (st.isSpawnChunkLoaded && !st.atTitle && document.visibilityState === 'visible') });
       markSpawnReady();
     } else if (type === 'light_is') hearEyeLight(payload);
     else if (type === 'cave_is') { if (payload.seed === getClimateSeed()) caveFound(climateNoise(), payload.i, payload.j, payload.cave); }

@@ -36,7 +36,8 @@ export const pup = {
     await p.walk(short(2.6), { within: 1, limit: 30, what: 'the pup', fight: false });
     for (let i = 0; i < 6 && !record().pet; i++) { await p.talk(); await p.seconds(1.1); }
     await p.until(() => record().pet, 2, 'the pup to come to a hand');
-    await p.until(() => S().showPupName, 6, 'the pup\'s name to be asked for');
+    // Nobody is asked for a name with a monster at them.
+    for (let i = 0; i < 3 && !S().showPupName; i++) { await p.fight({ m: 14, limit: 40 }); await p.until(() => S().showPupName, 6, 'the pup\'s name to be asked for').catch((e) => { if (i === 2) throw e; }); }
     const box = await p.until(() => byId('pup-name-field'), 4, 'somewhere to write the name');
     p.hands.tap(box, 'the name');
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(box, 'Biscuit');

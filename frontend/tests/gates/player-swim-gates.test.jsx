@@ -7,7 +7,7 @@ import RAPIER from '@dimforge/rapier3d-compat';
 
 /** The Player's own loop over real Rapier, on the coast and the river the real terrain worker makes in the first world. */
 
-const h = vi.hoisted(() => ({ frame: null, camera: null, body: null, world: null }));
+const h = vi.hoisted(() => ({ frame: null, camera: null, body: null, world: null, hook: false }));
 vi.mock('@react-three/fiber', () => ({
   useFrame: (cb) => { h.frame = cb; },
   useThree: (sel) => (sel ? sel({ camera: h.camera }) : { camera: h.camera }),
@@ -28,7 +28,7 @@ vi.mock('../../src/render/ViewmodelLayer.jsx', () => ({ ViewmodelLayer: ({ child
 vi.mock('../../src/render/BeastAvatar', () => ({ BeastAvatar: () => null }));
 vi.mock('../../src/world/SquadAISystem.jsx', () => ({ SquadAISystem: () => null }));
 vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () => null }));
-vi.mock('../../src/travel/powers.js', () => ({ hasPower: (name) => name === 'glider' }));
+vi.mock('../../src/travel/powers.js', () => ({ hasPower: (name) => name === 'glider' || h.hook }));
 
 const { Player } = await import('../../src/player/Player.tsx');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
@@ -169,6 +169,18 @@ it('a bank steeper than a walker climbs still lets a swimmer out, forward alone'
   setIntent('moveF', false);
   run(1);
   expect(feet(), `after ${(i / 60).toFixed(1)} s, at ${JSON.stringify(at())}`).toBeGreaterThan(SEA_LEVEL + 10.5);
+});
+
+it('a hook thrown at a low bank from the water sets the swimmer down on top of it', () => {
+  const top = 1.5, rb = h.world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+  h.world.createCollider(RAPIER.ColliderDesc.cuboid(6, 15, 12).setTranslation(SEA.x + 15, SEA_LEVEL + top - 15, SEA.z), rb);
+  h.hook = true;
+  try {
+    dropIn(SEA);
+    setIntent('hook', true); run(0.1); setIntent('hook', false);
+    run(2);
+  } finally { h.hook = false; }
+  expect(feet() - SEA_LEVEL, `at ${JSON.stringify(at())}`).toBeCloseTo(top, 0);
 });
 
 it('forward with the eyes down is a dive, and letting go brings the player back up to the air', () => {

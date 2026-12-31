@@ -115,6 +115,22 @@ describe('one ship, two browsers', () => {
     expect(walked.z).toBeLessThan(stood.z - 1);
   });
 
+  it('the one at the wheel is told of a friend who goes into the sea, once, and not of one who steps onto the dock', () => {
+    const told = [];
+    host.store.setState({ addNotification: (key, _kind, more) => told.push([key, more?.vars?.name]) });
+    beside(host); beside(guest); run(0.4);
+    host.ship.use(); run(0.4);
+    const h = host.ship.hull(), aside = (m, y) => guest.stand(h.x + m * Math.cos(h.yaw), y, h.z - m * Math.sin(h.yaw));
+    const aboard = () => { beside(guest); run(0.3); guest.ship.use(); run(0.6); expect(guest.ship.aboard()).toBe(true); };
+    aboard();
+    aside(9, h.y + 6); run(7); // on something that stands high beside her, for longer than a fall takes
+    aside(9, h.y - 0.5); run(1);
+    expect(told).toEqual([]);
+    aboard();
+    aside(9, h.y - 0.5); run(3);
+    expect(told).toEqual([['ship.overboard', expect.stringMatching(/\w/)]]);
+  });
+
   it('on machines that draw a frame or two a second the friend is still aboard at the end of it', () => {
     beside(host); beside(guest); run(0.4);
     host.ship.use(); run(0.4);
