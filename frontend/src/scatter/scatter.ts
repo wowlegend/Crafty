@@ -10,6 +10,7 @@ import type { DamageKind } from '../GameMethods.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { FLAME as TONGUE, GLOW, HEART, Light, PUFF as LUMP, RING, STAR, TAIL, type Tint } from '../drops/light.ts';
 import { Dust } from '../fight/dust.ts';
+import { earthOf } from '../fight/earth.ts';
 import { makeLightRequest } from '../render/lightPool.tsx';
 import { Chips } from './chips.ts';
 import { Petals } from './petals.ts';
@@ -137,6 +138,16 @@ export class Scatter {
     for (let i = 0; i < n; i++) {
       const a = turn + (i / n) * TAU + R() * 0.5, v = size * (3 + R() * 2.4), to = size * (0.62 + R() * 0.5);
       this.clouds.throw({ x: x + Math.cos(a) * from, y, z: z + Math.sin(a) * from, vx: Math.cos(a) * v, vy: R() * 0.3 * size, vz: Math.sin(a) * v, drag: 5, from: to * 0.36, to, colour: _c, thick: Math.min(0.85, thick * 1.8), life: 0.55 + size * 0.4 + R() * 0.3, lies: true }, R());
+    }
+  }
+
+  /** A bough at (x, y, z) lets its snow go: lumps of it first, and the powder after them in a veil. */
+  slide(x: number, y: number, z: number) {
+    const R = this.random, n = Math.ceil(16 * this.much), turn = R() * TAU;
+    _c.set(earthOf('snow').dust);
+    for (let i = 0; i < n; i++) {
+      const a = turn + (i / n) * TAU, off = R() * 0.75, lump = i % 3 === 0, to = lump ? 0.3 + R() * 0.14 : 0.45 + R() * 0.4;
+      this.clouds.throw({ x: x + Math.cos(a) * off, y: y + R() * 0.7, z: z + Math.sin(a) * off, vx: Math.cos(a) * 0.35, vy: lump ? -3.6 - R() : -1.3 - R() * 1.2, vz: Math.sin(a) * 0.35, drag: lump ? 0.35 : 0.7, from: to * 0.4, to, colour: _c, thick: lump ? 0.85 : 0.5, life: lump ? 0.9 : 1.7 + R() * 0.8 }, R());
     }
   }
 
