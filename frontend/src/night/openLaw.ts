@@ -17,7 +17,7 @@ import { emptyPlaceholder, listWorlds, mintWorldId, readWorld, writeWorld } from
 import { sessionStore } from '../game/worldSwitch.ts';
 
 /** How much of the day has gone as one comes: a near moon wants the evening before it. */
-const HOUR: Partial<Record<Law, number>> = { winter: 0.14, moon: 0.84 };
+const HOUR: Partial<Record<Law, number>> = { winter: 0.14, moon: 0.84, mirror: 0.42, wind: 0.36 };
 
 const landIn = (id: string) => readWorld(id)?.game_state as { worldSeed?: number; landKept?: boolean } | undefined;
 
@@ -33,7 +33,8 @@ export function openLaw(said: string): boolean {
   mergeStrings(LAW_STRINGS);
   const fresh = useGameStore.getInitialState(), id = mintWorldId(), name = nextName(t(`law.${law}`), listWorlds().map((w) => w.name ?? ''));
   const save = buildSaveData({
-    ...fresh, worldSeed: seed, landKept: mine?.landKept === true, inventory: { ...fresh.inventory, blocks: { ...STARTING_BAG } },
+    ...fresh, travelGear: law === 'wind' ? { ...fresh.travelGear, glider: true } : fresh.travelGear, // a wind that bears a kite, and a kite
+    worldSeed: seed, landKept: mine?.landKept === true, inventory: { ...fresh.inventory, blocks: { ...STARTING_BAG } },
     isDay: true, gameTime: HALF_CYCLE_UNITS * (HOUR[law] ?? 0.3), hearthLit: true, hearthFlame: 1, questSpine: spineAt(BEATS.length),
   }, { position: { x: 0, y: 18, z: 0 } });
   return writeWorld(id, { name, created_at: new Date().toISOString(), is_owner: true }, save) && writeBootNote(tab, { world: id });

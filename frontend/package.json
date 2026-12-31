@@ -31,7 +31,7 @@
     "test:unit": "vitest run",
     "coverage": "vitest run --coverage",
     "test:unit:watch": "vitest",
-    "lint": "oxlint && node scripts/dev/same-names.mjs && node scripts/dev/layers.mjs && node scripts/dev/lanes.mjs && npm run --silent types",
+    "lint": "oxlint && node scripts/dev/same-names.mjs && node scripts/dev/layers.mjs && node scripts/dev/lanes.mjs && node tests/robot/corners/run.mjs --check && npm run --silent types",
     "types": "tsc -p tsconfig.json && tsc -p tsconfig.api.json && tsc -p tsconfig.cloud.json",
     "knip": "knip",
     "knip:production": "knip --production",

@@ -5,7 +5,10 @@
 import type { ShrineKey } from '../store/gameState.ts';
 import { landmarkAt } from '../world/shrines.js';
 import { WATCHTOWER } from '../world/hubLayout.js';
+import { riftCalmHere } from '../missions/rift/here.ts';
+import { UNDER_Y } from '../missions/rift/site.ts';
 import { smooth } from '../utils/maths.ts';
+import { lawHere, surfaceBlockAt } from '../world/climate.ts';
 
 export const UPDRAFT = { radius: 13, climb: 11, over: 16 } as const; // metres, m/s, metres past the crown
 /** The height a relit shrine's air is good for, over ground at `surfaceY`: past its crown, and clear of the valley's mist. */
@@ -33,9 +36,13 @@ export function hillWindAt(x: number, y: number, z: number) {
   return w.climb * Math.max(column, slope) * smooth((w.top - y) / 16);
 }
 
+/** Under the great wind (world/law.ts) the air bears a kite everywhere: a leap and a second press lift one off where one stands, and high up it carries one on, no higher
+ *  and no lower. Under the ground the air stands still, and under the Rift's isle, or it would hold a kite against the rock. */
+const greatLift = (x: number, y: number, z: number) => (lawHere() === 'wind' && y > surfaceBlockAt(x, z).groundY - 2 && !(y < UNDER_Y && riftCalmHere(x, z)) ? 2.2 + 5.3 * (1 - smooth((y - 100) / 60)) - 2.2 * smooth((y - 170) / 40) : 0);
+
 /** The air's own climb at a point, m/s, over the relit shrines (`${cx}_${cz}` keys) and before the watchtower. */
 export function updraftAt(x: number, y: number, z: number, litShrines?: readonly ShrineKey[]) {
-  let best = hillWindAt(x, y, z);
+  let best = Math.max(greatLift(x, y, z), hillWindAt(x, y, z));
   if (!litShrines || litShrines.length === 0) return best;
   // The column is narrower than a chunk and a shrine stands at its chunk's middle: only the chunks about the point matter.
   const cx = Math.floor(x / 16), cz = Math.floor(z / 16);

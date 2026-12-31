@@ -1,37 +1,29 @@
-// What a mob's edge and body say each frame (render/feedbackGrammar.ts): a blow coming, a blow landed, ice, a blood monster; and what tells a threat from
-// a neighbour at rest (render/mobTones.ts).
+// What a mob's edge and body say each frame (render/feedbackGrammar.ts): a blow coming, a blow landed, ice, a blood monster.
 import { describe, it, expect, afterEach, beforeEach } from 'vitest';
 import * as THREE from 'three';
 import { mayLight } from '../../src/game/flashes.ts';
 import { me } from '../../src/net/players.ts';
-import { hitSequence, squashAmp, mobLook, applyMobLook, DANGER, FLASH_MS, MIN_SQUASH_FRAMES, SQUASH_MS, CONTACT, FLASH_SHARE } from '../../src/render/feedbackGrammar.ts';
-import { rimUniforms, OUTLINE, REAL_RIM, RIM } from '../../src/render/characterStyle.ts';
-import { BLOOM_THRESHOLD, hdrGain, linearLuminance } from '../../src/render/hdrGain.ts';
-import { mobTones, HOSTILE_EYE } from '../../src/render/mobTones.ts';
+import { hitSequence, squashAmp, mobLook, applyMobLook, DANGER, FLASH_MS, MIN_SQUASH_FRAMES, SQUASH_MS, FLASH_SHARE } from '../../src/render/feedbackGrammar.ts';
+import { rimUniforms, REAL_RIM, RIM } from '../../src/render/characterStyle.ts';
+import { linearLuminance } from '../../src/render/hdrGain.ts';
 import { sampleMood, skyFrameRef } from '../../src/render/mood.ts';
 import { WINDUP_MS } from '../../src/game/attackTelegraph.ts';
-import { MOB_TYPES } from '../../src/game/mobTypes.ts';
 
 beforeEach(() => { mayLight('great', -1e9); }); // long ago: each case begins with nothing lit
 
-const fresh = () => ({ telegraph: -1, flash: 0, squash: 0, outline: new THREE.Color(), rim: new THREE.Color() });
+const fresh = () => ({ telegraph: -1, flash: 0, squash: 0, rim: new THREE.Color() });
 const at = (entity, wnow, now = 0) => mobLook(entity, now, wnow, 1, {}, fresh());
 
 describe('mobLook: the windup heats the edge, never the body', () => {
-  it('a windup raises the edge toward DANGER over the ramp squared; rest is ink and the mood rim', () => {
+  it('a windup raises the edge toward DANGER over the ramp squared; rest is the mood rim', () => {
     const e = { windupUntil: 1000, lastHit: 0 };
     const o = at(e, 1000 - 0.2 * WINDUP_MS); // 0.8 of the ramp
     expect(o.telegraph).toBeCloseTo(0.64, 5);
-    const ink = new THREE.Color(OUTLINE.color), hot = new THREE.Color(DANGER);
-    expect(o.outline.r).toBeCloseTo(ink.r + (hot.r - ink.r) * 0.64, 5);
-    expect(o.outline.g).toBeCloseTo(ink.g + (hot.g - ink.g) * 0.64, 5);
-    expect(o.outline.r, 'toward danger red').toBeGreaterThan(o.outline.g * 3);
-    const rim = new THREE.Color(RIM.color);
+    const rim = new THREE.Color(RIM.color), hot = new THREE.Color(DANGER);
     expect(o.rim.b).toBeCloseTo(rim.b + (hot.b - rim.b) * 0.64, 5);
     expect(o.rim.r).toBeGreaterThan(o.rim.b);
     const rest = at({ windupUntil: 0 }, 1000);
     expect(rest.telegraph).toBe(0);
-    expect(rest.outline.getHexString()).toBe(ink.getHexString());
     expect(rest.rim.getHexString()).toBe(rim.getHexString());
   });
 
@@ -69,7 +61,7 @@ describe('mobLook: the windup heats the edge, never the body', () => {
 describe('a windup under a red moon, where every edge is already red', () => {
   const redNight = () => sampleMood(0, 0.75, skyFrameRef.current, 1);
   afterEach(() => { sampleMood(0, undefined, skyFrameRef.current); });
-  // What the edge gives the picture on each kind of body: the sculpted one, which has no hull, and the painted one.
+  // What the edge gives the picture on each kind of body: the sculpted one, and one that keeps its edge's strength.
   const BODIES = { sculpted: REAL_RIM, painted: RIM };
   const worn = (look, body) => {
     const m = new THREE.MeshStandardMaterial();
@@ -116,7 +108,6 @@ describe('a windup under a red moon, where every edge is already red', () => {
         expect(hot.light.g / hot.light.r, `${who}: toward gold`).toBeGreaterThan(cold.light.g / cold.light.r + 0.15);
         expect(hot.power, `${who}: it spreads inward`).toBeLessThan(cold.power - 0.5);
       }
-      expect(linearLuminance(windup(elite).outline)).toBeGreaterThan(linearLuminance(rest(elite).outline) + 0.2);
     }
   });
 
@@ -193,20 +184,18 @@ it('one struck far off whitens and takes no light from the player\'s own blows',
   for (let t = 9000; t < 12_000; t += 500) { expect(hitSequence(seq, t, t, far)).toBe('flash'); hitSequence(seq, t + 100, t, far); expect(mayLight('blow', t + 100)).toBe(true); }
 });
 
-describe('mobLook: contact is the lit band and a white edge', () => {
-  it('a fresh hit flashes the body by juice, whitens the outline, and wins over a windup', () => {
+describe('mobLook: contact is the lit band', () => {
+  it('a fresh hit flashes the body by juice, and wins over a windup', () => {
     const o = mobLook({ lastHit: 1000, windupUntil: 99999 }, 1010, 50000, 1, {}, fresh());
     expect(o.phase).toBe('flash');
     expect(o.flash).toBe(FLASH_SHARE);
     expect(o.telegraph).toBe(0);
-    expect(o.outline.getHexString()).toBe(new THREE.Color(CONTACT).getHexString());
   });
 
-  it('reduced motion keeps the white outline and drops the body flash and the squash', () => {
+  it('reduced motion drops the body flash and the squash', () => {
     const seq = {};
     const o = mobLook({ lastHit: 1000 }, 1010, 0, 0, seq, fresh());
     expect(o.flash).toBe(0);
-    expect(o.outline.getHexString()).toBe('ffffff');
     const s = mobLook({ lastHit: 1000 }, 1075, 0, 0, seq, fresh());
     expect(s.phase).toBe('squash');
     expect(s.squash).toBe(0);
@@ -216,49 +205,26 @@ describe('mobLook: contact is the lit band and a white edge', () => {
 });
 
 describe('applyMobLook: what a frame writes into a mob\'s materials', () => {
-  it('the flash never writes material.color or emissive; the rim takes uFlash, the hull the edge colour', () => {
-    const toon = new THREE.MeshToonMaterial({ color: '#228b22' });
-    toon.userData.rim = rimUniforms();
-    toon.emissive.set('#331100'); // an authored emissive (an elite's crest) must survive
-    const hull = { uniforms: { thickness: { value: 5 }, color: { value: new THREE.Color(OUTLINE.color) } } };
+  it('the flash never writes material.color or emissive; the rim takes uFlash', () => {
+    const body = new THREE.MeshStandardMaterial({ color: '#228b22' });
+    body.userData.rim = rimUniforms();
+    body.emissive.set('#331100'); // an authored emissive (an elite's crest) must survive
     const eye = new THREE.MeshBasicMaterial({ color: '#ff0000' });
     const writes = { color: 0 };
-    const real = toon.color;
-    Object.defineProperty(toon, 'color', { get: () => real, set: () => { writes.color += 1; } });
+    const real = body.color;
+    Object.defineProperty(body, 'color', { get: () => real, set: () => { writes.color += 1; } });
     const seq = {};
     let frames = 0;
     for (let t = 1000; t < 1150; t += 16.7, frames++) {
       const o = mobLook({ lastHit: 1000 }, t, 0, 1, seq, fresh());
-      for (const m of [toon, hull, eye]) applyMobLook(m, o);
-      if (t === 1000) {
-        expect(toon.userData.rim.uFlash.value).toBe(FLASH_SHARE);
-        expect(hull.uniforms.color.value.getHexString()).toBe('ffffff');
-      }
+      for (const m of [body, eye]) applyMobLook(m, o);
+      if (t === 1000) expect(body.userData.rim.uFlash.value).toBe(FLASH_SHARE);
     }
     expect(frames, 'the denominator: one flash cycle of 9 frames').toBe(9);
     expect(writes.color).toBe(0);
     expect(real.getHexString()).toBe('228b22');
-    expect(toon.emissive.getHexString()).toBe('331100');
+    expect(body.emissive.getHexString()).toBe('331100');
     expect(eye.color.getHexString()).toBe('ff0000');
-    expect(toon.userData.rim.uFlash.value, 'rest again').toBe(0);
-    expect(hull.uniforms.color.value.getHexString()).toBe(new THREE.Color(OUTLINE.color).getHexString());
-  });
-});
-
-describe('at rest', () => {
-  it('a hostile\'s eyes glow and a settler\'s do not', () => {
-    expect(linearLuminance(HOSTILE_EYE)).toBeGreaterThan(BLOOM_THRESHOLD);
-    expect(HOSTILE_EYE.r).toBeGreaterThan(5 * Math.max(HOSTILE_EYE.g, HOSTILE_EYE.b));
-    expect(linearLuminance(new THREE.Color('#00aa44'))).toBeLessThan(BLOOM_THRESHOLD);
-    expect(linearLuminance(new THREE.Color('#0000ff').multiplyScalar(hdrGain('#0000ff', 1.05, 1.25)))).toBeCloseTo(1.05 * 1.25, 5);
-  });
-
-  it('every kind has a lighter head and darker legs', () => {
-    const light = (h) => linearLuminance(new THREE.Color(h));
-    for (const [type, { color, passive }] of Object.entries(MOB_TYPES)) {
-      if (passive) continue;
-      expect(light(mobTones(color).head), `${type}'s head`).toBeGreaterThan(light(color));
-      expect(light(mobTones(color).leg), `${type}'s legs`).toBeLessThan(light(color));
-    }
+    expect(body.userData.rim.uFlash.value, 'rest again').toBe(0);
   });
 });

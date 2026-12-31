@@ -13,16 +13,16 @@ import type { ShrineKey } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { registerVoices } from '../audio/SoundManager.jsx';
+import { HEROES, useOwnHero } from '../game/heroes.ts';
+import { swatchOf, useOwnLook } from '../game/looks.ts';
 import { worldDelta, worldNow } from '../game/worldClock.ts';
 import { installValueFloor, handAnchors, VIEWMODEL } from '../render/viewmodel.js';
-import { getToonGradient } from '../render/characterStyle.js';
 import { WATCHTOWER } from '../world/hubLayout.ts';
 import { landmarkAt } from '../world/shrines.js';
 import { LIT_EMBER } from '../world/landmarkDesigns.js';
 import { travelPose } from './travel.js';
 import { UPDRAFT, HILL_WIND, liftTop } from './updrafts.js';
-import { CORD_AT } from './wingShape.js';
-import { wingGeometry, rippleWing } from './wingGeometry.js';
+import { CORD_AT, kiteGeometry, makeKiteLook } from './kite.ts';
 import { TRAVEL_VOICES } from './voices.ts';
 import { makeWindBed } from './windBed.ts';
 import { HookLine } from './HookLine.tsx';
@@ -38,14 +38,12 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _y = new THREE.Vector3
 
 export function TravelView() {
   const wing = useRef<THREE.Mesh>(null), root = useRef<THREE.Group>(null), cords = useRef<(THREE.Mesh | null)[]>([]);
-  const geometry = useMemo(wingGeometry, []);
-  const mats = useMemo(() => {
-    const cloth = new THREE.MeshToonMaterial({ vertexColors: true, side: THREE.DoubleSide, gradientMap: getToonGradient() });
-    return { cloth: installValueFloor(cloth, 0.62), cord: installValueFloor(new THREE.MeshToonMaterial({ color: '#4A3020', gradientMap: getToonGradient() })) };
-  }, []);
+  const geometry = useMemo(() => kiteGeometry(), []), look = useMemo(() => makeKiteLook(), []), own = useOwnHero((s) => s.hero), dyes = useOwnLook((s) => s.look), cloth = swatchOf(dyes, 'cloth') ?? HEROES[own].cloth;
+  const cord = useMemo(() => installValueFloor(new THREE.MeshStandardMaterial({ color: '#a98a5a', roughness: 0.9 })), []);
+  useEffect(() => look.dye(cloth), [look, cloth]);
   const anchors = useMemo(() => ({ right: new THREE.Vector3(), left: new THREE.Vector3() }), []);
   const out = useRef(0); // 0 folded, 1 spread
-  useEffect(() => () => { geometry.dispose(); mats.cloth.dispose(); mats.cord.dispose(); }, [geometry, mats]);
+  useEffect(() => () => { geometry.dispose(); look.dispose(); cord.dispose(); }, [geometry, look, cord]);
 
   useFrame((state, delta) => {
     if (!root.current || !wing.current) return;
@@ -63,27 +61,27 @@ export function TravelView() {
     wing.current.scale.set(Math.max(0.02, s), Math.max(0.02, s), Math.max(0.05, 0.35 + 0.65 * s));
     const bob = Math.sin(time * 2.1) * 0.012;
     wing.current.position.set(0, bob, 0);
-    rippleWing(geometry, time, 0.5 + travelPose.speed / 26);
+    look.step(time, 0.5 + travelPose.speed / 26);
     handAnchors(state.size.width / Math.max(1, state.size.height), VIEWMODEL.fov, anchors);
     for (let i = 0; i < 2; i++) {
-      const cord = cords.current[i];
-      if (!cord) continue;
+      const line = cords.current[i];
+      if (!line) continue;
       const hand = i ? anchors.left : anchors.right;
       _a.set((i ? -1 : 1) * CORD_AT.x * s, CORD_AT.y * s, CORD_AT.z).applyQuaternion(wing.current.quaternion).add(wing.current.position);
       _b.copy(_a).sub(hand);
       const len = _b.length();
-      cord.position.copy(hand).addScaledVector(_b, 0.5);
-      cord.quaternion.setFromUnitVectors(_y, _b.divideScalar(len || 1));
-      cord.scale.set(1, len, 1);
+      line.position.copy(hand).addScaledVector(_b, 0.5);
+      line.quaternion.setFromUnitVectors(_y, _b.divideScalar(len || 1));
+      line.scale.set(1, len, 1);
     }
   });
 
   return (
     <group ref={root} visible={false}>
-      <mesh ref={wing} geometry={geometry} material={mats.cloth} frustumCulled={false} />
+      <mesh ref={wing} geometry={geometry} material={look.material} frustumCulled={false} />
       {[0, 1].map((i) => (
-        <mesh key={i} ref={(m) => { cords.current[i] = m; }} material={mats.cord} frustumCulled={false}>
-          <boxGeometry args={[0.009, 1, 0.009]} />
+        <mesh key={i} ref={(m) => { cords.current[i] = m; }} material={cord} frustumCulled={false}>
+          <cylinderGeometry args={[0.004, 0.004, 1, 6]} />
         </mesh>
       ))}
     </group>

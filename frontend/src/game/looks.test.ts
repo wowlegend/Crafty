@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, expect, test } from 'vitest';
-import { AS_THEY_CAME, chooseLook, earnHat, hatsOwned, lookCode, lookTold, PARTS, readLookAgain, swatchOf, SWATCHES, useOwnLook } from './looks.ts';
+import { AS_THEY_CAME, chooseLook, earnHat, earnStep, hatsOwned, lookCode, lookTold, PARTS, readLookAgain, STEPS, stepsOwned, swatchOf, SWATCHES, useOwnLook } from './looks.ts';
+import { BODIES } from '../night/lords/rules.ts';
 
 beforeEach(() => { localStorage.clear(); readLookAgain(); });
 
@@ -38,4 +39,16 @@ test('a guest wins the hat of the mission they had part in, once, and none for w
   const names = [...hatsOwned()].map((n) => SWATCHES.hat[n - 1]);
   expect(names).toContain('star');
   expect(names).not.toContain('captain');
+});
+
+test('a lord of the night leaves its tread to whoever beats it, once; the flowers are anybody\'s', () => {
+  localStorage.clear();
+  expect([...stepsOwned()]).toEqual([1]);
+  expect(earnStep('spider')).toBe('webs');
+  expect(earnStep('spider')).toBeNull();
+  expect(earnStep('zombie')).toBeNull();
+  expect(earnStep('glacimane')).toBe('frost');
+  expect([...stepsOwned()]).toEqual([1, 2, 7]);
+  // Every great body of the night has one to leave.
+  expect(Object.values(BODIES).map((b) => b.type).filter((type) => !STEPS.some((s) => 'of' in s && s.of === type))).toEqual([]);
 });

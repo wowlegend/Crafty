@@ -14,6 +14,9 @@ import { rideEye, riding } from '../pets/ride.ts';
 import { isGiant } from '../powers/form.ts';
 import { markFollowView } from '../render/followView.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
+import { ownHero } from '../game/heroes.ts';
+import { stepOf, useOwnLook } from '../game/looks.ts';
+import { GameMethods } from '../GameMethods.ts';
 import { kickUp } from '../scatter/kickUp.ts';
 import { viewFov, viewRoll } from '../travel/travel.ts';
 import type { Point } from '../types/place.ts';
@@ -64,6 +67,7 @@ function tread(p: Self, f: Frame, walks: boolean, pace: number) {
     const gear = mount || f.asBeast ? null : gearSound(armourLook(useGameStore.getState().equipment));
     if (gear) play?.(`gear:${gear}`, [x, y, z], pace > 5 ? 1.06 : 0.96, 5);
     if (pace > 5) dust(on);
+    if (!wades && !f.aboard && !f.asBeast) GameMethods.scatter?.steps.tread(stepOf(useOwnLook.getState().look, ownHero().id), f.at.x, f.feetY, f.at.z, f.vx, f.vz, p.gathered);
   }
   if (walks && !p.prevGrounded) {
     const on = treadsOn(p, f), hard = THREE.MathUtils.clamp((-p.fell - JUMPS_MPS) / (HARDEST_MPS - JUMPS_MPS), 0, 1);

@@ -6,7 +6,7 @@ import { fallsOn } from '../game/weather.ts';
 import { createStormBed } from '../audio/stormBed.ts';
 import { getAudioBridge } from '../audio/audioBridge.ts';
 import { shelter, weatherThrough } from '../audio/shelter.ts';
-import { getClimateSeed, surfaceBlockAt } from '../world/climate.ts';
+import { getClimateSeed, lawHere, surfaceBlockAt } from '../world/climate.ts';
 import { realDelta } from '../game/worldClock.ts';
 import { skyWeather } from './skyWeather.ts';
 import { advanceWeather, holdWeather } from './weatherFront.ts';
@@ -49,8 +49,8 @@ export default function WeatherLoop() {
       const here = surfaceBlockAt(pos.x, pos.z), falls = fallsOn(here);
       country.ground = here.groundY;
       if (country.turn++ % 2 === 0) {
-        const about = ROUND.map(([x, z]) => surfaceBlockAt(pos.x + x, pos.z + z));
-        country.round = [...Array<Country>(6).fill(countryAt(here)), ...about.map(countryAt)];
+        const mirror = lawHere() === 'mirror', about = ROUND.map(([x, z]) => surfaceBlockAt(pos.x + x, pos.z + z));
+        country.round = [...Array<Country>(6).fill(countryAt(here, mirror)), ...about.map((at) => countryAt(at, mirror))];
         country.valley = about.map((p) => p.groundY).sort((a, b) => a - b)[2]!; // not the very lowest, which may be a pit
       }
       country.cold = falls === 'snow' ? 1 : 0;

@@ -6,6 +6,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import type { Camera, Group } from 'three';
 import { dragonFoe } from '../fight/dragonFoe.ts';
 import { bossCombat, resetBossCombat } from '../game/bossCombat.ts';
+import { DRAGON_GROWN } from '../game/dragonMoves.ts';
 import { bossTierStats } from '../game/bossTier.ts';
 import { mayLight } from '../game/flashes.ts';
 import { isWorldFrozen, worldDelta, worldNow } from '../game/worldClock.ts';
@@ -138,15 +139,15 @@ export const Dragon = React.memo(({ bossActive, dying = false, bossPositionRef, 
     // The lookbook finds it by this name (scripts/visual/lookbook.mjs).
     <group name="crafty:dragon-chunk">
       <group ref={(el: Group | null) => { d.group = el; }} position={bossPositionRef.current}>
-        {model ? <model.Body gltf={model.gltf} edgeColor={edgeColor} bossPhase={bossPhase} glowIntensity={HEAD_REST_GLOW} headMatRef={d.glow} holdRamp={HOLD_RAMP} />
+        {model ? <group scale={DRAGON_GROWN}><model.Body gltf={model.gltf} edgeColor={edgeColor} bossPhase={bossPhase} glowIntensity={HEAD_REST_GLOW} headMatRef={d.glow} holdRamp={HOLD_RAMP} /></group>
           // Until its body is here only its eyes are, in the dark.
           : [-0.3, 0.3].map((x) => (
-            <mesh key={x} position={[x, 3.5, 3.1]}>
-              <sphereGeometry args={[0.11, 10, 8]} />
+            <mesh key={x} position={[x * DRAGON_GROWN, 3.5 * DRAGON_GROWN, 3.1 * DRAGON_GROWN]}>
+              <sphereGeometry args={[0.16, 10, 8]} />
               <meshBasicMaterial color={edgeColor} toneMapped={false} />
             </mesh>
           ))}
-        <PooledLight color={phase.color} intensity={2.5} distance={15} />
+        <PooledLight color={phase.color} intensity={3.4} distance={21} />
       </group>
       <GroundMarks d={d} />
       <DragonFire fire={d.fire} />

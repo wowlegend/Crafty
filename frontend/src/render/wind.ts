@@ -32,11 +32,11 @@ export function press(x: number, z: number, how: number, flutters = 1) {
   b.at[3] = (0.5 + 1.5 * how) * (1 + 0.22 * flutters * Math.sin(wind.time * 31 + 1));
 }
 
-/** One frame of wind: `storm` 0 fair to 1 full storm. */
-export function advanceWind(delta: number, storm = 0) {
+/** One frame of wind: `storm` 0 fair to 1 full storm; `least`, what it never falls under (a land under the great wind, world/law.ts). */
+export function advanceWind(delta: number, storm = 0, least = 0) {
   windBefore.time = wind.time; windBefore.strength = wind.strength;
   wind.blasts.forEach((at, i) => at.forEach((v, j) => { windBefore.blasts[i][j] = v; }));
-  const target = WIND_CALM + (WIND_STORM - WIND_CALM) * Math.min(1, Math.max(0, storm));
+  const target = Math.max(least, WIND_CALM + (WIND_STORM - WIND_CALM) * Math.min(1, Math.max(0, storm)));
   wind.strength += (target - wind.strength) * Math.min(1, delta * 0.5);
   wind.time += delta * (0.6 + wind.strength);
   for (const b of going) {

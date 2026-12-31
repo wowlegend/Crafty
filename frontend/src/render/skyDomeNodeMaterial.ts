@@ -8,6 +8,8 @@ import { nearMoon, withNearMoon } from './nearMoon.ts';
 import { aurora, auroraNow } from './aurora.ts';
 import { billowNode } from './cloudFieldNode.ts';
 import { cloudMap } from './cloudMapNode.ts';
+import { lawLook } from './lawLook.ts';
+import { faceFromBelow } from './seaOver.ts';
 import { makeSkyPalette, type SkyPalette } from './skyPalette.ts';
 import { MOON_NOON } from './keyLight.ts';
 import { skyInDark } from './theDark.ts';
@@ -178,7 +180,7 @@ export function createSkyDomeNodeMaterial() {
       col.addAssign(u.sunlit.mul(band.mul(0.3).add(mix(vec3(1.25, 0.72, 0.42), vec3(0.8, 0.95, 1.15), smoothstep(0, 0.05, at)).mul(beside).mul(1.15)).add(bar)).mul(u.ring).mul(up));
       col.assign(mix(col, col.mul(0.94), smoothstep(0.38, 0.3, away).mul(u.ring).mul(smoothstep(0.05, 0.12, away)))); // and within it the sky is a little darker
     });
-    const disc = float(1).sub(u.gap.w).max(0).mul(smoothstep(Math.cos(SUN_R * 1.06), Math.cos(SUN_R * 0.9), s)).mul(smoothstep(-0.012, 0.004, h));
+    const disc = float(1).sub(u.gap.w).max(0).mul(lawLook.deep.oneMinus()).mul(smoothstep(Math.cos(SUN_R * 1.06), Math.cos(SUN_R * 0.9), s)).mul(smoothstep(-0.012, 0.004, h));
     col.assign(mix(col, u.sunFace, disc));
 
     If(u.uStar.greaterThan(0.004), () => {
@@ -267,7 +269,7 @@ export function createSkyDomeNodeMaterial() {
     });
 
     // THE CLOUDS, lit by the hour: the sun on them, the sky in their shade, a bright rim where it stands behind them.
-    const cloud = cloudMap.node(dir).toVar();
+    const cloud = cloudMap.node(dir).mul(lawLook.deep.oneMinus()).toVar(); // and none in the sea
     If(cloud.w.greaterThan(0.01).and(h.greaterThan(0.2)), () => { cloud.mulAssign(cloudMap.threads(dir, cloud.w)); });
     const cover = cloud.w;
     const p = max(dot(dir, normalize(u.lightDir)), 0);
@@ -291,6 +293,7 @@ export function createSkyDomeNodeMaterial() {
     col.assign(col.mul(float(1).sub(hides)).add(seen.mul(over).mul(float(1).sub(moonClear.mul(BLOOD_MOON.clear)))));
     // So near the sun the eye is dazzled: its glare lies over the clouds round it too.
     col.addAssign(u.halo.mul(pow(s, 14).mul(0.1).add(pow(s, 90).mul(0.42)).add(pow(s, 600).mul(0.5))).mul(cover.mul(over)));
+    If(lawLook.deep.greaterThan(0.01), () => { col.assign(faceFromBelow(col, dir, sun, smoothstep(-0.1, 0.25, sun.y).mul(0.94).add(0.06))); });
     return vec4(skyInDark(col, dir), 1);
   });
 

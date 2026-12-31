@@ -8,7 +8,8 @@ test('?speed plays every scene, gives numbers for each, and no save is touched',
   const wrong = [];
   page.on('console', (m) => { if (m.type() === 'error') wrong.push(m.text().slice(0, 300)); });
   await page.goto('/?speed=quick', { waitUntil: 'commit' });
-  const kept = async () => (await context.storageState()).origins.flatMap((o) => o.localStorage).filter((e) => e.name !== 'crafty_speed');
+  // Its own result, and how fast the card was found to be (render/deviceTier.ts), which it may ask before the storages are stood in for: neither is a save.
+  const kept = async () => (await context.storageState()).origins.flatMap((o) => o.localStorage).filter((e) => !['crafty_speed', 'crafty_device'].includes(e.name));
   const before = await kept();
   await page.waitForFunction(() => window.__craftySpeed?.done, null, { timeout: 400000, polling: 500 });
   const { result } = await page.evaluate(() => window.__craftySpeed);
