@@ -97,6 +97,8 @@ export function openWorld(kept: Kept | null, seed: number) {
     const c = cellKeyParts(k);
     return !!c && play.friends.some((f) => { const m = here.get(from)?.agent && !f.agent && !invites(f) ? AGENT_ROOM_M : ROOM_M; return f.id !== from && f.seen && Math.hypot(c[0] + 0.5 - f.x, c[2] + 0.5 - f.z) < m && Math.abs(c[1] + 0.5 - f.y) < m + 1; });
   };
+  /** A mission's own stone stands whoever strikes it: a page asks its missions (net/worldSync.ts), and none are run here. */
+  const missionStone = (k: string) => { const c = cellKeyParts(k); return !!c && land.stone(...c); };
   /** Who was reported by whom, since `reported` was last asked. */
   let told: { by: string; of: string }[] = [];
   /** Whom each does not want to see, by their keys: whoever goes out and comes in again has another number. */
@@ -145,7 +147,7 @@ export function openWorld(kept: Kept | null, seed: number) {
         them.body?.shun(from, y === 'hide');
       },
       hands: {
-        dig: (from, k, v, was) => { const key = keyOf(from), h = here.get(from); if (h?.keeper && v === 0 && ![h.key, ''].includes(rules.whose(k)) && thrice(h, k)) return true; return !!key && rules.mayDig(key, k, v, was) && !(v !== null && (v > 0 || h?.agent) && besideAnother(from, k)); },
+        dig: (from, k, v, was) => { const key = keyOf(from), h = here.get(from); if (h?.keeper && v === 0 && ![h.key, ''].includes(rules.whose(k)) && thrice(h, k)) return true; return !!key && rules.mayDig(key, k, v, was) && !(v !== null && (v > 0 || h?.agent) && besideAnother(from, k)) && !missionStone(k); },
         open: (from, k) => { const key = keyOf(from); return !!key && rules.mayOpen(key, k); },
         dug: (from, cells) => {
           const h = here.get(from);

@@ -288,8 +288,8 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         const tick = () => {
             const e = camera.matrixWorld.elements;
             const l = Math.hypot(e[8], e[10]) || 1;
-            const at = useGameStore.getState().resumeSpawn ?? camera.position;
-            terrain.follow({ x: at.x, z: at.z, hx: -e[8] / l, hz: -e[10] / l, leadFor: (radius: number) => travelLead(radius, CHUNK_SIZE, leadOut) });
+            const { resumeSpawn, playerRigidBodyRef: self } = useGameStore.getState(), at = resumeSpawn ?? camera.position;
+            terrain.follow({ x: at.x, z: at.z, body: resumeSpawn ? null : self?.current?.translation(), hx: -e[8] / l, hz: -e[10] / l, leadFor: (radius: number) => travelLead(radius, CHUNK_SIZE, leadOut) });
             streamer.cull();
             if (document.visibilityState !== 'visible') streamer.landAll();
             timer = window.setTimeout(tick, FOLLOW_MS);
