@@ -1,0 +1,77 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 2216,
+ "land": 34230952313,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 7.656,
+   "real": 19.307199999999952,
+   "did": {
+    "steps": 232,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Emberbrand",
+    "dug": 0
+   },
+   "game": 52.734,
+   "real": 50.57979999999993,
+   "did": {
+    "steps": 1598,
+    "swings": 23,
+    "casts": 13,
+    "dodges": 6,
+    "heavies": 1,
+    "roars": 2,
+    "metres": 283
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "shrine",
+    "acts": 383,
+    "buttons": 63,
+    "panels": "Settings Powers LandMap FieldGuide BuildingTools Achievements Inventory QuestLog WorldManager",
+    "falls": 0
+   },
+   "game": 240.735,
+   "real": 158.06640000000013,
+   "did": {
+    "steps": 7295,
+    "metres": 1293
+   },
+   "said": [
+    "91s presses anything at shrine"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 19.064,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

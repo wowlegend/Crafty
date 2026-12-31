@@ -1,0 +1,11 @@
+ok   title (8 s played in 19 s) {} {"steps":232,"films":1}
+  ... first fight, 45 s: 1635 steps, {"at":[6.7,53.2,-8.8],"health":"210/210","alive":true,"level":3,"coins":52,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["moss_brute 2.3 m"],"panel":[]}
+ok   first fight (53 s played in 51 s) {"weapon":"Emberbrand","dug":0} {"steps":1598,"swings":23,"casts":13,"dodges":6,"heavies":1,"roars":2,"metres":283}
+  ... anything goes, 45 s: 3634 steps, {"at":[81,52.7,-137.9],"health":"240/240","alive":true,"level":3,"coins":64,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 5113 steps, {"at":[125.6,48.8,-139.3],"health":"166/240","alive":true,"level":3,"coins":64,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["zombie 1.6 m"],"panel":[]}
+  ... anything goes, 135 s: 7979 steps, {"at":[114,46.8,-83.3],"health":"189/240","alive":true,"level":3,"coins":68,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["zombie 3.5 m","zombie 3.6 m","zombie 3.9 m"],"panel":[]}
+ok   anything goes (241 s played in 158 s) {"where":"shrine","acts":383,"buttons":63,"panels":"Settings Powers LandMap FieldGuide BuildingTools Achievements Inventory QuestLog WorldManager","falls":0} {"steps":7295,"metres":1293}
+       91s presses anything at shrine
+ok   save and reload (20 s played in 19 s) {"moved":0} {}
+
+robot (touch, dice 2216, land 34230952313): 4 of 4 legs, 5 min of play in 4.1 min
