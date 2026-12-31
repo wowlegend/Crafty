@@ -10,9 +10,8 @@ const PACK_AT = new Map(Object.entries(PACKS).map(([file, url]) => [named(file),
 export const MOVES_AS: Readonly<Record<string, string>> = { 'mob-grimhound': 'mob-duskhound', 'mob-bonehide': 'mob-ox' };
 const RECORDED = new Map([...MODEL_AT].map(([name, url]) => [url, PACK_AT.get(MOVES_AS[name] ?? name)]));
 
-/** The recorded moves of the model at `url`; null where it has none, or where they did not come: it then plays its own clips. */
+/** The recorded moves of the model at `url`, or null: it then plays its own clips. One that has them has nothing else to move by, so while they do not come it does not either. */
 export async function recordingOf(url: string): Promise<Motion | null> {
   const at = RECORDED.get(url);
-  if (!at) return null;
-  try { return await loadMotion(at); } catch (e) { console.warn('[character] moves failed', at, e); return null; }
+  return at ? loadMotion(at) : null;
 }

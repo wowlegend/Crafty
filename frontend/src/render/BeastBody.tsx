@@ -59,7 +59,7 @@ function Body({ gltf, motion, element, read, seen, own, legend }: { gltf: GLTF; 
   const root = useRef<THREE.Group>(null), turn = useRef<THREE.Group>(null), glow = useRef<THREE.MeshBasicMaterial>(null), body = useRef<THREE.SkinnedMesh>(null);
   const it = useMemo(() => {
     const { loops, held } = BEASTS[element];
-    const layers = makeLayers(gltf, loops, held);
+    const layers = motion ? makeLayers(gltf, [], []) : makeLayers(gltf, loops, held); // one that moves by recordings brings no clips
     const meshes = layers.meshes.map(({ mesh, part }) => {
       mesh.removeFromParent();
       const like = mesh.material.clone();
