@@ -196,7 +196,7 @@ const crown = async ({ use }) => {
   window.__crown = 4 / 6;
   Object.defineProperty(crownLive, 'mended', { get: () => window.__crown, set() {} }); // the ring at the fire is whole in no world this young
 };
-const crowning = ({ t, L }) => { L.clearHostiles({ radius: 400 }); window.__crown = t < 0.04 ? 4 / 6 : Math.min(1, 4 / 6 + (t - 0.04) * 3); }; // the last two fall, five seconds each (world/crownFall.ts)
+const crowning = ({ t, L }) => { L.clearHostiles({ radius: 400 }); const k = (t * 21) / 17; window.__crown = k < 0.04 ? 4 / 6 : Math.min(1, 4 / 6 + (k - 0.04) * 3); }; // the last two fall, five seconds each (world/crownFall.ts)
 /** The Hearth has gone out; a breath, and it takes again: a wave of gold runs out over the land (render/goldWave.ts), and the camera goes back through the gate and up to see it go. */
 const goneOut = async ({ store }) => { store.setState({ ambientGroups: { place: () => null }, _spawnTime: 0, hearthLit: true, hearthFlame: 0 }); };
 const takes = ({ S, store, ms, L }) => { L.clearHostiles({ radius: 400 }); if (ms > 2800) { if (S().hearthFlame !== 1) store.setState({ hearthFlame: 1 }); } else if (S().hearthFlame !== 0) store.setState({ hearthFlame: 0 }); };
@@ -302,9 +302,9 @@ export const LOOK = {
   'icefall-day': { size: [1280, 720], at: 0.4, weather: 'fair', seconds: 15, where: onIce, each: calm, wait: 14000,
     camera: (t, p) => { const k = ease(t); return { eye: inPlace(p, [8 - k * 12, 1.8 + k * 5, 2 - k * 10]), look: inPlace(p, [-1 + k * 2, 8 + k * 5, -28]), fov: 60 }; } },
   'fire-takes': { size: [1280, 720], at: 0.68, weather: 'fair', seconds: 13, ready: goneOut, each: takes, begin: () => {}, wait: 14000,
-    camera: (t) => { const k = ease((t * 13 - 2.4) / 10), on = (a, b, c) => a.map((_, i) => (1 - k) * (1 - k) * a[i] + 2 * k * (1 - k) * b[i] + k * k * c[i]); return { eye: on([1.2, 2.2, 5], [0, 0.6, 30], [10, 34, 66]), look: on([0.5, 1.2, -4], [0.5, 4, -10], [-6, 12, -60]), fov: 62 }; } },
+    camera: (t) => { const k = ease((t * 13 - 2.4) / 10), on = (a, b, c) => a.map((_, i) => (1 - k) * (1 - k) * a[i] + 2 * k * (1 - k) * b[i] + k * k * c[i]); return { eye: on([2.2, 2.3, 8.5], [2, 1.5, 34], [10, 30, 66]), look: on([0, 49.2, -4], [0, 50, -10], [-6, 47, -60]), fov: 62 }; } }, // (a look's height is the world's own, an eye's is over the Hearth's ground, which lies at about 47)
   'northern-lights': { size: [1280, 720], at: 0.7, weather: 'fair', seconds: 16, where: onSnow, each: calm, wait: 12000,
     camera: (t, p) => { const a = -0.95 + ease(t) * 0.8; return { eye: inPlace(p, [ease(t) * 3, 7 + ease(t) * 3, 0]), look: inPlace(p, [Math.sin(a) * 100, 14 + ease(Math.min(1, t * 1.6)) * 34, -Math.cos(a) * 100]), fov: 70 }; } },
-  crown: { size: [1280, 720], at: 0.462, weather: 'fair', seconds: 17, ready: crown, each: crowning, begin: () => {}, wait: 12000,
+  crown: { size: [1280, 720], at: 0.462, weather: 'fair', seconds: 21, ready: crown, each: crowning, begin: () => {}, wait: 12000,
     camera: (t) => ({ eye: [4 - ease(t) * 3, 2.5 + ease(t) * 0.7, -22], look: [-8, 61, -60], fov: 46 - ease(t) * 8 }) },
 };

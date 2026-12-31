@@ -238,7 +238,7 @@ index 000000000..a5d403762
 +  }
 +}
 diff --git a/frontend/src/render/trees/treeNodeMaterial.ts b/frontend/src/render/trees/treeNodeMaterial.ts
-index 91e1de865..2aca0716a 100644
+index 91e1de865..b826e7184 100644
 --- a/frontend/src/render/trees/treeNodeMaterial.ts
 +++ b/frontend/src/render/trees/treeNodeMaterial.ts
 @@ -1,6 +1,6 @@
@@ -267,20 +267,29 @@ index 91e1de865..2aca0716a 100644
      const paint = varying(tint, 'vPaint');
      const share = varying(look.w, 'vShare').setInterpolation('flat');
      // The field's own meshes stand unturned; a tree on its way down is a mesh of its own, turned about its cut (felling.ts).
-@@ -177,9 +179,11 @@ export class TreeNodeMaterial extends NodeMaterial {
+@@ -175,11 +177,18 @@ export class TreeNodeMaterial extends NodeMaterial {
+       const n = fract(interleavedGradientNoise(screenCoordinate.xy).add(u.tick.mul(0.618034)));
+       // A trunk opens round the hero as a wall does: the lens goes through it (player/probe.ts lensStops).
        // Its limbs go where their leaves have gone: left there, they were bare rods across the picture. They melt away: cut clean, the snow a bough carries
-       // stood before the lens as a sawn shell.
-       const kept = select(leaf.lessThan(0.5), gone({ cuts: true }).not().and(limbs.mul(max(between, smoothstep(0.9, 1.9, eye).oneMinus())).lessThan(n.mul(0.5).add(0.06))), texel.a.greaterThan(thin.add(0.5)));
+-      // stood before the lens as a sawn shell.
+-      const kept = select(leaf.lessThan(0.5), gone({ cuts: true }).not().and(limbs.mul(max(between, smoothstep(0.9, 1.9, eye).oneMinus())).lessThan(n.mul(0.5).add(0.06))), texel.a.greaterThan(thin.add(0.5)));
++      // stood before the lens as a sawn shell. (Snow goes over a hand's breadth: many shells of it one behind the other, each half gone, were a sieve before the lens.)
++      const kept = select(leaf.lessThan(0.5), gone({ cuts: true }).not().and(limbs.mul(max(between, smoothstep(0.9, 1.9, eye).oneMinus())).lessThan(select(snow, n.mul(0.12).add(0.1), n.mul(0.5).add(0.06)))), texel.a.greaterThan(thin.add(0.5)));
 +      // Snow crumbles at its rim, where its shade is painted, and is soft there: it goes grain by grain, and TAA makes a breath of it.
-+      const near = smoothstep(16, 5, eye), whole = snow.not().or(paint.a.greaterThan(mix(float(0.36), weave(inSnow.mul(47)).mul(0.1).add(weave(inSnow.mul(15)).mul(0.1)).add(0.42), near).add(n.sub(0.5).mul(0.24).mul(near))));
++      // Its grain is worked out where one can see it.
++      const near = smoothstep(16, 5, eye), least = float(-1).toVar();
++      If(snow, () => {
++        least.assign(0.36);
++        If(near.greaterThan(0.01), () => { least.assign(mix(least, weave(inSnow.mul(47)).mul(0.1).add(weave(inSnow.mul(15)).mul(0.1)).add(0.42), near).sub(n.sub(0.5).mul(0.24).mul(near))); });
++      });
        // Two levels share a crossing tree pixel by pixel: one draws what the other leaves. TAA melts the two.
        const mine = select(share.greaterThanEqual(0), n.lessThan(share), n.greaterThanEqual(share.negate()));
 -      return kept.and(mine);
-+      return kept.and(whole).and(mine);
++      return kept.and(paint.a.greaterThan(least)).and(mine);
      })();
      this.maskShadowNode = texel.a.greaterThan(0.5).or(leaf.lessThan(0.5));
  
-@@ -199,7 +203,10 @@ export class TreeNodeMaterial extends NodeMaterial {
+@@ -199,7 +208,10 @@ export class TreeNodeMaterial extends NodeMaterial {
        const own = leafPaint(inBlossom(c.mul(vec3(1).add(vec3(0.2, 0.02, -0.2).mul(look2.x))), sunkOwn(look2.x, look2.y)), texel).mul(look2.y).mul(u.wine).mul(redByNight(c));
        const wood = barkPaint(c, texel).mul(mix(1, look2.y, 0.6));
        const green = mix(MOSS_DEEP, MOSS_TIP, texel.b).mul(lightOf(texel).mul(0.7).add(0.4));
@@ -292,12 +301,16 @@ index 91e1de865..2aca0716a 100644
      })();
  
      // A great mushroom gives its own light by night (growTree.ts `mushroom`), and slowly, each in its own time, a brighter one climbs its stem and runs out
-@@ -222,6 +229,8 @@ export class TreeNodeMaterial extends NodeMaterial {
+@@ -222,6 +234,12 @@ export class TreeNodeMaterial extends NodeMaterial {
        const flat = normalize(cross(dFdx(positionView), dFdy(positionView))).toVar();
        flat.assign(select(dot(flat, positionView).greaterThan(0), flat.negate(), flat));
        const own = sloped(mix(crown, flat, leaf), slopes, uv()).toVar();
 +      // Snow is soft: it takes the light as one round thing, with small lumps in it by the eye, and none of the folds that its few corners have.
-+      If(snow, () => { const lumps = smoothstep(12, 4, eye).mul(0.2); own.assign(normalize(cameraViewMatrix.mul(vec4(normalize(worldN).add(vec3(weave(inSnow.mul(19)).mul(lumps), 0.3, weave(inSnow.mul(19).add(9)).mul(lumps))), 0)).xyz)); });
++      If(snow, () => {
++        const round = normalize(worldN).add(vec3(0, 0.3, 0)).toVar(), lumps = smoothstep(12, 4, eye).mul(0.2);
++        If(eye.lessThan(12), () => { round.addAssign(vec3(weave(inSnow.mul(19)).mul(lumps), 0, weave(inSnow.mul(19).add(9)).mul(lumps))); });
++        own.assign(normalize(cameraViewMatrix.mul(vec4(round, 0)).xyz));
++      });
        // Near, each leaf has a facing of its own; afar they are one soft mass.
        return normalize(mix(own, mix(crown, own, mix(0.75, 0.3, smoothstep(8, 55, eye))), leaf));
      })();

@@ -1,16 +1,19 @@
 diff --git a/docs/superpowers/decisions.d/2027-01-01-the-giants-stones-close-by.md b/docs/superpowers/decisions.d/2027-01-01-the-giants-stones-close-by.md
 new file mode 100644
-index 000000000..c9218f87c
+index 000000000..4834255f9
 --- /dev/null
 +++ b/docs/superpowers/decisions.d/2027-01-01-the-giants-stones-close-by.md
-@@ -0,0 +1,5 @@
+@@ -0,0 +1,8 @@
 +# The giant's stones, close by (January 1, 2027)
 +
 +The Wanderer was made to be seen over the woods. Since it can be climbed while it lies, one stands before its flank and sits among its shoulders, and there its stones were large smooth faces with a
 +blurred picture on them. Within twenty-six metres the crag lies over them a second time, five times as fine, its beds are dark below and light above in the shade too, and its moss has tufts. Farther
 +off nothing changed and nothing more is worked out.
++
++Its turf went the same way. A rider's lens looks along the grass from two metres, and it was a green felt with a few pale blades in it: the painted sward has a grain of its own there now, dark between
++its tufts, and half as many blades again, wider and as green as what they stand in (`render/wanderer/turf.ts`), thickest at the edges where one looks through them.
 diff --git a/frontend/src/render/wanderer/look.ts b/frontend/src/render/wanderer/look.ts
-index a4000873f..23a0b702b 100644
+index a4000873f..c2aadf970 100644
 --- a/frontend/src/render/wanderer/look.ts
 +++ b/frontend/src/render/wanderer/look.ts
 @@ -3,11 +3,12 @@
@@ -27,7 +30,7 @@ index a4000873f..23a0b702b 100644
  import { cloudShadeNode } from '../landNodes.ts';
  import { sunDirRef } from '../mood.ts';
  import { looksBack } from '../windNode.ts';
-@@ -81,21 +82,33 @@ export function makeWandererBody(shape: Sculpted) {
+@@ -81,21 +82,35 @@ export function makeWandererBody(shape: Sculpted) {
    const wx = vec3(dFdx(own.x), dFdx(own.y), dFdx(own.z)), wy = vec3(dFdy(own.x), dFdy(own.y), dFdy(own.z));
    const rough = layerAt(uvOf(own).mul(0.42), uvOf(wx).mul(0.42), uvOf(wy).mul(0.42), float(LAYER.crag)), rock = { rel: rough.rel.toVar(), lean: rough.lean.toVar() };
    const sod = layerAt(uvOf(own).mul(0.5), uvOf(wx).mul(0.5), uvOf(wy).mul(0.5), float(LAYER.turf)), grass = { rel: sod.rel.toVar(), lean: sod.lean.toVar() };
@@ -36,7 +39,7 @@ index a4000873f..23a0b702b 100644
 +  const close = smoothstep(26, 7, length(positionView)).toVar();
 +  const fine = Fn(() => {
 +    const f = vec3(1, 0, 0).toVar();
-+    If(close.greaterThan(0.01), () => { const l = layerAt(uvOf(own).mul(2.2).add(0.37), uvOf(wx).mul(2.2), uvOf(wy).mul(2.2), float(LAYER.crag)); f.assign(vec3(mix(float(1), l.rel.g, close), l.lean.mul(close))); });
++    If(close.greaterThan(0.01), () => { const l = layerAt(uvOf(own).mul(2.2).add(0.37), uvOf(wx).mul(2.2), uvOf(wy).mul(2.2), select(turf0.greaterThan(0.5), float(LAYER.turf), float(LAYER.crag))); f.assign(vec3(mix(float(1), l.rel.g, close), l.lean.mul(close))); });
 +    return f;
 +  })().toVar();
    const patch = sin(own.x.mul(0.7).add(sin(own.z.mul(0.9)))).mul(sin(own.y.mul(0.8).add(own.z.mul(0.4)))).mul(0.5).add(0.5);
@@ -53,13 +56,53 @@ index a4000873f..23a0b702b 100644
 +    const leans = rock.lean.y.mul(1.1).add(fine.z), upright = side.y.lessThanEqual(max(side.x, side.z));
 +    grey.mulAssign(fine.x.mul(0.7).add(0.3).mul(select(upright, clamp(leans.mul(-0.55).add(1), 0.45, 1.45), float(1))));
      const green = mix(lin('#38501a'), lin('#7f9a34'), rock.rel.g.mul(0.5)).toVar();
+-    const sward = mix(lin('#4a7a24'), lin('#a4bf49'), patch.mul(0.7).add(grass.rel.g.mul(0.2))).mul(grass.rel.mul(0.7).add(0.3));
 +    If(close.greaterThan(0.01).and(moss.greaterThan(0.02)), () => { green.mulAssign(tufts(own).mul(close).mul(0.32).add(1)); });
-     const sward = mix(lin('#4a7a24'), lin('#a4bf49'), patch.mul(0.7).add(grass.rel.g.mul(0.2))).mul(grass.rel.mul(0.7).add(0.3));
++    const sward = mix(lin('#4a7a24'), lin('#a4bf49'), patch.mul(0.7).add(grass.rel.g.mul(0.2))).mul(grass.rel.mul(0.7).add(0.3)).toVar();
++    // By the eye it is a short sward of its own, and between its long blades (turf.ts) one looks down into shade.
++    If(close.greaterThan(0.01).and(turf.greaterThan(0.02)), () => { sward.mulAssign(mix(vec3(1), vec3(0.74, 0.8, 0.7).mul(fine.x.mul(1.1).sub(0.1)).mul(tufts(own).mul(0.42).add(1)), close)); });
      return vec4(mix(mix(grey, green, moss.mul(groove.mul(0.5).oneMinus())), sward, turf).mul(open.mul(0.55).add(0.45)), 1);
    })();
    m.normalNode = Fn(() => {
 -    const n = normalize(stands.add(toward.mul(groove.mul(1.5)))).toVar(), lean = (mix(rock.lean.mul(1.1), grass.lean.mul(0.7), turf) as unknown as Vec2).toVar();
-+    const n = normalize(stands.add(toward.mul(groove.mul(1.5))).add(mx_noise_vec3(own.mul(0.9)).mul(0.3))).toVar(), lean = (mix(rock.lean.mul(1.1).add(fine.yz), grass.lean.mul(0.7), turf) as unknown as Vec2).toVar();
++    const n = normalize(stands.add(toward.mul(groove.mul(1.5))).add(mx_noise_vec3(own.mul(0.9)).mul(0.3))).toVar(), lean = (mix(rock.lean.mul(1.1).add(fine.yz), grass.lean.mul(0.7).add(fine.yz.mul(1.2)), turf) as unknown as Vec2).toVar();
      const top = side.y.greaterThan(max(side.x, side.z)), across = side.x.greaterThan(side.z);
      n.assign(normalize(n.add(select(top, vec3(lean.x, 0, lean.y), select(across, vec3(0, lean.y.negate(), lean.x), vec3(lean.x, lean.y.negate(), 0))).mul(0.8))));
      const b = bones.element(int(which.add(0.5))) as unknown as Node<'mat4'>;
+diff --git a/frontend/src/render/wanderer/turf.ts b/frontend/src/render/wanderer/turf.ts
+index 6a0cc33e1..1e7f5012b 100644
+--- a/frontend/src/render/wanderer/turf.ts
++++ b/frontend/src/render/wanderer/turf.ts
+@@ -4,10 +4,10 @@ import { grown, hex, lerp, mix3, norm, Tree, BARK, type V3 } from '../trees/grow
+ import { LAYER } from '../trees/leafLayers.ts';
+ import { BONES, type Bone, type sculpt } from './sculpt.ts';
+ 
+-const DEEP = hex('#5F8A24'), BODY = hex('#86AE33'), TIP = hex('#D3DE72'), HEART = hex('#FFC93A');
++const DEEP = hex('#3F6E1C'), BODY = hex('#6C9C2C'), TIP = hex('#B9D257'), HEART = hex('#FFC93A');
+ const PETALS = ['#FFFFFF', '#FFF3C4', '#F48FC0', '#8FA2FF', '#FFFFFF', '#F7B733', '#C98BF0'].map(hex);
+ /** Where it grows on each: the middle's place before the bone, half its width and its length, tufts and flowers, all in the bone's own space. */
+-const BEDS: Readonly<Partial<Record<Bone, readonly [cz: number, rx: number, rz: number, tufts: number, flowers: number]>>> = { chest: [-3, 17.6, 15.6, 5200, 620], pelvis: [1, 10, 10, 1300, 150] };
++const BEDS: Readonly<Partial<Record<Bone, readonly [cz: number, rx: number, rz: number, tufts: number, flowers: number]>>> = { chest: [-3, 17.6, 15.6, 7600, 620], pelvis: [1, 10, 10, 1900, 150] };
+ 
+ const CELL = 0.22, REACH = 20, SIDE = Math.ceil((REACH * 2) / CELL) + 1;
+ /** How high a bone's own land stands over (x, z) as it is drawn, in its space, or null where there is none: a grid of it. (What the stones are run together from lies up to a metre under it.) */
+@@ -37,7 +37,7 @@ export function turf(bone: 'chest' | 'pelvis', drawn: ReturnType<typeof sculpt>)
+     t.H = 1e6;
+     /** A place on the turf, thick in some spots and thin in others, or null at its edge. */
+     const spot = (): V3 | null => {
+-      const a = r() * Math.PI * 2, q = Math.sqrt(r()), x = Math.cos(a) * rx * q, z = cz + Math.sin(a) * rz * q, y = topOf(x, z);
++      const a = r() * Math.PI * 2, q = r() ** 0.62, x = Math.cos(a) * rx * q, z = cz + Math.sin(a) * rz * q, y = topOf(x, z);
+       const e = 0.3, dx = topOf(x + e, z), dz = topOf(x, z + e);
+       return y === null || dx === null || dz === null || Math.abs(dx - y) + Math.abs(dz - y) > 0.95 ? null : [x, y - 0.03, z];
+     };
+@@ -49,8 +49,8 @@ export function turf(bone: 'chest' | 'pelvis', drawn: ReturnType<typeof sculpt>)
+     };
+     for (let i = 0; i < tufts; i++) {
+       const at = spot(); if (!at) continue;
+-      const lush = 0.5 + 0.5 * Math.sin(at[0]! * 0.9 + Math.sin(at[2]! * 0.7) * 2), high = lerp(0.18, 0.42, lush) * (0.75 + 0.5 * r()), a0 = r() * 7, shade = 0.35 * r() * (1 - lush * 0.6);
+-      for (let k = 0; k < 9; k++) blade([at[0]! + (r() - 0.5) * 0.34, at[1]!, at[2]! + (r() - 0.5) * 0.34], a0 + k * 0.71, high * (0.6 + 0.6 * r()), 0.009 + 0.008 * r(), high * (0.3 + 0.7 * r()), shade);
++      const lush = 0.5 + 0.5 * Math.sin(at[0]! * 0.9 + Math.sin(at[2]! * 0.7) * 2), high = lerp(0.2, 0.48, lush) * (0.75 + 0.5 * r()), a0 = r() * 7, shade = 0.35 * r() * (1 - lush * 0.6);
++      for (let k = 0; k < 9; k++) blade([at[0]! + (r() - 0.5) * 0.34, at[1]!, at[2]! + (r() - 0.5) * 0.34], a0 + k * 0.71, high * (0.6 + 0.6 * r()), 0.013 + 0.012 * r(), high * (0.3 + 0.7 * r()), shade);
+     }
+     for (let i = 0; i < flowers; i++) {
+       const at = spot(); if (!at) continue;

@@ -1,6 +1,6 @@
 diff --git a/docs/superpowers/decisions.d/2027-01-01-boulders-are-broken-rock.md b/docs/superpowers/decisions.d/2027-01-01-boulders-are-broken-rock.md
 new file mode 100644
-index 000000000..759f672fd
+index 000000000..8f6ace836
 --- /dev/null
 +++ b/docs/superpowers/decisions.d/2027-01-01-boulders-are-broken-rock.md
 @@ -0,0 +1,12 @@
@@ -13,7 +13,7 @@ index 000000000..759f672fd
 +- **Its relief** is read twice as deep, and swells by a hand's breadth between. In the shade no lamp shows a relief, and most of a boulder one looks at against the sun is in shade: so what faces down on
 +  it is dark and what faces up is light, in its own colour. A few cracks run through it.
 +- **What lies on it** (moss, snow, blown sand) is grown point by point, not corner by corner: on what faces up, in the hollows first, with an edge that throws a little shade. Green has tufts, by arm's
-+  reach fine ones; snow and sand lie smooth.
++  reach fine ones, and from some steps off cushions a hand wide with dark between them; snow and sand lie smooth.
 +
 +All of it is worked out for stones alone, the tufts within nine metres and only where there is moss.
 diff --git a/frontend/src/render/coverModels.ts b/frontend/src/render/coverModels.ts
@@ -44,7 +44,7 @@ index dbf88ac2e..c7cf0553d 100644
  const boulderA = () => both((m, near) => stone(m, near ? 3 : 2, 81, { size: [1.02, 0.8, 0.86], cuts: 17 }));
  const boulderB = () => both((m, near) => stone(m, near ? 3 : 2, 100, { size: [0.84, 0.94, 0.76], cuts: 14, depth: [0.5, 0.84], sink: 0.27 }));
 diff --git a/frontend/src/render/coverPropNodeMaterial.ts b/frontend/src/render/coverPropNodeMaterial.ts
-index 5325c436e..d61d7d46e 100644
+index 5325c436e..9d8d8285a 100644
 --- a/frontend/src/render/coverPropNodeMaterial.ts
 +++ b/frontend/src/render/coverPropNodeMaterial.ts
 @@ -1,13 +1,13 @@
@@ -59,7 +59,7 @@ index 5325c436e..d61d7d46e 100644
  import { FIRST_BARK } from './trees/leafLayers.ts';
  import { photograph } from './surface.ts';
 -import { cutLeaf, weave } from './cutLeaf.ts';
-+import { cutLeaf, tufts, weave, weaves } from './cutLeaf.ts';
++import { cushions, cutLeaf, tufts, weave, weaves } from './cutLeaf.ts';
  import { looksBack, stirredAt, stirredWas, windTime, windTimeWas } from './windNode.ts';
  import { coverReader, coverVaryings, CoverNodeMaterial, eye, nightShare, redByNight, wader } from './coverNodes.ts';
  import { grassByNight, petalsGive } from './petalLight.ts';
@@ -72,7 +72,7 @@ index 5325c436e..d61d7d46e 100644
      normal.assign(turn(attribute('normal', 'vec3')));
      normalLocal.assign(normal);
      world.assign(p);
-@@ -115,18 +115,26 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
+@@ -115,18 +115,27 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
    const away = length(world.sub(eye)), close = float(1).sub(smoothstep(2.5, 9, away));
    // A coral is a skin of small mouths over folds; what is thin enough for the sun to shine through is weed, and what wears a leaf's picture a leaf.
    const coral = worn.not().and(world.y.lessThan(SEA_LEVEL - 1)).and(fx.x.lessThan(0.6)).and(stony.not());
@@ -92,6 +92,7 @@ index 5325c436e..d61d7d46e 100644
 +      grown.assign(mix(up.y, s.y, 0.45).add(weave(world.mul(2.3).add(5) as Vec3).mul(0.17)).sub(mix(float(1.3), 0.52, fx.y.negate())));
 +      const soft = vec3(0).toVar(), e = 0.004;
 +      If(close.greaterThan(0.02).and(grown.greaterThan(0)), () => { soft.assign(vec3(tufts(world.add(vec3(e, 0, 0))), tufts(world.add(vec3(0, e, 0))), tufts(world.add(vec3(0, 0, e)))).sub(tufts(world)).mul(close).mul(0.6)); });
++      If(grown.greaterThan(0), () => { soft.addAssign(cushions(world.mul(17) as Vec3).xyz.mul(smoothstep(34, 18, away)).mul(0.45)); });
 +      n.assign(normalize(mix(s, up.mul(1.6).add(s.mul(0.3)).sub(soft), smoothstep(0, 0.08, grown))));
      }).ElseIf(coral, () => {
        const bump = chips.map((t) => t.xy.mul(2).sub(1).mul(close.mul(1.5)));
@@ -104,7 +105,7 @@ index 5325c436e..d61d7d46e 100644
    const paint = Fn(([albedo]: [Vec3]) => {
      gone({ stands: true, short: 0, size: 0.45, cuts: true }).discard(); // a boulder between the lens and the hero opens, one they lie against too; one beside them stays stone
      const rib = select(leaf.z.lessThan(-4.5), vec3(0.66, 0.56, 0.36), albedo.mul(1.25).add(vec3(0.05, 0.07, 0.02))), dry = mix(vec3(1), vec3(0.95, 0.5, 0.28), max(cut.z.negate(), 0));
-@@ -142,6 +150,13 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
+@@ -142,6 +151,16 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
        const blot = smoothstep(0.22, 0.34, mx_noise_float(world.mul(5.3).add(11)).add(broad.mul(0.35)));
        c.mulAssign(broad.mul(0.2).add(streak.mul(0.24)).add(1));
        c.assign(mix(c, c.mul(vec3(1.22, 1.24, 1.02)).add(0.02), blot.mul(0.6)));
@@ -113,12 +114,15 @@ index 5325c436e..d61d7d46e 100644
 +      c.mulAssign(clamp(bare.mul(0.95).add(1), 0.42, 1.5).mul(crack.mul(0.6).add(0.4)));
 +      const lies = smoothstep(0, 0.07, shaped.w), here = mix(read.root(world.xz).rgb, read.tip(world.xz).rgb, 0.45).toVar(), rim = pow(float(1).sub(abs(dot(up, normalize(eye.sub(world))))), 3);
 +      // Only what is green has tufts: snow and sand lie smooth. It is thick enough to throw a little shade on the stone at its edge.
-+      const grows = smoothstep(0.02, 0.12, here.g.sub(max(here.r, here.b))), lush = here.mul(mix(float(1), tufts(world).mul(close).mul(0.34).add(0.92).add(smoothstep(0, 0.3, shaped.w).mul(0.22)).add(rim.mul(0.55)), grows));
++      const grows = smoothstep(0.02, 0.12, here.g.sub(max(here.r, here.b))), clump = weave(world.mul(7.1).add(9)).toVar();
++      const lump = smoothstep(-1.05, 0.5, weave(world.mul(17) as Vec3)).sub(0.62).mul(smoothstep(34, 18, away)).mul(0.62);
++      // From some steps off it is cushions, dark between them, and here and there gone old and golden: in one tone it was a cap of felt.
++      const lush = here.mul(mix(float(1), tufts(world).mul(close).mul(0.34).add(0.72).add(smoothstep(0, 0.3, shaped.w).mul(0.16)).add(lump).add(clump.mul(0.14)).add(broad.mul(0.16)).add(rim.mul(0.45)), grows)).mul(mix(vec3(1), vec3(1.42, 1.06, 0.62), smoothstep(-0.02, 0.4, broad.add(clump.mul(0.3))).mul(0.5).mul(grows)));
 +      c.assign(mix(c.mul(smoothstep(-0.13, 0, shaped.w).mul(0.42).oneMinus()), lush.mul(redByNight(lush)), lies));
      }).ElseIf(coral, () => {
        const speck = grit[0].mul(facing.x).add(grit[1].mul(facing.y)).add(grit[2].mul(facing.z)), pores = speck.r.add(speck.g).add(speck.b).mul(0.95);
        // Folds a hand wide, by reach of arm fine ones on them, and mouths no wider than a finger's tip: each is worked out no farther off than it can be seen.
-@@ -157,7 +172,7 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
+@@ -157,7 +176,7 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
    });
  
    const material = new CoverNodeMaterial('cover props', place, paint, true);
@@ -128,15 +132,24 @@ index 5325c436e..d61d7d46e 100644
    Object.assign(material.userData, { eye, kinds, leafy: true });
    return material;
 diff --git a/frontend/src/render/cutLeaf.ts b/frontend/src/render/cutLeaf.ts
-index 1566aff5c..40fa3ce2b 100644
+index 1566aff5c..5db5cd137 100644
 --- a/frontend/src/render/cutLeaf.ts
 +++ b/frontend/src/render/cutLeaf.ts
-@@ -23,6 +23,12 @@ export type Cut = keyof typeof CUTS;
+@@ -1,4 +1,4 @@
+-import { Fn, If, atan, dot, length, vec2, vec3, float, abs, floor, fract, sin, cos, fwidth, max, min, mix, pow, smoothstep, select, clamp } from 'three/tsl';
++import { Fn, If, atan, dot, length, vec2, vec3, vec4, float, abs, floor, fract, sin, cos, fwidth, max, min, mix, pow, smoothstep, select, clamp } from 'three/tsl';
+ import type { Float, Vec3 } from '../types/nodes.ts';
+ 
+ // Great leaves whose edge, slits and veins are cut in the picture and not in corners: a frond of thirty leaflets is a strip of a few triangles
+@@ -23,6 +23,15 @@ export type Cut = keyof typeof CUTS;
  /** A surface that winds through space with a channel on either side of it, -1.5 to 1.5: where a skin cuts it, the folds of a coral or of a weed. */
  export const weave = (at: Vec3) => { const p = at.add(sin(at.yzx.mul(0.53).add(1.7)).mul(1.3)).add(sin(at.zxy.mul(1.31)).mul(0.6)); return dot(sin(p), cos(p.yzx)) as Float; };
  
 +/** Three of them at once for the price of one, which is a tenth of a true noise's: for a slope. */
 +export const weaves = (at: Vec3) => { const p = at.add(sin(at.yzx.mul(0.53).add(1.7)).mul(1.3)).add(sin(at.zxy.mul(1.31)).mul(0.6)).toVar(); return sin(p).mul(cos(p.yzx)) as unknown as Vec3; };
++
++/** The same channels with the way they rise (xyz) beside how high (w): cushions, dark between them, that stand out as they are lit. */
++export const cushions = (at: Vec3) => { const p = at.add(sin(at.yzx.mul(0.53).add(1.7)).mul(1.3)).add(sin(at.zxy.mul(1.31)).mul(0.6)).toVar(), s = sin(p).toVar(), c = cos(p).toVar(); return vec4(c.mul(c.yzx).sub(s.zxy.mul(s)), dot(s, c.yzx)); };
 +
 +/** Moss by arm's reach: tufts of three sizes, about nought. */
 +export const tufts = (at: Vec3) => weave(at.mul(43)).mul(0.45).add(weave(at.mul(118)).mul(0.5)).add(weave(at.mul(260)).mul(0.45)) as Float;

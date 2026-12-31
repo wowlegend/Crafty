@@ -1,9 +1,9 @@
 diff --git a/docs/superpowers/decisions.d/2027-01-01-three-small-looks.md b/docs/superpowers/decisions.d/2027-01-01-three-small-looks.md
 new file mode 100644
-index 000000000..5fb9aca10
+index 000000000..ec0edcad2
 --- /dev/null
 +++ b/docs/superpowers/decisions.d/2027-01-01-three-small-looks.md
-@@ -0,0 +1,9 @@
+@@ -0,0 +1,11 @@
 +# Snow in patches, a veil before the lens, grains of burning wood (2027-01-01)
 +
 +Seen on a walk through ten lands of a new world:
@@ -13,6 +13,25 @@ index 000000000..5fb9aca10
 +- **What stands between the lens and the hero thins to a veil** (`render/seeThroughNode.ts`). The same dots were thrown away in every frame, so a rock before the lens was a piece of sacking; now others are
 +  each time, as the frame that is put together from many wants it.
 +- **The sparks of the Hearth are grains of burning wood**, longer than wide, white at the heart, and lean as they whirl; they were little squares stood on a corner.
++- **A sleeping shrine's cracks keep to lines** (`render/mendedGoldNode.ts`). Where a face of the stone runs along a crack, it was a black pool as long as a hand.
++- **A red leaf that fell is mauve by night** (`redByNight`, render/coverNodes.ts). It went so dark that it lay on the moonlit ground like a drop of ink.
+diff --git a/frontend/src/render/coverNodes.ts b/frontend/src/render/coverNodes.ts
+index 455de3a49..a4461fc20 100644
+--- a/frontend/src/render/coverNodes.ts
++++ b/frontend/src/render/coverNodes.ts
+@@ -59,10 +59,10 @@ export const nightShare = float(1).sub(smoothstep(-0.14, -0.01, sun.y));
+ 
+ const dusk = live(0, () => { const { daylight, blood } = skyFrameRef.current; return (1 - Math.min(1, daylight * 9)) * (1 - blood); });
+ /** What a night does to a red leaf, petal or cap: red goes dark first of all colours, and to wine. The night's grade (toneCurve.ts) takes any red for a
+- *  flame and lets it burn, so a red maple stood in a blue wood like a brazier. */
++ *  flame and lets it burn, so a red maple stood in a blue wood like a brazier; and one that fell must not lie on the ground like a drop of ink. */
+ export const redByNight = (c: Vec3) => {
+   const red = c.r.div(max(c.g, 0.001)), wine = smoothstep(1.3, 2.2, red).mul(0.45).add(smoothstep(2.2, 5, red).mul(0.55)); // a gold leaf goes half the way
+-  return mix(vec3(1), vec3(0.3, 0.8, 1.9), wine.mul(smoothstep(1.2, 2, c.r.div(max(c.b, 0.001)))).mul(dusk));
++  return mix(vec3(1), vec3(0.36, 1.5, 4), wine.mul(smoothstep(1.2, 2, c.r.div(max(c.b, 0.001)))).mul(dusk));
+ };
+ 
+ /** The player's eye, set each frame by render/GroundCover.tsx. A shadow is drawn from the sun's camera, so nothing that
 diff --git a/frontend/src/render/hearthFireNode.ts b/frontend/src/render/hearthFireNode.ts
 index eeb8ad1a7..b00f13f52 100644
 --- a/frontend/src/render/hearthFireNode.ts
@@ -40,6 +59,22 @@ index eeb8ad1a7..b00f13f52 100644
    m.opacityNode = glow.mul(float(1).sub(vLife)).mul(smoothstep(0, 0.08, vLife)).mul(smoothstep(0.05, 0.3, flame));
    m.name = 'embers';
    return m;
+diff --git a/frontend/src/render/mendedGoldNode.ts b/frontend/src/render/mendedGoldNode.ts
+index 58ce61085..b85b0123c 100644
+--- a/frontend/src/render/mendedGoldNode.ts
++++ b/frontend/src/render/mendedGoldNode.ts
+@@ -28,9 +28,9 @@ export function wearGold(m: MeshStandardNodeMaterial, { at = varying(vec3(positi
+       const h = clamp(up.sub(mend.y).div(mend.z.sub(mend.y)), 0, 1).mul(0.72).add(rough.mul(0.28));
+       const run = mend.x.mul(1.12).sub(h).toVar();
+       const here = smoothstep(0, 0.05, run).toVar();
+-      // Where the surface runs along a crack and not across it, a seam would swell to a pool.
++      // Where the surface runs along a crack and not across it, a seam would swell to a pool: on a great shrine asleep those were black shapes as wide as a hand is long.
+       const across = clamp(max(abs(dFdx(d)), abs(dFdy(d))).div(px), 0, 1);
+-      const half = float(HALF * size).mul(rough.mul(1.1).add(0.5)).mul(across.mul(0.65).add(0.35)).mul(much < 1 ? smoothstep(0.62 - much * 0.4, 0.78 - much * 0.4, rough) : 1).add(1e-5).toVar();
++      const half = float(HALF * size).mul(rough.mul(1.1).add(0.5)).mul(across.mul(0.9).add(0.1)).mul(much < 1 ? smoothstep(0.62 - much * 0.4, 0.78 - much * 0.4, rough) : 1).add(1e-5).toVar();
+       const line = (w: N) => smoothstep(w.add(px.mul(0.75)), max(w.sub(px.mul(0.75)), 0), d).mul(clamp(w.mul(2).div(px), 0, 1));
+       // The front of the rising gold burns.
+       const front = smoothstep(0.16, 0.02, run).mul(smoothstep(1, 0.96, mend.x)).mul(1.6).add(1);
 diff --git a/frontend/src/render/seeThroughNode.ts b/frontend/src/render/seeThroughNode.ts
 index 0cfd54a96..062340516 100644
 --- a/frontend/src/render/seeThroughNode.ts
