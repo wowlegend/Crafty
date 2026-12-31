@@ -264,7 +264,7 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
     // White horses in a blow, streaks and boils where a river hurries.
     const caps = smoothstep(0.5, 1.25, sw.lift.add(b.b.sub(0.5).mul(1.1)).add(w1.a.sub(0.5).mul(0.9)).add(wind.mul(0.3))).mul(sea).mul(smoothstep(0.25, 1, storm)).mul(0.85);
     const speed = length(flow);
-    const streaks = smoothstep(0.56, 0.8, run.b).mul(smoothstep(0.5, 1.7, speed)).mul(0.75)
+    const streaks = smoothstep(0.5, 0.8, run.b).mul(smoothstep(0.5, 1.7, speed)).mul(0.5)
       .add(smoothstep(0.9, 2.2, speed).mul(float(1).sub(smoothstep(0.3, 3.2, shore))).mul(0.55));
     const still = smoothstep(0, 0.6, kind.z).mul(0.94).oneMinus().toVar(); // no wave ever breaks in a swamp
     const want = max(max(max(roll.mul(0.92), old), rim).mul(still), max(caps, max(streaks, wakeFoam))).toVar();
