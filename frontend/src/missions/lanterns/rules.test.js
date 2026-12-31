@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayOf, farOf, flightOf, FRESH, crowdOf, hangs, isleOf, LANDS, LAST, legsOf, nextRoad, roadNo, roadOf, sanitize, SONG, songOf, step } from './rules.ts';
+import { dayOf, farOf, flightOf, FRESH, crowdOf, hangs, isleOf, LANDS, LAST, legsOf, LIGHT, lightAt, nextRoad, roadNo, roadOf, sanitize, SONG, songOf, step } from './rules.ts';
 import { groundAt, homeward, homewardAt, LANDS_AT, placeOf, wayAt } from './shape.ts';
 
 describe('the Lantern Road', () => {
@@ -77,6 +77,24 @@ describe('the Lantern Road', () => {
           for (const o of isles) { const g = groundAt(o.isle, p.x - o.x, p.z - o.z); if (g !== null && p.y < o.h + g + 4) throw new Error(`day ${day}, k ${k.toFixed(2)}: ${(p.y - o.h - g).toFixed(1)} m over an island`); }
         }
       }
+    }
+  });
+});
+
+describe('the light that walks', () => {
+  it('leaps far enough that one has to run after it, stays on level ground, and is in one place at any moment', () => {
+    for (const seed of [1, 77, 4242, 914003]) {
+      let last = lightAt(seed, 0), from = null; const leaps = [];
+      for (let ms = 0; ms < 60000; ms += 20) {
+        const p = lightAt(seed, ms);
+        expect(Math.hypot(p.x, p.z) + LIGHT.r, `${seed} at ${ms}`).toBeLessThan(17);
+        expect(Math.hypot(p.x - last.x, p.z - last.z), `${seed} at ${ms}`).toBeLessThan(0.7);
+        if (p.leaps && !last.leaps) from = last;
+        if (!p.leaps && last.leaps) leaps.push(Math.hypot(p.x - from.x, p.z - from.z));
+        last = p;
+      }
+      expect(leaps.length).toBe(11);
+      expect(Math.min(...leaps), `${seed}: ${leaps.map((n) => n.toFixed(1))}`).toBeGreaterThan(LIGHT.r + 2);
     }
   });
 });

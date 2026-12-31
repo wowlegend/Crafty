@@ -9,7 +9,7 @@
 // `day` below is a road's number (roadNo): the day, how many whole roads the run has behind it, and which of that day's flights it is. Each is a road of its own.
 // The world's record is { heard, seen, best, day, lit, run }: `best` the most lanterns ever lit in one go, `lit` the most today. A run is
 // { id, day, at, side, phase }: `trial` until it is over, `gift` while powers are chosen, `ways` while the lanterns wait, `home` on the last once all is won.
-import { seeded } from '../../utils/maths.ts';
+import { seeded, smoothstep } from '../../utils/maths.ts';
 import { readable, set, whole } from '../record.ts';
 import { NATURES, lordOf, type Lord } from '../../night/lords/rules.ts';
 
@@ -138,8 +138,31 @@ export const DUELS: Readonly<Record<Land, string>> = { meadow: 'moss_brute', sno
 /** Who comes to put out a light. */
 export const RAIDERS: Readonly<Record<Land, string>> = { meadow: 'zombie', snow: 'duskhound', ember: 'skitterling', autumn: 'skeleton', crystal: 'skitterling' };
 
-/** How long a light asks to be stood in, seconds; how wide it is. */
-export const LIGHT = Object.freeze({ secs: 15, r: 3.6, mps: 1.15 });
+/** How long a light asks to be stood in, seconds; how wide it is; how fast it walks. After `walks` ms it trembles for `warns` and leaps so far off, in `leaps` ms: a player who
+ *  stood in one that only walked had half a minute with nothing to do. */
+export const LIGHT = Object.freeze({ secs: 15, r: 3.6, mps: 1.15, walks: 3600, warns: 850, leaps: 620, far: 9 });
+/** Where the light of an island is, `ms` after it was lit: `trembles` from 0 to 1 before a leap, `leaps` while it is in the air. */
+export function lightAt(seed: number, ms: number): { x: number; z: number; trembles: number; leaps: boolean } {
+  const { walks, warns, leaps, far, mps } = LIGHT, each = walks + warns + leaps, n = Math.floor(ms / each), t = ms - n * each, turn = (seed % 100) / 16;
+  const on = (s: number) => ({ x: Math.sin(s + turn) * 7.5 * (0.75 + 0.25 * Math.sin(s * 0.7)), z: Math.sin((s + turn) * 1.6) * 6.5 });
+  // It walks a winding path; a leap goes on to where that path is far from here.
+  const pace = mps / 7.5 / 1000, sums = leapt(seed, n, on, far, pace * (walks + warns)), from = sums + pace * Math.min(t, walks + warns);
+  if (t < walks + warns) return { ...on(from), trembles: Math.max(0, (t - walks) / warns), leaps: false };
+  const a = on(from), b = on(leapt(seed, n + 1, on, far, pace * (walks + warns))), k = smoothstep(0, 1, (t - walks - warns) / leaps);
+  return { x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k, trembles: 0, leaps: true };
+}
+const starts = new Map<number, number[]>();
+/** Where on its path it stands after `n` leaps. */
+function leapt(seed: number, n: number, on: (s: number) => { x: number; z: number }, far: number, walk: number): number {
+  let all = starts.get(seed);
+  if (!all) starts.set(seed, all = [0]);
+  while (all.length <= n) {
+    const s = all.at(-1)! + walk, a = on(s); let to = s + 1.2, best = 0;
+    for (let d = 1.2; d < 5; d += 0.1) { const b = on(s + d), off = Math.hypot(a.x - b.x, a.z - b.z); if (off > best) { best = off; to = s + d; } if (off > far) break; }
+    all.push(to);
+  }
+  return all[n]!;
+}
 /** The stones that sing: how many, and how long each of their songs is. */
 export const SONG = Object.freeze({ stones: 4, rounds: [2, 3, 4] as const, noteMs: 620 });
 export const songOf = (isle: Pick<Isle, 'seed'>, round: number): number[] => {

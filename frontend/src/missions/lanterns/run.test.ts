@@ -203,6 +203,7 @@ describe('friends on the road', () => {
     for (const trial of ['light', 'song']) {
       const [at, side] = where(trial);
       road.reset(); live(1); goUp(); put(at, side); setNetRole('host' as never); friend(spot(2, 2)); live(10);
+      if (trial === 'light') for (let k = 0, was = road.rings()[0]!; k < 40; k++) { live(0.25); const is = road.rings()[0]!; if (Math.hypot(is.x - was.x, is.z - was.z) < 0.4) break; was = is; } // not in the middle of a leap
       const told = getState().roadTold!;
       expect([told.key, told.line.startsWith(`lanterns.${trial}`)]).toEqual([`${run().id} ${at}`, true]);
       const sent = vi.fn(() => true), mine = { ring: road.rings()[0], stones: road.trial()!.singers?.().length };
