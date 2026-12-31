@@ -65,6 +65,7 @@ export function Bay({ bay, solid, open, listener }: { bay: FrozenBay; solid: boo
   useEffect(() => () => { shard.g.dispose(); shard.m.dispose(); }, [shard]);
   useFrame((_, frameDelta) => {
     const dt = worldDelta(frameDelta), it = listener.state(), t = worldNow() / 1000;
+    if (!it) return;
     ice.hole = it.hole >= 0 ? 1 : 0;
     ice.under.set(it.swims.head.x, it.swims.head.z, Math.max(0.5, ICE_FACE - it.swims.head.y), it.light * 1.1);
     const run = it.knocks ? 3 + it.knocks * 4.5 : 0;
@@ -117,7 +118,7 @@ function Swimming({ of, bay, listener }: { of: Body; bay: FrozenBay; listener: L
   useEffect(() => () => { hide.dispose(); skin.dispose(); for (const m of looks) m.dispose(); for (const b of bones) b.dispose(); }, [hide, skin, looks, bones]);
   useFrame(({ camera }, frameDelta) => {
     const dt = Math.min(0.1, worldDelta(frameDelta)), it = listener.state(), time = worldNow() / 1000, far = Math.hypot(camera.position.x - bay.x, camera.position.z - bay.z);
-    if (!all.current || !head.current) return;
+    if (!it || !all.current || !head.current) return;
     all.current.visible = far < WYRM_M;
     if (far > WYRM_M || !dt) return;
     swim(it.swims, bay, it.does, it.by, it.t, dt);
