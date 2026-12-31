@@ -10,7 +10,6 @@ import { worldNow } from '../../src/game/worldClock.js';
 import '../../src/dragon/Dragon.tsx'; // read here and not in the hook below, which has ten seconds on however busy a machine
 
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
-vi.mock('../../src/render/Outlines.jsx', () => ({ Outlines: () => null }));
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 // One dragon, two browsers, through the real frame loop: the leader's hunts whoever is nearest and says what it winds

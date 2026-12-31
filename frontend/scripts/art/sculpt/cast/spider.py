@@ -4,7 +4,7 @@ import numpy as np
 
 from _crawler import Leg, unit
 from build import Character
-from fur import Fur
+from fur import Fur, LOCKS
 from matter import smooth
 from rig import Rig
 from sdf import Prim, Shell, V, ball, bezier, cone, ell, noise, rot, shift
@@ -13,7 +13,7 @@ UMBER, DARK, RING, PALE, SHIELD, FANG, EYE = '#6A4C39', '#33261F', '#D09A58', '#
 WALK_MPS, RUN_MPS = 1.4, 3.2
 BELLY, BELLY_R = V(0, 0.71, -0.50), V(0.40, 0.355, 0.47)
 TILT = rot(10)
-STRANDS = {'hairs': 13, 'wide': (0.011, 0.022), 'spread': 0.96, 'blunt': 0.10}
+STRANDS, COAT_EVEN = LOCKS, True
 COAT_SHARE, COAT_ROUGH, DEPTH, FAR_EVERY = 0.60, 0.88, 0.35, 6
 EYES = (((0.052, 0.560, 0.565), 0.040), ((0.122, 0.590, 0.505), 0.027), ((0.030, 0.500, 0.590), 0.0165), ((0.090, 0.505, 0.570), 0.0165))
 
@@ -155,11 +155,11 @@ def make(name='mob-spider', dress=None):
 
     pale = lambda c: np.clip(c * 1.25 + 0.02, 0, 1)  # noqa: E731
     out = lambda p, w: np.stack([np.sign(p[:, 0]) * 0.35, -0.25 + 0 * p[:, 0], -1.0 + 0 * p[:, 0]], 1)  # noqa: E731
-    sh.append(Fur('down', a, 1000, lambda p, w: 0.082 + 0.045 * smooth(-0.1, -0.9, p[:, 2]), out, width=0.80, lift=30, droop=16, seed=1, tip=pale))
+    sh.append(Fur('down', a, 1500, lambda p, w: 0.082 + 0.045 * smooth(-0.1, -0.9, p[:, 2]), out, width=0.46, lift=26, droop=14, seed=1, tip=pale, sunk=.003, outer=True))
     for i, s in enumerate(legs_):
-        sh.append(Fur(f'bristles{i}', s, 290, lambda p, w: (0.092 + 0.040 * noise(p, 0.02, 41)) * smooth(0.02, 0.22, p[:, 1]) + 0.012, lambda p, w, d=s.way: np.tile(d, (len(p), 1)), width=0.80, lift=44, droop=20, seed=3 + i, tip=lambda c_: np.clip(c_ * 1.7 + 0.03, 0, 1)))
-    sh.append(Fur('beard', h, 260, lambda p, w: 0.050 * smooth(0.50, 0.44, p[:, 1]) + 0.024 * (p[:, 1] < 0.60), lambda p, w: np.stack([0.2 * np.sign(p[:, 0]), -1.0 + 0 * p[:, 0], 0.25 + 0 * p[:, 0]], 1), width=0.50, lift=22, droop=14, seed=12, tip=pale))
-    sh.append(Fur('feelers', q, 130, lambda p, w: 0.040 + 0 * p[:, 0], lambda p, w: np.stack([0.4 * np.sign(p[:, 0]), -0.8 + 0 * p[:, 0], 0.3 + 0 * p[:, 0]], 1), width=0.45, lift=30, droop=10, seed=13, tip=pale))
+        sh.append(Fur(f'bristles{i}', s, 420, lambda p, w: (0.080 + 0.040 * noise(p, 0.02, 41)) * smooth(0.02, 0.22, p[:, 1]) + 0.012, lambda p, w, d=s.way: np.tile(d, (len(p), 1)), width=0.34, lift=36, droop=16, seed=3 + i, sunk=.003, outer=True, tip=lambda c_: np.clip(c_ * 1.7 + 0.03, 0, 1)))
+    sh.append(Fur('beard', h, 260, lambda p, w: 0.050 * smooth(0.50, 0.44, p[:, 1]) + 0.024 * (p[:, 1] < 0.60), lambda p, w: np.stack([0.2 * np.sign(p[:, 0]), -1.0 + 0 * p[:, 0], 0.25 + 0 * p[:, 0]], 1), width=0.40, lift=22, droop=14, seed=12, tip=pale, sunk=.003, outer=True))
+    sh.append(Fur('feelers', q, 130, lambda p, w: 0.040 + 0 * p[:, 0], lambda p, w: np.stack([0.4 * np.sign(p[:, 0]), -0.8 + 0 * p[:, 0], 0.3 + 0 * p[:, 0]], 1), width=0.36, lift=30, droop=10, seed=13, tip=pale, sunk=.003, outer=True))
 
     if dress:
         sh = dress(r, L, sh)

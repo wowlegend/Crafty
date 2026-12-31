@@ -82,20 +82,17 @@ export const ANIMAL_MODEL_URLS = { cat: catUrl, hen: henUrl } as const;
 export const SETTLER_MODEL_URLS: readonly string[] = [settlerAUrl, settlerBUrl];
 
 /**
- * The model URL for a mob entity, or null for the box: a hub neighbour by role, a wild mob by its type, a bound ally as
- * what it was (CharacterBody washes it in the bind's jade), and two braided into one as what they became. A mission's
- * own monster with a body size of its own keeps the box.
+ * The model URL for a mob entity: a hub neighbour by role, a wild mob by its type, a bound ally as what it was (CharacterBody washes it in the bind's
+ * jade), and two braided into one as what they became.
  */
-export function characterModelUrl(entity: Mob | Ally | null | undefined): string | null {
-  if (!entity) return null;
-  if (entity.isNPC) return HUB_NPC_MODEL_URLS[entity.role as Neighbour['role']] || null;
+export function characterModelUrl(entity: Mob | Ally): string {
+  if (entity.isNPC) return HUB_NPC_MODEL_URLS[entity.role as Neighbour['role']] ?? merchantUrl;
   if (entity.warden) return WARDEN_MODEL_URL;
   if (entity.keeper) return GLOAM_MODEL_URL;
-  if (entity.hybridId) return HYBRID_MODEL_URLS[entity.hybridId as HybridId] ?? null;
+  if (entity.hybridId) return HYBRID_MODEL_URLS[entity.hybridId as HybridId] ?? huskUrl;
   if (entity.missionOre) return heartUrl(golemUrl, String(entity.missionOre));
-  if (entity.bodySize) return null;
-  if (entity.type === 'villager') return SETTLER_MODEL_URLS[Math.abs(Math.floor(Number(entity.id) || 0)) % 2];
-  return MOB_MODEL_URLS[entity.type] || CREATURE_MODEL_URLS[entity.type] || null;
+  if (entity.type === 'villager') return SETTLER_MODEL_URLS[Math.abs(Math.floor(Number(entity.id) || 0)) % 2]!;
+  return MOB_MODEL_URLS[entity.type] ?? CREATURE_MODEL_URLS[entity.type] ?? huskUrl;
 }
 
 /** A loaded model, the moves recorded for it where it has any, and the component that draws it, whose props are its own. */
@@ -114,9 +111,12 @@ export function characterModel(url: string): CharacterModel | null {
   return cache.get(url)?.model ?? null;
 }
 
+/** Any that is here: what somebody wears whose own did not come. */
+export const anyCharacterModel = (): CharacterModel | null => { for (const { model } of cache.values()) if (model?.motion && !model.crawls) return model; return null; };
+
 /**
  * Load the model at `url` once for the session; every character drawing it shares the load. Resolves to the model,
- * or to null if it would not come (a warning, and the box body stays); the next body that wants it asks anew.
+ * or to null if it would not come (a warning); the next body that wants it asks anew.
  */
 export function loadCharacterModel(url: string, load: (url: string) => Promise<CharacterModel> = fetchModel): Promise<CharacterModel | null> {
   let entry = cache.get(url);
@@ -125,7 +125,7 @@ export function loadCharacterModel(url: string, load: (url: string) => Promise<C
       .then(() => load(url))
       .then((model) => (started.model = model))
       .catch((err) => {
-        console.warn(`[character] ${url} did not load; the box body stays`, err);
+        console.warn(`[character] ${url} did not load`, err);
         cache.delete(url);
         return null;
       }) };

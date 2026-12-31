@@ -6,14 +6,24 @@ import type { HeroId } from './heroes.ts';
 
 /** What of a hero takes a colour, in the order a look says them: add at the end. The body's own are marked on the model
  * (scripts/art/sculpt/bake.py PART); the fire is what burns in their lantern and at the Hearth of their world (render/fireColour.ts), and the
- * hat and the style no colour but one of armour.ts HATS and STYLES. */
-export const PARTS = ['cloth', 'hair', 'skin', 'second', 'legs', 'leather', 'fire', 'hat', 'style'] as const;
+ * hat, the style and the step no colour but one of armour.ts HATS, STYLES and STEPS. */
+export const PARTS = ['cloth', 'hair', 'skin', 'second', 'legs', 'leather', 'fire', 'hat', 'style', 'step'] as const;
 export type Part = (typeof PARTS)[number];
-export type BodyPart = Exclude<Part, 'fire' | 'hat' | 'style'>;
+export type BodyPart = Exclude<Part, 'fire' | 'hat' | 'style' | 'step'>;
 
 /** The heads of hair to choose from beside the hero's own (scripts/art/sculpt/cast/style.py makes each on every hero's head). */
 export const STYLES = ['shaven', 'crop', 'crest', 'long', 'twists', 'buns'] as const;
 export type Style = (typeof STYLES)[number];
+
+/** What comes up where a hero has trodden (scatter/steps.ts), and stands for a moment. The flowers are anybody's; each of the others is left to whoever
+ *  beats a lord of the night with the body `of` (night/lords/rules.ts). A look names one by its place, counted from 1, so add at the end. */
+export const STEPS = [
+  { id: 'flowers' }, { id: 'frost', of: 'glacimane' }, { id: 'embers', of: 'emberhusk' }, { id: 'flames', of: 'pyrehorn' }, { id: 'crystals', of: 'geodolith' },
+  { id: 'mushrooms', of: 'moss_brute' }, { id: 'webs', of: 'spider' }, { id: 'wisps', of: 'skeleton' }, { id: 'dusk', of: 'duskhound' }, { id: 'lava', of: 'calderox' },
+] as const satisfies readonly { id: string; of?: string }[];
+export type Step = (typeof STEPS)[number]['id'];
+/** What comes up in the steps of this hero: in Tansy's, flowers, unless she would rather have something else. */
+export const stepOf = (look: Look, hero: HeroId | undefined): number => look.step || (hero === 'tansy' ? 1 : 0);
 
 /** The colours of each. A look names one by its place, counted from 1, so add at the end. */
 export const SWATCHES: Readonly<Record<Part, readonly string[]>> = {
@@ -26,6 +36,7 @@ export const SWATCHES: Readonly<Record<Part, readonly string[]>> = {
   fire: ['#4d9dff', '#4fd884', '#a866ff', '#ff6b9e', '#e4eeff'],
   hat: HATS.map((h) => h.id),
   style: STYLES,
+  step: STEPS.map((s) => s.id),
 };
 
 /** A fire as it always burned. */
@@ -41,9 +52,9 @@ export const PAINTED: Readonly<Record<HeroId, Readonly<Record<Exclude<BodyPart, 
 
 /** For each part the colour chosen, by its place in SWATCHES counted from 1; 0 as they came. */
 export type Look = Readonly<Record<Part, number>>;
-export const AS_THEY_CAME: Look = { cloth: 0, hair: 0, skin: 0, second: 0, legs: 0, leather: 0, fire: 0, hat: 0, style: 0 };
+export const AS_THEY_CAME: Look = { cloth: 0, hair: 0, skin: 0, second: 0, legs: 0, leather: 0, fire: 0, hat: 0, style: 0, step: 0 };
 
-/** A look as friends and the browser's store are told it: "3.0.0.0.0.0.0.0.0". */
+/** A look as friends and the browser's store are told it: "3.0.0.0.0.0.0.0.0.0". */
 export const lookCode = (look: Look): string => PARTS.map((p) => look[p]).join('.');
 /** What a friend's page or an older visit says of one: whatever is no colour is as they came. */
 export function lookTold(of: unknown): Look {
@@ -81,4 +92,19 @@ export function earnHat(id: string) {
   if (!hat || hatsOwned().has(hat)) return null;
   hatsOwned({ [id]: { done: true } });
   return HATS[hat - 1]!.id;
+}
+
+const STEPPED = 'crafty.steps';
+/** The steps that are this player's, by their places counted from 1. */
+export function stepsOwned(): ReadonlySet<number> {
+  let won: string[] = [];
+  try { won = (localStorage.getItem(STEPPED) ?? '').split(','); } catch { /* the flowers alone */ }
+  return new Set(STEPS.flatMap((s, i) => (!('of' in s) || won.includes(s.id) ? [i + 1] : [])));
+}
+/** This player had part in the fall of a lord with the body `type`: its step, if it is new to them. */
+export function earnStep(type: string): Step | null {
+  const n = STEPS.findIndex((s) => 'of' in s && s.of === type) + 1, mine = stepsOwned();
+  if (!n || mine.has(n)) return null;
+  try { localStorage.setItem(STEPPED, STEPS.filter((s, i) => 'of' in s && (i + 1 === n || mine.has(i + 1))).map((s) => s.id).join(',')); } catch { return null; }
+  return STEPS[n - 1]!.id;
 }

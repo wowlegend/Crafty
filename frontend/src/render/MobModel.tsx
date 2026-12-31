@@ -1,14 +1,12 @@
 import React, { useRef, useState, useEffect, useLayoutEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei/web/Html.js';
-import { Outlines } from './Outlines.tsx';
 import { ownLook } from './ownLook.ts';
 import * as THREE from 'three';
 import type { Ally, Mob } from '../ecs/entity.ts';
 import { useGameStore } from '../store/useGameStore';
 import { GameMethods } from '../GameMethods.ts';
 import { MOB_TYPES } from '../game/mobTypes';
-import { hasHostileEyes } from '../game/mobFeatures';
 import { flinchTilt } from '../game/mobHitFx';
 import { windupRamp, WINDUP_MS } from '../game/attackTelegraph';
 import { isStaggered, staggerPose } from '../game/perfectDodge.js';
@@ -19,25 +17,23 @@ import { smallness, tossHeight } from '../game/mobSlide.js';
 import { dissolvePose, DEATH_DISSOLVE_MS } from '../game/deathFx';
 import { realDelta, worldDelta, worldNow } from '../game/worldClock.js';
 import { Panel, Icon } from '../ui/primitives/index.js';
-import { MobToonMaterial } from './MobToonMaterial.tsx';
-import { OUTLINE } from './characterStyle.ts';
 import { mobLook, applyMobLook, type Contact, type MobLook } from './feedbackGrammar.ts';
-import { mobTones, HOSTILE_EYE } from './mobTones.ts';
 import { TraitLook } from './TraitLook.tsx';
 import { rankStature } from '../night/eliteLook.ts';
-import { featureColor, mobFeatures, type FeatureBox } from '../game/mobFeatures.ts';
 import { useT, type Line } from '../i18n/i18n.ts';
-import { characterModelUrl, characterModel, loadCharacterModel, type CharacterModel } from './characterModels.ts';
+import { anyCharacterModel, characterModelUrl, characterModel, loadCharacterModel, type CharacterModel } from './characterModels.ts';
 import { answerOf } from '../game/folkAnswer.ts';
 import { settlerLine } from '../game/road.ts';
 
-// MobModel.tsx: one mob as it is drawn: its body (CharacterBody.tsx, or boxes for a kind that has none), its look this frame, its words.
+// MobModel.tsx: one mob as it is drawn: its body (CharacterBody.tsx), its look this frame, its words.
 
 /** A mob's look this frame, as mobLook fills it, and what writes it into one of its meshes. */
 interface Look extends MobLook { seq: Contact; visit(child: THREE.Object3D): void }
 
 /** How long a mob whose body came after it takes to rise out of the ground, seconds. */
 const RISE_S = 0.45;
+/** How long till a body that did not come is asked for once more. */
+const AGAIN_MS = 4000;
 
 const _over = new THREE.Vector3();
 /** Where a villager's words stand: over their head, and never up in the compass and the goal at the top of the screen. */
@@ -47,56 +43,39 @@ function underTheWay(el: THREE.Object3D, camera: THREE.Camera, size: { width: nu
   return [Math.max(130, Math.min(size.width - 130, ((_over.x + 1) * size.width) / 2)), Math.max(top, ((1 - _over.y) * size.height) / 2)];
 }
 
-/** The edge round a body made of boxes: it says that a blow is coming or has landed. */
-const INK = <Outlines thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />;
-
 const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
   const t = useT();
   const groupRef = useRef<THREE.Group>(null);
-  const legRefs = useRef<(THREE.Mesh | null)[]>([]);
-  const prevPos = useRef<{ x: number; z: number }>(null);
   const syncedOnce = useRef(false);
   const tossed = useRef(false);
   const modelRef = useRef<THREE.Group>(null);
 
   const mobConfig = MOB_TYPES[entity.type] || MOB_TYPES.pig;
-  // A hybrid carries its own sizes and legs on the entity.
-  const [bodyW, bodyH, bodyD] = entity.bodySize || mobConfig.bodySize;
-  const [headW, headH, headD] = entity.headSize || mobConfig.headSize;
-
-  // What tells its kind's outline from another's: horns, slabs, a crown (game/mobFeatures.ts).
-  const features = useMemo(
-    () => mobFeatures(entity.type, { bodyW, bodyH, bodyD, headW, headH, headD }),
-    [entity.type, bodyW, bodyH, bodyD, headW, headH, headD],
-  );
-
-  // Two more tones on parts the mob already has (render/mobTones.ts): a lighter head, darker legs.
-  const tones = useMemo(() => mobTones(entity.color), [entity.color]);
+  const [, bodyH] = entity.bodySize || mobConfig.bodySize, [, headH] = entity.headSize || mobConfig.headSize;
 
   // This mob's look this frame and its contact sequence (render/feedbackGrammar.js), written into its materials below.
   // `visit` is made once, so the per-frame traverse allocates nothing.
   const look = useMemo(() => {
     const l: Look = {
-      seq: {}, phase: 'rest', telegraph: 0, flash: 0, squash: 0, chill: 0, blood: false, red: 0, outline: new THREE.Color(), rim: new THREE.Color(),
+      seq: {}, phase: 'rest', telegraph: 0, flash: 0, squash: 0, chill: 0, blood: false, red: 0, rim: new THREE.Color(),
       visit: (child) => { const { material } = child as THREE.Mesh<THREE.BufferGeometry, THREE.Material>; if (material) applyMobLook(material, l); },
     };
     return l;
   }, []);
 
-  // A character with an authored body (render/characterModels.js: the hub NPCs and the mob types in its table) draws it once
-  // loaded; until then it is not drawn and does nothing, and then a monster rises out of the ground. The box is for a kind with
-  // no body yet, and for one whose body failed to load.
+  // Its body (render/characterModels.ts) is drawn once loaded; until then it is not here and does nothing, and then a monster rises out of the ground.
+  // One whose body will not come wears any that did, so that no night waits for somebody nobody can see.
   const bodyModelUrl = characterModelUrl(entity);
-  const [bodyModel, setBodyModel] = useState<CharacterModel | null>(() => (bodyModelUrl ? characterModel(bodyModelUrl) : null));
-  const [failed, setFailed] = useState(false);
+  const [bodyModel, setBodyModel] = useState<CharacterModel | null>(() => characterModel(bodyModelUrl));
   useEffect(() => {
-    if (!bodyModelUrl || bodyModel) return undefined;
-    let live = true;
-    loadCharacterModel(bodyModelUrl).then((model) => { if (!live) return; if (model) setBodyModel(model); else setFailed(true); });
-    return () => { live = false; };
+    if (bodyModel) return undefined;
+    let live = true, again: ReturnType<typeof setTimeout> | undefined;
+    const ask = () => loadCharacterModel(bodyModelUrl).then((model) => { if (!live) return; const any = model ?? anyCharacterModel(); if (any) setBodyModel(any); else again = setTimeout(ask, AGAIN_MS); });
+    ask();
+    return () => { live = false; clearTimeout(again); };
   }, [bodyModelUrl, bodyModel]);
   const bodyReady = !!bodyModel;
-  const unmade = !!bodyModelUrl && !failed && !bodyReady && !entity.missionBody;
+  const unmade = !bodyReady && !entity.missionBody;
   const risen = useRef(unmade ? 0 : 1); // of the way up; one whose model was here when it came simply stands there
   if (bodyModel?.crawls || entity.passive) risen.current = 1; // its feet hold the ground they were put on (motion/crawl.ts), or it is no monster: it is simply there
   const riseRef = useRef<THREE.Group>(null), wornRef = useRef<THREE.Group>(null);
@@ -209,9 +188,9 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
     // squash, all by the feedback dial), else a stagger, else a windup heating the edge, else rest.
     mobLook(entity, performance.now(), wnow, useGameStore.getState().juiceIntensity ?? 1, look.seq, look);
     if (entity.missionLord) GameMethods.lords?.edge(entity, look);
-    // Written into the hulls and the rim materials before the pose: a dying mob's pose returns early, and the killing
+    // Written into its materials before the pose: a dying mob's pose returns early, and the killing
     // blow is the one hit that must still show its contact. Uniforms only, never a colour or an emissive, so every part
-    // keeps its authored tone and the toon bands stay readable.
+    // keeps its authored tone.
     groupRef.current.traverseVisible(look.visit); // not down the bones, which are hidden
 
     // 2. Squash & Tilt Flinch Animation
@@ -273,62 +252,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
       }
     }
 
-    // 3. Procedural Mob Animations & IK — gait speed reads the DAMPED group motion (moves every
-    // frame), not the raw entity position (15Hz authority steps: zero delta on 3 of 4 frames
-    // would stall the leg-swing/IK `speed > 0` checks between AI ticks).
-    const gp = groupRef.current.position;
-    if (!prevPos.current) prevPos.current = { x: gp.x, z: gp.z };
-    const dx = gp.x - prevPos.current.x;
-    const dz = gp.z - prevPos.current.z;
-    const velocity = Math.sqrt(dx*dx + dz*dz);
-    prevPos.current.x = gp.x;
-    prevPos.current.z = gp.z;
-
-    const time = wnow * 0.01; // the WORLD clock: legs hold through a hitstop
-    const speed = velocity * 15;
-    const swing = speed > 0.05 ? Math.sin(time) * 0.6 : 0;
-    if ((entity.legMode ? entity.legMode !== 'spider' : entity.type !== 'spider')) {
-      if (legRefs.current[0]) legRefs.current[0].rotation.x = swing;
-      if (legRefs.current[1]) legRefs.current[1].rotation.x = -swing;
-      if (legRefs.current[2]) legRefs.current[2].rotation.x = -swing;
-      if (legRefs.current[3]) legRefs.current[3].rotation.x = swing;
-
-      // IK height snapping (epsilon-gated like the swing: the damp's asymptote keeps speed>0 for
-      // seconds after a stop, which kept these 4 raycasts/mob firing — review-fix 2026-06-10)
-      const { getMobFloor } = useGameStore.getState();
-      if (getMobFloor && speed > 0.05) {
-        const checkIK = (mesh: THREE.Mesh | null, offsetX: number, offsetZ: number) => {
-          if (!mesh) return;
-          const cosR = Math.cos(entity.rotation);
-          const sinR = Math.sin(entity.rotation);
-          const worldX = entity.position.x + (offsetX * cosR + offsetZ * sinR);
-          const worldZ = entity.position.z + (-offsetX * sinR + offsetZ * cosR);
-          // The floor under the feet, not the column top: under a roof the legs reached for the roof (R7.1).
-          const groundY = getMobFloor(worldX, worldZ, entity.position.y - 0.5);
-          if (groundY !== null && Number.isFinite(groundY)) {
-             const targetY = groundY - entity.position.y;
-             mesh.position.y += (Math.max(-0.3, targetY + 0.3) - mesh.position.y) * 0.2;
-          }
-        };
-        checkIK(legRefs.current[0], -bodyW / 3, bodyD / 4);
-        checkIK(legRefs.current[1], bodyW / 3, bodyD / 4);
-        checkIK(legRefs.current[2], -bodyW / 3, -bodyD / 4);
-        checkIK(legRefs.current[3], bodyW / 3, -bodyD / 4);
-      }
-    } else {
-      legRefs.current.forEach((leg, i) => {
-        if (leg) leg.rotation.x = speed > 0.05 ? Math.sin(time + i) * 0.3 : 0;
-      });
-    }
   });
-
-  const featureMesh = (f: FeatureBox, i: number) => (
-    <mesh key={`feat-${i}`} castShadow receiveShadow position={f.pos} rotation={f.rot || [0, 0, 0]}>
-      <boxGeometry args={f.box} />
-      <MobToonMaterial color={featureColor(f.tone, entity.color)} />
-      {INK}
-    </mesh>
-  );
 
   return (
     // name and userData.entity: which live mob this model draws, for a tool that reads the scene.
@@ -337,78 +261,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
       <group ref={sizeRef} scale={entity.missionSize || own.size} position={[0, ((entity.missionSize || own.size) - 1) / 2, 0]}>
       <group ref={modelRef}><group ref={riseRef} position={[0, risen.current < 1 ? -(bodyH + headH + 0.4) : 0, 0]}><group {...rankStature(entity.elite)}>
         {/* A mission's own guardian is drawn by its mission's scene (missions/tower/scene.tsx). */}
-        {entity.missionBody ? null : (<>
-        {bodyModel && (<>
-          <bodyModel.Body gltf={bodyModel.gltf} motion={bodyModel.motion} entity={entity} look={own} />
-        </>)}
-        {!bodyReady && (!bodyModelUrl || failed) && (<>
-        {/* Body */}
-        <mesh castShadow receiveShadow position={[0, bodyH / 2, 0]}>
-          <boxGeometry args={[bodyW, bodyH, bodyD]} />
-          <MobToonMaterial color={entity.color} />
-          {INK}
-        </mesh>
-        {/* Head */}
-        <mesh castShadow receiveShadow position={[0, bodyH + headH / 2, bodyD / 3]}>
-          <boxGeometry args={[headW, headH, headD]} />
-          <MobToonMaterial color={tones.head} />
-          {INK}
-        </mesh>
-        {/* Eyes for hostile mobs, flush with the head: its shadow is theirs, so they are not drawn in the shadow maps */}
-        {hasHostileEyes(entity, mobConfig) && (
-          <>
-            <mesh receiveShadow position={[-0.15, bodyH + headH / 2, bodyD / 3 + headD / 2 + 0.01]}>
-              <boxGeometry args={[0.15, 0.1, 0.02]} />
-              <meshBasicMaterial color={HOSTILE_EYE} />
-            </mesh>
-            <mesh receiveShadow position={[0.15, bodyH + headH / 2, bodyD / 3 + headD / 2 + 0.01]}>
-              <boxGeometry args={[0.15, 0.1, 0.02]} />
-              <meshBasicMaterial color={HOSTILE_EYE} />
-            </mesh>
-          </>
-        )}
-        {/* Custom villager details: green eyes + protruding nose */}
-        {entity.type === 'villager' && (
-          <>
-            {/* Green eyes */}
-            <mesh receiveShadow position={[-0.15, bodyH + headH / 2 + 0.05, bodyD / 3 + headD / 2 + 0.01]}>
-              <boxGeometry args={[0.1, 0.08, 0.02]} />
-              <meshBasicMaterial name="eye" color="#00aa44" />
-            </mesh>
-            <mesh receiveShadow position={[0.15, bodyH + headH / 2 + 0.05, bodyD / 3 + headD / 2 + 0.01]}>
-              <boxGeometry args={[0.1, 0.08, 0.02]} />
-              <meshBasicMaterial name="eye" color="#00aa44" />
-            </mesh>
-            {/* Protruding nose */}
-            <mesh castShadow receiveShadow position={[0, bodyH + headH / 2 - 0.1, bodyD / 3 + headD / 2 + 0.06]}>
-              <boxGeometry args={[0.12, 0.25, 0.15]} />
-              <MobToonMaterial color="#d2b48c" />
-              {INK}
-            </mesh>
-          </>
-        )}
-        {/* Legs */}
-        {(entity.legMode ? entity.legMode !== 'spider' : entity.type !== 'spider') ? (
-          <>
-            <mesh castShadow receiveShadow ref={(el) => { legRefs.current[0] = el; }} position={[-bodyW / 3, -0.3, bodyD / 4]}><boxGeometry args={[0.25, 0.6, 0.25]} /><MobToonMaterial color={tones.leg} />{INK}</mesh>
-            <mesh castShadow receiveShadow ref={(el) => { legRefs.current[1] = el; }} position={[bodyW / 3, -0.3, bodyD / 4]}><boxGeometry args={[0.25, 0.6, 0.25]} /><MobToonMaterial color={tones.leg} />{INK}</mesh>
-            <mesh castShadow receiveShadow ref={(el) => { legRefs.current[2] = el; }} position={[-bodyW / 3, -0.3, -bodyD / 4]}><boxGeometry args={[0.25, 0.6, 0.25]} /><MobToonMaterial color={tones.leg} />{INK}</mesh>
-            <mesh castShadow receiveShadow ref={(el) => { legRefs.current[3] = el; }} position={[bodyW / 3, -0.3, -bodyD / 4]}><boxGeometry args={[0.25, 0.6, 0.25]} /><MobToonMaterial color={tones.leg} />{INK}</mesh>
-          </>
-        ) : (
-          [...Array(8)].map((_, i) => (
-            <mesh castShadow receiveShadow ref={(el) => { legRefs.current[i] = el; }} key={i} position={[
-              Math.cos((i / 8) * Math.PI * 2) * 0.8, 0, Math.sin((i / 8) * Math.PI * 2) * 0.8
-            ]} rotation={[0, 0, Math.PI / 4]}>
-              <boxGeometry args={[0.1, 0.8, 0.1]} />
-              <MobToonMaterial color={tones.leg} />
-              {INK}
-            </mesh>
-          ))
-        )}
-        {features.map(featureMesh)}
-        </>)}
-        </>)}
+        {bodyModel && !entity.missionBody && <bodyModel.Body gltf={bodyModel.gltf} motion={bodyModel.motion} entity={entity} look={own} />}
       </group></group></group>
       {!unmade && (entity.trait || entity.affix) && <group ref={wornRef} position={[0, risen.current < 1 ? -(bodyH + headH + 0.4) : 0, 0]}><TraitLook entity={entity} /></group>}
       </group>

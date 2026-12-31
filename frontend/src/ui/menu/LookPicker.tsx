@@ -1,10 +1,10 @@
-// LookPicker.tsx: the hat, the hair, and the colours of the hero's hair, skin, clothes and fire (game/looks.ts), in the bag's page beside the window they stand in:
-// a press is seen on them at once. A hat that is still to be won stands here too, and says where.
+// LookPicker.tsx: the hat, the hair, what comes up in their steps, and the colours of the hero's hair, skin, clothes and fire (game/looks.ts), in the bag's page beside the window they stand in:
+// a press is seen on them at once. A hat or a step that is still to be won stands here too, and says where.
 import { atTheEar } from '../../audio/atTheEar.ts';
 import { armourLook, HATS, inHat } from '../../game/armour.ts';
 import { wakeFace } from '../../game/faceView.ts';
 import { HEROES, useOwnHero } from '../../game/heroes.ts';
-import { chooseLook, hatsOwned, PAINTED, PARTS, STYLES, SWATCHES, useOwnLook, WARM_FIRE, type BodyPart, type Part } from '../../game/looks.ts';
+import { chooseLook, hatsOwned, PAINTED, PARTS, STEPS, stepsOwned, STYLES, SWATCHES, useOwnLook, WARM_FIRE, type BodyPart, type Part } from '../../game/looks.ts';
 import { useT, type Line } from '../../i18n/i18n.ts';
 import { leadsWorld } from '../../net/company.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
@@ -13,11 +13,12 @@ import { Heading } from './MenuPage.jsx';
 
 const HAT_PICTURES = import.meta.glob<string>('../hats/*.webp', { query: '?url', import: 'default', eager: true });
 const HAIR_PICTURES = import.meta.glob<string>('../styles/*.webp', { query: '?url', import: 'default', eager: true });
+const STEP_PICTURES = import.meta.glob<string>('../steps/*.webp', { query: '?url', import: 'default', eager: true });
 const BARE_HEAD = HATS.findIndex((h) => h.suit === '-') + 1;
-const COLOURED = PARTS.filter((p): p is BodyPart | 'fire' => p !== 'hat' && p !== 'style');
+const COLOURED = PARTS.filter((p): p is BodyPart | 'fire' => p !== 'hat' && p !== 'style' && p !== 'step');
 
 export function LookPicker() {
-  const t = useT(), look = useOwnLook((s) => s.look), missions = useGameStore((s) => s.missions), { id, cloth } = HEROES[useOwnHero((s) => s.hero)], mine = hatsOwned(leadsWorld() ? missions : undefined);
+  const t = useT(), look = useOwnLook((s) => s.look), missions = useGameStore((s) => s.missions), { id, cloth } = HEROES[useOwnHero((s) => s.hero)], mine = hatsOwned(leadsWorld() ? missions : undefined), treads = stepsOwned();
   const covered = useGameStore((s) => inHat(armourLook(s.equipment), look.hat)[0] !== '-'); // and a style would not be seen
   const pick = (part: Part, n: number) => { chooseLook(part, n); wakeFace(); atTheEar('grab', 1.1); };
   const hatName = (h: (typeof HATS)[number]) => t(`hat.${h.id}`);
@@ -48,6 +49,21 @@ export function LookPicker() {
               <img src={HAIR_PICTURES[`../styles/${s}.webp`]} alt="" draggable={false} />
             </button>
           ))}
+        </div>
+      </section>
+      <section className="menu-col" style={{ minHeight: 'auto' }}>
+        <Heading>{t('look.step')}</Heading>
+        <div className="hats" role="group" aria-label={t('look.step')}>
+          <button type="button" aria-pressed={look.step === 0} aria-label={t('step.none')} title={t('step.none')} onClick={() => pick('step', 0)}><Icon name="void" size={30} /></button>
+          {STEPS.map((s, i) => {
+            const has = treads.has(i + 1), from = 'of' in s ? t(`step.from.${s.id}`) : '', name = t(`step.${s.id}`), says = has ? name : t('step.win', { step: name, from });
+            return (
+              <button key={s.id} type="button" data-testid={`step-${s.id}`} aria-pressed={look.step === i + 1} aria-disabled={!has || undefined} aria-label={says} title={says} onClick={() => { if (has) pick('step', i + 1); else atTheEar('uiClose', 0.8); }}>
+                <img src={STEP_PICTURES[`../steps/${s.id}.webp`]} alt="" draggable={false} />
+                {!has && <small>{from}</small>}
+              </button>
+            );
+          })}
         </div>
       </section>
       {COLOURED.map((part) => {

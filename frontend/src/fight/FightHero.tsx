@@ -22,7 +22,7 @@ import { realDelta, worldDelta, worldNow } from '../game/worldClock.ts';
 import { rideNow } from '../pets/ride.ts';
 import { travelPose } from '../travel/travel.ts';
 import { FriendKite } from '../travel/FriendKite.tsx';
-import { useOwnLook } from '../game/looks.ts';
+import { swatchOf, useOwnLook } from '../game/looks.ts';
 import { makeHero, stepLoose, useHero, type Hero } from '../render/heroBody.tsx';
 import { lightHero } from '../render/heroLight.ts';
 import { drawAs } from '../render/characterInstance.ts';
@@ -326,6 +326,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     hero.stow.step(outside && fishPose.rod === 0 && HANDS.test(doing) && !STRIKES.test(rec.body.acting ?? ''), style, real);
     kite.glide += ((outside && travelPose.mode === 'glide' ? 1 : 0) - kite.glide) * (1 - Math.exp(-dt * 9));
     kite.speed = speed; kite.vy = playerFight.rises;
+    if (kite.glide > 0.02) hero.clasp(kite.glide); // both hands about the bar
     if (!faces) { w.yaw = view; w.pitch = camera.rotation.x; }
     g.updateMatrixWorld(true);
     hero.fistR.getWorldPosition(handsNow.R); hero.palm.getWorldPosition(handsNow.L); // the hand itself: what it held may be on the back
@@ -370,7 +371,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
         <Skin of={hero} geometry={seen} at={whole} shadow />
         <group ref={plates}>{worn && <ArmourWorn worn={worn} hero={hero} own />}</group>
         <Skin of={hero} geometry={armGeometry} at={arms} />
-        <FriendKite m={kite} over={EYE_M} />
+        <FriendKite m={kite} over={EYE_M} cloth={swatchOf(dyes, 'cloth') ?? colour} />
         <HeldOutside weapon={weaponNow} away={thrown} size={HELD_SIZE} right={{ bone: hero.fistR, position: [0, 0, 0] }} left={{ bone: hero.fistL, position: [0, 0, 0] }} />
         <BlockInHand fist={hero.fistR} />
       </group>

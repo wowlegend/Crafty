@@ -270,7 +270,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
       // From a roof nothing reaches who stands under its eaves, nor they the roof: down first.
       if (home && f.up < -2.5 && f.d > 5 && laneTo(b, f.at)) { drop(); go(b, f.at); await step(); continue; }
       const off = aim({ x: f.at.x, y: f.at.y + (f.boss ? 0 : 0.6), z: f.at.z }, err);
-      const stand = f.boss ? (f.up > 5 ? 8 : 2.6) : k.stand;
+      const stand = f.boss ? (f.up > 5 ? 8 : 1.8) : k.stand;
       if (ms > strafeAt) { strafe = rng() < 0.5 ? 1 : -1; strafeAt = ms + 700 + rng() * 900; if (rng() > k.roam) strafe = 0; }
       const forward = f.d > stand ? (off < 0.6 ? 1 : 0) : f.d < 1.3 ? -1 : 0;
       if (forward > 0) unstick(b); else from = null;
