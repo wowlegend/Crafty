@@ -92,7 +92,8 @@ function Grass({ map }: { map: CoverMap }) {
       const w = slots[BEND_SLOTS + i], ahead = slots[i === 0 ? 0 : BEND_SLOTS + i - 1];
       if (!(w.y < INACTIVE) || Math.hypot(w.x - ahead.x, w.z - ahead.z) > 6) w.copy(ahead);
       else w.lerp(ahead, lag);
-      w.w = 0.7 - 0.22 * i;
+      // Where they stand still it has caught them up and presses nothing more, or all four together lay a lawn round their feet.
+      w.w = (0.44 - 0.13 * i) * Math.min(1, Math.hypot(w.x - slots[0].x, w.z - slots[0].z) / 0.8);
     }
     if (stands && swardShows()) { for (const m of meshes) m.visible = false; return; }
     camera.updateMatrixWorld();
