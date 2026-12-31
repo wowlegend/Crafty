@@ -14,11 +14,14 @@ vi.mock('../../src/render/placeModels.ts', () => ({ loadPlace: async () => {
   return { near, far: new THREE.BoxGeometry(), solid: new THREE.BoxGeometry() };
 } }));
 const { mountR3F } = await import('../gates/_r3f.jsx');
+const { whenLoaded } = await import('../_support/whenLoaded.js');
 const { useGameStore } = await import('../../src/store/useGameStore.tsx');
 const { seedClimate } = await import('../../src/world/climate.ts');
 const { greatOnesFound } = await import('../../src/world/landmarkField.ts');
 const { default: LandmarkModels } = await import('../../src/render/LandmarkModels.tsx');
 const { default: Chests } = await import('../../src/drops/Chests.tsx');
+const { createShadowSchedule, shadowCasterEpoch, shadowDue, shadowWorldEpoch } = await import('../../src/render/shadowSchedule.ts');
+const { lookOver, shade, wayGone } = await import('../../src/render/shadowCasters.ts');
 
 afterEach(() => { vi.useRealTimers(); });
 
@@ -42,5 +45,38 @@ it('the landmarks and the chests come once the line is back', async () => {
   line.up = true;
   await vi.advanceTimersByTimeAsync(40_000);
   expect(await stand()).toEqual([true, 1]);
+  await r.unmount();
+}, 30_000);
+
+it('the lid of a chest that breathes, or opens, has the sun\'s shadow drawn when it can be seen in it, not at every frame', async () => {
+  line.up = true;
+  const lies = (id, x, more) => ({ id, position: [x, 51, 4], kind: 'gold', ...more });
+  useGameStore.setState({ playerPosition: { x: 0, y: 50, z: -8 }, treasureChestsList: [lies(1, 4, { bites: 'lockjaw' }), lies(2, 8)], chestsOpened: [] });
+  const r = await mountR3F(<Chests />, { webgpu: true }), { scene } = r.three();
+  await whenLoaded(() => scene.getObjectByName('chests').getObjectsByProperty('type', 'Mesh').length > 5, () => r.step(1));
+  Object.assign(shade, { ends: [40] }); // a phone's one map: eighty metres in 512 texels, of which it shows a third
+  const aim = { dir: { x: 0, y: 1, z: 0 }, centre: { x: 0, y: 50, z: 0 } }, sun = createShadowSchedule();
+  let now = 0;
+  const drawn = async (seconds) => {
+    let n = 0;
+    for (let i = 0; i < seconds * 60; i++) {
+      await r.step(1);
+      scene.updateMatrixWorld(true);
+      const seen = [];
+      scene.traverseVisible((o) => { seen.push(o); });
+      lookOver(seen);
+      now += 1000 / 60;
+      if (shadowDue(sun, { now, aim, worldEpoch: shadowWorldEpoch(), casterEpoch: shadowCasterEpoch(), way: wayGone[0], step: 80 / 512 / 3 })) n += 1;
+    }
+    return n;
+  };
+  await drawn(1);
+  const breathes = await drawn(9.2);
+  expect(breathes).toBeGreaterThan(4);
+  expect(breathes, 'two breaths').toBeLessThan(60);
+  useGameStore.setState({ treasureChestsList: [], chestsOpened: [lies(2, 8)] });
+  const opens = await drawn(1);
+  expect(opens).toBeGreaterThan(4);
+  expect(opens).toBeLessThan(31);
   await r.unmount();
 }, 30_000);

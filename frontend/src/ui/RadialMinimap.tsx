@@ -20,6 +20,7 @@ import { GLYPHS } from './primitives/glyphs.ts';
 import { useT } from '../i18n/i18n.ts';
 import { UI, GOLD } from '../theme/tokens.ts';
 import { GameMethods } from '../GameMethods.ts';
+import { setActive } from '../input/inputState.ts';
 import { isTouchDevice } from '../input/touchDevice.ts';
 import { onTap } from '../input/touchTap.ts';
 import { mates } from '../net/players.ts';
@@ -199,7 +200,7 @@ export const RadialMinimap = React.memo(() => {
   return (
     <div data-testid="radial-minimap" className="minimap">
       <canvas ref={canvasRef} width={SIZE} height={SIZE} />
-      {touch && <button type="button" data-touch-btn data-testid="map-open" className="minimap-open" aria-label={t('panel.tab.map')} {...onTap(() => useGameStore.getState().setShowLandMap(true))} />}
+      {touch && <button type="button" data-touch-btn data-testid="map-open" className="minimap-open" aria-label={t('panel.tab.map')} {...onTap(() => { useGameStore.getState().setShowLandMap(true); setActive(false); })} />}
       <DayRim />
     </div>
   );

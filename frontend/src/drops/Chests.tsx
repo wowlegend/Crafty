@@ -52,7 +52,6 @@ function Chest({ chest, opened, shape, paint }: { chest: TreasureChest; opened: 
     s.open = Math.max(0, s.open) + d;
     if (was > STILL_S || !lid.current) return;
     lid.current.rotation.x = lidAt(s.open);
-    markShadowWorldChanged();
   });
   return (
     <group position={[...at]} rotation={[0, turn, 0]}>
@@ -94,7 +93,7 @@ function Sleeper({ chest, shape, wood }: { chest: TreasureChest; shape: ChestSha
     const dt = worldDelta(frame), seen = chestsSeen.get(chest.id), { playerPosition: p, playSpatialSound } = useGameStore.getState();
     if (seen) seen.age += dt;
     if (!lid.current || dt <= 0) return;
-    const far = Math.hypot(p.x - x, p.z - z), breath = Math.floor(s.t / BREATH_S), u = (s.t % BREATH_S) / BREATH_S, was = s.jaw;
+    const far = Math.hypot(p.x - x, p.z - z), breath = Math.floor(s.t / BREATH_S), u = (s.t % BREATH_S) / BREATH_S;
     if (far > STILL_M || s.jaw > 0.01) s.t += dt;
     if (breath !== s.snored) { s.snored = breath; if (far < HEARD_M && far > STILL_M) playSpatialSound?.('chestSnore', [x, y + 0.5, z], 1, HEARD_M); }
     const open = u < 0.25 ? Math.sin((u / 0.25) * Math.PI * 0.5) : u < 0.6 ? Math.cos(((u - 0.25) / 0.35) * Math.PI * 0.5) : 0;
@@ -104,7 +103,6 @@ function Sleeper({ chest, shape, wood }: { chest: TreasureChest; shape: ChestSha
     const k = Math.min(1, s.jaw / 0.2);
     for (const m of teeth.current) if (m) { m.visible = k > 0.05; m.scale.y = Math.max(0.01, k); m.position.y = HINGE.y * (1 - k); }
     for (const e of eyes.current) if (e) { e.visible = breath % 3 === 2 && k > 0.2; e.scale.y = Math.max(0.05, k); e.rotation.y = Math.sin(s.t * 2) * 0.5; }
-    if (Math.abs(was - s.jaw) > 0.002 && far < 40) markShadowWorldChanged();
   });
   return (
     <group position={[...at]} rotation={[0, turn, 0]}>
@@ -139,7 +137,7 @@ export default function Chests() {
     return () => { live = false; paint.dispose(); };
   }, [paint]);
   const all = [...shut.map((chest) => ({ chest, opened: false })), ...open.map((chest) => ({ chest, opened: true }))].sort((a, b) => a.chest.id - b.chest.id);
-  // A chest is none of the casters Atmosphere watches, so the sun's map is drawn anew when one comes or goes.
+  // The sun's map is drawn anew at once when one comes or goes. That a lid moves, it sees by itself (render/shadowCasters.ts).
   const key = all.map((c) => c.chest.id).join('|');
   useLayoutEffect(() => {
     markShadowWorldChanged();

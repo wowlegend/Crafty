@@ -101,7 +101,7 @@ export function villageWalls(ground: Ground, top: number) {
 export function villageSolids(world: RAPIER.World, rapier: typeof RAPIER, { tower, roofs }: { tower: THREE.BufferGeometry | null; roofs: THREE.BufferGeometry | null }, ground: Ground, top: number) {
   const at: Triple = [WATCHTOWER.x, WATCHTOWER.y, WATCHTOWER.z];
   const out = villageWalls(ground, top).map((w) => ({ in: (p: Point) => inWall(w, p), make: () => wallCollider(world, rapier, w) }));
-  if (tower) out.push({ in: (p) => bodyInStone(tower, at, 0, p), make: () => modelCollider(world, rapier, tower, at, 0, true) });
+  if (tower) out.push({ in: (p) => bodyInStone(tower, at, 0, p), make: () => modelCollider(world, rapier, tower, at, 0, 'wood') });
   if (roofs) out.push({ in: () => false, make: () => roofCollider(world, rapier, roofs) });
   return out;
 }

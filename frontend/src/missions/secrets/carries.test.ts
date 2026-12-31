@@ -8,7 +8,7 @@ vi.mock('../../net/players.ts', async (load) => ({ ...await load<object>(), me: 
 import { mount, riding } from '../../pets/ride.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
 import { liveGear } from '../../travel/gear.ts';
-import { getClimateSeed, seedClimate, surfaceBlockAt } from '../../world/climate.ts';
+import { climateNoise, getClimateSeed, seedClimate, surfaceBlockAt, surfaceBlockUnderfoot } from '../../world/climate.ts';
 import { clears } from './bowWay.ts';
 import { makeSecrets } from './secrets.ts';
 import { SEA_LEVEL } from '../../world/oceanProfile.ts';
@@ -17,7 +17,6 @@ import { openWaterHere } from '../../world/openWater.ts';
 import { fromGrotto, grottoIn, PEARL_AT } from '../../world/grottos.ts';
 import { wreckIn } from '../../world/wrecks.ts';
 import { chestOf } from '../../world/wreckHere.ts';
-import { surfaceBlockUnderfoot } from '../../world/climate.ts';
 
 const s = makeSecrets({ getState: useGameStore.getState, setState: useGameStore.setState as never, now: () => clock, mobs: () => [], remove: () => {} });
 
@@ -77,7 +76,7 @@ it('the chest of a sunken ship is opened once, and her air lifts whoever opened 
   useGameStore.setState({ isAlive: true, travelGear: {} });
   const purse = () => useGameStore.getState().coins, tick = (n: number) => { while (n-- > 0) { clock += 250; s.tick(); } };
   let w = null;
-  for (let i = -4; i < 4 && !w; i++) for (let j = -4; j < 4 && !w; j++) w = wreckIn(i, j, surfaceBlockUnderfoot);
+  for (let i = -4; i < 4 && !w; i++) for (let j = -4; j < 4 && !w; j++) w = wreckIn(i, j, climateNoise());
   const c = chestOf(w!), had = purse();
   Object.assign(at, { x: w!.x + 60, y: SEA_LEVEL, z: w!.z }); tick(20);
   expect([s.deeps.near()?.key, s.offer(), s.use()]).toEqual([w!.key, null, false]);
@@ -103,7 +102,7 @@ it('the pearl of a blue grotto is taken once, from the shore in it, and its pool
   useGameStore.setState({ isAlive: true, travelGear: {} });
   const purse = () => useGameStore.getState().coins, tick = (n: number) => { while (n-- > 0) { clock += 250; s.tick(); } };
   let g = null;
-  for (let i = -4; i < 4 && !g; i++) for (let j = -4; j < 4 && !g; j++) g = grottoIn(i, j, surfaceBlockUnderfoot);
+  for (let i = -4; i < 4 && !g; i++) for (let j = -4; j < 4 && !g; j++) g = grottoIn(i, j, surfaceBlockUnderfoot, climateNoise());
   const to = (x: number, y: number, z: number) => Object.assign(at, fromGrotto(g!, { x, y, z })), had = purse();
   to(40, 1, 0); tick(20);
   expect([s.grotto.near()?.key, s.offer(), s.use()]).toEqual([g!.key, null, false]);

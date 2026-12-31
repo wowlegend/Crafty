@@ -3,7 +3,7 @@
 // were lost. It stays over the floor they stand on, which does not open; and behind a beast it does the same as behind the hero.
 import RAPIER from '@dimforge/rapier3d-compat';
 import type { RootState } from '@react-three/fiber';
-import { Mesh, MeshBasicMaterial, PerspectiveCamera, Quaternion, Raycaster, Vector3 } from 'three';
+import { DoubleSide, Mesh, MeshBasicMaterial, PerspectiveCamera, Quaternion, Raycaster, Vector3 } from 'three';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.ts';
 import { fightLook, skipFight, unseeFight } from '../../src/fight/fightView.ts';
@@ -21,7 +21,9 @@ import { villageSolids } from '../../src/render/villageGeometry.ts';
 import { useGameStore } from '../../src/store/useGameStore.tsx';
 import { grownColliders } from '../../src/world/chop.ts';
 import { WATCHTOWER } from '../../src/world/hubLayout.ts';
-import { wallCollider } from '../../src/world/structureColliders.ts';
+import { modelCollider, wallCollider } from '../../src/world/structureColliders.ts';
+import { geometryOf } from '../../src/render/hotspringLook.ts';
+import { pools, stoneOf, WADE_M } from '../../src/world/hotspring.ts';
 import { KITS } from './kits.ts';
 
 const DT = 1 / 30, SPIN_S = 5;
@@ -121,6 +123,27 @@ describe('the lens behind the hero', () => {
       leave();
     }
   });
+});
+
+// Its terraces are hollow shells: from among them one saw slabs hanging in the air, and through the whole hill.
+it('the lens stays out of a warm spring\'s hill, whichever pool they stand in', () => {
+  const stone = geometryOf(stoneOf(2)), shown = new Mesh(geometryOf(stoneOf(0)), new MeshBasicMaterial({ side: DoubleSide })), ray = new Raycaster();
+  modelCollider(world, RAPIER, stone, [0, PAD_TOP, 0], 0, 'hill');
+  shown.position.y = PAD_TOP;
+  shown.updateMatrixWorld();
+  world.step();
+  const hidden: string[] = [];
+  for (const [i, pool] of pools().entries()) if (i % 12 === 5 && pool.wide > 1.2) for (const round of [0, 1.57, 3.14, 4.71]) {
+    camera.rotation.set(-0.15, round, 0);
+    const soles = PAD_TOP + pool.y - WADE_M, { turn, leave } = stand(pool.x, soles, pool.z), chest = new Vector3(pool.x, soles + MIDDLE + 0.2, pool.z);
+    for (let t = 0; t < 1.2; t += DT) turn();
+    const way = camera.position.clone().sub(chest);
+    ray.set(chest, way.clone().normalize());
+    ray.far = way.length();
+    if (ray.intersectObject(shown).length) hidden.push(`${i} from ${round}`);
+    leave();
+  }
+  expect(hidden).toEqual([]);
 });
 
 describe('the lens behind a beast', () => {

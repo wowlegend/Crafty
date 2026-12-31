@@ -456,8 +456,9 @@ export function createSiegeDirector(deps: SiegeDeps) {
     lose(dark = false) {
       if (!plan || !getState().siege) return;
       release();
+      if (dark && deps.lightNear?.()) { writeSiege({ broken: true, dark }); return; }
       writeSiege({ broken: true });
-      if (dark && deps.lightNear?.()) darkUntil = now() + DARK_MS; else getState().startDawnRush?.();
+      getState().startDawnRush?.();
     },
   });
 
@@ -482,7 +483,10 @@ export function createSiegeDirector(deps: SiegeDeps) {
         if (isDay || siege.night !== nightCount) setState({ siege: null });
         else begin(siege.night, siege);
       }
-      if (darkUntil !== null && (isDay || getState().hearthFlame > 0 || now() > darkUntil)) { darkUntil = null; getState().startDawnRush?.(); }
+      if (siege?.dark) {
+        darkUntil ??= now() + DARK_MS; // after a reload the whole of it again: the light that was in somebody's hand is not there any more
+        if (isDay || getState().hearthFlame > 0 || now() > darkUntil) { darkUntil = null; writeSiege({ dark: undefined }); getState().startDawnRush?.(); }
+      }
       if (!plan || !pace) return;
       const s = getState();
       if (!s.siege || s.siege.night !== plan.night || s.isDay) {

@@ -218,7 +218,7 @@ export default function LandmarkModels() {
         const at: Triple = [m.x, m.y, m.z];
         // A save, or a friend's call, can stand a player inside the stone: it closes once they are out. One who stood on it is held until it is there.
         if (!resumeSpawn?.stood && bodyInStone(parts.solid, at, m.yaw, me())) state.stale = true;
-        else state.walls.set(m.key, modelCollider(world, rapier, parts.solid, at, m.yaw));
+        else state.walls.set(m.key, modelCollider(world, rapier, parts.solid, at, m.yaw, m.kind === 'hotspring' ? 'hill' : 'stone'));
       } else if (!near && wall) {
         if (world.getCollider(wall.handle)) world.removeCollider(wall, false);
         state.walls.delete(m.key);
