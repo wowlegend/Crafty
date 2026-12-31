@@ -40,8 +40,8 @@ export function makeWheelStepper() {
   };
 }
 
-/** The slot `step` on from `index` in a bar of `size`. A block chosen from the bag that is not on the belt (-1) comes back to its first. */
+/** The slot `step` on from `index` in a bar of `size`. A block chosen from the bag that has no slot of its own (-1: snow, leaves) stands in the last one
+ *  (ui/hud/Belt.tsx), and the wheel goes on from there. */
 export function nextHotbarSlot(index: number, step: number, size: number) {
-  if (index < 0) return 0;
-  return (index + step + size) % size;
+  return ((index < 0 ? size - 1 : index) + step + size) % size;
 }

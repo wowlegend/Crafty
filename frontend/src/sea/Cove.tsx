@@ -143,7 +143,7 @@ export function Cove() {
   return (
     <>
       <Palms spots={palms} />
-      {near && <group position={[sea.x, 0, sea.z]} rotation={[0, sea.yaw, 0]}><Dock soon={near === 'close'} /></group>}
+      {near && <group name="dock" position={[sea.x, 0, sea.z]} rotation={[0, sea.yaw, 0]}><Dock soon={near === 'close'} /></group>}
     </>
   );
 }

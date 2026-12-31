@@ -58,6 +58,19 @@ it('it is told as soon as the other saves, and not by its own save or by anythin
   b.off();
 });
 
+it('deleted in the other by the player, the world does not come back, and the tab that plays it is told at once; only gone from the list, it is saved again', async () => {
+  const { deleteWorld, deleteWorldByHand } = await import('../../src/game/worldSaves.ts');
+  const a = await openTab();
+  a.play(5);
+  deleteWorld(WORLD); // as a world is dropped that nobody had played in yet
+  expect([a.play(5), coins()]).toEqual([null, 110]);
+  deleteWorldByHand(WORLD);
+  tell();
+  expect(a.g().slotConflict).toEqual({ id: WORLD, deleted: true });
+  expect([a.play(5), listed(), onDisk(WORLD)]).toEqual([{ id: WORLD, deleted: true }, [], null]);
+  a.off();
+});
+
 describe('the page', () => {
   it('says so, over the title\'s Continue and with no Resume in the way, and its Reload opens the newer save', async () => {
     const g = await open();

@@ -12,7 +12,7 @@ import { loadTerrainWorker, sendToWorker, workerVerbIo } from '../../../tests/_s
 beforeAll(async () => { await loadTerrainWorker(); sendToWorker('init', { ground: 'smooth' }); });
 
 // The worker's own ground round each cave, trees on the hill and all: a guard that leaves its hall cannot be beaten.
-it.each([0, 1, 2])('thrown against its walls all through a fight, the guard of cave %i stays in its hall', (i) => {
+it.each([0, 1, 2])('pacing its hall and thrown against its walls, the guard of cave %i stays in it', (i) => {
   const c = homeCaves(climateNoise())[i], post = postOf(c), index = createGroundIndex(), { post: ask, received } = workerVerbIo({ onBroken: () => {} });
   for (let cx = chunkOf(c.x0) - 1; cx <= chunkOf(c.x1) + 1; cx++) for (let cz = chunkOf(c.z0) - 1; cz <= chunkOf(c.z1) + 1; cz++) ask({ type: 'generate', payload: { cx, cz } });
   for (const { type, payload } of received) if (type === 'chunk_mesh') index.setChunk(payload.cx, payload.cz, payload);
@@ -20,18 +20,21 @@ it.each([0, 1, 2])('thrown against its walls all through a fight, the guard of c
   const random = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
   const lost: string[] = [];
   let furthest = 0;
-  for (let fight = 0; fight < 200; fight++) {
-    const e = { type: 'oreheart', position: { x: post.x, y: post.y + 0.5, z: post.z } } as Mob, p = e.position, way = random() * Math.PI * 2;
-    for (let blow = 0; blow < 25; blow++) {
-      const was = { ...p }, a = way + (random() - 0.5) * 2, far = 0.2 + random() * 1.4;
-      shoveAgainstWalls(p, p.x + Math.cos(a) * far, p.z + Math.sin(a) * far, index.floorAt);
+  for (let fight = 0; fight < 300; fight++) {
+    const e = { type: 'oreheart', position: { x: post.x, y: post.y + 0.5, z: post.z } } as Mob, p = e.position;
+    let way = random() * Math.PI * 2;
+    for (let step = 0; step < 300; step++) {
+      if (random() < 0.05) way = random() * Math.PI * 2;
+      const was = { ...p }, blow = random() < 0.05, a = way + random() - 0.5, far = blow ? 0.2 + random() * 1.4 : 0.05 + random() * 0.2;
+      if (blow) shoveAgainstWalls(p, p.x + Math.cos(a) * far, p.z + Math.sin(a) * far, index.floorAt);
+      else Object.assign(p, { x: p.x + Math.cos(a) * far, z: p.z + Math.sin(a) * far });
       snapMob(e, index.floorAt, index.topAt, 1);
       furthest = Math.max(furthest, Math.hypot(p.x - post.x, p.z - post.z));
       if (Math.abs(p.y - was.y) > 4) { lost.push(`from ${was.x.toFixed(1)}, ${was.y.toFixed(1)}, ${was.z.toFixed(1)} to ${p.y.toFixed(1)}`); break; }
     }
   }
-  expect(lost.slice(0, 5), `${lost.length} of 200 fights`).toEqual([]);
-  expect(furthest, 'SETUP: it was thrown as far as the walls').toBeGreaterThan(6);
+  expect(lost.slice(0, 5), `${lost.length} of 300 fights`).toEqual([]);
+  expect(furthest, 'SETUP: it went as far as the walls').toBeGreaterThan(6);
 });
 
 // Cave 0's own rock at 89.447, 15.491: two of its triangles met over that point, one of them steep, and were read 0.2 mm apart and in the wrong order.

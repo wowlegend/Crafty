@@ -11,13 +11,16 @@ import { liveGear } from '../../travel/gear.ts';
 import { getClimateSeed, seedClimate, surfaceBlockAt } from '../../world/climate.ts';
 import { clears } from './bowWay.ts';
 import { makeSecrets } from './secrets.ts';
+import { SEA_LEVEL } from '../../world/oceanProfile.ts';
+import { falls, torrentIn } from '../../world/torrents.ts';
+
+const s = makeSecrets({ getState: useGameStore.getState, setState: useGameStore.setState as never, now: () => clock, mobs: () => [], remove: () => {} });
 
 it('takes a rider off the pup, nobody out of a cave, and pays once', () => {
   seedClimate(12345);
   let day = 0;
   while (clears(getClimateSeed(), day) === null) day++;
   const noon = () => useGameStore.setState({ gameTime: (day + clears(getClimateSeed(), day)! + 0.2) * 1200, isAlive: true }), purse = () => useGameStore.getState().coins;
-  const s = makeSecrets({ getState: useGameStore.getState, setState: useGameStore.setState as never, now: () => clock, mobs: () => [], remove: () => {} });
   const wait = (n: number) => { while (n-- > 0) { clock += 250; s.tick(); } };
   const along = (on: () => boolean) => { for (let n = 1; on() && n < 6000; n++) { const v = s.carry(at); if (v) { at.x += v.x / 60; at.y += v.y / 60; at.z += v.z / 60; } clock += 1000 / 60; if (n % 15 === 0) s.tick(); } };
   const open = () => { useGameStore.setState({ travelGear: liveGear(JSON.parse(JSON.stringify(useGameStore.getState().travelGear))) }); noon(); s.reset(); clock += 60000; wait(400); };
@@ -37,4 +40,29 @@ it('takes a rider off the pup, nobody out of a cave, and pays once', () => {
   expect([purse() > paid, s.gyre.has(g)]).toEqual([true, false]);
   open();
   expect(s.gyre.has(s.gyre.near().find((q) => q.key === g.key)!)).toBe(false);
+});
+
+it('the carp take up nobody in a beast\'s shape, let go of whoever falls, and a waterfall pays once', () => {
+  const land = (x: number, z: number) => { const d = Math.hypot(x - 200, z - 200); return d < 60 ? 118 - d * 0.12 : Math.max(SEA_LEVEL - 6, 111 - (d - 60) * 2.6); };
+  falls.set('0_0', torrentIn(0, 0, land, 5)!);
+  useGameStore.setState({ isAlive: true, travelGear: {} });
+  const purse = () => useGameStore.getState().coins;
+  const tick = (n: number) => { while (n-- > 0) { clock += 250; s.tick(); } };
+  const foot = () => { const [g] = s.carp.near(); return { x: g.foot.x + g.out.x * 3, y: SEA_LEVEL, z: g.foot.z + g.out.z * 3 }; };
+  const up = () => { Object.assign(at, foot()); tick(1); for (let i = 0; s.carp.leaping() && i < 900; i++) { const v = s.carry(at); if (v) { at.x += v.x / 60; at.y += v.y / 60; at.z += v.z / 60; } clock += 1000 / 60; } };
+  Object.assign(at, { x: 200, y: 60, z: 200 }); tick(1);
+  Object.assign(at, foot()); useGameStore.setState({ beastFormActive: true }); tick(1);
+  expect(s.carp.leaping()).toBeNull();
+  useGameStore.setState({ beastFormActive: false }); tick(1);
+  expect(s.carp.leaping()).not.toBeNull();
+  const had = purse();
+  Object.assign(at, { x: 0, z: 0 }); tick(60); s.carry(at); // they fell on the way up, and rose at the Hearth
+  expect([s.carp.leaping(), purse()]).toEqual([null, had]);
+  tick(60); up();
+  const paid = purse();
+  expect(paid).toBeGreaterThan(had);
+  useGameStore.setState({ travelGear: liveGear(JSON.parse(JSON.stringify(useGameStore.getState().travelGear))) });
+  s.reset(); tick(120); up();
+  expect(purse()).toBe(paid);
+  falls.clear();
 });

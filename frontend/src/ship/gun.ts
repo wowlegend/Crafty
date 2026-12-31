@@ -2,6 +2,7 @@
 // each frame. Where a ball lands is told to whoever asked (onBlast), beside the mobs it hurts.
 import * as THREE from 'three';
 import { GameMethods } from '../GameMethods';
+import { useGameStore } from '../store/useGameStore.tsx';
 import { canPlayerDamage } from '../combat/targeting.ts';
 import { mobsQuery } from '../ecs/world.js';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
@@ -38,6 +39,11 @@ export const gun = {
   /** Shots landed, newest last, for what draws them (Shots.tsx), which empties it. */
   landed: [] as { x: number; y: number; z: number; water: boolean }[],
 };
+/** A ball is down, a friend's or one's own: whoever draws it is told, and the sea thrown up, or the ground struck, is heard. */
+export function comesDown({ x, y, z }: Vec, water: boolean) {
+  gun.landed.push({ x, y, z, water });
+  useGameStore.getState().playSpatialSound?.(water ? 'splash' : 'slam', [x, y + 1.5, z], water ? 0.6 : 0.7, 90); // out of the ground it has struck, which would dull it
+}
 let rest = 0;
 const STRIDE_M = 1.5;
 let ship: { hull(): Readonly<{ x: number; y: number; z: number; yaw: number }>; onShip(p: Vec, out: THREE.Vector3): THREE.Vector3 };
@@ -147,7 +153,7 @@ function struck(p: Vec) {
 function land(b: Ball, water: boolean) {
   b.on = false;
   const at = { x: b.at.x, y: b.at.y, z: b.at.z };
-  gun.landed.push({ ...at, water });
+  comesDown(at, water);
   const leader = b.told ? players().find((p) => p.id === 0) : null;
   for (const e of [...(mobsQuery.entities as Iterable<{ id: unknown; position: Vec; health: number; isAlly?: boolean; remote?: boolean; mission?: unknown }>)]) {
     if (!(e.health > 0) || e.isAlly) continue;

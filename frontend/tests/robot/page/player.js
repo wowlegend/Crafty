@@ -3,7 +3,10 @@
 // run stops at the first thing a player could not get past, and names it.
 import { S, body, eye, eyes, far, foes, mobs, openPanel, state, villager } from './see.js';
 import { isHostile } from '../../../src/combat/targeting.js';
+import { MAX_FRAME_STEP_SEC } from '../../../src/game/frameStep.ts';
+import { BASE_MOVE_SPEED } from '../../../src/game/locomotion.ts';
 import { byId } from './hands.js';
+import { roadWay } from './road.js';
 import { villageWay } from './village.js';
 
 export const STEP_MS = 33;
@@ -42,6 +45,9 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   /** A fault that has its owner and not yet its fix: said at every run, and red for nobody. The fix turns it into a `fail`. */
   const known = (what) => { log(`KNOWN ${what}`); };
   let stopAt = Infinity; // real time: a leg that takes this long is stuck
+  /** While `act` runs, the page's seconds last `times` as long as ours, or longer: for a film, and for what comes over the line, which keep to ours. */
+  let pace = null;
+  async function paced(times, act) { pace = { real: clock.realNow(), game: performance.now(), times }; try { return await act(); } finally { pace = null; } }
   let last = null, wasAlive = true;
   const crumbs = []; // the way that was walked, for whoever has to go back by it
 
@@ -98,6 +104,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   async function step(n = 1) {
     for (let i = 0; i < n; i++) {
       await clock.step(STEP_MS);
+      while (pace && clock.realNow() - pace.real < (performance.now() - pace.game) * pace.times) await clock.breathe();
       if (S().missionShot && alone && !filming) { filming = true; try { await film(); } finally { filming = false; } }
       tally.steps += 1;
       if (tally.steps % 15 === 0) walled();
@@ -105,9 +112,9 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
       const p = body();
       // Land is meshed on real time in a worker: the ground round the player is waited for, as a slow clock would.
       if (p) {
-        const until = clock.realNow() + 8000;
+        const until = clock.realNow() + 30_000;
         while (clock.landWanted(chunk(p.x), chunk(p.z), 2) && clock.realNow() < until) await clock.breathe();
-        if (clock.realNow() >= until) log(`land asked for and not come in 8 s: ${clock.landLost().slice(0, 12).join(' ')}, standing in chunk ${chunk(p.x)}_${chunk(p.z)}`);
+        if (clock.realNow() >= until) fail(`land asked for and not come in 30 s: ${clock.landLost().slice(0, 12).join(' ')}, standing in chunk ${chunk(p.x)}_${chunk(p.z)}`);
         if (last) { const d = far(p, last); if (d < 3) tally.metres += d; else crumbs.length = 0; }
         if (!crumbs.length || far(p, crumbs.at(-1)) > 0.8) { crumbs.push({ x: p.x, z: p.z }); if (crumbs.length > 60) crumbs.shift(); }
         last = { x: p.x, z: p.z };
@@ -190,8 +197,8 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
         const turn = (0.8 + 0.3 * Math.floor(detours / 2)) * (detours % 2 ? -1 : 1), long = 12 + 6 * detours, a = Math.atan2(g.z - b.z, g.x - b.x) + turn;
         via = { x: b.x + Math.cos(a) * long, z: b.z + Math.sin(a) * long }; viaUntil = now() + 1500 + long * 250; detours += 1;
       }
-      if (!via && look-- <= 0) { // where to go between the houses, looked at three times a second
-        const next = villageWay(b, g);
+      if (!via && look-- <= 0) { // where to go between the houses, and round a lake, looked at three times a second
+        const road = y === null ? roadWay(b, g, S().worldSeed) : null, next = villageWay(b, road ?? g) ?? road;
         if (next && (!way || far(next, way) > 0.8 || far(b, next) < left - 0.4)) { stallAt = bestAt = now(); left = far(b, next); }
         way = next; look = 10;
       }
@@ -388,8 +395,8 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   async function away(name, minutes = 20) {
     const running = !openPanel().length && S().shipState !== 'wheel' && S().isAlive;
     if (running) { hands.move({ f: 1 }); await seconds(0.3); }
-    const near = () => new Map(foes(30, 12).filter((f) => !f.boss).map((f) => [f.e.id ?? f.e, { ...f.at, health: f.e.health }]));
-    const keep = () => ({ at: body(), health: S().health ?? S().playerHealth, hour: S().gameTime, alive: S().isAlive, near: near(), coins: S().coins + window.__craftyEyes.lying().coins }); // those that lie about are theirs (src/ecs/lying.ts)
+    const near = foes(30, 12).filter((f) => !f.boss && f.e.health > 0).map(({ e }) => ({ e, x: e.position.x, z: e.position.z }));
+    const keep = () => ({ at: body(), now: eyes().now(), health: S().health ?? S().playerHealth, hour: S().gameTime, alive: S().isAlive, coins: S().coins + window.__craftyEyes.lying().coins }); // those that lie about are theirs (src/ecs/lying.ts)
     const was = keep();
     sight('hidden');
     window.dispatchEvent(new Event('blur'));
@@ -405,15 +412,21 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
     window.dispatchEvent(new Event('focus'));
     await step(2);
     const is = keep(), faults = [];
+    // The first frame after a stall is a quarter of a second at most, and only that much of a fight goes on: a roll or a shove, a leap, a blow already on its way.
+    if (is.now - was.now > 5000) faults.push(`the world went on by ${((is.now - was.now) / 1000).toFixed(0)} s`);
     const moved = far(was.at, is.at);
-    if (moved > 1.5) faults.push(`the hero is ${moved.toFixed(1)} m from where they were left`);
+    if (moved > (near.length ? BASE_MOVE_SPEED * MAX_FRAME_STEP_SEC : 1.5)) faults.push(`the hero is ${moved.toFixed(1)} m from where they were left`);
     if (!is.alive) faults.push('the hero died');
     else if (is.health < was.health - S().maxHealth / 4) faults.push(`${was.health.toFixed(0)} health became ${is.health.toFixed(0)}`); // more than the one blow that was on its way
     if (Math.abs(is.hour - was.hour) > 15) faults.push(`the day went on from ${was.hour.toFixed(0)} to ${is.hour.toFixed(0)}`);
-    const gone = [...was.near].filter(([k, v]) => v.health > 0 && !is.near.has(k)), ran = [...was.near].filter(([k, v]) => is.near.has(k) && far(is.near.get(k), v) > 5); // a leap that was in the air lands
-    if (gone.length) faults.push(`${gone.length} of the ${was.near.size} monsters near are gone`);
-    if (ran.length) faults.push(`${ran.length} monsters moved on by up to ${Math.max(...ran.map(([k, v]) => far(is.near.get(k), v))).toFixed(1)} m`);
+    // Whoever was felled in that moment is no fault; whoever is not there any more and still had health is.
+    const here = new Set(mobs()), stand = near.filter(({ e }) => e.health > 0 && !e.dyingUntil), gone = stand.filter(({ e }) => !here.has(e)), ran = stand.filter((f) => here.has(f.e) && far(f.e.position, f) > 7);
+    if (gone.length) faults.push(`${gone.length} of the ${near.length} monsters near are gone`);
+    if (ran.length) faults.push(`${ran.length} monsters moved on by up to ${Math.max(...ran.map((f) => far(f.e.position, f))).toFixed(1)} m`);
+    // The last save of play is there anyhow, up to five seconds old: this one has them where they stand (src/game/autosave.ts flush).
+    const kept = save?.player_data?.position, late = kept ? far(kept, was.at) : 0;
     if (!save) faults.push('nothing was saved as the page went out of sight');
+    else if (late > 1.5) faults.push(`nothing was saved as the page went out of sight: the save has them ${late.toFixed(1)} m from where they stood`);
     else if ((save.progression?.coins ?? was.coins) !== was.coins) faults.push(`the save made as the page went out of sight has ${save.progression.coins} coins, and the game had ${was.coins}`);
     if (openPanel().length) await close(); else await play(); // a computer's mouse was let go, and the game stands at its menu
     if (running) {
@@ -427,7 +440,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   const picture = async (name) => { await window.__robotPicture?.(name); };
 
   return {
-    turn, away, picture,
+    turn, away, picture, paced,
     hands, tally, said, log, fail, known, step, seconds, until, now, aim, face, walk, fight, rise, hit, heavy, shoot, dig, put, talk, press, talkTo, play, close, show, tap, still,
     limit: (ms) => { stopAt = clock.realNow() + ms; }, byHand: () => { alone = false; },
   };

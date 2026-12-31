@@ -3,12 +3,12 @@
 import { restVoices, wakeVoices } from '../audio/SoundManager.tsx';
 import type { VoiceName } from '../audio/voiceNames.ts';
 
-/** What is played away from its own mission too, by the pup, a power, a weapon, a mend, a ring, a tree, the giant or the map in the
- *  hand: made with the rest of the game's. A voice at rest that is asked for is heard all the same, but the page makes it, and that
+/** What is played away from its own mission too, by the pup, a power, a weapon, a mend, a ring, a tree, the giant, the map in the
+ *  hand or a place that calls from afar: made with the rest of the game's. A voice at rest that is asked for is heard all the same, but the page makes it, and that
  *  holds a frame. */
 const ANYWHERE: ReadonlySet<string> = new Set<VoiceName>([
   'stormHowl', 'pupYip', 'pupGrew', 'sunFlash', 'riftRise', 'glassRing', 'stoneRoll', 'stoneLand', 'mapPiece', 'parchment', 'owlCall', 'tinWhistle',
-  'tideBell', 'greatBell', 'toll', 'clang', 'crustCrack',
+  'tideBell', 'greatBell', 'toll', 'clang', 'crustCrack', 'towerCalls',
 ]);
 /** So far ahead of where a place wakes its voices are asked for, some seconds' run; and so much further off they are let go. */
 const AHEAD_M = 40, LEAVE_M = 60;

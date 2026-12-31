@@ -68,7 +68,8 @@ export const maps = {
     // Round her at fifty metres, off the reef, never slowing, and a ball whenever one is ready.
     const reef = w.isle('reef');
     await sea.board();
-    await sea.sail(() => ({ x: reef.x + 105, z: reef.z + 85 }), { within: 30, what: 'the reef' });
+    const c = Math.cos(site.yaw), n = Math.sin(site.yaw); // the sea lies turned another way in another land
+    await sea.sail(() => ({ x: reef.x + 105 * c + 85 * n, z: reef.z - 105 * n + 85 * c }), { within: 30, what: 'the reef' });
     const g = run().ghost;
     let shot = 0, balls = 0;
     for (let t = 0; t < 420 && rec().ghost < BLOWS; t += 0.033) {

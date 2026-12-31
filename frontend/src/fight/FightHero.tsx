@@ -1,7 +1,7 @@
 // FightHero.tsx: the player's own body: seen whole from behind the shoulder, whatever it does, and through its own eyes as the two arms that hold
 // the weapon in a fight. It poses the body, draws what a blow leaves in the air, and sounds it.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { createPortal, useFrame } from '@react-three/fiber';
 import type { RapierRigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -24,6 +24,7 @@ import { travelPose } from '../travel/travel.ts';
 import { FriendKite } from '../travel/FriendKite.tsx';
 import { lightHero, makeHero, stepLoose, useHero, type Hero } from '../render/heroBody.tsx';
 import { drawAs } from '../render/characterInstance.ts';
+import { HeldBlock } from '../render/HeldBlock.tsx';
 import { HeldOutside } from '../render/HeldOutside.tsx';
 import { axeAway } from '../arms/armsWorld.ts';
 import { MobRealMaterial } from '../render/MobRealMaterial.jsx';
@@ -64,6 +65,7 @@ import { barkOf } from '../world/chop.ts';
 import { groundAt } from '../motion/ground.ts';
 import { getInput } from '../input/inputState.ts';
 import type { Told } from '../motion/life.ts';
+import type { Triple } from '../types/place.ts';
 
 const HELD_SIZE = 1.15;
 /** How long before the dragon's blow lands its glint shows, ms: it is a heavy one. */
@@ -81,9 +83,22 @@ export default function FightHero({ body, wallAt, feel }: Props) {
 
 /** How much further than its kind the weapon in hand reaches: a giant, and the pike, which goes a metre past any other spear and past every great sword. */
 const longOf = (m: Moves) => (m.giant ? 1.35 : 1) * (m.art === 'longreach' ? 1.8 : 1);
-/** What is not in the hand now: an axe on its way, or anything while the hand holds a rod. */
-const thrown = () => fishPose.rod > 0 || axeAway(weaponMoves(weaponNow()).name);
+/** What the player builds with is in the hand, and the weapon is put by: on their own feet, in their own body, and with no blow a moment ago. */
+const builds = () => {
+  const { building, riftPowers, missionShot, isAlive } = useGameStore.getState();
+  return building > 0 && !riftPowers && !missionShot && isAlive !== false && !playerFight.doing && fishPose.rod <= 0 && form.tall < 1.1 && !playerFight.me.move && playerFight.clock - playerFight.busy > 1;
+};
+/** What is not in the hand now: an axe on its way, or anything while the hand holds a rod or a block. */
+const thrown = () => fishPose.rod > 0 || builds() || axeAway(weaponMoves(weaponNow()).name);
 const weaponNow = () => useGameStore.getState().equipment?.weapon as string | undefined;
+
+/** The block on `fist`, where the weapon would be: as large as reads from behind, and less of it before the hero's own eyes. Upright where `carry` holds it (rodArms.ts). */
+const BLOCK_M = 0.23, BLOCK_AT: Triple = [-0.02, 0.04, 0.146], UPRIGHT: Triple = [0.855, 0.41, 0.334];
+function BlockInHand({ fist }: { fist: THREE.Object3D }) {
+  const block = useGameStore((s) => (s.building ? s.selectedBlock : null)), held = useRef<THREE.Group>(null);
+  useFrame(() => { const g = held.current; if (g) { g.visible = builds(); g.scale.setScalar(fightLook.out > 0.35 ? 1 : 0.7); } });
+  return block && createPortal(<group ref={held} position={BLOCK_AT} rotation={UPRIGHT}><HeldBlock blockId={block} size={BLOCK_M} at={[0, 0, 0]} shadow /></group>, fist as unknown as THREE.Scene);
+}
 
 function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; colour: string }) {
   const hero = useMemo(() => makeHero(gltf, colour), [gltf, colour]);
@@ -239,6 +254,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     g.rotation.order = 'YXZ';
     if (outside) own.arms.back();
     if (outside && own.rod.lay(g, dt, fishPose)) hero.clasp(own.rod.second);
+    if (outside) own.rod.carry(g, dt, builds() && rec.body.acting !== 'dig'); // the left one places
     if (outside) {
       g.position.set(p.x, soles, p.z); g.rotation.set(0, rec.body.yaw, 0);
       // In the saddle its eyes are where the rider's are.
@@ -303,6 +319,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
         <Skin of={hero} geometry={armGeometry} at={arms} />
         <FriendKite m={kite} over={EYE_M} />
         <HeldOutside weapon={weaponNow} away={thrown} size={HELD_SIZE} right={{ bone: hero.fistR, position: [0, 0, 0] }} left={{ bone: hero.fistL, position: [0, 0, 0] }} />
+        <BlockInHand fist={hero.fistR} />
       </group>
       <primitive object={fx.group} />
       <primitive object={ghosts.group} />

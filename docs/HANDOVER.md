@@ -107,9 +107,8 @@ Nothing is half built. These are the ends that are loose, and how much is known 
 **Waiting for the owner's ear:** the boss's music goes round in 26 seconds, without its quiet opening. That stays unless they say otherwise. The other cut,
 32 seconds with the opening, is not in the repository; `scripts/audio/music/README.md` says how to cut it again and where the whole track is.
 
-**Red on main and not from these landings** (`8fdabbf5a7`): `coop`, because `coop.spec.js:339` waits for `coop-ended` while the game now shows the
-waiting page above, so the spec is what is wrong; `pictures`; the iPhone's first visit; the `line` robot, whose lost `seek.worker` is never asked for
-again; the `keys` robot, out of time at `another night`.
+**Red on main for days, and what it was** (looked at on 30 December): `coop`, `pictures`, the `line` robot, the storm of `speed` and the iPhone's two checks were
+wrong themselves and are mended. The iPhone's Safari had not played since 24 December: it was never lent its card. What it says once it plays is news.
 
 **In a cloud container:** `npm run draw` wants `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json` in front, and Node 24 from `/opt/node24/bin`. Playwright's
 `channel: 'chromium'` finds no browser there: use a throwaway config without `channel` and with `executablePath: '/opt/pw-browsers/chromium'`.

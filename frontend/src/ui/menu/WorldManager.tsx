@@ -4,7 +4,7 @@ import { useT, type Line } from '../../i18n/i18n.ts';
 import { mintWorldSeed } from '../../world/worldMint.ts';
 import { readPrologueEligible } from '../../game/prologueFlags.ts';
 import { buildSaveData, savePosition } from '../../game/saveSchema.ts';
-import { listWorlds, readWorld, writeWorld, renameWorld, unnamed, deleteWorld as deleteWorldSave, mintWorldId, type WorldEntry } from '../../game/worldSaves.ts';
+import { listWorlds, readWorld, writeWorld, renameWorld, unnamed, deleteWorld as deleteWorldSave, deleteWorldByHand, mintWorldId, type WorldEntry } from '../../game/worldSaves.ts';
 import { goToWorld, sessionStore } from '../../game/worldSwitch.ts';
 import { writeBootNote } from '../../game/worldBoot.ts';
 import { reloadPage } from '../../game/pageReload.ts';
@@ -123,7 +123,7 @@ export const WorldManager = ({ onClose, onPlay, onOpenHomeScreen }: { onClose: (
   };
 
   const remove = (w: World) => {
-    deleteWorldSave(w.id);
+    deleteWorldByHand(w.id);
     if (w.playing) {
       // The world this tab plays: its next save (the autosave, the flush as the tab hides or closes) would write it all back.
       // The tab stops saving it, and the page reloads as a plain visit: the newest world left, or a first adventure.

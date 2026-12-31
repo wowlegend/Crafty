@@ -68,6 +68,8 @@ const feet = () => { const b = bodyAt(), copy = plan.copyAt(b.h); return { copy,
 const here = (o) => plan.toCopy(feet().copy, o);
 const spot = (o) => { const l = here(o); return at(l.x, l.h, l.z); };
 const go = (x, z, opts) => { const l = here({ x, n: 0, z }); p.goTo(l.x, l.z, { limit: 10, ...opts }); };
+/** A point of the tower's own frame in the copy `copy`. */
+const spotIn = (copy, o) => { const l = plan.toCopy(copy, o); return at(l.x, l.h, l.z); };
 const glass = (id) => plan.glassMiddle(plan.GLASSES.find((g) => g.id === id));
 /** Strike a glass, and stand up on the other side of the turn. */
 const turn = (id) => {
@@ -332,6 +334,36 @@ describe('the Upside-Down Tower, start to finish', () => {
     expect(p.methods.mission.sheds(Math.floor(inside.x), Math.floor(inside.y), Math.floor(inside.z))).toBe('tower-sheds');
     const outside = at(30, 2, 0);
     expect(p.methods.mission.sheds(Math.floor(outside.x), Math.floor(outside.y), Math.floor(outside.z))).toBe(null);
+  });
+
+  it('whoever runs or rolls out over a hole that is the way down falls through it, whichever way they come; who jumps it, or passes beside it, does not', () => {
+    p.act(() => { useGameStore.setState({ missions: { ...useGameStore.getState().missions, tower: { ...record(), library: true, works: true, hall: true, keeper: true, done: true } } }); p.changed(); });
+    p.teleport(spotIn('down', { x: 3, n: 37.97, z: 3 }));
+    seconds(1.5);
+    p.watch();
+    /** Straight on over the middle of a hole, or `aside` of it, forward held: how far down they are a second later. */
+    const over = (hole, [ux, uz], how, aside = 0) => {
+      const v = plan.HATCHES[hole], x = (v.x[0] + v.x[1]) / 2 - uz * aside, z = (v.z[0] + v.z[1]) / 2 + ux * aside;
+      p.teleport(spotIn('down', { x: x - ux * 2.1, n: v.n[1] + 0.97, z: z - uz * 2.1 }));
+      seconds(0.6);
+      const way = spotIn('down', { x: x + ux * 40, n: 0, z: z + uz * 40 });
+      p.act(() => {
+        for (let i = 0; i < 60; i++) {
+          look(way.setY(h.camera.position.y));
+          setIntent('moveF', true);
+          if (i === 3 && how) setIntent(how, true);
+          p.step();
+        }
+        setIntent('moveF', false);
+      });
+      return v.n[1] - feet().n;
+    };
+    const ways = [[1, 0], [0, 1], [-1, 0], [0, -1], [0.7, 0.7], [-0.7, 0.7], [-0.7, -0.7], [0.7, -0.7]];
+    for (const hole of ['attic', 'works']) {
+      for (const way of ways) for (const how of [null, 'dodge']) expect(over(hole, way, how), `${how ?? 'run'} over the ${hole}'s hole toward ${way}`).toBeGreaterThan(3);
+      expect(over(hole, [1, 0], 'jump'), `a jump over the ${hole}'s hole`).toBeLessThan(0.3);
+      expect(over(hole, [1, 0], null, 1.6), `past the ${hole}'s hole`).toBeLessThan(0.3);
+    }
   });
 });
 function localOf(e) { return run().local(e.position.x, e.position.y - 0.5, e.position.z); }
