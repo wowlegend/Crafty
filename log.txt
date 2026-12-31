@@ -1,0 +1,26 @@
+ok   title (6 s played in 15 s) {} {"steps":196,"films":1}
+ok   first fight (31 s played in 18 s) {"weapon":"Everfrost","dug":0} {"steps":928,"swings":23,"casts":9,"dodges":4,"roars":1,"jumps":2,"metres":150}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (82 s played in 20 s) {"level":3,"coins":63,"at":"12","left":16} {"steps":665,"metres":77}
+       121s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 6 s) {"stone":15,"bought":"goods:chest","weapon":"Everfrost"} {"steps":309,"metres":33}
+ok   works (23 s played in 13 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":6,"broken":6} {"steps":695,"jumps":1,"metres":31}
+ok   watchtower (12 s played in 9 s) {"metres":113,"seconds":4.6,"health":280} {"steps":352,"metres":160}
+  ... powers, 45 s: 7242 steps, {"at":[0.8,53,3.7],"health":"280/280","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+STOP powers (1322 s played in 66 s) {} {"steps":3696,"casts":1,"metres":172}
+       1532s put away for 20 minutes in a fight, and all stood as it was left
+::warning title=The robot stopped at "powers" the first time (touch)::no blow met a burning monster: {"casts":1,"lit":1,"blows":0,"grown":1,"greats":0,"burst":3,"felled":0} | {"at":[-2.2,52.9,-3.6],"health":"49/280","alive":true,"level":3,"coins":67,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  ... powers, 45 s: 2113 steps, {"at":[0.7,52.9,4.2],"health":"280/280","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1324 s played in 72 s) {"casts":1,"lit":1,"blows":0,"grown":1,"greats":1,"burst":3,"felled":0} {"steps":3749,"casts":1,"metres":161}
+       1321s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 2.6 min, "powers" at the second try
