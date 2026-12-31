@@ -69,12 +69,11 @@ export function ItemLook({ name, equipment, children }: { name: BagKey; equipmen
       <div className="look-name">{itemName(t, name)}</div>
       <div className={`look-kind text-rarity-${rarity}`}><RarityPips rarity={rarity} />{t(`rarity.${rarity}`)}{slot && ` · ${t(`slot.${slot}`)}`}</div>
       {relic && <>
-        <div className="look-text text-accent-raise" data-testid="relic-tier">{t('relic.tier', { tier: TIER_NUMERAL[relicTier(tiers, name)] })}</div>
         <div className="look-text" data-testid="relic-effect">{relicEffectText(t, name, relicTier(tiers, name))}</div>
+        <div className="look-text text-accent-raise" data-testid="relic-tier">{t('relic.tier', { tier: TIER_NUMERAL[relicTier(tiers, name)] })}</div>
       </>}
       {!relic && !stats && <div className="look-text" data-testid="item-use">{useOf(t, name)}</div>}
       {!relic && stats && <WeaponLines name={name} temper={temper} className="look-text" />}
-      {slot === 'weapon' && <WeaponWonders name={name} />}
       <SuitLines name={name} className="look-text" />
       {/* The union of both stat sets (game/gearCompare.js): a stat the swap would cost shows as much as one it gains. */}
       {!relic && stats && (
@@ -91,6 +90,7 @@ export function ItemLook({ name, equipment, children }: { name: BagKey; equipmen
           ))}
         </div>
       )}
+      {slot === 'weapon' && <WeaponWonders name={name} />}
       {children}
     </Panel>
   );

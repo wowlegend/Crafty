@@ -46,9 +46,9 @@ export function halvesOf(e: Mob): number[] {
   const two: number[] = [], { half } = TRAIT, full = Math.max(1, Math.round((e.maxHealth || 60) * half.hp));
   for (const side of [-1, 1]) {
     const x = e.position.x + Math.cos(e.rotation) * side * 0.9, z = e.position.z - Math.sin(e.rotation) * side * 0.9;
-    const id = useGameStore.getState().spawnMob?.(x, z, e.type, null, { source: 'mission', group: 'split', tag: {
+    const id = useGameStore.getState().spawnMob?.(x, z, e.type, e.missionFloor ?? null, { source: 'mission', group: 'split', tag: {
       health: full, maxHealth: full, damage: Math.max(1, Math.round(e.damage * 0.6)), missionSize: half.size, isAggro: true, readyAt: worldNow() + 600, halfOf: true,
-      ...(e.siegeRole ? { siegeRole: 'wave', hunts: true } : null), ...(e.holdKey ? { holdKey: e.holdKey } : null),
+      ...(e.siegeRole ? { siegeRole: 'wave', hunts: true } : null), ...(e.holdKey ? { holdKey: e.holdKey } : null), ...(e.mission ? { mission: e.mission, missionFloor: e.missionFloor } : null),
     } });
     if (id != null) two.push(id);
   }

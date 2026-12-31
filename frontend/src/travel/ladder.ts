@@ -3,11 +3,7 @@
 // There is no key for it. Walk at a ladder, looking at it, and the keys that walk you there take you up it; walk away from it off the
 // ground, or off the edge at its top, and they take you down; let go and you hang on. So a stick climbs as a keyboard does.
 import type { Flat, Point } from '../types/place.ts';
-import { WATCHTOWER } from '../world/hubLayout.ts';
-
-/** The foot's centre between its rails, the way it faces out (ox, oz), and the height its top is stepped off at. */
-interface Ladder extends Readonly<Point> { readonly ox: number; readonly oz: number; readonly top: number }
-const LADDERS: readonly Ladder[] = [WATCHTOWER.ladder];
+import { LADDERS, type Ladder } from '../world/ladders.ts';
 
 export const CLIMB = { speed: 4.2, over: 4, hold: 0.47, leapOut: 5, leapUp: 5 } as const; // m/s; metres from the rungs to the body's middle
 const HALF_WIDE = 0.8;
@@ -33,7 +29,7 @@ export const makeLadder = (): Hold => ({ on: null, off: 0, vel: { x: 0, y: 0, z:
 
 const NEAR_M = 5;
 /** Whether any ladder is close enough to `p` to be worth a frame's look. */
-export const nearLadder = (p: Readonly<Flat>) => LADDERS.some((l) => Math.abs(p.x - l.x) < NEAR_M && Math.abs(p.z - l.z) < NEAR_M);
+export const nearLadder = (p: Readonly<Flat>) => { for (const l of LADDERS) if (Math.abs(p.x - l.x) < NEAR_M && Math.abs(p.z - l.z) < NEAR_M) return true; return false; };
 
 /** Where `p` stands on ladder `l`: { along, side, up }, metres out from its rungs, along its width and over its foot. */
 const onLadder = (l: Ladder, p: Readonly<Point>) => {
@@ -47,6 +43,7 @@ const into = (l: Ladder, f: Readonly<Climber>) => -(f.wx * l.ox + f.wz * l.oz) /
 /** One frame. Returns the velocity to move at while a ladder is held (and on the frame it is leapt from), else null. */
 export function stepLadder(s: Hold, f: Readonly<Climber>): Point | null {
   s.off = Math.max(0, s.off - f.dt);
+  if (s.on && !LADDERS.has(s.on)) s.on = null;
   if (!s.on) {
     if (s.off > 0 || !f.live || !f.wish) return null;
     for (const l of LADDERS) {
@@ -66,7 +63,7 @@ export function stepLadder(s: Hold, f: Readonly<Climber>): Point | null {
     s.on = null;
     s.off = LEFT_S;
     v.x = l.ox * CLIMB.leapOut; v.y = CLIMB.leapUp; v.z = l.oz * CLIMB.leapOut;
-    return v;
+    return along(l, v);
   }
   const inward = f.live && f.wish ? into(l, f) : 0;
   let out, up = 0;
@@ -91,5 +88,7 @@ export function stepLadder(s: Hold, f: Readonly<Climber>): Point | null {
   v.x = l.ox * out + l.oz * across;
   v.z = l.oz * out - l.ox * across;
   v.y = up;
-  return v;
+  return along(l, v);
 }
+/** Its own way added. */
+const along = ({ goes }: Ladder, v: Point) => { if (goes) { v.x += goes.x; v.y += goes.y; v.z += goes.z; } return v; };

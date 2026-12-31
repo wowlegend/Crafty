@@ -7,7 +7,7 @@ import { MOB_TYPES } from '../../game/mobTypes.ts';
 import { wornPower } from '../../game/relics.ts';
 import { BEAM, overRock, riftClothes, riftSite, stampRift } from './site.ts';
 import { BOONS, BOON_IDS, boonNumber, isGold, offerThree, type Boons } from './boons.ts';
-import { FRESH, isBossWave, sanitize, step, strengthOf, waveOf } from './rules.ts';
+import { FRESH, GIANTS, isBossWave, sanitize, step, strengthOf, waveOf, wearsOf } from './rules.ts';
 import { powersOf } from './powers.ts';
 import { makeRift } from './run.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
@@ -72,6 +72,13 @@ describe('a run', () => {
       expect(strengthOf(w + 1).health).toBeGreaterThan(strengthOf(w).health);
       expect(waveOf(w, 3).foes.length).toBeGreaterThan(foes.length);
     }
+  });
+  it('dresses more of them the further it goes, a new way with every fourth wave, and never a giant', () => {
+    const rolls = Array.from({ length: 400 }, (_, i) => [(i * 0.618) % 1, (i * 0.414) % 1, (i * 0.732) % 1, (i * 0.236) % 1] as [number, number, number, number]);
+    const met = (w: number) => waveOf(w).foes.flatMap((f) => rolls.map((r) => wearsOf(f, w, r)));
+    const ways = (w: number) => new Set([w - 3, w - 2, w - 1, w].flatMap((k) => met(k).map((o) => o.trait)).filter(Boolean)).size;
+    expect([ways(3 + 1) > 0, ways(16) >= 3, met(3).some((o) => o.trait || o.affix), met(9).some((o) => o.affix), met(14).some((o) => o.affix)]).toEqual([true, true, false, false, true]);
+    expect(rolls.some((r) => { const o = wearsOf({ type: 'spider', boss: GIANTS[3] }, 40, r); return o.trait || o.affix; })).toBe(false);
   });
 });
 

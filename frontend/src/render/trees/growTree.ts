@@ -27,9 +27,9 @@ const sub = (a: V3, b: V3) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a: V3, b: V3) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const len = (a: V3) => Math.hypot(a[0], a[1], a[2]);
-const norm = (a: V3) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+export const norm = (a: V3) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 const times = (a: V3, k: number) => [a[0] * k, a[1] * k, a[2] * k];
-const mix3 = (a: V3, b: V3, t: number) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+export const mix3 = (a: V3, b: V3, t: number) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 
 /** An sRGB hex as linear light. */
 export const hex = (h: string) => [1, 3, 5].map((i: number) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
@@ -75,7 +75,7 @@ class Mesh {
       for (let c = 0; c < 4; c++) look[o + 8 + c] = byte(this.sway[i * 4 + c]);
       look[o + 12] = this.skin[i * 3]; look[o + 13] = byte(this.skin[i * 3 + 1]); look[o + 14] = byte(this.skin[i * 3 + 2]); look[o + 15] = byte(this.glow[i]);
     }
-    return { place, look, index: new Uint16Array(this.i) };
+    return { place, look, index: new (N > 65535 ? Uint32Array : Uint16Array)(this.i) };
   }
 }
 

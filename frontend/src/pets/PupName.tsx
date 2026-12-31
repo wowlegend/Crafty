@@ -5,6 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { getStance } from '../game/combatStance.ts';
 import { realDelta, worldNow } from '../game/worldClock.ts';
+import { faceView } from '../game/faceView.ts';
 import { CanvasTextComponent as Text, type CanvasText } from '../render/canvasText.tsx';
 import { pictureAsked } from '../render/snapshot.ts';
 import { titleViewOn } from '../render/titleView.ts';
@@ -23,7 +24,7 @@ export function PupName({ read, pup }: { read: () => HoundAt | null; pup: { read
   useFrame(({ camera }, delta) => {
     const dt = realDelta(delta), g = group.current, words = text.current, s = useGameStore.getState(), name = s.pup?.name, at = name ? read() : null;
     if (!g || !words) return;
-    if (!name || !at || titleViewOn() || s.missionShot || pictureAsked()) { g.visible = false; shown.current = 0; return; }
+    if (!name || !at || titleViewOn() || s.missionShot || pictureAsked() || faceView.on) { g.visible = false; shown.current = 0; return; }
     const top = at.y + OVER_M[pup.stage];
     _to.set(at.x, top - 0.4, at.z).sub(_way.setFromMatrixPosition(camera.matrixWorld));
     const far = _to.length(), looked = _to.dot(camera.getWorldDirection(_way)) > far * LOOKED_AT;
