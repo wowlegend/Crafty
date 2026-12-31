@@ -17,8 +17,9 @@ function dice(seed: number, night: number, gx: number, gz: number) {
   let h = (seed ^ Math.imul(night, 0x9e3779b1) ^ Math.imul(gx, 0x85ebca6b) ^ Math.imul(gz, 0xc2b2ae35)) >>> 0;
   return () => { h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0; h = Math.imul(h ^ (h >>> 12), 0x297a2d39) >>> 0; h = (h ^ (h >>> 15)) >>> 0; return h / 4294967296; };
 }
-/** How far into the next day a star still lies: nobody who saw one fall and ran should have the sun take it four steps off (a player lost three so). */
-export const LINGERS = 0.4 * HALF_CYCLE_UNITS;
+/** How far into the next day a star still lies: till the evening. When the sun took them by noon three went out before one player's eyes in two days, each less than a
+ *  hundred metres off, and she came to hate them. */
+export const LINGERS = 0.95 * HALF_CYCLE_UNITS;
 /** Whose stars lie at `gameTime`, by the number of the night from the world's first, till they are gone in the morning after it. */
 export const nightOf = (gameTime: number) => Math.floor((gameTime - LINGERS) / CYCLE_UNITS);
 /** Whether that is a time for them at all. */

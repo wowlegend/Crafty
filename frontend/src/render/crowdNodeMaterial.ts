@@ -6,11 +6,15 @@ import {
 } from 'three/tsl';
 import type { Float, Vec3, Vec4 } from '../types/nodes.ts';
 import { alive, matter } from './bodyLight.ts';
-import { MobRealNodeMaterial, type Edge } from './mobNodeMaterials.ts';
+import { BODY as SHAPE, MobRealNodeMaterial, type Edge } from './mobNodeMaterials.ts';
+import { gone } from './seeThroughNode.ts';
 import { DYE_SPAN } from './ownLook.ts';
 
 /** Bodies in a crowd, and the bones they may have between them: more than either are drawn one by one. */
 export const BODIES = 192, BONES = 7168;
+/** How thin one is drawn (standAside.ts) goes with its flash, in this many steps, each of so much. The flash stands one over its step: a card's rounding across a triangle
+ *  would else take it to the step below, where a body is all light. */
+export const THIN_AT = 16;
 /** Four numbers each: where its bones lie and lay a frame ago, its flash, its cloth's dye (ownLook.ts); its edge's colour and strength; its coat's wash and
  *  the edge's width; its glow and how much of the edge is its own colour. */
 export const BODY = 4;
@@ -64,5 +68,6 @@ export class CrowdNodeMaterial extends MobRealNodeMaterial {
 
   override customProgramCacheKey() { return `${super.customProgramCacheKey()}|crowd`; }
 
-  override edge(): Edge { return { color: rim.xyz, power: coat.w, strength: rim.w, own: glow.w, flash: look.z }; }
+  override edge(): Edge { return { color: rim.xyz, power: coat.w, strength: rim.w, own: glow.w, flash: look.z.mod(THIN_AT).sub(1).max(0) }; }
+  override opens() { return gone({ ...SHAPE, thin: look.z.div(THIN_AT).floor().div(THIN_AT) }); }
 }

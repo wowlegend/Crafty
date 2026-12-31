@@ -113,7 +113,8 @@ export function useNotices() {
             return true;
         };
         if (!next()) return undefined;
-        const id = setInterval(() => { if (!next()) clearInterval(id); }, WAIT_MS);
+        // Nor more than two of them at a time: what waited for a world to load came as a wall of words over the hero.
+        const id = setInterval(() => { if (useShownNotices.getState().notices.length < 2 && !next()) clearInterval(id); }, WAIT_MS);
         return () => clearInterval(id);
     }, [inPlay, coached, prize, calm, addNotification]);
     return { notifications, addNotification };

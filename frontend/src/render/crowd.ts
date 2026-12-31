@@ -4,7 +4,7 @@
 // (crowdNodeMaterial.ts reads them). The meshes the game made stay where they were, unseen, as what the fight writes on.
 import { BufferAttribute, DataTexture, Frustum, InstancedBufferGeometry, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, Sphere, SRGBColorSpace, type Camera, type MeshStandardMaterial, type Object3D, type PerspectiveCamera, type Scene } from 'three';
 import type { RimUniforms } from './characterStyle.ts';
-import { BODIES, BODY, BONES, BONES_AT, CrowdNodeMaterial, crowdNumbers } from './crowdNodeMaterial.ts';
+import { BODIES, BODY, BONES, BONES_AT, CrowdNodeMaterial, THIN_AT, crowdNumbers } from './crowdNodeMaterial.ts';
 import { crowdMembers, type CrowdMember } from './crowdMembers.ts';
 import { drawPiece, type PiecedMesh, type Shape } from './pieces.ts';
 import { MobRealNodeMaterial } from './mobNodeMaterials.ts';
@@ -138,7 +138,7 @@ export class Crowd {
         const { mesh } = p.m, material = mesh.material as MeshStandardMaterial, rim = material.userData.rim as RimUniforms, o = slot * BODY * 4, before = this.sent && p.frame === now - 1 ? was + p.at * 3 : at + bone * 3;
         lay(data, (at + bone * 3) * 4, p.m);
         crowdBody(p, mesh.skeleton, data, (at + bone * 3) * 4, p.sphere.center);
-        data[o] = at + bone * 3; data[o + 1] = before; data[o + 2] = rim.uFlash.value; data[o + 3] = p.m.dye ?? 0;
+        data[o] = at + bone * 3; data[o + 1] = before; data[o + 2] = 1 + rim.uFlash.value + THIN_AT * Math.round((mesh.userData.thin ?? 0) * THIN_AT); data[o + 3] = p.m.dye ?? 0;
         const edge = rim.uRimColor.value, { color, emissive, emissiveIntensity: k } = material;
         data[o + 4] = edge.r; data[o + 5] = edge.g; data[o + 6] = edge.b; data[o + 7] = rim.uRimStrength.value;
         data[o + 8] = color.r; data[o + 9] = color.g; data[o + 10] = color.b; data[o + 11] = rim.uRimPower.value;
