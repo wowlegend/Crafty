@@ -314,7 +314,7 @@ const EN = {
     'second.pad': 'Somebody beside you plays {name}: the stick runs, {strike} strikes, {power} does what it can, {leap} leaps',
     'second.how': 'Somebody beside you? They can play {name}: the arrow keys run, Enter strikes, {leap} leaps, {power} does what it can. Or hand them a second controller.',
     'little.come': 'Three little ones have come to your fire. Stroke one, and it stays with you',
-    'friend.rides': 'It can carry you: walk up to it and climb on',
+    'friend.rides': 'Out of a fight it can carry you: walk up to it and climb on',
     'friend.name.title': 'What will you call your {name}?',
     'act.tansy': 'Talk to Tansy',
     'act.hide': 'Play hide and seek',

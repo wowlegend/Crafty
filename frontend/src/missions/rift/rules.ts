@@ -3,6 +3,7 @@
 import { readable, set, whole } from '../record.ts';
 
 import { NOVICE, type Might } from '../../night/might.ts';
+import { AFFIXES, rollTrait, type Affix, type Trait } from '../../game/traits.ts';
 
 export interface Run { readonly id: number; readonly wave: number; readonly phase: 'fight' | 'rest' }
 export interface RiftStory { readonly heard: boolean; readonly seen: boolean; readonly best: number; readonly run: Run | null }
@@ -66,6 +67,14 @@ export function waveOf(wave: number, players = 1): Wave {
   for (const f of [...foes]) for (let i = 1; i < players; i++) if (i % 2 || !f.elite) foes.push(f);
   if (boss) for (let i = 0; i <= round; i++) { const g = GIANTS[(wave / 5 - 1 + i) % GIANTS.length]; foes.unshift({ type: g.type, boss: g }); }
   return { foes, boss, fire: wave >= 4 && wave % 2 === 0 };
+}
+
+/** What makes one of a wave its own fight (game/traits.ts): a new trait comes with every fourth wave, and past the first ten some wear a mark. By wave
+ *  sixteen a boy of 14 had met the same five monsters over and over. Four rolls in 0..1. */
+export function wearsOf(foe: Foe, wave: number, [a, b, c, d]: readonly [number, number, number, number]): { trait: Trait | null; affix: Affix | null } {
+  if (foe.boss) return { trait: null, affix: null };
+  const trait = foe.elite ? null : rollTrait(foe.type, Math.floor(wave / 4), a, b, Math.min(0.5, 0.16 + wave * 0.012));
+  return { trait, affix: !trait && wave > 10 && c < Math.min(0.3, 0.08 + (wave - 10) * 0.015) ? AFFIXES[Math.min(AFFIXES.length - 1, Math.floor(d * AFFIXES.length))] : null };
 }
 
 /** What a wave's monsters are worth against the ones outside, for whoever is there (night/might.ts): nearly as strong as they are from the first wave, so that

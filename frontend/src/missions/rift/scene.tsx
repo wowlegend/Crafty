@@ -158,7 +158,7 @@ export function RiftFar({ run }: RunProps) {
     k.floor.color.setScalar(1.7 * heat);
     k.belly.color.setScalar(1.5 * heat);
     k.beam.offset.y = -(now / 1500) % 1;
-    k.shaft.color.setRGB(1.5, 1.15, 0.6).multiplyScalar(0.55 + 0.1 * pulse(now, 1700));
+    k.shaft.color.setRGB(1.5, 1.15, 0.6).multiplyScalar((r?.phase === 'rest' ? 1.5 : 0.55) + 0.1 * pulse(now, 1700)); // between two waves it is the way home
     k.foot.color.setRGB(1.6, 1.15, 0.5).multiplyScalar(0.7 + 0.4 * pulse(now, 1300));
     if (tear.current) {
       tear.current.rotation.y = Math.atan2(camera.position.x - site.x, camera.position.z - site.z) - siteYaw(site);

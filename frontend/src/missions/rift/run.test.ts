@@ -152,3 +152,14 @@ it('fells whoever a friend throws off the edge while the host is at home, so tha
   run.frame(stage);
   expect(felled).toEqual([mobs[0].id]);
 });
+
+it('sets a great one that went over the edge back on the rock, where it can be fought', () => {
+  const felled: unknown[] = [];
+  GameMethods.damageMob = ((e: unknown) => { felled.push(e); return null; }) as never;
+  act('missions.rift.wake', null, { id: 1, x: 3, y: 99.8, z: 8 });
+  pass(3000);
+  const great = mobs[0], at = { x: 31, y: 70, z: 0, set(x: number, y: number, z: number) { Object.assign(at, { x, y, z }); } };
+  Object.assign(great, { missionBoss: true, position: at });
+  run.frame(stage);
+  expect([felled.length, Math.hypot(at.x, at.z) < 22, at.y > 95]).toEqual([0, true, true]);
+});
