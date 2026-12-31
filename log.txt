@@ -1,0 +1,12 @@
+ok   title (24 s played in 9 s) {} {"steps":737}
+       27s the opening film was not ready in time
+ok   first fight (29 s played in 23 s) {"weapon":"Stormcaller","dug":0} {"steps":868,"swings":22,"casts":5,"dodges":1,"roars":1,"metres":138}
+ok   first errand (66 s played in 2 s) {"level":4,"coins":67,"at":"12","left":16} {"steps":176,"metres":33}
+       128s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 3 s) {"stone":15,"bought":"goods:chest","weapon":"Stormcaller"} {"steps":197,"metres":32}
+ok   works (25 s played in 9 s) {"tree":"oak","chops":4,"wood":3,"dug":13,"built":6,"broken":6} {"steps":771,"metres":37}
+ok   watchtower (12 s played in 5 s) {"metres":116,"seconds":4.7,"health":280} {"steps":355,"metres":157}
+ok   powers (1314 s played in 41 s) {"casts":3,"lit":1,"blows":1,"grown":2,"greats":0,"burst":2,"felled":1} {"steps":3451,"casts":3,"jumps":22,"metres":136}
+       1521s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys, dice 1): 7 of 7 legs, 25 min of play in 1.5 min
