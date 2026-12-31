@@ -29,10 +29,13 @@ jobs:
       - name: Play
         env:
           SAID: ${{ github.event.head_commit.message }}
+          SHA: ${{ github.sha }}
         run: |
           asked=$(printf %s "$SAID" | sed -n 's/.*\[together \([^]]*\)\].*/\1/p' | head -1)
           mkdir -p robot-out/together
           set -o pipefail
+          (while sleep 60; do scripts/ci/publish-ref.sh robot-out/together "refs/robot/$SHA-together" > /dev/null 2>&1; done) & # the log can be read while they play
+          trap "kill $!" EXIT
           node tests/robot/together.mjs --players $asked 2>&1 | tee robot-out/together/log.txt
       - name: Publish what they did
         if: always()

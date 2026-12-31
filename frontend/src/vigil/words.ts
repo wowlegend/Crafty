@@ -3,7 +3,7 @@ import type { LinesOf } from '../i18n/strings.ts';
 
 export const VIGIL_STRINGS = {
   en: {
-    'vigil.held': '{n} nights held',
+    'vigil.held': 'Nights held: {n}',
     'vigil.held.none': 'Hold the night',
     'vigil.best': 'Most: {n}',
     'vigil.fire': 'The fire: {n} of {of} until it grows',
@@ -30,13 +30,13 @@ export const VIGIL_STRINGS = {
     'vigil.mark': 'Night {n} held',
     'vigil.mark.text': 'From now on the fire never falls back further than this.',
     'vigil.lost': 'The fire went out',
-    'vigil.lost.text': 'It burns again at dawn. What you carry is still yours.',
+    'vigil.lost.text': 'It burns again at dawn. What is in your bag is still yours.',
   },
   'zh-CN': {
     'vigil.held': '已守住 {n} 夜',
     'vigil.held.none': '守住今夜',
     'vigil.best': '最多：{n}',
-    'vigil.fire': '炉火：再壮大还差，{n}/{of}',
+    'vigil.fire': '炉火再壮大：{n}/{of}',
     'vigil.road.first': '炉火饿了，捡起那根木头！',
     'vigil.road.carry': '带到炉火边，挥击就能扔出去！',
     'vigil.road.tree': '砍一棵树，喂给炉火',
@@ -60,7 +60,7 @@ export const VIGIL_STRINGS = {
     'vigil.mark': '守住了第 {n} 夜',
     'vigil.mark.text': '从现在起，炉火再也不会退回到这之前。',
     'vigil.lost': '炉火灭了',
-    'vigil.lost.text': '天亮时它会重新燃起。你带着的东西都还在。',
+    'vigil.lost.text': '天亮时它会重新燃起。你包里的东西都还在。',
   },
 } as const;
 export type VigilLine = LinesOf<typeof VIGIL_STRINGS>;

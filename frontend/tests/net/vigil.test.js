@@ -73,6 +73,33 @@ describe('two who hold the night', () => {
     w.end();
   });
 
+  it('the lord that is beaten leaves its ember, and the fire loses nothing for it', async () => {
+    const w = await start({ held: 2, best: 2 }, { nightCount: 2, gameTime: 2 * 1200 + 590 });
+    const { host } = w;
+    expect(await w.until(() => !host.S().isDay && host.S().siege, 20)).toBe(true);
+    host.store.setState({ playerHealth: 1e6, maxHealth: 1e6 });
+    let lord = null;
+    for (let i = 0; i < 1500 && !lord && host.S().siege && !host.S().siege.broken; i++) {
+      host.store.setState({ hearthFlame: 0.5 });
+      await w.seconds(0.2);
+      for (const e of host.mobs()) { if (e.missionLord || e.siegeRole === 'captain') lord = e; else host.hit(e, 1e6); }
+    }
+    expect(lord, 'the lord of the night').toBeTruthy();
+    for (let i = 0; i < 80 && lord.health > 0; i++) { host.hit(lord, 1e6); await w.seconds(0.3); }
+    await w.seconds(1);
+    expect(both(w, (s) => s.vigil.loads.filter((o) => o.kind === 'heart').length)).toEqual([1, 1]);
+    expect(host.S().hearthFlame).toBeGreaterThan(0.4);
+    w.end();
+  });
+
+  it('nobody but who fell in the night costs the fire anything, however often they say that they rose', async () => {
+    const w = await start({}, { gameTime: NIGHT, isDay: false, nightCount: 1 });
+    await w.seconds(0.5);
+    for (let i = 0; i < 5; i++) { w.friend.act('vigil.rose'); await w.seconds(0.2); }
+    expect(w.host.S().hearthFlame).toBe(1);
+    w.end();
+  });
+
   it('the fire calls back who fell in the night, and pays a quarter for each', async () => {
     const w = await start({}, { gameTime: NIGHT, isDay: false, nightCount: 1 });
     const { host, friend } = w;

@@ -14,6 +14,7 @@ import { GameMethods } from '../GameMethods.ts';
 import { EVENTS, emit, on } from '../game/eventBus.ts';
 import type { Events } from '../game/eventBus.ts';
 import { crossedHalfCycle } from '../game/dayNight.ts';
+import { MOST_LOADS } from '../game/vigil.ts';
 import { chestHasItems } from '../game/chestState.js';
 import { isItemName } from '../data/items.js';
 import { STRINGS } from '../i18n/strings.js';
@@ -68,6 +69,7 @@ const SHAPES: { [K in keyof SharedState]?: (v: Record<string, unknown>) => boole
   shrineHold: (v) => typeof v.key === 'string' && isNumber(v.x) && isNumber(v.z) && isNumber(v.startedAt) && isInt(v.wave) && isInt(v.left),
   dawnRush: (v) => isInt(v.night) && isNumber(v.startedAt),
   lords: (v) => Array.isArray(v.marks) && v.marks.length < 100,
+  vigil: (v) => isInt(v.held) && isInt(v.step) && Array.isArray(v.loads) && v.loads.length <= MOST_LOADS && v.loads.every((o) => isObject(o) && isInt(o.id) && isNumber(o.x) && isNumber(o.y) && isNumber(o.z)),
   duel: isDuel,
 };
 function fits(key: keyof SharedState, v: unknown, first: unknown) {

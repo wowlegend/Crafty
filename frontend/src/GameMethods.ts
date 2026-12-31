@@ -140,7 +140,7 @@ interface Methods {
     /** What the load leaves of the walk, 0 to 1. */
     walk(): number;
     /** This player felled a tree that stood at `at`. */
-    felled(at: Point): void;
+    felled(tree: FelledTree): void;
   };
 
   // night/lords/run.ts: whoever ends the night, and what a blow does to it

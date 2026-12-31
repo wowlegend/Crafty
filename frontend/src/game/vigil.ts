@@ -27,6 +27,8 @@ export interface Vigil {
   readonly out: number | null;
   /** The day whose star has fallen, and the one whose great beast has: by the number of the night after it. */
   readonly star: number; readonly beast: number;
+  /** How often day broke over it, whether the fire burned or not. */
+  readonly dawns: number;
 }
 
 /** How far from the fire the light reaches at each step, metres; past the last the dark is gone from the land. */
@@ -54,7 +56,7 @@ export const RISE_COSTS = 0.25;
 /** And what a lord drinks of it that has beaten everybody. */
 export const LORD_DRINKS = 0.5;
 
-export const FRESH: Vigil = Object.freeze({ held: 0, best: 0, step: 0, fed: 0, mark: Object.freeze({ held: 0, step: 0 }), loads: Object.freeze([]), next: 1, out: null, star: 0, beast: 0 });
+export const FRESH: Vigil = Object.freeze({ held: 0, best: 0, step: 0, fed: 0, mark: Object.freeze({ held: 0, step: 0 }), loads: Object.freeze([]), next: 1, out: null, star: 0, beast: 0, dawns: 0 });
 
 const count = (v: unknown, most = 1e6) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 ? Math.min(v, most) : 0);
 const place = (v: unknown): Point | null => {
@@ -72,7 +74,7 @@ export function sanitize(raw: unknown): Vigil | null {
   return {
     held, best: Math.max(held, count(v.best)), step: count(v.step, RINGS.length), fed: count(v.fed, 1000),
     mark: { held: Math.min(held, count(mark.held)), step: count(mark.step, RINGS.length) },
-    loads, next: Math.max(next, ...loads.map((o) => o.id + 1)), out: Number.isInteger(v.out) ? count(v.out) : null, star: count(v.star), beast: count(v.beast),
+    loads, next: Math.max(next, ...loads.map((o) => o.id + 1)), out: Number.isInteger(v.out) ? count(v.out) : null, star: count(v.star), beast: count(v.beast), dawns: count(v.dawns),
   };
 }
 /** The same as a save keeps it: what somebody had in hand lies where they stood. */
@@ -86,9 +88,9 @@ export function feed(v: Vigil, fuel: Fuel, people: number): Vigil {
 }
 /** Day breaks over it. */
 export function dawn(v: Vigil): Vigil {
-  if (v.out !== null) return { ...v, held: v.mark.held, step: v.mark.step, fed: 0, loads: [], out: null, star: 0, beast: 0 };
+  if (v.out !== null) return { ...v, held: v.mark.held, step: v.mark.step, fed: 0, loads: [], out: null, star: 0, beast: 0, dawns: v.dawns + 1 };
   const held = v.held + 1, mark = held % MARK_EVERY === 0 ? { held, step: v.step } : v.mark;
-  return { ...v, held, best: Math.max(v.best, held), mark };
+  return { ...v, held, best: Math.max(v.best, held), mark, dawns: v.dawns + 1 };
 }
 
 /** One more thing to burn, at `at`. */

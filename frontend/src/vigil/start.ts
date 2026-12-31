@@ -14,8 +14,13 @@ export const askedToHold = typeof location !== 'undefined' && new URLSearchParam
 /** `load` is the page's own start (startGame.tsx). */
 export function startHolding(load: () => void) {
   const session = sessionStore(), store = useGameStore;
-  // Unless the tab is on its way to a world by its own note.
-  const last = session && !bootNoteWaits(session) ? listWorlds().find((w) => readWorld(w.id)?.game_state?.vigil) : null;
+  // The tab is on its way to a world by its own note: that one is played, and the address no longer asks for another.
+  if (session && bootNoteWaits(session)) {
+    load();
+    if (!store.getState().vigil) history.replaceState(null, '', location.pathname);
+    return;
+  }
+  const last = session ? listWorlds().find((w) => readWorld(w.id)?.game_state?.vigil) : null;
   if (last) writeBootNote(session!, { world: last.id });
   load();
   const s = store.getState();

@@ -28,7 +28,7 @@ import { surfaceBlockAt } from '../world/climate.ts';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.ts';
 import { loadedTrees } from '../world/loadedTrees.ts';
 import { STUMP } from '../world/treeCut.ts';
-import { TREE_KIND, TREE_STRIDE } from '../world/treeKinds.ts';
+import { TREE_KIND, TREE_KINDS, TREE_STRIDE } from '../world/treeKinds.ts';
 import { seen } from '../world/vigilRoad.ts';
 import { flight, landing } from './arc.ts';
 import { VigilHeld } from './hud.tsx';
@@ -47,6 +47,8 @@ const WIDE_M = 1.5;
 const HITS: Readonly<Record<Fuel, number>> = { log: 3.2, horn: 4, heart: 2, star: 6 };
 /** How a loaded hero walks: a tree on the shoulder is a tree. */
 const WALKS: Readonly<Record<Fuel, number>> = { log: 0.78, horn: 0.85, heart: 0.95, star: 0.9 };
+/** A thing on the ground has its middle this far over it, metres; and where two logs lie for those who start over. */
+const LIES_M = 0.35, AGAIN: readonly Flat[] = [{ x: 3.4, z: 2.2 }, { x: -3.2, z: 2.8 }];
 /** A star lights its bearer, and whoever keeps by them, this far, metres. */
 const STAR_M = 9;
 /** What the day brings, so long after dawn, ms, and how far past the light a star falls, metres. */
@@ -75,7 +77,9 @@ export function installVigil(): () => void {
   const falls = new Map<number, number>();
   /** The trees that have given their log, by their column. */
   const cut = new Set<string>();
-  let day = -1, dayFrom = 0, beastAt: (Flat & { type: string }) | null = null, beastId: number | null = null, brokenBy = -Infinity;
+  let day = -1, dayFrom = 0, beastAt: (Flat & { type: string }) | null = null, beastId: number | null = null, brokenBy = -Infinity, heartOf = -1;
+  /** Who lies there, by their number: the fire pays once for each who then rises by it. */
+  const lies = new Set<number>(), stood = new Set<number>();
 
   const eats = (id: number) => {
     const v = vigilOf(), o = v?.loads.find((l) => l.id === id);
@@ -100,7 +104,7 @@ export function installVigil(): () => void {
     const v = vigilOf()!, old = beast();
     dayFrom = worldNow(); beastAt = null; beastId = null;
     if (old) retireMob(old);
-    if (v.held > 0 && v.beast !== n) {
+    if (v.dawns > 0 && v.beast !== n) {
       const at = openGround(Math.min(ringOf(v.step), RINGS[RINGS.length - 1]) - BEAST.inside, roll(2) * Math.PI * 2);
       if (at) beastAt = { x: at.x, z: at.z, type: BEASTS[Math.floor(roll(3) * BEASTS.length)] };
     }
@@ -110,7 +114,7 @@ export function installVigil(): () => void {
   const byDay = () => {
     const v = vigilOf()!, s = S(), n = tonight(s);
     if (day !== n) { day = n; newDay(n); return; }
-    if (v.held > 0 && v.star !== n && worldNow() - dayFrom > STAR_AFTER_MS) {
+    if (v.dawns > 0 && v.star !== n && worldNow() - dayFrom > STAR_AFTER_MS) {
       const at = openGround(Math.min(ringOf(v.step), 170) + STAR_OUT[0] + (STAR_OUT[1] - STAR_OUT[0]) * roll(1), roll(4) * Math.PI * 2);
       write({ ...(at ? lays(v, 'star', at) : v), star: n });
     }
@@ -130,13 +134,13 @@ export function installVigil(): () => void {
   const daybreak = () => {
     const v = vigilOf();
     if (!v || !leadsWorld()) return;
-    const next = dawn(v);
-    falls.clear();
+    let next = dawn(v);
     if (v.out !== null) {
+      falls.clear(); cut.clear(); day = -1; heartOf = -1;
       // From the last mark, with that night's dark before them again. Who comes next is settled anew (night/lords/run.ts).
-      const { fellTo: { fire: _fire, ...fellTo } } = S();
-      store.setState({ nightCount: next.held, lastRewardedNight: Math.min(S().lastRewardedNight, next.held), hearthFlame: 1, fireOutOn: 0, lords: null, fellTo });
-      cut.clear();
+      store.setState({ nightCount: next.held, hearthFlame: 1, fireOutOn: 0, lords: null });
+      // The wood near the fire does not grow again: whoever starts over finds some.
+      next = AGAIN.reduce((n, { x, z }) => lays(n, 'log', { x: HEARTH_BRAZIER.x + x, y: HEARTH_Y + 1.2 + LIES_M, z: HEARTH_BRAZIER.z + z }), next);
     }
     write(next);
   };
@@ -159,23 +163,23 @@ export function installVigil(): () => void {
     onAct('vigil.throw', (a, by) => {
       const { x, y, z, ms } = a ?? {}, v = vigilOf(), o = heldBy(v, by.id);
       if (!v || !o || !isNumber(x) || !isNumber(y) || !isNumber(z) || !isNumber(ms) || Math.hypot(x - by.x, z - by.z) > FAR_M || Math.abs(y - by.y) > 60) return;
-      const air = Math.min(LONG_MS, Math.max(120, ms));
+      const air = Math.round(Math.min(LONG_MS, Math.max(120, ms)));
       write(throws(v, by.id, by, { x, y, z }, air));
       falls.set(o.id, worldNow() + air);
     }),
     // The fire is what brings one back who fell in the night, and it pays.
-    onAct('vigil.rose', () => {
+    onAct('vigil.rose', (_a, by) => {
       const s = S();
-      if (s.isDay || !s.hearthLit || !(s.hearthFlame > 0)) return;
+      if (!lies.delete(by.id) || s.isDay || !s.hearthLit || !(s.hearthFlame > 0)) return;
       store.setState({ hearthFlame: Math.max(0, s.hearthFlame - RISE_COSTS) });
     }),
     on(EVENTS.siegeBroken, () => { brokenBy = performance.now(); }),
     on(EVENTS.mobKill, (_type, at, _source, e) => {
       if (!e || !at || !leadsWorld()) return;
-      const place = { x: at[0], y: at[1] - 0.4, z: at[2] }, ends = !!e.missionLord || e.siegeRole === 'captain';
+      const place = { x: at[0], y: (floorAt(at[0], at[2], at[1] + 1) ?? at[1] - 0.4 - LIES_M) + LIES_M, z: at[2] }, ends = !!e.missionLord || e.siegeRole === 'captain';
       if (e.missionVigil === true) { const v = vigilOf(); beastAt = null; if (v) write({ ...lays(v, 'horn', place), beast: day }); return; }
       // Whether that was the last of it the siege knows once everybody has heard of the kill.
-      if (ends) setTimeout(() => { const v = vigilOf(); if (v && v.out === null && performance.now() - brokenBy < 1000) { brokenBy = -Infinity; write(lays(v, 'heart', place)); } }, 0);
+      if (ends) setTimeout(() => { const v = vigilOf(); if (v && v.out === null && heartOf !== S().nightCount && performance.now() - brokenBy < 1000) { heartOf = S().nightCount; write(lays(v, 'heart', place)); } }, 0);
     }),
     on(EVENTS.dawn, daybreak),
     store.subscribe((s, was) => {
@@ -200,7 +204,7 @@ export function installVigil(): () => void {
   function changed(was: Vigil | null, v: Vigil | null) {
     if (!v || !was) return;
     const s = S(), at = { x: HEARTH_BRAZIER.x, y: HEARTH_Y + 1.6, z: HEARTH_BRAZIER.z };
-    const ate = v.step > was.step || (v.step === was.step && v.fed > was.fed) || (v.held === was.held && v.loads.length < was.loads.length && v.out === null);
+    const ate = v.step > was.step || (v.step === was.step && v.fed > was.fed) || (v.held === was.held && v.out === null && was.loads.some((o) => (o.kind !== 'star' || o.n > 0) && !v.loads.some((l) => l.id === o.id)));
     if (ate) {
       s.triggerGPUSparks?.(spark.set(at.x, at.y, at.z), '#FFC24A', 80, 'fireball');
       sound('ignite', at, 0.8, 60);
@@ -213,6 +217,8 @@ export function installVigil(): () => void {
       s.triggerCameraShake?.(1.2);
       s.addNotification?.(ringOf(v.step) === Infinity ? 'vigil.whole' : 'vigil.grows', 'reward');
     }
+    // Each page pays its own player for a night once (night/dawnPay.ts): those before them again are paid again.
+    if (v.out === null && was.out !== null) store.setState({ lastRewardedNight: Math.min(s.lastRewardedNight, v.held) });
     if (v.out !== null && was.out === null) store.setState({ missionCard: { id: 'vigil.lost', at: worldNow(), grand: true } });
     else if (v.held > was.held) store.setState({ missionCard: { id: v.held % MARK_EVERY === 0 ? 'vigil.mark' : 'vigil.night', vars: { n: v.held }, at: worldNow(), grand: true } });
   }
@@ -226,8 +232,13 @@ export function installVigil(): () => void {
     return best;
   };
   const look = new Vector3();
+  let left = { key: '', at: -Infinity };
   /** Out of the hand: into the fire when it is meant and near enough, or else as far as an arm throws it. */
   const lets = (o: Load, thrown: boolean) => {
+    // Once for each time it is in hand, or the leader has not answered: a second press before that is the same throw.
+    const key = `${o.id} ${o.n}`;
+    if (left.key === key && performance.now() - left.at < 1500) return;
+    left = { key, at: performance.now() };
     const p = me(), d = S().gameCamera?.getWorldDirection(look) ?? look.set(0, 0, -1), away = flat(p, HEARTH_BRAZIER), flatly = Math.hypot(d.x, d.z) || 1;
     const meant = ((HEARTH_BRAZIER.x - p.x) * d.x + (HEARTH_BRAZIER.z - p.z) * d.z) / (flatly * (away || 1));
     if (away < (thrown ? 17 : GIVE_M) && (meant > 0.9 || away < GIVE_M)) { act('vigil.throw', { x: HEARTH_BRAZIER.x, y: HEARTH_Y + 0.7, z: HEARTH_BRAZIER.z, ms: 260 + away * 55 }); sound('hurl', p); return; }
@@ -264,7 +275,7 @@ export function installVigil(): () => void {
     },
     hand: mine,
     walk: () => { const o = seen.hands; return o ? WALKS[o.kind] : 1; },
-    felled: (at) => { act('vigil.tree', { x: at.x, y: at.y + 0.3, z: at.z }); },
+    felled: (at) => { if (TREE_KINDS[at.kind] !== 'sapling' && TREE_KINDS[at.kind] !== 'stool') act('vigil.tree', { x: at.x, y: at.y + 0.3, z: at.z }); },
   };
 
   let quarter = 0, gaveAt = -Infinity, was = performance.now(), bitten = 0;
@@ -281,6 +292,7 @@ export function installVigil(): () => void {
   const tick = () => {
     const now = performance.now(), dt = Math.min(0.5, (now - was) / 1000), v = vigilOf();
     was = now;
+    if (v && leadsWorld()) for (const q of players()) { if (q.alive) stood.add(q.id); else if (stood.delete(q.id)) lies.add(q.id); }
     if (!v || isWorldFrozenNow()) return;
     const s = S(), p = me(), leads = leadsWorld();
     seen.hands = heldBy(v, p.id);
