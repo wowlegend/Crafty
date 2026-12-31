@@ -215,7 +215,7 @@ index 000000000..0c5661a64
 +  return (0.36 * woods + 0.08 * low * (1 - woods)) * MathUtils.lerp(0.6, 1, daylight) * (1 - storm) * (1 - under);
 +}
 diff --git a/frontend/src/render/nodePostFx.tsx b/frontend/src/render/nodePostFx.tsx
-index b447493eb..f16e5b745 100644
+index 71f734a20..ae609ae83 100644
 --- a/frontend/src/render/nodePostFx.tsx
 +++ b/frontend/src/render/nodePostFx.tsx
 @@ -28,6 +28,8 @@ import { Crowd } from './crowd.ts';
@@ -226,8 +226,8 @@ index b447493eb..f16e5b745 100644
 +import { crowns } from './sward/crowns.ts';
  import { isHouse, villageToCome } from './firstVillage.ts';
  import { onGraphicsBack } from './graphicsBack.ts';
- import { stageDraws, untilBuilt, type StagedRenderer } from './stagedDraws.ts';
-@@ -390,6 +392,19 @@ export function driveAmbient(ambient: { on: Gate; pass: Pick<AmbientLightNode, '
+ import { stageDraws, untilBuilt, type Passes, type StagedRenderer } from './stagedDraws.ts';
+@@ -392,6 +394,19 @@ export function driveAmbient(ambient: { on: Gate; pass: Pick<AmbientLightNode, '
    ambient.pass.follow(camera as THREE.PerspectiveCamera);
  }
  
@@ -247,7 +247,7 @@ index b447493eb..f16e5b745 100644
  /** The chain's live values. */
  export function makeNodePostUniforms() {
    return {
-@@ -415,7 +430,7 @@ export function buildNodePostChain(
+@@ -417,7 +432,7 @@ export function buildNodePostChain(
    const u = makeNodePostUniforms();
    const world = new WorldAndHandsPassNode(scene, camera, viewmodel);
    let beauty: Vec4 = world.getTextureNode('output') as Node as Vec4;
@@ -256,7 +256,7 @@ index b447493eb..f16e5b745 100644
    if (!withAmbient) world.setMRT(mrt({ output: colourOutput, velocity: velocityTarget() }));
    else {
      world.setMRT(mrt({ output: colourOutput, diffuseColor: vec4(diffuseColor.rgb, indirectShare), normal: packNormalToRGB(normalViewGeometry), velocity: velocityTarget() }));
-@@ -430,10 +445,11 @@ export function buildNodePostChain(
+@@ -432,10 +447,11 @@ export function buildNodePostChain(
      const surface = world.getTextureNode('diffuseColor');
      const open = mix(float(1), pow(pass.getAONode().r, u.occlusion), surface.a);
      const lit = beauty.rgb.mul(open).add(surface.rgb.mul(pass.getGINode().rgb).mul(u.bounce));
@@ -270,7 +270,7 @@ index b447493eb..f16e5b745 100644
      lean(ambient.input.value); // nothing is blended into this one, as smoke and spells are into the world's
      beauty = texture(ambient.input.value) as Node as Vec4; // drawn by the time anything below reads it: TAAU asks for it
    }
-@@ -466,7 +482,7 @@ export function applyRenderScale({ world, ambient }: Pick<PostChain, 'world' | '
+@@ -468,7 +484,7 @@ export function applyRenderScale({ world, ambient }: Pick<PostChain, 'world' | '
    if (world.getResolutionScale() !== scale) world.setResolutionScale(scale);
    if (!ambient) return;
    if (ambient.input.getResolutionScale() !== scale) ambient.input.setResolutionScale(scale);
@@ -279,7 +279,7 @@ index b447493eb..f16e5b745 100644
  }
  
  /** PURE. One frame of the drivers: the grade from the published sky frame, and the bloom's intensity, which is given
-@@ -511,7 +527,7 @@ export function readNodeComposerSize(chain: PostChain | null, gl: Pick<THREE.Web
+@@ -513,7 +529,7 @@ export function readNodeComposerSize(chain: PostChain | null, gl: Pick<THREE.Web
  /** Frees a chain and all it draws into: three's RenderPipeline.dispose frees its own quad's material and no more, and the
   *  renderer keeps the last world's target alive for the page's life. The sun's mesh and the hands are not the chain's. */
  export function disposeChain({ pipeline, world, temporal, ambient, bloom: glow, shafts }: PostChain & { pipeline: RenderPipeline }) {
@@ -288,7 +288,7 @@ index b447493eb..f16e5b745 100644
    for (const node of nodes) node?.dispose();
    // Of everything that stood in the world, and in the hands, three keeps a record for every chain that drew it, some 15 KB each, until the thing itself goes.
    const { _objects: { _renderObjects: records } = { _renderObjects: [] } } = (pipeline.renderer ?? {}) as { _objects?: { _renderObjects: Iterable<{ context: { mrt: object | null }; dispose(): void }> } }; // the tests' stand-ins have none
-@@ -545,7 +561,7 @@ const STANDS = 3;
+@@ -547,7 +563,7 @@ const STANDS = 3;
  /** The materials of the chain's own full-screen passes, some of them made as their pass is first drawn. TAAU's seed is left out: it is drawn once, when the size changes. */
  function quadMaterials({ temporal, ambient, bloom: glow, shafts, world, pipeline }: PostChain & { pipeline: RenderPipeline }) {
    const found = new Set<object>();
@@ -297,15 +297,15 @@ index b447493eb..f16e5b745 100644
      for (const held of Object.values(node ?? {}).flat() as ({ isMaterial?: boolean; isQuadMesh?: boolean; material?: THREE.Material; name?: string } | null | undefined)[]) {
        const material = held?.isMaterial ? held : held?.isQuadMesh ? held.material : null;
        if (material && material.name !== 'TAAU.seed') found.add(material);
-@@ -651,7 +667,7 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
+@@ -677,7 +693,7 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
      const off = window.__craftyPasses; // scripts/perf/play-perf.mjs and the speed test, to price one pass
      const tier = TIERS[st.qualityTier];
      const q = off ? { ...tier, ambient: tier.ambient && !off.has('ambient'), godRays: tier.godRays && !off.has('shafts') } : tier;
 -    if (chain.ambient) driveAmbient(chain.ambient, q, state.camera);
 +    if (chain.ambient) { driveAmbient(chain.ambient, q, state.camera); driveAir(chain.ambient.air, off?.has('air') ? 0 : airThick(skyFrameRef.current, crowns.count, inTheDark()), state.camera); }
      if (chain.shafts) {
-       const unseen = !st.worldDrawn || st.titleCovering;
-       driveSunShafts(chain.shafts, q, state.camera, shaftStrength(skyFrameRef.current.sunDir[1]) * (1 - inTheDark()), unseen || chain.young > 0);
+       const { shafts } = chain;
+       if (!chain.stage) shafts.shown = 1;
 diff --git a/frontend/src/render/sunCascadesNode.ts b/frontend/src/render/sunCascadesNode.ts
 index dd2c0aef0..f2892d7f4 100644
 --- a/frontend/src/render/sunCascadesNode.ts

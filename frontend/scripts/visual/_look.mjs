@@ -48,6 +48,8 @@ export const LOOK = {
   'jungle-falls': { size: [1280, 720], at: 0.16, weather: 'fair', seconds: 9, where: byJungleFalls, wait: 12000,
     camera: (t, p) => ({ eye: inPlace(p, [-3 - ease(t) * 4, 5 + ease(t) * 2.4, 1 + ease(t) * 2]), look: inPlace(p, [-64, 10 + ease(t) * 26, 50]), fov: 62 - ease(t) * 6 }) },
   climb: { size: [1280, 720], at: 0.27, weather: 'fair', seconds: 17, ready: climb, each: climbing, begin: () => {}, wait: 12000 },
+  // The wind goes over the meadow and the hills behind it (world/farSward.ts).
+  gusts: { size: [1280, 720], at: 0.13, weather: 'fair', seconds: 10, each: calm, wait: 9000, camera: (t) => ({ eye: [2 + ease(t) * 3, 9 - ease(t) * 2, 74 - ease(t) * 6], look: [-6, 48, 10], fov: 60 }) },
   // The great flock of dusk (world/birds.ts) over the village.
   swarm: { size: [1280, 720], at: 0.4875, weather: 'fair', seconds: 14, each: calm, wait: 9000, camera: (t) => ({ eye: [8 - ease(t) * 1.6, 2.4, 34 - ease(t) * 2], look: [-22 - ease(t) * 5, 80, -30], fov: 62 }) },
   crown: { size: [1280, 720], at: 0.462, weather: 'fair', seconds: 17, ready: crown, each: crowning, begin: () => {}, wait: 12000,

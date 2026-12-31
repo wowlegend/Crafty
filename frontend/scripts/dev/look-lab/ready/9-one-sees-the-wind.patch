@@ -1,0 +1,117 @@
+diff --git a/docs/superpowers/decisions.d/2026-12-31-one-sees-the-wind.md b/docs/superpowers/decisions.d/2026-12-31-one-sees-the-wind.md
+new file mode 100644
+index 000000000..735e03c96
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2026-12-31-one-sees-the-wind.md
+@@ -0,0 +1,5 @@
++# One sees the wind (31 December 2026)
++
++Grass bent in gusts, but its colour never changed, so past a few metres every hill lay still. Where a gust lays grass over it now shows its pale backs, in waves of eight metres that run with it, near
++(`render/sward/swardShaders.ts` paws) and all the way out (`world/farSward.ts`, `render/windNode.ts` paleAt). Both work the same sums out from the wind's one clock, so a wave crosses from
++the far hill into the blades by one's feet. A storm's wind drives it harder.
+diff --git a/frontend/src/render/sward/swardShaders.ts b/frontend/src/render/sward/swardShaders.ts
+index 07a176f3a..1a41864e8 100644
+--- a/frontend/src/render/sward/swardShaders.ts
++++ b/frontend/src/render/sward/swardShaders.ts
+@@ -1,4 +1,4 @@
+-import { WIND_DIR } from '../wind.ts';
++import { GUST_PALE, WIND_DIR } from '../wind.ts';
+ import { COVER_SIZE } from '../coverMap.ts';
+ import { BEND_SLOTS } from '../../game/grassBend.ts';
+ import { WAKE } from '../grassPatch.ts';
+@@ -196,6 +196,8 @@ const NONE = V(vec4f(0., 0., 0., 1.), vec3f(0., 1., 0.), vec4f(0.), vec2f(0.), 0
+ ${WENT}
+ /** How far whoever walks through it pushes a blade aside. */
+ fn trodden(p: vec3f, foot: f32, by: array<vec4f, ${BODIES}>) -> vec2f { var push = vec2f(0.); for (var i = 0; i < ${BODIES}; i++) { let b = by[i]; let off = p.xz - b.xz; let far = length(off); let q = clamp(1. - far / 1.5, 0., 1.) * (1. - smoothstep(1.6, 3., abs(b.y - foot))) * b.w; push += off / max(far, .05) * q * q * 2.4; } return push; }
++/** The short waves that run in a gust. */
++fn paws(xz: vec2f, t: f32) -> f32 { let d = vec2f(${WIND_DIR[0]}, ${WIND_DIR[1]}); return .2 + .8 * smoothstep(-.2, .95, sin(dot(xz, d) * .78 - t * 6.3 + sin(dot(xz, vec2f(-d.y, d.x)) * .24 + t * .5) * 1.9)); }
+ /** The wind lays a blade over, and it flutters across that. */
+ fn blown(wind: vec2f, time: f32, own: f32, xz: vec2f) -> vec2f { return wind * .56 + vec2f(-wind.y, wind.x) * sin(time * 5.5 + own * 31. - dot(xz, vec2f(${WIND_DIR[0]}, ${WIND_DIR[1]})) * .5) * .12; }
+ /** It bends as a blade does, in an arc that keeps its length: how far a point goes that stands so far up it, and the angle there. */
+@@ -227,6 +229,7 @@ const JUNE = vec3f(.25, .43, .047);
+   let grown = unpack2x16float(me.grown); let whole = grown.x; let stray = grown.y; let high = clamp((P.y - me.at.y) / max(whole, .05), 0., 1.2); let ground = unpack4x8unorm(me.tip); let here = ground.rgb * ground.rgb * vec3f(1.22, 1.14, .98);
+   c *= mix(here / JUNE, vec3f(1.), max(smoothstep(.72, .95, c.r / max(c.g, .001)), select(0., .75, (me.kind & 255u) > 10u))); c = mix(c, here * .72, .6 * (1. - smoothstep(.1, .34, whole))); c = mix(c, here * .95, select(0., .62, me.scale > 1.9)); /* afar it is the hill's own colour */
+   let grey = dot(c, vec3f(.3, .6, .1)); c = mix(vec3f(grey), c, 1. + .15 * stray) * mix(.8, 1.2, own) * vec3f(1. + .16 * (stray - .4), 1., 1. - .2 * (stray - .4));
++  let gust = smoothstep(${GUST_PALE}, 1., (length(unpack2x16float(me.wind)) / max(F.how.w, .05) - .25) / .75) * paws(me.at.xz, F.how.z) * t; c *= mix(vec3f(1. - .07 * t), vec3f(1.55, 1.5, 1.7), gust); // where a gust lays it over it shows its pale back (windNode.ts paleAt)
+   var sap = 1. - .45 * ground.w; // what comes through it from behind: a petal passes less than a blade, and none of its yellow
+   if (blooms) { c = mix(c, mix(bloom.rgb * bloom.rgb * mix(.72, 1.12, fract(lot * 97.)), vec3f(.92, .9, .95), .24 * smoothstep(.55, 1., t)), ${rows === 1 ? '.85' : 'smoothstep(.3, .44, t)'}); sap *= .25; }
+   let pos = F.viewProj * vec4f(P, 1.);
+diff --git a/frontend/src/render/wind.ts b/frontend/src/render/wind.ts
+index 1bdf977e2..6516dd49c 100644
+--- a/frontend/src/render/wind.ts
++++ b/frontend/src/render/wind.ts
+@@ -5,6 +5,8 @@ export const WIND_DIR: readonly [x: number, z: number] = [0.8, 0.6];
+ /** Strength on a fair day and in a full storm (0 still, 1 gale). */
+ export const WIND_CALM = 0.35;
+ export const WIND_STORM = 1;
++/** From what share of a gust on grass shows its pale backs. */
++export const GUST_PALE = 0.62;
+ 
+ /** Read live by the wind's uniforms. `time` runs faster in a strong wind, so a gust front moves faster too. `blasts`: the air that great blows on
+  *  the ground drive out, the last two of them: where each struck (x, z), how far its front is out now (m), and how hard it blows there, 0 when none
+diff --git a/frontend/src/render/windNode.ts b/frontend/src/render/windNode.ts
+index fdf088506..bf557ef96 100644
+--- a/frontend/src/render/windNode.ts
++++ b/frontend/src/render/windNode.ts
+@@ -2,7 +2,7 @@ import { Vector4 } from 'three';
+ import { Fn, If, uniform, vec2, vec3, float, sin, dot, exp, length, max, mix, smoothstep } from 'three/tsl';
+ import type { NodeBuilder } from 'three/webgpu';
+ import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
+-import { WIND_DIR, wind, windBefore } from './wind.ts';
++import { GUST_PALE, WIND_DIR, wind, windBefore } from './wind.ts';
+ 
+ // render/wind.ts as nodes.
+ export const windTime = uniform(0).onFrameUpdate(() => wind.time);
+@@ -19,18 +19,25 @@ const [blasts, blastsWas] = [wind, windBefore].map((w) => w.blasts.map((at) => u
+  * fronts some 30 m apart that travel downwind, with a slower lull over them; no texture is read. A plant bends by
+  * `dir * gust * itsReach`, and adds its own quick flutter on top.
+  */
+-const blowing = (t: Float, strength: Float) => Fn(([xz]: [Vec2]) => {
+-  const dir = vec2(...WIND_DIR);
+-  const along = dot(xz, dir);
+-  const across = dot(xz, vec2(-WIND_DIR[1], WIND_DIR[0]));
++const gusts = (xz: Vec2, t: Float) => {
++  const along = dot(xz, vec2(...WIND_DIR)), across = dot(xz, vec2(-WIND_DIR[1], WIND_DIR[0]));
+   const front = sin(along.mul(0.21).sub(t.mul(1.7)).add(sin(across.mul(0.09).add(t.mul(0.23))).mul(1.6)));
+   const lull = sin(along.mul(0.031).sub(t.mul(0.31)).add(across.mul(0.017)));
+-  const gust = smoothstep(-0.7, 1, front.mul(0.7).add(lull.mul(0.5)));
++  return { along, across, gust: smoothstep(-0.7, 1, front.mul(0.7).add(lull.mul(0.5))) };
++};
++const blowing = (t: Float, strength: Float) => Fn(([xz]: [Vec2]) => {
++  const dir = vec2(...WIND_DIR), { across, gust } = gusts(xz, t);
+   const turn = sin(across.mul(0.05).add(t.mul(0.4))).mul(0.35);
+   const d = vec2(dir.x.sub(dir.y.mul(turn)), dir.y.add(dir.x.mul(turn)));
+   return vec3(d, mix(float(0.25), float(1), gust).mul(strength));
+ });
+ export const windAt = blowing(windTime, windStrength), windWas = blowing(windTimeWas, strengthWas);
++/** How pale grass is at a world (x, z), 0 to 1: where a gust lays it over it shows its backs, in waves of a few metres that run with it, so one sees the
++ *  wind go over a hill. swardShaders.ts has the same sums. */
++export const paleAt = (xz: Vec2): Float => {
++  const { along, across, gust } = gusts(xz, windTime);
++  return smoothstep(GUST_PALE, 1, gust).mul(smoothstep(-0.2, 0.95, sin(along.mul(0.78).sub(windTime.mul(6.3)).add(sin(across.mul(0.24).add(windTime.mul(0.5))).mul(1.9)))).mul(0.8).add(0.2)) as unknown as Float;
++};
+ 
+ /** The same for what grows low, and what blows on the ground near by (wind.ts blow) drive over it: a ring that runs out, harder than any gust, with a
+  *  pull inward behind its front. `z` can pass 2. */
+diff --git a/frontend/src/world/farSward.ts b/frontend/src/world/farSward.ts
+index 4b0ac449f..66b3258b7 100644
+--- a/frontend/src/world/farSward.ts
++++ b/frontend/src/world/farSward.ts
+@@ -5,6 +5,7 @@ import { SMALL } from '../render/small.ts';
+ import { TUFT_SIDE } from './farTextures.ts';
+ import { TOPS, cloths } from './farLandMaps.ts';
+ import { skyFrameRef } from '../render/mood.ts';
++import { paleAt } from '../render/windNode.ts';
+ import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
+ 
+ // Grass from afar. Past the blades that are drawn one by one (render/sward), a meadow is still tufts with dark between them,
+@@ -87,7 +88,8 @@ export function farSward({ p, n, dx, dy, far, grown, land }: { p: Vec3; n: Vec3;
+   const tip = mix(vec3(1.12, 1.16, 1), vec3(1.6, 1.66, 0.92), through).mul(own), root = vec3(0.42, 0.55, 0.5);
+   // Flowers stand on the tallest tufts, in green.
+   const petals = mix(LEAVES.div(max(land, vec3(0.02))), vec3(1.4), smoothstep(0.1, 0.36, t.z));
+-  const tint = mix(vec3(1), mix(root, tip, smoothstep(0.12, 0.95, t.z)).mul(mix(vec3(1), petals, flowering(land))), on) as unknown as Vec3;
++  const gust = mix(vec3(0.93), vec3(1.55, 1.5, 1.7), paleAt(p.xz as unknown as Vec2)); // no far hill lies still
++  const tint = mix(vec3(1), mix(root, tip, smoothstep(0.12, 0.95, t.z)).mul(gust).mul(mix(vec3(1), petals, flowering(land))), on) as unknown as Vec3;
+   const bend = vec3(t.x.mul(0.8), 0, t.y.mul(0.8)).add(normalize(keyDir).mul(0.32)).mul(on) as unknown as Vec3;
+   return { tint, bend };
+ }

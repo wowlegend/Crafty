@@ -1,19 +1,48 @@
 diff --git a/docs/superpowers/decisions.d/2026-12-31-sand-the-wind-has-worked.md b/docs/superpowers/decisions.d/2026-12-31-sand-the-wind-has-worked.md
 new file mode 100644
-index 000000000..c278675ac
+index 000000000..5c35f90b1
 --- /dev/null
 +++ b/docs/superpowers/decisions.d/2026-12-31-sand-the-wind-has-worked.md
-@@ -0,0 +1,10 @@
-+# Sand that the wind has worked (31 December 2026)
+@@ -0,0 +1,11 @@
++# Sand and snow that the wind has worked (31 December 2026)
 +
 +A desert was grey-brown mud on every slope: bare rock broke through its dunes from 48 degrees on, sand went green in the blue of a shade, and it lay as flat as earth.
 +
 +- **Dunes are sand.** In a desert it holds to 60 degrees, near and far; what still breaks through is a cliff, cut in the mesa's beds, paler.
-+- **The wind writes in it** (`world/groundLook.ts` windInSand): ripples a hand wide by one's feet, waves of a few steps farther off, each steep on its lee side and none where the sand falls over a crest. Red grains
-+  lie in the troughs. Worked out at the point, with no picture of its own. Beaches have it too.
++- **The wind writes in it** (`world/groundLook.ts` windCarves): ripples a hand wide by one's feet, waves of a few steps farther off, each steep on its lee side and none where the sand falls over a crest. Red grains
++  lie in the troughs. Worked out at the point, with no picture of its own. Beaches have it too, and snow, longer and softer, with blue hollows.
 +- **Warmer sand** (`SURFACE.sand`, `FAR_BIOME.desert`), so that it stays sand in the shade.
++- **A fir is laden.** Snow lay on every second shoot, as if sprinkled (`render/sward/leafShaders.ts`). It lies on a bough as a whole, the more the opener the sky above it; from beneath the tree is dark.
 +
 +What is solid did not move.
+diff --git a/frontend/src/render/sward/leafShaders.ts b/frontend/src/render/sward/leafShaders.ts
+index 6be3fb503..efc079df4 100644
+--- a/frontend/src/render/sward/leafShaders.ts
++++ b/frontend/src/render/sward/leafShaders.ts
+@@ -109,7 +109,7 @@ struct Seen { n: u32, a: u32, b: u32, c: u32, at: array<Twig> };
+ @group(0) @binding(4) var<storage, read> counts: array<u32>;
+ struct V { @builtin(position) pos: vec4f, @location(0) n: vec3f, @location(1) col: vec4f, @location(2) at: vec2f, @location(3) @interpolate(flat) id: u32, @location(4) on: vec2f, @location(5) @interpolate(flat) sort: u32, @location(6) went: vec2f, @location(7) snow: f32 };
+ const NONE = V(vec4f(0., 0., 0., 1.), vec3f(0., 1., 0.), vec4f(0.), vec2f(0.), 0u, vec2f(0.), 0u, vec2f(0.), 0.);
+-const SNOW = vec3f(.74, .8, .9);
++const SNOW = vec3f(.8, .86, .95);
+ ${WENT}
+ fn shiver(t: f32, own: vec2f) -> vec3f { let shake = t * (6.5 + 3. * own.y) + own.x * 40.; return sin(shake) * vec3f(1., .4, 0.) + sin(shake * 1.31) * vec3f(0., .6, 1.); }
+ const BUNCHES = ${BUNCHES}u; const NEEDLES = 8u; const SPRAY = 2.2;${lod > 1 ? '' : ` const WHOLE = array<f32, ${WHOLE.length}>(${WHOLE.join(', ')});`}
+@@ -127,11 +127,11 @@ ${lod > 1 ? '' : '  if (sort != NEEDLES) { L *= WHOLE[sort]; }\n'}  L *= smooths
+   let P = bunch + dir * L * (.06 + t) + N * L * (-curl * t * t + abs(side) * kind.w * .5 * w / max(L, 1e-4)) + S * side * w * .5 + shiver(F.how.z, vec2f(h.x, h2.w)) * loose; let before = P - me.at + me.was + (shiver(F.was.x, vec2f(h.x, h2.w)) - shiver(F.how.z, vec2f(h.x, h2.w))) * loose;
+   N = normalize(N + dir * curl * 1.4 * t - S * side * kind.w * .8); N = select(N, -N, dot(N, P - F.eye.xyz) > 0.);
+   let tone = paint.rgb; var c = tone * tone * (1. + vec3f(.2, .02, -.2) * look.x) * (1. + vec3f(.36, .07, -.3) * (h.w - .5) * 1.3) * mix(.74, 1.26, h2.x) * me.value * F.wine.xyz; c *= mix(1.16, .97, abs(side)) * mix(.92, 1.06, t);
+-  // snow lies on a spray that shows its upper side
+-  let snow = select(0., smoothstep(.2, .6, N.y) * smoothstep(.4, .62, dice(vec3u(me.seed, 77u, 3u)).x * .62 + paint.w * .42), sort == ${LADEN}u);${lod > 1 ? ' c = mix(c, SNOW, snow * .75);' : ''}
++  // snow lies on a spray as a whole, the more the opener it is above, and is seen from over it: from beneath a fir is dark
++  let snow = select(0., smoothstep(-.05, .35, N.y) * smoothstep(-.1, .35, face.y) * smoothstep(.34, .6, dice(vec3u(me.seed, 77u, 3u)).x * .26 + paint.w * .66), sort == ${LADEN}u);${lod > 1 ? ' c = mix(c, SNOW, snow * .75);' : ''}
+   let sky = clamp(paint.w * (1. + deep * .7) * mix(.8, 1.08, abs(out) + .3), 0., 1.);
+   let pos = F.viewProj * vec4f(P, 1.);
+-  return V(pos, normalize(mix(crown, N, .52)), vec4f(sqrt(clamp(c, vec3f(0.), vec3f(1.))), f32(me.sort >> 8u) / 255.), vec2f(sky, 1.), 0x80000000u | (entry + 1u), vec2f(side * kind.y * ${lod > 1 ? '.5' : 'select(.5, .5 * SPRAY, fir(sort))'}, t), sort, went(pos, before), snow);
++  return V(pos, normalize(mix(crown + vec3f(0., snow * .8, 0.), N, .52 - snow * .3)), vec4f(sqrt(clamp(c, vec3f(0.), vec3f(1.))), f32(me.sort >> 8u) / 255.), vec2f(sky, 1.), 0x80000000u | (entry + 1u), vec2f(side * kind.y * ${lod > 1 ? '.5' : 'select(.5, .5 * SPRAY, fir(sort))'}, t), sort, went(pos, before), snow);
+ }
+ struct Told { @location(0) a: vec4f, @location(1) b: vec4f, @location(2) id: u32, @location(3) went: vec2f };
+ ${lod > 1 ? '' : SHAPED}
 diff --git a/frontend/src/world/farGround.ts b/frontend/src/world/farGround.ts
 index 43b915d4c..a95832e83 100644
 --- a/frontend/src/world/farGround.ts
@@ -50,7 +79,7 @@ index 0b0b303f9..34abf7400 100644
  };
  
 diff --git a/frontend/src/world/groundLook.ts b/frontend/src/world/groundLook.ts
-index 18c09d1a2..b4e1fdec2 100644
+index 18c09d1a2..144ce3d0b 100644
 --- a/frontend/src/world/groundLook.ts
 +++ b/frontend/src/world/groundLook.ts
 @@ -11,7 +11,7 @@
@@ -82,24 +111,25 @@ index 18c09d1a2..b4e1fdec2 100644
  };
  /** Bare rock's own colour: grey, or sandstone where the land is arid; `bed` 0 to 1 the bed it is cut from. */
  export const rockColour = (bed: N, arid: N): N => mix(mix(SURFACE.grey[0], SURFACE.grey[1], bed), mix(SURFACE.rust[0], SURFACE.rust[1], bed), arid);
-@@ -150,9 +151,27 @@ export interface GroundIn {
+@@ -150,9 +151,28 @@ export interface GroundIn {
    /** 1 where the sky's light does not come: rock there is water's work, laid in soft beds and wet, and none of it is split by frost. */ cave: N;
  }
  
 +/**
-+ * What the wind writes into sand: ripples as wide as a hand, seen by one's feet, and waves of a few steps, seen from afar, each steep on its lee side. Where the sand
++ * What the wind writes into sand and (`snowy`) into snow: ripples as wide as a hand, seen by one's feet, and waves of a few steps, seen from afar, each steep on its lee side. Where the sand
 + * falls over a crest it lies smooth. `lean` is how the ground turns by them, `crest` 0 to 1 how high in the wave a point lies. `size`: metres a point of the picture covers.
 + */
-+function windInSand(p: N, n: N, broad: N, small: N, size: N) {
++function windCarves(p: N, n: N, broad: N, small: N, size: N, snowy: N) {
 +  const [wx, wz] = WIND_DIR, along: N = p.x.mul(wx).add(p.z.mul(wz)), across: N = p.x.mul(-wz).add(p.z.mul(wx));
 +  const lee = smoothstep(0.08, 0.26, n.x.mul(wx).add(n.z.mul(wz))), open = lee.oneMinus();
-+  const wave = (long: number, bend: N, tall: N) => {
-+    const at = along.mul(6.2832 / long).add(bend).toVar(), skew = at.add(sin(at).mul(0.55)).toVar();
++  const wave = (long: N, bend: N, tall: N) => {
++    const at = along.mul(float(6.2832).div(long)).add(bend).toVar(), skew = at.add(sin(at).mul(0.55)).toVar();
 +    return { turn: (cos(skew) as N).mul((cos(at) as N).mul(0.55).add(1)).mul(tall), high: (sin(skew) as N).mul(0.5).add(0.5) };
 +  };
 +  const fineBend = broad.a.mul(34).add(small.r.mul(7)).add((sin(across.mul(1.7).add(small.a.mul(5))) as N).mul(0.8)), greatBend = broad.a.mul(9).add(broad.r.mul(7)).add((sin(across.mul(0.23)) as N).mul(0.9));
-+  const near = smoothstep(0.05, 0.014, size).mul(open), wide = smoothstep(1, 0.2, size).mul(open.mul(0.8).add(0.2)).mul(smoothstep(0.32, 0.6, broad.r.mul(0.6).add(small.a.mul(0.4))).mul(0.8).add(0.2));
-+  const a = wave(0.17, fineBend, near.mul(0.34)), b = wave(2.7, greatBend, wide.mul(0.2)), turn = a.turn.add(b.turn).negate();
++  // Snow is carved longer and softer.
++  const near = smoothstep(mix(float(0.05), float(0.2), snowy), mix(float(0.014), float(0.05), snowy), size).mul(open), wide = smoothstep(1, 0.2, size).mul(open.mul(0.8).add(0.2)).mul(smoothstep(0.32, 0.6, broad.r.mul(0.6).add(small.a.mul(0.4))).mul(0.8).add(0.2));
++  const a = wave(mix(float(0.17), float(0.8), snowy), fineBend.mul(mix(float(1), float(0.45), snowy)), near.mul(mix(float(0.34), float(0.15), snowy))), b = wave(mix(float(2.7), float(5.2), snowy), greatBend, wide.mul(0.2)), turn = a.turn.add(b.turn).negate();
 +  return { lean: vec3(turn.mul(wx), 0, turn.mul(wz)), crest: mix(float(0.5), a.high, near.mul(0.45)).add(b.high.sub(0.5).mul(wide).mul(0.8)), lee };
 +}
 +
@@ -110,7 +140,7 @@ index 18c09d1a2..b4e1fdec2 100644
    const wander = broad.a.sub(0.5).mul(1.5).add(small.r.sub(0.5).mul(1.1)).toVar();
    // A border wanders, and breaks into patches, only where there is one.
    const ragged = (w: N) => clamp(w.add(wander.mul(w).mul(float(1).sub(w)).mul(2.6)), 0, 1);
-@@ -162,11 +181,13 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
+@@ -162,11 +182,13 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
    const snow = ragged(mat.x).mul(float(1).sub(trail.mul(0.75))).toVar(), sand = ragged(mat.y).mul(float(1).sub(trail.mul(0.45))).toVar(), stone = ragged(mat.z).toVar(), soil = ragged(mat.w).toVar();
    const arid = wild.y, red = wild.z;
    const strata = vec3(0).toVar();
@@ -127,7 +157,7 @@ index 18c09d1a2..b4e1fdec2 100644
    const bare = max(steep, stone.mul(mix(float(0.55), float(1), smoothstep(0.03, 0.16, slope.add(wander.mul(0.05)))))).toVar();
  
    const grown = max(float(1).sub(snow).sub(sand).sub(stone).sub(soil), 0).toVar();
-@@ -272,7 +293,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
+@@ -272,7 +294,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
      const up = normalize(n.add(bent.mul(1.2))).y;
      const over = smoothstep(0.34, 0.66, bare.add(h.sub(high).mul(0.7).mul(laid).mul(bare).mul(float(1).sub(bare)).mul(4)).sub(smoothstep(0.62, 0.9, up).mul(0.28).mul(float(1).sub(stone))));
      const stained = mix(vec3(1), mix(vec3(0.93, 0.98, 0.86), vec3(1.05, 1, 0.94), broad.r), float(1).sub(arid));
@@ -136,7 +166,7 @@ index 18c09d1a2..b4e1fdec2 100644
      // Moss on the kinder faces, lichen high on the bare ones.
      const damp = smoothstep(0.5, 0.72, broad.r.mul(0.6).add(small.r.mul(0.4))).mul(smoothstep(0.1, 0.6, n.y)).mul(float(1).sub(arid)).mul(float(1).sub(max(snow, stone)));
      rock.assign(mix(rock, SURFACE.moss.mul(mix(vec3(1), rel, 0.7)), damp.mul(smoothstep(0.75, 0.35, h)).mul(0.7)));
-@@ -286,7 +307,6 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
+@@ -286,7 +308,6 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
  
    // A PATH's loose stones: kicked aside from its middle, lying in drifts along its sides.
    const strewn = max(trail.mul(grown), soil.mul(0.8)).mul(float(1).sub(bare)).mul(smoothstep(0.36, 0.62, small.a.mul(0.6).add(small.r.mul(0.4)))).mul(mix(float(1), float(0.4), smoothstep(0.75, 1, wild.w))).toVar();
@@ -144,15 +174,16 @@ index 18c09d1a2..b4e1fdec2 100644
    If(strewn.greaterThan(0.02).and(far.lessThan(45)), () => {
      const s = pebbles(p.xz, strewn, point).toVar(), on = smoothstep(0.02, 0.3, s.z).toVar();
      const own = mix(mix(c3('#8F8B88'), c3('#CDBFAE'), fract(s.w.mul(7.3))), c3('#B98E72'), smoothstep(0.7, 0.95, s.w)).mul(mix(float(0.6), float(1.1), s.z));
-@@ -298,6 +318,13 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
+@@ -298,6 +319,14 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
    albedo.mulAssign(sward.tint);
    // Slow light and dark over all of it, and the large rise and fall of dunes and drifts.
    albedo.mulAssign(mix(mix(float(0.88), float(1.1), broad.r).mul(mix(float(0.95), float(1.05), small.a)), 1, snow.mul(0.75)));
-+  const blown = sand.mul(float(1).sub(bare)).toVar();
++  const blown = max(sand, snow).mul(float(1).sub(bare)).toVar();
 +  If(blown.greaterThan(0.05), () => {
-+    const wind = windInSand(p, n, broad, small, point);
-+    // Heavy red grains lie in the troughs, light dry ones on the crests and down the lee.
-+    albedo.mulAssign(mix(vec3(1), mix(vec3(0.9, 0.8, 0.7), vec3(1.07, 1.06, 1.03), clamp(wind.crest.add(wind.lee.mul(0.3)), 0, 1)), blown));
++    const snowy: N = smoothstep(0.4, 0.6, snow.div(max(snow.add(sand), 0.01))).toVar(), wind = windCarves(p, n, broad, small, point, snowy);
++    // Heavy red grains lie in the troughs of sand, light dry ones on its crests and down the lee. The hollows of snow are blue with the snow's own light.
++    const hollow = mix(vec3(0.9, 0.8, 0.7), vec3(0.8, 0.88, 0.98), snowy), crest = mix(vec3(1.07, 1.06, 1.03), vec3(1.03, 1.02, 1), snowy);
++    albedo.mulAssign(mix(vec3(1), mix(hollow, crest, clamp(wind.crest.add(wind.lee.mul(0.3)), 0, 1)), blown));
 +    lean.assign(mix(lean, lean.mul(0.45).add(wind.lean), blown));
 +  });
    // WET ground is darker and shines; standing water gathers in the low places of the level. Not under grass: what the eye
