@@ -129,7 +129,7 @@ export function CoopPanel({ onClose }: { onClose: () => void }) {
       {!solo && (
         <section className="friends-side">
           {requests.map((r) => (
-            <Panel key={r.id} variant="raise" className="friend friend-knock" data-testid="coop-request">
+            <Panel key={r.id} variant="raise" className="friend-row friend-knock" data-testid="coop-request">
               <Gem colour={r.colour} />
               <b>{t('coop.wants', { name: nameText(r.name, locale) })}</b>
               <Button onClick={() => letIn(r.id)} data-testid="coop-let-in">{t('coop.letIn')}</Button>
@@ -139,7 +139,7 @@ export function CoopPanel({ onClose }: { onClose: () => void }) {
           <h3 className="menu-h">{t('coop.here')}</h3>
           {friends.length === 0 && <p className="menu-key">{t(open ? 'coop.world.nobody' : 'coop.nobody')}</p>}
           {friends.map((f) => (
-            <Panel key={f.id} variant="base" className="friend" data-testid="coop-friend">
+            <Panel key={f.id} variant="base" className="friend-row" data-testid="coop-friend">
               <Gem colour={f.colour} />
               <b>{whoText(f, locale)}</b>
               <small>{f.here ? t('coop.level', { n: f.level }) : t('coop.arriving')}</small>
