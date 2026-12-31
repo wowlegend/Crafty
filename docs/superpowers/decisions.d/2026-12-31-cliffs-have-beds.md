@@ -23,3 +23,5 @@ back to dark slots and give out here and there, joints part the hard ones into b
   of a cliff stood metres behind the chunk that ended in them, and a dark gap showed. A vertex between two of the coarser patches' stands on their line, so no crack opens.
 - Of 80 chunks in the lakes' mountains 57 have cliffs: 2,300 corners and 2,500 triangles a chunk on average, 14,000 corners at most, 2.4 ms of the worker's time.
 - Grass no longer grows on a wall steeper than 57 degrees: its tufts hung there like darts.
+- **Not all the way up (January 1, 2027).** With a slot in every course a mountain was a stack of pancakes. In half of each five courses there is none but the one at the foot (`relief.ts` PACK, MASSIVE):
+  that stone is one great bed with wide joints, a wall ten metres high between packs of thin ones. It has fewer corners, too. Every other bed keeps its shape: it is drawn by its name, and that is counted as before.

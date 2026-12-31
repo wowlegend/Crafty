@@ -1,6 +1,6 @@
 import { abs, clamp, float, floor, fract, int, max, mix, select, smoothstep, uint } from 'three/tsl';
 import type { Node } from 'three/webgpu';
-import { BED_FOOT, BED_THICK, BED_THIN, BED_THREAD, COURSE, FIRST_COURSE, THREADS } from './relief.ts';
+import { BED_FOOT, BED_THICK, BED_THIN, BED_THREAD, COURSE, FIRST_COURSE, MASSIVE, PACK, THREADS } from './relief.ts';
 
 // The beds a near cliff is cut from (relief.ts), painted on the far land's cliffs: the same numbers, so a bed runs on where the near land ends.
 
@@ -25,9 +25,11 @@ export function bedShade(p: Node<'vec3'>, dx: Node<'vec3'>, dy: Node<'vec3'>): F
   const thick = select(hash(j, 14).lessThan(THREADS), float(BED_THREAD), hash(j, 13).pow(1.5).mul(BED_THICK).add(BED_THIN)).toVar(), foot = hash(j, 12).mul(float(COURSE - BED_FOOT).sub(thick)).add(BED_FOOT).toVar();
   // How much of the pixel's height the slot fills.
   const share = clamp(up.add(wide.mul(0.5)).min(foot.add(thick)).sub(up.sub(wide.mul(0.5)).max(foot)).div(wide), 0, 1);
-  const there = smoothstep(0.28, 0.56, soft(p.x.div(6.5), p.z.div(6.5), j.sub(FIRST_COURSE).mul(62).add(38)));
+  // A great bed has a slot at its foot alone.
+  const pack = int(floor(float(j).div(PACK))).toVar(), slots = select(hash(pack, 15).lessThan(MASSIVE).and(j.notEqual(pack.mul(PACK))), float(0), float(1));
+  const there = slots.mul(smoothstep(0.28, 0.56, soft(p.x.div(6.5), p.z.div(6.5), j.sub(FIRST_COURSE).mul(62).add(38))));
   // Its brow shades the stone below, and a hard bed is darker at its foot.
   const under = smoothstep(0.5, 0, abs(up.sub(foot.add(thick)))).mul(thick.mul(0.5));
-  const mean = ((BED_THIN + BED_THICK * 0.4) * (1 - THREADS) + BED_THREAD * THREADS) / COURSE * 0.8;
+  const mean = ((BED_THIN + BED_THICK * 0.4) * (1 - THREADS) + BED_THREAD * THREADS) / COURSE * 0.8 * (1 - MASSIVE * (1 - 1 / PACK));
   return mix(share.mul(there).add(under.mul(there)), float(mean), smoothstep(0.5, 1.4, wide)).oneMinus();
 }
