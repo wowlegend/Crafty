@@ -190,7 +190,8 @@ export function LandMapPage({ onClose }: { onClose: () => void }) {
     if (e.button > 0 || (e.target as HTMLElement).closest('button')) return;
     if (!hands.current.size) moved.current = 0;
     hands.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    board.current?.setPointerCapture(e.pointerId);
+    // A pointer that has ended already cannot be captured, and its lift never comes: left in the list, the next finger was the second of two.
+    try { board.current?.setPointerCapture(e.pointerId); } catch { hands.current.delete(e.pointerId); }
   };
   const move = (e: PointerEvent) => {
     const was = hands.current.get(e.pointerId), r = board.current?.getBoundingClientRect();
