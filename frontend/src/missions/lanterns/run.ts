@@ -39,7 +39,7 @@ import { makeRiftPowers, powersOf } from '../rift/powers.ts';
 import type { Offer, Stage } from '../rift/run.ts';
 import type { Local, MissionDeps } from '../types.ts';
 import { depthOf, paysAt } from '../../game/dark.ts';
-import { foesUnder, lawful, lawsOf } from './laws.ts';
+import { foesUnder, lawful, lawsOf, sizeOf } from './laws.ts';
 import { makeLawsHere } from './lawsHere.ts';
 import { hoursLeft, roadOn, today } from './on.ts';
 import { AGAIN, clockOf, FRESH, isleOf, LAST, payOf, roadOf, sanitize, SONG, step, strengthOf, type Isle, type RoadStory, type Run } from './rules.ts';
@@ -291,13 +291,13 @@ export function makeRoad(deps: MissionDeps<GameState>) {
         const rank = more.elite ? ELITE_RANKS[more.elite] : { hp: 1, damage: 1 }, health = Math.min(60000, Math.round(kind.health * rank.hp * 0.7 * s.health * k * ruled.health * deep.tough));
         const w = onIsle(mid, isle, spot);
         return kit.place(MOB_TYPES[type] ? type : 'zombie', { x: mid.x + spot.x, z: mid.z + spot.z, h: mid.h + (groundAt(isle, spot.x, spot.z) ?? 0) }, {
-          health, maxHealth: health, damage: Math.min(500, Math.round(kind.damage * rank.damage * s.damage * ruled.damage * deep.fierce)), speed: kind.speed * ruled.speed, ...(ruled.size !== 1 && { missionSize: ruled.size }), passive: false, isAggro: true, missionFloor: w.y, ...more,
+          health, maxHealth: health, damage: Math.min(500, Math.round(kind.damage * rank.damage * s.damage * ruled.damage * deep.fierce)), speed: kind.speed * ruled.speed, ...(ruled.size !== 1 && { missionSize: sizeOf(ruled.size, kind.bodySize?.[1] ?? 1.8) }), passive: false, isAggro: true, missionFloor: w.y, ...more,
         } as Partial<Mob>);
       },
       /** One that fell gets up again where it lay. */
       raise(type: string, p: Point, health: number) {
         const l = kit.local(p.x, p.y, p.z), kind = MOB_TYPES[type] ?? MOB_TYPES.zombie!, s = strengthOf(at, might().hit, might().hold);
-        return kit.place(type, l, { health, maxHealth: health, damage: Math.round(kind.damage * s.damage * ruled.damage * deep.fierce), speed: kind.speed * ruled.speed, passive: false, isAggro: true, missionFloor: p.y, missionSize: ruled.size * 0.85, staggerUntil: now() + 700 } as Partial<Mob>);
+        return kit.place(type, l, { health, maxHealth: health, damage: Math.round(kind.damage * s.damage * ruled.damage * deep.fierce), speed: kind.speed * ruled.speed, passive: false, isAggro: true, missionFloor: p.y, missionSize: sizeOf(ruled.size * 0.85, kind.bodySize?.[1] ?? 1.8), staggerUntil: now() + 700 } as Partial<Mob>);
       },
       /** The great one of a duel. */
       great(type: string) {

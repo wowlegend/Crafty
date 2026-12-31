@@ -307,12 +307,13 @@ describe('the Sunken Bell, start to finish', () => {
     goTo(0.5, -35, { y: 0 });
     expect(p.methods.mission.use()).toBe(true);
     expect(record().done).toBe(true);
-    expect(goal()).toBe(null);
+    expect(goal()).toBe('mission.bell.go.out');
     seconds(0.5);
     walkTo(3, -38, { limit: 3 });
     goTo(0.5, -41.5, { limit: 8, within: 0.9 });
     seconds(5);
     expect(bodyAt().h, 'up the well').toBeGreaterThan(plan.WELL_FACE - 1.4);
+    expect(goal()).toBe(null);
     goTo(0.5, -47, { limit: 8 });
     expect(bodyAt().h).toBeGreaterThan(22);
   });

@@ -51,6 +51,9 @@ export function foesUnder(laws: readonly RoadLaw[]): Foes {
   return f;
 }
 
+/** How large one of that height is under them: none so small that the grass hides it. */
+export const sizeOf = (size: number, tall: number) => (size < 1 ? Math.max(size, Math.min(1, 0.7 / tall)) : size);
+
 /** And to the player, over the powers they hold (game/relics.ts): `might` and `hide` are shares in a hundred, more dealt and less taken. */
 export function lawful(laws: readonly RoadLaw[], own: RiftPowers): RiftPowers {
   const out = { ...own };

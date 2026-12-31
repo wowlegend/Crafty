@@ -33,7 +33,7 @@ export function RoadLine() {
         {view.offers.length ? t(view.keeps ? 'lanterns.keep' : 'lanterns.pick') : phase === 'trial' ? told && t(told.line, { n: told.n ?? 0 }) : phase === 'ways' ? t('lanterns.ways') : phase === 'home' ? t('lanterns.home') : t('lanterns.lit')}
       </div>
       {view.seen && (
-        <div className="mt-1 landscape:hidden text-base leading-snug" style={{ textWrap: 'balance' }}>
+        <div className="mt-1 text-base leading-snug" style={{ textWrap: 'balance' }}>
           <b style={{ color: BOONS[view.seen.id].color }}>{seen![0]}</b> <span className="text-text">{seen![1]}</span>
         </div>
       )}

@@ -41,6 +41,8 @@ export function followed(state: State, pp: Flat, cache: ShrineCache): Followed |
   if (!story.told && calledToFire(state)) return HOME;
   const goal = goalOf(state), fire = story.told && goal && goal !== 'fight' ? fireRoad(state, pp) : null;
   if (ground(state)) return missionMark();
+  const out = GameMethods.mission?.out?.();
+  if (out) return { kind: 'mission', x: out.x, z: out.z };
   if (fire) return fire.line === 'road.light.fetch' ? { kind: 'shrine', ...fire.to } : HOME;
   if (goal === 'pike') return villager('guide');
   if (goal === 'shield') return villager('smith');

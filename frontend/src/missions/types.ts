@@ -209,6 +209,8 @@ export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'dr
   tell: Secrets['tales']['talk'];
   /** Where the village story under way leads. */
   tale: Secrets['tales']['leads']; untold: Secrets['tales']['untold'];
+  /** The way out of a place that is done, while the player is still in it. */
+  out?(): Flat | null;
   /** Where the lantern of the Lantern Road waits by the village, and whether today's islands still have something for this player. */
   lantern(): (Flat & { fresh: boolean }) | null;
   /** How high the steps under a great stone, or the sleeping giant, stand over a point: Infinity for the stone itself and for what
