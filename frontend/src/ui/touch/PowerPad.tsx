@@ -1,7 +1,6 @@
-// The power button under a thumb. A tap throws the element in hand, a hold its great spell. The elements you have come up round it at the
-// press and stay: for as long as the thumb is down, and a good while after a tap. One is taken by a tap on it, or by sliding onto it, and is
-// thrown at once, as its own key would. A thumb that goes anywhere else turns the view, so a great spell is aimed. The full fire beside it
-// wakes the Heart.
+// The power button under a thumb: a tap throws the element in hand, a hold its great spell. The elements the player has come up round it at the press and
+// stay a while. One is taken by a tap or by sliding onto it, and is thrown at once; a thumb that goes anywhere else turns the view, so a great spell is
+// aimed. The full fire beside it wakes the Heart.
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import '../../theme/fightPad.css';
 import { useGameStore } from '../../store/useGameStore.jsx';

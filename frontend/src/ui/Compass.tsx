@@ -1,6 +1,5 @@
-// Compass: the strip at the top. A fixed pool of marks rendered once by React, which the HUD ticker (ui/hudTicker.js) moves and
-// rewrites only when a value changes, so there is no React state per frame and standing still writes nothing. Places are
-// glyphs; only the one followed carries its distance (compassMarkers.js), and it stays on the strip when it is behind you.
+// Compass: the strip at the top. A fixed pool of marks that React draws once and the HUD's ticker moves and rewrites, and only where a value has
+// changed. What it shows is compassMarkers.ts's to say, and where each stands compassLayout.ts's.
 import React, { useEffect, useRef } from 'react';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { subscribeHudTick } from './hudTicker.ts';
@@ -41,7 +40,7 @@ const SLOTS: readonly { id: string; kind: MarkerKind }[] = [
   ...Array.from({ length: CHEST_SLOTS }, (_, i) => ({ id: `chest:${i}`, kind: 'chest' as const })),
 ];
 
-// The turn a held mark asks for, by the edge it is held at (compassLayout.js).
+// The turn a held mark asks for, by the edge it is held at.
 const TURN = { left: '\u2039', right: '\u203A' };
 /** Further round than this the place followed is said to be behind: a mark held at the edge looks the same for one just off the strip, and a new
  *  player walked away from their first chest. Once said it stays until they have turned this much closer, radians. */
@@ -80,7 +79,6 @@ export const Compass = React.memo(({ treasureChests, bossSystem }: CompassSource
   const trackRef = useRef<HTMLDivElement>(null);
   const ticksRef = useRef<HTMLDivElement>(null);
   const slotRefs = useRef<Record<string, Nodes>>({});
-  // The ticker reads the props through a ref, so a new chests array does not re-run the effect and rewrite the strip.
   const propsRef = useRef<CompassProps>({ bossActive: false });
   propsRef.current = {
     bossActive: !!bossSystem?.bossActive, chests: treasureChests?.chests, openedChestIds: treasureChests?.openedChestIds,
@@ -166,7 +164,7 @@ export const Compass = React.memo(({ treasureChests, bossSystem }: CompassSource
     return () => { unsubscribe(); cancelAnimationFrame(measure); window.removeEventListener('resize', onResize); };
   }, []);
 
-  // One ref setter for the life of the component, so a re-render of the compass never re-renders the marks.
+  // One for the life of the component, so that the marks are never drawn again.
   const setRef = useRef<SetRef>((id, part, node) => {
     const s = slotRefs.current[id] || (slotRefs.current[id] = {});
     s[part] = node;

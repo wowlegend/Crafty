@@ -12,11 +12,7 @@ import { skyLevel } from '../render/skyLight.ts';
 import { Goods } from './goods.ts';
 import { BEAM, GLOW, HAZE, HEART, Light, RING, STAR, TAIL, type Tint } from './light.ts';
 import { lookOfItem, type DropLook } from './look.ts';
-
-const TAU = Math.PI * 2;
-const hash = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
-const clamp = (v: number) => Math.min(1, Math.max(0, v));
-const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+import { TAU, clamp01, roll, smoothstep } from '../utils/maths.ts';
 
 // The old light the world was mended with: white at its heart, gold, and red gold where it thins out.
 const GOLD: Tint = [1.5, 0.82, 0.2], PALE: Tint = [2, 1.5, 0.75], RED: Tint = [1, 0.34, 0.05], WHITE: Tint = [1.2, 1.16, 1.05];
@@ -43,7 +39,7 @@ class Tail {
 
 /** A speck that flies by itself: below zero of its age it has yet to start. */
 interface Bit { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; size: number; drag: number; fall: number; c: Tint; /** It goes with the player. */ held: boolean; /** The place of the body it has yet to leave. */ of: Point | null }
-interface Flash { x: number; y: number; z: number; age: number; life: number; size: number; cell: number; c: Tint; flat: boolean; held: boolean }
+interface Flash { x: number; y: number; z: number; age: number; life: number; size: number; c: Tint; held: boolean }
 
 const MOST_BITS = 160, MOST_FLASHES = 24;
 const _r = new THREE.Vector3(), _u = new THREE.Vector3(), _f = new THREE.Vector3(), _eye = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _w = new THREE.Vector3(), _from = new THREE.Vector3(), _to = new THREE.Vector3(), _spot = new THREE.Vector3();
@@ -99,7 +95,7 @@ export function makeDropsView() {
     if (o.age < 0) return 0;
     const p = o.position, d = near(p.x, p.y, p.z), seed = o.spin ?? 0;
     // In the hero's own eyes it is gone before it could fill them.
-    const clear = (fightLook.out < 0.5 ? smooth(1, 4, d) : smooth(0.45, 1.5, d)) * smooth(0, 0.12, o.age);
+    const clear = (fightLook.out < 0.5 ? smoothstep(1, 4, d) : smoothstep(0.45, 1.5, d)) * smoothstep(0, 0.12, o.age);
     const t = tailOf(o, dt);
     if (clear <= 0.01) return 0;
     const waits = o.flying === undefined && o.age > 1, size = Math.min(1.5, 0.85 + o.amount / 45), k = clear * day * (1 + 0.16 * Math.sin(o.age * 8 + seed * 5));
@@ -117,7 +113,7 @@ export function makeDropsView() {
   function glint(x: number, y: number, z: number, age: number, seed: number, every: number, size: number, c: Tint) {
     const n = Math.floor((age + seed * every) / every), u = (age + seed * every) / every - n;
     if (u > 0.22) return;
-    const s = Math.sin((u / 0.22) * Math.PI), h = hash(n + seed * 31), g = hash(n * 3 + seed * 17);
+    const s = Math.sin((u / 0.22) * Math.PI), h = roll(n + seed * 31), g = roll(n * 3 + seed * 17);
     facing(STAR, x + _r.x * (h - 0.5) * 0.2 - _f.x * -0.12, y + (g - 0.3) * 0.16, z + _r.z * (h - 0.5) * 0.2 - _f.z * -0.12, size * s, c, s * day, 0.2 * s, u * 3 + h * 2);
   }
 
@@ -125,7 +121,7 @@ export function makeDropsView() {
   function thing(o: LootDrop | XpOrb, item: LootDrop['item'] | 'Coin', scale: number, float: number, dt: number) {
     const p = o.position, seed = o.spin ?? 0, lies = o.landedAt === undefined ? 0 : 1 - Math.exp(-(o.age - o.landedAt) * 5);
     const fly = o.flying ?? 0, me = playerPoint(_eye), gap = Math.hypot(me.x - p.x, me.y - 0.5 - p.y, me.z - p.z);
-    const small = o.flying === undefined ? 1 : smooth(0.35, 2.2, gap), up = float * lies * Math.max(0, 1 - fly * 4) + 0.1;
+    const small = o.flying === undefined ? 1 : smoothstep(0.35, 2.2, gap), up = float * lies * Math.max(0, 1 - fly * 4) + 0.1;
     const y = p.y + up + Math.sin(o.age * 1.7 + seed) * 0.035 * lies * (float ? 1 : 0);
     if (item === 'Coin') _q.setFromEuler(_e.set(o.landedAt === undefined || fly ? o.age * 11 : 1.35, seed + o.age * 1.3, 0));
     else {
@@ -134,18 +130,18 @@ export function makeDropsView() {
       const spin = (1 - lies) * (o.landedAt === undefined ? 1 : 0.4);
       if (spin > 0.01 && !fly) _q.multiply(_t.setFromEuler(_e.set(o.age * 8 * spin, 0, o.age * 5 * spin)));
     }
-    const pop = smooth(0, 0.14, o.age), k = scale * small * pop;
+    const pop = smoothstep(0, 0.14, o.age), k = scale * small * pop;
     goods.put(item, _m.compose(_p.set(p.x, y, p.z), _q, _s.setScalar(Math.max(0.001, k))));
     if (!fly && lies) tails.delete(o); // where it was thrown is no part of where it goes next
-    if (fly) tail(tailOf(o, dt), _spot.set(p.x, y, p.z), 0.045, WHITE, GOLD, 0.55 * day * smooth(0.6, 1.6, gap), 0.25, near(p.x, y, p.z));
+    if (fly) tail(tailOf(o, dt), _spot.set(p.x, y, p.z), 0.045, WHITE, GOLD, 0.55 * day * smoothstep(0.6, 1.6, gap), 0.25, near(p.x, y, p.z));
     return y;
   }
 
   /** The light a rare thing stands in. */
   function beam(x: number, foot: number, z: number, y: number, age: number, seed: number, look: DropLook, k: number) {
-    const d = near(x, y, z), { light: c } = look, own = k * day * smooth(0.7, 2.6, d);
+    const d = near(x, y, z), { light: c } = look, own = k * day * smoothstep(0.7, 2.6, d);
     // It leaps up as the thing lands, past its height and back.
-    const u = clamp(age / 0.42), up = (1 - (1 - u) ** 3) * (1 + 0.14 * Math.sin(u * Math.PI)), tall = look.beam * up;
+    const u = clamp01(age / 0.42), up = (1 - (1 - u) ** 3) * (1 + 0.14 * Math.sin(u * Math.PI)), tall = look.beam * up;
     const wide = Math.max(0.26 + look.beam * 0.012, d * 0.012), run = time * 0.42 + seed;
     _d.set(_eye.x - x, 0, _eye.z - z);
     _a.set(_d.z, 0, -_d.x).normalize();
@@ -167,7 +163,7 @@ export function makeDropsView() {
     light.put(HAZE, x + _f.x * -0.1, foot + 0.16, z + _f.z * -0.1, _a, _b, c, own * 0.7, 0.1);
     if (age < 0.6) { const s = 0.3 + 2.1 * (1 - (1 - age / 0.6) ** 3); light.put(RING, x, foot + 0.12, z, _a.copy(EAST).multiplyScalar(s), _b.copy(NORTH).multiplyScalar(s), c, own * (1 - age / 0.6) * 1.3, 0.1); }
     for (let i = 0; i < 7; i++) {
-      const h = hash(i * 3.1 + seed), t = (time * (0.24 + 0.16 * h) + h * 7) % 1, a = h * 40 + time * 0.7, q = 0.2 + 0.28 * hash(i + seed * 5);
+      const h = roll(i * 3.1 + seed), t = (time * (0.24 + 0.16 * h) + h * 7) % 1, a = h * 40 + time * 0.7, q = 0.2 + 0.28 * roll(i + seed * 5);
       facing(HEART, x + Math.cos(a) * q, foot + 0.1 + t * (1.2 + look.beam * 0.16), z + Math.sin(a) * q, 0.034, c, own * Math.sin(t * Math.PI) * 1.4, 0.4);
     }
     return own;
@@ -186,7 +182,7 @@ export function makeDropsView() {
     if (look.beam) {
       const gone = Math.exp(-(o.flying ?? 0) * 7);
       if (o.landedAt !== undefined) beam(p.x, p.y - 0.12, p.z, y, o.age - o.landedAt, seed, look, gone);
-      else { facing(GLOW, p.x, y, p.z, 0.5, look.light, day * 0.8 * smooth(0.6, 2, d)); tail(tailOf(o, dt), _spot.set(p.x, y, p.z), 0.09, look.light, look.light, day, 0.3, d); }
+      else { facing(GLOW, p.x, y, p.z, 0.5, look.light, day * 0.8 * smoothstep(0.6, 2, d)); tail(tailOf(o, dt), _spot.set(p.x, y, p.z), 0.09, look.light, look.light, day, 0.3, d); }
     }
     return look;
   }
@@ -203,7 +199,7 @@ export function makeDropsView() {
     breathed(at: Point) {
       if (fightLook.out < 0.5) { flare = Math.min(1.6, flare + 0.4); return; } // in the hero's own eyes only its light is seen
       const me = playerPoint(at), x = (at.x - me.x) * 0.5, z = (at.z - me.z) * 0.5;
-      flash({ x, y: -0.5, z, age: 0, life: 0.22, size: 0.3, cell: STAR, c: PALE, flat: false, held: true });
+      flash({ x, y: -0.5, z, age: 0, life: 0.22, size: 0.3, c: PALE, held: true });
       for (let i = 0; i < 3; i++) { const a = Math.random() * TAU; speck(x + Math.cos(a) * 0.16, -0.6 + Math.random() * 0.3, z + Math.sin(a) * 0.16, Math.cos(a) * 0.5, 0.9 + Math.random() * 0.8, Math.sin(a) * 0.5, 0.4 + Math.random() * 0.3, 0.024, GOLD, 0, 1.5, 0, true); }
       flare = Math.min(1.6, flare + 0.45);
     },
@@ -212,7 +208,7 @@ export function makeDropsView() {
       const c = new THREE.Color(colour), top = Math.max(c.r, c.g, c.b, 0.01), tint: Tint = [(c.r / top) ** 1.5 * 1.3, (c.g / top) ** 1.5 * 1.3, (c.b / top) ** 1.5 * 1.3];
       if (fightLook.out < 0.5) return;
       const me = playerPoint(at), x = (at.x - me.x) * 0.5, z = (at.z - me.z) * 0.5;
-      flash({ x, y: -0.6, z, age: 0, life: 0.3, size: 0.42, cell: STAR, c: tint, flat: false, held: true });
+      flash({ x, y: -0.6, z, age: 0, life: 0.3, size: 0.42, c: tint, held: true });
       for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + Math.random() * 0.5, v = 1.1 + Math.random(); speck(x, -0.6, z, Math.cos(a) * v, 0.7 + Math.random() * 1.4, Math.sin(a) * v, 0.35 + Math.random() * 0.25, 0.03, tint, 0, 2.4, 2, true); }
     },
     /** What it was leaves a body as it falls: a breath of motes off it, wherever it has been thrown to by then. */
@@ -232,7 +228,7 @@ export function makeDropsView() {
       }
       laid = true;
       time += dt;
-      day = 0.42 + 0.58 * clamp(skyLevel.value * 1.1);
+      day = 0.42 + 0.58 * clamp01(skyLevel.value * 1.1);
       camera.matrixWorld.extractBasis(_r, _u, _f);
       _eye.setFromMatrixPosition(camera.matrixWorld);
       light.clear();
@@ -254,7 +250,7 @@ export function makeDropsView() {
       const me = playerPoint(_eye);
       flare *= Math.exp(-dt * 5);
       if (sum > 0) glow.anchor!.position.set(gx / sum, gy / sum + 0.25, gz / sum); else glow.anchor!.position.set(me.x, me.y - 0.4, me.z);
-      glow.intensity = (Math.min(3.2, sum * 0.75) + flare * 1.6) * (1.15 - 0.75 * clamp(skyLevel.value));
+      glow.intensity = (Math.min(3.2, sum * 0.75) + flare * 1.6) * (1.15 - 0.75 * clamp01(skyLevel.value));
       let best = -Infinity;
       lamp.intensity = 0;
       for (const o of drops) {
@@ -265,13 +261,13 @@ export function makeDropsView() {
         best = rank;
         lamp.anchor!.position.set(p.x, p.y + 0.7, p.z);
         lamp.color.setRGB(...look.light);
-        lamp.intensity = look.lamp * Math.exp(-(o.flying ?? 0) * 4) * (1.1 - 0.5 * clamp(skyLevel.value));
+        lamp.intensity = look.lamp * Math.exp(-(o.flying ?? 0) * 4) * (1.1 - 0.5 * clamp01(skyLevel.value));
       }
       for (let i = flashes.length - 1; i >= 0; i--) {
         const f = flashes[i], t = (f.age += dt) / f.life;
         if (t >= 1) { flashes.splice(i, 1); continue; }
-        const x = f.x + (f.held ? me.x : 0), y = f.y + (f.held ? me.y : 0), z = f.z + (f.held ? me.z : 0), s = f.size * (0.35 + 0.65 * (1 - (1 - t) ** 3)), k = (1 - t) ** 1.8 * day * smooth(0.6, 1.6, near(x, y, z));
-        if (f.flat) light.put(f.cell, x, y, z, _a.copy(EAST).multiplyScalar(s), _b.copy(NORTH).multiplyScalar(s), f.c, k); else facing(f.cell, x, y, z, s, f.c, k, 0.15 * k, f.cell === STAR ? 0.4 + t : 0);
+        const x = f.x + (f.held ? me.x : 0), y = f.y + (f.held ? me.y : 0), z = f.z + (f.held ? me.z : 0), s = f.size * (0.35 + 0.65 * (1 - (1 - t) ** 3)), k = (1 - t) ** 1.8 * day * smoothstep(0.6, 1.6, near(x, y, z));
+        facing(STAR, x, y, z, s, f.c, k, 0.15 * k, 0.4 + t);
       }
       for (let i = bits.length - 1; i >= 0; i--) {
         const b = bits[i];
@@ -283,7 +279,7 @@ export function makeDropsView() {
         const slow = Math.exp(-b.drag * dt);
         b.vx *= slow; b.vy = b.vy * slow - b.fall * dt; b.vz *= slow;
         b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt;
-        const x = b.x + (b.held ? me.x : 0), y = b.y + (b.held ? me.y : 0), z = b.z + (b.held ? me.z : 0), k = Math.min(1, t * 8) * (1 - t) ** 1.3 * day * smooth(0.4, 1.4, near(x, y, z));
+        const x = b.x + (b.held ? me.x : 0), y = b.y + (b.held ? me.y : 0), z = b.z + (b.held ? me.z : 0), k = Math.min(1, t * 8) * (1 - t) ** 1.3 * day * smoothstep(0.4, 1.4, near(x, y, z));
         facing(HEART, x, y, z, b.size * 1.6, b.c, k * 1.3, 0.5 * k);
       }
       light.send();

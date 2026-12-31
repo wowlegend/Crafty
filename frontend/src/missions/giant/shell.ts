@@ -1,4 +1,4 @@
-// shell.js — the shell a player stands on, as triangles: the plan's outline turned round. The model is sculpted over the same
+// shell.ts — the shell a player stands on, as triangles: the plan's outline turned round. The model is sculpted over the same
 // outline, so this stays the giant's collider.
 import type { RigidBody } from '@dimforge/rapier3d-compat';
 import type { V3 } from '../../game/movingGround.ts';
@@ -10,7 +10,7 @@ const ROUND = 84;
 export const HOLLOW: ReadonlyArray<readonly [number, number]> = [[3.2, 16.2], [2.8, 15.9], [2.3, 15.1], [1.7, 14.72], [0, 14.72]];
 
 /** { vertices, indices } of the shell, belly closed, wound to face out. `hollow` leaves the crown's hole open: crownPlug shuts it. */
-export function shellMesh(hollow = false, round = ROUND): { vertices: Float32Array; indices: Uint32Array } {
+export function shellMesh(hollow = false): { vertices: Float32Array; indices: Uint32Array } {
   const top = hollow ? [...PROFILE.filter(([r]) => r > 3.2), ...HOLLOW] : PROFILE;
   const rings = [...[...BELLY].reverse(), ...top]; // the belly's middle, out to the rim, up and in to the crown
   const v: number[] = [], idx: number[] = [], start: number[] = [];
@@ -18,12 +18,12 @@ export function shellMesh(hollow = false, round = ROUND): { vertices: Float32Arr
   for (const [r, y] of rings) {
     start.push(v.length / 3);
     if (r === 0) { v.push(0, y, 0); continue; }
-    for (let i = 0; i < round; i++) { shellPoint(r, y, (i / round) * 2 * Math.PI, p); v.push(p.x, p.y, p.z); }
+    for (let i = 0; i < ROUND; i++) { shellPoint(r, y, (i / ROUND) * 2 * Math.PI, p); v.push(p.x, p.y, p.z); }
   }
   for (let k = 1; k < rings.length; k++) {
     const a = start[k - 1]!, b = start[k]!, lone = rings[k - 1]![0] === 0, tip = rings[k]![0] === 0;
-    for (let i = 0; i < round; i++) {
-      const j = (i + 1) % round;
+    for (let i = 0; i < ROUND; i++) {
+      const j = (i + 1) % ROUND;
       if (lone) idx.push(a, b + j, b + i);
       else if (tip) idx.push(a + i, a + j, b);
       else idx.push(a + i, a + j, b + j, a + i, b + j, b + i);
@@ -40,7 +40,7 @@ export function crownPlug(): Float32Array {
   return new Float32Array(v);
 }
 
-/** The vines as holds (travel/climb.js) on `body`. */
+/** The vines as holds (travel/climb.ts) on `body`. */
 export function vineHolds(body: RigidBody): HoldSpec[] {
   return VINES.map((v) => {
     const a = shellPoint(v.from[0], v.from[1], v.a), b = shellPoint(v.to[0], v.to[1], v.a);

@@ -14,7 +14,6 @@ export interface MobsFields {
   ambientGroups: { place: (x: number, z: number, options: GroupOptions) => number | null } | null;
   /** Stands a mob at (x, z), on the ground unless told a height; its id, or null where nothing would take it. */
   spawnMob: Published<(x: number, z: number, type?: string | null, y?: number | null, options?: SpawnOptions | null) => number | null>;
-  recentSpawns: Published<() => { t: number; source: string; group: string | number | null; id: number; type: string; x: number; z: number; elite: string | null; tier: number; isDay: boolean }[]>;
   /** An archer at `from`, a mob's place, looses at `at`: false when solid ground stands in the way or the air is full of arrows. */
   spawnEnemyProjectile: Published<(from: Triple, at: Triple, shot?: ArrowShot) => boolean>;
   /** Whether an arrow from there would get to there. */
@@ -32,9 +31,8 @@ export interface MobsTakes {
 }
 
 export const mobs = (set: SetState) => ({
-  // The spawner's, null until it mounts; `recentSpawns` is its last 64 (systems/spawnMob.ts).
+  // The spawner's, null until it mounts (systems/spawnMob.ts).
   spawnMob: null,
-  recentSpawns: null,
   // Stands a whole group (night/groupPlacement.ts), once the night's chunk is in.
   ambientGroups: null,
   // systems/EnemyProjectileSystem.tsx

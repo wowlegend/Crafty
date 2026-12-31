@@ -1,7 +1,6 @@
 // run.ts — the Mirror Shrine in the running game: it traces the light, turns the mirrors a blow or a hand falls on, wakes the
 // doors whose eyes the light finds, and keeps the court's keeper. The story's record is the store's `missions.mirror`
 // (missions/mirror/rules.ts moves it). Each browser traces the light its player and the friends beside them bend, and asks for what it woke.
-import { isPlayersBlow } from '../../combat/damageSource.ts';
 import type { DamageSource } from '../../GameMethods.ts';
 import type { Mob } from '../../ecs/entity.ts';
 import type { GameState } from '../../store/gameState.ts';
@@ -60,7 +59,7 @@ type Game = Pick<GameState, 'missions' | 'missionHere'> & Partial<Pick<GameState
 export type MirrorRun = ReturnType<typeof makeMirror>;
 
 export function makeMirror(deps: MissionDeps<Game>) {
-  const { getState, now, mobs, remove, sites } = deps;
+  const { getState, now, remove, sites } = deps;
   const id = 'mirror';
   const kit: MissionKit<MirrorStory, BuiltSite, MirrorEvent> = missionKit(id, { sanitize, step, fresh: FRESH, leads: ['heard', 'seen', 'keeper'] }, deps, changedTo);
   const { record, ask, site, near, local, world } = kit;
@@ -119,7 +118,7 @@ export function makeMirror(deps: MissionDeps<Game>) {
     };
   })();
 
-  const keeper = () => { for (const e of mobs()) if (e.mission === id && e.keeper && e.health > 0 && !e.dyingUntil) return e; return null; };
+  const keeper = kit.boss;
   const spotOf = (e: Mob | null) => (e ? Math.min(2, Math.floor((1 - e.health / e.maxHealth) * 3)) : 0);
 
   // A friend who stands in the light with the hand mirror says which way they send it, in thousandths, in this place's own frame.
@@ -262,14 +261,7 @@ export function makeMirror(deps: MissionDeps<Game>) {
     offer: () => (chestNear() ? 'act.chest' : near(me(), REACH_M) && mirrorBy(kit.me(), USE_M) ? 'act.mirror' : null),
     bellAhead: ahead,
     swing(at: Point, dir: Point) { const k = ahead(at, dir); return !!k && turn(k); },
-    clang(mob: Mob, source?: DamageSource) {
-      if (mob.mission !== id || (source !== undefined && !isPlayersBlow(source))) return;
-      const t = now();
-      if (t - (mob.clangAt || 0) < 500) return;
-      mob.clangAt = t;
-      getState().playSpatialSound?.('shadePass', [mob.position.x, mob.position.y, mob.position.z], 1, 24);
-      kit.say('mission.mirror.said.shade');
-    },
+    clang(e: Mob, source?: DamageSource) { kit.clang(e, source, 500, 'shadePass', 'mission.mirror.said.shade'); },
     use() {
       const event = chestNear();
       if (event) return ask(event);
@@ -293,7 +285,7 @@ export function makeMirror(deps: MissionDeps<Game>) {
     },
     /** A flash of the sunstone (missions/sunstone.ts) is light too. */
     flashed(e: Mob) { if (e.mission !== id || !e.keeper) return false; request('missions.mirror.light'); return true; },
-    killed(e: Mob | undefined) { if (e?.mission !== id || !e.keeper) return; if (e.again) kit.beaten(); else ask('keeper'); },
+    killed(e: Mob | undefined) { kit.fell(e, 'keeper'); },
 
     fx,
     tick() {

@@ -1,5 +1,4 @@
-// What a reward paid, as the list var of a reward notice (ui/notifications.js renders each part in the language shown
-// when the toast is shown, joined by the language's separator). An item keeps its authored name in every language.
+// rewardNotice.ts: what a reward paid, as the parts of its notice (ui/notifications.ts puts each in the language shown). An item keeps its name in every one.
 import type { Line } from '../i18n/i18n.ts';
 
 /** The parts of a reward: its XP, its coins and each item stack, those it paid only. */

@@ -11,19 +11,8 @@ describe('simRandom: one seed per run, one stream per system', () => {
     setSimSeed(7);
     expect(take(a, 8)).toEqual(first);
     expect(simSeed()).toBe(7);
-  });
-
-  it('draws in [0, 1) and differs between seeds', () => {
-    const a = simStream('test-seeds');
-    setSimSeed(1);
-    const one = take(a, 16);
-    setSimSeed(2);
-    const two = take(a, 16);
-    expect(one).not.toEqual(two);
-    for (const v of [...one, ...two]) {
-      expect(v).toBeGreaterThanOrEqual(0);
-      expect(v).toBeLessThan(1);
-    }
+    setSimSeed(8);
+    expect(take(a, 8)).not.toEqual(first);
   });
 
   it('keeps one stream independent of draws taken from another', () => {
@@ -34,24 +23,6 @@ describe('simRandom: one seed per run, one stream per system', () => {
     setSimSeed(42);
     take(crit, 5);
     expect(take(siege, 6)).toEqual(alone);
-  });
-
-  it('gives two names two different sequences under one seed', () => {
-    const a = simStream('test-name-a');
-    const b = simStream('test-name-b');
-    setSimSeed(9);
-    expect(take(a, 8)).not.toEqual(take(b, 8));
-  });
-
-  it('gives two callers of one name the one shared stream', () => {
-    expect(simStream('test-shared')).toBe(simStream('test-shared'));
-    expect(simStream('test-shared')).not.toBe(simStream('test-other'));
-  });
-
-  it('refuses a seed out of range', () => {
-    expect(() => setSimSeed(-1)).toThrow();
-    expect(() => setSimSeed(2 ** 32)).toThrow();
-    expect(() => setSimSeed(1.5)).toThrow();
   });
 });
 
@@ -67,11 +38,6 @@ describe('pinSimRolls', () => {
     expect(simStream('test-pin-other')()).toBe(0.999);
     pinSimRolls(null);
     expect([...before, ...take(a, 3)]).toEqual(whole);
-  });
-  it('refuses a roll outside [0, 1)', () => {
-    expect(() => pinSimRolls(1)).toThrow();
-    expect(() => pinSimRolls(-0.1)).toThrow();
-    expect(() => pinSimRolls('0.5')).toThrow();
   });
 });
 

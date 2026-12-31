@@ -10,12 +10,10 @@ import { tIn } from '../../src/i18n/i18n.js';
 import { setPadHeld } from '../../src/input/pad.ts';
 import { toNotification, notificationText } from '../../src/ui/notifications.js';
 
-// The dusk warning says that a full fire wakes the Heart, and names its key only where there is a keyboard (game/ember.ts
-// duskNotice). The watcher polls once a second and raises one notice on the rising edge into the dusk window
-// (ui/DuskWarning.jsx); this reads the words the toast shows, in both languages.
+// The dusk warning says that a full fire wakes the Heart, and names its key only where there is a keyboard.
 
 const h = vi.hoisted(() => ({ touch: false }));
-vi.mock('../../src/input/touchDevice', () => ({ isTouchUIMode: () => h.touch, isTouchDevice: () => h.touch }));
+vi.mock('../../src/input/touchDevice', () => ({ isTouchDevice: () => h.touch }));
 
 let raised;
 beforeEach(() => {

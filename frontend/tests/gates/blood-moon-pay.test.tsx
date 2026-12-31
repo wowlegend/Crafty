@@ -133,7 +133,7 @@ describe('beating the blood moon\'s monsters', () => {
     strike(wounded, 40);
     strike(wounded, 999, 'ally'); // their pet ends what they fought
     expect(paid(), 'a pet\'s last blow took the lord\'s crate from the player').toEqual([1, 1]);
-    // A friend's kill beside the player arrives as the player's (net/mobSync.js whose), on a mob another browser runs.
+    // A friend's kill beside the player arrives as the player's (net/mobSync.ts whose), on a mob another browser runs.
     act(() => { const shared = monster('bloodlord', [10, 0], 'zombie', { remote: true }); shared.health = 0; GameMethods.killMob(shared, 'player'); });
     expect(paid(), 'a friend beside the player was not paid for the kill').toEqual([2, 2]);
   });
@@ -183,7 +183,7 @@ describe('a lord\'s crate is never lost', () => {
 
   it('to the brute\'s crate of the first fight, an ordinary pickup beside it', () => {
     beatALord();
-    act(() => spawnLootDrop(CRATE, 0, [3, GROUND, 0])); // night/firstFight.js
+    act(() => spawnLootDrop(CRATE, 0, [3, GROUND, 0])); // night/firstFight.ts
     run(3);
     expect([lying().length, bagged(), S().cratesOut]).toEqual([1, 1, 1]);
   });

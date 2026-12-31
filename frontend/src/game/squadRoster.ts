@@ -1,11 +1,5 @@
-/**
- * squadRoster.ts — the bound squad as its world saves it (deep audit 2026-10-30, lane L3; the soulbind spec,
- * docs/superpowers/specs/2026-06-10-crafty-s2b3-soulbind-design.md: the roster persists in the progression slice, the
- * positions do not, and the squad comes back at the player). A creature is its type: a mob type (game/mobTypes.js) or a
- * hybrid's id (game/hybrids.js). Everything else it carries derives from the type, as a bind (game/allegiance.js
- * convertMobToAlly) and a fusion (hybridAlly) derive it, so the save holds no second copy of a stat; the bodies are rebuilt
- * from it by world/squadPersistence.js. Pure.
- */
+// squadRoster.ts: the squad as a world's save keeps it: the type of each and its wins, for everything else follows from the type. The bodies are made again
+// from it by world/squadPersistence.ts, at the player.
 import type { Ally as Member } from '../store/gameState.ts';
 import { MOB_TYPES } from './mobTypes.ts';
 import { HYBRIDS } from './hybrids.ts';
@@ -19,8 +13,7 @@ const own = (o: object, k: string) => Object.prototype.hasOwnProperty.call(o, k)
 /** A type a squad can hold: a hybrid, a creature (whose type registers with the creature chunk), or a mob type a bind accepts. */
 const allyType = (type: unknown): type is string => typeof type === 'string' && (own(HYBRIDS, type) || isCreatureType(type) || (own(MOB_TYPES, type) && isBindable(type)));
 
-// A roster creature's victories toward its evolution (game/creatures.js): an ally carries them as creatureWins, a save's
-// entry as wins; anything but a whole count above nought is none.
+// The victories toward an evolution (game/creatures.ts): an ally has them as creatureWins, a save as wins.
 const winsOf = (a: NonNullable<Listed>) => {
   const w = a.creatureWins ?? a.wins;
   return typeof w === 'number' && Number.isInteger(w) && w > 0 ? w : 0;

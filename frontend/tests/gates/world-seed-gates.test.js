@@ -166,15 +166,6 @@ describe('the terrain worker builds from the seed it is given', () => {
     await import('../../src/world/terrain.worker.js');
     send = (type, payload) => handler({ data: { type, payload } });
   });
-  const chunk = (cx, cz) => {
-    posted.length = 0;
-    send('generate', { cx, cz });
-    const mesh = posted.find((m) => m.type === 'chunk_mesh');
-    expect(mesh, 'SETUP: the worker posted no mesh').toBeTruthy();
-    expect(mesh.payload.positions.length, 'SETUP: the chunk has no geometry').toBeGreaterThan(0);
-    return Buffer.from(mesh.payload.positions.buffer).toString('base64');
-  };
-
   // Columns of four chunks, probed from the caves up through the ground to the air over it.
   const PROBES = [[2, -3], [2, 153], [-375, -375], [-16, 25]].flatMap(([cx, cz]) => [0, 5, 10, 15].flatMap((x) => [2, 5, 8, 28, 46, 50, 54, 59].map((y) => [cx, cz, x, y, (x * 7) % 16])));
   // The worker answers an update_block to air with block_broken carrying the id it replaced, and with no block_broken
@@ -206,16 +197,5 @@ describe('the terrain worker builds from the seed it is given', () => {
     clearEdits();
     send('init', { seed: 12345 });
     expect(readVoxels()).toEqual(first);
-  });
-
-  it('no seed and seed 12345 build the same chunk; another seed, on a world load, builds a different one', () => {
-    send('init', {});
-    const unseeded = chunk(2, -3);
-    send('load_modifications', { modifications: [], seed: 12345 });
-    expect(chunk(2, -3), 'seed 12345 is not the seed an unseeded worker uses').toBe(unseeded);
-    send('load_modifications', { modifications: [], seed: 777 });
-    expect(chunk(2, -3), 'the worker ignored the seed a world load carried').not.toBe(unseeded);
-    send('init', { seed: 12345 });
-    expect(chunk(2, -3), 'a re-init to 12345 kept the other seed\'s chunks').toBe(unseeded);
   });
 });

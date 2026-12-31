@@ -1,9 +1,4 @@
-/**
- * worldSaves.js — thin localStorage layer for world-slot persistence (local-first).
- * Index at `crafty_world_saves` (array of {id,name,created_at,is_owner}); each world blob
- * at `crafty_world_save_<id>`; active world id at `crafty_active_world`. All ops guarded
- * (quota / parse / private-mode). No React/store imports.
- */
+// worldSaves.ts: the saved worlds in this browser's storage: an index, and a blob for each. Every read and write can be refused, and says so.
 import type { Stored } from './saveSchema.ts';
 import { UNPLAYED } from './startingBag.ts';
 
@@ -31,14 +26,7 @@ export function listWorlds(): WorldEntry[] {
 
 function saveIndex(list: WorldEntry[]) { return safeSet(INDEX_KEY, JSON.stringify(list)); }
 
-/**
- * Mint a world id that CANNOT collide with an existing one.
- *
- * B2a: the old inline `'local_' + Date.now()` was minted in two places. Two worlds created inside the
- * same millisecond get the same id — and "the same id" means "silently write on top of the other one",
- * which is the exact class of bug this whole slice exists to kill. Checked against the live index; the
- * suffix only grows on an actual collision, so the common id stays readable.
- */
+/** A new world's id. Two made in the same millisecond must not share one: the second would be written over the first. */
 export function mintWorldId(): string {
   const taken = new Set(listWorlds().map((w) => w.id));
   const base = 'local_' + Date.now();
@@ -59,9 +47,7 @@ export function readWorld(id: string): WorldSave | null {
 
 /** The world written becomes the first of the index, which is the one the title goes on with; `byAge` puts it among the others by when it was last saved. */
 export function writeWorld(id: string, meta: WorldMeta, saveData: WorldSave, { atAnyCost = true, byAge = false } = {}): boolean {
-  // write the blob FIRST and confirm it landed; only then update the index — a quota failure must
-  // not leave a dangling index entry pointing at a missing blob. Returns whether both landed: a refused
-  // index orphans the blob, and the caller must know the save did not fully land.
+  // The save before its entry: a full storage must not leave an entry that points at nothing.
   const blob = JSON.stringify({ id, ...meta, ...saveData });
   const others = listWorlds().filter((w) => w.id !== id), older = byAge ? others.findIndex((w) => (w.saved_at ?? '') <= (meta.saved_at ?? '')) : 0;
   const land = () => safeSet(BLOB_PREFIX + id, blob) && saveIndex(others.toSpliced(older < 0 ? others.length : older, 0, { id, ...meta }));
@@ -85,16 +71,12 @@ export const keepWorldCopy = (copy: WorldCopy) => { dropWorldCopy(); return safe
 /** The most worlds nobody named and nothing was earned in that a browser keeps (pruneEmptySlots). */
 export const KEEP_EMPTY_SLOTS = 3;
 
-/** A world an autosave minted and the player never named: the `Save_<time>` placeholder (saveSchema.js buildSaveData). The
- *  screens call it by ui/worldName.ts. */
+/** A world the player never named (ui/worldName.ts says what it is called). */
 export const unnamed = (w: { name?: string | null | undefined } | null | undefined) => !!w && typeof w.name === 'string' && w.name.startsWith('Save_');
 const count = (v: unknown) => (Array.isArray(v) ? v.length : v && typeof v === 'object' ? Object.keys(v).length : 0);
 /** More of anything in the bag than a new world gives. */
 const gathered = (bag: Readonly<Record<string, number>> = {}) => Object.entries(bag).some(([item, n]) => n > (UNPLAYED[item] ?? 0));
-// Nothing earned in it: level 1, no XP, no coins, no block edited, no chest, not won, no dragon slain, no quest claimed, no shrine
-// reached (reaching one grants nothing, store reachShrine), and none of what comes with no XP: a catch, an opened crate, a thing
-// picked up, a creature or the pup at heel, a mission begun, the ship sailed, something to travel with. A save with no
-// progression slice is from before the slice, and what it holds cannot be read off it, so it is never empty.
+// Nothing earned in it. A save with no progression is from before there was any, and says nothing, so it is never empty.
 function holdsNothing(data: WorldSave | null) {
   const p = data && data.progression;
   if (!p || typeof p !== 'object') return false;
@@ -105,14 +87,10 @@ function holdsNothing(data: WorldSave | null) {
     && !count(g?.missions) && !g?.ship && !Object.values(p.travelGear ?? {}).some(Boolean);
 }
 
-/** A world nobody named and nothing was earned in: one a plain visit passes over for an earned one (game/worldBoot.js). */
+/** One a plain visit passes over for a world that holds something. */
 export const emptyPlaceholder = (entry: WorldEntry, data: WorldSave): boolean => unnamed(entry) && holdsNothing(data);
 
-/**
- * Delete the empty placeholder worlds beyond the `keep` newest (a placeholder name, nothing earned in it). `keepId`, the
- * world a page plays, is never deleted, and counts among those kept. Until lane L2 every visit minted one of these and
- * nothing deleted one; each costs storage, and at the quota every save stops. Returns the ids deleted.
- */
+/** Deletes the empty worlds past the `keep` newest, never `keepId`: at the storage's limit every save stops. The ids deleted. */
 export function pruneEmptySlots(keepId: string | null = null, keep = KEEP_EMPTY_SLOTS): string[] {
   const gone: string[] = [];
   let kept = 0;
@@ -121,8 +99,7 @@ export function pruneEmptySlots(keepId: string | null = null, keep = KEEP_EMPTY_
     if (w.id === keepId || kept < keep) kept++;
     else gone.push(w.id);
   }
-  // The index first, and the saves only once it has landed: a refused index write must not leave it naming saves that
-  // are gone (a storage that refuses every write still removes).
+  // The index first: refused, it must not be left naming saves that are gone.
   if (!gone.length || !saveIndex(listWorlds().filter((w) => !gone.includes(w.id)))) return [];
   for (const id of gone) safeRemove(BLOB_PREFIX + id);
   return gone;

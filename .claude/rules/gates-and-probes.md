@@ -19,8 +19,7 @@ rewrite and has caught nothing a player saw. A rule about code belongs in `oxlin
   nothing about which are wrong).
 - **Two players** (`tests/net/two-players.test.js`, vitest): anything a friend does, sees, wins or could break. `twoPlayers()`
   (`tests/_support/twoPlayers.js`) is a host and a friend, each with its own copy of the game, over the real protocol; set the
-  delay and loss, move the clock with `seconds(n)`. A new mission adds its row to `FIGHTS`. A bug that is known and not yet
-  fixed is a `known(...)` case with its reason: fix the bug and it goes red until you make it a plain `it`.
+  delay and loss, move the clock with `seconds(n)`. A new mission adds its row to `FIGHTS`.
 - **Play** (`tests/e2e/*.spec.js`, Playwright): only what needs a browser. One file a theme, one boot a file: a new check
   joins its theme's file as a `test.step`, and another size is a `setViewportSize`, not another boot. One that reads no pixel
   says `test.use({ lean: 'blind' })`: it draws nothing, and any of twenty Linux machines plays it. What draws waits for a Mac.

@@ -1,11 +1,5 @@
-// notifications.js — the one notification channel's rules (the HUD lane's task script, decision 5). Every toast the
-// game raises goes through the store's addNotification (ui/useNotices.ts; the quest log publishes it): the quest and loot
-// news, the dusk warning, the siege and dawn notices, the dragon's calls and an Aspect's first unlock. Two things are
-// decided here, purely: what a notification says (a dictionary key renders through t() when it is SHOWN, so a toast reads
-// in the language the player has now; a plain string shows as written), and whether it is shown at all (the same key
-// inside one toast's life is the same news, and is dropped). A
-// plain string is never dropped: the denial notices say why each press was refused, and a press the player repeats must
-// answer each time.
+// notifications.ts: what a notice says and whether it is said at all; ui/useNotices.ts shows them. A key is put into words as it is drawn, in the
+// language of that moment, and the same key again within a notice's life is the same news and is dropped. A plain string never is: it answers a press.
 import { STRINGS } from '../i18n/strings.ts';
 import { t as translate, type Line, type Say, type Vars } from '../i18n/i18n.ts';
 import type { NoticeKind, NoticeOptions, NoticeVar, NoticeVars } from '../store/gameState.ts';
@@ -41,10 +35,8 @@ export function tally(names: readonly (string | number)[], t: Say) {
   return [...said.slice(0, NAMED), ...(said.length > NAMED ? [`+${said.length - NAMED}`] : [])].join(t('notice.listSep'));
 }
 
-/** PURE. A notification from what a caller hands addNotification: a dictionary key (with `vars`) or a plain string. Its
- *  `dedupe` is `opts.key`, else the key; a plain string without `opts.key` has none, and neither has a key raised with
- *  `opts.each` (a loot line, a quest's completion: each raise is its own news, not a repeat). `opts.boss` marks one of
- *  the dragon's one-off calls (the arrival, the phase changes, the defeat: dragon/encounter.ts bossCall). */
+/** What a caller hands addNotification, a key or a plain string, as a notice. `dedupe` is what makes two of them the same news: `opts.key`, or the key
+ *  unless each counts (`opts.each`). */
 export function toNotification(message: unknown, type: NoticeKind = 'info', opts: NoticeOptions = {}): Notification {
   const isKey = typeof message === 'string' && Object.prototype.hasOwnProperty.call(STRINGS.en, message);
   const base = isKey ? { key: message as Line, vars: opts.vars } : { text: String(message ?? '') };
@@ -81,10 +73,8 @@ export const admits = (recent: ReadonlyMap<string, number>, dedupe: string | nul
 };
 
 const isList = (v: NoticeVar): v is readonly NoticeVar[] => Array.isArray(v);
-/** A var as shown: a `{ key, vars }` value (a name: a boss, a quest, a reward) translated by `t`, its own vars first, or
- *  its `or` where no table holds the key yet (the menu's lines come with its chunk); a list joined with the language's
- *  separator, things in it counted (tally); under `item` or `items`, what the bag calls a thing by its name; and a `key` as
- *  whatever is in the player's hands names it. */
+/** One as it is shown: a name by its key, or `or` until that key's table is here; a list, the things in it counted; what the bag calls an item; and a
+ *  key as whatever is in the player's hands names it. */
 const shownVar = (v: NoticeVar, t: Say, name: string): string | number => {
   if (isList(v)) { const all = v.map((x) => shownVar(x, t, name)); return name === 'items' ? tally(all, t) : all.join(t('notice.listSep')); }
   if (v && typeof v === 'object') { const said = t(v.key, shownVars(v.vars, t)); return said === v.key ? v.or ?? said : said; }

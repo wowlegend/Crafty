@@ -7,7 +7,7 @@ import { MOB_TYPES } from '../../game/mobTypes.ts';
 import { wornPower } from '../../game/relics.ts';
 import { BEAM, overRock, riftClothes, riftSite, stampRift } from './site.ts';
 import { BOONS, BOON_IDS, boonNumber, isGold, offerThree, type Boons } from './boons.ts';
-import { FRESH, isBossWave, nextPrize, payOf, sanitize, step, strengthOf, waveOf } from './rules.ts';
+import { FRESH, isBossWave, sanitize, step, strengthOf, waveOf } from './rules.ts';
 import { powersOf } from './powers.ts';
 import { makeRift } from './run.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
@@ -39,7 +39,8 @@ describe('its blocks, which its rock stands over', () => {
     const cx = chunkOf(site.x), cz = chunkOf(site.z), blocks = new Uint8Array(CHUNK_VOLUME);
     stampRift(blocks, cx, cz, null, noise2D, landAt, voxelIndex);
     blocks[voxelIndex(8, site.floor, 8)] = 6;
-    const chunk = { cx, cz, blocks, ground: groundMask(blocks, new Uint8Array(CHUNK_VOLUME)), columns: chunkColumns((dx: number, dz: number) => chunkSurface(noise2D, cx + dx, cz + dz)), chunkAt: () => null, generateMesh };
+    const cells = { blocks, ground: groundMask(blocks, new Uint8Array(CHUNK_VOLUME)) };
+    const chunk = { cx, cz, ...cells, columns: chunkColumns((dx: number, dz: number) => chunkSurface(noise2D, cx + dx, cz + dz)), chunkAt: () => cells, generateMesh };
     const { mesh } = meshSmoothChunk({ ...chunk, clothed: riftClothes(noise2D, landAt, cx, cz) }), all = meshSmoothChunk(chunk).mesh;
     const high = (from: number, to: number) => [...new Set(mesh.indices.subarray(from, to))].map((i) => mesh.positions[i * 3 + 1]).filter((y) => y > 80);
     expect(Math.min(...high(0, mesh.drawnIndexCount!))).toBe(site.floor);
@@ -71,8 +72,6 @@ describe('a run', () => {
       expect(strengthOf(w + 1).health).toBeGreaterThan(strengthOf(w).health);
       expect(waveOf(w, 3).foes.length).toBeGreaterThan(foes.length);
     }
-    expect(payOf(5, false).crate).toBe(true);
-    expect([nextPrize(0), nextPrize(15), nextPrize(99)]).toEqual([[15, 'legendary'], [25, 'mythic'], null]);
   });
 });
 

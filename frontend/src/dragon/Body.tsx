@@ -6,7 +6,6 @@ import { loadModel } from '../render/modelLoader.ts';
 import { wantPictures } from '../render/nearPictures.ts';
 import { GreatGlowMaterial, MobRealMaterial } from '../render/MobRealMaterial.tsx';
 import { dragonEdge } from '../render/characterStyle.ts';
-import { skyLevel } from '../render/skyLight.ts';
 import { drawAs, foldFar } from '../render/characterInstance.ts';
 import { dragonFoe } from '../fight/dragonFoe.ts';
 import { bonesOf } from '../fight/bend.ts';
@@ -25,13 +24,10 @@ import { dragonPose, heldTellPose, makeDragonMemory, makeDragonPose, type Dragon
 // gives. A lazy chunk with three's GLTFLoader (dragon/model.ts loads both).
 const _at = new THREE.Vector3();
 const _to = new THREE.Color();
-// The fire at rest, over the bloom's threshold, and the sky's share of the body's light.
+/** The fire at rest, over the bloom's threshold. */
 const FIRE = 2.2;
-const SKY = 0.55;
 /** The fire in the cracks of its hide, at rest and as it gathers for a blow. */
 const CRACKS = 1.5, KINDLED = 4.5;
-/** A dark dragon under a black sky: enough of the sky's light that its shape is never lost. */
-const SKY_LEAST = 0.55;
 
 /** What the fight writes for the fire inside it: how it should burn. */
 interface Burning { color: THREE.Color; emissive: THREE.Color; emissiveIntensity: number }
@@ -87,7 +83,6 @@ export const DragonBody = React.memo(({ gltf, edgeColor, bossPhase, glowIntensit
       if (!rim) continue;
       rim.uRimStrength.value = strength;
       rim.uRimColor.value.set(edgeColor);
-      material.envMapIntensity = Math.max(SKY_LEAST, skyLevel.value) * SKY;
       material.emissiveIntensity = (CRACKS + (KINDLED - CRACKS) * k) * flicker;
     }
     if (fire.current) {

@@ -133,11 +133,8 @@ export type Amount = [to: number | ((was: number) => number)];
 interface Filled extends SaveFields, SettingsFields, PanelsFields, PictureFields, FeelFields, HeroFields, BodyFields, PowersFields, BagFields, GroundFields, NightFields, StoryFields, MissionsFields, DragonFields, MobsFields, TravelFields, FriendsFields {}
 interface Takes extends SaveTakes, SettingsTakes, PanelsTakes, PictureTakes, FeelTakes, HeroTakes, BodyTakes, PowersTakes, BagTakes, GroundTakes, NightTakes, StoryTakes, DragonTakes, MobsTakes {}
 
-/**
- * What the store's first state is held to where it is written: a field to its line in `Filled`, an action to its line in
- * `Takes`, which is where its parameters get their types. `void`, since what an action answers is not asked here: it is read
- * off the store, and asking while the store is being read goes round in a circle.
- */
+/** What the store's first state is held to where it is written: a field to its line in `Filled`, an action to its line in `Takes`.
+ *  `void`, since what an action answers is read off the store, and asking while it is being read goes round in a circle. */
 export type Written = Filled & { [K in keyof Takes]: (...args: Takes[K]) => void } & Record<string, unknown>;
 
 type First = ReturnType<typeof firstState>;

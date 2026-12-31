@@ -3,9 +3,8 @@
 // is here beside it is only what this browser is showing, and starts again from the record on a load.
 //
 // FRIENDS (.claude/rules/coop.md): a blow on a bell, a Toll and an opened chest are requests the world's leader answers
-// (net/role.js act); only the leader places and removes guardians; every browser hears of a change from the record itself
+// (net/role.ts act); only the leader places and removes guardians; every browser hears of a change from the record itself
 // (`changed`), shows it, and pays its own player.
-import { isPlayersBlow } from '../../combat/damageSource.ts';
 import type { DamageSource } from '../../GameMethods.ts';
 import type { Mob } from '../../ecs/entity.ts';
 import type { GameState } from '../../store/gameState.ts';
@@ -152,7 +151,7 @@ export function makeBell(deps: MissionDeps<Game>) {
     if (event === 'done') { pay(REWARD.treasure); sound('missionWon', TREASURE); card('mission.bell.card.done'); if (inHall()) kit.unveil(TREASURE, 'mission.bell.card.done'); }
   }
 
-  const warden = () => mine().find((e) => e.warden) ?? null;
+  const warden = kit.boss;
 
   /** Ring the tide bell `key`, struck now. */
   const ring = (key: BellKey) => {
@@ -363,14 +362,8 @@ export function makeBell(deps: MissionDeps<Game>) {
     },
 
     clang(mob: Mob, source?: DamageSource) {
-      if (mob.mission !== id || (source !== undefined && !isPlayersBlow(source))) return;
-      const t = now();
       // A friend's Toll cracks the crust when the leader answers it, a moment after their blow: it is no slip.
-      if (t - (mob.clangAt || 0) < 350 || t - lastToll < 400) return;
-      mob.clangAt = t;
-      const p = mob.position;
-      getState().playSpatialSound?.('clang', [p.x, p.y, p.z], 1, 24);
-      say('mission.bell.said.crust');
+      if (now() - lastToll >= 400) kit.clang(mob, source, 350, 'clang', 'mission.bell.said.crust');
     },
 
     /** G, or Talk: open the chest beside the player. */
@@ -393,10 +386,7 @@ export function makeBell(deps: MissionDeps<Game>) {
     },
 
     /** A guardian fell. */
-    killed(e: Mob | undefined) {
-      if (e?.mission !== id || !e.warden) return;
-      if (e.again) kit.beaten(); else ask('warden');
-    },
+    killed(e: Mob | undefined) { kit.fell(e, 'warden'); },
 
     /** Four times a second, and only what the world's leader decides: who stands in the hall, and when. */
     tick() {

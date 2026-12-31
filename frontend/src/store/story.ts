@@ -9,7 +9,7 @@ import type { AddNotification, Published, QuestSpine, SetState, ShrineKey, Slice
 
 export interface StoryFields {
   /** The treasure in the wild, shut (drops/useTreasureChests.ts); `resolved` once the ground under it was known. */
-  treasureChestsList: { id: number; position: Triple; opened?: boolean; resolved?: boolean; shrine?: boolean; shrineKey?: ShrineKey }[];
+  treasureChestsList: { id: number; position: Triple; resolved?: boolean; shrine?: boolean; shrineKey?: ShrineKey }[];
   openNearbyChest: Published<() => unknown>;
   /** The Journal as it is saved (quests/journal.ts). */
   questState: Partial<Journal> | null;
@@ -28,7 +28,6 @@ export interface StoryFields {
   onSpellCast: Published<() => void>;
   onSpellHit: Published<() => void>;
   onBlockPlace: Published<(blocks: number) => void>;
-  onBlockBreak: Published<() => void>;
   onChestOpen: Published<() => void>;
   onPlayerDeath: Published<() => void>;
   onNightSurvived: Published<() => void>;
@@ -60,7 +59,6 @@ export const story = (set: SetState) => ({
   onSpellCast: null,
   onSpellHit: null,
   onBlockPlace: null,
-  onBlockBreak: null,
   onChestOpen: null,
   onPlayerDeath: null,
   onNightSurvived: null,

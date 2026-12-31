@@ -15,7 +15,7 @@ export const XPOrbSystem = () => {
 
   useFrame((_state, frameDelta) => {
     const delta = worldDelta(frameDelta); // they hang through a hitstop
-    if (!camera || xpOrbsQuery.entities.length === 0) return;
+    if (xpOrbsQuery.entities.length === 0) return;
     const store = useGameStore.getState();
     const playerPos = playerPoint(camera.position); // the body's eye: a form's camera is behind it
     // What one kill left came out of it over half a second: the first of it to be given up on takes the rest along, and is told in one line.

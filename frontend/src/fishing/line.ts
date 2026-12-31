@@ -33,9 +33,8 @@ export interface Cast<P extends Prey = Catch> {
   /** Seconds in this phase; and of the float's flight. */
   t: number;
   eta: number;
-  /** Metres of line out, and as it was cast. */
+  /** Metres of line out. */
   dist: number;
-  cast: number;
   /** What will take it. */
   prey: P;
   /** Seconds of the wait at which it is nosed, and at which it is taken. */
@@ -72,7 +71,7 @@ export function cast<P extends Prey>(dist: number, prey: P, roll: Roll): Cast<P>
   const teases = Math.floor(roll() * 2.99);
   for (let i = 0; i < teases; i++) { nibbles.push(t); t += 0.9 + 1.5 * roll(); }
   return {
-    phase: 'out', t: 0, eta: Math.max(0.35, dist / CAST.speed), dist, cast: dist, prey, nibbles, biteAt: t + 0.4 + 1.4 * roll(),
+    phase: 'out', t: 0, eta: Math.max(0.35, dist / CAST.speed), dist, prey, nibbles, biteAt: t + 0.4 + 1.4 * roll(),
     tension: 0, rear: 0, pullOut: 0, running: false, left: 0, runs: prey.fish?.stamina ?? 0, sway: roll() * 6.28, dip: 0, end: null, second: true,
   };
 }

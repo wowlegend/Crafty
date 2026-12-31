@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // The hero's own body as it is drawn (src/fight/FightHero.tsx), on the model and the moves that ship.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import React, { act } from 'react';
+import { act } from 'react';
 import * as THREE from 'three';
 
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js')); // tests/gates/_r3f.jsx says why

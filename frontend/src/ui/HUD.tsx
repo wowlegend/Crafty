@@ -1,10 +1,9 @@
-// HUD: what is drawn over the world while playing (theme/hud.css says where each piece stands, ui/hudLayout.js which of the
-// four layouts this window takes). Declarative: it re-renders on events, and whatever moves with the frame is written through
-// refs on ui/hudTicker.js or an interval of the piece's own.
+// HUD.tsx: what is drawn over the world while playing. theme/hud.css says where each piece stands, ui/hudLayout.ts which of the four layouts this
+// window takes. It draws anew on events; what moves with the frame writes through refs (ui/hudTicker.ts) or on a timer of its own.
 import React, { type ComponentProps, type ReactNode } from 'react';
 import { m, AnimatePresence } from 'framer-motion';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { isTouchDevice, isTouchUIMode } from '../input/touchDevice.ts';
+import { isTouchDevice } from '../input/touchDevice.ts';
 import { setActive } from '../input/inputState.ts';
 import { requestGameLock } from '../input/pointerLock.ts';
 import { Won } from '../systems/SimpleExperienceSystem.jsx';
@@ -41,19 +40,15 @@ const StoneWords = bonds.on ? lazySlot(() => import('./powers/StoneWords.tsx')) 
 const MusicPlayer = lazySlot(() => import('./MusicPlayer.tsx'));
 
 const loadLate = onceRetrying(() => import('./hudLate.ts'));
-/** A piece of ui/hudLate.js, absent until its chunk is in, and if it never comes. */
+/** A piece of ui/hudLate.ts, absent until its chunk is in, and if it never comes. */
 const late = (name: keyof typeof import('./hudLate.ts')) => lazySlot(() => loadLate().then((m) => ({ default: m[name] })));
 const TargetFrame = late('TargetFrame');
 const RadialMinimap = late('RadialMinimap');
 const GreatBar = late('GreatBar');
 
-// The windup chevrons (combat-stance Task 7) load behind a lazy boundary: the combat-stance lane's share of the index
-// chunk is +9,000 B (plan Global Constraints and Task 12 Step 3), and the build with it in the boot chunk measured
-// +9,024 B. The layer is DOM-only and reads nothing until a windup is off screen, so it arriving a moment after the HUD
-// mounts costs nothing a player can see.
-export const WindupChevronsSlot = lazySlot(() => import('./WindupChevrons.tsx'));
+const WindupChevrons = lazySlot(() => import('./WindupChevrons.tsx'));
 
-// The bar of a hold at a shrine (W3-B): the night chunk's (night/shrineHoldViews.jsx), mounted only while one is live.
+// What the parts of play have to show here comes with their own chunks. The bar of a hold at a shrine (night/shrineHoldViews.tsx):
 function HoldBarSlot() {
   const Bar = useGameStore((s) => (s.shrineHold ? s.holdViews?.Bar : null));
   return Bar ? <Bar /> : null;
@@ -103,7 +98,7 @@ function TravelHint({ live }: { live: boolean }) {
   ) : null;
 }
 
-// Fishing's words (fishing/hud.jsx): the line's gauge and the catch; the offer to cast is ActPrompt's.
+// Fishing's words (fishing/hud.tsx): the line's gauge and the catch; the offer to cast is ActPrompt's.
 function FishingHudSlot({ live }: { live: boolean }) {
   const views = useGameStore((s) => s.fishViews);
   const out = useGameStore((s) => s.fishing), caught = useGameStore((s) => !!s.fishCard);
@@ -111,7 +106,7 @@ function FishingHudSlot({ live }: { live: boolean }) {
   return <PanelBoundary>{out && <views.Gauge />}{caught && <views.Card />}</PanelBoundary>;
 }
 
-// The quest spine's dialogue card (W3-B): the night chunk's (night/questSpineViews.jsx), mounted only while it shows.
+// What a neighbour says of the story (night/questSpineViews.tsx).
 function SpineCardSlot() {
   const Card = useGameStore((s) => (s.spineCard ? s.spineViews?.Card : null));
   return Card ? <Card /> : null;
@@ -131,16 +126,16 @@ const Purse = React.memo(() => {
   return <div data-testid="coin-readout" className="purse num halo"><span key={coins} className="purse-pop"><Coin size={28} /></span>{coins}</div>;
 });
 
-type BossSystem = Omit<ComponentProps<typeof BossHealthBar>, 'bossActive'> & { bossActive: boolean };
+type BossSystem = ComponentProps<typeof BossHealthBar> & { bossActive: boolean };
 const inDragonsFight = (s: { dragonHere: boolean }) => s.dragonHere;
 
-/** The fight, under the way: a hold at a shrine, the one aimed at, the dragon; on a phone the news too, since its left edge has
- *  no room of its own. */
 function GiantBarSlot() {
   const Bar = useGameStore((s) => (s.giantFight && s.missionHere === 'giant' ? s.missionViews?.Giant : null));
   return Bar ? <Bar /> : null;
 }
 
+/** The fight, under the way: a hold at a shrine, the one aimed at, the dragon; on a phone the news too, since its left edge has
+ *  no room of its own. */
 export const Fight = ({ bossSystem, news }: { bossSystem: BossSystem; news?: ReactNode }) => (
   <div className="fight">
     <ToldSlot />
@@ -152,7 +147,7 @@ export const Fight = ({ bossSystem, news }: { bossSystem: BossSystem; news?: Rea
     {/* Lazy and in its own boundary: the HUD never waits on it. */}
     {useGameStore(inDragonsFight) && (
       <React.Suspense fallback={null}>
-        <BossHealthBar bossActive bossMaxHealth={bossSystem.bossMaxHealth} bossTier={bossSystem.bossTier} shrinesLit={bossSystem.shrinesLit || 0} />
+        <BossHealthBar bossMaxHealth={bossSystem.bossMaxHealth} bossTier={bossSystem.bossTier} shrinesLit={bossSystem.shrinesLit || 0} />
       </React.Suspense>
     )}
     {news}
@@ -166,14 +161,13 @@ const newsMax = (mode: HudMode, boss: boolean) => (mode === 'keys' || mode === '
 interface HudProps extends Pick<ComponentProps<typeof Way>, 'treasureChests'> {
   isPointerLocked: boolean;
   isWorldBuilt: boolean;
-  gameState: { isAlive: boolean };
   bossSystem: BossSystem;
 }
 
-export function HUD({ isPointerLocked, isWorldBuilt, gameState, treasureChests, bossSystem }: HudProps) {
-  const mode = useHudMode();
-  const playing = isPointerLocked && gameState.isAlive && isWorldBuilt;
-  const hush = useHush(playing, isTouchUIMode());
+export function HUD({ isPointerLocked, isWorldBuilt, treasureChests, bossSystem }: HudProps) {
+  const mode = useHudMode(), isAlive = useGameStore((s) => s.isAlive);
+  const playing = isPointerLocked && isAlive && isWorldBuilt;
+  const hush = useHush(playing, isTouchDevice());
   const news = <News max={newsMax(mode, useGameStore(inDragonsFight))} />;
   return (
     <>
@@ -200,7 +194,7 @@ export function HUD({ isPointerLocked, isWorldBuilt, gameState, treasureChests, 
             <FishingHudSlot live={playing} />
             <ShipHudSlot />
             <SeaMapSlot />
-            {!isTouchUIMode() && <ControlsCardUntilSeen />}
+            {!isTouchDevice() && <ControlsCardUntilSeen />}
             <Won />
           </m.div>
         )}
@@ -210,21 +204,19 @@ export function HUD({ isPointerLocked, isWorldBuilt, gameState, treasureChests, 
       <DamageFlash />
       <LowHealthVignette />
       <DamageDirection />
-      <WindupChevronsSlot />
+      <WindupChevrons />
       <HeartbeatAudio />
       <DayNightAudio />
       <DuskWarning />
       <MusicPlayer />
       <UISounds />
 
-      {!gameState.isAlive && (
+      {!isAlive && (
         <DeathScreen onRespawn={() => {
           useGameStore.getState().respawn();
           useGameStore.getState().onPlayerDeath?.();
-          // Pointer lock is the one writer of play on a desktop: a failed lock falls back to click-to-play.
           requestGameLock(useGameStore.getState());
-          // A finger has no lock to be granted, and the death dropped its input (player/Player.tsx resetInput): without this
-          // the player rose behind PAUSED while the five safe seconds ran out.
+          // A finger has no lock to be granted, and the death dropped its input: without this the player rises behind PAUSED.
           if (isTouchDevice()) setActive(true);
         }} />
       )}

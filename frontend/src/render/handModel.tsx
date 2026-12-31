@@ -9,22 +9,20 @@ import { loadModel } from './modelLoader.ts';
 import { realMaterial } from './realMaterial.ts';
 import { foldFar } from './characterInstance.ts';
 import { getToonGradient } from './characterStyle.ts';
-import { installValueFloor } from './viewmodel.ts';
+import { installValueFloor } from './valueFloor.ts';
 import { WAND } from './heldItems.ts';
 import { heldParts, stirHeld } from './heldLook.ts';
 import { worldDelta } from '../game/worldClock.ts';
 
 // How fast the fingers take a new grip, a second.
 const GRIP_RATE = 14;
-const GESTURES = ['cast', 'punch', 'reach'] as const;
-type Gesture = typeof GESTURES[number];
 /** The ways its fingers rest: open, round a grip, and palm up under what it carries. */
 type Grip = 'rest' | 'grip' | 'hold';
-const isGesture = (name: string): name is Gesture => (GESTURES as readonly string[]).includes(name);
+const GRIPS: readonly string[] = ['rest', 'grip', 'hold'] satisfies Grip[];
 
 type Skinned = THREE.SkinnedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
 interface Bone { bone: THREE.Object3D; q: THREE.Quaternion; p: THREE.Vector3 }
-/** One hand's own bones and clips. `grips` loop, `gestures` are scrubbed by the attack's own clock. */
+/** One hand's own bones and clips. `grips` loop, the `cast` is scrubbed by the attack's own clock. */
 export interface HandRig {
   root: THREE.Object3D;
   arm: Record<'fore' | 'twist' | 'wrist', THREE.Object3D | null>;
@@ -33,11 +31,10 @@ export interface HandRig {
   mixer: THREE.AnimationMixer;
   grips: Partial<Record<Grip, THREE.AnimationAction>>;
   weights: Partial<Record<Grip, number>>;
-  gestures: Partial<Record<Gesture, THREE.AnimationAction>>;
-  /** How far a gesture has it, 0 to 1, and which. */
-  gesture: number;
-  playing: THREE.AnimationAction | null;
-  step(dt: number, grip: Grip, gesture?: Gesture | null, t?: number): void;
+  cast: THREE.AnimationAction | null;
+  /** How far the cast has it, 0 to 1. */
+  casting: number;
+  step(dt: number, grip: Grip, castAt?: number | null): void;
   aim(elbow: THREE.Vector3, weight: number): void;
 }
 
@@ -57,37 +54,35 @@ export function makeHand(gltf: GLTF): HandRig {
   const mixer = new THREE.AnimationMixer(root);
   const grips: HandRig['grips'] = {};
   const weights: HandRig['weights'] = {};
-  const gestures: HandRig['gestures'] = {};
+  let cast: HandRig['cast'] = null;
   for (const c of gltf.animations) {
+    if (c.name !== 'cast' && !GRIPS.includes(c.name)) continue;
     const a = mixer.clipAction(c);
     a.play();
     a.setEffectiveWeight(0);
-    if (isGesture(c.name)) { a.paused = true; gestures[c.name] = a; } else { grips[c.name as Grip] = a; weights[c.name as Grip] = c.name === 'rest' ? 1 : 0; }
+    if (c.name === 'cast') { a.paused = true; cast = a; } else { grips[c.name as Grip] = a; weights[c.name as Grip] = c.name === 'rest' ? 1 : 0; }
   }
   const arm: HandRig['arm'] = { fore: null, twist: null, wrist: null };
   // The mixer writes a bone only when its clip's value changes, so what aimForearm moved is put back before each step.
   for (const n of ['fore', 'twist', 'wrist'] as const) arm[n] = root.getObjectByName(n) || null;
   const own = Object.values(arm).filter((bone) => bone !== null).map((bone) => ({ bone, q: bone.quaternion.clone(), p: bone.position.clone() }));
-  return { root, arm, own, meshes, mixer, grips, weights, gestures, gesture: 0, playing: null, step(dt, grip, gesture, t) { stepHand(this, dt, grip, gesture, t); }, aim(elbow, weight) { aimForearm(this, elbow, weight); } };
+  return { root, arm, own, meshes, mixer, grips, weights, cast, casting: 0, step(dt, grip, castAt) { stepHand(this, dt, grip, castAt); }, aim(elbow, weight) { aimForearm(this, elbow, weight); } };
 }
 
-/** `dt` world seconds of a hand: its fingers close toward `grip`, or play `gesture` at `t` (0 to 1) while it lasts. */
-function stepHand(hand: HandRig, dt: number, grip: Grip, gesture: Gesture | null = null, t = 0) {
-  const k = 1 - Math.exp(-dt * GRIP_RATE);
-  const act = gesture ? hand.gestures[gesture] : null;
-  if (act) {
-    if (hand.playing && hand.playing !== act) hand.playing.setEffectiveWeight(0);
-    hand.playing = act;
-    act.time = Math.min(1, Math.max(0, t)) * act.getClip().duration * 0.999;
-    hand.gesture += (1 - hand.gesture) * (1 - Math.exp(-dt * 40));
+/** `dt` world seconds of a hand: its fingers close toward `grip`, or play the cast at `castAt` (0 to 1) while it lasts. */
+function stepHand(hand: HandRig, dt: number, grip: Grip, castAt: number | null = null) {
+  const k = 1 - Math.exp(-dt * GRIP_RATE), { cast } = hand;
+  if (cast && castAt !== null) {
+    cast.time = Math.min(1, Math.max(0, castAt)) * cast.getClip().duration * 0.999;
+    hand.casting += (1 - hand.casting) * (1 - Math.exp(-dt * 40));
   } else {
-    hand.gesture *= 1 - k;
+    hand.casting *= 1 - k;
   }
-  if (hand.playing) hand.playing.setEffectiveWeight(hand.gesture);
+  cast?.setEffectiveWeight(hand.casting);
   for (const name in hand.grips) {
     const g = name as Grip, was = hand.weights[g] ?? 0, w = was + ((g === grip ? 1 : 0) - was) * k;
     hand.weights[g] = w;
-    hand.grips[g]!.setEffectiveWeight(w * (1 - hand.gesture));
+    hand.grips[g]!.setEffectiveWeight(w * (1 - hand.casting));
   }
   for (const o of hand.own) { o.bone.quaternion.copy(o.q); o.bone.position.copy(o.p); }
   hand.mixer.update(dt);
@@ -152,8 +147,8 @@ export const Hand = React.memo(({ gltf, onHand }: { gltf: GLTF; onHand: (hand: H
 
 /** Whatever the hand holds, as it was forged (scripts/art/forge): its parts in their own baked materials, the loose ones
  *  adrift and its light alive (render/heldLook.ts). */
-export const Held = React.memo(({ gltf, sky = null, shadow = false }: { gltf: GLTF; sky?: THREE.Texture | null; shadow?: boolean }) => {
-  const held = useMemo(() => heldParts(gltf, { sky }), [gltf, sky]);
+export const Held = React.memo(({ gltf, shadow = false }: { gltf: GLTF; shadow?: boolean }) => {
+  const held = useMemo(() => heldParts(gltf), [gltf]);
   const root = useRef<THREE.Group>(null);
   const clock = useRef(0);
   useEffect(() => () => { for (const p of held.parts) p.material.dispose(); }, [held]);

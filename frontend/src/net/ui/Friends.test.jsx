@@ -18,7 +18,7 @@ const { SHIN_M } = await import('../../render/heroBody.tsx');
 const { GameMethods } = await import('../../GameMethods.ts');
 const { useGameStore } = await import('../../store/useGameStore.jsx');
 const { movesFor } = await import('../../fight/friendFight.ts');
-const { EMOTES, EMOTE_KINDS, EMOTE_MS } = await import('./emotes.js');
+const { EMOTE_KINDS, EMOTE_MS } = await import('./emotes.js');
 
 const moveOf = (name) => movesFor('sword').indexOf(name) + 1;
 const ANKLE_M = 0.067; // the ankle over its sole
@@ -338,7 +338,6 @@ describe('the emotes', () => {
     expect(apart(pose(), rest)).toBeGreaterThan(0.3);
     await w.step(Math.ceil(EMOTE_MS / 1000 * 60));
     expect(apart(pose(), rest)).toBeLessThan(0.15);
-    expect(EMOTES[kind].labelKey).toBe(`coop.emote.${kind}`);
   });
 });
 

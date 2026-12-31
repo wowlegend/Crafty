@@ -5,15 +5,12 @@ import { squadOrders, ATTACK_RANGE } from '../../src/game/squadAI.ts';
 import { creatureSkillCasts, CREATURE_SKILLS } from '../../src/game/creatureSkills.js';
 
 /**
- * THE ZONES AND THE SQUAD REACH THE DRAGON (REVIEW:w3b:row25-callers-unit-blind).
+ * THE ZONES AND THE SQUAD REACH THE DRAGON.
  *
  * The element zones' tick is game/elementZones.js tickZoneEffects: a zone paints the ground, so it burns the dragon only
  * while the dragon is down on it. The squad's orders are game/squadAI.js squadOrders: allies fight on foot, so likewise,
  * and so are the creatures' skills (game/creatureSkills.js creatureSkillCasts).
  *
- * Mutation-Proof: see the commit trailers (ZN1: the zones read `mobs` alone; ZN2: the
- * zones drop groundOnly and burn the dragon in the air; SQ1: the squad reads `mobs` alone; SQ2: the squad drops
- * groundOnly; CS1: the skills read `mobs` alone; CS2: the skills drop groundOnly).
  * BLIND SPOT: the frames that run these steps (world/ElementZoneSystem.jsx, SquadAISystem.jsx,
  * creatures/creatureSkillRunner.js) are
  * R3F's, not here; the dragon is a record, not the lazy BossEntity that writes it in play.

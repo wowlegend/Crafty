@@ -1,5 +1,5 @@
-// shipShape.ts — the ship's own numbers, which her model is built to (scripts/art/ship/), her deck is walked by (deck.js)
-// and her hull is steered by (sail.js). The ship's space: the origin on the waterline amidships, -z the bow, +x starboard,
+// shipShape.ts — the ship's own numbers, which her model is built to (scripts/art/ship/), her deck is walked by (deck.ts)
+// and her hull is steered by (sail.ts). The ship's space: the origin on the waterline amidships, -z the bow, +x starboard,
 // +y up, metres. Pure.
 
 export const BOW_Z = -9;
@@ -35,8 +35,6 @@ export const WHEEL = { x: 0, y: 4.0, z: 4.55, r: 0.62 } as const;
 export const HELM = { x: 0, z: 5.5 } as const;
 /** The gun on the foredeck: its trunnions, and where its gunner stands. */
 export const GUN = { x: 0, y: 3.2, z: -6.9 } as const;
-/** The boom under the mainsail: clear over every head on the quarterdeck. */
-export const BOOM_Y = 5.5;
 
 /** The deck's height under (x, z) in the ship's space, or null off her. The steps are the slope through their treads. */
 export function deckAt(x: number, z: number): number | null {

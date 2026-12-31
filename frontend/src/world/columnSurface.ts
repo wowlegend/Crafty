@@ -6,9 +6,9 @@ import { BIOMES, pickBiome, type Biome } from './biomeTable.ts';
 import { BEACH_BAND_TOP, OCEAN_CONTINENT_THRESHOLD, oceanGroundY } from './oceanProfile.ts';
 import { computeHeight, landBeforeMissions, type LandColumn } from './heightAt.ts';
 import { HOME_RING } from './hubLayout.ts';
-import { inMissionBowl, missionIsle, underSeal } from '../missions/sites.ts';
+import { inMissionBowl, underSeal } from '../missions/sites.ts';
 import { BLOCK_ID, type BlockId } from './blockIds.ts';
-import { smoothstep } from '../utils/curves.ts';
+import { smoothstep } from '../utils/maths.ts';
 import { isCarved, type Noise } from './worldNoise.ts';
 
 // THE ALTITUDE LINES (World W1). The wild lands' ranges climb to about y 200; a peak of grass and broadleaf trees reads
@@ -44,9 +44,6 @@ export function aboveTreeLine(surfaceY: number, n: number) {
   return surfaceY >= wanderedLine(TREE_LINE, n);
 }
 
-/** The sea's bed at a column, or the mission's island that rises there. */
-const seaGround = (noise2D: Noise, x: number, z: number, baseHeight: number, n: number, continent: number) => missionIsle(noise2D, oceanGroundY(baseHeight, n, continent), x, z, landBeforeMissions(noise2D));
-
 export interface ColumnSurface extends Omit<LandColumn, 'baseHeight' | 'block'> {
   /** The top cell's y: the floor of groundY. */
   surfaceY: number;
@@ -60,7 +57,7 @@ export interface ColumnSurface extends Omit<LandColumn, 'baseHeight' | 'block'> 
 export function columnSurface(noise2D: Noise, worldX: number, worldZ: number): ColumnSurface {
   const { continent, moisture, temperature, n, baseHeight, river, block } = computeHeight(noise2D, worldX, worldZ);
   // The ground before it is floored to a cell (surfaceY is its floor): the smooth ground passes through it (World W2).
-  const groundY = continent < OCEAN_CONTINENT_THRESHOLD ? seaGround(noise2D, worldX, worldZ, baseHeight, n, continent) : baseHeight;
+  const groundY = continent < OCEAN_CONTINENT_THRESHOLD ? oceanGroundY(baseHeight, n, continent) : baseHeight;
   const surfaceY = Math.floor(groundY);
   const snowCap = surfaceY >= BEACH_BAND_TOP && surfaceY >= snowLine(n, temperature);
   // Above the snow line the air is cold whatever the lowland's climate: the column IS the snow biome (its tint, its

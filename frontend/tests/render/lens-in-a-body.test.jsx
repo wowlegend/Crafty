@@ -61,7 +61,7 @@ it('a friend who is a beast or a dragon opens as well, and the player\'s own bea
 it('an elite opens with its crown on, and a captain with the banner on their back', async () => {
   const { gltf } = await loadCharacterModel(MOB_MODEL_URLS.zombie);
   for (const elite of ['captain', 'blood']) {
-    const root = await mountR3F(<CharacterBody gltf={gltf} outline={false} entity={{ type: 'zombie', elite, color: '#445544', health: 10, position: { x: 0, y: 0, z: 0 } }} />);
+    const root = await mountR3F(<CharacterBody gltf={gltf} entity={{ type: 'zombie', elite, color: '#445544', health: 10, position: { x: 0, y: 0, z: 0 } }} />);
     await root.step(1);
     const { whole, all } = stays(root.three().scene, 'character-body');
     expect([elite, whole, all > 1]).toEqual([elite, [], true]);

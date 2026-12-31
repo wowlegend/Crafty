@@ -11,7 +11,6 @@ import type { IconName } from '../ui/primitives/Icon.tsx';
 import type { AbilityCooldown, Element, GetState, SetState, Slice } from './gameState.ts';
 
 export interface PowersFields {
-  /** Whether they can bind monsters (arms/verbGifts.ts). */
   /** Creatures that may be bound at once; 0 before the binding is learned. */
   binds: number;
   runeBook: RuneBook;
@@ -35,7 +34,6 @@ export interface PowersFields {
 export interface PowersTakes {
   gainEmber: [ember: number];
   spendEmber: [ember: number];
-  setBeastFormActive: [on: boolean, form?: Element | null];
   setBeastCharging: [on: boolean];
   enterBeastForm: [element: Element];
   setAbilityCooldowns: [cooldowns: PowersFields['abilityCooldowns']];
@@ -87,18 +85,13 @@ export const powers = (set: SetState, get: GetState) => ({
   // shape; every way out goes through exitBeastForm.
   beastFormActive: false,
   activeBeastForm: null,
-  setBeastFormActive: (active, form = null) => set({ beastFormActive: !!active, activeBeastForm: active ? (form ?? null) : null }),
-  isBeastFormActive: () => get().beastFormActive,
   // The roar is held and the change is on its way.
   beastCharging: false,
   setBeastCharging: (v) => set({ beastCharging: !!v }),
   enterBeastForm: (element) => {
     if (!getBeastForm(element) || !get().isAlive || get().beastFormActive) return false;
-    get().setBeastFormActive(true, element);
-    return true; // the caller spends the roar's ember only on a real transform, never on a rejected enter
+    set({ beastFormActive: true, activeBeastForm: element });
+    return true; // the caller spends the roar's ember only where they did turn
   },
-  exitBeastForm: () => {
-    if (!get().beastFormActive && get().activeBeastForm == null) return;
-    get().setBeastFormActive(false, null);
-  },
+  exitBeastForm: () => { if (get().beastFormActive) set({ beastFormActive: false, activeBeastForm: null }); },
 }) satisfies Slice;

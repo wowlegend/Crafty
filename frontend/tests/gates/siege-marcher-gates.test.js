@@ -1,20 +1,11 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { buildMobPayload, applyMobUpdate } from '../../src/game/mobStateSync.js';
 import { MARCHER_SENSE_M, marching } from '../../src/game/mobArchetypes.js';
-import { ROUT, routPoint } from '../../src/night/siegeDirector.js';
+import { ROUT } from '../../src/night/siegeDirector.js';
+import { outFrom } from '../../src/utils/maths.ts';
 
-/**
- * A SIEGE MARCHER KEEPS TO THE HEARTH UNTIL IT IS STRUCK, driven through the real worker tick (src/workers/ai.worker.ts).
- * J1 on 561c11e8 played a night with 100 s engaged and the flame never moved: every marcher that passed within 6 m of a
- * player on the march line turned on them, and the pack alert pulled the rest of its wave.
- *
- * Mutation-Proof: via scripts/dev/mutate.sh, each observed RED:
- *   M1 the worker's sense read as senseFor(archetype, false) -> "walks past a player beyond arm's length" and "a fight
- *      beside it does not pull it" (the pack alert sets it aggro, and its arm's-length leash lets go the same tick)
- *   M2 marching() ignoring health -> "a struck marcher turns on the player"
- *   M3 the worker's sense read without the rout (entity.routed === true dropped) -> "no marcher in the ward closes on a
- *      player risen at the light" (the struck one beside the player swings at once)
- */
+/** A siege marcher keeps to the Hearth until it is struck, through the real worker's tick: a player or a fight near its way does not pull
+ *  it off. */
 const posted = [];
 let onmessage;
 beforeAll(async () => {
@@ -71,11 +62,11 @@ describe('a siege marcher on its way to the brazier', () => {
   });
 });
 
-describe('a player risen at a light among the siege (W3-A N8, registry REVIEW:w3a-n8:siege-rout-at-respawn)', () => {
+describe('a player risen at a light among the siege', () => {
   it('no marcher in the ward closes on a player risen at the light, through the rout\'s 8 s', () => {
     // The light is where the player rose (0, 0). Inside the ward: one struck and mid-swing at arm's length (the one that
     // killed), one aggro at 3 m, two marching at 7 and 12 m. Each tick the director points each at its run-to point, as
-    // night/siegeRun.js routs() does; the real worker moves them.
+    // night/siegeRun.ts routs() does; the real worker moves them.
     const ring = [
       marcher('killer', 1.2, 0.3, { health: 9, isAggro: true, windupUntil: 1050, lastAttackTime: 0 }),
       marcher('aggro', -2.5, 1.5, { health: 14, isAggro: true }),
@@ -92,7 +83,7 @@ describe('a player risen at a light among the siege (W3-A N8, registry REVIEW:w3
     let blows = 0;
     for (let t = 1000; t < 1000 + ROUT.ms; t += 100) {
       for (const e of ring) {
-        const r = routPoint(e.position.x, e.position.z, { x: 0, z: 0 });
+        const r = outFrom(e.position.x, e.position.z, { x: 0, z: 0 }, ROUT.runM);
         e.marchX = r.x;
         e.marchZ = r.z;
       }

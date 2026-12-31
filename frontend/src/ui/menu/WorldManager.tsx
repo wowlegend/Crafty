@@ -57,7 +57,7 @@ function NameLine({ value = '', placeholder, done, onDone, onCancel, testId }: {
 }
 
 /** Every world of the player's, and the way to another. `onPlay` goes into the one this tab already holds. */
-export const WorldManager = ({ onClose, onBack, onPlay, onOpenHomeScreen }: { onClose: () => void; onBack?: () => void; onPlay?: () => void; onOpenHomeScreen?: () => void }) => {
+export const WorldManager = ({ onClose, onPlay, onOpenHomeScreen }: { onClose: () => void; onPlay?: () => void; onOpenHomeScreen?: () => void }) => {
   const t = useT();
   const locale = useGameStore((s) => s.locale) || 'en';
   const playingId = useGameStore((s) => s._sessionWorldId);
@@ -187,7 +187,7 @@ export const WorldManager = ({ onClose, onBack, onPlay, onOpenHomeScreen }: { on
     </div>
   );
   return (
-    <MenuPage testId="worlds-panel" label={t('menu.worlds')} onClose={onClose} onBack={onBack}>
+    <MenuPage testId="worlds-panel" label={t('menu.worlds')} onClose={onClose} fromSettings>
       <Heading note={worlds.length || null}>{t('menu.worlds')}</Heading>
       <p className={`counter-said worlds-said ${said ? (said.ok ? 'text-success' : 'text-danger') : ''}`} role="status">{said && <><Icon name={said.ok ? 'check' : 'warning'} size={18} />{said.text}</>}</p>
       <div className="menu-scroll worlds">

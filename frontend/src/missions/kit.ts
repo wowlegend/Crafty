@@ -1,6 +1,8 @@
 // kit.ts — what every mission's run is made of: its site's frame, its record kept safe, its asks to the world's leader
 // (.claude/rules/coop.md), its guardians, its words, sounds and pay. missions/mirror/run.ts shows one built from it.
+import { isPlayersBlow } from '../combat/damageSource.ts';
 import type { Mob } from '../ecs/entity.ts';
+import type { DamageSource } from '../GameMethods.ts';
 import type { GameState } from '../store/gameState.ts';
 import type { ItemName } from '../data/items.ts';
 import type { VoiceName } from '../audio/voiceNames.ts';
@@ -42,7 +44,7 @@ interface Rules<Story, Event extends string> {
 /** What it reads of the store and asks of it. */
 type Game = Partial<Pick<GameState, 'missions' | 'missionHere' | 'missionCard' | 'spineCard' | 'questSpine' | 'travelGear' | 'bossTier' | 'bossDefeated' | 'grantXP' | 'addCoins' | 'addToInventory' | 'addNotification' | 'playSpatialSound' | 'spawnMob'>>;
 /** A film's cut (missions/shot.ts) with its places in the site's frame. */
-export type LocalCut = { [K in keyof Cut]: K extends 'ms' | 'title' ? Cut[K] : Local };
+type LocalCut = { [K in keyof Cut]: K extends 'ms' | 'title' ? Cut[K] : Local };
 export interface Reward { xp?: number; coins?: number; item?: ItemName }
 
 /** @param onChange hears of every move of the record, on every browser */
@@ -132,6 +134,22 @@ export function missionKit<Story extends object, Site extends Placed, Event exte
     card(name: CardId) { if (kit.here()) setState({ missionCard: { id: name, at: now() } }); },
     /** Its boss, called back once the game was won, fell again. */
     beaten() { rematches.beaten(id); },
+    /** Its boss on its feet, or null. */
+    boss(): Mob | null { for (const e of mobs()) if (e.mission === id && (e.keeper || e.warden) && e.health > 0 && !e.dyingUntil) return e; return null; },
+    /** A creature fell: if it was its boss, the story hears of it by `event`. */
+    fell(e: Mob | undefined, event: Event) {
+      if (e?.mission !== id || !(e.keeper || e.warden)) return;
+      if (e.again) kit.beaten(); else kit.ask(event);
+    },
+    /** A blow of this player's that its guardian's crust turned: told once in `restMs`. False when it was none. */
+    clang(e: Mob, source: DamageSource | undefined, restMs: number, name: VoiceName, line: Line, rate = 1): boolean {
+      const t = now();
+      if (e.mission !== id || (source !== undefined && !isPlayersBlow(source)) || t - (e.clangAt || 0) < restMs) return false;
+      e.clangAt = t;
+      getState().playSpatialSound?.(name, [e.position.x, e.position.y, e.position.z], rate, 24);
+      kit.say(line);
+      return true;
+    },
     /** Film a moment for a player who is here (missions/shot.ts): each cut's places are local. */
     film(cuts: LocalCut[]) {
       if (!kit.here()) return;

@@ -96,8 +96,8 @@ export function makeSecrets({ getState, setState, now, mobs, remove }: Pick<Miss
    *  would take it along. */
   const pay = ({ prize: { rune, coins }, prizeIn }: Kind, n: number) => {
     const s = getState();
-    if (n === OPEN) setState({ runeBook: owe(s.runeBook, s.level) }); else s.addCoins?.(COINS);
-    s.grantXP?.(XP, 'Quest');
+    if (n === OPEN) setState({ runeBook: owe(s.runeBook, s.level) }); else s.addCoins(COINS);
+    s.grantXP(XP, 'Quest');
     const tell = () => { if (n === OPEN) { say(rune); say('notice.rune', { key: 'K' }); } else say(coins, { coins: COINS }); };
     if (prizeIn) shared.later(prizeIn, tell); else tell();
   };

@@ -1,4 +1,6 @@
-import { TAU, bell, noise, synth } from '../voices.ts';
+import { bell } from '../voices.ts';
+import { noise, synth } from '../../audio/synth.ts';
+import { TAU } from '../../utils/maths.ts';
 import { makePhaseAccumulator } from '../../audio/phase.js';
 import type { Voices } from '../types.ts';
 

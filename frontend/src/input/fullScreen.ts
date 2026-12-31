@@ -1,22 +1,18 @@
-// fullScreen.ts: the whole screen for the game, where the browser gives it. Asked of the browser itself, never guessed from
-// its name: the same Chrome or Brave can on a Mac and on Android and cannot on an iPhone, where every browser is WebKit and
-// only a video may fill the screen. There the way to it is the home screen icon (ui/HomeScreenPage.tsx).
-//
-// A finger's press on play takes it; a computer has a button for it (ui/FullScreenButton.tsx), since a mouse player may have
-// another window to watch. Leaving it is a player's no, and is remembered until they press the button again.
+// fullScreen.ts: the whole screen for the game, where the browser gives it: asked of the browser, never guessed from its name. An iPhone
+// gives it to no page, and there the way is the home screen icon (ui/HomeScreenPage.tsx). A finger's press on play takes it; a computer
+// has a button (ui/FullScreenButton.tsx). Leaving it is a player's no, remembered until they press the button again.
 import { useSyncExternalStore } from 'react';
 import { byFinger } from './pointerLock.ts';
 import { isTouchDevice } from './touchDevice.ts';
 import { isTextEntry } from './textEntry.ts';
 
 const KEY = 'crafty_full_screen';
-const page = () => (typeof document === 'undefined' ? null : document);
 
 /** Whether this browser can give a page the whole screen. */
-export const canFill = () => !!page()?.fullscreenEnabled && typeof document.documentElement.requestFullscreen === 'function';
-export const isFull = () => !!page()?.fullscreenElement;
+export const canFill = () => !!document.fullscreenEnabled;
+export const isFull = () => !!document.fullscreenElement;
 /** Opened from the home screen or the dock. Never read off `display-mode: fullscreen`: a browser window that fills a Mac's space says that too. */
-export const fromIcon = () => typeof window !== 'undefined' && ((navigator as { standalone?: boolean }).standalone === true || !!window.matchMedia?.('(display-mode: standalone)').matches);
+export const fromIcon = () => (navigator as { standalone?: boolean }).standalone === true || !!window.matchMedia?.('(display-mode: standalone)').matches;
 /** A phone or a tablet that shows its bars over the game and offers no way to put them away but the icon. */
 export const needsIcon = () => isTouchDevice() && !canFill() && !fromIcon();
 
@@ -62,11 +58,8 @@ export function fillForPlay() { asked = 0; if (wanted()) void enter(); }
 /** How long after it ends the page is asked whether the player is still looking at it. */
 const LOOK_MS = 500;
 
-/**
- * Follow it. What ended it decides what is remembered: the player, still here and looking at the game, has left it for good;
- * a file picker, another app or a keyboard only interrupted, and the next touch in play takes it back. `left` is told
- * once a leaving is remembered, `playing` says whether a touch now is play.
- */
+/** Follow it. A player still here and looking at the game has left it for good; a file picker, another app or a keyboard only
+ *  interrupted, and the next touch in play takes it back. `left` is told once a leaving is remembered, `playing` says whether a touch now is play. */
 export function watchFullScreen({ playing, left }: { playing: () => boolean; left: () => void }) {
   let ending = false;
   const onChange = () => {

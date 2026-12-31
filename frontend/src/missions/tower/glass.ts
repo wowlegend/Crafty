@@ -7,8 +7,9 @@ import * as THREE from 'three';
 import { cast, shaped } from './clay.ts';
 import { surface, surroundings } from './surfaces.ts';
 import { GLASS_H } from './plan.ts';
-import { TAU, clamp01, ease, turned, bar, soup, put, mesh, around, ball } from './shapes.ts';
+import { turned, bar, soup, put, mesh, around, ball } from './shapes.ts';
 import type { Ring, V3 } from './shapes.ts';
+import { TAU, clamp01, smooth } from '../../utils/maths.ts';
 
 /** Clear glass: its own colour only dims what is behind it, and what it mirrors comes at full strength, so its rim and
  *  highlights stay bright however clear it is (plain opacity would fade them with the rest). */
@@ -64,7 +65,7 @@ function sandBody(v: Vessel) {
   const upper = (from: number, way: number, left: number) => { // what is still to run: level to its wall, a hollow over the neck
     if (left < 1e-4) { for (let j = 0; j < rings; j++) ring(from + j * side, 0, v.mid + way * v.neck, 0, way); return; }
     const flat = Math.max(0.01, (levelOf(over, all * left) + 1) * ((v.half * 0.96) / CELLS)), wideAt = wall(flat);
-    const dip = Math.min(HOLLOW * wideAt * ease((1 - left) * 7), flat * 0.9), top = Math.min(flat + dip / 3, v.half * 0.97), r = wall(top);
+    const dip = Math.min(HOLLOW * wideAt * smooth((1 - left) * 7), flat * 0.9), top = Math.min(flat + dip / 3, v.half * 0.97), r = wall(top);
     for (let j = 0; j < WALL; j++) wallRing(from + j * side, (top * j) / (WALL - 1), way);
     for (let j = 0; j < TOP; j++) { const q = 1 - j / (TOP - 1); slopeRing(from + (WALL + j) * side, r * q, top - dip * (1 - q), way, dip / r, 1); }
   };
@@ -93,7 +94,7 @@ function sandBody(v: Vessel) {
     const peak = lower(low, -down, run);
     for (let j = 0; j < SR; j++) {
       const q = j / (SR - 1), y = v.mid + down * (v.neck * 1.5 - (v.neck * 1.5 + peak) * q);
-      const r = falls ? v.stream * (0.75 + 0.5 * q + 0.22 * Math.sin(t * 31 + q * 17)) * ease(Math.min(run, 1 - run) * 40) : 0;
+      const r = falls ? v.stream * (0.75 + 0.5 * q + 0.22 * Math.sin(t * 31 + q * 17)) * smooth(Math.min(run, 1 - run) * 40) : 0;
       for (let i = 0; i <= SS; i++) {
         const o = (streamAt + j * (SS + 1) + i) * 3, a2 = (i / SS) * TAU * -down;
         nor[o] = Math.cos(a2); nor[o + 1] = 0; nor[o + 2] = Math.sin(a2);
@@ -101,7 +102,7 @@ function sandBody(v: Vessel) {
       }
     }
     for (let j = 0; HR && j <= HR; j++) for (let i = 0; i <= HS; i++) {
-      const o = (haloAt + j * (HS + 1) + i) * 3, a2 = (j / HR) * TAU, c = Math.cos((i / HS) * TAU), r = 0.013 * ease(ready);
+      const o = (haloAt + j * (HS + 1) + i) * 3, a2 = (j / HR) * TAU, c = Math.cos((i / HS) * TAU), r = 0.013 * smooth(ready);
       nor[o] = c * Math.cos(a2); nor[o + 1] = Math.sin((i / HS) * TAU); nor[o + 2] = c * Math.sin(a2);
       const wide = r > 0 ? v.halo : 0;
       pos[o] = (wide + c * r) * Math.cos(a2); pos[o + 1] = v.mid + nor[o + 1] * r; pos[o + 2] = (wide + c * r) * Math.sin(a2);
@@ -157,7 +158,7 @@ function greatFrame() {
     turned([[0.08, 2.9], [0.125, 2.94], [0.14, 3], [0.125, 3.06], [0.08, 3.1]], 16)] };
 }
 
-export interface GlassState { t?: number; down?: number; run?: number; ready?: number; struck?: number }
+interface GlassState { t?: number; down?: number; run?: number; ready?: number; struck?: number }
 /** What of an hourglass stands still: its frame, its vessel and, on the great one, the ring of light that rides up and down it. */
 export function glassClay(great = false) {
   const v = great ? GREAT : SMALL, vessel: Ring[] = [];

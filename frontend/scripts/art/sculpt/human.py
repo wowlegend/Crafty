@@ -191,7 +191,6 @@ class Human:
         v *= k
         self.groups = groups
         cube = {g[6:]: v[np.unique(f)].mean(0) for g, f in groups.items() if g.startswith('joint-')}
-        self.cube = cube
         rig = json.load(open(f'{HOME}/rigs/standard/rig.mixamo.json'))['bones']
         W = json.load(open(f'{HOME}/rigs/standard/weights.mixamo.json'))['weights']
         jaw = json.load(open(f'{HOME}/rigs/standard/weights.default.json'))['weights']['jaw']
@@ -212,7 +211,7 @@ class Human:
             of[lone] = np.nonzero(~lone)[0][cKDTree(v[~lone]).query(v[lone])[1]]
             for names, big, c in ((('head', 'jaw'), head, cube['neck']), *((tuple(b + s for b in ('hand', 'fing0', 'fing1', 'thumb')), hands, cube[l + '-hand']) for s, l in (('_L', 'l'), ('_R', 'r')))):
                 v = v + (v - c) * ((big - 1) * w[of][:, [ix[b] for b in names]].sum(1, keepdims=True))
-            cube = self.cube = {g[6:]: v[np.unique(f)].mean(0) for g, f in groups.items() if g.startswith('joint-')}
+            cube = {g[6:]: v[np.unique(f)].mean(0) for g, f in groups.items() if g.startswith('joint-')}
         # Joints. A cube's heart, or the mean of the points the rig names.
         at = {'jaw': cube['jaw'], 'neck': cube['neck'], 'head': cube['head']}
         for side, l in (('_L', 'l'), ('_R', 'r')):
@@ -284,7 +283,6 @@ class Human:
                 self.v1, self.q1 = V2, Q2
         self.v, self.q, self.w = V2, Q2, np.maximum(W2, 0) / np.maximum(W2, 0).sum(1, keepdims=True)
         self.n = normals(self.v, self.q)
-        self.tall = float(np.ptp(self.v[:, 1]))
         self.cloud = Cloud(self.v, self.n, 0.0035 * k)
         self._soft, self._plain, self._zones, self._used = {}, {}, {}, used
 
@@ -361,7 +359,7 @@ class Human:
                 r.palm = getattr(r, 'palm', {}) | {s[1]: palm}
         return r
 
-    def skin(self, grow=0.0, only=None):
+    def skin(self, grow=0.0):
         """The body as clay, `grow` metres outside its skin (a number, or fn(p) -> metres)."""
         c = (self.v.min(0) + self.v.max(0)) / 2
         g = grow if callable(grow) else (lambda p: grow)

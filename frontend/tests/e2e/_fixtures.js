@@ -1,8 +1,4 @@
-// The extended `test` every e2e spec imports: the canvas cap, the player profile, the renderer and the readouts printed
-// for every test. `auto`, so no spec has to remember them.
-//
-// Specs import `test` from HERE rather than from '@playwright/test'. `expect` is re-exported so the
-// import line is a one-for-one swap and nothing else in a spec changes.
+// The `test` every spec takes from here and not from Playwright: the pixel cap, who the player is, the renderer, and what every test prints.
 import { test as base, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
@@ -21,15 +17,11 @@ const BUILT = process.env.E2E_DEV !== '1';
 const CARD = process.env.E2E_GPU === '1';
 const gameEntry = () => gameEntryOf(readFileSync(resolve(ROOT, BUILT ? 'build-e2e/index.html' : 'index.html'), 'utf8'));
 
-// THE SUITE'S PIXEL-RATIO CAP (src/devtest/e2eDpr.js; numbers in the note atop playwright.config.js). Written on the page
-// before any of its scripts run, so both R3F canvases are created under it; a spec that needs the canvas at its own
-// pixel ratio opts out with `test.use({ e2eDprCap: null })` and says why beside it. A fixture OPTION, not a constant:
-// the default is the one place it is set, and an opt-out is visible in the spec it changes.
+// The pixel ratio's cap (src/devtest/e2eDpr.ts; the numbers are atop playwright.config.js), written before the page's scripts run. A spec that needs the canvas as
+// it is says `test.use({ e2eDprCap: null })`, and why.
 export const E2E_DPR_CAP = 0.5;
 
-// WHERE A SLOW RUNNER'S FRAME GOES (REVIEW:ci:shard-headroom). Every test prints the frames the page drew per wall second
-// since its last load, and the visible scene's meshes and triangles in all and by part.
-// Counted by an animation-frame callback of its own (R3F draws on the same callbacks) and read off window.__threeScene.
+// Where a slow machine's frame goes: every test prints the frames a second its page drew, and the scene's meshes and triangles by part.
 const countFrames = () => {
   window.__e2eFrames = 0;
   const tick = () => { window.__e2eFrames += 1; requestAnimationFrame(tick); };
@@ -91,18 +83,9 @@ const readCanvases = (page) =>
     })(),
   }));
 
-// A TOUCH CONTEXT GRANTS NO POINTER LOCK THAT NO GESTURE ASKED FOR (DECISIONS 2026-10-31 item 377). Pointer Lock 2.0
-// refuses a request made without transient activation unless the document released a lock itself with exitPointerLock()
-// (requestPointerLock, step 3), and the app's world-ready auto-lock (App.jsx, 100 ms after the spawn chunk) has none.
-// Playwright runs every page.evaluate as a user gesture (frame-cap.spec.js says how that was found), so an auto-lock that
-// fired inside the activation a read had just opened was granted on CI, and under the lock a tap's pointerdown carries
-// clientX/clientY 0,0: Playwright's hit-target check reads the canvas there and blocks every retry of the tap
-// (run 41261223279). Here a request goes through only while a trusted
-// input event is being dispatched, or once the page has released a lock itself. That is STRICTER than Chromium:
-// transient activation outlasts its event by a few seconds, so Chromium grants a lock asked for 1 s after a real tap and
-// this refuses it (PR #76's dynamic review, arms D and DF). So no touch spec here can show a touch Chromium taking the
-// world-ready auto-lock after a real tap; that path is REVIEW:start-stall:touch-start-auto-lock's. On Element.prototype,
-// where the browser defines it, so a spec that deletes the API (gameplay-flow.spec.js, the iPad) deletes this with it.
+// On touch the mouse is locked only while an event the browser trusts is on its way, or once the page has let a lock go itself, a little stricter than
+// Chromium. The game asks by itself once the world is built, Playwright's calls into the page count as presses, and under a lock granted that way every
+// tap lands at 0,0. On Element.prototype, as the browser has it, so that a spec that takes the API out takes this with it.
 const lockOnTrustedGestureOnly = () => {
   const real = Element.prototype.requestPointerLock;
   if (typeof real !== 'function') return;
@@ -140,16 +123,12 @@ export async function equip(page) {
   await page.addInitScript(noPicture);
 }
 
-// WHO THE PLAYER IS (scripts/visual/_profile.mjs; DECISIONS 2026-11-01 (W3-A PR C) item 481): a returning player unless a
-// spec says `test.use({ profile: 'fresh' })`, so a spec about something else never meets the first-session beats. An
-// OPTION, written before the page's scripts run, for the same reason as the cap below.
+// Who the player is (scripts/visual/_profile.mjs): one who has been here before, unless a spec says `test.use({ profile: 'fresh' })`.
 export const test = base.extend({
   e2eDprCap: [E2E_DPR_CAP, { option: true }],
   profile: [DEFAULT_PROFILE, { option: true }],
-  // A RULES SPEC'S LEAN SCENE (src/devtest/leanScene.js): `test.use({ lean: true })` in a spec that reads the store, the
-  // mobs and the camera but never a pixel, so a slow runner spends its frames on the rules (REVIEW:ci:shard-headroom);
-  // `lean: 'blind'` also asks three for no draw at all, for a spec that reads none either. Written before the page's scripts
-  // run, so the game leans from its first frame. On a machine without a card no spec sees a picture (_support/noPicture.js).
+  // `lean: true` for a spec that reads no pixel: the scenery is not drawn (src/devtest/leanScene.ts), so a slow machine spends its time on the rules.
+  // `'blind'` asks for no draw at all. Written before the page's scripts run.
   lean: [false, { option: true }],
   page: async ({ page, e2eDprCap, hasTouch, profile, lean }, use, testInfo) => {
     await page.addInitScript(seedStorage, profileSeed(profile));
@@ -161,10 +140,6 @@ export const test = base.extend({
     threw = new Map();
     await equip(page);
     if (CARD && lean === 'blind') await page.addInitScript(noPicture);
-    // What the game's isolated reactors and effects throw while this test runs (src/game/isolatedEffects.js), collected
-    // here in Node by listening only: console events and requests keep coming across every reload of the page, and this
-    // tracker is this test's alone. Nothing here calls into the page, because a call is a user gesture there
-    // (tests/e2e/_isolatedFailures.js says how that was found).
     const isolated = isolatedFailureTracker(gameEntry(), BUILT ? gameEntry() : undefined);
     page.on('console', (message) => isolated.onConsole(message.type(), message.text()));
     page.on('request', (request) => isolated.onRequest(request.url()));
@@ -174,9 +149,7 @@ export const test = base.extend({
 
     await use(page);
 
-    // Every test prints what its canvases were drawn at (drawing buffer / CSS box), cap or no cap: the denominator that
-    // says the cap reached the canvases, read off the DOM rather than off the setting.
-    // Bounded: a page stuck in a frame must not hold the teardown (a read that does not return in 5 s prints as such).
+    // What the canvases were drawn at. Bounded, since a page stuck in a frame must not hold up the end.
     try {
       const canvases = await Promise.race([readCanvases(page), new Promise((r) => setTimeout(() => r(null), 5000))]);
       const shown = canvases === null ? 'unread (the page did not answer in 5 s)' : canvases.ratios.join(' ') || 'none';

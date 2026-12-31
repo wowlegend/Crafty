@@ -3,6 +3,7 @@ import {
   Fn, If, mx_noise_float, uniformArray, attribute, vec2, vec3, vec4, float, sin, cos, fract, dot, length, normalize, min, mix, select, max, smoothstep, sqrt, cross, positionGeometry, positionPrevious, normalLocal, varying, texture, int, abs, pow, cameraViewMatrix,
 } from 'three/tsl';
 import { COVER_KINDS } from '../world/coverKinds.ts';
+import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { barkPaint, leafPaint } from './trees/treeNodeMaterial.ts';
 import { FIRST_BARK } from './trees/leafLayers.ts';
 import { photograph } from './surface.ts';
@@ -58,8 +59,14 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
       const aside = wind.xy.mul(hard.mul(0.95)).add(vec2(wind.y.negate(), wind.x).mul(quick.mul(hard).mul(0.16))).mul(sway);
       return vec3(aside.x, sway.mul(hard).mul(hard).mul(-0.18), aside.y);
     };
-    if (looksBack(builder)) positionPrevious.assign(p.add(swayed(stirredWas(at.xz).toVar(), windTimeWas)));
-    p.addAssign(swayed(stirredAt(at.xz).toVar(), windTime));
+    // Under the sea no wind blows: the swell carries all that grows there to and fro, slowly, those side by side nearly together.
+    const under = at.y.lessThan(SEA_LEVEL - 1);
+    const surged = (t: Float) => {
+      const beat = t.mul(0.75).add(dot(at.xz, vec2(0.11, 0.07))).add(seed.mul(0.9)), fine = t.mul(1.9).add(foot);
+      return vec3(sin(beat).mul(0.34).add(sin(fine).mul(0.05)).add(0.12), sin(beat).abs().mul(-0.05), cos(beat.mul(0.8)).mul(0.16).add(cos(fine).mul(0.05))).mul(sway);
+    };
+    if (looksBack(builder)) positionPrevious.assign(p.add(select(under, surged(windTimeWas), swayed(stirredWas(at.xz).toVar(), windTimeWas))));
+    p.addAssign(select(under, surged(windTime), swayed(stirredAt(at.xz).toVar(), windTime)));
 
     const { albedo, normal, world, fx: light } = coverVaryings;
     const tip = read.tip(at.xz).rgb, land = read.root(at.xz).rgb.toVar();
@@ -73,7 +80,7 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
     normalLocal.assign(normal);
     world.assign(p);
     const sap = max(fx.y, 0);
-    light.assign(vec4(sap, select(fx.y.lessThan(0), dye.w.negate(), sap.mul(0.35)), 1, fx.z.mul(nightShare).mul(1.3)));
+    light.assign(vec4(sap, select(fx.y.lessThan(0), dye.w.negate(), sap.mul(0.35)), 1, fx.z.mul(nightShare).mul(select(under, float(3.6), float(1.3)))));
     return p;
   });
 
@@ -90,12 +97,17 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
   // At arm's length a photograph of two metres is a blur: within some paces the same rock lies over it once more, five times as fine.
   const [grit, chips] = [photograph('rock.color', true), photograph('rock.normal', false)].map((t) => { return sides.map((q) => texture(t, q.mul(4.7).add(0.23)).rgb); });
   const close = float(1).sub(smoothstep(2.5, 9, length(world.sub(eye))));
+  // A coral is as rough as the rock it makes; what is thin enough for the sun to shine through is weed.
+  const coral = worn.and(world.y.lessThan(SEA_LEVEL - 1)).and(fx.x.lessThan(0.6)).and(stony.not());
   // Read for a stone alone: a flower or a bush pays nothing for it.
   const facet = Fn(() => {
     const n = up.toVar();
     If(stony, () => {
       const slope = relief.map((t, i) => t.xy.mul(2).sub(1).mul(1.5).add(chips[i].xy.mul(2).sub(1).mul(close.mul(1.1))));
       n.assign(normalize(vec3(up.x, slope[0].y.add(up.y), slope[0].x.add(up.z)).mul(facing.x).add(vec3(slope[1].x.add(up.x), up.y, slope[1].y.add(up.z)).mul(facing.y)).add(vec3(slope[2].x.add(up.x), slope[2].y.add(up.y), up.z).mul(facing.z))));
+    }).ElseIf(coral, () => {
+      const bump = chips.map((t) => t.xy.mul(2).sub(1).mul(close.mul(1.5)));
+      n.assign(normalize(up.add(vec3(0, bump[0].y, bump[0].x).mul(facing.x)).add(vec3(bump[1].x, 0, bump[1].y).mul(facing.y)).add(vec3(bump[2].x, bump[2].y, 0).mul(facing.z))));
     });
     return n;
   });
@@ -111,6 +123,9 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
       const blot = smoothstep(0.22, 0.34, mx_noise_float(world.mul(5.3).add(11)).add(broad.mul(0.35)));
       c.mulAssign(broad.mul(0.2).add(streak.mul(0.24)).add(1));
       c.assign(mix(c, c.mul(vec3(1.22, 1.24, 1.02)).add(0.02), blot.mul(0.6)));
+    }).ElseIf(coral, () => {
+      const speck = grit[0].mul(facing.x).add(grit[1].mul(facing.y)).add(grit[2].mul(facing.z)), pores = speck.r.add(speck.g).add(speck.b).mul(0.95);
+      c.mulAssign(mix(float(1), pores, close.mul(0.75).add(0.1)));
     });
     return c;
   });

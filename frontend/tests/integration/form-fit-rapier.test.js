@@ -3,11 +3,6 @@ import RAPIER from '@dimforge/rapier3d-compat';
 import { BASE_CAPSULE, BEAST_FORMS } from '../../src/game/beasts.js';
 import { fitCapsule, formHasRoom, enterFormFitted, restoreBaseFitted, fitLoadedSpot, LOAD_FIT_SPAN } from '../../src/game/formFit.js';
 
-// A form swap places the new capsule where it fits (game/formFit.js), against real Rapier: the bull on open ground keeps
-// its feet on the floor instead of 0.17 m in it, pressed against a wall it stands off the wall, the golem in a two-high
-// corridor is refused and the shape left as it was, and the base shape coming back while falling under a low roof fits
-// lower down. Each case reads the placed capsule against the world with the world's own intersection query.
-
 beforeAll(async () => {
   await RAPIER.init();
 });
@@ -103,11 +98,6 @@ describe('a beast-form swap places the new capsule where it fits (real Rapier)',
   });
 });
 
-// THE LOAD'S HOLD WAITS FOR EVERY CHUNK THE LOAD FIT READS: every chunk within LOAD_FIT_SPAN of the saved centre on each
-// axis (game/spawnPlacement.js cornersAnswer). A span short of the fit's furthest query let a load go with a chunk the
-// fit read not back, twice (tests/gates/player-placement-gates.test.jsx). Every query the fit puts to the world is
-// recorded here: a shape's centre and radius, a cell read's line, the ground probe's point. A cell read (cellSolid) reads
-// the faces over a vertical line through the cell, so what must lie within the span is a point of the cell.
 function recordFit(world, body, saved) {
   const shapes = [], rays = [], probes = [];
   const recorded = new Proxy(world, {

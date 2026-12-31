@@ -1,14 +1,11 @@
-// The belt: nine blocks, the spell in hand beside them, and the level as a thread of fire along the top. On a thumb screen the
-// spell in hand is the Cast button's own face (ui/TouchControlsSurface.jsx).
-//
-// The slots are buttons inside `data-hud-interactive`: the touch router leaves any tap that starts there to the slot
-// (input/touchOwnership.js), or a tablet player could never change block.
+// The belt: nine blocks, the spell in hand beside them, and the level as a thread of fire along the top. On a thumb screen the spell in hand is on the
+// button that throws it. `data-hud-interactive`: the touch layer leaves a tap that starts there to the slot (input/touchOwnership.ts).
 import React, { useEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { xpForLevel } from '../../game/progression.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { useT } from '../../i18n/i18n.ts';
-import { Slot, Icon, BlockIcon, Key, SpellRing } from '../primitives/index.ts';
+import { Slot, Icon, BlockIcon, Key } from '../primitives/index.ts';
 import { usePad } from '../../input/pad.ts';
 import { BLOCK_TYPES, HOTBAR_BLOCKS } from '../../world/Blocks.js';
 import { itemName, type BlockKey } from '../menu/names.ts';
@@ -38,7 +35,11 @@ function BlockName({ type, building, keys }: { type: string; building: boolean; 
 function SpellInHand() {
   const spell = useGameStore((s) => s.activeSpell);
   const g = spellGlyph(spell);
-  return <SpellRing spell={g} active size={54} data-testid="spell-in-hand" data-spell={spell}><Icon name={g} size={32} /></SpellRing>;
+  return (
+    <div className="spell-ring relative grid place-items-center rounded-full spell-ring-lit" style={{ width: 54, height: 54, '--spell': `var(--ui-spell-${g})` }} data-testid="spell-in-hand" data-spell={spell}>
+      <Icon name={g} size={32} />
+    </div>
+  );
 }
 
 /** What a press will build where it is more than one block, or that it takes back what was built: picked on the Build page and out of sight there. */

@@ -23,16 +23,15 @@ type PlayBreak = (at: Point, block: number) => void;
 
 /**
  * A lone removal's `block_broken` (world/cellEdits.ts `heard`): the single mine's is paid as the block it took (a chest as
- * the chest it was), counted once toward Miner and Deep Digger and heard where the block was. Any other removal, the
- * dragon's smash, pays, counts and sounds nothing: no player asked for it.
+ * the chest it was), and heard where the block was. Any other removal, the
+ * dragon's smash, pays and sounds nothing: no player asked for it.
  */
 export function creditBrokenBlock(payload: Omit<BrokenBlock, 'color'>, playBreak?: PlayBreak | null) {
     if (payload.source !== 'player') return;
-    const store = useGameStore.getState(), block = payload.drop === 'chest' ? 'chest' : blockForId(payload.blockType);
+    const block = payload.drop === 'chest' ? 'chest' : blockForId(payload.blockType);
     if (block) pay(payload.take, block, 1);
     if (undone(payload.take)) return;
     playBreak?.({ x: payload.x + 0.5, y: payload.y + 0.5, z: payload.z + 0.5 }, payload.blockType);
-    store.onBlockBreak?.();
 }
 
 const NOTHING = { tree: null, thing: null };
@@ -146,7 +145,6 @@ function takeBatch(cells: readonly Point[], h: Hit, editCells: EditCells, playBr
             for (const [block, { take, n }] of kinds) if (block) pay(take, block, n);
             recordTaken(taken);
             playBreak?.(h.hitPoint, broken[0]?.blockType);
-            useGameStore.getState().onBlockBreak?.();
             resolve(applied.length);
         });
     });

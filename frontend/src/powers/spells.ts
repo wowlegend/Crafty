@@ -28,7 +28,7 @@ import { EVENTS, emit } from '../game/eventBus.ts';
 import { spreadsTo } from '../world/onTheGround.ts';
 import { getInput } from '../input/inputState.ts';
 import { isInputLive } from '../input/inputLive.ts';
-import { QUICK_SHARE, SPELL, type Cast } from './elements.ts';
+import { COST, QUICK_SHARE, type Cast } from './elements.ts';
 import { asks, fling as letFly, grip, heightOf, heldAt, nudge, putDown } from './bodies.ts';
 import { lightBlade, takeInHand } from './caster.ts';
 import { inBlood } from './curses.ts';
@@ -39,10 +39,6 @@ import { build, cursed, woken } from './build.ts';
 import { ELEMENT_AT } from './book.ts';
 import { clearOwn, flights, later, lay, middle, patches, show, stage, stand, type Flight, type Mirrored } from './stage.ts';
 
-/** What each costs. A stream's is a second of it; a great one's is on top of the quick one that began it. */
-export const COST: Readonly<Record<Cast, { quick: number; great: number }>> = Object.freeze({
-  fire: { quick: 10, great: 15 }, frost: { quick: 8, great: 18 }, storm: { quick: 12, great: 14 }, void: { quick: 14, great: 10 },
-});
 /** An awakened Heart casts for nothing. */
 const pay = (n: number) => woken() || (cursed('blood') ? payInBlood(n) : !!S().useMana?.(n));
 function payInBlood(n: number) {
@@ -411,7 +407,6 @@ function cast(el: Cast) {
 export function press(el: Cast) {
   if (GameMethods.ship?.steering()) return; // both hands are on her wheel, and a click is her gun's
   if (!build.open.includes(el)) { notifyDenied('element-shut', String(ELEMENT_AT[el])); return; }
-  if (S().activeSpell !== SPELL[el]) S().setActiveSpell?.(SPELL[el]);
   takeInHand(el);
   down[el] = worldNow();
   castQuick(el);
@@ -480,7 +475,7 @@ function takeHold(e = aimed(16, 0.4)) {
   sound('rune', eye.hand, 0.8, 20);
 }
 /** Throw what the hand holds along `dir`; looking down brings it down. False when it holds nothing. */
-export function throwHeld(dir: { x: number; y: number; z: number }): boolean {
+function throwHeld(dir: { x: number; y: number; z: number }): boolean {
   const e = hand.mob, k = hand.rock;
   hand.mob = hand.rock = null;
   if (held.el === 'void') held.el = null;

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 
 const V = () => new THREE.Vector3();
 const Q = () => new THREE.Quaternion();
-const _a = V(), _b = V(), _c = V(), _d = V(), _x = V(), _y = V(), _z = V(), _t = V(), _p = V();
+const _a = V(), _b = V(), _c = V(), _d = V(), _x = V(), _y = V(), _z = V(), _p = V();
 const _q = Q(), _r = Q(), _s = Q();
 const _m = new THREE.Matrix4();
 
@@ -62,12 +62,7 @@ export class Rig {
     return ['root', 'hips', 'spine', 'chest', 'neck', 'head', 'arm_L', 'fore_L', 'hand_L', 'arm_R', 'fore_R', 'hand_R', 'thigh_L', 'shin_L', 'foot_L', 'thigh_R', 'shin_R', 'foot_R'].every((n) => root.getObjectByName(n));
   }
 
-  /** The bone's place in body space, as last posed. */
-  placeOf(name: string) { return this.at[name]; }
-  turnOf(name: string) { return this.q[name]; }
   boneOf(name: string) { return this.bone[name]; }
-  restOf(name: string) { return this.rest[name]; }
-  get names() { return Object.keys(this.bone); }
 
   /** Lays the body over the points of a fall (rag.ts), given in its body space by `at(name)`. */
   lay(point: (name: string) => THREE.Vector3) {

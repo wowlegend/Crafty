@@ -1,5 +1,5 @@
 // ShipHud.tsx — what the ship says on screen: for the first few times at her wheel, which keys sail her. What the
-// talk key does beside her is the HUD's own prompt (ui/hud/ActPrompt.jsx).
+// talk key does beside her is the HUD's own prompt (ui/hud/ActPrompt.tsx).
 import { useEffect, useState } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { useT } from '../i18n/i18n.js';

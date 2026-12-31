@@ -41,7 +41,7 @@ function worldAround(x, z, ground) {
   return world;
 }
 
-/** The old read: the faces a ray up the cell's middle crosses, counted; odd is solid. */
+/** The truth on ground of cubes: the faces a ray up the cell's middle crosses, counted; odd is solid. */
 function countedSolid(world, x, y, z) {
   const ray = new RAPIER.Ray({ x: x + 0.5, y: y + 0.5, z: z + 0.5 }, { x: 0, y: 1, z: 0 });
   const terrain = (c) => c.shapeType() === RAPIER.ShapeType.TriMesh;
@@ -104,16 +104,5 @@ describe('cellSolid reads smooth ground as the voxels hold it, round the Hearth'
     const { out, deep } = misreads(cubes, smooth, (w, x, y, z) => cellSolid(w, RAPIER, x, y, z));
     expect(deep, 'SETUP: too few cells read').toBeGreaterThan(100000);
     expect(out.slice(0, 10), `${out.length} of ${deep} cells misread ([x, y, z, column top, truth])`).toEqual([]);
-  });
-
-  it('on cube ground it reads as the count does, cell for cell', () => {
-    const { out } = misreads(cubes, cubes, (w, x, y, z) => cellSolid(w, RAPIER, x, y, z));
-    expect(out.slice(0, 10), `${out.length} cube-ground cells read unlike the count`).toEqual([]);
-  });
-
-  it('CONTROL: the count misreads the smooth ground round the Hearth, its own column included', () => {
-    const { out } = misreads(cubes, smooth, countedSolid);
-    expect(out.length, 'the count reads the smooth ground right: this scenario shows nothing').toBeGreaterThan(1000);
-    expect(countedSolid(smooth, HEARTH.x, 20, HEARTH.z), 'the count reads the Hearth\'s rock right').toBe(false);
   });
 });

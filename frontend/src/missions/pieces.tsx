@@ -11,7 +11,6 @@ interface Placed { position?: Vec3; rotation?: Vec3; scale?: Vec3 | number; cast
 
 /** The missions' own materials, so a mission names a thing and not its numbers. */
 export const BRONZE: Look = { kind: 'metal', color: '#E0A052' };
-export const VERDIGRIS: Look = { kind: 'metal', color: '#5FB89C', metal: 0.5, rough: 0.5 };
 export const GILT: Look = { kind: 'metal', color: '#FFCB5C', rough: 0.24 };
 export const IRON: Look = { kind: 'metal', color: '#8A8F98', rough: 0.5 };
 export const OAK: Look = { kind: 'wood', color: '#A86A35' };

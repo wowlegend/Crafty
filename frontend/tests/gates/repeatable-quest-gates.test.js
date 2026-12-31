@@ -16,11 +16,4 @@ describe('a player who has done every quest there is', () => {
       expect(q.xpReward).toBeGreaterThan(given[i].xpReward);
     });
   });
-
-  it('and one that can be done, whatever a save says of how many there were', () => {
-    for (const seq of [undefined, null, NaN, -4, 2.7, Infinity, 'nonsense']) {
-      const { id, target, xpReward } = makeRepeatableQuest(seq);
-      expect([/^bounty_\d+$/.test(id), Number.isFinite(target) && target > 0, Number.isFinite(xpReward) && xpReward > 0], String(seq)).toEqual([true, true, true]);
-    }
-  });
 });

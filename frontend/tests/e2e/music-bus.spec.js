@@ -1,30 +1,11 @@
 import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
 
-// THE SOUNDTRACK THROUGH THE WEB AUDIO GRAPH, IN A REAL ENGINE (deep audit 2026-10-30, lane L10).
-//
-// src/ui/MusicPlayer.jsx routes each of its tracks through the shared AudioContext (createMediaElementSource, then a
-// GainNode each), so its fade, the music slider and Mute All act on a gain an iPhone cannot lock. jsdom has no Web
-// Audio, so tests/gates/apple-audio-gates.test.jsx runs that route on a model; this runs it in Chromium. Before any
-// script on the page, the media element, the context and createMediaElementSource are wrapped so the spec can see them,
-// and each wrapper calls the real one (oxlint.config.ts bans a stub here). The spec enters play the way the suite does
-// (_boot.js startPlayActive: the `low` tier, the input gate held), stops the day track at its start, makes one
-// trusted key press (F2, which the game binds to nothing; a keydown carries user activation), and reads that the day
-// track plays through a running context and its clock advances, that Mute All pauses every track and that unmute
-// brings the day track back. Every read of the page is bounded, so a page that stops answering fails naming the step
-// rather than at the test's budget.
-//
-// Entered from the title instead (a trusted click on Start Adventure), its page stopped answering on two of its first
-// three CI runs. Dispatched runs with the music route switched off stopped answering too, once before any click, with
-// the runner's memory climbing until it was shut down (DECISIONS 2026-10-31 items 302 and 306, registry
-// REVIEW:l10:music-e2e-title-hang), so the title entry stays out of this spec; the Start tap is
-// tests/gates/apple-audio-gates.test.jsx's, on the real title menu.
-//
-// WHAT THIS DOES NOT CHECK: WebKit or iOS (CI runs Chromium only; the device run is Kevin's, registry
-// REVIEW:l1:ios-device-run); what reaches the speakers (Playwright's Chromium runs with its audio
-// muted, so the level is read from the model in the jsdom gate); the 1 s bound on Mute All, which the jsdom gate holds
-// on a fake clock, where this allows 3 s for a loaded runner; the title's Start, which the jsdom gate drives; the
-// gesture's context recovery, since the context already runs before the key press here.
+// The soundtrack through the Web Audio graph, in a real engine: each track plays into the shared context through its own gain
+// (src/ui/MusicPlayer), and tests/gates/apple-audio-gates.test.jsx runs that on a model. Here the media element and the context are
+// wrapped before the page's scripts run, each wrapper calling the real one. A key press must start the day track in a running
+// context, and Mute All must pause every track. Every read of the page is bounded, so a page that stops answering names the step.
+// Play is entered by the test bridge: from the title's Start the page stopped answering now and then.
 
 /** A page read that fails naming its step when the page stops answering, instead of hanging to the test's budget. */
 async function read(page, step, fn, ms = 15000) {
@@ -106,12 +87,8 @@ test.describe('the soundtrack in Chromium', () => {
     await page.waitForFunction(dayPlaying, null, { timeout: 30000, polling: 250 })
       .catch(async (e) => { throw new Error(`the day track is not playing through a running context after a key press: ${JSON.stringify(await state('after the key press'))} — ${e.message}`); });
 
-    // The 3 s is read on the page's own clock, from when Mute All was set to when each track was paused, and it is
-    // counted in frames: a busy runner (CI's SwiftShader, or a CPU throttle) holds back the page's timers, its frames and
-    // Playwright's polls alike, so neither a poll on the runner's clock nor a wall-clock bound in the page could tell a
-    // late pause from a slow page (registry REVIEW:e2e-flakes:music-bus-mute-all-wait). The game pauses a faded track in
-    // the first frame past the fade's end, so a pause after the first frame that begins 3 s after Mute All is a late one.
-    // The wait below only bounds how long the page may take to answer; the assertion after it is the bound.
+    // Late is counted in the page's own frames, since a busy machine holds back timers, frames and polls alike. The game pauses
+    // a faded track in the first frame past the fade's end, so a pause after the first frame that begins 3 s after Mute All is late.
     await read(page, 'Mute All', () => {
       window.__musicProbe.mutedAt = performance.now();
       window.useGameStore.getState().setMasterMuted(true);

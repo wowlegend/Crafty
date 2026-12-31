@@ -25,34 +25,21 @@ export const ARCHETYPES: Readonly<Record<string, Partial<Archetype>>> = Object.f
   duskhound: Object.freeze({ aggroRange: 28, leashMult: 2.0 }),
 });
 
-/**
- * The behaviour profile for a mob type. Unknown or absent types fall back to the defaults, so a new entry
- * in MOB_TYPES is never left without a profile — it simply plays as the baseline until someone designs it.
- */
+/** The profile for a mob type: its own row over the usual one. */
 export function archetypeFor(type: string): Archetype {
   return { ...DEFAULT_ARCHETYPE, ...(ARCHETYPES[type] ?? {}) };
 }
 
-/**
- * How near a siege marcher must find the player before it turns on them, while it is unhurt. A marcher's goal is the
- * Hearth's brazier (night/siegeRun.js). At a hostile's full 20 m sense every marcher turned on a player anywhere near the
- * home (J1 on c0572911 and ed943a87); at 6 m a player standing on the march line 9 m out still met every one, and the
- * pack alert pulled the rest of each wave, so the flame never moved through a night of 100 s engaged (J1 on 561c11e8).
- * At arm's length a marcher fights only a player who stands in its way, and shoulders on past one who does not.
- */
+/** How near a siege marcher must find the player to turn on them while it is unhurt. It is bound for the Hearth's brazier: with a hostile's full sense every
+ *  one turned on whoever was near the home, and no march reached the flame. */
 export const MARCHER_SENSE_M = 2.5;
 
-/**
- * Whether a mob is a siege marcher still bound for the brazier: tagged by the siege, with an anchor, and unhurt. A
- * marcher the player has struck turns on them with its full sense, so defending the Hearth means going after each one.
- */
+/** Whether a mob is a siege marcher still bound for the brazier. One that was struck turns on whoever did it. */
 export function marching({ siege, marchX, health = 0, maxHealth = 0 }: { siege?: boolean; marchX?: number | null; health?: number; maxHealth?: number }) {
   return !!siege && marchX != null && !(health < maxHealth);
 }
 
-/** The aggro range and leash for a mob of `archetype` (archetypeFor), a siege marcher when `marching`, one routed from
- *  a light the player rose at when `routed` (night/siegeRun.js rout): a routed mob senses nothing and drops a chase at
- *  once. Pure. */
+/** How far a mob senses, by what it is about: one routed from a light the player rose at (night/siegeRun.ts) senses nothing and drops a chase at once. */
 export function senseFor(archetype: Archetype, marching: boolean, routed = false): Pick<Archetype, 'aggroRange' | 'leashMult'> {
   if (routed) return { aggroRange: 0, leashMult: 0 };
   if (!marching) return { aggroRange: archetype.aggroRange, leashMult: archetype.leashMult };

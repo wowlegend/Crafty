@@ -24,7 +24,7 @@ export function screenFaults({ root, touch, zh, keep, safe = null, buttons = fal
       return `"${t}"${id ? ` (${id})` : ''}`;
     };
     const rgba = (c) => {
-      const m = /^rgba?\(([\d.]+),? ([\d.]+),? ([\d.]+)(?:,? ?\/? ?([\d.]+))?\)$/.exec(c.replace(/, /g, ', '));
+      const m = /^rgba?\(([\d.]+),? ([\d.]+),? ([\d.]+)(?:,? ?\/? ?([\d.]+))?\)$/.exec(c);
       if (m) return [m[1] / 255, m[2] / 255, m[3] / 255, m[4] === undefined ? 1 : +m[4]];
       const s = /^color\(srgb ([\d.e-]+) ([\d.e-]+) ([\d.e-]+)(?: \/ ([\d.e-]+))?\)$/.exec(c);
       return s ? [+s[1], +s[2], +s[3], s[4] === undefined ? 1 : +s[4]] : null;

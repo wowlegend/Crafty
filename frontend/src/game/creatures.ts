@@ -1,10 +1,6 @@
-// creatures.ts — the rules of Crafty's creature roster: what each creature is in play (its stats, size and evolution),
-// where it lives, and the MOB_TYPES entries the spawner, the AI, the squad and the renderer read it through. The looks
-// and the Field Guide text are game/creatureRoster.js. Pure.
-//
-// A creature lives as a mob: it spawns calm in its element's lands by day, turns on whoever strikes it (so Soulbind,
-// which only takes a fighting foe, can bind it), and joins the squad the way a bound monster does. A squad creature
-// evolves after enough victories at the player's side.
+// creatures.ts: Crafty's own creatures in play: their stats, size and evolution, where each lives, and how the spawner, the AI, the squad and the
+// picture read them (as MOB_TYPES). Who they are is game/creatureRoster.ts. One is born calm, by day, in its element's lands, and turns on
+// whoever strikes it, so that it can be bound. In the squad it evolves after enough victories.
 import type { Element } from '../store/gameState.ts';
 import type { Triple } from '../types/place.ts';
 import type { BIOMES } from '../world/biomeTable.ts';
@@ -32,7 +28,7 @@ export interface Creature extends Stats {
 }
 
 /** Which element's creatures a biome holds (world/climate.js biome names). */
-export const BIOME_ELEMENT: Readonly<Record<Biome, Element>> = {
+const BIOME_ELEMENT: Readonly<Record<Biome, Element>> = {
   desert: 'fire', mesa: 'fire', savanna: 'fire',
   snow: 'ice', taiga: 'ice',
   plains: 'lightning', meadow: 'lightning',

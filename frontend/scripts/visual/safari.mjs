@@ -290,8 +290,6 @@ async function play(browser, page, say, shoot) {
 
     // The input. A finger needs no more; a mouse needs the pointer, which only a press the browser believes may ask for.
     if (browser.hands === 'touch') {
-      const tap = await ask(inPage.where, 'touch-tap-to-play');
-      if (tap.there) await ask(inPage.press, { kind: 'touch', x: tap.x, y: tap.y });
       await until(async () => (await ask(inPage.where, 'touch-action')).clear, 'the touch controls', 30);
       r.touch = await ask(inPage.controls);
       say(`touch controls: ${r.touch.shown.join(', ')}`);

@@ -1,10 +1,7 @@
 import type { ComponentProps } from 'react';
 import { cn } from './cn.ts';
 
-// Bold-flat range slider (comp): a native <input type=range> reskinned via .bf-slider (index.css) to the
-// locked design system -- ink-framed groove + accent fill + a hard ink-bordered square thumb. The native
-// input is kept for full keyboard + a11y. The component computes the --pct fill var (the accent portion
-// left of the thumb) from value/min/max; the look itself is CSS (Tailwind can't style range pseudo-els).
+// The browser's own range input, for its keys and its reader, in the game's look (index.css `.bf-slider`): `--pct` is how much of it is filled.
 type SliderProps = Omit<ComponentProps<'input'>, 'type'> & { value: number | string };
 
 export function Slider({ value, min = 0, max = 1, step, onChange, className, ...props }: SliderProps) {

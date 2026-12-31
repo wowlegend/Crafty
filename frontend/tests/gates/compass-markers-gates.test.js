@@ -12,13 +12,8 @@ import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { setFriends } from '../../src/net/players.ts';
 import { COLOURS } from '../../src/net/names.ts';
 
-/**
- * What the compass shows, driven through the real marker builder (src/ui/compassMarkers.js) against the real ECS, the
- * real landmark and Blight Heart sites and the real dictionaries: a place is its icon, and only the one followed
- * (src/ui/following.js) says how far.
- *
- * NOT CHECKED HERE: where a marker lands on the strip (src/ui/compassLayout.test.js).
- */
+// Which places the compass marks: a place is its icon, and only the one followed (src/ui/following.ts) says how far. Where a mark lands
+// on the strip is src/ui/compassLayout.test.ts.
 const byId = (list) => Object.fromEntries(list.map((m) => [m.id, m]));
 const fresh = () => ({});
 const NO_PROPS = { bossActive: false, chests: [], openedChestIds: new Set() };

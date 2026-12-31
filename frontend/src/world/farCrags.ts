@@ -16,7 +16,7 @@ const CUT = (() => {
 
 /** `r` and `g` how the flank leans across and down, `b` 1 in a gully's bed and 0 on a crest, `a` how much sky a point sees. */
 export function cragTexture(n: number): Uint8Array<ArrayBuffer> {
-  const h = new Float32Array(n * n), w = (i: number) => ((i % n) + n) % n;
+  const h = new Float32Array(n * n), w = (i: number) => i & (n - 1);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const u = i / n, v = j / n;
     h[j * n + i] = octaves(u, v, 3, 5, 401, true) * 17 + octaves(u, v, 2, 3, 577) * 14;

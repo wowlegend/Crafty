@@ -10,7 +10,8 @@ import { skyFrameRef } from '../../render/mood.ts';
 import { once } from '../mend/Seal.tsx';
 import { Burst } from '../Burst.tsx';
 import type { Look } from '../pieces.tsx';
-import { light, patch, smooth, streak } from './glows.ts';
+import { light, patch, streak } from '../glows.ts';
+import { smooth } from '../../utils/maths.ts';
 import { FALL_MS, type Stars } from './stars.ts';
 import type { Star } from './starFalls.ts';
 

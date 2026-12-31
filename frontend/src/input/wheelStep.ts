@@ -1,25 +1,13 @@
-// wheelStep.ts — the scroll wheel walks the hotbar one slot per notch, not one per event.
-//
-// One slot per wheel event would spin the bar through dozens of slots on a trackpad swipe (many small events and a
-// momentum tail after the fingers lift), move it on a 0.01 px nudge and walk it backwards on a sideways swipe; and a coal,
-// iron or potion tile selected from the inventory (not a hotbar block) must not leave the wheel dead.
-//
-// What a notch reports differs by browser and platform (deltaY per notch, measured and published by others, collected in
-// the lane's DECISIONS entry): Chrome on Windows 100 px, on Linux 120 px; Firefox 3 lines (deltaMode 1) on Windows, 108
-// to 138 px where it reports pixels, 16 px on macOS; Chrome and Safari on macOS 4 px for a slow notch and up to 400 px for
-// a fast spin. A trackpad starts near 1 px. So no single pixel threshold can be one notch: 100 px would make a macOS mouse
-// need 25 notches a slot.
-// The rule here: a GESTURE is a run of events in one direction with no gap over GESTURE_GAP_MS. Its first slot comes once
-// it has moved START_PX (the smallest notch any of those reports), and each further slot every STEP_PX more. A slow notch
-// on any wheel is its own gesture and moves one slot; a fast spin on Windows or Linux moves one per notch; a trackpad swipe
-// moves one or two; a 0.01 px nudge and a sideways swipe move none. One event moves at most one slot.
+// wheelStep.ts: the wheel walks the belt a slot a notch, not a slot an event. What a notch reports runs from 4 px (Safari and Chrome on a Mac) to 120 (Chrome on
+// Linux) or 3 lines (Firefox), and a trackpad sends dozens of small events and goes on after the fingers have lifted, so no number of pixels is one
+// notch. Here a gesture is a run of events one way with no pause in it: its first slot comes at once, and another with every STEP_PX more.
 
-/** The smallest notch any browser reports (a slow notch in Chrome or Safari on macOS: 4.0002 px). */
-export const START_PX = 4;
-/** Each further slot within one gesture: one notch in Chrome on Windows. */
-export const STEP_PX = 100;
-/** A pause longer than this starts a new gesture. Trackpad and momentum events arrive about every frame (16 ms). */
-export const GESTURE_GAP_MS = 80;
+/** The smallest notch any browser reports. */
+const START_PX = 4;
+/** One notch in Chrome on Windows. */
+const STEP_PX = 100;
+/** A pause longer than this begins another. A trackpad's events come about every frame. */
+const GESTURE_GAP_MS = 80;
 const LINE_PX = 40;
 const PAGE_PX = 800;
 
@@ -52,10 +40,8 @@ export function makeWheelStepper() {
   };
 }
 
-/**
- * PURE. The hotbar slot `step` slots on from `index` in a bar of `size`. A block chosen in the bag that has no slot of its
- * own (index -1: snow, leaves) stands in the last one (ui/hud/Belt.tsx), and the wheel goes on from there.
- */
+/** The slot `step` on from `index` in a bar of `size`. A block chosen from the bag that has no slot of its own (-1: snow, leaves) stands in the last one
+ *  (ui/hud/Belt.tsx), and the wheel goes on from there. */
 export function nextHotbarSlot(index: number, step: number, size: number) {
   return ((index < 0 ? size - 1 : index) + step + size) % size;
 }

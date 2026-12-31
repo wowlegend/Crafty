@@ -61,8 +61,7 @@ export function ViewmodelLayer({ children }: { children: ReactNode }) {
     vm.rig.ambient.intensity *= eyeLight.open; vm.rig.key.intensity *= eyeLight.open; // the sky's own light does it itself (skyLightNode.ts)
     mirrorPointLights(worldPointLights(), cam, vm.rig.points);
     vm.rig.hemi.userData.toWorld.makeRotationFromQuaternion(q);
-    paintHeldSky(f, SKY_ROWS, eyeLight.open); // a friend's weapons and the fallback renderer mirror it
-    vm.scene.environmentRotation.setFromQuaternion(q.invert());
+    paintHeldSky(f, SKY_ROWS, eyeLight.open);
   });
   return createPortal(children, vm.hands);
 }

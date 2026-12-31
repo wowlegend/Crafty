@@ -45,7 +45,6 @@ export function stampMissions(blocks: Uint8Array, cx: number, cz: number, terrai
   const hollow = carveCave(blocks, cx, cz, terrainPass, seaPlace(noise2D, landAt));
   for (const { id } of MISSION_SITES) {
     const site = sites[id];
-    if (!PLANS[id]) continue; // an island may be land alone
     const REACH = reachOf(id);
     if (baseX > site.x + REACH || baseX + CHUNK_SIZE < site.x - REACH) continue;
     if (baseZ > site.z + REACH || baseZ + CHUNK_SIZE < site.z - REACH) continue;

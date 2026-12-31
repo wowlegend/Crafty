@@ -1,32 +1,15 @@
-import { describe, it, expect, beforeEach } from 'vitest';
-import { writeSnareState, readSnareState, clearSnareState } from './snareChannel';
+import { it, expect } from 'vitest';
+import { clearSnareState, consumeBindCeremony, fireBindCeremony, readSnareState, writeSnareState } from './snareChannel.js';
 
-beforeEach(() => clearSnareState());
-
-describe('S2-B3-M4: the snare channel transient', () => {
-  it('write -> read roundtrip (single slot)', () => {
-    writeSnareState({ channeling: true, targetId: 4, progress: 0.5, from: { x: 1, y: 2, z: 3 }, to: { x: 4, y: 5, z: 6 } });
-    const s = readSnareState();
-    expect(s.channeling).toBe(true);
-    expect(s.targetId).toBe(4);
-    expect(s.progress).toBe(0.5);
-    expect(s.to.x).toBe(4);
-  });
-  it('clear resets the live flags (positions may go stale — visibility gates on channeling)', () => {
-    writeSnareState({ channeling: true, targetId: 4, progress: 0.9 });
-    clearSnareState();
-    const s = readSnareState();
-    expect(s.channeling).toBe(false);
-    expect(s.targetId).toBe(null);
-    expect(s.progress).toBe(0);
-  });
+it('the light round a creature that joins is lit once, where it stood', () => {
+  const at = { x: 1, y: 2, z: 3 };
+  fireBindCeremony(at);
+  at.x = 9;
+  expect([consumeBindCeremony(), consumeBindCeremony()]).toEqual([{ x: 1, y: 2, z: 3 }, null]);
 });
 
-describe('the bind-ceremony one-shot (feel pass)', () => {
-  it('fire -> consume returns once, then null (single-shot)', async () => {
-    const { fireBindCeremony, consumeBindCeremony } = await import('./snareChannel');
-    fireBindCeremony({ x: 1, y: 2, z: 3 });
-    expect(consumeBindCeremony()).toEqual({ x: 1, y: 2, z: 3 });
-    expect(consumeBindCeremony()).toBe(null);
-  });
+it('a binding let go leaves no thread and no progress for the next', () => {
+  writeSnareState({ channeling: true, targetId: 4, progress: 0.9, from: { x: 0, y: 0, z: 0 }, to: { x: 1, y: 0, z: 0 } });
+  clearSnareState();
+  expect(readSnareState()).toMatchObject({ channeling: false, targetId: null, progress: 0 });
 });

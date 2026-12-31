@@ -13,10 +13,10 @@
 .hud, [data-touch-layer], .hud-edge { transition: opacity 180ms ease-out; }
 /* A menu, the forge, a trade or a chest has the screen: the HUD and the thumb controls step back whole. */
 /* !important: the HUD fades in with an inline opacity, and a mark on the compass says for itself that it is visible */
-:root:has(.menu-frame, .counter-frame, .victory, .over) :is(.hud, .sight, [data-touch-layer], .hud-edge:not(.hud-hurt)) { opacity: 0 !important; visibility: hidden; }
 /* That one is being hurt shows over a page as well: alone the world waits behind it, and with friends in it does not (game/worldClock.ts). */
+:root:has(.menu-frame, .counter-frame, .over) :is(.hud, .sight, [data-touch-layer], .hud-edge:not(.hud-hurt)) { opacity: 0 !important; visibility: hidden; }
 :root:has(.menu-frame, .counter-frame) .hud-hurt { z-index: 70 !important; }
-:root:has(.victory, .over) .hud-hurt { visibility: hidden; }
+:root:has(.over) .hud-hurt { visibility: hidden; }
 
 /* A player who stands and only looks has the view to themselves (ui/useHush.ts): it goes slowly and is back at a touch. */
 .hud > :is(.way, .vitals, .belt, .purse, .minimap), .sight { transition: opacity 140ms ease-out; }
@@ -93,7 +93,6 @@
 [data-calm] .rune-waiting { animation: none; }
 .power-key { position: absolute; right: -5px; bottom: -5px; font: 700 14px/1 theme('fontFamily.body'); color: rgb(var(--ui-text)); }
 .pad.power-key { right: -8px; bottom: -8px; transform: scale(0.7); } [data-pad-held] .hud[data-hud='keys'] .powers { max-width: 260px; } /* the belt is beside them */
-.power-sweep { position: absolute; inset: 0; border-radius: 50%; opacity: 0; background: conic-gradient(rgb(var(--ui-ink) / 0.78) calc(var(--sweep, 0) * 1turn), transparent 0); }
 .hud:not([data-hud='keys']) .power { width: 28px; height: 28px; }
 /* a phone's compass begins where a row of them would run, so there they hang under the fire */
 .hud[data-hud='phone'] .powers { position: absolute; left: 0; top: 48px; flex-direction: column; margin: 0; }
@@ -414,7 +413,6 @@ button.sea-map.cut { position: absolute; }
 /* ── The end of a run, and the end of the story ── */
 .over { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; align-content: center; gap: 14px; text-align: center; padding: 24px; color: rgb(var(--ui-text)); font-family: theme('fontFamily.body');
   background: radial-gradient(60% 56% at 50% 62%, rgb(70 20 8 / 0.66), transparent), rgb(var(--ui-ink) / 0.84); }
-.over-won { background: radial-gradient(64% 60% at 50% 60%, rgb(150 82 18 / 0.6), transparent), rgb(var(--ui-ink) / 0.72); }
 .over-fire { position: relative; width: 74px; height: 92px; margin-bottom: 4px; }
 .over-fire .fire { position: absolute; left: 7px; bottom: 0; width: 60px; height: 90px; }
 .over h1 { margin: 0; font: 700 clamp(52px, 9vw, 92px)/0.98 theme('fontFamily.display'); letter-spacing: -0.005em; }
@@ -429,7 +427,6 @@ button.sea-map.cut { position: absolute; }
 .stick-knob { position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; border-radius: 50%; background: radial-gradient(circle at 50% 28%, rgb(var(--ui-text) / 0.92), rgb(var(--ui-text) / 0.6)); box-shadow: 0 3px 12px rgb(var(--ui-ink) / 0.55), inset 0 0 0 2px rgb(var(--ui-text) / 0.9); }
 /* the drawn buttons are glyphs under transparent hit-areas (ui/TouchControls.jsx): a press shows on the glyph */
 [data-touch-layer]:has([data-testid='touch-action']:active) [data-testid='touch-action-glyph'],
-[data-touch-layer]:has([data-testid='touch-cast']:active) [data-testid='touch-cast-glyph'],
 [data-touch-layer]:has([data-testid='touch-dodge']:active) [data-testid='touch-dodge-glyph'],
 [data-touch-layer]:has([data-testid='touch-jump']:active) [data-testid='touch-jump-glyph'] { transform: scale(0.92); background-color: rgb(var(--ui-text) / 0.24); }
 

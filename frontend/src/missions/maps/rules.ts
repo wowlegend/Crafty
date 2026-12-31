@@ -7,6 +7,7 @@
 // blows she has taken, `bottle` is where she left hers (in the sea's frame), `hoards` a bit for each secret island's chest.
 
 import type { Line } from '../../i18n/i18n.ts';
+import { readable, set, unset, whole } from '../record.ts';
 
 const FLAGS = ['heard', 'seen', 'wreck', 'm1', 'm2', 'm3', 'island', 'dig', 'done'] as const;
 type Flag = typeof FLAGS[number];
@@ -20,10 +21,9 @@ const BOTH_EYES = 3, BOTH_CREWS = 3, ALL_HOARDS = 2 ** HOARDS - 1;
 const SEA_M = 470;
 
 export const FRESH: MapsStory = Object.freeze({
-  ...Object.fromEntries(FLAGS.map((f) => [f, false])) as Record<Flag, false>, crews: 0, eyes: 0, ghost: 0, bottle: null, digs: 0, hoards: 0, sail: 0,
+  ...unset(FLAGS), crews: 0, eyes: 0, ghost: 0, bottle: null, digs: 0, hoards: 0, sail: 0,
 });
 
-const whole = (v: unknown, max: number) => (Number.isInteger(v) && (v as number) > 0 ? Math.min(v as number, max) : 0);
 function afloat(v: unknown): At | null {
   const { x, z } = (v ?? {}) as { x?: unknown; z?: unknown };
   return Number.isFinite(x) && Number.isFinite(z) && Math.hypot(x as number, z as number) < SEA_M ? { x: Math.round(x as number), z: Math.round(z as number) } : null;
@@ -31,7 +31,7 @@ function afloat(v: unknown): At | null {
 
 /** A story from a save or a friend: anything may stand in it. */
 export function sanitize(raw: { readonly [K in keyof MapsStory]?: unknown } | null | undefined): MapsStory {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ...FRESH };
+  if (!readable(raw)) return { ...FRESH };
   const s = {} as { -readonly [K in keyof MapsStory]: MapsStory[K] };
   for (const f of FLAGS) s[f] = raw[f] === true;
   s.crews = Number.isInteger(raw.crews) ? (raw.crews as number) & BOTH_CREWS : 0;
@@ -67,7 +67,6 @@ export const cleared = (s: MapsStory, where: Watched) => !!(s.crews & CREW_BIT[w
 
 /** The suits of sails the player has: her own, and one for each hoard found. */
 export const suits = (s: MapsStory): number[] => [0, 1, 2, 3, 4, 5].filter((n) => !n || s.hoards & (1 << (n - 1)));
-const set = (s: MapsStory, flag: Flag): MapsStory => (s[flag] ? s : { ...s, [flag]: true });
 
 export function step(s: MapsStory, event: string, arg?: unknown): MapsStory {
   switch (event) {

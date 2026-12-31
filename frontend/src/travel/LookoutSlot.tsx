@@ -1,5 +1,5 @@
-// LookoutSlot.tsx: watches the player about the watchtower (lookout.js): shows the kite until they have theirs, hands it
-// over, and keeps the word on the screen (`travelHint`, drawn by ui/TravelHint.jsx) true. No frame loop: a clock.
+// LookoutSlot.tsx: watches the player about the watchtower (lookout.ts): shows the kite until they have theirs, hands it over, and keeps
+// the word on the screen (`travelHint`, drawn by ui/TravelHint.tsx) true. No frame loop: a clock.
 import { useEffect, useState } from 'react';
 import { lazySlot } from '../utils/late.ts';
 import { useGameStore } from '../store/useGameStore';

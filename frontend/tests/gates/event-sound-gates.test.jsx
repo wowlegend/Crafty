@@ -57,7 +57,7 @@ const withSound = ({ children }) => createElement(SoundProvider, null, createEle
 
 function LevelProbe() { useSimpleExperience(); return null; }
 
-const STATS = { kills: 0, kills_by_type: {}, spells: 0, blocks_placed: 0, blocks_broken: 0, chests: 0, distance: 0, deaths: 0, level: 1 };
+const STATS = { kills: 0, kills_by_type: {}, spells: 0, blocks_placed: 0, chests: 0, distance: 0, deaths: 0, level: 1 };
 
 beforeEach(() => {
   started = [];

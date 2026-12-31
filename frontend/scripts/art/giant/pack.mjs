@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 const [src, out] = process.argv.slice(2);
-const { parts, extras } = JSON.parse(readFileSync(join(src, 'parts.json'), 'utf8'));
+const { parts } = JSON.parse(readFileSync(join(src, 'parts.json'), 'utf8'));
 const raw = readFileSync(join(src, 'parts.bin'));
 const floats = ([at, n]) => new Float32Array(raw.buffer.slice(raw.byteOffset + at, raw.byteOffset + at + n * 4));
 const ints = ([at, n]) => new Uint32Array(raw.buffer.slice(raw.byteOffset + at, raw.byteOffset + at + n * 4));
@@ -62,7 +62,7 @@ for (const p of parts) {
 }
 const doc = {
   asset: { version: '2.0', generator: 'crafty giant' }, extensionsUsed: ['KHR_mesh_quantization'], extensionsRequired: ['KHR_mesh_quantization'],
-  scene: 0, scenes: [{ name: 'giant', nodes: nodes.map((_, i) => i), extras }], nodes, meshes, accessors, bufferViews: views, buffers: [{ byteLength: size }],
+  scene: 0, scenes: [{ name: 'giant', nodes: nodes.map((_, i) => i) }], nodes, meshes, accessors, bufferViews: views, buffers: [{ byteLength: size }],
 };
 let json = Buffer.from(JSON.stringify(doc)); json = Buffer.concat([json, Buffer.alloc((4 - (json.length % 4)) % 4, 32)]);
 const head = Buffer.alloc(20), mid = Buffer.alloc(8);

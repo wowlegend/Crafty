@@ -7,7 +7,7 @@ import {
 } from 'three/tsl';
 import type { Float, Vec3 } from '../types/nodes.ts';
 import type { Point } from '../types/place.ts';
-import { mulberry32 } from '../game/seededRandom.ts';
+import { seeded } from '../utils/maths.ts';
 import { CoverNodeMaterial, coverVaryings, eye } from '../render/coverNodes.ts';
 import { sight } from '../render/seeThroughNode.ts';
 import type { CarriedTree } from '../render/trees/carriedTrees.ts';
@@ -78,7 +78,7 @@ const rankOf = (lot: number) => fractOf(lot * 97.3);
 /** How far off it stands, metres, by tier. */
 const GRASS_TO: Readonly<Record<Tier, number>> = { low: 12, med: 20, high: 30 };
 function tuftsOn(lie: Lie) {
-  const rnd = mulberry32(11), out: number[] = [];
+  const rnd = seeded(11), out: number[] = [];
   for (let z = NORTH + 2; z < 40; z += STEP) for (let x = WEST + 1; x < 18; x += STEP) {
     const px = x + rnd() * STEP, pz = z + rnd() * STEP, lot = rnd(), y = lie.height(px, pz);
     if (!Number.isFinite(y) || y < 1.5 || lie.flat(px, pz) < 0.76 || Math.hypot(px - HOME.x, pz - HOME.z) < 2.6) continue;

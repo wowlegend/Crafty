@@ -23,6 +23,7 @@ import { seaCalm } from '../../sea/seaCalm.ts';
 import { SEA_LEVEL } from '../../world/oceanProfile.js';
 import type { VoiceName } from '../../audio/voiceNames.ts';
 import type { GameState } from '../../store/gameState.ts';
+import { wrapAngle } from '../../utils/maths.ts';
 
 type MapsGame = GhostGame & Partial<Pick<GameState, 'missions' | 'missionHere' | 'giantFight' | 'missionCard' | 'addNotification' | 'setShowSeaMap' | 'playerRigidBodyRef' | 'grantXP' | 'addCoins' | 'addToInventory' | 'spawnMob' | 'bossTier' | 'bossDefeated'>>;
 interface Foe { missionAt?: string; health: number; position: Vec }
@@ -36,7 +37,7 @@ const CREW: Record<Watched, readonly (readonly [type: string, u: number, v: numb
 };
 const CREW_M = 70, WATCH_M = 16, TALK_M = 4.8, BOX_M = 3.6, FUSE_MS = 1500, BLAST_M = 8, DIG_REST_MS = 850;
 /** A ship nearer the Sleeper's middle than this is turned by the fog, until the map is whole. */
-export const FOG_M = 112;
+const FOG_M = 112;
 const EYE_UP = 1.7;
 /** The ship is out of reach of a player on foot past this, metres. */
 const STRANDED_M = 85;
@@ -72,7 +73,7 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
 
   // This browser's own, none of it saved.
   let focus: Piece = 'wreck';
-  let fuse = -Infinity, dugAt = -Infinity, chestAt = -Infinity, talkedAt = -Infinity, chartAt = 0, foggedAt = -Infinity, framedAt = -Infinity, wrecked = -Infinity, gateAt = -Infinity;
+  let fuse = -Infinity, dugAt = -Infinity, chestAt = -Infinity, talkedAt = -Infinity, chartAt = 0, foggedAt = -Infinity, framedAt = -Infinity, wrecked = -Infinity;
   let taken: { piece: Piece; at: number } | null = null, waiting: { card: CardId; at: number } | null = null;
   const guard: Record<Watched, 'none' | 'up'> = { wreck: 'none', skull: 'none' };
 
@@ -105,8 +106,8 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
     if (after.eyes !== before.eyes && here) {
       const lit = after.eyes & ~before.eyes;
       at().eyes.forEach((e, i) => { if (lit & (1 << i)) sound('eyeLit', e, i ? 1.12 : 1, 220); });
-      if (after.eyes === 3) { gateAt = now() + 1100; kit.card('mission.maps.card.gate'); } else kit.say('mission.maps.said.eye');
-    } else if (after.eyes === 3 && before.eyes !== 3) gateAt = now();
+      if (after.eyes === 3) kit.card('mission.maps.card.gate'); else kit.say('mission.maps.said.eye');
+    }
     for (const k of ['wreck', 'skull'] as const) if (cleared(after, k) && !cleared(before, k) && here && by(me(), k === 'wreck' ? at().wreck : at().caveMiddle, CREW_M)) kit.say(`mission.maps.said.${k}Clear`);
     if (after.ghost !== before.ghost) {
       ghost.struck(after.ghost >= BLOWS);
@@ -268,7 +269,7 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
     if (sailsHere()) {
       const push = (into < 9 ? 26 : 0) * (0.35 + deep) * dt, turn = Math.atan2(-nx, -nz) - h.yaw;
       h.vx += nx * push; h.vz += nz * push;
-      h.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, 2.2 * dt);
+      h.yaw += wrapAngle(turn) * Math.min(1, 2.2 * dt);
     }
     if (door.aboard() && now() - foggedAt > 14000) { foggedAt = now(); kit.say('mission.maps.said.fog'); sound('fogBreath', { x: h.x, y: h.y, z: h.z }, 1, 60); }
   };
@@ -365,7 +366,7 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
     middle: () => { const s = site(); return s && { x: s.x, z: s.z }; },
     piece, barred, bottleAt,
     /** When things happened here, for what draws them (world ms, or -Infinity). */
-    times: () => ({ fuse, dug: dugAt, chest: chestAt, talked: talkedAt, wrecked, gate: gateAt, taken }),
+    times: () => ({ fuse, chest: chestAt, talked: talkedAt, wrecked, taken }),
     goal(): Line | null {
       if (!site()) return null;
       const k = piece();
@@ -459,7 +460,7 @@ export function makeMaps(deps: MissionDeps<MapsGame>) {
     },
     away() { setTargets([]); },
     reset() {
-      fuse = dugAt = chestAt = talkedAt = foggedAt = framedAt = wrecked = gateAt = -Infinity;
+      fuse = dugAt = chestAt = talkedAt = foggedAt = framedAt = wrecked = -Infinity;
       chartAt = 0; taken = waiting = null; guard.wreck = guard.skull = 'none'; focus = 'wreck';
       quiet(); quiet = onBlast((p, r) => { burst(p, r); });
       ghost.reset();

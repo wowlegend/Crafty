@@ -1,5 +1,4 @@
-// bloodViews.tsx — the count a blood moon's night keeps on the HUD: what the player at this browser has felled, and the
-// coins and crates that dropped. Three small lines under the purse (HUD.jsx BloodTallySlot), which a small screen has no room for.
+// bloodViews.tsx: the count a blood moon's night keeps under the purse (ui/HUD.tsx BloodTallySlot). A small screen has no room for it.
 import { useGameStore } from '../store/useGameStore.jsx';
 import { Icon } from '../ui/primitives/index.ts';
 import type { IconName } from '../ui/primitives/Icon.tsx';

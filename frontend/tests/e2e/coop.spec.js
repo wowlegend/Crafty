@@ -332,16 +332,12 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
       await shot(guest, '15-giant-together');
     }
 
-    // The host closes the tab, and may only be loading the page again: the friend's page waits at the door and says so. Whoever does not want to wait goes
-    // home by the button, with what they earned. (The host back again, and the end said aloud: tests/net/two-players.test.js.)
-    await store(guest, (s) => { s.getState().addCoins(77); });
-    const coins = await store(guest, (s) => s.getState().coins);
+    // The host's page goes, closed or only loading again: the friend waits at the door with the way home on the screen, and brings home what they had.
+    const coins = await store(guest, (s) => { s.getState().addCoins(77); return s.getState().coins; });
     await context.close();
-    const door = guest.getByTestId('join-screen');
-    await expect(door.getByRole('heading', { name: 'Hold on a moment' })).toBeVisible({ timeout: 60000 });
-    await expect(guest.getByTestId('join-status')).toBeVisible();
-    await shot(guest, '12-host-gone');
-    await door.getByRole('button', { name: 'Go back to my world' }).click();
+    await expect(guest.getByTestId('join-status')).toContainText('went away for a moment', { timeout: 30000 });
+    await shot(guest, '12-visit-over');
+    await guest.getByRole('button', { name: 'Go back to my world' }).click();
     await guest.waitForFunction(() => location.search === '' && !!window.__craftyTest?.ready?.(), null, { timeout: 60000 });
     const own = await store(guest, (s) => [s.getState().coins, s.getState().worldBlocks.get('2_90_2') ?? null]);
     expect(own[0], 'coins at home, of those they had when the host went').toBeGreaterThanOrEqual(coins);

@@ -40,6 +40,7 @@ import { buildsInWater } from './builds.ts';
 import { seaToWorld, worldToSea } from '../sea/pirateSea.js';
 import { DECK, GUN, HELM, MAST } from './shipShape.js';
 import { loadGun, fire, stepGun, gun } from './gun.ts';
+import { wrapAngle } from '../utils/maths.ts';
 
 interface Vec { x: number; y: number; z: number }
 interface Body { translation(): Vec; setTranslation(p: Vec, wake: boolean): void }
@@ -50,7 +51,7 @@ const FEET_M: number = BASE_CAPSULE.halfHeight + BASE_CAPSULE.radius + 0.05;
 /** From this near her side a press brings a player aboard, m from her middle line. */
 const REACH_M = 9;
 
-/** What her model is drawn by (ShipBody.jsx). */
+/** What her model is drawn by (ShipBody.tsx). */
 export const look = { set: 0, fill: 0, side: -0.35, wheel: 0, rudder: 0, gunYaw: 0, gunPitch: 0.1, recoil: 0, night: 0, sails: 0 };
 /** Her turn in the world, the last step's, for what is drawn on her. */
 export const turn = new THREE.Quaternion();
@@ -78,16 +79,15 @@ export function fromShip(p: Vec, out: THREE.Vector3) {
   return out.set(p.x - hull.x, p.y - hull.y, p.z - hull.z).applyQuaternion(_i.copy(turn).invert());
 }
 
-/** Things that stand in the sea which are not ground: circles and boxes she is kept off (the dock, a wreck). */
-export interface Stand { x: number; z: number; r?: number; half?: readonly [number, number]; yaw?: number }
+/** Things that stand in the sea which are not ground: boxes she is kept off (the dock, a wreck). */
+export interface Stand { x: number; z: number; half: readonly [number, number]; yaw?: number }
 const stands = new Map<string, readonly Stand[]>();
 /** Each caller's own list, replaced by its next: name yourself (`who`) and yours is added to the others'. */
-export const setStands = (list: readonly Stand[], who = 'story') => { stands.set(who, list); };
+export const setStands = (list: readonly Stand[], who: string) => { stands.set(who, list); };
 function stoodOn(x: number, z: number) {
   for (const list of stands.values()) for (const s of list) {
     const dx = x - s.x, dz = z - s.z;
-    if (s.r !== undefined) { if (dx * dx + dz * dz < s.r * s.r) return true; continue; }
-    const c = Math.cos(s.yaw ?? 0), n = Math.sin(s.yaw ?? 0), h = s.half!;
+    const c = Math.cos(s.yaw ?? 0), n = Math.sin(s.yaw ?? 0), h = s.half;
     if (Math.abs(dx * c - dz * n) < h[0] && Math.abs(dx * n + dz * c) < h[1]) return true;
   }
   return false;
@@ -136,7 +136,7 @@ function mark() {
 const round = (v: number) => Math.round(v * 100) / 100;
 
 const sound = (name: VoiceName, p: Vec, rate = 1, reach = 30) => useGameStore.getState().playSpatialSound?.(name, [p.x, p.y, p.z], rate, reach);
-const shake = (k: number) => useGameStore.getState().triggerCameraShake?.(k);
+const shake = (k: number) => useGameStore.getState().triggerCameraShake(k);
 
 /** The wheel, if nobody has it. A friend has it at once and hears a moment later whether the leader agrees. */
 function takeWheel() {
@@ -392,7 +392,7 @@ const way = { ...told.way };
 /** Her way as the browser that sails her tells it. What this one had made of her till then is let go of over half a second. */
 function follow(dt: number): News {
   if (!followed) {
-    Object.assign(off, { x: hull.x - told.way.x, z: hull.z - told.way.z, yaw: wrap(hull.yaw - told.way.yaw) });
+    Object.assign(off, { x: hull.x - told.way.x, z: hull.z - told.way.z, yaw: wrapAngle(hull.yaw - told.way.yaw) });
     hull.yaw = told.way.yaw + off.yaw;
     Object.assign(count, { leaps: told.leaps, bumps: told.bumps, shots: told.shots });
   }
@@ -460,20 +460,19 @@ const ASTERN = { after: 1.1, aiming: 5, side: 0.5 };
 function keepAstern(camera: THREE.PerspectiveCamera, dt: number, steering: boolean) {
   camera.rotation.order = 'YXZ';
   const r = camera.rotation;
-  const moved = Math.abs(wrap(r.y - look0.yaw)) > 1e-4 || Math.abs(r.x - look0.pitch) > 1e-4;
+  const moved = Math.abs(wrapAngle(r.y - look0.yaw)) > 1e-4 || Math.abs(r.x - look0.pitch) > 1e-4;
   look0.idle = moved ? 0 : look0.idle + dt;
   if (rider.since < 0.05) look0.idle = 9;
-  const after = look0.shot > 0 || (look0.idle < ASTERN.aiming && Math.abs(wrap(r.y - hull.yaw)) > ASTERN.side) ? ASTERN.aiming : ASTERN.after;
+  const after = look0.shot > 0 || (look0.idle < ASTERN.aiming && Math.abs(wrapAngle(r.y - hull.yaw)) > ASTERN.side) ? ASTERN.aiming : ASTERN.after;
   look0.shot -= dt;
   if (look0.idle > after && (steering || headway(hull) > 3 || rider.since < 1.5)) {
     const k = 1 - Math.exp(-(rider.since < 1.5 ? 4 : 1.7 * Math.min(1, (look0.idle - after) / 0.8)) * dt);
-    r.y += wrap(hull.yaw + hull.spin * 0.35 - r.y) * k;
+    r.y += wrapAngle(hull.yaw + hull.spin * 0.35 - r.y) * k;
     r.x += (-0.17 - r.x) * k;
   }
   look0.yaw = r.y;
   look0.pitch = r.x;
 }
-const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 function tell(news: News) {
   const t = worldNow();
@@ -644,8 +643,7 @@ export const shipDoor = Object.freeze({
   },
   /** Her turn in the world. */
   turn,
-  onShip, fromShip, setStands,
-  eye: EYE_HEIGHT_M,
+  onShip, fromShip, setStands, walkDeck,
 });
 export type ShipDoor = typeof shipDoor;
 loadGun({ hull: shipHull, onShip });

@@ -1,6 +1,6 @@
-// pup.js — the storm pup a player keeps: its record, how it grows, and what each stage can do. Pure. The record is the
-// player's own (`pup` in the store, saved with the player): { name, stage, wins }. It cannot be lost: nothing hurts it,
-// it takes no place in the squad, and one left behind catches up.
+// pup.ts: the storm pup a player keeps: its record, how it grows, and what each stage can do. Pure. The record is the player's own (`pup`
+// in the store, saved with the player): { name, stage, wins }. It cannot be lost: nothing hurts it, it takes no place in the squad, and one
+// left behind catches up.
 
 export type Stage = 1 | 2 | 3;
 /** The body it has at each (HoundBody.tsx). */

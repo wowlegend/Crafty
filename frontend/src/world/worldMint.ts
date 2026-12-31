@@ -89,8 +89,8 @@ export function isPlayableSeed(seed: number): boolean {
   if (!boardClear(landAt)) return false;
   const sea = seaPlace(noise2D, landAt);
   if (sea.wet > 0 || wetShare(noise2D, sea, lair) > WALK_WET_MAX || !landRoute(noise2D, sea, lair)) return false;
-  const sites = missionSites(noise2D, landAt) as Record<string, { dry: boolean; afloat: boolean }>;
-  return Object.values(sites).every((s) => s.dry || s.afloat);
+  const sites = missionSites(noise2D, landAt) as Record<string, { dry: boolean }>;
+  return Object.values(sites).every((s) => s.dry);
 }
 
 /** A playable seed from `rng` ([0, 1)). Bounded, so a broken rng still starts a world. */

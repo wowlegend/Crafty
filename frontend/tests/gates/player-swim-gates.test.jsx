@@ -5,10 +5,7 @@ import { render, cleanup } from '@testing-library/react';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
-/**
- * SWIMMING IN THE SEA AND IN A RIVER (src/player/Player.tsx, game/swim.js, world/openWater.ts): the Player's own loop over real
- * Rapier on the coast and the river the real terrain worker makes, where they lie on the default seed.
- */
+/** The Player's own loop over real Rapier, on the coast and the river the real terrain worker makes in the first world. */
 
 const h = vi.hoisted(() => ({ frame: null, camera: null, body: null, world: null, hook: false }));
 vi.mock('@react-three/fiber', () => ({
