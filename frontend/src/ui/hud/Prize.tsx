@@ -93,7 +93,7 @@ export function PrizeCard() {
       useWonGear.setState({ up: next });
       ring(p);
     }, LOOK_MS);
-    const key = (e: KeyboardEvent) => { if (keyOf(e) === 'KeyU' && !e.repeat && isInputLive(useGameStore.getState(), getInput().active)) wearPrize(); };
+    const key = (e: KeyboardEvent) => { if (keyOf(e) === 'KeyU' && !e.repeat && !inTrouble() && isInputLive(useGameStore.getState(), getInput().active)) wearPrize(); };
     window.addEventListener('keydown', key);
     return () => { clearInterval(id); window.removeEventListener('keydown', key); };
   }, []);

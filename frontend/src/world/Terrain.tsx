@@ -33,6 +33,7 @@ import { loadedChunkSet, chunkOf, CHUNK_SIZE } from './loadedChunks.ts';
 import { createLand } from './land.ts';
 import { renderDistanceFor } from '../render/tierGovernor.ts';
 import { createGroundIndex } from './groundIndex.ts';
+import { overIce } from './winterIce.ts';
 import { floorWithSteps } from '../game/mobFloor.ts';
 import { stance } from '../game/stanceState.ts';
 import { travelLead } from '../travel/travel.ts';
@@ -274,7 +275,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
         // spell and what lies on the ground ask with no clearance: they need no room to stand, but a crate on an island in the
         // sky lies on the island. A blow asks with no reach either, and stops there.
         useGameStore.getState().setGetMobFloor((x, z, feet, clearance, reach) => {
-            const land = ground.floorAt(x, z, feet, clearance, reach), on = GameMethods.mission?.stepsAt?.(x, z, feet) ?? null, steps = clearance === 0 && (on === Infinity || reach === 0) ? null : on;
+            const land = overIce(ground.floorAt(x, z, feet, clearance, reach), x, z, feet), on = GameMethods.mission?.stepsAt?.(x, z, feet) ?? null, steps = clearance === 0 && (on === Infinity || reach === 0) ? null : on;
             const floor = floorWithSteps(land, steps, feet);
             return (clearance !== 0 || reach === 0) && floor !== null && floor <= feet + 0.1 && GameMethods.mission?.fills?.(x, feet + 0.5, z) ? Infinity : floor;
         });

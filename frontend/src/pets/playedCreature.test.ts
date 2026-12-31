@@ -15,6 +15,8 @@ import { stepPlayed } from './playedCreature.ts';
 registerCreatureTypes();
 const FLOOR = 60, eye = { x: 300, y: FLOOR + 0.9 + EYE_HEIGHT_M, z: 300 };
 const hits = vi.fn(() => ({ health: 5 })), heroHears = vi.fn();
+/** A hand on the mouse: no test can send an event that a browser trusts. */
+let hands: (e: unknown) => void = () => {};
 let stop = () => {}, wall = 1e6, floor: (x: number, z: number) => number | null = () => FLOOR;
 const run = (s: number) => { for (let t = 0; t < s; t += 0.02) { wall += 20; advance(wall, wall, false, 1); stepPlayed(0.02); } };
 const key = (type: 'keydown' | 'keyup', code: string) => window.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true, cancelable: true }));
@@ -29,7 +31,10 @@ beforeEach(() => {
   setActive(true);
   GameMethods.damageMob = hits as never;
   hits.mockClear(); heroHears.mockClear();
+  const listens = vi.spyOn(window, 'addEventListener');
   stop = startSecondHands();
+  hands = listens.mock.calls.find(([type]) => type === 'mousedown')![1] as (e: unknown) => void;
+  listens.mockRestore();
   window.addEventListener('keydown', heroHears);
 });
 afterEach(() => { stop(); window.removeEventListener('keydown', heroHears); run(0.05); });
@@ -90,4 +95,77 @@ it('a second controller is theirs while the first is in use, and the first stays
   expect(secondHands()).toBe(null);
   // Whoever has put the first down takes the other up.
   expect(notSecond([first, pad(1, [0])], first, now - 30_000, now)).toHaveLength(2);
+});
+
+it('the one that carries the player is nobody else\'s to play, and whoever played it gets the next', () => {
+  adoptCreature(useGameStore, { type: 'rimelet' }, { x: 300.5, y: FLOOR + 0.5, z: 300 });
+  adoptCreature(useGameStore, { type: 'coilet' }, { x: 304, y: FLOOR + 0.5, z: 300 });
+  const [one, other] = alliesQuery.entities as [typeof alliesQuery.entities[number], typeof alliesQuery.entities[number]];
+  key('keydown', 'ArrowUp'); run(0.2);
+  expect(one.played).toBe(true);
+  one.carries = () => {};
+  run(0.3);
+  expect([one.played, other.played]).toEqual([false, true]);
+  expect(other.position.z).toBeLessThan(299.5);
+  one.carries = null;
+});
+
+it('it comes after the player to another floor, once they have stood there a moment', () => {
+  adoptCreature(useGameStore, { type: 'rimelet' }, { x: 302, y: FLOOR + 0.5, z: 300 });
+  key('keydown', 'ArrowDown'); key('keyup', 'ArrowDown'); run(0.2);
+  const high = FLOOR + 14;
+  floor = () => high;
+  const at = { ...eye, y: eye.y + 14 };
+  useGameStore.setState({ playerPosition: at, gameCamera: { ...useGameStore.getState().gameCamera, position: at } } as never);
+  run(0.6);
+  expect(creature().position.y).toBeLessThan(high);
+  run(1.5);
+  expect(creature().position.y).toBeCloseTo(high + 0.5, 1);
+});
+
+it('an arrow that is let go while another key is held is let go', () => {
+  adoptCreature(useGameStore, { type: 'rimelet' }, { x: 302, y: FLOOR + 0.5, z: 300 });
+  key('keydown', 'ArrowRight'); run(0.2);
+  window.dispatchEvent(new KeyboardEvent('keyup', { code: 'ArrowRight', ctrlKey: true }));
+  expect(secondHands()).toMatchObject({ x: 0, y: 0 });
+});
+
+it('the player\'s own controller stays theirs when they touch a key between two of its buttons', () => {
+  adoptCreature(useGameStore, { type: 'rimelet' }, { x: 302, y: FLOOR + 0.5, z: 300 });
+  const pad = { index: 0, id: 'Xbox', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: i === 0, value: 0 })) } as unknown as Gamepad;
+  let now = performance.now();
+  expect(notSecond([pad], pad, now, now)).toEqual([pad]);
+  hands({ isTrusted: true }); // a click takes the game back from the controller (gamepad.ts), so there is no first one now
+  now = performance.now();
+  expect(notSecond([pad], null, now, now + 300)).toEqual([pad]);
+  expect(secondHands()).toBe(null);
+  // Laid down for a while and taken up again it may be somebody else's: nobody touches anything else for three seconds, and it is not.
+  expect(notSecond([pad], null, now - 30_000, now + 300)).toEqual([]);
+  expect(notSecond([pad], null, now - 30_000, now + 2000)).toEqual([]);
+  expect(notSecond([pad], null, now - 30_000, now + 3400)).toEqual([pad]);
+});
+
+it('on a hillside it runs as far as on the flat, and is not fetched for it', () => {
+  adoptCreature(useGameStore, { type: 'rimelet' }, { x: 302, y: FLOOR + 0.5, z: 300 });
+  floor = (_x, z) => FLOOR + (300 - z) / 3;
+  key('keydown', 'ArrowUp');
+  let back = 0, was = 0;
+  for (let i = 0; i < 30; i++) { run(0.2); const far = 300 - creature().position.z; if (far < was - 3) back++; was = far; }
+  expect(back).toBe(0);
+  expect(was).toBeGreaterThan(14);
+});
+
+it('a controller that was the player\'s is somebody else\'s once both of them are at it', () => {
+  adoptCreature(useGameStore, { type: 'rimelet' }, { x: 302, y: FLOOR + 0.5, z: 300 });
+  const pad = { index: 0, id: 'Xbox', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: i === 0, value: 0 })) } as unknown as Gamepad;
+  const from = performance.now();
+  notSecond([pad], pad, from, from);
+  hands({ isTrusted: true });
+  // The parent has the mouse in hand all along and the child presses again and again, which counts as the first one's use of it.
+  let taken = -1;
+  const clock = vi.spyOn(performance, 'now');
+  for (let t = 0; t < 8000 && taken < 0; t += 100) { clock.mockReturnValue(from + t); hands({ isTrusted: true }); if (notSecond([pad], null, from + t, from + t).length === 0) taken = t; }
+  clock.mockRestore();
+  expect(taken).toBeGreaterThan(1000);
+  expect(taken).toBeLessThan(3000);
 });

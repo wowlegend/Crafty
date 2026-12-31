@@ -51,3 +51,20 @@ it('a way that makes no sense is none, and one nobody knows is not passed on', (
   for (const k of ['__proto__', 'constructor', 'other', 3, null]) at[0].on(1, { t: 'way', k, a: [1] } as never);
   expect(Object.keys(seen[2])).toEqual(['1:hook']);
 });
+
+it('a creature that carries a friend is drawn under them, and not where it was last told of', async () => {
+  const { MOB_TYPES } = await import('../game/mobTypes.ts'), { registerCreatureTypes } = await import('../game/creatures.ts'), { ecs } = await import('../ecs/world.ts');
+  registerCreatureTypes();
+  expect(MOB_TYPES).toHaveProperty('pyrehorn');
+  let under: { type: string; x: number; y: number; z: number } | null = null;
+  const page = createPartySync({ host: false, mends: () => false, tell: () => {}, goes: () => {}, under: (id) => (id === 3 ? under : null) });
+  page.on(0, { t: 'pack', i: 3, a: [['pyrehorn', [40, 50, 10], 0, 0, 1], ['pyrehorn', [10, 50, 10], 0, 0, 1], ['rimelet', [12, 50, 10], 0, 0, 1]] } as never);
+  page.tick(100, 0.016);
+  const [other, horse, small] = ecs.entities.filter((e) => String(e.id).startsWith('friend_3_'));
+  under = { type: 'pyrehorn', x: 14, y: 51, z: 9 };
+  page.tick(116, 0.016);
+  expect(horse?.position).toMatchObject({ x: 14, y: 51, z: 9 });
+  expect(other?.position?.x, 'another of its kind stays where it is').toBeCloseTo(40, 3);
+  expect(small?.position?.x).toBeCloseTo(12, 3);
+  page.stop();
+});

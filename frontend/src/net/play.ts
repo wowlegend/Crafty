@@ -262,6 +262,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     host, mends, pass: led?.shows,
     tell: (msg, but) => { if (!host) { if (!led || (msg.t !== 'pack' && msg.t !== 'way')) send(0, msg); } else for (const f of friends) if (f.id !== but && f.here && !veiled(f.id, but)) send(f.id, msg); },
     goes: (who, k, a) => { const f = friend(who); if (!f) return; if (a) f.ways[k] = a; else delete f.ways[k]; },
+    under: (who) => { const f = friend(who); return f?.alive && f.ways.ride ? GameMethods.underRider?.(f) ?? null : null; },
   });
   const duel = createDuelRun(), lift = createLift(), carry = createCarry();
   const vessels = createVesselSync({ host, self: () => id, peers: () => [...links].filter(([k]) => !host || friend(k)?.seen).map(([k, { link }]) => ({ id: k, link })) });

@@ -60,15 +60,12 @@ export function watchFinds() {
   };
   let looked = -1;
   const offs = [
-    on(EVENTS.tookPart, (boss) => finds(boss, true)),
+    on(EVENTS.tookPart, (boss) => { finds(boss, boss === 'dragon'); if (boss === 'lord' && bloodTonight(S())) finds('blood', true); }),
     on(EVENTS.chestOpen, (kind, at) => { const from = chestSource(kind, at); if (from) finds(from, kind === 'gold'); }),
     useGameStore.subscribe((s, was) => {
       if (s.worldLoadedAt !== was.worldLoadedAt) return;
       if (s.gameStarted && looked !== s.worldLoadedAt) { looked = s.worldLoadedAt; owed(s); }
       if (s.missionCard && s.missionCard !== was.missionCard && s.missionCard.id !== was.missionCard?.id) { const t = TOLD[s.missionCard.id]; if (t) finds(...t); }
-      // A lord of the dark fell to whoever is here (night/lords/run.ts).
-      const last = s.lords?.marks.at(-1);
-      if (s.lords !== was.lords && was.lords && last && last.night === s.nightCount && was.lords.marks.at(-1)?.night !== last.night && !s.isDay && s.gameStarted) { finds('lord'); if (bloodTonight(s)) finds('blood', true); }
     }),
   ];
   if (S().gameStarted) { looked = S().worldLoadedAt; owed(S()); }

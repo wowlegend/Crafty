@@ -47,7 +47,7 @@ describe('the controls panel', () => {
     for (const r of taught) {
       const row = [...document.querySelectorAll('[data-controls-key]')].find((el) => el.getAttribute('data-controls-key') === r.key);
       expect(row, `${r.key} is missing from the controls panel`).toBeTruthy();
-      expect(row.textContent).toContain(STRINGS.en[r.labelKey]);
+      expect(row.textContent).toContain(STRINGS.en[r.labelKey].split('{')[0]); // what follows is a key by its own name
       if (r.code === 'KeyF' || r.code === 'KeyT') expect(row.textContent, 'what the key does, in words').toMatch(r.code === 'KeyF' ? /throw/i : /melee/i);
     }
     expect(document.querySelectorAll('[data-controls-key]').length).toBe(taught.length);
