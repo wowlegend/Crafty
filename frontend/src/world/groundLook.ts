@@ -8,6 +8,7 @@
 //
 // TEXTURE READS a pixel at high: two of noise and two a surface; meadow, sand or snow 4, a border of two 6, rock 4 a side it
 // faces. At med: rock 3 a side close by and 2 far off, and fewer sides at once.
+import { HOLLOW_M, troddenAt } from '../render/trodden.ts';
 import { pebbles } from './pebbles.ts';
 import { SEA_LEVEL } from './oceanProfile.ts';
 import { farSward } from './farSward.ts';
@@ -355,6 +356,11 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
     const hollow = mix(vec3(0.9, 0.8, 0.7), vec3(0.8, 0.88, 0.98), snowy), crest = mix(vec3(1.07, 1.06, 1.03), vec3(1.03, 1.02, 1), snowy);
     albedo.mulAssign(mix(vec3(1), mix(mix(hollow, vec3(0.74, 0.8, 0.82), sunk), mix(crest, vec3(1.16, 1.15, 1.1), sunk), clamp(wind.crest.add(wind.lee.mul(0.3)), 0, 1)), blown));
     lean.assign(mix(lean, lean.mul(0.45).add(wind.lean), blown));
+    // Whoever walks leaves tracks (render/trodden.ts), hollows with a rim of what they threw up: blue in snow, and in sand as dark as it is a hand deep.
+    const feet = troddenAt(p.xz).toVar(), pressed = feet.x.mul(blown).toVar();
+    lean.assign(lean.mul(float(1).sub(pressed.mul(0.75))).sub(vec3(feet.y, 0, feet.z).mul(mix(float(HOLLOW_M * 0.5), float(HOLLOW_M), snowy)).mul(blown)));
+    albedo.mulAssign(mix(vec3(1), mix(vec3(0.8, 0.73, 0.66), vec3(0.56, 0.72, 0.96), snowy), pressed.mul(0.85)).add(feet.w.mul(blown).mul(mix(float(0.6), float(1), snowy))));
+    ao.mulAssign(pressed.mul(-0.42).add(1));
   });
   // WET ground is darker and shines; standing water gathers in the low places of the level. Not under grass: what the eye
   // sees there is blades, and a mirror among them throws the low sun back as a white sheet.
