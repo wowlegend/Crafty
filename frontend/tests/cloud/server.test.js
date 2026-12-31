@@ -39,6 +39,9 @@ it('those whom a new version threw out find their world again', async () => {
   expect(back).toEqual(Array(18).fill('open-1'));
 });
 
+/** The object of a world, new: what it had in its head is gone, and what it keeps is there. */
+const anew = (world) => { const { objects } = s.env.WORLDS, was = objects.get(world), o = new was.constructor(was.ctx, s.env); o.ctx ??= was.ctx; was.ctx.storage.owner = o; objects.set(world, o); return o; };
+
 it('when the worlds are shut whoever is inside goes home, and they open again as they were', async () => {
   const ann = await s.come('198.51.100.1', who(1)), bob = await s.come('198.51.100.2', who(2));
   await pass(2000, [ann, bob]);
@@ -61,7 +64,18 @@ it('nobody new is sent to a world where they could build next to nothing, and wh
   await pass(11_000);
   expect(s.worlds().get('open-1').crowded, 'asleep too').toBe(true);
   expect((await s.come('198.51.100.3', who(3))).world).toBe('open-2');
+  // The object is put away meanwhile, as it is within a minute, or by a new version of the game.
+  const { db } = s.env.WORLDS.objects.get('open-1').ctx.storage, put = db.prepare('INSERT OR REPLACE INTO cells VALUES (?, 1, 5, 3, 1, 1)');
+  db.exec('BEGIN');
+  for (let i = 0; i < 40_010; i++) put.run(i);
+  db.exec('COMMIT');
+  await anew('open-1').alarm();
+  await pass(1000);
+  expect(s.worlds().get('open-1').crowded, 'after its alarm').toBe(true);
+  anew('open-1');
   expect((await s.come('198.51.100.1', who(1), { world: 'open-1' })).world).toBe('open-1');
+  await pass(1000);
+  expect((await s.come('198.51.100.4', who(4))).world, 'as soon as its builder is back').toBe('open-2');
 });
 
 it('who comes back to a crowded world after a day finds what they built, though they had hardly played', async () => {
@@ -87,10 +101,20 @@ it('a world whose keeping is spoilt opens without it, and turns nobody away for 
   ann.leave();
   await pass(11_000);
   s.env.WORLDS.objects.get('open-1').ctx.storage.db.exec("UPDATE world SET state = '{\"gameTime\":'");
-  const first = await s.come('198.51.100.2', who(2));
-  expect(first.ws.sent.join()).toContain('"full"'); // and the page asks for another
+  const bob = await s.come('198.51.100.2', who(2));
+  expect(bob.ws.sent.join()).toContain('"welcome"');
+  expect(s.env.WORLDS.objects.get('open-1').ctx.storage.kv.get('spoilt'), 'for who looks into it').toBe('{"gameTime":');
+  // One bad moment of the tables is not a spoilt world: what it knows is there the next time.
+  bob.leave();
+  await pass(11_000);
+  const { ctx } = s.env.WORLDS.objects.get('open-1'), exec = ctx.storage.sql.exec;
+  ctx.storage.db.exec(`UPDATE world SET state = '{"nightCount":7}'`);
+  ctx.storage.sql.exec = function (q, ...with_) { if (q === 'SELECT * FROM cells') throw new Error('a bad moment'); return exec.call(this, q, ...with_); };
+  expect((await s.come('198.51.100.3', who(3))).ws.sent.join(), 'and the page asks for another').toContain('"full"');
+  ctx.storage.sql.exec = exec;
   await pass(2000);
-  expect((await s.come('198.51.100.3', who(3))).ws.sent.join()).toContain('"welcome"');
+  expect((await s.come('198.51.100.4', who(4), { world: 'open-1' })).ws.sent.join()).toContain('"welcome"');
+  expect(s.game().last.began.nightCount).toBe(7);
 });
 
 it('one home has eight places in a world and sixteen in all, whichever of its addresses it uses', async () => {

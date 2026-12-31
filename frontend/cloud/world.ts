@@ -8,7 +8,7 @@ import type { Env } from './env.ts';
 
 const TICK_MS = 50, SAVE_MS = 8000, HELLO_MS = 10_000;
 /** What was laid in a chest has left the bag: it is kept this soon, for a new version of the game ends this object without a word. */
-const CHEST_MS = 1000;
+const CHEST_MS = 3000;
 /** Where everybody stands is written this often, and when they leave: it is a row for each. */
 const PLACES_MS = 60_000;
 const MAX_STATE = 2048;
@@ -86,9 +86,10 @@ export class World extends DurableObject<Env> {
   #soon: ReturnType<typeof setTimeout> | null = null;
   #lookedAt = 0;
   #failed = 0;
-  /** It did not open with all that is kept of it. */
+  /** It did not open with what is kept beside its land and its houses: the next time it opens without. */
   #bare = false;
-  #crowded = false;
+  /** Not known till it has counted. */
+  #crowded: boolean | undefined;
   /** Everybody was told goodbye. */
   #ending = false;
 
@@ -350,8 +351,8 @@ export class World extends DurableObject<Env> {
       if (!stands) return { error: 'this key is no longer good' };
       if (!may || this.#ending) return { full: true };
     }
-    const { world } = this.#by(slip, () => this.#wake());
-    if (!world.room(key, true)) return { full: true };
+    const world = this.#by(slip, () => { if (was) this.#sql('UPDATE people SET seen = ? WHERE id = ?', Date.now(), was.id); return this.#wakes(); });
+    if (!world?.room(key, true)) return { full: true };
     if (!was) this.#sql('INSERT OR IGNORE INTO people (key, seen) VALUES (?, ?)', `agent-${theirs}`, Date.now()); // an assistant may call two tools at once
     const mine = key ?? String(this.#sql<{ id: number }>('SELECT id FROM people WHERE key = ?', `agent-${theirs}`)[0].id);
     const body = world.body({ key: mine, card, deeds, at: was && was.x !== null ? { x: was.x, y: was.y, z: was.z } : null, played: was?.played ?? 0, home: '' });
@@ -416,18 +417,17 @@ export class World extends DurableObject<Env> {
     this.#sql('DELETE FROM people WHERE seen < ? AND id NOT IN (SELECT who FROM cells) AND id NOT IN (SELECT who FROM chests)', now - FORGOTTEN_MS);
     this.#sql("UPDATE people SET key = 'gone-' || id, x = NULL WHERE seen < ? AND key NOT LIKE 'gone-%'", now - UNKNOWN_MS);
     // Nobody new could build in a world that is full of what others left.
-    if (this.#sql<{ n: number }>('SELECT count(*) AS n FROM cells')[0].n > CROWDED_CELLS) this.#sql('DELETE FROM cells WHERE who IN (SELECT id FROM people WHERE seen < ? OR (seen < ? AND played < ?))', now - FORGOTTEN_MS, now - PASSED_BY_MS, PLAYED_MS);
+    const count = () => this.#sql<{ n: number }>('SELECT count(*) AS n FROM cells')[0].n > CROWDED_CELLS;
+    if ((this.#crowded = count())) { this.#sql('DELETE FROM cells WHERE who IN (SELECT id FROM people WHERE seen < ? OR (seen < ? AND played < ?))', now - FORGOTTEN_MS, now - PASSED_BY_MS, PLAYED_MS); this.#crowded = count(); }
     return true;
   }
 
-  /** The world, or null when it can not open: whoever asks is sent to another then, as if it were full. The next time it opens without what is kept beside the
-   * land and what is built on it, which is all that anybody would miss. */
+  /** The world, or null when it can not open: whoever asks is sent to another then, as if it were full. */
   #wakes() {
     try { return this.#wake().world; } catch (err) {
       console.error('a world did not open', { world: this.#name, bare: this.#bare }, err);
       if (this.#clock) clearInterval(this.#clock);
       this.#clock = this.#world = this.#game = null;
-      this.#bare = true;
       return null;
     }
   }
@@ -456,12 +456,17 @@ export class World extends DurableObject<Env> {
       }
       chests = rows.flatMap((c): KeptChest[] => { try { return [[c.cell, JSON.parse(c.body) as object, String(c.who)]]; } catch (err) { console.error('a chest is not to be read', { world: this.#name, cell: c.cell }, err); return []; } });
     }
-    const state = kept?.state ? (this.#bare ? {} : JSON.parse(kept.state)) as State : null;
+    this.#crowded = cells.length > CROWDED_CELLS;
+    let state: State | null = null;
+    try { state = kept?.state ? (this.#bare ? {} : JSON.parse(kept.state)) as State : null; } catch (err) { console.error('its state is not to be read', { world: this.#name }, err); this.#bare = true; state = {} as State; }
+    if (this.#bare && kept) this.#keep('spoilt', kept.state); // for who looks into it: the next save writes over it
     if (state?.unseen?.length) { // somebody new may have the number of one who was forgotten
       const known = new Set(this.#sql<{ id: number }>('SELECT id FROM people').map((p) => String(p.id)));
       state.unseen = state.unseen.filter(([by]) => known.has(by)).map(([by, of]) => [by, of.filter((o) => known.has(o))]);
     }
-    const world = this.#world = game.openWorld(state && { seed, cells, chests, ...state }, seed);
+    let world;
+    try { world = this.#world = game.openWorld(state && { seed, cells, chests, ...state }, seed); } catch (err) { this.#bare = true; throw err; }
+    this.#bare = false;
     this.#clock = setInterval(() => this.#beat(), TICK_MS);
     return { world, game };
   }
@@ -495,10 +500,10 @@ export class World extends DurableObject<Env> {
           // A block that its own builder changes for another stays as old as it is (#putOut).
           else this.#sql('INSERT INTO cells VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (x, y, z) DO UPDATE SET v = excluded.v, who = excluded.who, at = CASE WHEN who = excluded.who AND v > 0 AND excluded.v > 0 THEN at ELSE excluded.at END', x, y, z, v, Number(who), now);
         });
-        for (const [cell, body, who] of chests) {
+        for (const [cell, body, who] of chests) this.#by(this.#agents.get(who)?.payer ?? payers.get(who), () => {
           if (!body) this.#sql('DELETE FROM chests WHERE cell = ?', cell);
           else this.#sql('INSERT OR REPLACE INTO chests VALUES (?, ?, ?)', cell, Number(who), JSON.stringify(body));
-        }
+        });
         // The book holds marks of households. They are written down only while something sees to it that they go (#mark).
         const salted = this.ctx.storage.kv.get('salt') !== undefined;
         this.#sql('UPDATE world SET state = ?', JSON.stringify(state, (k, v: unknown) => (k === 'took' && !salted ? {} : v)));
@@ -572,7 +577,7 @@ export class World extends DurableObject<Env> {
     }
     for (const a of this.#agents.values()) here[a.payer] = 1;
     for (const [p, usd] of Object.entries(this.#owes)) if (usd >= WORTH_A_ROW || !here[p]) { paid[p] = usd; delete this.#owes[p]; }
-    const told = { people, agents: this.#agents.size, ...(this.#crowded && { crowded: true }), alone: byAgents > 0 && Object.keys(this.#sat).every((p) => p.startsWith('agent ')), use, byAgents, seats, paid };
+    const told = { people, agents: this.#agents.size, ...(this.#crowded !== undefined && { crowded: this.#crowded }), alone: byAgents > 0 && Object.keys(this.#sat).every((p) => p.startsWith('agent ')), use, byAgents, seats, paid };
     this.#use = { ms: 0, words: 0, rows: 0, reads: 0, asks: 0 };
     this.#did = {};
     this.#sat = this.#seats('payer', true);

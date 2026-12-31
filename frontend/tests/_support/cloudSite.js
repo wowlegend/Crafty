@@ -15,7 +15,7 @@ export function smallGame() {
       const said = [], bodies = new Set(), here = new Map(), blocks = new Map(kept?.cells.map(([k, v]) => [k, v]) ?? []), rules = makeRules(kept?.cells ?? [], kept?.chests.map(([k, , w]) => [k, w]) ?? [], undefined, { book: kept?.book });
       const others = (key) => [...here.values()].filter((h) => h.key !== key);
       return seen.last = {
-        blocks, rules, here,
+        blocks, rules, here, began: kept,
         people: () => here.size + bodies.size, agents: () => bodies.size, monsters: () => 0, size: () => blocks.size,
         refuses(hello, key) { return !hello.card ? 'version' : this.room(key) ? null : 'full'; },
         body: ({ key }) => { bodies.add(key); return { take: () => ({}), look: () => ({}), idle: () => true, deeds: () => ({ nights: 0, felled: 0, fallen: 0, built: 0, places: 0, found: [] }) }; },

@@ -14,10 +14,10 @@ it('know every door of the server', () => {
   expect(doors.toSorted()).toEqual(DOORS.toSorted());
 });
 
-it('and what is missing from a folder of files does not start the server, and no browser keeps that answer for long', () => {
+it('and what is missing from a folder of files does not start the server, and no browser keeps that answer: a page looks again half a second later', () => {
   const first = JSON.parse(/"run_worker_first": (\[[^\]]*\])/.exec(read('../wrangler.jsonc'))[1]);
   expect(first.toSorted()).toEqual(['/api/*', `${MUSIC}*`, ...FOLDERS.map((f) => `!/${f}/*`)].toSorted());
-  for (const f of FOLDERS) expect(Number(new RegExp(`^/${f}/\\*\\n.*max-age=(\\d+)`, 'm').exec(read('public/_headers'))?.[1] ?? 0), f).toBeLessThanOrEqual(600);
+  for (const f of FOLDERS) expect(Number(new RegExp(`^/${f}/\\*\\n.*max-age=(\\d+)`, 'm').exec(read('public/_headers'))?.[1] ?? 0), f).toBe(0);
 });
 
 it('fit in what Cloudflare takes', () => {

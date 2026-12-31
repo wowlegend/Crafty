@@ -12,7 +12,7 @@ const A_KNOCK = 2e-5;
 const NAMED = 8;
 
 /** What a world used since it last said so, and dollars of it that were `byAgents`; how many seats each household has there; and what each payer used. */
-export interface Told { people: number; agents: number; crowded?: boolean; /** Since then only agents were there. */ alone?: boolean; use: Use; byAgents: number; seats: Record<string, number>; paid: Record<string, number> }
+export interface Told { people: number; agents: number; /** Not there: it has not counted since it woke. */ crowded?: boolean; /** Since then only agents were there. */ alone?: boolean; use: Use; byAgents: number; seats: Record<string, number>; paid: Record<string, number> }
 /** An agent pays by its key's name (cloud/keep.ts passName), everybody else by their net's. */
 const purseOf = (payer: string): Purse => (payer.startsWith('agent ') ? 'agents' : 'worlds');
 
@@ -96,7 +96,7 @@ export class Hall extends DurableObject<Env> {
     let used = this.#count(alone ? 'agents' : 'worlds', Math.max(0, cost(use) - byAgents) + lines, now);
     if (byAgents) this.ctx.storage.kv.put('used', used = count(used, 'agents', byAgents + PRICE.rows, now));
     this.#lines(null, paid);
-    worlds.set(name, { people, at: now, agents, houses: seats, ...(crowded && { crowded }) });
+    worlds.set(name, { people, at: now, agents, houses: seats, ...((crowded ?? worlds.get(name)?.crowded) && { crowded: true }) });
     this.ctx.storage.kv.put('worlds', [...worlds]);
     return { on: spent(used, 'worlds', now) ? false : spent(used, 'agents', now) ? 'people' : true, over: Object.keys(paid).filter((p) => this.#over(purseOf(p), p)) };
   }
