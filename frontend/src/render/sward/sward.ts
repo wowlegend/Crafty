@@ -10,6 +10,7 @@ import { wind } from '../wind.ts';
 import { carriedTrees } from '../trees/carriedTrees.ts';
 import { crowns, TWIG_ROOM } from './crowns.ts';
 import { firstTime } from './firstTime.ts';
+import { lawLook } from '../lawLook.ts';
 import { LEAVES, TREES, TREE_WORDS, TWIGS, TWIGS_SHADER, leafShader } from './leafShaders.ts';
 import { TWIG_WORDS } from './twigs.ts';
 import { BLAST, CARRIED_WENT, HERO, CELL, CHOOSE, FRAME_FLOATS, GRASS, PAST, SIDE, TREAD, WAS, drawShader, expandShader, markShader, type Kind } from './swardShaders.ts';
@@ -134,7 +135,7 @@ export class Sward {
     carriedTrees.went.toArray(data, CARRIED_WENT);
     // what blew and trod then, so that the picture knows how far each blade has gone since
     data.copyWithin(WAS + 4, TREAD, PAST - 4); data[WAS] = this.ready ? data[38] : wind.time; data[WAS + 1] = this.ready ? data[39] : wind.strength;
-    data.set([set.least * Math.max(1, h / 1000), set.reach, wind.time, wind.strength, w, h, set.end, sightline.value.w], 36); whole.set([Math.floor(eye[12] / CELL) - SIDE / 2, Math.floor(eye[14] / CELL) - SIDE / 2, ++this.frame, set.all ? 1 : 0], 44); this.bodies.forEach((q, i) => q.toArray(data, 52 + i * 4)); const { leaf } = skyFrameRef.current; data.set([leaf.r, leaf.g, leaf.b, 0], 48); wind.blasts.forEach((b, i) => data.set(b, BLAST + i * 4)); { const { x, y, z, w: off } = sightline.value; _hero.set(x, y, z).applyMatrix4(camera.matrixWorld).toArray(data, HERO); data[HERO + 3] = off; } device.queue.writeBuffer(kit.frame, 0, data);
+    data.set([set.least * Math.max(1, h / 1000), set.reach, wind.time, wind.strength, w, h, set.end, sightline.value.w], 36); whole.set([Math.floor(eye[12] / CELL) - SIDE / 2, Math.floor(eye[14] / CELL) - SIDE / 2, ++this.frame, set.all ? 1 : 0], 44); this.bodies.forEach((q, i) => q.toArray(data, 52 + i * 4)); const { leaf } = skyFrameRef.current; data.set([leaf.r, leaf.g, leaf.b, lawLook.bloom.value], 48); wind.blasts.forEach((b, i) => data.set(b, BLAST + i * 4)); { const { x, y, z, w: off } = sightline.value; _hero.set(x, y, z).applyMatrix4(camera.matrixWorld).toArray(data, HERO); data[HERO + 3] = off; } device.queue.writeBuffer(kit.frame, 0, data);
     crowns.least = data[36] / data[19];
     if (!this.told) crowns.forget(); this.told = true; crowns.send((at, words, from, n) => device.queue.writeBuffer(kit.twigs, at * 4, words as Uint32Array<ArrayBuffer>, from, n)); const fresh = crowns.count && crowns.fresh(); if (fresh) device.queue.writeBuffer(kit.trees, 0, crowns.data, 0, fresh);
     const watched = this.watched < FIRST; if (watched) { this.watched++; device.pushErrorScope('validation'); }

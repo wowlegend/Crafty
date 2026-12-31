@@ -4,10 +4,10 @@
 import type { Noise } from './worldNoise.ts';
 import { LAW_STEP } from './worldSeed.ts';
 
-export const LAWS = ['none', 'winter', 'moon'] as const;
+export const LAWS = ['none', 'winter', 'moon', 'bloom'] as const;
 export type Law = (typeof LAWS)[number];
 /** How hard the ground pulls under each, of 1: under a moon that has come near one leaps three times as high, and comes down softly. */
-export const PULL: Readonly<Record<Law, number>> = { none: 1, winter: 1, moon: 0.34 };
+export const PULL: Readonly<Record<Law, number>> = { none: 1, winter: 1, moon: 0.34, bloom: 1 };
 
 export const lawOf = (seed: number): Law => LAWS[Math.floor(seed / LAW_STEP)] ?? 'none';
 /** The same land under another law. */
