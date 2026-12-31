@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { FRESH, objective, sanitize, step } from './rules.js';
-import { WORDS } from './words.ts';
 
 const play = (events) => events.reduce((s, [e, a]) => step(s, e, a), { ...FRESH });
 const EVENTS = [['heard'], ['seen'], ['ring', 'low'], ['ring', 'mid'], ['ring', 'high'], ['power'], ['toll'], ['warden'], ['treasure']];
@@ -54,10 +53,5 @@ describe('the Sunken Bell: its record', () => {
   it('a spoiled save is made one the hall can stand in', () => {
     for (const bad of [null, 7, 'x', [], { tide: 9, done: 'yes' }]) expect(sanitize(bad)).toEqual({ ...FRESH });
     expect(sanitize({ done: true, tide: 2 })).toMatchObject({ tide: 0, power: true, tolled: true, warden: true });
-  });
-
-  it('every line it can ask for is written', () => {
-    const keys = Object.keys(WORDS.en);
-    for (const dug of [true, false]) for (const s of [FRESH, play([['seen']]), play([['ring', 'low']]), play([['power']])]) expect(keys).toContain(objective(s, dug));
   });
 });

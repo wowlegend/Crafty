@@ -1,4 +1,4 @@
-// rules.ts — the Upside-Down Tower's story as a record, pure, as missions/bell/rules.js is: every event may come at any time,
+// rules.ts — the Upside-Down Tower's story as a record, pure, as missions/bell/rules.ts is: every event may come at any time,
 // and sets what it proves. A hatch once freed stays free, so no turn of the tower can shut the way back.
 //
 // The record: { heard, seen, turned, library, stone, works, hall, keeper, done, turns, from }. `turned` once the tower has
@@ -6,13 +6,14 @@
 // rails. `turns` counts the turns and `from` is the copy the last one turned: each browser moves its own player by them.
 import { RAIL, type Copy } from './plan.ts';
 import type { Line } from '../../i18n/i18n.ts';
+import { readable, set, unset, whole } from '../record.ts';
 
 const FLAGS = ['heard', 'seen', 'turned', 'library', 'works', 'hall', 'keeper', 'done'] as const;
 type Flag = typeof FLAGS[number];
 export type TowerStory = Readonly<Record<Flag, boolean> & { stone: { readonly ix: number; readonly iz: number }; turns: number; from: Copy }>;
 
 export const FRESH: TowerStory = Object.freeze({
-  ...Object.fromEntries(FLAGS.map((f) => [f, false])) as Record<Flag, false>,
+  ...unset(FLAGS),
   stone: Object.freeze({ ix: 0, iz: 0 }), turns: 0, from: 'up',
 });
 
@@ -23,13 +24,13 @@ export const stoneHome = (s: TowerStory) => s.stone.ix === RAIL.steps && s.stone
 
 /** A story from a save or a friend: anything may stand in it. */
 export function sanitize(raw: { readonly [K in keyof TowerStory]?: unknown } | null | undefined): TowerStory {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ...FRESH };
+  if (!readable(raw)) return { ...FRESH };
   const s = {} as { -readonly [K in keyof TowerStory]: TowerStory[K] };
   for (const f of FLAGS) s[f] = raw[f] === true;
   const stone = (raw.stone ?? {}) as { ix?: unknown; iz?: unknown };
   const ix = placeOn(stone.ix), iz = placeOn(stone.iz);
   s.stone = onRails(ix, iz) ? { ix, iz } : { ix, iz: 0 };
-  s.turns = Number.isInteger(raw.turns) && (raw.turns as number) > 0 ? raw.turns as number : 0;
+  s.turns = whole(raw.turns, Number.MAX_SAFE_INTEGER);
   s.from = raw.from === 'down' ? 'down' : 'up';
   if (s.done) s.keeper = true;
   if (s.keeper) { s.works = true; s.hall = true; }
@@ -38,8 +39,6 @@ export function sanitize(raw: { readonly [K in keyof TowerStory]?: unknown } | n
   if (s.turned) s.seen = true;
   return s;
 }
-
-const set = (s: TowerStory, flag: Flag): TowerStory => (s[flag] ? s : { ...s, [flag]: true });
 
 /** `push` is +1 or -1 along the rail of the copy the pusher stands in: { copy, by }. */
 export function step(s: TowerStory, event: string, arg?: unknown): TowerStory {

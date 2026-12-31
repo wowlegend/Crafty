@@ -4,38 +4,17 @@ import { BODY_OVER_FEET_M } from '../combat/swingOrigin.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Point } from '../types/place.ts';
-import { capOf, type Cap } from '../world/caps.ts';
-import { CHUNK_SIZE } from '../world/chunkLayout.ts';
-import { loadedTrees } from '../world/loadedTrees.ts';
-import { TREE_KIND, TREE_STRIDE } from '../world/treeKinds.ts';
+import { capsNear, type StandingCap } from '../world/capsNear.ts';
 
 /** m/s off a low one and off a tall one, the most of all, and how much of a fall comes back. */
 const LOW = 20, TALL = 24, MOST = 30, BACK = 0.95;
 /** So far under a tall one's skin the soles may have come, metres. A runner's foot meets the rim of a low one at any height. */
 const INTO_M = 0.7;
 
-interface Spring extends Cap, Point { up: number }
-let near: Spring[] = [], from = '', version = -1;
-/** The caps of the chunks round (x, z), read again when the player or the trees have moved on. */
-function around(x: number, z: number) {
-  const cx = Math.floor(x / CHUNK_SIZE), cz = Math.floor(z / CHUNK_SIZE), key = `${cx}_${cz}`;
-  if (key === from && version === loadedTrees.version) return near;
-  from = key; version = loadedTrees.version; near = [];
-  for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
-    const trees = loadedTrees.chunks.get(`${cx + dx}_${cz + dz}`);
-    if (trees) near.push(...springsOf(trees));
-  }
-  return near;
-}
-/** The caps among a chunk's trees. */
-export function springsOf(trees: Float32Array): Spring[] {
-  const out: Spring[] = [];
-  for (let i = 0; i < trees.length; i += TREE_STRIDE) {
-    const kind = trees[i + 3] === TREE_KIND.bigcap ? 'bigcap' : trees[i + 3] === TREE_KIND.stool ? 'stool' : null;
-    if (kind) out.push({ x: trees[i]!, y: trees[i + 1]!, z: trees[i + 2]!, up: kind === 'stool' ? LOW : TALL, ...capOf(kind, trees[i + 4]!) });
-  }
-  return out;
-}
+interface Spring extends StandingCap { up: number }
+/** How hard each throws. */
+export const springOf = (c: StandingCap): Spring => ({ ...c, up: c.kind === 'stool' ? LOW : TALL });
+let near: Spring[] = [], from: readonly StandingCap[] = near;
 /** How fast a body whose soles are at `feet` and that falls at `vy` is thrown up by one of `caps`, m/s, or 0. `dt` is the frame's: a slow one falls far in it. */
 export function thrownBy(caps: readonly Spring[], feet: Readonly<Point>, vy: number, dt: number): number {
   if (vy > 1) return 0;
@@ -51,10 +30,11 @@ export function thrownBy(caps: readonly Spring[], feet: Readonly<Point>, vy: num
 const feet = { x: 0, y: 0, z: 0 };
 /** This frame's throw for the player, whose body's middle is at `pos`, m/s, or 0; heard and seen. */
 export function sprung(pos: Readonly<Point>, vy: number, dt: number): number {
-  const caps = around(pos.x, pos.z);
+  const caps = capsNear(pos.x, pos.z);
   if (!caps.length) return 0;
+  if (caps !== from) { from = caps; near = caps.map(springOf); }
   feet.x = pos.x; feet.y = pos.y - BODY_OVER_FEET_M; feet.z = pos.z;
-  const up = thrownBy(caps, feet, vy, dt);
+  const up = thrownBy(near, feet, vy, dt);
   if (up) {
     useGameStore.getState().playSpatialSound?.('capSpring', [feet.x, feet.y, feet.z], 1.25 - (up - LOW) * 0.025, 30);
     GameMethods.spawnLootPop?.({ x: feet.x, y: feet.y, z: feet.z }, '#FFE7B0');

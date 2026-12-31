@@ -22,7 +22,7 @@ export const FLY = Object.freeze({ from: 900, to: 2500 });
 const HEAR_M = 15, AIM_M = 4, AGAIN_MS = 24000;
 
 /** Whether a cast from `from` along `dir` is said to his face. */
-export const saidTo = (s: Statue, from: Point, dir: Point) => aimedAt({ ...fromStatue(s, FACE), y: s.y + FACE.up }, from, dir, HEAR_M + 12, AIM_M);
+const saidTo = (s: Statue, from: Point, dir: Point) => aimedAt({ ...fromStatue(s, FACE), y: s.y + FACE.up }, from, dir, HEAR_M + 12, AIM_M);
 
 export function makeKing({ found, ask, last, away, sees, say, sound, once, later }: Shared) {
   let spoke = -1e9, saying = ''; // when he last asked this player, and what

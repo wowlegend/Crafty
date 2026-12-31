@@ -79,12 +79,12 @@ function cast(now: Now, o: Readonly<Point>, d: Readonly<Point>, reach: number) {
 }
 
 /** Where a hook thrown along the gaze would bite, or null: the first of hook.ts AIM_RINGS that meets anything in reach. */
-export function aimHook(now: Now, rings = AIM_RINGS): Bite | null {
+function aimHook(now: Now): Bite | null {
   const eye = now.camera.position;
   now.camera.getWorldDirection(_dir);
   _right.set(1, 0, 0).applyQuaternion(now.camera.quaternion);
   _up.set(0, 1, 0).applyQuaternion(now.camera.quaternion);
-  for (const [r, u] of rings) {
+  for (const [r, u] of AIM_RINGS) {
     _aim.copy(_dir).addScaledVector(_right, r).addScaledVector(_up, u).normalize();
     const hit = cast(now, eye, _aim, HOOK.reach);
     if (!hit || hit.timeOfImpact < HOOK_NEAR_M) continue;
@@ -281,6 +281,9 @@ export function travelPlayer(tr: Travel, now: Now): Readonly<Trip> | null {
     const air = borne(tr, now, press);
     if (air) { hookCue.on = false; tr.pressed = tr.hookPressed = false; return air; }
   }
+  // The pup leaps off a mushroom too, with whoever is on its back.
+  const bounds = riding() && !reshaped() && now.live && !tr.mode ? sprung(pos, now.vy, now.dt) : 0;
+  if (bounds) { tr.pressed = tr.hookPressed = false; borneBy.x = now.vx; borneBy.y = bounds; borneBy.z = now.vz; return THROWN; }
   cueHook(tr, now, hook && own);
   if (!tr.mode && !tr.guard && !tr.next && !(kite && tr.pressed) && !(hook && thrown) && !anyHolds() && !tossDue()) { tr.pressed = tr.hookPressed = false; return null; }
   now_ = now;

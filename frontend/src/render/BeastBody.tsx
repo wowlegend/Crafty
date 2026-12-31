@@ -13,11 +13,10 @@ import { drawAs } from './characterInstance.js';
 import { wantPictures } from './nearPictures.ts';
 import { makeSprings, stepSprings } from './springBones.js';
 import { BodyGlowMaterial, MobRealMaterial } from './MobRealMaterial.jsx';
-import { skyLevel } from './skyLight.js';
 import { worldDelta, worldNow } from '../game/worldClock.js';
 
 // Over the bloom's threshold; the sky's share of its light; and enough light of its own, in its own colours, for the night.
-const GLOW = 1.25, SKY = 0.5, LIT_BY_ITSELF = 0.10;
+const GLOW = 1.25, LIT_BY_ITSELF = 0.10;
 const RATES = { fade: 6, take: 22, give: 9 };
 const DETAIL_M = 20;
 const _at = new THREE.Vector3();
@@ -98,7 +97,6 @@ function Body({ gltf, motion, element, read, seen, own, legend }: { gltf: GLTF; 
     if (!it.far && it.springs.length) { it.layers.root.updateWorldMatrix(true, false); stepSprings(it.springs, dt); }
     if (body.current) {
       const m = body.current.material as Rimmed;
-      m.envMapIntensity = Math.max(0.3, skyLevel.value) * SKY;
       m.userData.rim.uFlash.value = now.flash;
     }
     if (glow.current) {

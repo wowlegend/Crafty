@@ -11,7 +11,9 @@ import type { Triple } from '../../types/place.ts';
 
 const WATER = 9;
 /** A lantern's light on the walls, and that of the fire on a buried hall's altar. */
-const LANTERN: Triple = [1, 0.5, 0.17], LANTERN_M = 11, HALL: Triple = [0.95, 0.42, 0.13], HALL_M = 13;
+/** How far a lantern shines, metres. */
+export const LANTERN_M = 11;
+const LANTERN: Triple = [1, 0.5, 0.17], HALL: Triple = [0.95, 0.42, 0.13], HALL_M = 13;
 
 /** What the light needs of a chunk or of one beside it. */
 export interface LitChunk {

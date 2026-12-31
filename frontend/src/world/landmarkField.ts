@@ -3,6 +3,7 @@
 //  - the great one of each GREAT_CELL square (the one standing highest), a relit shrine and the Blight Heart's lair carry to FAR_REACH;
 //  - every other one carries to NEAR_REACH, still well past the loaded chunks.
 // Each fades over the last stretch of its reach (`fade` 1 to 0).
+import { CHUNK_SIZE } from './chunkLayout.ts';
 import { landmarkAt, type Landmark } from './shrines.ts';
 import { greater, isLandmarkChunk } from './landmarks.ts';
 import { CARVED } from './worldSeed.ts';
@@ -14,7 +15,6 @@ import { landmarkKind, landmarkYaw, siteHash, placedLandmarks, BONES_M, LOFTS_M,
 
 export { GREAT_CELL };
 
-const CHUNK = 16;
 const LAIR = blightHeartSite();
 export const NEAR_REACH = 360;
 export const NEAR_FADE = 60;
@@ -60,7 +60,7 @@ function reachFade(dist: number, reach: number, band: number) {
 
 /** What a great ruin close to home is: the nearest of all the knight, the next the hill in the air (landmarkDesigns.ts WATCH_M, LOFTS_M). */
 function nearHome(site: Landmark) {
-  const off = Math.hypot(site.worldX, site.worldZ), n = Math.ceil(off / (CHUNK * GREAT_CELL));
+  const off = Math.hypot(site.worldX, site.worldZ), n = Math.ceil(off / (CHUNK_SIZE * GREAT_CELL));
   if (off >= LOFTS_M) return null;
   let nearest = Infinity, nearer = 0;
   for (let gz = -n; gz < n; gz++) for (let gx = -n; gx < n; gx++) {
@@ -108,7 +108,7 @@ function shrineBeside(site: Landmark) {
   return null;
 }
 
-const greatCells = (at: number) => Math.floor(at / (CHUNK * GREAT_CELL)), GREAT_REACH = Math.ceil(FAR_REACH / (CHUNK * GREAT_CELL));
+const greatCells = (at: number) => Math.floor(at / (CHUNK_SIZE * GREAT_CELL)), GREAT_REACH = Math.ceil(FAR_REACH / (CHUNK_SIZE * GREAT_CELL));
 /** Whether every great landmark in sight of (px, pz) is found. A call looks for `ms` at most: all of them at once are half a second. */
 export function greatOnesFound(px: number, pz: number, ms: number, now = () => performance.now()) {
   const until = now() + ms, seed = getClimateSeed(), pgx = greatCells(px), pgz = greatCells(pz);
@@ -152,8 +152,8 @@ export function landmarksInSight(px: number, pz: number, lit: readonly string[] 
     const site = m ? landmarkAt(Number(m[1]), Number(m[2])) : null;
     if (site) add(site, true);
   }
-  const pcx = Math.floor(px / CHUNK), pcz = Math.floor(pz / CHUNK);
-  const r = Math.ceil(NEAR_REACH / CHUNK) + 1;
+  const pcx = Math.floor(px / CHUNK_SIZE), pcz = Math.floor(pz / CHUNK_SIZE);
+  const r = Math.ceil(NEAR_REACH / CHUNK_SIZE) + 1;
   for (let cz = pcz - r; cz <= pcz + r; cz++) {
     for (let cx = pcx - r; cx <= pcx + r; cx++) {
       if (!isLandmarkChunk(cx, cz)) continue;

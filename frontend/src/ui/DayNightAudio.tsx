@@ -4,12 +4,8 @@ import { EVENTS, on } from '../game/eventBus.ts';
 import { isBloodNight } from '../game/bloodMoon.ts';
 import { useGameStore } from '../store/useGameStore';
 
-/**
- * DayNightAudio — the one-shot audio for the day/night crossings: the siege horn at nightfall (a blood moon has a
- * horn of its own) and the dawn chime at dawn.
- * Both ride the bus events the clock emits on a real crossing (store setGameTime), never the isDay edge, which a load
- * into night also flips: a load must not sound the horn (W3-A N5). Renders nothing.
- */
+/** The horn at nightfall, a blood moon's own among them, and the chime at dawn: on the clock's own word that the hour has passed, since `isDay` also
+ *  turns as a world is loaded into the night. */
 export default function DayNightAudio() {
   const { playSiegeHorn, playBloodHorn, playDawnChime } = useGameSounds();
 

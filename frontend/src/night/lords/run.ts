@@ -35,7 +35,7 @@ import { SIGNS } from './signs.ts';
 export interface LordDoor {
   /** What a blow on `e` comes to: a lord's by its natures; any other's as it was, and counted. */
   takes(e: Mob, damage: number, type: DamageKind, source: DamageSource, seeps: boolean): number;
-  /** The clock waits: a lord stands, and the night is all but over. */
+  /** The clock waits: a lord stands and is fought, and the night is all but over. */
   holdsDawn(): boolean;
   /** The light on a lord's edge says what it is. */
   edge(e: Mob | Ally, look: MobLook): void;
@@ -49,6 +49,8 @@ export const giftOf = (n: Nature) => GIFT_OF[n];
 
 /** How far into the night, in shares of it, a lord waits for the waves no longer, and where the clock waits for it. */
 const HURRIES_AT = 0.68, HOLDS_AT = 0.965;
+/** Nobody has struck it for this long, ms of the world's clock: whoever hides from it, or cannot come to it, has their dawn, and it goes unbeaten. */
+export const WAITS_MS = 75000;
 /** Dark lamps stand this far from where it came up, and take this many light blows. */
 const LAMP = Object.freeze({ out: 7.5, blows: 2.6, most: 3 });
 /** Whoever was this near while it stood has fought it; and whoever was this near as it fell is paid. */
@@ -80,7 +82,7 @@ export function installLords(): NightLord {
   let door: Parameters<NightLord['bind']>[0] | null = null;
   let known = lastNight(book()), seen = 0, dusk = 0;
   const fought = new Set<number>(), halves = new Map<number, number>(), lamped = new Set<number>(), entered = new Set<number>();
-  let lampsLeft = 0, sipped = 0, beats = 0, loss: { how: 'fell' | 'fire'; name: readonly [number, number]; back: boolean } | null = null;
+  let lampsLeft = 0, sipped = 0, beats = 0, struckAt = -Infinity, life = 0, loss: { how: 'fell' | 'fire' | 'left'; name: readonly [number, number]; back: boolean } | null = null;
   const lastAt = { x: 0, z: 0 };
   const add = (k: Lean, n: number) => { count[k] = (count[k] ?? 0) + n; counted = true; };
   const tally = () => { const out: Partial<Record<Lean, number>> = { ...book().tally }; for (const [k, n] of Object.entries(count)) out[k as Lean] = (out[k as Lean] ?? 0) + n!; return out; };
@@ -99,7 +101,7 @@ export function installLords(): NightLord {
 
   GameMethods.lords = {
     takes(e, damage, type, source, seeps) {
-      if (isLord(e)) return strikes(e, damage, type, source, seeps, worldNow());
+      if (isLord(e)) { if (source !== 'ally') struckAt = worldNow(); return strikes(e, damage, type, source, seeps, worldNow()); }
       if (e.missionLamp || !isHostile(e)) return damage;
       if (source === 'ally') { add('friend', Math.min(damage, e.maxHealth) / Math.max(1, playerBlow(get()))); return damage; }
       if (!isPlayerSource(source)) return damage;
@@ -109,7 +111,7 @@ export function installLords(): NightLord {
     },
     holdsDawn() {
       const s = get();
-      return !s.isDay && !s.dawnRush && !!s.siege && !s.siege.broken && nightShare(s) > HOLDS_AT && lordsUp().length > 0;
+      return !s.isDay && !s.dawnRush && !!s.siege && !s.siege.broken && nightShare(s) > HOLDS_AT && worldNow() - struckAt < WAITS_MS && lordsUp().length > 0;
     },
     edge(e, look) {
       const n = naturesOf(e)[0];
@@ -207,6 +209,10 @@ export function installLords(): NightLord {
         onAdd: (m) => { halves.set(e.id, n); halves.set(m.id, 0); entered.add(m.id); door?.adopt(m); m.staggerUntil = worldNow() + 700; } });
     }
     if (!first) { flameWas = s.hearthFlame ?? 1; return; }
+    // A blow of anybody's, on whichever page it was struck.
+    const left = up.reduce((n, e) => n + e.health, 0);
+    if (left < life) struckAt = worldNow();
+    life = left;
     let sips = 0;
     for (const e of up) sips += Number(e.missionSips) || 0;
     if (sips > sipped) { sipped = sips; if (s.hearthLit !== false) store.setState({ hearthFlame: Math.max(0, Math.round(((s.hearthFlame ?? 1) - 0.25) * 4) / 4) }); }
@@ -251,10 +257,10 @@ export function installLords(): NightLord {
     known = night;
     // It was here and is gone, and has no stone: it won.
     if (moment.lord && !moment.end && !up.length && book(s).coming && (book(s).coming!.night > moment.lord.night) && performance.now() - moment.at > 1500) {
-      const back = book(s).coming!;
+      const back = book(s).coming!, left = back.beat === moment.lord.beat; // it was never fought out
       Object.assign(moment, { end: 'lost', endAt: performance.now() });
       s.playSpatialSound?.('lordLaughs', [lastAt.x, HEARTH_Y + 2, lastAt.z], 1, 200);
-      loss = { how: back.how ?? 'fell', name: moment.lord.name, back: back.beat > 0 };
+      loss = { how: left ? 'left' : back.how ?? 'fell', name: moment.lord.name, back: left || back.beat > 0 };
     }
     if (loss && s.isDay && s.isAlive !== false) {
       const { how, name, back } = loss;
@@ -291,7 +297,7 @@ export function installLords(): NightLord {
     },
     stand(mob, night, might) {
       const lord = book().coming!, { health, damage } = strengthOf(lord, might);
-      forgetFight(); halves.clear(); lamped.clear(); fought.clear(); sipped = 0; flameWas = get().hearthFlame ?? 1;
+      forgetFight(); halves.clear(); lamped.clear(); fought.clear(); sipped = 0; flameWas = get().hearthFlame ?? 1; struckAt = worldNow(); life = 0;
       mob.health = mob.maxHealth = health;
       mob.damage = damage;
       mob.missionFull = health;

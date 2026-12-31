@@ -25,31 +25,18 @@ export function advance(now: number, unfrozen: number, paused: boolean, pace: nu
   playMs = (playPausedAt ?? now) - playPausedTotal;
 }
 
-/**
- * The WORLD clock, ms, in performance.now()'s units: it does not advance through a hitstop (QUEUE R2.7). The AI
- * worker's timers (windup, brace, charge, recovery), the windup telegraph and the dragon's attack timers read it,
- * so a freeze HOLDS them rather than spending them — a windup begun before your hit no longer expires inside
- * the freeze and strikes the frame it ends. Before the first tick it is the wall clock.
- */
+/** The WORLD's clock, ms, on performance.now's scale. A pause and a hitstop hold it, and so every windup, burn and cooldown of the world with it. */
 export function worldNow() {
   return worldMs === null ? performance.now() : worldMs;
 }
 
-/**
- * The PLAY clock, ms, in performance.now()'s units: a pause holds it, a hitstop does not. The Aspect verbs read it (the
- * roar's charge and form, the snare and fuse channels, their cooldowns): a pause must hold the form
- * the player left, but a hitstop freezes the world the hands act on, not the hands, so a roar held through a perfect
- * dodge's freeze or the dragon's tell still commits. Before the first tick it is the wall clock.
- */
+/** The PLAY clock, ms, on performance.now's scale: a pause holds it, a hitstop does not. The hero's own hands go by it, so that a roar held through a
+ *  freeze still comes. */
 export function playNow() {
   return playMs === null ? performance.now() : playMs;
 }
 
-/**
- * A world-simulating useFrame's delta: 0 through a hitstop freeze or a pause, the frame's step otherwise. The step is
- * the frame's delta capped at MAX_FRAME_STEP_SEC (game/frameStep.js), the same cap realDelta applies, so a long frame
- * advances the world and the player by the same time.
- */
+/** A frame's step for what the world does: none while it is held. */
 export function worldDelta(delta: number) {
   return frameStep(delta) * scale;
 }
@@ -64,12 +51,8 @@ export function isWorldPaused() {
   return pausedAt !== null;
 }
 
-/**
- * A useFrame that runs on REAL time on purpose — the player controller (it applies the freeze to its own
- * motion), the sky's mood lerp, the weather, the physics debris. It does not freeze: the name is the decision, made
- * where it is reviewed. It is capped like worldDelta (game/frameStep.js): the player walking a whole stalled frame
- * while every pursuer walked only the cap is how a fight was out-walked.
- */
+/** A frame's step for what does not freeze with the world: the player, the sky, loose debris. Both are capped alike (game/frameStep.ts), or a player
+ *  would outrun a fight by stalling. */
 export function realDelta(delta: number) {
   return frameStep(delta);
 }

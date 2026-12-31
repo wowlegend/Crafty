@@ -13,8 +13,9 @@ import { packedTakes } from './takes.ts';
 import { createFightMixer, type Desk, type FightMixer, type Grains, type Playing } from './fightMixer.ts';
 import {
   burstSound, contactSound, dodgeSound, effortSound, fallSound, finishSound, gatherSound, huskSound, hurtSound, slashSound, staggerSound, swingSound, tellSound, wallSound,
-  type BlowKind, type Burst, type Force, type Grain, type Lit, type Material, type Result, type Voice, type Weapon, type Weight,
+  type Burst, type Grain, type Lit, type Voice, type Weapon, type Weight,
 } from './fightSound.ts';
+import type { Answer, BlowKind, Force, Material } from '../fight/types.ts';
 import type { Triple } from '../types/place.ts';
 
 const KIND: Readonly<Record<Weapon, BlowKind>> = { sword: 'edge', knives: 'edge', great: 'edge', axe: 'edge', spear: 'point', hammer: 'blunt', fists: 'blunt' };
@@ -29,7 +30,7 @@ type At = Triple | null;
 export function createHearFight(mixer: FightMixer, clock: { readonly currentTime: number }) {
   // The swing in the player's own hand: what the next blow is struck with, and the air that stops on whom it meets.
   let own: { weapon: Weapon; weight: Weight; air: Playing } | null = null;
-  const contact = (blow: { kind: BlowKind; force: Force }, material: Material, result: Result, at: At, size = 1, lit: Lit | null = null) => {
+  const contact = (blow: { kind: BlowKind; force: Force }, material: Material, result: Answer, at: At, size = 1, lit: Lit | null = null) => {
     // A swing and a blow that began together have had no air yet: it goes on, well under the hit.
     own?.air.hush(12, clock.currentTime - own.air.since > 0.06 ? 0 : 0.3);
     mixer.play(contactSound(blow, material, result, size, lit), at, { blow: true });

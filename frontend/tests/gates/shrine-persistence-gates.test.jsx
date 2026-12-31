@@ -18,22 +18,8 @@ import { setNetRole } from '../../src/net/role.js';
 // A new world draws its own land; here it draws the first world's, whose shrine the player stands at.
 vi.mock('../../src/world/worldMint.ts', async (real) => { const { FIRST_WORLD_SEED } = await import('../../src/world/worldSeed.js'); return { ...await real(), mintWorldSeed: () => FIRST_WORLD_SEED }; });
 
-/**
- * A WORLD REMEMBERS ITS SHRINES (deep audit 2026-10-30, lane L3; AUDIT:debt:shrine-facts-session-scoped, the persistence
- * half).
- *
- * Which frontier shrines the player has reached, and which shrine chests they have opened, lived in two hook refs and
- * one session flag. So every reload re-armed every shrine's reward chest, and a shrine reached before Pilgrimage was offered never
- * counted for it (persisting the set alone would make that permanent: the quest must be credited from the set).
- *
- * Each page runs the real quest and chest hooks over the real store; a reload is the
- * real boot (game/worldBoot.js) from the real localStorage index into a fresh store, with the hooks mounted after it, as
- * startGame does. The player stands at a real shrine (world/shrines.js, the live hash). Presence first: on a first
- * visit the chest spawns, so an absence after the reload is the record, not a dead poll.
- *
- * Mutation-Proof: via scripts/dev/mutate.sh on src/QuestSystem.jsx, src/store/useGameStore.jsx, src/game/saveSchema.js
- * and the tracker, receipts in the commit.
- */
+/** A world remembers the shrines the player reached and the shrine chests they opened. Each page runs the real quest and chest hooks over
+ *  the real store, and a reload is the real boot from the real localStorage. */
 
 const shrine = nearestShrine(0, 0);
 const KEY = `${shrine.cx}_${shrine.cz}`;

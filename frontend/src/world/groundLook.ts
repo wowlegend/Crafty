@@ -87,6 +87,11 @@ const read = (uv: N, dx: N, dy: N, layer: N) => {
   const c = colours.sample(uv).depth(int(layer)).grad(dx, dy).toVar(), d = details.sample(uv).depth(int(layer)).grad(dx, dy).toVar();
   return { c, d };
 };
+/** A layer's colour over its mean, and its lean, at `uv` metres along any plane, whose own changes from one point of the screen to the next are `dx` and `dy`. */
+export const layerAt = (uv: N, dx: N, dy: N, layer: N): { rel: N; lean: N } => {
+  const k = TILE.element(int(layer)), { c, d } = read(uv.mul(k), dx.mul(k), dy.mul(k), layer);
+  return { rel: mix(vec3(1), c.rgb.mul(4), laid), lean: vec2(d.x.mul(2).sub(1), d.y.mul(-2).add(1)).mul(BUMP.element(int(layer))).mul(laid) };
+};
 // The large copy's turn, and how much larger it is.
 const COS = Math.cos(0.62), SIN = Math.sin(0.62), LARGE = 1 / 4.3;
 /** The finest copy of rock, of `turn`. */

@@ -1,5 +1,6 @@
 // carp.ts: the dragon's gate. The old story says that a carp which leaps a waterfall to its top becomes a dragon. At the foot of every fall
-// (world/torrents.ts) gold carp leap and fall back, all day long; whoever swims in among them is taken up with them, and at the top the story is true.
+// (world/torrents.ts) gold carp leap and fall back, all day long; whoever swims in among them is taken up with them, and at the top the story is true. They leap at the
+// water that falls from the Isleback too, while it hangs over the square, and whoever goes up with those stands on its back (isleGate.ts, isle.ts).
 import { GameMethods } from '../../GameMethods.ts';
 import { me } from '../../net/players.ts';
 import { loadDragonModel } from '../../dragon/model.ts';
@@ -10,7 +11,9 @@ import { worldNow } from '../../game/worldClock.ts';
 import type { Point } from '../../types/place.ts';
 import { falls } from '../../world/torrents.ts';
 import { behind, borneUp, enters, gateOf, type Gate } from './carpWay.ts';
+import { followIsle, isleGate } from './isleGate.ts';
 import type { Shared } from './kind.ts';
+import { settled } from '../../game/road.ts';
 
 /** How far off the carp are drawn, metres; how near a fall somebody is told that something gold leaps there, and what it asks. */
 export const CARP_SEEN_M = 420;
@@ -36,9 +39,10 @@ export function makeCarp({ say, sound, once, away, later }: Shared) {
   }
   const known = new Map<string, Gate | null>(), by: Point = { x: 0, y: 0, z: 0 }, paid = new Set<string>();
   const leave = () => { if (!leap) return; leap = null; rested = down = clock(); };
-  function top({ key }: Gate) {
+  function top({ key, goes }: Gate) {
     const p = me();
     leap = null; rested = down = clock();
+    if (goes) return; // they stand on its back, and that is the whole of it
     GameMethods.powers?.wake('dragon', DRAGON_MS);
     sound('roar', p, 0.8, 90);
     say('secret.carp.fly');
@@ -57,7 +61,7 @@ export function makeCarp({ say, sound, once, away, later }: Shared) {
   }
   return {
     /** The falls in sight with their carp: a new list when one comes or goes. */
-    near: () => near,
+    near() { isleGate(); return near; },
     /** The one being leapt, and how long ago the leap began, seconds; or null. */
     leaping: () => leap && { g: leap.g, t: clock() - leap.since },
     /** Four times a second. */
@@ -65,7 +69,7 @@ export function makeCarp({ say, sound, once, away, later }: Shared) {
       const p = me(), st = useGameStore.getState();
       for (const key of known.keys()) if (!falls.has(key)) known.delete(key);
       for (const [key, fall] of falls) if (!known.has(key)) known.set(key, gateOf(key, fall));
-      const next = [...known.values()].filter((g): g is Gate => !!g && away(p, g.foot) < CARP_SEEN_M);
+      const over = settled(st) ? isleGate() : null, next = [over, ...known.values()].filter((g): g is Gate => !!g && away(p, g.foot) < CARP_SEEN_M);
       if (next.length !== near.length || next.some((g, i) => g !== near[i])) near = next;
       if (leap) {
         const n = Math.floor(((clock() - leap.since) / leap.g.secs) * NOTES.length);
@@ -75,8 +79,8 @@ export function makeCarp({ say, sound, once, away, later }: Shared) {
       if (st.isAlive === false) return;
       for (const g of near) {
         const d = away(p, g.foot);
-        if (d < TOLD_M && once(`${g.key} gate`)) { say('secret.carp.seen'); void loadDragonModel(); }
-        if (d < HINT_M && once('gate foot')) say('secret.carp.hint');
+        if (d < TOLD_M && !g.goes && once(`${g.key} gate`)) { say('secret.carp.seen'); void loadDragonModel(); }
+        if (d < HINT_M && !g.goes && once('gate foot')) say('secret.carp.hint');
         if (!enters(g, p) || clock() - rested < RESTS_S || GameMethods.powers?.body()) continue;
         if (riding()) dismount();
         leap = { g, since: clock(), note: -1 };
@@ -88,6 +92,7 @@ export function makeCarp({ say, sound, once, away, later }: Shared) {
     carry(p: Readonly<Point>) {
       if (!leap) return null;
       const t = clock() - leap.since;
+      if (leap.g.goes) followIsle();
       if (t >= leap.g.secs) { top(leap.g); return null; }
       if (t > 1.5 && behind(leap.g, t, p) > LOST_M) { leave(); return null; } // held up by something, or set down elsewhere
       facesOut(leap.g, t);

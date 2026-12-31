@@ -21,6 +21,8 @@ import { makeVeil } from './turn.ts';
 import {
   COPIES, DOOR_Z, DOWN_H, FRONT, GATE, GLASSES, GREAT_GLASS, HATCHES, PLATE, ROOMS, TOP_N, TREASURE, roomAt, type Copy, type RoomName,
 } from './plan.ts';
+import { metresTo } from '../away.ts';
+import { wrapAngle } from '../../utils/maths.ts';
 
 interface RunProps { run: TowerRun }
 type Request = { intensity: number };
@@ -31,11 +33,6 @@ const POSE: Record<Copy, { y: number; roll: number }> = { up: { y: TOP_N, roll: 
 /** Where the outside is drawn from, where the rooms are built from, and from where on they are given back: no spot between the last two does both by turns. */
 const FAR_M = 720, BUILD_M = 300, LEAVE_M = 400;
 
-/** How far this browser's player is from the tower, metres, on the ground plane. */
-const away = (run: TowerRun) => {
-  const s = run.site(), p = useGameStore.getState().playerPosition as { x: number; z: number } | null;
-  return s && p ? Math.hypot(p.x - s.x, p.z - s.z) : Infinity;
-};
 
 /** The tower from outside, wherever the player is; and the rest of it built piece by piece as they come near. */
 export function TowerFar({ run }: RunProps) {
@@ -43,7 +40,7 @@ export function TowerFar({ run }: RunProps) {
   const [outside, setOutside] = useState<THREE.Group | null>(() => models().outside ?? null);
   const group = useRef<THREE.Group>(null), wait = useRef(0);
   useFrame(() => {
-    const d = away(run);
+    const d = metresTo(run.site());
     if (group.current) {
       // From inside only the attic's hole and the open front door look out.
       const m = d < 40 ? run.mine() : null, room = m && roomAt(m.at);
@@ -134,7 +131,7 @@ function useTortoise(run: TowerRun) {
     const moved = s.over ? 0 : Math.hypot(dx, dz);
     s.gait += moved;
     s.speed += ((dt > 0 ? moved / dt : 0) - s.speed) * Math.min(1, dt * 8);
-    s.yaw += Math.atan2(Math.sin(e.rotation - s.yaw), Math.cos(e.rotation - s.yaw)) * Math.min(1, dt * 6);
+    s.yaw += wrapAngle(e.rotation - s.yaw) * Math.min(1, dt * 6);
     s.asleep = toward(s.asleep, e.missionAsleep ? 1 : 0, dt * 0.9);
     const until = e.windupUntil ?? 0;
     if (until > t) { s.windup = Math.min(1, 1 - (until - t) / (e.windupMs || WINDUP_MS)); s.strike = 0; } else if (s.windup > 0) {
@@ -143,7 +140,7 @@ function useTortoise(run: TowerRun) {
     } else s.strike = toward(s.strike, 0, dt * 5);
     s.dead = toward(s.dead, e.dyingUntil ? 1 : 0, dt * 1.4);
     const fall = Math.max(0, (t - s.fellAt - 120) / 1000), up = s.over && !s.landed ? Math.max(0, HUNG_M - 13 * fall * fall) : 0;
-    if (!s.landed && up === 0) { s.landed = true; store.playSpatialSound?.('stoneLand', [s.x, e.position.y, s.z], 0.8, 60); store.triggerCameraShake?.(1.8); }
+    if (!s.landed && up === 0) { s.landed = true; store.playSpatialSound?.('stoneLand', [s.x, e.position.y, s.z], 0.8, 60); store.triggerCameraShake(1.8); }
     model.group.position.set(s.x, e.position.y - 0.5 + up, s.z);
     model.group.rotation.y = s.yaw;
     model.shade.position.set(s.x, e.position.y - 0.5, s.z);

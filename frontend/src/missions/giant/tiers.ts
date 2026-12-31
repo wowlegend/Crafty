@@ -13,7 +13,7 @@ export type Trick = 'double' | 'spitfast' | 'beam' | 'spin' | 'storm';
 export const TRICKS: readonly Trick[] = ['double', 'spitfast', 'beam', 'spin', 'storm'];
 
 export interface Reward { xp: number; coins: number; items: ReadonlyArray<readonly [item: ItemName, n: number]> }
-export interface GiantTier {
+interface GiantTier {
   tier: number;
   /** Its name, a key of tierWords.ts and what fills it. */
   name: { key: Line; vars?: { roman: string; n: number } };
@@ -47,7 +47,7 @@ export function giantTier(beaten: number): GiantTier {
     reward: {
       xp: 800 + 200 * Math.min(n, 11),
       coins: 300 + 100 * Math.min(n, 12),
-      // A diamond is dear and a star is a hundred XP (game/consumables.js): both are worth finding in the sand every time.
+      // A diamond is dear and a star is a hundred XP (game/consumables.ts): both are worth finding in the sand every time.
       items: n === 0 ? [] : [['Star Fragment', Math.min(5, 1 + Math.floor(n / 2))], ['Diamond', Math.min(3, Math.ceil(n / 3))]],
     },
   };

@@ -43,7 +43,7 @@ const TOTAL = NAMES.reduce((n, k) => n + PLANS[k].weight, 0);
 
 /** How long one spell takes to become the next, as a fraction of a day (the best part of a minute). No
  *  spell in a plan is shorter, or the next would begin before it had come. */
-export const EASE = 0.1;
+const EASE = 0.1;
 
 const roll = (seed: number, day: number) => {
   let h = (Math.imul(seed | 0, 0x9e3779b1) ^ Math.imul(day + 1, 0x85ebca6b)) >>> 0;

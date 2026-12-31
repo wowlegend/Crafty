@@ -6,11 +6,13 @@ import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '../../store/useGameStore';
 import { worldDelta, worldNow } from '../../game/worldClock.ts';
 import { PooledLight } from '../../render/lightPool.jsx';
-import { light, patch, roll, smooth } from './glows.ts';
+import { light, patch, roll } from '../glows.ts';
 import { OPEN } from './kind.ts';
 import { FACE } from './spirit.ts';
 import type { Statue } from './statues.ts';
 import type { Secrets } from './secrets.ts';
+import { smooth } from '../../utils/maths.ts';
+import { shapeOf } from '../../utils/shapes.ts';
 
 /** The points along its right antler, root to tips (scripts/art/shapes/forest-spirit.npz as `spirit` sets it down). */
 const ANTLER: readonly (readonly [number, number, number])[] = [[1.04, 10.4, -8.64], [1.35, 10.98, -8.62], [1.61, 9.98, -9.37], [1.95, 10.25, -9.2], [2.44, 10.85, -9.52], [2.55, 11.24, -10.6]];
@@ -20,9 +22,7 @@ const m = new THREE.Matrix4(), q = new THREE.Quaternion(), _turn = new THREE.Qua
 let kept: ReturnType<typeof make> | null = null;
 function make() {
   // A leaf bent along its spine, so each catches the light twice.
-  const leaf = new THREE.BufferGeometry();
-  leaf.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, -0.5, 0.45, 0.12, 0, 0.5, 0, 0.5, 0.45, 0.12, 0, 1.25, 0.1], 3));
-  leaf.setIndex([0, 2, 1, 0, 3, 2, 1, 2, 4, 2, 3, 4]);
+  const leaf = shapeOf({ position: [0, 0, 0, -0.5, 0.45, 0.12, 0, 0.5, 0, 0.5, 0.45, 0.12, 0, 1.25, 0.1] }, [0, 2, 1, 0, 3, 2, 1, 2, 4, 2, 3, 4]);
   leaf.computeVertexNormals();
   return { leaf, halo: patch(2), eye: new THREE.SphereGeometry(1, 14, 10), green: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.7, side: THREE.DoubleSide, emissive: '#3C5A12', emissiveIntensity: 0.5 }) };
 }

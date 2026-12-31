@@ -4,9 +4,10 @@
 // What a player learns of it: nothing strikes without a second's warning, and it never does one thing twice running. Close by
 // it stamps, and then sits low. In a claw's reach it slams, and the claw sticks. Far off it spits, and later burns. With
 // someone on its crown it shakes and swats, and between the two it stops for breath.
-import { BEAT, LEASH, REACH, TURN_RPS, WALK_MPS, fromStance, knows, shoulder, stormLen, toStance, volleyLen, wrap, type Act, type Fight, type Flat, type Stand } from './moves.ts';
+import { BEAT, LEASH, REACH, TURN_RPS, WALK_MPS, fromStance, knows, shoulder, stormLen, toStance, volleyLen, type Act, type Fight, type Flat, type Stand } from './moves.ts';
 import { giantTier, type Trick } from './tiers.ts';
 import { BARNACLES, CRYSTALS, footOf } from './plan.ts';
+import { roll, wrapAngle } from '../../utils/maths.ts';
 
 /** A living player as it sees them, in the arena's frame: `on` its back, and then how far out from the crown's middle and where. */
 export interface Foe extends Flat { on: boolean; r: number; shell: Flat | null; mps?: { x: number; z: number } }
@@ -14,7 +15,7 @@ export interface Foe extends Flat { on: boolean; r: number; shell: Flat | null; 
 export const HOME: Stand = Object.freeze({ x: 0, z: 0, yaw: 0 });
 /** What a crystal takes, in light blows of a plain sword: its crust, and itself; the great one last. */
 export const CRUST = 4;
-export const CRYSTAL_BLOWS = [13, 15, 17, 24] as const;
+const CRYSTAL_BLOWS = [13, 15, 17, 24] as const;
 export const BARNACLE_BLOWS = 3, CLAW_BLOWS = 7;
 /** Blows a swat costs the crystal it lands beside. */
 export const OWN_GOAL = 4;
@@ -32,7 +33,6 @@ export function wakeFight(now: number, tier: number, crystal: number, n = 1): Fi
 }
 
 /** 0 to 1, off the count of acts: the same fight plays the same way. */
-const roll = (n: number, k: number): number => { const x = Math.sin(n * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
 const LAST: Partial<Record<Act, number>> = { rise: 0.5, buck: 1.7, swat: 1.5, slam: 0.5, stomp: 0.5, topple: 0.4, reel: 0.7, walk: 0.15, sweep: 0.7 };
 const GROUND: readonly Act[] = ['slam', 'stomp', 'volley', 'beam', 'storm', 'sweep'];
 
@@ -66,7 +66,7 @@ export function nextAct(f: Fight, at: Stand, foes: readonly Foe[], last: readonl
 
   let t = sand[0]!, best = Infinity;
   for (const p of sand) { const d = Math.hypot(p.x - at.x, p.z - at.z); if (d < best) { best = d; t = p; } }
-  const off = wrap(Math.atan2(t.x - at.x, t.z - at.z) - at.yaw);
+  const off = wrapAngle(Math.atan2(t.x - at.x, t.z - at.z) - at.yaw);
   /** It stamps, or steps back to have them in front of it. */
   const tooNear = (): Next => (was !== 'stomp' ? { act: 'stomp', len: BEAT.stomp.len } : walk(at, facing(at, t, 42)));
   if (best < REACH.sweepIn + 1) return tooNear();
@@ -104,10 +104,10 @@ function facing(at: Stand, p: Flat, gap: number): Stand {
   return { x, z, yaw: Math.atan2(p.x - x, p.z - z) };
 }
 function walk(at: Stand, to: Stand): Next {
-  const len = Math.max(Math.hypot(to.x - at.x, to.z - at.z) / WALK_MPS, Math.abs(wrap(to.yaw - at.yaw)) / TURN_RPS) + 0.3;
+  const len = Math.max(Math.hypot(to.x - at.x, to.z - at.z) / WALK_MPS, Math.abs(wrapAngle(to.yaw - at.yaw)) / TURN_RPS) + 0.3;
   // One long walk is dull to watch and duller to wait out: it goes as far as it can in three seconds.
   const k = Math.min(1, 3.2 / len);
-  return { act: 'walk', len: len * k, to: { x: at.x + (to.x - at.x) * k, z: at.z + (to.z - at.z) * k, yaw: at.yaw + wrap(to.yaw - at.yaw) * k } };
+  return { act: 'walk', len: len * k, to: { x: at.x + (to.x - at.x) * k, z: at.z + (to.z - at.z) * k, yaw: at.yaw + wrapAngle(to.yaw - at.yaw) * k } };
 }
 
 function shoot(act: Act, f: Fight, at: Stand, sand: readonly Foe[], n: number): Next {

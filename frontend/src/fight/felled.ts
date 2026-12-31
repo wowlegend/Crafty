@@ -35,8 +35,7 @@ export class Felled {
     if (!this.rag) {
       // The instant of the blow is its picture: bent as far round the edge as it goes.
       if (bend) { for (let i = 0; i < bend.off.length; i++) bend.off[i] *= 1.4; bend.lay(bones); }
-      const p = pointsOfBones(this.root);
-      this.rag = new Rag(p, p, 1 / 60);
+      this.rag = new Rag(pointsOfBones(this.root));
       this.thrown = false;
     }
     const { rag } = this;

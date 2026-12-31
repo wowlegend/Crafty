@@ -4,11 +4,8 @@ import { bootDev, startPlayActive } from './_boot.js';
 // Reads the store, the body and the page, never a pixel: the page draws nothing (_fixtures.js lean).
 test.use({ lean: 'blind' });
 
-// A PLAYER ON AN iPAD: a chest opened from the world holds the game while it is up, a death shows YOU DIED and a tap on
-// Respawn brings the player back with what they had. iPadOS has no Pointer Lock API at all (Document.exitPointerLock,
-// pointerLockElement and Element.requestPointerLock are all missing in WebKit there); Chromium has it, so the page deletes
-// it before the game loads: a call the game forgot to guard once turned a death into the crash page.
-// The same on a keyboard, under a held lock: input-live.spec.js.
+// A player on an iPad: a chest opened in the world holds the game while it is up, and a death shows YOU DIED and a tap on Respawn brings them back with what
+// they had. iPadOS has no Pointer Lock at all, so the page takes it out before the game loads: a call nobody guarded once turned a death into a crash.
 const IPAD = devices['iPad Pro 11 landscape'];
 test.use({ viewport: IPAD.viewport, userAgent: IPAD.userAgent, isMobile: IPAD.isMobile, hasTouch: IPAD.hasTouch, deviceScaleFactor: 1 });
 
@@ -60,9 +57,7 @@ test('on an iPad an open chest holds the world and the walk, and a death leads b
   expect(ran, 'SETUP: the world clock does not run in play, so a hold cannot be seen').toBeGreaterThan(200);
   expect(walked, 'SETUP: a held W does not walk in play, so a held walk cannot be seen').toBeGreaterThan(0.3);
 
-  // THE CHEST. Touch has no pointer lock to let go, so what opens one from the world (Terrain's open(), these two writes)
-  // drops no input gate by itself: the world once ran on behind the chest and the player could die inside it. The held key
-  // is S, back over the ground W just crossed, so a rock ahead cannot read as a held walk.
+  // The chest: on touch nothing lets go of the input by itself, and the world once ran on behind the chest. S, back over the ground just walked, meets no rock.
   await page.evaluate(() => { const s = window.useGameStore.getState(); s.setActiveChestCoords('0_0_0'); s.setShowChestInterface(true); });
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))); // the hold begins at the clock's next tick
   const t0 = await worldNow(page);

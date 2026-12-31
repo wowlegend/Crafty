@@ -8,7 +8,7 @@ from scipy.spatial.transform import Rotation, Slerp
 
 from build import Character
 from rig import Pose, Rig, bake, ease, ease_in, ease_out, keys, rot, wave
-from sdf import BIG, Prim, Shell, V, ball, box, cone, curve, ell, noise, plane, smin, torus
+from sdf import BIG, Prim, Shell, V, ball, box, cone, curve, ell, noise, plane, torus
 
 STONE, LIT, DIM, DEEP, BROW = '#9EBEB2', '#C6DCCB', '#7E9F99', '#4F6C6D', '#B3CDBF'
 SILT, ALGAE, KELP, KELP_LIT = '#8C7C50', '#6E9A5A', '#5C8446', '#A6BE5C'
@@ -21,23 +21,7 @@ WALK_MPS, WALK_S, STANCE = 0.9, 1.6, 0.62
 SIDES = (('_L', 1), ('_R', -1))
 
 
-class Clay(Shell):
-    """A shell that asks each primitive only about the points it could touch: many small parts, a tenth of the time."""
-
-    def field(self, p):
-        d = np.full(len(p), BIG)
-        for op, prim, k, _c, _b in self.ops:
-            if op == 'keep':
-                d = -smin(-d, -prim(p), k)
-                continue
-            sign = 1 if op == 'add' else -1
-            at = np.linalg.norm(p - prim.centre, axis=1) - prim.radius < sign * d + k
-            if at.any():
-                d[at] = sign * smin(sign * d[at], prim(p[at]), k)
-        return d
-
-
-class Crust(Clay):
+class Crust(Shell):
     """A shell that casts no baked shade on the shells built before it: the stone under the coral must look clean when
     the coral is gone. It wakes when the builder comes to it, so it still takes the body's shade itself."""
     awake = False
@@ -191,7 +175,7 @@ def make():
 
     def stone(bone, tris, voxel, *items, knob=None, silt=None, name=None):
         """One bone's stones, melted only where they touch: hewn or rubble prims, or (prim, colour)."""
-        s = Clay(name or bone, voxel, tris, soft=0.004, edge=0.004, light=2.3)
+        s = Shell(name or bone, voxel, tris, soft=0.004, edge=0.004, light=2.3)
         if knob:
             s.add(ball(r.at(bone), knob), DEEP, bone, 0.01)
         for i, it in enumerate(items):
@@ -243,7 +227,7 @@ def make():
     # --- The bell.
     B = V(0, 2.50, 0.32)
     bell = [(0, 0.30), (0.10, 0.295), (0.175, 0.255), (0.205, 0.18), (0.222, 0.02), (0.25, -0.12), (0.30, -0.22), (0.335, -0.265), (0.335, -0.31), (0.27, -0.31), (0.21, -0.18), (0.18, -0.02), (0, 0.02)]
-    hd = Clay('head', 0.013, 760, soft=0.004, edge=0.004, light=2.0)
+    hd = Shell('head', 0.013, 760, soft=0.004, edge=0.004, light=2.0)
     hd.add(lathe(B, bell), STONE, 'head', 0.01)
     corners['head'] = [B + np.array([[x * 0.28, y, z * 0.28] for x in (-1, 1) for y in (-0.31, 0.29) for z in (-1, 1)])]
     for x in (1, -1):   # brows like two lintels leaning on a nose guard
@@ -294,7 +278,7 @@ def make():
     # --- Relief: waves raised in sunk panels.
     def carve(name, tris, *lines, colour=LIT):
         for i, (pts, w, n, bone, face) in enumerate(lines):
-            s = Clay(f'{name}{i}', 0.0095, int(tris * n / sum(q[2] for q in lines)), soft=0.004, edge=0.004, light=1.0)
+            s = Shell(f'{name}{i}', 0.0095, int(tris * n / sum(q[2] for q in lines)), soft=0.004, edge=0.004, light=1.0)
             sh.append(s.add(curve(pts, (w * 0.8, w, w, w * 0.9), n, flat=(face, 0.75)), colour, bone, 0.004))
     carve('waves', 1050,
           (curl(V(0.80, 2.285, 0.30), F @ V(1, 0, 0), F @ V(0, 1, 0), 0.120, 1.45, ((-0.17, -0.135), (0.0, -0.145)), -0.9), 0.024, 26, 'pad_L', F @ V(0, 0, 1)),
@@ -310,7 +294,7 @@ def make():
     # --- Bronze.
     def band(c, half, bone, R=None, sides=4, top=1.0):
         return hewn(c, half, 0, R, top=top, sides=sides, chips=0, worn=0.006), bone
-    metal = {b: Clay('bronze_' + b, 0.011, n, soft=0.004, edge=0.004, light=1.8) for b, n in
+    metal = {b: Shell('bronze_' + b, 0.011, n, soft=0.004, edge=0.004, light=1.8) for b, n in
              (('hips', 270), ('fore_L', 130), ('fore_R', 100), ('shin_L', 130), ('shin_R', 130), ('head', 230), ('lintel', 130))}
     sh += metal.values()
     bands = [band((0, 1.31, -0.03), (0.405, 0.045, 0.30), 'hips'), band((1.045, 1.485, -0.045), (0.215, 0.040, 0.235), 'fore_L', rot(-12, 0, 3), top=0.96),
@@ -335,7 +319,7 @@ def make():
     metal['hips'].paint(torus((0, 1.27, 0.33), 0.055, 0.016, (0, 0, 1)), VERDIGRIS, 0.012)
 
     # --- What the water left: kelp and algae.
-    kp = Clay('kelp', 0.013, 240, soft=0.07, edge=0.03, light=0.5)
+    kp = Shell('kelp', 0.013, 240, soft=0.07, edge=0.03, light=0.5)
     for dx, dz, ln, w in ((0.0, 0.29, 0.52, 0.062), (-0.13, 0.30, 0.34, 0.052), (0.12, 0.27, 0.36, 0.05)):
         a = V(0.90 + dx, 3.10 + dx * 0.3, dz)
         kp.add(curve([a - V(0, 0, 0.05), a + V(0, -0.02, 0.05), a + V(0.03, -ln * 0.5, 0.06), a + V(-0.01, -ln, 0.05)], (w * 0.7, w * 0.8, w, 0.012), 7, flat=((0, 0, 1), 0.5)), KELP,
@@ -346,7 +330,7 @@ def make():
         kp.add(curve([a - V(0, 0, 0.04), a + V(0, 0.0, 0.045), a + V(-0.03, -ln * 0.5, 0.06), a + V(0.01, -ln, 0.05)], (w * 0.7, w * 0.8, w, 0.012), 7, flat=((0, 0, 1), 0.5)), KELP, {'hips': 0.3, 'weed0': 0.7}, 0.015)
         kp.paint(ball(a + V(0, -ln, 0.05), 0.12), KELP_LIT, 0.14, 0.9)
     sh.append(kp)
-    al = Clay('algae', 0.016, 190, soft=0.01, edge=0.02, light=0.5)
+    al = Shell('algae', 0.016, 190, soft=0.01, edge=0.02, light=0.5)
     for q, w, bone in (((0.78, 2.50, 0.10), 0.13, 'pad_L'), ((0.70, 2.52, -0.06), 0.12, 'pad_L'), ((0.88, 2.48, -0.10), 0.11, 'pad_L'), 
                        ((0.45, 0.255, 0.16), 0.11, 'foot_L'), ((0.33, 0.255, 0.18), 0.085, 'foot_L'), ((-0.36, 0.25, 0.17), 0.10, 'foot_R'), ((1.18, 0.825, 0.22), 0.08, 'hand_L')):
         al.add(ell(q, (w, w * 0.42, w * 0.95)), ALGAE, bone, 0.03)
@@ -354,11 +338,11 @@ def make():
     sh.append(al)
 
     # --- Sea light.
-    gl = Clay('eyes', 0.0075, 88, kind='glow', edge=0.01)
+    gl = Shell('eyes', 0.0075, 88, kind='glow', edge=0.01)
     for x, q in ((0.092, 1.0), (-0.092, 0.92)):
         gl.add(ell(B + V(x, 0.008, 0.208), V(0.052, 0.022, 0.022) * q, rot(0, x * 260, x * 170)), SEA_HOT, 'eyes', 0)
     sh.append(gl)
-    ht = Clay('heartlight', 0.010, 190, kind='glow', soft=0.004, edge=0.01)
+    ht = Shell('heartlight', 0.010, 190, kind='glow', soft=0.004, edge=0.01)
     ht.add(ell(heart - V(0, 0, 0.05), (0.118, 0.118, 0.07)), SEA, 'heart', 0.004)
     for pts in cracks:
         ht.add(curve([front(*q, -0.016) for q in pts], (0.030, 0.021, 0.016, 0.006), 6), SEA, 'heart', 0.004)
@@ -590,8 +574,6 @@ def moves(r, corners=None, more=None):
         d = between(t, (0, REST), (0.15, REEL, ease_out), (0.40, PROP, ease_in), (0.48, off(PROP, hips=(0, -0.03, 0, 2, 0, 0), chest=(4, 0, 0), head=(8, 0, 0))), (0.62, PROP), (1, REST))
         step = np.sin(np.pi * np.clip((t - 0.66) / 0.24, 0, 1))
         return put(off(d, fR=(0, 0.09 * step, 0, 0), hL=(0, 0.06 * step, 0, 0, 0, 0)))
-
-    # Down on the right knee, the great fist for a crutch, the chest left open.
 
     clips = [bake(r, 'idle', 4.0, idle, True), bake(r, 'walk', WALK_S, walk, True), bake(r, 'windup', 0.5, windup), bake(r, 'strike', 0.6, strike), bake(r, 'stampup', 1.1, stampup),
              bake(r, 'stamp', 0.6, stamp), bake(r, 'hit', 0.4, hit), bake(r, 'stagger', 1.2, stagger)]

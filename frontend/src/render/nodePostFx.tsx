@@ -372,9 +372,9 @@ function inPicture(sun: THREE.Mesh, camera: THREE.Camera) {
  *  (sunShafts.ts shaftStrength). They are cast from the face as the camera draws it: out of the picture it is black, and five passes with sixty reads a point laid
  *  black over the frame in two ways of three that a player can turn. Nothing steps as it comes in: its first points are next to no light. `anyway` draws them
  *  wherever it is, for their programs to be built. */
-export function driveSunShafts(shafts: ReturnType<typeof buildSunShafts>, q: Pick<TierRow, 'godRays' | 'godRaySamples'>, sunAboveHorizon: boolean, camera: THREE.Camera, strength = 1, anyway = false) {
+export function driveSunShafts(shafts: ReturnType<typeof buildSunShafts>, q: Pick<TierRow, 'godRays' | 'godRaySamples'>, camera: THREE.Camera, strength = 1, anyway = false) {
   const u = shafts.uniforms;
-  shafts.casts = q.godRays && sunAboveHorizon && strength > 0;
+  shafts.casts = q.godRays && strength > 0;
   camera.updateWorldMatrix(true, false); // three does it as it draws the world, which is too late to say what is in its view
   u.on.value = shafts.casts && (anyway || inPicture(shafts.sunPass.sun, camera)) ? strength : 0;
   if (q.godRaySamples > 0) u.samples.value = q.godRaySamples;
@@ -654,7 +654,7 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     if (chain.ambient) driveAmbient(chain.ambient, q, state.camera);
     if (chain.shafts) {
       const unseen = !st.worldDrawn || st.titleCovering;
-      driveSunShafts(chain.shafts, q, st.sunAboveHorizon, state.camera, shaftStrength(skyFrameRef.current.sunDir[1]) * (1 - inTheDark()), unseen || chain.young > 0);
+      driveSunShafts(chain.shafts, q, state.camera, shaftStrength(skyFrameRef.current.sunDir[1]) * (1 - inTheDark()), unseen || chain.young > 0);
       if (!unseen && chain.shafts.casts && chain.young > 0) chain.young -= 1;
     }
     chain.bloom.updateBeforeType = off?.has('glow') ? 'none' : 'frame';

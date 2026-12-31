@@ -83,7 +83,7 @@ export const WILD_PLACES = Object.freeze([
 export const WILD_STREAM = Object.freeze({ maxMs: 45000, pollMs: 1000, afterMs: 4000 });
 
 /**
- * THE DRAGON ARENA (--sets dragon; DECISIONS 2026-10-30 item 122): the Shadow Dragon woken over the Blight Heart lair
+ * THE DRAGON ARENA (--sets dragon): the Shadow Dragon woken over the Blight Heart lair
  * through the seam's dragon() and held in each pose it knows (src/render/lookbookSeam.js DRAGON_POSES), at each time.
  * The camera first hangs over the lair so its chunks stream in (PositionTracker publishes the posed camera as the
  * player), since dragon() refuses until the lair's ground is loaded; the seam wakes the dragon beside the lair, on the
@@ -189,11 +189,9 @@ export function dragonShotVerdict({ pose, cycle, before, after, scene, sightClea
   return { valid: v.why.length === 0, why: v.why };
 }
 
-/** Chromium desktop at Kevin's laptop's shape, and WebKit (the engine iOS Safari runs) at both iPad Air viewports. */
+/** A laptop's shape. */
 export const TARGETS = Object.freeze([
-  { id: 'chromium-1280x800', engine: 'chromium', viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, touch: false },
-  { id: 'webkit-1180x820', engine: 'webkit', viewport: { width: 1180, height: 820 }, deviceScaleFactor: 2, touch: true },
-  { id: 'webkit-820x1180', engine: 'webkit', viewport: { width: 820, height: 1180 }, deviceScaleFactor: 2, touch: true },
+  { id: 'chromium-1280x800', engine: 'chromium', viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 },
 ]);
 
 /**

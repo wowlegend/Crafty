@@ -1,6 +1,5 @@
 // The quality tiers: what each draws, and the tier a device opens on.
 //
-// `charOutline`: the inverted hull that says a blow is coming or has landed, at every tier.
 // `budgetPx` and `dprCap`: how many pixels the canvas may have, and its highest pixel ratio (render/pixelBudget.ts). The cost of a frame goes by its
 // pixels, so an M3 Max window at ratio 2 (7.7 Mpx) is held to 4.2 at high. The caps fall so that a small screen pays less at each tier too.
 // `ambient`: the shade where things meet and one bounce of light (render/ambientLight.ts).
@@ -12,17 +11,16 @@ export type Tier = 'low' | 'med' | 'high';
 interface Signals { coarsePointer?: boolean; deviceMemory?: number; cores?: number; lostAt?: Tier | null }
 export const TIERS: Readonly<Record<Tier, {
   godRays: boolean; godRaySamples: number; shadowMapSize: number; renderDistance: number; dprCap: number; budgetPx: number;
-  charOutline: boolean; moteCount: number; ambient: boolean; grass: { blades: number; near: number; end: number };
+  moteCount: number; ambient: boolean; grass: { blades: number; near: number; end: number };
   cover: { scale: number; share: number };
 }>> = {
-  low:  { godRays: false, godRaySamples: 0,   shadowMapSize: 512,  renderDistance: 2, dprCap: 1.25, budgetPx: 1.8e6, charOutline: true,  moteCount: 36,  ambient: false, grass: { blades: 40, near: 3.5, end: 30 }, cover: { scale: 0.45, share: 0.4 } },
-  med:  { godRays: true,  godRaySamples: 60,  shadowMapSize: 1536, renderDistance: 3, dprCap: 1.5,  budgetPx: 2.8e6, charOutline: true,  moteCount: 80,  ambient: false, grass: { blades: 105, near: 4, end: 46 }, cover: { scale: 0.65, share: 0.6 } },
-  high: { godRays: true,  godRaySamples: 60,  shadowMapSize: 2048, renderDistance: 4, dprCap: 1.75, budgetPx: 4.2e6, charOutline: true,  moteCount: 140, ambient: true,  grass: { blades: 185, near: 5.5, end: 70 }, cover: { scale: 1, share: 1 } },
+  low:  { godRays: false, godRaySamples: 0,   shadowMapSize: 512,  renderDistance: 2, dprCap: 1.25, budgetPx: 1.8e6, moteCount: 36,  ambient: false, grass: { blades: 40, near: 3.5, end: 30 }, cover: { scale: 0.45, share: 0.4 } },
+  med:  { godRays: true,  godRaySamples: 60,  shadowMapSize: 1536, renderDistance: 3, dprCap: 1.5,  budgetPx: 2.8e6, moteCount: 80,  ambient: false, grass: { blades: 105, near: 4, end: 46 }, cover: { scale: 0.65, share: 0.6 } },
+  high: { godRays: true,  godRaySamples: 60,  shadowMapSize: 2048, renderDistance: 4, dprCap: 1.75, budgetPx: 4.2e6, moteCount: 140, ambient: true,  grass: { blades: 185, near: 5.5, end: 70 }, cover: { scale: 1, share: 1 } },
 };
 
 /**
- * The guess a device opens on before its card has been measured (render/deviceTier.ts), and for good where there is no
- * WebGPU to measure it with. Nothing a phone says tells a new one from an old one, so a touch screen starts at low.
+ * The guess a device opens on before its card has been measured (render/deviceTier.ts). Nothing a phone says tells a new one from an old one, so a touch screen starts at low.
  */
 export function selectTier({ coarsePointer = false, deviceMemory = 0, cores = 0, lostAt = null }: Signals = {}): Tier {
   if (coarsePointer) return 'low';

@@ -1,16 +1,12 @@
 // voices.ts: what a drop sounds like: a wisp breathed in, a rare thing come down, and what each kind of thing strikes the ground with.
 import type { LootDrop } from '../ecs/entity.ts';
-import { limitPeak } from '../audio/headroom.ts';
+import { noise, synth } from '../audio/synth.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { lookOfItem } from './look.ts';
+import { TAU } from '../utils/maths.ts';
 
-const TAU = Math.PI * 2;
-function made(ctx: BaseAudioContext, seconds: number, at: (t: number) => number, peak: number) {
-  const rate = ctx.sampleRate, n = Math.floor(rate * seconds), buffer = ctx.createBuffer(1, n, rate), d = buffer.getChannelData(0);
-  for (let i = 0; i < n; i++) d[i] = at(i / rate) * Math.min(1, (seconds - i / rate) * 40);
-  limitPeak(d, peak);
-  return buffer;
-}
+/** Let go at its end, so it does not click. */
+const made = (ctx: BaseAudioContext, seconds: number, at: (t: number) => number, peak: number) => synth(ctx, seconds, (t) => at(t) * Math.min(1, (seconds - t) * 40), peak);
 /** A glass bell struck with a finger: `hz` and its own high partials, the higher the sooner gone. */
 const bell = (t: number, hz: number, dies: number) => (t < 0 ? 0 : Math.min(1, t * 260) * (Math.sin(TAU * hz * t) * Math.exp(-t * dies) + 0.3 * Math.sin(TAU * hz * 2.003 * t) * Math.exp(-t * dies * 1.6) + 0.14 * Math.sin(TAU * hz * 4.18 * t) * Math.exp(-t * dies * 3.4)));
 
@@ -19,7 +15,7 @@ export const DROP_VOICES = {
   wisp: (ctx: BaseAudioContext) => {
     let air = 0;
     return made(ctx, 0.62, (t) => {
-      air += ((Math.random() * 2 - 1) - air) * 0.32;
+      air += (noise() - air) * 0.32;
       return bell(t - 0.012, 587.33, 7.5) * 0.5 + bell(t - 0.02, 880, 10) * 0.16 + air * Math.min(1, t * 60) * Math.exp(-t * 17) * 0.24;
     }, 0.5);
   },

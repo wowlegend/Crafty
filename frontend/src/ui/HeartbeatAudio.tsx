@@ -3,13 +3,7 @@ import { useGameSounds } from '../audio/SoundManager.jsx';
 import { heartbeatPeriod } from '../game/lowHealth.js';
 import { useDanger } from './useDanger.ts';
 
-/**
- * HeartbeatAudio — the AUDIO half of the low-health danger cue (pairs with LowHealthVignette). While the
- * player's health is critical (< 35% of max) a soft low "lub-dub" repeats, quickening as HP falls toward 0.
- * The interval is keyed on a QUANTIZED intensity bucket so it only re-arms on a meaningful change (not
- * every HP point) — a reactive store read on a low-frequency field (Game-Loop-safe, like UISounds). At
- * safe HP -> no interval (silent).
- */
+/** A heartbeat while health is low, faster as it falls. By steps, so that not every point starts it over. */
 export default function HeartbeatAudio() {
   const intensity = useDanger();
   const { playHeartbeat } = useGameSounds();

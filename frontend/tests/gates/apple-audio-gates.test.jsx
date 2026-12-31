@@ -8,6 +8,7 @@ import { SoundProvider, useSounds } from '../../src/audio/SoundManager';
 import MusicPlayer from '../../src/ui/MusicPlayer';
 import { MenuSystem } from '../../src/ui/MenuSystem.jsx';
 import { useGameStore } from '../../src/store/useGameStore';
+import { setActive } from '../../src/input/inputState.ts';
 import { FROZEN_CLOCK_MS } from '../../src/audio/audioRecovery.js';
 
 // The title's 3D backdrop is an R3F canvas that MenuSystem loads lazily; jsdom has no WebGL or ResizeObserver, and
@@ -25,6 +26,7 @@ const clockMoves = async (ctx) => { const t = ctx.currentTime; await advance(50)
 
 beforeEach(() => {
   vi.useFakeTimers();
+  setActive(false);
   useGameStore.setState({
     isDay: true, bossActive: false, musicVolume: 1, masterMuted: false, gameStarted: false, isAlive: true,
     requestPointerLock: null,
@@ -109,11 +111,7 @@ const PANELS_CLOSED = {
 };
 const NOOP = () => {};
 function titleMenu() {
-  return createElement(MenuSystem, {
-    showAchievements: false, setShowAchievements: NOOP, showPowers: false, setShowPowers: NOOP,
-    showStats: false, setShowStats: NOOP, isPointerLocked: false, setIsPointerLocked: vi.fn(),
-    gameState: { ...PANELS_CLOSED, gameStarted: false, isAlive: true, requestPointerLock: undefined },
-  });
+  return createElement(MenuSystem, { showStats: false, setShowStats: NOOP });
 }
 
 function bootGame(device) {

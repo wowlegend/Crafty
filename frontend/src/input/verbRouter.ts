@@ -1,41 +1,32 @@
-// verbRouter.ts — #72: the mouse VERB ROUTER. One click -> exactly ONE verb. Pure (no
-// React/Three/Rapier imports; node-testable). Design-of-record:
-// docs/superpowers/specs/2026-06-10-crafty-72-verb-router-design.md — target-priority ladder,
-// no lanes, no modes, day/night NEVER routes. The two base-destructive mis-routes (melee->mine,
-// cast->place at a live target) are impossible by construction; ties break toward combat.
-//
+// verbRouter.ts: what one click does: exactly one verb, by what the aim is at. The nearest target wins and a tie goes to the fight, so a blow at a monster
+// never digs the wall behind it and a spell never puts a block there. There are no modes, and the hour of the day has no say.
 import type { Verb } from '../store/gameState.ts';
 
-/** What the aim is at, built once per click (aimContext.ts). */
+/** What the aim is at (aimContext.ts). */
 export interface ClickAim {
-  /** A mob/boss is in the LIVE melee cone (the same call damage uses -> router-says-attack ≡ swing-lands). */
+  /** A monster is in the cone this swing would hurt, by the very call that hurts it. */
   meleeHit: boolean;
-  /** Nearest mob/boss in the narrow aim cone (mobs are COLLIDER-LESS — the Rapier ray passes through them, so this
-   *  pure-math distance is the through-mob guard). */
+  /** The nearest monster under the sight. They have no colliders, so the build ray goes through them. */
   aimedMobDist: number;
-  /** toi of the single 8m build ray (Infinity if no hit). */
+  /** How far the build ray got, 8 m at most; Infinity where it met nothing. */
   terrainDist: number;
-  /** The ray hit resolves to a placed chest. */
+  /** It met a chest. */
   chestTargeted: boolean;
-  /** That chest currently stores something — the difference between removing a chest you placed and destroying one with
-   *  your things in it. */
+  /** And something is in it: digging that one would destroy what it holds. */
   chestHasItems: boolean;
   /** A monster is at arm's length or a few steps off in the open (fight/foes.ts fights): a press is a blow, not a dig. */
   fighting?: boolean;
   /** It is at ore that stands out of a wall (world/caves/strike.ts): a blow there is meant for it, whoever is about and whatever shape the hero has. */
   ore?: boolean;
-  /** The player holds the place key (input intent `forcePlace`, C): a right click places on the face the build ray hit
-   *  where the ladder would interact with a chest or cast at a mob (QUEUE:Q26/b). Terrain nearer than the mob already
-   *  places, so what C adds is a block at or beyond the mob: under its feet, where the mob then stands on it
-   *  (game/mobFloor.ts), or on the wall behind it. The deliberate exception to "never place onto a mob": the player asked
-   *  for a block there. */
+  /** C is held: a right click places a block even at or beyond a monster, under its feet or on the wall behind it, and on a chest. */
   forcePlace: boolean;
   /** A block is in hand (input/inHand.ts): the second button builds with it, and with none it casts. */
   building: boolean;
 }
 
-export const AIM_CONE_RANGE = 24;          // ~spell range; through-mob guard reach
-export const AIM_CONE_ARC = Math.PI / 8;   // narrow crosshair cone (vs the wide PI/2 melee arc)
+/** The sight's own cone, about as far as a spell flies and far narrower than a swing. */
+export const AIM_CONE_RANGE = 24;
+export const AIM_CONE_ARC = Math.PI / 8;
 
 /** The hand's own button, which a mouse has no need of: it opens what is aimed at or puts the block in hand there, and never casts. */
 export function routeUse({ terrainDist, chestTargeted }: Readonly<ClickAim>): Verb | 'none' {
@@ -43,6 +34,8 @@ export function routeUse({ terrainDist, chestTargeted }: Readonly<ClickAim>): Ve
   return chestTargeted ? 'interact' : 'place';
 }
 
+// With nothing in sight both distances are Infinity, and the tie is a swing or a cast at the air. The last return of each button is for a distance
+// that is not a number: a click must still do something.
 export function routeMouseVerb(button: number, ctx: Readonly<ClickAim>): Verb | 'none' {
   const { meleeHit, aimedMobDist, terrainDist, chestTargeted, chestHasItems, forcePlace, building, fighting, ore } = ctx;
   if (button === 0) {
@@ -64,7 +57,7 @@ export function routeMouseVerb(button: number, ctx: Readonly<ClickAim>): Verb | 
   if (button === 2) {
     if (forcePlace && terrainDist < Infinity) return 'place';
     if (chestTargeted && terrainDist < aimedMobDist) return 'interact';
-    if (aimedMobDist <= terrainDist) return 'cast';   // tie -> combat (never place onto a mob); ALSO whiff
+    if (aimedMobDist <= terrainDist) return 'cast';
     if (building && terrainDist < Infinity) return 'place';
     return 'cast';                                    // as above
   }

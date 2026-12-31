@@ -1,6 +1,5 @@
-"""Everything in the bag that is not a weapon, forged to be photographed: scripts/visual/item-pictures.mjs draws each once, and only the
-picture ships. Sizes are a hand's (about 0.3 m) whatever the thing, so one density of paint serves all. `view` is how it is turned to the
-camera, in degrees: yaw, pitch, roll."""
+"""Everything in the bag that is not a weapon, forged to be photographed (README.md): only the picture ships. Sizes are a
+hand's (about 0.3 m) whatever the thing, so one density of paint serves all. `view` is how it is turned to the camera, in degrees: yaw, pitch, roll."""
 import numpy as np
 
 from kit import Arm
@@ -916,12 +915,7 @@ def wooden_shield():
         x0, x1 = edges[i] + 0.0012, edges[i + 1] - 0.0012
         xs = np.linspace(x0, x1, 5)
         h = lambda x: np.sqrt(max(R * R - x * x, 1e-6)) - 0.002
-        o = [(x, -h(x)) for x in xs] + [(x, h(x)) for x in xs[::-1]]
-        n = 9
-        grid = np.array([[(xs[0] + (xs[-1] - xs[0]) * k / 4, 0) for k in range(5)] for _ in range(n)])
-        rows = [[(x, -h(x) + 2 * h(x) * j / (n - 1)) for x in xs] for j in range(n)]
         m = shell(lambda u, v, xs=xs: ((lambda x: (x, -h(x) + 2 * h(x) * v, 0.0))(xs[0] + (xs[-1] - xs[0]) * u)), 5, 13, 0.013)
-        del o, grid, rows
         tone = (('#D9924A', '#8A5222'), ('#C67F3A', '#74421A'), ('#E3A35C', '#96602C'))[i % 3]
         a.add(m.warp(bow), wood(*tone, seed=i * 3, size=2.2), sharp=40, bevel=0.0022)
     iron = steel('#C3CEDA', '#4C5865', rough=0.32, hammer=1.0)
@@ -960,8 +954,6 @@ def _field(o, half, z, rows=13):
     right = o[(o[:, 0] >= 0)]
     k = np.argsort(right[:, 1])
     edge = lambda y: np.interp(y, right[k, 1], right[k, 0])
-    top = lambda x: np.interp(abs(x), *(lambda t: (t[:, 0], t[:, 1]))(np.array(sorted([(p[0], p[1]) for p in right if p[1] > 0.13] or [(0, ys[-1])]))))
-    del top
     return shell(lambda u, v: ((u * 2 - 1) * max(edge(ys[0] + (ys[-1] - ys[0]) * v), 0.0008), ys[0] + (ys[-1] - ys[0]) * v, z), rows, 27, half * 2)
 
 
@@ -1036,10 +1028,9 @@ def leather_helmet():
             return (np.sin(t) * (rx * k + 0.004) + np.cos(t) * w, -0.010 + 0.160 * h + 0.0035, np.cos(t) * (rz * k + 0.004) - np.sin(t) * w)
         a.add(shell(strip, 4, 15, 0.004), dk, sharp=60)
         for v in np.linspace(0.12, 0.78, 6):
-            p0, p1 = np.array(strip(0.5, v)), np.array(strip(0.5, v + 0.05))
+            p0 = np.array(strip(0.5, v))
             n = p0 * [1, 0.6, 1]
             a.add(dome(0.0042, 0.0036, 8).at(*p0, face(n)), au, sharp=60)
-            del p1
     a.add(dome(0.020, 0.012, 20).at(0, 0.150, 0), au, sharp=50)
     a.add(_trim(rx, rz, 0.004, 0.0165, n=56), dk, sharp=80)
     for k in np.arange(28) / 28 * TAU:

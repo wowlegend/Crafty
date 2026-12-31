@@ -12,6 +12,8 @@ export interface Gate {
   up: Point[]; far: number[];
   /** One leap, seconds. */
   secs: number;
+  /** How fast all of it goes over the land, m/s: the one under the Isleback does (isleGate.ts), and it leads to its back. */
+  goes?: Flat;
 }
 /** Metres off the water, out from the cliff and up; how far over the top it goes; how fast on the whole; the least and the most a leap takes, seconds. */
 const OFF = 1.6, OVER = 0.9, CREST = 9, MPS = 19, LEAST = 3.4, MOST = 7;
@@ -32,7 +34,7 @@ export function gateOf(key: string, { strands }: Pick<Torrent, 'strands'>): Gate
 }
 
 /** Whether somebody at `p` is in the water with them. */
-export const enters = (g: Gate, p: Readonly<Point>) => Math.hypot(p.x - g.foot.x, p.z - g.foot.z) < TAKES_M && Math.abs(p.y - SEA_LEVEL) < NEAR_FACE;
+export const enters = (g: Gate, p: Readonly<Point>) => Math.hypot(p.x - g.foot.x, p.z - g.foot.z) < TAKES_M && Math.abs(p.y - g.foot.y) < NEAR_FACE;
 
 /** Where a leap is `t` seconds in: gathering itself at first, and fastest as it breaks out at the top. */
 export function leapAt(g: Gate, t: number, out: Point = { x: 0, y: 0, z: 0 }): Point {
@@ -47,7 +49,7 @@ const _a: Point = { x: 0, y: 0, z: 0 }, _b: Point = { x: 0, y: 0, z: 0 };
 /** How it carries whoever is at `p`, m/s. */
 export function borneUp(g: Gate, t: number, p: Readonly<Point>, out: Point): Point {
   const a = leapAt(g, t, _a), b = leapAt(g, t + 0.1, _b);
-  out.x = (b.x - a.x) * 10 + (a.x - p.x) * HOLDS; out.y = (b.y - a.y) * 10 + (a.y - p.y) * HOLDS; out.z = (b.z - a.z) * 10 + (a.z - p.z) * HOLDS;
+  out.x = (b.x - a.x) * 10 + (a.x - p.x) * HOLDS + (g.goes?.x ?? 0); out.y = (b.y - a.y) * 10 + (a.y - p.y) * HOLDS; out.z = (b.z - a.z) * 10 + (a.z - p.z) * HOLDS + (g.goes?.z ?? 0);
   const v = Math.hypot(out.x, out.y, out.z);
   if (v > FASTEST) { const k = FASTEST / v; out.x *= k; out.y *= k; out.z *= k; }
   return out;

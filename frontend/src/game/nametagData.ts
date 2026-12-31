@@ -2,10 +2,8 @@ import type { Ally, Mob } from '../ecs/entity.ts';
 import { canBind, snareTakes } from './allegiance.ts';
 import { MOB_TYPES } from './mobTypes.ts';
 
-// Pure nametag model: given an ECS entity + planar distance to the player, returns the billboard
-// label model (text/color/health-bar). A common hostile shows a bar once it is hurt, and no name: the one aimed at is named at the
-// top of the screen (ui/TargetFrame.tsx), and a pack that all wear theirs hides the fight. One of rank or of a mission wears both,
-// within ~30m; NPCs/passives show name-only; bound allies read jade (friendly). Keeps the render layer (render/Nametags.jsx) dumb.
+// nametagData.ts: what floats over a creature's head. A common hostile shows a bar once it is hurt, and no name: the one aimed at is named at the top of
+// the screen (ui/TargetFrame.tsx), and a pack that all wear theirs hides the fight. One of rank or of a mission wears both; people and livestock their name.
 const HOSTILE_RANGE = 30;
 const NPC_RANGE = 24;
 
@@ -21,8 +19,7 @@ export function nametagFor(entity: Mob | Ally | null | undefined, dist: number, 
   const range = isPassive ? NPC_RANGE : HOSTILE_RANGE;
   const visible = dist <= range;
   const baseName = name || entity.npcName || cfg?.displayName || (entity.type ? entity.type.charAt(0).toUpperCase() + entity.type.slice(1) : 'Unknown');
-  // M-AMBIENT.2: hub NPCs carry an interactable glyph (?/!/+) — prepend it to the floating nametag so the
-  // overhead label reads as a "talk to me" cue (e.g. "?  Bram the Trader"). Other entities have no glyph.
+  // Someone to talk to wears a sign before the name.
   const text = entity.glyph ? `${entity.glyph}  ${baseName}` : baseName;
   if (entity.isAlly || entity.isCompanion) return { visible, text, showBar: false, color: '#3DFFB0', hpFrac: 1 };
   const hpFrac = Math.max(0, Math.min(1, (entity.health || 0) / (entity.maxHealth || 1)));

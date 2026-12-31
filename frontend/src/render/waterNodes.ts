@@ -90,8 +90,6 @@ export const waterKind = Fn(([xz]: [Vec2]) => {
   return mix(vec3(0.6, 0, 0), texture(water.farKind, uvF).level(0).xyz, water.farReady);
 });
 
-/** The most the swell can lift or drop the sheet in a full storm: it must stay over the far field's water. */
-
 /** How high the swell runs here: the open sea's in deep water, hardly any on a pond, gone where the bed comes up, and
  *  little in the harbour the ship keeps calm. world/waterSwell.ts swellShare is this sum on the page. */
 export const swellHeight = (xz: Vec2, depth: Float, sea: Float) => mix(float(POND_SWELL), float(1), sea).mul(smoothstep(...SWELL_DEPTH, depth)).mul(water.storm.mul(STORM_SWELL).add(1))

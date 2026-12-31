@@ -9,7 +9,7 @@ import matter
 from _ice import FROST, ICE, PALE_ICE, Ice, eyes, shut
 from build import Character
 from rig import Pose, Rig, bake, ease, ease_in, ease_out, keys, wave
-from sdf import Prim, Shell, V, ball, both, box, cone, curve, ell, noise, plane, rot, shift
+from sdf import Prim, Shell, V, ball, both, cone, ell, noise, plane, rot, shift
 
 SKIN, SKIN2, CREAM, BLUSH = '#8FDCD3', '#4FB3BE', '#FBF3DC', '#F7A9B4'   # hide, its darker back and knees, throat and belly, cheeks
 STONE, STONE2, RIM = '#5E97EA', '#A2CBFA', '#EEF6FF'                      # the shell's plates, their hearts, the frost between them
@@ -164,7 +164,7 @@ def tortoise(stage):
     def relief(p):
         a, b = near(p)
         return .020 * matter.smooth(.0, .055, b) + .014 * matter.smooth(.20, .0, a)
-    dome = both(ell(c, d + V(.0, .0, .0)), plane((0, y0 - .012, 0), (0, -1, 0)))
+    dome = both(ell(c, d), plane((0, y0 - .012, 0), (0, -1, 0)))
     sh = Shell('shell', .0100, 3600, soft=.02, edge=.010)
     sh.add(shift(dome, relief), STONE, 'body', 0)
     lip = lambda p: .010 * np.sin(np.arctan2(p[:, 2], p[:, 0]) * 12 + .6)  # noqa: E731    one scallop to a plate
@@ -218,7 +218,7 @@ def tortoise(stage):
         for x, y, z, l_ in ((0, .90, .50, .62), (.26, .86, .40, .46), (.52, .74, .22, .34)):
             ice.grow('head', m(x, y, z), (x * .9, 1, -.35), H * l_, H * .13, 30 * x, tip=.6, base=LILAC, sym=x > 0)
     else:
-        hill(P, out, ice, glow, skin_at, cluster, rng, d, c, y0)
+        hill(out, ice, glow, rng, d, c, y0)
         for x, y, z, l_ in ((0, .88, .56, .80), (.28, .86, .44, .62), (.56, .74, .22, .50)):
             ice.grow('head', m(x, y, z), (x * .9, 1, -.55), H * l_, H * .15, 30 * x, tip=.6, base=LILAC, sym=x > 0)
         for x, l_ in ((0, .40), (.30, .30)):                                                                       # and a beard of icicles
@@ -228,7 +228,7 @@ def tortoise(stage):
     return Character(P.name, r, out, moves(r, P, y0), scale=P.scale, lift=-.6, size=P.size, extras={'walkMps': P.walk[0], 'runMps': P.run[0]})
 
 
-def hill(P, out, ice, glow, skin_at, cluster, rng, d, c, y0):
+def hill(out, ice, glow, rng, d, c, y0):
     """The elder's back: a ridge of rock under snow, a great spire, firs in the lee of it, a cleft full of light."""
     h = Shell('hill', .0105, 3000, soft=.02, edge=.010)
     rough = lambda p: .034 * matter.fbm(p, .16, 3, 31) + .030 * (.5 - np.abs(noise(p * [1, .55, 1], .13, 33)))  # noqa: E731
@@ -393,5 +393,3 @@ def moves(r, P, y0):
     return [bake(r, 'idle', 4.4, idle, loop=True), bake(r, 'walk', P.walk[1], walk, loop=True), bake(r, 'run', P.run[1], run, loop=True), bake(r, 'windup', .5, windup), bake(r, 'strike', .6, strike),
             bake(r, 'hit', .4, hit), bake(r, 'death', 1.1, death), bake(r, 'joy', 1.2, joy, loop=True)]
 
-
-__all__ = ['FINE', 'MATTER', 'tortoise', 'box', 'curve', 'FIR', 'FIR2', 'BARK', 'ROCK', 'SNOW', 'HOT']

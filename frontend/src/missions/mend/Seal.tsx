@@ -13,13 +13,12 @@ import { colourLossRef } from '../../render/mood.js';
 import { TIMBER } from '../../world/structureColliders.ts';
 import { rockShape } from '../rocks.ts';
 import { close, far, MID, slabbed, STONE, TOP } from './sealShapes.ts';
-import { roll } from './shards.ts';
 import { MEND, TREE, type Mend, type Place } from './mend.ts';
+import { roll, smooth } from '../../utils/maths.ts';
+import { metresTo } from '../away.ts';
 
 const DRAWN_M = 240, CLOSE_M = 60;
 export const COLOURS = { stone: '#C2B49D', step: '#AFA28C', moss: '#5F7A2C', gold: '#FFC46A', glow: '#FFBE30', coral: '#FF7E6E', sign: '#6E6456' };
-
-export const ease = (k: number) => { const t = Math.min(1, Math.max(0, k)); return t * t * (3 - 2 * t); };
 
 export const once = <T,>(make: () => T) => { let made: T | undefined; return () => made ??= make(); };
 
@@ -97,12 +96,12 @@ export function Seal({ place, age }: { place: Place; age: () => number }) {
       stone.shards.forEach((s, i) => {
         const part = parts.current[i], from = broken[i];
         if (!part) return;
-        const k = t < 0 ? 0 : ease((t - s.order * (MEND.lift - 500)) / MEND.join);
+        const k = t < 0 ? 0 : smooth((t - s.order * (MEND.lift - 500)) / MEND.join);
         part.position.lerpVectors(from.at, s.at, k);
         // Up first and over, so none is dragged through another.
         part.position.y += Math.sin(k * Math.PI) * 0.7;
         part.position.z += Math.sin(k * Math.PI) * Math.sign(from.at.z || 1) * 0.35;
-        part.quaternion.slerpQuaternions(from.turn, ONE, ease(k * 1.15));
+        part.quaternion.slerpQuaternions(from.turn, ONE, smooth(k * 1.15));
       });
       if (phase !== '') clinked.current = 0;
       else {
@@ -110,9 +109,9 @@ export function Seal({ place, age }: { place: Place; age: () => number }) {
         if (home > clinked.current) { clinked.current = home; useGameStore.getState().playSpatialSound?.('clang', [place.x, place.y + 2, place.z], 0.55 + home * 0.02, 60); }
       }
     }
-    const run = t < 0 ? 0 : ease((t - MEND.gold) / (MEND.full - MEND.gold)), flash = t > MEND.full && t < MEND.over ? 1 - (t - MEND.full) / (MEND.over - MEND.full) : 0;
+    const run = t < 0 ? 0 : smooth((t - MEND.gold) / (MEND.full - MEND.gold)), flash = t > MEND.full && t < MEND.over ? 1 - (t - MEND.full) / (MEND.over - MEND.full) : 0;
     // From the stone's foot, once it is whole, out and down.
-    if (under.current) under.current.userData.mended = t < 0 ? 0 : ease((t - MEND.full + 300) / 1500);
+    if (under.current) under.current.userData.mended = t < 0 ? 0 : smooth((t - MEND.full + 300) / 1500);
     const night = useGameStore.getState().isDay === false;
     if (gold.current) {
       gold.current.visible = run > 0;
@@ -179,13 +178,12 @@ function Standing({ age }: { age: () => number }) {
 const GREY_M = 7, FULL_M = 17;
 /** How much of its colour the world has lost where the player stands. A mending brings it back with the gold, richer than it was for a breath. */
 function lostAt(mend: Mend, near: readonly { place: Place; by: boolean }[]) {
-  const p = useGameStore.getState().playerPosition as { x: number; z: number } | null;
   let lost = 0;
-  if (p) for (const { place, by } of near) {
+  for (const { place, by } of near) {
     if (!by) continue;
     const t = mend.age(place.id);
-    if (t < 0) lost = Math.max(lost, 1 - ease((Math.hypot(p.x - place.x, p.z - place.z) - GREY_M) / (FULL_M - GREY_M)));
-    else if (t < MEND.over) return 1 - ease((t - MEND.gold) / (MEND.leaf + 500 - MEND.gold)) - 0.3 * Math.sin(ease((t - MEND.full) / (MEND.over - MEND.full)) * Math.PI);
+    if (t < 0) lost = Math.max(lost, 1 - smooth((metresTo(place) - GREY_M) / (FULL_M - GREY_M)));
+    else if (t < MEND.over) return 1 - smooth((t - MEND.gold) / (MEND.leaf + 500 - MEND.gold)) - 0.3 * Math.sin(smooth((t - MEND.full) / (MEND.over - MEND.full)) * Math.PI);
   }
   return lost;
 }
@@ -198,9 +196,7 @@ export function Seals({ mend }: { mend: Mend }) {
   useFrame((_, dt) => {
     colourLossRef.current += (lostAt(mend, near) - colourLossRef.current) * Math.min(1, realDelta(dt) * 3);
     if (asked.current++ % 15) return;
-    const p = useGameStore.getState().playerPosition as { x: number; z: number } | null;
-    if (!p) return;
-    const now = mend.places().map((place) => ({ place, d: Math.hypot(p.x - place.x, p.z - place.z) })).filter((e) => e.d < DRAWN_M).map(({ place, d }) => ({ place, by: d < CLOSE_M }));
+    const now = mend.places().map((place) => ({ place, d: metresTo(place) })).filter((e) => e.d < DRAWN_M).map(({ place, d }) => ({ place, by: d < CLOSE_M }));
     if (now.length !== near.length || now.some((e, i) => e.place !== near[i].place || e.by !== near[i].by)) setNear(now);
   });
   if (!here) return null;

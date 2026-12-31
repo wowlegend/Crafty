@@ -11,9 +11,8 @@ import { useView, type View } from '../fight/viewPick.ts';
 import { viewIcon } from './viewChoice.tsx';
 import { MenuPage, Heading } from './menu/MenuPage.jsx';
 
-// The controls page H opens: every KEY_MAP row a player is taught (the binding single source of truth), in KEY_GROUPS
-// order, or on a touch device the buttons on the screen. On a keyboard each key is a button: press it, then the key it should be
-// (input/bindings.ts). The first-run card is ui/CombatInstructions.jsx's.
+// The controls page: every row of KEY_MAP a player is taught, or on a touch device the buttons on the screen. On a
+// keyboard each key is a button: press it, then the key it should be (input/bindings.ts).
 
 /** What the touch overlay draws (ui/TouchControlsSurface.jsx, ui/touch), in the same groups. */
 const touchRows = (view: View): readonly (readonly [Line, readonly (readonly [IconName, Line, TravelPower?])[]])[] => [
@@ -59,13 +58,13 @@ function KeyWords({ asks, ask }: Asks) {
   );
 }
 
-export const ControlsPanel = ({ onClose, onBack }: { onClose: () => void; onBack?: () => void }) => {
+export const ControlsPanel = ({ onClose }: { onClose: () => void }) => {
   const t = useT();
   const pad = usePad(), view = useView(), glass = isTouchDevice() && !pad;
   const [asks, ask] = useState<string | null>(null);
   const keys = !pad && !glass;
   return (
-    <MenuPage testId="controls-panel" label={t('panel.controls')} onClose={onClose} onBack={onBack}>
+    <MenuPage testId="controls-panel" label={t('panel.controls')} onClose={onClose} fromSettings>
       {keys && <KeyWords asks={asks} ask={ask} />}
       <div className="menu-scroll controls" data-testid="controls-list">
         {glass

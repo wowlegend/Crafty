@@ -9,6 +9,7 @@ import { HEARTH_BRAZIER } from '../../world/homeAnchor.ts';
 import { owe } from '../../powers/book.ts';
 import { CYCLE_UNITS } from '../../game/dayNight.ts';
 import type { Point } from '../../types/place.ts';
+import { wasPaid, withPaid } from '../../travel/gear.ts';
 import { astray, borneAlong, bowsNear, clears, dayOf, footAt, shows, type Bow, type Footing } from './bowWay.ts';
 import type { Shared } from './kind.ts';
 import { lies } from './stars.ts';
@@ -28,19 +29,18 @@ const NOTES = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 21, 19, 16, 14, 12, 9, 7, 
 const foot: Footing = (x, z, open) => (open && woodland(climateNoise(), x, z) > -0.1 ? null : lies(x, z));
 const clock = () => worldNow() / 1000;
 
-export function makeBow({ say, sound, once, away }: Shared) {
-  let near: readonly Bow[] = [], from: { x: number; z: number; day: number; seed: number } | null = null, ride: { q: Bow; from: 0 | 1; since: number; note: number } | null = null, down = -1e9, rode = -1e9, search: ReturnType<typeof bowsNear> | null = null;
-  const by: Point = { x: 0, y: 0, z: 0 }, paid = new Set<string>();
-  const leave = () => { if (!ride) return; ride = null; down = rode = clock(); };
+export function makeBow({ say, sound, once, away, boards }: Shared) {
+  let near: readonly Bow[] = [], from: { x: number; z: number; day: number; seed: number } | null = null, ride: { q: Bow; from: 0 | 1; since: number; note: number } | null = null, down = -1e9, spent = false, search: ReturnType<typeof bowsNear> | null = null;
+  const by: Point = { x: 0, y: 0, z: 0 };
+  const leave = () => { if (!ride) return; ride = null; down = clock(); spent = true; }; // and has to step out of its foot before it takes them again
   const there = () => shows(getClimateSeed(), useGameStore.getState().gameTime ?? 0);
   function home(q: Bow, end: Point) {
     leave();
-    if (paid.has(q.key)) return;
-    paid.add(q.key);
-    const s = useGameStore.getState(), first = !s.travelGear.bows;
+    const s = useGameStore.getState(), first = !s.travelGear.bows, seed = getClimateSeed(), what = `bow ${q.key}`;
+    if (wasPaid(s.travelGear, seed, what)) return;
     s.addCoins?.(COINS); s.grantXP?.(XP, 'Quest');
     const st = useGameStore.getState();
-    useGameStore.setState({ ...(st.isAlive !== false && { playerHealth: st.maxHealth ?? st.playerHealth, mana: st.maxMana ?? st.mana }), travelGear: { ...st.travelGear, bows: (st.travelGear.bows ?? 0) + 1 }, ...(first && { runeBook: owe(st.runeBook, st.level) }), missionCard: { id: 'secret.bow.won', at: worldNow() } });
+    useGameStore.setState({ ...(st.isAlive !== false && { playerHealth: st.maxHealth ?? st.playerHealth, mana: st.maxMana ?? st.mana }), travelGear: { ...st.travelGear, bows: (st.travelGear.bows ?? 0) + 1, paid: withPaid(st.travelGear, seed, what) }, ...(first && { runeBook: owe(st.runeBook, st.level) }), missionCard: { id: 'secret.bow.won', at: worldNow() } });
     sound('starTaken', end, 1, 40);
     say(first ? 'secret.bow.rune' : 'secret.bow.coins', { coins: COINS });
     if (first) say('notice.rune', { key: 'K' });
@@ -73,29 +73,33 @@ export function makeBow({ say, sound, once, away }: Shared) {
         return;
       }
       if (k < 0.5 || st.isAlive === false) return;
+      let inside = false;
       for (const q of near) {
         const d = Math.min(away(p, q.a), away(p, q.b));
         if (d < TOLD_M && once(`${q.key} bow`)) say('secret.bow.seen');
         if (d < HINT_M && once('bow foot')) say('secret.bow.hint');
         const at = footAt(q, p, FOOT_M);
-        if (at === null || clock() - rode < 6) continue;
+        if (at === null) continue;
+        inside = true;
+        if (spent || !boards()) continue;
         ride = { q, from: at, since: clock(), note: -1 };
         if (once('bow rides')) say('secret.whale.taken');
         return;
       }
+      spent &&= inside;
     },
     /** How it carries this player, m/s, or null. */
     carry(p: Readonly<Point>) {
       if (!ride) return null;
       const t = clock() - ride.since, { q } = ride, end = ride.from ? q.a : q.b;
-      if (t >= q.secs + 0.4) { home(q, end); return null; }
       if (t > 3 && astray(q, ride.from, t, p) > LOST_M) { leave(); return null; } // held up by something, or set down elsewhere
+      if (t >= q.secs + 0.4) { home(q, end); return null; }
       return borneAlong(q, ride.from, t, p, by);
     },
     /** They jump off: not in the first moments, when they still ran and jumped to get here. */
     leave() { if (ride && clock() - ride.since > HOLDS_S) leave(); },
     soft: () => (clock() - down < DOWN_S ? SOFT : Infinity),
-    reset() { near = []; from = search = null; ride = null; down = rode = -1e9; paid.clear(); },
+    reset() { near = []; from = search = null; ride = null; down = -1e9; spent = false; },
   };
 }
 export type Bows = ReturnType<typeof makeBow>;

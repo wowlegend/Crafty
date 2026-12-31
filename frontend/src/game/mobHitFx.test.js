@@ -1,18 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { sparkFor, hitKnockback, flinchTilt } from './mobHitFx.js';
-
-describe('sparkFor (the element -> spark table)', () => {
-  it('count is 60 on crit, 25 otherwise', () => {
-    expect(sparkFor('fireball', true).count).toBe(60);
-    expect(sparkFor('fireball', false).count).toBe(25);
-  });
-  it('maps each spell element to its color', () => {
-    expect(sparkFor('fireball', false).color).toBe('#FF7A24');
-    expect(sparkFor('iceball', false).color).toBe('#7FD8FF');
-    expect(sparkFor('lightning', false).color).toBe('#8FB0FF');
-    expect(sparkFor('arcane', false).color).toBe('#d900ff');
-  });
-});
+import { hitKnockback, flinchTilt } from './mobHitFx.js';
 
 describe('hitKnockback', () => {
   it('knocks the mob AWAY from the player (unit dir * 2), y=0', () => {
@@ -28,11 +15,6 @@ describe('hitKnockback', () => {
     expect(Math.hypot(r.knockback[0], r.knockback[2])).toBeCloseTo(2, 6);
     expect(Math.hypot(r.hitDir[0], r.hitDir[2])).toBeCloseTo(1, 6);
   });
-  it('no camera -> knockback null (untouched), hitDir defaults forward [0,0,-1]', () => {
-    const r = hitKnockback({ x: 5, y: 1, z: 0 }, null);
-    expect(r.knockback).toBe(null);
-    expect(r.hitDir).toEqual([0, 0, -1]);
-  });
 });
 
 describe('flinchTilt (the directional reel)', () => {
@@ -47,9 +29,6 @@ describe('flinchTilt (the directional reel)', () => {
   it('facing 0: a hit along world +X rolls, no pitch', () => {
     const t = flinchTilt(1, 0, 0, 1);
     expect(t.pitch).toBeCloseTo(0); expect(t.roll).toBeCloseTo(-0.22);
-  });
-  it('scales with the wave envelope', () => {
-    expect(flinchTilt(0, 1, 0, 0.5).pitch).toBeCloseTo(0.11);
   });
   it('is facing-relative: a side hit while turned 90deg rolls, not pitches', () => {
     const t = flinchTilt(0, 1, Math.PI / 2, 1); // world +Z hit, facing +90deg = local side

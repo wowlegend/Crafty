@@ -63,7 +63,7 @@ class Card:
         self.n[sl] = self.n[sl] * (1 - k[..., None]) + n * k[..., None]
         self.a[sl] = np.maximum(self.a[sl], alpha)
 
-    def leaf(self, sp, x, y, ang, length, *, wide=1.0, light=1.0, warm=0.0, roll=None, stalk=True, contrast=1.0, wood=False):
+    def leaf(self, sp, x, y, ang, length, *, wide=1.0, light=1.0, warm=0.0, roll=None, wood=False):
         """A sprite from its stalk at (x, y) along `ang`, `length` texels. `roll` turns it about its own rib."""
         rgb, a, nm, foot = sp.all[self.r.integers(len(sp.all))]
         roll = self.r.normal(0, 0.55) if roll is None else roll
@@ -276,7 +276,7 @@ def litter(card, kinds):
         card.leaf(kinds[i % len(kinds)], BIG / 2 + np.cos(a) * d, BIG / 2 + np.sin(a) * d, r.random() * 2 * np.pi, L, light=r.uniform(0.6, 1.3), warm=r.normal(0, 0.3), roll=r.normal(0, 0.5))
 
 
-def bark(lib, name, contrast, hue, rings=0, dashes=False, slope=1.0):
+def bark(lib, name, contrast, rings=0, dashes=False, slope=1.0):
     def read(kind, mode):
         im = Image.open(lib / 'textures' / f'{name}.{kind}.webp').convert(mode)
         side = max(im.size); sq = Image.new(mode, (side, side))
@@ -337,11 +337,11 @@ def main():
         'twigs': with_(14, twigs).done(),
         'clump': with_(15, clump, sp('scotsPineShoot')).done(),
         'litter': with_(16, litter, [sp('oak'), sp('beech'), sp('maple'), sp('birch')]).done(),
-        'barkOak': bark(lib, 'bark-grey', 1.0, 0.5),
-        'barkBirch': bark(lib, 'bark-pale', 0.4, 0.3, dashes=True, slope=0.5),
-        'barkPine': bark(lib, 'bark-mossy', 1.7, 0.5, slope=2),
-        'barkSmooth': bark(lib, 'bark-oak', 0.9, 0.3, slope=1),
-        'barkPalm': bark(lib, 'bark-oak', 0.7, 0.3, rings=8),
+        'barkOak': bark(lib, 'bark-grey', 1.0),
+        'barkBirch': bark(lib, 'bark-pale', 0.4, dashes=True, slope=0.5),
+        'barkPine': bark(lib, 'bark-mossy', 1.7, slope=2),
+        'barkSmooth': bark(lib, 'bark-oak', 0.9, slope=1),
+        'barkPalm': bark(lib, 'bark-oak', 0.7, rings=8),
     }
     OUT.mkdir(parents=True, exist_ok=True)
     detail = np.concatenate([d for d, _, _ in layers.values()]).round().astype(np.uint8)

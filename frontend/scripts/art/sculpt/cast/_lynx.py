@@ -165,8 +165,7 @@ def lynx(stage):
     s.add(cone(A('hock_L'), A('foot_L'), l1, l1 * .98), LOW, 'hock_L', k * .4, sym=True)
     s.add(cone(A('arm_L') + V(-.004, 0, 0) * u, A('fore_L'), l2 * 1.12, l2 * .92), MIST, 'arm_L', k * .7, sym=True)
     s.add(cone(A('fore_L'), A('hand_L'), l2 * .88, l3), LOW, 'fore_L', k * .5, sym=True)
-    top = lambda p: V(A('spine')[0], A('spine')[1], 0)[1]  # noqa: E731
-    y0 = top(None)
+    y0 = A('spine')[1]
     s.paint(Prim(lambda p: (y0 + .30 * q1 - p[:, 1]) + .25 * q1 * noise(p, .8 * q1, 4), (0, 0, 0), 99), SKY, q1 * .9)
     s.paint(Prim(lambda p: p[:, 1] - (y0 - .50 * q1), (0, 0, 0), 99), SNOW, q1 * .7) if S != TABBY else s.paint(both(Prim(lambda p: p[:, 1] - (y0 - .78 * q1), (0, 0, 0), 99), cone(A('hips') - V(0, q1, 0), A('chest') - V(0, q2 * .9, 0), q1 * .75, q1 * .8)), SNOW, q1 * .3)
     s.paint(ell(A('chest') + V(0, -.01, .13) * u, q2 * V(.72, 1.2, .62)), SNOW, q2 * .4)
@@ -248,7 +247,7 @@ def lynx(stage):
     def long(p, w):
         g = lambda *n: sum(w[x] for x in n if x in w)  # noqa: E731
         out = .046 * g('hips', 'spine') + .058 * g('chest') + .066 * g('neck', 'head') + .040 * g('thigh_L', 'thigh_R') + .034 * g('arm_L', 'arm_R') + .022 * g('shin_L', 'shin_R', 'fore_L', 'fore_R')
-        out = out + .016 * np.clip((A('chest')[2] + .02 - p[:, 2]) / .02, 0, 1) * 0 + .018 * np.clip((p[:, 2] - A('chest')[2]) / (q2 * .7), 0, 1) * g('chest', 'neck')
+        out = out + .018 * np.clip((p[:, 2] - A('chest')[2]) / (q2 * .7), 0, 1) * g('chest', 'neck')
         return out * P.coat * 1.12 * u * np.clip((p[:, 1] - P.paw * .9) / (P.paw * .9), 0, 1)
 
     def ruff(p, w):
@@ -275,7 +274,7 @@ def moves(b, P):
 
     def tail(s, up=0.0, amp=0.0, t=0.0, curl=0.0):
         for i in range(5):
-            b.nod(s, f'tail{i}', x=up if i == 0 else curl, y=amp * .4 * np.sin(2 * np.pi * (t - .12 * i)), z=amp * np.sin(2 * np.pi * (t - .12 * i)), below=i > 0 or True)
+            b.nod(s, f'tail{i}', x=up if i == 0 else curl, y=amp * .4 * np.sin(2 * np.pi * (t - .12 * i)), z=amp * np.sin(2 * np.pi * (t - .12 * i)), below=True)
         return s
 
     def ears(s, both_=0.0, l=0.0, r_=0.0):

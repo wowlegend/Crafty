@@ -210,7 +210,7 @@ def glove():
     return g
 
 
-def hems(g):
+def hems():
     """Rolled leather at each finger hole, and the seams' waxed thread."""
     h = HandShell('hems', 0.0028, 270, soft=0.006, edge=0.003, ao=0.7)
     for n in (*FINGERS, 'thumb'):
@@ -303,7 +303,7 @@ def strap(g):
 def make_right(name):
     r = hand_rig()
     g = glove()
-    shells = [g, hems(g), thread(g), *strap(g), *bracer(), *sleeve(), *fingers()]
+    shells = [g, hems(), thread(g), *strap(g), *bracer(), *sleeve(), *fingers()]
     return Character(name, r, shells, clips(r), size=0.40)
 
 

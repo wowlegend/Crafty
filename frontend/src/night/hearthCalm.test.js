@@ -10,7 +10,7 @@ const mob = (dx, extra = {}) => ({
 const DAY_LIT = { hearthLit: true, hearthFlame: 1, isDay: true };
 const NIGHT_LIT = { hearthLit: true, hearthFlame: 1, isDay: false };
 
-describe('the Hearth\'s calm turns the day\'s hostiles away (W3-A)', () => {
+describe('the Hearth\'s calm turns the day\'s hostiles away', () => {
   it('turns a natural hostile inside the calm on nobody and walks it out along its own bearing', () => {
     const e = mob(15);
     expect(turnAwayFromCalm([e], DAY_LIT)).toBe(1);

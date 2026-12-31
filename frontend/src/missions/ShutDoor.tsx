@@ -1,5 +1,5 @@
 // ShutDoor.tsx — a shut door or gate, as something that stops you. Its box stops the player; and it fills its cells in the
-// land's index, by which every monster walks, a blow or a spell is stopped and the squad stands (world/groundIndex.js),
+// land's index, by which every monster walks, a blow or a spell is stopped and the squad stands (world/groundIndex.ts),
 // none of which knows a scene's boxes. Mounted while the door is shut, in the place of its slab; the bars over a hole
 // in a floor are one too, and what stands on them stands level with that floor.
 import { useEffect, useRef } from 'react';
@@ -10,7 +10,7 @@ import { GameMethods } from '../GameMethods.ts';
 type Box = readonly [number, number, number];
 
 /** The cells, `[x, y, z]`, a door's box fills in the world: across its opening, and one deep where it is thinner than one. */
-export function doorCells(box: THREE.Box3): [number, number, number][] {
+function doorCells(box: THREE.Box3): [number, number, number][] {
   const from = [box.min.x, box.min.y, box.min.z], to = [box.max.x, box.max.y, box.max.z];
   const span = from.map((lo, i) => {
     if (to[i] - lo < 1) { const k = Math.floor((lo + to[i]) / 2); return [k, k]; }

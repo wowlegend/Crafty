@@ -4,11 +4,7 @@ import * as THREE from 'three';
 import type { Motion } from '../motion/pack.ts';
 import type { HoundMind } from '../pets/HoundBody.tsx';
 import type { Fighter } from './recorded.ts';
-import { Outlines } from './Outlines.tsx';
-import { MobToonMaterial } from './MobToonMaterial.tsx';
 import { BodyGlowMaterial, MobRealMaterial } from './MobRealMaterial.tsx';
-import { skyLevel } from './skyLight.js';
-import { OUTLINE } from './characterStyle.ts';
 import { BLOOM_THRESHOLD, linearLuminance } from './hdrGain.js';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { loadModel } from './modelLoader.ts';
@@ -40,10 +36,8 @@ import { heartMoves, oreheartOf } from './oreheart.ts';
 import type { Rank } from '../utils/turns.ts';
 
 // An authored character body (render/characterModels.ts), drawn inside MobModel in place of the box body, so it keeps
-// every look the mob render writes into its materials: the contact flash and edge, the flinch, the fade of a corpse. A mesh
-// with baked maps wears the realistic material (render/MobRealMaterial.tsx) and no ink. The other skinned meshes wear the
-// mobs' toon material, lit by their painted vertex colour; the body also wears the ink outline, which follows the skin, and
-// the face paint does not. What glows (eyes, embers) is drawn unlit in its own painted
+// every look the mob render writes into its materials: the contact flash and edge, the flinch, the fade of a corpse. It wears
+// the realistic material (render/MobRealMaterial.tsx); what glows (eyes, embers) is drawn unlit in its own painted
 // colour, lifted over the bloom threshold. Its bones come from the model's own copy (one for each mounted character):
 // they stand, walk or run by how fast the body moves over the ground, take a fight's clips from the stamps on its
 // `entity`, turn the head to whoever it watches, and swing its loose parts (render/springBones.ts). This module is a lazy
@@ -95,8 +89,6 @@ function glowGain(mesh: Skinned, margin = 1.25) {
   return Math.min(6, (BLOOM_THRESHOLD * margin) / Math.max(0.02, linearLuminance(mean)));
 }
 
-// The sky's share of a realistic body's light at noon, beside the world's own hemisphere and ambient light.
-const SKY = 0.42;
 /** How bright a heart of ore glows while it sleeps. */
 const ASLEEP = 0.16;
 // What a blood monster's glow is lifted by: its map is painted in ember colours, whose red is about 0.6 of full.
@@ -107,15 +99,15 @@ const ALLY_GLOW = new THREE.Color('#3DFFB0');
 
 /** One mesh of it as it is drawn: how much a baked body's glow map is lifted, and the light of a part that is all glow. */
 type Part = CharacterInstance['meshes'][number] & { sphere: THREE.Sphere; drawn: () => void; shaded: () => void; lift?: number; glow?: THREE.Color };
-interface Props { gltf: GLTF; motion?: Motion | null; outline?: boolean; eyes?: boolean; entity?: Owner | null; look?: OwnLook }
+interface Props { gltf: GLTF; motion?: Motion | null; entity?: Owner | null; look?: OwnLook }
 
-export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = true, entity = null, look }: Props) => {
+export const CharacterBody = React.memo(({ gltf, motion = null, entity = null, look }: Props) => {
   const inst = useMemo(() => {
     const i = makeCharacterInstance(gltf, motion) as Omit<CharacterInstance, 'meshes'> & { meshes: Part[]; body: Skinned; box: THREE.Box3; far?: boolean; unseen: number; shine?: THREE.Color }; // finished below
     // Only bones are left in it, and the renderer walks what is visible in every pass: some 700 joints on a full night.
     i.root.visible = false;
     i.unseen = 0;
-    // The meshes are drawn below as JSX so they can wear the toon material; their bones stay in the copied tree.
+    // The meshes are drawn below, in materials of this body's own; their bones stay in the copied tree.
     for (const m of i.meshes) {
       m.mesh.removeFromParent();
       const g = m.mesh.geometry;
@@ -126,8 +118,8 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
       const geometry = m.mesh.geometry;
       m.drawn = () => { i.unseen = 0; drawAs(geometry, i.far ? 'far' : 'near'); };
       m.shaded = () => { i.unseen = 0; drawAs(geometry, 'far'); };
-      if (m.real) m.lift = Math.min(6, (BLOOM_THRESHOLD * 1.25) / Math.max(0.05, gltf.scene.userData.glow || 1));
-      if (m.part === 'glow') i.shine = m.glow = new THREE.Color(1, 1, 1).multiplyScalar(glowGain(m.mesh));
+      if (m.part !== 'glow') m.lift = Math.min(6, (BLOOM_THRESHOLD * 1.25) / Math.max(0.05, gltf.scene.userData.glow || 1));
+      else i.shine = m.glow = new THREE.Color(1, 1, 1).multiplyScalar(glowGain(m.mesh));
     }
     i.body = i.meshes.find((m) => m.part === 'body')!.mesh;
     if (!i.body.geometry.boundingBox) i.body.geometry.computeBoundingBox();
@@ -147,9 +139,9 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
   useLayoutEffect(() => { if (entity) entity.bodyTop = drawnTop(inst.body, worn); }, [entity, inst, worn]);
   useLayoutEffect(() => {
     const seen = () => { inst.unseen = 0; };
-    const leave = inst.meshes.map(({ mesh, real, part, sphere }, i) => {
+    const leave = inst.meshes.map(({ mesh, sphere }, i) => {
       const drawn = realRef.current[i];
-      return real && part !== 'face' && drawn ? joinCrowd({ mesh: drawn, root: rootRef.current!, sphere, like: mesh.material, dye: own?.dye, seen }) : null;
+      return drawn ? joinCrowd({ mesh: drawn, root: rootRef.current!, sphere, like: mesh.material, dye: own?.dye, seen }) : null;
     });
     return () => { for (const l of leave) l?.(); for (const { mesh } of inst.meshes) mesh.skeleton.dispose(); }; // the card holds its bones as a picture
   }, [inst]);
@@ -200,7 +192,6 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
       me.crusted = on;
       crustRef.current.visible = on;
     }
-    for (const m of realRef.current) if (m) m.material.envMapIntensity = skyLevel.value * SKY;
     if (entity?.missionOre && glowRef.current && inst.shine) {
       // A heart of ore is an ember while it sleeps, flares as it wakes, and goes out with it.
       const want = entity.missionSleeps ? ASLEEP : entity.dyingUntil ? 0 : (entity.windupUntil ?? 0) > wnow ? 1.5 : 1;
@@ -241,19 +232,17 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
       <primitive object={inst.root} />
       {worn && <RankWear mesh={inst.body} worn={worn} />}
       {blood && entity?.elite === 'bloodlord' && <LordMist entity={entity} />}
-      {inst.meshes.map(({ mesh, part, real, outline: inked, sphere, lift, glow, drawn, shaded }, i) => (part === 'glow' ? (
-        eyes && (
-          <skinnedMesh
-            key={mesh.name}
-            name={mesh.name}
-            geometry={mesh.geometry}
-            skeleton={mesh.skeleton}
-            boundingSphere={sphere}
-            onUpdate={(m) => FlatBones.wear(m, mesh.skeleton, mesh.bindMatrix)}
-          >
-            <BodyGlowMaterial ref={glowRef} vertexColors={!bound} color={bound ? ALLY_GLOW : glow} />
-          </skinnedMesh>
-        )
+      {inst.meshes.map(({ mesh, part, sphere, lift, glow, drawn, shaded }, i) => (part === 'glow' ? (
+        <skinnedMesh
+          key={mesh.name}
+          name={mesh.name}
+          geometry={mesh.geometry}
+          skeleton={mesh.skeleton}
+          boundingSphere={sphere}
+          onUpdate={(m) => FlatBones.wear(m, mesh.skeleton, mesh.bindMatrix)}
+        >
+          <BodyGlowMaterial ref={glowRef} vertexColors={!bound} color={bound ? ALLY_GLOW : glow} />
+        </skinnedMesh>
       ) : (
         <skinnedMesh
           key={mesh.name}
@@ -261,18 +250,14 @@ export const CharacterBody = React.memo(({ gltf, motion = null, outline, eyes = 
           geometry={mesh.geometry}
           skeleton={mesh.skeleton}
           boundingSphere={sphere}
-          ref={(o) => { if (real) realRef.current[i] = o as Skinned | null; if (part === 'crust') crustRef.current = o; }}
-          castShadow={part !== 'face'}
+          ref={(o) => { realRef.current[i] = o as Skinned | null; if (part === 'crust') crustRef.current = o; }}
+          castShadow
           receiveShadow
           onBeforeRender={drawn}
           onBeforeShadow={shaded}
           onUpdate={(m) => FlatBones.wear(m, mesh.skeleton, mesh.bindMatrix)}
         >
-          {real
-            ? <MobRealMaterial like={mesh.material} vertexColors={!!mesh.geometry.getAttribute('color')} color={bound ? ALLY_TINT : blood ? BLOOD_COAT : own?.wash ?? '#ffffff'} emissive={bound ? ALLY_GLOW : blood ? bloodGlow(entity?.type ?? '') : '#ffffff'} emissiveIntensity={!eyes ? 0 : blood ? BLOOD_LIFT : lift} />
-            : <MobToonMaterial color={bound ? ALLY_TINT : '#ffffff'} vertexColors />}
-          {/* angle 0: the hull shares the body's own vertices and smooth normals, where creasing would copy them for every mob. */}
-          {outline && inked && !real && <Outlines angle={0} thickness={OUTLINE.mob.thickness} color={OUTLINE.color} toneMapped={false} />}
+          <MobRealMaterial like={mesh.material} vertexColors={!!mesh.geometry.getAttribute('color')} color={bound ? ALLY_TINT : blood ? BLOOD_COAT : own?.wash ?? '#ffffff'} emissive={bound ? ALLY_GLOW : blood ? bloodGlow(entity?.type ?? '') : '#ffffff'} emissiveIntensity={blood ? BLOOD_LIFT : lift} />
         </skinnedMesh>
       )))}
     </group>

@@ -53,7 +53,6 @@ beforeAll(async () => {
 const U = (name) => `(?:object\\.)?${name}`;
 const V3 = (s) => `vec3(?:<f32>)?\\(\\s*${s}\\s*\\)`;
 const V4 = (s) => `vec4(?:<f32>)?\\(\\s*${s}\\s*\\)`;
-const ALL3 = (s) => `vec3(?:<f32>)?\\(\\s*${s},\\s*${s},\\s*${s}\\s*\\)`;
 const num = (v) => String(v).replace('.', '\\.');
 const nodesOf = (root, test) => {
   const out = [];
@@ -80,17 +79,6 @@ describe('the programs', () => {
     const read = (name) => `${name}[^;]*;`;
     const varOf = (name) => b.fragment.match(new RegExp(`(\\w+) = (?:texture|textureLoad)\\(\\s*${read(name)}`))[1];
     expect(b.fragment).toMatch(new RegExp(`\\w+\\.xyz \\* ${V3(`step\\(\\s*${varOf(sunDepth)}(?:\\.x)?,\\s*${varOf(worldDepth)}(?:\\.x)?\\s*\\)`)}`));
-  });
-
-  it(`the shafts step toward the sun ${'`samples`'} times with SUN_SHAFTS' terms`, () => {
-    const b = built.rays;
-    expect(b.logged, b.logged.map((l) => l.join(': ')).join('\n')).toEqual([]);
-    expect(boundTextures(b, 'fragment')).toEqual([shafts.blur.getTextureNode().value]);
-    const f = b.fragment;
-    expect(f).toMatch(new RegExp(`\\(\\s*${U('sunUv')} - (\\w+)\\s*\\) \\* vec2(?:<f32>)?\\(\\s*\\(\\s*${num(SUN_SHAFTS.density)} / (?:float|f32)\\(\\s*${U('shaftSamples')}\\s*\\)\\s*\\)\\s*\\)`));
-    expect(f).toMatch(new RegExp(`for \\(\\s*(?:int|var) i(?: : i32)? = 0; i < ${U('shaftSamples')}; i \\+\\+\\s*\\)`));
-    expect(f).toMatch(new RegExp(`(\\w+) = \\(\\s*\\1 \\+ \\(\\s*\\w+ \\* ${V4(`\\(\\s*(\\w+) \\* ${num(SUN_SHAFTS.weight)}\\s*\\)`)}\\s*\\)\\s*\\);\\s*\\2 = \\(\\s*\\2 \\* ${num(SUN_SHAFTS.decay)}\\s*\\);`));
-    expect(f).toMatch(new RegExp(`clamp\\(\\s*\\(\\s*\\w+ \\* ${V4(num(SUN_SHAFTS.exposure))}\\s*\\),\\s*${V4('0\\.0')},\\s*${V4('1\\.0')}\\s*\\)`));
   });
 
   it('the blur takes the light, and the sun, the light and the shafts are drawn at half the frame\'s size', () => {
@@ -198,13 +186,14 @@ describe('the drivers', () => {
     s.position.set(50, 50, -100);
     const c = buildNodePostChain(new W.Scene(), new W.PerspectiveCamera(), viewmodel(), s);
     const u = c.shafts.uniforms;
-    driveSunShafts(c.shafts, TIERS.med, true, camera);
+    driveSunShafts(c.shafts, TIERS.med, camera);
     expect([u.on.value, u.samples.value, c.shafts.sunPass.camera]).toEqual([1, TIERS.med.godRaySamples, camera]);
     expect(u.sunUv.value.toArray().map((v) => +v.toFixed(6))).toEqual([0.75, 0.25]);
-    driveSunShafts(c.shafts, TIERS.high, false, camera);
+    driveSunShafts(c.shafts, TIERS.high, camera, 0);
     expect(u.on.value, 'no shafts below the horizon').toBe(0);
-    driveSunShafts(c.shafts, TIERS.low, true, camera);
-    expect(u.on.value, 'the low tier casts none').toBe(0);    driveSunShafts(c.shafts, TIERS.med, true, camera, 0.35);
+    driveSunShafts(c.shafts, TIERS.low, camera);
+    expect(u.on.value, 'the low tier casts none').toBe(0);
+    driveSunShafts(c.shafts, TIERS.med, camera, 0.35);
     expect(u.on.value, 'the shafts blend at the strength the sun height gives').toBe(0.35);
   });
 
@@ -215,7 +204,7 @@ describe('the drivers', () => {
     for (const y of [0.05, 0.3, 0.53]) for (let turn = 0; turn <= 360; turn += 0.25) {
       eye.rotation.y = turn * Math.PI / 180; // turned, and nobody has worked out its matrices
       s.position.set(0, y, -Math.sqrt(1 - y * y)).multiplyScalar(382); // the ball is as large as the game's from there
-      driveSunShafts(its, TIERS.high, true, eye);
+      driveSunShafts(its, TIERS.high, eye);
       const on = its.uniforms.on.value > 0, w = its.sunPass.sun.geometry.getAttribute('position');
       let seen = false;
       for (let i = 0; i < w.count && !seen; i++) { at.fromBufferAttribute(w, i).add(s.position).project(eye); seen = at.z > -1 && at.z < 1 && Math.abs(at.x) < 1 && Math.abs(at.y) < 1; }
@@ -255,7 +244,7 @@ describe('the component', () => {
       expect(pipelines[0].disposed).toBe(true);
       const [rays] = shaftsIn(pipelines[1]);
       expect(rays).toBeDefined();
-      useGameStore.setState({ qualityTier: 'med', sunAboveHorizon: true });
+      useGameStore.setState({ qualityTier: 'med' });
       await act(async () => useGameStore.setState({ worldDrawn: false, titleCovering: true }));
       skyFrameRef.current.sunDir[1] = 0.07;
       await h.step();
@@ -272,11 +261,8 @@ describe('the component', () => {
       const gates = [];
       for (let i = 0; i < 4; i++) { await h.step(); gates.push(rays.gate.value > 0); }
       expect(gates).toEqual([true, true, false, false]);
-      useGameStore.setState({ sunAboveHorizon: false });
-      await h.step();
-      expect(rays.gate.value).toBe(0);
     } finally {
-      useGameStore.setState({ qualityTier: before.qualityTier, sunAboveHorizon: before.sunAboveHorizon, worldDrawn: before.worldDrawn, titleCovering: before.titleCovering });
+      useGameStore.setState({ qualityTier: before.qualityTier, worldDrawn: before.worldDrawn, titleCovering: before.titleCovering });
       skyFrameRef.current.sunDir[1] = sunY;
       await h.unmount();
     }

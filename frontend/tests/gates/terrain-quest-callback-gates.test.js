@@ -7,13 +7,13 @@ import { voxelIndex } from '../../src/world/chunkLayout.js';
 import { DEFAULT_WORLD_SEED } from '../../src/world/worldSeed.js';
 import { loadTerrainWorker, sendToWorker, workerVerbIo } from '../_support/terrainWorker.js';
 
-// Mining and building advance their quests and achievements: the real verbs against the callbacks the quests register.
+// Building advances its quests and achievements: the real verb against the callbacks the quests register.
 
 const S = () => useGameStore.getState();
 /** The worker answering a batched edit: it changes every cell it is sent, or none. */
 const answering = (all = true) => (edit, done) => done(all ? edit.cells.map((_, i) => i) : []);
 
-describe('M6 block place/break advance quests + achievements (dead-wire fix)', () => {
+describe('building and mining', () => {
   let calls;
   beforeEach(() => {
     calls = [];
@@ -21,45 +21,17 @@ describe('M6 block place/break advance quests + achievements (dead-wire fix)', (
     useGameStore.setState((s) => ({
       selectedBlock: 'stone', inventory: { ...s.inventory, blocks: { ...s.inventory.blocks, stone: 64 } },
       worldBlocks: new Map(), chests: new Map(), addNotification: () => {},
-      onBlockPlace: () => calls.push('place'), onBlockBreak: () => calls.push('break'),
+      onBlockPlace: () => calls.push('place'),
     }));
   });
   afterEach(() => useGameStore.setState(useGameStore.getInitialState(), true));
 
-  describe('the mine executor', () => {
-    const hit = () => ({ hitPoint: new THREE.Vector3(2.5, 25, 2.5), normal: { x: 0, y: 1, z: 0 }, direction: new THREE.Vector3(0, -1, 0),
-      targetedX: 2, targetedY: 24, targetedZ: 2, targetCoords: '2_24_2' });
-
-    it('a mine counts nothing at the click, and once (not onBlockPlace) when the worker says it broke the block', async () => {
-      const posted = [];
-      await mineAtHit(hit(), { post: (m) => posted.push(m), editCells: answering(), playBreak: () => {} });
-      expect(posted.length, 'SETUP: the mine sent the worker nothing').toBe(1);
-      expect(calls, 'a mine counted before the worker said what it broke').toEqual([]);
-      // The worker's block_broken echoes the post's tags (terrain.worker.js update_block).
-      const { y, source, drop } = posted[0].payload;
-      creditBrokenBlock({ x: 2, y, z: 2, blockType: 3, source, drop });
-      expect(calls, 'the worker\'s break of the mined block did not fire onBlockBreak alone').toEqual(['break']);
-    });
-
-    it('a Delete Tool removal fires it once however many blocks it took, and not when it took none', async () => {
-      // The player's own blocks: the 3x3x3 the removal takes under the aimed face.
-      const own = [];
-      for (let x = 1; x <= 3; x++) for (let y = 22; y <= 24; y++) for (let z = 1; z <= 3; z++) own.push([`${x}_${y}_${z}`, 3]);
-      useGameStore.setState({ buildingMode: 'delete', buildSize: 3, worldBlocks: new Map(own) });
-      expect(await mineAtHit(hit(), { post: () => {}, editCells: answering(), playBreak: () => {} }), 'SETUP: the removal did not take 27 blocks').toBe(27);
-      expect(calls, 'a 27-block removal counted more or less than one break').toEqual(['break']);
-      useGameStore.setState({ worldBlocks: new Map(own) });
-      expect(await mineAtHit(hit(), { post: () => {}, editCells: answering(false), playBreak: () => {} })).toBe(0);
-      expect(calls, 'a removal the worker did nothing for counted as a break').toEqual(['break']);
-    });
-  });
-
   describe('the place executor', () => {
     const hit = () => ({ hitPoint: new THREE.Vector3(2.5, 25, 2.5), normal: { x: 0, y: 1, z: 0 }, direction: new THREE.Vector3(0, -1, 0) });
 
-    it('fires the registered onBlockPlace callback (not onBlockBreak)', async () => {
+    it('counts a placement', async () => {
       expect(await placeAtHit(hit(), { editCells: answering() }), 'SETUP: nothing was placed').toBe(1);
-      expect(calls, 'a placement did not fire onBlockPlace alone').toEqual(['place']);
+      expect(calls, 'a placement was not counted once').toEqual(['place']);
     });
 
     it('fires it once per action, however many cells the footprint placed, and not for a refusal', async () => {
@@ -86,7 +58,7 @@ describe('M6 block place/break advance quests + achievements (dead-wire fix)', (
     const OWN = [];
     for (let x = 1; x <= 3; x++) for (let y = 21; y <= 23; y++) for (let z = 1; z <= 3; z++) OWN.push([x, y, z]);
 
-    it('a mine, a Delete Tool removal and a placement each count once; the payments the worker\'s replies make count nothing', async () => {
+    it('a mine and a Delete Tool removal pay each block once, and count as no placement', async () => {
       sendToWorker('load_modifications', { modifications: [
         ...OWN.map(([x, y, z]) => [0, 0, voxelIndex(x, y, z), 3]), [0, 0, voxelIndex(2, 24, 2), 3], [0, 0, voxelIndex(2, 25, 2), 0]] });
       useGameStore.setState({ worldBlocks: new Map(OWN.map(([x, y, z]) => [`${x}_${y}_${z}`, 3])) });
@@ -96,15 +68,15 @@ describe('M6 block place/break advance quests + achievements (dead-wire fix)', (
 
       await mineAtHit(at(2, 24, 2), { post: io.post, editCells: io.editCells, playBreak: () => {} });
       expect(io.received.filter((m) => m.type === 'block_broken').length, 'SETUP: the mine\'s block_broken was not heard').toBe(1);
-      expect({ calls, paid: stone() - start }, 'a mine paid back through the worker did not count one break').toEqual({ calls: ['break'], paid: 1 });
+      expect(stone() - start, 'the mine did not pay its one block').toBe(1);
 
       useGameStore.setState({ buildingMode: 'delete', buildSize: 3 });
       expect(await mineAtHit(at(2, 23, 2), { post: io.post, editCells: io.editCells, playBreak: () => {} }), 'SETUP: the removal did not take the 27').toBe(27);
-      expect({ calls, paid: stone() - start }, 'a 27-block removal paid through the worker\'s answer did not count one break').toEqual({ calls: ['break', 'break'], paid: 28 });
+      expect(stone() - start, 'the removal did not pay its 27').toBe(28);
 
       useGameStore.setState({ buildingMode: 'single', buildSize: 1 });
       expect(await placeAtHit(at(2, 24, 2), { editCells: io.editCells }), 'SETUP: the placement placed nothing').toBe(1);
-      expect(calls, 'a placement through the worker did not count one place').toEqual(['break', 'break', 'place']);
+      expect(calls, 'a placement through the worker did not count one place').toEqual(['place']);
     });
   });
 });

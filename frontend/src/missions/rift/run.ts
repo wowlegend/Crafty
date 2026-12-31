@@ -43,13 +43,13 @@ export interface Stage { camera: Camera; world: object; body: Body | null; dt: n
 /** One of the three stones a player picks from. */
 export interface Offer extends Xyz { id: BoonId; /** How far they are in it, 0 to 1 when it is theirs. */ taking: number }
 /** Where the ground is about to split. */
-export interface Vent extends Xyz { at: number; blown: boolean }
+interface Vent extends Xyz { at: number; blown: boolean }
 /** One player's part in a run. */
 interface Part { id: number; wave: number; cleared: number; coins: number; crates: number; relics: number; kills: number; boons: Boons; risen: number; over: boolean; /** The world's best when they came in. */ before: number }
 type Way = 'fell' | 'left';
 
 export const VENT = Object.freeze({ r: 2.9, fuseMs: 1250, damage: 16 });
-export const RIDE_MS = 2300;
+const RIDE_MS = 2300;
 /** Where the beam sets a player down: on the lip above, and beside its foot below. */
 const UP_Z = 21.5, DOWN_Z = BEAM.z + 5;
 const BODY_M = 0.97; // the body's middle over the ground it stands on
@@ -110,7 +110,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
       if (fighting() && upThere(me())) cleared(a.wave, first, prize);
       // The world has it once, so it is the leader's own player's too when a friend wins it without them.
       else if (prize && leadsWorld()) {
-        getState().addToInventory?.(CRATE, 1);
+        getState().addToInventory(CRATE, 1);
         if (inSession()) getState().addNotification?.('mission.byFriend', 'quest');
         win(prize);
       }
@@ -133,13 +133,13 @@ export function makeRift(deps: MissionDeps<GameState>) {
     p.cleared = wave;
     p.coins += pay.coins;
     kit.pay({ xp: pay.xp, coins: pay.coins });
-    if (pay.crate) { p.crates += 1; s.addToInventory?.(CRATE, 1); s.addNotification?.('mission.rift.said.crate', 'reward'); }
+    if (pay.crate) { p.crates += 1; s.addToInventory(CRATE, 1); s.addNotification?.('mission.rift.said.crate', 'reward'); }
     if (prize) {
-      if (!pay.crate) { p.crates += 1; s.addToInventory?.(CRATE, 1); }
+      if (!pay.crate) { p.crates += 1; s.addToInventory(CRATE, 1); }
       win(prize);
     }
     if (pay.relic) { p.relics += 1; GameMethods.takeRelic?.(pickRelic(s, Math.random())); }
-    s.healPlayer?.(Math.round(s.maxHealth * (0.2 + 0.15 * held(p.boons, 'feast'))));
+    s.healPlayer(Math.round(s.maxHealth * (0.2 + 0.15 * held(p.boons, 'feast'))));
     sound('missionWon', { x: 0, h: 2, z: 0 }, 1.25);
     vents = [];
     // What lies about the ring flies in, and is told in one line once it is here.
@@ -183,7 +183,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
     if (!part || !offers.includes(o)) return;
     offers = [];
     part.boons = { ...part.boons, [o.id]: held(part.boons, o.id) + 1 };
-    if (o.id === 'feast') getState().healPlayer?.(getState().maxHealth);
+    if (o.id === 'feast') getState().healPlayer(getState().maxHealth);
     setPowers();
     powers.took(o.id);
     show('nova', 700, { x: o.x, y: o.y + 0.2, z: o.z, r: 5 });
@@ -342,7 +342,6 @@ export function makeRift(deps: MissionDeps<GameState>) {
     inside: upThere,
     middle: () => { const s = site(); return s && { x: s.x, z: s.z }; },
     near: (m: number) => !!site() && kit.near(me(), m),
-    upHere: () => upThere(me()),
     ground: footY,
     offers: () => offers as readonly Offer[],
     vents: () => vents as readonly Vent[],

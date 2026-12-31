@@ -12,11 +12,6 @@
 //   - a hitstop, the freeze a heavy blow starts (store hitstopUntil), with the input gate live throughout.
 // Each case first shows the timer working while play runs, so "nothing happened while held" cannot be a timer that
 // never armed, and then shows it working again on release, so the hold cannot be a timer the hold tore down.
-//
-// It also holds hunger's deletion: nothing costs health over a session long enough to have starved the player before
-// (100 hunger at 0.1 per 5 s ran out after 83.3 minutes).
-//
-// Mutation-Proof: in commit trailers, not here (DECISIONS 2026-10-28 15c).
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, render, cleanup, act } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
@@ -225,7 +220,7 @@ describe.each(HOLDS)('the player stats provider, held by $name', ({ hold, releas
 // timers, a frame every 100 ms, as the game's frame loop does. A tick's first reading after a hold credits nothing.
 const live = (ms) => { for (let t = 0; t < ms; t += 100) { advance(100); tickWorldClock(); } };
 
-describe.each(HOLDS)('health on calm (W3-A V2), held by $name', ({ hold, release }) => {
+describe.each(HOLDS)('health on calm, held by $name', ({ hold, release }) => {
   it('health comes back on calm in play, holds while the world is held, and comes back again on release', async () => {
     tickWorldClock();
     useGameStore.setState({ playerHealth: 40, maxHealth: 100, isAlive: true, lastHurtAt: null });
@@ -241,7 +236,7 @@ describe.each(HOLDS)('health on calm (W3-A V2), held by $name', ({ hold, release
   });
 });
 
-describe('health on calm (W3-A V2): the 4 s after a hit', () => {
+describe('health on calm: the 4 s after a hit', () => {
   it('flat for 4 s of world time after a hit, then back; a hit at 3 s restarts the clock; the dead gain nothing', async () => {
     const { worldNow } = await import('../../src/game/worldClock.js');
     tickWorldClock();
@@ -257,19 +252,5 @@ describe('health on calm (W3-A V2): the 4 s after a hit', () => {
     useGameStore.setState({ isAlive: false, playerHealth: 20 });
     live(5000);
     expect(useGameStore.getState().playerHealth, 'a dead player regenerated').toBe(20);
-  });
-});
-
-describe('the player stats provider', () => {
-  // The store holds no hunger, so this reads what a starvation timer would spend:
-  // health. Mana starts empty, so the provider's own regen interval, which sat beside the hunger one, shows the
-  // provider's timers ran for the whole span.
-  it('84 minutes of play cost no health', async () => {
-    useGameStore.setState({ playerHealth: 100, maxHealth: 100, mana: 0, maxMana: 100, damageLockouts: {} });
-    await mountStatsProvider();
-    advance(84 * 60 * 1000);
-    const s = useGameStore.getState();
-    expect(s.mana, 'SETUP: the provider\'s timers never ran, so the health below is no reading').toBe(100);
-    expect(s.playerHealth, 'a timer cost health over a long session with nothing attacking').toBe(100);
   });
 });

@@ -1,6 +1,6 @@
 // fish.ts: what lives in the water, and which of it takes a hook. Pure: the caller hands the dice.
 //
-// `pull` is how hard it runs, `stamina` how many runs it has in it. `body` is its shape and paint (fishModel.js): height
+// `pull` is how hard it runs, `stamina` how many runs it has in it. `body` is its shape and paint (fishModel.ts): height
 // and width as a share of its length, where it is thickest (0 nose, 1 tail), the tail's span, the fin's height.
 
 import type { Rarity } from '../game/weapons.ts';
@@ -58,12 +58,12 @@ export const FISH_BY_ID: Readonly<Partial<Record<string, Fish<FishId>>>> = Objec
 export const TIDEWYRM = { id: 'tidewyrm', rarity: 'mythic', cm: [3200, 5600], coins: 250, chance: 0.08, pull: 0.85, stamina: 4 } as const;
 
 /** What is not a fish and comes up all the same. */
-export const FLOTSAM = [
+const FLOTSAM = [
   { id: 'soggyboot', rarity: 'common', coins: 2, chance: 0.05 },
   { id: 'corkedbottle', rarity: 'rare', coins: 60, chance: 0.025 },
 ] as const;
-export type FlotsamId = (typeof FLOTSAM)[number]['id'];
-/** Whatever a line can bring up. Its name is `fish.<id>` in the words (strings.js). */
+type FlotsamId = (typeof FLOTSAM)[number]['id'];
+/** Whatever a line can bring up. Its name is `fish.<id>` in the words (strings.ts). */
 export type CatchId = FishId | FlotsamId | typeof TIDEWYRM.id;
 
 /** What takes the hook. */

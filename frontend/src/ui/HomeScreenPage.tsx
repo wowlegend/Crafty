@@ -30,7 +30,7 @@ function carryInAddress(code: string) {
   return () => history.replaceState(history.state, '', was);
 }
 
-export function HomeScreenPage({ onClose, onBack }: { onClose: () => void; onBack?: () => void }) {
+export function HomeScreenPage({ onClose }: { onClose: () => void }) {
   const t = useT();
   // Made before the press: the clipboard is given only inside one, and the code takes a moment.
   const [code, setCode] = useState<string | null>(null);
@@ -49,7 +49,7 @@ export function HomeScreenPage({ onClose, onBack }: { onClose: () => void; onBac
   const keep = () => { if (code) void keepAsFile(code, isTouchDevice()).then(setKept); };
   const first = byHand ? 1 : 0, title = t(forgets ? 'home.keep' : 'home.title');
   return (
-    <MenuPage testId="home-screen-panel" label={title} onClose={onClose} onBack={onBack}>
+    <MenuPage testId="home-screen-panel" label={title} onClose={onClose} fromSettings>
       <Heading>{title}</Heading>
       <p className="menu-key">{forgets && t(dock ? 'home.forgets.dock' : 'home.forgets')} {(!forgets || needsIcon()) && t('home.lead')}</p>
       <ol className="menu-scroll home-steps">
@@ -70,7 +70,7 @@ export function HomeScreenPage({ onClose, onBack }: { onClose: () => void; onBac
 }
 
 /** The title's one word about it (keepWorlds.ts). */
-export function HomeScreenOffer({ onOpen }: { onOpen: () => void; onClose?: () => void }) {
+export function HomeScreenOffer({ onOpen }: { onOpen: () => void }) {
   const t = useT();
   const [word, setWord] = useState(homeWord);
   if (!word) return null;

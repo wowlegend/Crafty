@@ -8,6 +8,7 @@
 import type { V3 } from '../../game/movingGround.ts';
 import type { Trick } from './tiers.ts';
 import { ARMS, STAND, shellTop } from './plan.ts';
+import { TAU, mix, wrapAngle } from '../../utils/maths.ts';
 
 export type Act = 'rise' | 'stand' | 'walk' | 'slam' | 'sweep' | 'stomp' | 'volley' | 'beam' | 'storm' | 'buck' | 'swat' | 'reel' | 'topple' | 'settle';
 export interface Flat { x: number; z: number }
@@ -65,14 +66,11 @@ export const WALK_MPS = 4.2, TURN_RPS = 0.62;
 /** How near the middle of the island its own middle stays: its feet keep to the flat. */
 export const LEASH = 17;
 
-const TAU = Math.PI * 2;
-export const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v));
 /** 0 before `a`, 1 after `b`, eased between. */
 export const rise = (s: number, a: number, b: number): number => { const k = clamp((s - a) / (b - a || 1e-6), 0, 1); return k * k * (3 - 2 * k); };
 /** The same, falling faster and faster, as a blow does. */
 const drop = (s: number, a: number, b: number): number => { const k = clamp((s - a) / (b - a || 1e-6), 0, 1); return k * k * k; };
-const mix = (a: number, b: number, k: number): number => a + (b - a) * k;
 
 /** Seconds into its act at the leader's clock `t`. */
 export const into = (f: Fight, t: number): number => Math.max(0, (t - f.from) / 1000) * f.speed;
@@ -86,7 +84,7 @@ export const clawDown = (f: Fight, s: number): boolean => f.act === 'slam' && s 
 export function standAt(f: Fight, s: number, out: Stand = { x: 0, z: 0, yaw: 0 }): Stand {
   const k = f.act === 'walk' ? clamp((s - 0.15) / Math.max(0.1, f.len - 0.3), 0, 1) : f.act === 'settle' ? rise(s, 0, BEAT.settle.flat) : 0;
   out.x = mix(f.at.x, f.to.x, k); out.z = mix(f.at.z, f.to.z, k);
-  out.yaw = f.at.yaw + wrap(f.to.yaw - f.at.yaw) * k;
+  out.yaw = f.at.yaw + wrapAngle(f.to.yaw - f.at.yaw) * k;
   return out;
 }
 /** A point of the arena in the stance's frame, and back. */
@@ -135,7 +133,7 @@ export function sweepAt(f: Fight, s: number): number | null {
   return mix(1.75, -0.12, rise(s, BEAT.sweep.from, BEAT.sweep.to));
 }
 
-export interface ArmPose {
+interface ArmPose {
   /** The wrist, and which way the claw points from it and its broad side faces; where the elbow leans. */
   wrist: V3; dir: V3; broad: V3; elbow: V3;
   /** The claw: 0 shut, 1 gaping. */
@@ -147,7 +145,7 @@ export interface Pose extends Stand {
   arms: [ArmPose, ArmPose];
   /** How deep the legs and claws are under the sand, 0 to 1. */
   sunk: number;
-  eyes: number; heat: number; look: number; mouth: number; crown: number;
+  eyes: number; heat: number; mouth: number; crown: number;
   /** How hard it all shudders, metres. */
   shudder: number;
   /** How fast the body takes the pose up, per second. */
@@ -157,9 +155,8 @@ export interface Pose extends Stand {
 const CLAW_M = ARMS[0]!.claw - 0.3;
 const v3 = (x = 0, y = 0, z = 0): V3 => ({ x, y, z });
 const arm = (): ArmPose => ({ wrist: v3(), dir: v3(), broad: v3(), elbow: v3(), open: 0 });
-export const makePose = (): Pose => ({ x: 0, z: 0, yaw: 0, y: 0, pitch: 0, roll: 0, arms: [arm(), arm()], sunk: 1, eyes: 0, heat: 0, look: 0, mouth: 0, crown: 0, shudder: 0, quick: 6 });
+export const makePose = (): Pose => ({ x: 0, z: 0, yaw: 0, y: 0, pitch: 0, roll: 0, arms: [arm(), arm()], sunk: 1, eyes: 0, heat: 0, mouth: 0, crown: 0, shudder: 0, quick: 6 });
 
-const put = (v: V3, x: number, y: number, z: number): void => { v.x = x; v.y = y; v.z = z; };
 const blend = (v: V3, x: number, y: number, z: number, k: number): void => { v.x = mix(v.x, x, k); v.y = mix(v.y, y, k); v.z = mix(v.z, z, k); };
 /** An arm as numbers for its left side; the right is its mirror. */
 type Reach = readonly [wrist: readonly [number, number, number], dir: readonly [number, number, number], broad: readonly [number, number, number], elbow: readonly [number, number, number], open: number];
@@ -207,7 +204,7 @@ function swatArm(a: ArmPose, p: Flat, side: number, body: Pose, hit: number, k: 
 /** How it stands `s` seconds into `f`'s act; asleep for no fight, its crown `open` where a treasure waits. `t` is the clock, for its breath. */
 export function poseOf(f: Fight | null, s: number, t: number, out: Pose, open = false): Pose {
   const w = t / 1000;
-  out.shudder = 0; out.mouth = 0; out.look = 0; out.crown = 0; out.quick = 6;
+  out.shudder = 0; out.mouth = 0; out.crown = 0; out.quick = 6;
   if (!f) {
     out.x = out.z = out.yaw = 0;
     out.y = STAND.asleep; out.pitch = out.roll = 0; out.sunk = 1; out.eyes = 0; out.heat = 0; out.crown = open ? 1 : 0;
@@ -339,7 +336,7 @@ export const knows = (tricks: readonly Trick[], trick: Trick): boolean => tricks
 /** Copy a pose toward `to` by `k`, each number: how the body takes one up without a jump between two acts. */
 export function lean(from: Pose, to: Pose, k: number): Pose {
   from.x = to.x; from.z = to.z; from.yaw = to.yaw; // the ground it covers is exact: every browser's giant stands on one spot
-  for (const n of ['y', 'pitch', 'roll', 'sunk', 'eyes', 'heat', 'look', 'mouth', 'crown'] as const) from[n] = mix(from[n], to[n], k);
+  for (const n of ['y', 'pitch', 'roll', 'sunk', 'eyes', 'heat', 'mouth', 'crown'] as const) from[n] = mix(from[n], to[n], k);
   from.shudder = to.shudder; from.quick = to.quick;
   for (const i of [0, 1] as const) {
     const a = from.arms[i], b = to.arms[i];
@@ -349,4 +346,3 @@ export function lean(from: Pose, to: Pose, k: number): Pose {
   return from;
 }
 export const copyPose = (from: Pose, to: Pose): Pose => lean(from, to, 1);
-export { put as setV3 };
