@@ -46,7 +46,7 @@ export const DarkPage = memo(({ onClose }: { onClose: () => void }) => {
         <div className="deep-says">
           <header>
             <h2>{t('dark.title')}</h2>
-            <Button variant="ghost" size="icon" text="text-text-muted" aria-label={t('ui.close')} onClick={onClose} className="w-9 h-9 flex-none"><Icon name="close" size={18} /></Button>
+            <Button variant="ghost" size="icon" text="text-text-muted" aria-label={t('ui.close')} data-testid="dark-close" onClick={onClose} className="w-9 h-9 flex-none"><Icon name="close" size={18} /></Button>
           </header>
           {who && <p className="deep-who">{t('lord.tonight')}: <b>{who}</b></p>}
           <div className="deep-step" aria-live="polite" data-testid="dark-step" data-step={at}>

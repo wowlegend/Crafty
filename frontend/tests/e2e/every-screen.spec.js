@@ -13,7 +13,7 @@ test.use({ lean: 'blind' }); // the page's boxes and words, never a pixel of the
 /** Every panel by its flag in the game's own list, so a new one is opened, read and left here from the day it is made. */
 const PAGES = Object.fromEntries(PANEL_FLAGS.map((flag) => [flag.slice(4).replace(/(?<=[a-z])(?=[A-Z])/g, ' ').toLowerCase(), flag]));
 /** What closes one: the strip's X for the menu's pages, its own for the rest. */
-const X = ':is([data-testid="menu-close"], .counter-close, [data-testid="pup-name-panel"] button[aria-label], [data-testid="sea-map-close"], [data-testid="picture-close"])';
+const X = ':is([data-testid="menu-close"], .counter-close, [data-testid="pup-name-panel"] button[aria-label], [data-testid="sea-map-close"], [data-testid="dark-close"], [data-testid="picture-close"])';
 /** What covers the game without being a panel: how to raise it, what the store goes back to, and what says it is all there. */
 const NOTICES = {
   death: { up: { isAlive: false }, down: { isAlive: true } },
