@@ -30,7 +30,8 @@ const air = (of: Partial<CountryAir>): CountryAir => ({ ...PLAIN, ...of });
 
 /** A land by its climate, or open water: a lake among jungles has the jungle's climate and none of its breath, and what stands beyond it is seen across it. */
 export type Country = BiomeName | 'sea';
-export const countryAt = ({ biome, groundY }: { biome: BiomeName; groundY: number }): Country => (groundY < SEA_LEVEL - (biome === 'swamp' ? 5 : 2) ? 'sea' : biome);
+/** Over the floor of the mirror land (world/law.ts) it is open water's, a hand deep as that lies, or a swamp's vapour would hide the half of the sky under one's feet. */
+export const countryAt = ({ biome, groundY }: { biome: BiomeName; groundY: number }, mirror = false): Country => (groundY < SEA_LEVEL - (mirror ? 0.3 : biome === 'swamp' ? 5 : 2) ? 'sea' : biome);
 
 export const COUNTRY_AIR: Readonly<Record<Country, CountryAir>> = {
   sea: air({}),

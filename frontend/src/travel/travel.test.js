@@ -37,6 +37,14 @@ it('whoever only shakes in one spot on the line, or thrown there, is on their ow
 });
 
 describe('opening and folding the kite', () => {
+  it('waits for a press in the air where the wind bears it everywhere, or nobody there could jump', () => {
+    const near = { updraft: 7, clearance: () => 1 };
+    const opens = (over) => stepTravel(makeTravel(), f({ down: true, ...near, ...over })).opened;
+    expect(opens({ grounded: true }), 'over a relit shrine').toBe(true);
+    expect(opens({ grounded: true, widely: true })).toBe(false);
+    expect(opens({ jumped: true, widely: true })).toBe(false);
+    expect(opens({ widely: true })).toBe(true);
+  });
   it('opens on a jump press high in the air, and only then', () => {
     expect(stepTravel(makeTravel(), f({ down: true })).on).toBe(true);
     expect(stepTravel(makeTravel(), f({})).on).toBe(false);

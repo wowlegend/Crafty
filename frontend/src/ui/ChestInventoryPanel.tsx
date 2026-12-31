@@ -19,7 +19,7 @@ const EMPTY: Bag = {};
 // Gear first, then what is used or forged, then blocks; the rarer first within each.
 const shelf = (name: string) => (getItemSlot(name) ? 0 : idForBlock(name) === null ? 1 : 2);
 const sorted = (bag: Bag) => held(bag)
-  .sort(([a], [b]) => shelf(a) - shelf(b) || RARITY_ORDER.indexOf(getItemRarity(b)) - RARITY_ORDER.indexOf(getItemRarity(a)));
+  .sort(([a], [b]) => shelf(a) - shelf(b) || RARITY_ORDER.indexOf(getItemRarity(b)) - RARITY_ORDER.indexOf(getItemRarity(a)) || (a < b ? -1 : 1));
 
 type Way = 'to_chest' | 'from_chest';
 

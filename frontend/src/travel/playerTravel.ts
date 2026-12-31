@@ -11,7 +11,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { GameMethods } from '../GameMethods.ts';
 import { emit, EVENTS } from '../game/eventBus.ts';
 import { landStands } from '../world/loadedChunks.ts';
-import { surfaceBlockAt } from '../world/climate.ts';
+import { lawHere, surfaceBlockAt } from '../world/climate.ts';
 import { isWorldFrozen } from '../game/worldClock.ts';
 import { moveVector } from '../game/locomotion.ts';
 import { hasPower } from './powers.ts';
@@ -264,7 +264,8 @@ export function handsFull(tr: Travel, input: Readonly<Input>) {
 /** This frame's travel, or null when nothing of it is on and nothing carries over. */
 export function travelPlayer(tr: Travel, now: Now): Readonly<Trip> | null {
   borneFor = borneNow; borneNow = false;
-  const kite = hasPower('glider'), hook = hasPower('hook');
+  // In the sea overhead the same press is a stroke (player/footing.ts), and no kite opens in water.
+  const kite = hasPower('glider') && lawHere() !== 'deep', hook = hasPower('hook');
   const { pos, camera, input } = now;
   const press = noteKite(tr, input.kite, takePress('kite'));
   const thrown = noteHook(tr, input.hook, takePress('hook'));
@@ -311,6 +312,7 @@ export function travelPlayer(tr: Travel, now: Now): Readonly<Trip> | null {
   const wish = moveVector(frame.fx, frame.fz, input, 1);
   frame.wish = wish.moving && now.live; frame.wx = wish.x; frame.wz = wish.z;
   frame.updraft = Math.max(updraftAt(pos.x, pos.y, pos.z, s.litShrines), GameMethods.mission?.air?.(pos) ?? 0, GameMethods.mission?.lift?.(pos) ?? 0);
+  frame.widely = lawHere() === 'wind';
   frame.water = now.face !== null && pos.y - FEET_M < now.face + 0.4;
   const trip = stepTravel(tr, frame);
   now_ = null;

@@ -181,8 +181,8 @@ export function sphere(detail: number): Ball {
 }
 
 /** A ball pushed about by `at(direction)` and coloured by `colour(point, normal)`, its normals those of what it became. */
-export function blob(m: Mesh, detail: number, at: (way: V3) => V3, colour: (at: V3, normal: V3, i: number) => V3, { tint = 0, fx = () => [0, 0, 0, 0], keepNormals = false }: {
-  tint?: number; fx?: (at: V3, normal: V3) => Fx; keepNormals?: boolean;
+export function blob(m: Mesh, detail: number, at: (way: V3) => V3, colour: (at: V3, normal: V3, i: number) => V3, { tint = 0, fx = () => [0, 0, 0, 0], keepNormals = false, leaf = undefined }: {
+  tint?: number; fx?: (at: V3, normal: V3) => Fx; keepNormals?: boolean; leaf?: V3 | undefined;
 } = {}) {
   const { p, f } = sphere(detail);
   const q = p.map((way) => at(way));
@@ -192,7 +192,7 @@ export function blob(m: Mesh, detail: number, at: (way: V3) => V3, colour: (at: 
     for (const k of [a, b, c]) n[k] = add(n[k], face);
   }
   const first = m.count;
-  q.forEach((v, k) => { const u = keepNormals ? p[k] : unit(n[k]); m.v(v, u, colour(v, u, k), tint, fx(v, u)); });
+  q.forEach((v, k) => { const u = keepNormals ? p[k] : unit(n[k]); m.v(v, u, colour(v, u, k), tint, fx(v, u), leaf); });
   for (const [a, b, c] of f) m.t(first + a, first + b, first + c);
   return { q, n, f, first };
 }

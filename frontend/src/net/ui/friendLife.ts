@@ -4,6 +4,7 @@ import { AWAKENS, castPlay, GATHERS, GREATS } from '../../motion/casts.ts';
 import { LivingBody, type Told } from '../../motion/life.ts';
 import type { Motion } from '../../motion/pack.ts';
 import type { Acting, Shown } from '../../fight/friendFight.ts';
+import { lawHere, surfaceBlockAt } from '../../world/climate.ts';
 import { EMOTE_MS } from './emotes.ts';
 
 /** What their body is about while its feet are not its own, and the way it faces then, as a camera's yaw (carried.ts). */
@@ -87,7 +88,7 @@ export class FriendLife {
     told.yaw = num(by?.doing ? by.yaw : f.yaw) + Math.PI; // a camera looks down -Z, a body faces +Z
     told.look = alive ? num(f.pitch) : 0;
     told.ground = f.grounded !== false || !alive;
-    told.doing = !alive ? '' : by?.doing || (f.gliding ? 'hang' : face ? 'swim' : f.away ? 'away' : '');
+    told.doing = !alive ? '' : by?.doing || (f.gliding ? 'hang' : face || lawHere() === 'deep' && f.grounded === false && feet - surfaceBlockAt(num(f.x), num(f.z)).groundY > 1.2 ? 'swim' : f.away ? 'away' : '');
     told.beat = by?.beat;
     told.perched = alive && !!by?.perched;
     told.fight = alive && (!!fights || guards || now - Math.max(this.swing, this.hurt) < GUARD_MS && Math.max(this.swing, this.hurt) > 0);

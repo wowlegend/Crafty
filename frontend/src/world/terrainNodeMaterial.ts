@@ -17,10 +17,11 @@ import { FACE_ROLE, BLOCK_LAYER_COUNT, TEXTURE_LAYER_COUNT, faceLayerTable, type
 import { coverMap, COVER_SIZE } from '../render/coverMap.ts';
 import { coverReader, landUnderGrass } from '../render/coverNodes.ts';
 import { shoreReach, wetByShore } from '../render/waterNodes.ts';
+import { lampOnGround } from '../render/lampLight.ts';
+import { lampsInWet, rings, veiled, wetness } from '../render/wetStreet.ts';
 import { cloudLive } from '../render/cloudShape.ts';
 import { SEA_LEVEL } from './oceanProfile.ts';
 import { landGradeNode, cloudShadeNode } from '../render/landNodes.ts';
-import { countryNow } from '../render/countryAir.ts';
 import { skyWeather } from '../render/skyWeather.ts';
 import { SMOOTH_CUT, SMOOTH_MARK, SMOOTH_WORN, UNLIT } from './smoothSurface.ts';
 import { cloths, farColour, landShadowNode } from './farLandMaps.ts';
@@ -28,7 +29,7 @@ import { turfDrift, rockBed } from './farGround.ts';
 import { CAVE_DARK, CAVE_GLOW, CAVE_SUN } from './caves/look.ts';
 import { BIOMES_ROOM, DARK_STEPS, GLOW_MOST, GLOW_STEPS, HUE_STEPS } from './caves/light.ts';
 import { BLOCK_WEARS, layBlock, layGround } from './groundLook.ts';
-import type { Float, Vec3 } from '../types/nodes.ts';
+import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
 
 // The land's material: smooth ground and the plain blocks wear photographed earth, rock, sand
 // and snow (world/groundLook.ts); what is made (planks, ore, glass, lanterns) keeps its painted tile from the block
@@ -55,7 +56,6 @@ export function createTerrainNodeMaterial() {
     /** Over these metres from the eye a cliff's cut face goes back into the plain surface (world/relief.ts): Terrain.tsx ends them where the chunks end. */
     uCliffs: uniform(new THREE.Vector2(40, 64)),
   };
-  const wetness = uniform(0).onFrameUpdate(() => Math.max(skyWeather.wetness, countryNow.wet));
   // Under a closed sky the light comes from all of it, and nothing wet shows a sun that is not there. Where a storm ends there is light to show (render/stormBreak.ts).
   const veil = uniform(0).onFrameUpdate(() => skyWeather.deck * (1 - 0.8 * cloudLive.gap));
   const biomeCount = BIOME_TINT.length / 3;
@@ -166,7 +166,7 @@ export function createTerrainNodeMaterial() {
     const wet = wetByShore(vLand.zw, worldPos.y, patches.a).toVar();
     If(smoothV.greaterThan(SMOOTH_MARK), () => {
       const rain = wetness.mul(smoothstep(0.5, 0.8, n.y)).mul(0.86); // puddles, and not a flood
-      layGround({ p: worldPos, n, dx, dy, far, small: patches, mat: vMat, wild: vWild, turf: vTurf, bed: vNormal.w, open: vLand.x, wet: max(rain, wet), cave: smoothstep(0.6, 0.2, vCave.w).toVar() }, { ...found, glow: shine });
+      layGround({ p: worldPos, n, dx, dy, far, small: patches, mat: vMat, wild: vWild, turf: vTurf, bed: vNormal.w, open: vLand.x, wet: max(rain, wet), cave: smoothstep(0.6, 0.2, vCave.w).toVar(), ledge: select(abs(smoothV.sub(SMOOTH_WORN)).lessThan(0.05), smoothstep(60, 34, far), float(0)) }, { ...found, glow: shine });
       // Only a skin of water over a thing shines: under the sea itself nothing does.
       const sunk = float(SEA_LEVEL).sub(worldPos.y).toVar();
       found.rough.assign(max(found.rough, wet.mul(smoothstep(0.05, 0.5, sunk)).mul(0.95)));
@@ -209,6 +209,13 @@ export function createTerrainNodeMaterial() {
   const emissive = Fn(() => {
     const e = vec3(materialEmissive).toVar();
     e.addAssign(shine);
+    // The lanterns' light on the ground they hang over (render/lampLight.ts), with its own grain and stones standing in it.
+    e.addAssign(found.albedo.mul(lampOnGround(worldPos)).mul(found.normal.y.max(0).pow(2).mul(1.1)).mul(found.ao));
+    // In the rain the lamps of the village lie in the bare ground between its flags, as in the flags (render/wetStreet.ts).
+    If(wetness.greaterThan(0.01).and(found.rough.lessThan(0.5)), () => {
+      const ring = rings(worldPos.xz as unknown as Vec2).mul(smoothstep(22, 7, distance(worldPos, cameraPosition))), still = smoothstep(0.45, 0.12, found.rough).toVar();
+      e.addAssign(lampsInWet(worldPos, normalize(vec3(found.normal.x.mul(0.16).add(ring.x), 1, found.normal.z.mul(0.16).add(ring.y))), still, 0).mul(still).mul(0.8));
+    });
     // Under the ground: the glow on the rock, and the little that is seen of it in the dark, from over it.
     const over = found.normal.y.mul(0.35).add(0.65), up = normalize(vNormal.xyz).toVar(), relief = dot(found.normal, normalize(up.add(vec3(0, 0.7, 0).mul(up.y.negate().max(0).oneMinus())))).max(0).pow(2.4).mul(1.35);
     e.addAssign(found.albedo.mul(vCave.xyz.mul(CAVE_GLOW).mul(relief).add(vec3(...CAVE_DARK).mul(vCave.w.oneMinus()).mul(over))).mul(found.ao));
@@ -228,7 +235,7 @@ export function createTerrainNodeMaterial() {
   material.castShadowPositionNode = positionLocal.add(swayed);
   material.colorNode = albedo(); // first of these to run: the rest read what it found
   material.normalNode = normalize(cameraViewMatrix.mul(vec4(found.normal, 0)).xyz);
-  material.roughnessNode = max(found.rough, veil.mul(0.45));
+  material.roughnessNode = max(found.rough, max(veil.mul(0.45), veiled));
   material.userData.openSky = true; // its own number says how much of the sky's light comes to a wall
   material.aoNode = found.ao.mul(vCave.w);
   material.emissiveNode = emissive();

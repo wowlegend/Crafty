@@ -12,6 +12,7 @@ import { looksBack, stirredAt, stirredWas, windTime, windTimeWas } from './windN
 import { coverReader, coverVaryings, CoverNodeMaterial, eye, nightShare, wader } from './coverNodes.ts';
 import { grassByNight, petalsGive } from './petalLight.ts';
 import { gone, sight } from './seeThroughNode.ts';
+import { lawLook } from './lawLook.ts';
 import type { CoverMap } from './coverMap.ts';
 import type { FoliageTextures } from './trees/foliage.ts';
 import type { NodeBuilder } from 'three/webgpu';
@@ -43,13 +44,21 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
     const right = normalize(cross(up, vec3(sin(stand.x), 0, cos(stand.x)))).toVar();
     const ahead = cross(right, up).toVar();
     const turn = (v: Vec3) => right.mul(v.x).add(up.mul(v.y)).add(ahead.mul(v.z));
-    const local = positionGeometry.mul(size).toVar();
+    // The leaves of a bush between a lens that stands off and its hero draw in (sward/leafShaders.ts), and the heart they hid was left as balls in the air: each shrinks with them.
+    const round = attribute('aLeaf', 'vec3').x, heart = positionGeometry.add(attribute('normal', 'vec3').mul(round)), inLeaves = fx.z.lessThan(-0.5);
+    const drawn = () => {
+      const out = at.xyz.add(turn(select(round.lessThan(0), heart, positionGeometry).mul(size))).sub(eye), toward = wader.sub(eye), far = max(length(toward), 0.001), along = dot(out, toward).div(far);
+      const between = max(smoothstep(1.7, 2.9, length(out.sub(toward.mul(along.div(far))))).oneMinus().mul(smoothstep(far.sub(1.3), far.sub(0.3), along).oneMinus()), smoothstep(1.4, 3.4, length(out)).oneMinus()).mul(sight.w);
+      const keeps = smoothstep(0.05, 0.6, between).oneMinus();
+      return select(round.lessThan(0), mix(heart, positionGeometry, keeps), positionGeometry.mul(keeps));
+    };
+    const local = select(inLeaves, drawn(), positionGeometry).mul(size).toVar();
     const p = at.xyz.add(turn(local)).toVar();
     // The hero walks through it: what stands at their feet leans out of their way, or to their own eyes a seed head is as big as a house. Not under who flies over it.
     const off = at.xz.sub(wader.xz), aside = normalize(off.add(vec2(1e-4, 0))), level = float(1).sub(smoothstep(1.6, 3, at.y.sub(wader.y).abs()));
     const lean = float(1).sub(smoothstep(0.35, 1.3, length(off))).mul(level).mul(1.15).mul(kind.w).toVar();
-    const arm = p.sub(at.xyz).toVar(), along = dot(arm.xz, aside), swung = along.mul(cos(lean)).add(arm.y.mul(sin(lean)));
-    p.assign(at.xyz.add(vec3(arm.x.add(aside.x.mul(swung.sub(along))), arm.y.mul(cos(lean)).sub(along.mul(sin(lean))), arm.z.add(aside.y.mul(swung.sub(along))))));
+    const arm = p.sub(at.xyz).toVar(), over = dot(arm.xz, aside), swung = over.mul(cos(lean)).add(arm.y.mul(sin(lean)));
+    p.assign(at.xyz.add(vec3(arm.x.add(aside.x.mul(swung.sub(over))), arm.y.mul(cos(lean)).sub(over.mul(sin(lean))), arm.z.add(aside.y.mul(swung.sub(over))))));
 
     // Leaves and pebbles lie on the ground under each of their corners, not on the one under their middle.
     p.y.assign(mix(p.y, read.height(p.xz).add(local.y).add(size.mul(0.035)), drape));
@@ -73,6 +82,9 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
     const tip = read.tip(at.xz).rgb, land = read.root(at.xz).rgb.toVar();
     const varied = float(0.9).add(fract(seed.mul(13.7)).mul(0.2));
     const own = paint.rgb.mul(mix(vec3(1), dye.rgb, paint.w)).mul(varied).toVar();
+    // In the great wind (world/law.ts) what is green on the land has turned too: a bush here is red, there amber.
+    const green = smoothstep(0.08, 0.35, own.y.sub(max(own.x, own.z)).div(max(own.y, 0.001))).mul(lawLook.gold).mul(select(under, 0, 1));
+    own.assign(mix(own, mix(vec3(1.5, 0.42, 0.1), vec3(1.6, 0.86, 0.16), fract(seed.mul(7.3))).mul(dot(own, vec3(0.3, 0.6, 0.1))).mul(1.5), green));
     // Moss, snow or blown sand on what faces up, and the foot of a stone or a log sunk in the land's own colour.
     const lies = fx.w.mul(dye.w);
     const sunk = float(1).sub(smoothstep(-0.02, 0.2, local.y)).mul(dye.w).mul(0.55);
@@ -84,7 +96,7 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
     albedo.mulAssign(mix(float(1), grassByNight, smoothstep(0.05, 0.2, fx.y)));
     // A flower's petals shine by night as the rivers of them do (petalLight.ts): of all that stands here they alone let light through and are bluer than green.
     const petals = smoothstep(0.02, 0.2, max(own.r, own.b).sub(own.g)).mul(smoothstep(0, 0.04, own.b.sub(own.g))).mul(smoothstep(0.05, 0.2, sap));
-    light.assign(vec4(sap, select(fx.y.lessThan(0), dye.w.negate(), sap.mul(0.35)), 1, fx.z.mul(nightShare).mul(select(under, mix(float(3.6), 0.4, step(SEA_LEVEL, cameraPosition.y)), float(1.3))).add(petals.mul(petalsGive(at.xz)).mul(0.8))));
+    light.assign(vec4(sap, select(fx.y.lessThan(0), dye.w.negate(), sap.mul(0.35)), 1, max(fx.z, 0).mul(nightShare).mul(select(under, mix(float(3.6), 0.4, step(SEA_LEVEL, cameraPosition.y)), float(1.3))).add(petals.mul(petalsGive(at.xz)).mul(0.8))));
     return p;
   });
 

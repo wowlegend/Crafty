@@ -55,6 +55,8 @@ export function makeSelf(rapier: typeof Rapier, world: Rapier.World, camera: Per
     knockback: new Vector3(),
     /** A speed up or down that a power asked for, taken by the next frame's fall. */
     loft: null as number | null,
+    /** Off the ground under the sea overhead (world/law.ts): how high over it they swim, metres. */
+    swimsOver: 0,
     /** The kite and the hook: what replaces the walk while it is on. */
     travel: makeTravel(),
     dodge: { isActive: false, /** Seconds. */ duration: 0.4, /** The part of it nothing hurts in. */ iframeDuration: 0.2, timeElapsed: 0, direction: new Vector3(), cooldown: 0.8, lastDodgeTime: 0 },
