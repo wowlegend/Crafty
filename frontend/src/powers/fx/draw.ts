@@ -27,7 +27,7 @@ type RGB = [number, number, number];
 const rgb = (hex: string): RGB => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
 export const TINT = Object.fromEntries((Object.keys(LIGHT) as Tint[]).map((k) => [k, { core: rgb(LIGHT[k].core), glow: rgb(LIGHT[k].glow), deep: rgb(LIGHT[k].deep) }])) as Record<Tint, { core: RGB; glow: RGB; deep: RGB }>;
 const FAMILY = Object.fromEntries(Object.entries(FAMILY_TONE).map(([f, c]) => [f, rgb(c)])) as Record<keyof typeof FAMILY_TONE, RGB>;
-const SMOKE: RGB = rgb('#6d625b'), STEAM: RGB = rgb('#dfeaf0'), ICE: RGB = rgb('#d8f4ff'), DUST: RGB = rgb('#a89a86');
+const SMOKE: RGB = rgb('#6d625b'), STEAM: RGB = rgb('#dfeaf0'), CLOUD: RGB = rgb('#3b4152'), ICE: RGB = rgb('#d8f4ff'), DUST: RGB = rgb('#a89a86');
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const TAU = Math.PI * 2;
@@ -276,7 +276,7 @@ export function makeFx(looks: Looks) {
         break;
       case 'flash': spray(MOTE.glow, p, 2, [0, 0.2], [c.core, c.glow], [p.r * 1, p.r * 1.7], [p.life / 1000, p.life / 600]); break;
       case 'steam':
-        for (let i = 0; i < 34; i++) { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * p.r; mote(MOTE.puff, p.x + Math.cos(a) * r, p.y + rand(0, 1.4), p.z + Math.sin(a) * r, Math.cos(a) * rand(0.2, 1.4), rand(0.4, 2), Math.sin(a) * rand(0.2, 1.4), STEAM, rand(1.4, 2.8), rand(1.3, 3.4), -0.35, 0.9, 0, Math.random() * 0.5); }
+        for (let i = 0; i < 34; i++) { const a = Math.random() * TAU, r = Math.sqrt(Math.random()) * p.r; mote(MOTE.puff, p.x + Math.cos(a) * r, p.y + rand(0, 1.4), p.z + Math.sin(a) * r, Math.cos(a) * rand(0.2, 1.4), rand(0.4, 2), Math.sin(a) * rand(0.2, 1.4), p.el === 'dust' ? CLOUD : STEAM, rand(1.4, 2.8), rand(1.3, 3.4), -0.35, 0.9, 0, Math.random() * 0.5); }
         break;
       case 'shards':
         spray(MOTE.spark, p, 46, [5, 15], [ICE, c.glow], [0.06, 0.13], [0.35, 0.8], { g: 16, drag: 0.8, stretch: 0.22, up: 3 });

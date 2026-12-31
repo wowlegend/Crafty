@@ -29,7 +29,7 @@ import { spreadsTo } from '../world/onTheGround.ts';
 import { getInput } from '../input/inputState.ts';
 import { GREATS } from '../motion/casts.ts';
 import { isInputLive } from '../input/inputLive.ts';
-import { COST, QUICK_SHARE, type Cast } from './elements.ts';
+import { COST, QUICK_SHARE, elementOf, type Cast } from './elements.ts';
 import { asks, fling as letFly, grip, heightOf, heldAt, nudge, putDown } from './bodies.ts';
 import { lightBlade, takeInHand } from './caster.ts';
 import { inBlood } from './curses.ts';
@@ -573,7 +573,7 @@ function endHeavy(f: Flight) {
   f.over = true;
   const at = { x: f.x, y: f.y, z: f.z };
   if (f.kind === 'seed') { show('motes', f.el, at, 300, 0.6); return; }
-  const el = f.el === 'steel' || f.el === 'dust' ? null : f.el, r = f.kind === 'rock' ? 2.4 : 2.2;
+  const el = elementOf(f.el), r = f.kind === 'rock' ? 2.4 : 2.2;
   show('burst', f.el, at, 420, r);
   show('burst', 'dust', at, 420, 2);
   show('ring', f.el === 'dust' ? 'steel' : f.el, { ...at, y: (floorAt(f.x, f.z, f.y + 0.5) ?? f.y) + 0.03 }, 460, r * 1.4);
@@ -648,7 +648,7 @@ function followFlights(dt: number) {
         Object.assign(f, { x, y, z });
         if (f.kind === 'ball') endBall(f);
         else if (f.kind === 'rock' || f.kind === 'seed') endHeavy(f);
-        else if (f.kind === 'crescent' || f.kind === 'wheel' || f.el === 'steel') { f.over = true; show('burst', f.el, f, 260, 0.9); } else {
+        else if (f.kind === 'crescent' || f.kind === 'wheel' || !elementOf(f.el)) { f.over = true; show('burst', f.el, f, 260, 0.9); } else {
           f.over = true;
           show('burst', 'frost', f, 380, 1);
           sound('freezeShatter', f, 1.6, 20);
@@ -664,7 +664,7 @@ function followFlights(dt: number) {
         if (!f.worth && !e.crusted) { show('burst', f.el, chest(e), 260, 0.8); if (f.kind === 'rock') { f.vx *= 0.75; f.vz *= 0.75; } if (f.kind === 'seed') { f.over = true; break; } continue; }
         if (e.crusted) { if (f.worth) world.hurt(e, 1, { el: null, by: f.by }); show('burst', f.el, f, 260, 0.9); f.over = true; break; }
         if (f.kind === 'seed') { hooks.planted(e, f.el as Cast, f.size); world.hurt(e, world.blow(f.by) * f.worth, { el: f.el as Cast, by: f.by, force: 1 }); lightUp(e, f.el as Cast, f.by, 0.5); f.over = true; break; }
-        if (f.kind === 'spear' && f.el === 'steel') { world.hurt(e, world.blow(f.by) * f.worth, { el: null, by: f.by, force: 2 }); show('burst', 'steel', chest(e), 240, 0.8); continue; }
+        if (f.kind === 'spear' && !elementOf(f.el)) { world.hurt(e, world.blow(f.by) * f.worth, { el: null, by: f.by, force: 2 }); show('burst', 'steel', chest(e), 240, 0.8); continue; }
         if (f.kind === 'spear') {
           // Bearers sends blades of whatever the sword holds.
           const el = f.el as Cast;
@@ -673,14 +673,14 @@ function followFlights(dt: number) {
           bites(e, 'point', 2);
           lightUp(e, el, f.by, 0.6);
         } else if (f.kind === 'rock' || f.kind === 'beast') {
-          const el = f.el === 'steel' || f.el === 'dust' ? null : f.el;
+          const el = elementOf(f.el);
           world.hurt(e, world.blow(f.by) * f.worth, { el, by: f.by, force: 4, from: { x: f.x - f.vx, y: f.y, z: f.z - f.vz }, toss: f.kind === 'beast' ? 1.4 : 0.8, stagger: 800 });
           if (el) lightUp(e, el, f.by);
           show('burst', f.el, chest(e), 260, 1);
           bites(e, 'blunt', f.kind === 'rock' ? 4 : 3);
           if (f.kind === 'rock') { f.vx *= 0.75; f.vz *= 0.75; }
         } else if (f.kind === 'crescent' || f.kind === 'wheel') {
-          const el = f.el === 'steel' || f.el === 'dust' ? null : f.el;
+          const el = elementOf(f.el);
           world.hurt(e, world.blow(f.by) * f.worth, { el, by: f.by, force: 3, from: { x: f.x - f.vx, y: f.y, z: f.z - f.vz }, stagger: 400 });
           bites(e, 'edge', f.r > 2.4 ? 4 : 3);
           show('burst', f.el, chest(e), 240, 1);

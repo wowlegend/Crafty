@@ -10,6 +10,7 @@ import { liveTally } from '../game/bloodTally.ts';
 import { liveDark } from '../game/dark.ts';
 import { liveSiege, wonTonight } from '../game/cutSiege.ts';
 import { liveCrates, liveTempers } from '../game/crates.ts';
+import { liveWonders } from '../game/wonders.ts';
 import { liveBlocks, liveChests, liveEquipment, liveInventory, liveMissions, liveQuestState, liveShrines, loadedVital, splitTombstone, talentsOf, type migrateRetired, type migrateSaveData } from '../game/saveSchema.ts';
 import { isDayAtUnit } from '../game/dayNight.ts';
 import { hydrateBossState } from '../game/bossPersistence.ts';
@@ -91,6 +92,7 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
     relicTiers: normalizeRelicTiers(prog ? prog.relicTiers : state.relicTiers),
     crates: liveCrates(prog ? prog.crates : state.crates),
     weaponTemper: liveTempers(prog ? prog.weaponTemper : state.weaponTemper),
+    wonders: liveWonders(prog ? prog.wonders : state.wonders),
     frostCharge: 0,
 
     runeBook: liveRunes(prog?.runeBook) ?? (had ? fromOld(level, had.talents, had.points) : state.runeBook),

@@ -367,7 +367,7 @@ export function splitTombstone(saveData: Stored, paidQuestIds: string[] = []): T
  */
 export const PERSISTED_KEYS = Object.freeze([
   '_tombstone', 'worldBlocks', 'chests', 'inventory', 'questState',
-  'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'crates', 'weaponTemper', 'cratesOut', 'bloodTally', 'sevenHeld', 'skinHeld', 'roadPaid', 'binds', 'runeBook', 'coins', 'flasks', 'fellTo',
+  'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'crates', 'weaponTemper', 'wonders', 'cratesOut', 'bloodTally', 'sevenHeld', 'skinHeld', 'roadPaid', 'binds', 'runeBook', 'coins', 'flasks', 'fellTo',
   'nightCount', 'lastRewardedNight', 'ember', 'emberBuildDay', 'squad', 'home', 'fieldGuide', 'pup',
   'worldSeed', 'landKept', 'ringAt', 'cavesShut', 'landSeen', 'landMark', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'hearthFlame', 'fireOutOn', 'siege', 'lords', 'dark', 'vigil', 'sentNight', 'reachedShrines', 'rewardedShrines', 'firstChestOpened', 'litShrines',
   'questSpine', 'missions', 'travelGear', 'fishBook', 'ship',
@@ -458,6 +458,8 @@ export function buildSaveData(state: Persisted, { position, lying }: { position?
       // The crates opened and the run since each guarantee (game/crates.js), and how far each giant is tempered.
       crates: state.crates,
       weaponTemper: state.weaponTemper,
+      // The wonders found, and those in each weapon (game/wonders.ts).
+      wonders: state.wonders,
       bloodTally: state.bloodTally,
       // The day of the seven's last rescue, once a day for each player (missions/secrets/stands.ts), and of the Second Skin's.
       sevenHeld: state.sevenHeld,

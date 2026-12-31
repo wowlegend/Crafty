@@ -3,6 +3,8 @@
  * is named here, with the clock it runs on: `now` is performance.now, `world` is worldNow (game/worldClock.js), which stops
  * with the game.
  */
+import type { PlayerId } from '../net/messages.ts';
+import type { CrateHeld } from '../game/crates.ts';
 import type { Vector3 } from 'three';
 import type { ItemName } from '../data/items.ts';
 import type { Affix, Trait } from '../game/traits.ts';
@@ -244,6 +246,8 @@ interface Body extends Marks {
   /** The giant a wave of the Ember Rift is led by, and how many times the size of its kind it is. */
   missionBoss?: boolean;
   missionSize?: number;
+  /** Made small until then, world clock, by each page for itself (powers/wonders.ts, game/mobSlide.ts smallness). */
+  smallUntil?: number;
   /** The statue whose knight it is (missions/secrets/knight.ts), and whether his blade is lit. */
   missionSworn?: string;
   missionLit?: boolean;
@@ -321,6 +325,10 @@ export type LootDrop = Pickup & {
   // A drop with a fall and a welcome of its own: a blood lord's crate (night/spoils.ts, drawn by night/spoilsViews.tsx)
   crate?: boolean;
   step?: DropStep;
+  /** The player's blows on it: how many, its age at the last, what it holds, its age as it broke, whether that was told, and whether a friend's goes without its light (night/crateBreak.ts). */
+  strike?: { n: number; at: number; readonly won: CrateHeld; burstAt?: number; told?: boolean; dim?: boolean };
+  /** A friend's crate, whose blows are theirs: this page only shows them. */
+  of?: PlayerId;
   landed?(drop: LootDrop, playerPos: Flat): void;
   /** Puts it in the bag: by the player's own hand, or banked. */
   taken?(drop: LootDrop, inHand: boolean): void;

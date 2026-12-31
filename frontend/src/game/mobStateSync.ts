@@ -1,5 +1,6 @@
 // mobStateSync.ts: what crosses between the main thread and the mobs' mind, per mob. The mind keeps nothing between ticks: what it answers with is stored on
 // the entity and sent back at the next, so a field left out here is forgotten every tick.
+import { smallness } from './mobSlide.ts';
 import type { Mob } from '../ecs/entity.ts';
 import type { Triple } from '../types/place.ts';
 import type { Heights } from './localPath.ts';
@@ -119,7 +120,7 @@ export function buildMobPayload(e: Mob, { slow = 1, heightGrid = null, way = nul
     walled,
     standoff: Number(e.missionStandoff) || 0, // how far off a mission's big creature stops (game/mobBrain.ts); 0 for the usual
     reach: Number(e.missionReach) || 0, // and how far it strikes from there
-    damage: e.damage,
+    damage: e.damage * smallness(e, 'hurts'),
     type: e.type,
     slow,
     speed: e.speed * slow,

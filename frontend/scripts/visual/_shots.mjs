@@ -581,6 +581,72 @@ const waking = ({ S, store, ms }) => {
   if (it && ms > C.woke + 3600) { if (it.health > 40) it.health = 40; const swing = Math.floor((ms - C.woke) / 420) % 2 === 0; if (swing !== !!C.swing) { C.swing = swing; if (swing) S().pressPrimary(0, 'mouse'); else S().releasePrimary('mouse'); } }
 };
 
+/** What a weapon does that no other does (game/wonders.ts), one after another: `ms` to stand, the blow each answers, and who stands before the hero. */
+const wonders = async ({ S, store, use, clock }) => {
+  const [{ mobsQuery, ecs }, { useWonderNews }, { GameMethods }] = await Promise.all(['/src/ecs/world.ts', '/src/ui/wonderNews.ts', '/src/GameMethods.ts'].map(use));
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
+  useWonderNews.setState({ waiting: [], up: null });
+  store.setState((s) => ({ ambientGroups: { place: () => null }, _spawnTime: 0, level: 12, equipment: { ...s.equipment, weapon: 'Everfrost' }, maxHealth: 400, playerHealth: 400, mana: s.maxMana, controlsSeen: true, controlsCardDone: true }));
+  const at = { x: -26, z: 44 }, rb = S().playerRigidBodyRef.current;
+  rb.setTranslation({ x: at.x, y: S().getMobGroundLevel(at.x, at.z) + 1.6, z: at.z }, true);
+  const cam = S().gameCamera; cam.rotation.order = 'YXZ'; cam.rotation.set(-0.14, -0.46, 0);
+  for (let i = 0; i < 20; i++) await clock.step(33);
+  const acts = window.__wonders ?? ['moonfall:last', 'riptide:great', 'smallwonder:great', 'longarm:last', 'bellringer:great', 'dragonbreath:great', 'bubble:parry', 'porcupine:parry', 'shackle:last', 'broadside:great', 'firework:kill', 'irongarden:kill'];
+  window.__act = { ms: 0, at, acts: acts.map((a) => a.split(':')), i: -1, foes: [], mobs: mobsQuery, ecs, said: [], GameMethods };
+  window.__film.told = () => window.__act.said.join('\n');
+};
+const wondering = ({ S, store, ms }) => {
+  const WONDER_MS = 3400, A = window.__act, s = S(), rb = s.playerRigidBodyRef.current, cam = s.gameCamera, i = Math.floor(ms / WONDER_MS), t = ms - i * WONDER_MS;
+  if (ms < 1) return;
+  store.setState({ playerHealth: s.maxHealth });
+  const press = () => { s.pressPrimary(0, 'mouse'); A.down = true; }, lift = () => { s.releasePrimary('mouse'); A.down = false; };
+  if (i !== A.i && A.acts[i]) {
+    A.i = i; A.n = 0; A.did = false;
+    if (A.down) lift();
+    for (const e of [...A.mobs.entities]) if (!e.isNPC) A.ecs.remove(e);
+    store.setState({ wonders: { known: { [A.acts[i][0]]: 3 }, on: { Everfrost: [A.acts[i][0]] } } });
+    rb.setTranslation({ x: A.at.x, y: s.getMobGroundLevel(A.at.x, A.at.z) + 1.2, z: A.at.z }, true); rb.setLinvel?.({ x: 0, y: 0, z: 0 }, true);
+    cam.rotation.set(-0.14, -0.46, 0);
+    A.foes = [[0, 2.7], [-1.5, 3.9], [1.5, 3.7], [0.4, 5.4]].map(([side, far]) => {
+      const a = -0.46, x = A.at.x - Math.sin(a) * far + Math.cos(a) * side, z = A.at.z - Math.cos(a) * far - Math.sin(a) * side;
+      const id = s.spawnMob(x, z, side ? 'zombie' : 'skeleton'), e = [...A.mobs.entities].find((m) => m.id === id);
+      if (e) { e.health = e.maxHealth = A.acts[i][1] === 'kill' ? 30 : 4000; Object.assign(e, { speed: 0, damage: 0, readyAt: 1e15, againAt: 1e15 }); }
+      return e;
+    }).filter(Boolean);
+    A.said.push(`${i} ${A.acts[i]} ${A.foes.length}`);
+  }
+  const how = A.acts[i]?.[1];
+  if (how === 'last' || how === 'kill') { const beat = Math.floor((t - 350) / 170); if (t > 350 && A.n < 8 && beat > (A.beat ?? -1) % 1000) { A.beat = beat; A.n += 1; if (A.n % 2) press(); else lift(); } if (t < 300) A.beat = -1; }
+  if (how === 'great') { if (t > 700 && t < 1300 && !A.down) press(); if (t > 1400 && A.down) lift(); }
+  if (how === 'parry' && t > 500 && !A.did) { A.did = true; A.GameMethods.powers?.parried(A.foes[0]); }
+};
+
+/** Three crates of the bag before the hero, broken open: a common one, a legendary one and a mythic one (night/crateBreak.ts). */
+const crates = async ({ S, store, use, clock }) => {
+  const [{ mobsQuery, ecs, cratesQuery }, { GameMethods }] = await Promise.all(['/src/ecs/world.ts', '/src/GameMethods.ts'].map(use));
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
+  store.setState((s) => ({ ambientGroups: { place: () => null }, _spawnTime: 0, level: 6, controlsSeen: true, controlsCardDone: true, fightSize: 0, inventory: { ...s.inventory, blocks: { ...s.inventory.blocks, 'Weapon Crate': 3 } }, crates: { opened: 4, gift: false, rare: 0, legendary: 0, mythic: 0 } }));
+  const at = { x: -26, z: 44 }, rb = S().playerRigidBodyRef.current;
+  rb.setTranslation({ x: at.x, y: S().getMobGroundLevel(at.x, at.z) + 1.6, z: at.z }, true);
+  const cam = S().gameCamera; cam.rotation.order = 'YXZ'; cam.rotation.set(-0.22, -0.46, 0);
+  for (let i = 0; i < 20; i++) await clock.step(33);
+  window.__crates = { all: cratesQuery, GameMethods, said: [], i: 0, next: 0 };
+  window.__film.told = () => window.__crates.said.join('\n');
+};
+const breaking = ({ S, store, ms }) => {
+  const C = window.__crates, s = S(), cam = s.gameCamera;
+  if (ms < 1) return;
+  if (!C.laid && ms > 300) { C.laid = true; C.said.push(`laid ${C.GameMethods.layCrates()}`); }
+  if (C.down && ms > C.down + 60) { s.releasePrimary('mouse'); C.down = 0; }
+  const p = s.playerRigidBodyRef.current.translation(), all = [...C.all.entities].filter((c) => c.landedAt !== undefined).sort((a, b) => a.id - b.id), open = all.find((c) => c.strike?.burstAt !== undefined && c.age - c.strike.burstAt < 2.2), it = open ?? all.find((c) => !c.strike?.burstAt);
+  if (!it || ms < 1500) return;
+  const off = Math.atan2(-(it.position.x - p.x), -(it.position.z - p.z)) - cam.rotation.y + 0.2, d = Math.atan2(Math.sin(off), Math.cos(off)); cam.rotation.y += d * 0.12;
+  if (open || C.down || Math.abs(d) > 0.15 || ms < C.next) return;
+  if (!it.strike) store.setState({ crates: { ...s.crates, owed: [['common'], ['legendary'], ['mythic']][C.i++] ?? [] } });
+  s.pressPrimary(0, 'mouse'); C.down = ms; C.next = ms + 620;
+  C.said.push(`${Math.round(ms)} ${it.id} ${it.strike?.n ?? 0} ${it.strike?.won.weapon.name ?? ''}`);
+};
+
 export const SHOTS = {
   ...TRAILER,
   ...Object.fromEntries(['t-horde', 't-horde-tall'].map((k) => [k, { ...TRAILER[k], ready: horde, each: nearing }])),
@@ -605,6 +671,8 @@ export const SHOTS = {
   dark: { size: [1280, 720], at: 0.72, weather: 'clear', seconds: 33, keep: [[1, 9.4], [13, 18.4], [20.4, 32]], ready: dark, each: darkening, begin: () => {}, wait: 6000 },
   chest: { size: [1280, 720], at: 0.1, weather: 'clear', seconds: 9, ready: chest, each: opening, begin: () => {}, wait: 7000 },
   lockjaw: { size: [1280, 720], at: 0.1, weather: 'clear', seconds: 19, ready: String(chest).replace('wakes = false', 'wakes = true'), each: waking, begin: () => {}, wait: 7000 },
+  crates: { size: [1280, 720], at: 0.12, weather: 'clear', seconds: 18, ready: crates, each: breaking, begin: () => {}, wait: 7000 },
+  wonders: { size: [1280, 720], at: 0.12, weather: 'clear', seconds: 40.8, ready: wonders, each: wondering, begin: () => {}, wait: 7000 },
   mine: { size: [1280, 720], at: 0.17, weather: 'clear', seconds: 60, ready: mine, each: mining, begin: () => {}, wait: 12000 },
   giant: { size: [1280, 640], at: 0.1, weather: 'fair', seconds: 7.2, loop: 0.8, where: island, begin: wake, wait: 1500,
     camera: (t, p) => ({ eye: inPlace(p, [13 - ease(t) * 3, 2.4 + ease(t) * 0.6, 72 - ease(t) * 5]), look: inPlace(p, [0, 9 + ease(t * 1.4) * 7.5, 0]), fov: 63 }) },

@@ -22,7 +22,7 @@ export const sound = (name: VoiceName, p: Point, rate = 1, m = 40) => {
 const nearness = (at: Point) => Math.max(0, 1 - Math.hypot(at.x - eye.at.x, at.y - eye.at.y, at.z - eye.at.z) / 24);
 
 /** Until the recorded grains are in, the old voices. */
-const OLD: Record<Tint, [VoiceName, number]> = { fire: ['magicExplosion', 1.1], frost: ['freezeShatter', 1], storm: ['thunder', 1.3], void: ['slam', 0.8], water: ['splash', 1], steel: ['slam', 1.1], dust: ['slam', 1.1] };
+const OLD: Record<Tint, [VoiceName, number]> = { fire: ['magicExplosion', 1.1], frost: ['freezeShatter', 1], storm: ['thunder', 1.3], void: ['slam', 0.8], water: ['splash', 1], steel: ['slam', 1.1], gold: ['slam', 1.3], dust: ['slam', 1.1] };
 let stopped = -Infinity, burstAt = -Infinity;
 
 /** Stand still for a blink: once for all that goes off together, or a chain would be a stutter. */
@@ -39,7 +39,7 @@ function whole(note: () => readonly number[], f: () => void) { aside(note); cons
 const near = (at: Point) => nearness(at) * (stage.theirs ? THEIRS : 1);
 /** What a body held goes off at `at`: `size` 1 to 3. */
 export function goesOff(el: Tint, size: number, at: Point) {
-  const k = near(at), now = worldNow(), first = now - burstAt > 120, heard = el === 'dust' ? 'steel' : el;
+  const k = near(at), now = worldNow(), first = now - burstAt > 120, heard = el === 'dust' || el === 'gold' ? 'steel' : el;
   burstAt = now;
   whole(() => [NOTE.goesOff, TINTS.indexOf(el), at.x, at.y, at.z, size], () => {
     if (fightLine.hear) { if (!stage.theirs || maySound()) fightLine.hear.burst(heard, first ? size : Math.max(1, size - 1), [at.x, at.y, at.z]); }

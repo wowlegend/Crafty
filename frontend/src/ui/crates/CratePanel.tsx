@@ -12,12 +12,15 @@ import { atTheEar } from '../../audio/atTheEar.ts';
 import { ownPress } from '../../input/ownPress.ts';
 import { CRATE, CRATE_PRICE, ODDS, GUARANTEE, cratesUntil, reelStrip, type Crates } from '../../game/crates.ts';
 import { CRATE_RARITIES, TEMPER_MAX, giantOf, type Rarity, type Weapon } from '../../game/weapons.ts';
+import { GameMethods } from '../../GameMethods.ts';
 import { Counter } from '../menu/Counter.tsx';
 import { itemName } from '../menu/names.ts';
 import { ItemIcon } from '../panels/itemUi.tsx';
 import { itemPicture } from '../panels/itemPictures.ts';
 import { CrateFilm, LID_MS } from './CrateFilm.tsx';
 import { WeaponLines } from './weaponText.tsx';
+import { WonderCard } from './WonderCard.tsx';
+import type { WonderWon } from '../../game/wonders.ts';
 
 const STOP = 37;
 const SLOW_MS = 4600;
@@ -46,7 +49,7 @@ const cheer = ({ rarity }: Weapon) => { const tier = CRATE_RARITIES.indexOf(rari
 const slowing = (u: number) => 1 - (1 - u) ** 4.2;
 
 /** What an opened crate held, and how many of it the player has now. */
-interface Won { weapon: Weapon; isNew: boolean; copies: number }
+interface Won { weapon: Weapon; isNew: boolean; copies: number; wonder: WonderWon | null }
 interface Turning { quick: boolean; onDone: () => void }
 
 const Tile = ({ weapon }: { weapon: Weapon }) => (
@@ -117,7 +120,7 @@ const noise = (i: number, k: number) => { const v = Math.sin(i * 12.9898 + k * 7
 /** The weapon, and a burst of cubes that grows with how rare it is. */
 function Reveal({ won }: { won: Won }) {
   const t = useT();
-  const { weapon, isNew, copies } = won;
+  const { weapon, isNew, copies, wonder } = won;
   const step = RARITY_ORDER.indexOf(weapon.rarity);
   const giant = giantOf(weapon.name);
   const hasGiant = useGameStore((s) => giant !== null && (s.equipment.weapon === giant || !!s.inventory.blocks[giant]));
@@ -142,6 +145,9 @@ function Reveal({ won }: { won: Won }) {
         <h3>{itemName(t, weapon.name)}</h3>
         <WeaponLines name={weapon.name} className="crate-lines" />
         <p className="crate-note" data-testid="crate-note">{note}</p>
+        {wonder && <WonderCard id={wonder.id} tier={wonder.tier}>
+          <span className="wonder-note" data-new={wonder.isNew || undefined}>{wonder.isNew ? t('wonder.new') : t('wonder.grew')}{!wonder.inIt && ` ${t('wonder.full')}`}</span>
+        </WonderCard>}
       </div>
     </div>
   );
@@ -224,10 +230,11 @@ export const CratePanel = React.memo(({ onClose }: { onClose: () => void }) => {
       </div>
       {!first && <Odds crates={s.crates} lit={shown ? shown.weapon.rarity : null} />}
       <div className="crate-do">
-        {(!first || s.have > 0) && <Button size="lg" variant={shown && !held ? 'secondary' : 'primary'} disabled={turning || (s.have < 1 && short > 0)} onClick={open} data-testid="crate-open" {...ownPress(`crate ${s.crates.opened}`)}>
+        {(!first || s.have > 0) && <Button size="lg" variant={(shown && !held) || (s.have > 0 && !first) ? 'secondary' : 'primary'} disabled={turning || (s.have < 1 && short > 0)} onClick={open} data-testid="crate-open" {...ownPress(`crate ${s.crates.opened}`)}>
           {s.have > 0 ? t(won ? 'crate.again' : 'crate.open') : price ? t('crate.buy', { price }) : t('crate.gift')}
         </Button>}
         {shown && !held && <Button size="lg" autoFocus onClick={() => { s.equipItem('weapon', shown.weapon.name); atTheEar('grab'); if (first) onClose(); }} data-testid="crate-equip">{t('crate.equip')}</Button>}
+        {s.have > 0 && !first && !turning && <Button size="lg" variant={shown ? 'secondary' : 'primary'} onClick={() => { if (GameMethods.layCrates?.()) onClose(); else useGameStore.getState().addNotification?.('crate.noRoom', 'warning'); }} data-testid="crate-lay">{t(s.have > 1 ? 'crate.lay.all' : 'crate.lay')}</Button>}
         {s.have > 0 && <span className="crate-have" data-testid="crate-have">{t('crate.have', { n: s.have })}</span>}
         {!first && short > 0 && s.have < 1 && !turning && <p className="text-danger" data-testid="crate-short">{t('crate.short', { n: short })}</p>}
       </div>

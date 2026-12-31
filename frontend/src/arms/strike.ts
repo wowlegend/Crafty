@@ -289,6 +289,7 @@ export function landStrike(s: Strike, stance: Stance, noMonsters = false): Landi
   const store = useGameStore.getState();
   const juice = store.juiceIntensity ?? 1;
   takeStance(stance, body);
+  if (!noMonsters) GameMethods.strikeCrates?.(_from.x, _from.z, Math.atan2(_flat.x, _flat.z)); // a beast's blow, a rider's or a swimmer's; the hero's own blade has asked (fight/edge.ts)
   const h = s.heavy;
   const power = { heavy: !!h && s.last !== false, finisher: !h && s.shape.finisher, step: h ? 0 : s.step ?? s.moves.shapes.lastIndexOf(s.shape), slant: s.slant, moves: s.moves, from: _from.clone(), dir: _flat.clone() };
   if (GameMethods.powers?.down(power)) {

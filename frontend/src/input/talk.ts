@@ -164,7 +164,15 @@ const fought = (store: GameState): boolean => store.bossActive || !!store.giantF
 /** Whom a press would talk to now. */
 const listens = (store: GameState): Mob | null => { const v = villagerMeant(store); return v && v.role !== 'healer' && fought(store) ? null : v; };
 
-type Told = 'lift' | 'kindle' | 'night' | 'deep' | 'forge' | 'trade' | 'heal' | 'busy' | 'mission' | 'ship' | 'hint' | 'chest' | 'hold' | 'spine' | 'fish' | 'rune' | 'light' | 'vigil' | 'carry';
+type Told = 'lift' | 'kindle' | 'night' | 'deep' | 'forge' | 'trade' | 'heal' | 'busy' | 'mission' | 'ship' | 'hint' | 'chest' | 'hold' | 'spine' | 'fish' | 'rune' | 'light' | 'vigil' | 'carry' | 'crate';
+/** The talk key beside a weapon crate is a blow on it, like the attack key's own (night/crateBreak.ts). With a block in hand the attack key digs, and the crate has it straight. */
+function strikesCrate(store: GameState): 'crate' {
+  const c = GameMethods.crateNear?.(), { x, z } = store.playerPosition, way = store.gameCamera && looks(store.gameCamera);
+  const dx = (c?.position.x ?? x) - x, dz = (c?.position.z ?? z) - z, far = Math.hypot(dx, dz);
+  // Beside them or behind, the attack key would dig what they look at (input/aimContext.ts): the crate has it straight then too.
+  if (!store.building && store.pressPrimary && way && far < 2.6 && dx * way.x + dz * way.z > far * 0.82) { store.pressPrimary(0, 'key'); setTimeout(() => store.releasePrimary?.('key'), 60); } else if (c) GameMethods.strikeCrates?.(x, z, Math.atan2(c.position.x - x, c.position.z - z));
+  return 'crate';
+}
 /**
  * Talk to the villager who is looked at, or the nearest, routed by role: the smith opens Mara's Forge, the healer heals on the spot, the warden
  * says what to do next, as the screen does, and the merchant (and any role-less villager) opens trading. With nobody in range it opens a chest
@@ -187,6 +195,7 @@ export function talkToNearest(store: GameState): Told | null {
   if (GameMethods.stones?.here()) return GameMethods.stones.take() ? 'rune' : null;
   if (GameMethods.mission?.use()) return 'mission';
   if (shipFirst(store) && GameMethods.ship?.use()) return 'ship';
+  if (GameMethods.crateNear?.(true)) return strikesCrate(store);
   if (store.coach) return store.openNearbyChest?.() ? 'chest' : null; // a new player's first fight: nobody stops to chat
   if (asksHowDeep(store, playerPoint(store.gameCamera?.position))) { store.setShowDark(true); return 'deep'; }
   const villager = listens(store);
@@ -250,6 +259,7 @@ export function actNear(store: GameState): Offer | null {
   if (line) return { act: line.slice('act.'.length), line };
   if (store.callStone) return { act: 'stone', line: 'rematch.ask', vars: { boss: store.callStone.name, n: store.callStone.tier } };
   if (store.shipState && shipFirst(store)) return { act: 'ship', line: `ship.word.${store.shipState}` };
+  if (GameMethods.crateNear?.(true)) return { act: 'crate' };
   if (store.coach) return chestInReach(store.treasureChestsList, store.playerPosition) ? { act: 'chest' } : null;
   if (asksHowDeep(store, p)) return { act: 'deep' };
   const v = listens(store);

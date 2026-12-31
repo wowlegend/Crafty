@@ -76,11 +76,12 @@ const sheath: { el: Cast | null; left: number } = { el: null, left: 0 };
 export const GREAT_MS = 340, GREAT_M = 8;
 /** `reach` metres long, `over` the player's middle. */
 export const great: { el: Tint | null; at: number; dir: THREE.Vector3; side: 1 | -1; reach: number; over: number } = { el: null, at: 0, dir: new THREE.Vector3(), side: 1, reach: GREAT_M, over: 0 };
-/** One huge weapon of the element, all the way across. */
-export function swingGreat(el: Cast, n: number) {
+/** One huge weapon of the element, or of light alone, all the way across; `share` of what it is worth. */
+export function swingGreat(tint: Cast | 'gold', n: number, share = 1) {
   const b = me();
   if (!b) return;
-  Object.assign(great, { el, at: worldNow(), side: great.side === 1 ? -1 : 1, reach: GREAT_M, over: 0 });
+  const el = tint === 'gold' ? null : tint;
+  Object.assign(great, { el: tint, at: worldNow(), side: great.side === 1 ? -1 : 1, reach: GREAT_M, over: 0 });
   const d0 = great.dir.set(eye.dir.x, 0, eye.dir.z).normalize();
   slash(3, b);
   let met = 0;
@@ -92,15 +93,15 @@ export function swingGreat(el: Cast, n: number) {
     met += 1;
     later(GREAT_MS * (0.25 + 0.25 * (1 - side)), () => {
       breakIt(e, { x: x / d - side * d0.z * 0.6, z: z / d, y: 0.1 });
-      world.hurt(e, world.blow('player') * (1.7 + 0.4 * n), { el, by: 'player', force: 5, from: b, toss: 1.2, stagger: 900 });
-      lightUp(e, el);
+      world.hurt(e, world.blow('player') * (1.7 + 0.4 * n) * share, { el, by: 'player', force: 5, from: b, toss: 1.2, stagger: 900 });
+      if (el) lightUp(e, el);
     });
   }
   later(GREAT_MS * 0.5, () => {
     shake(met ? 1.9 : 0.8);
     along(b, d0, GREAT_M, rings);
-    woundDragon({ x: b.x + d0.x * 5, y: b.y, z: b.z + d0.z * 5 }, 4.5, world.blow('player') * (2.4 + 0.5 * n), el, false, b);
-    if (el !== 'storm' && el !== 'void') for (const k of [-0.7, 0, 0.7]) lay(el, { x: b.x + (d0.x * Math.cos(k) - d0.z * Math.sin(k)) * 5.4, y: b.y - 0.9, z: b.z + (d0.z * Math.cos(k) + d0.x * Math.sin(k)) * 5.4 }, 1.6, 3800, 'player');
+    woundDragon({ x: b.x + d0.x * 5, y: b.y, z: b.z + d0.z * 5 }, 4.5, world.blow('player') * (2.4 + 0.5 * n) * share, tint, false, b);
+    if (el && el !== 'storm' && el !== 'void') for (const k of [-0.7, 0, 0.7]) lay(el, { x: b.x + (d0.x * Math.cos(k) - d0.z * Math.sin(k)) * 5.4, y: b.y - 0.9, z: b.z + (d0.z * Math.cos(k) + d0.x * Math.sin(k)) * 5.4 }, 1.6, 3800, 'player');
   });
 }
 

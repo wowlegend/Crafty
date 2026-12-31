@@ -11,14 +11,14 @@ import { reticleState } from './reticle.ts';
 import { routeMouseVerb } from './verbRouter.ts';
 
 /** A player at the origin looking down -z and a little at the ground, which the build ray meets `toi` metres off. */
-const aim = (pitch = -0.2, toi = 5, fighting = false) => {
+const aim = (pitch = -0.2, toi = 5, fighting = false, crateNear: () => never = () => null as never) => {
   const camera = new THREE.PerspectiveCamera();
   camera.rotation.x = pitch;
   camera.updateMatrixWorld();
   const ground = { toi } as BuildHit;
   return aimContext({
     camera, body: { translation: () => ({ x: 0, y: 40, z: 0 }) }, store: useGameStore.getState(), now: 0, forcePlace: false, fighting: () => fighting,
-    methods: { castBuildRay: () => ground, checkMobsInMeleeCone: (p, d, r, a) => damageableInCone(mobsQuery.entities, p, d, r ?? 4.5, a ?? 1.6) },
+    methods: { crateNear, castBuildRay: () => ground, checkMobsInMeleeCone: (p, d, r, a) => damageableInCone(mobsQuery.entities, p, d, r ?? 4.5, a ?? 1.6) },
   }).ctx;
 };
 const friendAt = (...at: Point[]) => { net.rivals = () => at; };
@@ -79,4 +79,11 @@ describe('a click at a friend in a friendly battle', () => {
     net.rivals = null;
     expect([routeMouseVerb(0, aim()), routeMouseVerb(2, aim()), reticleState(aim())]).toEqual(['mine', 'cast', 'mine']);
   });
+});
+
+it('a click at a weapon crate that waits is a blow at it, and no dig at the ground it stands on', () => {
+  const at = (z: number) => () => ({ position: new THREE.Vector3(0, 39.1, z) }) as never;
+  expect(routeMouseVerb(0, aim(-0.5, 2.5))).toBe('mine');
+  expect(routeMouseVerb(0, aim(-0.5, 2.5, false, at(-2)))).toBe('attack');
+  expect(routeMouseVerb(0, aim(-0.5, 2.5, false, at(2))), 'one behind them').toBe('mine');
 });

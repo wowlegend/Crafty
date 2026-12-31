@@ -6,7 +6,9 @@ import type { LootDrop, XpOrb } from '../ecs/entity.ts';
 import type { Point } from '../types/place.ts';
 import { lootDropsQuery, xpOrbsQuery } from '../ecs/world.ts';
 import { fightLook } from '../fight/fightView.ts';
+import { BREAKING, goesAfter, shownAfter } from '../game/crates.ts';
 import { playerPoint } from '../game/playerPoint.ts';
+import { CRATE_RARITIES, type Rarity } from '../game/weapons.ts';
 import { makeLightRequest } from '../render/lightPool.tsx';
 import { skyLevel } from '../render/skyLight.ts';
 import { Goods } from './goods.ts';
@@ -28,6 +30,9 @@ const OPENS = {
 const GOLD_CHEST: DropLook = { ...lookOf('legendary'), beam: 11 };
 /** The light out of an open one is gone after this, seconds. */
 const OPENS_S = 1.9;
+/** The same out of a crate that breaks (night/crateBreak.ts), by what was in it. */
+const BREAKS = Object.fromEntries(CRATE_RARITIES.map((r, i) => [r, { light: lookOf(r).light, tall: [2.2, 3, 5, 9, 14][i], motes: [16, 24, 36, 60, 90][i] }])) as Record<Rarity, Opens>;
+interface Opens { readonly light: Tint; readonly tall: number; readonly motes: number }
 /** Past this the light over one is too thin to be worth its place. */
 const CHEST_SEEN_M = 150;
 
@@ -183,8 +188,20 @@ export function makeDropsView() {
 
   function drop(o: LootDrop, dt: number) {
     if (o.crate) { // night/spoilsViews.tsx draws the crate itself
-      if (o.landedAt !== undefined) beam(o.position.x, o.position.y, o.position.z, o.position.y + 0.5, o.age - o.landedAt, o.spin ?? 0, CRATE_LOOK, 1);
-      return CRATE_LOOK;
+      const { x, y, z } = o.position, it = o.strike;
+      if (o.landedAt === undefined) return CRATE_LOOK;
+      if (it?.burstAt !== undefined) {
+        if (it.dim) return null; // a friend's, and there is light of theirs enough (net/gentle.ts)
+        const t = o.age - it.burstAt, { rarity } = it.won.weapon;
+        // Its light is out before the weapon is to be looked at.
+        if (t < OPENS_S * 0.6) pour(x, y + 0.35, z, o.spin ?? 0, t / 0.6, BREAKS[rarity], dt / 0.6);
+        risen(x, y + BREAKING.risesM, z, t, rarity);
+        return lookOf(rarity);
+      }
+      // What its light says is in it, and it leaps with every blow.
+      const look = it && it.n > 1 ? lookOf(shownAfter(it.n)) : CRATE_LOOK, since = it ? o.age - it.at : 9;
+      beam(x, y, z, y + 0.5, it && !it.dim ? since * 0.9 + 0.12 : o.age - o.landedAt, o.spin ?? 0, look.beam ? look : CRATE_LOOK, it ? 0.7 + (it.dim ? 0 : 0.8 * Math.exp(-since * 3)) : 1);
+      return look;
     }
     if (o.age < 0) return null;
     const look = lookOfItem(o.item), p = o.position, seed = o.spin ?? 0, d = near(p.x, p.y, p.z);
@@ -206,10 +223,13 @@ export function makeDropsView() {
       if (c.kind !== 'oak') glint(x + Math.sin(c.turn) * 0.4, y + 0.55, z + Math.cos(c.turn) * 0.4, c.age, c.turn, 1.3, 0.34, own.light);
       return;
     }
-    if (c.open >= OPENS_S) return;
-    // The light it held: out of the crack first, then up past everything, and gone.
-    const t = c.open, up = smoothstep(0.04, 0.34, t), out = 1 - smoothstep(0.5, OPENS_S, t), tall = own.tall * up * (1 + 0.12 * Math.sin(Math.min(1, t / 0.5) * Math.PI)), mid = y + 0.5;
-    const sx = Math.cos(c.turn), sz = -Math.sin(c.turn), wide = 0.4 + 0.12 * own.tall ** 0.5;
+    if (c.open < OPENS_S) pour(x, y + 0.5, z, c.turn, c.open, own, _dt);
+  }
+
+  /** The light that one held: out of the crack first, then up past everything, and gone. `mid` is the height it comes out at, `t` seconds since it opened. */
+  function pour(x: number, mid: number, z: number, turn: number, t: number, own: Opens, dt: number) {
+    const up = smoothstep(0.04, 0.34, t), out = 1 - smoothstep(0.5, OPENS_S, t), tall = own.tall * up * (1 + 0.12 * Math.sin(Math.min(1, t / 0.5) * Math.PI));
+    const sx = Math.cos(turn), sz = -Math.sin(turn), wide = 0.4 + 0.12 * own.tall ** 0.5;
     _w.set(sx, 0, sz);
     _d.set(_eye.x - x, 0, _eye.z - z);
     _a.set(_d.z, 0, -_d.x).normalize();
@@ -218,13 +238,21 @@ export function makeDropsView() {
     light.band(BEAM, _from, _a.copy(_w).multiplyScalar(wide), _to, _b.copy(_w).multiplyScalar(wide * 1.9), own.light, own.light, 0, 0, out * 0.95 * day, 0, 0.25);
     light.band(TAIL, _from, _a.copy(_w).multiplyScalar(wide * 0.5), _to, _b.copy(_w).multiplyScalar(wide * 0.6), PALE, own.light, 0, 0, out * 0.8 * day, 0, 0.2);
     facing(GLOW, x, mid + 0.15, z, 0.5 + 0.4 * up, own.light, out * up * day, 0.1);
-    if (t - _dt < LID_UP_S && t >= LID_UP_S) {
+    if (t - dt < LID_UP_S && t >= LID_UP_S) {
       flash({ x, y: mid + 0.3, z, age: 0, life: 0.4, size: 0.5 + own.tall * 0.12, c: own.light, held: false });
       for (let i = 0; i < own.motes; i++) {
         const a = Math.random() * TAU, v = 0.3 + Math.random() * 1.1;
         speck(x + sx * (Math.random() - 0.5) * 0.7, mid, z + sz * (Math.random() - 0.5) * 0.7, Math.cos(a) * v, 1.8 + Math.random() * (1.6 + own.tall * 0.35), Math.sin(a) * v, 0.8 + Math.random() * 0.9, 0.022 + Math.random() * 0.024, Math.random() < 0.4 ? PALE : own.light, Math.random() * 0.25, 1.3, 1.6);
       }
     }
+  }
+  /** What rose out of a crate hangs before a star of its own light, which turns, so that its shape is plain against the day. */
+  function risen(x: number, y: number, z: number, t: number, rarity: Rarity) {
+    const k = smoothstep(0.12, 0.45, t) * (1 - smoothstep(goesAfter(rarity) - 0.1, goesAfter(rarity) + 0.2, t)) * day, rank = CRATE_RARITIES.indexOf(rarity), { light: c } = lookOf(rarity);
+    if (k <= 0) return;
+    const bx = x - _f.x * 0.5, bz = z - _f.z * 0.5, size = (0.55 + 0.14 * rank) * (1 + 0.06 * Math.sin(t * 9));
+    facing(GLOW, bx, y, bz, size * 1.6, c, k * 0.5, 0.1);
+    for (let i = 0; i < 1 + Math.ceil(rank / 2); i++) facing(STAR, bx, y, bz, size * (1.7 - i * 0.35), c, k * (0.62 - i * 0.12), 0.1, t * (0.7 - i * 0.5) + i * 0.6);
   }
 
   const flash = (f: Flash) => { if (flashes.length >= MOST_FLASHES) flashes.shift(); flashes.push(f); };
@@ -302,9 +330,11 @@ export function makeDropsView() {
         const p = o.position, rank = look.lamp - near(p.x, p.y, p.z) * 0.12;
         if (rank <= best) continue;
         best = rank;
-        lamp.anchor!.position.set(p.x, p.y + 0.7, p.z);
-        lamp.color.setRGB(...look.light);
-        lamp.intensity = look.lamp * Math.exp(-(o.flying ?? 0) * 4) * (1.1 - 0.5 * clamp01(skyLevel.value));
+        // On what has risen out of a crate it falls from where it is looked at.
+        const seen = o.strike?.burstAt === undefined ? 0 : 1.3;
+        lamp.anchor!.position.set(p.x + _f.x * seen, p.y + (seen ? BREAKING.risesM + 0.5 : 0.7), p.z + _f.z * seen);
+        if (seen) lamp.color.setRGB(1.1, 1.05, 0.95); else lamp.color.setRGB(...look.light);
+        lamp.intensity = (look.lamp + seen * 4) * Math.exp(-(o.flying ?? 0) * 4) * (1.1 - 0.5 * clamp01(skyLevel.value));
       }
       if (chests) for (const c of chestsSeen.values()) {
         if (near(...c.foot) > CHEST_SEEN_M) continue;
