@@ -1,0 +1,8 @@
+ok   title (7 s played in 14 s) {} {"steps":203,"films":1}
+ok   first fight (25 s played in 38 s) {"weapon":"Emberbrand","dug":0} {"steps":757,"swings":17,"casts":10,"dodges":5,"roars":1,"metres":146}
+ok   first errand (67 s played in 5 s) {"level":3,"coins":67,"at":"9","left":16} {"steps":198,"metres":44}
+       108s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (8 s played in 5 s) {"stone":15,"bought":"goods:chest","weapon":"Emberbrand"} {"steps":235,"metres":40}
+ok   works (22 s played in 12 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":5} {"steps":660,"metres":30}
+ok   watchtower (12 s played in 9 s) {"metres":116,"seconds":4.7,"health":245} {"steps":361,"metres":162}
+  ... powers, 45 s: 6374 steps, {"at":[0.6,52.9,3.8],"health":"245/245","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
