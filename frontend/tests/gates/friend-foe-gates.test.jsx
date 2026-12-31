@@ -181,8 +181,8 @@ describe('B1 friend/foe — auto-targeters may not pick their own victims', () =
   });
 });
 
-// A Settler is NEUTRAL: killable when you aim at one, but killing villagers must never be a way to power up. The kill
-// runs through the real damage path and the real kill bus into the ember accrual hook the game mounts.
+// Nobody can hurt the people of the land, in the village or out of it: a Settler who is struck answers (src/game/folkAnswer.ts). The blows
+// run through the real damage path and the real kill bus into the ember accrual hook the game mounts.
 describe('the NEUTRAL tier banks no Aspect power', () => {
   const Accrual = () => { useEmberAccrual(); return null; };
   beforeEach(() => {
@@ -191,11 +191,12 @@ describe('the NEUTRAL tier banks no Aspect power', () => {
     render(<><CombatSystem /><Accrual /></>);
   });
 
-  it('a deliberate day kill of a Settler leaves every bank where it was; a Husk kill fills them', () => {
+  it('no blow hurts a Settler or fills a bank; a Husk kill fills them', () => {
     const settler = spawn({ id: 9201, type: 'villager', pos: [0, 0, -2] });
     GameMethods.damageMob(settler.id, 9999, 'physical', 'player');
-    expect(settler.health, 'the Settler did not die — nothing below is about a kill').toBeLessThanOrEqual(0);
-    expect(useGameStore.getState().ember, 'killing a Settler banked Aspect power').toBe(0);
+    GameMethods.damageMob(settler.id, 9999, 'physical', 'mob');
+    expect(settler.health).toBe(settler.maxHealth);
+    expect(useGameStore.getState().ember).toBe(0);
 
     // The same instrument, same frame of mind: a hostile day kill does bank, so a zero above is not a dead bus.
     const husk = spawn({ id: 9202, type: 'zombie', pos: [0, 0, -3] });
@@ -235,7 +236,7 @@ describe('the NEUTRAL tier banks no Aspect power', () => {
     expect(killers).toEqual(['player', 'ally']);
   });
 
-  it('a Settler kill drops no XP; a Husk or a Boar kill drops its whole declared worth', () => {
+  it('a Husk or a Boar kill drops its whole declared worth', () => {
     const orbXP = () => ecs.entities.filter((e) => e.isXPOrb).reduce((sum, e) => sum + e.amount, 0);
     const killFor = (id, type, pos) => {
       const e = spawn({ id, type, pos });
@@ -244,8 +245,6 @@ describe('the NEUTRAL tier banks no Aspect power', () => {
       expect(e.health, `the ${type} did not die — nothing below is about a kill`).toBeLessThanOrEqual(0);
       return orbXP() - before;
     };
-    expect(killFor(9203, 'villager', [0, 0, -2]), 'killing a Settler dropped XP').toBe(0);
-    // Presence, same instrument: a hostile, and hunted livestock, still pay what the table declares.
     expect(killFor(9204, 'zombie', [0, 0, -3]), 'a Husk kill dropped less than its declared XP — the orb path is dead')
       .toBeGreaterThanOrEqual(MOB_TYPES.zombie.xp);
     expect(killFor(9205, 'pig', [1, 0, -3]), 'a Boar kill dropped less than its declared XP')
@@ -268,8 +267,7 @@ describe('the NEUTRAL tier banks no Aspect power', () => {
 });
 
 // The XP a kill drops, the kill-quest credit it earns and the kill it counts all read one value, the worth the mob's
-// TYPE declares. A mob carrying its own `xp` field cannot split them: here a Settler carries 40 and a Husk carries 0,
-// and every channel follows the type.
+// TYPE declares. A mob carrying its own `xp` field cannot split them: here a Husk carries 0, and every channel follows the type.
 describe('a kill pays XP and earns kill credit from one reading', () => {
   beforeEach(() => {
     clearWorld();
@@ -279,7 +277,7 @@ describe('a kill pays XP and earns kill credit from one reading', () => {
     render(<CombatSystem />);
   });
 
-  it('a Settler carrying xp 40 pays and counts nothing; a Husk carrying xp 0 pays its declared worth and counts', () => {
+  it('a Husk carrying xp 0 pays its declared worth and counts', () => {
     const { result } = renderHook(() => useQuestSystem());
     const orbXP = () => ecs.entities.filter((e) => e.isXPOrb).reduce((sum, e) => sum + e.amount, 0);
     const killOne = (id, type, ownXP, pos) => {
@@ -290,8 +288,6 @@ describe('a kill pays XP and earns kill credit from one reading', () => {
       const hunter = result.current.quests.find((q) => q.id === 'hunter');
       return { xp: orbXP() - before, kills: result.current.stats.kills, credit: hunter.progress };
     };
-    expect(killOne(9301, 'villager', 40, [0, 0, -2]), 'a Settler paid or counted through a field on the entity')
-      .toEqual({ xp: 0, kills: 0, credit: 0 });
     const husk = killOne(9302, 'zombie', 0, [0, 0, -3]);
     expect(husk.kills, 'the Husk kill was not counted — the kill bus never reached the quest system').toBe(1);
     expect(husk.credit, 'the Husk kill earned no quest credit').toBe(1);
