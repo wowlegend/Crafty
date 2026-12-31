@@ -1,0 +1,44 @@
+ok   world-block-iron (3 s in 14) iron is laid as itself, costs one, and comes back when it is broken
+       10s fell: {"at":[10.5,53,10.5],"health":"315/315","alive":false,"level":8,"coins":796,"day":true,"night":3,"story":{"index":3},"missionHere":"pup","goal":null,"record":{"heard":false,"seen":true,"found":true,"pack":true,"pet":true,"done":true,"way":7,"calm":3},"foes":[],"panel":[]}
+ok   world-block-diamond (2 s in 10) diamond is laid as itself, costs one, and comes back when it is broken
+       13s fell: {"at":[131.5,102,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-block-glass (2 s in 5) glass is laid as itself, costs one, and comes back when it is broken
+       15s fell: {"at":[131.5,101.9,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-block-snow (2 s in 5) snow is laid as itself, costs one, and comes back when it is broken
+       18s fell: {"at":[131.5,101.9,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-lantern-ward (61 s in 79) at night no monster comes up out of the ground within 16 m of a lantern {"came":22}
+       20s fell: {"at":[131.5,101.9,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-kite-beast (4 s in 7) R under the kite: the hero becomes the beast, falls, and lands unhurt
+       81s fell: {"at":[131.4,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":false,"night":3,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-saved-in-saddle (6 s in 31) a page closed in the saddle opens with the hero on the ground, on foot, and the pup beside them
+ok   world-hook-ledge (2 s in 14) the hook goes past a monster in the way, bites the top of a wall, and brings the hero up there
+       21s fell: {"at":[131,49.9,67.9],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-dusk-far-off (11 s in 20) dusk falls on a hero far from home: the first night begins all the same {"said":["notice.dusk: Dusk approaches. A full fire wakes your Heart (L3 + R3).","lord.near: Flintcrown the Mirrored is near. It throws your spells back. Heavy blows and parries crack the mirror.","notice.siege.harder: Night 2. The horde presses harder."]}
+       23s fell: {"at":[131.5,109.2,72.4],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+BAD  world-little-ones (13 s in 30) by day three young ones come to the fire of a hero who has no creature; the one stroked stays, is filmed and is given a name, and both are there after a reload
+::error title=world-little-ones (pad)::beside it the button says "XStroke the cat"
+BAD  world-tansy (10 s in 30) a child is hurt by nothing and hunted by nobody, and strikes all the same {"eye":1.5700686645507815,"grown":1.5700114440917972}
+::error title=world-tansy (pad)::her eye is 1.57 m over the ground, a grown one's 1.57
+ok   world-beast-reloads (7 s in 30) a page closed in a beast's body opens with the hero in their own, able to fight
+ok   world-crows-nest (4 s in 13) whoever comes down on her crow's nest from the air stands in it, eleven metres over her deck, and steps off it onto the deck unhurt
+       13s fell: {"at":[131.4,47.7,83.1],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 2.2 m"],"panel":[]}
+ok   world-beast-on-deck (3 s in 4) R on her deck wakes no beast, keeps the fire, and says why {"said":[": A beast needs solid ground: go ashore first"]}
+       18s fell: {"at":[-560.7,30.3,-30.7],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":false,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"crews":0,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+ok   world-giant-beside-ship (5 s in 9) beside her the hero is offered to climb aboard, a giant is not, and a press takes no giant aboard
+       21s fell: {"at":[-556.2,30.3,-29.8],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":false,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"crews":0,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+ok   world-ship-bell (1 s in 3) the bell on the dock's end brings a ship that was left far out back to her berth
+       26s fell: {"at":[-498,31.5,-25],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":false,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"crews":0,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+ok   world-spells-under-way (11 s in 15) on the deck of a ship under way a ridge of ice, a ball of fire and a blow leave the sailor on their feet aboard her
+       27s fell: {"at":[-504,31.6,-25],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":false,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"crews":0,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+ok   world-room-prize (9 s in 13) a sealed room under the land has guards, and once the last of them has fallen its altar gives up a crate, a relic and coins {"were":3}
+       39s fell: {"at":[-656,32.2,-29.9],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":false,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"crews":0,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+ok   world-giant-in-a-room (9 s in 13) a giant who wakes in a room four metres high goes through none of its walls, walks out by the door, and is no prisoner in it after
+       48s fell: {"at":[137.1,14,67],"health":"410/410","alive":false,"level":12,"coins":6,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-kite-storm-step (13 s in 26) the storm step under the kite throws the hero on through the air, and they come down unhurt and ready
+       57s fell: {"at":[131.7,74.7,44.7],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-hook-twice (5 s in 12) who hangs on the hook throws it again from there, and hangs at the next wall; a step back lets go
+       70s fell: {"at":[131.5,64.3,-157.9],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-dragon-outruns-land (22 s in 33) a dragon who flies one way till its time is up comes down unhurt on the land there, and not through it or at home {"m":325}
+       75s fell: {"at":[139,101.9,76.6],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+
+corners of world (pad): 20 of 22 as they should be, 2 bad, 0 known, 0 wrong once, in 10.5 min
