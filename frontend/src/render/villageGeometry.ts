@@ -8,11 +8,19 @@ import { HUB_BUILDINGS, HUB_FIRE, HUB_FOOT_Y, WATCHTOWER, standsAt, type Buildin
 import { villageGround, type Ground } from './villageGround.ts';
 import { fireLight, FLAT, mergeVillage, villageLights } from './villageLaid.ts';
 import { HUB_PROPS, HUB_WALLS, HUB_PROP_WALLS, HUB_SMOKE, type Box, type PropKind } from '../world/hubDressing.ts';
+import { HEARTH_Y } from '../world/homeAnchor.ts';
+import { surfaceBlockAt } from '../world/climate.ts';
 import { bodyInStone, inWall, modelCollider, roofCollider, wallCollider, wallColumns, type Wall } from '../world/structureColliders.ts';
 
 /** What stands in the village, by name: each a mesh of the props or a building. */
 export type ThingKind = BuildingKind | PropKind | 'bunting' | 'plaza' | 'hearth' | 'terrace';
 export interface Thing { kind: ThingKind; matrix: THREE.Matrix4 }
+
+/** The height of the stone on the square and the terraces: a cell at y covers [y, y + 1). */
+export const PAD_TOP = HEARTH_Y + 1;
+/** The drawn ground at (x, z): a column's height lies at its middle and the surface half a cell over it; the mesh sags
+ *  a few centimetres under that. */
+export const landDrawn: Ground = (x, z) => surfaceBlockAt(x - 0.5, z - 0.5).groundY + 0.45;
 
 const Y = new THREE.Vector3(0, 1, 0);
 const ONE = new THREE.Vector3(1, 1, 1);
@@ -102,16 +110,16 @@ export function villageSolids(world: RAPIER.World, rapier: typeof RAPIER, { towe
 
 /** Between these heights over the stone a house is a wall to a monster's feet: from more than a step under it, so a cellar
  *  dug below is open, to lower than every roof. A wall that a body steps over or walks under is none. */
-export const WALL_FOOT_M = -1, WALL_TOP_M = 3;
+const WALL_FOOT_M = -1, WALL_TOP_M = 3;
 const STEP_M = 0.7, HEAD_M = 1.2;
 /** The lodge is longer than a monster sees round (it looks four cells off, game/localPath.ts): one straight behind it would
  *  stand there all night, so to them its hall is open from the door to the back, this far either side of its middle. */
 const HALL_M = 1;
-/** The ground columns the village fills, for world/groundIndex.ts setWalls. */
-export function villageColumns(ground: Ground, top: number) {
+/** The ground columns the village fills and the heights between which they are walls, for world/groundIndex.ts setWalls. */
+export function villageColumns(ground: Ground = landDrawn, top = PAD_TOP): [columns: [x: number, z: number][], foot: number, top: number] {
   const tower = villageThings(ground, top).find((v) => v.kind === 'watchtower')!;
   const boxes = HUB_WALLS.watchtower.map((b): Wall => ({ p: new THREE.Vector3(...b.at).applyMatrix4(tower.matrix), q: new THREE.Quaternion(), half: b.half }));
   const lodge = HUB_BUILDINGS.find((b) => b.kind === 'lodge')!, { x, z } = standsAt(lodge), c = Math.cos(lodge.rot), s = Math.sin(lodge.rot);
   const inHall = ([cx, cz]: [number, number]) => Math.abs((cx + 0.5 - x) * c - (cz + 0.5 - z) * s) < HALL_M && Math.hypot(cx - x, cz - z) < 8;
-  return wallColumns([...villageWalls(ground, top), ...boxes], top + STEP_M, top + HEAD_M).filter((col) => !inHall(col));
+  return [wallColumns([...villageWalls(ground, top), ...boxes], top + STEP_M, top + HEAD_M).filter((col) => !inHall(col)), top + WALL_FOOT_M, top + WALL_TOP_M];
 }

@@ -9,5 +9,10 @@ Nobody had been let in yet.
 - **A server draws its seeds as a page does** (`mintWorldSeed`): carved, and with a way to every mission. Some 50 ms, once in a world's life.
 
 No check saw it, for two reasons. The players without a screen (`src/open/guest.ts`) took the seed from the server's word and never loaded the world, and
-the real page in `see-open.mjs` stayed by the fire, where the land is the same under both. Now those players load as a page does, `crowd.mjs --check` compares the
-ground out to 1500 m, and the real page has to say what it cuts its ground from and comes back to stand on a mountain.
+the real page in `see-open.mjs` stayed by the fire, where the land is the same under both. Now those players load as a page does (`open-ground.test.js`,
+`crowd.mjs --check`), and the real page has to say what it cuts its ground from and comes back to stand on a mountain.
+
+A fresh reader of that mend then held the server's own ground (`open/land.ts`) to what a page's worker makes, chunk by chunk, and found it half a metre low
+and half a cell aside everywhere, the village's houses open to monsters, and the tall tower and the Rift's island missing. All four are mended, and
+`tests/net/open-land.test.js` does the same comparison for a hundred odd chunks of two worlds. Left as it is: the deep rock's own caves and the dungeons' halls,
+which only a pick opens, are rock to the server. Whoever digs into one there meets no monster in it.

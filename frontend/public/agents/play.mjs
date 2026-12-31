@@ -39,12 +39,12 @@ function think(world, mind) {
   if (person?.sign === 'help' || person?.sign === 'follow') return ['follow', { player: person.player }];
   if (time.night) return ['look']; // it stays by the fire till day
   const dark = places.find((p) => p.lit === false && p.away < 14), tries = dark ? mind.tries.get(`${dark.x} ${dark.z}`) ?? 0 : 9;
-  if (tries < 4) { mind.tries.set(`${dark.x} ${dark.z}`, tries + 1); return ['build', { cells: [{ x: Math.floor(you.x) + 2 - tries, y: Math.floor(ground.here) + 1, z: Math.floor(you.z) + 2, block: 'lantern' }] }]; } // it has a light again
+  if (tries < 4) { mind.tries.set(`${dark.x} ${dark.z}`, tries + 1); return ['build', { cells: [{ x: Math.floor(you.x) + 2 - tries, y: Math.round(ground.here), z: Math.floor(you.z) + 2, block: 'lantern' }] }]; } // it has a light again
   if (mind.tower >= 8 && !time.night && time.turnsIn > 60 && places.length) return ['go', { x: places[0].x, z: places[0].z }];
   if (mind.tower >= 8) return ['go', { x: hearth.x + (Math.random() - 0.5) * 80, z: hearth.z + (Math.random() - 0.5) * 80 }];
   const far = Math.hypot(you.x - mind.home.x, you.z - mind.home.z);
   if (far > 4) return ['go', mind.home];
-  mind.base ??= Math.floor(ground.here) + 1;
+  mind.base ??= Math.round(ground.here);
   return ['build', { cells: [{ x: mind.home.x + 3, y: mind.base + mind.tower, z: mind.home.z, block: mind.tower % 2 ? 'stone' : 'wood' }] }];
 }
 

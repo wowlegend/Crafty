@@ -148,7 +148,7 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
   /* ---------- what it does ---------- */
 
   /** The floor in the middle of a stride: not the lintel of a door that it has to stoop for a little on a slope. */
-  const between = (p: Point) => [p.y + STEP_UP, p.y + 0.15].map((from) => land.floor(p.x, p.z, from, 1.8)).find((y) => y !== null && Number.isFinite(y) && y - p.y <= STEP_UP);
+  const between = (p: Point) => [p.y + STEP_UP, p.y].map((from) => land.floor(p.x, p.z, from, 1.8)).find((y) => y !== null && Number.isFinite(y) && y - p.y <= STEP_UP);
 
   /** A stride toward `goal`, round what stands in the way. True once it is within `near`. */
   function walk(goal: Flat, near: number, dt: number, now: number): boolean {
@@ -280,7 +280,7 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
   /** The first free cell of each column round it, at its own height: what a block would stand on, under a roof too. */
   function survey() {
     const x0 = Math.floor(at.x) - SURVEY_M, z0 = Math.floor(at.z) - SURVEY_M, n = 2 * SURVEY_M + 1;
-    const free = (x: number, z: number) => { const y = land.floor(x + 0.5, z + 0.5, at.y + 1.25, 0.1, 40); return Math.floor((y !== null && Number.isFinite(y) ? y : land.top(x + 0.5, z + 0.5) ?? 0) - 0.001) + 1; };
+    const free = (x: number, z: number) => { const y = land.floor(x + 0.5, z + 0.5, at.y + 1.25, 0.1, 40); return Math.round(y !== null && Number.isFinite(y) ? y : land.top(x + 0.5, z + 0.5) ?? 0); };
     return { x: x0, z: z0, rows: Array.from({ length: n }, (_, j) => Array.from({ length: n }, (__, i) => free(x0 + i, z0 + j))), how: 'rows go south from z, numbers in a row go east from x: each is the y of the lowest free cell there' };
   }
 

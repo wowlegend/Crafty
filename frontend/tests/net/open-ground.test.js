@@ -1,4 +1,5 @@
-// The ground of a world that a server leads (src/open/land.ts) is the one a page draws there: monsters and strangers stand on both.
+// Whoever comes into a world that a server leads has the land its server has (net/guestSave.ts joinedSave). What the server makes of that land is held to the
+// page's own chunks in open-land.test.js.
 import { expect, it } from 'vitest';
 import { openWorld } from '../_support/openWorld.js';
 
