@@ -51,7 +51,7 @@ export const LANDMARK_DESIGNS: Readonly<Record<LandmarkKind, LandmarkDesign>> = 
   temple: { top: 50, reach: 44, floor: 5.5, altar: 0.94, light: null, star: [0, 27, -16], near: 240, great: true },
   loft: { top: 53, reach: 21, floor: 5.5, altar: 0, light: null, star: [0, 48, -12], near: 150, great: true },
   whale: { top: 21, reach: 44, floor: 0, altar: 0, light: null, star: [0, 9.2, 0], near: 200, great: true },
-  hotspring: { top: 11, reach: 27, floor: 6.5, altar: 0, light: null, star: [0, 11.6, -15.6], near: 150, great: true },
+  hotspring: { top: 11, reach: 27, floor: 26, altar: 0, light: null, star: [0, 11.6, -15.6], near: 150, great: true },
   lair: { top: 95, reach: 56, floor: 34, altar: 0, light: 80, star: [-2.5, 80, -30], near: 320, great: true },
 };
 
