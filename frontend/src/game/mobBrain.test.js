@@ -2,6 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { think } from './mobBrain.ts';
 import { KINDS } from './mobMoves.ts';
+import { dozes, WAKING_MS } from './wildLife.ts';
 import { buildMobPayload, applyMobUpdate } from './mobStateSync.ts';
 import { DECOY } from './mobPrey.ts';
 import { MOB_TYPES } from './mobTypes.ts';
@@ -69,6 +70,52 @@ describe('beasts nobody is after', () => {
     expect(still(walked(true, 0))).toBeGreaterThan(5);
   });
   it('are up and about at night too with a player among them', () => { expect(still(walked(true, 45, 60).slice(4, 7))).toBeLessThan(3); });
+});
+
+describe('the dark sleeps by day', () => {
+  /** A husk the wild set down, asleep at the start of a tick by day. */
+  const sleeper = () => { for (let i = 0; ; i++) { const m = mob('zombie', 0, 0, { id: 500 + i, isAggro: false, natural: true }); if (dozes(m, 100, false) && dozes(m, 100 + 8, false)) return m; } };
+  /** How near a player comes who walks up to it at `mps` before it turns on them, metres; null for one it never hears before they touch. */
+  const heardAt = (mps, night = false, more = {}) => {
+    const m = Object.assign(sleeper(), more);
+    for (let i = 0; i < 25 / DT; i++) {
+      const x = 14 - i * DT * mps, now = 100_000 + i * DT * 1000;
+      if (x < 0.8) return null;
+      const { updates } = think({ type: 'TICK', playerPos: [x, EYE, 0], players: [{ id: 0, x, y: EYE, z: 0, vx: -mps, vz: 0 }], now, delta: DT, night, mobs: [buildMobPayload(m, { heightGrid: null, now })] });
+      applyMobUpdate(m, updates[0]);
+      if (m.isAggro) return x;
+    }
+    return null;
+  };
+
+  it('who goes softly gets to one before it wakes, and who runs does not', () => {
+    const soft = heardAt(0.9), run = heardAt(8);
+    expect(soft).toBeLessThan(3.5);
+    expect(run).toBeGreaterThan(8);
+    expect(heardAt(0.9, true), 'at night it is up, and sees you').toBeGreaterThan(12);
+    expect(heardAt(0.9, false, { natural: false }), 'a mission\'s own never sleep').toBeGreaterThan(12);
+  });
+
+  it('one that wakes strikes nobody until it is on its feet, and keeps after them then', () => {
+    const m = sleeper(), blows = [];
+    let woke = 0;
+    for (let i = 0; i < 6 / DT; i++) {
+      const now = 100_000 + i * DT * 1000, { updates, attacks } = think({ type: 'TICK', playerPos: [1.6, EYE, 0], now, delta: DT, mobs: [buildMobPayload(m, { heightGrid: null, now })] });
+      applyMobUpdate(m, updates[0]);
+      if (m.isAggro && !woke) woke = now;
+      if (woke && now < woke + WAKING_MS) expect(m.windupUntil).toBe(0);
+      blows.push(...attacks.map(() => now));
+    }
+    expect(m.isAggro).toBe(true);
+    expect(blows.length).toBeGreaterThan(0);
+    expect(blows[0]).toBeGreaterThan(woke + WAKING_MS);
+  });
+
+  it('a fight near by wakes it, from further than it hears a step', () => {
+    const m = sleeper(), other = mob('zombie', 9, 0, { id: 7 });
+    const { updates } = think({ type: 'TICK', playerPos: [12, EYE, 0], now: 100_000, delta: DT, mobs: [m, other].map((e) => buildMobPayload(e, { heightGrid: null, now: 100_000 })) });
+    expect(updates[0].isAggro).toBe(true);
+  });
 });
 
 describe('every kind fights', () => {

@@ -17,7 +17,7 @@ def make():
               'cheek/*-cheek-volume-decr': 1.0, 'cheek/*-cheek-inner-decr': 0.6, 'eyebrows/eyebrows-trans-forward': 0.6, 'eyebrows/eyebrows-trans-down': 0.4, 'chin/chin-prominent-incr': 0.4, 'ears/*-ear-scale-incr': 0.6, 'eyes/*-eye-height2-incr': 0.8,
               'eyes/*-eye-scale-incr': 0.6, PUPPET + 'eye-left-opened-up': 0.5, PUPPET + 'eye-right-opened-up': 0.5, PUPPET + 'mouth-corner-puller': 0.45}, 1.90, head=1.05, hands=1.10, stoop=10)
     m, A, k = f.m, f.A, f.k
-    f.head(SKIN, BLUSH, LIP, SHADE, '#8FB4C8', BROW, 2.6, arms=1.80, years=2.4)
+    f.head(SKIN, BLUSH, LIP, SHADE, '#8FB4C8', BROW, 1.5, arms=1.80, years=2.4)
     legs = trousers(m, hem=1.34, ease=0.018, key='guide')
     linen = shirt(m, sleeve=1.88, ease=0.016, open_=0.05, wear=[legs], key='guide')
     hem = A['shin_L'][1] + 0.16
@@ -62,6 +62,7 @@ def make():
 
     f.beard((HAIR, HAIR2, HAIR3), lambda p: 0.10 + 0.17 * np.exp(-(p[:, 0] / 0.050) ** 2) * smooth(mid[1], k['mouth'][1] - 0.02, p[:, 1]), count=460, width=0.021, wave=0.004,
             flow=lambda p, t, root: np.stack([root[:, 0] * 2.6 * (1 - 1.15 * t), -1.0 - 0.4 * t, 0.50 - 0.75 * t], 1))
+    f.eaves((HAIR, HAIR2, HAIR3), 0.025, count=120)
     f.moustache((HAIR, HAIR2, HAIR3), 0.105, droop=1.1, count=110, width=0.013)
 
     pike, g, up, edge = f.tool('pike')

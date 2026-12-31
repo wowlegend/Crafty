@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { makeCalm, restsAt, stepCalm, WAKES_M, type Around } from './wildLife.ts';
+import { caughtMult, dozes, makeCalm, restsAt, stepCalm, WAKES_M, type Around } from './wildLife.ts';
 
 const herd = Array.from({ length: 40 }, (_, i) => `mob-${i}`);
 const at = (id: string, more: Partial<Around> = {}): Around => ({ id, t: 0, dt: 0.1, night: false, near: 40, mps: 0, sore: 99, follows: false, ...more });
@@ -29,4 +29,14 @@ it('an ally lies down beside a player who stays, by day or night', () => {
   expect(run('a', 10, { follows: true, near: 2 }, 0, me).at(-1)).toBe(null);
   expect(run('a', 6, { follows: true, near: 2 }, 10, me).at(-1)).toBe('sleep');
   expect(run('a', 0.2, { follows: true, near: 5, mps: 2 }, 16, me).at(-1)).toBe(null);
+});
+
+it('a blow counts for most on what sleeps, for more on what is getting up, and for no more on what a mission put there', () => {
+  const husk = (id: number, more = {}) => ({ id, type: 'zombie', natural: true, ...more }), id = Array.from({ length: 50 }, (_, i) => i).find((i) => dozes(husk(i), 5, false))!;
+  const [asleep, waking, up] = [caughtMult(husk(id), 5, 5000, false), caughtMult(husk(id, { isAggro: true, tired: { wakes: 6000 } }), 5, 5000, false), caughtMult(husk(id, { isAggro: true, tired: { wakes: 4000 } }), 5, 5000, false)];
+  expect(asleep).toBeGreaterThan(waking);
+  expect(waking).toBeGreaterThan(up);
+  expect(up).toBe(1);
+  expect(caughtMult(husk(id, { mission: 'bell' }), 5, 5000, false)).toBe(1);
+  expect(caughtMult(husk(id), 5, 5000, true)).toBe(1);
 });

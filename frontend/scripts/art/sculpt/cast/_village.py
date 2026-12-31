@@ -180,6 +180,17 @@ class Folk:
         go = lambda p, t, root: np.stack([np.sign(root[:, 0]) * (1.0 - 0.35 * t), -droop * (0.35 + t) + curl * np.maximum(0, t - 0.45) * 5, 0.55 - 1.2 * t], 1)  # noqa: E731
         return self.add(Hair('moustache', self.m, where, count, length, go, colours, width=width, steps=6, lift=0.35, stiff=0.7, weight=0.1, off=0.004, layers=2, wave=0.0006, seed=seed))
 
+    def eaves(self, colours, length=0.022, count=90, width=0.0045, seed=14):
+        """An old man's brows: they stand out from the bone over his eyes, and hang."""
+        e = self.k['eye']
+
+        def where(p):
+            x = np.abs(p[:, 0]) - e[0]
+            y = e[1] + 0.0215 + 0.004 * (1 - (x / 0.02) ** 2) - 0.10 * np.maximum(0, x - 0.006)
+            return ((np.abs(p[:, 1] - y) < 0.0034) & (x > -0.0185) & (x < 0.022) & (p[:, 2] > e[2] - 0.02)).astype(float)
+        go = lambda p, t, root: np.stack([np.sign(root[:, 0]) * (0.55 + 22 * (np.abs(root[:, 0]) - e[0] + 0.018)), 0.25 - 2.2 * t, 0.55 - 0.5 * t], 1)  # noqa: E731
+        return self.add(Hair('eaves', self.m, where, count, length, go, colours, width=width, steps=4, lift=0.5, stiff=0.6, weight=0.35, off=0.0025, layers=2, seed=seed))
+
     def clear(self, gap):
         """Moves hair out of whatever cloth is already on."""
         falls = self.falls[:]

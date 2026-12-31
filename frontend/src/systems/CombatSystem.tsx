@@ -25,7 +25,8 @@ import { DEATH_DISSOLVE_MS } from '../game/deathFx.ts';
 import { hitstopForHit } from '../game/hitstop.ts';
 import { riposteDamage } from '../game/perfectDodge.ts';
 import { glassDealt } from '../game/relics.ts';
-import { worldNow } from '../game/worldClock.ts';
+import { leaderNow, worldNow } from '../game/worldClock.ts';
+import { caughtMult } from '../game/wildLife.ts';
 import { BALANCE, isDown, throughPlate, tips } from '../game/greatOnes.ts';
 import { spillPurse, spillWisps } from '../drops/spill.ts';
 import { playerSensePoint } from './playerSensePoint.ts';
@@ -104,6 +105,14 @@ export const CombatSystem = () => {
         type = 'iceball';
         throwShards(entity.position, entity.maxHealth || 60, (e) => spreadsTo({ x: entity.position.x, y: feetOf(entity), z: entity.position.z }, e));
       } else if (isPlayerSource(source)) damage = riposteDamage(damage, entity, worldNow());
+      // Asleep by day, or only just up (game/wildLife.ts): the first blow counts for far more, and it is a while before it can answer.
+      const caught = isPlayersBlow(source) && !broken && !entity.crusted ? caughtMult(entity, leaderNow() / 1000, worldNow(), useGameStore.getState().isDay === false) : 1;
+      if (caught > 1) {
+        damage = Math.round(damage * caught);
+        entity.staggerUntil = Math.max(entity.staggerUntil ?? 0, worldNow() + 1100);
+        fightLine.hear?.stagger([entity.position.x, entity.position.y + 0.3, entity.position.z]);
+        emit(EVENTS.verbUsed, 'ambush');
+      }
       if (entity.trait || entity.affix) {
         damage = Math.round(throughTrait(entity, damage, type, source, playerBlow(useGameStore.getState())));
         if (!(damage > 0)) return null;

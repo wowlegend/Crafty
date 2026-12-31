@@ -102,6 +102,8 @@ export function buildMobPayload(e: Mob, { slow = 1, heightGrid = null, way = nul
     rushing: e.rushing === true,
     /** It hunts the players, wherever the night set it down. */
     hunts: e.hunts === true,
+    /** The wild set it down: by day it may lie asleep (game/wildLife.ts). */
+    natural: e.natural === true && !e.mission,
     /** It leads others: its blows are the ones that come late. */
     trait: e.trait ?? null,
     quick: e.affix === 'quick',
