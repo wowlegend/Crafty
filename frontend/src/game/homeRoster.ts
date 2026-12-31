@@ -8,6 +8,8 @@ import { liveSquad } from './squadRoster.ts';
 
 /** More than anybody has bound yet, and few enough for the page. */
 export const HOME_MOST = 40;
+/** So many of them are out at once, and stand guard on a night of monsters; the rest are indoors. */
+export const OUT_MOST = 9;
 
 /** A save's list, kept to what can live there. */
 export const liveHome = (saved: unknown): Member[] => liveSquad(saved).slice(0, HOME_MOST);

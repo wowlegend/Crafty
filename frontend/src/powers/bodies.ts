@@ -14,7 +14,7 @@ import { feetOf } from '../combat/blowPath.ts';
 import { net } from '../net/role.ts';
 import { reached, dragonOnLine } from '../arms/armsWorld.ts';
 import { hurtDragon } from '../arms/strike.ts';
-import { bodyRadius } from '../game/mobSlide.ts';
+import { OVER_STEPS_M, bodyRadius } from '../game/mobSlide.ts';
 import { burning, charged, touch, wet, type By, type Way, type World } from './states.ts';
 import { isMighty } from '../game/eliteRank.ts';
 import { show } from './stage.ts';
@@ -191,8 +191,9 @@ export function stepBodies(dt: number, w: World) {
       continue;
     }
     l.vy -= 9 * dt;
-    // A house or a tower is not ground, and stops it all the same.
-    if ((GameMethods.wallBetween?.(e.position, { x: e.position.x + l.vx * dt, y: e.position.y + l.vy * dt, z: e.position.z + l.vz * dt }) ?? null) !== null) { land(l, w, true); continue; }
+    // A house or a tower is not ground, and stops it all the same; the steps it stands in do not.
+    const { x, z } = e.position, y = e.position.y + OVER_STEPS_M;
+    if ((GameMethods.wallBetween?.({ x, y, z }, { x: x + l.vx * dt, y: y + l.vy * dt, z: z + l.vz * dt }) ?? null) !== null) { land(l, w, true); continue; }
     const steps = Math.max(1, Math.ceil((Math.hypot(l.vx, l.vy, l.vz) * dt) / 0.6));
     for (let i = 0; i < steps && loose.has(e); i++) {
       const nx = e.position.x + (l.vx * dt) / steps, nz = e.position.z + (l.vz * dt) / steps;

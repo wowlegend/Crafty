@@ -7,14 +7,12 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import type { GameState } from '../store/gameState.ts';
 import type { Line } from '../i18n/i18n.ts';
 import { mobsQuery } from '../ecs/world.ts';
-import type { Mob } from '../ecs/entity.ts';
-import { isSpared } from '../game/spare.ts';
-import { readSnareState } from '../game/snareChannel.ts';
 import { bossTargets, ON_THE_GROUND } from '../game/bossCombat.js';
 import { groundForMover } from '../game/mobFloor.ts';
 import { APART_M, besidePlayer } from '../game/beside.ts';
 import { blowLands, feetOf } from '../combat/blowPath.ts';
 import { worldNow } from '../game/worldClock.ts';
+import { leftAlone } from '../world/leftAlone.ts';
 import { me } from '../net/players.ts';
 import { cm, tellsWay } from '../net/ways.ts';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
@@ -87,9 +85,6 @@ function placeBy(s: PetGame, p: Feet, level: number) {
 const inBite = (s: PetGame, e: Foe) => Math.abs(e.position.y - 0.5 - pet.y) <= 2.5 + (e.bodyRadius || 0)
   && blowLands(s.getMobFloor, pet, pet.y, e.position, feetOf(e));
 
-/** Whether it leaves this one alone: its player could still bind it, as the squad does (world/SquadAISystem.tsx). */
-const spared = (e: Foe) => useGameStore.getState().binds > 0 && 'isMob' in e && isSpared(e as unknown as Mob, worldNow(), readSnareState().targetId);
-
 /** The foe nearest it, of those near its player, that a bite can hurt. */
 function foe(p: Feet) {
   let best: Foe | null = null, bestD = Infinity;
@@ -98,7 +93,7 @@ function foe(p: Feet) {
     if (Math.hypot(e.position.x - p.x, e.position.z - p.z) > FIGHT_M || Math.abs(e.position.y - p.y) > 6) continue;
     const d = Math.hypot(e.position.x - pet.x, e.position.z - pet.z) - (e.bodyRadius || 0);
     if (Math.abs(e.position.y - pet.y) > APART_M + Math.max(0, d)) continue; // on another floor than the pup's
-    if (d < bestD && !spared(e)) { bestD = d; best = e; }
+    if (d < bestD && !leftAlone(e)) { bestD = d; best = e; }
   }
   return best && { e: best, d: bestD };
 }
@@ -222,7 +217,7 @@ function howl(s: PetGame, can: Howler, now: number) {
   for (const e of [...bossTargets(mobsQuery.entities, undefined, ON_THE_GROUND) as readonly Foe[]]) {
     if (hit >= can.howlMost) break;
     if (!(e.health > 0) || e.passive || e.isStatic || e.dyingUntil || e.crusted || e.type === 'villager') continue;
-    if (Math.hypot(e.position.x - pet.x, e.position.z - pet.z) > can.howlReach || Math.abs(e.position.y - pet.y) > 2 * APART_M || spared(e)) continue;
+    if (Math.hypot(e.position.x - pet.x, e.position.z - pet.z) > can.howlReach || Math.abs(e.position.y - pet.y) > 2 * APART_M || leftAlone(e)) continue;
     hit++;
     s.triggerGPUSparks?.({ x: e.position.x, y: e.position.y + 1, z: e.position.z }, '#8FD8FF', 30, 'lightning');
     GameMethods.damageMob?.(e.id, can.howlHit, 'lightning', 'ally');

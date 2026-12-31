@@ -1350,18 +1350,25 @@ describe('one leaves the other playing', () => {
     expect(await w.until(asked, 10)).toBe(true);
   });
 
-  it('the host asks for a new code: a friend who is in comes back by it when their page loads again, with nobody asked', async () => {
+  it.each([
+    ['their page loads again', () => {}, (p) => p.page.close()],
+    ['their phone lets the page go, which was out of sight by then', (p) => p.hide(), (p) => p.page.crash()],
+  ])('the host asks for a new code: a friend who is in comes back by it when %s, with nobody asked, to where they stood', async (_, before, go) => {
     const { host, friend } = w, old = host.coop().code;
+    friend.go({ x: 70, z: 20 });
+    await w.seconds(0.5);
+    before(friend);
+    await w.seconds(0.5);
     host.game.session.newCode();
     await w.seconds(3);
     const { code } = host.coop();
     expect([code === old, friend.coop().code, friend.page.window.location.search]).toEqual([false, code, `?join=${code}`]);
-    friend.page.close();
+    go(friend);
     await w.seconds(1);
     const back = await w.openInvite(`?join=${code}`);
     expect(await w.until(() => back.playing && friend.coop().status === 'playing' && host.friends().some((f) => f.here && f.seen), 20)).toBe(true);
     await back.playing;
-    expect(host.coop().requests).toEqual([]);
+    expect([host.coop().requests, friend.at()]).toMatchObject([[], { x: 70, z: 20 }]);
   });
 
   for (const who of ['host', 'friend']) {
