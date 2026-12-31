@@ -20,8 +20,9 @@ import type { AddNotification, GameState, GameStore } from '../store/gameState.t
 import type { WorldEntry, WorldSave } from './worldSaves.ts';
 
 /** Where a tab is on its way to (writeBootNote); `left` when the page wrote it as it went (leaveTabNote), `noRoom` when others that
- *  came with that world did not fit, for the title to say. */
-export interface BootNote { world?: string; fresh?: boolean; left?: boolean; noRoom?: boolean }
+ *  came with that world did not fit, for the title to say; `law`: to a land of that world's own under a law (night/landVisit.ts); `on`: straight on into play,
+ *  with no title before it. */
+export interface BootNote { world?: string; fresh?: boolean; left?: boolean; noRoom?: boolean; law?: string; on?: boolean }
 type Tab = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 interface Saves {
   listWorlds(): WorldEntry[];
@@ -64,7 +65,7 @@ export function bootNoteWaits(storage: Pick<Storage, 'getItem'> | null): boolean
  * Take the note: read it and remove it, whether or not it resolves, so a second load of the tab is a plain visit.
  * Returns what readBootNote does.
  */
-type Noted = { fresh?: true; world: string | null; noRoom?: true } | null;
+type Noted = { fresh?: true; world: string | null; noRoom?: true; law?: string; on?: true } | null;
 export function takeBootNote(storage: Pick<Storage, 'getItem' | 'removeItem'>): Noted {
   const note = readBootNote(storage);
   try { storage.removeItem(BOOT_NOTE_KEY); } catch { return null; }
@@ -73,13 +74,13 @@ export function takeBootNote(storage: Pick<Storage, 'getItem' | 'removeItem'>): 
 
 /** The note as it stands: `{ world }`, `{ fresh, world }` (world null when none) or null for no note, or one this build
  *  cannot read. */
-function readBootNote(storage: Pick<Storage, 'getItem'>): Noted {
+export function readBootNote(storage: Pick<Storage, 'getItem'> | null): Noted {
   let note = null;
-  try { note = JSON.parse(storage.getItem(BOOT_NOTE_KEY) ?? 'null'); } catch { return null; }
+  try { note = JSON.parse(storage?.getItem(BOOT_NOTE_KEY) ?? 'null'); } catch { return null; }
   if (!note || typeof note !== 'object') return null;
   const world = typeof note.world === 'string' && note.world ? note.world : null;
   if (note.fresh === true) return { fresh: true, world };
-  return world ? { world, ...(note.noRoom === true && { noRoom: true }) } : null;
+  return world ? { world, ...(note.noRoom === true && { noRoom: true }), ...(typeof note.law === 'string' && { law: note.law }), ...(note.on === true && { on: true }) } : null;
 }
 
 /**
@@ -228,7 +229,7 @@ function notedWorld(saves: Saves, id: string): Found | null {
  * (BOOT_ATTEMPT_KEY): the title says so and offers to open it anyway, which is a note, and a note loads its world.
  * The empty placeholder worlds past the few newest are deleted first (saves.pruneEmptySlots, when given).
  */
-export function bootWorld({ store, session, saves }: { store: GameStore; session: Tab | null; saves: Saves }): { kind: 'world' | 'fresh' | 'none' | 'held'; id?: string | null } {
+export function bootWorld({ store, session, saves }: { store: GameStore; session: Tab | null; saves: Saves }): { kind: 'world' | 'fresh' | 'none' | 'held'; id?: string | null; on?: true } {
   const note = session ? takeBootNote(session) : null;
   // Before the choice, so the world the page loads is never one it deletes (worldSaves.js pruneEmptySlots).
   saves.pruneEmptySlots?.(note && note.world);
@@ -274,7 +275,7 @@ export function bootWorld({ store, session, saves }: { store: GameStore; session
       savedAt: entry.saved_at || data.saved_at || null,
     },
   });
-  return { kind: 'world', id: entry.id };
+  return { kind: 'world', id: entry.id, ...(noted && note?.on && { on: true }) };
 }
 
 /**

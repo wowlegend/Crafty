@@ -1,0 +1,125 @@
+// lawLantern.ts: the pale lantern beside the one of the Lantern Road. It flies whoever takes its handle to their own valley under a law of its own (world/law.ts), a
+// land a night until they have seen all twelve, and hangs at the same place there to fly them home. A blow turns it to the next land. The hero and all that is theirs
+// go along; the world at home waits as they left it (night/landVisit.ts). It is each player's own, and nobody flies out of a world that friends are in.
+import { EYE_HEIGHT_M } from '../../combat/swingOrigin.ts';
+import { settled, story } from '../../game/road.ts';
+import { teleportPlayer } from '../../game/stanceState.ts';
+import { goToWorld } from '../../game/worldSwitch.ts';
+import type { Line } from '../../i18n/i18n.ts';
+import { me } from '../../net/players.ts';
+import { inSession, net } from '../../net/role.ts';
+import { roomFor } from '../../night/landVisit.ts';
+import { dismount, riding } from '../../pets/ride.ts';
+import { owe } from '../../powers/book.ts';
+import type { GameState } from '../../store/gameState.ts';
+import type { Flat, Point } from '../../types/place.ts';
+import { surfaceBlockAt } from '../../world/climate.ts';
+import { LANDS, type Land } from '../../world/law.ts';
+import type { MissionDeps } from '../types.ts';
+import { today } from './on.ts';
+
+export const LAW_POST: Flat = Object.freeze({ x: -5.6, z: 16.2 }); // on the village's level ground, before it falls away to the other's
+/** How near its handle one must come, and how near they are told of it; how near a blow finds it. */
+const TAKES_M = 2.1, TOLD_M = 11, STRIKES_M = 3.6;
+/** How long it carries them up before the land goes from under them, and how long the light takes to close about them, ms; how fast, m/s. */
+export const RIDE_MS = 4600, CLOSES_MS = 1300;
+const RISES = 11, DRIFTS = 2.2, SINKS = 5.5, FROM_M = 32, LANDS_M = 2.6, DOWN_MOST_MS = 14_000;
+const COINS = 150, XP = 150;
+
+export type LawLantern = ReturnType<typeof makeLawLantern>;
+export function makeLawLantern({ getState, setState, now }: Pick<MissionDeps<GameState>, 'getState' | 'setState' | 'now'>) {
+  let ride: { at: number; up: boolean; law: Land | null; gone?: true } | null = null, turned = 0, told = false, came = !story.flown, warned = false, aglow = -1e9;
+  const vel = { x: 0, y: 0, z: 0 };
+  const homeId = () => (story.away ? net.home?.() ?? null : getState()._sessionWorldId);
+  /** Each player's own, and said in their hero's save with what it paid (travel/gear.ts). */
+  const been = (): readonly Land[] => getState().travelGear.lands ?? [];
+  const sound: NonNullable<GameState['playSpatialSound']> = (...args) => getState().playSpatialSound?.(...args);
+  const post = (): Point => { const y = getState().getMobFloor?.(LAW_POST.x, LAW_POST.z, 70); return { x: LAW_POST.x, y: Number.isFinite(y) ? (y as number) : surfaceBlockAt(LAW_POST.x, LAW_POST.z).surfaceY + 1, z: LAW_POST.z }; };
+  /** Not before the first night is behind them, nor while the fire is under attack, nor with friends about: it would carry them off from all three. */
+  const open = () => { const s = getState(); return story.away ? true : story.told && !net.save && !!s._sessionWorldId && !inSession() && !s.coach && settled(s) && !(s.siege && !s.siege.broken); };
+  /** Where it goes: home, or the land of the day, or the next after it that they have not seen; and as many on as it was struck. */
+  const next = (): Land | null => {
+    if (story.away) return null;
+    const order = LANDS.map((_, i) => LANDS[(today() + i) % LANDS.length]!), first = Math.max(0, order.findIndex((law) => !been().includes(law)));
+    return order[(first + turned) % order.length]!;
+  };
+  const off = () => { const p = me(); return Math.hypot(p.x - LAW_POST.x, p.z - LAW_POST.z); };
+  const near = (reach: number) => open() && !ride && getState().isAlive !== false && off() < reach && Math.abs(me().y - post().y) < 5;
+  function flies() {
+    const s = getState(), law = next(), home = homeId();
+    if (riding()) dismount();
+    s.exitBeastForm?.();
+    if (!home) return false;
+    ride = { at: now(), up: true, law };
+    sound('riftRise', [LAW_POST.x, post().y + 2, LAW_POST.z], 0.9, 60);
+    return true;
+  }
+  /** Off to the other land, or the lantern lets them down again and says why not. */
+  function goes(on: NonNullable<typeof ride>) {
+    const { law } = on, id = homeId()!;
+    on.gone = true; // once: asked again, the page would begin its way anew each time
+    // Whoever cannot have the last of what they did in a land kept is told, and by a second flight leaves without it.
+    const refused: Line | null = law && inSession() ? 'lawland.friends' : law && !roomFor(id, law) ? 'save.failed' : goToWorld({ world: id, on: true, ...(law && { law }) }, warned);
+    if (!refused) return;
+    if (story.away) warned = true;
+    getState().addNotification?.(story.away && refused === 'save.failed' ? 'lawland.full' : refused, 'warning');
+    ride = { at: now(), up: false, law };
+  }
+  /** The first time in a land it pays, and says which of the twelve it is. */
+  function welcomes() {
+    const law = story.away as Land, first = !been().includes(law), n = been().length + (first ? 1 : 0), s = getState();
+    if (first) {
+      s.addCoins(COINS); s.grantXP(XP, 'Quest');
+      setState({ travelGear: { ...getState().travelGear, lands: [...been(), law] }, ...(n === LANDS.length && { runeBook: owe(getState().runeBook, getState().level) }) });
+    }
+    setState({ missionCard: { id: `law.${law}`, title: `law.${law}`, text: !first ? 'lawland.again' : n === LANDS.length ? 'lawland.all' : 'lawland.first', at: now(), vars: { n, most: LANDS.length, coins: COINS } } });
+  }
+  return {
+    post, next, been: () => been().length, open: () => open(), home: () => !!story.away,
+    ride: () => ride, aglow: () => aglow,
+    /** How far the light has closed about them, 0 to 1: as they leave, and as they come. */
+    closed: () => (ride?.up ? Math.min(1, Math.max(0, (now() - ride.at - (RIDE_MS - CLOSES_MS)) / CLOSES_MS)) : 0),
+    /** Called once a frame, the paused ones too: whoever flew here comes down out of the sky, and the page opens on that. */
+    frame() {
+      const s = getState(), body = s.playerRigidBodyRef?.current;
+      if (came || !body || s.resumeSpawn || !s.isSpawnChunkLoaded || !s.gameStarted) return;
+      came = true;
+      if (off() > 5) return; // this came late, and they are on their way
+      const at = post();
+      teleportPlayer(body, { x: at.x, y: at.y + FROM_M, z: at.z + 2 });
+      ride = { at: now(), up: false, law: null };
+    },
+    offer: (): Line | null => (near(TAKES_M) ? (next() ? `act.law.${next()!}` : 'act.lanterns.home') : null),
+    use: () => near(TAKES_M) && flies(),
+    /** A blow turns it to the next land. */
+    swing(at: Point, dir: Point) {
+      if (!near(STRIKES_M) || story.away) return false;
+      const dx = LAW_POST.x - at.x, dz = LAW_POST.z - at.z, d = Math.hypot(dx, dz) || 1;
+      if ((dx * dir.x + dz * dir.z) / (d * (Math.hypot(dir.x, dir.z) || 1)) < 0.8) return false;
+      turned += 1; aglow = now();
+      sound('bowNote', [LAW_POST.x, post().y + 3, LAW_POST.z], 1 + 0.12 * (turned % 5), 40);
+      return true;
+    },
+    /** How it carries them, m/s, or null. */
+    carry(p: Readonly<Point>) {
+      if (!ride) return null;
+      const t = now() - ride.at;
+      if (ride.up) {
+        const k = Math.min(1, t / 1400);
+        vel.x = 0; vel.y = RISES * k * k; vel.z = DRIFTS * k;
+        return vel;
+      }
+      const over = p.y - EYE_HEIGHT_M - (getState().getMobFloor?.(p.x, p.z, p.y) ?? surfaceBlockAt(p.x, p.z).groundY);
+      if (over < LANDS_M || t > DOWN_MOST_MS) { ride = null; sound('riftLand', [p.x, p.y, p.z], 1.1, 40); return null; }
+      vel.x = 0; vel.y = -Math.min(SINKS, 1.6 + over * 0.45); vel.z = 0;
+      return vel;
+    },
+    /** Four times a second. */
+    tick() {
+      if (ride?.up) { if (!ride.gone && now() - ride.at > RIDE_MS) goes(ride); return; }
+      if (story.away && came && !ride && !told) { told = true; welcomes(); return; }
+      if (!story.away && !told && !been().length && near(TOLD_M)) { told = true; getState().addNotification?.('lawland.heard', 'quest'); }
+    },
+    reset() { ride = null; turned = 0; told = false; },
+  };
+}
