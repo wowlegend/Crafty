@@ -563,7 +563,7 @@ export function startSiegeDirector({ strangers = false, lord }: { strangers?: bo
     // A program that stands by the fire and waits is nobody to send more monsters for.
     meets: (night) => (strangers ? strangersNight(folk(everyone()).filter((p) => p.alive), HOME, night) : homeNight(night, store.getState().fellTo[FIRE_LOST])),
     // Among strangers the middle one's by the Hearth: neither who fell far away nor a page that calls itself dying makes the night easy for all.
-    worst: () => { const all = everyone().filter((p) => !strangers || far(p, HOME) < NEAR_M).map((p) => (p.alive ? p.health ?? 1 : 0)).sort((a, b) => a - b); return strangers ? all[all.length >> 1] ?? 1 : Math.min(...all); },
+    worst: () => { const all = (strangers ? folk(everyone()) : everyone()).filter((p) => !strangers || far(p, HOME) < NEAR_M).map((p) => (p.alive ? p.health ?? 1 : 0)).sort((a, b) => a - b); return strangers ? all[all.length >> 1] ?? 1 : Math.min(...all); },
     now: worldNow,
     rng: simStream('siege'),
     dice: simStream('siege-traits'),

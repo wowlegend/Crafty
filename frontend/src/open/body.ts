@@ -87,7 +87,11 @@ export function byTheFire(land: Land): Point {
   }
 }
 
-export function makeBody({ land, friends, whose, loose = () => false, maySearch, blocks, deeds: done }: { deeds?: Deeds; /** Whether a block of its own stands where others may clear it away. */ loose?: (key: string) => boolean; land: Land; friends: readonly Friend[]; /** What is built: a cell as it stands, and all of it written down, which it may not be yet. */ blocks: { at(key: string): number | undefined; settle(): void }; /** Whether it may look for a way now: that is dear, and for the whole world's sake rationed. */ maySearch: () => boolean; /** 'mine' for its own hand's work, 'free', or 'another'. */ whose: (key: string) => 'mine' | 'another' | '' }) {
+/** Beside whom an owner's agents have been, for how long, ms, whom they are to leave alone for now, and when that was written down. */
+export interface Manners { beside: Map<string, number>; wary: Set<string>; at: number }
+export const newManners = (): Manners => ({ beside: new Map(), wary: new Set(), at: performance.now() });
+
+export function makeBody({ land, friends, whose, loose = () => false, maySearch, blocks, deeds: done, manners = newManners(), keyOf = String }: { /** Of its owner's agents, whichever of them it was: to go out and come in again makes nothing good. */ manners?: Manners; /** A player's own key: their number is another each time. */ keyOf?: (id: number) => string; deeds?: Deeds; /** Whether a block of its own stands where others may clear it away. */ loose?: (key: string) => boolean; land: Land; friends: readonly Friend[]; /** What is built: a cell as it stands, and all of it written down, which it may not be yet. */ blocks: { at(key: string): number | undefined; settle(): void }; /** Whether it may look for a way now: that is dear, and for the whole world's sake rationed. */ maySearch: () => boolean; /** 'mine' for its own hand's work, 'free', or 'another'. */ whose: (key: string) => 'mine' | 'another' | '' }) {
   const S = useGameStore.getState;
   const at = { x: 0, y: 0, z: 0 }, arrows: Arrow[] = [];
   const marks: { m: Heard<'hazard'>; due: number; until: number }[] = [];
@@ -104,8 +108,8 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
   /** What hurt it since it was last told, and how much; and its blows that met a wall, one after another. */
   const wounds = new Map<string, { n: number; hurt: number }>();
   let walled = 0, pointedAt = -Infinity, signedAt = -Infinity, barredAt = 0, walkedAt = -Infinity;
-  /** How long it has been beside whom, by its own going there. */
-  const beside = new Map<number, number>(), wary = new Set<number>();
+  const { beside, wary } = manners;
+  for (const [k, ms] of beside) { const left = ms - (performance.now() - manners.at) * FORGIVEN; if (left > 0) beside.set(k, left); else beside.delete(k); if (left < WELL_MS) wary.delete(k); }
   let came = 'you came in';
   const news: string[] = [];
   const tell = (what: string) => { news.push(what); if (news.length > 12) news.shift(); };
@@ -174,16 +178,16 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
   const byHearth = (p: Flat) => flat(p, HEARTH_BRAZIER) < HEARTH_M;
   function minds(dt: number, now: number) {
     for (const f of alone()) {
-      const near = flat(f, at) < BESIDE_M && !byHearth(at), ms = (beside.get(f.id) ?? 0) + (near ? (now - walkedAt < 3000 ? dt * 1000 : 0) : -dt * 1000 * FORGIVEN);
-      if (ms > 0) beside.set(f.id, Math.min(BESIDE_MS, ms)); else beside.delete(f.id);
-      if (ms >= BESIDE_MS) wary.add(f.id); else if (ms < WELL_MS) wary.delete(f.id);
+      const k = keyOf(f.id), near = flat(f, at) < BESIDE_M && !byHearth(at), ms = (beside.get(k) ?? 0) + (near ? (now - walkedAt < 3000 ? dt * 1000 : 0) : -dt * 1000 * FORGIVEN);
+      if (ms > 0) beside.set(k, Math.min(BESIDE_MS, ms)); else beside.delete(k);
+      if (ms >= BESIDE_MS) wary.add(k); else if (ms < WELL_MS) wary.delete(k);
     }
-    for (const n of beside.keys()) if (!friends.some((f) => f.id === n)) { beside.delete(n); wary.delete(n); }
+    manners.at = now;
   }
   /** Why it does not go to `goal`, or null. */
   function rude(goal: Flat): string | null {
     const near = alone();
-    if (near.some((f) => wary.has(f.id) && flat(f, goal) < BESIDE_M && !byHearth(goal))) return `you have been beside somebody there for long enough, and they asked for no company: go elsewhere, farther than ${BESIDE_M} m from them`;
+    if (near.some((f) => wary.has(keyOf(f.id)) && flat(f, goal) < BESIDE_M && !byHearth(goal))) return `you have been beside somebody there for long enough, and they asked for no company: go elsewhere, farther than ${BESIDE_M} m from them`;
     if (near.some((f) => flat(f, goal) < NOT_TO_M) && !byHearth(goal) && mobsQuery.entities.some((e) => e.health > 0 && isHostile(e) && e.isAggro && e.prey === id && flat(e.position, at) < CHASED_M)) return 'monsters are after you: do not lead them to people. Fight them first, or go another way';
     return null;
   }

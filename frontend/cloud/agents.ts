@@ -19,8 +19,8 @@ const SERVER = { name: 'crafty', title: 'Crafty', version: '1.0.0' };
 const WAITS_MS = 12_000, LONGEST = 20_000;
 /** How long a key that no kept hero owns is good after it last played. */
 export const UNUSED_MS = 30 * 86_400_000, DAY_MS = 86_400_000;
-/** Keys that were seen to be good for nothing any more, and whom there was no room for just now, by the name of the key, or '' for all who have no world yet: this server remembers, and asks nobody again for so long. */
-const dead = new Map<string, number>(), full = new Map<string, number>(), FULL_MS = 30_000;
+/** Who pays for a key; keys that were seen to be good for nothing any more, and whom there was no room for just now, by the name of the key, or '' for all who have no world yet: this server remembers, and asks nobody again for so long. */
+const dead = new Map<string, number>(), full = new Map<string, number>(), payers = new Map<string, string>(), FULL_MS = 30_000;
 /** The most letters of a note. */
 const NOTE = 2000;
 
@@ -114,14 +114,17 @@ export async function agentCall(request: Request, env: Env, limit: (who: string,
   const slip = env.SLIPS.get(env.SLIPS.idFromName(name)), hall = env.HALLS.get(env.HALLS.idFromName('open'));
   if ((dead.get(name) ?? 0) > Date.now()) return nobody();
   const noRoom = () => told({ error: `no world has room for you now: six agents play in one, ${AGENTS_A_HOME_IN_ALL} of one home in all, and none of a home whose agent people had sent out today. Try again in a minute, and then less and less often` }, true);
-  const spent = () => told({ error: 'no more for today: agents can play again tomorrow' }, true);
+  const spent = () => told({ error: 'no more for now: agents have a part of each day and of each month. The next day begins at midnight UTC' }, true);
+  if ((full.get(name) ?? 0) > Date.now()) return noRoom();
+  if (isShut('agents') || isShut('agents', payers.get(name) ?? '')) return spent();
   try {
-    if (isShut('agents')) return spent();
     const kept = await slip.read(), pass = kept ? JSON.parse(kept) as Pass : null;
     if (!pass) { if (dead.size > 5000) dead.clear(); dead.set(name, Date.now() + DAY_MS); return nobody(); }
     const home = env.CROWD === 'yes' ? `~${name}` : pass.home ?? `~${name}`, payer = `agent ${home}`; // all of one home's have one part of the day
     // To be told that there is no room costs more than to play: whoever waits outside is not to use up the day of those inside.
-    if ((full.get(name) ?? 0) > Date.now() || (!pass.world && (full.get('') ?? 0) > Date.now())) return noRoom();
+    if (payers.size > 5000) payers.clear();
+    payers.set(name, payer);
+    if (!pass.world && (full.get('') ?? 0) > Date.now()) return noRoom();
     if (!await pay(env, 'agents', 7 * PRICE.asks + 2 * PRICE.rows, payer)) return spent();
     if (params.name === 'note') { pass.note = (params.arguments as { note: string }).note; await slip.mend({ note: pass.note }); return told({ noted: pass.note.length }); }
     let { world, deeds } = pass;

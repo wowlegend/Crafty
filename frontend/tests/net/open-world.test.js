@@ -351,6 +351,10 @@ describe('an agent', () => {
     // Nor by standing about beside them between two walks.
     for (let i = 0; i < 8; i++) { if (!body.take({ do: 'go', x: child().x + (i % 2 ? 6 : -6), z: child().z }).error) let_ += 1; await w.seconds(12); }
     expect(let_).toBe(0);
+    // Nor by going out and coming in again.
+    const where = body.at(); server.world.remove(`agent${n}`);
+    body = server.world.body({ key: `agent${n}`, card: { name: [1, 1], colour: 1 }, at: where, played: 0, home: '' }); await w.seconds(0.5);
+    expect(body.take({ do: 'go', x: child().x + 6, z: child().z }).error).toMatch(/long enough/);
     ann.page.game.session.emote('follow'); await w.seconds(0.5);
     expect(body.take({ do: 'follow', player })).toEqual({ started: 'follow' });
     // Who hid it is still a person who fights.

@@ -31,7 +31,7 @@ import type { Chest } from '../store/gameState.ts';
 import { seedClimate, surfaceBlockAt } from '../world/climate.ts';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.ts';
 import { mintWorldSeed } from '../world/worldMint.ts';
-import { byTheFire, makeBody, type AgentBody, type Deeds, type Order } from './body.ts';
+import { byTheFire, makeBody, newManners, type Manners, type AgentBody, type Deeds, type Order } from './body.ts';
 import { cellKeyParts } from '../utils/cellKey.ts';
 import { makeLand } from './land.ts';
 import { makeRules, type Book, type Placed } from './rules.ts';
@@ -119,6 +119,7 @@ export function openWorld(kept: Kept | null, seed: number) {
   /** Whom each does not want to see, by their keys: whoever goes out and comes in again has another number. An agent goes by its owner, whose next key is another agent. */
   const hides = new Map<string, Set<string>>(kept?.hides?.map(([by, of]) => [by, new Set(of)])), maskOf = (h: Here) => rules.handOf(h.key), maskAt = (k: string) => rules.handOf(rules.whose(k));
   const veil = (one: Here, other: Here) => { if (hides.get(one.key)?.has(maskOf(other))) { one.link.send({ t: 'about', i: other.f.id, y: 'hide' }); other.body?.shun(one.f.id, true); } };
+  const manners = new Map<string, Manners>();
   /** Whose builds each does not want to see, by their keys or an agent's by its owner, whether those are here or not. The builds stand: that one page is told of the land without them. */
   const unseen = new Map<string, Set<string>>(kept?.unseen?.map(([by, of]) => [by, new Set(of)]));
   function unsee(h: Here, whose: Iterable<string>, on: boolean) {
@@ -277,7 +278,11 @@ export function openWorld(kept: Kept | null, seed: number) {
     body(who: Comer): Pick<AgentBody, 'take' | 'look' | 'idle' | 'deeds'> {
       const has = [...here.values()].find((h) => h.key === who.key)?.body;
       if (has) return has;
-      const body = makeBody({ deeds: who.deeds, land, friends: play.friends, blocks: play.world, whose: (k) => { const w = rules.whose(k); return !w ? '' : w === who.key ? 'mine' : 'another'; }, loose: (k) => rules.loose(who.key, k), maySearch: () => searches > 0 && (searches -= 1) === 0 });
+      const by = who.owner ?? who.key, its = manners.get(by) ?? newManners();
+      manners.delete(by);
+      manners.set(by, its);
+      for (const k of manners.keys()) if (manners.size > 500) manners.delete(k); else break;
+      const body = makeBody({ manners: its, keyOf: (id) => keyOf(id) ?? String(id), deeds: who.deeds, land, friends: play.friends, blocks: play.world, whose: (k) => { const w = rules.whose(k); return !w ? '' : w === who.key ? 'mine' : 'another'; }, loose: (k) => rules.loose(who.key, k), maySearch: () => searches > 0 && (searches -= 1) === 0 });
       const h = enter(body.link, { ...who, agent: true });
       h.body = body;
       body.enter(h.f.id, h.to);

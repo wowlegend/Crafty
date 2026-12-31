@@ -116,7 +116,8 @@ export function pick(worlds: Worlds, now: number, { agent, house = '', wants, no
   // Whoever built something in a crowded one asks for it by name, and is there already.
   // Programs never go to bed: a newcomer goes to where most people are, and a world is not full to them for the agents in it.
   const folk = (w: Known) => people(w, now) - agents(w, now);
-  const fits = (w: Known) => people(w, now) < (agent ? FILLED : SEATS) && folk(w) < FILLED && roomFor(w) && (!agent || agents(w, now) < AGENTS_A_WORLD);
+  // The last three seats are for who comes back, whoever has the others.
+  const fits = (w: Known) => people(w, now) < (agent ? FILLED : SEATS - 3) && folk(w) < FILLED && roomFor(w) && (!agent || agents(w, now) < AGENTS_A_WORLD);
   const open = [...worlds].filter(([name, w]) => people(w, now) > 0 && fits(w) && !not.includes(name)).sort((a, b) => folk(b[1]) - folk(a[1]) || b[1].people - a[1].people), quiet = open.find(([, w]) => !w.crowded);
   if (quiet) return quiet[0];
   if (!more) return open[0]?.[0] ?? null; // a crowded one is better than none
