@@ -1,0 +1,3 @@
+ok   title (7 s played in 14 s) {} {"steps":223,"films":1}
+  ... first fight, 45 s: 1450 steps, {"at":[3.5,52.9,2.4],"health":"210/210","alive":true,"level":3,"coins":50,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   first fight (57 s played in 51 s) {"weapon":"Mason's Maul","dug":0} {"steps":1725,"swings":18,"casts":9,"dodges":3,"roars":1,"metres":200}
