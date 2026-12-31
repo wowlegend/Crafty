@@ -1,0 +1,144 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 7,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 7.029,
+   "real": 14.024399999999908,
+   "did": {
+    "steps": 213,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Emberbrand",
+    "dug": 0
+   },
+   "game": 26.466,
+   "real": 44.17660000000009,
+   "did": {
+    "steps": 802,
+    "swings": 21,
+    "casts": 5,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 164
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 64,
+    "at": "12",
+    "left": 16
+   },
+   "game": 81.549,
+   "real": 12.725399999999906,
+   "did": {
+    "steps": 653,
+    "jumps": 7,
+    "metres": 109
+   },
+   "said": [
+    "110s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Emberbrand"
+   },
+   "game": 6.633,
+   "real": 3.3956999999999535,
+   "did": {
+    "steps": 201,
+    "metres": 32
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 6,
+    "broken": 6
+   },
+   "game": 25.839,
+   "real": 14.511600000000094,
+   "did": {
+    "steps": 783,
+    "metres": 37
+   },
+   "said": []
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 116,
+    "seconds": 4.7,
+    "health": 265
+   },
+   "game": 14.718,
+   "real": 18.6875,
+   "did": {
+    "steps": 446,
+    "metres": 168
+   },
+   "said": [],
+   "first": "the kite carried the player 50 m from the board in 2.5 s | {\"at\":[-19.5,54.8,60.6],\"health\":\"265/265\",\"alive\":true,\"level\":4,\"coins\":69,\"day\":true,\"night\":0,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[\"zombie 17.5 m\"],\"panel\":[]}"
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 1,
+    "lit": 1,
+    "blows": 1,
+    "grown": 1,
+    "greats": 1,
+    "burst": 3,
+    "felled": 0
+   },
+   "game": 1309.89,
+   "real": 48.41740000000014,
+   "did": {
+    "steps": 3330,
+    "casts": 1,
+    "jumps": 2,
+    "metres": 153
+   },
+   "said": [
+    "1332s put away for 20 minutes in a fight, and all stood as it was left"
+   ]
+  }
+ ],
+ "turned": []
+}

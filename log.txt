@@ -1,0 +1,14 @@
+ok   title (7 s played in 14 s) {} {"steps":213,"films":1}
+ok   first fight (26 s played in 44 s) {"weapon":"Emberbrand","dug":0} {"steps":802,"swings":21,"casts":5,"dodges":5,"roars":1,"metres":164}
+ok   first errand (82 s played in 13 s) {"level":3,"coins":64,"at":"12","left":16} {"steps":653,"jumps":7,"metres":109}
+       110s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 3 s) {"stone":15,"bought":"goods:chest","weapon":"Emberbrand"} {"steps":201,"metres":32}
+ok   works (26 s played in 15 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":6,"broken":6} {"steps":783,"metres":37}
+STOP watchtower (16 s played in 9 s) {} {"steps":471,"jumps":5,"metres":156}
+::warning title=The robot stopped at "watchtower" the first time (keys)::the kite carried the player 50 m from the board in 2.5 s | {"at":[-19.5,54.8,60.6],"health":"265/265","alive":true,"level":4,"coins":69,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":["zombie 17.5 m"],"panel":[]}
+ok   watchtower (15 s played in 19 s) {"metres":116,"seconds":4.7,"health":265} {"steps":446,"metres":168}
+  ... powers, 45 s: 3834 steps, {"at":[2.1,52.9,2.4],"health":"265/265","alive":true,"level":4,"coins":69,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 5.2 m","zombie 6 m","zombie 8 m"],"panel":[]}
+ok   powers (1310 s played in 48 s) {"casts":1,"lit":1,"blows":1,"grown":1,"greats":1,"burst":3,"felled":0} {"steps":3330,"casts":1,"jumps":2,"metres":153}
+       1332s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys, dice 1): 7 of 7 legs, 25 min of play in 2.6 min, "watchtower" at the second try
