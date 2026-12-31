@@ -213,8 +213,12 @@ export function createTerrainNodeMaterial() {
     e.addAssign(found.albedo.mul(lampOnGround(worldPos)).mul(found.normal.y.max(0).pow(2).mul(1.1)).mul(found.ao));
     // In the rain the lamps of the village lie in the bare ground between its flags, as in the flags (render/wetStreet.ts).
     If(wetness.greaterThan(0.01).and(found.rough.lessThan(0.5)), () => {
-      const ring = rings(worldPos.xz as unknown as Vec2).mul(smoothstep(22, 7, distance(worldPos, cameraPosition))), still = smoothstep(0.45, 0.12, found.rough).toVar();
-      e.addAssign(lampsInWet(worldPos, normalize(vec3(found.normal.x.mul(0.16).add(ring.x), 1, found.normal.z.mul(0.16).add(ring.y))), still, 0).mul(still).mul(0.8));
+      const ring = vec2(0).toVar(), away = distance(worldPos, cameraPosition).toVar();
+      If(away.lessThan(22), () => { ring.assign(rings(worldPos.xz as unknown as Vec2).mul(smoothstep(22, 7, away))); }); // past there nobody sees a drop fall
+      const still = smoothstep(0.45, 0.12, found.rough).toVar();
+      // The land's own share of the sky is what dry earth throws back, and under a deck of cloud (`veiled`) not that: a road in the rain was dull as felt. So the sky is laid in here, whole where water stands.
+      const above = mix(float(0.7), float(1), veiled.mul(1.7)).mul(mix(float(0.2), float(1.5), smoothstep(0.13, 0.07, found.rough)));
+      e.addAssign(lampsInWet(worldPos, normalize(vec3(found.normal.x.mul(0.16).add(ring.x), 1, found.normal.z.mul(0.16).add(ring.y))), still, above).mul(still).mul(0.8));
     });
     // Under the ground: the glow on the rock, and the little that is seen of it in the dark, from over it.
     const over = found.normal.y.mul(0.35).add(0.65), up = normalize(vNormal.xyz).toVar(), relief = dot(found.normal, normalize(up.add(vec3(0, 0.7, 0).mul(up.y.negate().max(0).oneMinus())))).max(0).pow(2.4).mul(1.35);
