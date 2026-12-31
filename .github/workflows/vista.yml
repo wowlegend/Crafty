@@ -117,7 +117,7 @@ jobs:
     if: contains(github.event.head_commit.message, '[pair]')
     concurrency: { group: mac-split, queue: max }
     runs-on: macos-26
-    timeout-minutes: 35
+    timeout-minutes: 48
     strategy: { fail-fast: false, matrix: { how: [phone low, laptop high] } }
     steps:
       - uses: actions/checkout@v7
@@ -152,7 +152,12 @@ jobs:
           read -r screen tier <<< '${{ matrix.how }}'
           echo '== main against itself'; node scripts/perf/card-parts.mjs --build ../b/twin --against ../b/was --screens "$screen" --tiers "$tier" --places first --rounds 12
           rounds=$(printf '%s' "$SAID" | sed -n 's/.*\[rounds \([0-9]*\)\].*/\1/p' | head -1) # more of them where a difference is small
-          for now in ../b/now-*; do echo "== a $screen, ${now##*now-}"; node scripts/perf/card-parts.mjs --build "$now" --against ../b/was --screens "$screen" --tiers "$tier" --places "$at" ${rounds:+--rounds "$rounds"}; done
+          # `[at snow|springs,knight]`: each lot of `[only a|b]` at places of its own.
+          only=$(printf '%s' "$SAID" | sed -n 's/.*\[only \([0-9a-z,|]*\)\].*/\1/p' | head -1); k=0
+          for lot in $(echo "${only:-all}" | tr '|' ' '); do
+            k=$((k + 1)); there=$(echo "$at" | cut -d'|' -f"$k"); case "$at" in *'|'*) ;; *) there=$at ;; esac
+            echo "== a $screen, $lot"; node scripts/perf/card-parts.mjs --build "../b/now-$lot" --against ../b/was --screens "$screen" --tiers "$tier" --places "$there" ${rounds:+--rounds "$rounds"}
+          done
           echo '== main against itself, once more'; node scripts/perf/card-parts.mjs --build ../b/twin --against ../b/was --screens "$screen" --tiers "$tier" --places snow,lane
           uptime
 
