@@ -59,7 +59,7 @@ const ownColour = (name: string, fallback: string) => uniform(new THREE.Color(fa
 
 /**
  * A node material for a built place. Each object sets, in userData: `lit` (0 a sleeping light, 1 relit), `moss` (colour), `mossAmount`, `snow`, `sand` (shares);
- * and for one whose walls are laid in courses, `laid`: how many stones go round it (-1 where its walls are flat) and from what height, and `axis`, the
+ * and for one whose walls are laid in courses, `laid`: how many stones go round it (-1 where its walls are flat) and from what height, how high a course is where it is not COURSE, and up to what height; and `axis`, the
  * middle they go round: where it is at the ground, and how far it has gone 58 m up. `star`: where its star sleeps, and half how wide the stone round it is. `lamps` true
  * reads the `lamp` attribute: the lanterns' and the fire's light lying on the walls (HubModels bakes it).
  */
@@ -175,11 +175,11 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
       const gap = float(0).toVar();
       If(laidUp.x.notEqual(0).and(layer.equal(CLIFF)).and(p.y.greaterThan(laidUp.y)).and(abs(facetUp.y).lessThan(0.85)).and(far.lessThan(700)), () => {
         const up58 = max(p.y.add(9).div(67), 0), mid = axis.xy.add(axis.zw.mul(up58.pow(1.15))), out = p.xz.sub(mid).toVar(), round = laidUp.x.greaterThan(0);
-        const v = p.y.add(sin(p.y.mul(0.9)).mul(0.22)).div(COURSE).toVar(), row = v.floor().toVar();
+        const course = select(laidUp.z.greaterThan(0), laidUp.z, float(COURSE)), v = p.y.add(sin(p.y.mul(0.9)).mul(0.22)).div(course).toVar(), row = v.floor().toVar();
         const flat = abs(facetUp.x).greaterThan(abs(facetUp.z)), run = select(round, atan(out.y, out.x).div(Math.PI * 2).mul(laidUp.x), select(flat, p.z, p.x).div(2.1)).add(row.mul(0.5)).add(hash3(vec3(row, 3, 7)).mul(0.34)).toVar();
         const stoneNo = run.floor().toVar(), wide = select(round, length(out).mul(Math.PI * 2).div(max(laidUp.x, 1)), float(2.1));
-        const inU = float(0.5).sub(abs(run.sub(stoneNo).sub(0.5))).mul(wide), inV = float(0.5).sub(abs(v.sub(row).sub(0.5))).mul(COURSE);
-        const wall = smoothstep(laidUp.y, laidUp.y.add(0.4), p.y).mul(smoothstep(0.85, 0.6, abs(facetUp.y))).toVar();
+        const inU = float(0.5).sub(abs(run.sub(stoneNo).sub(0.5))).mul(wide), inV = float(0.5).sub(abs(v.sub(row).sub(0.5))).mul(course);
+        const wall = smoothstep(laidUp.y, laidUp.y.add(0.4), p.y).mul(smoothstep(0.85, 0.6, abs(facetUp.y))).mul(select(laidUp.w.greaterThan(0), smoothstep(laidUp.w, laidUp.w.sub(0.5), p.y), float(1))).toVar();
         gap.assign(smoothstep(0.15, 0.015, min(inU, inV).add(colour.y.sub(1).mul(0.06))).mul(wall).mul(float(1).sub(smoothstep(70, 190, far))));
         const no = hash3(vec3(select(round, stoneNo.add(laidUp.x.mul(4)).mod(max(laidUp.x, 1)), stoneNo), row, 1));
         colour.mulAssign(mix(vec3(1), mix(vec3(0.8, 0.81, 0.86), vec3(1.16, 1.12, 1.03), no), wall.mul(float(1).sub(smoothstep(300, 700, far)))).mul(gap.mul(gap).mul(0.62).oneMinus()));

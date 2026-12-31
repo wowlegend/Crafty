@@ -45,6 +45,7 @@ IVY = Mat('#6F9A40', '#3E6A35', '#93B452', drift=0.6, patch=(0.8, 0.8), wind=0.1
 TIMBER = Mat('#9A6B42', '#5E3E27', '#B07E4C', drift=0.5, patch=(0.7, 0.7), stone=0.0, skin='wood')
 CLOTH = Mat('#E0662E', '#B8452A', '#F08A44', drift=0.3, patch=(0.8, 0.4), skin='cloth')
 STATUE = Mat('#DBD6CE', '#A29C94', '#DDD0B8', drift=0.3, patch=(3.4, 0.5), stone=0.65, skin='rock')
+GREAT = Mat('#D6D0C6', '#8E8980', '#DCCDB0', drift=0.45, patch=(5.0, 0.7), stone=0.95, skin='cliff')
 ROOT = Mat('#B4875E', '#6E4E38', '#C2935E', drift=0.3, patch=(2.2, 0.8), stone=0.35, skin='bark')
 SKULL = Mat('#E9DDC2', '#A08C70', '#F0DFB4', drift=0.3, patch=(2.4, 0.6), stone=0.3, skin='plaster')
 CREAM = Mat('#F3E7CC', '#CDBB99', drift=0.2, patch=(0.8, 0.4), skin='cloth')
@@ -563,7 +564,11 @@ def guardian(k):
     """A knight of the First Kindlers on one knee behind its sword, keeping what lies before it."""
     y = 13.5
     seat(k, 0, y, 9.6, (1, 0.98), 0.9)
-    k.carved('kneeling-knight', (0, y, 0.9), 18.0, STATUE, 13000, sink=1.0)
+    k.carved('kneeling-knight', (0, y, 0.9), 18.0, GREAT, 15000, sink=1.0)
+    # What it was made to keep still looks out of its helm at night.
+    for s in (-1, 1):
+        k.box((s * 0.66, y - 1.78, 34.92), (1.3, 0.5, 0.44), Mat('#2E2924', '#1C1916', drift=0.2), bevel=0.08, r=rot(z=s * 16, y=s * 7))
+        k.box((s * 0.62, y - 1.88, 34.92), (0.8, 0.5, 0.2), EMBER, bevel=0.05, r=rot(z=s * 16, y=s * 9))
     top = dais(k, 3.4, steps=2, blocks=14)
     altar(k, top)
     rubble(k, 11, 25, 20, (0.8, 2.6), keep=lambda x, q: abs(x) > 5 or q > 3)
