@@ -5,7 +5,7 @@ import os
 from _village import creased
 from _wear import *  # noqa: F403
 from build import Character
-from hair import Hair
+from hair import COMBED, LOOSE, Hair
 from sdf import bezier, without
 
 DYE = os.environ.get('DYE')
@@ -124,13 +124,13 @@ def make():
         w = np.clip(t * 2.4, 0, 1)[:, None]
         out = np.stack([side * 0.7, 0 * side - 0.05, -0.9 + 0 * side], 1)
         return out * (1 - w) + to * w
-    sh += [rooted(sh[0], m, scalp, HAIR), edged(m, scalp, back_, (HAIR, HAIR2, HAIR3))]
+    sh += [rooted(sh[0], m, scalp, HAIR), edged(m, scalp, back_, (HAIR, HAIR2, HAIR3), tiles=LOOSE)]
     reach = lambda p: np.linalg.norm(p - nape, axis=1) * 1.08 + 0.015  # noqa: E731
-    sh.append(Hair('hair', m, scalp, 620, reach, back_, (HAIR, HAIR2, HAIR3), width=0.017, steps=7, lift=0.22, stiff=0.85, weight=0.05, off=0.0032, layers=3, wave=0.0012))
+    sh.append(Hair('hair', m, scalp, 620, reach, back_, (HAIR, HAIR2, HAIR3), width=0.017, steps=7, lift=0.22, stiff=0.85, weight=0.05, off=0.0032, layers=3, wave=0.0012, **COMBED))
     # Locks that got away, at the temples.
     loose = lambda p: ((np.abs(np.abs(p[:, 0]) - 0.052) < 0.012) & (p[:, 2] > 0.045) & (p[:, 1] > k['mid'][1] + 0.045) & (scalp(p) > 0)).astype(float)  # noqa: E731
     fall = lambda p, t, root: np.stack([np.sign(root[:, 0]) * (0.75 - 1.1 * t), -0.6 - t, 0.35 - 0.7 * t], 1)  # noqa: E731
-    sh.append(Hair('loose', m, loose, 26, lambda p: np.full(len(p), 0.17), fall, (HAIR2, HAIR2, HAIR3), width=0.011, steps=7, lift=0.6, stiff=0.6, weight=0.4, off=0.010, layers=2, seed=5, wave=0.004))
+    sh.append(Hair('loose', m, loose, 26, lambda p: np.full(len(p), 0.17), fall, (HAIR2, HAIR2, HAIR3), width=0.011, steps=7, lift=0.6, stiff=0.6, weight=0.4, off=0.010, layers=2, seed=5, wave=0.004, **COMBED))
     plait = Worn(m, 'braid', 0.0042, 1700, edge=0.002)
     P = bezier(path, 60)
     for j in range(3):
@@ -149,7 +149,7 @@ def make():
     sh.append(plait)
     end = P[-1]
     tuft = Hair('tuft', m, lambda p: (np.linalg.norm(p - nape, axis=1) < 0.05).astype(float), 40, 0.10, lambda p, t, root: np.stack([(root[:, 0]) * 5, -1 + 0 * t, 0 * t], 1), (HAIR2, HAIR3, HAIR3), width=0.013, steps=4,
-                lift=0.0, stiff=0.6, weight=0.3, off=-1, layers=2, seed=9, bones=lambda p, t, names: np.eye(len(names))[np.full(len(p), names.index('tail3'))])
+                lift=0.0, stiff=0.6, weight=0.3, off=-1, layers=2, seed=9, **COMBED, bones=lambda p, t, names: np.eye(len(names))[np.full(len(p), names.index('tail3'))])
     walk = tuft.walk
 
     def moved():
@@ -162,7 +162,7 @@ def make():
     return Character('hero-wayfinder', r, sh, [], scale=1.0, lift=0.0, extras={'fists': r.fists})
 
 
-COAT_SHARE, COAT_OPEN, COAT_ROUGH, STRANDS = 0.50, 0.6, 0.80, {'hairs': 70, 'wide': (0.008, 0.017), 'spread': 0.86, 'blunt': 0.55}
+COAT_SHARE, COAT_OPEN, COAT_ROUGH, STRANDS = 0.50, 0.42, 0.80, {'hairs': 70, 'wide': (0.008, 0.017), 'spread': 0.86, 'blunt': 0.55, 'tiles': 'ffll'}
 FACE_SHARE, SHARES, CHARTS = 2.8, {'tunic': 0.85, 'cowl': 0.8}, (9.0, 0.6, 0.5)
 FAR_KEEPS = ('-',)
 FINE = {'*': 0.6, 'tunic': 0.5, 'cowl': 0.5, 'shirt': 0.5, 'head': 0.8}

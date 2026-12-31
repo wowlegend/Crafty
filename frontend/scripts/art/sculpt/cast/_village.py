@@ -7,6 +7,7 @@ from _wear import band, beside, boots, browed, covered, drape, eyes, face, gauss
 from _people import Human, Made, Worn  # noqa: F401
 from build import Character
 from drape import Cloth
+from hair import COMBED, LOOSE
 from hair import Hair as Locks
 from human import Skin
 from matter import smooth
@@ -20,9 +21,12 @@ def matter(**what):
     return BASE | {c: k for k, cs in what.items() for c in cs}
 
 
+BRISTLE = ('beard', 'moustache', 'eaves', 'wisps')  # single hairs, not locks
+
+
 def Hair(name, man, roots, count, *a, width=0.022, steps=7, **k):
     """A neighbour is one of six in the square: two thirds of a hero's locks, each a fifth wider."""
-    return Locks(name, man, roots, max(12, round(count * 0.62)), *a, width=width * 1.22, steps=max(3, round(steps * 0.75)), **k)
+    return Locks(name, man, roots, max(12, round(count * 0.62)), *a, width=width * 1.22, steps=max(3, round(steps * 0.75)), **({'tiles': LOOSE} if name in BRISTLE else COMBED) | k)
 
 
 def creased(m, fall, sleeve=0.0, deep=0.0048, base=stitches, trunk=1.0):
@@ -304,4 +308,4 @@ class Folk:
         return Character(self.name, self.r, self.sh, [], scale=scale, lift=-0.5 if self.name.startswith('hub') else -0.6, extras={'fists': self.r.fists, **extras})
 
 
-LOOK = {'COAT_SHARE': 0.42, 'COAT_OPEN': 0.6, 'COAT_ROUGH': 0.84, 'STRANDS': {'hairs': 60, 'wide': (0.010, 0.020), 'spread': 0.86, 'blunt': 0.6}, 'FAR_KEEPS': ('-',), 'FAR_EVERY': 8, 'FINE': {'*': 0.6, 'head': 0.8}, 'FACE_SHARE': 2.8, 'CHARTS': (9.0, 0.6, 0.5)}
+LOOK = {'COAT_SHARE': 0.42, 'COAT_OPEN': 0.42, 'COAT_ROUGH': 0.84, 'STRANDS': {'hairs': 60, 'wide': (0.010, 0.020), 'spread': 0.86, 'blunt': 0.6, 'tiles': 'ffll'}, 'FAR_KEEPS': ('-',), 'FAR_EVERY': 8, 'FINE': {'*': 0.6, 'head': 0.8}, 'FACE_SHARE': 2.8, 'CHARTS': (9.0, 0.6, 0.5)}

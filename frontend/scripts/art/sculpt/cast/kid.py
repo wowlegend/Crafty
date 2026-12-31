@@ -64,12 +64,15 @@ def make(play=False):
     f.cap(scalp, HAIR)
 
     def flow(p, t, root):
-        # Out from the parting, and once over the round of the head straight down.
+        # Out from the parting and over the round of the head, then straight down; what grows over the brow goes to the side, clear of the eyes.
         high = smooth(mid[1] + 0.055, mid[1] + 0.110, p[:, 1]) * smooth(0.082, 0.040, np.abs(p[:, 0]))
-        return np.stack([np.sign(root[:, 0] + 0.012) * (0.10 + 0.95 * high), -0.05 * high - 1.15 * (1 - high), np.where(root[:, 2] > m.ahead + 0.03, 0.10, -0.40) * (1 - 0.5 * t)], 1)
-    f.add(Hair('hair', m, scalp, 460, lambda p: 0.085 + 0.060 * smooth(mid[1] + 0.02, mid[1] + 0.10, p[:, 1]), flow, (HAIR, HAIR2, HAIR3), width=0.018, steps=8, lift=0.12, stiff=0.85, weight=0.25, off=0.0045, layers=3, wave=0.0025))
+        brow = smooth(m.ahead + 0.015, m.ahead + 0.050, root[:, 2]) * smooth(0.070, 0.045, np.abs(p[:, 0]))
+        side = np.sign(root[:, 0] + 0.012)
+        down = np.stack([side * (0.10 + 0.95 * high), -0.05 * high - 1.15 * (1 - high), -0.40 * (1 - 0.5 * t) - 0.35 * high], 1)
+        return down * (1 - brow)[:, None] + np.stack([side, -0.30 + 0 * t, -0.45 + 0 * t], 1) * brow[:, None]
+    f.add(Hair('hair', m, scalp, 460, lambda p: 0.085 + 0.060 * smooth(mid[1] + 0.02, mid[1] + 0.10, p[:, 1]), flow, (HAIR, HAIR2, HAIR3), width=0.018, steps=9, lift=0.06, stiff=0.85, weight=0.25, off=0.0045, layers=3, wave=0.0025))
     front = lambda p: ((scalp(p) > 0) & (p[:, 2] > m.ahead + 0.020) & (np.abs(p[:, 0]) < 0.052)).astype(float)  # noqa: E731
-    f.add(Hair('fringe', m, front, 54, 0.064, lambda p, t, root: np.stack([root[:, 0] * 5 + 0.35, 0.15 - 1.5 * t, 0.9 - 0.7 * t], 1), (HAIR, HAIR2, HAIR3), width=0.015, steps=6, lift=0.5, stiff=0.65, weight=0.15, off=0.009, layers=2, seed=3, wave=0.003))
+    f.add(Hair('fringe', m, front, 30, lambda p: 0.040 + 0.008 * smooth(-0.03, 0.03, p[:, 0]), lambda p, t, root: np.stack([root[:, 0] * 6 + 1.05, 0.10 - 1.2 * t, 0.7 - 0.6 * t], 1), (HAIR, HAIR2, HAIR3), width=0.015, steps=6, lift=0.5, stiff=0.65, weight=0.15, off=0.009, layers=2, seed=3, wave=0.003))
     plait = Worn(m, 'plait', 0.0034, 1200, edge=0.0015, ao=0.6)
     a = V(0.082, mid[1] - 0.030, m.ahead - 0.055)
     for i in range(6):
