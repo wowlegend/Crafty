@@ -3,12 +3,13 @@
 // the scene, so that no flame is a frame behind. One light of the pool
 // (lightPool.tsx) goes with whichever of them is nearest: a pack of them would leave none for the player's own spells.
 import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import type { Triple } from '../types/place.ts';
 import { flatBonesOf } from './flatBones.ts';
 import { hearthFireNodes } from './hearthFireNode.ts';
 import { makeLightRequest, registerPooledLight } from './lightPool.tsx';
+import { useGameStore } from '../store/useGameStore.tsx';
 import { worldNow } from '../game/worldClock.ts';
 
 /** One flame: the bone it stands on, where its foot is on the body at rest, how wide and high it burns, metres, and how bright. */
@@ -23,6 +24,7 @@ export const BURNS: Readonly<Record<string, readonly Flame[]>> = {
 };
 
 const LIGHT = 7, HEART: Triple = [0, 2.5, -0.3]; // over his flames: nearer, it would wash him out
+const FEWER = 3; // on the lowest tier: each is a sheet the card blends over what is behind it, and the first ones make the outline
 const MOST = 96; // flames at once: some dozen husks, more than a night sends
 
 /** Every flame in the world, one draw. */
@@ -47,8 +49,9 @@ let field: ReturnType<typeof makeField> | null = null;
 const _at = new THREE.Vector3(), _m = new THREE.Matrix4();
 
 /** The fire on `mesh`, a body's skinned mesh with its own bones. `lit`: how high it burns, 0 to 1 and over (it flares before a blow, and dies with it). */
-export function Burning({ mesh, flames, lit }: { mesh: THREE.SkinnedMesh; flames: readonly Flame[]; lit: { readonly current: number } }) {
-  const scene = useThree((s) => s.scene), ref = useRef<THREE.Object3D>(null);
+export function Burning({ mesh, flames: all, lit }: { mesh: THREE.SkinnedMesh; flames: readonly Flame[]; lit: { readonly current: number } }) {
+  const scene = useThree((s) => s.scene), ref = useRef<THREE.Object3D>(null), low = useGameStore((s) => s.qualityTier === 'low');
+  const flames = useMemo(() => (low ? all.slice(0, FEWER) : all), [all, low]);
   useEffect(() => {
     const f = (field ??= makeField()), o = ref.current!, { skeleton } = mesh, flat = flatBonesOf(skeleton);
     if (!f.bodies++) { scene.add(f.mesh); f.off = registerPooledLight(f.light) as () => void; }
