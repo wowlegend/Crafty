@@ -271,26 +271,30 @@ export const useBossSystem = (playerLevel: number) => {
         const interval = setInterval(() => {
             if (bossSpawned.current || isWorldFrozenNow()) return;
             fetch();
-            if (returns) {
-                if (!players().some(meets)) return;
-                if (announced.current !== bossTier && !useGameStore.getState().dragonCalled) {
-                    announced.current = bossTier;
-                    preloadDragon();
-                    bossNotice('notice.bossReturns', { boss: bossNameKey(bossTier) });
-                }
+            const due = !returns || players().some(meets);
+            if (returns && due && announced.current !== bossTier && !useGameStore.getState().dragonCalled) {
+                announced.current = bossTier;
+                preloadDragon();
+                bossNotice('notice.bossReturns', { boss: bossNameKey(bossTier) });
             }
             const there = players().filter((p) => p.alive && Math.hypot(p.x - lair.x, p.z - lair.z) <= LAIR_M), atLair = there.some(meets);
             // Whoever comes too early is told by their own page that it sleeps and until when, once each time they come.
-            if (atLair || !players().some((p) => p.self && Math.hypot(p.x - lair.x, p.z - lair.z) <= LEFT_M)) toldItSleeps.current = false;
-            else if (!toldItSleeps.current && !useGameStore.getState().bossActive && there.some((p) => p.self)) { toldItSleeps.current = true; bossCall('notice.dragonSleeps', 'info', { level: BOSS_BASE_LEVEL + (returns ? LEVEL_STEP * bossTier : 0) }); }
-            if (!leadsWorld()) return;
+            // Who sees it awake needs no telling as it lies slain before them, until they have been away.
+            if (useGameStore.getState().bossActive) toldItSleeps.current = true;
+            else if (atLair || !players().some((p) => p.self && Math.hypot(p.x - lair.x, p.z - lair.z) <= LEFT_M)) toldItSleeps.current = false;
+            else if (!toldItSleeps.current && there.some((p) => p.self)) {
+                toldItSleeps.current = true;
+                const level = BOSS_BASE_LEVEL + (returns ? LEVEL_STEP * bossTier : 0);
+                if (playerLevel < level) bossCall('notice.dragonSleeps', 'info', { level }); else bossCall('notice.dragonSleeps.nights', 'info');
+            }
+            if (!leadsWorld() || !due) return;
             if (lairDisarmed.current) {
                 // Walking out re-arms it, and the chunk is fetched again then, ahead of the return.
                 if (!anyPlayerWithin(lair.x, lair.z, LAIR_M)) { lairDisarmed.current = false; preloadDragon(); }
                 return;
             }
             if (!atLair) return;
-            bossSpawned.current = true;
+            bossSpawned.current = toldItSleeps.current = true;
             const quiet = resumeQuietly.current;
             resumeQuietly.current = false;
             wakeAt(overLair());

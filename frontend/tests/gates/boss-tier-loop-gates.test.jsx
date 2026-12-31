@@ -128,6 +128,19 @@ describe('C3 — the slain dragon waits, then returns at its tier', () => {
     expect(useGameStore.getState().bossActive).toBe(false);
   });
 
+  it('whoever comes back to the lair before either is due is told that it sleeps, and until when; but not as it lies slain before them', () => {
+    const hook = fightAndKill(BOSS_BASE_LEVEL), asleep = () => notices().filter((x) => /asleep/.test(x));
+    const back = () => { for (const m of [500, 0]) { act(() => useGameStore.setState({ playerPosition: { ...atLair, x: lair.x + m } })); poll(); poll(); } };
+    poll(); poll();
+    expect(asleep()).toEqual([]);
+    back();
+    expect(asleep()).toEqual([expect.stringMatching(new RegExp(`level ${due}`))]);
+    hook.rerender({ l: due });
+    back();
+    expect(asleep().slice(1)).toEqual([expect.stringMatching(/a few nights/)]);
+    expect(useGameStore.getState().bossActive).toBe(false);
+  });
+
   it('its stone calls it at once, neither night nor level due, and it comes a tier stronger', () => {
     const hook = fightAndKill(BOSS_BASE_LEVEL);
     act(() => useGameStore.setState({ dragonCalled: true }));
