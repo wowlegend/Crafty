@@ -1,4 +1,4 @@
-# A village that friends keep together (Dec 31): the smallest proof, not open
+# A village that friends keep together (Dec 31): open to everyone
 
 A friend's world lives in the host's browser, so it stands still when the host is away. A village is a world as those open to strangers are,
 with the same server and the same nights, that nobody is sent to: only its link opens it (`?open=own-` and twelve letters nobody guesses).
@@ -12,10 +12,12 @@ Whoever has the link builds on while the others are away.
   today, pays nothing for it, and the open worlds shut so much sooner at most. A household has ten cents a day and makes three villages a day. Measured with
   `village.mjs --minutes 6`: four friends who walk and build cost $0.0106 an hour, so an hour a day is 32 cents a month for the four, and
   ten dollars in a month are some 940 such hours: about thirty villages that play an hour a day. More needs more money.
-- **Switch:** `VILLAGES` in `wrangler.jsonc`, "no". Until it is "yes" no page shows it and the server answers 404.
-- **Tried by** `scripts/cloud/village.mjs` against a real server at every change to the server.
+- **Switch:** `VILLAGES` in `wrangler.jsonc`, "yes" since December 31: Kevin was asked with the cost and its limits, and said "Open the villages". With "no" no page
+  shows them and a link says that they are closed.
+- **Tried by** `scripts/cloud/village.mjs` against a real server at every change to the server, and against the live site by three machines, one after the other
+  (`village-there.mjs`, the label `there`).
 
-What it has so that it can be opened, all of it still switched off:
+What it has, so that it could be opened:
 
 - **Whoever started it** is the first who came in (`starter`, a row of its people: the browser's own number, so another browser of theirs is a
   friend as any other). They may ask somebody to leave for good, change the link, go back to a copy, and end the village; one wish in two and a half seconds, for
@@ -30,8 +32,7 @@ What it has so that it can be opened, all of it still switched off:
   stood until then first; four times a day, for it writes a row for each block that differs.
 - **A start that broke off** counts once: a household that asked for a new village and never got into it is given that one again. So a village does not say its name to one it does not let in.
 - **After a year and a half with nobody there** it goes, with its links and copies; one that nobody ever got into, after a day.
-- **Switched off again**, its link says that the villages are closed.
+- **Switched off**, its link says that the villages are closed.
 - No report counts there: friends' own has somebody who looks after it.
 
 Left: whoever loses the browser they started it in can look after it no longer. A village that is full stays full until somebody takes something down.
-With the switch the privacy page loses its "Villages are not open yet".
