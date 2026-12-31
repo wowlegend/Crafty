@@ -3,6 +3,7 @@
 // weatherBoost), resolves THE SKY FRAME for the clock's cycle (render/mood.js sampleMood: the colour script under the
 // danger overlays) into the one frame (skyFrameRef) every other reader reads: the sun
 // billboard, the grade, the terrain and the far field. It is the ONLY caller of sampleMood (tests/gates/sky-readers-wiring-gates.test.jsx).
+import { auroraNow } from './aurora.ts';
 import { setSkyLevel } from './skyLight.ts';
 import { fallsFromTheSky, installSkyLight } from './skyLightNode.ts';
 import { followEyeLight } from '../world/caves/eyeLight.ts';
@@ -163,6 +164,9 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
     const open = followEyeLight(delta);
     // The land under the player throws the light back up in its own colour.
     bounceInto(m, landColour(camera.position.x, camera.position.z), 1 - Math.min(1, Math.max(0, moodRef.current - 1)));
+    // Northern lights lie green on the snow.
+    const lights = auroraNow.value * m.stars;
+    m.hemiSky.r *= 1 - 0.4 * lights; m.hemiSky.g *= 1 + 0.8 * lights;
     // Distance fog (terrain only -- the dome has fog:false). Background = horizon as a
     // base colour in case the dome ever fails to cover a pixel.
     if (!scene.fog) {
