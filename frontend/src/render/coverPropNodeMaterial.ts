@@ -8,7 +8,7 @@ import { FIRST_BARK } from './trees/leafLayers.ts';
 import { photograph } from './surface.ts';
 import { cutLeaf } from './cutLeaf.ts';
 import { looksBack, stirredAt, stirredWas, windTime, windTimeWas } from './windNode.ts';
-import { coverReader, coverVaryings, CoverNodeMaterial, eye, nightShare } from './coverNodes.ts';
+import { coverReader, coverVaryings, CoverNodeMaterial, eye, nightShare, wader } from './coverNodes.ts';
 import { gone, sight } from './seeThroughNode.ts';
 import type { CoverMap } from './coverMap.ts';
 import type { FoliageTextures } from './trees/foliage.ts';
@@ -43,8 +43,9 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
     const turn = (v: Vec3) => right.mul(v.x).add(up.mul(v.y)).add(ahead.mul(v.z));
     const local = positionGeometry.mul(size).toVar();
     const p = at.xyz.add(turn(local)).toVar();
-    // Whoever looks out of the hero's own eyes walks through it: what stands at their feet leans out of their way, or a seed head is as big as a house.
-    const off = at.xz.sub(eye.xz), aside = normalize(off.add(vec2(1e-4, 0))), lean = float(1).sub(smoothstep(0.35, 1.3, length(off))).mul(1.15).mul(kind.w).toVar();
+    // The hero walks through it: what stands at their feet leans out of their way, or to their own eyes a seed head is as big as a house. Not under who flies over it.
+    const off = at.xz.sub(wader.xz), aside = normalize(off.add(vec2(1e-4, 0))), level = float(1).sub(smoothstep(1.6, 3, at.y.sub(wader.y).abs()));
+    const lean = float(1).sub(smoothstep(0.35, 1.3, length(off))).mul(level).mul(1.15).mul(kind.w).toVar();
     const arm = p.sub(at.xyz).toVar(), along = dot(arm.xz, aside), swung = along.mul(cos(lean)).add(arm.y.mul(sin(lean)));
     p.assign(at.xyz.add(vec3(arm.x.add(aside.x.mul(swung.sub(along))), arm.y.mul(cos(lean)).sub(along.mul(sin(lean))), arm.z.add(aside.y.mul(swung.sub(along))))));
 

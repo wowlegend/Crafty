@@ -61,6 +61,8 @@ export const nightShare = float(1).sub(smoothstep(-0.12, 0.08, sun.y));
 /** The player's eye, set each frame by render/GroundCover.tsx. A shadow is drawn from the sun's camera, so nothing that
  *  fades with distance may measure it from `cameraPosition`: it would fade out of its own shadow. */
 export const eye = uniform(new THREE.Vector3());
+/** The middle of the hero's body, set there too: the flowers they wade through lean out of their way, whichever eye sees it. */
+export const wader = uniform(new THREE.Vector3(0, 1e6, 0));
 
 /** What a cover material's vertex stage hands its light, per fragment. */
 export const coverVaryings = {
