@@ -119,7 +119,11 @@ if (args[0] === '--one') {
         const one = spawn(process.execPath, [fileURLToPath(import.meta.url), '--one', '--out', out], { env: { ...process.env, PICTURE: name }, stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
         for (const s of [one.stdout, one.stderr]) s.on('data', (d) => { told += d; });
         one.on('message', (m) => { said = m; });
-        one.on('close', () => { const last = told.trim().split('\n').slice(-12).join('\n'); if (said?.found.length) said.found.push(`the last it said: ${last}`); done(said ?? { found: [`it could not be drawn: ${last}`] }); });
+        one.on('close', () => {
+          const lines = told.trim().split('\n'), last = (of) => of.slice(-12).join('\n');
+          if (said?.found.length) said.found.push(`the last it said: ${last([...new Set(lines.filter((l) => !/^\s+at /.test(l)))])}`);
+          done(said ?? { found: [`it could not be drawn: ${last(lines)}`] });
+        });
       });
       if (found.length) bad += 1;
       console.log(`${found.length ? 'BROKEN' : 'ok    '} ${name} (${((Date.now() - began) / 1000).toFixed(0)} s)${found.map((f) => `\n       ${f}`).join('')}${measure && measured ? `\n       ${Object.entries(measured).map(([k, v]) => `${k} ${v}`).join(', ')}` : ''}`);
