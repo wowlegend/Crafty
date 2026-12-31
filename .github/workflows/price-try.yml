@@ -1,0 +1,33 @@
+name: price, a try
+# For one measurement on this branch; it never lands. Lands under a law, and the dark round a fire.
+on:
+  push:
+    branches: ['claude/project-thread-rrnlo8']
+    paths: ['.github/workflows/price-try.yml']
+permissions:
+  contents: read
+concurrency:
+  group: price-try-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: frontend
+jobs:
+  price:
+    name: price (${{ matrix.how }})
+    runs-on: macos-26
+    timeout-minutes: 25
+    strategy: { fail-fast: false, matrix: { how: ['phone low', 'phone med', 'laptop high'] } }
+    concurrency: { group: mac-split, queue: max }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium chromium-headless-shell
+      - run: npm run -s build | tail -1
+      - shell: bash --noprofile --norc {0}
+        run: |
+          sleep 15; set -- ${{ matrix.how }}; c="node scripts/perf/card-parts.mjs --build build --screens $1 --tiers $2 --rounds 3"; base=12884914233
+          for law in 0 1 2 3 4 5 6 0; do echo "== $1 $2 law $law"; $c --land $((base + law * 1099511627776)) --places open,pods --cases "without water"; done
+          for dark in '' '&dark=4' '&dark=0'; do echo "== $1 $2 dark [$dark]"; $c --search "&grass=thick$dark" --places lane --cases "without water"; done
