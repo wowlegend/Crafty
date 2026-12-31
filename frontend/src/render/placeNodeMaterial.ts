@@ -9,6 +9,8 @@ import { landGradeNode, cloudShadeNode } from './landNodes.ts';
 import { skyFrameRef, sunDirRef, moodRef } from './mood.ts';
 import { windAt } from './windNode.ts';
 import { burnsAt, hearthGlow, lampLight, lampsNight as night } from './lampLight.ts';
+import { HUB_FIRE } from '../world/hubLayout.ts';
+import { HEARTH_Y } from '../world/homeAnchor.ts';
 import { opens } from './seeThroughNode.ts';
 import { wearGold } from './mendedGoldNode.ts';
 import { placeSurfaces, onPlaceSurfaces } from './placeSurfaces.ts';
@@ -31,6 +33,8 @@ const LAID: [metres: number, deep: number, rough: number, shows: number][] = [
 ];
 /** A course of a landmark's wall, metres. */
 const COURSE = 1.3;
+/** The floor of the Hearth, metres up. */
+const HEARTH_FOOT = HEARTH_Y + 1;
 const IRON = 6, MOSS = 7, ROCK = 2, CLIFF = 3, BARK = 4;
 
 const hash3 = (p: Vec3) => fract(sin(dot(p, vec3(127.1, 311.7, 74.7))).mul(43758.5453));
@@ -260,6 +264,17 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
     const cold = mix(vec3(0.05, 0.16, 0.62), vec3(COLD.r, COLD.g, COLD.b), clear).mul(clear), warm = mix(vec3(own.r, own.g.mul(0.5), own.b.mul(0.2)), own, clear).mul(clear.mul(0.9).add(0.1));
     e.addAssign(mix(cold.mul(mix(float(0.3), float(1.35), night)), warm.mul(mix(float(2.4), float(3.6), night)), lit).mul(whenLit));
     e.mulAssign(glow.mul(breath));
+    // The heart of the Hearth's fire: a crust forms on its coals and breaks, and its brands are burned through, with live cracks that breathe, hottest low down.
+    if (lamps) {
+      const off = rest.sub(vec3(HUB_FIRE.x, HEARTH_FOOT, HUB_FIRE.z)).toVar();
+      If(off.xz.length().lessThan(0.95).and(off.y.greaterThan(0)).and(off.y.lessThan(1.05)), () => {
+        const broad = texture(cloths.cloth, vec2(off.x.add(off.y.mul(0.71)), off.z.add(off.y.mul(0.83))).div(0.86)).level(1), fine = texture(cloths.cloth, vec2(off.x.sub(off.y.mul(0.6)), off.z.add(off.y)).div(0.29)).level(1.5), small = texture(cloths.cloth, vec2(off.x.add(off.y.mul(0.5)), off.z.sub(off.y.mul(0.9))).div(0.21)).level(2);
+        const skin = broad.a.mul(0.6).add(fine.r.mul(0.4)).toVar(), breathes = sin(time.mul(1.6).add(broad.r.mul(17))).mul(0.5).add(0.5).toVar(), coal = clamp(glow.mul(8), 0, 1);
+        const dark = smoothstep(0.16, 0.05, dot(own, vec3(0.3, 0.6, 0.1))), crack = smoothstep(0.045, 0.004, abs(skin.sub(0.5))).add(smoothstep(0.62, 0.72, skin).mul(0.35));
+        e.mulAssign(mix(float(1), mix(float(1.15), float(0.07), smoothstep(0.42, 0.56, broad.a.mul(0.3).add(small.a.mul(0.7)).sub(breathes.mul(0.07)))), coal));
+        e.addAssign(vec3(3.4, 0.72, 0.07).mul(crack).mul(smoothstep(0.95, 0.2, off.y)).mul(breathes.mul(0.8).add(0.4)).mul(dark).mul(coal.oneMinus()).mul(hearthGlow));
+      });
+    }
     // Light through a leaf or a cloth with the sun behind it.
     const thin = clamp(fx.z.mul(6), 0, 1).mul(float(1).sub(clamp(glow.mul(8), 0, 1)));
     const back = max(dot(normalize(rest.sub(cameraPosition)), keyDir), 0);

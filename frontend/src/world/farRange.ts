@@ -11,7 +11,7 @@ import type { Float, Vec3 } from '../types/nodes.ts';
 import { cloths } from './farLandMaps.ts';
 import { hexLinear } from './farPalette.ts';
 import { skyFrameRef } from '../render/mood.ts';
-import { RANGE_HIGH, RANGE_LOW, rangeHere, rangeHides, rangePicture } from '../render/rangeLook.ts';
+import { RANGE_HIGH, RANGE_LOW, rangeHere, rangeHides, rangeLight, rangeLit, rangePicture } from '../render/rangeLook.ts';
 import { packPhoto } from '../render/packPictures.ts';
 import { rangeFile } from '../render/small.ts';
 import { takeAhead } from '../render/fetchAhead.ts';
@@ -104,7 +104,7 @@ async function picture(name: Parameters<typeof rangeFile>[0]) {
 
 interface FarRange { mesh: THREE.Object3D; follow(eye: THREE.Vector3, delta: number): void; dispose(): void }
 export function createFarRange(): FarRange {
-  const hours = uniform(new THREE.Vector4()), last = uniform(new THREE.Vector4()), peak = uniform(new THREE.Color(0, 0, 0)), from = uniform(0), key = uniform(new THREE.Color()), sky = uniform(new THREE.Color());
+  const { hours, last, peak, from, key, sky } = rangeLight;
   const none = rangePicture.value, sunny = new THREE.Texture(), lits: { value: THREE.Texture }[] = [];
   rangeHere.value = 0;
   const seams = texture(new THREE.Texture()), mended = uniform(0), time = uniform(0), gold = uniform(0);
@@ -161,7 +161,7 @@ export function createFarRange(): FarRange {
     if (gone) { for (const t of came) t.dispose(); return; }
     worn = came;
     rangePicture.value = came[0]!; seams.value = came[2]!;
-    for (const l of lits) l.value = came[1]!;
+    for (const l of [...lits, rangeLit]) l.value = came[1]!;
     mesh.visible = crown.visible = falls.visible = true;
   }, (error) => console.warn('The horizon stays without its mountains:', error));
 
@@ -184,6 +184,6 @@ export function createFarRange(): FarRange {
       gold.value = 1.7 - 0.6 * f.daylight;
       if (mesh.visible) rangeHere.value = (window as { __craftySkyAtOnce?: boolean }).__craftySkyAtOnce ? 1 : Math.min(1, rangeHere.value + delta / FADE_IN);
     },
-    dispose() { gone = true; rangeHere.value = 0; rangePicture.value = none; for (const m of [mesh, crown, falls, under, dust.mesh]) { m.geometry.dispose(); m.material.dispose(); } for (const t of worn) t.dispose(); },
+    dispose() { gone = true; rangeHere.value = 0; rangePicture.value = rangeLit.value = none; for (const m of [mesh, crown, falls, under, dust.mesh]) { m.geometry.dispose(); m.material.dispose(); } for (const t of worn) t.dispose(); },
   };
 }
