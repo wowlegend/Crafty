@@ -1,0 +1,816 @@
+the card: {"webgl":"ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Unspecified Version)","webgpu":"apple "}
+the yardstick: 747 ms, a slower Mac
+the programs this Mac has built: 48 stores emptied
+the page before the game took 7.7 s to paint
+the server fell silent, and the visit is made again (page.waitForFunction: Timeout 45000ms exceeded. {"seen":"visible","focus":true,"at":45306,"title":false,"waking":false,"canvas":false,"marks":{"the card answers)
+the programs this Mac has built: 3 stores emptied
+the page before the game took 9.8 s to paint
+Start pressed at once: it could be pressed after 2555 ms, the world showed 11399 ms after the press, the film began after 7235 and their own cut after 18149; the picture stood still for 2588 ms at the longest and 25094 ms in all; drawn by WebGPU
+    2588 ms 1.1 s after Start; 1898 ms on the title; 1181 ms 3.7 s after Start; 1059 ms 12.1 s after Start; 999 ms 5.8 s after Start
+    the card answers -2.4 s, the canvas -1.9 s, its device is open 0.1 s, the land stands 5.2 s, the recording rolls 7.2 s, the world is drawn 10.4 s, the curtain 10.4 s, their own cut begins 18.1 s
+    Shader: 38 before the world shows (32 ms added up, 0.1 to 11.3 s), 122 after; RenderAsync: 23 before the world shows (81391 ms added up, 0.1 to 15.2 s), 70 after; ComputeAsync: 3 before the world shows (19674 ms added up, 0.4 to 6.9 s), 0 after; Render: 3 before the world shows (0 ms added up, 4.5 to 5.7 s), 0 after
+    the slowest: mipmap-rgba8unorm-srgb-2d-array 6833 ms at 0.1, mipmap-rgba8unorm-2d-array 6761 ms at 0.2, TAAU.seed 6609 ms at 0.3, terrain 6606 ms at 0.3, place 6560 ms at 0.4, water (low) 6560 ms at 0.4, sky dome 6559 ms at 0.4, TAAU.resolve 6559 ms at 0.4, RenderPipeline 6558 ms at 0.4, taau tiles 6558 ms at 0.4, pack a picture 6558 ms at 0.4, ShadowMaterial 6558 ms at 0.4
+    82 programs asked for as the page opened, 30 taken up by the game
+    the first program asked for at 0.1 s; the glow 17.2 to 19.6 s, the crowd 15.2 to 17.2 s, the held block 39.2 to 40.1 s
+    built while the card waited: renderPipeline_TAAU.seed_40 at 4.5, mipmap-rgba8unorm-2d-array at 5.7, mipmap-rgba8unorm-srgb-2d-array at 5.7
+    the recording rolled at 7.2 s, their own cut began at 18.1, 277 of its 588 pictures shown by 9.8 s of it: the houses are set out at 9.4, the houses are built at 11.0, the film has the hero at 17.0
+    17 bodies in the picture, at 25.8, 26.4, 28.5, 31.2, 32.0, 34.5, 35.2, 35.2, 37.6, 38.3, 38.4, 38.4, 38.4, 39.5, 39.5, 40.5, 41.6 s
+      hero-warden-CB1mOGtx.glb: asked for 5.7, its turn 6.7, read 8.5, packed 10.0, there 10.0 s
+      mob-husk-Bd_pO8Pt.glb: asked for 11.4, its turn 28.2, read 29.8, packed 31.9, there 32.0 s
+      creature-coilet-C0kz-u_f.glb: asked for 11.5, its turn 31.1, read 31.5, packed 33.2, there 34.1 s
+      creature-nimbell-Ci-pWk-g.glb: asked for 11.5, its turn 32.0, read 32.7, packed 36.2, there 37.5 s
+      mob-spider-C9Yt9zqt.glb: asked for 12.7, its turn 34.1, read 36.1, packed 37.9, there 38.0 s
+      mob-skitterling-DOHEfy4m.glb: asked for 12.8, its turn 37.5, read 37.7, packed 38.1, there 38.3 s
+      mob-ox-DNXcbxC4.glb: asked for 12.8, its turn 38.0, read 38.3, packed 38.7, there 39.0 s
+      mob-boar-CCdrdjtz.glb: asked for 12.8, its turn 38.3, read 38.7, packed 39.3, there 39.5 s
+      creature-spindyn-Csd6oTvK.glb: asked for 12.9, its turn 39.0, read 39.1, packed 39.7, there 39.8 s
+      hub-merchant-DxC3r7Iv.glb: asked for 12.9, its turn 18.1, read 23.7, packed 25.4, there 25.6 s
+      hub-smith-ECM5NPLr.glb: asked for 12.9, its turn 19.2, read 24.6, packed 26.1, there 26.3 s
+      hub-guide-C-wZTG4K.glb: asked for 12.9, its turn 25.6, read 25.7, packed 27.1, there 28.2 s
+      hub-healer-DVnvIANi.glb: asked for 12.9, its turn 26.3, read 26.9, packed 30.4, there 31.1 s
+      sword-stone-Bz0R_wq-.glb: asked for 13.9, its turn 39.5, read 39.7, packed 39.9, there 40.1 s
+      crate-gMOYXXAq.glb: asked for 17.2, its turn 39.8, read 39.9, packed 40.5, there 40.6 s
+    built after the world showed: vertex_far range 11.5-11.5, fragment_far range 11.5-11.5, far range 11.5-15.2, vertex_ShadowMaterial 13.9-13.9, fragment_ShadowMaterial 13.9-13.9, renderPipeline_ShadowMaterial_85 13.9-15.4, vertex_crowd 15.2-15.2, fragment_crowd 15.2-15.2, crowd 15.2-17.2, vertex_crowd 15.2-15.2, fragment_crowd 15.2-15.2, crowd 15.2-17.2, vertex_later place 16.3-16.3, fragment_later place 16.3-16.3, renderPipeline_later place_87 16.3-18.6, fragment_Glow.across 1 17.2-17.2, Glow.across 1 17.2-18.1, fragment_Glow.down 1 17.2-17.2, Glow.down 1 17.2-18.6, fragment_Glow.pick 18.1-18.1, Glow.pick 18.1-18.9, vertex 18.2-18.2, fragment 18.2-18.2, renderPipeline_MeshBasicNodeMaterial_82 18.2-18.9, fragment_Glow.join 18.6-18.6, Glow.join 18.6-19.4, fragment_Glow.across 0 18.9-18.9, Glow.across 0 18.9-19.6, vertex_cover props 19.4-19.4, fragment_cover props 19.4-19.4, cover props 19.4-21.4, vertex 19.5-19.5, fragment 19.5-19.5, renderPipeline_MeshStandardNodeMaterial_90 19.5-21.4, vertex_grass 19.6-19.6, fragment_grass 19.6-19.6, grass 19.6-21.4, vertex_far plain 20.7-20.7, fragment_far plain 20.7-20.7, renderPipeline_far plain_202 20.7-21.6, vertex_trees 21.4-21.4, fragment_trees 21.4-21.4, trees 21.4-22.3, vertex_sward 21.4-21.4, fragment_sward 21.4-21.4, sward 21.4-22.3, renderPipeline_birds_207 22.1-22.3, vertex_embers 22.3-22.3, fragment_embers 22.3-22.3, renderPipeline_embers_125 22.3-22.5, vertex_hearth flame 22.5-22.5, fragment_hearth flame 22.5-22.5, hearth flame 22.5-22.8, vertex_light motes 22.8-22.8, fragment_light motes 22.8-22.8, light motes 22.8-24.2, vertex 22.8-22.8, fragment 22.8-22.8, renderPipeline_MeshLambertMaterial_143 22.8-23.9, vertex 23.0-23.0, fragment 23.0-23.0, renderPipeline_MeshBasicNodeMaterial_72 23.0-23.5, vertex 23.7-23.7, fragment 23.7-23.7, renderPipeline_MeshBasicNodeMaterial_73 23.7-24.4, vertex 23.9-23.9, fragment 23.9-23.9, renderPipeline_MeshBasicNodeMaterial_75 23.9-24.4, vertex 24.4-24.4, fragment 24.4-24.4, MeshBasicNodeMaterial 24.4-25.2, vertex_pod 25.2-25.2, fragment_pod 25.2-25.2, pod 25.2-26.3, vertex_smoke 25.3-25.3, fragment_smoke 25.3-25.3, renderPipeline_smoke_126 25.3-26.3, vertex_ShadowMaterial 26.2-26.2, fragment_ShadowMaterial 26.2-26.2, renderPipeline_ShadowMaterial_85 26.2-26.7, vertex_pod water 26.3-26.3, fragment_pod water 26.3-26.3, pod water 26.3-27.4, vertex_later far land 27.3-27.3, fragment_later far land 27.3-27.3, renderPipeline_later far land_197 27.3-29.5, vertex_ShadowMaterial 27.4-27.4, fragment_ShadowMaterial 27.4-27.4, ShadowMaterial 27.4-28.2, vertex 27.7-27.7, fragment 27.7-27.7, renderPipeline_MeshStandardNodeMaterial_220 27.7-29.0, ShadowMaterial 28.2-28.4, vertex 28.4-28.4, fragment 28.4-28.4, MeshStandardNodeMaterial 28.4-29.5, vertex 29.5-29.5, fragment 29.5-29.5, MeshBasicMaterial 29.5-30.3, vertex_ShadowMaterial 30.3-30.3, fragment_ShadowMaterial 30.3-30.3, ShadowMaterial 30.3-31.1, vertex_tracks 30.3-30.3, fragment_tracks 30.3-30.3, renderPipeline_tracks_221 30.3-31.1, vertex 30.6-30.6, fragment 30.6-30.6, renderPipeline_LineBasicMaterial_63 30.6-31.1, vertex_ShadowMaterial 31.1-31.1, fragment_ShadowMaterial 31.1-31.1, ShadowMaterial 31.1-31.9, vertex_landmark lights 31.7-31.7, fragment_landmark lights 31.7-31.7, renderPipeline_landmark lights_210 31.7-32.0, vertex_spring plume 32.0-32.0, fragment_spring plume 32.0-32.0, spring plume 32.0-32.3, vertex_fight dust 32.3-32.3, fragment_fight dust 32.3-32.3, fight dust 32.3-33.2, vertex 33.2-33.2, fragment 33.2-33.2, MeshBasicNodeMaterial 33.2-33.8, vertex 33.8-33.8, fragment 33.8-33.8, renderPipeline_PointsMaterial_275 33.8-34.6, vertex 33.8-33.8, fragment 33.8-33.8, MeshBasicNodeMaterial 33.8-34.1, vertex 34.1-34.1, fragment 34.1-34.1, MeshBasicNodeMaterial 34.1-34.7, vertex_ShadowMaterial 34.6-34.6, fragment_ShadowMaterial 34.6-34.6, renderPipeline_ShadowMaterial_85 34.6-35.5, vertex 34.7-34.7, fragment 34.7-34.7, MeshBasicNodeMaterial 34.7-34.9, vertex_far trees 34.9-34.9, fragment_far trees 34.9-34.9, far trees 34.9-36.3, vertex 35.3-35.4, fragment 35.4-35.4, renderPipeline_MeshBasicNodeMaterial_81 35.4-36.2, vertex_powers rings 36.3-36.3, fragment_powers rings 36.3-36.3, powers rings 36.3-37.0, vertex 36.7-36.7, fragment 36.7-36.7, renderPipeline_MeshBasicMaterial_147 36.7-37.0, vertex 36.8-36.8, fragment 36.8-36.8, renderPipeline_MeshBasicMaterial_152 36.8-37.4, vertex_powers star 37.0-37.0, fragment_powers star 37.0-37.0, powers star 37.0-37.5, renderPipeline_MeshBasicMaterial_141 37.2-37.4, vertex_powers flames 37.5-37.5, fragment_powers flames 37.5-37.5, powers flames 37.5-37.9, renderPipeline_MeshBasicMaterial_140 37.7-37.8, vertex_powers stream 37.9-37.9, fragment_powers stream 37.9-37.9, powers stream 37.9-38.3, vertex_torrent 38.1-38.1, fragment_torrent 38.1-38.1, renderPipeline_torrent_203 38.1-38.7, vertex_powers motes 38.3-38.3, fragment_powers motes 38.3-38.3, powers motes 38.3-38.7, vertex_powers beams 38.7-38.7, fragment_powers beams 38.7-38.7, powers beams 38.7-39.2, ShadowMaterial 39.2-39.2, vertex_surface-rock 39.2-39.2, fragment_surface-rock 39.2-39.2, surface-rock 39.2-40.1, vertex 40.1-40.1, fragment 40.1-40.1, MeshBasicMaterial 40.1-40.6, vertex_paint 40.5-40.5, fragment_paint 40.5-40.5, renderPipeline_paint_379 40.5-41.4, MeshBasicMaterial 40.6-40.6, fragment_ShadowMaterial 40.6-40.6, ShadowMaterial 40.6-40.7, vertex 40.7-40.7, fragment 40.7-40.7, MeshStandardMaterial 40.7-41.6, vertex 41.6-41.6, fragment 41.6-41.6
+    the line carried 10.6 MB until the world showed, 25.2 MB in all
+        -4.3 to  -3.4 s   162 KB assets/meadow-wide-CRiXyaxY.avif
+        -4.3 to  -3.4 s    92 KB assets/index-C5bYvfzN.js
+        -4.3 to  -3.5 s    63 KB assets/react-DGYh2nEI.js
+        -4.3 to  -3.2 s   492 KB assets/rapier_wasm3d_bg-Dl0GQskJ.wasm
+        -4.3 to  -3.4 s   125 KB assets/GameScene-DAtj0PuO.js
+        -4.3 to  -3.4 s    61 KB assets/r3f-C9hoxr4A.js
+        -4.3 to  -3.4 s    97 KB assets/three--M184Vzx.js
+        -4.3 to  -3.3 s   180 KB assets/three.webgpu-DuCVJw5q.js
+        -2.0 to   1.3 s  2201 KB assets/opening-wide.av1-Cdei_V2E.mp4
+        -1.9 to  -1.7 s    74 KB assets/paint.small-UJV1dvKw.avif
+        -1.9 to  -1.6 s   158 KB assets/light.small-DY5O21J3.avif
+        -1.9 to  -1.0 s   139 KB assets/building-cabin-c3Qu93iA.glb
+        -1.9 to  -1.0 s   163 KB assets/building-forge-CFMTbXTB.glb
+        -1.9 to  -1.0 s   139 KB assets/building-house-CGnYWTCA.glb
+        -1.9 to  -0.9 s   234 KB assets/building-lodge-Cq_x2exR.glb
+        -1.9 to  -1.0 s   134 KB assets/building-props-BFyvXX87.glb
+        -1.9 to  -1.0 s   108 KB assets/building-watchtower-C7-IwLod.glb
+        -1.8 to   1.3 s  1342 KB assets/hero-warden-CB1mOGtx.glb
+        -1.7 to   0.4 s   524 KB assets/hub-smith-ECM5NPLr.glb
+        -1.6 to   0.6 s   693 KB assets/hub-merchant-DxC3r7Iv.glb
+         0.4 to   0.7 s   163 KB next-programs.bin
+         3.0 to   3.8 s   294 KB assets/missions-Bw_E_MBz.js
+         4.6 to   5.1 s   563 KB assets/hub-guide-C-wZTG4K.glb
+         5.7 to   6.0 s   596 KB assets/hub-healer-DVnvIANi.glb
+         6.7 to   6.8 s    70 KB assets/panelBundle-zHdvIs0A.js
+        11.1 to  11.3 s    64 KB assets/hero-life-BkjYiZOn.bin
+        11.2 to  11.4 s    81 KB assets/mob-husk-lMXdLosE.bin
+        11.4 to  12.2 s   664 KB assets/mob-husk-Bd_pO8Pt.glb
+        11.5 to  12.1 s   365 KB assets/creature-coilet-C0kz-u_f.glb
+        11.5 to  12.4 s   263 KB assets/creature-nimbell-Ci-pWk-g.glb
+        12.7 to  13.3 s   603 KB assets/mob-spider-C9Yt9zqt.glb
+        12.8 to  13.5 s   390 KB assets/mob-skitterling-DOHEfy4m.glb
+        12.8 to  13.6 s   644 KB assets/mob-ox-DNXcbxC4.glb
+        12.8 to  14.1 s   543 KB assets/mob-boar-CCdrdjtz.glb
+        12.9 to  14.5 s   384 KB assets/creature-spindyn-Csd6oTvK.glb
+        13.0 to  15.6 s  1092 KB assets/bank-CK0ch88Q.bin
+        13.9 to  15.7 s  1216 KB assets/fight-Cp2WHjCR.bin
+        13.9 to  14.5 s   162 KB assets/sword-stone-Bz0R_wq-.glb
+        14.0 to  15.1 s   626 KB music/day.mp3
+        15.6 to  16.0 s   182 KB assets/isleback-body-DlSkgaIg.bin
+        15.7 to  16.0 s   139 KB assets/building-cabin-c3Qu93iA.glb
+        17.2 to  17.5 s   288 KB assets/crate-gMOYXXAq.glb
+        22.5 to  23.0 s    70 KB assets/landmark-circle-DvwIzeW5.glb
+        22.5 to  23.1 s   125 KB assets/landmark-loft-DaSy9iDT.glb
+        22.5 to  23.0 s    90 KB assets/landmark-guardian-lZbd7Y_T.glb
+        22.5 to  23.0 s    74 KB assets/landmark-spire-BwnE-vgK.glb
+        22.5 to  23.0 s    81 KB assets/landmark-bridge-DXxmC2Ws.glb
+        22.5 to  23.0 s    65 KB assets/landmark-eldertree-Du_9II4d.glb
+        22.5 to  23.1 s   110 KB assets/landmark-temple-Cfc6gSxE.glb
+        22.5 to  23.0 s    85 KB assets/landmark-beacon-BhGSK548.glb
+        22.5 to  23.1 s   123 KB assets/landmark-whale-XsY7RT06.glb
+        22.5 to  23.0 s    66 KB assets/landmark-shrine-CAvj9_na.glb
+        22.5 to  22.9 s    60 KB assets/landmark-king-Bzzc_Mbe.glb
+        22.5 to  23.1 s   159 KB assets/landmark-lair-DWsQ-E8_.glb
+        23.3 to  23.8 s   607 KB assets/creature-pyrehorn-DmJ2VHe6.glb
+        24.2 to  24.6 s   497 KB music/fight.ogg
+        29.7 to  29.9 s    67 KB assets/landmark-head-DZgDwUlf.glb
+        31.0 to  31.2 s    66 KB assets/landmark-spirit-DPS6WWB2.glb
+        32.9 to  33.2 s    96 KB assets/cracks-CPlVChxB.webp
+        33.3 to  33.6 s   608 KB music/pirate.ogg
+        34.9 to  35.3 s   485 KB assets/mob-settler-a-CGAOYnBU.glb
+        36.3 to  36.6 s    71 KB assets/mob-bonepicker-D0uft63W.bin
+        36.5 to  37.2 s   538 KB assets/mob-settler-b-BhI2xEwV.glb
+        36.7 to  37.5 s   737 KB assets/mob-emberhusk-p-moLoVB.glb
+        36.7 to  37.5 s   768 KB assets/mob-bonepicker-CYusgaKA.glb
+        40.5 to  40.8 s   285 KB assets/creature-stormbell-3dVf1Ktn.glb
+    still: 1205 at -4.3, 490 at -2.9, 250 at -2.4, 1898 at -1.9, 329 at 0.1, 681 at 0.4, 2588 at 1.1, 1181 at 3.7, 265 at 5.0, 542 at 5.3, 999 at 5.8, 551 at 7.6, 275 at 8.1, 597 at 8.8, 482 at 10.2, 671 at 10.7, 759 at 11.3, 1059 at 12.1, 655 at 13.1, 264 at 13.8, 443 at 14.1, 533 at 14.5, 644 at 15.3, 752 at 15.9, 319 at 16.7, 469 at 17.6, 553 at 18.2, 309 at 18.7, 497 at 19.7, 288 at 20.1, 418 at 20.4, 295 at 21.0, 363 at 25.4
+    still to win: film 7235 to 500 ms, own 18149 to 10500 ms, stop 2588 to 500 ms, lost 25094 to 3000 ms, people 25772 to 6000 ms
+the programs this Mac has built: 4 stores emptied
+the page before the game took 9.0 s to paint
+Start pressed at once, once more: it could be pressed after 3138 ms, the world showed 11951 ms after the press, the film began after 5491 and their own cut after 16658; the picture stood still for 2617 ms at the longest and 19245 ms in all; drawn by WebGPU
+    2617 ms 1.4 s after Start; 1168 ms 0.2 s after Start; 1095 ms 5.1 s after Start; 936 ms 11.2 s after Start; 703 ms 13.9 s after Start
+    the card answers -2.7 s, its device is open -1.9 s, the canvas -1.3 s, the land stands 3.9 s, the recording rolls 5.5 s, the world is drawn 11.9 s, the curtain 11.9 s, their own cut begins 16.7 s
+    Shader: 36 before the world shows (4 ms added up, -1.4 to 11.1 s), 122 after; RenderAsync: 22 before the world shows (84257 ms added up, -1.4 to 14.0 s), 71 after; ComputeAsync: 3 before the world shows (20635 ms added up, -1.4 to 5.4 s), 0 after; Render: 1 before the world shows (0 ms added up, 3.7 to 3.7 s), 0 after
+    the slowest: terrain 6884 ms at -1.4, place 6883 ms at -1.4, water (low) 6882 ms at -1.4, sky dome 6882 ms at -1.4, TAAU.resolve 6881 ms at -1.4, RenderPipeline 6879 ms at -1.4, taau tiles 6879 ms at -1.4, pack a picture 6878 ms at -1.4, ShadowMaterial 6878 ms at -1.4, halve a picture 6878 ms at -1.4, mipmap-rgba8unorm-srgb-2d-array 5407 ms at -1.4, mipmap-rgba8unorm-2d-array 5407 ms at -1.4
+    81 programs asked for as the page opened, 37 taken up by the game
+    the first program asked for at -1.4 s; the glow 16.4 to 18.6 s, the crowd 15.4 to 16.4 s, the held block 34.5 to 35.7 s
+    built while the card waited: renderPipeline_TAAU.seed_40 at 3.7
+    the recording rolled at 5.5 s, their own cut began at 16.7, 212 of its 588 pictures shown by 9.8 s of it: the houses are set out at 8.4, the houses are built at 11.7, the film has the hero at 15.5
+    13 bodies in the picture, at 20.8, 21.5, 22.8, 24.4, 25.9, 27.5, 27.5, 31.0, 31.0, 32.2, 34.1, 34.4, 36.3 s
+      hero-warden-CB1mOGtx.glb: asked for 7.6, its turn 7.6, read 9.4, packed 15.3, there 15.5 s
+      hub-merchant-DxC3r7Iv.glb: asked for 7.6, its turn 17.0, read 19.4, packed 20.3, there 20.7 s
+      hub-smith-ECM5NPLr.glb: asked for 8.4, its turn 17.0, read 19.8, packed 21.4, there 21.5 s
+      hub-guide-C-wZTG4K.glb: asked for 8.4, its turn 20.7, read 21.5, packed 22.3, there 22.7 s
+      hub-healer-DVnvIANi.glb: asked for 8.4, its turn 21.5, read 22.0, packed 23.5, there 24.2 s
+      mob-husk-Bd_pO8Pt.glb: asked for 12.0, its turn 25.7, read 26.6, packed 29.8, there 30.7 s
+      creature-spindyn-Csd6oTvK.glb: asked for 12.0, its turn 24.2, read 25.1, packed 26.7, there 27.2 s
+      creature-stormbell-3dVf1Ktn.glb: asked for 12.0, its turn 22.7, read 23.2, packed 25.6, there 25.7 s
+      mob-settler-b-BhI2xEwV.glb: asked for 16.0, its turn 27.2, read 28.8, packed 31.5, there 32.1 s
+      mob-spider-C9Yt9zqt.glb: asked for 16.0, its turn 30.7, read 32.1, packed 33.8, there 34.1 s
+      creature-pyrehorn-DmJ2VHe6.glb: asked for 16.4, its turn 32.1, read 32.8, packed 34.9, there 34.9 s
+      creature-coilet-C0kz-u_f.glb: asked for 17.4, its turn 34.1, read 34.7, packed 35.4, there 35.9 s
+      mob-boar-CCdrdjtz.glb: asked for 18.3, its turn 34.9, read 35.9, packed 36.4, there 36.4 s
+    built after the world showed: vertex_far range 13.9-13.9, fragment_far range 13.9-13.9, far range 13.9-15.4, vertex_ShadowMaterial 14.0-14.0, fragment_ShadowMaterial 14.0-14.0, renderPipeline_ShadowMaterial_65 14.0-15.4, vertex_far range 14.0-14.0, fragment_far range 14.0-14.0, far range 14.0-15.4, vertex_crowd 15.4-15.4, fragment_crowd 15.4-15.4, crowd 15.4-16.4, vertex_crowd 15.4-15.4, fragment_crowd 15.4-15.4, crowd 15.4-16.4, fragment_Glow.across 1 16.4-16.4, Glow.across 1 16.4-17.5, fragment_Glow.down 1 16.4-16.4, Glow.down 1 16.4-17.5, vertex_ShadowMaterial 16.9-16.9, fragment_ShadowMaterial 16.9-16.9, renderPipeline_ShadowMaterial_65 16.9-18.1, vertex 17.1-17.1, fragment 17.1-17.1, renderPipeline_MeshBasicNodeMaterial_83 17.1-18.1, fragment_Glow.pick 17.5-17.5, Glow.pick 17.5-18.2, fragment_Glow.join 17.5-17.5, Glow.join 17.5-18.2, fragment_Glow.across 0 18.2-18.2, Glow.across 0 18.2-18.6, vertex_cover props 18.2-18.2, fragment_cover props 18.2-18.2, cover props 18.2-19.6, vertex 18.5-18.5, fragment 18.5-18.5, renderPipeline_MeshStandardNodeMaterial_170 18.5-19.6, vertex_grass 18.6-18.6, fragment_grass 18.6-18.6, grass 18.6-19.8, vertex_trees 19.6-19.6, fragment_trees 19.6-19.6, trees 19.6-20.8, vertex 19.8-19.8, fragment 19.8-19.8, renderPipeline_MeshStandardNodeMaterial_94 19.8-21.6, vertex_sward 19.8-19.8, fragment_sward 19.8-19.8, sward 19.8-20.6, vertex_later place 20.6-20.6, fragment_later place 20.6-20.6, later place 20.6-21.6, vertex 20.6-20.6, fragment 20.6-20.6, renderPipeline_MeshToonMaterial_174 20.6-21.3, vertex_ShadowMaterial 21.5-21.5, fragment_ShadowMaterial 21.5-21.5, renderPipeline_ShadowMaterial_65 21.5-22.2, vertex_embers 21.6-21.6, fragment_embers 21.6-21.6, embers 21.6-21.7, vertex_hearth flame 21.7-21.7, fragment_hearth flame 21.7-21.7, hearth flame 21.7-22.2, vertex_far plain 22.2-22.2, fragment_far plain 22.2-22.2, renderPipeline_far plain_160 22.2-22.7, vertex_light motes 22.2-22.2, fragment_light motes 22.2-22.2, light motes 22.2-22.8, vertex 22.8-22.8, fragment 22.8-22.8, MeshBasicNodeMaterial 22.8-23.1, vertex 23.1-23.1, fragment 23.1-23.1, MeshBasicNodeMaterial 23.1-23.5, vertex_later far land 23.3-23.3, fragment_later far land 23.3-23.3, renderPipeline_later far land_155 23.3-24.7, vertex 23.5-23.5, fragment 23.5-23.5, MeshBasicNodeMaterial 23.5-23.9, renderPipeline_birds_165 23.6-23.9, vertex 23.9-23.9, fragment 23.9-23.9, MeshBasicNodeMaterial 23.9-24.3, vertex_pod 24.3-24.3, fragment_pod 24.3-24.3, pod 24.3-25.1, vertex_tracks 25.1-25.1, fragment_tracks 25.1-25.1, renderPipeline_tracks_171 25.1-25.9, vertex_pod water 25.1-25.1, fragment_pod water 25.1-25.1, pod water 25.1-25.9, vertex 25.7-25.7, fragment 25.7-25.7, renderPipeline_MeshLambertMaterial_254 25.7-26.7, vertex_smoke 25.9-25.9, fragment_smoke 25.9-25.9, smoke 25.9-26.7, vertex_ShadowMaterial 25.9-25.9, fragment_ShadowMaterial 25.9-25.9, renderPipeline_ShadowMaterial_65 25.9-26.6, ShadowMaterial 26.7-26.9, vertex 26.9-26.9, fragment 26.9-26.9, renderPipeline_LineBasicMaterial_63 26.9-27.2, vertex 26.9-26.9, fragment 26.9-26.9, MeshStandardNodeMaterial 26.9-27.7, vertex 27.7-27.7, fragment 27.7-27.7, MeshBasicMaterial 27.7-28.4, vertex 27.9-27.9, fragment 27.9-27.9, renderPipeline_MeshBasicNodeMaterial_82 27.9-28.4, vertex_ShadowMaterial 28.4-28.4, fragment_ShadowMaterial 28.4-28.4, ShadowMaterial 28.4-28.9, vertex_ShadowMaterial 28.9-28.9, fragment_ShadowMaterial 28.9-28.9, ShadowMaterial 28.9-30.0, vertex_landmark lights 29.6-29.6, fragment_landmark lights 29.6-29.6, renderPipeline_landmark lights_179 29.6-30.0, vertex_spring plume 30.0-30.0, fragment_spring plume 30.0-30.0, spring plume 30.0-30.4, vertex 30.3-30.3, fragment 30.3-30.3, renderPipeline_MeshBasicMaterial_258 30.3-30.9, vertex_fight dust 30.4-30.4, fragment_fight dust 30.4-30.4, fight dust 30.4-31.1, vertex 30.8-30.8, fragment 30.8-30.8, renderPipeline_MeshBasicMaterial_263 30.8-31.1, vertex 31.1-31.1, fragment 31.1-31.1, MeshBasicNodeMaterial 31.1-31.6, vertex 31.6-31.6, fragment 31.6-31.6, MeshBasicNodeMaterial 31.6-32.1, vertex_spring cloud 31.7-31.7, fragment_spring cloud 31.7-31.7, renderPipeline_spring cloud_352 31.7-32.1, vertex 32.1-32.1, fragment 32.1-32.1, MeshBasicNodeMaterial 32.1-32.5, vertex_powers rings 32.2-32.2, fragment_powers rings 32.2-32.2, renderPipeline_powers rings_239 32.2-32.9, renderPipeline_MeshBasicMaterial_252 32.2-32.3, vertex 32.5-32.5, fragment 32.5-32.5, MeshBasicNodeMaterial 32.5-32.9, vertex_powers star 32.5-32.5, fragment_powers star 32.5-32.5, renderPipeline_powers star_241 32.5-33.0, vertex_far trees 32.9-32.9, fragment_far trees 32.9-32.9, far trees 32.9-34.0, renderPipeline_MeshBasicMaterial_251 32.9-33.0, vertex_powers flames 33.0-33.0, fragment_powers flames 33.0-33.0, renderPipeline_powers flames_238 33.0-33.7, vertex_powers stream 33.1-33.1, fragment_powers stream 33.1-33.1, renderPipeline_powers stream_245 33.1-34.0, vertex_powers motes 33.9-33.9, fragment_powers motes 33.9-33.9, renderPipeline_powers motes_237 33.9-34.5, vertex_powers beams 34.0-34.0, fragment_powers beams 34.0-34.0, renderPipeline_powers beams_240 34.0-34.5, ShadowMaterial 34.5-34.5, vertex_surface-rock 34.5-34.5, fragment_surface-rock 34.5-34.5, surface-rock 34.5-35.7, vertex_torrent 34.9-34.9, fragment_torrent 34.9-34.9, renderPipeline_torrent_161 34.9-36.0, vertex 35.7-35.7, fragment 35.7-35.7, MeshBasicMaterial 35.7-36.3, renderPipeline_MeshBasicMaterial_420 35.9-36.3, MeshBasicMaterial 36.3-36.4, fragment_ShadowMaterial 36.4-36.4, ShadowMaterial 36.4-36.5, vertex 36.5-36.5, fragment 36.5-36.5
+    the line carried 10.6 MB until the world showed, 23.5 MB in all
+        -3.0 to  -2.3 s   162 KB assets/meadow-wide-CRiXyaxY.avif
+        -3.0 to  -2.7 s    92 KB assets/index-C5bYvfzN.js
+        -3.0 to  -2.7 s    63 KB assets/react-DGYh2nEI.js
+        -3.0 to  -2.0 s   492 KB assets/rapier_wasm3d_bg-Dl0GQskJ.wasm
+        -3.0 to  -2.2 s   125 KB assets/GameScene-DAtj0PuO.js
+        -3.0 to  -2.4 s    61 KB assets/r3f-C9hoxr4A.js
+        -3.0 to  -2.3 s    97 KB assets/three--M184Vzx.js
+        -3.0 to  -2.2 s   180 KB assets/three.webgpu-DuCVJw5q.js
+        -1.6 to  -0.3 s  2201 KB assets/opening-wide.av1-Cdei_V2E.mp4
+        -1.4 to  -1.1 s   163 KB next-programs.bin
+        -1.3 to  -1.1 s    74 KB assets/paint.small-UJV1dvKw.avif
+        -1.3 to  -0.9 s   158 KB assets/light.small-DY5O21J3.avif
+        -0.2 to   0.5 s   139 KB assets/building-cabin-c3Qu93iA.glb
+        -0.2 to   0.6 s   163 KB assets/building-forge-CFMTbXTB.glb
+        -0.2 to   0.5 s   139 KB assets/building-house-CGnYWTCA.glb
+        -0.2 to   0.7 s   234 KB assets/building-lodge-Cq_x2exR.glb
+        -0.2 to   0.5 s   134 KB assets/building-props-BFyvXX87.glb
+        -0.1 to   0.4 s   108 KB assets/building-watchtower-C7-IwLod.glb
+        -0.0 to   2.3 s  1342 KB assets/hero-warden-CB1mOGtx.glb
+        -0.0 to   1.2 s   524 KB assets/hub-smith-ECM5NPLr.glb
+        -0.0 to   1.9 s   693 KB assets/hub-merchant-DxC3r7Iv.glb
+         1.1 to   2.0 s   294 KB assets/missions-Bw_E_MBz.js
+         5.6 to   6.1 s   563 KB assets/hub-guide-C-wZTG4K.glb
+         5.8 to   6.2 s   596 KB assets/hub-healer-DVnvIANi.glb
+         6.9 to   7.0 s    70 KB assets/panelBundle-zHdvIs0A.js
+        12.0 to  12.2 s    81 KB assets/mob-husk-lMXdLosE.bin
+        12.0 to  13.7 s   664 KB assets/mob-husk-Bd_pO8Pt.glb
+        12.0 to  13.2 s   384 KB assets/creature-spindyn-Csd6oTvK.glb
+        12.0 to  13.0 s   285 KB assets/creature-stormbell-3dVf1Ktn.glb
+        12.0 to  14.1 s  1092 KB assets/bank-CK0ch88Q.bin
+        12.1 to  13.7 s   626 KB music/day.mp3
+        12.1 to  14.2 s  1216 KB assets/fight-Cp2WHjCR.bin
+        12.3 to  13.0 s   182 KB assets/isleback-body-DlSkgaIg.bin
+        12.3 to  12.9 s   139 KB assets/building-cabin-c3Qu93iA.glb
+        15.8 to  16.1 s    64 KB assets/hero-life-BkjYiZOn.bin
+        16.0 to  16.6 s   538 KB assets/mob-settler-b-BhI2xEwV.glb
+        16.0 to  16.7 s   603 KB assets/mob-spider-C9Yt9zqt.glb
+        16.4 to  16.9 s   607 KB assets/creature-pyrehorn-DmJ2VHe6.glb
+        16.9 to  17.5 s    70 KB assets/landmark-circle-DvwIzeW5.glb
+        16.9 to  17.7 s   125 KB assets/landmark-loft-DaSy9iDT.glb
+        16.9 to  17.5 s    90 KB assets/landmark-guardian-lZbd7Y_T.glb
+        16.9 to  17.5 s    74 KB assets/landmark-spire-BwnE-vgK.glb
+        16.9 to  17.5 s    81 KB assets/landmark-bridge-DXxmC2Ws.glb
+        16.9 to  17.5 s    65 KB assets/landmark-eldertree-Du_9II4d.glb
+        16.9 to  17.6 s   110 KB assets/landmark-temple-Cfc6gSxE.glb
+        16.9 to  17.5 s    85 KB assets/landmark-beacon-BhGSK548.glb
+        16.9 to  17.7 s   123 KB assets/landmark-whale-XsY7RT06.glb
+        16.9 to  17.4 s    66 KB assets/landmark-shrine-CAvj9_na.glb
+        16.9 to  17.4 s    60 KB assets/landmark-king-Bzzc_Mbe.glb
+        16.9 to  17.7 s   159 KB assets/landmark-lair-DWsQ-E8_.glb
+        17.4 to  17.9 s   365 KB assets/creature-coilet-C0kz-u_f.glb
+        18.3 to  18.7 s   543 KB assets/mob-boar-CCdrdjtz.glb
+        18.7 to  19.0 s   162 KB assets/sword-stone-Bz0R_wq-.glb
+        18.7 to  19.1 s   288 KB assets/crate-gMOYXXAq.glb
+        20.8 to  21.2 s   571 KB assets/drops-BzDAk3SM.glb
+        22.7 to  22.9 s    67 KB assets/landmark-head-DZgDwUlf.glb
+        23.3 to  23.8 s   497 KB music/fight.ogg
+        27.7 to  27.9 s    66 KB assets/landmark-spirit-DPS6WWB2.glb
+        31.5 to  32.2 s   644 KB assets/mob-ox-DNXcbxC4.glb
+        31.7 to  31.9 s    96 KB assets/cracks-CPlVChxB.webp
+        32.2 to  32.4 s    71 KB assets/mob-bonepicker-D0uft63W.bin
+        32.3 to  32.9 s   768 KB assets/mob-bonepicker-CYusgaKA.glb
+        34.5 to  34.7 s   263 KB assets/creature-nimbell-Ci-pWk-g.glb
+    still: 669 at -3.0, 1733 at -2.0, 1168 at 0.2, 2617 at 1.4, 354 at 4.4, 341 at 4.7, 1095 at 5.1, 282 at 6.2, 524 at 6.4, 304 at 7.0, 546 at 8.4, 272 at 9.0, 292 at 9.7, 306 at 10.1, 320 at 10.9, 936 at 11.2, 532 at 12.2, 672 at 12.7, 452 at 13.4, 703 at 13.9, 544 at 14.6, 408 at 16.5, 327 at 17.2, 297 at 19.0, 349 at 24.4, 262 at 25.2, 303 at 25.6
+    still to win: start 3138 to 3000 ms, film 5491 to 500 ms, own 16658 to 10500 ms, stop 2617 to 500 ms, lost 19245 to 3000 ms, people 20775 to 6000 ms
+::error title=A first visit, Start pressed at once::the opening was on the screen, after the press, in 5491 ms at best, and 3700 is as long as it may
+::error title=A first visit, Start pressed at once::the player's own part began, after the press, in 16658 ms at best, and 16500 is as long as it may
+::error title=A first visit, Start pressed at once::the picture stood still, in all, for 19245 ms at best, and 17000 is as long as it may
+::error title=A first visit, Start pressed at once::the first body came, after the press, in 20775 ms at best, and 20000 is as long as it may
+the programs this Mac has built: 4 stores emptied
+the page before the game took 8.6 s to paint
+Start pressed after ten seconds: it could be pressed after 2654 ms, the world showed 4676 ms after the press, the film began after 1585 and their own cut after 12868; the picture stood still for 3384 ms at the longest and 25328 ms in all; drawn by WebGPU
+    3384 ms 5.4 s after Start; 1971 ms 2.6 s after Start; 1152 ms on the title; 1004 ms on the title; 942 ms on the title
+    the card answers -11.3 s, the canvas -11.2 s, its device is open -10.0 s, the land stands -8.0 s, the world is drawn -1.2 s, the recording rolls 1.6 s, the curtain 2.5 s, their own cut begins 12.9 s
+    Shader: 67 before the world shows (8 ms added up, -10.0 to 4.7 s), 109 after; RenderAsync: 44 before the world shows (96660 ms added up, -10.0 to 9.3 s), 57 after; ComputeAsync: 6 before the world shows (24022 ms added up, -10.0 to 9.3 s), 6 after; Render: 3 before the world shows (0 ms added up, -8.1 to -7.0 s), 0 after
+    the slowest: trees 6813 ms at 2.5, sward 4667 ms at 4.7, RenderAsync 4656 ms at 4.7, RenderAsync 4655 ms at 4.7, RenderAsync 4655 ms at 4.7, RenderAsync 4655 ms at 4.7, RenderAsync 4647 ms at 4.7, ComputeAsync 4647 ms at 4.7, ComputeAsync 4647 ms at 4.7, ComputeAsync 4647 ms at 4.7, grass 4009 ms at 0.6, pack a picture 3407 ms at -10.0
+    81 programs asked for as the page opened, 35 taken up by the game
+    the first program asked for at -10.0 s; the glow -1.2 to 0.6 s, the crowd -2.0 to -0.0 s, the held block 21.7 to 24.8 s
+    built while the card waited: renderPipeline_TAAU.seed_40 at -8.1, mipmap-rgba8unorm-2d-array at -7.0, mipmap-rgba8unorm-srgb-2d-array at -7.0
+    the recording rolled at 1.6 s, their own cut began at 12.9, 420 of its 588 pictures shown by 9.8 s of it: the houses are set out at -2.3, the houses are built at 1.4, the film has the land at 12.1, the film has the hero at 12.1
+    22 bodies in the picture, at 13.5, 14.2, 17.9, 20.9, 21.9, 23.2, 23.2, 23.7, 27.1, 28.1, 28.7, 28.7, 30.2, 30.2, 30.2, 30.3, 31.2, 32.5, 32.5, 32.5, 33.5, 33.5 s
+      hero-warden-CB1mOGtx.glb: asked for -11.0, its turn -6.6, read -4.3, packed -1.5, there -1.3 s
+      hub-merchant-DxC3r7Iv.glb: asked for -4.7, its turn 5.0, read 5.4, packed 9.4, there 13.3 s
+      hub-smith-ECM5NPLr.glb: asked for -4.7, its turn 5.0, read 5.6, packed 9.4, there 13.7 s
+      hub-guide-C-wZTG4K.glb: asked for -4.7, its turn 13.3, read 15.2, packed 16.7, there 17.4 s
+      hub-healer-DVnvIANi.glb: asked for -4.7, its turn 13.7, read 15.8, packed 20.2, there 20.7 s
+      mob-settler-b-BhI2xEwV.glb: asked for -4.7, its turn 17.4, read 19.5, packed 21.6, there 21.8 s
+      mob-ox-DNXcbxC4.glb: asked for -4.6, its turn 20.7, read 21.6, packed 22.9, there 23.1 s
+      mob-settler-a-CGAOYnBU.glb: asked for -4.5, its turn 21.8, read 22.3, packed 23.4, there 23.4 s
+      mob-husk-Bd_pO8Pt.glb: asked for -1.3, its turn 23.4, read 24.7, packed 28.1, there 28.5 s
+      mob-bonepicker-CYusgaKA.glb: asked for -1.3, its turn 23.1, read 23.3, packed 26.1, there 27.1 s
+      mob-boar-CCdrdjtz.glb: asked for -0.0, its turn 28.5, read 29.0, packed 30.0, there 30.0 s
+      creature-coilet-C0kz-u_f.glb: asked for -0.0, its turn 27.1, read 28.0, packed 29.5, there 30.0 s
+      mob-emberhusk-p-moLoVB.glb: asked for 0.6, its turn 30.0, read 30.7, packed 31.9, there 31.9 s
+      creature-stormbell-3dVf1Ktn.glb: asked for 0.6, its turn 30.0, read 30.9, packed 31.9, there 32.1 s
+      sword-stone-Bz0R_wq-.glb: asked for 4.7, its turn 31.9, read 32.2, packed 32.8, there 33.0 s
+    built after the world showed: vertex_later place 9.3-9.3, fragment_later place 9.3-9.3, later place 9.3-11.2, ? 10.0-10.0, ? 10.0-10.0, ? 10.0-11.2, ? 10.0-10.0, ? 10.0-11.2, ? 10.0-10.0, ? 10.0-11.2, ? 10.0-10.0, ? 10.0-11.3, ? 10.0-11.2, ? 10.0-11.3, ? 10.0-11.3, vertex_embers 11.2-11.2, fragment_embers 11.2-11.2, embers 11.2-12.6, ? 11.4-11.4, ? 11.4-12.9, ? 11.4-11.4, ? 11.4-12.9, ? 11.4-11.4, ? 11.4-12.9, vertex 12.6-12.6, fragment 12.6-12.6, renderPipeline_MeshBasicNodeMaterial_83 12.6-12.9, vertex_hearth flame 12.6-12.6, fragment_hearth flame 12.6-12.6, hearth flame 12.6-12.9, vertex_light motes 12.9-12.9, fragment_light motes 12.9-12.9, light motes 12.9-13.6, vertex 13.6-13.6, fragment 13.6-13.6, MeshBasicNodeMaterial 13.6-14.6, vertex_ShadowMaterial 14.2-14.2, fragment_ShadowMaterial 14.2-14.2, renderPipeline_ShadowMaterial_65 14.2-15.3, vertex_ShadowMaterial 14.6-14.6, fragment_ShadowMaterial 14.6-14.6, renderPipeline_ShadowMaterial_65 14.6-15.3, vertex 14.6-14.6, fragment 14.6-14.6, MeshBasicNodeMaterial 14.6-15.3, vertex 15.3-15.3, fragment 15.3-15.3, MeshBasicNodeMaterial 15.3-15.9, vertex 15.9-15.9, fragment 15.9-15.9, MeshBasicNodeMaterial 15.9-16.7, vertex_pod 16.7-16.7, fragment_pod 16.7-16.7, pod 16.7-17.6, vertex_later far land 16.8-16.8, fragment_later far land 16.8-16.8, renderPipeline_later far land_94 16.8-19.1, vertex_pod water 17.6-17.6, fragment_pod water 17.6-17.6, pod water 17.6-19.0, vertex_smoke 19.1-19.1, fragment_smoke 19.1-19.1, smoke 19.1-19.4, vertex 19.4-19.4, fragment 19.4-19.4, renderPipeline_MeshStandardNodeMaterial_115 19.4-20.5, vertex 19.4-19.4, fragment 19.4-19.4, MeshStandardNodeMaterial 19.4-20.5, vertex 20.5-20.5, fragment 20.5-20.5, MeshBasicMaterial 20.5-21.0, vertex 20.6-20.7, fragment 20.7-20.7, renderPipeline_MeshStandardNodeMaterial_107 20.7-21.6, vertex_ShadowMaterial 21.0-21.0, fragment_ShadowMaterial 21.1-21.1, ShadowMaterial 21.1-21.6, vertex_ShadowMaterial 21.6-21.6, fragment_ShadowMaterial 21.6-21.6, ShadowMaterial 21.6-22.6, vertex_surface-rock 21.7-21.7, fragment_surface-rock 21.7-21.7, renderPipeline_surface-rock_250 21.7-22.6, vertex_landmark lights 22.6-22.6, fragment_landmark lights 22.6-22.6, landmark lights 22.6-22.9, vertex_spring plume 22.9-22.9, fragment_spring plume 22.9-22.9, spring plume 22.9-23.8, vertex_tracks 23.8-23.8, fragment_tracks 23.8-23.8, tracks 23.8-24.7, vertex_surface-rock 23.8-23.8, fragment_surface-rock 23.8-23.8, renderPipeline_surface-rock_371 23.8-24.8, vertex_fight dust 24.7-24.7, fragment_fight dust 24.7-24.7, fight dust 24.7-25.4, vertex_rift plates 25.2-25.2, fragment_rift plates 25.2-25.2, renderPipeline_rift plates_360 25.2-26.2, vertex_far plain 25.4-25.4, fragment_far plain 25.4-25.4, far plain 25.4-26.2, birds 26.2-26.4, vertex 26.3-26.3, fragment 26.3-26.3, renderPipeline_MeshStandardMaterial_363 26.3-27.1, vertex 26.4-26.4, fragment 26.4-26.4, MeshBasicNodeMaterial 26.4-26.8, vertex 26.8-26.8, fragment 26.8-26.8, MeshBasicNodeMaterial 26.8-27.2, vertex 27.2-27.2, fragment 27.2-27.2, MeshBasicNodeMaterial 27.2-27.8, vertex 27.8-27.8, fragment 27.8-27.8, MeshBasicNodeMaterial 27.8-28.1, vertex_far trees 28.1-28.1, fragment_far trees 28.1-28.1, far trees 28.1-29.7, vertex_torrent 29.3-29.3, fragment_torrent 29.3-29.3, renderPipeline_torrent_100 29.3-30.2, vertex_powers rings 29.7-29.7, fragment_powers rings 29.7-29.7, powers rings 29.7-30.3, vertex 30.1-30.1, fragment 30.1-30.1, renderPipeline_MeshLambertMaterial_263 30.1-30.9, vertex_powers star 30.3-30.3, fragment_powers star 30.3-30.3, powers star 30.3-30.7, vertex_powers flames 30.7-30.7, fragment_powers flames 30.7-30.7, powers flames 30.7-31.1, vertex_powers stream 31.1-31.1, fragment_powers stream 31.1-31.1, powers stream 31.1-31.9, vertex 31.2-31.2, fragment 31.2-31.2, renderPipeline_LineBasicMaterial_63 31.2-32.1, vertex 31.3-31.3, fragment 31.3-31.3, renderPipeline_MeshBasicNodeMaterial_82 31.3-32.1, vertex_powers motes 31.9-31.9, fragment_powers motes 31.9-31.9, powers motes 31.9-32.5, vertex 32.2-32.2, fragment 32.2-32.2, renderPipeline_MeshBasicMaterial_369 32.2-32.5, vertex 32.3-32.3, fragment 32.3-32.3, renderPipeline_MeshBasicMaterial_248 32.3-33.0, vertex_powers beams 32.5-32.5, fragment_powers beams 32.5-32.5, powers beams 32.5-33.0, renderPipeline_MeshBasicMaterial_249 32.6-32.9, fragment_ShadowMaterial 33.0-33.0, ShadowMaterial 33.0-33.3, vertex_paint 33.3-33.3, fragment_paint 33.3-33.3, vertex 33.3-33.3, fragment 33.3-33.3, vertex 33.4-33.4, fragment 33.4-33.4
+    the line carried 18.8 MB until the world showed, 26.2 MB in all
+       -12.7 to -12.0 s   162 KB assets/meadow-wide-CRiXyaxY.avif
+       -12.7 to -12.1 s    92 KB assets/index-C5bYvfzN.js
+       -12.7 to -12.3 s    63 KB assets/react-DGYh2nEI.js
+       -12.7 to -11.5 s   492 KB assets/rapier_wasm3d_bg-Dl0GQskJ.wasm
+       -12.7 to -11.8 s   125 KB assets/GameScene-DAtj0PuO.js
+       -12.7 to -12.0 s    61 KB assets/r3f-C9hoxr4A.js
+       -12.7 to -11.9 s    97 KB assets/three--M184Vzx.js
+       -12.7 to -11.8 s   180 KB assets/three.webgpu-DuCVJw5q.js
+       -11.8 to  -8.2 s  2201 KB assets/opening-wide.av1-Cdei_V2E.mp4
+       -11.3 to -10.8 s    74 KB assets/paint.small-UJV1dvKw.avif
+       -11.3 to -10.5 s   158 KB assets/light.small-DY5O21J3.avif
+       -11.2 to -10.5 s   139 KB assets/building-cabin-c3Qu93iA.glb
+       -11.2 to -10.5 s   163 KB assets/building-forge-CFMTbXTB.glb
+       -11.2 to -10.5 s   139 KB assets/building-house-CGnYWTCA.glb
+       -11.2 to -10.3 s   234 KB assets/building-lodge-Cq_x2exR.glb
+       -11.2 to -10.6 s   134 KB assets/building-props-BFyvXX87.glb
+       -11.2 to -10.7 s   108 KB assets/building-watchtower-C7-IwLod.glb
+       -11.1 to  -8.1 s  1342 KB assets/hero-warden-CB1mOGtx.glb
+       -10.3 to  -8.6 s   524 KB assets/hub-smith-ECM5NPLr.glb
+       -10.3 to  -8.3 s   693 KB assets/hub-merchant-DxC3r7Iv.glb
+       -10.3 to  -8.5 s   626 KB music/day.mp3
+       -10.0 to  -9.3 s   163 KB next-programs.bin
+        -9.2 to  -8.3 s   294 KB assets/missions-Bw_E_MBz.js
+        -6.6 to  -5.4 s   563 KB assets/hub-guide-C-wZTG4K.glb
+        -6.6 to  -5.4 s   596 KB assets/hub-healer-DVnvIANi.glb
+        -4.6 to  -3.9 s   538 KB assets/mob-settler-b-BhI2xEwV.glb
+        -4.6 to  -3.8 s   644 KB assets/mob-ox-DNXcbxC4.glb
+        -4.5 to  -3.9 s   485 KB assets/mob-settler-a-CGAOYnBU.glb
+        -3.4 to  -3.2 s    81 KB assets/mob-husk-lMXdLosE.bin
+        -3.4 to  -3.2 s    71 KB assets/mob-bonepicker-D0uft63W.bin
+        -3.3 to  -3.2 s    70 KB assets/panelBundle-zHdvIs0A.js
+        -2.5 to  -2.2 s    70 KB assets/landmark-circle-DvwIzeW5.glb
+        -2.5 to  -2.0 s   125 KB assets/landmark-loft-DaSy9iDT.glb
+        -2.5 to  -2.0 s    90 KB assets/landmark-guardian-lZbd7Y_T.glb
+        -2.5 to  -2.1 s    74 KB assets/landmark-spire-BwnE-vgK.glb
+        -2.5 to  -2.0 s    81 KB assets/landmark-bridge-DXxmC2Ws.glb
+        -2.5 to  -2.1 s    65 KB assets/landmark-eldertree-Du_9II4d.glb
+        -2.5 to  -2.0 s   110 KB assets/landmark-temple-Cfc6gSxE.glb
+        -2.5 to  -2.0 s    85 KB assets/landmark-beacon-BhGSK548.glb
+        -2.5 to  -2.0 s   123 KB assets/landmark-whale-XsY7RT06.glb
+        -2.5 to  -2.0 s    66 KB assets/landmark-shrine-CAvj9_na.glb
+        -2.5 to  -2.1 s    60 KB assets/landmark-king-Bzzc_Mbe.glb
+        -2.5 to  -1.9 s   159 KB assets/landmark-lair-DWsQ-E8_.glb
+        -1.3 to  -0.5 s   664 KB assets/mob-husk-Bd_pO8Pt.glb
+        -1.3 to  -0.6 s   768 KB assets/mob-bonepicker-CYusgaKA.glb
+        -1.2 to  -1.0 s    64 KB assets/hero-life-BkjYiZOn.bin
+        -0.2 to   0.2 s   182 KB assets/isleback-body-DlSkgaIg.bin
+        -0.2 to   0.2 s   139 KB assets/building-cabin-c3Qu93iA.glb
+        -0.0 to   0.5 s   543 KB assets/mob-boar-CCdrdjtz.glb
+        -0.0 to   0.4 s   365 KB assets/creature-coilet-C0kz-u_f.glb
+         0.6 to   1.3 s   737 KB assets/mob-emberhusk-p-moLoVB.glb
+         0.6 to   1.1 s   285 KB assets/creature-stormbell-3dVf1Ktn.glb
+         0.7 to   0.9 s   149 KB assets/tufts-wlCUyGHE.bin
+         4.7 to   5.0 s   162 KB assets/sword-stone-Bz0R_wq-.glb
+         4.7 to   5.7 s  1092 KB assets/bank-CK0ch88Q.bin
+         4.7 to   5.8 s  1216 KB assets/fight-Cp2WHjCR.bin
+         5.9 to   6.6 s   649 KB music/night.ogg
+         5.9 to   6.5 s   497 KB music/fight.ogg
+         9.1 to   9.6 s   288 KB assets/crate-gMOYXXAq.glb
+         9.1 to   9.7 s   607 KB assets/creature-pyrehorn-DmJ2VHe6.glb
+        11.4 to  12.1 s   571 KB assets/drops-BzDAk3SM.glb
+        13.9 to  14.5 s   570 KB music/temple.ogg
+        13.9 to  14.4 s   387 KB music/boss.ogg
+        19.0 to  19.2 s    67 KB assets/landmark-head-DZgDwUlf.glb
+        21.6 to  21.7 s    96 KB assets/cracks-CPlVChxB.webp
+        23.9 to  24.1 s    66 KB assets/landmark-spirit-DPS6WWB2.glb
+        26.2 to  26.6 s   608 KB music/pirate.ogg
+        31.2 to  31.6 s   263 KB assets/creature-nimbell-Ci-pWk-g.glb
+    still: 373 at -12.7, 313 at -11.7, 1052 at -11.4, 383 at -10.4, 942 at -9.9, 1152 at -9.0, 315 at -7.8, 472 at -7.5, 854 at -6.2, 365 at -5.4, 326 at -2.1, 1004 at -1.2, 258 at 0.0, 296 at 0.3, 252 at 0.6, 287 at 0.8, 748 at 1.4, 525 at 2.1, 1971 at 2.6, 401 at 4.8, 3384 at 5.4, 283 at 9.3, 317 at 9.8, 259 at 10.1, 407 at 10.4, 276 at 10.8, 754 at 11.4, 351 at 12.2, 556 at 13.5, 417 at 14.0, 511 at 15.7, 306 at 16.9, 318 at 17.4, 729 at 17.7, 282 at 18.4, 391 at 18.7
+    still to win: film 1585 to 500 ms, own 12868 to 10500 ms, stop 3384 to 500 ms, lost 25328 to 3000 ms, people 13523 to 6000 ms
+the programs this Mac has built: 4 stores emptied
+the page before the game took 7.3 s to paint
+Start pressed after ten seconds, once more: it could be pressed after 2669 ms, the world showed 8217 ms after the press, the film began after 2000 and their own cut after 12498; the picture stood still for 4774 ms at the longest and 26741 ms in all; drawn by WebGPU
+    4774 ms 3.2 s after Start; 1149 ms on the title; 1086 ms on the title; 860 ms 1.9 s after Start; 719 ms 24.6 s after Start
+    the card answers -12.3 s, its device is open -11.2 s, the canvas -11.1 s, the land stands -8.0 s, the world is drawn -4.2 s, the recording rolls 2.0 s, the curtain 2.5 s, their own cut begins 12.5 s
+    Shader: 74 before the world shows (9 ms added up, -11.2 to 3.1 s), 90 after; RenderAsync: 49 before the world shows (108481 ms added up, -11.2 to 8.4 s), 45 after; ComputeAsync: 9 before the world shows (34196 ms added up, -11.2 to 8.4 s), 3 after; Render: 1 before the world shows (0 ms added up, -8.1 to -8.1 s), 0 after
+    the slowest: trees 5944 ms at 2.5, sward 5392 ms at 3.1, RenderAsync 5344 ms at 3.1, RenderAsync 5343 ms at 3.1, RenderAsync 5342 ms at 3.1, RenderAsync 5342 ms at 3.1, ComputeAsync 5342 ms at 3.1, ComputeAsync 5342 ms at 3.1, ComputeAsync 5342 ms at 3.1, halve a picture 5166 ms at -11.2, pack a picture 4979 ms at -11.2, taau tiles 4139 ms at -11.2
+    72 programs asked for as the page opened, 22 taken up by the game
+    the first program asked for at -11.2 s; the glow -4.1 to -2.7 s, the crowd -1.1 to 1.4 s, the held block 22.0 to 26.6 s
+    built while the card waited: renderPipeline_TAAU.seed_40 at -8.1
+    the recording rolled at 2.0 s, their own cut began at 12.5, 372 of its 588 pictures shown by 9.8 s of it: the houses are set out at -6.1, the houses are built at -4.6, the film has the land at 12.4, the film has the hero at 12.4
+    17 bodies in the picture, at 11.7, 12.8, 13.2, 16.0, 19.3, 22.1, 22.1, 22.9, 22.9, 22.9, 22.9, 22.9, 22.9, 24.3, 24.3, 27.4, 30.3 s
+      hero-warden-CB1mOGtx.glb: asked for -10.0, its turn -7.0, read -5.4, packed -3.1, there -3.0 s
+      hub-merchant-DxC3r7Iv.glb: asked for -6.0, its turn 3.8, read 4.4, packed 8.5, there 11.4 s
+      hub-smith-ECM5NPLr.glb: asked for -6.0, its turn 3.8, read 4.6, packed 12.1, there 12.1 s
+      hub-guide-C-wZTG4K.glb: asked for -6.0, its turn 11.4, read 11.5, packed 12.1, there 13.1 s
+      hub-healer-DVnvIANi.glb: asked for -6.0, its turn 12.1, read 13.9, packed 15.8, there 15.8 s
+      mob-bonepicker-CYusgaKA.glb: asked for -2.7, its turn 15.8, read 16.8, packed 21.6, there 22.0 s
+      mob-settler-a-CGAOYnBU.glb: asked for -2.7, its turn 13.1, read 14.3, packed 17.8, there 18.6 s
+      mob-boar-CCdrdjtz.glb: asked for -2.1, its turn 18.6, read 20.9, packed 22.7, there 22.7 s
+      mob-husk-Bd_pO8Pt.glb: asked for -0.1, its turn 22.0, read 22.6, packed 23.8, there 24.1 s
+      creature-nimbell-Ci-pWk-g.glb: asked for 1.2, its turn 22.7, read 23.1, packed 24.6, there 26.7 s
+      mob-skitterling-DOHEfy4m.glb: asked for 1.2, its turn 24.1, read 24.4, packed 29.8, there 30.2 s
+      sword-stone-Bz0R_wq-.glb: asked for 2.5, its turn 26.7, read 28.9, packed 30.6, there 30.6 s
+      creature-pyrehorn-DmJ2VHe6.glb: asked for 2.6, its turn 30.2, read 30.6, packed 31.9, there 32.1 s
+    built after the world showed: vertex_later place 8.4-8.4, fragment_later place 8.4-8.4, later place 8.4-11.1, ? 8.9-8.9, ? 8.9-10.3, ? 8.9-8.9, ? 8.9-10.3, ? 8.9-8.9, ? 8.9-10.3, vertex_embers 11.1-11.1, fragment_embers 11.1-11.1, embers 11.1-12.0, vertex_hearth flame 12.1-12.1, fragment_hearth flame 12.1-12.1, hearth flame 12.1-12.4, vertex_ShadowMaterial 12.3-12.3, fragment_ShadowMaterial 12.3-12.3, renderPipeline_ShadowMaterial_87 12.3-13.4, vertex_light motes 12.4-12.4, fragment_light motes 12.4-12.4, light motes 12.4-13.4, vertex_ShadowMaterial 12.8-12.8, fragment_ShadowMaterial 12.8-12.8, renderPipeline_ShadowMaterial_87 12.8-13.5, vertex 13.4-13.4, fragment 13.4-13.4, MeshBasicNodeMaterial 13.4-13.9, vertex_ShadowMaterial 13.7-13.7, fragment_ShadowMaterial 13.7-13.7, renderPipeline_ShadowMaterial_87 13.7-14.1, vertex 13.9-13.9, fragment 13.9-13.9, MeshBasicNodeMaterial 13.9-14.5, vertex 14.4-14.4, fragment 14.4-14.4, renderPipeline_MeshStandardMaterial_330 14.4-16.0, vertex 14.5-14.5, fragment 14.5-14.5, MeshBasicNodeMaterial 14.5-15.1, vertex 15.1-15.1, fragment 15.1-15.1, renderPipeline_MeshStandardMaterial_330 15.1-16.0, vertex 15.1-15.1, fragment 15.1-15.1, MeshBasicNodeMaterial 15.1-15.8, vertex_pod 15.8-15.8, fragment_pod 15.8-15.8, pod 15.8-16.9, vertex 16.2-16.2, fragment 16.2-16.2, renderPipeline_MeshBasicNodeMaterial_82 16.2-16.9, vertex_pod water 16.9-16.9, fragment_pod water 16.9-16.9, pod water 16.9-17.9, vertex_smoke 17.9-17.9, fragment_smoke 17.9-17.9, smoke 17.9-18.6, vertex 18.6-18.6, fragment 18.6-18.6, MeshStandardNodeMaterial 18.6-19.5, vertex_later far land 18.7-18.7, fragment_later far land 18.7-18.7, renderPipeline_later far land_93 18.7-20.6, vertex 19.5-19.5, fragment 19.5-19.5, MeshBasicMaterial 19.5-20.3, vertex_ShadowMaterial 20.3-20.3, fragment_ShadowMaterial 20.3-20.3, ShadowMaterial 20.3-20.8, vertex_ShadowMaterial 20.8-20.8, fragment_ShadowMaterial 20.8-20.8, ShadowMaterial 20.8-22.0, vertex 21.4-21.4, fragment 21.4-21.4, renderPipeline_MeshStandardNodeMaterial_106 21.4-22.0, vertex_landmark lights 22.0-22.0, fragment_landmark lights 22.0-22.0, landmark lights 22.0-22.3, vertex_surface-rock 22.0-22.0, fragment_surface-rock 22.0-22.0, renderPipeline_surface-rock_246 22.0-23.0, vertex_spring plume 22.3-22.3, fragment_spring plume 22.3-22.3, spring plume 22.3-22.7, vertex_tracks 22.7-22.7, fragment_tracks 22.7-22.7, tracks 22.7-24.5, vertex_surface-rock 24.5-24.5, fragment_surface-rock 24.5-24.5, renderPipeline_surface-rock_398 24.5-26.6, vertex_fight dust 24.5-24.5, fragment_fight dust 24.5-24.5, fight dust 24.5-25.4, vertex_far plain 25.4-25.4, fragment_far plain 25.4-25.4, far plain 25.4-26.8, birds 26.8-27.1, vertex 27.1-27.1, fragment 27.1-27.1, MeshBasicNodeMaterial 27.1-27.8, vertex 27.8-27.8, fragment 27.8-27.8, MeshBasicNodeMaterial 27.8-28.5, vertex_ShadowMaterial 28.1-28.1, fragment_ShadowMaterial 28.1-28.1, renderPipeline_ShadowMaterial_87 28.1-28.7, vertex 28.5-28.5, fragment 28.5-28.5, MeshBasicNodeMaterial 28.5-29.2, vertex_rift plates 29.1-29.1, fragment_rift plates 29.1-29.1, renderPipeline_rift plates_387 29.1-30.1, fragment 29.2-29.2, MeshBasicNodeMaterial 29.2-29.4, vertex_far trees 29.4-29.4, fragment_far trees 29.4-29.4, far trees 29.4-30.7, vertex 30.6-30.6, fragment 30.6-30.6, renderPipeline_MeshStandardMaterial_390 30.6-31.5, vertex_powers rings 30.7-30.7, fragment_powers rings 30.7-30.7, powers rings 30.7-31.7, vertex_paint 30.8-30.8, fragment_paint 30.8-30.8, renderPipeline_paint_520 30.8-32.1, vertex 31.5-31.5, fragment 31.5-31.5, renderPipeline_MeshStandardMaterial_330 31.5-32.1, vertex_powers star 31.7-31.7, fragment_powers star 31.7-31.7, powers star 31.7-32.2, vertex_powers flames 32.2-32.2, fragment_powers flames 32.2-32.2, vertex 32.3-32.3, fragment 32.3-32.3
+    the line carried 20.9 MB until the world showed, 23.3 MB in all
+       -12.6 to -12.2 s   162 KB assets/meadow-wide-CRiXyaxY.avif
+       -12.6 to -12.3 s    92 KB assets/index-C5bYvfzN.js
+       -12.6 to -12.3 s    63 KB assets/react-DGYh2nEI.js
+       -12.6 to -11.4 s   492 KB assets/rapier_wasm3d_bg-Dl0GQskJ.wasm
+       -12.6 to -11.8 s   125 KB assets/GameScene-DAtj0PuO.js
+       -12.6 to -12.0 s    61 KB assets/r3f-C9hoxr4A.js
+       -12.6 to -11.9 s    97 KB assets/three--M184Vzx.js
+       -12.6 to -11.7 s   180 KB assets/three.webgpu-DuCVJw5q.js
+       -11.7 to  -8.1 s  2201 KB assets/opening-wide.av1-Cdei_V2E.mp4
+       -11.2 to -10.6 s   163 KB next-programs.bin
+       -11.1 to -10.6 s    74 KB assets/paint.small-UJV1dvKw.avif
+       -11.1 to -10.4 s   158 KB assets/light.small-DY5O21J3.avif
+       -11.1 to -10.3 s   139 KB assets/building-cabin-c3Qu93iA.glb
+       -11.1 to -10.3 s   163 KB assets/building-forge-CFMTbXTB.glb
+       -11.1 to -10.3 s   139 KB assets/building-house-CGnYWTCA.glb
+       -11.1 to -10.2 s   234 KB assets/building-lodge-Cq_x2exR.glb
+       -11.1 to -10.4 s   134 KB assets/building-props-BFyvXX87.glb
+       -11.1 to -10.4 s   108 KB assets/building-watchtower-C7-IwLod.glb
+       -11.0 to  -8.0 s  1342 KB assets/hero-warden-CB1mOGtx.glb
+       -10.2 to  -8.7 s   524 KB assets/hub-smith-ECM5NPLr.glb
+       -10.1 to  -8.1 s   693 KB assets/hub-merchant-DxC3r7Iv.glb
+       -10.1 to  -8.3 s   626 KB music/day.mp3
+        -9.3 to  -8.3 s   294 KB assets/missions-Bw_E_MBz.js
+        -7.3 to  -6.4 s   563 KB assets/hub-guide-C-wZTG4K.glb
+        -7.3 to  -6.4 s   596 KB assets/hub-healer-DVnvIANi.glb
+        -5.1 to  -4.9 s    71 KB assets/mob-bonepicker-D0uft63W.bin
+        -4.3 to  -3.8 s    70 KB assets/landmark-circle-DvwIzeW5.glb
+        -4.3 to  -3.7 s   125 KB assets/landmark-loft-DaSy9iDT.glb
+        -4.3 to  -3.7 s    90 KB assets/landmark-guardian-lZbd7Y_T.glb
+        -4.3 to  -3.8 s    74 KB assets/landmark-spire-BwnE-vgK.glb
+        -4.3 to  -3.7 s    81 KB assets/landmark-bridge-DXxmC2Ws.glb
+        -4.3 to  -3.8 s    65 KB assets/landmark-eldertree-Du_9II4d.glb
+        -4.3 to  -3.7 s   110 KB assets/landmark-temple-Cfc6gSxE.glb
+        -4.3 to  -3.7 s    85 KB assets/landmark-beacon-BhGSK548.glb
+        -4.3 to  -3.7 s   123 KB assets/landmark-whale-XsY7RT06.glb
+        -4.3 to  -3.8 s    66 KB assets/landmark-shrine-CAvj9_na.glb
+        -4.3 to  -3.8 s    60 KB assets/landmark-king-Bzzc_Mbe.glb
+        -4.3 to  -3.6 s   159 KB assets/landmark-lair-DWsQ-E8_.glb
+        -3.6 to  -3.2 s   182 KB assets/isleback-body-DlSkgaIg.bin
+        -3.5 to  -3.2 s   139 KB assets/building-cabin-c3Qu93iA.glb
+        -3.4 to  -3.2 s    70 KB assets/panelBundle-zHdvIs0A.js
+        -2.9 to  -2.7 s    81 KB assets/mob-husk-lMXdLosE.bin
+        -2.7 to  -1.9 s   768 KB assets/mob-bonepicker-CYusgaKA.glb
+        -2.7 to  -2.1 s   485 KB assets/mob-settler-a-CGAOYnBU.glb
+        -2.7 to  -2.5 s    64 KB assets/hero-life-BkjYiZOn.bin
+        -2.7 to  -2.3 s   149 KB assets/tufts-wlCUyGHE.bin
+        -2.1 to  -1.7 s   543 KB assets/mob-boar-CCdrdjtz.glb
+        -0.1 to   0.4 s   664 KB assets/mob-husk-Bd_pO8Pt.glb
+         1.2 to   1.6 s   263 KB assets/creature-nimbell-Ci-pWk-g.glb
+         1.2 to   1.6 s   390 KB assets/mob-skitterling-DOHEfy4m.glb
+         2.5 to   2.8 s   162 KB assets/sword-stone-Bz0R_wq-.glb
+         2.6 to   3.4 s   607 KB assets/creature-pyrehorn-DmJ2VHe6.glb
+         2.6 to   3.9 s  1092 KB assets/bank-CK0ch88Q.bin
+         2.7 to   3.9 s  1216 KB assets/fight-Cp2WHjCR.bin
+         4.0 to   4.3 s   107 KB assets/ship-color-Cof_qZmJ.webp
+         4.0 to   4.3 s    74 KB assets/ship-normal-B8kJVkd3.webp
+         4.0 to   4.8 s   401 KB assets/ship-Cacnc2Wh.glb
+         4.0 to   4.8 s   288 KB assets/crate-gMOYXXAq.glb
+         8.4 to   9.0 s   497 KB music/fight.ogg
+        10.3 to  11.0 s   571 KB assets/drops-BzDAk3SM.glb
+        19.4 to  19.6 s    67 KB assets/landmark-head-DZgDwUlf.glb
+        20.6 to  20.9 s    96 KB assets/cracks-CPlVChxB.webp
+        23.6 to  23.9 s    66 KB assets/landmark-spirit-DPS6WWB2.glb
+        31.3 to  31.8 s   603 KB assets/mob-spider-C9Yt9zqt.glb
+        32.1 to  32.5 s   384 KB assets/creature-spindyn-Csd6oTvK.glb
+    still: 569 at -12.6, 289 at -12.1, 1208 at -11.6, 1149 at -10.0, 1086 at -8.9, 321 at -7.8, 261 at -7.5, 294 at -7.2, 334 at -6.9, 449 at -6.2, 411 at -5.4, 402 at -4.2, 355 at -3.8, 364 at -3.5, 268 at -3.1, 480 at -2.6, 368 at -1.9, 645 at -1.1, 455 at -0.5, 309 at 0.0, 344 at 0.5, 380 at 0.8, 860 at 1.9, 475 at 2.7, 4774 at 3.2, 363 at 8.0, 454 at 8.3, 301 at 9.1, 334 at 9.4, 376 at 9.8, 348 at 10.3, 565 at 11.1, 270 at 11.8, 648 at 12.5, 496 at 14.4, 442 at 16.3, 386 at 16.8, 320 at 17.2, 293 at 17.5, 251 at 18.6, 338 at 18.9, 451 at 19.6, 326 at 20.1, 306 at 22.7
+    still to win: film 2000 to 500 ms, own 12498 to 10500 ms, stop 4774 to 500 ms, lost 26741 to 3000 ms, people 11708 to 6000 ms
+::error title=A first visit, Start pressed after ten seconds::the picture stood still for 3384 ms at best, and 3200 is as long as it may
+::error title=A first visit, Start pressed after ten seconds::the picture stood still, in all, for 25328 ms at best, and 24800 is as long as it may
+the programs this Mac has built: 4 stores emptied
+the page before the game took 7.5 s to paint
+At medium with thick grass, Start pressed at once: the world showed 10569 ms after the press, the film began after 945 and their own cut after 12602; the picture stood still for 1309 ms at the longest and 15470 ms in all; at the end it was at med, drawn by WebGPU
+    1309 ms 3.1 s after Start; 910 ms 11.2 s after Start; 825 ms 10.0 s after Start; 801 ms on the title; 713 ms 2.1 s after Start
+    the card answers -0.1 s, the canvas 0.0 s, the recording rolls 0.9 s, its device is open 2.1 s, the land stands 2.9 s, the world is drawn 9.6 s, the curtain 9.6 s, their own cut begins 12.6 s
+    Shader: 22 before the world shows (11 ms added up, 3.6 to 10.3 s), 86 after; ComputeAsync: 3 before the world shows (4407 ms added up, 3.6 to 8.5 s), 0 after; Render: 3 before the world shows (0 ms added up, 3.6 to 5.3 s), 2 after; RenderAsync: 10 before the world shows (15587 ms added up, 4.1 to 12.6 s), 50 after
+    the slowest: renderPipeline_terrain_26 2793 ms at 5.3, renderPipeline_sky heaps_194 2355 ms at 10.2, renderPipeline_sky heaps_195 2264 ms at 10.3, renderPipeline_ShadowMaterial_69 2001 ms at 5.2, taau tiles 1754 ms at 3.6, halve a picture 1327 ms at 7.2, pack a picture 1327 ms at 7.2, renderPipeline_sky dome_20 1306 ms at 5.9, renderPipeline_TAAU.resolve_52 1246 ms at 4.1, renderPipeline_RenderPipeline_68 1100 ms at 4.2, renderPipeline_place_50 1087 ms at 8.3, renderPipeline_water (med)_22 1064 ms at 7.1
+    0 programs asked for as the page opened, 0 taken up by the game
+    the first program asked for at 3.6 s; the glow 31.8 to 33.8 s, the crowd 22.6 to 32.1 s, the held block Infinity to -Infinity s
+    built while the card waited: renderPipeline_TAAU.seed_53 at 3.6, mipmap-rgba8unorm-2d-array at 5.3, mipmap-rgba8unorm-srgb-2d-array at 5.3, renderPipeline_birds_196 at 21.4, renderPipeline_sky birds_197 at 21.9
+    the recording rolled at 0.9 s, their own cut began at 12.6, 219 of its 588 pictures shown by 9.8 s of it: the houses are set out at 8.0, the houses are built at 9.5, the film has the hero at 11.6
+    24 bodies in the picture, at 18.5, 19.2, 20.1, 20.7, 22.1, 22.1, 22.3, 22.3, 24.1, 26.1, 26.1, 26.9, 28.2, 28.2, 28.2, 29.5, 30.6, 30.6, 30.6, 31.8, 31.8, 32.9, 32.9, 32.9 s
+      hero-warden-CB1mOGtx.glb: asked for 0.6, its turn 5.0, read 7.8, packed 9.5, there 9.6 s
+      creature-nimbell-Ci-pWk-g.glb: asked for 11.6, its turn 20.0, read 20.6, packed 21.8, there 21.9 s
+      mob-spider-C9Yt9zqt.glb: asked for 11.6, its turn 26.9, read 27.0, packed 27.8, there 28.1 s
+      mob-emberhusk-p-moLoVB.glb: asked for 11.6, its turn 28.6, read 29.1, packed 30.3, there 30.6 s
+      mob-settler-a-CGAOYnBU.glb: asked for 11.6, its turn 23.8, read 25.0, packed 26.7, there 26.9 s
+      mob-husk-Bd_pO8Pt.glb: asked for 11.6, its turn 28.1, read 28.6, packed 29.7, there 30.4 s
+      mob-bonepicker-CYusgaKA.glb: asked for 11.6, its turn 30.4, read 30.8, packed 32.2, there 32.5 s
+      mob-boar-CCdrdjtz.glb: asked for 11.6, its turn 26.1, read 26.8, packed 27.2, there 27.3 s
+      mob-skitterling-DOHEfy4m.glb: asked for 11.6, its turn 22.2, read 23.0, packed 25.4, there 26.1 s
+      creature-coilet-C0kz-u_f.glb: asked for 11.6, its turn 20.6, read 21.1, packed 22.2, there 22.2 s
+      creature-spindyn-Csd6oTvK.glb: asked for 11.6, its turn 21.9, read 22.0, packed 23.3, there 23.8 s
+      hub-merchant-DxC3r7Iv.glb: asked for 11.6, its turn 12.6, read 13.9, packed 17.5, there 18.0 s
+      hub-smith-ECM5NPLr.glb: asked for 11.6, its turn 12.9, read 14.2, packed 18.4, there 19.0 s
+      hub-guide-C-wZTG4K.glb: asked for 11.6, its turn 18.0, read 19.0, packed 19.8, there 20.0 s
+      hub-healer-DVnvIANi.glb: asked for 11.6, its turn 19.0, read 19.6, packed 20.2, there 20.6 s
+      sword-stone-Bz0R_wq-.glb: asked for 13.8, its turn 27.3, read 27.3, packed 28.4, there 28.6 s
+      creature-pyrehorn-DmJ2VHe6.glb: asked for 15.5, its turn 30.6, read 31.2, packed 32.6, there 32.6 s
+    built after the world showed: vertex_ShadowMaterial 10.8-10.8, fragment_ShadowMaterial 10.8-10.8, renderPipeline_ShadowMaterial_69 10.8-12.6, vertex_ShadowMaterial 12.3-12.3, fragment_ShadowMaterial 12.3-12.3, renderPipeline_ShadowMaterial_69 12.3-13.3, fragment_sky clouds 13.1-13.1, renderPipeline_sky clouds_140 13.1-13.8, vertex 13.6-13.6, fragment 13.6-13.6, renderPipeline_MeshStandardNodeMaterial_154 13.6-14.3, vertex_grass 14.3-14.3, fragment_grass 14.3-14.3, renderPipeline_grass_198 14.3-15.5, vertex 15.2-15.2, fragment 15.2-15.2, renderPipeline_MeshStandardNodeMaterial_70 15.2-16.2, vertex 16.5-16.5, fragment 16.5-16.5, renderPipeline_MeshBasicNodeMaterial_138 16.5-16.7, vertex_far land 17.1-17.1, fragment_far land 17.1-17.1, renderPipeline_far land_156 17.1-19.1, vertex_hero 17.2-17.2, fragment_hero 17.2-17.2, renderPipeline_hero_188 17.2-18.6, vertex_ShadowMaterial 18.6-18.6, fragment_ShadowMaterial 18.6-18.6, renderPipeline_ShadowMaterial_69 18.6-19.1, vertex_later far land 19.8-19.8, fragment_later far land 19.9-19.9, renderPipeline_later far land_157 19.9-21.7, vertex_far plain 20.0-20.0, fragment_far plain 20.0-20.0, renderPipeline_far plain_162 20.0-20.7, vertex_embers 20.9-20.9, fragment_embers 20.9-20.9, renderPipeline_embers_107 20.9-21.1, vertex_birds 21.3-21.3, fragment_birds 21.3-21.3, renderPipeline_birds_196 21.3-21.7, renderPipeline_birds_196 21.4-21.4, vertex_sky birds 21.8-21.8, fragment_sky birds 21.8-21.8, renderPipeline_sky birds_197 21.8-22.3, renderPipeline_sky birds_197 21.9-21.9, vertex_ShadowMaterial 22.1-22.1, fragment_ShadowMaterial 22.1-22.1, renderPipeline_ShadowMaterial_69 22.1-23.2, vertex_crowd 22.6-22.6, fragment_crowd 22.6-22.6, renderPipeline_crowd_314 22.6-23.6, vertex 23.4-23.4, fragment 23.4-23.4, renderPipeline_MeshBasicMaterial_215 23.4-24.0, vertex_tracks 23.8-23.8, fragment_tracks 23.8-23.8, renderPipeline_tracks_155 23.8-24.7, vertex_pod 25.2-25.2, fragment_pod 25.2-25.2, renderPipeline_pod_30 25.2-26.1, vertex 25.3-25.3, fragment 25.3-25.3, renderPipeline_MeshLambertMaterial_171 25.3-26.1, vertex_pod water 26.1-26.1, fragment_pod water 26.1-26.1, renderPipeline_pod water_31 26.1-26.7, vertex 26.2-26.2, fragment 26.2-26.2, renderPipeline_MeshBasicNodeMaterial_128 26.2-26.7, renderPipeline_ShadowMaterial_69 26.8-26.9, vertex 26.8-26.8, fragment 26.8-26.8, renderPipeline_PointsMaterial_360 26.8-27.3, vertex 27.0-27.0, fragment 27.0-27.0, renderPipeline_MeshBasicNodeMaterial_129 27.0-27.4, vertex_torrent 27.4-27.4, fragment_torrent 27.4-27.4, renderPipeline_torrent_163 27.4-28.1, vertex 27.4-27.4, fragment 27.4-27.4, renderPipeline_MeshBasicNodeMaterial_131 27.4-27.9, vertex 28.0-28.0, fragment 28.0-28.0, renderPipeline_MeshBasicNodeMaterial_133 28.0-28.4, vertex 28.1-28.1, fragment 28.1-28.1, renderPipeline_MeshBasicNodeMaterial_137 28.1-28.4, vertex 28.4-28.4, fragment 28.4-28.4, renderPipeline_LineBasicMaterial_48 28.4-28.6, vertex_spring column 28.4-28.4, fragment_spring column 28.4-28.4, renderPipeline_spring column_327 28.4-28.7, vertex_paint 28.7-28.7, fragment_paint 28.7-28.7, renderPipeline_paint_419 28.7-29.2, vertex_landmark lights 28.7-28.7, fragment_landmark lights 28.7-28.7, renderPipeline_landmark lights_221 28.7-28.9, vertex_spring cloud 29.0-29.0, fragment_spring cloud 29.0-29.0, renderPipeline_spring cloud_326 29.0-29.2, vertex_spring plume 29.3-29.3, fragment_spring plume 29.3-29.3, renderPipeline_spring plume_328 29.3-29.5, vertex 29.3-29.3, fragment 29.3-29.3, renderPipeline_MeshBasicMaterial_175 29.3-29.5, vertex 29.6-29.6, fragment 29.6-29.6, renderPipeline_MeshBasicMaterial_180 29.6-30.0, vertex_fight dust 29.8-29.8, fragment_fight dust 29.8-29.8, renderPipeline_fight dust_152 29.8-30.2, vertex 30.1-30.1, fragment 30.1-30.1, renderPipeline_MeshBasicMaterial_169 30.1-30.6, vertex_crowd 31.0-31.0, fragment_crowd 31.0-31.0, renderPipeline_crowd_444 31.0-32.1, renderPipeline_MeshBasicMaterial_151 31.3-31.3, renderPipeline_MeshBasicMaterial_168 31.7-31.8, fragment_Glow.pick 31.8-31.8, renderPipeline_Glow.pick_56 31.8-32.2, fragment_Glow.across 0 32.2-32.2, renderPipeline_Glow.across 0_58 32.2-32.6, fragment_Glow.across 1 32.2-32.2, renderPipeline_Glow.across 1_60 32.2-32.6, fragment_Glow.down 1 32.7-32.7, renderPipeline_Glow.down 1_61 32.7-33.1, fragment_Glow.join 33.5-33.5, renderPipeline_Glow.join_57 33.5-33.8, fragment_RTT 34.0-34.0, fragment_RTT 34.0-34.0
+    the line carried 11.1 MB until the world showed, 24.0 MB in all
+        -1.8 to  -1.5 s   162 KB assets/meadow-wide-CRiXyaxY.avif
+        -1.8 to  -1.5 s    92 KB assets/index-C5bYvfzN.js
+        -1.8 to  -1.5 s    63 KB assets/react-DGYh2nEI.js
+        -1.8 to  -0.7 s   492 KB assets/rapier_wasm3d_bg-Dl0GQskJ.wasm
+        -1.8 to  -1.0 s   125 KB assets/GameScene-DAtj0PuO.js
+        -1.8 to  -1.0 s    61 KB assets/r3f-C9hoxr4A.js
+        -1.8 to  -1.0 s    97 KB assets/three--M184Vzx.js
+        -1.8 to  -0.9 s   180 KB assets/three.webgpu-DuCVJw5q.js
+        -0.1 to   3.8 s  2201 KB assets/opening-wide.av1-Cdei_V2E.mp4
+        -0.0 to   0.3 s    74 KB assets/paint.small-UJV1dvKw.avif
+        -0.0 to   0.6 s   158 KB assets/light.small-DY5O21J3.avif
+         0.0 to   0.7 s   139 KB assets/building-cabin-c3Qu93iA.glb
+         0.0 to   0.8 s   163 KB assets/building-forge-CFMTbXTB.glb
+         0.0 to   0.7 s   139 KB assets/building-house-CGnYWTCA.glb
+         0.0 to   0.9 s   234 KB assets/building-lodge-Cq_x2exR.glb
+         0.0 to   0.7 s   134 KB assets/building-props-BFyvXX87.glb
+         0.0 to   0.6 s   108 KB assets/building-watchtower-C7-IwLod.glb
+         0.1 to   3.2 s  1342 KB assets/hero-warden-CB1mOGtx.glb
+         0.6 to   1.9 s   524 KB assets/hub-smith-ECM5NPLr.glb
+         0.6 to   2.0 s   626 KB music/day.mp3
+         0.6 to   2.2 s   693 KB assets/hub-merchant-DxC3r7Iv.glb
+         2.0 to   3.3 s   563 KB assets/hub-guide-C-wZTG4K.glb
+         2.1 to   2.5 s   163 KB next-programs.bin
+         2.7 to   3.4 s   294 KB assets/missions-Bw_E_MBz.js
+         3.0 to   3.7 s   596 KB assets/hub-healer-DVnvIANi.glb
+         8.0 to   8.2 s    70 KB assets/panelBundle-zHdvIs0A.js
+        10.5 to  10.7 s    64 KB assets/hero-life-BkjYiZOn.bin
+        10.5 to  10.8 s   182 KB assets/isleback-body-DlSkgaIg.bin
+        10.5 to  10.8 s   139 KB assets/building-cabin-c3Qu93iA.glb
+        11.2 to  11.5 s    81 KB assets/mob-husk-lMXdLosE.bin
+        11.2 to  11.5 s    71 KB assets/mob-bonepicker-D0uft63W.bin
+        11.6 to  14.9 s  1092 KB assets/bank-CK0ch88Q.bin
+        11.6 to  13.0 s   263 KB assets/creature-nimbell-Ci-pWk-g.glb
+        11.6 to  14.3 s   603 KB assets/mob-spider-C9Yt9zqt.glb
+        11.6 to  14.6 s   737 KB assets/mob-emberhusk-p-moLoVB.glb
+        11.6 to  13.9 s   485 KB assets/mob-settler-a-CGAOYnBU.glb
+        11.6 to  14.5 s   664 KB assets/mob-husk-Bd_pO8Pt.glb
+        11.6 to  14.6 s   768 KB assets/mob-bonepicker-CYusgaKA.glb
+        11.6 to  14.1 s   543 KB assets/mob-boar-CCdrdjtz.glb
+        11.6 to  13.6 s   390 KB assets/mob-skitterling-DOHEfy4m.glb
+        11.6 to  13.5 s   365 KB assets/creature-coilet-C0kz-u_f.glb
+        11.6 to  13.6 s   384 KB assets/creature-spindyn-Csd6oTvK.glb
+        11.7 to  15.0 s  1216 KB assets/fight-Cp2WHjCR.bin
+        13.8 to  14.3 s   162 KB assets/sword-stone-Bz0R_wq-.glb
+        15.2 to  15.7 s    70 KB assets/landmark-circle-DvwIzeW5.glb
+        15.2 to  15.8 s   125 KB assets/landmark-loft-DaSy9iDT.glb
+        15.2 to  15.8 s    90 KB assets/landmark-guardian-lZbd7Y_T.glb
+        15.2 to  15.7 s    74 KB assets/landmark-spire-BwnE-vgK.glb
+        15.2 to  15.7 s    81 KB assets/landmark-bridge-DXxmC2Ws.glb
+        15.2 to  15.7 s    65 KB assets/landmark-eldertree-Du_9II4d.glb
+        15.2 to  15.8 s   110 KB assets/landmark-temple-Cfc6gSxE.glb
+        15.2 to  15.8 s    85 KB assets/landmark-beacon-BhGSK548.glb
+        15.2 to  15.8 s   123 KB assets/landmark-whale-XsY7RT06.glb
+        15.2 to  15.7 s    66 KB assets/landmark-shrine-CAvj9_na.glb
+        15.2 to  15.7 s    60 KB assets/landmark-king-Bzzc_Mbe.glb
+        15.2 to  15.9 s   159 KB assets/landmark-lair-DWsQ-E8_.glb
+        15.5 to  16.1 s   607 KB assets/creature-pyrehorn-DmJ2VHe6.glb
+        17.3 to  17.7 s   288 KB assets/crate-gMOYXXAq.glb
+        18.4 to  19.4 s   497 KB music/fight.ogg
+        19.5 to  19.7 s    67 KB assets/landmark-head-DZgDwUlf.glb
+        24.1 to  24.4 s    66 KB assets/landmark-spirit-DPS6WWB2.glb
+        26.6 to  26.8 s    96 KB assets/cracks-CPlVChxB.webp
+        29.5 to  29.9 s   644 KB assets/mob-ox-DNXcbxC4.glb
+        30.6 to  31.0 s   285 KB assets/creature-stormbell-3dVf1Ktn.glb
+    still: 655 at -1.8, 579 at -1.1, 343 at -0.4, 801 at -0.1, 274 at 0.9, 488 at 1.2, 319 at 1.7, 713 at 2.1, 1309 at 3.1, 371 at 5.1, 399 at 5.4, 358 at 5.8, 492 at 6.2, 392 at 6.7, 510 at 7.3, 344 at 8.2, 461 at 9.5, 825 at 10.0, 451 at 10.8, 910 at 11.2, 295 at 12.1, 599 at 12.4, 256 at 13.3, 510 at 14.6, 390 at 15.5, 251 at 15.9, 362 at 17.6, 332 at 18.0, 317 at 22.6, 250 at 23.3
+the programs this Mac has built: 4 stores emptied
+the page before the game took 7.9 s to paint
+At medium with painted grass, Start pressed at once: the world showed 11477 ms after the press, the film began after 1425 and their own cut after 15505; the picture stood still for 1318 ms at the longest and 16019 ms in all; at the end it was at med, drawn by WebGPU
+    1318 ms on the title; 1122 ms 11.0 s after Start; 1083 ms 10.0 s after Start; 589 ms 4.3 s after Start; 558 ms 9.4 s after Start
+    the recording rolls 1.4 s, the card answers 2.6 s, the canvas 2.6 s, its device is open 2.7 s, the land stands 4.1 s, the world is drawn 9.6 s, the curtain 9.6 s, their own cut begins 15.5 s
+    Shader: 24 before the world shows (3 ms added up, 4.7 to 10.3 s), 91 after; ComputeAsync: 3 before the world shows (2586 ms added up, 4.7 to 8.5 s), 0 after; Render: 3 before the world shows (0 ms added up, 4.7 to 5.6 s), 2 after; RenderAsync: 11 before the world shows (17542 ms added up, 4.8 to 12.7 s), 50 after
+    the slowest: renderPipeline_terrain_26 2626 ms at 5.6, renderPipeline_sky heaps_161 2455 ms at 10.2, renderPipeline_sky heaps_162 2373 ms at 10.3, renderPipeline_ShadowMaterial_69 2344 ms at 10.3, renderPipeline_place_50 1645 ms at 6.5, taau tiles 1346 ms at 4.7, renderPipeline_RenderPipeline_68 1230 ms at 4.8, renderPipeline_water (med)_22 1164 ms at 8.2, renderPipeline_TAAU.resolve_52 1153 ms at 4.8, renderPipeline_ShadowMaterial_69 1148 ms at 6.4, renderPipeline_sky dome_20 865 ms at 7.5, pack a picture 655 ms at 7.8
+    0 programs asked for as the page opened, 0 taken up by the game
+    the first program asked for at 4.7 s; the glow 35.3 to Infinity s, the crowd 20.5 to 26.1 s, the held block Infinity to -Infinity s
+    built while the card waited: renderPipeline_TAAU.seed_53 at 4.7, mipmap-rgba8unorm-2d-array at 5.6, mipmap-rgba8unorm-srgb-2d-array at 5.6, renderPipeline_birds_189 at 21.8, renderPipeline_sky birds_190 at 22.0
+    the recording rolled at 1.4 s, their own cut began at 15.5, 237 of its 588 pictures shown by 9.8 s of it: the houses are set out at 6.1, the houses are built at 8.2, the film has the hero at 14.1
+    24 bodies in the picture, at 18.8, 19.7, 20.2, 22.9, 23.0, 23.0, 23.0, 23.0, 27.2, 27.2, 29.2, 29.2, 30.0, 30.0, 30.0, 30.0, 31.8, 32.0, 32.0, 32.1, 33.2, 33.2, 33.2, 33.2 s
+      hero-warden-CB1mOGtx.glb: asked for 2.9, its turn 5.6, read 7.9, packed 14.1, there 14.1 s
+      creature-coilet-C0kz-u_f.glb: asked for 11.6, its turn 20.1, read 21.1, packed 22.8, there 23.0 s
+      mob-spider-C9Yt9zqt.glb: asked for 11.8, its turn 29.9, read 30.3, packed 31.6, there 31.7 s
+      creature-spindyn-Csd6oTvK.glb: asked for 11.8, its turn 23.0, read 23.6, packed 28.5, there 29.1 s
+      mob-boar-CCdrdjtz.glb: asked for 11.8, its turn 29.1, read 29.3, packed 29.9, there 29.9 s
+      mob-skitterling-DOHEfy4m.glb: asked for 11.8, its turn 26.7, read 28.2, packed 29.8, there 29.9 s
+      creature-nimbell-Ci-pWk-g.glb: asked for 11.8, its turn 22.8, read 23.3, packed 25.3, there 26.7 s
+      mob-bonepicker-CYusgaKA.glb: asked for 11.8, its turn 31.7, read 32.1, packed 33.1, there 33.1 s
+      mob-husk-Bd_pO8Pt.glb: asked for 11.8, its turn 29.9, read 30.5, packed 31.7, there 31.9 s
+      hub-merchant-DxC3r7Iv.glb: asked for 11.9, its turn 15.5, read 17.4, packed 18.5, there 18.7 s
+      hub-smith-ECM5NPLr.glb: asked for 11.9, its turn 15.8, read 17.8, packed 19.2, there 19.6 s
+      hub-guide-C-wZTG4K.glb: asked for 11.9, its turn 18.7, read 19.0, packed 19.9, there 20.1 s
+      hub-healer-DVnvIANi.glb: asked for 11.9, its turn 19.6, read 20.3, packed 22.7, there 22.8 s
+      creature-pyrehorn-DmJ2VHe6.glb: asked for 16.9, its turn 33.1, read 33.5, packed 35.2, there 35.2 s
+      crate-gMOYXXAq.glb: asked for 16.9, its turn 33.1, read 33.4, packed 34.2, there 34.3 s
+      sword-stone-Bz0R_wq-.glb: asked for 16.9, its turn 31.9, read 32.3, packed 33.1, there 33.1 s
+    built after the world showed: fragment_sky clouds 13.2-13.2, renderPipeline_sky clouds_140 13.2-14.2, vertex_later place 14.3-14.3, fragment_later place 14.3-14.3, renderPipeline_later place_51 14.3-15.5, vertex_ShadowMaterial 15.0-15.0, fragment_ShadowMaterial 15.0-15.0, renderPipeline_ShadowMaterial_69 15.0-15.8, vertex 15.7-15.7, fragment 15.7-15.7, renderPipeline_MeshStandardNodeMaterial_144 15.7-16.5, vertex 16.6-16.6, fragment 16.6-16.6, renderPipeline_MeshBasicNodeMaterial_138 16.6-16.9, vertex_grass 16.6-16.6, fragment_grass 16.6-16.6, renderPipeline_grass_191 16.6-17.6, vertex 17.1-17.1, fragment 17.1-17.1, renderPipeline_MeshStandardNodeMaterial_87 17.1-18.0, vertex_hero 17.7-17.7, fragment_hero 17.7-17.7, renderPipeline_hero_286 17.7-18.7, vertex 18.1-18.1, fragment 18.1-18.1, renderPipeline_MeshToonMaterial_146 18.1-18.8, vertex_ShadowMaterial 18.8-18.8, fragment_ShadowMaterial 18.8-18.8, renderPipeline_ShadowMaterial_69 18.8-19.4, vertex_far land 19.2-19.2, fragment_far land 19.2-19.2, renderPipeline_far land_150 19.2-21.1, vertex_crowd 20.5-20.5, fragment_crowd 20.5-20.5, renderPipeline_crowd_309 20.5-21.3, vertex_far plain 21.3-21.3, fragment_far plain 21.3-21.3, renderPipeline_far plain_156 21.3-21.8, vertex_birds 21.8-21.8, fragment_birds 21.8-21.8, renderPipeline_birds_189 21.8-22.1, renderPipeline_birds_189 21.8-21.8, vertex_sky birds 22.0-22.0, fragment_sky birds 22.0-22.0, renderPipeline_sky birds_190 22.0-22.4, renderPipeline_sky birds_190 22.0-22.0, vertex_embers 22.2-22.2, fragment_embers 22.2-22.2, renderPipeline_embers_71 22.2-22.8, vertex_tracks 22.7-22.7, fragment_tracks 22.7-22.7, renderPipeline_tracks_145 22.7-23.4, vertex_ShadowMaterial 23.1-23.1, fragment_ShadowMaterial 23.1-23.1, renderPipeline_ShadowMaterial_69 23.1-23.5, vertex_later far land 24.1-24.1, fragment_later far land 24.1-24.1, renderPipeline_later far land_151 24.1-26.1, vertex_crowd 25.1-25.1, fragment_crowd 25.1-25.1, renderPipeline_crowd_336 25.1-26.1, vertex 26.2-26.2, fragment 26.2-26.2, renderPipeline_MeshLambertMaterial_261 26.2-27.0, vertex 26.8-26.8, fragment 26.8-26.8, renderPipeline_LineBasicMaterial_48 26.8-27.1, vertex 27.6-27.6, fragment 27.6-27.6, renderPipeline_MeshBasicNodeMaterial_128 27.6-28.2, vertex_pod 28.7-28.7, fragment_pod 28.7-28.7, renderPipeline_pod_30 28.7-29.3, vertex_pod water 29.4-29.4, fragment_pod water 29.4-29.4, renderPipeline_pod water_31 29.4-30.1, vertex 29.4-29.4, fragment 29.4-29.4, renderPipeline_MeshBasicNodeMaterial_129 29.4-29.9, renderPipeline_ShadowMaterial_69 29.9-29.9, vertex 29.9-29.9, fragment 29.9-29.9, renderPipeline_PointsMaterial_381 29.9-30.5, vertex_torrent 30.3-30.3, fragment_torrent 30.3-30.3, renderPipeline_torrent_157 30.3-30.9, vertex 30.5-30.5, fragment 30.5-30.5, renderPipeline_MeshBasicNodeMaterial_131 30.5-30.9, vertex 30.9-30.9, fragment 30.9-30.9, renderPipeline_MeshBasicNodeMaterial_133 30.9-31.4, vertex 31.1-31.1, fragment 31.1-31.1, renderPipeline_MeshBasicNodeMaterial_137 31.1-31.4, vertex_landmark lights 31.4-31.4, fragment_landmark lights 31.4-31.4, renderPipeline_landmark lights_193 31.4-31.7, vertex_spring cloud 31.4-31.4, fragment_spring cloud 31.4-31.4, renderPipeline_spring cloud_345 31.4-31.9, vertex_spring plume 31.7-31.7, fragment_spring plume 31.7-31.7, renderPipeline_spring plume_347 31.7-32.2, vertex 32.1-32.1, fragment 32.1-32.1, renderPipeline_MeshBasicMaterial_265 32.1-32.4, vertex 32.2-32.2, fragment 32.2-32.2, renderPipeline_MeshBasicMaterial_270 32.2-32.5, vertex_fight dust 32.5-32.5, fragment_fight dust 32.5-32.5, renderPipeline_fight dust_142 32.5-33.0, vertex_powers rings 32.5-32.5, fragment_powers rings 32.5-32.5, renderPipeline_powers rings_250 32.5-33.0, vertex 33.1-33.1, fragment 33.1-33.1, renderPipeline_MeshBasicMaterial_259 33.1-33.5, vertex_paint 33.5-33.5, fragment_paint 33.5-33.5, renderPipeline_paint_467 33.5-34.2, renderPipeline_MeshBasicMaterial_141 33.6-33.6, vertex_powers star 33.6-33.6, fragment_powers star 33.6-33.6, renderPipeline_powers star_252 33.6-34.2, renderPipeline_MeshBasicMaterial_258 34.2-34.3, vertex_powers flames 34.3-34.3, fragment_powers flames 34.3-34.3, renderPipeline_powers flames_249 34.3-34.7, vertex_powers stream 34.3-34.3, fragment_powers stream 34.3-34.3, renderPipeline_powers stream_256 34.3-34.7, vertex_powers motes 34.8-34.8, fragment_powers motes 34.8-34.8, renderPipeline_powers motes_248 34.8-35.2, vertex_powers beams 34.8-34.8, fragment_powers beams 34.8-34.8, renderPipeline_powers beams_251 34.8-35.2, fragment_Glow.pick 35.3-35.3, fragment_Glow.across 0 35.3-35.3
+    the line carried 12.8 MB until the world showed, 23.2 MB in all
+        -1.4 to  -1.1 s   162 KB assets/meadow-wide-CRiXyaxY.avif
+        -1.4 to  -1.1 s    92 KB assets/index-C5bYvfzN.js
+        -1.4 to  -1.1 s    63 KB assets/react-DGYh2nEI.js
+        -1.4 to  -0.3 s   492 KB assets/rapier_wasm3d_bg-Dl0GQskJ.wasm
+        -1.4 to  -0.6 s   125 KB assets/GameScene-DAtj0PuO.js
+        -1.4 to  -0.7 s    61 KB assets/r3f-C9hoxr4A.js
+        -1.4 to  -0.6 s    97 KB assets/three--M184Vzx.js
+        -1.4 to  -0.5 s   180 KB assets/three.webgpu-DuCVJw5q.js
+        -0.5 to   1.3 s  2201 KB assets/opening-wide.av1-Cdei_V2E.mp4
+         0.0 to   0.6 s   139 KB assets/building-cabin-c3Qu93iA.glb
+         0.0 to   0.6 s   163 KB assets/building-forge-CFMTbXTB.glb
+         0.0 to   0.6 s   139 KB assets/building-house-CGnYWTCA.glb
+         0.0 to   0.7 s   234 KB assets/building-lodge-Cq_x2exR.glb
+         0.0 to   0.6 s   134 KB assets/building-props-BFyvXX87.glb
+         0.1 to   0.5 s   108 KB assets/building-watchtower-C7-IwLod.glb
+         0.9 to   1.4 s   626 KB music/day.mp3
+         1.1 to   1.3 s    70 KB assets/panelBundle-zHdvIs0A.js
+         2.6 to   2.9 s    74 KB assets/paint.small-UJV1dvKw.avif
+         2.6 to   3.0 s   158 KB assets/light.small-DY5O21J3.avif
+         2.7 to   3.0 s   163 KB next-programs.bin
+         2.8 to   3.1 s   139 KB assets/building-cabin-c3Qu93iA.glb
+         2.9 to   3.1 s   163 KB assets/building-forge-CFMTbXTB.glb
+         2.9 to   4.1 s  1342 KB assets/hero-warden-CB1mOGtx.glb
+         3.3 to   3.9 s   294 KB assets/missions-Bw_E_MBz.js
+         4.8 to   5.1 s   139 KB assets/building-house-CGnYWTCA.glb
+         4.8 to   5.2 s   234 KB assets/building-lodge-Cq_x2exR.glb
+         5.9 to   6.1 s   134 KB assets/building-props-BFyvXX87.glb
+         8.1 to   8.3 s   108 KB assets/building-watchtower-C7-IwLod.glb
+         8.1 to   9.1 s   524 KB assets/hub-smith-ECM5NPLr.glb
+         8.4 to   9.8 s   693 KB assets/hub-merchant-DxC3r7Iv.glb
+         8.4 to   9.6 s   563 KB assets/hub-guide-C-wZTG4K.glb
+         9.1 to  10.0 s   596 KB assets/hub-healer-DVnvIANi.glb
+        11.0 to  11.3 s   182 KB assets/isleback-body-DlSkgaIg.bin
+        11.0 to  11.2 s    71 KB assets/mob-bonepicker-D0uft63W.bin
+        11.0 to  11.3 s    81 KB assets/mob-husk-lMXdLosE.bin
+        11.6 to  12.1 s   365 KB assets/creature-coilet-C0kz-u_f.glb
+        11.8 to  13.6 s   603 KB assets/mob-spider-C9Yt9zqt.glb
+        11.8 to  13.0 s   384 KB assets/creature-spindyn-Csd6oTvK.glb
+        11.8 to  13.4 s   543 KB assets/mob-boar-CCdrdjtz.glb
+        11.8 to  13.1 s   390 KB assets/mob-skitterling-DOHEfy4m.glb
+        11.8 to  12.6 s   263 KB assets/creature-nimbell-Ci-pWk-g.glb
+        11.8 to  13.8 s   768 KB assets/mob-bonepicker-CYusgaKA.glb
+        11.8 to  13.7 s   664 KB assets/mob-husk-Bd_pO8Pt.glb
+        12.6 to  14.4 s  1092 KB assets/bank-CK0ch88Q.bin
+        12.8 to  14.5 s  1216 KB assets/fight-Cp2WHjCR.bin
+        14.2 to  14.4 s    64 KB assets/hero-life-BkjYiZOn.bin
+        15.9 to  16.4 s    70 KB assets/landmark-circle-DvwIzeW5.glb
+        15.9 to  16.5 s   125 KB assets/landmark-loft-DaSy9iDT.glb
+        15.9 to  16.4 s    90 KB assets/landmark-guardian-lZbd7Y_T.glb
+        15.9 to  16.4 s    74 KB assets/landmark-spire-BwnE-vgK.glb
+        15.9 to  16.4 s    81 KB assets/landmark-bridge-DXxmC2Ws.glb
+        15.9 to  16.4 s    65 KB assets/landmark-eldertree-Du_9II4d.glb
+        15.9 to  16.5 s   110 KB assets/landmark-temple-Cfc6gSxE.glb
+        15.9 to  16.4 s    85 KB assets/landmark-beacon-BhGSK548.glb
+        15.9 to  16.5 s   123 KB assets/landmark-whale-XsY7RT06.glb
+        15.9 to  16.4 s    66 KB assets/landmark-shrine-CAvj9_na.glb
+        15.9 to  16.3 s    60 KB assets/landmark-king-Bzzc_Mbe.glb
+        15.9 to  16.5 s   159 KB assets/landmark-lair-DWsQ-E8_.glb
+        16.9 to  17.5 s   607 KB assets/creature-pyrehorn-DmJ2VHe6.glb
+        16.9 to  17.4 s   288 KB assets/crate-gMOYXXAq.glb
+        16.9 to  17.3 s   162 KB assets/sword-stone-Bz0R_wq-.glb
+        18.6 to  19.7 s   497 KB music/fight.ogg
+        19.2 to  20.0 s   571 KB assets/drops-BzDAk3SM.glb
+        21.3 to  21.4 s    67 KB assets/landmark-head-DZgDwUlf.glb
+        27.5 to  27.6 s    66 KB assets/landmark-spirit-DPS6WWB2.glb
+        29.9 to  30.1 s    96 KB assets/cracks-CPlVChxB.webp
+    still: 401 at -1.4, 312 at -0.8, 1318 at -0.4, 351 at 1.6, 443 at 2.1, 492 at 2.9, 488 at 3.4, 589 at 4.3, 337 at 5.1, 319 at 5.4, 273 at 6.1, 321 at 6.4, 259 at 6.7, 302 at 7.4, 292 at 7.9, 540 at 8.4, 558 at 9.4, 1083 at 10.0, 1122 at 11.0, 377 at 12.2, 405 at 12.7, 348 at 13.3, 288 at 13.6, 319 at 23.0, 297 at 23.6, 518 at 24.4, 379 at 24.9, 279 at 25.3, 392 at 25.6, 418 at 26.3
+the programs this Mac has built: 4 stores emptied
+the page before the game took 8.1 s to paint
+Start pressed at once, looked at thread by thread until the world showed:
+    Renderer CrRendererMain: 11807 ms; by second from two before Start 21 92 77 80 256 0 23 100 67 102 108 81 99 75 %
+        FunctionCall 6492, ThreadControllerImpl::RunTask 682, v8.callFunction 537, ResourceFetcher::requestResource 479, ResponseBodyLoader::DidFinishLoadingBody 439, BlinkScheduler_PerformMicrotaskCheckpoint 325, CommandBufferProxyImpl::Initialize 291, v8.evaluateModule 274, CommandBufferProxyImpl::Flush 270, AudioOutputDevice::GetOutputDeviceInfo 222, Receive mojo message 210, AsyncTask Run 126, SimpleWatcher::OnHandleReady 123, V8.GC_SCAVENGER_SCAVENGE_PARALLEL 120
+    GPU Process ThreadPoolForegroundWorker: 9504 ms; by second from two before Start 43 65 49 99 149 94 45 16 23 79 158 0 82 48 %
+        MTLDevice::newLibraryWithSource 7821, CreatePipelineAsyncEvent::InitializeImpl 1066, tint::msl::writer::Generate 394, Receive mojo message 208, metal::ShaderModule::CreateFunction 12, DawnPlatformImpl::RunWorkerTask 1, ThreadPool_RunTask 1, SimpleWatcher::OnHandleReady 0
+    Renderer ThreadPoolForegroundWorker: 9463 ms; by second from two before Start 50 47 48 92 75 106 87 87 49 40 79 58 98 30 %
+        ThreadPool_RunTask 7695, v8.parseOnBackgroundWaiting 745, ImageDecoder::DecodeFrameBufferAtIndex 327, V8.GC_BACKGROUND_SAFEPOINT 282, v8.parseOnBackgroundParsing 110, ImageFrameGenerator::decodeToYUV 82, V8.GC_BACKGROUND_UNPARK 48, V8.GC_SCAVENGER_BACKGROUND_SCAVENGE_PARALLEL 46, V8.GC_MC_BACKGROUND_MARKING 37, v8.parseOnBackground 30, SimpleWatcher::OnHandleReady 16, GpuImageDecodeCache::DecodeImage 13, DecodingImageGenerator::GetYUVAPlanes 8, RasterImplementation::RasterCHROMIUM 7
+    Renderer ThreadPoolForegroundWorker: 7148 ms; by second from two before Start 34 28 39 61 43 68 42 95 44 24 33 199 0 4 %
+        ThreadPool_RunTask 4226, ImageDecoder::DecodeFrameBufferAtIndex 1372, v8.parseOnBackgroundWaiting 1121, V8.GC_BACKGROUND_SAFEPOINT 235, V8.GC_MC_BACKGROUND_MARKING 74, v8.parseOnBackgroundParsing 45, V8.GC_BACKGROUND_UNPARK 39, v8.parseOnBackground 16, V8.GC_SCAVENGER_BACKGROUND_SCAVENGE_PARALLEL 6, Receive mojo message 3, BackgroundJSStreamManager::RunScriptStreamingTask 2, SimpleWatcher::OnHandleReady 2, RasterImplementation::RasterCHROMIUM 2, ThrottlingURLLoader::StartNow 1
+    GPU Process CrGpuMain: 6793 ms; by second from two before Start 80 84 110 76 93 3 1 4 10 13 41 14 101 50 %
+        RasterDecoderImpl::DoEndRasterCHROMIUM::Flush 3607, DeviceBase::APICreateShaderModule 595, CALayerTreeCoordinator::ApplyBackpressure::Metal 517, MTLDevice::newLibraryWithSource 514, SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass 399, CommitPresentedFrameToCA 215, WebGPUDecoderImpl::HandleDawnCommands 127, Queue::Submit 117, RasterDecoderImpl::DoBeginRasterCHROMIUM 115, SharedImageStub::CreateSharedImage 86, CommandBufferService:PutChanged 83, ThreadControllerImpl::RunTask 77, RasterDecoderImpl::DoWritePixelsINTERNAL 72, DeviceBase::APICreateRenderPipelineAsync 43
+    GPU Process ThreadPoolForegroundWorker: 6769 ms; by second from two before Start 0 36 40 122 151 77 69 0 0 106 9 15 52 1 %
+        MTLDevice::newLibraryWithSource 6086, CreatePipelineAsyncEvent::InitializeImpl 590, tint::msl::writer::Generate 84, metal::ShaderModule::CreateFunction 9, DawnPlatformImpl::RunWorkerTask 1, ThreadPool_RunTask 1
+    GPU Process ThreadPoolForegroundWorker: 5212 ms; by second from two before Start 0 25 0 77 213 0 78 38 0 0 0 0 91 %
+        MTLDevice::newLibraryWithSource 4054, CreatePipelineAsyncEvent::InitializeImpl 823, tint::msl::writer::Generate 330, metal::ShaderModule::CreateFunction 4, ThreadPool_RunTask 0, DawnPlatformImpl::RunWorkerTask 0, MTLLibrary::newFunctionWithName 0
+    Renderer ThreadPoolForegroundWorker: 4864 ms; by second from two before Start 57 24 29 46 5 46 76 25 37 38 38 23 34 9 %
+        ThreadPool_RunTask 2562, v8.parseOnBackgroundWaiting 1238, ImageDecoder::DecodeFrameBufferAtIndex 516, V8.GC_BACKGROUND_SAFEPOINT 231, V8.GC_BACKGROUND_UNPARK 88, v8.parseOnBackgroundParsing 68, V8.GC_MC_BACKGROUND_SWEEPING 33, ImageFrameGenerator::decodeToYUV 32, V8.GC_MC_BACKGROUND_MARKING 32, GpuImageDecodeCache::UploadImage 18, V8.GC_SCAVENGER_BACKGROUND_SCAVENGE_PARALLEL 17, v8.parseOnBackground 5, RasterImplementation::RasterCHROMIUM 5, Receive mojo message 3
+    Renderer ThreadPoolForegroundWorker: 3328 ms; by second from two before Start 45 5 44 0 22 8 117 33 18 33 2 5 0 %
+        ThreadPool_RunTask 2510, v8.parseOnBackgroundWaiting 487, ImageDecoder::DecodeFrameBufferAtIndex 140, V8.GC_BACKGROUND_SAFEPOINT 134, v8.parseOnBackgroundParsing 23, v8.parseOnBackground 13, V8.GC_BACKGROUND_UNPARK 10, V8.GC_SCAVENGER_BACKGROUND_SCAVENGE_PARALLEL 4, DecodeFont 1, V8.GC_MC_BACKGROUND_MARKING 1, V8.GC_MINOR_MS_BACKGROUND_SWEEPING 1, Receive mojo message 1, SimpleWatcher::OnHandleReady 1, BackgroundJSStreamManager::TryStartStreamingTask 0
+    Renderer DedicatedWorker thread: 2084 ms; by second from two before Start 0 65 63 48 31 0 0 0 0 0 0 0 0 0 %
+        FunctionCall 1896, V8.GC_TIME_TO_SAFEPOINT 56, V8.GCScavenger 24, v8.evaluateModule 20, V8.GC_SCAVENGER_SCAVENGE_PARALLEL 15, V8.GC_SCAVENGER_SCAVENGE_PARALLEL_PHASE 13, MinorGC 12, V8.GC_SCAVENGER_SCAVENGE 12, v8.compileModule 7, V8.GC_SCAVENGER_SCAVENGE_ROOTS 4, V8.GC_SCAVENGER_SCAVENGE_FINALIZE 4, ClearWeaknessProcessor start 3, ThreadControllerImpl::RunTask 3, V8.GC_SCAVENGER 2
+    Renderer DedicatedWorker thread: 1864 ms; by second from two before Start 0 0 0 0 2 2 0 130 0 0 2 8 5 38 %
+        v8.callFunction 1002, CommandBufferProxyImpl::Initialize 385, V8.GC_TIME_TO_SAFEPOINT 200, MinorGC 65, V8.GCScavenger 33, V8.GC_SCAVENGER_SCAVENGE_PARALLEL 22, V8.GC_HEAP_EPILOGUE_SAFEPOINT 22, ThreadControllerImpl::RunTask 22, V8.GC_SCAVENGER_SCAVENGE_PARALLEL_PHASE 18, V8.GC_SCAVENGER_SCAVENGE_WEAK_GLOBAL_HANDLES_IDENTIFY 18, V8.GC_SCAVENGER_SCAVENGE 17, v8.produceModuleCache 9, v8.compileModule 9, v8.evaluateModule 7
+    Renderer DedicatedWorker thread: 1539 ms; by second from two before Start 0 1 0 5 4 7 7 4 1 66 5 40 1 12 %
+        v8.callFunction 632, ThreadControllerImpl::RunTask 349, V8.GC_TIME_TO_SAFEPOINT 130, FunctionCall 77, OffscreenCanvasRenderingContext2D::FinalizeFrame 60, v8.evaluateModule 40, Receive mojo message 39, V8.GCScavenger 38, V8.GC_SCAVENGER_SCAVENGE_PARALLEL_PHASE 32, SimpleWatcher::OnHandleReady 29, URLLoader::Context::Cancel 20, V8.GC_SCAVENGER_SCAVENGE_FINALIZE 14, v8.compileModule 13, V8.GC_SCAVENGER_SCAVENGE 10
+    Renderer ThreadPoolForegroundWorker: 1470 ms; by second from two before Start 52 0 0 0 0 0 95 0 %
+        v8.parseOnBackgroundWaiting 1349, v8.parseOnBackgroundParsing 86, v8.parseOnBackground 30, ThreadPool_RunTask 4, TextResourceDecoder::Decode 0, SimpleWatcher::OnHandleReady 0, Receive mojo message 0, V8.GC_SCAVENGER_BACKGROUND_SCAVENGE_PARALLEL 0, ThrottlingURLLoader::Start 0, ThrottlingURLLoader::OnReceiveResponse 0, BackgroundJSStreamManager::RunScriptStreamingTask 0
+    Renderer ThreadPoolForegroundWorker: 1299 ms; by second from two before Start 46 0 1 0 8 1 23 19 5 25 0 2 %
+        v8.parseOnBackgroundWaiting 873, ImageDecoder::DecodeFrameBufferAtIndex 194, ThreadPool_RunTask 129, V8.GC_MC_BACKGROUND_SWEEPING 48, V8.GC_MC_BACKGROUND_MARKING 22, v8.parseOnBackground 14, v8.parseOnBackgroundParsing 10, V8.GC_BACKGROUND_SAFEPOINT 4, V8.GC_BACKGROUND_UNPARK 3, V8.GC_SCAVENGER_BACKGROUND_SCAVENGE_PARALLEL 2, SimpleWatcher::OnHandleReady 0, Receive mojo message 0, TextResourceDecoder::Decode 0, BackgroundJSStreamManager::RunScriptStreamingTask 0
+the programs this Mac has built: 4 stores emptied
+the page before the game took 8.2 s to paint
+Start pressed at once, what stopped the page in the twelve seconds after the world showed:
+    14.1 s, 274 ms
+        0 +274 ThreadControllerImpl::RunTask ""
+        0 +274 ProxyMain::BeginMainFrame ""
+        0 +269 WebFrameWidgetImpl::BeginMainFrame ""
+        0 +269 Blink.Animate.UpdateTime ""
+        0 +269 PageAnimator::serviceScriptedAnimations ""
+        1 +269 FrameRequestCallbackCollection::ExecuteFrameCallbacks ""
+        1 +209 FireAnimationFrame ""
+        1 +209 AsyncTask Run ""
+        1 +209 v8.callFunction "https://localhost:49185/assets/r3f-C9hoxr4A.js"
+        1 +209 FunctionCall "https://localhost:49185/assets/r3f-C9hoxr4A.js"
+        210 +60 FireAnimationFrame ""
+        210 +60 AsyncTask Run ""
+        210 +60 v8.callFunction "https://localhost:49185/assets/GameScene-DAtj0PuO.js"
+        210 +60 FunctionCall "https://localhost:49185/assets/GameScene-DAtj0PuO.js"
+        meanwhile ThreadPoolForegroundWorker: ThreadPool_RunTask 592, ThreadPoolForegroundWorker: DawnPlatformImpl::RunWorkerTask 285, ThreadPoolForegroundWorker: CreatePipelineAsyncEvent::InitializeImpl 285, ThreadPoolForegroundWorker: metal::ShaderModule::CreateFunction 266, CrGpuMain: ThreadControllerImpl::RunTask 264, CrGpuMain: Scheduler::RunTask 263, ThreadPoolForegroundWorker: MTLDevice::newLibraryWithSource 249, CrGpuMain: GpuChannel::ExecuteDeferredRequest 200, CrGpuMain: CommandBuffer::Flush 192, CrGpuMain: CommandBufferStub::OnAsyncFlush 192
+    17.3 s, 265 ms
+        0 +265 ThreadControllerImpl::RunTask ""
+        0 +265 ProxyMain::BeginMainFrame ""
+        0 +246 WebFrameWidgetImpl::BeginMainFrame ""
+        0 +246 Blink.Animate.UpdateTime ""
+        0 +246 PageAnimator::serviceScriptedAnimations ""
+        2 +243 FrameRequestCallbackCollection::ExecuteFrameCallbacks ""
+        3 +243 FireAnimationFrame ""
+        3 +243 AsyncTask Run ""
+        3 +243 v8.callFunction "https://localhost:49185/assets/GameScene-DAtj0PuO.js"
+        3 +243 FunctionCall "https://localhost:49185/assets/GameScene-DAtj0PuO.js"
+        meanwhile ThreadPoolForegroundWorker: ThreadPool_RunTask 917, ThreadPoolForegroundWorker: DawnPlatformImpl::RunWorkerTask 795, ThreadPoolForegroundWorker: CreatePipelineAsyncEvent::InitializeImpl 795, ThreadPoolForegroundWorker: metal::ShaderModule::CreateFunction 784, ThreadPoolForegroundWorker: MTLDevice::newLibraryWithSource 771, CrGpuMain: ThreadControllerImpl::RunTask 251, CrGpuMain: Scheduler::RunTask 234, CrGpuMain: GpuChannel::ExecuteDeferredRequest 227, CrGpuMain: CommandBuffer::Flush 226, CrGpuMain: CommandBufferStub::OnAsyncFlush 224
+    17.7 s, 245 ms
+        0 +245 ThreadControllerImpl::RunTask ""
+        0 +245 TimerBase::run ""
+        0 +245 TimerFire ""
+        0 +245 AsyncTask Run ""
+        0 +245 v8.callFunction "https://localhost:49185/assets/MusicPlayer-SOLzQraz.js"
+        0 +245 FunctionCall "https://localhost:49185/assets/MusicPlayer-SOLzQraz.js"
+        130 +39 WebMediaPlayerImpl::DoLoad ""
+        130 +39 ResourceFetcher::requestResource ""
+        meanwhile ThreadPoolForegroundWorker: ThreadPool_RunTask 842, ThreadPoolForegroundWorker: DawnPlatformImpl::RunWorkerTask 736, ThreadPoolForegroundWorker: CreatePipelineAsyncEvent::InitializeImpl 736, ThreadPoolForegroundWorker: metal::ShaderModule::CreateFunction 663, ThreadPoolForegroundWorker: MTLDevice::newLibraryWithSource 630, CrGpuMain: ThreadControllerImpl::RunTask 243, CrGpuMain: Scheduler::RunTask 242, CrGpuMain: GpuChannel::ExecuteDeferredRequest 235, CrGpuMain: CommandBuffer::Flush 235, CrGpuMain: CommandBufferStub::OnAsyncFlush 235
+    18.2 s, 294 ms
+        0 +294 BlinkScheduler_PerformMicrotaskCheckpoint ""
+        meanwhile ThreadPoolForegroundWorker: ThreadPool_RunTask 830, ThreadPoolForegroundWorker: DawnPlatformImpl::RunWorkerTask 668, ThreadPoolForegroundWorker: CreatePipelineAsyncEvent::InitializeImpl 668, ThreadPoolForegroundWorker: metal::ShaderModule::CreateFunction 316, ThreadPoolForegroundWorker: MTLDevice::newLibraryWithSource 292, CrGpuMain: ThreadControllerImpl::RunTask 112, CrGpuMain: Scheduler::RunTask 110, CrGpuMain: GpuChannel::ExecuteDeferredRequest 99, CrGpuMain: CommandBuffer::Flush 98, CrGpuMain: CommandBufferStub::OnAsyncFlush 98
+    18.4 s, 325 ms
+        0 +325 ThreadControllerImpl::RunTask ""
+        0 +325 ProxyMain::BeginMainFrame ""
+        0 +318 WebFrameWidgetImpl::BeginMainFrame ""
+        0 +318 Blink.Animate.UpdateTime ""
+        0 +318 PageAnimator::serviceScriptedAnimations ""
+        0 +75 AnimationTimeline::serviceAnimations ""
+        0 +75 LocalFrameView::ScheduleAnimation ""
+        78 +240 FrameRequestCallbackCollection::ExecuteFrameCallbacks ""
+        78 +169 FireAnimationFrame ""
+        78 +169 AsyncTask Run ""
+        78 +169 v8.callFunction "https://localhost:49185/assets/r3f-C9hoxr4A.js"
+        78 +169 FunctionCall "https://localhost:49185/assets/r3f-C9hoxr4A.js"
+        247 +71 FireAnimationFrame ""
+        247 +71 AsyncTask Run ""
+        247 +71 v8.callFunction "https://localhost:49185/assets/GameScene-DAtj0PuO.js"
+        247 +71 FunctionCall "https://localhost:49185/assets/GameScene-DAtj0PuO.js"
+        282 +34 Document::UpdateStyleAndLayout ""
+        282 +34 Blink.ForcedStyleAndLayout.UpdateTime ""
+        282 +34 LocalFrameView::UpdateStyleAndLayout ""
+        286 +30 Blink.Layout.UpdateTime ""
+        286 +30 LocalFrameView::layout ""
+        286 +30 Layout ""
+        286 +30 LocalFrameView::performLayout ""
+        meanwhile ThreadPoolForegroundWorker: ThreadPool_RunTask 491, ThreadPoolForegroundWorker: DawnPlatformImpl::RunWorkerTask 325, ThreadPoolForegroundWorker: CreatePipelineAsyncEvent::InitializeImpl 325, ThreadPoolForegroundWorker: metal::ShaderModule::CreateFunction 325, ThreadPoolForegroundWorker: MTLDevice::newLibraryWithSource 325, CrGpuMain: ThreadControllerImpl::RunTask 86, CrGpuMain: Scheduler::RunTask 86, CrGpuMain: GpuChannel::ExecuteDeferredRequest 73, CrGpuMain: WebGPU 73, CrGpuMain: CommandBuffer::Flush 73
+    20.3 s, 291 ms
+        0 +291 ThreadControllerImpl::RunTask ""
+        0 +291 ProxyMain::BeginMainFrame ""
+        0 +283 WebFrameWidgetImpl::BeginMainFrame ""
+        0 +283 Blink.Animate.UpdateTime ""
+        0 +283 PageAnimator::serviceScriptedAnimations ""
+        2 +281 FrameRequestCallbackCollection::ExecuteFrameCallbacks ""
+        3 +280 FireAnimationFrame ""
+        3 +280 AsyncTask Run ""
+        3 +280 v8.callFunction "https://localhost:49185/assets/GameScene-DAtj0PuO.js"
+        3 +280 FunctionCall "https://localhost:49185/assets/GameScene-DAtj0PuO.js"
+        meanwhile ThreadPoolForegroundWorker: ThreadPool_RunTask 911, ThreadPoolForegroundWorker: DawnPlatformImpl::RunWorkerTask 806, ThreadPoolForegroundWorker: CreatePipelineAsyncEvent::InitializeImpl 806, ThreadPoolForegroundWorker: metal::ShaderModule::CreateFunction 523, ThreadPoolForegroundWorker: MTLDevice::newLibraryWithSource 523, CrGpuMain: ThreadControllerImpl::RunTask 73, CrGpuMain: Scheduler::RunTask 72, CrGpuMain: GpuChannel::ExecuteDeferredRequest 67, CrGpuMain: WebGPU 65, CrGpuMain: CommandBuffer::Flush 65
+    22.5 s, 440 ms
+        0 +440 ThreadControllerImpl::RunTask ""
+        0 +440 ProxyMain::BeginMainFrame ""
+        0 +402 WebFrameWidgetImpl::BeginMainFrame ""
+        0 +401 Blink.Animate.UpdateTime ""
+        0 +401 PageAnimator::serviceScriptedAnimations ""
+        1 +401 FrameRequestCallbackCollection::ExecuteFrameCallbacks ""
+        1 +400 FireAnimationFrame ""
+        1 +400 AsyncTask Run ""
+        1 +400 v8.callFunction "https://localhost:49185/assets/GameScene-DAtj0PuO.js"
+        1 +400 FunctionCall "https://localhost:49185/assets/GameScene-DAtj0PuO.js"
+        meanwhile ThreadPoolForegroundWorker: ThreadPool_RunTask 923, ThreadPoolForegroundWorker: DawnPlatformImpl::RunWorkerTask 873, ThreadPoolForegroundWorker: CreatePipelineAsyncEvent::InitializeImpl 873, ThreadPoolForegroundWorker: metal::ShaderModule::CreateFunction 829, ThreadPoolForegroundWorker: MTLDevice::newLibraryWithSource 812, CrGpuMain: ThreadControllerImpl::RunTask 357, CrGpuMain: Scheduler::RunTask 357, CrGpuMain: GpuChannel::ExecuteDeferredRequest 247, CrGpuMain: CommandBuffer::Flush 247, CrGpuMain: CommandBufferStub::OnAsyncFlush 247
+    23.1 s, 380 ms
+        0 +380 ThreadControllerImpl::RunTask ""
+        0 +380 ProxyMain::BeginMainFrame ""
+        0 +374 WebFrameWidgetImpl::BeginMainFrame ""
+        0 +374 Blink.Animate.UpdateTime ""
+        0 +374 PageAnimator::serviceScriptedAnimations ""
+        0 +374 FrameRequestCallbackCollection::ExecuteFrameCallbacks ""
+        0 +374 FireAnimationFrame ""
+        0 +374 AsyncTask Run ""
+        0 +374 v8.callFunction "https://localhost:49185/assets/GameScene-DAtj0PuO.js"
+        0 +374 FunctionCall "https://localhost:49185/assets/GameScene-DAtj0PuO.js"
+        meanwhile ThreadPoolForegroundWorker: ThreadPool_RunTask 1016, ThreadPoolForegroundWorker: DawnPlatformImpl::RunWorkerTask 742, ThreadPoolForegroundWorker: CreatePipelineAsyncEvent::InitializeImpl 742, ThreadPoolForegroundWorker: metal::ShaderModule::CreateFunction 736, ThreadPoolForegroundWorker: MTLDevice::newLibraryWithSource 725, CrGpuMain: ThreadControllerImpl::RunTask 138, CrGpuMain: Scheduler::RunTask 135, CrGpuMain: GpuChannel::ExecuteDeferredRequest 73, CrGpuMain: CommandBuffer::Flush 65, CrGpuMain: CommandBufferStub::OnAsyncFlush 65
+    23.8 s, 252 ms
+        0 +252 ThreadControllerImpl::RunTask ""
+        0 +252 ProxyMain::BeginMainFrame ""
+        0 +247 WebFrameWidgetImpl::BeginMainFrame ""
+        0 +247 Blink.Animate.UpdateTime ""
+        0 +247 PageAnimator::serviceScriptedAnimations ""
+        0 +247 FrameRequestCallbackCollection::ExecuteFrameCallbacks ""
+        2 +246 FireAnimationFrame ""
+        2 +246 AsyncTask Run ""
+        2 +246 v8.callFunction "https://localhost:49185/assets/GameScene-DAtj0PuO.js"
+        2 +246 FunctionCall "https://localhost:49185/assets/GameScene-DAtj0PuO.js"
+        meanwhile ThreadPoolForegroundWorker: ThreadPool_RunTask 517, ThreadPoolForegroundWorker: DawnPlatformImpl::RunWorkerTask 481, ThreadPoolForegroundWorker: CreatePipelineAsyncEvent::InitializeImpl 481, ThreadPoolForegroundWorker: metal::ShaderModule::CreateFunction 443, ThreadPoolForegroundWorker: MTLDevice::newLibraryWithSource 442, CrGpuMain: ThreadControllerImpl::RunTask 6, CrGpuMain: Scheduler::RunTask 5, CrGpuMain: GpuChannel::ExecuteDeferredRequest 5, CrGpuMain: WebGPU 4, CrGpuMain: CommandBuffer::Flush 4
+the programs this Mac has built: 4 stores emptied
+the page before the game took 9.2 s to paint
+Start pressed after ten seconds, what stopped the page after it:
+    2.0 s, 623 ms
+        0 +623 ThreadControllerImpl::RunTask ""
+        0 +623 ProxyMain::BeginMainFrame ""
+        36 +309 EventDispatch ""
+        48 +297 v8.callFunction "https://localhost:49185/assets/react-DGYh2nEI.js"
+        48 +220 FunctionCall "https://localhost:49185/assets/react-DGYh2nEI.js"
+        389 +225 WebFrameWidgetImpl::BeginMainFrame ""
+        389 +225 Blink.Animate.UpdateTime ""
+        389 +225 PageAnimator::serviceScriptedAnimations ""
+        390 +224 FrameRequestCallbackCollection::ExecuteFrameCallbacks ""
+        390 +218 FireAnimationFrame ""
+        390 +218 AsyncTask Run ""
+        390 +218 v8.callFunction "https://localhost:49185/assets/r3f-C9hoxr4A.js"
+        390 +218 FunctionCall "https://localhost:49185/assets/r3f-C9hoxr4A.js"
+        meanwhile ThreadPoolForegroundWorker: ThreadPool_RunTask 1196, ThreadPoolForegroundWorker: DawnPlatformImpl::RunWorkerTask 1024, ThreadPoolForegroundWorker: CreatePipelineAsyncEvent::InitializeImpl 1024, ThreadPoolForegroundWorker: metal::ShaderModule::CreateFunction 1000, ThreadPoolForegroundWorker: MTLDevice::newLibraryWithSource 982, CrGpuMain: ThreadControllerImpl::RunTask 210, CrGpuMain: Scheduler::RunTask 203, CrGpuMain: SkiaOutputSurfaceImplOnGpu::SwapBuffers 148, CrGpuMain: Graphics.Pipeline 136, CrGpuMain: ImageTransportSurfaceOverlayMac::Present 133
+    3.2 s, 597 ms
+        0 +597 ThreadControllerImpl::RunTask ""
+        0 +597 TimerBase::run ""
+        0 +597 TimerFire ""
+        0 +597 AsyncTask Run ""
+        0 +597 v8.callFunction "https://localhost:49185/assets/index-C5bYvfzN.js"
+        23 +539 v8.callFunction "https://localhost:49185/assets/react-DGYh2nEI.js"
+        23 +538 FunctionCall "https://localhost:49185/assets/react-DGYh2nEI.js"
+        278 +166 Document::UpdateStyleAndLayout ""
+        278 +166 Blink.ForcedStyleAndLayout.UpdateTime ""
+        278 +166 LocalFrameView::UpdateStyleAndLayout ""
+        278 +84 Blink.Style.UpdateTime ""
+        278 +84 UpdateLayoutTree ""
+        278 +83 Document::updateStyle ""
+        278 +82 Document::recalcStyle ""
+        362 +82 Blink.Layout.UpdateTime ""
+        362 +82 LocalFrameView::layout ""
+        362 +82 Layout ""
+        362 +82 LocalFrameView::performLayout ""
+        meanwhile ThreadPoolForegroundWorker: ThreadPool_RunTask 1885, ThreadPoolForegroundWorker: DawnPlatformImpl::RunWorkerTask 1093, ThreadPoolForegroundWorker: CreatePipelineAsyncEvent::InitializeImpl 1093, ThreadPoolForegroundWorker: metal::ShaderModule::CreateFunction 981, ThreadPoolForegroundWorker: MTLDevice::newLibraryWithSource 972, CrGpuMain: ThreadControllerImpl::RunTask 596, CrGpuMain: Scheduler::RunTask 596, CrGpuMain: SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass 594, ThreadPoolForegroundWorker: tint::msl::writer::Generate 5, ThreadPoolForegroundWorker: V8.GC_BACKGROUND_UNPARK 3
+    4.3 s, 591 ms
+        0 +591 ThreadControllerImpl::RunTask ""
+        0 +591 ProxyMain::BeginMainFrame ""
+        0 +531 WebFrameWidgetImpl::BeginMainFrame ""
+        0 +531 Blink.Animate.UpdateTime ""
+        0 +531 PageAnimator::serviceScriptedAnimations ""
+        1 +173 EventDispatch ""
+        1 +173 v8.callFunction "https://localhost:49185/assets/react-DGYh2nEI.js"
+        1 +173 v8.callFunction "https://localhost:49185/assets/react-DGYh2nEI.js"
+        1 +173 FunctionCall "https://localhost:49185/assets/react-DGYh2nEI.js"
+        2 +51 Blink.Style.UpdateTime ""
+        2 +51 UpdateLayoutTree ""
+        2 +51 Document::updateStyle ""
+        174 +357 FrameRequestCallbackCollection::ExecuteFrameCallbacks ""
+        185 +345 FireAnimationFrame ""
+        185 +345 AsyncTask Run ""
+        185 +345 v8.callFunction "https://localhost:49185/assets/GameScene-DAtj0PuO.js"
+        185 +345 FunctionCall "https://localhost:49185/assets/GameScene-DAtj0PuO.js"
+        307 +146 MinorGC ""
+        307 +146 V8.GCScavenger ""
+        307 +146 V8.GC_SCAVENGER ""
+        307 +146 V8.GC_SCAVENGER_SCAVENGE ""
+        311 +140 V8.GC_SCAVENGER_SCAVENGE_PARALLEL_PHASE ""
+        311 +140 V8.GC_SCAVENGER_SCAVENGE_ROOTS ""
+        531 +59 WebFrameWidgetImpl::UpdateLifecycle ""
+        meanwhile ThreadPoolForegroundWorker: ThreadPool_RunTask 2174, ThreadPoolForegroundWorker: DawnPlatformImpl::RunWorkerTask 1326, ThreadPoolForegroundWorker: CreatePipelineAsyncEvent::InitializeImpl 1325, ThreadPoolForegroundWorker: metal::ShaderModule::CreateFunction 1097, ThreadPoolForegroundWorker: MTLDevice::newLibraryWithSource 1084, CrGpuMain: ThreadControllerImpl::RunTask 587, CrGpuMain: Scheduler::RunTask 586, CrGpuMain: GpuChannel::ExecuteDeferredRequest 540, CrGpuMain: RendererRasterWorker 537, CrGpuMain: CommandBuffer::Flush 537
+    4.9 s, 2093 ms
+        0 +2093 ThreadControllerImpl::RunTask ""
+        0 +2093 SimpleWatcher::OnHandleReady ""
+        0 +2093 Receive mojo message ""
+        0 +2093 LayerTreeHost::WaitForCommitCompletion ""
+        meanwhile ThreadPoolForegroundWorker: ThreadPool_RunTask 3297, ThreadPoolForegroundWorker: DawnPlatformImpl::RunWorkerTask 2562, ThreadPoolForegroundWorker: CreatePipelineAsyncEvent::InitializeImpl 2562, ThreadPoolForegroundWorker: metal::ShaderModule::CreateFunction 2242, ThreadPoolForegroundWorker: MTLDevice::newLibraryWithSource 2216, CrGpuMain: ThreadControllerImpl::RunTask 2088, CrGpuMain: Scheduler::RunTask 2088, CrGpuMain: GpuChannel::ExecuteDeferredRequest 2069, CrGpuMain: RendererRasterWorker 2066, CrGpuMain: CommandBuffer::Flush 2066
+[113s] starting iPhone 17 Pro Max, iOS 26.5
+[381s] iPhone 17 Pro Max simulator, iOS 26.5
+[427s] title-upright: a page of 440,796, 440,796 seen of a screen of 440,956, edges 0,0,0,0; nothing wrong
+[603s] in the world
+[603s] play-upright: a page of 440,796, 440,796 seen of a screen of 440,956, edges 0,0,0,0; nothing wrong
+[687s] turned sideways
+[696s] play-sideways: a page of 956,330, 956,330 seen of a screen of 440,956, edges 0,62,20,62; nothing wrong
+[731s] bag-sideways: a page of 956,330, 956,330 seen of a screen of 440,956, edges 0,62,20,62; nothing wrong
+[854s] another app is in front for 45 s
+::error title=In an iPhone's Safari::it could not be played to the end: waited 90 s for the game to answer after the phone was away (the page did not answer in 12 s)
+
+1 wrong in an iPhone's Safari
