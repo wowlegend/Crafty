@@ -1,0 +1,214 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 2255,
+ "land": null,
+ "reached": 8,
+ "of": 9,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 4.153799999999988,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     273,
+     -115
+    ],
+    "roseAt": [
+     43,
+     -78
+    ],
+    "coinsLost": 0,
+    "mobs": 4
+   },
+   "game": 8.085,
+   "real": 17.048200000000012,
+   "did": {
+    "steps": 245,
+    "falls": 1,
+    "metres": 4
+   },
+   "said": [
+    "15s fell: {\"at\":[272.5,95,-114.5],\"health\":\"0/325\",\"alive\":false,\"level\":7,\"coins\":1470,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":\"mirror\",\"goal\":\"mission.mirror.go.climb\",\"local\":[-3.5,8.1,-4.5],\"record\":{\"turns\":{\"a\":2,\"b\":0,\"c\":1,\"d\":2},\"heard\":false,\"seen\":false,\"first\":false,\"hand\":false,\"power\":false,\"court\":false,\"keeper\":false,\"done\":false},\"foes\":[],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "shrine",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 26,
+    "level": 7
+   },
+   "game": 43.89,
+   "real": 38.45959999999997,
+   "did": {
+    "steps": 1330,
+    "swings": 64,
+    "casts": 10,
+    "dodges": 5,
+    "heavies": 1,
+    "roars": 1,
+    "metres": 313
+   },
+   "said": []
+  },
+  {
+   "name": "bell",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 173,
+    "level": 8,
+    "picks": 2,
+    "falls": 1
+   },
+   "game": 1392.555,
+   "real": 121.621,
+   "did": {
+    "steps": 5835,
+    "swings": 115,
+    "casts": 10,
+    "dodges": 9,
+    "heavies": 5,
+    "jumps": 22,
+    "drinks": 4,
+    "films": 5,
+    "metres": 654
+   },
+   "said": [
+    "96s walked 173 m to the bell",
+    "1333s put away for 20 minutes in the Sunken Bell, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mirror",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 169,
+    "level": 8,
+    "falls": 2
+   },
+   "game": 218.691,
+   "real": 180.12309999999997,
+   "did": {
+    "steps": 6627,
+    "swings": 174,
+    "casts": 26,
+    "dodges": 17,
+    "heavies": 4,
+    "roars": 1,
+    "jumps": 5,
+    "drinks": 1,
+    "falls": 1,
+    "films": 6,
+    "metres": 924
+   },
+   "said": [
+    "1498s walked 169 m to the mirror",
+    "1598s fell: {\"at\":[287.6,87,-105.4],\"health\":\"0/345\",\"alive\":false,\"level\":8,\"coins\":1657,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":\"mirror\",\"goal\":\"mission.mirror.go.keeper\",\"local\":[5.6,0.1,-19.6],\"record\":{\"turns\":{\"a\":1,\"b\":3,\"c\":3,\"d\":1},\"heard\":false,\"seen\":true,\"first\":true,\"hand\":true,\"power\":true,\"court\":true,\"keeper\":false,\"done\":false},\"foes\":[\"duskhound 1 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "pup",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 513,
+    "rode": 456,
+    "rodeFor": 23
+   },
+   "game": 245.388,
+   "real": 207.4553,
+   "did": {
+    "steps": 7436,
+    "swings": 237,
+    "casts": 45,
+    "dodges": 48,
+    "heavies": 9,
+    "roars": 1,
+    "jumps": 6,
+    "films": 7,
+    "metres": 1976
+   },
+   "said": []
+  },
+  {
+   "name": "tower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 401,
+    "level": 10,
+    "turns": 4,
+    "falls": 2
+   },
+   "game": 166.584,
+   "real": 109.34030000000004,
+   "did": {
+    "steps": 5048,
+    "swings": 46,
+    "casts": 2,
+    "heavies": 1,
+    "jumps": 1,
+    "films": 9,
+    "metres": 732
+   },
+   "said": [
+    "2001s walked 401 m to the tower"
+   ]
+  },
+  {
+   "name": "dragon",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tries": 1,
+    "level": 10,
+    "weapon": "Iron Sword"
+   },
+   "game": 220.704,
+   "real": 191.552,
+   "did": {
+    "steps": 6688,
+    "swings": 239,
+    "casts": 45,
+    "dodges": 46,
+    "heavies": 3,
+    "roars": 3,
+    "jumps": 8,
+    "drinks": 3,
+    "films": 2,
+    "metres": 1947
+   },
+   "said": []
+  },
+  {
+   "name": "save and reload",
+   "ok": false,
+   "error": "coins: 2861 came back as 2911; bag: {\"blocks\":{\"Arrow\":10,\"Blood Cup\":1,\"Bone\":28,\"Crown of the Dragon King\":1,\"Dragon Scale\":3,\"Dry Gullet\":1,\"Duskpelt Shield\":1,\"Ember Fang\":1,\"Emerald\":11,\"Ghost Blades\":1,\"Glass Fang\":1,\"Health Potion\":3,\"Iron Chestplate\":1,\"Iron Nugget\":38,\"Iron Sword\":1,\"Leather\":7,\"Lodestone\":1,\"Mana Potion\":2,\"Mirror Shard\":1,\"Palebone Shield\":1,\"Spider Eye\":4,\"Stone Sword\":1,\"Storm Anklet\":1,\"String\":14,\"Thorn Heart\":1,\"Weapon Crate\":3,\"Winter Heart\":1,\"chest\":2,\"coal\":15,\"cobblestone\":3,\"diamond\":9,\"dirt\":45,\"glass\":11,\"gold\":3,\"grass\":33,\"iron\":15,\"sand\":67,\"stone\":112,\"wood\":70},\"tools\":{\"shovel\":1,\"axe\":1,\"sword\":1},\"magic\":{}} came back as {\"blocks\":{\"Arrow\":10,\"Blood Cup\":1,\"Bone\":28,\"Crown of the Dragon King\":1,\"Diamond\":1,\"Dragon Scale\":3,\"Dry Gullet\":1,\"Duskpelt Shield\":1,\"Ember Fang\":1,\"Emerald\":11,\"Ghost Blades\":1,\"Glass Fang\":1,\"Health Potion\":3,\"Iron Chestplate\":1,\"Iron Nugget\":38,\"Iron Sword\":1,\"Leather\":7,\"Lodestone\":1,\"Mana Potion\":2,\"Mirror Shard\":1,\"Palebone Shield\":1,\"Spider Eye\":4,\"Stone Sword\":1,\"Storm Anklet\":1,\"String\":14,\"Thorn Heart\":1,\"Weapon Crate\":3,\"Winter Heart\":1,\"chest\":2,\"coal\":15,\"cobblestone\":3,\"diamond\":9,\"dirt\":45,\"glass\":11,\"gold\":3,\"grass\":33,\"iron\":15,\"sand\":67,\"stone\":112,\"wood\":70},\"tools\":{\"shovel\":1,\"axe\":1,\"sword\":1},\"magic\":{}}",
+   "out": {
+    "moved": 0
+   },
+   "game": 20.66,
+   "real": 27.145,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/save/save-and-reload-touch.jpg"
+  }
+ ],
+ "turned": []
+}
