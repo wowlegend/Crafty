@@ -156,6 +156,7 @@ export interface GroundIn {
   /** leaf litter, arid, red, worn. */ wild: N;
   /** the turf's colour, and how thick the grass stands. */ turf: N; bed: N; open: N; wet: N;
   /** 1 where the sky's light does not come: rock there is water's work, laid in soft beds and wet, and none of it is split by frost. */ cave: N;
+  /** 1 on what is cut from a cliff (world/relief.ts), as far off as it is seen cut. */ ledge: N;
 }
 
 /**
@@ -177,7 +178,7 @@ function windCarves(p: N, n: N, broad: N, small: N, size: N, snowy: N) {
 }
 
 /** The land at a point: { albedo, normal (world), rough, ao, glow (its own light) }, assigned into the given variables. */
-export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open, wet, cave }: GroundIn, out: { albedo: N; normal: N; rough: N; ao: N; glow: N }) {
+export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open, wet, cave, ledge }: GroundIn, out: { albedo: N; normal: N; rough: N; ao: N; glow: N }) {
   const broad: N = texture(cloths.cloth, p.xz.div(31)).toVar('groundDrift');
   const point = max(max(abs(dx.x).add(abs(dx.z)), abs(dy.x).add(abs(dy.z))), 1e-4).toVar();
   const wander = broad.a.sub(0.5).mul(1.5).add(small.r.sub(0.5).mul(1.1)).toVar();
@@ -196,7 +197,13 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
   // ROCK breaks through where the ground is too steep to hold what lies on it: turf first, sand and snow later.
   const holds: N = mix(float(0.23), float(0.34), max(snow.mul(0.6), sand)).add(dunes.mul(0.14));
   const steep: N = smoothstep(holds.sub(0.05), holds.add(0.06), slope.add(wander.mul(0.06)));
-  const bare = max(steep, stone.mul(mix(float(0.55), float(1), smoothstep(0.03, 0.16, slope.add(wander.mul(0.05)))))).toVar();
+  // On a cliff's ledges turf holds in clumps, thick where the ledge is broad, with the stone between them: whole, each ledge was a strip of green carpet with a cut edge.
+  const clumps: N = float(0).toVar();
+  If(ledge.greaterThan(0.01), () => {
+    const sharp = point.mul(512 / 2.3).log2().max(0), patch: N = texture(cloths.cloth, p.xz.div(2.3).add(p.y.div(9))).level(sharp), fine: N = texture(cloths.cloth, p.zx.div(0.83)).level(sharp.add(1.5));
+    clumps.assign(smoothstep(0.41, 0.53, patch.a.mul(0.55).add(fine.r.mul(0.3)).add(small.r.mul(0.15))).mul(0.96).mul(ledge));
+  });
+  const bare = max(max(steep, clumps), stone.mul(mix(float(0.55), float(1), smoothstep(0.03, 0.16, slope.add(wander.mul(0.05)))))).toVar();
 
   const grown = max(float(1).sub(snow).sub(sand).sub(stone).sub(soil), 0).toVar();
   const thin = smoothstep(0.1, 0.24, slope.add(wander.mul(0.07))).mul(mix(float(0.75), float(0.45), smoothstep(20, 55, far)));
