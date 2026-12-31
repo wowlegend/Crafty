@@ -1,4 +1,4 @@
-// villageCheer.ts: the village cheers whoever held the night: as the siege breaks those at their posts do, and at dawn everybody. They turn to
+// villageCheer.ts: the village cheers whoever dances among them (dance/DanceFloor.tsx), and whoever held the night: as the siege breaks those at their posts do, and at dawn everybody. They turn to
 // the hero, and nobody cheers in step.
 import { EVENTS, on } from '../game/eventBus.ts';
 import { worldNow } from '../game/worldClock.ts';
@@ -9,7 +9,7 @@ const BROKEN_MS = 9000, DAWN_MS = 15000;
 const EACH_MS = [3900, 4300, 4700], LATE_MS = 260;
 
 let from = -Infinity, until = -Infinity;
-/** They cheer for so long. @internal */
+/** They cheer for so long. */
 export function cheer(ms: number): void {
   const now = worldNow();
   if (now > until) from = now;

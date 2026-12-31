@@ -9,6 +9,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { t } from '../i18n/i18n.ts';
 import { mergeStrings } from '../night/nightStrings.js';
 import { DANCE_STRINGS } from './danceStrings.ts';
+import { cheer } from '../world/villageCheer.ts';
 import { createBand, HEARD_M } from './band.ts';
 
 mergeStrings(DANCE_STRINGS);
@@ -38,6 +39,8 @@ export default function DanceFloor() {
   useFrame(({ camera }) => {
     const s = useGameStore.getState(), by = dancerBy(camera.position.x, camera.position.z, HEARD_M, performance.now(), ownDance() ?? heard.current, OWN), round = by && roundMs(by.id);
     heard.current = by && by.id;
+    // Neighbours who see it cheer, once it is going.
+    if (by && by.ms > 1800) cheer(900);
     const loud = by && round && !s.masterMuted ? LOUD * (s.musicVolume ?? 1) * (1 - by.far / HEARD_M) ** 1.6 : 0;
     let sounds = false;
     if (by && round) sounds = !!band.current?.play(by.id, by.ms, round, loud); else band.current?.stop();
