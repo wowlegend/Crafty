@@ -925,7 +925,7 @@ export const powers = [
     does: 'a third rune of a family leaves a won Heart on, or says that it took it off',
     async play(player, _s, t) {
       await t.page('powers');
-      await player.tap('powers-place-guard'); await player.tap('rune-steel-guard'); await t.seconds(0.3);
+      await player.tap('powers-place-guard'); await player.tap('rune-steel-guard'); await t.seconds(0.7); // no double press, whose second half counts for nothing (input/ownPress.ts)
       t.is(S().runeBook.worn.guard, 'steel-guard', 'the third rune');
       await player.tap('rune-steel-guard'); await t.seconds(0.3);
       t.is(S().runeBook.heart, 'dragon', 'the Heart after the third rune was put in and taken out again');

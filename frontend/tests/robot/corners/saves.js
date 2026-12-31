@@ -549,7 +549,7 @@ export const saves = [
     async play(_p, _s, t) {
       await t.page('worlds');
       const id = S()._sessionWorldId;
-      await t.tap(`[data-testid="world-delete-${id}"]`, 'Delete'); await t.seconds(0.3);
+      await t.tap(`[data-testid="world-delete-${id}"]`, 'Delete'); await t.seconds(0.7);
       await t.leaves({ id }, () => t.tap(`[data-testid="world-delete-yes-${id}"]`, 'Delete, yes'));
     },
     async after(player, _s, t, was) {
@@ -571,7 +571,7 @@ export const saves = [
       if (!t.ok(await t.soon(() => document.querySelector('[data-testid="ending-choices"][data-awake]'), 30), 'the ending never offered its ways on')) return;
       const worlds = index().length;
       t.full();
-      await t.tap('[data-testid="ending-again"]', 'Again'); await t.seconds(0.5);
+      await t.tap('[data-testid="ending-again"]', 'Again'); await t.seconds(0.7);
       const asks = t.byId('ending-ask')?.textContent;
       await t.tap('[data-testid="ending-yes"]', 'Yes'); await t.seconds(2);
       t.ok(t.byId('ending-yes') && t.byId('ending-ask').textContent !== asks, 'nothing says why it did not begin');
