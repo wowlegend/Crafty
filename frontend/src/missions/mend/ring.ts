@@ -17,7 +17,7 @@ import { blockingSurfaceUp } from '../../input/inputLive.ts';
 import type { GameState } from '../../store/gameState.ts';
 import type { MissionDeps } from '../types.ts';
 import type { Line } from '../../i18n/i18n.ts';
-import { film } from '../shot.ts';
+import { busy, film } from '../shot.ts';
 import { clearRound, type Mend } from './mend.ts';
 import { MIDDLE, PARTS, STEPS, wayAt, type Part } from './ringShapes.ts';
 import { stepHeight } from './shards.ts';
@@ -135,7 +135,7 @@ export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<
       const ids = waits(), ends = !ids.length && !s.endingPending && told() && (closes || (leadsWorld() && owes())) && !s.atTitle && s.gameStarted !== false;
       // Its film is over; or the page was shut on it, and they are home again.
       if (ends && closes && !s.missionShot && now() - began!.at > 1500 && s.isAlive !== false && onWhole) { closes = false; onWhole(); return; }
-      if (!(ids.length || ends) || !home() || s.missionShot || j || s.resumeSpawn || (s.siege && !s.siege.broken) || blockingSurfaceUp(s) || s.isAlive === false || me().away) { since = null; return; }
+      if (!(ids.length || ends) || !home() || busy(s) || s.missionShot || j || s.resumeSpawn || (s.siege && !s.siege.broken) || blockingSurfaceUp(s) || s.isAlive === false || me().away) { since = null; return; }
       since ??= now();
       if (now() - since < 1100) return;
       if (ends) { if (!closes) onWhole?.(); since = null; return; }
@@ -145,7 +145,7 @@ export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<
     /** The record moved: a friend's screen shows what the leader's began. */
     changed(before: { ring?: Record<string, unknown> } | undefined) {
       const ids = PARTS.filter((id) => joined()[id] === true && before?.ring?.[id] !== true && !began?.ids.includes(id));
-      if (ids.length && home() && !getState().missionShot && getState().isAlive !== false) show(ids);
+      if (ids.length && home() && !busy(getState()) && !getState().missionShot && getState().isAlive !== false) show(ids);
     },
     /** What shows the ending (RingView.tsx). */
     onWhole(show: (() => void) | null) { onWhole = show; },
