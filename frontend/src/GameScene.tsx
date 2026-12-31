@@ -55,7 +55,7 @@ import { fetchAhead, heroAhead } from './render/fetchAhead.ts';
 import { DRAGON_MODEL_URL } from './dragon/model.ts';
 import { registerTestHook } from './devtest/testBridge.ts';
 import { holdLean } from './devtest/leanScene.ts';
-import { sharedVoxelTextures, fitFilteringToRenderer } from './world/proceduralTextures.js';
+import { sharedVoxelTextures, fitFilteringToRenderer } from './world/blockTextures.ts';
 import { FrameStall } from './devtest/FrameStall.tsx';
 import { PointLightPool } from './render/lightPool.jsx';
 import { LanternLights } from './render/LanternLights.jsx';

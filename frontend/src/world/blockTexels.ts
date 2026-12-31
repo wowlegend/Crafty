@@ -6,17 +6,21 @@ import bakedUrl from './blockTexelsUrl.ts';
 import { helper } from '../utils/helpers.ts';
 import { keepTexels, readTexels, type Bytes } from './texelFile.ts';
 
-/** Fetches the baked texels; resolves when they are here or are known not to come. Never rejects. Unpacked on the page they were a sixth of a second of it
- *  just after Start. */
-export async function loadBlockTexels(url = bakedUrl) {
-  if (!url) return;
+/** The baked texels, or null where they do not come. Unpacked on the page they were a sixth of a second of it just after Start. */
+async function baked(url: string | null) {
+  if (!url) return null;
   try {
-    if (typeof Worker === 'undefined') { keepTexels(await readTexels(url)); return; }
+    if (typeof Worker === 'undefined') return await readTexels(url);
     const w = helper('texels');
-    keepTexels(await new Promise<Bytes | null>((done, lost) => {
+    return await new Promise<Bytes | null>((done, lost) => {
       w.onmessage = ({ data }: MessageEvent<Bytes | null>) => done(data);
       w.onerror = lost;
       w.postMessage(new URL(url, location.href).href);
-    }));
-  } catch { /* painted instead */ }
+    });
+  } catch { return null; }
+}
+
+/** Resolves when the texels are here, fetched or painted. Never rejects: with neither, the few blocks that are painted stand black. */
+export async function loadBlockTexels(url = bakedUrl) {
+  keepTexels(await baked(url) ?? await import('./proceduralTextures.ts').then((m) => m.paintBlockTexels(), () => null));
 }
