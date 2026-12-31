@@ -1,0 +1,10 @@
+ok   title (6 s played in 19 s) {} {"steps":182,"films":1}
+ok   first fight (30 s played in 26 s) {"weapon":"Mason's Maul","dug":0} {"steps":914,"swings":17,"casts":10,"dodges":3,"roars":1,"metres":185}
+  ... anything goes, 45 s: 3645 steps, {"at":[75.6,29.5,-124.1],"health":"219/240","alive":true,"level":4,"coins":71,"day":true,"night":0,"story":{"index":0},"missionHere":"rift","goal":null,"record":{"heard":false,"seen":false,"best":0,"run":null},"foes":["skeleton 17.8 m"],"panel":[]}
+  ... anything goes, 90 s: 5625 steps, {"at":[71.2,30.2,-115.6],"health":"240/240","alive":true,"level":4,"coins":76,"day":true,"night":0,"story":{"index":0},"missionHere":"rift","goal":null,"record":{"heard":false,"seen":false,"best":0,"run":null},"foes":[],"panel":[]}
+  ... anything goes, 135 s: 7554 steps, {"at":[-0.2,28.5,-117.3],"health":"240/240","alive":true,"level":4,"coins":78,"day":true,"night":0,"story":{"index":0},"missionHere":"rift","goal":null,"record":{"heard":false,"seen":false,"best":0,"run":null},"foes":[],"panel":[]}
+ok   anything goes (255 s played in 155 s) {"where":"shrine","acts":384,"buttons":74,"panels":"Settings Achievements BuildingTools QuestLog Powers Credits WorldManager FieldGuide Controls Picture Inventory","falls":0} {"steps":7719,"swings":1,"casts":1,"metres":1527}
+       69s presses anything at shrine
+ok   save and reload (21 s played in 10 s) {"moved":0} {}
+
+robot (touch, dice 1651, land 5982596229): 4 of 4 legs, 5 min of play in 3.5 min

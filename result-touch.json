@@ -1,0 +1,78 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1651,
+ "land": 5982596229,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.006,
+   "real": 19.25280000000002,
+   "did": {
+    "steps": 182,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Mason's Maul",
+    "dug": 0
+   },
+   "game": 30.162,
+   "real": 26.1035,
+   "did": {
+    "steps": 914,
+    "swings": 17,
+    "casts": 10,
+    "dodges": 3,
+    "roars": 1,
+    "metres": 185
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "shrine",
+    "acts": 384,
+    "buttons": 74,
+    "panels": "Settings Achievements BuildingTools QuestLog Powers Credits WorldManager FieldGuide Controls Picture Inventory",
+    "falls": 0
+   },
+   "game": 254.727,
+   "real": 155.43730000000002,
+   "did": {
+    "steps": 7719,
+    "swings": 1,
+    "casts": 1,
+    "metres": 1527
+   },
+   "said": [
+    "69s presses anything at shrine"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.528,
+   "real": 9.917,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
