@@ -5,8 +5,8 @@ import { openEar } from './ear.ts';
 import { Reel, upright } from './reel.ts';
 
 export const WIDE = 720, HIGH = 1280;
-/** Longer than this with nothing drawn, and the game stood still: a pause, or another tab. */
-const STOOD_S = 0.7;
+/** Longer than this with nothing drawn, and the game stood still: a pause, which draws every two seconds, or another tab. Less is a stumble, and the film goes on. */
+const STOOD_S = 1.5;
 const FPS = 30, WHOLE_S = 2, SECONDS = 9, CARD_S = 2;
 /** The first of them that the browser packs. H.264 goes everywhere; the last is for one that has none. */
 const CODECS = ['avc1.4d401f', 'avc1.42e01f', 'avc1.640028', 'vp09.00.31.08'];

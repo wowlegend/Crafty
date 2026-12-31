@@ -110,14 +110,14 @@ function YourVillage({ copies, onClose }: { copies: number[]; onClose: () => voi
       <Button variant="secondary" onClick={newLink} data-testid="coop-village-link">{t('coop.village.link')}</Button>{t('coop.village.linkAbout')}
       {copies.map((at, i) => (ask === i ? (
         <React.Fragment key={at}>
-          {t('coop.village.backAsk')}
+          <p>{t('coop.village.backAsk')}</p>
           <Button variant="danger" onClick={() => { goBackTo(at); onClose(); }} data-testid="coop-village-back-yes">{t('coop.village.backYes')}</Button>
           <Button variant="ghost" onClick={() => setAsk(null)}>{t('coop.notNow')}</Button>
         </React.Fragment>
       ) : <Button key={at} variant="ghost" onClick={() => setAsk(i)} data-testid="coop-village-back">{t('coop.village.backTo', { when: when(at) })}</Button>))}
       {ask === ENDS ? (
         <>
-          {t('coop.village.endAsk')}
+          <p>{t('coop.village.endAsk')}</p>
           <Button variant="danger" onClick={() => { endVillage(); onClose(); }} data-testid="coop-village-end-yes">{t('coop.village.end')}</Button>
           <Button variant="ghost" onClick={() => setAsk(null)}>{t('coop.notNow')}</Button>
         </>
@@ -157,7 +157,7 @@ export function CoopPanel({ onClose }: { onClose: () => void }) {
             <Button variant="secondary" size="lg" onClick={goHome} data-testid="coop-leave">{t('coop.leave')}</Button>
             {open && (
               <div className="friends-new">
-                <Button variant="secondary" onClick={() => { hideBuilds(); onClose(); }} data-testid="coop-builds">{t('coop.builds.hide')}</Button>{t('coop.builds.about')}
+                <Button variant="secondary" onClick={() => { hideBuilds(); onClose(); }} data-testid="coop-builds">{t(village ? 'coop.village.hide' : 'coop.builds.hide')}</Button>{t('coop.builds.about')}
                 {lessBuilt && <Button variant="ghost" onClick={() => { showBuilds(); onClose(); }} data-testid="coop-builds-show">{t('coop.builds.show')}</Button>}
               </div>
             )}
@@ -177,7 +177,7 @@ export function CoopPanel({ onClose }: { onClose: () => void }) {
             </Panel>
           ))}
           <h3 className="menu-h">{t('coop.here')}</h3>
-          {friends.length === 0 && <p className="menu-key">{t(open ? 'coop.world.nobody' : 'coop.nobody')}</p>}
+          {friends.length === 0 && <p className="menu-key">{t(village ? 'coop.village.nobody' : open ? 'coop.world.nobody' : 'coop.nobody')}</p>}
           {friends.map((f) => (
             <Panel key={f.id} variant="base" className="friend-row" data-testid="coop-friend">
               <Gem colour={f.colour} />

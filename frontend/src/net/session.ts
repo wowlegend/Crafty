@@ -82,8 +82,8 @@ async function readWho(code: string): Promise<string> {
 }
 
 /** Why the last thing failed or ended; 'link': the two networks would not connect; 'relay': and today's relay is used up;
- *  'noanswer': nobody came to the door; 'back': the host's page went, and may be here again in a moment. */
-export type Problem = 'offline' | 'relay' | 'busy' | 'gone' | 'refused' | 'noanswer' | 'link' | 'version' | 'full' | 'lost' | 'closed' | 'removed' | 'spent' | 'used' | 'left' | 'back';
+ *  'noanswer': nobody came to the door; 'back': the host's page went, and may be here again in a moment; 'ended': this player ended their village. */
+export type Problem = 'offline' | 'relay' | 'busy' | 'gone' | 'refused' | 'noanswer' | 'link' | 'version' | 'full' | 'lost' | 'closed' | 'removed' | 'spent' | 'used' | 'left' | 'back' | 'ended';
 export type NewsKind = 'join' | 'left' | 'page' | 'lost' | 'spent' | 'emote' | 'ping' | 'knock' | 'missed' | 'wentAway' | 'noRoom' | 'shut' | 'version' | 'self';
 
 /** What the screens show. */
@@ -673,7 +673,8 @@ export const putOutFor = (id: PlayerId) => play?.about(id, 'out');
 export const newLink = () => play?.about(0, 'link');
 /** `at`: the hour of the copy. */
 export const goBackTo = (at: number) => play?.about(at, 'back');
-export const endVillage = () => play?.about(0, 'end');
+export const endVillage = () => { endsIt = true; play?.about(0, 'end'); };
+let endsIt = false;
 /** Back to the village and its fire, from wherever this player is stuck. */
 export const toHearth = () => useGameStore.setState({ resumeSpawn: { x: 0.5, y: HEARTH_Y + 2, z: 6.5 } });
 
@@ -724,7 +725,7 @@ function end(why: Problem, moved?: unknown, tell: string = why) {
   // The world on the page is nobody's now: it stops, the pointer is given back, and every save still goes home.
   setNetRole('solo');
   useGameStore.setState({ visitOver: true });
-  set({ status: 'ended', problem: why });
+  set({ status: 'ended', problem: why === 'gone' && endsIt ? 'ended' : why });
   // The host's page may be a newer game when it is back, so this one loads again too, and waits at the door.
   const code = why === 'back' ? normalizeCode(moved) ?? get().code : null;
   if (!code) return;
