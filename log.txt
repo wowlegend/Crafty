@@ -1,0 +1,14 @@
+ok   title (7 s played in 15 s) {} {"steps":199,"films":1}
+ok   first fight (25 s played in 36 s) {"weapon":"Tidepiercer","dug":0} {"steps":754,"swings":19,"casts":6,"dodges":2,"roars":1,"jumps":1,"metres":142}
+ok   first errand (65 s played in 4 s) {"level":3,"coins":66,"at":"7","left":16} {"steps":146,"metres":20}
+       108s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 5 s) {"stone":15,"bought":"goods:chest","weapon":"Tidepiercer"} {"steps":213,"metres":37}
+STOP works (24 s played in 15 s) {} {"steps":741,"metres":32}
+::warning title=The robot stopped at "works" the first time (keys)::6 blocks set and 4 of them broken again | {"at":[25.5,55.7,-8.5],"health":"245/245","alive":true,"level":3,"coins":66,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   works (24 s played in 25 s) {"tree":"oak","chops":4,"wood":3,"dug":13,"built":6,"broken":6} {"steps":739,"jumps":1,"metres":36}
+ok   watchtower (14 s played in 11 s) {"metres":137,"seconds":5.3,"health":245} {"steps":425,"jumps":3,"metres":189}
+  ... powers, 45 s: 5409 steps, {"at":[2.2,53,2.3],"health":"245/245","alive":true,"level":3,"coins":67,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 4.1 m","zombie 4.2 m","zombie 5.3 m"],"panel":[]}
+ok   powers (1326 s played in 48 s) {"casts":1,"lit":1,"blows":0,"grown":1,"greats":1,"burst":3,"felled":0} {"steps":3831,"casts":1,"metres":170}
+       1383s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys, dice 1): 7 of 7 legs, 24 min of play in 2.4 min, "works" at the second try
