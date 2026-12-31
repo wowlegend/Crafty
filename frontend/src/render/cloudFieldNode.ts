@@ -1,5 +1,5 @@
 import {
-  Fn, Loop, uniform, texture, vec2, vec3, vec4, float, floor, fract, mix, max, min, dot, smoothstep,
+  Fn, If, Loop, uniform, texture, vec2, vec3, vec4, float, floor, fract, mix, max, min, dot, smoothstep,
   uv, normalize, select, abs, length, distance, cameraPosition,
 } from 'three/tsl';
 import * as THREE from 'three';
@@ -7,6 +7,8 @@ import { NodeMaterial, QuadMesh, type Node, type WebGPURenderer } from 'three/we
 import type { Float, PerChannel, Vec2, Vec3 } from '../types/nodes.ts';
 import { buildAhead } from './buildAhead.ts';
 import { onGraphicsBack } from './graphicsBack.ts';
+import { lawLook } from './lawLook.ts';
+import { webOnLand } from './seaOver.ts';
 import { CLOUD_BASE, FIELD_PERIOD, cloudLive } from './cloudShape.ts';
 
 // The field of clouds: where they stand and how tall (a tiling map of heaped blobs), and the billows that roughen them (a
@@ -206,5 +208,8 @@ export const cloudShadowNode = Fn(([worldPos, sunDir, strength]: [Vec3, Vec3, Fl
   const heap = smoothstep(0.06, 0.34, s.add(b.sub(0.62).mul(0.7)));
   // Where a storm's deck is thin a patch of sun goes over the land.
   const veil = max(heap, cloudDeck.mul(0.8)).mul(float(1).sub(cloudGap.mul(smoothstep(0.42, 0.3, f.z))));
-  return float(1).sub(veil.mul(min(strength.add(cloudGap.mul(0.3)), 1)).mul(cloudShadeOn).mul(smoothstep(0.1, 0.36, sun.y)));
+  const lit = float(1).sub(veil.mul(min(strength.add(cloudGap.mul(0.3)), 1)).mul(cloudShadeOn).mul(smoothstep(0.1, 0.36, sun.y))).toVar();
+  // Where the sea stands over the land (law.ts) its waves gather the light into a web that runs over everything.
+  If(lawLook.deep.greaterThan(0.01), () => { lit.assign(webOnLand(worldPos, sun, up)); });
+  return lit;
 });

@@ -32,7 +32,8 @@ const JELLIES = [bell('#FF8AC8', '#FF3FA0', '#FFE0F2'), bell('#6FC8FF', '#2F7BFF
 /** `wide` how far its round goes from its middle, `rise` how far up and down, `turn` where in it they are. */
 export interface Shoal { x: number; y: number; z: number; wide: number; rise: number; turn: number; kind: ShoalKind }
 export const SQUARE_M = 26;
-export interface Bed { groundY: number; isWater: boolean; biome: BiomeName }
+/** `top`: how high they swim over it, where that is not the sea's own face: under the law of the sea overhead (law.ts) they go over hills and through the woods. */
+export interface Bed { groundY: number; isWater: boolean; biome: BiomeName; top?: number }
 
 export type Asks = [bed: (x: number, z: number) => Bed, now: (x: number, z: number) => number | null | undefined];
 /** As high as they swim, and as low over the bed. */
@@ -54,9 +55,9 @@ export function shoalIn(i: number, j: number, ...[bed, now]: Asks): Shoal | null
   if (roll(0) > 0.62) return null;
   const x = (i + 0.3 + 0.4 * roll(1)) * SQUARE_M, z = (j + 0.3 + 0.4 * roll(2)) * SQUARE_M, wide = 3.5 + 3.5 * roll(3), middle = bed(x, z);
   if (!middle.isWater || middle.biome === 'swamp') return null;
-  const floor = floorOf(x, z, wide + 1.5, bed, now), room = TOP - floor;
+  const floor = floorOf(x, z, wide + 1.5, bed, now), room = (middle.top ?? TOP) - floor;
   if (room < 0.9) return null;
-  const kinds = HOT.has(middle.biome) ? WARM : COOL, rise = Math.min(1.1, room * 0.22), up = Math.min(room - rise, 0.8 + rise + 3 * roll(4));
+  const kinds = HOT.has(middle.biome) ? WARM : COOL, rise = Math.min(1.1, room * 0.22), up = Math.min(room - rise, 0.8 + rise + (middle.top ? 9 : 3) * roll(4));
   return { x, y: floor + Math.max(rise, up), z, wide, rise, turn: roll(5) * 100, kind: kinds[Math.floor(roll(6) * kinds.length)]! };
 }
 
@@ -67,7 +68,7 @@ export function bigIn(i: number, j: number, ...[bed, now]: Asks): (Shoal & { nam
   if (roll(0) > 0.7) return null;
   const x = (i + 0.35 + 0.3 * roll(1)) * BIG_SQUARE_M, z = (j + 0.35 + 0.3 * roll(2)) * BIG_SQUARE_M, wide = 6 + 7 * roll(3), middle = bed(x, z);
   if (!middle.isWater || !HOT.has(middle.biome)) return null;
-  const floor = floorOf(x, z, wide + 2, bed, now), room = TOP - 0.5 - floor;
+  const floor = floorOf(x, z, wide + 2, bed, now), room = (middle.top ?? TOP) - 0.5 - floor;
   if (room < 1.6) return null;
   const name: BigName = room > 4.5 && roll(4) < 0.75 ? 'manta' : 'turtle', rise = Math.min(1.8, room * 0.25);
   return { name, x, y: floor + rise + (room - 2 * rise) * (0.25 + 0.5 * roll(5)), z, wide, rise, turn: roll(6) * 100, kind: BIG[name] };
@@ -81,7 +82,7 @@ export function jellyIn(i: number, j: number, ...[bed, now]: Asks): Shoal | null
   const x = (i + 0.3 + 0.4 * roll(1)) * JELLY_SQUARE_M, z = (j + 0.3 + 0.4 * roll(2)) * JELLY_SQUARE_M, wide = 5 + 3 * roll(3), middle = bed(x, z);
   if (!middle.isWater || middle.biome === 'swamp') return null;
   // What hangs from them is twice as long as they are wide.
-  const floor = floorOf(x, z, wide + 4, bed, now) + 1.6, room = TOP - 0.6 - floor;
+  const floor = floorOf(x, z, wide + 4, bed, now) + 1.6, room = (middle.top ?? TOP) - 0.6 - floor;
   if (room < 2.4) return null;
   const rise = room * 0.42;
   return { x, y: floor + room / 2, z, wide, rise, turn: roll(4) * 100, kind: JELLIES[Math.floor(roll(5) * JELLIES.length)]! };
