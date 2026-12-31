@@ -1,0 +1,68 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 2111,
+ "land": null,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 2.4517000000000118,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 367,
+    "buttons": 134,
+    "panels": "Inventory QuestLog Controls Settings Achievements Powers LandMap FieldGuide BuildingTools Picture PupName WorldManager Crates Credits",
+    "falls": 0
+   },
+   "game": 205.953,
+   "real": 124.0501,
+   "did": {
+    "steps": 6241,
+    "films": 1,
+    "metres": 736
+   },
+   "said": [
+    "5s presses anything at home"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.528,
+   "real": 18.077,
+   "did": {},
+   "said": []
+  },
+  {
+   "name": "new world",
+   "ok": true,
+   "error": null,
+   "out": {
+    "land": 31893555056
+   },
+   "game": 20.495,
+   "real": 36.007,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
