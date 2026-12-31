@@ -6,6 +6,8 @@ import { ROOF_SPAN } from './farTextures.js';
 import { cliffMacro, laid, rockColour } from './groundLook.ts';
 import { bedAt, mesaBy, painted } from './paintedHills.ts';
 import { farSward, flowering } from './farSward.ts';
+import { bedShade } from './bedsNode.ts';
+import { EASY as EASY_LEAN, STEEP as STEEP_LEAN } from './relief.ts';
 import { FAR_SEA_Y } from './farLevels.js';
 import { hexLinear, FAR_BIOME } from './farPalette.js';
 import * as THREE from 'three';
@@ -119,9 +121,12 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   // The cliff's photograph, as large as the near ground lays it far off (world/groundLook.ts), so a face keeps its cracks
   // and ledges where the loaded land gives out.
   const photo = facePhoto(p, rocky, wx, smoothstep(1100, 500, far), fine);
+  // Nearer than that it is cut from the beds the near cliffs are cut from, and they run on into it.
+  const laidIn = smoothstep(EASY_LEAN, STEEP_LEAN, n.y).mul(smoothstep(760, 380, far)).toVar('laidIn');
+  const beds = Fn(() => { const v = float(1).toVar(); If(laidIn.greaterThan(0.01), () => { v.assign(mix(1, bedShade(p, ddx, ddy), laidIn)); }); return v; })().toVar('beds');
   const bareRock = (painted(rockColour(rockBed(p, broad), arid), strata, red.mul(0.85), slope) as Node<'vec3'>).mul(photo.rel).mul(mix(0.78, 1.1, smoothstep(0.22, 0.72, streak.g)))
-    .mul(mix(1, mix(0.78, 1.06, smoothstep(0.02, 0.42, ledge)), bedded))
-    .mul(mix(1, mix(0.86, 1.05, smoothstep(0.05, 0.5, course)), near)).toVar('bareRock');
+    .mul(mix(1, mix(0.78, 1.06, smoothstep(0.02, 0.42, ledge)), bedded.mul(laidIn.oneMinus())))
+    .mul(mix(1, mix(0.86, 1.05, smoothstep(0.05, 0.5, course)), near.mul(laidIn.oneMinus()))).mul(mix(0.38, 1.02, beds)).toVar('bareRock');
   // Moss and lichen on the kinder faces.
   const rock = mix(bareRock, mix(g.mul(0.62), bareRock, 0.35), smoothstep(0.52, 0.72, lump.b.mul(0.5).add(mid.r.mul(0.5))).mul(0.45).mul(float(1).sub(arid)).mul(float(1).sub(snow))).toVar('rock');
 
