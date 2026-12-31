@@ -186,7 +186,10 @@ async function main() {
       await look('dropped-and-on', PLAY);
 
       // Away, for as long as a call takes to be turned down.
-      loads = page.loads; was = await ask(inPage.state); pid = await its();
+      loads = page.loads; pid = await its();
+      // Where the hero stands as the page goes out of sight, and some pictures after it is back: the simulator takes half a minute to bring the other app, and a monster that long to push.
+      await ask(`() => { const at = () => { const b = window.useGameStore.getState().playerRigidBodyRef?.current?.translation?.(); return b ? { x: b.x, z: b.z } : null; }, went = window.__went = {};
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { went.gone = at(); return; } let n = 0; const go = () => { if (++n > 10) went.back = at(); else requestAnimationFrame(go); }; requestAnimationFrame(go); }); }`);
       await phone.launch('com.apple.Preferences');
       say(`another app is in front for ${AWAY_S} s`);
       await delay(AWAY_S * 1000);
@@ -198,10 +201,15 @@ async function main() {
       });
       if (back) {
         if (page.loads > loads) fault(`${AWAY_S} s with another app in front, and the page had to load again`);
-        if (metres(back, was) > 2) fault(`the hero walked ${metres(back, was).toFixed(1)} m while another app was in front`);
+        else {
+          const { gone, back: came } = await until(async () => { const went = await ask('() => window.__went'); return went.gone && went.back && went; }, 'the page to say that it was out of sight and is back', 30), walked = Math.hypot(came.x - gone.x, came.z - gone.z);
+          say(`it was out of sight, and the hero stands ${walked.toFixed(1)} m from where they did`);
+          if (walked > 2) fault(`the hero walked ${walked.toFixed(1)} m while another app was in front`);
+        }
         if (!back.alive) fault('the hero fell while another app was in front');
         if (back.lostCard) fault('the graphics did not come back after another app was in front');
         if (!await moves()) fault('the picture stands still after another app was in front');
+        for (const e of await ask(inPage.errorsSoFar)) fault(`went wrong in the page: ${e}`);
         await ask('() => { window.__takeCardBack(); }');
         const lost = await until(async () => (await ask(inPage.state, undefined, 12000)).lostCard, 'the game to hear', 20).catch(() => false);
         if (!lost) fault('Safari takes the card back, and the game does not hear of it: the picture would stand still for good');
@@ -213,7 +221,7 @@ async function main() {
       await look('back-again', `${PLAY}, ${PAGE}`);
       await turn('upright');
       await look('play-upright-again', PLAY);
-      for (const e of await ask(inPage.errorsSoFar)) fault(`went wrong in the page: ${e}`);
+      for (const e of await ask(inPage.errorsSoFar)) if (!/Device Lost|graphics were lost/.test(e)) fault(`went wrong in the page: ${e}`); // those two say what was done to it here
     }
   } catch (e) {
     if (e instanceof CannotTry) throw e;
