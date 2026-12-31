@@ -4,13 +4,16 @@ import { registerVoices } from '../audio/SoundManager.tsx';
 import type { VoiceName } from '../audio/voiceNames.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { emit, EVENTS, on } from '../game/eventBus.ts';
+import { chestInReach } from '../game/chestBoard.ts';
 import { floorUnderPoint } from '../game/mobFloor.ts';
 import { leaderNow, worldNow } from '../game/worldClock.ts';
 import type { Line } from '../i18n/i18n.ts';
+import { villagerMeant } from '../input/talk.ts';
 import { me, players } from '../net/players.ts';
 import { act, onAct, worldHears } from '../net/role.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { HUB_BUILDINGS } from '../world/hubLayout.ts';
+import type { Flat } from '../types/place.ts';
 import { playerFeet } from './petBrain.ts';
 import { makeAnimals, stepAnimals, type Animal, type Person } from './villageLife.ts';
 import { ANIMAL_VOICES } from './voices.ts';
@@ -20,6 +23,8 @@ const cat = animals.find((a) => a.kind === 'cat')!;
 
 /** So near the village they are there, metres; and a little further before they are gone again. */
 const NEAR_M = 62, GONE_M = 75;
+/** Whoever strokes the cat stands in the village. The leader's own cat is no judge of it: they may be far off, or their page asleep. */
+const VILLAGE_M = 26;
 const HEARD_M = 15;
 const VOICE = { cluck: ['henCluck', 0.45], squawk: ['henSquawk', 0.8], mew: ['catMew', 0.6] } as const satisfies Record<string, readonly [VoiceName, number]>;
 
@@ -67,21 +72,26 @@ export function stepVillageAnimals(dt: number): void {
   }
 }
 
-/** Whether the cat is under the player's hand. */
+/** Whether the cat is under the player's hand, and what they mean by it: a neighbour nearer the middle of their view, a chest beside them or a
+ *  new player's first fight comes first. */
 function catAtHand(): boolean {
   if (!here || !cat.placed || !Number.isFinite(cat.y) || cat.happyUntil > worldNow()) return false;
-  const p = playerFeet(), dx = cat.x - p.x, dz = cat.z - p.z, d = Math.hypot(dx, dz);
-  if (!p.alive || d > REACH_M || Math.abs(cat.y - p.y) > 1.4) return false;
-  const c = useGameStore.getState().gameCamera;
-  if (!c || d < UNDERFOOT_M) return true;
-  const m = c.matrixWorld.elements;
-  return (-m[8] * dx - m[10] * dz) / d / (Math.hypot(m[8], m[10]) || 1) >= AHEAD;
+  const p = playerFeet(), d = Math.hypot(cat.x - p.x, cat.z - p.z), s = useGameStore.getState();
+  if (!p.alive || d > REACH_M || Math.abs(cat.y - p.y) > 1.4 || s.coach || chestInReach(s.treasureChestsList, s.playerPosition)) return false;
+  const c = s.gameCamera;
+  if (!c) return true;
+  const m = c.matrixWorld.elements, flat = Math.hypot(m[8], m[10]) || 1;
+  /** How near the middle of the view it stands. */
+  const ahead = (to: Flat) => (-m[8] * (to.x - p.x) - m[10] * (to.z - p.z)) / flat / (Math.hypot(to.x - p.x, to.z - p.z) || 1);
+  const villager = villagerMeant(s);
+  return (d < UNDERFOOT_M || ahead(cat) >= AHEAD) && !(villager && ahead(villager.position) >= ahead(cat));
 }
 
 /** The line for what strokeCat would do from here, or null. */
 export const catOffer = (): Line | null => (catAtHand() ? 'act.stroke' : null);
 
 function glad() {
+  if (!cat.placed || !Number.isFinite(cat.y) || cat.happyUntil > worldNow()) return;
   cat.happyUntil = worldNow() + GLAD_MS;
   cat.stays = Math.max(cat.stays, 9);
   const s = useGameStore.getState();
@@ -92,14 +102,14 @@ function glad() {
 /** The talk verb by the cat. True when the press was its. */
 export function strokeCat(): boolean {
   if (!catAtHand()) return false;
-  if (worldHears('pets.stroke')) act('pets.stroke');
-  else glad();
+  glad();
+  if (worldHears('pets.stroke')) act('pets.stroke'); // and it is glad of it on everyone's page
   return true;
 }
 
 /** Called once a page, with the missions (missions/missions.ts). */
 export function installAnimals(): void {
   registerVoices(ANIMAL_VOICES);
-  onAct('pets.stroke', (_args, by) => { if (Math.hypot(by.x - cat.x, by.z - cat.z) < 5) emit(EVENTS.catStroked); });
+  onAct('pets.stroke', (_args, by) => { if (Math.hypot(by.x, by.z) < VILLAGE_M) emit(EVENTS.catStroked); });
   on(EVENTS.catStroked, () => { if (here) glad(); });
 }
