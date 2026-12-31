@@ -33,9 +33,10 @@ it('gives crafty.neondrop.gg no game known to be broken, whatever Vercel is give
   expect(given(main)).toEqual(['plays']);
 }, 90_000);
 
-it('gives players the last good game again when they have a broken one that the guard cannot take back, and main once that is mended', () => {
+it('gives players the last good game again when they have a broken one that the guard cannot take back, and main once that is mended', async () => {
   const main = served({ 'src/game.txt': 'plays', 'tests/e2e/a.spec.js': 'game.txt plays', '../wrangler.jsonc': '{ "name": "crafty", "vars": { "OPEN_WORLDS": "yes" } }', 'public/home.json': '{ "open": true }' });
   const good = main.second()[0];
+  await new Promise((r) => setTimeout(r, 1100)); // git counts in seconds, and a quick machine did all of this within one
   main.land(10, { '../wrangler.jsonc': '{ "name": "crafty", "vars": { "OPEN_WORLDS": "yes", "AGENTS": "yes", "CROWD": "yes" } }', 'public/home.json': '{ "open": false }' }); // switched since
   main.land(11, { 'src/game.txt': 'throws', '../.github/workflows/x.yml': 'on: push' });
   main.has('refs/heads/live'); // it went out as it landed
@@ -163,4 +164,12 @@ it('has what somebody pushed to main past it checked, and brings it to crafty.ne
   expect(given(main)).toEqual(['old']);
   main.train(10);
   expect(given(main)).toEqual(['old', 'new']);
+}, 90_000);
+
+it('starts no check for one whose files are older than main, and tells it what it would take out', () => {
+  const main = served({ 'src/game.txt': 'old', 'src/rule.txt': 'old' });
+  main.land(11, { 'src/game.txt': 'new', 'src/rule.txt': 'new' });
+  main.byHand(5, { 'src/game.txt': 'old', 'src/rule.txt': 'old' });
+  main.train(10);
+  expect(main.told(5)[0]).toMatch(/^This did not land: has files older than the main it stands on[^]*`Land #11: x`: frontend\/src\/game\.txt, frontend\/src\/rule\.txt/);
 }, 90_000);

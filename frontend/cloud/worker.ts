@@ -21,6 +21,8 @@ export { World } from './world.ts';
 const limit = createLimiter(); // this server's memory: an address is neither logged nor kept
 /** What an address may ask in a long while of what is kept, and of the music, which a class of children asks for at once. */
 const slowly = createLimiter({ capacity: 1200, perSecond: 1 }), music = createLimiter({ capacity: 600, perSecond: 5 });
+/** What it says of how far its players came: apart, or a class of children who all begin would shut the doors for each other. */
+const counts = createLimiter();
 /** What a friend's question to a door costs at most, one that only looks, and what one that wrote does besides; and a call by the relay, whose
  *  place waits awake for it (what is said there, cloud/pair.ts pays). */
 const LOOKS = 2 * PRICE.asks, WRITES = 8 * PRICE.rows, DIALS = 6 * PRICE.rows + 4 * PRICE.asks + 12_000 * PRICE.ms;
@@ -73,7 +75,7 @@ const TELLS_MS = 25_000;
 async function counted(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const heard = (status: number) => new Response(null, { status, headers: { 'cache-control': 'no-store' } });
   if (request.method !== 'POST' || !sameOrigin(request)) return heard(403);
-  if (full === new Date().toISOString().slice(0, 10) || !limit(callerOf(request), 10)) return heard(204);
+  if (full === new Date().toISOString().slice(0, 10) || !counts(callerOf(request), 10)) return heard(204);
   const raw = await read(request, 300);
   let words: unknown = null;
   try { words = JSON.parse(raw ?? ''); } catch { /* said below */ }

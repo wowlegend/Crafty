@@ -4,7 +4,8 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, type Node } from 'three/webgpu';
 import { positionLocal, positionWorld, cameraPosition, smoothstep, texture, uniform, uv, vec2, vec3, vec4, length } from 'three/tsl';
-import { RINGS, ringOf, type Fuel, type Load } from '../game/vigil.ts';
+import { fightLook } from '../fight/fightView.ts';
+import { lightOf, RINGS, ringOf, type Fuel, type Load } from '../game/vigil.ts';
 import { realDelta, worldNow } from '../game/worldClock.ts';
 import { light, patch } from '../missions/glows.ts';
 import { eyesPicture, smokePicture } from '../missions/maps/props/pictures.ts';
@@ -29,9 +30,11 @@ const once = <T,>(make: () => T) => { let had: T | null = null; return () => (ha
 const wall = once(() => new THREE.CylinderGeometry(1, 1, 1, 128, 6, true).translate(0, 0.5, 0));
 const wallLook = once(() => {
   const t = uniform(0), up = uniform(0.5), wide = uniform(46), m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: false });
-  const at = uv(), round = (wide as unknown as Float).mul(0.2).round(), v = positionLocal.y as unknown as Float, foot = up as unknown as Float; // the billows keep their size as it widens
+  const at = uv(), round = (wide as unknown as Float).div(46).pow(0.62).mul(9).round(), v = positionLocal.y as unknown as Float, foot = up as unknown as Float; // the billows grow as it widens, but less, so that more of them stand there
   // Black smoke going up: two sheets of it, the finer one faster, thick at the ground and in tongues at the top.
-  const h = v.sub(foot).div(foot.oneMinus()), a = texture(smokePicture(), vec2(at.x.mul(round).add(t.mul(0.006)), h.mul(0.4).sub(t.mul(0.014)))), b = texture(smokePicture(), vec2(at.x.mul(round.mul(2)).sub(t.mul(0.011)), h.mul(0.8).sub(t.mul(0.036))));
+  // Some of it stands twice as high as the rest, and slowly that is another part.
+  const high = texture(smokePicture(), vec2(at.x.mul(3).add(t.mul(0.0015)), t.mul(0.004))).a.mul(1.15).add(0.45) as unknown as Float;
+  const h = v.sub(foot).div(foot.oneMinus()).div(high), a = texture(smokePicture(), vec2(at.x.mul(round).add(t.mul(0.006)), h.mul(0.4).sub(t.mul(0.014)))), b = texture(smokePicture(), vec2(at.x.mul(round.mul(2)).sub(t.mul(0.011)), h.mul(0.8).sub(t.mul(0.036))));
   // Where it stands in columns, so that a tongue hangs together with what it comes from.
   const pillar = texture(smokePicture(), vec2(at.x.mul(round).add(t.mul(0.004)).add(a.a.mul(0.03)), t.mul(0.009))).a;
   const thick = a.a.mul(0.36).add(b.a.mul(0.22)).add(pillar.mul(0.42)) as unknown as Float, whole = smoothstep(h.mul(1.02).sub(0.12), h.mul(1.02).add(0.13), thick.sub(h.mul(0.1))) as unknown as Float;
@@ -48,9 +51,9 @@ function Edge() {
   useFrame((_, dt) => {
     const v = vigilOf(), g = mesh.current;
     if (!v || !g) return;
-    const to = Math.min(GONE_M, ringOf(v.step)), d = realDelta(dt);
-    // It gives way as if pushed, and comes back faster than anybody runs.
-    if (Math.abs(dark.r - to) < 0.05) dark.r = to; else dark.r += (to - dark.r) * Math.min(1, d * (to > dark.r ? 0.9 : 1.6));
+    const s = useGameStore.getState(), to = Math.min(GONE_M, lightOf(v.step, s.hearthFlame, s.isDay)), d = realDelta(dt);
+    // It gives way as if pushed, creeps in on a fire that burns down, and is back at once where one went out.
+    if (Math.abs(dark.r - to) < 0.05) dark.r = to; else dark.r += (to - dark.r) * Math.min(1, d * (to > dark.r ? 0.9 : v.out === null && !s.isDay ? 0.5 : 1.6));
     const tall = 20 + dark.r * 0.2, deep = 46;
     g.visible = dark.r < RINGS[RINGS.length - 1] * 2;
     g.position.set(HEARTH_BRAZIER.x, HEARTH_Y - deep, HEARTH_BRAZIER.z);
@@ -86,7 +89,9 @@ function Watchers() {
 const BARK: Look = { kind: 'bark', color: '#8A6A4C' }, SAWN: Look = { kind: 'wood', color: '#E0B47A' }, HORN: Look = { kind: 'marble', color: '#E9DCC0', rough: 0.45 }, ROOT: Look = { kind: 'bark', color: '#5B4636' };
 const LONG_M = 2.1, THICK_M = 0.24;
 const trunk = once(() => new THREE.CylinderGeometry(THICK_M * 0.88, THICK_M, LONG_M, 18, 1, true).rotateX(Math.PI / 2));
-const sawn = once(() => new THREE.CylinderGeometry(THICK_M * 0.9, THICK_M * 0.9, 0.03, 18).rotateX(Math.PI / 2));
+/** The cut end: bark, then the pale wood in rings. */
+const RINGS_OF: readonly (readonly [number, number, Look])[] = [[0.9, 0.03, { kind: 'bark', color: '#5E4632' }], [0.78, 0.036, SAWN], [0.56, 0.042, { kind: 'wood', color: '#B98650' }], [0.5, 0.048, SAWN], [0.27, 0.054, { kind: 'wood', color: '#B98650' }], [0.2, 0.06, SAWN]];
+const sawn = RINGS_OF.map(([r, thick]) => once(() => new THREE.CylinderGeometry(THICK_M * r, THICK_M * r, thick, 18).rotateX(Math.PI / 2)));
 const snag = once(() => new THREE.CylinderGeometry(0.05, 0.075, 0.34, 9).translate(0, 0.17, 0));
 /** A horn as long as an arm, in a curl. */
 const horn = once(() => {
@@ -102,8 +107,8 @@ function Body({ kind }: { kind: Fuel }) {
   if (kind === 'log') return (
     <group>
       <Worn geometry={trunk()} look={BARK} />
-      <Worn geometry={sawn()} look={SAWN} position={[0, 0, LONG_M / 2]} /><Worn geometry={sawn()} look={SAWN} position={[0, 0, -LONG_M / 2]} />
-      <Worn geometry={snag()} look={BARK} position={[0.1, 0.16, 0.35]} rotation={[0.35, 0, -0.5]} />
+      {[1, -1].map((end) => RINGS_OF.map(([, , look], i) => <Worn key={`${end} ${i}`} geometry={sawn[i]!()} look={look} position={[0, 0, (end * LONG_M) / 2]} />))}
+      <Worn geometry={snag()} look={BARK} position={[0.1, 0.16, 0.72]} rotation={[0.35, 0, -0.5]} />
     </group>
   );
   if (kind === 'horn') return <group><Worn geometry={horn()} look={HORN} /><Worn geometry={rockShape(3)} look={ROOT} position={[0, -0.2, -0.5]} scale={0.26} /></group>;
@@ -140,10 +145,11 @@ function One({ load }: { load: Load }) {
       const own = me(), p = own.id === o.by ? own : players().find((q) => q.id === o.by);
       g.visible = !!p;
       if (!p) return;
-      const turn = p === own ? Math.atan2(-camera.getWorldDirection(_d).x, -_d.z) : p.yaw ?? 0, sx = Math.cos(turn), sz = -Math.sin(turn), fx = -Math.sin(turn), fz = -Math.cos(turn);
-      const at = o.kind === 'log' ? { side: 0.34, up: 0.02, fore: 0.1 } : { side: 0.46, up: -0.12, fore: 0.5 };
+      const out = p !== own || fightLook.out > 0.35, turn = p !== own ? p.yaw ?? 0 : out ? fightLook.turned : Math.atan2(-camera.getWorldDirection(_d).x, -_d.z), sx = Math.cos(turn), sz = -Math.sin(turn), fx = -Math.sin(turn), fz = -Math.cos(turn);
+      // Whoever is seen from outside has a log across both shoulders: along the look it would be a disc before their head. By their own eyes it lies on the right one.
+      const across = out && o.kind === 'log', at = across ? { side: 0.12, up: -0.42, fore: -0.2 } : o.kind === 'log' ? { side: 0.34, up: 0.02, fore: 0.1 } : { side: 0.46, up: -0.12, fore: 0.5 };
       g.position.set(p.x + sx * at.side + fx * at.fore, p.y + at.up + Math.sin(now / 160) * 0.012, p.z + sz * at.side + fz * at.fore);
-      g.rotation.set(o.kind === 'log' ? 0.1 : 0, turn, 0, 'YXZ');
+      g.rotation.set(across ? 0.14 : o.kind === 'log' ? 0.1 : 0, turn + (across ? 1.35 : 0), 0, 'YXZ');
       return;
     }
     g.visible = !falls || now - born > FALL_MS;

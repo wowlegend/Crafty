@@ -220,6 +220,8 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'save.switchRefused': '这个浏览器拦下了换世界的操作，所以什么都没变。',
   'picture.failed': '这张没拍成，再试一次。',
   'boot.nightLost': '这个链接里没有这个游戏认识的夜晚，先回到你自己的世界。',
+  'boot.nightFull': '这个浏览器放不下那一夜了。在“设置”的“世界”里删掉一个旧世界，就有地方了。',
+  'boot.nightLater': '那一夜没有传过来。重新打开页面再试一次。',
   'save.failed': '游戏没能保存：浏览器的存储空间满了，或者被禁用了。在设置里的“世界”中删掉一个旧世界，就能腾出空间。',
   'world.generating': '世界正在苏醒',
   'error.title': '出错了',

@@ -424,7 +424,7 @@ function stone(m: Mesh, detail: number, seed: number, { at = [0, 0, 0], size = [
   faces.forEach((d, i) => { if (d) for (let k = 0, o = (first + i) * 3, u = unit(add([m.n[o], m.n[o + 1], m.n[o + 2]], d, 2.5)); k < 3; k++) m.n[o + k] = u[k]; });
 }
 const boulderA = () => both((m, near) => stone(m, near ? 3 : 2, 81, { size: [1.02, 0.8, 0.86], cuts: 17 }));
-const boulderB = () => both((m, near) => stone(m, near ? 3 : 2, 97, { size: [0.84, 0.94, 0.76], cuts: 14, depth: [0.5, 0.84], sink: 0.27 }));
+const boulderB = () => both((m, near) => stone(m, near ? 3 : 2, 100, { size: [0.84, 0.94, 0.76], cuts: 14, depth: [0.5, 0.84], sink: 0.27 }));
 const slab = () => both((m, near) => {
   stone(m, near ? 3 : 1, 113, { size: [1.15, 0.3, 0.8], cuts: 12, sink: 0.1, depth: [0.62, 0.9], strata: 1 });
   stone(m, near ? 2 : 1, 127, { at: [-0.25, 0.32, 0.08], size: [0.66, 0.22, 0.5], cuts: 11, sink: 0.12, strata: 1 });

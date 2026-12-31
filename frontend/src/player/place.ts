@@ -13,7 +13,7 @@ import { litLights } from '../game/lights.ts';
 import { applyGravity } from '../game/locomotion.ts';
 import { endString } from '../game/meleeString.ts';
 import { RESUME_PROBE_MAX_SEC, SPAWN_FREEZE_Y, SPAWN_PROBE_MAX_SEC, anchorGround, followBlindDrop, isVoidFall, resolveResumeSpawn, resolveSpawnGround, respawnAnchor, resumeBesideEmptyColumn, resumeColumnProbe, returnToSpawn, riseGround, spawnHold, spawnSpot } from '../game/spawnPlacement.ts';
-import { ringOf } from '../game/vigil.ts';
+import { lightOf } from '../game/vigil.ts';
 import { deeds } from '../game/playerDeeds.ts';
 import { stuckInRock } from '../game/stuckInRock.ts';
 import { sceneAbout } from '../missions/solid.ts';
@@ -79,7 +79,7 @@ export function lieDead(p: Self, f: Frame) {
 }
 
 /** Where the night is held nobody rises in the dark: a lamp lit when the fire was greater may stand far outside its light now. */
-const inTheLight = (at: Flat) => { const { vigil } = useGameStore.getState(); return !vigil || Math.hypot(at.x - HEARTH_BRAZIER.x, at.z - HEARTH_BRAZIER.z) < ringOf(vigil.step); };
+const inTheLight = (at: Flat) => { const { vigil, hearthFlame, isDay } = useGameStore.getState(); return !vigil || Math.hypot(at.x - HEARTH_BRAZIER.x, at.z - HEARTH_BRAZIER.z) < lightOf(vigil.step, hearthFlame, isDay); };
 
 /** Where one who fell at `fell` rises: the door of the mission they fell in, or the lit light nearest there, or, where that is the Hearth and they have the pup to bring to it, a little way back. Null is home, and so it always is among
  *  strangers: a page does not know whose a lantern is, and one may stand at the foot of a pit. */

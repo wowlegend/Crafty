@@ -15,6 +15,7 @@
 //        on the Mac: push a commit to a branch (cloud/, mac/) that touches this folder and says [find <good>..<slow> walk med]
 //   node scripts/perf/speed.mjs --was <build> --now <build>            two builds that are already there; tells nobody
 //        [--tiers high,med] [--scenes walk,night] [--pairs 4] [--seconds 2.5] [--size 1280x800] [--no-card] [--large 2560x1600,3840x2400] [--allow-software] [--chromium <path>]
+//   node scripts/perf/speed.mjs --self --hold                          the story's world against one where the night is held (?hold), in this build
 //   On a machine with no card, --undrawn: nothing is sent to be drawn, and the page's own work is what is compared.
 //
 // On main it writes refs/speed/last; on any other branch refs/speed/try, set against the main that is merged into it.
@@ -37,6 +38,8 @@ const list = (k, d) => arg(k, d).split(',');
 const TIERS = list('--tiers', 'high,med'), WANT = list('--scenes', 'village,walk,storm,night,rift');
 const SECONDS = Number(arg('--seconds', '2.5')), PAIRS = Number(arg('--pairs', '4'));
 const [width, height] = arg('--size', '1280x800').split('x').map(Number);
+/** What the address of the new one's page asks for beside the lookbook. */
+const NOW_ASKS = has('--hold') ? '&hold' : '';
 const UNDRAWN = has('--undrawn'), SOFTWARE = UNDRAWN || has('--allow-software'), CARD = !UNDRAWN && !has('--no-card');
 /** Each page plays this long by itself, twice, before anything is timed: models and shaders go on arriving after the land has. */
 const LEAD_S = 3;
@@ -97,7 +100,8 @@ async function timeTier(hosts, tier, scenes, { first = 'was', whole = true, gpu 
   const browser = await launch({ custom: arg('--chromium', null) });
   try {
     if (gpu) gpu.name ??= await cardOf(browser, hosts.now.url, { software: SOFTWARE });
-    const pages = await each((side) => openPlay(browser, hosts[side].url, { tier, viewport: { width, height }, clocks: true, undrawn: UNDRAWN }));
+    const pages = await each((side) => openPlay(browser, hosts[side].url, { tier, viewport: { width, height }, clocks: true, undrawn: UNDRAWN, search: side === 'now' ? NOW_ASKS : '' }));
+    if (NOW_ASKS && !(await pages.now.page.evaluate(() => !!window.useGameStore.getState().vigil))) throw new Error('the night is not held on the page that asked for it');
     for (const side of [...SIDES, ...SIDES]) await turn(pages[side], LEAD_S);
     log(`${tier}: both builds are in play`);
     for (const name of scenes) {

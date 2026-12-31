@@ -295,7 +295,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     if (outside && own.rod.lay(g, dt, fishPose)) hero.clasp(own.rod.second);
     if (outside) own.rod.carry(g, dt, builds() && rec.body.acting !== 'dig'); // the left one places
     if (outside) {
-      g.position.set(p.x, soles, p.z); g.rotation.set(0, rec.body.yaw, 0);
+      g.position.set(p.x, soles, p.z); g.rotation.set(0, rec.body.yaw, 0); fightLook.turned = rec.body.yaw - Math.PI;
       // In the saddle its eyes are where the rider's are.
       if (doing === 'ride' && rideNow().on) { g.updateMatrixWorld(true); hero.root.getObjectByName('head')?.getWorldPosition(_v); g.position.y += soles + EYE_M + rideNow().eye - 0.1 - _v.y; }
       if (me.move?.live.length && !faces) for (const n of ['spine', 'chest']) hero.root.getObjectByName(n)?.quaternion.premultiply(_q.setFromAxisAngle(_v.set(1, 0, 0), -tilt * 0.45));

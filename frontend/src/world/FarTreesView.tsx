@@ -19,7 +19,7 @@ import type { FarSource } from './FarLand.tsx';
 import type { ChunkCut } from './farLandNodeMaterial.ts';
 
 /** Texels a side of one picture of a tree, by how far single trees stand. */
-const pictureSize = (reach: number) => (reach >= 600 ? 128 : reach >= 380 ? 96 : 64);
+const pictureSize = (reach: number) => (reach >= 600 ? 128 : 96);
 /** The grown level the pictures are taken of: near enough whole, a quarter of the leaves. Growing the other two took three quarters of the work. */
 const SAT_FOR = 1;
 

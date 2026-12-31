@@ -2,7 +2,7 @@
 // fetched, the great beast is met, and by night whoever plays stands by the fire. It goes on until so many nights were fought, and tells how each went.
 import { byId } from '../page/hands.js';
 import { HEARTH_BRAZIER } from '../../../src/world/homeAnchor.js';
-import { ringOf } from '../../../src/game/vigil.ts';
+import { lightOf, ringOf } from '../../../src/game/vigil.ts';
 import { STUMP } from '../../../src/world/treeCut.ts';
 import { TREE_KIND, TREE_STRIDE } from '../../../src/world/treeKinds.ts';
 
@@ -60,7 +60,7 @@ export const hold = {
       if (!mine()) { none += 1; p.log(`pressed for the ${load.kind} and it stayed where it was`); if (none > 4) p.fail(`the ${load.kind} could not be taken, five times`); } else { none = 0; if (load.kind === 'star') out.stars += 1; }
     };
     const fell = async () => {
-      const b = body(), R = Math.min(ringOf(v().step), 200) - 6, all = [];
+      const b = body(), R = Math.min(lightOf(v().step, S().hearthFlame, S().isDay), 200) - 4, all = [];
       for (const trees of eyes().trees.values()) for (let i = 0; i < trees.length; i += TREE_STRIDE) {
         const kind = trees[i + 3], at = { x: trees[i], y: trees[i + 1], z: trees[i + 2] };
         if (kind < STUMP && kind !== TREE_KIND.sapling && kind !== TREE_KIND.great && far(at, HEARTH_BRAZIER) < R && !bad.has(`${at.x} ${at.z}`)) all.push({ at, d: far(at, b) + far(at, HEARTH_BRAZIER) });
@@ -84,6 +84,13 @@ export const hold = {
       const night = !S().isDay, b = body();
       if (mine()) { await bring(); continue; }
       if (night && far(b, HEARTH_BRAZIER) > 26) { await p.walk(HOME, { within: 5, limit: 90, reach: 5, what: 'the fire, at dusk' }); continue; }
+      // The fire burns down by night: one goes for wood when it is low, and everybody when it is at its last.
+      if (night && S().siege && S().hearthFlame > 0 && S().hearthFlame <= (who === 0 ? 0.5 : 0.25) && !foes(7).length) {
+        const log = v().loads.filter((o) => o.by === null && far(o, HEARTH_BRAZIER) < 40).sort((a, c) => far(a, b) - far(c, b))[0];
+        out.night = (out.night ?? 0) + 1;
+        if (log) await take(log); else await fell();
+        continue;
+      }
       if (night && (foes(30).length || S().siege)) { await p.fight({ home: HOME, m: 24, limit: 12, done: () => passed() || !!mine() }); continue; }
       const R = ringOf(v().step), free = v().loads.filter((o) => o.by === null && (night ? far(o, HEARTH_BRAZIER) < 20 : o.kind === 'star' || far(o, HEARTH_BRAZIER) < R + 2)).sort((a, c) => far(a, b) - far(c, b));
       if (free.length > (who && free.length > 1 ? 1 : 0)) { await take(free[Math.min(who, free.length - 1)]); continue; }

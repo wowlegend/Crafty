@@ -55,6 +55,8 @@ export interface NightFields {
   lordViews: { World: ComponentType; Bar: ComponentType; Tonight: ComponentType; /** Who comes tonight, by name and nature. */ called: (t: Say) => string | null; /** The night that just ended, to send. */ Send: ComponentType } | null;
   /** The night is held here, by friends round one fire (game/vigil.ts): null in a world that tells the story. And its things in the world and its number on the HUD. */
   vigil: Vigil | null;
+  /** The night a friend sent (night/sentNight.ts) that this world was made from: its hero is lent for it, so no visit and no plain start takes it for the player's own. */
+  sentNight: string | null;
   vigilViews: { World: ComponentType; Held: ComponentType } | null;
 }
 export interface NightTakes {
@@ -158,6 +160,7 @@ export const night = (set: SetState, get: GetState) => ({
   dark: FIRST_DARK,
   lordViews: null,
   vigil: null,
+  sentNight: null,
   vigilViews: null,
   // The player's own crates still lying in the world (night/spoils.ts): a save puts them in the bag, so closing the page loses none.
   cratesOut: 0,

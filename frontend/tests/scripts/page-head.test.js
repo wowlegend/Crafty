@@ -24,6 +24,20 @@ const jpegSize = (path) => {
 };
 
 describe('the page\'s head', () => {
+  it('a page whose first script is not there yet opens itself again for half a minute, each time after a longer wait, and then no more', () => {
+    const script = html.split('<script>').map((part) => part.split('</script>')[0]).find((s) => s.includes('crafty_blank')), kept = new Map(), waits = [];
+    let reloads = 0;
+    const opens = () => { // one page, whose first script fails
+      let failed = null;
+      const page = { sessionStorage: { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)) }, location: { reload: () => { reloads += 1; } }, document: { getElementById: () => null }, window: {},
+        addEventListener: (_, on) => { failed = on; }, setTimeout: (go, ms) => { waits.push(ms); go(); }, setInterval: () => 0, performance };
+      new Function(...Object.keys(page), script)(...Object.values(page));
+      failed({ target: { tagName: 'SCRIPT' } });
+    };
+    for (let i = 0; i < 7; i++) opens();
+    expect(reloads).toBe(5);
+    expect(waits.slice(0, 5)).toEqual([1500, 3000, 6000, 12000, 24000]);
+  });
   it('names only files that ship', () => {
     const local = [...[...head.values()].filter((v) => /^\/[^/]/.test(v)), /'(\/[\w.]*webmanifest)'/.exec(html)[1]]; // the manifest's link is made by a script
     expect(local).toEqual(expect.arrayContaining(['/apple-touch-icon.jpg', '/manifest.webmanifest']));

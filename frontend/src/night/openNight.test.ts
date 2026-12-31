@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 // A night sent by a friend: the link their game makes opens a world here that is a minute from that dusk, with that lord coming and those walls round the fire.
-import { beforeEach, expect, it, vi } from 'vitest';
-import { bootWorld } from '../game/worldBoot.ts';
-import { emptyPlaceholder, listWorlds, pruneEmptySlots, readWorld } from '../game/worldSaves.ts';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { bootWorld, latestOwnedWorld, visitorsWorld } from '../game/worldBoot.ts';
+import { emptyPlaceholder, listWorlds, pruneEmptySlots, readWorld, writeWorld } from '../game/worldSaves.ts';
 import { sessionStore } from '../game/worldSwitch.ts';
+import { buildSaveData } from '../game/saveSchema.ts';
 import { HALF_CYCLE_UNITS } from '../game/dayNight.ts';
 import { t } from '../i18n/i18n.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
@@ -13,9 +14,10 @@ import { mergeStrings } from './nightStrings.ts';
 import { comingIn } from './lords/run.ts';
 import { nightText, useLastNight, watchNights } from './lastNight.ts';
 import { openNight } from './openNight.ts';
+import { packNight } from './sentNight.ts';
 
 const S = useGameStore.getState, seed = 4242, lord = lordOf({ seed, night: 7 });
-beforeEach(() => { mergeStrings(LORD_STRINGS); localStorage.clear(); sessionStorage.clear(); useLastNight.setState({ last: null, theirs: null }); });
+beforeEach(() => { mergeStrings(LORD_STRINGS); localStorage.clear(); sessionStorage.clear(); useLastNight.setState({ last: null }); useGameStore.setState({ sentNight: null }); });
 
 /** Ann's seventh night, to its dawn, with this much of the fire left. */
 function annsNight(flame: number) {
@@ -31,12 +33,12 @@ function annsNight(flame: number) {
 
 it('goes from one player\'s dawn to another\'s dusk', () => {
   expect(annsNight(0.25)).toHaveBeenCalledWith('sent.can', 'quest');
-  expect(openNight('1.x.nonsense')).toBe(false);
-  expect(openNight('nothing')).toBe(false);
+  expect(openNight('1.x.nonsense')).toBe('bad');
+  expect(openNight('nothing')).toBe('bad');
   const said = nightText(t, useLastNight.getState().last!, 'https://game.test/');
   expect(said).toMatch(/^Crafty · Night 7 · \w+ the .* · one flame left of four · step 3 of the dark\n.*https:\/\/game\.test\/\?night=[\w.-]+$/);
   useGameStore.setState(useGameStore.getInitialState(), true);
-  expect(openNight(new URL(said.split(' ').at(-1)!).searchParams.get('night')!)).toBe(true);
+  expect(openNight(new URL(said.split(' ').at(-1)!).searchParams.get('night')!)).toBe('here');
   bootWorld({ store: useGameStore, session: sessionStore(), saves: { listWorlds, readWorld, pruneEmptySlots, emptyPlaceholder } } as unknown as Parameters<typeof bootWorld>[0]);
   const s = S();
   expect(listWorlds()[0].name).toMatch(/^Night 7: \w+$/);
@@ -48,8 +50,49 @@ it('goes from one player\'s dawn to another\'s dusk', () => {
 
 it('tells who answers it how they did beside the one who sent it', () => {
   annsNight(0.5);
-  useLastNight.setState({ theirs: useLastNight.getState().last });
+  useGameStore.setState({ sentNight: packNight(useLastNight.getState().last!).code }); // as the world's own save says, whatever page loads it
   expect(annsNight(0.75)).toHaveBeenCalledWith('sent.better', 'quest');
   expect(annsNight(0)).toHaveBeenCalledWith('sent.worse', 'quest');
   expect(nightText(t, useLastNight.getState().last!)).toContain('the fire went out');
+});
+
+describe('a night that is only looked at', () => {
+  const saves = { listWorlds, readWorld, pruneEmptySlots, emptyPlaceholder }, own = () => { writeWorld('local_mine', { name: 'Skyhold', is_owner: true, saved_at: '2026-12-01T10:00:00Z' }, buildSaveData({ ...useGameStore.getInitialState(), level: 21 }, {})); };
+  const code = () => { annsNight(0.5); return packNight(useLastNight.getState().last!).code; };
+
+  it('leaves the player their own world and hero, at the title and at a friend\'s door', () => {
+    const night = code();
+    own();
+    expect(openNight(night)).toBe('here');
+    expect(latestOwnedWorld(saves)!.entry.id, 'the next plain visit').toBe('local_mine');
+    expect(visitorsWorld(saves, sessionStorage)!.entry.id, 'who goes to a friend from the page that shows the night').toBe('local_mine');
+  });
+
+  it('is what a newcomer goes on with, whose hero for a friend is a new one', () => {
+    openNight(code());
+    expect(latestOwnedWorld(saves)!.entry.name).toMatch(/^Night 7/);
+    expect(visitorsWorld(saves, sessionStorage)).toBe(null);
+  });
+
+  it('is their own once it was played on past that night, at the title and at a friend\'s door', () => {
+    openNight(code());
+    const [{ id, name }] = listWorlds(), save = readWorld(id)!;
+    writeWorld(id, { name: name!, is_owner: true, saved_at: '2026-12-31T10:00:00Z' }, { ...save, progression: { ...save.progression, nightCount: 8 } });
+    expect([latestOwnedWorld(saves)!.entry.id, visitorsWorld(saves, sessionStorage)!.entry.id]).toEqual([id, id]);
+  });
+
+  it('is one world however often its link is pressed, till its night is over', () => {
+    const night = code();
+    for (let i = 0; i < 3; i++) expect(openNight(night)).toBe('here');
+    expect(listWorlds()).toHaveLength(1);
+    const [{ id, name }] = listWorlds(), save = readWorld(id)!;
+    writeWorld(id, { name: name!, is_owner: true, saved_at: '2026-12-31T10:00:00Z' }, { ...save, game_state: { ...save.game_state, gameTime: 14 * HALF_CYCLE_UNITS + 5 } });
+    openNight(night);
+    expect(listWorlds()).toHaveLength(2);
+  });
+
+  it('says that there was no room, which is no fault of the link', () => {
+    const night = code(), full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError'); });
+    try { expect(openNight(night)).toBe('full'); } finally { full.mockRestore(); }
+  });
 });
