@@ -22,18 +22,21 @@ import { DECOY, LOW, type Prey } from '../game/mobPrey.ts';
 import { isSliding, stepSlides } from '../game/mobSlide.ts';
 import { applyMobUpdate, buildMobPayload, type MobAttack } from '../game/mobStateSync.ts';
 import { holdStagger, strikesToApply } from '../game/perfectDodge.ts';
-import { pressPoise } from '../game/poise.ts';
 import { drainKnockback } from '../game/shove.ts';
 import { simSeed, simStream } from '../game/simRandom.ts';
+import { spared } from '../game/spare.ts';
+import { startle } from '../game/wildLife.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { players } from '../net/players.ts';
 import { net } from '../net/role.ts';
 import { makeGroupPlacer } from '../night/groupPlacement.ts';
 import { turnAwayFromCalm } from '../night/hearthCalm.ts';
+import { toldBlow } from '../night/might.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { sweepExpiredCorpses } from '../systems/corpseSweep.ts';
 import { makeSpawnMob } from '../systems/spawnMob.ts';
+import { breaksHere, breakShield, halvesOf, mendAll, stormAnswers } from '../systems/traitRules.ts';
 import { runSpawnPlacement, spawnCandidates } from '../systems/spawnPlacement.ts';
 import { chunkOf } from '../world/chunkLayout.ts';
 import { zoneTier } from '../world/zoneTier.ts';
@@ -79,12 +82,18 @@ export function runWild(land: Land) {
   GameMethods.killMob = (e: Mob, source = 'player') => {
     emitMobKill(e.type, [e.position.x, e.position.y, e.position.z], attributionSource(source), e);
     e.dyingUntil = performance.now() + DEATH_DISSOLVE_MS;
+    halvesOf(e);
   };
-  // What a blow takes was worked out where it was struck, wear and ice and all; here it is taken.
-  GameMethods.damageMob = (id, damage = 0, type = 'physical', source = 'friend', seeps = false) => {
+  // What a blow takes was worked out where it was struck, wear and ice and all; here it is taken, and what comes of it for everybody is done, as
+  // it is on the page of a friend who leads (systems/CombatSystem.tsx). That it reels is for the page that struck it to say (net/mobSync.ts).
+  GameMethods.damageMob = (id, damage = 0, type = 'physical', source = 'friend', seeps = false, told = {}) => {
     const e = mobsQuery.entities.find((m) => m.id === id);
     if (!e || !canPlayerDamage(e) || e.crusted || !(e.health > 0) || e.dyingUntil) return null;
-    if (!seeps && !e.passive && e.health > damage) pressPoise(e, damage, worldNow());
+    const now = worldNow(), light = toldBlow(players().find((p) => p.id === e.hitBy) ?? {});
+    startle(e, now / 1000, now, S().isDay === false); // their page has counted what it is worth to find one asleep
+    if (source === 'friend') { if (breaksHere(e, damage, type, light, told)) breakShield(e, now); stormAnswers(e, source, (h) => cast('slam', h.x, h.y ?? NaN, h.z, e.id, null, { r: h.r, warnMs: h.warnMs, damage: h.damage } as MobAttack)); }
+    damage = spared(e, damage, source, now, () => !!told.wanted, seeps);
+    if (!(damage > 0)) return e;
     e.health -= damage;
     if (!seeps) e.lastHit = performance.now(); // told to every page, which makes it flinch
     provokeCreature(e);
@@ -184,13 +193,14 @@ export function runWild(land: Land) {
     });
   }
 
-  let filled = 0;
+  let filled = 0, mended = 0;
   return {
     step(dt: number, now: number) {
       sweepExpiredCorpses(mobsQuery.entities, now, (e) => ecs.remove(e));
       drainKnockback(mobsQuery.entities, land.floor);
       stepSlides(mobsQuery.entities, dt, land.floor);
       stepAir(dt);
+      if (now - mended >= 200) { mended = now; mendAll(worldNow()); }
       owed = Math.min(owed + dt, 0.2);
       if (owed >= MIND_S) { mind(owed); owed = 0; }
       if (now - filled >= 1000) { filled = now; refill(); }

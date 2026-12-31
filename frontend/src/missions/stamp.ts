@@ -7,9 +7,9 @@ import { missionSites, toLocal, MISSION_SITES } from './sites.ts';
 import { bellPlan } from './bell/plan.ts';
 import { mirrorPlan } from './mirror/plan.ts';
 import { towerPlan } from './tower/plan.ts';
-import { carveCave } from './maps/cave.ts';
+import { carveCave, CAVE_FLOOR, hollow } from './maps/cave.ts';
 import { seaPlace } from '../sea/seaColumn.js';
-import { riftMadeAt, riftRockAt, stampRift } from './rift/site.ts';
+import { riftMadeAt, riftRockAt, riftSite, stampRift } from './rift/site.ts';
 import type { BuiltSite } from './types.ts';
 import type { LandAt, Noise } from '../world/worldNoise.ts';
 
@@ -17,6 +17,14 @@ import type { LandAt, Noise } from '../world/worldNoise.ts';
 const PLANS: Readonly<Record<string, () => Blueprint>> = { bell: bellPlan, mirror: mirrorPlan, tower: towerPlan };
 /** The rooms of the mission `id`, a blueprint (blueprint.ts), or null where it is land alone. */
 export const missionRooms = (id: string) => PLANS[id]?.() ?? null;
+
+/** What was made with no blueprint, as numbers by which two copies of the game are compared (net/sameGame.ts): where the Rift's island hangs, and which cells
+ *  of Skull Rock are hollow. */
+export function otherRooms(noise2D: Noise, landAt: LandAt): number[] {
+  const { x, z, turn, y } = riftSite(noise2D, landAt), out = [x, z, turn, y].map((v) => Math.round(v * 16));
+  for (let u = -10; u <= 10; u++) for (let v = -14; v <= 14; v++) for (let h = 0; h < 9; h++) out.push(hollow(u, CAVE_FLOOR + h, v) ? 1 : 0);
+  return out;
+}
 
 /** A world column's and height's cell in the site's own frame. */
 function localCell(site: BuiltSite, wx: number, y: number, wz: number) {
