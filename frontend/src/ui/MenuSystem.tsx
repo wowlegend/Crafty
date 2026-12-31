@@ -11,7 +11,6 @@ import { PanelTabs } from './PanelTabs.tsx';
 import { FullScreenButton } from './FullScreenButton.tsx';
 import { openOnly, shutPanel } from './panelGroups.ts';
 import { shouldShowTitleMenu, shouldShowResumeOverlay, isAnyPanelOpen, PANEL_FLAGS, type PanelFlag } from './panelState.ts';
-import { ACHIEVEMENTS, statsOr } from '../quests/journal.ts';
 import { isTouchDevice } from '../input/touchDevice.ts';
 import { requestGameLock } from '../input/pointerLock.ts';
 import { onCompany } from '../net/players.ts';
@@ -36,11 +35,7 @@ function onceDrawn(go: () => void) {
 }
 
 interface Closes { onClose: () => void }
-// The quest log's two pages read it themselves: it counts every block and every spell, and the menus need not hear of each.
-const Feats = ({ onClose }: Closes) => {
-  const log = useGameStore((s) => s.questState);
-  return <AchievementsPanel achievements={ACHIEVEMENTS} unlockedAchievements={new Set(log?.unlockedAchievements)} stats={statsOr(log?.stats)} onClose={onClose} />;
-};
+// The quest log's page reads it itself: it counts every block and every spell, and the menus need not hear of each.
 const Quests = ({ onClose }: Closes) => <QuestLog quests={useGameStore((s) => s.questState?.quests) ?? []} onClose={onClose} />;
 /** What a panel was opened on, to its end: the store lets go of it as it closes, and to an open chest that is a chest broken under its reader. */
 function useOpenedOn<T>(now: T | null) {
@@ -106,7 +101,7 @@ export function MenuSystem({ showStats, setShowStats }: { showStats: boolean; se
       <PanelTabs onClose={() => { openOnly(null); leavePanel(); }} />
       <AnimatePresence>
         {panel('showControls', (onClose) => <ControlsPanel onClose={onClose} />)}
-        {panel('showAchievements', (onClose) => <Feats onClose={onClose} />)}
+        {panel('showAchievements', (onClose) => <AchievementsPanel onClose={onClose} />)}
         {panel('showPowers', (onClose) => <PowersPanel onClose={onClose} />)}
         {panel('showChestInterface', (onClose) => <Chest onClose={onClose} />)}
         {panel('showInventory', (onClose) => <Inventory onClose={onClose} />)}
