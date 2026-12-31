@@ -100,7 +100,7 @@ export function FriendCard() {
         <div className="friend-name">{name}</div>
         {title && <div className="friend-title">{title}</div>}
         {does && <p>{does}</p>}
-        {carries(up.type) && <p className="friend-rides">{t('friend.rides')}</p>}
+        {carries(up.type) && <p>{t('friend.rides')}</p>}
         {up.home && atHome({ home }, up.type) >= 0 && (
           <button type="button" data-touch-btn data-testid="friend-along" className="prize-wear" {...onTap(() => { along(); })}>
             {keys && <Key>U</Key>}{stays ? t('friend.along', { name: t(`mob.${stays.type}.one` as Line) }) : t('friend.along.free')}
