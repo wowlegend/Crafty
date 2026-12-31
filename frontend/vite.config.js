@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { deflateRawSync } from 'node:zlib';
@@ -186,7 +186,8 @@ const PUBLIC = new URL('./public', import.meta.url);
 const MET = /\.(glb|mp4)$|\/(boss|creature|form|mob|pet)-[^/]+\.bin$|\/(?!meadow-(?!\w+-sky))[^/]+\.avif$|\/((chitin|land|leaf|light)\.(color|normal|orm)-[^/]+\.webp|grain-[^/]+\.webp|(giant\.glb|gold\.bin)-[^/]+\.gz)$/;
 // `three` in the build is its core, which three/webgpu stands on too. Its front door also brings WebGLRenderer, 350 KB that nothing here draws with and that
 // React Three Fiber, which holds on to all of `three`, would keep. three-stdlib (the physics takes one function of it) names more, and is shaken out.
-const THREE_CORE = fileURLToPath(new URL('./node_modules/three/build/three.core.js', import.meta.url));
+// By its real path, or a work tree that borrows another's node_modules has two cores in it, and every creature is black.
+const THREE_CORE = realpathSync(fileURLToPath(new URL('./node_modules/three/build/three.core.js', import.meta.url)));
 const threeCore = () => ({
     name: 'three-core', apply: 'build', enforce: 'pre',
     resolveId: { filter: { id: /^three$/ }, handler: (_, from) => (from && !/three-stdlib/.test(from) ? THREE_CORE : null) },

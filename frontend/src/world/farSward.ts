@@ -8,7 +8,7 @@ import { skyFrameRef } from '../render/mood.ts';
 import { grassByNight, petalHue, petalNight, petalsGive } from '../render/petalLight.ts';
 import { paleAt } from '../render/windNode.ts';
 import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
-import { lawLook } from '../render/lawLook.ts';
+import { lawLook, SEAGRASS } from '../render/lawLook.ts';
 import { breathes, landHue, living, wakes } from '../render/livingLight.ts';
 
 // Grass from afar. Past the blades that are drawn one by one (render/sward), a meadow is still tufts with dark between them,
@@ -92,7 +92,7 @@ export function farSward({ p, n, dx, dy, far, grown, land }: { p: Vec3; n: Vec3;
   // Flowers stand on the tallest tufts, in green.
   const petals = mix(LEAVES.div(max(land, vec3(0.02))), vec3(1.4), smoothstep(0.1, 0.36, t.z)).mul(mix(vec3(1), petalHue(land).div(max(land, vec3(0.02))).mul(0.6), petalNight));
   const gust = mix(vec3(0.93), vec3(1.55, 1.5, 1.7), paleAt(p.xz as unknown as Vec2)); // no far hill lies still
-  const tint = mix(vec3(1), mix(root, tip, smoothstep(0.12, 0.95, t.z)).mul(gust).mul(mix(vec3(1), petals, flowering(land))), on).mul(mix(float(1), grassByNight, grown)).mul(mix(vec3(1), vec3(0.86, 0.52, 0.15).mul(dot(land, vec3(0.3, 0.6, 0.1)).mul(3)).div(max(land, vec3(0.015))), lawLook.gold.mul(grown).mul(flowering(land).oneMinus()).mul(0.85))) as unknown as Vec3;
+  const tint = mix(vec3(1), mix(root, tip, smoothstep(0.12, 0.95, t.z)).mul(gust).mul(mix(vec3(1), petals, flowering(land))), on).mul(mix(float(1), grassByNight, grown)).mul(mix(vec3(1), vec3(0.86, 0.52, 0.15).mul(dot(land, vec3(0.3, 0.6, 0.1)).mul(3)).div(max(land, vec3(0.015))), lawLook.gold.mul(grown).mul(flowering(land).oneMinus()).mul(0.85))).mul(mix(vec3(1), SEAGRASS, lawLook.deep.mul(grown).mul(flowering(land).oneMinus()))) as unknown as Vec3;
   const bend = vec3(t.x.mul(0.8), 0, t.y.mul(0.8)).add(normalize(keyDir).mul(0.32)).mul(on) as unknown as Vec3;
   // By night the petals shine (render/petalLight.ts), and the leaves between them stay dark.
   const glow = Fn(() => {

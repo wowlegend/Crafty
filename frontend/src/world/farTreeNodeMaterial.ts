@@ -10,7 +10,7 @@ import { LOADED_MASK_SIZE, CHUNK_SIZE } from './loadedChunks.ts';
 import { ATLAS_SIDES, ATLAS_LIFTS, ATLAS_COLUMNS, ATLAS_KINDS, type TreeAtlas } from './farTreeAtlas.ts';
 import type { ChunkCut } from './farLandNodeMaterial.ts';
 import { crownsOver, landShadowNode, levelFor } from './farLandMaps.ts';
-import { capCoat, inBlossom } from '../render/lawLook.ts';
+import { capCoat, inBlossom, sunkOwn } from '../render/lawLook.ts';
 import { wine } from './farGround.ts';
 import { TreeLighting, capLight, type TreeSurface } from '../render/trees/treeNodeMaterial.ts';
 import { cloudShadeNode } from '../render/landNodes.js';
@@ -99,7 +99,7 @@ export function createFarTreeNodeMaterial({ atlas, reach, cut, beyond }: { atlas
 
   const material = new FarTreeMaterial();
   material.positionNode = Fn(() => { positionPrevious.assign(world); return world; })();
-  material.colorNode = vec4(inBlossom((capCoat(paint.rgb.mul(paint.rgb) as unknown as Vec3, own2.x as unknown as Float) as unknown as Node<'vec3'>).mul(vec3(1).add(vec3(0.2, 0.02, -0.2).mul(own2.x))), own2.x).mul(own2.y).mul(hue), 1);
+  material.colorNode = vec4(inBlossom((capCoat(paint.rgb.mul(paint.rgb) as unknown as Vec3, own2.x as unknown as Float) as unknown as Node<'vec3'>).mul(vec3(1).add(vec3(0.2, 0.02, -0.2).mul(own2.x))), sunkOwn(own2.x, own2.y)).mul(own2.y).mul(hue), 1);
   // By night the mushrooms' gills, which look down, shine across the water.
   const caps = varying(isCap, 'vTreeCap').setInterpolation('flat');
   material.emissiveNode = capLight(paint.rgb.mul(paint.rgb), sunDir as unknown as Node<'vec3'>).mul(smoothstep(0.3, -0.4, n.y)).mul(caps).mul(0.6)

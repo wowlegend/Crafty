@@ -11,6 +11,8 @@ import { looksBack, windTime, windTimeWas } from './windNode.ts';
 export const FISH_STRIDE = 24;
 /** No fish is seen from further off, metres: they come up out of the blue. */
 export const SEEN_M = 44;
+/** How far this land lets one see them, of that: further where there is sea over the hills (world/law.ts). */
+export const seen = uniform(1);
 export const who = uniform(new THREE.Vector3(0, -1e3, 0)), whoWas = uniform(new THREE.Vector3(0, -1e3, 0));
 
 /** How a body moves itself: a fish by its tail, a manta and a turtle flying on their fins, a jellyfish upright, by closing its bell. */
@@ -32,7 +34,7 @@ export function createShoalMaterial(by: Stroke) {
       const off = at.sub(from), near = float(1).sub(smoothstep(0.4, 3, length(off))).toVar();
       at.addAssign(normalize(off.mul(vec3(1, 0.5, 1)).add(right.mul(0.01))).mul(near.mul(1.7)));
       const g = positionGeometry, beat = t.mul(float(7).add(dice.mul(3))).add(dice.mul(60)), swing = sin(beat.sub(g.z.mul(5))).mul(smoothstep(-0.35, 0.55, g.z)).mul(0.11);
-      const grow = float(1).sub(smoothstep(SEEN_M * 0.72, SEEN_M, length(at.sub(eye)))).mul(long);
+      const grow = float(1).sub(smoothstep(seen.mul(SEEN_M * 0.72), seen.mul(SEEN_M), length(at.sub(eye)))).mul(long);
       const out = abs(g.x), flap = sin(t.mul(float(1.7).add(dice.mul(0.4))).add(dice.mul(60)).sub(out.mul(2.6))).mul(smoothstep(0.08, 0.5, out)).mul(out).mul(0.62);
       // It closes fast and opens slowly, rises as it does, and what hangs from it trails after.
       const beats = t.mul(1.5).add(dice.mul(60)), closed = sin(beats.add(sin(beats).mul(0.5))).mul(0.5).add(0.5), hang = max(g.y.negate(), 0), held = float(1).sub(closed.mul(0.26).mul(paint.x.mul(paint.w)));
