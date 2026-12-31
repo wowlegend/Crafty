@@ -4,7 +4,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
-import { ConeCollider, CuboidCollider, RigidBody, useRapier } from '@react-three/rapier';
+import { CuboidCollider, RigidBody, TrimeshCollider, useRapier } from '@react-three/rapier';
 import { useGameStore } from '../../store/useGameStore';
 import { worldDelta, worldNow } from '../../game/worldClock.js';
 import { PaintedTexture } from '../../render/paintedTexture.ts';
@@ -19,7 +19,7 @@ import { shapesOf } from './icons.ts';
 import { relicSays } from '../../arms/relicPowers.ts';
 import { FACE, lines } from './lines.ts';
 import { plates } from './plates.ts';
-import { ROOT, STONES, WALL_H, curtain, markAt, wall } from './rock.ts';
+import { STONES, WALL_H, curtain, markAt, underSolid, wall } from './rock.ts';
 import { receive } from '../../render/placeFile.ts';
 import { workOf } from '../halls/quarry.ts';
 import { clothes } from '../../world/landMesh.ts';
@@ -231,12 +231,13 @@ const Shaft = React.memo(function Shaft({ h }: { h: number }) {
 /** What is there only for whoever is near: it mounts as the player comes up to the beam. */
 export function RiftScene({ run }: RunProps) {
   const site = run.site()!, are = useShaped();
+  const rock = useMemo(() => { const g = underSolid(); return [g.getAttribute('position').array as Float32Array, new Uint32Array(g.index!.array)] as [Float32Array, Uint32Array]; }, []);
   return (
     <>
       <group position={[site.x, site.floor, site.z]} rotation={[0, siteYaw(site), 0]}>
         <RigidBody type="fixed" colliders={false}>
           {STONES.map((s, i) => <CuboidCollider key={i} args={[s.w * 0.7, s.h / 2, s.w * 0.45]} position={[s.x, s.h / 2, s.z]} rotation={[0, s.a, 0]} />)}
-          <ConeCollider args={[ROOT.deep / 2, ROOT.wide]} position={[0, ROOT.y - ROOT.deep / 2, 0]} rotation={[Math.PI, 0, 0]} />
+          <TrimeshCollider args={rock} />
         </RigidBody>
         {are && <><Wall run={run} /><Heart run={run} /><Embers run={run} /></>}
         <PooledLight position={[0, 7, 0]} intensity={22} distance={34} color="#FFC05A" />
