@@ -93,6 +93,7 @@ export function MenuSystem({ showStats, setShowStats }: { showStats: boolean; se
     void import('../net/session.ts').then(({ openWorld }) => openWorld());
   }, []);
 
+  const Send = useGameStore((s) => s.lordViews?.Send);
   const goesOn = useSyncExternalStore(onCompany, inSession); // friends come and go while it is up
 
   // Whether play was ever live. Until then the way back is the last step of a Start pressed early, not a pause.
@@ -144,6 +145,7 @@ export function MenuSystem({ showStats, setShowStats }: { showStats: boolean; se
       {stopped && <Standstill late={!played} testId="resume-overlay" actionTestId="resume-button" title={t(played ? (goesOn ? 'ui.goes_on' : 'ui.paused') : 'ui.awake')}
         text={t(played ? (goesOn ? 'ui.goes_on_hint' : 'ui.resume_hint') : 'ui.awake_hint')} action={t(played ? 'ui.resume' : 'ui.play')} onPress={enterPlay} />}
       {stopped && played && <FullScreenButton className="pause-fill" />}
+      {stopped && played && Send && <Send />}
     </>
   );
 }

@@ -96,6 +96,8 @@ export interface Siege {
   felled: number[];
   /** Its captain fell: the rest flee and the night is won. */
   broken?: boolean;
+  /** Its lord put the fire out, and the night waits a while for a shrine's light (game/fireOut.ts darkHour). `broken` too. */
+  dark?: boolean;
   /** A save was made in the middle of it, and its director has yet to take it up (game/cutSiege.ts). */
   cut?: boolean;
 }

@@ -23,6 +23,7 @@ import sails from './textures/sails-color.webp?url';
 import cloth from './textures/cloth-normal.webp?url';
 import glass from './textures/ship-glass.webp?url';
 import { askAgain } from '../utils/askAgain.ts';
+import { firstBlow } from '../store/firstBlow.ts';
 
 let assets: ReturnType<typeof loadShip> | null = null;
 
@@ -44,7 +45,7 @@ export function ShipBody({ look, ghost = false }: { look: Readonly<ShipLook>; gh
   const lamp = useRef<Object3D & { intensity: number }>(null);
   useEffect(() => {
     let gone = false, made: Ship | null = null;
-    preloadShip().then(async (a) => {
+    firstBlow().then(preloadShip).then(async (a) => {
       const pale = ghost ? await ghostOf(a) : null;
       if (gone) { pale?.dispose(); return; }
       made = makeShip(a, { ghost: pale });

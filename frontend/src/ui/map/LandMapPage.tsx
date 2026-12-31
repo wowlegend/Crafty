@@ -9,6 +9,7 @@ import { useT, type Line } from '../../i18n/i18n.ts';
 import { colourHex, shortText } from '../../net/names.ts';
 import { mates } from '../../net/players.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
+import { ownPress } from '../../input/ownPress.ts';
 import { usePad } from '../../input/pad.ts';
 import type { Flat } from '../../types/place.ts';
 import { getClimateSeed } from '../../world/climate.ts';
@@ -36,6 +37,8 @@ function cloud(x: number, y: number) {
   return (grain(i, j) * (1 - u) + grain(i + 1, j) * u) * (1 - v) + (grain(i, j + 1) * (1 - u) + grain(i + 1, j + 1) * u) * v;
 }
 const sheet = (n: number) => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
+/** Safari keeps a canvas's memory long after the last hand has let go of it, but not that of an empty one. */
+const letGo = (sheets: Iterable<HTMLCanvasElement | null | undefined>) => { for (const c of sheets) if (c) c.width = 0; };
 const VEIL = 4; // points of the veil to a cell of what is seen
 /** What is seen as a stencil with a torn, soft edge, and the light that lies along that edge; null where the browser gives no more canvases. */
 function veilOf(seen: Seen) {
@@ -80,7 +83,7 @@ function useSquares(seen: Seen, view: Readonly<{ current: Flat }>, came: () => v
   useEffect(() => {
     if (!worker) return undefined;
     const seed = getClimateSeed(), land = `${seed} ${JSON.stringify(ringAt)}`;
-    if (drawn.land !== land) { drawn.land = land; drawn.squares.clear(); }
+    if (drawn.land !== land) { drawn.land = land; letGo(drawn.squares.values()); drawn.squares.clear(); }
     const ask = () => { const next = squaresSeen(seen, SQUARE_M, view.current).find(([x, z]) => !drawn.squares.has(`${x},${z}`)); if (next) worker.postMessage({ type: 'square', payload: { sx: next[0], sz: next[1] } }); };
     const hear = ({ data: { type, payload } }: MessageEvent<FromLand>) => {
       if (type !== 'square_is' || payload.seed !== seed) return;
@@ -136,6 +139,12 @@ export function LandMapPage({ onClose }: { onClose: () => void }) {
       c.drawImage(land, 0, 0);
       c.drawImage(veil.rim, vx, vz, side, side);
       box.style.setProperty('--x', `${-x / m + w / 2}px`); box.style.setProperty('--z', `${-z / m + h / 2}px`); box.style.setProperty('--k', `${1 / m}`);
+      // Home is held at the edge of the page (map.css), and points to where it is.
+      const home = box.querySelector<HTMLElement>("[data-kind='home']"), at = home?.getBoundingClientRect(), page = box.getBoundingClientRect();
+      if (!home || !at) return;
+      const dx = w / 2 - x / m - (at.left + at.width / 2 - page.left), dz = h / 2 - z / m - (at.top + at.height / 2 - page.top);
+      home.toggleAttribute('data-off', Math.hypot(dx, dz) > 4);
+      home.style.setProperty('--turn', `${Math.atan2(dx, -dz)}rad`);
     });
   }, [veil]);
   const land_ = useRef<{ c?: HTMLCanvasElement; dark?: HTMLCanvasElement }>({}).current;
@@ -151,7 +160,17 @@ export function LandMapPage({ onClose }: { onClose: () => void }) {
     return () => { window.removeEventListener('resize', draw); clearInterval(id); cancelAnimationFrame(frame.current); };
   }, [draw]);
   useEffect(() => { atTheEar('uiOpen', 0.8); }, []);
+  useEffect(() => { const page = canvas.current; return () => letGo([page, land_.c, land_.dark]); }, [land_]);
+  useEffect(() => () => letGo([veil?.hole, veil?.rim]), [veil]);
 
+  /** `at` is brought to the middle, where it lies off the page or is only held at its edge; whether it was. */
+  const bring = useCallback((at: Flat, held = false) => {
+    const box = board.current, v = view.current;
+    if (!box || (!held && Math.abs(at.x - v.x) < (box.clientWidth / 2) * v.m && Math.abs(at.z - v.z) < (box.clientHeight / 2) * v.m)) return false;
+    v.x = at.x; v.z = at.z;
+    draw();
+    return true;
+  }, [draw]);
   /** `by` times as near, about the point (px, py) of the page. */
   const zoom = useCallback((by: number, px?: number, py?: number) => {
     const box = board.current, v = view.current;
@@ -218,7 +237,7 @@ export function LandMapPage({ onClose }: { onClose: () => void }) {
         <canvas ref={canvas} aria-hidden />
         {all.map((p) => (
           <button key={p.id} type="button" className="land-place" data-kind={p.id === 'mark' ? 'mark' : p.kind} data-hidden={p.hidden || undefined} data-testid={`land-${p.id}`} aria-label={`${t(p.name)}, ${far(p)}`} aria-pressed={p.id === picked}
-            style={spot(p)} onClick={() => setPicked(p.id === picked ? null : p.id)}><Icon name={p.id === 'mark' ? 'star' : p.hidden && p.kind === 'dark' ? 'sparkles' : ICON[p.kind]} size={24} /></button>
+            style={spot(p)} onFocus={(e) => { if (p.kind !== 'home' && e.target.matches(':focus-visible')) bring(p); }} onClick={(e) => setPicked(!bring(p, e.currentTarget.hasAttribute('data-off')) && p.id === picked ? null : p.id)}><Icon name={p.id === 'mark' ? 'star' : p.hidden && p.kind === 'dark' ? 'sparkles' : ICON[p.kind]} size={24} /></button>
         ))}
         {mates().map((f) => <span key={f.id} className="land-mate" style={{ ...spot(f), '--who': colourHex(f.colour) } as CSSProperties}><i className="gem" />{shortText(f, locale)}</span>)}
         {pad && !up && <i className="land-aim" aria-hidden />}
@@ -237,9 +256,9 @@ export function LandMapPage({ onClose }: { onClose: () => void }) {
           <div className="land-card-name"><Icon name={up.id === 'mark' ? 'star' : ICON[up.kind]} size={24} />{t(up.name)}<small>{far(up)}</small></div>
           <p>{t(up.id === 'mark' ? 'map.mark.what' : up.what ?? `map.${up.kind}.what` as Line)}</p>
           <div className="land-card-do">
-            {up.way && <Button data-testid="land-go" variant={held ? 'secondary' : 'primary'} aria-disabled={!!held} onClick={() => { if (!held && carriedTo(up.way!)) onClose(); }}>{t('map.go')}</Button>}
-            {up.id === 'mark' ? <Button variant="secondary" data-testid="land-unmark" onClick={() => { useGameStore.setState({ landMark: null }); setPicked(null); }}>{t('map.unmark')}</Button>
-              : up.kind !== 'whale' && <Button variant="secondary" data-testid="land-follow" onClick={() => put(up)}>{t('map.follow')}</Button>}
+            {up.way && <Button data-testid="land-go" {...ownPress(`go ${up.way}`)} variant={held ? 'secondary' : 'primary'} aria-disabled={!!held} onClick={() => { if (!held && carriedTo(up.way!)) onClose(); }}>{t('map.go')}</Button>}
+            {up.id === 'mark' ? <Button variant="secondary" data-testid="land-unmark" {...ownPress('unmark')} onClick={() => { useGameStore.setState({ landMark: null }); setPicked(null); }}>{t('map.unmark')}</Button>
+              : up.kind !== 'whale' && <Button variant="secondary" data-testid="land-follow" {...ownPress(`follow ${up.id}`)} onClick={() => put(up)}>{t('map.follow')}</Button>}
           </div>
           {held && <p className="text-warn" data-testid="land-held">{t(held)}</p>}
         </div>

@@ -3,6 +3,7 @@
 // until it is here a drop is its light alone.
 import * as THREE from 'three';
 import type { ItemName } from '../data/items.ts';
+import { firstBlow } from '../store/firstBlow.ts';
 import { askAgain } from '../utils/askAgain.ts';
 import { heldSky } from '../render/heldLook.ts';
 import { installValueFloor } from '../render/valueFloor.ts';
@@ -28,6 +29,7 @@ export class Goods {
   get ready() { return this.material !== null; }
 
   async fetch() {
+    await firstBlow();
     const { loadModel } = await import('../render/modelLoader.ts');
     const { scene } = await askAgain(() => loadModel(url));
     if (this.gone) return;

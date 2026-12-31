@@ -34,8 +34,9 @@ Each line cost a player something once. Change one when you have a better way, a
   in a CI e2e log, not a guess.
 - A rate on a `setInterval` credits the `worldNow()` span since its last tick, capped: timers fire late on slow machines
   (`regenTick` in `game/vitality.ts` is the pattern).
-- The sun's shadow map is drawn again only when something says so. A thing that moves, casts a shadow and is no mob, ally or
-  pickup calls `casterMoved(object)` (`render/shadowSchedule.ts`) each frame after posing it, or its shadow stands still.
+- The sun's shadow map is drawn again when what casts has moved far enough to be seen in it, and that is looked at for
+  everything in the scene (`render/shadowCasters.ts`): nothing that only moves says so of itself. `markShadowWorldChanged` in a
+  frame draws the land a second time in every one: it is for a mesh that was built, came or went.
 - Combat never edits voxels: a re-mesh in a fight drops frames.
 - A mesh you take out of the scene yourself, you also `dispose()`: WebGPU keeps every mesh it ever drew, with all it holds, until
   the mesh or its material says so, and materials here are shared for the whole visit (`tests/render/whatTheCardKeeps.test.jsx`).

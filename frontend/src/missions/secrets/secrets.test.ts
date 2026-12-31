@@ -3,6 +3,7 @@
 // The king: three riddles, each answered by the spell it is made of.
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { seedClimate, surfaceBlockAt } from '../../world/climate.ts';
+import { FIRST_WORLD_SEED } from '../../world/worldSeed.ts';
 import { GameMethods } from '../../GameMethods.ts';
 import { newBook, owe } from '../../powers/book.ts';
 import { HOME, mouseAt, hidesOf } from './owl.ts';
@@ -25,7 +26,7 @@ vi.mock('../../game/worldClock.ts', async (load) => ({ ...await load<object>(), 
 const net = vi.hoisted(() => ({ leads: true, at: { id: 0, x: 0, y: 0, z: 0 } }));
 vi.mock('../../net/role.ts', () => {
   const does: Record<string, (args: unknown, by: unknown) => void> = {};
-  return { leadsWorld: () => net.leads, leaderAhead: () => 0, onAct: (name: string, fn: () => void) => { does[name] = fn; }, act: (name: string, args: unknown) => { does[name](args, net.at); return true; } };
+  return { leadsWorld: () => net.leads, inSession: () => false, leaderAhead: () => 0, onAct: (name: string, fn: () => void) => { does[name] = fn; }, act: (name: string, args: unknown) => { does[name](args, net.at); return true; } };
 });
 vi.mock('../../net/players.ts', async (load) => ({ ...await load<object>(), me: () => net.at, players: () => [net.at], anyPlayerWithin: (x: number, z: number, r: number) => Math.hypot(net.at.x - x, net.at.z - z) <= r }));
 /** How often the land has been looked over for a mile about: some ms each, longer than a frame has to spare on a phone. */
@@ -167,6 +168,17 @@ it('the whale takes nobody\'s eyes in a hall under its bones, and a friend\'s ri
   expect(left(45, 24)).toEqual([false, true]);
   expect(left(45, 0)).toEqual([true, true]);
   expect(left(10, 0)).toEqual([false, false]);
+});
+
+it('no first look at a great place is filmed while somebody is after the player, and it is once they are rid of them', () => {
+  seedClimate(FIRST_WORLD_SEED);
+  try {
+    for (const kind of ['whale', 'hotspring', 'loft'] as const) {
+      const [s] = statuesNear({ x: 0, z: 0 }, 3000, [kind]), look = (fightSize: number) => { useGameStore.setState({ fightSize, missionShot: null }); run(500); return !!useGameStore.getState().missionShot; };
+      state.missions = {}; secrets.reset(); stand({ x: s.x + 32, z: s.z });
+      expect([look(3), look(0), look(0)], kind).toEqual([false, true, false]);
+    }
+  } finally { useGameStore.setState({ fightSize: 0, missionShot: null }); seedClimate(12345); }
 });
 
 it('breathes a wind that carries a kite past every dream in one flight', () => {

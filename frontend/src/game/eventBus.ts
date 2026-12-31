@@ -50,6 +50,8 @@ export interface Events {
   struck: [what: number, cell: Triple, by: number];
   /** A treasure chest lies at (x, z) by player `by` (drops/useTreasureChests.ts): friends beside them have one there too. */
   chestLies: [x: number, z: number, by: number];
+  /** What looked like a chest at (x, z) was a Lockjaw, somebody woke it, and it is up: the mob `id`. */
+  lockjawUp: [x: number, z: number, id: number];
   /** The dragon of that tier fell (dragon/encounter.ts); every player there is paid for it. */
   dragonSlain: [tier: number];
   /** The player rose after a death at the light at (x, z) (player/place.ts's respawn, game/spawnPlacement.js respawnAnchor); a
@@ -66,7 +68,7 @@ export type EventName = keyof Events;
 
 export const EVENTS: Readonly<{ [K in EventName]: K }> = Object.freeze({
   mobKill: 'mobKill', mobBound: 'mobBound', levelUp: 'levelUp', reward: 'reward', victory: 'victory', nightfall: 'nightfall', dawn: 'dawn',
-  windupStart: 'windupStart', siegeWave: 'siegeWave', siegeBroken: 'siegeBroken', caveWon: 'caveWon', hearthLends: 'hearthLends', struck: 'struck', chestLies: 'chestLies', kindle: 'kindle', dragonSlain: 'dragonSlain', catStroked: 'catStroked', hensTurn: 'hensTurn', lifted: 'lifted', lightHome: 'lightHome',
+  windupStart: 'windupStart', siegeWave: 'siegeWave', siegeBroken: 'siegeBroken', caveWon: 'caveWon', hearthLends: 'hearthLends', struck: 'struck', chestLies: 'chestLies', lockjawUp: 'lockjawUp', kindle: 'kindle', dragonSlain: 'dragonSlain', catStroked: 'catStroked', hensTurn: 'hensTurn', lifted: 'lifted', lightHome: 'lightHome',
   risen: 'risen', verbUsed: 'verbUsed', friendNews: 'friendNews', frostNova: 'frostNova', playerHurt: 'playerHurt',
 });
 

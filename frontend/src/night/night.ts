@@ -10,6 +10,8 @@ import { installLords } from './lords/run.ts';
 import { LORD_STRINGS } from './lords/words.ts';
 import { LORD_VOICES } from './lords/voices.ts';
 import { LordWorld } from './lords/views.tsx';
+import { watchNights } from './lastNight.ts';
+import { SendNight } from './SendNight.tsx';
 import { called, LordBar, TonightCard } from './lords/hud.tsx';
 import { makeGroupPlacer } from './groupPlacement.ts';
 import { runKindle } from './kindle.ts';
@@ -84,7 +86,8 @@ export function installNight() {
   const holds = ({ vigil }: { vigil: object | null }) => { if (vigil && !held) { held = true; void import('../vigil/run.ts').then(({ installVigil }) => installVigil()); } };
   holds(useGameStore.getState());
   useGameStore.subscribe(holds);
-  if (lordsOn) useGameStore.setState({ lordViews: { World: LordWorld, Bar: LordBar, Tonight: TonightCard, called } });
+  if (lordsOn) useGameStore.setState({ lordViews: { World: LordWorld, Bar: LordBar, Tonight: TonightCard, called, Send: SendNight } });
+  if (lordsOn) watchNights();
   // After the siege's own dawn handler, so the marchers it releases are free for the payoff's rout.
   startDawnPayoff({ store: useGameStore, mobs: () => mobsQuery.entities, later: (fn, ms) => setTimeout(fn, ms) });
   installBloodSky();

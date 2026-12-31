@@ -248,6 +248,8 @@ export const RETIRED_INVENTORY_KEYS: readonly string[] = Object.freeze([
   'Raw Porkchop', 'Raw Beef', 'Cooked Porkchop', 'Cooked Beef', 'Rotten Flesh',
   // No path gave either scroll and no effect read one (TRIAGE:item-economy-after-the-cut).
   'Damage Scroll', 'Shield Scroll',
+  // The first worlds' bags had some, and for two days a boulder of a reef paid one beside its stone. Set down it was never seen.
+  'water',
 ]);
 
 /**
@@ -274,10 +276,11 @@ export function liveInventory(inventory: GameState['inventory']): GameState['inv
  * The block edits of a save that name a cell: its [key, block] pairs whose key is `x_y_z`. A save comes from
  * localStorage and may hold anything, and a key the terrain worker's message cannot split (store
  * loadModificationsMessage) throws when Terrain mounts, outside the boot's guard, so every reload of the tab would boot
- * into the same throw. What each cell holds is taken as it was saved, but for a hole dug through the world's last layer: it closes.
+ * into the same throw. What each cell holds is taken as it was saved, but for a hole dug through the world's last layer, which closes,
+ * and water set down as a block (9), which nobody saw and nothing else could be put in the place of.
  */
 export function liveBlocks(blocks: unknown): [string, number][] {
-  return Array.isArray(blocks) ? blocks.filter((e) => Array.isArray(e) && e.length === 2 && cellKeyParts(e[0]) !== null && !(e[1] === 0 && e[0].includes('_0_'))) : [];
+  return Array.isArray(blocks) ? blocks.filter((e) => Array.isArray(e) && e.length === 2 && cellKeyParts(e[0]) !== null && e[1] !== 9 && !(e[1] === 0 && e[0].includes('_0_'))) : [];
 }
 
 // A shrine's key: its chunk's integer cx_cz (world/shrines.js landmarkAt, the same place in every world).
@@ -495,6 +498,7 @@ export function buildSaveData(state: Persisted, { position, lying }: { position?
       worldSeed: resolveWorldSeed(state.worldSeed),
       landKept: state.landKept,
       landAsked: true, // whether an old world was carved rightly was settled as it was loaded (world/worldMint.ts)
+      springsAsked: true, // and whether it has warm springs
       ringAt: state.ringAt,
       cavesShut: state.cavesShut,
       // What of it the player has seen, and their mark on its map (game/seenLand.ts).

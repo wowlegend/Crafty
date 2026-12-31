@@ -51,7 +51,7 @@ export const LANDMARK_DESIGNS: Readonly<Record<LandmarkKind, LandmarkDesign>> = 
   temple: { top: 50, reach: 44, floor: 5.5, altar: 0.94, light: null, star: [0, 27, -16], near: 240, great: true },
   loft: { top: 53, reach: 21, floor: 5.5, altar: 0, light: null, star: [0, 48, -12], near: 150, great: true },
   whale: { top: 21, reach: 44, floor: 0, altar: 0, light: null, star: [0, 9.2, 0], near: 200, great: true },
-  hotspring: { top: 11, reach: 27, floor: 6.5, altar: 0, light: null, star: [0, 11.6, -15.6], near: 150, great: true },
+  hotspring: { top: 11, reach: 27, floor: 26, altar: 0, light: null, star: [0, 11.6, -15.6], near: 150, great: true },
   lair: { top: 95, reach: 56, floor: 34, altar: 0, light: 80, star: [-2.5, 80, -30], near: 320, great: true },
 };
 
@@ -64,8 +64,10 @@ const GREAT_SHRINES: Partial<Record<BiomeName, readonly LandmarkKind[]>> & { pla
 const GREAT_RUINS: typeof GREAT_SHRINES = {
   forest: ['temple', 'guardian'], jungle: ['temple', 'guardian'], swamp: ['temple', 'bridge'],
   plains: ['bridge', 'guardian'], meadow: ['guardian', 'bridge'], savanna: ['whale', 'bridge', 'guardian'],
-  snow: ['hotspring', 'guardian', 'whale', 'temple'], taiga: ['guardian', 'hotspring', 'temple', 'hotspring'], desert: ['whale', 'guardian', 'whale', 'bridge'], mesa: ['whale', 'bridge', 'guardian'],
+  snow: ['whale', 'guardian', 'whale', 'temple'], taiga: ['guardian', 'temple'], desert: ['whale', 'guardian', 'whale', 'bridge'], mesa: ['whale', 'bridge', 'guardian'],
 };
+/** And in a world with warm springs (worldSeed.ts SPRINGS). A list that is changed in place takes away what stands in worlds people live in. */
+const SPRINGS_TOO: Partial<Record<BiomeName, readonly LandmarkKind[]>> = { snow: ['hotspring', 'guardian', 'whale', 'temple'], taiga: ['guardian', 'hotspring', 'temple', 'hotspring'] };
 const SMALL_RUINS: Partial<Record<BiomeName, readonly LandmarkKind[]>> & { plains: readonly LandmarkKind[] } = {
   plains: ['gate', 'head', 'king', 'owl', 'waypost'],
   forest: ['spirit', 'gate', 'spirit', 'owl', 'head'], jungle: ['spirit', 'king', 'spirit', 'head', 'gate'], swamp: ['spirit', 'king', 'head', 'waypost'], taiga: ['spirit', 'owl', 'gate', 'head', 'waypost'],
@@ -100,11 +102,12 @@ export function siteHash(cx: number, cz: number, salt: number) {
 
 /** The design a landmark site is built to: by its type (0 a shrine, 1 a ruin), whether it is its square's great one, and
  *  the land it stands on; a small ruin close before a shrine (`guards`) is the gate to it, and one on the way to the dragon
- *  (`bones`) may be a skull. `near` is what a great ruin owes to being close to home. */
-export function landmarkKind({ cx, cz, type }: { cx: number; cz: number; type: LandmarkType }, great: boolean, biome: BiomeName, guards = false, bones = false, near: 'guardian' | 'loft' | null = null): LandmarkKind {
+ *  (`bones`) may be a skull. `near` is what a great ruin owes to being close to home. `springs`: this world has them. */
+export function landmarkKind({ cx, cz, type }: { cx: number; cz: number; type: LandmarkType }, great: boolean, biome: BiomeName, guards = false, bones = false, near: 'guardian' | 'loft' | null = null, springs = false): LandmarkKind {
   const pick = (list: readonly LandmarkKind[]) => list[Math.floor(siteHash(cx, cz, 31) * list.length)];
   if (great && near) return near;
   if (great && type !== 0 && siteHash(cx, cz, 43) < LOFTS) return 'loft';
+  if (great && type !== 0 && springs && SPRINGS_TOO[biome]) return pick(SPRINGS_TOO[biome]);
   if (great) return pick((type === 0 ? GREAT_SHRINES : GREAT_RUINS)[biome] || (type === 0 ? GREAT_SHRINES : GREAT_RUINS).plains);
   if (type === 0) return 'shrine';
   if (guards) return 'gate';

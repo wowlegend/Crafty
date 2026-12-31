@@ -153,8 +153,9 @@ export function villagerMeant(store: GameState): Mob | null {
 }
 
 /** Whether somebody is after them now. Nobody but the healer has a word for them then: a hand that looks for the talk key in a fight once opened Mara's shop
- *  in the middle of a siege, and in a lord's face (players who saw only the screen, 31 Dec 2026). */
-const fought = (store: GameState): boolean => (store.fightSize ?? 0) > 0 || store.bossActive || !!store.giantFight || !isCalm(getStance(), store.lastHurtAt, worldNow());
+ *  in the middle of a siege, and in a lord's face (players who saw only the screen, 31 Dec 2026). `fightSize` is no word for it: that goes on for seconds
+ *  after the last one has fallen, for the music. */
+const fought = (store: GameState): boolean => store.bossActive || !!store.giantFight || !isCalm(getStance(), store.lastHurtAt, worldNow());
 /** Whom a press would talk to now. */
 const listens = (store: GameState): Mob | null => { const v = villagerMeant(store); return v && v.role !== 'healer' && fought(store) ? null : v; };
 

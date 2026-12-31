@@ -6,7 +6,7 @@ import { useGameStore } from './store/useGameStore.jsx';
 import { bootBroke, bootWorld, bootNoteWaits } from './game/worldBoot.js';
 import { sessionStore } from './game/worldSwitch.ts';
 import { listWorlds, readWorld, pruneEmptySlots, emptyPlaceholder } from './game/worldSaves.js';
-import { invitedTo, toOpenWorld } from './net/invited.ts';
+import { invitedTo, nightSent, toOpenWorld } from './net/invited.ts';
 import { askedToHold, startHolding } from './vigil/start.ts';
 
 /**
@@ -25,6 +25,11 @@ export function startGame(root: { render(el: ReactElement): void }) {
     if (askedToHold) startHolding(loadOwn); else loadOwn();
     play();
   };
+  if (nightSent !== null) {
+    history.replaceState(null, '', location.pathname); // a refresh goes on with it, and does not begin it anew
+    import('./night/openNight.ts').then(({ openNight }) => openNight(nightSent!), () => false).then((made) => { own(); if (!made) useGameStore.setState({ titleNotice: 'boot.nightLost' }); });
+    return;
+  }
   const code = invitedTo;
   if ((code !== null || toOpenWorld) && !bootNoteWaits(sessionStore())) {
     import('./net/boot.tsx').then(({ joinFromInvite }) => joinFromInvite(root, code, { play, home: own }), own);

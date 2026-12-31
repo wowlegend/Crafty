@@ -12,6 +12,9 @@ const FAR_M = 420;
 type Fire = Pick<GameState, 'hearthLit' | 'hearthFlame'>;
 type Night = Pick<GameState, 'isDay'> & Partial<Pick<GameState, 'dawnRush'>>;
 export const fireIsOut = (s: Fire): boolean => s.hearthLit !== false && s.hearthFlame === 0;
+/** Whether the old light carries anybody home: by night it runs under the fire, so not while that is out; by day it runs by itself, and to its ending the story brings whoever
+ *  it is owed at any hour. A fire that went out in a night spent away is out until somebody is home to light it. */
+export const lightRunsHome = (s: Fire & Pick<GameState, 'isDay'> & Partial<Pick<GameState, 'missions'>>): boolean => !fireIsOut(s) || s.isDay || (s.missions?.giant as { owed?: unknown } | undefined)?.owed === true;
 /** Whether a shrine's light would do it good now: not with the morning seconds away. */
 export const wantsLight = (s: Fire & Night): boolean => s.hearthLit !== false && !s.isDay && !s.dawnRush && (s.hearthFlame ?? 1) <= LOW_FLAME;
 /** A lord of the dark drank it to the last coal and went. The night waits (night/siegeRun.ts), and only a shrine's light makes it burn before the morning. */

@@ -7,6 +7,7 @@ import { leadsWorld } from '../../net/company.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import type { Flat } from '../../types/place.ts';
 import { surfaceBlockAt } from '../../world/climate.ts';
+import { SEA_LEVEL } from '../../world/oceanProfile.ts';
 
 const EVERY_MS = 500, THERE_M = 7, THERE_UP_M = 12;
 /** The body's middle over the feet, near enough. */
@@ -42,9 +43,10 @@ export function LandKeeper() {
           return;
         }
       }
-      const was = seenNow(s.landSeen), over = p.y - MIDDLE_M - surfaceBlockAt(p.x, p.z).groundY, seen = look(was, p, over);
+      const was = seenNow(s.landSeen), { groundY, isWater } = surfaceBlockAt(p.x, p.z), over = p.y - MIDDLE_M - groundY, seen = look(was, p, over);
+      const up = isWater ? Math.min(over, p.y - MIDDLE_M - SEA_LEVEL) : over; // on the deep the bed lies far under whoever is there
       if (seen !== was) { const saved = writeSeen(seen); read = { saved, seen }; useGameStore.setState({ landSeen: saved }); }
-      if (s.landMark && Math.hypot(p.x - s.landMark.x, p.z - s.landMark.z) < THERE_M && Math.abs(over) < THERE_UP_M) {
+      if (s.landMark && Math.hypot(p.x - s.landMark.x, p.z - s.landMark.z) < THERE_M && Math.abs(up) < THERE_UP_M) {
         useGameStore.setState({ landMark: null });
         s.playSpatialSound?.('rune', [p.x, p.y, p.z], 1.2, 12);
       }

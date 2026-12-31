@@ -21,9 +21,10 @@ import type { TRAVEL_VOICES } from '../travel/voices.js';
 import type { ANIMAL_VOICES } from '../pets/voices.ts';
 import type { VOICES } from './synthVoices.js';
 import type recorded from './sfxManifest.json';
+import type later from './sfxManifestLater.json';
 
 type Synth = keyof typeof VOICES;
-type Recorded = keyof typeof recorded.voices;
+type Recorded = keyof typeof recorded.voices | keyof typeof later.voices;
 type Added = keyof typeof NIGHT_VOICES | keyof typeof LORD_VOICES | keyof typeof BLOOD_VOICES | keyof typeof MISSION_VOICES | keyof typeof TRAVEL_VOICES | keyof typeof FISHING_VOICES | keyof typeof DROP_VOICES | keyof typeof ANIMAL_VOICES
   | keyof typeof bell | keyof typeof mirror | keyof typeof pup | keyof typeof tower | keyof typeof maps | keyof typeof ship | keyof typeof rift | keyof typeof lanterns | keyof typeof secrets | keyof typeof STAR_VOICES;
 

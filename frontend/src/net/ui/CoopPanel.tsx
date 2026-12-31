@@ -95,11 +95,12 @@ export function CoopPanel({ onClose }: { onClose: () => void }) {
   const [about, setAbout] = useState<{ id: number; told: boolean } | null>(null);
   const locale = useGameStore((s) => s.locale);
   const started = useGameStore((s) => s.gameStarted);
-  const solo = role === 'solo';
+  const solo = role === 'solo', Night = useGameStore((s) => s.lordViews?.Send);
   const host = friends.find((f) => f.id === 0);
   return (
     <Counter testId="coop-panel" icon="heart" label={t('coop.title')} title={t(open ? 'coop.world.title' : 'coop.title')} who={t(open ? 'coop.world.about' : 'coop.about')} onClose={onClose} className="friends">
       <div className="friends-main">
+        {Night && <Night />}
         {solo && status !== 'ended' && (
           <>
             <div className="menu-key">{t('coop.you')}</div>
