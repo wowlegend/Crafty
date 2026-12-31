@@ -23,6 +23,7 @@ import { isHostile } from '../../combat/targeting.ts';
 import { leadsWorld } from '../../net/role.ts';
 import { me, players } from '../../net/players.ts';
 import { t } from '../../i18n/i18n.ts';
+import { landOf } from '../../world/worldSeed.ts';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../../world/homeAnchor.ts';
 import { film } from '../../missions/shot.ts';
 import { show } from '../../powers/stage.ts';
@@ -196,7 +197,7 @@ export function installLords(): NightLord {
   const leads = (up: Mob[]) => {
     const s = get(), first = up[0];
     if (first && naturesOf(first).includes('tethered') && lampsLeft > 0 && !lamped.has(first.id)) {
-      const i = LAMP.most - lampsLeft, turn = (i / LAMP.most) * Math.PI * 2 + (seed() % 7), out = LAMP.out + (i % 2) * 2;
+      const i = LAMP.most - lampsLeft, turn = (i / LAMP.most) * Math.PI * 2 + (landOf(seed()) % 7), out = LAMP.out + (i % 2) * 2;
       for (let k = 0; k < 6 && lampsLeft === LAMP.most - i; k++) {
         const a = turn + k * 0.35, x = first.position.x + Math.sin(a) * out, z = first.position.z + Math.cos(a) * out, health = Math.round(playerBlow(s) * LAMP.blows);
         s.spawnMob?.(x, z, 'skitterling', null, { source: 'mission', group: 'lords', tag: { mission: 'lords', missionLamp: i + 1, missionBody: true, isStatic: true, passive: false, nameKey: 'mission.lamp', health, maxHealth: health, damage: 0, speed: 0 }, onAdd: () => { lampsLeft -= 1; } });

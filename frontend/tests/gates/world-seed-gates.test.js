@@ -3,6 +3,8 @@ import { computeHeight } from '../../src/world/heightAt.js';
 import { CARVED, DEFAULT_WORLD_SEED, FIRST_WORLD_SEED, LAW_STEP, resolveWorldSeed, SPRINGS, STACKED } from '../../src/world/worldSeed.js';
 import { makeWorldNoise, vegRandom } from '../../src/world/worldNoise.js';
 import { surfaceBlockAt, getClimateSeed, seedClimate } from '../../src/world/climate.js';
+import { greatLandmarkOf } from '../../src/world/landmarkField.ts';
+import { torrentIn } from '../../src/world/torrents.ts';
 import { isPlayableSeed, savedSeed } from '../../src/world/worldMint.ts';
 import { columnSurface } from '../../src/world/columnSurface.ts';
 import { buildSaveData } from '../../src/game/saveSchema.js';
@@ -50,8 +52,12 @@ describe("seed 12345 builds today's terrain", () => {
   });
 
   it('a word or a law that this game does not know changes nothing of the land', () => {
-    const plain = FIRST_WORLD_SEED, later = plain + STACKED + 7 * LAW_STEP, a = makeWorldNoise(plain), b = makeWorldNoise(later);
+    for (const [plain, more] of [[FIRST_WORLD_SEED, STACKED + 7 * LAW_STEP], [777, 7 * LAW_STEP], [777 + CARVED, STACKED]]) {
+    const later = plain + more, a = makeWorldNoise(plain), b = makeWorldNoise(later);
+    const cells = [-1, 0, 1], lies = (seed) => { seedClimate(seed); return cells.map((i) => cells.map((j) => [greatLandmarkOf(i, j), torrentIn(i, j, (x, z) => surfaceBlockAt(x, z).groundY, seed)])); };
     for (const [x, z] of [[0, 0], [130, -420], [-911, 77], [1500, 1500]]) { expect(computeHeight(b.noise2D, x, z)).toEqual(computeHeight(a.noise2D, x, z)); expect(vegRandom(later, x, z, 3)).toBe(vegRandom(plain, x, z, 3)); expect(b.noise3D(x * 0.04, 1.3, z * 0.04)).toBe(a.noise3D(x * 0.04, 1.3, z * 0.04)); }
+    expect(lies(later)).toEqual(lies(plain));
+    }
   });
 
   it('heights, climate fields, caves and the vegetation hash match the values at 80238889', () => {
