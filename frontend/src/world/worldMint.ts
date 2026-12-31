@@ -11,7 +11,7 @@ import { blightHeartSite } from './blightHeart.js';
 import { WATCHTOWER } from './hubLayout.ts';
 import { landBeforeMissions } from './heightAt.js';
 import { OCEAN_CONTINENT_THRESHOLD } from './oceanProfile.js';
-import { CARVED, FIRST_WORLD_SEED, resolveWorldSeed, says, SPRINGS, SPRINGS_CAME } from './worldSeed.ts';
+import { CARVED, FIRST_WORLD_SEED, resolveWorldSeed, says, SPRINGS, SPRINGS_CAME, STACKED } from './worldSeed.ts';
 import { columnSurface } from './columnSurface.ts';
 import { missionSites } from '../missions/sites.ts';
 import { seaPlace } from '../sea/seaColumn.js';
@@ -95,7 +95,7 @@ export function isPlayableSeed(seed: number): boolean {
 /** A playable seed from `rng` ([0, 1)). Bounded, so a broken rng still starts a world. */
 export function mintWorldSeed(rng: () => number = Math.random, playable: (seed: number) => boolean = isPlayableSeed): number {
   for (let i = 0; i < 64; i++) {
-    const seed = SPRINGS + CARVED + (Math.floor(rng() * CARVED) >>> 0);
+    const seed = STACKED + SPRINGS + CARVED + (Math.floor(rng() * CARVED) >>> 0);
     if (seed !== FIRST_WORLD_SEED && playable(seed)) return seed;
   }
   return FIRST_WORLD_SEED;
@@ -104,6 +104,7 @@ export function mintWorldSeed(rng: () => number = Math.random, playable: (seed: 
 /** From here on every new world was a carved one: the first game that carved had been live for some hours. */
 const CARVED_SINCE = Date.parse('2026-12-24T23:00:00Z');
 type Cells = Iterable<readonly [cell: string, block: number]>;
+type Saved = { worldSeed?: unknown; landKept?: unknown; landAsked?: unknown; springsAsked?: unknown; ship?: unknown } | null | undefined;
 
 /** Whether what was built and dug in a world was done on its old ground rather than on the new. Of a column where the two differ, a floor lies on the
  *  ground or in its top cell, a pit begins at that cell, and a felled tree stood on it; anything else speaks against that ground. */
@@ -128,8 +129,27 @@ function builtOnOld(blocks: Cells, was: Noise, now: Noise): boolean {
  *  ground under something built or dug, under whoever was left standing there, or under a mission; then it keeps the land it has for good, and
  *  its save says so (`landKept`), so that a friend who comes in stands on the same. `begun`: when the world was made. For a week from 24 December 2026
  *  such worlds were carved though the land near home moves too, where another landmark levels it, and houses there were buried. Those get their own land
- *  back, asked once: every save written since says `landAsked` (game/saveSchema.ts). */
-export function savedSeed(saved: { worldSeed?: unknown; landKept?: unknown; landAsked?: unknown; springsAsked?: unknown } | null | undefined, blocks: Cells, stood: Spot | null = null, begun?: string): { worldSeed: number; landKept: boolean } {
+ *  back, asked once: every save written since says `landAsked` (game/saveSchema.ts). Then, in whatever carved world it is, rocks rise out of the seas
+ *  (seaStacks.ts) on the same terms, asked at every load: they wait until nobody's boat, house or feet are where one would stand. */
+export function savedSeed(saved: Saved, blocks: Cells, stood: Spot | null = null, begun?: string): { worldSeed: number; landKept: boolean } {
+  const whole = resolveWorldSeed(saved?.worldSeed), had = says(whole, STACKED), land = carvedSeed({ ...saved, worldSeed: had ? whole - STACKED : whole }, blocks, stood, begun);
+  if (had && says(land.worldSeed, CARVED)) return { ...land, worldSeed: land.worldSeed + STACKED };
+  if (had || land.landKept) return land;
+  const seed = land.worldSeed + STACKED, was = makeWorldNoise(land.worldSeed).noise2D, now = makeWorldNoise(seed).noise2D, seen = new Set<string>();
+  const same = (x: number, z: number) => columnSurface(was, x, z).groundY === columnSurface(now, x, z).groundY;
+  // A body and a boat want room about them.
+  for (const at of [stood, saved?.ship as Spot | null | undefined]) for (const [dx, dz] of at && Number.isFinite(at.x + at.z) ? ROOM : []) if (!same(Math.floor(at!.x) + dx, Math.floor(at!.z) + dz)) return land;
+  for (const [cell] of blocks) {
+    const [x, , z] = cell.split('_').map(Number), column = `${x}_${z}`;
+    if (seen.has(column)) continue;
+    seen.add(column);
+    if (!same(x, z)) return land;
+  }
+  return { worldSeed: seed, landKept: false };
+}
+const ROOM = [[0, 0], [12, 0], [-12, 0], [0, 12], [0, -12], [8, 8], [8, -8], [-8, 8], [-8, -8]] as const;
+
+function carvedSeed(saved: Saved, blocks: Cells, stood: Spot | null, begun?: string): { worldSeed: number; landKept: boolean } {
   const seed = resolveWorldSeed(saved?.worldSeed);
   if (says(seed, CARVED)) {
     const made = Date.parse(begun ?? ''), springs = !says(seed, SPRINGS) && made >= SPRINGS_CAME && saved?.springsAsked !== true ? SPRINGS : 0;

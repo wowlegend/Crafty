@@ -6,6 +6,7 @@
 // mis-placing landmarks + mis-keying footstep/ambience).
 import { isSeaColumn } from './oceanProfile.ts';
 import { columnSurface } from './columnSurface.ts';
+import { onStack } from './seaStacks.ts';
 import { makeWorldNoise } from './worldNoise.ts';
 import { FIRST_WORLD_SEED, resolveWorldSeed } from './worldSeed.ts';
 import type { BiomeName } from './biomeTable.ts';
@@ -40,6 +41,8 @@ export interface SurfaceHere {
   /** The continuous ground height the far field stands on. */
   groundY: number;
   isWater: boolean;
+  /** Whether it is a rock that stands in the sea (world/seaStacks.ts). */
+  stack: boolean;
   biome: BiomeName;
   n: number;
   /** What the river is here, wherever one's bed is near. */
@@ -50,8 +53,8 @@ export interface SurfaceHere {
 // The column comes from world/columnSurface.ts, the same function the worker fills its voxels from (beach, rock and
 // snow lines included). `n` rides along so the far field can find the tree line the worker used.
 export function surfaceBlockAt(worldX: number, worldZ: number): SurfaceHere {
-  const { surfaceBlock, secondaryBlock, surfaceY, groundY, biome, n, river } = columnSurface(noise2D, worldX, worldZ);
-  return { surfaceBlock, secondaryBlock, surfaceY, groundY, isWater: isSeaColumn(surfaceY), biome: biome.name, n, river };
+  const { surfaceBlock, secondaryBlock, surfaceY, groundY, biome, n, continent, river } = columnSurface(noise2D, worldX, worldZ);
+  return { surfaceBlock, secondaryBlock, surfaceY, groundY, isWater: isSeaColumn(surfaceY), stack: onStack(continent), biome: biome.name, n, river };
 }
 
 /** How far inland a column is (world/heightAt.ts), about -1 to 1: under -0.35 the sea's shelf takes it. */
