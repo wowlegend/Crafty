@@ -17,7 +17,7 @@ import {
   lightningFlashRef,
 } from './mood.ts';
 import { advanceWind } from './wind.ts';
-import { createSkyDomeNodeMaterial } from './skyDomeNodeMaterial.ts';
+import { SKY_LAST, createSkyDomeNodeMaterial } from './skyDomeNodeMaterial.ts';
 import { inCountry } from './countryAir.ts';
 import { bloodSky } from './colourScript.ts';
 import { makeSkyClock, followSkyClock } from './skyClock.ts';
@@ -241,7 +241,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
 
   return (
     <>
-      <mesh name="sky" ref={domeRef} geometry={domeGeo} material={domeMat} renderOrder={-1} frustumCulled={false} />
+      <mesh name="sky" ref={domeRef} geometry={domeGeo} material={domeMat} renderOrder={SKY_LAST} frustumCulled={false} />
       <ambientLight ref={ambientRef} intensity={0.6} />
       <directionalLight name="sunlight"
         key={cascaded ? 'sun-cascades' : 'sun-one-map'}
