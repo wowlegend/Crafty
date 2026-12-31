@@ -120,14 +120,15 @@ describe('an island', () => {
   });
 
   it('the last gives one relic for good, says what it does, and with all of them grown gives one thing and no more', () => {
-    const take = vi.fn(); GameMethods.takeRelic = take;
+    const take = vi.fn(), drop = vi.fn(); GameMethods.takeRelic = take; GameMethods.dropCrate = drop;
     goUp(); put(LAST, 0); live(22); clears();
     road.ask('lit', LAST); live(3);
     expect(road.offers().map((o) => !!o.relic && o.relic in ALL_RELICS)).toEqual([true, true, true]);
     setState({ inventory: { ...getState().inventory, blocks: Object.fromEntries(Object.keys(ALL_RELICS).map((n) => [n, 1])) }, relicTiers: Object.fromEntries(Object.keys(ALL_RELICS).map((n) => [n, 3])), roadPaid: null });
     road.reset(); live(1); goUp(); put(LAST, 0); live(22); clears();
     road.ask('lit', LAST); live(5);
-    expect(take).toHaveBeenCalledTimes(1);
+    expect(take, 'no small change for whoever has them all').not.toHaveBeenCalled();
+    expect(drop.mock.lastCall?.[3]).toMatchObject({ least: 'legendary' });
     expect(getState().roadPaid, 'the time to beat').toMatchObject({ lit: LAST + 1, best: expect.any(Number) });
   });
 });

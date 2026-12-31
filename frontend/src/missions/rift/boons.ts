@@ -71,9 +71,9 @@ export function boonNumber(id: BoonId, n: number): number {
   }
 }
 
-/** Three different powers for a player who holds `b`: every golden one that is ready first, then others at random. */
-export function offerThree(b: Boons): BoonId[] {
-  const open = BOON_IDS.filter((id) => held(b, id) < BOONS[id].max);
+/** Three different powers for a player who holds `b`: every golden one that is ready first, then others at random, and none of `not`. */
+export function offerThree(b: Boons, not: readonly BoonId[] = []): BoonId[] {
+  const open = BOON_IDS.filter((id) => held(b, id) < BOONS[id].max && !not.includes(id));
   const gold = open.filter((id) => BOONS[id].of?.every((need) => held(b, need) > 0));
   const plain = open.filter((id) => !isGold(id));
   const out = gold.slice(0, 1);

@@ -4,6 +4,8 @@ import { singerAt } from '../../../src/missions/lanterns/shape.ts';
 import { S, body, eyes, mobs } from '../page/see.js';
 
 const run = () => eyes().missions().lanterns, told = () => sanitize(S().missions?.lanterns);
+/** The middle one of three is looked at and taken by the key. */
+async function takes(t) { const o = run().offers()[1]; for (let k = 0; k < 7 && run().offers().includes(o); k++) { t.lookAt({ x: o.x, y: o.y + 1, z: o.z }); await t.seconds(0.3); await t.talk(); } }
 const whole = (t) => t.set({ playerHealth: S().maxHealth });
 const START = { night: 4, at: { x: 3.5, z: 24, yaw: 0 } };
 const mine = () => mobs().filter((m) => m.mission === 'lanterns' && m.health > 0 && !m.dyingUntil);
@@ -82,6 +84,45 @@ export const lanterns = [
     },
   },
   {
+    id: 'lanterns-on', proves: ['lanterns-on'], from: () => START, limit: 900,
+    does: 'past the lord his crate comes down before the hero and is broken open, then the relics rise, and a second lantern flies on to a stronger road',
+    async play(player, _s, t) {
+      const post = run().post(), { steps } = roadOf(run().day());
+      await t.put({ x: post.x, z: post.z + 2 }); await t.seconds(0.4); await t.talk();
+      const there = async (at) => t.ok(await t.soon(() => told().run?.at === at && !run().ride() && run().view(), 20), `never came to island ${at}: ${JSON.stringify(told())}`);
+      if (!await there(0)) return null;
+      for (let at = 0; at < steps.length - 1; at++) {
+        run().ask('lit', at); await t.seconds(0.2); run().ask('open', at); await t.seconds(0.2); run().ask('go', 0);
+        await t.soon(() => run().ride(), 3);
+        if (!await there(at + 1)) return null;
+      }
+      run().ask('lit', steps.length - 1);
+      const mineOf = () => [...eyes().loot.entities].find((c) => c.crate && c.of === undefined && Math.hypot(c.position.x - body().x, c.position.z - body().z) < 9);
+      if (!t.ok(await t.soon(() => mineOf()?.landedAt !== undefined, 5), 'no crate came down near them')) return null;
+      const c = mineOf(), b = body(), away = Math.hypot(c.position.x - b.x, c.position.z - b.z);
+      t.ok(away > 1.4 && away < 7 && Math.abs(c.position.y - b.y) < 3, `it stands ${away.toFixed(1)} m off, ${(c.position.y - b.y).toFixed(1)} m up`);
+      t.ok(!run().offers().length, 'the relics did not wait for it');
+      await t.picture?.('on-crate');
+      const opened = S().crates.opened;
+      for (let i = 0; i < 26 && c.strike?.burstAt === undefined; i++) { const d = Math.hypot(c.position.x - body().x, c.position.z - body().z); t.lookAt({ x: c.position.x, y: c.position.y + 0.5, z: c.position.z }); if (d > 1.9) t.hands.move({ f: 1 }); else t.hands.move(); if (d < 2.4) await t.strike(); await t.seconds(0.35); }
+      t.hands.move();
+      if (!t.ok(S().crates.opened === opened + 1, `it was not broken open: ${JSON.stringify([c.strike?.n, body(), c.position])}`)) return null;
+      if (!t.ok(await t.soon(() => run().offers().length || told().run?.phase === 'home', 9), 'nothing rose after it')) return null;
+      await t.seconds(0.8); await t.picture?.('on-relics');
+      if (run().offers().length) await takes(t);
+      if (!t.ok(await t.soon(() => run().ways().some((w) => w.on), 8), `no lantern flies on: ${JSON.stringify(told())}`)) return null;
+      await t.seconds(1.4); await t.picture?.('on-ways');
+      const w = run().ways().find((o) => o.on); for (let k = 0; k < 40 && !run().ride(); k++) { t.lookAt({ x: w.x, y: w.y + 1.5, z: w.z }); t.hands.move({ f: 1, s: k % 12 > 8 ? 1 : 0 }); await t.seconds(0.3); }
+      t.hands.move(); await t.seconds(3); await t.picture?.('on-ride');
+      if (!await there(0)) return null;
+      t.ok(Math.floor(told().run.day / 1e5) === 1, `it is no further road: ${told().run.day}`);
+      await t.seconds(3); await t.picture?.('on-sixth');
+      t.ok(await plays(t, player), `the sixth has no end; ${mine().length} left`);
+      t.ok(await t.soon(() => told().best === 6, 4), `the best is ${told().best}`);
+      return null;
+    },
+  },
+  {
     id: 'lanterns-home', proves: ['lanterns-home'], from: () => START, limit: 900,
     does: 'past the lord one relic is chosen for good, and a lantern goes home with all of it',
     async play(_p, _s, t) {
@@ -96,9 +137,9 @@ export const lanterns = [
       }
       const had = JSON.stringify([S().equipment?.relic, S().inventory?.blocks]);
       run().ask('lit', steps.length - 1);
-      if (!t.ok(await t.soon(() => run().offers().length === 3 && run().keeps(), 8), 'no relics to choose from')) return null;
+      if (!t.ok(await t.soon(() => run().offers().length === 3 && run().keeps(), 16), 'no relics to choose from')) return null;
       await t.seconds(1); await t.picture?.('home-a-relics');
-      const o = run().offers()[1]; t.lookAt({ x: o.x, y: o.y + 1, z: o.z }); t.hands.move({ f: 1 }); await t.soon(() => !run().offers().length, 6); t.hands.move();
+      await takes(t);
       t.ok(JSON.stringify([S().equipment?.relic, S().inventory?.blocks]) !== had, 'the relic is not theirs');
       if (!t.ok(await t.soon(() => run().ways()[0]?.home, 8), `no lantern home: ${JSON.stringify(told())}`)) return null;
       await t.seconds(1.4); await t.picture?.('home-b-card');
@@ -106,7 +147,11 @@ export const lanterns = [
       t.hands.move();
       await t.seconds(2);
       t.ok(body().y > y0 + 1, `the lantern goes home down through the island: from ${y0.toFixed(1)} to ${body().y.toFixed(1)}`); await t.picture?.('home-c-ride');
-      t.ok(await t.soon(() => !run().ride() && !told().run && Math.hypot(body().x - post.x, body().z - post.z) < 6 && t.hero().grounded, 20), `not home: ${JSON.stringify([told(), body()])}`);
+      // With the bag open on the way, and over the land all of it.
+      let least = Infinity; const over = () => { const b = body(), y = S().getMobFloor?.(b.x, b.z, b.y); if (Number.isFinite(y)) least = Math.min(least, b.feet - y); };
+      S().setShowInventory(true); for (let k = 0; k < 10; k++) { await t.seconds(0.2); over(); } S().setShowInventory(false);
+      t.ok(await t.soon(() => { over(); return !run().ride() && !told().run && Math.hypot(body().x - post.x, body().z - post.z) < 6 && t.hero().grounded; }, 24), `not home: ${JSON.stringify([told(), body()])}`);
+      t.ok(least > -0.6, `it flew ${(-least).toFixed(1)} m through the land`);
       t.ok(told().best === steps.length, `the best is ${told().best}`);
       await t.picture?.('home-d-village');
       return null;
@@ -125,8 +170,8 @@ export const lanterns = [
         for (let g = 0; g < 3 && told().run?.phase === 'gift'; g++) {
           if (!await t.soon(() => run().offers().length || told().run?.phase !== 'gift', 6)) break;
           await t.seconds(1); if (at < 2 || at === 4) await t.picture?.(`w${at}b-powers`);
-          const o = run().offers()[1]; if (!o) break;
-          t.lookAt({ x: o.x, y: o.y + 1, z: o.z }); t.hands.move({ f: 1 }); await t.soon(() => !run().offers().includes(o), 5); t.hands.move(); await t.seconds(0.4);
+          if (!run().offers()[1]) break;
+          await takes(t); await t.seconds(0.4);
         }
         if (!t.ok(await t.soon(() => run().ways().length, 8), `no way on from island ${at}: ${JSON.stringify(told().run)}`)) return null;
         const w = run().ways().at(-1); t.lookAt({ x: w.x, y: w.y + 1.5, z: w.z }); await t.seconds(1.6); await t.picture?.(`w${at}c-ways`);

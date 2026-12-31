@@ -2,6 +2,7 @@
 rain cloud, slate over the back and white beneath, with a streak from brow to tail that glows before the lightning."""
 import numpy as np
 
+from fur import LOCKS
 from _wolf import look, make_wolf, matter
 from sdf import Prim, Shell, V, cone
 
@@ -9,7 +10,7 @@ BACK, SIDE, BELLY, SOCK, MANE = '#5A7CC6', '#A6C2EE', '#FFFDF6', '#FFFEFA', '#7C
 CROWN, WHITE = '#5B7DC8', '#FFFDF7'  # the face's own: short, soft hair
 BOLT, BLUE, HOT = '#4CD9FF', '#38BDFF', '#C8F6FF'
 DEPTH = .36
-STRANDS = {'hairs': 26, 'wide': (0.010, 0.024), 'spread': 0.90, 'blunt': 0.12}
+STRANDS, COAT_EVEN = LOCKS, True
 common = dict(back=BACK, side=SIDE, belly=BELLY, face=WHITE, sock=SOCK, mane=MANE, crown=CROWN, white=WHITE, eye='#36B6FF', deep='#1553B8', inner='#F4A6AE', tint=1.10)
 OLD = {**common, 'back': '#3F5CB4', 'mane': '#35499E', 'crown': '#3F5CB4', 'side': '#86A6E2'}  # the coat darkens as the storm comes into it
 LOOKS = {

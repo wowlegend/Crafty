@@ -2,6 +2,7 @@
  * What one system asks another to do inside a frame, without React and without the store. A system installs its own when it
  * mounts, so before that, and in a test, a method is missing: every one is optional.
  */
+import type { Rarity } from './game/weapons.ts';
 import type { PlayerId } from './net/messages.ts';
 import type { Weapon } from './game/weapons.ts';
 import type { Line } from './i18n/i18n.ts';
@@ -66,7 +67,7 @@ interface Methods {
   grantXP(amount: number, reason?: string): void;
 
   // night/night.ts, which comes a moment after the land: a weapon crate out of what stands at `at`, `wait` seconds from now; and the relic the next one is
-  dropCrate(at: Triple, wait?: number, made?: CrateMade): void;
+  dropCrate(at: Triple, wait?: number, made?: CrateMade, how?: { away?: Flat; least?: Rarity }): void;
   nextRelic(roll: number): RelicName;
 
   // drops/useTreasureChests.ts: a blade comes round from (x, z) along `yaw`: a chest in its way is opened by it, and what only looks like one is struck

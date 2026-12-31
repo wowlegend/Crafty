@@ -3,6 +3,7 @@ ribs over its flanks, a row of spines down its back, and the bind's jade alight 
 import numpy as np
 
 import _wolf
+from fur import LOCKS
 from _braid import BONE, OLD, PIT, SOUL, SOUL_HOT, both_sides, curved, rough, spike
 from _wolf import FINE, grain, look, make_wolf  # noqa: F401  (FINE, grain: for bake.py)
 from sdf import Shell, V, ball, cone, ell, plane, rot
@@ -56,7 +57,7 @@ def bones(r, at, H, body, head, sh):
 
 LOOK = look(back='#A7A299', side='#D2CDBF', belly='#EEE9DC', face='#8D8780', sock='#5A565A', eye='#2B2320', mane='#A39E92', coat=.74, count=2100, tint=1.16, slim=.92, more=bones)
 MATTER = {**_wolf.matter(LOOK), BONE: 'bone', OLD: 'bone', PIT: 'bone', SOUL: 'smooth', SOUL_HOT: 'smooth'}
-STRANDS = {'hairs': 26, 'wide': (0.010, 0.024), 'spread': 0.90, 'blunt': 0.12}
+STRANDS, COAT_EVEN = LOCKS, True
 COAT_ROUGH, DEPTH = 0.9, 0.6
 
 

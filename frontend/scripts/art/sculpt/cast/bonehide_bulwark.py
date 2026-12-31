@@ -57,7 +57,7 @@ def dress(r, sh):
 
 
 MATTER = {**{WORN.get(c, c): of for c, of in ox.MATTER.items()}, BONE: 'bone', OLD: 'bone', '#DCCFAE': 'bone', PIT: 'bone', SOUL: 'smooth', SOUL_HOT: 'smooth', '#6E4240': 'leather', '#FFF3D6': 'bone', '#E0A793': 'leather'}
-STRANDS, COAT_ROUGH, DEPTH = ox.STRANDS, 0.9, 0.6
+STRANDS, COAT_EVEN, COAT_ROUGH, DEPTH = ox.STRANDS, True, 0.9, 0.6
 
 
 def make():

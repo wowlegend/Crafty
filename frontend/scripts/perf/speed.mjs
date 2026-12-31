@@ -35,7 +35,7 @@ const has = (k) => process.argv.includes(k);
 const asked = /\[find (\S+\.\.\S+) (\w+) (\w+)\]/.exec(process.env.SAID ?? '');
 if (asked) process.argv.push('--find', asked[1], '--scenes', asked[2], '--tiers', asked[3]);
 const list = (k, d) => arg(k, d).split(',');
-const TIERS = list('--tiers', 'high,med'), WANT = list('--scenes', 'village,walk,storm,night,rift');
+const TIERS = list('--tiers', 'high,med'), WANT = list('--scenes', 'village,walk,storm,night,rift,road');
 const SECONDS = Number(arg('--seconds', '2.5')), PAIRS = Number(arg('--pairs', '4'));
 const [width, height] = arg('--size', '1280x800').split('x').map(Number);
 /** What the address of the new one's page asks for beside the lookbook. */
