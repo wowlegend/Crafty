@@ -15,11 +15,11 @@ import { useGameStore } from '../../store/useGameStore.tsx';
 import { edgeAt, HOLE_R, ICE_FACE, ICE_THICK, type FrozenBay } from '../../world/frozenBays.ts';
 import { SEA_LEVEL } from '../../world/oceanProfile.ts';
 import { roll } from '../glows.ts';
-import { alongTrail, over, swim } from './listenerWay.ts';
+import { alongTrail, aside, over, swim } from './listenerWay.ts';
 import type { Listener } from './listener.ts';
 
 const SOLID_M = 130, WYRM_M = 110, SHARDS = 44;
-const _o = new THREE.Object3D(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _e = new THREE.Euler();
+const UP = new THREE.Vector3(0, 1, 0), _o = new THREE.Object3D(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _e = new THREE.Euler();
 
 /** A piece of a broken floor: flat, with corners. */
 function broken() {
@@ -130,7 +130,7 @@ function Swimming({ of, bay, listener }: { of: Body; bay: FrozenBay; listener: L
     shines.light += (it.light - shines.light) * (1 - Math.exp(-dt * 2.4)); shines.at = time;
     _a.copy(spine[0]!).sub(spine[2]!).normalize();
     const looksAt = it.does === 'stands' ? Math.min(1, Math.max(0, (it.t - 1) / 1.2)) : 0;
-    if (looksAt) { _b.copy(camera.position).sub(spine[0]!).normalize(); _b.y -= 0.12; _a.lerp(_b, looksAt * 0.92).normalize(); }
+    if (looksAt) { _b.copy(camera.position).sub(spine[0]!).normalize(); _b.y -= 0.12; _a.lerp(_b, looksAt * 0.92).normalize().applyAxisAngle(UP, aside(it.t)); }
     head.current.position.copy(spine[0]!);
     _o.position.copy(spine[0]!); _o.lookAt(_b.copy(spine[0]!).add(_a));
     head.current.quaternion.slerp(_o.quaternion, 1 - Math.exp(-dt * 7));
