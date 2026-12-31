@@ -32,6 +32,8 @@ const POSES = {
   // The same as the storm has gone: the land is wet, and a bow stands over it (render/rainbow.ts).
   // The moon before the sun, and the night the stars fall: `asks` is laid on the page's address, which gives any day either (render/eclipse.ts, starfall.ts).
   eclipse: { asks: 'eclipse', cycle: 0.25, position: [12, 54.3, 34], lookAt: [-24, 78, -14] }, starfall: { asks: 'starfall', cycle: 0.7, position: [12, 54.3, 34], lookAt: [-24, 80, -14] },
+  // The stag of light, a few steps off (render/LightStag.tsx).
+  stag: { asks: 'stag', cycle: 0.72, position: [190, 54, -50], lookAt: [214, 54, -21] },
   // New Year's night at its height: every shell of the great end, and the river of lanterns behind them (render/Feast.tsx).
   feast: { asks: 'feast', cycle: 0.733, position: [3, 53.6, 24], lookAt: [-5, 66, -20] },
   'lane-night': { cycle: 0.66, position: [2.6, 54, 25], lookAt: [0, 53, 0] }, 'rain-night': { weather: 'rain', cycle: 0.64, position: [-6, 55.4, 7], lookAt: [10, 53, -8] },

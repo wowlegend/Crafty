@@ -55,7 +55,7 @@ index d9b157b19..81c2ccec2 100644
      for (const g of [village.about, village.floor]) drawFor(g, g.boundingSphere!.center.distanceTo(camera.position) - g.boundingSphere!.radius);
    });
 diff --git a/frontend/src/render/placeNodeMaterial.ts b/frontend/src/render/placeNodeMaterial.ts
-index 430501c6e..e467c0d1b 100644
+index 430501c6e..3c4a4493c 100644
 --- a/frontend/src/render/placeNodeMaterial.ts
 +++ b/frontend/src/render/placeNodeMaterial.ts
 @@ -1,7 +1,7 @@
@@ -71,7 +71,7 @@ index 430501c6e..e467c0d1b 100644
  import { wearGold } from './mendedGoldNode.ts';
  import { placeSurfaces, onPlaceSurfaces } from './placeSurfaces.ts';
  import { cloths } from '../world/farLandMaps.ts';
-+import { lampsInWet, rings, wetBy } from './wetStreet.ts';
++import { lampsInWet, rings, veiled, wetBy } from './wetStreet.ts';
  import type { Node } from 'three/webgpu';
  import type { Float, Tint, Vec3, Vec4 } from '../types/nodes.ts';
  
@@ -121,16 +121,16 @@ index 430501c6e..e467c0d1b 100644
 -  material.normalNode = look.element(1);
 -  material.roughnessNode = look.element(2).x;
 +  material.normalNode = wetted.xyz;
-+  material.roughnessNode = mix(look.element(2).x, mix(float(0.3), float(0.07), wetted.w), wet.mul(0.85));
++  material.roughnessNode = mix(look.element(2).x, mix(float(0.3), float(0.07), wetted.w).max(veiled), wet.mul(0.85));
    material.metalnessNode = select(layer.equal(IRON), float(0.35), float(0));
    material.aoNode = mix(float(0.7), float(1), paint.a);
    const shade = cloudShadeNode(rest, sunDir);
 diff --git a/frontend/src/render/wetStreet.ts b/frontend/src/render/wetStreet.ts
 new file mode 100644
-index 000000000..3e36b3d48
+index 000000000..7d8dceb09
 --- /dev/null
 +++ b/frontend/src/render/wetStreet.ts
-@@ -0,0 +1,70 @@
+@@ -0,0 +1,73 @@
 +// WET STONE GIVES THE LAMPS BACK. In the rain the village's flags, sills and roofs go dark and shine, water stands in their low places with rings where
 +// drops fall, and by night every lantern and window lies in them as a long broken streak toward whoever looks, as it does in any wet street. No picture
 +// is drawn again for it: a wet point asks each of the nearest lamps how close to it the way it throws one's look back goes by. Built places
@@ -151,6 +151,9 @@ index 000000000..3e36b3d48
 +
 +export const wetness = uniform(0).onFrameUpdate(() => Math.max(skyWeather.wetness, countryNow.wet));
 +const falls = uniform(0).onFrameUpdate(() => skyWeather.rain);
++/** Under a deck of cloud neither sun nor moon has a face, so nothing wet can mirror one: this is the least that a wet thing may scatter then. A street in the rain by
++ *  night was one white sheet where the moon would have stood. */
++export const veiled = uniform(0).onFrameUpdate(() => Math.min(1, skyWeather.deck * 1.2) * 0.58);
 +
 +const _way = new Vector3(), _to = new Vector3();
 +export interface StreetLamp { p: Readonly<Vector3>; power: number }
@@ -215,14 +218,14 @@ index f26a276d7..a633b791f 100644
    lamp: [{ at: [0.78, 2.4, 0], reach: 7.5, power: 1.5 }],
    gate: [{ at: [-1.55, 2.3, 0], reach: 6, power: 1.1 }, { at: [1.55, 2.3, 0], reach: 6, power: 1.1 }],
 diff --git a/frontend/src/world/terrainNodeMaterial.ts b/frontend/src/world/terrainNodeMaterial.ts
-index b99f79a41..87ddf9c8f 100644
+index b99f79a41..8732450e4 100644
 --- a/frontend/src/world/terrainNodeMaterial.ts
 +++ b/frontend/src/world/terrainNodeMaterial.ts
 @@ -17,10 +17,10 @@ import { FACE_ROLE, BLOCK_LAYER_COUNT, TEXTURE_LAYER_COUNT, faceLayerTable, type
  import { coverMap, COVER_SIZE } from '../render/coverMap.ts';
  import { coverReader, landUnderGrass } from '../render/coverNodes.ts';
  import { shoreReach, wetByShore } from '../render/waterNodes.ts';
-+import { lampsInWet, rings, wetness } from '../render/wetStreet.ts';
++import { lampsInWet, rings, veiled, wetness } from '../render/wetStreet.ts';
  import { cloudLive } from '../render/cloudShape.ts';
  import { SEA_LEVEL } from './oceanProfile.ts';
  import { landGradeNode, cloudShadeNode } from '../render/landNodes.ts';
@@ -259,3 +262,12 @@ index b99f79a41..87ddf9c8f 100644
      // Under the ground: the glow on the rock, and the little that is seen of it in the dark, from over it.
      const over = found.normal.y.mul(0.35).add(0.65), up = normalize(vNormal.xyz).toVar(), relief = dot(found.normal, normalize(up.add(vec3(0, 0.7, 0).mul(up.y.negate().max(0).oneMinus())))).max(0).pow(2.4).mul(1.35);
      e.addAssign(found.albedo.mul(vCave.xyz.mul(CAVE_GLOW).mul(relief).add(vec3(...CAVE_DARK).mul(vCave.w.oneMinus()).mul(over))).mul(found.ao));
+@@ -228,7 +232,7 @@ export function createTerrainNodeMaterial() {
+   material.castShadowPositionNode = positionLocal.add(swayed);
+   material.colorNode = albedo(); // first of these to run: the rest read what it found
+   material.normalNode = normalize(cameraViewMatrix.mul(vec4(found.normal, 0)).xyz);
+-  material.roughnessNode = max(found.rough, veil.mul(0.45));
++  material.roughnessNode = max(found.rough, max(veil.mul(0.45), veiled));
+   material.userData.openSky = true; // its own number says how much of the sky's light comes to a wall
+   material.aoNode = found.ao.mul(vCave.w);
+   material.emissiveNode = emissive();

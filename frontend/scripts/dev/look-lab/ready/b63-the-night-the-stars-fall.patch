@@ -15,7 +15,7 @@ index 000000000..abc1324bb
 +- On any other night it is one comparison a point of sky. Under a closed sky, a red moon or a boss it does not come.
 +- `?starfall` on the page's address gives every night one.
 diff --git a/frontend/src/i18n/strings.ts b/frontend/src/i18n/strings.ts
-index de9bb9f6b..399df668a 100644
+index a4825ce2c..81965d49d 100644
 --- a/frontend/src/i18n/strings.ts
 +++ b/frontend/src/i18n/strings.ts
 @@ -61,6 +61,7 @@ const EN = {
@@ -27,7 +27,7 @@ index de9bb9f6b..399df668a 100644
      'notice.feast.new': 'Happy New Year! There are fireworks over the village tonight.', 'notice.feast.lunar': 'Happy Lunar New Year! There are fireworks over the village tonight.', 'notice.feast.tenth': 'Ten more nights lived through: the village lights fireworks.',
      'notice.siege.first': 'Night {n}. Hold until dawn!',
 diff --git a/frontend/src/i18n/zhStrings.ts b/frontend/src/i18n/zhStrings.ts
-index 676485412..bae56978e 100644
+index 21ede1766..7a69b1751 100644
 --- a/frontend/src/i18n/zhStrings.ts
 +++ b/frontend/src/i18n/zhStrings.ts
 @@ -33,6 +33,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {

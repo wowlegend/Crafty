@@ -17,7 +17,7 @@ index 000000000..790bb4c36
 +- It is still day: monsters, sleep and the count of nights go by the clock as before. `eclipseNow.dark` is there for whoever wants something to stir in the dark.
 +- `?eclipse` on the page's address gives every day one.
 diff --git a/frontend/src/i18n/strings.ts b/frontend/src/i18n/strings.ts
-index 4d249763a..de9bb9f6b 100644
+index 7e0f5b0f0..a4825ce2c 100644
 --- a/frontend/src/i18n/strings.ts
 +++ b/frontend/src/i18n/strings.ts
 @@ -61,6 +61,7 @@ const EN = {
@@ -29,7 +29,7 @@ index 4d249763a..de9bb9f6b 100644
      'notice.siege.first': 'Night {n}. Hold until dawn!',
      'notice.siege.harder': 'Night {n}. The horde presses harder.',
 diff --git a/frontend/src/i18n/zhStrings.ts b/frontend/src/i18n/zhStrings.ts
-index 9167a677a..676485412 100644
+index 20101f8d3..21ede1766 100644
 --- a/frontend/src/i18n/zhStrings.ts
 +++ b/frontend/src/i18n/zhStrings.ts
 @@ -33,6 +33,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
@@ -245,7 +245,7 @@ index 184456619..c1be42ffe 100644
  /**
   * The sky frame for a `mood` at a `cycle` fraction, written into `out` (a shared scratch when omitted: read it before the next call).
 diff --git a/frontend/src/render/placeNodeMaterial.ts b/frontend/src/render/placeNodeMaterial.ts
-index e467c0d1b..c52dc7255 100644
+index 3c4a4493c..41c459483 100644
 --- a/frontend/src/render/placeNodeMaterial.ts
 +++ b/frontend/src/render/placeNodeMaterial.ts
 @@ -7,6 +7,7 @@ import {
@@ -325,7 +325,7 @@ index ab58ba94d..cf9eb6596 100644
      u.sunFace.value.copy(sky.sunColor).lerp(WHITE, smooth(0.05, 0.5, s) * 0.6).multiplyScalar(4.2 * (1 - boss));
  
 diff --git a/frontend/src/render/wetStreet.ts b/frontend/src/render/wetStreet.ts
-index 3e36b3d48..0b2c85c48 100644
+index 7d8dceb09..ce925eb15 100644
 --- a/frontend/src/render/wetStreet.ts
 +++ b/frontend/src/render/wetStreet.ts
 @@ -7,7 +7,7 @@ import type { Node } from 'three/webgpu';
@@ -337,7 +337,7 @@ index 3e36b3d48..0b2c85c48 100644
  import { skyWeather } from './skyWeather.ts';
  
  /** The most lamps a point asks. */
-@@ -25,7 +25,7 @@ const ease = (a: number, b: number, v: number) => { const t = Math.min(1, Math.m
+@@ -28,7 +28,7 @@ const ease = (a: number, b: number, v: number) => { const t = Math.min(1, Math.m
  
  /** The nearest and brightest of `lamps` before `eye`'s lens, each as bright as `burns` says, 0 to 1; none by day or in the dry. One frame of it. */
  export function streetLamps(lamps: readonly StreetLamp[], eye: Camera, burns: (lamp: StreetLamp) => number) {

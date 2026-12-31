@@ -90,7 +90,7 @@ index 000000000..6b9d33215
 +});
 diff --git a/frontend/src/render/airLight.ts b/frontend/src/render/airLight.ts
 new file mode 100644
-index 000000000..fbb808edc
+index 000000000..0126f8161
 --- /dev/null
 +++ b/frontend/src/render/airLight.ts
 @@ -0,0 +1,221 @@
@@ -134,7 +134,7 @@ index 000000000..fbb808edc
 +
 +export class AirLightNode extends Node {
 +  /** The share of the canvas's size it is worked out at. */
-+  resolutionScale = 0.5;
++  resolutionScale = 0.42;
 +  /** How thick the air is, 0 to 1. */
 +  readonly shows = uniform(0).setName('airLightOn');
 +  private _on: UniformNode<'float', number>;

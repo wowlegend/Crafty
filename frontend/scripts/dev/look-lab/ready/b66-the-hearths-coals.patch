@@ -10,7 +10,7 @@ index 000000000..6a8848996
 +breaks, and the brands are burned through, with live cracks that breathe, hottest low down (`render/placeNodeMaterial.ts`, the block after `glowing`'s sum). They go out with
 +the fire (`hearthGlow`). Only points within a metre of the fire pay: three reads of the stone's own cloth.
 diff --git a/frontend/src/render/placeNodeMaterial.ts b/frontend/src/render/placeNodeMaterial.ts
-index d1ee04c4a..b23f5f188 100644
+index 86ac4a94c..b276f0190 100644
 --- a/frontend/src/render/placeNodeMaterial.ts
 +++ b/frontend/src/render/placeNodeMaterial.ts
 @@ -9,6 +9,8 @@ import { landGradeNode, cloudShadeNode } from './landNodes.ts';

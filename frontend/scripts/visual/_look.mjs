@@ -78,6 +78,32 @@ const meeting = ({ S, L, ms }) => {
   cam.rotation.x += (0.03 - cam.rotation.x) * Math.min(1, dt * 2);
   C.setStick(0, ms > 3200 ? 1 : ms > 700 ? 0.5 : 0);
 };
+/** Late, in a wood: whoever films stands still beside the way of the stag of light (world/lightStag.ts), lets it walk by, and then runs at it. */
+const stalk = async ({ S, store, use, clock }) => {
+  const [{ setStick }, { mobsQuery, ecs }, { setView }, { lightStag }, { surfaceBlockAt, getClimateSeed }, T] = await Promise.all(['/src/input/inputState.ts', '/src/ecs/world.ts', '/src/fight/viewPick.ts', '/src/render/LightStag.tsx', '/src/world/climate.ts', '/src/world/lightStag.ts'].map(use));
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
+  store.setState({ ambientGroups: { place: () => null }, _spawnTime: 0, hearthLit: true, hearthFlame: 1 });
+  setView('behind');
+  const day = Math.floor(S().gameTime / 1200), share = S().gameTime / 1200 - day, into = (share - 0.6) * 480 + 40, land = (x, z) => surfaceBlockAt(Math.floor(x), Math.floor(z)), n = Number(getClimateSeed()) || 0, all = [];
+  for (let i = -2; i <= 3; i++) for (let j = -3; j <= 2; j++) { const r = T.stagIn(i, j, n, day, land); if (r) all.push(r); }
+  // The evenest way of them all, where it walks for the next while.
+  const at = (r, t) => { const w = r.when(into + t); return { ...w, y: land(w.x, w.z).groundY }; }, rough = (r) => { let much = 0; for (let t = 2; t < 22; t++) much += Math.abs(at(r, t).y - at(r, t - 1).y) + (at(r, t).walks < 0.5 ? 0.6 : 0); return much; };
+  const r = all.sort((p, q) => rough(p) - rough(q))[0];
+  if (!r) throw new Error('no stag in these woods');
+  const by = at(r, 13), from = at(r, 6), x = by.x + Math.cos(by.yaw) * 2.8, z = by.z - Math.sin(by.yaw) * 2.8, cam = S().gameCamera;
+  S().playerRigidBodyRef.current.setTranslation({ x, y: (S().getMobGroundLevel(x, z) ?? land(x, z).groundY + 1) + 1.6, z }, true);
+  cam.rotation.order = 'YXZ'; cam.rotation.set(0.02, Math.atan2(x - from.x, z - from.z), 0);
+  for (let i = 0; i < 90 && !lightStag.here; i++) await clock.step(33);
+  if (!lightStag.here) throw new Error('no stag came');
+  window.__stalk = { setStick, live: lightStag, ms: 0 };
+};
+const stalking = ({ S, L, ms }) => {
+  L.clearHostiles({ radius: 400 });
+  const C = window.__stalk, s = S(), cam = s.gameCamera, dt = Math.max(0, ms - C.ms) / 1000, me = s.playerRigidBodyRef.current.translation(), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  C.ms = ms;
+  cam.rotation.y += wrap(Math.atan2(me.x - C.live.x, me.z - C.live.z) - cam.rotation.y) * Math.min(1, dt * 2.4);
+  C.setStick(0, ms > 13500 && ms < 17000 ? 1 : 0);
+};
 /** The mountain's crown comes home, a piece for each of the six places (world/crown.ts), as the gold climbs. */
 const crown = async ({ use }) => {
   const [{ crownLive }, { islebackLive }, { visitAt }] = await Promise.all(['/src/world/crown.ts', '/src/world/islebackHere.ts', '/src/world/islebackWay.ts'].map(use));
@@ -99,6 +125,7 @@ export const LOOK = {
     camera: (t, p) => ({ eye: inPlace(p, [2.5 + ease(t) * 5.5, 4.4 + ease(t) * 1.6, 1.6 + ease(t) * 3.4]), look: inPlace(p, [22, 8 + ease(t) * 30, 100]), fov: 62 - ease(t) * 6 }) },
   'jungle-falls': { size: [1280, 720], at: 0.16, weather: 'fair', seconds: 9, where: byJungleFalls, wait: 12000,
     camera: (t, p) => ({ eye: inPlace(p, [-3 - ease(t) * 4, 5 + ease(t) * 2.4, 1 + ease(t) * 2]), look: inPlace(p, [-64, 10 + ease(t) * 26, 50]), fov: 62 - ease(t) * 6 }) },
+  stag: { size: [1280, 720], at: 0.7, weather: 'fair', seconds: 19, ready: stalk, each: stalking, begin: () => {}, wait: 14000 },
   herds: { size: [1280, 720], at: 0.11, weather: 'fair', seconds: 16, ready: meet, each: meeting, begin: () => {}, wait: 12000 },
   'herds-dusk': { size: [1280, 720], at: 0.465, weather: 'fair', seconds: 16, ready: meet, each: meeting, begin: () => {}, wait: 12000 },
   climb: { size: [1280, 720], at: 0.27, weather: 'fair', seconds: 17, ready: climb, each: climbing, begin: () => {}, wait: 12000 },

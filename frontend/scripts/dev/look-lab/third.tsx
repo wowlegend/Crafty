@@ -6,12 +6,20 @@ export default async ({ world }: any) => {
   const { feastLight } = await at('/src/render/mood.ts'), { litPlaces } = await at('/src/render/lightPool.tsx');
   const { GAME_UNITS_PER_SECOND: GUPS } = await at('/src/game/dayNight.ts');
   const seed = underLaw(12345 + +(E.LAND ?? 7) * 0x100000000, (E.LAW ?? 'none') as any); useGameStore.setState({ worldSeed: seed }); seedClimate(seed); holdWeather(E.HOLD ?? 'fair');
-  const [x, z, a] = E.AT!.split(',').map(Number) as any, far = +(E.FAR ?? 4.2), g = (p: number, q: number) => surfaceBlockAt(Math.floor(p), Math.floor(q)).groundY;
+  let [x, z, a] = E.AT!.split(',').map(Number) as any, Stag: any = null;
+  if (E.STAG) { // the stag of light: the hero STAG metres from it, to its side and a little before it, TURN more round it
+    const S = await at('/src/world/lightStag.ts'), day = +(E.DAY ?? 1), share = (+(E.HOUR ?? 23) - 6) / 24, seen: any[] = [];
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const r = S.stagIn(Math.floor(x / S.CELL) + i, Math.floor(z / S.CELL) + j, seed, day, (p: number, q: number) => surfaceBlockAt(Math.floor(p), Math.floor(q))); if (r) seen.push(r); }
+    const r = seen.sort((p, q) => Math.hypot(p.x - x, p.z - z) - Math.hypot(q.x - x, q.z - z))[+(E.NTH ?? 0)], s = r.when((share - 0.6) * 480 + 40), b = s.yaw + Math.PI / 2 + +(E.TURN ?? -0.5);
+    console.log('STAG', seen.length, r.key, s.x.toFixed(1), s.z.toFixed(1), s.yaw.toFixed(2), s.walks.toFixed(2)); x = s.x + Math.sin(b) * +E.STAG; z = s.z + Math.cos(b) * +E.STAG; a = Math.atan2(s.x - x, s.z - z); Stag = (await at('/src/render/LightStag.tsx')).LightStag;
+  }
+  const far = +(E.FAR ?? 4.2), g = (p: number, q: number) => surfaceBlockAt(Math.floor(p), Math.floor(q)).groundY;
   const y = g(x, z), ex = x - Math.sin(a) * far, ez = z - Math.cos(a) * far, ey = Math.max(y, g(ex, ez)) + +(E.UP ?? 2);
   const body = { x, y: y + 0.9, z };
   useGameStore.setState({ submerged: !!E.SUBM, playerPosition: body, playerRigidBodyRef: { current: { translation: () => body, linvel: () => ({ x: 0, y: 0, z: 0 }) } } } as any);
   const it = await world({ x, z, eye: [ex, ey, ez], look: [x + Math.sin(a) * 3, y + 1.3 + +(E.HEAD ?? 0), z + Math.cos(a) * 3], hour: +(E.HOUR ?? 10), tier: E.TIER ?? 'high' });
   const Party = E.INTO ? (await at('/src/render/Feast.tsx')).Feast : null; let since = +(E.INTO ?? 0) - 6.6, said = 0, step = 0; // the feast's night, INTO seconds since it fell
+  const After = () => { useFrame(({ scene }) => { const g = scene.getObjectByName('stag-of-light'); if (g) { g.visible = true; if (!g.userData.held) { g.userData.held = true; Object.defineProperty(g.userData.apart, 'value', { get: () => +E.APART!, set() {} }); } } }); return null; };
   const Hold = () => { useFrame(({ scene }, d) => { if (E.INTO) { const on = !!scene.getObjectByName('fireworks'); if (on) { const w = [+E.INTO - 6, +(E.LIT ?? E.INTO), +E.INTO - 6, +E.INTO]; since = w[Math.min(3, step++)]!; } if (said % 3 === 0) console.log('ON', on); useGameStore.setState({ gameTime: +(E.DAY ?? 1) * 1200 + 600 + since * GUPS, nightCount: 2, isDay: false } as any); if (said++ % 3 === 0) console.log('FEAST', since.toFixed(2), feastLight.much.toFixed(3), JSON.stringify(litPlaces().slice(0, 3).map((l: any) => [l.intensity.toFixed(1), l.distance, l.world.toArray().map(Math.round)]))); } sightline.value.set(0, 0, -far, 1); if (!E.INTO && (E.ECL || E.DAY)) useGameStore.setState({ gameTime: (+(E.DAY ?? 2) + (+(E.HOUR ?? 12) - 6) / 24) * 1200 }); }, -9); return <mesh position={[x, y + 0.95, z]} castShadow><capsuleGeometry args={[0.24, 1.25, 6, 16]} /><meshStandardMaterial color="#8c2a2a" roughness={0.9} /></mesh>; };
-  return <>{it}<Hold />{Party && <Party />}</>;
+  return <>{it}<Hold />{Party && <Party />}{Stag && E.APART && <After />}</>;
 };

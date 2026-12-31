@@ -191,7 +191,7 @@ index 000000000..eb069a9ac
 +  return light;
 +});
 diff --git a/frontend/src/render/placeNodeMaterial.ts b/frontend/src/render/placeNodeMaterial.ts
-index c52dc7255..d1ee04c4a 100644
+index 41c459483..86ac4a94c 100644
 --- a/frontend/src/render/placeNodeMaterial.ts
 +++ b/frontend/src/render/placeNodeMaterial.ts
 @@ -7,10 +7,8 @@ import {
@@ -419,7 +419,7 @@ index c2faf7970..b15781518 100644
    });
    const isHouse = (kind: ThingKind) => kind in HUB_WALLS, laid = (parts: readonly Part[]) => mergeVillage(parts, lights, fire);
 diff --git a/frontend/src/world/terrainNodeMaterial.ts b/frontend/src/world/terrainNodeMaterial.ts
-index 87ddf9c8f..127b4774a 100644
+index 8732450e4..69f535b65 100644
 --- a/frontend/src/world/terrainNodeMaterial.ts
 +++ b/frontend/src/world/terrainNodeMaterial.ts
 @@ -17,6 +17,7 @@ import { FACE_ROLE, BLOCK_LAYER_COUNT, TEXTURE_LAYER_COUNT, faceLayerTable, type
@@ -427,7 +427,7 @@ index 87ddf9c8f..127b4774a 100644
  import { coverReader, landUnderGrass } from '../render/coverNodes.ts';
  import { shoreReach, wetByShore } from '../render/waterNodes.ts';
 +import { lampOnGround } from '../render/lampLight.ts';
- import { lampsInWet, rings, wetness } from '../render/wetStreet.ts';
+ import { lampsInWet, rings, veiled, wetness } from '../render/wetStreet.ts';
  import { cloudLive } from '../render/cloudShape.ts';
  import { SEA_LEVEL } from './oceanProfile.ts';
 @@ -208,6 +209,8 @@ export function createTerrainNodeMaterial() {

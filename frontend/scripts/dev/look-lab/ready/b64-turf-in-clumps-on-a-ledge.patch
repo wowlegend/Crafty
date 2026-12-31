@@ -46,7 +46,7 @@ index f6e15e15d..126855163 100644
    const grown = max(float(1).sub(snow).sub(sand).sub(stone).sub(soil), 0).toVar();
    const thin = smoothstep(0.1, 0.24, slope.add(wander.mul(0.07))).mul(mix(float(0.75), float(0.45), smoothstep(20, 55, far)));
 diff --git a/frontend/src/world/terrainNodeMaterial.ts b/frontend/src/world/terrainNodeMaterial.ts
-index 127b4774a..397784329 100644
+index 69f535b65..75491d123 100644
 --- a/frontend/src/world/terrainNodeMaterial.ts
 +++ b/frontend/src/world/terrainNodeMaterial.ts
 @@ -166,7 +166,7 @@ export function createTerrainNodeMaterial() {
