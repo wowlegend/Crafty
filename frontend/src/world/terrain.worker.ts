@@ -9,14 +9,12 @@ import { applyCaveCA } from './caveCA.ts';
 // How many y layers the cave CA covers: above them it would chew at the surface's silhouette.
 const CAVE_CA_RANGE_HEIGHT = 20;
 import { plantChunk, treeCells } from './treePlanting.ts';
-import { treelessAt } from './treeless.ts';
 import { settleLand } from './settleLand.ts';
 import { ringSpot } from './ringSpot.ts';
 import { landBeforeMissions } from './heightAt.ts';
 import { missionsOver, stampMissions, wardAt } from '../missions/stamp.ts';
 import { riftClothes } from '../missions/rift/site.ts';
 import { seaKeepsWhole } from '../sea/seaColumn.ts';
-import { columnSurface, aboveTreeLine } from './columnSurface.ts';
 import { roofs } from './caveRoof.ts';
 import { cavesNear } from './caves/where.ts';
 import { caveFor, mapFor } from './askedOfLand.ts';
@@ -33,7 +31,7 @@ import type { Cover } from './loadedCover.ts';
 import type { Breaker, BrokenBlock, ChunkNews, FromLand, ToLand } from './landMessages.ts';
 import { digest, forgetAllSent, forgetSent, forgetTrees, heldOf, holdsTrees, leaveOut } from './sentChunks.ts';
 import { withSolids } from './coverSolids.ts';
-import { cactusRecord, standingCacti, settleCactus, type CactusRecord, type CactusSpot } from './cactusSpots.ts';
+import { cactusRecord, plantCacti, standingCacti, settleCactus, type CactusRecord, type CactusSpot } from './cactusSpots.ts';
 import { generateMesh } from './mesher.ts';
 import { TREE_KIND } from './treeKinds.ts';
 import { treeRecord, standingTrees, settleTree, stumpHolds, cutLayer, rootOf, withTrunks, type TreeRecord } from './treeSpots.ts';
@@ -805,17 +803,10 @@ function generateChunkData(cx: number, cz: number) {
     trees.push(treeRecord(x, surfaceY + 1, z, TREE_KIND[t.kind], t.seed, cells, vals));
   }
   const cacti: CactusRecord[] = [];
-  // Desert cacti only: mesa (flora 'none') stays bare badlands.
-  for (let z = 0; z < CHUNK_SIZE; z++) for (let x = 0; x < CHUNK_SIZE; x++) {
-    const worldX = startX + x, worldZ = startZ + z;
-    if (vegRandom(worldX, worldZ, 1) >= 0.02 || treelessAt(noise2D, worldX, worldZ)) continue;
-    const { y: surfaceY, block } = surfaceAt(worldX, worldZ);
-    if (block !== 4 || surfaceY <= SEA_LEVEL) continue;
-    const { biome, n } = columnSurface(noise2D, worldX, worldZ);
-    if (biome.flora !== 'cactus' || aboveTreeLine(surfaceY, n)) continue;
-    const height = 2 + Math.floor(vegRandom(worldX, worldZ, 3) * 2);
+  for (const c of plantCacti({ noise2D, hash: vegRandom, cx, cz, surfaceAt })) {
+    const x = c.x - startX, z = c.z - startZ, { y: surfaceY } = surfaceAt(c.x, c.z);
     let grown = 0;
-    while (grown < height && surfaceY + grown + 1 < CHUNK_HEIGHT) {
+    while (grown < c.cells && surfaceY + grown + 1 < CHUNK_HEIGHT) {
       const i = voxelIndex(x, surfaceY + grown + 1, z);
       if (blocks[i] !== 0) break; // don't grow the cactus through rock
       blocks[i] = 8;
