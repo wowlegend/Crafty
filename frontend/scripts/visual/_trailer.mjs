@@ -324,6 +324,7 @@ const together = `async (o, H) => {
     H.crew = list.map(([hero, x, z, weapon, load], i) => ({ id: 1 + i, self: false, name: [[2, 1], [13, 4], [20, 7]][i], colour: [2, 5, 4][i], x, y: height(x, z), z, yaw: 0, pitch: 0, alive: true, grounded: true, dodging: false, gliding: false, held: false, away: false, beast: null, hero, weapon, level: 7,
       health: 1, spell: null, swingAt: 0, swingStep: 0, heavy: false, castAt: 0, hurtAt: 0, emote: null, deck: null, seen: true, track: [], slip: { x: 0, y: 0, z: 0 }, ahead: Infinity, behind: 0, swings: null, casts: null, hurts: null, emoteAt: -Infinity, pointAt: -Infinity, load, next: 0 }));
     H.M.session.currentPlay().friends.splice(0, 9, ...H.crew);
+    H.M.players.setFriends(H.crew);
     H.M.session.useCoop.setState((c) => ({ version: c.version + 1 }));
   };
   /** Toward \`p\` at a run, no nearer than \`near\`. */
@@ -418,11 +419,6 @@ const thrownIn = now(({ ms, S, store }, H) => {
   }
   const near = H.near();
   // Whom the hero looks at is what the picture shows: them all, then the friend in the air, then the nearest.
-  // The leader lets go of two who are apart, as these are until the hero has landed: they are put together again until the throw.
-  if (u < 0) {
-    Object.assign(a, H.M.carry.seat(H.M.players.me()), { yaw: H.M.players.me().yaw ?? Math.PI });
-    if (!store.getState().carries) store.setState({ carries: { [H.M.players.me().id]: a.id } });
-  }
   const eye = u < 0 ? { ...mid, y: a.y - 1.2 } : u < 1.4 ? a : near && { x: near.e.position.x, y: near.e.position.y + 1.2, z: near.e.position.z };
   if (eye) H.look(eye, dt, u >= 0 && u < 1.4 ? 9 : 4);
   if (u < 1) H.goes(b, { x: -8, z: 14 }, dt, 1);
