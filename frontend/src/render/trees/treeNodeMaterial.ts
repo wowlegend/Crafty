@@ -7,12 +7,13 @@ import {
 import * as THREE from 'three';
 import type { FoliageTextures } from './foliage.ts';
 import { inBlossom } from '../lawLook.ts';
-import type { Float, Tint, Vec3 } from '../../types/nodes.ts';
+import type { Float, Tint, Vec2, Vec3 } from '../../types/nodes.ts';
 import { carriedBy } from './carriedTrees.ts';
 import { gone, sight } from '../seeThroughNode.ts';
 import { looksBack, windAt, windTime, windTimeWas, windWas } from '../windNode.ts';
 import { cloudShadeNode } from '../landNodes.js';
 import { skyFrameRef, sunDirRef } from '../mood.js';
+import { breathes, crownHue, living } from '../livingLight.ts';
 
 // The trees: bark and leaves in one draw a kind, a variant and a level (render/TreeField.jsx). Everything a
 // tree is comes in three instanced vectors: `treeAt` its foot and size, `treeTurn` its heading and lean, `treeLook` its
@@ -203,6 +204,7 @@ export class TreeNodeMaterial extends NodeMaterial {
         const own = paint.rgb.mul(paint.rgb), wave = sin(windTime.mul(1.05).sub(uv().y.mul(2.4)).add(look2.z.mul(6.283))).mul(0.5).add(0.5);
         light.assign(capLight(own, u.sunDir as unknown as Node<'vec3'>).mul(given.y.mul(given.y)).mul(wave.mul(wave).mul(wave).mul(1.2).add(0.95)));
       });
+      light.addAssign(crownHue(at.xz as unknown as Vec2).mul(leaf).mul(lightOf(texel)).mul(breathes(at.xz as unknown as Vec2)).mul(clamp(paint.a, 0, 1)).mul(living).mul(0.7)); // in the night without end every crown shines
       return light;
     })();
 

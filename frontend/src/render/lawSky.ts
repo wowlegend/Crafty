@@ -52,6 +52,8 @@ export function lawSky(m: SkyFrame): SkyFrame {
     m.skyTop.multiplyScalar(1 - 0.22 * d); m.skyMid.multiplyScalar(1 - 0.08 * d); toward(m.skyHorizon, PEARL, 0.4 * d); toward(m.fog, PEARL, 0.4 * d);
     m.stars *= 1.5; m.grade.saturation += 0.06;
   }
+  // THE NIGHT WITHOUT END: the sun's hour is never reached (mood.ts); the stars are near, and what grows gives the light (livingLight.ts).
+  if (lawHere() === 'night') { m.stars *= 1.7; m.keyIntensity *= 0.62; m.grade.saturation += 0.08; }
   return m;
 }
 
