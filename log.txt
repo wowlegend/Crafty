@@ -1,0 +1,9 @@
+ok   title (8 s played in 16 s) {} {"steps":240,"films":1}
+ok   first fight (30 s played in 19 s) {"weapon":"Gravecleaver","dug":0} {"steps":895,"swings":16,"casts":13,"dodges":5,"roars":1,"metres":216}
+  ... anything goes, 45 s: 4007 steps, {"at":[-1.7,50.7,42.1],"health":"240/240","alive":true,"level":3,"coins":63,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":["showSettings"]}
+  ... anything goes, 90 s: 6738 steps, {"at":[82.4,56,54.5],"health":"240/240","alive":true,"level":3,"coins":63,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":["showInventory"]}
+ok   anything goes (237 s played in 117 s) {"where":"bell","acts":391,"buttons":113,"panels":"Settings Achievements QuestLog BuildingTools FieldGuide Inventory LandMap Powers WorldManager Controls Credits Picture","falls":0} {"steps":7189,"metres":1625}
+       68s presses anything at bell
+ok   save and reload (21 s played in 9 s) {"moved":0} {}
+
+robot (touch, dice 2357, land 30129513027): 4 of 4 legs, 5 min of play in 2.7 min
