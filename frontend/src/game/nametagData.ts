@@ -21,7 +21,7 @@ export function nametagFor(entity: Mob | Ally | null | undefined, dist: number, 
   const baseName = name || entity.npcName || cfg?.displayName || (entity.type ? entity.type.charAt(0).toUpperCase() + entity.type.slice(1) : 'Unknown');
   // Someone to talk to wears a sign before the name.
   const text = entity.glyph ? `${entity.glyph}  ${baseName}` : baseName;
-  if (entity.isAlly || entity.isCompanion) return { visible, text, showBar: false, color: '#3DFFB0', hpFrac: 1 };
+  if (entity.isAlly || entity.isCompanion || entity.isResident) return { visible, text, showBar: false, color: '#3DFFB0', hpFrac: 1 };
   const hpFrac = Math.max(0, Math.min(1, (entity.health || 0) / (entity.maxHealth || 1)));
   const ripe = binding && snareTakes(entity as Mob);
   if (isPassive) return ripe ? { visible, text, showBar: true, color: '#3DFFB0', hpFrac } : { visible, text, showBar: false, color: '#E8E0C8', hpFrac: 1 };

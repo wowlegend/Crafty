@@ -13,6 +13,7 @@ import { liveBlocks, liveChests, liveEquipment, liveInventory, liveMissions, liv
 import { isDayAtUnit } from '../game/dayNight.ts';
 import { hydrateBossState } from '../game/bossPersistence.ts';
 import { liveSquad } from '../game/squadRoster.ts';
+import { liveHome } from '../game/homeRoster.ts';
 import { liveFalls, liveFlasks } from '../game/flasks.ts';
 import { liveGuide } from '../game/fieldGuide.ts';
 import { emberFromSave, readBuildDay } from '../game/ember.ts';
@@ -112,6 +113,7 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
     cratesOut: 0,
 
     squad: liveSquad(prog?.squad),
+    home: liveHome(prog?.home),
     fieldGuide: liveGuide(prog?.fieldGuide),
     pup: livePup(prog?.pup),
 

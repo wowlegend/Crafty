@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { CHUNK_SIZE } from './chunkLayout.ts';
 import type { packMesh } from './chunkPayload.ts';
+import { paneMaterial } from '../render/paneMaterial.ts';
 
 const MAX_RANGES = 512;
 /** Whether the models that stand over blocks are here (missions/rift/scene.tsx). Until then the blocks are drawn for an eye `from` this height up, for a
@@ -19,7 +20,7 @@ export const clothes = { on: false, from: 90 };
 export const CAVE_RINGS = 3;
 const LAYOUT = [['position', 3, 'positions'], ['normal', 3, 'normals'], ['uv', 2, 'uvs'], ['color', 3, 'colors'], ['aAO', 1, 'ao']] as const;
 /** A chunk's mesh as the worker sent it (world/chunkPayload.js). */
-type ChunkMesh = Pick<ReturnType<typeof packMesh>, (typeof LAYOUT)[number][2] | 'indices' | 'surfaceIndexCount' | 'drawnIndexCount' | 'sphere'>;
+type ChunkMesh = Pick<ReturnType<typeof packMesh>, (typeof LAYOUT)[number][2] | 'indices' | 'surfaceIndexCount' | 'drawnIndexCount' | 'glassFrom' | 'sphere'>;
 
 type Space = ReturnType<typeof createSpace>;
 /** Space in a buffer of `capacity` items, handed out first fit and joined up again as it comes back. */
@@ -82,6 +83,8 @@ export class LandMesh extends Batch {
   /** Every range lies where its corners say (render/fewLookUps.ts). */
   readonly standsStill = true;
   readonly chunks = new Map<string, Chunk>();
+  /** The glass of the chunks that have any: seen through, so drawn after all the rest, each a mesh of its own. */
+  readonly panes = new Map<string, THREE.Mesh>();
   private seen: Chunk[] = [];
   private under = false;
   private eyeCx = 0;
@@ -171,12 +174,38 @@ export class LandMesh extends Batch {
     for (let i = 0; i < indices; i++) index.array[c.index + i] = mesh.indices[i] + c.vertex;
     index.addUpdateRange(c.index, indices);
     index.needsUpdate = true;
-    c.count = indices;
+    c.count = mesh.glassFrom;
     c.surface = mesh.surfaceIndexCount;
     c.drawn = mesh.drawnIndexCount;
     const [x, y, z, r] = mesh.sphere;
     c.sphere.center.set(x + x0, y, z + z0);
     c.sphere.radius = r;
+    this.glaze(key, mesh, x0, z0);
+  }
+
+  private glaze(key: string, { positions, normals, uvs, indices, glassFrom }: ChunkMesh, x0: number, z0: number) {
+    this.unglaze(key);
+    if (glassFrom >= indices.length) return;
+    // Its corners are its own (smoothChunk.ts withGlass), and lie together.
+    const index = Uint32Array.from(indices.subarray(glassFrom)), from = index.reduce((a, b) => Math.min(a, b)), to = index.reduce((a, b) => Math.max(a, b)) + 1;
+    const geometry = new THREE.BufferGeometry(), put = (name: string, array: THREE.TypedArray, size: number) => geometry.setAttribute(name, new THREE.BufferAttribute(array, size));
+    put('position', positions.slice(from * 3, to * 3), 3);
+    put('normal', normals.slice(from * 3, to * 3), 3);
+    put('uv', Float32Array.from(uvs.subarray(from * 2, to * 2)), 2);
+    geometry.setIndex(new THREE.BufferAttribute(index.map((v) => v - from), 1));
+    const pane = new THREE.Mesh(geometry, paneMaterial());
+    pane.position.set(x0, 0, z0);
+    pane.name = 'panes';
+    pane.raycast = () => {};
+    this.panes.set(key, pane);
+    this.add(pane);
+  }
+  private unglaze(key: string) {
+    const pane = this.panes.get(key);
+    if (!pane) return;
+    this.remove(pane);
+    pane.geometry.dispose();
+    this.panes.delete(key);
   }
 
   /** The same chunk in another light: ore was struck or a lantern hung near it. */
@@ -207,6 +236,7 @@ export class LandMesh extends Batch {
     this.vertexSpace.give(c.vertex, c.vertexRoom);
     this.indexSpace.give(c.index, c.indexRoom);
     this.chunks.delete(key);
+    this.unglaze(key);
   }
 
   /**

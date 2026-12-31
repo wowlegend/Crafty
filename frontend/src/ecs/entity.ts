@@ -44,6 +44,8 @@ interface Body extends Marks {
   isMob?: boolean;
   isAlly?: boolean;
   isCompanion?: boolean;
+  /** The player's own, at home in the village (pets/homeCreatures.ts). */
+  isResident?: boolean;
 
   // How it looks
   /** The rank of an elite, or none. */
@@ -179,6 +181,8 @@ interface Body extends Marks {
   // The night: where the siege sends it, and what the Hearth's light does to it
   /** Placed by the wild, not by a wave or a mission. */
   natural?: boolean;
+  /** Struck in its sleep: it does not lie down again before this; world. */
+  rousedUntil?: number;
   /** A night has let it go, and whoever runs it has not yet given it back what its kind is by day (night/encounters.ts asByDay). */
   letGo?: boolean;
   siegeRole?: string;
@@ -217,6 +221,8 @@ interface Body extends Marks {
   speaksUntil?: number;
 
   // The player's squad
+  /** It is on its way to its place at the player's side (game/squadAI.ts). */
+  comes?: boolean;
   hybridId?: string;
   creatureWins?: number;
   lastAllyAttack?: number;

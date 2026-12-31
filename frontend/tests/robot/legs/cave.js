@@ -51,7 +51,7 @@ export const cave = {
         const stands = () => oreBy(eyes, ore, 0.05).length > 0;
         for (let k = 0; stands(); k++) {
           if (k >= 14) p.fail(`fourteen blows on ore at ${[ore.x, ore.y, ore.z].map((v) => v.toFixed(1))} and it stands`);
-          blows += 1;
+          blows += 1; look();
           // The last blow, or one that took the rock before it: the land is made again.
           if (await past(() => p.dig(ore))) await p.until(() => !stands(), 1.2, 'the ore').catch(() => {});
         }
@@ -93,7 +93,9 @@ export const cave = {
     const left = new Set(cells());
     for (let i = c.hall; i >= 0; i -= 2) { await go(c.nodes[i], { within: 2, limit: 30, what: `the way out, ${i}` }); for (const k of cells()) left.add(k); }
     const gone = [...seen].filter((k) => !left.has(k)).length;
-    if (got.reduce((a, n) => a + n, 0) !== gone + HEART) p.fail(`${gone} ore came away, ${HEART} were its guard's heart, and ${got} is in the bag`);
+    // Ore deep in a wall shows only once the rock before it is gone, and a blow that takes both brings one nobody saw.
+    const unseen = got.reduce((a, n) => a + n, 0) - gone - HEART;
+    if (unseen < 0 || unseen > 2) p.fail(`${gone} ore came away, ${HEART} were its guard's heart, and ${got} is in the bag`);
     return { won, blows, fought, coal: got[0], iron: got[1], gold: got[2], diamond: got[3], health: Math.round(S().playerHealth) };
   },
 };

@@ -24,7 +24,11 @@ export function isPlayPaused(s: Flags = {}, active = s.active) {
   return !!s.gameStarted && s.isAlive !== false && !inSession() && !gameIsUp(s, !!active);
 }
 
-const hidden = () => typeof document !== 'undefined' && document.visibilityState === 'hidden';
+let aside = false;
+/** On a screen shared by two apps the page is still in sight while the player types in the other one: it is put away all the same, until it is touched. */
+export function putAside(on: boolean) { if (on !== aside) { aside = on; tickWorldClock(); } }
+
+const hidden = () => aside || (typeof document !== 'undefined' && document.visibilityState === 'hidden');
 
 /** Whoever puts the page away stops the world, the fallen too: they came back to the death screen in another day. */
 function pausedIn(state: GameState) {

@@ -1,13 +1,18 @@
 // land.ts: the ground of a world that nobody's page holds, for the monsters a server walks. A page asks the mesh it draws; here there
-// is none, so a column answers from what made it: the seed's own height, the trunk of a tree that grows there, a mission's rooms, and
-// what players dug and built. The smooth slope is read as it is, so feet stand where a page would draw them to within a hand.
+// is none, so a column answers from what made it: the seed's own height, the trunk of a tree that grows there, a mission's rooms, the
+// village's houses, and what players dug and built. tests/net/open-land.test.js holds it to what the page's worker makes, column by column.
+// Left out on purpose: boulders and cacti, and what has no way in but a pick (the caves of the deep rock, the dungeons' halls).
 import { columnSurface } from '../world/columnSurface.ts';
 import { CHUNK_HEIGHT, CHUNK_SIZE, chunkOf } from '../world/chunkLayout.ts';
 import { landBeforeMissions } from '../world/heightAt.ts';
 import { plantChunk, treeCells } from '../world/treePlanting.ts';
 import { makeWorldNoise, vegRandom } from '../world/worldNoise.ts';
 import { floorInColumn, type FloorAt, type TopAt } from '../game/mobFloor.ts';
-import { madeAt } from '../missions/stamp.ts';
+import { madeAt, madeBetween } from '../missions/stamp.ts';
+import { hollowIn } from '../missions/maps/cave.ts';
+import { villageColumns } from '../render/villageGeometry.ts';
+import { seaPlace } from '../sea/seaColumn.ts';
+import { wallsIn } from '../world/groundIndex.ts';
 import { cavesNear, floorAt, insideOf, type Cave } from '../world/caves/where.ts';
 
 /** The most chunks kept: every land round two dozen players far apart. */
@@ -19,7 +24,7 @@ interface Chunk { top: Float32Array; trunk: Uint8Array }
 
 export function makeLand(seed: number) {
   const { noise2D } = makeWorldNoise(seed);
-  const landAt = landBeforeMissions(noise2D);
+  const landAt = landBeforeMissions(noise2D), sea = seaPlace(noise2D, landAt), walled = wallsIn(...villageColumns());
   const hash = (x: number, z: number, salt: number) => vegRandom(seed, x, z, salt);
   const chunks = new Map<string, Chunk>();
   /** What players changed, by column, bottom first: y to the block there, 0 for dug out. */
@@ -51,10 +56,10 @@ export function makeLand(seed: number) {
   }
 
   const lattice = (x: number, z: number) => { const cx = chunkOf(x), cz = chunkOf(z); return chunkAt(cx, cz).top[x - cx * CHUNK_SIZE + (z - cz * CHUNK_SIZE) * CHUNK_SIZE]; };
-  /** The slope itself at a point. */
+  /** The slope itself at a point: a column's height is at its middle, half a cell up (world/smoothMesher.ts). */
   function height(px: number, pz: number) {
-    const x = Math.floor(px), z = Math.floor(pz), u = px - x, v = pz - z;
-    return (lattice(x, z) * (1 - u) + lattice(x + 1, z) * u) * (1 - v) + (lattice(x, z + 1) * (1 - u) + lattice(x + 1, z + 1) * u) * v;
+    const x = Math.floor(px - 0.5), z = Math.floor(pz - 0.5), u = px - 0.5 - x, v = pz - 0.5 - z;
+    return 0.5 + (lattice(x, z) * (1 - u) + lattice(x + 1, z) * u) * (1 - v) + (lattice(x, z + 1) * (1 - u) + lattice(x + 1, z + 1) * u) * v;
   }
 
   /** The faces of a column that is more than bare land (game/mobFloor.ts), or null where it is no more. */
@@ -67,17 +72,18 @@ export function makeLand(seed: number) {
     const surface = Math.floor(lattice(x, z)), caves = cavesNear(noise2D, x + 0.5, z + 0.5, 0);
     /** The cave whose air is there: what world/caves/carve.ts takes out of the rock on every page. */
     const hollow = (y: number) => (y <= surface ? caves.find((c) => insideOf(c, x + 0.5, y + 0.5, z + 0.5) >= 0) : undefined);
-    const bottom = Math.max(0, Math.floor(Math.min(surface - DEEP, ...caves.map((c) => c.y0 - 1)))), made = madeAt(noise2D, landAt, x, surface, z) !== null || madeAt(noise2D, landAt, x, surface - 6, z) !== null;
+    const made = madeBetween(noise2D, landAt, x, z), skull = hollowIn(sea, x, z);
+    const bottom = Math.max(0, Math.floor(Math.min(surface - DEEP, made?.[0] ?? surface, ...caves.map((c) => c.y0 - 1))));
     let out: number[] = [];
-    if (put || trunk || made || caves.length) {
-      const top = Math.min(CHUNK_HEIGHT - 1, Math.max(surface + trunk, made ? surface + 30 : 0, ...(put?.keys() ?? [])) + 1);
+    if (put || trunk || made || skull || caves.length) {
+      const top = Math.min(CHUNK_HEIGHT - 1, Math.max(surface + trunk, made?.[1] ?? 0, ...(put?.keys() ?? [])) + 1);
       let above = false, airOf: Cave | undefined;
       for (let y = top; y >= bottom; y--) {
-        const own = put?.get(y), m = made && own === undefined ? madeAt(noise2D, landAt, x, y, z) : null;
+        const own = put?.get(y), m = made && y >= made[0] && y <= made[1] && own === undefined ? madeAt(noise2D, landAt, x, y, z) : null;
         const cave = own === undefined && m === null ? hollow(y) : undefined;
-        const solid = own !== undefined ? own > 0 : m !== null ? m !== 'air' : y <= surface + trunk && !cave;
+        const solid = own !== undefined ? own > 0 : m !== null ? m !== 'air' : y <= surface + trunk && !cave && !skull?.(y);
         const bare = own === undefined && m === null;
-        if (solid !== above) out.push(solid && y === surface && !trunk && bare ? lattice(x, z) : solid && airOf && bare ? floorAt(airOf, x + 0.5, y + 1.5, z + 0.5) : y + 1);
+        if (solid !== above) out.push(solid && y === surface && !trunk && bare ? lattice(x, z) + 0.5 : solid && airOf && bare ? floorAt(airOf, x + 0.5, y + 1.5, z + 0.5) : y + 1);
         above = solid;
         airOf = cave;
       }
@@ -88,6 +94,7 @@ export function makeLand(seed: number) {
   }
 
   const floor: FloorAt = (px, pz, feet, clearance, reach) => {
+    if (walled(px, pz, feet, clearance, reach)) return Infinity;
     const c = column(Math.floor(px), Math.floor(pz));
     return c ? floorInColumn(c, feet, clearance, reach) : floorInColumn([height(px, pz)], feet, clearance, reach);
   };

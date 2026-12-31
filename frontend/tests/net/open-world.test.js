@@ -315,7 +315,7 @@ describe('an agent', () => {
     expect(words()).toMatch(/you found an old .* a lantern within 14 m/);
     expect(body.look().places.at(-1)).toMatchObject({ x: first.x, z: first.z, lit: false });
     const { you, ground } = body.look();
-    for (const d of [1, 2, 3, -2, -3]) body.take({ do: 'build', cells: [{ x: Math.floor(you.x) + d, y: Math.floor(ground.here) + 1, z: Math.floor(you.z) + 2, block: 'lantern' }] });
+    for (const d of [1, 2, 3, -2, -3]) body.take({ do: 'build', cells: [{ x: Math.floor(you.x) + d, y: Math.round(ground.here), z: Math.floor(you.z) + 2, block: 'lantern' }] });
     expect(body.deeds().lit).toBe(1);
     expect(body.look().places.every((p) => p.lit === undefined)).toBe(true);
     // Nobody digs a pit under a child.

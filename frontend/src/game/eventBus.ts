@@ -7,6 +7,8 @@ import type { Triple } from '../types/place.ts';
 import type { Verb } from './feats.ts';
 import { reportIsolatedFailure } from './isolatedEffects.js';
 
+export interface FriendNews { kind: 'joined' | 'grown' | 'fused'; type: string; from?: string; home?: boolean; first?: boolean }
+
 export interface Events {
   /** A mob died: `mob` is the dying one itself, or null from an emitter that has none. */
   mobKill: [type: string, at: Triple, source: DamageSource, mob?: Mob | null];
@@ -31,6 +33,9 @@ export interface Events {
   caveWon: [];
   /** The Hearth lends its fire on night `night`, to every player who has not enough of their own (night/hearthLend.ts). */
   hearthLends: [night: number];
+  /** A creature came to the player's side (`joined`; `home`: it went to the village, for want of a place), grew into another (`grown`), or was made of two
+   *  (`fused`). `first`: they never had one of its kind. */
+  friendNews: [news: FriendNews];
   /** Somebody stroked the village's cat (pets/villageAnimals.ts). */
   catStroked: [];
   /** The village's hens have had enough of player `by`. */
@@ -58,7 +63,7 @@ export type EventName = keyof Events;
 export const EVENTS: Readonly<{ [K in EventName]: K }> = Object.freeze({
   mobKill: 'mobKill', mobBound: 'mobBound', levelUp: 'levelUp', reward: 'reward', victory: 'victory', nightfall: 'nightfall', dawn: 'dawn',
   windupStart: 'windupStart', siegeWave: 'siegeWave', siegeBroken: 'siegeBroken', caveWon: 'caveWon', hearthLends: 'hearthLends', struck: 'struck', chestLies: 'chestLies', kindle: 'kindle', dragonSlain: 'dragonSlain', catStroked: 'catStroked', hensTurn: 'hensTurn',
-  risen: 'risen', verbUsed: 'verbUsed', frostNova: 'frostNova', playerHurt: 'playerHurt',
+  risen: 'risen', verbUsed: 'verbUsed', friendNews: 'friendNews', frostNova: 'frostNova', playerHurt: 'playerHurt',
 });
 
 type Subscriber = (...payload: any[]) => void;

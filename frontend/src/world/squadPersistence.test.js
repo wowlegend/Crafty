@@ -6,7 +6,7 @@ import { installSquadPersistence, adoptCreature } from './squadPersistence.js';
 
 // A store with the fields installSquadPersistence reads, and zustand's subscribe(state, prev).
 function fakeStore(init) {
-  let state = { squad: [], binds: 2, playerPosition: { x: 0, y: 20, z: 0 }, worldLoadedAt: 0, creaturesReady: false, ...init };
+  let state = { squad: [], home: [], binds: 2, playerPosition: { x: 0, y: 20, z: 0 }, worldLoadedAt: 0, creaturesReady: false, ...init };
   const subs = new Set();
   return {
     getState: () => state,
@@ -69,7 +69,7 @@ describe('a creature adopted into the squad (the starter a new world is offered)
     registerCreatureTypes();
     const store = fakeStore({ playerPosition: { x: 10, y: 20, z: -4 } });
     off = installSquadPersistence(store);
-    const a = adoptCreature(store, 'rimelet');
+    const a = adoptCreature(store, { type: 'rimelet' });
     expect(alliesQuery.entities, 'the adopted creature is not in the squad').toEqual([a]);
     expect([a.type, a.baseType, a.isAlly, a.isMob, a.health === a.maxHealth]).toEqual(['rimelet', 'rimelet', true, undefined, true]);
     expect(Math.hypot(a.position.x - 10, a.position.z + 4), 'the creature did not stand by the player').toBeLessThan(8);
@@ -80,7 +80,7 @@ describe('a creature adopted into the squad (the starter a new world is offered)
     delete MOB_TYPES.coilet;
     const store = fakeStore();
     off = installSquadPersistence(store);
-    expect(adoptCreature(store, 'coilet')).toBeNull();
+    expect(adoptCreature(store, { type: 'coilet' })).toBeNull();
     expect(alliesQuery.entities).toEqual([]);
   });
 });

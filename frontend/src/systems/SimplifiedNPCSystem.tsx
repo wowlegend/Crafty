@@ -1,5 +1,5 @@
 import React from 'react';
-import { mobsQuery, alliesQuery, companionsQuery, cratesQuery } from '../ecs/world.ts';
+import { mobsQuery, alliesQuery, companionsQuery, cratesQuery, residentsQuery } from '../ecs/world.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { HitNumbers } from '../fight/NumbersView.tsx';
 import { MobModel } from '../render/MobModel.jsx';
@@ -19,6 +19,7 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
   const entities = useEntities(mobsQuery);
   const allies = useEntities(alliesQuery);
   const companions = useEntities(companionsQuery);
+  const residents = useEntities(residentsQuery);
   const crates = useEntities(cratesQuery);
   const blood = useGameStore((s) => s.bloodViews); // a lord's crate (night/spoilsViews.tsx)
 
@@ -37,7 +38,7 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
       ))}
 
       {/* The squad: the same model, in jade. Two braided into one keep the first's id, and what they became is another body. */}
-      {[...allies, ...companions].map(entity => (
+      {[...allies, ...companions, ...residents].map(entity => (
         <MobModel key={`ally-${entity.id}-${entity.type}`} entity={entity} />
       ))}
 

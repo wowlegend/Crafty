@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * see-open.mjs: a page in a real browser goes into an open world where players with no screen already are: it steps in, sees them, walks,
- * and they see it. Pictures of what it saw go to --out.
+ * and they see it. Then it comes back to a mountain far off, and stands on the ground that the server has there. Pictures of what it saw go to --out.
  *   node scripts/cloud/see-open.mjs --at http://localhost:8787 --out open-out
  */
 import { mkdirSync } from 'node:fs';
@@ -22,7 +22,20 @@ const walk = setInterval(() => {
   for (const [k, p] of crowd.entries()) { const a = (k / N) * Math.PI * 2 + t * 0.15; p.stand(Math.cos(a) * 9, Math.sin(a) * 9); if (Math.random() < 0.02) p.swing(); p.tick(); }
 }, 50);
 const known = new Set(crowd.map((p) => p.id));
-const page_ = () => crowd[0].friends().find((f) => !known.has(f.id) && f.seen);
+/** The page, as any of them sees it: whom it hid does not. */
+const page_ = () => crowd.flatMap((p) => p.friends()).find((f) => !known.has(f.id) && f.seen);
+
+/** Far from the fire, where the mountains are, the highest place that is level enough to stand still on. */
+function heights({ land }) {
+  let best = null;
+  for (let r = 700; r < 1400; r += 20) for (let k = 0; k < 90; k++) {
+    const x = Math.round(Math.cos(k * Math.PI / 45) * r) + 0.5, z = Math.round(Math.sin(k * Math.PI / 45) * r) + 0.5, y = land.top(x, z);
+    if ((!best || y > best.y) && [-2, -1, 1, 2].every((d) => Math.abs(land.top(x + d, z) - y) < 1 && Math.abs(land.top(x, z + d) - y) < 1)) best = { x, y, z };
+  }
+  return best;
+}
+/** What the page last told the worker that cuts its ground, as the page sent it. */
+const listen = () => { const { postMessage } = Worker.prototype; Worker.prototype.postMessage = function (m, ...rest) { if (m?.type === 'load_modifications') window.toldLand = { worldSeed: m.payload.seed, ringAt: m.payload.ring, cavesShut: m.payload.shut }; return postMessage.call(this, m, ...rest); }; };
 
 const mac = process.platform === 'darwin';
 const browser = await chromium.launch(mac ? { channel: 'chromium', args: ['--use-angle=metal', '--ignore-gpu-blocklist'] } : softCard());
@@ -30,6 +43,7 @@ let bad = null;
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   if (!mac) { await page.addInitScript(takeSoftCard); await page.addInitScript(noPicture, 'the world alone'); } // the pictures are of all but the world
+  await page.addInitScript(listen);
   page.on('console', (m) => { if (m.type() === 'error' || /coop/.test(m.text())) console.log(`page: ${m.text().slice(0, 300)}`); });
   page.on('pageerror', (e) => console.log(`page error: ${e.message}`));
   const shot = (name) => page.screenshot({ path: `${OUT}/${name}.png`, timeout: 60_000 });
@@ -61,17 +75,22 @@ try {
   await page.getByTestId('coop-world').waitFor({ timeout: 30_000 });
   await shot('0-way');
   await page.getByTestId('coop-world').click();
-  await page.getByTestId('join-knock').waitFor({ timeout: 60_000 });
-  await shot('1-door');
-  await page.getByTestId('join-knock').click();
-  await page.locator('[data-testid="title-start"], [data-testid="title-continue"]').first().click({ timeout: 120_000 });
-  // A slow machine builds the world for longer than a press counts for: the game then waits for another, as it does for a player.
-  const party = page.getByTestId('coop-party');
-  for (let i = 0; i < 40 && !(await party.isVisible() && (await party.innerText()).trim()); i++) { await page.mouse.click(640, 300); await sleep(4000); }
+  /** Through the door and into the world, until the others see it. */
+  const goIn = async () => {
+    await page.getByTestId('join-knock').waitFor({ timeout: 60_000 });
+    await shot('1-door');
+    await page.getByTestId('join-knock').click();
+    await page.locator('[data-testid="title-start"], [data-testid="title-continue"]').first().click({ timeout: 120_000 });
+    // A slow machine builds the world for longer than a press counts for: the game then waits for another, as it does for a player.
+    for (let i = 0; i < 40 && !page_(); i++) { await page.mouse.click(640, 300); await sleep(4000); }
+    if (!page_()) throw new Error('the others never saw the page');
+    const { said } = crowd[0], told = await page.evaluate(() => window.toldLand), land = JSON.stringify({ worldSeed: said.worldSeed, ringAt: said.ringAt, cavesShut: said.cavesShut });
+    if (JSON.stringify(told) !== land) throw new Error(`the page cuts its ground from ${JSON.stringify(told)}, the server has ${land}`);
+    return page_();
+  };
+  const came = await goIn(), party = page.getByTestId('coop-party');
+  for (let i = 0; i < 40 && !(await party.isVisible() && (await party.innerText()).trim()); i++) await sleep(1000);
   if (!await party.isVisible()) throw new Error('nobody to be seen beside the page');
-  for (let i = 0; i < 120 && !page_(); i++) await sleep(1000);
-  const came = page_();
-  if (!came) throw new Error('the others never saw the page');
   const from = { x: came.x, z: came.z };
   await shot('2-in');
   console.log(`beside: ${(await page.getByTestId('coop-party').innerText()).replaceAll('\n', ' ')}`);
@@ -103,6 +122,24 @@ try {
   if (left !== N - 2) throw new Error(`${left} are still shown beside the page`);
   console.log('who was hidden and who was reported are gone from its screen');
   if (await page.getByTestId('coop-ended').isVisible()) throw new Error('it was put out');
+  // Somebody comes back to where they left, on a mountain: what holds them up there is their own page's ground.
+  const { who } = JSON.parse(await page.evaluate(() => localStorage.getItem('crafty.openSelf'))), top = heights(crowd[0]);
+  await page.goto('about:blank');
+  for (let i = 0; i < 60 && page_(); i++) await sleep(500);
+  const body = await player(AT, 9, who), climber = await body.enter();
+  climber.at.y = top.y;
+  climber.stand(top.x, top.z);
+  for (let i = 0; i < 60; i++) { climber.tick(); await sleep(50); }
+  body.ws.close();
+  for (let i = 0; i < 60 && page_(); i++) await sleep(500);
+  await page.goto(`${AT}/?open`);
+  await goIn();
+  await sleep(5000);
+  const there = page_();
+  await shot('7-mountain');
+  if (!there || Math.hypot(there.x - top.x, there.z - top.z) > 12) throw new Error(`it did not come back to the mountain at ${JSON.stringify(top)}: ${there?.x}, ${there?.z}`);
+  console.log(`on a mountain ${Math.round(Math.hypot(top.x, top.z))} m from the fire ${Math.round(top.y)} m up, its feet are ${crowd[0].over(there).toFixed(2)} m over the server's ground`);
+  if (!(Math.abs(crowd[0].over(there)) < 1.5)) throw new Error('the page stands on another ground than the server has');
 } catch (err) {
   bad = err;
   const page = browser.contexts()[0]?.pages()[0];

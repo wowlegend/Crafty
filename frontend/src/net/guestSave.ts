@@ -84,7 +84,8 @@ export function joinedSave(home: Obj, world: WorldPart, position: Point, slot: s
     created_at: undefined, // the host's page has settled the host's land; when this player's own world was made says nothing of it (world/worldMint.ts)
     world_data: world.world_data,
     chests: world.chests,
-    game_state: { ...world.game_state, shrines: { reached: undefined, lit: undefined, ...obj(world.game_state.shrines), rewarded }, ...pick(obj(home.game_state), IN_HAND) },
+    // Its land stays as its host has it: what a load would make of an old world's mountains (world/worldMint.ts savedSeed), only its own page may.
+    game_state: { ...world.game_state, landKept: true, shrines: { reached: undefined, lit: undefined, ...obj(world.game_state.shrines), rewarded }, ...pick(obj(home.game_state), IN_HAND) },
     player_data: { ...obj(home.player_data), position },
     // The night in progress still pays at its dawn; the nights before the visit were not this player's.
     progression: { ...obj(home.progression), travelGear: withPrizes(liveGear(obj(home.progression).travelGear), obj(home.game_state).missions), nightCount: world.nightCount, lastRewardedNight: Math.max(0, world.nightCount - (night ? 1 : 0)), emberBuildDay: undefined, bloodTally: undefined, sevenHeld: undefined, skinHeld: undefined },

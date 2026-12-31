@@ -9,8 +9,8 @@ const UNBINDABLE: ReadonlySet<string> = new Set(['villager']);
 /** Whether a creature of `type` may be bound: every mob but the blocklisted. */
 export const isBindable = (type: string) => !UNBINDABLE.has(type);
 
-/** Whether this mob may be bound: a bindable type, and no elite (an ember elite or a siege captain fights to the end). */
-export const canBind = (entity: Mob | null | undefined): entity is Mob => !!entity && isBindable(entity.type) && !entity.elite && !entity.mission;
+/** Whether this mob may be bound: a bindable type, no elite (an ember elite or a siege captain fights to the end), and no lord's lamp, which is a thing. */
+export const canBind = (entity: Mob | null | undefined): entity is Mob => !!entity && isBindable(entity.type) && !entity.elite && !entity.mission && !entity.missionLamp;
 
 /** Whether the snare would take it now: it can be bound, and is weak enough. What wears the snare's jade is what answers yes here. A calm
  *  one that weak has been struck: an Ox stays calm for life, and is half of a Bonehide Bulwark (game/hybrids.ts). */

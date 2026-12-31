@@ -17,5 +17,5 @@ it('whatever moves without end stands still under Reduced Motion', () => {
 
 it('it takes away light and sparks, and nothing that is read', () => {
   const gone = rules.filter((r) => r.on.includes('[data-calm]') && /display:\s*none/.test(r.says)).flatMap((r) => names(r.on));
-  expect(gone.toSorted()).toEqual(['.crate-burst', '.ending-adrift', '.ending-dawn', '.spark']);
+  expect(gone.toSorted()).toEqual(['.crate-burst', '.ending-adrift', '.ending-dawn', '.friend-was', '.spark']);
 });
