@@ -44,9 +44,8 @@ const worn = (p: Place): [Deed, number] | null => { const f = build.worn[p]; ret
 /** Every rune that answers `k`, whatever its place. */
 function each<K extends keyof Deed>(k: K, call: (f: NonNullable<Deed[K]>, n: number) => void) {
   for (const p of PLACES) { const w = worn(p), f = w?.[0][k]; if (w && f) call(f as NonNullable<Deed[K]>, w[1]); }
-  // The relic's rune answers too; over the same rune worn, it makes that one greater (build.ts wears).
-  const r = build.relic;
-  if (r && build.worn[placeOf(r[0])] !== familyOf(r[0])) { const f = DEEDS[familyOf(r[0])][placeOf(r[0])][k]; if (f) call(f as NonNullable<Deed[K]>, r[1]); }
+  // A relic's rune answers too; over the same rune worn, it makes that one greater (build.ts wears).
+  for (const [r, n] of build.relics) if (build.worn[placeOf(r)] !== familyOf(r)) { const f = DEEDS[familyOf(r)][placeOf(r)][k]; if (f) call(f as NonNullable<Deed[K]>, n); }
   for (const [w, n] of build.wonders) { const f = WONDER_DEEDS[w][k]; if (f) call(f as NonNullable<Deed[K]>, n); }
   for (const b of build.bonds) { const f = BOND_DEEDS[b][k]; if (f) call(f as NonNullable<Deed[K]>, 1); }
   for (const c of build.curses) { const f = CURSE_DEEDS[c]?.[k]; if (f) call(f as NonNullable<Deed[K]>, 1); }
@@ -54,7 +53,7 @@ function each<K extends keyof Deed>(k: K, call: (f: NonNullable<Deed[K]>, n: num
   if (h) call(h as NonNullable<Deed[K]>, 3);
 }
 
-const answers = (r: Rune) => build.worn[placeOf(r)] === familyOf(r) || build.relic?.[0] === r;
+const answers = (r: Rune) => build.worn[placeOf(r)] === familyOf(r) || build.relics.some(([o]) => o === r);
 /** `change` what is worn: a rune taken off ends what it has under way, the Riser's flight or the orbs, for nothing else will. */
 export function dress(change: () => void) {
   const was = FAMILIES.flatMap((f) => PLACES.map((p) => runeOf(f, p))).filter(answers), { bonds, curses, wonders } = build;

@@ -109,6 +109,17 @@ const SCREENS = {
     await page.waitForTimeout(9000); await shot(page, 'map-week');
     return true;
   },
+  // The further places of a relic in the bag (game/relics.ts RELIC_PLACES): the second told of and shut, and then open with the third told of.
+  relics: async (page) => {
+    const bag = await page.evaluate(() => { const s = window.useGameStore.getState(); return { missions: { ...s.missions, lanterns: { heard: true, best: 0 } }, equipment: { ...s.equipment, relic: 'Blood Cup' } }; });
+    await store(page, { ...CLOSED, ...PANELS.inventory, ...bag, roadPaid: null });
+    await page.waitForTimeout(900); await shot(page, 'relics-shut');
+    await store(page, { equipment: { ...bag.equipment, relic2: 'Echo Bell' }, roadPaid: { day: 20818, lit: 5, most: 5 } });
+    await page.waitForTimeout(900); await shot(page, 'relics-two');
+    await store(page, { equipment: { ...bag.equipment, relic2: 'Echo Bell', relic3: 'Lodestone' }, roadPaid: { day: 20818, lit: 5, most: 10 } });
+    await page.waitForTimeout(900); await shot(page, 'relics-three');
+    return true;
+  },
   // Two weapons struck into a giant one (ui/crates/GiantForging.tsx): the offer, each blow, and what was made.
   forging: async (page) => {
     const two = process.env.WEAPON || 'Reaver';
@@ -268,7 +279,7 @@ const SCREENS = {
     });
     await page.waitForSelector('[data-testid=crate-card]', { timeout: 15000 });
     await page.waitForTimeout(700); await shot(page, 'crate-card');
-    await page.evaluate(async () => { (await import('/src/ui/crateWon.ts')).useCratesWon.setState((await import('/src/ui/crateWon.ts')).useCratesWon.getInitialState()); });
+    await page.evaluate(async () => { (await import('/src/store/crateWon.ts')).useCratesWon.setState((await import('/src/store/crateWon.ts')).useCratesWon.getInitialState()); });
     await store(page, { ...CLOSED, ...PANELS.forge });
     await page.getByTestId('forge-wonders').click();
     await page.waitForTimeout(500); await shot(page, 'wonder-forge');

@@ -40,6 +40,8 @@ const SECONDS = Number(arg('--seconds', '2.5')), PAIRS = Number(arg('--pairs', '
 const [width, height] = arg('--size', '1280x800').split('x').map(Number);
 /** What the address of the new one's page asks for beside the lookbook. */
 const NOW_ASKS = has('--hold') ? '&hold' : '';
+/** The day whose Lantern Road the `road` scene walks. */
+const ROAD = '&road=20816';
 const UNDRAWN = has('--undrawn'), SOFTWARE = UNDRAWN || has('--allow-software'), CARD = !UNDRAWN && !has('--no-card');
 /** Each page plays this long by itself, twice, before anything is timed: models and shaders go on arriving after the land has. */
 const LEAD_S = 3;
@@ -100,7 +102,7 @@ async function timeTier(hosts, tier, scenes, { first = 'was', whole = true, gpu 
   const browser = await launch({ custom: arg('--chromium', null) });
   try {
     if (gpu) gpu.name ??= await cardOf(browser, hosts.now.url, { software: SOFTWARE });
-    const pages = await each((side) => openPlay(browser, hosts[side].url, { tier, viewport: { width, height }, clocks: true, undrawn: UNDRAWN, search: side === 'now' ? NOW_ASKS : '' }));
+    const pages = await each((side) => openPlay(browser, hosts[side].url, { tier, viewport: { width, height }, clocks: true, undrawn: UNDRAWN, search: ROAD + (side === 'now' ? NOW_ASKS : '') }));
     if (NOW_ASKS && !(await pages.now.page.evaluate(() => !!window.useGameStore.getState().vigil))) throw new Error('the night is not held on the page that asked for it');
     for (const side of [...SIDES, ...SIDES]) await turn(pages[side], LEAD_S);
     log(`${tier}: both builds are in play`);

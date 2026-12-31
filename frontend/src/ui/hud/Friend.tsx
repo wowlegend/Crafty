@@ -24,7 +24,7 @@ import { Key } from '../primitives/index.ts';
 import { useShownNotices } from '../useNotices.ts';
 import { useWonGear } from '../wonGear.ts';
 import { useWonderNews } from '../wonderNews.ts';
-import { useCratesWon } from '../crateWon.ts';
+import { useCratesWon } from '../../store/crateWon.ts';
 
 const SHOWN_S = 6, WITH_A_CHOICE_S = 10, LOOK_MS = 200, MOST = 6;
 /** What a line of the creatures' own words says, or nothing while they have not come (creatures/creatureChunk.ts). */

@@ -17,7 +17,8 @@ import { CRATE } from '../../game/crates.ts';
 import { idForBlock } from '../../world/blockIds.ts';
 import { consumeEffect, isConsumable } from '../../game/consumables.ts';
 import { useUp, wasted } from '../../player/useUp.ts';
-import type { GameState, Slot as WornSlot } from '../../store/gameState.ts';
+import type { GameState, WornPlace } from '../../store/gameState.ts';
+import { RELIC_PLACES, relicPlaces } from '../../game/relics.ts';
 import type { IconName } from '../primitives/Icon.tsx';
 import { MenuPage, Heading } from './MenuPage.jsx';
 import { HeroPicker } from './HeroPicker.tsx';
@@ -26,11 +27,12 @@ import { LookPicker } from './LookPicker.tsx';
 import { ItemLook } from './ItemLook.tsx';
 import { itemName } from './names.ts';
 
-/** What is worn stands on both sides of the hero who wears it. */
+/** What is worn stands on both sides of the hero who wears it. The further places of a relic open one after the other, and the next one that has not
+ *  is seen as soon as they have heard of the Lantern Road, which opens it. */
 const WORN = [
-  [['head', 'helmet'], ['chest', 'chestplate'], ['boots', 'boots']],
-  [['weapon', 'sword'], ['offhand', 'shield'], ['relic', 'pendant']],
-] as const satisfies readonly (readonly (readonly [WornSlot, IconName])[])[];
+  [['head', 'helmet'], ['chest', 'chestplate'], ['boots', 'boots'], ['relic3', 'pendant']],
+  [['weapon', 'sword'], ['offhand', 'shield'], ['relic', 'pendant'], ['relic2', 'pendant']],
+] as const satisfies readonly (readonly (readonly [WornPlace, IconName])[])[];
 
 /** What a press on a thing does. `off`: it takes something away or would do nothing, so the button is not the fire's. */
 interface Act { label: string; run: () => void; off?: boolean }
@@ -71,13 +73,15 @@ function Fighter({ equipment }: { equipment: GameState['equipment'] }) {
 export const Inventory = ({ onClose }: { onClose: () => void }) => {
   const t = useT();
   const { blocks, equipment, coins } = useGameStore(useShallow((s) => ({ blocks: s.inventory.blocks, equipment: s.equipment ?? {}, coins: s.coins })));
+  const places = useGameStore((s) => relicPlaces(s).length), next = useGameStore((s) => s.missions?.lanterns?.heard === true) ? RELIC_PLACES[places] : undefined;
   const [look, setLook] = React.useState<BagKey | null>(null), [dyes, setDyes] = React.useState(false);
   const touch = isTouchDevice();
   // Chrome gives a tapped button the focus before its click: the first tap would look and act at once. Safari gives none.
   const noFocus = (e: React.MouseEvent) => { if (touch) e.preventDefault(); };
 
-  const worn = (name: string) => { const slot = getItemSlot(name); return !!slot && equipment[slot] === name; };
-  const takeOff = (slot: WornSlot) => { useGameStore.getState().unequipItem?.(slot); atTheEar('grab', 0.85); };
+  const whereOn = (name: string): WornPlace | null => { const slot = getItemSlot(name), places = slot === 'relic' ? RELIC_PLACES : slot ? [slot] : []; return places.find((p) => equipment[p] === name) ?? null; };
+  const worn = (name: string) => whereOn(name) !== null;
+  const takeOff = (slot: WornPlace) => { useGameStore.getState().unequipItem?.(slot); atTheEar('grab', 0.85); };
   const build = (name: BlockKey) => { useGameStore.getState().setSelectedBlock(name); onClose(); };
   // What a press on a thing in the bag does. Anything else (a forge part) has nothing to do but be looked at.
   const actOn = (name: BagKey): Act | null => {
@@ -94,7 +98,7 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
   const shelves = SHELVES.map((id) => [id, have.filter(([name]) => shelfOf(name) === id)
     .sort(([a], [b]) => RARITY_ORDER.indexOf(getItemRarity(b)) - RARITY_ORDER.indexOf(getItemRarity(a)))] as const).filter(([, items]) => items.length);
   const shown = look && (worn(look) || blocks[look]) ? look : null;
-  const act = shown && (worn(shown) && !(blocks[shown] && !getItemSlot(shown)) ? { label: t('gear.takeOff'), run: () => takeOff(getItemSlot(shown)!), off: true } : actOn(shown));
+  const act = shown && (worn(shown) && !(blocks[shown] && !getItemSlot(shown)) ? { label: t('gear.takeOff'), run: () => takeOff(whereOn(shown)!), off: true } : actOn(shown));
   // A crown can be worn or cashed in: the card offers the second as well, and says that the crown goes.
   const also = shown && getItemSlot(shown) && isConsumable(shown) && blocks[shown] ? { label: t('gear.giveUp', { n: consumeEffect(shown)?.xp ?? 0 }), run: () => { useUp(shown); } } : null;
 
@@ -108,7 +112,11 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
                 {i > 0 && <HeroWindow />}
                 <div className="doll-side">
                   {side.map(([slot, icon]) => {
-                    const name = equipment[slot];
+                    const name = equipment[slot] ?? null;
+                    if (slot === 'relic2' || slot === 'relic3') {
+                      if (slot === next && !name) return <span key={slot} className="doll-slot" data-testid={`${slot}-shut`} title={t(`gear.${slot}.shut`)} role="img" aria-label={t(`gear.${slot}.shut`)}><Slot><Icon name="lock" size={20} className="opacity-30" /></Slot></span>;
+                      if (!name && RELIC_PLACES.indexOf(slot) >= places) return null;
+                    }
                     return (
                       <button key={slot} type="button" className="doll-slot" disabled={!name} data-testid={`${slot}-slot`} aria-current={!!name && shown === name}
                         title={name ? itemName(t, name) : t(`slot.${slot}`)} aria-label={`${t(`slot.${slot}`)}: ${name ? itemName(t, name) : t('gear.empty')}`}
@@ -156,7 +164,7 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
               <div className="menu-scroll"><ItemLook name={shown} equipment={equipment} /></div>
               {act && <Button variant={act.off ? 'secondary' : 'primary'} data-testid="item-act" onClick={act.run} {...ownPress(`${act.label} ${shown}`)}>{act.label}</Button>}
               {also && <Button variant="secondary" onClick={also.run} {...ownPress(`${also.label} ${shown}`)}>{also.label}</Button>}
-            </> : <Panel variant="inset" className="look text-text-muted"><Icon name="backpack" size={44} className="opacity-40" /><p className="look-text text-text-muted">{t('gear.hint')}</p></Panel>}
+            </> : <Panel variant="inset" className="look text-text-muted"><Icon name="backpack" size={44} className="opacity-40" /><p className="look-text text-text-muted">{t('gear.hint')}</p>{next && next !== 'relic' && <p className="look-text text-text-muted">{t(`gear.${next}.shut`)}</p>}</Panel>}
           </div>
           <Fighter equipment={equipment} />
           <div className="coins" aria-label={t('gear.coins', { n: coins })}><Coin size={26} />{coins}</div>
