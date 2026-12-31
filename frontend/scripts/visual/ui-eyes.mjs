@@ -109,6 +109,13 @@ const SCREENS = {
     await page.waitForTimeout(9000); await shot(page, 'map-week');
     return true;
   },
+  // What came into the bag since it was last open (ui/menu/bagNews.ts).
+  'bag-news': async (page) => {
+    await store(page, { ...CLOSED, ...PANELS.inventory }); await page.waitForTimeout(500);
+    await store(page, CLOSED); await page.waitForTimeout(300);
+    await page.evaluate(() => { const s = window.useGameStore.getState(); s.addToInventory('Weapon Crate', 1); s.addToInventory('Iron Axe', 1); s.addToInventory('Blood Cup', 1); s.addToInventory('Bone', 2); });
+    await store(page, PANELS.inventory); await page.waitForTimeout(900);
+  },
   // The further places of a relic in the bag (game/relics.ts RELIC_PLACES): the second told of and shut, and then open with the third told of.
   relics: async (page) => {
     const bag = await page.evaluate(() => { const s = window.useGameStore.getState(); return { missions: { ...s.missions, lanterns: { heard: true, best: 0 } }, equipment: { ...s.equipment, relic: 'Blood Cup' } }; });

@@ -87,6 +87,8 @@
 .bag-n { position: absolute; right: 7px; bottom: 4px; font: 600 16px/1 theme('fontFamily.display'); color: rgb(var(--ui-text)); text-shadow: 0 1px 2px rgb(var(--ui-ink)), 0 0 5px rgb(var(--ui-ink)); font-variant-numeric: tabular-nums; }
 .pips { display: inline-flex; gap: 3px; }
 .pips i { width: 6px; height: 6px; background: currentColor; }
+/* What came in since the bag was last open: an ember on its corner. */
+.bag-new { position: absolute; right: -3px; top: -3px; width: 13px; height: 13px; border-radius: 50%; background: rgb(var(--ui-accent-raise)); box-shadow: 0 0 0 2.5px rgb(var(--ui-ink)), 0 0 10px rgb(var(--ui-ember)); }
 .bag-item .pips { position: absolute; left: 7px; top: 7px; gap: 2px; }
 .bag-item .pips i { width: 4px; height: 4px; }
 .gear-look { flex: 1 1 auto; } .gear-look > .btn, .fighter { flex: none; } .gear-look > .btn { min-height: 44px; }
