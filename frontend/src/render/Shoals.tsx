@@ -6,8 +6,8 @@ import { playerPoint } from '../game/playerPoint.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { surfaceBlockUnderfoot } from '../world/climate.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
-import { type Asks, BIG_SQUARE_M, bigIn, SHOAL_MOST, shoalIn, SQUARE_M, type Shoal } from '../world/shoals.ts';
-import { fishBody, mantaBody, turtleBody, type SeaBody } from './seaBodies.ts';
+import { type Asks, BIG_SQUARE_M, bigIn, JELLY_SQUARE_M, jellyIn, SHOAL_MOST, shoalIn, SQUARE_M, type Shoal } from '../world/shoals.ts';
+import { fishBody, jellyBody, mantaBody, turtleBody, type SeaBody } from './seaBodies.ts';
 import { createShoalMaterial, FISH_STRIDE, SEEN_M, who, whoWas } from './shoalMaterial.ts';
 
 /** Shoals drawn at once, by quality, and the share of each. */
@@ -56,25 +56,26 @@ function companies<T extends Shoal>(p: Readonly<{ x: number; z: number }>, { sid
 export function Shoals() {
   const tier = useGameStore((s) => s.qualityTier) as keyof typeof SHOALS;
   const kit = useMemo(() => {
-    const wet = createShoalMaterial(), winged = createShoalMaterial(true);
-    const swims = { fish: { ...company(fishBody(), SHOALS.high * SHOAL_MOST), look: wet }, manta: { ...company(mantaBody(), 6), look: winged }, turtle: { ...company(turtleBody(), 4), look: winged } };
+    const wet = createShoalMaterial('tail'), winged = createShoalMaterial('wings'), closing = createShoalMaterial('bell');
+    const swims = { fish: { ...company(fishBody(), SHOALS.high * SHOAL_MOST), look: wet }, manta: { ...company(mantaBody(), 6), look: winged }, turtle: { ...company(turtleBody(), 4), look: winged }, jelly: { ...company(jellyBody(), 3 * 14), look: closing } };
     const meshes = Object.values(swims).map(({ g, look }) => { const m = new THREE.Mesh(g, look); m.frustumCulled = false; m.visible = false; m.receiveShadow = true; m.name = 'shoals'; return m; });
-    return { swims, meshes, drop() { for (const { g } of Object.values(swims)) g.dispose(); wet.dispose(); winged.dispose(); } };
+    return { swims, meshes, drop() { for (const { g } of Object.values(swims)) g.dispose(); wet.dispose(); winged.dispose(); closing.dispose(); } };
   }, []);
   useEffect(() => () => kit.drop(), [kit]);
   const seen = useMemo(() => ({ x: Infinity, z: Infinity, due: 0 }), []);
   useEffect(() => { seen.x = Infinity; }, [seen, tier]);
 
   useFrame(({ camera }) => {
-    const p = camera.position, { fish, manta, turtle } = kit.swims;
+    const p = camera.position, { fish, manta, turtle, jelly } = kit.swims;
     whoWas.value.copy(who.value); who.value.copy(playerPoint(p));
     for (const m of kit.meshes) m.visible = m.geometry.instanceCount > 0 && p.y < SEA_LEVEL + HIGH_M;
     if (p.y > SEA_LEVEL + HIGH_M || (Math.hypot(p.x - seen.x, p.z - seen.z) < 5 && --seen.due > 0)) return;
     Object.assign(seen, { x: p.x, z: p.z, due: 240 }); // looked at again now and then: what is built moves, and the land comes in late
-    const count = { fish: 0, manta: 0, turtle: 0 };
-    for (const shoal of companies(p, { side: SQUARE_M, at: shoalIn, most: SHOALS[tier]})) count.fish = stock(fish.own.array as Float32Array, count.fish, shoal, SHARE[tier]);
-    for (const big of companies(p, { side: BIG_SQUARE_M, at: bigIn, most: 3})) count[big.name] = stock(kit.swims[big.name].own.array as Float32Array, count[big.name], big, 1);
-    for (const [to, n] of [[fish, count.fish], [manta, count.manta], [turtle, count.turtle]] as const) if (n || to.g.instanceCount) { to.g.instanceCount = n; to.own.needsUpdate = true; }
+    const count = { fish: 0, manta: 0, turtle: 0, jelly: 0 };
+    for (const shoal of companies(p, { side: SQUARE_M, at: shoalIn, most: SHOALS[tier] })) count.fish = stock(fish.own.array as Float32Array, count.fish, shoal, SHARE[tier]);
+    for (const big of companies(p, { side: BIG_SQUARE_M, at: bigIn, most: 3 })) count[big.name] = stock(kit.swims[big.name].own.array as Float32Array, count[big.name], big, 1);
+    for (const some of companies(p, { side: JELLY_SQUARE_M, at: jellyIn, most: 3 })) count.jelly = stock(jelly.own.array as Float32Array, count.jelly, some, SHARE[tier]);
+    for (const [to, n] of [[jelly, count.jelly], [fish, count.fish], [manta, count.manta], [turtle, count.turtle]] as const) if (n || to.g.instanceCount) { to.g.instanceCount = n; to.own.needsUpdate = true; }
   });
   return <>{kit.meshes.map((m, k) => <primitive key={k} object={m} dispose={null} />)}</>;
 }
