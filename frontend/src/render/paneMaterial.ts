@@ -1,9 +1,10 @@
 // paneMaterial.ts: the glass that players build with: seen through, with the sky on it the flatter one looks along it, and a line of lead round each block.
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { abs, cameraPosition, clamp, dot, float, fract, fwidth, max, min, mix, normalWorldGeometry, normalize, positionWorld, pow, reflect, smoothstep, uniform, uv, vec3, vec4 } from 'three/tsl';
+import { abs, cameraPosition, clamp, dot, exp, float, fract, fwidth, length, max, min, mix, normalWorldGeometry, normalize, positionWorld, pow, reflect, smoothstep, uniform, uv, vec3, vec4 } from 'three/tsl';
 import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
 import { skyFrameRef } from './mood.ts';
+import { water } from './waterNodes.ts';
 
 /** Half a line of lead, in blocks. */
 const LEAD = 0.035;
@@ -28,8 +29,9 @@ export function paneMaterial(): THREE.Material {
   const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
   const alpha = max(max(back.add(0.07), min(glint, 1)), lead).toVar();
   // The pane's own tint is a breath of green, as the edge of any window is.
-  m.colorNode = vec4(mix(mix(vec3(0.62, 0.78, 0.74).mul(lit), mirrored, clamp(back.div(alpha), 0, 1)).add(key.mul(glint)), vec3(0.16, 0.17, 0.18).mul(lit), lead), 1);
-  m.opacityNode = alpha;
+  m.colorNode = vec4(mix(mix(vec3(0.62, 0.78, 0.74).mul(lit), mirrored, clamp(back.div(alpha), 0, 1)).add(key.mul(glint)), vec3(0.16, 0.17, 0.18).mul(lit), lead).mul(mix(vec3(1), vec3(0.14, 0.42, 0.42), water.under)), 1);
+  // Drawn after the water: under it the pane is dim and goes out in it by itself, about as fast as what stands there does (underwaterMaterial.ts).
+  m.opacityNode = alpha.mul(exp(length(positionWorld.sub(cameraPosition)).mul(-0.1).mul(water.under)));
   m.name = 'pane';
   made = m;
   return m;
