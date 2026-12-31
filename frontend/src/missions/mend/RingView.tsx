@@ -15,7 +15,7 @@ import { surface } from '../../render/surface.ts';
 import { RING } from './arcs.ts';
 import { COLOURS, goldLook, Kerb, mendedSteps, Moss, stoneLook } from './Seal.tsx';
 import { JOIN, type HomeRing } from './ring.ts';
-import { arcs, JOINT, MIDDLE, PARTS, signs, steps, STEPS, WAY, wayAt, ways, type Part } from './ringShapes.ts';
+import { arcs, court, JOINT, MIDDLE, PARTS, signs, steps, STEPS, WAY, wayAt, ways, type Part } from './ringShapes.ts';
 import { smooth } from '../../utils/maths.ts';
 import { preloadEnding, showEnding } from '../../ui/ending/ending.ts';
 
@@ -93,11 +93,16 @@ function Ways({ ring }: { ring: HomeRing }) {
   );
 }
 
-/** The steps: the gold climbs them a share for each piece that has joined, up to the ring's foot. */
+/** The steps and the court round them: the gold runs through them a share for each piece that has joined, up to the ring's foot. */
 function Steps({ ring, close }: { ring: HomeRing; close: boolean }) {
-  const mesh = useRef<THREE.Mesh>(null);
-  useFrame(() => { if (mesh.current) crownLive.mended = mesh.current.userData.mended = PARTS.reduce((n, id) => n + smooth((ageOf(ring, id) - JOIN.full + 300) / 1500), 0) / PARTS.length; });
-  return <mesh ref={mesh} geometry={steps()} material={mendedSteps()} castShadow={close} receiveShadow />;
+  const mesh = useRef<THREE.Mesh>(null), floor = useRef<THREE.Mesh>(null);
+  useFrame(() => { if (mesh.current && floor.current) crownLive.mended = mesh.current.userData.mended = floor.current.userData.mended = PARTS.reduce((n, id) => n + smooth((ageOf(ring, id) - JOIN.full + 300) / 1500), 0) / PARTS.length; });
+  return (
+    <>
+      <mesh ref={mesh} geometry={steps()} material={mendedSteps()} castShadow={close} receiveShadow />
+      <mesh ref={floor} geometry={court()} material={mendedSteps()} receiveShadow />
+    </>
+  );
 }
 
 /** The film waits so many frames for the ring's last stone. */

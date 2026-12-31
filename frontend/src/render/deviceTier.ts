@@ -21,6 +21,9 @@ const DAY = 86400000;
 /** What a frame asks of the card, in deviceTest.ts's units (millions of pixel rounds): whatever its size, and for each
  *  million pixels shaded. Estimates, until scripts/perf/card.mjs has timed the card alone on an M1. */
 const ASKS: Record<'med' | 'high', readonly [fixed: number, perMpx: number]> = { med: [12, 9], high: [35, 30] };
+/** Of a card this slow, in the test's units, even the lowest tier asks more than two frames' time on a small laptop's screen: scripts/perf/card.mjs has it at some 110 over the
+ *  speed. Its first visit does not come down to thin grass and fewer points one slow second after another: it opens there. */
+const SLOW = 3;
 /** The part of a 60 Hz frame the card may be busy: less on battery and with no fan. */
 const SHARE = { touch: 0.4, desk: 0.6 };
 const FRAME_MS = 1000 / 60;
@@ -76,9 +79,9 @@ function tierOf(k: Kept | null, now: number, screen = readScreen()): { tier: Tie
 }
 
 let strain: boolean | null = null;
-/** Whether play here had to leave the middle tier or was too slow at the lowest: then the lowest is the cheapest there is, thin grass and all (sward/crowns.ts thickOn). */
+/** Whether play here had to leave the middle tier or was too slow at the lowest, or the card is known to be: then the lowest is the cheapest there is, thin grass and all (sward/crowns.ts thickOn). */
 export function strained(storage = own(), now = Date.now()): boolean {
-  if (strain === null) { const k = kept(storage); strain = (!!k?.left && k.left !== 'high' && now < (k.until ?? 0)) || (graphicsLostAt() ?? 'high') !== 'high'; }
+  if (strain === null) { const k = kept(storage); strain = (!!k?.sure && k.speed < SLOW) || (!!k?.left && k.left !== 'high' && now < (k.until ?? 0)) || (graphicsLostAt() ?? 'high') !== 'high'; }
   return strain;
 }
 
@@ -101,8 +104,10 @@ export function openingShare(tier: Tier, storage = own(), now = Date.now()): num
   if (tier !== 'low') return 1;
   try {
     const v = JSON.parse(storage?.getItem(EASED_KEY) ?? 'null');
-    return v?.share > 0 && v.share < 1 && now < v.until ? v.share : 1;
-  } catch { return 1; }
+    if (v?.share > 0 && now < v.until) return Math.min(1, v.share);
+  } catch { /* as if none were kept */ }
+  const k = kept(storage);
+  return k?.sure && k.speed < SLOW ? 0.5 : 1;
 }
 
 /** Whether the kept speed may stand: nobody has to ask the card. */
@@ -118,5 +123,6 @@ export async function measureDevice(measure: typeof gpuSpeed, gpu: GPU | undefin
   if (speed === null) return null;
   const k = { ...kept(storage), speed, at: now, sure: true };
   keep(storage, k);
+  strain = null;
   return tierOf(k, now).tier; // not read back: a store that is full kept nothing
 }

@@ -14,7 +14,7 @@ const WHYS = ['full'];
 export const CODE_ALPHABET = 'CDFHJKMNPQRTVWXY2346789';
 export const CODE_LENGTH = 6;
 export const CODE_SHAPE = new RegExp(`^[${CODE_ALPHABET}]{${CODE_LENGTH}}$`);
-export const MAX_FRIENDS = 3;
+export const MAX_FRIENDS = 4;
 export const STUN_SERVERS = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }];
 
 const ROOM_TTL = 600;
@@ -329,8 +329,8 @@ export function callerAt(address) {
   return groups.slice(0, 4).map((g) => parseInt(g, 16)).join(':');
 }
 
-/** A token bucket per caller, in this instance's memory only: addresses are neither logged nor stored. */
-export function createLimiter({ now = Date.now, capacity = 60, perSecond = 2, maxCallers = 5000 } = {}) {
+/** A token bucket per caller, wide enough for four who wait at one address and their host, in this instance's memory only: addresses are neither logged nor stored. */
+export function createLimiter({ now = Date.now, capacity = 60, perSecond = 3, maxCallers = 5000 } = {}) {
   const buckets = new Map();
   return (who, cost) => {
     const t = now();

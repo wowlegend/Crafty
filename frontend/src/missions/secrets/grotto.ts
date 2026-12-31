@@ -52,7 +52,7 @@ export function makeGrotto({ say, sound, once, away, later }: Shared) {
       if (d < TOLD_M && once('grotto seen')) say('secret.grotto.seen');
       if (d < HINT_M && p.y < SEA_LEVEL && once(name(near))) say('secret.grotto.hint');
     },
-    reset() { near = taken = null; },
+    reset() { near = taken = null; setStands([], 'grotto'); },
   };
 }
 export type Grottos = ReturnType<typeof makeGrotto>;

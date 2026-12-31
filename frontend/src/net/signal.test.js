@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createCoopHandler, createRooms } from '../../api/_coop/rooms.js';
+import { createCoopHandler, createRooms, MAX_FRIENDS } from '../../api/_coop/rooms.js';
 import { memoryStore } from '../../scripts/dev/coopApi.mjs';
 import { answerKnock, closeRoom, inviteLink, knock, normalizeCode, openRoom, pollRoom, renewRoom, waitAnswer } from './signal.js';
 
@@ -66,9 +66,9 @@ describe('what goes wrong', () => {
     await expect(knock('hello', { name, offer: OFFER })).rejects.toMatchObject({ kind: 'gone' });
   });
 
-  it('says busy when three friends are at the door', async () => {
+  it('says busy when as many friends as may come are at the door', async () => {
     const { code } = await openRoom();
-    for (let i = 0; i < 3; i++) await knock(code, { name, offer: OFFER });
+    for (let i = 0; i < MAX_FRIENDS; i++) await knock(code, { name, offer: OFFER });
     await expect(knock(code, { name, offer: OFFER })).rejects.toMatchObject({ kind: 'busy' });
   });
 

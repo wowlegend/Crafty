@@ -42,7 +42,7 @@ import { eyeOf } from '../render/playerEye.ts';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
 import { heroIndex, useOwnHero } from '../game/heroes.ts';
 
-export const MAX_PLAYERS = 4;
+export const MAX_PLAYERS = 5;
 /** The most a world that leads itself has seats for (src/open/leader.ts; cloud/budget.ts SEATS sends no more there). */
 export const MOST_SEATS = 24;
 const SEND_MS = 50;
