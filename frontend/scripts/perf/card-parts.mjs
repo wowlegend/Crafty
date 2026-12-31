@@ -39,7 +39,7 @@ const POSES = {
   // Young ice on a snow country's lake.
   ice: { position: [262, 30.2, 436], lookAt: [290, 24, 470] },
   // Among the corals of a warm shore, over them, and before a forest of kelp.
-  reef: { position: [-360, 25.9, -212], lookAt: [-356, 25, -196] }, 'reef-above': { position: [-345, 33, -165], lookAt: [-340, 24, -200] }, kelp: { position: [936, 13.3, -660], lookAt: [948, 16, -690] },
+  reef: { position: [-352, 26.6, -199], lookAt: [-348, 26, -188] }, 'reef-above': { position: [-345, 33, -165], lookAt: [-340, 24, -200] }, kelp: { position: [936, 13.3, -660], lookAt: [948, 16, -690] },
   // Where water comes down a cliff in the woods (world/torrents.ts).
   torrent: { position: [122, 39, 1205], lookAt: [133, 62, 1306] },
   // By the great ruins: a stone tree in flower, temples that a tree broke open, a bridge and a tower.
