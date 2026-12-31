@@ -1,0 +1,15 @@
+ok   title (7 s played in 14 s) {} {"steps":222,"films":1}
+ok   first fight (32 s played in 22 s) {"weapon":"Hunting Spear","dug":0} {"steps":976,"swings":20,"casts":9,"dodges":5,"roars":1,"metres":224}
+ok   first errand (67 s played in 3 s) {"level":3,"coins":63,"at":"12","left":16} {"steps":206,"metres":48}
+       114s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 3 s) {"stone":15,"bought":"goods:chest","weapon":"Hunting Spear"} {"steps":199,"metres":31}
+ok   works (23 s played in 8 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":5} {"steps":688,"jumps":1,"metres":31}
+STOP watchtower (22 s played in 9 s) {} {"steps":678,"jumps":4,"metres":294}
+::warning title=The robot stopped at "watchtower" the first time (keys)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-23.7,90.8,18.6],"health":"235/235","alive":true,"level":4,"coins":69,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   watchtower (33 s played in 20 s) {"metres":116,"seconds":4.7,"health":235} {"steps":997,"swings":5,"casts":2,"roars":1,"jumps":8,"metres":311}
+       26s walking to the watchtower's floor (-9, 12) took over 12 s | {"at":[-9,58.7,10.3],"health":"235/235","alive":true,"level"
+ok   powers (1325 s played in 30 s) {"casts":2,"lit":2,"blows":1,"grown":1,"greats":0,"burst":1,"felled":2} {"steps":3784,"casts":2,"jumps":8,"falls":1,"metres":179}
+       1348s put away for 20 minutes in a fight, and all stood as it was left
+       1365s fell: {"at":[-1.5,52.9,-2],"health":"0/235","alive":false,"level":4,"coins":80,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 0.5 m","zombie 3.1 m"],"panel":[]}
+
+robot (keys, dice 1): 7 of 7 legs, 25 min of play in 1.6 min, "watchtower" at the second try

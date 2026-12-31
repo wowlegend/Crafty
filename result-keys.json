@@ -1,0 +1,152 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 7,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 7.326,
+   "real": 14.0655,
+   "did": {
+    "steps": 222,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Hunting Spear",
+    "dug": 0
+   },
+   "game": 32.208,
+   "real": 21.584800000000048,
+   "did": {
+    "steps": 976,
+    "swings": 20,
+    "casts": 9,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 224
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 63,
+    "at": "12",
+    "left": 16
+   },
+   "game": 66.798,
+   "real": 2.851,
+   "did": {
+    "steps": 206,
+    "metres": 48
+   },
+   "said": [
+    "114s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Hunting Spear"
+   },
+   "game": 6.567,
+   "real": 2.8596999999999535,
+   "did": {
+    "steps": 199,
+    "metres": 31
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 5,
+    "broken": 5
+   },
+   "game": 22.704,
+   "real": 7.765,
+   "did": {
+    "steps": 688,
+    "jumps": 1,
+    "metres": 31
+   },
+   "said": []
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 116,
+    "seconds": 4.7,
+    "health": 235
+   },
+   "game": 32.901,
+   "real": 20.13679999999993,
+   "did": {
+    "steps": 997,
+    "swings": 5,
+    "casts": 2,
+    "roars": 1,
+    "jumps": 8,
+    "metres": 311
+   },
+   "said": [
+    "26s walking to the watchtower's floor (-9, 12) took over 12 s | {\"at\":[-9,58.7,10.3],\"health\":\"235/235\",\"alive\":true,\"level\""
+   ],
+   "first": "walking to the end of the board (-13, 12) took over 15 s | {\"at\":[-23.7,90.8,18.6],\"health\":\"235/235\",\"alive\":true,\"level\":4,\"coins\":69,\"day\":true,\"night\":0,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 2,
+    "lit": 2,
+    "blows": 1,
+    "grown": 1,
+    "greats": 0,
+    "burst": 1,
+    "felled": 2
+   },
+   "game": 1324.872,
+   "real": 29.6315,
+   "did": {
+    "steps": 3784,
+    "casts": 2,
+    "jumps": 8,
+    "falls": 1,
+    "metres": 179
+   },
+   "said": [
+    "1348s put away for 20 minutes in a fight, and all stood as it was left",
+    "1365s fell: {\"at\":[-1.5,52.9,-2],\"health\":\"0/235\",\"alive\":false,\"level\":4,\"coins\":80,\"day\":false,\"night\":1,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[\"zombie 0.5 m\",\"zombie 3.1 m\"],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
