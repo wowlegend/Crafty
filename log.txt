@@ -1,0 +1,14 @@
+ok   title (24 s played in 10 s) {} {"steps":737}
+       29s the opening film was not ready in time
+ok   first fight (31 s played in 35 s) {"weapon":"Wood Axe","dug":0} {"steps":950,"swings":21,"casts":8,"dodges":5,"roars":1,"jumps":1,"metres":150}
+ok   first errand (66 s played in 3 s) {"level":3,"coins":64,"at":"12","left":16} {"steps":184,"metres":43}
+       132s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Wood Axe"} {"steps":200,"metres":32}
+ok   works (22 s played in 10 s) {"tree":"oak","chops":4,"wood":3,"dug":11,"built":5,"broken":5} {"steps":663,"metres":29}
+ok   watchtower (26 s played in 13 s) {"metres":127,"seconds":5,"health":215} {"steps":788,"jumps":7,"metres":234}
+       211s walking to the watchtower's floor (-9, 12) took over 12 s | {"at":[-10.7,53.1,12.8],"health":"215/215","alive":true,"lev
+  ... powers, 45 s: 7983 steps, {"at":[-15.9,53,0.6],"health":"131/215","alive":true,"level":3,"coins":67,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1.2 m","zombie 1.7 m","zombie 2.6 m","zombie 17 m"],"panel":[]}
+ok   powers (1305 s played in 49 s) {"casts":3,"lit":2,"blows":1,"grown":2,"greats":1,"burst":1,"felled":1} {"steps":3168,"casts":3,"jumps":22,"metres":173}
+       1519s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys, dice 1): 7 of 7 legs, 25 min of play in 2.1 min
