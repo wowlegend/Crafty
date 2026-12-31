@@ -8,9 +8,3 @@
 /home.json
   Access-Control-Allow-Origin: *
   Cache-Control: no-store
-# Cloudflare packs what it sends by its type, and knows none for a model or a sheet of numbers: since the game moved here a first visit fetched 2 MB more than before.
-# These it packs under a type that it knows. The game reads them by their name.
-/assets/*.glb
-  Content-Type: application/wasm
-/assets/*.bin
-  Content-Type: application/wasm

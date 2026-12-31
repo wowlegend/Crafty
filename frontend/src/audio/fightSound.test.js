@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import manifest from './fightManifest.json';
+import first from './fightManifest.json';
+import later from './fightManifestLater.json';
 import { materialOf, sizeOf } from './bodies.ts';
 import { createHearFight, loadGrains } from './fightAudio.ts';
 import { createFightMixer } from './fightMixer.ts';
 import { contactSound, HOLD_MS, swingSound } from './fightSound.ts';
 
-const BANK = readFileSync(new URL('./fight.bin', import.meta.url));
+const VOICES = { ...first.voices, ...later.voices };
 
 /** A context that keeps what was started and what each gain was told, on a clock the test turns. */
 function bench() {
@@ -26,22 +27,26 @@ function bench() {
       return s;
     },
   };
-  const grains = Object.fromEntries(Object.entries(manifest.voices).map(([grain, takes]) => [grain, { takes: takes.map((_, take) => ({ grain, take })) }]));
+  const grains = Object.fromEntries(Object.entries(VOICES).map(([grain, takes]) => [grain, { takes: takes.map((_, take) => ({ grain, take })) }]));
   const music = param(1), world = param(1);
   const mixer = createFightMixer({ ctx, out: node(), music, world, grains }, { ear: () => [0, 0, 0] });
   return { ctx, mixer, started, gains, rooms, music, world, hear: createHearFight(mixer, ctx) };
 }
 
 describe('the sound of a fight', () => {
-  it('has the bank its manifest describes: every take is an Ogg file and they fill it', () => {
-    let end = 0;
-    for (const [at, length] of Object.values(manifest.voices).flat()) {
-      expect(at).toBe(end);
-      expect(BANK.toString('latin1', at, at + 4)).toBe('OggS');
-      end = at + length;
+  it('has the two files their manifests describe: every take is an Ogg file and they fill them, and no grain is in both', () => {
+    for (const [name, { voices }] of [['fight', first], ['fightLater', later]]) {
+      const bank = readFileSync(new URL(`./${name}.bin`, import.meta.url));
+      let end = 0;
+      for (const [at, length] of Object.values(voices).flat()) {
+        expect(at).toBe(end);
+        expect(bank.toString('latin1', at, at + 4)).toBe('OggS');
+        end = at + length;
+      }
+      expect(end).toBe(bank.length);
     }
-    expect(end).toBe(BANK.length);
-    expect(BANK.length).toBeLessThan(1_300_000); // fetched after the first gesture, beside the other bank
+    expect(Object.keys(first.voices).filter((name) => name in later.voices)).toEqual([]);
+    expect(first.bytes, 'before a first blow a megabyte loses players').toBeLessThan(850_000);
   });
 
   it('gives a harder blow more low end, a lower pitch and a deeper dip, on every material', () => {

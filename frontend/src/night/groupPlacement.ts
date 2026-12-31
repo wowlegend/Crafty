@@ -16,6 +16,7 @@ import type { GameState, GroupOptions } from '../store/gameState.ts';
 import { pickEncounter, scaledStats, type Group, type GroupMember } from './encounters.ts';
 import type { SpawnSource } from '../systems/spawnMob.ts';
 import { siegeParams } from '../game/dayNight.ts';
+import { nightsSurvived } from '../game/bloodMoon.ts';
 import { zoneTier } from '../world/zoneTier.ts';
 import { litLights, isWarded } from '../game/lights.ts';
 
@@ -54,7 +55,7 @@ export function makeGroupPlacer({ getState, spawn, mobs, rng, dice = () => 1, li
     const s = getState();
     const tier = zoneTier(x, z);
     return pickEncounter({
-      context: s.isDay ? 'day' : 'night', zoneTier: tier, rng, passiveOnly: warded,
+      context: s.isDay ? 'day' : 'night', zoneTier: tier, rng, passiveOnly: warded, first: nightsSurvived(s) < 1,
       hostileBias: s.isDay ? 0 : siegeParams(s.nightCount, tier).hostileChance, elitesAlive: elitesAlive(),
     });
   };

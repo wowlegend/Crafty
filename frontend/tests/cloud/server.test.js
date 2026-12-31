@@ -296,13 +296,6 @@ const calls = async (key, name = 'look') => JSON.parse((await (await s.ask('/api
 const own = async (body, address) => (await s.ask('/api/agent?own', { method: 'POST', body: JSON.stringify(body) }, address)).json();
 const card = { name: [1, 1], colour: 1 };
 
-it('a home that made its keys for today and goes on asking uses up nobody\'s day', async () => {
-  for (let i = 0; i < 6; i++) await own({ make: true, card }, '203.0.113.5');
-  const was = s.used().usd.agents;
-  for (let i = 0; i < 300; i++) { expect((await own({ make: true, card }, '203.0.113.5')).error).toMatch(/busy|slow/); await vi.advanceTimersByTimeAsync(3000); }
-  expect(s.used().usd.agents).toBe(was);
-});
-
 it('anybody makes a key without a kept hero, one home has one agent in a world and two in all, and who holds the key ends it', async () => {
   s.env.HEROES_KEPT = 'no';
   const mine = []; for (let i = 0; i < 5; i++) mine.push((await own({ make: true, card }, '203.0.113.5')).key);

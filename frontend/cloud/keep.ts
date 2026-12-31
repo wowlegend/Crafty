@@ -76,13 +76,10 @@ async function newAgent(env: Env, payer: string, asked: Record<string, unknown>,
   const sign = seal(env), slip = (name: string) => env.SLIPS.get(env.SLIPS.idFromName(name)), day = new Date().toISOString().slice(0, 10);
   if (!await slip(`agents ${await sign(`${day} ${payer}`)}`).count(AGENTS_AN_ADDRESS, DAY_MS) || !await slip(`agents ${day}`).count(NEW_A_DAY, DAY_MS)) return null;
   const front = `crafty_${draw(24)}`, key = `${front}${endOf(await sign(`agent ${front}`))}`, name = `agent ${await sign(key)}`, c = asked.card as { name?: unknown; colour?: unknown } | undefined;
-  const card = { name: Array.isArray(c?.name) ? c.name.slice(0, 2).map((n: unknown) => (typeof n === 'number' ? n : 0)) : [0, 0], colour: typeof c?.colour === 'number' ? c.colour : 0 }; // the world knows which there are
+  const card = { name: Array.isArray(c?.name) ? c.name.slice(0, 2).map(Number) : [0, 0], colour: Number(c?.colour) || 0 }; // the world knows which there are
   await slip(name).put(JSON.stringify({ hero: (await sign(`body ${key}`)).slice(0, 32), card, home: `~${(await sign(`owner ${payer}`)).slice(0, 16)}`, ...pass } satisfies Pass), ms);
   return { key, name };
 }
-
-/** Homes that were told they made their keys for today, by this server: to say it again costs nothing. */
-let busy = new Set<string>(), busyOn = 0;
 
 /** What the page asks of an agent's key that no kept hero owns: to make one, or, with the key itself, to end it. Whoever holds the key is its owner. */
 export async function agentKey(request: Request, env: Env, limit: (who: string, cost: number) => boolean, caller: string): Promise<Response> {
@@ -93,18 +90,9 @@ export async function agentKey(request: Request, env: Env, limit: (who: string, 
   try { asked = JSON.parse(raw ?? '') as Record<string, unknown>; } catch { /* said below */ }
   if (!asked || (asked.make !== true && !isText(asked.stop, 60))) return reply({ error: 'shape' }, 400);
   const { payer } = await houseOf(env, caller);
-  if (asked.make === true) {
-    const day = Math.floor(Date.now() / DAY_MS);
-    if (day !== busyOn || busy.size > 20_000) { busy = new Set(); busyOn = day; }
-    if (busy.has(payer)) return reply({ error: 'busy' }, 429);
-    // The questions first, and the rows once a key is made: a refusal writes none.
-    if (!await pay(env, 'agents', 5 * PRICE.asks, payer)) return reply({ error: 'spent' }, 429);
-    const made = await newAgent(env, payer, asked, { lasts: Date.now() + UNUSED_MS }, UNUSED_MS);
-    if (!made) { busy.add(payer); return reply({ error: 'busy' }, 429); }
-    await pay(env, 'agents', ROWS.agent * PRICE.rows, payer);
-    return reply({ key: made.key });
-  }
-  await pay(env, 'agents', ROWS.agent * PRICE.rows + 5 * PRICE.asks, payer);
+  const paid = await pay(env, 'agents', ROWS.agent * PRICE.rows + 5 * PRICE.asks, payer);
+  if (!paid && asked.make === true) return reply({ error: 'spent' }, 429);
+  if (asked.make === true) { const made = await newAgent(env, payer, asked, { lasts: Date.now() + UNUSED_MS }, UNUSED_MS); return made ? reply({ key: made.key }) : reply({ error: 'busy' }, 429); }
   const name = await passName(env, String(asked.stop));
   if (name) await endAgent(env, name);
   return reply({ agent: false });

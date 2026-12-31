@@ -261,7 +261,7 @@ describe('the soundtrack obeys the music slider and Mute All on an iPhone, whose
     expect(ahead()).toEqual([]);
     act(() => useGameStore.getState().setMusicVolume(0.5));
     await advance(4000);
-    expect(ahead()).toEqual(['day.mp3', 'night.ogg', 'fight.ogg']);
+    expect(ahead(), 'a newcomer\'s morning: the night\'s comes most of a minute before the night').toEqual(['day.mp3', 'fight.ogg']);
   });
 });
 
@@ -285,7 +285,7 @@ describe('the recorded sounds', () => {
     await vi.dynamicImportSettled(); // the cases before asked for their banks too, and are answered before this one listens
     ios = installIosDocument({ device: 'iphone' });
     const asked = vi.fn(async () => (asked.mock.calls.length < 3 ? { ok: false } : { ok: true, arrayBuffer: async () => new ArrayBuffer(manifest.bytes) }));
-    vi.stubGlobal('fetch', (url) => (String(url).includes('bank') ? asked() : Promise.resolve({ ok: false }))); // the fight's own sounds are another file
+    vi.stubGlobal('fetch', (url) => (/bank(?!Later)/.test(String(url)) ? asked() : Promise.resolve({ ok: false }))); // the fight's own sounds, and those of later days, are other files
     render(createElement(SoundProvider, null, createElement(Probe)));
     ios.ctx.decodeAudioData = async () => ios.ctx.createBuffer(1, 1, 44100);
     ios.gesture(() => api.resumeAudio());
