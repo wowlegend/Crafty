@@ -1,12 +1,21 @@
 {
  "good": "52b6a737c371353e2129d0ba08e91b5f1319c2a1",
- "head": "52b6a737c371353e2129d0ba08e91b5f1319c2a1",
- "against": "f072c0a1deaac548ffc5898e14bebe557770a451",
- "when": "2026-12-31T23:07:45.505Z",
- "text": "no scene is slower",
- "held": 0,
+ "head": "568e691e309d62383a72ec8ba93d34ff7c9feec9",
+ "against": "52b6a737c371353e2129d0ba08e91b5f1319c2a1",
+ "when": "2026-12-31T23:26:31.999Z",
+ "text": "a little slower, not enough to be sure: storm on high 47.5 to 54 ms a frame (+16%)",
+ "held": 1,
  "slow": [],
- "crept": [],
+ "crept": [
+  {
+   "tier": "high",
+   "scene": "storm",
+   "metric": "frame",
+   "was": 47.5,
+   "now": 54,
+   "ratio": 1.16
+  }
+ ],
  "missing": [],
  "host": {
   "cpu": "Apple M1 (Virtual)",
@@ -22,43 +31,43 @@
     "slices": [
      {
       "side": "was",
-      "main": 192.6,
-      "frame": 200.5
+      "main": 164,
+      "frame": 166.5
      },
      {
       "side": "now",
-      "main": 253.5,
-      "frame": 291.6
+      "main": 206.2,
+      "frame": 228.8
      },
      {
       "side": "now",
-      "main": 56.5,
-      "frame": 95.7
+      "main": 343.3,
+      "frame": 582.7
      },
      {
       "side": "was",
-      "main": 235.5,
-      "frame": 291.6
+      "main": 207.8,
+      "frame": 252.8
      },
      {
       "side": "was",
-      "main": 225.1,
-      "frame": 286.4
+      "main": 74,
+      "frame": 119.9
      },
      {
       "side": "now",
-      "main": 293.1,
-      "frame": 434
+      "main": 115.2,
+      "frame": 139.2
      },
      {
       "side": "now",
-      "main": 107.2,
-      "frame": 218.2
+      "main": 50.6,
+      "frame": 84.2
      },
      {
       "side": "was",
-      "main": 137.9,
-      "frame": 127.9
+      "main": 693.5,
+      "frame": 805.7
      }
     ],
     "made": {
@@ -71,46 +80,46 @@
     },
     "was": {
      "frame": [
-      264.6,
-      1107.4
+      196,
+      793.9
      ],
      "main": [
-      215.3,
-      777.4
+      161.6,
+      687.2
      ],
-     "stops": 39,
-     "worstStop": 1226,
+     "stops": 38,
+     "worstStop": 1301,
      "at60": {
-      "frames": 8.8,
-      "main": 996,
-      "card": 313
+      "frames": 6.3,
+      "main": 994,
+      "card": 242
      },
      "asks": {
-      "draws": 369.4,
-      "passes": 49.4,
+      "draws": 442.3,
+      "passes": 48.9,
       "uploads": 0,
       "kb": 0
      }
     },
     "now": {
      "frame": [
-      164.6,
-      636.6
+      139.2,
+      826.1
      ],
      "main": [
-      100.9,
-      564.5
+      115.2,
+      567.2
      ],
-     "stops": 37,
-     "worstStop": 3422,
+     "stops": 36,
+     "worstStop": 865,
      "at60": {
-      "frames": 6.6,
-      "main": 995,
-      "card": 470
+      "frames": 5,
+      "main": 984,
+      "card": 322
      },
      "asks": {
-      "draws": 382.9,
-      "passes": 53.3,
+      "draws": 384.6,
+      "passes": 49.8,
       "uploads": 0,
       "kb": 0
      }
@@ -120,43 +129,43 @@
     "slices": [
      {
       "side": "was",
-      "main": 102.1,
-      "frame": 119.2
+      "main": 121.7,
+      "frame": 167.9
      },
      {
       "side": "now",
-      "main": 114.6,
-      "frame": 171
+      "main": 179,
+      "frame": 207.9
      },
      {
       "side": "now",
-      "main": 126.2,
-      "frame": 183.2
+      "main": 173,
+      "frame": 202.8
      },
      {
       "side": "was",
-      "main": 127.4,
-      "frame": 189.7
+      "main": 165.1,
+      "frame": 289.5
      },
      {
       "side": "was",
-      "main": 86.4,
-      "frame": 109.6
+      "main": 54.4,
+      "frame": 89.4
      },
      {
       "side": "now",
-      "main": 80.4,
-      "frame": 128.1
+      "main": 79,
+      "frame": 120.4
      },
      {
       "side": "now",
-      "main": 86.6,
-      "frame": 131.5
+      "main": 42.5,
+      "frame": 63.8
      },
      {
       "side": "was",
-      "main": 67.8,
-      "frame": 94
+      "main": 82.9,
+      "frame": 105.6
      }
     ],
     "made": {
@@ -165,94 +174,94 @@
     },
     "was": {
      "frame": [
-      120.4,
-      553.6
+      131.5,
+      416.3
      ],
      "main": [
-      86.5,
-      510.5
+      96.8,
+      314.4
      ],
-     "stops": 44,
-     "worstStop": 973,
+     "stops": 51,
+     "worstStop": 812,
      "at60": {
-      "frames": 16.3,
-      "main": 988,
-      "card": 484
+      "frames": 10.5,
+      "main": 993,
+      "card": 427
      },
      "asks": {
-      "draws": 319.8,
-      "passes": 54.1,
+      "draws": 325.2,
+      "passes": 48.7,
       "uploads": 0,
       "kb": 0
      },
-     "cardMsPerMpx": 54.65
+     "cardMsPerMpx": -46.74
     },
     "now": {
      "frame": [
-      138.6,
-      307
+      100.2,
+      496.8
      ],
      "main": [
-      97.7,
-      256.4
+      78.4,
+      327.5
      ],
-     "stops": 48,
-     "worstStop": 435,
+     "stops": 43,
+     "worstStop": 619,
      "at60": {
-      "frames": 11.1,
-      "main": 992,
-      "card": 600
+      "frames": 8.3,
+      "main": 1008,
+      "card": 688
      },
      "asks": {
-      "draws": 296.4,
-      "passes": 48.5,
+      "draws": 423.6,
+      "passes": 53.5,
       "uploads": 0,
       "kb": 0
      },
-     "cardMsPerMpx": 5.62
+     "cardMsPerMpx": 0.28
     }
    },
    "storm": {
     "slices": [
      {
       "side": "was",
-      "main": 41.2,
-      "frame": 60
+      "main": 36.9,
+      "frame": 45.4
      },
      {
       "side": "now",
-      "main": 41.4,
-      "frame": 43.4
+      "main": 46.2,
+      "frame": 53.9
      },
      {
       "side": "now",
-      "main": 39.8,
-      "frame": 48
+      "main": 29.5,
+      "frame": 40.8
      },
      {
       "side": "was",
-      "main": 38.4,
-      "frame": 44.2
+      "main": 31.9,
+      "frame": 36
      },
      {
       "side": "was",
-      "main": 35.2,
-      "frame": 46.8
+      "main": 39.1,
+      "frame": 49.6
      },
      {
       "side": "now",
-      "main": 34.9,
-      "frame": 47.9
+      "main": 45.1,
+      "frame": 70.6
      },
      {
       "side": "now",
-      "main": 37,
-      "frame": 54.8
+      "main": 41,
+      "frame": 54.1
      },
      {
       "side": "was",
-      "main": 38.4,
-      "frame": 45.8
+      "main": 40.1,
+      "frame": 50.7
      }
     ],
     "made": {
@@ -265,46 +274,46 @@
     },
     "was": {
      "frame": [
-      48.1,
-      139.7
+      44.4,
+      112
      ],
      "main": [
-      38.4,
-      95.3
+      37.2,
+      86.2
      ],
-     "stops": 22,
-     "worstStop": 392,
+     "stops": 19,
+     "worstStop": 184,
      "at60": {
-      "frames": 17.1,
-      "main": 986,
-      "card": 450
+      "frames": 15,
+      "main": 991,
+      "card": 727
      },
      "asks": {
-      "draws": 325.1,
-      "passes": 48.5,
+      "draws": 420.7,
+      "passes": 40.2,
       "uploads": 0,
       "kb": 0
      }
     },
     "now": {
      "frame": [
-      48.6,
-      143.5
+      51.4,
+      134.5
      ],
      "main": [
-      37.6,
-      106
+      37.1,
+      105.8
      ],
-     "stops": 24,
-     "worstStop": 267,
+     "stops": 28,
+     "worstStop": 553,
      "at60": {
-      "frames": 12.5,
-      "main": 1002,
-      "card": 571
+      "frames": 5,
+      "main": 983,
+      "card": 418
      },
      "asks": {
-      "draws": 418,
-      "passes": 48.7,
+      "draws": 389.7,
+      "passes": 49.8,
       "uploads": 0,
       "kb": 0
      }
@@ -314,43 +323,43 @@
     "slices": [
      {
       "side": "was",
-      "main": 34.4,
-      "frame": 41.7
+      "main": 24.9,
+      "frame": 29.4
      },
      {
       "side": "now",
-      "main": 43.8,
-      "frame": 48.2
+      "main": 27.3,
+      "frame": 31.9
      },
      {
       "side": "now",
-      "main": 48.8,
-      "frame": 61.1
+      "main": 29.2,
+      "frame": 32.4
      },
      {
       "side": "was",
-      "main": 31.1,
-      "frame": 35.4
+      "main": 31.3,
+      "frame": 36
      },
      {
       "side": "was",
-      "main": 26.5,
-      "frame": 29.7
+      "main": 28.2,
+      "frame": 34
      },
      {
       "side": "now",
-      "main": 38.6,
-      "frame": 40.9
+      "main": 38.9,
+      "frame": 46.4
      },
      {
       "side": "now",
-      "main": 29.4,
-      "frame": 36.9
+      "main": 37.5,
+      "frame": 46.2
      },
      {
       "side": "was",
-      "main": 41.2,
-      "frame": 49.8
+      "main": 42,
+      "frame": 53.9
      }
     ],
     "made": {
@@ -363,46 +372,46 @@
     },
     "was": {
      "frame": [
-      36.7,
-      102
+      32.7,
+      96.8
      ],
      "main": [
-      30.5,
-      86.7
+      28.8,
+      72.1
      ],
-     "stops": 20,
-     "worstStop": 1008,
+     "stops": 11,
+     "worstStop": 429,
      "at60": {
-      "frames": 30.5,
-      "main": 994,
-      "card": 543
+      "frames": 11.7,
+      "main": 1001,
+      "card": 815
      },
      "asks": {
-      "draws": 421,
-      "passes": 49.3,
+      "draws": 493.6,
+      "passes": 49.6,
       "uploads": 0,
       "kb": 0
      }
     },
     "now": {
      "frame": [
-      42.3,
-      152.6
+      35.8,
+      89.5
      ],
      "main": [
-      37.8,
-      104.6
+      31.7,
+      59.9
      ],
-     "stops": 20,
-     "worstStop": 373,
+     "stops": 9,
+     "worstStop": 206,
      "at60": {
-      "frames": 14.8,
-      "main": 997,
-      "card": 426
+      "frames": 9.8,
+      "main": 990,
+      "card": 1056
      },
      "asks": {
-      "draws": 430.2,
-      "passes": 49.4,
+      "draws": 520.2,
+      "passes": 50.6,
       "uploads": 0,
       "kb": 0
      }
@@ -412,43 +421,629 @@
     "slices": [
      {
       "side": "was",
-      "main": 32.9,
-      "frame": 41.8
+      "main": 47.6,
+      "frame": 50.7
+     },
+     {
+      "side": "now",
+      "main": 54.3,
+      "frame": 53.1
      },
      {
       "side": "now",
       "main": 28.5,
-      "frame": 34.8
-     },
-     {
-      "side": "now",
-      "main": 20.5,
-      "frame": 23.1
+      "frame": 34.7
      },
      {
       "side": "was",
-      "main": 30,
-      "frame": 32.7
+      "main": 32.8,
+      "frame": 41.6
      },
      {
       "side": "was",
-      "main": 19.1,
-      "frame": 22.1
+      "main": 30.6,
+      "frame": 35
      },
      {
       "side": "now",
-      "main": 30.8,
-      "frame": 45.1
+      "main": 56.2,
+      "frame": 63.2
      },
      {
       "side": "now",
-      "main": 22.8,
-      "frame": 24.7
+      "main": 47,
+      "frame": 72.9
      },
      {
       "side": "was",
-      "main": 60,
-      "frame": 78.6
+      "main": 160.7,
+      "frame": 228.4
+     }
+    ],
+    "made": {
+     "was": {
+      "spawned": 12
+     },
+     "now": {
+      "spawned": 12
+     }
+    },
+    "was": {
+     "frame": [
+      41.9,
+      228.4
+     ],
+     "main": [
+      35.6,
+      160.7
+     ],
+     "stops": 23,
+     "worstStop": 490,
+     "at60": {
+      "frames": 22,
+      "main": 986,
+      "card": 882
+     },
+     "asks": {
+      "draws": 319.4,
+      "passes": 48.1,
+      "uploads": 0,
+      "kb": 0
+     }
+    },
+    "now": {
+     "frame": [
+      46.9,
+      174
+     ],
+     "main": [
+      41.5,
+      121
+     ],
+     "stops": 24,
+     "worstStop": 339,
+     "at60": {
+      "frames": 9.9,
+      "main": 986,
+      "card": 1015
+     },
+     "asks": {
+      "draws": 338,
+      "passes": 49.6,
+      "uploads": 0,
+      "kb": 0
+     }
+    }
+   },
+   "road": {
+    "slices": [
+     {
+      "side": "was",
+      "main": 25.1,
+      "frame": 29.5
+     },
+     {
+      "side": "now",
+      "main": 23.6,
+      "frame": 28
+     },
+     {
+      "side": "now",
+      "main": 18.8,
+      "frame": 21.5
+     },
+     {
+      "side": "was",
+      "main": 21.5,
+      "frame": 23.3
+     },
+     {
+      "side": "was",
+      "main": 21.3,
+      "frame": 23
+     },
+     {
+      "side": "now",
+      "main": 21.6,
+      "frame": 24.3
+     },
+     {
+      "side": "now",
+      "main": 18.1,
+      "frame": 20.7
+     },
+     {
+      "side": "was",
+      "main": 23.2,
+      "frame": 26.7
+     }
+    ],
+    "made": {
+     "was": {
+      "spawned": 10
+     },
+     "now": {
+      "spawned": 10
+     }
+    },
+    "was": {
+     "frame": [
+      25.4,
+      67.2
+     ],
+     "main": [
+      23.1,
+      45.5
+     ],
+     "stops": 4,
+     "worstStop": 172,
+     "at60": {
+      "frames": 35.8,
+      "main": 993,
+      "card": 986
+     },
+     "asks": {
+      "draws": 332.7,
+      "passes": 48.2,
+      "uploads": 0,
+      "kb": 0
+     }
+    },
+    "now": {
+     "frame": [
+      22.4,
+      53.3
+     ],
+     "main": [
+      20.4,
+      41.6
+     ],
+     "stops": 1,
+     "worstStop": 95,
+     "at60": {
+      "frames": 20.2,
+      "main": 1044,
+      "card": 712
+     },
+     "asks": {
+      "draws": 343,
+      "passes": 49.4,
+      "uploads": 0,
+      "kb": 0
+     }
+    }
+   }
+  },
+  "med": {
+   "village": {
+    "slices": [
+     {
+      "side": "was",
+      "main": 159.1,
+      "frame": 208.2
+     },
+     {
+      "side": "now",
+      "main": 98.8,
+      "frame": 137
+     },
+     {
+      "side": "now",
+      "main": 160.1,
+      "frame": 250
+     },
+     {
+      "side": "was",
+      "main": 168.3,
+      "frame": 252.3
+     },
+     {
+      "side": "was",
+      "main": 37.2,
+      "frame": 57.4
+     },
+     {
+      "side": "now",
+      "main": 78.2,
+      "frame": 104.1
+     },
+     {
+      "side": "now",
+      "main": 80.9,
+      "frame": 111.3
+     },
+     {
+      "side": "was",
+      "main": 68.2,
+      "frame": 81.8
+     }
+    ],
+    "made": {
+     "was": {
+      "people": 4
+     },
+     "now": {
+      "people": 4
+     }
+    },
+    "was": {
+     "frame": [
+      84.8,
+      378
+     ],
+     "main": [
+      63.7,
+      350.2
+     ],
+     "stops": 41,
+     "worstStop": 1362,
+     "at60": {
+      "frames": 6.8,
+      "main": 993,
+      "card": 265
+     },
+     "asks": {
+      "draws": 342.8,
+      "passes": 19.5,
+      "uploads": 0,
+      "kb": 0
+     }
+    },
+    "now": {
+     "frame": [
+      132.7,
+      395.1
+     ],
+     "main": [
+      93.1,
+      292.6
+     ],
+     "stops": 41,
+     "worstStop": 493,
+     "at60": {
+      "frames": 8.1,
+      "main": 999,
+      "card": 417
+     },
+     "asks": {
+      "draws": 339.6,
+      "passes": 20.5,
+      "uploads": 0,
+      "kb": 0
+     }
+    }
+   },
+   "walk": {
+    "slices": [
+     {
+      "side": "was",
+      "main": 98.8,
+      "frame": 144
+     },
+     {
+      "side": "now",
+      "main": 195,
+      "frame": 220.3
+     },
+     {
+      "side": "now",
+      "main": 144.7,
+      "frame": 193.4
+     },
+     {
+      "side": "was",
+      "main": 157.4,
+      "frame": 343.6
+     },
+     {
+      "side": "was",
+      "main": 90.3,
+      "frame": 112.5
+     },
+     {
+      "side": "now",
+      "main": 102,
+      "frame": 154.3
+     },
+     {
+      "side": "now",
+      "main": 47.8,
+      "frame": 67.7
+     },
+     {
+      "side": "was",
+      "main": 48.3,
+      "frame": 64.3
+     }
+    ],
+    "made": {
+     "was": {},
+     "now": {}
+    },
+    "was": {
+     "frame": [
+      102,
+      498.8
+     ],
+     "main": [
+      84.8,
+      364.6
+     ],
+     "stops": 45,
+     "worstStop": 1237,
+     "at60": {
+      "frames": 34.6,
+      "main": 986,
+      "card": 560
+     },
+     "asks": {
+      "draws": 223.2,
+      "passes": 19,
+      "uploads": 0,
+      "kb": 0
+     }
+    },
+    "now": {
+     "frame": [
+      154.3,
+      414.8
+     ],
+     "main": [
+      102,
+      395.5
+     ],
+     "stops": 44,
+     "worstStop": 560,
+     "at60": {
+      "frames": 18.2,
+      "main": 985,
+      "card": 418
+     },
+     "asks": {
+      "draws": 269.3,
+      "passes": 25.7,
+      "uploads": 0,
+      "kb": 0
+     }
+    }
+   },
+   "storm": {
+    "slices": [
+     {
+      "side": "was",
+      "main": 22.2,
+      "frame": 25
+     },
+     {
+      "side": "now",
+      "main": 48.1,
+      "frame": 64.4
+     },
+     {
+      "side": "now",
+      "main": 20.7,
+      "frame": 25.5
+     },
+     {
+      "side": "was",
+      "main": 21.3,
+      "frame": 29.2
+     },
+     {
+      "side": "was",
+      "main": 21.4,
+      "frame": 25.7
+     },
+     {
+      "side": "now",
+      "main": 31.5,
+      "frame": 40
+     },
+     {
+      "side": "now",
+      "main": 26.5,
+      "frame": 33.5
+     },
+     {
+      "side": "was",
+      "main": 41.7,
+      "frame": 60.9
+     }
+    ],
+    "made": {
+     "was": {
+      "spawned": 10
+     },
+     "now": {
+      "spawned": 10
+     }
+    },
+    "was": {
+     "frame": [
+      29.3,
+      103.9
+     ],
+     "main": [
+      23.2,
+      72.6
+     ],
+     "stops": 13,
+     "worstStop": 201,
+     "at60": {
+      "frames": 21.2,
+      "main": 977,
+      "card": 463
+     },
+     "asks": {
+      "draws": 250.9,
+      "passes": 19.2,
+      "uploads": 0,
+      "kb": 0
+     }
+    },
+    "now": {
+     "frame": [
+      32.7,
+      120.3
+     ],
+     "main": [
+      27,
+      73.3
+     ],
+     "stops": 11,
+     "worstStop": 238,
+     "at60": {
+      "frames": 24.3,
+      "main": 1019,
+      "card": 542
+     },
+     "asks": {
+      "draws": 224.7,
+      "passes": 19.1,
+      "uploads": 0,
+      "kb": 0
+     }
+    }
+   },
+   "night": {
+    "slices": [
+     {
+      "side": "was",
+      "main": 17.4,
+      "frame": 20.2
+     },
+     {
+      "side": "now",
+      "main": 18.3,
+      "frame": 21.6
+     },
+     {
+      "side": "now",
+      "main": 20,
+      "frame": 22.6
+     },
+     {
+      "side": "was",
+      "main": 22,
+      "frame": 25.5
+     },
+     {
+      "side": "was",
+      "main": 24.3,
+      "frame": 27.9
+     },
+     {
+      "side": "now",
+      "main": 25.2,
+      "frame": 27.9
+     },
+     {
+      "side": "now",
+      "main": 24.1,
+      "frame": 27.4
+     },
+     {
+      "side": "was",
+      "main": 29.4,
+      "frame": 32
+     }
+    ],
+    "made": {
+     "was": {
+      "spawned": 20
+     },
+     "now": {
+      "spawned": 20
+     }
+    },
+    "was": {
+     "frame": [
+      24.9,
+      67.5
+     ],
+     "main": [
+      21.7,
+      50.6
+     ],
+     "stops": 5,
+     "worstStop": 385,
+     "at60": {
+      "frames": 21,
+      "main": 995,
+      "card": 464
+     },
+     "asks": {
+      "draws": 369,
+      "passes": 20.2,
+      "uploads": 0,
+      "kb": 0
+     }
+    },
+    "now": {
+     "frame": [
+      25.1,
+      59.5
+     ],
+     "main": [
+      21.5,
+      40.1
+     ],
+     "stops": 1,
+     "worstStop": 86,
+     "at60": {
+      "frames": 17.2,
+      "main": 999,
+      "card": 411
+     },
+     "asks": {
+      "draws": 340,
+      "passes": 21.1,
+      "uploads": 0,
+      "kb": 0
+     }
+    }
+   },
+   "rift": {
+    "slices": [
+     {
+      "side": "was",
+      "main": 41.2,
+      "frame": 57.9
+     },
+     {
+      "side": "now",
+      "main": 31.8,
+      "frame": 39.8
+     },
+     {
+      "side": "now",
+      "main": 22.4,
+      "frame": 26.8
+     },
+     {
+      "side": "was",
+      "main": 31.3,
+      "frame": 42
+     },
+     {
+      "side": "was",
+      "main": 21,
+      "frame": 26.7
+     },
+     {
+      "side": "now",
+      "main": 25.6,
+      "frame": 31.2
+     },
+     {
+      "side": "now",
+      "main": 18.7,
+      "frame": 21
+     },
+     {
+      "side": "was",
+      "main": 102,
+      "frame": 128.3
      }
     ],
     "made": {
@@ -461,23 +1056,23 @@
     },
     "was": {
      "frame": [
-      30.4,
-      127.6
+      36.8,
+      162.4
      ],
      "main": [
-      26.1,
-      90.3
+      30.3,
+      124
      ],
-     "stops": 15,
-     "worstStop": 398,
+     "stops": 25,
+     "worstStop": 323,
      "at60": {
-      "frames": 24.9,
-      "main": 988,
-      "card": 811
+      "frames": 33,
+      "main": 991,
+      "card": 738
      },
      "asks": {
-      "draws": 303.2,
-      "passes": 48.1,
+      "draws": 237.8,
+      "passes": 18.8,
       "uploads": 0,
       "kb": 0
      }
@@ -485,22 +1080,22 @@
     "now": {
      "frame": [
       27.5,
-      123.6
+      79.1
      ],
      "main": [
-      24.5,
-      77
+      23,
+      58.7
      ],
-     "stops": 16,
-     "worstStop": 425,
+     "stops": 9,
+     "worstStop": 144,
      "at60": {
-      "frames": 23.5,
-      "main": 989,
-      "card": 1044
+      "frames": 26.1,
+      "main": 988,
+      "card": 841
      },
      "asks": {
-      "draws": 338.2,
-      "passes": 48.7,
+      "draws": 250.8,
+      "passes": 20.2,
       "uploads": 0,
       "kb": 0
      }
@@ -510,43 +1105,43 @@
     "slices": [
      {
       "side": "was",
-      "main": 29.3,
-      "frame": 34.3
+      "main": 26.6,
+      "frame": 32.6
      },
      {
       "side": "now",
-      "main": 22.4,
-      "frame": 25.9
-     },
-     {
-      "side": "now",
-      "main": 21.3,
-      "frame": 25.7
-     },
-     {
-      "side": "was",
-      "main": 25.3,
-      "frame": 27.9
-     },
-     {
-      "side": "was",
-      "main": 23,
-      "frame": 29.4
-     },
-     {
-      "side": "now",
-      "main": 26.8,
+      "main": 27.4,
       "frame": 34.7
      },
      {
       "side": "now",
-      "main": 20.7,
+      "main": 25.8,
+      "frame": 28.9
+     },
+     {
+      "side": "was",
+      "main": 20.9,
+      "frame": 26.7
+     },
+     {
+      "side": "was",
+      "main": 23.2,
+      "frame": 28.8
+     },
+     {
+      "side": "now",
+      "main": 20.9,
       "frame": 22.1
      },
      {
+      "side": "now",
+      "main": 25.3,
+      "frame": 31.4
+     },
+     {
       "side": "was",
-      "main": 27.3,
-      "frame": 33.3
+      "main": 22.2,
+      "frame": 27.1
      }
     ],
     "made": {
@@ -559,632 +1154,46 @@
     },
     "was": {
      "frame": [
-      30.3,
-      91.1
+      29.5,
+      66.1
      ],
      "main": [
-      25.9,
-      62.5
+      22.7,
+      49
      ],
-     "stops": 9,
-     "worstStop": 175,
+     "stops": 4,
+     "worstStop": 152,
      "at60": {
-      "frames": 36.4,
-      "main": 992,
-      "card": 928
+      "frames": 38.9,
+      "main": 998,
+      "card": 671
      },
      "asks": {
-      "draws": 326.8,
-      "passes": 48.1,
+      "draws": 287.7,
+      "passes": 18.9,
       "uploads": 0,
       "kb": 0
      }
     },
     "now": {
      "frame": [
-      25.7,
-      64
+      29.9,
+      68
      ],
      "main": [
-      22.4,
-      47.2
-     ],
-     "stops": 8,
-     "worstStop": 236,
-     "at60": {
-      "frames": 25.2,
-      "main": 989,
-      "card": 741
-     },
-     "asks": {
-      "draws": 344.4,
-      "passes": 48.3,
-      "uploads": 0,
-      "kb": 0
-     }
-    }
-   }
-  },
-  "med": {
-   "village": {
-    "slices": [
-     {
-      "side": "was",
-      "main": 129.3,
-      "frame": 181.7
-     },
-     {
-      "side": "now",
-      "main": 75.1,
-      "frame": 125.1
-     },
-     {
-      "side": "now",
-      "main": 105.1,
-      "frame": 129.6
-     },
-     {
-      "side": "was",
-      "main": 165.1,
-      "frame": 247.7
-     },
-     {
-      "side": "was",
-      "main": 65.5,
-      "frame": 84
-     },
-     {
-      "side": "now",
-      "main": 40.1,
-      "frame": 43.3
-     },
-     {
-      "side": "now",
-      "main": 93.4,
-      "frame": 125
-     },
-     {
-      "side": "was",
-      "main": 97.1,
-      "frame": 121
-     }
-    ],
-    "made": {
-     "was": {
-      "people": 4
-     },
-     "now": {
-      "people": 4
-     }
-    },
-    "was": {
-     "frame": [
-      118.8,
-      416.9
-     ],
-     "main": [
-      93,
-      434.4
-     ],
-     "stops": 42,
-     "worstStop": 801,
-     "at60": {
-      "frames": 9,
-      "main": 1007,
-      "card": 126
-     },
-     "asks": {
-      "draws": 336.4,
-      "passes": 19.5,
-      "uploads": 0,
-      "kb": 0
-     }
-    },
-    "now": {
-     "frame": [
-      107.1,
-      302.2
-     ],
-     "main": [
-      77,
-      255.9
-     ],
-     "stops": 45,
-     "worstStop": 531,
-     "at60": {
-      "frames": 8.5,
-      "main": 993,
-      "card": 418
-     },
-     "asks": {
-      "draws": 390.6,
-      "passes": 22.1,
-      "uploads": 0,
-      "kb": 0
-     }
-    }
-   },
-   "walk": {
-    "slices": [
-     {
-      "side": "was",
-      "main": 83.4,
-      "frame": 93.6
-     },
-     {
-      "side": "now",
-      "main": 114.3,
-      "frame": 144.7
-     },
-     {
-      "side": "now",
-      "main": 149.3,
-      "frame": 231.6
-     },
-     {
-      "side": "was",
-      "main": 59.1,
-      "frame": 92.5
-     },
-     {
-      "side": "was",
-      "main": 26.6,
-      "frame": 31
-     },
-     {
-      "side": "now",
-      "main": 17,
-      "frame": 16.5
-     },
-     {
-      "side": "now",
-      "main": 15.9,
-      "frame": 19
-     },
-     {
-      "side": "was",
-      "main": 20.1,
-      "frame": 23.8
-     }
-    ],
-    "made": {
-     "was": {},
-     "now": {}
-    },
-    "was": {
-     "frame": [
-      33.1,
-      172.6
-     ],
-     "main": [
-      26.1,
-      128.2
-     ],
-     "stops": 31,
-     "worstStop": 711,
-     "at60": {
-      "frames": 41.9,
-      "main": 982,
-      "card": 636
-     },
-     "asks": {
-      "draws": 244.6,
-      "passes": 24.3,
-      "uploads": 0,
-      "kb": 0
-     }
-    },
-    "now": {
-     "frame": [
-      21.1,
-      219.2
-     ],
-     "main": [
-      17.5,
-      149.3
-     ],
-     "stops": 26,
-     "worstStop": 380,
-     "at60": {
-      "frames": 24.6,
-      "main": 988,
-      "card": 495
-     },
-     "asks": {
-      "draws": 241.1,
-      "passes": 24.2,
-      "uploads": 0,
-      "kb": 0
-     }
-    }
-   },
-   "storm": {
-    "slices": [
-     {
-      "side": "was",
-      "main": 58.4,
-      "frame": 105
-     },
-     {
-      "side": "now",
-      "main": 56.2,
-      "frame": 71.8
-     },
-     {
-      "side": "now",
-      "main": 114.5,
-      "frame": 122.9
-     },
-     {
-      "side": "was",
-      "main": 50,
-      "frame": 66.5
-     },
-     {
-      "side": "was",
-      "main": 25.8,
-      "frame": 32
-     },
-     {
-      "side": "now",
-      "main": 35.7,
-      "frame": 45.1
-     },
-     {
-      "side": "now",
-      "main": 29.4,
-      "frame": 34.8
-     },
-     {
-      "side": "was",
-      "main": 31.7,
-      "frame": 40.4
-     }
-    ],
-    "made": {
-     "was": {
-      "spawned": 10
-     },
-     "now": {
-      "spawned": 10
-     }
-    },
-    "was": {
-     "frame": [
-      40.3,
-      149.7
-     ],
-     "main": [
-      32.4,
-      136.3
-     ],
-     "stops": 20,
-     "worstStop": 420,
-     "at60": {
-      "frames": 22.5,
-      "main": 985,
-      "card": 847
-     },
-     "asks": {
-      "draws": 371.4,
-      "passes": 19.1,
-      "uploads": 0,
-      "kb": 0
-     }
-    },
-    "now": {
-     "frame": [
-      47.7,
-      198.4
-     ],
-     "main": [
-      38.7,
-      152.7
-     ],
-     "stops": 30,
-     "worstStop": 363,
-     "at60": {
-      "frames": 6,
-      "main": 976,
-      "card": 173
-     },
-     "asks": {
-      "draws": 242.7,
-      "passes": 18.2,
-      "uploads": 0,
-      "kb": 0
-     }
-    }
-   },
-   "night": {
-    "slices": [
-     {
-      "side": "was",
-      "main": 27.8,
-      "frame": 33.5
-     },
-     {
-      "side": "now",
-      "main": 33.6,
-      "frame": 34.6
-     },
-     {
-      "side": "now",
-      "main": 22.3,
-      "frame": 24.9
-     },
-     {
-      "side": "was",
-      "main": 31.3,
-      "frame": 36.5
-     },
-     {
-      "side": "was",
-      "main": 26.1,
-      "frame": 32.3
-     },
-     {
-      "side": "now",
-      "main": 20.6,
-      "frame": 23
-     },
-     {
-      "side": "now",
-      "main": 18.1,
-      "frame": 23.5
-     },
-     {
-      "side": "was",
-      "main": 23.7,
-      "frame": 28.7
-     }
-    ],
-    "made": {
-     "was": {
-      "spawned": 20
-     },
-     "now": {
-      "spawned": 20
-     }
-    },
-    "was": {
-     "frame": [
-      32.4,
-      90.9
-     ],
-     "main": [
-      26.5,
-      72.6
-     ],
-     "stops": 13,
-     "worstStop": 257,
-     "at60": {
-      "frames": 42.9,
-      "main": 995,
-      "card": 551
-     },
-     "asks": {
-      "draws": 319.7,
-      "passes": 20,
-      "uploads": 0,
-      "kb": 0
-     }
-    },
-    "now": {
-     "frame": [
-      24.2,
-      68.8
-     ],
-     "main": [
-      21.1,
+      24.9,
       51.7
      ],
-     "stops": 5,
-     "worstStop": 163,
-     "at60": {
-      "frames": 26.9,
-      "main": 1028,
-      "card": 504
-     },
-     "asks": {
-      "draws": 307.1,
-      "passes": 19.9,
-      "uploads": 0,
-      "kb": 0
-     }
-    }
-   },
-   "rift": {
-    "slices": [
-     {
-      "side": "was",
-      "main": 22.1,
-      "frame": 27.5
-     },
-     {
-      "side": "now",
-      "main": 16.8,
-      "frame": 19.4
-     },
-     {
-      "side": "now",
-      "main": 16,
-      "frame": 17.9
-     },
-     {
-      "side": "was",
-      "main": 27.1,
-      "frame": 31.5
-     },
-     {
-      "side": "was",
-      "main": 17.4,
-      "frame": 20.8
-     },
-     {
-      "side": "now",
-      "main": 19.5,
-      "frame": 24.4
-     },
-     {
-      "side": "now",
-      "main": 15.8,
-      "frame": 17.6
-     },
-     {
-      "side": "was",
-      "main": 24.2,
-      "frame": 35
-     }
-    ],
-    "made": {
-     "was": {
-      "spawned": 9
-     },
-     "now": {
-      "spawned": 9
-     }
-    },
-    "was": {
-     "frame": [
-      25.8,
-      71.4
-     ],
-     "main": [
-      21.3,
-      47.5
-     ],
-     "stops": 5,
-     "worstStop": 283,
-     "at60": {
-      "frames": 32.7,
-      "main": 989,
-      "card": 646
-     },
-     "asks": {
-      "draws": 248.9,
-      "passes": 18.8,
-      "uploads": 0,
-      "kb": 0
-     }
-    },
-    "now": {
-     "frame": [
-      18.8,
-      59.4
-     ],
-     "main": [
-      16.2,
-      40.2
-     ],
-     "stops": 8,
-     "worstStop": 162,
-     "at60": {
-      "frames": 14.2,
-      "main": 993,
-      "card": 477
-     },
-     "asks": {
-      "draws": 282.8,
-      "passes": 19.1,
-      "uploads": 0,
-      "kb": 0
-     }
-    }
-   },
-   "road": {
-    "slices": [
-     {
-      "side": "was",
-      "main": 17.6,
-      "frame": 19.6
-     },
-     {
-      "side": "now",
-      "main": 20.5,
-      "frame": 22.5
-     },
-     {
-      "side": "now",
-      "main": 16.8,
-      "frame": 17.6
-     },
-     {
-      "side": "was",
-      "main": 24.7,
-      "frame": 30.8
-     },
-     {
-      "side": "was",
-      "main": 20.2,
-      "frame": 25.8
-     },
-     {
-      "side": "now",
-      "main": 22,
-      "frame": 24.4
-     },
-     {
-      "side": "now",
-      "main": 17.5,
-      "frame": 20.2
-     },
-     {
-      "side": "was",
-      "main": 21.6,
-      "frame": 25.4
-     }
-    ],
-    "made": {
-     "was": {
-      "spawned": 10
-     },
-     "now": {
-      "spawned": 10
-     }
-    },
-    "was": {
-     "frame": [
-      23.6,
-      59.7
-     ],
-     "main": [
-      20.2,
-      45.7
-     ],
-     "stops": 5,
-     "worstStop": 183,
-     "at60": {
-      "frames": 44.6,
-      "main": 991,
-      "card": 833
-     },
-     "asks": {
-      "draws": 282.7,
-      "passes": 18.8,
-      "uploads": 0,
-      "kb": 0
-     }
-    },
-    "now": {
-     "frame": [
-      20.7,
-      56.7
-     ],
-     "main": [
-      18.2,
-      38.9
-     ],
      "stops": 6,
-     "worstStop": 124,
+     "worstStop": 120,
      "at60": {
-      "frames": 42.7,
-      "main": 987,
-      "card": 832
+      "frames": 40.6,
+      "main": 999,
+      "card": 868
      },
      "asks": {
-      "draws": 273.6,
-      "passes": 18.6,
+      "draws": 257.5,
+      "passes": 19.8,
       "uploads": 0,
       "kb": 0
      }
