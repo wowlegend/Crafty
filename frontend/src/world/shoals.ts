@@ -19,27 +19,53 @@ const WARM = [KINDS.tang, KINDS.butterfly, KINDS.anthias, KINDS.sergeant, KINDS.
 const HOT: ReadonlySet<BiomeName> = new Set<BiomeName>(['jungle', 'savanna', 'desert', 'mesa', 'meadow']);
 /** The most fish one shoal has. */
 export const SHOAL_MOST = 91;
+/** The big ones, which go alone or a few together, on long rounds: a manta by its span, a turtle by its length. */
+const BIG = {
+  manta: { long: 3.6, tall: 1, many: 2, apart: 5, speed: 1.7, back: '#16263A', side: '#EEF4F6', bars: '#C9D6DE', barred: 0.9 },
+  turtle: { long: 1.7, tall: 1, many: 1, apart: 0, speed: 0.9, back: '#A39A48', side: '#EFE0B0', bars: '#2E3818', barred: 0.95 },
+} satisfies Record<string, ShoalKind>;
+export type BigName = keyof typeof BIG;
 
 /** `wide` how far its round goes from its middle, `rise` how far up and down, `turn` where in it they are. */
 export interface Shoal { x: number; y: number; z: number; wide: number; rise: number; turn: number; kind: ShoalKind }
 export const SQUARE_M = 26;
 export interface Bed { groundY: number; isWater: boolean; biome: BiomeName }
 
+export type Asks = [bed: (x: number, z: number) => Bed, now: (x: number, z: number) => number | null | undefined];
+/** As high as they swim, and as low over the bed. */
+const TOP = SEA_LEVEL - 0.7, CLEAR_M = 0.7;
+/** How low they may swim within `r` metres of (x, z): never, where there is land in it or something is built, for a hall on the bed of the sea is dry inside. */
+function floorOf(x: number, z: number, r: number, ...[bed, now]: Asks) {
+  let floor = 0;
+  for (let k = 0; k < 13; k++) {
+    const a = (k / 8) * Math.PI * 2, d = k === 12 ? 0 : k < 8 ? r : r / 2, px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d, { groundY, isWater } = bed(px, pz), stands = now(px, pz);
+    if (!isWater || (stands != null && stands > groundY + 1.6)) return Infinity;
+    floor = Math.max(floor, groundY);
+  }
+  return floor + CLEAR_M;
+}
+
 /** The shoal of square (i, j), or null: `bed` is the land's own shape there, `now` what stands on it today, or null where that isn't known. */
-export function shoalIn(i: number, j: number, bed: (x: number, z: number) => Bed, now: (x: number, z: number) => number | null | undefined): Shoal | null {
+export function shoalIn(i: number, j: number, ...[bed, now]: Asks): Shoal | null {
   const roll = (salt: number) => hash01(i, j, 5200 + salt);
   if (roll(0) > 0.62) return null;
   const x = (i + 0.3 + 0.4 * roll(1)) * SQUARE_M, z = (j + 0.3 + 0.4 * roll(2)) * SQUARE_M, wide = 3.5 + 3.5 * roll(3), middle = bed(x, z);
   if (!middle.isWater || middle.biome === 'swamp') return null;
-  let floor = 0;
-  for (let k = 0; k < 9; k++) {
-    const a = (k / 8) * Math.PI * 2, r = k === 8 ? 0 : wide + 1.5, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, { groundY, isWater } = bed(px, pz), stands = now(px, pz);
-    // Something is built there: a hall on the bed of the sea is dry inside.
-    if (!isWater || (stands != null && stands > groundY + 1.6)) return null;
-    floor = Math.max(floor, groundY);
-  }
-  const room = SEA_LEVEL - 0.7 - (floor + 0.7);
+  const floor = floorOf(x, z, wide + 1.5, bed, now), room = TOP - floor;
   if (room < 0.9) return null;
   const kinds = HOT.has(middle.biome) ? WARM : COOL, rise = Math.min(1.1, room * 0.22), up = Math.min(room - rise, 0.8 + rise + 3 * roll(4));
-  return { x, y: floor + 0.7 + Math.max(rise, up), z, wide, rise, turn: roll(5) * 100, kind: kinds[Math.floor(roll(6) * kinds.length)]! };
+  return { x, y: floor + Math.max(rise, up), z, wide, rise, turn: roll(5) * 100, kind: kinds[Math.floor(roll(6) * kinds.length)]! };
+}
+
+export const BIG_SQUARE_M = 58;
+/** The big one of square (i, j): a turtle over a shelf, mantas where it is deeper, both in warm water. */
+export function bigIn(i: number, j: number, ...[bed, now]: Asks): (Shoal & { name: BigName }) | null {
+  const roll = (salt: number) => hash01(i, j, 5300 + salt);
+  if (roll(0) > 0.7) return null;
+  const x = (i + 0.35 + 0.3 * roll(1)) * BIG_SQUARE_M, z = (j + 0.35 + 0.3 * roll(2)) * BIG_SQUARE_M, wide = 6 + 7 * roll(3), middle = bed(x, z);
+  if (!middle.isWater || !HOT.has(middle.biome)) return null;
+  const floor = floorOf(x, z, wide + 2, bed, now), room = TOP - 0.5 - floor;
+  if (room < 1.6) return null;
+  const name: BigName = room > 4.5 && roll(4) < 0.75 ? 'manta' : 'turtle', rise = Math.min(1.8, room * 0.25);
+  return { name, x, y: floor + rise + (room - 2 * rise) * (0.25 + 0.5 * roll(5)), z, wide, rise, turn: roll(6) * 100, kind: BIG[name] };
 }

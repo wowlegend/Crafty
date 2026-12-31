@@ -12,11 +12,11 @@ export const kelp = () => both((m, near) => {
     const a = k * 2.3, x = Math.cos(a) * 0.16, z = Math.sin(a) * 0.16, high = KELP_TALL * 0.8 * [1, 0.82, 0.66][k]!, turn = r() * TAU;
     const at = (t: number): V3 => [x + Math.sin(t * 4.2 + turn) * 0.13 * t, high * t, z + Math.cos(t * 3.4 + turn) * 0.13 * t], bend = (t: number) => high * t ** 1.4 * 0.55;
     const n = near ? 9 : 4;
-    tube(m, Array.from({ length: n + 1 }, (_, i) => at(i / n)), (t) => 0.016 * (1.2 - t * 0.6), (t) => mix3(HOLDFAST, KELP_TIP, t), { sides: 3, tint: 0.4, fx: (t) => [bend(t), 0.4, 0, 0] });
-    const blades = near ? 17 : 9;
+    tube(m, Array.from({ length: n + 1 }, (_, i) => at(i / n)), (t) => 0.0085 * (1.25 - t * 0.7), (t) => mix3(HOLDFAST, KELP_TIP, t), { sides: 3, tint: 0.4, fx: (t) => [bend(t), 0.4, 0, 0] });
+    const blades = near ? 34 : 18;
     for (let i = 0; i < blades; i++) {
-      const t = 0.1 + 0.9 * (i / (blades - 1)), q = turn + i * 2.4, tip = i === blades - 1, long = mix(0.62, 0.95, Math.sin(Math.PI * Math.min(1, t * 1.1))) * r.in(0.8, 1.15);
-      leaf(m, { at: at(t), way: unit([Math.cos(q), tip ? 1.6 : 0.75, Math.sin(q)]), side: [-Math.sin(q), 0.35, Math.cos(q)], long, wide: near ? 0.15 : 0.24, segs: near ? 4 : 2, belly: 0.35, droop: 0.42, fold: near ? 0.3 : 0,
+      const t = 0.1 + 0.9 * (i / (blades - 1)), q = turn + i * 2.4, tip = i === blades - 1, long = mix(0.38, 0.66, Math.sin(Math.PI * Math.min(1, t * 1.1))) * r.in(0.75, 1.2);
+      leaf(m, { at: at(t), way: unit([Math.cos(q), tip ? 1.6 : 0.75, Math.sin(q)]), side: [-Math.sin(q), 0.35, Math.cos(q)], long, wide: near ? 0.088 : 0.17, segs: near ? 5 : 2, belly: 0.3, droop: 0.5, fold: 0,
         from: mul(KELP, 0.8), to: KELP_TIP, tint: 0.5, sap: 0.95, bend: bend(t), bendTo: bend(t) + long * 0.75 });
     }
   }
