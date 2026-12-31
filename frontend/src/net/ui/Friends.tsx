@@ -473,7 +473,7 @@ function Friend({ f }: { f: Known }) {
   const gltf = useHero(who);
   const hero = useMemo(() => (gltf ? makeHero(gltf, colour) : null), [gltf, colour]);
   const m = useMemo(makeMotion, []);
-  const life = useRef<{ hero: typeof hero; style: Style | ''; now: FriendLife | null; swims: boolean; on: '' | 'ship' | 'giant'; turned: number }>({ hero: null, style: '', now: null, swims: false, on: '', turned: 0 });
+  const life = useRef<{ hero: typeof hero; style: Style | ''; now: FriendLife | null; swims: boolean; on: '' | 'ship' | 'giant' | 'isle'; turned: number }>({ hero: null, style: '', now: null, swims: false, on: '', turned: 0 });
   const fight = useMemo(() => new FriendFight(f.id), [f.id]);
   useEffect(() => () => { fightEffects().drops(fight.f); grip.theirs.delete(f.id); }, [fight, f.id]);
   const holds = useRef<{ weapon: unknown; hero: typeof hero; style: Style | '' }>({ weapon: undefined, hero: null, style: '' });

@@ -202,7 +202,7 @@ export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'dr
   /** How high the steps under a great stone, or the sleeping giant, stand over a point: Infinity for the stone itself and for what
    *  is too high to step up from `feet`, null off them. */
   stepsAt(x: number, z: number, feet: number): number | null;
-  deck(): Deck | null;
+  deck(on: NonNullable<DeckPlace['on']>): Deck | null;
   mark(): CompassMark | null;
   road(): { id: MissionId; at: CompassMark | null } | null;
   /** The middles of the places whose missions are done. */

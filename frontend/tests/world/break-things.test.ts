@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGameStore } from '../../src/store/useGameStore.tsx';
 import { breakThing, grownAt, thingAt } from '../../src/world/breakThings.ts';
-import { COVER_KIND, COVER_KINDS, PROP_STRIDE } from '../../src/world/coverKinds.ts';
+import { BIOME_NAMES } from '../../src/world/biomeTable.ts';
+import { CHUNK_SIZE, voxelIndex } from '../../src/world/chunkLayout.ts';
+import { brokenAt, COVER_KIND, COVER_KINDS, PROP_STRIDE } from '../../src/world/coverKinds.ts';
+import { coverProps } from '../../src/world/coverProps.ts';
 import { loadedCover, type Cover } from '../../src/world/loadedCover.ts';
 import { saplingOnRay } from '../../src/world/chop.ts';
 import { loadedTrees } from '../../src/world/loadedTrees.ts';
@@ -65,4 +68,16 @@ describe('an axe on a sapling, which a body goes through', () => {
     expect(saplingOnRay({ ...from, y: 45 }, { x: 1, y: 0, z: 0 }, 8, young), 'over its head').toBe(null);
     expect(saplingOnRay({ x: 7, y: 41, z: 5.5 }, { x: 1, y: 0, z: 0 }, 8, young), 'a trunk has a collider').toBe(null);
   });
+});
+
+it('a boulder that was broken on the bed of the sea is gone, and what grows there stands', () => {
+  const cells = CHUNK_SIZE * CHUNK_SIZE, height = new Float32Array(cells).fill(20.4), shares = new Float32Array(cells * BIOME_NAMES.length);
+  for (let i = 0; i < cells; i++) shares[i * BIOME_NAMES.length + BIOME_NAMES.indexOf('jungle')] = 1;
+  const flat = () => new Float32Array(cells).fill(1), tile = { height, shape: new Uint8Array(cells * 4), site: { shares, ny: flat(), clear: flat(), whole: flat(), dry: flat() } };
+  const columns = { surface: new Float32Array(4096).fill(20.4), topY: new Int16Array(4096).fill(20) }, blocks = new Uint8Array(CHUNK_SIZE * CHUNK_SIZE * 256).fill(9);
+  const grown = (edits?: Map<number, number>) => { const { starts } = coverProps({ cx: 0, cz: 0, noise2D: () => 0.9, columns, blocks, tile, trees: [], cacti: [], edits } as never), n = (k: number) => starts[k + 1] - starts[k]; return [n(COVER_KIND.boulderA) + n(COVER_KIND.boulderB), n(COVER_KIND.staghorn)]; };
+  const [stones, corals] = grown(), broken = new Map<number, number>();
+  for (let x = 0; x < CHUNK_SIZE; x++) for (let z = 0; z < CHUNK_SIZE; z++) broken.set(voxelIndex(x, brokenAt(20.4), z), 0);
+  expect(stones).toBeGreaterThan(0);
+  expect(grown(broken)).toEqual([0, corals]);
 });

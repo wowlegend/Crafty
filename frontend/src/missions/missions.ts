@@ -152,7 +152,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     tell: (role, brief) => awake() && secrets.tales.talk(role, brief),
     tale: secrets.tales.leads,
     mend, ring, secrets, caves,
-    deck: () => missionRuns().giant?.deck ?? null,
+    deck: (on) => (on === 'isle' ? secrets.isle.deck() : missionRuns().giant?.deck) ?? null,
     stepsAt: (x, z, feet) => ring.stepsAt(x, z) ?? secrets.stands.stepsAt(x, z) ?? mend.stepsAt(x, z) ?? missionRuns().giant?.stepsAt?.(x, z, feet) ?? null,
     catches: (key) => all.some((run) => run.catches?.(key)) || (secrets.stands.catches() && (risen(me()), true)),
     riseAt(fell) {
