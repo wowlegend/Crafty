@@ -7,12 +7,13 @@ import {
 import * as THREE from 'three';
 import type { FoliageTextures } from './foliage.ts';
 import { inBlossom } from '../lawLook.ts';
-import type { Float, Tint, Vec3 } from '../../types/nodes.ts';
+import type { Float, Tint, Vec2, Vec3 } from '../../types/nodes.ts';
 import { carriedBy } from './carriedTrees.ts';
 import { gone, sight } from '../seeThroughNode.ts';
 import { looksBack, windAt, windTime, windTimeWas, windWas } from '../windNode.ts';
 import { cloudShadeNode } from '../landNodes.js';
 import { skyFrameRef, sunDirRef } from '../mood.js';
+import { breathes, crownHue, living } from '../livingLight.ts';
 
 // The trees: bark and leaves in one draw a kind, a variant and a level (render/TreeField.jsx). Everything a
 // tree is comes in three instanced vectors: `treeAt` its foot and size, `treeTurn` its heading and lean, `treeLook` its
@@ -193,7 +194,8 @@ export class TreeNodeMaterial extends NodeMaterial {
 
     // A great mushroom gives its own light by night: its gills most, its warts and its rim, each breathing in its own time.
     const own = paint.rgb.mul(paint.rgb), breath = sin(windTime.mul(0.9).add(look2.z.mul(6.283))).mul(0.18).add(0.82);
-    this.emissiveNode = capLight(own, smoothstep(0.31, 0.39, given.y), u.sunDir as unknown as Node<'vec3'>).mul(given.y).mul(breath);
+    this.emissiveNode = capLight(own, smoothstep(0.31, 0.39, given.y), u.sunDir as unknown as Node<'vec3'>).mul(given.y).mul(breath)
+      .add(crownHue(at.xz as unknown as Vec2).mul(leaf).mul(lightOf(texel)).mul(breathes(at.xz as unknown as Vec2)).mul(clamp(paint.a, 0, 1)).mul(living).mul(0.7)); // in the night without end every crown shines
 
     const slopes = texture(layers.relief, uv()).depth(int(layer.add(0.5))).xy.mul(2).sub(1);
     this.normalNode = Fn(() => {

@@ -14,6 +14,7 @@ import { noSky } from './country.ts';
 import { makeBreak, MOON_TAKES, stormBreak } from './stormBreak.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { LAIR_SITE } from '../world/heightAt.ts';
+import { lawHere } from '../world/climate.ts';
 
 // skyDriver.ts: what the sky does each frame: it moves the clouds, gives the dome its colours for the hour and the weather, turns the
 // stars, looses a shooting star now and then, and has the cloud map draw its next columns. The game (SkyLife.tsx) and the workbench page
@@ -104,7 +105,7 @@ export class SkyDriver {
     // The night.
     u.starTurn.value = cycle * Math.PI * 0.5; // a quarter turn a night: any faster and the stars are seen to crawl
     u.moonPhase.value = MOON_AGE[day % MOON_AGE.length];
-    u.aurora.value = w.cold * (1 - smooth(-0.5, -0.2, s)) * (1 - grey) * (day % 3 === 0 ? 1 : 0.35) * (1 - boss);
+    u.aurora.value = (lawHere() === 'night' ? 0.5 * (1 - smooth(-0.12, 0.02, s)) : w.cold * (1 - smooth(-0.5, -0.2, s)) * (day % 3 === 0 ? 1 : 0.35)) * (1 - grey) * (1 - boss);
     // Lightning lights the cloud it came from.
     const k = strikeNow;
     const reach = Math.hypot(k.x - eye.x, k.z - eye.z) || 1;
