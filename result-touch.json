@@ -1,0 +1,78 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1660,
+ "land": 5080962494,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.006,
+   "real": 19.459300000000045,
+   "did": {
+    "steps": 182,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Twin Knives",
+    "dug": 0
+   },
+   "game": 29.766,
+   "real": 26.092100000000094,
+   "did": {
+    "steps": 902,
+    "swings": 20,
+    "casts": 6,
+    "dodges": 5,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 180
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 386,
+    "buttons": 70,
+    "panels": "Settings FieldGuide BuildingTools WorldManager Achievements QuestLog Inventory Powers Controls Credits",
+    "falls": 0
+   },
+   "game": 246.84,
+   "real": 92.09669999999971,
+   "did": {
+    "steps": 7480,
+    "metres": 1553
+   },
+   "said": [
+    "4s presses anything at home"
+   ],
+   "first": "no touch-jump on the screen\nError: no touch-jump on the screen\n    at reach (<anonymous>:3070:18)\n    at button (<anonymous>:3330:26)\n    at Object.jump (<anonymous>:3379:18)\n    at answers (<anonymous>:8688:13)\n    at async Object.play (<anonymous>:8730:31)\n    at async Object.play (<anonymous>:10567:11)\n    at async <anonymous>:381:23"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 9.754,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

@@ -1,0 +1,14 @@
+ok   title (6 s played in 19 s) {} {"steps":182,"films":1}
+ok   first fight (30 s played in 26 s) {"weapon":"Twin Knives","dug":0} {"steps":902,"swings":20,"casts":6,"dodges":5,"roars":1,"jumps":1,"metres":180}
+  ... anything goes, 45 s: 3589 steps, {"at":[-30.4,47.2,10.5],"health":"210/210","alive":true,"level":3,"coins":58,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 5650 steps, {"at":[-60.8,24.5,-67.1],"health":"210/210","alive":true,"level":3,"coins":58,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+STOP anything goes (159 s played in 104 s) {} {"steps":4824,"metres":917}
+       58s presses anything at home
+::warning title=The robot stopped at "anything goes" the first time (touch)::no touch-jump on the screen%0AError: no touch-jump on the screen%0A    at reach (<anonymous>:3070:18)%0A    at button (<anonymous>:3330:26)%0A    at Object.jump (<anonymous>:3379:18)%0A    at answers (<anonymous>:8688:13)%0A    at async Object.play (<anonymous>:8730:31)%0A    at async Object.play (<anonymous>:10567:11)%0A    at async <anonymous>:381:23
+  ... anything goes, 45 s: 3199 steps, {"at":[81.6,50,18.6],"health":"201/230","alive":true,"level":4,"coins":62,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[-38.4,19.1,57.4],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":["zombie 2.8 m"],"panel":[]}
+  ... anything goes, 90 s: 7282 steps, {"at":[-14.4,28.1,-111.6],"health":"230/230","alive":true,"level":4,"coins":71,"day":false,"night":1,"story":{"index":0},"missionHere":"rift","goal":null,"record":{"heard":true,"seen":true,"best":0,"run":null},"foes":[],"panel":[]}
+ok   anything goes (247 s played in 92 s) {"where":"home","acts":386,"buttons":70,"panels":"Settings FieldGuide BuildingTools WorldManager Achievements QuestLog Inventory Powers Controls Credits","falls":0} {"steps":7480,"metres":1553}
+       4s presses anything at home
+ok   save and reload (20 s played in 10 s) {"moved":0} {}
+
+robot (touch, dice 1660, land 5080962494): 4 of 4 legs, 5 min of play in 2.5 min, "anything goes" at the second try
