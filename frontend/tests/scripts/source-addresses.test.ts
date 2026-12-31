@@ -44,3 +44,11 @@ it('every path a rule is for is there', () => {
   expect(rules.length).toBeGreaterThan(4);
   expect(gone).toEqual([]);
 });
+
+// The page of what is kept has one way to write to somebody, and the game's new name went into that address too.
+it('every link of the pages beside the game is an address', () => {
+  const links = globSync('{public/**/*.{html,md},index.html}', { cwd: root }).flatMap((file) =>
+    [...readFileSync(join(root, file), 'utf8').matchAll(/href="([^"]*)"|\]\((http[^)]*)\)/g)].map(([, href, md]) => `${file}: ${href ?? md}`));
+  expect(links.length).toBeGreaterThan(5);
+  expect(links.filter((l) => /\s/.test(l.slice(l.indexOf(': ') + 2)))).toEqual([]);
+});

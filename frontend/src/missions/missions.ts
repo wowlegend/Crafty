@@ -49,6 +49,8 @@ import { WORDS as secretWords } from './secrets/words.ts';
 import { STAR_VOICES, VOICES as secretVoices } from './secrets/voices.ts';
 import { hasPower } from './powers.ts';
 import { RoadGate } from './lanterns/hud.tsx';
+import { makeLawLantern } from './lanterns/lawLantern.ts';
+import { LAW_STRINGS } from '../i18n/lawStrings.ts';
 import { Journey, MissionCard, MissionObjective, SeaMapButton, ToldLine } from './hud.tsx';
 import { overdue } from './shot.ts';
 import { goalOf, story } from '../game/road.ts';
@@ -78,11 +80,11 @@ export function makeMissions(deps: MissionDeps<GameState>) {
   const sunstone = makeSunstone(deps, () => all);
   const again = makeRematches(deps, () => all);
   rematches.beaten = again.beaten;
-  const mend = makeMend(deps, () => all), ring = makeRing(deps, mend), secrets = makeSecrets(deps), caves = makeCaves(deps);
+  const mend = makeMend(deps, () => all), ring = makeRing(deps, mend), secrets = makeSecrets(deps), caves = makeCaves(deps), pale = makeLawLantern(deps);
   let told = getState().missions; // the records as they last were
   let goalWas = goalOf(getState());
   /** Strangers' worlds have the places and none of their stories (net/shared.ts LED_ACTS), and say so once. */
-  const awake = () => worldHears('missions') && !story.vigil;
+  const awake = () => worldHears('missions') && story.told;
   let sleeps = false;
 
   const here = () => {
@@ -117,17 +119,18 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     dropsAt: (p) => all.some((run) => run.dropsAt?.(p)),
     struckBySpell(p, weight = 1) {
       // A mere touch, a mantle's or an idol's again and again, only wounds: it would turn a mirror for ever, and ring the bells out of order.
+      if (story.away) return false;
       for (const run of all) if (weight >= 1 || run.id === 'giant') { const by = run.struckBySpell?.(p, weight); if (by) return by; }
       return false;
     },
     /** `turned`: the way the hero has turned, seen from behind. What is in the cross is struck, or else what the blade goes at. */
     swing(at, dir, heavy, wallAt, turned) {
-      const strikes = (way: typeof dir) => all.map((run) => run.swing?.(at, way, heavy)).some(Boolean);
+      const strikes = (way: typeof dir) => !story.away && all.map((run) => run.swing?.(at, way, heavy)).some(Boolean);
       secrets.swing(at, turned ?? dir, heavy);
       swingAtHens(at, turned ?? dir);
       swingAtFolk(mobsQuery.entities, at, turned ?? dir, worldNow(), getState(), stance.engaged);
       tansySees();
-      const landed = strikes(dir) || (!!turned && strikes(turned));
+      const landed = strikes(dir) || (!!turned && strikes(turned)) || pale.swing(at, turned ?? dir);
       return (heavy && hasPower('sunstone', getState()) && sunstone.flash(at, dir, wallAt)) || landed;
     },
     flashFx: sunstone.fx,
@@ -154,15 +157,15 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     softCells,
     /** Whether a block set down at a cell would not stay there (world/placeAtHit.ts). */
     sheds: (x, y, z) => { for (const run of all) { const why = run.sheds?.(x, y, z); if (why) return why === true ? 'tower-sheds' : why; } return null; },
-    use: () => !awake() ? secrets.own.use() || touchPet() || strokeLittle() || strokeCat() || callFromHome() || talkToFamily() || climbOn() : all.some((run) => run.use?.()) || again.use() || secrets.use() || (ring.onWay() && ring.use()) || touchPet() || strokeLittle() || strokeCat() || callFromHome() || talkToFamily() || climbOn() || ring.use(),
+    use: () => !awake() ? pale.use() || secrets.own.use() || touchPet() || strokeLittle() || strokeCat() || callFromHome() || talkToFamily() || climbOn() : all.some((run) => run.use?.()) || pale.use() || again.use() || secrets.use() || (ring.onWay() && ring.use()) || touchPet() || strokeLittle() || strokeCat() || callFromHome() || talkToFamily() || climbOn() || ring.use(),
     /** What `use` would do, in its order. At a call stone nothing: its words name the boss, and input/talk.ts says them. */
-    offer: () => { if (!awake()) return secrets.own.offer() ?? petOffer() ?? littleOffer() ?? catOffer() ?? homeOffer() ?? familyOffer() ?? climbOffer(); for (const run of all) { const line = run.offer?.(); if (line) return line; } if (getState().callStone) return null; return secrets.offer() ?? (ring.onWay() ? ring.offer() : null) ?? petOffer() ?? littleOffer() ?? catOffer() ?? homeOffer() ?? familyOffer() ?? climbOffer() ?? ring.offer(); },
+    offer: () => { if (!awake()) return pale.offer() ?? secrets.own.offer() ?? petOffer() ?? littleOffer() ?? catOffer() ?? homeOffer() ?? familyOffer() ?? climbOffer(); for (const run of all) { const line = run.offer?.(); if (line) return line; } if (getState().callStone) return null; return pale.offer() ?? secrets.offer() ?? (ring.onWay() ? ring.offer() : null) ?? petOffer() ?? littleOffer() ?? catOffer() ?? homeOffer() ?? familyOffer() ?? climbOffer() ?? ring.offer(); },
     stones: again.stones,
-    cast: (el, at, dir) => { for (const run of all) run.cast?.(at, dir); secrets.cast(el, at, dir); },
-    air: secrets.air, lift: secrets.lift, soft: secrets.soft, carry: secrets.carry, leave: secrets.leave, slings: () => missionRuns().lanterns?.slings?.() ?? false,
+    cast: (el, at, dir) => { if (!story.away) for (const run of all) run.cast?.(at, dir); secrets.cast(el, at, dir); },
+    air: secrets.air, lift: secrets.lift, soft: secrets.soft, carry: (p) => pale.carry(p) ?? secrets.carry(p), leave: secrets.leave, slings: () => missionRuns().lanterns?.slings?.() ?? false,
     tell: (role, brief) => awake() && secrets.tales.talk(role, brief),
     tale: () => secrets.tales.leads() ?? secrets.rumours.leads(), untold: secrets.tales.untold, out: () => { const run = hereRun(); return run?.leaving?.() ? run.mark?.() ?? null : null; }, lantern: () => missionRuns().lanterns?.waits?.() ?? null,
-    mend, ring, secrets, caves,
+    mend, ring, secrets, caves, pale,
     deck: (on) => (on === 'isle' ? secrets.isle.deck() : missionRuns().giant?.deck) ?? null,
     stepsAt: (x, z, feet) => ring.stepsAt(x, z) ?? secrets.stands.stepsAt(x, z) ?? mend.stepsAt(x, z) ?? missionRuns().giant?.stepsAt?.(x, z, feet) ?? missionRuns().lanterns?.stepsAt?.(x, z, feet) ?? null,
     catches: (key) => all.some((run) => run.catches?.(key)) || (secrets.stands.catches() && (risen(me()), true)),
@@ -225,15 +228,16 @@ export function makeMissions(deps: MissionDeps<GameState>) {
   const look = () => {
     const id = here();
     const was = getState().missionHere;
-    if (id !== was) { if (was) missionRuns()[was]?.away?.(); setState({ missionHere: id }); if (id && !worldHears('missions') && !sleeps) { sleeps = true; getState().addNotification?.('mission.sleeps', 'info'); } }
+    if (id !== was) { if (was) missionRuns()[was]?.away?.(); setState({ missionHere: id }); if (id && id !== 'lanterns' && !awake() && !story.vigil && !sleeps) { sleeps = true; getState().addNotification?.('mission.sleeps', 'info'); } }
   };
   const tick = () => {
     look();
-    for (const run of all) run.tick();
+    if (!story.away) for (const run of all) run.tick(); // this page would be their leader, and they would begin, and pay
     again.tick();
     mend.tick();
     ring.tick();
     secrets.tick();
+    pale.tick();
     caves.tick();
     opening.tick();
     overdue();
@@ -244,7 +248,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
       goalWas = goal;
     }
   };
-  return { door, look, tick, changed: () => { all.forEach((run) => run.changed?.()); again.changed(); mend.changed(told); ring.changed(told?.mend); secrets.changed(told); caves.changed(); told = getState().missions; }, reset: () => { forgetHens(); forgetFamily(); again.reset(); mend.reset(); ring.reset(); secrets.reset(); caves.reset(); told = getState().missions; goalWas = null; resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); clearGround(); } };
+  return { door, look, tick, changed: () => { all.forEach((run) => run.changed?.()); again.changed(); mend.changed(told); ring.changed(told?.mend); secrets.changed(told); caves.changed(); told = getState().missions; }, reset: () => { forgetHens(); forgetFamily(); again.reset(); mend.reset(); ring.reset(); secrets.reset(); pale.reset(); caves.reset(); told = getState().missions; goalWas = null; resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); clearGround(); } };
 }
 
 /** The one place that takes a search, found between frames before the missions ask for it. */
@@ -271,6 +275,7 @@ export function installMissions() {
   void stockUp('homeShapes');
   void stockUp('farShapes');
   mergeStrings(MISSION_STRINGS);
+  mergeStrings(LAW_STRINGS);
   registerVoices(MISSION_VOICES);
   installAnimals();
   installFriendFilm();

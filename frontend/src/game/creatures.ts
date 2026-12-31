@@ -1,4 +1,4 @@
-// creatures.ts: Crafty's own creatures in play: their stats, size and evolution, where each lives, and how the spawner, the AI, the squad and the
+// creatures.ts: the game's own creatures in play: their stats, size and evolution, where each lives, and how the spawner, the AI, the squad and the
 // picture read them (as MOB_TYPES). Who they are is game/creatureRoster.ts. One is born calm, by day, in its element's lands, and turns on
 // whoever strikes it, so that it can be bound. In the squad it evolves after enough victories.
 import type { Element } from '../store/gameState.ts';

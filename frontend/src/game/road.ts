@@ -6,6 +6,7 @@
 // the dragon's dark. What is left of it still comes at night, on purpose: there is play after the story, and no line may promise peace.
 import { darkBefore } from './fireOut.ts';
 import type { GameState } from '../store/gameState.ts';
+import type { Land } from '../world/law.ts';
 import { mended, pieceWaits, stepDone, STORY, type Step } from './story.ts';
 
 /** What comes before the first mission, in order: Old Pike hands over the fire, Mara a shield, and then the first night. */
@@ -16,8 +17,8 @@ export type Beat = (typeof BEATS)[number];
 export type Goal = 'fight' | Beat | 'home' | 'ring' | Step | 'free';
 
 /** Whether the world the player is in tells the story: strangers' worlds do not (net/role.ts setNetRole says so), nor does one where the night is held
- *  (vigil/run.ts), and their own waits at home. */
-export const story = { strangers: false, vigil: false, get told() { return !this.strangers && !this.vigil; } };
+ *  (vigil/run.ts), nor a land under a law that they flew to from home (night/landVisit.ts; `away` names the law), and their own waits at home. */
+export const story = { strangers: false, vigil: false, away: null as Land | null, /** They come out of the sky under a lantern, to such a land or from it. */ flown: false, get told() { return !this.strangers && !this.vigil && !this.away; } };
 
 export type Traveller = Partial<Pick<GameState, 'questSpine' | 'missions' | 'bossTier' | 'bossDefeated' | 'hearthLit' | 'coach' | 'missionHere'>>;
 

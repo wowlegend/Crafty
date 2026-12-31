@@ -17,7 +17,7 @@ import { entityName } from '../../game/creatureName.ts';
 import { ELITE_RANKS } from '../../game/eliteRank.ts';
 import { EVENTS, on } from '../../game/eventBus.ts';
 import { FLASK } from '../../game/flasks.ts';
-import { settled } from '../../game/road.ts';
+import { settled, story } from '../../game/road.ts';
 import { placeBody } from '../../game/kinematicMove.ts';
 import { MOB_TYPES } from '../../game/mobTypes.ts';
 import { isTouchDevice } from '../../input/touchDevice.ts';
@@ -88,7 +88,7 @@ export function makeRoad(deps: MissionDeps<GameState>) {
   const kit = missionKit<RoadStory, RoadSite, 'heard' | 'seen' | 'begin' | 'lit' | 'open' | 'go' | 'on' | 'end'>(id, { sanitize, step, fresh: FRESH, leads: ['heard', 'begin', 'lit', 'open', 'go', 'on', 'end'] }, deps, (before, after) => changedTo(before, after));
   let hung: { r: RoadStory; s: RoadSite; day: number; list: readonly Hung[] } | null = null; // the last answer of isles(), which is asked many times a frame
   const { record, ask } = kit, powers = makeRiftPowers();
-  const site = () => (roadOn ? kit.site() : null);
+  const site = () => (roadOn && !story.away ? kit.site() : null); // it hangs at home alone
 
   let trial: Going | null = null, trialOf = '', endedAt = 0, emptyAt = 0, giftAt = 0;
   /** Who has a part in the run, and who of them has chosen: the leader's. */

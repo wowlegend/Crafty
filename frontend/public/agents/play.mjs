@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * An agent that plays Crafty, whole, with nothing to install (Node 22 or later):
+ * An agent that plays The Last Fire, whole, with nothing to install (Node 22 or later):
  *
  *   CRAFTY_KEY=crafty_... node play.mjs
  *
@@ -20,7 +20,7 @@ export function crafty({ at = 'https://crafty.neondrop.gg', key }) {
       body: JSON.stringify({ jsonrpc: '2.0', id: ++id, method: 'tools/call', params: { name: tool, arguments: args } }),
     });
     const said = await res.json().catch(() => null);
-    if (!said?.result) throw new Error(said?.error?.message ?? `Crafty answered ${res.status}`);
+    if (!said?.result) throw new Error(said?.error?.message ?? `The Last Fire answered ${res.status}`);
     return JSON.parse(said.result.content[0].text);
   };
 }

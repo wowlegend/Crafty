@@ -20,6 +20,10 @@ const BUGS = Object.fromEntries([
 
 // How the game's own code must be written. One array, because a later block's options replace an earlier one's.
 const GAME = [
+  // The game was renamed once, and every line that spelled the name out had to be found.
+  ...['Literal[value=/\\bCrafty\\b|The Last Fire/]', 'TemplateElement[value.raw=/\\bCrafty\\b|The Last Fire/]'].map((selector) => ({
+    selector, message: "the game's name is BRAND.name (src/theme/brand.ts), and `{game}` in a line of a table",
+  })),
   // iOS has no Pointer Lock API, so a bare call throws there, and from an effect it takes the app to the crash page.
   {
     selector: "MemberExpression[object.name='document'][property.name='exitPointerLock']",
@@ -117,7 +121,7 @@ const GAME = [
 // (`name: 'Wall'`, `setMessage('Saved')`); keep its key there, or call t() where it is set.
 const COPY = (() => {
   const message = "say it through t(): a key in src/i18n/strings.ts and zhStrings.ts, or for a panel in src/i18n/menuStrings.ts. "
-    + "A name that is the same in every language goes in as {'Crafty'}";
+    + "A name that is the same in every language goes in as {'Safari'}";
   const words = '/[A-Za-z]{2}/';
   const said = 'JSXAttribute[name.name=/^(aria-label|label|title|alt|placeholder)$/]';
   const shown = `:matches(JSXElement, JSXFragment, ${said}) > JSXExpressionContainer`;
@@ -228,6 +232,7 @@ export default defineConfig({
     },
     { files: ['tests/**/*.test.*', 'tests/_support/**', 'src/**/*.test.*'], rules: { 'crafty/never': ['error', ...RAW_GIT, ...WALL_CLOCK_WAIT] } },
     // Real-browser harnesses only: jsdom lacks these APIs altogether, and tests/_support/iosDocument.js models them there.
+    { files: ['src/theme/brand.ts'], rules: { 'crafty/never': 'off' } }, // where the name is
     { files: ['scripts/visual/**'], rules: { 'crafty/never': ['error', ...NO_OP_STUB] } },
     { files: ['tests/e2e/**'], rules: { 'crafty/never': ['error', ...RAW_GIT, ...NO_OP_STUB] } },
   ],

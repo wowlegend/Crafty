@@ -1,6 +1,7 @@
-# Crafty: agent instructions
+# The Last Fire: agent instructions
 
-Crafty is an action RPG in the browser, live at crafty.neondrop.gg. **First run `cd frontend && npm run orient`**: main, what is
+The Last Fire is an action RPG in the browser, live at crafty.neondrop.gg. It was called Crafty until 1 January 2027, and the repository,
+the address and everything that is stored (`crafty_*`) keep that name: a new one there loses what players saved. **First run `cd frontend && npm run orient`**: main, what is
 live, the open PRs, what is waiting to land and whether main is healthy. **New here?** Read [docs/HANDOVER.md](docs/HANDOVER.md) next: what
 each line of work is doing, on which branch, what comes next and what not to do again.
 

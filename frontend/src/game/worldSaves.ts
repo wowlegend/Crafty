@@ -105,6 +105,15 @@ export function pruneEmptySlots(keepId: string | null = null, keep = KEEP_EMPTY_
   return gone;
 }
 
+/** The lands that the hero of a world flies to and comes home from (night/landVisit.ts): each by its name, beside the world it belongs to, in no list and gone with it. */
+const landKey = (id: string, name: string) => `crafty_land_${id}|${name}`;
+export const readLand = (id: string, name: string): unknown => { try { return JSON.parse(safeGet(landKey(id, name)) ?? 'null'); } catch { return null; } };
+export const writeLand = (id: string, name: string, part: unknown): boolean => safeSet(landKey(id, name), JSON.stringify(part));
+export function landsOf(id: string): string[] {
+  const first = landKey(id, '');
+  try { return Object.keys(localStorage).filter((k) => k.startsWith(first)).map((k) => k.slice(first.length)); } catch { return []; }
+}
+
 /** Give world `id` the name `name`, in the index and in its save. Returns whether both landed. */
 export function renameWorld(id: string, name: string): boolean {
   const list = listWorlds();
@@ -116,6 +125,7 @@ export function renameWorld(id: string, name: string): boolean {
 export function deleteWorld(id: string) {
   saveIndex(listWorlds().filter((w) => w.id !== id));
   safeRemove(BLOB_PREFIX + id);
+  for (const name of landsOf(id)) safeRemove(landKey(id, name));
   if (worldCopy()?.id === id) dropWorldCopy();
   if (getActiveWorldId() === id) setActiveWorldId(null);
 }

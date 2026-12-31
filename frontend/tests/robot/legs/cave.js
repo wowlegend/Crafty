@@ -19,12 +19,19 @@ function oreBy(eyes, at, m, up = 6) {
   return out.sort((a, b) => a.d - b.d);
 }
 
+/** Whether ore is seen from there, with no rock on the way: the list above also has what grows in caves that are shut in, metres behind the wall. */
+function inSight(floor, from, o) {
+  const d = Math.hypot(o.x - from.x, o.y - from.y, o.z - from.z);
+  for (let t = 0.2; t < d - 0.4; t += 0.2) { const k = t / d; if (floor(from.x + (o.x - from.x) * k, from.z + (o.z - from.z) * k, from.y + (o.y - from.y) * k - 0.1, 0, 0) === Infinity) return false; }
+  return true;
+}
+
 /** What the first cave's guard is made round (missions/caves/caves.ts prizeOf). */
 const HEART = 4;
 
 export const cave = {
   name: 'cave', does: 'the nearest cave is found and walked to its end, and its ore is won', limit: 900,
-  async play(p, { S, body, eyes, count }) {
+  async play(p, { S, body, eye, eyes, count }) {
     seedClimate(S().worldSeed);
     const [c] = homeCaves(climateNoise());
     if (!c) p.fail('no cave in this world');
@@ -43,9 +50,12 @@ export const cave = {
     // All the ore it has come by: a swing at a foe takes what is beside it too.
     const seen = new Set(), mid = { x: (c.x0 + c.x1) / 2, y: (c.y0 + c.y1) / 2, z: (c.z0 + c.z1) / 2 };
     const cells = () => oreBy(eyes, mid, Math.hypot(c.x1 - c.x0, c.z1 - c.z0) / 2, c.y1 - c.y0).map((o) => o.cell), look = () => { for (const k of cells()) seen.add(k); };
+    const found = new Set();
     const strike = async (m) => {
       for (let i = 0; i < 40; i++) {
-        const [ore] = oreBy(eyes, body(), m).filter((o) => o.y < body().y + 2.6);
+        const near = oreBy(eyes, body(), m);
+        for (const o of near) if (!found.has(o.cell) && inSight(S().getMobFloor, eye(), o)) found.add(o.cell);
+        const [ore] = near.filter((o) => found.has(o.cell) && o.y < body().y + 2.6);
         if (!ore) return;
         await go({ x: ore.x + ore.out.x * 1.4, z: ore.z + ore.out.z * 1.4 }, { within: 1.3, limit: 20, what: 'an ore' }).catch(() => p.still());
         const stands = () => oreBy(eyes, ore, 0.05).length > 0;

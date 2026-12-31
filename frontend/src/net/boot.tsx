@@ -1,25 +1,21 @@
 // boot.jsx — a page opened from an invite (`/?join=CODE`): the join screen first, then the host's world with this
 // player's own character in it, and the character's own save under it (net/guestSave.js).
 import React, { type ReactElement } from 'react';
-import { lyingAbout } from '../ecs/lying.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
-import { buildSaveData, asRespawned, type Stored } from '../game/saveSchema.ts';
-import { deletedByHand, listWorlds, readWorld, writeWorld, mintWorldId, emptyPlaceholder } from '../game/worldSaves.js';
+import { buildSaveData, type Stored } from '../game/saveSchema.ts';
+import { listWorlds, readWorld, emptyPlaceholder } from '../game/worldSaves.js';
 import { forgetLoad, takeBootNote, visitorsWorld } from '../game/worldBoot.js';
 import { sessionStore } from '../game/worldSwitch.js';
 import { readPrologueEligible } from '../game/prologueFlags.ts';
-import { joinedSave, homeSave } from './guestSave.ts';
+import { joinedSave } from './guestSave.ts';
+import { saveHome, type Home } from './saveHome.ts';
 import { net, setNetRole } from './role.ts';
 import { company } from './company.ts';
-import type { Point } from '../types/place.ts';
 import { nameText } from './names.ts';
 import { t } from '../i18n/i18n.ts';
 import { joinOpenWorld, joinWorld, failJoin, useCoop } from './session.ts';
 import { dropWait, readWait } from './leftOpen.ts';
 import { JoinScreen } from './ui/JoinScreen.tsx';
-
-/** This player's own latest world, or a new one's: `id` is null until its first save. */
-interface Home { id: string | null; name: string | null; data: Stored }
 
 function homeWorld(): Home {
   const found = visitorsWorld({ listWorlds, readWorld, emptyPlaceholder }, sessionStore()) as { entry: { id: string; name?: string | null }; data: Stored & { name?: string | null } } | null;
@@ -27,34 +23,6 @@ function homeWorld(): Home {
   const data = buildSaveData(useGameStore.getInitialState(), { position: { x: 0, y: 18, z: 0 } });
   data.game_state.hearthLit = !readPrologueEligible(); // their own first night is still ahead of them
   return { id: null, name: null, data };
-}
-
-/** Every save made on this page writes the character home, and never the world it visits, which its host keeps in `slot`. */
-export function saveHome(home: Home, slot: string | null) {
-  let savedAt = home.id ? listWorlds().find((w) => w.id === home.id)?.saved_at ?? null : null;
-  return (position?: Point): boolean => {
-    const st = useGameStore.getState();
-    if (!st.gameStarted || !home) return false;
-    const built = buildSaveData(st, { position, lying: lyingAbout() });
-    const live = st.isAlive === false ? asRespawned(built) : built;
-    if (!home.id) home.id = mintWorldId();
-    const entry = listWorlds().find((w) => w.id === home.id);
-    // They deleted their own world in another tab: nothing is left to save, or to keep them here. One that is only gone from the list is saved again.
-    if (!entry && deletedByHand(home.id)) { useGameStore.setState({ _slotDeleted: true, slotConflict: { id: home.id, deleted: true } }); return false; }
-    // The same character is being played in another tab, which saved since: this one stops, as a world's own save does.
-    if (entry?.saved_at && savedAt && entry.saved_at > savedAt) {
-      if (!st.slotConflict) useGameStore.setState({ slotConflict: { id: home.id } });
-      return false;
-    }
-    const now = new Date().toISOString();
-    const meta: { [field: string]: unknown } = { name: entry?.name || home.name || live.save_name, created_at: entry?.created_at || now, is_owner: true, saved_at: now };
-    if (entry && 'is_public' in entry) meta.is_public = entry.is_public;
-    const ok = writeWorld(home.id, meta, homeSave(home.data, live, slot));
-    if (ok) savedAt = now;
-    else if (!st._saveFailing) st.addNotification?.('save.failed', 'warning');
-    useGameStore.setState({ _saveFailing: !ok });
-    return ok;
-  };
 }
 
 /** `code` is a friend's; null, a world open to all. `go` renders the game, or starts this player's own world instead. */

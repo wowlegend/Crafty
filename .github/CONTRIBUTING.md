@@ -1,4 +1,4 @@
-# Helping Crafty along
+# Helping The Last Fire along
 
 The best thing you can do is play it, and say what happened.
 

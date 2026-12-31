@@ -225,7 +225,7 @@ const EN = {
 
     'inspect.noUse': 'Nothing in the game uses it yet.',
     // The title screen's tagline and control hints (MenuSystem). Key names stay Latin; only the verb translates.
-    'menu.tagline': 'Keep the last fire. Mend the great ring.',
+    'menu.tagline': 'Keep it burning. Mend the great ring.',
     // The title's world choice (MenuSystem): Start on a first visit; Continue, its world, and New World once one is saved.
     'menu.start': 'Start adventure',
     'menu.little': 'For little ones: be Tansy',
