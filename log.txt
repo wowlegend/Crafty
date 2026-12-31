@@ -1,0 +1,18 @@
+ok   title (7 s played in 14 s) {} {"steps":215,"films":1}
+ok   first fight (34 s played in 19 s) {"weapon":"Watchman's Pike","dug":0} {"steps":1021,"swings":23,"casts":10,"dodges":6,"roars":1,"metres":174}
+ok   first errand (67 s played in 4 s) {"level":4,"coins":70,"at":"9","left":16} {"steps":225,"metres":60}
+       116s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (8 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Watchman's Pike"} {"steps":232,"metres":41}
+ok   works (22 s played in 8 s) {"tree":"oak","chops":4,"wood":3,"dug":13,"built":4,"broken":4} {"steps":657,"metres":30}
+ok   watchtower (16 s played in 9 s) {"metres":180,"seconds":6.9,"health":245} {"steps":471,"jumps":3,"metres":231}
+  ... first night, 45 s: 8075 steps, {"at":[17.6,53.3,-2.7],"health":"285/285","alive":true,"level":6,"coins":216,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["pyrehorn 2.4 m"],"panel":[]}
+ok   first night (188 s played in 70 s) {"night":1,"level":6,"flameLow":1,"lit":true,"lost":0} {"steps":5694,"swings":261,"casts":56,"dodges":48,"heavies":10,"roars":4,"jumps":5,"drinks":1,"films":1,"metres":1142}
+ok   cave (115 s played in 43 s) {"won":15,"blows":40,"fought":56,"coal":4,"iron":15,"gold":0,"diamond":0,"health":305} {"steps":3499,"swings":95,"casts":9,"dodges":10,"heavies":6,"jumps":1,"drinks":1,"films":1,"metres":408}
+ok   save and reload (20 s played in 13 s) {"moved":0} {}
+ok   death (3 s played in 3 s) {"fellAt":[58,62],"roseAt":[2,2],"coinsLost":0,"mobs":13} {"steps":103,"falls":1,"metres":3}
+       15s fell: {"at":[58.3,47.7,61.5],"health":"0/305","alive":false,"level":7,"coins":416,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   powers (1305 s played in 43 s) {"casts":6,"lit":5,"blows":0,"grown":3,"greats":0,"burst":1,"felled":3} {"steps":3184,"casts":6,"jumps":2,"falls":1,"metres":146}
+       1300s put away for 20 minutes in a fight, and all stood as it was left
+       1323s fell: {"at":[-8.9,51.8,19.6],"health":"0/305","alive":false,"level":7,"coins":428,"day":false,"night":2,"story":{"index":3},"missionHere":null,"foes":["spider 1.9 m","duskhound 2.4 m","spider 6.2 m","duskhound 14 m"],"panel":[]}
+  ... shrine, 45 s: 7319 steps, {"at":[-12.4,54.4,-6.7],"health":"248/325","alive":true,"level":8,"coins":511,"day":false,"night":2,"story":{"index":3},"missionHere":null,"foes":["moss_brute 2.3 m"],"panel":[]}
+ok   shrine (176 s played in 77 s) {"metres":104,"level":8} {"steps":5348,"swings":284,"casts":48,"dodges":65,"heavies":6,"roars":3,"jumps":10,"films":1,"metres":1280}
