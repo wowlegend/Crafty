@@ -226,13 +226,23 @@ it('the nights go round, and a night here pays no newcomer more than an early on
 
 it('all there count the nights in a row that their fire lived through', async () => {
   const { ann, server } = w, S = server.S, { HALF_CYCLE_UNITS: half } = await ann.page.load('/src/game/dayNight.ts');
-  const night = async (flame) => { S().setGameTime(half * 1.5); await w.seconds(1); server.clear(); server.store.setState({ siege: null, hearthFlame: flame }); S().setGameTime(half * 2.02); await w.seconds(1.5); };
+  const { dawnLine } = await ann.page.load('/src/night/dawnPayoff.ts');
+  const night = async (flame, relit = flame) => {
+    S().setGameTime(half * 1.5); await w.seconds(1); server.clear();
+    server.store.setState({ siege: null, hearthFlame: flame });
+    if (relit !== flame) { await w.seconds(0.5); server.store.setState({ hearthFlame: relit }); }
+    S().setGameTime(half * 2.02); await w.seconds(1.5);
+  };
   await night(1); await night(1);
   expect(ann.S().nightsHeld).toBe(2);
   expect(server.world.changes().state.held).toBe(2);
   await night(0);
   expect(ann.S().nightsHeld).toBe(0);
   server.store.setState({ hearthFlame: 1 });
+  await night(1);
+  expect([ann.S().nightsHeld, dawnLine(ann.S())]).toEqual([1, 'notice.hearthHeld']);
+  await night(0, 1);
+  expect([ann.S().nightsHeld, dawnLine(ann.S())], 'it went out, and somebody lit it again').toEqual([0, 'notice.hearthBack']);
 });
 
 it('who is new here is spared at night, told what to do and pointed to the fire', async () => {

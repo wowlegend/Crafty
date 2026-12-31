@@ -2,15 +2,19 @@
 //
 // THE INITIAL CHEST RESPAWNS FOREVER — an unbounded loot and XP farm.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import * as THREE from 'three';
 import { renderHook, act, cleanup } from '@testing-library/react';
 import { useTreasureChests } from '../../src/drops/useTreasureChests.js';
 import { buildSaveData } from '../../src/game/saveSchema.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { EVENTS, emit, on } from '../../src/game/eventBus.ts';
-import { net, setNetRole } from '../../src/net/role.ts';
+import { act as ask, net, setNetRole } from '../../src/net/role.ts';
 import { me, setFriends } from '../../src/net/players.ts';
+import { LED_ACTS } from '../../src/net/shared.ts';
 import { GameMethods } from '../../src/GameMethods.ts';
 import { bitesAt } from '../../src/drops/chestFind.ts';
+import { watchFed } from '../../src/drops/swallowed.ts';
+import { ecs } from '../../src/ecs/world.ts';
 
 describe('the initial chest spawns ONCE per world, not once per empty board', () => {
   beforeEach(() => {
@@ -111,10 +115,10 @@ describe('with a friend beside the player', () => {
 
 describe('a chest that is none', () => {
   beforeEach(() => { vi.useFakeTimers(); });
-  afterEach(() => { cleanup(); vi.useRealTimers(); });
-  const at = () => { for (let x = 100; ; x++) if (bitesAt(x, 0, 42)) return x; };
-  const asleep = (nightCount) => {
-    const x = at(), spawnMob = vi.fn();
+  afterEach(() => { cleanup(); vi.useRealTimers(); setNetRole('solo'); });
+  const at = (from) => { for (let x = from; ; x++) if (bitesAt(x, 0, 42)) return x; };
+  const asleep = (nightCount, from = 100) => {
+    const x = at(from), spawnMob = vi.fn();
     useGameStore.setState({ worldSeed: 42, nightCount, firstChestOpened: true, playerPosition: { x: x - 2, y: 52, z: 0 }, getMobGroundLevel: () => 51, addNotification: () => {}, spawnMob, fightSize: 0 });
     Object.assign(me(), { x: x - 2, y: 65, z: 0 });
     const { result } = renderHook(() => useTreasureChests());
@@ -133,5 +137,29 @@ describe('a chest that is none', () => {
     expect(spawnMob.mock.calls[0][2]).toBe('lockjaw');
     expect(GameMethods.pour).not.toHaveBeenCalled();
   });
+  it('is none on a friend\'s board either once somebody woke it, however far it has run since, and it pays each who sees it fall one gold chest', () => {
+    const { x, one, spawnMob } = asleep(3, 130), look = (n) => { for (let i = 0; i < n; i++) { act(() => { vi.advanceTimersByTime(200); }); watchFed(); } };
+    let mob = null;
+    spawnMob.mockImplementation((mx, mz, type) => { mob = ecs.add({ id: 77, isMob: true, type, health: 100, maxHealth: 100, position: new THREE.Vector3(mx, 52, mz) }); return 77; });
+    GameMethods.pour = vi.fn(() => []);
+    act(() => { ask('drops.wake', { x, y: 52, z: 0, struck: false }, { id: 1, x: x + 1, y: 52, z: 0 }); });
+    expect(one(), 'it lies there still, and is nothing').toBeUndefined();
+    mob.position.x += 9;
+    look(20);
+    expect(GameMethods.pour).not.toHaveBeenCalled();
+    Object.assign(mob, { health: 1, beatenUntil: 1e12 });
+    look(60);
+    ecs.remove(mob);
+    look(2);
+    expect(GameMethods.pour.mock.calls.map(([kind]) => kind)).toEqual(['gold']);
+  });
   it('is a chest like any other in a world\'s first night', () => { expect(asleep(1).one().bites).toBeUndefined(); });
+  it('is a chest like any other in a world a server leads for strangers, which hears of none that wakes', () => {
+    setNetRole('guest', () => true, LED_ACTS);
+    const { one } = asleep(5);
+    GameMethods.pour = vi.fn(() => []);
+    expect(one().bites).toBeUndefined();
+    act(() => { useGameStore.getState().openNearbyChest(); });
+    expect(GameMethods.pour).toHaveBeenCalledTimes(1);
+  });
 });

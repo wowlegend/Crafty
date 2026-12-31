@@ -6,6 +6,9 @@ const at = vi.hoisted(() => ({ id: 0, x: 0, y: 0, z: 0, alive: true })), body = 
 vi.mock('../../game/worldClock.ts', async (load) => ({ ...await load<object>(), worldNow: () => clock }));
 vi.mock('../../net/players.ts', async (load) => ({ ...await load<object>(), me: () => at, players: () => [at] }));
 import { BODY_OVER_FEET_M, steadyEye } from '../../combat/swingOrigin.ts';
+import { GAME_UNITS_PER_SECOND } from '../../game/dayNight.ts';
+import { setFriends } from '../../net/players.ts';
+import { sharedSeconds } from '../../net/sharedClock.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
 import { seedClimate } from '../../world/climate.ts';
 import { FIRST_WORLD_SEED } from '../../world/worldSeed.ts';
@@ -39,4 +42,15 @@ it('heals who bathes, throws who climbs, and pays once', () => {
   const purse = useGameStore.getState().coins;
   clock += ERUPTS.every * 1000; run(500);
   expect(useGameStore.getState().coins).toBe(purse);
+});
+
+it('goes round while a night is held with a friend in, and is by the leader\'s hour again once that goes on', () => {
+  setFriends([{ id: 1, self: false, x: 3, y: 65, z: 0, alive: true } as never]);
+  const hour = (seconds: number) => useGameStore.setState({ gameTime: seconds * GAME_UNITS_PER_SECOND, isDay: false, dawnRush: null }), seen = new Set<number>();
+  hour(500);
+  for (let i = 0; i < 100 * 20; i++) { clock += 50; seen.add(Math.floor(roundOf(sharedSeconds(), 0, 0))); }
+  expect(seen.size, 'the seconds of a round that were ever had').toBe(ERUPTS.every);
+  hour(501);
+  expect(sharedSeconds()).toBeCloseTo(501);
+  setFriends([]);
 });
