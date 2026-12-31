@@ -147,7 +147,7 @@ function One({ load }: { load: Load }) {
       if (!p) return;
       const out = p !== own || fightLook.out > 0.35, turn = p !== own ? p.yaw ?? 0 : out ? fightLook.turned : Math.atan2(-camera.getWorldDirection(_d).x, -_d.z), sx = Math.cos(turn), sz = -Math.sin(turn), fx = -Math.sin(turn), fz = -Math.cos(turn);
       // Whoever is seen from outside has a log across both shoulders: along the look it would be a disc before their head. By their own eyes it lies on the right one.
-      const across = out && o.kind === 'log', at = across ? { side: 0.12, up: -0.42, fore: -0.2 } : o.kind === 'log' ? { side: 0.34, up: 0.02, fore: 0.1 } : { side: 0.46, up: -0.12, fore: 0.5 };
+      const across = out && o.kind === 'log', at = across ? { side: 0.12, up: -0.54, fore: -0.14 } : o.kind === 'log' ? { side: 0.34, up: 0.02, fore: 0.1 } : { side: 0.46, up: -0.12, fore: 0.5 };
       g.position.set(p.x + sx * at.side + fx * at.fore, p.y + at.up + Math.sin(now / 160) * 0.012, p.z + sz * at.side + fz * at.fore);
       g.rotation.set(across ? 0.14 : o.kind === 'log' ? 0.1 : 0, turn + (across ? 1.35 : 0), 0, 'YXZ');
       return;
