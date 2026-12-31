@@ -2,7 +2,7 @@
 // Everybody goes on calling a body by its great file, by which its moves are found (motion/recordings.ts); only what fetches it asks here.
 import { SMALL } from './small.ts';
 
-const GREAT = import.meta.glob<string>('./models/{hero,hub,mob,creature}-*.glb', { query: '?url', import: 'default', eager: true });
+const GREAT = import.meta.glob<string>('./models/{hero,hub,mob,creature,pet}-*.glb', { query: '?url', import: 'default', eager: true });
 const LESS = import.meta.glob<string>('./models/small/*.glb', { query: '?url', import: 'default', eager: true });
 
 /** PURE. Each great file's small one. */
