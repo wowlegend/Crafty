@@ -329,6 +329,27 @@ describe('an agent', () => {
     expect(body.deeds().felled).toBeGreaterThan(3);
   });
 
+  it('is told plainly: what it felled, what was refused and where, why a fight ended, and what it all came to', async () => {
+    const { server } = w;
+    S().setGameTime(half * 0.2);
+    agent(40, 4); await w.seconds(1); server.clear(); body.look();
+    expect(body.take({ do: 'fight', monster: 99_999 }).error).toMatch(/no monster 99999/);
+    expect(body.take({ do: 'build', cells: [{ x: 1, y: 1, z: 1, block: 'gold' }] }).error).toMatch(/no block "gold", and nothing was built/);
+    expect(body.take({ do: 'build', cells: [{ x: 90, y: 40, z: 60, block: 'wood' }] }).not).toEqual({ 'farther than 6 m from you': [[90, 40, 60]] });
+    const beside = () => server.spawn('zombie', body.at().x + 1.5, body.at().z, { isAggro: true, maxHealth: 40, health: 40 });
+    const far = server.spawn('zombie', body.at().x + 40, body.at().z, { maxHealth: 40, health: 40 });
+    beside(); body.take({ do: 'fight' }); await until(body.idle);
+    expect(words()).toMatch(/you felled a .*nothing to fight within 24 m/s);
+    expect(server.mob(far)?.health, 'it is not drawn away from where it stands').toBe(40);
+    server.clear();
+    for (let i = 0; i < 6; i++) server.spawn('zombie', body.at().x + 1.5, body.at().z, { isAggro: true, maxHealth: 9000, health: 9000 });
+    body.take({ do: 'fight' }); await until(body.idle); await until(body.idle);
+    expect(words()).toMatch(/you broke off at \d+ of your 100/);
+    expect(body.look().you.health).toBeGreaterThan(10);
+    expect(body.story()).toMatch(/min here: .*1 monster felled/);
+    server.clear();
+  });
+
   it('goes after nobody who did not ask, passes nobody at arm\'s length, and keeps its manners toward who hid it', async () => {
     const { ann, server } = w, child = () => server.world.places().find((p) => !p.key.startsWith('agent')), away = () => Math.hypot(body.at().x - child().x, body.at().z - child().z);
     S().setGameTime(half * 0.2);
@@ -345,7 +366,7 @@ describe('an agent', () => {
     expect(least).toBeGreaterThan(3.3);
     // It goes along, by one short walk after the other, as the child walks away.
     let near = 0, no = '', let_ = 0;
-    for (let i = 0; i < 60 && !no; i++) { const on = Math.floor(i / 12) % 2 ? -3 : 3; ann.go({ x: child().x + on, z: child().z }); no = body.take({ do: 'go', x: child().x - on * 1.7, z: child().z }).error ?? ''; await w.seconds(1); if (away() < 12) near += 1; }
+    for (let i = 0; i < 60 && !no; i++) { server.clear(); const on = Math.floor(i / 12) % 2 ? -3 : 3; ann.go({ x: child().x + on, z: child().z }); no = body.take({ do: 'go', x: child().x - on * 1.7, z: child().z }).error ?? ''; await w.seconds(1); if (away() < 12) near += 1; }
     expect(no).toMatch(/long enough/);
     expect(near).toBeLessThan(40);
     // Nor by standing about beside them between two walks.

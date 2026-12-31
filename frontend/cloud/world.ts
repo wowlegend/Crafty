@@ -362,9 +362,10 @@ export class World extends DurableObject<Env> {
     if (!order?.owner && was && was.out > Date.now()) return { error: 'people here had you sent out of the open worlds: not before tomorrow' };
     if (!order?.owner && !this.#mayCall(slip)) return { error: 'too fast: about one call a second' };
     if (order?.do === 'leave') {
+      const story = key && this.#agents.get(key)?.body.story();
       if (key) this.#agentGone(key);
       if (was && order.forget) this.#sql("UPDATE people SET key = 'gone-' || id, x = NULL WHERE id = ?", was.id); // its player deleted the hero
-      return { left: true };
+      return { left: true, ...(story && { story }) };
     }
     if (!key || !this.#agents.has(key)) {
       // It comes in: is there room in the day for it, and does its key still stand?

@@ -293,7 +293,7 @@ it('agents pay for the worlds they wake out of their own purse, each its part, a
   const d = db(), cell = d.prepare('INSERT INTO cells VALUES (?, ?, ?, 3, 1, ?)'); d.exec('BEGIN'); for (let i = 0; i < 40_000; i++) cell.run(60 + i % 200, 40, 60 + Math.floor(i / 200), Date.now()); d.exec('COMMIT'); // a world that has been lived in
   await pass(5000);
   const was = usd(); let n = 0;
-  for (let i = 0; i < 40; i++) { expect((await call(keys[0], 'look')).error).toBeUndefined(); await pass(1000); expect(await call(keys[0], 'leave')).toEqual({ left: true }); await pass(1000); n += 2; }
+  for (let i = 0; i < 40; i++) { expect((await call(keys[0], 'look')).error).toBeUndefined(); await pass(1000); expect(await call(keys[0], 'leave')).toMatchObject({ left: true }); await pass(1000); n += 2; }
   await pass(1000);
   expect((usd().worlds ?? 0) - (was.worlds ?? 0), 'the people of the day pay the book-keeping, no more').toBeLessThan(n * 5e-6);
   expect(usd().agents - was.agents).toBeGreaterThan(n * 40_000 * B.PRICE.reads / 2);
