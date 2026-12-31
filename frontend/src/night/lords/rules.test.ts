@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answers, atItsFace, BODIES, FRESH, isGreat, judge, lordOf, NATURES, returned, sanitize, strengthOf, together, type Lord, type Nature, type Tally } from './rules.ts';
+import { answers, atItsFace, BODIES, deeper, FRESH, isGreat, judge, lordOf, NATURES, returned, sanitize, strengthOf, together, type Lord, type Nature, type Tally } from './rules.ts';
 import { stonePlace, stoneAt } from './stones.ts';
 import { NOVICE } from '../might.ts';
 import { planNight, NIGHTS } from '../siegeDirector.ts';
@@ -17,13 +17,23 @@ describe('who comes', () => {
     }
   });
 
-  it('has one nature till night 4, two till night 9 and three after, and never two that spoil each other', () => {
+  it('has one nature till night 4 and two after, and never two that spoil each other', () => {
     for (let seed = 0; seed < 120; seed++) for (const night of [1, 2, 3, 4, 8, 9, 20]) {
       const { natures } = lordOf({ seed, night });
-      if (night < 4) expect(natures).toHaveLength(1);
-      else expect(natures.length, `${night}`).toBeGreaterThanOrEqual(2);
-      if (night < 9) expect(natures.length).toBeLessThanOrEqual(2);
+      expect(natures, `${night}`).toHaveLength(night < 4 ? 1 : 2);
       for (const a of natures) for (const b of natures) if (a !== b) expect(together(a, b), `${a}+${b}`).toBe(true);
+    }
+  });
+
+  it('on a deep night knows more, the same more each time, and never two that spoil each other', () => {
+    for (let seed = 0; seed < 120; seed++) {
+      const lord = lordOf({ seed, night: 12 }), one = deeper(lord, 1, seed), two = deeper(lord, 2, seed);
+      expect(deeper(lord, 0, seed)).toBe(lord);
+      expect(one.natures.slice(0, 2)).toEqual(lord.natures);
+      expect(two.natures.slice(0, one.natures.length)).toEqual(one.natures);
+      expect(two.natures.length).toBeLessThanOrEqual(4);
+      expect([one.name, one.type]).toEqual([lord.name, lord.type]);
+      for (const a of two.natures) for (const b of two.natures) if (a !== b) expect(together(a, b), `${a}+${b}`).toBe(true);
     }
   });
 

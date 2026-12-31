@@ -26,6 +26,7 @@ export { FieldGuidePanel } from '../FieldGuidePanel.tsx';
 export { PupNamePanel } from '../PupNamePanel.tsx';
 export { LandMapPage } from '../map/LandMapPage.tsx';
 export { SeaMapPanel } from '../SeaMapPanel.tsx';
+export { DarkPage } from '../DarkPage.tsx';
 export { HomeScreenPage, HomeScreenOffer } from '../HomeScreenPage.tsx';
 export { PicturePage } from '../PicturePage.tsx';
 export { InsideAppOffer } from '../InsideAppOffer.tsx';

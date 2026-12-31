@@ -25,7 +25,7 @@ import { me, players } from '../../net/players.ts';
 import { act as request, leadsWorld, onAct } from '../../net/role.ts';
 import { BODIES, strengthOf as lordStrength } from '../../night/lords/rules.ts';
 import { aloft } from '../../night/lords/fight.ts';
-import { mightOf } from '../../night/might.ts';
+import { metAs } from '../../night/might.ts';
 import { dismount, riding } from '../../pets/ride.ts';
 import type { GameState } from '../../store/gameState.ts';
 import { leaveTravel } from '../../travel/travel.ts';
@@ -217,7 +217,7 @@ export function makeRoad(deps: MissionDeps<GameState>) {
   onAct('missions.lanterns.wake', () => { if (!record().run && site()) { clearAway(); ask('begin', { id: Math.max(1, Math.round(Date.now() / 1000)), day: today() }); } });
   onAct('missions.lanterns.go', (a, by) => { if (record().run?.phase === 'ways' && upThere(by)) ask('go', a?.side === 1 ? 1 : 0); });
   function clearAway() { trial?.stop?.(); trial = null; trialOf = ''; endedAt = 0; emptyAt = 0; ready.clear(); }
-  const might = () => mightOf(getState(), inside());
+  const might = () => metAs(getState(), inside());
   /** What a trial may do to its island (trials.ts). */
   function world(run: Run) {
     const mid = hereOf(run), isle = isleOf(run), at = run.at;

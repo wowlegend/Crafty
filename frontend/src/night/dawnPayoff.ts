@@ -12,6 +12,7 @@ import { bloodTonight, isBloodNight } from '../game/bloodMoon.ts';
 import { tallyNotice, tallyOf, type Notice } from './tally.ts';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.js';
 import { leadsWorld } from '../net/role.ts';
+import { morningWord } from './deep.ts';
 import { outFrom } from '../utils/maths.ts';
 
 /** The swell, ms (longer than the kindle's: the whole night lets go). */
@@ -31,9 +32,11 @@ export const LANTERN_LINE_MS = 2000;
 export const dawnLine = ({ hearthLit, hearthFlame, fireOutOn, nightCount }: Pick<GameState, 'hearthLit' | 'hearthFlame'> & Partial<Pick<GameState, 'fireOutOn' | 'nightCount'>>) => (
   hearthLit !== true || !(hearthFlame > 0) ? 'notice.hearthOut' : fireOutOn && fireOutOn === nightCount ? 'notice.hearthBack' : 'notice.hearthHeld');
 
-/** The night's last word: what the player won from the blood moon that set, or that one rises tonight, else Mara's lantern. */
+/** The night's last word: that it opened a deeper one, what the player won from the blood moon that set, or that one rises tonight, else Mara's lantern. */
 function lastWord(state: GameState): Notice {
   if (isBloodNight(state.worldSeed ?? 0, state.nightCount)) return tallyNotice(tallyOf(state));
+  const deep = morningWord(state);
+  if (deep) return { key: deep, type: 'reward' };
   return { key: bloodTonight(state) ? 'notice.blood.morning' : 'notice.lanternHint' };
 }
 
@@ -78,6 +81,8 @@ export const dawnPayoffBeat: readonly (readonly [name: string, step: (ctx: Payof
       const s = store.getState();
       if (key !== 'notice.lanternHint' || !s.missionCard) s.addNotification?.(key, type, { vars }); // a shop's tip never speaks over the story
     }, LANTERN_LINE_MS);
+    const deeper = morningWord(store.getState()); // after a blood moon's own count
+    if (deeper && deeper !== key) later(() => store.getState().addNotification?.(deeper, 'reward'), LANTERN_LINE_MS * 2.5);
   }],
 ];
 

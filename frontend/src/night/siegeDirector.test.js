@@ -3,6 +3,7 @@ import {
   NIGHTS, FIRST_WAVE_S, CLEAR_BEYOND_M, STUCK, SECTOR_HALF, ARRIVED_M, fierceness, toughness,
   planNight, themeFor, hornPace, nextWave, chooseBearings, landScoreFrom, hornClearance, hornSweep, marchStep,
 } from './siegeDirector.js';
+import { depthOf } from '../game/dark.ts';
 import { HALF_CYCLE_UNITS, GAME_UNITS_PER_SECOND } from '../game/dayNight.js';
 import { isBloodNight, FIRST_BLOOD_NIGHT } from '../game/bloodMoon.js';
 import { MOB_TYPES } from '../game/mobTypes.js';
@@ -82,19 +83,35 @@ describe('what a night brings', () => {
       const later = Array.from({ length: 36 }, (_, i) => plan(5 + i, seed)).filter((p) => !p.blood);
       for (const p of later) {
         expect(lords(p).map((m) => m.elite), `night ${p.night}`).toEqual(['captain']);
-        expect(embers(p), `night ${p.night}`).toBe(Math.min(6, p.night - 4));
+        expect(embers(p), `night ${p.night}`).toBe(Math.min(4, p.night - 4));
       }
       for (const theme of ['archers', 'swarm', 'brutes', 'pack']) {
         const of = later.filter((p) => p.theme === theme);
-        expect(of.at(-1).total, theme).toBeGreaterThan(of[0].total);
+        expect(of.at(-1).total, theme).toBeGreaterThanOrEqual(of[0].total);
         expect(of.at(-1).breath).toBeLessThanOrEqual(of[0].breath);
-        expect(of.at(-1).wait).toBeLessThan(of[0].wait);
+        expect(of.at(-1).wait).toBeLessThanOrEqual(of[0].wait);
+        // Past the first nights it stands still, whoever is there: more is the player's to pick (game/dark.ts).
+        expect(new Set(of.filter((p) => p.night >= 9).map((p) => `${p.total} ${p.breath} ${p.wait}`)).size, theme).toBe(1);
       }
     }
     expect(toughness(9)).toBeGreaterThan(toughness(1));
-    expect(toughness(400)).toBe(toughness(100));
+    expect(toughness(400)).toBe(toughness(8));
     expect(fierceness(5)).toBeGreaterThan(fierceness(1));
     expect(fierceness(400)).toBeLessThan(3);
+  });
+
+  it('a step of the dark brings what it says', () => {
+    const at = (step, night = 12) => planNight({ night, seed: 5, landScore: () => 3, lord: 'spider', deep: depthOf({ step }) });
+    const of = (p, role) => membersOf(p).filter((m) => m.role === role);
+    const [none, heads, captain, guards] = [at(0), at(5), at(8), at(10)];
+    expect(at(4).breath).toBeLessThan(none.breath);
+    for (const w of heads.waves.slice(0, -1)) expect(w.members[0].elite, 'one in ember leads it').toBe('ember');
+    expect(heads.total).toBe(none.total + none.waves.length - 1);
+    expect(of(captain, 'lord').length).toBe(of(none, 'lord').length + 1);
+    expect(guards.waves.at(-1).members.map((m) => m.role)).toEqual(['lord', 'lord', 'captain']);
+    expect(at(18).total).toBeGreaterThan(at(17).total);
+    // The early nights have no captain of their own, and get one.
+    expect(of(at(8, 2), 'lord')).toHaveLength(1);
   });
 
   it('meets the players it finds: a stronger one has more to cut through, and is still the stronger for it', () => {

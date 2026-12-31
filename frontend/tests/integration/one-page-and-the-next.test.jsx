@@ -20,7 +20,7 @@ describe('who comes back', () => {
     let g = await open();
     expect(shows('title-continue'), 'a first visit').toBe(false);
     press('title-start');
-    act(() => { g().grantXP(60000, 'test'); g().addCoins(3400); g().setWorldBlocks(new Map([['1_40_0', 3], ['2_40_0', 3]])); });
+    act(() => { g().grantXP(27000, 'test'); g().addCoins(3400); g().setWorldBlocks(new Map([['1_40_0', 3], ['2_40_0', 3]])); });
     saved();
     const [{ id }] = listed();
     for (let visit = 0; visit < 2; visit++) {

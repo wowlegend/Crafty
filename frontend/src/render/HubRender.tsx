@@ -1,12 +1,14 @@
 // HubRender.tsx: the Hearth's village (world/hubLayout.ts) and its fire. The models load as one lazy chunk
 // (render/HubModels.tsx); the fire's light is here, mounted from the first frame and dark while the Hearth is cold,
 // because mounting a light re-links every lit program (render/lightPool.tsx).
-import React from 'react';
+import React, { useRef } from 'react';
+import type { PointLight } from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { HEARTH_Y, HEARTH_FIRE, HEARTH_BRAZIER } from '../world/homeAnchor.ts';
 import { WorldPointLight } from './lightPool.tsx';
-import { hearthGlowRef, lampsFollow } from './hearthGlow.ts';
+import { hearthGlowRef, hearthLight, hearthMarksRef, hearthTurns, lampsFollow } from './hearthGlow.ts';
+import { marksOf } from '../game/dark.ts';
 import { fireIsOut } from '../game/fireOut.ts';
 import { worldDelta } from '../game/worldClock.ts';
 import { lazySlot } from '../utils/late.ts';
@@ -24,17 +26,19 @@ const hearthFlameOf = (s: Pick<GameState, 'hearthLit' | 'hearthFlame'>) => (s.he
 /** `index`: the ground as monsters read it (world/groundIndex.ts), which the houses are walls in. */
 export const HubRender = React.memo(({ index }: { index?: Pick<ReturnType<typeof createGroundIndex>, 'setWalls'> | null }) => {
   // A rare subscription: it changes at the kindle and at the flame's quarter steps.
-  const flame = useGameStore(hearthFlameOf);
+  const flame = useGameStore(hearthFlameOf), light = useRef<PointLight>(null);
   useFrame((_, delta) => {
     // The drawn fire eases to its new height; the light steps, as the siege reads it.
     const k = 1 - Math.exp(-worldDelta(delta) * 3);
     const s = useGameStore.getState();
     hearthGlowRef.current += (hearthFlameOf(s) - hearthGlowRef.current) * k;
+    hearthTurns(marksOf(s.dark), 1 - Math.exp(-worldDelta(delta) * 1.2));
+    if (hearthMarksRef.current > 0.01) light.current?.color.copy(hearthLight);
     lampsFollow(fireIsOut(s) && !s.isDay ? 0 : 1, worldDelta(delta), s.worldLoadedAt);
   });
   return (
     <>
-      <WorldPointLight position={[HEARTH_BRAZIER.x, HEARTH_Y + 1 + HEARTH_FIRE.height, HEARTH_BRAZIER.z]} intensity={HEARTH_FIRE.intensity * flame} distance={HEARTH_FIRE.distance} color={HEARTH_FIRE.color} />
+      <WorldPointLight ref={light} position={[HEARTH_BRAZIER.x, HEARTH_Y + 1 + HEARTH_FIRE.height, HEARTH_BRAZIER.z]} intensity={HEARTH_FIRE.intensity * flame} distance={HEARTH_FIRE.distance} color={HEARTH_FIRE.color} />
       <HubModels index={index} />
     </>
   );

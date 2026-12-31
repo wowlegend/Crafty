@@ -73,6 +73,18 @@ it('told to start the night at the fire, they start it there with the village on
   expect(S().dawnRush).not.toBeNull();
 });
 
+it('by day, once there has been a night, the fire asks how deep the next one goes; never by night, at a cold fire, or before the first', () => {
+  const day = { hearthLit: true, hearthFlame: 1, isDay: true, dawnRush: null, coach: null, nightCount: 3, lordViews: {} as never, questSpine: null };
+  const act = (patch = {}) => { useGameStore.setState({ ...day, ...patch }); return actNear(S())?.act ?? null; };
+  stand(HEARTH_BRAZIER.x + 2, HEARTH_BRAZIER.z);
+  expect(act()).toBe('deep');
+  expect([act({ isDay: false }), act({ nightCount: 0 }), act({ lordViews: null })]).toEqual([null, null, null]);
+  expect(act({ hearthFlame: 0 })).toBe('kindle');
+  act();
+  expect(talkToNearest(S())).toBe('deep');
+  expect(S().showDark).toBe(true);
+});
+
 it('at an unlit shrine it starts the hold; a chest beside them comes first, and a lit shrine or an arch starts none', async () => {
   const shrine = landmark(0), arch = landmark(1), holdShrine = vi.fn();
   useGameStore.setState({ holdShrine });

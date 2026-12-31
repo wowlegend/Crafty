@@ -114,7 +114,7 @@ async function freshDuel(seed, stepMs) {
 }
 
 async function outfit({ level, weapon, stepMs, family = null, wear = null }) {
-  for (let i = 0; i < 200 && S().level < level; i++) S().grantXP?.(50, 'test');
+  for (let i = 0; i < 9000 && S().level < level; i++) S().grantXP?.(50 * 1.3 ** Math.max(0, S().level - 9), 'test');
   if (weapon) useGameStore.setState((s) => ({ equipment: { ...s.equipment, weapon } }));
   useGameStore.setState({ binds: placesAt(level) });
   // By level eight the forge and the crates have dressed them.
@@ -217,14 +217,14 @@ async function opening({ skill, seed, stepMs, tune, seconds = 240 }) {
   return { coldStart: cold, beats, level: S().level, ...out };
 }
 
-/** Night `n`, from just before the horn to dawn, by a player who holds the Hearth. */
-async function night({ skill, seed, stepMs, tune, n = 1, nights = 1, level = 1, weapon = null }) {
+/** Night `n`, from just before the horn to dawn, by a player who holds the Hearth, on step `dark` of the dark (game/dark.ts). */
+async function night({ skill, seed, stepMs, tune, n = 1, nights = 1, level = 1, weapon = null, dark = 0 }) {
   setSimSeed(seed);
   clock.seed(seed);
   const waves = [];
   let broken = null;
   await loadNight();
-  useGameStore.setState({ hearthLit: true, hearthFlame: 1, nightCount: n - 1 });
+  useGameStore.setState({ hearthLit: true, hearthFlame: 1, nightCount: n - 1, dark: { step: dark, open: dark, held: [] } });
   await outfit({ level, weapon, stepMs });
   S().setGameTime(HALF_CYCLE_UNITS - 6);
   const t0 = now();
