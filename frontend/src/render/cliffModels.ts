@@ -1,6 +1,6 @@
 // What grows on a cliff and hangs down it (world/coverKinds.ts, placed by world/cliffSide.ts), built as the land's plants are (coverShapes.ts).
 // On all of them +z is the way down. A pine stands upright, whatever the slope; what hangs lies on the rock, so there y is the way out of it.
-import { TAU, add, both, cross, dice, dot, leaf, lin, mix3, mul, sub, tube, unit, STONE, UP, PETAL_WHITE, type Dice, type Mesh, type V3 } from './coverShapes.ts';
+import { TAU, add, both, cross, dice, dot, lin, mix3, mul, tube, unit, UP, PETAL_WHITE, type Mesh, type V3 } from './coverShapes.ts';
 import { LAYER } from './trees/leafLayers.ts';
 import { mix, smoothstep } from '../utils/maths.ts';
 
