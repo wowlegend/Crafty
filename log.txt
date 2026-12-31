@@ -1,0 +1,7 @@
+ok   title (6 s played in 14 s) {} {"steps":183,"films":1}
+  ... first fight, 45 s: 1093 steps, {"at":[-3,53.8,-15.1],"health":"210/210","alive":true,"level":3,"coins":54,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+STOP first fight (42 s played in 51 s) {} {"steps":1265,"swings":17,"casts":7,"dodges":4,"roars":1,"metres":161}
+::error title=The robot stopped at "first fight" (keys)::waited 15 s for crate-card on the screen | {"at":[-3,53.8,-15.1],"health":"210/210","alive":true,"level":3,"coins":54,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+       and could not go on: nothing was saved yet
+
+robot (keys, dice 1): 1 of 7 legs, 1 min of play in 1.1 min; stopped at "first fight"
