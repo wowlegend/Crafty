@@ -118,6 +118,7 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
           </div>
           {!world && held && held.reason !== 'unreadable' && <Line icon="replay" onClick={() => go({ world: held.id })} data-testid="title-held-retry">{t(held.reason === 'newer' ? 'noCard.again' : 'menu.openAnyway')}</Line>}
           {world && <Line icon="seed" onClick={() => go({ fresh: true })} data-testid="title-new-world">{t('menu.newWorld')}</Line>}
+          {!vigil && !visiting() && <Line icon="moon" onClick={() => { location.search = 'hold=friends'; }} data-testid="title-hold">{t('menu.hold.friends')}</Line>}
           {!visiting() && <Line icon="heart" onClick={() => onOpen('friends')} data-testid="title-friends">{t('menu.friends')}</Line>}
           {hasOpenWorlds && !visiting() && <Line icon="fire" onClick={() => { location.search = 'open'; }} data-testid="title-everyone">{t('menu.everyone')}</Line>}
           <Line icon="globe" onClick={() => onOpen('worlds')} data-testid="title-worlds">{t('menu.worlds')}</Line>

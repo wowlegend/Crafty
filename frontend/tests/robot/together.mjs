@@ -5,7 +5,7 @@
  * than a quarter of a second of the game.
  *
  *   npm run build && node tests/robot/together.mjs --players 3 --nights 4
- *   options: --query hold   --leg "hold the night"   --skill steady|skilled   --pictures every|last|none   --out robot-out/together   --build-dir build
+ *   options: --leg "hold the night"   --skill steady|skilled   --pictures every|last|none   --out robot-out/together   --build-dir build
  *
  * Exit 0 all of them got to the end and tell of the same nights, 1 not, 2 it could not start.
  */
@@ -71,13 +71,14 @@ async function idle(page, done, seconds, what) {
 try {
   browser = await chromium.launch({ ...soft, args: [...soft.args, '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
   const host = await robot(0, HANDS[0]);
-  await host.page.goto(`${url}/?${arg('query', 'hold')}`, { waitUntil: 'domcontentloaded' });
-  await opened(host.page); await begin(host);
-  say('host', 'the title is up');
-  await host.page.evaluate(() => window.__robot.tap('title-friends'));
-  await idle(host.page, () => host.page.evaluate(() => !!document.querySelector('[data-testid="coop-open"]')), 30, 'the page of friends');
-  await host.page.evaluate(() => window.__robot.tap('coop-open'));
-  await idle(host.page, () => host.page.evaluate(() => /\w{4}/.test(document.querySelector('[data-testid="coop-code"]')?.textContent ?? '')), 30, 'the code of the open world');
+  // From the front page, as two who mean to play would: one press, and the invite is there to send.
+  await host.page.goto(`${url}/?${arg('query', '')}`, { waitUntil: 'domcontentloaded' });
+  await opened(host.page);
+  await host.page.getByTestId('title-hold').click({ timeout: 60_000 });
+  await host.page.waitForFunction(() => /\bhold\b/.test(location.search) && window.useGameStore, null, { timeout: 60_000 });
+  await opened(host.page);
+  await host.page.waitForFunction(() => /\w{4}/.test(document.querySelector('[data-testid="coop-code"]')?.textContent ?? ''), null, { timeout: 60_000 });
+  await begin(host);
   const room = await host.page.evaluate(() => document.querySelector('[data-testid="coop-code"]').textContent.trim());
   say('host', 'the world is open');
   for (let i = 1; i < many; i++) {
