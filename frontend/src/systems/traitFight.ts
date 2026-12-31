@@ -95,19 +95,21 @@ export function answersStorm(e: Mob, source: DamageSource) {
   later(TRAIT.stormWarnMs - 60, () => { if (e.dyingUntil || !(e.health > 0)) return; show('bolt', 'storm', { x: spot.x, y: spot.y + 9, z: spot.z }, 260, 1, spot); S().playSpatialSound?.('thunder', [spot.x, spot.y, spot.z], 1.5, 40); });
 }
 
-/** One that splits has fallen: two small ones stand up out of it. */
-export function splits(e: Mob) {
-  if (e.affix !== 'split' || e.remote || !leadsWorld()) return;
-  const { half } = TRAIT, full = Math.max(1, Math.round((e.maxHealth || 60) * half.hp));
+/** One that splits has fallen, whoever ran it: two small ones stand up out of it, by the leader's hand. Their ids. */
+export function splits(e: Mob): number[] {
+  if (e.affix !== 'split' || !leadsWorld()) return [];
+  const two: number[] = [], { half } = TRAIT, full = Math.max(1, Math.round((e.maxHealth || 60) * half.hp));
   for (const side of [-1, 1]) {
     const x = e.position.x + Math.cos(e.rotation) * side * 0.9, z = e.position.z - Math.sin(e.rotation) * side * 0.9;
-    S().spawnMob?.(x, z, e.type, null, { source: 'mission', group: 'split', tag: {
+    const id = S().spawnMob?.(x, z, e.type, null, { source: 'mission', group: 'split', tag: {
       health: full, maxHealth: full, damage: Math.max(1, Math.round(e.damage * 0.6)), missionSize: half.size, isAggro: true, readyAt: worldNow() + 600, halfOf: true,
       ...(e.siegeRole ? { siegeRole: 'wave', hunts: true } : null), ...(e.holdKey ? { holdKey: e.holdKey } : null),
     } });
+    if (id != null) two.push(id);
   }
   show('burst', 'void', at(e), 420, 1.8);
   sound('hurl', e, 1.3);
+  return two;
 }
 
 let mendAt = 0;

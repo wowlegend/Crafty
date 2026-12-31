@@ -69,3 +69,20 @@ it('a creature that a friend would have lies there beaten at the blow that would
   await w.seconds(0.4);
   expect(host.mob(other), 'one that nobody who struck it wants').toBeUndefined();
 });
+
+it('one that comes apart when it falls does so whoever ran it, and however far from the host', async () => {
+  const { host, friend } = w;
+  const falls = async (x) => {
+    friend.go({ x: x + 4, z: 0 });
+    await w.seconds(0.5);
+    const runner = x > 60 ? friend : host, id = runner.spawn('zombie', x, 0, { affix: 'split', maxHealth: 100, health: 100, ...STILL });
+    await w.seconds(1.5);
+    expect([!!friend.mob(id)?.remote, !!host.mob(id)], `SETUP: ${x} m from the host`).toEqual([x < 60, x < 96]);
+    friend.hit(id, 9999);
+    await w.seconds(1);
+    const small = friend.mobs().filter((e) => e.type === 'zombie' && e.missionSize < 1);
+    for (const p of w.both) for (const e of [...p.game.ecs.mobsQuery.entities]) p.game.ecs.ecs.remove(e);
+    return small.length;
+  };
+  expect([await falls(4), await falls(80), await falls(150)]).toEqual([2, 2, 2]);
+});

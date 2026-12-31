@@ -35,6 +35,8 @@ interface Methods {
   /** Its death as this browser shows and pays it. */
   killMob(mob: Mob, source?: DamageSource): void;
   captureMob(id: EntityId): Mob | null;
+  /** One that splits fell on the page of a friend who ran it: the leader stands its two up all the same (systems/traitFight.ts). Their ids. */
+  comesApart(mob: Mob): number[];
   /** Fire of the player's touches it, as the powers' own does (powers/states.ts): it burns, or what it holds answers. `amount` is how much fire
    *  that is, 1 what a man's body takes in at once. */
   burnMob(e: Mob, amount?: number): void;

@@ -71,7 +71,7 @@ export const CombatSystem = () => {
       const wisps = totalXP > 0 ? Math.min(blood ? 3 : 6, Math.max(1, Math.round(totalXP / 8))) : 0;
       if (wisps) spillWisps(totalXP, wisps, entity);
       GameMethods.spawnDeathFx?.(entity);
-      if (entity.affix) splits(entity);
+      if (entity.affix && !entity.remote) splits(entity);
       const purse = mine && !blood ? Math.round(killCoins(entity.type, entity.elite, !entity.passive) * (entity.mission === 'rift' ? 0.25 : 1)) : 0; // up there they come by the dozen
       if (purse > 0) spillPurse(purse, 3, [entity.position.x, entity.position.y, entity.position.z]);
       emitMobKill(entity.type, [entity.position.x, entity.position.y, entity.position.z], attributionSource(source), entity); // M3.5 fan-out + B3-M1 attribution
@@ -302,6 +302,7 @@ export const CombatSystem = () => {
     GameMethods.damageMob = damageMob;
     GameMethods.killMob = killMob;
     GameMethods.captureMob = captureMob;
+    GameMethods.comesApart = splits;
 
     // B1: projectile hit-resolution is a NEAREST test, not a first-in-ECS test. The old `.find()`
     // returned whichever entity miniplex happened to hold first, so a fireball aimed dead at a zombie

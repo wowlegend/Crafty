@@ -631,6 +631,9 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
       if (host) pass(from, r.id, { t: 'kill', id: r.id, b: by, p: at });
       const e = drawn(r);
       known.delete(r.id);
+      // One that splits does so however far off it was: its two are counted as that friend's, who may say this as often as they like.
+      const apart = host && r.m.f.affix === 'split' && !e?.dyingUntil ? unpackMob(r.m, ...at) : null;
+      if (apart) for (const two of GameMethods.comesApart?.(apart) ?? []) brought.set(two, from);
       if (!e || e.dyingUntil) return;
       e.position.set(at[0], at[1], at[2]);
       e.health = 0;
