@@ -449,8 +449,12 @@ function stone(m: Mesh, detail: number, seed: number, { at = [0, 0, 0], size = [
     let q = mul(d, 1 + 0.07 * Math.sin(d[0] * 5 + seed) * Math.cos(d[2] * 4 - seed)), by = 0, face: V3 | null = null;
     for (let pass = 0; pass < 2; pass++) for (const c of planes) { const over = dot(q, c.d) - c.o; if (over > 0) { q = add(q, c.d, -over * 0.95); by = c.tone; face = c.d; } }
     // It was broken by frost and lies on its broad side: pits and ridges finer than its faces, and a foot wider than its head.
-    const h = clamp01(q[1] * 0.5 + 0.5), rough = bumps(mul(q, 2.3), seed) * 0.075 + bumps(mul(q, 5.1), seed + 7) * 0.035;
+    const h = clamp01(q[1] * 0.5 + 0.5), rough = bumps(mul(q, 2.3), seed) * 0.1 + bumps(mul(q, 5.1), seed + 7) * 0.05;
     q = add(q, d, rough);
+    // Its beds stand out one over the other, each with a lip: they lie a little aslant, and none is undercut at its foot.
+    const bed = q[1] * 3.4 + q[0] * 0.5 - q[2] * 0.3 + seed, lip = bed - Math.floor(bed), out = Math.hypot(d[0], d[2]) * (smoothstep(0, 0.7, lip) - smoothstep(0.78, 1, lip) - 0.5) * (0.1 + 0.05 * bumps([Math.floor(bed) * 3.1, d[0] * 1.5, d[2] * 1.5], seed + 3));
+    const wide = 1 + (q[1] < -0.1 ? Math.max(out, 0) : out);
+    q = [q[0] * wide, q[1], q[2] * wide];
     const spread = mix(1.24, 0.82, h);
     q = [q[0] * spread, q[1], q[2] * spread];
     if (strata) q[1] += strata * Math.sin(q[1] * 21) * 0.02;
@@ -476,7 +480,7 @@ function stone(m: Mesh, detail: number, seed: number, { at = [0, 0, 0], size = [
     const g = lit * mix(0.62, 1, low);
     return [g * mix(0.92, 1.02, low), g, g * mix(1.1, 0.96, low)];
   }, { tint, fx: (v: V3, n: V3) => [0, STONE, 0, smoothstep(0.42, 0.86, n[1] + 0.16 * Math.sin(v[0] * 7 + v[2] * 5 + seed))] });
-  faces.forEach((d, i) => { if (d) for (let k = 0, o = (first + i) * 3, u = unit(add([m.n[o], m.n[o + 1], m.n[o + 2]], d, 2.5)); k < 3; k++) m.n[o + k] = u[k]; });
+  faces.forEach((d, i) => { if (d) for (let k = 0, o = (first + i) * 3, u = unit(add([m.n[o], m.n[o + 1], m.n[o + 2]], d, 0.8)); k < 3; k++) m.n[o + k] = u[k]; });
 }
 const boulderA = () => both((m, near) => stone(m, near ? 3 : 2, 81, { size: [1.02, 0.8, 0.86], cuts: 17 }));
 const boulderB = () => both((m, near) => stone(m, near ? 3 : 2, 100, { size: [0.84, 0.94, 0.76], cuts: 14, depth: [0.5, 0.84], sink: 0.27 }));
