@@ -6,7 +6,7 @@ import { lawLook } from './lawLook.ts';
 import { nearMoon, setNearMoon } from './nearMoon.ts';
 import { skyUniforms } from './skyDomeNodeMaterial.ts';
 
-const PALE = new Color('#FFF3E2'), ICE = new Color('#CFE6FF'), SILVER = new Color('#D6E4FF'), ROSE = new Color('#FFD2E2');
+const PALE = new Color('#FFF3E2'), ICE = new Color('#CFE6FF'), SILVER = new Color('#D6E4FF'), ROSE = new Color('#FFD2E2'), SMOKE = new Color('#5A3230'), RUST = new Color('#B0523A'), FLAME = new Color('#FF8A3C'), COAL = new Color('#FF4A1E'), HAZED = new Color('#C8714E'), _c = new Color();
 const toward = (c: Color, to: Color, k: number) => { const y = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, t = 0.2126 * to.r + 0.7152 * to.g + 0.0722 * to.b; c.r += ((to.r * y) / t - c.r) * k; c.g += ((to.g * y) / t - c.g) * k; c.b += ((to.b * y) / t - c.b) * k; };
 
 export function lawSky(m: SkyFrame): SkyFrame {
@@ -35,5 +35,21 @@ export function lawSky(m: SkyFrame): SkyFrame {
     toward(m.skyHorizon, ROSE, 0.5); toward(m.fog, ROSE, 0.45); toward(m.skyMid, ROSE, 0.14); toward(m.ambient, ROSE, 0.25);
     m.skyHorizon.multiplyScalar(1.04);
   }
+  // THE EMBER SKY: smoke from end to end, the sun a red coal in it, and the light of what still burns along the edge of the land.
+  if (lawHere() === 'ember') {
+    const d = m.daylight, dim = 0.3 + 0.7 * d;
+    m.skyTop.lerp(_c.copy(SMOKE).multiplyScalar(dim * 0.5), 0.9); m.skyMid.lerp(_c.copy(RUST).multiplyScalar(dim * 0.6), 0.88); m.skyHorizon.lerp(_c.copy(FLAME).multiplyScalar(0.25 + 0.6 * d), 0.88);
+    m.fog.lerp(_c.copy(HAZED).multiplyScalar(dim * 0.62), 0.85);
+    toward(m.keyColor, FLAME, 0.62); toward(m.sunColor, COAL, 0.95); toward(m.hemiSky, HAZED, 0.7); toward(m.hemiGround, COAL, 0.6); toward(m.ambient, HAZED, 0.6);
+    m.keyIntensity *= 0.8; m.stars *= 0.25;
+  }
   return m;
+}
+
+const LOW = { near0: '#FF7A2E', near1: '#D9512A', near2: '#8A3A30', far1: '#A8442C', far2: '#5E2C2A', sunlit: '#FF9A5C', shade: '#6A3230' } as const, low = Object.fromEntries(Object.entries(LOW).map(([k, c]) => [k, new Color(c)])) as Record<keyof typeof LOW, Color>;
+/** The sky's own bands and its clouds, which skyDriver.ts has just set for the hour. */
+export function lawPalette(u: Readonly<Record<keyof typeof LOW, { value: Color }>>, daylight: number) {
+  if (lawHere() !== 'ember') return;
+  const lit = 0.16 + 0.84 * daylight;
+  for (const k in low) { const at = k as keyof typeof LOW; u[at].value.lerp(_c.copy(low[at]).multiplyScalar(at === 'near0' ? 0.3 + 0.7 * daylight : lit), 0.9); }
 }
