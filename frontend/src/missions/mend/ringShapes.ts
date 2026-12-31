@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { PIECES } from '../../game/story.ts';
 import { stocked, type Stocked } from '../stock.ts';
 import { arc, RING, signShape, SIGNS, type Arc } from './arcs.ts';
-import { stepsOf } from './sealShapes.ts';
+import { courtOf, stepsOf } from './sealShapes.ts';
 
 /** The story in its order: the pieces' order too, from the foot up, a side at a time. */
 export const PARTS = PIECES;
@@ -22,5 +22,7 @@ export const wayAt = (i: number) => { const a = (i - 2) * 0.36; return { x: Math
 export const signs = Object.fromEntries(Object.keys(SIGNS).map((id) => [id, stocked(`sign ${id}`, () => signShape(id))]));
 export const arcs = Object.fromEntries(PARTS.map((id) => [id, stocked(`arc ${id}`, () => arc(JOINT[id], signs[id]()))])) as Record<Part, Stocked<Arc>>;
 export const steps = stocked('ring steps', () => stepsOf(STEPS.ends, STEPS.rise));
+/** The old court it stands in, out to its kerb. */
+export const court = stocked('ring court', () => courtOf(STEPS.ends[0], 8.05));
 /** The stones that lead away, in one mesh, a little sunk. */
 export const ways = stocked('ring ways', () => mergeGeometries(PARTS.slice(0, 5).map((_, i) => { const { x, z } = wayAt(i); return new THREE.CylinderGeometry(WAY.r - 0.05, WAY.r + 0.03, WAY.h + 0.3, 28).rotateY(i).translate(x, (WAY.h - 0.3) / 2, z); })));

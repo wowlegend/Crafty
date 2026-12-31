@@ -9,6 +9,7 @@ import { DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND, CYCLE_UNITS } from '
 import { makeSkyClock, followSkyClock } from './skyClock.ts';
 import { skyFrameRef, moodRef, liveCycle } from './mood.ts';
 import { skyUniforms } from './skyDomeNodeMaterial.ts';
+import { bowAt, Rainbow } from './rainbow.ts';
 import { MistSea } from './seaOfMistNode.ts';
 import { mistSeaAt } from './seaOfMist.ts';
 import { SkyDriver } from './skyDriver.ts';
@@ -37,9 +38,10 @@ export function SkyLife() {
   const driver = useMemo(() => new SkyDriver(), []);
   const air = useMemo(() => new AirLife(), []);
   const sea = useMemo(() => new MistSea(useGameStore.getState().qualityTier === 'low'), []);
+  const bow = useMemo(() => new Rainbow(), []);
   const clock = useMemo(makeSkyClock, []);
   const place = useMemo(() => ({ due: 0, green: 1, leafy: 0, shed: { much: 0, colour: '#FFFFFF' }, ahead: new THREE.Vector2(0, -1) }), []);
-  useEffect(() => () => { air.dispose(); sea.dispose(); }, [air, sea]);
+  useEffect(() => () => { air.dispose(); sea.dispose(); bow.dispose(); }, [air, sea, bow]);
 
   useFrame(({ gl, camera }, frameDelta) => {
     const delta = Math.min(realDelta(frameDelta), 0.25);
@@ -52,7 +54,9 @@ export function SkyLife() {
       day, uniforms: skyUniforms, delta,
       tier: st.qualityTier,
     });
-    sea.update(camera.position, sky, noSky() ? 0 : mistSeaAt(liveCycle(t), day, Math.max(w.deck, w.storm, w.dust, w.snow, moodRef.current - 1, sky.blood)), delta);
+    const shut = noSky();
+    bow.update(camera.position, sky, shut ? 0 : bowAt(w, sky.sunDir[1], moodRef.current - 1));
+    sea.update(camera.position, sky, shut ? 0 : mistSeaAt(liveCycle(t), day, Math.max(w.deck, w.storm, w.dust, w.snow, moodRef.current - 1, sky.blood)), delta);
     place.due -= delta;
     if (place.due <= 0) {
       place.due = 1.2;
@@ -76,7 +80,7 @@ export function SkyLife() {
       lair: Math.max(1 - Math.max(0, toLair - 90) / 120, moodRef.current - 1),
     });
   });
-  return <><primitive object={air.group} /><primitive object={sea.mesh} /></>;
+  return <><primitive object={air.group} /><primitive object={sea.mesh} /><primitive object={bow.mesh} /></>;
 }
 
 /** The sun the light shafts are cast from: as bright as the clouds and the mountains in front of it let it be, so shafts break through gaps. */
