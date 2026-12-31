@@ -1,0 +1,123 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.633,
+   "real": 16.368200000000012,
+   "did": {
+    "steps": 201,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Galewing Knives",
+    "dug": 4
+   },
+   "game": 31.482,
+   "real": 47.18110000000001,
+   "did": {
+    "steps": 954,
+    "swings": 23,
+    "casts": 6,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 124
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 12,
+      "crowd": 10,
+      "run": {
+       "page": 388,
+       "card": 494,
+       "cardMost": 496,
+       "models": 66
+      },
+      "dawn": {
+       "page": 363,
+       "card": 523,
+       "cardMost": 523,
+       "models": 73
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 8,
+      "run": {
+       "page": 378,
+       "card": 551,
+       "cardMost": 559,
+       "models": 84
+      },
+      "dawn": {
+       "page": 382,
+       "card": 562,
+       "cardMost": 565,
+       "models": 87
+      }
+     },
+     {
+      "minutes": 7,
+      "crowd": 6,
+      "run": {
+       "page": 388,
+       "card": 570,
+       "cardMost": 579,
+       "models": 89
+      },
+      "dawn": {
+       "page": 399,
+       "card": 579,
+       "cardMost": 583,
+       "models": 90
+      }
+     }
+    ],
+    "most": 583,
+    "mobs": 16
+   },
+   "game": 1537.371,
+   "real": 971.5187,
+   "did": {
+    "steps": 46587,
+    "swings": 1114,
+    "casts": 159,
+    "dodges": 193,
+    "heavies": 21,
+    "roars": 9,
+    "jumps": 98,
+    "drinks": 6,
+    "falls": 2,
+    "films": 5,
+    "metres": 8971
+   },
+   "said": [
+    "374s a blow dug the ground, at a pyrehorn 4.0 m off, 0.4 m up, with 13343 left",
+    "781s fell: {\"at\":[1.9,52.8,8.7],\"health\":\"0/320\",\"alive\":false,\"level\":7,\"coins\":477,\"day\":false,\"night\":2,\"story\":{\"index\":0,\"held\":true},\"missionHere\":null,\"foes\":[\"pyrehorn 1.8 m\"],\"panel\":[]}",
+    "1584s fell: {\"at\":[12.5,53,8.1],\"health\":\"0/360\",\"alive\":false,\"level\":9,\"coins\":917,\"day\":false,\"night\":4,\"story\":{\"index\":0,\"held\":true},\"missionHere\":null,\"foes\":[\"glacimane 2 m\",\"skitterling 12.9 m\"],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
