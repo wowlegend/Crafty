@@ -28,7 +28,7 @@ export function leaveOut(news: ChunkNews, key: string, mesh: Pick<ChunkMesh, 'po
   const leave = (...parts: ChunkPart[]) => { for (const part of parts) { delete news[part]; news.kept.push(part); } };
   if (held?.form === form) {
     leave('positions', 'uvs', 'indices');
-    if (held.light === light) leave('normals', 'ao', 'colors');
+    if (held.light === light) leave('normals', 'ao', 'colors', 'cliffs');
   }
   if (ores && held?.ore === ore) leave('ores');
   sent.set(key, { ...cover, form, light, ore });

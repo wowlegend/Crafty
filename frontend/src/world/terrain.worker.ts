@@ -29,6 +29,7 @@ import { coverTile } from './coverTile.ts';
 import { coverProps } from './coverProps.ts';
 import type { Cover } from './loadedCover.ts';
 import type { Breaker, BrokenBlock, ChunkNews, FromLand, ToLand } from './landMessages.ts';
+import { carveCliffs } from './relief.ts';
 import { digest, forgetAllSent, forgetSent, forgetTrees, heldOf, holdsTrees, leaveOut } from './sentChunks.ts';
 import { withSolids } from './coverSolids.ts';
 import { cactusRecord, plantCacti, standingCacti, settleCactus, type CactusRecord, type CactusSpot } from './cactusSpots.ts';
@@ -451,7 +452,7 @@ function postChunkMesh(cx: number, cz: number, key: string) {
   const meshData = ground ? smoothChunkMesh(cx, cz, key, blocks, ground) : generateMesh(cx, cz, blocks, biomeChunks.get(key));
   const cover = chunkCover(cx, cz, key, blocks, cacti);
   const mesh = packMesh(meshData), { ores } = meshData as { ores?: Float32Array };
-  const payload: ChunkNews = { cx, cz, ...mesh, editSeq: lastEditSeq, kept: [], ores };
+  const payload: ChunkNews = { cx, cz, ...mesh, editSeq: lastEditSeq, kept: [], ores, cliffs: ground ? carveCliffs(meshData, cx, cz) : null };
   const held = heldOf(key);
   // What of the cover is solid (a boulder, a log) stands in the trees' trimesh, so a dug tuft alone rebuilds no collider.
   const props = cover ? digest([cover.props.data]) : 0;
