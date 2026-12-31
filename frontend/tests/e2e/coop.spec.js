@@ -257,6 +257,7 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
     await host.waitForTimeout(SHOTS ? 3000 : 0);
     await shot(host, '10b-friend-fell');
     await shot(guest, '10c-lying-there');
+    await guest.getByTestId('death-lie').tap(); // the guest is a phone, whatever keys were pressed on it above
     const lay = await body(guest);
     await host.keyboard.press('KeyG');
     await expect(guest.getByTestId('death-screen')).toHaveCount(0, { timeout: 15000 });
