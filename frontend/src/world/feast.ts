@@ -53,3 +53,23 @@ export function shellsOf(night: number): Shell[] {
   for (let k = 0; k < 3; k++) put(118.5, 1, { from: k, wide: 44, high: 96 });
   return all;
 }
+
+/** How long what still flies takes to go out once the night is over, seconds. */
+export const GOES_OUT_S = 9;
+/**
+ * A feast's own time, in seconds since its night fell. It is taken from the game's clock when the night begins and then goes by itself: that clock stands while a night is
+ * held, runs faster in Hold the night and races to the dawn once a night is won, and nothing that flies can do any of these. `night`: which one it is, and whether it is a
+ * feast is asked once, as it falls, so no midnight begins or ends one. `over`: seconds since it was won or lost, null while it lasts.
+ */
+export interface FeastTime { night: number; kind: Feast | null; at: number; over: number | null; into: number }
+export const noFeast = (): FeastTime => ({ night: -1, kind: null, at: 0, over: null, into: 0 });
+/** Moves `f` on by `dt` seconds of the world. `into`: how many seconds the night has lasted by the game's clock, at the pace that clock goes; `dark`: it is night, and nobody has won or lost it yet. */
+export function stepFeast(f: FeastTime, { night, into, dark, today }: { night: number; into: number; dark: boolean; today: () => Date }, dt: number): FeastTime {
+  if (dark && into > 0 && f.night !== night) return Object.assign(f, { night, kind: feastOn(night, today()), at: into, over: null, into });
+  f.at += dt;
+  // Another game, or a night that was slept through: the game's clock has leapt.
+  if (dark && Math.abs(into - f.into) > 3) f.at = into;
+  f.into = into;
+  f.over = dark ? null : (f.over ?? 0) + dt;
+  return f.over !== null && f.over >= GOES_OUT_S ? Object.assign(f, noFeast()) : f;
+}

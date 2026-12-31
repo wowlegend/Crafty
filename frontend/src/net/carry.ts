@@ -70,7 +70,7 @@ export function createCarry() {
       for (const [k, borne] of Object.entries(was.carries ?? {})) {
         const bearer = Number(k);
         if (s.carries?.[bearer] === borne) continue;
-        const own = leadsWorld() ? gotOff : bearer === me().id && !mine && me().alive && !!who(borne)?.alive;
+        const own = leadsWorld() ? gotOff : bearer === me().id && !mine && me().alive && !s.duel && !!who(borne)?.alive && !who(borne)?.away;
         offs = [...offs.filter((o) => performance.now() - o.at < NO_MS), { bearer, borne, at: performance.now(), own }];
         if (bearer === me().id) mine = false;
       }

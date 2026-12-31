@@ -61,3 +61,15 @@ it('whoever started a village has its link and its copies in hand, and a friend 
   for (const id of ['coop-village-link', 'coop-village-back', 'coop-report']) expect(document.querySelector(`[data-testid="${id}"]`), id).toBe(null);
   useCoop.setState({ link: null, friends: [], started: null });
 });
+
+it('asks about the hour that was pressed, though another copy is made meanwhile', async () => {
+  const at = Date.UTC(2026, 11, 30, 9), HOUR = 3_600_000, said = () => document.querySelector('[data-testid="coop-village-back-yes"]').previousSibling.textContent;
+  useCoop.setState({ role: 'guest', status: 'playing', open: true, link: 'https://x.test/?open=own-CDFHJKMNPQRT', friends: [], started: { copies: [[at, 1500], [at - 72 * HOUR, 900]] } });
+  says();
+  act(() => { document.querySelectorAll('[data-testid="coop-village-back"]')[1].click(); });
+  expect(said()).toMatch(/Dec 27/);
+  act(() => { useCoop.setState({ started: { copies: [[at + HOUR, 2000], [at, 1500], [at - 72 * HOUR, 900]] } }); });
+  expect(said()).toMatch(/Dec 27/);
+  cleanup();
+  useCoop.setState({ link: null, started: null });
+});

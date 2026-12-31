@@ -5,18 +5,18 @@ import type { Bed } from './shoals.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 
 type Find<T> = (i: number, j: number, bed: (x: number, z: number) => Bed) => T | null;
-/** Whether somebody set something down in the water within `r` metres of (x, z), or on it: it was there first. */
-function builtOver(x: number, z: number, r: number) {
+/** Whether somebody set something down in the water within `r` metres of (x, z), or over it to `under` metres up: it was there first. On the shore beside it nothing is in the way. */
+function builtOver(x: number, z: number, r: number, under: number) {
   for (const [key, block] of useGameStore.getState().worldBlocks) {
     if (!block) continue;
     const [bx, by, bz] = key.split('_').map(Number) as [number, number, number];
-    if (Math.abs(bx - x) < r && Math.abs(bz - z) < r && by < SEA_LEVEL + 5 && by > SEA_LEVEL - 14) return true;
+    if (by < under && by > SEA_LEVEL - 14 && Math.hypot(bx + 0.5 - x, bz + 0.5 - z) < r && surfaceBlockUnderfoot(bx, bz).isWater) return true;
   }
   return false;
 }
 /** `near(x, z)` looks for the nearest within `seen` metres and keeps it as `here()`. It looks through one new square a call, for that takes milliseconds. One that would stand where
- *  somebody has built, `wide` metres round, is not there. */
-export function nearest<T extends { x: number; z: number }>(side: number, seen: number, find: Find<T>, wide: (it: T) => number) {
+ *  somebody has built, `wide` metres round and lower than `under`, is not there. */
+export function nearest<T extends { x: number; z: number }>(side: number, seen: number, find: Find<T>, wide: (it: T) => number, under = SEA_LEVEL + 5) {
   const known = new Map<string, T | null>();
   let seed: number | string = NaN, here: T | null = null, last: T | null = null;
   return {
@@ -31,7 +31,7 @@ export function nearest<T extends { x: number; z: number }>(side: number, seen: 
         const it = known.get(key), d = it ? Math.hypot(it.x - x, it.z - z) : Infinity;
         if (d < least) { least = d; best = it!; }
       }
-      if (best !== last) { last = best; here = best && !builtOver(best.x, best.z, wide(best)) ? best : null; }
+      if (best !== last) { last = best; here = best && !builtOver(best.x, best.z, wide(best), under) ? best : null; }
       return here;
     },
   };

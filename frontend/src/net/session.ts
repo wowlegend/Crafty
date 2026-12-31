@@ -33,6 +33,7 @@ import { EMOTES } from './ui/emotes.js';
 import { createPlay, listsTold, MAX_PLAYERS } from './play.ts';
 import type { Friend, Play, Said } from './play.ts';
 import { company } from './company.ts';
+import { HANDS_OFF_MS, untouchedFor, watchHands } from './handsOff.ts';
 import { heartbeat, whileAway } from './heartbeat.ts';
 import { inSession, leadsWorld, net, setNetRole } from './role.ts';
 import { GameMethods } from '../GameMethods';
@@ -86,7 +87,7 @@ async function readWho(code: string): Promise<string> {
 /** Why the last thing failed or ended; 'link': the two networks would not connect; 'relay': and today's relay is used up;
  *  'noanswer': nobody came to the door; 'back': the host's page went, and may be here again in a moment; 'noline': this browser's own line is down, and it waits for it;
  *  'elsewhere': they came in again in another tab; 'ended': this player ended their village. */
-export type Problem = 'offline' | 'relay' | 'busy' | 'gone' | 'refused' | 'noanswer' | 'link' | 'version' | 'full' | 'lost' | 'closed' | 'removed' | 'spent' | 'used' | 'left' | 'back' | 'noline' | 'elsewhere' | 'ended';
+export type Problem = 'offline' | 'relay' | 'busy' | 'gone' | 'refused' | 'noanswer' | 'link' | 'version' | 'full' | 'lost' | 'closed' | 'removed' | 'spent' | 'used' | 'idle' | 'left' | 'back' | 'noline' | 'elsewhere' | 'ended';
 export type NewsKind = 'join' | 'left' | 'page' | 'lost' | 'spent' | 'emote' | 'ping' | 'knock' | 'missed' | 'wentAway' | 'noRoom' | 'shut' | 'version' | 'self';
 
 /** What the screens show. */
@@ -174,6 +175,7 @@ const changed = (friends: Friend[], hidden: ReadonlySet<PlayerId>) => set({
 /** The page draws nothing while it is hidden, so a beat of its own keeps the world and its clock going between friends. */
 function keepGoing(p: Play) {
   let stop: (() => void) | null = null, beatAt = 0;
+  const nobodyWatches = watchHands();
   /** Out of sight no frame is drawn, and the world goes on by this. */
   const beat = () => {
     const now = performance.now(), dt = (now - beatAt) / 1000;
@@ -197,7 +199,8 @@ function keepGoing(p: Play) {
   };
   document.addEventListener('visibilitychange', seen);
   const timer = setInterval(() => {
-    if (play !== p) { clearInterval(timer); stop?.(); stop = null; document.removeEventListener('visibilitychange', seen); return; }
+    if (play !== p) { clearInterval(timer); stop?.(); stop = null; nobodyWatches(); document.removeEventListener('visibilitychange', seen); return; }
+    if (get().open && untouchedFor() > HANDS_OFF_MS) { end('idle'); return; }
     seen();
     const mending = p.mending();
     if (String(mending) !== String(get().mending)) set({ mending });

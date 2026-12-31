@@ -23,7 +23,8 @@ What it has, so that it could be opened:
   friend as any other). They may ask somebody to leave for good, change the link, go back to a copy, and end the village; one wish in two and a half seconds, for
   each costs the day.
 - **To put somebody out** changes the link too, and whoever was there before still comes in by an old one: friends who are away are not locked out, and he does not
-  come back by another name. **A new link by itself** is stricter: who is not there at that moment needs it, for one who took something down and
+  come back by another name, nor by a second device whose one look in it was for that day: an old link is good only for who started the village and who has played there ten
+  minutes. A device that he really played on takes another new link, and the question says so. **A new link by itself** is stricter: who is not there at that moment needs it, for one who took something down and
   left is in nobody's sight. The old link is shut before the new one is asked for, twelve a day; when there is none to be had nobody new comes in till the next day.
 - **Copies**, each packed into one row (`cloud/copies.ts`): one is taken when something changed since the last, as somebody comes to a village where nobody was
   and every hour while friends are there. (One in twenty hours, as it was first, had only the first block of a first evening.) At most nine are kept (`worthKeeping`):
@@ -33,6 +34,8 @@ What it has, so that it could be opened:
 - **A start that broke off** counts once: a household that asked for a new village and never got into it is given that one again. So a village does not say its name to one it does not let in.
 - **After a year and a half with nobody there** it goes, with its links and copies; one that nobody ever got into, after a day.
 - **Switched off**, its link says that the villages are closed.
+- **A page that nobody sits at goes home** (Dec 31, the open worlds' too): five tabs left open overnight used up every village's day. After a quarter of an hour with no key, mouse, finger
+  or controller the page leaves by itself (`src/net/handsOff.ts`) and a press brings it back; whoever stood quite still for twenty minutes is sent home by the server.
 - No report counts there: friends' own has somebody who looks after it.
 
 Left: whoever loses the browser they started it in can look after it no longer. A village that is full stays full until somebody takes something down.

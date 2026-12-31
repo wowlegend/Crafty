@@ -20,6 +20,7 @@ import { BLOOM_THRESHOLD } from './hdrGain.ts';
 import { BLOOM_BASE, bloomIntensityNow } from './bloomIntensity.ts';
 import { SUN_SHAFTS, shaftStrength } from './sunShafts.ts';
 import { inTheDark } from '../world/caves/eyeLight.ts';
+import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { TIERS, type Tier } from './quality.ts';
 import { colourless, driveColourless } from './colourless.ts';
 import { burnt, driveEmber } from './emberLand.ts';
@@ -30,6 +31,8 @@ import { Crowd } from './crowd.ts';
 import { pointsShare } from './points.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { AmbientLightNode } from './ambientLight.ts';
+import { AirLightNode, airThick, roofed } from './airLight.ts';
+import { crowns } from './sward/crowns.ts';
 import { isHouse, villageToCome } from './firstVillage.ts';
 import { onGraphicsBack } from './graphicsBack.ts';
 import { stageDraws, untilBuilt, type Passes, type StagedRenderer } from './stagedDraws.ts';
@@ -406,6 +409,25 @@ export function driveAmbient(ambient: { on: Gate; pass: Pick<AmbientLightNode, '
   ambient.pass.follow(camera as THREE.PerspectiveCamera);
 }
 
+/** A beam is soft: a little over a third of the soft light's points hold it. */
+const AIR_SCALE = 0.6;
+/** Where nothing else is worked out at half the size, the light on the air is, and is laid over the finished picture (airLight.ts). */
+const AIR_ALONE = 0.5;
+/** How bright air with the light on it is, a share of that light. */
+const AIR_LIT = 0.3;
+/** The light on the air (airLight.ts), its gate and its colour. */
+function airOf(world: WorldAndHandsPassNode, camera: THREE.PerspectiveCamera, still: boolean) {
+  const on = uniform(0).setName('airOn'), colour = uniform(new THREE.Color());
+  return { on, colour: colour as unknown as Vec3 & { value: THREE.Color }, pass: new AirLightNode(world.getTextureNode('depth') as TextureNode, camera, on, still) };
+}
+/** One frame of it: how thick the air is, by the hour and by what stands round the eye (airThick). */
+export function driveAir({ on, colour, pass }: ReturnType<typeof airOf>, thick: number, camera: THREE.Camera, shafts = 0, seconds = 1) {
+  const { keyColor, keyIntensity, keyDir } = skyFrameRef.current;
+  on.value = thick > 0.02 ? thick : 0;
+  colour.value.copy(keyColor).multiplyScalar(keyIntensity * AIR_LIT);
+  pass.follow(camera as THREE.PerspectiveCamera, keyDir, shafts, seconds);
+}
+
 /** The chain's live values. */
 export function makeNodePostUniforms() {
   return {
@@ -432,6 +454,7 @@ export function buildNodePostChain(
   const world = new WorldAndHandsPassNode(scene, camera, viewmodel);
   let beauty: Vec4 = world.getTextureNode('output') as Node as Vec4;
   let ambient: { pass: AmbientLightNode; on: Gate; frame: Vec4; input: RTTNode } | null = null;
+  const air = airOf(world, camera, !withAmbient);
   if (!withAmbient) world.setMRT(mrt({ output: colourOutput, velocity: velocityTarget() }));
   else {
     world.setMRT(mrt({ output: colourOutput, diffuseColor: vec4(diffuseColor.rgb, indirectShare), normal: packNormalToRGB(normalViewGeometry), velocity: velocityTarget() }));
@@ -446,7 +469,7 @@ export function buildNodePostChain(
     const surface = world.getTextureNode('diffuseColor');
     const open = mix(float(1), pow(pass.getAONode().r, u.occlusion), surface.a);
     const lit = beauty.rgb.mul(open).add(surface.rgb.mul(pass.getGINode().rgb).mul(u.bounce));
-    beauty = vec4(select(on.greaterThan(0), lit, beauty.rgb), 1);
+    beauty = vec4(air.pass.on(select(on.greaterThan(0), lit, beauty.rgb), air.colour), 1);
     // TAAU jitters the camera by a pixel of its input's render target, so the ambient-lit frame gets a target of its
     // own, scaled with the world pass (applyRenderScale), where convertToTexture's would follow the canvas.
     ambient = { pass, on, frame: beauty, input: rtt(vec4(scattered(beauty.rgb), 1), null, null, { depthBuffer: false }) };
@@ -459,7 +482,7 @@ export function buildNodePostChain(
   // Where an overlay was drawn, the current frame; elsewhere the resolved one.
   const reactive = min(world.getTextureNode('velocity').a.mul(REACTIVE_GAIN), 1);
   const frame = vec4(mix(resolved.getTextureNode().rgb, beauty.rgb, reactive), 1);
-  const clear: Vec3 = mix(crisp(resolved.getTextureNode(), crispness), beauty.rgb, reactive);
+  const drawn: Vec3 = mix(crisp(resolved.getTextureNode(), crispness), beauty.rgb, reactive), clear: Vec3 = ambient ? drawn : air.pass.on(drawn, air.colour);
   const shafts = sun ? buildSunShafts(world, sun, camera) : null;
   const lit = burnt(colourless(shafts ? screenBlendNode(clear, shafts.rays.rgb, shafts.uniforms.on) : clear, world.getTextureNode('depth').r), world.getTextureNode('depth').r);
   const graded = gradeNode(lit, u.saturation, u.contrast);
@@ -468,7 +491,7 @@ export function buildNodePostChain(
   const composed = vec4(graded.add((glow as unknown as Vec4).rgb.mul(glow.shown)), 1);
   const mapped = toneCurveNode(composed.rgb.mul(toneMappingExposure as Node as Float));
   const output = renderOutput(vec4(vignetteNode(mapped, u.vignetteOffset, u.vignetteDarkness), 1), THREE.NoToneMapping, THREE.SRGBColorSpace);
-  return { output, composed, world, bloom: glow, shafts, uniforms: u, temporal: resolved, ambient, crispness };
+  return { output, composed, world, bloom: glow, shafts, uniforms: u, temporal: resolved, ambient, air, crispness };
 }
 
 export type PostChain = ReturnType<typeof buildNodePostChain>;
@@ -478,8 +501,9 @@ const CRISP = 0.75;
 
 /** The share of the canvas's size the world is shaded at (render/pixelBudget.js renderScaleFor), and with it the
  *  ambient-lit frame and the ambient pass, so TAAU rebuilds the frame at the canvas's size from fewer shaded pixels. */
-export function applyRenderScale({ world, ambient }: Pick<PostChain, 'world' | 'ambient'>, scale: number) {
+export function applyRenderScale({ world, ambient, air }: Pick<PostChain, 'world' | 'ambient' | 'air'>, scale: number) {
   if (world.getResolutionScale() !== scale) world.setResolutionScale(scale);
+  air.pass.resolutionScale = (ambient ? AMBIENT_SCALE * AIR_SCALE : AIR_ALONE) * scale;
   if (!ambient) return;
   if (ambient.input.getResolutionScale() !== scale) ambient.input.setResolutionScale(scale);
   ambient.pass.resolutionScale = AMBIENT_SCALE * scale;
@@ -526,8 +550,8 @@ export function readNodeComposerSize(chain: PostChain | null, gl: Pick<THREE.Web
 
 /** Frees a chain and all it draws into: three's RenderPipeline.dispose frees its own quad's material and no more, and the
  *  renderer keeps the last world's target alive for the page's life. The sun's mesh and the hands are not the chain's. */
-export function disposeChain({ pipeline, world, temporal, ambient, bloom: glow, shafts }: PostChain & { pipeline: RenderPipeline }) {
-  const nodes: ({ dispose(): void } | null | undefined)[] = [temporal, ambient?.input, ambient?.pass, glow, shafts?.rays, shafts?.blur, shafts?.light, shafts?.sunPass, world];
+export function disposeChain({ pipeline, world, temporal, ambient, air, bloom: glow, shafts }: PostChain & { pipeline: RenderPipeline }) {
+  const nodes: ({ dispose(): void } | null | undefined)[] = [temporal, ambient?.input, ambient?.pass, air.pass, glow, shafts?.rays, shafts?.blur, shafts?.light, shafts?.sunPass, world];
   for (const node of nodes) node?.dispose();
   // Of everything that stood in the world, and in the hands, three keeps a record for every chain that drew it, some 15 KB each, until the thing itself goes.
   const { _objects: { _renderObjects: records } = { _renderObjects: [] } } = (pipeline.renderer ?? {}) as { _objects?: { _renderObjects: Iterable<{ context: { mrt: object | null }; dispose(): void }> } }; // the tests' stand-ins have none
@@ -559,9 +583,9 @@ const WARM_MS = 10, UNSEEN_MS = 500;
 const STANDS = 3;
 
 /** The materials of the chain's own full-screen passes, some of them made as their pass is first drawn. TAAU's seed is left out: it is drawn once, when the size changes. */
-function quadMaterials({ temporal, ambient, bloom: glow, shafts, world, pipeline }: PostChain & { pipeline: RenderPipeline }) {
+function quadMaterials({ temporal, ambient, air, bloom: glow, shafts, world, pipeline }: PostChain & { pipeline: RenderPipeline }) {
   const found = new Set<object>();
-  for (const node of [temporal, ambient?.input, ambient?.pass, glow, shafts?.rays, shafts?.blur, shafts?.light, shafts?.sunPass, world, pipeline]) {
+  for (const node of [temporal, ambient?.input, ambient?.pass, air.pass, glow, shafts?.rays, shafts?.blur, shafts?.light, shafts?.sunPass, world, pipeline]) {
     for (const held of Object.values(node ?? {}).flat() as ({ isMaterial?: boolean; isQuadMesh?: boolean; material?: THREE.Material; name?: string } | null | undefined)[]) {
       const material = held?.isMaterial ? held : held?.isQuadMesh ? held.material : null;
       if (material && material.name !== 'TAAU.seed') found.add(material);
@@ -694,6 +718,8 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     const tier = TIERS[st.qualityTier];
     const q = off ? { ...tier, ambient: tier.ambient && !off.has('ambient'), godRays: tier.godRays && !off.has('shafts') } : tier;
     if (chain.ambient) driveAmbient(chain.ambient, q, state.camera);
+    const hidden = st.submerged && state.camera.position.y < SEA_LEVEL ? 1 : inTheDark(); // under water its own light hangs in it, and the shore's trees throw none down there
+    driveAir(chain.air, off?.has('air') ? 0 : airThick(skyFrameRef.current, crowns.count, hidden), state.camera, roofed(skyFrameRef.current, crowns.count, hidden), realDelta(delta));
     if (chain.shafts) {
       const { shafts } = chain;
       if (!chain.stage) shafts.shown = 1;

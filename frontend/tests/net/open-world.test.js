@@ -203,6 +203,16 @@ describe('one page that says what it likes', () => {
   });
 });
 
+it('a page that nobody sits at goes home by itself, and one press keeps another', async () => {
+  const { server } = w, eve = await w.newcomer('sleeper'), dot = await w.newcomer('sitter'), people = server.world.people();
+  for (const p of [eve, dot]) { const h = await p.page.load('/src/net/handsOff.ts'); h.touched(p.page.window.performance.now() - h.HANDS_OFF_MS - 1); }
+  dot.page.window.dispatchEvent(new Event('keydown'));
+  await w.seconds(2);
+  expect([eve.coop().status, eve.coop().problem, dot.coop().status, server.world.people()]).toEqual(['ended', 'idle', 'playing', people - 1]);
+  dot.page.close();
+  await w.seconds(1);
+});
+
 it('who is put out says nothing more that counts, whatever their page still sends', async () => {
   const { server } = w, eve = await w.newcomer('eve');
   eve.go({ x: 80, z: 100 }); await w.seconds(1);

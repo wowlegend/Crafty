@@ -197,7 +197,7 @@ interface Deps {
   /** The host's: a friend's line broke or their page went, before they were seen here too, and they may be back in a moment. */
   went?: (f: Friend) => void;
   /** The host said goodbye; 'back': for a moment, and may be at the door `code` again. */
-  ended?: (why: 'closed' | 'removed' | 'spent' | 'used' | 'back' | 'gone' | 'elsewhere', code?: unknown) => void;
+  ended?: (why: 'closed' | 'removed' | 'spent' | 'used' | 'idle' | 'back' | 'gone' | 'elsewhere', code?: unknown) => void;
   /** The host's door has a new code. */
   moved?: (code: unknown) => void;
 }
@@ -563,7 +563,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     // Known here only by name: the dragon's code may not have loaded, and it checks the name when it takes the move up.
     dragon(from, { m, a, w }) { if (isWord(m) && isPlace(a) && typeof w === 'number' && w >= 0 && w < 5000 && dragonFeed.moves.length < 8) dragonFeed.moves.push({ m, a, w, at: performance.now() }); },
     door(from, { c }) { moved(c); },
-    bye(from, { r, c }) { ended(r === 'removed' || r === 'spent' || r === 'used' || r === 'back' || r === 'gone' || r === 'elsewhere' ? r : 'closed', c); },
+    bye(from, { r, c }) { ended(r === 'removed' || r === 'spent' || r === 'used' || r === 'idle' || r === 'back' || r === 'gone' || r === 'elsewhere' ? r : 'closed', c); },
   };
 
   function hear(from: PlayerId, msg: { t: string }) {

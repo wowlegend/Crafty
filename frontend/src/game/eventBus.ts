@@ -65,6 +65,8 @@ export interface Events {
   lockjawUp: [x: number, z: number, id: number];
   /** The dragon of that tier fell (dragon/encounter.ts); every player there is paid for it. */
   dragonSlain: [tier: number];
+  /** This player had their share in a boss's fall, and is paid for it: on their own page alone. */
+  tookPart: [boss: 'dragon'];
   /** The player rose after a death at the light at (x, z) (player/place.ts's respawn, game/spawnPlacement.js respawnAnchor); a
    *  rise at the origin spawn sends none. */
   risen: [kind: string, x: number, z: number];
@@ -79,7 +81,7 @@ export type EventName = keyof Events;
 
 export const EVENTS: Readonly<{ [K in EventName]: K }> = Object.freeze({
   mobKill: 'mobKill', mobBound: 'mobBound', levelUp: 'levelUp', reward: 'reward', victory: 'victory', nightfall: 'nightfall', dawn: 'dawn',
-  windupStart: 'windupStart', siegeWave: 'siegeWave', siegeBroken: 'siegeBroken', caveWon: 'caveWon', hearthLends: 'hearthLends', struck: 'struck', chestLies: 'chestLies', chestOpen: 'chestOpen', wonderWon: 'wonderWon', crateBroke: 'crateBroke', lockjawUp: 'lockjawUp', kindle: 'kindle', dragonSlain: 'dragonSlain', catStroked: 'catStroked', hensTurn: 'hensTurn', lifted: 'lifted', hurled: 'hurled', lightHome: 'lightHome',
+  windupStart: 'windupStart', siegeWave: 'siegeWave', siegeBroken: 'siegeBroken', caveWon: 'caveWon', hearthLends: 'hearthLends', struck: 'struck', chestLies: 'chestLies', chestOpen: 'chestOpen', wonderWon: 'wonderWon', crateBroke: 'crateBroke', lockjawUp: 'lockjawUp', kindle: 'kindle', dragonSlain: 'dragonSlain', tookPart: 'tookPart', catStroked: 'catStroked', hensTurn: 'hensTurn', lifted: 'lifted', hurled: 'hurled', lightHome: 'lightHome',
   risen: 'risen', verbUsed: 'verbUsed', friendNews: 'friendNews', frostNova: 'frostNova', playerHurt: 'playerHurt',
 });
 
