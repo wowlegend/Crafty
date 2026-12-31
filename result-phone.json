@@ -1,0 +1,120 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 5.346,
+   "real": 13.042399999999994,
+   "did": {
+    "steps": 162,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Militia Sword",
+    "dug": 0
+   },
+   "game": 30.591,
+   "real": 40.29179999999999,
+   "did": {
+    "steps": 927,
+    "swings": 20,
+    "casts": 7,
+    "dodges": 1,
+    "roars": 1,
+    "metres": 165
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 7,
+      "crowd": 7,
+      "run": {
+       "page": 290,
+       "card": 470,
+       "cardMost": 476,
+       "models": 69
+      },
+      "dawn": {
+       "page": 293,
+       "card": 474,
+       "cardMost": 476,
+       "models": 69
+      }
+     },
+     {
+      "minutes": 7,
+      "crowd": 12,
+      "run": {
+       "page": 314,
+       "card": 503,
+       "cardMost": 503,
+       "models": 72
+      },
+      "dawn": {
+       "page": 302,
+       "card": 504,
+       "cardMost": 508,
+       "models": 74
+      }
+     },
+     {
+      "minutes": 14,
+      "crowd": 6,
+      "run": {
+       "page": 317,
+       "card": 520,
+       "cardMost": 522,
+       "models": 77
+      },
+      "dawn": {
+       "page": 311,
+       "card": 518,
+       "cardMost": 526,
+       "models": 78
+      }
+     }
+    ],
+    "most": 526,
+    "mobs": 15
+   },
+   "game": 1634.292,
+   "real": 972.3937000000001,
+   "did": {
+    "steps": 49524,
+    "swings": 1215,
+    "casts": 216,
+    "dodges": 209,
+    "heavies": 39,
+    "roars": 10,
+    "jumps": 132,
+    "drinks": 6,
+    "films": 5,
+    "metres": 9573
+   },
+   "said": [
+    "1060s walking to corner 1 (232, 2), no nearer than 142.9 m for 100 s and 10 ways round | {\"at\":[79.7,37.3,13.4],\"health\":\"290/",
+    "1649s a blow dug the ground, at a geodolith 3.2 m off, -2.4 m up, with 3594 left"
+   ]
+  }
+ ],
+ "turned": []
+}
