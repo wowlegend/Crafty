@@ -36,6 +36,7 @@ import { noSky } from './country.ts';
 import { keyShade } from '../world/farLandMaps.ts';
 import { makeSunCascades, sunMaps } from './sunCascadesNode.ts';
 import { islebackShadeNode } from './islebackShade.ts';
+import { wandererShadeNode } from './wandererShade.ts';
 import { aimShadow, makeShadowAim } from './shadowAim.ts';
 import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.ts';
 import { createHeightFogNode } from './heightFogNode.ts';
@@ -68,7 +69,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
   const cascaded = !!tierSplits;
   // Before the first frame compiles the lights: the hemisphere light is the sky itself (render/skyLightNode.ts), and none of the three goes further into a cave than day does.
   useLayoutEffect(() => { if (hemiRef.current) installSkyLight(hemiRef.current); if (ambientRef.current) fallsFromTheSky(ambientRef.current); }, []);
-  useLayoutEffect(() => { if (sunRef.current) fallsFromTheSky(sunRef.current, islebackShadeNode()); }, [cascaded]);
+  useLayoutEffect(() => { if (sunRef.current) fallsFromTheSky(sunRef.current, islebackShadeNode().mul(wandererShadeNode())); }, [cascaded]);
   // A tier step in the commit that brings the new size and reach, before any frame: R3F writes the shadow camera's sides and never its projection, and
   // the shadow is drawn on demand (below), so it is asked for.
   useLayoutEffect(() => {
