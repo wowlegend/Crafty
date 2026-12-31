@@ -2,6 +2,7 @@
 import type { Camera } from 'three';
 import type { Kind } from '../world/birds.ts';
 import { getAudioBridge } from './audioBridge.ts';
+import { course } from './glide.ts';
 import { steadyNoise } from './noise.ts';
 
 let noise: AudioBuffer | null = null;
@@ -24,11 +25,10 @@ export function playWings(kind: Kind, away: number, camera: Camera, at: { x: num
     claps.gain.setValueAtTime(0, start);
     for (let t = 0; t < last; t += 1 / rate) {
       const loud = (1 - t / last) ** 1.6 * (0.7 + Math.random() * 0.3);
-      claps.gain.setValueAtTime(0.02 * loud, start + t);
-      claps.gain.linearRampToValueAtTime(loud, start + t + 0.012);
+      course(claps.gain, start + t, [[0, 0.02 * loud], [0.012, loud]]);
       claps.gain.exponentialRampToValueAtTime(0.02 * loud + 1e-4, start + t + 0.07);
     }
-    claps.gain.linearRampToValueAtTime(0, start + last + 0.05);
+    claps.gain.setTargetAtTime(0, start + last, 0.015);
     from.connect(band).connect(claps).connect(all);
     from.start(start, Math.random()); from.stop(start + last + 0.1);
     if (bird === 6) from.onended = () => side.disconnect();

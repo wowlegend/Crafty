@@ -13,8 +13,8 @@ import { getWeaponBaseDamage } from '../../src/game/equipment.js';
 // MARA'S FORGE, THROUGH THE CARD AND THE TALK VERB (DECISIONS 2026-10-29 items 60-65). The real ForgePanel against the
 // real store: each line shows its price beside what the player holds, a press on Buy spends exactly that and puts the
 // new blade in hand with the craft sound, and a press the player cannot pay for says what is short and changes nothing.
-// A double press on a line buys one thing: the line's Buy rests, disabled, for the double-click time after a purchase,
-// and a bought tier's button leaves the card with its offer. The talk verb (input/talk.js, which G and the touch tray's
+// A double press on a line buys one thing, not the line's next too (input/ownPress.ts), and a bought tier's button leaves
+// the card with its offer. The talk verb (input/talk.js, which G and the touch tray's
 // Talk button both call) is driven against real NPC entities in the ECS, as the G handler reads them, and the G handler
 // itself (InputManager) is driven by a keydown on the window: the Forge releases the pointer, a heal keeps it.
 //
@@ -198,35 +198,34 @@ describe('the Forge card', () => {
 
 describe('a double press buys one thing', () => {
   // The browser hit-tests each click where the pointer is, so the second click of a double press lands on whatever Buy
-  // now stands in the line's place. lineBuy reads that Buy afresh for every click, as the pointer would.
+  // now stands in the line's place. press reads that Buy afresh for every click, as the pointer would.
   const lineBuy = (line) => document.querySelector(`[data-testid^="forge-buy-${line}:"]`);
   const wait = (ms) => act(() => { vi.advanceTimersByTime(ms); });
   // The two clicks of a double press fall within the system's double-click time: 500 ms by default on Windows
-  // (SetDoubleClickTime, learn.microsoft.com). The card must swallow a second click up to that, and no longer.
+  // (SetDoubleClickTime, learn.microsoft.com). The page must swallow a second click up to that, and no longer.
   const DOUBLE_CLICK_MS = 500;
-  beforeEach(() => { vi.useFakeTimers(); });
+  const press = (line) => fireEvent.click(lineBuy(line), { clientX: 900, clientY: 500 });
+  beforeEach(() => { vi.useFakeTimers(); fireEvent.click(document.body, { clientX: 1, clientY: 1 }); });
   afterEach(() => { vi.useRealTimers(); });
 
   it('the weapon line: two clicks with the Diamond Sword affordable buy only the Iron Sword; a click after the window buys it', () => {
     useGameStore.setState({ coins: 110, inventory: { ...S().inventory, blocks: { ...S().inventory.blocks, diamond: 4 } } });
     render(<ForgePanel onClose={() => {}} />);
     const ironBuy = tid('forge-buy-weapon:Iron Sword');
-    fireEvent.click(lineBuy('weapon'));
-    fireEvent.click(lineBuy('weapon'));
+    press('weapon');
+    press('weapon');
     expect(S().equipment.weapon, 'the second click of a double press bought the next blade').toBe('Iron Sword');
     expect([S().coins, S().inventory.blocks.diamond], 'a double press spent more than the Iron Sword').toEqual([80, 4]);
     expect(lineBuy('weapon').dataset.testid, 'SETUP: the line did not move on to the Diamond Sword').toBe('forge-buy-weapon:Diamond Sword');
-    expect(lineBuy('weapon').disabled, 'the line\'s Buy does not show the player it is resting').toBe(true);
     wait(DOUBLE_CLICK_MS - 1);
-    fireEvent.click(lineBuy('weapon'));
+    press('weapon');
     expect(S().equipment.weapon, `a click ${DOUBLE_CLICK_MS - 1} ms after a purchase bought again`).toBe('Iron Sword');
     wait(1);
-    expect(lineBuy('weapon').disabled, `the line's Buy still rests ${DOUBLE_CLICK_MS} ms after the purchase`).toBe(false);
     // The Iron Sword's own button, held as a focused button would be if a later build let focus reach a Buy: it left the
     // card with its offer, so a press on it cannot buy the offer that took its place.
     fireEvent.click(ironBuy);
     expect(S().equipment.weapon, 'the Iron Sword\'s button stayed in the card and bought the Diamond Sword').toBe('Iron Sword');
-    fireEvent.click(lineBuy('weapon'));
+    press('weapon');
     expect(S().equipment.weapon, 'a click after the window did not buy the next blade').toBe('Diamond Sword');
     expect([S().coins, S().inventory.blocks.diamond]).toEqual([0, 0]);
   });
@@ -237,18 +236,17 @@ describe('a double press buys one thing', () => {
     render(<ForgePanel onClose={() => {}} />);
     look('relic:Prism Shard:2');
     const tierTwo = tid('forge-buy-relic:Prism Shard:2');
-    fireEvent.click(lineBuy('relic'));
-    fireEvent.click(lineBuy('relic'));
+    press('relic');
+    press('relic');
     expect(S().relicTiers, 'the second click of a double press tempered twice').toEqual({ 'Prism Shard': 2 });
     expect([S().coins, S().inventory.blocks.diamond]).toEqual([100, 3]);
-    expect(lineBuy('relic').disabled, 'the relic line\'s Buy does not show it is resting').toBe(true);
     wait(DOUBLE_CLICK_MS - 1);
-    fireEvent.click(lineBuy('relic'));
+    press('relic');
     expect(S().relicTiers, `a click ${DOUBLE_CLICK_MS - 1} ms after a temper tempered again`).toEqual({ 'Prism Shard': 2 });
     wait(1);
     fireEvent.click(tierTwo);
     expect(S().relicTiers, 'the tier II button stayed in the card and bought tier III').toEqual({ 'Prism Shard': 2 });
-    fireEvent.click(lineBuy('relic'));
+    press('relic');
     expect(S().relicTiers, 'a click after the window did not temper to tier III').toEqual({ 'Prism Shard': 3 });
   });
 

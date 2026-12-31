@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { mergeStrings } from '../night/nightStrings.js';
 import { setActive } from '../input/inputState.ts';
 import { deviceLocale, loadSettings } from '../game/settingsPersist.ts';
+import { readControls } from '../game/controlsSeen.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { borrowStorage } from './borrowed.ts';
 import { watchFrames } from './frames.ts';
@@ -33,6 +34,14 @@ const when = (is: (s: ReturnType<typeof useGameStore.getState>) => boolean, left
   left.addEventListener('abort', () => { off(); stop(left.reason); }, { once: true });
 });
 
+/** The game lies under this page and only the test plays it: nothing in it takes the focus or a press, and a player's key goes to what has the focus
+ *  here and is heard by nobody else. The test gives its own to the window itself (scenes.ts). */
+function overTheGame() {
+  const game = document.getElementById('root');
+  if (game) game.inert = true;
+  for (const type of ['keydown', 'keyup'] as const) window.addEventListener(type, (e) => { if (e.target instanceof Node) e.stopImmediatePropagation(); }, true);
+}
+
 export function openSpeedTest(boot: () => void) {
   const search = new URLSearchParams(location.search), quick = search.get('speed') === 'quick';
   const own = borrowStorage(), frames = watchFrames(), ends = suddenEnds(keptRuns(() => own));
@@ -40,6 +49,8 @@ export function openSpeedTest(boot: () => void) {
   const keep = (result: SpeedResult) => { try { own?.setItem(KEPT, JSON.stringify({ when: Date.now(), result })); } catch { /* it is only lost to a crash */ } };
   const kept = (): SpeedResult | null => { try { const k = JSON.parse(own?.getItem(KEPT) ?? 'null'); return k && Date.now() - k.when < RECENT_MS ? k.result : null; } catch { return null; } };
 
+  overTheGame();
+  useGameStore.setState(readControls()); // it was made before the copies stood in: a new player's keys lay over the first scene as it was timed
   mergeStrings(SPEED_WORDS);
   const { locale = deviceLocale() } = loadSettings(localStorage);
   useGameStore.getState().setLocale(locale); // a kept result is shown with no game under it

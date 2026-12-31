@@ -36,7 +36,8 @@ window.__robot = {
     window.__clock.seed(seed);
     player = makePlayer({ hands: makeHands(hands), clock: window.__clock, skill, seed });
   },
-  blind,
+  /** Seeing again is news to a paused game, which draws nothing twice (render/stillPicture.ts). */
+  blind: (on) => { blind(on); if (!on) window.useGameStore?.setState({}); },
   async play(name) {
     const leg = [...LEGS, ...ASKED].find((l) => l.name === name);
     player.limit((leg.limit ?? 120) * 1000);

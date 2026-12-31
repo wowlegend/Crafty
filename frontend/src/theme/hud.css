@@ -88,6 +88,7 @@
 .element-key[data-lit='true'] { color: var(--tone); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--tone) 55%, transparent), 0 2px 7px rgb(var(--ui-ink) / 0.45); }
 .element-key[data-inhand='true'] { background: radial-gradient(circle, color-mix(in srgb, var(--tone) 42%, transparent), rgb(var(--ui-ink) / 0.6) 76%); box-shadow: inset 0 0 0 2px var(--tone), 0 0 14px color-mix(in srgb, var(--tone) 55%, transparent); }
 .rune-waiting { pointer-events: auto; cursor: pointer; border: 0; padding: 0; color: #fff; background: radial-gradient(circle, rgb(var(--ui-magic) / 0.75), rgb(var(--ui-ink) / 0.6) 78%); box-shadow: inset 0 0 0 2px rgb(var(--ui-magic)), 0 0 18px rgb(var(--ui-magic) / 0.7); animation: rune-call 1.3s ease-in-out infinite alternate; }
+.rune-waiting::before { content: ''; position: absolute; inset: -10px; } /* a thumb's room round it */
 .rune-waiting i { position: absolute; left: -4px; top: -4px; min-width: 16px; font: 700 12px/16px theme('fontFamily.body'); border-radius: 8px; background: rgb(var(--ui-magic)); color: rgb(var(--ui-ink)); text-align: center; }
 @keyframes rune-call { to { transform: scale(1.12); } }
 [data-calm] .rune-waiting { animation: none; }
@@ -115,7 +116,7 @@
 .belt-thread > i::after { content: ''; position: absolute; right: -2px; top: -1px; width: 5px; height: 5px; background: rgb(var(--ui-accent-raise)); }
 .belt-name { position: absolute; left: 0; right: 0; bottom: calc(100% + 34px); text-align: center; font: 600 19px/1.1 theme('fontFamily.display'); pointer-events: none; animation: belt-name 2.6s ease-in both; }
 .belt-name small { display: flex; justify-content: center; align-items: center; gap: 7px; margin-top: 7px; font: 500 15px/1 theme('fontFamily.body'); } .belt-name .keycap { font-size: 13px; }
-@keyframes belt-name { 0% { opacity: 0; transform: translateY(4px); } 9%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes belt-name { 0% { opacity: 0; transform: translateY(var(--rise, 4px)); } 9%, 72% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 .belt-spell { position: absolute; left: calc(100% + 16px); bottom: -3px; }
 .hud:not([data-hud='keys']) .belt-slot { width: 48px; }
 .hud:not([data-hud='keys']) .belt-slots { gap: 6px; }
@@ -453,7 +454,7 @@ button.sea-map.cut { position: absolute; }
 
 /* Reduced Motion, the device's or the player's own (ui/MotionProvider.jsx) */
 [data-calm] :is(.vital-low .vital-track, .minimap-orb, .act, .purse-pop, .catch, .earned, .told-line) { animation: none !important; }
-[data-calm] .belt-name { display: none; }
+[data-calm] .belt-name { --rise: 0px; } /* the name is news, and only comes and goes */
 [data-calm] :is(.vital-fill, .vital-lost, .fire-lit, .foe-line > i, .boss-line > i, .belt-slot, .belt-thread > i, .sight-cross, .fp) { transition: none; }
 .objective > span { display: inline-block; }
 .objective > span::first-letter { text-transform: uppercase; }

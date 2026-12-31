@@ -34,9 +34,12 @@ function arc(b: Bond) {
   return `M${p.x.toFixed(1)} ${p.y.toFixed(1)}Q${(50 + (mx - 50) * k).toFixed(1)} ${(50 + (my - 50) * k).toFixed(1)} ${q.x.toFixed(1)} ${q.y.toFixed(1)}`;
 }
 
-export function BondStar({ view, looked, onLook }: { view: BondsView; looked: Bond | null; onLook: (b: Bond | null) => void }) {
+/** `on`: whether the bonds are what is looked at. */
+export function BondStar({ view, looked, on, onLook }: { view: BondsView; looked: Bond | null; on: boolean; onLook: (b: Bond | null) => void }) {
   const t = useT();
-  return (
+  return <>
+    {/* A phone on its side has no room for the star, and this stands there for it (theme/powers.css). */}
+    <button type="button" className="lit-row cut element bond-way" data-testid="powers-bonds" aria-pressed={on} onClick={() => onLook(null)}><Marks b={view.awake[0] ?? BONDS[0]} /><b>{t('bonds.title')}</b></button>
     <div className="bond-star" role="group" aria-label={t('bonds.title')}>
       <svg viewBox="0 0 100 100" aria-hidden>
         <defs>{BONDS.map((b) => { const [f, g] = familiesOf(b), p = spot(FAMILIES.indexOf(f)), q = spot(FAMILIES.indexOf(g)); return <linearGradient key={b} id={`bond-${b}`} gradientUnits="userSpaceOnUse" x1={p.x} y1={p.y} x2={q.x} y2={q.y}><stop stopColor={FAMILY_TONE[f]} /><stop offset="1" stopColor={FAMILY_TONE[g]} /></linearGradient>; })}</defs>
@@ -53,7 +56,7 @@ export function BondStar({ view, looked, onLook }: { view: BondsView; looked: Bo
         </button>;
       })}
     </div>
-  );
+  </>;
 }
 
 const Marks = ({ b, size = 20 }: { b: Bond; size?: number }) => <span className="bond-marks">{familiesOf(b).map((f) => <Drawn key={f} glyph={familyGlyph(f)} size={size} style={{ color: FAMILY_TONE[f] }} />)}</span>;

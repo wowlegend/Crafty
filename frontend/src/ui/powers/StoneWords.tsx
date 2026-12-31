@@ -6,6 +6,7 @@ import { mergeStrings } from '../../night/nightStrings.js';
 import { BOND_STRINGS } from '../../i18n/bondStrings.ts';
 import { POWER_STRINGS } from '../../i18n/powerStrings.ts';
 import { Drawn, Key } from '../primitives/index.ts';
+import { usePad } from '../../input/pad.ts';
 import { isTouchDevice } from '../../input/touchDevice';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { TIERS, familyOf, placeOf, type Rune } from '../../powers/runes.ts';
@@ -50,14 +51,14 @@ function Looked({ s }: { s: Stone }) {
 }
 
 function Woke({ w }: { w: Waking }) {
-  const t = useT(), fams = familiesIn(w), c = w.kind === 'heart' ? HEART_TONE[w.id] : w.kind === 'curse' ? CURSE_TONE : FAMILY_TONE[fams[0]];
+  const t = useT(), pad = usePad(), fams = familiesIn(w), c = w.kind === 'heart' ? HEART_TONE[w.id] : w.kind === 'curse' ? CURSE_TONE : FAMILY_TONE[fams[0]];
   return (
     <div className="waking halo" data-testid="waking" data-waking={w.id} role="status" style={{ ...tone(c), '--other': fams[1] ? FAMILY_TONE[fams[1]] : c } as CSSProperties}>
       <span className="waking-art">{w.kind === 'bond' ? fams.map((f) => <Drawn key={f} glyph={familyGlyph(f)} size={54} style={{ color: FAMILY_TONE[f] }} />) : <Drawn glyph={w.kind === 'heart' ? heartGlyph(w.id) : curseGlyph(w.id)} size={74} />}</span>
       <small>{w.kind === 'heart' ? '' : w.kind === 'curse' ? t('waking.curse') : t('waking.bond', { a: t(`family.${fams[0]}`), b: t(`family.${fams[1]}`) })}</small>
       <h2>{w.kind === 'heart' ? t('waking.heart', { heart: t(`heart.${w.id}`) }) : t(`${w.kind}.${w.id}` as Line)}</h2>
       <p>{t(`${w.kind}.${w.id}.what` as Line)}</p>
-      {w.kind === 'heart' && <b>{isTouchDevice() ? t('stones.full') : <Pressed line={t('waking.heart.key', { key: '\u0001' })} />}</b>}
+      {w.kind === 'heart' && <b>{isTouchDevice() && !pad ? t('stones.full') : <Pressed line={t('waking.heart.key', { key: '\u0001' })} />}</b>}
     </div>
   );
 }

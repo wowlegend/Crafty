@@ -28,8 +28,11 @@ export function grabInit() {
     return { w: g.w, h: g.h, px: new Uint8ClampedArray(px.buffer) };
   };
   const paint = ({ w, h, px }) => { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').putImageData(new ImageData(px, w, h), 0, 0); return c; };
+  /** A paused game draws the same picture again only now and then, unless there is news (render/stillPicture.ts). */
+  const news = () => window.useGameStore?.setState({});
   window.__grab = async () => {
     st.last = null; st.tex = null; st.want = true;
+    news();
     for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r));
     st.want = false;
     return paint(await read()).toDataURL('image/png');
@@ -37,6 +40,7 @@ export function grabInit() {
   /** The frame `draw` draws, for a page whose clock is stepped by hand (media.mjs), as a JPEG. */
   window.__grabStep = async (draw, quality = 0.97) => {
     st.last = null; st.want = true;
+    news();
     await draw();
     st.want = false;
     return paint(await read()).toDataURL('image/jpeg', quality);

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GameMethods } from '../GameMethods.ts';
 import { swingOrigin } from '../combat/swingOrigin.ts';
 import type { Mob } from '../ecs/entity.ts';
+import { greatNear } from '../fight/greatFoes.ts';
 import { playerFight } from '../fight/playerFight.ts';
 import { snareRest } from '../game/soulbind.ts';
 import { stance } from '../game/stanceState.ts';
@@ -44,7 +45,7 @@ export function mirror(p: Self, f: Frame) {
   // Whoever the binding would take now comes before anybody: it lies there for seconds only.
   const shown = taken ?? aimed ?? (fought && foes.all.get(fought.id as number)?.e) ?? null;
   useGameStore.getState().setTargetEntity(shown
-    ? { id: shown.id, type: shown.type, npcName: shown.npcName, nameKey: shown.nameKey, role: shown.role, health: shown.health, maxHealth: shown.maxHealth, isAlly: !!shown.isAlly, binds: !!taken, great: !!shown.great, trait: shown.trait ?? null, affix: shown.affix }
+    ? { id: shown.id, type: shown.type, npcName: shown.npcName, nameKey: shown.nameKey, role: shown.role, health: shown.health, maxHealth: shown.maxHealth, isAlly: !!shown.isAlly, binds: !!taken, great: !!shown.great && (!!shown.missionSleeps || shown === greatNear()), trait: shown.trait ?? null, affix: shown.affix }
     : null);
 
   minHand(f.at, stance.engaged);

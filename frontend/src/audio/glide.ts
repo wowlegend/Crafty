@@ -1,9 +1,20 @@
+/** Seconds until something is to be so: never back, and always a number. A time before the sound's own now throws where it is said, in the middle of a frame. */
+export const ahead = (seconds: number) => (seconds > 0 ? seconds : 0);
+
 /**
  * Move an AudioParam from where it is now to `value` over `seconds`. A bare linearRampToValueAtTime draws its line from the
  * param's LAST event, not from now: ramp a gain set a minute ago and it is most of the way there at the first sample.
  */
 export function glide(param: AudioParam, value: number, now: number, seconds: number) {
+  const from = param.value;
   param.cancelScheduledValues(now);
-  param.setValueAtTime(param.value, now);
-  param.linearRampToValueAtTime(value, now + seconds);
+  param.setValueAtTime(from, now);
+  // oxlint-disable-next-line crafty/never -- this is the place
+  param.linearRampToValueAtTime(value, now + ahead(seconds));
+}
+
+/** Draws the whole course of a sound that is just being made: `points` are seconds after `now`, and what it is by then. */
+export function course(param: AudioParam, now: number, points: readonly (readonly [seconds: number, value: number])[]) {
+  // oxlint-disable-next-line crafty/never -- it is all laid down at once, one after another
+  for (const [i, [at, value]] of points.entries()) if (i) param.linearRampToValueAtTime(value, now + at); else param.setValueAtTime(value, now + at);
 }
