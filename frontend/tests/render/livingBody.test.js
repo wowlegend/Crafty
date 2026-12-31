@@ -144,6 +144,13 @@ describe('in the water', () => {
     expect(h.where('head').y).toBeLessThan(h.where('hips').y - 0.1);
   });
 
+  it('swims through the air where it is carried, and not in the sea a hundred metres under it', () => {
+    const h = swim(() => 0.8);
+    Object.assign(h.at, { y: 100, vz: 5 });
+    h.go(1.5, () => { h.at.y += 12 / 60; });
+    expect(Math.abs(h.where('hips').y - h.at.y)).toBeLessThan(1.5);
+  });
+
   it('stands up to strike, and swims on after', () => {
     const h = swim();
     h.at.vz = 5;

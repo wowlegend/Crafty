@@ -41,6 +41,12 @@ export const BOON_IDS = Object.keys(BOONS) as BoonId[];
 export const held = (b: Boons | null | undefined, id: BoonId) => b?.[id] ?? 0;
 export const isGold = (id: BoonId) => !!BOONS[id].of;
 
+/** The golden power that `id` is a half of, for whoever has not got both, with its other half and whether that is held already. */
+export function pairOf(id: BoonId, boons: Boons | null): { with: BoonId; into: BoonId; near: boolean } | null {
+  for (const into of BOON_IDS) { const { of } = BOONS[into], other = of?.find((o) => o !== id); if (other && of!.includes(id) && !held(boons, id) && !held(boons, into)) return { with: other, into, near: held(boons, other) > 0 }; }
+  return null;
+}
+
 /** Each power's numbers at one, two, three of it: what its words say and what it does. */
 export const might = (n: number) => 25 * n;
 export const hide = (n: number) => Math.round((1 - 0.85 ** n) * 100);

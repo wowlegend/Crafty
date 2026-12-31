@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useT } from '../../i18n/i18n.ts';
 import { LawLines } from './LawLines.tsx';
 import { missionRuns } from '../live.ts';
-import { BOONS, BOON_IDS, boonWords, held, type BoonId, type Boons } from '../rift/boons.ts';
+import { BOONS, boonWords, held, pairOf } from '../rift/boons.ts';
 import { LAST } from './rules.ts';
 import { tiersOf } from '../rift/forGood.ts';
 import { Held } from '../rift/Held.tsx';
@@ -27,7 +27,7 @@ export function RoadLine() {
   if (!view) return null;
   const { told, phase, seen: s, n } = view, share = told?.share;
   const seen = s && (s.relic ? relicSays(t, s.relic, tiersOf(useGameStore.getState(), s.relic) + 1) : [t(`rift.boon.${s.id}`), t(...boonWords(s.id, held(view.boons, s.id) + 1))]);
-  const pair = s && !s.relic ? pairOf(s.id, view.boons) : null;
+  const half = s && !s.relic ? pairOf(s.id, view.boons) : null, pair = half?.near ? half : null;
   return (
     <div data-testid="road-hud" data-at={view.at} data-phase={phase} data-trial={view.isle.trial} className={`halo flex flex-col items-center text-center ${view.fresh || view.offers.length ? 'road-wide' : 'w-full'}`}>
       <div className="mt-1 font-display text-text text-xl leading-none">{n > LAST ? t('lanterns.further', { n: n + 1 }) : t('lanterns.at', { n: n + 1 })}</div>
@@ -50,12 +50,6 @@ export function RoadLine() {
     </div>
   );
 }
-/** The golden power that `id` would bring nearer, with the one of its two that is held already. */
-function pairOf(id: BoonId, boons: Boons): { with: BoonId; into: BoonId } | null {
-  for (const into of BOON_IDS) { const { of } = BOONS[into], other = of?.find((o) => o !== id); if (other && of!.includes(id) && held(boons, other) > 0 && !held(boons, id) && !held(boons, into)) return { with: other, into }; }
-  return null;
-}
-
 /** By the lantern at the gate: what holds up there, how deep it is, the time to beat, and what it gives. */
 export function RoadGate() {
   const t = useT(), [gate, setGate] = useState(() => run()?.gate() ?? null), told = useGameStore((s) => !!s.missionCard); // how the last road went is read first

@@ -35,6 +35,7 @@ import { BURNS, Burning } from './Burning.tsx';
 import { BLOOD_COAT, bloodGlow } from './rankPieces.ts';
 import { isBloodRank } from '../game/eliteRank.ts';
 import { joinCrowd } from './crowdMembers.ts';
+import { inTheWay, thins } from './standAside.ts';
 import type { OwnLook } from './ownLook.ts';
 import { loadCharacterModel, WARDEN_MODEL_URL } from './characterModels.ts';
 import { golemOfUrl, heartOfUrl } from './heartUrl.ts';
@@ -51,7 +52,7 @@ import type { Rank } from '../utils/turns.ts';
 /** Whose body it is: a creature's live record, or the stamps of a hound, which is no creature. */
 type Owner = Fighter & HoundMind & { readonly id?: EntityId; /** Of two who talk, the one who begins. */ first?: boolean };
 /** What a body remembers between frames. */
-interface Memory { x: number; z: number; mps: number; vx: number; vz: number; skipped: number; frame: number; crusted: boolean; fresh: boolean }
+interface Memory { x: number; z: number; mps: number; vx: number; vz: number; skipped: number; frame: number; crusted: boolean; fresh: boolean; thin: number }
 
 const _at = new THREE.Vector3();
 const _to = new THREE.Vector3();
@@ -154,7 +155,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, entity = null, l
     });
     return () => { for (const l of leave) l?.(); for (const { mesh } of inst.meshes) mesh.skeleton.dispose(); }; // the card holds its bones as a picture
   }, [inst]);
-  const me = useRef<Memory>({ x: NaN, z: NaN, mps: 0, vx: 0, vz: 0, skipped: 0, frame: 0, crusted: false, fresh: true }).current, mind = useRef(makeFolkMind()).current, calm = useRef(makeCalm()).current;
+  const me = useRef<Memory>({ x: NaN, z: NaN, mps: 0, vx: 0, vz: 0, skipped: 0, frame: 0, crusted: false, fresh: true, thin: 0 }).current, mind = useRef(makeFolkMind()).current, calm = useRef(makeCalm()).current;
 
   const burn = (wnow: number, dt: number, fresh = false) => {
     if (!entity || entity.isNPC) return;
@@ -175,6 +176,11 @@ export const CharacterBody = React.memo(({ gltf, motion = null, entity = null, l
     const eye = state.camera.position;
     const far = _at.distanceTo(eye);
     inst.far = far > DETAIL_M;
+    if (follows) {
+      const { min, max } = inst.box, { elements: m } = root.matrixWorld, k = Math.hypot(m[4], m[5], m[6]), r = Math.max(max.x - min.x, max.z - min.z) * k / 2;
+      const thin = far > r + 8 && !me.thin ? 0 : thins(me.thin, !(entity as { carries?: unknown } | null)?.carries && inTheWay(state.camera as THREE.PerspectiveCamera, _to.set(_at.x, _at.y + (min.y + max.y) * k / 2, _at.z), r, useGameStore.getState().riftChoosing), realDelta(frameDelta));
+      if (thin !== me.thin) { me.thin = thin; root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.userData.thin = thin; }); }
+    }
     if (far < WHOLE_M) wantPictures(gltf);
     if (far > FAR_M || ++inst.unseen > UNSEEN) {
       me.skipped += dt;
