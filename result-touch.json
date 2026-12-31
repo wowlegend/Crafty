@@ -1,0 +1,213 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 2252,
+ "land": null,
+ "reached": 9,
+ "of": 9,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 3.083600000000006,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     273,
+     -115
+    ],
+    "roseAt": [
+     43,
+     -78
+    ],
+    "coinsLost": 0,
+    "mobs": 4
+   },
+   "game": 8.085,
+   "real": 11.618899999999995,
+   "did": {
+    "steps": 245,
+    "falls": 1,
+    "metres": 4
+   },
+   "said": [
+    "18s fell: {\"at\":[272.5,94.9,-114.5],\"health\":\"0/325\",\"alive\":false,\"level\":7,\"coins\":1470,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":\"mirror\",\"goal\":\"mission.mirror.go.climb\",\"local\":[-3.5,8,-4.5],\"record\":{\"turns\":{\"a\":2,\"b\":0,\"c\":1,\"d\":2},\"heard\":false,\"seen\":false,\"first\":false,\"hand\":false,\"power\":false,\"court\":false,\"keeper\":false,\"done\":false},\"foes\":[],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "shrine",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 26,
+    "level": 7
+   },
+   "game": 50.16,
+   "real": 32.29870000000001,
+   "did": {
+    "steps": 1520,
+    "swings": 59,
+    "casts": 16,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 7,
+    "metres": 323
+   },
+   "said": []
+  },
+  {
+   "name": "bell",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 176,
+    "level": 8,
+    "picks": 3,
+    "falls": 1
+   },
+   "game": 1403.28,
+   "real": 103.402,
+   "did": {
+    "steps": 6160,
+    "swings": 110,
+    "casts": 19,
+    "dodges": 11,
+    "heavies": 3,
+    "jumps": 22,
+    "drinks": 3,
+    "films": 5,
+    "metres": 698
+   },
+   "said": [
+    "104s a skitterling stands in a wall at 137.2, 56.0: came from 137.9, 56.6, no act ",
+    "111s walked 176 m to the bell",
+    "1348s put away for 20 minutes in the Sunken Bell, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mirror",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 169,
+    "level": 8,
+    "falls": 1
+   },
+   "game": 139.326,
+   "real": 82.43009999999998,
+   "did": {
+    "steps": 4222,
+    "swings": 104,
+    "casts": 10,
+    "dodges": 9,
+    "heavies": 3,
+    "roars": 1,
+    "jumps": 4,
+    "films": 6,
+    "metres": 602
+   },
+   "said": [
+    "1518s walked 169 m to the mirror"
+   ]
+  },
+  {
+   "name": "pup",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 513,
+    "rode": 456,
+    "rodeFor": 23
+   },
+   "game": 213.378,
+   "real": 152.19499999999994,
+   "did": {
+    "steps": 6466,
+    "swings": 180,
+    "casts": 45,
+    "dodges": 38,
+    "jumps": 7,
+    "films": 6,
+    "metres": 1748
+   },
+   "said": []
+  },
+  {
+   "name": "tower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 401,
+    "level": 10,
+    "turns": 4,
+    "falls": 1
+   },
+   "game": 173.778,
+   "real": 91.18920000000007,
+   "did": {
+    "steps": 5266,
+    "swings": 46,
+    "casts": 4,
+    "dodges": 2,
+    "heavies": 3,
+    "jumps": 1,
+    "films": 10,
+    "metres": 744
+   },
+   "said": [
+    "1929s walked 401 m to the tower"
+   ]
+  },
+  {
+   "name": "dragon",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tries": 2,
+    "level": 10,
+    "weapon": "Iron Sword"
+   },
+   "game": 251.79000000000022,
+   "real": 179.2813999999999,
+   "did": {
+    "steps": 7630,
+    "swings": 186,
+    "casts": 33,
+    "dodges": 37,
+    "heavies": 4,
+    "roars": 2,
+    "jumps": 2,
+    "falls": 1,
+    "films": 2,
+    "metres": 2498
+   },
+   "said": [
+    "2189s a blow dug the ground, at a undefined 1.9 m off, 0.2 m up, with 299 left",
+    "2248s fell: {\"at\":[715.8,47.4,738.8],\"health\":\"0/385\",\"alive\":false,\"level\":10,\"coins\":2648,\"day\":false,\"night\":5,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"dragon 0.7 m\",\"moss_brute 5.2 m\",\"skeleton 17.6 m\",\"moss_brute 18.1 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.528,
+   "real": 16.711,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

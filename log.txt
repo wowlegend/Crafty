@@ -1,0 +1,30 @@
+ok   title (0 s played in 3 s) {} {"steps":15}
+ok   death (8 s played in 12 s) {"fellAt":[273,-115],"roseAt":[43,-78],"coinsLost":0,"mobs":4} {"steps":245,"falls":1,"metres":4}
+       18s fell: {"at":[272.5,94.9,-114.5],"health":"0/325","alive":false,"level":7,"coins":1470,"day":true,"night":3,"story":{"index":3},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-3.5,8,-4.5],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   shrine (50 s played in 32 s) {"metres":26,"level":7} {"steps":1520,"swings":59,"casts":16,"dodges":4,"roars":1,"jumps":7,"metres":323}
+  ... bell, 45 s: 4682 steps, {"at":[159.5,31,68.1],"health":"325/325","alive":true,"level":7,"coins":1500,"day":true,"night":3,"story":{"index":3},"missionHere":"bell","goal":"mission.bell.go.rise","local":[11.1,0.1,-20.5],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+  ... bell, 90 s: 7757 steps, {"at":[150.5,31,57.9],"health":"196/345","alive":true,"level":8,"coins":1501,"day":true,"night":3,"story":{"index":3},"missionHere":"bell","goal":"mission.bell.go.warden","local":[0.9,0.1,-11.5],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":true,"tolled":true,"warden":false,"done":false},"foes":["moss_brute 4.1 m"],"panel":[]}
+ok   bell (1403 s played in 103 s) {"walked":176,"level":8,"picks":3,"falls":1} {"steps":6160,"swings":110,"casts":19,"dodges":11,"heavies":3,"jumps":22,"drinks":3,"films":5,"metres":698}
+       104s a skitterling stands in a wall at 137.2, 56.0: came from 137.9, 56.6, no act 
+       111s walked 176 m to the bell
+       1348s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+  ... mirror, 45 s: 11068 steps, {"at":[293.9,87,-110.5],"health":"268/345","alive":true,"level":8,"coins":1658,"day":true,"night":3,"story":{"index":3},"missionHere":"mirror","goal":"mission.mirror.go.keeper","local":[0.5,0.1,-25.9],"record":{"turns":{"a":1,"b":3,"c":3,"d":1},"heard":false,"seen":true,"first":true,"hand":true,"power":true,"court":true,"keeper":false,"done":false},"foes":["duskhound 1.8 m"],"panel":[]}
+ok   mirror (139 s played in 82 s) {"walked":169,"level":8,"falls":1} {"steps":4222,"swings":104,"casts":10,"dodges":9,"heavies":3,"roars":1,"jumps":4,"films":6,"metres":602}
+       1518s walked 169 m to the mirror
+  ... pup, 45 s: 14933 steps, {"at":[173.7,49.7,186],"health":"365/365","alive":true,"level":9,"coins":1926,"day":false,"night":4,"story":{"index":3},"missionHere":null,"foes":["skitterling 2.4 m","glacimane 4.9 m","skitterling 12.9 m","skitterling 14.8 m"],"panel":[]}
+  ... pup, 90 s: 17212 steps, {"at":[145,44.4,179.6],"health":"28/365","alive":true,"level":9,"coins":1927,"day":false,"night":4,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+  ... pup, 135 s: 19262 steps, {"at":[101.5,43.7,392.5],"health":"365/365","alive":true,"level":9,"coins":2011,"day":true,"night":4,"story":{"index":3},"missionHere":"pup","goal":"mission.pup.go.home","record":{"heard":true,"seen":true,"found":true,"pack":true,"pet":true,"done":false,"way":7,"calm":3},"foes":["spider 15.4 m"],"panel":[]}
+ok   pup (213 s played in 152 s) {"metres":513,"rode":456,"rodeFor":23} {"steps":6466,"swings":180,"casts":45,"dodges":38,"jumps":7,"films":6,"metres":1748}
+  ... tower, 45 s: 22859 steps, {"at":[-156.5,80,391.4],"health":"365/365","alive":true,"level":9,"coins":2217,"day":true,"night":4,"story":{"index":3},"missionHere":"tower","goal":"mission.tower.go.stone","local":[-4.5,21.1,-3.4],"record":{"heard":true,"seen":true,"turned":true,"library":true,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":4,"iz":2},"turns":4,"from":"down"},"foes":[],"panel":[]}
+  ... tower, 90 s: 25775 steps, {"at":[-179.6,52.2,351.7],"health":"385/385","alive":true,"level":10,"coins":2525,"day":true,"night":4,"story":{"index":3},"missionHere":"tower","goal":null,"local":[18.6,-6.7,36.3],"record":{"heard":true,"seen":true,"turned":true,"library":true,"works":true,"hall":true,"keeper":true,"done":true,"stone":{"ix":4,"iz":4},"turns":10,"from":"down"},"foes":[],"panel":[]}
+ok   tower (174 s played in 91 s) {"walked":401,"level":10,"turns":4,"falls":1} {"steps":5266,"swings":46,"casts":4,"dodges":2,"heavies":3,"jumps":1,"films":10,"metres":744}
+       1929s walked 401 m to the tower
+  ... dragon, 45 s: 28064 steps, {"at":[436.7,48.7,438.8],"health":"385/385","alive":true,"level":10,"coins":2533,"day":true,"night":4,"story":{"index":3},"missionHere":null,"foes":["emberhusk 19 m","emberhusk 19.4 m"],"panel":[]}
+  ... dragon, 90 s: 30034 steps, {"at":[709.1,47.4,729.1],"health":"241/385","alive":true,"level":10,"coins":2537,"day":false,"night":5,"story":{"index":3},"missionHere":null,"foes":["zombie 0.8 m","zombie 1.9 m","zombie 2.6 m","dragon 7.7 m"],"panel":[]}
+  ... dragon, 135 s: 31859 steps, {"at":[282.9,30.6,385],"health":"385/385","alive":true,"level":10,"coins":2698,"day":true,"night":5,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   dragon (252 s played in 179 s) {"tries":2,"level":10,"weapon":"Iron Sword"} {"steps":7630,"swings":186,"casts":33,"dodges":37,"heavies":4,"roars":2,"jumps":2,"falls":1,"films":2,"metres":2498}
+       2189s a blow dug the ground, at a undefined 1.9 m off, 0.2 m up, with 299 left
+       2248s fell: {"at":[715.8,47.4,738.8],"health":"0/385","alive":false,"level":10,"coins":2648,"day":false,"night":5,"story":{"index":3},"missionHere":null,"foes":["dragon 0.7 m","moss_brute 5.2 m","skeleton 17.6 m","moss_brute 18.1 m"],"panel":[]}
+ok   save and reload (21 s played in 17 s) {"moved":0} {}
+
+robot (touch, dice 2252): 9 of 9 legs, 38 min of play in 11.2 min
