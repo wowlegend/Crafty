@@ -1,0 +1,16 @@
+ok   title (7 s played in 15 s) {} {"steps":200,"films":1}
+ok   first fight (24 s played in 19 s) {"weapon":"Gravecleaver","dug":0} {"steps":731,"swings":17,"casts":8,"dodges":3,"roars":1,"jumps":1,"metres":130}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (79 s played in 14 s) {"level":4,"coins":64,"at":"12","left":16} {"steps":575,"metres":51}
+       115s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 7 s) {"stone":15,"bought":"goods:chest","weapon":"Gravecleaver"} {"steps":304,"metres":32}
+ok   works (22 s played in 11 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":6,"broken":6} {"steps":680,"metres":30}
+ok   watchtower (16 s played in 9 s) {"metres":174,"seconds":7.5,"health":265} {"steps":477,"jumps":4,"metres":224}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  ... powers, 45 s: 7645 steps, {"at":[2.1,53,2.8],"health":"229/265","alive":true,"level":4,"coins":70,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 0.8 m","zombie 1.3 m","zombie 3.5 m","zombie 18.1 m"],"panel":[]}
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
