@@ -68,6 +68,8 @@ export const ANIMAL_VOICES = {
   // A child who cannot keep it in: five short breaths, each a little lower, through her nose and then not.
   giggle: (ctx: BaseAudioContext) => voice(ctx, 0.95, (t) => { const k = Math.min(4, Math.floor(t / 0.17)), u = t - k * 0.17, a = Math.min(1, u * 40) * Math.exp(-u * 17) * [0.45, 0.8, 1, 0.8, 0.5][k]; return { f: 560 - 26 * k + 190 * Math.exp(-u * 26) + 60 * Math.sin(k * 2.1), a, rough: 0.12 + 0.3 * Math.exp(-u * 60) }; },
     [[880, 190, 1], [2500, 420, 0.55], [3700, 600, 0.25]], 0.4),
+  // Two old hands: a burst of air between the palms and its short tail.
+  clap: (ctx: BaseAudioContext) => voice(ctx, 0.11, (t) => ({ f: 240, a: Math.exp(-t * 95) + 0.35 * Math.exp(-(((t - 0.012) / 0.005) ** 2)), rough: 0.97 }), [[1150, 520, 1], [2300, 900, 0.7], [620, 260, 0.5]], 0.34),
   // Odo calls them in: two notes through his fingers, the second held and let fall.
   whistleHome: (ctx: BaseAudioContext) => whistle(ctx, 1.35, [[0, 1500, 0], [0.05, 1720, 1], [0.24, 2260, 1], [0.3, 2300, 0], [0.42, 2050, 0], [0.48, 2330, 1], [0.9, 2280, 0.9], [1.2, 1650, 0.35], [1.35, 1500, 0]], 0.34),
   catMew: (ctx: BaseAudioContext) => voice(ctx, 0.62, (t) => { const k = t / 0.62; return { f: 520 + 260 * Math.sin(Math.PI * Math.min(1, k * 1.25)) - 90 * k, a: Math.sin(Math.PI * k) ** 0.7, rough: 0.03 }; },

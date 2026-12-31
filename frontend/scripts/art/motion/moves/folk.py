@@ -41,6 +41,7 @@ SMITH = [
     once('fidget', 'Wiping_Sweat', 0, 79, then=(2200, 'idle')),
     once('talk', 'Standing_Arguing', 40, 200, fps=20, then=(4900, 'idle')),
     once('nod', 'Head_Nod_Yes', 0, 60, fps=20, then=(1500, 'idle')),
+    once('cheer', 'Cheering', 0, 87, then=(2600, 'idle')),       # both fists, hammer and all
     *turns(),
 ]
 # He holds his pike upright at his side, whatever the rest of him does.
@@ -51,6 +52,7 @@ GUIDE = [
     once('wave', 'Waving', 20, 120, rate=1.15, mirror=True, staff=STAFF, then=(2400, 'idle')),
     once('fidget', 'Look_Around', 0, 134, staff=STAFF, then=(4000, 'idle')),
     *seat(staff=STAFF),
+    once('cheer', 'Standing_Cheering_2', 24, 62, rate=0.75, mirror=True, staff=STAFF, then=(1450, 'idle')),
     *turns(staff=STAFF),
 ]
 MERCHANT = [
@@ -61,6 +63,7 @@ MERCHANT = [
     loop('work', 'Counting_2', 40, 145, free=True),      # what is on his counter, piece by piece
     once('talk', 'Talking_2', 50, 225, fps=20, free=True, then=(5300, 'idle')),
     once('nod', 'Agreeing', 26, 110, fps=20, free=True, then=(2300, 'idle')),
+    once('cheer', 'Joyful_Jump', 0, 56, free=True, then=(1650, 'idle')),       # all of him, pack and pan
     *turns(free=True),
 ]
 HEALER = [
@@ -70,6 +73,7 @@ HEALER = [
     loop('work', 'Pick_Fruit', 0, 186, free=True),       # at the end of her garden: a leaf from here, a leaf from there
     once('tend', 'Gathering_Objects', 0, 150, fps=20, free=True, then=(4500, 'idle')),
     *seat(free=True),
+    Cut('cheer', 'Clapping', [(0, 0), (1000, 35), (1030, 0), (2030, 35), (2060, 0), (2900, 28)], fps=30, free=True, then=(2600, 'idle')),
     *turns(free=True),
 ]
 # The old captain at the cove: a stick in his right hand, a peg under him, and a tale for whoever comes.
@@ -124,6 +128,7 @@ MOTHER = [
     once('fidget', 'Wiping_Sweat', 0, 79, then=(2200, 'idle')),
     once('talk', 'Talking_2', 50, 225, fps=20, then=(5300, 'idle')),
     once('nod', 'Head_Nod_Yes', 0, 60, fps=20, then=(1500, 'idle')),
+    once('cheer', 'Fist_Pump_2', 12, 66, then=(1550, 'idle')),
     *turns(),
 ]
 # Odo: grain out of the pouch for the hens, a peg here and a peg there on the washing line, and a hand up for everybody.
@@ -139,6 +144,7 @@ FATHER = [
     once('call', 'Standing_Yell_2', 24, 78, free=True, then=(1500, 'idle')),
     once('talk', 'Talking_2', 50, 225, fps=20, mirror=True, free=True, then=(5300, 'idle')),
     once('nod', 'Agreeing', 26, 110, fps=20, free=True, then=(2300, 'idle')),
+    once('cheer', 'Standing_Cheering_2', 20, 66, rate=0.8, free=True, then=(1600, 'idle')),
     *turns(free=True),
 ]
 BODIES = [('hub-smith', 'hub-smith', SMITH), ('hub-guide', 'hub-guide', GUIDE), ('hub-merchant', 'hub-merchant', MERCHANT), ('hub-healer', 'hub-healer', HEALER), ('hub-captain', 'hub-captain', CAPTAIN), ('hub-kid', 'hub-kid', KID), ('hub-mother', 'hub-mother', MOTHER), ('hub-father', 'hub-father', FATHER),

@@ -3,11 +3,12 @@
 // door. Toward dusk he goes to the step and calls, and nobody is left outside when he goes in. By the clock of the world, so friends find them at
 // the same thing; plain records moved each frame, as Tansy is (pets/childLife.ts).
 import type { Flat } from '../types/place.ts';
+import { CHEERS_M } from '../world/hubErrands.ts';
 import { nearestRoom } from '../world/villageGround.ts';
 import { BARREL, DOOR, type Around } from './childLife.ts';
 import { off, stroll, wrap, type Walker } from './stroll.ts';
 
-export type ParentMove = 'call' | 'nod';
+export type ParentMove = 'call' | 'nod' | 'cheer';
 export interface Parent extends Walker {
   readonly isNPC: true;
   readonly id: 'mother' | 'father';
@@ -65,6 +66,8 @@ export interface FamilyNow {
   people: readonly Around[];
   /** Tansy is still out. */
   child: boolean;
+  /** Since when each cheers for whoever held the night, ms; null when there is nothing to cheer. */
+  cheers?: (p: Parent) => number | null;
   /** Hears him call. */
   heard?: (p: Parent) => void;
 }
@@ -118,7 +121,13 @@ function stepParent(p: Parent, n: FamilyNow, mate: Parent) {
   let near = Infinity, who: Around | null = null;
   for (const q of n.people) if (q.alive !== false && off(q, p) < near) { near = off(q, p); who = q; }
   if (near > PART_M) p.patience = PATIENCE_S;
-  const kneels = p.doing === 'feed';
+  const kneels = p.doing === 'feed', cheers = n.cheers?.(p) ?? null;
+  if (cheers !== null && who && near < CHEERS_M) {
+    p.met = true;
+    if (p.plays !== 'cheer' || p.playsFrom !== cheers) { p.plays = 'cheer'; p.playsFrom = cheers; }
+    stroll(p, p, Math.atan2(who.x - p.x, who.z - p.z), 0, dt);
+    return;
+  }
   p.met = near < (walks ? PASS_M : MEETS_M) && (!walks || p.patience > 0);
   if (p.met && walks) p.patience -= dt;
   const to = p.met && who && !kneels ? who : deed.to, yaw = Math.atan2(to.x - p.x, to.z - p.z);

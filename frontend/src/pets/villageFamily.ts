@@ -8,6 +8,7 @@ import { me, players } from '../net/players.ts';
 import type { GameState } from '../store/gameState.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Flat } from '../types/place.ts';
+import { cheering } from '../world/villageCheer.ts';
 import { atHand } from './atHand.ts';
 import { familyDeed, grainAt, hasCalled, makeParents, stepFamily, type Parent } from './familyLife.ts';
 import { forgetTansy, stand, talkToTansy, tansy, tansyOffer, watched } from './villageChild.ts';
@@ -33,7 +34,7 @@ export function stepParents(dt: number): void {
   here = Math.hypot(p.x, p.z) < (here ? GONE_M : NEAR_M);
   if (!here) { for (const q of parents) q.out = false; return; }
   stepFamily(parents, {
-    t: leaderNow() / 1000, wnow: worldNow(), dt, indoors: s.isDay === false || !!s.siege || !!s.coach, dusk: daylight(s) < DUSK_S, watched: (q) => watched(s, q), people: players(), child: tansy.out,
+    t: leaderNow() / 1000, wnow: worldNow(), dt, indoors: s.isDay === false || !!s.siege || !!s.coach, dusk: daylight(s) < DUSK_S, watched: (q) => watched(s, q), people: players(), child: tansy.out, cheers: (q) => cheering(q.first ? 5 : 6),
     heard: (q) => { s.playSpatialSound?.('whistleHome', [q.x, q.y + 1.6, q.z], 1, HEARD_M); },
   });
   for (const q of parents) if (q.out) stand(s, q, dt);

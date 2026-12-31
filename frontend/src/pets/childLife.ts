@@ -3,6 +3,7 @@
 // with her rail what you do with your sword. She goes in at dusk and whenever there is a fight. A plain record moved each frame, no mob: nothing
 // hunts her and no blade meets her.
 import type { Flat } from '../types/place.ts';
+import { CHEERS_M } from '../world/hubErrands.ts';
 import { nearestRoom } from '../world/villageGround.ts';
 import { off, stroll, type Walker } from './stroll.ts';
 
@@ -49,6 +50,8 @@ export interface ChildNow {
   hens: readonly Flat[]; cat: Flat | null;
   /** At hide and seek (pets/hideSeek.ts): where she is off to, or null to stand where she is, seen. */
   hides?: Flat | null | undefined;
+  /** Since when she cheers for whoever held the night, ms: she runs to them, and jumps. */
+  cheers?: number | null;
   /** Hears her rail on the barrel. */
   heard?: () => void;
 }
@@ -95,9 +98,9 @@ function company(c: Child, n: ChildNow): Around | null {
   let p = c.with === null ? null : n.people.find((q) => q.id === c.with && q.alive !== false) ?? null;
   if (p) {
     c.stays -= n.dt;
-    if (off(p, c) > LOSES_M || Math.hypot(p.x, p.z) > 17 || (c.stays <= 0 && c.busy <= 0)) { c.own = c.stays <= 0 ? OWN_S : 4; p = null; }
+    if (off(p, c) > (n.cheers != null ? CHEERS_M : LOSES_M) || Math.hypot(p.x, p.z) > 17 || (c.stays <= 0 && c.busy <= 0)) { c.own = c.stays <= 0 ? OWN_S : 4; p = null; }
   } else if (c.own === 0) {
-    let best = NEAR_M;
+    let best = n.cheers != null ? CHEERS_M : NEAR_M;
     for (const q of n.people) if (q.alive !== false && off(q, c) < best) { best = off(q, c); p = q; }
     if (p) c.stays = STAYS_S;
   }
@@ -135,7 +138,9 @@ export function stepChild(c: Child, n: ChildNow): void {
   if (!stroll(c, wish.at, wish.yaw, wish.run ? RUN : WALK, dt)) return;
 
   c.doing = wish.sits ? 'sit' : undefined;
-  if (c.next) {
+  if (n.cheers != null && p && off(p, c) < NEAR_M) {
+    if (n.cheers > c.playsFrom) { does(c, 'leap', n.cheers); c.stays = STAYS_S; }
+  } else if (c.next) {
     c.after -= dt;
     if (c.after <= 0) { does(c, c.next, n.wnow); c.next = null; }
   } else if (wish.drills && Math.floor(n.t / DRILL_S) !== Math.floor((n.t - dt) / DRILL_S)) {

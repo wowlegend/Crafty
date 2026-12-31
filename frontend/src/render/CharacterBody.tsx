@@ -221,9 +221,9 @@ export const CharacterBody = React.memo(({ gltf, motion = null, entity = null, l
     if (inst.crawling) dying = stepCrawlingCharacter(inst, inst.crawling, entity, dt, performance.now(), wnow, far < DETAIL_M ? groundAt : null);
     else if (inst.recorded) {
       if (entity && (entity.isNPC || entity.type === 'villager')) stepFolk(mind, inst.recorded.body, { met: !!entity.met, stops: !!entity.isNPC, standing: me.mps < 0.1, doing: entity.doing, tells: (entity.speaksUntil ?? 0) > wnow, turning: !!person && Math.abs(wrap(person.stands.yaw - person.life!.yaw)) > 0.32, first: entity.first ?? entity.role === 'smith', clock: leaderNow(), plays: entity.plays, playsFrom: entity.playsFrom }, wnow);
-      const { body } = inst.recorded, was = body.clip?.name === 'work' ? body.ms : -1;
+      const { body } = inst.recorded, move = body.clip, was = move ? body.ms : -1;
       dying = stepRecordedCharacter(inst, inst.recorded, entity, dt, me.mps, performance.now(), wnow);
-      if (entity?.isNPC) soundOfWork(entity.role ?? entity.id, body, was, _at);
+      if (entity?.isNPC) soundOfWork(entity.role ?? entity.id, body, body.clip === move ? was : -1, _at);
     } else {
       pose = combatPose(entity, performance.now(), wnow, inst.strikeMs, inst.pose, inst.hitMs);
       if (!pose && (entity?.happyUntil || entity?.plays || entity?.does)) pose = petPose(inst, entity, wnow);

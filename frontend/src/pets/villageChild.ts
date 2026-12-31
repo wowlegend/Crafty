@@ -9,6 +9,7 @@ import { me, players } from '../net/players.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { GameState } from '../store/gameState.ts';
 import type { Flat } from '../types/place.ts';
+import { cheering } from '../world/villageCheer.ts';
 import { atHand } from './atHand.ts';
 import { deedAt, makeChild, sees, stepChild } from './childLife.ts';
 import { cry, hidesAt, startGame, stepGame, type Game, type Told } from './hideSeek.ts';
@@ -68,7 +69,7 @@ export function stepTansy(dt: number, animals: readonly Animal[], called = false
   if (told) tells(told, s);
   waited = tansy.out && indoors && tansy.way.length === 0 ? waited + dt : 0;
   const abroad = animals.filter((a) => a.placed);
-  stepChild(tansy, { t: leaderNow() / 1000, wnow: worldNow(), dt, indoors, watched: waited < WAITS_S && watched(s, tansy), people: players(), hens: abroad.filter((a) => a.kind === 'hen'), cat: abroad.find((a) => a.kind === 'cat') ?? null, hides: game ? hidesAt(game) : undefined, heard });
+  stepChild(tansy, { t: leaderNow() / 1000, wnow: worldNow(), dt, indoors, watched: waited < WAITS_S && watched(s, tansy), people: players(), hens: abroad.filter((a) => a.kind === 'hen'), cat: abroad.find((a) => a.kind === 'cat') ?? null, hides: game ? hidesAt(game) : undefined, cheers: cheering(4), heard });
   if (tansy.out) stand(s, tansy, dt);
 }
 

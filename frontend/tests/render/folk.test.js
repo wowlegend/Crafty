@@ -183,12 +183,19 @@ it('Odo stays on his knees among the hens though you come, looks up, and is on h
   expect(go(1, {})).toBeGreaterThan(1.45);
 });
 
+it.each(Object.keys(FOLK).filter((name) => name.startsWith('hub') && !/captain|kid/.test(name)))('%s has a cheer of their own, done before the next is due', (name) => {
+  const body = new BodyMotion(skeleton(`render/models/${name}.glb`), movesOf(name));
+  expect(body.has('cheer')).toBe(true);
+  body.play('cheer', { blend: 150 });
+  expect(body.clip.ms).toBeLessThan(3000);
+});
+
 it('what is struck is heard as it is struck: Mara twice on her anvil, Fern three times on the cart, and nothing else of theirs', () => {
-  for (const [name, who, voice, blows] of [['hub-smith', 'smith', 'anvilRing', 2], ['hub-mother', 'mother', 'malletKnock', 3]]) {
-    const heard = [], body = new BodyMotion(skeleton(`render/models/${name}.glb`), movesOf(name)), step = () => { const was = body.clip?.name === 'work' ? body.ms : -1; body.step(DT); soundOfWork(who, body, was, { x: 0, y: 0, z: 0 }); };
+  for (const [name, who, voice, blows, move = 'work'] of [['hub-smith', 'smith', 'anvilRing', 2], ['hub-mother', 'mother', 'malletKnock', 3], ['hub-healer', 'healer', 'clap', 9, 'cheer']]) {
+    const heard = [], body = new BodyMotion(skeleton(`render/models/${name}.glb`), movesOf(name)), step = () => { const was = body.clip ? body.ms : -1; body.step(DT); soundOfWork(who, body, was, { x: 0, y: 0, z: 0 }); };
     useGameStore.setState({ playSpatialSound: (what) => heard.push(what) });
-    body.play('work', { blend: 200 });
-    const rounds = 3;
+    body.play(move, { blend: 200 });
+    const rounds = body.clip.loop ? 3 : 1;
     for (let ms = 0; ms < body.clip.ms * rounds - 1; ms += DT * 1000) step();
     expect(heard).toEqual(Array(blows * rounds).fill(voice));
     body.play('talk', { blend: 200 });
