@@ -34,7 +34,7 @@ struct Frame {
   how: vec4f,                 // least points across a blade, where the field ends, the wind's time, how strong it blows
   size: vec4f,                // the picture's, where the far field ends, and how far the lens stands off from the player's own eyes, 0 to 1
   grid: vec4i,                // the least cell of the field, what frame it is, whether all of it is drawn
-  wine: vec4f,                // what a red moon's night leaves of the leaves' colour
+  wine: vec4f,                // what a red moon's night leaves of the leaves' colour, and how far the trees are in blossom (lawLook.ts)
   bodies: array<vec4f, ${BODIES}>,
   blasts: array<vec4f, 2>,    // wind.ts: what blows on the ground drive out
   hero: vec4f,                // where whom the lens looks at stands, and how far it stands off from their own eyes, 0 to 1

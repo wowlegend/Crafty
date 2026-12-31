@@ -6,10 +6,11 @@ import {
   Fn, If, abs, attribute, cameraFar, cameraNear, cameraPosition, cameraProjectionMatrixInverse, cameraViewMatrix, cameraWorldMatrix, clamp, dot, exp, float, floor, fract, getViewPosition, hash, length, max, min, mix,
   normalWorld, normalize, perspectiveDepthToViewZ, positionGeometry, positionLocal, positionView, positionWorld, pow, reflect, screenUV, smoothstep, texture, uniform, vec2, vec3, vec4,
 } from 'three/tsl';
-import type { Vec2, Vec3 } from '../types/nodes.ts';
+import type { Vec3 } from '../types/nodes.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { edgeAt, HOLE_R, ICE_FACE, ICE_THICK, type FrozenBay } from '../world/frozenBays.ts';
 import { colourBehind, depthBehind } from './behindNodes.ts';
+import { seams } from './seams.ts';
 import type { Tier } from './tierGovernor.ts';
 import { mirrored, sheetTargets } from './waterMaterial.ts';
 import { gradable, onScreen, skyAlong, water, waterShape } from './waterNodes.ts';
@@ -29,19 +30,6 @@ export function iceShape(bay: FrozenBay) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('side', new THREE.Float32BufferAttribute(side, 1)); g.setIndex(index); g.computeVertexNormals();
   return g;
 }
-
-/** Straight seams between plates, in the cells `at` counts in: how far a point is from the nearest seam, its plate's own number, and which way its plate's middle lies. */
-const seams = Fn(([at]: [Vec2]) => {
-  const cell = floor(at).toVar(), here = at.sub(cell).toVar(), first = float(9).toVar(), own = float(0).toVar(), way = vec2(0).toVar(), to: Vec2[] = [];
-  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) {
-    const c = cell.add(vec2(i, j)), n = hash(c.x.add(c.y.mul(1931)).add(70001)).toVar(), q = vec2(i, j).add(vec2(n, fract(n.mul(57.31)))).sub(here).toVar(), d = dot(q, q).toVar();
-    to.push(q);
-    If(d.lessThan(first), () => { first.assign(d); own.assign(fract(n.mul(311.7))); way.assign(q); });
-  }
-  const edge = float(9).toVar();
-  for (const q of to) { const apart = q.sub(way).toVar(), l = dot(apart, apart).toVar(); If(l.greaterThan(1e-4), () => { edge.assign(min(edge, dot(way.add(q).mul(0.5), apart.div(l.sqrt())))); }); }
-  return vec4(edge, own, way);
-});
 
 const lin = (hex: string) => vec3(...(new THREE.Color(hex).toArray() as [number, number, number]));
 
@@ -81,6 +69,11 @@ export function clearIce(bay: FrozenBay | null, ice: Ice, tier: Tier) {
     // How far in along the eye's way the next pane stands, out of how far it can see.
     const toward = max(dot(normalize(a.zw), deepest), 0), sheet = smoothstep(toward.div(6.7).add(0.004), 0, a.x);
     pane.assign(max(pane, sheet.mul(0.34)));
+    if (!bay) {
+      // From high up the small plates are lost, and the long rifts between fields of them stay.
+      const far = own.add(texture(water.webs, turned.div(310)).ra.sub(0.5).mul(9)).div(74);
+      pane.assign(max(pane.mul(smoothstep(130, 28, dist).mul(0.85).add(0.15)), smoothstep(dist.mul(0.00003).add(0.005), 0.001, seams(far).x).mul(0.8)));
+    }
     if (!plain) pane.assign(max(pane, smoothstep(0.02, 0.004, seams(bent.div(2.3).add(9.1)).x).mul(0.4).mul(smoothstep(0.45, 0.62, wind.r.add(fine.a.mul(0.25))))));
     // BUBBLES hang under one another in strings, wide and thin like coins.
     const beads = float(0).toVar();

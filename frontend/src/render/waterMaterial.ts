@@ -279,7 +279,7 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
       // Near by it is a crowd of round leaves, each its own green, with water black between them.
       const cell = p.mul(26).toVar(), at = fract(floor(cell).add(0.5).div(256)).mul(256), own = hash(floor(at.x).add(floor(at.y).mul(256)));
       const near = float(1).sub(smoothstep(5, 14, dist)), leaf = float(1).sub(smoothstep(0.34, 0.5, length(fract(cell).sub(0.5))));
-      const weed = smoothstep(0.6, 0.7, leafy.add(own.sub(0.5).mul(0.12).mul(near))).mul(kind.z).mul(mix(0.94, leaf.mul(0.5).add(0.5), near));
+      const weed = smoothstep(0.6, 0.7, leafy.add(own.sub(0.5).mul(0.12).mul(near))).mul(kind.z).mul(smoothstep(5, 2.6, depth)).mul(mix(0.94, leaf.mul(0.5).add(0.5), near));
       lit.assign(mix(lit, mix(lin('#5F8420'), lin('#B2CC48'), mix(lace, own, near.mul(0.7))).mul(white).mul(0.62), weed));
     });
     // Cold water is freezing over: plates of young ice, their rims turned up where they rub, close along the shore and scattered out on the open water. They part
