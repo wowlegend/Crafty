@@ -1,0 +1,2 @@
+ok   screens-round-the-tabs (7 s in 52) from the bag every page is gone round by one button and back by the other, each of them drawn, and Esc gives the game back
+       17s fell: {"at":[10.5,53,10.5],"health":"315/315","alive":false,"level":8,"coins":596,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
