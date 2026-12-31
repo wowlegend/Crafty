@@ -1,20 +1,19 @@
 // The leaf and bark arrays (leafLayers.ts), read and unpacked once for everything that wears them: the forest, the pictures
 // of the far trees, the bushes and the fallen leaves.
 import type { CompressedArrayTexture } from 'three';
-import { LAYERS, type LeafLayers } from './leafLayers.ts';
+import { LAYERS, LEAF_FILES, type LeafLayers, type LeafSize } from './leafLayers.ts';
 import { arraysOnce, packLevels } from '../packPictures.ts';
 import { keepPictures } from '../keptPictures.ts';
-import detailFile from './leaves/detail.avif?url';
-import reliefFile from './leaves/relief.avif?url';
 import { helper } from '../../utils/helpers.ts';
 import { leafTexture } from './treeGeometry.ts';
 import { dataCopy, letGo, parkedCopy, together } from '../letGo.ts';
+import { useGameStore } from '../../store/useGameStore.tsx';
 import { SLOT_RETRIES, SLOT_RETRY_MS, onceRetrying } from '../../utils/late.ts';
 
 export type FoliageLayers = LeafLayers;
 export interface FoliageTextures { detail: CompressedArrayTexture; relief: CompressedArrayTexture }
 
-const readPlain = () => new Promise<FoliageLayers>((resolve, reject) => {
+const readPlain = (size: LeafSize) => new Promise<FoliageLayers>((resolve, reject) => {
   // Its script or its pictures can fail to come: asked for again as a lost chunk is (ui/panels/lazyPanels.ts).
   const ask = (lost: number) => {
     const worker = helper('trees');
@@ -28,27 +27,29 @@ const readPlain = () => new Promise<FoliageLayers>((resolve, reject) => {
       worker.terminate();
       if (lost < SLOT_RETRIES) setTimeout(ask, SLOT_RETRY_MS * 2 ** lost, lost + 1); else reject(new Error('the leaves did not come'));
     };
-    worker.postMessage({ type: 'layers' });
+    worker.postMessage({ type: 'layers', size });
   };
   ask(0);
 });
-const KEPT = `leaves ${detailFile} ${reliefFile}`;
+/** Only the highest tier shows the whole pictures (foliageTextures), so only a game that is in it as they are asked for brings them. */
+const sizeNow = (): LeafSize => (useGameStore.getState().qualityTier === 'high' ? 'whole' : 'small');
 /** Packed by the graphics chip where it can: 14 MB of its memory in place of 56 at the finest. */
 async function readLayers(): Promise<FoliageLayers> {
-  const [leaves, theirRelief] = await arraysOnce(KEPT, ['detail', 'relief']) ?? [];
-  if (leaves && theirRelief) return { detail: leaves.levels, relief: theirRelief.levels, format: leaves.format };
-  const plain = await readPlain();
+  const size = sizeNow(), name = `leaves ${LEAF_FILES[size].detail} ${LEAF_FILES[size].relief}`;
+  const [leaves, theirRelief] = await arraysOnce(name, ['detail', 'relief']) ?? [];
+  if (leaves && theirRelief) return { detail: leaves.levels, relief: theirRelief.levels, size, format: leaves.format };
+  const plain = await readPlain(size);
   try {
     const [detail, relief] = await Promise.all([plain.detail, plain.relief].map((levels) => packLevels(levels, LAYERS.length, false)));
-    if (detail && relief && !plain.lost) keepPictures(KEPT, detail.format, { detail: detail.levels, relief: relief.levels });
-    return detail && relief ? { detail: detail.levels, relief: relief.levels, format: detail.format } : plain;
+    if (detail && relief && !plain.lost) keepPictures(name, detail.format, { detail: detail.levels, relief: relief.levels });
+    return detail && relief ? { detail: detail.levels, relief: relief.levels, size, format: detail.format } : plain;
   } catch (error) { console.error('The leaves stay plain:', error); return plain; }
 }
 /** Each who wears them asks once (the forest, the far trees, the bushes and stones), so they are asked for until they come. */
 const untilRead = (): Promise<FoliageLayers> => readLayers().catch(async () => { await new Promise((r) => { setTimeout(r, SLOT_RETRY_MS); }); return untilRead(); });
 export const foliageLayers = onceRetrying(untilRead);
 /** Unpacking the two takes over 100 MB, so a card that comes back has them from one read. */
-const readBoth = together(readPlain);
+const readBoth = { whole: together(() => readPlain('whole')), small: together(() => readPlain('small')) };
 
 const made = new WeakMap<FoliageLayers, FoliageTextures>();
 /** The arrays on the card, shared: nobody who asks disposes them. The finest mip is three quarters of the memory, and only
@@ -62,7 +63,7 @@ export function foliageTextures(layers: FoliageLayers, tier: string): FoliageTex
     const all = layers[name], levels = all.slice(from);
     // What stands in is small, and what comes when it is asked for again is another picture.
     if (layers.lost) return leafTexture(levels, anisotropy);
-    const copy = layers.format ? parkedCopy(levels) : dataCopy(levels, async () => (await readBoth())[name].slice(from).map((l) => l.data));
+    const copy = layers.format ? parkedCopy(levels) : dataCopy(levels, async () => (await readBoth[layers.size ?? 'whole']())[name].slice(from).map((l) => l.data));
     return letGo(leafTexture(levels, anisotropy, layers.format), { ...copy, drop: dataCopy(all, () => Promise.resolve([])).drop }); // the finest too, where this tier has no use for it
   };
   const textures = { detail: worn('detail'), relief: worn('relief', 1) };
