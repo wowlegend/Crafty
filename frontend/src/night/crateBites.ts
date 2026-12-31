@@ -17,7 +17,8 @@ export const GAPES_S = 0.5, SNAPS_S = 0.14;
 const REACH_M = 1.55, LEAP_M = 1.3, NOSE_M = 0.95;
 /** It comes after whoever is this near, a hop at a time, metres and metres a second. */
 const SEES_M = 11, PACE = 2.6, HOP_S = 0.42;
-const HURTS = 0.09;
+/** What a bite costs, a share of the most health there is; one who has no more than LEAST of it left it only frightens. */
+const HURTS = 0.09, LEAST = 0.15;
 
 /** It is awake: how old it is as it does the next thing. */
 export const wakes = (c: LootDrop) => { c.bites = { next: c.age + WAKES_S }; says(c, 'roar', 1.9); };
@@ -56,5 +57,5 @@ export function stepBites(c: LootDrop, dt: number, to: Flat, free: (x: number, z
   b.next = c.age + APART_S;
   says(c, 'crateThud', 1.9);
   const s = S(), fx = -Math.sin(c.spin ?? 0), fz = -Math.cos(c.spin ?? 0);
-  if (d < REACH_M && (dx * fx + dz * fz) / d > 0.3 && Math.abs(s.playerPosition.y - 0.9 - p.y) < 1.2) s.damagePlayer(Math.min(s.maxHealth * HURTS, s.playerHealth * 0.5), 'crate', { x: p.x, y: p.y + 0.4, z: p.z });
+  if (s.playerHealth > s.maxHealth * LEAST && d < REACH_M && (dx * fx + dz * fz) / d > 0.3 && Math.abs(s.playerPosition.y - 0.9 - p.y) < 1.2) s.damagePlayer(Math.min(s.maxHealth * HURTS, s.playerHealth * 0.4), 'crate', { x: p.x, y: p.y + 0.4, z: p.z });
 }

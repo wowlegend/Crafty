@@ -256,7 +256,7 @@ function showOne(id: PlayerId, o: Triple, n: Note) {
       if (e && by && Math.hypot(e.position.x - by.x, e.position.z - by.z) < REACH_M) makeSmall(e, num(2, 0.01, 0, 12000));
       return;
     }
-    case NOTE.crate: GameMethods.friendCrate?.(id, p(1), num(4, 100, -7, 7), num(5, 1, 1, 5), pick(CRATE_WEAPONS, n[6]), n[7] === undefined ? 'oak' : pick(CRATES_MADE, n[7])); return; // a page of the week before says nothing of its place
+    case NOTE.crate: GameMethods.friendCrate?.(id, p(1), num(4, 100, -7, 7), num(5, 1, 1, 6), pick(CRATE_WEAPONS, n[6]), n[7] === undefined ? 'oak' : pick(CRATES_MADE, n[7])); return; // a page of the week before says nothing of its place
     case NOTE.twister: standOnce(twisters, 2, { el: pick(CAST, n[1]), ...p(2), from: now, until: stands(5), next: Infinity, vx: 0, vz: 0, seed: Math.random(), ...mark }); return;
     case NOTE.spike: standOnce(spikes, 26, { ...p(1), yaw: num(4, 100, -7, 7), h: num(5, 10, 0.3, 4), from: now, until: stands(6), seed: Math.random(), ...mark }); return;
     case NOTE.sea: { const at = p(1); freezeSea(at.x, at.z, num(4, 10, 1, REACH_M)); return; }

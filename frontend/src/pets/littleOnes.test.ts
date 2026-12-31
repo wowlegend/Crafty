@@ -7,11 +7,15 @@ import { registerCreatureTypes } from '../game/creatures.ts';
 import { EMPTY_GUIDE } from '../game/fieldGuide.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { HUB_FIRE } from '../world/hubLayout.ts';
+import { makeMissions } from '../missions/missions.ts';
+import { sitesHere } from '../missions/ward.ts';
 import { roomFor } from '../world/villageGround.ts';
 import { installFriendFilm } from './friendFilm.ts';
-import { forgetLittle, littleOffer, littleOnes, stepLittle, strokeLittle } from './littleOnes.ts';
+import { forgetLittle, littleOnes, stepLittle } from './littleOnes.ts';
 
 const FLOOR = 52;
+/** The talk key and what its button says, as the game asks for them. */
+const talk = makeMissions({ getState: useGameStore.getState, setState: useGameStore.setState, methods: {}, sites: sitesHere, mobs: () => [], remove() {}, now: () => 0, deny() {} } as never).door;
 /** The player on foot at (x, z), who looks towards (tx, tz). */
 function stand(x: number, z: number, tx: number, tz: number) {
   const d = Math.hypot(tx - x, tz - z) || 1, elements = [1, 0, 0, 0, 0, 1, 0, 0, (x - tx) / d, 0, (z - tz) / d, 0, x, 53, z, 1], at = { x, y: FLOOR + 0.9 + EYE_HEIGHT_M, z };
@@ -48,10 +52,10 @@ it('the one that is stroked stays and is filmed with the hero; the others go hom
   const off = installFriendFilm();
   run(16);
   const { r, type } = littleOnes().all[1]!;
-  expect(littleOffer()).toBe(null);
+  expect(talk.offer!()).not.toBe(`act.little.${type}`);
   stand(r.x + (r.x - HUB_FIRE.x) * 0.4, r.z + (r.z - HUB_FIRE.z) * 0.4, r.x, r.z);
-  expect(littleOffer()).toBe(`act.little.${type}`);
-  expect(strokeLittle()).toBe(true);
+  expect(talk.offer!()).toBe(`act.little.${type}`);
+  expect(talk.use!()).toBe(true);
   expect(alliesQuery.entities.map((a) => a.type)).toEqual([type]);
   expect(joins).toHaveBeenCalledWith([], [type]);
   expect(useGameStore.getState().missionShot?.hero).toBe(true);

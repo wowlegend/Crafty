@@ -93,11 +93,12 @@ function shows(c: LootDrop, own: boolean) {
 }
 
 /** So many of friends' crates are shown at once, and one they left half broken for so long, seconds. */
-const THEIRS_MOST = 12, EACH_MOST = 3, THEIRS_S = 30;
+const THEIRS_MOST = 12, EACH_MOST = 3, THEIRS_S = 30, BITER_M = 12;
 /** Friend `of` has struck the crate at `at` for the `n`th time, and that is in it. */
 export function friendCrate(of: PlayerId, at: Point, spin: number, n: number, weapon: Weapon, made?: CrateMade) {
   const all = cratesQuery.entities.filter((c) => c.of !== undefined);
-  let c = all.find((o) => o.of === of && Math.hypot(o.position.x - at.x, o.position.z - at.z) < 0.5 && !o.strike?.burstAt);
+  let c = all.find((o) => o.of === of && Math.hypot(o.position.x - at.x, o.position.z - at.z) < (made === 'bite' && o.made === made ? BITER_M : 0.5) && !o.strike?.burstAt);
+  if (c && made === 'bite') { c.position.set(at.x, at.y, at.z); c.spin = spin; } // it hops about between two blows
   if (!c) {
     if (all.length >= THEIRS_MOST || all.filter((o) => o.of === of).length >= EACH_MOST) return;
     c = ecs.add({

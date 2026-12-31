@@ -3,9 +3,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import type { LootDrop } from '../ecs/entity.ts';
 import { cratesQuery, ecs } from '../ecs/world.ts';
 import { EMPTY_CRATES } from '../game/crates.ts';
-import { CRATE_RARITIES } from '../game/weapons.ts';
+import { CRATE_RARITIES, CRATE_WEAPONS } from '../game/weapons.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
-import { strikeCrates } from './crateBreak.ts';
+import { friendCrate, strikeCrates } from './crateBreak.ts';
 import { GAPES_S, isBiter } from './crateBites.ts';
 import { dropCrate } from './spoils.ts';
 
@@ -66,4 +66,19 @@ it('is for nobody who has broken only a few', () => {
   expect(isBiter(0)).toBe(true);
   useGameStore.setState({ crates: EMPTY_CRATES });
   expect(isBiter(0)).toBe(false);
+});
+
+it('bites nobody who is about to fall', () => {
+  useGameStore.setState({ playerHealth: 14 });
+  blow();
+  step(6);
+  expect(bites).not.toHaveBeenCalled();
+});
+
+it('a friend\'s is one and the same wherever it has hopped to, and opens at the last blow', () => {
+  const ADA = 7 as NonNullable<LootDrop['of']>, theirs = () => cratesQuery.entities.filter((c) => c.of === ADA);
+  for (let n = 1; n <= 6; n++) friendCrate(ADA, { x: n * 1.5, y: 0, z: 5 }, 0, n, CRATE_WEAPONS.find((w) => w.rarity === 'mythic')!, 'bite');
+  expect(theirs()).toHaveLength(1);
+  expect(theirs()[0]!.position.x).toBe(9);
+  expect(theirs()[0]!.strike!.burstAt).toBeDefined();
 });

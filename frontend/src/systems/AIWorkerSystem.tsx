@@ -273,8 +273,8 @@ export const AIWorkerSystem = () => {
     const sense = playerSensePoint(camera, _sense);
     const everyone = players();
     const awake = everyone.length > 1 ? everyone.filter((p) => p.alive && !p.away) : everyone;
-    // While the fire is still cold a new player is shown how to fight, by what comes for them.
-    const prey = hunted((awake.length ? awake : everyone).map((p) => withPace({ spared: childAt(p.hero) && store.hearthLit !== false, id: p.id, x: p.self ? sense.x : p.x, y: p.self ? sense.y : p.y, z: p.self ? sense.z : p.z, low: (p.health ?? 1) < LOW, holds: p.self && playerFight.me.move?.clip === 'charge' && playerFight.me.ms > 160 }, tickDelta)));
+    // Until their first fight is over a new player is shown how to fight, by what comes for them.
+    const prey = hunted((awake.length ? awake : everyone).map((p) => withPace({ spared: childAt(p.hero) && store.hearthLit !== false && !store.crates?.first, id: p.id, x: p.self ? sense.x : p.x, y: p.self ? sense.y : p.y, z: p.self ? sense.z : p.z, low: (p.health ?? 1) < LOW, holds: p.self && playerFight.me.move?.clip === 'charge' && playerFight.me.ms > 160 }, tickDelta)));
     if (mobsQuery.entities.some(hunts)) _ways.update(prey, now, getMobFloor, store.getGroundRev?.());
 
     stepMenders();
