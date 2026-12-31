@@ -1,0 +1,118 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 7.194,
+   "real": 14.180700000000012,
+   "did": {
+    "steps": 218,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Everfrost",
+    "dug": 0
+   },
+   "game": 39.93,
+   "real": 34.324699999999986,
+   "did": {
+    "steps": 1210,
+    "swings": 14,
+    "casts": 15,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 179
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 5,
+      "crowd": 7,
+      "run": {
+       "page": 341,
+       "card": 420,
+       "cardMost": 428,
+       "models": 56
+      },
+      "dawn": {
+       "page": 346,
+       "card": 439,
+       "cardMost": 439,
+       "models": 60
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 7,
+      "run": {
+       "page": 378,
+       "card": 489,
+       "cardMost": 491,
+       "models": 78
+      },
+      "dawn": {
+       "page": 380,
+       "card": 511,
+       "cardMost": 513,
+       "models": 81
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 7,
+      "run": {
+       "page": 383,
+       "card": 517,
+       "cardMost": 526,
+       "models": 82
+      },
+      "dawn": {
+       "page": 377,
+       "card": 520,
+       "cardMost": 527,
+       "models": 83
+      }
+     }
+    ],
+    "most": 527,
+    "mobs": 12
+   },
+   "game": 958.617,
+   "real": 476.6677,
+   "did": {
+    "steps": 29049,
+    "swings": 456,
+    "casts": 95,
+    "dodges": 84,
+    "heavies": 6,
+    "roars": 10,
+    "jumps": 13,
+    "drinks": 1,
+    "films": 3,
+    "metres": 7028
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}
