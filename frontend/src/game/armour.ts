@@ -5,7 +5,7 @@ import type { Slot } from '../store/gameState.ts';
 
 export const ARMOUR_SLOTS = ['head', 'chest', 'boots', 'offhand'] as const satisfies readonly Slot[];
 export type ArmourSlot = (typeof ARMOUR_SLOTS)[number];
-export const SUITS = { l: 'leather', i: 'iron', c: 'crystal', g: 'crown', d: 'dragon-crown' } as const;
+export const SUITS = { l: 'leather', i: 'iron', c: 'crystal', g: 'crown', d: 'dragon-crown', s: 'straw', f: 'frog', v: 'wreath', w: 'star', t: 'captain', a: 'antlers' } as const;
 export type SuitLetter = keyof typeof SUITS;
 
 const OF: Readonly<Partial<Record<ItemName, SuitLetter>>> = {
@@ -19,8 +19,14 @@ export const BARE = '----';
 export const armourLook = (worn: Partial<Record<Slot, string | null>> | null | undefined): string =>
   ARMOUR_SLOTS.map((s) => OF[(worn?.[s] ?? '') as ItemName] ?? '-').join('');
 
-/** What a friend's page says they wear: bare where it is no look. A crown is for the head alone. */
-export const armourTold = (of: unknown): string => (typeof of === 'string' && /^[-licgd][-lic]{3}$/.test(of) ? of : BARE);
+/** The hats, in the order a look names them from 1 (game/looks.ts 'hat'): add at the end. A hat is only for the eye, and is seen in place of the helmet, which guards as
+ *  it did. `from`: the mission that gives it; the rest are anybody's. */
+export const HATS = [{ id: 'straw', suit: 's' }, { id: 'frog', suit: 'f' }, { id: 'wreath', suit: 'v' }, { id: 'antlers', suit: 'a', from: 'pup' }, { id: 'star', suit: 'w', from: 'tower' }, { id: 'captain', suit: 't', from: 'maps' }] as const satisfies readonly { id: string; suit: SuitLetter; from?: string }[];
+/** The `look` with the `hat`th hat over it. */
+export const inHat = (look: string, hat: number): string => (HATS[hat - 1] ? HATS[hat - 1]!.suit + look.slice(1) : look);
+
+/** What a friend's page says they wear: bare where it is no look. A crown or a hat is for the head alone. */
+export const armourTold = (of: unknown): string => (typeof of === 'string' && /^[-licgdsfvwta][-lic]{3}$/.test(of) ? of : BARE);
 
 /** What it sounds like as its wearer moves, by the plate on the chest or else the boots: null for bare feet and a crown. */
 const SOUNDS = { l: 'leather', i: 'iron', c: 'crystal' } as const;

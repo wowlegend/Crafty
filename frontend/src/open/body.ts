@@ -5,6 +5,7 @@
 import { blowLands, feetOf } from '../combat/blowPath.ts';
 import { isHostile } from '../combat/targeting.ts';
 import type { Mob } from '../ecs/entity.ts';
+import { AS_THEY_CAME, lookCode } from '../game/looks.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { arrowLaunch, makeArrow, stepEnemyProjectiles, type Arrow } from '../game/enemyProjectiles.ts';
 import { GAME_UNITS_PER_SECOND, HALF_CYCLE_UNITS, isDayAtUnit } from '../game/dayNight.ts';
@@ -379,7 +380,7 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
       Object.assign(at, place);
       at.y = land.top(at.x, at.z) ?? at.y;
       say({ t: 'here' });
-      say({ t: 'look', w: 'Iron Sword', l: 1, b: null, h: n % 3 });
+      say({ t: 'look', w: 'Iron Sword', l: 1, b: null, h: n % 3, c: lookCode({ ...AS_THEY_CAME, cloth: (n * 5) % 16 + 1, hair: (n * 7) % 16 + 1, skin: (n * 3) % 10 + 1 }) }); // no two alike
     },
     tick(dt: number, now: number) {
       if (!alive && now - fellAt > RISES_MS) {

@@ -1,11 +1,13 @@
 // HeroPicker.tsx: which hero the player is. A press changes the body at once, wherever they stand.
 import { useT, type Line } from '../../i18n/i18n.ts';
 import { chooseHero, HEROES, useOwnHero } from '../../game/heroes.ts';
+import { Icon } from '../primitives/index.ts';
 import { Heading } from './MenuPage.jsx';
 
 export const FACES = import.meta.glob<string>('../heroes/*.webp', { query: '?url', import: 'default', eager: true });
 
-export function HeroPicker() {
+/** `dyes`: the colours stand open beside them (LookPicker.tsx), and `onDyes` opens and shuts that. */
+export function HeroPicker({ dyes, onDyes }: { dyes: boolean; onDyes: () => void }) {
   const t = useT(), hero = useOwnHero((s) => s.hero);
   return (
     <div className="menu-col heroes-col">
@@ -16,6 +18,7 @@ export function HeroPicker() {
             <img src={FACES[`../heroes/${id}.webp`]} alt="" draggable={false} />
           </button>
         ))}
+        <button type="button" className="dyes-open" data-testid="hero-look" aria-pressed={dyes} aria-label={t('look.title')} title={t('look.title')} onClick={onDyes}><Icon name="brush" size={30} /></button>
       </div>
     </div>
   );

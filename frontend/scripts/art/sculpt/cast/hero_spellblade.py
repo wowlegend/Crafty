@@ -14,6 +14,7 @@ LINEN, TROUSER, BOOT, BOOT2, SOLE, SASH = '#D8CBB0', '#56546A', '#5C3B2A', '#7A5
 LEATHER, LEATHER2, SILVER = '#6B4129', '#47291C', '#B4BABF'
 CLOTH = DYE or '#E4E4E6'
 DYED = ('coat',)
+PARTS = {'skin': ('head',), 'hair': ('hair', 'scalp', 'down', 'puff', 'wisps'), 'second': ('vest',), 'legs': ('trousers',), 'leather': ('boots', 'gloves')}
 THREAD, BORDER = '#E6CD94', '#A6A7AE'
 
 

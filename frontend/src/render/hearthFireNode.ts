@@ -6,6 +6,7 @@ import {
 import * as THREE from 'three';
 import { skyFrameRef, sunDirRef } from './mood.ts';
 import { windAt } from './windNode.ts';
+import { hearthFire } from './fireColour.ts';
 import { hearthGlowRef } from './hearthGlow.ts';
 import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
 
@@ -13,6 +14,8 @@ import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
 // far off, and the landmarks' lights on the skyline (render/LandmarkModels.tsx).
 
 const flame = uniform(1).onFrameUpdate(() => hearthGlowRef.current);
+/** The turn of its colours (render/fireColour.ts), over the ramp of a warm fire. */
+const turn = uniform(hearthFire.turn);
 const sunY = uniform(1).onFrameUpdate(() => sunDirRef.current.y);
 const skyTone = uniform(new THREE.Color()).onFrameUpdate((_, n) => { const f = skyFrameRef.current; n.value.copy(f.skyMid).lerp(f.keyColor, 0.35 * Math.min(1, f.keyIntensity)); });
 
@@ -74,7 +77,7 @@ function flameMaterial() {
     const c = mix(mix(mix(ember, orange, smoothstep(0.05, 0.4, heat)), gold, smoothstep(0.35, 0.78, heat)), white, smoothstep(0.75, 1.25, heat).mul(float(1).sub(y)));
     // The blue-violet hush at its very foot, where the gas has not caught yet.
     const foot = float(1).sub(smoothstep(0.02, 0.16, y)).mul(0.5);
-    return vec4(mix(c, vec3(0.9, 0.35, 0.5), foot).mul(a).mul(bright), a.mul(0.62)).mul(smoothstep(0.02, 0.12, flame));
+    return vec4(turn.mul(mix(c, vec3(0.9, 0.35, 0.5), foot)).mul(a).mul(bright), a.mul(0.62)).mul(smoothstep(0.02, 0.12, flame));
   })();
   m.colorNode = vec4(burn.rgb, 1);
   m.opacityNode = burn.a;
@@ -122,7 +125,7 @@ function emberMaterial() {
   m.vertexNode = billboard(centre, float(0.055).mul(float(1.2).sub(life)), float(0.785));
   const vLife = varying(life, 'vEmberLife');
   const glow = clamp(float(1).sub(max(abs(uv().x.sub(0.5)), abs(uv().y.sub(0.5))).mul(2)), 0, 1);
-  m.colorNode = vec4(mix(vec3(6, 2.6, 0.6), vec3(3, 0.5, 0.1), vLife), 1);
+  m.colorNode = vec4(turn.mul(mix(vec3(6, 2.6, 0.6), vec3(3, 0.5, 0.1), vLife)), 1);
   m.opacityNode = glow.mul(float(1).sub(vLife)).mul(smoothstep(0, 0.08, vLife)).mul(smoothstep(0.05, 0.3, flame));
   m.name = 'embers';
   return m;

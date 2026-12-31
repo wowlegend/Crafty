@@ -12,6 +12,7 @@ import { drawAs } from './characterInstance.js';
 import { stanceOf } from '../motion/stance.ts';
 import { Cloak, type CloakSpec } from './cloak.ts';
 import { Stow } from './stow.ts';
+import { Lantern } from './lantern.ts';
 import { makeSprings, stepSprings } from './springBones.js';
 import { MobRealMaterial } from './MobRealMaterial.jsx';
 import { lightHero, type Rimmed } from './heroLight.ts';
@@ -22,6 +23,7 @@ import spellblade from './models/hero-spellblade.glb?url';
 import warden from './models/hero-warden.glb?url';
 import wayfinder from './models/hero-wayfinder.glb?url';
 import { HEROES, type HeroId } from '../game/heroes.ts';
+import { AS_THEY_CAME, lookCode, PAINTED, PARTS, swatchOf, type BodyPart, type Look } from '../game/looks.ts';
 import { plainNumbers } from '../utils/plainNumbers.ts';
 
 const MODELS: Readonly<Record<HeroId, string>> = { warden, wayfinder, spellblade };
@@ -50,28 +52,50 @@ export function useHero(hero: number): GLTF | null {
   return gltf;
 }
 
-// A body's geometry in one colour: every attribute is the model's own but the dye. Kept for the page's life, so a friend
-// who drops and rejoins is drawn again at no cost; eight colours by four heads bound it.
-const dyed = new Map<string, THREE.BufferGeometry>();
-function dye(of: THREE.BufferGeometry, colour: string): THREE.BufferGeometry {
-  const key = `${of.uuid}|${colour}`;
-  let g = dyed.get(key);
-  if (g) return g;
-  g = new THREE.BufferGeometry();
+/** The alpha a hero's corners are known by, each part that takes a colour (scripts/art/sculpt/bake.py PART); 1 is as it was painted. */
+const ALPHA: Readonly<Record<BodyPart, number>> = { cloth: 0, skin: 0.2, hair: 0.4, second: 0.6, legs: 0.8, leather: 0.9 };
+
+/** A body's geometry with colours of its own: every other attribute is the model's. `paint` lays a look on it, in place, so whatever is cut from it (armour.ts) wears it too. */
+function dyeable(of: THREE.BufferGeometry, id: HeroId) {
+  const g = new THREE.BufferGeometry();
   for (const [name, a] of Object.entries(of.attributes)) if (name !== 'color') g.setAttribute(name, a);
   g.setIndex(of.index);
   g.userData.ranges = of.userData.ranges;
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.6);
   drawAs(g, 'near');
-  const cloth = of.getAttribute('color'), c = new THREE.Color(colour), rgb = new Float32Array(cloth.count * 3);
-  const { numbers: n, from, step, one } = plainNumbers(cloth);
-  for (let i = 0, o = from; i < cloth.count; i++, o += step) {
-    const k = 1 - n[o + 3] / one; // what may be dyed has no alpha
-    rgb[i * 3] = (n[o] / one) * (1 + (c.r - 1) * k); rgb[i * 3 + 1] = (n[o + 1] / one) * (1 + (c.g - 1) * k); rgb[i * 3 + 2] = (n[o + 2] / one) * (1 + (c.b - 1) * k);
+  const painted = of.getAttribute('color'), rgb = new THREE.BufferAttribute(new Float32Array(painted.count * 3), 3);
+  g.setAttribute('color', rgb);
+  const { numbers: n, from, step, one } = plainNumbers(painted), out = rgb.array;
+  // Which part each corner is of, by its alpha; -1 for what stays as it was painted.
+  const part = Int8Array.from({ length: painted.count }, (_, i) => { const a = n[from + i * step + 3] / one; return PARTS.findIndex((p) => p !== 'fire' && p !== 'hat' && Math.abs(ALPHA[p] - a) < 0.045); });
+  const c = new THREE.Color(), was = new THREE.Color();
+  let told = '';
+  /** `cloth`: what a cloth is dyed when the look says nothing of it. */
+  function paint(look: Look, cloth: string) {
+    const code = `${lookCode(look)} ${look.cloth ? '' : cloth}`;
+    if (code === told) return;
+    told = code;
+    const by = PARTS.map((p): number[] | null => {
+      const to = swatchOf(look, p) ?? (p === 'cloth' ? cloth : null);
+      if (!to || p === 'fire' || p === 'hat') return null;
+      c.set(to);
+      if (p === 'cloth') return [c.r, c.g, c.b];
+      was.set(PAINTED[id][p]);
+      return [c.r / was.r, c.g / was.g, c.b / was.b];
+    });
+    for (let i = 0, o = from; i < part.length; i++, o += step) {
+      const k = by[part[i]!];
+      for (let j = 0; j < 3; j++) out[i * 3 + j] = (n[o + j]! / one) * (k ? k[j]! : 1);
+    }
+    rgb.needsUpdate = true;
   }
-  g.setAttribute('color', new THREE.BufferAttribute(rgb, 3));
-  dyed.set(key, g);
-  return g;
+  /** It is drawn no more. What it shares with the model stays: only the colours go. */
+  function free() {
+    for (const name of Object.keys(g.attributes)) if (name !== 'color') g.deleteAttribute(name);
+    g.setIndex(null);
+    g.dispose();
+  }
+  return { geometry: g, paint, free };
 }
 
 interface Grip { shaft: number[]; edge: number[] }
@@ -85,8 +109,8 @@ const clamp = THREE.MathUtils.clamp;
 
 const EYES_OVER_HEAD_M = 0.07;
 
-/** Where a friend's body has every joint of the sculpted one, and how the puppet's pose turns them. */
-export function makeHero(gltf: GLTF, colour: string) {
+/** Where a friend's body has every joint of the sculpted one, and how the puppet's pose turns them. `colour`: their cloth's, where `look` leaves it. */
+export function makeHero(gltf: GLTF, colour: string, look: Look = AS_THEY_CAME) {
   const root = cloneSkinned(gltf.scene) as THREE.Group;
   stanceOf(root); // before the puppet's pose moves its hips
   const skins: THREE.SkinnedMesh[] = [];
@@ -126,13 +150,19 @@ export function makeHero(gltf: GLTF, colour: string) {
   });
   const springs = makeSprings(root, loose), cloak = cut ? new Cloak(root, cut) : null, hung = (cut?.columns ?? []).flat().map(bone), stow = new Stow(root, chest, R.fist, L.fist), gaze = eyesOf(root);
 
+  const id = skin.name.replace('hero-', '') as HeroId, dye = dyeable(skin.geometry, id);
+  const lantern = new Lantern(hips), paint = (as: Look, cloth: string) => { dye.paint(as, cloth); lantern.light(as.fire); };
+  paint(look, colour);
+
   const turn = (p: Float32Array, j: number, out: THREE.Quaternion, x = 0) => out.setFromEuler(_e.set(p[j * 3] + x, p[j * 3 + 1], p[j * 3 + 2]));
 
   return {
     /** Which hero this is, by the model's own word. */
-    id: skin.name.replace('hero-', '') as HeroId,
-    root, skeleton: skin.skeleton, geometry: dye(skin.geometry, colour), like: skin.material as THREE.MeshStandardMaterial,
+    id,
+    root, skeleton: skin.skeleton, geometry: dye.geometry, paint, lantern, like: skin.material as THREE.MeshStandardMaterial,
     glow: 0.8 / Math.max(0.05, gltf.scene.userData.glow || 1),
+    /** The page draws them no more. */
+    dispose() { skin.skeleton.dispose(); dye.free(); lantern.dispose(); },
     fistR: R.fist, fistL: L.fist, palm: L.grip, stow,
     /** What the frame says of it: seen from afar, whitened by a blow, dimmed while its player is away. */
     far: false, flash: 0, light: 1,
@@ -157,6 +187,7 @@ export function makeHero(gltf: GLTF, colour: string) {
       root.updateWorldMatrix(true, true);
       stepSprings(springs, dt);
       cloak?.step(dt);
+      lantern.step(dt);
       this.worn?.shield?.step(dt, this.handsFull, this.guards);
     },
 

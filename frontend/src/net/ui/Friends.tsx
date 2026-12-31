@@ -5,7 +5,7 @@
 //
 // React renders on a join or a leave (`version`) and never for a frame: every moving value is read off the friend's
 // record, which the session (net/) moves in place, inside one useFrame a friend.
-import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, type ThreeElements } from '@react-three/fiber';
 import * as THREE from 'three';
 import { PaintedTexture } from '../../render/paintedTexture.ts';
@@ -22,8 +22,10 @@ import { useGameStore } from '../../store/useGameStore.jsx';
 import { worldHears } from '../company.ts';
 import { colourHex, whoText } from '../names.ts';
 import { BREATH_MS, deckOf, type Friend as Known } from '../play.ts';
+import { lanternLit } from '../../render/lantern.ts';
 import { BONES, HeroBody, HIP_M, makeHero, SHIN_M, stepLoose, THIGH_M, useHero } from '../../render/heroBody.tsx';
 import type { Style } from '../../game/weapons.ts';
+import { lookTold } from '../../game/looks.ts';
 import { realDelta } from '../../game/worldClock.ts';
 import { heroMoves, styleOf } from '../../motion/heroMoves.ts';
 import { groundAt } from '../../motion/ground.ts';
@@ -474,7 +476,7 @@ function Friend({ f }: { f: Known }) {
   const colour = colourHex(f.colour);
   const parts = sharedParts();
   const [who, setWho] = useState(f.hero ?? 0);
-  const [armour, setArmour] = useState(f.armour);
+  const [armour, setArmour] = useState(f.armour), [dyes, setDyes] = useState(f.dyes);
   const gltf = useHero(who);
   const hero = useMemo(() => (gltf ? makeHero(gltf, colour) : null), [gltf, colour]);
   const m = useMemo(makeMotion, []);
@@ -500,7 +502,8 @@ function Friend({ f }: { f: Known }) {
   // The friend as they stand on the ship: the same record but for the place, which is their place on her decks.
   const sailor = useMemo((): Aboard => Object.assign(Object.create(f), { x: 0, y: 0, z: 0, yaw: 0, steers: false, rudder: 0 }), [f]);
 
-  useEffect(() => () => hero?.skeleton.dispose(), [hero]);
+  useEffect(() => () => hero?.dispose(), [hero]);
+  useLayoutEffect(() => hero?.paint(lookTold(dyes), colour), [hero, dyes, colour]);
   useEffect(() => () => { rod.current.now?.dispose(); rod.current = { asked: false, now: null }; }, [hero]);
   useEffect(() => () => label.map.dispose(), [label]);
   // The display face loads with the page, but a first friend can beat it: draw the name again once it is in.
@@ -550,6 +553,7 @@ function Friend({ f }: { f: Known }) {
     else tread.rest();
     if (f.hero !== undefined && f.hero !== who) setWho(f.hero);
     if (f.armour !== armour) setArmour(f.armour);
+    if (f.dyes !== dyes) setDyes(f.dyes);
     if (el !== s.element) { s.element = el; beast.deed.bornAt = now; setElement(el); }
     // Grown as tall as the trees, or a dragon (powers/form.ts).
     const giant = alive && f.beast === 'giant', dragon = alive && f.beast === 'dragon';
@@ -608,6 +612,7 @@ function Friend({ f }: { f: Known }) {
         // In the saddle their eyes are where the rider's own are (fight/FightHero.tsx).
         if (c.on && top) { root.current.updateMatrixWorld(true); root.current.position.y += y + c.lift - 0.1 - top.getWorldPosition(_p).y; }
       } else hero.pose(m.pose, m.hipX, m.hipY, m.hipZ, m.cast);
+      hero.lantern.burns = lanternLit();
       hero.intent = m.speed > 0.5; hero.shut = alive ? 0 : 0.85; hero.watch = dist < 7 ? _cam : null; // near, they look back at you
       hero.handsFull = styleOf(f.weapon) !== 'sword' || l.swims || !!f.gliding || busy || f.rod > 0;
       hero.guards = fight.f.guard.up;

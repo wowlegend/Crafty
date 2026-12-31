@@ -6,10 +6,12 @@ import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { HEARTH_Y, HEARTH_FIRE, HEARTH_BRAZIER } from '../world/homeAnchor.ts';
 import { WorldPointLight } from './lightPool.tsx';
+import { hearthFire, inFire, stepHearthFire } from './fireColour.ts';
 import { hearthGlowRef, lampsFollow } from './hearthGlow.ts';
 import { fireIsOut } from '../game/fireOut.ts';
 import { worldDelta } from '../game/worldClock.ts';
 import { lazySlot } from '../utils/late.ts';
+import type { PointLight } from 'three';
 import type { GameState } from '../store/gameState.ts';
 import type { createGroundIndex } from '../world/groundIndex.ts';
 
@@ -25,7 +27,10 @@ const hearthFlameOf = (s: Pick<GameState, 'hearthLit' | 'hearthFlame'>) => (s.he
 export const HubRender = React.memo(({ index }: { index?: Pick<ReturnType<typeof createGroundIndex>, 'setWalls'> | null }) => {
   // A rare subscription: it changes at the kindle and at the flame's quarter steps.
   const flame = useGameStore(hearthFlameOf);
+  const light = React.useRef<PointLight>(null);
   useFrame((_, delta) => {
+    stepHearthFire(worldDelta(delta));
+    if (light.current) inFire(hearthFire.n, HEARTH_FIRE.color, light.current.color);
     // The drawn fire eases to its new height; the light steps, as the siege reads it.
     const k = 1 - Math.exp(-worldDelta(delta) * 3);
     const s = useGameStore.getState();
@@ -34,7 +39,7 @@ export const HubRender = React.memo(({ index }: { index?: Pick<ReturnType<typeof
   });
   return (
     <>
-      <WorldPointLight position={[HEARTH_BRAZIER.x, HEARTH_Y + 1 + HEARTH_FIRE.height, HEARTH_BRAZIER.z]} intensity={HEARTH_FIRE.intensity * flame} distance={HEARTH_FIRE.distance} color={HEARTH_FIRE.color} />
+      <WorldPointLight ref={light} position={[HEARTH_BRAZIER.x, HEARTH_Y + 1 + HEARTH_FIRE.height, HEARTH_BRAZIER.z]} intensity={HEARTH_FIRE.intensity * flame} distance={HEARTH_FIRE.distance} color={HEARTH_FIRE.color} />
       <HubModels index={index} />
     </>
   );

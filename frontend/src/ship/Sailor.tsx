@@ -1,21 +1,25 @@
 // Sailor.tsx: the player's own body at the wheel, for the view from behind the ship. It is the traveller their friends see
 // (render/heroBody.tsx), in the cloth they fight in.
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { lanternLit } from '../render/lantern.ts';
 import { BONES, HeroBody, HIP_M, makeHero, stepLoose, useHero } from '../render/heroBody.tsx';
 import { worldDelta, worldNow } from '../game/worldClock.js';
-import { armourLook } from '../game/armour.ts';
+import { armourLook, inHat } from '../game/armour.ts';
 import { HEROES, useOwnHero } from '../game/heroes.ts';
+import { useOwnLook } from '../game/looks.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { DECK, HELM } from './shipShape.js';
 import { headway } from './sail.ts';
 import { seenFromOutside, shipHull } from './ship.ts';
 
 export default function Sailor() {
-  const own = useOwnHero((s) => s.hero), gltf = useHero(own), armour = useGameStore((s) => armourLook(s.equipment));
+  const own = useOwnHero((s) => s.hero), gltf = useHero(own), hat = useOwnLook((s) => s.look.hat), armour = useGameStore((s) => inHat(armourLook(s.equipment), hat));
   const hero = useMemo(() => (gltf ? makeHero(gltf, HEROES[own].cloth) : null), [gltf, own]);
-  useEffect(() => () => hero?.skeleton.dispose(), [hero]);
+  useEffect(() => () => hero?.dispose(), [hero]);
+  const dyes = useOwnLook((s) => s.look);
+  useLayoutEffect(() => hero?.paint(dyes, HEROES[own].cloth), [hero, dyes, own]);
   const root = useRef<THREE.Group>(null);
   const pose = useMemo(() => new Float32Array(Object.keys(BONES).length * 3), []);
   useFrame((_, delta) => {
@@ -37,6 +41,7 @@ export default function Sailor() {
     put('cape', 0.25 + v * 0.75, 0, 0); put('hem', 0.2 + v * 0.4 + 0.12 * Math.sin(t * 9 - 1) * v, 0, 0);
     hero.pose(pose, 0, HIP_M - 0.03, 0, 0);
     hero.handsFull = true;
+    hero.lantern.burns = lanternLit();
     stepLoose(hero, worldDelta(delta));
   });
   return (

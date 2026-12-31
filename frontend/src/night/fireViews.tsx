@@ -5,7 +5,10 @@ import * as THREE from 'three';
 import { fireIsOut } from '../game/fireOut.ts';
 import { realDelta, worldNow } from '../game/worldClock.ts';
 import { light, patch } from '../missions/glows.ts';
-import { me } from '../net/players.ts';
+import { lookTold, useOwnLook } from '../game/looks.ts';
+import { company } from '../net/company.ts';
+import { me, players } from '../net/players.ts';
+import { hearthFire } from '../render/fireColour.ts';
 import { makeLightRequest, registerPooledLight } from '../render/lightPool.tsx';
 import { fireLossRef } from '../render/mood.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
@@ -75,7 +78,17 @@ function byMyHand(camera: THREE.Camera, out: THREE.Vector3) {
   out.set(p.x + fx * 0.75 - fz * 0.62, p.y + 0.02, p.z + fz * 0.75 + fx * 0.62);
 }
 
+/** The Hearth burns in the colour of whoever keeps it: the player whose world it is. */
+function Keeper() {
+  useFrame(() => {
+    if (company.role !== 'guest') { hearthFire.n = useOwnLook.getState().look.fire; return; }
+    const keeper = players().find((p) => !p.self && p.id === 0);
+    hearthFire.n = keeper?.dyes ? lookTold(keeper.dyes).fire : 0;
+  });
+  return null;
+}
+
 export function FireWorld() {
   const carried = useGameStore((s) => s.lightCarried);
-  return <><Dark />{carried && <HandLight at={byMyHand} />}</>;
+  return <><Dark /><Keeper />{carried && <HandLight at={byMyHand} />}</>;
 }

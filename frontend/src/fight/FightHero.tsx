@@ -1,6 +1,6 @@
 // FightHero.tsx: the player's own body: seen whole from behind the shoulder, whatever it does, and through its own eyes as the two arms that hold
 // the weapon in a fight. It poses the body, draws what a blow leaves in the air, and sounds it.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal, useFrame } from '@react-three/fiber';
 import type { RapierRigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
@@ -22,17 +22,19 @@ import { realDelta, worldDelta, worldNow } from '../game/worldClock.ts';
 import { rideNow } from '../pets/ride.ts';
 import { travelPose } from '../travel/travel.ts';
 import { FriendKite } from '../travel/FriendKite.tsx';
+import { useOwnLook } from '../game/looks.ts';
 import { makeHero, stepLoose, useHero, type Hero } from '../render/heroBody.tsx';
 import { lightHero } from '../render/heroLight.ts';
 import { drawAs } from '../render/characterInstance.ts';
 import { ArmourWorn, HELD, useArmour } from '../render/ArmourWorn.tsx';
-import { armourLook } from '../game/armour.ts';
+import { armourLook, inHat } from '../game/armour.ts';
 import { faceAwake, faceView } from '../game/faceView.ts';
 import { HeldBlock } from '../render/HeldBlock.tsx';
 import { HeldOutside } from '../render/HeldOutside.tsx';
 import { axeAway } from '../arms/armsWorld.ts';
 import { MobRealMaterial } from '../render/MobRealMaterial.jsx';
 import { makeLightRequest, registerPooledLight } from '../render/lightPool.jsx';
+import { lanternLit } from '../render/lantern.ts';
 import { skyLevel } from '../render/skyLight.js';
 import { titleViewOn } from '../render/titleView.js';
 import { bladeBurns } from '../powers/caster.ts';
@@ -112,9 +114,11 @@ function BlockInHand({ fist }: { fist: THREE.Object3D }) {
 function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; colour: string }) {
   const hero = useMemo(() => makeHero(gltf, colour), [gltf, colour]);
   const fx = fightEffects(), ghosts = useMemo(() => new Ghosts(hero.skeleton, hero.geometry), [hero]);
-  useEffect(() => () => { ghosts.dispose(); hero.skeleton.dispose(); }, [ghosts, hero]);
+  useEffect(() => () => { ghosts.dispose(); hero.dispose(); }, [ghosts, hero]);
+  const dyes = useOwnLook((s) => s.look);
+  useLayoutEffect(() => hero.paint(dyes, colour), [hero, dyes, colour]);
   const group = useRef<THREE.Group>(null), whole = useRef<THREE.SkinnedMesh>(null), plates = useRef<THREE.Group>(null), arms = useRef<THREE.SkinnedMesh>(null);
-  const dressed = useGameStore((s) => armourLook(s.equipment)), worn = useArmour(hero, dressed, true);
+  const hat = useOwnLook((s) => s.look.hat), dressed = useGameStore((s) => inHat(armourLook(s.equipment), hat)), worn = useArmour(hero, dressed, true);
   const own = useMemo(() => ({ arms: new OwnArms(hero.root), crowd: new Crowd(), rod: new RodArms(hero.root, { L: hero.fistL, R: hero.fistR }), lift: -(hero.root.getObjectByName('root')?.position.y ?? 0) }), [hero]);
   const armGeometry = useMemo(() => OwnArms.only({ skeleton: hero.skeleton } as THREE.SkinnedMesh, hero.geometry), [hero]);
   const [style, setStyle] = useState(() => weaponMoves(weaponNow()).style), [long, setLong] = useState(() => longOf(weaponMoves(weaponNow())));
@@ -241,7 +245,8 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     lamp.intensity = faces && g.visible ? LAMP * (1 - Math.min(1, skyLevel.value)) : 0;
     if (lamp.intensity) { const { lens } = faceView, x = lens.x - eye.x, z = lens.z - eye.z, far = Math.hypot(x, z) || 1; lamp.anchor.position.set(eye.x + (x * 2 + z * 1.1) / far, eye.y + 1.5, eye.z + (z * 2 - x * 1.1) / far); }
     if (!g.visible) { fx.update(real, camera); ghosts.step(real, fx.bright, false); return; }
-    whole.current!.visible = outside;
+    whole.current!.visible = hero.lantern.shown = outside;
+    hero.lantern.burns = lanternLit();
     for (const m of plates.current!.children[0]?.children ?? []) m.visible = outside || m.name === HELD;
     arms.current!.visible = !outside;
 

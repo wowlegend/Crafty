@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { landGradeNode, cloudShadeNode } from './landNodes.ts';
 import { skyFrameRef, sunDirRef, moodRef } from './mood.ts';
 import { windAt } from './windNode.ts';
+import { hearthFire, inFire } from './fireColour.ts';
 import { hearthGlowRef, villageLamps } from './hearthGlow.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
 import { opens } from './seeThroughNode.ts';
@@ -44,7 +45,7 @@ const COLD = new THREE.Color('#A9C4E4');
 const SNOW = new THREE.Color('#E9EFF7');
 const SAND = new THREE.Color('#E2C48C');
 const LAMP = new THREE.Color('#FFB052');
-const FIRE = new THREE.Color('#FFA23C');
+const FIRE = uniform(new THREE.Color('#FFA23C')).onFrameUpdate((_, n) => { inFire(hearthFire.n, '#FFA23C', n.value); });
 
 const sunDir = uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, n) => { n.value.copy(sunDirRef.current); });
 const keyColour = uniform(new THREE.Color()).onFrameUpdate((_, n) => { const f = skyFrameRef.current; n.value.copy(f.keyColor).multiplyScalar(f.keyIntensity); });
@@ -262,7 +263,7 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
       const lamp = varying(attribute('lamp', 'vec2'), 'vLamp');
       const flick = sin(time.mul(7.1)).mul(0.05).add(sin(time.mul(11.7)).mul(0.04)).add(1);
       const dark = night.mul(0.94).add(0.06);
-      e.addAssign(surface.mul(vec3(LAMP.r, LAMP.g, LAMP.b).mul(lamp.x).mul(dark).mul(burns).add(vec3(FIRE.r, FIRE.g, FIRE.b).mul(lamp.y).mul(flick).mul(hearthGlow).mul(night.mul(0.8).add(0.2)))));
+      e.addAssign(surface.mul(vec3(LAMP.r, LAMP.g, LAMP.b).mul(lamp.x).mul(dark).mul(burns).add(FIRE.mul(lamp.y).mul(flick).mul(hearthGlow).mul(night.mul(0.8).add(0.2)))));
     }
     return e;
   })();

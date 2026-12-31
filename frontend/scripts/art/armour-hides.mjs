@@ -1,6 +1,6 @@
 // armour-hides.mjs: which triangles of each hero lie under each piece of armour, so that the game leaves them out: no sleeve comes through a
 // shoulder plate as an arm goes up, no hair through a helm, and what nobody sees is not drawn. Run after a suit or a hero is baked:
-//     node scripts/art/armour-hides.mjs            (from frontend/; every src/render/models/armour-*.glb)
+//     node scripts/art/armour-hides.mjs            (from frontend/; every src/render/models/armour-*.glb and hat-*.glb)
 // The answer goes into the suit's own scene extras, `hides[hero][part]`: the lengths of runs, shown and hidden by turns, over the hero's triangles
 // as the file has them, near copy and then far. src/render/armour.ts reads it.
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -84,6 +84,20 @@ function locks({ p, uv, near }) {
 /** The warden's cloak goes over the armour, and the cord on it. */
 const cloaked = (who, hero, i) => who === 'warden' && (hero.colour?.[i * 4 + 3] === 0 || /^cloak/.test(hero.names[hero.joints[i * 4]]));
 
+/** How far over a hat's brim a place on a head is, metres (sculpt/cast/_hats.py): what is over it is in the crown. */
+const overBrim = (y, z) => 0.990 * (y - 1.655) - 0.139 * (z + 0.006);
+/** What a hat hides is in its crown: hair hangs from under the brim as it did. */
+function inHat({ p, near, far }, lock) {
+  const runs = [0];
+  let on = 0, hid = 0;
+  for (const list of [near, far]) for (let t = 0; t < list.length; t += 3) {
+    const over = [0, 1, 2].filter((k) => overBrim(p[list[t + k] * 3 + 1], p[list[t + k] * 3 + 2]) > 0.008).length, h = +(over > (lock[list[t]] >= 0 ? 0 : 2));
+    if (h !== on) { runs.push(0); on = h; }
+    runs[runs.length - 1]++; hid += h;
+  }
+  return { runs, hid };
+}
+
 function hides(file, who, hero, lock, cells, part, helm) {
   const count = hero.p.length / 3, under = new Uint8Array(count), some = new Map();
   for (let i = 0; i < count; i++) {
@@ -118,15 +132,15 @@ function hides(file, who, hero, lock, cells, part, helm) {
 }
 
 const heroes = HEROES.map((who) => { const hero = read(`hero-${who}.glb`); return { who, hero, lock: locks(hero) }; });
-const dir = process.argv[2] ? process.argv.slice(2) : readdirSync(DIR).filter((f) => /^armour-.*\.glb$/.test(f));
+const dir = process.argv[2] ? process.argv.slice(2) : readdirSync(DIR).filter((f) => /^(armour|hat)-.*\.glb$/.test(f));
 for (const file of dir) {
   const suit = read(file), out = {};
   for (const { who, hero, lock } of heroes) {
     out[who] = {};
     for (const part of ['head', 'chest', 'boots']) {
-      const cells = /crown/.test(file) ? new Set() : filled(suit, part); // hair stands about a crown as it likes
+      const open = /crown|wreath|antlers/.test(file), cells = open ? new Set() : filled(suit, part); // hair stands about a crown as it likes
       if (!cells.size && part !== 'head') continue;
-      const { runs, hid } = hides(file, who, hero, lock, cells, part, part === 'head' && !/crown/.test(file));
+      const { runs, hid } = part === 'head' && /^hat-/.test(file) && !open ? inHat(hero, lock) : hides(file, who, hero, lock, cells, part, part === 'head' && !open);
       out[who][part] = runs;
       console.log(`${file} on ${who}: ${part} hides ${hid} of ${(hero.near.length + hero.far.length) / 3} triangles, ${runs.length} runs`);
     }

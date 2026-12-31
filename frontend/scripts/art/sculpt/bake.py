@@ -8,7 +8,8 @@ low one. The character's file says what its paint is made of, `MATTER = {'#9EBEB
 `grain(p)` which way its fur, hair or grain runs, and
 `FINE = {'head': 0.5}` which shells wear their detail smaller. `DEPTH = 0.4`: how much darker the hairs of a coat are than its skin (1, less on a pale one). `APART = True`: what glows stays a mesh of its own, in vertex
 colour, for the game to light (the hands' stones, a blade's fire). `DYED = ('tunic',)`: the shells whose cloth the game dyes; their
-vertices carry a colour with no alpha.
+vertices carry a colour with no alpha. `PARTS = {'hair': ('hair', 'scalp')}`: what else of a hero the player gives a colour, each part with
+an alpha of its own (PART below; src/render/heroBody.tsx reads them).
 
 The normal map's basis is the one three.js derives from the UVs when a mesh has no tangents."""
 import argparse
@@ -319,6 +320,11 @@ def webp(img, quality, lossless=False):
     return b.getvalue()
 
 
+# What of a hero takes a colour, and the alpha its vertices are known by: 0 what DYED names, 1 what stays as it was painted.
+PART = {'skin': 0.2, 'hair': 0.4, 'second': 0.6, 'legs': 0.8, 'leather': 0.9}
+TRIM = 0.15  # how far from the rest of its shell a thing's hue lies that is no part of it, as shares of red, green and blue
+
+
 def bake(who, out, size=2048, tris=24000, fine=0.62, quality=(82, 88, 80), maps=None):
     import xatlas
 
@@ -326,7 +332,8 @@ def bake(who, out, size=2048, tris=24000, fine=0.62, quality=(82, 88, 80), maps=
     from build import SUFFIX, played
     t0 = time.time()
     cast = importlib.import_module(who)
-    ch, apart, dyed = _made(cast), getattr(cast, 'APART', False), getattr(cast, 'DYED', ())
+    ch, apart = _made(cast), getattr(cast, 'APART', False)
+    dyed = dict.fromkeys(getattr(cast, 'DYED', ()), 0) | {name: PART[part] for part, names in getattr(cast, 'PARTS', {}).items() for name in names}
     with ProcessPoolExecutor(4, get_context('spawn'), _load, (who, tris, fine)) as pool:
         got = sorted(pool.map(_surface, range(len(ch.shells))), key=lambda r: r[0])
         print(f'  clay {time.time() - t0:.0f}s, {sum(len(g[3]) for g in got)} triangles')
@@ -442,10 +449,19 @@ def bake(who, out, size=2048, tris=24000, fine=0.62, quality=(82, 88, 80), maps=
     # The file.
     k, up = ch.scale, np.array([0, ch.lift, 0])
     parts = {}
+    if dyed:
+        from scipy.ndimage import uniform_filter
+        seen = uniform_filter(img['albedo'][near].reshape(size, size, 3), (5, 5, 1))
     for g, vm, ti, uv in pieces:
         parts.setdefault('crust' if ch.shells[g[0]].kind == 'crust' else 'body', []).append({'v': g[1][vm], 'n': g[2][vm], 'uv': uv, 'j': g[7][vm], 'w': g[8][vm], 'm': g[10][vm], 't': ti, 'lock': np.full(len(vm), 1 if ch.shells[g[0]].kind == 'glow' and len(ti) < 900 else 2 if ch.shells[g[0]].name in getattr(cast, 'FAR_KEEPS', ()) else 3 if getattr(ch.shells[g[0]], 'fine', False) else 0)})
         if dyed:
-            parts['crust' if ch.shells[g[0]].kind == 'crust' else 'body'][-1]['c'] = np.tile([1.0, 1, 1, 0 if ch.shells[g[0]].name in dyed else 1], (len(vm), 1))
+            c = np.tile([1.0, 1, 1, dyed.get(ch.shells[g[0]].name, 1)], (len(vm), 1))
+            if c[0, 3] not in (0, 1, PART['skin']):  # a rivet, a hem or a buckle on it is of another colour and stays as it was painted
+                x, y = (np.clip((uv[:, i] * size).astype(int), 0, size - 1) for i in (0, 1))
+                hue = seen[y, x] / (seen[y, x].sum(1, keepdims=True) + 1e-6)
+                c[np.linalg.norm(hue - np.median(hue, 0), axis=1) > TRIM, 3] = 1
+                print(f'  {ch.shells[g[0]].name}: {(c[:, 3] == 1).mean() * 100:.0f}% keeps its own colour')
+            parts['crust' if ch.shells[g[0]].kind == 'crust' else 'body'][-1]['c'] = c
     meshes = []
     for kind, ps in parts.items():
         base = np.cumsum([0] + [len(p['v']) for p in ps])
@@ -459,7 +475,7 @@ def bake(who, out, size=2048, tris=24000, fine=0.62, quality=(82, 88, 80), maps=
                     continue
                 b = len(m['v'])
                 uv = corner[0] + g[6][:, :1] * (corner[1] - corner[0]) + g[6][:, 1:] * (corner[2] - corner[0])
-                for a, x in (('v', g[1] * k + up), ('n', g[2]), ('uv', uv), ('j', g[7]), ('w', g[8]), ('m', g[10]), ('c', np.hstack([g[4], np.ones((len(uv), 1))]))):
+                for a, x in (('v', g[1] * k + up), ('n', g[2]), ('uv', uv), ('j', g[7]), ('w', g[8]), ('m', g[10]), ('c', np.hstack([g[4], np.full((len(uv), 1), dyed.get(ch.shells[g[0]].name, 1.0))]))):
                     m[a] = np.concatenate([m[a], x])
                 # Both faces, drawn one at a time: a double-sided material would light a lock's back as if it faced the skull.
                 both = np.vstack([g[3], g[3][:, ::-1]])

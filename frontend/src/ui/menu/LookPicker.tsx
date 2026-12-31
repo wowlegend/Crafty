@@ -1,0 +1,53 @@
+// LookPicker.tsx: the hat, and the colours of the hero's hair, skin, clothes and fire (game/looks.ts), in the bag's page beside the window they stand in:
+// a press is seen on them at once. A hat that is still to be won stands here too, and says where.
+import { atTheEar } from '../../audio/atTheEar.ts';
+import { HATS } from '../../game/armour.ts';
+import { wakeFace } from '../../game/faceView.ts';
+import { HEROES, useOwnHero } from '../../game/heroes.ts';
+import { chooseLook, hatsOwned, PAINTED, PARTS, SWATCHES, useOwnLook, WARM_FIRE, type BodyPart, type Part } from '../../game/looks.ts';
+import { useT, type Line } from '../../i18n/i18n.ts';
+import { useGameStore } from '../../store/useGameStore.tsx';
+import { Icon } from '../primitives/index.ts';
+import { Heading } from './MenuPage.jsx';
+
+const HAT_PICTURES = import.meta.glob<string>('../hats/*.webp', { query: '?url', import: 'default', eager: true });
+const COLOURED = PARTS.filter((p): p is BodyPart | 'fire' => p !== 'hat');
+
+export function LookPicker() {
+  const t = useT(), look = useOwnLook((s) => s.look), missions = useGameStore((s) => s.missions), { id, cloth } = HEROES[useOwnHero((s) => s.hero)], mine = hatsOwned(missions);
+  const pick = (part: Part, n: number) => { chooseLook(part, n); wakeFace(); atTheEar('grab', 1.1); };
+  const hatName = (h: (typeof HATS)[number]) => t(`hat.${h.id}`);
+  return (
+    <div className="menu-scroll menu-col looks" data-testid="look-picker" style={{ gap: 18 }}>
+      <section className="menu-col" style={{ minHeight: 'auto' }}>
+        <Heading>{t('look.hat')}</Heading>
+        <div className="hats" role="group" aria-label={t('look.hat')}>
+          <button type="button" aria-pressed={look.hat === 0} aria-label={t('hat.none')} title={t('hat.none')} onClick={() => pick('hat', 0)}><Icon name="void" size={30} /></button>
+          {HATS.map((h, i) => {
+            const has = mine.has(i + 1), says = has || !('from' in h) ? hatName(h) : t('hat.win', { hat: hatName(h), mission: t(`mission.${h.from}.title` as Line) });
+            return (
+              <button key={h.id} type="button" data-testid={`hat-${h.id}`} aria-pressed={look.hat === i + 1} aria-disabled={!has || undefined} aria-label={says} title={says} onClick={() => { if (has) pick('hat', i + 1); else atTheEar('uiClose', 0.8); }}>
+                <img src={HAT_PICTURES[`../hats/${h.id}.webp`]} alt="" draggable={false} />
+                {!has && <small>{t(`mission.${(h as { from: string }).from}.title` as Line)}</small>}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+      {COLOURED.map((part) => {
+        const own = part === 'cloth' ? cloth : part === 'fire' ? WARM_FIRE : PAINTED[id][part];
+        return (
+          <section key={part} className="menu-col" style={{ minHeight: 'auto' }}>
+            <Heading>{t(`look.${part}`)}</Heading>
+            <div className="dyes" role="group" aria-label={t(`look.${part}`)}>
+              {[own, ...SWATCHES[part]].map((colour, n) => (
+                <button key={n} type="button" className="dye" style={{ background: colour }} aria-pressed={look[part] === n} data-own={n === 0 || undefined}
+                  aria-label={n === 0 ? t('look.own') : t('look.colour', { n })} title={n === 0 ? t('look.own') : undefined} onClick={() => pick(part, n)} />
+              ))}
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  );
+}

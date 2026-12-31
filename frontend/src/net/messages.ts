@@ -45,7 +45,7 @@ export interface Messages {
   door: { c: string };
 
   // How a player looks and what they show; `i` is whose, which a friend leaves out of their own
-  look: { i?: PlayerId; w: string | null; l: number; b: string | null; /** Which hero they are (game/heroes.ts). */ h?: number; /** What of their armour is seen (game/armour.ts). */ a?: string };
+  look: { i?: PlayerId; w: string | null; l: number; b: string | null; /** Which hero they are (game/heroes.ts). */ h?: number; /** What of their armour is seen (game/armour.ts). */ a?: string; /** The colours of their cloth, skin and hair (game/looks.ts). */ c?: string };
   /** Their page went out of sight, or is back. A phone stops it whole a moment later, so it is no matter for the state packets, which may be lost. */
   away: { v: boolean };
   emote: { i?: PlayerId; k: string };

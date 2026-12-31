@@ -1,8 +1,8 @@
 // The armour that is seen on a hero (src/render/armour.ts): every piece the game gives has plates of its own, on joints the heroes have, and what a
 // suit says it hides is said of the heroes as they are now.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ARMOUR_SLOTS, armourLook, armourTold, BARE, SUITS, suitsOf } from '../../src/game/armour.ts';
+import { ARMOUR_SLOTS, armourLook, armourTold, BARE, HATS, inHat, SUITS, suitsOf } from '../../src/game/armour.ts';
 import { EQUIPMENT_STATS, getItemSlot } from '../../src/game/equipment.ts';
 import { HEROES } from '../../src/game/heroes.ts';
 import { partOf } from '../../src/render/armour.ts';
@@ -22,9 +22,17 @@ it('takes no nonsense from another page', () => {
   for (const i of pieces) { const look = armourLook({ [getItemSlot(i)]: i }); expect(armourTold(look), i).toBe(look); }
 });
 
+it('puts a hat on in place of the helmet, for friends too, and shows each in the menu', () => {
+  expect(inHat('icl-', 0)).toBe('icl-');
+  HATS.forEach(({ id, suit }, i) => {
+    expect(armourTold(inHat('icl-', i + 1)), id).toBe(`${suit}cl-`);
+    expect(existsSync(new URL(`../../src/ui/hats/${id}.webp`, import.meta.url)), id).toBe(true);
+  });
+});
+
 describe.each(Object.entries(SUITS))('suit %s', (letter, name) => {
-  const doc = model(`armour-${name}`), joints = doc.skins[0].joints.map((i) => doc.nodes[i].name);
-  const worn = new Set(pieces.map((i) => [getItemSlot(i), armourLook({ [getItemSlot(i)]: i })]).filter(([, look]) => suitsOf(look).has(letter)).map(([slot]) => slot));
+  const hat = HATS.some((h) => h.id === name), file = `${hat ? 'hat' : 'armour'}-${name}`, doc = model(file), joints = doc.skins[0].joints.map((i) => doc.nodes[i].name);
+  const worn = hat ? new Set(['head']) : new Set(pieces.map((i) => [getItemSlot(i), armourLook({ [getItemSlot(i)]: i })]).filter(([, look]) => suitsOf(look).has(letter)).map(([slot]) => slot));
 
   it.each(HEROES.map((h) => h.id))('hangs on the joints of the %s, and says what of them it hides', (who) => {
     const hero = model(`hero-${who}`), has = new Set(hero.nodes.map((n) => n.name)), all = triangles(hero, `hero-${who}`) + triangles(hero, `hero-${who}-far`);
@@ -34,8 +42,8 @@ describe.each(Object.entries(SUITS))('suit %s', (letter, name) => {
   });
 
   it('is light enough to stand beside a hero', () => {
-    expect(triangles(doc, `armour-${name}`)).toBeLessThan(19_000);
-    expect(triangles(doc, `armour-${name}-far`)).toBeLessThan(2_600);
+    expect(triangles(doc, file)).toBeLessThan(19_000);
+    expect(triangles(doc, `${file}-far`)).toBeLessThan(2_600);
     expect(new Set(joints.map(partOf)).size).toBe(4);
   });
 });

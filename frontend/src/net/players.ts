@@ -29,6 +29,8 @@ export interface Player extends Point {
   weapon?: string | null;
   name?: Card['name'];
   colour?: number;
+  /** The colours they chose, a friend's as they last said (game/looks.ts lookCode). */
+  dyes?: string;
   /** A program plays them. */
   agent?: boolean;
   /** What a friend does beside walking and fighting. */

@@ -1,4 +1,4 @@
-// armour.ts: the armour a hero wears (scripts/art/sculpt/cast/armour_*.py, one file a suit). The three heroes stand on the same joints, so a suit
+// armour.ts: the armour a hero wears (scripts/art/sculpt/cast/armour_*.py and hat_*.py, one file a suit). The three heroes stand on the same joints, so a suit
 // hangs on the bones of whoever wears it and moves as they do. A part is told by the joint it hangs on, and what lies under it is left out of the
 // hero (scripts/art/armour-hides.mjs): nothing pokes through, and a hero in a helm costs less to draw than one with their hair loose.
 import * as THREE from 'three';
@@ -13,8 +13,14 @@ import crystal from './models/armour-crystal.glb?url';
 import dragonCrown from './models/armour-dragon-crown.glb?url';
 import iron from './models/armour-iron.glb?url';
 import leather from './models/armour-leather.glb?url';
+import antlers from './models/hat-antlers.glb?url';
+import captain from './models/hat-captain.glb?url';
+import frog from './models/hat-frog.glb?url';
+import star from './models/hat-star.glb?url';
+import straw from './models/hat-straw.glb?url';
+import wreath from './models/hat-wreath.glb?url';
 
-const MODELS: Readonly<Record<(typeof SUITS)[SuitLetter], string>> = { leather, iron, crystal, crown, 'dragon-crown': dragonCrown };
+const MODELS: Readonly<Record<(typeof SUITS)[SuitLetter], string>> = { leather, iron, crystal, crown, 'dragon-crown': dragonCrown, antlers, captain, frog, star, straw, wreath };
 type Ranges = Record<'near' | 'far', [start: number, count: number]>;
 type Hides = Partial<Record<HeroId, Partial<Record<ArmourSlot, number[]>>>>;
 
