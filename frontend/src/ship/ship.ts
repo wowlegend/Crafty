@@ -652,6 +652,6 @@ shareShip({
   flies(dt) { stepGun(dt, null, false); },
   fly(at, v, left) {
     const b = gun.balls.find((x) => !x.on);
-    if (b) { b.at.fromArray(at); b.v.fromArray(v); b.left = left; b.told = false; b.on = true; }
+    if (b) { b.at.fromArray(at); b.v.fromArray(v); b.left = left; b.told = false; b.theirs = true; b.on = true; }
   },
 });

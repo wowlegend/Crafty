@@ -115,6 +115,19 @@ describe('the giant with two in the world', () => {
     expect(fight(friend).n).toBe(fight(host).n);
   });
 
+  it('a friend\'s ball that the host flies too stops at an eye, and only the friend\'s own makes it wink', async () => {
+    const { host, friend } = w;
+    await play(friend, [], 0);
+    host.go({ x: giant(host).middle().x + 40, z: giant(host).middle().z });
+    await w.seconds(8);
+    const { EYES, shellPoint } = await host.page.load('/src/missions/giant/plan.ts'), [e] = EYES, at = { x: 0, z: 0, yaw: 0 };
+    host.store.setState({ giantFight: { ...fight(host), n: fight(host).n + 7, act: 'volley', len: 9, from: host.game.clock.worldNow(), at, to: at } });
+    await w.seconds(0.2);
+    const shot = async (p, weight) => { const met = giant(p).struckBySpell(giant(p).bodyWorld(shellPoint(e.r, e.y, e.a)), weight); await w.seconds(0.2); return [met, fight(host).act]; };
+    expect(await shot(host, 0)).toEqual([true, 'volley']);
+    expect(await shot(friend, 0.99)).toEqual([true, 'stand']);
+  });
+
   it('a friend who stands on its back is seen to stand there, while it bucks and while it walks', async () => {
     const { host, friend } = w, spot = { x: 0, y: 14.1, z: 10 };
     await play(friend, [], 0);

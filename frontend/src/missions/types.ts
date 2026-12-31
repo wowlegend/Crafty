@@ -99,7 +99,7 @@ export interface MissionRun {
   waterFace?(x: number, y: number, z: number): number | null;
   /** Whether `p` is in the mouth of a hole that is the way down: its far edge is no step and no ledge for whoever ran over it (player/footing.ts). */
   dropsAt?(p: Point): boolean;
-  /** A spell reached `p`, as hard as `weight` quick ones. True when something of the mission took it; 'wall' when it only stopped it. */
+  /** A spell reached `p`, as hard as `weight` quick ones, 0 for one that only asks whether it stops there. True when something of the mission took it; 'wall' when it only stopped it. */
   struckBySpell?(p: Point, weight?: number): boolean | 'wall';
   /** Whether a swing from `at` along `dir` would reach a thing of the mission and not a block. */
   bellAhead?(at: Point, dir: Point): unknown;

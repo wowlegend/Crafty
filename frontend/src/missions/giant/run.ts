@@ -533,6 +533,7 @@ export function makeGiant(deps: MissionDeps<GiantGame>) {
   }
   /** A blow of this player's lands: seen, heard and felt here, counted by the leader. */
   function land_(what: Blow['what'], n: number, w: Xyz, i?: number, dir?: Xyz) {
+    if (n <= 0) return true;
     const f = fight()!, crusted = what === 'crystal' && f.crust > 0, heavy = n > 2;
     feel.lands(crusted ? 'crust' : what, heavy, w, dir);
     puff(crusted || what === 'claw' ? 'chips' : what === 'bud' ? 'splash' : 'shards', toArena(w), heavy ? 1.9 : 1);
