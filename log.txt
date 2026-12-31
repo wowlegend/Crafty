@@ -1,0 +1,9 @@
+ok   title (6 s played in 21 s) {} {"steps":182,"films":1}
+ok   first fight (30 s played in 28 s) {"weapon":"Militia Sword","dug":0} {"steps":906,"swings":19,"casts":11,"dodges":8,"roars":1,"metres":176}
+  ... anything goes, 45 s: 3834 steps, {"at":[-14.4,45.7,82.1],"health":"210/210","alive":true,"level":3,"coins":59,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 6227 steps, {"at":[12.9,50.8,42.9],"health":"210/210","alive":true,"level":3,"coins":59,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["emberhusk 6.4 m"],"panel":[]}
+ok   anything goes (244 s played in 131 s) {"where":"home","acts":378,"buttons":68,"panels":"Settings Powers Inventory BuildingTools FieldGuide Achievements QuestLog WorldManager Credits Controls Picture","falls":0} {"steps":7388,"metres":1362}
+       57s presses anything at home
+ok   save and reload (20 s played in 12 s) {"moved":0} {}
+
+robot (touch, dice 1621): 4 of 4 legs, 5 min of play in 3.2 min
