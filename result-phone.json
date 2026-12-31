@@ -1,0 +1,119 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.732,
+   "real": 15.8795,
+   "did": {
+    "steps": 204,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Wood Axe",
+    "dug": 1
+   },
+   "game": 42.306,
+   "real": 61.821300000000015,
+   "did": {
+    "steps": 1282,
+    "swings": 34,
+    "casts": 10,
+    "dodges": 12,
+    "roars": 2,
+    "metres": 250
+   },
+   "said": [
+    "17s a blow dug the ground, at a zombie 4.1 m off, -1.0 m up, with 80 left"
+   ]
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 6,
+      "crowd": 5,
+      "run": {
+       "page": 302,
+       "card": 398,
+       "cardMost": 407,
+       "models": 55
+      },
+      "dawn": {
+       "page": 300,
+       "card": 403,
+       "cardMost": 407,
+       "models": 55
+      }
+     },
+     {
+      "minutes": 7,
+      "crowd": 8,
+      "run": {
+       "page": 328,
+       "card": 437,
+       "cardMost": 445,
+       "models": 67
+      },
+      "dawn": {
+       "page": 333,
+       "card": 463,
+       "cardMost": 466,
+       "models": 73
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 10,
+      "run": {
+       "page": 349,
+       "card": 487,
+       "cardMost": 490,
+       "models": 78
+      },
+      "dawn": {
+       "page": 336,
+       "card": 485,
+       "cardMost": 492,
+       "models": 79
+      }
+     }
+    ],
+    "most": 492,
+    "mobs": 16
+   },
+   "game": 1166.946,
+   "real": 820.8220999999999,
+   "did": {
+    "steps": 35362,
+    "swings": 787,
+    "casts": 174,
+    "dodges": 156,
+    "heavies": 14,
+    "roars": 7,
+    "jumps": 29,
+    "drinks": 6,
+    "films": 3,
+    "metres": 7642
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}
