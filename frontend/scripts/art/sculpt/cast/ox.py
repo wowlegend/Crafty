@@ -6,12 +6,11 @@ from scipy.spatial.transform import Rotation
 
 from _beast import Beast, ease
 from build import Character
-from rig import bake, ease_in, ease_out, keys, wave
 from sdf import Shell, V, ball, both, cone, curve, ell, plane, rot, shift, smin
 
 HIDE, HIDE_DEEP, WOOL, WOOL_DEEP, WOOL_LIT, CREAM = '#A2582F', '#7E4229', '#B96B38', '#8F4C2C', '#DDA25E', '#F0D9AE'
 NOSE, HORN, HORN_TIP, HOOF, EYE = '#C98F80', '#EADDBB', '#6B5548', '#5B4B48', '#2A1B1C'
-WALK_MPS, WALK_S, RUN_MPS, RUN_S = 0.9, 1.4, 4.0, 0.62
+WALK_MPS, RUN_MPS = 0.9, 4.0
 
 
 # --- Shared with the boar ---------------------------------------------------------------------------------------------
@@ -108,13 +107,6 @@ def clear(b, s, chin, floor=0.006):
             break
         b.nod(s, 'neck', -np.degrees((floor + 0.004 - q[k, 1]) / (at[2] - b.rig.at('neck')[2] + 0.5)))
     return s
-
-
-def blink(r, p, shut, sides=('_L', '_R')):
-    for s in sides:
-        a = r.lid_axis[s] / np.linalg.norm(r.lid_axis[s])
-        p.R[r.i('lid' + s)] = Rotation.from_rotvec(a * np.radians(100 * shut)).as_matrix()
-    return p
 
 
 # --- The ox -----------------------------------------------------------------------------------------------------------
@@ -254,148 +246,8 @@ def make(name='mob-ox', dress=None):
 
     if dress:
         sh = dress(r, sh)
-    clips = motion(b, sh)
     sh += fur.over(sh, {'hide': (1250, .066), 'mantle': (2150, .145), 'hair': (520, .105)}, grain, width=.30, lift=18, droop=16)
-    return Character(name, r, sh, clips, lift=-0.6, extras={'walkMps': WALK_MPS, 'runMps': RUN_MPS}, size=1.4)
-
-
-def motion(b, sh):
-    r = b.rig
-    CHIN = [(0, 0.96, 1.45), (0, 0.83, 1.33), (0.12, 0.86, 1.36), (-0.12, 0.86, 1.36)]
-
-    def low(k=1.0, side=0.0, s=None):
-        """Head down in the grass, k of the way, swung to one side."""
-        s = s or b.rest()
-        s.hips = s.hips + V(0, -0.05, 0.02) * k
-        s.feet[1] = s.feet[1] + V(0, 0, 0.16) * k
-        b.nod(s, 'hips', 5 * k)
-        b.nod(s, 'chest', 12 * k)
-        b.nod(s, 'neck', 34 * k, 8 * side)
-        b.nod(s, 'head', -4 * k, 10 * side, 6 * side)
-        return clear(b, s, CHIN)
-
-    def idle(t):
-        up = keys(t, (0.42, 0), (0.56, 1), (0.74, 1), (0.92, 0))
-        s = low(1 - 0.62 * up, 0.5 * wave(t, 1) * (1 - up) + 0.55 * up)
-        s.hips += V(0.018 * wave(t, 1), 0.006 * wave(t, 2), 0)
-        b.nod(s, 'chest', 1.0 * wave(t, 2))
-        for i in range(3):
-            b.nod(s, f'tail{i}', 0, 0, (7 + 7 * i) * wave(t, 2, -0.09 * i))
-        p = b.pose(s)
-        nibble = wave(t, 9) * (1 - up) + 0.9 * wave(t, 6) * up
-        p.rot('jaw', 5 + 5 * nibble, 3 * wave(t, 6, 0.25) * up).rot('head', 2.0 * wave(t, 9, 0.2) * (1 - up))
-        flick = np.sin(np.pi * np.clip((t - 0.20) / 0.07, 0, 1)) - 0.6 * np.sin(np.pi * np.clip((t - 0.27) / 0.07, 0, 1))
-        p.rot('ear_L', 0, 0, 34 * flick + 4 * wave(t, 1)).rot('ear_R', 0, 0, 30 * np.sin(np.pi * np.clip((t - 0.62) / 0.08, 0, 1)) - 4 * wave(t, 1))
-        return blink(r, p, max(keys(t, (0.50, 0), (0.525, 1), (0.56, 0)), 0.18 * (1 - up)))
-
-    def walked(s, t):
-        b.nod(s, 'neck', 9 + 4 * wave(t, 2, 0.05)).hips[1] += 0.03
-        b.nod(s, 'head', -4 + 3 * wave(t, 2, -0.1))
-        b.nod(s, 'hips', 0, 0, 3.0 * wave(t, 1, 0.1))
-        s.hips[0] += 0.03 * wave(t, 1, 0.1)
-        for i in range(3):
-            b.nod(s, f'tail{i}', 0, 0, 6 * wave(t, 1, -0.1 * i))
-
-    def ran(s, t):
-        b.nod(s, 'hips', 5 * wave(t, 1, 0.42))
-        b.nod(s, 'neck', 14 + 5 * wave(t, 1, 0.3))
-        b.nod(s, 'head', -6 - 5 * wave(t, 1, 0.3))
-        for i in range(3):
-            b.nod(s, f'tail{i}', 28 - 5 * i + 5 * wave(t, 1, -0.15 * i))
-    gallop = b.gait('Gallop', RUN_MPS, RUN_S, duty=0.34, lift=0.17, share=0.9, extra=ran)
-
-    start = low(1.0)
-
-    def coil(e, t=1.0):
-        """Weight back over the haunches, brow to the ground, one forehoof raking the turf."""
-        s = b.blend(start, b.rest(), min(1, e))
-        b.nod(s, 'hips', 7 * e)
-        b.nod(s, 'chest', 10 * e)
-        b.nod(s, 'neck', 22 * e, -6 * e)
-        b.nod(s, 'head', 34 * e)
-        s.hips = s.hips + V(0, -0.12, -0.20) * e
-        s.feet[2:] = s.feet[2:] + V(0, 0, -0.13) * e
-        rake = keys(t, (0.15, 0), (0.42, 1), (0.72, -1, ease_in), (1, -0.25))
-        lift = keys(t, (0.12, 0), (0.36, 1), (0.60, 0.0), (0.8, 0.0), (1, 0.35))
-        s.feet[1] = s.feet[1] + V(0, 0.17 * lift, 0.13 * rake)
-        s.paws[1] = rot(45 * lift + 8 * max(0, -rake))
-        for i in range(3):
-            b.nod(s, f'tail{i}', 34 * e - 6 * i)
-        return clear(b, s, CHIN)
-
-    def windup(t):
-        p = b.pose(coil(keys(t, (0, 0), (0.75, 1), (1, 1.06)), t))
-        p.rot('ear_L', 0, 26 * t, 0).rot('ear_R', 0, -26 * t, 0)
-        return blink(r, p, 0.18 + 0.1 * t)
-
-    def strike(t):
-        w = keys(t, (0, 1), (0.13, 0, ease_out), (1, 0))
-        e = keys(t, (0, 0), (0.16, 1, ease_out), (0.34, 1.0), (1, 0))
-        toss = keys(t, (0.05, 0), (0.24, 1.15, ease_out), (0.42, 0.9), (0.9, 0))
-        s = b.blend(start, coil(1.06, 1), w)
-        out = min(1, e)
-        if w == 0:
-            s = b.blend(start, b.rest(), out)
-        s.hips = s.hips + V(0, 0.01, 0.30) * e
-        b.nod(s, 'hips', 5 * e - 6 * toss)
-        b.nod(s, 'chest', 8 * e - 10 * toss)
-        b.nod(s, 'neck', 26 * e - 42 * toss, 0, 5 * toss)
-        b.nod(s, 'head', 20 * e - 28 * toss, 9 * toss, 0)
-        s.feet[0] = s.feet[0] + V(0, 0, 0.16) * e
-        s.feet[1] = s.feet[1] + V(0, 0, 0.30) * e
-        s.feet[2:] = s.feet[2:] + V(0, 0, 0.05) * e
-        for i in range(3):
-            b.nod(s, f'tail{i}', 34 * max(w, e) - 6 * i)
-        return blink(r, b.pose(clear(b, s, CHIN)), 0.28 * max(w, e) + 0.18 * (1 - max(w, e)))
-
-    def hit(t):
-        e = keys(t, (0, 0), (0.17, 1, ease_out), (0.42, 0.55), (1, 0))
-        s = b.blend(start, b.take('Idle_HitReact_Left', t, 0.6, 1.0), min(1, e))
-        s.hips = s.hips + V(0.03, -0.05, -0.12) * e
-        b.nod(s, 'neck', -4 * e, 14 * e)
-        b.nod(s, 'head', -6 * e, 10 * e, -10 * e)
-        p = b.pose(s).rot('jaw', 14 * e)
-        p.rot('ear_L', 0, 0, -26 * e).rot('ear_R', 0, 0, 26 * e)
-        return blink(r, p, max(0.18, 0.9 * e))
-
-    def death(t):
-        s = b.take('Death', keys(t, (0, 0), (0.9, 1, lambda u: u)), 1.0, 1.0)
-        # It goes down on its ribs, but the horns keep the brow up: the head comes to rest on its chin.
-        down = keys(t, (0.3, 0), (0.62, 1, ease_in), (0.74, 0.86), (0.86, 1))
-        b.nod(s, 'head', 0, 0, 62 * down)
-        b.nod(s, 'neck', 0, 0, -8 * down)
-        p = b.pose(b.blend(start, s, float(ease(t / 0.12))))
-        return blink(r, p, keys(t, (0, 0.18), (0.1, 0), (0.55, 0.3), (0.95, 1)))
-
-    def joy(t):
-        hop = np.sin(np.pi * np.clip((t - 0.16) / 0.26, 0, 1)) + 0.45 * np.sin(np.pi * np.clip((t - 0.52) / 0.20, 0, 1))
-        dip = keys(t, (0, 0), (0.11, 1), (0.17, 0), (0.42, 0), (0.47, 1), (0.53, 0), (0.72, 0), (0.77, 0.6), (0.9, 0))
-        glad = keys(t, (0, 0), (0.16, 1), (0.80, 1), (1, 0))
-        s = low(1 - glad)
-        s.hips = s.hips + V(0, 0.24 * hop - 0.09 * dip, 0)
-        rear = keys(t, (0.12, 0), (0.24, 1), (0.40, -0.9), (0.52, 0), (0.60, 0.5), (0.70, -0.4), (0.8, 0))
-        b.nod(s, 'hips', -13 * rear)
-        b.nod(s, 'neck', -18 * glad + 14 * wave(t, 3, 0.1) * glad, 0, 9 * wave(t, 2) * glad)
-        b.nod(s, 'head', -6 * glad, 12 * wave(t, 2, 0.1) * glad, 15 * wave(t, 2, -0.1) * glad)
-        for i in range(3):
-            b.nod(s, f'tail{i}', 40 * glad - 4 * i, 0, (16 + 10 * i) * wave(t, 5, -0.08 * i) * glad)
-        for k in range(4):
-            air = max(0, 0.24 * hop + (0.13 if k < 2 else -0.13) * rear * (hop > 0))
-            s.feet[k] = V(0, air * 0.95, (0.10 if k < 2 else -0.10) * hop)
-            s.paws[k] = rot(38 * min(1, air * 5))
-        p = b.pose(s).rot('jaw', 9 * glad)
-        p.rot('ear_L', 0, 0, 14 * wave(t, 4) * glad).rot('ear_R', 0, 0, -14 * wave(t, 4) * glad)
-        return blink(r, p, max(0.18 * (1 - glad), 0.75 * glad * keys(t, (0.2, 0), (0.3, 1), (0.8, 1), (0.9, 0))))
-
-    # What may touch the ground when it goes down.
-    pts = [((0.42, 1.04, 0.34), 'chest'), ((0.36, 1.35, 0.26), 'chest'), ((0.40, 0.80, 0.34), 'chest'), ((0.34, 0.94, -0.16), 'spine'), ((0.32, 0.92, -0.6), 'hips'),
-           ((0.16, 0.93, 1.31), 'head'), ((0.19, 1.12, 0.96), 'head')]
-    pts += [((s * (abs(A[0]) + x), y, A[2]), n) for n in ('hand_L', 'hand_R', 'foot_L', 'foot_R') for A in (r.at(n),) for s in (np.sign(A[0]),) for x in (-0.09, 0.09) for y in (0.0, 0.1)]
-    pts += [((-p[0], p[1], p[2]), n) for p, n in pts[:7]]
-    soles = (np.array([p for p, _ in pts]), [n for _, n in pts])
-    return [bake(r, 'idle', 4.6, idle, True), bake(r, 'walk', WALK_S, b.gait('Walk', WALK_MPS, WALK_S, duty=0.66, lift=0.11, extra=walked), True),
-            bake(r, 'run', RUN_S, gallop, True), bake(r, 'windup', 0.5, windup), bake(r, 'strike', 0.55, strike), bake(r, 'hit', 0.4, hit),
-            bake(r, 'death', 1.1, b.grounded(death, soles)), bake(r, 'joy', 1.2, joy, True)]
+    return Character(name, r, sh, lift=-0.6, extras={'walkMps': WALK_MPS, 'runMps': RUN_MPS}, size=1.4)
 
 
 # What each colour is made of (matter.py).

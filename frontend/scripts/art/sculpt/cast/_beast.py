@@ -145,19 +145,5 @@ class Beast:
             return self.pose(s)
         return fn
 
-    def grounded(self, fn, soles, floor=0.0):
-        """fn with the whole body lifted by whatever its lowest point sinks (a fall). soles: rest points (N x 3) and their joints."""
-        pts, bones = soles
-
-        def g(t):
-            p = fn(t)
-            low = 0.0
-            for b in set(bones):
-                R, at = p.world(b)
-                q = pts[[i for i, x in enumerate(bones) if x == b]] - self.rig.at(b)
-                low = min(low, (q @ R.T + at)[:, 1].min() - floor)
-            return p.move('hips', y=-low)
-        return g
-
 
 __all__ = ['Beast', 'State', 'between', 'part', 'ease']
