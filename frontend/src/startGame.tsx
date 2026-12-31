@@ -3,11 +3,12 @@ import App from './App.jsx';
 import { ErrorBoundary } from './ui/ErrorBoundary.tsx';
 import { codeLost } from './ui/lazyScene.ts';
 import { useGameStore } from './store/useGameStore.jsx';
-import { bootBroke, bootWorld, bootNoteWaits } from './game/worldBoot.js';
+import { bootBroke, bootWorld, bootNoteWaits, readBootNote } from './game/worldBoot.js';
 import { sessionStore } from './game/worldSwitch.ts';
+import { story } from './game/road.ts';
 import { listWorlds, readWorld, pruneEmptySlots, emptyPlaceholder } from './game/worldSaves.js';
 import { invitedTo, lawAsked, nightSent, toOpenWorld } from './net/invited.ts';
-import { goOnFrom, openLeft, takeInPlay, type LeftInPlay } from './net/dropped.ts';
+import { goOnFrom, openLeft, straightOn, takeInPlay, type LeftInPlay } from './net/dropped.ts';
 import { askedToHold, startHolding } from './vigil/start.ts';
 
 /**
@@ -26,7 +27,8 @@ export function startGame(root: { render(el: ReactElement): void }) {
   const own = (back: LeftInPlay | null = null) => {
     if (back && (back.straight || back.world)) openLeft(back, sessionStore()); // a new world that nobody goes straight on in gives way to the one they earned
     if (invitedTo !== null || toOpenWorld || nightSent !== null) history.replaceState(null, '', location.pathname); // a refresh stays with it
-    if (askedToHold) startHolding(loadOwn); else loadOwn();
+    const on = askedToHold ? startHolding(loadOwn) : loadOwn();
+    if (on) { story.flown = true; straightOn(useGameStore); }
     if (back) void goOnFrom(back, useGameStore).then(play, play); else play();
   };
   if (nightSent !== null && !bootNoteWaits(sessionStore())) {
@@ -42,12 +44,17 @@ export function startGame(root: { render(el: ReactElement): void }) {
     import('./night/openLaw.ts').then(({ openLaw }) => openLaw(lawAsked!), () => false).then(() => own());
     return;
   }
+  if (readBootNote(sessionStore())?.law) { // a lantern carries them to a land under a law
+    import('./night/landVisit.ts').then(({ visitLand }) => visitLand(), () => false).then((there) => { if (there) { straightOn(useGameStore); play(); } else own(); });
+    return;
+  }
   const code = invitedTo;
   if ((code !== null || toOpenWorld) && !bootNoteWaits(sessionStore())) {
     import('./net/boot.tsx').then(({ joinFromInvite }) => joinFromInvite(root, code, { play, home: own }), () => own());
   } else own(left);
 }
 
-function loadOwn() {
-  bootWorld({ store: useGameStore, session: sessionStore(), saves: { listWorlds, readWorld, pruneEmptySlots, emptyPlaceholder } } as Parameters<typeof bootWorld>[0]);
+/** Whether it goes straight on into play. */
+function loadOwn(): boolean {
+  return bootWorld({ store: useGameStore, session: sessionStore(), saves: { listWorlds, readWorld, pruneEmptySlots, emptyPlaceholder } } as Parameters<typeof bootWorld>[0]).on === true;
 }

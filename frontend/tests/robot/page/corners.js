@@ -32,4 +32,5 @@ window.__corners = {
   kept: (id) => kept(fromOf(id)),
   play: (id, opened = false) => part(scene(id), async (t, player) => { await t.start(fromOf(id), { opened }); begins(scene(id)); return scene(id).play(player, see, t); }, !!scene(id).reload),
   after: (id, was) => part(scene(id), async (t, player) => { if (!/title/.test(scene(id).reload)) { await player.play(); await t.down(); } begins(scene(id)); return scene(id).after(player, see, t, was); }),
+  last: (id, was) => part(scene(id), async (t, player) => { begins(scene(id)); return scene(id).last(player, see, t, was); }),
 };

@@ -65,6 +65,11 @@ export async function goOnFrom(left: LeftInPlay, { getState, setState }: GameSto
   if (left.straight && !left.away) { noteGraphicsLost(left.tier); openLighter(); } // ended before the player's eyes a moment ago: it was too much
   const s = getState();
   if (!left.straight || s._sessionWorldId !== left.world || s.bootHeld || s.titleNotice || (s.hearthLit === false && !left.opened)) return;
-  setState({ cameBack: true, opened: s.opened || left.opened });
-  s.markGameStarted();
+  straightOn({ getState, setState }, left.opened);
+}
+
+/** On into play with no title before it, and held still until it is touched. */
+export function straightOn({ getState, setState }: Pick<GameStore, 'getState' | 'setState'>, opened = true) {
+  setState({ cameBack: true, opened: getState().opened || opened });
+  getState().markGameStarted();
 }

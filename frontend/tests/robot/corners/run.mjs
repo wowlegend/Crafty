@@ -112,9 +112,14 @@ async function play(s, opened) {
   let r = await within(s.limit + 60, s.id, page.evaluate(([id, o]) => window.__corners.play(id, o), [s.id, opened])).catch((e) => { if (left) return left; throw e; });
   if (s.reload && !r.bad.length) {
     if (!r.gone) await page.reload({ waitUntil: 'domcontentloaded', timeout: 60_000 });
-    await title(/title/.test(s.reload));
-    const after = await within(s.limit + 60, s.id, page.evaluate(([id, was]) => window.__corners.after(id, was), [s.id, r.out]));
-    r = { ...after, notes: [...r.notes, ...after.notes], game: r.game + after.game, real: r.real + after.real };
+    // What `after` may leave in its turn (t.leaves), `last` sees.
+    for (const part of ['after', 'last']) {
+      await title(/title/.test(s.reload));
+      left = null;
+      const next = await within(s.limit + 60, s.id, page.evaluate(([id, was, of]) => window.__corners[of](id, was), [s.id, r.out, part])).catch((e) => { if (left) return left; throw e; });
+      r = { ...next, notes: [...r.notes, ...next.notes], game: r.game + next.game, real: r.real + next.real };
+      if (!next.gone || next.bad.length) break;
+    }
   }
   for (const e of errors.splice(0)) r.bad.push(`the page threw: ${e}`);
   return r;

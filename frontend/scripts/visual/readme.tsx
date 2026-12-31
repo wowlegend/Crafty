@@ -11,12 +11,13 @@ import { Button } from '../../src/ui/primitives/index.js';
 import { Wordmark } from '../../src/ui/title/Wordmark.tsx';
 
 applyThemeVars();
+document.documentElement.style.background = 'none'; // the page's own dark would be photographed as a box round the letters
 const q = new URLSearchParams(location.search), wide = Number(q.get('w') ?? 560);
 
 const PARTS = {
   mark: () => (
     <div style={{ width: wide, padding: `${wide * 0.3}px 40px 24px` }}>
-      <Wordmark className="w-full" />
+      <div style={{ width: '74%', marginInline: q.has('mid') ? 'auto' : 0 }}><Wordmark className="w-full" /></div>
       <p style={{ margin: `${wide * -0.004}px 0 0 ${q.has('mid') ? 0 : wide * 0.034}px`, textAlign: q.has('mid') ? 'center' : 'left', font: `500 ${wide * 0.046}px 'Alegreya Sans'`, color: '#F4EEE2', textShadow: '0 1px 2px rgb(4 10 14 / .8), 0 2px 14px rgb(4 10 14 / .7)' }}>{t('menu.tagline')}</p>
     </div>
   ),
