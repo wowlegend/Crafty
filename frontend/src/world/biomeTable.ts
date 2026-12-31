@@ -18,7 +18,7 @@ const ROWS = {
   swamp:   { surfaceBlock: 2, secondaryBlock: 2, flora: 'swamp',       tint: '#6b7d49' },
   jungle:  { surfaceBlock: 1, secondaryBlock: 2, flora: 'jungle',      tint: '#3fae46' },
   savanna: { surfaceBlock: 1, secondaryBlock: 2, flora: 'savanna',     tint: '#c2b466' },
-  desert:  { surfaceBlock: 4, secondaryBlock: 4, flora: 'cactus',      tint: '#dccf8a' },
+  desert:  { surfaceBlock: 4, secondaryBlock: 4, flora: 'cactus',      tint: '#ecc48a' },
   mesa:    { surfaceBlock: 4, secondaryBlock: 2, flora: 'none',        tint: '#b06a3c' },
 } as const satisfies Record<string, Row>;
 export type BiomeName = keyof typeof ROWS;

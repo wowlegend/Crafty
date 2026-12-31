@@ -50,7 +50,7 @@ const GRASS: Record<BiomeName, { tip: string; ground: string; height: number; de
   swamp:   { tip: '#B9BF80', ground: '#7C8354', height: 0.72, density: 0.6, clump: 0.7, dry: 0.3 },
   jungle:  { tip: '#9CCB78', ground: '#5F9A50', height: 0.42, density: 0.72, clump: 0.6, dry: 0 },
   savanna: { tip: '#F0DC9A', ground: '#CDB26A', height: 0.86, density: 0.94, clump: 0.4, dry: 0.85 },
-  desert:  { tip: '#F4E8BC', ground: '#EAD6A2', height: 0.44, density: 0.2, clump: 1, dry: 1 },
+  desert:  { tip: '#F6E2B0', ground: '#EED0A0', height: 0.44, density: 0.2, clump: 1, dry: 1 },
   mesa:    { tip: '#F0D8A2', ground: '#D39A68', height: 0.4, density: 0.2, clump: 1, dry: 1 },
 };
 const ROWS = BIOME_NAMES.map((n) => { const g = GRASS[n]; return { ...g, tip: hexToRgb01(g.tip), ground: hexToRgb01(g.ground) }; });

@@ -206,8 +206,8 @@ fn shines(xz: vec2f, t: f32, gust: f32, pushed: f32) -> f32 { let swell = sin(xz
 fn blown(wind: vec2f, time: f32, own: f32, xz: vec2f) -> vec2f { return wind * .56 + vec2f(-wind.y, wind.x) * sin(time * 5.5 + own * 31. - dot(xz, vec2f(${WIND_DIR[0]}, ${WIND_DIR[1]})) * .5) * .12; }
 /** It bends as a blade does, in an arc that keeps its length: how far a point goes that stands so far up it, and the angle there. */
 fn bent(push: vec2f, up: f32, t: f32) -> vec4f { let force = length(push); let dir = push / max(force, 1e-4); let a = clamp(force * 2. * min(t, 1.), .001, 1.9); let arc = up * vec2f(1. - cos(a), sin(a)) / a; return vec4f(dir.x * arc.x, arc.y - up, dir.y * arc.x, a); }
-/** The tuft's own colours were taken from a meadow in June; the land says what colour grass is here. */
-const JUNE = vec3f(.25, .43, .047);
+/** The tuft's own colours were taken from a meadow in June; the land says what colour grass is here. Dry grass is straw from its tip to its foot: only how light and dark each blade is comes from June, or its green hearts would turn blue. */
+const LIGHT = vec3f(.3, .6, .1); const JUNE = vec3f(.25, .43, .047);
 @vertex fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> V {
   let per = ${rows * across + 1}u; let which = ii * ${GROUP}u + vi / per; if (which >= min(counts[${lod}], ${ROOM}u)) { return NONE; } let entry = list[${lod * ROOM}u + which]; let me = near.at[entry >> 10u]; let k = entry & 1023u; let v = vi % per; let tip = v == per - 1u;
   let head = (me.kind & 255u) * 4u; let count = f32(tufts[head + 1u]); let o = ${TUFTS * 4}u + (tufts[head] + k) * 7u;
@@ -231,13 +231,14 @@ const JUNE = vec3f(.25, .43, .047);
   let nd = dot(N.xz, dir); let flat = N.xz - dir * nd; let nt = vec2f(nd * cos(a) + N.y * sin(a), N.y * cos(a) - nd * sin(a)); N = vec3f(flat + dir * nt.x, nt.y).xzy;
   var c = mix(mix(colour(tufts[o + 4u]), colour(tufts[o + 5u]), clamp(t / .4, 0., 1.)), colour(tufts[o + 6u]), clamp((t - .4) / .6, 0., 1.));
   let grown = unpack2x16float(me.grown); let whole = grown.x; let stray = grown.y; let high = clamp((P.y - me.at.y) / max(whole, .05), 0., 1.2); let ground = unpack4x8unorm(me.tip); let here = ground.rgb * ground.rgb * vec3f(1.22, 1.14, .98);
-  c *= mix(here / JUNE, vec3f(1.), max(smoothstep(.72, .95, c.r / max(c.g, .001)), select(0., .75, (me.kind & 255u) > 10u))); c = mix(c, here * .72, .6 * (1. - smoothstep(.1, .34, whole))); c = mix(c, here * .95, select(0., .62, me.scale > 1.9)); /* afar it is the hill's own colour */
+  let june = dot(c, LIGHT) / dot(JUNE, LIGHT);
+  c *= mix(here / JUNE, vec3f(1.), max(smoothstep(.72, .95, c.r / max(c.g, .001)), select(0., .75, (me.kind & 255u) > 10u))); c = mix(c, here * vec3f(1.05, .97, .84) * june, .9 * smoothstep(.3, .8, ground.w)); c = mix(c, here * .72, .6 * (1. - smoothstep(.1, .34, whole))); c = mix(c, here * .95, select(0., .62, me.scale > 1.9)); /* afar it is the hill's own colour */
   let grey = dot(c, vec3f(.3, .6, .1)); c = mix(vec3f(grey), c, 1. + .15 * stray) * mix(.8, 1.2, own) * vec3f(1. + .16 * (stray - .4), 1., 1. - .2 * (stray - .4));
   let gust = smoothstep(${GUST_PALE}, 1., (length(unpack2x16float(me.wind)) / max(F.how.w, .05) - .25) / .75) * paws(me.at.xz, F.how.z) * t; c *= mix(vec3f(1. - .07 * t), vec3f(1.55, 1.5, 1.7), gust); // where a gust lays it over it shows its pale back (windNode.ts paleAt)
-  var sap = 1. - .45 * ground.w; // what comes through it from behind: a petal passes less than a blade, and none of its yellow
+  var sap = 1. - .12 * ground.w; // what comes through it from behind: a petal passes less than a blade, and none of its yellow; straw lets nearly as much through as a green one
   if (blooms) { c = mix(c, mix(bloom.rgb * bloom.rgb * mix(.72, 1.12, fract(lot * 97.)), vec3f(.92, .9, .95), .24 * smoothstep(.55, 1., t)), ${rows === 1 ? '.85' : 'smoothstep(.3, .44, t)'}); sap = ${PETAL} * shines(me.at.xz, F.how.z, gust, length(push - blown(unpack2x16float(me.wind), F.how.z, own, me.at.xz))); }
   let pos = F.viewProj * vec4f(P, 1.);
-  return V(pos, normalize(N - S * side * fold * .9), vec4f(sqrt(clamp(c, vec3f(0.), vec3f(1.))), sap), vec2f(high / 1.2, clamp(whole / 1.6, 0., 1.)), entry + 1u, went(pos, before)${florets ? `, vec3f(side, t * ${[24, 24, 15, 11][lod]}. * clamp(h, .5, 1.3), select(0., 1., blooms))` : bunch ? ', vec3f(side, t, select(0., 1., blooms))' : ''});
+  return V(pos, normalize(N - S * side * fold * .9), vec4f(sqrt(clamp(c, vec3f(0.), vec3f(1.))), sap), vec2f(high / 1.2, clamp(whole / 1.6 * (1. - .7 * smoothstep(.8, 1., ground.w)), 0., 1.)), entry + 1u, went(pos, before)${florets ? `, vec3f(side, t * ${[24, 24, 15, 11][lod]}. * clamp(h, .5, 1.3), select(0., 1., blooms))` : bunch ? ', vec3f(side, t, select(0., 1., blooms))' : ''});
 }
 struct Told { @location(0) a: vec4f, @location(1) b: vec4f, @location(2) id: u32, @location(3) went: vec2f };
 fn oct(n: vec3f) -> vec2f { let p = n.xy / (abs(n.x) + abs(n.y) + abs(n.z)); return select(p, (1. - abs(p.yx)) * select(vec2f(-1.), vec2f(1.), p >= vec2f(0.)), n.z < 0.); }

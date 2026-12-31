@@ -9,6 +9,7 @@
 // TEXTURE READS a pixel at high: two of noise and two a surface; meadow, sand or snow 4, a border of two 6, rock 4 a side it
 // faces. At med: rock 3 a side close by and 2 far off, and fewer sides at once.
 import { pebbles } from './pebbles.ts';
+import { SEA_LEVEL } from './oceanProfile.ts';
 import { farSward } from './farSward.ts';
 import {
   If, Loop, abs, array, cameraPosition, clamp, cos, dot, float, floor, fract, int, length, max, min, mix, normalize, pow, select, sin, smoothstep, texture, uniform, vec2, vec3, vec4,
@@ -212,7 +213,9 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
   const leaves = wooded.mul(mix(float(1), float(0.4), smoothstep(20, 55, far))).mul(smoothstep(float(0.5).sub(heart.mul(0.1)), float(0.68).sub(heart.mul(0.1)), broad.r.mul(0.45).add(small.a.mul(0.55)))).mul(0.8);
   const kept = grown.mul(float(1).sub(trail));
   const mossy = float(1).sub(arid).mul(smoothstep(0.08, 0.2, slope)).mul(0.55).add(wooded.mul(0.12));
-  const ripples = smoothstep(0.56, 0.72, broad.r.add(small.a.sub(0.5).mul(0.3)));
+  // Under the sea sand lies pale and fine, in the long ripples of the swell and not in the wind's: the rippled sheet, laid over them, was a leopard's skin.
+  const sunk = smoothstep(SEA_LEVEL - 0.4, SEA_LEVEL - 1.8, p.y).toVar();
+  const ripples = smoothstep(0.56, 0.72, broad.r.add(small.a.sub(0.5).mul(0.3))).mul(sunk.oneMinus());
   const w: N[] = [];
   const carpet = kept.mul(float(1).sub(thin)).mul(float(1).sub(leaves)).toVar(), moss = heart.mul(smoothstep(0.62, 0.42, small.r.mul(0.5).add(broad.a.mul(0.5)))).toVar();
   w[LAYER.turf] = carpet.mul(float(1).sub(moss));
@@ -347,10 +350,10 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
   albedo.mulAssign(mix(mix(float(0.88), float(1.1), broad.r).mul(mix(float(0.95), float(1.05), small.a)), 1, snow.mul(0.75)));
   const blown = max(sand, snow).mul(float(1).sub(bare)).toVar();
   If(blown.greaterThan(0.05), () => {
-    const snowy: N = smoothstep(0.4, 0.6, snow.div(max(snow.add(sand), 0.01))).toVar(), wind = windCarves(p, n, broad, small, point, snowy);
+    const snowy: N = smoothstep(0.4, 0.6, snow.div(max(snow.add(sand), 0.01))).toVar(), wind = windCarves(p, n, broad, small, point, max(snowy, sunk.mul(0.42)));
     // Heavy red grains lie in the troughs of sand, light dry ones on its crests and down the lee. The hollows of snow are blue with the snow's own light.
     const hollow = mix(vec3(0.9, 0.8, 0.7), vec3(0.8, 0.88, 0.98), snowy), crest = mix(vec3(1.07, 1.06, 1.03), vec3(1.03, 1.02, 1), snowy);
-    albedo.mulAssign(mix(vec3(1), mix(hollow, crest, clamp(wind.crest.add(wind.lee.mul(0.3)), 0, 1)), blown));
+    albedo.mulAssign(mix(vec3(1), mix(mix(hollow, vec3(0.74, 0.8, 0.82), sunk), mix(crest, vec3(1.16, 1.15, 1.1), sunk), clamp(wind.crest.add(wind.lee.mul(0.3)), 0, 1)), blown));
     lean.assign(mix(lean, lean.mul(0.45).add(wind.lean), blown));
   });
   // WET ground is darker and shines; standing water gathers in the low places of the level. Not under grass: what the eye
@@ -360,7 +363,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
   // And a film of it runs over what is bare, on a slope as well: the sky lies in it.
   const film = wetland.mul(smoothstep(0.62, 0.4, high.mul(0.55).add(small.r.mul(0.45)))).mul(float(1).sub(max(snow, sand))).mul(bladed.oneMinus()).mul(smoothstep(0.35, 0.12, slope)).toVar();
   const soaked = max(wetland, pool).mul(float(1).sub(snow.mul(0.8))).toVar();
-  albedo.mulAssign(mix(float(1), float(0.6), soaked));
+  albedo.mulAssign(mix(float(1), mix(float(0.6), float(1.05), blown.mul(sunk)), soaked)); // the sea's own sand is as pale as it is dry
   lean.mulAssign(float(1).sub(max(pool.mul(0.95), film.mul(0.6))));
 
   // Snow glitters: here and there a crystal faces the sun.
