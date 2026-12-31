@@ -5,14 +5,14 @@ import React from 'react';
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 /** How high the land stands over the sea, in tenths of a metre, by its x; null and the maps never come. */
 const land = vi.hoisted(() => ({ at: null }));
-vi.mock('../../src/world/waterMap.worker.js?worker', () => ({ default: class {
+vi.mock('../../src/utils/helpers.ts', () => ({ helper: () => new (class {
   postMessage({ level, seed, step, originX, originZ }) {
     if (!level || !land.at) return;
     const n = 256 * 256;
     this.onmessage({ data: { level, seed, originX, originZ, shape: new Uint16Array(n * 4), kind: new Uint8Array(n * 4), tops: Int16Array.from({ length: n }, (_, k) => land.at(originX + (k % 256) * step)) } });
   }
   terminate() {}
-} }));
+})() }));
 const { mountR3F } = await import('./_r3f.jsx');
 const { WaterSurface } = await import('../../src/render/WaterSurface.jsx');
 const { SEA_LEVEL } = await import('../../src/world/oceanProfile.js');

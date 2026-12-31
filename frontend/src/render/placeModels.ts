@@ -1,6 +1,6 @@
-// placeModels.ts: the painted models of places, asked of the worker that reads them (render/place.worker.ts).
+// placeModels.ts: the painted models of places, asked of the worker that reads them (render/place.job.ts).
 import type * as THREE from 'three';
-import PlaceWorker from './place.worker.ts?worker';
+import { helper, type Helper } from '../utils/helpers.ts';
 import { askAgain } from '../utils/askAgain.ts';
 import { turn } from '../utils/turns.ts';
 import { takeAhead } from './fetchAhead.ts';
@@ -14,7 +14,7 @@ type Made = Awaited<ReturnType<typeof import('./placeWork.ts')['work']>>;
 /** An ask without its number. */
 type Bare<T> = T extends unknown ? Omit<T, 'id'> : never;
 const asked = new Map<number, { ask: Ask; go: (made: Made) => void; no: (error: Error) => void }>();
-let worker: Worker | null | undefined, last = 0;
+let worker: Helper | null | undefined, last = 0;
 
 /** Where there is no worker, or it broke, the page does what was asked of it, in the order it was asked. */
 function doHere(id: number) {
@@ -24,7 +24,7 @@ function doHere(id: number) {
 function theWorker() {
   if (worker !== undefined) return worker;
   if (typeof Worker === 'undefined') return worker = null;
-  worker = new PlaceWorker();
+  worker = helper('place');
   worker.onmessage = ({ data }: MessageEvent<{ id: number; made?: Made; error?: string }>) => {
     const one = asked.get(data.id);
     asked.delete(data.id);

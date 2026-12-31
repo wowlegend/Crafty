@@ -1,5 +1,5 @@
 // The trees' texture layers: one for each kind of leafy twig, bough, frond and bark, photographed leaves and bark baked by
-// scripts/art/bake-foliage.py into render/trees/leaves/ and unpacked here, off the main thread (treeModels.worker.ts). A texel
+// scripts/art/bake-foliage.py into render/trees/leaves/ and unpacked here, off the main thread (treeModels.job.ts). A texel
 // holds, not a colour, but what the tree material (treeNodeMaterial.ts) paints with, in two arrays:
 //   detail  R  light: twice it, squared, times the tree's own colour (a leaf's rib, a crack in the bark)
 //           G  hue: below 0.5 cooler, above it warmer

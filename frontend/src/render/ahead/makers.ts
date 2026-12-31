@@ -1,4 +1,4 @@
-// makers.ts: what ahead.worker.ts makes for the picture, by name; and the page, where there is no worker.
+// makers.ts: what ahead.job.ts makes for the picture, by name; and the page, where there is no worker.
 import { COVER_KINDS } from '../../world/coverKinds.ts';
 import { coverMade } from '../coverMade.ts';
 import { dropSheet } from './dropSheet.ts';

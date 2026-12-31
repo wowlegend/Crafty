@@ -4,7 +4,7 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three';
 import type { Node } from 'three/webgpu';
-import type { Bytes } from './blockTexels.ts';
+import type { Bytes } from './texelFile.ts';
 import { FAR_N, FAR_LEVELS, HORIZON_DIRS, farCell, type Level, type LevelArray } from './farLevels.ts';
 import { RING_CELLS } from './farPatches.ts';
 import { TILE_N } from './farTextures.ts';

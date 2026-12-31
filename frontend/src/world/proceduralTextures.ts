@@ -4,7 +4,7 @@ import { isSoftwareRasteriser } from '../render/softwareCard.ts';
 import * as THREE from 'three';
 import type { Rgb } from './biomeTable.ts';
 import { BLOCK_ID, BLOCK_NAME, type BlockName } from './blockIds.ts';
-import { bakedTexels, type Bytes } from './blockTexels.ts';
+import { bakedTexels, type Bytes } from './texelFile.ts';
 import { BLOCK_LAYER_COUNT, FACE_VARIANTS, TEXTURE_LAYER_COUNT, TILE_TEXELS, variantLayer, type FaceVariant, type Photographed } from './materialGrammar.ts';
 import { clamp01, smoothstep } from '../utils/maths.ts';
 
