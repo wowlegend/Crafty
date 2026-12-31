@@ -1,0 +1,22 @@
+ok   title (6 s played in 15 s) {} {"steps":191,"films":1}
+ok   first fight (31 s played in 26 s) {"weapon":"Gravecleaver","dug":0} {"steps":946,"swings":15,"casts":10,"dodges":2,"roars":1,"jumps":1,"metres":167}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (80 s played in 17 s) {"level":4,"coins":61,"at":"12","left":16} {"steps":596,"metres":57}
+       126s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 8 s) {"stone":15,"bought":"goods:chest","weapon":"Gravecleaver"} {"steps":304,"metres":32}
+STOP works (27 s played in 16 s) {} {"steps":810,"metres":41}
+::warning title=The robot stopped at "works" the first time (touch)::5 blocks set and 3 of them broken again | {"at":[19.5,54.3,-1.4],"health":"265/265","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   works (24 s played in 14 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":5} {"steps":724,"jumps":1,"metres":34}
+ok   watchtower (12 s played in 5 s) {"metres":116,"seconds":4.7,"health":265} {"steps":362,"metres":162}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+  ... powers, 45 s: 5273 steps, {"at":[-4.4,52.9,7.3],"health":"143/265","alive":true,"level":4,"coins":73,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 2.4 m","zombie 12.2 m"],"panel":[]}
+ok   powers (1326 s played in 49 s) {"casts":4,"lit":4,"blows":1,"grown":1,"greats":1,"burst":1,"felled":2} {"steps":3805,"casts":4,"jumps":2,"metres":183}
+       1370s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 2.2 min, "works" at the second try
