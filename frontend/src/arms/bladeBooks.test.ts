@@ -54,6 +54,15 @@ it('a swing that meets nobody is over too, and says so once', () => {
   expect(calls).toEqual(['done false']);
 });
 
+it('a blow that slides off a guardian\'s crust has met something', () => {
+  GameMethods.damageMob = (() => null) as never;
+  const e = Object.assign(husk(-1.5), { crusted: true });
+  books.swung(heavy);
+  expect(books.hurt(e, 1, { ...heavy.blow, dir: way } as never, heavy)).toBe('immune');
+  books.over();
+  expect(calls).toEqual(['done true']);
+});
+
 it('a blow that a rune takes for its own goes through nobody besides', () => {
   GameMethods.powers = { down: () => true, body: () => null, done: () => calls.push('done') } as never;
   expect(books.swung(heavy)).toBe(true);
