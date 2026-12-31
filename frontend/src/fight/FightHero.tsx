@@ -111,11 +111,11 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
   const fx = fightEffects(), ghosts = useMemo(() => new Ghosts(hero.skeleton, hero.geometry), [hero]);
   useEffect(() => () => { ghosts.dispose(); hero.skeleton.dispose(); }, [ghosts, hero]);
   const group = useRef<THREE.Group>(null), whole = useRef<THREE.SkinnedMesh>(null), plates = useRef<THREE.Group>(null), arms = useRef<THREE.SkinnedMesh>(null);
-  const worn = useArmour(hero, useGameStore((s) => armourLook(s.equipment)), true);
+  const dressed = useGameStore((s) => armourLook(s.equipment)), worn = useArmour(hero, dressed, true);
   const own = useMemo(() => ({ arms: new OwnArms(hero.root), rod: new RodArms(hero.root, { L: hero.fistL, R: hero.fistR }), lift: -(hero.root.getObjectByName('root')?.position.y ?? 0) }), [hero]);
   const armGeometry = useMemo(() => OwnArms.only({ skeleton: hero.skeleton } as THREE.SkinnedMesh, hero.geometry), [hero]);
   const [style, setStyle] = useState(() => weaponMoves(weaponNow()).style), [long, setLong] = useState(() => longOf(weaponMoves(weaponNow())));
-  const moving = useRef<HeroLife | null>(null), wound = useRef(new WeakMap<Mob, number>()), dragonTold = useRef(0), was = useRef({ yaw: 0, pitch: 0, vx: 0, vz: 0, turn: NaN, thrown: false, faced: null as number | null, holds: NaN as unknown as string | undefined });
+  const moving = useRef<HeroLife | null>(null), wound = useRef(new WeakMap<Mob, number>()), dragonTold = useRef(0), was = useRef({ yaw: 0, pitch: 0, vx: 0, vz: 0, turn: NaN, thrown: false, faced: null as number | null, dressed: '', armed: 0, holds: NaN as unknown as string | undefined });
   const [under] = useState(() => new Underfoot());
   const [heeds] = useState(() => new Heeds());
   const [kite] = useState(() => ({ glide: 0, speed: 0, vy: 0 })), told = useRef<Told>({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: 0, ground: true });
@@ -218,6 +218,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     // On the bag's page they turn to whoever plays them, and breathe though the world stands.
     const faces = faceView.on, dt = !faces ? worldDelta(frameDelta) : faceAwake() ? real : worldDelta(frameDelta);
     const now = weaponNow(), m = weaponMoves(now);
+    if (faces && now !== w.holds) w.armed = ARMED_S;
     if (now !== w.holds) { w.holds = now; fx.wields(playerFight.me, m.trail, m.art); }
     if (m.style !== style) setStyle(m.style);
     if (longOf(m) !== long) setLong(longOf(m));
@@ -267,7 +268,13 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
 
     // The pose, on its own clock: a hold stops this body and no other.
     const own_dt = me.held > 0 && !faces ? real * me.creep : dt, tilt = me.tilt ?? 0;
-    if (faces) { w.faced ??= rec.body.yaw; say.yaw = rec.body.yaw = faceView.yaw; say.vx = say.vz = say.vy = 0; say.look = 0; } else if (w.faced !== null) { say.yaw = rec.body.yaw = w.turn = w.faced; w.faced = null; }
+    if (faces) {
+      if (w.faced === null) { w.faced = rec.body.yaw; w.dressed = dressed; w.armed = 0; }
+      // What they put on is tried: a shoulder eased under the plate, the neck under a helm; a new weapon is held as in a fight, for a moment.
+      if (dressed !== w.dressed) { const at = [...dressed].findIndex((c, i) => c !== w.dressed[i] && c !== '-'); w.dressed = dressed; if (at >= 0) rec.body.act(TRIES[at]); }
+      w.armed = Math.max(0, w.armed - dt); say.fight = w.armed > 0;
+      say.yaw = rec.body.yaw = faceView.yaw; say.vx = say.vz = say.vy = 0; say.look = 0;
+    } else if (w.faced !== null) { say.yaw = rec.body.yaw = w.turn = w.faced; w.faced = null; rec.body.act(null); }
     rec.step(own_dt, real, wnow, faces ? AT_EASE : me, say, faces ? null : playerFight.wears, faces ? null : deed, alive);
     // Through its own eyes the body hangs from the eye and pitches with it; from outside it stands on the ground.
     hero.root.position.y = own.lift;
@@ -354,6 +361,8 @@ const HANDS = /^(swim|hang|climb)$/, STRIKES = /^(light|heavy|dig)/;
 /** Whether the player is walking it somewhere, and it is not only being moved. */
 const steered = () => { const i = getInput(); return !!(i.moveF || i.moveB || i.moveL || i.moveR); };
 const inPool = () => playerFight.pool ?? 0;
+/** What they do with a new helm, plate, boots or shield, and how long with a weapon, seconds. */
+const TRIES = ['easeNeck', 'easeShoulder', 'easeLook', 'easeShoulder'], ARMED_S = 2.4;
 /** How bright the lamp beside the lens is in the dark. */
 const LAMP = 13;
 /** Nothing of a fight in it: they stand for their picture. */
