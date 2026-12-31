@@ -1,0 +1,81 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1616,
+ "land": 6341063216,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.006,
+   "real": 18.19579999999993,
+   "did": {
+    "steps": 182,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Militia Sword",
+    "dug": 0
+   },
+   "game": 36.135,
+   "real": 29.045,
+   "did": {
+    "steps": 1095,
+    "swings": 17,
+    "casts": 14,
+    "dodges": 5,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 221
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "shrine",
+    "acts": 387,
+    "buttons": 68,
+    "panels": "Settings WorldManager Achievements Powers QuestLog FieldGuide BuildingTools Inventory Credits Controls Picture",
+    "falls": 2
+   },
+   "game": 265.551,
+   "real": 157.42019999999997,
+   "did": {
+    "steps": 8047,
+    "jumps": 1,
+    "falls": 2,
+    "metres": 1607
+   },
+   "said": [
+    "84s presses anything at shrine",
+    "133s fell: {\"at\":[32.8,50.9,-102.2],\"health\":\"0/230\",\"alive\":false,\"level\":4,\"coins\":73,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":\"rift\",\"goal\":null,\"record\":{\"heard\":false,\"seen\":false,\"best\":0,\"run\":null},\"foes\":[\"skeleton 3.5 m\",\"duskhound 6 m\"],\"panel\":[]}",
+    "323s fell: {\"at\":[54.3,45.9,-83.5],\"health\":\"0/230\",\"alive\":false,\"level\":4,\"coins\":82,\"day\":false,\"night\":1,\"story\":{\"index\":0},\"missionHere\":\"rift\",\"goal\":null,\"record\":{\"heard\":false,\"seen\":false,\"best\":0,\"run\":null},\"foes\":[\"zombie 1 m\",\"zombie 1.5 m\",\"zombie 3.8 m\",\"emberhusk 4.9 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 17.481,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
