@@ -97,7 +97,7 @@ export const LORD_STRINGS = {
     'lord.falls': '“{name}”倒下了！',
     'lord.falls.again': '“{name}”终于倒下了！打败归来者，奖励翻倍。',
     'lord.won.stone': '火塘边立起了“{name}”的石碑。',
-    'lord.lost.fell': '“‘{name}’守在你身边，直到天亮，”蕾恩修女说，“它今夜还会来，而且学会了新招。”',
+    'lord.lost.fell': '“‘{name}’守在你身边，直到天亮，”雷恩修女说，“它今夜还会来，而且学会了新招。”',
     'lord.lost.fire': '“‘{name}’扑灭了我们的火，”老派克说，“它今夜还会来，而且学会了新招。”',
     'lord.lost.done': '“‘{name}’玩腻了，”老派克说，“会有别的东西来的。”',
     'lord.stands.fell': '倒在第 {n} 夜。',
