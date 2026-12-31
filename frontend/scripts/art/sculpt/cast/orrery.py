@@ -350,5 +350,17 @@ def turning(r, floor):
         up = abs(np.sin(2 * np.pi * t))
         return show(t, y=.26 * up, ry=10 * wave(t, 1), rz=7 * wave(t, 1, .25), face=(-6 * up, 0, 13 * wave(t, 1, .1)), lids=1.0, sway=16 * wave(t, 2, .2),
                     rings={'ring0': (24 + 10 * wave(t, 1), 6, 0, -360 * t, 0), 'ring1': (58, 0, 35 + 360 * t, 360 * t, 0)})
+
+    def sleep(t):
+        """The sky at rest: low over the grass, every ring come level about it, and one star still going round."""
+        b = wave(t, 1)
+        flat = {n: tuple(v) for n, v in (('ring0', (8, 0, 0, 0, 0)), ('ring1', (5, 0, 35, 0, 0)), ('frame', (0, 0, 0, 0, 0)))}
+        return show(0, y=-.42 * (UP + O[1] - .8) + .035 * b, rx=4, rz=1.5 * b, face=(17 + 1.5 * b, 0, 5), rings=flat, lids=1.0, sway=2 * b, beads=120 * t)
+
+    def graze(t):
+        """It reads the ground as others read the sky: down close, its face bent to it, the rings turning over as it goes from one thing to the next."""
+        s = keys(t, (0, 0), (.14, 1, ease), (.42, 1), (.58, -1, ease), (.86, -1), (1, 0, ease))
+        return show(t, y=-.30 * (UP + O[1] - .8) + .03 * wave(t, 2), rx=9, face=(24 + 2 * wave(t, 2), 17 * s, 7 * s), lids=max(.18, shut(t, .16, .60, wide=.018)), sway=5 * wave(t, 2, .1))
     return [bake(r, 'idle', 7.0, idle, True), bake(r, 'walk', 4.0, drift, True), bake(r, 'run', 2.0, surge, True), bake(r, 'windup', .5, windup), bake(r, 'strike', .6, strike),
-            bake(r, 'hit', .4, hit), bake(r, 'death', 1.2, death), bake(r, 'joy', 1.2, joy, True)]
+            bake(r, 'hit', .4, hit), bake(r, 'death', 1.2, death), bake(r, 'joy', 1.2, joy, True),
+            bake(r, 'sleep', 6.0, sleep, True), bake(r, 'graze', 7.0, graze, True)]

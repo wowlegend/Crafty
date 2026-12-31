@@ -26,13 +26,15 @@ const BLEND_RATE = 6;
 // How fast a fight's clip takes the body and lets it go, a second: about 60 ms in, so a blow still lands on time.
 const TAKE_RATE = 22;
 const RELEASE_RATE = 9;
+/** Down to sleep, and up from it, a second. */
+const SETTLE_RATE = 2.6;
 // The flinch after a hit, where the model's own hit clip does not say.
 const HIT_MS = 250;
 // The clips a model may carry for a fight, each played in place of the gaits while it lasts.
 const COMBAT_CLIPS = ['windup', 'strike', 'hit', 'death', 'stagger', 'stampup', 'stamp'] as const;
 // The clips a friendly body plays of its own accord: a greeting, its trade; a pet's joy and its howl; what a cat does
 // where it lies, and a hen where it feeds (pets/villageLife.ts).
-const FOLK_CLIPS = ['joy', 'howl', 'sit', 'groom', 'sleep', 'peck', 'scratch', 'preen', 'roost'] as const;
+const FOLK_CLIPS = ['joy', 'howl', 'sit', 'groom', 'sleep', 'peck', 'scratch', 'preen', 'roost', 'graze'] as const;
 type CombatClip = typeof COMBAT_CLIPS[number];
 export type FolkClip = typeof FOLK_CLIPS[number];
 type Actions<Name extends string> = Partial<Record<Name, THREE.AnimationAction>>;
@@ -234,9 +236,9 @@ export function stepCharacter(inst: CharacterInstance, dt: number, mps: number, 
     }
     // Just short of the end, so a clip at t = 1 holds its last pose rather than wrapping to its first.
     wanted.time = Math.min(1, Math.max(0, pose.t)) * wanted.getClip().duration * 0.999;
-    inst.takenWeight = pose.clip in folk ? toward(inst.takenWeight, 1, k) : toward(inst.takenWeight, 1, Math.min(1, dt * TAKE_RATE));
+    inst.takenWeight = pose.clip in folk ? toward(inst.takenWeight, 1, pose.clip === 'sleep' ? Math.min(1, dt * SETTLE_RATE) : k) : toward(inst.takenWeight, 1, Math.min(1, dt * TAKE_RATE));
   } else {
-    inst.takenWeight = toward(inst.takenWeight, 0, Math.min(1, dt * RELEASE_RATE));
+    inst.takenWeight = toward(inst.takenWeight, 0, Math.min(1, dt * (inst.taken && inst.taken === folk.sleep && !moving ? SETTLE_RATE : RELEASE_RATE)));
     if (inst.takenWeight === 0 && inst.taken) { inst.taken.setEffectiveWeight(0); inst.taken = null; }
   }
   const free = 1 - inst.takenWeight;

@@ -11,7 +11,7 @@ is one character. A person is not modelled from clay but stands on a real body: 
         npm run draw -- scripts/art/sculpt/poses.ts --size 1800x700 --out /tmp/out/husk.png                # by the game's own renderer
 
 `build-all.sh` has the sizes and triangles each model of the game is baked with. Bake one, look at it, then
-pack its pictures: `../repack-models.py`. `poses.ts` says how to ask for a portrait, the night or the light copy the game draws past 20 m.
+pack its pictures: `../repack-models.py`. Only its clips changed? `reclip.py` puts them in the model in two seconds, with no bake. `poses.ts` says how to ask for a portrait, the night or the light copy the game draws past 20 m.
 
 ## The look: no black lines, real materials, smooth bodies, bright and vivid colours
 

@@ -13,7 +13,10 @@ describe('the creatures\' own bodies', () => {
       expect(characterModelUrl({ type: id, isAlly: true }), id).toBe(CREATURE_MODEL_URLS[id]);
       expect(existsSync(`src/ui/creatures/${id}.webp`), `${id} has no portrait: scripts/art/portraits/make.py`).toBe(true);
       const { animations, skins, nodes, scenes } = doc(id);
-      expect(animations.map((a) => a.name).sort(), id).toEqual(['death', 'hit', 'idle', 'joy', 'run', 'strike', 'walk', 'windup']);
+      const names = animations.map((a) => a.name), pack = `src/motion/packs/creature-${id}.bin`;
+      expect(names, id).toEqual(expect.arrayContaining(['death', 'hit', 'idle', 'joy', 'run', 'strike', 'walk', 'windup']));
+      // What it does while it is left alone (game/wildLife.ts) is in its recorded moves where it has those (recorded.test.js).
+      if (!existsSync(pack)) expect(names, `${id} never sleeps`).toEqual(expect.arrayContaining(['sleep', 'graze']));
       expect(skins[0].joints.length, `${id}: joints`).toBeLessThanOrEqual(41);
       expect(nodes.some((n) => n.name === 'head'), `${id} cannot look at you`).toBe(true);
       expect(scenes[0].extras.runMps, id).toBeGreaterThan(scenes[0].extras.walkMps);

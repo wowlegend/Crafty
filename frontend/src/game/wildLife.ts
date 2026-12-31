@@ -1,0 +1,57 @@
+// wildLife.ts: what a beast does with itself while nobody is after it: it grazes, lies down for a while by day, and sleeps most of the night. By its id and
+// the leader's clock, so the mind that would walk it off (game/mobBrain.ts) and every friend's picture of it (render/CharacterBody.tsx) agree unasked.
+// Whoever comes near wakes it. One bound to a player lies down beside them where they stand a while.
+import type { EntityId } from '../ecs/entity.ts';
+import { isCreatureType } from './creatureIds.ts';
+
+export type Pastime = 'sleep' | 'graze';
+
+/** It lies, or does not, for so long, seconds; and how likely each is by day and by night. */
+const REST_S = 52, BY_DAY = 0.2, BY_NIGHT = 0.86;
+/** The same for its head in the grass, of the time it stands. */
+const GRAZE_S = 13, GRAZES = 0.6;
+/** Nearer than this and it is up, metres; it lies down again when they are further than that. */
+export const WAKES_M = 6.5;
+const SETTLES_M = 9.5;
+/** Getting up, seconds: its feet are no use to it until then. */
+export const RISES_S = 2;
+/** An ally lies down where its player has stood so long, seconds; and one that has just fought is on its feet so long. */
+const ALLY_S = 14, SORE_S = 12;
+
+const draw = (id: EntityId, k: number, salt: number): number => {
+  let h = salt * 0x9e3779b1;
+  for (const c of String(id)) h = Math.imul(h ^ c.charCodeAt(0), 0x01000193);
+  h = Math.imul(h ^ k, 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 15), 0xc2b2ae35);
+  return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
+};
+/** Which of its stretches of `long` seconds it is in at `t`: every beast's begin at another moment. */
+const stretch = (id: EntityId, t: number, long: number) => Math.floor(t / long + draw(id, 0, 1));
+
+/** Beasts, and no people. */
+export const liesDown = (type: string | undefined): boolean => type === 'cow' || type === 'pig' || isCreatureType(type);
+
+/** Whether it would lie at `t`, seconds on the leader's clock. */
+export const restsAt = (id: EntityId, t: number, night: boolean): boolean => draw(id, stretch(id, t, REST_S), 2) < (night ? BY_NIGHT : BY_DAY);
+
+/** What one body remembers of it: seconds it has stood, and whether somebody is about. */
+export interface Calm { stood: number; about: boolean }
+export const makeCalm = (): Calm => ({ stood: 0, about: false });
+
+export interface Around {
+  id: EntityId; t: number; dt: number; night: boolean;
+  /** Metres to the nearest player; how fast it goes, metres a second; seconds since it was hurt, struck, or was made much of. */
+  near: number; mps: number; sore: number;
+  /** It is somebody's: an ally, or the pup. */
+  follows: boolean;
+}
+/** One frame: what it does now, or null while it only stands, or has somebody or something to mind. */
+export function stepCalm(me: Calm, a: Around): Pastime | null {
+  me.stood = a.mps < 0.15 ? me.stood + a.dt : 0;
+  me.about = a.near < (me.about ? SETTLES_M : WAKES_M);
+  if (a.sore < SORE_S || me.stood < 0.6) return null;
+  if (a.follows) return me.stood > ALLY_S ? 'sleep' : null;
+  if (me.about) return null;
+  if (restsAt(a.id, a.t, a.night)) return 'sleep';
+  return draw(a.id, stretch(a.id, a.t, GRAZE_S), 3) < GRAZES ? 'graze' : null;
+}

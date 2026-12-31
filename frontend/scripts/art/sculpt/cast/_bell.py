@@ -422,5 +422,29 @@ def moves(r, g, sh):
         p.R[r.i('body')] = p.R[r.i('body')] @ rot(0, 28 * wave(t, 1, .25), 0)
         p.rot('clap', 0, 0, -34 * wave(t, 2, .1)).move('cloud', 0, .022 * k * wave(t, 2, .3), 0).sym('puff', 0, 0, 8 * wave(t, 2, .35))
         return lids(trail(p, 0, 17, t), 0, 1)
+
+    # How far it can come down before what hangs from it lies on the ground.
+    SINK = max(.04 * k, big + min(r.at(n[:-1] + '2')[1] for n in threads + arms) - .10 * k)
+
+    def sleep(t):
+        """Hung low, its ends on the ground, the lip slack; it lets itself down, and one slow pull lifts it again."""
+        q = beat(t)
+        p = base(y=-SINK + .035 * k * np.sin(2 * np.pi * (t - .20)))
+        pulse(p, .55 * q - .30).rot('body', 7 + 1.5 * wave(t, 1, .1), 0, 6).rot('head', 9 + 1.5 * wave(t, 1, .3), 0, 6).rot('clap', -5, 0, -5 + 2 * wave(t, 1, .3))
+        p.move('cloud', 0, (-.012 + .010 * wave(t, 1, .2)) * k, .010 * k).sym('puff', 0, 0, -5 + 2 * wave(t, 1, .3))
+        return lids(trail(p, 4, 3, t), 1)
+
+    def graze(t):
+        """It fishes: over the grass by its own arms' length, looking down between them, and draws them up one after another."""
+        q = beat(t, 2)
+        p = base(y=-.45 * SINK + .02 * k * wave(t, 2, -.1))
+        pulse(p, .45 * q - .15).rot('body', 13 + 2 * wave(t, 1), 0, 4 * wave(t, 1, .2)).rot('head', 13 + 2 * wave(t, 2), 12 * wave(t, 1, .1), 0).rot('clap', -9 + 3 * wave(t, 2))
+        trail(p, -10, 6, t)
+        for m, n in enumerate(threads + arms):
+            up = max(0, wave(t, 1, .31 * m)) ** 2
+            for j in range(3):
+                p.rot(n[:-1] + str(j), -(6, 26, 40)[j] * up)
+        return lids(p, .22)
     return [bake(r, 'idle', 3.6, idle, True), bake(r, 'walk', 1.2, walk, True), bake(r, 'run', .66, run, True), bake(r, 'windup', .5, windup),
-            bake(r, 'strike', .6, strike), bake(r, 'hit', .4, hit), bake(r, 'death', 1.0, death), bake(r, 'joy', 1.2, joy, True)]
+            bake(r, 'strike', .6, strike), bake(r, 'hit', .4, hit), bake(r, 'death', 1.0, death), bake(r, 'joy', 1.2, joy, True),
+            bake(r, 'sleep', 5.2, sleep, True), bake(r, 'graze', 5.6, graze, True)]

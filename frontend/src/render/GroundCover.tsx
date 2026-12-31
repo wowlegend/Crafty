@@ -73,7 +73,7 @@ function Grass({ map }: { map: CoverMap }) {
     // The body itself: the store's position is rounded to whole metres, and the grass would part in jumps.
     const player = playerRigidBodyRef?.current?.translation() ?? playerPosition;
     const bodies = collectBendSources(player, mobsQuery);
-    for (let i = 0; i < bodies.length; i++) slots[i].set(bodies[i][0], bodies[i][1], bodies[i][2], 1);
+    for (let i = 0; i < bodies.length; i++) slots[i].set(...bodies[i]);
     // The player's wake: the grass behind is still rising.
     const lag = 1 - Math.exp(-realDelta(frameDelta) * 3.2);
     for (let i = 0; i < WAKE; i++) {
