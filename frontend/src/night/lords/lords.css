@@ -36,4 +36,4 @@
 @keyframes lord-in { from { opacity: 0; } }
 [data-calm] .title-tonight { animation: none; }
 @media (max-aspect-ratio: 1/1) { .title-tonight { margin-inline: auto; } }
-@media (max-height: 460px) and (min-aspect-ratio: 1/1) { .title-tonight { margin: -2px 0 3px; font-size: 15px; } .title-tonight .lord-leaves { display: none; } }
+@media (max-height: 640px) and (min-aspect-ratio: 1/1) { .title-tonight { margin: -2px 0 3px; font-size: 15px; } .title-tonight .lord-leaves { display: none; } }

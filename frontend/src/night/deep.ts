@@ -12,11 +12,11 @@ import { show } from '../powers/stage.ts';
 
 /** Whoever chooses stands by the fire: this near, metres, for one whose word came by a slow line. */
 const BY_FIRE_M = 14;
-let openedOn = -1;
+let openedOn = -1, far = false;
 /** The morning's word on it, after a night that opened a deeper step or was the deepest there is; null when there is nothing new. */
-export function morningWord(s: Pick<GameState, 'dark' | 'nightCount'>): 'dark.first' | 'dark.next' | 'dark.last' | null {
+export function morningWord(s: Pick<GameState, 'dark' | 'nightCount'>): 'dark.first' | 'dark.next' | 'dark.next.far' | 'dark.last' | null {
   if (openedOn !== s.nightCount) return null;
-  return s.dark.step >= STEPS ? 'dark.last' : s.dark.step === 0 ? 'dark.first' : 'dark.next';
+  return s.dark.step >= STEPS ? 'dark.last' : s.dark.step === 0 ? 'dark.first' : far ? 'dark.next.far' : 'dark.next';
 }
 
 /** Whether `now` is `was` after a night was held on a step for the first time: anything else that writes it is a load or a pick. */
@@ -31,7 +31,7 @@ export function watchDeep(store: Pick<StoreApi<GameState>, 'getState' | 'setStat
   return store.subscribe((s, was) => {
     if (s.dark === was.dark || !opens(was, s)) return;
     const { step } = s.dark;
-    if (s.dark.open > was.dark.open || step >= STEPS) openedOn = s.nightCount;
+    if (s.dark.open > was.dark.open || step >= STEPS) { openedOn = s.nightCount; far = s.dark.open > Math.max(was.dark.open, step + 1); }
     if (step < 1) return; // the first night held opens the page and no more
     const prize = prizeOf(step), at = fellAt();
     // After the lord's own fall has been seen.

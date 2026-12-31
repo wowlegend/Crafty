@@ -148,7 +148,7 @@ describe('an island', () => {
     setState({ addNotification: said, missions: { lanterns: { heard: true, seen: true, best: 5, day: 20818, lit: 5, run: null } } as never, roadPaid: { day: 20817, lit: 5, best: 9, most: 5 } });
     goUp(); put(LAST, 0); road.changed(); live(22); clears();
     GameMethods.dropCrate = vi.fn(); GameMethods.takeRelic = vi.fn();
-    road.ask('lit', LAST); live(5); const [o] = road.offers(); setPlayerPoint({ x: o!.x, y: o!.y + 1.6, z: o!.z }); live(4); const w = road.ways()[0]!; setPlayerPoint({ x: w.x, y: w.y + 1.6, z: w.z }); road.use(); live(25);
+    road.ask('lit', LAST); live(5); const [o] = road.offers(); setPlayerPoint({ x: o!.x, y: o!.y + 1.6, z: o!.z + 0.9 }); live(4); const w = road.ways()[0]!; setPlayerPoint({ x: w.x, y: w.y + 1.6, z: w.z }); road.use(); live(25);
     expect(getState().missionCard?.id).toBe('mission.lanterns.card.whole');
     expect(getState().missionCard?.vars?.best).not.toBe('0:09');
     said.mockClear(); goUp(); const at = me();
@@ -170,13 +170,13 @@ describe('an island', () => {
     expect(livePaid({ day: 20818, lit: 5, far: 8 })?.most, 'a save from before').toBe(8);
   });
 
-  it('whose stones sing helps one who cannot: after three wrong answers the next one glows', () => {
+  it('whose stones sing helps one who cannot: after two wrong answers the next one glows', () => {
     const [at, side] = where('song');
     goUp(); put(at, side); live(8); clears();
     const isle = isleOf(run()), first = songOf(isle, 0)[0]!, sing = () => { for (let i = 0; i < 400 && road.view()?.told?.line !== 'lanterns.song.answer'; i++) live(0.05); };
     const strike = (i: number) => { const p = singerAt(i, SONG.stones); setPlayerPoint(spot(p.x, p.z + 1)); road.use(); };
     const glows = () => road.trial()!.singers!().filter((s) => s.lit > 0.2).map((s) => s.i);
-    for (let k = 0; k < 3; k++) { sing(); live(1); expect(glows()).toEqual([]); strike((first + 1) % SONG.stones); }
+    for (let k = 0; k < 2; k++) { sing(); live(1); expect(glows()).toEqual([]); strike((first + 1) % SONG.stones); }
     sing(); live(1);
     expect(glows()).toEqual([first]);
     expect(road.stones()).toHaveLength(SONG.stones);
@@ -219,7 +219,7 @@ describe('friends on the road', () => {
     const f = spot(3, 0); friend(f); asked('missions.lanterns.here', { id: run().id }, { ...f, id: 2 } as never);
     road.ask('lit', 0); live(3);
     expect(road.offers().length).toBeGreaterThan(0);
-    while (road.offers().length) { const [o] = road.offers(); setPlayerPoint({ x: o!.x, y: o!.y + 1.6, z: o!.z }); live(1); }
+    while (road.offers().length) { const [o] = road.offers(); setPlayerPoint({ x: o!.x, y: o!.y + 1.6, z: o!.z + 0.9 }); live(1); } // the camera looks along -z: it is the one before them
     expect(run().phase).toBe('gift');
     live(32);
     expect(run().phase).toBe('ways');

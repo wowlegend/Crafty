@@ -153,7 +153,7 @@ export function LordBar() {
 
 /** On the title, under the world it goes on with: who comes there tonight and what it leaves. A page that is opened to see what is new should say it. */
 export function AtTitle() {
-  const t = useT(), lord = useGameStore((s) => comingIn(s));
+  const t = useT(), s = useGameStore(), lord = comingIn(s); // made anew each time it is asked, so it can't be what is watched
   return lord && <div className="title-tonight" data-testid="title-tonight"><b>{t('lord.tonight.title', { who: calledOf(t, lord) })}</b><Leaves t={t} lord={lord} /></div>;
 }
 

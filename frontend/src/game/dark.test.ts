@@ -40,6 +40,15 @@ describe('how deep the dark goes', () => {
     expect(heldNow({ step: 2, open: 7, held: [6] }), 'one it went past is still to be held').toEqual({ step: 2, open: 7, held: [6, 2] });
   });
 
+  it('a night that hardly touched the fire opens three, and none of those passed over is lost', () => {
+    const d = heldNow({ step: 4, open: 4, held: [3] }, 0.95);
+    expect(d).toEqual({ step: 4, open: 7, held: [3, 4] });
+    expect(heldNow({ step: 4, open: 4, held: [3] }, 0.5).open).toBe(5);
+    expect(heldNow({ step: 0, open: 0, held: [] }, 1).open, 'the first of all opens the page').toBe(1);
+    expect(heldNow({ step: 19, open: 19, held: [] }, 1).open).toBe(STEPS);
+    expect(heldNow(picked(d, 6)!).held).toEqual([3, 4, 6]);
+  });
+
   it('a save comes back as it was, and nonsense as what is left of it', () => {
     const d = { step: 7, open: 9, held: [6, 7, 8] };
     expect(liveDark(d, 2)).toEqual(d);

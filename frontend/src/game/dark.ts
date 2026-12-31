@@ -1,6 +1,6 @@
 // dark.ts: how deep the dark goes, which the player picks by day at the Hearth (ui/DarkPage.tsx). Nothing out there grows with whoever fights it past
 // their first days (night/might.ts MET), so a better sword is felt; what a night asks stands still on a step. Twenty of them, each one plain rule more on top
-// of all those before it. A night held on a step, its lord beaten with the fire still burning, opens the next one; a step can be taken back on any day.
+// of all those before it. A night held on a step, its lord beaten with the fire still burning, opens the next one, and one that hardly touched the fire the next three; a step can be taken back on any day.
 //
 // The world has one: its leader writes it, its friends are told, and a save keeps it.
 
@@ -75,8 +75,10 @@ export const heldTo = (dark: Dark) => Math.max(-1, ...dark.held);
 export const marksOf = (dark: Dark) => Math.max(0, Math.floor(heldTo(dark) / MARK_EVERY));
 /** What holding a step for the first time brings: a weapon at every mark, a better one at the deeper two, and a crate at the rest. */
 export const prizeOf = (step: number): 'crate' | 'legendary' | 'mythic' => (step % MARK_EVERY ? 'crate' : step > STEPS / 2 ? 'mythic' : 'legendary');
-/** A night was held on the step it is on. */
-export const heldNow = (dark: Dark): Dark => (dark.held.includes(dark.step) ? dark : { step: dark.step, open: Math.min(STEPS, Math.max(dark.open, dark.step + 1)), held: [...dark.held, dark.step] });
+/** A night that hardly touched the fire, so much of it still standing at its end, opens so many steps: whoever has grown past the first ones was made to hold each of them. */
+export const EASILY = Object.freeze({ flame: 0.85, opens: 3 });
+/** A night was held on the step it is on, `flame` of its fire left. */
+export const heldNow = (dark: Dark, flame = 0): Dark => (dark.held.includes(dark.step) ? dark : { step: dark.step, open: Math.min(STEPS, Math.max(dark.open, dark.step + (dark.step > 0 && flame >= EASILY.flame ? EASILY.opens : 1))), held: [...dark.held, dark.step] });
 /** `step` picked, or null where it may not be. */
 export const picked = (dark: Dark, step: unknown): Dark | null => (isStep(step) && step <= dark.open ? { ...dark, step } : null);
 
