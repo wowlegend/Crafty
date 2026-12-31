@@ -136,6 +136,12 @@ export function LandMapPage({ onClose }: { onClose: () => void }) {
       c.drawImage(land, 0, 0);
       c.drawImage(veil.rim, vx, vz, side, side);
       box.style.setProperty('--x', `${-x / m + w / 2}px`); box.style.setProperty('--z', `${-z / m + h / 2}px`); box.style.setProperty('--k', `${1 / m}`);
+      // Home is held at the edge of the page (map.css), and points to where it is.
+      const home = box.querySelector<HTMLElement>("[data-kind='home']"), at = home?.getBoundingClientRect(), page = box.getBoundingClientRect();
+      if (!home || !at) return;
+      const dx = w / 2 - x / m - (at.left + at.width / 2 - page.left), dz = h / 2 - z / m - (at.top + at.height / 2 - page.top);
+      home.toggleAttribute('data-off', Math.hypot(dx, dz) > 4);
+      home.style.setProperty('--turn', `${Math.atan2(dx, -dz)}rad`);
     });
   }, [veil]);
   const land_ = useRef<{ c?: HTMLCanvasElement; dark?: HTMLCanvasElement }>({}).current;
@@ -152,6 +158,14 @@ export function LandMapPage({ onClose }: { onClose: () => void }) {
   }, [draw]);
   useEffect(() => { atTheEar('uiOpen', 0.8); }, []);
 
+  /** `at` is brought to the middle, where it lies off the page or is only held at its edge; whether it was. */
+  const bring = useCallback((at: Flat, held = false) => {
+    const box = board.current, v = view.current;
+    if (!box || (!held && Math.abs(at.x - v.x) < (box.clientWidth / 2) * v.m && Math.abs(at.z - v.z) < (box.clientHeight / 2) * v.m)) return false;
+    v.x = at.x; v.z = at.z;
+    draw();
+    return true;
+  }, [draw]);
   /** `by` times as near, about the point (px, py) of the page. */
   const zoom = useCallback((by: number, px?: number, py?: number) => {
     const box = board.current, v = view.current;
@@ -218,7 +232,7 @@ export function LandMapPage({ onClose }: { onClose: () => void }) {
         <canvas ref={canvas} aria-hidden />
         {all.map((p) => (
           <button key={p.id} type="button" className="land-place" data-kind={p.id === 'mark' ? 'mark' : p.kind} data-hidden={p.hidden || undefined} data-testid={`land-${p.id}`} aria-label={`${t(p.name)}, ${far(p)}`} aria-pressed={p.id === picked}
-            style={spot(p)} onClick={() => setPicked(p.id === picked ? null : p.id)}><Icon name={p.id === 'mark' ? 'star' : p.hidden && p.kind === 'dark' ? 'sparkles' : ICON[p.kind]} size={24} /></button>
+            style={spot(p)} onFocus={(e) => { if (p.kind !== 'home' && e.target.matches(':focus-visible')) bring(p); }} onClick={(e) => setPicked(!bring(p, e.currentTarget.hasAttribute('data-off')) && p.id === picked ? null : p.id)}><Icon name={p.id === 'mark' ? 'star' : p.hidden && p.kind === 'dark' ? 'sparkles' : ICON[p.kind]} size={24} /></button>
         ))}
         {mates().map((f) => <span key={f.id} className="land-mate" style={{ ...spot(f), '--who': colourHex(f.colour) } as CSSProperties}><i className="gem" />{shortText(f, locale)}</span>)}
         {pad && !up && <i className="land-aim" aria-hidden />}
