@@ -6,6 +6,7 @@ import { abs, asin, clamp, cross, dot, exp, float, Fn, If, max, mix, normalize, 
 import type { Float, Vec3 } from '../types/nodes.ts';
 import { toward } from '../world/crown.ts';
 import { seeded } from '../utils/maths.ts';
+import { standIn } from './standIn.ts';
 
 /** Half its width in the sky, radians. */
 export const NEAR_R = 0.34;
@@ -17,7 +18,7 @@ export const nearMoon = {
   /** Where the sun is, as it stands to the face one sees: to its right, over it, and before it. */
   sun: uniform(new THREE.Vector3(0.5, 0.3, 0.8)),
 };
-const blank = new THREE.DataTexture(new Uint8Array([128, 128, 160, 255]), 1, 1); blank.needsUpdate = true;
+const blank = standIn([128, 128, 160, 255]);
 const face = texture(blank);
 
 const SIZE = 1024;
