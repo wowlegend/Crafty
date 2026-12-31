@@ -1,0 +1,577 @@
+diff --git a/frontend/src/render/Atmosphere.tsx b/frontend/src/render/Atmosphere.tsx
+index a5ae7b1198..31834f109c 100644
+--- a/frontend/src/render/Atmosphere.tsx
++++ b/frontend/src/render/Atmosphere.tsx
+@@ -30,7 +30,7 @@ import { cascadesDue, createCascadeSchedule, createShadowSchedule, shadowDue, sh
+ import { shade, wayGone } from './shadowCasters.ts';
+ import { CASCADE_COUNT, cascadeTexelsPerMetre, disposeCascades } from './sunCascades.ts';
+ import { noSky } from './country.ts';
+-import { makeSunCascades, sunMaps } from './sunCascadesNode.ts';
++import { makeSunCascades } from './sunCascadesNode.ts';
+ import { islebackShadeNode } from './islebackShade.ts';
+ import { aimShadow, makeShadowAim } from './shadowAim.ts';
+ import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.ts';
+@@ -91,13 +91,12 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
+   const shadowSched = useMemo(createShadowSchedule, []);
+   useLayoutEffect(() => {
+     const sun = sunRef.current;
+-    if (!sun) return undefined;
+-    if (!tierSplits) { const one = [sun]; sunMaps.one = one; return () => { if (sunMaps.one === one) sunMaps.one = null; }; }
++    if (!tierSplits || !sun) return undefined;
+     const node = makeSunCascades(sun, tierSplits, shadowStand);
+     sun.shadow.shadowNode = node;
+     const views = Array.from({ length: CASCADE_COUNT }, () => new THREE.Matrix4());
+     cascadesRef.current = { node, views, schedules: [shadowSched, ...createCascadeSchedule(CASCADE_COUNT - 1)], due: [] };
+-    return () => { cascadesRef.current = null; sun.shadow.shadowNode = null; if (sunMaps.node === node) sunMaps.node = null; disposeCascades(node); };
++    return () => { cascadesRef.current = null; sun.shadow.shadowNode = null; disposeCascades(node); };
+   }, [cascaded]); // built with its sun
+   // What moves asks for the map again once it has gone a third of a texel (render/shadowCasters.ts); each cascade reaches as far to the sides as the view is wide there.
+   const maps = useMemo(() => (tierSplits
+diff --git a/frontend/src/render/airLight.test.ts b/frontend/src/render/airLight.test.ts
+deleted file mode 100644
+index 6b9d332159..0000000000
+--- a/frontend/src/render/airLight.test.ts
++++ /dev/null
+@@ -1,24 +0,0 @@
+-import { describe, expect, it } from 'vitest';
+-import { airThick, roofed } from './airLight.ts';
+-
+-const noon = { keyDir: [0.2, 0.9, 0.1] as [number, number, number], storm: 0, daylight: 1 }, dawn = { ...noon, keyDir: [-0.9, 0.08, 0.4] as [number, number, number] };
+-
+-describe('the light on the air', () => {
+-  it('costs nothing in a meadow at noon, in a storm or under the ground', () => {
+-    expect(airThick(noon, 2, 0)).toBe(0);
+-    expect(airThick({ ...dawn, storm: 1 }, 30, 0)).toBe(0);
+-    expect(airThick(dawn, 30, 1)).toBe(0);
+-  });
+-  it('shows in a wood at any hour, and in the open while the light is low', () => {
+-    expect(airThick(noon, 20, 0)).toBeGreaterThan(0.2);
+-    expect(airThick(dawn, 0, 0), 'no tree cuts it into beams').toBe(0);
+-    expect(airThick(dawn, 4, 0)).toBeGreaterThan(0.05);
+-    expect(airThick(dawn, 4, 0)).toBeLessThan(airThick(dawn, 20, 0));
+-  });
+-  it('falls in shafts only through a thick roof, from a light high enough to come through it', () => {
+-    expect(roofed(noon, 30, 0)).toBeGreaterThan(0.9);
+-    expect(roofed(noon, 6, 0)).toBe(0);
+-    expect(roofed(dawn, 30, 0)).toBe(0);
+-    expect(roofed({ ...noon, storm: 1 }, 30, 0)).toBe(0);
+-  });
+-});
+diff --git a/frontend/src/render/airLight.ts b/frontend/src/render/airLight.ts
+deleted file mode 100644
+index 0126f8161a..0000000000
+--- a/frontend/src/render/airLight.ts
++++ /dev/null
+@@ -1,221 +0,0 @@
+-// airLight.ts: the sun and the moon on the air itself. Where leaves, roofs and rocks stand in the light's way, the air behind them stays dark
+-// and the light comes through the gaps in shafts. Each point of a small picture walks from the eye to what it sees, asks the sun's own shadow maps at every
+-// step whether light is there, and adds up what the air throws back. The steps begin at a place of their own for each point and each
+-// frame, and the filter over time (nodePostFx.tsx) makes a smooth beam of them.
+-//
+-// A phone has it too (`still`), from the one shadow map it has and laid over the finished picture: its steps begin at one of four places, the same in every frame,
+-// and the picture is read with a filter that takes two by two of them together, so nothing swims and no pass is added but the walk itself.
+-import { DepthTexture, GreaterEqualCompare, HalfFloatType, LessEqualCompare, LinearFilter, LinearMipmapNearestFilter, MathUtils, Matrix4, RGBAFormat, Vector2, Vector3, type PerspectiveCamera } from 'three';
+-import { Node, NodeMaterial, NodeUpdateType, QuadMesh, RenderTarget, RendererUtils, type NodeBuilder, type NodeFrame, type TextureNode, type UniformNode } from 'three/webgpu';
+-import { Break, Fn, If, Loop, context, dot, exp, float, fract, getViewPosition, interleavedGradientNoise, ivec2, length, max, min, mix, passTexture, pow, projectionDepth, screenCoordinate, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4, vertexStage } from 'three/tsl';
+-import { CASCADE_COUNT } from './sunCascades.ts';
+-import { sunMaps } from './sunCascadesNode.ts';
+-import type { SkyFrame } from './mood.ts';
+-
+-// three's TSL types do not follow a chain of swizzles.
+-type N = any;
+-
+-const quad = new QuadMesh(new NodeMaterial()), size = new Vector2();
+-/** Steps along each way, how far it goes, metres, how much closer the first of them lie, and how much of the light each metre of air takes away again. */
+-const STEPS = 12, REACH = 64, NEARER = 1.5, THINS = 0.016;
+-/** How much brighter the air is toward the light than away from it, and how narrow that glow is. */
+-const TOWARD = 1.6, NARROW = 5;
+-/** What a shadow on the air leaves of what is behind it, at the least, and the most of it that lit air covers: air takes away as much as it adds, so a sunny land seen through
+- *  it pales a little and never burns out. */
+-const DARKEST = 0.72, COVERS = 0.5, DENSE = 1.5;
+-/** Past its reach a view has the land's own haze (countryAir.ts), so there it thins to this share, by so many metres. */
+-const FAR_SHARE = 0.4, FAR_M = 260;
+-/** A wood's roof has holes that no shadow map is fine enough for. They lie in the plane of its leaves, one at most in each square of `HOLES` metres, and each lets a round shaft through:
+- *  how wide the narrowest and the widest, how many of the squares have one, how many squares a look goes through, how bright a metre of a shaft is, and how much brighter it makes
+- *  what it falls on. */
+-const HOLES = 2.6, NARROWEST = 0.2, WIDEST = 0.75, HOLED = 0.5, SQUARES = 14, SHAFT = 0.065, SPOT = 2.6;
+-/** A shaft is warmer and brighter than the lit air of an open place, and covers so much of what is behind it at the most. */
+-const GOLD = [3.5, 3.1, 2.15] as const, SHAFT_COVERS = 0.4;
+-/** The leaves' plane, metres over the ground the eye stands on, and how far that ground may rise or fall before the holes are cut anew in another plane. */
+-const LEAVES = 13, HOLD = 7;
+-/** How much of it lies over the open sky, which has its own light on the air already. */
+-const SKY = 0.2;
+-
+-export class AirLightNode extends Node {
+-  /** The share of the canvas's size it is worked out at. */
+-  resolutionScale = 0.42;
+-  /** How thick the air is, 0 to 1. */
+-  readonly shows = uniform(0).setName('airLightOn');
+-  private _on: UniformNode<'float', number>;
+-  private _camera: PerspectiveCamera;
+-  private _depth: N;
+-  private _inverse: N;
+-  private _world: N;
+-  private _near: UniformNode<'float', number>;
+-  private _far: UniformNode<'float', number>;
+-  private _to = uniform(new Vector3(0, 1, 0));
+-  private _turn = uniform(0);
+-  /** The height of the leaves' plane, and how much of the shafts through it shows. */
+-  private _leaves = uniform(0);
+-  private _shafts = uniform(0).setName('airShafts');
+-  private _time = uniform(0);
+-  private _maps: { map: N; at: N; size: N }[] = [];
+-  private _target = new RenderTarget(1, 1, { depthBuffer: false });
+-  private _walk = new NodeMaterial();
+-  private _seen: N;
+-  private _state: unknown;
+-  private readonly _still: boolean;
+-  private readonly _one: N = uniform(new Vector2());
+-
+-  constructor(depth: TextureNode, camera: PerspectiveCamera, on: UniformNode<'float', number>, still = false) {
+-    super('vec4');
+-    this._depth = depth; this._camera = camera; this._on = on; this._still = still;
+-    this.updateBeforeType = NodeUpdateType.FRAME;
+-    this._inverse = uniform(camera.projectionMatrixInverse);
+-    this._world = uniform(camera.matrixWorld);
+-    this._near = uniform(camera.near); this._far = uniform(camera.far);
+-    const t = this._target.texture;
+-    t.name = 'Air light'; t.type = HalfFloatType; t.format = RGBAFormat; t.magFilter = LinearFilter; t.minFilter = still ? LinearFilter : LinearMipmapNearestFilter; t.generateMipmaps = !still; // the last copy is the whole picture in one point
+-    this._walk.name = 'Air light';
+-    this._seen = passTexture(this as N, t);
+-  }
+-
+-  /** The frame with the light on its air. The eye is used to the air it stands in, so where most of the view is lit only what is lighter or darker than most shows: a shadow
+-   *  through a bright morning, with a clear sky behind it. In a dark wood nearly all of a beam shows. */
+-  on(seen: N, light: N): N {
+-    const from = (at: N): N => this._seen.sample(at).level(0), laid = (here: N, all: N): N => {
+-      const open: N = all.r.div(max(all.g, 0.001)).toConst();
+-      // Shafts are for a wood that is dark all round: among trees that stand apart they would be streaks painted on a bright day.
+-      const roof: N = smoothstep(0.5, 0.22, open).toConst();
+-      const over: N = here.r.sub(here.g.mul(open).mul(open)).mul(this.shows).toConst(), covers: N = min(exp(max(over, 0).mul(-DENSE)).oneMinus(), COVERS).toConst();
+-      const air: N = mix(seen.mul(max(over.mul(DENSE).add(1), DARKEST).min(1)).mul(vec3(1.08, 1, 0.8).mul(here.b.mul(SPOT).mul(roof)).add(1)), light, covers);
+-      return mix(air, light.mul(vec3(...GOLD)), min(exp(here.a.mul(roof).negate()).oneMinus(), SHAFT_COVERS));
+-    };
+-    if (!this._still) return laid(this._seen.toConst(), this._seen.sample(vec2(0.5)).level(12).toConst());
+-    // The whole picture in one point is two dozen places in it, looked at once a corner of the screen and not once a point.
+-    const whole: N = vertexStage(Array.from({ length: 24 }, (_, i) => from(vec2((i % 6 + 0.5) / 6, (Math.floor(i / 6) + 0.5) / 4))).reduce((sum, one) => sum.add(one)).div(24) as N);
+-    return Fn(() => {
+-      const out: N = vec3(seen).toVar();
+-      If(this.shows.greaterThan(0), () => {
+-        const at: N = uv(), d: N = this._one, e: N = d.mul(vec2(1, -1)).toConst();
+-        out.assign(laid(from(at.add(d)).add(from(at.sub(d))).add(from(at.add(e))).add(from(at.sub(e))).div(4).toConst(), whole));
+-      });
+-      return out;
+-    })();
+-  }
+-
+-  /** `to` is the way to the light, `shafts` 0 to 1 how much of a wood's roof is over the eye. R3F's default camera can change after the chain is made. */
+-  follow(camera: PerspectiveCamera, to: readonly number[], shafts = 0, seconds = 1) {
+-    this._to.value.fromArray(to as number[]);
+-    this._time.value = (this._time.value + seconds) % 1000;
+-    // The shafts of one plane go before those of the next come, or they would all jump.
+-    const plane = camera.matrixWorld.elements[13]! + LEAVES, off = Math.abs(plane - this._leaves.value) > HOLD, shown = this._shafts.value;
+-    if (off && shown < 0.02) this._leaves.value = plane;
+-    this._shafts.value = MathUtils.damp(shown, off ? 0 : shafts, 3, seconds);
+-    if (this._camera === camera) return;
+-    this._camera = camera;
+-    this._inverse.value = camera.projectionMatrixInverse; this._world.value = camera.matrixWorld;
+-  }
+-
+-  override updateBefore(frame: NodeFrame): undefined {
+-    const lights = this._still ? sunMaps.one : sunMaps.node?.lights;
+-    this.shows.value = 0;
+-    if (this._on.value <= 0 || !lights || !this._maps.length || lights.length < this._maps.length || !lights.every((l) => l.shadow?.map?.depthTexture)) return;
+-    this.shows.value = this._on.value;
+-    this._maps.forEach((m, i) => { const { shadow } = lights[i]!; m.map.value = shadow!.map!.depthTexture; m.at.value.copy(shadow!.matrix); m.size.value = shadow!.map!.width; });
+-    const renderer = frame.renderer!;
+-    this._state = RendererUtils.resetRendererState(renderer, this._state as never);
+-    renderer.getDrawingBufferSize(size);
+-    this._target.setSize(Math.max(1, Math.round(size.width * this.resolutionScale)), Math.max(1, Math.round(size.height * this.resolutionScale)));
+-    this._one.value.set(0.5 / this._target.width, 0.5 / this._target.height);
+-    this._near.value = this._camera.near; this._far.value = this._camera.far;
+-    this._turn.value = (frame.frameId % 16) * 5.588238;
+-    quad.material = this._walk; quad.name = this._walk.name;
+-    renderer.setRenderTarget(this._target);
+-    quad.render(renderer);
+-    RendererUtils.restoreRendererState(renderer, this._state as never);
+-  }
+-
+-  override setup(builder: NodeBuilder) {
+-    const at: N = uv(), reversed = (builder.renderer as N).reversedDepthBuffer === true;
+-    this._maps = Array.from({ length: this._still ? 1 : CASCADE_COUNT }, () => {
+-      const none = new DepthTexture(1, 1);
+-      none.compareFunction = reversed ? GreaterEqualCompare : LessEqualCompare; // the kind the shadow maps are
+-      return { map: texture(none), at: uniform(new Matrix4()), size: uniform(1) };
+-    });
+-    const walked: N = Fn(() => {
+-      // Of the four points under a small texel the farthest one: a beam goes on behind a leaf's edge and does not end in a bright rim there.
+-      const g: N = this._depth.gather().sample(at).toConst(), last: N = reversed ? min(min(g.x, g.y), min(g.z, g.w)) : max(max(g.x, g.y), max(g.z, g.w));
+-      const there: N = getViewPosition(at, projectionDepth(last, this._near as N, this._far as N) as N, this._inverse).toConst(), far: N = length(there).toConst();
+-      const way: N = this._world.mul(vec4(there.div(far), 0)).xyz.toConst(), eye: N = this._world.mul(vec4(0, 0, 0, 1)).xyz.toConst(), reach: N = min(far, REACH).toConst();
+-      const cell: N = (screenCoordinate as N).xy.mod(2).floor().toConst();
+-      const there3 = (t: N): N => eye.add(way.mul(t));
+-      const first: N = (this._still ? cell.x.mul(2).add(cell.y.mul(3)).mod(4).add(0.5).div(4) : interleavedGradientNoise((screenCoordinate as N).xy.add(this._turn) as N) as N).toConst(), sum: N = vec2(0).toVar();
+-      const litAt = (p: N): N => {
+-        const lit: N = float(1).toVar(), ask = (n: number): void => {
+-          const m = this._maps[n]!, q: N = m.at.mul(vec4(p, 1)).xyz.toConst(), off: N = max(max(q.x.sub(0.5).abs(), q.y.sub(0.5).abs()), 0).toConst();
+-          const inside = If(off.lessThan(0.49), () => {
+-            const texel: N = ivec2((vec2(q.x, q.y.oneMinus()) as N).mul(m.size) as N);
+-            lit.assign(step(q.z.sub(0.0004), m.map.load(texel).r));
+-          });
+-          if (n + 1 < this._maps.length) (inside as N).Else(() => ask(n + 1));
+-        };
+-        ask(0);
+-        return lit;
+-      };
+-      Loop(STEPS, ({ i }: { i: N }) => {
+-        const k: N = float(i).add(first).div(STEPS).toConst(), t: N = pow(k, NEARER).mul(reach).toConst(), lit = litAt(there3(t).toConst());
+-        sum.addAssign(vec2(lit, 1).mul(pow(k, NEARER - 1)).mul(exp(t.mul(-THINS))));
+-      });
+-      const spot: N = float(0).toVar(), beams: N = float(0).toVar();
+-      If(this._shafts.greaterThan(0.01), () => {
+-        // Along the light every shaft is one round hole in the leaves' plane, so there the look is a straight line past round holes: how long it is in each is known exactly.
+-        const to: N = this._to, slant: N = to.xz.div(max(to.y, 0.2)).toConst(), over = (p: N): N => p.xz.add(slant.mul(float(this._leaves as N).sub(p.y)));
+-        const hole = (cell: N, at: N): { in: N; wide: N; bright: N } => {
+-          const h: N = fract(sin(vec3(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)), dot(cell, vec2(419.2, 371.9)))).mul(43758.5453)).toConst();
+-          const has: N = step(h.z, HOLED), breath: N = sin(float(this._time as N).mul(h.x.add(0.7)).add(h.y.mul(6.28))).mul(0.12).add(1);
+-          const wide: N = mix(NARROWEST, WIDEST, fract(h.z.mul(17.31))).mul(has).mul(breath).toConst();
+-          const from: N = cell.add(0.5).mul(HOLES).add(h.xy.sub(0.5).mul(HOLES - 2 * WIDEST)).sub(at).toConst();
+-          return { in: from, wide, bright: mix(0.45, 1.7, fract(h.z.mul(91.7))) };
+-        };
+-        const shaded = (p: N): N => litAt(p).oneMinus();
+-        const low = (y: N): N => smoothstep(0.5, 3.5, float(this._leaves as N).sub(y));
+-        const g: N = over(eye).toConst(), d: N = way.xz.sub(slant.mul(way.y)).toConst(), dd: N = max(dot(d, d), 0.02).toConst(), long: N = dd.sqrt().toConst();
+-        const turn: N = vec2(select(d.x.lessThan(0), -1, 1), select(d.y.lessThan(0), -1, 1)).toConst(), pace: N = vec2(HOLES).div(max(d.abs(), 0.0001)).toConst();
+-        const cell: N = g.div(HOLES).floor().toVar(), next: N = cell.add(max(turn, 0)).mul(HOLES).sub(g).div(max(d.abs(), 0.0001).mul(turn)).toVar(), gone: N = float(0).toVar();
+-        Loop(SQUARES, () => {
+-          If(gone.greaterThan(min(far, REACH * 0.6)), () => { Break(); });
+-          const h = hole(cell, g), t: N = dot(h.in, d).div(dd).toConst(), past: N = h.in.sub(d.mul(t)).toConst(), deep: N = h.wide.mul(h.wide).sub(dot(past, past)).toConst();
+-          If(deep.greaterThan(0).and(t.greaterThan(0)).and(t.lessThan(far)), () => {
+-            const p: N = eye.add(way.mul(t)).toConst(), metres: N = pow(deep, 1.5).div(h.wide.mul(h.wide)).mul(1.33).div(long);
+-            // Leaves stand in the hole too: a shaft is a sheaf of thinner ones.
+-            const aside: N = past.x.mul(d.y).sub(past.y.mul(d.x)).div(long).toConst(), sheaf: N = sin(aside.mul(23).add(h.bright.mul(40))).mul(0.24).add(sin(aside.mul(9.7).add(h.bright.mul(90))).mul(0.26)).add(0.8);
+-            beams.addAssign(min(metres, 3).mul(h.bright).mul(sheaf).mul(low(p.y)).mul(shaded(p)).mul(smoothstep(1.5, 6, t)).mul(smoothstep(REACH * 0.6, REACH * 0.3, t)).mul(smoothstep(0, 0.6, far.sub(t))));
+-          });
+-          If(next.x.lessThan(next.y), () => { gone.assign(next.x); next.x.addAssign(pace.x); cell.x.addAssign(turn.x); }).Else(() => { gone.assign(next.y); next.y.addAssign(pace.y); cell.y.addAssign(turn.y); });
+-        });
+-        const ground: N = over(there3(far)).toConst(), h = hole(ground.div(HOLES).floor(), ground);
+-        spot.assign(max(float(1).sub(dot(h.in, h.in).div(max(h.wide.mul(h.wide), 0.001))), 0).mul(low(there3(far).y)).mul(shaded(there3(far.sub(0.15)))).mul(smoothstep(REACH, REACH * 0.4, far)).mul(this._shafts));
+-        beams.mulAssign(float(this._shafts as N).mul(SHAFT));
+-      });
+-      const glow: N = pow(max(dot(way, this._to as N), 0), NARROW).mul(TOWARD).add(1);
+-      const all: N = vec2(sum.mul(NEARER / STEPS).mul(reach.div(REACH)).mul(mix(1, FAR_SHARE, smoothstep(REACH, FAR_M, far) as N) as N).mul(glow).mul(mix(1, SKY, step(this._far.mul(0.98) as N, there.z.negate() as N) as N) as N)).toConst();
+-      return vec4(all, spot, beams);
+-    })();
+-    this._walk.contextNode = context((builder as N).getSharedContext()) as N;
+-    // oxlint-disable-next-line crafty/never -- a full-screen pass into its own target, not a surface of the world
+-    this._walk.fragmentNode = walked;
+-    this._walk.needsUpdate = true;
+-    return this._seen;
+-  }
+-
+-  override dispose() { super.dispose(); this._target.dispose(); this._walk.dispose(); }
+-}
+-
+-/** How thick the air is with what light shows on: under trees always, by how many stand near; among a few only while the light is low, and where none stands to cut it into beams not at all; not in a storm,
+- *  whose clouds let no beam through, nor under the ground. At nought nothing is worked out. */
+-export function airThick({ keyDir, storm, daylight }: Pick<SkyFrame, 'keyDir' | 'storm' | 'daylight'>, trees: number, under: number): number {
+-  const held = (globalThis as { __craftyAir?: number }).__craftyAir;
+-  if (held !== undefined) return held;
+-  const low = 1 - MathUtils.smoothstep(keyDir[1]!, 0.12, 0.45), woods = MathUtils.smoothstep(trees, 4, 16);
+-  return (0.36 * woods + 0.08 * low * MathUtils.smoothstep(trees, 0, 4) * (1 - woods)) * MathUtils.lerp(0.6, 1, daylight) * (1 - storm) * (1 - under);
+-}
+-
+-/** How much of a wood's roof is over the eye: how many trees stand near, by a light high enough to come through it. */
+-export const roofed = ({ keyDir, storm, daylight }: Pick<SkyFrame, 'keyDir' | 'storm' | 'daylight'>, trees: number, under: number): number =>
+-  MathUtils.smoothstep(trees, 8, 20) * MathUtils.smoothstep(keyDir[1]!, 0.18, 0.4) * MathUtils.lerp(0.5, 1, daylight) * (1 - storm) * (1 - under);
+diff --git a/frontend/src/render/coverPropNodeMaterial.ts b/frontend/src/render/coverPropNodeMaterial.ts
+index 31461afe6f..174b9ff095 100644
+--- a/frontend/src/render/coverPropNodeMaterial.ts
++++ b/frontend/src/render/coverPropNodeMaterial.ts
+@@ -7,7 +7,7 @@ import { SEA_LEVEL } from '../world/oceanProfile.ts';
+ import { barkPaint, leafPaint } from './trees/treeNodeMaterial.ts';
+ import { FIRST_BARK } from './trees/leafLayers.ts';
+ import { photograph } from './surface.ts';
+-import { cutLeaf, weave } from './cutLeaf.ts';
++import { cutLeaf } from './cutLeaf.ts';
+ import { looksBack, stirredAt, stirredWas, windTime, windTimeWas } from './windNode.ts';
+ import { coverReader, coverVaryings, CoverNodeMaterial, eye, nightShare, wader } from './coverNodes.ts';
+ import { grassByNight, petalsGive } from './petalLight.ts';
+@@ -100,9 +100,9 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
+   const [photo, relief] = [photograph('rock.color', true), photograph('rock.normal', false)].map((t) => { return sides.map((q) => texture(t, q).rgb); });
+   // At arm's length a photograph of two metres is a blur: within some paces the same rock lies over it once more, five times as fine.
+   const [grit, chips] = [photograph('rock.color', true), photograph('rock.normal', false)].map((t) => { return sides.map((q) => texture(t, q.mul(4.7).add(0.23)).rgb); });
+-  const away = length(world.sub(eye)), close = float(1).sub(smoothstep(2.5, 9, away));
+-  // A coral is a skin of small mouths over folds; what is thin enough for the sun to shine through is weed, and what wears a leaf's picture a leaf.
+-  const coral = worn.not().and(world.y.lessThan(SEA_LEVEL - 1)).and(fx.x.lessThan(0.6)).and(stony.not());
++  const close = float(1).sub(smoothstep(2.5, 9, length(world.sub(eye))));
++  // A coral is as rough as the rock it makes; what is thin enough for the sun to shine through is weed.
++  const coral = worn.and(world.y.lessThan(SEA_LEVEL - 1)).and(fx.x.lessThan(0.6)).and(stony.not());
+   // Read for a stone alone: a flower or a bush pays nothing for it.
+   const facet = Fn(() => {
+     const n = up.toVar();
+@@ -131,14 +131,7 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
+       c.assign(mix(c, c.mul(vec3(1.22, 1.24, 1.02)).add(0.02), blot.mul(0.6)));
+     }).ElseIf(coral, () => {
+       const speck = grit[0].mul(facing.x).add(grit[1].mul(facing.y)).add(grit[2].mul(facing.z)), pores = speck.r.add(speck.g).add(speck.b).mul(0.95);
+-      // Folds a hand wide, by reach of arm fine ones on them, and mouths no wider than a finger's tip: each is worked out no farther off than it can be seen.
+-      const folds = weave(world.mul(27).add(3)).mul(0.9).toVar(), mouths = float(1).toVar();
+-      If(away.lessThan(11), () => {
+-        folds.assign(mix(folds, weave(world.mul(62)).add(folds.mul(0.67)), smoothstep(11, 7, away)));
+-        If(close.greaterThan(0.02), () => { mouths.assign(mix(float(1), smoothstep(-0.2, 0.9, weave(world.mul(210))).mul(0.6).add(0.75), close)); });
+-      });
+-      c.mulAssign(smoothstep(-1.1, 1.3, folds).mul(0.62).add(0.58).mul(mouths).mul(mix(float(1), pores, close.mul(0.6))));
+-      c.assign(mix(c, c.yzx.mul(0.35).add(c.mul(0.65)), sin(world.x.mul(6.1).add(sin(world.z.mul(5.3).add(world.y.mul(3.7))).mul(1.6))).mul(0.3).add(0.3)));
++      c.mulAssign(mix(float(1), pores, close.mul(0.75).add(0.1)));
+     });
+     return c;
+   });
+diff --git a/frontend/src/render/cutLeaf.ts b/frontend/src/render/cutLeaf.ts
+index 752dcc7d72..2b127be4c9 100644
+--- a/frontend/src/render/cutLeaf.ts
++++ b/frontend/src/render/cutLeaf.ts
+@@ -1,4 +1,4 @@
+-import { Fn, If, atan, dot, length, vec2, vec3, float, abs, floor, fract, sin, cos, fwidth, max, min, mix, pow, smoothstep, select, clamp } from 'three/tsl';
++import { Fn, If, atan, length, vec2, vec3, float, abs, floor, fract, sin, cos, fwidth, max, min, mix, pow, smoothstep, select, clamp } from 'three/tsl';
+ import type { Float, Vec3 } from '../types/nodes.ts';
+ 
+ // Great leaves whose edge, slits and veins are cut in the picture and not in corners: a frond of thirty leaflets is a strip of a few triangles
+@@ -9,14 +9,9 @@ export const CUTS = Object.freeze({ frond: 2, banana: 3, monstera: 4,
+   /** A cactus's skin: across in ribs, a whole number on a crest, and along in metres; its dice are a rib's width in fifths of a metre. Spines and felt are painted on. */
+   cactus: 5,
+   /** The spines that stand off a crest: a ribbon along it, across from the skin outward, along in metres. */
+-  spines: 6,
+-  /** A blade of kelp, its float at its foot, crinkled, with an edge in ruffles. */
+-  kelp: 7 });
++  spines: 6 });
+ export type Cut = keyof typeof CUTS;
+ 
+-/** A surface that winds through space with a channel on either side of it, -1.5 to 1.5: where a skin cuts it, the folds of a coral or of a weed. */
+-export const weave = (at: Vec3) => { const p = at.add(sin(at.yzx.mul(0.53).add(1.7)).mul(1.3)).add(sin(at.zxy.mul(1.31)).mul(0.6)); return dot(sin(p), cos(p.yzx)) as Float; };
+-
+ const chance = (n: Float) => fract(sin(n.mul(12.9898)).mul(43758.547));
+ 
+ /** x: above nought where there is leaf. y: how light its green is there. z: how much of a pale rib it is. All else is leaf, as light as it was. */
+@@ -45,17 +40,6 @@ export const cutLeaf = (at: Vec3) => Fn(() => {
+       const spine = float(1).sub(smoothstep(0.045, 0.085, x));
+       told.z.assign(spine);
+       told.y.assign(float(1).add(sin(s.mul(37.7)).mul(0.13).mul(near)).mul(mix(0.88, 1.1, smoothstep(0, 0.8, x))).mul(mix(1, 0.8, float(1).sub(smoothstep(0.085, 0.2, x)))));
+-    }).ElseIf(which.greaterThan(6.5), () => {
+-      const wave = own.mul(61).add(side.mul(2.3)), ruffle = sin(t.mul(41).add(wave)).mul(0.07).add(sin(t.mul(77).add(wave.mul(1.7))).mul(0.045)).mul(near);
+-      const body = pow(max(sin(clamp(t.sub(0.09).mul(1.11), 0, 1).mul(3.1416)), 0), 0.62).mul(mix(0.92, 0.6, t.mul(t))), bulb = max(float(1).sub(pow(t.sub(0.055).div(0.05), 2)), 0).sqrt().mul(0.3);
+-      told.x.assign(max(body.add(ruffle.mul(body)), bulb).sub(x));
+-      told.y.assign(mix(1.15, 0.92, smoothstep(0.02, 0.2, x)).mul(select(t.lessThan(0.105), float(1.35), float(1))));
+-      // Puckered between its edge and its middle, with fine creases on that; both lie on the blade and go with it. Too fine to see from afar, and not worked out there.
+-      If(near.greaterThan(0.02).and(told.x.greaterThan(0)), () => {
+-        const pucker = weave(vec3(x.mul(5), t.mul(46).sub(x.mul(4)), own.mul(50).add(side.mul(7)))), crease = weave(vec3(x.mul(19), t.mul(118), own.mul(31)));
+-        told.y.mulAssign(mix(float(1), smoothstep(-1, 1.2, pucker).mul(0.75).add(0.6).mul(crease.mul(0.13).add(1)), smoothstep(0.03, 0.16, x).mul(near)));
+-      });
+-      told.z.assign(float(1).sub(smoothstep(0.02, 0.07, x)).mul(0.16).mul(near));
+     }).ElseIf(which.greaterThan(5.5), () => {
+       const px = fwidth(at.y).toVar(), v = fract(t.div(0.034)).sub(0.5).mul(0.034), out = at.x.mul(0.036), n = floor(t.div(0.034)), lean = chance(n.add(own.mul(91))).sub(0.5).mul(0.5);
+       const ray = (slope: number, long: number) => max(abs(v.sub(out.mul(lean.add(slope)))), select(at.x.greaterThan(long), float(1), float(0)));
+diff --git a/frontend/src/render/nodePostFx.tsx b/frontend/src/render/nodePostFx.tsx
+index 9542bca4d2..0029756d17 100644
+--- a/frontend/src/render/nodePostFx.tsx
++++ b/frontend/src/render/nodePostFx.tsx
+@@ -20,7 +20,6 @@ import { BLOOM_THRESHOLD } from './hdrGain.ts';
+ import { BLOOM_BASE, bloomIntensityNow } from './bloomIntensity.ts';
+ import { SUN_SHAFTS, shaftStrength } from './sunShafts.ts';
+ import { inTheDark } from '../world/caves/eyeLight.ts';
+-import { SEA_LEVEL } from '../world/oceanProfile.ts';
+ import { TIERS, type Tier } from './quality.ts';
+ import { colourless, driveColourless } from './colourless.ts';
+ import { burnt, driveEmber } from './emberLand.ts';
+@@ -31,8 +30,6 @@ import { Crowd } from './crowd.ts';
+ import { pointsShare } from './points.ts';
+ import { useGameStore } from '../store/useGameStore.tsx';
+ import { AmbientLightNode } from './ambientLight.ts';
+-import { AirLightNode, airThick, roofed } from './airLight.ts';
+-import { crowns } from './sward/crowns.ts';
+ import { isHouse, villageToCome } from './firstVillage.ts';
+ import { onGraphicsBack } from './graphicsBack.ts';
+ import { stageDraws, untilBuilt, type Passes, type StagedRenderer } from './stagedDraws.ts';
+@@ -409,25 +406,6 @@ export function driveAmbient(ambient: { on: Gate; pass: Pick<AmbientLightNode, '
+   ambient.pass.follow(camera as THREE.PerspectiveCamera);
+ }
+ 
+-/** A beam is soft: a little over a third of the soft light's points hold it. */
+-const AIR_SCALE = 0.6;
+-/** Where nothing else is worked out at half the size, the light on the air is, and is laid over the finished picture (airLight.ts). */
+-const AIR_ALONE = 0.5;
+-/** How bright air with the light on it is, a share of that light. */
+-const AIR_LIT = 0.3;
+-/** The light on the air (airLight.ts), its gate and its colour. */
+-function airOf(world: WorldAndHandsPassNode, camera: THREE.PerspectiveCamera, still: boolean) {
+-  const on = uniform(0).setName('airOn'), colour = uniform(new THREE.Color());
+-  return { on, colour: colour as unknown as Vec3 & { value: THREE.Color }, pass: new AirLightNode(world.getTextureNode('depth') as TextureNode, camera, on, still) };
+-}
+-/** One frame of it: how thick the air is, by the hour and by what stands round the eye (airThick). */
+-export function driveAir({ on, colour, pass }: ReturnType<typeof airOf>, thick: number, camera: THREE.Camera, shafts = 0, seconds = 1) {
+-  const { keyColor, keyIntensity, keyDir } = skyFrameRef.current;
+-  on.value = thick > 0.02 ? thick : 0;
+-  colour.value.copy(keyColor).multiplyScalar(keyIntensity * AIR_LIT);
+-  pass.follow(camera as THREE.PerspectiveCamera, keyDir, shafts, seconds);
+-}
+-
+ /** The chain's live values. */
+ export function makeNodePostUniforms() {
+   return {
+@@ -454,7 +432,6 @@ export function buildNodePostChain(
+   const world = new WorldAndHandsPassNode(scene, camera, viewmodel);
+   let beauty: Vec4 = world.getTextureNode('output') as Node as Vec4;
+   let ambient: { pass: AmbientLightNode; on: Gate; frame: Vec4; input: RTTNode } | null = null;
+-  const air = airOf(world, camera, !withAmbient);
+   if (!withAmbient) world.setMRT(mrt({ output: colourOutput, velocity: velocityTarget() }));
+   else {
+     world.setMRT(mrt({ output: colourOutput, diffuseColor: vec4(diffuseColor.rgb, indirectShare), normal: packNormalToRGB(normalViewGeometry), velocity: velocityTarget() }));
+@@ -469,7 +446,7 @@ export function buildNodePostChain(
+     const surface = world.getTextureNode('diffuseColor');
+     const open = mix(float(1), pow(pass.getAONode().r, u.occlusion), surface.a);
+     const lit = beauty.rgb.mul(open).add(surface.rgb.mul(pass.getGINode().rgb).mul(u.bounce));
+-    beauty = vec4(air.pass.on(select(on.greaterThan(0), lit, beauty.rgb), air.colour), 1);
++    beauty = vec4(select(on.greaterThan(0), lit, beauty.rgb), 1);
+     // TAAU jitters the camera by a pixel of its input's render target, so the ambient-lit frame gets a target of its
+     // own, scaled with the world pass (applyRenderScale), where convertToTexture's would follow the canvas.
+     ambient = { pass, on, frame: beauty, input: rtt(vec4(scattered(beauty.rgb), 1), null, null, { depthBuffer: false }) };
+@@ -482,7 +459,7 @@ export function buildNodePostChain(
+   // Where an overlay was drawn, the current frame; elsewhere the resolved one.
+   const reactive = min(world.getTextureNode('velocity').a.mul(REACTIVE_GAIN), 1);
+   const frame = vec4(mix(resolved.getTextureNode().rgb, beauty.rgb, reactive), 1);
+-  const drawn: Vec3 = mix(crisp(resolved.getTextureNode(), crispness), beauty.rgb, reactive), clear: Vec3 = ambient ? drawn : air.pass.on(drawn, air.colour);
++  const clear: Vec3 = mix(crisp(resolved.getTextureNode(), crispness), beauty.rgb, reactive);
+   const shafts = sun ? buildSunShafts(world, sun, camera) : null;
+   const lit = burnt(colourless(shafts ? screenBlendNode(clear, shafts.rays.rgb, shafts.uniforms.on) : clear, world.getTextureNode('depth').r), world.getTextureNode('depth').r);
+   const graded = gradeNode(lit, u.saturation, u.contrast);
+@@ -491,7 +468,7 @@ export function buildNodePostChain(
+   const composed = vec4(graded.add((glow as unknown as Vec4).rgb.mul(glow.shown)), 1);
+   const mapped = toneCurveNode(composed.rgb.mul(toneMappingExposure as Node as Float));
+   const output = renderOutput(vec4(vignetteNode(mapped, u.vignetteOffset, u.vignetteDarkness), 1), THREE.NoToneMapping, THREE.SRGBColorSpace);
+-  return { output, composed, world, bloom: glow, shafts, uniforms: u, temporal: resolved, ambient, air, crispness };
++  return { output, composed, world, bloom: glow, shafts, uniforms: u, temporal: resolved, ambient, crispness };
+ }
+ 
+ export type PostChain = ReturnType<typeof buildNodePostChain>;
+@@ -501,9 +478,8 @@ const CRISP = 0.75;
+ 
+ /** The share of the canvas's size the world is shaded at (render/pixelBudget.js renderScaleFor), and with it the
+  *  ambient-lit frame and the ambient pass, so TAAU rebuilds the frame at the canvas's size from fewer shaded pixels. */
+-export function applyRenderScale({ world, ambient, air }: Pick<PostChain, 'world' | 'ambient' | 'air'>, scale: number) {
++export function applyRenderScale({ world, ambient }: Pick<PostChain, 'world' | 'ambient'>, scale: number) {
+   if (world.getResolutionScale() !== scale) world.setResolutionScale(scale);
+-  air.pass.resolutionScale = (ambient ? AMBIENT_SCALE * AIR_SCALE : AIR_ALONE) * scale;
+   if (!ambient) return;
+   if (ambient.input.getResolutionScale() !== scale) ambient.input.setResolutionScale(scale);
+   ambient.pass.resolutionScale = AMBIENT_SCALE * scale;
+@@ -550,8 +526,8 @@ export function readNodeComposerSize(chain: PostChain | null, gl: Pick<THREE.Web
+ 
+ /** Frees a chain and all it draws into: three's RenderPipeline.dispose frees its own quad's material and no more, and the
+  *  renderer keeps the last world's target alive for the page's life. The sun's mesh and the hands are not the chain's. */
+-export function disposeChain({ pipeline, world, temporal, ambient, air, bloom: glow, shafts }: PostChain & { pipeline: RenderPipeline }) {
+-  const nodes: ({ dispose(): void } | null | undefined)[] = [temporal, ambient?.input, ambient?.pass, air.pass, glow, shafts?.rays, shafts?.blur, shafts?.light, shafts?.sunPass, world];
++export function disposeChain({ pipeline, world, temporal, ambient, bloom: glow, shafts }: PostChain & { pipeline: RenderPipeline }) {
++  const nodes: ({ dispose(): void } | null | undefined)[] = [temporal, ambient?.input, ambient?.pass, glow, shafts?.rays, shafts?.blur, shafts?.light, shafts?.sunPass, world];
+   for (const node of nodes) node?.dispose();
+   // Of everything that stood in the world, and in the hands, three keeps a record for every chain that drew it, some 15 KB each, until the thing itself goes.
+   const { _objects: { _renderObjects: records } = { _renderObjects: [] } } = (pipeline.renderer ?? {}) as { _objects?: { _renderObjects: Iterable<{ context: { mrt: object | null }; dispose(): void }> } }; // the tests' stand-ins have none
+@@ -583,9 +559,9 @@ const WARM_MS = 10, UNSEEN_MS = 500;
+ const STANDS = 3;
+ 
+ /** The materials of the chain's own full-screen passes, some of them made as their pass is first drawn. TAAU's seed is left out: it is drawn once, when the size changes. */
+-function quadMaterials({ temporal, ambient, air, bloom: glow, shafts, world, pipeline }: PostChain & { pipeline: RenderPipeline }) {
++function quadMaterials({ temporal, ambient, bloom: glow, shafts, world, pipeline }: PostChain & { pipeline: RenderPipeline }) {
+   const found = new Set<object>();
+-  for (const node of [temporal, ambient?.input, ambient?.pass, air.pass, glow, shafts?.rays, shafts?.blur, shafts?.light, shafts?.sunPass, world, pipeline]) {
++  for (const node of [temporal, ambient?.input, ambient?.pass, glow, shafts?.rays, shafts?.blur, shafts?.light, shafts?.sunPass, world, pipeline]) {
+     for (const held of Object.values(node ?? {}).flat() as ({ isMaterial?: boolean; isQuadMesh?: boolean; material?: THREE.Material; name?: string } | null | undefined)[]) {
+       const material = held?.isMaterial ? held : held?.isQuadMesh ? held.material : null;
+       if (material && material.name !== 'TAAU.seed') found.add(material);
+@@ -718,8 +694,6 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
+     const tier = TIERS[st.qualityTier];
+     const q = off ? { ...tier, ambient: tier.ambient && !off.has('ambient'), godRays: tier.godRays && !off.has('shafts') } : tier;
+     if (chain.ambient) driveAmbient(chain.ambient, q, state.camera);
+-    const hidden = st.submerged && state.camera.position.y < SEA_LEVEL ? 1 : inTheDark(); // under water its own light hangs in it, and the shore's trees throw none down there
+-    driveAir(chain.air, off?.has('air') ? 0 : airThick(skyFrameRef.current, crowns.count, hidden), state.camera, roofed(skyFrameRef.current, crowns.count, hidden), realDelta(delta));
+     if (chain.shafts) {
+       const { shafts } = chain;
+       if (!chain.stage) shafts.shown = 1;
+diff --git a/frontend/src/render/seaModels.ts b/frontend/src/render/seaModels.ts
+index 95281a178c..e325c8a020 100644
+--- a/frontend/src/render/seaModels.ts
++++ b/frontend/src/render/seaModels.ts
+@@ -4,21 +4,20 @@ import { TAU, add, blob, both, cross, dice, leaf, lin, mix3, mul, tube, unit, UP
+ import { mix, smoothstep } from '../utils/maths.ts';
+ import { KELP_TALL } from '../world/coverKinds.ts';
+ 
+-const KELP = lin('#56600E'), KELP_TIP = lin('#DE901C'), HOLDFAST = lin('#6B5A2C');
+-/** A giant kelp: ropes that rise from one root, and to every hand's breadth of them a long crinkled blade on a float (cutLeaf.ts), all of them streaming. */
++const KELP = lin('#7C8F1E'), KELP_TIP = lin('#E3C93C'), HOLDFAST = lin('#6B5A2C');
++/** A giant kelp: ropes that rise from one root, each with a blade to every hand's breadth, all of them streaming. */
+ export const kelp = () => both((m, near) => {
+   const r = dice(211);
+   for (let k = 0; k < (near ? 3 : 2); k++) {
+     const a = k * 2.3, x = Math.cos(a) * 0.16, z = Math.sin(a) * 0.16, high = KELP_TALL * 0.8 * [1, 0.82, 0.66][k]!, turn = r() * TAU;
+     const at = (t: number): V3 => [x + Math.sin(t * 4.2 + turn) * 0.13 * t, high * t, z + Math.cos(t * 3.4 + turn) * 0.13 * t], bend = (t: number) => high * t ** 1.4 * 0.55;
+     const n = near ? 9 : 4;
+-    tube(m, Array.from({ length: n + 1 }, (_, i) => at(i / n)), (t) => 0.0065 * (1.25 - t * 0.7), (t) => mix3(HOLDFAST, KELP_TIP, t), { sides: 3, tint: 0.4, fx: (t) => [bend(t), 0.4, 0, 0] });
+-    const blades = near ? 46 : 36;
++    tube(m, Array.from({ length: n + 1 }, (_, i) => at(i / n)), (t) => 0.0085 * (1.25 - t * 0.7), (t) => mix3(HOLDFAST, KELP_TIP, t), { sides: 3, tint: 0.4, fx: (t) => [bend(t), 0.4, 0, 0] });
++    const blades = near ? 34 : 18;
+     for (let i = 0; i < blades; i++) {
+-      // The lower ones have rotted away, and toward the light they stand closer.
+-      const t = 0.08 + 0.92 * (i / (blades - 1)) ** 0.85, q = turn + i * 2.4 + r.in(-0.3, 0.3), tip = i > blades - 4, long = (tip ? 0.34 : mix(0.26, 0.44, Math.sin(Math.PI * Math.min(1, t * 1.05)))) * r.in(0.75, 1.25) * (near ? 1 : 1.15);
+-      leaf(m, { at: at(t), way: unit([Math.cos(q), tip ? 1.5 : r.in(0.1, 0.75), Math.sin(q)]), side: [-Math.sin(q), r.in(-0.5, 0.5), Math.cos(q)], long, wide: near ? 0.07 : 0.085, segs: near ? 4 : 3, droop: tip ? 0.25 : r.in(0.45, 0.95), fold: near && i % 3 ? 0.35 : 0,
+-        from: KELP, to: KELP_TIP, tint: 0.4, sap: 0.68, bend: bend(t), bendTo: bend(t) + long * 0.9, cut: 'kelp', own: r(), shape: (at) => Math.min(1, 0.45 + Math.sin(Math.PI * Math.min(1, at * 0.94)) ** 0.7 * 0.7) });
++      const t = 0.1 + 0.9 * (i / (blades - 1)), q = turn + i * 2.4, tip = i === blades - 1, long = mix(0.38, 0.66, Math.sin(Math.PI * Math.min(1, t * 1.1))) * r.in(0.75, 1.2);
++      leaf(m, { at: at(t), way: unit([Math.cos(q), tip ? 1.6 : 0.75, Math.sin(q)]), side: [-Math.sin(q), 0.35, Math.cos(q)], long, wide: near ? 0.088 : 0.17, segs: near ? 5 : 2, belly: 0.3, droop: 0.5, fold: 0,
++        from: mul(KELP, 0.8), to: KELP_TIP, tint: 0.5, sap: 0.95, bend: bend(t), bendTo: bend(t) + long * 0.75 });
+     }
+   }
+   tube(m, [[0, -0.12, 0], [0, 0.05, 0], [0, 0.16, 0]], (t) => mix(0.2, 0.06, t), () => HOLDFAST, { sides: near ? 7 : 4 });
+@@ -75,10 +74,10 @@ export const braincoral = () => both((m, near) => {
+ 
+ /** A table coral: one broad plate on a short foot, with a smaller one under its edge. */
+ export const tablecoral = () => both((m, near) => {
+-  const r = dice(233), sides = near ? 44 : 14;
++  const r = dice(233), sides = near ? 26 : 10;
+   for (const [x, z, y, wide] of [[0, 0, 0.62, 0.95], [0.62, 0.42, 0.34, 0.5]] as const) {
+     tube(m, [[x * 0.7, -0.08, z * 0.7], [x * 0.9, y * 0.6, z * 0.9], [x, y, z]], (t) => mix(0.12, 0.2, t) * wide, () => mul(PETAL_WHITE, 0.5), { sides: near ? 8 : 5, tint: 1 });
+-    const edge = Array.from({ length: sides }, (_, k) => { const a = (k / sides) * TAU; return wide * (1 + 0.08 * Math.sin(a * 3 + y * 9) + 0.05 * Math.sin(a * 5 + y * 4) + 0.025 * Math.sin(a * 11) + r.in(-0.012, 0.012)); });
++    const edge = Array.from({ length: sides }, (_, k) => wide * (1 + 0.1 * Math.sin(k * 1.9 + y * 9) + r.in(-0.04, 0.04)));
+     const rings = [[0.12, -0.02, -1], [0.92, 0.05, -1], [1, 0.09, 0], [0.9, 0.11, 1], [0.45, 0.05, 1]] as const;
+     let last: number[] | null = null;
+     for (const [share, up, face] of rings) {
+diff --git a/frontend/src/render/sunCascadesNode.ts b/frontend/src/render/sunCascadesNode.ts
+index 1852084a09..546f6ea32d 100644
+--- a/frontend/src/render/sunCascadesNode.ts
++++ b/frontend/src/render/sunCascadesNode.ts
+@@ -35,9 +35,6 @@ class SunCascades extends CSMShadowNode {
+   }
+ }
+ 
+-/** The cascades in force, for what reads their maps besides the surfaces they fall on (airLight.ts). */
+-export const sunMaps: { node: SunCascades | null; /** The sun itself, where one map is all it has. */ one: readonly DirectionalLight[] | null } = { node: null, one: null };
+-
+ /** The sun's cascades (render/sunCascades.ts): three r187's CSMShadowNode over the light, its splits read
+  *  through `live`, blended across each split and faded out at the reach. The node takes the light's shadow and then reads
+  *  the light for its place alone, so it is given `stand`, which holds still between the shadow's turns (shadowAim.ts). */
+@@ -45,6 +42,5 @@ export function makeSunCascades(light: DirectionalLight, splits: readonly number
+   const node = new SunCascades(light, cascadeData(splits));
+   node.light = stand as Object3D as Light;
+   node.fade = true;
+-  sunMaps.node = node;
+   return node;
+ }
+diff --git a/frontend/src/speedTest/card.ts b/frontend/src/speedTest/card.ts
+index 30fd91abdc..ee8eefd270 100644
+--- a/frontend/src/speedTest/card.ts
++++ b/frontend/src/speedTest/card.ts
+@@ -15,7 +15,7 @@ interface Gpu { _nodes: { nodeFrame: { update(): void } }; backend: { device: GP
+  *  when the game draws something new that nobody put in a part. */
+ export const PARTS = {
+   shadows: null,
+-  light: ['ambient', 'air', 'shafts', 'glow'],
++  light: ['ambient', 'shafts', 'glow'],
+   clouds: ['clouds'],
+   land: /^(land$|far-(land|range|plain|crown|dust)|isleback$|mouth-rock|cave-|ore-|tracks$)/,
+   grass: /^(grass-|sward$|cover)/,

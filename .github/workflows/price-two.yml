@@ -1,0 +1,16 @@
+name: price of two, no longer asked for
+on:
+  push:
+    branches: ['claude/project-thread-rrnlo8']
+    paths: ['.github/workflows/price-two.yml']
+permissions:
+  contents: read
+concurrency:
+  group: price-two-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  none:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 1
+    steps:
+      - run: echo it is timed with the others

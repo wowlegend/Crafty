@@ -1,0 +1,35 @@
+name: price of the last two laws, and of the light on the air
+# For one measurement on this branch; it never lands. Laws 11 and 12 against the plain land; and the plain land against itself without the light on the air, the corals and the kelp.
+on:
+  push:
+    branches: ['claude/project-thread-rrnlo8']
+    paths: ['.github/workflows/price-all.yml']
+permissions:
+  contents: read
+concurrency:
+  group: price-all-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: frontend
+jobs:
+  price:
+    name: price (${{ matrix.how }})
+    runs-on: macos-26
+    timeout-minutes: 30
+    strategy: { fail-fast: false, matrix: { how: ['phone low', 'laptop high'] } }
+    concurrency: { group: mac-split, queue: max }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium chromium-headless-shell
+      - run: npm run -s build | tail -1 && mv build build-now && cd .. && git apply frontend/before.patch && cd frontend && npm run -s build | tail -1
+      - shell: bash --noprofile --norc {0}
+        run: |
+          sleep 15; set -- ${{ matrix.how }}; c="node scripts/perf/card-parts.mjs --screens $1 --tiers $2 --rounds 3"; base=12884914233
+          for turn in 1 2; do
+            for law in 11 12 0; do echo "== $1 $2 law $law"; $c --build build-now --places open,above-east --land $((base + law * 1099511627776)) --cases "without water"; done
+            for b in build-now build; do echo "== $1 $2 $b"; $c --build $b --places reef,kelp,rainforest --cases "without water"; done
+          done
