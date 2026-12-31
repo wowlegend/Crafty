@@ -53,10 +53,9 @@ export function makeWheelStepper() {
 }
 
 /**
- * PURE. The hotbar slot `step` slots on from `index` in a bar of `size`. A selection that is not on the bar (index -1:
- * a coal, iron or potion tile chosen from the inventory) comes back to the first slot, so the wheel is never dead.
+ * PURE. The hotbar slot `step` slots on from `index` in a bar of `size`. A block chosen in the bag that has no slot of its
+ * own (index -1: snow, leaves) stands in the last one (ui/hud/Belt.tsx), and the wheel goes on from there.
  */
 export function nextHotbarSlot(index: number, step: number, size: number) {
-  if (index < 0) return 0;
-  return (index + step + size) % size;
+  return ((index < 0 ? size - 1 : index) + step + size) % size;
 }

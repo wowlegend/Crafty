@@ -61,12 +61,14 @@ export const Belt = React.memo(() => {
   const t = useT();
   const keys = useHudMode() === 'keys';
   const held = useGameStore((s) => s.selectedBlock), building = useGameStore((s) => s.building > 0), blocks = useGameStore((s) => s.inventory?.blocks);
+  // One chosen in the bag that has no place here (snow, leaves) has the last one while it is chosen.
+  const row = !BLOCK_TYPES[held] || HOTBAR_BLOCKS.includes(held) ? HOTBAR_BLOCKS : [...HOTBAR_BLOCKS.slice(0, -1), held];
   return (
     <div data-hud-interactive data-testid="hotbar" className="belt" data-stowed={(keys && !building) || undefined}>
       <BlockName type={held} building={building} keys={keys} />
       <Level />
       <div className="belt-slots">
-        {(HOTBAR_BLOCKS as BlockKey[]).map((type) => {
+        {(row as BlockKey[]).map((type) => {
           if (!BLOCK_TYPES[type]) return null;
           const n = blocks?.[type] || 0;
           return (
