@@ -86,6 +86,22 @@ const SCREENS = {
     await shot(page, 'friend-page');
     return true;
   },
+  // Two weapons struck into a giant one (ui/crates/GiantForging.tsx): the offer, each blow, and what was made.
+  forging: async (page) => {
+    const two = process.env.WEAPON || 'Reaver';
+    await store(page, { ...CLOSED, ...PANELS.forge, gameStarted: true, inventory: { blocks: { [two]: 2, 'Iron Ore': 9 }, tools: {}, magic: {} } });
+    await page.getByTestId(`forge-giant-${two}`).click();
+    await page.waitForTimeout(400); await shot(page, 'forging-offer');
+    await page.getByTestId(`forge-giant-buy-${two}`).click();
+    await page.waitForSelector('[data-testid=giant-anvil]'); await shot(page, 'forging-0');
+    for (const n of [1, 2]) {
+      await page.keyboard.press('Space');
+      await page.waitForSelector(`[data-struck="${n}"]`); await shot(page, `forging-${n}`);
+    }
+    await page.waitForSelector('[data-testid=giant-made]', { timeout: 15000 });
+    await page.waitForTimeout(900); await shot(page, 'forging-made');
+    return true;
+  },
   // With three more worlds kept, so the list is judged with something in it.
   worlds: async (page) => {
     await page.evaluate(() => {
