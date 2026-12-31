@@ -1388,11 +1388,10 @@ describe('one leaves the other playing', () => {
       await w.seconds(30);
       me.page.wake();
       await w.seconds(1);
-      expect([friend.coop().status, friend.coop().problem, host.coop().friends]).toEqual(['ended', 'lost', []]);
+      expect([friend.coop().status, friend.coop().problem, host.coop().friends]).toEqual(['ended', 'back', []]);
       expect(host.coop().news.kind, 'nobody went home').toBe('lost');
       const { x } = friend.at();
-      friend.game.session.knockAgain();
-      const back = await w.openInvite(`?join=${host.coop().code}`);
+      const back = await w.openInvite(friend.page.wentTo);
       expect(await w.until(() => back.playing && friend.coop().status === 'playing' && host.friends().some((f) => f.here && f.seen), 20)).toBe(true);
       await back.playing;
       off();
@@ -1517,7 +1516,7 @@ describe('when the line of two who play by the relay breaks', () => {
     expect([host.coop().mending, friend.coop().mending]).toEqual([[], []]);
   });
 
-  it.each([['the line is given up', 'lost', 'lost'], ['the relay\'s day is used up', 'relay', 'spent'], ['the friend goes home', 'left', null]])('and when %s instead, what was on its way is back in their bag, and the host is told how they went', async (_, why, news) => {
+  it.each([['the line is given up', 'back', 'lost'], ['the relay\'s day is used up', 'relay', 'spent'], ['the friend goes home', 'left', null]])('and when %s instead, what was on its way is back in their bag, and the host is told how they went', async (_, why, news) => {
     const { host, friend } = w;
     await chests(w, CHEST);
     friend.give('Diamond', 3);
