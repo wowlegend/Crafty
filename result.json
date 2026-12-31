@@ -1,0 +1,515 @@
+[
+ {
+  "who": "host",
+  "name": "hold the night",
+  "ok": true,
+  "error": null,
+  "out": {
+   "nights": [
+    {
+     "night": 1,
+     "held": 1,
+     "best": 1,
+     "step": 0,
+     "low": 0.75,
+     "falls": 0,
+     "level": 6,
+     "health": "268/270",
+     "grew": 0
+    },
+    {
+     "night": 2,
+     "held": 2,
+     "best": 2,
+     "step": 2,
+     "low": 0.5,
+     "falls": 0,
+     "level": 8,
+     "health": "310/310",
+     "grew": 2
+    },
+    {
+     "night": 3,
+     "held": 3,
+     "best": 3,
+     "step": 3,
+     "low": 0.5,
+     "falls": 0,
+     "level": 9,
+     "health": "330/330",
+     "grew": 1
+    },
+    {
+     "night": 4,
+     "held": 4,
+     "best": 4,
+     "step": 4,
+     "low": 0.5,
+     "falls": 0,
+     "level": 10,
+     "health": "350/350",
+     "grew": 1
+    },
+    {
+     "night": 5,
+     "held": 5,
+     "best": 5,
+     "step": 4,
+     "low": 0.25,
+     "falls": 1,
+     "level": 11,
+     "health": "357/370",
+     "grew": 0
+    }
+   ],
+   "gave": 20,
+   "threw": 7,
+   "felled": 26,
+   "stars": 1,
+   "beasts": 4,
+   "night": 1,
+   "held": 5,
+   "best": 5,
+   "step": 4
+  },
+  "game": 798.204,
+  "real": 2270.9933,
+  "did": {
+   "steps": 24188,
+   "swings": 537,
+   "casts": 163,
+   "dodges": 125,
+   "heavies": 8,
+   "roars": 21,
+   "jumps": 20,
+   "drinks": 1,
+   "falls": 1,
+   "films": 5,
+   "metres": 5841
+  },
+  "said": [
+   "31s pressed for the log and it stayed where it was",
+   "34s night 1 comes: step 0, 1 things lie about",
+   "100s dawn: {\"night\":1,\"held\":1,\"best\":1,\"step\":0,\"low\":0.75,\"falls\":0,\"level\":6,\"health\":\"268/270\",\"grew\":0}",
+   "201s night 2 comes: step 2, 3 things lie about",
+   "300s dawn: {\"night\":2,\"held\":2,\"best\":2,\"step\":2,\"low\":0.5,\"falls\":0,\"level\":8,\"health\":\"310/310\",\"grew\":2}",
+   "404s night 3 comes: step 3, 1 things lie about",
+   "467s dawn: {\"night\":3,\"held\":3,\"best\":3,\"step\":3,\"low\":0.5,\"falls\":0,\"level\":9,\"health\":\"330/330\",\"grew\":1}",
+   "505s pressed for the log and it stayed where it was",
+   "572s night 4 comes: step 4, 1 things lie about",
+   "632s dawn: {\"night\":4,\"held\":4,\"best\":4,\"step\":4,\"low\":0.5,\"falls\":0,\"level\":10,\"health\":\"350/350\",\"grew\":1}",
+   "738s night 5 comes: step 4, 2 things lie about",
+   "738s fell: {\"at\":[5.5,53,-10.2],\"health\":\"0/350\",\"alive\":false,\"level\":10,\"coins\":1376,\"day\":false,\"night\":5,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 2 m\",\"emberhusk 5.6 m\",\"moss_brute 12.2 m\",\"moss_brute 13.4 m\"],\"panel\":[]}",
+   "827s dawn: {\"night\":5,\"held\":5,\"best\":5,\"step\":4,\"low\":0.25,\"falls\":1,\"level\":11,\"health\":\"357/370\",\"grew\":0}"
+  ]
+ },
+ {
+  "who": "second",
+  "name": "hold the night",
+  "ok": true,
+  "error": null,
+  "out": {
+   "nights": [
+    {
+     "night": 1,
+     "held": 1,
+     "best": 1,
+     "step": 0,
+     "low": 0.75,
+     "falls": 0,
+     "level": 6,
+     "health": "270/270",
+     "grew": 0
+    },
+    {
+     "night": 2,
+     "held": 2,
+     "best": 2,
+     "step": 2,
+     "low": 0.5,
+     "falls": 0,
+     "level": 8,
+     "health": "310/310",
+     "grew": 2
+    },
+    {
+     "night": 3,
+     "held": 3,
+     "best": 3,
+     "step": 3,
+     "low": 0.5,
+     "falls": 0,
+     "level": 9,
+     "health": "330/330",
+     "grew": 1
+    },
+    {
+     "night": 4,
+     "held": 4,
+     "best": 4,
+     "step": 4,
+     "low": 0.5,
+     "falls": 0,
+     "level": 10,
+     "health": "350/350",
+     "grew": 1
+    },
+    {
+     "night": 5,
+     "held": 5,
+     "best": 5,
+     "step": 4,
+     "low": 0.25,
+     "falls": 0,
+     "level": 11,
+     "health": "360/370",
+     "grew": 0
+    }
+   ],
+   "gave": 19,
+   "threw": 5,
+   "felled": 45,
+   "stars": 1,
+   "beasts": 0,
+   "held": 5,
+   "best": 5,
+   "step": 4
+  },
+  "game": 794.31,
+  "real": 1951.1029,
+  "did": {
+   "steps": 24070,
+   "swings": 454,
+   "casts": 145,
+   "dodges": 112,
+   "heavies": 2,
+   "roars": 20,
+   "jumps": 21,
+   "films": 5,
+   "metres": 6653
+  },
+  "said": [
+   "21s night 1 comes: step 0, 1 things lie about",
+   "69s a pyrehorn stands in a wall at 8.9, 11.1: came from 8.8, 11.1, no act ",
+   "86s dawn: {\"night\":1,\"held\":1,\"best\":1,\"step\":0,\"low\":0.75,\"falls\":0,\"level\":6,\"health\":\"270/270\",\"grew\":0}",
+   "191s night 2 comes: step 2, 3 things lie about",
+   "205s a spider stands in a wall at -14.5, -2.1: came from -16.7, -1.5, no act ",
+   "286s dawn: {\"night\":2,\"held\":2,\"best\":2,\"step\":2,\"low\":0.5,\"falls\":0,\"level\":8,\"health\":\"310/310\",\"grew\":2}",
+   "374s pressed for the log and it stayed where it was",
+   "388s night 3 comes: step 3, 2 things lie about",
+   "453s dawn: {\"night\":3,\"held\":3,\"best\":3,\"step\":3,\"low\":0.5,\"falls\":0,\"level\":9,\"health\":\"330/330\",\"grew\":1}",
+   "557s night 4 comes: step 4, 3 things lie about",
+   "618s dawn: {\"night\":4,\"held\":4,\"best\":4,\"step\":4,\"low\":0.5,\"falls\":0,\"level\":10,\"health\":\"350/350\",\"grew\":1}",
+   "742s night 5 comes: step 4, 1 things lie about",
+   "770s a zombie stands in a wall at -9.1, 6.3: came from -8.3, 6.0, no act ",
+   "809s dawn: {\"night\":5,\"held\":5,\"best\":5,\"step\":4,\"low\":0.25,\"falls\":0,\"level\":11,\"health\":\"360/370\",\"grew\":0}"
+  ]
+ },
+ {
+  "who": "third",
+  "name": "hold the night",
+  "ok": true,
+  "error": null,
+  "out": {
+   "nights": [
+    {
+     "night": 1,
+     "held": 1,
+     "best": 1,
+     "step": 0,
+     "low": 0.75,
+     "falls": 0,
+     "level": 6,
+     "health": "270/270",
+     "grew": 0
+    },
+    {
+     "night": 2,
+     "held": 2,
+     "best": 2,
+     "step": 2,
+     "low": 0.5,
+     "falls": 0,
+     "level": 8,
+     "health": "310/310",
+     "grew": 2
+    },
+    {
+     "night": 3,
+     "held": 3,
+     "best": 3,
+     "step": 3,
+     "low": 0.5,
+     "falls": 0,
+     "level": 9,
+     "health": "330/330",
+     "grew": 1
+    },
+    {
+     "night": 4,
+     "held": 4,
+     "best": 4,
+     "step": 4,
+     "low": 0.5,
+     "falls": 0,
+     "level": 10,
+     "health": "350/350",
+     "grew": 1
+    },
+    {
+     "night": 5,
+     "held": 5,
+     "best": 5,
+     "step": 4,
+     "low": 0.25,
+     "falls": 0,
+     "level": 11,
+     "health": "353/370",
+     "grew": 0
+    }
+   ],
+   "gave": 20,
+   "threw": 5,
+   "felled": 40,
+   "stars": 1,
+   "beasts": 0,
+   "night": 1,
+   "held": 5,
+   "best": 5,
+   "step": 4
+  },
+  "game": 794.277,
+  "real": 1950.9839000000002,
+  "did": {
+   "steps": 24069,
+   "swings": 470,
+   "casts": 142,
+   "dodges": 110,
+   "heavies": 6,
+   "roars": 22,
+   "jumps": 17,
+   "films": 5,
+   "metres": 6524
+  },
+  "said": [
+   "15s pressed for the log and it stayed where it was",
+   "19s night 1 comes: step 0, 1 things lie about",
+   "67s a pyrehorn stands in a wall at 8.9, 11.2: came from 8.9, 11.0, no act ",
+   "84s dawn: {\"night\":1,\"held\":1,\"best\":1,\"step\":0,\"low\":0.75,\"falls\":0,\"level\":6,\"health\":\"270/270\",\"grew\":0}",
+   "191s night 2 comes: step 2, 3 things lie about",
+   "203s a spider stands in a wall at -14.5, -2.1: came from -16.7, -1.4, no act ",
+   "284s dawn: {\"night\":2,\"held\":2,\"best\":2,\"step\":2,\"low\":0.5,\"falls\":0,\"level\":8,\"health\":\"310/310\",\"grew\":2}",
+   "385s night 3 comes: step 3, 2 things lie about",
+   "391s a zombie stands in a wall at -10.5, 2.9: came from -10.5, 2.9, no act ",
+   "451s dawn: {\"night\":3,\"held\":3,\"best\":3,\"step\":3,\"low\":0.5,\"falls\":0,\"level\":9,\"health\":\"330/330\",\"grew\":1}",
+   "552s night 4 comes: step 4, 3 things lie about",
+   "616s dawn: {\"night\":4,\"held\":4,\"best\":4,\"step\":4,\"low\":0.5,\"falls\":0,\"level\":10,\"health\":\"350/350\",\"grew\":1}",
+   "722s night 5 comes: step 4, 2 things lie about",
+   "807s dawn: {\"night\":5,\"held\":5,\"best\":5,\"step\":4,\"low\":0.25,\"falls\":0,\"level\":11,\"health\":\"353/370\",\"grew\":0}"
+  ]
+ },
+ {
+  "who": "fourth",
+  "name": "hold the night",
+  "ok": true,
+  "error": null,
+  "out": {
+   "nights": [
+    {
+     "night": 1,
+     "held": 1,
+     "best": 1,
+     "step": 0,
+     "low": 0.75,
+     "falls": 0,
+     "level": 6,
+     "health": "270/270",
+     "grew": 0
+    },
+    {
+     "night": 2,
+     "held": 2,
+     "best": 2,
+     "step": 2,
+     "low": 0.5,
+     "falls": 0,
+     "level": 8,
+     "health": "310/310",
+     "grew": 2
+    },
+    {
+     "night": 3,
+     "held": 3,
+     "best": 3,
+     "step": 3,
+     "low": 0.5,
+     "falls": 0,
+     "level": 9,
+     "health": "330/330",
+     "grew": 1
+    },
+    {
+     "night": 4,
+     "held": 4,
+     "best": 4,
+     "step": 4,
+     "low": 0.5,
+     "falls": 0,
+     "level": 10,
+     "health": "350/350",
+     "grew": 1
+    },
+    {
+     "night": 5,
+     "held": 4,
+     "best": 4,
+     "step": 4,
+     "low": 0.25,
+     "falls": 0,
+     "level": 11,
+     "health": "360/370",
+     "grew": 0
+    }
+   ],
+   "gave": 11,
+   "threw": 4,
+   "felled": 43,
+   "stars": 0,
+   "beasts": 0,
+   "held": 4,
+   "best": 4,
+   "step": 4
+  },
+  "game": 794.211,
+  "real": 1950.9752,
+  "did": {
+   "steps": 24067,
+   "swings": 406,
+   "casts": 133,
+   "dodges": 95,
+   "heavies": 1,
+   "roars": 20,
+   "jumps": 19,
+   "films": 5,
+   "metres": 6553
+  },
+  "said": [
+   "18s night 1 comes: step 0, 1 things lie about",
+   "67s a pyrehorn stands in a wall at 8.9, 11.2: came from 8.9, 11.0, no act ",
+   "84s dawn: {\"night\":1,\"held\":1,\"best\":1,\"step\":0,\"low\":0.75,\"falls\":0,\"level\":6,\"health\":\"270/270\",\"grew\":0}",
+   "213s night 2 comes: step 2, 2 things lie about",
+   "284s dawn: {\"night\":2,\"held\":2,\"best\":2,\"step\":2,\"low\":0.5,\"falls\":0,\"level\":8,\"health\":\"310/310\",\"grew\":2}",
+   "297s pressed for the log and it stayed where it was",
+   "386s night 3 comes: step 3, 2 things lie about",
+   "451s dawn: {\"night\":3,\"held\":3,\"best\":3,\"step\":3,\"low\":0.5,\"falls\":0,\"level\":9,\"health\":\"330/330\",\"grew\":1}",
+   "553s night 4 comes: step 4, 3 things lie about",
+   "616s dawn: {\"night\":4,\"held\":4,\"best\":4,\"step\":4,\"low\":0.5,\"falls\":0,\"level\":10,\"health\":\"350/350\",\"grew\":1}",
+   "718s night 5 comes: step 4, 4 things lie about",
+   "808s dawn: {\"night\":5,\"held\":4,\"best\":4,\"step\":4,\"low\":0.25,\"falls\":0,\"level\":11,\"health\":\"360/370\",\"grew\":0}"
+  ]
+ },
+ {
+  "who": "fifth",
+  "name": "hold the night",
+  "ok": true,
+  "error": null,
+  "out": {
+   "nights": [
+    {
+     "night": 1,
+     "held": 1,
+     "best": 1,
+     "step": 0,
+     "low": 0.75,
+     "falls": 0,
+     "level": 6,
+     "health": "270/270",
+     "grew": 0
+    },
+    {
+     "night": 2,
+     "held": 2,
+     "best": 2,
+     "step": 2,
+     "low": 0.5,
+     "falls": 0,
+     "level": 8,
+     "health": "310/310",
+     "grew": 2
+    },
+    {
+     "night": 3,
+     "held": 3,
+     "best": 3,
+     "step": 3,
+     "low": 0.5,
+     "falls": 0,
+     "level": 9,
+     "health": "330/330",
+     "grew": 1
+    },
+    {
+     "night": 4,
+     "held": 4,
+     "best": 4,
+     "step": 4,
+     "low": 0.5,
+     "falls": 0,
+     "level": 10,
+     "health": "350/350",
+     "grew": 1
+    },
+    {
+     "night": 5,
+     "held": 5,
+     "best": 5,
+     "step": 4,
+     "low": 0.25,
+     "falls": 0,
+     "level": 11,
+     "health": "370/370",
+     "grew": 0
+    }
+   ],
+   "gave": 11,
+   "threw": 7,
+   "felled": 38,
+   "stars": 1,
+   "beasts": 0,
+   "night": 1,
+   "held": 5,
+   "best": 5,
+   "step": 4
+  },
+  "game": 795.3,
+  "real": 2216.3701,
+  "did": {
+   "steps": 24100,
+   "swings": 334,
+   "casts": 145,
+   "dodges": 89,
+   "heavies": 6,
+   "roars": 23,
+   "jumps": 60,
+   "films": 5,
+   "metres": 5792
+  },
+  "said": [
+   "16s night 1 comes: step 0, 1 things lie about",
+   "66s a pyrehorn stands in a wall at 8.9, 11.1: came from 8.9, 11.1, no act ",
+   "82s dawn: {\"night\":1,\"held\":1,\"best\":1,\"step\":0,\"low\":0.75,\"falls\":0,\"level\":6,\"health\":\"270/270\",\"grew\":0}",
+   "186s night 2 comes: step 2, 3 things lie about",
+   "201s a spider stands in a wall at -14.5, -2.1: came from -16.7, -1.4, no act ",
+   "282s dawn: {\"night\":2,\"held\":2,\"best\":2,\"step\":2,\"low\":0.5,\"falls\":0,\"level\":8,\"health\":\"310/310\",\"grew\":2}",
+   "288s a zombie stands in a wall at 6.3, 60.6: came from 6.3, 61.4, no act ",
+   "384s night 3 comes: step 3, 2 things lie about",
+   "388s a zombie stands in a wall at -10.6, 2.9: came from -11.9, 2.6, no act ",
+   "449s dawn: {\"night\":3,\"held\":3,\"best\":3,\"step\":3,\"low\":0.5,\"falls\":0,\"level\":9,\"health\":\"330/330\",\"grew\":1}",
+   "555s night 4 comes: step 4, 1 things lie about",
+   "614s dawn: {\"night\":4,\"held\":4,\"best\":4,\"step\":4,\"low\":0.5,\"falls\":0,\"level\":10,\"health\":\"350/350\",\"grew\":1}",
+   "690s pressed for the log and it stayed where it was",
+   "723s night 5 comes: step 4, 1 things lie about",
+   "806s dawn: {\"night\":5,\"held\":5,\"best\":5,\"step\":4,\"low\":0.25,\"falls\":0,\"level\":11,\"health\":\"370/370\",\"grew\":0}"
+  ]
+ }
+]
