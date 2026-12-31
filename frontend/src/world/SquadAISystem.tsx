@@ -52,7 +52,7 @@ export function SquadAISystem() {
     const now = state.clock.elapsedTime;
     const { getMobFloor } = store;
     const feet = { x: p.x, y: feetUnderEye(p.y), z: p.z };
-    const { moves, attacks, teleports, faces } = squadOrders(alliesQuery.entities.filter((a) => !a.carries), mobsQuery.entities, p, now, store.isAlive, undefined, {
+    const { moves, attacks, teleports, faces } = squadOrders(alliesQuery.entities.filter((a) => !a.carries && !a.played), mobsQuery.entities, p, now, store.isAlive, undefined, {
       tickSec, feet, look: looks(store.gameCamera), clear: (at) => standsClear(getMobFloor, feet, at),
       beside: settled(p.y, worldNow()) ? (a) => besidePlayer(getMobFloor, feet, Math.atan2(a.position.x - p.x, a.position.z - p.z)) : null,
       spares: leftAlone,

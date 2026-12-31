@@ -10,6 +10,7 @@ import { deedEvent } from './bindings.ts';
 import { isInputLive } from './inputLive.ts';
 import { getInput, setActive, setStick } from './inputState.ts';
 import { onAway } from './letGo.ts';
+import { notSecond, readSecond, secondHands } from './secondHands.ts';
 import { pressWentTo } from './ownPress.ts';
 import { makerOf, padHeld, padPresses, setPadHeld } from './pad.ts';
 import { releasePointerLock, requestGameLock } from './pointerLock.ts';
@@ -286,14 +287,17 @@ export function startPads(): () => void {
   let raf = 0, last = 0;
   // A wheel or a flight stick lays its axes out its own way, and one that rests at its end would spin the view.
   const pressed = (p: Gamepad) => p.buttons.some((b) => b.pressed);
-  const pick = () => { const all = navigator.getGamepads().filter((p): p is Gamepad => !!p?.connected && p.mapping === 'standard'); return all.find(pressed) ?? all.find((p) => p.index === held?.index) ?? all[0] ?? null; };
+  let usedAt = -Infinity;
+  const pick = () => { const every = navigator.getGamepads().filter((p): p is Gamepad => !!p?.connected && p.mapping === 'standard'), all = notSecond(every, padHeld() ? held : null, usedAt, performance.now()); readSecond(every); return all.find(pressed) ?? all.find((p) => p.index === held?.index) ?? all[0] ?? null; };
   const frame = (at: number) => {
     const was = held;
     held = pick();
     // The one in the hands is gone: play stops, though another lies on the sofa, till that one is taken up.
     if (!held || was && held.index !== was.index && !pressed(held)) { reader.letGo(); rest(); setPadHeld(null); }
-    if (!held) { raf = 0; return; }
+    if (!held && !secondHands()) { raf = 0; return; }
     raf = requestAnimationFrame(frame);
+    if (!held) return;
+    if (pressed(held) || held.axes.some((a) => Math.abs(a) > 0.3)) usedAt = performance.now();
     const dt = Math.min(0.1, (at - last) / 1000);
     last = at;
     reader.read(held, performance.now(), dt, useGameStore.getState());

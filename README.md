@@ -175,7 +175,7 @@ giant, everyone's own loot. No account, no strangers and no open chat.
 |  | <kbd>B</kbd> | Build |
 |  | <kbd>U</kbd> | Put on what you have just won, or take a new creature along |
 |  | <kbd>G</kbd> | Talk (Mara: the Forge) / open chest |
-|  | <kbd>M</kbd> | Treasure map |
+|  | <kbd>M</kbd> | Map of the land |
 |  | <kbd>I</kbd> | Take a picture |
 |  | <kbd>H</kbd> | Controls |
 |  | <kbd>F3</kbd> | Show stats |
@@ -183,6 +183,7 @@ giant, everyone's own loot. No account, no strangers and no open chat.
 | **Friends** | <kbd>Y</kbd> | Say something, or ask for a friendly battle |
 |  | <kbd>N</kbd> | Point at something |
 |  | <kbd>O</kbd> | Yes, to a friend who asks |
+|  | <kbd>← ↑ ↓ →</kbd> | Somebody beside you plays one of your creatures (Enter: strike, /: its skill, right Shift: leap, comma: the next one) |
 |  | <kbd>P</kbd> | No, to a friend who asks |
 <!-- END CONTROLS -->
 

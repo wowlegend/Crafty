@@ -10,6 +10,7 @@ import type { PlayerId } from '../net/messages.ts';
 import { standsOff } from '../render/playerEye.ts';
 import { cutaway, lookPast, MIDDLE, sightline } from '../render/seeThrough.ts';
 import { moveSight } from '../input/reticle.ts';
+import { secondHands } from '../input/secondHands.ts';
 import { playerFight } from './playerFight.ts';
 import { wrap } from './fighter.ts';
 import type { Off } from './shake.ts';
@@ -116,6 +117,8 @@ const CLIMB: Stand = { back: 4, side: 0.45, up: -0.35, round: 0, fov: 0, nod: -0
 const END: Stand = { back: 2.15, side: 1.1, up: -0.38, round: 0.85, fov: -24, nod: 0.02 },
   /** On an upright phone there is no beside: from over the shoulder, the one before the other. */
   END_TALL: Stand = { back: 3.3, side: 0.62, up: 0.2, round: 0.42, fov: -14, nod: 0.12 };
+/** Two play on the one screen: it stands further off, so that both can see where they go. */
+const TWO = { back: 1.7, up: 0.4 };
 /** Beaten: the eye leaves them, up and back and slowly round. */
 const FALLEN: Stand = { back: 4.3, side: 0.1, up: 1.7, round: 0, fov: -6, nod: 0.38 };
 const SWIM: Stand = { back: 4, side: 0.3, up: 1.05, round: 0, fov: -2, nod: 0.15 };
@@ -192,12 +195,12 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     const foe = playerFight.foes.focus(), gap = foe && !foe.dead ? Math.hypot(foe.x - p.x, foe.z - p.z) : 99, tall = foe ? foe.shape[1].b[1] + foe.shape[1].r : 0;
     const fighting = gap < 4.5 + tall * 0.5, { doing } = playerFight;
     lately = fighting ? 0 : playerFight.ending ? Math.min(lately, 0.2) : lately + dt;
-    const watches = !fighting && lately < WATCHES && !fallen && !doing, stand = form.dragon > 0 ? pick(WINGED, WINGED_TALL, camera.aspect) : playerFight.ending > 0 && playerFight.ending < 1.12 ? pick(END, END_TALL, camera.aspect) : fallen ? FALLEN : doing === 'hang' ? KITE : doing === 'climb' ? CLIMB : doing === 'ride' ? SEAT : doing === 'swim' ? (dives ? DIVE : SWIM) : fightLook.angling ? pick(ANGLE, ANGLE_TALL, camera.aspect) : afoot(fighting || watches ? 0 : performance.now() < fightLook.workUntil ? 1 : 2, camera.aspect), big = fighting ? Math.max(0, Math.min(3.4, (tall - 2.2) * 1.3)) : 0;
+    const watches = !fighting && lately < WATCHES && !fallen && !doing, stand = form.dragon > 0 ? pick(WINGED, WINGED_TALL, camera.aspect) : playerFight.ending > 0 && playerFight.ending < 1.12 ? pick(END, END_TALL, camera.aspect) : fallen ? FALLEN : doing === 'hang' ? KITE : doing === 'climb' ? CLIMB : doing === 'ride' ? SEAT : doing === 'swim' ? (dives ? DIVE : SWIM) : fightLook.angling ? pick(ANGLE, ANGLE_TALL, camera.aspect) : afoot(fighting || watches ? 0 : performance.now() < fightLook.workUntil ? 1 : 2, camera.aspect), big = fighting ? Math.max(0, Math.min(3.4, (tall - 2.2) * 1.3)) : 0, two = secondHands() ? 1 : 0;
     const ending = playerFight.ending, ease = 1 - Math.exp(-dt * (ending ? (ending < 1.12 ? 9 : 4) : fallen ? 0.9 : 5));
     // One who comes close is not let fill the picture, and a giant is seen from its feet to its head.
-    now.back += ((dives && sp < 0 ? Math.min(stand.back, Math.max(STRIDE, (face - DRY - p.y - now.up) / -sp)) : stand.back * (1 - DRAWS.in * drawnIn)) + big + stretch + (fighting ? Math.max(0, Math.min(0.9, (2 - gap) * 0.9)) : 0) - now.back) * ease;
+    now.back += ((dives && sp < 0 ? Math.min(stand.back, Math.max(STRIDE, (face - DRY - p.y - now.up) / -sp)) : stand.back * (1 - DRAWS.in * drawnIn)) + big + stretch + two * TWO.back + (fighting ? Math.max(0, Math.min(0.9, (2 - gap) * 0.9)) : 0) - now.back) * ease;
     now.side += (stand.side * over - now.side) * ease;
-    now.up += (stand.up + big * 0.3 - DRAWS.down * drawnIn - now.up) * ease;
+    now.up += (stand.up + two * TWO.up + big * 0.3 - DRAWS.down * drawnIn - now.up) * ease;
     now.fov += (stand.fov + big * 3 - now.fov) * ease;
     now.nod += (stand.nod - big * 0.012 - now.nod) * ease;
     // The eye goes round until hero and foe stand side by side, over whichever shoulder is the shorter way; one far off the look is left there.

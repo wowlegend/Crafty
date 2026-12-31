@@ -35,6 +35,8 @@ export type Power = 'toll' | 'mirror' | 'glider' | 'hook';
 export type Tint = string | number | Color;
 
 interface Methods {
+  /** Whether a creature of the squad is there for somebody beside the player to play (pets/playedCreature.ts). */
+  playable(): boolean;
   // systems/CombatSystem.tsx
   /** The mob it hurt, the dragon's combat record for the dragon, or null when the blow did nothing. `seeps`: nothing struck it, it burns or
    *  freezes: it takes the hurt and shows no blow. `told`: it was struck on another page, which has judged what the monster wears. */

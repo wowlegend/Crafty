@@ -9,6 +9,7 @@ import { HYBRIDS, halfOf, readyIn, type Hybrid, type HybridId } from '../game/hy
 import { BIND_LEVEL, PLACES_AT, squadCap } from '../game/soulbind.ts';
 import { HYBRID_MODEL_URLS, loadCharacterModel } from '../render/characterModels.ts';
 import { beginFusion, comesAlong, letGo, letGoFromHome, stayHome } from '../world/squadChoices.ts';
+import { isTouchDevice } from '../input/touchDevice.ts';
 import { carries } from '../pets/mounts.ts';
 import { whoStays } from '../game/homeRoster.ts';
 import type { Ally } from '../store/gameState.ts';
@@ -87,7 +88,7 @@ function Ask({ id, label, ask, no, yes, onYes }: { id: string; label: string; as
 }
 
 export function SquadLook({ picked, onPick, onDone }: { picked: string | null; onPick: (id: string) => void; onDone: () => void }) {
-  const t = useT();
+  const t = useT(), touch = isTouchDevice();
   const squad = useGameStore((s) => s.squad), home = useGameStore((s) => s.home), binds = useGameStore((s) => s.binds);
   const now = looked(squad, home, picked), types = squad.map((a) => a.type);
   if ('hybrid' in now) {
@@ -120,6 +121,7 @@ export function SquadLook({ picked, onPick, onDone }: { picked: string | null; o
       {one.name && <div className="look-kind text-accent-raise">{kind}</div>}
       <p className="look-text">{t((c ? `creature.${c.id}.skill` : `squad.is.${one.type}`) as Line)}</p>
       {carries(one.type) && <p className="look-text text-accent-raise">{t('friend.rides')}</p>}
+      {there < 0 && !touch && <p className="look-text text-text-muted" data-testid="squad-second">{t('second.how', { name })}</p>}
       {c?.evolvesTo && <p className="look-text text-text-muted">{t('squad.wins', { n: Math.min(one.wins ?? 0, c.evolveWins ?? 0), all: c.evolveWins ?? 0, name: t(nameOf(c.evolvesTo)) })}</p>}
       {halves.map((h) => (
         <button key={h.id} type="button" className="look-text text-accent-raise squad-half" onClick={() => onPick(h.id)}>

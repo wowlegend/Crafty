@@ -294,7 +294,7 @@ export interface Mob extends Body {
 }
 
 /** One of a player's squad: bound from a mob, whose fields it keeps, or born of two (game/hybrids.js). */
-export interface Ally extends Body, Partial<Omit<Mob, keyof Body>> { /** What its player calls it. */ givenName?: string | undefined; /** Its player sits on it: puts it under them, each frame it is drawn (pets/creatureRide.ts). */ carries?: ((camera: Camera) => void) | null }
+export interface Ally extends Body, Partial<Omit<Mob, keyof Body>> { /** What its player calls it. */ givenName?: string | undefined; /** Its player sits on it: puts it under them, each frame it is drawn (pets/creatureRide.ts). */ carries?: ((camera: Camera) => void) | null; /** Somebody beside the player plays it, and would have it do what its kind can (pets/playedCreature.ts). */ played?: boolean; wantsSkill?: boolean }
 
 /** What one step of a pickup came to: `expired` is banked from out of reach, `landed` the one step it came down in. */
 export interface Stepped { collected: boolean; expired?: boolean; landed?: boolean }

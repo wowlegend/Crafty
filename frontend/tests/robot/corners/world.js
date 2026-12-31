@@ -281,6 +281,31 @@ export const world = [
     },
   },
   {
+    id: 'world-two-on-one-screen', proves: ['world-creature-played'], hands: ['keys'], from: { squad: ['rimelet'] }, limit: 90,
+    does: 'somebody beside the player runs one of their creatures by the arrow keys, leaps and strikes with it, and the hero stands still the while',
+    async play(_p, _s, t) {
+      const it = () => [...eyes().mobs.world.entities].find((e) => e.isAlly && e.type === 'rimelet');
+      if (!t.ok(await t.soon(it, 12), 'it never came')) return null;
+      const hero = body(), from = { ...it().position }, m = S().gameCamera.matrixWorld.elements;
+      t.hands.hold('ArrowRight', true); await t.seconds(1.5); t.hands.hold('ArrowRight', false);
+      const { x, z } = it().position, right = (x - from.x) * m[0] + (z - from.z) * m[2];
+      t.ok(it().played && right > 5, `the right arrow took it ${right.toFixed(1)} m to the right`);
+      await t.seconds(0.4);
+      const low = it().position.y;
+      t.hands.key('ShiftRight');
+      t.ok(await t.soon(() => it().position.y > low + 0.6, 1), 'it does not leap');
+      await t.seconds(1);
+      const e = t.foe('zombie', { at: { x: it().position.x + 1.4, z: it().position.z }, still: true, hp: 900 });
+      await t.seconds(0.3);
+      const had = e.health;
+      for (let i = 0; i < 4; i++) { t.hands.key('Enter'); await t.seconds(0.6); }
+      t.ok(e.health < had, 'four blows of it, and the foe has felt none');
+      t.ok(far(hero, body()) < 0.5, `the hero went ${far(hero, body()).toFixed(1)} m`);
+      await t.picture?.('two');
+      return { right, hurt: had - e.health };
+    },
+  },
+  {
     id: 'world-tansy', proves: ['world-play-child'], from: { time: 'night', night: 2, hearth: 'lit' }, limit: 90,
     does: 'a child is hurt by nothing and hunted by nobody, and strikes all the same',
     async play(player, _s, t) {
