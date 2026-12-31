@@ -1,11 +1,10 @@
 // RankWear.tsx: a rank's pieces (rankPieces.ts) on an authored body. They are laid out on the model's own measured head and
 // chest and follow that bone, so a crown sits on the skull it belongs to and turns with it. All that hangs on one bone
 // is one mesh, made once a model.
-import { useEffect, useState } from 'react';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { flatBonesOf } from './flatBones.ts';
-import { fetchRankGear, moved, rankGear, type RankGear } from './rankGear.ts';
+import { moved, type RankGear } from './rankGear.ts';
 import { rankPieces, type Piece, type WearDims } from './rankPieces.ts';
 
 type Skinned = THREE.SkinnedMesh<THREE.BufferGeometry>;
@@ -73,18 +72,6 @@ export function rankWear(mesh: Skinned, rank: string, gear: RankGear): Worn[] {
   });
   byRank.set(rank, worn);
   return worn;
-}
-
-/** The forge's things, once they are here; asked for by the first body that wears a rank. */
-export function useRankGear(wanted: boolean) {
-  const [gear, setGear] = useState(rankGear);
-  useEffect(() => {
-    if (!wanted || gear) return;
-    let gone = false;
-    fetchRankGear().then((it) => { if (!gone) setGear(it); }, () => {}); // a body with nothing on its head still fights
-    return () => { gone = true; };
-  }, [wanted, gear]);
-  return gear;
 }
 
 /** How high `mesh` stands at rest, `worn` and all, over its own origin: where its nametag goes. */

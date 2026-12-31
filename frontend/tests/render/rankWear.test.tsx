@@ -16,7 +16,7 @@ const { buildNodeMesh } = await import('../gates/_nodeBuild.js');
 const { LordMist } = await import('../../src/render/LordMist.tsx');
 const { CharacterBody, loadCharacter } = await import('../../src/render/CharacterBody.jsx');
 const { wearDims } = await import('../../src/render/RankWear.tsx');
-const { fetchRankGear } = await import('../../src/render/rankGear.ts');
+const { RANK } = await import('../../src/render/rankGear.ts');
 const { rankPieces } = await import('../../src/render/rankPieces.ts');
 const { nametagY, rankStature } = await import('../../src/night/eliteLook.js');
 const { MOB_MODEL_URLS } = await import('../../src/render/characterModels.js');
@@ -26,7 +26,7 @@ const { makeCharacterInstance } = await import('../../src/render/characterInstan
 const TYPES = Object.keys(MOB_MODEL_URLS).filter((t) => !MOB_TYPES[t].passive);
 const gltf = {};
 let gear;
-beforeAll(async () => { gear = await fetchRankGear(); for (const t of TYPES) ({ gltf: gltf[t] } = await loadCharacter(MOB_MODEL_URLS[t])); });
+beforeAll(async () => { gear = await RANK.fetch(); for (const t of TYPES) ({ gltf: gltf[t] } = await loadCharacter(MOB_MODEL_URLS[t])); });
 
 const bodyMesh = (t) => makeCharacterInstance(gltf[t]).meshes.find((m) => m.part === 'body').mesh;
 const mount = async (type, elite) => {

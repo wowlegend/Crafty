@@ -1,5 +1,7 @@
-// rankGear.ts: the things a rank is made of, cut in the forge (scripts/art/forge/arms/rank_gear.py): a horn of live coal, blood turned to crystal, a
-// captain's banner. One file and one material for them all, asked for when the first body with a rank stands.
+// rankGear.ts: what a monster of the night bears that its own body has not, cut in the forge. RANK (scripts/art/forge/arms/rank_gear.py): a horn of live coal,
+// blood turned to crystal, a captain's banner. TRAIT (rank_trait.py): the gate that spells break on, a great pale blade, a quill of a burning mane, a mender's
+// seed. Each is one file and one material, asked for when the first who bears it stands.
+import { useEffect, useState } from 'react';
 import * as THREE from 'three';
 import { attribute, length, positionLocal, sin, uniform } from 'three/tsl';
 import type { Node } from 'three/webgpu';
@@ -7,12 +9,12 @@ import { askAgain } from '../utils/askAgain.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { BodyWearNodeMaterial } from './mobNodeMaterials.ts';
 import type { Stuff } from './rankPieces.ts';
-import url from './models/rank-gear.glb?url';
+import rankUrl from './models/rank-gear.glb?url';
+import traitUrl from './models/rank-trait.glb?url';
 
-export interface RankGear { shapes: Readonly<Record<Stuff, THREE.BufferGeometry>>; material: BodyWearNodeMaterial }
-
-/** Under the bloom's threshold in all but the hottest of a coal: at night it reads, and the eyes still win. */
-const GLOW = 1.35;
+export interface Gear<Node extends string> { shapes: Readonly<Record<Node, THREE.BufferGeometry>>; material: BodyWearNodeMaterial }
+export type RankGear = Gear<Stuff>;
+export type TraitThing = 'ward' | 'sword' | 'quill' | 'seed';
 
 /** Plain floats, so that pieces can be turned and joined, each point with which way it swings and how far (`aSwing`: nothing but on a banner's cloth, which
  *  is loose from its bar down) and its place along the bar. */
@@ -42,9 +44,9 @@ export function moved(g: THREE.BufferGeometry, m: THREE.Matrix4) {
   return g;
 }
 
-function made(source: THREE.MeshStandardMaterial) {
+function made(source: THREE.MeshStandardMaterial, glow: number) {
   const m = new BodyWearNodeMaterial(), { map, normalMap, aoMap, roughnessMap, metalnessMap, emissiveMap } = source;
-  Object.assign(m, { name: 'rank-gear', map, normalMap, aoMap, roughnessMap, metalnessMap, emissiveMap, emissiveIntensity: GLOW, roughness: source.roughness, metalness: source.metalness });
+  Object.assign(m, { name: 'monster-gear', map, normalMap, aoMap, roughnessMap, metalnessMap, emissiveMap, emissiveIntensity: glow, roughness: source.roughness, metalness: source.metalness });
   m.emissive.set(emissiveMap ? '#ffffff' : '#000000');
   // It fills and falls slack, and a ripple runs down it; never back through its own spear.
   const swing = attribute('aSwing', 'vec4') as unknown as Node<'vec4'>, t = uniform(0).onRenderUpdate(() => (worldNow() / 1000) % 1000) as unknown as Node<'float'>, down = length(swing.xyz);
@@ -53,18 +55,37 @@ function made(source: THREE.MeshStandardMaterial) {
   return m;
 }
 
-let gear: RankGear | null = null, asked: Promise<RankGear> | null = null;
-/** What is here already, for a first draw that waits for nothing. */
-export const rankGear = () => gear;
-export function fetchRankGear(): Promise<RankGear> {
-  return asked ??= import('./modelLoader.ts').then(({ loadModel }) => askAgain(() => loadModel(url))).then(({ scene }) => {
-    const shapes: Record<string, THREE.BufferGeometry> = {};
-    let from!: THREE.MeshStandardMaterial;
-    scene.traverse((o) => {
-      if (!o.isMesh) return;
-      const mesh = o as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>, stuff = mesh.name.replace(/^rank-gear-/, '').replace(/_\d+$/, '');
-      shapes[stuff] = plain(mesh.geometry, stuff === 'cloth'); from = mesh.material;
-    });
-    return gear = { shapes: shapes as Record<Stuff, THREE.BufferGeometry>, material: made(from) };
-  }).catch((err) => { asked = null; throw err; });
+/** A file of the forge's things. `here` is what has come already, for a first draw that waits for nothing. */
+export interface GearFile<Node extends string> { here(): Gear<Node> | null; fetch(): Promise<Gear<Node>> }
+function gearFile<Node extends string>(url: string, name: string, glow: number): GearFile<Node> {
+  let gear: Gear<Node> | null = null, asked: Promise<Gear<Node>> | null = null;
+  return {
+    here: () => gear,
+    fetch: () => asked ??= import('./modelLoader.ts').then(({ loadModel }) => askAgain(() => loadModel(url))).then(({ scene }) => {
+      const shapes: Record<string, THREE.BufferGeometry> = {};
+      let from!: THREE.MeshStandardMaterial;
+      scene.traverse((o) => {
+        if (!o.isMesh) return;
+        const mesh = o as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>, node = mesh.name.replace(`${name}-`, '').replace(/_\d+$/, '');
+        shapes[node] = plain(mesh.geometry, node === 'cloth'); from = mesh.material;
+      });
+      return gear = { shapes: shapes as Record<Node, THREE.BufferGeometry>, material: made(from, glow) };
+    }).catch((err) => { asked = null; throw err; }),
+  };
+}
+/** Under the bloom's threshold in all but the hottest of a coal: at night it reads, and the eyes still win. */
+export const RANK = gearFile<Stuff>(rankUrl, 'rank-gear', 1.35);
+/** Over it: what one of these bears is what the player has to answer. */
+export const TRAIT = gearFile<TraitThing>(traitUrl, 'rank-trait', 2.3);
+
+/** The things of `file`, once they are here; asked for by the first body that wants them. */
+export function useGear<Node extends string>(file: GearFile<Node>, wanted: boolean) {
+  const [gear, setGear] = useState(file.here);
+  useEffect(() => {
+    if (!wanted || gear) return;
+    let gone = false;
+    file.fetch().then((it) => { if (!gone) setGear(it); }, () => {}); // one with nothing to show for it still fights
+    return () => { gone = true; };
+  }, [file, wanted, gear]);
+  return gear;
 }
