@@ -46,6 +46,20 @@ jobs:
           commit=$(git -c user.name='vista' -c user.email='actions@users.noreply.github.com' commit-tree "$(git write-tree)" -m "vista pictures for $GITHUB_SHA")
           git push origin "$commit:refs/vista/$GITHUB_SHA"
 
+  # The step that puts each picture together, by itself on a card, old form and new in turn. A minute, with no browser.
+  step:
+    if: contains(github.event.head_commit.message, '[step]')
+    concurrency: { group: mac-other, queue: max } # look.yml says why
+    runs-on: macos-26
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm install --prefix "$RUNNER_TEMP/card" --no-audit --no-fund --silent webgpu@0.6.2
+      - run: node scripts/dev/look-lab/step-time/time.mjs "$RUNNER_TEMP/card"
+
   # What the thick grass costs inside the game: the same two places with it, with the plain grass and with none, in turn within one page.
   game:
     if: contains(github.event.head_commit.message, '[game]')

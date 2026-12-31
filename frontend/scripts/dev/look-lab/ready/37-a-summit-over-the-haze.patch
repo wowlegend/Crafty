@@ -62,7 +62,7 @@ index 34277bdaf..b29775226 100644
    const sunk = sea.under * (1 - boss);
    if (sunk > 0) { out.mist += MIST_FULL * 2.2 * sunk; out.floor += (sea.eye - out.floor) * sunk; }
 diff --git a/frontend/src/render/heightFogNode.ts b/frontend/src/render/heightFogNode.ts
-index 5bd9894fc..762198d47 100644
+index 3e75a707f..b9ad50ab9 100644
 --- a/frontend/src/render/heightFogNode.ts
 +++ b/frontend/src/render/heightFogNode.ts
 @@ -3,7 +3,7 @@ import {
@@ -74,7 +74,7 @@ index 5bd9894fc..762198d47 100644
  import { skyFrameRef, moodRef } from './mood.ts';
  import { cloudLive } from './cloudShape.ts';
  import { horizonAirNode, throughGap } from './skyDomeNodeMaterial.ts';
-@@ -19,6 +19,8 @@ const u = {
+@@ -20,6 +20,8 @@ const u = {
    // A boss's sky closes the arena in its own murk, which is not the dome's fire at the horizon.
    // Nor is a storm's: its deck of cloud stands before the dome, darker than the horizon would be, and the light at its end is beyond the land.
    open: each(1, () => (1 - Math.min(1, Math.max(0, moodRef.current - 1))) * (1 - 0.85 * skyFrameRef.current.storm) * (1 - cloudLive.gap)),
@@ -83,7 +83,7 @@ index 5bd9894fc..762198d47 100644
    mist: each(0, () => air.mist),
    floor: each(MIST_FLOOR, () => air.floor),
    color: each(air.color, () => air.color),
-@@ -39,6 +41,12 @@ export function mistDepthNode(density: Float, y0: Float, y1: Float, d: Float, gr
+@@ -40,6 +42,12 @@ export function mistDepthNode(density: Float, y0: Float, y1: Float, d: Float, gr
    return density.mul(a).mul(d).mul(max(k, 0));
  }
  
@@ -96,7 +96,7 @@ index 5bd9894fc..762198d47 100644
  /** How far from the eye the mist starts, and the air some way after it, metres. */
  const MIST_FROM = 12;
  /** How much air lies between `eye` and `point`, `d` metres apart: the haze as a share of what hides all but a third, and the mist's depth. Both are
-@@ -48,7 +56,7 @@ export function airBetween(point: Vec3, eye: Vec3, d: Float) {
+@@ -49,7 +57,7 @@ export function airBetween(point: Vec3, eye: Vec3, d: Float) {
    // The mist lies in banks a few hundred metres across.
    const banks = sin(point.x.mul(0.013).add(sin(point.z.mul(0.009)).mul(1.7))).mul(sin(point.z.mul(0.011).add(sin(point.x.mul(0.007)).mul(1.9)))).mul(0.35).add(0.85);
    // The first metres are clear, so what the player stands among keeps its own colour.

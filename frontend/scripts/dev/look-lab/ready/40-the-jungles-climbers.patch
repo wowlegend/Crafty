@@ -11,7 +11,7 @@ index 000000000..34028a835
 +and a rosette has half its leaves; from afar there is neither. The trunk and all that a body can stand on is as it was: the new growth draws its dice after the
 +old. A small frond has a stalk and a comb of its own size, where every frond had a palm's.
 diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
-index e84ffdbe1..b276e029f 100644
+index 69058b5ac..b9ca057eb 100644
 --- a/frontend/src/render/trees/growTree.ts
 +++ b/frontend/src/render/trees/growTree.ts
 @@ -260,11 +260,11 @@ export class Tree {

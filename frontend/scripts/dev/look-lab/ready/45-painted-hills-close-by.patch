@@ -1,0 +1,97 @@
+diff --git a/docs/superpowers/decisions.d/2026-12-31-painted-hills-close-by.md b/docs/superpowers/decisions.d/2026-12-31-painted-hills-close-by.md
+new file mode 100644
+index 000000000..47ca4ed2f
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2026-12-31-painted-hills-close-by.md
+@@ -0,0 +1,5 @@
++# Painted hills are beds close by too (Dec 31)
++
++From afar a mesa was striped; from its foot it was blots of brown and grey, as wide as a house, because a bed three metres thick lies ten metres wide on a gentle slope.
++Between the great beds there are thin ones now, ash and buried wood, that fade out where the ground is level, and every border is torn by a step or so at any slope.
++It is two more reads of the painter's cloth, in mesa country alone. A trail through grass is a paler, drier earth.
+diff --git a/frontend/src/world/farGround.ts b/frontend/src/world/farGround.ts
+index 4c1ee54fb..d7e474496 100644
+--- a/frontend/src/world/farGround.ts
++++ b/frontend/src/world/farGround.ts
+@@ -98,7 +98,7 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
+   // GRASS AND SOIL. Hue wanders between a yellower and a bluer green, and value a little, in patches.
+   const warm = smoothstep(0.32, 0.68, broad.r.mul(0.6).add(mid.a.mul(0.4)));
+   const red = mesaBy(arid).toVar('red') as Node<'float'>, ddx = dFdx(p).toVar('acrossX'), ddy = dFdy(p).toVar('acrossY');
+-  const strata = Fn(() => { const s = vec3(0).toVar(); If(red.greaterThan(0.01), () => { s.assign(bedAt(p, ddx, ddy)); }); return s; })().toVar('strata');
++  const strata = Fn(() => { const s = vec3(0).toVar(); If(red.greaterThan(0.01), () => { s.assign(bedAt(p, n, ddx, ddy)); }); return s; })().toVar('strata');
+   const turf0 = painted(g.mul(turfDrift(g, broad, mid)), strata, red, slope).mul(mix(0.88, 1.1, fine.r)) as Node<'vec3'>;
+   // Worn earth shows where the turf thins on a slope.
+   const soil = painted(mix(c3('#987B61'), c3('#BE8A5E'), arid), strata, red, slope) as Node<'vec3'>;
+diff --git a/frontend/src/world/groundLook.ts b/frontend/src/world/groundLook.ts
+index 3e32a9ce9..1f409a343 100644
+--- a/frontend/src/world/groundLook.ts
++++ b/frontend/src/world/groundLook.ts
+@@ -124,7 +124,7 @@ const layFlat = (xz: N, dx: N, dy: N, layer: N, away: N, c: N, d: N) => {
+ };
+ 
+ export const SURFACE = {
+-  litter: c3('#8E775B'), dirt: c3('#AD876A'), path: c3('#B58A6C'), moss: c3('#7C9A3C'), sand: c3('#F4D5A6'), redSand: c3('#D9A074'),
++  litter: c3('#8E775B'), dirt: c3('#AD876A'), path: c3('#C6A582'), moss: c3('#7C9A3C'), sand: c3('#F4D5A6'), redSand: c3('#D9A074'),
+   snow: c3('#EAF2FF'), gravel: c3('#AFA595'), redGravel: c3('#CF9A6A'),
+   grey: [c3('#96918B'), c3('#CAC5BC')], rust: [c3('#DEA06E'), c3('#F3D2A2')],
+ };
+@@ -189,7 +189,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
+   const strata = vec3(0).toVar();
+   // A country of dunes: sand lies on all but its cliffs, and those are cut in beds as a mesa is, paler.
+   const dunes = sand.mul(smoothstep(0.5, 0.75, arid)).mul(red.oneMinus()).toVar();
+-  If(red.add(dunes).greaterThan(0.01), () => { strata.assign(bedAt(p, dx, dy)); });
++  If(red.add(dunes).greaterThan(0.01), () => { strata.assign(bedAt(p, n, dx, dy)); });
+ 
+   // ROCK breaks through where the ground is too steep to hold what lies on it: turf first, sand and snow later.
+   const holds: N = mix(float(0.23), float(0.34), max(snow.mul(0.6), sand)).add(dunes.mul(0.14));
+diff --git a/frontend/src/world/paintedHills.ts b/frontend/src/world/paintedHills.ts
+index 52b0ea794..5a90e7f8e 100644
+--- a/frontend/src/world/paintedHills.ts
++++ b/frontend/src/world/paintedHills.ts
+@@ -1,4 +1,4 @@
+-import { clamp, dot, float, mix, smoothstep, texture, vec2, vec3 } from 'three/tsl';
++import { clamp, dot, float, length, mix, smoothstep, texture, vec2, vec3 } from 'three/tsl';
+ import { cloths } from './farLandMaps.js';
+ import { hexLinear } from './farPalette.js';
+ 
+@@ -10,21 +10,29 @@ import { hexLinear } from './farPalette.js';
+ // eslint-disable-next-line @typescript-eslint/no-explicit-any
+ type N = any;
+ 
+-/** How many metres of beds go by before they come again, and how they are tipped: metres they climb for each metre east and south. */
+-const DEEP = 34, TIP = [0.17, -0.11] as const;
++/** How many metres of beds go by before they come again, great ones and thin ones; how large the scraps are that rain tears of them; and how they are tipped: metres they climb for each metre east and south. */
++const DEEP = 34, THIN = 7.3, TORN = 11, TIP = [0.17, -0.11] as const;
+ const c3 = (hex: string): N => vec3(...hexLinear(hex));
+ 
+ const across = (v: N): N => v.y.add(dot(v.xz, vec2(...TIP)));
+-/** The bed at world `p`, linear; `dx` and `dy` are p's change to the next points of the picture, so it may be asked inside an If. The beds are a line
++/** The bed at world `p`, linear; `dx` and `dy` are p's change to the next points of the picture, so it may be asked inside an If; `n` the way the ground faces. The beds are a line
+  *  through the painter's cloth, which every ground already holds: a picture of their own is one more than a card must take. */
+-export function bedAt(p: N, dx: N, dy: N): N {
+-  const fold: N = texture(cloths.cloth, p.xz.div(330)).level(0), t = across(p).add(fold.r.sub(0.5).mul(34)).add(fold.a.sub(0.5).mul(9));
+-  const s: N = (texture(cloths.cloth, vec2(t.div(DEEP), 0.37)) as N).grad(vec2(across(dx).div(DEEP), 0), vec2(across(dy).div(DEEP), 0)).toVar();
+-  const bed = mix(c3('#C45A38'), c3('#E8A864'), smoothstep(0.45, 0.53, s.r)).toVar();
+-  bed.assign(mix(bed, c3('#B28A98'), smoothstep(0.36, 0.33, s.r)));
+-  bed.assign(mix(bed, c3('#9E5350'), smoothstep(0.38, 0.35, s.a)));
+-  bed.assign(mix(bed, c3('#F7E5BF'), smoothstep(0.6, 0.63, s.a)));
+-  return bed.mul(mix(float(0.9), float(1.08), smoothstep(0.35, 0.65, s.b))); // thin partings: a bed was laid down a season at a time
++export function bedAt(p: N, n: N, dx: N, dy: N): N {
++  const fold: N = texture(cloths.cloth, p.xz.div(330)).level(0), torn: N = (texture(cloths.cloth, p.xz.div(TORN)) as N).grad(dx.xz.div(TORN), dy.xz.div(TORN));
++  // Rain runs down them, so no border is a clean line: it is torn by a step or so, on a gentle slope as on a steep one. How fast one goes through the beds there:
++  const steep = length(n.xz.div(n.y.max(0.2)).sub(vec2(...TIP))).min(1.2).toVar();
++  const t = across(p).add(fold.r.sub(0.5).mul(34)).add(fold.a.sub(0.5).mul(9)).add(torn.r.sub(0.5).mul(1.7).add(torn.a.sub(0.5).mul(0.7)).mul(steep)).toVar();
++  const line = (deep: number, row: number): N => (texture(cloths.cloth, vec2(t.div(deep), row)) as N).grad(vec2(across(dx).div(deep), 0), vec2(across(dy).div(deep), 0));
++  const s: N = line(DEEP, 0.37).toVar(), thin: N = line(THIN, 0.71).toVar();
++  const bed = mix(c3('#C04A2A'), c3('#EBA24E'), smoothstep(0.45, 0.53, s.r)).toVar();
++  bed.assign(mix(bed, c3('#C78F92'), smoothstep(0.36, 0.33, s.r)));
++  bed.assign(mix(bed, c3('#93403C'), smoothstep(0.38, 0.35, s.a)));
++  bed.assign(mix(bed, c3('#FBE6BC'), smoothstep(0.6, 0.63, s.a)));
++  // Between the great beds thin ones: ash, pale, and here and there a black line where a wood lies buried. On level ground each would be a stain metres wide.
++  const cut = smoothstep(0.12, 0.42, steep);
++  bed.assign(mix(bed, c3('#FFEBC8'), smoothstep(0.53, 0.63, thin.a).mul(cut).mul(0.5)));
++  bed.assign(mix(bed, c3('#5A2A2C'), smoothstep(0.43, 0.35, thin.r).mul(cut).mul(0.45)));
++  return bed.mul(mix(float(0.86), float(1.1), smoothstep(0.35, 0.65, s.b))); // a bed was laid down a season at a time
+ }
+ 
+ /** `c`, the land's plain colour, as painted as `red` (how much of a mesa it is) and its `slope` have it: on the level, dust has blown over the beds. */

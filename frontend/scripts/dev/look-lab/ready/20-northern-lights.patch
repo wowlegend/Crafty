@@ -40,10 +40,10 @@ index c7cc12bda..516c0f9a8 100644
      if (!scene.fog) {
 diff --git a/frontend/src/render/aurora.ts b/frontend/src/render/aurora.ts
 new file mode 100644
-index 000000000..a717ae3e7
+index 000000000..7b3448fa8
 --- /dev/null
 +++ b/frontend/src/render/aurora.ts
-@@ -0,0 +1,183 @@
+@@ -0,0 +1,184 @@
 +import * as THREE from 'three';
 +import { Break, Fn, If, Loop, abs, atan, clamp, cos, exp, float, floor, fract, int, length, max, mix, pow, select, sign, sin, smoothstep, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 +import { NodeMaterial, QuadMesh, type Node, type WebGPURenderer } from 'three/webgpu';
@@ -74,7 +74,7 @@ index 000000000..a717ae3e7
 +/** The curtains: how far off each hangs in heights of its own, which way it runs, its first number, and how bright it is. */
 +const CURTAINS = [[3.1, 0.3, 0, 1], [-2.7, -0.4, 40, 1.1], [-5.4, 0.5, 90, 1.1], [6.2, -0.9, 130, 1]] as const;
 +/** How high a curtain is, how thick, the most steps a look takes through one, and the least and the most it goes with each. */
-+const TALL = 2.6, THICK = 0.075, STEPS = 64, LEAST = TALL / 90, MOST = 0.2;
++const TALL = 2.6, THICK = 0.075, STEPS = 110, LEAST = TALL / 160, MOST = 0.06;
 +/** How far a curtain wanders from its line at most, and how steeply it may turn from it: the sums of the three waves in `across`. */
 +const WANDERS = 1.44, TURNS = 2.02;
 +const HEM = vec3(0.4, 0.55, 0.36), BODY = vec3(0.06, 1, 0.42), CROWN = vec3(0.5, 0.3, 1.5), TIP = vec3(1.3, 0.2, 0.8);
@@ -107,8 +107,9 @@ index 000000000..a717ae3e7
 +        const is = across(at).toVar(), clear = abs(is.x).sub(THICK * 2).toVar();
 +        // A curtain turns toward a look only so fast: how far it surely is, so far goes one stride.
 +        If(clear.greaterThan(0), () => { at.addAssign(max(clear.mul(pace), LEAST)); }).Else(() => {
-+          const goes = clamp(float(THICK * 0.6).div(max(abs(is.y), 0.01)), LEAST, MOST).toVar();
-+          const x = way.x.mul(at).add(own.mul(7)).toVar(), far = stride.mul(at).toVar(), wide = px.mul(far).mul(1.5).toVar();
++          const goes = clamp(float(THICK * 0.4).div(max(abs(is.y), 0.01)), LEAST, MOST).toVar();
++          // A look that goes along a fold passes many rays with each step, and sees them as one glow.
++          const x = way.x.mul(at).add(own.mul(7)).toVar(), far = stride.mul(at).toVar(), wide = px.mul(far).mul(1.5).add(goes.mul(abs(way.x)).mul(0.35)).toVar();
 +          const rays = mix(float(0.5), soft(x.mul(21).add(t.mul(0.23))), smoothstep(0.05, 0.02, wide)).mul(0.6).add(mix(float(0.5), soft(x.mul(57).sub(t.mul(0.31))), smoothstep(0.018, 0.008, wide)).mul(0.4)).toVar();
 +          const wave = soft(x.mul(0.9).sub(t.mul(0.11))).mul(soft(x.mul(2.3).add(t.mul(0.17))).mul(0.6).add(0.4)).toVar();
 +          const v = at.sub(1).div(rays.mul(0.9).add(0.4).mul(wave.mul(0.9).add(0.6))).toVar();

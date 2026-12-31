@@ -1,0 +1,321 @@
+diff --git a/docs/superpowers/decisions.d/2026-12-31-the-lost-pups-storm.md b/docs/superpowers/decisions.d/2026-12-31-the-lost-pups-storm.md
+new file mode 100644
+index 000000000..691b83c25
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2026-12-31-the-lost-pups-storm.md
+@@ -0,0 +1,7 @@
++# The Lost Pup's storm is a snowstorm (Dec 31)
++
++It was nine hundred white boxes and four see-through balls round the eye, under whatever sky the day had: from its edge the boxes flew past as sticks before a
++clear night of northern lights. Now a story may bring weather (`brought` in `render/weatherFront.ts`): the sky closes and flakes fall. What is driven past is soft
++grains drawn out along the wind and veils that run over the ground (`missions/pup/drivenSnow.ts`), on the card. And the land sinks into the air itself (`whiteout` in
++`render/air.ts`, as in the wall of a storm that walks) in place of behind the balls, so a tree fades and is not cut by a ring. How far one sees is what it was:
++about twenty metres, less in a gust, because the story is to follow prints through it.
+diff --git a/frontend/src/missions/pup/drivenSnow.ts b/frontend/src/missions/pup/drivenSnow.ts
+new file mode 100644
+index 000000000..d1f926bd4
+--- /dev/null
++++ b/frontend/src/missions/pup/drivenSnow.ts
+@@ -0,0 +1,88 @@
++// drivenSnow.ts: a snowstorm round the eye: soft grains drawn out along the wind, thick close by and fine beyond, long veils that run over the ground,
++// and the white air that stands before the sky (the land goes into the air by itself, render/air.ts gale). One draw each, its motion worked out on the
++// card from a seed and from how far the wind has gone.
++import * as THREE from 'three';
++import { MeshBasicNodeMaterial } from 'three/webgpu';
++import { abs, attribute, cameraPosition, cross, exp, floor, length, max, mix, normalize, positionGeometry, positionLocal, sin, smoothstep, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
++import { mesh, pixels, project, quads, see } from '../../render/airNode.ts';
++import { groundEasedNode } from '../../render/groundMapNode.ts';
++import type { Tier } from '../../render/tierGovernor.ts';
++import type { Float, Tint, Vec3 } from '../../types/nodes.ts';
++
++/** The box round the eye that the grains fill and the one of the veils, metres. */
++const BOX = 26, WIDE = 48;
++const GRAINS: Readonly<Record<Tier, number>> = { high: 5200, med: 3000, low: 2200 }, VEILS: Readonly<Record<Tier, number>> = { high: 54, med: 40, low: 24 };
++/** A grain goes at 7 to 13 tenths of the wind's pace, a whole number of them, so the way it has gone can begin again unseen. */
++const PACES = 7, FAR = 150, ROUND = 12480;
++
++const seed = attribute('seed', 'vec4'), seed2 = attribute('seed2', 'vec4');
++const inside = (v: Vec3, size: number): Vec3 => v.sub(floor(v.div(size)).mul(size)).sub(size / 2) as Vec3;
++
++export class DrivenSnow {
++  readonly group = new THREE.Group();
++  private readonly gone = uniform(new THREE.Vector3());
++  private readonly way = uniform(new THREE.Vector3(1, 0, 0));
++  private readonly pace = uniform(9);
++  private readonly much = uniform(0);
++  private readonly tint = uniform(new THREE.Color()) as unknown as Tint;
++  private readonly grains: THREE.Mesh<THREE.InstancedBufferGeometry>;
++  private readonly veils: THREE.Mesh<THREE.InstancedBufferGeometry>;
++  private readonly air: THREE.Mesh<THREE.SphereGeometry, MeshBasicNodeMaterial>;
++  private readonly run = new THREE.Vector3();
++
++  constructor() {
++    this.grains = mesh(quads('driven', GRAINS.high), this.grain(), 45);
++    this.veils = mesh(quads('veils', VEILS.high), this.veil(), 44);
++    // As far off as this the air is all one sees: the thickest near the ground, and a little less overhead.
++    const m = new MeshBasicNodeMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false });
++    m.colorNode = vec4(1, 1, 1, this.much.mul(smoothstep(1.1, 0.1, normalize(positionLocal).y).mul(0.3).add(0.7)));
++    this.air = new THREE.Mesh(new THREE.SphereGeometry(FAR, 24, 12), m);
++    this.air.frustumCulled = false; this.air.renderOrder = 40;
++    this.group.add(this.air, this.grains, this.veils);
++  }
++
++  private grain() {
++    const s = floor(seed.w.mul(PACES)).add(7).div(10);
++    const at = inside(seed.xyz.mul(BOX).add(this.gone.mul(s)).sub(cameraPosition) as Vec3, BOX).toVar(), far = length(at).toVar();
++    const wide = max(seed2.x.mul(seed2.x).mul(0.05).add(0.016), pixels(1.3, far)).toVar(), long = this.pace.mul(0.02).add(0.05).mul(seed2.y.mul(0.8).add(0.6));
++    const up = normalize(cross(this.way, at)), there = smoothstep(0.5, 2, far).mul(smoothstep(BOX / 2, BOX * 0.36, far)).mul(this.much);
++    const m = see();
++    m.vertexNode = project(at.add(cameraPosition).add(this.way.mul(positionGeometry.x).mul(max(long, wide.mul(1.4)))).add(up.mul(positionGeometry.y).mul(wide)) as Vec3);
++    // One that comes close is large, and out of focus.
++    const a = varying(there.mul(mix(0.4, 0.9, smoothstep(1.5, 6, far)))), q = uv().sub(0.5).mul(2), ends = q.x.mul(q.x).oneMinus().max(0);
++    m.colorNode = vec4(this.tint, ends.mul(ends).mul(q.y.mul(q.y).oneMinus().max(0)).mul(a));
++    return m;
++  }
++
++  private veil() {
++    const s = floor(seed.w.mul(PACES)).add(7).div(10).mul(0.5);
++    const at = inside(vec3(seed.x, 0, seed.z).mul(WIDE).add(this.gone.mul(s).mul(vec3(1, 0, 1))).sub(vec3(cameraPosition.x, 0, cameraPosition.z)) as Vec3, WIDE).mul(vec3(1, 0, 1)).toVar(), far = length(at).toVar();
++    const x = at.x.add(cameraPosition.x), z = at.z.add(cameraPosition.z), along = normalize(vec3(this.way.x, 0, this.way.z));
++    const long = seed2.x.mul(9).add(9), tall = seed2.y.mul(2.6).add(1.3), on = positionGeometry.x.mul(long);
++    // It lies along the ground, whichever way that goes.
++    const px = x.add(along.x.mul(on)), pz = z.add(along.z.mul(on));
++    const m = see();
++    m.vertexNode = project(vec3(px, groundEasedNode(vec2(px, pz)).add(positionGeometry.y.add(0.42).mul(tall)), pz));
++    const a = varying(smoothstep(3, 9, far).mul(smoothstep(WIDE / 2, WIDE * 0.3, far)).mul(this.much)), own = varying(seed2.z.mul(40)), q = uv().sub(0.5).mul(2);
++    const torn = sin(q.x.mul(5).add(own)).mul(0.5).add(0.5).mul(sin(q.x.mul(13).add(own.mul(1.7)).add(q.y.mul(2.5))).mul(0.3).add(0.7)) as Float;
++    m.colorNode = vec4(this.tint.mul(vec3(0.74, 0.82, 0.93)), exp(abs(q.y.add(0.2)).mul(-2.6)).mul(q.y.mul(q.y).oneMinus()).mul(q.x.mul(q.x).oneMinus()).mul(torn).mul(a).mul(0.62));
++    return m;
++  }
++
++  /** One frame of `dt` seconds: `much` of it, 0 to 1, driven by the wind `vx, vy, vz` metres a second, of one colour. */
++  update(eye: THREE.Vector3, much: number, dt: number, vx: number, vy: number, vz: number, tint: THREE.Color, tier: Tier) {
++    this.air.position.copy(eye);
++    this.much.value = Math.min(1, much * 1.2);
++    this.run.set(vx, vy, vz);
++    this.pace.value = this.run.length();
++    this.gone.value.addScaledVector(this.run, dt);
++    for (const k of ['x', 'y', 'z'] as const) this.gone.value[k] %= ROUND;
++    this.way.value.copy(this.run).normalize();
++    this.tint.value.copy(tint);
++    this.group.visible = this.grains.visible = this.veils.visible = much > 0.01;
++    this.grains.geometry.instanceCount = Math.ceil(GRAINS[tier] * Math.min(1, 0.25 + much));
++    this.veils.geometry.instanceCount = VEILS[tier];
++  }
++
++  dispose() { for (const m of [this.grains, this.veils, this.air]) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }
++}
+diff --git a/frontend/src/missions/pup/scene.tsx b/frontend/src/missions/pup/scene.tsx
+index 83f703728..36e422e14 100644
+--- a/frontend/src/missions/pup/scene.tsx
++++ b/frontend/src/missions/pup/scene.tsx
+@@ -1,14 +1,17 @@
+ // scene.tsx — the Lost Pup's place: the storm round the player, the prints on the snow, the standing stones, the den and the
+ // hollow log, the pup before it is anyone's and its mother. Drawn from the run (missions/pup/run.ts) each frame.
+-import React, { useMemo, useRef } from 'react';
++import React, { useEffect, useMemo, useRef } from 'react';
+ import * as THREE from 'three';
+-import { useFrame, useThree } from '@react-three/fiber';
++import { useFrame } from '@react-three/fiber';
+ import { RigidBody, CuboidCollider, CylinderCollider, BallCollider } from '@react-three/rapier';
+ import { useGameStore } from '../../store/useGameStore';
+ import { GameMethods } from '../../GameMethods.ts';
+ import { worldDelta, worldNow } from '../../game/worldClock.js';
+ import { PooledLight } from '../../render/lightPool.jsx';
++import { whiteout } from '../../render/air.ts';
+ import { lightningFlashRef } from '../../render/mood.js';
++import { brought } from '../../render/weatherFront.ts';
++import { DrivenSnow } from './drivenSnow.ts';
+ import { TIMBER } from '../../world/structureColliders.ts';
+ import { HoundBody, type HoundAt } from '../../pets/HoundBody.tsx';
+ import { riding } from '../../pets/ride.ts';
+@@ -21,65 +24,26 @@ import { shapeOf } from '../../utils/shapes.ts';
+ type At = [number, number, number];
+ type Disc = [x: number, z: number, rx: number, rz: number];
+ interface Print { x: number; z: number; yaw: number; leg: number }
+-type Shell = THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+ type Flecks = THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+ interface RunProps { run: PupRun }
+ 
+-const DAY = new THREE.Color('#DCE8F4'), NIGHT = new THREE.Color('#33415E'), FLASH = new THREE.Color('#FFFFFF');
+-const SHELLS: [number, number][] = [[11, 0.2], [17, 0.34], [26, 0.52], [38, 0.8]]; // metres from the eye, and how much of what is past it each hides
+-const FLAKES = 900, BOX = 26;
+-const FLAKES_AT = { low: 225, med: 540, high: FLAKES };
++const DAY = new THREE.Color('#FFFFFF'), NIGHT = new THREE.Color('#8FA6CC');
+ 
+-/** The storm: the air whitening with distance, and snow driven across it. It rides on the camera. */
++/** The storm: the sky closes, the air whitens with distance, and snow is driven across it. */
+ function Storm({ run }: RunProps) {
+-  const camera = useThree((s) => s.camera);
+-  const air = useRef<THREE.Group>(null), snow = useRef<Flecks>(null);
+-  const tier = useGameStore((s) => s.qualityTier);
+-  const count = FLAKES_AT[tier as keyof typeof FLAKES_AT] ?? FLAKES_AT.low;
+-  const flakes = useMemo(() => Array.from({ length: FLAKES }, (_, i) => [((i * 0.754877) % 1) * BOX, ((i * 0.569840) % 1) * BOX, ((i * 0.431) % 1) * BOX, 0.7 + ((i * 0.317) % 1) * 0.6]), []);
+-  const tmp = useMemo(() => ({ m: new THREE.Matrix4(), q: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3(), v: new THREE.Vector3(), x: new THREE.Vector3(1, 0, 0), c: new THREE.Color(), off: new THREE.Vector3() }), []);
+-  useFrame((_, delta) => {
+-    if (!air.current || !snow.current) return;
+-    const k = run.storm(), dt = worldDelta(delta);
+-    air.current.visible = snow.current.visible = k > 0.01;
+-    if (k <= 0.01) return;
+-    const g = run.gust();
+-    air.current.position.copy(camera.position);
+-    tmp.c.copy(useGameStore.getState().isDay ? DAY : NIGHT).lerp(FLASH, Math.min(0.8, (lightningFlashRef.current || 0) * 0.5));
+-    (air.current.children as Shell[]).forEach((m, i) => { m.material.opacity = Math.min(0.97, SHELLS[i][1] * k * (1 + g * 0.35)); m.material.color.copy(tmp.c); });
++  const snow = useMemo(() => new DrivenSnow(), []), tint = useMemo(() => new THREE.Color(), []);
++  useEffect(() => () => { snow.dispose(); brought.snow = whiteout.much = 0; }, [snow]);
++  useFrame(({ camera }, delta) => {
++    const k = run.storm() > 0.01 ? run.storm() : 0, g = run.gust();
++    brought.snow = k;
++    whiteout.much = k * (0.7 + 0.3 * g);
+     // The wind the snow rides: hard and level in a gust, falling between them.
+-    const n = run.windyLeg(), pts = run.site()!.points;
+-    const w = n ? windOver(pts[n - 1], pts[n]) : { x: 0.8, z: 0.6 };
+-    const speed = 9 + 22 * g;
+-    tmp.v.set(w.x * speed, -5 + 2 * g, w.z * speed);
+-    tmp.off.addScaledVector(tmp.v, dt);
+-    tmp.q.setFromUnitVectors(tmp.x, tmp.p.copy(tmp.v).normalize());
+-    const wrap = (v: number) => ((v % BOX) + BOX) % BOX - BOX / 2;
+-    const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
+-    for (let i = 0; i < count; i++) {
+-      const [x, y, z, s] = flakes[i];
+-      tmp.p.set(cx + wrap(x + tmp.off.x * s - cx), cy + wrap(y + tmp.off.y * s - cy), cz + wrap(z + tmp.off.z * s - cz));
+-      snow.current.setMatrixAt(i, tmp.m.compose(tmp.p, tmp.q, tmp.s.set(0.12 + speed * 0.014, 0.028 * s, 0.028 * s)));
+-    }
+-    snow.current.count = Math.round(count * Math.min(1, k * 1.2));
+-    snow.current.instanceMatrix.needsUpdate = true;
++    const n = run.windyLeg(), pts = run.site()?.points, w = n && pts ? windOver(pts[n - 1], pts[n]) : { x: 0.8, z: 0.6 }, speed = 9 + 22 * g;
++    const { isDay, qualityTier } = useGameStore.getState();
++    tint.copy(isDay ? DAY : NIGHT).lerp(DAY, Math.min(0.8, (lightningFlashRef.current || 0) * 0.5));
++    snow.update(camera.position, k, k ? worldDelta(delta) : 0, w.x * speed, -5 + 2 * g, w.z * speed, tint, qualityTier);
+   });
+-  return (
+-    <>
+-      <group ref={air} visible={false}>
+-        {SHELLS.map(([r], i) => (
+-          <mesh key={r} renderOrder={40 - i} frustumCulled={false}>
+-            <sphereGeometry args={[r, 24, 16]} />
+-            <meshBasicMaterial side={THREE.BackSide} transparent opacity={0} depthWrite={false} fog={false} />
+-          </mesh>
+-        ))}
+-      </group>
+-      <instancedMesh ref={snow} args={[undefined, undefined, FLAKES]} frustumCulled={false} renderOrder={45} visible={false}>
+-        <boxGeometry args={[1, 1, 1]} />
+-        <meshBasicMaterial color="#FFFFFF" transparent opacity={0.85} depthWrite={false} fog={false} />
+-      </instancedMesh>
+-    </>
+-  );
++  return <primitive object={snow.group} />;
+ }
+ 
+ /** Discs on the ground, as one geometry facing up: [x, z, radius x, radius z] each, the foot's front at +z. */
+diff --git a/frontend/src/render/air.ts b/frontend/src/render/air.ts
+index b29775226..8dff553ec 100644
+--- a/frontend/src/render/air.ts
++++ b/frontend/src/render/air.ts
+@@ -46,6 +46,8 @@ const lum = (c: THREE.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+ 
+ /** What whirls round the eye itself in the wall of a storm that walks (missions/secrets/GyreView.tsx): how thick, 0 to 1, and its colour. */
+ export const gale = { much: 0, tint: new THREE.Color() };
++/** The same of the snowstorm that a story brings (missions/pup/scene.tsx). */
++export const whiteout = { much: 0, tint: new THREE.Color('#D3E1F4') };
+ const GALE_CLEAR = 17;
+ 
+ /** The air for sky frame `f` under `mood` (0 fair, 1 a full storm, 2 a boss's sky) and the weather, into `out`. */
+@@ -53,14 +55,14 @@ export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'moonDir' | 'sun
+   const s = f.sunDir[1] / 0.53; // the sun stands about 32 degrees up at noon (render/sunArc.js)
+   const boss = Math.min(1, Math.max(0, mood - 1)), storm = f.storm;
+   const rising = f.sunDir[0] * RISE[0] + f.sunDir[2] * RISE[1] > 0;
+-  const thin = 1 / pick(CLEAR, s);
++  const thin = 1 / pick(CLEAR, s), blown = whiteout.much > gale.much ? whiteout : gale;
+   // A wet country's breath hangs under its crowns: whoever stands high over it looks at its roof through clear air.
+   const over = Math.min(1, Math.max(0, (sea.eye - country.floor - 8) / 40));
+   // It goes up a slope with the walker and stays behind under a summit, or all the land below would lie in it.
+   const valley = Math.max(MIST_FLOOR, country.valley), slope = Math.max(0, country.floor - valley), left = THREE.MathUtils.smoothstep(slope, 20, 75);
+   const breath = country.thick * (1 - Math.max(0.75 * over, 0.9 * left));
+   // A storm's reach already holds its rain; fog, a blizzard and a dust storm close in further than that.
+-  out.clear = 1 / (thin + breath * (1 - boss) + Math.max(storm / STORM_CLEAR, hazeOf(weather)) * (1 - boss) + (1 / BOSS_CLEAR) * boss + gale.much / GALE_CLEAR);
++  out.clear = 1 / (thin + breath * (1 - boss) + Math.max(storm / STORM_CLEAR, hazeOf(weather)) * (1 - boss) + (1 / BOSS_CLEAR) * boss + blown.much / GALE_CLEAR);
+   out.low = thin * out.clear;
+   const hour = pick(rising ? MIST_DAWN : MIST_DUSK, s);
+   const damp = country.mist * (1 - left);
+@@ -77,10 +79,11 @@ export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'moonDir' | 'sun
+   out.color.copy(f.skyHorizon).lerp(f.skyMid, (0.62 - 0.2 * f.daylight * (1 - storm)) * (1 - closed)).lerp(f.fog, boss);
+   // A storm's rain hangs dark before the light at its end.
+   const gap = stormBreak(f, weather, boss, _gap);
++  gap.much *= 1 - blown.much; // nobody sees out of a whiteout
+   out.color.multiplyScalar(1 - 0.42 * gap.much);
+-  if (gale.much) out.color.lerp(_gale.copy(gale.tint).multiplyScalar(lum(out.color)), gale.much);
++  if (blown.much) out.color.lerp(_gale.copy(blown.tint).multiplyScalar(lum(out.color)), blown.much);
+   // The glow round the sun is the sky's own (render/colourScript.js glow), laid over the horizon's colour.
+-  out.warmth = Math.min(1, f.glowStrength * 1.5) * (1 - storm * 0.8);
++  out.warmth = Math.min(1, f.glowStrength * 1.5) * (1 - storm * 0.8) * (1 - blown.much);
+   out.sunward.copy(f.glowColor).lerp(out.color, 0.25);
+   // Away from a low sun the air holds the sky's own blue and violet, not the sunset's gold.
+   out.leeward.copy(out.color).lerp(f.skyMid, 0.6 * out.warmth);
+diff --git a/frontend/src/render/airNode.ts b/frontend/src/render/airNode.ts
+index 03baaeb3f..3432c8fee 100644
+--- a/frontend/src/render/airNode.ts
++++ b/frontend/src/render/airNode.ts
+@@ -30,7 +30,7 @@ const seeds = (name: string, count: number, n = 4) => {
+   const r = makeSeededRandom(name);
+   return new THREE.InstancedBufferAttribute(Float32Array.from({ length: count * n }, () => r()), n);
+ };
+-const quads = (name: string, count: number) => {
++export const quads = (name: string, count: number) => {
+   const g = new THREE.InstancedBufferGeometry();
+   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0]), 3));
+   g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2));
+@@ -40,7 +40,7 @@ const quads = (name: string, count: number) => {
+   g.instanceCount = 0;
+   return g;
+ };
+-const mesh = (geometry: THREE.InstancedBufferGeometry, material: MeshBasicNodeMaterial, order = 3) => {
++export const mesh = (geometry: THREE.InstancedBufferGeometry, material: MeshBasicNodeMaterial, order = 3) => {
+   const m = new THREE.Mesh(geometry, material);
+   m.name = 'in-the-air';
+   m.frustumCulled = false;
+@@ -48,11 +48,11 @@ const mesh = (geometry: THREE.InstancedBufferGeometry, material: MeshBasicNodeMa
+   m.visible = false;
+   return m;
+ };
+-const see = (params?: ConstructorParameters<typeof MeshBasicNodeMaterial>[0]) => new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, ...params });
+-const project = (world: Vec3) => cameraProjectionMatrix.mul(cameraViewMatrix.mul(vec4(world, 1)));
++export const see = (params?: ConstructorParameters<typeof MeshBasicNodeMaterial>[0]) => new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, ...params });
++export const project = (world: Vec3) => cameraProjectionMatrix.mul(cameraViewMatrix.mul(vec4(world, 1)));
+ /** How wide `n` pixels of the picture are, metres, at `far` metres: a small screen's pixel is a wide one, and a drop of
+  *  rain thinner than it is drawn as a row of dots. */
+-const pixels = (n: number, far: Float) => far.mul(float(2 * n).div(cameraProjectionMatrix.element(1).y.mul(screenSize.y))) as Float;
++export const pixels = (n: number, far: Float) => far.mul(float(2 * n).div(cameraProjectionMatrix.element(1).y.mul(screenSize.y))) as Float;
+ /** The floored remainder: WGSL's own keeps the sign of a negative number. */
+ const wrap = ((v: Vec3, b: Vec3) => v.sub(floor(v.div(b)).mul(b))) as unknown as PerChannel;
+ /** A seed's place in a box that stands before the camera, carried along by `moved` metres: it leaves one side and enters
+diff --git a/frontend/src/render/weatherFront.ts b/frontend/src/render/weatherFront.ts
+index 4cade4d7f..86a3c3e20 100644
+--- a/frontend/src/render/weatherFront.ts
++++ b/frontend/src/render/weatherFront.ts
+@@ -8,6 +8,11 @@ export function holdWeather(kind: WeatherKind | null) {
+   skyWeather.held = kind;
+ }
+ 
++/** The snowstorm that a story brings over the player, 0 to 1 (missions/pup/scene.tsx): the sky closes for it, whatever the plan says. */
++export const brought = { snow: 0 };
++/** So much of it falls in flakes: the rest is driven, and the story's own to draw. */
++const FLAKES = 0.45;
++
+ const _plan = {} as Weather;
+ let _held: WeatherKind | null = null;
+ const toward = (a: number, b: number, k: number) => a + (b - a) * k;
+@@ -24,11 +29,11 @@ export function advanceWeather({ gameTime, seed, delta, country, snap = false }:
+   w.dry = toward(w.dry, country.dry, k);
+   // The plan is already smooth in time; the ease here is for a held kind and for a clock that jumped.
+   const e = snap ? 1 : Math.min(1, delta * 0.8);
+-  for (const f of WEATHER_FIELDS) if (f !== 'rain') w[f] = toward(w[f], plan[f], e);
++  for (const f of WEATHER_FIELDS) if (f !== 'rain') w[f] = toward(w[f], toward(plan[f], WEATHER.storm[f], brought.snow), e);
+   const falls = plan.rain;
+   w.rain = toward(w.rain, falls * (1 - w.cold) * (1 - w.dry), e);
+   // Snow comes softly long before a front would bring rain.
+-  w.snow = toward(w.snow, Math.min(1, falls + (plan.deck > 0.5 ? 0.22 : 0)) * w.cold, e);
++  w.snow = toward(w.snow, Math.max(Math.min(1, falls + (plan.deck > 0.5 ? 0.22 : 0)) * w.cold, brought.snow * FLAKES), e);
+   w.dust = toward(w.dust, Math.max(0, plan.storm - 0.35) / 0.55 * w.dry, e);
+   w.kind = plan.kind;
+   if (snap) w.wetness = Math.max(w.wetness, w.rain);
