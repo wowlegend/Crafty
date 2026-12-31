@@ -647,7 +647,7 @@ export const foes = [
       await player.rise(); await t.put(t.spot); await t.seconds(1);
       if (!await take()) return;
       await t.put({ x: HEARTH_BRAZIER.x, y: HEARTH_Y + 0.4, z: HEARTH_BRAZIER.z + 15 }); t.lookAt({ x: HEARTH_BRAZIER.x, y: HEARTH_Y + 1.5, z: HEARTH_BRAZIER.z }); await t.seconds(0.6);
-      const e = t.foe('zombie', { still: true, hp: 1000, d: 9 });
+      const e = t.foe('zombie', { still: true, hp: 1000, d: 9, side: 2 }); // beside the way, not on it
       await t.seconds(2.5);
       t.is(S().hearthFlame, 0, 'the flame before the light is there');
       for (let i = 0; i < 30 && S().hearthFlame === 0; i++) { whole(t); t.lookAt({ x: HEARTH_BRAZIER.x, y: body().y, z: HEARTH_BRAZIER.z }); await t.run({ f: 1 }, 0.3); }
@@ -736,7 +736,7 @@ export const foes = [
     from: () => ({ time: 'night', night: 3, level: 9, save: (d) => { d.game_state.dark = { step: 5, open: 5, held: [4] }; }, at: { x: HEARTH_BRAZIER.x, y: HEARTH_Y + 0.4, z: HEARTH_BRAZIER.z + 5, yaw: 0 } }),
     does: 'a lord beaten while the fire burns opens the next step, and the fifth one held leaves a weapon crate and a new flame',
     async play(_p, _s, t) {
-      besiege(t, 99);
+      besiege(t, 99); t.set({ hearthFlame: 0.7 }); // one that hardly touched the fire opens three (game/dark.ts EASILY)
       const lord = () => mobs().find((m) => m.missionLord && m.health > 0), crates = S().cratesOut;
       if (!t.ok(await t.soon(() => { whole(t); return lord(); }, 40), 'no lord came')) return;
       t.ok(lord().missionLord.split(',').length >= 2, `from the third step on it has one nature more: ${lord().missionLord}`);

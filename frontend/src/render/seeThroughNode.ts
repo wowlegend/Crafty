@@ -1,12 +1,12 @@
 // seeThroughNode.ts: seeThrough.ts's hole as a shader draws it. Thrown away where the
 // surface is painted, not as a mask: its shadow stays whole.
 import type { Node, NodeBuilder, NodeMaterial } from 'three/webgpu';
-import { cameraViewMatrix, clamp, dot, float, fract, length, max, mix, positionView, screenCoordinate, smoothstep, uniform, vec2, vec4 } from 'three/tsl';
+import { cameraViewMatrix, clamp, dot, float, frameId, interleavedGradientNoise, length, max, mix, positionView, screenCoordinate, smoothstep, uniform, vec4 } from 'three/tsl';
 import { cutaway, FLOOR, HOLE, sightline } from './seeThrough.ts';
 
 export const sight = uniform(sightline.value);
-/** An even noise over the screen's dots, 0 to 1: a share of them is thrown away. */
-const grain = () => fract(fract(dot(screenCoordinate.xy, vec2(0.06711056, 0.00583715))).mul(52.9829189));
+/** An even noise over the screen's dots, 0 to 1: a share of them is thrown away, others in every frame, so that a picture made of many frames has a veil there and not a weave like sacking. */
+const grain = () => interleavedGradientNoise(screenCoordinate.xy.add(float(frameId.mod(64)).mul(5.588238)));
 const cut = uniform(0).onFrameUpdate(() => cutaway.value);
 /**
  * True where what stands between the lens and the hero is not drawn. `stands`: what the hero stands on is kept. `short`: how far before the

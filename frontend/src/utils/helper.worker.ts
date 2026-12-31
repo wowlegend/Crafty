@@ -12,6 +12,7 @@ const JOBS = {
   clay: () => import('../missions/tower/clay.job.ts'),
   cracks: () => import('../render/cracks.job.ts'),
   halls: () => import('../missions/halls/halls.job.ts'),
+  herds: () => import('../render/herds.job.ts'),
   hotspring: () => import('../render/hotspring.job.ts'),
   icefalls: () => import('../world/icefalls.job.ts'),
   lair: () => import('../render/lair/lair.job.ts'),

@@ -84,17 +84,6 @@ export function tetherLight(hex: string) {
   })();
   return m;
 }
-/** A seam of light on a disc, for what is about to come apart. */
-export function seamLight(hex: string) {
-  const m = new MeshBasicNodeMaterial({ ...lightOnly, side: THREE.DoubleSide }), c = new THREE.Color(hex);
-  m.colorNode = Fn(() => {
-    const p = uv().sub(0.5).mul(2).toVar(), r = p.length(), torn = mx_noise_float(vec3(p.mul(3.2), time.mul(0.9))).mul(0.22);
-    const a = smoothstep(0.13, 0.0, abs(r.add(torn).sub(0.72))).add(smoothstep(0.9, 0.2, r).mul(0.10));
-    return vec4(vec3(c.r, c.g, c.b).mul(2.1).mul(a), 1);
-  })();
-  return m;
-}
-
 const pictures = new Map<string, PaintedTexture>();
 /** A nature's sign, white on nothing, soft at its edge. */
 export function signPicture(n: Nature): PaintedTexture {

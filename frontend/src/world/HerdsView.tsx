@@ -7,16 +7,20 @@ import { makeSeededRandom } from '../game/seededRandom.ts';
 import { worldDelta } from '../game/worldClock.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { players, type Player } from '../net/players.ts';
-import { herdGeometry } from '../render/herdShape.ts';
+import { asGeometry, herdGeometry } from '../render/herdShape.ts';
+import type { WORKS } from '../render/herdMakers.ts';
 import { BEAST_STRIDE, beastBuffer, COAT, createHerdMaterial } from '../render/herdMaterial.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { shown } from '../utils/turns.ts';
+import { works } from '../utils/works.ts';
 import { BREEDS, CELL, herdIn, homeHerd, Roaming, SEEN, type Breed, type Ground, type Herd } from './herds.ts';
 import { inTheDark } from './caves/eyeLight.ts';
 import { getClimateSeed, surfaceBlockAt } from './climate.ts';
 
 /** How many beasts a full herd has, by how strong the card is, and how near one is drawn as it was modelled. */
 const MANY = { low: 34, med: 48, high: 72 } as const, FINE_M = { low: 26, med: 40, high: 60 } as const;
+/** And how near one has a skin, muscles and single locks of hair, and how many at once: as a herd parts round whoever stands in it, only those right by. Its body is made by a helper once its herd is there. */
+const CLOSE_M = { low: 9, med: 13, high: 18 } as const, CLOSE_MOST = { low: 3, med: 6, high: 9 } as const, bodies = works<typeof WORKS>('herds', () => import('../render/herdMakers.ts'));
 /** Over how much more than they are seen they grow from nothing. */
 const FADES_M = 40;
 /** None comes into being nearer than this, metres, but for the first look at the world. */
@@ -28,12 +32,13 @@ const landAt = (x: number, z: number) => surfaceBlockAt(Math.floor(x), Math.floo
 /** The herd that is there now, for a film's director and whoever else has to find it. */
 export const herdsLive: { herd: Roaming | null } = { herd: null };
 
+/** Far, and, once they are made, near and close. */
 interface Drawn { breed: Breed; meshes: THREE.Mesh[]; lists: THREE.InstancedInterleavedBuffer[] }
 
 function makeHerds() {
   const group = new THREE.Group(), material = createHerdMaterial(), drawn = new Map<Breed, Drawn>();
   group.name = 'herds';
-  let herd: Roaming | null = null, seed: unknown, looks = 9, time = 0, dust = 0, coats: Float32Array = new Float32Array(0), was: Float32Array = new Float32Array(0), wx = 0, wz = 0;
+  let gone = false, reach = 1, herd: Roaming | null = null, seed: unknown, looks = 9, time = 0, dust = 0, coats: Float32Array = new Float32Array(0), was: Float32Array = new Float32Array(0), wx = 0, wz = 0;
   const cells = new Map<string, Herd | null>(), sound = hooves(), feet = new Map<Player['id'], { x: number; z: number; speed: number }>();
   const ground: Ground = {
     height: (x, z) => useGameStore.getState().getMobGroundLevel?.(x, z) ?? landAt(x, z).groundY + 0.5,
@@ -43,14 +48,15 @@ function makeHerds() {
   const drawnOf = (breed: Breed): Drawn => {
     let it = drawn.get(breed);
     if (it) return it;
-    const lists: THREE.InstancedInterleavedBuffer[] = [], meshes = [true, false].map((fine) => {
-      const shape = herdGeometry(breed, fine), mesh = new THREE.Mesh(shape, material);
+    const lists: THREE.InstancedInterleavedBuffer[] = [], meshes: THREE.Mesh[] = [], add = (shape: THREE.InstancedBufferGeometry) => {
+      const mesh = new THREE.Mesh(shape, material);
       lists.push(beastBuffer(shape, MANY.high));
       shape.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 60);
       mesh.name = `herd ${breed}`; mesh.castShadow = mesh.receiveShadow = true; mesh.visible = false;
-      group.add(mesh);
-      return mesh;
-    });
+      group.add(mesh); meshes.push(mesh);
+    };
+    add(herdGeometry(breed, 'far'));
+    void bodies(breed).then((made) => { if (!gone) { add(asGeometry(made.near)); add(asGeometry(made.close)); } });
     drawn.set(breed, it = { breed, meshes, lists });
     return it;
   };
@@ -78,10 +84,10 @@ function makeHerds() {
   };
 
   /** Writes each beast into the list of the near or the far, about the herd's own middle: a float has no room for a place ten thousand metres out. */
-  const write = (h: Roaming, eye: THREE.Vector3, fineM: number) => {
-    const { meshes, lists } = drawnOf(h.of.breed), n = [0, 0], first = Number.isNaN(was[0]!), mx = h.x, mz = h.z, my = h.beasts[0]!.floor;
+  const write = (h: Roaming, eye: THREE.Vector3, fineM: number, closeM: number) => {
+    const { meshes, lists } = drawnOf(h.of.breed), n = meshes.map(() => 0), first = Number.isNaN(was[0]!), mx = h.x, mz = h.z, my = h.beasts[0]!.floor;
     for (let i = 0; i < h.beasts.length; i++) {
-      const b = h.beasts[i]!, k = Math.hypot(b.x - eye.x, b.y - eye.y, b.z - eye.z) < fineM ? 0 : 1, to = lists[k]!.array as Float32Array, o = n[k]! * BEAST_STRIDE, w = i * 8, far = Math.hypot(b.x - eye.x, b.z - eye.z), size = b.size * Math.min(1, Math.max(0, (SEEN + FADES_M - far) / FADES_M));
+      const b = h.beasts[i]!, away = Math.hypot(b.x - eye.x, b.y - eye.y, b.z - eye.z), k = away > fineM || !meshes[2] ? 0 : away < closeM ? 2 : 1, to = lists[k]!.array as Float32Array, o = n[k]! * BEAST_STRIDE, w = i * 8, far = Math.hypot(b.x - eye.x, b.z - eye.z), size = b.size * Math.min(1, Math.max(0, (SEEN + FADES_M - far) / FADES_M));
       n[k]!++;
       to[o] = b.x - mx; to[o + 1] = b.y - my; to[o + 2] = b.z - mz; to[o + 3] = b.yaw; to[o + 4] = b.phase; to[o + 5] = b.gait; to[o + 6] = b.graze; to[o + 7] = b.dice;
       to[o + 8] = b.slope; to[o + 9] = b.bank; to[o + 10] = b.look; to[o + 11] = size;
@@ -126,7 +132,9 @@ function makeHerds() {
       herd.step(delta, who);
       group.visible = !under;
       if (under) { sound(0, 0, camera, 0, 0); return; }
-      write(herd, camera.position, FINE_M[st.qualityTier]);
+      write(herd, camera.position, FINE_M[st.qualityTier], CLOSE_M[st.qualityTier] * reach);
+      const by = (drawn.get(herd.of.breed)?.meshes[2]?.geometry as THREE.InstancedBufferGeometry | undefined)?.instanceCount ?? 0;
+      reach = Math.max(0.3, Math.min(1, reach + (by > CLOSE_MOST[st.qualityTier] ? -1.2 : 0.3) * delta));
       // The ground they tear up, behind those in the rear, and the thunder of it.
       let runs = 0;
       for (const b of herd.beasts) runs += Math.max(0, b.gait);
@@ -139,7 +147,7 @@ function makeHerds() {
       }
       sound(delta > 0 ? runs : 0, far, camera, herd.x, herd.z);
     },
-    dispose() { leave(); for (const { meshes } of drawn.values()) for (const m of meshes) m.geometry.dispose(); material.dispose(); sound(0, 0, null, 0, 0); },
+    dispose() { gone = true; leave(); for (const { meshes } of drawn.values()) for (const m of meshes) m.geometry.dispose(); material.dispose(); sound(0, 0, null, 0, 0); },
   };
 }
 

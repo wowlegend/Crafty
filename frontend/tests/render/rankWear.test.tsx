@@ -16,6 +16,8 @@ const { buildNodeMesh } = await import('../gates/_nodeBuild.js');
 const { LordMist } = await import('../../src/render/LordMist.tsx');
 const { CharacterBody, loadCharacter } = await import('../../src/render/CharacterBody.jsx');
 const { wearDims } = await import('../../src/render/RankWear.tsx');
+const { fetchRankGear } = await import('../../src/render/rankGear.ts');
+const { rankPieces } = await import('../../src/render/rankPieces.ts');
 const { nametagY, rankStature } = await import('../../src/night/eliteLook.js');
 const { MOB_MODEL_URLS } = await import('../../src/render/characterModels.js');
 const { MOB_TYPES } = await import('../../src/game/mobTypes.ts');
@@ -23,7 +25,8 @@ const { makeCharacterInstance } = await import('../../src/render/characterInstan
 
 const TYPES = Object.keys(MOB_MODEL_URLS).filter((t) => !MOB_TYPES[t].passive);
 const gltf = {};
-beforeAll(async () => { for (const t of TYPES) ({ gltf: gltf[t] } = await loadCharacter(MOB_MODEL_URLS[t])); });
+let gear;
+beforeAll(async () => { gear = await fetchRankGear(); for (const t of TYPES) ({ gltf: gltf[t] } = await loadCharacter(MOB_MODEL_URLS[t])); });
 
 const bodyMesh = (t) => makeCharacterInstance(gltf[t]).meshes.find((m) => m.part === 'body').mesh;
 const mount = async (type, elite) => {
@@ -40,17 +43,16 @@ const mount = async (type, elite) => {
 const on = (o) => o.name.split('-')[1];
 /** Whether the renderer gets to it: it stops at the first hidden parent. */
 const drawn = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
-const SHARD = 24; // an octahedron's corners, eight faces of three
-const BOX = 36;
 /** Each piece of `mesh` as the box it fills in the body's rest frame. */
-const pieces = (mesh, body, size) => {
+const pieces = (mesh, body, rank) => {
   const rest = body.skeleton.boneInverses[body.skeleton.bones.findIndex((b) => b.name === on(mesh))].clone().invert();
-  const at = mesh.geometry.getAttribute('position'), v = new THREE.Vector3(), out = [];
-  for (let i = 0; i < at.count; i++) {
-    if (i % size === 0) out.push(new THREE.Box3());
-    out.at(-1).expandByPoint(v.fromBufferAttribute(at, i).applyMatrix4(rest));
-  }
-  return out;
+  const at = mesh.geometry.getAttribute('position'), v = new THREE.Vector3();
+  let i = 0;
+  return rankPieces(rank, wearDims(body)).filter((p) => (p.on === 'head') === (on(mesh) === 'head')).map(({ stuff }) => {
+    const box = new THREE.Box3();
+    for (const end = i + gear.shapes[stuff].getAttribute('position').count; i < end; i++) box.expandByPoint(v.fromBufferAttribute(at, i).applyMatrix4(rest));
+    return Object.assign(box, { stuff });
+  });
 };
 
 describe('a rank on an authored body', () => {
@@ -64,21 +66,22 @@ describe('a rank on an authored body', () => {
     }
   });
 
-  for (const [rank, tone, count, size] of [['ember', 'ember', 3, SHARD], ['blood', 'blood', 3, SHARD], ['bloodlord', 'blood', 7, SHARD]]) {
+  for (const [rank, count] of [['ember', 3], ['blood', 3], ['bloodlord', 7]]) {
     it(`${rank}: every piece of the crest is seated on the skull, drawn, turns with it, and is one draw`, async () => {
       for (const t of TYPES) {
         const { h, scene, worn } = await mount(t, rank);
         const head = scene.getObjectByName('head'), crest = worn.filter((o) => on(o) === 'head'), body = bodyMesh(t), d = wearDims(body);
-        expect(crest.map((o) => o.name), `${t} ${rank}`).toEqual([`rank-head-${tone}`]);
+        expect(crest.map((o) => o.name), `${t} ${rank}`).toEqual(['rank-head']);
         expect(crest.every(drawn), `${t} ${rank}: it hangs under something hidden, and is never drawn`).toBe(true);
-        const each = pieces(crest[0], body, size);
+        const each = pieces(crest[0], body, rank);
         expect(each.length, `${t} ${rank}: pieces on the head`).toBe(count);
         for (const b of each) {
           expect(b.min.y, `${t} ${rank}: air under a piece`).toBeLessThan(d.headTop + 0.03);
           expect(b.min.y, `${t} ${rank}: a piece sunk to the eyes`).toBeGreaterThan(d.headTop - d.headW * 0.5);
           expect(b.max.y, `${t} ${rank}: a piece inside the head`).toBeGreaterThan(d.headTop);
         }
-        const tip = new THREE.Vector3().fromBufferAttribute(crest[0].geometry.getAttribute('position'), 0);
+        const all = crest[0].geometry.getAttribute('position'), tip = new THREE.Vector3(), v = new THREE.Vector3();
+        for (let i = 0; i < all.count; i++) if (v.fromBufferAttribute(all, i).length() > tip.length()) tip.copy(v); // the farthest from the neck
         const at = crest[0].localToWorld(tip.clone());
         head.rotateZ(0.6);
         flatBonesOf(scene.getObjectByProperty('isSkinnedMesh', true).skeleton).place(null, 0);
@@ -93,9 +96,11 @@ describe('a rank on an authored body', () => {
     const { h, worn } = await mount('emberhusk', 'captain');
     const body = bodyMesh('emberhusk');
     const banner = worn.filter((o) => on(o) === 'chest');
-    expect(banner.map((o) => o.name).sort(), 'the pole and the flag').toEqual(['rank-chest-ember', 'rank-chest-pole']);
+    expect(banner.map((o) => o.name), 'one draw for the spear and its cloth').toEqual(['rank-chest']);
     expect(banner.every(drawn), 'the banner is hidden').toBe(true);
-    for (const o of banner) for (const b of pieces(o, body, BOX)) expect(b.max.z).toBeLessThan(wearDims(body).chestBack);
+    const cloth = pieces(banner[0], body, 'captain').find((b) => b.stuff === 'cloth'), d = wearDims(body);
+    expect(cloth.max.z, 'it hangs through the body').toBeLessThan(d.chestBack);
+    expect(cloth.max.y, 'nobody in front of it sees it').toBeGreaterThan(d.headTop);
     await h.unmount();
   });
 
@@ -105,7 +110,7 @@ describe('a rank on an authored body', () => {
       const { h, scene, worn, entity } = await mount(t, rank), body = bodyMesh(t);
       const { scale, position } = rankStature(rank);
       body.geometry.computeBoundingBox();
-      const tops = worn.flatMap((o) => pieces(o, body, o.geometry.getAttribute('position').count)).map((b) => b.max.y);
+      const tops = worn.flatMap((o) => pieces(o, body, rank)).map((b) => b.max.y);
       const top = Math.max(body.geometry.boundingBox.max.y, ...tops) * scale + position[1];
       expect(scene.getObjectByName('character-body'), 'SETUP').toBeTruthy();
       const bar = nametagY(entity) - BAR_HALF_M;
