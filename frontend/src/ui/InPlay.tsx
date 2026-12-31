@@ -5,6 +5,7 @@ import { useTreasureChests } from '../drops/useTreasureChests.ts';
 import { HeroUpkeep } from '../systems/SimpleExperienceSystem.tsx';
 import { HUD } from './HUD.tsx';
 import { MotionProvider } from './MotionProvider.tsx';
+import './primitives/moreGlyphs.ts';
 
 export { QuestKeeper } from '../quests/useQuestSystem.ts';
 
