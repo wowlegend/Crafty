@@ -81,6 +81,27 @@ describe('the Forge card', () => {
     expect(told).toContain('。');
   });
 
+  it('two become a giant at the third blow, and it is the player\'s from the first press on', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
+    try {
+      useGameStore.setState({ inventory: { blocks: { 'Militia Sword': 2 }, tools: {}, magic: {} } });
+      render(<ForgePanel onClose={() => {}} />);
+      fireEvent.click(tid('forge-giant-Militia Sword'));
+      fireEvent.click(tid('forge-giant-buy-Militia Sword'));
+      expect(useGameStore.getState().inventory.blocks).toMatchObject({ 'Militia Sword': 0, 'Giant Militia Sword': 1 });
+      for (let i = 1; i <= 3; i++) {
+        fireEvent.pointerDown(tid('giant-anvil'));
+        act(() => { vi.advanceTimersByTime(500); });
+        if (i < 3) expect(tid('giant-anvil').dataset.struck).toBe(`${i}`);
+      }
+      act(() => { vi.advanceTimersByTime(1000); });
+      expect(tid('giant-made').dataset.weapon).toBe('Giant Militia Sword');
+      fireEvent.click(tid('giant-equip'));
+      expect(useGameStore.getState().equipment.weapon).toBe('Giant Militia Sword');
+      expect(tid('forge-look')).toBeTruthy();
+    } finally { vi.useRealTimers(); }
+  });
+
   it('a Diamond Sword kept in a chest closes the weapon line on the card', () => {
     render(<ForgePanel onClose={() => {}} />);
     expect(tid('forge-offer-weapon:Iron Sword'), 'PRESENCE: the card offers no reforge with the chest empty').toBeTruthy();
