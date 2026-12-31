@@ -233,7 +233,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, entity = null, l
     if (bend && !bend.still) { bend.step(dt, realDelta(frameDelta)); bend.lay(inst.bones, 1, !!inst.recorded); }
     if (far > FAR_M) { inst.flat.place(null, dt); return; }
     const now = inst.recorded?.body.clip?.name, asleep = pose?.clip === 'sleep' || pose?.clip === 'roost' || now === 'sleep' || now === 'lieDown' || !!inst.crawling && entity?.does === 'sleep';
-    const watching = !dying && entity && far < (entity.isAggro ? HUNT_M : WATCH_M) && now !== 'work' && now !== 'graze' && pose?.clip !== 'graze' && !asleep;
+    const watching = !dying && entity && far < (entity.isAggro && !entity.isResident ? HUNT_M : WATCH_M) && now !== 'work' && now !== 'graze' && pose?.clip !== 'graze' && !asleep;
     const to = watching ? root.worldToLocal(_to.copy(eyeOf(state.camera).position)) : null;
     // A person's own back and neck go round to what they are to face, before their feet (motion/life.ts).
     if (to && person) to.applyAxisAngle(UP, -person.root.rotation.y - 0.95 * wrap(person.stands.yaw - person.life!.yaw));

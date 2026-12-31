@@ -14,7 +14,9 @@ const { characterModelUrl, loadCharacterModel, _resetCharacterModels } = await i
 const { mobEntity } = await import('../../src/game/mobTypes.ts');
 const { isHeld } = await import('../../src/game/perfectDodge.ts');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
-const { dozes } = await import('../../src/game/wildLife.ts');
+const { dozes, restsAt } = await import('../../src/game/wildLife.ts');
+const { forgetHome, residentBodies, stepHome } = await import('../../src/pets/homeCreatures.ts');
+const { HUB_FIRE } = await import('../../src/world/hubLayout.ts');
 const { drawnBody } = await import('../../src/fight/seen.ts');
 
 beforeEach(() => { vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance'] }); vi.advanceTimersByTime(1); }); // a model that came at 0 gives its place in the line back to nobody (render/modelLoader.ts)
@@ -100,4 +102,24 @@ it.each(['zombie', 'spider'])('a %s that sleeps lies there with its eyes shut ho
   expect(top()).toBeGreaterThan(Math.max(...heights) + 0.1);
   expect(lit()).toBeGreaterThan(0.6);
   await h.unmount();
+});
+
+it('one left at home stands guard by the fire all through a night of monsters, and lies down once it is over', async () => {
+  const at = { x: HUB_FIRE.x + 13, y: 52, z: HUB_FIRE.z + 3 };
+  useGameStore.setState({ isDay: false, siege: { wave: 1 }, atTitle: false, isAlive: true, home: [{ type: 'cow' }], gameCamera: null, playerPosition: at, getMobFloor: () => 50, getMobGroundLevel: () => 50 } as never);
+  await loadCharacterModel(characterModelUrl(mobEntity('cow', 1, new THREE.Vector3()))!);
+  while (![0, 14, 28, 50, 60].every((s) => restsAt('home_cow#0', performance.now() / 1000 + s, true))) vi.advanceTimersByTime(1000);
+  stepHome(0.1);
+  const [cow] = residentBodies(), h = await mountR3F(<MobModel entity={cow} />), does = new Set<string | null>();
+  h.three().camera.position.set(at.x, at.y, at.z);
+  const go = async (s: number, each = () => {}) => { for (let t = 0; t < s; t += 0.1) { vi.advanceTimersByTime(100); stepHome(0.1); await h.step(1, 0.1); each(); } };
+  await go(14);
+  expect(Math.hypot(cow.position.x - HUB_FIRE.x, cow.position.z - HUB_FIRE.z)).toBeLessThan(5);
+  await go(14, () => does.add(drawnBody(cow as never)?.blow() ?? null));
+  expect([...does]).toEqual([null]);
+  useGameStore.setState({ siege: null });
+  await go(30);
+  expect(drawnBody(cow as never)?.blow()).toBe('sleep');
+  await h.unmount();
+  forgetHome();
 });

@@ -101,6 +101,7 @@ export function stepHome(dt: number): void {
     }
     e.position.set(r.x, r.y + 0.5, r.z);
     e.rotation = r.yaw;
+    e.isAggro = siege; // on guard: its body stays on its feet (render/CharacterBody.tsx)
     if (foe) strike(r, e, foe.id);
   }
 }
