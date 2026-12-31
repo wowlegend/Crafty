@@ -208,7 +208,7 @@ index 000000000..24a6fc2f2
 +  ];
 +}
 diff --git a/frontend/src/render/herdShape.ts b/frontend/src/render/herdShape.ts
-index 3fb3c2abe..68f8fc215 100644
+index 3fb3c2abe..e7a8db6b6 100644
 --- a/frontend/src/render/herdShape.ts
 +++ b/frontend/src/render/herdShape.ts
 @@ -2,6 +2,9 @@
@@ -347,7 +347,7 @@ index 3fb3c2abe..68f8fc215 100644
      const n = fine ? 6 : 4;
      if (horns === 'lyre') g.stick(few([P(s * 0.032, 0.05, 0.03), P(s * 0.06, 0.16, -0.01), P(s * 0.12, 0.29, -0.085), P(s * 0.155, 0.42, -0.14), P(s * 0.13, 0.54, -0.13), P(s * 0.1, 0.63, -0.075)]), 0.023, 0.005, n, headed, STUFF.horn);
      if (horns === 'spears') g.stick(few([P(s * 0.03, 0.05, 0.02), P(s * 0.05, 0.3, -0.12), P(s * 0.075, 0.56, -0.29), P(s * 0.1, 0.82, -0.49)]), 0.021, 0.004, n, headed, STUFF.horn);
-@@ -127,22 +165,26 @@ export function herdGeometry(breed: Breed, fine: boolean): THREE.InstancedBuffer
+@@ -127,26 +165,31 @@ export function herdGeometry(breed: Breed, fine: boolean): THREE.InstancedBuffer
    const thick = Math.sqrt(B) * (breed === 'horse' ? 1.12 : breed === 'caribou' ? 1.16 : 1);
    for (const s of [-1, 1]) {
      const fore: Limb = { part: PART.fore, a: [L(0.86), 0.33], b: [L(0.47), 0.335], gallop: s < 0 ? 0.5 : 0.62, walk: s < 0 ? 0.25 : 0.75, turns: (y) => [smooth(L(0.98), L(0.72), y), smooth(L(0.52), L(0.43), y)] };
@@ -379,7 +379,13 @@ index 3fb3c2abe..68f8fc215 100644
    if (mane) {
      // It falls to one side of the neck in torn locks, and a little to the other; toward the ears it is thin.
      const rows = fine ? 19 : 6, crest: Limb = { ...neck, part: PART.mane }, slant = Math.atan2(poll[1] - root[1], poll[0] - root[0]), girths = [...nape, [0.98, 0.062, 0.078, 0.086], [1.2, 0.05, 0.07, 0.08]] as const;
-@@ -154,12 +196,30 @@ export function herdGeometry(breed: Breed, fine: boolean): THREE.InstancedBuffer
+-    const over = (u: number, side: number, round: number, off: number, hangs = 0): V3 => {
++    const over = (u: number, side: number, round: number, lies: number, hangs = 0): V3 => {
++      const off = lies + (skin ? 0.011 : 0); // the skin is a little thicker than the rings
+       const n = girths.findIndex((g) => g[0] >= u), a = girths[n - 1]!, b = girths[n]!, k = (u - a[0]) / (b[0] - a[0]), [y, z] = on(u, 0, 0, 0), c = Math.cos(round) * (lerp(a[2], b[2], k) + off);
+       return [side * (Math.sin(round) * (lerp(a[1], b[1], k) + off) + 0.003), y + c * Math.sin(slant) - hangs, z - c * Math.cos(slant)];
+     };
+@@ -154,12 +197,30 @@ export function herdGeometry(breed: Breed, fine: boolean): THREE.InstancedBuffer
      for (const [s, much] of [[1, 1], [-1, 0.4]] as const) {
        const full = Array.from({ length: rows }, (_, i) => { const t = i / (rows - 1); return { u: lerp(0.03, 1.02, t), long: much * (0.55 + 0.45 * Math.sin(Math.PI * lerp(0.1, 0.9, t))), torn: torn[(i * 3 + (s > 0 ? 0 : 2)) % 7]! }; });
        g.sheet(full.map(({ u, long }) => [over(u, s, 0, 0.012), over(u, s, 0.85 * long, 0.02), on(u, 0, 0, 0)[5]!] as const), crest, STUFF.hair, [0, root[0], root[1]]);
@@ -413,7 +419,7 @@ index 3fb3c2abe..68f8fc215 100644
        const [y, back] = T(d, 0), wide = [0.03, 0.05, 0.036, 0.004][i]!, k = i / 3;
        return [[x * (0.6 + k) - wide, y, back + z * (0.6 + k)], [x * (0.6 + k) + wide, y, back + z * (0.6 + k)]] as const;
      }), hangs, STUFF.hair, [0, Y(0.6), -0.4]);
-@@ -170,18 +230,60 @@ export function herdGeometry(breed: Breed, fine: boolean): THREE.InstancedBuffer
+@@ -170,18 +231,60 @@ export function herdGeometry(breed: Breed, fine: boolean): THREE.InstancedBuffer
      const i = Math.max(1, ribs.findIndex((r) => r[1] <= z)), a = ribs[i - 1]!, b = ribs[i]!, k = Math.min(1, Math.max(0, (z - a[1]) / (b[1] - a[1]))), mid = lerp(a[0], b[0], k), reach = y > mid ? lerp(a[3], b[3], k) : lerp(a[4] ?? a[3], b[4] ?? b[3], k);
      return lerp(a[2], b[2], k) * Math.sqrt(Math.max(0, 1 - ((y - mid) / reach) ** 2));
    };
@@ -476,7 +482,7 @@ index 3fb3c2abe..68f8fc215 100644
      const part = g.part[i * 4], y = g.at[i * 3 + 1]!, x = g.at[i * 3]!, k = part === PART.fore ? smooth(L(0.66), L(0.9), y) : part === PART.hind ? smooth(L(0.62), L(0.92), y) : 0;
      if (!k) continue;
      const nx = lerp(seam.getX(i), Math.sign(x) * 0.94, k), ny = lerp(seam.getY(i), (y - Y(0.95)) * 1.6, k), nz = seam.getZ(i) * (1 - k * 0.8), n = Math.hypot(nx, ny, nz) || 1;
-@@ -190,8 +292,11 @@ export function herdGeometry(breed: Breed, fine: boolean): THREE.InstancedBuffer
+@@ -190,8 +293,11 @@ export function herdGeometry(breed: Breed, fine: boolean): THREE.InstancedBuffer
    // One buffer for all that a point is, since a card takes no more than eight.
    const n = g.at.length / 3, all = new Float32Array(n * 18), normals = flat.attributes.normal!.array;
    for (let i = 0; i < n; i++) { all.set(g.at.slice(i * 3, i * 3 + 3), i * 18); all.set(normals.subarray(i * 3, i * 3 + 3), i * 18 + 3); all.set(g.hinge.slice(i * 4, i * 4 + 4), i * 18 + 6); all.set(g.part.slice(i * 4, i * 4 + 4), i * 18 + 10); all.set(g.look.slice(i * 4, i * 4 + 4), i * 18 + 14); }

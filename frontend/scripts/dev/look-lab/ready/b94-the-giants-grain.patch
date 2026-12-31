@@ -10,7 +10,7 @@ index 000000000..c9218f87c
 +blurred picture on them. Within twenty-six metres the crag lies over them a second time, five times as fine, its beds are dark below and light above in the shade too, and its moss has tufts. Farther
 +off nothing changed and nothing more is worked out.
 diff --git a/frontend/src/render/wanderer/look.ts b/frontend/src/render/wanderer/look.ts
-index 9aed5f84e..306e46f2a 100644
+index a4000873f..23a0b702b 100644
 --- a/frontend/src/render/wanderer/look.ts
 +++ b/frontend/src/render/wanderer/look.ts
 @@ -3,11 +3,12 @@
@@ -30,7 +30,7 @@ index 9aed5f84e..306e46f2a 100644
 @@ -81,21 +82,33 @@ export function makeWandererBody(shape: Sculpted) {
    const wx = vec3(dFdx(own.x), dFdx(own.y), dFdx(own.z)), wy = vec3(dFdy(own.x), dFdy(own.y), dFdy(own.z));
    const rough = layerAt(uvOf(own).mul(0.42), uvOf(wx).mul(0.42), uvOf(wy).mul(0.42), float(LAYER.crag)), rock = { rel: rough.rel.toVar(), lean: rough.lean.toVar() };
-   const sod = layerAt(own.xz.mul(0.5), wx.xz.mul(0.5), wy.xz.mul(0.5), float(LAYER.turf)), grass = { rel: sod.rel.toVar(), lean: sod.lean.toVar() };
+   const sod = layerAt(uvOf(own).mul(0.5), uvOf(wx).mul(0.5), uvOf(wy).mul(0.5), float(LAYER.turf)), grass = { rel: sod.rel.toVar(), lean: sod.lean.toVar() };
 +  // By a few steps that grain is a blur, and most who see it so are up there with it or stand before it as it sleeps: the same crag lies over it once more, five times as fine, and between
 +  // the two it swells by a hand's breadth. (how light it is, its lean in x and in z)
 +  const close = smoothstep(26, 7, length(positionView)).toVar();
