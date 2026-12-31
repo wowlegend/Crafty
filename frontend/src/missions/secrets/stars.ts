@@ -1,5 +1,5 @@
 // stars.ts: stars fall at night. One comes down a few hundred metres off with a tail across the sky, and lies where it fell under a thread of light
-// until the sun takes it. Whoever gets there has it: their health and magic whole, coins, and with every third one a rune.
+// until the sun is well up. Whoever gets there has it: their health and magic whole, coins, and with every third one a rune.
 import { act, onAct, worldHears } from '../../net/role.ts';
 import { me } from '../../net/players.ts';
 import { owe } from '../../powers/book.ts';
@@ -10,7 +10,7 @@ import type { GameState } from '../../store/gameState.ts';
 import type { MissionDeps } from '../types.ts';
 import { sitesHere } from '../ward.ts';
 import type { Shared } from './kind.ts';
-import { nightOf, starsNear, type Star } from './starFalls.ts';
+import { nightOf, starsLie, starsNear, type Star } from './starFalls.ts';
 
 /** How far off one is seen to fall, told of, and picked up, metres. */
 export const STAR_SEEN_M = 1100;
@@ -64,7 +64,7 @@ export function makeStars({ getState, setState, now }: Pick<MissionDeps<GameStat
     },
     /** Four times a second. */
     tick() {
-      const st = getState(), t = st.gameTime ?? 0, p = me(), night = nightOf(t), seed = getClimateSeed(), out = st.isDay === false && (st.nightCount ?? 0) >= FIRST_NIGHT && worldHears('missions.stars');
+      const st = getState(), t = st.gameTime ?? 0, p = me(), night = nightOf(t), seed = getClimateSeed(), out = starsLie(t) && (st.nightCount ?? 0) >= FIRST_NIGHT && worldHears('missions.stars');
       if (!out) { if (near.length) near = []; from = null; return; }
       if (!from || from.night !== night || from.seed !== seed || away(p, from) > AGAIN_M) {
         from = { x: p.x, z: p.z, night, seed };

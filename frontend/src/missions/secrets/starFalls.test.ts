@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { CYCLE_UNITS, HALF_CYCLE_UNITS } from '../../game/dayNight.ts';
-import { nightOf, SHARE, SKY_CELL_M, starOf, starsNear } from './starFalls.ts';
+import { LINGERS, nightOf, SHARE, SKY_CELL_M, starOf, starsLie, starsNear } from './starFalls.ts';
 
 const flat = () => 60;
 test('a night has its own stars, the same for everyone, each square with one at most', () => {
@@ -23,4 +23,11 @@ test('none lies where the land will not have it, and all in reach are told', () 
   const west = (x: number) => (x < 0 ? 60 : null), all = starsNear(77, 9, 0, 0, 1500, west);
   expect(all.length).toBeGreaterThan(3);
   for (const s of all) { expect(s.x).toBeLessThan(0); expect(Math.hypot(s.x, s.z)).toBeLessThanOrEqual(1500); }
+});
+
+test('they lie on into the morning, so that who ran for one all night is not a step too late', () => {
+  const dawn = 5 * CYCLE_UNITS;
+  expect([dawn - 1, dawn + LINGERS - 1].map((t) => [nightOf(t), starsLie(t)])).toEqual([[4, true], [4, true]]);
+  expect([starsLie(dawn + LINGERS), starsLie(dawn + HALF_CYCLE_UNITS - 1), starsLie(dawn + HALF_CYCLE_UNITS)]).toEqual([false, false, true]);
+  expect(nightOf(dawn + HALF_CYCLE_UNITS)).toBe(5);
 });

@@ -347,7 +347,7 @@ button.sea-map.cut { position: absolute; }
 /* ── Something won: a mission's power or its guardian, named for a few seconds ── */
 /* A fish on the line: its strain under the sight, and what to do about it in two words. Then what came up. */
 .line-gauge { position: absolute; left: 50%; top: calc(50% + 46px); width: 200px; margin-left: -100px; text-align: center; font: 700 22px/1.2 theme('fontFamily.display'); color: rgb(var(--ui-text)); }
-.line-gauge > :last-child { margin-top: 8px; white-space: nowrap; }
+.line-say { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 8px; white-space: nowrap; } .line-say > span { display: inline-block; }
 .line-gauge[data-taut='true'] .hold-line > i { background: rgb(var(--ui-danger)); }
 .catch { position: absolute; left: 50%; top: 22%; width: min(440px, 88vw); transform: translateX(-50%); padding: 20px 36px 22px; display: grid; justify-items: center; gap: 8px; text-align: center; background: radial-gradient(closest-side, rgb(var(--ui-ink) / 0.82), rgb(var(--ui-ink) / 0.55) 58%, transparent); animation: page-in 320ms ease-out; }
 .catch h3 { font: 700 34px/1.05 theme('fontFamily.display'); text-shadow: 0 0 26px currentColor; text-wrap: balance; } .catch small { font: 600 18px/1 theme('fontFamily.display'); color: rgb(var(--ui-accent-raise)); }
