@@ -24,7 +24,8 @@ export interface Station { p: (o: number, h: number) => Point; d: (o: number, h:
 /** Where a shape goes in a frame: moved, turned, then sized. */
 export type Place = readonly [x?: number, y?: number, z?: number, ry?: number, rx?: number, rz?: number, sx?: number, sy?: number, sz?: number];
 /** What a shape is made of: a surface, or painted cloth and paper, iron, or light. */
-export type Stuff = SurfaceName | 'paint' | 'iron' | 'glow';
+/** `pane`: a window's glass, that has the sun behind it (roomLight.ts). */
+export type Stuff = SurfaceName | 'paint' | 'iron' | 'glow' | 'pane' | 'heaven';
 export type Tint = string | V3;
 /** Lays shapes in one frame. `at` is the same hand in a frame of its own. */
 export interface Put {
@@ -285,10 +286,10 @@ export function makeKit(seed: number): Kit {
       nm.getNormalMatrix(m);
       if (typeof tint === 'string') c.set(tint); else c.setRGB(...tint);
       // Two boards off one shape must not show the same knot, nor quite the same colour.
-      const ou = rand() * 7, ov = rand() * 7, lit = mat === 'glow' ? 1 : 0.94 + rand() * 0.12;
+      const ou = rand() * 7, ov = rand() * 7, lit = mat === 'glow' || mat === 'pane' ? 1 : 0.94 + rand() * 0.12;
       for (let k = 0, w = 0; k < g.p.length; k += 3, w += 2) {
         v.set(g.p[k], g.p[k + 1], g.p[k + 2]).applyMatrix4(m);
-        const s = lit * (shade && mat !== 'glow' ? shade(v.x, v.y, v.z) : 1);
+        const s = lit * (shade && mat !== 'glow' && mat !== 'pane' ? shade(v.x, v.y, v.z) : 1);
         bin.p.push(v.x, v.y, v.z);
         v.set(g.n[k], g.n[k + 1], g.n[k + 2]).applyMatrix3(nm).normalize();
         bin.n.push(v.x, v.y, v.z);

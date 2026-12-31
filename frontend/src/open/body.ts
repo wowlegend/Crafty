@@ -21,7 +21,7 @@ import { BLOCK_ID, type VoxelName } from '../world/blockIds.ts';
 import { landmarkStanding } from '../world/landmarkField.ts';
 import { nearestLandmark } from '../world/shrines.ts';
 import { isCommon, isWhole, VILLAGE_M, WAY_M, WAY_SIDE_M, WHOLE_M } from '../world/common.ts';
-import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
+import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.ts';
 import { Vector3 } from 'three';
 import type { Land } from './land.ts';
 import { cellKeyParts } from '../utils/cellKey.ts';
@@ -71,6 +71,15 @@ export type Order =
 
 const flat = (a: Flat, b: Flat) => Math.hypot(a.x - b.x, a.z - b.z);
 const round = (v: number) => Math.round(v * 10) / 10;
+/** A height as an agent is told it: to the nearest whole number it is the lowest free cell there, which a tenth would round twice. */
+const height = (v: number) => Math.round(v * 100) / 100;
+/** Somewhere on the ring round the Hearth where people come in, and not in what stands there. */
+export function byTheFire(land: Land): Point {
+  for (let tries = 0; ; tries++) {
+    const a = Math.random() * Math.PI * 2, x = Math.cos(a) * 7, z = Math.sin(a) * 7, y = land.top(x, z) ?? HEARTH_Y + 1;
+    if (land.floor(x, z, y) !== Infinity || tries > 20) return { x, y, z };
+  }
+}
 
 export function makeBody({ land, friends, whose, loose = () => false, maySearch, blocks, deeds: done }: { deeds?: Deeds; /** Whether a block of its own stands where others may clear it away. */ loose?: (key: string) => boolean; land: Land; friends: readonly Friend[]; /** What is built: a cell as it stands, and all of it written down, which it may not be yet. */ blocks: { at(key: string): number | undefined; settle(): void }; /** Whether it may look for a way now: that is dear, and for the whole world's sake rationed. */ maySearch: () => boolean; /** 'mine' for its own hand's work, 'free', or 'another'. */ whose: (key: string) => 'mine' | 'another' | '' }) {
   const S = useGameStore.getState;
@@ -148,7 +157,7 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
   /* ---------- what it does ---------- */
 
   /** The floor in the middle of a stride: not the lintel of a door that it has to stoop for a little on a slope. */
-  const between = (p: Point) => [p.y + STEP_UP, p.y + 0.15].map((from) => land.floor(p.x, p.z, from, 1.8)).find((y) => y !== null && Number.isFinite(y) && y - p.y <= STEP_UP);
+  const between = (p: Point) => [p.y + STEP_UP, p.y].map((from) => land.floor(p.x, p.z, from, 1.8)).find((y) => y !== null && Number.isFinite(y) && y - p.y <= STEP_UP);
 
   /** A stride toward `goal`, round what stands in the way. True once it is within `near`. */
   function walk(goal: Flat, near: number, dt: number, now: number): boolean {
@@ -229,8 +238,8 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
     for (let i = 1; i <= most; i++) {
       const x = at.x + (goal.x - at.x) * i / n, z = at.z + (goal.z - at.z) * i / n, next = stepTo(land, Math.floor(x), Math.floor(z), y), here = `at (${Math.floor(x)}, ${Math.floor(z)})`;
       if (next !== null) { y = next; continue; }
-      const low = land.floor(x, z, y + STEP_UP, 0.5, 6), tall = land.floor(x, z, y + STEP_UP, 1.8, 6);
-      if (low !== null && Number.isFinite(low) && low - y <= STEP_UP && low !== tall && low >= SEA_LEVEL - 1) return `the opening ${here} is too low for you: make it three blocks high`;
+      const low = [y + STEP_UP, y].map((from) => land.floor(x, z, from, 0.5, 6)).find((f) => f !== null && Number.isFinite(f) && f - y <= STEP_UP);
+      if (low !== undefined && low !== null && low !== land.floor(x, z, y, 1.8, 6) && low >= SEA_LEVEL - 1) return `the opening ${here} is too low for you: make it three blocks high`;
       const top = land.top(x, z) ?? y;
       if (top < SEA_LEVEL - 0.7) return `deep water ${here}: the sea is at y ${SEA_LEVEL}, and you do not swim`;
       return top > y ? `something too high to step on stands ${here}` : `it goes down too far ${here}`;
@@ -280,7 +289,7 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
   /** The first free cell of each column round it, at its own height: what a block would stand on, under a roof too. */
   function survey() {
     const x0 = Math.floor(at.x) - SURVEY_M, z0 = Math.floor(at.z) - SURVEY_M, n = 2 * SURVEY_M + 1;
-    const free = (x: number, z: number) => { const y = land.floor(x + 0.5, z + 0.5, at.y + 1.25, 0.1, 40); return Math.floor((y !== null && Number.isFinite(y) ? y : land.top(x + 0.5, z + 0.5) ?? 0) - 0.001) + 1; };
+    const free = (x: number, z: number) => { const y = land.floor(x + 0.5, z + 0.5, at.y + 1.25, 0.1, 40); return Math.round(y !== null && Number.isFinite(y) ? y : land.top(x + 0.5, z + 0.5) ?? 0); };
     return { x: x0, z: z0, rows: Array.from({ length: n }, (_, j) => Array.from({ length: n }, (__, i) => free(x0 + i, z0 + j))), how: 'rows go south from z, numbers in a row go east from x: each is the y of the lowest free cell there' };
   }
 
@@ -332,8 +341,7 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
       if (!alive && now - fellAt > RISES_MS) {
         alive = true;
         health = HEALTH;
-        const a = Math.random() * Math.PI * 2;
-        at.x = Math.cos(a) * 7; at.z = Math.sin(a) * 7; at.y = land.top(at.x, at.z) ?? at.y;
+        Object.assign(at, byTheFire(land));
       }
       if (alive) {
         for (const { arrow } of stepEnemyProjectiles(arrows, dt, eye(), null)) hurt(arrow.damage, arrow.key, 'an arrow');
@@ -379,8 +387,8 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
         }
         if (n >= MOST_BUILT) break;
       }
-      const ground: Record<string, number> = { here: round(at.y) };
-      for (const [k, dx, dz] of [['north', 0, -8], ['east', 8, 0], ['south', 0, 8], ['west', -8, 0]] as const) ground[k] = round(land.top(at.x + dx, at.z + dz) ?? 0);
+      const ground: Record<string, number> = { here: height(at.y) };
+      for (const [k, dx, dz] of [['north', 0, -8], ['east', 8, 0], ['south', 0, 8], ['west', -8, 0]] as const) ground[k] = height(land.top(at.x + dx, at.z + dz) ?? 0);
       const hits = [...wounds].map(([by, { n: k, hurt: h }]) => `${by} hit you ${k === 1 ? 'once' : `${k} times`}: ${Math.round((h / HEALTH) * 100)} of your 100 health`);
       wounds.clear();
       const happened = [came, ...hits, ...news].filter(Boolean);

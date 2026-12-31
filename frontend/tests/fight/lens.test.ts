@@ -14,7 +14,7 @@ import { CONTROLLER_OFFSET } from '../../src/game/kinematicMove.ts';
 import { stepFilmed } from '../../src/player/film.ts';
 import { makeSelf, type Frame } from '../../src/player/self.ts';
 import { stepView } from '../../src/player/view.ts';
-import { PAD_TOP } from '../../src/render/HubModels.tsx';
+import { PAD_TOP } from '../../src/render/villageGeometry.ts';
 import { laidVillage, placeModel } from '../_support/place.js';
 import { cutaway, FLOOR, MIDDLE, sightline } from '../../src/render/seeThrough.ts';
 import { villageSolids } from '../../src/render/villageGeometry.ts';

@@ -86,13 +86,23 @@ const LAND = 1, GROWN = 2, PLACED = 4;
 
 /** How far over a building's wall the question where a walker could stand may still come from, metres. */
 const ASKED_FROM_ABOVE_M = 2.5;
+/** Whether the column at (x, z) is a building's wall to feet at `feet`, asked as a floor is (floorAt): `columns` are where buildings stand, walls between the
+ *  heights `foot` and `top`. A server's ground asks it too (open/land.ts). */
+export function wallsIn(columns: readonly (readonly [x: number, z: number])[], foot: number, top: number) {
+  const walls = new Set(columns.map(([x, z]) => keyOf(x, z)));
+  return (x: number, z: number, feet: number, clearance?: number, reach?: number) => {
+    // A blow (no headroom, no reach: combat/blowPath.ts) meets the wall as high as it stands. Whoever walks is asked from
+    // over their head too (game/chaseField.ts LOOK_FROM), and a house is no way through from there either.
+    const blow = clearance === 0 && reach === 0;
+    return (clearance !== 0 || blow) && feet > foot && feet < (blow ? top : top + ASKED_FROM_ABOVE_M) && walls.has(keyOf(Math.floor(x), Math.floor(z)));
+  };
+}
 
 export function createGroundIndex() {
   const chunks = new Map<number, { meshes: Triangles[]; /** How many of them are the land, first; the rest is what grows on it. */ land: number; bins: ReturnType<typeof binTriangles>[] | null; centres: (number[] | null)[] }>();
   /** The y of each placed cell over a column. */
   const cells = new Map<number, number[]>();
-  /** The columns a building stands in, a wall to feet between `wallFoot` and `wallTop`. */
-  let walls = new Set<number>(), wallFoot = 0, wallTop = 0;
+  let walled = wallsIn([], 0, 0);
 
   // One column's crossings, the highest first; scratch, so a question allocates nothing. None under `cut` is taken.
   const ys: number[] = [], entering: boolean[] = [], of: number[] = [], faces: number[] = [];
@@ -198,10 +208,8 @@ export function createGroundIndex() {
   return {
     /** The columns [[x, z]] that buildings stand in, walls to feet between the heights `foot` and `top`; replaces the last. */
     setWalls(columns: readonly (readonly [x: number, z: number])[], foot: number, top: number) {
-      walls = new Set(columns.map(([x, z]) => keyOf(x, z)));
+      walled = wallsIn(columns, foot, top);
       changes++;
-      wallFoot = foot;
-      wallTop = top;
     },
     /**
      * Chunk (cx, cz)'s ground is now `meshData`'s: the arrays its trimeshes are made from (`treeShape` the trees'), in
@@ -240,10 +248,7 @@ export function createGroundIndex() {
      */
     floorAt(x: number, z: number, feet: number, clearance?: number, reach?: number) {
       const px = x + OFF_SEAM, pz = z + OFF_SEAM;
-      // A blow (no headroom, no reach: combat/blowPath.ts) meets the wall as high as it stands. Whoever walks is asked from
-      // over their head too (game/chaseField.ts LOOK_FROM), and a house is no way through from there either.
-      const blow = clearance === 0 && reach === 0;
-      if ((clearance !== 0 || blow) && feet > wallFoot && feet < (blow ? wallTop : wallTop + ASKED_FROM_ABOVE_M) && walls.has(keyOf(Math.floor(px), Math.floor(pz)))) return Infinity;
+      if (walled(px, pz, feet, clearance, reach)) return Infinity;
       return floorInColumn(facesAt(px, pz, feet), feet, clearance, reach);
     },
     /** A number that goes up whenever any of this ground changes: what was worked out from it at the same number still holds. */

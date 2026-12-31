@@ -9,7 +9,7 @@ import { mirrorPlan } from './mirror/plan.ts';
 import { towerPlan } from './tower/plan.ts';
 import { carveCave } from './maps/cave.ts';
 import { seaPlace } from '../sea/seaColumn.js';
-import { riftMadeAt, stampRift } from './rift/site.ts';
+import { riftMadeAt, riftRockAt, stampRift } from './rift/site.ts';
 import type { BuiltSite } from './types.ts';
 import type { LandAt, Noise } from '../world/worldNoise.ts';
 
@@ -87,6 +87,19 @@ export function madeAt(noise2D: Noise, landAt: LandAt, wx: number, y: number, wz
     if (block !== UNTOUCHED) return block === AIR ? 'air' : wardOf(block);
   }
   return null;
+}
+
+/** Between which heights something of a mission's, or the Rift's rock, may lie in a world column: [lowest, highest], or null where none does. */
+export function madeBetween(noise2D: Noise, landAt: LandAt, wx: number, wz: number): [number, number] | null {
+  const out: [number, number][] = [], sites = missionSites(noise2D, landAt), rock = riftRockAt(noise2D, landAt, wx, wz);
+  if (rock) out.push(rock);
+  for (const { id } of MISSION_SITES) {
+    const site = sites[id];
+    if (!site || !PLANS[id] || Math.abs(wx - site.x) > reachOf(id) || Math.abs(wz - site.z) > reachOf(id)) continue;
+    const plan = PLANS[id](), c = localCell(site, wx, site.floor, wz);
+    if (columnTouched(plan, c.x, c.z)) out.push([site.floor + plan.h0, site.floor + plan.h0 + plan.nh - 1]);
+  }
+  return out.length ? [Math.min(...out.map(([lo]) => lo)), Math.max(...out.map(([, hi]) => hi))] : null;
 }
 
 /** The ward on a cell: 'stone', 'crack' or 'soft', or null where the ground is the world's own to dig. */

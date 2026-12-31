@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 import { modelCollider, wallCollider, inWall, inStone, bodyInStone, makeStructureProbe, LAND_ONLY } from './structureColliders.js';
-import { villageColumns, WALL_FOOT_M, WALL_TOP_M } from '../render/villageGeometry.js';
+import { villageColumns } from '../render/villageGeometry.js';
 import { createGroundIndex } from './groundIndex.js';
 import { HUB_BUILDINGS, standsAt } from './hubLayout.js';
 import { HEARTH_BRAZIER } from './homeAnchor.js';
@@ -78,12 +78,12 @@ describe('the buildings at home stand in everyone\'s way', () => {
   });
 
   const TOP = 52;
-  const COLUMNS = villageColumns(() => TOP, TOP), walls = new Set(COLUMNS.map(String));
+  const [COLUMNS, ...heights] = villageColumns(() => TOP, TOP), walls = new Set(COLUMNS.map(String));
   const home = () => {
     const index = createGroundIndex();
     const flat = { positions: new Float32Array([0, TOP, 0, 0, TOP, 16, 16, TOP, 0, 16, TOP, 16]), indices: new Uint32Array([0, 1, 2, 2, 1, 3]) };
     for (let cx = -2; cx <= 1; cx++) for (let cz = -2; cz <= 1; cz++) index.setChunk(cx, cz, flat);
-    index.setWalls(COLUMNS, TOP + WALL_FOOT_M, TOP + WALL_TOP_M);
+    index.setWalls(COLUMNS, ...heights);
     return index;
   };
   /** One monster walked by the way it is given (game/chaseWays.ts) from (x, z) to whoever stands at the goal; the columns it stood in. */
