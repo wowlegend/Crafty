@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { realDelta } from '../game/worldClock.ts';
+import { faceView } from '../game/faceView.ts';
 import { dancesAlong } from '../render/dancesAlong.ts';
 import type { OwnLook } from '../render/ownLook.ts';
 import { characterModel, loadCharacterModel, STORM_MODEL_URLS, type CharacterModel } from '../render/characterModels.js';
@@ -34,7 +35,7 @@ export function PetBody({ name, url, read, mind = null, look }: { name: string; 
   useFrame((_, delta) => {
     if (!root.current) return;
     const at = read();
-    root.current.visible = !!at;
+    root.current.visible = !!at && !faceView.on; // the bag's window is on the hero
     if (!at) return;
     root.current.position.set(at.x, at.y, at.z);
     root.current.quaternion.setFromAxisAngle(UP, at.yaw);

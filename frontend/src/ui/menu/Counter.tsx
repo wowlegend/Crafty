@@ -34,8 +34,8 @@ export function Counter({ label, testId, icon, title, who, coins, coinsTestId, s
   );
 }
 
-/** One thing a price takes, beside how many the player holds: `held / needed`, red while it is short. */
-export function PricePart({ item, need, have, testId }: Price & { testId?: string }) {
+/** One thing a price takes, beside how many the player holds: `held / needed`, red while it is short, and then where more of it is to be had. */
+export function PricePart({ item, need, have, where, testId }: Price & { where?: string; testId?: string }) {
   const t = useT();
   const short = have < need;
   return (
@@ -44,6 +44,7 @@ export function PricePart({ item, need, have, testId }: Price & { testId?: strin
       <span>{item === 'coins' ? t('forge.coins') : itemName(t, item)}</span>
       <b className={short ? 'text-danger' : 'text-text'}>{have}<i> / {need}</i></b>
       <Icon name={short ? 'close' : 'check'} size={14} className={short ? 'text-danger' : 'text-success'} />
+      {short && where && <small>{where}</small>}
     </div>
   );
 }

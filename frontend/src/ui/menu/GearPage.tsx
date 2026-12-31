@@ -74,6 +74,7 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
   const t = useT();
   const { blocks, equipment, coins } = useGameStore(useShallow((s) => ({ blocks: s.inventory.blocks, equipment: s.equipment ?? {}, coins: s.coins })));
   const places = useGameStore((s) => relicPlaces(s).length), next = useGameStore((s) => s.missions?.lanterns?.heard === true) ? RELIC_PLACES[places] : undefined;
+  const crates = useGameStore((s) => s.crates.opened > 0); // Bram shows a new player the first; whoever knows them has them from here
   const [look, setLook] = React.useState<BagKey | null>(null), [dyes, setDyes] = React.useState(false);
   const touch = isTouchDevice();
   const [news] = React.useState(newInBag);
@@ -170,7 +171,10 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
             </> : <Panel variant="inset" className="look text-text-muted"><Icon name="backpack" size={44} className="opacity-40" /><p className="look-text text-text-muted">{t('gear.hint')}</p>{next && next !== 'relic' && <p className="look-text text-text-muted">{t(`gear.${next}.shut`)}</p>}</Panel>}
           </div>
           <Fighter equipment={equipment} />
-          <div className="coins" aria-label={t('gear.coins', { n: coins })}><Coin size={26} />{coins}</div>
+          <div className="bag-purse">
+            <div className="coins" aria-label={t('gear.coins', { n: coins })}><Coin size={26} />{coins}</div>
+            {crates && <Button variant="secondary" size={null} onClick={openCrates} data-testid="bag-crates"><Icon name="chest-closed" size={20} />{blocks[CRATE] ? t('crate.have', { n: blocks[CRATE] }) : t('crate.title')}</Button>}
+          </div>
         </div>
       </div>
     </MenuPage>
