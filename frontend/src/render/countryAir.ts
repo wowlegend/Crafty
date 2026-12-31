@@ -5,6 +5,7 @@ import type { Color } from 'three';
 import type { BiomeName } from '../world/biomeTable.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import type { SkyFrame } from './mood.ts';
+import { skyWeather } from './skyWeather.ts';
 
 type Tint = readonly [r: number, g: number, b: number];
 export interface CountryAir {
@@ -76,6 +77,7 @@ export function hazed(c: Color, share = 1, a: Pick<CountryAir, 'much'> & { haze:
 }
 /** `c` in the country's own light. */
 export const litBy = (c: Color, by: ArrayLike<number>, share = 1) => { c.r *= 1 + (by[0]! - 1) * share; c.g *= 1 + (by[1]! - 1) * share; c.b *= 1 + (by[2]! - 1) * share; return c; };
+const SAND = { much: 1, haze: [1.43, 0.935, 0.4] };
 /** How much of it an hour shows: moonlight keeps to its own silver and blue, and a red moon to its red. */
 export const shownAt = (daylight: number, blood = 0) => (0.3 + 0.7 * daylight) * (1 - blood);
 /** The hour's frame as it is in the country the player stands in; `boss` is how far a boss's sky has taken it. */
@@ -84,5 +86,12 @@ export function inCountry(m: SkyFrame, boss = 0, a = countryNow) {
   litBy(m.keyColor, a.light, k); litBy(m.sunColor, a.light, k); litBy(m.hemiSky, a.fill, k); litBy(m.ambient, a.fill, k);
   hazed(m.skyHorizon, k, a); hazed(m.fog, k, a); hazed(m.skyMid, a.sky * k, a); hazed(m.skyTop, a.sky * a.sky * 0.7 * k, a);
   m.grade.saturation += a.colour * k;
+  // Blown sand is its own colour, whatever the land's: the light of a dust storm is amber from end to end, and nothing under it is blue.
+  const d = skyWeather.dust * (1 - boss) * (1 - m.blood);
+  if (d > 0.001) {
+    hazed(m.skyHorizon, d * 0.9, SAND); hazed(m.fog, d * 0.9, SAND); hazed(m.skyMid, d * 0.86, SAND); hazed(m.skyTop, d * 0.8, SAND);
+    hazed(m.hemiSky, d * 0.65, SAND); hazed(m.ambient, d * 0.65, SAND); hazed(m.keyColor, d * 0.4, SAND);
+    m.grade.saturation += 0.1 * d;
+  }
   return m;
 }
