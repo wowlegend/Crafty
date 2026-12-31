@@ -1,0 +1,11 @@
+ok   title (8 s played in 25 s) {} {"steps":237,"films":1}
+ok   first fight (25 s played in 30 s) {"weapon":"Emberbrand","dug":0} {"steps":763,"swings":21,"casts":8,"dodges":3,"roars":1,"metres":153}
+  ... anything goes, 45 s: 2682 steps, {"at":[-0.2,59,495.6],"health":"240/240","alive":true,"level":3,"coins":60,"day":true,"night":0,"story":{"index":0},"missionHere":"tower","goal":"mission.tower.go.turn","local":[0.2,0.1,4.4],"record":{"heard":false,"seen":true,"turned":false,"library":false,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":0,"from":"up"},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 4155 steps, {"at":[-0.4,58.7,471.9],"health":"240/240","alive":true,"level":3,"coins":60,"day":true,"night":0,"story":{"index":0},"missionHere":"tower","goal":"mission.tower.go.turn","local":[0.4,-0.2,28.1],"record":{"heard":false,"seen":true,"turned":false,"library":false,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":0,"from":"up"},"foes":[],"panel":[]}
+  ... anything goes, 135 s: 5839 steps, {"at":[31.3,54.4,384.6],"health":"240/240","alive":true,"level":3,"coins":60,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 180 s: 9052 steps, {"at":[-44.8,49.3,436.8],"health":"240/240","alive":true,"level":3,"coins":61,"day":true,"night":0,"story":{"index":0},"missionHere":"tower","goal":"mission.tower.go.turn","local":[44.8,-9.6,63.2],"record":{"heard":false,"seen":true,"turned":false,"library":false,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":0,"from":"up"},"foes":[],"panel":[]}
+ok   anything goes (295 s played in 197 s) {"where":"tower","acts":394,"buttons":74,"panels":"Inventory LandMap FieldGuide Settings Achievements BuildingTools Powers Picture QuestLog WorldManager Controls","falls":0} {"steps":8949,"films":1,"metres":2216}
+       92s presses anything at tower
+ok   save and reload (21 s played in 12 s) {"moved":0} {}
+
+robot (touch, dice 2155, land 31035766072): 4 of 4 legs, 6 min of play in 4.4 min

@@ -1,0 +1,77 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 2155,
+ "land": 31035766072,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 7.821,
+   "real": 25.384599999999978,
+   "did": {
+    "steps": 237,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Emberbrand",
+    "dug": 0
+   },
+   "game": 25.179,
+   "real": 29.539900000000024,
+   "did": {
+    "steps": 763,
+    "swings": 21,
+    "casts": 8,
+    "dodges": 3,
+    "roars": 1,
+    "metres": 153
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "tower",
+    "acts": 394,
+    "buttons": 74,
+    "panels": "Inventory LandMap FieldGuide Settings Achievements BuildingTools Powers Picture QuestLog WorldManager Controls",
+    "falls": 0
+   },
+   "game": 295.317,
+   "real": 197.43419999999995,
+   "did": {
+    "steps": 8949,
+    "films": 1,
+    "metres": 2216
+   },
+   "said": [
+    "92s presses anything at tower"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.528,
+   "real": 12.079,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
