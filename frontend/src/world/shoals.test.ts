@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { surfaceBlockAt } from './climate.ts';
 import { SEA_LEVEL } from './oceanProfile.ts';
-import { bigIn, shoalIn } from './shoals.ts';
+import { bigIn, jellyIn, shoalIn } from './shoals.ts';
 
 describe('shoals', () => {
   it('never swim out of the sea: not through the waves, the bed or the shore', () => {
@@ -28,5 +28,14 @@ describe('shoals', () => {
       for (let k = 0; k < 16; k++) expect(surfaceBlockAt(s.x + Math.cos(k) * s.wide, s.z + Math.sin(k) * s.wide).groundY).toBeLessThan(s.y - s.rise);
     }
     expect(Math.min(big.manta, big.turtle)).toBeGreaterThan(5);
+    let jellies = 0;
+    for (let i = -24; i < 24; i++) for (let j = -24; j < 24; j++) {
+      const s = jellyIn(i, j, surfaceBlockAt, () => null);
+      if (!s) continue;
+      jellies++;
+      expect(s.y + s.rise).toBeLessThan(SEA_LEVEL - 1);
+      for (let k = 0; k < 16; k++) expect(surfaceBlockAt(s.x + Math.cos(k) * s.wide, s.z + Math.sin(k) * s.wide).groundY).toBeLessThan(s.y - s.rise - 1.5); // clear of what hangs from them
+    }
+    expect(jellies).toBeGreaterThan(20);
   });
 });

@@ -11,7 +11,7 @@ export type HoundKind = keyof typeof STORM_MODEL_URLS;
 /** Where a hound stands this frame: its feet and its heading, and the turn of what it stands on, where that has one. How fast it goes the body sees for itself. */
 export interface HoundAt { x: number; y: number; z: number; yaw: number; on?: THREE.Quaternion | null }
 /** The stamps its clips read, on the world's clock: a bite, a pat, a howl; and a move that goes on where it stands (a hen's pecking), since when. */
-export interface HoundMind { lastAttackTime?: number; happyUntil?: number; howlUntil?: number; plays?: string | null; playsFrom?: number; /** Its own pace, where what it stands on moves too. */ pace?: number | null }
+export interface HoundMind { lastAttackTime?: number; happyUntil?: number; howlUntil?: number; plays?: string | null; playsFrom?: number; /** Its own pace, where what it stands on moves too. */ pace?: number | null; /** It is at its player's heels, and lies down where they stay (game/wildLife.ts). */ follows?: boolean }
 
 /** `read` answers where it stands this frame, or null while it is not there. One that grows keeps its old body until the
  *  new one has loaded. */

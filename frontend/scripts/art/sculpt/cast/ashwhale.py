@@ -367,6 +367,23 @@ def moves(r):
             p.sym(f'fin{i}', 0, 0, a * np.sin(2 * np.pi * (2 * t - .10 * i)))
         p.rot('head', -6, 0, -8 * w).rot('jaw', 11 + 5 * wave(t, 2))
         return blink(fire(p, t, 2, .16 + .05 * wave(t, 2), 0), 1)
+
+    def sleep(t):
+        """Hung in the air close over the ground, as the great ones sleep in the sea: fins down, its fires low."""
+        b = wave(t, 1)
+        p = Pose(r).move('root', y=HOVER * .46 + .05 * b).rot('root', 5 + 1.2 * wave(t, 1, .2), 0, 4 + 1.5 * wave(t, 1, .3))
+        swim(p, t, 3, 1, .25)
+        p.sym('fin0', 0, -14, -26).sym('fin1', 0, -8, -16).sym('fin2', 0, 0, -10).rot('head', 6 + b)
+        return blink(fire(p, t, 1, -.16, 12), 1)
+
+    def graze(t):
+        """It feeds as whales do: nose down along the ground, the great mouth ajar, turning slowly from one side to the other."""
+        w = wave(t, 1)
+        p = Pose(r).move('root', y=HOVER * .55 + .05 * wave(t, 2)).rot('root', 13 + 2 * wave(t, 2, .1), 7 * w, 9 * wave(t, 1, .2))
+        swim(p, t, 9, 1, .8)
+        p.rot('head', 5, 9 * wave(t, 1, .06)).rot('jaw', 13 + 6 * wave(t, 2, .3)).sym('fin0', 0, -10, -8)
+        return blink(fire(p, t, 2), max(.15, blinks(t, .30, .80)))
     return [bake(r, 'idle', 4.6, idle, True), bake(r, 'walk', WALK_S, walk, True), bake(r, 'run', RUN_S, run, True), bake(r, 'windup', .5, windup), bake(r, 'strike', .6, strike),
-            bake(r, 'hit', .4, hit), bake(r, 'death', 1.3, death), bake(r, 'joy', 1.6, joy, True)]
+            bake(r, 'hit', .4, hit), bake(r, 'death', 1.3, death), bake(r, 'joy', 1.6, joy, True),
+            bake(r, 'sleep', 6.4, sleep, True), bake(r, 'graze', 6.4, graze, True)]
 

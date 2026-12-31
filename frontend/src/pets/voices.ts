@@ -30,6 +30,8 @@ export const ANIMAL_VOICES = {
   // "Bu-GAWK": what she thinks of being run at.
   henSquawk: (ctx: BaseAudioContext) => voice(ctx, 0.78, (t) => { const a = bok(t, 0, 0.09), b = bok(t, 0.13, 0.5); return { f: 420 + 90 * a + 620 * bump(t, 0.27, 0.13) + 26 * Math.sin(TAU * 31 * t), a: 0.6 * a + b, rough: 0.26 }; },
     [[1250, 300, 1], [2700, 500, 0.8]], 0.6),
+  // A fence rail on a barrel: a short dry note of two staves, and the hollow under it.
+  railKnock: (ctx: BaseAudioContext) => voice(ctx, 0.2, (t) => ({ f: 118 - 40 * t, a: Math.exp(-t * 34), rough: 0.55 }), [[410, 70, 1], [980, 140, 0.5], [165, 40, 0.9]], 0.5),
   catMew: (ctx: BaseAudioContext) => voice(ctx, 0.62, (t) => { const k = t / 0.62; return { f: 520 + 260 * Math.sin(Math.PI * Math.min(1, k * 1.25)) - 90 * k, a: Math.sin(Math.PI * k) ** 0.7, rough: 0.03 }; },
     [[1100, 180, 1], [2300, 300, 0.4]], 0.42),
   // In and out on a breath, some twenty-five beats a second.

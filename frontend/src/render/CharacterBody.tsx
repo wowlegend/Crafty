@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import type { Motion } from '../motion/pack.ts';
 import type { HoundMind } from '../pets/HoundBody.tsx';
 import type { Fighter } from './recorded.ts';
+import type { EntityId } from '../ecs/entity.ts';
 import { BodyGlowMaterial, MobRealMaterial } from './MobRealMaterial.tsx';
 import { BLOOM_THRESHOLD, linearLuminance } from './hdrGain.js';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -22,6 +23,9 @@ import { eyeOf } from './playerEye.ts';
 import { showsAs } from '../fight/seen.ts';
 import { canCrawl } from './crawling.ts';
 import { isCreatureType } from '../game/creatureIds.ts';
+import { liesDown, makeCalm, stepCalm } from '../game/wildLife.ts';
+import { useGameStore } from '../store/useGameStore.tsx';
+import { players } from '../net/players.ts';
 import { recordingOf } from '../motion/recordings.ts';
 import { makeFolkMind, stepFolk } from './folk.ts';
 import { RankWear, drawnTop, rankWear } from './RankWear.tsx';
@@ -43,7 +47,7 @@ import type { Rank } from '../utils/turns.ts';
 // `entity`, turn the head to whoever it watches, and swing its loose parts (render/springBones.ts). This module is a lazy
 // chunk with three's GLTFLoader: render/characterModels.ts fetches it with the first model (loadCharacter).
 /** Whose body it is: a creature's live record, or the stamps of a hound, which is no creature. */
-type Owner = Fighter & HoundMind;
+type Owner = Fighter & HoundMind & { readonly id?: EntityId };
 /** What a body remembers between frames. */
 interface Memory { x: number; z: number; mps: number; vx: number; vz: number; skipped: number; frame: number; crusted: boolean }
 
@@ -63,20 +67,22 @@ const FASTEST_MPS = 26;
 // How near something has to be for a body to watch it: a neighbour greets you, a hunter never takes its eyes off you.
 const WATCH_M = 9;
 const HUNT_M = 26;
-/** What a pet does about its player: its joy at a pat for as long as that lasts, and the howl that calls the lightning; and what it does by itself. */
+/** What a friendly body with clips of its own does: its joy at a pat for as long as that lasts, and what it does by itself (a hen's pecking). */
 function petPose(inst: CharacterInstance, entity: Owner, wnow: number) {
-  const { joy, howl } = inst.folk, { howlUntil = 0, happyUntil = 0 } = entity;
-  if (howl && howlUntil > wnow) {
-    inst.pose.clip = 'howl';
-    inst.pose.t = Math.max(0, 1 - (howlUntil - wnow) / (howl.getClip().duration * 1000));
-    return inst.pose;
-  }
-  const glad = !!joy && happyUntil > wnow, clip = glad ? 'joy' : (entity.plays ?? '') as FolkClip, act = (inst.folk as Partial<Record<string, typeof joy>>)[clip];
+  const { joy } = inst.folk, { happyUntil = 0 } = entity;
+  const glad = !!joy && happyUntil > wnow, clip = glad ? 'joy' : (entity.plays ?? entity.does ?? '') as FolkClip, act = (inst.folk as Partial<Record<string, typeof joy>>)[clip];
   if (!act) return null;
   const ms = act.getClip().duration * 1000;
   inst.pose.clip = clip;
   inst.pose.t = (Math.max(0, glad ? wnow : wnow - (entity.playsFrom ?? 0)) % ms) / ms;
   return inst.pose;
+}
+
+/** How far off the nearest player is, metres. */
+function nearest(at: THREE.Vector3): number {
+  let far = Infinity;
+  for (const p of players()) if (p.alive) far = Math.min(far, Math.hypot(p.x - at.x, p.z - at.z));
+  return far;
 }
 
 /** A mesh's glow, lifted so that its own mean colour stands `margin` over the bloom threshold. */
@@ -134,6 +140,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, entity = null, l
   const bound = ally && !entity.hybridId && !isCreatureType(entity.type); // a creature that befriends you keeps its own colours, and a hybrid is made in the bind's
   const blood = !ally && isBloodRank(entity?.elite);
   const rank = (!ally && entity?.elite) || null;
+  const follows = !!entity?.follows || (ally && !entity.isNPC), lies = follows || liesDown(entity?.type);
   const own = ally || rank ? undefined : look; // a bound one and a lord have colours that say so
   const worn = useMemo(() => (rank ? rankWear(inst.body, rank) : null), [inst, rank]);
   useLayoutEffect(() => { if (entity) entity.bodyTop = drawnTop(inst.body, worn); }, [entity, inst, worn]);
@@ -145,7 +152,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, entity = null, l
     });
     return () => { for (const l of leave) l?.(); for (const { mesh } of inst.meshes) mesh.skeleton.dispose(); }; // the card holds its bones as a picture
   }, [inst]);
-  const me = useRef<Memory>({ x: NaN, z: NaN, mps: 0, vx: 0, vz: 0, skipped: 0, frame: 0, crusted: false }).current, mind = useRef(makeFolkMind()).current;
+  const me = useRef<Memory>({ x: NaN, z: NaN, mps: 0, vx: 0, vz: 0, skipped: 0, frame: 0, crusted: false }).current, mind = useRef(makeFolkMind()).current, calm = useRef(makeCalm()).current;
 
   useFrame((state, frameDelta) => {
     const root = rootRef.current;
@@ -200,6 +207,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, entity = null, l
       glowRef.current.color.copy(inst.shine).multiplyScalar(lit.current);
     }
     let pose = null, dying = false;
+    if (entity && lies) entity.does = far < FAR_M && !entity.isAggro ? stepCalm(calm, { id: entity.id ?? 0, t: leaderNow() / 1000, dt, night: useGameStore.getState().isDay === false, near: nearest(_at), mps: me.mps, sore: Math.min(performance.now() - (entity.lastHit || -Infinity), wnow - Math.max(entity.lastAttackTime || -Infinity, entity.happyUntil || -Infinity, entity.howlUntil || -Infinity)) / 1000, follows }) : null;
     const bend = bendIf(entity);
     if (entity && inst.felled?.step(entity, dt, bend, inst.bones)) {
       inst.flat.place(far < NEAR_M ? root.matrixWorld : null, dt, 0.25);
@@ -207,18 +215,18 @@ export const CharacterBody = React.memo(({ gltf, motion = null, entity = null, l
     }
     if (inst.crawling) dying = stepCrawlingCharacter(inst, inst.crawling, entity, dt, performance.now(), wnow, far < DETAIL_M ? groundAt : null);
     else if (inst.recorded) {
-      if (entity && (entity.isNPC || entity.type === 'villager')) stepFolk(mind, inst.recorded.body, { met: !!entity.met, stops: !!entity.isNPC, standing: me.mps < 0.1, doing: entity.doing, tells: (entity.speaksUntil ?? 0) > wnow, turning: !!person && Math.abs(wrap(person.stands.yaw - person.life!.yaw)) > 0.32, first: entity.role === 'smith', clock: leaderNow() }, wnow);
+      if (entity && (entity.isNPC || entity.type === 'villager')) stepFolk(mind, inst.recorded.body, { met: !!entity.met, stops: !!entity.isNPC, standing: me.mps < 0.1, doing: entity.doing, tells: (entity.speaksUntil ?? 0) > wnow, turning: !!person && Math.abs(wrap(person.stands.yaw - person.life!.yaw)) > 0.32, first: entity.role === 'smith', clock: leaderNow(), plays: entity.plays, playsFrom: entity.playsFrom }, wnow);
       dying = stepRecordedCharacter(inst, inst.recorded, entity, dt, me.mps, performance.now(), wnow);
     } else {
-      pose = combatPose(entity, performance.now(), wnow, inst.strikeMs, inst.pose, inst.hitMs, inst.combat);
-      if (!pose && (entity?.happyUntil || entity?.howlUntil || entity?.plays)) pose = petPose(inst, entity, wnow);
+      pose = combatPose(entity, performance.now(), wnow, inst.strikeMs, inst.pose, inst.hitMs);
+      if (!pose && (entity?.happyUntil || entity?.plays || entity?.does)) pose = petPose(inst, entity, wnow);
       stepCharacter(inst, dt, me.mps, pose);
       dying = pose?.clip === 'death';
     }
     if (bend && !bend.still) { bend.step(dt, realDelta(frameDelta)); bend.lay(inst.bones, 1, !!inst.recorded); }
     if (far > FAR_M) { inst.flat.place(null, dt); return; }
-    const asleep = pose?.clip === 'sleep' || pose?.clip === 'roost';
-    const watching = !dying && entity && far < (entity.isAggro ? HUNT_M : WATCH_M) && inst.recorded?.body.clip?.name !== 'work' && !asleep;
+    const now = inst.recorded?.body.clip?.name, asleep = pose?.clip === 'sleep' || pose?.clip === 'roost' || now === 'sleep' || now === 'lieDown';
+    const watching = !dying && entity && far < (entity.isAggro ? HUNT_M : WATCH_M) && now !== 'work' && now !== 'graze' && pose?.clip !== 'graze' && !asleep;
     const to = watching ? root.worldToLocal(_to.copy(eyeOf(state.camera).position)) : null;
     // A person's own back and neck go round to what they are to face, before their feet (motion/life.ts).
     if (to && person) to.applyAxisAngle(UP, -person.root.rotation.y - 0.95 * wrap(person.stands.yaw - person.life!.yaw));

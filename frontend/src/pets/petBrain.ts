@@ -56,7 +56,7 @@ const SET_DOWN = [NEAR, 1.4]; // where it is set down by its player: in reach of
 const FEET = 0.9 + EYE_HEIGHT_M; // the eye over the feet of a player on foot
 
 /** Its body: `next` the age it is about to be seen to reach, feet at (x, y, z), `yaw` its heading (0 looks down +z, as the models do), and the stamps its clips read. */
-export const pet = { placed: false, x: 0, y: 0, z: 0, yaw: 0, mps: 0, stage: 1 as Stage, next: null as Stage | null, lastAttackTime: 0, happyUntil: 0, howlUntil: 0, pace: null as number | null, freeAt: 0, withAt: 0 };
+export const pet = { placed: false, x: 0, y: 0, z: 0, yaw: 0, mps: 0, stage: 1 as Stage, next: null as Stage | null, lastAttackTime: 0, happyUntil: 0, howlUntil: 0, pace: null as number | null, follows: true, freeAt: 0, withAt: 0 };
 /** Somewhere it is wanted, given afresh each frame, or null: a mission sets `at` (the giant's stuck claw), and it runs there and bites. */
 export const petErrand: { at: (() => { x: number; y: number; z: number } | null) | null } = { at: null };
 const GREW: Record<number, Line | undefined> = { 2: 'pup.grew.2', 3: 'pup.grew.3' };

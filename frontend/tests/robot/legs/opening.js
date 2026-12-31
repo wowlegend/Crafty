@@ -7,8 +7,9 @@ export const HEARTH = { x: 2.4, z: 2.4 };
 const CRATE = 'Weapon Crate'; // game/crates.ts
 
 export const title = {
-  name: 'title', does: 'the title shows, and its first line starts the game', limit: 60,
+  name: 'title', does: 'the title shows, and its first line starts the game', limit: 100,
   async play(p, { S, body }) {
+    const films = p.tally.films;
     await p.show('title-screen');
     await p.tap(byId('title-continue') ? 'title-continue' : 'title-start');
     await p.until(() => !byId('title-screen'), 6, 'the title to leave');
@@ -16,10 +17,11 @@ export const title = {
     await p.play();
     await p.until(() => S().gameStarted && body(), 5, 'the game to begin');
     if (S().hearthLit === false) { // a new player is told where they are first (night/opening.ts)
-      // Its hours pass faster than the network's: what the film needs may still be on its way when the game goes on without it.
-      const seen = p.tally.films;
-      await p.until(() => S().opened, 50, 'the opening film, or the game without it');
-      if (p.tally.films === seen) p.log('the opening film was not ready in time');
+      // At the robot's own pace, three seconds in one of ours, the game gave the film up in one visit of three: a recording runs ten seconds of ours.
+      let rolled = false;
+      await p.paced(2, () => p.until(() => { rolled ||= !!byId('recorded-opening')?.dataset.seen; return S().opened; }, 50, 'the opening film, or the game without it'));
+      const missed = rolled ? 'their own part of the opening film never came after the recording' : 'a new player stood before a black screen and saw nothing of the opening film';
+      if (p.tally.films === films) { if (rolled || window.__robotDrops) p.log(missed); else p.fail(missed); }
     }
     await p.show('stat-health');
     await p.show('hud-compass');

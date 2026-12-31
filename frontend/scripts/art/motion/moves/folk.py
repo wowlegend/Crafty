@@ -96,6 +96,22 @@ B_SETTLER = [
     walk('Female_Walk', 36, 1100, free=True),
     *A_SETTLER[2:],
 ]
-BODIES = [('hub-smith', 'hub-smith', SMITH), ('hub-guide', 'hub-guide', GUIDE), ('hub-merchant', 'hub-merchant', MERCHANT), ('hub-healer', 'hub-healer', HEALER), ('hub-captain', 'hub-captain', CAPTAIN),
+# Tansy, seven: she skips where others walk, squats down to the cat, and has a rail for a sword.
+KID = [
+    loop('idle', 'Happy_Idle', 0, 88),
+    walk('Happy_Walk', 34, 760),
+    Cut('runF', 'Run_Forward_2', [(0, 0), (620, 27)], loop=True, gait=True, fps=30),
+    once('wave', 'Waving', 20, 120, rate=1.6, mirror=True, then=(1700, 'idle')),
+    once('fidget', 'Look_Around', 0, 134, rate=1.5, then=(2600, 'idle')),
+    once('talk', 'Excited', 20, 150, fps=24, then=(3900, 'idle')),
+    once('leap', 'Joyful_Jump', 0, 56, then=(1650, 'idle')),
+    once('slash', 'Stable_Sword_Outward_Slash', 6, 48, rate=1.35, then=(820, 'idle')),
+    once('backhand', 'Stable_Sword_Inward_Slash', 6, 48, rate=1.35, then=(820, 'idle')),
+    Cut('sitDown', 'Standing_To_Crouched', [(0, 0), (700, 19)], fps=24, still='own'),
+    Cut('sit', 'Crouching_Idle', [(0, 0), (2530, 75)], loop=True, fps=10, still='sitDown'),
+    Cut('rise', 'Standing_To_Crouched', [(0, 19), (650, 0)], fps=24, still='sit', then=(400, 'idle')),
+    *turns(),
+]
+BODIES = [('hub-smith', 'hub-smith', SMITH), ('hub-guide', 'hub-guide', GUIDE), ('hub-merchant', 'hub-merchant', MERCHANT), ('hub-healer', 'hub-healer', HEALER), ('hub-captain', 'hub-captain', CAPTAIN), ('hub-kid', 'hub-kid', KID),
           ('mob-settler-a', 'mob-settler-a', A_SETTLER), ('mob-settler-b', 'mob-settler-b', B_SETTLER)]
 BLADE = (0.12, 0.3)

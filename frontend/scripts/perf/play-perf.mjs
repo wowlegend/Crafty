@@ -31,7 +31,7 @@ import { fileURLToPath } from 'node:url';
 import os from 'node:os';
 import { standInPointerLock } from '../visual/_probe.mjs';
 import { probePort } from '../visual/_serve.mjs';
-import { CouldNotMeasure, LINE, cardOf, census, clocks, delay, launch, openPage, openPlay, serveBuild, settle, viewReading, watch } from './_page.mjs';
+import { programsBuilt, CouldNotMeasure, LINE, cardOf, census, clocks, delay, launch, openPage, openPlay, serveBuild, settle, viewReading, watch } from './_page.mjs';
 import { SCENES } from './_scenes.mjs';
 import { summarizeFrames, hotFunctions } from './_playPerf.mjs';
 import { passTable } from './_gpuPasses.mjs';
@@ -214,7 +214,7 @@ async function play(p, it, profile) {
   const made = await it.enter(p);
   let on = true;
   const acting = (async () => { while (on && it.act) await it.act(p); })();
-  const out = { ...made, ...(await scene(p, SCENE_S, { profile })) };
+  const waited = Math.round(await programsBuilt(p) / 100) / 10, out = { ...made, waitedForPrograms: waited, ...(await scene(p, SCENE_S, { profile })) };
   out.perFrame = await census(p.page);
   if (BUSY) out.busy = [await busy(p, 1, 4), await busy(p, 60, 8), await busy(p, 120, 8)];
   on = false;

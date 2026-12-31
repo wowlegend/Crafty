@@ -92,6 +92,27 @@ describe('the initial chest spawns ONCE per world, not once per empty board', ()
   });
 });
 
+describe('a chest comes only where a hero can stand beside it, for one that cannot be opened holds one of five places', () => {
+  // Open sea of the first world for 64 m about, and dry land.
+  const SEA = { x: -200, y: 30, z: 0 }, LAND = { x: 500, y: 65, z: 500 };
+  const lying = (playerPosition, getMobGroundLevel, then) => {
+    vi.useFakeTimers();
+    useGameStore.setState({ firstChestOpened: true, playerPosition, getMobGroundLevel, addNotification: () => {} });
+    const { result } = renderHook(() => useTreasureChests());
+    act(() => { vi.advanceTimersByTime(181_000); });
+    if (then) { useGameStore.setState({ getMobGroundLevel: then }); act(() => { vi.advanceTimersByTime(3100); }); }
+    return result.current.chests.length;
+  };
+  afterEach(() => { cleanup(); vi.useRealTimers(); });
+
+  it('not on the bed of the sea, nor in a crown, known at once or when its ground is in', () => {
+    const crown = (_x, _z, land) => (land ? 64 : 70);
+    expect(lying(LAND, () => 64), 'SETUP: none comes on land either').toBeGreaterThan(2);
+    cleanup();
+    expect([lying(SEA, () => 12), lying(SEA, () => null), lying(LAND, crown), lying(LAND, () => null, crown)]).toEqual([0, 0, 0, 0]);
+  });
+});
+
 describe('with a friend beside the player', () => {
   beforeEach(() => {
     vi.useFakeTimers();

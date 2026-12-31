@@ -3,6 +3,8 @@
 import { RUNE_GLYPHS } from '../../powers/runeGlyphs.ts';
 import type { IconName } from '../primitives/Icon.tsx';
 import { FAMILY_TONE } from '../../powers/tones.ts';
+import { isBond, type Bond } from '../../powers/bonds.ts';
+import type { Line } from '../../i18n/i18n.ts';
 
 export const PLACES = ['blow', 'heavy', 'spell', 'great', 'dodge', 'guard', 'kill'] as const;
 export type Place = typeof PLACES[number];
@@ -34,6 +36,9 @@ export const familyOf = (rune: RuneId) => rune.split('-')[0] as Family;
 export const runeGlyph = (rune: RuneId) => RUNE_GLYPHS[rune];
 export const heartGlyph = (heart: HeartId) => RUNE_GLYPHS[`heart-${heart}`];
 export const familyGlyph = (family: Family) => RUNE_GLYPHS[`family-${family}`];
+
+/** What does nothing because of a price (powers/book.ts idleUnder), by name. */
+export const idleNames = (idle: readonly (RuneId | Bond)[], t: (key: Line) => string) => idle.map((x) => t(isBond(x) ? `bond.${x}` : `rune.${x}`)).join(' \u00B7 ');
 
 export interface PowersView {
   /** The elements in hand, and the level each other comes at. */

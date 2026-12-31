@@ -3,15 +3,16 @@
 // Home needs no check. Simplex noise is 0 at the origin under every seed, so the Hearth stands on land everywhere, with a
 // coast never nearer than about 60 m, and the shrines and the Lost Pup's trail find their own ground. What a seed can spoil
 // is the far end: the Blight Heart stands at one fixed place, which in a quarter of all worlds is sea, and now and then a
-// mission finds nothing dry, or the pirate sea lies across the water from home. Those worlds are drawn again. Each test reads the continent alone, one noise call a sample,
-// and rivers are left out on purpose: at most 28 m of water, a swim.
-import { makeWorldNoise, type Noise } from './worldNoise.ts';
+// mission finds nothing dry, or the pirate sea lies across the water from home. And in one of six the land climbs right before the watchtower's
+// board, and whoever leaps off it with their first kite stands on a hillside. Those worlds are drawn again. The tests of the sea read the
+// continent alone, one noise call a sample, and rivers are left out on purpose: at most 28 m of water, a swim.
+import { makeWorldNoise, type LandAt, type Noise } from './worldNoise.ts';
 import { blightHeartSite } from './blightHeart.js';
+import { WATCHTOWER } from './hubLayout.ts';
 import { landBeforeMissions } from './heightAt.js';
 import { OCEAN_CONTINENT_THRESHOLD } from './oceanProfile.js';
 import { CARVED, FIRST_WORLD_SEED, resolveWorldSeed } from './worldSeed.ts';
 import { columnSurface } from './columnSurface.ts';
-import { HOME_CALM_INNER } from './wilds.ts';
 import { missionSites } from '../missions/sites.ts';
 import { seaPlace } from '../sea/seaColumn.js';
 import { SEA_R } from '../sea/seaSite.js';
@@ -71,12 +72,21 @@ function landRoute(noise2D: Noise, sea: Spot, site: Spot): boolean {
   return false;
 }
 
+/** Is there air before the watchtower's board for the first flight: under a way down half as steep again as a kite's own? */
+function boardClear(landAt: LandAt): boolean {
+  const from = WATCHTOWER.y + WATCHTOWER.floor;
+  for (let d = 4; d <= 24; d += 4) if (landAt(Math.round(WATCHTOWER.tip.x - d), WATCHTOWER.z) > from - d / 5) return false;
+  return true;
+}
+
 /** Can the whole story be played in the world of `seed`? */
 export function isPlayableSeed(seed: number): boolean {
   const { noise2D } = makeWorldNoise(seed);
   const lair = blightHeartSite();
   if (!arenaDry(noise2D, lair)) return false;
-  const landAt = landBeforeMissions(noise2D), sea = seaPlace(noise2D, landAt);
+  const landAt = landBeforeMissions(noise2D);
+  if (!boardClear(landAt)) return false;
+  const sea = seaPlace(noise2D, landAt);
   if (sea.wet > 0 || wetShare(noise2D, sea, lair) > WALK_WET_MAX || !landRoute(noise2D, sea, lair)) return false;
   const sites = missionSites(noise2D, landAt) as Record<string, { dry: boolean }>;
   return Object.values(sites).every((s) => s.dry);
@@ -91,16 +101,45 @@ export function mintWorldSeed(rng: () => number = Math.random, playable: (seed: 
   return FIRST_WORLD_SEED;
 }
 
+/** From here on every new world was a carved one: the first game that carved had been live for some hours. */
+const CARVED_SINCE = Date.parse('2026-12-24T23:00:00Z');
+type Cells = Iterable<readonly [cell: string, block: number]>;
+
+/** Whether what was built and dug in a world was done on its old ground rather than on the new. Of a column where the two differ, a floor lies on the
+ *  ground or in its top cell, a pit begins at that cell, and a felled tree stood on it; anything else speaks against that ground. */
+function builtOnOld(blocks: Cells, was: Noise, now: Noise): boolean {
+  const columns = new Map<string, { tops: readonly number[]; low: number; dug: [low: number, high: number] }>();
+  for (const [cell, block] of blocks) {
+    const [x, y, z] = cell.split('_').map(Number), name = `${x}_${z}`;
+    let c = columns.get(name);
+    if (!c) columns.set(name, c = { tops: [columnSurface(was, x, z).surfaceY, columnSurface(now, x, z).surfaceY], low: Infinity, dug: [Infinity, -Infinity] });
+    if (block) c.low = Math.min(c.low, y); else c.dug = [Math.min(c.dug[0], y), Math.max(c.dug[1], y)];
+  }
+  let old = 0;
+  for (const { tops, low, dug } of columns.values()) {
+    if (tops[0] === tops[1]) continue;
+    const [before, since] = tops.map((top) => (low === top || low === top + 1 || dug[1] === top || dug[0] === top + 1 ? 1 : low < top || (dug[0] !== Infinity && dug[0] > top + 1) ? -1 : 0));
+    old += before - since;
+  }
+  return old > 0;
+}
+
 /** The seed a saved world is played on from now on. One from before mountains were carved (carve.ts) gets them, unless that would move the
  *  ground under something built or dug, under whoever was left standing there, or under a mission; then it keeps the land it has for good, and
- *  its save says so (`landKept`), so that a friend who comes in stands on the same. */
-export function savedSeed(saved: { worldSeed?: unknown; landKept?: unknown } | null | undefined, blocks: Iterable<readonly [cell: string, block: number]>, stood: Spot | null = null): { worldSeed: number; landKept: boolean } {
+ *  its save says so (`landKept`), so that a friend who comes in stands on the same. `begun`: when the world was made. For a week from 24 December 2026
+ *  such worlds were carved though the land near home moves too, where another landmark levels it, and houses there were buried. Those get their own land
+ *  back, asked once: every save written since says `landAsked` (game/saveSchema.ts). */
+export function savedSeed(saved: { worldSeed?: unknown; landKept?: unknown; landAsked?: unknown } | null | undefined, blocks: Cells, stood: Spot | null = null, begun?: string): { worldSeed: number; landKept: boolean } {
   const seed = resolveWorldSeed(saved?.worldSeed);
-  if (seed >= CARVED) return { worldSeed: seed, landKept: saved?.landKept === true };
+  if (seed >= CARVED) {
+    const carved = { worldSeed: seed, landKept: saved?.landKept === true };
+    if (carved.landKept || saved?.landAsked === true || !(Date.parse(begun ?? '') < CARVED_SINCE)) return carved;
+    return builtOnOld(blocks, makeWorldNoise(seed - CARVED).noise2D, makeWorldNoise(seed).noise2D) ? { worldSeed: seed - CARVED, landKept: true } : carved;
+  }
   const kept = { worldSeed: seed, landKept: true };
   if (saved?.landKept === true) return kept;
   const was = makeWorldNoise(seed).noise2D, now = makeWorldNoise(seed + CARVED).noise2D, wasAt = landBeforeMissions(was), nowAt = landBeforeMissions(now);
-  const same = (x: number, z: number) => Math.hypot(x, z) < HOME_CALM_INNER || Math.abs(columnSurface(was, x, z).groundY - columnSurface(now, x, z).groundY) < 0.02;
+  const same = (x: number, z: number) => Math.abs(columnSurface(was, x, z).groundY - columnSurface(now, x, z).groundY) < 0.02;
   const sites = missionSites(now, nowAt);
   for (const [id, a] of Object.entries(missionSites(was, wasAt))) { const b = sites[id]; if (a.x !== b.x || a.z !== b.z || a.turn !== b.turn || a.floor !== b.floor) return kept; }
   const sea = seaPlace(was, wasAt), there = seaPlace(now, nowAt);

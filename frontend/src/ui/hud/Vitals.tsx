@@ -5,6 +5,7 @@ import { useShallow } from 'zustand/react/shallow';
 import { settled } from '../../game/road.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { choicesNow } from '../../powers/book.ts';
+import { canPay } from '../../powers/curses.ts';
 import { COST, SPELL as SPELL_OF } from '../../powers/elements.ts';
 import { ELEMENTS, ELEMENT_LOOK } from '../powers/roster.ts';
 import { openOnly } from '../panelGroups.ts';
@@ -46,13 +47,14 @@ function Vital({ kind, label, value, max }: { kind: 'health' | 'mana'; label: st
   );
 }
 
-/** The fire: cold stone when there is none to spend, and flame as high as the meter is full. */
+/** The fire: cold stone when there is none to spend, and flame as high as the meter is full. While the Heart it woke is awake it burns down
+ *  with the time that is left. */
 function EmberFire() {
-  const ember = useGameStore((s) => s.ember);
+  const ember = useGameStore((s) => s.ember), left = useGameStore((s) => s.heartLeft);
   const t = useT();
-  const frac = Math.max(0, Math.min(1, (ember || 0) / EMBER_MAX));
+  const full = (ember || 0) >= EMBER_MAX, frac = left ?? Math.max(0, Math.min(1, (ember || 0) / EMBER_MAX));
   return (
-    <div className="fire" data-testid="ember-bar" data-full={frac >= 1} role="meter" aria-label={t('hud.ember')} aria-valuenow={Math.round(ember || 0)} aria-valuemin={0} aria-valuemax={EMBER_MAX}>
+    <div className="fire" data-testid="ember-bar" data-full={full} role="meter" aria-label={t(left === null ? 'hud.ember' : 'hud.heartLeft')} aria-valuenow={Math.round(left === null ? ember || 0 : left * 100)} aria-valuemin={0} aria-valuemax={EMBER_MAX}>
       <svg viewBox="0 0 40 60" className="fire-cold" aria-hidden>
         <path fill="rgb(var(--ui-ink) / 0.5)" stroke="rgb(var(--ui-text) / 0.8)" strokeWidth="1.8" strokeLinejoin="round" d="M20 0 L25 13 L32 9 L33 24 L39 32 L36 48 L28 60 H12 L4 49 L1 33 L8 22 L9 10 L15 16Z" />
         <path fill="rgb(var(--ui-accent-deep))" d="M20 41 L25 49 L23 56 H17 L15 49Z" />
@@ -73,7 +75,7 @@ export const Elements = React.memo(function Elements({ keys }: { keys: boolean }
   const { open, owed, heart } = useGameStore(useShallow((s) => ({ open: s.runeBook.open, owed: choicesNow(s.runeBook, s.level), heart: s.runeBook.heart })));
   const calm = useGameStore(settled); // a new player's runes keep till the first night is over
   const inHand = useGameStore((s) => s.activeSpell);
-  const short = useGameStore((s) => ELEMENTS.filter((e) => (s.mana || 0) < COST[e].quick).join());
+  const short = useGameStore((s) => ELEMENTS.filter((e) => !canPay(s, COST[e].quick)).join());
   const full = useGameStore((s) => (s.ember || 0) >= EMBER_MAX && !s.beastFormActive);
   const t = useT();
   const pad = usePad() !== null && keys;

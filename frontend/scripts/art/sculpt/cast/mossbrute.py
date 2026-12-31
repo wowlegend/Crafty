@@ -5,14 +5,13 @@ import numpy as np
 
 from build import Character
 from fur import Fur
-from rig import Pose, Rig, bake, ease, ease_in, ease_out, keys, rot, wave
+from rig import Rig, rot
 from sdf import Prim, Shell, V, ball, both, cone, curve, ell, noise, plane, shift
 
 STONE, STONE_LIT, STONE_DIM, EARTH, ROOT = '#9C978C', '#B8B1A2', '#7A7876', '#5E4530', '#7D6246'
 MOSS, MOSS_LIT, MOSS_DEEP, CAP, CREAM, BARK, LEAF = '#5B7C34', '#93A84A', '#3E5A2E', '#A8683A', '#DCCBA6', '#6A5140', '#6E8F3A'
 EYE = '#DDF08E'
-WALK_MPS, WALK_S, STANCE = 1.2, 1.7, 0.62
-KNUCKLE = 0.55     # how high a wrist stands when its fist is on the ground
+WALK_MPS = 1.2
 
 
 def rock(c, r, seed, R=None, n=19, chip=0.90, worn=0.024):
@@ -254,123 +253,7 @@ def make():
         Fur('foliage', lf, 620, lambda p, w: 0.085 + 0 * p[:, 0], lambda p, w: np.stack([p[:, 0] - 0.72, -0.35 + 0 * p[:, 0], p[:, 2] + 0.3], 1), width=0.62, lift=48, droop=38, seed=5, tip=pale),
     ]
 
-    # --- How it moves -------------------------------------------------------------------------------------------------
-    def feet(p, l=(0, 0, 0), rr=(0, 0, 0), pl=0.0, pr=0.0):
-        for s, sg, d, pitch in (('_L', 1, l, pl), ('_R', -1, rr, pr)):
-            p.reach('thigh' + s, 'shin' + s, 'foot' + s, r.at('foot' + s) + V(d), (sg * 0.35, 0, 1), rot(0, sg * 6, 0) @ rot(pitch, 0, 0))
-        return p
-
-    def fists(p, L, R, Lr=(0, 0, 0), Rr=(0, 0, 0), pole=(0.6, 0.0, -1)):
-        """The wrists at places in the world, the fists turned as given (degrees)."""
-        for s, sg, at, hr in (('_L', 1, L, Lr), ('_R', -1, R, Rr)):
-            p.reach('arm' + s, 'fore' + s, 'hand' + s, at, (pole[0] * sg, pole[1], pole[2]), rot(*hr))
-        return p
-
-    REST_L, REST_R = V(1.12, 0.92, 0.40), V(-1.16, KNUCKLE + 0.035, 0.66)
-
-    def lean(p, amt=1.0):
-        """Its standing slouch: the weight on the right fist."""
-        p.move('hips', x=-0.10 * amt, y=-0.11 * amt).rot('hips', 2 * amt, -6 * amt, 2 * amt)
-        return p.rot('spine', 4 * amt, 0, 2 * amt).rot('chest', 7 * amt, -5 * amt, 5 * amt).rot('head', -9 * amt, 8 * amt, -8 * amt)
-
-    def idle(t):
-        p = lean(Pose(r))
-        b = wave(t, 1)
-        p.move('hips', y=0.012 * b).rot('spine', -1.2 * b).rot('chest', -2.0 * wave(t, 1, -0.06), 1.5 * wave(t, 1, 0.3))
-        p.rot('head', 2.5 * wave(t, 1, 0.1), keys(t, (0, 0), (0.18, 0), (0.34, 20), (0.56, 20), (0.74, -9), (0.88, -9), (1, 0)), 3 * wave(t, 1, 0.2)).rot('jaw', 2 + 2 * wave(t, 1, 0.15))
-        feet(p)
-        return fists(p, REST_L + V(0.015 * b, 0.03 * b, 0.02 * wave(t, 1, 0.2)), REST_R, (0, 6, 5), (0, -8, 0))
-
-    def tread(phase, stride, lift, stance, roll=16):
-        q = phase % 1.0
-        if q < stance:
-            u = q / stance
-            pitch = keys(u, (0, -7), (0.12, 0, ease_out), (0.72, 0), (1, roll, ease_in))
-            return stride * (0.5 - u), np.sin(np.radians(max(pitch, 0))) * 0.47, pitch
-        u = (q - stance) / (1 - stance)
-        return stride * (-0.5 + ease(u)), lift * np.sin(np.pi * u ** 0.8) + (1 - u) ** 1.2 * np.sin(np.radians(roll)) * 0.47, keys(u, (0, roll), (0.6, 4), (1, -7))
-
-    def walk(t):
-        # Each foot lands with the other side's fist, and the whole hill drops onto them.
-        p = Pose(r)
-        jolt = sum(0.045 * np.exp(-9 * u) * np.cos(20 * u) for u in ((2 * t - 0.02) % 1.0,))
-        sway = wave(t, 1, 0.02)
-        p.move('hips', x=0.10 * sway, y=-0.20 - jolt + 0.035 * -np.cos(4 * np.pi * (t - 0.08)), z=-0.02).rot('hips', 7, -9 * wave(t, 1, 0.25), 5 * sway)
-        p.rot('spine', 5 + 30 * jolt, 7 * wave(t, 1, 0.22), -2 * sway).rot('chest', 8 + 45 * jolt, 11 * wave(t, 1, 0.22), -7 * wave(t, 1, -0.02))
-        p.rot('head', -16 + 60 * jolt, -8 * wave(t, 1, 0.2), 4 * sway).rot('jaw', 4 + 90 * max(jolt, 0))
-        zs = {}
-        for s, ph in (('_L', t), ('_R', t + 0.5)):
-            zs[s] = tread(ph, WALK_MPS * WALK_S * STANCE, 0.20, STANCE)
-        feet(p, (0.02, zs['_L'][1], zs['_L'][0]), (-0.02, zs['_R'][1], zs['_R'][0]), zs['_L'][2], zs['_R'][2])
-        hs = {}
-        for s, ph in (('_L', t + 0.47), ('_R', t + 0.97)):
-            z, y, _ = tread(ph, WALK_MPS * WALK_S * 0.5, 0.30, 0.5, 0)
-            hs[s] = (z + 0.62, y)
-        return fists(p, V(1.10, KNUCKLE + hs['_L'][1], hs['_L'][0]), V(-1.10, KNUCKLE + 0.045 + hs['_R'][1], hs['_R'][0]),
-                     (-40 * hs['_L'][1], 8, 0), (-40 * hs['_R'][1], -8, 0))
-
-    UP_L, UP_R = V(0.34, 3.30, 0.10), V(-0.34, 3.26, 0.12)
-    DN_L, DN_R = V(0.32, KNUCKLE, 1.55), V(-0.36, KNUCKLE + 0.03, 1.60)
-
-    def rear(p, w):
-        """w 0..1: reared back with both fists over its head."""
-        p.move('hips', y=-0.09 - 0.04 * w, z=-0.10 * w).rot('hips', -8 * w).rot('spine', -13 * w).rot('chest', -20 * w).rot('head', 16 * w).rot('jaw', 14 * w)
-
-    def windup(t):
-        e = keys(t, (0, 0), (0.75, 1), (1, 1.05))
-        p = lean(Pose(r), 1 - e)
-        rear(p, e)
-        p.move('hips', y=0.0)
-        q = keys(t, (0, 0), (0.45, 0.5), (0.8, 1), (1, 1.0))
-        mid = V(0.55, 0.55, 0.75) * np.sin(np.pi * q)   # out and forward on the way up, clear of the body
-        shake = V(0, 0.012 * np.sin(t * 55) * max(0, t - 0.6), 0)
-        feet(p, (0.05 * e, 0, 0), (-0.05 * e, 0, 0))
-        return fists(p, REST_L * (1 - q) + UP_L * q + mid * [1, 0, 1] * 0.8 + shake, REST_R * (1 - q) + UP_R * q + mid * [-1, 0, 1] * 0.8 - shake,
-                     (-150 * q, 6 * (1 - q), 5), (-150 * q, -8 * (1 - q), 0), pole=(1, -0.2, -0.5 + 0.3 * q))
-
-    def strike(t):
-        w = keys(t, (0, 1.05), (0.15, 0, ease_in))
-        d = keys(t, (0, 0), (0.15, 1, ease_in), (0.20, 1.06), (0.34, 1), (0.52, 1), (1, 0))
-        rise = keys(t, (0.52, 0), (1, 1))
-        p = lean(Pose(r), rise)
-        rear(p, w)
-        p.move('hips', y=0.09 * (1 - rise) - 0.09 - 0.17 * d, z=0.30 * d).rot('hips', 16 * d).rot('spine', 15 * d).rot('chest', 20 * d).rot('head', -30 * d).rot('jaw', 16 * d)
-        feet(p, (0.05 * (1 - rise), 0, 0), (-0.05 * (1 - rise), 0, 0))
-        q = keys(t, (0, 0), (0.15, 1, ease_in))
-        arc = V(0, 0.25, 0.75) * np.sin(np.pi * q)
-        bounce = V(0, 0.06 * np.sin(np.pi * np.clip((t - 0.17) / 0.12, 0, 1)), 0)
-        lift = V(0.25, 0.22, 0) * np.sin(np.pi * rise)
-        l = (UP_L * (1 - q) + DN_L * q + arc + bounce) * (1 - rise) + REST_L * rise + lift
-        rr = (UP_R * (1 - q) + DN_R * q + arc + bounce) * (1 - rise) + REST_R * rise + lift * [-1, 1, 1]
-        return fists(p, l, rr, (-150 * (1 - q) + 0 * rise, 6 * rise, 5 * rise), (-150 * (1 - q), -8 * rise, 0), pole=(1, -0.2 * (1 - q), -0.2 - 0.4 * q))
-
-    def hit(t):
-        e = keys(t, (0, 0), (0.175, 1, ease_out), (0.4, 0.75), (1, 0))
-        p = lean(Pose(r), 1 - 0.6 * e)
-        p.move('hips', y=-0.05 * e, z=-0.10 * e).rot('hips', -5 * e, 7 * e).rot('spine', -6 * e, 5 * e).rot('chest', -9 * e, 11 * e, -3 * e).rot('head', -10 * e, 16 * e, 14 * e).rot('jaw', 16 * e)
-        feet(p)
-        return fists(p, REST_L + V(0.16, 0.22, 0.02) * e, REST_R + V(-0.10, 0.20, 0.05) * e, (-10 * e, 6, 5 + 14 * e), (-14 * e, -8, -12 * e))
-
-    def death(t):
-        # Rocked back, then its legs go: knees, a held breath, and it settles into the ground as a mound.
-        up = keys(t, (0, 0), (0.12, 1, ease_out), (0.26, 0.9), (0.46, 0))
-        kn = keys(t, (0.18, 0), (0.46, 1, ease_in), (0.52, 0.95), (0.58, 1))
-        fl = keys(t, (0.52, 0), (0.86, 1, ease_in), (0.92, 0.97), (1, 1))
-        p = lean(Pose(r), (1 - up) * (1 - kn))
-        p.move('hips', y=-0.10 * up - 0.60 * kn - 0.03 * fl, z=-0.12 * up - 0.05 * kn - 0.10 * fl)
-        p.rot('hips', -7 * up + 10 * kn + 14 * fl).rot('spine', -7 * up + 8 * kn + 17 * fl, 0, 3 * fl).rot('chest', -10 * up + 8 * kn + 18 * fl, 0, 4 * fl)
-        p.rot('head', -14 * up + 14 * kn - 16 * fl, 0, 12 * up + 8 * fl).rot('jaw', 18 * up + 4 * fl)
-        for s, sg in (('_L', 1), ('_R', -1)):
-            foot = r.at('foot' + s) + V(sg * 0.10 * kn, 0.41 * kn, -0.46 * kn)
-            p.reach('thigh' + s, 'shin' + s, 'foot' + s, foot, (sg * 0.5, -0.4 * kn, 1), rot(0, sg * 14, 0) @ rot(58 * kn, 0, 0))
-        g = max(kn, fl)
-        l = REST_L * (1 - g) + (V(1.02, KNUCKLE, 0.80) * (1 - fl) + V(0.86, 0.34, 1.12) * fl) * g + V(0.18, 0.30, 0) * up
-        rr = REST_R * (1 - g) + (V(-1.00, KNUCKLE + 0.04, 0.86) * (1 - fl) + V(-0.98, 0.40, 0.98) * fl) * g + V(-0.12, 0.24, 0.05) * up
-        return fists(p, l, rr, (-78 * fl, -10 * fl, 74 * fl), (-80 * fl, 12 * fl, -70 * fl), pole=(1, 0.2, -0.4))
-
-    clips = [bake(r, 'idle', 5.0, idle, True), bake(r, 'walk', WALK_S, walk, True), bake(r, 'windup', 0.5, windup), bake(r, 'strike', 0.6, strike),
-             bake(r, 'hit', 0.42, hit), bake(r, 'death', 1.2, death)]
-    return Character('mob-mossbrute', r, sh, clips, scale=1.0, lift=-0.6, size=1.9, extras={'walkMps': WALK_MPS})
+    return Character('mob-mossbrute', r, sh, scale=1.0, lift=-0.6, size=1.9, extras={'walkMps': WALK_MPS})
 
 
 # What each colour is made of (matter.py).

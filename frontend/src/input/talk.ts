@@ -7,7 +7,7 @@ import type { NeighbourRole } from '../world/hubLayout.ts';
 import type { CallStone } from '../missions/rematch.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { notifyDenied } from '../store/denyToast.ts';
-import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
+import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.ts';
 import { loadNight } from '../night/nightLoader.ts';
 import { useGameStore } from '../store/useGameStore';
 import { isCalm } from '../game/vitality.ts';
@@ -21,7 +21,7 @@ import { SHRINE_START_M } from '../game/frontier.ts';
 import { goalOf } from '../game/road.ts';
 import { nightAwaits, roadLine } from '../world/roadLine.ts';
 import { worldHears } from '../net/role.ts';
-import type { Flat } from '../types/place.ts';
+import type { Flat, Point } from '../types/place.ts';
 import { chestInReach, nearestChest } from '../game/chestBoard.ts';
 import { setActive } from './inputState.ts';
 import { isTouchDevice } from './touchDevice.ts';
@@ -32,16 +32,20 @@ export const TALK_RANGE = 4;
 /** How near the cold brazier it is lit instead. */
 export const KINDLE_RANGE = 3;
 const BESIDE_M = 2.2;
+/** So far over or under what stands on the ground at `y`, metres, somebody is still with it: from the back of the Isleback, or under a kite, nobody down there is meant. */
+const LEVEL_M = 7;
+const level = (p: Readonly<Point>, y: number) => Math.abs(p.y - y) < LEVEL_M;
+const byFire = (p: Readonly<Point>, within: number) => level(p, HEARTH_Y) && Math.hypot(p.x - HEARTH_BRAZIER.x, p.z - HEARTH_BRAZIER.z) <= within;
 /** Whether the player stands at the fire with nothing left to do but wait for the first night (game/road.ts). */
-function waitsForNight(store: GameState, p: Flat | null | undefined): boolean {
-  if (!p || !nightAwaits(store)) return false;
-  const fire = Math.hypot(p.x - HEARTH_BRAZIER.x, p.z - HEARTH_BRAZIER.z), by = fire <= KINDLE_RANGE + 1 ? nearestVillager(p.x, p.z) : null;
-  return fire <= KINDLE_RANGE + 1 && !(by && Math.hypot(by.position.x - p.x, by.position.z - p.z) < Math.min(fire, BESIDE_M)); // someone right beside them is who they mean
+function waitsForNight(store: GameState, p: Point | null | undefined): boolean {
+  if (!p || !byFire(p, KINDLE_RANGE + 1) || !nightAwaits(store)) return false;
+  const fire = Math.hypot(p.x - HEARTH_BRAZIER.x, p.z - HEARTH_BRAZIER.z), by = nearestVillager(p);
+  return !(by && Math.hypot(by.position.x - p.x, by.position.z - p.z) < Math.min(fire, BESIDE_M)); // someone right beside them is who they mean
 }
 /** Whether the player stands at a Hearth that has gone out. */
 function atDoused(store: GameState): boolean {
   const p = playerPoint(store.gameCamera?.position);
-  return store.hearthLit === true && !(store.hearthFlame > 0) && !!p && Math.hypot(p.x - HEARTH_BRAZIER.x, p.z - HEARTH_BRAZIER.z) <= KINDLE_RANGE;
+  return store.hearthLit === true && !(store.hearthFlame > 0) && !!p && byFire(p, KINDLE_RANGE);
 }
 /** A new player's first husk is on its way, and its fire is what lights the Hearth (night/firstFight.ts). */
 const huskFirst = (store: GameState): boolean => store.coach === 'coach.husk' || store.coach === 'coach.light';
@@ -56,7 +60,7 @@ function kindleIfNear(store: GameState): boolean {
   const doused = store.hearthLit === true && !(store.hearthFlame > 0);
   if ((!cold && !doused) || huskFirst(store)) return false;
   const p = playerPoint(store.gameCamera?.position);
-  if (!p || Math.hypot(p.x - HEARTH_BRAZIER.x, p.z - HEARTH_BRAZIER.z) > KINDLE_RANGE) return false;
+  if (!p || !byFire(p, KINDLE_RANGE)) return false;
   if (doused && !isCalm(getStance(), store.lastHurtAt, worldNow())) return false;
   if (!kindling) {
     kindling = true;
@@ -68,14 +72,14 @@ function kindleIfNear(store: GameState): boolean {
   return true;
 }
 
-/** The unlit shrine out in the land (a landmark of type 0) whose crystal stands near (x, z), `y` the ground its ring lies on. */
-export function unlitShrineNear(x: number, z: number, lit: readonly ShrineKey[] = []): { key: ShrineKey; x: number; y: number; z: number } | null {
+/** The unlit shrine out in the land (a landmark of type 0) whose crystal stands near `p`, `y` the ground its ring lies on. */
+export function unlitShrineNear(p: Readonly<Point>, lit: readonly ShrineKey[] = []): { key: ShrineKey; x: number; y: number; z: number } | null {
   if (!worldHears('night.holdShrine')) return null;
-  const pcx = chunkOf(x), pcz = chunkOf(z);
+  const { x, z } = p, pcx = chunkOf(x), pcz = chunkOf(z);
   for (let dz = -1; dz <= 1; dz++) {
     for (let dx = -1; dx <= 1; dx++) {
       const site = landmarkAt(pcx + dx, pcz + dz);
-      if (!site || site.type !== 0 || Math.hypot(site.worldX - x, site.worldZ - z) > SHRINE_START_M) continue;
+      if (!site || site.type !== 0 || Math.hypot(site.worldX - x, site.worldZ - z) > SHRINE_START_M || !level(p, site.surfaceY)) continue;
       const key = `${site.cx}_${site.cz}`;
       if (!lit.includes(key)) return { key, x: site.worldX, y: site.surfaceY + 0.15, z: site.worldZ };
     }
@@ -86,7 +90,7 @@ export function unlitShrineNear(x: number, z: number, lit: readonly ShrineKey[] 
 /** Begins the hold at an unlit shrine in reach, once the night's part is here. */
 function holdIfNear(store: GameState): boolean {
   const p = playerPoint(store.gameCamera?.position);
-  const site = p ? unlitShrineNear(p.x, p.z, store.litShrines) : null;
+  const site = p ? unlitShrineNear(p, store.litShrines) : null;
   if (!site) return false;
   loadNight().then(() => useGameStore.getState().holdShrine?.()).catch(() => {});
   return true;
@@ -96,13 +100,13 @@ function holdIfNear(store: GameState): boolean {
  *  down at the water in reach of a cast is to mean the water, and to look up, or at her, is to mean her. */
 const shipFirst = (store: GameState): boolean => store.shipState === 'wheel' || store.shipState === 'near' || !GameMethods.fishing?.eyed();
 
-/** The nearest living villager within TALK_RANGE of (x, z), read live from the ECS, or null. */
-function nearestVillager(x: number, z: number): Mob | null {
+/** The nearest living villager within TALK_RANGE of `p`, read live from the ECS, or null. */
+function nearestVillager(p: Readonly<Point>): Mob | null {
   let nearest: Mob | null = null;
   let best = TALK_RANGE;
   for (const e of mobsQuery.entities) {
-    if (e.type !== 'villager' || !(e.health > 0)) continue;
-    const d = Math.hypot(e.position.x - x, e.position.z - z);
+    if (e.type !== 'villager' || !(e.health > 0) || !level(p, e.position.y)) continue;
+    const d = Math.hypot(e.position.x - p.x, e.position.z - p.z);
     if (d < best) { nearest = e; best = d; }
   }
   return nearest;
@@ -118,11 +122,11 @@ function looks(camera: Camera): Flat {
  *  player by how far off they are. */
 export function villagerMeant(store: GameState): Mob | null {
   const p = playerPoint(store.gameCamera?.position), camera = store.gameCamera;
-  if (!p || !camera?.updateWorldMatrix) return p ? nearestVillager(p.x, p.z) : null;
+  if (!p || !camera?.updateWorldMatrix) return p ? nearestVillager(p) : null;
   const { x: vx, z: vz } = looks(camera), eye = camera.position; // seen from behind, the view is the camera's and not the body's
   let meant: Mob | null = null, best = Infinity;
   for (const e of mobsQuery.entities) {
-    if (e.type !== 'villager' || !(e.health > 0)) continue;
+    if (e.type !== 'villager' || !(e.health > 0) || !level(p, e.position.y)) continue;
     const dx = e.position.x - p.x, dz = e.position.z - p.z, d = Math.hypot(dx, dz);
     if (d >= TALK_RANGE) continue;
     const off = dx * vx + dz * vz > 0 ? Math.abs((e.position.x - eye.x) * vz - (e.position.z - eye.z) * vx) : d;
@@ -197,7 +201,7 @@ export function actNear(store: GameState): Offer | null {
   const p = playerPoint(store.gameCamera?.position);
   if (!p || store.fishing) return null; // a line in the water has the hands, and its own words
   const out = (store.hearthLit === false && !huskFirst(store)) || (store.hearthLit === true && !(store.hearthFlame > 0) && isCalm(getStance(), store.lastHurtAt, worldNow()));
-  if (out && Math.hypot(p.x - HEARTH_BRAZIER.x, p.z - HEARTH_BRAZIER.z) <= KINDLE_RANGE) return { act: 'kindle' };
+  if (out && byFire(p, KINDLE_RANGE)) return { act: 'kindle' };
   if (waitsForNight(store, p)) return { act: 'night' };
   if (GameMethods.stones?.here()) return { act: 'rune', line: 'act.rune' };
   // A mission's chest, mirror or beast (missions/types.ts offer): on a thumb screen this prompt is the only way to press it.
@@ -209,7 +213,7 @@ export function actNear(store: GameState): Offer | null {
   const v = villagerMeant(store);
   if (v) return { act: 'talk', role: v.role, who: v.npcName };
   if (chestInReach(store.treasureChestsList, store.playerPosition)) return { act: 'chest' };
-  if (!store.shrineHold && unlitShrineNear(p.x, p.z, store.litShrines)) return { act: 'hold' };
+  if (!store.shrineHold && unlitShrineNear(p, store.litShrines)) return { act: 'hold' };
   if (store.fishPrompt) return { act: 'fish' };
   return atDoused(store) ? { act: 'kindle' } : null; // mid-fight, where a press says why not yet (talk below)
 }
@@ -225,12 +229,12 @@ export function talk(store: GameState): Told | null {
   const result = talkToNearest(store);
   if (result) return result;
   const p = playerPoint(store.gameCamera?.position);
-  notifyDenied(atDoused(store) ? 'fire-later' : store.coach && p && nearestVillager(p.x, p.z) ? 'talk-later' : 'no-talk');
+  notifyDenied(atDoused(store) ? 'fire-later' : store.coach && p && nearestVillager(p) ? 'talk-later' : 'no-talk');
   return null;
 }
 
 /** A mission's things that the button takes too. Not a mirror: the spell it throws turns whichever mirror is aimed at. */
-const HANDS = new Set(['hoard', 'glass', 'captain', 'hand', 'stroke']);
+const HANDS = new Set(['hoard', 'glass', 'captain', 'hand', 'stroke', 'tansy']);
 /** What is ahead has to be this near the middle of the view, as the cosine of an angle on the ground plane; what is underfoot is ahead anyway. */
 const AHEAD = 0.72, UNDERFOOT_M = 1.4;
 /**

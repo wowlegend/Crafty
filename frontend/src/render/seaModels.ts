@@ -53,8 +53,8 @@ function branch(m: Mesh, r: Dice, near: boolean, from: V3, way: V3, long: number
 }
 /** Staghorn: a thicket of antlers. */
 export const staghorn = () => both((m, near) => {
-  const r = dice(227), n = near ? 6 : 4;
-  for (let k = 0; k < n; k++) { const a = (k / n) * TAU + r.in(-0.3, 0.3); branch(m, r, near, [Math.cos(a) * 0.1, -0.06, Math.sin(a) * 0.1], unit([Math.cos(a) * 0.75, 1, Math.sin(a) * 0.75]), r.in(0.24, 0.34), 0.075, near ? 2 : 1, null); }
+  const r = dice(227), n = near ? 6 : 5;
+  for (let k = 0; k < n; k++) { const a = (k / n) * TAU + r.in(-0.3, 0.3); branch(m, r, near, [Math.cos(a) * 0.1, -0.06, Math.sin(a) * 0.1], unit([Math.cos(a) * 0.75, 1, Math.sin(a) * 0.75]), r.in(0.24, 0.34), 0.075, 2, null); }
 });
 /** A sea fan: one flat tree across the current. */
 export const seafan = () => both((m, near) => {

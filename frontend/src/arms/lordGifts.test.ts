@@ -52,12 +52,14 @@ describe('a gift worn', () => {
     expect([bears(10), bears(10), bears(10), bears(10)]).toEqual([0, 0, 0, 15]);
   });
 
-  it('the Second Skin catches one death a night', () => {
+  it('the Second Skin catches one death from dawn to dawn', () => {
+    useGameStore.setState({ isDay: true, skinHeld: null });
     wear('Second Skin');
     expect(GameMethods.gifts!.catches()).toBe(true);
     expect(s().playerHealth).toBeGreaterThan(1);
+    useGameStore.setState({ isDay: false, nightCount: 4 });
     expect(GameMethods.gifts!.catches()).toBe(false);
-    useGameStore.setState({ nightCount: 4 });
+    useGameStore.setState({ isDay: true });
     expect(GameMethods.gifts!.catches()).toBe(true);
   });
 

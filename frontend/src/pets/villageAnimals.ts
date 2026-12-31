@@ -4,18 +4,18 @@ import { registerVoices } from '../audio/SoundManager.tsx';
 import type { VoiceName } from '../audio/voiceNames.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { emit, EVENTS, on } from '../game/eventBus.ts';
-import { chestInReach } from '../game/chestBoard.ts';
 import { floorUnderPoint } from '../game/mobFloor.ts';
 import { leaderNow, worldNow } from '../game/worldClock.ts';
 import type { Line } from '../i18n/i18n.ts';
-import { villagerMeant } from '../input/talk.ts';
 import type { PlayerId } from '../net/messages.ts';
 import { me, players } from '../net/players.ts';
 import { act, onAct, worldHears } from '../net/role.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
-import { HUB_BUILDINGS } from '../world/hubLayout.ts';
-import type { Flat, Point } from '../types/place.ts';
+import type { Point } from '../types/place.ts';
+import { atHand } from './atHand.ts';
 import { playerFeet } from './petBrain.ts';
+import { tansy } from './villageChild.ts';
+import { flagsAt } from './villageFloor.ts';
 import { dodge, makeAnimals, stepAnimals, type Animal, type Person } from './villageLife.ts';
 import { ANIMAL_VOICES } from './voices.ts';
 
@@ -31,19 +31,11 @@ const VOICE = { cluck: ['henCluck', 0.45], squawk: ['henSquawk', 0.8], mew: ['ca
 
 /** How long the cat is glad of a hand, ms. */
 const GLAD_MS = 2700;
-/** In reach of a hand, and near the middle of the view, as the cosine of an angle on the ground. */
-const REACH_M = 2.1, AHEAD = 0.72, UNDERFOOT_M = 0.7;
+/** In reach of a hand. */
+const REACH_M = 2.1;
 
 let here = false;
 const passers: Person[] = [];
-
-/** How far the drawn flags of the square and of the houses' terraces stand over the floor a body walks on (scripts/art/build-building.py plaza,
- *  terrace): nothing to a boot, and a third of a hen's legs. */
-function flagsAt(x: number, z: number): number {
-  const dx = Math.abs(x - 0.5), dz = Math.abs(z - 0.5);
-  if (Math.max(dx, dz) < 7.4 && dx + dz < 13.4) return 0.09;
-  return HUB_BUILDINGS.some((b) => Math.max(Math.abs(x - b.pos[0] - 0.5), Math.abs(z - b.pos[1] - 0.5)) < 3.6) ? 0.08 : 0;
-}
 
 // A blade never meets a hen, but they keep count.
 /** So many misses in so long, seconds, and all of them are after whoever it was, for so long; and what a peck costs, never the last of it. */
@@ -100,6 +92,7 @@ export function stepVillageAnimals(dt: number): void {
   const s = useGameStore.getState();
   passers.length = 0;
   for (const e of mobsQuery.entities) if (e.isNPC && e.role) passers.push({ id: e.role, x: e.position.x, z: e.position.z });
+  if (tansy.out) passers.push({ id: 'tansy', x: tansy.x, z: tansy.z }); // she means to catch one
   if (after !== null && worldNow() > until) after = null;
   stepAnimals(animals, { t: leaderNow() / 1000, wnow: worldNow(), dt, isDay: s.isDay !== false, alarm: !!s.siege, people: players(), passers, heard: say, after });
   if (!s.getMobGroundLevel) return;
@@ -111,20 +104,8 @@ export function stepVillageAnimals(dt: number): void {
   }
 }
 
-/** Whether the cat is under the player's hand, and what they mean by it: a neighbour nearer the middle of their view, a chest beside them or a
- *  new player's first fight comes first. */
-function catAtHand(): boolean {
-  if (!here || !cat.placed || !Number.isFinite(cat.y) || cat.happyUntil > worldNow()) return false;
-  const p = playerFeet(), d = Math.hypot(cat.x - p.x, cat.z - p.z), s = useGameStore.getState();
-  if (!p.alive || d > REACH_M || Math.abs(cat.y - p.y) > 1.4 || s.coach || chestInReach(s.treasureChestsList, s.playerPosition)) return false;
-  const c = s.gameCamera;
-  if (!c) return true;
-  const m = c.matrixWorld.elements, flat = Math.hypot(m[8], m[10]) || 1;
-  /** How near the middle of the view it stands. */
-  const ahead = (to: Flat) => (-m[8] * (to.x - p.x) - m[10] * (to.z - p.z)) / flat / (Math.hypot(to.x - p.x, to.z - p.z) || 1);
-  const villager = villagerMeant(s);
-  return (d < UNDERFOOT_M || ahead(cat) >= AHEAD) && !(villager && ahead(villager.position) >= ahead(cat));
-}
+/** Whether the cat is under the player's hand, and what they mean by it. */
+const catAtHand = (): boolean => here && cat.placed && cat.happyUntil <= worldNow() && atHand(cat, REACH_M);
 
 /** The line for what strokeCat would do from here, or null. */
 export const catOffer = (): Line | null => (catAtHand() ? 'act.stroke' : null);

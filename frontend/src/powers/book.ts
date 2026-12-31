@@ -117,9 +117,16 @@ export function offerOf(b: Book, level: number, random: () => number = Math.rand
   return [out[0], out[1], curses[Math.floor(random() * curses.length)]];
 }
 
-/** What taking one would change of what is awake: the Heart and the bonds it wakes, what it puts to sleep, and the rune whose place it takes. */
-export interface Stir { heart: Heart | null; wakes: Bond[]; sleeps: Bond[]; instead: Rune | null }
+/** What nobody has the use of who bears `curses`: with Planted Feet there is no dodge, nor what a dodge does. */
+export const idleUnder = (curses: readonly Curse[] | undefined, x: Rune | Bond) => !!curses?.includes('rooted') && (x === 'pull-wild' || (isRune(x) && placeOf(x) === 'dodge'));
+/** What taking one would change of what is awake: the Heart and the bonds it wakes, what it puts to sleep, and the rune whose place it takes; and `idle`,
+ *  what would do nothing because of a price. */
+export interface Stir { heart: Heart | null; wakes: Bond[]; sleeps: Bond[]; instead: Rune | null; idle?: (Rune | Bond)[] }
 export function stirOf(b: Book, c: Choice, level: number): Stir {
+  const s = wakesOf(b, c, level), idle = (isCurse(c) ? [...Object.values(b.worn), ...bondsOf(b)] : [c, ...s.wakes]).filter((x) => idleUnder(isCurse(c) ? [c] : b.curses, x));
+  return idle.length ? { ...s, wakes: s.wakes.filter((x) => !idle.includes(x)), idle } : s;
+}
+function wakesOf(b: Book, c: Choice, level: number): Stir {
   if (isCurse(c)) return { heart: null, wakes: [], sleeps: [], instead: null };
   const next = choose({ ...b, offer: [c] }, c, level), was = bondsOf(b), now = bondsOf(next), hearts = heartsOf(b), old = b.worn[placeOf(c)];
   return { heart: heartsOf(next).find((h) => !hearts.includes(h)) ?? null, wakes: now.filter((x) => !was.includes(x)), sleeps: was.filter((x) => !now.includes(x)), instead: old && old !== c && next.worn[placeOf(c)] === c ? old : null };
