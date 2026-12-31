@@ -45,12 +45,12 @@ export function boundingSphere(positions: Float32Array): [x: number, y: number, 
 /**
  * The mesher's arrays as the payload carries them. With smooth ground, `surfaceIndexCount` is where the cave triangles
  * start in `indices` (world/caveCull.ts); cube ground is not split, so all of it is surface. From `drawnIndexCount` on
- * nothing is drawn: those blocks have a model over them.
+ * nothing is drawn: those blocks have a model over them. From `glassFrom` on it is glass (panes.ts).
  */
-export function packMesh({ positions, normals, colors, uvs, indices, ao, surfaceIndexCount = indices.length, drawnIndexCount = indices.length }: LandMesh) {
+export function packMesh({ positions, normals, colors, uvs, indices, ao, surfaceIndexCount = indices.length, drawnIndexCount = indices.length, glassFrom = indices.length }: LandMesh) {
   return {
     positions, normals, colors, uvs: packUvs(uvs), indices: packIndices(indices, positions.length / 3), ao,
-    surfaceIndexCount, drawnIndexCount, sphere: boundingSphere(positions),
+    surfaceIndexCount, drawnIndexCount, glassFrom, sphere: boundingSphere(positions),
   };
 }
 

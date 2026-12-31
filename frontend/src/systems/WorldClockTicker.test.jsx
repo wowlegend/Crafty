@@ -45,3 +45,22 @@ it('a world with friends in it goes on without them', async () => {
   setFriends([{ id: 1, self: false, x: 0, y: 0, z: 0, alive: true }]);
   for (const went of await minuteAway()) expect(went).toBeGreaterThan(60000);
 });
+
+it('on an iPad that two apps share, the world waits while they type in the other one, and goes on at a touch', async () => {
+  vi.stubGlobal('navigator', Object.create(navigator, { maxTouchPoints: { value: 5 } }));
+  const focus = vi.spyOn(document, 'hasFocus').mockReturnValue(true);
+  await frames(5);
+  window.dispatchEvent(new Event('blur'));
+  expect(isWorldFrozenNow(), 'the focus went to a box of the page itself').toBe(false);
+  focus.mockReturnValue(false);
+  const from = worldNow();
+  window.dispatchEvent(new Event('blur'));
+  expect(isWorldFrozenNow()).toBe(true);
+  await frames(100);
+  expect(worldNow() - from).toBeLessThan(50);
+  document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+  expect(isWorldFrozenNow()).toBe(false);
+  await frames(100);
+  expect(worldNow() - from).toBeGreaterThan(1500);
+  vi.unstubAllGlobals();
+});
