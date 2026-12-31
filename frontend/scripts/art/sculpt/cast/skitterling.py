@@ -13,6 +13,7 @@ from sdf import Prim, Shell, V, ball, bezier, cone, ell, noise, rot, shift, srgb
 OIL, BAND, TIP = '#2F7F86', '#C8602A', '#C9A06A'
 VIOLET, BRONZE, BLACK, JOINT, HORN, EYE = '#4B3190', '#A0603C', '#2B2233', '#7B4A35', '#3A2620', '#DB6A1A'
 WALK_MPS, RUN_MPS = 1.6, 4.0
+GLOW_FINE, SHINE = 2, 3.0
 STRANDS = {'hairs': 40, 'wide': (0.009, 0.020), 'spread': 0.90, 'blunt': 0.35}
 COAT_ROUGH, FAR_EVERY = 0.85, 6
 
@@ -94,7 +95,7 @@ def make():
         along = np.sin(p[:, 2] * 105 + 2 * n)
         dots = np.exp(-((w - n - 0.5) / 0.15) ** 2) * smooth(0.62, 0.95, along) * (0.45 + 0.9 * np.clip(noise(p, 0.07, 11) + 0.35, 0, 1))
         t = np.clip(up * np.maximum(seam, dots), 0, 1)
-        return np.stack([np.interp(t, (0, 0.4, 1), (0, a, b)) for a, b in zip(srgb('#8A2CF0') * 1.3, srgb('#E3A8FF') * 1.5)], 1)
+        return np.stack([np.interp(t, (0, 0.4, 1), (0, a, b)) for a, b in zip(srgb('#3B0E96'), srgb('#A866FF'))], 1)
     d.burn = lit
     sh.append(d)
 

@@ -14,6 +14,7 @@ TRIM, TRIM2, PATCH, SOOT, CHAR = '#B9803A', '#2C3547', '#7E4A3A', '#30241E', '#4
 RUST, IRON, WOOD, EYE, EYE2 = '#8E5236', '#6E6A68', '#74543A', '#FF5A24', '#FFD48A'
 globals().update(LOOK | {'COAT_SHARE': 0.0})
 SCALE = 1.12
+SHINE = 3.5
 
 
 HOT = [srgb(c) for c in ('#A81E04', '#FF4A12', '#FF9A2A', '#FFE7A0')]

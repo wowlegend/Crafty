@@ -1,6 +1,7 @@
 """The Husk (mob type zombie): a farmhand the fields kept. What was a man has dried like maize left standing: skin of ribbed
 parchment shrunk onto the bone, peeling into leaves at the neck, wrists and crown, corn silk for hair, kernels for teeth, straw where
-there was flesh. He still wears his work shirt, his trousers, a rope and one boot."""
+there was flesh. He still wears his work shirt, his trousers, a rope and one boot. His fire has been taken out of him (cast/bonepicker.py carries one
+like it): there is a hollow in his breast, and the cold light that has moved in shows there, in his mouth and in the creases of his skin."""
 import numpy as np
 from scipy.spatial import cKDTree
 
@@ -11,7 +12,7 @@ from drape import Cloth, drape
 from hair import COMBED, Hair
 from human import Skin
 from matter import ridge, smooth
-from sdf import Prim, V, bezier, box, ell, noise, plane, rot, shift
+from sdf import Prim, V, bezier, box, ell, noise, plane, rot, shift, srgb
 
 SKIN, DEEP, PIT, SHIRT, TROUSER, BOOT, SOLE, ROPE, ROPE2 = '#E0C896', '#A07E4C', '#3A2A1C', '#93463A', '#44506F', '#5E4433', '#2C211B', '#CBAE76', '#6E5230'
 SILK, SILK2, SILK3 = '#6E3520', '#D9B06A', '#A35A30'
@@ -134,7 +135,10 @@ def make():
     # --- What he wears ------------------------------------------------------------------------------------------------
     belt = waist - 0.045
     knee = A['shin_R'] + V(0.004, 0.012, 0.055)
-    RIPS = ((V(-0.055, neck - 0.215, -0.13), V(0.018, 0.095, 0.08), 0.35), (V(-0.085, belt + 0.125, 0.13), V(0.030, 0.045, 0.07), -0.5), (V(0.10, neck - 0.33, -0.11), V(0.012, 0.055, 0.07), -0.3))
+    RIPS = ((V(-0.055, neck - 0.215, -0.13), V(0.018, 0.095, 0.08), 0.35), (V(-0.085, belt + 0.125, 0.13), V(0.030, 0.045, 0.07), -0.5), (V(0.10, neck - 0.33, -0.11), V(0.012, 0.055, 0.07), -0.3),
+            (V(-0.004, neck - 0.165, 0.12), V(0.076, 0.100, 0.10), 0.25))
+    hollow = V(-0.002, neck - 0.170, 0.105)
+    deep = lambda p: np.linalg.norm((p - hollow) / V(0.054, 0.074, 0.085), axis=1) + 0.22 * noise(p, 0.022, 41)  # noqa: E731  under 1: in the hollow
 
     def rip(p, grow=0.0):
         """Below 0 where the shirt has gone: long tears down its back, a hole at the ribs."""
@@ -206,7 +210,7 @@ def make():
         # Where the shirt covers him the skin is sunk, or a far copy of few triangles would show it through the cloth.
         bare = np.minimum(rip(p, 0.012) * 0.05, np.where(p[:, 2] > 0.0, np.abs(p[:, 0] - 0.012) - 0.20 * np.maximum(0, y - neck + 0.21), 9))
         hid = smooth(0.004, 0.030, bare) * smooth(neck - 0.045, neck - 0.080, y)
-        return pucker(p, [1, 0.32, 1]) * (1 - 0.35 * face) + cords(p) - 0.018 * hid
+        return pucker(p, [1, 0.32, 1]) * (1 - 0.35 * face) + cords(p) - 0.018 * hid - 0.050 * smooth(1.05, 0.55, deep(p)) * (p[:, 2] > 0.02)
 
     def sinew(sd):
         el, wr = A['fore' + sd], A['hand' + sd]
@@ -230,6 +234,15 @@ def make():
         f = V(0, -1, 0.0) * (1 - near) + near * np.stack([d[:, 1], -d[:, 0], 0 * d[:, 0]], 1) * 45 + 0.8 * to
         return f * np.stack([np.sign(p[:, 0]), np.ones(len(p)), np.ones(len(p))], 1)
     h.lay = drawn
+
+    def cold(p, reach=0.34, floor=0.0):
+        """How much of it shows: all in the hollow and the throat, and in the creases the less the farther off they are."""
+        d = np.linalg.norm(p - hollow, axis=1)
+        crease = np.clip((ridge(p * [1, 0.32, 1], 0.030, 3) - 0.62) / 0.30, 0, 1) ** 1.5 * np.maximum(floor, smooth(reach, 0.05, d)) * smooth(-0.45, 0.25, noise(p, 0.06, 42))
+        t = np.maximum(crease, 0.95 * smooth(0.98, 0.45, deep(p)) * (p[:, 2] > 0.0))
+        t = np.maximum(t, 0.55 * np.exp(-(np.linalg.norm((p - mo - V(0, -0.010, -0.020)) / V(1.2, 0.8, 1), axis=1) / 0.017) ** 2))
+        return np.stack([np.interp(t, (0, 0.35, 1), (0, a, b)) for a, b in zip(srgb('#2F9C7C') * 0.7, srgb('#D6FFC9') * 1.1)], 1)
+    h.burn = cold
     h.paint(shift(ell(e + V(0.001, 0.001, 0.006), (0.027, 0.020, 0.026)), dirt(0.004, 0.012, 2)), DEEP, 0.022, 0.9, sym=True)
     h.paint(ell(e + V(0, 0.001, 0.004), (0.019, 0.0135, 0.022)), PIT, 0.012, 0.95, sym=True)
     h.paint(shift(ell((0.054, mo[1] + 0.010, 0.055), (0.017, 0.030, 0.032)), dirt(0.006, 0.014, 6)), DEEP, 0.024, 0.75, sym=True)
@@ -264,6 +277,7 @@ def make():
         a = Skin(m, 'arm' + sd, lambda p, g=sg, u=start: (p[:, 0] * g > 0) & (m.down(p) > u), SKIN, relief=sinew(sd), tris=1700)
         ax = unit(A['hand' + sd] - A['fore' + sd])
         a.lay = lambda p, ax=ax: np.tile(ax, (len(p), 1))
+        a.burn = lambda p: cold(p, 0.40, 0.10)
         for f, w in (('fing1', 0.055), ('thumb', 0.030)):  # the fingers have gone the colour of old stalks
             a.paint(shift(ell(A[f + sd] + unit(A['fing1' + sd] - A['hand' + sd]) * 0.030, (w, w, w)), dirt(0.02, 0.02, 14)), LEAF3, 0.05, 0.8)
         a.paint(shift(ell(A['hand' + sd], (0.05, 0.05, 0.05)), dirt(0.025, 0.02, 24)), DEEP, 0.04, 0.6)
@@ -335,8 +349,8 @@ def make():
         q2, n2 = lv.root(at + V(0, -0.04, -0.02))
         tuft(q, ax / np.linalg.norm(ax) + nn * 0.3, 14, 0.085, 0.22, ('fore' if tt > 1 else 'arm') + sd)
         tuft(q2, ax / np.linalg.norm(ax) + n2 * 0.3, 12, 0.08, 0.22, ('fore' if tt > 1 else 'arm') + sd)
-    q, nn = lv.root((0.012, neck - 0.175, 0.2))
-    tuft(q + V(0, 0, 0.004), V(0.0, -0.75, 0.6), 22, 0.085, 0.24, 'chest')
+    q, nn = lv.root((0.012, neck - 0.262, 0.2))
+    tuft(q + V(0, 0, 0.004), V(0.0, -0.75, 0.6), 16, 0.085, 0.24, 'chest')
     q, nn = lv.root((0.11, A['hips'][1] - 0.01, 0.12))
     tuft(q + nn * 0.02, V(0.1, -1, 0.1), 14, 0.10, 0.16, 'hips')
     q, nn = lv.root(RIPS[1][0])
@@ -387,7 +401,7 @@ def make():
 
 # What each colour is made of (matter.py).
 FAR_KEEPS = ('leaves', 'thatch')  # small parts his outline is made of
-FAR_TRIS = 1700
+FAR_TRIS, SHINE = 1250, 5.0
 MATTER = {SKIN: 'husk', DEEP: 'husk', PIT: 'husk', GREEN: 'husk', LEAF: 'husk', LEAF2: 'husk', LEAF3: 'husk', STRAW: 'smooth', SHIRT: 'cloth', TROUSER: 'cloth', '#5A3A2C': 'cloth', '#B0705C': 'cloth', '#5B5346': 'cloth',
           '#7A84A0': 'cloth', BOOT: 'leather', SOLE: 'leather', '#3A2A20': 'leather', ROPE: 'hair', ROPE2: 'hair', TOOTH: 'skin', TOOTH2: 'skin', GUM: 'flesh', '*': 'husk'}
 STRANDS = {'hairs': 60, 'wide': (0.009, 0.019), 'spread': 0.84, 'blunt': 0.4, 'tiles': 'ffll'}
