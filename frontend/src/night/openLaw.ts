@@ -1,7 +1,7 @@
 // openLaw.ts: a page opened with a law in its address (`?law=winter`): the valley that this browser's player knows, or everybody's first one, under that law, in the light
 // of day. It is a world of its own beside the others, and the same address comes back to it.
-import { LAWS, underLaw, type Law } from '../world/law.ts';
-import { FIRST_WORLD_SEED } from '../world/worldSeed.ts';
+import { LAWS, lawOf, underLaw, type Law } from '../world/law.ts';
+import { CARVED, FIRST_WORLD_SEED } from '../world/worldSeed.ts';
 import { t } from '../i18n/i18n.ts';
 import { LAW_STRINGS } from '../i18n/lawStrings.ts';
 import { mergeStrings } from './nightStrings.ts';
@@ -27,7 +27,8 @@ export function openLaw(said: string): boolean {
   if (!law || law === 'none' || !tab) return false;
   const last = latestOwnedWorld({ listWorlds, readWorld, emptyPlaceholder } as Parameters<typeof latestOwnedWorld>[0]), mine = last && landIn(last.entry.id);
   const seed = underLaw(Number(mine?.worldSeed ?? FIRST_WORLD_SEED), law);
-  const there = listWorlds().find((w) => landIn(w.id)?.worldSeed === seed);
+  // By its hills and its law: a land's other words come to it later (world/worldMint.ts savedSeed).
+  const there = listWorlds().find((w) => { const its = Number(landIn(w.id)?.worldSeed); return lawOf(its) === law && its % CARVED === seed % CARVED; });
   if (there) return writeBootNote(tab, { world: there.id });
   mergeStrings(LAW_STRINGS);
   const fresh = useGameStore.getInitialState(), id = mintWorldId(), name = nextName(t(`law.${law}`), listWorlds().map((w) => w.name ?? ''));
