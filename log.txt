@@ -1,0 +1,19 @@
+ok   title (7 s played in 14 s) {} {"steps":220,"films":1}
+ok   first fight (60 s played in 22 s) {"weapon":"Watchman's Pike","dug":0} {"steps":1822,"swings":19,"casts":9,"dodges":2,"roars":1,"jumps":2,"metres":178}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (80 s played in 12 s) {"level":3,"coins":64,"at":"12","left":17} {"steps":597,"metres":56}
+       152s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 5 s) {"stone":15,"bought":"goods:chest","weapon":"Watchman's Pike"} {"steps":312,"metres":32}
+ok   works (22 s played in 7 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":5} {"steps":668,"metres":29}
+ok   watchtower (16 s played in 6 s) {"metres":189,"seconds":7.4,"health":245} {"steps":474,"jumps":4,"metres":236}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1291 s played in 25 s) {"casts":2,"lit":2,"blows":1,"grown":2,"greats":1,"burst":1,"felled":1} {"steps":2751,"casts":2,"metres":251}
+       1529s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 1.5 min
