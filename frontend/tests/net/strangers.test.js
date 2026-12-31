@@ -77,6 +77,14 @@ it('whoever is hidden sees nothing more of the one who hid them, until that one 
   expect(id(bob)).toContain(who);
 });
 
+it('a place that somebody points out is shown to those about them, and not across the world', () => {
+  const t = performance.now();
+  ann.stand(0, 40, 0, t); bob.stand(20, 40, 0, t); eve.stand(900, 40, 0, t);
+  run(300);
+  ann.say({ t: 'ping', p: [10, 40, 0] });
+  expect([bob.of('ping').map((m) => m.p), eve.of('ping')]).toEqual([[[10, 40, 0]], []]);
+});
+
 it('who built what stands nearest is reported, and not the neighbour with the big house; what each does not want to see is kept with the world', () => {
   const cells = (y, n, x = 100) => Array.from({ length: n }, (_, i) => [`${x + i}_${y}_20`, 3]);
   ann.stand(103, 47, 24); bob.stand(100, 47, 24);

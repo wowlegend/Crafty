@@ -77,7 +77,7 @@ function OpenWorldWay() {
   return there && (
     <section className="friends-side">
       <h3 className="menu-h">{t('coop.world.title')}</h3>
-      <p>{t('coop.world.about')}</p>
+      <p>{t('coop.world.about')} <a className="hero-link" href="/privacy.html" target="_blank" rel="noreferrer">{t('hero.privacy')}</a></p>
       <Button size="lg" onClick={() => { location.search = 'open'; }} data-testid="coop-world">{t('coop.world.go')}</Button>
     </section>
   );
