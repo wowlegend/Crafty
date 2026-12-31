@@ -588,5 +588,20 @@ def lively(r, L, legs, stage, floor):
             y = jump * air * (.75 if stage < 3 else .5)
             F[a.name if legs else a[0]] = V(0, y, 0) if legs else (0, y, 0, 24 * air)
         return stand(y=jump * air - .055 * h * dip, ry=16 * way * air, rz=-9 * way * air, rx=-5 * air + 4 * dip, lid=-18 * air + 20 * dip, lids=1.0, lick=40 * air - 8, feet=F, dial=144 * t)
+
+    LAIN = .055 * h if stage == 1 else L.low - (.05 if stage == 2 else .035)
+
+    def sleep(t):
+        """Shut, and down on the ground with its legs in: nobody would know it for anything but a chest. It breathes, though, and the lid lifts a little."""
+        b = .5 + .5 * wave(t, 1)
+        F = {a.name: V(a.out[0] * .16, 0, a.out[2] * .12) for a in legs} if legs else None
+        return stand(y=-LAIN, lid=OPEN - 1 - 2.6 * b ** 3, lids=1.0, lick=16 + 3 * b, feet=F, box_=(-.35 * b, 0, 0))
+
+    def graze(t):
+        """Its face to the ground, it turns over what lies there with its tongue, and shuts on what it likes: coins, they say."""
+        bite = np.sin(np.pi * np.clip((t * 3 % 1 - .55) / .30, 0, 1))
+        side = keys(t, (0, 0), (.12, 1, ease), (.40, 1), (.52, -1, ease), (.84, -1), (1, 0, ease))
+        return stand(y=(.03 if stage == 1 else -.10) * h, z=.04 * h, rx=11 + 2 * bite, ry=7 * side, lid=-9 + 26 * bite, look=(9 * side, 13), lids=.15, lick=22 + 16 * wave(t, 6) * (1 - bite), dial=0)
     return [bake(r, 'idle', 5.0, idle, True), bake(r, 'walk', L.walk[1], walk, True), bake(r, 'run', runs, run, True), bake(r, 'windup', .5, windup), bake(r, 'strike', .6, strike),
-            bake(r, 'hit', .4, hit), bake(r, 'death', 1.0, death), bake(r, 'joy', 1.2, joy, True)]
+            bake(r, 'hit', .4, hit), bake(r, 'death', 1.0, death), bake(r, 'joy', 1.2, joy, True),
+            bake(r, 'sleep', 4.6, sleep, True), bake(r, 'graze', 4.8, graze, True)]

@@ -98,6 +98,33 @@ describe.each(BODIES)('%s', (name) => {
   });
 });
 
+// Left alone (game/wildLife.ts): the cattle, the creatures that have recorded moves, and the pup.
+describe.each(BODIES.filter((b) => /^creature|^pet|ox$|boar$/.test(b)))('%s, left alone', (name) => {
+  const at = () => { const root = skeleton(`render/models/${name}.glb`); return { root, me: makeRecorded(root, movesOf(name)) }; };
+  const run = (me, mind, s, now = 1000) => { const seen = []; for (let k = 0; k < s * 60; k++) { stepRecorded(me, mind, DT, 0, now, now); const c = me.body.clip?.name ?? null; if (seen.at(-1) !== c) seen.push(c); } return seen; };
+  const height = (root, joint) => { root.updateMatrixWorld(true); return root.getObjectByName(joint).getWorldPosition(new Vector3()).y; };
+
+  it('lies down, sleeps with its head above the ground, and gets up again', () => {
+    const { root, me } = at(), mind = { does: null };
+    run(me, mind, 0.2);
+    const stood = height(root, 'hips'), ground = height(root, 'root');
+    mind.does = 'sleep';
+    expect(run(me, mind, 9)).toEqual(['lieDown', 'sleep']);
+    expect(height(root, 'hips') - ground).toBeLessThan((stood - ground) * 0.86);
+    expect(height(root, 'head')).toBeGreaterThan(ground);
+    mind.does = null;
+    expect(run(me, mind, 5)).toEqual(['rise', null]);
+    expect(height(root, 'hips')).toBeCloseTo(stood, 1);
+  });
+
+  it('is up at once when there is a fight', () => {
+    const { me } = at(), mind = { does: 'sleep' };
+    run(me, mind, 9);
+    mind.isAggro = true;
+    expect(run(me, mind, 0.1)).toEqual([null]);
+  });
+});
+
 describe('a hound', () => {
   const at = (name) => { const root = skeleton(`render/models/${name}.glb`); return { root, me: makeRecorded(root, movesOf(name)) }; };
 

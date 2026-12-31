@@ -293,7 +293,7 @@ def hare(stage):
     L = {1: KIT, 2: YOUTH}[stage]
     H, C, young = L.H, L.head, stage == 1
     m = lambda x, y, z: C + H * V(x, y, z if z < .6 else .6 + (z - .6) * L.muzzle)  # noqa: E731
-    (ball_, lids), hinge = eyes(C, H, *EYE_AT, L.eye, turn=33, open_=62 if young else 50)
+    (ball_, lids), hinge = eyes(C, H, *EYE_AT, L.eye, turn=33, open_=62 if young else 50, fit=1.12 if young else 1.075)
 
     # An ear is a leaf: narrow at its root, widest past the middle. Three bones, the outer two loose.
     e0 = m(.36, .74, -.06)
@@ -690,5 +690,29 @@ def hops(b, L, floor):
             s.paws[k] = rot(30 * air)
         return show(s, 1.0, (18 * air + 8, 18 * air + 8), (-14 * air, flop[1] * (1 - .8 * air)), 30 * air)
 
+    def sleep(t):
+        """A loaf: down on all four with its feet under it, chin in, ears along its back."""
+        a, s = wave(t, 1), b.rest()
+        if young:
+            s.hips = V(0, -.27 * h + .006 * h * a, -.03 * h)
+        else:
+            s.hips = V(0, -.36 * h + .005 * h * a, -.02)
+            s.feet[:] = [V(0, 0, .13), V(0, 0, .11), V(.01, 0, -.01), V(-.01, 0, -.01)]
+        b.nod(s, 'hips', x=-3 if young else 20)
+        b.nod(s, 'chest', x=(9 if young else 12) + 1.2 * a)
+        b.nod(s, 'head', x=(14 if young else 6) - 1.5 * a)
+        return show(s, 1.0, (56, 60), (-10, flop[1] * .5), 8)
+
+    def graze(t):
+        """Nose down, and it nibbles; then up on its haunches a moment to see who is about."""
+        up = keys(t, (.60, 0), (.68, 1, ease), (.88, 1), (.97, 0, ease))
+        s, low_ = b.rest(), 1 - up
+        s.hips = V(0, -(.07 if young else .24) * h * low_, .03 * h * low_)
+        b.nod(s, 'hips', x=(6 if young else 16) * low_ - 4 * up)
+        b.nod(s, 'chest', x=(20 if young else 34) * low_ - 3 * up)
+        b.nod(s, 'head', x=(30 + 2.5 * wave(t, 16)) * low_ + (4 + 1.6 * wave(t, 20)) * up, y=11 * wave(t, 1) * low_ + 14 * up)
+        return show(s, shut(t, .22, .74, wide=.02), (20 - 14 * up, 24 - 16 * up), (0, flop[1]), 6 * wave(t, 3))
+
     return [bake(r, 'idle', 4.6, idle, True), bake(r, 'walk', L.walk[1], walk, True), bake(r, 'run', L.run[1], run, True), bake(r, 'windup', .5, windup), bake(r, 'strike', .6, strike),
-            bake(r, 'hit', .4, hit), bake(r, 'death', 1.0, death), bake(r, 'joy', 1.2, joy, True)]
+            bake(r, 'hit', .4, hit), bake(r, 'death', 1.0, death), bake(r, 'joy', 1.2, joy, True),
+            bake(r, 'sleep', 3.8, sleep, True), bake(r, 'graze', 5.4, graze, True)]

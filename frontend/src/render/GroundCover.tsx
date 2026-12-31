@@ -75,7 +75,7 @@ function Grass({ map }: { map: CoverMap }) {
     const player = playerRigidBodyRef?.current?.translation() ?? playerPosition;
     if (player) wader.value.set(player.x, player.y, player.z);
     const bodies = collectBendSources(player, mobsQuery);
-    for (let i = 0; i < bodies.length; i++) slots[i].set(bodies[i][0], bodies[i][1], bodies[i][2], 1);
+    for (let i = 0; i < bodies.length; i++) slots[i].set(...bodies[i]);
     // The player's wake: the grass behind is still rising.
     const lag = 1 - Math.exp(-realDelta(frameDelta) * 3.2);
     for (let i = 0; i < WAKE; i++) {

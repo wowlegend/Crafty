@@ -207,6 +207,8 @@ interface Body extends Marks {
   /** What a neighbour does where they stand (world/hubErrands.ts), and the way they are turning to. */
   doing?: string | undefined;
   toward?: number;
+  /** What a beast does with itself while nobody is after it (game/wildLife.ts): its picture's own, written each frame. */
+  does?: 'sleep' | 'graze' | null;
   /** The player stands near enough to be greeted. */
   met?: boolean;
   /** They are saying something until then, world: their mouth moves (render/gaze.ts). */

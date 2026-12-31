@@ -590,5 +590,27 @@ def moves(r, g, hx):
         flick(p, t, 15)
         p.rot('shell', 3 * wave(t, 2, .2), 0, -9 * wave(t, 1, .05)).move('shell', 0, .012 * k * hop, 0)
         return spin(lids(p, 0, 1), 360 * t)
+
+    def sleep(t):
+        """Drawn in: the neck folded back under the shell, the feelers in, the shell let down over it all."""
+        b, a = .5 + .5 * wave(t, 1), {0: (30, -22), 1: (78, -52), 2: (64, -44)}[0 if J < 2 else 2 if giant else 1]
+        p = Pose(r).move('neck', 0, -.045 * k, -.075 * k)
+        bend(p, a[0] - 2 * b, 0, 0, a[1] + b)
+        for i, n in enumerate(SEGS):
+            p.move(n, 0, 0, .020 * k * (i - 2) * -.6)
+        for s_, x in (('_L', 1), ('_R', -1)):
+            p.rot('feel0' + s_, 52, 0, -10 * x).rot('feel1' + s_, 34)
+        p.move('shell', 0, -(.020 - .006 * b) * k, .010 * k).rot('shell', 5 - 1.6 * b)
+        return spin(lids(p, 1), 0)
+
+    def graze(t):
+        """The mouth to the ground, and slowly from side to side, as one goes over a leaf."""
+        a, s_ = {0: (40, -22), 1: (84, -44), 2: (88, -50)}[0 if J < 2 else 2 if giant else 1], wave(t, 1)
+        p = Pose(r).move('neck', 0, -.025 * k, .015 * k)
+        bend(p, a[0] + 3 * wave(t, 4), 15 * s_, 0, a[1] + 4 * wave(t, 4, .2), 10 * wave(t, 1, -.06), 5 * s_)
+        flick(p, t, 6)
+        p.rot('shell', 3 + 1.5 * wave(t, 2), 0, 2.5 * wave(t, 1, -.1)).move('seg0', 0, .004 * k * wave(t, 4), .01 * k * wave(t, 2))
+        return spin(lids(p, .28), 0)
     return [bake(r, 'idle', 4.0, idle, True), bake(r, 'walk', .95 if not giant else 1.25, walk, True), bake(r, 'run', .55 if not giant else .72, run, True), bake(r, 'windup', .5, windup),
-            bake(r, 'strike', .6, strike), bake(r, 'hit', .4, hit), bake(r, 'death', 1.0, death), bake(r, 'joy', 1.2, joy, True)]
+            bake(r, 'strike', .6, strike), bake(r, 'hit', .4, hit), bake(r, 'death', 1.0, death), bake(r, 'joy', 1.2, joy, True),
+            bake(r, 'sleep', 4.4, sleep, True), bake(r, 'graze', 5.0, graze, True)]
