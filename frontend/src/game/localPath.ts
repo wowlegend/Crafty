@@ -198,15 +198,15 @@ function onOwnColumn(e: Mob) {
  * itself refuses: if the floor is more than STEP_UP above the mob's feet, or the column has no floor it fits in
  * (Infinity), the mob goes back to the last position that stood on reachable ground, and its y is left alone.
  * Any step DOWN is taken. Climbers climb any finite rise.
- * Mutates `e.position` and the entity's `footX/footZ` memory; returns whether the move was refused.
+ * Mutates `e.position` and the entity's `footX/footZ/footY` memory; returns whether the move was refused. `held`: its last footing is still
+ * there, so nothing was built on it, and what is over its head in the same column is a ledge like any other.
  */
-export function settleOnGround(e: Mob, groundY: number, climber = false): boolean {
+export function settleOnGround(e: Mob, groundY: number, climber = false, held = false): boolean {
   const feet = e.position.y - 0.5;
   // Blocks placed on the column the mob ALREADY stands on (a build footprint) lift it: refusing would rewind it
   // to the same spot forever, embedded in the new blocks (review #5, R6.4). Only a floor the mob is INSIDE can
   // do that now — a roof above its gap is not its floor (R7.1).
-  const sameColumn = e.footX !== undefined && onOwnColumn(e);
-  const wall = groundY === Infinity || (!climber && e.footX !== undefined && !sameColumn && groundY - feet > STEP_UP);
+  const wall = groundY === Infinity || (!climber && e.footX !== undefined && (held || !onOwnColumn(e)) && groundY - feet > STEP_UP);
   if (wall) {
     if (e.footX !== undefined && e.footZ !== undefined) {
       e.position.x = e.footX;
@@ -221,7 +221,16 @@ export function settleOnGround(e: Mob, groundY: number, climber = false): boolea
   e.position.y = groundY + 0.5;
   e.footX = e.position.x;
   e.footZ = e.position.z;
+  e.footY = groundY;
   return false;
+}
+
+/** Whether the very spot `e` stood on last is still ground at the height it stood there. */
+function footingHolds(e: Mob, feet: number, getFloor: FloorAt | null | undefined) {
+  const { footX: x, footZ: z, footY: y } = e;
+  if (x === undefined || z === undefined || y === undefined || Math.abs(y - feet) > 0.3 || (x === e.position.x && z === e.position.z)) return false;
+  const now = getFloor?.(x, z, y);
+  return now !== null && now !== undefined && Math.abs(now - y) < 0.3;
 }
 
 /** The most a wall climbed or a build stood on lifts a mob, metres. What rises further over it is the hill its cave is in: lifted to the top of that, a
@@ -240,10 +249,13 @@ export function snapMob(e: Mob, getFloor: FloorAt | null | undefined, getTop: To
   // A mob buried in its OWN column — a build taller than the reach placed on it, or a first snap inside solid — gets
   // an Infinity floor, which held it embedded forever; R6.4 decided such a mob is lifted out, so it gets the column
   // top, as a climber at a wall does (review #7, R8.4).
-  const feet = e.position.y - 0.5, liftOut = (climber || onOwnColumn(e)) && !((getTop?.(e.position.x, e.position.z) ?? feet) - feet > LIFT_M);
+  const feet = e.position.y - 0.5, floor = getFloor?.(e.position.x, e.position.z, feet) ?? null;
+  // Its own column is a metre wide, and in a cave the rock's side leans over it: a step into that is no build on its head, whose old footing is as it was.
+  const held = !climber && floor !== null && floor - feet > STEP_UP && footingHolds(e, feet, getFloor);
+  const liftOut = (climber || onOwnColumn(e)) && !held && !((getTop?.(e.position.x, e.position.z) ?? feet) - feet > LIFT_M);
   const groundY = groundForMover(getFloor, getTop, e.position.x, e.position.z, feet, liftOut);
   if (groundY === null || Number.isNaN(groundY)) return false;
-  const refused = settleOnGround(e, groundY, climber);
+  const refused = settleOnGround(e, groundY, climber, held);
   if (refused && getFloor && (stepOut(e, getFloor) || digOut(e, getFloor, getTop))) return true;
   if (refused) turnFromWall(e, tried, now);
   return refused;

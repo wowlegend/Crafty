@@ -481,7 +481,7 @@ export const world = [
   },
   {
     id: 'world-walled-fire', proves: ['world-mix-siege-build', 'foes-night-stuck-marcher'], limit: 240,
-    from: { at: { x: -50.5, z: -4.5, yaw: -Math.PI / 2 }, time: 'night', night: 1, save: (d) => { for (let x = -7; x <= 7; x++) for (let z = -11; z <= 3; z++) { const m = Math.hypot(x, z + 4); if (m > 4.3 && m < 5.6) for (const y of [52, 53, 54]) d.world_data.blocks.push([`${x}_${y}_${z}`, BLOCK_ID.stone]); } } },
+    from: { at: { x: -50.5, z: -4.5, yaw: -Math.PI / 2 }, time: 640, night: 1, save: (d) => { for (let x = -7; x <= 7; x++) for (let z = -11; z <= 3; z++) { const m = Math.hypot(x, z + 4); if (m > 4.3 && m < 5.6) for (const y of [52, 53, 54]) d.world_data.blocks.push([`${x}_${y}_${z}`, BLOCK_ID.stone]); } } },
     does: 'a ring of blocks round the Hearth does not make the night harmless: who finds no way in to the fire comes for the hero, fifty metres off',
     async play(_p, _s, t) {
       const night = () => mobs().filter((m) => m.siegeRole && !m.isAlly && m.health > 0 && !m.dyingUntil), whole = () => t.set({ playerHealth: S().maxHealth });
@@ -490,7 +490,7 @@ export const world = [
       if (!t.ok(await t.soon(() => { whole(); return goes().length > 1; }, 16), 'in the first two waves nobody goes for the fire')) return;
       const two = goes().slice(0, 2);
       two.forEach((e, i) => { Object.assign(e.position, { x: -7.5, y: 52.5, z: -5 + i * 2 }); e.health = e.maxHealth = 9000; });
-      // The rest of the night stands still where it is. Taken away, its waves would follow at once, and all give way to the lord that ends them.
+      // The night has just begun and the rest of it stands still: a lord comes soon after the last wave, or late in the night, and then all stand back for it.
       const rest = () => { whole(); for (const m of night()) if (!two.includes(m)) m.isStatic = true; };
       await t.watch(rest, 10);
       t.ok(two.every((e) => far(e.position, { x: 0.5, z: -3.9 }) > 4), 'one of them is through the wall and at the fire');
