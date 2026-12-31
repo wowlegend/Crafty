@@ -219,6 +219,8 @@ const named = (f: Friend): Named => ({ id: f.id, name: f.name, colour: f.colour,
 // the world to the next, and comes round to one that was given before only after 255 friends.
 let lastId = 0;
 
+/** In a world of strangers, a place somebody points out is shown to those about them: a friend's world shows it to all. */
+const POINTS_TO_M = 150;
 export type Play = ReturnType<typeof createPlay>;
 
 /** One session. */
@@ -529,7 +531,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
       const f = friend(from);
       if (!f || !isPlace(p) || !mayPoint(f)) return;
       if (mayShow(f)) said('ping', { ...f, at: p });
-      for (const o of friends) if (o !== f && !veiled(o.id, from)) send(o.id, { t: 'ping', i: from, p });
+      for (const o of friends) if (o !== f && !veiled(o.id, from) && (!led || Math.hypot(o.x - f.x, o.z - f.z) < POINTS_TO_M)) send(o.id, { t: 'ping', i: from, p });
     },
     about(from, { i, y }) {
       const by = friend(from);

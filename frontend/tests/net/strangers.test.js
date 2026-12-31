@@ -1,5 +1,6 @@
 // A world open to whoever comes (src/open/leader.ts), and what a page that somebody has changed can do there to the others. The pages are
 // played by the test: what each says, and all it is sent.
+import { makeRules } from '../../src/open/rules.ts';
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { ecs, mobsQuery } from '../../src/ecs/world.ts';
 import { decodeState, encodeState, P } from '../../src/net/codec.ts';
@@ -74,6 +75,14 @@ it('whoever is hidden sees nothing more of the one who hid them, until that one 
   run(5000);
   expect([bob.of('join').map((m) => m.f.id), bob.of('left')]).toEqual([[who], [{ t: 'left', i: who }]]);
   expect(id(bob)).toContain(who);
+});
+
+it('a place that somebody points out is shown to those about them, and not across the world', () => {
+  const t = performance.now();
+  ann.stand(0, 40, 0, t); bob.stand(20, 40, 0, t); eve.stand(900, 40, 0, t);
+  run(300);
+  ann.say({ t: 'ping', p: [10, 40, 0] });
+  expect([bob.of('ping').map((m) => m.p), eve.of('ping')]).toEqual([[[10, 40, 0]], []]);
 });
 
 it('who built what stands nearest is reported, and not the neighbour with the big house; what each does not want to see is kept with the world', () => {
@@ -276,4 +285,22 @@ it('a program that plays goes on from what it did before: the nights it kept, an
   body.take({ do: 'build', cells: Array(5).fill(cell) });
   body.take({ do: 'build', cells: [cell] });
   expect(body.deeds().built, 'one block, however often it is asked for').toBe(10);
+});
+
+it('an agent\'s hand is its owner\'s: the next key goes on where the last one stopped, and after a sleep too', () => {
+  let t = 0;
+  const rules = makeRules([], [], () => t), put = (r, who, n, x0) => { let done = 0; for (let i = 0; i < n; i++) { const k = `${x0 + i % 20}_40_${200 + Math.floor(i / 20)}`; if (r.mayDig(who, k, 3, undefined)) { r.dug(who, [[k, 3]]); done += 1; } } return done; };
+  for (const who of ['a', 'b']) rules.came(who, 0, '', '~home');
+  expect(put(rules, 'a', 80, 200)).toBe(64);
+  expect(put(rules, 'b', 80, 300)).toBe(0);
+  t += 20_000;
+  expect(put(rules, 'b', 80, 300)).toBe(20);
+  let stood = 84;
+  for (let i = 1; i < 12; i++) { t += 64_000; stood += put(rules, i % 2 ? 'a' : 'b', 64, 400 + i * 100); }
+  expect(stood).toBe(400);
+  const woken = makeRules(rules.changed().map((k) => [k, 3, rules.whose(k)]), [], () => t, { owners: [['a', '~home'], ['b', '~home']] });
+  woken.came('c', 0, '', '~home');
+  expect(put(woken, 'c', 10, 3000)).toBe(0);
+  woken.came('child', 0, 'x');
+  expect(put(woken, 'child', 200, 4000)).toBe(200);
 });

@@ -293,14 +293,16 @@ it('agents pay for the worlds they wake out of their own purse, each its part, a
   const d = db(), cell = d.prepare('INSERT INTO cells VALUES (?, ?, ?, 3, 1, ?)'); d.exec('BEGIN'); for (let i = 0; i < 40_000; i++) cell.run(60 + i % 200, 40, 60 + Math.floor(i / 200), Date.now()); d.exec('COMMIT'); // a world that has been lived in
   await pass(5000);
   const was = usd(); let n = 0;
-  for (let i = 0; i < 40; i++) { expect((await call(keys[0], 'look')).error).toBeUndefined(); await pass(1000); expect(await call(keys[0], 'leave')).toEqual({ left: true }); await pass(1000); n += 2; }
+  for (let i = 0; i < 40; i++) { expect((await call(keys[0], 'look')).error).toBeUndefined(); await pass(1000); expect(await call(keys[0], 'leave')).toMatchObject({ left: true }); await pass(1000); n += 2; }
   await pass(1000);
   expect((usd().worlds ?? 0) - (was.worlds ?? 0), 'the people of the day pay the book-keeping, no more').toBeLessThan(n * 5e-6);
   expect(usd().agents - was.agents).toBeGreaterThan(n * 40_000 * B.PRICE.reads / 2);
   hall().ctx.storage.db.prepare("UPDATE houses SET usd = 1 WHERE purse = 'agents'").run();
   await pass(61_000);
   expect((await call(keys[0], 'look')).error).toBeTruthy();
-  expect((await call(keys[1], 'look')).error).toBeUndefined();
+  expect((await call(keys[1], 'look')).error, 'the same home by another key').toBeTruthy();
+  const d2 = device(s.AT); globalThis.fetch = (url, init) => s.ask(new URL(url).pathname, init, '192.0.2.44'); await d2.make();
+  expect((await call((await d2.say('agent', { make: true, card: {} })).key, 'look')).error).toBeUndefined();
 }, 60_000);
 
 it('what an agent builds among people is on the agents, though the hall hears it late', async () => {

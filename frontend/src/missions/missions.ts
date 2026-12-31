@@ -14,6 +14,8 @@ import { worldNow, isWorldFrozenNow } from '../game/worldClock.js';
 import { registerTestHook } from '../devtest/testBridge.js';
 import { notifyDenied } from '../store/denyToast.js';
 import { mobsQuery } from '../ecs/world';
+import { stance } from '../game/stanceState.ts';
+import { swingAtFolk } from '../game/folkAnswer.ts';
 import { retireMob } from '../game/retireMob.js';
 import { on, EVENTS } from '../game/eventBus.js';
 import { me, players } from '../net/players.js';
@@ -119,6 +121,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
       const strikes = (way: typeof dir) => all.map((run) => run.swing?.(at, way, heavy)).some(Boolean);
       secrets.swing(at, turned ?? dir, heavy);
       swingAtHens(at, turned ?? dir);
+      swingAtFolk(mobsQuery.entities, at, turned ?? dir, worldNow(), getState(), stance.engaged);
       tansySees();
       const landed = strikes(dir) || (!!turned && strikes(turned));
       return (heavy && hasPower('sunstone', getState()) && sunstone.flash(at, dir, wallAt)) || landed;
