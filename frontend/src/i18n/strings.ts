@@ -39,13 +39,13 @@ const EN = {
     'ui.graphicsReturning': 'Your device reset the graphics. Bringing the picture back…',
     'ui.contextLost': 'Your device reset the graphics. Resume saves your world and brings it back.',
     // No graphics card to draw the world with (ui/NoCard.tsx): `now` where the browser has WebGPU and gives none.
-    'noCard.title': 'Crafty needs a newer browser',
+    'noCard.title': '{game} needs a newer browser',
     'noCard.what': 'Explore by day. Keep one fire alive through the night. Free, and nothing to install.',
     'noCard.text': 'The newest Chrome, Edge, Safari or Firefox plays it, on a phone, tablet or computer of the last few years.',
     'noCard.ios': 'It plays on iOS 26 and later. Look in Settings, General, Software Update, or send it to a device that has it.',
     'noCard.inChrome': 'Chrome on this phone most likely plays it.', 'noCard.chrome': 'Open in Chrome', 'noCard.send': 'Send it to another device', 'noCard.copied': 'Link copied',
     'noCard.nowTitle': 'The graphics did not start',
-    'noCard.nowText': 'This browser can draw Crafty, but it has no graphics card for it right now. Give it a moment and try again. If that does not help, close the browser and open it once more. On a computer, check that hardware acceleration is on in the browser\'s settings.',
+    'noCard.nowText': 'This browser can draw {game}, but it has no graphics card for it right now. Give it a moment and try again. If that does not help, close the browser and open it once more. On a computer, check that hardware acceleration is on in the browser\'s settings.',
     'noCard.again': 'Try again',
     'noCard.worlds': 'Your worlds are safe in this browser, and you can take them along to another one.',
     'noCard.take': 'Take my worlds along',
@@ -54,7 +54,7 @@ const EN = {
     'notice.panelLoadFailed': 'That panel could not load. Check your connection, or reload if the game just updated.',
     // The dragon's own chunk (dragon/loader.ts): retried, then the fight is suspended with its HP kept.
     'notice.dragonLoadFailed': 'The dragon could not be loaded. Trying again...',
-    'notice.dragonLoadGaveUp': 'The dragon could not be loaded. Reload the page, especially if Crafty was just updated, or leave the lair and come back to try again. Its health is kept.',
+    'notice.dragonLoadGaveUp': 'The dragon could not be loaded. Reload the page, especially if the game was just updated, or leave the lair and come back to try again. Its health is kept.',
     // {how} is notice.keyHint on a keyboard and nothing on touch (game/ember.js duskNotice).
     'notice.dusk': 'Dusk approaches. A full fire wakes your Heart{how}.',
     'notice.keyHint': ' ({key})',
@@ -174,7 +174,7 @@ const EN = {
     'overlay.fellBy': 'Struck down by {who}',
     'overlay.fellGreat': 'Now you know how it strikes. You lost nothing, and your flasks are full.', 'overlay.fellAgain': 'It is tiring of you: it hits softer now. Your flasks are full.',
     // The ending's own words come with its chunk (ui/ending/words.ts); this is said when that chunk will not come.
-    'ending.unloaded': 'You beat Crafty! The frontier is yours, and everything in it stays. Keep exploring.',
+    'ending.unloaded': 'You beat {game}! The frontier is yours, and everything in it stays. Keep exploring.',
     'panel.questLog': 'Quest Log',
     'panel.controls': 'Controls',
     // A hunt's objective and titles (game/questText.js): {mob} is the creature's name in the count's plural form.
@@ -240,10 +240,10 @@ const EN = {
     'menu.heldUnreadable': '{name} could not be opened: its save did not load. It is kept under Worlds.',
     'menu.heldStopped': '{name} did not finish starting last time, so it was not opened again.',
     'menu.openAnyway': 'Open it anyway',
-    'menu.heldNewer': '{name} was saved by a newer version of Crafty, and this one would lose part of it. It is safe: go online and try again, now or later.',
+    'menu.heldNewer': '{name} was saved by a newer version of the game, and this one would lose part of it. It is safe: go online and try again, now or later.',
     'menu.bring': 'Bring my worlds here',
     'menu.brought': 'Your worlds came along.',
-    'menu.moved': 'Crafty lives here now. Your worlds came along.',
+    'menu.moved': '{game} lives here now. Your worlds came along.',
     'menu.noRoom': 'Some of your worlds did not fit in this browser. They are still where they came from.',
     'menu.tooBig': 'One of your worlds is too big to be taken along by itself. Under Worlds, take it as a file, and bring that in at the new address.',
     'menu.badLink': 'That link did not carry a whole world. Copy it again where the world is.',

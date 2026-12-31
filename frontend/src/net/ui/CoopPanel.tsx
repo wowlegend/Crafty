@@ -26,7 +26,7 @@ function Send({ link, says }: { link: string; says?: Line }) {
   const share = isTouchDevice() && !!navigator.share;
   const send = async () => {
     try {
-      if (share) { await navigator.share({ title: 'Crafty', url: link }); return; }
+      if (share) { await navigator.share({ title: BRAND.name, url: link }); return; }
       await navigator.clipboard.writeText(link);
       setCopied(true);
     } catch { /* closed the sheet, or no clipboard: the code is on the screen */ }
