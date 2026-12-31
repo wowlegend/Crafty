@@ -500,19 +500,20 @@ export const foes = [
   {
     id: 'foes-creature-grows', proves: ['foes-creature-grows'], from: { squad: ['scorchnewt'] }, limit: 120,
     does: 'the victory that makes a creature grow is followed, once nobody is left to fight, by its change: filmed, all of it light for a moment, and then the next of its line walks there',
-    async play(_p, _s, t) {
+    async play(player, _s, t) {
       if (!t.ok(await t.soon(() => allies().length === 1, 8), 'the squad never came')) return;
       allies()[0].creatureWins = 9;
       const e = t.foe('zombie', { still: true, hp: 1, d: 2.4 });
       t.lookAt(t.chest(e)); await t.strike();
-      const seen = { light: 0, filmed: false };
+      const films = player.tally.films; let light = false; // the player stops for a film and sees it to its end: it is counted, not caught
       const grew = await t.soon(() => {
         const [a] = allies();
-        seen.light = Math.max(seen.light, a?.change ? 1 : 0); seen.filmed ||= !!S().missionShot;
+        light ||= !!a?.change;
         return a?.type === 'slagrunner' && !a.change;
       }, 25);
       t.ok(grew, `it is a ${allies()[0]?.type} with ${allies()[0]?.creatureWins} victories`);
-      t.ok(seen.light && seen.filmed, `its change was ${seen.light ? '' : 'not '}seen and ${seen.filmed ? '' : 'not '}filmed`);
+      t.ok(light, 'it was never light');
+      t.ok(player.tally.films > films, 'no film of it');
       t.is(S().squad[0]?.type, 'slagrunner', 'in the squad');
       t.ok(!allies()[0]?.missionSize, 'it never came to its size');
     },
