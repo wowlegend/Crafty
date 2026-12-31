@@ -2,7 +2,7 @@ import { test, expect } from './_fixtures.js';
 import { bootDev, startPlayActive } from './_boot.js';
 import { holdFairWeather } from './_weatherHold.js';
 import { xpForLevel } from '../../src/game/progression.ts';
-import { hudMode } from '../../src/ui/hudLayout.ts';
+import { hudMode } from '../../src/ui/hudMode.ts';
 
 // Reads the store and the DOM's boxes, never a pixel: the page draws nothing (_fixtures.js lean).
 test.use({ lean: 'blind' });

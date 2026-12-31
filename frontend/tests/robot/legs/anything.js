@@ -93,8 +93,8 @@ export const anything = {
       if (S().shipState === 'wheel' || S().missionShot || S().endingPending) return;
       const from = body(), round = [0, 1, 2, 3].map((n) => (n * Math.PI) / 2);
       for (let i = 0; i < 18; i++) {
-        // Walled in by what they built themselves: anyone would break out.
-        if (i === 12) for (const a of round) { await p.face({ x: from.x + Math.cos(a) * 2, y: from.y, z: from.z + Math.sin(a) * 2 }); for (let n = 0; n < 6; n++) { hands.primary(true); await p.step(2); hands.primary(false); await p.seconds(0.4); } }
+        // Walled in by what they built or dug themselves: anyone would break out, by a way as high as they are.
+        if (i === 12) for (const a of round) for (const h of [0.55, -0.45]) { await p.face({ x: from.x + Math.cos(a) * 2, y: from.y + h, z: from.z + Math.sin(a) * 2 }); for (let n = 0; n < 6; n++) { hands.primary(true); await p.step(2); hands.primary(false); await p.seconds(0.4); } }
         hands.move(d.of([{ f: 1 }, { f: -1 }, { s: 1 }, { s: -1 }]));
         for (let t = 0; t < 24 && S().isAlive; t++) {
           if (openPanel().length) { hands.rest(); await p.close(); } // a picture they took comes up when it is ready

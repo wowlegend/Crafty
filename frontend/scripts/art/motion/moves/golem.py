@@ -3,6 +3,7 @@ from cut import Cut
 from siltwarden import CUTS as WARDEN
 
 BODY, PACK, BLADE = 'form-golem', 'form-golem', 0.4
+UNPACKED = {'lope'}
 TALL = 20
 KEPT = ('idle', 'walk', 'swipeR', 'swipeL', 'slam', 'flinchF')
 CUTS = [

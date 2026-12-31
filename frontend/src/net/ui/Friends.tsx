@@ -594,8 +594,8 @@ function Friend({ f }: { f: Known }) {
         const mid = { x, y: feet + 0.95, z }, sea = ship || busy || !alive || f.gliding || f.grounded !== false ? null : openWaterFace(x, mid.y, z, (up) => !!GameMethods.castWorldRay?.(mid, UP, up));
         l.swims = sea !== null && isSwimming(feet, sea, false, l.swims);
         const blow = alive && !ship ? fight.step(f, { x, y: feet, z }, num(f.yaw) + PI, dist < LOOSE_M * 2, s.size) : alive ? fight.step(f, { x, y: feet, z }, facing + PI, false) : null;
-        if (ship) l.now.step(sailor, m, sailor.y, dt, now, undefined, undefined, blow, busy ? { doing: c.doing, yaw: c.yaw - ship.hull().yaw } : null);
-        else l.now.step(f, m, feet, dt, now, dist < FEET_M && s.size < 1.1 && !busy ? groundAt : undefined, l.swims ? seaFaceAt : undefined, blow, c);
+        if (ship) l.now.step(sailor, m, sailor.y, dt, now, undefined, undefined, blow, busy ? { doing: c.doing, yaw: c.yaw - ship.hull().yaw } : null, theirs.get(f.id));
+        else l.now.step(f, m, feet, dt, now, dist < FEET_M && s.size < 1.1 && !busy ? groundAt : undefined, l.swims ? seaFaceAt : undefined, blow, c, theirs.get(f.id));
         hero.stow.step((l.swims || !!f.gliding || (busy && !c.on)) && !f.rod, styleOf(f.weapon), dt);
         turnTo(root.current, l.now.body.yaw + (ship ? ship.hull().yaw : 0), !!ship);
         hero.root.position.y = -0.75 * m.sunk;
@@ -613,7 +613,7 @@ function Friend({ f }: { f: Known }) {
     if (hero && dist < DETAIL_M * 3 && alive && root.current.visible && body.current.visible) {
       const mine = grip.theirs.get(f.id);
       const held = angles() ? null : weapon();
-      if (mine?.hand === hero.fistR) mine.weapon = held; else grip.theirs.set(f.id, { hand: hero.fistR, weapon: held });
+      if (mine?.hand === hero.fistR) mine.weapon = held; else grip.theirs.set(f.id, { hand: hero.fistR, weapon: held, palm: hero.palm });
       grip.posed?.(hero.fistR, dt, f.id);
       holdsBack(fightEffects(), fight.f, hero.fistR, held, theirs.get(f.id)?.lit?.el ?? null, false, s.size);
     } else grip.theirs.delete(f.id);

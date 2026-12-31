@@ -1,0 +1,23 @@
+{
+  "to": "6246dac11e45d8532fd599c12157061a9ca981b2",
+  "readers": 55,
+  "minutes": 400,
+  "found": 374,
+  "real": 340,
+  "fixed": 296,
+  "left": [
+    "This is the read of everything, line by line: 2,668 files, 305,699 lines, as they stood on Dec 24, and then what had changed in 1,103 of them up to `to`",
+    "`fixed` is what is mended on main or in the pull requests of Dec 31 from claude/project-thread-xc9hao (#799, #803 and the three after them), counted by those; `real` is that and the 44 left here. The other 34 were found twice, could not be shown, or were mended by somebody else first",
+    "the open worlds' page draws other mountains than its server (tests/net/open-world), and the finds in frontend/cloud: with the session that builds them; the doors stay shut until fresh readers have looked again",
+    "eleven in the robots' scripts and nine in the workflow files, with the testing and landing sessions",
+    "a friend's blows fill a great one's balance by the host's light blow; a friend's fire on an Unburnt lord feeds nothing; friends see a player with the Thimble at full size",
+    "a controller cannot put a block back while something is in reach; two friends who reload within 150 ms of an edit can lose one block"
+  ],
+  "notRead": [
+    "17 scripts of frontend/scripts/art were read again only as their changes",
+    "documents, and how the game behaves when it is played: with the clear-out and the testing sessions"
+  ],
+  "from": "945fe4137cc51e53204dd582c662b8969080b58f",
+  "tree": "ec134a9fe60e98be9292b9bef878ff64b80e1a98",
+  "at": "2026-12-31T02:30:36.077Z"
+}

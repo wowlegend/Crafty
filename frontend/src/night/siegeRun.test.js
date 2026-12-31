@@ -2,7 +2,8 @@ import { afterEach, describe, it, expect, vi } from 'vitest';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { createSiegeDirector, startSiegeDirector, PLACE_PER_TICK, CLEAR_OF_PLAYER_M, LURED_MS } from './siegeRun.js';
 import { asByDay } from './encounters.ts';
-import { NIGHTS, FIRST_WAVE_S, PRESS, ROUT, fierceness, nextPress, toughness, standOff, STAND_DEPTH_M } from './siegeDirector.js';
+import { NIGHTS, FIRST_WAVE_S, PRESS, ROUT, fierceness, nextPress, planNight, thinned, toughness, standOff, STAND_DEPTH_M } from './siegeDirector.js';
+import { FIRE_LOST, homeNight } from './might.ts';
 import { LEND_NOTICE, LEND_WAVE } from './hearthLend.js';
 import { EMBER_MAX } from '../game/ember.ts';
 import { net, setNetRole } from '../net/role.ts';
@@ -603,6 +604,41 @@ describe('a night that fell before its chunk had come', () => {
   it('has its siege all the same, and a world loaded in the night has none', () => {
     expect(late()).toMatchObject({ night: 1, wave: 0 });
     expect(late(() => useGameStore.setState({ siege: null, lastNightfall: null }))).toBeNull();
+  });
+});
+
+describe('nights in which the fire went out', () => {
+  const S = useGameStore.getState, lost = () => S().fellTo[FIRE_LOST];
+  afterEach(() => useGameStore.setState(useGameStore.getInitialState(), true));
+  /** A dusk and the dawn after it, with the fire at `flame` as the day breaks. */
+  const pass = (flame) => {
+    S().setGameTime((t) => t + HALF_CYCLE_UNITS);
+    const { waves, wave } = S().siege;
+    useGameStore.setState({ hearthFlame: flame });
+    S().setGameTime((t) => t + HALF_CYCLE_UNITS);
+    return { waves, wave };
+  };
+
+  it('are counted until one is held, and each asks a little less of the next, down to half', () => {
+    useGameStore.setState({ gameTime: HALF_CYCLE_UNITS - 2, isDay: true, nightCount: 3, hearthLit: true, hearthFlame: 1 });
+    const stop = startSiegeDirector();
+    try {
+      expect(pass(0).waves).toBeGreaterThan(1);
+      expect(lost()).toBe(1);
+      pass(0); // the fire was never lit again: there was none to lose
+      expect(lost()).toBe(1);
+      useGameStore.setState({ hearthFlame: 1 });
+      pass(0);
+      expect(lost()).toBe(2);
+      useGameStore.setState({ hearthFlame: 1 });
+      pass(0.25);
+      expect(lost()).toBeUndefined();
+    } finally { stop(); }
+    const asks = [0, 1, 2, 9].map((n) => homeNight(5, n));
+    expect(asks.map((a) => a.night)).toEqual([5, 5, 5, 5]);
+    expect(asks.map((a) => a.share)).toEqual([1, 0.87, 0.74, 0.55]);
+    const comes = ({ share }) => thinned(planNight({ night: 5, seed: 7, landScore: () => 1 }), share).waves.reduce((n, w) => n + w.members.length, 0);
+    expect(comes(asks[2])).toBeLessThan(comes(asks[0]));
   });
 });
 

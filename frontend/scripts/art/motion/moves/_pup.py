@@ -1,5 +1,5 @@
 """The storm hound at each of its ages, and its mother: one dog, four sizes."""
-from _beast import alert, calm, flat, joy, keyed, reactions
+from _beast import alert, calm, flat, joy, keyed
 from cut import Cut
 
 
@@ -28,5 +28,4 @@ def cuts(size, quick=1.0, ridden=False):
             lean=[(0, {}), (320, {'neck': (-14, 0, 0), 'head': (-18, 0, 0), 'jaw': (10, 0, 0)}), (520, {'neck': (-22, 0, 0), 'head': (-24, 0, 0), 'jaw': (22, 0, 0)}), (1300, {'neck': (-20, 4, 0), 'head': (-26, 3, 4), 'jaw': (18, 0, 0)}), (1550, {'neck': (-6, 0, 0), 'head': (-6, 0, 0), 'jaw': (4, 0, 0)}), (1900, {})]),
         joy(size),
         *calm(size, slow=quick, grass=False),
-        *reactions(size),
     ]

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DRINK_LOW, FANS, FIGHT_PAD, petalAt, reaching } from './fightPad.ts';
-import { hudMode } from '../hudLayout.ts';
+import { hudMode } from '../hudMode.ts';
 import { ELEMENTS } from '../powers/roster.ts';
 
 const at = (style: { right?: unknown; bottom?: unknown; width?: unknown }, h: number) => {
