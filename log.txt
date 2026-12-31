@@ -1,0 +1,18 @@
+ok   fight-body-blocks (5 s in 33) the hero who walks at a standing monster stops at its body {"least":0.6096823797084463}
+       14s fell: {"at":[10.5,53,10.5],"health":"315/315","alive":false,"level":8,"coins":596,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   fight-ledge-sideways (1 s in 12) running sideways at a wall two blocks high and jumping climbs it, as running ahead does
+       18s fell: {"at":[124.8,48.8,81.7],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 4.1 m"],"panel":[]}
+ok   fight-ledge-ahead (1 s in 7) running ahead at a wall two blocks high and jumping climbs it
+       20s fell: {"at":[136.4,103.9,82.2],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   fight-dash-side (3 s in 12) a press while running at one to the side is the same leap cut as ahead
+       21s fell: {"at":[131.5,104,78.6],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   fight-dash-ahead (3 s in 7) a press while running at one ahead is the leap cut
+       24s fell: {"at":[138.7,49.1,84.7],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 1.6 m"],"panel":[]}
+ok   fight-guard-archer (1 s in 4) a guard can be raised against an archer ten metres off
+       26s fell: {"at":[132.2,48.9,76.6],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 0.9 m"],"panel":[]}
+ok   fight-guard-blow (5 s in 8) a real blow of a Husk taken on the guard costs a small part of what it does without {"bare":17,"held":2}
+       28s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["skeleton 10 m"],"panel":[]}
+ok   fight-parry (2 s in 6) a guard raised at the last moment turns the blow, and the next press is the answer to it {"tries":1}
+       32s fell: {"at":[131.1,47.4,85],"health":"288/290","alive":false,"level":6,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 0.8 m"],"panel":[]}
+ok   fight-perfect-counter (3 s in 9) a roll at the last moment slips the blow, the next press is the counter, and the roll can be had again at once {"tries":1}
+       35s fell: {"at":[131.4,47.8,82.2],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 3.7 m"],"panel":[]}
