@@ -1,0 +1,123 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.501,
+   "real": 18.4135,
+   "did": {
+    "steps": 197,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Tidepiercer",
+    "dug": 0
+   },
+   "game": 29.04,
+   "real": 63.802300000000045,
+   "did": {
+    "steps": 880,
+    "swings": 21,
+    "casts": 10,
+    "dodges": 6,
+    "roars": 1,
+    "metres": 208
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 13,
+      "crowd": 9,
+      "run": {
+       "page": 374,
+       "card": 488,
+       "cardMost": 492,
+       "models": 64
+      },
+      "dawn": {
+       "page": 371,
+       "card": 535,
+       "cardMost": 537,
+       "models": 74
+      }
+     },
+     {
+      "minutes": 13,
+      "crowd": 5,
+      "run": {
+       "page": 386,
+       "card": 557,
+       "cardMost": 558,
+       "models": 84
+      },
+      "dawn": {
+       "page": 386,
+       "card": 583,
+       "cardMost": 583,
+       "models": 89
+      }
+     },
+     {
+      "minutes": 5,
+      "crowd": 10,
+      "run": {
+       "page": 399,
+       "card": 589,
+       "cardMost": 599,
+       "models": 92
+      },
+      "dawn": {
+       "page": 398,
+       "card": 593,
+       "cardMost": 599,
+       "models": 92
+      }
+     }
+    ],
+    "most": 599,
+    "mobs": 14
+   },
+   "game": 1895.454,
+   "real": 1429.4034,
+   "did": {
+    "steps": 57438,
+    "swings": 1244,
+    "casts": 225,
+    "dodges": 224,
+    "heavies": 33,
+    "roars": 12,
+    "jumps": 187,
+    "drinks": 4,
+    "falls": 1,
+    "films": 7,
+    "metres": 9534
+   },
+   "said": [
+    "342s a blow dug the ground, at a zombie 2.5 m off, 3.7 m up, with 222 left",
+    "436s walking to corner 6 (117, -197) took over 150 s | {\"at\":[40.7,46.7,-198.8],\"health\":\"300/300\",\"alive\":true,\"level\":6,\"co",
+    "1009s walking to corner 1 (232, 2), no nearer than 142.4 m for 100 s and 8 ways round | {\"at\":[83.4,35.7,31],\"health\":\"340/340",
+    "1938s fell: {\"at\":[-7.4,52.7,4.2],\"health\":\"0/380\",\"alive\":false,\"level\":10,\"coins\":1204,\"day\":false,\"night\":5,\"story\":{\"index\":0,\"held\":true},\"missionHere\":null,\"foes\":[\"moss_brute 2.1 m\"],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
