@@ -40,6 +40,11 @@ export interface Going {
   stop?(): void;
   rings?(): readonly Ring[];
   singers?(): readonly Singer[];
+  /** For the other pages (told.ts): where the light walks, on the island; and the stone that sang last, with how many have. */
+  walks?(): { x: number; z: number; r: number; full: number; on: boolean };
+  rung?(): readonly [i: number, count: number];
+  /** A friend struck that stone. */
+  ring?(i: number): void;
   /** A swing from `at` along `dir`, both the island's own: true when it met something of the trial's. */
   struck?(at: Local, dir: Local): boolean;
   ahead?(at: Local, dir: Local): boolean;
@@ -99,6 +104,7 @@ function light(w: IsleWorld): Going {
     },
     view: () => ({ line: 'lanterns.light', share: full }),
     rings: () => [{ ...w.spot(where(), 0.1), r: LIGHT.r, full, on }],
+    walks: () => ({ ...where(), r: LIGHT.r, full, on }),
   };
 }
 
@@ -151,18 +157,29 @@ function thief(w: IsleWorld): Going {
   };
 }
 
+/** The note of each stone; how near a blade meets one, and a hand, metres. */
+export const RATES = [1, 1.26, 1.5, 2] as const;
+export const STRUCK_M = 3.3, USED_M = 3.4;
+/** The stone nearest to `at` within `reach`, before one who faces `dir`; -1 for none. */
+export function stoneNear(at: Local, reach: number, dir?: Local) {
+  let best = -1, off = reach;
+  for (let i = 0; i < SONG.stones; i++) { const p = singerAt(i, SONG.stones), dx = p.x - at.x, dz = p.z - at.z, d = Math.hypot(dx, dz); if (d < off && (!dir || (dx * dir.x + dz * dir.z) / ((d || 1) * (Math.hypot(dir.x, dir.z) || 1)) > 0.55)) { off = d; best = i; } }
+  return best;
+}
+/** So many wrong answers, and the stones sing slower and the one that is next glows: nobody is kept here by a bad ear. */
+const HELPED = 3;
+
 /** Four stones sing a short tune, and want it back in the same order. A wrong one only makes them sing it again. */
 function song(w: IsleWorld): Going {
-  const RATES = [1, 1.26, 1.5, 2], BLADE_M = 2.7;
-  let round = 0, notes = songOf(w.isle, 0), got = 0, sings = w.now() + 1400, played = -1, won = false;
+  let round = 0, notes = songOf(w.isle, 0), got = 0, sings = w.now() + 1400, played = -1, won = false, wrong = 0, last = 0, count = 0;
   const lit = [-Infinity, -Infinity, -Infinity, -Infinity];
-  const place = (i: number) => singerAt(i, SONG.stones);
-  const ring = (i: number, gain = 1) => { lit[i] = w.now(); w.sound('lanternNote', w.spot(place(i), 1.4), RATES[i]! * gain, 60); };
-  const listens = () => w.now() > sings + notes.length * SONG.noteMs + 150;
+  const place = (i: number) => singerAt(i, SONG.stones), noteMs = () => (wrong >= HELPED ? 1.5 : 1) * SONG.noteMs;
+  const ring = (i: number) => { lit[i] = w.now(); last = i; count += 1; w.sound('lanternNote', w.spot(place(i), 1.4), RATES[i]!, 60); };
+  const listens = () => w.now() > sings + notes.length * noteMs() + 150;
   const strike = (i: number) => {
     if (won || !listens()) return true;
     ring(i);
-    if (notes[got] !== i) { got = 0; w.sound('riftFall', w.spot(place(i)), 1.6, 40); sings = w.now() + 1300; played = -1; return true; }
+    if (notes[got] !== i) { got = 0; wrong += 1; w.sound('riftFall', w.spot(place(i)), 1.6, 40); sings = w.now() + 1300; played = -1; return true; }
     got += 1;
     if (got < notes.length) return true;
     round += 1; got = 0; played = -1;
@@ -170,20 +187,17 @@ function song(w: IsleWorld): Going {
     notes = songOf(w.isle, round); sings = w.now() + 1500;
     return true;
   };
-  const near = (at: Local, reach: number, dir?: Local) => {
-    let best = -1, off = reach;
-    for (let i = 0; i < SONG.stones; i++) { const p = place(i), dx = p.x - at.x, dz = p.z - at.z, d = Math.hypot(dx, dz); if (d < off && (!dir || (dx * dir.x + dz * dir.z) / ((d || 1) * (Math.hypot(dir.x, dir.z) || 1)) > 0.55)) { off = d; best = i; } }
-    return best;
-  };
+  const glow = (i: number) => (wrong >= HELPED && !won && listens() && notes[got] === i ? 0.45 + 0.25 * Math.sin(w.now() / 160) : 0);
   return {
     tick: () => won,
-    frame() { const i = Math.floor((w.now() - sings) / SONG.noteMs); if (!won && i > played && i < notes.length && i >= 0) { played = i; ring(notes[i]!); } },
+    frame() { const i = Math.floor((w.now() - sings) / noteMs()); if (!won && i > played && i < notes.length && i >= 0) { played = i; ring(notes[i]!); } },
     view: () => ({ line: listens() ? 'lanterns.song.answer' : 'lanterns.song.listen', n: won ? 0 : notes.length - got, share: round / SONG.rounds.length }),
-    singers: () => lit.map((at, i) => ({ ...w.spot(place(i)), i, lit: Math.max(0, 1 - (w.now() - at) / 650) })),
-    struck: (at, dir) => { const i = near(at, BLADE_M + 0.6, dir); return i >= 0 && strike(i); },
-    ahead: (at, dir) => near(at, BLADE_M + 0.6, dir) >= 0,
-    used: (at) => { const i = near(at, 3.4); return i >= 0 && strike(i); },
-    usable: (at) => (near(at, 3.4) >= 0 ? 'act.lanterns.stone' : null),
+    singers: () => lit.map((at, i) => ({ ...w.spot(place(i)), i, lit: Math.max(glow(i), 1 - (w.now() - at) / 650, 0) })),
+    rung: () => [last, count], ring: (i) => { if (i >= 0 && i < SONG.stones) strike(i); },
+    struck: (at, dir) => { const i = stoneNear(at, STRUCK_M, dir); return i >= 0 && strike(i); },
+    ahead: (at, dir) => stoneNear(at, STRUCK_M, dir) >= 0,
+    used: (at) => { const i = stoneNear(at, USED_M); return i >= 0 && strike(i); },
+    usable: (at) => (stoneNear(at, USED_M) >= 0 ? 'act.lanterns.stone' : null),
   };
 }
 

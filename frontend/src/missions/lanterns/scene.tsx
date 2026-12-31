@@ -13,6 +13,7 @@ import { surface, surfacesHere } from '../../render/surface.ts';
 import { t } from '../../i18n/i18n.ts';
 import { me } from '../../net/players.ts';
 import { EYE_HEIGHT_M } from '../../combat/swingOrigin.ts';
+import { spare } from '../../utils/turns.ts';
 import { siteYaw, toWorld } from '../sites.ts';
 import { Powers } from '../rift/scene.tsx';
 import { DRESS, grassOf, groundOf, lanternShapes, rockOf, shardsOf, solidOf, treesOf } from './look.ts';
@@ -49,7 +50,7 @@ function Lantern({ size, burns, tint = GLOW, handle = false }: { size: number; b
     const on = burns(), flicker = 0.92 + 0.08 * pulse(worldNow(), 830, size);
     paper.emissiveIntensity = on * 1.5 * flicker;
     shine.opacity = on * 0.55 * flicker;
-    if (halo.current) { halo.current.visible = on > 0.01; halo.current.quaternion.copy(halo.current.parent!.getWorldQuaternion(_q).invert()).multiply(camera.quaternion); }
+    if (halo.current) { halo.current.visible = on > 0.03; halo.current.quaternion.copy(halo.current.parent!.getWorldQuaternion(_q).invert()).multiply(camera.quaternion); }
   });
   return (
     <group scale={size}>
@@ -63,7 +64,8 @@ function Lantern({ size, burns, tint = GLOW, handle = false }: { size: number; b
 const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _c = new THREE.Color();
 
 type Told = ReturnType<RoadRun['isles']>[number];
-const SEEN_M = 900, GRASS_M = 75;
+/** Its grass is there from this near, and stays to a little further off: the first island hangs over the village, where one walks to and fro. */
+const SEEN_M = 900, GRASS_M = 70, GRASS_GONE_M = 95;
 
 /** One island. */
 export function Island({ told, run }: { told: Told; run: RoadRun }) {
@@ -76,7 +78,7 @@ export function Island({ told, run }: { told: Told; run: RoadRun }) {
     if (++beats.current % 15 === 1 && root.current) {
       const p = me(), d = root.current.getWorldPosition(_v).distanceTo(p as unknown as THREE.Vector3);
       root.current.visible = d < SEEN_M;
-      if (d < GRASS_M !== near) setNear(d < GRASS_M);
+      if (near ? d > GRASS_GONE_M : d < GRASS_M) setNear(!near);
     }
     const lit = run.isles().find((o) => o.key === told.key)?.lit ?? false;
     burn.current += ((lit ? 1 : 0.02) - burn.current) * Math.min(1, worldDelta(delta) * 1.6);
@@ -266,13 +268,14 @@ function Singers({ run }: RunProps) {
   const [on, setOn] = useState(false), roots = useRef<(THREE.Group | null)[]>([]), stuffs = useMemo(() => SINGS.map((c) => new THREE.MeshStandardMaterial({ color: '#8E8A96', roughness: 0.6, emissive: c, emissiveIntensity: 0.12 })), []), halos = useMemo(() => SINGS.map((c) => light(kit().halo, { color: c })), []), { camera } = useThree();
   useEffect(() => () => { for (const m of [...stuffs, ...halos]) m.dispose(); }, [stuffs, halos]);
   useFrame(() => {
-    const all: readonly Singer[] = run.trial()?.singers?.() ?? [];
-    if (!!all.length !== on) setOn(!!all.length);
-    all.forEach((s, i) => {
-      const g = roots.current[i];
+    // They stand for as long as they can be walked into (Solid), whether or not there is a song left to play.
+    const stones = run.stones(), sung: readonly Singer[] = run.trial()?.singers?.() ?? [];
+    if (!!stones.length !== on) setOn(!!stones.length);
+    stones.forEach((s, i) => {
+      const g = roots.current[i], lit = sung[i]?.lit ?? 0;
       if (!g) return;
-      g.position.set(s.x, s.y, s.z); g.scale.setScalar(1 + 0.07 * s.lit);
-      stuffs[i]!.emissiveIntensity = 0.16 + 2.4 * s.lit; halos[i]!.opacity = 0.1 + 0.9 * s.lit;
+      g.position.set(s.x, s.y, s.z); g.scale.setScalar(1 + 0.07 * lit);
+      stuffs[i]!.emissiveIntensity = 0.16 + 2.4 * lit; halos[i]!.opacity = 0.1 + 0.9 * lit;
       g.children[1]?.quaternion.copy(camera.quaternion);
     });
   });
@@ -291,6 +294,14 @@ export function RoadFar({ run }: RunProps) {
   // Before the lights, the player and the picture: a ride moves the player here.
   useFrame((_, delta) => { run.frame({ camera, world, body: useGameStore.getState().playerRigidBodyRef?.current as never ?? null, dt: worldDelta(delta) }); const now = run.isles()[0]?.key ?? ''; if (now !== day) setDay(now); }, -1);
   const isles = useMemo(() => run.isles(), [run, day]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Each island is ten milliseconds' work: they come one at a time.
+  const [stood, setStood] = useState(0);
+  useEffect(() => {
+    if (!here || stood >= isles.length) return undefined;
+    let on = true;
+    void spare().then(() => { if (on) setStood(stood + 1); });
+    return () => { on = false; };
+  }, [here, stood, isles]);
   useEffect(() => {
     aloftTrees.list = isles.flatMap(({ isle, mid }) => treesOf(isle).map((o): CarriedTree => { const w = toWorld(site as never, mid.x + o.x, mid.z + o.z); return { ...o, x: w.x, y: site.floor + mid.h + o.y, z: w.z }; }));
     aloftTrees.version += 1;
@@ -300,7 +311,7 @@ export function RoadFar({ run }: RunProps) {
     <>
       <group position={[site.x, site.floor, site.z]} rotation={[0, siteYaw(site), 0]}>
         <Solid run={run} />
-        {here && isles.map((o) => <Island key={o.key} told={o} run={run} />)}
+        {here && isles.slice(0, stood).map((o) => <Island key={o.key} told={o} run={run} />)}
         {here && <Strings key={day} run={run} />}
       </group>
       <Post run={run} /><Carrier run={run} />

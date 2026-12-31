@@ -52,12 +52,13 @@ function WaveLine() {
   );
 }
 
-/** The world goes white with fire for a moment as the Rift takes a fall, or a second wind, once there is room for its light. */
+/** The world goes white with fire for a moment as the Rift or the Lantern Road takes a fall, or a second wind, once there is room for its light. */
 export function RiftFlash() {
   const [flash, setFlash] = useState(0);
   useEffect(() => {
-    let lit = run()?.flashAt() ?? -Infinity;
-    const id = setInterval(() => { const at = run()?.flashAt() ?? -Infinity; if (at > lit && mayLight('great')) { lit = at; setFlash(at); } }, 60);
+    const flashed = () => Math.max(run()?.flashAt() ?? -Infinity, missionRuns().lanterns?.flashAt?.() ?? -Infinity);
+    let lit = flashed();
+    const id = setInterval(() => { const at = flashed(); if (at > lit && mayLight('great')) { lit = at; setFlash(at); } }, 60);
     return () => clearInterval(id);
   }, []);
   if (!flash) return null;

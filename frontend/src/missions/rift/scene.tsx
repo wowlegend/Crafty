@@ -14,7 +14,9 @@ import { t } from '../../i18n/i18n.js';
 import { siteYaw } from '../sites.ts';
 import { BEAM } from './site.ts';
 import { BOONS, boonWords, held, isGold, type Boons } from './boons.ts';
+import { tiersOf } from './forGood.ts';
 import { shapesOf } from './icons.ts';
+import { relicSays } from '../../arms/relicPowers.ts';
 import { FACE, lines } from './lines.ts';
 import { plates } from './plates.ts';
 import { ROOT, STONES, WALL_H, curtain, markAt, wall } from './rock.ts';
@@ -352,12 +354,13 @@ function writing(o: Offer, have: number) {
     c.textAlign = 'center';
     c.fillStyle = '#FFF6E6';
     let px = 74;
-    const name = t(`rift.boon.${o.id}`);
+    // What is given for good is said as the bag will say it, at the tier it will have.
+    const [name, does] = o.relic ? relicSays(t, o.relic, have + 1) : [t(`rift.boon.${o.id}`), t(...boonWords(o.id, have + 1))];
     do { c.font = `600 ${px}px Grenze, "XiaoWei Core", "XiaoWei Rest", "Songti SC", serif`; px -= 4; } while (c.measureText(name).width > 440 && px > 30);
     c.fillText(name, 256, 462);
     c.font = `600 ${FACE.px}px "Alegreya Sans", "PuHuiTi Core", "PuHuiTi Rest", "PingFang SC", "Microsoft YaHei", sans-serif`;
     c.fillStyle = '#FBEFDD';
-    lines((w) => c.measureText(w).width, t(...boonWords(o.id, have + 1)), FACE.wide).slice(0, FACE.lines).forEach((line, i) => c.fillText(line, 256, 532 + i * 52));
+    lines((w) => c.measureText(w).width, does, FACE.wide).slice(0, FACE.lines).forEach((line, i) => c.fillText(line, 256, 532 + i * 52));
     for (let i = 0; i < have; i++) { c.fillStyle = color; c.beginPath(); c.arc(256 + (i - (have - 1) / 2) * 34, 728, 9, 0, 7); c.fill(); }
   });
 }
@@ -368,7 +371,7 @@ export function Powers({ run }: { run: Offering }) { return useShaped() ? <Offer
 function Offers({ run }: { run: Offering }) {
   const [shown, setShown] = useState<readonly Offer[]>([]);
   useFrame(() => { const now = run.offers(); if (now !== shown) setShown(now); });
-  return <>{shown.map((o, i) => <Stone key={`${o.id}:${o.x}`} o={o} i={i} have={held(run.boons(), o.id)} />)}</>;
+  return <>{shown.map((o, i) => <Stone key={`${o.id}:${o.x}`} o={o} i={i} have={o.relic ? tiersOf(useGameStore.getState(), o.relic) : held(run.boons(), o.id)} />)}</>;
 }
 function Stone({ o, i, have }: { o: Offer; i: number; have: number }) {
   const { camera } = useThree();

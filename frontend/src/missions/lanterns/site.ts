@@ -8,7 +8,7 @@ import { toWorld } from '../sites.ts';
 export interface RoadSite extends Placed { id: 'lanterns'; x: number; z: number; turn: number; y: number; floor: number; /** Where the lantern waits at the edge of the village. */ post: Flat }
 /** The first island's middle is this far from the fire, and the ground of the road this high at least and over any hill under it. */
 const FROM_HOME_M = 58, LEAST_Y = 104, OVER_M = 30;
-const POST: Flat = Object.freeze({ x: 3.5, z: 19.5 });
+export const POST: Flat = Object.freeze({ x: -2.5, z: 21 }); // the village's own lamp stands on the other side of the way (world/hubDressing.ts)
 
 /** @param topAt the height of the land and what stands on it; @param rift the Rift's middle */
 export function roadSite(topAt: (x: number, z: number) => number, rift: Flat | null): RoadSite {

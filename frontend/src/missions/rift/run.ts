@@ -4,6 +4,8 @@
 //
 // Nobody is held here. Stepping off the edge, into the beam, or closing the page ends a player's run with everything they won
 // already in their bag: each wave pays as it falls.
+import type { RelicName } from '../../game/relics.ts';
+import { missionRuns } from '../live.ts';
 import type { Camera, Vector3 } from 'three';
 import { EVENTS, on } from '../../game/eventBus.ts';
 import { CRATE, owePrize, type Prize } from '../../game/crates.ts';
@@ -41,7 +43,7 @@ interface Body { translation(): Xyz }
 /** What the frame hands over (scene.tsx). */
 export interface Stage { camera: Camera; world: object; body: Body | null; dt: number }
 /** One of the three stones a player picks from. */
-export interface Offer extends Xyz { id: BoonId; /** How far they are in it, 0 to 1 when it is theirs. */ taking: number }
+export interface Offer extends Xyz { id: BoonId; /** On the Lantern Road's last island: the relic it gives for good. */ relic?: RelicName; /** How far they are in it, 0 to 1 when it is theirs. */ taking: number }
 /** Where the ground is about to split. */
 interface Vent extends Xyz { at: number; blown: boolean }
 /** One player's part in a run. */
@@ -336,6 +338,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
 
   return {
     id, site, record, ask, changed: kit.changed,
+    aside: true as const,
     wake: WAKE_M,
     /** On the island nothing else has the player, however near another mission's ground comes under it. */
     claims: () => upThere(me()),
@@ -434,7 +437,8 @@ export function makeRift(deps: MissionDeps<GameState>) {
 
     /** Every drawn frame, before anything else in it has looked at where the player is. */
     frame(stage: Stage) {
-      if (!!getState().riftChoosing !== offers.length > 0) setState({ riftChoosing: offers.length > 0 });
+      const choosing = offers.length > 0 || !!missionRuns().lanterns?.offers?.().length; // its powers are chosen the same way on the Lantern Road
+      if (!!getState().riftChoosing !== choosing) setState({ riftChoosing: choosing });
       if (!site()) return;
       if (record().run) dropThrown(); // also for a friend who is up there while the host is not
       if (!kit.near(me(), 90)) return;

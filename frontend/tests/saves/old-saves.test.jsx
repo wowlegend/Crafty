@@ -143,7 +143,7 @@ const DAYS_LATER = {
   bossActive: true, bossHealth: 800, bossDefeated: false, bossTier: 1, bossKillNight: 2, dragonCalled: true, playerHealth: 55, mana: 31,
   pup: { name: 'Gale', stage: 2, wins: 14 }, travelGear: { glider: true, flown: true }, fishBook: { perch: { n: 3, best: 31 } }, ship: { x: 140, z: -310, yaw: 1.2 }, ringAt: [29, 55.05, 0], cavesShut: ['home1', '3,-2'], landKept: true, landSeen: seenAtFirst(['9_9']), landMark: { x: 210, z: -96 },
   runeBook: { ...newBook(), open: ['fire', 'void'], owned: { 'steel-blow': 2 }, worn: { blow: 'steel-blow' }, owed: ['any'] },
-  cratesOut: 2, bloodTally: { night: 7, felled: 9, coins: 60, crates: 1 }, sevenHeld: 6, skinHeld: 5, flasks: 1, dark: { step: 4, open: 7, held: [3, 6] }, fellTo: { dragon: 2 },
+  cratesOut: 2, bloodTally: { night: 7, felled: 9, coins: 60, crates: 1 }, sevenHeld: 6, skinHeld: 5, roadPaid: { day: 20818, lit: 3 }, flasks: 1, dark: { step: 4, open: 7, held: [3, 6] }, fellTo: { dragon: 2 },
   lords: { coming: { night: 7, type: 'pyrehorn', name: [8, 3], natures: ['veiled', 'stone'], saw: null, beat: 1, how: 'fell' }, marks: [{ name: [1, 5], natures: ['twice'], night: 4, beat: 0 }], tally: { blade: 12 } },
   vigil: { held: 6, best: 8, step: 2, fed: 1, mark: { held: 5, step: 2 }, loads: [{ id: 4, kind: 'horn', x: 3, y: 51.8, z: 1, by: null, n: 1 }], next: 5, out: null, star: 7, beast: 0, dawns: 6 },
   sentNight: '1.39u.1.7.3.14.4.19.0.1.9.2.Iron_Sword',

@@ -20,7 +20,8 @@ import type { Grottos } from './grotto.ts';
 import { once } from '../mend/Seal.tsx';
 
 /** How near what is in it is drawn, metres. */
-const NEAR_M = 70, SOLID_M = 110;
+/** Its rock is solid from this near and stays so for longer: making it takes forty milliseconds, and one sails to and fro there. */
+const NEAR_M = 70, SOLID_M = 110, LET_GO_M = 150;
 const MOTES = 60;
 const halo = once(() => patch(2.4));
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
@@ -48,7 +49,7 @@ const shaft = once(() => {
 export function BlueGrottos({ grotto }: { grotto: Grottos }) {
   const [near, setNear] = useState<Grotto | null>(null), [close, setClose] = useState(false);
   useFrame(({ camera }) => {
-    const g = grotto.near(), by = !!g && Math.hypot(g.x - camera.position.x, g.z - camera.position.z) < SOLID_M;
+    const g = grotto.near(), by = !!g && Math.hypot(g.x - camera.position.x, g.z - camera.position.z) < (close ? LET_GO_M : SOLID_M);
     if (g !== near) setNear(g);
     if (by !== close) setClose(by);
   });
