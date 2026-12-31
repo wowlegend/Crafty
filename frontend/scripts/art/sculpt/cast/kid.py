@@ -13,13 +13,17 @@ globals().update(LOOK)
 PUPPET = 'expression/units/caucasian/'
 
 
+def person(play=False):
+    return Folk('hero-tansy' if play else 'hub-kid', {'gender': 0.25, 'age': 0.150, 'muscle': 0.45, 'weight': 0.40, 'proportions': 0.5, 'race': {'caucasian': 1.0, 'asian': 0.0, 'african': 0.0}},
+             {'head/head-age-decr': 0.7, 'head/head-round': 0.4, 'nose/nose-point-up': 0.6, 'nose/nose-scale-vert-decr': 0.4, 'nose/nose-scale-horiz-decr': 0.3, 'mouth/mouth-laugh-lines-out': 0.6,
+             'mouth/mouth-scale-horiz-decr': 0.35, 'eyes/*-eye-scale-incr': 1.5, 'eyes/*-eye-height2-incr': 1.1, 'eyes/*-eye-bag-decr': 0.8, 'cheek/*-cheek-volume-incr': 0.8,
+             PUPPET + 'mouth-corner-puller': 0.46, PUPPET + 'eyebrows-left-up': 0.5, PUPPET + 'eyebrows-right-up': 0.35}, 1.24, head=1.12, hands=1.06, **({'arms': 12} if play else {}))
+
+
 def make(play=False):
     """play: as a hero one can be (hero_tansy.py): empty hands, her arms as the other heroes' are held, and her blanket white, to be dyed."""
     blanket, key = ('#E4E4E6', 'play') if play else (BLANKET, '')
-    f = Folk('hero-tansy' if play else 'hub-kid', {'gender': 0.25, 'age': 0.150, 'muscle': 0.45, 'weight': 0.40, 'proportions': 0.5, 'race': {'caucasian': 1.0, 'asian': 0.0, 'african': 0.0}},
-             {'head/head-age-decr': 0.7, 'head/head-round': 0.4, 'nose/nose-point-up': 0.6, 'nose/nose-scale-vert-decr': 0.4, 'nose/nose-scale-horiz-decr': 0.3, 'mouth/mouth-laugh-lines-out': 0.6,
-              'mouth/mouth-scale-horiz-decr': 0.35, 'eyes/*-eye-scale-incr': 1.5, 'eyes/*-eye-height2-incr': 1.1, 'eyes/*-eye-bag-decr': 0.8, 'cheek/*-cheek-volume-incr': 0.8,
-              PUPPET + 'mouth-corner-puller': 0.46, PUPPET + 'eyebrows-left-up': 0.5, PUPPET + 'eyebrows-right-up': 0.35}, 1.24, head=1.12, hands=1.06, **({'arms': 12} if play else {}))
+    f = person(play)
     m, A, k = f.m, f.A, f.k
     f.head(SKIN, BLUSH, LIP, SHADE, '#4F8A5A', BROW, 0.8, low=0.08, arms=0.80, freckles=0.9)
     f.sh[0].ao = 0.30                                                          # a round young face holds few shadows

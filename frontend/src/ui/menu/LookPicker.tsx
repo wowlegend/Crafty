@@ -1,10 +1,10 @@
-// LookPicker.tsx: the hat, and the colours of the hero's hair, skin, clothes and fire (game/looks.ts), in the bag's page beside the window they stand in:
+// LookPicker.tsx: the hat, the hair, and the colours of the hero's hair, skin, clothes and fire (game/looks.ts), in the bag's page beside the window they stand in:
 // a press is seen on them at once. A hat that is still to be won stands here too, and says where.
 import { atTheEar } from '../../audio/atTheEar.ts';
-import { HATS } from '../../game/armour.ts';
+import { armourLook, HATS, inHat } from '../../game/armour.ts';
 import { wakeFace } from '../../game/faceView.ts';
 import { HEROES, useOwnHero } from '../../game/heroes.ts';
-import { chooseLook, hatsOwned, PAINTED, PARTS, SWATCHES, useOwnLook, WARM_FIRE, type BodyPart, type Part } from '../../game/looks.ts';
+import { chooseLook, hatsOwned, PAINTED, PARTS, STYLES, SWATCHES, useOwnLook, WARM_FIRE, type BodyPart, type Part } from '../../game/looks.ts';
 import { useT, type Line } from '../../i18n/i18n.ts';
 import { leadsWorld } from '../../net/company.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
@@ -12,10 +12,13 @@ import { Icon } from '../primitives/index.ts';
 import { Heading } from './MenuPage.jsx';
 
 const HAT_PICTURES = import.meta.glob<string>('../hats/*.webp', { query: '?url', import: 'default', eager: true });
-const COLOURED = PARTS.filter((p): p is BodyPart | 'fire' => p !== 'hat');
+const HAIR_PICTURES = import.meta.glob<string>('../styles/*.webp', { query: '?url', import: 'default', eager: true });
+const BARE_HEAD = HATS.findIndex((h) => h.suit === '-') + 1;
+const COLOURED = PARTS.filter((p): p is BodyPart | 'fire' => p !== 'hat' && p !== 'style');
 
 export function LookPicker() {
   const t = useT(), look = useOwnLook((s) => s.look), missions = useGameStore((s) => s.missions), { id, cloth } = HEROES[useOwnHero((s) => s.hero)], mine = hatsOwned(leadsWorld() ? missions : undefined);
+  const covered = useGameStore((s) => inHat(armourLook(s.equipment), look.hat)[0] !== '-'); // and a style would not be seen
   const pick = (part: Part, n: number) => { chooseLook(part, n); wakeFace(); atTheEar('grab', 1.1); };
   const hatName = (h: (typeof HATS)[number]) => t(`hat.${h.id}`);
   return (
@@ -24,7 +27,9 @@ export function LookPicker() {
         <Heading>{t('look.hat')}</Heading>
         <div className="hats" role="group" aria-label={t('look.hat')}>
           <button type="button" aria-pressed={look.hat === 0} aria-label={t('hat.none')} title={t('hat.none')} onClick={() => pick('hat', 0)}><Icon name="void" size={30} /></button>
+          <button type="button" data-testid="hat-bare" aria-pressed={look.hat === BARE_HEAD} aria-label={t('hat.bare')} title={t('hat.bare')} onClick={() => pick('hat', BARE_HEAD)}><img src={HAIR_PICTURES['../styles/own.webp']} alt="" draggable={false} /></button>
           {HATS.map((h, i) => {
+            if (h.suit === '-') return null;
             const has = mine.has(i + 1), from = 'from' in h ? h.from : '', says = has || !from ? hatName(h) : t('hat.win', { hat: hatName(h), mission: t(`mission.${from}.title` as Line) });
             return (
               <button key={h.id} type="button" data-testid={`hat-${h.id}`} aria-pressed={look.hat === i + 1} aria-disabled={!has || undefined} aria-label={says} title={says} onClick={() => { if (has) pick('hat', i + 1); else atTheEar('uiClose', 0.8); }}>
@@ -33,6 +38,16 @@ export function LookPicker() {
               </button>
             );
           })}
+        </div>
+      </section>
+      <section className="menu-col" style={{ minHeight: 'auto' }}>
+        <Heading>{t('look.style')}</Heading>
+        <div className="hats" role="group" aria-label={t('look.style')}>
+          {(['own', ...STYLES] as const).map((s, n) => (
+            <button key={s} type="button" data-testid={`style-${s}`} aria-pressed={look.style === n} aria-label={t(`style.${s}`)} title={t(`style.${s}`)} onClick={() => { pick('style', n); if (covered) chooseLook('hat', BARE_HEAD); }}>
+              <img src={HAIR_PICTURES[`../styles/${s}.webp`]} alt="" draggable={false} />
+            </button>
+          ))}
         </div>
       </section>
       {COLOURED.map((part) => {

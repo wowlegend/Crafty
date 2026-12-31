@@ -2,9 +2,10 @@
 // suit says it hides is said of the heroes as they are now.
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { ARMOUR_SLOTS, armourLook, armourTold, BARE, HATS, inHat, SUITS, suitsOf } from '../../src/game/armour.ts';
+import { ARMOUR_SLOTS, armourLook, armourTold, BARE, HATS, inHat, inStyle, SUITS, suitsOf } from '../../src/game/armour.ts';
 import { EQUIPMENT_STATS, getItemSlot } from '../../src/game/equipment.ts';
 import { HEROES } from '../../src/game/heroes.ts';
+import { STYLES } from '../../src/game/looks.ts';
 import { partOf } from '../../src/render/armour.ts';
 
 const model = (name) => { const b = readFileSync(new URL(`../../src/render/models/${name}.glb`, import.meta.url)); return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))); };
@@ -25,9 +26,28 @@ it('takes no nonsense from another page', () => {
 it('puts a hat on in place of the helmet, for friends too, and shows each in the menu', () => {
   expect(inHat('icl-', 0)).toBe('icl-');
   HATS.forEach(({ id, suit }, i) => {
+    if (suit === '-') return expect(armourTold(inHat('icl-', i + 1))).toBe('-cl-'); // the helmet put out of sight
     expect(armourTold(inHat('icl-', i + 1)), id).toBe(`${suit}cl-`);
     expect(existsSync(new URL(`../../src/ui/hats/${id}.webp`, import.meta.url)), id).toBe(true);
   });
+});
+
+it('lets a style be seen on a bare head alone', () => {
+  expect(inStyle('-cl-', 3)).toBe('-cl-3');
+  expect(inStyle('icl-', 3)).toBe('icl-');
+  expect(inStyle(BARE, 0)).toBe(BARE);
+  expect(suitsOf('-cl-3')).toEqual(suitsOf('-cl-'));
+});
+
+describe.each(STYLES)('hair, %s', (style) => {
+  it.each(HEROES.map((h) => h.id))('is made on the head of the %s, and no heavier than their own', (who) => {
+    const name = `style-${style}-${who}`, doc = model(name), has = new Set(model(`hero-${who}`).nodes.map((n) => n.name));
+    expect(doc.skins[0].joints.map((i) => doc.nodes[i].name).filter((j) => !has.has(j))).toEqual([]);
+    expect(triangles(doc, name)).toBeLessThan(20_000);
+    expect(triangles(doc, `${name}-far`)).toBeLessThan(4_300);
+  });
+
+  it('is shown in the menu', () => expect(existsSync(new URL(`../../src/ui/styles/${style}.webp`, import.meta.url))).toBe(true));
 });
 
 describe.each(Object.entries(SUITS))('suit %s', (letter, name) => {

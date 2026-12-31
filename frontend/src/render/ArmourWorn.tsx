@@ -48,11 +48,12 @@ export function ArmourWorn({ worn, hero, own = false, near }: { worn: Dressed; h
   }, [worn]);
   useFrame(() => {
     if (near?.() ?? true) for (const p of worn.plates) wantPictures(p.of);
-    for (const m of all.current!.children as Plate[]) {
+    (all.current!.children as Plate[]).forEach((m, i) => {
       lightHero(m.material);
       m.material.userData.rim.uFlash.value = hero.flash;
-      m.material.color.setScalar(hero.light);
-    }
+      if (worn.plates[i]?.hair) m.material.color.copy(hero.hair).multiplyScalar(hero.light);
+      else m.material.color.setScalar(hero.light);
+    });
   });
   return (
     <group ref={all}>

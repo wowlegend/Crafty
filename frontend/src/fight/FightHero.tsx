@@ -27,7 +27,7 @@ import { makeHero, stepLoose, useHero, type Hero } from '../render/heroBody.tsx'
 import { lightHero } from '../render/heroLight.ts';
 import { drawAs } from '../render/characterInstance.ts';
 import { ArmourWorn, HELD, useArmour } from '../render/ArmourWorn.tsx';
-import { armourLook, inHat } from '../game/armour.ts';
+import { armourLook, inHat, inStyle } from '../game/armour.ts';
 import { faceAwake, faceView } from '../game/faceView.ts';
 import { HeldBlock } from '../render/HeldBlock.tsx';
 import { HeldOutside } from '../render/HeldOutside.tsx';
@@ -121,7 +121,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
   const dyes = useOwnLook((s) => s.look);
   useLayoutEffect(() => hero.paint(dyes, colour), [hero, dyes, colour]);
   const group = useRef<THREE.Group>(null), whole = useRef<THREE.SkinnedMesh>(null), plates = useRef<THREE.Group>(null), arms = useRef<THREE.SkinnedMesh>(null);
-  const hat = useOwnLook((s) => s.look.hat), dressed = useGameStore((s) => inHat(armourLook(s.equipment), hat)), { worn, geometry: seen } = useArmour(hero, dressed, true);
+  const dressed = useGameStore((s) => inStyle(inHat(armourLook(s.equipment), dyes.hat), dyes.style)), { worn, geometry: seen } = useArmour(hero, dressed, true);
   const own = useMemo(() => ({ arms: new OwnArms(hero.root), crowd: new Crowd(), rod: new RodArms(hero.root, { L: hero.fistL, R: hero.fistR }), lift: -(hero.root.getObjectByName('root')?.position.y ?? 0) }), [hero]);
   const armGeometry = useMemo(() => OwnArms.only({ skeleton: hero.skeleton } as THREE.SkinnedMesh, hero.geometry), [hero]);
   const [style, setStyle] = useState(() => weaponMoves(weaponNow()).style), [long, setLong] = useState(() => longOf(weaponMoves(weaponNow())));
@@ -385,7 +385,7 @@ const HANDS = /^(swim|hang|climb)$/, STRIKES = /^(light|heavy|dig)/;
 const steered = () => { const i = getInput(); return !!(i.moveF || i.moveB || i.moveL || i.moveR); };
 const inPool = () => playerFight.pool ?? 0;
 /** What they do with a new helm, plate, boots or shield, and how long with a weapon, seconds. */
-const TRIES = ['easeNeck', 'easeShoulder', 'easeLook', 'easeShoulder'], ARMED_S = 2.4;
+const TRIES = ['easeNeck', 'easeShoulder', 'easeLook', 'easeShoulder', 'easeNeck'], ARMED_S = 2.4;
 /** How bright the lamp beside the lens is in the dark. */
 const LAMP = 13;
 /** And by day, a share of that: a tree or an eave has them in the shade as often as not. */

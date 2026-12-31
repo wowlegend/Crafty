@@ -26,6 +26,7 @@ import { lanternLit } from '../../render/lantern.ts';
 import { BONES, HeroBody, HIP_M, makeHero, SHIN_M, stepLoose, THIGH_M, useHero } from '../../render/heroBody.tsx';
 import type { Style } from '../../game/weapons.ts';
 import { HEROES } from '../../game/heroes.ts';
+import { inStyle } from '../../game/armour.ts';
 import { lookTold } from '../../game/looks.ts';
 import { realDelta } from '../../game/worldClock.ts';
 import { heroMoves, styleOf } from '../../motion/heroMoves.ts';
@@ -726,7 +727,7 @@ function Friend({ f }: { f: Known }) {
     <group ref={world} name="friend" userData={{ friend: f.id }}>
       <group ref={root}>
         <group ref={body}>
-          {hero && <HeroBody key={hero.root.uuid} hero={hero} armour={armour} weapon={weapon} away={angles} />}
+          {hero && <HeroBody key={hero.root.uuid} hero={hero} armour={inStyle(armour, lookTold(dyes).style)} weapon={weapon} away={angles} />}
         </group>
         <FriendKite m={m} over={EYE_OVER_FEET_M} />
         {element && <group position={[0, beastLift(element), 0]}><BeastBody element={element} read={() => beast} /></group>}

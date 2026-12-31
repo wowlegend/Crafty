@@ -23,10 +23,13 @@ export const armourLook = (worn: Partial<Record<Slot, string | null>> | null | u
   ARMOUR_SLOTS.map((s) => OF[(worn?.[s] ?? '') as ItemName] ?? '-').join('');
 
 /** The hats, in the order a look names them from 1 (game/looks.ts 'hat'): add at the end. A hat is only for the eye, and is seen in place of the helmet, which guards as
- *  it did. `from`: the mission that gives it; the rest are anybody's. */
-export const HATS = [{ id: 'straw', suit: 's' }, { id: 'frog', suit: 'f' }, { id: 'wreath', suit: 'v' }, { id: 'antlers', suit: 'a', from: 'pup' }, { id: 'star', suit: 'w', from: 'tower' }, { id: 'captain', suit: 't', from: 'maps' }] as const satisfies readonly { id: string; suit: SuitLetter; from?: string }[];
+ *  it did. `from`: the mission that gives it; the rest are anybody's. `bare` is no hat but the helmet put out of sight. */
+export const HATS = [{ id: 'straw', suit: 's' }, { id: 'frog', suit: 'f' }, { id: 'wreath', suit: 'v' }, { id: 'antlers', suit: 'a', from: 'pup' }, { id: 'star', suit: 'w', from: 'tower' }, { id: 'captain', suit: 't', from: 'maps' }, { id: 'bare', suit: '-' }] as const satisfies readonly { id: string; suit: SuitLetter | '-'; from?: string }[];
 /** The `look` with the `hat`th hat over it. */
 export const inHat = (look: string, hat: number): string => (HATS[hat - 1] ? HATS[hat - 1]!.suit + look.slice(1) : look);
+
+/** The `look` with the hair of `style` (looks.ts STYLES, counted from 1) as its fifth letter; under a helmet or a hat it is not seen, and the hero's own is kept, which each was fitted to. */
+export const inStyle = (look: string, style: number): string => (style && look[0] === '-' ? look + style : look);
 
 /** What a friend's page says they wear: bare where it is no look. A crown or a hat is for the head alone. */
 export const armourTold = (of: unknown): string => (typeof of === 'string' && /^[-lichpbgdsfvwta][-lichpb]{3}$/.test(of) ? of : BARE);

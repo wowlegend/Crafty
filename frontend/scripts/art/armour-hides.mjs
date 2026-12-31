@@ -1,6 +1,6 @@
 // armour-hides.mjs: which triangles of each hero lie under each piece of armour, so that the game leaves them out: no sleeve comes through a
 // shoulder plate as an arm goes up, no hair through a helm, and what nobody sees is not drawn. Run after a suit or a hero is baked:
-//     node scripts/art/armour-hides.mjs            (from frontend/; every src/render/models/armour-*.glb and hat-*.glb)
+//     node scripts/art/armour-hides.mjs            (from frontend/; every src/render/models/armour-*.glb, hat-*.glb and style-*.glb)
 // The answer goes into the suit's own scene extras, `hides[hero][part]`: the lengths of runs, shown and hidden by turns, over the hero's triangles
 // as the file has them, near copy and then far. src/render/armour.ts reads it.
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -149,6 +149,25 @@ function hides(file, who, hero, lock, cells, part, helm, child) {
   return { runs, hid };
 }
 
+/** What of a hero goes with their hair: the hair, and what is tied or strung on it, which is no skin, sits behind the brow and touches hair or hangs from its joints. */
+function hairOf({ p, colour, joints, names, near, far }) {
+  const count = p.length / 3, hair = (i) => Math.abs(colour[i * 4 + 3] - HAIR) < 0.045, at = (i, x = 0, y = 0, z = 0) => key(cell(p[i * 3]) + x, cell(p[i * 3 + 1]) + y, cell(p[i * 3 + 2]) + z), about = new Set();
+  for (let i = 0; i < count; i++) if (hair(i)) for (let x = -4; x < 5; x++) for (let y = -4; y < 5; y++) for (let z = -4; z < 5; z++) about.add(at(i, x, y, z));
+  // A tie is one thing, and goes whole.
+  const of = Int32Array.from({ length: count }, (_, i) => i), top = (i) => { while (of[i] !== i) i = of[i] = of[of[i]]; return i; }, touching = new Map(), size = new Map();
+  for (const list of [near, far]) for (let t = 0; t < list.length; t += 3) { of[top(list[t + 1])] = top(list[t]); of[top(list[t + 2])] = top(list[t]); }
+  const could = (i) => colour[i * 4 + 3] > 0.95 && p[i * 3 + 1] > 1.2 && p[i * 3 + 2] < 0;
+  for (let i = 0; i < count; i++) { const k = top(i); size.set(k, (size.get(k) ?? 0) + 1); if (could(i) && names[joints[i * 4]] === 'head' && about.has(at(i))) touching.set(k, (touching.get(k) ?? 0) + 1); }
+  const goes = (i) => hair(i) || (could(i) && (/^(hair|plait)|^tail\d$/.test(names[joints[i * 4]]) || (touching.get(top(i)) ?? 0) > size.get(top(i)) * 0.15)), runs = [0];
+  let on = 0, hid = 0;
+  for (const list of [near, far]) for (let t = 0; t < list.length; t += 3) {
+    const h = +([0, 1, 2].filter((k) => goes(list[t + k])).length > 1);
+    if (h !== on) { runs.push(0); on = h; }
+    runs[runs.length - 1]++; hid += h;
+  }
+  return { runs, hid };
+}
+
 /** A child's head as a grown one's is: what is made for that is made larger for her (src/render/armour.ts). She wears nothing else that hides her. */
 function grown(hero, on) {
   for (let i = 0; i < hero.p.length; i++) hero.p[i] = (hero.p[i] - hero.head[i % 3]) / CHILD.head + on[i % 3];
@@ -156,10 +175,17 @@ function grown(hero, on) {
 }
 const first = read(`hero-${HEROES[0].id}.glb`);
 const heroes = HEROES.map(({ id: who, child }) => { const hero = read(`hero-${who}.glb`); return { who, child, hero: child ? grown(hero, first.head) : hero, lock: locks(hero) }; });
-const dir = process.argv[2] ? process.argv.slice(2) : readdirSync(DIR).filter((f) => /^(armour|hat)-.*\.glb$/.test(f));
+const dir = process.argv[2] ? process.argv.slice(2) : readdirSync(DIR).filter((f) => /^(armour|hat|style)-.*\.glb$/.test(f));
 for (const file of dir) {
   const suit = read(file), out = {};
   for (const { who, child, hero, lock } of heroes) {
+    if (/^style-/.test(file)) {
+      if (!file.endsWith(`-${who}.glb`)) continue;
+      const { runs, hid } = hairOf(child ? read(`hero-${who}.glb`) : hero);
+      out[who] = { head: runs };
+      console.log(`${file}: hides ${hid} triangles, ${runs.length} runs`);
+      continue;
+    }
     out[who] = {};
     for (const part of child ? ['head'] : ['head', 'chest', 'boots']) {
       const open = /crown|wreath|antlers/.test(file), cells = open ? new Set() : filled(suit, part); // hair stands about a crown as it likes

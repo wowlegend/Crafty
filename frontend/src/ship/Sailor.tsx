@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { lanternLit } from '../render/lantern.ts';
 import { BONES, HeroBody, HIP_M, makeHero, stepLoose, useHero } from '../render/heroBody.tsx';
 import { worldDelta, worldNow } from '../game/worldClock.js';
-import { armourLook, inHat } from '../game/armour.ts';
+import { armourLook, inHat, inStyle } from '../game/armour.ts';
 import { HEROES, useOwnHero } from '../game/heroes.ts';
 import { useOwnLook } from '../game/looks.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
@@ -15,10 +15,9 @@ import { headway } from './sail.ts';
 import { seenFromOutside, shipHull } from './ship.ts';
 
 export default function Sailor() {
-  const own = useOwnHero((s) => s.hero), gltf = useHero(own), hat = useOwnLook((s) => s.look.hat), armour = useGameStore((s) => inHat(armourLook(s.equipment), hat));
+  const own = useOwnHero((s) => s.hero), gltf = useHero(own), dyes = useOwnLook((s) => s.look), armour = useGameStore((s) => inStyle(inHat(armourLook(s.equipment), dyes.hat), dyes.style));
   const hero = useMemo(() => (gltf ? makeHero(gltf, HEROES[own].cloth) : null), [gltf, own]);
   useEffect(() => () => hero?.dispose(), [hero]);
-  const dyes = useOwnLook((s) => s.look);
   useLayoutEffect(() => hero?.paint(dyes, HEROES[own].cloth), [hero, dyes, own]);
   const root = useRef<THREE.Group>(null);
   const pose = useMemo(() => new Float32Array(Object.keys(BONES).length * 3), []);
