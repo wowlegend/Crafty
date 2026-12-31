@@ -192,7 +192,7 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
     const web = caustics(bed).mul(float(1).sub(smoothstep(0.5, 7, seen))).mul(smoothstep(0.02, 0.35, seen)).mul(float(1).sub(far));
     const sunShare = water.sunLight.div(max(water.sunLight.add(water.skyLight), vec3(0.001)));
     // The map's texel is wider than a coral head: a still web frays the reef's edge.
-    const frayed = plain ? kind.w : smoothstep(0.3, 0.72, kind.w.mul(0.9).add(texture(water.webs, bed.xz.div(53)).a.sub(0.5).mul(0.7)));
+    const frayed = smoothstep(0.3, 0.72, plain ? kind.w.mul(0.9) : kind.w.mul(0.9).add(texture(water.webs, bed.xz.div(53)).a.sub(0.5).mul(0.7)));
     const sand = mix(SAND, GROWN, frayed.mul(0.85)).mul(water.sunLight.add(water.skyLight)).mul(run.a.mul(0.3).add(0.85));
     const real = colourBehind(uvB).rgb.mul(sunShare.mul(web.mul(1.5).sub(0.12)).add(1));
     const ground = mix(real, sand, standIn).toVar();
