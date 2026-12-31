@@ -215,8 +215,8 @@ export function HUD({ isPointerLocked, isWorldBuilt, treasureChests, bossSystem 
       <UISounds />
 
       {!isAlive && (
-        <DeathScreen onRespawn={() => {
-          useGameStore.getState().respawn();
+        <DeathScreen onRespawn={(lifted) => {
+          useGameStore.getState().respawn(lifted);
           useGameStore.getState().onPlayerDeath?.();
           requestGameLock(useGameStore.getState());
           // A finger has no lock to be granted, and the death dropped its input: without this the player rises behind PAUSED.

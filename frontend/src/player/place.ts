@@ -88,10 +88,11 @@ export function wakesAt(fell: Point): SavedSpot | null {
   return at && { x: at.x, y: (at.y ?? surfaceBlockAt(at.x, at.z).groundY + 0.5) + 1.45, z: at.z, stood: true };
 }
 
-/** The fallen rise. The chunks that load follow the camera, so it goes there with the body. */
+/** The fallen rise: where they lie, when a friend helped them up, or at a light. The chunks that load follow the camera, so it goes there with the body. */
 export function rise(p: Self) {
   const body = p.body.current, fell = p.fellAt ?? body?.translation();
   p.fellAt = null;
+  if (useGameStore.getState().liftedUp) return; // by a friend's hand, where they lie
   const light = fell ? risesAt(fell) : null;
   if (fell && light?.kind === 'mission') GameMethods.mission?.rose?.(fell);
   // A light that names no floor, a shrine or a mended place, stands on the land.
