@@ -231,6 +231,14 @@
 .hold-waves { display: flex; justify-content: center; gap: 8px; margin-top: 6px; } .hold-waves > i { width: 30px; height: 6px; background: rgb(var(--ui-ink) / 0.66); box-shadow: 0 0 0 1.5px rgb(var(--ui-text) / 0.34); } .hold-waves > [data-is='won'] { background: rgb(var(--ui-accent-raise)); } .hold-waves > [data-is='now'] { background: rgb(var(--ui-danger)); animation: crystal-bare 700ms ease-in-out infinite alternate; } [data-calm] .hold-waves > [data-is] { animation: none; }
 .hold[data-outside='true'] .hold-line > i { background: rgb(var(--ui-danger)); }
 
+/* Who is great stands tall in the middle of the picture, with its face where its name used to be: on a wide screen that stands under the fight, over the belt. */
+.hud:is([data-hud='keys'], [data-hud='tall']) .way:has(.boss) > .fight { --way: var(--t); --over: 108px; position: absolute; left: 50%; top: calc(100dvh - var(--way) - var(--b) - var(--over)); transform: translate(-50%, -100%); margin: 0; }
+@media (max-width: 900px) { .hud[data-hud='tall'] .way:has(.boss) > .fight { --way: calc(var(--t) + 74px); } }
+.hud:is([data-hud='keys'], [data-hud='tall']):has(.boss) .act { bottom: calc(var(--b) + 236px); } .hud:has(.boss) .keys-card { visibility: hidden; }
+.hud[data-hud='keys']:has(.boss) .says { margin-bottom: 116px; }
+/* where the vitals stand over the belt (above), over those */
+@media (max-width: 1264px) { .hud[data-hud='keys'] .way:has(.boss) > .fight { --over: 172px; } .hud[data-hud='keys']:has(.boss) .says { margin-bottom: 180px; } .hud[data-hud='keys']:has(.boss) .act { bottom: calc(var(--b) + 300px); } }
+
 /* ── News: one stack, at the left edge, away from the sight and the thumbs ── */
 .news { position: absolute; left: 0; top: var(--t); display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: min(340px, calc(50vw - 240px)); min-width: 220px; }
 .news .notice { width: fit-content; max-width: 100%; padding: 8px 40px 8px max(16px, env(safe-area-inset-left)); font-size: 17px; line-height: 1.25; font-weight: 500; }

@@ -60,6 +60,7 @@ export const DENIED = {
   'no-talk': 'deny.noTalk',
   // Somebody is, in the first fight, which waits for no chat; and a Hearth that went out, with the fight still on.
   'talk-later': 'deny.talkLater',
+  'talk-fight': 'deny.talkFight',
   'fire-later': 'deny.fireLater',
 } as const;
 export type DenyKind = keyof typeof DENIED;

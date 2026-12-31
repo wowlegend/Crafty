@@ -30,6 +30,17 @@ it('a beast talks to who stands before it, not to who stands behind its back', (
   expect(actNear(S())?.act).not.toBe('talk');
 });
 
+it('nobody but the healer has a word for whoever is fought, and no shop opens in their face', () => {
+  const who = (role: string) => { ecs.clear(); const e = makeNpcEntity(HUB_NPCS.find((n) => n.role === role)!, 1, 51); ecs.add(e); setPlayerPoint({ x: e.position.x, y: 52, z: e.position.z + 1.5 }); useGameStore.setState({ gameCamera: new PerspectiveCamera() }); };
+  for (const [now, talks] of [[{ fightSize: 1 }, false], [{ fightSize: 0, bossActive: true }, false], [{ bossActive: false }, true]] as const) {
+    useGameStore.setState(now);
+    who('smith');
+    expect([actNear(S())?.act === 'talk', talkToNearest(S())]).toEqual([talks, talks ? 'forge' : null]);
+    who('healer');
+    expect(actNear(S())?.act).toBe('talk');
+  }
+});
+
 it('of two who stand and talk the one looked at answers, though the other is as near', () => {
   const people = (['smith', 'merchant'] as const).map((role, i) => makeNpcEntity(HUB_NPCS.find((n) => n.role === role)!, i + 1, 51));
   people[0].position.set(4, 51, -6.75); people[1].position.set(2.65, 51, -6.95); // behind the fire, as world/hubErrands.ts has them

@@ -1,6 +1,7 @@
 /* A lord's name, its signs and what is said of it (night/lords/hud.tsx), over the fight and by the fire. */
 .lord { width: 100%; text-align: center; }
 .lord .boss-name { text-wrap: balance; }
+.hud:is([data-hud='keys'], [data-hud='tall']) .lord { display: flex; flex-direction: column; } .hud:is([data-hud='keys'], [data-hud='tall']) .lord > :is(.lord-word, .lord-is) { order: -1; margin: 0 0 8px; } /* over the name, so that the life stays where it is */
 .lord-signs { display: flex; justify-content: center; gap: 12px; margin-top: 5px; }
 .lord-sign { filter: drop-shadow(0 0 5px currentColor) drop-shadow(0 1px 2px #000); transition: opacity 260ms, transform 260ms; }
 .lord-sign[data-off] { opacity: 0.28; filter: grayscale(0.8) drop-shadow(0 1px 2px #000); transform: scale(0.82) rotate(-9deg); }
