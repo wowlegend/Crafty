@@ -16,6 +16,9 @@ on:
       - 'frontend/src/open/**'
       - 'frontend/scripts/cloud/**'
       - 'frontend/public/_headers'
+      - 'frontend/package.json'
+      - 'frontend/package-lock.json'
+      - 'frontend/vite.config.js'
       - 'frontend/scripts/perf/visit-cost.mjs'
       - 'frontend/scripts/visual/safari*.mjs'
       - 'frontend/scripts/visual/move-there.mjs'
@@ -34,9 +37,7 @@ jobs:
   serves:
     if: github.event.action != 'labeled'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    permissions:
-      contents: write # pushes the pictures to refs/robot/<sha>-open, outside refs/heads
+    timeout-minutes: 20 # with no right to write: it runs wrangler, whose parts no lockfile holds
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -65,21 +66,32 @@ jobs:
           cd frontend && node scripts/cloud/flood-rules.mjs --check build
       - name: The robot plays from it
         run: cd frontend && node tests/robot/run.mjs --site http://localhost:8787 --hands touch --pictures stops --legs 'title,first fight,save and reload'
-      - name: A player saves their hero and finds it on a laptop; a page goes into an open world where others are. What they saw is published (git fetch origin refs/robot/<sha>-open)
-        env: { SHA: "${{ github.event.pull_request.head.sha || github.sha }}" }
+      - name: A player saves their hero and finds it on a laptop; a page goes into an open world where others are
         run: |
           set -o pipefail; bad=0
           (cd frontend && node scripts/cloud/see-keep.mjs --at http://localhost:8787 --out "$RUNNER_TEMP/open/keep" 2>&1) | tee "$RUNNER_TEMP/open.txt" || bad=1
           (cd frontend && node scripts/cloud/see-open.mjs --at http://localhost:8787 --out "$RUNNER_TEMP/open" 2>&1) | tee -a "$RUNNER_TEMP/open.txt" || bad=1
           cp "$RUNNER_TEMP/open.txt" "$RUNNER_TEMP/open/log.txt"
-          export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/open-index"
-          git read-tree --empty
-          (cd "$RUNNER_TEMP/open" && git --work-tree=. add -A -f .)
-          commit=$(git -c user.name=wowlegend -c user.email=36414223+wowlegend@users.noreply.github.com commit-tree "$(git write-tree)" -m "open, $SHA")
-          git push --quiet --force origin "$commit:refs/robot/$SHA-open"
           exit $bad
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: open, path: '${{ runner.temp }}/open', if-no-files-found: ignore, retention-days: 3 }
       - if: failure()
         run: tail -100 "$RUNNER_TEMP/served.txt"
+
+  seen: # git fetch origin refs/robot/<sha>-open
+    name: what they saw
+    needs: serves
+    if: always() && needs.serves.result != 'skipped'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write # the pictures, outside refs/heads
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with: { pattern: open, path: seen, merge-multiple: true }
+      - run: frontend/scripts/ci/publish-ref.sh seen "refs/robot/${{ github.event.pull_request.head.sha }}-open"
 
   there:
     if: github.event.action == 'labeled' && github.event.label.name == 'there'
@@ -124,11 +136,7 @@ jobs:
           (cd frontend && node scripts/visual/safari-there.mjs --site https://crafty.neondrop.gg --only mac --out "$out" 2>&1) | tee "$RUNNER_TEMP/there.txt" || bad=1
           (cd frontend && node scripts/visual/safari.mjs --only iphone --through https://crafty.neondrop.gg --minutes 8 --out "$out" 2>&1) | grep -v '^[A-Za-z0-9+/=]\{200,\}$' | tee -a "$RUNNER_TEMP/there.txt" || bad=1
           cp "$RUNNER_TEMP/there.txt" "$out/log.txt"
-          export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/there-index"
-          git read-tree --empty
-          (cd "$out" && git --work-tree=. add -A -f .)
-          commit=$(git -c user.name=wowlegend -c user.email=36414223+wowlegend@users.noreply.github.com commit-tree "$(git write-tree)" -m "there, $SHA")
-          git push --quiet --force origin "$commit:refs/robot/$SHA-there"
+          frontend/scripts/ci/publish-ref.sh "$out" "refs/robot/$SHA-there"
           exit $bad
 
   move:
@@ -150,11 +158,7 @@ jobs:
           curl -s https://crafty.neondrop.gg/home.json | grep -q true && open=--open
           (cd frontend && node scripts/visual/move-there.mjs $open --only "$ONLY" --out "$out" 2>&1) | tee "$out/log.txt" || bad=1
           (cd frontend && node scripts/visual/move-there.mjs $open --from https://crafty-sand.vercel.app --only "${ONLY%%,*}" --out "$out/sand" 2>&1) | tee -a "$out/log.txt" || bad=1
-          export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/move-index"
-          git read-tree --empty
-          (cd "$out" && git --work-tree=. add -A -f .)
-          commit=$(git -c user.name=wowlegend -c user.email=36414223+wowlegend@users.noreply.github.com commit-tree "$(git write-tree)" -m "move, $SHA")
-          git push --quiet --force origin "$commit:refs/robot/$SHA-move-${ONLY%%,*}"
+          frontend/scripts/ci/publish-ref.sh "$out" "refs/robot/$SHA-move-${ONLY%%,*}"
           exit $bad
 
   move-safari:

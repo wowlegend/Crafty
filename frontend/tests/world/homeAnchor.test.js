@@ -60,8 +60,6 @@ describe('Home Anchor — the Hearth plinth', () => {
     for (const [cx, cz] of [[1, 0], [0, 1], [-2, 0], [0, -2]]) expect(isHearthChunk(cx, cz)).toBe(false);
   });
 
-  // Mutation A1: HEARTH_APRON 0 (no apron) turns the step and the grass red; A2: raising to HEARTH_Y (out not
-  // subtracted) turns the step red.
   it('steps the ground down from the pad one block at a time, so a mob that steps up STEP_UP walks onto it', () => {
     const b = makeChunk(() => 40); // grade under the pad's lowest side
     for (let x = 0; x < CHUNK_SIZE; x++) for (let z = 0; z < CHUNK_SIZE; z++) b[idx(x, 40, z)] = 1; // a grass surface

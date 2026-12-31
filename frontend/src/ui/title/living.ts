@@ -1,10 +1,10 @@
 // The title's meadow, alive: the picture that stands there already, moved. Beside it lies a small map that says of every point how
 // far off it is, how easily the wind bends it and how much sky shows through. One pass over the screen then sways each leaf and
-// blade, lets the clouds and their shadows drift, breathes, and pours light through the gold; nothing of the scene itself is drawn,
+// blade, lets the clouds and their shadows drift, breathes, lets water fall and pours light through the gold; nothing of the scene itself is drawn,
 // so a phone hardly notices. Its first frame is the still, point for point.
 import { isSoftwareRasteriser } from '../../render/softwareCard.ts';
 
-export type Shot = { picture: string; map: string; sky: string; lens: number; shift: [number, number]; eye: [number, number, number]; right: number[]; up: number[]; on: number[]; near: number; giant: number[]; wolf: number[]; fit: [number, number] };
+export type Shot = { picture: string; map: string; sky: string; lens: number; shift: [number, number]; eye: [number, number, number]; right: number[]; up: number[]; on: number[]; near: number; folk: number[]; fit: [number, number] };
 
 const VS = `#version 300 es
 out vec2 q; void main() { q = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(q * 2. - 1., 0., 1.); q.y = 1. - q.y; }`;
@@ -14,7 +14,7 @@ precision highp float; in vec2 q; out vec4 o; uniform sampler2D map;
 void main() { float k = .25, h = .5 / float(textureSize(map, 0).y); vec2 p = vec2(q.x, clamp((1. - q.y) * k, h, k - h)); o = vec4(texture(map, p).r, texture(map, p + vec2(0., k)).r, texture(map, p + vec2(0., k + k)).r, texture(map, p + vec2(0., k * 3.)).r); }`;
 const FS = `#version 300 es
 precision highp float; in vec2 q; out vec4 o;
-uniform sampler2D pic, map, sky; uniform vec4 cut; uniform float t, live, lens, near, small; uniform vec2 slide, lean; uniform vec3 eye, right, up, on, giant, wolf; uniform float tall;
+uniform sampler2D pic, map, sky; uniform vec4 cut; uniform float t, live, lens, near, small; uniform vec2 slide, lean; uniform vec3 eye, right, up, on; uniform vec4 folk[4]; uniform float tall;
 // map: near / distance, how far across the picture a full gust pushes it, sky that shows through, and how much of a
 // cloud's shadow it takes. The first two run smoothly over leaf and gap and the push dies away toward whatever stands still, so the picture bends and never tears
 float hash(vec2 p) { vec3 a = fract(vec3(p.xyx) * .1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
@@ -30,8 +30,8 @@ vec2 gust(vec2 P, vec2 s, float z) {
 /** How far the point that was at s has come. */
 vec2 went(vec2 s) {
   vec4 m = texture(map, s); float w = m.r * m.r, z = near / max(w, .04); vec3 P = eye + ray(s) * z; vec2 g = gust(P.xy, s * vec2(1., tall), z) * m.g * m.g * .023, by = vec2(g.x, -.12 * abs(g.x) + .5 * g.y);
-  // the two breathe
-  vec3 w0 = P - wolf - vec3(.05, .1, .75); by += vec2(w0.x, w0.z) * exp(-dot(w0, w0) * 5.) * .022 * sin(t * 1.9) * lens / z; vec3 g0 = P - giant - vec3(0., 0., 2.1); by += vec2(g0.x * .5, g0.z) * exp(-dot(g0, g0) * .7) * .014 * sin(t * .8 + 1.) * lens / z;
+  // each of the four breathes, in their own time
+  for (int k = 0; k < 4; k++) { vec3 d = P - folk[k].xyz; by += vec2(dot(d, right), d.z) * exp(-dot(d, d) * folk[k].w) * .055 * sin(t * (1.35 + .17 * float(k)) + float(k) * 1.9) * lens / z; }
   return (by - lean * lens / z) * vec2(1., -1. / tall) * live;
 }
 vec3 sharp(vec2 uv) {
@@ -42,12 +42,14 @@ vec3 sharp(vec2 uv) {
 void main() {
   vec2 uv = cut.xy + q * cut.zw, at = uv; for (int k = 0; k < 3; k++) at = uv - went(at); at = clamp(at, vec2(.0005), vec2(.9995));
   vec4 m = texture(map, at); float far = near / max(m.r * m.r, 1e-3); vec3 c = sharp(at), P = eye + ray(at) * far;
-  // the clouds sail on: two copies of the sky, each carried along for a while and faded out before it has gone too far
-  if (m.b > .01) { vec2 run = vec2(.030, .0) + .010 * (vec2(soft(at * vec2(5., 5. * tall)), soft(at * vec2(5., 5. * tall) + 40.)) - .5); float a = fract(t / 64. + .5), b = fract(t / 64.); vec3 now = mix(texture(sky, at - run * (b - .5)).rgb, texture(sky, at - run * (a - .5)).rgb, 1. - abs(2. * a - 1.)); c += live * m.b * (now - texture(sky, at).rgb); }
+  // the clouds sail on, and after a minute and a half as slowly back: behind all that stands before it lies the whole sky
+  if (m.b > .01) c = mix(c, texture(sky, at - vec2(.026 + .010 * soft(at * vec2(5., 5. * tall)), .004 * (soft(at * vec2(4., 4. * tall) + 40.) - .5)) * sin(t * .0175)).rgb, live * m.b);
   // their shadows pass over the land, leaves glitter as they turn, and the gold runs
   if (m.b < .99) {
-    c *= 1. - .28 * live * m.a * smoothstep(.46, .66, soft(P.xy * .045 - vec2(t * .05, t * .032))); float leaf = clamp(m.g * 3., 0., 1.) * clamp((c.g - max(c.r * .85, c.b)) * 5., 0., 1.); c *= 1. + live * leaf * .5 * (lump(at * vec2(220., 220. * tall) + vec2(0., t * 2.1)) - .5) * smoothstep(0., 1., .5 + m.g);
-    float gold = smoothstep(.55, .9, c.r) * smoothstep(.18, .42, c.r - c.b) * smoothstep(.35, .6, c.g) * (1. - smoothstep(3., 3.6, length(P.xy - giant.xy))) * (1. - smoothstep(.3, .5, m.g)); c += live * gold * vec3(.34, .19, .05) * (.5 * sin(t * 1.1 - P.z * 1.7 + 2. * lump(P.xy * 1.3 + t * .2)) + .1);
+    c *= 1. - .28 * live * m.a * (1. - smoothstep(200., 600., far)) * smoothstep(.46, .66, soft(P.xy * .045 - vec2(t * .05, t * .032))); float leaf = clamp(m.g * 3., 0., 1.) * clamp((c.g - max(c.r * .85, c.b)) * 5., 0., 1.); c *= 1. + live * leaf * .26 * (lump(at * vec2(220., 220. * tall) + vec2(0., t * 2.1)) - .5) * smoothstep(0., 1., .5 + m.g);
+    // far off, along the breaks of the mountain, and its water falls
+    float peak = smoothstep(300., 700., far) * (1. - m.b), gold = peak * smoothstep(.62, .85, c.r) * smoothstep(.10, .26, c.r - c.b) * (1. - smoothstep(.4, .7, m.a)); c += live * gold * vec3(.40, .24, .08) * (.62 * sin(t * 1.1 - P.z * .021 + 2. * lump(P.xy * .012 + t * .2)) + .12);
+    float side = dot(P, right); c += live * peak * smoothstep(.55, .95, m.a) * .30 * (lump(vec2(side * .07, P.z * .022 + t * 1.15)) * .6 + lump(vec2(side * .17 + 9., P.z * .05 + t * 1.9)) * .4 - .5);
   }
   o = vec4(c, 1.);
 }`;
@@ -87,7 +89,7 @@ function program(gl: WebGL2RenderingContext, vs: string, fs: string) {
     if (v.length === 1) gl.uniform1f(to, v[0]);
     else if (v.length === 2) gl.uniform2fv(to, v);
     else if (v.length === 3) gl.uniform3fv(to, v);
-    else gl.uniform4fv(to, v);
+    else gl.uniform4fv(to, v); // or as many fours as there are
   };
   const reads = (name: string, unit: number) => gl.uniform1i(gl.getUniformLocation(made, name), unit);
   return { use: () => gl.useProgram(made), put, reads };
@@ -150,6 +152,7 @@ async function setUp(gl: WebGL2RenderingContext, pictures: Promise<ImageBitmap>[
 
   texture(gl, 0, pic, gl.LINEAR_MIPMAP_LINEAR);
   texture(gl, 2, sky);
+  for (const way of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, way, gl.MIRRORED_REPEAT);
   const [pw, ph] = [pic.width, pic.height];
   for (const b of [pic, map, sky]) b.close();
 
@@ -163,7 +166,8 @@ async function setUp(gl: WebGL2RenderingContext, pictures: Promise<ImageBitmap>[
     p.put('near', shot.near);
     p.put('tall', ph / pw);
     p.put('slide', ...shot.shift);
-    for (const name of ['eye', 'right', 'up', 'on', 'giant', 'wolf'] as const) p.put(name, ...shot[name]);
+    for (const name of ['eye', 'right', 'up', 'on'] as const) p.put(name, ...shot[name]);
+    p.put('folk', ...shot.folk);
   }
   gl.blendFunc(gl.ONE, gl.ONE);
 

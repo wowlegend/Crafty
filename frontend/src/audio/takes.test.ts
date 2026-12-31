@@ -31,7 +31,7 @@ describe('the takes of a recorded sound', () => {
     expect(unpacked).toEqual([0, 1]);
   });
 
-  it('says to wait for a long one, and falls back to the synth voice when it will not decode', async () => {
+  it('says to wait for a long one, and has nothing to play when it will not decode', async () => {
     const sounds: Bank = { roar: (await packedTakes(2, bank([]), false))!, thunder: (await packedTakes(1, () => Promise.resolve(null), false))! };
     const first = pickVoice(sounds, 'roar');
     await first!.soon;

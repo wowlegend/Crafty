@@ -1,4 +1,4 @@
-// What the player's hands are and hold (render/heldItems.js, render/handModel.jsx): the files carry what the game asks of them.
+// What the player's hands are and hold (render/heldItems.ts, render/handModel.tsx): the files carry what the game asks of them.
 import { readdirSync } from 'node:fs';
 import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';

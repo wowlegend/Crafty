@@ -1,8 +1,8 @@
-// How the weather over the player moves on: the world's plan, or a kind held in its place, into render/skyWeather.js.
+// How the weather over the player moves on: the world's plan, or a kind held in its place, into render/skyWeather.ts.
 import { WEATHER, WEATHER_FIELDS, weatherAt, type Weather, type WeatherKind } from '../game/weather.ts';
 import { skyWeather } from './skyWeather.ts';
 
-/** Hold one kind of weather (game/weather.js WEATHER) until told otherwise; null hands it back to the plan. */
+/** Hold one kind of weather (game/weather.ts WEATHER) until told otherwise; null hands it back to the plan. */
 export function holdWeather(kind: WeatherKind | null) {
   if (kind !== null && !WEATHER[kind]) throw new TypeError(`weather: one of ${Object.keys(WEATHER).join(', ')} or null, got ${JSON.stringify(kind)}`);
   skyWeather.held = kind;

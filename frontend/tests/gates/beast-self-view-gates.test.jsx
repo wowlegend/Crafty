@@ -12,7 +12,7 @@ vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-
 const { modelsFromDisk } = await import('../render/_modelsFromDisk.js');
 modelsFromDisk();
 const { mountR3F } = await import('./_r3f.jsx');
-const { BEASTS, BEAST_ELEMENTS } = await import('../../src/render/beastForms.ts');
+const { BEASTS } = await import('../../src/render/beastForms.ts');
 const { loadCharacterModel } = await import('../../src/render/characterModels.ts');
 const { BeastAvatar } = await import('../../src/render/BeastAvatar.tsx');
 const { BEAST_FORMS } = await import('../../src/game/beasts.js');
@@ -22,7 +22,7 @@ const { BOOM_AIM_Y, BOOM_DIST_M } = await import('../../src/game/transformCam.js
 const { useGameStore } = await import('../../src/store/useGameStore');
 const { markFollowView } = await import('../../src/render/followView.js');
 // Their moves are unzipped off this thread, so no count of frames says when they are here.
-await Promise.all(BEAST_ELEMENTS.map((el) => loadCharacterModel(BEASTS[el].url)));
+await Promise.all(Object.keys(BEASTS).map((el) => loadCharacterModel(BEASTS[el].url)));
 
 let r = null;
 afterEach(async () => {
@@ -56,7 +56,7 @@ function drawnFrom(scene, camera, p) {
 }
 
 describe('the player\'s own beast', () => {
-  it.each(BEAST_ELEMENTS)('%s: draws from behind and never from within', async (el) => {
+  it.each(Object.keys(BEASTS))('%s: draws from behind and never from within', async (el) => {
     const { camera, scene } = await become(el);
     const back = [Math.sin(YAW) * BOOM_DIST_M, BOOM_AIM_Y, Math.cos(YAW) * BOOM_DIST_M];
     const behind = drawnFrom(scene, camera, back);
@@ -71,7 +71,7 @@ describe('the player\'s own beast', () => {
     }
   });
 
-  it.each(BEAST_ELEMENTS)('%s: has its feet on the floor and its head where its player looks', async (el) => {
+  it.each(Object.keys(BEASTS))('%s: has its feet on the floor and its head where its player looks', async (el) => {
     const { scene } = await become(el);
     scene.updateMatrixWorld(true);
     const form = BEAST_FORMS[el];

@@ -126,15 +126,20 @@ it('a shortcut of the browser\'s is no key of the game: Cmd+R leaves a full fire
   expect([S().ember, S().beastFormActive]).toEqual([100, false]);
 });
 
-it('R wakes the beast on a machine of two frames a second, and R again leaves it before its time', () => {
-  act(() => useGameStore.setState({ ember: 100 }));
+it('R wakes the beast on a machine of two frames a second; once more says how to leave it, and the next one leaves it before its time', () => {
+  const said = [];
+  t += 2;
+  act(() => useGameStore.setState({ ember: 100, addNotification: (line) => said.push(line) }));
   key('keydown', 'KeyR');
   key('keyup', 'KeyR');
   run(3, 0.5);
   expect(S().beastFormActive).toBe(true);
-  key('keydown', 'KeyR');
-  run(0.2);
-  expect(S().beastFormActive).toBe(false);
+  const press = () => { key('keydown', 'KeyR'); key('keyup', 'KeyR'); run(0.2); return S().beastFormActive; };
+  expect([press(), said.length, said[0]]).toEqual([true, 1, expect.stringMatching(/^Press R again/)]);
+  run(3.5);
+  expect(press(), 'a press long after is a first one again').toBe(true);
+  run(0.3);
+  expect(press()).toBe(false);
 });
 
 describe('R with a full fire never meets silence', () => {

@@ -19,8 +19,7 @@ export function MobToonMaterial({ color, rimStrength = RIM.strength, rimColor, m
         const rim: RimUniforms | undefined = self.userData.rim;
         if (rim) {
           rim.uRimStrength.value = rimStrength;
-          // S2-B1-M7b: optional per-instance rim color (the beast wants an ELEMENT-colored edge glow on a
-          // DARK ink body; mobs omit it and keep the default blue-white rim). uRimColor is per-instance.
+          // The beast wears its element's colour along its edge; the mobs keep the sky's.
           if (rimColor) rim.uRimColor.value.set(rimColor);
           // `moonlit`: the sky's own rim colour, live, for what stands in the world and says nothing with its edge.
           else if (moonlit) rim.uRimColor.value = skyFrameRef.current.rim;

@@ -76,6 +76,7 @@ export const PupNamePanel = lazyPanel('PupNamePanel');
 export const SeaMapPanel = lazyPanel('SeaMapPanel');
 export const CratePanel = lazyPanel('CratePanel');
 export const HomeScreenPage = lazyPanel('HomeScreenPage');
+export const PicturePage = lazyPanel('PicturePage');
 // Not a panel: the title's one word about it, on a phone that needs it.
 export const HomeScreenOffer = lazyPanel('HomeScreenOffer');
 export const InsideAppOffer = lazyPanel('InsideAppOffer');

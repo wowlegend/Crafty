@@ -160,7 +160,8 @@ function TouchControlsLive({ powersOpen, otherPanelOpen }: Covered) {
     };
     const onMove = (e: TouchEvent) => {
       if (!touchFocusOpen()) return; // focus gate: let panel scroll / native touch through
-      const n = handleTouchMove(router, e.changedTouches, { camera: camera(), setStick, sensitivity: useGameStore.getState().lookSensitivity ?? 1 });
+      const { lookSensitivity: sensitivity, invertTouch: inverted } = useGameStore.getState();
+      const n = handleTouchMove(router, e.changedTouches, { camera: camera(), setStick, sensitivity, inverted });
       e.preventDefault();
       // The move INTENTS are written every event inside handleTouchMove; this only nudges the drawn knob, and only when
       // the move thumb is in this batch (n is null on a look-only event -> the held stick is not recentred).

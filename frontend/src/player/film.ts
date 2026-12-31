@@ -10,7 +10,7 @@ import { realDelta, worldDelta } from '../game/worldClock.ts';
 import { applyLookbookPose, lookbookPose } from '../render/lookbookState.ts';
 import { eyeIs } from '../render/playerEye.ts';
 import { MIDDLE } from '../render/seeThrough.ts';
-import { shotBegin, shotEnd } from '../render/shotView.ts';
+import { shotBegin, shotEnd, shotOpens } from '../render/shotView.ts';
 import { titleViewBegin, titleViewEnd, titleViewOn } from '../render/titleView.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Point } from '../types/place.ts';
@@ -51,7 +51,7 @@ export function stepFilmed(p: Self, f: Frame, state: RootState, frameDelta: numb
   if (playerFight.able) {
     const body = p.body.current;
     const deck = GameMethods.ship?.footing?.() && GameMethods.ship, face = (at: Point) => (deck ? deck.planksUnder(at) : waterAt(p, at));
-    if (away || !body) skipFight(eye);
+    if (away || !body) { skipFight(eye); shotOpens(eye); }
     else {
       const floor = lensFloor(p), room: Room = {
         sweep: (from, dir, far) => sweepLens(p, floor, from, dir, far),

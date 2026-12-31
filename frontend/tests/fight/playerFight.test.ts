@@ -1,5 +1,5 @@
 // The player's fight as the controller and the store use it: who is struck, how often, and what a guard keeps out.
-import { begin } from '../../src/fight/fighter.ts';
+import { begin, makeFighter } from '../../src/fight/fighter.ts';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Mob } from '../../src/ecs/entity.ts';
@@ -17,7 +17,7 @@ import { deeds } from '../../src/game/playerDeeds.ts';
 import { form } from '../../src/powers/form.ts';
 import { weaponMoves, type Style } from '../../src/game/weapons.ts';
 import { bossCombat } from '../../src/game/bossCombat.ts';
-import { dragonFoe } from '../../src/fight/dragonFoe.ts';
+import { dragonFoe, type Great } from '../../src/fight/dragonFoe.ts';
 import { stepSlides } from '../../src/game/mobSlide.ts';
 import { tickWorldClock, worldNow } from '../../src/game/worldClock.ts';
 import { Shake } from '../../src/fight/shake.ts';
@@ -200,6 +200,22 @@ describe('the last of a fight', () => {
     Object.assign(bossCombat, was);
     expect([all.filter((e) => e.health > 0).length, told]).toEqual([0, 0]);
   });
+});
+
+it('the blade meets the dragon and does nothing to it where a wall stands between, asked from the soles to where the edge met it', () => {
+  let open = false;
+  const asked: number[] = [], bites: number[] = [];
+  const f = makeFighter('dragon', 2, { x: 0, y: 0, z: 1.6 });
+  const great = { f, bend: { strike() {} }, fights: true, heldUntil: 0, stands: () => true, hurt: (share: number) => { bites.push(share); return null; }, parried() {}, answersFor: () => null } as unknown as Great;
+  for (open of [false, true]) {
+    const { f: hero, run } = fighter('sword');
+    hero.foes.greats.push(great);
+    hero.books = { ...hero.books!, reachesGreat: (from, met) => { asked.push(Math.hypot(met.x - f.x, met.z - f.z)); expect(Math.hypot(from.x, from.y, from.z)).toBeLessThan(0.3); return open; } };
+    hero.hand.press('light'); run(1);
+    expect(asked.length, 'SETUP: the blade never met it').toBeGreaterThan(0);
+    expect(bites.length > 0).toBe(open);
+  }
+  expect(Math.max(...asked)).toBeLessThan(1);
 });
 
 describe('what runs on past the blade', () => {

@@ -1,10 +1,10 @@
 // The cracks of mendedGold.ts as numbers: a block of SIDE cubed points that repeats through space, two bytes each, how far
 // the point is from the nearest crack and a noise that ruffles how gold rises. A stone breaks between the points it broke
 // from, so the cracks are the walls between scattered seeds, bent a little. PURE; render/crackWorker.ts runs it.
+import { hash } from '../utils/curves.ts';
 export const SIDE = 96;
 const CELLS = 4;
 
-const hash = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 const mod = (v: number, n: number) => ((v % n) + n) % n;
 
 /** A noise that repeats `n` times a side, 0..1, from its lattice's own numbers. */

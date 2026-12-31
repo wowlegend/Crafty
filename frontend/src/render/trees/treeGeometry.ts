@@ -22,5 +22,5 @@ export function leafTexture(levels: LeafLevel[], anisotropy = 4, format: number 
   return t;
 }
 
-/** What a tree's place in the world takes: its foot and size, its heading and lean, its look (render/treeField.js). */
+/** What a tree's place in the world takes: its foot and size, its heading and lean, its look. */
 export const INSTANCE_FLOATS = 12;

@@ -36,8 +36,10 @@ export function mirror(p: Self, f: Frame) {
   }
   // A new player's first fight has one foe to look for, and a boar in the grass is not it.
   if (aimed?.passive && useGameStore.getState().coach) aimed = null;
-  useGameStore.getState().setTargetEntity(aimed
-    ? { id: aimed.id, type: aimed.type, npcName: aimed.npcName, nameKey: aimed.nameKey, role: aimed.role, health: aimed.health, maxHealth: aimed.maxHealth, isAlly: !!aimed.isAlly, binds: useGameStore.getState().binds > 0 && snareTakes(aimed), great: !!aimed.great, trait: aimed.trait ?? null, affix: aimed.affix }
+  // A blow goes at whom it is for, under the sight or beside it: with nobody there the bar is of the one who is fought.
+  const { foes } = playerFight, fought = !aimed && playerFight.ready && foes.opponent() ? foes.focus() : null, shown = aimed ?? (fought && foes.all.get(fought.id as number)?.e) ?? null;
+  useGameStore.getState().setTargetEntity(shown
+    ? { id: shown.id, type: shown.type, npcName: shown.npcName, nameKey: shown.nameKey, role: shown.role, health: shown.health, maxHealth: shown.maxHealth, isAlly: !!shown.isAlly, binds: shown === aimed && useGameStore.getState().binds > 0 && snareTakes(shown), great: !!shown.great, trait: shown.trait ?? null, affix: shown.affix }
     : null);
 
   minHand(f.at, stance.engaged);

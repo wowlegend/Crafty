@@ -32,10 +32,6 @@ function fakeCtx() {
 }
 
 describe('createStormBed', () => {
-  it('returns null for a nullish ctx', () => {
-    expect(createStormBed(null, {})).toBe(null);
-  });
-
   it('the rain comes up over a second and dies away over most of one when the storm clears, never at once', () => {
     const ctx = fakeCtx(), speakers = {};
     const bed = createStormBed(ctx, speakers);

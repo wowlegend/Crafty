@@ -237,8 +237,10 @@ export const missions = [
       const wet = await t.soon(() => where('bell').z < -16.4, 6);
       t.hands.move(); await t.seconds(1.5);
       if (!t.ok(wet, 'the golem never left the gallery')) return;
+      await t.wake(); await t.seconds(0.6);
+      t.ok(S().beastFormActive, 'one press turned them back');
       await t.wake();
-      t.ok(await t.soon(() => !S().beastFormActive, 4), 'the second press did not turn them back');
+      t.ok(await t.soon(() => !S().beastFormActive, 4), 'the press after the one that was told how did not turn them back');
       t.ok(await t.soon(() => where('bell').h > 7.4 && where('bell').h < 11, 6), `they float at ${where('bell').h.toFixed(1)} m, and the water stands at 9.8`);
       t.is(S().playerHealth, t.was.health, 'health');
       t.ok(await stirs(t) > 1, 'they cannot swim from there');
@@ -714,13 +716,15 @@ export const missions = [
     does: 'the wall of heat holds whoever runs at the rim in a wave; who leaps off the end of the lip, past the beam, ends the run, lands on the land below unhurt, and nothing of the wave follows',
     async play(_p, _s, t) {
       if (!t.ok(await intoRift(t), 'no run began')) return;
-      t.look(yawTo(body(), at('rift', { x: -20, z: -14 })), 0); t.hands.move({ f: 1 });
+      t.look(yawTo(body(), at('rift', { x: 6, z: 19 })), 0); t.hands.move({ f: 1 });
       const over = await t.soon(() => where('rift').h < -2, 3);
       t.hands.move();
       if (!t.ok(!over, 'they ran off the rim through the wall of heat')) return;
-      // The wall is open where the beam is, off the lip's end, and there is a way past the light on either side.
-      const lip = { x: 1.2, h: 1.6, z: LIP.to - 1 }, past = at('rift', { x: 6, z: LIP.to + 5 });
-      if (!t.ok(await goTo(t, () => at('rift', lip), () => where('rift').z > lip.z, 9), 'they never came to the end of the lip')) return;
+      // The wall is open where the beam is, off the lip's end, and there is a way past the light on either side. Nobody outruns a wave that has them
+      // (game/combatStance.ts: 2 m/s away from it), so the rim they ran at is the one beside the lip, and what the wave does to them on the way is healed.
+      const lip = { x: 1.2, h: 1.6, z: LIP.to - 1 }, past = at('rift', { x: 6, z: LIP.to + 5 }), on = (z) => () => { t.set({ playerHealth: S().maxHealth }); return where('rift').z > z && Math.abs(where('rift').x) < 2; };
+      const steps = async (p, s) => goTo(t, () => at('rift', p), on(p.z), s);
+      if (!t.ok(await goTo(t, () => at('rift', { ...lip, z: 15 }), () => { t.set({ playerHealth: S().maxHealth }); return Math.abs(where('rift').x - lip.x) < 0.8; }, 12) && await steps(lip, 15), `they never came to the end of the lip: ${where('rift').x.toFixed(1)}, ${where('rift').z.toFixed(1)} of the island, ${rifters().length} about them`)) return;
       t.look(yawTo(body(), past), 0); t.hands.move({ f: 1 });
       const off = await t.soon(() => where('rift').h < -2, 5);
       const health = S().playerHealth, coins = S().coins;

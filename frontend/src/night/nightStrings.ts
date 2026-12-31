@@ -14,7 +14,7 @@ import { STRINGS, LOCALES } from '../i18n/strings.ts';
  */
 export const NIGHT_STRINGS = {
   en: {
-    'notice.hearthLends': 'The Hearth lends you its fire. Press R!',
+    'notice.hearthLends': 'The Hearth lends you its fire. Press {R}!',
     'notice.emberSleeps': 'Your fire is spent. Fight with your magic to fill it again.',
     'notice.kindled': 'The Hearth burns again! But the dark has seen it: a pack is coming.',
     'coach.husk': 'A husk comes! Strike it, and its fire lights the Hearth',
@@ -28,7 +28,7 @@ export const NIGHT_STRINGS = {
     'coach.brute.name': 'A moss brute has smelled the smoke',
     'coach.crate': 'It dropped a chest that rattles. Walk into it!',
     'notice.healerBusy': '{who} cannot mend you in a fight.',
-    'notice.hearthDoused': 'The Hearth is out. Light it again (G).',
+    'notice.hearthDoused': 'The Hearth is out. Light it again ({G}).',
     'notice.hearthRelit': 'The Hearth burns again.',
     'notice.hearthHeld': 'The Hearth held through the night.',
     'notice.hearthOut': 'You came through the night, but the Hearth is out.',
@@ -67,7 +67,7 @@ export const NIGHT_STRINGS = {
     'spine.who.merchant': 'Bram the Trader',
   },
   'zh-CN': {
-    'notice.hearthLends': '炉火借你一身火力。按 R！',
+    'notice.hearthLends': '炉火借你一身火力。按 {R}！',
     'notice.emberSleeps': '火焰已用尽。用魔法战斗来重新积满。',
     'notice.kindled': '炉火重新燃起！可是黑暗也看见了它：一群怪物来了。',
     'coach.husk': '尸傀来了！打倒它，它的火能点燃炉火',
@@ -81,7 +81,7 @@ export const NIGHT_STRINGS = {
     'coach.brute.name': '苔藓蛮兽闻到了烟味',
     'coach.crate': '它掉了一个会晃动的宝箱，走过去拿！',
     'notice.healerBusy': '{who}无法在战斗中为你疗伤。',
-    'notice.hearthDoused': '火塘熄灭了。重新点燃它（G）。',
+    'notice.hearthDoused': '火塘熄灭了。重新点燃它（{G}）。',
     'notice.hearthRelit': '火塘重新燃起。',
     'notice.hearthHeld': '火塘守住了整整一夜。',
     'notice.hearthOut': '你熬过了这一夜，但火塘已经熄灭。',

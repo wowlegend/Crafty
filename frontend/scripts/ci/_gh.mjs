@@ -74,7 +74,7 @@ const failedAt = (job) => job.steps?.find((s) => s.conclusion === 'failure')?.na
 /** PURE. Whether a job failed by what it checks. One stopped at its time limit drew a slow machine, and one that did not get past
  *  fetching the code, the packages or a browser a bad moment of the network: no verdict on the change. */
 export const failedItself = (job) => job.conclusion === 'failure'
-  && !/^(Set up job|Run (actions\/|npm (ci|install)|npx playwright install))/.test(failedAt(job));
+  && !/^(Set up job|Run (actions\/|npm (install|ci)|npx playwright install))/.test(failedAt(job));
 /** PURE. Whether a job failed where a browser opens the game, by ci.yml's names: the job `play`, or the step that says the shipped build `boots`. A
  *  machine with no time does that to a good change, so it is worth a second try. Lint, types, the build and the logic are the commit's own. */
 export const played = (job) => job.name.startsWith('play') || /boots/.test(failedAt(job));

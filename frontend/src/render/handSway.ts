@@ -1,5 +1,5 @@
-// The life in the first-person hands between gestures (render/playerRender.jsx): they lag behind a turn of the head, bob
-// with each stride, lift as the player falls and dip on landing, and breathe. Pure, on the world clock.
+/** The life in the first-person hands between gestures: they lag behind a turn of the head, bob with each stride, lift as the
+ *  player falls and dip on landing, and breathe. On the world's clock. */
 
 import type { Point } from '../types/place.ts';
 

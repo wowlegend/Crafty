@@ -5,24 +5,19 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { CuboidCollider, CylinderCollider, RigidBody } from '@react-three/rapier';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { HOME_RING } from '../../world/hubLayout.ts';
 import { useGameStore } from '../../store/useGameStore';
+import { useStock } from '../stockUp.ts';
 import { worldNow } from '../../game/worldClock.ts';
 import { PooledLight } from '../../render/lightPool.jsx';
 import { stillToCome } from '../../render/stagedDraws.ts';
 import { surface } from '../../render/surface.ts';
-import { arc, RING, signShape, SIGNS, type Arc } from './arcs.ts';
-import { COLOURS, ease, goldLook, Kerb, mendedSteps, Moss, once, stepsOf, stoneLook } from './Seal.tsx';
-import { JOIN, JOINT, MIDDLE, PARTS, STEPS, WAY, wayAt, type HomeRing, type Part } from './ring.ts';
+import { RING } from './arcs.ts';
+import { COLOURS, ease, goldLook, Kerb, mendedSteps, Moss, stoneLook } from './Seal.tsx';
+import { JOIN, type HomeRing } from './ring.ts';
+import { arcs, JOINT, MIDDLE, PARTS, signs, steps, STEPS, WAY, wayAt, ways, type Part } from './ringShapes.ts';
 
 const DRAWN_M = 260;
-const signs = Object.fromEntries(Object.keys(SIGNS).map((id) => [id, once(() => signShape(id))]));
-const arcs = Object.fromEntries(PARTS.map((id) => [id, once(() => arc(JOINT[id], signs[id]()))])) as Record<Part, () => Arc>;
-const steps = once(() => stepsOf(STEPS.ends, STEPS.rise));
-/** The stones that lead away, in one mesh, a little sunk. */
-const ways = once(() => mergeGeometries(PARTS.slice(0, 5).map((_, i) => { const { x, z } = wayAt(i); return new THREE.CylinderGeometry(WAY.r - 0.05, WAY.r + 0.03, WAY.h + 0.3, 28).rotateY(i).translate(x, (WAY.h - 0.3) / 2, z); })));
-export const ringShapes = [...PARTS.map((id) => arcs[id]), steps, ways];
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const Q = (x: number, y: number, z: number) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'YXZ'));
@@ -112,10 +107,10 @@ export const ringShown: { yet: boolean; age: (() => number | null) | null } = { 
 const ageOf = (ring: HomeRing, id: Part) => ringShown.age?.() ?? ring.age(id);
 
 export function HomeRingScene({ ring }: { ring: HomeRing }) {
-  const [near, setNear] = useState(0), [where, setWhere] = useState(''), asked = useRef(0); // 0 out of sight, 1 seen, 2 close by
+  const [near, setNear] = useState(0), [where, setWhere] = useState(''), here = useStock('homeShapes'), asked = useRef(0); // 0 out of sight, 1 seen, 2 close by
   const all = useRef<THREE.Group>(null), drawn = useRef(0);
   useFrame(() => {
-    if (near === 2 && !ringShown.yet) ringShown.yet = drawn.current++ > MOST || (drawn.current > 2 && !stillToCome(all.current));
+    if (here && near === 2 && !ringShown.yet) ringShown.yet = drawn.current++ > MOST || (drawn.current > 2 && !stillToCome(all.current));
     if (asked.current++ % 15) return;
     const p = useGameStore.getState().playerPosition as { x: number; z: number } | null;
     if (!p) return;
@@ -123,7 +118,7 @@ export function HomeRingScene({ ring }: { ring: HomeRing }) {
     if (now !== near) setNear(now);
     setWhere(`${HOME_RING.x},${HOME_RING.z}`); // another world's ring may stand elsewhere, and a body keeps the place it was made at
   });
-  if (!near) return null;
+  if (!near || !here) return null;
   return (
     <group ref={all} key={where} position={[HOME_RING.x, HOME_RING.y, HOME_RING.z]} rotation={[0, HOME_RING.yaw, 0]}>
       <Steps ring={ring} close={near === 2} />

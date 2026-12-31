@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '../store/useGameStore';
 import { t } from '../i18n/i18n.js';
+import { keyOf } from '../input/bindings.ts';
 import { worldNow } from '../game/worldClock.js';
 import { cutAt, endShot, HOLD_MS } from './shot.ts';
 
@@ -35,7 +36,7 @@ export function Shot() {
       endShot();
     };
     // The keys a player walks with are often down already: only a key that means "go on" ends it.
-    const key = (e: KeyboardEvent) => { if (!e.repeat && PASSES.has(e.code)) skip(e); };
+    const key = (e: KeyboardEvent) => { if (!e.repeat && (PASSES.has(e.code) || keyOf(e) === 'Space')) skip(e); };
     addEventListener('mousedown', skip, true);
     addEventListener('touchstart', skip, true);
     addEventListener('keydown', key, true);

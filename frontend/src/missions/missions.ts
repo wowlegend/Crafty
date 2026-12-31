@@ -5,7 +5,7 @@ import { homeCaves } from '../world/caves/where.ts';
 import type { GameState } from '../store/gameState.ts';
 import type { BagKey } from '../data/items.ts';
 import type { Mob } from '../ecs/entity.ts';
-import { makeShapesAhead } from './pieces.tsx';
+import { stockUp } from './stockUp.ts';
 import { GameMethods } from '../GameMethods';
 import { useGameStore } from '../store/useGameStore';
 import { registerVoices } from '../audio/SoundManager.jsx';
@@ -38,9 +38,6 @@ import { makeSecrets } from './secrets/secrets.ts';
 import { registerSworn } from './secrets/knight.ts';
 import { WORDS as secretWords } from './secrets/words.ts';
 import { STAR_VOICES, VOICES as secretVoices } from './secrets/voices.ts';
-import { sealShapes } from './mend/Seal.tsx';
-import { skullShapes } from './maps/skull.ts';
-import { ringShapes } from './mend/RingView.tsx';
 import { hasPower } from './powers.ts';
 import { Journey, MissionCard, MissionObjective, SeaMapButton, ToldLine } from './hud.tsx';
 import { overdue } from './shot.ts';
@@ -255,7 +252,8 @@ const voicesByPlace = () => makeVoicesNear([
 /** Install the missions; called once per page by missions/missionLoader.js. */
 export function installMissions() {
   const callVoices = voicesByPlace();
-  makeShapesAhead([...ringShapes, ...sealShapes, ...skullShapes]);
+  void stockUp('homeShapes');
+  void stockUp('farShapes');
   mergeStrings(MISSION_STRINGS);
   registerVoices(MISSION_VOICES);
   registerSworn();

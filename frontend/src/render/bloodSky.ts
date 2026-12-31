@@ -1,25 +1,21 @@
-// bloodSky.ts — the blood moon's night as the sky draws it: its colours, and how much of it there is, 0 to 1, by the sky's
-// own clock. No scene. It rides the night's chunk, which hands it to the colour script (installBloodSky).
-//
-// Which nights are blood nights is game/bloodMoon.ts's, worked out from the world's seed and the night's number; this is
-// the one number everything that shows it is eased by. render/Atmosphere.jsx resolves it once a frame and publishes it as
-// the sky frame's `blood` (render/mood.js skyFrameRef), which is what a reader wants: the dome, the lights, the fog, the
-// motes, the monsters' rims.
+// bloodSky.ts: the blood moon's night as the sky draws it: its colours, and how much of it there is, 0 to 1. Which nights are
+// blood nights is game/bloodMoon.ts's. It rides the night's chunk, which hands it to the colour script (installBloodSky);
+// Atmosphere.tsx resolves it once a frame into the sky frame's `blood`, which is what a reader wants.
 import { isBloodNight, tonight, type NightClock } from '../game/bloodMoon.ts';
 import { SCRIPT_KEYS, bloodSky, parseKey } from './colourScript.js';
+import { smoothstep } from '../utils/curves.ts';
 
 // Cycle fractions (0.5 is nightfall, 1 the dawn): the red starts on the horizon about 20 s before the horn and is whole
 // 10 s after it, and it drains out of the sky through the dawn. At a dawn rush's rate the drain takes about 1.5 s.
 const BLOOD_DUSK = Object.freeze([0.458, 0.521]);
 const BLOOD_DAWN = Object.freeze([0.95, 1.015]);
 
-const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** PURE. How far into the red the sky is at cycle fraction `f` of a blood moon's day. */
 export function bloodRamp(f: number) {
   if (!Number.isFinite(f)) return 0;
   const late = f < 0.25 ? f + 1 : f; // the morning belongs to the night it ends
-  return smooth(BLOOD_DUSK[0], BLOOD_DUSK[1], late) * (1 - smooth(BLOOD_DAWN[0], BLOOD_DAWN[1], late));
+  return smoothstep(BLOOD_DUSK[0], BLOOD_DUSK[1], late) * (1 - smoothstep(BLOOD_DAWN[0], BLOOD_DAWN[1], late));
 }
 
 // Asked every frame, answered once a night.
@@ -34,12 +30,9 @@ function bloodNight(seed: number, night: number) {
 }
 
 /**
- * How much of a blood moon is in the sky: `state` is the store's, `f` the cycle fraction the SKY is drawn at
- * (render/skyClock.js), which trails the game's clock by up to a second and pans through a dawn rush.
- *
- * From noon the night in question is the one coming or here (`tonight`). From midnight it is the night the clock counted
- * last, before the dawn's tick and after it, so the tick that turns `isDay` over changes nothing in the sky. A clock set
- * by hand to a night no one entered (the lookbook, a dev jump) reads as the first night's.
+ * How much of a blood moon is in the sky: `state` is the store's, `f` the hour the sky is drawn at (skyClock.ts), up to a second
+ * behind the game's. From noon the night in question is the one coming or here; from midnight it is the one the clock counted
+ * last, so the dawn's tick changes nothing in the sky. A night no one entered (a clock set by hand) reads as the first.
  */
 export function bloodAt(state: NightClock, f: number) {
   const k = bloodRamp(f);
@@ -107,6 +100,6 @@ export function installBloodSky() {
   bloodSky.keys = { ...SCRIPT_KEYS, ...Object.fromEntries(Object.entries(BLOOD_AUTHORED).map(([name, key]) => [name, parseKey(key)])) };
   bloodSky.at = (state, f) => {
     if (Number.isNaN(from)) from = performance.now();
-    return bloodAt(state, f) * smooth(0, ARRIVES_MS, performance.now() - from);
+    return bloodAt(state, f) * smoothstep(0, ARRIVES_MS, performance.now() - from);
   };
 }

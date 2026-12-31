@@ -4,7 +4,8 @@
 // size of them down the slope that the ones before have made (after Rune Skovbo Johansen's erosion filter).
 //
 // It is the land of a world whose seed says so (worldSeed.ts). A world from before keeps the ground its houses stand on.
-import { REGION_FREQ, smooth01 } from './wilds.ts';
+import { REGION_FREQ } from './wilds.ts';
+import { smoothstep } from '../utils/curves.ts';
 import type { Noise } from './worldNoise.ts';
 
 /** How high the ranges stand over the plain at their crests, metres, before they are cut, and how the land swells between them. */
@@ -69,7 +70,7 @@ const q = { a: 0, b: 0 };
 const crest = (v: number) => { const r = 1 - Math.sqrt(v * v + SHARP); return r * r; };
 /** The mass of the ranges at a place, uncut: long crests that wander, two sizes of them. */
 function mass(noise2D: Noise, x0: number, z0: number) {
-  const massif = smooth01(0, 0.5, noise2D(x0 * 0.00045 + 7919, z0 * 0.00045 - 3571));
+  const massif = smoothstep(0, 0.5, noise2D(x0 * 0.00045 + 7919, z0 * 0.00045 - 3571));
   if (massif === 0) return 0;
   const x = x0 + noise2D(x0 * 0.0021 + 511, z0 * 0.0021 - 97) * 90 + noise2D(x0 * 0.0071 - 77, z0 * 0.0071 + 41) * 16;
   const z = z0 + noise2D(x0 * 0.0021 - 1303, z0 * 0.0021 + 709) * 90 + noise2D(x0 * 0.0071 + 307, z0 * 0.0071 - 911) * 16;
@@ -91,22 +92,22 @@ export function carvedRelief(noise2D: Noise, x: number, z: number) {
   const e = 12, { a, b } = q, gx = (mass(noise2D, x + e, z) - m) / e, ax = q.a - a, bx = q.b - b, gz = (mass(noise2D, x, z + e) - m) / e, az = q.a - a, bz = q.b - b;
   const slope = Math.hypot(gx, gz), la = Math.max(1e-6, Math.hypot(ax, az)), lb = Math.max(1e-6, Math.hypot(bx, bz)), offA = (Math.abs(a) * e) / la, offB = (Math.abs(b) * e) / lb;
   // A gully runs down the slope; on a crest, where there is none, it goes straight over and makes a saddle of it. Lines are added by twice their angle, for one has no front.
-  const onA = 1 - smooth01(8, 48, offA), onB = (1 - smooth01(5, 26, offB)) * 0.5, ka = (onA * 1.5) / (la * la), kb = (onB * 1.5) / (lb * lb);
+  const onA = 1 - smoothstep(8, 48, offA), onB = (1 - smoothstep(5, 26, offB)) * 0.5, ka = (onA * 1.5) / (la * la), kb = (onB * 1.5) / (lb * lb);
   const c = gx * gx - gz * gz + (ax * ax - az * az) * ka + (bx * bx - bz * bz) * kb, s = 2 * (gx * gz + ax * az * ka + bx * bz * kb), turn = Math.atan2(s, c) / 2;
-  const cut = Math.max(smooth01(0.12, 1.05, slope), onA, onB), off = smooth01(0, 30, Math.min(offA, offB * 1.6));
+  const cut = Math.max(smoothstep(0.12, 1.05, slope), onA, onB), off = smoothstep(0, 30, Math.min(offA, offB * 1.6));
   // Where the slope is too steep for soil the rock has split into blocks and buttresses.
-  const split = smooth01(0.45, 1, slope) * smooth01(3, 14, Math.min(offA, offB * 1.6)), broken = split === 0 ? 0 : split * crags(noise2D, x, z) * CRAG_M;
-  return m + swell + (gullies(x, z, gx, gz, Math.cos(turn), Math.sin(turn), cut, Math.min(0.12, Math.max(-0.5, m / 90 - 0.6)), off) + broken) * smooth01(0, 30, m);
+  const split = smoothstep(0.45, 1, slope) * smoothstep(3, 14, Math.min(offA, offB * 1.6)), broken = split === 0 ? 0 : split * crags(noise2D, x, z) * CRAG_M;
+  return m + swell + (gullies(x, z, gx, gz, Math.cos(turn), Math.sin(turn), cut, Math.min(0.12, Math.max(-0.5, m / 90 - 0.6)), off) + broken) * smoothstep(0, 30, m);
 }
 
 /** A river's valley where it cuts through high ground: `side` 0 to 1 how surely this is its wall, `drop` how high the land stands over its bed. */
 export const riverWall = (noise2D: Noise, x: number, z: number, wild: number, side: number, drop: number) => {
-  const wall = wild * side * smooth01(14, 40, drop);
+  const wall = wild * side * smoothstep(14, 40, drop);
   return wall < 0.01 ? 0 : wall * crags(noise2D, x, z) * CRAG_M;
 };
 
 /** How dry and hot a place far out is, 0 to 1: where the rock lies bare in its beds. */
-const bare = (noise2D: Noise, x: number, z: number) => smooth01(0.6, 0.68, noise2D(x * REGION_FREQ - 6151, z * REGION_FREQ + 3389) * 0.5 + 0.5) * (1 - smooth01(0.38, 0.5, noise2D(x * REGION_FREQ + 4441, z * REGION_FREQ - 2719) * 0.5 + 0.5));
+const bare = (noise2D: Noise, x: number, z: number) => smoothstep(0.6, 0.68, noise2D(x * REGION_FREQ - 6151, z * REGION_FREQ + 3389) * 0.5 + 0.5) * (1 - smoothstep(0.38, 0.5, noise2D(x * REGION_FREQ + 4441, z * REGION_FREQ - 2719) * 0.5 + 0.5));
 
 /** Metres from one hard bed of the rock to the next, and the height the lowest is counted from. */
 const BED_M = 15, LOWEST = 36;
@@ -114,12 +115,12 @@ const BED_M = 15, LOWEST = 36;
  *  has come off it in a slope at its foot. */
 export function bedded(noise2D: Noise, x: number, z: number, height: number, wild: number, side = 0) {
   if (wild < 0.2 || height < LOWEST) return height;
-  const slope = Math.max(side, smooth01(58, 68, height));
+  const slope = Math.max(side, smoothstep(58, 68, height));
   if (slope === 0) return height;
-  const dry = bare(noise2D, x, z) * smooth01(0.2, 0.8, wild) * smooth01(LOWEST, LOWEST + 6, height) * slope;
+  const dry = bare(noise2D, x, z) * smoothstep(0.2, 0.8, wild) * smoothstep(LOWEST, LOWEST + 6, height) * slope;
   if (dry === 0) return height;
   // The beds lean a little, and no two are as thick.
   const lean = noise2D(x * 0.0011 + 71, z * 0.0011 - 53) * 9 + noise2D(x * 0.03 + 5, z * 0.03) * 1.1, q = (height - LOWEST + lean) / BED_M, bed = Math.floor(q), t = q - bed;
-  const thick = 0.24 + (dice(bed, 3, 17) / 4294967296) * 0.2, step = t < 1 - thick ? (t / (1 - thick)) ** 1.35 * 0.34 : 0.34 + 0.66 * smooth01(1 - thick, 1, t);
+  const thick = 0.24 + (dice(bed, 3, 17) / 4294967296) * 0.2, step = t < 1 - thick ? (t / (1 - thick)) ** 1.35 * 0.34 : 0.34 + 0.66 * smoothstep(1 - thick, 1, t);
   return height + ((bed + step) * BED_M + LOWEST - lean - height) * dry;
 }

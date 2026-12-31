@@ -6,9 +6,9 @@ import { REST_PX } from './fightPad.ts';
 
 /** Turns the view by so many pixels of a thumb's way. */
 export function turnBy(dx: number, dy: number) {
-  const { gameCamera, lookSensitivity } = useGameStore.getState(), turn = gameCamera?.rotation;
+  const { gameCamera, lookSensitivity, invertTouch } = useGameStore.getState(), turn = gameCamera?.rotation;
   if (!turn) return;
-  const { yaw, pitch } = applyLook(turn.y, turn.x, dx, dy, lookSensitivity ?? 1);
+  const { yaw, pitch } = applyLook(turn.y, turn.x, dx, dy, lookSensitivity, invertTouch);
   turn.y = yaw; turn.x = pitch;
 }
 

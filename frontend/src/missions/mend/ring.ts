@@ -7,34 +7,24 @@ import { GameMethods } from '../../GameMethods.ts';
 import { act, onAct } from '../../net/role.ts';
 import { me } from '../../net/players.ts';
 import { HOME_RING } from '../../world/hubLayout.ts';
+import { wayToCrown } from '../../world/crown.ts';
 import { blockingSurfaceUp } from '../../input/inputLive.ts';
 import type { GameState } from '../../store/gameState.ts';
 import type { MissionDeps } from '../types.ts';
 import type { Line } from '../../i18n/i18n.ts';
 import { film } from '../shot.ts';
-import { PIECES } from '../../game/story.ts';
 import { clearRound, type Mend } from './mend.ts';
-import { RING } from './arcs.ts';
+import { MIDDLE, PARTS, STEPS, wayAt, type Part } from './ringShapes.ts';
 import { stepHeight } from './shards.ts';
 import { riding } from '../../pets/ride.ts';
 
-/** The story in its order: the pieces' order too, from the foot up, a side at a time. */
-export const PARTS = PIECES;
-export type Part = typeof PARTS[number];
 /** The five with a stone before the ring; the giant's place needs none. */
 type Stone = Exclude<Part, 'giant'>;
-/** Which joint each piece stands on (arcs.ts arc). */
-export const JOINT: Readonly<Record<Part, number>> = Object.freeze({ bell: 5, mirror: 0, pup: 4, tower: 1, maps: 3, giant: 2 });
-
-/** The steps under it, and its middle's height over the ground. */
-export const STEPS = Object.freeze({ ends: Object.freeze([5.5, 4.7, 3.9]), rise: 0.27 });
-export const MIDDLE = STEPS.ends.length * STEPS.rise + RING.in - 0.04;
-/** The stones that lead away: how far before the ring's middle, and round. */
-export const WAY = Object.freeze({ far: 6.75, r: 0.62, h: 0.13 });
-export const wayAt = (i: number) => { const a = (i - 2) * 0.36; return { x: Math.sin(a) * WAY.far, z: Math.cos(a) * WAY.far }; };
 /** A piece's joining, ms from its own start; `each` between one's and the next's. */
 export const JOIN = Object.freeze({ rise: 1700, gold: 1400, full: 3000, each: 1100, over: 4800 });
 
+/** How long the film stays on the mountain: a piece takes five seconds to come home, and has begun before; then its dust, and its thunder. */
+const CROWN_MS = 6600;
 const HOME_M = 32, NEAR_M = 1.2, SEAL_M = 5.2, LEAVE_MS = 420;
 
 export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<GameState>, mend: Mend, loud = true) {
@@ -61,11 +51,13 @@ export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<
   const spot = (x: number, y: number, z: number) => { const c = Math.cos(HOME_RING.yaw), s = Math.sin(HOME_RING.yaw); return { x: HOME_RING.x + c * x + s * z, y: HOME_RING.y + y, z: HOME_RING.z - s * x + c * z }; };
   const show = (ids: Part[]) => {
     began = { at: now(), ids };
-    const ms = JOIN.over + (ids.length - 1) * JOIN.each, n = PARTS.filter((id) => done(id)).length, mid = spot(0, MIDDLE, 0);
+    const ms = JOIN.over + (ids.length - 1) * JOIN.each, n = PARTS.filter((id) => done(id)).length, mid = spot(0, MIDDLE, 0), far = wayToCrown(Math.max(0, n - 1)).map((v) => v * 60) as [number, number, number];
     film([
       // From inside the village's banners, its flower beds and its fire (world/hubDressing.js).
       { from: spot(-5.8, 1.3, 7.4), to: spot(-2.8, 1.9, 8.6), look: spot(0, 1.8, 0), lookTo: mid, ms: ms * 0.5 },
       { from: spot(2.6, 2, 9.2), to: spot(0.8, 2.9, 10.2), look: mid, lookTo: spot(0, MIDDLE + 0.3, 0), ms: ms * 0.5, title: `ring.${n as 1 | 2 | 3 | 4 | 5 | 6}` },
+      // And over it, where the same piece of the great mountain comes home (world/crownFall.ts).
+      { from: spot(0.8, 2.9, 10.2), to: spot(0.2, 3.7, 11.4), look: spot(0, MIDDLE + 0.3, 0), lookTo: { x: HOME_RING.x + far[0], y: HOME_RING.y + 3.3 + far[1], z: HOME_RING.z + far[2] }, ms: CROWN_MS },
     ]);
     if (loud) getState().playSpatialSound?.('stoneRoll', [mid.x, mid.y, mid.z], 0.6, 80);
   };

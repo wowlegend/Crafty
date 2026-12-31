@@ -45,10 +45,11 @@ describe('isAnyPanelOpen — single source of truth for panel-open', () => {
     // 2026-10-29: showControls added — H opens a controls panel with a scrim and a close button (the HUD lane).
     // 2026-12-23: showFriends added (play with friends: net/ui/CoopPanel.jsx), showPupName (the pup's name: PupNamePanel.jsx)
     // and showSeaMap (the treasure map: SeaMapPanel.tsx), then showHomeScreen (the way to an iPhone's whole screen: HomeScreenPage.tsx).
+    // 2026-12-25: showPicture added (the picture just taken: PicturePage.tsx).
     expect(PANEL_FLAGS).toEqual([
       'showInventory', 'showForge', 'showBuildingTools', 'showSettings',
       'showChestInterface', 'showTradingInterface', 'showWorldManager', 'showCredits', 'showQuestLog', 'showControls',
-      'showPowers', 'showAchievements', 'showFieldGuide', 'showCrates', 'showFriends', 'showPupName', 'showSeaMap', 'showHomeScreen',
+      'showPowers', 'showAchievements', 'showFieldGuide', 'showCrates', 'showFriends', 'showPupName', 'showSeaMap', 'showHomeScreen', 'showPicture',
     ]);
   });
 });

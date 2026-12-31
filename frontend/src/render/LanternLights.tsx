@@ -1,9 +1,7 @@
-// LanternLights — each placed lantern (world/lanternIndex.js, the store's `lanterns`) asks the light pool for a warm
-// light at its cell's centre, so a lantern-ringed outpost is lit ground at night. The pool hands its few lights
-// (render/lightPool.jsx POOL_SIZE: 2 on low) to the requests nearest the camera, so a field of lanterns costs no more
-// than the pool already does; the far ones still glow through the terrain's emissive pane (world/oreGlow.js).
-// The list's identity changes only when a lantern is placed or mined, so this renders on those edits alone. One that another player
-// set or took lights up or goes out a little later, with all the rest of theirs (net/worldSync.ts RELIT_MS).
+// LanternLights.tsx: each placed lantern asks the light pool for a warm light at its cell's middle. The pool (lightPool.tsx)
+// hands its few lights to the nearest that ask, so a field of lanterns costs no more than one, and the far ones still glow by
+// their pane (world/oreGlow.ts). One that another player set or took lights up or goes out a little later, with all the rest of
+// theirs (net/worldSync.ts RELIT_MS).
 import { memo } from 'react';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { shining } from '../world/lanternIndex.ts';

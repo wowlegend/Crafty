@@ -14,8 +14,8 @@ import { breathe, countryAt, type Country } from './countryAir.ts';
 import { SkyLife } from './SkyLife.tsx';
 import type { WeatherKind } from '../game/weather.ts';
 
-// THE WEATHER, once a frame: the plan for the hour (game/weather.js) over the country the player stands in, into
-// render/skyWeather.js, which everything that shows it reads; the storm's darkening of the light (weatherMoodBoost), its
+// THE WEATHER, once a frame: the plan for the hour (game/weather.ts) over the country the player stands in, into
+// render/skyWeather.ts, which everything that shows it reads; the storm's darkening of the light (weatherMoodBoost), its
 // sound and its notice. What falls is drawn by render/SkyLife.tsx.
 
 /** Where a country's air is asked of round the player, metres: a border is walked through and not stepped over. The land's lowest there is where

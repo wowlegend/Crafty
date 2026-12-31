@@ -1,11 +1,6 @@
-// titleView.js: the title's camera. Until a game has begun the world is filmed from a slow arc over the player's own spot
-// (a new world's Hearth, or where they left off) toward the nearest standing shrine; pressing Play brings the camera down
-// to the player's eyes.
-//
-// It never touches the player's camera, it borrows it: `titleViewBegin` gives the player loop its own camera back before
-// it runs and `titleViewEnd` puts the title's over it for the draw, so everything the loop keeps in the camera (where it
-// looks, its speed's field of view) is as if the title were not there. Module state, read each frame (Game-Loop
-// Isolation); player/film.ts calls both.
+// titleView.ts: the title's camera. Until a game has begun the world is filmed from a slow arc over the player's own spot toward the nearest
+// standing shrine; pressing Play brings the camera down to the player's eyes. It borrows the player's camera: `titleViewBegin` gives the
+// player's loop its own back before it runs and `titleViewEnd` puts the title's over it for the draw (player/film.ts calls both).
 import * as THREE from 'three';
 import type { Flat, Point } from '../types/place.ts';
 import { getInput } from '../input/inputState.ts';
@@ -77,7 +72,7 @@ export function titleViewBegin(of: THREE.Camera) {
 export function titleViewEnd(of: THREE.Camera, body: Point | null | undefined, delta: number) {
   const camera = of as THREE.PerspectiveCamera;
   const s = useGameStore.getState();
-  const calm = s.reducedMotion; // the player's switch, or their system's (App.jsx)
+  const calm = s.reducedMotion; // the player's switch, or their system's (App.tsx)
   const films = titleFilms({ atTitle: s.atTitle, active: getInput().active, posed: !!lookbookPose() });
   if (films) weight = 1;
   else if (weight > 0) {

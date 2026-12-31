@@ -2,13 +2,13 @@
 // from its burning cracks, how the floor has split into plates, and how glass flakes. A distance and not a drawing, so an edge
 // stays sharp however close the eye is. Pure.
 import { rnd } from './shards.ts';
+import { smoothstep } from '../../utils/curves.ts';
 
 export interface Picture { data: Uint8Array; w: number; h: number }
 const byte = (v: number) => Math.max(0, Math.min(255, Math.round(v * 255)));
-const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** Smooth noise about 0, to 1 either way. */
 export function noise(x: number, y: number, seed: number) {
-  const i = Math.floor(x), j = Math.floor(y), u = smooth(0, 1, x - i), v = smooth(0, 1, y - j), h = (a: number, b: number) => rnd(a, b, seed) * 2 - 1;
+  const i = Math.floor(x), j = Math.floor(y), u = smoothstep(0, 1, x - i), v = smoothstep(0, 1, y - j), h = (a: number, b: number) => rnd(a, b, seed) * 2 - 1;
   return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - v) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * v;
 }
 
@@ -93,7 +93,7 @@ export function floor(size = 1024): { split: Picture; plates: Picture } {
     ask(great, x, y);
     let hot = 99;
     for (const e of near) hot = Math.min(hot, e.d);
-    const wide = 0.13 + 0.2 * smooth(9, 30, r) + 0.09 * wander;
+    const wide = 0.13 + 0.2 * smoothstep(9, 30, r) + 0.09 * wander;
     hot -= wide;
     const own = ask(small, x, y), here = !lost[own];
     let thin = 99, rim = 99;
@@ -102,7 +102,7 @@ export function floor(size = 1024): { split: Picture; plates: Picture } {
     split[q] = byte((hot + HOT[0]) / (HOT[0] + HOT[1]));
     split[q + 1] = byte((Math.min(hot, thin - 0.035 - 0.03 * wander) + ANY[0]) / (ANY[0] + ANY[1]));
     // It burns most toward the great blades in the north, least where one fights.
-    split[q + 2] = byte(smooth(7, 27, r) * (0.55 + 0.45 * smooth(6, -26, y0)) * (0.75 + 0.5 * wander) + 0.12);
+    split[q + 2] = byte(smoothstep(7, 27, r) * (0.55 + 0.45 * smoothstep(6, -26, y0)) * (0.75 + 0.5 * wander) + 0.12);
     split[q + 3] = byte(((here ? rim - 0.1 : -rim - 0.1) + RIM[0]) / (RIM[0] + RIM[1]));
     plates[j * size + i] = here ? 1 + Math.floor(rnd(own, 9) * 254) : 0;
   }
@@ -119,8 +119,8 @@ export function flakes(size = 256, across = 5): Picture {
       const wp = (p + across) % across, wq = (q + across) % across, dx = x - p - rnd(wp, wq, 61), dy = y - q - rnd(wp, wq, 62), d = Math.hypot(dx, dy) / (0.55 + 0.9 * rnd(wp, wq, 67));
       if (d < d1) { d2 = d1; d1 = d; ox = dx; oy = dy; id = wq * across + wp; } else if (d < d2) d2 = d;
     }
-    const l = Math.hypot(ox, oy) || 1, ring = Math.sin(d1 * (22 + 14 * rnd(id, 63)) + 5 * d1 * d1) * 0.32 * smooth(0.05, 0.25, d1), lean = 0.75 * d1 + ring, q = (j * size + i) * 4;
-    data[q] = byte(0.5 + (ox / l) * lean * 0.5 + (rnd(id, 64) - 0.5) * 0.3); data[q + 1] = byte(0.5 + (oy / l) * lean * 0.5 + (rnd(id, 65) - 0.5) * 0.3); data[q + 2] = byte(smooth(0, 0.16, d2 - d1)); data[q + 3] = byte(rnd(id, 66));
+    const l = Math.hypot(ox, oy) || 1, ring = Math.sin(d1 * (22 + 14 * rnd(id, 63)) + 5 * d1 * d1) * 0.32 * smoothstep(0.05, 0.25, d1), lean = 0.75 * d1 + ring, q = (j * size + i) * 4;
+    data[q] = byte(0.5 + (ox / l) * lean * 0.5 + (rnd(id, 64) - 0.5) * 0.3); data[q + 1] = byte(0.5 + (oy / l) * lean * 0.5 + (rnd(id, 65) - 0.5) * 0.3); data[q + 2] = byte(smoothstep(0, 0.16, d2 - d1)); data[q + 3] = byte(rnd(id, 66));
   }
   return { data, w: size, h: size };
 }

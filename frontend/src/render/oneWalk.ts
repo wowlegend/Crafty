@@ -15,10 +15,25 @@ interface Thing extends Object3D {
 const _at = new Vector4();
 
 const { updateMatrixWorld: plain } = Object3D.prototype;
+/** How a thing was placed when its matrix was last made of that, with some of the matrix itself, and under what: most of a village never moves again, and
+ *  three makes both of its matrices anew in every frame. */
+const stood = Symbol('stood'), under = Symbol('under');
+type Placed = Object3D & { [stood]?: Float64Array; [under]?: Object3D | null };
+function place(it: Placed) {
+  const { position: p, quaternion: q, scale: s, matrix: { elements: e } } = it;
+  let w = it[stood];
+  if (w && it[under] === it.parent && w[0] === p.x && w[1] === p.y && w[2] === p.z && w[3] === q.x && w[4] === q.y && w[5] === q.z && w[6] === q.w && w[7] === s.x && w[8] === s.y && w[9] === s.z
+    && e[12] === p.x && e[13] === p.y && e[14] === p.z && e[0] === w[10] && e[5] === w[11] && e[8] === w[12]) return;
+  w ??= it[stood] = new Float64Array(13);
+  w[0] = p.x; w[1] = p.y; w[2] = p.z; w[3] = q.x; w[4] = q.y; w[5] = q.z; w[6] = q.w; w[7] = s.x; w[8] = s.y; w[9] = s.z;
+  it[under] = it.parent;
+  it.updateMatrix();
+  w[10] = e[0]!; w[11] = e[5]!; w[12] = e[8]!;
+}
 /** Where everything in the world stands, as three's own `updateMatrixWorld` has it, but for what is in something hidden: two thirds of a village are the joints of
  *  bodies that the crowd draws (render/crowd.ts). The hidden thing itself is told, and what is in it once it is seen again. */
 export function settle(it: Object3D, force = false) {
-  if (it.matrixAutoUpdate) it.updateMatrix();
+  if (it.matrixAutoUpdate) place(it);
   if (it.matrixWorldNeedsUpdate || force) {
     if (it.matrixWorldAutoUpdate) { if (it.parent === null) it.matrixWorld.copy(it.matrix); else it.matrixWorld.multiplyMatrices(it.parent.matrixWorld, it.matrix); }
     it.matrixWorldNeedsUpdate = !it.visible;

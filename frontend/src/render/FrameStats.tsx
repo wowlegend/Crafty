@@ -1,19 +1,7 @@
-// FrameStats — the Settings "Show Stats" readout: frames DRAWN per second, and the frame time between them.
-//
-// It replaced drei's <Stats> (stats.js) under the frame cap (render/FrameCap.jsx; review #2). stats.js counts R3F's
-// global before/after effects, which run on EVERY iteration of R3F's loop — and under the cap the loop runs an empty
-// iteration after most drawn frames (@react-three/rapier invalidates from inside the step that advance() runs, which
-// restarts the loop, and the next skipped tick leaves it nothing to draw). So a capped M3 Max read ~120 "FPS" while it
-// drew 60: the one readout a player would use to check the cap said the cap had failed. This counts useFrame calls —
-// one per frame actually drawn, whichever loop drew it.
-//
-// DIAGNOSTICS (plan 2026-10-27-crafty-instruments, part b): three more lines under the frame count — the quality tier,
-// the pixel ratio IN FORCE (the governor and AdaptiveDpr move it at runtime), the frame cap, the GL renderer, and the
-// session's WebGL context losses. It is the one surface the PRODUCTION build offers for these, and Settings > Show
-// Stats reaches it by touch on an iPad. All transient reads at the existing 4 Hz text refresh; the renderer string
-// is read once it is known (render/glDiagnostics.js trackedRenderer). The lines and their labels are built in
-// render/glDiagnostics.js (pure, i18n'd, gated). The frame count is also published as the element's `data-fps`, which
-// is what tests/e2e/frame-cap.spec.js reads: the text is localised, so no test parses it for the number.
+// FrameStats.tsx: the Settings "Show Stats" readout: frames drawn a second and the time between them, and under that the tier, the
+// pixel ratio in force, the cap, the card's name and the graphics lost this session (render/glDiagnostics.ts writes the lines).
+// It counts useFrame calls, one for each frame drawn: R3F's own before and after effects run on the empty turns of its loop too,
+// and read double under the cap. The rate is also the element's `data-fps`, for a test to read without the words.
 import { useEffect, useMemo } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { isTouchUIMode } from '../input/touchDevice.ts';

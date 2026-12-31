@@ -1,11 +1,4 @@
-// Distance zone-tier (Ember Frontier): the outward journey gains stakes. Radial distance from spawn
-// (origin 0,0) -> an integer tier 0..MAX_TIER in concentric rings. Danger + reward ramp with the tier,
-// so walking far is a deliberate risk/reward choice instead of aimless wandering.
-//
-// Pure (no state, no GL) -> unit-testable.
-//
-// Named zoneTier (NOT `tier`) on purpose: the codebase already uses `tier` for QUEST unlock tiers
-// (quests/list.ts) -- a distinct name avoids conflating world-distance zones with quest gating.
+// zoneTier.ts: how far from home a place is, as rings: danger and reward rise with each. (`tier` alone is the quests' word for what they unlock.)
 export const TIER_RING = 256; // blocks of radius per tier (tunable; the explorer quest's 500 ~= tier 1-2)
 export const MAX_TIER = 4;    // tiers 0..4; far-out danger/reward plateaus here
 

@@ -38,6 +38,7 @@ export class OurBlows {
   readonly landed = (by: Fighter, foe: Fighter, hit: Meeting, move: Move | null = by.move, toss = 0) => {
     const { hero, foes } = this, { books, clock } = hero, k = foes.all.get(foe.id as number), g = foes.great(foe);
     if (g && move) {
+      if (!foes.clearTo(foe, by, hit.at)) return; // a wall stands between
       const l = strike(by, foe, move, hit, { poise: () => 1e9, hurt: (blow) => g.hurt?.(blow.damage, blow, move) ?? null }, { to: g.bend });
       g.heldUntil = performance.now() + l.hold;
       hero.shake.land(inView(by.yaw, l.blow.dir), l.answer === 'killed' ? 5 : l.blow.force);

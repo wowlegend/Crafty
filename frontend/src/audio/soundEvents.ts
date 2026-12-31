@@ -1,7 +1,7 @@
 import { EVENTS, on, type EventName } from '../game/eventBus.ts';
 import type { VoiceName } from './voiceNames.ts';
 
-/** Each bus event that has a sound, and the voice (audio/synthVoices.ts VOICES) it plays. The night's moments (the kindle,
+/** Each bus event that has a sound, and the voice it plays. The night's moments (the kindle,
  *  the windups, a wave, the dawn swell) are voiced by the night chunk, night/voices.ts. */
 export const EVENT_VOICES: Readonly<Partial<Record<EventName, VoiceName>>> = {
   [EVENTS.levelUp]: 'levelUp',

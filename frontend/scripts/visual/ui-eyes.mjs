@@ -182,6 +182,19 @@ const SCREENS = {
     await page.evaluate(async () => { (await import('/src/input/pad.ts')).setPadHeld(null); });
     return true;
   },
+  // A key asks for another, then two that have changed places.
+  'controls-keys': async (page) => {
+    await store(page, { ...CLOSED, showControls: true, gameStarted: true });
+    await page.waitForTimeout(600);
+    if (!(await page.getByTestId('key-KeyW').count())) return true; // a finger has none
+    await page.getByTestId('key-KeyW').click();
+    await page.waitForTimeout(600); await shot(page, 'controls-asks');
+    await page.keyboard.press('ArrowUp');
+    await page.getByTestId('key-KeyE').click(); await page.keyboard.press('Space');
+    await page.waitForTimeout(400); await shot(page, 'controls-moved');
+    await page.getByTestId('keys-back').click();
+    return true;
+  },
   crate: async (page) => {
     for (const [name, weapon] of [['crate-prize', 'Everfrost'], ['crate-common', 'Hunting Spear']]) {
       await store(page, { ...CLOSED, showCrates: false });

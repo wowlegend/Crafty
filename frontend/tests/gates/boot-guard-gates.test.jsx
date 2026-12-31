@@ -110,7 +110,7 @@ async function pageLoad() {
   try {
     await act(async () => { startGame({ render: (el) => render(el) }); });
   } catch (e) { threw = String(e && e.message); }
-  await act(async () => { await Promise.resolve(); });
+  await act(async () => { await vi.dynamicImportSettled(); }); // the scene, which the App asks for late: on a busy machine it came after the look
   return {
     S: () => store.getState(), saves, climate, threw,
     unload: () => { act(() => { window.dispatchEvent(new Event('beforeunload')); }); cleanup(); },

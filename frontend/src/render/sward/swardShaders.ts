@@ -183,15 +183,15 @@ const TURNS = array<vec2u, 8>(vec2u(0u, 0u), vec2u(2u, 1u), vec2u(1u, 1u), vec2u
 
 const rowsOf = (rows: number) => Array.from({ length: rows + 1 }, (_, i) => i / rows).map((t) => `vec4f(${[t ** 1.7, t ** 3.2, 1.7 * Math.max(t, 0.001) ** 0.7, 3.2 * Math.max(t, 0.001) ** 2.2].map((v) => v.toFixed(5)).join(', ')})`).join(', ');
 /** One level's blades, each as it grew in its tuft: bent, twisted, folded near the eye. What is known of each point is kept for the light (swardMaterial.ts). */
-export const drawShader = (lod: number) => { const [rows, across, wide] = LODS[lod], florets = lod < 2; return FRAME + BLADES + /* wgsl */ `
+export const drawShader = (lod: number) => { const [rows, across, wide] = LODS[lod], florets = rows > 1, bunch = rows === 1; return FRAME + BLADES + /* wgsl */ `
 @group(0) @binding(1) var<storage, read> near: Now;
 @group(0) @binding(2) var<storage, read> tufts: array<u32>;
 @group(0) @binding(3) var<storage, read> list: array<u32>;
 @group(0) @binding(4) var<storage, read> counts: array<u32>;
 const ROW = array<vec4f, ${rows + 1}>(${rowsOf(rows)});
-struct V { @builtin(position) pos: vec4f, @location(0) n: vec3f, @location(1) col: vec4f, @location(2) at: vec2f, @location(3) @interpolate(flat) id: u32, @location(4) went: vec2f${florets ? ', @location(5) floret: vec3f' : ''} };
+struct V { @builtin(position) pos: vec4f, @location(0) n: vec3f, @location(1) col: vec4f, @location(2) at: vec2f, @location(3) @interpolate(flat) id: u32, @location(4) went: vec2f${florets || bunch ? ', @location(5) floret: vec3f' : ''} };
 fn colour(c: u32) -> vec3f { let q = unpack4x8unorm(c).rgb; return q * q; }
-const NONE = V(vec4f(0., 0., 0., 1.), vec3f(0., 1., 0.), vec4f(0.), vec2f(0.), 0u, vec2f(0.)${florets ? ', vec3f(0.)' : ''});
+const NONE = V(vec4f(0., 0., 0., 1.), vec3f(0., 1., 0.), vec4f(0.), vec2f(0.), 0u, vec2f(0.)${florets || bunch ? ', vec3f(0.)' : ''});
 ${WENT}
 /** How far whoever walks through it pushes a blade aside. */
 fn trodden(p: vec3f, foot: f32, by: array<vec4f, ${BODIES}>) -> vec2f { var push = vec2f(0.); for (var i = 0; i < ${BODIES}; i++) { let b = by[i]; let off = p.xz - b.xz; let far = length(off); let q = clamp(1. - far / 1.5, 0., 1.) * (1. - smoothstep(1.6, 3., abs(b.y - foot))) * b.w; push += off / max(far, .05) * q * q * 2.4; } return push; }
@@ -229,7 +229,7 @@ const JUNE = vec3f(.25, .43, .047);
   var sap = 1. - .45 * ground.w; // what comes through it from behind: a petal passes less than a blade, and none of its yellow
   if (blooms) { c = mix(c, mix(bloom.rgb * bloom.rgb * mix(.72, 1.12, fract(lot * 97.)), vec3f(.92, .9, .95), .24 * smoothstep(.55, 1., t)), ${rows === 1 ? '.85' : 'smoothstep(.3, .44, t)'}); sap *= .25; }
   let pos = F.viewProj * vec4f(P, 1.);
-  return V(pos, normalize(N - S * side * fold * .9), vec4f(sqrt(clamp(c, vec3f(0.), vec3f(1.))), sap), vec2f(high / 1.2, clamp(whole / 1.6, 0., 1.)), entry + 1u, went(pos, before)${florets ? ', vec3f(side, t * 24. * clamp(h, .5, 1.3), select(0., 1., blooms))' : ''});
+  return V(pos, normalize(N - S * side * fold * .9), vec4f(sqrt(clamp(c, vec3f(0.), vec3f(1.))), sap), vec2f(high / 1.2, clamp(whole / 1.6, 0., 1.)), entry + 1u, went(pos, before)${florets ? `, vec3f(side, t * ${[24, 24, 15, 11][lod]}. * clamp(h, .5, 1.3), select(0., 1., blooms))` : bunch ? ', vec3f(side, t, select(0., 1., blooms))' : ''});
 }
 struct Told { @location(0) a: vec4f, @location(1) b: vec4f, @location(2) id: u32, @location(3) went: vec2f };
 fn oct(n: vec3f) -> vec2f { let p = n.xy / (abs(n.x) + abs(n.y) + abs(n.z)); return select(p, (1. - abs(p.yx)) * select(vec2f(-1.), vec2f(1.), p >= vec2f(0.)), n.z < 0.); }
@@ -239,6 +239,12 @@ fn oct(n: vec3f) -> vec2f { let p = n.xy / (abs(n.x) + abs(n.y) + abs(n.z)); ret
     let ring = i.floret.y + select(0., .5, i.floret.x > 0.); let f = abs(fract(ring) * 2. - 1.); let own = fract(sin(floor(ring) * 12.99 + f32(i.id & 63u) + select(0., 3., i.floret.x > 0.)) * 437.5); let gap = abs(i.floret.x) > 1.08 - .8 * f * f;
     ${lod === 0 ? 'if (gap && i.floret.y > 6.) { discard; }' : ''}
     c = vec4f(mix(c.rgb * mix(1.06, .72, f * f) * mix(.86, 1.12, own), vec3f(.36, .52, .24), select(0., .85, gap)), c.a);
+  }` : ''}
+  ${bunch ? `// afar one blade stands for several, and a spike as wide as that would be a shard: it is a bunch of three, each to a height of its own, in the leaves they stand in
+  if (i.floret.z > .5) {
+    let nth = min(floor((i.floret.x + 1.) * 1.5), 2.); let mid = (nth + .5) / 1.5 - 1.; let own = fract(sin(nth * 78.23 + f32(i.id & 1023u) * 3.17) * 437.5); let up = i.floret.y / ((1.02 - abs(mid)) * mix(.72, 1., own));
+    let on = smoothstep(0., .3, .95 * sqrt(max(1. - up, 0.)) * smoothstep(.05, .3, up) - abs(i.floret.x - mid) * 3.);
+    c = vec4f(mix(vec3f(.36, .52, .24) * mix(.7, 1.1, i.floret.y), c.rgb * mix(.8, 1.1, own), on), c.a);
   }` : ''}
   return Told(c, vec4f(oct(normalize(i.n)) * .5 + .5, i.at), i.id, i.went); }
 `; };
