@@ -19,7 +19,7 @@ import { SendNight } from './SendNight.tsx';
 import { called, LordBar, TonightCard } from './lords/hud.tsx';
 import { makeGroupPlacer } from './groupPlacement.ts';
 import { runKindle } from './kindle.ts';
-import { makeFirstFight } from './firstFight.ts';
+import { makeFirstFight, PACK } from './firstFight.ts';
 import { makeGuestCoach } from './guestCoach.ts';
 import { company } from '../net/company.ts';
 import { filmAsked } from '../net/invited.ts';
@@ -43,6 +43,7 @@ import { BloodTally } from './bloodViews.tsx';
 import { CrateDropRender } from './spoilsViews.tsx';
 import { spillCoins, dropCrate } from './spoils.ts';
 import { installBloodSky } from '../render/bloodSky.ts';
+import { loadCharacterModel, MOB_MODEL_URLS } from '../render/characterModels.ts';
 import { fetchCrate } from '../render/CrateModel.tsx';
 import { firstBlow } from '../store/firstBlow.ts';
 import { makeDungeonGuardians } from './dungeonGuardians.ts';
@@ -174,7 +175,8 @@ export function installNight() {
   });
   if (first.stage() !== 'done') {
     if (leadsWorld()) opening.due();
-    void firstBlow().then(fetchCrate); // the brute's comes at the end of the fight
+    // The pack comes over the ridge some seconds after the blow that lights the fire, and the brute's crate at the end of the fight.
+    void firstBlow().then(() => { for (const kind of new Set(PACK)) void loadCharacterModel(MOB_MODEL_URLS[kind]!); fetchCrate(); });
     const offKill = on(EVENTS.mobKill, (_type, at, _source, entity) => { if (at && entity) first.fell(entity, at); });
     let quarter = 0;
     const timer = setInterval(() => {
