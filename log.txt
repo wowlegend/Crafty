@@ -1,0 +1,9 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+  ... anything goes, 45 s: 969 steps, {"at":[259.8,89.4,-114.6],"health":"320/320","alive":true,"level":7,"coins":1422,"day":true,"night":3,"story":{"index":1,"held":true},"missionHere":"mirror","goal":"mission.mirror.go.one","local":[-3.6,2.5,8.2],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":true,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 4601 steps, {"at":[206.2,65.3,-155.4],"health":"280/280","alive":true,"level":7,"coins":1422,"day":true,"night":3,"story":{"index":1,"held":true},"missionHere":"mirror","goal":"mission.mirror.go.one","local":[-44.4,-21.6,61.8],"record":{"turns":{"a":0,"b":0,"c":1,"d":2},"heard":false,"seen":true,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   anything goes (225 s played in 112 s) {"where":"mirror","acts":396,"buttons":125,"panels":"LandMap QuestLog Settings Inventory Controls Powers BuildingTools FieldGuide Achievements Credits Picture","falls":0} {"steps":6809,"jumps":1,"metres":982}
+       20s presses anything at mirror
+ok   save and reload (20 s played in 18 s) {"moved":0} {}
+ok   new world (20 s played in 30 s) {"land":31893555056} {}
+
+robot (keys, dice 2196): 4 of 4 legs, 4 min of play in 2.7 min
