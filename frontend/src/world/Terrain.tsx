@@ -152,7 +152,7 @@ const TargetOutline = () => {
     });
 
     return (
-        <lineSegments ref={meshRef} visible={false}>
+        <lineSegments ref={meshRef} name="aimed-block" visible={false}>
             <edgesGeometry args={[boxGeometry]} />
             <lineBasicMaterial color="#ffffff" opacity={0.5} transparent depthTest={true} />
         </lineSegments>

@@ -10,31 +10,37 @@ import type { Frames } from './frames.ts';
 
 interface Gpu { _nodes: { nodeFrame: { update(): void } }; backend: { device: GPUDevice } }
 
-/** The parts of the picture, by the names their objects go by in the scene, or by the pass that draws them. */
+/** The parts of the picture, by the names their objects go by in the scene, or by the pass that draws them. What stands in a named one counts with
+ *  it. `rest` is whatever no other part has, named here or not: these are the ones known to belong nowhere else, and tests/pictures says so
+ *  when the game draws something new that nobody put in a part. */
 export const PARTS = {
   shadows: null,
   light: ['ambient', 'shafts', 'glow'],
   clouds: ['clouds'],
-  land: /^(land|far-(land|field|horizon).*)$/,
-  grass: /^(grass-|meadow|sward|cover)/,
-  trees: /^(forest|trees|far-trees)/,
-  water: /^(water|depths)/,
-  buildings: /^(village|surface-|landmark-|ship-)/,
-  creatures: /^mob/,
+  land: /^(land$|far-(land|range|plain|crown|dust)|isleback$|mouth-rock|cave-|ore-|tracks$)/,
+  grass: /^(grass-|sward$|cover)/,
+  trees: /^(forest|palms$|trees|tree-|far-trees|felled-)/,
+  water: /^(water|depths|torrent|far-falls|isleback-water|gyre|hot-springs$|ship-wake$)/,
+  buildings: /^(village(?!-(child|cat|hen)$)|hearth-|landmark-|far-builds|mission-|small-|lord-stones|ship$|dock$|chests)/,
+  creatures: /^(mob$|crowd |village-(child|cat|hen)$|birds$|shoals$|pods$|lord-(gear|vision)|fight-hero|friend-body|sworn-body|beast|storm-hound|dragon|worn-dragon|tidewyrm|ghost-whale)/,
+  rest: /^(sky$|in-the-air$|lookout-kite$|aimed-block$|wonders$|flashes$)/,
 } as const satisfies Record<string, null | readonly string[] | RegExp>;
 export type Part = keyof typeof PARTS;
 
 const middle = (list: readonly number[]) => list.toSorted((a, b) => a - b)[list.length >> 1];
 
-/** What takes the parts whose passes go by a name off, where they are drawn (render/nodePostFx.tsx, render/skyDriver.ts). */
-const passes = () => (window.__craftyPasses ??= new Set<string>()) as Set<string>;
-
-/** Takes a part off the picture; gives back what puts it on again. A layer nobody draws, since the game writes `visible` itself. */
-export function without(scene: Object3D, part: Part | 'all'): () => void {
+/** Takes a part off the picture; gives back what puts it on again. A layer nobody draws, since the game writes `visible` itself. It leans on
+ *  nothing outside itself: scripts/perf/play-perf.mjs hands it to a page as it stands. */
+export function without(scene: Object3D, part: Part | 'all', parts: typeof PARTS = PARTS): () => void {
   const undo: (() => void)[] = [];
   const hide = (o: Object3D) => { if (o.isLight) return; const { mask } = o.layers; o.layers.mask = 0; undo.push(() => { o.layers.mask = mask; }); };
-  const how = part === 'all' ? /./ : PARTS[part];
-  if (how === null) {
+  const how = part === 'all' ? null : parts[part], drawn = (o: Object3D) => o.isMesh || ['isPoints', 'isLine', 'isSprite'].some((k) => k in o);
+  if (part === 'all') scene.traverse((o) => { if (drawn(o)) hide(o); });
+  else if (part === 'rest') {
+    const others = Object.entries(parts).flatMap(([k, by]) => (k !== part && by instanceof RegExp ? [by] : []));
+    const look = (o: Object3D) => { if (others.some((by) => by.test(o.name))) return; if (drawn(o)) hide(o); for (const c of o.children) look(c); };
+    look(scene);
+  } else if (how === null) {
     scene.traverse((o) => {
       const { shadow } = o as Object3D & { shadow?: object };
       const was = shadow && Object.getOwnPropertyDescriptor(shadow, 'needsUpdate'); // a cascade has one and is no light of three's
@@ -42,8 +48,12 @@ export function without(scene: Object3D, part: Part | 'all'): () => void {
       Object.defineProperty(shadow, 'needsUpdate', { configurable: true, get: () => false, set: () => {} });
       undo.push(() => { Object.defineProperty(shadow, 'needsUpdate', was); });
     });
-  } else if (how instanceof RegExp) scene.traverse((o) => { if (part === 'all' ? o.isMesh || 'isPoints' in o || 'isSprite' in o : how.test(o.name)) o.traverse(hide); });
-  else for (const pass of how) { passes().add(pass); undo.push(() => { passes().delete(pass); }); }
+  } else if (how instanceof RegExp) scene.traverse((o) => { if (how.test(o.name)) o.traverse(hide); });
+  else {
+    // The passes that go by a name are left out where they are drawn (render/nodePostFx.tsx, render/skyDriver.ts).
+    const off = (window.__craftyPasses ??= new Set<string>()) as Set<string>;
+    for (const pass of how) { off.add(pass); undo.push(() => { off.delete(pass); }); }
+  }
   return () => { for (const f of undo.toReversed()) f(); }; // one named part may stand inside another, and was hidden twice
 }
 
