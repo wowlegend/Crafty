@@ -12,6 +12,8 @@ import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer
 const SHARE = 0.4, ERROR = 0.003;
 /** Triangles. */
 const SMALL_PIECE = 100;
+/** So many small pieces are fur. */
+const COAT = 700;
 const PACKED = 'EXT_meshopt_compression';
 /** What of a corner no phone shows is not sent: its place to half a millimetre, its turn as two numbers and not three, its colour to a hundredth of itself, where it lies in the
  *  pictures to an eighth of their points. Each as [bytes, filter]. */
@@ -61,8 +63,9 @@ for (const file of process.argv.slice(2)) {
   const was = Uint32Array.from(read(near.indices)), rest = Uint32Array.from(read(far.indices));
   const { body, small } = piecesOf(was, place, count);
   const light = (index, share, error) => MeshoptSimplifier.simplifyWithAttributes(index, place, 3, look, 5, [0.4, 0.4, 0.4, 0.2, 0.2], null, Math.max(2, Math.round(index.length / 3 * share)) * 3, error, [])[0];
-  const strands = small.map((piece) => { const less = light(piece, 0.5, ERROR / 2); return less.length ? less : piece; });
-  const fewer = Uint32Array.from([light(body, SHARE, ERROR), ...strands].flatMap((part) => [...part])), to = new Map(), kept = [];
+  // Under a whole coat nobody sees the skin, and no lock of it stands alone against the sky as one on a head does.
+  const coat = small.length > COAT, strands = small.map((piece) => { const less = light(piece, coat ? 0.3 : 0.5, coat ? ERROR * 3 : ERROR / 2); return less.length ? less : piece; });
+  const fewer = Uint32Array.from([light(body, coat ? SHARE / 2 : SHARE, coat ? ERROR * 2 : ERROR), ...strands].flatMap((part) => [...part])), to = new Map(), kept = [];
   const seen = (i) => { if (!to.has(i)) { to.set(i, kept.length); kept.push(i); } return to.get(i); };
   const next = { near: Uint16Array.from(fewer, seen), far: Uint16Array.from(rest, seen) };
   if (kept.length > 65535) throw new Error('too many corners');
