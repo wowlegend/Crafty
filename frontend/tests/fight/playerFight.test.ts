@@ -641,7 +641,7 @@ describe('with the game\'s own books', () => {
   });
   it('seen from behind, a mission is told which way the hero has turned', () => {
     const tried: number[][] = [];
-    GameMethods.mission = { swing: (_at: Vec3, dir: Vec3, _heavy: boolean, _to: unknown, turned: Vec3) => { tried.push([dir.z, turned.x].map(Math.round)); return true; } } as never;
+    GameMethods.mission = { pale: { struck: () => null }, swing: (_at: Vec3, dir: Vec3, _heavy: boolean, _to: unknown, turned: Vec3) => { tried.push([dir.z, turned.x].map(Math.round)); return true; } } as never;
     blow('sword', 'light', Math.PI / 2);
     expect(tried).toEqual([[1, 1]]);
   });
