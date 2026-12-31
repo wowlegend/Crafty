@@ -22,7 +22,7 @@ import { writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { api, ciRuns, ciVerdict, cut, cutOff, failedJobs, git, jobs, notes, ownRed, replaced, sh, sleep, tryGit } from '../ci/_gh.mjs';
-import { HOME, isSwitch, ledger, liveCommit, next, setLive, SITE, standing, turn } from '../ci/live.mjs';
+import { given, HOME, isSwitch, ledger, liveCommit, next, setLive, SITE, standing, steppedBack, turn, unlisted } from '../ci/live.mjs';
 import { mergeRegistry, REGISTRY } from '../ci/registry-merge.mjs';
 import { putRight, setNames, today } from './names.mjs';
 
@@ -90,11 +90,13 @@ export async function liveLine(sha = 'origin/main') {
   const live = today(await liveCommit());
   if (!live) return `live        ${SITE} does not say which commit it is, or cannot be reached from here`;
   git('fetch', '--quiet', 'origin', 'main');
+  given(); // a game that was stepped back to is no commit of main
   const since = tryGit('log', '--first-parent', '--format=%s', `${live}..origin/main`);
   if (since === null) return `live        ${live.slice(0, 10)}, which this clone does not have: git fetch --unshallow`;
   const behind = since.split('\n').filter((s) => s && !isSwitch(s)).length;
   const has = tryGit('merge-base', '--is-ancestor', sha, live) !== null;
-  const said = `live        ${live.slice(0, 10)}: `;
+  const back = steppedBack(live);
+  const said = `live        ${live.slice(0, 10)}: ${back ? `${back}, since main's could not be played. ` : ''}`;
   if (has || !behind) return said + (sha === 'origin/main' ? 'all of main' : 'this landing is LIVE');
   const clock = (ms) => `${new Date(ms).toISOString().slice(11, 16)} UTC`;
   const not = `${said}${sha === 'origin/main' ? 'main' : 'this landing'} is NOT live yet, main is ${behind} ahead. `;
@@ -109,6 +111,14 @@ export async function liveLine(sha = 'origin/main') {
   const no = books.refused ? `Vercel REFUSED ${books.asked.slice(0, 10)} at ${clock(books.refused)}: ${books.why}. ` : '';
   const when = at > Date.now() ? `the next version goes out from ${clock(at)}` : 'the next goes out with the next car that lands, or once no car is on the line';
   return `${not}${no}${when[0].toUpperCase()}${when.slice(1)}${books.good ? '' : ', six hours after the last, because the full suite says the game cannot be played'}`;
+}
+
+/** Whether the version players have was built without its first programs. Cloudflare's builder writes them anew, where nobody reads the log. */
+async function lacks() {
+  try {
+    const none = unlisted(Buffer.from(await (await fetch(`${SITE}first-programs.bin`, { cache: 'no-store', signal: AbortSignal.timeout(10_000) })).arrayBuffer()));
+    return none.length ? [`            built WITHOUT its first programs at ${none.join(', ')}: a first visit there waits seconds longer (scripts/assets/first-programs.mjs)`] : [];
+  } catch { return []; }
 }
 
 /** What the train's last run died of, or nothing: while it crashes no PR boards and nothing goes live. */
@@ -166,6 +176,14 @@ function tail() {
   return { ref: cars.sort((a, b) => n(b[1]) - n(a[1]))[0]?.[0] || 'origin/main', cars: cars.map(([sha]) => sha) };
 }
 
+/** What a session committed on the merge that took a car in behind `own`: { at, since }, that merge with its switch, and a line for each commit after it. */
+function onCar(own, car) {
+  const line = git('log', '--first-parent', '--reverse', '--format=%H%x09%P%x09%h %s', `${own}..HEAD`).split('\n').map((l) => l.split('\t'));
+  let i = line.findIndex(([, parents]) => parents.endsWith(` ${car}`));
+  while (i >= 0 && line[i + 1] && isSwitch(line[i + 1][2].slice(line[i + 1][2].indexOf(' ') + 1))) i++;
+  return { at: line[i]?.[0] ?? own, since: line.slice(i + 1).map(([, , said]) => said) };
+}
+
 /** The landing of a PR that edits a workflow, checked behind the cars on the line and not after them. Same exit codes as
  *  `go --wait`. */
 async function byHand(pr, until) {
@@ -174,16 +192,23 @@ async function byHand(pr, until) {
   const push = (...how) => git('push', '--quiet', ...how, 'origin', 'HEAD');
   setLive(false); // a branch that took a live version in would deploy again
   let sha = git('rev-parse', 'HEAD');
-  // The car this branch took and that has not landed, and the branch before it. Kept in git: a call can end in between.
-  let behind = tryGit('rev-parse', '-q', '--verify', 'refs/land/behind');
-  if (behind && !holds(behind)) behind = null;
-  let own = behind ? git('rev-parse', 'refs/land/own') : sha;
+  // The car this branch took and that has not landed, and the branch before it. Kept in git: a call can end in between. Under refs/worktree/,
+  // which each worktree has for itself: beside it another session may land by hand too.
+  const noted = (name) => tryGit('rev-parse', '-q', '--verify', `refs/worktree/land/${name}`) ?? tryGit('rev-parse', '-q', '--verify', `refs/land/${name}`); // where they were till 25 Dec 2026
+  let behind = noted('behind'), own = noted('own');
+  if (!behind || !holds(behind) || !holds(own)) { behind = null; own = sha; }
   let again = null;
   for (; Date.now() < until; await sleep(15_000)) {
     const { ref, cars } = tail();
     if (behind && holds(behind, 'origin/main')) { behind = null; own = sha; }
     if (behind && !cars.includes(behind)) {
-      // It was red: back to this branch without it. Nothing but the merge is lost, and only this branch had it.
+      // It was red: back to this branch without it. Only the merge may be lost by that, and a session can have mended its own fault on top between two calls.
+      const { at, since } = onCar(own, behind);
+      if (since.length) {
+        unlabel(pr.number, BY_HAND);
+        console.log(`the car ahead was red and is gone, and this stands on it:\n${since.join('\n')}\nTake it along without the car, then go --wait again:\n  git rebase --onto ${own.slice(0, 10)} ${at.slice(0, 10)} && git push --force-with-lease`);
+        return 1;
+      }
       git('reset', '--quiet', '--keep', own);
       push(`--force-with-lease=${pr.head.ref}:${sha}`);
       sha = own;
@@ -196,20 +221,24 @@ async function byHand(pr, until) {
         if (ref === 'origin/main') own = sha;
         else {
           behind = ref;
-          git('update-ref', 'refs/land/behind', behind);
-          git('update-ref', 'refs/land/own', own);
+          git('update-ref', 'refs/worktree/land/behind', behind);
+          git('update-ref', 'refs/worktree/land/own', own);
         }
         push();
       } else if (ref === 'origin/main') throw new Error('main conflicts with this branch: merge origin/main, resolve, commit, push, go again');
       continue; // a conflict with a car waits until that one landed or is gone
     }
     const v = ciVerdict(sha);
-    if (v === 'failure' && again !== sha && !ownRed(sha)) {
-      console.log(`a machine let it down, by its time limit or an install (${failedJobs(sha)}): running that once more`);
-      api(`repos/${REPO}/actions/runs/${ciRuns(sha)[0].id}/rerun-failed-jobs`, '-X', 'POST');
-      again = sha;
-      await sleep(20_000);
-      continue;
+    if (v === 'failure' && !ownRed(sha, true)) {
+      const run = ciRuns(sha)[0];
+      if (run.run_attempt === 1) { // once, whichever call of this asked for it; GitHub can list the first try a moment longer
+        if (again !== sha) {
+          console.log(`a machine may have let it down (${failedJobs(sha)}): running that once more`);
+          api(`repos/${REPO}/actions/runs/${run.id}/rerun-failed-jobs`, '-X', 'POST');
+          again = sha;
+        }
+        continue;
+      }
     }
     if (v === 'failure' && behind) continue; // the car ahead may be the cause: it says so itself in a moment
     if (v === 'failure') return unlabel(pr.number, BY_HAND), console.log(`red: ${failedJobs(sha)}`), 1;
@@ -261,7 +290,7 @@ async function go(wait, first, now) {
 if (import.meta.main) {
   const [cmd = 'status', ...rest] = process.argv.slice(2);
   try {
-    if (cmd === 'status') console.log([...landingLines(), await liveLine()].join('\n'));
+    if (cmd === 'status') console.log([...landingLines(), await liveLine(), ...await lacks()].join('\n'));
     else if (cmd === 'go') process.exitCode = await go(rest.includes('--wait'), rest.includes('--first'), rest.includes('--now'));
     else throw new Error(`unknown command ${cmd}`);
   } catch (e) {
