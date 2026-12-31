@@ -49,6 +49,8 @@ export interface Picture extends Point, Mirrored {
    *  others, is its sparks alone. */
   calm?: 'whole' | 'faint' | 'dark';
 }
+/** The light of a Heart that wakes, ms and metres. A friend's page knows it by them: no other lasts as long (mirror.ts). */
+export const WAKING = { ms: 700, m: 5.5 } as const;
 /** What throws no light: dust, and what drifts or falls. And what is a flash even of the player's own. */
 const DULL: ReadonlySet<Picture['kind']> = new Set(['motes', 'steam', 'grow']);
 const FLASHES: ReadonlySet<Picture['kind']> = new Set(['flash', 'burst', 'bolt', 'arrive', 'shards']);

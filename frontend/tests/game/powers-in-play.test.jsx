@@ -41,6 +41,7 @@ const { breakIt, lightUp } = await import('../../src/powers/deeds.ts');
 const { burning, charged, hanging, iced } = await import('../../src/powers/states.ts');
 const { gain, wearRune } = await import('../../src/powers/book.ts');
 const { HOLD_MS, hand, held } = await import('../../src/powers/spells.ts');
+const { AWAKENS, GREATS } = await import('../../src/motion/casts.ts');
 const { holes, orbs } = await import('../../src/powers/fields.ts');
 const { plant, seeds } = await import('../../src/powers/runes/wild.ts');
 const { flights, patches } = await import('../../src/powers/stage.ts');
@@ -122,6 +123,30 @@ describe('a great spell held', () => {
       run(500);
       expect([held.el, S().mana, at.z], el).toEqual([null, mana, 0]);
     }
+  });
+
+  it('the body is told: the stance it gathers in for as long as it is held, and the throw as it is let go, but none where it is called off', () => {
+    const throws = [], gathers = () => GameMethods.powers.gathers();
+    GameMethods.castPose = (move) => throws.push(move);
+    try {
+      for (const [n, el] of [[FROST, 'frost'], [STORM, 'storm'], [VOID, 'void']]) {
+        throws.length = 0;
+        press(n); run(500);
+        expect([gathers(), throws], el).toEqual([el, [el]]);
+        release(n);
+        expect([gathers(), throws.at(-1)], el).toEqual([null, GREATS[el]]);
+        run(600); act(() => useGameStore.setState({ mana: 100 }));
+      }
+      throws.length = 0;
+      press(FIRE); run(500); release(FIRE); // a stream goes out: there is nothing to throw
+      expect([gathers(), throws]).toEqual([null, ['fire']]);
+      press(STORM); run(500); act(() => setActive(false)); run(50);
+      expect([gathers(), throws]).toEqual([null, ['fire', 'storm']]);
+      act(() => { setActive(true); useGameStore.setState((s) => ({ ember: 100, runeBook: { ...s.runeBook, heart: 'blade', owned: { ...s.runeBook.owned } } })); });
+      run(50);
+      act(() => GameMethods.powers.awaken());
+      expect(throws.at(-1)).toBe(AWAKENS);
+    } finally { delete GameMethods.castPose; }
   });
 
   it('the key let go in another window: coming back, nothing is held', () => {

@@ -41,6 +41,8 @@ const POSES = {
   // Among the corals of a warm shore, over them, and before a forest of kelp.
   reef: { position: [-352, 26.6, -199], lookAt: [-348, 26, -188] }, 'reef-above': { position: [-345, 33, -165], lookAt: [-340, 24, -200] }, kelp: { position: [936, 13.3, -660], lookAt: [948, 16, -690] },
   // Where water comes down a cliff in the woods (world/torrents.ts).
+  // Where dolphins leap, from the beach, and the land under a storm.
+  pods: { position: [-296, 30.4, 40], lookAt: [-276, 28, 100] }, 'storm-field': { weather: 'storm', position: [0, 53.2, -22], lookAt: [0, 51.6, -60] }, 'storm-jungle': { weather: 'storm', position: [60, 55.4, 0], lookAt: [80, 56, 10] },
   torrent: { position: [122, 39, 1205], lookAt: [133, 62, 1306] },
   // By the great ruins: a stone tree in flower, temples that a tree broke open, a bridge and a tower.
   cherry: { by: 'eldertree', position: [-882, 71, 1635], lookAt: [-808, 94, 1640] }, temple: { by: 'temple', position: [232.5, 95, 1418], lookAt: [232, 113, 1480] },
@@ -218,7 +220,7 @@ try {
   for (const screen of list('--screens', 'laptop,phone')) for (const tier of list('--tiers', 'high,med')) {
     const [width, height, dpr] = SCREENS[screen], p = await openPlay(browser, server.url, { viewport: { width, height }, dpr, tier, before: leavePasses, search: arg('--search', '&grass=thick') });
     for (const place of list('--places', 'field,night')) try {
-      if (POSES[place]) { await p.page.evaluate((at) => { window.__craftyLookbook.setCycle(at.hour ?? 0.2); window.__craftyLookbook.pose(at); }, POSES[place].lair ? await intoLair(p, POSES[place]) : POSES[place].by ? await toRuin(p, POSES[place]) : POSES[place].towers ? await withTowers(p, POSES[place]) : POSES[place].cave ? await intoCave(p, POSES[place]) : POSES[place].site ? await p.page.evaluate(within, POSES[place]) : POSES[place]); await delay(4000); await settle(p, 30000); if (!POSES[place].lair && !POSES[place].by && !POSES[place].cave) await here(p, POSES[place].site); } else { await p.page.evaluate(() => window.__craftyLookbook.clear()); try { await SCENES[place].enter(p); } catch { await delay(3000); await SCENES[place].enter(p); } } // a slow machine may miss the first press
+      if (POSES[place]) { await p.page.evaluate((at) => { window.__craftyLookbook.weather(at.weather ?? null); window.__craftyLookbook.setCycle(at.hour ?? 0.2); window.__craftyLookbook.pose(at); }, POSES[place].lair ? await intoLair(p, POSES[place]) : POSES[place].by ? await toRuin(p, POSES[place]) : POSES[place].towers ? await withTowers(p, POSES[place]) : POSES[place].cave ? await intoCave(p, POSES[place]) : POSES[place].site ? await p.page.evaluate(within, POSES[place]) : POSES[place]); await delay(4000); await settle(p, 30000); if (!POSES[place].lair && !POSES[place].by && !POSES[place].cave) await here(p, POSES[place].site); } else { await p.page.evaluate(() => window.__craftyLookbook.clear()); try { await SCENES[place].enter(p); } catch { await delay(3000); await SCENES[place].enter(p); } } // a slow machine may miss the first press
       if (shots) {
         for (const [name, how] of [['as it is', {}], ...cases]) {
           for (let i = 0; i < Number(arg('--frames', '1')); i++) {

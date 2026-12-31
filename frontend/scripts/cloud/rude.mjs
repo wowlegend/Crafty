@@ -21,7 +21,7 @@ const X = 120 + Math.floor(Math.random() * 400); // where no run before this one
 ann.stand(X, 40);
 const turn = async (who, n) => { for (let k = 0; k < n; k++) { for (const p of who) p.tick(); await sleep(50); } };
 await turn([ann], 10);
-const cell = `${X + 2}_${Math.floor(ann.land.top(X + 2, 41)) + 1}_41`;
+const cell = `${X + 2}_${Math.round(ann.land.top(X + 2.5, 41.5))}_41`;
 ann.set(cell, 3);
 await turn([ann], 10);
 const bob = await (await player(AT, 3)).enter();

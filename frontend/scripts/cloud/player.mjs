@@ -16,12 +16,12 @@ export const socket = (AT) => new Promise((done, no) => {
   ws.addEventListener('open', () => done(ws));
   ws.addEventListener('error', () => no(new Error(`no socket at ${AT}`)));
 });
-/** Player `n`, whose socket is open; `enter` lets them stand in the world. */
-export async function player(AT, n) {
+/** Player `n`, or whoever `who` is, whose socket is open; `enter` lets them stand in the world. */
+export async function player(AT, n, who = `player-${String(n).padStart(16, '0')}`) {
   const g = newGuest(), ws = await socket(AT);
   const end = () => ({ readyState: 'open', bufferedAmount: 0, binaryType: 'arraybuffer', onmessage: null, onclose: null, onopen: null, send: (data) => { if (ws.readyState === 1) ws.send(data); } });
   const safe = end(), fast = end();
   ws.addEventListener('message', ({ data }) => (typeof data === 'string' ? safe : fast).onmessage?.({ data }));
   ws.addEventListener('close', () => { safe.readyState = fast.readyState = 'closed'; safe.onclose?.({}); });
-  return { ws, enter: () => g.enter(g.makeLink({ safe, fast, wired: () => true }), { name: [n, n], colour: n }, `player-${String(n).padStart(16, '0')}`) };
+  return { ws, enter: () => g.enter(g.makeLink({ safe, fast, wired: () => true }), { name: [n, n], colour: n }, who) };
 }

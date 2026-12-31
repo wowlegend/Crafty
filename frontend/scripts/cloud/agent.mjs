@@ -56,7 +56,7 @@ expect('it walks where it says', Math.hypot(more.you.x - X, more.you.z - Z) < 3,
 let at, built;
 for (let k = 0; k < 4 && built?.result?.done !== 3; k++) { // others may have built there before: a little farther, then
   const { you, ground } = k ? await play('go', { x: X, z: Z + k * 9 * Math.sign(Z) }) : more;
-  at = { x: Math.floor(you.x) + 3, y: Math.floor(ground.here) + 1, z: Math.floor(you.z) };
+  at = { x: Math.floor(you.x) + 3, y: Math.round(ground.here), z: Math.floor(you.z) };
   built = await play('build', { cells: [0, 1, 2].map((n) => ({ ...at, y: at.y + n, block: 'stone' })) });
 }
 expect('it builds', built.result?.done === 3 && built.built.filter((b) => b.of === 'mine').flatMap((b) => b.cells).length >= 3, built.result);

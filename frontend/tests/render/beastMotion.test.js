@@ -43,15 +43,21 @@ describe.each([['ice', 'form-bull', 6], ['arcane', 'form-golem', 5]])('%s: %s', 
   });
 
   it('strikes on the run without breaking its stride', () => {
-    const me = beast(), foot = () => me.where('foot_L').z;
+    const me = beast();
     me.deed.speed = run;
     me.go(1);
+    /** How far ahead and back a foot goes over so long. */
+    const reach = (n) => { let low = Infinity, high = -Infinity; me.go(0.35, () => { const { z } = me.where(n); low = Math.min(low, z); high = Math.max(high, z); }); return high - low; };
+    const free = reach('hand_L');
     me.deed.strikeAt = me.now;
-    let low = Infinity, high = -Infinity;
-    me.go(0.35, () => { low = Math.min(low, foot()); high = Math.max(high, foot()); });
+    const fore = reach('hand_L');
+    if (el === 'ice') expect(fore, 'it goes on four').toBeGreaterThan(free * 0.8);
+    me.go(0.6);
+    me.deed.strikeAt = me.now;
+    const hind = reach('foot_L');
     expect(me.body.clip, 'the legs are its gait\'s').toBeNull();
     expect(me.body.worn, 'the head and arms are the blow\'s').not.toBeNull();
-    expect(high - low).toBeGreaterThan(0.35);
+    expect(hind).toBeGreaterThan(0.35);
     me.go(0.6);
     expect(me.body.worn).toBeNull();
   });
