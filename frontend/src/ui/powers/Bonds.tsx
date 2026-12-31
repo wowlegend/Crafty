@@ -2,6 +2,7 @@
 // powers page says of them, of the runes with a price, and of the other way to fight that is kept.
 import type { CSSProperties } from 'react';
 import { useT, type Line } from '../../i18n/i18n.ts';
+import { idleUnder } from '../../powers/book.ts';
 import { BONDS, familiesOf, wants, type Bond } from '../../powers/bonds.ts';
 import type { Curse } from '../../powers/curses.ts';
 import { CURSE_TONE } from '../../powers/tones.ts';
@@ -63,7 +64,7 @@ function BondRow({ b, view, looked }: { b: Bond; view: BondsView; looked: boolea
     <div className="rune-row bond-row" data-awake={awake || undefined} data-looked={looked || undefined} data-testid={`bond-row-${b}`} style={tone(FAMILY_TONE[familiesOf(b)[0]])} ref={(el) => { if (looked) el?.scrollIntoView?.({ block: 'nearest' }); }}>
       <Marks b={b} size={24} />
       <span className="rune-words"><b>{t(`bond.${b}`)}{awake && <Icon name="check" size={17} />}</b><span>{t(`bond.${b}.what`)}</span>
-        <small>{awake ? t('bonds.awake') : need.map(([f, n]) => t('bonds.need', { n, family: t(`family.${f}`) })).join(' \u00B7 ')}</small></span>
+        <small>{idleUnder(view.curses, b) ? t('stones.idle', { what: t(`bond.${b}`) }) : awake ? t('bonds.awake') : need.map(([f, n]) => t('bonds.need', { n, family: t(`family.${f}`) })).join(' \u00B7 ')}</small></span>
     </div>
   );
 }

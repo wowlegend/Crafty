@@ -251,6 +251,7 @@ const EN = {
     'menu.leftBehind': 'Some worlds had no room here. They are at {to}',
     'full.enter': 'Full screen', 'full.leave': 'Leave full screen',
     'notice.fullLeft': 'Full screen is off. The button for it is in the menu.',
+    'save.deletedInTab': 'This world was deleted in another tab, so this tab no longer saves it. Reload to play another.',
     'save.otherTab': 'This world was saved in another tab, so this tab no longer saves it. Reload to play on from that save.',
     'save.switchRefused': 'This browser blocked the switch to another world, so nothing changed.',
     'picture.failed': 'The picture did not come out. Try once more.',
@@ -287,7 +288,7 @@ const EN = {
     'chest.backpackEmpty': 'Your bag is empty.',
     'chest.vaultEmpty': 'Nothing in here yet.',
     // The fire (game/ember.js): its HUD bar, and the notice for a Heart it cannot wake yet.
-    'hud.ember': 'Ember', 'hud.frost': 'Frost',
+    'hud.ember': 'Ember', 'hud.heartLeft': 'Heart, time left', 'hud.frost': 'Frost',
     'act.kindle': 'Light the Hearth',
     'act.talk': 'Talk to {who}',
     'act.chest': 'Open the chest',

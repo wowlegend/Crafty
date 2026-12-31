@@ -68,6 +68,11 @@ describe('the vitals', () => {
     set({ ember: EMBER_MAX, questSpine: { index: 3 } });
     expect(fire.dataset.full).toBe('true');
     expect(lit(), 'a full fire is cut off at its tip').toMatch(/^inset\(-/);
+    // The Heart it woke is awake for so long, and the fire that is empty by then says how much of that is left.
+    set({ ember: 0, heartLeft: 0.25 });
+    expect([lit().slice(0, 9), fire.dataset.full, fire.getAttribute('aria-valuenow')]).toEqual(['inset(75%', 'false', '25']);
+    set({ heartLeft: null });
+    expect(lit()).toMatch(/^inset\(100%/);
   });
 
   const keys = () => [...screen.getByTestId('powers').querySelectorAll('.power')].map((el) => [el.dataset.testid, el.textContent, el.dataset.lit]);
