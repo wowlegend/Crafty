@@ -57,8 +57,8 @@ export function skinGeometry() {
 
 const _s = new THREE.Vector3(), _t = new THREE.Vector3(), _r = new THREE.Vector3(), _u = new THREE.Vector3();
 const AXES = ['x', 'y', 'z'] as const;
-/** Draw the hide over a posed spine that trails away along (dx, dz). Its fins ripple with `time`. */
-export function wrapSkin(g: THREE.BufferGeometry, spine: readonly THREE.Vector3[], dx: number, dz: number, time = 0) {
+/** Draw the hide over a posed spine that trails away along (dx, dz); one that `winds` lies level by its own way at each joint. Its fins ripple with `time`. */
+export function wrapSkin(g: THREE.BufferGeometry, spine: readonly THREE.Vector3[], dx: number, dz: number, time = 0, winds = false) {
   const p = g.getAttribute('position').array, n = g.getAttribute('normal').array;
   for (let ring = 0; ring < RINGS; ring++) {
     const joint = ring / FINE, i = Math.min(BONES - 2, Math.floor(joint)), k = joint - i, kk = k * k;
@@ -70,7 +70,8 @@ export function wrapSkin(g: THREE.BufferGeometry, spine: readonly THREE.Vector3[
     }
     _t.normalize();
     // Its side is square to the way it trails, so a neck that stands straight up doesn't spin about itself.
-    _r.set(dz, 0, -dx).addScaledVector(_t, -(dz * _t.x - dx * _t.z)).normalize();
+    const sx = winds ? dx * 0.12 + _t.x : dx, sz = winds ? dz * 0.12 + _t.z : dz;
+    _r.set(sz, 0, -sx).addScaledVector(_t, -(sz * _t.x - sx * _t.z)).normalize();
     _u.crossVectors(_t, _r);
     const wide = girth(joint);
     let q = ring * RING * 3;

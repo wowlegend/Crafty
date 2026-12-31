@@ -10,7 +10,7 @@ const HOME = { x: HEARTH_BRAZIER.x + 1.5, z: HEARTH_BRAZIER.z + 4.2 };
 
 export const hold = {
   name: 'hold the night', limit: 2400, does: 'nights are held round one fire: it is fed, the dark goes back, and whoever is struck down comes back',
-  async play(p, { S, eyes, body, far, foes }) {
+  async play(p, { S, eyes, body, far, foes, openPanel }) {
     const { nights = 3, who = 0 } = window.__robotHold ?? {};
     if (byId('title-screen')) {
       await p.tap(byId('title-continue') ? 'title-continue' : 'title-start');
@@ -80,6 +80,7 @@ export const hold = {
     while (fought < nights) {
       if (passed()) { await p.picture(`${S().isDay ? 'dawn' : 'dusk'}-${S().nightCount}`); continue; }
       if (!S().isAlive) { await p.rise(); continue; }
+      if (openPanel().length) { await p.close(); continue; } // the press for a log that somebody else had is the trader's
       const night = !S().isDay, b = body();
       if (mine()) { await bring(); continue; }
       if (night && far(b, HEARTH_BRAZIER) > 26) { await p.walk(HOME, { within: 5, limit: 90, reach: 5, what: 'the fire, at dusk' }); continue; }

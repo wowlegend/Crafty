@@ -269,6 +269,24 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
     await expect.poll(async () => (await friends(host))[0].alive, { timeout: 15000 }).toBe(true);
     await shot(host, '10d-up-again');
 
+    // On the other's shoulders: the friend goes where the one below goes, and comes down where they are thrown.
+    await stand(host, at, 0);
+    await stand(guest, { x: at.x, y: at.y + 0.5, z: at.z - 1.6 }, 0);
+    await expect.poll(async () => Math.abs((await friends(host))[0].z - (at.z - 1.6)), { timeout: 15000 }).toBeLessThan(0.5);
+    await expect.poll(() => host.evaluate(() => window.GameMethods.shoulders.full() || (window.GameMethods.shoulders.use(), false)), { timeout: 15000, intervals: [1000] }).toBe(true);
+    const over = async () => { const [a, b] = [await body(host), await body(guest)]; return [Math.hypot(a.x - b.x, a.z - b.z) < 0.4, b.y - a.y > 0.8]; };
+    await expect.poll(over, { timeout: 15000 }).toEqual([true, true]);
+    if (SHOTS) { await host.waitForTimeout(600); await shot(host, '10e-on-the-shoulders'); await shot(guest, '10f-from-up-there'); }
+    await host.keyboard.down('KeyS');
+    await expect.poll(async () => (await body(host)).z - at.z, { timeout: 20000 }).toBeGreaterThan(1);
+    await host.keyboard.up('KeyS');
+    await expect.poll(over, { timeout: 15000 }).toEqual([true, true]);
+    const from = await body(guest);
+    await host.evaluate(() => window.GameMethods.shoulders.throws());
+    await expect.poll(async () => { const b = await body(guest); return Math.hypot(b.x - from.x, b.z - from.z); }, { timeout: 15000 }).toBeGreaterThan(4);
+    await expect.poll(() => store(host, (s) => s.getState().carries), { timeout: 15000 }).toBe(null);
+    await expect.poll(async () => (await friends(host))[0].grounded, { timeout: 15000 }).toBe(true);
+
     // The dragon is one dragon: it comes for whoever is near, the friend sees it where it is, and their blows count.
     const den = await body(host);
     await hook(host, 'spawnDragonAt', [den.x, den.y + 6, den.z - 14], { phase: 1 });
