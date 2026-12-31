@@ -108,12 +108,14 @@ export function castBuildRay(world: RAPIER.World, rapier: typeof RAPIER, camera:
 
   const hit = castRayNearest(world, ray, BUILD_REACH, rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, playerRigidBody, excludingPlayer(playerRigidBody?.handle), unindexed, LAND_ONLY);
   const far = hit?.timeOfImpact ?? BUILD_REACH, young = saplingOnRay(rayStart, direction, far);
-  if (!young && (!hit || movesAbout(hit.collider))) return null; // no cell stands in a ship's deck or a giant's shell: it moves on
-  const met = hit && oreAhead(rayStart, direction, hit.timeOfImpact), ore = met && !(young && young.toi < met.toi) ? met : null, sapling = ore ? null : young;
+  // Along the wall of a wide hall there is ore on the way and no rock behind it in reach.
+  const met = oreAhead(rayStart, direction, far);
+  if (!young && (hit ? movesAbout(hit.collider) : !met)) return null; // no cell stands in a ship's deck or a giant's shell: it moves on
+  const ore = met && !(young && young.toi < met.toi) ? met : null, sapling = ore ? null : young;
 
   // This rapier build exposes `timeOfImpact`; the legacy `hit.toi` is undefined at runtime and gave NaN coordinates.
   const toi = ore?.toi ?? sapling?.toi ?? far, flat = Math.hypot(direction.x, direction.z) || 1;
-  const normal: Point | null = sapling ? { x: -direction.x / flat, y: 0, z: -direction.z / flat } : hit!.normal ?? null;
+  const normal: Point | null = sapling ? { x: -direction.x / flat, y: 0, z: -direction.z / flat } : hit ? hit.normal ?? null : { x: ore!.ore.nx, y: ore!.ore.ny, z: ore!.ore.nz };
   const hitPoint = rayStart.clone().add(direction.multiplyScalar(toi));
 
   const store = useGameStore.getState();
