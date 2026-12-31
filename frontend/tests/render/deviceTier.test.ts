@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { tierFor, cardMs, openingTier, leftTier, measureDevice, DEVICE_KEY } from '../../src/render/deviceTier.ts';
+import { tierFor, cardMs, easedTo, openingShare, openingTier, leftTier, measureDevice, DEVICE_KEY } from '../../src/render/deviceTier.ts';
 
 const phone = { cssWidth: 956, cssHeight: 440, devicePixelRatio: 3, touch: true };
 const laptop = { cssWidth: 1440, cssHeight: 900, devicePixelRatio: 2, touch: false };
@@ -53,6 +53,17 @@ describe('the tier a device opens on', () => {
     leftTier('med', storage, 2 * DAY);
     expect(openingTier(storage, 3 * DAY, phone).tier).toBe('low');
     expect(openingTier(storage, 6 * DAY, phone).tier).toBe('high');
+  });
+
+  it('begins the next visit with the points the last one came down to, at the lowest tier and for a few days', () => {
+    const storage = box();
+    expect(openingShare('low', storage, 0)).toBe(1);
+    easedTo(0.5, storage, 0);
+    expect(openingShare('low', storage, 2 * DAY)).toBe(0.5);
+    expect(openingShare('med', storage, 2 * DAY)).toBe(1);
+    expect(openingShare('low', storage, 4 * DAY)).toBe(1);
+    easedTo(1, storage, 2 * DAY);
+    expect(openingShare('low', storage, 3 * DAY)).toBe(1);
   });
 
   it('is a guess again when nothing answers or the kept answer is broken', async () => {

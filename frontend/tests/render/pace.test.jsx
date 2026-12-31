@@ -184,6 +184,8 @@ describe('the tier', () => {
     expect(['high', 'med', 'low'].map((tier) => governorDecline(g, tier))).toEqual(['med', 'low', null]);
     const weak = createGovernor();
     expect([0, 3, 6, 9, 12].map((s) => governorEases(weak, 'decline', s * S, 'low')), 'the lowest has no other to step to').toEqual([0.8, 0.65, 0.5, 0.4, null]);
+    const back = createGovernor(0.5, 0);
+    expect([29, 30, 33, 40].map((s) => governorEases(back, 'incline', s * S, 'low')), 'a visit that began at half').toEqual([0.5, 0.65, 0.65, 0.8]);
     const h = createGovernor();
     governorEases(h, 'decline', 0, 'med');
     expect([29, 30].map((s) => governorEases(h, 'incline', s * S, 'med'))).toEqual([0.8, 1]);
