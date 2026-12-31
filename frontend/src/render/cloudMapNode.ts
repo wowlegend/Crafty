@@ -395,11 +395,27 @@ export class CloudMap {
     this.sizeNew.value.set(this.new.target.width, this.new.target.height);
     this.fade.value = this.hurry ? 1 : this.from + (1 - this.from) * (this.column / width);
     this.eyeY.value = state.eye.y;
+    const b = this.blown;
+    b.set(b.x + nearest(cloudLive.x - b.z), b.y + nearest(cloudLive.z - b.w), cloudLive.x, cloudLive.z);
+    this.over.value.set(state.eye.x - 2 * b.x, state.eye.z - 2 * b.y);
     for (const [{ shot: s }, slide] of [[this.old, this.slideOld], [this.new, this.slideNew]] as const) {
       slide.value.set(
         state.eye.x - s.eye.x - nearest(cloudLive.x - s.drift.x), state.eye.y - s.eye.y, state.eye.z - s.eye.z - nearest(cloudLive.z - s.drift.y),
       );
     }
+  }
+
+  /** Where the threads of the high clouds are read: over the eye, less twice the wind's way, which the march's mares' tails go by too. */
+  over = uniform(new THREE.Vector2());
+  private blown = new THREE.Vector4(); // the wind's way so far, never folded back at the field's end, and where it was last read
+
+  /** What of a high thin cloud is there along `dir`, about 1: the picture has its fewest texels a degree right overhead, and a wisp there was a smear. The
+   *  field's own silk, read again far finer, combs it into threads. */
+  threads(dir: Vec3, cover: Float) {
+    const by = vec2(...WIND_DIR), g = this.over.add(dir.xz.mul(float(7200).div(max(dir.y, 0.2)))), q = vec2(dot(g, by), dot(g, vec2(by.y.negate(), by.x)));
+    const coarse = fieldNode(q.mul(vec2(3, 3.7))).w, fine = fieldNode(q.mul(vec2(8, 11.3)).add(3100)).w;
+    const combed = coarse.mul(1.15).add(fine.mul(0.75)).add(0.42), high = smoothstep(0.2, 0.55, dir.y).mul(smoothstep(0.92, 0.6, cover));
+    return mix(float(1), min(combed, float(1).div(max(cover, 0.05))), high);
   }
 
   /** The clouds along a view direction. */
