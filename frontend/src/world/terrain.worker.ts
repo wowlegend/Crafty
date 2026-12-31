@@ -19,7 +19,7 @@ import { seaKeepsWhole } from '../sea/seaColumn.ts';
 import { columnSurface, aboveTreeLine } from './columnSurface.ts';
 import { roofs } from './caveRoof.ts';
 import { cavesNear } from './caves/where.ts';
-import { caveFor, mapFor } from './askedOfLand.ts';
+import { caveFor, mapFor, squareFor } from './askedOfLand.ts';
 import { FUNGUS_GLOW_M, fungusGlows, lampsRooted } from './caves/growth.ts';
 import { carveCaves, pocketVeins, type Hollowed } from './caves/carve.ts';
 import { brightOf, isOpen, lightChunk, type LitChunk } from './caves/chunkLight.ts';
@@ -224,6 +224,7 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
     relight(named.keys());
   }
   else if (type === 'map') mapFor(payload, worldSeed, tell);
+  else if (type === 'square') squareFor(payload, worldSeed, tell);
   else if (type === 'cave_in') caveFor(payload, worldSeed, tell);
   else if (type === 'light_at') {
     const { cx, cz, x, y, z } = payload, known = smoothGround && loadedKeys.has(`${cx}_${cz}`) && y >= 0;

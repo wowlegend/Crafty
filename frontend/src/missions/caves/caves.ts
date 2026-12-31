@@ -19,6 +19,7 @@ import type { Mob } from '../../ecs/entity.ts';
 import type { GameState } from '../../store/gameState.ts';
 import type { Flat, Point } from '../../types/place.ts';
 import type { MissionDeps } from '../types.ts';
+import { BEEN, WON, recordOf } from './record.ts';
 
 /** What the giant is to the rest of the game: a kind of monster only a cave stands up (weight 0), known by its heart's line. */
 const OREHEART: MobType = { bank: 16, color: '#4A4552', health: 640, speed: 1.35, damage: 14, xp: 90, passive: false, bodySize: [1.7, 2.6, 1.1], headSize: [0.8, 0.7, 0.8], weight: 0, displayName: 'Oreheart' };
@@ -46,10 +47,6 @@ const UNSEEN_M = 8;
 const SEEN_M = 130;
 /** Who lurks in the gallery, by the cave's tier. */
 const LURKERS: readonly (readonly string[])[] = [['skitterling', 'skitterling'], ['skitterling', 'skitterling', 'spider'], ['spider', 'spider', 'skeleton'], ['spider', 'spider', 'skeleton', 'skeleton']];
-
-/** A cave's record: somebody has been in, or its guard has fallen. */
-export const BEEN = 1, WON = 2;
-export const recordOf = (raw: unknown): number => (raw === BEEN || raw === WON ? raw : 0);
 
 export const heartOf = (cave: Cave) => { const v = cave.veins.find((w) => w.heart)!; return v as typeof v & { ore: HeartOre }; };
 
