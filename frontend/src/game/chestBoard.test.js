@@ -12,10 +12,10 @@ it('only an unopened one near the player keeps a new one away, a shrine\'s too',
   expect(countNearChests([{ id: 9, position: [10, -200, 0] }], NONE, HERE), 'a chest down a shaft').toBe(1);
 });
 
-it('one far behind goes, but neither a shrine\'s nor one that is open', () => {
-  const board = [chest(1, 200), chest(2, 241), chest(3, 900, { shrine: true }), chest(4, 900)];
-  expect(ids(retireFarChests(board, new Set([4]), HERE))).toEqual([1, 3, 4]);
-  expect(ids(retireFarChests(board, NONE, { ...HERE, x: 300 })), 'the board goes with the player').toEqual([1, 2, 3]);
+it('one far behind goes, but not a shrine\'s; one that is open goes sooner, a shrine\'s too', () => {
+  const board = [chest(1, 200), chest(2, 241), chest(3, 900, { shrine: true }), chest(4, 50), chest(5, 70), chest(6, 70, { shrine: true })];
+  expect(ids(retireFarChests(board, new Set([4, 5, 6]), HERE))).toEqual([1, 3, 4]);
+  expect(ids(retireFarChests(board, NONE, { ...HERE, x: 300 })), 'the board goes with the player').toEqual([1, 2, 3, 5, 6]);
 });
 
 it('more than ten lose the farthest, and a board that loses none is the same one', () => {

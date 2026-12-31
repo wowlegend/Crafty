@@ -52,7 +52,7 @@ import { opening } from './opening.ts';
 import { worldNow, isWorldFrozenNow } from '../game/worldClock.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { cratesQuery, mobsQuery } from '../ecs/world.ts';
-import type { Flat } from '../types/place.ts';
+import type { Flat, Triple } from '../types/place.ts';
 import { seaWholeHere } from '../sea/seaClear.ts';
 import { Vector3 } from 'three';
 import { simStream } from '../game/simRandom.ts';
@@ -94,6 +94,7 @@ export function installNight() {
     play: (voice, at) => useGameStore.getState().playSpatialSound?.(voice, at, 1, 60, false),
   });
   useGameStore.setState({ bloodViews: { Tally: BloodTally, Crate: CrateDropRender } });
+  Object.assign(GameMethods, { dropCrate: (at: Triple, wait?: number) => dropCrate(at, null, wait), nextRelic: (roll: number) => pickRelic(useGameStore.getState(), roll) });
   // The world's mobs arrive in groups from here on: the spawner hands its anchors to this placer.
   useGameStore.setState({
     // One Hearth for everyone: whoever presses, its leader lights it (net/role.ts act).

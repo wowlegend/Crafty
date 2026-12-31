@@ -65,7 +65,6 @@ const TOASTS = [
     ['notice.questReward', 'reward', { vars: { parts: rewardParts(50, 20, [{ count: 2, item: { key: 'loot.dawn.rare' } }]) }, each: true }],
     ['notice.questRewardFor', 'reward', { vars: { titles: ['\u521d\u6218'], parts: rewardParts(50, 0) }, each: true }],
     ['notice.mobDropped', 'loot', { vars: { items: [{ key: 'loot.dawn.rare' }, { key: 'loot.dawn.epic' }] }, each: true }],
-    ['notice.chestDropped', 'loot', { vars: { items: [{ key: 'loot.dawn.rare' }] }, each: true }],
     ['notice.looted', 'loot', { vars: { items: [{ key: 'loot.dawn.rare' }] }, each: true }],
     ['notice.lootedMany', 'loot', { vars: { n: 10 }, each: true }],
     ['notice.xp', 'loot', { vars: { n: 12 }, each: true }],

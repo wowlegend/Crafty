@@ -148,6 +148,7 @@ function stepThing(o: Pickup, delta: number, ctx: StepCtx, reach: number): Step 
   const p = o.position, v = o.velocity, dist = distanceToPlayer(o, ctx.playerPos);
   o.age += delta;
   if (dist > PICKUP_CULL_RANGE && !o.called) return BANKED;
+  if (o.age < 0) return WAITING; // still in what it comes out of
   if (o.landedAt === undefined && o.flying === undefined) {
     v.y -= 15 * delta;
     const { x, y: from, z } = p;
