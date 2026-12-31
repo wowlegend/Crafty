@@ -37,7 +37,7 @@ it('gives players the last good game again when they have a broken one that the 
   const main = served({ 'src/game.txt': 'plays', 'tests/e2e/a.spec.js': 'game.txt plays', '../wrangler.jsonc': '{ "name": "crafty", "vars": { "OPEN_WORLDS": "yes" } }', 'public/home.json': '{ "open": true }' });
   const good = main.second()[0];
   await new Promise((r) => setTimeout(r, 1100)); // git counts in seconds, and a quick machine did all of this within one
-  main.land(10, { '../wrangler.jsonc': '{ "name": "crafty", "vars": { "OPEN_WORLDS": "yes", "AGENTS": "yes", "CROWD": "yes" } }', 'public/home.json': '{ "open": false }' }); // switched since
+  main.land(10, { '../wrangler.jsonc': '{ "name": "crafty", "vars": { "OPEN_WORLDS": "yes", "AGENTS": "yes", "VILLAGES": "yes", "CROWD": "yes" } }', 'public/home.json': '{ "open": false }' }); // switched since
   main.land(11, { 'src/game.txt': 'throws', '../.github/workflows/x.yml': 'on: push' });
   main.has('refs/heads/live'); // it went out as it landed
   expect(main.suite().says).toMatch(/^#11 broke the game.*not reverted/);
@@ -47,7 +47,7 @@ it('gives players the last good game again when they have a broken one that the 
   const back = main.second().at(-1);
   expect(main.git('rev-parse', `${back}:.github/workflows`)).toBe(main.git('rev-parse', 'origin/main:.github/workflows'));
   expect(main.git('show', `${back}:frontend/public/home.json`), 'what was switched stays so').toBe('{ "open": false }');
-  expect(main.git('show', `${back}:wrangler.jsonc`), 'its leader may be older than the worlds it would lead').toBe('{ "name": "crafty", "vars": { "OPEN_WORLDS": "no", "AGENTS": "no", "CROWD": "yes" } }');
+  expect(main.git('show', `${back}:wrangler.jsonc`), 'its leader may be older than the worlds it would lead').toBe('{ "name": "crafty", "vars": { "OPEN_WORLDS": "no", "AGENTS": "no", "VILLAGES": "no", "CROWD": "yes" } }');
   // By a new date it would open the worlds that the broken one saved, and lose what it does not know of them (src/game/newerSave.test.ts).
   expect(dated(main, back)).toBe(dated(main, good));
   expect(Number(main.git('log', '-1', '--format=%ct', back)), 'control: it was made later').toBeGreaterThan(Date.parse(dated(main, good)) / 1000);

@@ -18,7 +18,7 @@ export function SendAgent() {
   return (
     <section className="friends-side" data-testid="send-agent">
       <h3 className="menu-h">{t('agent.title')}</h3>
-      <p>{t(words ? 'agent.give' : 'agent.about')} <a className="hero-link" href="/agents.md" target="_blank" rel="noreferrer">{t('agent.how')}</a> <a className="hero-link" href="/privacy.html" target="_blank" rel="noreferrer">{t('hero.privacy')}</a></p>
+      <p>{t(words ? 'agent.give' : 'agent.about')} <a className="hero-link" href="/agents.md" target="_blank" rel="noreferrer">{t('agent.how')}</a> <a className="hero-link" href="/privacy.html" target="_blank" rel="noreferrer">{t('coop.kept')}</a></p>
       {words ? (
         <>
           <output className="agent-words" data-testid="agent-words">{words}</output>
