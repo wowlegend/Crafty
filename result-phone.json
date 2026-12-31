@@ -1,0 +1,120 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.897,
+   "real": 14.0025,
+   "did": {
+    "steps": 209,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Galewing Knives",
+    "dug": 0
+   },
+   "game": 25.542,
+   "real": 38.00120000000001,
+   "did": {
+    "steps": 774,
+    "swings": 25,
+    "casts": 4,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 133
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 7,
+      "crowd": 7,
+      "run": {
+       "page": 301,
+       "card": 404,
+       "cardMost": 413,
+       "models": 58
+      },
+      "dawn": {
+       "page": 310,
+       "card": 412,
+       "cardMost": 413,
+       "models": 61
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 9,
+      "run": {
+       "page": 340,
+       "card": 460,
+       "cardMost": 462,
+       "models": 77
+      },
+      "dawn": {
+       "page": 336,
+       "card": 472,
+       "cardMost": 476,
+       "models": 80
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 12,
+      "run": {
+       "page": 351,
+       "card": 484,
+       "cardMost": 487,
+       "models": 82
+      },
+      "dawn": {
+       "page": 342,
+       "card": 479,
+       "cardMost": 487,
+       "models": 82
+      }
+     }
+    ],
+    "most": 487,
+    "mobs": 17
+   },
+   "game": 1177.968,
+   "real": 781.5020999999999,
+   "did": {
+    "steps": 35696,
+    "swings": 773,
+    "casts": 205,
+    "dodges": 185,
+    "heavies": 17,
+    "roars": 10,
+    "jumps": 24,
+    "drinks": 5,
+    "films": 3,
+    "metres": 8481
+   },
+   "said": [
+    "724s a blow dug the ground, at a duskhound 1.8 m off, -4.3 m up, with 253 left"
+   ]
+  }
+ ],
+ "turned": []
+}
