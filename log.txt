@@ -1,0 +1,11 @@
+ok   title (9 s played in 19 s) {} {"steps":273,"films":1}
+ok   first fight (33 s played in 20 s) {"weapon":"Hunting Spear","dug":0} {"steps":1013,"swings":25,"casts":9,"dodges":4,"roars":1,"metres":182}
+STOP anything goes (54 s played in 29 s) {} {"steps":1637,"metres":402}
+       60s presses anything at home
+::warning title=The robot stopped at "anything goes" the first time (touch)::an open panel has no close button; before that: Esc, "panel-tab-feats 成就 成就", "panel-tab-quests 任务 任务", swipe, "panel-tab-powers 力量 力量", "choice-weave-heavy 重击元素柱用重击打", "powers-element-void 空5 级", thumb, Esc, "panel-tab-settings 设置 设置", swipe, swipe | {"at":[47.5,52.7,-8.2],"health":"210/210","alive":true,"level":3,"coins":60,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":["showFriends"]}
+  ... anything goes, 45 s: 4241 steps, {"at":[-23.6,51.9,105.4],"health":"230/230","alive":true,"level":4,"coins":74,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (256 s played in 73 s) {"where":"home","acts":392,"buttons":82,"panels":"Settings Credits FieldGuide BuildingTools QuestLog Inventory Powers LandMap Achievements Controls","falls":0} {"steps":7765,"metres":1581}
+       4s presses anything at home
+ok   save and reload (20 s played in 10 s) {"moved":0} {}
+
+robot (touch, dice 1887, land 6350062439): 4 of 4 legs, 5 min of play in 2.0 min, "anything goes" at the second try
