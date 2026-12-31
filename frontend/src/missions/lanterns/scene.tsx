@@ -1,4 +1,4 @@
-// scene.tsx: the Lantern Road as it is drawn: today's islands over the village with their great lanterns, a string of small lights from each to the next,
+// scene.tsx: the Lantern Road as it is drawn: today's islands over the village with their great lanterns, a string of small lanterns from each to the next,
 // the lanterns that carry a player, the ground under them, and what a trial shows. All of it is read from the run (run.ts); nothing here decides anything.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -18,7 +18,7 @@ import { EYE_HEIGHT_M } from '../../combat/swingOrigin.ts';
 import { spare } from '../../utils/turns.ts';
 import { siteYaw, toWorld } from '../sites.ts';
 import { Powers } from '../rift/scene.tsx';
-import { DRESS, grassOf, groundOf, lanternShapes, rockOf, shardsOf, solidOf, treesOf } from './look.ts';
+import { DRESS, grassOf, groundOf, lampStrings, lanternShapes, rockOf, shardsOf, solidOf, type Span, treesOf } from './look.ts';
 import type { RoadRun, Way } from './run.ts';
 import type { Singer } from './trials.ts';
 import { legsOf, ONCE, SONG, type Isle } from './rules.ts';
@@ -118,39 +118,23 @@ const mast = once(() => {
   return g;
 });
 
-const DOTS = 26;
-/** The string of small lights from each great lantern to the next, and from the village's to the first. */
+/** The string of small lanterns from each great one to the next, and from the village's to the first. */
 function Strings({ run, late }: RunProps & { late: boolean }) {
-  const { camera } = useThree();
-  const mesh = useRef<THREE.InstancedMesh>(null), stuff = useMemo(() => new THREE.MeshBasicMaterial({ toneMapped: false, fog: false }), []), beats = useRef(0), born = useRef(worldNow() + (late ? COMES_MS - 400 : -1e4));
-  useEffect(() => () => stuff.dispose(), [stuff]);
-  const links = useMemo(() => {
-    const all = run.isles(), post = run.post(), s = run.site()!, out: { a: THREE.Vector3; b: THREE.Vector3; to: string }[] = [], y = new THREE.Vector3(0, 5.3, LAMP_AT.z);
+  const born = useRef(worldNow() + (late ? COMES_MS - 400 : -1e4));
+  const [strings, to] = useMemo(() => {
+    const all = run.isles(), post = run.post(), s = run.site()!, out: (Span & { to: string })[] = [], y = new THREE.Vector3(0, 5.3, LAMP_AT.z);
     const at = (o: Told) => new THREE.Vector3(o.mid.x, o.mid.h, o.mid.z).add(y);
     for (const o of all) for (const from of all.filter((q) => q.at === o.at - 1)) out.push({ a: at(from), b: at(o), to: o.key });
     if (post && all[0]) { const c = Math.cos(siteYaw(s)), n = Math.sin(siteYaw(s)), dx = post.x - s.x, dz = post.z - s.z; out.push({ a: new THREE.Vector3(dx * c - dz * n, post.y + 3.4 - s.floor, dx * n + dz * c), b: at(all[0]), to: all[0].key }); }
-    return out;
+    return [lampStrings(out), out.map((o) => o.to)] as const;
   }, [run]);
-  useFrame(() => {
-    const m = mesh.current;
-    if (!m || beats.current++ % 6) return;
-    const all = new Map(run.isles().map((o) => [o.key, o])), now = worldNow();
-    m.worldToLocal(camera.getWorldPosition(_eye));
-    const there = Math.max(0, Math.min(1, (now - born.current) / 700));
-    links.forEach(({ a, b, to }, l) => {
-      const lit = all.get(to)?.lit, long = a.distanceTo(b);
-      for (let i = 0; i < DOTS; i++) {
-        const k = (i + 0.5) / DOTS, sag = Math.sin(Math.PI * k) * long * 0.07;
-        _v.lerpVectors(a, b, k); _v.y -= sag - Math.sin(now / 1400 + i * 0.6 + l) * 0.12;
-        const by = _v.distanceTo(_eye) > 2.4 ? there : 0; // one that hung before the eyes was a brown disc as large as a head
-        m.setMatrixAt(l * DOTS + i, _m.makeScale(0.17 * by, 0.22 * by, 0.17 * by).setPosition(_v));
-        m.setColorAt(l * DOTS + i, lit ? _c.setRGB(2.4, 1.5, 0.5).multiplyScalar(0.8 + 0.3 * pulse(now, 900, i * 1.7)) : _c.setRGB(0.42, 0.24, 0.16));
-      }
-    });
-    m.instanceMatrix.needsUpdate = true;
-    if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  useEffect(() => () => strings.clear(), [strings]);
+  useFrame((_, dt) => {
+    strings.there.value = Math.max(0, Math.min(1, (worldNow() - born.current) / 700));
+    const burning = new Set(run.isles().filter((o) => o.lit).map((o) => o.key));
+    to.forEach((key, l) => strings.burn(l, burning.has(key), worldDelta(dt)));
   });
-  return <instancedMesh ref={mesh} args={[undefined, stuff, links.length * DOTS]} frustumCulled={false}><sphereGeometry args={[1, 8, 6]} /></instancedMesh>;
+  return <primitive object={strings.mesh} />;
 }
 
 /** The ground under whoever is on the road: solid only where the run is. */
