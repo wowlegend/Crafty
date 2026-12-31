@@ -72,6 +72,8 @@ it('a deed gives a wonder to the weapon that did it, tells of it once, and one w
   useGameStore.setState({ equipment: { ...useGameStore.getState().equipment, weapon: 'Everfrost' as never }, gameStarted: true });
   const off = watchFinds(), told: WonderNews[] = [], deaf = on(EVENTS.wonderWon, (w) => { told.push(w); });
   emit(EVENTS.dragonSlain, 0);
+  expect(told, 'a dragon that fell to friends far away').toEqual([]);
+  emit(EVENTS.tookPart, 'dragon');
   expect(told).toEqual([{ id: 'dragonbreath', tier: 1, isNew: true, inIt: true, weapon: 'Everfrost', from: 'dragon' }]);
   useGameStore.setState({ missionCard: { id: 'mission.bell.card.done', at: worldNow() } });
   expect(told.at(-1)).toMatchObject({ id: 'bellringer', from: 'sea' });

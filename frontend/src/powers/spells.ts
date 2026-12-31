@@ -587,8 +587,8 @@ const inGround = (f: Flight) => { const g = floorAt(f.x, f.z, f.y); return g !==
 const ringsIt = (f: Flight) => !!f.worth && !f.rang && (f.rang = rings(f));
 /** Whom it can meet: anyone a blade can. What is wide goes over the animals. */
 const wideMeets = (e: Mob) => mayHold(e) || (!!e.crusted && canPlayerDamage(e));
-/** What counts in a friendly battle: the spells everyone has, and nothing a rune throws. */
-const duels = (f: Flight) => f.by === 'player' && !f.rival && f.el !== 'steel' && (f.kind === 'ball' || f.kind === 'spear' || f.kind === 'star' || f.kind === 'rock');
+/** What counts in a friendly battle: the spells everyone has, and nothing a rune throws. What is worth nothing is only the picture of something else (wonders.ts). */
+const duels = (f: Flight) => f.by === 'player' && f.worth > 0 && !f.rival && f.el !== 'steel' && (f.kind === 'ball' || f.kind === 'spear' || f.kind === 'star' || f.kind === 'rock');
 
 /** One frame of what flies. A friend's, worth nothing here, flies and bursts as it does for them; and this player's own does on every friend's page. */
 /** And whether a rival's has met this player, on whose page it is only seen: theirs says what it took. */

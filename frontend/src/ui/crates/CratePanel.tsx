@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { settled } from '../../game/road.ts';
+import { EVENTS, emit } from '../../game/eventBus.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { Button, RarityPips, Slot } from '../primitives/index.ts';
 import { useT } from '../../i18n/i18n.ts';
@@ -188,10 +189,11 @@ export const CratePanel = React.memo(({ onClose }: { onClose: () => void }) => {
   const [quick, setQuick] = useState(false);
 
   // The weapon is theirs from the press on, so whoever leaves while the reel turns is told what it was going to stop at.
-  const untold = useRef<Weapon | null>(null);
+  const untold = useRef<Won | null>(null);
   useEffect(() => () => {
-    const w = untold.current;
-    if (!w) return;
+    if (!untold.current) return;
+    const { weapon: w, wonder } = untold.current;
+    if (wonder) emit(EVENTS.wonderWon, { ...wonder, weapon: w.name, from: 'crate' });
     cheer(w);
     useGameStore.getState().addNotification?.('crate.left', 'reward', { vars: { item: w.name }, each: true });
   }, []);
@@ -202,7 +204,7 @@ export const CratePanel = React.memo(({ onClose }: { onClose: () => void }) => {
     setQuick(s.crates.opened >= SLOW_CRATES);
     const r = s.openCrate();
     if (!r) return;
-    untold.current = r.weapon;
+    untold.current = r;
     setWon(r);
     setLid(true);
     setTurning(true);

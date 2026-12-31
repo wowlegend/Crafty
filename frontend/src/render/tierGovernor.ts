@@ -28,6 +28,11 @@ export function createGovernor(share = 1, now = 0): Governor {
   return { declines: 0, eased, raiseAt: eased && now + RAISE_MS, raiseWait: RAISE_MS };
 }
 
+/** The share the world stands at, where something else than this has set it since: a card whose answer came after the world was mounted opens at fewer points (askDevice.ts). */
+export function governorStands(g: Governor, share: number, now: number) {
+  if (LOWEST[g.eased] !== share) Object.assign(g, createGovernor(share, now), { declines: g.declines });
+}
+
 /** The tier under `cur`, to step to, or null at the floor. */
 export function governorDecline(g: Governor, cur: Tier): Tier | null {
   if (cur === 'low') return null;

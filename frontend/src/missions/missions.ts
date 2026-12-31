@@ -252,14 +252,17 @@ export const findSites = async () => { await seekPupSite(climateNoise()); homeCa
 
 /** How near a statue the first of its secret is heard: the sleeper's breath, metres. */
 const STATUE_M = 45;
+/** How far off the nearest of what stands in the water is, past what is its own to be heard, metres. */
+const inTheSea = () => { const p = me(), sky = GameMethods.mission?.secrets; return Math.min(...[sky?.listener.near(), sky?.grotto.near(), sky?.deeps.near()].map((s) => (s ? Math.hypot(p.x - s.x, p.z - s.z) : Infinity))) - 90; };
 /** The missions' voices and the statues', each heard where it stands. */
 const voicesByPlace = () => makeVoicesNear([
   ...MISSIONS.map(({ id, voices = {} }) => ({ voices, off: () => {
     const run = missionRuns()[id], c = run?.middle();
     return c ? Math.min(...players().map((p) => Math.hypot(p.x - c.x, p.z - c.z))) - (run?.wake ?? WAKE_M) : Infinity;
   } })),
-  { voices: STAR_VOICES, off: () => { const sky = GameMethods.mission?.secrets; return sky?.stars.near().length || sky?.bow.near().length || sky?.gyre.near().length || sky?.carp.near().length ? 0 : Infinity; } },
-  { voices: secretVoices, off: () => { const p = me(); return Math.min(Infinity, ...(GameMethods.mission?.secrets.near() ?? []).map((s) => Math.hypot(p.x - s.x, p.z - s.z))) - STATUE_M; } },
+  // What stands in the water (a bay's ice, a pearl's rock, a ship) speaks with the voices of both.
+  { voices: STAR_VOICES, off: () => { const sky = GameMethods.mission?.secrets; return sky?.stars.near().length || sky?.bow.near().length || sky?.gyre.near().length || sky?.carp.near().length ? 0 : inTheSea(); } },
+  { voices: secretVoices, off: () => { const p = me(); return Math.min(Math.min(Infinity, ...(GameMethods.mission?.secrets.near() ?? []).map((s) => Math.hypot(p.x - s.x, p.z - s.z))) - STATUE_M, inTheSea()); } },
 ]);
 
 /** Install the missions; called once per page by missions/missionLoader.ts. */

@@ -588,12 +588,16 @@ function boom() {
 }
 
 const PIVOT = { x: 0, y: 4.6, z: 1.6 };
+/** How much of its way back the lens has gone: less with a great rock of the sea astern, over whose head it would look at nothing of her. */
+let reach = 1;
+/** Whether the land is more than a small lift over the lens there, `f` of the way from (x, y, z) to `to`. */
+const inRock = (x: number, y: number, z: number, to: THREE.Vector3, f: number) => (surfaceBlockAt(x + (to.x - x) * f, z + (to.z - z) * f).groundY as number) + 2 > y + (to.y - y) * f + 4;
 /** After the Player loop: with the wheel in hand the view stands back over her stern. The player's own camera, which aims and
  *  is looked about with, is given back before the next frame (begin). */
 function film(view: THREE.Camera, dt: number) {
   const camera = view as THREE.PerspectiveCamera;
   back += ((rider.steering ? 1 : 0) - back) * (1 - Math.exp(-(rider.steering ? 3.4 : 6) * dt));
-  if (!rider.steering && back < 0.02) { back = 0; return; }
+  if (!rider.steering && back < 0.02) { back = 0; reach = 1; return; }
   own.position.copy(camera.position);
   own.fov = camera.fov;
   filmed = true;
@@ -605,6 +609,13 @@ function film(view: THREE.Camera, dt: number) {
   // Off her starboard quarter: what the gun is laid on is beside her sails and not behind them. An upright phone has less room.
   gun.shoulder = 4.6 * Math.min(1, camera.aspect / 1.5);
   _d.set(px - _v.x * away - (_v.z / flat) * gun.shoulder, py - _v.y * away + 3.6, pz - _v.z * away + (_v.x / flat) * gun.shoulder);
+  let clear = 1;
+  for (let s = 1; s <= 6 && clear === 1; s++) if (inRock(px, py, pz, _d, s / 6)) {
+    clear = (s - 1) / 6;
+    for (let step = 1 / 12; step > 0.01; step /= 2) if (!inRock(px, py, pz, _d, clear + step)) clear += step;
+  }
+  reach = clear < reach ? clear : reach + (clear - reach) * (1 - Math.exp(-1.6 * dt)); // in at once, and out again at leisure
+  _d.set(px + (_d.x - px) * reach, py + (_d.y - py) * reach, pz + (_d.z - pz) * reach);
   _d.y = Math.max(_d.y, waters.face(_d.x, _d.z) + 1.4, (surfaceBlockAt(_d.x, _d.z).groundY as number) + 2);
   const k = back * back * (3 - 2 * back);
   camera.position.lerpVectors(own.position, _d, k);

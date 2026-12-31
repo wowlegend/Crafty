@@ -77,15 +77,13 @@ export function fireworks() {
 
 /** How long a lantern is seen, seconds; how many there are at most; and over how long they are let go. */
 export const LANTERN_S = 170, LANTERNS = 420, LET_GO_S = 112;
-/** Seconds after the first that night ends, and they with it. */
-const DAWN_S = 214;
 /** The way to the great mountain (world/crown.ts: 343.5 degrees), and across it. */
 const NORTH = [-0.284, -0.959] as const;
 /** Paper lanterns, one for each who is still out there: let go all over the village, they rise and sway, and high up they all turn one way, whatever the wind does: in a
  *  long bright river to the broken mountain, till they are stars about its crown. `into`: seconds since the first. */
 export function lanterns(ground: number) {
   const paper = new THREE.CylinderGeometry(0.42, 0.29, 0.9, 12, 4, true), dome = new THREE.SphereGeometry(0.42, 12, 3, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.3, 1).translate(0, 0.45, 0), flame = new THREE.ConeGeometry(0.075, 0.24, 5, 1, true).translate(0, -0.33, 0);
-  const g = new THREE.InstancedBufferGeometry(), r = makeSeededRandom('lanterns'), dice: number[] = [], index: number[] = [], position: number[] = [], normal: number[] = [], into = uniform(-1), many = uniform(LANTERNS);
+  const g = new THREE.InstancedBufferGeometry(), r = makeSeededRandom('lanterns'), dice: number[] = [], index: number[] = [], position: number[] = [], normal: number[] = [], into = uniform(-1), left = uniform(1);
   for (const part of [paper, dome, flame]) {
     const n = position.length / 3;
     index.push(...[...part.index!.array].map((k) => k + n)); position.push(...part.getAttribute('position').array);
@@ -98,12 +96,13 @@ export function lanterns(ground: number) {
   g.setAttribute('dice', new THREE.InstancedBufferAttribute(new Float32Array(dice), 4));
   g.instanceCount = LANTERNS;
   const m = new MeshBasicNodeMaterial({ name: 'paper lanterns', side: THREE.DoubleSide, fog: false }), d = attribute<'vec4'>('dice', 'vec4'), turned = attribute<'vec3'>('normal', 'vec3');
-  // The first few from the hands of those who stand about the fire, one by one; then more and more of them, from every door and yard.
-  const turn = float(instanceIndex).add(d.x).div(many), age = into.sub(pow(turn, 0.72).mul(LET_GO_S)).toVar(), a = d.y.mul(6.283), out = mix(float(4), mix(float(7), float(40), d.z), smoothstep(0.02, 0.4, turn)), t = max(age, 0).toVar();
+  // The first few from the hands of those who stand about the fire, one by one; then more and more of them, from every door and yard. Each has its own turn however many there are,
+  // so a picture that gets lighter takes some of them away and moves none.
+  const turn = fract(float(instanceIndex).add(0.5).mul(0.61803399)).add(d.x.mul(0.002)).toVar(), age = into.sub(pow(turn, 0.72).mul(LET_GO_S)).toVar(), a = d.y.mul(6.283), out = mix(float(4), mix(float(7), float(40), d.z), smoothstep(0.02, 0.4, turn)), t = max(age, 0).toVar();
   const rise = t.mul(d.w.mul(0.45).add(1)).sub(float(1).sub(exp(t.mul(-0.5))).mul(1.4)), sway = vec3(sin(t.mul(0.31).add(d.x.mul(40))), 0, cos(t.mul(0.27).add(d.y.mul(40)))).mul(min(t.mul(0.12), 2.6));
   const gone = t.mul(t).mul(d.x.mul(0.012).add(0.03)).toVar(), aside = d.z.sub(0.5).mul(gone).mul(0.17).add(sin(gone.div(88).add(0.5)).mul(min(gone.mul(0.16), 42)));
   const at = vec3(cos(a).mul(out), rise.add(ground + 1.5).add(sin(gone.div(61)).mul(min(gone.mul(0.05), 8))), sin(a).mul(out)).add(sway).add(vec3(NORTH[0], 0, NORTH[1]).mul(gone)).add(vec3(-NORTH[1], 0, NORTH[0]).mul(aside)).toVar();
-  const away = length(at.sub(cameraPosition)), size = max(away.mul(0.0042), 1).mul(smoothstep(0, 1.2, age)).mul(smoothstep(LANTERN_S, LANTERN_S * 0.86, age)).mul(smoothstep(DAWN_S, DAWN_S - 14, into)), tilt = sin(t.mul(0.9).add(d.x.mul(9))).mul(0.09);
+  const away = length(at.sub(cameraPosition)), size = max(away.mul(0.0042), 1).mul(smoothstep(0, 1.2, age)).mul(smoothstep(LANTERN_S, LANTERN_S * 0.86, age)).mul(smoothstep(0, 1, left)), tilt = sin(t.mul(0.9).add(d.x.mul(9))).mul(0.09);
   m.positionNode = at.add(vec3(positionGeometry.x.add(positionGeometry.y.mul(tilt)), positionGeometry.y, positionGeometry.z).mul(size));
   // The flame hangs in its open foot: the paper is brightest there and red at its crown. Ribs of split cane stand dark in it, and on one side the ember spiral is painted.
   const own = varying(positionGeometry), up = own.y.add(0.45).div(1.03), flick = varying(sin(windTime.mul(7).add(d.x.mul(60))).mul(sin(windTime.mul(11.3).add(d.y.mul(60)))).mul(0.1).add(1)), facing = varying(dot(normalize(turned.add(vec3(0, 1e-4, 0))), normalize(cameraPosition.sub(at))).abs());
@@ -114,5 +113,9 @@ export function lanterns(ground: number) {
   m.colorNode = mix(sheet.mul(facing.mul(0.45).add(0.6)).mul(seam.max(spiral.mul(0.85)).mul(near).mul(0.75).oneMinus()), vec3(5, 3.6, 1.7), burns).mul(flick);
   const mesh = new THREE.Mesh(g, m);
   mesh.name = 'paper-lanterns'; mesh.frustumCulled = false;
-  return { mesh, into, /** How many of them there are now. */ count(n: number) { many.value = g.instanceCount = Math.min(LANTERNS, n); } };
+  let shown = 0;
+  return { mesh, into, /** 1 while the night lasts, 0 once they have all gone out. */ left, /** How many of them there are to be; a few go or come each second. */ count(n: number, dt: number) {
+    shown = shown ? shown + Math.max(-40 * dt, Math.min(40 * dt, n - shown)) : n;
+    g.instanceCount = Math.min(LANTERNS, Math.round(shown));
+  } };
 }
