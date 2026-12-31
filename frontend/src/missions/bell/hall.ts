@@ -4,7 +4,7 @@
 import { BLOCK_ID } from '../../world/blockIds.js';
 import { Mason, courses, dice, dim, layPlan, lerp3, solidIn, type Face, type Lamp, type Light, type P3, type Side, type Tone } from '../halls/mason.ts';
 import { archOn, leaded, mix } from '../halls/carving.ts';
-import { HALL_Z, HIGH, LAND_H, MID, bellPlan } from './plan.ts';
+import { HALL_Z, HIGH, LAND_H, MID, bellPlan, outside } from './plan.ts';
 
 /** The hall's middle, half its width between two straight walls, and how far off the slanted ones stand (u + v on them). */
 const C = { x: 0.5, z: HALL_Z + 0.5 }, A = 9.5, SLANT = 13, FLAT = SLANT - A;
@@ -14,7 +14,7 @@ const SPRING = 13.6, RISE = 3.1;
 const CORNERS: readonly (readonly [number, number])[] = [[A, -FLAT], [A, FLAT], [FLAT, A], [-FLAT, A], [-A, FLAT], [-A, -FLAT], [-FLAT, -A], [FLAT, -A]];
 const corner = (k: number, h: number, r = 1): P3 => { const [u, v] = CORNERS[(k + 8) % 8]; return [C.x + u * r, h, C.z + v * r]; };
 
-const SAND: Tone = [1.12, 0.88, 0.58], PALE: Tone = [1.16, 1, 0.76], ALGAE: Tone = [0.42, 0.66, 0.46], DEEP: Tone = [0.24, 0.5, 0.46], BRONZE: Tone = [0.85, 0.62, 0.32], LAPIS: Tone = [0.1, 0.42, 0.6], SHELL: Tone = [0.95, 0.93, 0.86];
+export const SAND: Tone = [1.12, 0.88, 0.58], PALE: Tone = [1.16, 1, 0.76], ALGAE: Tone = [0.42, 0.66, 0.46], DEEP: Tone = [0.24, 0.5, 0.46], BRONZE: Tone = [0.85, 0.62, 0.32], LAPIS: Tone = [0.1, 0.42, 0.6], SHELL: Tone = [0.95, 0.93, 0.86];
 const wave = (x: number, z: number) => 0.8 * Math.sin(x * 0.7 + z * 0.31) + 0.5 * Math.sin(z * 0.9 - x * 0.23);
 /** Pale above the high water, and under it as green as whatever stands in the sea, in runs that hang down from the mark. */
 const stained = ([x, h, z]: P3, base: Tone = SAND): Tone => {
@@ -25,7 +25,9 @@ const stained = ([x, h, z]: P3, base: Tone = SAND): Tone => {
 
 const inHall = (x: number, h: number, z: number) => Math.abs(x - C.x) <= A + 0.01 && Math.abs(z - C.z) <= A + 0.01 && h >= 0 && h <= 17.01;
 /** What the hall's own walls, vault and paving stand in front of. */
-const skip = (x: number, h: number, z: number, [, j]: Side) => {
+const skip = (x: number, h: number, z: number, side: Side) => {
+  if (outside(x, h, z, side)) return true;
+  const [, j] = side;
   if (!inHall(x, h, z)) return false;
   const u = Math.abs(x - C.x), v = Math.abs(z - C.z);
   if (j < 0) return h > 16;
@@ -216,7 +218,7 @@ export const BELL_SOLIDS: readonly (readonly [half: P3, at: P3, turn: number])[]
 ];
 
 /** Every light the scene hangs in these rooms (scene.tsx), and how far each is felt. */
-const SEA: Tone = [0.12, 0.8, 0.7], AMBER: Tone = [1, 0.72, 0.36], BLUE: Tone = [0.25, 0.6, 1];
+export const SEA: Tone = [0.12, 0.8, 0.7]; const AMBER: Tone = [1, 0.72, 0.36], BLUE: Tone = [0.25, 0.6, 1];
 const lamp = (x: number, h: number, z: number, color: Tone, k: number): Lamp => ({ at: [x, h + 0.6, z], color: dim(color, k), reach: 11 });
 export const LAMPS: readonly Lamp[] = [
   lamp(2.6, HIGH, HALL_Z + 8.2, SEA, 1.1), lamp(-6.4, 0, HALL_Z + 2, SEA, 1.1), lamp(6.4, 0, HALL_Z - 5.4, SEA, 1.1), lamp(-8.4, MID, HALL_Z + 2.4, SEA, 0.8), lamp(-12.8, MID, HALL_Z + 3.6, SEA, 0.9), lamp(-16.4, MID, HALL_Z - 11.4, BLUE, 1),

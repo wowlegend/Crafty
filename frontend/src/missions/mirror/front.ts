@@ -4,11 +4,10 @@
 import { BLOCK_ID } from '../../world/blockIds.js';
 import { frameOn, lookOf, mix, moulding, type Section } from '../halls/carving.ts';
 import { Mason, dice, dim, layPlan, type Face, type P3, type Side, type Tone } from '../halls/mason.ts';
+import { DAY, ivy, outdoors } from '../halls/outdoors.ts';
 import { CREAM, FRAME, GOLD, GROUND, IVORY, LAPIS, PORCH, ROOMS, ROSE, SLATE, dress, inWay, pier, run, skip, solid, sun } from './hall.ts';
 import { mirrorPlan } from './plan.ts';
 
-/** The sun burns white stone out: out of doors it is laid darker. */
-const DAY = 0.72;
 const EAVES: Section = [[0, 0], [0.1, 0.04], [0.1, 0.14], [0.12, 0.3], [0.3, 0.42], [0.34, 0.6], [0.46, 0.72], [0.48, 0.96], [0.44, 1.02]];
 const TURQUOISE: Tone = [0.05, 0.34, 0.5];
 
@@ -39,17 +38,6 @@ function stretches(): Stretch[] {
   return all;
 }
 
-/** What `make` lays, as dark as things are laid out of doors. */
-function outdoors(m: Mason, make: (of: Mason) => void) {
-  const of = new Mason();
-  make(of);
-  for (const [stuff, h] of of.heaps) {
-    // Its glass is lit from within: by day hardly more than the stone about it, by night a row of small dawns.
-    const to = m.heap(stuff), base = to.p.length / 3, k = stuff === 'glass' ? [0.5, 0.42, 0.34] : stuff === 'bronze' ? [0.9, 0.9, 0.9] : [DAY * 1.07, DAY, DAY * 0.9];
-    for (const v of h.p) to.p.push(v); for (const v of h.n) to.n.push(v); h.c.forEach((v, q) => to.c.push(v * k[q % 3])); for (const v of h.i) to.i.push(v + base);
-  }
-}
-
 /** A strip of blue tiles in gold with suns let into it, up a face. */
 function rod(m: Mason, face: Face, c: number, w: number, lo: number, hi: number) {
   const out = lookOf(face), n = Math.max(1, Math.round((hi - lo) / 1.3));
@@ -57,16 +45,6 @@ function rod(m: Mason, face: Face, c: number, w: number, lo: number, hi: number)
   for (const e of [-1, 1]) m.stone(face, c + (e * w) / 2 - 0.045, c + (e * w) / 2 + 0.045, lo, hi, { stuff: 'bronze', proud: 0.17, bevel: 0.03, tone: GOLD });
   for (const t of [lo, hi]) m.stone(face, c - w / 2 - 0.045, c + w / 2 + 0.045, t - 0.045, t + 0.045, { stuff: 'bronze', proud: 0.17, bevel: 0.03, tone: GOLD });
   run(n, (k) => { const t = lo + ((k + 0.5) * (hi - lo)) / n; sun(m, face, c, t, w * 0.17, w * 0.42, 10, { proud: 0.165 }); m.flat('bronze', [face(c, t + 0.52, 0.14), face(c + 0.07, t + 0.65, 0.14), face(c, t + 0.78, 0.14), face(c - 0.07, t + 0.65, 0.14)], out, GOLD); });
-}
-
-/** Ivy, from the ground up a wall or down it from the eaves. */
-function ivy(m: Mason, face: Face, s: number, t: number, long: number, up: boolean, seed: number) {
-  const out = lookOf(face), n = Math.round(long * 6);
-  run(3, (b) => run(n, (k) => {
-    const q = k / n, d = (a: number) => dice(seed, b, k, a), at = s + Math.sin(q * 3.1 + b * 2.1 + seed) * 0.5 * q * long * 0.4 + (d(1) - 0.5) * (0.35 + 0.5 * (1 - q)), h = t + (up ? 1 : -1) * q * long * (1 - b * 0.22) + (d(2) - 0.5) * 0.3, r = 0.16 + 0.14 * d(3), a = (d(4) - 0.5) * 2.4;
-    const p = (u: number, v: number, o: number) => face(at + (u * Math.cos(a) - v * Math.sin(a)) * r, h - (u * Math.sin(a) + v * Math.cos(a)) * r, 0.06 + 0.12 * d(5) + o * r), tone = dim(mix([0.1, 0.3, 0.05], [0.34, 0.56, 0.09], d(6)), 0.75 + 0.4 * d(7));
-    m.flat('green', [p(0, -0.9, 0), p(-0.8, -0.1, 0.1), p(0, 1.1, 0.35)], out, dim(tone, 0.85)); m.flat('green', [p(0, -0.9, 0), p(0, 1.1, 0.35), p(0.8, -0.1, 0.1)], out, tone);
-  }));
 }
 
 /** The shrine from without. */

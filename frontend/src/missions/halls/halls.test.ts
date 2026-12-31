@@ -1,9 +1,12 @@
+import { Euler, Quaternion, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { HALLS, type HallName } from './makers.ts';
 import type { Hall } from './bake.ts';
 import { BELL_SOLIDS } from '../bell/hall.ts';
+import { MOUTH_SOLIDS } from '../bell/mouth.ts';
 import { mirrorRoomAt } from '../mirror/hall.ts';
-import { HALL_Z } from '../bell/plan.ts';
+import { HALL_Z, bellPlan } from '../bell/plan.ts';
+import { solidIn } from './mason.ts';
 import { DOORS, MIRRORS, OUT, PAST } from '../mirror/plan.ts';
 
 const made = new Map<HallName, Hall>();
@@ -57,5 +60,22 @@ describe('the missions\' halls', () => {
     };
     expect(BELL_SOLIDS).toHaveLength(12);
     for (const solid of BELL_SOLIDS) expect(drawn(solid, 0), `the solid at ${solid[1]}`).toBeGreaterThan(1.5 * Math.max(drawn(solid, -0.5), drawn(solid, 0.5)));
+  });
+
+  it('stops a body where the stone of the tower over it is seen, and nowhere else', () => {
+    const { carved, wall } = hall('bellMouth'), stone = [...corners({ carved, wall })], solid = solidIn({ plan: bellPlan(), ground: -9 });
+    const boxes = MOUTH_SOLIDS.map(([half, at, turn]) => ({ half, at, back: new Quaternion().setFromEuler(new Euler(...turn)).invert(), seen: 0 }));
+    const bare: string[] = [], step = [-0.75, 0, 0.75];
+    for (const [x, h, z] of stone) {
+      let near = false;
+      for (const b of boxes) {
+        const q = new Vector3(x - b.at[0], h - b.at[1], z - b.at[2]).applyQuaternion(b.back), over = Math.max(Math.abs(q.x) - b.half[0], Math.abs(q.y) - b.half[1], Math.abs(q.z) - b.half[2]);
+        if (over < 0.15) b.seen++;
+        if (over < 0.85) near = true; // a collar or a cornice may stand out of it
+      }
+      if (!near && !step.some((i) => step.some((j) => step.some((k) => solid(Math.floor(x + i), Math.floor(h + j), Math.floor(z + k)))))) bare.push([x, h, z].map((v) => v.toFixed(1)).join());
+    }
+    for (const b of boxes) expect(b.seen, `the solid at ${b.at}`).toBeGreaterThan(40);
+    expect(bare.slice(0, 9), 'stone that one walks through').toEqual([]);
   });
 });
