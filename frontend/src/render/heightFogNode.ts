@@ -5,7 +5,8 @@ import type { Color, Vector3 } from 'three';
 import type { Float, UniformOf, Vec3 } from '../types/nodes.ts';
 import { airOf, makeAir, AIR_BETA, CLEAR, MIST_FLOOR, MIST_RISE } from './air.ts';
 import { skyFrameRef, moodRef } from './mood.ts';
-import { horizonAirNode } from './skyDomeNodeMaterial.ts';
+import { cloudLive } from './cloudShape.ts';
+import { horizonAirNode, throughGap } from './skyDomeNodeMaterial.ts';
 import { skyShareNode } from './skyLightNode.ts';
 
 // render/air.ts drawn: the scene's fog, so every fogged material (land, trees, water, buildings) stands in
@@ -16,8 +17,8 @@ const each = <V extends number | Color | Vector3,>(value: V, read: () => V) => u
 const u = {
   clear: each(1, () => { airOf(skyFrameRef.current, moodRef.current, air); return air.clear; }),
   // A boss's sky closes the arena in its own murk, which is not the dome's fire at the horizon.
-  // Nor is a storm's: its deck of cloud stands before the dome, darker than the horizon would be.
-  open: each(1, () => (1 - Math.min(1, Math.max(0, moodRef.current - 1))) * (1 - 0.85 * skyFrameRef.current.storm)),
+  // Nor is a storm's: its deck of cloud stands before the dome, darker than the horizon would be, and the light at its end is beyond the land.
+  open: each(1, () => (1 - Math.min(1, Math.max(0, moodRef.current - 1))) * (1 - 0.85 * skyFrameRef.current.storm) * (1 - cloudLive.gap)),
   mist: each(0, () => air.mist),
   floor: each(MIST_FLOOR, () => air.floor),
   color: each(air.color, () => air.color),
@@ -84,11 +85,13 @@ export const throughAirNode = Fn(([rgb, point, eye]: [Vec3, Vec3, Vec3]) => {
  *  `low` how deep it stands in the haze that lies along the ground, 0..1. Its alpha is how much of it there is to see:
  *  behind a storm, a fog or a boss's sky it is gone. */
 export const fromAfarNode = Fn(([rgb, dir, clean, low]: [Vec3, Vec3, Float, Float]) => {
-  const thick = pow(float(FAIR).div(u.clear), 1.5).toVar();
+  // Where a storm ends they stand beyond it, dark before the light.
+  const gap = throughGap(dir).toVar();
+  const thick = pow(float(FAIR).div(u.clear), 1.5).mul(gap.mul(0.72).oneMinus()).toVar();
   // A fair dawn or night veils it by half as much as it does the land, or the great mountain is gone at the hour a new world opens in.
   const veiled = thick.sub(max(thick.sub(1), 0).mul(0.55).mul(u.open));
   const through = pow(vec3(clean), vec3(...AIR_BETA).mul(veiled.add(0.7).add(low.mul(3)))).toVar();
-  const air = mix(airAlong(dir).air, horizonAirNode(dir), low.mul(0.75).add(0.25).mul(u.open));
+  const air = mix(airAlong(dir).air, horizonAirNode(dir), low.mul(0.75).add(0.25).mul(u.open)).mul(mix(vec3(1), vec3(0.42, 0.5, 0.62), gap.mul(low.mul(0.6).oneMinus())));
   // Rain takes all of it away: its air is paler than a storm's clouds behind it, and it would stand there cut out of paper.
   const out = smoothstep(5, 14, thick).oneMinus();
   return vec4(rgb.mul(through).add(air.mul(vec3(1).sub(through))), smoothstep(0.004, 0.05, pow(clean, veiled)).mul(out));
