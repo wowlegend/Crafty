@@ -1,0 +1,22 @@
+ok   title (6 s played in 15 s) {} {"steps":191,"films":1}
+ok   first fight (31 s played in 27 s) {"weapon":"Tidepiercer","dug":0} {"steps":950,"swings":19,"casts":8,"dodges":2,"roars":1,"jumps":1,"metres":173}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (80 s played in 18 s) {"level":3,"coins":59,"at":"12","left":16} {"steps":619,"metres":65}
+       125s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 9 s) {"stone":15,"bought":"goods:chest","weapon":"Tidepiercer"} {"steps":305,"metres":32}
+ok   works (22 s played in 13 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":4,"broken":4} {"steps":665,"jumps":1,"metres":31}
+STOP watchtower (21 s played in 14 s) {} {"steps":649,"jumps":4,"metres":289}
+::warning title=The robot stopped at "watchtower" the first time (touch)::walking to the end of the board (-13, 12) took over 15 s | {"at":[-2.9,86.9,-4.2],"health":"265/265","alive":true,"level":4,"coins":67,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   watchtower (16 s played in 14 s) {"metres":193,"seconds":7.5,"health":265} {"steps":494,"jumps":5,"metres":239}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+  ... powers, 45 s: 4135 steps, {"at":[0.4,53,3.7],"health":"48/265","alive":true,"level":4,"coins":67,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1.3 m","zombie 1.5 m","zombie 3.4 m","zombie 7.6 m"],"panel":[]}
+ok   powers (1312 s played in 46 s) {"casts":1,"lit":1,"blows":1,"grown":1,"greats":1,"burst":3,"felled":0} {"steps":3396,"casts":1,"metres":242}
+       1335s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 2.4 min, "watchtower" at the second try
