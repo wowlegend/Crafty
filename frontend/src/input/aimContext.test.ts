@@ -86,4 +86,5 @@ it('a click at a weapon crate that waits is a blow at it, and no dig at the grou
   expect(routeMouseVerb(0, aim(-0.5, 2.5))).toBe('mine');
   expect(routeMouseVerb(0, aim(-0.5, 2.5, false, at(-2)))).toBe('attack');
   expect(routeMouseVerb(0, aim(-0.5, 2.5, false, at(2))), 'one behind them').toBe('mine');
+  expect(routeMouseVerb(0, aim(-1.5, 1.2, false, at(0.4))), 'one at their feet, looked down past').toBe('attack');
 });

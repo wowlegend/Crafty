@@ -52,6 +52,8 @@ export const BREAKS_AT: Readonly<Record<Rarity, number>> = Object.freeze({ commo
 export const shownAfter = (blows: number): Rarity => CRATE_RARITIES.find((r) => BREAKS_AT[r] > blows) ?? 'mythic';
 
 /** What comes after, seconds since it broke, and how high the weapon rises, metres: it is told of once it has been seen, goes to the player, and the crate is gone a little after. */
+/** Nearer than this one lies at their feet, and is struck whichever way they look, metres. */
+export const AT_FEET_M = 0.9;
 export const BREAKING = Object.freeze({ toldS: 0.7, goneS: 0.65, risesM: 2.35 });
 /** The rarer it is, the longer it hangs there to be looked at, seconds. */
 export const goesAfter = (rarity: Rarity) => 1.6 + 0.3 * CRATE_RARITIES.indexOf(rarity);

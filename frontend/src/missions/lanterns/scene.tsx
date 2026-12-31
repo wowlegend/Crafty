@@ -19,7 +19,7 @@ import { Powers } from '../rift/scene.tsx';
 import { DRESS, grassOf, groundOf, lanternShapes, rockOf, shardsOf, solidOf, treesOf } from './look.ts';
 import type { RoadRun, Way } from './run.ts';
 import type { Singer } from './trials.ts';
-import { SONG, type Isle } from './rules.ts';
+import { ONCE, SONG, type Isle } from './rules.ts';
 import { groundAt, LAMP_AT, singerAt } from './shape.ts';
 
 interface RunProps { run: RoadRun }
@@ -158,7 +158,7 @@ function Solid({ run }: RunProps) {
 
 const SIGN_W = 2.3, SIGN_H = 1.5;
 /** What a lantern's sign says: what waits there, and what it gives. */
-const signOf = (isle: Isle | null) => drawn(690, 450, (c) => {
+const signOf = (isle: Isle | null, paid = false) => drawn(690, 450, (c) => {
   c.fillStyle = '#2A1B14'; c.fillRect(0, 0, 690, 450);
   c.strokeStyle = '#E8B04A'; c.lineWidth = 9; c.strokeRect(14, 14, 662, 422);
   c.textAlign = 'center';
@@ -166,12 +166,12 @@ const signOf = (isle: Isle | null) => drawn(690, 450, (c) => {
   if (!isle) { line(t('lanterns.wayhome'), 260, 130, '#FFF3DC'); return; }
   line(t(`lanterns.trial.${isle.trial}`), 180, 96, '#FFF3DC');
   c.fillStyle = 'rgba(232,176,74,0.5)'; c.fillRect(150, 226, 390, 4);
-  line(t(`lanterns.prize.${isle.prize}`), 342, 84, '#FFC765');
+  line(t(paid && (ONCE as readonly string[]).includes(isle.prize) ? 'lanterns.prize.again' : `lanterns.prize.${isle.prize}`), 342, 84, '#FFC765');
 });
 /** A lantern that waits for a hand, with its sign under it. */
 function WayLantern({ way, i, small = false }: { way: Way; i: number; small?: boolean }) {
   const root = useRef<THREE.Group>(null), sign = useRef<THREE.Group>(null), ring = useRef<THREE.Mesh>(null), born = useRef(worldNow()), { camera } = useThree();
-  const [map, face, edge] = useMemo(() => { const m = signOf(way.isle); return [m, new THREE.MeshBasicMaterial({ map: m, toneMapped: false, fog: false, side: THREE.DoubleSide }), light(kit().ring, { color: GLOW })] as const; }, [way]);
+  const [map, face, edge] = useMemo(() => { const m = signOf(way.isle, way.paid); return [m, new THREE.MeshBasicMaterial({ map: m, toneMapped: false, fog: false, side: THREE.DoubleSide }), light(kit().ring, { color: GLOW })] as const; }, [way]);
   useEffect(() => () => { map.dispose(); face.dispose(); edge.dispose(); }, [map, face, edge]);
   useFrame(() => {
     if (!root.current) return;
