@@ -61,7 +61,8 @@ export async function openCamera(codec: string, over: CanvasImageSource, card: (
     /** Cut, with the card behind it. Null when nothing came of it. */
     async done(): Promise<Uint8Array | null> {
       tapFrames(null);
-      if (broke || !drawnAt || black()) { off(); return null; }
+      if (!broke && drawnAt && black()) broke = new Error('the card handed over black');
+      if (broke || !drawnAt) { console.warn('[film] none', broke); off(); return null; }
       const heard = ear && { heard: [...ear.heard], rate: ear.rate };
       const { cut: together } = await import('./cut.ts');
       card(c);

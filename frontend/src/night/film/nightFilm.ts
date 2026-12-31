@@ -68,7 +68,7 @@ export function watchFilm(say: Say) {
     }
     if (stood) { stood = false; return; } // and the beat after it is half of that
     if (!camera) before = before ? before * 0.8 + rate * 0.2 : rate;
-    else if (rate < before * SLOWS) { if ((slow += 1) >= 6) { never = true; drop(); console.info('[film] it slowed the game down, and is over'); return; } } else slow = Math.max(0, slow - 1);
+    else if (rate < before * SLOWS) { if ((slow += 1) >= 6) { never = true; drop(); console.info(`[film] it slowed the game down, from ${before.toFixed(0)} to ${rate.toFixed(0)} a second, and is over`); return; } } else slow = Math.max(0, slow - 1);
     if (never || opening) return;
     const { lord, end } = moment, s = useGameStore.getState();
     if (camera && of) {

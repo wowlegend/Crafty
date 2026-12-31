@@ -9,6 +9,7 @@ const seconds = (page, s) => page.evaluate((ms) => new Promise((done) => { setTi
 
 test('the last seconds of a lord are a film that plays, upright, and it is there beside the night to send', async ({ page }) => {
   test.setTimeout(300000);
+  page.on('console', (m) => { if (m.text().startsWith('[film]')) console.log(m.text()); });
   await page.addInitScript(() => { OffscreenCanvasRenderingContext2D.prototype.getImageData = (_x, _y, w, h) => new ImageData(new Uint8ClampedArray(w * h * 4).fill(90), w, h); }); // it would let no black film go
   await holdOffMonsters(page);
   await bootDev(page, { path: '/?film&night=1.39u.1.7.3.14.4.4.0.1.9.0.Iron_Sword.VEkqAgY' });
