@@ -105,7 +105,7 @@ export const giant = {
     await p.until(() => rec().done, 3, 'the treasure to be taken');
     await p.until(() => !S().missionShot, 12, 'the film of the treasure to end');
     if (S().endingPending) p.fail('the ending came on the island, before the ring closed');
-    if (p.hands.kind === 'keys') await p.press('KeyM'); else await p.tap('map-open');
+    if (p.hands.kind === 'keys') p.hands.key('KeyM'); else if (p.hands.kind === 'pad') p.hands.press('l2', 'down'); else await p.tap('map-open');
     await p.until(() => S().showLandMap, 5, 'the map of the land');
     await p.tap('land-home'); await p.tap('land-go');
     await p.until(() => Math.hypot(body().x - HOME_RING.x, body().z - HOME_RING.z) < 16 && !S().journey && !S().resumeSpawn, 60, 'the light to carry them home');

@@ -3,6 +3,7 @@
 import { SEA_LEVEL } from './oceanProfile.js';
 import { surfaceBlockUnderfoot } from './climate.js';
 import { seaFaceAt } from './seaFace.ts';
+import { floods } from './wreckHere.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 
 /** Higher over the sea than this, nobody asks: a kite looks for the water this far down before it opens. */
@@ -11,10 +12,10 @@ const ASK_M = 12;
 /**
  * Whether the column at (x, z) holds water for a body whose middle is at `y`. `roof(up)` says whether anything solid stands within `up` metres over it: a
  * tunnel under the sea and a sealed room on its bed are dry. Looked for only up to the sea's level, so ice laid on it (arms/iceWalk.ts) does not dry out the
- * diver below.
+ * diver below. A ship that went down is full of water, whatever is over one there.
  */
 export const openWaterHere = (x: number, y: number, z: number, roof: (up: number) => boolean) =>
-  y <= SEA_LEVEL + ASK_M && surfaceBlockUnderfoot(x, z).isWater && !(y < SEA_LEVEL && roof(SEA_LEVEL - y));
+  y <= SEA_LEVEL + ASK_M && surfaceBlockUnderfoot(x, z).isWater && !(y < SEA_LEVEL && !floods(x, y, z) && roof(SEA_LEVEL - y));
 /** The height of the drawn water there, or null for none. */
 export const openWaterFace = (x: number, y: number, z: number, roof: (up: number) => boolean): number | null => (openWaterHere(x, y, z, roof) ? seaFaceAt(x, z) : null);
 

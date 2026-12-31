@@ -189,7 +189,8 @@ function borne(tr: Travel, now: Now) {
   const along = GameMethods.mission?.carry?.(now.pos);
   if (along) {
     borneBy.x = along.x; borneBy.z = along.z;
-    borneBy.y = now.grounded ? Math.max(along.y, LIFTS_OFF) : along.y;
+    // Off the floor at once, or the floor holds them; under water, where a swimmer counts as standing, there is none to leave.
+    borneBy.y = now.grounded && !(now.face !== null && now.pos.y < now.face) ? Math.max(along.y, LIFTS_OFF) : along.y;
     borneNow = true;
     return BORNE;
   }
