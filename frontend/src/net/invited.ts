@@ -8,6 +8,8 @@ export const toOpenWorld = invitedTo === null && asked.has('open');
 export const nightSent = invitedTo === null && !toOpenWorld ? asked.get('night') : null;
 /** `?film`: the end of a lord is filmed (night/film/) however slow the game is, for a test on a machine that draws eight a second. */
 export const filmAsked = asked.has('film');
+/** The law under which a land is asked for (night/openLaw.ts). */
+export const lawAsked = invitedTo === null && !toOpenWorld && nightSent === null ? asked.get('law') : null;
 const named = asked.get('open') ?? '';
 /** The one of them where a friend is (`?open=open-7`), if it has room; or friends' own village, or a new one (net/village.ts). */
 export const openWorldOf = /^open-\d{1,4}$/.test(named) || named === NEW_VILLAGE || isVillage(named) ? named : null;

@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { computeHeight, landBeforeMissions } from './heightAt.ts';
 import { BLOCK_ID } from './blockIds.ts';
 import { seaTreeless } from '../sea/seaColumn.ts';
+import { lawAt, sunkBy, WADES_M } from './law.ts';
 import { oceanGroundY, OCEAN_CONTINENT_THRESHOLD, SEA_LEVEL, BEACH_BAND_TOP } from './oceanProfile.ts';
 import { snowLine, wanderedLine, TREE_LINE, ROCK_LINE } from './columnSurface.ts';
 import { RIVER_WATER_STRENGTH, RIVER_BED_Y } from './heightAt.ts';
@@ -102,7 +103,8 @@ export function farPoint(noise2D: Noise, x: number, z: number, cell: number, out
   out.h = h;
   out.r = climate[0]; out.g = climate[1]; out.b = climate[2];
   // The pirate sea says what its own ground is made of (sea/seaColumn.js).
-  if (block === SAND) [out.r, out.g, out.b] = BEACH;
+  const golden = block === SAND && lawAt(noise2D) !== 'winter';
+  if (golden) [out.r, out.g, out.b] = BEACH;
   const cap = smooth(-9, 9, h - snowLine(n, temperature));
   out.snow = Math.max(climate[3], cap);
   out.arid = climate[4];
@@ -120,9 +122,10 @@ export function farPoint(noise2D: Noise, x: number, z: number, cell: number, out
   }
   const y = h - 0.5, grows = 1 - smooth(-6, 6, h - wanderedLine(TREE_LINE, n));
   out.wood = 0;
-  if (grows > 0 && y > SEA_LEVEL && cap < 1 && !block && !seaTreeless(noise2D, x, z, landBeforeMissions(noise2D))) {
+  const drowned = y <= SEA_LEVEL && y > SEA_LEVEL - WADES_M && sunkBy(noise2D, x, z) > 0;
+  if (grows > 0 && (y > SEA_LEVEL || drowned) && cap < 1 && !block && !seaTreeless(noise2D, x, z, landBeforeMissions(noise2D))) {
     const biome = pickBiome(cap > 0.5 ? 0 : temperature, moisture, continent);
-    const top = y < BEACH_BAND_TOP && (biome.name !== 'swamp' || !isCarved(noise2D)) ? SAND : biome.surfaceBlock;
+    const top = !drowned && y < BEACH_BAND_TOP && (biome.name !== 'swamp' || !isCarved(noise2D)) ? SAND : biome.surfaceBlock;
     if (top !== SAND || !onStack(continent)) out.wood = grows * woodDensity(noise2D, top, biome.flora, Math.floor(y), x, z, continent);
   }
   // Neighbours thin a dense wood to about one tree in ROOM_MOST metres' round; what is left spreads its crown.
