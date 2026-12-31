@@ -100,6 +100,20 @@ def spiral(k, at, r, turns=2.4, w=0.3, facing=(0, -1, 0), depth=0.18, mat=EMBER)
     k.ball(tuple(Vector(at) + f * 0.05), w * 0.8, mat, sub=1, squash=(1, 1, 1))
 
 
+def thread(k, path, w, facing, mat=EMBER):
+    """A thin line of light laid along `path` in a face that looks to `facing`, `w` its half width, thinning to nothing at both ends."""
+    f, V, F, n = Vector(facing), [], [], len(path) - 1
+    for i, p in enumerate(path):
+        t = (Vector(path[min(n, i + 1)]) - Vector(path[max(0, i - 1)])).normalized()
+        q = f.cross(t) * w * min(1, 0.1 + 5 * i / n, 0.1 + 5 * (1 - i / n))
+        V += [tuple(Vector(p) + q - f * 0.03), tuple(Vector(p) + f * 0.02), tuple(Vector(p) - q - f * 0.03)]
+    for i in range(n):
+        for j in (0, 1):
+            F.append((i * 3 + j, i * 3 + j + 1, i * 3 + j + 4, i * 3 + j + 3))
+    e = (Vector(V[1]) - Vector(V[0])).cross(Vector(V[4]) - Vector(V[0]))
+    k.add(V, [g[::-1] for g in F] if e.dot(f) < 0 else F, mat, 0.5, crease=80)
+
+
 def dais(k, r=5.2, steps=3, h=0.26, blocks=22, mark=True):
     """A round stepped floor of fitted stones, its top about 0.8 m up: where a landmark is walked to."""
     top = steps * h
@@ -651,13 +665,20 @@ def gate(k):
             continue
         with k.frame((math.cos(a) * R, 0, z), rot(y=90 - math.degrees(a)) @ rot(x=(rnd(i, 1) - 0.5) * 4)):
             k.box((0, (rnd(i, 2) - 0.5) * 0.14, 0), (1.56, 2.1, 2.0 + 0.22 * (i % 2)), PALE if i % 3 else PALE_DARK, bevel=0.13, wonk=0.05)
-    for i in range(3, n - 3):
-        if i in (14, 15, 16, 17):
-            continue
-        a = -math.pi / 2 + 2 * math.pi * (i + 0.5) / n
-        for s in (-1, 1):
-            with k.frame((math.cos(a) * R, s * 1.08, c + math.sin(a) * R), rot(y=90 - math.degrees(a))):
-                k.box((0, 0, 0), (1.0, 0.16, 0.34), EMBER, bevel=0.05)
+    # A line of light runs up both its sides and round the Kindlers' mark in every fourth stone, as thin as a finger: cut, not painted on.
+    for s in (-1, 1):
+        for first, last in ((3, 14), (18, 23)):
+            path = []
+            for q in range((last - first) * 8 + 1):
+                i = first + q / 8
+                a = -math.pi / 2 + 2 * math.pi * i / n
+                wave = 0.34 * math.sin(math.pi * i / 2)
+                path.append((math.cos(a) * (R + wave), s * 1.115, c + math.sin(a) * (R + wave)))
+            thread(k, path, 0.055, (0, s, 0))
+        for i in (5, 9, 13, 19, 23):
+            a = -math.pi / 2 + 2 * math.pi * i / n
+            wave = -0.42 * math.sin(math.pi * i / 2)
+            spiral(k, (math.cos(a) * (R + wave), s * 1.1, c + math.sin(a) * (R + wave)), 0.36, turns=2.1, w=0.085, facing=(0, s, 0), depth=0.04)
     for s in (-1, 1):
         k.box((s * 6.4, 0, -0.2), (3.4, 3.6, 3.2), PALE_DARK, bevel=0.25, wonk=0.1, taper=(0.86, 0.8))
         k.box((s * 6.9, -2.2, 0.0), (1.8, 1.2, 1.7), RUBBLE, bevel=0.2, wonk=0.1, r=rot(z=14 * s, y=6))

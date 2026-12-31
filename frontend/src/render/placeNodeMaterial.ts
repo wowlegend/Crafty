@@ -257,7 +257,9 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
     const always = float(1).sub(clamp(fx.w.mul(8), 0, 1)).add(float(1).sub(clamp(abs(fx.w.sub(0.25)).mul(8), 0, 1)).mul(hearthGlow));
     const breath = sin(time.mul(1.3).add(rest.x.mul(0.2))).mul(0.12).add(1);
     const burns = lamps ? varying(burnsAt(worldRest.xz), 'vBurns') : float(1);
-    const inlaid = lamps ? own.mul(mix(float(0.16), float(3.0), night.mul(burns))) : mix(own.mul(night.mul(1.6)), vec3(0.95, 0.6, 0.23), lit);
+    // Laid in stone it is a hollow full of light: hottest where one looks into it, and it goes up the lines as slowly as one breathes.
+    const hot = lamps ? float(1) : pow(abs(dot(normalize(normalViewGeometry), normalize(positionView))), 3).mul(2.2).add(0.8).mul(sin(time.mul(0.9).sub(height.mul(0.7))).mul(0.3).add(1));
+    const inlaid = lamps ? own.mul(mix(float(0.16), float(3.0), night.mul(burns))) : mix(own.mul(night.mul(hot)), vec3(0.95, 0.6, 0.23), lit);
     const e = own.mul(always.mul(burns).mul(3.4)).add(inlaid.mul(whenNight)).toVar();
     // The heart of a shrine is a cut stone: deep where one looks along a facet, clear where one looks into it, and no two facets alike. A star sleeps in it, and every
     // facet bends it to a place of its own; its rays reach the edges once it is woken.
