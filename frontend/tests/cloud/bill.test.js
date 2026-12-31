@@ -185,3 +185,13 @@ it('strangers who play a month away leave friends and kept heroes theirs', () =>
   for (let day = 0; day < 20; day++) { if (!B.spent(used, 'heroes', now)) used = B.count(used, 'heroes', 1.5, now); now += 86_400_000 / 24; }
   expect(['heroes', 'friends'].map((k) => B.spent(used, k, now)), 'and heroes leave friends theirs').toEqual([true, false]);
 });
+
+it('agents take a part of the month and never the people\'s worlds with it', () => {
+  let used, now = Date.UTC(2027, 0, 1), worlds = 0, agents = 0;
+  for (let day = 0; day < 31; day++) {
+    if (!B.spent(used, 'worlds', now)) { used = B.count(used, 'worlds', 0.6, now); worlds += 1; }
+    if (!B.spent(used, 'agents', now)) { used = B.count(used, 'agents', 1, now); agents += 1; }
+    now += 86_400_000;
+  }
+  expect([worlds, agents]).toEqual([31, 8]);
+});

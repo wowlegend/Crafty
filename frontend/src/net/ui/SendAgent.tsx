@@ -12,6 +12,8 @@ export function SendAgent() {
   const at = location.origin, words = key && t('agent.words', { how: `${at}/agents.md`, at: `${at}/api/agent?key=${key}` });
   const act = async (what: () => Promise<void>) => { setBusy(true); setSaid(null); setCopied(false); await what(); setBusy(false); };
   const make = () => act(async () => { const got = await makeKey(); if ('key' in got) setKey(got.key); else setSaid(`agent.no.${got.no}`); });
+  // A key that nobody played with for a month is good no more, and nothing here knows.
+  const anew = () => act(async () => { if (!await endKey(key!)) { setSaid('agent.no.offline'); return; } const got = await makeKey(); if ('key' in got) setKey(got.key); else { setKey(null); setSaid(`agent.no.${got.no}`); } });
   const stop = () => act(async () => { if (await endKey(key!)) { setKey(null); setSaid('agent.stopped'); } else setSaid('agent.no.offline'); });
   return (
     <section className="friends-side" data-testid="send-agent">
@@ -21,6 +23,7 @@ export function SendAgent() {
         <>
           <output className="agent-words" data-testid="agent-words">{words}</output>
           <Button disabled={busy} onClick={() => { void navigator.clipboard.writeText(words).then(() => setCopied(true), () => {}); }} data-testid="agent-copy">{copied && <Icon name="check" size={20} />}{t(copied ? 'agent.copied' : 'agent.copy')}</Button>
+          <Button variant="ghost" disabled={busy} onClick={anew} data-testid="agent-anew">{t('agent.anew')}</Button>
           <Button variant="ghost" disabled={busy} onClick={stop} data-testid="agent-stop">{t('agent.stop')}</Button>
         </>
       ) : <Button variant="secondary" disabled={busy} onClick={make} data-testid="agent-make">{t('agent.make')}</Button>}

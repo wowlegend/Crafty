@@ -300,7 +300,9 @@ it('agents pay for the worlds they wake out of their own purse, each its part, a
   hall().ctx.storage.db.prepare("UPDATE houses SET usd = 1 WHERE purse = 'agents'").run();
   await pass(61_000);
   expect((await call(keys[0], 'look')).error).toBeTruthy();
-  expect((await call(keys[1], 'look')).error).toBeUndefined();
+  expect((await call(keys[1], 'look')).error, 'the same home by another key').toBeTruthy();
+  const d2 = device(s.AT); globalThis.fetch = (url, init) => s.ask(new URL(url).pathname, init, '192.0.2.44'); await d2.make();
+  expect((await call((await d2.say('agent', { make: true, card: {} })).key, 'look')).error).toBeUndefined();
 }, 60_000);
 
 it('what an agent builds among people is on the agents, though the hall hears it late', async () => {

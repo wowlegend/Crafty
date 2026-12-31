@@ -46,6 +46,8 @@ export interface Kept {
   seed: number;
   cells: Placed[];
   chests: [key: string, chest: Chest, whose: string][];
+  /** Whose agents they were, by their keys. */
+  owners?: [key: string, home: string][];
   gameTime: number;
   nightCount: number;
   hearthFlame: number;
@@ -95,7 +97,7 @@ export function openWorld(kept: Kept | null, seed: number) {
   const land = makeLand(kept?.seed ?? seed);
   const here = new Map<PlayerId, Here>();
   const keyOf = (id: PlayerId) => here.get(id)?.key ?? null;
-  const rules = makeRules(kept?.cells ?? [], kept?.chests.map(([k, , whose]) => [k, whose]) ?? [], undefined, { book: kept?.book, grew: land.grew });
+  const rules = makeRules(kept?.cells ?? [], kept?.chests.map(([k, , whose]) => [k, whose]) ?? [], undefined, { book: kept?.book, owners: kept?.owners, grew: land.grew });
   store.setState({
     worldSeed: kept?.seed ?? seed, gameTime, isDay: isDayAtUnit(gameTime), nightCount: kept?.nightCount ?? 0,
     worldBlocks: new Map(liveBlocks(kept?.cells.map(([k, v]) => [k, v]) ?? [])), chests: new Map(liveChests(kept?.chests.map(([k, c]) => [k, c]) ?? [])),
@@ -115,13 +117,13 @@ export function openWorld(kept: Kept | null, seed: number) {
   /** Who was reported by whom, since `reported` was last asked. */
   let told: { by: string; of: string }[] = [];
   /** Whom each does not want to see, by their keys: whoever goes out and comes in again has another number. An agent goes by its owner, whose next key is another agent. */
-  const hides = new Map<string, Set<string>>(kept?.hides?.map(([by, of]) => [by, new Set(of)])), maskOf = (h: Here) => (h.agent && h.owner) || h.key;
+  const hides = new Map<string, Set<string>>(kept?.hides?.map(([by, of]) => [by, new Set(of)])), maskOf = (h: Here) => rules.handOf(h.key), maskAt = (k: string) => rules.handOf(rules.whose(k));
   const veil = (one: Here, other: Here) => { if (hides.get(one.key)?.has(maskOf(other))) { one.link.send({ t: 'about', i: other.f.id, y: 'hide' }); other.body?.shun(one.f.id, true); } };
-  /** Whose builds each does not want to see, by their keys, whether those are here or not. The builds stand: that one page is told of the land without them. */
+  /** Whose builds each does not want to see, by their keys or an agent's by its owner, whether those are here or not. The builds stand: that one page is told of the land without them. */
   const unseen = new Map<string, Set<string>>(kept?.unseen?.map(([by, of]) => [by, new Set(of)]));
   function unsee(h: Here, whose: Iterable<string>, on: boolean) {
     const mine = unseen.get(h.key) ?? new Set<string>();
-    for (const key of whose) { if (key === h.key || !key || mine.has(key) === on || (on && mine.size >= UNSEEN_EACH)) continue; if (on) mine.add(key); else mine.delete(key); if (rules.any(key)) h.turns.add(key); }
+    for (const key of whose) { if (key === h.key || !key || mine.has(key) === on || (on && mine.size >= UNSEEN_EACH)) continue; if (on) mine.add(key); else mine.delete(key); if (key[0] === '~' || rules.any(key)) h.turns.add(key); }
     unseen.delete(h.key);
     if (mine.size) unseen.set(h.key, mine);
     let all = [...unseen.values()].reduce((n, of) => n + of.size, 0);
@@ -144,22 +146,22 @@ export function openWorld(kept: Kept | null, seed: number) {
   function turn(h: Here, now = performance.now()) {
     if (!h.turns.size || !mayTurn(h.key, now)) return;
     const { worldBlocks, chests } = S(), c: CellEntry[] = [];
-    for (const [k, v] of worldBlocks) if (v !== null && v > 0 && h.turns.has(rules.whose(k))) c.push([k, v]);
+    for (const [k, v] of worldBlocks) if (v !== null && v > 0 && h.turns.has(maskAt(k))) c.push([k, v]);
     for (let i = 0; i < c.length; i += A_WORD) h.link.send(toEyes(h.key, { t: 'cells', c: c.slice(i, i + A_WORD), b: 0 }));
-    for (const [k, r] of chests) if (h.turns.has(rules.whoseChest(k))) h.link.send(toEyes(h.key, { t: 'chest', k, r, b: 0 }));
+    for (const [k, r] of chests) if (h.turns.has(rules.handOf(rules.whoseChest(k)))) h.link.send(toEyes(h.key, { t: 'chest', k, r, b: 0 }));
     h.turns.clear();
   }
   /** `m` as it goes to `key`. */
   function toEyes(key: string, m: Message): Message {
     const not = unseen.get(key);
     if (!not) return m;
-    if (m.t === 'cells' && m.c.some(([k, v]) => v !== null && v > 0 && not.has(rules.whose(k)))) return { ...m, c: m.c.map(([k, v]): CellEntry => [k, v !== null && v > 0 && not.has(rules.whose(k)) ? inItsPlace(k) : v]) };
-    return m.t === 'chest' && m.r && not.has(rules.whoseChest(m.k)) ? { ...m, r: null } : m;
+    if (m.t === 'cells' && m.c.some(([k, v]) => v !== null && v > 0 && not.has(maskAt(k)))) return { ...m, c: m.c.map(([k, v]): CellEntry => [k, v !== null && v > 0 && not.has(maskAt(k)) ? inItsPlace(k) : v]) };
+    return m.t === 'chest' && m.r && not.has(rules.handOf(rules.whoseChest(m.k))) ? { ...m, r: null } : m;
   }
   /** The world as `key` is told it on coming in. */
   function sightOf(key: string) {
     const s = S(), not = unseen.get(key);
-    return not ? { ...s, worldBlocks: new Map([...s.worldBlocks].flatMap(([k, v]): [string, number][] => (v === null || v <= 0 || !not.has(rules.whose(k)) ? [[k, v]] : inItsPlace(k) === 0 ? [[k, 0]] : []))), chests: new Map([...s.chests].filter(([k]) => !not.has(rules.whoseChest(k)))) } : s;
+    return not ? { ...s, worldBlocks: new Map([...s.worldBlocks].flatMap(([k, v]): [string, number][] => (v === null || v <= 0 || !not.has(maskAt(k)) ? [[k, v]] : inItsPlace(k) === 0 ? [[k, 0]] : []))), chests: new Map([...s.chests].filter(([k]) => !not.has(rules.handOf(rules.whoseChest(k))))) } : s;
   }
   let day = S().isDay;
   const thrice = (h: Here, k: string) => { const now = performance.now(), at = h.struck?.k === k ? h.struck.at.filter((t) => now - t < KEEPER_MS) : []; h.struck = { k, at: [...at, now] }; return at.length >= 2; };
@@ -199,16 +201,16 @@ export function openWorld(kept: Kept | null, seed: number) {
         if (y === 'allBuilds') { unsee(by, [...unseen.get(by.key) ?? []], false); return; }
         if (y === 'builds') {
           if (!mayTurn(by.key, performance.now())) { by.link.send({ t: 'notice', k: 'coop.builds.wait', y: 'info' }); return; } // to look round is dear
-          const not = unseen.get(by.key), hand = by.f.seen ? rules.nearest(by.f.x, by.f.y, by.f.z, THESE_M, (whose) => whose !== by.key && !not?.has(whose)) : null;
+          const not = unseen.get(by.key), hand = by.f.seen ? rules.nearest(by.f.x, by.f.y, by.f.z, THESE_M, (whose) => whose !== by.key && !not?.has(rules.handOf(whose))) : null;
           // The one builder and no neighbour of theirs. And the keeper's word would take down all that hand ever built: they say it of a player, by name.
-          if (hand) { if (!by.keeper) tellOf(hand); unsee(by, [hand], true); }
+          if (hand) { if (!by.keeper) tellOf(hand); unsee(by, [rules.handOf(hand)], true); }
           by.link.send({ t: 'notice', k: hand ? 'coop.builds.gone' : 'coop.builds.none', y: 'info' });
           return;
         }
         if (!them) return;
         if (y === 'report') { tellOf(them.key); return; }
         const mask = maskOf(them), all = [...here.values()].filter((h) => maskOf(h) === mask);
-        if (y === 'show' || !hides.get(by.key)?.has(mask)) unsee(by, all.map((h) => h.key), y === 'hide'); // a page says it again of whoever comes back
+        if (y === 'show' || !hides.get(by.key)?.has(mask)) unsee(by, [mask], y === 'hide'); // a page says it again of whoever comes back
         const mine = hides.get(by.key) ?? new Set<string>();
         if (y === 'show') mine.delete(mask); else if (mine.size < 200) mine.add(mask);
         hides.delete(by.key); // who hid somebody last stands last
@@ -234,7 +236,7 @@ export function openWorld(kept: Kept | null, seed: number) {
   const veiled = (h: Here) => { for (const o of here.values()) if (o !== h) { veil(o, h); veil(h, o); } };
   function enter(link: Link, who: Comer) {
     for (const [id, h] of here) if (h.key === who.key) { h.link.close(); here.delete(id); } // back, by another door
-    rules.came(who.key, who.played, who.agent ? '' : who.home);
+    rules.came(who.key, who.played, who.agent ? '' : who.home, who.agent ? who.owner ?? `~${who.key}` : undefined);
     const card = { name: cleanName(who.card.name), colour: isInt(who.card.colour) && COLOURS[who.card.colour] ? who.card.colour : 0, ...(who.agent && { a: true as const }) };
     const at = who.at && rules.mayStand(who.key, who.at.x, who.at.y - EYE_OVER_SOLES_M, who.at.z) ? who.at : null;
     const to = at ?? { ...byTheFire(land), y: HEARTH_Y + 2 };

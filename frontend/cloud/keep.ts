@@ -77,7 +77,7 @@ async function newAgent(env: Env, payer: string, asked: Record<string, unknown>,
   if (!await slip(`agents ${await sign(`${day} ${payer}`)}`).count(AGENTS_AN_ADDRESS, DAY_MS) || !await slip(`agents ${day}`).count(NEW_A_DAY, DAY_MS)) return null;
   const front = `crafty_${draw(24)}`, key = `${front}${endOf(await sign(`agent ${front}`))}`, name = `agent ${await sign(key)}`, c = asked.card as { name?: unknown; colour?: unknown } | undefined;
   const card = { name: Array.isArray(c?.name) ? c.name.slice(0, 2).map(Number) : [0, 0], colour: Number(c?.colour) || 0 }; // the world knows which there are
-  await slip(name).put(JSON.stringify({ hero: (await sign(`body ${key}`)).slice(0, 32), card, home: `~${payer}`, ...pass } satisfies Pass), ms);
+  await slip(name).put(JSON.stringify({ hero: (await sign(`body ${key}`)).slice(0, 32), card, home: `~${(await sign(`owner ${payer}`)).slice(0, 16)}`, ...pass } satisfies Pass), ms);
   return { key, name };
 }
 
@@ -100,9 +100,9 @@ export async function agentKey(request: Request, env: Env, limit: (who: string, 
 
 /** The agent whose slip that was plays no more; answers what goes with the hero to its next key. */
 async function endAgent(env: Env, slip: string, stays = false, forget = false): Promise<Pick<Pass, 'world' | 'deeds' | 'note'>> {
-  const kept = env.SLIPS.get(env.SLIPS.idFromName(slip)), text = await kept.read(), { hero, card, world, deeds, note } = (text ? JSON.parse(text) : {}) as Partial<Pass>;
+  const kept = env.SLIPS.get(env.SLIPS.idFromName(slip)), text = await kept.read(), { hero, card, world, there, deeds, note } = (text ? JSON.parse(text) : {}) as Partial<Pass>;
   await kept.drop();
-  if (world && !stays) await env.WORLDS.get(env.WORLDS.idFromName(world)).agent(world, { key: hero!, card, slip }, { do: 'leave', owner: true, forget }, 0);
+  if (!stays) await Promise.all([...new Set([world, there])].map((w) => w && env.WORLDS.get(env.WORLDS.idFromName(w)).agent(w, { key: hero!, card, slip }, { do: 'leave', owner: true, forget }, 0)));
   return { world, deeds, note };
 }
 

@@ -2,7 +2,7 @@
 import { readCard } from './card.ts';
 
 const KEPT = 'crafty.agentKey';
-export type NoKey = 'offline' | 'busy' | 'spent';
+export type NoKey = 'offline' | 'slow' | 'busy' | 'spent';
 
 /** Whether AI agents may play here. */
 export const agentsPlay = () => fetch('/api/agent', { cache: 'no-store' }).then((r) => r.status === 405);
@@ -16,7 +16,7 @@ async function ask(body: object): Promise<{ key?: unknown; error?: unknown; ok: 
 export async function makeKey(): Promise<{ key: string } | { no: NoKey }> {
   try {
     const { key, error } = await ask({ make: true, card: readCard() });
-    if (typeof key !== 'string') return { no: error === 'busy' || error === 'slow' ? 'busy' : error === 'spent' ? 'spent' : 'offline' };
+    if (typeof key !== 'string') return { no: error === 'busy' || error === 'slow' || error === 'spent' ? error : 'offline' };
     keep(key);
     return { key };
   } catch { return { no: 'offline' }; }

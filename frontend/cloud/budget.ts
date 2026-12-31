@@ -16,8 +16,10 @@ export const DAY_USD: Record<Purse, number> = { worlds: 4.5, agents: 1, heroes: 
 export const MONTH_USD = 50;
 /** Of a month, what all others leave to those who play with friends or keep a hero: strangers' play closes nothing of theirs. */
 export const KEPT_USD: Partial<Record<Purse, number>> = { friends: 10, heroes: 12 };
-/** The most of a purse's day that goes to one household (of the agents', to one key): of the worlds', some thirty hours of play for eight. */
-export const HOUSE_USD: Record<Purse, number> = { worlds: 0.2, agents: 0.05, heroes: 0.3, friends: 0.1 };
+/** And of the month, the most that agents take: what they spend counts against the people's worlds too. */
+export const AGENTS_MONTH_USD = 8;
+/** The most of a purse's day that goes to one household, and of the agents' to all of one home's: of the worlds', some thirty hours of play for eight. */
+export const HOUSE_USD: Record<Purse, number> = { worlds: 0.2, agents: 0.1, heroes: 0.3, friends: 0.1 };
 /** A server takes this much of a purse at once and spends it from its own memory (cloud/purse.ts). What it does not use counts as used. */
 export const SHARE_USD = 0.0002;
 /** What a household used is written down once it comes to this: a row for less would cost more than it says. */
@@ -73,7 +75,7 @@ export function count(used: Used | undefined, purse: Purse, usd: number, now: nu
 }
 export function spent(used: Used | undefined, purse: Purse, now: number) {
   const u = today(used, now);
-  return (u.usd[purse] ?? 0) >= DAY_USD[purse] || monthIsSpent(u, purse);
+  return (u.usd[purse] ?? 0) >= DAY_USD[purse] || monthIsSpent(u, purse) || (purse === 'agents' && inMonth(u, purse) >= AGENTS_MONTH_USD);
 }
 /** When a purse that is empty now is filled again. */
 export function fullAgain(used: Used | undefined, now: number, purse: Purse = 'worlds') {
@@ -93,7 +95,7 @@ const hasAll = (worlds: Worlds, house: string, now: number) => {
   return house[0] === '~' ? its >= AGENTS_A_HOME_IN_ALL : its >= A_HOUSE_IN_ALL || nets >= A_NET_IN_ALL;
 };
 const awake = (worlds: Worlds, now: number) => [...worlds.values()].filter((w) => people(w, now) > 0).length;
-const tooMany = (worlds: Worlds, now: number) => [...worlds.values()].reduce((n, w) => n + agents(w, now), 0) >= MOST_AGENTS;
+export const tooMany = (worlds: Worlds, now: number) => [...worlds.values()].reduce((n, w) => n + agents(w, now), 0) >= MOST_AGENTS;
 
 /** Who asks for a world: an `agent`, or somebody at an address, who may name the one they were last in, and those that just had no
  *  place for somebody new from there. */
@@ -112,8 +114,10 @@ export function pick(worlds: Worlds, now: number, { agent, house = '', wants, no
   const was = wants === undefined ? undefined : worlds.get(wants);
   if (was && !not.includes(wants!) && people(was, now) < SEATS && roomFor(was) && (more || people(was, now) > 0)) return wants!;
   // Whoever built something in a crowded one asks for it by name, and is there already.
-  const fits = (w: Known) => people(w, now) < FILLED && roomFor(w) && (!agent || agents(w, now) < AGENTS_A_WORLD);
-  const open = [...worlds].filter(([name, w]) => people(w, now) > 0 && fits(w) && !not.includes(name)).sort((a, b) => b[1].people - a[1].people), quiet = open.find(([, w]) => !w.crowded);
+  // Programs never go to bed: a newcomer goes to where most people are, and a world is not full to them for the agents in it.
+  const folk = (w: Known) => people(w, now) - agents(w, now);
+  const fits = (w: Known) => people(w, now) < (agent ? FILLED : SEATS) && folk(w) < FILLED && roomFor(w) && (!agent || agents(w, now) < AGENTS_A_WORLD);
+  const open = [...worlds].filter(([name, w]) => people(w, now) > 0 && fits(w) && !not.includes(name)).sort((a, b) => folk(b[1]) - folk(a[1]) || b[1].people - a[1].people), quiet = open.find(([, w]) => !w.crowded);
   if (quiet) return quiet[0];
   if (!more) return open[0]?.[0] ?? null; // a crowded one is better than none
   return [...worlds].find(([name, w]) => people(w, now) === 0 && !w.crowded && !not.includes(name))?.[0] ?? `open-${worlds.size + 1}`; // an old world wakes before a new one is made

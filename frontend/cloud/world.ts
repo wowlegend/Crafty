@@ -49,8 +49,8 @@ const HEALS_MS = 3 * 86_400_000;
 /** A world this full lets go of what those built who have not been back for so long; of who hardly played, sooner. */
 const CROWDED_CELLS = 40_000, FORGOTTEN_MS = 30 * 86_400_000, UNKNOWN_MS = 550 * 86_400_000, PASSED_BY_MS = 86_400_000, PLAYED_MS = 10 * 60_000;
 
-/** Who sends an agent: what its body goes by here, its key's name, by which it pays, and the home of who owns it. */
-export interface Player { key: string; card: unknown; slip: string; deeds?: Deeds; home?: string }
+/** Who sends an agent: what its body goes by here, its key's name, who pays for it, and the home of who owns it. */
+export interface Player { key: string; card: unknown; slip: string; payer?: string; deeds?: Deeds; home?: string }
 /** Somebody as the table has them. */
 type Row = { id: number; x: number | null; y: number; z: number; out: number; played: number };
 /** What a socket keeps while this object is away: who pays for it, and how much it has said since its goodbye, at most. */
@@ -63,8 +63,8 @@ export class World extends DurableObject<Env> {
   #world: Game | null = null;
   #clock: ReturnType<typeof setInterval> | null = null;
   #callers = new Map<WebSocket, Caller>();
-  /** The agents in it: when each last asked for something, the name of its key, by which it pays, and what it does here. */
-  #agents = new Map<string, { at: number; payer: string; home: string; body: ReturnType<Game['body']> }>();
+  /** The agents in it: when each last asked for something, the name of its key, who pays for it, and what it does here. */
+  #agents = new Map<string, { at: number; slip: string; payer: string; home: string; body: ReturnType<Game['body']> }>();
   #savedAt = 0;
   #placedAt = 0;
   #name = '';
@@ -352,10 +352,10 @@ export class World extends DurableObject<Env> {
     this.#calls.set(slip, { left: left < 1 ? left : left - 1, at: now });
     return left >= 1;
   }
-  async #agent(name: string, { key: theirs, card, slip, deeds, home = `~${slip}` }: Player, order: { do?: string; owner?: boolean; forget?: boolean } | null, ms: number): Promise<object> {
-    this.#ran.add(slip); // what this costs is an agent's to pay, whatever comes of it
+  async #agent(name: string, { key: theirs, card, slip, payer = slip, deeds, home = `~${slip}` }: Player, order: { do?: string; owner?: boolean; forget?: boolean } | null, ms: number): Promise<object> {
+    this.#ran.add(payer); // what this costs is an agent's to pay, whatever comes of it
     this.#use.words += A_CALL;
-    this.#does(slip, A_CALL * PRICE.words);
+    this.#does(payer, A_CALL * PRICE.words);
     const was = this.#sql<Row>('SELECT id, x, y, z, out, played FROM people WHERE key = ?', `agent-${theirs}`)[0];
     const key = was && String(was.id);
     // Its owner's word waits for nothing.
@@ -369,25 +369,25 @@ export class World extends DurableObject<Env> {
     if (!key || !this.#agents.has(key)) {
       // It comes in: is there room in the day for it, and does its key still stand?
       this.#use.asks += 2;
-      const [may, stands] = await Promise.all([this.env.HALLS.get(this.env.HALLS.idFromName('open')).agentMay(name, slip, home), this.env.SLIPS.get(this.env.SLIPS.idFromName(slip)).read()]);
+      const [may, stands] = await Promise.all([this.env.HALLS.get(this.env.HALLS.idFromName('open')).agentMay(name, payer, home), this.env.SLIPS.get(this.env.SLIPS.idFromName(slip)).read()]);
       if (!stands) return { error: 'this key is no longer good' };
       if (!may || this.#ending) return { full: true };
     }
-    const world = this.#by(slip, () => { if (was) this.#sql('UPDATE people SET seen = ? WHERE id = ?', Date.now(), was.id); return this.#wakes(); });
+    const world = this.#by(payer, () => { if (was) this.#sql('UPDATE people SET seen = ? WHERE id = ?', Date.now(), was.id); return this.#wakes(); });
     if (!world?.room(key, true) || ([...this.#agents].some(([k, a]) => a.home === home && k !== key))) return { full: true };
     if (!was) this.#sql('INSERT OR IGNORE INTO people (key, seen) VALUES (?, ?)', `agent-${theirs}`, Date.now()); // an assistant may call two tools at once
     const mine = key ?? String(this.#sql<{ id: number }>('SELECT id FROM people WHERE key = ?', `agent-${theirs}`)[0].id);
     if (this.#homeOf(mine) !== home) this.#sql('INSERT OR REPLACE INTO owners VALUES (?, ?)', Number(mine), home);
     const body = world.body({ key: mine, owner: home, card, deeds, at: was && was.x !== null ? { x: was.x, y: was.y, z: was.z } : null, played: was?.played ?? 0, home: '' });
     const came = !this.#agents.has(mine);
-    this.#agents.set(mine, { at: Date.now(), payer: slip, home, body });
+    this.#agents.set(mine, { at: Date.now(), slip, payer, home, body });
     if (came || Date.now() - this.#toldAt > UNTOLD_MS) this.#tell();
     if (came) await this.#alarmAt(Date.now() + UP_MS);
     const result = order ? body.take(order) : null, until = Date.now() + ms;
     const here = () => this.#agents.has(mine) && this.#world === world;
-    while (order && !body.idle() && Date.now() < until && here()) await new Promise((done) => { setTimeout(done, 100); });
+    while (result && 'started' in result && !body.idle() && Date.now() < until && here()) await new Promise((done) => { setTimeout(done, 100); });
     if (!here()) return { error: 'you left the world' };
-    this.#agents.set(mine, { at: Date.now(), payer: slip, home, body });
+    this.#agents.set(mine, { at: Date.now(), slip, payer, home, body });
     return { ...(result && { result }), ...body.look(), deeds: body.deeds() };
   }
   /** No later than `at`. */
@@ -415,11 +415,11 @@ export class World extends DurableObject<Env> {
   /** All of them at once; the world hears nothing of it, for it ends. */
   #agentsOut() { this.#place([...this.#agents.keys()]); for (const a of this.#agents.values()) this.#deedsOf(a); this.#agents.clear(); }
   /** What it did since it was last told goes with it. */
-  #deedsOf({ payer, body }: { payer: string; body: ReturnType<Game['body']> }) {
+  #deedsOf({ slip, payer, body }: { slip: string; payer: string; body: ReturnType<Game['body']> }) {
     this.#use.asks += 1;
     this.#use.rows += 1;
     this.#does(payer, PRICE.asks + PRICE.rows);
-    this.ctx.waitUntil(this.env.SLIPS.get(this.env.SLIPS.idFromName(payer)).mend({ deeds: body.deeds() }).catch(() => {}));
+    this.ctx.waitUntil(this.env.SLIPS.get(this.env.SLIPS.idFromName(slip)).mend({ deeds: body.deeds() }).catch(() => {}));
   }
   #agentGone(key: string) {
     const was = this.#agents.get(key);
@@ -489,7 +489,7 @@ export class World extends DurableObject<Env> {
       for (const what of ['unseen', 'hides'] as const) state[what] = (state[what] ?? []).filter(([by]) => known.has(by)).map(([by, of]) => [by, of.filter((o) => o[0] === '~' || known.has(o))]);
     }
     let world;
-    try { world = this.#world = game.openWorld(state && { seed, cells, chests, ...state }, seed); } catch (err) { this.#bare = true; throw err; }
+    try { world = this.#world = game.openWorld(state && { seed, cells, chests, owners: this.#sql<{ who: number; home: string }>('SELECT who, home FROM owners').map((o): [string, string] => [String(o.who), o.home]), ...state }, seed); } catch (err) { this.#bare = true; throw err; }
     this.#bare = false;
     this.#clock = setInterval(() => this.#beat(), TICK_MS);
     return { world, game };

@@ -1,7 +1,7 @@
 // hall.ts: which open world a newcomer goes to, what the whole server has spent today and this month, and how much room kept heroes take
 // (budget.ts). One object for all.
 import { DurableObject } from 'cloudflare:workers';
-import { A_HOUSE, AWAKE_MS, BLOCKS, cost, count, dayOf, fullAgain, HOUSE_USD, pick, PRICE, seemsFull, spent, takesAgent, today, type Known, type Purse, type Use, type Used } from './budget.ts';
+import { A_HOUSE, AWAKE_MS, BLOCKS, cost, count, dayOf, fullAgain, HOUSE_USD, pick, PRICE, seemsFull, spent, takesAgent, tooMany, today, type Known, type Purse, type Use, type Used } from './budget.ts';
 import type { Env } from './env.ts';
 
 /** What a question here costs: itself and the row it writes; and what a household's line in the book does, to write and to take out again. */
@@ -13,7 +13,7 @@ const NAMED = 8;
 
 /** What a world used since it last said so, and dollars of it that were `byAgents`; how many seats each household has there; and what each payer used. */
 export interface Told { people: number; agents: number; /** Not there: it has not counted since it woke. */ crowded?: boolean; /** Since then only agents were there. */ alone?: boolean; use: Use; byAgents: number; seats: Record<string, number>; paid: Record<string, number> }
-/** An agent pays by its key's name (cloud/keep.ts passName), everybody else by their net's. */
+/** An agent pays by its owner's home (cloud/agents.ts), everybody else by their net's. */
 const purseOf = (payer: string): Purse => (payer.startsWith('agent ') ? 'agents' : 'worlds');
 
 export class Hall extends DurableObject<Env> {
@@ -66,7 +66,7 @@ export class Hall extends DurableObject<Env> {
       worlds.set(name, { ...(w?.crowded && { crowded: true }), people: fresh.people + 1, at: now, agents: (fresh.agents ?? 0) + Number(agent), houses: { ...fresh.houses, ...(house && { [house]: Math.min(A_HOUSE, (fresh.houses?.[house] ?? 0) + 1) }) } });
     }
     if (name || kept) kv.put('worlds', [...worlds]);
-    return name ? { world: name } : { none: 'full', until: 0, all: false };
+    return name ? { world: name } : { none: 'full', until: 0, all: agent && tooMany(worlds, now) };
   }
 
   /** Whether a household may ask for this world by name: so many of them in a day, or one address could knock at all of them, one after the other. */

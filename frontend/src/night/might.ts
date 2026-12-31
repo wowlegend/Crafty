@@ -47,6 +47,8 @@ export function strangersNight(here: readonly Pick<Player, 'level' | 'x' | 'z'>[
   const level = all.map((p) => p.level ?? 1).sort((a, b) => a - b)[all.length >> 1] ?? 1;
   return { night: level < GROWN ? Math.min(night, level + n - 1) : night, ...(level < GROWN ? { share: Math.min(1, 0.25 * (1 + n)), drains: Math.min(1, 0.25 * n - 0.1) } : { share: 1, drains: 1 }) };
 }
+/** The people among them, who the night is for, or all when none is one: a program that stands by the fire and waits is nobody to send more monsters for. */
+export function folk(all: readonly Player[]): readonly Player[] { const people = all.filter((p) => !p.agent); return people.length ? people : all; }
 /** From this level on they are asked what anybody is. */
 const GROWN = 8;
 

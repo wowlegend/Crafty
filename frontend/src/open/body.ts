@@ -47,9 +47,10 @@ const NAMES = new Map((Object.keys(BLOCK_ID) as VoxelName[]).map((k) => [BLOCK_I
 const PLACES = 3, PLACES_CHUNKS = 40, FOUND_M = 14;
 /** It comes no nearer to a person than this, metres, and in a fight than that; builds and digs not nearer than this; and is by the Hearth within this, for the night to count. */
 const ALOOF_M = 3.5, ALOOF_IN_A_FIGHT_M = 1.5, AWAY_M = 8, KEEPS_M = 60;
-/** It stays so near to one who asked for no company, going after them, for so long, ms, and has them back in its good books at this part of the pace. By the Hearth
+/** It stays so near to one who asked for no company, going after them, for so long, ms. Then it goes nowhere near them till that is down to so much again, at this part of
+ *  the pace, and only while it is away from them. By the Hearth
  *  all stand together, and nobody follows anybody there. */
-const BESIDE_M = 12, BESIDE_MS = 20_000, FORGIVEN = 1 / 5, HEARTH_M = 25;
+const BESIDE_M = 16, BESIDE_MS = 20_000, WELL_MS = 5000, FORGIVEN = 1 / 5, HEARTH_M = 25;
 /** With monsters this near behind it, it goes nowhere so near to a person, metres. */
 const CHASED_M = 20, NOT_TO_M = 15;
 /** Harmless animals are told of so near, and heights are given so far each way, metres. */
@@ -104,7 +105,7 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
   const wounds = new Map<string, { n: number; hurt: number }>();
   let walled = 0, pointedAt = -Infinity, signedAt = -Infinity, barredAt = 0, walkedAt = -Infinity;
   /** How long it has been beside whom, by its own going there. */
-  const beside = new Map<number, number>();
+  const beside = new Map<number, number>(), wary = new Set<number>();
   let came = 'you came in';
   const news: string[] = [];
   const tell = (what: string) => { news.push(what); if (news.length > 12) news.shift(); };
@@ -173,15 +174,16 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
   const byHearth = (p: Flat) => flat(p, HEARTH_BRAZIER) < HEARTH_M;
   function minds(dt: number, now: number) {
     for (const f of alone()) {
-      const ms = beside.get(f.id) ?? 0, more = now - walkedAt < 3000 && flat(f, at) < BESIDE_M && !byHearth(at) ? dt * 1000 : -dt * 1000 * FORGIVEN;
-      if (ms + more > 0) beside.set(f.id, Math.min(BESIDE_MS * 1.5, ms + more)); else beside.delete(f.id);
+      const near = flat(f, at) < BESIDE_M && !byHearth(at), ms = (beside.get(f.id) ?? 0) + (near ? (now - walkedAt < 3000 ? dt * 1000 : 0) : -dt * 1000 * FORGIVEN);
+      if (ms > 0) beside.set(f.id, Math.min(BESIDE_MS, ms)); else beside.delete(f.id);
+      if (ms >= BESIDE_MS) wary.add(f.id); else if (ms < WELL_MS) wary.delete(f.id);
     }
-    for (const n of beside.keys()) if (!friends.some((f) => f.id === n)) beside.delete(n);
+    for (const n of beside.keys()) if (!friends.some((f) => f.id === n)) { beside.delete(n); wary.delete(n); }
   }
   /** Why it does not go to `goal`, or null. */
   function rude(goal: Flat): string | null {
     const near = alone();
-    if (near.some((f) => (beside.get(f.id) ?? 0) > BESIDE_MS && flat(f, goal) < BESIDE_M && !byHearth(goal))) return `you have been beside somebody there for long enough, and they asked for no company: go elsewhere, farther than ${BESIDE_M} m from them`;
+    if (near.some((f) => wary.has(f.id) && flat(f, goal) < BESIDE_M && !byHearth(goal))) return `you have been beside somebody there for long enough, and they asked for no company: go elsewhere, farther than ${BESIDE_M} m from them`;
     if (near.some((f) => flat(f, goal) < NOT_TO_M) && !byHearth(goal) && mobsQuery.entities.some((e) => e.health > 0 && isHostile(e) && e.isAggro && e.prey === id && flat(e.position, at) < CHASED_M)) return 'monsters are after you: do not lead them to people. Fight them first, or go another way';
     return null;
   }
@@ -205,7 +207,7 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
       if (y === null) { way = []; break; } // somebody built there meanwhile
       const k = Math.min(1, left / Math.max(d, 1e-6)), to = { x: at.x + (next.x - at.x) * k, z: at.z + (next.z - at.z) * k };
       // Past a person at arm's length it does not go: it waits till they are gone by.
-      if (alone().some((f) => flat(f, to) < (order.do === 'fight' ? ALOOF_IN_A_FIGHT_M : ALOOF_M) && flat(f, to) < flat(f, at))) { barredAt ||= now; if (now - barredAt > 3000) { barredAt = 0; over('somebody stands in your way, and it is not kind to brush past them: go round, by another place first'); } return false; }
+      if (alone().some((f) => flat(f, to) < (order.do === 'fight' || byHearth(to) ? ALOOF_IN_A_FIGHT_M : ALOOF_M) && flat(f, to) < flat(f, at))) { barredAt ||= now; if (now - barredAt > 3000) { barredAt = 0; over('somebody stands in your way, and it is not kind to brush past them: go round, by another place first'); } return false; }
       barredAt = 0;
       walkedAt = now;
       Object.assign(at, to);
@@ -288,7 +290,7 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
       return;
     }
     if (order.do === 'relight' && S().hearthFlame > 0) { over(`the Hearth burns, at ${Math.round(S().hearthFlame * 100)} of 100: there is nothing to do till it is out`); return; }
-    if (order.do === 'relight') { if (walk(HEARTH_BRAZIER, 4, dt, now)) { say({ t: 'act', n: 'night.relight', a: null }); watch.did += 1; over(S().hearthFlame > 0 ? 'the Hearth burns again' : 'the Hearth would not take: try once more'); } return; }
+    if (order.do === 'relight') { if (walk(HEARTH_BRAZIER, 9, dt, now)) { say({ t: 'act', n: 'night.relight', a: null }); watch.did += 1; over(S().hearthFlame > 0 ? 'the Hearth burns again' : 'the Hearth would not take: try once more'); } return; }
     if (order.do === 'fight') {
       const e = foe(order.monster);
       if (!e || !(e.health > 0)) { over(order.monster === undefined ? 'nothing to fight near you' : 'it is down'); return; }

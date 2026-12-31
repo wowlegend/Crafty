@@ -25,7 +25,7 @@ import {
   type HornRow, type March, type Member, type NightPlan, type Pace, type Wave, FIRST_WAVE_S,
   planNight, thinned, landScoreFrom, hornPace, nextWave, hornClearance, hornSweep, standOff, STAND_DEPTH_M, marchStep, ROUT, routPoint, toughness, fierceness, nextPress, PRESS,
 } from './siegeDirector.ts';
-import { type Asks, type Might, FIRE_LOST, NEAR_M, NOVICE, homeNight, mightOf, strangersMight, strangersNight } from './might.ts';
+import { type Asks, type Might, FIRE_LOST, NEAR_M, NOVICE, homeNight, mightOf, folk, strangersMight, strangersNight } from './might.ts';
 import { asByDay, scaledStats } from './encounters.ts';
 import { LEND_WAVE, LEND_NOTICE, lendsRoar, lendPatch } from './hearthLend.ts';
 import { buildAnchor } from './buildMemory.ts';
@@ -559,8 +559,9 @@ export function startSiegeDirector({ strangers = false, lord }: { strangers?: bo
       return living.length ? living : [store.getState().playerPosition ?? HOME];
     },
     away: (p) => { const land = surfaceBlockAt(p.x, p.z); return land.isWater || riftCalmHere(p.x, p.z) && ((p as Partial<Point>).y ?? 0) > land.surfaceY + ALOFT_M; },
-    might: () => (strangers ? strangersMight(everyone(), HOME) : mightOf(store.getState(), everyone())),
-    meets: (night) => (strangers ? strangersNight(everyone().filter((p) => p.alive), HOME, night) : homeNight(night, store.getState().fellTo[FIRE_LOST])),
+    might: () => (strangers ? strangersMight(folk(everyone()), HOME) : mightOf(store.getState(), everyone())),
+    // A program that stands by the fire and waits is nobody to send more monsters for.
+    meets: (night) => (strangers ? strangersNight(folk(everyone()).filter((p) => p.alive), HOME, night) : homeNight(night, store.getState().fellTo[FIRE_LOST])),
     // Among strangers the middle one's by the Hearth: neither who fell far away nor a page that calls itself dying makes the night easy for all.
     worst: () => { const all = everyone().filter((p) => !strangers || far(p, HOME) < NEAR_M).map((p) => (p.alive ? p.health ?? 1 : 0)).sort((a, b) => a - b); return strangers ? all[all.length >> 1] ?? 1 : Math.min(...all); },
     now: worldNow,

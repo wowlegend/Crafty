@@ -344,10 +344,13 @@ describe('an agent', () => {
     for (let i = 0; i < 40 && !body.idle(); i++) { await w.seconds(0.25); least = Math.min(least, away()); }
     expect(least).toBeGreaterThan(3.3);
     // It goes along, by one short walk after the other, as the child walks away.
-    let near = 0, no = '';
+    let near = 0, no = '', let_ = 0;
     for (let i = 0; i < 60 && !no; i++) { const on = Math.floor(i / 12) % 2 ? -3 : 3; ann.go({ x: child().x + on, z: child().z }); no = body.take({ do: 'go', x: child().x - on * 1.7, z: child().z }).error ?? ''; await w.seconds(1); if (away() < 12) near += 1; }
     expect(no).toMatch(/long enough/);
     expect(near).toBeLessThan(40);
+    // Nor by standing about beside them between two walks.
+    for (let i = 0; i < 8; i++) { if (!body.take({ do: 'go', x: child().x + (i % 2 ? 6 : -6), z: child().z }).error) let_ += 1; await w.seconds(12); }
+    expect(let_).toBe(0);
     ann.page.game.session.emote('follow'); await w.seconds(0.5);
     expect(body.take({ do: 'follow', player })).toEqual({ started: 'follow' });
     // Who hid it is still a person who fights.
@@ -362,6 +365,13 @@ describe('an agent', () => {
     body = server.world.body({ key: `agent${n}`, owner: '~home', card: { name: [1, 1], colour: 1 }, at: { x: child().x + 6, y: 60, z: child().z }, played: 0, home: '' });
     await w.seconds(0.5);
     expect(body.look().players.some((p) => p.player === player)).toBe(false);
+    // What that owner's agents build is not on her page either, whichever of them builds it.
+    const g = body.take({ do: 'survey' }), bx = Math.floor(body.at().x) + 3, bz = Math.floor(body.at().z), cell = { x: bx, y: g.rows[bz - g.z][bx - g.x], z: bz };
+    ann.go({ x: child().x - 20, z: child().z }); await w.seconds(1);
+    expect(body.take({ do: 'build', cells: [{ ...cell, block: 'wood' }] })).toMatchObject({ done: 1 });
+    await w.seconds(1);
+    expect(ann.S().worldBlocks.get(`${cell.x}_${cell.y}_${cell.z}`) || null).toBe(null);
+    ann.go({ x: child().x + 20, z: child().z }); await w.seconds(1);
     expect(server.world.changes().state.hides.find(([by]) => by === child().key)[1]).toContain('~home');
     const id = server.spawn('zombie', child().x + 2, child().z, { isAggro: true, maxHealth: 4000, health: 4000 });
     await w.seconds(0.3); server.mob(id).prey = player; words();
