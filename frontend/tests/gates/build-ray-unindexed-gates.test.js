@@ -10,6 +10,7 @@ import { CHUNK_VOLUME, voxelIndex } from '../../src/world/chunkLayout.js';
 import { addCarrier } from '../../src/game/movingGround.js';
 import { BASE_CAPSULE } from '../../src/game/beasts.js';
 import { EYE_HEIGHT_M } from '../../src/combat/swingOrigin.js';
+import { loadedOre } from '../../src/world/caves/loadedOre.ts';
 
 // The build ray sees what was made since the last world step (world/buildRay.ts), which Rapier's own query does not.
 
@@ -104,5 +105,17 @@ describe('the build ray sees the cells and trimeshes made since the last world s
     expect(ray(), 'the giant').toBeNull();
     off();
     expect(ray(), 'the same box, standing still').not.toBeNull();
+  });
+
+  it('ore on the way is struck where no rock lies behind it in reach, along the wall of a wide hall', () => {
+    const { x, y } = camera.position, z = camera.position.z - 3;
+    camera.lookAt(x, y + 1.2, z);
+    camera.updateMatrixWorld();
+    const ray = () => castBuildRay(world, RAPIER, camera, cells.unindexed());
+    expect(ray(), 'SETUP: something is hit without any ore').toBeNull();
+    // Its place on the wall, the way out of it, iron, its cell in the chunk, its size (world/caves/ore.ts SPOT).
+    loadedOre.set('0_-1', Float32Array.from([x, y + 1.2, z + 16, 1, 0, 0, 11, (31 * 16 + 13) * 16, 1]));
+    try { expect(ray()?.ore?.block).toBe(11); expect(cellOf(ray())).toEqual([0, 31, -3]); expect(ray().normal).toEqual({ x: 1, y: 0, z: 0 }); } finally { loadedOre.delete('0_-1'); }
+    expect(ray()).toBeNull();
   });
 });
