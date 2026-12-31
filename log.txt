@@ -1,0 +1,21 @@
+ok   title (7 s played in 15 s) {} {"steps":218,"films":1}
+ok   first fight (30 s played in 18 s) {"weapon":"Militia Sword","dug":0} {"steps":899,"swings":23,"casts":5,"dodges":4,"roars":1,"jumps":1,"metres":148}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (83 s played in 16 s) {"level":3,"coins":65,"at":"12","left":16} {"steps":695,"metres":85}
+       121s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 7 s) {"stone":15,"bought":"goods:chest","weapon":"Militia Sword"} {"steps":310,"metres":32}
+ok   works (22 s played in 10 s) {"tree":"oak","chops":4,"wood":3,"dug":13,"built":5,"broken":5} {"steps":668,"metres":30}
+ok   watchtower (12 s played in 6 s) {"metres":116,"seconds":4.7,"health":215} {"steps":362,"metres":161}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+  ... powers, 45 s: 8226 steps, {"at":[0,53,0],"health":"215/215","alive":true,"level":3,"coins":67,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1.9 m","zombie 2.3 m","zombie 3.8 m"],"panel":[]}
+ok   powers (1321 s played in 46 s) {"casts":1,"lit":1,"blows":1,"grown":1,"greats":0,"burst":2,"felled":1} {"steps":3674,"casts":1,"falls":1,"metres":163}
+       1528s put away for 20 minutes in a fight, and all stood as it was left
+       1535s fell: {"at":[1.4,52.9,0.2],"health":"0/215","alive":false,"level":3,"coins":67,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 0.6 m","zombie 2.3 m","zombie 3.5 m","zombie 4.2 m"],"panel":[]}
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 2.0 min
