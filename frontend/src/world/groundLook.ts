@@ -126,7 +126,7 @@ const layFlat = (xz: N, dx: N, dy: N, layer: N, away: N, c: N, d: N) => {
 };
 
 export const SURFACE = {
-  litter: c3('#8E775B'), dirt: c3('#AD876A'), path: c3('#B58A6C'), moss: c3('#7C9A3C'), sand: c3('#F4D5A6'), redSand: c3('#D9A074'),
+  litter: c3('#8E775B'), dirt: c3('#AD876A'), path: c3('#C6A582'), moss: c3('#7C9A3C'), sand: c3('#F4D5A6'), redSand: c3('#D9A074'),
   snow: c3('#EAF2FF'), gravel: c3('#AFA595'), redGravel: c3('#CF9A6A'),
   grey: [c3('#96918B'), c3('#CAC5BC')], rust: [c3('#DEA06E'), c3('#F3D2A2')],
 };
@@ -191,7 +191,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
   const strata = vec3(0).toVar();
   // A country of dunes: sand lies on all but its cliffs, and those are cut in beds as a mesa is, paler.
   const dunes = sand.mul(smoothstep(0.5, 0.75, arid)).mul(red.oneMinus()).toVar();
-  If(red.add(dunes).greaterThan(0.01), () => { strata.assign(bedAt(p, dx, dy)); });
+  If(red.add(dunes).greaterThan(0.01), () => { strata.assign(bedAt(p, n, dx, dy)); });
 
   // ROCK breaks through where the ground is too steep to hold what lies on it: turf first, sand and snow later.
   const holds: N = mix(float(0.23), float(0.34), max(snow.mul(0.6), sand)).add(dunes.mul(0.14));
