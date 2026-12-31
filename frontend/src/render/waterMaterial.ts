@@ -36,7 +36,7 @@ const SAND = lin('#D9C08C'), GROWN = lin('#3F5F58'); // a bed nobody can see: ba
 const depthAt = (uv: Vec2) => perspectiveDepthToViewZ(depthBehind(uv).r, cameraNear, cameraFar).negate();
 
 /** What a ray from `from` along `dir` (view space) meets on screen: vec4(colour, how sure). `steps` 0 looks only at the sky. */
-const mirrored = (steps: number) => Fn(([from, dir, reach]: [Vec3, Vec3, Float]) => {
+export const mirrored = (steps: number) => Fn(([from, dir, reach]: [Vec3, Vec3, Float]) => {
   const hit = vec4(0).toVar();
   if (steps > 0) {
     const jitter = fract(interleavedGradientNoise(screenCoordinate.xy).add(water.dither));
