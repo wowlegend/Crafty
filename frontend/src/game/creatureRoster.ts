@@ -82,7 +82,7 @@ export const CREATURE_DEFS: readonly CreatureDef[] = [
 {id:'stormbell',size:[1.62,1.37,0.74],colour:'#A98BE8',name:'Stormbell',el:'lightning',line:'Bell line',stage:2,float:true,
  blurb:'Its cloud darkens as it charges. The tips of its tendrils sting with a jolt that numbs for a moment.',
  role:'Controller: stings that stun a foe briefly'},
-{id:'tempestine',size:[2.47,2.28,1.6],colour:'#A98BE8',name:'Tempestine',el:'lightning',line:'Bell line',stage:3,float:true,
+{id:'tempestine',size:[3.04,3,1.79],colour:'#6B3AE0',name:'Tempestine',el:'lightning',line:'Bell line',stage:3,float:true,
  blurb:'A walking thunderhead. Its tendrils drag lightning along the ground, and the air smells of rain wherever it goes.',
  role:'Artillery: a storm that strikes the area around it'},
 // ---------- ARCANE: rune hare line (starter)

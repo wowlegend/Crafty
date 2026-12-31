@@ -20,7 +20,8 @@ JELLY, LIGHT, RIM, THREAD = '#B07CFF', '#E9CCFF', '#7A48E0', '#9A66F2'
 FRILL, GOLD, GOLD2 = '#FFC2E6', '#B98A3E', '#D9B26A'
 SPARK, WARM = '#FFC41C', '#FFEB90'
 IRIS, IRIS2 = '#FFC62E', '#E0701A'
-MATTER = {CLOUD: 'cloud', SHADE: 'cloud', STORM: 'cloud', '#8E9BE0': 'cloud', '#4E57A8': 'cloud', '#A9B8F2': 'cloud', GOLD: 'gold', GOLD2: 'gold', MOUTH: 'flesh', '*': 'jelly'}
+DEEP, HAZE, NIGHT = '#6B3AE0', '#B48BFF', '#3A1C9C'      # the last one's bell, darker under its storm
+MATTER = {CLOUD: 'cloud', '#8C97DC': 'cloud', '#2C3276': 'cloud', '#F2F0FF': 'cloud', '#1E2258': 'cloud', SHADE: 'cloud', STORM: 'cloud', '#8E9BE0': 'cloud', '#4E57A8': 'cloud', '#A9B8F2': 'cloud', GOLD: 'gold', GOLD2: 'gold', MOUTH: 'flesh', '*': 'jelly'}
 matter.TABLE['cloud'] = (lambda S: S.k * (.0060 * matter.fbm(S.p, .085 * S.k, 3, 3, .42)), .014, (.95, 1.0), 0.0, .02, (.93, .95, 1.0))
 
 
@@ -55,8 +56,11 @@ AGES = {
           tint=(CLOUD, '#7F8EE0', 1.19, .17), small=40, curls=[([(x * .36, 1.18, -.03), (x * .54, 1.24, -.02), (x * .60, 1.40, -.01), (x * .50, 1.50, 0), (x * .42, 1.43, .01)], .085, .028) for x in (1, -1)], threads=[(-.72, .35, .56), (.70, .42, .52), (.30, -.66, .58), (-.38, -.62, .50)], arms=1, bolts=2),
     3: NS(name='tempestine', size=1.4, B=.50, y=.93, h=.80, prof=[(0, 1.10), (.05, 1.07), (.16, .90), (.32, .79), (.52, .76), (.72, .71), (.90, .48), (1, .05)],
           eye=(.165, .190, .11), eyeat=(.345, .49), mouth=.33, hover=.45, mps=(1.3, 3.8),
-          cloud=[(0, 1.72, -.05, .36), (.44, 1.66, .02, .27), (-.46, 1.68, -.02, .28), (.20, 1.98, -.03, .26), (-.22, 1.96, -.08, .25), (0, 1.62, -.34, .30), (.16, 1.63, .30, .17), (-.20, 1.66, .28, .19), (.70, 1.56, -.02, .18), (-.74, 1.60, .02, .19), (.02, 2.20, -.05, .20), (.40, 1.60, .24, .16), (-.44, 1.58, .22, .15), (.42, 1.90, -.10, .17), (-.46, 1.90, -.08, .17), (.28, 1.62, -.34, .2), (-.30, 1.62, -.36, .2)],
-          tint=(CLOUD, '#4A54B4', 1.80, .30), small=64, curls=[([(x * .56, 1.72, -.05), (x * .84, 1.76, -.03), (x * 1.02, 1.98, -.01), (x * .96, 2.26, .02), (x * .76, 2.30, .04), (x * .72, 2.14, .05)], .155, .040) for x in (1, -1)], threads=[(-.80, .28, .86), (.78, .36, .82), (.62, -.52, .84), (-.66, -.50, .80), (.30, .80, .50), (-.34, .78, .58)], arms=2, bolts=3),
+          # A thunderhead: a broad dark foot and two peaks on it, white only where the sun still finds them, with room between them for a rider (pets/mounts.ts).
+          cloud=[(0, 1.70, -.05, .38), (.44, 1.66, .02, .29), (-.46, 1.68, -.02, .30), (0, 1.62, -.36, .32), (.17, 1.63, .33, .20), (-.20, 1.66, .31, .22), (.74, 1.60, -.04, .20), (-.78, 1.63, .0, .21), (.42, 1.60, .27, .17),
+                 (-.46, 1.59, .25, .16), (.32, 1.64, -.36, .24), (-.34, 1.64, -.38, .24), (.46, 1.98, -.04, .27), (-.48, 2.00, -.06, .28), (0, 1.88, -.24, .28), (.02, 1.84, .20, .24), (.66, 1.88, -.10, .20), (-.70, 1.90, -.08, .20),
+                 (.44, 2.26, -.08, .22), (-.48, 2.32, -.10, .24), (.34, 2.10, -.30, .20), (-.36, 2.12, -.32, .20), (.52, 2.44, -.10, .15), (-.44, 2.54, -.12, .17), (-.54, 2.70, -.12, .11), (.44, 2.56, -.12, .10)],
+          tint=('#8C97DC', '#2C3276', 2.06, .30), small=84, curls=[([(x * .72, 1.72, -.06), (x * 1.04, 1.72, -.04), (x * 1.34, 1.90, -.01), (x * 1.38, 2.34, .02), (x * 1.16, 2.66, .05), (x * .84, 2.78, .06)], .200, .060) for x in (1, -1)], threads=[(-.80, .28, .86), (.78, .36, .82), (.62, -.52, .84), (-.66, -.50, .80), (.30, .80, .50), (-.34, .78, .58)], arms=2, bolts=5),
 }
 
 
@@ -81,6 +85,7 @@ def jelly(age):
     g = AGES[age]
     k, B, y0 = g.size, g.B, g.y
     P = PchipInterpolator(*np.array(g.prof).T)
+    skin, light, rim = (DEEP, HAZE, NIGHT) if age == 3 else (JELLY, LIGHT, RIM)
     r, sh = Rig(), []
     mid = V(0, y0 + g.h * .55, 0)
     r.joint('root', None, (0, 0, 0)).joint('body', 'root', mid).joint('head', 'body', mid)
@@ -109,12 +114,12 @@ def jelly(age):
     s.y0, s.y1 = y0, y0 + g.h * .36
     lip = lambda p: y0 + .018 * B * np.cos(12 * np.arctan2(p[:, 0], p[:, 2]))  # noqa: E731
     solid = Prim(lambda p: np.maximum((np.hypot(p[:, 0], p[:, 2]) - R(p)) * .72, np.maximum(lip(p) - p[:, 1], p[:, 1] - y0 - g.h)), (0, y0 + g.h / 2, 0), max(B * 1.3, g.h * .6))
-    s.add(solid, JELLY, 'head', 0)
-    s.cut(Prim(lambda p: np.maximum((np.hypot(p[:, 0], p[:, 2]) - R(p, .085 * B)) * .72, p[:, 1] - y0 - g.h * .34), (0, y0, 0), B * 1.4), .012 * k, RIM)
+    s.add(solid, skin, 'head', 0)
+    s.cut(Prim(lambda p: np.maximum((np.hypot(p[:, 0], p[:, 2]) - R(p, .085 * B)) * .72, p[:, 1] - y0 - g.h * .34), (0, y0, 0), B * 1.4), .012 * k, rim)
     band = lambda a, b: Prim(lambda p: np.maximum(a - v_(p), v_(p) - b) * g.h, (0, y0, 0), 9)  # noqa: E731
-    s.paint(band(.42, 2), LIGHT, .22 * g.h, .75)
-    s.paint(band(-1, .30), RIM, .16 * g.h, .8)
-    s.paint(band(-1, .055), LIGHT, .02 * g.h)
+    s.paint(band(.42, 2), light, .22 * g.h, .75)
+    s.paint(band(-1, .30), rim, .16 * g.h, .8)
+    s.paint(band(-1, .055), light, .02 * g.h)
     s.paint(band(.070, .150), GOLD, .008 * k)
     s.paint(band(.215, .255), GOLD2, .006 * k)
 
@@ -128,7 +133,7 @@ def jelly(age):
     grin = [on(x, g.mouth + .035 * (abs(x) / .15) ** 2.2) for x in np.linspace(-.18, .18, 7)]
     s.cut(curve(grin, (B * .012, B * .030, B * .036, B * .030, B * .012), 12), B * .014, MOUTH)
     sh.append(s)
-    hinge = eyes(sh, e, size, LOOK, iris=IRIS, deep=IRIS2, lid='#BE8CFF', k=1.0)
+    hinge = eyes(sh, e, size, LOOK, iris=IRIS, deep=IRIS2, lid='#7E4CF0' if age == 3 else '#BE8CFF', k=1.0)
     for side, x in (('_L', 1), ('_R', -1)):
         r.pos[r.i('lid' + side)] = hinge * V(x, 1, 1)
 
@@ -160,12 +165,12 @@ def jelly(age):
     for i, (q, w) in enumerate(big):
         c.add(ell(q, (w, w * .92, w)), top, bone(q), .030 * k if i else 0)
     for path, w0, w1 in g.curls:      # a lock of it that has twisted up on the wind
-        N = 11
+        N = 26 if age == 3 else 11
         Q = bezier(path, N)
         side = 'puff_T' if age == 1 else 'puff_L' if Q[-1][0] > 0 else 'puff_R'
         for i, q in enumerate(Q):
             w = w0 + (w1 - w0) * i / N
-            c.add(ball(q + V(0, 0, .25 * w * (-1) ** i), w), top, side if i > 1 else bone(q), .030 * k)
+            c.add(ball(q + V(0, 0, .25 * w * (-1) ** i), w), top, side if i > N / 8 else bone(q), .030 * k)
     n = 0
     while n < g.small:
         q, w = big[rng.integers(len(big))]
@@ -179,7 +184,9 @@ def jelly(age):
         n += 1
     c.paint(Prim(lambda p: (p[:, 1] - at_ - .05 * k * noise(p, .16 * k, 9)), (0, 0, 0), 9), low, fade * 2)
     if age > 1:
-        c.paint(Prim(lambda p: (p[:, 1] - at_ + fade * .22 - .04 * k * noise(p, .13 * k, 10)), (0, 0, 0), 9), '#8E9BE0' if age == 3 else '#A9B8F2', fade * .9, .30)
+        c.paint(Prim(lambda p: (p[:, 1] - at_ + fade * .22 - .04 * k * noise(p, .13 * k, 10)), (0, 0, 0), 9), '#1E2258' if age == 3 else '#A9B8F2', fade * .9, .30)
+    if age == 3:                  # the sun still finds the top of it
+        c.paint(Prim(lambda p: 2.16 + .07 * noise(p, .20, 11) - p[:, 1], (0, 0, 0), 9), '#F2F0FF', .20)
     sh.append(c)
 
     # --- Tendrils: a soft thread, and from half way down a live spark.
@@ -236,6 +243,25 @@ def jelly(age):
         d = V(np.sin(a), .05, np.cos(a))
         o = q[0] + d * q[1] * .8
         bolt(fire, o, o + (d + V(0, .55 if i % 2 else -.30, 0)) * .36 * k, .017 * k, bone(q[0]), seed=40 + i, n=4, wild=.18, tines=1)
+        gold(fire)
+    if age == 3:
+        # Lightning runs over the dark face of it, and leaps from horn to horn above.
+        def face(x, y):
+            q = np.stack([np.full(600, x), np.full(600, y), np.linspace(1.2, -.5, 600)], 1)
+            return q[int(np.argmax(c.field(q) < 0))] + V(0, 0, .004)
+        for way in (((-.74, 1.74), (-.56, 1.82), (-.50, 1.70), (-.30, 1.80), (-.22, 1.68), (-.04, 1.76)), ((.04, 1.74), (.20, 1.86), (.28, 1.73), (.48, 1.84), (.54, 1.71), (.76, 1.80)), ((-.30, 1.80), (-.24, 1.95), (-.38, 2.02), (-.32, 2.16)), ((.20, 1.86), (.24, 1.98), (.38, 2.04), (.34, 2.18))):
+            L = [face(*o) for o in way]
+            for i, (a_, b_) in enumerate(zip(L, L[1:])):
+                w = .020 * (1 - .15 * i)
+                for u in (0, .34, .67):
+                    m, o = a_ + (b_ - a_) * u, a_ + (b_ - a_) * (u + .34)
+                    m, o = face(m[0], m[1]), face(o[0], o[1])
+                    fire.add(cone(m, o, w, w * .95), SPARK, bone(m), .006)
+                    fire.paint(cone(m, o, w * .7, w * .7), WARM, w * .6)
+        for x in (1, -1):
+            bolt(fire, (x * .84, 2.77, .06), (0, 3.06, .03), .034, {'cloud': .5, 'puff_L' if x > 0 else 'puff_R': .5}, seed=60 + x, n=5, wild=.13, tines=2)
+        fire.add(ball((0, 3.06, .03), .062), SPARK, 'cloud', .02)
+        fire.paint(ball((0, 3.06, .05), .05), WARM, .03)
         gold(fire)
     bolt(fire, V(0, mid[1], -.28 * B), V(0, mid[1], .22 * B), .020 * k, 'bolt', seed=5, n=3, wild=.10) if age == 1 else bolt(fire, V(0, mid[1] + g.h * .1, -.40 * B), V(0, mid[1] + g.h * .1, .34 * B), .024 * k, 'bolt', seed=5, n=5, wild=.10)
     gold(fire)
@@ -313,7 +339,7 @@ def moves(r, g, sh):
         return p
 
     def lids(p, shut=0.0, smile=0.0):
-        return eyelids(p, LOOK, shut, smile, 141, 128)
+        return eyelids(p, LOOK, max(shut, .20 * (k > 1.2) * (1 - smile)), smile, 141, 128)      # the grown one looks down from under its brow
 
     def beat(t, n=1, ph=0.0):
         """Shut quickly, let go slowly."""
