@@ -1,0 +1,20 @@
+ok   title (10 s played in 20 s) {} {"steps":293,"films":1}
+ok   first fight (30 s played in 12 s) {"weapon":"Watchman's Pike","dug":0} {"steps":917,"swings":21,"casts":9,"dodges":6,"roars":1,"metres":190}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.88 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (80 s played in 11 s) {"level":4,"coins":68,"at":"12","left":16} {"steps":607,"jumps":1,"metres":51}
+       126s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 5 s) {"stone":15,"bought":"goods:chest","weapon":"Watchman's Pike"} {"steps":308,"metres":32}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+  ... powers, 45 s: 7974 steps, {"at":[6.4,52.9,3.6],"health":"189/245","alive":true,"level":4,"coins":72,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1.6 m","zombie 2.9 m","zombie 3.2 m","zombie 15 m"],"panel":[]}
+ok   powers (1371 s played in 48 s) {"casts":1,"lit":1,"blows":1,"grown":2,"greats":0,"burst":2,"felled":1} {"steps":5187,"casts":1,"metres":35}
+       1532s put away for 20 minutes in a fight, and all stood as it was left
+  the line cut 443 files, and 10 never came: /first-programs.bin, /fonts/alegreya-sans-500.woff2, /assets/block-texels-BKXaw9XF.bin, /fonts/alegreya-sans-700.woff2, /assets/stormcaller-o3Vr3Iqd.webp, /assets/reaver-CrI1REII.webp, /assets/masons-maul-CcH83Qof.webp, /assets/bramble-blade-BeSPX2Rn.webp, /assets/everfrost-_V2zysbM.webp, /assets/emberbrand-arKACkOw.webp
+STOP the game never asked again for /assets/stormcaller-o3Vr3Iqd.webp, /assets/reaver-CrI1REII.webp, /assets/masons-maul-CcH83Qof.webp, /assets/bramble-blade-BeSPX2Rn.webp, /assets/everfrost-_V2zysbM.webp, /assets/emberbrand-arKACkOw.webp
+
+robot (phone, dice 1904, land 5395832985): 5 of 5 legs, 25 min of play in 1.6 min
