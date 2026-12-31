@@ -35,7 +35,7 @@ import { breath, flies, strikes } from './titan.ts';
 import { WornDragon, type Flown } from './fx/WornDragon.tsx';
 import { bears } from './ward.ts';
 import { claim, win } from './won.ts';
-import { wornRune } from '../game/relics.ts';
+import { wornRunes } from '../game/relics.ts';
 import { greatIn } from '../game/wonders.ts';
 import type { GameState } from '../store/gameState.ts';
 import { giveLessons } from './lessons.ts';
@@ -179,7 +179,7 @@ export function PowersRig({ looks }: { looks: Looks }) {
     const change = (s: GameState, p?: GameState) => {
       if (!powersAsked && s.runeBook !== p?.runeBook) dress(() => putOn(s.runeBook));
       if (s.bossTier !== p?.bossTier || s.missions !== p?.missions || s.runeBook !== p?.runeBook) claim(s);
-      if (s.equipment !== p?.equipment || s.relicTiers !== p?.relicTiers || s.wonders !== p?.wonders) dress(() => { build.relic = wornRune(s); build.wonders = greatIn(s.wonders, s.equipment.weapon); });
+      if (s.equipment !== p?.equipment || s.relicTiers !== p?.relicTiers || s.wonders !== p?.wonders) dress(() => { build.relics = wornRunes(s); build.wonders = greatIn(s.wonders, s.equipment.weapon); });
     };
     change(useGameStore.getState());
     return useGameStore.subscribe(change);

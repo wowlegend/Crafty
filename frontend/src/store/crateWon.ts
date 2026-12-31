@@ -2,7 +2,7 @@
 // wait for it.
 import { create } from 'zustand';
 import type { CrateHeld } from '../game/crates.ts';
-import { inTrouble } from '../store/words.ts';
+import { inTrouble } from './words.ts';
 
 /** For the other cards of the same place: they are not seen, and wait, in a fight and while the crates' is up. */
 export const standsBack = () => inTrouble() || !!useCratesWon.getState().all.length;

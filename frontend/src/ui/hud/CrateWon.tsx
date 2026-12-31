@@ -16,7 +16,7 @@ import { useFriendNews } from '../friendNews.ts';
 import { useWonGear } from '../wonGear.ts';
 import '../crates/armsStrings.ts';
 import { WonderCard } from '../crates/WonderCard.tsx';
-import { useCratesWon } from '../crateWon.ts';
+import { useCratesWon } from '../../store/crateWon.ts';
 import { useHudMode } from '../hudLayout.ts';
 import { itemName } from '../menu/names.ts';
 import { ItemIcon } from '../panels/itemUi.tsx';

@@ -8,7 +8,7 @@ import { Button, Icon, Panel, RarityPips, Slot } from '../primitives/index.ts';
 import { useT, type Say } from '../../i18n/i18n.ts';
 import { getItemRarity, held, type BagKey } from '../../data/items.ts';
 import { forgeOffers, bestBlade, stock, WEAPON_LINE, type Buyer, type Offer } from '../../game/forge.ts';
-import { relicTier, RELIC_MAX_TIER } from '../../game/relics.ts';
+import { wornRelics } from '../../game/relics.ts';
 import { relicEffectText, TIER_NUMERAL } from '../relicText.ts';
 import { Counter, PriceChip, PricePart, type Said } from '../menu/Counter.tsx';
 import { Heading } from '../menu/MenuPage.jsx';
@@ -29,7 +29,7 @@ import { WonderLook, knownCount } from './WonderLook.tsx';
 
 // The row that is looked at: the weapon and relic lines are one row each whatever they offer, each armour slot one row,
 // each good its own.
-const rowOf = (offer: Offer) => (offer.line === 'goods' ? offer.id : offer.line === 'armour' ? `armour:${offer.slot}` : offer.line);
+const rowOf = (offer: Offer) => (offer.line === 'goods' ? offer.id : offer.line === 'armour' ? `armour:${offer.slot}` : offer.line === 'relic' ? `relic:${offer.give}` : offer.line);
 
 function offerLine(t: Say, offer: Offer) {
   const give = itemName(t, offer.give);
@@ -157,7 +157,7 @@ export const ForgePanel = React.memo(({ onClose }: { onClose: () => void }) => {
 
   const offers = forgeOffers(state);
   const of = (line: Offer['line']) => offers.filter((o) => o.line === line);
-  const relicName = state.equipment?.relic;
+  const [relicName] = wornRelics(state)[0] ?? [];
   // The row looked at stays through a purchase and shows the line's next offer; a line that ran out gives way to the first.
   const giants = forgeable(state);
   const giant = giants.find((o) => giantRow(o) === look);
@@ -203,7 +203,7 @@ export const ForgePanel = React.memo(({ onClose }: { onClose: () => void }) => {
         <Heading>{t('forge.armour')}</Heading>
         {of('armour').length ? rows('armour') : <Note testId="forge-armour-max">{t('forge.armourMax')}</Note>}
         <Heading>{t('forge.relic')}</Heading>
-        {of('relic').length ? rows('relic') : relicName && relicTier(state.relicTiers, relicName) >= RELIC_MAX_TIER
+        {of('relic').length ? rows('relic') : relicName
           ? <Note testId="forge-relic-max">{t('forge.relicMax', { relic: itemName(t, relicName) })}</Note>
           : <Note testId="forge-relic-none">{t('forge.noRelic')}</Note>}
         <Heading>{t('forge.goods')}</Heading>

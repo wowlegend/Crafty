@@ -18,7 +18,7 @@ import { Icon } from '../primitives/index.ts';
 import { TIER_NUMERAL } from '../relicText.ts';
 import { useShownNotices } from '../useNotices.ts';
 import { useWonderNews } from '../wonderNews.ts';
-import { standsBack, useCratesWon } from '../crateWon.ts';
+import { standsBack, useCratesWon } from '../../store/crateWon.ts';
 import { useWonGear } from '../wonGear.ts';
 
 const SHOWN_S = 9, LOOK_MS = 200;

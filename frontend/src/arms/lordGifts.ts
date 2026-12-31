@@ -57,29 +57,31 @@ const heals = (s: GameState, share: number) => s.healPlayer?.(Math.max(1, Math.r
 
 export function startLordGifts() {
   GameMethods.gifts = {
+    // Two and more can be worn at once: what heals and what takes the whole blow come first, and what is left goes through the others one by one.
     bears(wound, source, from) {
-      const s = useGameStore.getState();
+      const s = useGameStore.getState(), relights = wornPower(s, 'lamps'), face = wornPower(s, 'face');
+      let left = wound;
       if (wornPower(s, 'coal')) {
         if (FIRE.has(source)) { s.healPlayer?.(wound); return 0; }
-        return Math.round(wound * 1.2);
+        left *= 1.2;
       }
-      const face = wornPower(s, 'face');
-      if (face) {
-        const p = me(), f = from ? at(from) : null, ahead = !f || (f.x - p.x) * eye.dir.x + (f.z - p.z) * eye.dir.z > -0.1;
-        return Math.max(1, Math.round(wound * (ahead ? 1 - face / 100 : 1.5)));
-      }
-      const relights = wornPower(s, 'lamps');
       if (relights) {
         const now = worldNow(), i = lampsAt.findIndex((t) => t <= now);
-        if (i < 0) return Math.round(wound * 1.5);
-        lampsAt[i] = now + relights * 1000;
-        const p = me();
-        show('burst', 'void', { x: p.x, y: p.y, z: p.z }, 300, 1.5);
-        s.playSpatialSound?.('lampOut', [p.x, p.y, p.z], 1.3, 20);
-        return 0;
+        if (i >= 0) {
+          lampsAt[i] = now + relights * 1000;
+          const p = me();
+          show('burst', 'void', { x: p.x, y: p.y, z: p.z }, 300, 1.5);
+          s.playSpatialSound?.('lampOut', [p.x, p.y, p.z], 1.3, 20);
+          return 0;
+        }
+        left *= 1.5;
       }
-      if (gullet.kills) gullet.kills = 0;
-      return wound;
+      if (face) {
+        const p = me(), f = from ? at(from) : null, ahead = !f || (f.x - p.x) * eye.dir.x + (f.z - p.z) * eye.dir.z > -0.1;
+        left *= ahead ? 1 - face / 100 : 1.5;
+      }
+      gullet.kills = 0;
+      return left === wound ? wound : Math.max(1, Math.round(left));
     },
     catches() {
       const s = useGameStore.getState(), share = wornPower(s, 'second');

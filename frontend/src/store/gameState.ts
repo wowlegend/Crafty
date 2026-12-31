@@ -22,6 +22,7 @@ import type { PowersFields, PowersTakes } from './powers.ts';
 import type { BagFields, BagTakes } from './bag.ts';
 import type { GroundFields, GroundTakes } from './ground.ts';
 import type { NightFields, NightTakes } from './night.ts';
+import type { RelicPlace } from '../game/relics.ts';
 import type { StoryFields, StoryTakes } from './story.ts';
 import type { MissionsFields } from './missions.ts';
 import type { DragonFields, DragonTakes } from './dragon.ts';
@@ -31,6 +32,8 @@ import type { FriendsFields } from './friends.ts';
 
 export type Element = 'fire' | 'ice' | 'lightning' | 'arcane';
 export type Slot = 'head' | 'chest' | 'boots' | 'weapon' | 'offhand' | 'relic';
+/** Where something is worn: its slot, or one of the further places a relic can have (game/relics.ts RELIC_PLACES). */
+export type WornPlace = Slot | RelicPlace;
 /** 'x_z', the chunk a shrine stands in (world/shrines.js). */
 export type ShrineKey = string;
 
