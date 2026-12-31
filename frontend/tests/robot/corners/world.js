@@ -304,7 +304,7 @@ export const world = [
       // A step and no run: in the second that the fall lasts a hero at full speed is over her bow and in the sea.
       const mast = () => far(body(), onHull(hull(), MAST.x, MAST.z));
       t.look(hull().yaw, 0); t.hands.move({ f: 1 });
-      const off = await t.soon(() => mast() > 1 || overKeel() < MAST.nest - 0.3, 2);
+      const off = await t.soon(() => overKeel() < MAST.nest - 0.3, 2);
       t.hands.move();
       if (!t.ok(off, 'they cannot step off it')) return;
       t.ok(await t.soon(() => overKeel() < 4 && t.hero().grounded, 4), `they never came down: ${overKeel().toFixed(1)} m over the water, ${t.hero().doing || 'on foot'}`);
@@ -482,7 +482,7 @@ export const world = [
   },
   {
     id: 'world-walled-fire', proves: ['world-mix-siege-build', 'foes-night-stuck-marcher'], limit: 240,
-    from: { at: { x: -50.5, z: -4.5, yaw: -Math.PI / 2 }, time: 'night', night: 1, save: (d) => { for (let x = -7; x <= 7; x++) for (let z = -11; z <= 3; z++) { const m = Math.hypot(x, z + 4); if (m > 4.3 && m < 5.6) for (const y of [52, 53, 54]) d.world_data.blocks.push([`${x}_${y}_${z}`, BLOCK_ID.stone]); } } },
+    from: { at: { x: -50.5, z: -4.5, yaw: -Math.PI / 2 }, time: 640, night: 1, save: (d) => { for (let x = -7; x <= 7; x++) for (let z = -11; z <= 3; z++) { const m = Math.hypot(x, z + 4); if (m > 4.3 && m < 5.6) for (const y of [52, 53, 54]) d.world_data.blocks.push([`${x}_${y}_${z}`, BLOCK_ID.stone]); } } },
     does: 'a ring of blocks round the Hearth does not make the night harmless: who finds no way in to the fire comes for the hero, fifty metres off',
     async play(_p, _s, t) {
       const night = () => mobs().filter((m) => m.siegeRole && !m.isAlly && m.health > 0 && !m.dyingUntil), whole = () => t.set({ playerHealth: S().maxHealth });
@@ -491,7 +491,8 @@ export const world = [
       if (!t.ok(await t.soon(() => { whole(); return goes().length > 1; }, 16), 'in the first two waves nobody goes for the fire')) return;
       const two = goes().slice(0, 2);
       two.forEach((e, i) => { Object.assign(e.position, { x: -7.5, y: 52.5, z: -5 + i * 2 }); e.health = e.maxHealth = 9000; });
-      const rest = () => { whole(); for (const m of night()) if (!two.includes(m)) eyes().mobs.world.remove(m); };
+      // The night has just begun and the rest of it stands still: a lord comes soon after the last wave, or late in the night, and then all stand back for it.
+      const rest = () => { whole(); for (const m of night()) if (!two.includes(m)) m.isStatic = true; };
       await t.watch(rest, 10);
       t.ok(two.every((e) => far(e.position, { x: 0.5, z: -3.9 }) > 4), 'one of them is through the wall and at the fire');
       t.is(S().hearthFlame, 1, 'the flame behind its wall');

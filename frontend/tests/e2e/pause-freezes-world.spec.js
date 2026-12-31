@@ -10,6 +10,9 @@ import { archetypeFor } from '../../src/game/mobArchetypes.js';
 // A strike after the second is the proof that the pause held it. All that decides is read inside the page, and a hold lasts for a number of frames
 // that the game itself drew: one that drew nothing would keep the zombie still too.
 
+// The frames it counts are FrameCap's, which a page that draws nothing runs as well (_fixtures.js lean).
+test.use({ lean: 'blind' });
+
 const PAUSE_MS = 5000;
 const MIN_FRAMES = 3;
 const FRAME_WAIT_MS = 60000; // how long past PAUSE_MS a hold waits for MIN_FRAMES game frames before it reports none

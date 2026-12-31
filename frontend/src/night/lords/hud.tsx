@@ -9,6 +9,7 @@ import { HEARTH_BRAZIER, HEARTH_Y } from '../../world/homeAnchor.ts';
 import { me } from '../../net/players.ts';
 import type { Mob } from '../../ecs/entity.ts';
 import { tonight } from '../../game/bloodMoon.ts';
+import { playNow } from '../../game/clock.ts';
 import { useWords } from '../../store/words.ts';
 import { lordsUp, naturesOf, said } from './fight.ts';
 import { book, comingIn, moment, SEEN_M } from './run.ts';
@@ -54,11 +55,11 @@ function wordOf(a: Was, b: Was, up: readonly Mob[]): [string, string] | null {
 
 interface Seen { lord: Lord; share: number; off: readonly Nature[]; word: string; el: string; fresh: boolean }
 type Shown = { is: 'fight'; seen: Seen } | { is: 'end'; won: boolean; lord: Lord } | { is: 'fire'; lord: Lord } | { is: 'stone'; mark: Mark } | null;
-const WORD_MS = 1900, END_MS = 9000, LOST_MS = 5200, LOOK_MS = 120;
+const WORD_MS = 2600, END_MS = 9000, LOST_MS = 5200, LOOK_MS = 120;
 let was: Was | null = null;
 
 function shown(): Shown {
-  const s = useGameStore.getState(), now = performance.now(), up = lordsUp();
+  const s = useGameStore.getState(), now = playNow(), up = lordsUp();
   if (up.length && moment.lord) {
     const is = look(up), word = was ? wordOf(was, is, up) : null;
     was = is;

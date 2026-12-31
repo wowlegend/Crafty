@@ -245,7 +245,7 @@ describe('the component', () => {
       const [rays] = shaftsIn(pipelines[1]);
       expect(rays).toBeDefined();
       useGameStore.setState({ qualityTier: 'med' });
-      await act(async () => useGameStore.setState({ worldDrawn: false, titleCovering: true }));
+      await act(async () => useGameStore.setState({ worldDrawn: false, atTitle: true }));
       skyFrameRef.current.sunDir[1] = 0.07;
       await h.step();
       expect(pipelines[1].renders).toBe(1);
@@ -254,7 +254,7 @@ describe('the component', () => {
       await h.step();
       expect(rays.gate.value, "noon blends them at the sun height's strength").toBeCloseTo(SHAFTS_HIGH, 6);
     } finally {
-      useGameStore.setState({ qualityTier: before.qualityTier, worldDrawn: before.worldDrawn, titleCovering: before.titleCovering });
+      useGameStore.setState({ qualityTier: before.qualityTier, worldDrawn: before.worldDrawn, atTitle: before.atTitle });
       skyFrameRef.current.sunDir[1] = sunY;
       await h.unmount();
     }
@@ -270,7 +270,7 @@ describe('the component', () => {
     Object.assign(h.three().gl, { _renderObjectDirect() {}, _bindings: { has: () => false, deleteForRender() {} }, _geometries: { deleteNodeAttributes() {} }, _nodes: { nodeFrame: { update() {} } } });
     pipelines.length = 0;
     try {
-      useGameStore.setState({ qualityTier: 'med', worldDrawn: true, titleCovering: false });
+      useGameStore.setState({ qualityTier: 'med', worldDrawn: true, atTitle: false });
       skyFrameRef.current.sunDir[1] = 0.07;
       await act(async () => show(true));
       const [rays] = nodesOf(pipelines[0].outputNode, (n) => n.isRTTNode && 'gate' in n), laidOn = async (n) => { const out = []; for (let i = 0; i < n; i++) { await h.step(); out.push(rays.gate.value); } return out; };
@@ -289,7 +289,7 @@ describe('the component', () => {
       s.position.copy(h.three().camera.position).z += 500;
       expect((await laidOn(1))[0], 'out of the picture, once they are there').toBe(0);
     } finally {
-      useGameStore.setState({ qualityTier: before.qualityTier, worldDrawn: before.worldDrawn, titleCovering: before.titleCovering });
+      useGameStore.setState({ qualityTier: before.qualityTier, worldDrawn: before.worldDrawn, atTitle: before.atTitle });
       skyFrameRef.current.sunDir[1] = sunY;
       await h.unmount();
     }

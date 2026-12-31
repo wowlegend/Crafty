@@ -11,6 +11,7 @@ import { notifyCommon, notifyDenied } from '../store/denyToast.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { newTake, pay, recordTaken, undone, type TakeId } from './handPay.ts';
 import { net } from '../net/company.ts';
+import { holdBlock } from '../input/inHand.ts';
 import type { BuildRayHit } from './buildRay.ts';
 import type { EditCells } from './cellEdits.ts';
 import type { BrokenBlock, ToLand } from './landMessages.ts';
@@ -121,6 +122,7 @@ function mineFootprint(h: Hit, store: GameState, editCells: EditCells, playBreak
     // footprint may hold a chest the player placed, which is never taken. Not while an answer is owed either: a block
     // placed a moment ago is not in the record yet, so the click may be on one the player placed.
     if (cells.length === 0) { if (!editsOwed()) notifyDenied('delete-rule'); return Promise.resolve(0); }
+    holdBlock(); // taking back is building too: the tool stays while it is at work
     return takeBatch(cells, h, editCells, playBreak);
 }
 

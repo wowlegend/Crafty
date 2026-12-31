@@ -43,7 +43,7 @@ export function roomFor(mix: object, name: string, now = performance.now()) {
   return b.n < AT_ONCE && !!++b.n;
 }
 
-/** What a mob is made of, to the ear: bone and shell crack, the brute's hide is rock, the rest is flesh. */
+/** A blow on a mob until the fight's own sounds are in, and one of a power's: bone and shell crack, rock knocks, the rest is flesh. */
 export function hitVoice(mobType: string): VoiceName {
   const of = materialOf(mobType);
   return of === 'bone' || of === 'chitin' ? 'hit:bone' : of === 'stone' ? 'hit:stone' : 'hit:flesh';

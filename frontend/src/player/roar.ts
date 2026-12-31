@@ -12,6 +12,7 @@ import { wornAdds } from '../game/relics.ts';
 import { playNow } from '../game/worldClock.ts';
 import { riding } from '../pets/ride.ts';
 import { keyName } from '../input/pad.ts';
+import type { GameState } from '../store/gameState.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { notifyDenied } from '../store/denyToast.ts';
 import { unindexed } from './probe.ts';
@@ -24,11 +25,12 @@ let lastMotif = -Infinity;
 const ENDING_SEC = 4.5;
 let toldOf = -Infinity;
 
-/** How long a form lasts as the player is dressed, s: Ember Fang makes it longer. */
-const formLasts = () => FORM_DURATION_SEC + wornAdds(useGameStore.getState(), 'roarSec');
+const formLasts = (s: GameState) => FORM_DURATION_SEC + wornAdds(s, 'roarSec'); // Ember Fang
+/** How much of the beast's time is left, 1 to 0. */
+export const beastLeft = (p: Self, f: Frame) => 1 - (f.verbNow - p.roar.activeSince) / formLasts(useGameStore.getState());
 /** The form that is worn has at least `sec` more from now (Hungry Heart, powers/curseDeeds.ts). */
 export function feedForm(p: Self, sec: number) {
-  p.roar = { ...p.roar, activeSince: Math.max(p.roar.activeSince, playNow() / 1000 + sec - formLasts()) };
+  p.roar = { ...p.roar, activeSince: Math.max(p.roar.activeSince, playNow() / 1000 + sec - formLasts(useGameStore.getState())) };
 }
 
 /**
@@ -40,7 +42,7 @@ export function stepRoar(p: Self, f: Frame) {
   const roarEdge = roar && !p.prevRoar;
   p.prevRoar = roar;
   const st = useGameStore.getState();
-  const lasts = formLasts();
+  const lasts = formLasts(st);
   const { sm, action } = decideTransform(p.roar, {
     isBeast: st.beastFormActive,
     roar,

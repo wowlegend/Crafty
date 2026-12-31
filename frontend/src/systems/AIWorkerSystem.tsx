@@ -297,6 +297,7 @@ export const AIWorkerSystem = () => {
       delta: tickDelta,
       mobs,
       turns: turnsNow(store, mobsQuery.entities),
+      night: store.isDay === false,
       // The worker is its own module realm, so the run's seed (game/simRandom.ts, `?seed=`) reaches its wander
       // re-roll only by message: a replayed seed then replays where an idle mob strolls, not only what spawned.
       wanderSeed: `sim:${simSeed()}`,

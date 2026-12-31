@@ -9,7 +9,7 @@ import type { VoiceName } from '../audio/voiceNames.ts';
 import type { Flat, Point } from '../types/place.ts';
 import type { BuiltSite, CardId, CompassMark, Local, MissionDeps, MissionId, Placed, Unread } from './types.ts';
 import { toLocal, toWorld } from './sites.ts';
-import { act as request, inSession, leadsWorld, onAct, type Actor } from '../net/role.ts';
+import { act as request, inSession, leadsWorld, onAct, worldHears, type Actor } from '../net/role.ts';
 import { me } from '../net/players.js';
 import { withPrizes } from '../travel/gear.ts';
 import { dueIn, pieceWaits, type Step } from '../game/story.ts';
@@ -24,6 +24,9 @@ import type { Line } from '../i18n/i18n.ts';
 const REACH_M = 75;
 /** The longest the next place is held back for a player who does not go home, ms. */
 const LONG_MS = 90000;
+/** A place with a voice of its own calls from this near its middle, metres, until its own music takes over; how far off the call is still whole; and
+ *  how long it is silent after one, ms: seldom, and never on a beat. */
+const CALLS_M = 200, CALL_WHOLE_M = 80, SILENT_MS = [20000, 36000] as const;
 
 const built = (step: Step) => step === 'dragon' || step in missionRuns();
 
@@ -55,6 +58,7 @@ export function missionKit<Story extends object, Site extends Placed, Event exte
   let crust = false;
   let shown: Story | null = null; // the record this browser has told its player of
   let answering = false; // the leader is moving the record now
+  let callAt = 0;
 
   const site = () => (sites()[id] ?? null) as Site | null;
   /** Where it stands, for what is only asked where it does. */
@@ -65,7 +69,7 @@ export function missionKit<Story extends object, Site extends Placed, Event exte
     return seen;
   };
   /** The part of every mission's record that says how far the player is with it. */
-  const told = () => record() as { heard?: boolean; seen?: boolean };
+  const told = () => record() as { heard?: boolean; seen?: boolean; done?: boolean };
   const kit = {
     site, record,
     local(x: number, y: number, z: number): Local { const s = here(); const p = toLocal(s, x, z); return { x: p.x, h: y - s.floor, z: p.z }; },
@@ -109,7 +113,7 @@ export function missionKit<Story extends object, Site extends Placed, Event exte
       if (before !== after) onChange(before, after);
     },
     reset() {
-      seen = null; seenRaw = null; crust = false; unseen = null; ear.reset(); guide.reset();
+      seen = null; seenRaw = null; crust = false; unseen = null; callAt = 0; ear.reset(); guide.reset();
       kit.sweep(() => true);
       shown = record();
     },
@@ -156,6 +160,12 @@ export function missionKit<Story extends object, Site extends Placed, Event exte
     unveil(at: Local, title: Line, yaw = 0) { if (kit.here()) film(unveil(kit.world, at, title, yaw)); },
     say(key: Line) { if (kit.here()) getState().addNotification?.(key, 'quest'); },
     sound(name: VoiceName, p: Local, rate = 1, reach = 40) { const w = kit.world(p); getState().playSpatialSound?.(name, [w.x, w.y, w.z], rate, reach); },
+    /** Each tick: its place calls from `p`, for whoever is near and at no mission yet, until its story is over. */
+    calls(name: VoiceName, p: Local, rate: number) {
+      if (now() < callAt || getState().missionHere || told().done || !kit.near(me(), CALLS_M) || !worldHears('missions')) return;
+      callAt = now() + SILENT_MS[0] + (SILENT_MS[1] - SILENT_MS[0]) * Math.random();
+      kit.sound(name, p, rate, CALL_WHOLE_M);
+    },
 
     mine: () => mobs().filter((e) => e.mission === id && e.health > 0 && !e.dyingUntil),
     sweep(which: (mob: Mob) => boolean) {

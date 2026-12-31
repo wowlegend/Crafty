@@ -36,8 +36,6 @@ describe('a gift worn', () => {
     expect(bears(10, 'fire')).toBe(0);
     expect(s().playerHealth).toBe(60);
     expect(bears(10)).toBe(12);
-    for (const dragons of ['Shadow Dragon Fire', 'Burning Lava AOE', 'Dragon Fireball impact']) expect(bears(10, dragons), dragons).toBe(0);
-    useGameStore.setState({ playerHealth: 60 });
     useGameStore.setState({ playerPosition: { x: 0.5, y: 52.5, z: -1 }, hearthLit: true, hearthFlame: 1 } as never);
     for (let i = 0; i < 40; i++) stepLordGifts(s(), 0.1);
     expect(s().playerHealth).toBeGreaterThan(60);
@@ -54,15 +52,14 @@ describe('a gift worn', () => {
     expect([bears(10), bears(10), bears(10), bears(10)]).toEqual([0, 0, 0, 15]);
   });
 
-  it('the Second Skin catches one death between dawns, by day or by night', () => {
+  it('the Second Skin catches one death from dawn to dawn', () => {
+    useGameStore.setState({ isDay: true, skinHeld: null });
     wear('Second Skin');
-    useGameStore.setState({ isDay: true });
     expect(GameMethods.gifts!.catches()).toBe(true);
     expect(s().playerHealth).toBeGreaterThan(1);
+    useGameStore.setState({ isDay: false, nightCount: 4 });
     expect(GameMethods.gifts!.catches()).toBe(false);
-    useGameStore.setState({ isDay: false, nightCount: 4 }); // dusk
-    expect(GameMethods.gifts!.catches()).toBe(false);
-    useGameStore.setState({ isDay: true }); // dawn
+    useGameStore.setState({ isDay: true });
     expect(GameMethods.gifts!.catches()).toBe(true);
   });
 

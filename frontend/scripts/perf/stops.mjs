@@ -2,7 +2,8 @@
 // stops.mjs — what stops the game in its first seconds. A visitor waits on the title, presses Start and walks; every task
 // of the main thread longer than `--over` is printed with what ran in it, largest first, as a tree.
 // `CRAFTY_READABLE=1 npm run build && node scripts/perf/stops.mjs [--build <dir>] [--title 8] [--seconds 20] [--over 50]
-// [--tier low] [--phone] [--line <Mbps>] [--slow <times>] [--plain] [--software]`. --plain: nobody looks what ran, which itself makes a frame longer. --phone: a cold visit at an iPhone Pro Max's size, by touch.
+// [--back] [--tier low] [--phone] [--line <Mbps>] [--slow <times>] [--plain] [--software]`. --plain: nobody looks what ran, which itself makes a frame longer. --phone: a cold visit at an iPhone Pro Max's size, by touch.
+// --back: they were here before: the files are in the browser's store and the programs built.
 import { join, resolve } from 'node:path';
 import { delay, launch, openPage, serveBuild } from './_page.mjs';
 import { stopsIn } from './_playPerf.mjs';
@@ -41,6 +42,12 @@ try {
     const up = (await p.page.evaluate(() => window.__uploads)).filter(([at]) => at >= zero), slow = up.filter(([, ms, bytes]) => ms > 5 || bytes > 4e6);
     console.log(`  handed to the card: ${up.length} textures, ${(up.reduce((a, u) => a + u[2], 0) / 1e6).toFixed(0)} MB, ${Math.round(up.reduce((a, u) => a + u[1], 0))} ms\n${slow.map(([at, ms, bytes, what]) => `      ${((at - zero) / 1000).toFixed(1)}s ${ms.toFixed(0)} ms ${(bytes / 1e6).toFixed(1)} MB ${what}`).join('\n')}`);
   };
+  if (has('--back')) {
+    await p.page.goto(`${server.url}/?seed=12345`, { waitUntil: 'commit' });
+    await p.page.waitForSelector(START, { timeout: 60000 });
+    await p.page.click(START, { noWaitAfter: true, timeout: 60000 });
+    await delay(40000);
+  }
   await watched('TITLE', Number(arg('--title', '8')), async () => {
     await p.page.goto(`${server.url}/?seed=12345`, { waitUntil: 'commit' });
     await p.page.waitForSelector(START, { timeout: 60000 });

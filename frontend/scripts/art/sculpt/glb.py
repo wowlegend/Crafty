@@ -111,6 +111,39 @@ def _thin(times, vals, tol):
     return np.array(sorted(keep))
 
 
+def animate(w, nodes, clips):
+    """The clips as glTF has them, their keys added to w. nodes: the file's, its joints first, each where it rests."""
+    anims, stamps = [], {}
+    for cname, times, rots, moves in clips:
+        ch, sa = [], []
+
+        def track(node, path, vals, tol):
+            if np.abs(vals - vals[0]).max() < 1e-5:
+                rest = np.array([0, 0, 0, 1.0]) if path == 'rotation' else np.array(nodes[node]['translation'])
+                if np.abs(vals[0] - rest).max() < 1e-4:
+                    return
+                keep = np.array([0])
+            else:
+                keep = _thin(times, vals, tol)
+            tk = tuple(np.round(times[keep], 5))
+            if tk not in stamps:
+                stamps[tk] = w.add(times[keep].astype(np.float32), minmax=True)
+            v = vals[keep]
+            out = w.add(grid(v, 2 ** (-17 if path == 'rotation' else -13)))
+            sa.append({'input': stamps[tk], 'output': out, 'interpolation': 'LINEAR'})
+            ch.append({'sampler': len(sa) - 1, 'target': {'node': node, 'path': path}})
+        for j, R in sorted(rots.items()):
+            q = np.array([quat(r) for r in R])
+            for i in range(1, len(q)):
+                if q[i] @ q[i - 1] < 0:
+                    q[i] = -q[i]
+            track(j, 'rotation', q, 0.002)
+        for j, T in sorted(moves.items()):
+            track(j, 'translation', T, 0.0008)
+        anims.append({'name': cname, 'channels': ch, 'samplers': sa})
+    return anims
+
+
 def write(path, name, joints, meshes, clips, extras=None, textures=None, cut=False):
     """joints: [(name, parent index or -1, world position)] at rest with no rotation. meshes: [(name, dict of arrays)].
     clips: [(name, times, {joint index: (N, 3, 3) rotations}, {joint index: (N, 3) local translations})]. textures: webp bytes
@@ -151,34 +184,7 @@ def write(path, name, joints, meshes, clips, extras=None, textures=None, cut=Fal
             nodes.append({'name': gl_meshes[i]['name'], 'mesh': i, 'skin': 0})
             tops.append(len(nodes) - 1)
     skin = {'joints': list(range(len(joints))), 'inverseBindMatrices': w.add(inv.reshape(-1, 16)), 'skeleton': 0}
-    anims, stamps = [], {}
-    for cname, times, rots, moves in clips:
-        ch, sa = [], []
-
-        def track(node, path, vals, tol):
-            if np.abs(vals - vals[0]).max() < 1e-5:
-                rest = np.array([0, 0, 0, 1.0]) if path == 'rotation' else np.array(nodes[node]['translation'])
-                if np.abs(vals[0] - rest).max() < 1e-4:
-                    return
-                keep = np.array([0])
-            else:
-                keep = _thin(times, vals, tol)
-            tk = tuple(np.round(times[keep], 5))
-            if tk not in stamps:
-                stamps[tk] = w.add(times[keep].astype(np.float32), minmax=True)
-            v = vals[keep]
-            out = w.add(grid(v, 2 ** (-17 if path == 'rotation' else -13)))
-            sa.append({'input': stamps[tk], 'output': out, 'interpolation': 'LINEAR'})
-            ch.append({'sampler': len(sa) - 1, 'target': {'node': node, 'path': path}})
-        for j, R in sorted(rots.items()):
-            q = np.array([quat(r) for r in R])
-            for i in range(1, len(q)):
-                if q[i] @ q[i - 1] < 0:
-                    q[i] = -q[i]
-            track(j, 'rotation', q, 0.002)
-        for j, T in sorted(moves.items()):
-            track(j, 'translation', T, 0.0008)
-        anims.append({'name': cname, 'channels': ch, 'samplers': sa})
+    anims = animate(w, nodes, clips)
     while len(w.bin) % 4:
         w.bin.append(0)
     doc = {

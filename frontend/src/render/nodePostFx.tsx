@@ -578,8 +578,8 @@ function warm(chain: StagedChain, gl: WebGPURenderer) {
   // Behind all else that waits for the page: what the picture is made of comes in many short steps, and each stood behind one of these.
   whenNothingWaits(() => {
     chain.again = false;
-    const { worldDrawn, titleCovering } = useGameStore.getState();
-    if (worldDrawn && !titleCovering) return;
+    const { worldDrawn, atTitle } = useGameStore.getState();
+    if (worldDrawn && !atTitle) return;
     (gl as unknown as { _nodes: { nodeFrame: { update(): void } } })._nodes.nodeFrame.update(); // a pass draws once for each of these
     warm(chain, gl);
   });
@@ -643,7 +643,7 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     const pipeline = new RenderPipeline(gl, c.output);
     pipeline.outputColorTransform = false;
     // A chain that takes over in play builds all its passes in its first frame.
-    if (useGameStore.getState().worldDrawn && !useGameStore.getState().titleCovering) c.bloom.shown.value = 1;
+    if (useGameStore.getState().worldDrawn && !useGameStore.getState().atTitle) c.bloom.shown.value = 1;
     const three = canvas as unknown as Partial<StagedRenderer>; // the tests' stand-ins have nothing to build ahead
     const stage = three._renderObjectDirect ? stageDraws(three as StagedRenderer, [scene, c.world.viewmodel.scene, ...(c.shafts ? [c.shafts.sunPass.scene] : [])]) : null;
     return { ...c, pipeline, stage, built: stage && untilBuilt(stage.waiting), gone: false, again: false, warmed: false, stood: 0, drew: false };
@@ -682,11 +682,11 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
       const { shafts } = chain;
       if (!chain.stage) shafts.shown = 1;
       driveSunShafts(shafts, q, state.camera, shaftStrength(skyFrameRef.current.sunDir[1]) * (1 - inTheDark()) * Math.max(shafts.shown, SPECK), shafts.shown < 1);
-      if (shafts.shown === 0 && shafts.uniforms.on.value > 0 && !shaftsTurn(chain, st.titleCovering)) shafts.uniforms.on.value = 0;
+      if (shafts.shown === 0 && shafts.uniforms.on.value > 0 && !shaftsTurn(chain, st.atTitle)) shafts.uniforms.on.value = 0;
     }
     chain.bloom.updateBeforeType = off?.has('glow') ? 'none' : 'frame';
     if (!chain.stage) { chain.bloom.shown.value = 1; chain.pipeline.render(); return; }
-    if (st.worldDrawn && !st.titleCovering) {
+    if (st.worldDrawn && !st.atTitle) {
       if (chain.warmed) chain.stage.play(late(chain));
       chain.warmed = chain.bloom.held = false;
       chain.pipeline.render();

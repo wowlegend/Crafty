@@ -52,6 +52,22 @@ describe('the e2e side reads the console: each failure is one console.error line
   });
 });
 
+describe('in the build players get', () => {
+  afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
+  it('a kill that pays nothing is an error of the page\'s, which the robots and the diary hear, and the rest still get the news', () => {
+    const heard = vi.fn(), paid = vi.fn();
+    vi.stubEnv('DEV', false);
+    vi.stubGlobal('reportError', heard);
+    on(EVENTS.mobKill, () => { throw new Error('no reward'); });
+    on(EVENTS.mobKill, paid);
+    emit(EVENTS.mobKill, 'zombie', [0, 0, 0], 'player');
+    runIsolatedEffects([['dawn:coins', () => { throw 'no purse'; }]]);
+    expect(paid).toHaveBeenCalledTimes(1);
+    expect(heard.mock.calls.map(([e]) => e.message)).toEqual(['the mobKill event: no reward', 'dawn:coins: no purse']);
+    expect(heard.mock.calls[0][0].stack, 'where it was thrown').toMatch(/isolated-failures-gates/);
+  });
+});
+
 describe('the event bus reports a subscriber that throws, and still runs the rest', () => {
   it('a throwing subscriber is logged with the event name and its error; the next subscriber runs', () => {
     let second = 0;

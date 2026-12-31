@@ -15,8 +15,13 @@ describe('collectBendSources', () => {
 
   it('the player first, and what is left over stands nowhere: a slot at 0 would press the grass flat there', () => {
     const [player, mob, ...rest] = collectBendSources(P, [{ position: new THREE.Vector3(1, 2, 3) }]);
-    expect([player, mob]).toEqual([[10, 20, 30], [1, 2, 3]]);
-    expect(rest).toEqual(Array.from({ length: BEND_SLOTS - 2 }, () => [INACTIVE, INACTIVE, INACTIVE]));
+    expect([player, mob]).toEqual([[10, 20, 30, 1], [1, 2, 3, 1]]);
+    expect(rest).toEqual(Array.from({ length: BEND_SLOTS - 2 }, () => [INACTIVE, INACTIVE, INACTIVE, 1]));
     expect(collectBendSources(null, [])).toHaveLength(BEND_SLOTS);
+  });
+
+  it('what sleeps in it presses it flatter than what stands', () => {
+    const [stands, sleeps] = collectBendSources(null, [{ position: { x: 0, y: 0, z: 0 }, does: 'graze' }, { position: { x: 1, y: 0, z: 0 }, does: 'sleep' }]);
+    expect(sleeps[3]).toBeGreaterThan(stands[3]);
   });
 });

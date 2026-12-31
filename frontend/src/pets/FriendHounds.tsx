@@ -24,7 +24,7 @@ const SEEN_M = 170;
 /** `seat`: what carries `f` and which way it heads. */
 export default function FriendHounds({ f, seat }: { f: Rider; seat: Readonly<{ on: MountKind | null; heading: number }> }) {
   const [up, setUp] = useState<MountKind | null>(null), [stage, setStage] = useState<Stage | 0>(0);
-  const pup = useMemo(() => ({ here: false, seen: false, sea: false, x: 0, y: 0, z: 0, yaw: 0, stamps: [0, 0, 0], mind: { lastAttackTime: 0, howlUntil: 0, happyUntil: 0, pace: null as number | null } }), []);
+  const pup = useMemo(() => ({ here: false, seen: false, sea: false, x: 0, y: 0, z: 0, yaw: 0, stamps: [0, 0, 0], mind: { lastAttackTime: 0, howlUntil: 0, happyUntil: 0, follows: true, pace: null as number | null } }), []);
   useFrame(({ camera }, delta) => {
     pup.seen = Math.hypot(f.x - camera.position.x, f.z - camera.position.z) < SEEN_M;
     if (seat.on && seat.on !== up) setUp(seat.on); // once ridden it stays at hand: they are up and down again in a moment

@@ -15,7 +15,8 @@ import type { Answer, BlowKind, Force, Material } from '../fight/types.ts';
 import type manifest from './fightManifest.json';
 
 export type Grain = keyof typeof manifest.voices;
-export type Weapon = 'sword' | 'knives' | 'spear' | 'axe' | 'great' | 'hammer' | 'fists';
+/** What strikes. A beast of the player's has no steel: its `claws`, or its `bulk`, horns and fists of stone. */
+export type Weapon = 'sword' | 'knives' | 'spear' | 'axe' | 'great' | 'hammer' | 'fists' | 'claws' | 'bulk';
 export type Weight = 'light' | 'heavy' | 'charged' | 'full';
 
 /** One grain of a sound: `db` over the level it was baked at, `rate` its pitch, `at` milliseconds after the event. */
@@ -45,6 +46,8 @@ const ARMS: Readonly<Record<Weapon, Arm>> = {
   axe: { air: ['air:mid', 'air:heavy'], rate: 0.86, sing: 'sing:broad', singDb: -4 },
   great: { air: ['air:heavy', 'air:heavy'], rate: 0.92, sing: 'sing:broad', singDb: 0 },
   hammer: { air: ['air:heavy', 'air:gust'], rate: 0.8, sing: null, singDb: 0 },
+  claws: { air: ['air:light', 'air:mid'], rate: 1.05, sing: null, singDb: 0 },
+  bulk: { air: ['air:heavy', 'air:gust'], rate: 0.7, sing: null, singDb: 0 },
 };
 
 /** What a blade can be alight with, and what that adds to its air and, once it bites, to the hit. */

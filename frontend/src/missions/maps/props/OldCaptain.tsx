@@ -32,7 +32,7 @@ export function OldCaptain({ home, until }: { home: number; until: () => number 
   });
   return (
     <>
-      <group ref={at} position={[0, 0.5, 0]}>{model && <model.Body gltf={model.gltf} motion={model.motion} entity={mind} />}</group>
+      <group ref={at} name="captain" position={[0, 0.5, 0]}>{model && <model.Body gltf={model.gltf} motion={model.motion} entity={mind} />}</group>
       <RigidBody type="fixed" colliders={false} userData={FLESH}><CylinderCollider args={[0.95, 0.42]} position={[0, 0.95, 0]} /></RigidBody>
     </>
   );

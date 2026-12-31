@@ -1,4 +1,4 @@
-import { it, expect } from 'vitest';
+import { it, expect, vi } from 'vitest';
 import { globSync, readFileSync } from 'node:fs';
 import { VOICES } from './synthVoices.js';
 import { MISSIONS } from '../missions/list.ts';
@@ -21,4 +21,12 @@ it('the voice job makes every voice the game registers', async () => {
   for (const name of [...names, 'nobody']) job({ name, sampleRate: 4000 }, (m) => said.push(m));
   expect(said.filter((m) => !m.channels).map((m) => m.name)).toEqual(['nobody']);
   expect(said.every((m) => !m.channels || (m.channels[0].length > 0 && m.channels[0].some((x) => x !== 0)))).toBe(true);
+});
+
+it('and carries none of the running game, which a second copy of would be fetched and started beside the first', async () => {
+  vi.resetModules();
+  const carried = [];
+  for (const path of ['../store/useGameStore.tsx', '../GameMethods.ts', '../world/climate.ts']) vi.doMock(path, () => { carried.push(path); return {}; });
+  await import('./voice.job.ts');
+  expect(carried).toEqual([]);
 });

@@ -4,10 +4,9 @@ a fist like a font; the right is what the sea left. Every stone is rigid on its 
 death they can simply come apart. The coral over it is a mesh of its own (kind 'crust'): the game takes it off when the
 player's bell cracks it, and the lit heart in the chest is what it was hiding."""
 import numpy as np
-from scipy.spatial.transform import Rotation, Slerp
 
 from build import Character
-from rig import Pose, Rig, bake, ease, ease_in, ease_out, keys, rot, wave
+from rig import Rig, rot
 from sdf import BIG, Prim, Shell, V, ball, box, cone, curve, ell, noise, plane, torus
 
 STONE, LIT, DIM, DEEP, BROW = '#9EBEB2', '#C6DCCB', '#7E9F99', '#4F6C6D', '#B3CDBF'
@@ -17,7 +16,7 @@ CORAL, CORAL_TIP, CORAL_LIT, CORAL_FOLD = '#D0625C', '#FBCDB6', '#E27D70', '#F2A
 SEA, SEA_HOT = '#7DF3E0', '#D6FFF4'
 MATTER = {BRONZE: 'metal', BRONZE_LIT: 'metal', VERDIGRIS: 'stone', ALGAE: 'moss', KELP: 'leather', KELP_LIT: 'leather',
           CORAL: 'coral', CORAL_TIP: 'coral', CORAL_LIT: 'coral', CORAL_FOLD: 'coral', '*': 'stone'}
-WALK_MPS, WALK_S, STANCE = 0.9, 1.6, 0.62
+WALK_MPS = 0.9
 SIDES = (('_L', 1), ('_R', -1))
 
 
@@ -350,7 +349,7 @@ def make():
     sh.append(ht)
 
     sh += coral(r, B)
-    return Character('mob-siltwarden', r, sh, moves(r, corners), scale=1.0, lift=-0.6, size=1.9, extras={'walkMps': WALK_MPS})
+    return Character('mob-siltwarden', r, sh, scale=1.0, lift=-0.6, size=1.9, extras={'walkMps': WALK_MPS})
 
 
 # --- The crust ----------------------------------------------------------------------------------------------------------
@@ -459,171 +458,4 @@ def coral(r, B):
     return out
 
 
-# --- How it moves -------------------------------------------------------------------------------------------------------
-def moves(r, corners=None, more=None):
-    """Poses are plain tables of numbers, so a clip is a walk between them and shared ends meet exactly."""
-    def table(**kw):
-        base = dict(hips=(0, 0, 0, 0, 0, 0), spine=(0, 0, 0), chest=(0, 0, 0), head=(0, 0, 0), lintel=(0, 0, 0), apron=(0,), fL=(0, 0, 0, 0), fR=(0, 0, 0, 0),
-                    hL=(1.04, 0.92, 0.22, -6, 0, 2), hR=(-1.02, 0.98, 0.26, -10, 0, -4), pL=(0.7, 0, -1), pR=(-0.7, 0, -1))
-        base.update(kw)
-        return {k: V(*v) if len(v) > 1 else np.array(v, float) for k, v in base.items()}
-
-    def off(a, **kw):
-        return {k: v + (V(*kw[k]) if k in kw and len(v) > 1 else np.array(kw.get(k, 0.0))) for k, v in a.items()}
-
-    def between(t, *kv):
-        return {k: keys(t, *[(q[0], q[1][k], *q[2:]) for q in kv]) for k in kv[0][1]}
-
-    def put(d):
-        p = Pose(r)
-        p.move('hips', *d['hips'][:3])
-        for j in ('hips', 'spine', 'chest', 'head', 'lintel'):
-            p.rot(j, *d[j][-3:])
-        p.rot('apron', d['apron'][0] - d['hips'][3])
-        for s, sg in SIDES:
-            f = d['f' + s[1]]
-            p.reach('thigh' + s, 'shin' + s, 'foot' + s, r.at('foot' + s) + f[:3], (sg * 0.3, 0, 1), rot(0, sg * 5, 0) @ rot(f[3], 0, 0))
-            h = d['h' + s[1]]
-            p.reach('arm' + s, 'fore' + s, 'hand' + s, h[:3], d['p' + s[1]], rot(*h[3:]))
-        return p
-
-    # At rest the weight is on its right leg and the great fist hangs ahead of it.
-    REST = table(hips=(-0.05, -0.055, 0, 2, -7, -1), spine=(3, 2, 2), chest=(4, 3, 3), head=(4, 7, -4), fL=(0.05, 0, 0.12, 0), fR=(-0.05, 0, -0.08, 0),
-                 hL=(1.12, 0.80, 0.36, -10, -6, 4), hR=(-1.06, 0.95, 0.22, -12, 6, -6))
-
-    def idle(t):
-        def w(cycles, phase):   # from nothing at t = 0, so idle's first frame is the rest pose
-            return wave(t, cycles, phase) - wave(0, cycles, phase)
-        b = wave(t)
-        return put(off(REST, hips=(0, 0.010 * b, 0, 0, 0, 0), spine=(-0.8 * b, 0, 0), chest=(-1.6 * w(1, -0.07), 1.2 * w(1, 0.3), 0), lintel=(0, 0, 0.5 * w(1, -0.2)),
-                       head=(2.5 * w(1, 0.1), keys(t, (0, 0), (0.16, 0), (0.34, -24), (0.56, -24), (0.76, 10), (0.88, 10), (1, 0)), 3.0 * w(2, 0.1)), apron=(1.5 * w(1, 0.2),),
-                       hL=(0.01 * b, 0.022 * w(1, -0.05), 0.02 * w(1, 0.2), 0, 0, 0), hR=(-0.01 * b, 0.020 * w(1, -0.1), 0.02 * w(1, 0.15), 0, 0, 0)))
-
-    def tread(phase, stride, lift, roll=14):
-        q = phase % 1.0
-        heel = np.sin(np.radians(roll)) * 0.40
-        if q < STANCE:
-            u = q / STANCE
-            pitch = keys(u, (0, -6), (0.12, 0, ease_out), (0.75, 0), (1, roll, ease_in))
-            return stride * (0.5 - u), max(0, np.sin(np.radians(pitch))) * 0.40 + max(0, -np.sin(np.radians(pitch))) * 0.25, pitch
-        u = (q - STANCE) / (1 - STANCE)
-        return stride * (-0.5 + ease(u)), lift * np.sin(np.pi * u ** 0.85) + (1 - u) ** 1.2 * heel + u * u * 0.026, keys(u, (0, roll), (0.6, 3), (1, -6))
-
-    def walk(t):
-        # A foot lands, the whole gate drops onto it and rings: the bell swings on after the body has stopped.
-        u = (2 * t) % 1.0
-        jolt = np.exp(-6 * u) * np.cos(14 * u) - np.exp(-6.0) * np.cos(14)
-        sway, turn = wave(t, 1, -0.06), wave(t, 1, 0.24)
-        z = {s: tread(t + ph, WALK_MPS * WALK_S * STANCE, 0.17) for s, ph in (('L', 0), ('R', 0.5))}
-        d = table(hips=(0.095 * sway, -0.145 - 0.035 * jolt - 0.02 * np.cos(4 * np.pi * (t - 0.05)), 0.02, 5, -8 * turn, -4 * sway), spine=(4 + 1.5 * jolt, 5 * turn, 2 * sway), chest=(6 + 2.5 * jolt, 9 * turn, 5 * sway),
-                  head=(-4 + 9 * wave(t, 2, -0.12), -7 * turn, -6 * wave(t, 1, -0.14)), lintel=(0, 0, 1.2 * jolt), apron=(-8 + 7 * wave(t, 2, 0.1),),
-                  fL=(-0.02, z['L'][1], z['L'][0], z['L'][2]), fR=(0.02, z['R'][1], z['R'][0], z['R'][2]),
-                  hL=(1.12 + 0.05 * sway, 0.78 - 0.03 * jolt + 0.05 * turn ** 2, 0.30 - 0.30 * wave(t, 1, 0.20), -12 + 14 * wave(t, 1, 0.15), 0, 3),
-                  hR=(-1.06 + 0.05 * sway, 0.90 - 0.03 * jolt + 0.05 * turn ** 2, 0.26 + 0.30 * wave(t, 1, 0.20), -12 - 14 * wave(t, 1, 0.15), 0, -4))
-        return put(d)
-
-    # The swing: both fists over the lintel, then the ground.
-    HIGH = table(hips=(0, -0.10, -0.10, -9, 0, 0), spine=(-9, 0, 0), chest=(-13, 0, 0), head=(16, 0, 0), apron=(-6,), fL=(0.06, 0, 0.12, 0), fR=(-0.06, 0, -0.10, 0),
-                 hL=(0.60, 3.16, 0.40, -168, 0, 10), hR=(-0.52, 3.12, 0.42, -168, 0, -12), pL=(1, -0.2, 0.35), pR=(-1, -0.2, 0.35))
-    MID = table(hips=(0.02, -0.13, -0.03, -1, -3, 0), spine=(0, 0, 0), chest=(-2, 0, 0), head=(2, 3, 0), fL=(0.055, 0, 0.12, 0), fR=(-0.055, 0, -0.09, 0),
-                hL=(1.02, 1.75, 0.95, -85, 0, 4), hR=(-0.98, 1.80, 0.92, -85, 0, -6), pL=(1, -0.2, -0.3), pR=(-1, -0.2, -0.3))
-    SLAM = table(hips=(0, -0.27, 0.10, 22, 0, 0), spine=(16, 0, 0), chest=(20, 0, 0), head=(-28, 0, 0), lintel=(3, 0, 0), apron=(-24,), fL=(0.06, 0, 0.12, 0), fR=(-0.06, 0, -0.10, 0),
-                 hL=(0.40, 0.52, 1.18, -22, 0, 0), hR=(-0.30, 0.46, 1.20, -22, 0, 0), pL=(1, 0.1, -0.5), pR=(-1, 0.1, -0.5))
-
-    def windup(t):
-        d = between(t, (0, REST), (0.42, MID, ease_in), (0.82, HIGH, ease_out), (1, off(HIGH, chest=(-2, 0, 0), hL=(0, 0.03, -0.03, 0, 0, 0), hR=(0, 0.03, -0.03, 0, 0, 0))))
-        return put(d)
-    COIL = off(HIGH, chest=(-2, 0, 0), hL=(0, 0.03, -0.03, 0, 0, 0), hR=(0, 0.03, -0.03, 0, 0, 0))
-
-    def strike(t):
-        d = between(t, (0, COIL), (0.15, SLAM, ease_in), (0.22, off(SLAM, hips=(0, -0.03, 0.02, 2, 0, 0), chest=(4, 0, 0), head=(12, 0, 0), hL=(0, 0.04, 0, 0, 0, 0), hR=(0, 0.05, 0, 0, 0, 0))), (0.34, SLAM), (0.50, off(SLAM, head=(6, 0, 0))), (1, REST))
-        q = keys(t, (0, 0), (0.15, 1, ease_in))
-        arc = np.sin(np.pi * q) * (t < 0.15)
-        rise = np.sin(np.pi * np.clip((t - 0.5) / 0.5, 0, 1))
-        return put(off(d, hL=(0.10 * rise, 0.10 * rise, 0.55 * arc, 0, 0, 0), hR=(-0.10 * rise, 0.10 * rise, 0.55 * arc, 0, 0, 0)))
-
-    # The stamp: a knee to the chest, the arms flung wide and the whole gate tipped back.
-    LIFT = table(hips=(0.17, -0.03, -0.10, -15, 8, -9), spine=(-7, 0, -4), chest=(-10, 6, -5), head=(20, 0, 9), apron=(-38,), fL=(0.02, 0, 0.02, 0), fR=(-0.07, 0.80, 0.56, -20),
-                 hL=(1.62, 1.98, 0.22, -40, 0, 80), hR=(-1.36, 2.04, 0.20, -40, 0, -78), pL=(0.2, -1, -0.4), pR=(-0.2, -1, -0.4))
-    CROUCH = off(REST, hips=(0.10, -0.12, 0.02, 8, 4, 0), spine=(5, 0, 0), chest=(8, 0, 0), head=(8, 0, 0), hL=(0, 0.05, 0.1, 0, 0, 0), hR=(0, 0.05, 0.1, 0, 0, 0))
-    TOP = off(LIFT, hips=(0, 0, -0.02, -3, 0, 0), chest=(-3, 0, 0), fR=(0, 0.05, 0, -4), hL=(0, 0.08, 0, 0, 0, 6), hR=(0, 0.08, 0, 0, 0, -6))
-    STAMPED = table(hips=(-0.05, -0.24, 0.10, 14, -4, 3), spine=(9, 0, 2), chest=(12, -4, 2), head=(-6, 0, -5), lintel=(3, 0, 0), apron=(-22,), fL=(0.05, 0, 0.02, 0), fR=(-0.06, 0, 0.42, 0),
-                    hL=(1.30, 0.86, 0.36, -10, 0, 24), hR=(-1.24, 0.92, 0.50, -14, 0, -26), pL=(0.7, 0, -1), pR=(-0.7, 0, -1))
-
-    def stampup(t):
-        d = between(t, (0, REST), (0.22, CROUCH), (0.62, LIFT, ease_out), (1, TOP))
-        shake = 0.7 * np.sin(t * 70) * np.clip((t - 0.62) / 0.2, 0, 1) * (1 - np.clip((t - 0.92) / 0.08, 0, 1))
-        return put(off(d, chest=(0, 0, shake)))
-
-    def stamp(t):
-        d = between(t, (0, TOP), (0.13, STAMPED, ease_in), (0.24, off(STAMPED, hips=(0, 0.05, -0.02, -4, 0, 0), chest=(-5, 0, 0), head=(-12, 0, 0), hL=(0.05, 0.12, 0, 0, 0, 6), hR=(-0.05, 0.12, 0, 0, 0, -6)), ease_out),
-                    (0.42, off(STAMPED, hips=(0, -0.01, 0, 0, 0, 0))), (1, REST))
-        step = np.sin(np.pi * np.clip((t - 0.5) / 0.4, 0, 1))
-        return put(off(d, fR=(0, 0.07 * step, 0, 0)))
-
-    def hit(t):
-        e = keys(t, (0, 0), (0.17, 1, ease_out), (0.36, 0.7), (1, 0))
-        return put(off(REST, hips=(0, -0.02 * e, -0.045 * e, -3 * e, 5 * e, 0), spine=(-3 * e, 3 * e, 0), chest=(-5 * e, 7 * e, -2 * e), lintel=(-2 * e, 0, 1.5 * e), head=(-15 * e, 10 * e, 9 * keys(t, (0, 0), (0.2, 1), (0.5, -0.6), (1, 0))),
-                       hL=(0.05 * e, 0.05 * e, 0.05 * e, -8 * e, 0, 5 * e), hR=(-0.05 * e, 0.06 * e, 0.06 * e, -8 * e, 0, -6 * e)))
-
-    REEL = off(REST, hips=(0.04, -0.06, -0.24, -13, 8, 4), spine=(-7, 4, 0), chest=(-10, 8, 4), head=(-14, 6, 14), lintel=(-4, 0, 2), fR=(-0.04, 0.02, -0.36, 10), hL=(0.12, 0.40, 0.10, -30, 0, 26), hR=(-0.18, 0.55, 0.05, -30, 0, -30))
-    PROP = table(hips=(-0.02, -0.28, -0.10, 18, 10, 4), spine=(13, 4, 3), chest=(14, 6, 5), head=(12, -4, -6), lintel=(3, 0, -1), apron=(-24,), fL=(0.05, 0, 0.12, 0), fR=(-0.09, 0.03, -0.44, 9),
-                 hL=(0.98, 0.53, 0.86, -8, -8, 0), hR=(-1.06, 0.88, 0.30, -20, 0, -14))
-
-    def stagger(t):
-        d = between(t, (0, REST), (0.15, REEL, ease_out), (0.40, PROP, ease_in), (0.48, off(PROP, hips=(0, -0.03, 0, 2, 0, 0), chest=(4, 0, 0), head=(8, 0, 0))), (0.62, PROP), (1, REST))
-        step = np.sin(np.pi * np.clip((t - 0.66) / 0.24, 0, 1))
-        return put(off(d, fR=(0, 0.09 * step, 0, 0), hL=(0, 0.06 * step, 0, 0, 0, 0)))
-
-    clips = [bake(r, 'idle', 4.0, idle, True), bake(r, 'walk', WALK_S, walk, True), bake(r, 'windup', 0.5, windup), bake(r, 'strike', 0.6, strike), bake(r, 'stampup', 1.1, stampup),
-             bake(r, 'stamp', 0.6, stamp), bake(r, 'hit', 0.4, hit), bake(r, 'stagger', 1.2, stagger)]
-    if more:    # another body on these bones brings moves of its own, made with the same tools (cast/form_golem.py)
-        clips += more(put, table, off, between, REST)
-    if corners is None:
-        return clips
-
-    # --- Death: the light goes in, then every stone remembers that it is only stone.
-    BREAK = off(REST, hips=(0, -0.10, -0.06, -7, 4, 3), spine=(-5, 0, 3), chest=(-9, 4, 5), head=(-16, 0, 12), lintel=(-5, 0, -4), hL=(0.10, 0.12, 0.08, -10, 0, 14), hR=(-0.10, 0.20, 0.05, -10, 0, -16))
-    # Where each comes to lie: seconds until it lets go, place on the ground, height of what is under it, turn.
-    LIE = {'hips': (0.42, (0.02, -0.12), 0.0, (8, 20, 6)), 'spine': (0.40, (-0.12, 0.26), 0.0, (70, 10, 20)), 'chest': (0.46, (0.05, -0.02), 0.20, (-24, 14, 9)),
-           'lintel': (0.50, (-0.10, 0.62), 0.04, (14, 9, -6)), 'pad_L': (0.40, (0.95, 0.16), 0.0, (10, 30, -38)), 'pad_R': (0.36, (-0.80, -0.34), 0.0, (-24, 20, -28)),
-           'head': (0.34, (0.52, 1.00), 0.0, (22, 26, -68)), 'arm_L': (0.44, (0.92, -0.42), 0.0, (84, 20, 0)), 'fore_L': (0.40, (1.30, 0.55), 0.0, (-86, -28, 0)), 'hand_L': (0.36, (1.26, 1.12), 0.0, (-40, -30, 10)),
-           'arm_R': (0.40, (-1.10, 0.10), 0.0, (80, -50, 0)), 'fore_R': (0.36, (-1.12, 0.62), 0.0, (-88, 40, 0)), 'hand_R': (0.34, (-0.86, 1.05), 0.0, (-80, 24, 0)),
-           'thigh_L': (0.46, (0.50, -0.55), 0.0, (86, 12, 0)), 'shin_L': (0.44, (0.52, 0.30), 0.0, (30, 10, 14)), 'foot_L': (0.0, (0.46, 0.14), 0.0, (0, 8, 0)),
-           'thigh_R': (0.46, (-0.42, -0.60), 0.0, (80, -24, 0)), 'shin_R': (0.44, (-0.52, 0.06), 0.0, (-24, -12, -14)), 'foot_R': (0.0, (-0.46, -0.10), 0.0, (0, -10, 0)),
-           'apron': (0.38, (0.05, 0.86), 0.0, (-82, -14, 0))}
-    pts = {b: np.vstack(corners[b]) - r.at(b) for b in LIE}
-
-    def death(t):
-        s = t * 1.8
-        give = keys(s, (0, 0), (0.16, 1, ease_out), (0.34, 0.85), (0.60, 1.0))
-        p = put({k: REST[k] * (1 - give) + BREAK[k] * give for k in REST})
-        for b in r.names:
-            if b not in LIE:
-                continue
-            R0, p0 = p.world(b)
-            t0, (gx, gz), under, turn = LIE[b]
-            R1 = rot(*turn)
-            mid = pts[b].mean(0)
-            foot = lambda R: -((pts[b] - mid) @ R.T)[:, 1].min()
-            c0, floor = p0 + R0 @ mid, foot(R1) + under
-            air = max(s - t0, 0.0)
-            land = np.sqrt(2 * max(c0[1] - floor, 0.02) / 9.8)
-            u = min(air / land, 1.0)
-            R = Slerp([0, 1], Rotation.from_matrix([R0, R1]))(min(1.0, u * 0.88 + 0.12 * ease(np.clip((air - land) / 0.2, 0, 1)))).as_matrix()
-            y = c0[1] - 4.9 * air * air if u < 1 else floor
-            hop = 0.05 * min(1, c0[1]) * np.sin(np.pi * np.clip((air - land) / 0.20, 0, 1)) if u >= 1 else 0
-            k = 1 - (1 - u) ** 1.3
-            c = V(c0[0] * (1 - k) + gx * k, 0, c0[2] * (1 - k) + gz * k)
-            c[1] = max(y + hop, foot(R) + under * u)
-            i = r.i(b)
-            PR, pp = p.world(r.names[r.parent[i]])
-            p.R[i] = PR.T @ R
-            p.T[i] = PR.T @ (c - R @ mid - pp) - r.offset(i)
-        lie = keys(s, (0.55, 0), (1.05, 1, ease_in))   # what hung now lies along the ground
-        p.rot('kelp0', -84 * lie).rot('weed0', -70 * lie)
-        dark = keys(s, (0.10, 0), (0.30, 1, ease_in))
-        return p.move('eyes', z=-0.18 * dark).move('heart', z=-0.33 * dark)
-
-    return [*clips, bake(r, 'death', 1.8, death)]
 FAR_TRIS = 2000     # what glows in it is kept whole

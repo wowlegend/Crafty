@@ -12,23 +12,27 @@ const AWAY_M = 30;
 
 const last = { stamp: 0, x: 0, z: 0 };
 
+/** C is down, since when, and whether letting it go puts back a block that was in hand before. */
+let downAt = 0, puts = false;
 /** Take the block in hand, or go on holding it: every block placed says so. */
-export const holdBlock = () => useGameStore.setState({ building: playNow() || 1 });
+export const holdBlock = () => { puts = false; useGameStore.setState({ building: playNow() || 1 }); };
 /** Put it back on the belt: the second button casts again. */
 export const stowBlock = () => { if (useGameStore.getState().building) useGameStore.setState({ building: 0 }); };
 
 /** PURE. Whether a block taken up or placed `sinceMs` ago is still what the hand is about. */
 export const stillBuilding = (sinceMs: number, wentM: number, fight: boolean): boolean => sinceMs < (fight ? FIGHT_MS : IDLE_MS) && wentM < AWAY_M;
 
-/** Asked a few times a second in play (player/mirror.ts). */
+/** Asked a few times a second in play (player/mirror.ts). A fight takes the block out of the hand and leaves its shape (a wall, a cube, the Remove tool),
+ *  which goes back to one block when the building is over: a wall stood up, or nothing could be dug, an hour after the page was closed. */
 export function minHand(at: Flat, fight: boolean) {
-  const { building } = useGameStore.getState();
-  if (!building) return;
-  if (building !== last.stamp) { last.stamp = building; last.x = at.x; last.z = at.z; }
-  if (!stillBuilding(playNow() - building, Math.hypot(at.x - last.x, at.z - last.z), fight)) stowBlock();
+  const { building, buildingMode } = useGameStore.getState();
+  if (!building && buildingMode === 'single') return;
+  if (building && building !== last.stamp) { last.stamp = building; last.x = at.x; last.z = at.z; }
+  const since = playNow() - last.stamp, went = Math.hypot(at.x - last.x, at.z - last.z);
+  if (!stillBuilding(since, went, fight)) stowBlock();
+  if (buildingMode !== 'single' && !stillBuilding(since, went, false)) useGameStore.setState({ buildingMode: 'single' });
 }
 
 /** C, let go: a tap takes the block in hand or puts it back; held through a click it only placed one (input/verbRouter.ts forcePlace). */
-let downAt = 0, had = false;
-export function buildKeyDown() { downAt = playNow(); had = useGameStore.getState().building > 0; if (!had) holdBlock(); }
-export function buildKeyUp() { if (had && playNow() - downAt < 260) stowBlock(); }
+export function buildKeyDown() { downAt = playNow(); if (useGameStore.getState().building) puts = true; else holdBlock(); }
+export function buildKeyUp() { if (puts && playNow() - downAt < 260) stowBlock(); }

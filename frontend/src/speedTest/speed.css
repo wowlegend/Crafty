@@ -12,7 +12,7 @@
 .speed-strip { position: absolute; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 4px 4px 4px 16px; white-space: nowrap; background: rgb(var(--ui-ink) / 0.86); font-size: 17px; }
 .speed-stop { min-height: 40px; padding: 0 16px; font: 600 17px/1 theme('fontFamily.display'); color: rgb(var(--ui-accent-raise)); cursor: pointer; }
 
-.speed-page { display: grid; align-content: center; gap: 14px 40px; overflow-y: auto; background: rgb(var(--ui-panel-inset));
+.speed-page { display: grid; align-content: safe center; gap: 14px 40px; overflow-y: auto; background: rgb(var(--ui-panel-inset));
   padding: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); grid-template-columns: minmax(0, 620px); justify-content: center; }
 .speed-none small { display: block; margin-top: 6px; font-size: 15px; color: rgb(var(--ui-text-muted)); }
 .speed-page.speed-none { grid-template-columns: minmax(0, 620px); justify-items: center; text-align: center; font-size: 19px; }
@@ -43,10 +43,10 @@
   .speed-page { grid-template-columns: minmax(0, 520px) minmax(0, 440px); }
   .speed-page header, .speed-page footer { grid-column: 1 / -1; }
 }
-@media (max-width: 480px) { .speed-page .btn { padding: 12px 15px; font-size: 19px; } .speed-page footer { gap: 8px 10px; } }
+@media (max-width: 480px) { .speed-page .btn { padding: 12px 15px; font-size: 19px; } .speed-page .speed-press { gap: 8px 10px; } }
 @media (min-width: 1000px) and (min-height: 700px) { .speed-page { zoom: 1.25; } }
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
-  .speed-page { gap: 8px 32px; padding-top: 10px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  .speed-page { gap: 8px 32px; padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: max(8px, env(safe-area-inset-bottom)); }
   .speed-page h1 { font-size: 21px; } .speed-page header p { font-size: 15px; margin: 0; }
   .speed-scenes { gap: 5px; } .speed-scene { padding-bottom: 5px; } .speed-scene h2 { font-size: 17px; } .speed-scene > b { font-size: 18px; } .speed-scene small { font-size: 14px; }
   .speed-press { margin-top: 0; } .speed-press .btn { padding-block: 7px; }

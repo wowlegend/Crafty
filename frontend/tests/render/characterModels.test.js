@@ -15,29 +15,29 @@ import { HUB_NPCS, makeNpcEntity } from '../../src/world/npcSpawn.js';
 import { HYBRIDS, hybridAlly } from '../../src/game/hybrids.js';
 import { MOVES_AS } from '../../src/motion/recordings.ts';
 import { movesOf } from './_bodies.js';
+import { canCrawl } from '../../src/render/crawling.ts';
 import { mobEntity } from '../../src/game/mobTypes.js';
 
-const FIGHT = ['windup', 'strike', 'hit', 'death'];
-const HOUND = ['idle', 'walk', 'run', ...FIGHT, 'joy', 'howl'];
-// Each sculpted monster and animal (folk.test.js has the people): where its kind stands (0.6 under its middle), how tall it is and what it does. Spiders bring no clips (render/crawling.ts).
+// Each sculpted monster and animal (folk.test.js has the people): where its kind stands (0.6 under its middle), how tall it is and whether it runs. They move by recordings
+// (motion/recordings.ts), or on their own legs (render/crawling.ts), so none brings clips.
 const CAST = [
-  { name: 'mob-husk', foot: -0.6, tall: [1.9, 2.4], clips: ['idle', 'walk', ...FIGHT], glow: true },
-  { name: 'mob-siltwarden', foot: -0.6, tall: [3.2, 4.2], clips: ['idle', 'walk', ...FIGHT, 'stampup', 'stamp', 'stagger'], glow: true, guardian: true },
-  { name: 'mob-mossbrute', foot: -0.6, tall: [3.05, 3.8], clips: ['idle', 'walk', ...FIGHT], glow: true },
-  { name: 'mob-duskhound', foot: -0.6, tall: [1.5, 2.1], clips: ['idle', 'walk', 'run', ...FIGHT], glow: true },
-  { name: 'mob-ox', foot: -0.6, tall: [1.6, 2.6], clips: ['idle', 'walk', 'run', ...FIGHT, 'joy'] },
-  { name: 'mob-boar', foot: -0.6, tall: [1.0, 1.6], clips: ['idle', 'walk', 'run', ...FIGHT, 'joy'] },
-  { name: 'mob-spider', foot: -0.6, tall: [1.2, 2.4], clips: [], glow: true, legs: 8 },
-  { name: 'mob-dreadweaver', foot: -0.6, tall: [1.2, 2.4], clips: [], glow: true, legs: 8 },
-  { name: 'mob-marrowspinner', foot: -0.6, tall: [1.2, 2.4], clips: [], glow: true, legs: 8 },
-  { name: 'mob-grimhound', foot: -0.6, tall: [1.4, 2.2], clips: ['idle', 'walk', 'run', ...FIGHT], glow: true, coat: true },
-  { name: 'mob-bonehide', foot: -0.6, tall: [1.6, 2.6], clips: ['idle', 'walk', 'run', ...FIGHT, 'joy'], glow: true, coat: true },
-  { name: 'mob-skitterling', foot: -0.6, tall: [0.6, 1.2], clips: [], glow: true, legs: 8 },
-  { name: 'boss-gloam', foot: -0.6, tall: [2.2, 3.2], clips: ['idle', 'walk', 'run', ...FIGHT, 'stagger'], glow: true, guardian: true, coat: true },
-  { name: 'pet-storm-pup', foot: 0, tall: [0.75, 1.15], clips: HOUND, glow: true, coat: true },
-  { name: 'pet-storm-youth', foot: 0, tall: [1.4, 2.0], clips: HOUND, glow: true, coat: true },
-  { name: 'pet-storm-grown', foot: 0, tall: [2.5, 3.4], clips: HOUND, glow: true, coat: true },
-  { name: 'pet-storm-mother', foot: 0, tall: [4.0, 5.6], clips: HOUND, glow: true, coat: true },
+  { name: 'mob-husk', foot: -0.6, tall: [1.9, 2.4], glow: true },
+  { name: 'mob-siltwarden', foot: -0.6, tall: [3.2, 4.2], glow: true, guardian: true },
+  { name: 'mob-mossbrute', foot: -0.6, tall: [3.05, 3.8], glow: true },
+  { name: 'mob-duskhound', foot: -0.6, tall: [1.5, 2.1], runs: true, glow: true },
+  { name: 'mob-ox', foot: -0.6, tall: [1.6, 2.6], runs: true },
+  { name: 'mob-boar', foot: -0.6, tall: [1.0, 1.6], runs: true },
+  { name: 'mob-spider', foot: -0.6, tall: [1.2, 2.4], glow: true },
+  { name: 'mob-dreadweaver', foot: -0.6, tall: [1.2, 2.4], glow: true },
+  { name: 'mob-marrowspinner', foot: -0.6, tall: [1.2, 2.4], glow: true },
+  { name: 'mob-grimhound', foot: -0.6, tall: [1.4, 2.2], runs: true, glow: true, coat: true },
+  { name: 'mob-bonehide', foot: -0.6, tall: [1.6, 2.6], runs: true, glow: true, coat: true },
+  { name: 'mob-skitterling', foot: -0.6, tall: [0.6, 1.2], glow: true },
+  { name: 'boss-gloam', foot: -0.6, tall: [2.2, 3.2], runs: true, glow: true, guardian: true, coat: true },
+  { name: 'pet-storm-pup', foot: 0, tall: [0.75, 1.15], runs: true, glow: true, coat: true },
+  { name: 'pet-storm-youth', foot: 0, tall: [1.4, 2.0], runs: true, glow: true, coat: true },
+  { name: 'pet-storm-grown', foot: 0, tall: [2.5, 3.4], runs: true, glow: true, coat: true },
+  { name: 'pet-storm-mother', foot: 0, tall: [4.0, 5.6], runs: true, glow: true, coat: true },
 ];
 
 const parsed = new Map();
@@ -69,8 +69,8 @@ function heights(meshes, every = 3) {
 }
 const drawn = (inst) => inst.meshes.map(({ mesh }) => mesh);
 
-describe.each(CAST)('$name', ({ name, foot, tall, clips, glow, guardian, coat }) => {
-  it('is one skinned body in baked maps inside its budget, with the clips its kind needs', async () => {
+describe.each(CAST)('$name', ({ name, foot, tall, runs, glow, guardian, coat }) => {
+  it('is one skinned body in baked maps inside its budget, and brings nothing that is never played', async () => {
     const at = new URL(`../../src/render/models/${name}.glb`, import.meta.url);
     expect(statSync(at).size).toBeLessThan(guardian ? 3_200_000 : 1_400_000);
     const gltf = await parse(name);
@@ -94,15 +94,15 @@ describe.each(CAST)('$name', ({ name, foot, tall, clips, glow, guardian, coat })
     const joints = meshes[0].skeleton.bones.map((b) => b.name);
     expect(joints).toContain('root');
     expect(joints).toContain('head');
-    expect(gltf.animations.map((a) => a.name).sort()).toEqual([...clips].sort());
+    expect(gltf.animations).toEqual([]);
+    expect(canCrawl(gltf.scene) || movesOf(MOVES_AS[name] ?? name).clips.size > 3, 'it has nothing to move by').toBe(true);
     expect(gltf.scene.userData.walkMps).toBeGreaterThan(0.3);
-    if (clips.includes('run')) expect(gltf.scene.userData.runMps).toBeGreaterThan(gltf.scene.userData.walkMps * 1.5);
+    if (runs) expect(gltf.scene.userData.runMps).toBeGreaterThan(gltf.scene.userData.walkMps * 1.5);
     for (const [spring] of gltf.scene.userData.springs || []) expect(joints).toContain(spring);
   });
 
   it('stands on the ground at its kind\'s height', async () => {
     const inst = makeCharacterInstance(await parse(name));
-    if (inst.idle) inst.idle.time = 0; // each begins elsewhere in its breath, and is measured where that begins
     stepCharacter(inst, 1 / 30, 0);
     inst.root.updateWorldMatrix(true, true);
     const [lo, hi] = heights(drawn(inst), 1);
@@ -168,7 +168,7 @@ describe('loading', () => {
 
 describe('a body', () => {
   it('owns its bones: posing one leaves another alone', async () => {
-    const gltf = await parse('mob-duskhound');
+    const gltf = await parse('creature-jackalumen');
     const a = makeCharacterInstance(gltf);
     const b = makeCharacterInstance(gltf);
     stepCharacter(b, 0, 0);
@@ -179,7 +179,7 @@ describe('a body', () => {
   });
 
   it('stands, walks and runs by its ground speed, on weights that always make one whole pose', async () => {
-    const inst = makeCharacterInstance(await parse('mob-duskhound'));
+    const inst = makeCharacterInstance(await parse('creature-jackalumen'));
     const go = (mps, s = 1.5) => { for (let i = 0; i < s * 60; i++) stepCharacter(inst, 1 / 60, mps); };
     const weights = () => [inst.idle, inst.walk, inst.run].map((a) => a.getEffectiveWeight());
     const whole = () => expect(weights().reduce((x, y) => x + y, 0)).toBeCloseTo(1, 5);
@@ -190,15 +190,8 @@ describe('a body', () => {
     go(0); expect(weights()).toEqual([1, 0, 0]);
   });
 
-  it('is made without its own clips where it never plays them: it goes by recorded moves, or on its own eight legs', async () => {
-    const made = async (name, motion) => makeCharacterInstance(await parse(name), motion).mixer.stats.actions.total;
-    expect(await made('mob-husk', null), 'one whose moves did not come').toBeGreaterThan(3);
-    expect(await made('mob-husk', movesOf('mob-husk'))).toBe(0);
-    expect(await made('mob-spider', null)).toBe(0);
-  });
-
   it('a frozen world holds the pose', async () => {
-    const inst = makeCharacterInstance(await parse('mob-husk'));
+    const inst = makeCharacterInstance(await parse('creature-jackalumen'));
     for (let i = 0; i < 40; i++) stepCharacter(inst, 1 / 60, 1);
     const q = bone(inst, 'thigh_L').quaternion.clone();
     for (let i = 0; i < 10; i++) stepCharacter(inst, 0, 1);
@@ -206,7 +199,7 @@ describe('a body', () => {
   });
 
   it('turns its head to what it watches, gives up on what is behind it, and does not wind up over time', async () => {
-    const inst = makeCharacterInstance(await parse('mob-duskhound'));
+    const inst = makeCharacterInstance(await parse('creature-jackalumen'));
     const facing = () => { inst.root.updateWorldMatrix(true, true); const v = new THREE.Vector3(0, 0, 1).applyQuaternion(bone(inst, 'head').getWorldQuaternion(new THREE.Quaternion())); return Math.atan2(v.x, v.z); };
     const watch = (to, s) => { for (let i = 0; i < s * 60; i++) { stepCharacter(inst, 0, 0); lookAt(inst, 1 / 60, to); } return facing(); };
     const ahead = watch(null, 1);
@@ -231,7 +224,7 @@ describe('a body', () => {
     expect(lag(), 'it does not trail').toBeLessThan(rest - 0.02);
     expect(length()).toBeCloseTo(long, 4);
     go(0, 3);
-    expect(Math.abs(lag() - rest)).toBeLessThan(0.04); // the idle breathes under it
+    expect(Math.abs(lag() - rest)).toBeLessThan(0.04);
   });
 });
 
@@ -258,17 +251,8 @@ describe('a fight', () => {
     expect(pose(died(DEATH_FALL_MS + 200))).toEqual({ clip: 'death', t: 1 });
   });
 
-  it('the Silt Warden warns of its stamp, stamps, and reels when its crust comes off', async () => {
-    const { combat } = makeCharacterInstance(await parse('mob-siltwarden'));
-    const at = (e) => { const p = combatPose(e, 10_000, 50_000, 600, out, 400, combat); return p && [p.clip, +p.t.toFixed(2)]; };
-    expect(at({ warnAt: 50_000 - 550 })).toEqual(['stampup', 0.5]);
-    expect(at({ waveAt: 50_000 - 300 })).toEqual(['stamp', 0.5]);
-    expect(at({ waveAt: 50_000 - 900 })).toBe(null);
-    expect(at({ crackedAt: 50_000 - 600, warnAt: 0, windupUntil: 50_100 })).toEqual(['stagger', 0.5]);
-  });
-
   it('a windup gives way to its strike with no dip back to standing', async () => {
-    const inst = makeCharacterInstance(await parse('mob-husk'));
+    const inst = makeCharacterInstance(await parse('creature-jackalumen'));
     for (let i = 0; i < 20; i++) stepCharacter(inst, 1 / 60, 0, { clip: 'windup', t: i / 19 });
     stepCharacter(inst, 1 / 60, 0, { clip: 'strike', t: 0 });
     expect(inst.combat.strike.getEffectiveWeight()).toBeGreaterThan(0.98);

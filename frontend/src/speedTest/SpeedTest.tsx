@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useT, type Say } from '../i18n/i18n.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { Button, Icon } from '../ui/primitives/index.ts';
@@ -14,6 +14,13 @@ export type At = { is: 'asked' | 'ready' } | { is: 'playing'; step: Step } | { i
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const stepName = (t: Say, step: Step) => (step === 'parts' ? t('speed.step.parts') : step === 'tiers' ? t('speed.step.tiers') : t(`speed.scene.${step}`));
+
+/** What can be pressed, the first of it in hand for whoever has keys. A long page stays at its top. */
+function Presses({ children }: { children: ReactNode }) {
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => { row.current?.querySelector('button')?.focus({ preventScroll: true }); }, []);
+  return <div ref={row} className="speed-press">{children}</div>;
+}
 
 export function SpeedTest({ at, ends, onStart, onStop, onLeave, onAgain }: { at: At; ends: readonly string[]; onStart: () => void; onStop: () => void; onLeave: () => void; onAgain: () => void }) {
   const t = useT();
@@ -36,8 +43,9 @@ export function SpeedTest({ at, ends, onStart, onStop, onLeave, onAgain }: { at:
         <h1>{t('speed.title')}</h1>
         <p>{t('speed.what')}</p>
         {at.is === 'asked'
-          ? <><p>{t('speed.hold')}</p><div className="speed-press"><Button size="lg" onClick={onStart} data-testid="speed-start">{t('speed.start')}</Button><Button size="lg" variant="ghost" onClick={onLeave}>{t('speed.leave')}</Button></div></>
-          : <p role="status" className="speed-waits">{t('speed.ready')}</p>}
+          ? <><p>{t('speed.hold')}</p><Presses><Button size="lg" onClick={onStart} data-testid="speed-start">{t('speed.start')}</Button><Button size="lg" variant="ghost" onClick={onLeave}>{t('speed.leave')}</Button></Presses></>
+          // Not in hand: the key that pressed Start may still be down.
+          : <><p role="status" className="speed-waits">{t('speed.ready')}</p><div className="speed-press"><Button size="lg" variant="ghost" onClick={onLeave} data-testid="speed-leave">{t('speed.leave')}</Button></div></>}
       </div>
     </div>
   );
@@ -88,7 +96,7 @@ function Result({ result: r, ends, why, again, onLeave, onAgain }: { result: Spe
     return (
       <div className="speed-page speed-none" role="dialog" aria-label={t('speed.title')} data-testid="speed-result">
         <p>{t('speed.nothing')}{why && <small lang="en">{why}</small>}</p>
-        <div className="speed-press"><Button size="lg" onClick={onAgain}>{t('speed.again')}</Button><Button size="lg" variant="secondary" onClick={onLeave}>{t('speed.leave')}</Button></div>
+        <Presses><Button size="lg" onClick={onAgain}>{t('speed.again')}</Button><Button size="lg" variant="secondary" onClick={onLeave}>{t('speed.leave')}</Button></Presses>
       </div>
     );
   }
@@ -111,11 +119,11 @@ function Result({ result: r, ends, why, again, onLeave, onAgain }: { result: Spe
         <p className="speed-device">{r.device.name} · {r.device.browser} · {r.api.split(' ')[0]} · {t(`speed.tier.${r.tier}`)} · {r.canvas.join(' \u00D7 ')} · {r.build}</p>
       </section>
       {copied === 'byHand' && <textarea ref={text} readOnly value={said} aria-label={t('speed.copyBy.hand')} />}
-      <footer className="speed-press">
+      <footer><Presses>
         <Button size="lg" onClick={copy} data-testid="speed-copy"><Icon name={copied === 'yes' ? 'check' : 'copy'} size={22} />{t(copied === 'yes' ? 'speed.copied' : 'speed.copy')}</Button>
         <Button size="lg" variant="secondary" onClick={onLeave} data-testid="speed-leave">{t('speed.leave')}</Button>
         {again && <Button size="lg" variant="ghost" onClick={onAgain}>{t('speed.again')}</Button>}
-      </footer>
+      </Presses></footer>
     </div>
   );
 }

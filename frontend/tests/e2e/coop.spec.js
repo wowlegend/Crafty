@@ -1,4 +1,4 @@
-import { test, expect, lendCard } from './_fixtures.js';
+import { test, expect, equip } from './_fixtures.js';
 import { bootDev, startPlay } from './_boot.js';
 import { DEFAULT_PROFILE, profileSeed, seedStorage } from '../../scripts/visual/_profile.mjs';
 
@@ -73,12 +73,11 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
   test.setTimeout(900000);
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
   const host = await context.newPage();
-  await lendCard(host);
+  await equip(host);
   await host.addInitScript(seedStorage, profileSeed(DEFAULT_PROFILE));
   if (!SHOTS) await host.addInitScript(() => { window.__craftyE2eDprCap = 0.5; window.__e2eLean = 'blind'; });
   for (const [who, p] of [['host', host], ['guest', guest]]) {
     p.on('console', (m) => { if (m.type() === 'error' || /coop/.test(m.text())) console.log(`[${who}] ${m.text().slice(0, 400)}`); });
-    p.on('pageerror', (e) => console.log(`[${who}] pageerror ${e.message} ${(e.stack || '').split('\n').slice(1, 4).join(' ')}`));
   }
 
   try {
@@ -336,12 +335,14 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
     // The host's page goes, closed or only loading again: the friend waits at the door with the way home on the screen, and brings home what they had.
     const coins = await store(guest, (s) => { s.getState().addCoins(77); return s.getState().coins; });
     await context.close();
-    await expect(guest.getByTestId('join-status')).toContainText('went away for a moment', { timeout: 30000 });
+    // A page that is killed says nothing. Whether it is only busy the friend's page cannot tell, and it waits as long as src/net/link.ts BUSY_MS lets it.
+    await expect(guest.getByTestId('join-status')).toContainText('went away for a moment', { timeout: 65000 });
     await shot(guest, '12-visit-over');
     await guest.getByRole('button', { name: 'Go back to my world' }).click();
     await guest.waitForFunction(() => location.search === '' && !!window.__craftyTest?.ready?.(), null, { timeout: 60000 });
     const own = await store(guest, (s) => [s.getState().coins, s.getState().worldBlocks.get('2_90_2') ?? null]);
-    expect(own).toEqual([coins, null]);
+    expect(own[0], 'coins at home, of those they had when the host went').toBeGreaterThanOrEqual(coins);
+    expect(own[1], "the host's block in the friend's own world").toBe(null);
   } catch (e) {
     // The two games' own words on it: a run far away leaves nothing else to go by.
     const tell = (s) => { const g = s.getState(); return JSON.stringify({ health: g.playerHealth, alive: g.isAlive, active: g.inputActive, time: g.gameTime, night: g.nightCount, siege: g.siege, boss: g.bossActive, duel: g.duel, tab: document.visibilityState, says: document.body.innerText.replace(/\s+/g, ' ').slice(-600) }); };

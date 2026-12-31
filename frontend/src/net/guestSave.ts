@@ -13,7 +13,7 @@ import type { Chest } from '../store/gameState.ts';
 import type { Point } from '../types/place.ts';
 import { isInt, isObject } from './messages.ts';
 
-const WORLD_NIGHTS = ['nightCount', 'lastRewardedNight', 'emberBuildDay', 'bloodTally', 'sevenHeld', 'skinSpent'];
+const WORLD_NIGHTS = ['nightCount', 'lastRewardedNight', 'emberBuildDay', 'bloodTally', 'sevenHeld', 'skinHeld'];
 const IN_HAND = ['selectedBlock', 'activeSpell'];
 const HOST_STATE = ['gameTime', 'isDay', 'gameWon', 'hearthLit', 'shrines', 'landKept', 'ringAt', 'cavesShut'];
 const MAX_BLOCKS = 200000;
@@ -87,7 +87,7 @@ export function joinedSave(home: Obj, world: WorldPart, position: Point, slot: s
     game_state: { ...world.game_state, shrines: { reached: undefined, lit: undefined, ...obj(world.game_state.shrines), rewarded }, ...pick(obj(home.game_state), IN_HAND) },
     player_data: { ...obj(home.player_data), position },
     // The night in progress still pays at its dawn; the nights before the visit were not this player's.
-    progression: { ...obj(home.progression), travelGear: withPrizes(liveGear(obj(home.progression).travelGear), obj(home.game_state).missions), nightCount: world.nightCount, lastRewardedNight: Math.max(0, world.nightCount - (night ? 1 : 0)), emberBuildDay: undefined, bloodTally: undefined, sevenHeld: undefined, skinSpent: undefined },
+    progression: { ...obj(home.progression), travelGear: withPrizes(liveGear(obj(home.progression).travelGear), obj(home.game_state).missions), nightCount: world.nightCount, lastRewardedNight: Math.max(0, world.nightCount - (night ? 1 : 0)), emberBuildDay: undefined, bloodTally: undefined, sevenHeld: undefined, skinHeld: undefined },
   };
 }
 

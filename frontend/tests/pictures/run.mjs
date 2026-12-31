@@ -5,12 +5,13 @@
  *   a shader that does not compile, or a model or a picture that does not load;
  *   a part that is not there: what the picture must hold is taken away in turn, and the picture has to change;
  *   a picture gone black, white or one flat colour;
+ *   a mission that has no picture here.
  *   something new in the world that the speed test (src/speedTest/card.ts) has in none of its parts.
  * Whether it is beautiful is for an eye: the pictures are left in `--out` to be looked at.
  *   node tests/pictures/run.mjs [name ...] [--out dir] [--measure]
  */
 import { spawn } from 'node:child_process';
-import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { PARTS } from '../../src/speedTest/card.ts';
@@ -18,6 +19,8 @@ import { PARTS } from '../../src/speedTest/card.ts';
 const here = fileURLToPath(new URL('.', import.meta.url));
 const the = (share, names) => Object.fromEntries(names.map((n) => [`the ${n}`, share]));
 const THINGS = /^(arm|sword|wand|building|crate|hand|landmark)/, CREATURES = /^(creature|form|pet)/;
+/** A mission has a picture of its name here, or nobody looks whether its place is drawn. */
+const missions = () => readdirSync(`${here}../../src/missions`).filter((f) => existsSync(`${here}../../src/missions/${f}/run.ts`));
 const models = () => readdirSync(`${here}../../src/render/models`).filter((f) => f.endsWith('.glb')).map((f) => f.slice(0, -4));
 
 /**
@@ -29,8 +32,9 @@ const models = () => readdirSync(`${here}../../src/render/models`).filter((f) =>
  * (render/packPictures.ts), which takes a processor seconds a model: packing all of them, this took eleven minutes and not four.
  */
 const PICTURES = {
-  morning: { holds: { sky: 0.03, land: 0.002, sward: 0.04 } },
-  low: { holds: { sky: 0.03, land: 0.002, sward: 0.04, forest: 0.0013 } },
+  morning: { holds: { sky: 0.03, land: 0.002, sward: 0.04, village: 0.003 } },
+  low: { holds: { sky: 0.03, sward: 0.05, forest: 0.001 } },
+  painted: { holds: { sky: 0.03, land: 0.03, grass: 0.013, forest: 0.013 } },
   wood: { holds: { sky: 0.005, sward: 0.04, cover: 0.001, trees: 0.0015 } },
   night: { holds: { sky: 0.02, sward: 0.06 }, night: true },
   shore: { holds: { sunlight: 0.1, sky: 0.03, land: 0.02, water: 0.02, 'far-land': 0.01 } },
@@ -40,6 +44,9 @@ const PICTURES = {
   pup: { holds: { land: 0.02, mission: 0.03 } },
   mouth: { holds: { cave: 0.0006 } },
   hall: { holds: { ore: 0.001, mob: 0.0005 }, night: true },
+  maps: { holds: { land: 0.015, captain: 0.003, dock: 0.0005, ship: 0.002 } }, // the ship's wake alone is 0.0013
+  pirates: { holds: the(0.002, ['tavern', 'wreck', 'ghost ship', 'serpent']), plain: true },
+  giant: { holds: { giant: 0.03 }, plain: true },
   rift: { holds: { sky: 0.02, mission: 0.02 }, night: true },
   things: { holds: the(0.0001, models().filter((n) => THINGS.test(n))), plain: true },
   creatures: { holds: the(0.0001, models().filter((n) => CREATURES.test(n))), plain: true },
@@ -100,6 +107,7 @@ if (args[0] === '--one') {
   (await import('../../scripts/dev/draw.mjs')).fetchTools(); // once, and not by each of the drawings below at the same time
   const waiting = args.length ? args : Object.keys(PICTURES);
   let bad = 0;
+  for (const id of missions().filter((m) => !PICTURES[m])) { bad += 1; console.log(`BROKEN the mission ${id} has no picture`); }
   await Promise.all(Array.from({ length: availableParallelism() }, async () => {
     for (let name = waiting.shift(); name; name = waiting.shift()) {
       const began = Date.now();

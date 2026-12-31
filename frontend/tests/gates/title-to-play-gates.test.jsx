@@ -20,12 +20,13 @@ vi.mock('../../src/ui/HUD', async () => {
 vi.mock('../../src/devtest/PerfProbeRunner', () => ({ PerfProbeRunner: () => null }));
 vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
 vi.mock('../../src/audio/SoundManager', () => ({
+  registerVoices: () => {},
   SoundProvider: ({ children }) => children,
   useSounds: () => ({ musicEnabled: false, playBackgroundMusic: () => {}, resumeAudio: () => {} }),
   useGameSounds: () => ({ playAttack: () => {}, playSwing: () => {}, playHit: () => {}, playDefeat: () => {} }),
 }));
 
-let App, useGameStore, setActive, asks;
+let App, useGameStore, setActive, asks, installNight, tickWorldClock, hearNews;
 beforeAll(async () => {
   localStorage.clear();
   localStorage.setItem('crafty_prologue_v1', '1'); // a lit Hearth: the plain first lines, not the night chunk's
@@ -33,6 +34,9 @@ beforeAll(async () => {
   ({ setActive } = await import('../../src/input/inputState'));
   App = (await import('../../src/App.jsx')).default;
   await import('../../src/ui/HUD');
+  ({ installNight } = await import('../../src/night/night.ts'));
+  ({ tickWorldClock } = await import('../../src/game/worldClock.ts'));
+  ({ hearNews } = await import('../../src/render/stillPicture.ts'));
   await (await import('../../src/ui/panels/lazyPanels.js')).loadPanels();
 }, 60000);
 beforeEach(() => {
@@ -182,5 +186,28 @@ describe('a fight', () => {
     drew['a second of mana'] = scene.drawn - was;
     expect(Object.entries(drew).filter(([, n]) => n)).toEqual([]);
     expect(S().questState.stats, 'SETUP: the quest log counted nothing').toMatchObject({ spells: 1, blocks_placed: 1 });
+  });
+});
+
+describe('a pause', () => {
+  // Each write would have the whole world drawn anew for a second (render/stillPicture.ts), on a phone that lies there with its page open.
+  it('writes nothing that is seen, whatever the night and its lord look for meanwhile', async () => {
+    await mount();
+    await build();
+    await press('title-start');
+    await grant();
+    installNight();
+    await act(async () => { useGameStore.setState({ playerPosition: { x: 5, y: 60, z: 5 }, isDay: false, nightCount: 2, hearthLit: true, opened: true }); });
+    for (let i = 0; i < 20; i++) { tickWorldClock(performance.now()); await wait(100); }
+    const news = vi.fn(), off = hearNews({ news });
+    await wait(1000);
+    expect(news, 'SETUP: nothing is told in play either').toHaveBeenCalled();
+    await act(async () => { setActive(false); });
+    tickWorldClock(performance.now());
+    await wait(3000);
+    news.mockClear();
+    await wait(20_000);
+    off();
+    expect(news).not.toHaveBeenCalled();
   });
 });

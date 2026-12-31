@@ -26,27 +26,29 @@ const BLEND_RATE = 6;
 // How fast a fight's clip takes the body and lets it go, a second: about 60 ms in, so a blow still lands on time.
 const TAKE_RATE = 22;
 const RELEASE_RATE = 9;
+/** Down to sleep, and up from it, a second. */
+const SETTLE_RATE = 2.6;
 // The flinch after a hit, where the model's own hit clip does not say.
 const HIT_MS = 250;
 // The clips a model may carry for a fight, each played in place of the gaits while it lasts.
-const COMBAT_CLIPS = ['windup', 'strike', 'hit', 'death', 'stagger', 'stampup', 'stamp'] as const;
-// The clips a friendly body plays of its own accord: a greeting, its trade; a pet's joy and its howl; what a cat does
+const COMBAT_CLIPS = ['windup', 'strike', 'hit', 'death'] as const;
+// The clips a friendly body plays of its own accord: a creature's joy at a pat; what a cat does
 // where it lies, and a hen where it feeds (pets/villageLife.ts).
-const FOLK_CLIPS = ['joy', 'howl', 'sit', 'groom', 'sleep', 'peck', 'scratch', 'preen', 'roost'] as const;
+const FOLK_CLIPS = ['joy', 'sit', 'groom', 'sleep', 'peck', 'scratch', 'preen', 'roost', 'graze'] as const;
 type CombatClip = typeof COMBAT_CLIPS[number];
 export type FolkClip = typeof FOLK_CLIPS[number];
 type Actions<Name extends string> = Partial<Record<Name, THREE.AnimationAction>>;
 /** The clip that has a body, and how far through it, 0 to 1. */
 interface ClipPose { clip: CombatClip | FolkClip | ''; t: number }
 /** The stamps its fight is read from. */
-type Stamps = Partial<Pick<Mob, 'dyingUntil' | 'lastHit' | 'windupMs' | 'windupUntil' | 'lastAttackTime' | 'warnAt' | 'waveAt' | 'crackedAt'>>;
+type Stamps = Partial<Pick<Mob, 'dyingUntil' | 'lastHit' | 'windupMs' | 'windupUntil' | 'lastAttackTime'>>;
 
 /**
  * The combat clip a mob's body takes this frame and how far through it (0 to 1), by the stamps on it: the death first, then the
- * flinch after a hit, the windup, and the strike for `strikeMs`. A mission's own body (`clips`) plays its own ahead of a blow.
+ * flinch after a hit, the windup, and the strike for `strikeMs`.
  * Deaths and hits are stamped on the wall's clock, windups and strikes on the world's. Fills `out`; null means idle or walk.
  */
-export function combatPose(entity: Stamps | null, now: number, wnow: number, strikeMs: number, out: ClipPose, hitMs = HIT_MS, clips: Actions<CombatClip> | null = null): ClipPose | null {
+export function combatPose(entity: Stamps | null, now: number, wnow: number, strikeMs: number, out: ClipPose, hitMs = HIT_MS): ClipPose | null {
   if (!entity) return null;
   if (entity.dyingUntil) {
     out.clip = 'death';
@@ -58,10 +60,6 @@ export function combatPose(entity: Stamps | null, now: number, wnow: number, str
     out.clip = 'hit';
     out.t = sinceHit / hitMs;
     return out;
-  }
-  if (clips) {
-    const t = guardianPose(entity, wnow, clips, out);
-    if (t) return t;
   }
   if (entity.windupUntil && wnow < entity.windupUntil) {
     out.clip = 'windup';
@@ -105,22 +103,6 @@ export function drawAs(geometry: THREE.BufferGeometry, which: 'near' | 'far') {
   if (r) geometry.setDrawRange(r[0], r[1]);
 }
 
-/** A guardian's own moves (the Silt Warden's, missions/bell/warden.ts): reeling once its crust is cracked off, the stamp it
- *  warns of, and the stamp. */
-function guardianPose(e: Stamps, wnow: number, clips: Actions<CombatClip>, out: ClipPose): ClipPose | null {
-  const { stagger, stampup, stamp } = clips;
-  const span = (clip: THREE.AnimationAction | undefined, name: CombatClip, since: number) => {
-    const ms = clip ? clip.getClip().duration * 1000 : 0;
-    if (!(since >= 0 && since < ms)) return null;
-    out.clip = name;
-    out.t = since / ms;
-    return out;
-  };
-  return (e.crackedAt && span(stagger, 'stagger', wnow - e.crackedAt))
-    || (e.warnAt && span(stampup, 'stampup', wnow - e.warnAt))
-    || (e.waveAt && span(stamp, 'stamp', wnow - e.waveAt)) || null;
-}
-
 export type Skinned = THREE.SkinnedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
 /** What of itself a model says in its scene's extras (scripts/art/sculpt). */
 interface ModelSays { walkMps?: number; runMps?: number; springs?: SpringSpec[]; glow?: number }
@@ -146,10 +128,10 @@ export function makeCharacterInstance(gltf: GLTF, motion: Motion | null = null) 
   if (!meshes.some((m) => m.part === 'body')) throw new Error('character model has no skinned body');
   const mixer = new THREE.AnimationMixer(root);
   const extras: ModelSays = gltf.scene.userData || {};
-  // Its own clips are for a body that nothing else moves: made for one that never steps them, they were a third of what it cost to bring it in.
-  const crawls = canCrawl(root), clips = motion || crawls ? [] : gltf.animations;
+  // Its own clips: a body that moves by recordings, or crawls, brings none.
+  const crawls = canCrawl(root);
   const action = (name: string) => {
-    const c = clips.find((a) => a.name === name);
+    const c = gltf.animations.find((a) => a.name === name);
     if (!c) return null;
     const a = mixer.clipAction(c);
     a.play();
@@ -234,9 +216,9 @@ export function stepCharacter(inst: CharacterInstance, dt: number, mps: number, 
     }
     // Just short of the end, so a clip at t = 1 holds its last pose rather than wrapping to its first.
     wanted.time = Math.min(1, Math.max(0, pose.t)) * wanted.getClip().duration * 0.999;
-    inst.takenWeight = pose.clip in folk ? toward(inst.takenWeight, 1, k) : toward(inst.takenWeight, 1, Math.min(1, dt * TAKE_RATE));
+    inst.takenWeight = pose.clip in folk ? toward(inst.takenWeight, 1, pose.clip === 'sleep' ? Math.min(1, dt * SETTLE_RATE) : k) : toward(inst.takenWeight, 1, Math.min(1, dt * TAKE_RATE));
   } else {
-    inst.takenWeight = toward(inst.takenWeight, 0, Math.min(1, dt * RELEASE_RATE));
+    inst.takenWeight = toward(inst.takenWeight, 0, Math.min(1, dt * (inst.taken && inst.taken === folk.sleep && !moving ? SETTLE_RATE : RELEASE_RATE)));
     if (inst.takenWeight === 0 && inst.taken) { inst.taken.setEffectiveWeight(0); inst.taken = null; }
   }
   const free = 1 - inst.takenWeight;

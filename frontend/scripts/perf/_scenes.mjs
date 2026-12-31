@@ -20,6 +20,18 @@ const stand = (p, position, { cycle = DAY, heading = 0, pitch = 0 } = {}) => p.p
   l.setCycle(o.cycle); l.clearHostiles({ radius: 300 }); l.stand({ position: o.position }); l.look({ heading: o.heading, pitch: o.pitch });
 }, { position, cycle, heading, pitch });
 
+/** The player held over a place until its land is there: after the walk it had been let go, and on a slow machine a second and a half did not bring it
+ *  back, so that nobody could be stood on it (the storm on high, one time in two). */
+async function untilLand(p, position) {
+  await p.page.evaluate((o) => { window.__ppHang = setInterval(() => window.__craftyLookbook.stand({ position: o }), 50); }, position);
+  try {
+    await p.page.waitForFunction(([x, y, z]) => {
+      const floor = window.useGameStore.getState().getMobFloor;
+      return [0, 1, 2, 3, 4, 5, 6, 7].every((i) => typeof floor?.(x + Math.cos(i * Math.PI / 4) * 18, z + Math.sin(i * Math.PI / 4) * 18, y - 1) === 'number'); // null: no land there yet
+    }, position, { timeout: 30000, polling: 100 });
+  } catch { throw new CouldNotMeasure('the land round the village never came back'); } finally { await p.page.evaluate(() => clearInterval(window.__ppHang)); }
+}
+
 /** Hostiles round the player on a spiral, so every run stands them in the same places. `tough`: no blow of the scene fells one. */
 const surround = (p, want, tough = false) => p.page.evaluate(({ n, hard }) => {
   const s = window.useGameStore.getState(), b = s.playerRigidBodyRef.current.translation();
@@ -83,7 +95,7 @@ export const SCENES = {
   /** A crowd at midnight. */
   night: {
     async enter(p) {
-      await p.page.evaluate((position) => window.__craftyLookbook.stand({ position }), SQUARE);
+      await untilLand(p, SQUARE);
       await delay(1500);
       await p.page.evaluate((c) => { window.__craftyLookbook.setCycle(c); window.__craftyLookbook.look({ heading: 0, pitch: -5 }); }, NIGHT);
       const spawned = await surround(p, NIGHT_MOBS);
@@ -99,6 +111,7 @@ export const SCENES = {
   storm: {
     async enter(p) {
       await stand(p, SQUARE, { pitch: -5 });
+      await untilLand(p, SQUARE);
       await delay(1500);
       const spawned = await surround(p, STORM_MOBS, true);
       if (!spawned) throw new CouldNotMeasure('no hostile could be stood round the player');

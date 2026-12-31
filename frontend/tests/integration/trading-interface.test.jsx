@@ -82,7 +82,7 @@ describe('TradingInterface (jsdom) — real trade buttons mutate the store', () 
     renderTrade();
     const have = (name) => useGameStore.getState().inventory.blocks[name];
     // Pressed where the pointer stands: at the right end of whatever weapon is the first of the list now.
-    const press = () => fireEvent.click([...document.querySelector('[data-testid^="merchant-spare-"]').querySelectorAll('button')].at(-1));
+    const press = () => fireEvent.click([...document.querySelector('[data-testid^="merchant-spare-"]').querySelectorAll('button')].at(-1), { clientX: 900, clientY: 200 });
     const later = () => act(() => { vi.advanceTimersByTime(500); });
     press(); press();
     expect(have('Giant Militia Sword'), 'a double press sold the giant').toBe(1);

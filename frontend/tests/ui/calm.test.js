@@ -37,3 +37,8 @@ it('a part of something stilled, or what shares a rule with it, is not taken for
   expect(restless(`.crystals::after, .crystals > i, .heart > svg, .new-thing { animation: glow 1s infinite; } .crystals b { animation: glow 1s infinite; }
     [data-calm] .crystals > i { animation: none; } [data-calm] :is(.heart > svg, .crystals) { animation: none; }`).on).toEqual(['.crystals::after', '.new-thing', '.crystals b']);
 });
+
+it('it takes away light and sparks, and nothing that is read', () => {
+  const gone = [...sheets.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, on, says]) => on.includes('[data-calm]') && /display:\s*none/.test(says)).flatMap(([, on]) => on.match(/\.[a-z][\w-]*/g) ?? []);
+  expect(gone.toSorted()).toEqual(['.crate-burst', '.ending-adrift', '.ending-dawn', '.friend-was', '.spark']);
+});

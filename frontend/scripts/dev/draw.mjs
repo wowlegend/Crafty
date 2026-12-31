@@ -341,8 +341,9 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn = 
     };
     const seen = {};
     for (const part of parts) {
-      const its = [];
-      scene.traverse((o) => { if (o.name === part || o.name.startsWith(`${part}-`)) o.traverse((c) => { if (!c.name.includes('shadow')) its.push([c, c.layers.mask]); }); });
+      // A body is drawn with the others of its kind, by a mesh that is none of its own (render/crowd.ts): it goes when what it stands on is out of sight.
+      const its = [], bodies = [];
+      scene.traverse((o) => { if (o.name === part || o.name.startsWith(`${part}-`)) o.traverse((c) => { if (!c.name.includes('shadow')) its.push([c, c.layers.mask]); if (c.name === 'character-body' && c.visible) bodies.push(c); }); });
       // What answers with next to nothing is asked again, and its best answer counts: now and then a frame comes out as the one before
       // it, and flowers and trunks may drown in the shimmer of a finished picture. What is not drawn at all never answers.
       for (let k = 0; k < 3 && !(seen[part]?.share > (finish ? 0.01 : 0)); k++) {
@@ -351,8 +352,10 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn = 
         if (finish) await later();
         const last = await later(), before = await later(), itself = apart(last, before).share;
         for (const [o] of its) o.layers.mask = 0;
+        for (const o of bodies) o.visible = false;
         const without = await later();
         for (const [o, mask] of its) o.layers.mask = mask;
+        for (const o of bodies) o.visible = true;
         const by = apart(before, without);
         const share = its.length ? Math.max(0, by.share - itself) : 0;
         if (!(seen[part]?.share >= share)) seen[part] = { share, light: by.light, dark: by.dark };

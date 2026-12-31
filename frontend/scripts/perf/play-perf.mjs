@@ -31,7 +31,7 @@ import { fileURLToPath } from 'node:url';
 import os from 'node:os';
 import { standInPointerLock } from '../visual/_probe.mjs';
 import { probePort } from '../visual/_serve.mjs';
-import { CouldNotMeasure, LINE, cardOf, census, clocks, delay, launch, openPage, openPlay, serveBuild, settle, viewReading, watch } from './_page.mjs';
+import { programsBuilt, CouldNotMeasure, LINE, cardOf, census, clocks, delay, launch, openPage, openPlay, serveBuild, settle, viewReading, watch } from './_page.mjs';
 import { SCENES, openBook } from './_scenes.mjs';
 import { summarizeFrames, hotFunctions } from './_playPerf.mjs';
 import { passTable } from './_gpuPasses.mjs';
@@ -98,7 +98,7 @@ async function measureLoad(browser, url, { profile = false } = {}) {
     await page.evaluate(() => { const say = () => { if ('playable' in window.__pp.marks) return; document.dispatchEvent(new Event('pointerlockchange')); setTimeout(say, 200); }; say(); });
     await page.keyboard.down('KeyW');
     try { await page.waitForFunction(() => 'playable' in window.__pp.marks, null, { timeout: 25000, polling: 50 }); } catch {
-      const why = await page.evaluate(() => { const s = window.useGameStore.getState(); return { marks: window.__pp.marks, started: s.gameStarted, alive: s.isAlive, settings: s.showSettings, overlay: !!document.querySelector('[data-testid="resume-overlay"]'), title: s.titleCovering, body: s.playerRigidBodyRef?.current?.translation?.() ?? null, lock: !!document.pointerLockElement }; });
+      const why = await page.evaluate(() => { const s = window.useGameStore.getState(); return { marks: window.__pp.marks, started: s.gameStarted, alive: s.isAlive, settings: s.showSettings, overlay: !!document.querySelector('[data-testid="resume-overlay"]'), title: s.atTitle, body: s.playerRigidBodyRef?.current?.translation?.() ?? null, lock: !!document.pointerLockElement }; });
       throw new CouldNotMeasure(`the player never moved under a held W: ${JSON.stringify(why)}`);
     }
     const atPlay = { ...net };
@@ -195,7 +195,7 @@ async function play(p, it, profile) {
   const made = await it.enter(p);
   let on = true;
   const acting = (async () => { while (on && it.act) await it.act(p); })();
-  const out = { ...made, ...(await scene(p, SCENE_S, { profile })) };
+  const waited = Math.round(await programsBuilt(p) / 100) / 10, out = { ...made, waitedForPrograms: waited, ...(await scene(p, SCENE_S, { profile })) };
   out.perFrame = await census(p.page);
   if (BUSY) out.busy = [await busy(p, 1, 4), await busy(p, 60, 8), await busy(p, 120, 8)];
   on = false;

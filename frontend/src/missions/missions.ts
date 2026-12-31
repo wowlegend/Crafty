@@ -106,6 +106,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
       for (const run of all) { const f = run.waterFace?.(x, y, z); if (f != null) return f; }
       return null;
     },
+    dropsAt: (p) => all.some((run) => run.dropsAt?.(p)),
     struckBySpell(p, weight = 1) {
       // A mere touch, a mantle's or an idol's again and again, only wounds: it would turn a mirror for ever, and ring the bells out of order.
       for (const run of all) if (weight >= 1 || run.id === 'giant') { const by = run.struckBySpell?.(p, weight); if (by) return by; }
@@ -153,7 +154,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     tell: (role, brief) => awake() && secrets.tales.talk(role, brief),
     tale: secrets.tales.leads,
     mend, ring, secrets, caves,
-    deck: () => missionRuns().giant?.deck ?? null,
+    deck: (on) => (on === 'isle' ? secrets.isle.deck() : missionRuns().giant?.deck) ?? null,
     stepsAt: (x, z, feet) => ring.stepsAt(x, z) ?? secrets.stands.stepsAt(x, z) ?? mend.stepsAt(x, z) ?? missionRuns().giant?.stepsAt?.(x, z, feet) ?? null,
     catches: (key) => all.some((run) => run.catches?.(key)) || (secrets.stands.catches() && (risen(me()), true)),
     riseAt(fell) {

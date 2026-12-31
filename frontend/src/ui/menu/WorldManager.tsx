@@ -4,11 +4,12 @@ import { useT, type Line } from '../../i18n/i18n.ts';
 import { mintWorldSeed } from '../../world/worldMint.ts';
 import { readPrologueEligible } from '../../game/prologueFlags.ts';
 import { buildSaveData, savePosition } from '../../game/saveSchema.ts';
-import { listWorlds, readWorld, writeWorld, renameWorld, unnamed, deleteWorld as deleteWorldSave, mintWorldId, type WorldEntry } from '../../game/worldSaves.ts';
+import { listWorlds, readWorld, writeWorld, renameWorld, unnamed, deleteWorld as deleteWorldSave, deleteWorldByHand, mintWorldId, type WorldEntry } from '../../game/worldSaves.ts';
 import { goToWorld, sessionStore } from '../../game/worldSwitch.ts';
 import { writeBootNote } from '../../game/worldBoot.ts';
 import { reloadPage } from '../../game/pageReload.ts';
 import { inSession, leadsWorld, net } from '../../net/role.ts';
+import { ownPress } from '../../input/ownPress.ts';
 import { keptBeforeVisit, putBackBeforeVisit } from '../../net/beforeVisit.ts';
 import { lastPlayedText } from '../lastPlayed.ts';
 import { aName, worldName } from '../worldName.ts';
@@ -123,7 +124,7 @@ export const WorldManager = ({ onClose, onPlay, onOpenHomeScreen }: { onClose: (
   };
 
   const remove = (w: World) => {
-    deleteWorldSave(w.id);
+    deleteWorldByHand(w.id);
     if (w.playing) {
       // The world this tab plays: its next save (the autosave, the flush as the tab hides or closes) would write it all back.
       // The tab stops saving it, and the page reloads as a plain visit: the newest world left, or a first adventure.
@@ -131,8 +132,19 @@ export const WorldManager = ({ onClose, onPlay, onOpenHomeScreen }: { onClose: (
       reloadPage();
       return;
     }
+    const { bootHeld, gameStarted } = useGameStore.getState();
+    if (bootHeld?.id === w.id) {
+      // The title behind this holds it back and offers to open it anyway: it goes on with the newest world left, as on any visit.
+      useGameStore.setState({ bootHeld: null });
+      if (!gameStarted && listWorlds().length) { reloadPage(); return; }
+    }
     refresh();
     say(true, 'worlds.deleted');
+  };
+
+  const askDelete = (w: World) => {
+    // On a visit everything the hero earns is saved into their own world, and with it gone nothing would be (net/boot.tsx saveHome).
+    if (w.id === net.home?.()) { setOpen(null); say(false, 'worlds.heroHome'); } else setOpen({ id: w.id, doing: 'delete' });
   };
 
   // Friends dig and build in the world for real; this undoes a visit (net/beforeVisit.ts).
@@ -182,8 +194,8 @@ export const WorldManager = ({ onClose, onPlay, onOpenHomeScreen }: { onClose: (
   const ask = (text: string, no: string, yes: string, does: () => void, props: Partial<ComponentProps<typeof Button>> & { 'data-testid': string }) => (
     <div className="world-ask" role="alertdialog" aria-label={yes}>
       <p>{text}</p>
-      <Button variant="secondary" onClick={() => setOpen(null)}>{no}</Button>
-      <Button {...props} onClick={does}>{yes}</Button>
+      <Button variant="secondary" onClick={() => setOpen(null)} {...ownPress(no)}>{no}</Button>
+      <Button {...props} onClick={does} {...ownPress(yes)}>{yes}</Button>
     </div>
   );
   return (
@@ -222,7 +234,7 @@ export const WorldManager = ({ onClose, onPlay, onOpenHomeScreen }: { onClose: (
                   {w.playing && inPlay && <Button variant="ghost" size="icon" className="w-11 h-11" title={t('worlds.saveNow')} aria-label={t('worlds.saveNow')} data-testid="world-save" onClick={saveNow}><Icon name="save" size={20} /></Button>}
                   <Button variant="ghost" size="icon" className="w-11 h-11" title={t('worlds.rename')} aria-label={`${t('worlds.rename')}: ${nameOf(w)}`} data-testid={`world-rename-${w.id}`} onClick={() => setOpen({ id: w.id, doing: 'rename' })}><Icon name="pencil" size={20} /></Button>
                   <Button variant="ghost" size="icon" className="w-11 h-11" title={t('worlds.take')} aria-label={`${t('worlds.take')}: ${nameOf(w)}`} data-testid={`world-take-${w.id}`} onClick={() => take(w)}><Icon name="share" size={20} /></Button>
-                  <Button variant="ghost" size="icon" className="w-11 h-11" title={t('worlds.delete')} aria-label={`${t('worlds.delete')}: ${nameOf(w)}`} data-testid={`world-delete-${w.id}`} onClick={() => setOpen({ id: w.id, doing: 'delete' })}><Icon name="trash" size={20} /></Button>
+                  <Button variant="ghost" size="icon" className="w-11 h-11" title={t('worlds.delete')} aria-label={`${t('worlds.delete')}: ${nameOf(w)}`} data-testid={`world-delete-${w.id}`} onClick={() => askDelete(w)}><Icon name="trash" size={20} /></Button>
                   <Button variant={w.playing ? 'primary' : 'secondary'} data-testid={`world-load-${w.id}`} onClick={() => enter(w)}>{t(w.playing ? 'menu.continue' : 'worlds.play')}</Button>
                 </div>
                 {w.visited && <Button variant="secondary" className="world-visited" data-testid={`world-put-back-${w.id}`} onClick={() => setOpen({ id: w.id, doing: 'putBack' })}><Icon name="replay" size={18} />{t('worlds.beforeVisit', { when: visitedAgo(w) })}</Button>}

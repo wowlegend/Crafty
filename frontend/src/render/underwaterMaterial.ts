@@ -50,7 +50,7 @@ export function createDepthsMaterial() {
     const ray = bed.sub(cameraPosition).toVar();
     const reach = length(ray).toVar();
     const dir = ray.div(reach).toVar();
-    const kind = waterKind(cameraPosition.xz).toVar();
+    const kind = waterKind(cameraPosition.xz).xyz.toVar();
     // Looking up, the water ends at the surface.
     const up = select(dir.y.greaterThan(0.001), float(SEA_LEVEL).sub(cameraPosition.y).max(0.05).div(dir.y.max(0.001)), float(1e4));
     const len = min(reach, up).toVar();
@@ -82,7 +82,7 @@ export function createUndersideMaterial() {
     const t = windTime;
     const shape = waterShape(xz).toVar();
     shape.x.lessThan(-1.6).discard();
-    const kind = waterKind(xz).toVar();
+    const kind = waterKind(xz).xyz.toVar();
     const look = positionWorld.sub(cameraPosition).toVar();
     const dist = length(look).toVar();
     const dir = look.div(dist).toVar();
@@ -105,7 +105,7 @@ export function createUndersideMaterial() {
     const lipped = smoothstep(0.62, 0.9, sin2).mul(open).mul(0.5);
     lit.addAssign(water.sunLight.mul(lipped).mul(vec3(0.45, 0.8, 0.8)));
     // The water between is the eye's own, as in the sheet over the screen: with the surface's, the two met in a line at the horizon.
-    const here = waterKind(cameraPosition.xz).toVar(), through = exp(loss(here).mul(dist).negate());
+    const here = waterKind(cameraPosition.xz).xyz.toVar(), through = exp(loss(here).mul(dist).negate());
     return vec4(gradable(lit.mul(through).add(glowAlong(here, dir).mul(vec3(1).sub(through))).add(shaftsAlong(here, dir, dist))), 1);
   });
   const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: true, side: THREE.BackSide, fog: false });
