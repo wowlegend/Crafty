@@ -1,5 +1,5 @@
 // The nearest blue grotto: dived into by the way in under the water, its pool come up in, its shore climbed, and its pearl taken.
-import { seedClimate, surfaceBlockUnderfoot } from '../../../src/world/climate.js';
+import { climateNoise, seedClimate, surfaceBlockUnderfoot } from '../../../src/world/climate.js';
 import { SEA_LEVEL } from '../../../src/world/oceanProfile.ts';
 import { fromGrotto, grottoIn, PEARL_AT, WAY_IN } from '../../../src/world/grottos.ts';
 
@@ -8,7 +8,7 @@ export const grotto = {
   async play(p, { S, body }) {
     seedClimate(S().worldSeed);
     const all = [], b = body();
-    for (let i = -5; i <= 5; i++) for (let j = -5; j <= 5; j++) { const g = grottoIn(i, j, surfaceBlockUnderfoot); if (g) all.push({ ...g, d: Math.hypot(g.x - b.x, g.z - b.z) }); }
+    for (let i = -5; i <= 5; i++) for (let j = -5; j <= 5; j++) { const g = grottoIn(i, j, surfaceBlockUnderfoot, climateNoise()); if (g) all.push({ ...g, d: Math.hypot(g.x - b.x, g.z - b.z) }); }
     const g = all.sort((q, r) => q.d - r.d)[0];
     if (!g) p.fail('no blue grotto stands in this world');
     // It is the way in that is tried here, not the way there: the robot is set down in the sea before it.
