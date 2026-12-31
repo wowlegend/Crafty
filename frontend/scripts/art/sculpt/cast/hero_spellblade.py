@@ -5,7 +5,7 @@ import os
 from _village import creased
 from _wear import *  # noqa: F403
 from build import Character
-from hair import Hair
+from hair import LOOSE, Hair, Locs
 
 DYE = os.environ.get('DYE')
 SKIN, BLUSH, LIP, SHADE = '#8A5636', '#8C4630', '#7A3B34', '#4A2A1C'
@@ -117,7 +117,7 @@ def make():
     br.within((lo[0], lo[1], -0.16), (-lo[0], A['arm_L'][1] + 0.08, A['hand_L'][2] + 0.16))
     sh.append(br)
 
-    # --- Curls: drawn up into a knot high on the crown, and let go there ------------------------------------------------
+    # --- Locs, drawn up and tied high on the crown, and let go down her back --------------------------------------------
     mid = k['mid']
 
     def scalp(p):
@@ -131,48 +131,62 @@ def make():
     def up(p, t, root):
         d = knot + V(0, 0.004, 0.012) - p
         return d / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-6)
-    sh += [rooted(sh[0], m, scalp, HAIR), edged(m, scalp, up, (HAIR, HAIR2, HAIR2))]
-    sh.append(Hair('hair', m, scalp, 480, lambda p: np.linalg.norm(p - knot, axis=1) * 1.05 + 0.01, up, (HAIR, HAIR2, HAIR2), width=0.017, steps=6, lift=0.2, stiff=0.85, weight=0.0, off=0.0030, layers=2, wave=0.0018))
+    sh += [rooted(sh[0], m, scalp, HAIR), edged(m, scalp, up, (HAIR, HAIR2, HAIR2), tiles=LOOSE)]
+    sh.append(Locs('hair', m, scalp, 150, lambda p: np.linalg.norm(p - knot, axis=1) * 1.02 + 0.004, up, (HAIR, HAIR2, HAIR2), width=0.0105, steps=5, lift=0.10, stiff=0.9, weight=0.0, off=0.0026,
+                   layers=1, sides=4, far=8, tiles=TWIST, uneven=(0.86, 1.10)))
 
     def loosed(p, t, names):
         W = np.zeros((len(p), len(names)))
-        f = np.clip(np.linalg.norm(p - knot, axis=1) / 0.17, 0, 1)
+        f = np.clip(np.linalg.norm(p - knot, axis=1) / 0.22, 0, 1)
         W[:, names.index('hair0')], W[:, names.index('hair1')] = 1 - f, f
         return W
-    puff = Hair('puff', m, lambda p: (np.linalg.norm(p - knot, axis=1) < 0.050).astype(float), 330, 0.21, lambda p, t, root: np.zeros_like(p), (HAIR, HAIR2, HAIR3), width=0.026, steps=9, off=-1, layers=3, seed=9, bones=loosed)
+    locs = Locs('puff', m, None, 0, 0, None, (HAIR, HAIR2, HAIR3), width=0.0155, layers=3, steps=10, seed=9, far=2, bones=loosed, tiles=TWIST, uneven=(0.84, 1.12))
 
-    def burst():
-        """Every way out of the knot, back and down more than ahead, each curl its own corkscrew."""
+    def fall():
+        """Out of the tie every way but ahead, over in an arc, and down her back, the lower ones first."""
         rng = np.random.default_rng(5)
-        n_ = 520
-        d = rng.normal(0, 1, (n_, 3)) + [0, 0.10, -0.75]
-        d /= np.linalg.norm(d, axis=1, keepdims=True)
-        d = d[(d[:, 2] < 0.45)]
-        n_ = len(d)
-        L = rng.uniform(0.12, 0.20, n_)
-        t = np.linspace(0, 1, 10)[None]
-        P = knot + d[:, None] * (L[:, None] * t)[..., None] + np.stack([0 * t, -0.15 * t ** 2, -0.02 * t], 2)
-        x = np.cross(d, rng.normal(0, 1, (n_, 3)))
-        x /= np.linalg.norm(x, axis=1, keepdims=True)
-        z_ = np.cross(d, x)
-        a = rng.uniform(0, 6.28, (n_, 1)) + t * 2 * np.pi * rng.uniform(1.8, 2.8, (n_, 1))
-        q_ = 0.0170 * np.minimum(1, t * 3)
-        P = P + x[:, None] * (np.cos(a) * q_)[..., None] + z_[:, None] * (np.sin(a) * q_)[..., None]
-        gap, o = m.cloud.near(P.reshape(-1, 3))
-        P = P + (o * np.maximum(0, 0.012 - gap)[:, None] * (gap > -0.05)[:, None]).reshape(P.shape)
-        return P, np.repeat(d[:, None], 10, 1), rng.integers(0, 3, n_)
-    puff.walk = burst
-    sh.append(puff)
+        n_, steps = 60, 10
+        a = np.linspace(-1, 1, n_) * 1.9 + rng.normal(0, 0.10, n_)              # round the tie, 0 straight up
+        rise, L = np.clip(np.cos(a), -0.2, 1), rng.uniform(0.20, 0.37, n_)
+        d = np.stack([np.sin(a) * 0.55, 0.25 + 0.75 * rise, -0.75 + 0.25 * rng.random(n_)], 1)
+        p = knot + np.stack([np.sin(a), np.cos(a), 0 * a], 1) * (0.018 * np.sqrt(rng.random(n_)))[:, None]
+        rows, sub = [p], 4
+        lean = np.stack([rng.normal(0, 0.16, n_), 0 * a, rng.normal(-0.10, 0.16, n_)], 1)
+        for s in range(steps * sub):
+            t = s / (steps * sub)
+            d = d + (V(0, -1, 0) + lean * (1 - t)) * (0.34 - 0.16 * rise[:, None]) * (0.35 + 1.3 * t)
+            d /= np.linalg.norm(d, axis=1, keepdims=True)
+            p = p + d * (L / (steps * sub))[:, None]
+            gap, o = m.cloud.near(p)
+            free = 0.014 + 0.012 * rise
+            p = p + o * (np.maximum(0, free - gap) * (gap > -0.05))[:, None]
+            if (s + 1) % sub == 0:
+                rows.append(p.copy())
+        P = np.stack(rows, 1)
+        mid_ = P.mean(0, keepdims=True)
+        O = P - mid_ + V(0, 0, -0.03)
+        return P, O / np.linalg.norm(O, axis=2, keepdims=True), np.clip((rise * 2).astype(int), 0, 2)
+    path = fall()
+    locs.walk = lambda: path
+    sh.append(locs)
+    rings = Worn(m, 'rings', 0.0022, 700)
+    for i in range(4, 60, 6):  # wound with silver near the end
+        a_, b_ = path[0][i, 7], path[0][i, 7] * 0.55 + path[0][i, 8] * 0.45
+        rings.add(cone(a_, b_, 0.0085, 0.0082), SILVER, 'hair1', 0)
+    ends = path[0][4::6, 7:9].reshape(-1, 3)
+    rings.within(ends.min(0) - 0.03, ends.max(0) + 0.03)
+    sh.append(rings)
     tie = Worn(m, 'tie', 0.003, 260)
     tie.add(shift(torus(knot + V(0, -0.012, 0.016), 0.030, 0.011, axis=(0, 0.5, -1)), lambda p: 0.002 * np.sin(p[:, 0] * 500 + p[:, 1] * 300)), SASH, 'head', 0)
     tie.within(knot - 0.07, knot + 0.07)
     sh.append(tie)
     wisps = lambda p: ((np.abs(np.abs(p[:, 0]) - 0.055) < 0.010) & (p[:, 2] > 0.030) & (p[:, 1] > mid[1] + 0.02) & (scalp(p) > 0)).astype(float)  # noqa: E731
-    sh.append(Hair('wisps', m, wisps, 24, 0.10, lambda p, t, root: np.stack([np.sign(root[:, 0]) * (0.8 - t), -0.5 - t, 0.3 - 0.5 * t], 1), (HAIR2, HAIR2, HAIR3), width=0.010, steps=8, lift=0.6, stiff=0.6, weight=0.4, off=0.008, layers=2, seed=5, wave=0.006))
+    sh.append(Hair('wisps', m, wisps, 24, 0.10, lambda p, t, root: np.stack([np.sign(root[:, 0]) * (0.8 - t), -0.5 - t, 0.3 - 0.5 * t], 1), (HAIR2, HAIR2, HAIR3), width=0.010, steps=8, lift=0.6, stiff=0.6, weight=0.4, off=0.008, layers=2, seed=5, wave=0.006, tiles=LOOSE))
     return Character('hero-spellblade', r, sh, [], scale=1.0, lift=0.0, extras={'fists': r.fists})
 
 
-COAT_SHARE, COAT_OPEN, COAT_ROUGH, STRANDS = 0.50, 0.6, 0.84, {'hairs': 60, 'wide': (0.010, 0.020), 'spread': 0.86, 'blunt': 0.8}
+COAT_SHARE, COAT_OPEN, COAT_ROUGH, STRANDS = 0.42, 0.5, 0.70, {'hairs': 60, 'wide': (0.010, 0.020), 'spread': 0.86, 'blunt': 0.8, 'tiles': 'fftt'}
+TWIST = (2, 3)
 FACE_SHARE, SHARES, CHARTS = 2.8, {'coat': 0.75}, (9.0, 0.6, 0.5)
 FAR_KEEPS = ('-',)
 FINE = {'*': 0.6, 'coat': 0.5, 'vest': 0.5, 'head': 0.8}

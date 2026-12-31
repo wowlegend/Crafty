@@ -238,7 +238,7 @@ const _identity = new THREE.Matrix4();
 
 /** The body `hero` in the world, with the weapon that `weapon()` names in its fists (none given, they are empty). */
 export function HeroBody({ hero, armour, weapon, away }: { hero: Hero; /** What armour is seen on it (game/armour.ts). */ armour: string; weapon?: () => unknown; /** Something else is in the hands. */ away?: () => boolean }) {
-  const worn = useArmour(hero, armour), geometry = worn?.geometry ?? hero.geometry;
+  const { worn, geometry } = useArmour(hero, armour);
   const body = useRef<THREE.SkinnedMesh>(null);
   useFrame(() => {
     const m = body.current!.material as Rimmed;

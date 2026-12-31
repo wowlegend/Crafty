@@ -119,7 +119,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
   const dyes = useOwnLook((s) => s.look);
   useLayoutEffect(() => hero.paint(dyes, colour), [hero, dyes, colour]);
   const group = useRef<THREE.Group>(null), whole = useRef<THREE.SkinnedMesh>(null), plates = useRef<THREE.Group>(null), arms = useRef<THREE.SkinnedMesh>(null);
-  const hat = useOwnLook((s) => s.look.hat), dressed = useGameStore((s) => inHat(armourLook(s.equipment), hat)), worn = useArmour(hero, dressed, true);
+  const hat = useOwnLook((s) => s.look.hat), dressed = useGameStore((s) => inHat(armourLook(s.equipment), hat)), { worn, geometry: seen } = useArmour(hero, dressed, true);
   const own = useMemo(() => ({ arms: new OwnArms(hero.root), crowd: new Crowd(), rod: new RodArms(hero.root, { L: hero.fistL, R: hero.fistR }), lift: -(hero.root.getObjectByName('root')?.position.y ?? 0) }), [hero]);
   const armGeometry = useMemo(() => OwnArms.only({ skeleton: hero.skeleton } as THREE.SkinnedMesh, hero.geometry), [hero]);
   const [style, setStyle] = useState(() => weaponMoves(weaponNow()).style), [long, setLong] = useState(() => longOf(weaponMoves(weaponNow())));
@@ -363,7 +363,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     <>
       <group ref={group} visible={false} name="fight-hero">
         <primitive object={hero.root} />
-        <Skin of={hero} geometry={worn?.geometry ?? hero.geometry} at={whole} shadow />
+        <Skin of={hero} geometry={seen} at={whole} shadow />
         <group ref={plates}>{worn && <ArmourWorn worn={worn} hero={hero} own />}</group>
         <Skin of={hero} geometry={armGeometry} at={arms} />
         <FriendKite m={kite} over={EYE_M} />
