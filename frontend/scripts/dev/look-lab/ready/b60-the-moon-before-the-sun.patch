@@ -17,7 +17,7 @@ index 000000000..790bb4c36
 +- It is still day: monsters, sleep and the count of nights go by the clock as before. `eclipseNow.dark` is there for whoever wants something to stir in the dark.
 +- `?eclipse` on the page's address gives every day one.
 diff --git a/frontend/src/i18n/strings.ts b/frontend/src/i18n/strings.ts
-index fd1316b74..039fc4c18 100644
+index 4d249763a..de9bb9f6b 100644
 --- a/frontend/src/i18n/strings.ts
 +++ b/frontend/src/i18n/strings.ts
 @@ -61,6 +61,7 @@ const EN = {
@@ -29,7 +29,7 @@ index fd1316b74..039fc4c18 100644
      'notice.siege.first': 'Night {n}. Hold until dawn!',
      'notice.siege.harder': 'Night {n}. The horde presses harder.',
 diff --git a/frontend/src/i18n/zhStrings.ts b/frontend/src/i18n/zhStrings.ts
-index 3303f966b..3925ae54e 100644
+index 9167a677a..676485412 100644
 --- a/frontend/src/i18n/zhStrings.ts
 +++ b/frontend/src/i18n/zhStrings.ts
 @@ -33,6 +33,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {

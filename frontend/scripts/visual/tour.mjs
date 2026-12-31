@@ -29,6 +29,9 @@ const STOPS = [
   { name: 'dawn-hills', at: 0.012, eye: [0, 62, 75], look: [0, 50, 0] }, { name: 'dawn-lake', at: 0.012, eye: [530, 55, -880], look: [600, 48, -1078], wait: 12000 }, { name: 'dawn-desert', at: 0.02, eye: [-453, 60, -452], look: [-380, 50, -470], wait: 9000 }, { name: 'dawn-under', at: 0.02, eye: [560, 33, -905], look: [620, 40, -1000], wait: 9000 },
   // Weather.
   { name: 'rain', at: 0.2, sky: 'rain', stand: [8, 34, 340, 2] }, { name: 'storm', at: 0.4, sky: 'storm', eye: [0, 62, 75], look: [0, 50, 0] }, { name: 'fog', at: 0.04, sky: 'fog', eye: [52, 50.02, 88], look: [70, 49, 60] },
+  // The moon before the sun, the night the stars fall (`asks` is laid on the page's address), and the way home by night, dry and in the rain.
+  { name: 'eclipse', at: 0.25, asks: 'eclipse', eye: [12, 54.3, 34], look: [-24, 78, -14] }, { name: 'eclipse-bite', at: 0.228, asks: 'eclipse', eye: [12, 54.3, 34], look: [-24, 78, -14] }, { name: 'feast', at: 0.733, asks: 'feast', eye: [3, 53.6, 24], look: [-5, 66, -20] }, { name: 'feast-river', at: 0.8, asks: 'feast', eye: [15, 56, 52], look: [-20, 80, -40] }, { name: 'stars-fall', at: 0.7, asks: 'starfall', eye: [12, 54.3, 34], look: [-24, 80, -14] },
+  { name: 'way-home', at: 0.66, eye: [4.6, 54.4, 27], look: [0, 54, 0] }, { name: 'gate-night', at: 0.66, eye: [2.2, 54.2, 14], look: [0, 53.4, 0] }, { name: 'gate-day', at: 0.12, eye: [2.6, 54, 18.4], look: [0, 53.6, 0] }, { name: 'square-rain-night', at: 0.64, sky: 'rain', eye: [-6, 55.4, 7], look: [10, 53, -8] }, { name: 'way-home-rain', at: 0.64, sky: 'rain', eye: [4.6, 54.4, 27], look: [0, 54, 0] },
   { name: 'bow', at: 0.396, after: 'storm', eye: [20, 58, -75], look: [8, 60, 0] }, { name: 'bow-dawn', at: 0.0375, after: 'storm', eye: [0, 62, 75], look: [30, 58, 0] },
   // The great mountain's peaks burning over the village, before sunrise and after sunset (render/afterglow.ts).
   { name: 'peaks-dawn', at: 0.991, eye: [8, 52.8, 34], look: [-9, 54, -13] }, { name: 'peaks-dusk', at: 0.508, eye: [0, 62, 75], look: [0, 50, 0] },
@@ -64,6 +67,7 @@ try {
         await p.page.waitForFunction(({ eye: [x, , z] }) => window.__craftyLookbook.groundAt({ x, z }) !== null, s, { timeout: 40000, polling: 200 });
       }
       if (s.after) { await p.page.evaluate((kind) => window.__craftyLookbook.weather(kind), s.after); await delay(2500); } // what a storm leaves behind it
+      await p.page.evaluate((asks) => { const own = window.__asked ??= location.search; history.replaceState(null, '', location.pathname + (asks ? `${own || '?'}${own ? '&' : ''}${asks}` : own)); }, s.asks ?? '');
       await p.page.evaluate(({ stand, eye, look, over, sky, site }) => {
         const b = window.__craftyLookbook, up = ([x, y, z]) => [x, over ? Math.max(28.4, b.groundAt({ x, z }) ?? 40) + y : y, z];
         b.weather(sky ?? 'fair');

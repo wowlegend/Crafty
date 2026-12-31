@@ -462,7 +462,7 @@ index 546f6ea32..1852084a0 100644
    return node;
  }
 diff --git a/frontend/src/speedTest/card.ts b/frontend/src/speedTest/card.ts
-index e272ddd83..ac703a63e 100644
+index ee8eefd27..30fd91abd 100644
 --- a/frontend/src/speedTest/card.ts
 +++ b/frontend/src/speedTest/card.ts
 @@ -15,7 +15,7 @@ interface Gpu { _nodes: { nodeFrame: { update(): void } }; backend: { device: GP

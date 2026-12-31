@@ -122,6 +122,21 @@ export const LOOK = {
       S().setTimeOfDay((22.6 + t * 15 * 0.0462) / 24);
     },
     camera: (t) => ({ eye: [12.4 - ease(t) * 1.6, 54.3, 34.4 - ease(t) * 2], look: [-24, 74 + ease(t) * 9, -14], fov: 66 }) },
+  // New Year's night (render/Feast.tsx) in three looks: lanterns let go round the great fire, the end of the fireworks from the lane, and the river of lanterns on its way
+  // to the broken mountain. Seconds into the night, as in play, and a cut between.
+  feast: { size: [1280, 720], at: 0.56, weather: 'fair', seconds: 24, wait: 14000, begin: () => {},
+    each: ({ t, S, L }) => {
+      if (!/feast/.test(location.search)) history.replaceState(null, '', location.pathname + (location.search ? location.search + '&' : '?') + 'feast');
+      L.clearHostiles({ radius: 400 });
+      const s = t * 24, into = s < 6 ? 33 + s : s < 15 ? 101 + s - 6 : 148 + (s - 15) * 1.6;
+      S().setTimeOfDay(((18 + into * 0.05) / 24) % 1);
+    },
+    camera: (t) => {
+      const s = t * 24, k = (from, to) => ease(Math.min(1, Math.max(0, (s - from) / (to - from))));
+      if (s < 6) return { eye: [3.4 - k(0, 6) * 1.2, 53.1, 5.6 - k(0, 6) * 1.6], look: [-0.6, 54.4 + k(0, 6) * 3.4, -4.4], fov: 66 };
+      if (s < 15) return { eye: [3 - k(6, 15), 53.4, 25 - k(6, 15) * 4], look: [-3, 64 + k(6, 15) * 5, -20], fov: 66 };
+      return { eye: [16 - k(15, 24) * 3, 55.4 + k(15, 24) * 3, 52 - k(15, 24) * 5], look: [-18, 77 + k(15, 24) * 9, -40], fov: 62 };
+    } },
   wade: { size: [1280, 720], at: 0.71, weather: 'fair', seconds: 13, ready: wade, each: wading, begin: () => {}, wait: 12000 },
   // A storm (render/stormBreak.ts): the same first steps in it by day and by night, and a look round from the hill, out of the dark of it and to where it ends.
   storm: { size: [1280, 720], at: 0.17, weather: 'storm', seconds: 15, ready: climb, each: climbing, begin: () => {}, wait: 14000 },

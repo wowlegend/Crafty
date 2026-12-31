@@ -30,6 +30,11 @@ const POSES = {
   // The same in a thunderstorm, toward where it ends.
   storm: { weather: 'storm', position: [8, 52.8, 34], lookAt: [-14, 57, 10] },
   // The same as the storm has gone: the land is wet, and a bow stands over it (render/rainbow.ts).
+  // The moon before the sun, and the night the stars fall: `asks` is laid on the page's address, which gives any day either (render/eclipse.ts, starfall.ts).
+  eclipse: { asks: 'eclipse', cycle: 0.25, position: [12, 54.3, 34], lookAt: [-24, 78, -14] }, starfall: { asks: 'starfall', cycle: 0.7, position: [12, 54.3, 34], lookAt: [-24, 80, -14] },
+  // New Year's night at its height: every shell of the great end, and the river of lanterns behind them (render/Feast.tsx).
+  feast: { asks: 'feast', cycle: 0.733, position: [3, 53.6, 24], lookAt: [-5, 66, -20] },
+  'lane-night': { cycle: 0.66, position: [2.6, 54, 25], lookAt: [0, 53, 0] }, 'rain-night': { weather: 'rain', cycle: 0.64, position: [-6, 55.4, 7], lookAt: [10, 53, -8] },
   bow: { after: 'storm', cycle: 0.396, position: [20, 58, -75], lookAt: [8, 60, 0] },
   // The village and the great mountain just after the sun has gone (render/afterglow.ts).
   peaks: { cycle: 0.508, position: [0, 62, 75], lookAt: [0, 50, 0] },
@@ -222,6 +227,7 @@ async function goTo(p, place) {
     return;
   }
   if (at.after) { await L((kind) => window.__craftyLookbook.weather(kind), at.after); await delay(2500); }
+  await L((asks) => { const own = window.__asked ??= location.search; history.replaceState(null, '', location.pathname + (asks ? `${own || '?'}${own ? '&' : ''}${asks}` : own)); }, at.asks ?? '');
   await L((kind) => window.__craftyLookbook.weather(kind), at.weather ?? 'fair');
   const to = at.lair ? await intoLair(p, at) : at.by ? await toRuin(p, at) : at.cave ? await intoCave(p, at) : at.far ? await toFar(p, at) : at.site ? await L(within, at) : at;
   await L((to) => { window.__craftyLookbook.setCycle(to.cycle); window.__craftyLookbook.pose(to); }, { ...to, cycle: at.cycle ?? 0.2 });
