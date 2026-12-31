@@ -1,4 +1,4 @@
-# How fast Crafty runs on a real phone, tablet or laptop
+# How fast the game runs on a real phone, tablet or laptop
 
 No machine of ours is a phone. So the game tests itself: **crafty.neondrop.gg/?speed**, or Settings, Picture, Speed test.
 One press, and it plays by itself for about two minutes: the first seconds after Start, a walk out of the village, a fight, a crowded night, the parts of the

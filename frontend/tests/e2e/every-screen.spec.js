@@ -24,7 +24,7 @@ const NOTICES = {
 const PANEL = '[role="dialog"], [role="alertdialog"], .menu-head';
 
 // Names and units that are the same in Chinese.
-const KEEP = ['Crafty', 'Safari', 'WebGPU', 'WebGL', 'FPS', 'fps', 'HP', 'XP', 'Lv', 'Esc', 'ESC', 'Tab', 'Shift', 'Space', 'Ctrl', 'Enter', 'WASD', 'EN', 'English'];
+const KEEP = ['The Last Fire', 'Safari', 'WebGPU', 'WebGL', 'FPS', 'fps', 'HP', 'XP', 'Lv', 'Esc', 'ESC', 'Tab', 'Shift', 'Space', 'Ctrl', 'Enter', 'WASD', 'EN', 'English'];
 
 const HANDS = [
   { name: 'a keyboard', touch: false, sizes: [[1280, 720], [1024, 768], [1920, 1080]] },

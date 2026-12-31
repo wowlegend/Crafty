@@ -36,7 +36,7 @@ it('goes from one player\'s dawn to another\'s dusk', () => {
   expect(openNight('1.x.nonsense')).toBe('bad');
   expect(openNight('nothing')).toBe('bad');
   const said = nightText(t, useLastNight.getState().last!, 'https://game.test/');
-  expect(said).toMatch(/^Crafty · Night 7 · \w+ the .* · one flame left of four · step 3 of the dark\n.*https:\/\/game\.test\/\?night=[\w.-]+$/);
+  expect(said).toMatch(/^The Last Fire · Night 7 · \w+ the .* · one flame left of four · step 3 of the dark\n.*https:\/\/game\.test\/\?night=[\w.-]+$/);
   useGameStore.setState(useGameStore.getInitialState(), true);
   expect(openNight(new URL(said.split(' ').at(-1)!).searchParams.get('night')!)).toBe('here');
   bootWorld({ store: useGameStore, session: sessionStore(), saves: { listWorlds, readWorld, pruneEmptySlots, emptyPlaceholder } } as unknown as Parameters<typeof bootWorld>[0]);

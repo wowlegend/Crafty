@@ -10,7 +10,7 @@
       <source media="(max-width: 640px)" type="image/avif" srcset="docs/media/opening-day-tall.avif">
       <source media="(prefers-color-scheme: dark)" type="image/avif" srcset="docs/media/opening-night.avif">
       <source type="image/avif" srcset="docs/media/opening-day.avif">
-      <img src="docs/media/opening-day.jpg" width="100%" alt="Crafty. Keep the fire. Hold the night. A path runs up through grass and flowers to a village on a green hill, past a great golden tree; over the roofs floats an island with gold in its cracks. Where this page is dark, it is night there: the windows are lit, and something is coming up the path.">
+      <img src="docs/media/opening-day.jpg" width="100%" alt="The Last Fire. Keep it burning. Mend the great ring. A path runs up through grass and flowers to a village on a green hill, past a great golden tree; over the roofs floats an island with gold in its cracks. Where this page is dark, it is night there: the windows are lit, and something is coming up the path.">
     </picture>
   </a>
 </p>
@@ -21,7 +21,7 @@
   <sub>Free. Nothing to install, no account. On a computer, a tablet or a phone, with keys, a controller or your thumbs.</sub>
 </p>
 
-**Crafty is an action RPG that opens from a link.** The land was broken long ago, and you are the one who mends it. By day it
+**The Last Fire is an action RPG that opens from a link.** The land was broken long ago, and you are the one who mends it. By day it
 is yours to wander, sail and fly over, with the creatures you have won at your side. By night, something comes up the path
 for your fire.
 
@@ -221,6 +221,6 @@ Found something broken, or have an idea? [Open an issue](https://github.com/wowl
 
 ### Credits and licence
 
-Crafty's code and its own assets are copyright 2025-2026 wowlegend, all rights reserved. The code is here to be
+The Last Fire's code and its own assets are copyright 2025-2026 wowlegend, all rights reserved. The code is here to be
 read; nothing in this repository grants a licence to copy, change or redistribute it. Fonts, sounds, textures and motion by
 others keep their own licences: [NOTICE](docs/licences/NOTICE) names them all, with the texts beside it.
