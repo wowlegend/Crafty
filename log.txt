@@ -1,0 +1,10 @@
+ok   title (10 s played in 24 s) {} {"steps":293,"films":1}
+ok   first fight (32 s played in 22 s) {"weapon":"Mason's Maul","dug":0} {"steps":963,"swings":16,"casts":10,"dodges":4,"heavies":1,"roars":1,"metres":195}
+  ... anything goes, 45 s: 3692 steps, {"at":[-158.2,48.5,-145.7],"health":"220/220","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 5552 steps, {"at":[-127.9,44.2,-154.1],"health":"190/190","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 135 s: 9103 steps, {"at":[-79,53.4,-211],"health":"139/210","alive":true,"level":4,"coins":76,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["zombie 1.9 m","emberhusk 1.9 m","zombie 2 m","zombie 3.6 m"],"panel":[]}
+ok   anything goes (270 s played in 143 s) {"where":"rift","acts":398,"buttons":73,"panels":"Settings Powers WorldManager Achievements BuildingTools Credits Inventory FieldGuide LandMap QuestLog Controls","falls":0} {"steps":8184,"swings":3,"casts":2,"roars":1,"metres":1542}
+       76s presses anything at rift
+ok   save and reload (21 s played in 13 s) {"moved":0} {}
+
+robot (touch, dice 1784, land 5874224050): 4 of 4 legs, 6 min of play in 3.4 min

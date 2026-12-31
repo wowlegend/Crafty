@@ -1,0 +1,80 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1784,
+ "land": 5874224050,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 9.669,
+   "real": 23.531100000000006,
+   "did": {
+    "steps": 293,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Mason's Maul",
+    "dug": 0
+   },
+   "game": 31.779,
+   "real": 22.31679999999999,
+   "did": {
+    "steps": 963,
+    "swings": 16,
+    "casts": 10,
+    "dodges": 4,
+    "heavies": 1,
+    "roars": 1,
+    "metres": 195
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "rift",
+    "acts": 398,
+    "buttons": 73,
+    "panels": "Settings Powers WorldManager Achievements BuildingTools Credits Inventory FieldGuide LandMap QuestLog Controls",
+    "falls": 0
+   },
+   "game": 270.072,
+   "real": 142.5888,
+   "did": {
+    "steps": 8184,
+    "swings": 3,
+    "casts": 2,
+    "roars": 1,
+    "metres": 1542
+   },
+   "said": [
+    "76s presses anything at rift"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.528,
+   "real": 13.363,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
