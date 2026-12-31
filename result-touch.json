@@ -1,0 +1,81 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 2316,
+ "land": 31957534471,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.501,
+   "real": 14.803200000000011,
+   "did": {
+    "steps": 197,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Gravecleaver",
+    "dug": 0
+   },
+   "game": 23.76,
+   "real": 15.00070000000001,
+   "did": {
+    "steps": 720,
+    "swings": 19,
+    "casts": 7,
+    "dodges": 2,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 132
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "tower",
+    "acts": 374,
+    "buttons": 75,
+    "panels": "Settings Powers LandMap Inventory Achievements FieldGuide BuildingTools QuestLog Controls Credits Picture WorldManager",
+    "falls": 0
+   },
+   "game": 259.908,
+   "real": 99.88729999999998,
+   "did": {
+    "steps": 7876,
+    "swings": 1,
+    "casts": 1,
+    "roars": 1,
+    "films": 2,
+    "metres": 1401
+   },
+   "said": [
+    "81s presses anything at tower"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 7.982,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

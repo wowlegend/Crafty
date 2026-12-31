@@ -1,0 +1,9 @@
+ok   title (7 s played in 15 s) {} {"steps":197,"films":1}
+ok   first fight (24 s played in 15 s) {"weapon":"Gravecleaver","dug":0} {"steps":720,"swings":19,"casts":7,"dodges":2,"roars":1,"jumps":2,"metres":132}
+  ... anything goes, 45 s: 4022 steps, {"at":[-156.2,30.9,387.5],"health":"240/240","alive":true,"level":3,"coins":63,"day":true,"night":0,"story":{"index":0},"missionHere":"tower","goal":"mission.tower.go.plate","local":[-4.8,-28,0.5],"record":{"heard":false,"seen":true,"turned":true,"library":false,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":3,"from":"up"},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 7719 steps, {"at":[-160,30.9,393.2],"health":"229/260","alive":true,"level":4,"coins":63,"day":true,"night":0,"story":{"index":0},"missionHere":"tower","goal":"mission.tower.go.hatch","local":[-1,-28,-5.2],"record":{"heard":false,"seen":true,"turned":true,"library":true,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":9,"from":"up"},"foes":[],"panel":[]}
+ok   anything goes (260 s played in 100 s) {"where":"tower","acts":374,"buttons":75,"panels":"Settings Powers LandMap Inventory Achievements FieldGuide BuildingTools QuestLog Controls Credits Picture WorldManager","falls":0} {"steps":7876,"swings":1,"casts":1,"roars":1,"films":2,"metres":1401}
+       81s presses anything at tower
+ok   save and reload (20 s played in 8 s) {"moved":0} {}
+
+robot (touch, dice 2316, land 31957534471): 4 of 4 legs, 5 min of play in 2.3 min
