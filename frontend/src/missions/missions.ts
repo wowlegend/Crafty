@@ -155,12 +155,12 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     offer: () => { if (!awake()) return petOffer() ?? catOffer() ?? homeOffer() ?? familyOffer(); for (const run of all) { const line = run.offer?.(); if (line) return line; } if (getState().callStone) return null; return secrets.offer() ?? (ring.onWay() ? ring.offer() : null) ?? petOffer() ?? catOffer() ?? homeOffer() ?? familyOffer() ?? ring.offer(); },
     stones: again.stones,
     cast: (el, at, dir) => { for (const run of all) run.cast?.(at, dir); secrets.cast(el, at, dir); },
-    air: secrets.air, lift: secrets.lift, soft: secrets.soft, carry: secrets.carry, leave: secrets.leave,
+    air: secrets.air, lift: secrets.lift, soft: secrets.soft, carry: secrets.carry, leave: secrets.leave, slings: () => missionRuns().lanterns?.slings?.() ?? false,
     tell: (role, brief) => awake() && secrets.tales.talk(role, brief),
     tale: secrets.tales.leads, untold: secrets.tales.untold,
     mend, ring, secrets, caves,
     deck: (on) => (on === 'isle' ? secrets.isle.deck() : missionRuns().giant?.deck) ?? null,
-    stepsAt: (x, z, feet) => ring.stepsAt(x, z) ?? secrets.stands.stepsAt(x, z) ?? mend.stepsAt(x, z) ?? missionRuns().giant?.stepsAt?.(x, z, feet) ?? null,
+    stepsAt: (x, z, feet) => ring.stepsAt(x, z) ?? secrets.stands.stepsAt(x, z) ?? mend.stepsAt(x, z) ?? missionRuns().giant?.stepsAt?.(x, z, feet) ?? missionRuns().lanterns?.stepsAt?.(x, z, feet) ?? null,
     catches: (key) => all.some((run) => run.catches?.(key)) || (secrets.stands.catches() && (risen(me()), true)),
     riseAt(fell) {
       for (const run of all) { const a = run.riseAt?.(fell); if (a) return a; }

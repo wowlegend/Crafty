@@ -149,6 +149,8 @@ export interface Trip {
   climb?: ClimbWord | null;
   /** The air itself carries them: they float in it. */
   borne?: true;
+  /** They hang by their hands from what carries them, which moves them itself (missions/lanterns/). */
+  slung?: true;
   /** For this one frame, and then they fly as after any leap: it takes nothing out of their hands. */
   thrown?: true;
 }

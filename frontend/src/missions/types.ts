@@ -133,6 +133,8 @@ export interface MissionRun {
   reset?(): void;
   /** The height of what it has laid on the land and a creature may walk on, Infinity for a wall, null for nothing there. */
   stepsAt?(x: number, z: number, feet: number): number | null;
+  /** Whether it has the player by their hands, and moves them (missions/lanterns/). */
+  slings?(): boolean;
   /** Itself, where it is something that moves with players on its back. */
   deck?: Deck;
   /** Its boss can be called back once the game is won (missions/rematch.ts). It calls the kit's beaten() when it falls again. */
@@ -195,6 +197,8 @@ export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'dr
   cast: Secrets['cast'];
   /** How fast the air rises at a point, m/s, where something of the missions breathes. */
   air: Secrets['air']; lift: Secrets['lift']; soft: Secrets['soft']; carry: Secrets['carry']; leave: Secrets['leave'];
+  /** Whether the player hangs from something that moves them itself. */
+  slings(): boolean;
   /** The villager of `role` was talked to: true when a story of theirs was the whole of it (missions/secrets/tales.ts). */
   tell: Secrets['tales']['talk'];
   /** Where the village story under way leads. */
