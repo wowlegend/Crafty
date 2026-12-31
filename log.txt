@@ -1,0 +1,13 @@
+ok   title (8 s played in 14 s) {} {"steps":254,"films":1}
+ok   first fight (32 s played in 21 s) {"weapon":"Bramble Blade","dug":1} {"steps":962,"swings":22,"casts":8,"dodges":4,"roars":1,"metres":178}
+       18s a blow dug the ground, at a zombie 4.2 m off, -1.0 m up, with 80 left
+ok   first errand (65 s played in 2 s) {"level":4,"coins":63,"at":"7","left":16} {"steps":147,"metres":28}
+       119s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Bramble Blade"} {"steps":223,"metres":38}
+ok   works (21 s played in 11 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":4,"broken":4} {"steps":650,"metres":31}
+ok   watchtower (16 s played in 9 s) {"metres":190,"seconds":7.4,"health":245} {"steps":478,"jumps":4,"metres":235}
+  ... powers, 45 s: 7544 steps, {"at":[-15.7,53,3.5],"health":"245/245","alive":true,"level":4,"coins":71,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   powers (1329 s played in 54 s) {"casts":4,"lit":2,"blows":1,"grown":2,"greats":1,"burst":1,"felled":1} {"steps":3909,"casts":4,"jumps":27,"metres":215}
+       1523s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 1.9 min
