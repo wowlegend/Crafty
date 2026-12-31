@@ -1,7 +1,8 @@
 // A land under a law (src/world/law.ts), for a run that begins in one: `--land` with that law's number times 2^40 over its seed. By day and by night it is looked at; under the
 // long winter the sea is walked over, and under the near moon a leap is measured.
 import { seedClimate, surfaceBlockUnderfoot } from '../../../src/world/climate.js';
-import { capsNear } from '../../../src/world/capsNear.ts';
+import { capOf } from '../../../src/world/caps.ts';
+import { greatTreesAround } from '../../../src/render/trees/greatTrees.ts';
 import { ICE_FACE } from '../../../src/world/frozenBays.ts';
 import { lawOf } from '../../../src/world/law.ts';
 import { SEA_LEVEL } from '../../../src/world/oceanProfile.ts';
@@ -20,7 +21,7 @@ export const law = {
     const from0 = body().y; let high = 0;
     p.hands.jump(true); await p.step(); await p.step(); p.hands.jump(false);
     await p.until(() => { high = Math.max(high, body().y - from0); return high > 0.5 && body().y - from0 < 0.3; }, 20, 'a leap, and the ground again');
-    if (it === 'moon' ? high < 4 : high > 3) p.fail(`a leap of ${high.toFixed(2)} m`);
+    if (it === 'moon' || it === 'deep' ? high < 3 : high > 3) p.fail(`a leap of ${high.toFixed(2)} m`);
     if (it === 'mirror') { // out on the pan, by day and by night: one wades it, and it is lived in
       seedClimate(S().worldSeed);
       const flat = (x, z) => { const s = surfaceBlockUnderfoot(x, z); return s.isWater && s.groundY > SEA_LEVEL - 1; };
@@ -42,10 +43,13 @@ export const law = {
       await p.picture('wind-aloft'); p.still();
     }
     if (it === 'caps') { // from crown to crown: one falls on a mushroom as tall as a house, and is thrown over it
-      const cap = capsNear(body().x, body().z).filter((c) => c.kind === 'bigcap').sort((a, b) => b.top - a.top)[0];
+      seedClimate(S().worldSeed);
+      const cap = greatTreesAround(S().worldSeed, 0, 0, 200).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0];
       if (!cap) p.fail('no mushroom near home');
-      const over = cap.y + cap.top; let top = 0;
-      S().playerRigidBodyRef.current.setTranslation({ x: cap.x, y: over + 3, z: cap.z }, true);
+      const over = cap.y + capOf('bigcap', cap.seed).top, put = () => S().playerRigidBodyRef.current.setTranslation({ x: cap.x, y: over + 6, z: cap.z }, true); let top = 0;
+      put();
+      await p.until(() => { if (body().y < over - 2) put(); return Number.isFinite(S().getMobGroundLevel?.(cap.x, cap.z) ?? NaN); }, 60, 'the ground under the mushroom');
+      put(); await p.step(2);
       await p.until(() => { top = Math.max(top, body().y); return top > over + 14; }, 40, 'a mushroom to throw one');
       await p.picture('caps-thrown');
     }

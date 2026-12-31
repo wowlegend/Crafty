@@ -31,6 +31,8 @@ export const AIR_BETA: readonly [r: number, g: number, b: number] = [0.78, 1, 1.
 /** Metres of visibility a storm and a boss's sky leave of the clear air. */
 const STORM_CLEAR = 620;
 const BOSS_CLEAR = 48;
+/** And the sea that stands over the land (world/law.ts). */
+const SEA_CLEAR = 125;
 
 const pick = (values: ByHour, s: number) => {
   let i = 0;
@@ -64,11 +66,12 @@ export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'moonDir' | 'sun
   const breath = country.thick * (1 - Math.max(0.75 * over, 0.9 * left));
   // A storm's reach already holds its rain; fog, a blizzard and a dust storm close in further than that.
   out.shut = Math.max(storm / STORM_CLEAR, hazeOf(weather)) * (1 - boss) + (1 / BOSS_CLEAR) * boss + blown.much / GALE_CLEAR;
+  if (lawHere() === 'deep') out.shut += 1 / SEA_CLEAR; // it is water one looks through
   out.clear = 1 / (thin + breath * (1 - boss) + out.shut);
   out.low = thin * out.clear;
   const hour = pick(rising ? MIST_DAWN : MIST_DUSK, s);
   const damp = country.mist * (1 - left);
-  out.mist = MIST_FULL * (hour + damp * (0.5 + 0.5 * hour)) * (1 - boss) * (1 + storm * 0.5) * (lawHere() === 'mirror' || lawHere() === 'wind' ? 0.12 : 1); // nothing hides the half of the sky that lies below, and no mist lies in a great wind
+  out.mist = MIST_FULL * (hour + damp * (0.5 + 0.5 * hour)) * (1 - boss) * (1 + storm * 0.5) * (lawHere() === 'mirror' || lawHere() === 'wind' || lawHere() === 'deep' ? 0.12 : 1); // nothing hides the half of the sky that lies below, and no mist lies in a great wind
   // The hour's mist lies in the valley round the eye; what a wet country breathes out hangs where one stands, up a slope as well.
   out.floor = valley + slope * Math.min(1, damp / (damp + hour + 0.001));
   // Under a sea of cloud one stands in the thick of it, and it thins toward the light.
