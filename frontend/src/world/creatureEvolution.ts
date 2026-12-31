@@ -11,6 +11,7 @@ import { RISES_M, SETTLES_MS, TURNS_MS, comesDown, hangs } from '../game/growing
 import { rosterOf } from '../game/squadRoster.ts';
 import { CREATURES, isCreature, evolutionAfter } from '../game/creatures.ts';
 import { EVENTS, emit, heard } from '../game/eventBus.ts';
+import { blockingSurfaceUp } from '../input/inputLive.ts';
 import { getStance } from '../game/combatStance.ts';
 import { isCalm } from '../game/vitality.ts';
 import { worldNow } from '../game/worldClock.ts';
@@ -93,7 +94,7 @@ export function installCreatureEvolution(store: Pick<StoreApi<GameState>, 'getSt
       return;
     }
     const s = store.getState();
-    if (!s.gameStarted || s.atTitle || s.isAlive === false || s.missionShot || !heard(EVENTS.friendTurns) || !calm()) return; // the camera comes with the missions, a while after the world
+    if (!s.gameStarted || s.atTitle || s.isAlive === false || s.missionShot || !heard(EVENTS.friendTurns) || blockingSurfaceUp(s) || !calm()) return; // the camera comes with the missions, a while after the world
     for (const one of own()) {
       const next = evolutionAfter(one.type, one.creatureWins || 0);
       if (!next) continue;

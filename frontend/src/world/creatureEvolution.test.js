@@ -64,6 +64,17 @@ describe('a squad creature evolving', () => {
     expect(s.noteCreatures.mock.calls).toEqual([[[], ['scorchnewt']], [[], ['slagrunner']]]);
   });
 
+  it('waits for a page to be closed', () => {
+    const s = install();
+    Object.assign(s, { showInventory: true });
+    ally('scorchnewt', 'ally_1', { creatureWins: 10 });
+    vi.advanceTimersByTime(5000);
+    expect(alliesQuery.entities[0].change).toBe(undefined);
+    s.showInventory = false;
+    vi.advanceTimersByTime(300);
+    expect(alliesQuery.entities[0].change).toBeTruthy();
+  });
+
   it('waits for the camera, which comes some seconds after the world', () => {
     install();
     unhear();
