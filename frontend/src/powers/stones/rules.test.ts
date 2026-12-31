@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { HUB_FIRE } from '../../world/hubLayout.ts';
-import { AHEAD_M, aheadOf, homely, meant, placesFor, type Ground } from './rules.ts';
+import { AHEAD_M, aheadOf, homely, meant, placesFor, standAt, type Ground } from './rules.ts';
 
 const open: Ground = { floor: () => 40, clear: () => true, taken: () => false };
 const at = { x: 100, y: 40, z: 100 }, north = { x: 0, z: -1 };
@@ -42,4 +42,9 @@ it('the one that is looked at is meant, or the one beside the player; and none w
   s.forEach((p, i) => { const x = p.x - eye.x, y = p.y + 1 - eye.y, z = p.z - eye.z, d = Math.hypot(x, y, z); expect(meant(s, at, eye, { x: x / d, y: y / d, z: z / d })).toBe(i); });
   expect(meant(s, at, eye, { x: 0, y: 0, z: 1 })).toBe(-1);
   expect(meant(s, { ...at, z: at.z + 20 }, eye, { x: 0, y: 0, z: -1 })).toBe(-1);
+});
+
+it('one stone stands in the middle of the view, and two on either side of it', () => {
+  const three = ['left', 'ahead', 'right'];
+  expect([1, 2, 3].map((n) => standAt(three, n))).toEqual([['ahead'], ['left', 'right'], three]);
 });

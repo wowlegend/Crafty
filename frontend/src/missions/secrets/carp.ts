@@ -9,6 +9,8 @@ import { owe } from '../../powers/book.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
 import { worldNow } from '../../game/worldClock.ts';
 import type { Point } from '../../types/place.ts';
+import { wasPaid, withPaid } from '../../travel/gear.ts';
+import { getClimateSeed } from '../../world/climate.ts';
 import { falls } from '../../world/torrents.ts';
 import { behind, borneUp, enters, gateOf, type Gate } from './carpWay.ts';
 import { followIsle, isleGate } from './isleGate.ts';
@@ -37,7 +39,7 @@ export function makeCarp({ say, sound, once, away, later }: Shared) {
     cam.rotation.y += Math.atan2(Math.sin(off), Math.cos(off)) * k;
     cam.rotation.x += (-0.12 - cam.rotation.x) * k;
   }
-  const known = new Map<string, Gate | null>(), by: Point = { x: 0, y: 0, z: 0 }, paid = new Set<string>();
+  const known = new Map<string, Gate | null>(), by: Point = { x: 0, y: 0, z: 0 };
   const leave = () => { if (!leap) return; leap = null; rested = down = clock(); };
   function top({ key, goes }: Gate) {
     const p = me();
@@ -46,12 +48,11 @@ export function makeCarp({ say, sound, once, away, later }: Shared) {
     GameMethods.powers?.wake('dragon', DRAGON_MS);
     sound('roar', p, 0.8, 90);
     say('secret.carp.fly');
-    if (paid.has(key)) return;
-    paid.add(key);
-    const s = useGameStore.getState(), first = !s.travelGear.leaps;
+    const s = useGameStore.getState(), first = !s.travelGear.leaps, seed = getClimateSeed(), what = `carp ${key}`;
+    if (wasPaid(s.travelGear, seed, what)) return;
     s.addCoins?.(COINS); s.grantXP?.(XP, 'Quest');
     const st = useGameStore.getState();
-    useGameStore.setState({ ...(st.isAlive !== false && { playerHealth: st.maxHealth ?? st.playerHealth, mana: st.maxMana ?? st.mana }), travelGear: { ...st.travelGear, leaps: (st.travelGear.leaps ?? 0) + 1 }, ...(first && { runeBook: owe(st.runeBook, st.level) }) });
+    useGameStore.setState({ ...(st.isAlive !== false && { playerHealth: st.maxHealth ?? st.playerHealth, mana: st.maxMana ?? st.mana }), travelGear: { ...st.travelGear, leaps: (st.travelGear.leaps ?? 0) + 1, paid: withPaid(st.travelGear, seed, what) }, ...(first && { runeBook: owe(st.runeBook, st.level) }) });
     // The words wait until they are down again: nobody reads on wings.
     later(DRAGON_MS + 1500, () => {
       useGameStore.setState({ missionCard: { id: 'secret.carp.won', at: worldNow() } });
@@ -93,15 +94,15 @@ export function makeCarp({ say, sound, once, away, later }: Shared) {
       if (!leap) return null;
       const t = clock() - leap.since;
       if (leap.g.goes) followIsle();
-      if (t >= leap.g.secs) { top(leap.g); return null; }
       if (t > 1.5 && behind(leap.g, t, p) > LOST_M) { leave(); return null; } // held up by something, or set down elsewhere
+      if (t >= leap.g.secs) { top(leap.g); return null; }
       facesOut(leap.g, t);
       return borneUp(leap.g, t, p, by);
     },
     /** They jump off: not in the first moments, when they still swam and jumped to get here. */
     leave() { if (leap && clock() - leap.since > HOLDS_S) leave(); },
     soft: () => (clock() - down < DOWN_S && !GameMethods.powers?.body() ? SOFT : Infinity),
-    reset() { near = []; known.clear(); leap = null; rested = down = -1e9; paid.clear(); },
+    reset() { near = []; known.clear(); leap = null; rested = down = -1e9; },
   };
 }
 export type Carp = ReturnType<typeof makeCarp>;

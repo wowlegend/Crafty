@@ -5,7 +5,7 @@ import { GameMethods } from '../GameMethods.ts';
 import { sizeOf } from '../audio/bodies.ts';
 import type { Mob } from '../ecs/entity.ts';
 import { mobsQuery } from '../ecs/world.ts';
-import { kindOf } from '../game/mobMoves.ts';
+import { kindFor } from '../game/traits.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { form } from '../powers/form.ts';
 import type { Place } from '../types/place.ts';
@@ -31,7 +31,7 @@ const BLOW: Move = { id: 'mob.blow', clip: '', live: [[0, 1]], next: 1, out: 1, 
 type Weight = 'stops' | 'throws' | null;
 /** By the move it comes from: a body thrown at the player stops them, and a big one bowls them over; a quick claw only stings. */
 function weighs(e: Mob): Weight {
-  const m = kindOf(e.type).moves[e.act ?? ''];
+  const m = kindFor(e.type, e.trait).moves[e.act ?? ''];
   if (!m) return null;
   return m.how === 'dash' && sizeOf(e.type) > 1.5 ? 'throws' : m.how === 'dash' && sizeOf(e.type) > 0.9 || (m.hurt ?? 1) >= 1.5 ? 'stops' : null;
 }
