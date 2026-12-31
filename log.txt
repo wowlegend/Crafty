@@ -1,0 +1,9 @@
+ok   title (0 s played in 3 s) {} {"steps":15}
+  ... anything goes, 45 s: 684 steps, {"at":[124.1,56.2,65.4],"health":"312/320","alive":true,"level":7,"coins":1422,"day":true,"night":3,"story":{"index":1,"held":true},"missionHere":"bell","goal":"mission.bell.go.ring","local":[8.4,25.3,14.9],"record":{"tide":2,"heard":true,"seen":true,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":["coffret 6.1 m"],"panel":[]}
+  ... anything goes, 90 s: 2751 steps, {"at":[193.6,51.4,128.8],"health":"320/320","alive":true,"level":7,"coins":1422,"day":true,"night":3,"story":{"index":1,"held":true},"missionHere":"bell","goal":"mission.bell.go.ring","local":[71.8,20.5,-54.6],"record":{"tide":2,"heard":true,"seen":true,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":["skitterling 4 m","emberhusk 15.5 m"],"panel":[]}
+ok   anything goes (224 s played in 135 s) {"where":"bell","acts":392,"buttons":131,"panels":"Inventory Powers QuestLog Controls BuildingTools Settings FieldGuide Achievements Credits Picture WorldManager","falls":0} {"steps":6798,"metres":883}
+       6s presses anything at bell
+ok   save and reload (20 s played in 16 s) {"moved":0} {}
+ok   new world (21 s played in 41 s) {"land":6123751280} {}
+
+robot (keys, dice 1660): 4 of 4 legs, 4 min of play in 3.2 min
