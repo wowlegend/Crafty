@@ -1,0 +1,418 @@
+{
+ "area": "world",
+ "hands": "touch",
+ "results": [
+  {
+   "id": "world-block-iron",
+   "does": "iron is laid as itself, costs one, and comes back when it is broken",
+   "proves": [
+    "world-build-block-iron"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "11s fell: {\"at\":[10.5,53,10.5],\"health\":\"315/315\",\"alive\":false,\"level\":8,\"coins\":596,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 3.366,
+   "real": 11.533700000000012
+  },
+  {
+   "id": "world-block-diamond",
+   "does": "diamond is laid as itself, costs one, and comes back when it is broken",
+   "proves": [
+    "world-build-block-iron"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "14s fell: {\"at\":[131.5,102,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 2.046,
+   "real": 10.988100000000035
+  },
+  {
+   "id": "world-block-glass",
+   "does": "glass is laid as itself, costs one, and comes back when it is broken",
+   "proves": [
+    "world-build-block-iron"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "16s fell: {\"at\":[131.5,101.9,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 1.98,
+   "real": 8.693399999999965
+  },
+  {
+   "id": "world-block-snow",
+   "does": "snow is laid as itself, costs one, and comes back when it is broken",
+   "proves": [
+    "world-build-block-iron"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "18s fell: {\"at\":[131.5,101.9,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 2.046,
+   "real": 4.455
+  },
+  {
+   "id": "world-lantern-ward",
+   "does": "at night no monster comes up out of the ground within 16 m of a lantern",
+   "proves": [
+    "world-build-lantern-ward"
+   ],
+   "limit": 210,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "20s fell: {\"at\":[131.5,101.9,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+    "43s fell: {\"at\":[131.1,47.7,87.7],\"health\":\"0/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":false,\"night\":3,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 1 m\",\"emberhusk 2.3 m\",\"duskhound 5 m\",\"duskhound 5.6 m\"],\"panel\":[]}"
+   ],
+   "out": {
+    "came": 25
+   },
+   "game": 61.446,
+   "real": 94.91219999999996
+  },
+  {
+   "id": "world-kite-beast",
+   "does": "R under the kite: the hero becomes the beast, falls, and lands unhurt",
+   "proves": [
+    "powers-mix-beast-kite",
+    "fight-mix-beast-kite-midair"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [],
+   "game": 3.498,
+   "real": 7.629099999999977
+  },
+  {
+   "id": "world-saved-in-saddle",
+   "does": "a page closed in the saddle opens with the hero on the ground, on foot, and the pup beside them",
+   "proves": [
+    "fight-load-in-air"
+   ],
+   "limit": 180,
+   "reload": true,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [],
+   "game": 25.311,
+   "real": 62.81289999999996
+  },
+  {
+   "id": "world-hook-ledge",
+   "does": "the hook goes past a monster in the way, bites the top of a wall, and brings the hero up there",
+   "proves": [
+    "world-hook-mob",
+    "world-hook-mark"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "31s fell: {\"at\":[134.1,50.4,65.8],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 2.046,
+   "real": 8.666400000000023
+  },
+  {
+   "id": "world-fish-and-bag",
+   "does": "with a line in the water the bag can be opened and closed, and the line is still out",
+   "proves": [
+    "world-fish-page-open"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "33s fell: {\"at\":[131.5,109.1,72.4],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 10.263,
+   "real": 25.275
+  },
+  {
+   "id": "world-little-ones",
+   "does": "by day three young ones come to the fire of a hero who has no creature; the one stroked stays, is filmed and is given a name, and both are there after a reload",
+   "proves": [
+    "world-first-creature"
+   ],
+   "limit": 210,
+   "reload": true,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [],
+   "game": 16.797,
+   "real": 41.790499999999994
+  },
+  {
+   "id": "world-tansy",
+   "does": "a child is hurt by nothing and hunted by nobody, and strikes all the same",
+   "proves": [
+    "world-play-child"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "32s fell: {\"at\":[1.3,53,0.1],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "health": 410
+   },
+   "game": 8.877,
+   "real": 28.612099999999977
+  },
+  {
+   "id": "world-tree-falls",
+   "does": "a tree falls to a few blows and pays its wood",
+   "proves": [
+    "world-tree-jungle"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "41s fell: {\"at\":[131.4,47.7,83.4],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":false,\"night\":2,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 2.2 m\",\"zombie 5.3 m\"],\"panel\":[]}"
+   ],
+   "out": {
+    "blows": 2,
+    "wood": 2
+   },
+   "game": 2.739,
+   "real": 9.93029999999993
+  },
+  {
+   "id": "world-many-loads",
+   "does": "a world loaded in the middle of another leaves one squad, one pup and no monster of the last",
+   "proves": [
+    "foes-dungeon-reload"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "44s fell: {\"at\":[141.4,48.7,75.1],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+    "44s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 5 m\"],\"panel\":[]}"
+   ],
+   "game": 6.633,
+   "real": 16.242300000000046
+  },
+  {
+   "id": "world-fall-on-deck",
+   "does": "a fall of forty metres onto her deck ends on it, at any speed, and not in the hull or the sea",
+   "proves": [
+    "world-ship-board-land",
+    "world-mix-kite-sea-landing"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "50s fell: {\"at\":[131.5,47.7,83.5],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 5.049,
+   "real": 13.247199999999953
+  },
+  {
+   "id": "world-giant-at-wheel",
+   "does": "R with her wheel in hand keeps the fire, wakes nobody and says to let go first; and once it is let go the giant wakes",
+   "proves": [
+    "world-mix-awaken-wheel"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "55s fell: {\"at\":[-551.8,31.9,-30.7],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"maps\",\"goal\":\"mission.maps.go.captain\",\"record\":{\"heard\":false,\"seen\":false,\"wreck\":false,\"m1\":false,\"m2\":false,\"m3\":false,\"island\":false,\"dig\":false,\"done\":false,\"crews\":0,\"eyes\":0,\"ghost\":0,\"bottle\":null,\"digs\":0,\"hoards\":0,\"sail\":0},\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "said": []
+   },
+   "game": 4.62,
+   "real": 7.75470000000007
+  },
+  {
+   "id": "world-dock-line",
+   "does": "on the end of the dock beside her, a look down at the water offers the line and a look up offers the ship; the press does the one that is offered",
+   "proves": [
+    "world-fish-shore-ship-call"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "60s fell: {\"at\":[-551,32,-29.8],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"maps\",\"goal\":\"mission.maps.go.captain\",\"record\":{\"heard\":false,\"seen\":false,\"wreck\":false,\"m1\":false,\"m2\":false,\"m3\":false,\"island\":false,\"dig\":false,\"done\":false,\"crews\":0,\"eyes\":0,\"ghost\":0,\"bottle\":null,\"digs\":0,\"hoards\":0,\"sail\":0},\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 1.716,
+   "real": 3.30520000000007
+  },
+  {
+   "id": "world-ship-meets-wall",
+   "does": "a wall that players built in the sea stops the ship like a shore, and she backs off it again",
+   "proves": [
+    "world-mix-ship-built-wall"
+   ],
+   "limit": 210,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "62s fell: {\"at\":[-504,31.6,-25],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"maps\",\"goal\":\"mission.maps.go.captain\",\"record\":{\"heard\":false,\"seen\":false,\"wreck\":false,\"m1\":false,\"m2\":false,\"m3\":false,\"island\":false,\"dig\":false,\"done\":false,\"crews\":0,\"eyes\":0,\"ghost\":0,\"bottle\":null,\"digs\":0,\"hoards\":0,\"sail\":0},\"foes\":[],\"panel\":[]}"
+   ],
+   "out": {
+    "m": 22.007658511559157
+   },
+   "game": 12.078,
+   "real": 17.320099999999975
+  },
+  {
+   "id": "world-palm-stands",
+   "does": "a palm on the pirate shore stops whoever walks into it, as any tree does",
+   "proves": [
+    "world-sea-palm-solid"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "74s fell: {\"at\":[-558.3,32,-29.8],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"maps\",\"goal\":\"mission.maps.go.captain\",\"record\":{\"heard\":false,\"seen\":false,\"wreck\":false,\"m1\":false,\"m2\":false,\"m3\":false,\"island\":false,\"dig\":false,\"done\":false,\"crews\":0,\"eyes\":0,\"ghost\":0,\"bottle\":null,\"digs\":0,\"hoards\":0,\"sail\":0},\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 5.082,
+   "real": 13.829099999999977
+  },
+  {
+   "id": "world-walled-fire",
+   "does": "a ring of blocks round the Hearth does not make the night harmless: who finds no way in to the fire comes for the hero, fifty metres off",
+   "proves": [
+    "world-mix-siege-build",
+    "foes-night-stuck-marcher"
+   ],
+   "limit": 330,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "79s fell: {\"at\":[-482.2,28.1,12.2],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":\"maps\",\"goal\":\"mission.maps.go.captain\",\"record\":{\"heard\":false,\"seen\":false,\"wreck\":false,\"m1\":false,\"m2\":false,\"m3\":false,\"island\":false,\"dig\":false,\"done\":false,\"crews\":0,\"eyes\":0,\"ghost\":0,\"bottle\":null,\"digs\":0,\"hoards\":0,\"sail\":0},\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 60.06,
+   "real": 83.94469999999995
+  },
+  {
+   "id": "world-kite-film",
+   "does": "a film that begins in flight holds the kite where it is, and the flight goes on after it",
+   "proves": [
+    "world-mix-film-in-flight"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "139s fell: {\"at\":[-50.4,52.2,-4.4],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":false,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 4.7 m\",\"zombie 4.9 m\",\"zombie 5.1 m\",\"zombie 5.8 m\"],\"panel\":[]}"
+   ],
+   "game": 4.653,
+   "real": 6.196800000000047
+  },
+  {
+   "id": "world-kite-plunge",
+   "does": "a press after the kite is folded is the plunge, and it lands the hero unhurt",
+   "proves": [
+    "fight-mix-kite-fold-plunge"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "143s fell: {\"at\":[131.5,85.9,48.2],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 3.663,
+   "real": 3.982899999999907
+  },
+  {
+   "id": "world-hook-to-dragon",
+   "does": "the Dragon woken while the hook hauls the hero is free of the line and flies",
+   "proves": [
+    "powers-mix-dragon-hook"
+   ],
+   "limit": 180,
+   "reload": false,
+   "page": false,
+   "known": null,
+   "word": "ok",
+   "bad": [],
+   "notes": [
+    "147s fell: {\"at\":[131.6,50.2,59.2],\"health\":\"410/410\",\"alive\":false,\"level\":12,\"coins\":0,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ],
+   "game": 4.818,
+   "real": 5.657599999999976
+  }
+ ]
+}
