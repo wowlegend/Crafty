@@ -6,14 +6,15 @@
 import { useGameStore } from '../store/useGameStore.tsx';
 import { askDevice } from './askDevice.ts';
 import { livingDevice } from './pageDevice.ts';
+import { SMALL } from './small.ts';
 import type { Tier } from './tierGovernor.ts';
 
 /** What makes a thing on the card and of what. In a description, a thing that was made before stands as `{ $: Made }`. */
 type Value = string | number | boolean | null | Value[] | { [k: string]: Value };
 export type Made = [how: string, what: Value];
 /** build/first-programs.bin, and build/next-programs.bin for what comes in after the first picture: programs, and which of them each tier draws
- *  with, in the order to ask for them. A shader's text stands in them as runs of `lines`, [first, how many, ...]. */
-export interface Programs { programs: Made[]; lines: string[]; at: Record<Tier, number[]>; /** So many of them, the first, a player misses in the picture. */ soon: number }
+ *  with, in the order to ask for them: on a touch screen, and as `med mouse` and `high mouse` on a laptop (small.ts). A shader's text stands in them as runs of `lines`, [first, how many, ...]. */
+export interface Programs { programs: Made[]; lines: string[]; at: Record<Tier, number[]> & Partial<Record<`${Tier} mouse`, number[]>>; /** So many of them, the first, a player misses in the picture. */ soon: number }
 type Maker = (what: object) => object;
 
 const PARTS = ['createShaderModule', 'createBindGroupLayout', 'createPipelineLayout'], PROGRAMS = ['createRenderPipelineAsync', 'createComputePipelineAsync'];
@@ -81,6 +82,12 @@ export function handOut(device: object, canvas: string) {
   return { ahead, told, over };
 }
 
+/** PURE. Which of the list this player's game asks for. A list the build could not write is empty: the other kind's serves for most of it. */
+export function listFor(at: Programs['at'], tier: Tier, small: boolean): number[] {
+  const mouse = at[`${tier} mouse`] ?? [];
+  return !small && mouse.length || !at[tier].length ? mouse : at[tier];
+}
+
 /** How many of what comes after the first picture are built at once, beside what the frames ask for themselves (render/stagedDraws.ts COMPILING): two cores
  *  are left for the film that plays meanwhile. */
 const AFTER = Math.max(2, Math.min(6, (globalThis.navigator?.hardwareConcurrency ?? 4) - 2));
@@ -102,15 +109,15 @@ export async function askAhead(again = true) {
     const tierNow = () => useGameStore.getState().qualityTier;
     await askDevice(); // on a first visit the card is being timed, and is not to be kept busy meanwhile: its answer is kept for a month
     if (!open) return;
-    ask(first.at[tierNow()]);
+    ask(listFor(first.at, tierNow(), SMALL));
     // It may still answer while the title is up.
-    still = useGameStore.subscribe((now, was) => { if (now.qualityTier !== was.qualityTier && !now.worldDrawn) ask(first.at[now.qualityTier]); });
+    still = useGameStore.subscribe((now, was) => { if (now.qualityTier !== was.qualityTier && !now.worldDrawn) ask(listFor(first.at, now.qualityTier, SMALL)); });
     setTimeout(end, KEPT);
     const next = await window.__programs!('next'), begun = new Set<number>();
     if (!next) return;
     await Promise.all(asked.values());
     const follow = async (_: unknown, k: number) => {
-      for (let i; open && (i = next.at[tierNow()].find((n) => !begun.has(n))) !== undefined;) {
+      for (let i; open && (i = listFor(next.at, tierNow(), SMALL).find((n) => !begun.has(n))) !== undefined;) {
         if (k > 0 && i >= next.soon) return; // a fight's sparks come one at a time: by then somebody plays
         begun.add(i);
         await ahead(next, i).catch(() => {});

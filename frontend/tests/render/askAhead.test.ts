@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { handOut, CANVAS, type Made, type Programs } from '../../src/render/askAhead.ts';
+import { handOut, listFor, CANVAS, type Made, type Programs } from '../../src/render/askAhead.ts';
 
 /** A card that makes a new thing at every call and remembers of what. */
 function card() {
@@ -75,5 +75,18 @@ describe('programs asked for ahead', () => {
     const { device } = card(), was = device.createShaderModule, { over } = handOut(Object.create(device), 'bgra8unorm');
     over();
     expect(device.createShaderModule).toBe(was);
+  });
+});
+
+describe('the list a player gets', () => {
+  const at = { low: [1], med: [2], high: [3], 'high mouse': [4], 'med mouse': [] };
+  it('is a laptop its own, whose land and meadow are other programs than a phone\'s', () => {
+    expect(listFor(at, 'high', false)).toEqual([4]);
+    expect(listFor(at, 'high', true)).toEqual([3]);
+  });
+  it('is the other kind\'s where the build could not write it or writes none', () => {
+    expect(listFor(at, 'med', false)).toEqual([2]);
+    expect(listFor(at, 'low', false)).toEqual([1]);
+    expect(listFor({ ...at, high: [] }, 'high', true)).toEqual([4]);
   });
 });

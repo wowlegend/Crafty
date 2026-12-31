@@ -15,8 +15,11 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
 const APP = resolve(dirname(fileURLToPath(import.meta.url)), '../..'), HERE = fileURLToPath(import.meta.url);
-/** Each tier, and how fast a phone's card is that opens on it (src/render/deviceTier.ts). */
+/** Each tier, and how fast a card is that opens on it (src/render/deviceTier.ts). */
 const TIERS = { low: 0.1, med: 5, high: 1000 }, PATIENCE = 60_000;
+/** A list for each kind of player: a tier on a touch screen, and `med mouse`, `high mouse` on a laptop, whose land, meadow and trees are other programs
+ *  (src/render/small.ts). The rare laptop on low takes the phone's. The longest first, `SIDE` at once: each holds more than a gigabyte. */
+const KINDS = ['high mouse', 'high', 'med mouse', 'med', 'low'], SIDE = 3;
 /** What has to be on the second list: the hero, a village's houses, its people, and what grows round it. */
 const AWAITED = [/^hero/, /^place/, /^crowd/, /^grass|^sward/, /^trees/, /^cover/];
 /** How long the game runs on after its first picture, ms: until those came and nothing new was asked for in `quiet`, `most` at most. A host's builder is
@@ -31,17 +34,21 @@ const CANVAS = 'the canvas';
 const [WIDTH, HEIGHT] = [956, 440];
 
 const alone = process.argv[2] === '--one' ? process.argv[3] : null;
+// The land's meshes hold half numbers where there are any, and theirs is another program: under an older Node no browser took up the heaviest of the list.
+if (!globalThis.Float16Array) { console.error(`first programs: Node ${process.version} knows no Float16Array. package.json says which Node makes the game.`); process.exit(1); }
 if (alone) await one(alone);
 else {
-  const lists = await Promise.all(Object.keys(TIERS).map((tier) => new Promise((done) => {
+  const lists = [], left = [...KINDS];
+  const write = (tier) => new Promise((done) => {
     execFile(process.execPath, ['--no-warnings', HERE, '--one', tier], { cwd: APP, timeout: PATIENCE + ON.most + 20_000, maxBuffer: 1e8 }, (e, said, errors) => {
       if (e) console.log(`first programs, ${tier}: NOT WRITTEN, a first visit waits longer for its world. ${(errors || e.message).trim().split('\n').slice(0, 12).join('\n')}`);
       let list = { at: [], after: [], spot: [] };
       if (!e) try { list = JSON.parse(said); } catch { console.log(`first programs, ${tier}: NOT WRITTEN, something else was printed: ${said.slice(0, 300)}`); }
       if (list.never?.length) console.log(`first programs, ${tier}: never asked for ${list.never.join(' ')}, though it was waited for: a first visit waits for them, and every build ${ON.most / 1000} s for nothing`);
-      done([tier, list]);
+      done(lists[KINDS.indexOf(tier)] = [tier, list]);
     });
-  })));
+  });
+  await Promise.all(Array.from({ length: SIDE }, async () => { while (left.length) await write(left.shift()); }));
   const label = (program) => JSON.parse(program)[1].label, longest = (a, b) => b.length - a.length;
   // What the card would have to build on the spot, with the page standing still, goes before all.
   const spot = new Set(lists.flatMap(([, list]) => list.spot)), held = (program) => (spot.has(program) ? 0 : 1);
@@ -129,7 +136,7 @@ function sizeOf(bytes) {
 }
 
 /** The parts of a page the game looks for. */
-async function page({ device, adapter }) {
+async function page({ device, adapter }, touch) {
   const { JSDOM } = await import('jsdom');
   const { window } = new JSDOM(readFileSync(join(APP, 'index.html'), 'utf8'), { url: 'http://localhost/', pretendToBeVisual: true });
   const give = (names) => { for (const [k, value] of Object.entries(names)) for (const at of [globalThis, window]) Object.defineProperty(at, k, { value, configurable: true, writable: true }); };
@@ -150,6 +157,14 @@ async function page({ device, adapter }) {
     if (kind === '2d') return drawing();
     return kind === 'webgpu' ? { canvas: this, configure() {}, unconfigure() {}, getCurrentTexture: () => (screen ??= device.createTexture({ size: [WIDTH, HEIGHT], format: CANVAS })) } : null;
   };
+  // A laptop's game stands still until it has the mouse and its window the focus.
+  let holds = null;
+  const doc = window.document, lock = (el) => { holds = el; doc.dispatchEvent(new Event('pointerlockchange')); };
+  if (!touch) {
+    Object.defineProperty(doc, 'pointerLockElement', { get: () => holds });
+    Object.assign(doc, { hasFocus: () => true, exitPointerLock: () => lock(null) });
+    window.HTMLElement.prototype.requestPointerLock = async function requestPointerLock() { lock(this); };
+  }
   window.HTMLElement.prototype.getBoundingClientRect = () => ({ x: 0, y: 0, left: 0, top: 0, right: WIDTH, bottom: HEIGHT, width: WIDTH, height: HEIGHT });
   const file = (url) => { const p = decodeURIComponent(new URL(url, 'http://localhost/').pathname); return [join(APP, 'public', p), join(APP, p), p.replace(/^\/@fs/, '')].find((f) => !f.endsWith('/') && existsSync(f)); };
   const web = globalThis.fetch;
@@ -160,7 +175,7 @@ async function page({ device, adapter }) {
     GPUShaderStage: { VERTEX: 1, FRAGMENT: 2, COMPUTE: 4 }, GPUMapMode: { READ: 1, WRITE: 2 }, GPUColorWrite: { RED: 1, GREEN: 2, BLUE: 4, ALPHA: 8, ALL: 15 },
     ...Object.fromEntries(['GPURenderBundleEncoder', 'GPURenderPassEncoder', 'GPUDevice', 'GPUAdapter', 'GPUQueue', 'GPUTexture', 'GPUBuffer', 'GPUExternalTexture'].map((k) => [k, class {}])),
     __card: Promise.resolve(adapter), __device: Promise.resolve(device),
-    matchMedia: (media) => ({ matches: /coarse/.test(media), media, addEventListener() {}, removeEventListener() {} }),
+    matchMedia: (media) => ({ matches: (touch ? /coarse/ : /pointer: fine/).test(media), media, addEventListener() {}, removeEventListener() {} }),
     IntersectionObserver: class_({}),
     ResizeObserver: class_({ begin(tell) { this.tell = tell; }, observe(target) { setImmediate(() => this.tell([{ target, contentRect: target.getBoundingClientRect() }], this)); } }),
     Request: class extends Request { constructor(at, how) { super(typeof at === 'string' ? new URL(at, 'http://localhost/').href : at, how); } },
@@ -207,11 +222,12 @@ async function modules() {
   return load;
 }
 
-async function one(tier) {
+async function one(kind) {
+  const [tier, mouse] = kind.split(' ');
   const at = [], after = [], spot = [];
   let store = null;
   const drawn = () => { const s = store?.getState(); return !!s && s.worldDrawn && s.isSpawnChunkLoaded; };
-  await page(card(() => (store?.getState().worldDrawn ? after : at), spot));
+  await page(card(() => (store?.getState().worldDrawn ? after : at), spot), !mouse);
   const load = await modules();
   const said = new Set();
   for (const k of ['log', 'info', 'warn', 'error']) console[k] = (...a) => said.add(a.map((x) => x?.stack ?? String(x)).join(' ').slice(0, 400));
@@ -219,6 +235,8 @@ async function one(tier) {
   for (const k of ['unhandledRejection', 'uncaughtException']) process.on(k, (e) => said.add(String(e?.stack ?? e).slice(0, 400)));
   localStorage.setItem('crafty_device', JSON.stringify({ speed: TIERS[tier], at: Date.now() }));
   store = (await load('/src/store/useGameStore.tsx')).useGameStore;
+  // Held: a frame takes a tenth of a second here, so on a slow builder the game stepped down, and the list of the tier it had left was thrown away.
+  store.setState({ qualityTier: tier, setQualityTier() {}, pictureHeld: true });
   await load('/src/index.tsx');
   for (const end = Date.now() + PATIENCE; !drawn() && Date.now() < end;) {
     await new Promise((r) => { setTimeout(r, 30); });
