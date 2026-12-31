@@ -44,7 +44,7 @@ const EN = {
   'coop.world.in': 'You are in the open world', 'coop.hearth': 'Back to the Hearth', 'coop.shutIn': 'Shut in by what somebody built?',
   'coop.hide': 'Hide', 'coop.show': 'Show again', 'coop.report': 'Report', 'coop.reportAsk': 'Do they spoil the game for others?', 'coop.reported': 'Thank you. They and what they built are hidden from you now.',
   'coop.builds.hide': 'Hide and report what is built here', 'coop.builds.about': 'For something rude or mean: stand right beside it. It goes from your screen at once, with the rest that its builder built.', 'coop.builds.show': 'Show all that is built again',
-  'coop.builds.gone': 'Thank you. You will not see that again.', 'coop.builds.none': 'Nobody else has built anything this near to you.', 'coop.builds.wait': 'Wait a moment, then press again.',
+  'coop.builds.gone': 'Thank you. You will not see that again.', 'coop.builds.none': 'Nobody else has built anything this near to you.', 'coop.builds.wait': 'That was a lot at once. Try again in a moment.',
   'coop.world.nobody': 'Nobody else just now. Others can step in at any time.',
   'coop.world.more': '{n} more in this world',
   'coop.world.again': 'Step in again',
