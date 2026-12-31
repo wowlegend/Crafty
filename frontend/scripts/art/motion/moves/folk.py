@@ -41,6 +41,7 @@ SMITH = [
     once('fidget', 'Wiping_Sweat', 0, 79, then=(2200, 'idle')),
     once('talk', 'Standing_Arguing', 40, 200, fps=20, then=(4900, 'idle')),
     once('nod', 'Head_Nod_Yes', 0, 60, fps=20, then=(1500, 'idle')),
+    once('cheer', 'Cheering', 0, 87, then=(2600, 'idle')),       # both fists, hammer and all
     *turns(),
 ]
 # He holds his pike upright at his side, whatever the rest of him does.
@@ -51,6 +52,7 @@ GUIDE = [
     once('wave', 'Waving', 20, 120, rate=1.15, mirror=True, staff=STAFF, then=(2400, 'idle')),
     once('fidget', 'Look_Around', 0, 134, staff=STAFF, then=(4000, 'idle')),
     *seat(staff=STAFF),
+    once('cheer', 'Standing_Cheering_2', 24, 62, rate=0.75, mirror=True, staff=STAFF, then=(1450, 'idle')),
     *turns(staff=STAFF),
 ]
 MERCHANT = [
@@ -61,6 +63,7 @@ MERCHANT = [
     loop('work', 'Counting_2', 40, 145, free=True),      # what is on his counter, piece by piece
     once('talk', 'Talking_2', 50, 225, fps=20, free=True, then=(5300, 'idle')),
     once('nod', 'Agreeing', 26, 110, fps=20, free=True, then=(2300, 'idle')),
+    once('cheer', 'Joyful_Jump', 0, 56, free=True, then=(1650, 'idle')),       # all of him, pack and pan
     *turns(free=True),
 ]
 HEALER = [
@@ -70,6 +73,7 @@ HEALER = [
     loop('work', 'Pick_Fruit', 0, 186, free=True),       # at the end of her garden: a leaf from here, a leaf from there
     once('tend', 'Gathering_Objects', 0, 150, fps=20, free=True, then=(4500, 'idle')),
     *seat(free=True),
+    Cut('cheer', 'Clapping', [(0, 0), (1000, 35), (1030, 0), (2030, 35), (2060, 0), (2900, 28)], fps=30, free=True, then=(2600, 'idle')),
     *turns(free=True),
 ]
 # The old captain at the cove: a stick in his right hand, a peg under him, and a tale for whoever comes.
@@ -112,6 +116,37 @@ KID = [
     Cut('rise', 'Standing_To_Crouched', [(0, 19), (650, 0)], fps=24, still='sit', then=(400, 'idle')),
     *turns(),
 ]
-BODIES = [('hub-smith', 'hub-smith', SMITH), ('hub-guide', 'hub-guide', GUIDE), ('hub-merchant', 'hub-merchant', MERCHANT), ('hub-healer', 'hub-healer', HEALER), ('hub-captain', 'hub-captain', CAPTAIN), ('hub-kid', 'hub-kid', KID),
+# Fern, who mends the cart and whatever else in the village is made of wood.
+SEES = {'hand_R': (40, 0, 0), 'neck': (6, 0, 16), 'chest': (4, 6, 0)}
+MOTHER = [
+    loop('idle', 'Neutral_Idle', 90, 210),
+    walk('Female_Walk', 36, 1070),
+    once('wave', 'Waving', 20, 120, rate=1.4, mirror=True, then=(1980, 'idle')),
+    # Three true knocks from the elbow, and a look along it.
+    Cut('work', 'Standing_Melee_Attack_Downward', [(0, 25.0), (260, 22.8), (420, 24.0), (490, 25.2), (560, 24.9), (790, 22.9), (940, 24.0), (1010, 25.2), (1080, 24.9), (1310, 22.6), (1460, 24.0), (1530, 25.2), (1620, 25.0), (2000, 25.1), (3000, 25.1), (3400, 25.0)], loop=True, fps=30, face=-9,
+        lean=[(0, UP), (420, {}), (490, STRUCK), (560, UP), (780, {}), (940, {}), (1010, STRUCK), (1080, UP), (1300, {}), (1460, {}), (1530, STRUCK), (1620, UP), (2000, SEES), (2900, SEES), (3400, UP)]),
+    once('fidget', 'Wiping_Sweat', 0, 79, then=(2200, 'idle')),
+    once('talk', 'Talking_2', 50, 225, fps=20, then=(5300, 'idle')),
+    once('nod', 'Head_Nod_Yes', 0, 60, fps=20, then=(1500, 'idle')),
+    once('cheer', 'Fist_Pump_2', 12, 66, then=(1550, 'idle')),
+    *turns(),
+]
+# Odo: grain out of the pouch for the hens, a peg here and a peg there on the washing line, and a hand up for everybody.
+FATHER = [
+    loop('idle', 'Breathing_Idle', 0, 120, mirror=True, free=True),
+    walk('Standard_Walk', 36, 1240, free=True),
+    once('wave', 'Standing_Greeting', 20, 120, rate=1.2, mirror=True, free=True, then=(2300, 'idle')),
+    # On his knees: a hand into the pouch, and the grain out in an arc, first to one side and then the other.
+    Cut('feed', 'Dig_And_Plant_Seeds', [(0, 2), (700, 10), (1150, 23), (1500, 24), (2300, 8), (3000, 3), (3700, 12), (4150, 23), (4500, 24), (5300, 6), (6000, 2)], loop=True, fps=20, free=True,
+        lean=[(0, {'spine': (0, 14, 0), 'neck': (0, -8, 0)}), (700, {'spine': (0, 18, 0), 'neck': (0, -10, 0)}), (1500, {'spine': (0, -20, 0), 'neck': (-14, 0, 0)}), (2300, {'spine': (0, -8, 0), 'neck': (-10, 0, 0)}), (3700, {'spine': (0, 16, 0), 'neck': (0, -8, 0)}), (4500, {'spine': (0, 4, 0), 'neck': (-14, 6, 0)}), (6000, {'spine': (0, 14, 0), 'neck': (0, -8, 0)})]),
+    loop('work', 'Pick_Fruit', 0, 186, mirror=True, free=True),
+    once('fidget', 'Laughing', 0, 130, free=True, then=(3700, 'idle')),
+    once('call', 'Standing_Yell_2', 24, 78, free=True, then=(1500, 'idle')),
+    once('talk', 'Talking_2', 50, 225, fps=20, mirror=True, free=True, then=(5300, 'idle')),
+    once('nod', 'Agreeing', 26, 110, fps=20, free=True, then=(2300, 'idle')),
+    once('cheer', 'Standing_Cheering_2', 20, 66, rate=0.8, free=True, then=(1600, 'idle')),
+    *turns(free=True),
+]
+BODIES = [('hub-smith', 'hub-smith', SMITH), ('hub-guide', 'hub-guide', GUIDE), ('hub-merchant', 'hub-merchant', MERCHANT), ('hub-healer', 'hub-healer', HEALER), ('hub-captain', 'hub-captain', CAPTAIN), ('hub-kid', 'hub-kid', KID), ('hub-mother', 'hub-mother', MOTHER), ('hub-father', 'hub-father', FATHER),
           ('mob-settler-a', 'mob-settler-a', A_SETTLER), ('mob-settler-b', 'mob-settler-b', B_SETTLER)]
 BLADE = (0.12, 0.3)

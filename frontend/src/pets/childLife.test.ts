@@ -85,4 +85,14 @@ it('a fight or the night has her run home, and she goes in where nobody sees it'
   expect(c.out).toBe(true);
 });
 
+it('at hide and seek she runs where she is told and squats there, and stands where she is while she is looked at', () => {
+  const c = run(makeChild(), at('look'), 14), by = { id: 7, x: c.x + 1.5, z: c.z }, was = { x: c.x, z: c.z }, to = { x: -11, z: 11.5 };
+  run(c, at('look') + 14, 3, { hides: null, people: () => [by] });
+  expect(off(c, was)).toBeLessThan(0.1);
+  expect(Math.sin(c.toward)).toBeGreaterThan(0.95);
+  run(c, at('look') + 17, 8, { hides: to, people: () => [by] });
+  expect(off(c, to)).toBeLessThan(0.7);
+  expect([c.doing, c.with]).toEqual(['sit', null]);
+});
+
 it('her day goes round', () => { expect(deedAt(5)).toBe('drill'); expect(deedAt(5 + ROUND * 3)).toBe('drill'); expect(deedAt(-1)).toBe('look'); });

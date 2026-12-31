@@ -117,3 +117,13 @@ describe('the two who meet', () => {
     for (const role of ['smith', 'merchant']) for (const { e } of both(40, { [role]: { waits: true } }).two) expect(Math.hypot(e.position.x - e.homeX, e.position.z - e.homeZ), `${e.role}, ${role} kept`).toBeLessThan(0.1);
   });
 });
+
+it('at their post they turn to whoever held the night and cheer, each time it is time to', () => {
+  const e = npc('smith'), day = makeDay(), hero = { x: e.position.x - 14, z: e.position.z + 3 };
+  const go = (s, cheers) => { for (let t = 0; t < s; t += DT) stepDay(day, e, { t, dt: DT, isDay: false, people: [hero], waits: false, talks: false, cheers }); };
+  go(2, null);
+  expect([e.met, e.plays]).toEqual([false, undefined]);
+  go(3, 4200);
+  expect([e.met, e.plays, e.playsFrom]).toEqual([true, 'cheer', 4200]);
+  expect(Math.sin(e.rotation) * (hero.x - e.position.x) + Math.cos(e.rotation) * (hero.z - e.position.z)).toBeGreaterThan(0.95 * Math.hypot(hero.x - e.position.x, hero.z - e.position.z));
+});
