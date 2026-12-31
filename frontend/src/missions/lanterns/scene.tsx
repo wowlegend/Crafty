@@ -67,20 +67,27 @@ type Told = ReturnType<RoadRun['isles']>[number];
 /** Its grass is there from this near, and stays to a little further off: the first island hangs over the village, where one walks to and fro. */
 const SEEN_M = 900, GRASS_M = 70, GRASS_GONE_M = 95;
 
+/** How five islands make room for five others: up into the sky they go, and down out of it the others come, metres and ms. */
+const SKY_M = 230, GOES_MS = 2100, COMES_MS = 3000;
+/** How high over its place an island is that has been coming, or going, for `ms`. */
+const offOf = (way: 'comes' | 'goes', ms: number) => (way === 'goes' ? SKY_M * Math.min(1, ms / GOES_MS) ** 2.4 : SKY_M * (1 - Math.min(1, ms / COMES_MS)) ** 3);
+
 /** One island. */
-export function Island({ told, run }: { told: Told; run: RoadRun }) {
-  const { isle, mid } = told, look = DRESS[isle.land], [near, setNear] = useState(false), beats = useRef(0), root = useRef<THREE.Group>(null), burn = useRef(told.lit ? 1 : 0), lamp = useRef<{ intensity: number } | null>(null);
+export function Island({ told, run, way }: { told: Told; run: RoadRun; way?: 'comes' | 'goes' | undefined }) {
+  const { isle, mid } = told, look = DRESS[isle.land], [near, setNear] = useState(false), beats = useRef(0), root = useRef<THREE.Group>(null), burn = useRef(told.lit ? 1 : 0), lamp = useRef<{ intensity: number } | null>(null), since = useRef(worldNow()), was = useRef(way);
+  if (was.current !== way) { was.current = way; since.current = worldNow(); }
   const [ground, rock, shards, shine] = useMemo(() => [groundOf(isle), rockOf(isle), look.shards ? shardsOf(isle) : null, look.shards ? new THREE.MeshStandardMaterial({ vertexColors: true, color: look.shards, emissive: look.shards, emissiveIntensity: 0.55, roughness: 0.25 }) : null] as const, [isle, look]);
   useEffect(() => () => { ground.dispose(); rock.dispose(); shards?.dispose(); shine?.dispose(); }, [ground, rock, shards, shine]);
   const grass = useMemo(() => (near ? grassOf(isle, useGameStore.getState().qualityTier === 'low' ? 0.45 : useGameStore.getState().qualityTier === 'med' ? 0.75 : 1) : null), [near, isle]);
   useEffect(() => () => { grass?.dispose(); }, [grass]);
   useFrame((_, delta) => {
+    if (way && root.current) root.current.position.y = mid.h + offOf(way, worldNow() - since.current);
     if (++beats.current % 15 === 1 && root.current) {
       const p = me(), d = root.current.getWorldPosition(_v).distanceTo(p as unknown as THREE.Vector3);
       root.current.visible = d < SEEN_M;
       if (near ? d > GRASS_GONE_M : d < GRASS_M) setNear(!near);
     }
-    const lit = run.isles().find((o) => o.key === told.key)?.lit ?? false;
+    const lit = way === 'goes' ? told.lit : run.isles().find((o) => o.key === told.key)?.lit ?? false;
     burn.current += ((lit ? 1 : 0.02) - burn.current) * Math.min(1, worldDelta(delta) * 1.6);
     if (lamp.current) lamp.current.intensity = burn.current * 60;
   });
@@ -111,9 +118,9 @@ const mast = once(() => {
 
 const DOTS = 26;
 /** The string of small lights from each great lantern to the next, and from the village's to the first. */
-function Strings({ run }: RunProps) {
+function Strings({ run, late }: RunProps & { late: boolean }) {
   const { camera } = useThree();
-  const mesh = useRef<THREE.InstancedMesh>(null), stuff = useMemo(() => new THREE.MeshBasicMaterial({ toneMapped: false, fog: false }), []), beats = useRef(0);
+  const mesh = useRef<THREE.InstancedMesh>(null), stuff = useMemo(() => new THREE.MeshBasicMaterial({ toneMapped: false, fog: false }), []), beats = useRef(0), born = useRef(worldNow() + (late ? COMES_MS - 400 : -1e4));
   useEffect(() => () => stuff.dispose(), [stuff]);
   const links = useMemo(() => {
     const all = run.isles(), post = run.post(), s = run.site()!, out: { a: THREE.Vector3; b: THREE.Vector3; to: string }[] = [], y = new THREE.Vector3(0, 5.3, LAMP_AT.z);
@@ -127,12 +134,13 @@ function Strings({ run }: RunProps) {
     if (!m || beats.current++ % 6) return;
     const all = new Map(run.isles().map((o) => [o.key, o])), now = worldNow();
     m.worldToLocal(camera.getWorldPosition(_eye));
+    const there = Math.max(0, Math.min(1, (now - born.current) / 700));
     links.forEach(({ a, b, to }, l) => {
       const lit = all.get(to)?.lit, long = a.distanceTo(b);
       for (let i = 0; i < DOTS; i++) {
         const k = (i + 0.5) / DOTS, sag = Math.sin(Math.PI * k) * long * 0.07;
         _v.lerpVectors(a, b, k); _v.y -= sag - Math.sin(now / 1400 + i * 0.6 + l) * 0.12;
-        const by = _v.distanceTo(_eye) > 2.4 ? 1 : 0; // one that hung before the eyes was a brown disc as large as a head
+        const by = _v.distanceTo(_eye) > 2.4 ? there : 0; // one that hung before the eyes was a brown disc as large as a head
         m.setMatrixAt(l * DOTS + i, _m.makeScale(0.17 * by, 0.22 * by, 0.17 * by).setPosition(_v));
         m.setColorAt(l * DOTS + i, lit ? _c.setRGB(2.4, 1.5, 0.5).multiplyScalar(0.8 + 0.3 * pulse(now, 900, i * 1.7)) : _c.setRGB(0.42, 0.24, 0.16));
       }
@@ -300,7 +308,14 @@ export function RoadFar({ run }: RunProps) {
   const isles = useMemo(() => run.isles(), [run, day]); // eslint-disable-line react-hooks/exhaustive-deps
   // Each island is ten milliseconds' work: they come one at a time.
   const [stood, setStood] = useState(0);
-  useEffect(() => setStood(0), [isles]);
+  // Others in their place while somebody looks: the old ones go up into the sky. Whoever flies on from a lord is over them, and only finds the new ones there.
+  const [last, setLast] = useState<{ list: readonly Told[]; gone: readonly Told[]; comes: boolean }>({ list: isles, gone: [], comes: false });
+  if (last.list[0]?.key !== isles[0]?.key) { const seen = !!last.list.length && !run.ride()?.over; setStood(0); setLast({ list: isles, gone: seen ? last.list : [], comes: seen }); }
+  useEffect(() => {
+    if (!last.gone.length) return undefined;
+    const id = setTimeout(() => setLast((l) => ({ ...l, gone: [] })), GOES_MS + 200);
+    return () => clearTimeout(id);
+  }, [last.gone]);
   useEffect(() => {
     if (!here || stood >= isles.length) return undefined;
     let on = true;
@@ -308,16 +323,17 @@ export function RoadFar({ run }: RunProps) {
     return () => { on = false; };
   }, [here, stood, isles]);
   useEffect(() => {
-    aloftTrees.list = isles.flatMap(({ isle, mid }) => treesOf(isle).map((o): CarriedTree => { const w = toWorld(site as never, mid.x + o.x, mid.z + o.z); return { ...o, x: w.x, y: site.floor + mid.h + o.y, z: w.z }; }));
-    aloftTrees.version += 1;
-    return () => { aloftTrees.list = []; aloftTrees.version += 1; };
-  }, [isles, site]);
+    const plant = () => { aloftTrees.list = isles.flatMap(({ isle, mid }) => treesOf(isle).map((o): CarriedTree => { const w = toWorld(site as never, mid.x + o.x, mid.z + o.z); return { ...o, x: w.x, y: site.floor + mid.h + o.y, z: w.z }; })); aloftTrees.version += 1; };
+    const id = last.comes ? setTimeout(plant, COMES_MS + 500) : null; // once the island is there to stand on
+    if (id === null) plant();
+    return () => { if (id !== null) clearTimeout(id); aloftTrees.list = []; aloftTrees.version += 1; };
+  }, [isles, site, last.comes]);
   return (
     <>
       <group position={[site.x, site.floor, site.z]} rotation={[0, siteYaw(site), 0]}>
         <Solid run={run} />
-        {here && isles.slice(0, stood).map((o) => <Island key={o.key} told={o} run={run} />)}
-        {here && <Strings key={day} run={run} />}
+        {here && [...last.gone, ...isles.slice(0, stood)].map((o, i) => <Island key={o.key} told={o} run={run} way={i < last.gone.length ? 'goes' : last.comes ? 'comes' : undefined} />)}
+        {here && <Strings key={day} run={run} late={last.comes} />}
       </group>
       <Post run={run} /><Carrier run={run} />
     </>

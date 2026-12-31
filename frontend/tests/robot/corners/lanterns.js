@@ -158,6 +158,24 @@ export const lanterns = [
     },
   },
   {
+    id: 'lanterns-others', proves: ['lanterns-others'], from: () => START, limit: 600,
+    does: 'once all five have burned, the lantern at the gate goes up to five islands more, with laws of their own',
+    async play(player, _s, t) {
+      const post = run().post(), day = run().day(), had = S().missions?.lanterns;
+      await t.put({ x: post.x, z: post.z + 2 });
+      t.set({ missions: { ...S().missions, lanterns: { ...had, heard: true, seen: true, best: 5, day, lit: 5, run: null } }, roadPaid: { day, lit: 5, best: 171, most: 5 } });
+      await t.seconds(1.2); t.look(0, 0.35); await t.seconds(0.6); await t.picture?.('others-a-gate');
+      t.ok(run().isles().filter((o) => o.lit).length === 8, 'the five that burned are not in the sky');
+      await t.talk();
+      for (const [n, s] of [['b', 0.7], ['c', 0.9], ['d', 1.2]]) { await t.seconds(s); await t.picture?.(`others-${n}-sky`); }
+      if (!t.ok(await t.soon(() => told().run?.at === 0 && !run().ride() && run().view(), 14), `never came up: ${JSON.stringify(told())}`)) return null;
+      t.ok(told().run.day === day + 1e6, `it is no other road: ${told().run.day}`);
+      await t.seconds(2.4); await t.picture?.('others-e-first');
+      t.ok(await plays(t, player), `the first has no end; ${mine().length} left`);
+      return null;
+    },
+  },
+  {
     id: 'lanterns-whole', proves: ['lanterns-road'], from: () => START, limit: 1200,
     does: 'the whole road can be walked: five trials, a power after each, a lantern to the next, a lord, and home',
     async play(player, _s, t) {

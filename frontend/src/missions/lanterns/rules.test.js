@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayOf, farOf, FRESH, crowdOf, isleOf, LANDS, LAST, legsOf, roadOf, sanitize, SONG, songOf, step } from './rules.ts';
+import { dayOf, farOf, flightOf, FRESH, crowdOf, hangs, isleOf, LANDS, LAST, legsOf, nextRoad, roadNo, roadOf, sanitize, SONG, songOf, step } from './rules.ts';
 import { groundAt, homeward, homewardAt, LANDS_AT, placeOf, wayAt } from './shape.ts';
 
 describe('the Lantern Road', () => {
@@ -46,6 +46,25 @@ describe('the Lantern Road', () => {
     expect(step(step(s, 'lit', 0), 'go', 0).best).toBe(6);
     expect(sanitize(s).run).toEqual(s.run);
     expect(farOf(s.run)).toBeGreaterThan(farOf({ day: 20818, at: 3 }) - 1);
+  });
+  it('is the same for everybody until all five burn, and after that another every time', () => {
+    const today = 20818, seen = new Set();
+    let s = step(FRESH, 'begin', { id: 1, day: nextRoad(FRESH, today) });
+    expect(nextRoad(step(step(s, 'lit', 0), 'end'), today), 'a road that was not finished').toBe(today);
+    s = { ...s, run: null, lit: LAST + 1 };
+    expect(nextRoad(s, today + 1), 'the next morning').toBe(today + 1);
+    for (let i = 1; i <= 40; i++) {
+      const road = nextRoad(s, today);
+      expect([dayOf(road), legsOf(road), flightOf(road)]).toEqual([today, 0, i]);
+      seen.add(JSON.stringify(roadOf(road).steps));
+      s = step(s, 'begin', { id: i + 1, day: road });
+      expect(sanitize(JSON.parse(JSON.stringify(s)))).toEqual(s);
+      s = step(s, 'end');
+      expect([hangs(s, today), hangs(s, today + 1)]).toEqual([road, today + 1]);
+    }
+    expect(seen.size).toBe(40);
+    const on = step({ ...s, run: { id: 9, day: roadNo(today, 0, 7), at: LAST, side: 0, phase: 'home' } }, 'on').run.day;
+    expect([dayOf(on), legsOf(on), flightOf(on)]).toEqual([today, 1, 7]);
   });
   it('goes home over every island, through none', () => {
     for (let day = 20800; day < 20830; day++) {

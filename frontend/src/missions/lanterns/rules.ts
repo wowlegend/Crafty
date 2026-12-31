@@ -3,7 +3,10 @@
 // each to another island. On the fifth waits a lord. Whoever lights the last takes one power home for good, and may go on: the wind strings five islands
 // more, stronger, under one law more (laws.ts), again and again for as long as they dare.
 //
-// `day` below is a day's road and how many whole roads the run has behind it, in one number (roadNo): each is a road of its own.
+// The first road of a day is everybody's in the world. Once all five of its lanterns have burned, whoever takes the lantern at the gate again finds five others,
+// and five others every time after that: two of two who had walked both ways of a day's road had nothing left to come back for that evening.
+//
+// `day` below is a road's number (roadNo): the day, how many whole roads the run has behind it, and which of that day's flights it is. Each is a road of its own.
 // The world's record is { heard, seen, best, day, lit, run }: `best` the most lanterns ever lit in one go, `lit` the most today. A run is
 // { id, day, at, side, phase }: `trial` until it is over, `gift` while powers are chosen, `ways` while the lanterns wait, `home` on the last once all is won.
 import { seeded } from '../../utils/maths.ts';
@@ -11,11 +14,12 @@ import { readable, set, whole } from '../record.ts';
 import { NATURES, lordOf, type Lord } from '../../night/lords/rules.ts';
 
 export const LAST = 4;
-/** A road's number: the day it hangs, and which of that day's roads it is, 0 for the first. */
-const ROADS = 100000, MOST_ROADS = 10;
-export const roadNo = (day: number, legs: number) => legs * ROADS + day;
+/** A road's number: the day it hangs, how many roads the run has behind it, and which of the day's flights it is: 0 for the one that is everybody's. */
+const ROADS = 100000, MOST_ROADS = 10, FLIGHTS = ROADS * MOST_ROADS, MOST_FLIGHTS = 1000;
+export const roadNo = (day: number, legs: number, flight = 0) => flight * FLIGHTS + legs * ROADS + day;
 export const dayOf = (road: number) => road % ROADS;
-export const legsOf = (road: number) => Math.floor(road / ROADS);
+export const legsOf = (road: number) => Math.floor((road % FLIGHTS) / ROADS);
+export const flightOf = (road: number) => Math.floor(road / FLIGHTS);
 /** Which lantern of a whole run that is, counted from 0. */
 export const lampNo = (run: { readonly day: number; readonly at: number }) => legsOf(run.day) * (LAST + 1) + run.at;
 export const LANDS = ['meadow', 'snow', 'ember', 'autumn', 'crystal'] as const;
@@ -41,8 +45,9 @@ export function roadOf(day: number): Road {
   const roll = seeded(day * 7919 + 13), steps: Isle[][] = [];
   for (let i = 0; i < 3; i++) roll();
   const isle = (trial: Trial, prize: Prize, land: Land): Isle => ({ land, trial, prize, seed: 1 + Math.floor(roll() * 1e6) });
-  steps.push([isle('crowd', drawn(['coins', 'power'], roll), drawn(LANDS, roll))]);
-  let was: readonly Trial[] = ['crowd'], lands: readonly Land[] = [steps[0]![0]!.land];
+  // The stones ask for quiet and patience: not the first thing up there.
+  steps.push([isle(flightOf(day) ? drawn(TRIALS, roll, ['song']) : 'crowd', drawn(['coins', 'power'], roll), drawn(LANDS, roll))]);
+  let was: readonly Trial[] = [steps[0]![0]!.trial], lands: readonly Land[] = [steps[0]![0]!.land];
   for (let i = 1; i < LAST; i++) {
     // The two ways differ in all three, and neither is what was just done.
     const a = drawn(TRIALS, roll, was as never), b = drawn(TRIALS, roll, [...was, a] as never), p = drawn(PRIZES, roll), q = drawn(PRIZES, roll, [p]), l = drawn(LANDS, roll, lands), m = drawn(LANDS, roll, [...lands, l]);
@@ -51,7 +56,7 @@ export function roadOf(day: number): Road {
   }
   steps.push([isle('lord', 'home', drawn(LANDS, roll, lands))]);
   // A lord of the nights, of natures that a rock in the sky has room for, and none of the ones that led the day before or the road before.
-  const led = (n: number) => ALOFT[(dayOf(n) + 2 * legsOf(n)) % ALOFT.length]!, mine = led(day), not = [led(day + 1), led(day + ALOFT.length - 1)];
+  const led = (n: number) => ALOFT[(dayOf(n) + 2 * legsOf(n) + 3 * flightOf(n)) % ALOFT.length]!, mine = led(day), not = [led(day + 1), led(day + ALOFT.length - 1)];
   let lord = lordOf({ seed: day, night: 5 });
   for (let k = 1; k < 600 && !(lord.natures.every((n) => ALOFT.includes(n) && !not.includes(n)) && lord.natures.includes(mine)); k++) lord = lordOf({ seed: day + k * 997, night: 5 });
   const road = Object.freeze({ day, steps, lord });
@@ -63,7 +68,11 @@ export type Phase = 'trial' | 'gift' | 'ways' | 'home';
 export interface Run { readonly id: number; readonly day: number; readonly at: number; readonly side: number; readonly phase: Phase }
 export interface RoadStory { readonly heard: boolean; readonly seen: boolean; readonly best: number; readonly day: number; readonly lit: number; readonly run: Run | null }
 export const FRESH: RoadStory = Object.freeze({ heard: false, seen: false, best: 0, day: 0, lit: 0, run: null });
-const DAYS = MOST_ROADS * ROADS;
+const DAYS = MOST_FLIGHTS * FLIGHTS;
+/** The road that hangs in the sky while nobody is on it: the last of today's, or today's first. */
+export const hangs = (s: Pick<RoadStory, 'day'>, today: number) => (dayOf(s.day) === today ? s.day : today);
+/** The road that the lantern at the gate goes up to: today's until all five of it burn, and then another every time. */
+export const nextRoad = (s: Pick<RoadStory, 'day' | 'lit'>, today: number) => (dayOf(s.day) === today && (flightOf(s.day) || s.lit > LAST) ? roadNo(today, 0, 1 + (flightOf(s.day) % (MOST_FLIGHTS - 1))) : today);
 
 /** A record from a save or a friend: anything may stand in it. */
 export function sanitize(raw: { readonly [K in keyof RoadStory]?: unknown } | null | undefined): RoadStory {
@@ -100,9 +109,10 @@ export const isleOf = (run: Pick<Run, 'day' | 'at' | 'side'>): Isle => roadOf(ru
 
 /** What a lantern pays each player who stood under it; `at` counts on past the fifth (lampNo). */
 export const payOf = (at: number) => ({ coins: 6 + 4 * at, xp: 30 + 22 * at });
-/** The share of it that a lantern pays whoever has lit it that day before, and then no crate, no coins more and no relic: each comes once a day. */
+/** The share of it that a lantern of the day's own road pays whoever has lit it before, and then no crate, no coins more and no relic. A road of another flight pays in full, but no relic:
+ *  one of those a day. */
 export const AGAIN = 0.25;
-/** What an island gives that comes once a day. */
+/** What an island gives once. */
 export const ONCE = ['coins', 'crate', 'home'] as const;
 export const clockOf = (secs: number) => `${Math.floor(secs / 60)}:${String(Math.floor(secs % 60)).padStart(2, '0')}`;
 /** An island's monsters against the ones outside, by how far along it is: the powers picked on the way are what carries a player past it. */

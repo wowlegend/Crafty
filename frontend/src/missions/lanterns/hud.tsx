@@ -56,7 +56,7 @@ function pairOf(id: BoonId, boons: Boons): { with: BoonId; into: BoonId } | null
   return null;
 }
 
-/** By the lantern at the gate: what holds up there today, how deep it is, the time to beat, and when the wind brings five others. */
+/** By the lantern at the gate: what holds up there, how deep it is, the time to beat, and what it gives. */
 export function RoadGate() {
   const t = useT(), [gate, setGate] = useState(() => run()?.gate() ?? null);
   useEffect(() => {
@@ -67,12 +67,13 @@ export function RoadGate() {
   if (!gate) return null;
   return (
     <div data-testid="road-gate" className="road-wide halo mt-1 flex flex-col items-center text-center">
-      <div className="font-display text-xl leading-none text-text">{t('lanterns.gate.today')}</div>
+      <div className="font-display text-xl leading-none text-text">{t(gate.others ? 'lanterns.gate.others' : 'lanterns.gate.today')}</div>
       <LawLines laws={gate.laws} whole />
       {gate.step > 0 && <div className="mt-1 text-base leading-tight text-accent-raise">{t('lanterns.gate.deep', { n: gate.step, k: gate.more })}</div>}
       {gate.opens && <div className="mt-1 text-base leading-tight text-accent-raise">{t(`lanterns.gate.${gate.opens}`)}</div>}
-      {gate.most > 0 && <div className="mt-1 text-base leading-tight text-text">{t('lanterns.gate.far', { n: gate.lit, most: gate.most })}</div>}
-      <div className="mt-1 text-base leading-tight text-text">{gate.best ? t('lanterns.gate.best', { best: gate.best, h: gate.hours }) : t('lanterns.gate.next', { h: gate.hours })}</div>
+      {gate.most > 0 && !gate.opens && <div className="mt-1 text-base leading-tight text-text">{t('lanterns.gate.far', { most: gate.most })}</div>}
+      {gate.best && <div className="mt-1 text-base leading-tight text-text">{t('lanterns.gate.best', { best: gate.best })}</div>}
+      {(!gate.others || gate.relic) && <div className="mt-1 text-base leading-tight text-text">{t(gate.others ? 'lanterns.gate.tomorrow' : 'lanterns.gate.same', { h: gate.hours })}</div>}
     </div>
   );
 }
