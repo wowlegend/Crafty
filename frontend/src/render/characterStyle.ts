@@ -1,55 +1,19 @@
-// characterStyle.ts: how the characters are drawn, as numbers: the two bands of the toon gradient, the light along
-// the edge, the flash of a contact, the inverted hull. MobToonMaterial.tsx wears it.
+// characterStyle.ts: how the characters are lit beyond the world's light, as numbers: the light along the edge and the flash of a contact.
 import * as THREE from 'three';
 import type { IUniform } from 'three';
 
 // --- Art direction ---
-// The light ramp, sampled by three at dotNL * 0.5 + 0.5 (gradientmap_pars_fragment): a shade side, a lit side, and a
-// short painted turn between them (`from` to `to`, in dotNL) in place of a hard step, which cut sculpted faces into
-// jagged islands wherever a normal hovered at the edge.
-export const TOON = { shadow: 0.5, lit: 1.0, from: -0.08, to: 0.3 };
 export const RIM = { color: '#bfe2ff', power: 2.5, strength: 0.35 }; // every tier (render/feedbackGrammar.ts)
 /** The realistic body's edge light: barely there at rest, because the sky already lights the edge. `told` is how strongly the edge
  *  burns at the end of a windup; a blood monster's own red edge stands at `blood`. */
 export const REAL_RIM = { color: RIM.color, power: 3, strength: 0.08, told: 1.6, blood: 0.35 };
-
-/** The ink edge round a body of boxes (render/Outlines.tsx); its thickness is in pixels of the screen at any distance. */
-export const OUTLINE = {
-  color: '#0b0e14',
-  mob: { thickness: 2.8 },
-};
-
-// --- The toon gradient (memoized singleton) ---
-// Intentionally process-lifetime: never disposed, shared by every toon material by design.
-const RAMP_TEXELS = 64;
-let _gradient: THREE.DataTexture | null = null;
-/** The ramp's value at a surface facing the light by `dotNL` (-1 to 1). */
-function toonRamp(dotNL: number) {
-  const t = Math.min(1, Math.max(0, (dotNL - TOON.from) / (TOON.to - TOON.from)));
-  return TOON.shadow + (TOON.lit - TOON.shadow) * t * t * (3 - 2 * t);
-}
-export function getToonGradient() {
-  if (_gradient) return _gradient;
-  const data = new Uint8Array(RAMP_TEXELS * 4);
-  for (let i = 0; i < RAMP_TEXELS; i++) {
-    const v = Math.round(toonRamp(((i + 0.5) / RAMP_TEXELS) * 2 - 1) * 255);
-    data.set([v, v, v, 255], i * 4);
-  }
-  const tex = new THREE.DataTexture(data, RAMP_TEXELS, 1, THREE.RGBAFormat);
-  tex.magFilter = THREE.LinearFilter;
-  tex.minFilter = THREE.LinearFilter;
-  tex.generateMipmaps = false;
-  tex.needsUpdate = true;
-  _gradient = tex;
-  return tex;
-}
 
 // --- The edge light and the contact flash (render/mobNodeMaterials.ts draws them). The flash whitens the band facing the key light, the one
 // directional light (render/keyLight.ts: the sun by day, the moon by night), and leaves the shadow band, so a hit reads as contact without
 // hiding the mob's shape. Cast shadow is ignored: a mob in shade still flashes on its lit side. 0 is no flash.
 /** What the game writes on a body while it is drawn. */
 export interface RimUniforms { uRimColor: IUniform<THREE.Color>; uRimPower: IUniform<number>; uRimStrength: IUniform<number>; /** 1: the edge takes the colour of what it lies on, so dark hair stays dark and brown; 0: the same on everything, to be read. */ uRimOwn: IUniform<number>; uFlash: IUniform<number> }
-/** `told`: how strongly the edge burns at rest and at the end of a windup, for a body with no hull to say it. */
+/** `told`: how strongly the edge burns at rest and at the end of a windup. */
 export type Rimmed<M extends THREE.Material = THREE.Material> = M & { userData: { rim: RimUniforms; told?: [rest: number, told: number] } };
 interface RimLook { color?: THREE.ColorRepresentation; power?: number; strength?: number; told?: number }
 

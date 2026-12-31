@@ -58,7 +58,7 @@ export function SkyLife() {
     });
     const shut = noSky();
     bow.update(camera.position, sky, shut ? 0 : bowAt(w, sky.sunDir[1], moodRef.current - 1));
-    sea.update(camera.position, sky, shut ? 0 : mistSeaAt(liveCycle(t), day, Math.max(w.deck, w.storm, w.dust, w.snow, moodRef.current - 1, sky.blood)), delta);
+    sea.update(camera.position, sky, shut || lawHere() === 'mirror' || lawHere() === 'wind' ? 0 : mistSeaAt(liveCycle(t), day, Math.max(w.deck, w.storm, w.dust, w.snow, moodRef.current - 1, sky.blood)), delta);
     place.due -= delta;
     if (place.due <= 0) {
       place.due = 1.2;
@@ -71,6 +71,9 @@ export function SkyLife() {
         if (much > place.shed.much) place.shed = { much, colour: leaf };
       }
       if (lawLook.bloom.value) place.shed = { much: 1, colour: '#FFC2DA' };
+      if (lawHere() === 'caps') place.shed = { much: 0.6, colour: '#F0E2FF' }; // their spores
+      if (lawHere() === 'deep') place.shed = { much: 0.35, colour: '#DDFBF4' }; // what sinks through a sea
+      if (lawHere() === 'wind') place.shed = { much: 0.8, colour: '#E9C24A' };
       // And a river of flowers (world/blooms.ts) lets the wind have some of its own, a little way out from it too.
       for (const [dx, dz] of ROUND) {
         const { share, rgb } = bloomOver(climateNoise(), camera.position.x + dx, camera.position.z + dz, petals);

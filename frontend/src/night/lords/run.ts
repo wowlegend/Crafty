@@ -23,6 +23,7 @@ import { isPlayerSource } from '../../combat/damageSource.ts';
 import { playerBlow } from '../../combat/damage.js';
 import { isHostile } from '../../combat/targeting.ts';
 import { inSession, leadsWorld, net } from '../../net/role.ts';
+import { earnStep } from '../../game/looks.ts';
 import { me, players } from '../../net/players.ts';
 import { t } from '../../i18n/i18n.ts';
 import { landOf } from '../../world/worldSeed.ts';
@@ -181,6 +182,9 @@ export function installLords(): NightLord {
       useGameStore.setState((now) => ({ trophies: { ...now.trophies, [piece]: [mark.name[0], mark.name[1], mark.night] } }));
       GameMethods.spawnLootDrop?.(piece, 0, [lastAt.x, lastAt.y + 0.6, lastAt.z], 0.6 + 0.5 * i);
     }
+    // And its tread: what comes up where they set their feet, if they like.
+    const step = earnStep(moment.lord?.type ?? '');
+    if (step) setTimeout(() => get().addNotification?.('step.won', 'quest', { vars: { step: t(`step.${step}`) } }), 5200);
   };
 
   /** It is here: its name on every screen, and a look at it. */

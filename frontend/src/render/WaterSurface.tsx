@@ -196,8 +196,8 @@ export function WaterSurface() {
   const screen = useMemo(() => new THREE.PlaneGeometry(2, 2), []);
   const wakes = useMemo(() => createWakes(), []);
   // Under a winter that never ends there is no open water: what lies on it is ice (world/law.ts).
-  const frozen = useGameStore((s) => lawOf(s.worldSeed) === 'winter');
-  const top = useMemo(() => (frozen ? clearIce(null, { under: new THREE.Vector4(0, 0, 9, 0), cracks: new THREE.Vector4(), hole: 0 }, tier) : createWaterMaterial({ wakes, tier })), [wakes, tier, frozen]);
+  const law = useGameStore((s) => lawOf(s.worldSeed)), frozen = law === 'winter', mirror = law === 'mirror';
+  const top = useMemo(() => (frozen ? clearIce(null, { under: new THREE.Vector4(0, 0, 9, 0), cracks: new THREE.Vector4(), hole: 0 }, tier) : createWaterMaterial({ wakes, tier, mirror })), [wakes, tier, frozen, mirror]);
   const below = useMemo(() => createUndersideMaterial(), []);
   const depths = useMemo(() => createDepthsMaterial(), []);
   const maps = useRef<ReturnType<typeof createMaps> | null>(null);

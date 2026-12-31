@@ -33,6 +33,8 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'notice.dragonLoadGaveUp': '巨龙加载失败。请刷新页面（尤其是游戏刚刚更新的时候），或者离开巢穴再回来重试。它的生命值会保留。',
   'notice.dusk': '黄昏将至。火焰积满即可唤醒你的心{how}。',
   'notice.keyHint': '（{key}）',
+  'notice.starfall': '今夜满天流星，抬头看！',
+  'notice.eclipse': '月亮正走到太阳前面，抬头看！',
   'notice.feast.new': '新年快乐！今晚村子上空有烟花。', 'notice.feast.lunar': '新春快乐！今晚村子上空有烟花。', 'notice.feast.tenth': '又平安度过十个夜晚，村民们放起了烟花。',
   'notice.siege.first': '第 {n} 夜。坚守到黎明！',
   'notice.siege.harder': '第 {n} 夜。怪物攻势更猛了。',

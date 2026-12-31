@@ -1,4 +1,4 @@
-"""Cut the drawn sheets of hats into the menu's pictures, with nothing behind them: python3 hats.py black.png white.png [styles]"""
+"""Cut the drawn sheets of hats into the menu's pictures, with nothing behind them: python3 hats.py black.png white.png [styles|steps]"""
 import re
 import sys
 from pathlib import Path
@@ -7,11 +7,13 @@ import numpy as np
 from PIL import Image
 
 APP = Path(__file__).resolve().parents[3]
-STYLES = sys.argv[3:] == ['styles']
-OUT = APP / 'src/ui' / ('styles' if STYLES else 'hats')
+WHAT = sys.argv[3] if sys.argv[3:] else 'hats'
+OUT = APP / 'src/ui' / WHAT
 OUT.mkdir(exist_ok=True)
 IDS = re.findall(r"\{ id: '(\w+)', suit: '\w", (APP / 'src/game/armour.ts').read_text())
-if STYLES:
+if WHAT == 'steps':
+    IDS = re.findall(r"\{ id: '(\w+)'", re.search(r'STEPS = \[(.*?)\] as const', (APP / 'src/game/looks.ts').read_text(), re.S)[1])
+if WHAT == 'styles':
     IDS = ['own'] + re.findall(r"'(\w+)'", re.search(r'STYLES = \[(.*?)\]', (APP / 'src/game/looks.ts').read_text())[1])
 black, white = (np.asarray(Image.open(p).convert('RGB'), float) for p in sys.argv[1:3])
 nothing = (white[0, 0] - black[0, 0]).mean()

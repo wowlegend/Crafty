@@ -6,7 +6,6 @@ import { whenDrawn, whenLoaded } from '../../../tests/_support/whenLoaded.js';
 
 // tests/gates/_r3f.jsx says why the ESM build. drei's Outlines would bring in the other one.
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
-vi.mock('../../render/Outlines.jsx', () => ({ Outlines: () => null }));
 
 const { modelsFromDisk } = await import('../../../tests/render/_modelsFromDisk.js');
 modelsFromDisk();

@@ -161,7 +161,7 @@ export function mirrorSkyLight(
 interface Viewmodel { scene: THREE.Scene; camera: ViewmodelCamera; rig: ReturnType<typeof makeHandLightRig>; hands: THREE.Group }
 let _vm: Viewmodel | null = null;
 
-/** The one viewmodel scene, camera and light rig (process lifetime, like the toon gradient). `hands` is the group the
+/** The one viewmodel scene, camera and light rig (process lifetime). `hands` is the group the
  *  hands mount into, apart from the rig, so the lookbook can count what is mounted. */
 export function getViewmodel(): Viewmodel {
   if (_vm) return _vm;

@@ -13,6 +13,7 @@ import { landBeforeMissions } from '../world/heightAt.js';
 import { stampHomeAnchor, stampHub } from '../world/homeAnchor.js';
 import { withRingAhead } from '../world/ringSpot.ts';
 import { makeWorldNoise, vegRandom } from '../world/worldNoise.js';
+import { LAWS } from '../world/law.ts';
 import { CARVED, FIRST_WORLD_SEED } from '../world/worldSeed.ts';
 import { missionSites } from '../missions/sites.js';
 import { missionRooms, otherRooms } from '../missions/stamp.ts';
@@ -32,6 +33,7 @@ function markOf(seed: number, lists: string): string {
   const { noise2D } = makeWorldNoise(seed);
 
   add(Math.floor(seed / CARVED)); // what a seed says beside its land: a page that does not know it takes the world for another (worldSeed.ts)
+  for (const c of LAWS.join()) add(c.charCodeAt(0)); // and which laws it knows: under one it does not, it would stand on other ground
   for (const [name, id] of Object.entries(BLOCK_ID)) { for (const c of name) add(c.charCodeAt(0)); add(id); }
   for (const [far, step] of GRIDS) {
     for (let x = -far; x <= far; x += step) {
@@ -71,7 +73,7 @@ function markOf(seed: number, lists: string): string {
   const hash = (x: number, z: number, salt: number) => vegRandom(seed, x, z, salt), surfaceAt = (x: number, z: number) => { const c = columnSurface(noise2D, x, z); return { y: c.surfaceY, block: c.surfaceBlock }; };
   for (let i = 0; i < 90; i++) {
     const here = { noise2D, hash, cx: Math.round(Math.cos(i * 2.4) * (5 + i * 3)), cz: Math.round(Math.sin(i * 2.4) * (5 + i * 3)), surfaceAt, clear: () => false };
-    for (const t of plantChunk(here)) { add(t.x); add(t.z); add(TREE_KIND[t.kind]); for (const [dx, dy, dz] of treeCells(t.kind, hash(t.x, t.z, 2)).trunk) { add(dx); add(dy); add(dz); } }
+    for (const t of plantChunk(here)) { add(t.x); add(t.z); add(TREE_KIND[t.kind]); for (const [dx, dy, dz] of treeCells(t.kind, hash(t.x, t.z, 2), t.seed).trunk) { add(dx); add(dy); add(dz); } }
     for (const c of plantCacti(here)) { add(c.x); add(c.z); add(c.cells); }
   }
   for (const t of greatTreesNear(noise2D, hash, 0, 0, 900)) { add(t.x); add(t.z); }

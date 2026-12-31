@@ -3,7 +3,7 @@ import { Color } from 'three';
 import { bossCombat } from '../game/bossCombat.ts';
 import { windupRamp } from '../game/attackTelegraph.ts';
 import { BOSS_CONFIG } from '../game/bossConfig.ts';
-import { DRAGON_MOVES, tellMs } from '../game/dragonMoves.ts';
+import { DRAGON_GROWN, DRAGON_MOVES, tellMs } from '../game/dragonMoves.ts';
 import { UI } from '../theme/tokens.ts';
 import type { Frame, Self } from './self.ts';
 
@@ -29,17 +29,17 @@ export const spread = (v: number) => (Math.random() - 0.5) * 2 * v;
 export function stepBreath(d: Self, { delta }: Frame) {
   if (!(delta > 0)) return;
   const rec = bossCombat, { fire, place: { x, y, z } } = d;
-  const hx = Math.sin(rec.yaw), hz = Math.cos(rec.yaw), mx = x + hx * 3, my = y + 1.3, mz = z + hz * 3;
+  const hx = Math.sin(rec.yaw), hz = Math.cos(rec.yaw), mx = x + hx * 3 * DRAGON_GROWN, my = y + 1.3 * DRAGON_GROWN, mz = z + hz * 3 * DRAGON_GROWN;
   if (rec.strike === 'breath') {
     const m = DRAGON_MOVES.breath;
-    for (let n = Math.random() + delta * 190; n >= 1; n--) {
+    for (let n = Math.random() + delta * 230; n >= 1; n--) {
       const a = rec.yaw + (Math.random() - 0.5) * m.arc * 0.9, v = (m.reach / 0.48) * (0.75 + Math.random() * 0.35);
-      fire.spark(mx, my, mz, Math.sin(a) * v, -0.5 + spread(1.2), Math.cos(a) * v, 0.9 + Math.random() * 1.1, 0.62, 'breath', 3);
+      fire.spark(mx, my, mz, Math.sin(a) * v, -0.5 + spread(1.2), Math.cos(a) * v, 1.2 + Math.random() * 1.4, 0.62, 'breath', 3);
     }
   } else if ((rec.move === 'breath' || rec.move === 'fireball' || rec.move === 'barrage') && Math.random() < delta * 40) {
-    fire.spark(mx + spread(0.9), my + spread(0.7), mz + spread(0.9), -hx, 0.5, -hz, 1.1, 0.35, 'flame', 0);
+    fire.spark(mx + spread(0.9), my + spread(0.7), mz + spread(0.9), -hx, 0.5, -hz, 1.5, 0.35, 'flame', 0);
   } else if (rec.move === 'rage' && Math.random() < delta * 90) {
     const a = Math.random() * Math.PI * 2;
-    fire.spark(x + Math.cos(a) * 2.5, y + Math.random() * 2, z + Math.sin(a) * 2.5, Math.cos(a) * 2, 3, Math.sin(a) * 2, 1.8, 0.7, 'violet', 3);
+    fire.spark(x + Math.cos(a) * 3.7, y + Math.random() * 3, z + Math.sin(a) * 3.7, Math.cos(a) * 2, 3, Math.sin(a) * 2, 2.5, 0.7, 'violet', 3);
   }
 }

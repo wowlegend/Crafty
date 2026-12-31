@@ -6,8 +6,7 @@ import * as THREE from 'three';
 import { GameMethods } from '../GameMethods.ts';
 import { worldDelta, worldNow } from '../game/worldClock.ts';
 import { WATCHTOWER } from '../world/hubLayout.ts';
-import { getToonGradient } from '../render/characterStyle.js';
-import { wingGeometry, rippleWing } from './wingGeometry.js';
+import { kiteGeometry, makeKiteLook } from './kite.ts';
 
 const WARM = new THREE.Color('#FFB04A');
 const SEEN_M = 70; // past this only the glow is worth drawing
@@ -30,16 +29,15 @@ function halo() {
 export default function Lookout({ taken }: { taken: boolean }) {
   const kite = useRef<THREE.Group>(null), beam = useRef<THREE.Mesh>(null);
   const left = useRef(1), due = useRef(0);
-  const wing = useMemo(wingGeometry, []);
+  const wing = useMemo(() => kiteGeometry(-0.45), []), look = useMemo(() => makeKiteLook(), []);
   const light = useMemo(halo, []);
   const mats = useMemo(() => {
     const glow = (o: THREE.MeshBasicMaterialParameters) => new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, fog: false, blending: THREE.AdditiveBlending, ...o });
     return {
-      cloth: new THREE.MeshToonMaterial({ vertexColors: true, side: THREE.DoubleSide, gradientMap: getToonGradient(), emissive: '#3A1E08' }),
       beam: glow({ vertexColors: true, side: THREE.DoubleSide, }),
     };
   }, []);
-  useEffect(() => () => { wing.dispose(); light.dispose(); for (const m of Object.values(mats)) m.dispose(); }, [wing, light, mats]);
+  useEffect(() => () => { wing.dispose(); look.dispose(); light.dispose(); for (const m of Object.values(mats)) m.dispose(); }, [wing, look, light, mats]);
 
   useFrame((state, delta) => {
     const g = kite.current;
@@ -63,7 +61,7 @@ export default function Lookout({ taken }: { taken: boolean }) {
     const near = k > 0 && Math.hypot(state.camera.position.x - WATCHTOWER.x, state.camera.position.z - WATCHTOWER.z) < SEEN_M;
     g.visible = near;
     if (!near) return;
-    rippleWing(wing, time, 0.8);
+    look.step(time, 0.6);
     // Sparks climb from the ladder's foot.
     if ((due.current += worldDelta(delta) * 5) < 1) return;
     due.current %= 1;
@@ -73,7 +71,7 @@ export default function Lookout({ taken }: { taken: boolean }) {
 
   return (
     <group name="lookout-kite" position={[WATCHTOWER.x, WATCHTOWER.y, WATCHTOWER.z]}>
-      <group ref={kite}><mesh geometry={wing} material={mats.cloth} position={MID} castShadow /></group>
+      <group ref={kite}><mesh geometry={wing} material={look.material} position={MID} castShadow receiveShadow /></group>
       <mesh ref={beam} geometry={light} material={mats.beam} position={[0, WATCHTOWER.floor + 1.9, 0]} />
     </group>
   );

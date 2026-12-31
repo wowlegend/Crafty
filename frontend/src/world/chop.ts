@@ -8,7 +8,7 @@ import { BLOCK_ID } from './blockIds.ts';
 import { isDown, showsBlow, strikes } from './blows.ts';
 import { chunkOf, CHUNK_SIZE } from './chunkLayout.ts';
 import { loadedTrees } from './loadedTrees.ts';
-import { BLOWS, STUMP, drawOf, isSolid, treeScale } from './treeCut.ts';
+import { BLOWS, STUMP, drawOf, isSolid, isTitan, treeScale } from './treeCut.ts';
 import { TREE_KINDS, TREE_STRIDE, type TreeKind } from './treeKinds.ts';
 import { newTake, pay, recordTaken } from './handPay.ts';
 import type { FelledTree, ToLand } from './landMessages.ts';
@@ -28,7 +28,7 @@ export function treeAtCell(x: number, y: number, z: number, trees = loadedTrees.
   let best = Infinity, found: Standing | null = null;
   for (let i = 0; trees && i < trees.length; i += TREE_STRIDE) {
     const stump = trees[i + 3] >= STUMP, kind = TREE_KINDS[stump ? trees[i + 3] - STUMP : trees[i + 3]], up = y - trees[i + 1];
-    const away = Math.max(Math.abs(x + 0.5 - trees[i]), Math.abs(z + 0.5 - trees[i + 2])), girth = (kind === 'great' ? 2 : 0) + (stump ? 1 : 0);
+    const away = Math.max(Math.abs(x + 0.5 - trees[i]), Math.abs(z + 0.5 - trees[i + 2])), girth = (kind === 'great' || isTitan(trees[i + 4]) ? 2 : 0) + (stump ? 1 : 0);
     if (up < -1.6 || (stump ? up > 2.2 || away > girth : away > girth && (up < 1.4 || away > CROWN))) continue;
     if (away < best) { best = away; found = { x: trees[i], y: trees[i + 1], z: trees[i + 2], kind, seed: trees[i + 4], stump }; }
   }
@@ -83,7 +83,7 @@ export function chop(tree: Standing, at: Point, { post, play }: { post: Post; pl
   const store = useGameStore.getState(), me = store.playerRigidBodyRef?.current?.translation() ?? at;
   const dx = tree.x - me.x, dz = tree.z - me.z, far = Math.hypot(dx, dz) || 1;
   driven = { x: dx / far, z: dz / far };
-  const what = tree.stump ? 'stump' : 'tree', cell = cellOf(tree), n = strikes(what, cell), need = BLOWS[tree.kind][tree.stump ? 1 : 0];
+  const what = tree.stump ? 'stump' : 'tree', cell = cellOf(tree), n = strikes(what, cell), need = BLOWS[isTitan(tree.seed) ? 'great' : tree.kind][tree.stump ? 1 : 0];
   play?.(at, BLOCK_ID.wood);
   store.triggerCameraShake?.(0.22, driven.x, driven.z);
   GameMethods.scatter?.breakUp(BLOCK_ID.wood, n % 2 ? PALE : barkOf(tree.kind), at.x - driven.x * 0.2 - 0.5, at.y - 0.5, at.z - driven.z * 0.2 - 0.5, 0.5);

@@ -112,6 +112,8 @@ export interface TravelFrame extends GlideKeys {
   allowed: boolean;
   hookAllowed: boolean;
   hookDown: boolean;
+  /** The air rises everywhere here: the kite waits for a press in the air, or nobody could jump. */
+  widely?: boolean;
   /** Metres of air under the feet, Infinity for none found. */
   clearance(): number;
   /** The body's place, and the velocity it carries in. */
@@ -325,7 +327,7 @@ export function stepTravel(tr: Travel, f: TravelFrame): Trip {
     else if (tr.blocked > STALL_S) closed = 'wall';
     else if (press && f.live && tr.glide.t > FOLD_AFTER_S) closed = 'folded';
     if (closed) close(tr);
-  } else if (press && !spent && (tr.mode === null || tr.mode === 'fling') && f.live && f.allowed && !f.water && (f.updraft > 1 || (!f.grounded && !f.jumped && f.clearance() > OPEN_CLEARANCE_M))) {
+  } else if (press && !spent && (tr.mode === null || tr.mode === 'fling') && f.live && f.allowed && !f.water && (f.updraft > 1 && !(f.widely && (f.grounded || f.jumped)) || (!f.grounded && !f.jumped && f.clearance() > OPEN_CLEARANCE_M))) {
     open(tr, f);
     opened = true;
   }

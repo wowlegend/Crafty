@@ -1,4 +1,4 @@
-// feedbackGrammar.ts: what a mob's edge says this frame. A windup heats the outline and the rim toward DANGER over the ramp
+// feedbackGrammar.ts: what a mob's edge says this frame. A windup heats the rim toward DANGER over the ramp
 // squared, and the body keeps its own shading, so the threat reads from the edge at any distance, hour and tier. MobModel
 // writes what mobLook returns into its materials.
 import * as THREE from 'three';
@@ -6,7 +6,7 @@ import { windupRamp, WINDUP_MS } from '../game/attackTelegraph.ts';
 import { isStaggered } from '../game/perfectDodge.ts';
 import { spellSlowFactor } from '../game/freeze.ts';
 import { mayLightHere } from '../net/gentle.ts';
-import { OUTLINE, REAL_RIM, RIM } from './characterStyle.ts';
+import { REAL_RIM, RIM } from './characterStyle.ts';
 import { skyFrameRef } from './mood.ts';
 import { isBloodRank } from '../game/eliteRank.ts';
 import { me } from '../net/players.ts';
@@ -19,8 +19,6 @@ import type { RimUniforms } from './characterStyle.ts';
 export const DANGER = '#ff3a00';
 /** The danger colour under a red moon, where every edge is already red: past red, toward the white of a forge. */
 const DANGER_ON_RED = '#ffa23a';
-/** Contact: the outline's colour while a hit flashes. The body's lit band goes white with it (mobNodeMaterials.ts), by the feedback dial, so reduced motion keeps the white edge alone. */
-export const CONTACT = '#ffffff';
 /** The colour of cold, which an edge takes the more the slower ice has made it. */
 const CHILL = '#7fd4ff';
 // The contact sequence. FLASH holds while the stamp is younger than FLASH_MS OR fewer than MIN_FLASH_FRAMES have been
@@ -35,7 +33,6 @@ const BODY_M = 1;
 export const SQUASH_MS = 50;
 export const MIN_SQUASH_FRAMES = 2;
 const SQUASH_AMPS = [1, 0.6, 0.25] as const; // the squash curve's knots at a third and two thirds of its window, 0 at its end
-const INK = new THREE.Color(OUTLINE.color);
 const HOT = new THREE.Color(DANGER);
 const HOT_ON_RED = new THREE.Color(DANGER_ON_RED);
 // The rim is added at RIM.strength, so a colour that must out-shine a red night carries its own gain, in linear light.
@@ -45,7 +42,6 @@ const BLOOD_REST = new THREE.Color('#ff1626').multiplyScalar(2.4);
 // Held to the very edge, so the body inside it keeps its own bands; a windup under a red moon spreads inward from it.
 const BLOOD_EDGE_POWER = 4;
 const HOT_EDGE_POWER = 1.8;
-const WHITE = new THREE.Color(CONTACT);
 const COLD = new THREE.Color(CHILL), COLD_RIM = COLD.clone().multiplyScalar(2); // the rim at rest is pale blue already: cold is brighter too
 const _hot = new THREE.Color();
 
@@ -87,7 +83,7 @@ export function squashAmp(seq: Pick<Contact, 'squashStart'>, now: number) {
 /** What a mob's edge and body say this frame. */
 export interface MobLook {
   phase: Phase; telegraph: number; flash: number; squash: number; chill: number; blood: boolean; red: number;
-  outline: THREE.Color; rim: THREE.Color;
+  rim: THREE.Color;
 }
 type Seen = Partial<Pick<Mob, 'position'>> & Pick<Mob, 'lastHit' | 'heldUntil' | 'dyingUntil' | 'windupUntil' | 'windupMs' | 'elite' | 'staggerUntil' | 'spellSlowUntil' | 'spellSlowMult'>;
 
@@ -115,26 +111,16 @@ export function mobLook<L extends MobLook>(entity: Seen, now: number, wnow: numb
   const blood = out.blood = isBloodRank(entity.elite);
   const red = out.red = blood ? 1 : sky.blood;
   _hot.copy(HOT).lerp(HOT_ON_RED, red);
-  out.outline.copy(INK).lerp(COLD, out.chill * 0.6).lerp(_hot, out.telegraph);
-  if (flash) out.outline.copy(WHITE);
   _hot.multiplyScalar(hotGain(red));
   out.rim.copy(blood ? BLOOD_REST : sky.rim).lerp(COLD_RIM, out.chill).lerp(_hot, out.telegraph);
   return out;
 }
 
-/** An outline's hull, whichever renderer draws it. */
-type Hull = THREE.Material & { uniforms: { color: { value: THREE.Color } } };
-const isHull = (m: THREE.Material): m is Hull => 'uniforms' in m && !!(m.uniforms as { thickness?: unknown } | undefined)?.thickness;
-
-/** Write a look into one of a mob's materials: a drei <Outlines> hull takes the edge colour, a rim material the rim
+/** Write a look into one of a mob's materials: a rim material takes the rim's
  *  colour and the flash; anything else (the eyes, the cover aura) is left alone. Never the colour or the emissive, so
  *  every part keeps its authored tone and an authored glow. */
 export function applyMobLook(m: THREE.Material, look: MobLook) {
-  if (isHull(m)) {
-    m.uniforms.color.value.copy(look.outline);
-    m.visible = look.telegraph > 0 || look.phase === 'flash';
-  }
-  else if (m.userData?.rim) {
+  if (m.userData?.rim) {
     const { uRimColor, uRimPower, uRimStrength, uFlash } = m.userData.rim as RimUniforms;
     const told = m.userData.told as [rest: number, told: number] | undefined; // a body with no hull says a coming blow, and the cold, with its edge alone
     uRimColor.value.copy(look.rim);

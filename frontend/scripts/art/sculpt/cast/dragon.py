@@ -16,7 +16,7 @@ from sdf import Shell, V, ball, box, cone, curve, ell, noise, plane, rot, shift,
 
 # Every colour of it, here.
 SCALE, BACK, DEEP, BELLY, BELLY2 = '#4B3F78', '#2B2350', '#1D1838', '#A77C62', '#8A6150'
-PLATE, PLATE_TIP = '#5A4E92', '#A79BE0'
+PLATE, PLATE_TIP = '#382C74', '#8068DC'
 SAIL, SAIL_EDGE, SPAR = '#6E1F63', '#FF6A4A', '#3A3064'
 HORN, HORN_ROOT, HORN_TIP, CLAW, SPIKE, SPIKE_TIP = '#CBB591', '#4A3B4E', '#F3E6C8', '#1E1830', '#5A3FA0', '#D9C2FF'
 SOCKET, MAW, TONGUE, TOOTH = '#120C22', '#5E1730', '#C2415E', '#F2E6C6'
@@ -576,8 +576,8 @@ def moves(b):
         return held(-34 * k, 16 * k, 30 * k, y=10 * k, hy=-8 * k)
 
     def bite(t):
-        n = keys(t, (0, -34), (.30, 78, ease_in), (.55, 70), (1, 40))
-        h = keys(t, (0, 16), (.30, -34, ease_in), (.55, -30), (1, -20))
+        n = keys(t, (0, -34), (.30, 118, ease_in), (.55, 108), (1, 40))
+        h = keys(t, (0, 16), (.30, -62, ease_in), (.55, -54), (1, -20))
         return held(n, h, keys(t, (0, 34), (.20, 46), (.34, 0, ease_in), (1, 5)), y=keys(t, (0, 10), (.3, -4), (1, 0)), hy=keys(t, (0, -8), (.4, 10), (.6, -10), (1, 0)))
 
     def windup_breath(t):

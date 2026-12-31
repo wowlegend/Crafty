@@ -12,7 +12,7 @@ import { FAR_SEA_Y } from './farLevels.js';
 import { hexLinear, FAR_BIOME } from './farPalette.js';
 import * as THREE from 'three';
 import type { Node, UniformNode } from 'three/webgpu';
-import type { Float, Vec3 } from '../types/nodes.ts';
+import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
 import type { Rgb } from './biomeTable.ts';
 import type { TreeKind } from './treeKinds.ts';
 import { woodInBlossom } from '../render/lawLook.ts';
@@ -20,6 +20,7 @@ import { skyFrameRef } from '../render/mood.js';
 import { waterKind } from '../render/waterNodes.ts';
 import { climateNoise, lawHere } from './climate.ts';
 import { isCarved } from './worldNoise.ts';
+import { breathes, landHue, livingAt } from '../render/livingLight.ts';
 
 // The far land's paint: a point's biome colour, slope and height in, a painted surface out. Biomes lie in broad brush
 // patches; steep ground is rock, laid in ledges and combed by water; loose stone gathers under it; snow keeps to what
@@ -101,7 +102,7 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   // GRASS AND SOIL. Hue wanders between a yellower and a bluer green, and value a little, in patches.
   const warm = smoothstep(0.32, 0.68, broad.r.mul(0.6).add(mid.a.mul(0.4)));
   const red = mesaBy(arid).toVar('red') as Node<'float'>, ddx = dFdx(p).toVar('acrossX'), ddy = dFdy(p).toVar('acrossY');
-  const strata = Fn(() => { const s = vec3(0).toVar(); If(red.greaterThan(0.01), () => { s.assign(bedAt(p, ddx, ddy)); }); return s; })().toVar('strata');
+  const strata = Fn(() => { const s = vec3(0).toVar(); If(red.greaterThan(0.01), () => { s.assign(bedAt(p, n, ddx, ddy)); }); return s; })().toVar('strata');
   const turf0 = painted(g.mul(turfDrift(g, broad, mid)), strata, red, slope).mul(mix(0.88, 1.1, fine.r)) as Node<'vec3'>;
   // Worn earth shows where the turf thins on a slope.
   const soil = painted(mix(c3('#987B61'), c3('#BE8A5E'), arid), strata, red, slope) as Node<'vec3'>;
@@ -212,6 +213,7 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
     albedo, normal, white, stony, glow: sward.glow,
     roofed: {
       wood,
+      glow: livingAt(() => vec4(landHue(p.xz.mul(1.7) as unknown as Vec2).mul(breathes(p.xz as unknown as Vec2)), 0)).rgb.mul(shown).mul(smoothstep(0.2, 0.95, top)), // in the night without end the woods shine
       albedo: mix(albedo.mul(floorShade), leaves, shown),
       normal: normalize(mix(normal, normalize(n.add(vec3(crown.x, 0.25, crown.y).mul(1.25))), shown)),
     },

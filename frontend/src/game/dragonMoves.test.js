@@ -184,8 +184,8 @@ describe('what the shrines take, and what a return brings', () => {
 
 it('the marks', () => {
   expect(roarFalloff(0)).toBe(1);
-  expect(roarFalloff(9)).toBeCloseTo(0.4);
-  expect(roarFalloff(9.1)).toBe(0);
+  expect(roarFalloff(DRAGON_MOVES.roar.radius)).toBeCloseTo(0.4);
+  expect(roarFalloff(DRAGON_MOVES.roar.radius + 0.1)).toBe(0);
   const pool = { x: 0, y: 0, z: 0 };
   expect(lavaBurns(pool, { x: 1, y: 1.3, z: 1 })).toBe(true); // a jump does not clear it
   expect(lavaBurns(pool, { x: 1, y: 4, z: 1 })).toBe(false);

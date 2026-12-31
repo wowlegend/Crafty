@@ -1,5 +1,6 @@
-// villageGround.ts: the trodden ways between the village's doors (world/hubDressing.ts HUB_LANES), as ribbons of earth and
-// gravel lying on the land, and the pebbles feet have kicked to their sides. Pure but for three's math.
+// villageGround.ts: what lies on the trodden ways between the village's doors (world/hubDressing.ts HUB_LANES): the pebbles feet have kicked to their
+// sides and the stones one steps on. The ways themselves are the land's own trodden earth (world/coverTile.ts, world/groundLook.ts): a ribbon of gravel
+// laid over it had a knife's edge and a light of its own. Pure but for three's math.
 import * as THREE from 'three';
 import { HUB_LANES } from '../world/hubDressing.ts';
 import { roll } from '../utils/maths.ts';
@@ -7,10 +8,9 @@ import { roll } from '../utils/maths.ts';
 export type Ground = (x: number, z: number) => number;
 export type Part = { geometry: THREE.BufferGeometry; matrix: THREE.Matrix4 };
 
-const GRAVEL = 8, ROCK = 2; // scripts/art/placekit.py LAYER
+const ROCK = 2, FLAG = 34; // scripts/art/placekit.py LAYER, and with it how much of a stone's weather it wears
 /** A painted colour as the models carry it: the square root of its linear light. */
 const paint = (hex: string) => new THREE.Color(hex).toArray().map((c) => Math.sqrt(c) * 255);
-const EARTH = paint('#A48562'), WORN = paint('#C6AA84');
 const STONES = ['#A9A296', '#8D8A86', '#C2B59C', '#9C8C7A', '#77787C'].map(paint);
 
 function part(p: number[], n: number[] | null, c: number[], fx: number[], loc: number[], index: number[]): Part {
@@ -25,31 +25,32 @@ function part(p: number[], n: number[] | null, c: number[], fx: number[], loc: n
   return { geometry: g, matrix: new THREE.Matrix4() };
 }
 
-const ACROSS = 8, STEP = 0.4;
-
-function lane(points: readonly (readonly [x: number, z: number])[], wide: number, ground: Ground): Part {
-  const curve = new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
-  const rows = Math.max(3, Math.round(curve.getLength() / STEP));
+/** How a stepping stone stands over its middle's height at a share of its half width: worn to a dish where feet fall, rounded off at the rim, and down into the earth. */
+const STONE_RINGS = [[0, 0.03], [0.34, 0.033], [0.66, 0.043], [0.88, 0.041], [0.97, 0.024], [1.02, -0.02], [1.05, -0.24]] as const;
+const ROUND = 20;
+/** The `k`th stepping stone, about its own middle: no two have one outline, one tilt or one colour. */
+export function steppingStone(k: number): THREE.BufferGeometry {
   const p: number[] = [], c: number[] = [], fx: number[] = [], loc: number[] = [], index: number[] = [];
-  for (let i = 0; i <= rows; i++) {
-    const at = curve.getPointAt(i / rows), t = curve.getTangentAt(i / rows);
-    const end = Math.min(1, (Math.min(i, rows - i) + 0.4) * STEP / 0.9);
-    for (let j = 0; j <= ACROSS; j++) {
-      const u = (j / ACROSS) * 2 - 1;
-      const ragged = 1 + 0.2 * Math.sin(at.x * 2.1 + at.z * 1.7 + u * 3) + 0.12 * Math.sin(at.z * 5.3 + u * 9);
-      const off = u * wide * 0.5 * ragged * (0.35 + 0.65 * end);
-      const x = at.x - t.z * off, z = at.z + t.x * off;
-      // Its edge dives under the turf, so the line where it meets the grass is the land's own.
-      p.push(x, ground(x, z) + 0.045 - 0.11 * Math.abs(u) ** 5, z);
-      const w = (1 - Math.abs(u)) * 0.8 + 0.2 * roll(i, j);
-      for (let k = 0; k < 3; k++) c.push(EARTH[k] + (WORN[k] - EARTH[k]) * w);
-      c.push(255);
-      fx.push(GRAVEL, 0, 0, 0);
-      loc.push(x, z, 0);
-      if (i < rows && j < ACROSS) { const a = i * (ACROSS + 1) + j, b = a + ACROSS + 1; index.push(a, a + 1, b, b, a + 1, b + 1); }
+  const tone = STONES[Math.floor(roll(k, 21) * 4)]!, light = 0.98 + 0.16 * roll(k, 22), long = 1 + 0.28 * roll(k, 23), wide = 0.44 + 0.09 * roll(k, 24), tilt = (roll(k, 25) - 0.5) * 0.05;
+  // Broken from a bed, not turned: a few straight sides with their corners worn off.
+  const sides = 5 + Math.floor(roll(k, 26) * 3), far = Array.from({ length: sides }, (_, s) => ({ a: (s + 0.5 * roll(k, 30 + s)) / sides * Math.PI * 2, d: 0.86 + 0.2 * roll(k, 40 + s) }));
+  const out = (a: number) => -Math.log(far.reduce((sum, f) => sum + Math.exp(-9 * f.d / Math.max(0.12, Math.cos(a - f.a))), 0)) / 9 + 0.1;
+  STONE_RINGS.forEach(([r, y], ring) => {
+    for (let i = 0; i < (ring ? ROUND : 1); i++) {
+      const a = (i / ROUND) * Math.PI * 2, off = r * wide * out(a), x = Math.cos(a) * off * long, z = Math.sin(a) * off;
+      const lump = ring > 4 ? 0 : 0.009 * Math.sin(x * 9 + k) * Math.cos(z * 11 - k) + 0.005 * Math.sin(x * 23 - z * 19 + k);
+      p.push(x, y + lump + x * tilt, z);
+      c.push(...tone.map((q) => Math.min(255, q * light * (1 + 0.09 * Math.sin(x * 7 + z * 5 + k * 2)))), ring > 5 ? 90 : ring > 4 ? 170 : 255);
+      fx.push(FLAG, 0, 0, 0);
+      loc.push(x + k * 1.7, y, z + k * 0.9);
     }
+  });
+  const at = (ring: number, i: number) => ring ? 1 + (ring - 1) * ROUND + (i % ROUND) : 0;
+  for (let ring = 0; ring + 1 < STONE_RINGS.length; ring++) for (let i = 0; i < ROUND; i++) {
+    if (ring) index.push(at(ring, i), at(ring, i + 1), at(ring + 1, i));
+    index.push(at(ring, i + 1), at(ring + 1, i + 1), at(ring + 1, i));
   }
-  return part(p, null, c, fx, loc, index);
+  return part(p, null, c, fx, loc, index).geometry;
 }
 
 /** A ball's corners, each once, and its faces but for those that lie in the ground. */
@@ -92,7 +93,7 @@ function pebbles(spots: { x: number; z: number; r: number }[], ground: Ground): 
   return part(p, n, c, fx, loc, index);
 }
 
-/** Everything that lies on the village's ground, ready to be merged with its paving. */
+/** Everything loose that lies on the village's ways. */
 export function villageGround(ground: Ground): Part[] {
   const spots: { x: number; z: number; r: number }[] = [];
   HUB_LANES.forEach(({ way, wide }, l) => {
@@ -106,5 +107,5 @@ export function villageGround(ground: Ground): Part[] {
       }
     }
   });
-  return [...HUB_LANES.map(({ way, wide }) => lane(way, wide, ground)), pebbles(spots, ground)];
+  return [pebbles(spots, ground)];
 }

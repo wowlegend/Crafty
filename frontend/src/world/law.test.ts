@@ -1,9 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { bend, lawOf, underLaw, WADES_M } from './law.ts';
-import { lawHere, seedClimate, surfaceBlockUnderfoot } from './climate.ts';
+import { bend, lawOf, strokeAt, underLaw, WADES_M } from './law.ts';
+import { shoalIn } from './shoals.ts';
+import { climateNoise, lawHere, seedClimate, surfaceBlockAt, surfaceBlockUnderfoot } from './climate.ts';
 import { columnSurface } from './columnSurface.ts';
 import { SEA_LEVEL } from './oceanProfile.ts';
-import { plantChunk } from './treePlanting.ts';
+import { plantChunk, treeCells } from './treePlanting.ts';
+import { capOf } from './caps.ts';
+import { greatTreesAround } from '../render/trees/greatTrees.ts';
+import { pupSite } from '../missions/pup/where.ts';
 import { makeWorldNoise, vegRandom } from './worldNoise.ts';
 import { BIOMES } from './biomeTable.ts';
 import type { Mob } from '../ecs/entity.ts';
@@ -13,6 +17,10 @@ import { openWaterHere } from './openWater.ts';
 import { overIce } from './winterIce.ts';
 import { LAIR_SITE } from './wilds.ts';
 import { FIRST_WORLD_SEED, LAW_STEP, resolveWorldSeed } from './worldSeed.ts';
+import { solarPhase } from '../render/colourScript.ts';
+import { neverDay } from '../render/mood.ts';
+import { swellShare } from './waterSwell.ts';
+import { updraftAt } from '../travel/updrafts.ts';
 
 afterEach(() => seedClimate(FIRST_WORLD_SEED));
 
@@ -68,6 +76,69 @@ describe('a land under a law', () => {
     for (let cx = -12; cx < 12; cx++) for (let cz = 8; cz < 16; cz++) for (const t of plantChunk({ noise2D, hash, cx, cz, surfaceAt: (x, z) => { const c = columnSurface(noise2D, x, z); return { y: c.surfaceY, block: c.surfaceBlock }; } })) depths.push(SEA_LEVEL - columnSurface(noise2D, t.x, t.z).surfaceY);
     expect(depths.filter((d) => d >= 0).length).toBeGreaterThan(40);
     expect(Math.max(...depths)).toBeLessThan(WADES_M);
+  });
+
+  it('is one floor of salt a hand under still water in the mirror land, round the village and the peaks', () => {
+    seedClimate(underLaw(FIRST_WORLD_SEED, 'mirror'));
+    const all = []; for (let x = -900; x <= 900; x += 45) for (let z = -900; z <= 900; z += 45) if (Math.hypot(x, z) > 200) all.push(surfaceBlockUnderfoot(x, z));
+    const pan = all.filter((s) => s.isWater && SEA_LEVEL - s.groundY < 1), peaks = all.filter((s) => s.groundY > SEA_LEVEL + 3);
+    expect(pan.length / all.length).toBeGreaterThan(0.5);
+    expect(peaks.length).toBeGreaterThan(5);
+    expect(surfaceBlockUnderfoot(0, 12).isWater).toBe(false);
+    expect(swellShare(climateNoise(), 300, 300, 12, 1), 'and nothing stirs it').toBe(0);
+  });
+
+  it('never lets the sun up in the night without end, and comes near it at noon', () => {
+    const highest = Array.from({ length: 200 }, (_, i) => solarPhase(neverDay(i / 200)).s);
+    expect(Math.max(...highest)).toBeLessThan(-0.1);
+    expect(highest.indexOf(Math.max(...highest))).toBe(50);
+  });
+
+  it('bears a kite from anywhere up over the land in the great wind, and no higher', () => {
+    const sinks = 2.2, at = (y: number) => updraftAt(321, y, -654);
+    seedClimate(underLaw(FIRST_WORLD_SEED, 'wind'));
+    expect(at(70)).toBeGreaterThan(sinks + 3);
+    expect(at(surfaceBlockAt(321, -654).groundY - 6), 'in a cave the air stands still').toBe(0);
+    expect(at(162)).toBeCloseTo(sinks, 0);
+    expect(at(215)).toBeLessThan(sinks - 1);
+    seedClimate(FIRST_WORLD_SEED);
+    expect(at(70)).toBe(0);
+  });
+
+  it('has a trail to the lost pup on the mirror as on any land', () => {
+    for (const land of [777, 4242, 90210]) {
+      const has = (law: 'none' | 'mirror') => pupSite(makeWorldNoise(underLaw(land, law)).noise2D) !== null;
+      expect(has('mirror'), String(land)).toBe(has('none'));
+    }
+  }, 30000);
+
+  it('has mushrooms for trees under the great caps, some as tall as towers, and as far off as near', () => {
+    const seed = underLaw(FIRST_WORLD_SEED, 'caps'), { noise2D } = makeWorldNoise(seed), hash = (x: number, z: number, salt: number) => vegRandom(seed, x, z, salt), tops: number[] = [], towers: string[] = [];
+    for (let cx = -12; cx < 12; cx++) for (let cz = -12; cz < 12; cz++) for (const t of plantChunk({ noise2D, hash, cx, cz, surfaceAt: (x, z) => { const c = columnSurface(noise2D, x, z); return { y: c.surfaceY, block: c.surfaceBlock }; } })) {
+      expect(['bigcap', 'stool']).toContain(t.kind);
+      const { top } = capOf(t.kind as 'bigcap', t.seed);
+      tops.push(top); if (t.seed >= 1) { expect(t.seed, 'near by its seed comes in 32 bits').toBe(Math.fround(t.seed)); expect(treeCells(t.kind, 0.5, t.seed).trunk.length, 'a stem as thick as it looks').toBeGreaterThan(180); }
+      if (t.seed >= 1) towers.push(`${t.x + 0.5}_${t.z + 0.5}`);
+    }
+    expect(tops.length).toBeGreaterThan(300);
+    expect(towers.length).toBeGreaterThan(5);
+    expect(Math.max(...tops)).toBeGreaterThan(30);
+    seedClimate(seed);
+    const seen = new Set(greatTreesAround(seed, 0, 0, 290).map((g) => `${g.x}_${g.z}`));
+    expect(towers.filter((k) => !seen.has(k))).toEqual([]);
+  });
+
+  it('lets one swim up over the land where the sea stands over it, not out of it, and sink again', () => {
+    expect(strokeAt(0, 0)).toBeGreaterThan(5);
+    expect(strokeAt(10, 5)).toBe(0);
+    expect(strokeAt(46, 0)).toBe(0);
+  });
+  it('has fish over the hills there, each clear of the ground', () => {
+    const land = (x: number, z: number) => ({ groundY: 30 + 8 * Math.sin(x / 30) + 6 * Math.cos(z / 40), isWater: true, biome: 'jungle' as const, top: 60 }), fish = [];
+    for (let i = -8; i < 8; i++) for (let j = -8; j < 8; j++) { const s = shoalIn(i, j, land, () => null); if (s) fish.push(s.y - s.rise - land(s.x, s.z).groundY); }
+    expect(fish.length).toBeGreaterThan(80);
+    expect(Math.min(...fish)).toBeGreaterThan(0);
+    expect(Math.max(...fish)).toBeGreaterThan(6);
   });
 
   it('leaves the weather of every other land alone', () => {

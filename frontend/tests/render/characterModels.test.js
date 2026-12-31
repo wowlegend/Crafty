@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import {
-  HUB_NPC_MODEL_URLS, MOB_MODEL_URLS, SETTLER_MODEL_URLS, characterModelUrl, characterModel, loadCharacterModel, _resetCharacterModels,
+  HUB_NPC_MODEL_URLS, MOB_MODEL_URLS, SETTLER_MODEL_URLS, anyCharacterModel, characterModelUrl, characterModel, loadCharacterModel, _resetCharacterModels,
 } from '../../src/render/characterModels.js';
 import { withoutPictures } from './_modelsFromDisk.js';
 import { combatPose, drawAs, foldFar, lookAt, makeCharacterInstance, stepCharacter } from '../../src/render/characterInstance.js';
@@ -16,7 +16,7 @@ import { HYBRIDS, hybridAlly } from '../../src/game/hybrids.js';
 import { MOVES_AS } from '../../src/motion/recordings.ts';
 import { movesOf } from './_bodies.js';
 import { canCrawl } from '../../src/render/crawling.ts';
-import { mobEntity } from '../../src/game/mobTypes.js';
+import { mobEntity, MOB_TYPES } from '../../src/game/mobTypes.js';
 
 // Each sculpted monster and animal (folk.test.js has the people): where its kind stands (0.6 under its middle), how tall it is and whether it runs. They move by recordings
 // (motion/recordings.ts), or on their own legs (render/crawling.ts), so none brings clips.
@@ -114,13 +114,13 @@ describe.each(CAST)('$name', ({ name, foot, tall, runs, glow, guardian, coat }) 
 });
 
 describe('which characters draw a model', () => {
-  it('every hub neighbour does, each their own; a role with no model keeps the box', () => {
+  it('every hub neighbour does, each their own; nobody is ever without a body', () => {
     const at = (npc) => makeNpcEntity(npc, 1, 0);
     const urls = HUB_NPCS.map((n) => characterModelUrl(at(n)));
     for (const url of urls) expect(url).toBeTruthy();
     expect(new Set(urls).size).toBe(Object.keys(HUB_NPC_MODEL_URLS).length);
-    expect(characterModelUrl(at({ role: 'bard', name: 'Nobody', color: '#888888', glyph: '?' }))).toBeNull();
-    expect(characterModelUrl(null)).toBeNull();
+    expect(characterModelUrl(at({ role: 'bard', name: 'Nobody', color: '#888888', glyph: '?' }))).toBeTruthy();
+    for (const type of [...Object.keys(MOB_TYPES), 'nothing-known']) expect(characterModelUrl({ ...mobEntity('zombie', 1, new THREE.Vector3()), type }), type).toBeTruthy();
   });
 
   it('a wild mob draws its type\'s, and still does once it is bound; a settler is one of two for life; two braided are what they became', () => {
@@ -128,7 +128,6 @@ describe('which characters draw a model', () => {
     for (const [type, url] of Object.entries(MOB_MODEL_URLS)) {
       expect(characterModelUrl(at(type))).toBe(url);
       expect(characterModelUrl(at(type, { isAlly: true }))).toBe(url);
-      expect(characterModelUrl(at(type, { bodySize: [1, 1, 1] }))).toBeNull();
     }
     const braids = Object.values(HYBRIDS).map((def) => characterModelUrl(hybridAlly(def, 1, new THREE.Vector3())));
     expect(braids.every(Boolean)).toBe(true);
@@ -146,6 +145,14 @@ it.each(Object.entries(MOVES_AS))('%s stands on the bones of the %s whose moves 
 
 describe('loading', () => {
   beforeEach(() => _resetCharacterModels());
+
+  it('one whose body did not come can wear any that did', async () => {
+    expect(anyCharacterModel()).toBeNull();
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const came = { gltf: {}, motion: {}, Body: () => null };
+    await Promise.all([loadCharacterModel('gone', () => Promise.reject(new Error('no'))), loadCharacterModel('crawls', async () => ({ ...came, crawls: true })), loadCharacterModel('here', async () => came)]);
+    expect(anyCharacterModel()).toBe(came);
+  });
 
   it('loads a model once for every body that draws it', async () => {
     const load = vi.fn(async () => ({ scene: new THREE.Group(), animations: [] }));
