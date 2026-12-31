@@ -149,8 +149,9 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
     await expect.poll(async () => Math.abs(await store(host, (s) => s.getState().gameTime) - await store(guest, (s) => s.getState().gameTime)), { timeout: 15000 }).toBeLessThan(3);
 
     // A monster by the two of them is one monster: the friend sees the host's where it is, and what they do to it counts.
-    await expect.poll(async () => (await hook(guest, 'readMobs')).filter((m) => m.remote).length, { timeout: 60000 }).toBeGreaterThan(0);
-    const shared = (await hook(guest, 'readMobs')).find((m) => m.remote);
+    const canBeHurt = async () => (await hook(guest, 'readMobs')).find((m) => m.remote && m.type !== 'villager'); // nobody can hurt a settler
+    await expect.poll(async () => !!await canBeHurt(), { timeout: 60000 }).toBe(true);
+    const shared = await canBeHurt();
     const before = (await hook(host, 'readMobs')).find((m) => m.id === shared.id);
     expect(before, 'the mob the friend sees is one the host runs').toBeTruthy();
     expect(before.remote).toBe(false);
