@@ -178,7 +178,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, entity = null, l
     inst.far = far > DETAIL_M;
     if (follows) {
       const { min, max } = inst.box, { elements: m } = root.matrixWorld, k = Math.hypot(m[4], m[5], m[6]), r = Math.max(max.x - min.x, max.z - min.z) * k / 2;
-      const thin = far > r + 8 && !me.thin ? 0 : thins(me.thin, !(entity as { carries?: unknown } | null)?.carries && inTheWay(state.camera as THREE.PerspectiveCamera, _to.set(_at.x, _at.y + (min.y + max.y) * k / 2, _at.z), r), realDelta(frameDelta));
+      const thin = far > r + 8 && !me.thin ? 0 : thins(me.thin, !(entity as { carries?: unknown } | null)?.carries && inTheWay(state.camera as THREE.PerspectiveCamera, _to.set(_at.x, _at.y + (min.y + max.y) * k / 2, _at.z), r, useGameStore.getState().riftChoosing), realDelta(frameDelta));
       if (thin !== me.thin) { me.thin = thin; root.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.userData.thin = thin; }); }
     }
     if (far < WHOLE_M) wantPictures(gltf);

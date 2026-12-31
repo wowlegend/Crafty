@@ -14,7 +14,7 @@ import { t } from '../../i18n/i18n.js';
 import { siteYaw } from '../sites.ts';
 import { BEAM } from './site.ts';
 import { column, pillar } from '../pillar.ts';
-import { BOONS, boonWords, held, isGold, type Boons } from './boons.ts';
+import { BOONS, boonWords, held, isGold, pairOf, type Boons } from './boons.ts';
 import { tiersOf } from './forGood.ts';
 import { shapesOf } from './icons.ts';
 import { relicSays } from '../../arms/relicPowers.ts';
@@ -344,7 +344,7 @@ function Embers({ run }: RunProps) {
 
 const STONE_W = 1.9, STONE_H = 2.85;
 /** A power's stone as it is written: its picture, its name, and what it would do to whoever takes it now. */
-function writing(o: Offer, have: number) {
+function writing(o: Offer, have: number, half: ReturnType<typeof pairOf>) {
   const { color } = BOONS[o.id], gold = isGold(o.id);
   return drawn(512, 768, (c) => {
     const back = c.createLinearGradient(0, 0, 0, 768);
@@ -374,6 +374,14 @@ function writing(o: Offer, have: number) {
     c.font = `600 ${FACE.px}px "Alegreya Sans", "PuHuiTi Core", "PuHuiTi Rest", "PingFang SC", "Microsoft YaHei", sans-serif`;
     c.fillStyle = '#FBEFDD';
     lines((w) => c.measureText(w).width, does, FACE.wide).slice(0, FACE.lines).forEach((line, i) => c.fillText(line, 256, 532 + i * 52));
+    // Two that make a golden one say so on the stone itself: in small letters over the fight, a player of nine hundred hours of such games found it on her second day.
+    if (half) {
+      const words = t(half.near ? 'rift.whole' : 'rift.half', { a: t(`rift.boon.${half.with}`), b: t(`rift.boon.${half.into}`) }), tint = BOONS[half.into].color;
+      if (half.near) { c.fillStyle = tint; c.fillRect(19, 672, 474, 77); c.lineWidth = 10; c.strokeStyle = tint; c.strokeRect(16, 16, 480, 736); }
+      let size = half.near ? 48 : 38;
+      do { c.font = `600 ${size}px Grenze, "XiaoWei Core", "XiaoWei Rest", "Songti SC", serif`; size -= 2; } while (c.measureText(words).width > 440 && size > 22);
+      c.fillStyle = half.near ? '#2A1A05' : tint; c.fillText(words, 256, 724);
+    }
     for (let i = 0; i < have; i++) { c.fillStyle = color; c.beginPath(); c.arc(256 + (i - (have - 1) / 2) * 34, 728, 9, 0, 7); c.fill(); }
   });
 }
@@ -384,13 +392,13 @@ export function Powers({ run }: { run: Offering }) { return useShaped() ? <Offer
 function Offers({ run }: { run: Offering }) {
   const [shown, setShown] = useState<readonly Offer[]>([]);
   useFrame(() => { const now = run.offers(); if (now !== shown) setShown(now); });
-  return <>{shown.map((o, i) => <Stone key={`${o.id}:${o.x}`} o={o} i={i} run={run} have={o.relic ? tiersOf(useGameStore.getState(), o.relic) : held(run.boons(), o.id)} />)}</>;
+  return <>{shown.map((o, i) => <Stone key={`${o.id}:${o.x}`} o={o} i={i} run={run} half={o.relic ? null : pairOf(o.id, run.boons())} have={o.relic ? tiersOf(useGameStore.getState(), o.relic) : held(run.boons(), o.id)} />)}</>;
 }
-function Stone({ o, i, have, run }: { o: Offer; i: number; have: number; run: Offering }) {
+function Stone({ o, i, have, half, run }: { o: Offer; i: number; have: number; half: ReturnType<typeof pairOf>; run: Offering }) {
   const { camera } = useThree();
   const root = useRef<THREE.Group>(null), ring = useRef<THREE.Mesh>(null), born = useRef(worldNow()), seen = useRef(0);
   const [face, map, edge, slab] = useMemo(() => {
-    const m = writing(o, have);
+    const m = writing(o, have, half);
     return [new THREE.MeshBasicMaterial({ map: m, toneMapped: false, fog: false }), m, light(kit().ring, { color: BOONS[o.id].color }), new THREE.BoxGeometry(STONE_W + 0.16, STONE_H + 0.16, 0.2)] as const;
   }, [o, have]);
   useEffect(() => () => { face.dispose(); map.dispose(); edge.dispose(); slab.dispose(); }, [face, map, edge, slab]);

@@ -12,6 +12,7 @@ const lens = (x: number, y: number, z: number, away: number) => {
 
 it('has a creature of one\'s own out of the way between the lens and the hero, and whole beside and before them', () => {
   const c = lens(0, 2, 5, 1), at = (x: number, z: number) => inTheWay(c, new Vector3(x, 0.7, z), 0.9);
+  expect(inTheWay(c, new Vector3(1.5, 0.7, -2), 0.9, true)).toBe(true); // before the stones they read
   expect([at(0.3, 2.5), at(-0.6, 1.4), at(1.7, 0), at(0, -2), at(0, 0), at(3, 3)]).toEqual([true, true, false, false, false, false]);
 });
 
