@@ -89,8 +89,8 @@ export async function loadIsleback(): Promise<Isleback> {
   m.positionNode = vec3(at.x.add(sin(stir).mul(along).mul(weed).mul(1.7)), at.y.add(up).sub(breath).add(sin(stir.mul(0.83).add(2)).mul(along).mul(weed).mul(1.5)), at.z);
   m.colorNode = Fn(() => {
     const x = own.x, z = own.z, n = normalize(stood).toVar(), built = kind.greaterThan(0.5), side = sign(x);
-    // Its picture is taken from over it, from under it and from the side. From under it there is half of it: right at its middle the picture beside would be read too, a dark hair down its belly.
-    const row = z.add(80).div(160), over = vec2(x.add(80).div(320), row), under = vec2(max(abs(x), 0.7).div(320).add(0.5), row), beside = vec2(own.y.add(16).div(320).add(0.75), row);
+    // Its picture is taken from over it, from under it and from the side.
+    const row = z.add(80).div(160), over = vec2(x.add(80).div(320), row), under = vec2(abs(x).div(320).add(0.5), row), beside = vec2(own.y.add(16).div(320).add(0.75), row);
     const dx = vec2(dFdx(x).div(320), dFdx(row)), dy = vec2(dFdy(x).div(320), dFdy(row)), dug = vec2(x.sub(POND.x).div(POND.wide), z.sub(POND.z).div(POND.long)), flat = max(smoothstep(0.86, 0.66, abs(n.x)), select(dot(dug, dug).lessThan(2.4).and(own.y.greaterThan(4)), float(1), float(0))).toVar(), at1 = select(n.y.greaterThan(-0.05), over, under);
     const look = (t: THREE.Texture) => mix(texture(t, beside).grad(vec2(dFdx(own.y).div(320), dFdx(row)), vec2(dFdy(own.y).div(320), dFdy(row))), texture(t, at1).grad(dx, dy), flat);
     const paint = look(skin).toVar(), told = look(lie).xyz.mul(2).sub(1).toVar();

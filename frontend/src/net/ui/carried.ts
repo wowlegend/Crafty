@@ -2,6 +2,7 @@
 // page tells of it (net/ways.ts), and followed between one word of it and the next.
 import { MOUNTS, RIDDEN, type MountKind } from '../../pets/ride.ts';
 import { HOLDS } from '../../travel/travel.ts';
+import { bearerOf } from '../carry.ts';
 import { soon, turned, type Ways } from '../ways.ts';
 
 export interface Carried {
@@ -36,7 +37,7 @@ export function wyrmOf(f: { x: number; z: number; ways?: Ways }): { x: number; z
 }
 
 /** One frame on, `dt` seconds. */
-export function stepCarried(c: Carried, f: { x: number; y: number; z: number; yaw: number; alive?: boolean; ways?: Ways }, dt: number): Carried {
+export function stepCarried(c: Carried, f: { id?: number; x: number; y: number; z: number; yaw: number; alive?: boolean; ways?: Ways }, dt: number): Carried {
   const { ride, hold } = f.ways ?? NONE, was = c.doing, kind = f.alive !== false && ride ? RIDDEN[ride[0]] ?? null : null, k = soon(dt, 14);
   if (kind) {
     const to = (ride![2] ?? 0) / 100, lift = Math.min(MOUNTS[kind].eye, Math.max(0, (ride![1] ?? 0) / 100));
@@ -45,9 +46,9 @@ export function stepCarried(c: Carried, f: { x: number; y: number; z: number; ya
     c.lift += (lift - c.lift) * k;
   } else c.lift *= 1 - k;
   c.on = kind;
-  c.doing = f.alive === false ? '' : kind ? 'ride' : hold?.[0] === HOLDS.climb ? 'climb' : hold?.[0] === HOLDS.hang ? 'hang' : '';
+  c.doing = f.alive === false ? '' : kind || (f.id !== undefined && bearerOf(f.id) !== null) ? 'ride' : hold?.[0] === HOLDS.climb ? 'climb' : hold?.[0] === HOLDS.hang ? 'hang' : '';
   const at = c.doing === 'hang' ? hookOf(f) : null;
-  const to = c.doing === 'ride' ? c.heading : c.doing === 'climb' ? (hold![1] ?? 0) / 100 : at && Math.hypot(at.x - f.x, at.z - f.z) > 0.3 ? Math.atan2(f.x - at.x, f.z - at.z) : f.yaw;
+  const to = c.doing === 'ride' && kind ? c.heading : c.doing === 'climb' ? (hold![1] ?? 0) / 100 : at && Math.hypot(at.x - f.x, at.z - f.z) > 0.3 ? Math.atan2(f.x - at.x, f.z - at.z) : f.yaw;
   c.yaw = c.doing && was ? turned(c.yaw, to, k) : to;
   return c;
 }

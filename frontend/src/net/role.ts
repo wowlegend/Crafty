@@ -59,7 +59,7 @@ export const setLeaderAhead = (ms: number) => { ahead = ms; };
 export function setNetRole(next: Role, send: Send | null = null, hears: ReadonlySet<string> | null = null) {
   company.role = next;
   company.hears = hears;
-  story.told = worldHears('missions');
+  story.strangers = !worldHears('missions');
   ahead = 0;
   toLeader = next === 'guest' ? send : null;
 }

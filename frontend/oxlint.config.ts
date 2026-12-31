@@ -62,12 +62,6 @@ const GAME = [
     selector: "NewExpression[callee.property.name='CanvasTexture'], NewExpression[callee.name='CanvasTexture']",
     message: 'paint a PaintedTexture (src/render/paintedTexture.ts): a CanvasTexture holds the page until the graphics card is idle',
   },
-  // On the card a number below 0 is 0 to it: handed the cell of a grid, it gave all the ice, and all that shines in the water by night, of the northern half of
-  // the world one number, and the ice lay there in rows.
-  {
-    selector: "ImportDeclaration[source.value='three/tsl'] > ImportSpecifier[imported.name='hash']",
-    message: 'use cellHash() (src/render/cellHash.ts): three\'s hash takes every number below 0 for 0, and half the world lies there',
-  },
   // React.lazy keeps its failure for good: one lost request took a player's magic away until they reloaded the page.
   {
     selector: "CallExpression[callee.name='lazy'], CallExpression[callee.object.name='React'][callee.property.name='lazy']",

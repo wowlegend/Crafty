@@ -14,6 +14,7 @@ import { net } from '../net/company.ts';
 import { choicesNow, liveBook as liveRunes } from '../powers/book.ts';
 import type { Point } from '../types/place.ts';
 import { seedClimate } from '../world/climate.ts';
+import { story } from '../game/road.ts';
 import { settleLand } from '../world/settleLand.ts';
 import { mintWorldSeed, savedSeed } from '../world/worldMint.ts';
 import type { StoreApi } from 'zustand';
@@ -85,6 +86,7 @@ export const save = (set: SetState, get: GetState, store: StoreApi<GameState>) =
     set((state) => {
       const loaded = fromSave(saveData, owed, state, land);
       if (byNewerGame(saveData) && leavesOut(saveData, buildSaveData({ ...state, ...loaded }, { position: saveData.player_data?.position as Point }))) throw new NewerSave('a newer game saved this world, and this one would lose part of it');
+      story.vigil = !!loaded.vigil;
       settleLand(loaded.ringAt, loaded.cavesShut);
       if (state.terrainWorker) state.terrainWorker.postMessage(loadModificationsMessage(loaded.worldBlocks, worldSeed, loaded.ringAt, loaded.cavesShut));
       return loaded;

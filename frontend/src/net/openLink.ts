@@ -12,7 +12,8 @@ const STATES_MS = 100;
 const WORLD_KEY = 'crafty.openWorld', NAME = /^open-\d{1,4}$/;
 
 /** Whether this site has open worlds: it answers a plain question with "ask by a socket", or that they are closed for today. */
-export const openToAll = () => fetch('/api/world', { cache: 'no-store' }).then((r) => r.status === 426 || r.status === 429);
+export const openHere = () => fetch('/api/world', { cache: 'no-store' }).then((r) => ({ all: r.status === 426 || r.status === 429, villages: r.headers.get('x-villages') === 'yes' }));
+export const openToAll = () => openHere().then((has) => has.all);
 /** They are in world `name`, where `n` blocks of their house stand. Whether their house is in another, which had no room. */
 export function rememberWorld(name: string, n: number): boolean {
   if (!NAME.test(name)) return false;
@@ -23,7 +24,7 @@ export function rememberWorld(name: string, n: number): boolean {
 function lastWorld() { try { const name = openHome()?.name ?? localStorage.getItem(WORLD_KEY) ?? ''; return NAME.test(name) ? `?world=${name}` : ''; } catch { return ''; } }
 
 /** A link into the world `to`, or the one they were last in, or whichever has room; or why there is none. `not`: worlds that just would not have them. */
-export async function openLink(not: readonly string[] = [], to: string | null = null): Promise<Link | 'full' | 'spent' | 'used'> {
+export async function openLink(not: readonly string[] = [], to: string | null = null): Promise<Link | 'full' | 'spent' | 'used' | 'gone'> {
   const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/world${not.length ? `?not=${not.join()}` : to ? `?world=${to}` : lastWorld()}`);
   ws.binaryType = 'arraybuffer';
   const pipe = () => ({ readyState: 'open' as RTCDataChannelState, get bufferedAmount() { return ws.bufferedAmount; }, binaryType: 'arraybuffer' as BinaryType, onmessage: null, onclose: null, onopen: null, send: (data: string | ArrayBuffer) => ws.send(data) }) as { -readonly [K in keyof Pipe]: Pipe[K] };
@@ -36,7 +37,7 @@ export async function openLink(not: readonly string[] = [], to: string | null = 
   if (!up) {
     ws.close();
     // A socket that fails says nothing of why.
-    return await fetch('/api/world?why', { cache: 'no-store' }).then((r) => (r.status !== 429 ? 'full' : r.headers.get('x-part') ? 'used' : 'spent'), () => 'full' as const);
+    return await fetch(`/api/world?why${to ? `&world=${to}` : ''}`, { cache: 'no-store' }).then((r) => (r.status === 404 && to?.startsWith('own') ? 'gone' : r.status !== 429 ? 'full' : r.headers.get('x-part') ? 'used' : 'spent'), () => 'full' as const);
   }
   const link = makeLink({ safe, fast, end: () => ws.close(), server: true });
   link.every = STATES_MS;

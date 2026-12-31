@@ -29,14 +29,12 @@ import { coverTile } from './coverTile.ts';
 import { coverProps } from './coverProps.ts';
 import type { Cover } from './loadedCover.ts';
 import type { Breaker, BrokenBlock, ChunkNews, FromLand, ToLand } from './landMessages.ts';
-import { carveCliffs, EASY } from './relief.ts';
-import { reliefRests, type Trunk } from './reliefRests.ts';
-import { trunkRadius } from './treeCut.ts';
+import { carveCliffs } from './relief.ts';
 import { digest, forgetAllSent, forgetSent, forgetTrees, heldOf, holdsTrees, leaveOut } from './sentChunks.ts';
 import { withSolids } from './coverSolids.ts';
 import { cactusRecord, plantCacti, standingCacti, settleCactus, type CactusRecord, type CactusSpot } from './cactusSpots.ts';
 import { generateMesh } from './mesher.ts';
-import { TREE_KIND, TREE_KINDS } from './treeKinds.ts';
+import { TREE_KIND } from './treeKinds.ts';
 import { treeRecord, standingTrees, settleTree, stumpHolds, cutLayer, rootOf, withTrunks, type TreeRecord } from './treeSpots.ts';
 import { arrayBuffers, packMesh, packIndices } from './chunkPayload.ts';
 import { groundHeight, cubeIsGround, APRON, SPAN } from './smoothMesher.ts';
@@ -389,29 +387,19 @@ function lightMoved(cx: number, cz: number, index: number, was: number, now: num
   const rooted = () => lampsRooted(cavesNear(noise2D, x0 + x, z0 + z, 1), x0 + x, y, z0 + z).map((l) => ({ x: l.x - x0, z: l.z - z0 }));
   for (const [dx, dz] of litAgain(x, y, z, was, now, grew, waits, oreAt, rooted)) relit.set(`${cx + dx}_${cz + dz}`, [cx + dx, cz + dz]);
 }
-/** Whether a chunk's cell is by ground so steep that a block there decides how the stone behind it is drawn (reliefRests.ts), in the next chunk too. */
-function bySteep(cx: number, cz: number, key: string, x: number, y: number, z: number) {
-  const { scale, topY } = columnsOf(cx, cz, key);
-  let steep = false, low = Infinity, high = -Infinity;
-  for (let k = Math.max(-APRON, z - 2); k <= Math.min(CHUNK_SIZE + APRON - 1, z + 2); k++) for (let i = Math.max(-APRON, x - 2); i <= Math.min(CHUNK_SIZE + APRON - 1, x + 2); i++) {
-    const c = (k + APRON) * SPAN + i + APRON;
-    steep ||= scale[c] < EASY; low = Math.min(low, topY[c]); high = Math.max(high, topY[c]);
-  }
-  return steep && y >= low - 2 && y <= high + 3;
-}
-/** One voxel edit: written, and kept in the chunk's edit table. Answers whether the smooth ground there changed, or how its stone is drawn, which a
- *  neighbour across a seam has to be meshed again for: a block set on level ground, or a tree felled, changes none. */
+/** One voxel edit: written, and kept in the chunk's edit table. Answers whether the smooth ground there changed, which a
+ *  neighbour across a seam has to be meshed again for: a block set on the ground, or a tree felled, changes none. */
 function writeVoxel(cx: number, cz: number, x: number, z: number, blocks: Uint8Array, index: number, blockType: number, waits = false) {
   const key = `${cx}_${cz}`;
   const ground = groundChunks.get(key), topY = ground ? surfaceOf(cx, cz).topY[columnIndex(x, z)] : 0;
-  const before = ground ? groundCode(ground, topY, blocks, index) : 0, stood = !isOpen(blocks[index]);
+  const before = ground ? groundCode(ground, topY, blocks, index) : 0;
   if (ground) lightMoved(cx, cz, index, blocks[index], blockType, !!isGround(ground, index), waits);
   blocks[index] = blockType;
   if (ground) clearGround(ground, index);
   keepEdit(key, index, blockType, waits);
   for (const rec of treeChunks.get(key) ?? []) if (rootOf(rec) === index || rec.cells.includes(index)) { forgetTrees(key); touchedTrees.set(rec, { cx, cz, key }); }
   for (const rec of cactusChunks.get(key) ?? []) if (rec.x === x && rec.z === z) touchedCacti.set(rec, { cx, cz, key });
-  return !!ground && (groundCode(ground, topY, blocks, index) !== before || (stood === isOpen(blockType) && bySteep(cx, cz, key, x, Math.floor(index / CHUNK_AREA), z)));
+  return !!ground && groundCode(ground, topY, blocks, index) !== before;
 }
 
 /** The trees and the cacti that edits have met and that have not been brought up to them yet. */
@@ -463,8 +451,8 @@ function postChunkMesh(cx: number, cz: number, key: string) {
   const ground = smoothGround ? groundChunks.get(key) : undefined;
   const meshData = ground ? smoothChunkMesh(cx, cz, key, blocks, ground) : generateMesh(cx, cz, blocks, biomeChunks.get(key));
   const cover = chunkCover(cx, cz, key, blocks, cacti);
-  const mesh = packMesh(meshData), { ores, cliffs = null } = meshData as Pick<ChunkNews, 'ores' | 'cliffs'>;
-  const payload: ChunkNews = { cx, cz, ...mesh, editSeq: lastEditSeq, kept: [], ores, cliffs };
+  const mesh = packMesh(meshData), { ores } = meshData as { ores?: Float32Array };
+  const payload: ChunkNews = { cx, cz, ...mesh, editSeq: lastEditSeq, kept: [], ores, cliffs: ground ? carveCliffs(meshData, cx, cz) : null };
   const held = heldOf(key);
   // What of the cover is solid (a boulder, a log) stands in the trees' trimesh, so a dug tuft alone rebuilds no collider.
   const props = cover ? digest([cover.props.data]) : 0;
@@ -533,7 +521,7 @@ function smoothChunkMesh(cx: number, cz: number, key: string, blocks: Uint8Array
     }
   }
   const columns = columnsOf(cx, cz, key);
-  const { mesh, field, height, kind, type } = meshSmoothChunk({
+  const { mesh, field, height } = meshSmoothChunk({
     cx, cz, blocks, ground: own, biomeIds: biomeChunks.get(key), columns, clothed: riftClothes(noise2D, landBeforeMissions(noise2D), cx, cz),
     chunkAt: (dx: number, dz: number) => sources[(dz + 1) * 3 + (dx + 1)], hollowAt: (dx, dz) => hollowChunks.get(`${cx + dx}_${cz + dz}`), generateMesh,
   });
@@ -543,11 +531,7 @@ function smoothChunkMesh(cx: number, cz: number, key: string, blocks: Uint8Array
   const was = lightChunks.get(key);
   if (was) for (let slot = 0; slot < 9; slot++) if (was[slot] !== sides[slot]) relit.set(`${cx + (slot % 3) - 1}_${cz + Math.floor(slot / 3) - 1}`, [cx + (slot % 3) - 1, cz + Math.floor(slot / 3) - 1]);
   lightChunks.set(key, sides);
-  // A felled tree's stay with its stump, and after it: the ground there does not move with the axe.
-  const trunks: Trunk[] = [];
-  for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) for (const { x, z, kind: k, seed } of treeChunks.get(`${cx + dx}_${cz + dz}`) ?? []) trunks.push({ x: dx * CHUNK_SIZE + x + 0.5, z: dz * CHUNK_SIZE + z + 0.5, r: trunkRadius(TREE_KINDS[k], seed) });
-  const placed = (x: number, y: number, z: number) => { const ax = chunkOf(x), az = chunkOf(z); return !!chunkModifications.get(`${cx + ax}_${cz + az}`)?.has(getIndex(x - ax * CHUNK_SIZE, y, z - az * CHUNK_SIZE)); };
-  return { ...mesh, ores, cliffs: carveCliffs(mesh, cx, cz, reliefRests({ kind, type, height }, placed, trunks)) };
+  return { ...mesh, ores };
 }
 
 /** The chunk's apron columns (world/smoothChunk.ts chunkColumns), kept while the chunk is. */

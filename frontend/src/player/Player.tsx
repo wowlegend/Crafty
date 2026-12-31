@@ -35,6 +35,7 @@ import type { Point } from '../types/place.ts';
 import { lazySlot } from '../utils/late.ts';
 import { ElementZoneSystem } from '../world/ElementZoneSystem.tsx';
 import { SquadAISystem } from '../world/SquadAISystem.tsx';
+import { lendShoulders } from './borne.ts';
 import { startDodge } from './dodge.ts';
 import { drinkWalk, stepDrink } from './drink.ts';
 import { posed, stepFilmed } from './film.ts';
@@ -83,7 +84,7 @@ function stepPlayer(p: Self, f: Frame, state: RootState, raw: number): boolean {
   f.mounted = rideLoco();
   f.loco = f.mounted ?? GameMethods.powers?.strides() ?? formLocomotion(beastFormActive ? activeBeastForm : null);
   stepDrink(p);
-  f.walkMult = heavyWalkMult(now) * stringWalkMult(now) * drinkWalk(); // charging a heavy, or throwing a swing, slows the walk
+  f.walkMult = heavyWalkMult(now) * stringWalkMult(now) * drinkWalk() * (GameMethods.vigil?.walk() ?? 1) * (GameMethods.shoulders?.walk() ?? 1); // charging a heavy, or throwing a swing, slows the walk
   f.speed = moveSpeed(f.loco) * f.walkMult;
   f.at = body.translation();
   // Once a fight is joined you cannot outwalk it (game/combatStance.ts). Measured from nextTranslation: a move given on a frame that took
@@ -194,6 +195,7 @@ export const Player = ({ isWorldBuilt }: { isWorldBuilt: boolean }) => {
   }, [p, isAlive]);
 
   useEffect(() => lendBody(p), [p, camera, world]);
+  useEffect(lendShoulders, []);
   useEffect(() => installKeys(p), [p, camera]);
 
   useFrame((state, frameDelta) => stepFilmed(p, f, state, frameDelta, stepPlayer));

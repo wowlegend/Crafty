@@ -127,8 +127,8 @@ ${lod > 1 ? '' : '  if (sort != NEEDLES) { L *= WHOLE[sort]; }\n'}  L *= smooths
   let P = bunch + dir * L * (.06 + t) + N * L * (-curl * t * t + abs(side) * kind.w * .5 * w / max(L, 1e-4)) + S * side * w * .5 + shiver(F.how.z, vec2f(h.x, h2.w)) * loose; let before = P - me.at + me.was + (shiver(F.was.x, vec2f(h.x, h2.w)) - shiver(F.how.z, vec2f(h.x, h2.w))) * loose;
   N = normalize(N + dir * curl * 1.4 * t - S * side * kind.w * .8); N = select(N, -N, dot(N, P - F.eye.xyz) > 0.);
   let tone = paint.rgb; var c = tone * tone * (1. + vec3f(.2, .02, -.2) * look.x) * (1. + vec3f(.36, .07, -.3) * (h.w - .5) * 1.3) * mix(.74, 1.26, h2.x) * me.value * F.wine.xyz; c *= mix(1.16, .97, abs(side)) * mix(.92, 1.06, t);
-  // snow lies on a spray as a whole, the more the opener it is above, and is seen from over it: right beneath a fir it is dark, but its top shows some from wherever one stands
-  let snow = select(0., max(smoothstep(-.05, .35, N.y), .6 - .6 * smoothstep(.5, .85, normalize(P - F.eye.xyz).y)) * smoothstep(-.1, .35, face.y) * smoothstep(.34, .6, dice(vec3u(me.seed, 77u, 3u)).x * .26 + paint.w * .66), sort == ${LADEN}u);${lod > 1 ? ' c = mix(c, SNOW, snow * .75);' : ''}
+  // snow lies on a spray as a whole, the more the opener it is above, and is seen from over it: from beneath a fir is dark
+  let snow = select(0., smoothstep(-.05, .35, N.y) * smoothstep(-.1, .35, face.y) * smoothstep(.34, .6, dice(vec3u(me.seed, 77u, 3u)).x * .26 + paint.w * .66), sort == ${LADEN}u);${lod > 1 ? ' c = mix(c, SNOW, snow * .75);' : ''}
   let sky = clamp(paint.w * (1. + deep * .7) * mix(.8, 1.08, abs(out) + .3), 0., 1.);
   let pos = F.viewProj * vec4f(P, 1.);
   return V(pos, normalize(mix(crown + vec3f(0., snow * .8, 0.), N, .52 - snow * .3)), vec4f(sqrt(clamp(c, vec3f(0.), vec3f(1.))), f32(me.sort >> 8u) / 255.), vec2f(sky, 1.), 0x80000000u | (entry + 1u), vec2f(side * kind.y * ${lod > 1 ? '.5' : 'select(.5, .5 * SPRAY, fir(sort))'}, t), sort, went(pos, before), snow);

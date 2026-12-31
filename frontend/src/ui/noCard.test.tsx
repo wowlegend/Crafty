@@ -29,8 +29,8 @@ it('a browser with no card to draw with is told so over the title, and nothing o
   const note = await whenLoaded(() => queryByTestId('no-card'));
   expect(note.textContent).toMatch(/newer browser/);
   expect(note.className, 'the title lies over it').toContain('standstill-first');
-  expect(buttons(), 'a first visit has no worlds to take along').toEqual(['Try again']);
-  getByRole('button').click();
+  expect(buttons(), 'a first visit has no worlds to take along').toEqual(['Send it to another device', 'Try again']);
+  getByRole('button', { name: 'Try again' }).click();
   expect([page.worlds, page.loads]).toEqual([0, 1]);
 });
 

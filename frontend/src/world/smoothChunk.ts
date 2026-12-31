@@ -293,7 +293,7 @@ let cubeBuf: Uint8Array | null = null;
 
 /**
  * The chunk's whole mesh with smooth ground: the cubes (generateMesh over cubeBlocks) and the ground (smoothMesh), in one
- * geometry, its cave triangles last. `field`, `kind` and `type` are the scratch it was made from, good until the next chunk's.
+ * geometry, its cave triangles last.
  */
 export function meshSmoothChunk({ cx, cz, blocks, ground, biomeIds, columns, chunkAt, hollowAt, generateMesh, clothed = null }: Cells & {
   cx: number; cz: number; biomeIds?: Uint8Array | null; columns: Columns; chunkAt: (dx: number, dz: number) => Cells;
@@ -305,7 +305,7 @@ export function meshSmoothChunk({ cx, cz, blocks, ground, biomeIds, columns, chu
   const s = buildField({ kind, surface: columns.surface, topY: columns.topY, scale: columns.scale, out: fieldBuf, height });
   if (hollowAt) hollowField(s, kind, columns.topY, height, hollowAt);
   const surfaceMesh = smoothMesh(s, type, columns.biome, height, columns.topY);
-  const whole = (blocks: LandMesh) => ({ mesh: { ...mergeMeshes(blocks, surfaceMesh), blockCorners: blocks.positions.length / 3 }, field: s, height, kind, type });
+  const whole = (blocks: LandMesh) => ({ mesh: { ...mergeMeshes(blocks, surfaceMesh), blockCorners: blocks.positions.length / 3 }, field: s, height });
   if (!glazed) return whole(inOrder(cubes, clothed));
   const under = panesUnderBlocks(cubeBuf);
   for (let i = cubeBuf.indexOf(GLASS); i >= 0; i = cubeBuf.indexOf(GLASS, i + 1)) cubeBuf[i] = 0;

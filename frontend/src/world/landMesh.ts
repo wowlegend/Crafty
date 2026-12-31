@@ -49,14 +49,12 @@ export function createSpace(capacity: number) {
   };
 }
 
-/** Room for each chunk of a view where the land is steepest. A view of plains takes 3,400 corners and 16,000 indices a chunk; of the four steepest of 1,600 places in the first world,
- *  cliffs (relief.ts) and all, 10,000 and 41,000; and a sixth more lies in gaps too small for the next. 44 bytes a corner and 4 an index, here and again on the card. */
-const CHUNK_VERTICES = 12_000, CHUNK_INDICES = 49_000;
-/** A phone, which sees two chunks each way, starts with what most mountains take, 24 MB and not 36, and grows once in the steepest. */
-const LEAN_RADIUS = 2, LEAN_VERTICES = 8_000, LEAN_INDICES = 35_000;
+/** What a chunk takes on the whole, its room for edits included: of the land's chunks measured, 3,000 and 14,000. */
+const CHUNK_VERTICES = 3_400;
+const CHUNK_INDICES = 16_000;
 /** Buffers for a view of `radius` chunks each way and the ring it keeps behind the player: growing them later copies and
  *  sends all of the land again, a tenth of a second in the middle of a walk. */
-export const roomForView = (radius: number) => { const n = (2 * radius + 3) ** 2, lean = radius <= LEAN_RADIUS; return { vertices: n * (lean ? LEAN_VERTICES : CHUNK_VERTICES), indices: n * (lean ? LEAN_INDICES : CHUNK_INDICES) }; };
+export const roomForView = (radius: number) => { const n = (2 * radius + 3) ** 2; return { vertices: n * CHUNK_VERTICES, indices: n * CHUNK_INDICES }; };
 
 /** Room for an edit to add a few faces without moving the chunk. */
 const roomFor = (n: number) => Math.ceil((n + 96) / 64) * 64;
@@ -88,7 +86,7 @@ export class LandMesh extends Batch {
   /** Every range lies where its corners say (render/fewLookUps.ts). */
   readonly standsStill = true;
   readonly chunks = new Map<string, Chunk>();
-  /** The glass of the chunks that have any: seen through, so drawn after what lies behind it, the water too, each a mesh of its own. */
+  /** The glass of the chunks that have any: seen through, so drawn after all the rest, each a mesh of its own. */
   readonly panes = new Map<string, THREE.Mesh>();
   /** Rings of chunks round the eye whose cliffs are drawn as they are cut (relief.ts). */
   cliffRings = 4;
@@ -142,18 +140,17 @@ export class LandMesh extends Batch {
     this.indexCapacity = indices;
   }
 
-  /** Room for a chunk. Where it has none both buffers are made half as large again at once: each time is a stop, and the two run out within a few steps of each other. */
-  private room(vertices: number, indices: number) {
-    let vertex = this.vertexSpace.take(vertices), index = this.indexSpace.take(indices);
-    while (vertex < 0 || index < 0) {
-      const v = Math.max(Math.ceil(this.vertexCapacity * 1.5), this.vertexCapacity + vertices), i = Math.max(Math.ceil(this.indexCapacity * 1.5), this.indexCapacity + indices);
-      this.build(v, i);
-      this.vertexSpace.grow(v);
-      this.indexSpace.grow(i);
-      if (vertex < 0) vertex = this.vertexSpace.take(vertices);
-      if (index < 0) index = this.indexSpace.take(indices);
+  /** `n` items of `space`, the buffers made half as large again until they fit. */
+  private room(space: Space, n: number, isIndex: boolean) {
+    let at = space.take(n);
+    while (at < 0) {
+      const now = isIndex ? this.indexCapacity : this.vertexCapacity;
+      const to = Math.max(Math.ceil(now * 1.5), now + n);
+      this.build(isIndex ? this.vertexCapacity : to, isIndex ? to : this.indexCapacity);
+      space.grow(to);
+      at = space.take(n);
     }
-    return { vertex, index };
+    return at;
   }
 
   /** Chunk (cx, cz)'s mesh as the worker sent it (world/chunkPayload.js), in place of the one it had. */
@@ -166,7 +163,7 @@ export class LandMesh extends Batch {
     if (c && (vertices > c.vertexRoom || indices > c.indexRoom)) { this.dropChunk(key); c = undefined; }
     if (!c) {
       const vertexRoom = roomFor(vertices), indexRoom = roomFor(indices);
-      const { vertex, index } = this.room(vertexRoom, indexRoom);
+      const vertex = this.room(this.vertexSpace, vertexRoom, false), index = this.room(this.indexSpace, indexRoom, true);
       c = { cx, cz, vertex, vertexRoom, index, indexRoom, count: 0, drawn: 0, surface: 0, own: 0, plain: 0, cliff: 0, cliffs: 0, sphere: new THREE.Sphere(), order: 0 };
       this.chunks.set(key, c);
     }
@@ -211,7 +208,6 @@ export class LandMesh extends Batch {
     const pane = new THREE.Mesh(geometry, paneMaterial());
     pane.position.set(x0, 0, z0);
     pane.name = 'panes';
-    pane.renderOrder = 1.1; // the water is laid at 1 out of a picture of what is solid (render/WaterSurface.tsx), and took every pane before it away
     pane.raycast = () => {};
     this.panes.set(key, pane);
     this.add(pane);

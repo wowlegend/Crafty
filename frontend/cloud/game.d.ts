@@ -46,7 +46,7 @@ declare module 'crafty-game' {
     makeLink(pipes: { safe: Pipe; fast: Pipe; end?: () => void; wired?: () => boolean; longest?: number }): Link;
     /** The seed of a new world (src/world/worldMint.ts), some 50 ms of work. */
     mintWorldSeed(): number;
-    openWorld(kept: ({ seed: number; cells: Placed[]; chests: KeptChest[]; /** Whose agents they were, by their keys. */ owners?: [key: string, home: string][] } & State) | null, seed: number): World;
+    openWorld(kept: ({ seed: number; cells: Placed[]; chests: KeptChest[]; /** Whose agents they were, by their keys. */ owners?: [key: string, home: string][] } & State) | null, seed: number, /** Friends' own: what one built, all may change. */ own?: boolean): World;
   }
   export default function newGame(): Game;
 }

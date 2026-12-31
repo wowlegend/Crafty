@@ -21,11 +21,10 @@ export function forgetAllSent() {
 
 /** Takes out of `news` what of `mesh` the game has already, and remembers all it then holds. A piece of ore lights the walls of up to nine chunks, and all
  *  but its own keep their shape when it goes. Along a seam the normals lean on the chunk beside it: they go with the light, and that stays out only with
- *  the shape, since a chunk of another shape is written anew whole and the page holds none of its light (land.ts). Its cliffs are part of its shape: they are cut
- *  by those normals, so a hole across the seam can cut them anew where the surface itself stands. */
+ *  the shape, since a chunk of another shape is written anew whole and the page holds none of its light (land.ts). */
 export function leaveOut(news: ChunkNews, key: string, mesh: Pick<ChunkMesh, 'positions' | 'uvs' | 'indices' | 'normals' | 'ao' | 'colors'>, cover: Pick<Held, 'tile' | 'props'>) {
   const held = sent.get(key), { ores } = news;
-  const form = digest([mesh.positions, mesh.uvs, mesh.indices, news.cliffs?.positions, news.cliffs?.indices]), light = digest([mesh.normals, mesh.ao, mesh.colors]), ore = ores ? digest([ores]) : 0;
+  const form = digest([mesh.positions, mesh.uvs, mesh.indices]), light = digest([mesh.normals, mesh.ao, mesh.colors]), ore = ores ? digest([ores]) : 0;
   const leave = (...parts: ChunkPart[]) => { for (const part of parts) { delete news[part]; news.kept.push(part); } };
   if (held?.form === form) {
     leave('positions', 'uvs', 'indices');

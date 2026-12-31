@@ -5,7 +5,8 @@ import { bootDev, holdOffMonsters, startPlayActive } from './_boot.js';
 // coming; and once it is over, the paused game has the button that copies the next link. Each half is tested without a page; this is the way through both.
 test.use({ lean: 'blind', permissions: ['clipboard-read', 'clipboard-write'] });
 
-const NIGHT = '1.39u.0.7.3.14.4.19.0.1.9.2.Iron_Sword.VEkqAgY';
+// An old land that was never carved says so (world/worldMint.ts savedSeed), as every page's own link does.
+const NIGHT = '1.39u.1.7.3.14.4.19.0.1.9.2.Iron_Sword.VEkqAgY';
 
 test('a link opens the very night, and its dawn can be sent on', async ({ page }) => {
   test.setTimeout(240000);
@@ -26,5 +27,5 @@ test('a link opens the very night, and its dawn can be sent on', async ({ page }
   await page.getByTestId('send-night').click();
   await expect(page.getByTestId('send-night')).toContainText('Copied');
   const text = await page.evaluate(() => navigator.clipboard.readText());
-  expect(text).toMatch(/Night 7 · \w+ the [^·]* · two flames left of four\n.*\/\?night=1\.39u\.0\.7\./);
+  expect(text).toMatch(/Night 7 · \w+ the [^·]* · two flames left of four\n.*\/\?night=1\.39u\.1\.7\./);
 });

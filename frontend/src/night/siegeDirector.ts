@@ -348,13 +348,13 @@ export function planNight({ night, seed = 0, blood = false, landScore = () => 0,
   };
 }
 
-/** `plan` for few: this `share` of each group comes, one at least, and the captain. */
+/** `plan` for few, or for more than it was made for: this `share` of each group comes, one at least, and the captain, who is one. */
 export function thinned(plan: NightPlan, share: number): NightPlan {
-  if (share >= 1) return plan;
-  const waves = plan.waves.map((w) => {
-    const of = (m: Member) => w.members.filter((o) => o.group === m.group);
-    return { ...w, members: w.members.filter((m) => of(m).indexOf(m) < Math.ceil(of(m).length * share)) };
-  });
+  if (share === 1) return plan;
+  const waves = plan.waves.map((w) => ({ ...w, members: w.members.filter((m, i) => w.members.findIndex((o) => o.group === m.group) === i).flatMap((first) => {
+    const of = w.members.filter((o) => o.group === first.group), n = first.role === 'wave' ? Math.ceil(of.length * share) : of.length;
+    return Array.from({ length: n }, (_, i) => of[i] ?? { ...of[of.length - 1], elite: null });
+  }) }));
   return { ...plan, waves, total: waves.reduce((s, w) => s + w.members.length, 0) };
 }
 

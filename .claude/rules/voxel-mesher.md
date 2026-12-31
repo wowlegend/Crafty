@@ -15,9 +15,7 @@ into one geometry. `?ground=cubes` draws every cell as a cube.
 - **The mesh is also the collider** (`Terrain.tsx`). Moving a vertex moves what players and mobs stand on: run the
   `smooth-ground-*`, `cell-solid-smooth` and `hearth-ground` gates.
 - **A cliff is drawn as `relief.ts` cuts it** out of the chunk's steep triangles, which stay as they are in the mesh and in the collider. It is cut inward only:
-  stone that stood out of the surface would swallow hands, falling water and the eye. Against a block and under a trunk it is not cut (`reliefRests.ts`).
-  How far a corner is cut may hang only on what both chunks of a seam know, or a slit opens between them; and the cliffs are part of a chunk's shape
-  (`sentChunks.ts`), so what cuts them anew sends the chunk whole (`cliffs.test.ts`).
+  stone that stood out of the surface would swallow hands, falling water and the eye.
 - **A height or a hit on smooth ground is not a cell.** The surface runs up to half a cell either side of a block's top.
   Ask `smoothHitCell` or `groundCellUnder` (`smoothHit.ts`), never `floor(y)` (`smooth-ground-physics-gates`).
 - **The look** is `terrainNodeMaterial.ts` and what it lays over the ground, `groundLook.ts`. It has no room for another picture: we ask the

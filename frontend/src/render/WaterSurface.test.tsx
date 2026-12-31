@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import * as THREE from 'three';
 import { afterEach, expect, it, vi } from 'vitest';
 
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js' as string));
@@ -11,7 +10,6 @@ const { TIERS } = await import('./quality.js');
 const { water } = await import('./waterNodes.ts');
 const { WaterSurface, writeWaterLight } = await import('./WaterSurface.tsx');
 const { seedClimate, surfaceBlockAt } = await import('../world/climate.ts');
-const { LandMesh } = await import('../world/landMesh.ts');
 const { SEA_LEVEL } = await import('../world/oceanProfile.ts');
 const { GameMethods } = await import('../GameMethods.ts');
 
@@ -23,15 +21,6 @@ it('rings of rain lie on the water while rain falls, and never for a dark sky al
   expect(light(0.9, 1), 'a thunderstorm').toBe(1);
   expect(light(2, 0), 'the boss\'s sky, which is dry').toBe(0);
   expect(light(0.9, 0), 'a storm that falls as snow or blows as sand').toBe(0);
-});
-
-it('is laid before the glass that stands in front of it: it shows the solid world alone, and would paint a window over', async () => {
-  const scene = await mountR3F(<WaterSurface />, { webgpu: true }), land = new LandMesh(new THREE.MeshBasicMaterial(), 500, 500), orders: number[] = [];
-  land.setChunk(0, 0, { positions: new Float32Array(12), normals: new Float32Array(12), uvs: new Float32Array(8), colors: new Float32Array(12), ao: new Float32Array(4), indices: new Uint16Array([0, 1, 2, 0, 2, 3]), surfaceIndexCount: 0, drawnIndexCount: 0, glassFrom: 0, sphere: [0, 0, 0, 1] } as never);
-  scene.three().scene.traverse((o: THREE.Object3D) => { if ((o as THREE.Mesh).isMesh) orders.push(o.renderOrder); });
-  expect(orders, 'SETUP: the surface, its underside and the depths').toHaveLength(3);
-  expect(land.children[0]!.renderOrder).toBeGreaterThan(Math.max(...orders));
-  await scene.unmount();
 });
 
 it('the water looks for the real bed as far as the ground is loaded, on a tablet that has climbed a tier too', async () => {

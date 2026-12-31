@@ -50,6 +50,6 @@ export function FireLeft() {
 
 export function RoadLine({ line }: { line: Line }) {
   const t = useT();
-  const rings = useGameStore(begun);
+  const rings = useGameStore((s) => !s.vigil && begun(s));
   return <>{rings && <RingGlyph />}<span data-testid="road-line" data-road={line}>{t(line)}</span></>;
 }
