@@ -122,7 +122,7 @@ export function EndingScreen() {
       }
       answered(); // before the world is saved and left
       const made = way === 'again'
-        ? startWorld({ name: givenName() ?? t('ending.name.again'), seed: useGameStore.getState().worldSeed, keep })
+        ? startWorld({ name: givenName() ?? t('ending.name.again'), seed: useGameStore.getState().worldSeed, landKept: useGameStore.getState().landKept, keep })
         : startWorld({ name: t('ending.name.new'), seed: mintWorldSeed(), keep });
       if (!made) setState('failed');
     }, 0));
