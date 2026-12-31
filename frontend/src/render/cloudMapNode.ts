@@ -9,6 +9,7 @@ import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
 import { CLOUD_BASE, CLOUD_THICK, SKY_RADIUS, FIELD_PERIOD, cloudLive } from './cloudShape.ts';
 import { buildAhead } from './buildAhead.ts';
 import { onGraphicsBack } from './graphicsBack.ts';
+import { standIn } from './standIn.ts';
 import { WIND_DIR } from './wind.ts';
 import { billowNode, fieldNode, nearThinNode, drawCloudField } from './cloudFieldNode.ts';
 
@@ -182,7 +183,9 @@ function marchMaterial(steps: number) {
         const through = exp(depth.mul(-0.0085)).mul(0.78).add(exp(depth.mul(-0.0016)).mul(0.22));
         const face = smoothstep(-0.16, 0.16, e.x.sub(near));
         const inside = float(ENDS).sub(dot(p.xz.sub(u.eye.xz), u.way)).max(0);
-        const sunLit = through.mul(mix(float(0.5), float(1), face)).mul(mix(float(1), exp(inside.div(-3000)), u.gap));
+        // With the sun behind the eye nothing on a heap shades anything one sees, and it was one white cut-out: less of the day gets into the clefts between its billows.
+        const cleft = mix(float(0.32), float(1), smoothstep(0.42, 0.78, e.z));
+        const sunLit = through.mul(mix(float(0.5), float(1), face)).mul(cleft).mul(mix(float(1), exp(inside.div(-3000)), u.gap));
         const up = clamp(h.div(max(e.y, 0.18)), 0, 1);
         const crease = mix(float(0.76), float(1.05), smoothstep(0.42, 0.8, e.z));
         // Under a deck the light comes down through it: pale where it is thin, dark under its heavy folds.
@@ -258,9 +261,9 @@ export class CloudMap {
   building = false; // and is not there yet
   round = 0; // the card's late answers count for the march they were about: another tier or another card begins a new one
   fresh = true;
-  blank = new THREE.DataTexture(new Uint8Array(4), 1, 1);
-  older = texture(this.blank);
-  newer = texture(this.blank);
+  blanks = [standIn([0, 0, 0, 0], THREE.RepeatWrapping), standIn([0, 0, 0, 0], THREE.RepeatWrapping)] as const;
+  older = texture(this.blanks[0]);
+  newer = texture(this.blanks[1]);
   fade = uniform(1);
   from = 0; // what the fade starts from: above 0 when a step of quality began the next picture anew, half-way over
   /** How much of the clouds is seen, 0 to 1: the first picture of them may come after the land's, and then they gather. */
@@ -271,12 +274,11 @@ export class CloudMap {
   sizeOld = uniform(new THREE.Vector2(1, 1));
   sizeNew = uniform(new THREE.Vector2(1, 1));
   constructor() {
-    this.blank.needsUpdate = true;
     onGraphicsBack(() => {
       this.fresh = true;
       this.begin();
       this.old = this.new = null; // what they showed went with the card
-      this.older.value = this.newer.value = this.blank;
+      [this.older.value, this.newer.value] = this.blanks;
     });
   }
 

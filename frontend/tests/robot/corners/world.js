@@ -352,14 +352,13 @@ export const world = [
     },
   },
   {
-    id: 'world-dance', proves: ['world-dance'], from: {}, limit: 200, // its picture takes a slow machine most of a minute
+    id: 'world-dance', proves: ['world-dance'], from: {}, limit: 200,
     does: 'the hero dances with nobody else there, to a tune, until they walk on; and one not learnt yet is not danced',
     async play(player, _s, t) {
       const danced = () => eyes().hero()?.doing ?? '';
       const open = async () => { if (t.hands.kind === 'keys') t.hands.key('KeyY'); else if (t.hands.kind === 'pad') t.hands.press('left'); else await t.tap('[data-testid="dance-open"]', 'the note'); await t.seconds(0.3); t.ok(t.byId('dances'), 'no dances to choose from'); };
       const choose = async (n, id) => { if (t.hands.kind === 'keys') t.hands.key(`Digit${n}`); else await t.tap(`[data-testid="dance-${id}"]`, id); await t.seconds(0.3); };
       await open();
-      await t.picture?.('dances');
       await choose(9, 'top');
       t.is(danced(), '', 'the ninth night has not been held, and its dance');
       await choose(1, 'jig');
@@ -386,7 +385,6 @@ export const world = [
       t.ok(await t.soon(() => S().playerHealth > hurt + S().maxHealth * 0.3, 12), 'the pedlar gave nothing');
       await by(met[3]);
       t.ok(await t.soon(() => met[3].sings && eyes().tune(), 12), 'she sings nothing');
-      await t.picture?.('singer');
       if (t.hands.kind === 'keys') t.hands.key('KeyY'); else if (t.hands.kind === 'pad') t.hands.press('left'); else await t.tap('[data-testid="dance-open"]', 'the note');
       await t.seconds(0.3);
       if (t.hands.kind === 'keys') t.hands.key('Digit1'); else await t.tap('[data-testid="dance-jig"]', 'jig');

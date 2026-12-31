@@ -1,5 +1,5 @@
 // lawLantern.ts: the pale lantern beside the one of the Lantern Road. It flies whoever takes its handle to their own valley under a law of its own (world/law.ts), a
-// land a night until they have seen all twelve, and hangs at the same place there to fly them home. A blow turns it to the next land. The hero and all that is theirs
+// land a night until they have seen all twelve, and hangs at the same place there to fly them home, or on. A blow turns it to the next land. The hero and all that is theirs
 // go along; the world at home waits as they left it (night/landVisit.ts). It is each player's own, and nobody flies out of a world that friends are in.
 import { EYE_HEIGHT_M } from '../../combat/swingOrigin.ts';
 import { settled, story } from '../../game/road.ts';
@@ -37,11 +37,11 @@ export function makeLawLantern({ getState, setState, now }: Pick<MissionDeps<Gam
   const post = (): Point => { const y = getState().getMobFloor?.(LAW_POST.x, LAW_POST.z, 70); return { x: LAW_POST.x, y: Number.isFinite(y) ? (y as number) : surfaceBlockAt(LAW_POST.x, LAW_POST.z).surfaceY + 1, z: LAW_POST.z }; };
   /** Not before the first night is behind them, nor while the fire is under attack, nor with friends about: it would carry them off from all three. */
   const open = () => { const s = getState(); return story.away ? true : story.told && !net.save && !!s._sessionWorldId && !inSession() && !s.coach && settled(s) && !(s.siege && !s.siege.broken); };
-  /** Where it goes: home, or the land of the day, or the next after it that they have not seen; and as many on as it was struck. */
+  /** Where it goes: the land of the day, or the next after it that they have not seen, and as many on as it was struck. In a land, home; and struck, on to another. */
   const next = (): Land | null => {
-    if (story.away) return null;
     const order = LANDS.map((_, i) => LANDS[(today() + i) % LANDS.length]!), first = Math.max(0, order.findIndex((law) => !been().includes(law)));
-    return order[(first + turned) % order.length]!;
+    const from = [...order.slice(first), ...order.slice(0, first)], ways = story.away ? [null, ...from.filter((law) => law !== story.away)] : from;
+    return ways[turned % ways.length]!;
   };
   const off = () => { const p = me(); return Math.hypot(p.x - LAW_POST.x, p.z - LAW_POST.z); };
   const near = (reach: number) => open() && !ride && getState().isAlive !== false && off() < reach && Math.abs(me().y - post().y) < 5;
@@ -91,9 +91,11 @@ export function makeLawLantern({ getState, setState, now }: Pick<MissionDeps<Gam
     },
     offer: (): Line | null => (near(TAKES_M) ? (next() ? `act.law.${next()!}` : 'act.lanterns.home') : null),
     use: () => near(TAKES_M) && flies(),
+    /** Whoever strikes at it is turned to it, and steps no farther (fight/playerFight.ts). */
+    struck: (): Flat | null => (near(STRIKES_M) ? LAW_POST : null),
     /** A blow turns it to the next land. */
     swing(at: Point, dir: Point) {
-      if (!near(STRIKES_M) || story.away) return false;
+      if (!near(STRIKES_M)) return false;
       const dx = LAW_POST.x - at.x, dz = LAW_POST.z - at.z, d = Math.hypot(dx, dz) || 1;
       if ((dx * dir.x + dz * dir.z) / (d * (Math.hypot(dir.x, dir.z) || 1)) < 0.8) return false;
       turned += 1; aglow = now();

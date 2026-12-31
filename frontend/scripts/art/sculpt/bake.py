@@ -504,7 +504,8 @@ def bake(who, out, size=2048, tris=24000, fine=0.62, quality=(82, 88, 80), maps=
     if ch.rig.springs:
         extras['springs'] = [[n, *map(float, s)] for n, *s in ch.rig.springs]
     if 'glow' in files:
-        extras['glow'] = round(float(mean), 4)
+        # The game lifts what glows until its mean colour blooms (render/CharacterBody.tsx). SHINE: by this much instead, for a body painted with hot and dim.
+        extras['glow'] = round(1.375 / cast.SHINE if hasattr(cast, 'SHINE') else float(mean), 4)
     glb.write(out, ch.name, joints, meshes, clips, extras or None, textures=files, cut=bool(coats))
     print(f"{ch.name}: {sum(len(m['t']) for _, m in meshes)} triangles ({sum(len(m.get('far', ())) for _, m in meshes)} far), {sum(len(m['v']) for _, m in meshes)} vertices, maps "
           f"{'/'.join(str(len(f) // 1024) for f in files.values())} KB, file {os.path.getsize(out) // 1024} KB, {time.time() - t0:.0f}s")

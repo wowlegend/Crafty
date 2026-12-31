@@ -31,6 +31,7 @@ import { wayToCrown } from './crown.ts';
 import { thunderOf } from './crownFall.ts';
 import { IslebackView } from './IslebackView.tsx';
 import { TorrentsView } from '../render/TorrentsView.tsx';
+import { IcefallsView } from '../render/IcefallsView.tsx';
 import { BirdsView } from './BirdsView.tsx';
 import { HerdsView } from './HerdsView.tsx';
 import { FireflyWood } from '../render/FireflyWood.tsx';
@@ -254,6 +255,7 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
       <primitive object={range.mesh} />
       <IslebackView />
       <TorrentsView />
+      <IcefallsView />
       <BirdsView />
       <HerdsView />
       <FireflyWood />

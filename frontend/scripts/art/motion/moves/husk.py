@@ -10,15 +10,17 @@ def jaw(*keys):
 
 
 HANG = jaw((0, 9), (1, 9))
+# Bent over as they come, but not so far that nobody sees the hollow in the breast and the light in it (sculpt/cast/husk.py).
+OPEN = [(t, {'jaw': (9, 0, 0), 'spine': (-15, 0, 0), 'chest': (-15, 0, 0), 'neck': (-4, 0, 0), 'head': (-6, 0, 0)}) for t in (0, 1)]
 ODD = [(t, {'jaw': (12, 0, 0), 'head': (4, 0, 15), 'neck': (3, 0, 7), 'spine': (7, 0, 0)}) for t in (0, 1)]
 CUTS = [
     Cut('idle', 'Zombie_Idle_2', [(0, 0), (4333, 130)], loop=True, fps=30, lean=HANG),
-    Cut('walk', 'Walking_15', [(0, 0), (1533, 46)], loop=True, fps=30, lean=HANG),
-    Cut('run', 'Zombie_Run', [(0, 0), (800, 24)], loop=True, fps=30, lean=HANG),
+    Cut('walk', 'Walking_15', [(0, 0), (1533, 46)], loop=True, fps=30, lean=OPEN),
+    Cut('run', 'Zombie_Run', [(0, 0), (800, 24)], loop=True, fps=30, lean=OPEN),
     # Two more ways to stand, shamble and come at you (motion/body.ts begin): a wave of them is no drill.
     Cut('idle2', 'Zombie_Idle_2', [(0, 0), (4333, 130)], loop=True, fps=15, mirror=True, lean=HANG),
-    Cut('walk2', 'Walking_15', [(0, 0), (1533, 46)], loop=True, gait=True, fps=30, mirror=True, lean=HANG),
-    Cut('run2', 'Zombie_Run', [(0, 0), (800, 24)], loop=True, gait=True, fps=30, mirror=True, lean=HANG),
+    Cut('walk2', 'Walking_15', [(0, 0), (1533, 46)], loop=True, gait=True, fps=30, mirror=True, lean=OPEN),
+    Cut('run2', 'Zombie_Run', [(0, 0), (800, 24)], loop=True, gait=True, fps=30, mirror=True, lean=OPEN),
     Cut('idle3', 'Mutant_Breathing_Idle', [(0, 0), (4033, 121)], loop=True, fps=15, lean=ODD),
     Cut('walk3', 'Mutant_Walking', [(0, 0), (1433, 43)], loop=True, gait=True, fps=30, lean=ODD),
     Cut('run3', 'Zombie_Running', [(0, 0), (800, 24)], loop=True, gait=True, fps=30, lean=HANG),

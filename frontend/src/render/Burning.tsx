@@ -25,6 +25,8 @@ export const BURNS: Readonly<Record<string, Fire>> = {
     { on: 'head', at: [0.02, 1.62, -0.10], wide: 0.46, high: 0.56, bright: 0.8 }, { on: 'head', at: [0.09, 1.66, -0.13], wide: 0.28, high: 0.44, bright: 0.7 },
     { on: 'clav_R', at: [-0.27, 1.24, -0.05], wide: 0.32, high: 0.34, bright: 0.6 },
   ] },
+  // The coal a Bonepicker has wired into its ribs.
+  'mob-bonepicker': { light: 3, from: [0, 1.15, 0.55], flames: [{ on: 'chest', at: [0, 0.77, 0.02], wide: 0.28, high: 0.30, bright: 0.85 }, { on: 'chest', at: [0.02, 0.80, 0.05], wide: 0.15, high: 0.20, bright: 0.75 }] },
   // The ram that carries its fire in the bowls of its horns, from a kid with two coals on its brow.
   'creature-coalkid': { light: 1.2, from: [0, 0.9, 0.4], flames: [{ on: 'head', at: [0.11, 0.29, 0.335], wide: 0.13, high: 0.24, bright: 0.8 }, { on: 'head', at: [-0.12, 0.29, 0.33], wide: 0.13, high: 0.24, bright: 0.8 }] },
   'creature-braziram': { light: 2.5, from: [0, 1.4, 0.6], flames: both({ on: 'fireL1', at: [0.35, 0.47, 0.62], wide: 0.24, high: 0.42, bright: 0.8 }) },
