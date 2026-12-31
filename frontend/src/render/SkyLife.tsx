@@ -6,6 +6,7 @@ import { materialColor, positionWorld, cameraPosition, normalize, vec4, float } 
 import { useGameStore } from '../store/useGameStore.jsx';
 import { realDelta } from '../game/worldClock.ts';
 import { DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND, CYCLE_UNITS } from '../game/dayNight.ts';
+import { lawLook } from './lawLook.ts';
 import { makeSkyClock, followSkyClock } from './skyClock.ts';
 import { skyFrameRef, moodRef, liveCycle } from './mood.ts';
 import { skyUniforms } from './skyDomeNodeMaterial.ts';
@@ -68,6 +69,7 @@ export function SkyLife() {
         const much = kind === 'eldertree' || kind === 'temple' ? 1 - THREE.MathUtils.smoothstep(Math.hypot(x - camera.position.x, z - camera.position.z), 45, 110) : 0;
         if (much > place.shed.much) place.shed = { much, colour: leaf };
       }
+      if (lawLook.bloom.value) place.shed = { much: 1, colour: '#FFC2DA' };
       // And a river of flowers (world/blooms.ts) lets the wind have some of its own, a little way out from it too.
       for (const [dx, dz] of ROUND) {
         const { share, rgb } = bloomOver(climateNoise(), camera.position.x + dx, camera.position.z + dz, petals);
