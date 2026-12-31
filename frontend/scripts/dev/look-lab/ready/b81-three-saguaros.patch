@@ -105,10 +105,10 @@ index 4d3b7d4f2..7e9828685 100644
  export type CoverName = (typeof COVER_KINDS)[number]['name'];
  export const COVER_KIND = Object.freeze(Object.fromEntries(COVER_KINDS.map((k, i) => [k.name, i]))) as Readonly<Record<CoverName, number>>;
 diff --git a/frontend/src/world/coverProps.ts b/frontend/src/world/coverProps.ts
-index 370e3c505..acca9de2c 100644
+index a567a2898..1a93f3ee0 100644
 --- a/frontend/src/world/coverProps.ts
 +++ b/frontend/src/world/coverProps.ts
-@@ -148,7 +148,8 @@ export function coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cact
+@@ -149,7 +149,8 @@ export function coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cact
    });
    for (const c of cacti) {
      const seed = hash01(cx * CHUNK_SIZE + c.x, cz * CHUNK_SIZE + c.z, 210);

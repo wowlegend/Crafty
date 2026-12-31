@@ -12,7 +12,7 @@ index 000000000..d9f5e8df1
 +- Limbs and the snow on them melt away before the lens in place of being cut (`render/trees/treeNodeMaterial.ts`).
 +- A fir close by has half as many triangles again (13,000 to 19,000), one in the middle distance a third more (2,500 to 3,300), one far off none.
 diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
-index 3250d63a4..4860e4db6 100644
+index 1c916627f..6509e68cf 100644
 --- a/frontend/src/render/trees/growTree.ts
 +++ b/frontend/src/render/trees/growTree.ts
 @@ -325,20 +325,22 @@ export class Tree {
@@ -31,10 +31,10 @@ index 3250d63a4..4860e4db6 100644
 -        const high = 0.06 + deep * round * dome * (0.8 + 0.3 * Math.sin(lump * 3 + u * 9 + q * 3)) - Math.abs(q) ** 1.6 * half * 0.42, p = add(add(c, w, side), up, high);
 +        const q = (s / C) * 2 - 1, dome = Math.sqrt(Math.max(0, 1 - q * q)), rim = Math.abs(q) ** 3, side = q * half * (1 + 0.2 * Math.sin(lump * 2 + u * 11 + q * 5) - 0.16 * rim); // its edge turns in under it
 +        const high = 0.06 + deep * round * heap * dome * (0.8 + 0.3 * Math.sin(lump * 3 + u * 9 + q * 3)) - Math.abs(q) ** 1.6 * half * 0.42 - rim * deep * 0.55 * round, p = add(add(c, w, side), up, high);
-         // (Its picture is read so small that it is one grey: snow has no bark.)
+         // (Of its picture it sees a finger's breadth, which is one grey: snow has no bark. Drawn very small instead, it was a weave to whoever stood close.)
          const n = norm(add(add([0, 0.25 + dome * 0.6, 0], up, 0.35 + dome), add([0, 0, 0], w, q * 1.1).map((v, k) => v + d[k] * (u - 0.5) * 1.5 * (1 - round * 0.5)) as V3, 1));
--        m.vert(p, n, p[0] * 400, p[2] * 400, SNOW_ON, lerp(0.62, 1, dome) * lerp(0.8, 1, u), [this.bend(p[1]), swing * (0.3 + 0.7 * t), 0, phase], LAYER.barkSmooth, 0, 0);
-+        m.vert(p, n, p[0] * 400, p[2] * 400, SNOW_ON, lerp(0.3, 1, dome ** 0.8) * lerp(0.7, 1, u) * lerp(0.8, 1, heap), [this.bend(p[1]), swing * (0.3 + 0.7 * t), 0, phase], LAYER.barkSmooth, 0, 0);
+-        m.vert(p, n, p[0] * 0.05, p[2] * 0.05, SNOW_ON, lerp(0.62, 1, dome) * lerp(0.8, 1, u), [this.bend(p[1]), swing * (0.3 + 0.7 * t), 0, phase], LAYER.barkSmooth, 0, 0);
++        m.vert(p, n, p[0] * 0.05, p[2] * 0.05, SNOW_ON, lerp(0.3, 1, dome ** 0.8) * lerp(0.7, 1, u) * lerp(0.8, 1, heap), [this.bend(p[1]), swing * (0.3 + 0.7 * t), 0, phase], LAYER.barkSmooth, 0, 0);
        }
      }
      for (let i = 0; i < R; i++) for (let s = 0; s < C; s++) { const a = first + i * (C + 1) + s, b = a + C + 1; m.i.push(a, a + 1, b, a + 1, b + 1, b); }
@@ -44,20 +44,20 @@ index 3250d63a4..4860e4db6 100644
  
    /** A trunk from the ground to `top`, wandering by `wander`, its foot spread into `roots` roots. Returns its line. */
 diff --git a/frontend/src/render/trees/treeNodeMaterial.ts b/frontend/src/render/trees/treeNodeMaterial.ts
-index c69fa7272..c7bd075c0 100644
+index 6f3fbc0f7..91e1de865 100644
 --- a/frontend/src/render/trees/treeNodeMaterial.ts
 +++ b/frontend/src/render/trees/treeNodeMaterial.ts
-@@ -168,11 +168,12 @@ export class TreeNodeMaterial extends NodeMaterial {
+@@ -172,11 +172,12 @@ export class TreeNodeMaterial extends NodeMaterial {
        const far = max(length(sight.xyz), 0.001), along = dot(positionView, sight.xyz).div(far), off = length(positionView.sub(sight.xyz.mul(along.div(far))));
        const between = max(smoothstep(1.7, 2.9, off).oneMinus().mul(smoothstep(far.sub(1.3), far.sub(0.3), along).oneMinus()), smoothstep(1.4, 3.4, eye).oneMinus()).mul(sight.w);
        const thin = smoothstep(0.06, 0.36, face).oneMinus().mul(0.5).add(max(smoothstep(0.5, 1.5, eye).oneMinus(), between).mul(0.55));
 +      const n = fract(interleavedGradientNoise(screenCoordinate.xy).add(u.tick.mul(0.618034)));
        // A trunk opens round the hero as a wall does: the lens goes through it (player/probe.ts lensStops).
--      // Its limbs go where their leaves have gone: left there, they were bare rods across the picture.
--      const kept = select(leaf.lessThan(0.5), gone({ cuts: true }).not().and(limbs.mul(between).lessThan(0.1)), texel.a.greaterThan(thin.add(0.5)));
+-      // Its limbs, and the snow on them, go where their leaves have gone: left there, they were bare rods and white slabs across the picture.
+-      const kept = select(leaf.lessThan(0.5), gone({ cuts: true }).not().and(limbs.mul(max(between, smoothstep(0.9, 1.9, eye).oneMinus())).lessThan(0.1)), texel.a.greaterThan(thin.add(0.5)));
 +      // Its limbs go where their leaves have gone: left there, they were bare rods across the picture. They melt away: cut clean, the snow a bough carries
 +      // stood before the lens as a sawn shell.
-+      const kept = select(leaf.lessThan(0.5), gone({ cuts: true }).not().and(limbs.mul(between).lessThan(n.mul(0.5).add(0.06))), texel.a.greaterThan(thin.add(0.5)));
++      const kept = select(leaf.lessThan(0.5), gone({ cuts: true }).not().and(limbs.mul(max(between, smoothstep(0.9, 1.9, eye).oneMinus())).lessThan(n.mul(0.5).add(0.06))), texel.a.greaterThan(thin.add(0.5)));
        // Two levels share a crossing tree pixel by pixel: one draws what the other leaves. TAA melts the two.
 -      const n = fract(interleavedGradientNoise(screenCoordinate.xy).add(u.tick.mul(0.618034)));
        const mine = select(share.greaterThanEqual(0), n.lessThan(share), n.greaterThanEqual(share.negate()));

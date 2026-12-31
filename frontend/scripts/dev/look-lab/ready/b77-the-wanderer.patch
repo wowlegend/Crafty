@@ -86,7 +86,7 @@ index 000000000..5854ea3ae
 +  from.onended = () => { pan.disconnect(); };
 +}
 diff --git a/frontend/src/render/Atmosphere.tsx b/frontend/src/render/Atmosphere.tsx
-index 0083911b0..6214fde5b 100644
+index 4d405a266..eb74a0101 100644
 --- a/frontend/src/render/Atmosphere.tsx
 +++ b/frontend/src/render/Atmosphere.tsx
 @@ -35,6 +35,7 @@ import { CASCADE_COUNT, cascadeTexelsPerMetre, disposeCascades } from './sunCasc
@@ -97,7 +97,7 @@ index 0083911b0..6214fde5b 100644
  import { aimShadow, makeShadowAim } from './shadowAim.ts';
  import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.ts';
  import { createHeightFogNode } from './heightFogNode.ts';
-@@ -63,7 +64,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
+@@ -64,7 +65,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
    const cascaded = !!tierSplits;
    // Before the first frame compiles the lights: the hemisphere light is the sky itself (render/skyLightNode.ts), and none of the three goes further into a cave than day does.
    useLayoutEffect(() => { if (hemiRef.current) installSkyLight(hemiRef.current); if (ambientRef.current) fallsFromTheSky(ambientRef.current); }, []);
@@ -249,7 +249,7 @@ index 000000000..5706e8362
 +  return null;
 +}
 diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
-index 06654cad3..3250d63a4 100644
+index 76cb3cb3a..1c916627f 100644
 --- a/frontend/src/render/trees/growTree.ts
 +++ b/frontend/src/render/trees/growTree.ts
 @@ -27,9 +27,9 @@ const sub = (a: V3, b: V3) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];

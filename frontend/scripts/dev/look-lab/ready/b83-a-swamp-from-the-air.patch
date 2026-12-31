@@ -1,0 +1,23 @@
+diff --git a/docs/superpowers/decisions.d/2026-12-31-a-swamp-from-the-air.md b/docs/superpowers/decisions.d/2026-12-31-a-swamp-from-the-air.md
+new file mode 100644
+index 000000000..6cb1dc7cc
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2026-12-31-a-swamp-from-the-air.md
+@@ -0,0 +1,4 @@
++# A swamp seen from the air is clear (2026-12-31)
++
++From a glider over a swamp at noon the whole land lay in green milk, the great mountain too: the air of a wet country thinned with the eye's height by three quarters at most, and a quarter of a
++swamp's is still a wall at two hundred metres. It thins to a twentieth now (`render/air.ts` `breath`). Its mist still lies in the hollows, and from the ground nothing has changed.
+diff --git a/frontend/src/render/air.ts b/frontend/src/render/air.ts
+index aa950610a..6a25cd6d8 100644
+--- a/frontend/src/render/air.ts
++++ b/frontend/src/render/air.ts
+@@ -63,7 +63,7 @@ export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'moonDir' | 'sun
+   const over = Math.min(1, Math.max(0, (sea.eye - country.floor - 8) / 40));
+   // It goes up a slope with the walker and stays behind under a summit, or all the land below would lie in it.
+   const valley = Math.max(MIST_FLOOR, country.valley), slope = Math.max(0, country.floor - valley), left = THREE.MathUtils.smoothstep(slope, 20, 75);
+-  const breath = country.thick * (1 - Math.max(0.75 * over, 0.9 * left));
++  const breath = country.thick * (1 - Math.max(0.95 * over, 0.9 * left));
+   // A storm's reach already holds its rain; fog, a blizzard and a dust storm close in further than that.
+   out.shut = Math.max(storm / STORM_CLEAR, hazeOf(weather)) * (1 - boss) + (1 / BOSS_CLEAR) * boss + blown.much / GALE_CLEAR;
+   if (lawHere() === 'deep') out.shut += 1 / SEA_CLEAR; // it is water one looks through

@@ -12,7 +12,7 @@ index 000000000..6658220a3
 +- What sits for the picture (`growTree`'s `sits`) now has the near fir's own shoots, each as a card, and its heaps of snow. It is grown and drawn once, so a frame costs what it did.
 +- A heap of snow is never wider than a metre or so: on the longest boughs it was a sheet.
 diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
-index 4860e4db6..1e9c6980f 100644
+index 6509e68cf..62723c921 100644
 --- a/frontend/src/render/trees/growTree.ts
 +++ b/frontend/src/render/trees/growTree.ts
 @@ -94,6 +94,8 @@ export class Tree {
@@ -140,3 +140,16 @@ index 48d944485..7ac60aba2 100644
    return { done, stop: () => worker.terminate() };
  }
  
+diff --git a/frontend/tests/world/far-land.test.jsx b/frontend/tests/world/far-land.test.jsx
+index d22a6b5d8..b5ab28563 100644
+--- a/frontend/tests/world/far-land.test.jsx
++++ b/frontend/tests/world/far-land.test.jsx
+@@ -79,7 +79,7 @@ describe('the land past the chunks', () => {
+   it('has each shape of its forest grown at the one level its picture is taken of', async () => {
+     const { growTree } = await import('../../src/render/trees/growTree.ts'), { job } = await import('../../src/render/trees/treeModels.job.ts'), grown = [];
+     job(shapes.find((ask) => ask.kind === 'pine'), (m) => grown.push(m));
+-    expect(grown[0].grown).toEqual([growTree('pine', 0, 1)]);
++    expect(grown[0].grown).toEqual([growTree('pine', 0, 1, false, true)]); // as it sits for it, with shoots of its own
+     expect(new Set(shapes.filter((ask) => ask.kind).map((ask) => ask.level))).toEqual(new Set([1])); // the Wanderer, mounted here too, asks for its stones
+   });
+ });
