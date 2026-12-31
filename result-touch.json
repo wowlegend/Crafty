@@ -1,0 +1,77 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 2392,
+ "land": 31738293643,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.105,
+   "real": 16.750899999999966,
+   "did": {
+    "steps": 185,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Stormcaller",
+    "dug": 0
+   },
+   "game": 29.898,
+   "real": 23.673,
+   "did": {
+    "steps": 906,
+    "swings": 20,
+    "casts": 11,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 154
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "bell",
+    "acts": 386,
+    "buttons": 102,
+    "panels": "Settings LandMap Credits Achievements Powers QuestLog FieldGuide WorldManager BuildingTools Inventory Picture Controls",
+    "falls": 0
+   },
+   "game": 226.611,
+   "real": 102.58729999999993,
+   "did": {
+    "steps": 6867,
+    "metres": 1279
+   },
+   "said": [
+    "63s presses anything at bell"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 8.828,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

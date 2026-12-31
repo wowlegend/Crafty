@@ -1,0 +1,9 @@
+ok   title (6 s played in 17 s) {} {"steps":185,"films":1}
+ok   first fight (30 s played in 24 s) {"weapon":"Stormcaller","dug":0} {"steps":906,"swings":20,"casts":11,"dodges":4,"roars":1,"jumps":1,"metres":154}
+  ... anything goes, 45 s: 3858 steps, {"at":[39.4,50.8,126.6],"health":"275/275","alive":true,"level":4,"coins":78,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[-39.4,19.9,23.4],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":["showInventory"]}
+  ... anything goes, 90 s: 6826 steps, {"at":[37.5,56.7,156.2],"health":"275/275","alive":true,"level":4,"coins":79,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[-37.5,25.8,-6.2],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+ok   anything goes (227 s played in 103 s) {"where":"bell","acts":386,"buttons":102,"panels":"Settings LandMap Credits Achievements Powers QuestLog FieldGuide WorldManager BuildingTools Inventory Picture Controls","falls":0} {"steps":6867,"metres":1279}
+       63s presses anything at bell
+ok   save and reload (20 s played in 9 s) {"moved":0} {}
+
+robot (touch, dice 2392, land 31738293643): 4 of 4 legs, 5 min of play in 2.5 min
