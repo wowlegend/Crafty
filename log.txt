@@ -1,0 +1,21 @@
+ok   title (7 s played in 17 s) {} {"steps":213,"films":1}
+ok   first fight (33 s played in 27 s) {"weapon":"Militia Sword","dug":0} {"steps":1012,"swings":20,"casts":11,"dodges":2,"roars":1,"metres":183}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (80 s played in 19 s) {"level":4,"coins":64,"at":"12","left":16} {"steps":604,"metres":60}
+       128s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 8 s) {"stone":15,"bought":"goods:chest","weapon":"Militia Sword"} {"steps":305,"metres":31}
+ok   works (22 s played in 12 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":5} {"steps":667,"metres":29}
+ok   watchtower (16 s played in 11 s) {"metres":177,"seconds":7.4,"health":235} {"steps":498,"jumps":4,"metres":226}
+  ... powers, 45 s: 7732 steps, {"at":[2.5,53,1.8],"health":"235/235","alive":true,"level":4,"coins":73,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 5.3 m","zombie 5.4 m","zombie 6.6 m"],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1323 s played in 56 s) {"casts":2,"lit":2,"blows":1,"grown":3,"greats":0,"burst":1,"felled":2} {"steps":3714,"casts":2,"falls":1,"metres":245}
+       1531s put away for 20 minutes in a fight, and all stood as it was left
+       1544s fell: {"at":[0.8,53,5.9],"health":"0/235","alive":false,"level":4,"coins":76,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1.7 m","zombie 3.2 m","zombie 9.7 m"],"panel":[]}
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 2.5 min
