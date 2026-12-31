@@ -29,7 +29,7 @@ import { eyeOf } from '../render/playerEye.ts';
 import { wrapAngle } from '../utils/maths.ts';
 
 /** The part of the store the pup and its story use. A floor is a number only where Number.isFinite says so. */
-export type PetGame = Pick<GameState, 'pup' | 'missionShot' | 'missions' | 'isAlive' | 'beastFormActive' | 'gameCamera' | 'getMobFloor' | 'getMobGroundLevel'
+export type PetGame = Pick<GameState, 'pup' | 'shipState' | 'missionShot' | 'missions' | 'isAlive' | 'beastFormActive' | 'gameCamera' | 'getMobFloor' | 'getMobGroundLevel'
   | 'siege' | 'playSpatialSound' | 'triggerGPUSparks' | 'addNotification' | 'setShowPupName'> & Partial<Pick<GameState, 'riftPowers'>>;
 interface Feet { x: number; y: number; z: number; alive: boolean }
 /** What a bite reads of a creature, or of the dragon while it is down. */
@@ -244,7 +244,7 @@ export function growPet(won = false) {
 
 /** Whether the pup is in reach and what the player looks at: it is always near, and must not come between them and a villager. */
 function petAtHand(s: PetGame) {
-  if (!s.pup || !pet.placed) return false;
+  if (!s.pup || !pet.placed || (deckPet.on && (s.shipState === 'wheel' || s.shipState === 'near'))) return false; // her wheel comes first
   const p = playerFeet(), dx = pet.x - p.x, dz = pet.z - p.z, d = Math.hypot(dx, dz);
   if (d > PET_M || Math.abs(pet.y - p.y) > 2.5) return false;
   const c = s.gameCamera;

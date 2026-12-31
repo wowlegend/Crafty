@@ -222,7 +222,7 @@ function stepOne(a: Animal, n: Now) {
   a.calm += dt;
   if (hen) {
     a.scared = Math.max(0, a.scared - dt);
-    const foe = n.after == null ? null : personOf(n, n.after);
+    const foe = n.after == null || n.alarm || !n.isDay ? null : personOf(n, n.after);
     if (foe) {
       a.scared = 0; a.calm = 9;
       wish = hunt(a, foe);

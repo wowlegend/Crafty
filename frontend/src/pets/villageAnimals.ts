@@ -52,15 +52,15 @@ const BLADE_M = 2.9;
 const vexed = new Map<PlayerId, number[]>();
 let after: PlayerId | null = null, until = 0;
 
-/** A blow of this player's: `at` its hand, `dir` its way. */
+/** A blow of this player's: `at` its hand, `dir` its way. A fight that goes on among them is no fault of anybody's. */
 export function swingAtHens(at: Point, dir: Point) {
-  const flat = Math.hypot(dir.x, dir.z);
-  if (!here || !flat || Math.abs(at.y - 1.2 - animals[0].y) > 3) return;
+  const flat = Math.hypot(dir.x, dir.z), s = useGameStore.getState();
+  if (!here || !flat || s.isDay === false || s.siege || s.sparring || Math.abs(at.y - 1.2 - animals[0].y) > 3) return;
   const missed = dodge(animals, at, { x: dir.x / flat, z: dir.z / flat }, BLADE_M, { t: leaderNow() / 1000 });
   if (!missed.length || (after !== null && worldNow() < until)) return;
   for (const a of missed) {
     say('squawk', a);
-    useGameStore.getState().triggerGPUSparks?.({ x: a.x, y: a.y + 0.35, z: a.z }, '#F3C98B', 12, 'physical');
+    s.triggerGPUSparks?.({ x: a.x, y: a.y + 0.35, z: a.z }, '#F3C98B', 12, 'physical');
   }
   if (worldHears('pets.vex')) act('pets.vex');
 }
@@ -73,14 +73,19 @@ function vex(by: PlayerId) {
   vexed.set(by, tries);
 }
 
+/** Another world: nobody there has done them any harm. */
+export const forgetHens = () => { after = null; vexed.clear(); };
+
 /** Whether they are there to be drawn. */
 export const animalsHere = () => here;
 
 function say(what: keyof typeof VOICE, a: Animal) {
   const p = me(), [name, loud] = VOICE[what];
   if (what === 'peck' && after === p.id) {
-    const s = useGameStore.getState();
-    if ((s.playerHealth ?? 0) > SPARES) s.damagePlayer?.(PECK, 'hens', [a.x, a.y, a.z], `hen:${a.id}`);
+    if (Math.abs(playerFeet().y - a.y) > 1.4) return; // out of their reach, up on something
+    // Not a blow: it breaks no guard, stops no swing and ends no friendly battle.
+    useGameStore.setState((s) => (s.isAlive && s.playerHealth > SPARES ? { playerHealth: Math.max(SPARES, s.playerHealth - PECK) } : s));
+    useGameStore.getState().triggerGPUSparks?.({ x: a.x, y: a.y + 0.4, z: a.z }, '#F3C98B', 6, 'physical');
   }
   if (Math.hypot(p.x - a.x, p.z - a.z) > HEARD_M) return;
   // Each hen has a throat of her own.

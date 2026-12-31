@@ -16,7 +16,7 @@ const POSTS: Readonly<Record<Stage, { x: number; z: number; yaw: number }>> = {
 const WAIST_FROM = -4.6, WAIST_TO = 3.2;
 const PACE: Readonly<Record<Stage, number>> = { 1: 3.4, 2: 3.8, 3: 3.6 };
 const NEAR_M: Readonly<Record<Stage, number>> = { 1: 1.5, 2: 1.9, 3: 2.6 };
-const STUCK_S = 1.6;
+const STUCK_S = 1.6, NEST_M = 8;
 let going = false, stuck = 0;
 
 const deckOf = (z: number) => (z < WAIST_FROM ? -1 : z > WAIST_TO ? 1 : 0);
@@ -31,7 +31,8 @@ function next(x: number, z: number) {
   return { x: across, z: onSteps ? then : first };
 }
 
-function place(walk: ShipDoor['walkDeck'], p: { x: number; y: number; z: number }, stage: Stage) {
+function place(walk: ShipDoor['walkDeck'], by: { x: number; y: number; z: number }, stage: Stage) {
+  const p = by.y > NEST_M ? { x: 0.9, y: 1.45, z: 0.4 } : by; // under a player up in the nest it waits on the deck
   // As far to a side of them as there are planks.
   let most = -1;
   for (const [dx, dz] of [[0.9, 0.6], [-0.9, 0.6], [0.9, -0.6], [-0.9, -0.6]]) {
@@ -52,7 +53,7 @@ export function stepAboard(stage: Stage, dt: number, still: boolean): boolean {
   if (dt > 0) {
     const post = ship.steering() ? POSTS[stage] : null, to = post ?? p, d = Math.hypot(to.x - feet.x, to.z - feet.z), near = post ? 0.25 : NEAR_M[stage];
     // Off once they are well away, and on until it is by them; up in the nest there is no way for it.
-    going = !still && p.y < 8 && (going ? d > near : d > near + (post ? 0.3 : 1.3));
+    going = !still && p.y < NEST_M && (going ? d > near : d > near + (post ? 0.3 : 1.3));
     const at = going ? next(to.x, to.z) : null, dx = at ? at.x - feet.x : 0, dz = at ? at.z - feet.z : 0, far = Math.hypot(dx, dz);
     const was = { x: feet.x, z: feet.z }, step = at ? Math.min(far, PACE[stage] * dt) : 0;
     ship.walkDeck(feet, { x: far ? (dx / far) * step : 0, y: -5 * dt, z: far ? (dz / far) * step : 0 });
