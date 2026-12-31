@@ -1,0 +1,13 @@
+ok   title (7 s played in 16 s) {} {"steps":199,"films":1}
+ok   first fight (27 s played in 21 s) {"weapon":"Stormcaller","dug":0} {"steps":817,"swings":20,"casts":9,"dodges":2,"roars":1,"jumps":3,"metres":167}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (82 s played in 17 s) {"level":3,"coins":65,"at":"12","left":16} {"steps":665,"metres":76}
+       119s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 7 s) {"stone":15,"bought":"goods:chest","weapon":"Stormcaller"} {"steps":310,"metres":32}
+ok   works (22 s played in 11 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":4} {"steps":666,"metres":29}
+ok   watchtower (12 s played in 7 s) {"metres":153,"seconds":5.9,"health":260} {"steps":370,"jumps":1,"metres":197}
