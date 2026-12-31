@@ -112,9 +112,13 @@ export const atRest = (off: AbortSignal) => new Promise<void>((go) => {
 export const quietFor = () => (waits() ? 0 : performance.now() - served);
 /** While the curtain is down (night/opening.ts) nobody misses the people, and the houses, the trees and the ground's pictures go before them. */
 export const letPeopleWait = (yes: boolean) => { peopleLast = yes; if (!yes) all(filmed); };
-/** Once the curtain is up. For what only makes good better: the thick grass's programs, a dozen at once, kept every core of a small Mac for five seconds of a very first
- *  visit, and the hero whom the film waits for stood in line behind them. */
-export const curtainUp = () => (peopleLast ? new Promise<void>((go) => { filmed.push(go); }) : Promise.resolve());
+/** Once the curtain is up, or before, when all else is done. For what only makes good better: the thick grass's programs, a dozen at once, kept every core of a small Mac for
+ *  five seconds of a very first visit, and the hero whom the film waits for stood in line behind them. */
+export const curtainUp = () => (peopleLast ? new Promise<void>((go) => {
+  const early = new AbortController();
+  filmed.push(() => { early.abort(); go(); });
+  void atRest(early.signal).then(go);
+}) : Promise.resolve());
 /** Whether nobody sees the world yet: the title is up, or the curtain down. Then a long frame costs nobody anything, and a short one only time. */
 export const outOfSight = () => seen === false || (!!seen && peopleLast);
 const LAID_MS = 400;

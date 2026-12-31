@@ -66,6 +66,20 @@ describe('getting ready while the game is played', () => {
     expect(grown, 'no curtain, no wait').toBe(2);
   });
 
+  it('has it behind the curtain already where all else is done', async () => {
+    worldSeen(true); letPeopleWait(true);
+    let builds = true, grown = 0;
+    buildsWhile(() => builds);
+    void curtainUp().then(() => { grown++; });
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(grown, 'the card still builds').toBe(0);
+    builds = false;
+    await vi.advanceTimersByTimeAsync(1300);
+    expect(grown).toBe(1);
+    buildsWhile(() => false);
+    letPeopleWait(false);
+  });
+
   it('goes a piece that takes long alone', async () => {
     worldSeen(true);
     let done = 0;
