@@ -1,0 +1,121 @@
+// lanterns.js: the Lantern Road (src/missions/lanterns/), island by island. Asked for with --query road=1 while it hangs behind that flag.
+import { roadOf, sanitize, SONG, songOf } from '../../../src/missions/lanterns/rules.ts';
+import { singerAt } from '../../../src/missions/lanterns/shape.ts';
+import { S, body, eyes, mobs } from '../page/see.js';
+
+const run = () => eyes().missions().lanterns, told = () => sanitize(S().missions?.lanterns);
+const whole = (t) => t.set({ playerHealth: S().maxHealth });
+const START = { night: 4, at: { x: 3.5, z: 24, yaw: 0 } };
+const mine = () => mobs().filter((m) => m.mission === 'lanterns' && m.health > 0 && !m.dyingUntil);
+/** Whatever the island asks, done by hand and blade. */
+async function plays(t, player) {
+  const trial = run().view()?.isle.trial, at = told().run?.at, over = () => told().run?.phase !== 'trial' || told().run?.at !== at;
+  if (trial === 'crowd' || trial === 'duel' || trial === 'lord') { for (let i = 0; i < 12 && !over(); i++) { whole(t); await player.fight({ m: 34, limit: 12, home: body(), leash: 30, done: () => { whole(t); return over(); } }); await t.seconds(0.3); } }
+  if (trial === 'light') { for (let i = 0; i < 400 && !over(); i++) { whole(t); const r = run().rings()[0]; if (r) { t.look(Math.atan2(-(r.x - body().x), -(r.z - body().z)), 0); t.hands.move(Math.hypot(r.x - body().x, r.z - body().z) > 1 ? { f: 1 } : undefined); } await t.seconds(0.12); } t.hands.move(); }
+  if (trial === 'thief') { for (let i = 0; i < 300 && !over(); i++) { whole(t); const m = mine().find((e) => e.isStatic) ?? mine()[0]; if (m) { t.lookAt({ x: m.position.x, y: m.position.y, z: m.position.z }); const d = Math.hypot(m.position.x - body().x, m.position.z - body().z); t.hands.move({ f: d > 1.6 ? 1 : 0 }); if (d < 2.6) await t.strike(); } await t.seconds(0.1); } t.hands.move(); }
+  // It looks at each stone as the song has them, and strikes it when the stones have done singing.
+  if (trial === 'song') for (let i = 0; i < 60 && !over(); i++) {
+    const v = run().view(), trialNow = run().trial?.(), says = trialNow?.view();
+    if (!says?.n || says.line !== 'lanterns.song.answer') { await t.seconds(0.4); continue; }
+    const notes = songOf(v.isle, Math.round(says.share * SONG.rounds.length)), p = singerAt(notes[notes.length - says.n], SONG.stones), s = trialNow.singers()[notes[notes.length - says.n]];
+    t.lookAt({ x: s.x, y: s.y + 1, z: s.z }); trialNow.used({ x: p.x, h: 0, z: p.z + 1 }); await t.seconds(0.5);
+  }
+  return over();
+}
+export const lanterns = [
+  {
+    id: 'lanterns-up', proves: ['lanterns-post'], from: () => START, limit: 600,
+    does: 'the lantern at the edge of the village carries the hero up to the first island',
+    async play(player, _s, t) {
+      const post = run().post();
+      await t.put({ x: post.x - 1, z: post.z + 9 }); t.lookAt({ x: post.x, y: post.y + 6, z: post.z }); await t.seconds(1); await t.picture?.('a-post');
+      const s = run().site(); t.lookAt({ x: s.x, y: s.floor - 14, z: s.z }); await t.seconds(0.6); await t.picture?.('b-sky');
+      await t.put({ x: post.x, z: post.z + 2 }); t.lookAt({ x: post.x, y: post.y + 2, z: post.z }); await t.seconds(0.5); await t.talk();
+      if (!t.ok(await t.soon(() => run().ride(), 3), 'nobody was carried')) return null;
+      await t.seconds(1.4); await t.picture?.('c-ride'); await t.seconds(1.6); await t.picture?.('d-ride');
+      if (!t.ok(await t.soon(() => !run().ride(), 8), 'the ride has no end')) return null;
+      await t.seconds(0.6); await t.picture?.('e-landed');
+      t.ok(t.hero().grounded, `they are not on their feet: ${JSON.stringify(body())}`);
+      await t.seconds(2.5); await t.picture?.('f-trial');
+      return null;
+    },
+  },
+  // One island each, the way there asked for and not played: what waits on it is.
+  ...[['thief', 1], ['light', 1], ['song', 2], ['duel', 2], ['lord', 4]].map(([trial, to]) => ({
+    id: `lanterns-${trial}`, proves: [`lanterns-${trial}`], from: () => START, limit: 900,
+    does: `the ${trial} of the road can be done, and its lantern burns`,
+    async play(player, _s, t) {
+      const post = run().post(), { steps } = roadOf(run().day());
+      await t.put({ x: post.x, z: post.z + 2 }); await t.seconds(0.4); await t.talk();
+      const there = async (at) => t.ok(await t.soon(() => told().run?.at === at && !run().ride() && run().view(), 14), `never came to island ${at}: ${JSON.stringify([told(), run().ride(), body(), run().site(), run().part?.()])}`);
+      if (!await there(0)) return null;
+      for (let at = 0; at < to; at++) {
+        run().ask('lit', at); await t.seconds(0.2); run().ask('open', at); await t.seconds(0.2);
+        run().ask('go', Math.max(0, steps[at + 1].findIndex((o) => o.trial === trial)));
+        const saw = []; for (let i = 0; i < 40 && !(told().run?.at === at + 1 && !run().ride() && run().view() && i > 3); i++) { await t.seconds(0.4); saw.push([Math.round(t.now()), told().run?.at, told().run?.phase, !!run().ride(), !!run().view(), S().missionCard?.id, S().missionShot, Math.round(S().hitstopUntil - performance.now()), Math.round(performance.now() - S().slowMoStart), Math.round(performance.now()), Math.round(body().x)].join(' ')); }
+        if (!t.ok(told().run?.at === at + 1 && !run().ride(), saw.join('\n'))) return null;
+      }
+      await t.seconds(1.5); await t.picture?.(`${trial}-a`); await t.seconds(3); await t.picture?.(`${trial}-b`);
+      if (!t.ok(await plays(t, player), `${run().view()?.isle.trial}: no end; ${mine().length} left, ${JSON.stringify(run().trial()?.view())}`)) { await t.picture?.(`${trial}-x`); return null; }
+      await t.seconds(2); await t.picture?.(`${trial}-c`);
+      return null;
+    },
+  })),
+  {
+    id: 'lanterns-home', proves: ['lanterns-home'], from: () => START, limit: 900,
+    does: 'past the lord one relic is chosen for good, and a lantern goes home with all of it',
+    async play(_p, _s, t) {
+      const post = run().post(), { steps } = roadOf(run().day());
+      await t.put({ x: post.x, z: post.z + 2 }); await t.seconds(0.4); await t.talk();
+      const there = async (at) => t.ok(await t.soon(() => told().run?.at === at && !run().ride() && run().view(), 14), `never came to island ${at}: ${JSON.stringify(told())}`);
+      if (!await there(0)) return null;
+      for (let at = 0; at < steps.length - 1; at++) {
+        run().ask('lit', at); await t.seconds(0.2); run().ask('open', at); await t.seconds(0.2); run().ask('go', 0);
+        await t.soon(() => run().ride(), 3);
+        if (!await there(at + 1)) return null;
+      }
+      const had = JSON.stringify([S().equipment?.relic, S().inventory?.blocks]);
+      run().ask('lit', steps.length - 1);
+      if (!t.ok(await t.soon(() => run().offers().length === 3 && run().keeps(), 8), 'no relics to choose from')) return null;
+      await t.seconds(1); await t.picture?.('home-a-relics');
+      const o = run().offers()[1]; t.lookAt({ x: o.x, y: o.y + 1, z: o.z }); t.hands.move({ f: 1 }); await t.soon(() => !run().offers().length, 6); t.hands.move();
+      t.ok(JSON.stringify([S().equipment?.relic, S().inventory?.blocks]) !== had, 'the relic is not theirs');
+      if (!t.ok(await t.soon(() => run().ways()[0]?.home, 8), `no lantern home: ${JSON.stringify(told())}`)) return null;
+      await t.seconds(1.4); await t.picture?.('home-b-card');
+      const w = run().ways()[0]; for (let k = 0; k < 40 && !run().ride(); k++) { t.lookAt({ x: w.x, y: w.y + 1.5, z: w.z }); t.hands.move({ f: 1, s: k % 12 > 8 ? 1 : 0 }); await t.seconds(0.3); }
+      t.hands.move();
+      await t.seconds(2); await t.picture?.('home-c-ride');
+      t.ok(await t.soon(() => !run().ride() && !told().run && Math.hypot(body().x - post.x, body().z - post.z) < 6 && t.hero().grounded, 20), `not home: ${JSON.stringify([told(), body()])}`);
+      t.ok(told().best === steps.length, `the best is ${told().best}`);
+      await t.picture?.('home-d-village');
+      return null;
+    },
+  },
+  {
+    id: 'lanterns-whole', proves: ['lanterns-road'], from: () => START, limit: 1200,
+    does: 'the whole road can be walked: five trials, a power after each, a lantern to the next, a lord, and home',
+    async play(player, _s, t) {
+      const post = run().post();
+      await t.put({ x: post.x, z: post.z + 2 }); await t.seconds(0.4); await t.talk();
+      for (let at = 0; at < 5; at++) {
+        if (!t.ok(await t.soon(() => told().run?.at === at && !run().ride() && run().view(), 14), `never came to island ${at}: ${JSON.stringify(told())}`)) return null;
+        await t.seconds(2); await t.picture?.(`w${at}a-${run().view().isle.trial}-${run().view().isle.land}`);
+        if (!t.ok(await plays(t, player), `island ${at}, ${run().view()?.isle.trial}: its trial has no end; ${mine().length} left`)) { await t.picture?.(`w${at}x`); return null; }
+        for (let g = 0; g < 3 && told().run?.phase === 'gift'; g++) {
+          if (!await t.soon(() => run().offers().length || told().run?.phase !== 'gift', 6)) break;
+          await t.seconds(1); if (at < 2 || at === 4) await t.picture?.(`w${at}b-powers`);
+          const o = run().offers()[1]; if (!o) break;
+          t.lookAt({ x: o.x, y: o.y + 1, z: o.z }); t.hands.move({ f: 1 }); await t.soon(() => !run().offers().includes(o), 5); t.hands.move(); await t.seconds(0.4);
+        }
+        if (!t.ok(await t.soon(() => run().ways().length, 8), `no way on from island ${at}: ${JSON.stringify(told().run)}`)) return null;
+        const w = run().ways().at(-1); t.lookAt({ x: w.x, y: w.y + 1.5, z: w.z }); await t.seconds(1.6); await t.picture?.(`w${at}c-ways`);
+        for (let k = 0; k < 40 && !run().ride(); k++) { t.lookAt({ x: w.x, y: w.y + 1.5, z: w.z }); t.hands.move({ f: 1, s: k % 12 > 8 ? 1 : 0 }); await t.seconds(0.3); }
+        t.hands.move();
+        if (!t.ok(run().ride(), `the lantern on island ${at} did not take them: ${JSON.stringify([w, body(), told().run])}`)) return null;
+        await t.seconds(1.6); if (at === 1) await t.picture?.(`w${at}d-ride`);
+      }
+      t.ok(await t.soon(() => !run().ride(), 12), 'never home');
+      return null;
+    },
+  },
+];
