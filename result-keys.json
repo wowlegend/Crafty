@@ -1,0 +1,67 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 2316,
+ "land": null,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 2.442,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "bell",
+    "acts": 381,
+    "buttons": 138,
+    "panels": "Inventory Settings Achievements FieldGuide LandMap QuestLog BuildingTools Picture Controls Powers",
+    "falls": 0
+   },
+   "game": 208.989,
+   "real": 83.92779999999999,
+   "did": {
+    "steps": 6333,
+    "metres": 802
+   },
+   "said": [
+    "6s presses anything at bell"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 12.533,
+   "did": {},
+   "said": []
+  },
+  {
+   "name": "new world",
+   "ok": true,
+   "error": null,
+   "out": {
+    "land": 31893555056
+   },
+   "game": 20.495,
+   "real": 22.246,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
