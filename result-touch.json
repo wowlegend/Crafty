@@ -1,0 +1,79 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 2375,
+ "land": 31188298746,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 7.26,
+   "real": 23.898799999999987,
+   "did": {
+    "steps": 220,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Tidepiercer",
+    "dug": 0
+   },
+   "game": 27.588,
+   "real": 35.687299999999986,
+   "did": {
+    "steps": 836,
+    "swings": 22,
+    "casts": 11,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 178
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "rift",
+    "acts": 394,
+    "buttons": 93,
+    "panels": "Settings WorldManager BuildingTools QuestLog LandMap Achievements FieldGuide Inventory Crates Controls Powers Credits",
+    "falls": 0
+   },
+   "game": 255.783,
+   "real": 188.21340000000004,
+   "did": {
+    "steps": 7751,
+    "swings": 1,
+    "casts": 1,
+    "metres": 1426
+   },
+   "said": [
+    "71s presses anything at rift"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 19.044,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

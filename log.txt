@@ -1,0 +1,11 @@
+ok   title (7 s played in 24 s) {} {"steps":220,"films":1}
+ok   first fight (28 s played in 36 s) {"weapon":"Tidepiercer","dug":0} {"steps":836,"swings":22,"casts":11,"dodges":4,"roars":1,"jumps":1,"metres":178}
+  ... anything goes, 45 s: 3258 steps, {"at":[-13.2,44.3,-138.1],"health":"247/260","alive":true,"level":4,"coins":66,"day":true,"night":0,"story":{"index":0},"missionHere":"rift","goal":null,"record":{"heard":true,"seen":true,"best":0,"run":null},"foes":["zombie 3.2 m"],"panel":[]}
+  ... anything goes, 90 s: 5110 steps, {"at":[32.1,50.6,-159.6],"health":"231/260","alive":true,"level":4,"coins":88,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 135 s: 6558 steps, {"at":[140.3,45.5,-139.4],"health":"260/260","alive":true,"level":4,"coins":93,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 180 s: 8484 steps, {"at":[162.4,48.5,-134.7],"health":"260/260","alive":true,"level":4,"coins":93,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (256 s played in 188 s) {"where":"rift","acts":394,"buttons":93,"panels":"Settings WorldManager BuildingTools QuestLog LandMap Achievements FieldGuide Inventory Crates Controls Powers Credits","falls":0} {"steps":7751,"swings":1,"casts":1,"metres":1426}
+       71s presses anything at rift
+ok   save and reload (20 s played in 19 s) {"moved":0} {}
+
+robot (touch, dice 2375, land 31188298746): 4 of 4 legs, 5 min of play in 4.4 min
