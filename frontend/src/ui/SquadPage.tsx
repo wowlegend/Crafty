@@ -9,6 +9,7 @@ import { HYBRIDS, halfOf, readyIn, type Hybrid, type HybridId } from '../game/hy
 import { BIND_LEVEL, PLACES_AT, squadCap } from '../game/soulbind.ts';
 import { HYBRID_MODEL_URLS, loadCharacterModel } from '../render/characterModels.ts';
 import { beginFusion, comesAlong, letGo, letGoFromHome, stayHome } from '../world/squadChoices.ts';
+import { carries } from '../pets/mounts.ts';
 import { whoStays } from '../game/homeRoster.ts';
 import type { Ally } from '../store/gameState.ts';
 import { Button, Icon, Panel, Slot } from './primitives/index.ts';
@@ -118,6 +119,7 @@ export function SquadLook({ picked, onPick, onDone }: { picked: string | null; o
       <div className="look-name">{name}</div>
       {one.name && <div className="look-kind text-accent-raise">{kind}</div>}
       <p className="look-text">{t((c ? `creature.${c.id}.skill` : `squad.is.${one.type}`) as Line)}</p>
+      {carries(one.type) && <p className="look-text text-accent-raise">{t('friend.rides')}</p>}
       {c?.evolvesTo && <p className="look-text text-text-muted">{t('squad.wins', { n: Math.min(one.wins ?? 0, c.evolveWins ?? 0), all: c.evolveWins ?? 0, name: t(nameOf(c.evolvesTo)) })}</p>}
       {halves.map((h) => (
         <button key={h.id} type="button" className="look-text text-accent-raise squad-half" onClick={() => onPick(h.id)}>

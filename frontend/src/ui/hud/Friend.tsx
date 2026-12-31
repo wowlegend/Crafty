@@ -6,6 +6,7 @@ import { CREATURES, isCreature } from '../../game/creatures.ts';
 import { EVENTS, on } from '../../game/eventBus.ts';
 import { whoStays } from '../../game/homeRoster.ts';
 import { playerPoint } from '../../game/playerPoint.ts';
+import { carries } from '../../pets/mounts.ts';
 import { squadCap } from '../../game/soulbind.ts';
 import { useT, type Line, type Say } from '../../i18n/i18n.ts';
 import { keyOf } from '../../input/bindings.ts';
@@ -99,6 +100,7 @@ export function FriendCard() {
         <div className="friend-name">{name}</div>
         {title && <div className="friend-title">{title}</div>}
         {does && <p>{does}</p>}
+        {carries(up.type) && <p className="friend-rides">{t('friend.rides')}</p>}
         {up.home && atHome({ home }, up.type) >= 0 && (
           <button type="button" data-touch-btn data-testid="friend-along" className="prize-wear" {...onTap(() => { along(); })}>
             {keys && <Key>U</Key>}{stays ? t('friend.along', { name: t(`mob.${stays.type}.one` as Line) }) : t('friend.along.free')}

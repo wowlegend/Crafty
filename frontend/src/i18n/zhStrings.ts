@@ -271,6 +271,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'act.along': '带上它',
   'act.little.scorchnewt': '摸摸小火蝾', 'act.little.rimelet': '摸摸小冰龟', 'act.little.coilet': '摸摸小雷螺', 'act.little.runekit': '摸摸小符文兔',
   'little.come': '三个小家伙来到了你的火边。摸摸其中一个，它就会留下来陪你',
+  'friend.rides': '它能驮着你跑：走到它身边，爬上去吧',
   'friend.name.title': '你想给{name}起什么名字？',
   'act.tansy': '和小艾说话',
   'act.hide': '玩捉迷藏',

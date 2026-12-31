@@ -305,6 +305,7 @@ const EN = {
     'act.along': 'Take it along',
     'act.little.scorchnewt': 'Stroke the little fire newt', 'act.little.rimelet': 'Stroke the little ice tortoise', 'act.little.coilet': 'Stroke the little storm snail', 'act.little.runekit': 'Stroke the little rune hare',
     'little.come': 'Three little ones have come to your fire. Stroke one, and it stays with you',
+    'friend.rides': 'It can carry you: walk up to it and climb on',
     'friend.name.title': 'What will you call your {name}?',
     'act.tansy': 'Talk to Tansy',
     'act.hide': 'Play hide and seek',

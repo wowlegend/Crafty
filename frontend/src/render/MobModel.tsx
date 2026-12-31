@@ -162,6 +162,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
       if (wornRef.current) wornRef.current.position.y = riseRef.current.position.y;
     }
 
+    if ('carries' in entity) entity.carries?.(state.camera);
     // 1. Sync position/rotation from the ECS entity (No React State!). The AI worker ticks at
     // 15Hz now (see AIWorkerSystem) — this exponential damp is what turns 15Hz authority updates
     // into smooth render-rate motion. The first frame pins an EXACT copy.

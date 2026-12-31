@@ -269,6 +269,26 @@ export const world = [
     async after(_p, _s, t, was) { t.ok(await t.soon(() => S().squad[0]?.name === was.name && S().squad[0]?.type === was.type, 8), `after the reload the squad is ${JSON.stringify(S().squad)}`); },
   },
   {
+    id: 'world-ride-a-creature', proves: ['world-creature-mount'], from: { squad: ['glacimane'] }, limit: 90,
+    does: 'the last shape of a creature carries its player at a gallop, faster than any legs, and the same key sets them down beside it',
+    async play(player, _s, t) {
+      const lynx = () => [...eyes().mobs.world.entities].find((e) => e.isAlly && e.type === 'glacimane');
+      if (!t.ok(await t.soon(lynx, 12), 'it never came')) return null;
+      for (let i = 0; i < 4 && !lynx().carries; i++) { t.lookAt(lynx().position); await t.talk(); await t.seconds(0.6); }
+      if (!t.ok(lynx().carries, `beside it the button says "${t.prompt()}"`)) return null;
+      const a = body();
+      t.hands.move({ f: 1 }); await t.seconds(2.5);
+      const gone = far(a, body()), under = far(lynx().position, body());
+      player.still();
+      t.ok(gone > 14, `${gone.toFixed(1)} m in two and a half seconds`);
+      t.ok(under < 1.5, `it runs ${under.toFixed(1)} m from its rider`);
+      await t.seconds(1.5);
+      await t.talk();
+      t.ok(await t.soon(() => !lynx().carries, 2), 'they are not let down');
+      return { gone, under };
+    },
+  },
+  {
     id: 'world-tree-falls', proves: ['world-tree-jungle'], from: {}, limit: 90,
     does: 'a tree falls to a few blows and pays its wood',
     async play(player, _s, t) {

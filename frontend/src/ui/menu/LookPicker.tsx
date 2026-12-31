@@ -19,7 +19,7 @@ export function LookPicker() {
   const pick = (part: Part, n: number) => { chooseLook(part, n); wakeFace(); atTheEar('grab', 1.1); };
   const hatName = (h: (typeof HATS)[number]) => t(`hat.${h.id}`);
   return (
-    <div className="menu-scroll menu-col looks" data-testid="look-picker" style={{ gap: 18 }}>
+    <div className="menu-scroll menu-col" data-testid="look-picker" style={{ gap: 18 }}>
       <section className="menu-col" style={{ minHeight: 'auto' }}>
         <Heading>{t('look.hat')}</Heading>
         <div className="hats" role="group" aria-label={t('look.hat')}>
