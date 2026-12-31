@@ -1,0 +1,77 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 2091,
+ "land": 32803982304,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 5.841,
+   "real": 17.949,
+   "did": {
+    "steps": 177,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Tidepiercer",
+    "dug": 0
+   },
+   "game": 28.743,
+   "real": 31.670099999999977,
+   "did": {
+    "steps": 871,
+    "swings": 21,
+    "casts": 11,
+    "dodges": 1,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 183
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 378,
+    "buttons": 71,
+    "panels": "Settings Achievements BuildingTools QuestLog LandMap Powers Credits FieldGuide Inventory Picture WorldManager Controls",
+    "falls": 0
+   },
+   "game": 233.013,
+   "real": 134.9975,
+   "did": {
+    "steps": 7061,
+    "metres": 1168
+   },
+   "said": [
+    "57s presses anything at home"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 10.115,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
