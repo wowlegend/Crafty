@@ -1,0 +1,9 @@
+ok   title (6 s played in 15 s) {} {"steps":185,"films":1}
+ok   first fight (31 s played in 21 s) {"weapon":"Tidepiercer","dug":1} {"steps":932,"swings":22,"casts":9,"dodges":3,"roars":1,"jumps":4,"metres":222}
+  ... anything goes, 45 s: 4134 steps, {"at":[-150.9,54.1,108.1],"health":"240/240","alive":true,"level":3,"coins":60,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 7347 steps, {"at":[-145,55,62.2],"health":"218/240","alive":true,"level":3,"coins":63,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["zombie 2.2 m"],"panel":[]}
+ok   anything goes (271 s played in 110 s) {"where":"mirror","acts":396,"buttons":71,"panels":"Settings BuildingTools Inventory FieldGuide Controls WorldManager LandMap Achievements Credits Powers Picture QuestLog","falls":0} {"steps":8227,"metres":1804}
+       75s presses anything at mirror
+ok   save and reload (20 s played in 10 s) {"moved":0} {}
+
+robot (touch, dice 2184, land 32205631921): 4 of 4 legs, 5 min of play in 2.6 min
