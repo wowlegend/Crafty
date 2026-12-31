@@ -66,7 +66,7 @@ export function kiteGeometry(bar?: number) {
     rod([under(low, 0.165), under(low, 0.18), under(low, 0.195)], (k) => 0.055 - 0.03 * k, BRASS, 8);
     // Two ribbons from the tip, and one from either side of the tail.
     for (const [x0, y0, z0, long, wide] of [[tip[0] * 0.985, tip[1], tip[2] + 0.12, 1.5, 0.045], [tip[0] * 0.95, tip[1] + 0.01, tip[2] + 0.2, 1.05, 0.035], [s * 0.1, wingPoint(0.04, 1)[1], wingPoint(0.04, 1)[2] - 0.03, 1.7, 0.05]] as const) {
-      const N = 14, at = P.length / 3;
+      const N = 30, at = P.length / 3;
       for (let i = 0; i <= N; i++) for (const w of [-1, 1]) { const k = i / N; corner([x0 + w * wide * (1 - k * 0.5), y0 - 0.1 * k * k * long, z0 + k * long], w, k, RIBBON, 0, k * long); }
       for (let i = 0; i < N; i++) { const a = at + i * 2; I.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
     }
