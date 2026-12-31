@@ -1,0 +1,203 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 7,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.534,
+   "real": 14.532299999999989,
+   "did": {
+    "steps": 198,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Sunsplitter",
+    "dug": 0
+   },
+   "game": 59.829,
+   "real": 45.14079999999999,
+   "did": {
+    "steps": 1813,
+    "swings": 18,
+    "casts": 13,
+    "dodges": 6,
+    "roars": 2,
+    "metres": 320
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 4,
+    "coins": 76,
+    "at": "12",
+    "left": 16
+   },
+   "game": 81.021,
+   "real": 17.974,
+   "did": {
+    "steps": 637,
+    "jumps": 1,
+    "metres": 56
+   },
+   "said": [
+    "155s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Sunsplitter"
+   },
+   "game": 10.164,
+   "real": 8.007,
+   "did": {
+    "steps": 308,
+    "metres": 32
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 6,
+    "broken": 6
+   },
+   "game": 23.892,
+   "real": 14.998599999999977,
+   "did": {
+    "steps": 724,
+    "jumps": 1,
+    "metres": 30
+   },
+   "said": [],
+   "first": "5 blocks set and 2 of them broken again | {\"at\":[23.4,55.1,-6.6],\"health\":\"280/280\",\"alive\":true,\"level\":4,\"coins\":89,\"day\":true,\"night\":0,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[\"coilet 3.4 m\"],\"panel\":[]}"
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 129,
+    "seconds": 5.1,
+    "health": 280
+   },
+   "game": 13.101,
+   "real": 6.547599999999977,
+   "did": {
+    "steps": 397,
+    "jumps": 1,
+    "metres": 175
+   },
+   "said": []
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 2,
+    "lit": 2,
+    "blows": 0,
+    "grown": 1,
+    "greats": 1,
+    "burst": 2,
+    "felled": 1
+   },
+   "game": 1287.054,
+   "real": 35.79739999999997,
+   "did": {
+    "steps": 2638,
+    "casts": 2,
+    "jumps": 1,
+    "metres": 174
+   },
+   "said": [
+    "1340s put away for 20 minutes in a fight, and all stood as it was left"
+   ]
+  }
+ ],
+ "turned": [
+  {
+   "name": "on open ground",
+   "way": "upright",
+   "dots": 1.8741007194244603,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "on open ground",
+   "way": "sideways",
+   "dots": 1.8743801652892562,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "while Old Pike talks",
+   "way": "upright",
+   "dots": 1.8741007194244603,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "while Old Pike talks",
+   "way": "sideways",
+   "dots": 1.8743801652892562,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "with the bag open",
+   "way": "upright",
+   "dots": 1.8741007194244603,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "with the bag open",
+   "way": "sideways",
+   "dots": 1.8743801652892562,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "in a fight",
+   "way": "upright",
+   "dots": 1.8741007194244603,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "in a fight",
+   "way": "sideways",
+   "dots": 1.8743801652892562,
+   "faults": [],
+   "file": null
+  }
+ ]
+}
