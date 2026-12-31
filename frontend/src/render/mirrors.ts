@@ -7,6 +7,7 @@ import { abs, array, clamp, float, floor, int, mix, step, texture, vec2 } from '
 import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
 import { ahead } from './ahead/ahead.ts';
 import { PANES, STEPS, wayOf, type Gather } from './ahead/gather.ts';
+import { standIn } from './standIn.ts';
 
 const HIGH = PANES[0] + 2, FROM = PANES.map((_, i) => PANES.slice(0, i).reduce((a, n) => a + n + 2, 0)), WIDE = FROM[STEPS]! + PANES[STEPS]! + 2;
 
@@ -84,7 +85,7 @@ function mirrorOf(sky: Texture & { pmremVersion?: number }) {
   return mine.panes;
 }
 
-const nothing = new DataTexture(new Uint8Array(4), 1, 1);
+const nothing = standIn();
 type Mirror = PMREMNode & { _value: Texture; _texture: ReturnType<typeof texture>; panes?: true };
 interface Context { getUV(node: Node, builder: NodeBuilder): Vec3; getTextureLevel(node: Node): Float }
 /** three's own blurred sky from now on is this one. */

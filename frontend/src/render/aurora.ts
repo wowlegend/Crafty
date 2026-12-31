@@ -4,6 +4,7 @@ import { NodeMaterial, QuadMesh, type Node, type WebGPURenderer } from 'three/we
 import type { Tier } from './tierGovernor.ts';
 import { buildAhead } from './buildAhead.ts';
 import { onGraphicsBack } from './graphicsBack.ts';
+import { standIn } from './standIn.ts';
 
 // The northern lights: curtains that hang over the snow country. A curtain is a line that wanders over the land, and it hangs from a height of 1 upward.
 // They change slowly, so they are painted into one picture of the sky a few columns a frame, each laid softly over what stood there, and the dome and the
@@ -89,7 +90,7 @@ class Aurora {
   private target: THREE.RenderTarget | null = null;
   private quad: QuadMesh | null = null;
   private own: NodeMaterial | null = null;
-  private blank = new THREE.DataTexture(new Uint8Array(4), 1, 1);
+  private blank = standIn([0, 0, 0, 0], THREE.RepeatWrapping);
   private seen = texture(this.blank);
   private size = uniform(new THREE.Vector2(1, 1));
   private time = uniform(0);
@@ -106,7 +107,6 @@ class Aurora {
   private risen = 0;
 
   constructor() {
-    this.blank.needsUpdate = true;
     onGraphicsBack(() => { this.tier = null; this.seen.value = this.blank; this.risen = 0; });
   }
 

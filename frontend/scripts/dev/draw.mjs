@@ -317,6 +317,9 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn = 
     }
     await settle();
     let t = 0;
+    // As in a browser: three writes a program by the pictures that are there when a thing is first drawn, and there most are still on their way. Every cloud had steps
+    // on the page for weeks, and was smooth here.
+    if (finish) { const only = renderer.render; renderer.render = onScreen; for (let k = 0; k < 2; k++) { shoot(t); await wait(0); } renderer.render = only; }
     // What comes asks for more once a frame has seen it (the land, piece by piece): until thirty frames bring nothing new, for the far trees are
     // looked after only every twelfth. Answers how many things there are.
     const allHere = async () => {

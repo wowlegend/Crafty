@@ -83,6 +83,11 @@ const GAME = [
     selector: "JSXOpeningElement[name.name!='primitive'] > JSXAttribute[name.name='dispose']",
     message: 'leave dispose out: shared geometry and materials are safe without it, and with it the graphics card never lets go of the mesh',
   },
+  // three writes a program by the picture that is there at that moment, and this one is read point by point: every cloud had steps, and no footprint showed.
+  {
+    selector: "NewExpression:matches([callee.property.name='DataTexture'], [callee.name='DataTexture'])[arguments.1.value=1][arguments.2.value=1]",
+    message: 'let standIn() (src/render/standIn.ts) stand in for a picture that is still to come: what takes the place of a plain DataTexture is read in steps, as that was',
+  },
   // The offline copy answers a file under a name that never changes with the one it has: the ground, the leaves, the stone and the Rift were drawn with
   // the last version's sheets on the first visit after an update.
   {

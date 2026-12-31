@@ -9,6 +9,7 @@ import { heldSky } from './heldLook.ts';
 import { packPhoto } from './packPictures.ts';
 import { wearGold } from './mendedGoldNode.ts';
 import { opens } from './seeThroughNode.ts';
+import { standIn } from './standIn.ts';
 
 /** `tile` metres a repeat, `bump` how deep the relief reads, `rough` and `metal` as a standard material has them. */
 const KINDS = {
@@ -50,9 +51,7 @@ const loader = new THREE.TextureLoader();
 const pictures = new Map<string, { node: TextureNode; here: Promise<unknown> }>();
 /** One texel that leaves a stuff its own colour, as flat and as rough as it is told to be. */
 function plain(colour: boolean) {
-  const t = new THREE.DataTexture(new Uint8Array(colour ? [188, 188, 188, 255] : [128, 128, 128, 255]), 1, 1);
-  worn(t, colour).needsUpdate = true;
-  return t;
+  return worn(standIn(colour ? [188, 188, 188, 255] : [128, 128, 128, 255]), colour);
 }
 function worn<T extends THREE.Texture<unknown>>(t: T, colour: boolean) {
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
