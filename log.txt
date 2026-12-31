@@ -1,0 +1,21 @@
+ok   title (7 s played in 14 s) {} {"steps":221,"films":1}
+ok   first fight (30 s played in 14 s) {"weapon":"Sunsplitter","dug":0} {"steps":918,"swings":18,"casts":9,"dodges":5,"roars":1,"jumps":1,"metres":185}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (80 s played in 12 s) {"level":3,"coins":66,"at":"12","left":16} {"steps":604,"jumps":1,"metres":54}
+       121s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 6 s) {"stone":15,"bought":"goods:chest","weapon":"Sunsplitter"} {"steps":309,"metres":32}
+STOP works (24 s played in 9 s) {} {"steps":731,"metres":36}
+::warning title=The robot stopped at "works" the first time (touch)::5 blocks set and 3 of them broken again | {"at":[24.2,55.3,-6.6],"health":"260/260","alive":true,"level":3,"coins":66,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   works (24 s played in 8 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":6,"broken":6} {"steps":731,"jumps":1,"metres":30}
+ok   watchtower (12 s played in 4 s) {"metres":116,"seconds":4.7,"health":260} {"steps":360,"metres":163}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1338 s played in 31 s) {"casts":6,"lit":5,"blows":0,"grown":1,"greats":0,"burst":2,"felled":3} {"steps":4176,"casts":6,"metres":204}
+       1370s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 1.5 min, "works" at the second try
