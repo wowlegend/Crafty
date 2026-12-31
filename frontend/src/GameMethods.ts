@@ -2,6 +2,7 @@
  * What one system asks another to do inside a frame, without React and without the store. A system installs its own when it
  * mounts, so before that, and in a test, a method is missing: every one is optional.
  */
+import type { Line } from './i18n/i18n.ts';
 import type { Color } from 'three';
 import type { EntityId, Mob } from './ecs/entity.ts';
 import type { ChestKind } from './drops/chestFind.ts';
@@ -11,6 +12,7 @@ import type { ItemName } from './data/items.ts';
 import type { BuildHit, MissionDoor } from './missions/types.ts';
 import type { PowersDoor } from './powers/PowersRig.tsx';
 import type { Scatter } from './scatter/scatter.ts';
+import type { Load } from './game/vigil.ts';
 import type { ShipDoor } from './ship/ship.ts';
 import type { LordDoor } from './night/lords/run.ts';
 import type { Flat, Place, Point, SavedSpot, Triple } from './types/place.ts';
@@ -124,6 +126,37 @@ interface Methods {
   /** A thing picked up in the Ember Rift, told with the rest of its wave (missions/rift/run.ts). */
   riftLoot(item: ItemName): void;
   hasPower(name: Power): boolean;
+
+  // player/borne.ts: a friend on this player's shoulders, or this player on a friend's
+  shoulders: {
+    /** The line for what `use` would do, and with whom, or null. */
+    offer(): { line: Line; who?: string } | null;
+    /** They have somebody up, or are up themselves. */
+    full(): boolean;
+    /** The talk key: take the friend beside them up, set them down, or get off. False when there is nobody. */
+    use(): boolean;
+    /** They hang, climb, fly or wear another body, so nobody takes them up. */
+    busy(): boolean;
+    /** A blow with a friend up there is a throw: true when it was one. */
+    throws(): boolean;
+    /** What a friend up there leaves of the walk, 0 to 1. */
+    walk(): number;
+  };
+  // vigil/run.ts: what is carried to a fire that is held, and thrown. Missing in a world that tells the story
+  vigil: {
+    /** The talk key: pick up what lies here, or put down what is in hand. False when there is neither. */
+    use(): boolean;
+    /** The line for what `use` would do, or null. */
+    offer(): Line | null;
+    /** A blow with full hands is a throw: true when it was one. */
+    throws(): boolean;
+    /** What this player has in hand for the fire. */
+    hand(): Load | null;
+    /** What the load leaves of the walk, 0 to 1. */
+    walk(): number;
+    /** This player felled a tree that stood at `at`. */
+    felled(tree: FelledTree): void;
+  };
 
   // night/lords/run.ts: whoever ends the night, and what a blow does to it
   lords: LordDoor;

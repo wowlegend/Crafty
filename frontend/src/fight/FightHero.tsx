@@ -239,7 +239,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     // From behind, the body runs the way it goes, faces whom it fights, what its hands are at or what it climbs, and stands as it stopped.
     const fights = !!me.move || !!me.reaction || me.guard.up || !!foe, works = !!gathers || !!deed && wnow - deed.at < 700 || fishPose.rod > 0;
     if (Number.isNaN(w.turn)) w.turn = rec.body.yaw = view;
-    w.turn = doing === 'climb' && outside ? travelPose.heading + Math.PI : !outside || fights ? me.yaw : doing === 'ride' ? rideNow().heading + Math.PI : works ? view : speed > (steered() && playerFight.clock - playerFight.busy > 0.6 ? 0.7 : 2.5) ? Math.atan2(w.vx, w.vz) : w.turn; // a step back out of a lunge, or a slip on a slope, turns nobody
+    w.turn = doing === 'climb' && outside ? travelPose.heading + Math.PI : !outside || fights ? me.yaw : doing === 'ride' ? (rideNow().on ? rideNow().heading + Math.PI : view) : works ? view : speed > (steered() && playerFight.clock - playerFight.busy > 0.6 ? 0.7 : 2.5) ? Math.atan2(w.vx, w.vz) : w.turn; // a step back out of a lunge, or a slip on a slope, turns nobody
     // The hook leaves the off hand with a throw.
     if ((travelPose.line > 0) !== w.thrown) { w.thrown = travelPose.line > 0; if (w.thrown && travelPose.mode !== 'haul') playerFight.act('throw', 0, 1.6); }
     const say = told.current;
@@ -266,7 +266,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     if (outside) {
       g.position.set(p.x, soles, p.z); g.rotation.set(0, rec.body.yaw, 0);
       // In the saddle its eyes are where the rider's are.
-      if (doing === 'ride') { g.updateMatrixWorld(true); hero.root.getObjectByName('head')?.getWorldPosition(_v); g.position.y += soles + EYE_M + rideNow().eye - 0.1 - _v.y; }
+      if (doing === 'ride' && rideNow().on) { g.updateMatrixWorld(true); hero.root.getObjectByName('head')?.getWorldPosition(_v); g.position.y += soles + EYE_M + rideNow().eye - 0.1 - _v.y; }
       if (me.move?.live.length) for (const n of ['spine', 'chest']) hero.root.getObjectByName(n)?.quaternion.premultiply(_q.setFromAxisAngle(_v.set(1, 0, 0), -tilt * 0.45));
       fx.shown.space = null; fx.shown.of = null;
     } else {

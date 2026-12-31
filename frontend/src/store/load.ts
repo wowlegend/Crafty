@@ -24,6 +24,7 @@ import { treasureTaken } from '../game/story.ts';
 import { BLOCK_ID } from '../world/blockIds.ts';
 import { liveMark, readSeen, seenAtFirst, writeSeen } from '../game/seenLand.ts';
 import { lanternsIn, NO_WAIT } from '../world/lanternIndex.ts';
+import { sanitize } from '../game/vigil.ts';
 import type { GameState } from './gameState.ts';
 
 /** The Hearth's flame by its quarters (night/hearthFlame.ts), whole in a save that says nothing of it. */
@@ -34,7 +35,7 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
 
   // The land. A save from before the great ring, or the caves' mouths, names no place for them: they keep clear of what it built.
   const worldBlocks = save.world_data?.blocks ? new Map(liveBlocks(save.world_data.blocks)) : state.worldBlocks;
-  const { ringAt, cavesShut } = savedLand(game, worldBlocks, player?.position ?? null, worldSeed !== game?.worldSeed);
+  const { ringAt, cavesShut } = savedLand(game, worldBlocks, player?.position ?? null, worldSeed, save.created_at);
 
   // The clock says whether it is day. 0 is dawn, a real time of day, so only a missing one keeps the session's.
   const gameTime = game?.gameTime ?? state.gameTime;
@@ -105,6 +106,7 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
     hearthFlame: liveFlame(game?.hearthFlame), lightCarried: false, fireOutOn: Number.isInteger(game?.fireOutOn) ? game!.fireOutOn as number : 0,
     siege: liveSiege(game?.siege, { isDay, nightCount, worldSeed }),
     lords: game?.lords ?? null,
+    vigil: sanitize(game?.vigil),
     lastNightfall: null, shrineHold: null, dawnRush: wonTonight(game?.siege, { isDay, nightCount }) ? { night: nightCount, startedAt: gameTime } : null, fightSize: 0,
     reachedShrines: shrines.reached,
     rewardedShrines: shrines.rewarded,

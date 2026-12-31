@@ -8,6 +8,7 @@ import { skyFrameRef, moodRef } from './mood.ts';
 import { cloudLive } from './cloudShape.ts';
 import { horizonAirNode, throughGap } from './skyDomeNodeMaterial.ts';
 import { skyShareNode } from './skyLightNode.ts';
+import { farInDark, intoDark, isDarkWorld } from './vigilDark.ts';
 
 // render/air.ts drawn: the scene's fog, so every fogged material (land, trees, water, buildings) stands in
 // the same air.
@@ -78,6 +79,7 @@ export const throughAirNode = Fn(([rgb, point, eye]: [Vec3, Vec3, Vec3]) => {
     const veil = float(1).sub(exp(mist.negate()));
     seen.assign(mix(hazed, mix(u.mistColor, u.sunward, glow.mul(0.8)), veil.mul(0.94)));
   });
+  if (isDarkWorld()) seen.assign(intoDark(seen, point, eye));
   return seen;
 });
 
@@ -94,7 +96,8 @@ export const fromAfarNode = Fn(([rgb, dir, clean, low]: [Vec3, Vec3, Float, Floa
   const air = mix(airAlong(dir).air, horizonAirNode(dir), low.mul(0.75).add(0.25).mul(u.open)).mul(mix(vec3(1), vec3(0.42, 0.5, 0.62), gap.mul(low.mul(0.6).oneMinus())));
   // Rain takes all of it away: its air is paler than a storm's clouds behind it, and it would stand there cut out of paper.
   const out = smoothstep(5, 14, thick).oneMinus();
-  return vec4(rgb.mul(through).add(air.mul(vec3(1).sub(through))), smoothstep(0.004, 0.05, pow(clean, veiled)).mul(out));
+  const seen = rgb.mul(through).add(air.mul(vec3(1).sub(through))) as unknown as Vec3;
+  return vec4(isDarkWorld() ? farInDark(seen) : seen, smoothstep(0.004, 0.05, pow(clean, veiled)).mul(out));
 });
 
 /** The scene's fog node. The scene's own FogExp2 turns fog on in each material; this is what it draws. */

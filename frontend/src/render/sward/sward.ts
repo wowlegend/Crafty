@@ -93,12 +93,14 @@ export class Sward {
     const field = async (name: string, kind: Kind, table: GPUBuffer, code: (lod: number) => string) => {
       const { most, slots, words, room, lods } = kind, b = { near: buffer(`${name} in sight`, 16 + most * 80), seen: [0, 1].map((i) => buffer(`${name} seen ${i}`, slots * words * 4)), last: buffer(`${name} last drawn`, slots * 4), list: buffer(`${name} pieces`, lods.length * room * 4), counts: buffer(`${name} counts`, 32), args: buffer(`${name} draws`, lods.length * 20, S | INDIRECT), go: buffer(`${name} bunches`, 32, S | INDIRECT) };
       const expand = shader(expandShader(kind)), step = (entryPoint: string, ...l: GPUBindGroupLayout[]) => device.createComputePipelineAsync({ layout: layout(...l), compute: { module: expand, entryPoint } });
-      const draws = lods.map(async ([rows, across], lod) => {
+      const draw = async ([rows, across]: (typeof lods)[number], lod: number) => {
         const module = shader(code(lod)), tip = rows * across, one: number[] = []; for (let r = 0; r < rows - 1; r++) for (let k = 0; k < across - 1; k++) { const a = r * across + k, c = a + across; one.push(a, a + 1, c + 1, a, c + 1, c); } for (let k = 0; k < across - 1; k++) { const a = (rows - 1) * across + k; one.push(a, a + 1, tip); }
         const index = new Uint16Array(one.length * 256); for (let i = 0; i < 256; i++) for (let j = 0; j < one.length; j++) index[i * one.length + j] = i * (tip + 1) + one[j]; const indices = buffer(`${name} of a draw`, Math.ceil(index.byteLength / 4) * 4, INDEX | D); device.queue.writeBuffer(indices, 0, index, 0, index.length & ~1);
         return { indices, pipe: await device.createRenderPipelineAsync({ layout: layout(layouts.draw), vertex: { module, entryPoint: 'vs' }, fragment: { module, entryPoint: 'told', targets: [{ format: 'rgba8unorm' }, { format: 'rgba8unorm' }, { format: 'r32uint' }, { format: 'rg8unorm' }] }, primitive: { topology: 'triangle-list', cullMode: 'none' }, depthStencil: { format: 'depth32float', depthCompare: 'less', depthWriteEnabled: true } }) };
-      });
-      const [count, expandAll, finish, drawn] = await Promise.all([step('count', layouts.count), step('expand', layouts.pieces, layouts.before), step('finish', layouts.finish), Promise.all(draws)]);
+      };
+      const [count, expandAll, finish] = await Promise.all([step('count', layouts.count), step('expand', layouts.pieces, layouts.before), step('finish', layouts.finish)]);
+      const drawn: Awaited<ReturnType<typeof draw>>[] = [];
+      for (const [lod, shape] of lods.entries()) drawn.push(await draw(shape, lod)); // all at once they left the people's own program no core
       return { b, draws: drawn, count, expand: expandAll, finish, counting: bind(layouts.count, null, b.near, null, null, null, null, b.counts, null, null, b.go), pieces: [0, 1].map((i) => bind(layouts.pieces, frame, b.near, b.seen[i], b.seen[1 - i], b.last, b.list, b.counts, null, table)), finishing: bind(layouts.finish, frame, b.near, null, null, b.last, null, b.counts, b.args), draw: bind(layouts.draw, frame, b.near, table, b.list, b.counts) };
     };
     const compute = (code: string, ...l: GPUBindGroupLayout[]) => device.createComputePipelineAsync({ layout: layout(...l), compute: { module: shader(code) } });

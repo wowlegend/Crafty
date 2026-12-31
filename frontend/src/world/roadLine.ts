@@ -5,6 +5,7 @@ import { GAME_UNITS_PER_SECOND, HALF_CYCLE_UNITS } from '../game/dayNight.ts';
 import { fireRoad } from '../game/fireOut.ts';
 import { goalOf, story, type Traveller } from '../game/road.ts';
 import { inSession, leadsWorld } from '../net/company.ts';
+import { vigilRoad } from './vigilRoad.ts';
 import { HUB_FIRE } from './hubLayout.ts';
 
 /** How near the fire is by it, metres. */
@@ -17,7 +18,8 @@ export const calledToFire = (s: Pick<GameState, 'isDay' | 'gameTime'>) => !s.isD
 /** Whether the first night comes when the player calls it at the fire (input/talk.ts): not with friends in, who may be anywhere. */
 export const nightAwaits = (s: Traveller & Pick<GameState, 'isDay' | 'dawnRush'>) => goalOf(s) === 'night' && s.isDay && !s.dawnRush && leadsWorld() && !inSession();
 /** The line for where the player is on the road, or null when the road has nothing to say. */
-export function roadLine(s: Traveller & Pick<GameState, 'isDay' | 'gameTime' | 'playerPosition' | 'hearthFlame' | 'dawnRush' | 'siege' | 'hearthLit' | 'lightCarried' | 'litShrines'>): Line | null {
+export function roadLine(s: Traveller & Pick<GameState, 'isDay' | 'gameTime' | 'playerPosition' | 'hearthFlame' | 'dawnRush' | 'siege' | 'hearthLit' | 'lightCarried' | 'litShrines'> & Partial<Pick<GameState, 'vigil'>>): Line | null {
+  if (s.vigil) return vigilRoad(s, s.playerPosition).line;
   const goal = goalOf(s);
   if (!goal || goal === 'fight') return null;
   if (!story.told) { // among strangers, whatever their own story is at

@@ -168,6 +168,11 @@ const LordSlot = () => {
     const World = useGameStore((s) => s.lordViews?.World ?? null);
     return World ? <World /> : null;
 };
+// What burns, and the dark's edge, where friends hold the night (vigil/scene.tsx).
+const VigilSlot = () => {
+    const World = useGameStore((s) => s.vigilViews?.World ?? null);
+    return World ? <World /> : null;
+};
 // A mission's place while the player is near it: its water, bells, doors and lights (missions/scene.jsx), and the pup a
 // mission gave them, wherever they are.
 const MissionSlot = () => {
@@ -359,6 +364,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             <LookoutSlot />
             <HoldRingSlot />
             <LordSlot />
+            <VigilSlot />
             <MissionSlot />
             <ShipSlot />
         </group>

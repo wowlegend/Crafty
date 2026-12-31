@@ -1,8 +1,11 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import { computeHeight } from '../../src/world/heightAt.js';
-import { CARVED, DEFAULT_WORLD_SEED, FIRST_WORLD_SEED, resolveWorldSeed, SPRINGS } from '../../src/world/worldSeed.js';
+import { homeIn } from '../../src/world/caves/where.ts';
+import { CARVED, DEFAULT_WORLD_SEED, FIRST_WORLD_SEED, LAW_STEP, resolveWorldSeed, SPRINGS, STACKED } from '../../src/world/worldSeed.js';
 import { makeWorldNoise, vegRandom } from '../../src/world/worldNoise.js';
 import { surfaceBlockAt, getClimateSeed, seedClimate } from '../../src/world/climate.js';
+import { greatLandmarkOf } from '../../src/world/landmarkField.ts';
+import { torrentIn } from '../../src/world/torrents.ts';
 import { isPlayableSeed, savedSeed } from '../../src/world/worldMint.ts';
 import { columnSurface } from '../../src/world/columnSurface.ts';
 import { buildSaveData } from '../../src/game/saveSchema.js';
@@ -40,8 +43,22 @@ describe("seed 12345 builds today's terrain", () => {
       expect(resolveWorldSeed(bad), `seed ${String(bad)}`).toBe(12345);
     }
     expect(resolveWorldSeed(777), 'control: a valid seed is kept').toBe(777);
+    for (const word of [CARVED, CARVED + SPRINGS, CARVED + STACKED, CARVED + SPRINGS + STACKED]) expect(resolveWorldSeed(777 + word)).toBe(777 + word);
+    expect(resolveWorldSeed(777 + SPRINGS), 'no land has springs and no carved mountains').toBe(12345);
+    for (const law of [1, 2, 999]) expect(resolveWorldSeed(777 + CARVED + SPRINGS + law * LAW_STEP), `under law ${law}`).toBe(777 + CARVED + SPRINGS + law * LAW_STEP);
+    expect(resolveWorldSeed(777 + SPRINGS + LAW_STEP), 'a law over no land').toBe(12345);
+    expect(resolveWorldSeed(777 + 1000 * LAW_STEP)).toBe(12345);
     expect(resolveWorldSeed(0), 'control: 0 is a valid seed').toBe(0);
     expect(resolveWorldSeed(777 + 3 * CARVED), 'a later game\'s word on the same land').toBe(777 + 3 * CARVED);
+  });
+
+  it('a word or a law that this game does not know changes nothing of the land', () => {
+    for (const [plain, more] of [[FIRST_WORLD_SEED, STACKED + 7 * LAW_STEP], [777, 7 * LAW_STEP], [777 + CARVED, STACKED]]) {
+    const later = plain + more, a = makeWorldNoise(plain), b = makeWorldNoise(later);
+    const cells = [-1, 0, 1], lies = (seed) => { seedClimate(seed); return cells.map((i) => cells.map((j) => [greatLandmarkOf(i, j), torrentIn(i, j, (x, z) => surfaceBlockAt(x, z).groundY, seed)])); };
+    for (const [x, z] of [[0, 0], [130, -420], [-911, 77], [1500, 1500]]) { expect(computeHeight(b.noise2D, x, z)).toEqual(computeHeight(a.noise2D, x, z)); expect(vegRandom(later, x, z, 3)).toBe(vegRandom(plain, x, z, 3)); expect(b.noise3D(x * 0.04, 1.3, z * 0.04)).toBe(a.noise3D(x * 0.04, 1.3, z * 0.04)); }
+    expect(lies(later)).toEqual(lies(plain));
+    }
   });
 
   it('heights, climate fields, caves and the vegetation hash match the values at 80238889', () => {
@@ -190,6 +207,13 @@ describe('the seed in the save', () => {
     const now = made('2026-12-31T06:00:00.000Z'), later = load(now);
     expect(load({ ...buildSaveData(useGameStore.getState()), created_at: '2026-12-30T12:00:00.000Z' }), 'once it is said it stays').toBe(later);
     expect([seed, later].map((s) => load(joinedSave(now, worldPart(save(s)), { x: 0, y: 60, z: 0 }, 'slot')))).toEqual([seed, later]);
+  });
+  it('a cave that somebody lit and was saved in stays open in a world made with it, and is open again where a load had shut it', () => {
+    const seed = 777 + CARVED, [cave] = homeIn(makeWorldNoise(seed).noise2D), n = cave.nodes[Math.floor(cave.nodes.length / 2)], [x, y, z] = [n.x, n.y, n.z].map(Math.round);
+    const shut = (created_at, over) => { const s = { ...save(seed), created_at, world_data: { blocks: [[`${x}_${y + 1}_${z}`, 16]] } }; delete s.game_state.springsAsked; s.player_data.position = { x, y: y + 1, z }; Object.assign(s.game_state, { cavesShut: [], ...over }); useGameStore.getState().loadWorldData(s); return useGameStore.getState().cavesShut; };
+    expect(shut('2026-12-31T06:00:00.000Z')).toEqual([]);
+    expect(shut('2026-12-31T06:00:00.000Z', { worldSeed: seed + SPRINGS, springsAsked: true, cavesShut: [cave.id] })).toEqual([]);
+    expect(shut('2026-12-24T09:00:00.000Z', { landAsked: true, cavesShut: [cave.id] }), 'an older world does without those it was built over').toEqual([cave.id]);
   });
   it('the home valley is the same land, carved or not', () => {
     const [was, now] = [12345, 12345 + CARVED].map((s) => makeWorldNoise(s).noise2D);

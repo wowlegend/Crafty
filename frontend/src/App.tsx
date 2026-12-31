@@ -98,7 +98,7 @@ function GameApp() {
   useEffect(() => {
     if (!shown || !gameStarted || !leadsWorld()) return;
     try {
-      if (localStorage.getItem('crafty_onboarded')) return;
+      if (localStorage.getItem('crafty_onboarded') || useGameStore.getState().vigil) return;
       const say = (...line: Parameters<NonNullable<GameState['addNotification']>>) => useGameStore.getState().addNotification?.(...line);
       // At a cold Hearth the opening film and the first fight say it (night/opening.ts), and lighting it marks them as told (night/kindle.ts).
       if (COLD_HEARTH_AT_BOOT && useGameStore.getState().hearthLit === false) return;

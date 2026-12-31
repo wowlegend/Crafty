@@ -91,7 +91,8 @@ const flat = (a: Flat, b: Flat) => Math.hypot(a.x - b.x, a.z - b.z);
 /** What a stranger's page may say here. A friend's may do more: walk a monster, throw one about in the hand, answer for one. */
 const HEARD = new Set(['here', 'look', 'emote', 'ping', 'bye', 'dig', 'stow', 'hit', 'holds', 'blows', 'bound', 'fx', 'act', 'about']);
 
-export function openWorld(kept: Kept | null, seed: number) {
+/** `own`: friends' own village, where what one built all may change. */
+export function openWorld(kept: Kept | null, seed: number, own = false) {
   const store = useGameStore, S = store.getState;
   const gameTime = kept?.gameTime ?? gameTimeForTimeOfDay(0.35);
   // Every world that was ever open had the warm springs, also those whose seeds were drawn before seeds said so.
@@ -100,7 +101,7 @@ export function openWorld(kept: Kept | null, seed: number) {
   const land = makeLand(worldSeed);
   const here = new Map<PlayerId, Here>();
   const keyOf = (id: PlayerId) => here.get(id)?.key ?? null;
-  const rules = makeRules(kept?.cells ?? [], kept?.chests.map(([k, , whose]) => [k, whose]) ?? [], undefined, { book: kept?.book, owners: kept?.owners, grew: land.grew });
+  const rules = makeRules(kept?.cells ?? [], kept?.chests.map(([k, , whose]) => [k, whose]) ?? [], undefined, { book: kept?.book, owners: kept?.owners, grew: land.grew, ours: own });
   store.setState({
     worldSeed, gameTime, isDay: isDayAtUnit(gameTime), nightCount: kept?.nightCount ?? 0,
     worldBlocks: new Map(liveBlocks(kept?.cells.map(([k, v]) => [k, v]) ?? [])), chests: new Map(liveChests(kept?.chests.map(([k, c]) => [k, c]) ?? [])),
@@ -219,7 +220,8 @@ export function openWorld(kept: Kept | null, seed: number) {
         if (y === 'show') mine.delete(mask); else if (mine.size < 200) mine.add(mask);
         hides.delete(by.key); // who hid somebody last stands last
         if (mine.size) hides.set(by.key, mine);
-        for (const k of hides.keys()) if (hides.size > 2000) hides.delete(k); else break;
+        let names = [...hides.values()].reduce((sum, of) => sum + of.size, 0);
+        for (const [k, of] of hides) if (hides.size > 2000 || names > UNSEEN) { names -= of.size; hides.delete(k); } else break;
         for (const h of all) { h.body?.shun(from, y === 'hide'); if (h !== them && y === 'hide') by.link.send({ t: 'about', i: h.f.id, y }); }
       },
       hands: {
@@ -285,7 +287,7 @@ export function openWorld(kept: Kept | null, seed: number) {
       manners.delete(by);
       manners.set(by, its);
       for (const k of manners.keys()) if (manners.size > 500) manners.delete(k); else break;
-      const body = makeBody({ manners: its, keyOf: (id) => keyOf(id) ?? String(id), deeds: who.deeds, land, friends: play.friends, blocks: play.world, whose: (k) => { const w = rules.whose(k); return !w ? '' : w === who.key ? 'mine' : 'another'; }, loose: (k) => rules.loose(who.key, k), maySearch: () => searches > 0 && (searches -= 1) === 0 });
+      const body = makeBody({ manners: its, keyOf: (id) => keyOf(id) ?? String(id), deeds: who.deeds, land, friends: play.friends, blocks: play.world, whose: (k) => { const w = rules.whose(k); return !w ? '' : rules.handOf(w) === rules.handOf(who.key) ? 'mine' : 'another'; }, why: (k) => rules.why(who.key, k), loose: (k) => rules.loose(who.key, k), maySearch: () => searches > 0 && (searches -= 1) === 0 });
       const h = enter(body.link, { ...who, agent: true });
       h.body = body;
       body.enter(h.f.id, h.to);
