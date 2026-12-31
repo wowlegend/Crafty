@@ -1,0 +1,9 @@
+ok   title (6 s played in 14 s) {} {"steps":172,"films":1}
+ok   first fight (25 s played in 23 s) {"weapon":"Emberbrand","dug":0} {"steps":750,"swings":19,"casts":8,"dodges":1,"roars":1,"jumps":1,"metres":139}
+  ... anything goes, 45 s: 3642 steps, {"at":[-54.8,51.1,-17.4],"health":"240/240","alive":true,"level":3,"coins":57,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 6254 steps, {"at":[-139.9,56.8,-80.9],"health":"240/240","alive":true,"level":3,"coins":61,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (222 s played in 123 s) {"where":"home","acts":379,"buttons":86,"panels":"Settings WorldManager Powers LandMap BuildingTools Achievements FieldGuide Inventory Picture QuestLog Controls Credits","falls":0} {"steps":6735,"metres":1395}
+       49s presses anything at home
+ok   save and reload (20 s played in 10 s) {"moved":0} {}
+
+robot (touch, dice 2255, land 30376275833): 4 of 4 legs, 5 min of play in 2.8 min
