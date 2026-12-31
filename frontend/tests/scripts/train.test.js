@@ -66,6 +66,14 @@ it('leaves players the broken game where its server is another one by now, and s
   expect(main.told(11).join()).toMatch(/players at crafty.neondrop.gg STILL HAVE IT: its server has changed/);
 }, 90_000);
 
+it('gives players the last good game again while the mend that somebody pushed past the train is not checked yet', () => {
+  const main = served({ 'src/game.txt': 'plays', 'tests/e2e/a.spec.js': 'game.txt plays' });
+  main.land(11, { 'src/game.txt': 'throws' });
+  main.has('refs/heads/live');
+  main.suite({ meanwhile: () => main.past({ 'src/game.txt': 'plays again', 'tests/e2e/a.spec.js': 'game.txt plays again' }) });
+  expect(given(main)).toEqual(['plays', 'throws', 'plays']);
+}, 90_000);
+
 it('a landing by hand keeps what its session committed on a car that was red since, and is told of a check that was red twice', () => {
   const main = served({ 'src/game.txt': 'old' }), { git } = main;
   for (const [key, value] of [['user.name', 'wowlegend'], ['user.email', '36414223+wowlegend@users.noreply.github.com']]) git('config', key, value);

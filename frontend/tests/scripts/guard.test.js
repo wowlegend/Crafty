@@ -51,7 +51,9 @@ it('finds what came with the landing that mended the game while the guard was st
   const main = start();
   main.land(11, other(11));
   main.land(12, BAD);
+  main.has('refs/heads/live');
   expect(main.suite({ meanwhile: () => main.land(13, { 'src/game.txt': 'plays', ...MOVED }) }).says).toMatch(/^#12 broke the game, not reverted, main is past it at \w+ \(a, b\)/);
+  expect(main.second().at(-1), 'players do not wait for the hour of the mend').toBe(main.git('rev-parse', 'origin/main'));
   expect(main.suite().says).toBe('one of #12, #13 broke b: fix the game or the spec');
   expect([11, 12, 13].map((n) => main.told(n).length)).toEqual([0, 1, 1]);
 });

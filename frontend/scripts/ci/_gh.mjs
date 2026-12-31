@@ -44,6 +44,9 @@ export function setStatus(sha, state, context, description) {
   again(() => api(`repos/${REPO}/statuses/${sha}`, '-X', 'POST', '-f', `state=${state}`, '-f', `context=${context}`, '-f', `description=${description.slice(0, 138)}`, ...url));
 }
 
+/** Whether a commit of main passed its checks. One that was pushed past the train has not, until the train has asked (train.mjs check). */
+export const cleared = (sha) => api(`repos/${REPO}/commits/${sha}/status`).statuses.find((s) => s.context === 'ci ok')?.state === 'success';
+
 // The runs that play: a PR's own push starts one that does not.
 export const ciRuns = (sha) => api(`repos/${REPO}/actions/workflows/ci.yml/runs?head_sha=${sha}&event=workflow_dispatch&per_page=10`).workflow_runs;
 

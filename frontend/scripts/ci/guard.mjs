@@ -10,9 +10,9 @@
  *      this commit: it is the last landing's, or it is unsteady. A landing that was taken back since did none of it, but while it stood
  *      nothing could be played: what stands on it is asked without it. Where a crash still hides the answer, all that it can be are named.
  *   3. If the break is one a player cannot play past (the page threw, the world never built, the GPU context died), its
- *      landing is reverted on main through ci.yml, and where that cannot be, players get the last good game again. Any other break is an expectation that
- *      moved, which the change may have meant, so it is only named. Either way: `full suite` on main's commit, and the `broke-main` label and a
- *      comment on the PR, which wakes the session that landed it.
+ *      landing is reverted on main through ci.yml. Where that cannot be, players get the last good game again, and where main was mended
+ *      meanwhile they get that. Any other break is an expectation that moved, which the change may have meant, so it is only named.
+ *      Either way: `full suite` on main's commit, and the `broke-main` label and a comment on the PR, which wakes the session that landed it.
  *
  * A full suite whose Macs tested nothing (the game did not build on them) is a break too, though its Linux machines played their share: every
  * break in what is drawn hides behind it. Its landing is looked for by building, and named the same way.
@@ -25,7 +25,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { asks, given, isSwitch, met, mirror, playable, setLive, stepBack, takesBack } from './live.mjs';
 import { isBlind } from './full-suite.mjs';
-import { REPO, api, dispatch, failedJobs, fullReports, git, ownRed, replaced, setStatus, tryGit, waitForCi } from './_gh.mjs';
+import { REPO, api, cleared, dispatch, failedJobs, fullReports, git, ownRed, replaced, setStatus, tryGit, waitForCi } from './_gh.mjs';
 import { marked, today } from '../dev/names.mjs';
 
 export const GREEN = 'refs/full/green';
@@ -474,22 +474,28 @@ async function main(dir) {
     for (const u of units) u.pr ??= api(`repos/${REPO}/commits/${u.after}/pulls`)[0]?.number ?? null;
     const whose = units.length < 2 ? who(units[0]) : units.length < 4 ? `one of ${units.map(who).join(', ')}` : `one of the ${units.length} landings ${who(units[0])} to ${who(units.at(-1))}`;
     let text = `${whose} broke ${names(mine)}: fix the game or the spec`;
-    let undo = null, stays = worst.length > 0;
+    let undo = null, stays = worst.length > 0, sound = null;
     if (worst.length && units.length > 1) text = `${whose} broke the game (${names(mine)}), not reverted: which one cannot be told`;
     else if (worst.length) {
       const { why, again, past, sha, undo: id } = await revert(units[0], worst.map((b) => b.file), line);
       undo = id;
       mended ||= !why;
-      stays = !!why && !past && why !== shaky;
+      stays = !!why && why !== shaky;
+      sound = past;
       // "Not reverted yet" is no old break to history(), so the next guard tries again.
       if (!why || past) text = `${whose} broke the game, ${why ? PAST : BACK} ${(sha ?? past).slice(0, 10)} (${names(mine)})`;
       else text = again ? `${whose} broke the game, not reverted yet (${names(mine)}): ${why}` : `${whose} broke the game (${names(mine)}), not reverted: ${why}`;
     }
-    // Main keeps it, which is no reason for players to: when what they have is broken by it, they get the last game that every spec passed.
-    const served = stays && green && given(), hurts = served && within(units[0].after, served) && !within(units[0].after, green) && failing(served, worst.map((b) => b.file)).length > 0;
-    const no = hurts && stepBack(green, served, log);
-    const back = !hurts ? '' : no ? `; players at crafty.neondrop.gg STILL HAVE IT: ${no}` : `; till it is mended, players at crafty.neondrop.gg have the game of ${green.slice(0, 10)} again`;
-    if (no) text += '; PLAYERS STILL HAVE IT';
+    // Main keeps it, or keeps players waiting for its hour with the mend, which is no reason for them to: when what they have is broken by it they get
+    // main where that is mended, or else the last game that every spec passed.
+    const served = stays && given(), hurts = served && within(units[0].after, served) && failing(served, worst.map((b) => b.file)).length > 0;
+    let back = '';
+    if (hurts && sound && cleared(sound)) mirror(sound, log, { urgent: true });
+    else if (hurts && green && !within(units[0].after, green)) {
+      const why = stepBack(green, served, log);
+      back = why ? `; players at crafty.neondrop.gg STILL HAVE IT: ${why}` : `; till it is mended, players at crafty.neondrop.gg have the game of ${green.slice(0, 10)} again`;
+      if (why) text += '; PLAYERS STILL HAVE IT';
+    }
     said.push(text);
     for (const { pr } of units.filter((u) => u.pr)) {
       // The comment is what wakes the session that watches the PR. Once for each spec, and when it is taken back: a break still open is

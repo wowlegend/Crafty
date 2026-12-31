@@ -23,7 +23,7 @@
 import { writeFileSync } from 'node:fs';
 import { mergeRegistry, REGISTRY } from './registry-merge.mjs';
 import { goesLive, ledger, mirror, owes, pair, publish, room, watch } from './live.mjs';
-import { REPO, api, ciRuns, dispatch, failedItself, git, played, setStatus, sh, sleep, tryGit } from './_gh.mjs';
+import { REPO, api, ciRuns, cleared, dispatch, failedItself, git, played, setStatus, sh, sleep, tryGit } from './_gh.mjs';
 import { DRAWN } from '../perf/_speed.mjs';
 import { marked, putRight } from '../dev/names.mjs';
 
@@ -276,7 +276,7 @@ function rest(idle = false) {
   const sha = git('rev-parse', 'origin/main');
   const now = due(sha), nothing = books && !owes(books.last, sha);
   if (looked === read && !now) return idle && (later || !!(books && !nothing));
-  if (api(`repos/${REPO}/commits/${sha}/status`).statuses.find((s) => s.context === 'ci ok')?.state !== 'success') { check(sha); return false; }
+  if (!cleared(sha)) { check(sha); return false; }
   if (books && looked !== read) { looked = read; later = mirror(sha, log, { good: books.good }); }
   if (nothing) return idle && later;
   if (!now && !(idle && books)) return false;
