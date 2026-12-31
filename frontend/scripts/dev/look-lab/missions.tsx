@@ -12,5 +12,5 @@ export default async ({ world }: any) => {
   const run: any = { id: which, site: () => site, frame() {}, record: () => rec, rungAt: () => -1e9, face: () => -0.6, dug: () => false, wave: () => null, stage() {},
     beams: () => [{ segments: [{ from: { x: -5.9, h: 1.5, z: 8.5 }, to: { x: 0.5, h: 1.5, z: 8.5 } }, { from: { x: 0.5, h: 1.5, z: 8.5 }, to: { x: 0.5, h: 1.5, z: -3.5 } }] }], fx: which === 'mirror' ? { dawn: -1, blaze: -1, over: null } : {} };
   const S = which === 'mirror' ? scene.MirrorScene : scene.BellScene;
-  return <>{w}<Physics paused><S run={run} /></Physics></>;
+  return <>{w}<Physics paused><S run={run} />{scene.BellFar && <scene.BellFar run={run} />}</Physics></>;
 };

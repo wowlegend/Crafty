@@ -261,3 +261,39 @@ jobs:
           (cd ../tour-out && git --work-tree=. add -A .)
           commit=$(git -c user.name='vista' -c user.email='actions@users.noreply.github.com' commit-tree "$(git write-tree)" -m "a walk through $GITHUB_SHA")
           git push origin "$commit:refs/vista/tour-$GITHUB_SHA-${{ matrix.half }}"
+
+  # `[play bell]`: the robot plays those legs with the patches that wait, by keys, on a tablet from an old save and on a phone from another. No Mac: as robot.yml.
+  play:
+    if: contains(github.event.head_commit.message, '[play ')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: |
+          mkdir -p "$RUNNER_TEMP/own"; cp scripts/dev/look-lab/ready/*.patch "$RUNNER_TEMP/own/"
+          git fetch -q --depth 1 origin "$(cat scripts/dev/look-lab/ready/MADE-ON)"; git checkout -q -f FETCH_HEAD; git log -1 --format='%h %s'
+          cd .. && for p in "$RUNNER_TEMP"/own/*.patch; do git apply "$p"; done
+      - run: npm install --no-audit --no-fund
+      - run: npm run --silent build
+      - run: npx playwright install chromium
+      - name: Play
+        env: { SAID: '${{ github.event.head_commit.message }}' }
+        shell: bash --noprofile --norc {0}
+        run: |
+          legs=${SAID#*[play }; legs=${legs%%]*}; code=0; mkdir -p ../play-out
+          one() { node tests/robot/run.mjs --hands $2 --save "tests/saves/$3" --legs "title,$legs,save and reload" --pictures all --out "../play-out/$1" > "../play-out/$1.txt" 2>&1; echo "$1 $?" >> ../play-out/codes.txt; }
+          one keys keys 2026-12-24-before-the-kept-flame.json & sleep 60; one tablet touch 2026-12-20-before-missions.json & sleep 60; one phone phone 2026-06-02-first-worlds.json & wait
+          cat ../play-out/codes.txt; tail -n 40 ../play-out/*.txt; ! grep -v ' 0$' ../play-out/codes.txt
+      - name: Publish the pictures
+        if: always()
+        run: |
+          export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_INDEX_FILE="$RUNNER_TEMP/play-index"
+          git read-tree --empty
+          (cd ../play-out && git --work-tree=. add -A .)
+          commit=$(git -c user.name='vista' -c user.email='actions@users.noreply.github.com' commit-tree "$(git write-tree)" -m "played at $GITHUB_SHA")
+          git push origin "$commit:refs/vista/play-$GITHUB_SHA"
