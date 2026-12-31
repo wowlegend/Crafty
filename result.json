@@ -1,0 +1,177 @@
+[
+ {
+  "who": "host",
+  "name": "hold the night",
+  "ok": true,
+  "error": null,
+  "out": {
+   "nights": [
+    {
+     "night": 1,
+     "held": 1,
+     "best": 1,
+     "step": 1,
+     "low": 0.75,
+     "falls": 0,
+     "level": 6,
+     "health": "270/270",
+     "grew": 1
+    },
+    {
+     "night": 2,
+     "held": 2,
+     "best": 2,
+     "step": 3,
+     "low": 0.75,
+     "falls": 0,
+     "level": 8,
+     "health": "310/310",
+     "grew": 2
+    },
+    {
+     "night": 3,
+     "held": 3,
+     "best": 3,
+     "step": 4,
+     "low": 0.75,
+     "falls": 0,
+     "level": 9,
+     "health": "330/330",
+     "grew": 1
+    },
+    {
+     "night": 4,
+     "held": 4,
+     "best": 4,
+     "step": 4,
+     "low": 0.5,
+     "falls": 0,
+     "level": 10,
+     "health": "350/350",
+     "grew": 0
+    }
+   ],
+   "gave": 21,
+   "threw": 8,
+   "felled": 27,
+   "stars": 2,
+   "beasts": 0,
+   "night": 1,
+   "held": 4,
+   "best": 4,
+   "step": 4
+  },
+  "game": 662.145,
+  "real": 404.07150000000007,
+  "did": {
+   "steps": 20065,
+   "swings": 407,
+   "casts": 127,
+   "dodges": 95,
+   "heavies": 5,
+   "roars": 10,
+   "jumps": 17,
+   "films": 4,
+   "metres": 4819
+  },
+  "said": [
+   "9s pressed for the log and it stayed where it was",
+   "35s night 1 comes: step 1, 1 things lie about",
+   "114s dawn: {\"night\":1,\"held\":1,\"best\":1,\"step\":1,\"low\":0.75,\"falls\":0,\"level\":6,\"health\":\"270/270\",\"grew\":1}",
+   "234s night 2 comes: step 3, 1 things lie about",
+   "297s dawn: {\"night\":2,\"held\":2,\"best\":2,\"step\":3,\"low\":0.75,\"falls\":0,\"level\":8,\"health\":\"310/310\",\"grew\":2}",
+   "399s night 3 comes: step 4, 1 things lie about",
+   "477s dawn: {\"night\":3,\"held\":3,\"best\":3,\"step\":4,\"low\":0.75,\"falls\":0,\"level\":9,\"health\":\"330/330\",\"grew\":1}",
+   "582s night 4 comes: step 4, 1 things lie about",
+   "669s dawn: {\"night\":4,\"held\":4,\"best\":4,\"step\":4,\"low\":0.5,\"falls\":0,\"level\":10,\"health\":\"350/350\",\"grew\":0}"
+  ]
+ },
+ {
+  "who": "second",
+  "name": "hold the night",
+  "ok": true,
+  "error": null,
+  "out": {
+   "nights": [
+    {
+     "night": 1,
+     "held": 1,
+     "best": 1,
+     "step": 1,
+     "low": 0.75,
+     "falls": 0,
+     "level": 6,
+     "health": "270/270",
+     "grew": 1
+    },
+    {
+     "night": 2,
+     "held": 2,
+     "best": 2,
+     "step": 3,
+     "low": 0.75,
+     "falls": 0,
+     "level": 8,
+     "health": "310/310",
+     "grew": 2
+    },
+    {
+     "night": 3,
+     "held": 3,
+     "best": 3,
+     "step": 4,
+     "low": 0.75,
+     "falls": 0,
+     "level": 9,
+     "health": "330/330",
+     "grew": 1
+    },
+    {
+     "night": 4,
+     "held": 4,
+     "best": 4,
+     "step": 4,
+     "low": 0.5,
+     "falls": 0,
+     "level": 9,
+     "health": "330/330",
+     "grew": 0
+    }
+   ],
+   "gave": 15,
+   "threw": 4,
+   "felled": 19,
+   "stars": 1,
+   "beasts": 0,
+   "held": 4,
+   "best": 4,
+   "step": 4
+  },
+  "game": 658.68,
+  "real": 362.66249999999997,
+  "did": {
+   "steps": 19960,
+   "swings": 478,
+   "casts": 126,
+   "dodges": 101,
+   "heavies": 11,
+   "roars": 11,
+   "jumps": 12,
+   "films": 4,
+   "metres": 4687
+  },
+  "said": [
+   "43s night 1 comes: step 1, 1 things lie about",
+   "117s dawn: {\"night\":1,\"held\":1,\"best\":1,\"step\":1,\"low\":0.75,\"falls\":0,\"level\":6,\"health\":\"270/270\",\"grew\":1}",
+   "130s pressed for the log and it stayed where it was",
+   "220s night 2 comes: step 3, 2 things lie about",
+   "265s a duskhound stands in a wall at -11.7, 2.9: came from -8.5, 1.6, no act ",
+   "300s dawn: {\"night\":2,\"held\":2,\"best\":2,\"step\":3,\"low\":0.75,\"falls\":0,\"level\":8,\"health\":\"310/310\",\"grew\":2}",
+   "405s night 3 comes: step 4, 0 things lie about",
+   "480s dawn: {\"night\":3,\"held\":3,\"best\":3,\"step\":4,\"low\":0.75,\"falls\":0,\"level\":9,\"health\":\"330/330\",\"grew\":1}",
+   "565s pressed for the log and it stayed where it was",
+   "577s night 4 comes: step 4, 0 things lie about",
+   "669s dawn: {\"night\":4,\"held\":4,\"best\":4,\"step\":4,\"low\":0.5,\"falls\":0,\"level\":9,\"health\":\"330/330\",\"grew\":0}"
+  ]
+ }
+]
