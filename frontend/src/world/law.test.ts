@@ -9,6 +9,7 @@ import { BIOMES } from './biomeTable.ts';
 import { FIRST_WORLD_SEED, LAW_STEP, resolveWorldSeed } from './worldSeed.ts';
 import { solarPhase } from '../render/colourScript.ts';
 import { neverDay } from '../render/mood.ts';
+import { updraftAt } from '../travel/updrafts.ts';
 
 afterEach(() => seedClimate(FIRST_WORLD_SEED));
 
@@ -64,6 +65,16 @@ describe('a land under a law', () => {
     const highest = Array.from({ length: 200 }, (_, i) => solarPhase(neverDay(i / 200)).s);
     expect(Math.max(...highest)).toBeLessThan(-0.1);
     expect(highest.indexOf(Math.max(...highest))).toBe(50);
+  });
+
+  it('bears a kite from anywhere up over the land in the great wind, and no higher', () => {
+    const sinks = 2.2, at = (y: number) => updraftAt(321, y, -654);
+    seedClimate(underLaw(FIRST_WORLD_SEED, 'wind'));
+    expect(at(40)).toBeGreaterThan(sinks + 3);
+    expect(at(162)).toBeCloseTo(sinks, 0);
+    expect(at(215)).toBeLessThan(sinks - 1);
+    seedClimate(FIRST_WORLD_SEED);
+    expect(at(40)).toBe(0);
   });
 
   it('leaves the weather of every other land alone', () => {
