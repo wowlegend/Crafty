@@ -73,6 +73,7 @@ jobs:
           set -o pipefail; bad=0
           (cd frontend && node scripts/cloud/see-keep.mjs --at http://localhost:8787 --out "$RUNNER_TEMP/open/keep" 2>&1) | tee "$RUNNER_TEMP/open.txt" || bad=1
           (cd frontend && node scripts/cloud/see-open.mjs --at http://localhost:8787 --out "$RUNNER_TEMP/open" 2>&1) | tee -a "$RUNNER_TEMP/open.txt" || bad=1
+          (cd frontend && node scripts/cloud/see-village.mjs --at http://localhost:8787 --out "$RUNNER_TEMP/open" 2>&1) | tee -a "$RUNNER_TEMP/open.txt" || bad=1
           cp "$RUNNER_TEMP/open.txt" "$RUNNER_TEMP/open/log.txt"
           exit $bad
       - uses: actions/upload-artifact@v7
