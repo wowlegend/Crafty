@@ -4,7 +4,7 @@
 // record is read, never written; what it does not keep (that a windup ran out rather than being dodged, that a hit
 // landed, how fast the body moves) this module remembers in its own `mem`. Pure: no three, no React.
 import type { BossCombat } from '../game/bossCombat.ts';
-import { tellMs, type DragonMove } from '../game/dragonMoves.ts';
+import { DRAGON_GROWN, tellMs, type DragonMove } from '../game/dragonMoves.ts';
 import { windupRamp } from '../game/attackTelegraph.ts';
 import { DRAGON_DEATH_S } from '../game/slowMo.ts';
 import type { DragonHeld, DragonLoop } from './instance.ts';
@@ -39,8 +39,8 @@ const LOOP_HOLD_S = 0.4;
 const WALK_FROM_MPS = 0.6;
 const HOVER_MPS = 1;
 const CLIMB_MPS = 0.5;
-// The walk clip's stride is authored for this speed: the dragon's tier-0 flight speed (game/bossConfig.js).
-export const DRAGON_WALK_MPS = 4;
+// The walk clip's stride is carved for 4 m/s.
+export const DRAGON_WALK_MPS = 4 * DRAGON_GROWN;
 
 export interface DragonPose { loop: DragonLoop; rate: number; held: DragonHeld | null; t: number }
 /** What a body remembers of the frames before: how it moved, which loop it would take and for how long, the move in hand. */

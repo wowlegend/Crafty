@@ -2,6 +2,7 @@
 // blow puts on it. A hero reaches its legs, its belly and, when it bites, its jaws; the limb nearest to them is the one they face.
 import type { Object3D } from 'three';
 import { BOSS_TARGET_ID, bossCombat } from '../game/bossCombat.ts';
+import { DRAGON_GROWN } from '../game/dragonMoves.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { Bend } from './bend.ts';
 import type { Capsule } from './contact.ts';
@@ -47,11 +48,11 @@ const loose = (r: number, part: Capsule['part']): Loose => ({ a: [0, 0, 0], b: [
 
 class DragonFoe implements Great {
   readonly bend = new Bend(3.4);
-  readonly f = makeFighter(BOSS_TARGET_ID, 1, { mass: 7, material: 'chitin' });
+  readonly f = makeFighter(BOSS_TARGET_ID, 1, { mass: 10, material: 'chitin' });
   heldUntil = 0;
   hurt: Great['hurt'] = null;
   private bones: Map<string, Object3D> | null = null;
-  private readonly rods = RODS.map(([, , r, part]) => loose(r, part));
+  private readonly rods = RODS.map(([, , r, part]) => loose(r * DRAGON_GROWN, part));
   /** Its shape as a blow meets it: the limb faced first, then the head, then the rest. */
   private readonly shape: Loose[] = [];
   private faced = 0;
@@ -65,12 +66,12 @@ class DragonFoe implements Great {
   stands(me: Vec3, look: number, keeps: boolean) {
     const rec = bossCombat, { f, rods, shape } = this;
     f.dead = !(rec.health > 0);
-    if (!rec.active || f.dead || rec.airborne || Math.hypot(rec.position.x - me.x, rec.position.z - me.z) > 11) return false;
+    if (!rec.active || f.dead || rec.airborne || Math.hypot(rec.position.x - me.x, rec.position.z - me.z) > 16) return false;
     let n = 0;
     if (this.bones) for (const [i, [a, b, , , past = 0]] of RODS.entries()) {
       const p = this.bones.get(a)?.matrixWorld.elements, q = this.bones.get(b)?.matrixWorld.elements, rod = rods[i];
       if (!p || !q || !rod) continue;
-      const long = Math.hypot(q[12] - p[12], q[13] - p[13], q[14] - p[14]) || 1, k = 1 + past / long;
+      const long = Math.hypot(q[12] - p[12], q[13] - p[13], q[14] - p[14]) || 1, k = 1 + past * DRAGON_GROWN / long;
       for (let j = 0; j < 3; j++) { rod.a[j] = p[12 + j]; rod.b[j] = p[12 + j] + (q[12 + j] - p[12 + j]) * k; }
       n = i + 1;
     } else {

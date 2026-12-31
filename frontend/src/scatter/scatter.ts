@@ -13,6 +13,7 @@ import { Dust } from '../fight/dust.ts';
 import { makeLightRequest } from '../render/lightPool.tsx';
 import { Chips } from './chips.ts';
 import { Petals } from './petals.ts';
+import { Steps } from './steps.ts';
 import { stuffOf } from './stuff.ts';
 
 /** What something at (x, z) and height `y` would come down on: null inside something solid, or where no ground is known. */
@@ -45,6 +46,8 @@ export class Scatter {
   readonly chips: Chips;
   readonly clouds = new Dust();
   readonly petals: Petals;
+  /** What comes up where heroes tread. */
+  readonly steps: Steps;
   /** One wish to the game's pool of lights, for fire and storm. */
   readonly lamp = makeLightRequest();
   private readonly bits: Bit[] = [];
@@ -61,11 +64,12 @@ export class Scatter {
     this.random = random;
     this.chips = new Chips(floor, random);
     this.petals = new Petals(random);
+    this.steps = new Steps(random);
     this.lamp.anchor = new THREE.Object3D();
     Object.assign(this.lamp, { distance: 6, decay: 1.7 });
     this.group.name = 'scatter';
     this.light.mesh.name = 'scatter-light';
-    this.group.add(this.chips.mesh, this.clouds.mesh, this.light.mesh, this.petals.mesh);
+    this.group.add(this.chips.mesh, this.clouds.mesh, this.light.mesh, this.petals.mesh, this.steps.group);
   }
 
   /** How many are in the air: quads and pieces. */
@@ -252,6 +256,7 @@ export class Scatter {
     this.chips.step(dt, camera);
     this.clouds.step(dt);
     this.petals.step(dt, this.much);
+    this.steps.step(dt);
     sinks(this.lamp, Math.exp(-dt * (7 + day * 9))); // by day it is over in a blink
     const { light, bits } = this;
     light.clear();
@@ -409,5 +414,5 @@ export class Scatter {
     }
     this.facing(GLOW, to.x, to.y, to.z, 0.34 + 0.3 * done, JADE, k * 0.6);
   }
-  dispose() { this.light.dispose(); this.chips.dispose(); this.clouds.dispose(); this.petals.dispose(); }
+  dispose() { this.light.dispose(); this.chips.dispose(); this.clouds.dispose(); this.petals.dispose(); this.steps.dispose(); }
 }

@@ -8,7 +8,6 @@ import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { loadModel } from './modelLoader.ts';
 import { realMaterial } from './realMaterial.ts';
 import { foldFar } from './characterInstance.ts';
-import { getToonGradient } from './characterStyle.ts';
 import { installValueFloor } from './valueFloor.ts';
 import { WAND } from './heldItems.ts';
 import { heldParts, stirHeld } from './heldLook.ts';
@@ -44,7 +43,7 @@ const REAL_FLOOR = 0.26;
 /** What a carved thing is drawn with: its own baked maps, or paint where the file has none; both never go black at night. */
 const surface = (mesh: Skinned | undefined): THREE.Material => (mesh?.material?.normalMap
   ? installValueFloor(realMaterial(mesh.material), REAL_FLOOR)
-  : installValueFloor(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: getToonGradient() })));
+  : installValueFloor(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 })));
 
 export function makeHand(gltf: GLTF): HandRig {
   const root = cloneSkinned(gltf.scene);

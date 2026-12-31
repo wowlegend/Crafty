@@ -5,7 +5,7 @@ import numpy as np
 import spider
 from _braid import OLD, SOUL, SOUL_HOT, both_sides, curved, repaint, unit
 from sdf import Shell, V, ball, bezier, cone, ell, noise, rot, shift, torus
-from spider import BELLY, BELLY_R, TILT, COAT_SHARE, FAR_EVERY, STRANDS  # noqa: F401  (for bake.py)
+from spider import BELLY, BELLY_R, TILT, COAT_EVEN, COAT_SHARE, FAR_EVERY, STRANDS  # noqa: F401  (for bake.py)
 
 VELVET, DEEP, PALE = '#4A8A6C', '#27463C', '#C2D6A4'
 WORN = {spider.UMBER: VELVET, spider.DARK: DEEP, spider.RING: '#8CB87A', spider.PALE: PALE, spider.SHIELD: '#4F6F58', '#FF8A3C': SOUL, '#FFE3A8': SOUL_HOT}

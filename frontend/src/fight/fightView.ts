@@ -276,7 +276,7 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
     toeX += (Math.atan2(shy, boom + d) * toe - toeX) * ease2;
     toeY += (-Math.atan2(Math.min(nowUp + lift, over_), boom + d) * toe - toeY) * ease2;
     yaw += (fightLook.round + toeX) * k; pitch += (toeY - now.nod * Math.max(1 - toe, narrow) - rise * 0.24 - climb * (fightLook.angling ? 0.4 : 0.95) - LOOKS_DOWN * Math.max(form.dragon * 0.8, Math.min(1, (size - 1) / 4))) * k;
-    let wantTilt = 0, crowded = -1, wantPan = 0;
+    let wantTilt = 0, crowded = -1, wantPan = 0, towers = 0;
     const down = watches && (playerFight.ours.falls?.dyingUntil ?? 0) > performance.now() ? playerFight.ours.falls : null; // not one who fell long ago
     if (down?.felled) {
       // They fly out of a picture that stands still: it turns after them as far as the hero stays in it, and draws back.
@@ -291,12 +291,13 @@ export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, jui
       const x = p.x + c * right - s * ahead, y = p.y + up, z = p.z - s * right - c * ahead, half = ((camera.fov + now.fov) * Math.PI) / 360;
       const rises = (at: number, to: P3) => Math.atan2(at - y, Math.hypot(to.x - x, to.z - z));
       const head = rises(foe.y + tall, foe), feet = Math.min(rises(p.y - EYE_M, p), rises(foe.y, foe)), mid = rotation.x + pitch, top = mid + half * 0.84, low = mid - half * 0.9;
+      towers = tall;
       // The foe's head before the hero's shins, and the hero's belt before the foe's head.
       wantTilt = head > top ? Math.min(head - top, Math.max(0, rises(p.y - EYE_M * 0.45, p) - low)) : feet < low ? Math.max(feet - low, head - top) : 0;
       crowded = ((head - feet) / (half * 1.74) - 1) * (gap + boom);
     }
     tilt += (Math.max(-TILTS, Math.min(TILTS, wantTilt)) - tilt) * (1 - Math.exp(-dt * 4.5));
-    stretch = Math.max(0, Math.min(STRETCHES, stretch + crowded * (1 - Math.exp(-dt * (crowded < 0 ? 1 : 3)))));
+    stretch = Math.max(0, Math.min(Math.max(STRETCHES, towers * 0.65), stretch + crowded * (1 - Math.exp(-dt * (crowded < 0 ? 1 : 3)))));
     pitch += tilt * k; yaw += pan * k;
     _at.set(p.x + look.x * d, p.y + look.y * d, p.z + look.z * d);
   } else { fightLook.round = roundV = climb = wantClimb = clears = tilt = stretch = pan = 0; tight = false; }

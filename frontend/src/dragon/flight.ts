@@ -2,17 +2,17 @@
 // the component (dragon/Dragon.tsx) hands it the dragon's place and draws it where this says.
 import type { Point } from '../types/place.ts';
 import type { BossCombat } from '../game/bossCombat.ts';
-import { DRAGON_MOVES, dashUnderWay, dragonYaw, isDash, wrapAngle } from '../game/dragonMoves.ts';
+import { DRAGON_GROWN, DRAGON_MOVES, dashUnderWay, dragonYaw, isDash, wrapAngle } from '../game/dragonMoves.ts';
 
 /** How far its middle stands over the ground it is on. */
-export const LANDED_Y = 0.8;
-const SKY_UP_M = 11, ORBIT_M = 17, ORBIT_MPS = 11;
+export const LANDED_Y = 0.8 * DRAGON_GROWN;
+const SKY_UP_M = 13, ORBIT_M = 20, ORBIT_MPS = 11;
 /** Over the player's feet, where a swoop passes: a sword reaches it there. */
-const SWOOP_OVER_M = 1.1;
-/** How near its middle walks up to its prey: its head is 2.6 m ahead of it, and must not be in their face. */
-const NEAR_M = 4.6;
+const SWOOP_OVER_M = 1.7;
+/** How near its middle walks up to its prey: its head is 3.9 m ahead of it, and must not be in their face. */
+const NEAR_M = 6.9;
 const FALL_MPS2 = 34;
-const TURN_SKY = 3.4, TURN_GROUND = 2.1;
+const TURN_SKY = 3.4, TURN_GROUND = 1.8;
 
 /** Its place, its heading, and how fast it falls. */
 export interface Flier extends Point { yaw: number; vy: number }
@@ -45,7 +45,7 @@ export function flyDragon(rec: BossCombat, at: Flier, { prey, speed, groundY, no
     const heading = rec.aimHeading;
     if (rec.move && !dashUnderWay(rec, now)) {
       // Lined up on the lane: a swoop drops toward it, a charge scrapes back a step.
-      if (air) at.y += (groundY + 7 - at.y) * Math.min(1, dt * 1.6);
+      if (air) at.y += (groundY + 8 - at.y) * Math.min(1, dt * 1.6);
     } else {
       const v = m.speed * (rec.strike ? 0.85 : 1) * dt;
       at.x += Math.sin(heading) * v; at.z += Math.cos(heading) * v;
@@ -90,13 +90,13 @@ export function flyDragon(rec: BossCombat, at: Flier, { prey, speed, groundY, no
   } else if (name && name !== 'takeoff' && name !== 'rage') {
     turn(at, rec.aimHeading, TURN_GROUND * 3, dt);
     // The bite is a lunge: in through its last third.
-    if (name === 'bite' && rec.windupUntil - now < 180 && d > 2.6) { at.x += Math.sin(at.yaw) * 7 * dt; at.z += Math.cos(at.yaw) * 7 * dt; }
+    if (name === 'bite' && rec.windupUntil - now < 180 && d > 3.9) { at.x += Math.sin(at.yaw) * 7 * dt; at.z += Math.cos(at.yaw) * 7 * dt; }
   } else if (!name) {
     turn(at, dragonYaw(rec, dx, dz, dx, dz), TURN_GROUND, dt);
     const ahead = Math.max(0, Math.cos(wrapAngle(Math.atan2(dx, dz) - at.yaw)));
     if (d > NEAR_M) { at.x += Math.sin(at.yaw) * speed * ahead * dt; at.z += Math.cos(at.yaw) * speed * ahead * dt; }
   }
-  const want = floor + (name === 'takeoff' ? 2.5 : 0);
+  const want = floor + (name === 'takeoff' ? 3.4 : 0);
   // Coming in to land it glides down; it does not hang.
   if (at.y > want + 1) at.y = Math.max(want, at.y - 9 * dt); else at.y += (want - at.y) * Math.min(1, dt * 5);
   return null;

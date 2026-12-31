@@ -2,7 +2,7 @@
 // and the held clip by the fight's own timers.
 import { describe, it, expect } from 'vitest';
 import {
-  dragonPose, makeDragonMemory, makeDragonPose, DRAGON_CLIP_S, ROAR_PEAK_S, DRAGON_HIT_MS,
+  dragonPose, makeDragonMemory, makeDragonPose, DRAGON_CLIP_S, ROAR_PEAK_S, DRAGON_HIT_MS, DRAGON_WALK_MPS,
 } from '../../src/dragon/pose.ts';
 import { createBossCombat } from '../../src/game/bossCombat.js';
 import { DRAGON_MOVES, windUp } from '../../src/game/dragonMoves.js';
@@ -25,10 +25,10 @@ describe('the dragon body loop', () => {
   it('stands idle on the ground, and walks when it moves, its stride keeping pace', () => {
     const rec = createBossCombat();
     expect(fly(rec, makeDragonMemory(), still, 0, 1).loop).toBe('idle');
-    const walk = fly(rec, makeDragonMemory(), (t) => [0, 0, t * 4], 0, 1);
+    const walk = fly(rec, makeDragonMemory(), (t) => [0, 0, t * DRAGON_WALK_MPS], 0, 1);
     expect(walk.loop).toBe('walk');
     expect(walk.rate).toBeCloseTo(1, 1);
-    expect(fly(rec, makeDragonMemory(), (t) => [0, 0, t * 8], 0, 1).rate).toBeCloseTo(2, 1);
+    expect(fly(rec, makeDragonMemory(), (t) => [0, 0, t * DRAGON_WALK_MPS * 2], 0, 1).rate).toBeCloseTo(2, 1);
   });
 
   it('hovers in the air when it holds still, beats its wings to climb, and glides level or down', () => {

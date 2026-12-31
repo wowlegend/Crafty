@@ -14,6 +14,8 @@ import type { BossCombat } from './bossCombat.ts';
 import { bossTierStats, type Trick } from './bossTier.ts';
 import { shrineWard } from './frontier.ts';
 
+/** The Shadow Dragon stands this many times as large as its model was carved: seventeen metres from horns to tail. */
+export const DRAGON_GROWN = 1.5;
 const DEG = Math.PI / 180;
 
 /** A move's measures: metres, radians, ms. Each has the ones it needs. */
@@ -49,23 +51,23 @@ export const DRAGON_MOVES = {
   // `reachY` of its height. The swoop and the charge are dashes: `holdMs` lined up on the lane, then along it at `speed`,
   // through the player's place and out to `length`; windupUntil is when it gets to that place.
   fireball: { stance: 'sky', windupMs: 600, radius: 1.8, reachY: 2, speed: 20, parryable: false },
-  swoop: { stance: 'sky', holdMs: 750, speed: 24, length: 30, touch: 2.7, windupMs: 1400, strikeMs: 900, hit: 1.2, push: 26, lift: 9, parryable: true, dash: true },
+  swoop: { stance: 'sky', holdMs: 750, speed: 24, length: 32, touch: 3.6, windupMs: 1400, strikeMs: 900, hit: 1.2, push: 26, lift: 9, parryable: true, dash: true },
   barrage: { stance: 'sky', windupMs: 900, radius: 1.9, count: 9, spread: 9, parryable: false },
   // A returning dragon's: it marks the player's place, falls on it and is down.
-  diveBomb: { stance: 'sky', windupMs: 1100, radius: 4, reachY: 3, hit: 1.5, push: 28, lift: 10, parryable: false, flyToAim: true, lands: true },
+  diveBomb: { stance: 'sky', windupMs: 1100, radius: 5.5, reachY: 3.5, hit: 1.5, push: 28, lift: 10, parryable: false, flyToAim: true, lands: true },
   // On the ground.
-  bite: { stance: 'ground', windupMs: 520, reach: 5, arc: 90 * DEG, cooldownMs: 1300, hit: 1, parryable: true },
-  tailSweep: { stance: 'ground', windupMs: 520, radius: 6.5, arc: 230 * DEG, cooldownMs: 2600, hit: 0.9, push: 24, lift: 8, parryable: true },
-  breath: { stance: 'ground', windupMs: 800, reach: 13, arc: 46 * DEG, reachY: 3, strikeMs: 1760, tickMs: 280, turn: 38 * DEG, cooldownMs: 9000, hit: 0.2, parryable: false },
-  charge: { stance: 'ground', holdMs: 650, speed: 17, length: 26, touch: 2.7, windupMs: 1300, strikeMs: 900, cooldownMs: 7000, hit: 1.3, push: 30, lift: 10, parryable: true, dash: true },
-  roar: { stance: 'ground', windupMs: 900, radius: 9, cooldownMs: 9000, hit: 0.9, parryable: false },
+  bite: { stance: 'ground', windupMs: 560, reach: 7.4, arc: 90 * DEG, cooldownMs: 1300, hit: 1, parryable: true },
+  tailSweep: { stance: 'ground', windupMs: 600, radius: 9.4, arc: 230 * DEG, cooldownMs: 2600, hit: 0.9, push: 24, lift: 8, parryable: true },
+  breath: { stance: 'ground', windupMs: 800, reach: 16.5, arc: 46 * DEG, reachY: 3, strikeMs: 1760, tickMs: 280, turn: 38 * DEG, cooldownMs: 9000, hit: 0.2, parryable: false },
+  charge: { stance: 'ground', holdMs: 650, speed: 17, length: 28, touch: 3.6, windupMs: 1300, strikeMs: 900, cooldownMs: 7000, hit: 1.3, push: 30, lift: 10, parryable: true, dash: true },
+  roar: { stance: 'ground', windupMs: 900, radius: 11, cooldownMs: 9000, hit: 0.9, parryable: false },
   // 750 is the lava zone's own forming ring (dragon/Dragon.tsx): placed as the move starts, so its ring is the warning.
   lava: { stance: 'ground', windupMs: 750, radius: 2.75, reachY: 2, cooldownMs: 6500, parryable: false, placeAtStart: true },
   summon: { stance: 'ground', windupMs: 700, radius: 7, cooldownMs: 24000, parryable: false },
   // Its wings throw whoever is under them back, and it is up.
-  takeoff: { stance: 'ground', windupMs: 700, radius: 6, push: 20, lift: 6, hit: 0, parryable: false },
+  takeoff: { stance: 'ground', windupMs: 700, radius: 8.5, push: 20, lift: 6, hit: 0, parryable: false },
   // A phase breaking: nothing stops it.
-  rage: { stance: 'any', windupMs: 1300, radius: 11, push: 34, lift: 12, hit: 0, parryable: false },
+  rage: { stance: 'any', windupMs: 1300, radius: 13, push: 34, lift: 12, hit: 0, parryable: false },
 } as const satisfies Record<string, Move>;
 export type DragonMove = keyof typeof DRAGON_MOVES;
 type With<Measure extends keyof Move> = { [K in DragonMove]: (typeof DRAGON_MOVES)[K] extends Record<Measure, unknown> ? K : never }[DragonMove];
@@ -97,14 +99,14 @@ export const FALLEN_MS = 3600;
 /** How long it lies stunned by a wall it charged into. */
 export const CRASH_MS = 3200;
 /** A player this close for this long gets the roar: it is not a post to lean on. */
-const CROWDED_M = 6, CROWDED_MS = 4500;
+const CROWDED_M = 8.5, CROWDED_MS = 4500;
 /** A player out of its reach this long, on a pillar or in a hole, is met from the air. */
 const UNREACHED_MS = 4000;
 /** How far to its side a player is at its tail and no longer ahead of its jaws. */
 const BEHIND = 105 * DEG;
 
 /** How far above or below the dragon a blow of its body still reaches. */
-const BODY_REACH_Y = 3.5;
+const BODY_REACH_Y = 4;
 /** And how far what goes out from it in a ring does: the roar and the beat of its wings, up a slope but not through rock. */
 const SHOVE_REACH_Y = 6;
 /** How far over the aimed-at feet the fireball bursts: the height of a standing player's chest. */

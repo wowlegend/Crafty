@@ -4,7 +4,6 @@ import { mountBoss } from '../_support/mountBoss.jsx';
 
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 // drei resolves its own copy of the fiber, whose hooks see no root here; the outline draws nothing this gate reads.
-vi.mock('../../src/render/Outlines.jsx', () => ({ Outlines: () => null }));
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 // A phase breaking and the dragon's takeoff throw the player back and take no health (game/dragonMoves.ts, `hit: 0`), in

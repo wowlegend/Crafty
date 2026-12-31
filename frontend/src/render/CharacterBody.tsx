@@ -40,7 +40,7 @@ import { golemOfUrl, heartOfUrl } from './heartUrl.ts';
 import { heartMoves, oreheartOf } from './oreheart.ts';
 import type { Rank } from '../utils/turns.ts';
 
-// An authored character body (render/characterModels.ts), drawn inside MobModel in place of the box body, so it keeps
+// An authored character body (render/characterModels.ts), drawn inside MobModel, so it keeps
 // every look the mob render writes into its materials: the contact flash and edge, the flinch, the fade of a corpse. It wears
 // the realistic material (render/MobRealMaterial.tsx); what glows (eyes, embers) is drawn unlit in its own painted
 // colour, lifted over the bloom threshold. Its bones come from the model's own copy (one for each mounted character):
