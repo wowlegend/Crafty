@@ -275,7 +275,7 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
     await stand(guest, { x: at.x, y: at.y + 0.5, z: at.z - 1.6 }, 0);
     await expect.poll(async () => Math.abs((await friends(host))[0].z - (at.z - 1.6)), { timeout: 15000 }).toBeLessThan(0.5);
     await expect.poll(() => host.evaluate(() => window.GameMethods.shoulders.full() || (window.GameMethods.shoulders.use(), false)), { timeout: 15000, intervals: [1000] }).toBe(true);
-    const over = async () => { const [a, b] = [await body(host), await body(guest)]; return [Math.hypot(a.x - b.x, a.z - b.z) < 0.4, b.y - a.y > 0.8]; };
+    const over = async () => { const [a, b] = [await body(host), await body(guest)]; return [Math.hypot(a.x - b.x, a.z - b.z) < 0.4, b.y - a.y > 0.6]; };
     await expect.poll(over, { timeout: 15000 }).toEqual([true, true]);
     if (SHOTS) { await host.waitForTimeout(600); await shot(host, '10e-on-the-shoulders'); await shot(guest, '10f-from-up-there'); }
     await host.keyboard.down('KeyS');

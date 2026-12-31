@@ -61,6 +61,8 @@ import { playerFight } from './playerFight.ts';
 import { onFriendBlow } from './friendFight.ts';
 import type { Whose } from '../game/flashes.ts';
 import { maySound } from '../net/gentle.ts';
+import { bearerOf, bodyYaw } from '../net/carry.ts';
+import { me as player } from '../net/players.ts';
 import { behind, onBlow, type Landed } from './strike.ts';
 import type { Feel } from './scrape.ts';
 import { onThud, thud } from './thuds.ts';
@@ -253,14 +255,15 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     const speed = Math.hypot(w.vx, w.vz), { doing, deed } = playerFight, gathers = GameMethods.powers?.gathers() ?? null, t = playerFight.foes.target, foe = t && !t.dead ? t : null, wnow = worldNow();
     // From behind, the body runs the way it goes, faces whom it fights, what its hands are at or what it climbs, and stands as it stopped.
     const fights = !faces && (!!me.move || !!me.reaction || me.guard.up || !!foe), works = !!gathers || !!deed && wnow - deed.at < 700 || fishPose.rod > 0;
+    const bearer = doing === 'ride' && st.carries ? bearerOf(player().id) : null;
     if (Number.isNaN(w.turn)) w.turn = rec.body.yaw = faces ? me.yaw : view;
-    w.turn = doing === 'climb' && outside ? travelPose.heading + Math.PI : !outside || fights ? me.yaw : doing === 'ride' ? (rideNow().on ? rideNow().heading + Math.PI : view) : works ? view : speed > (steered() && playerFight.clock - playerFight.busy > 0.6 ? 0.7 : 2.5) ? Math.atan2(w.vx, w.vz) : w.turn; // a step back out of a lunge, or a slip on a slope, turns nobody
+    w.turn = doing === 'climb' && outside ? travelPose.heading + Math.PI : !outside || fights ? me.yaw : doing === 'ride' ? (rideNow().on ? rideNow().heading + Math.PI : bearer !== null ? (bodyYaw.get(bearer) ?? view - Math.PI) + Math.PI : view) : works ? view : speed > (steered() && playerFight.clock - playerFight.busy > 0.6 ? 0.7 : 2.5) ? Math.atan2(w.vx, w.vz) : w.turn; // a step back out of a lunge, or a slip on a slope, turns nobody
     // The hook leaves the off hand with a throw.
     if ((travelPose.line > 0) !== w.thrown) { w.thrown = travelPose.line > 0; if (w.thrown && travelPose.mode !== 'haul') playerFight.act('throw', 0, 1.6); }
     const say = told.current;
     say.x = under.walked.x; say.y = soles; say.z = under.walked.z; say.yaw = w.turn;
     say.vx = outside ? w.vx / size : 0; say.vz = outside ? w.vz / size : 0; say.vy = playerFight.rises;
-    say.ground = !outside || playerFight.grounded; say.doing = outside ? doing : '';
+    say.ground = !outside || playerFight.grounded; say.doing = outside ? doing : ''; say.perched = outside && bearer !== null;
     say.fight = !faces && (!outside || fights || !!gathers || playerFight.clock - playerFight.busy < 4);
     // With nobody to fight, the head goes to what is worth a look: a chest, a monster that has not seen them, a neighbour.
     const sees = outside && !faces && !doing && !say.fight && !works && !under.carried ? heeds.step(real, _at.set(p.x, soles + EYE_M, p.z), rec.body.yaw, heedable) : (heeds.drop(), null);
@@ -286,12 +289,13 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     if (outside && own.rod.lay(g, dt, fishPose)) hero.clasp(own.rod.second);
     if (outside) own.rod.carry(g, dt, builds() && rec.body.acting !== 'dig'); // the left one places
     if (outside) {
-      g.position.set(p.x, soles, p.z); g.rotation.set(0, rec.body.yaw, 0); fightLook.turned = rec.body.yaw - Math.PI;
+      g.position.set(p.x, soles, p.z); g.rotation.set(0, rec.body.yaw, 0); fightLook.turned = rec.body.yaw - Math.PI; if (st.carries) bodyYaw.set(player().id, fightLook.turned);
       // In the saddle its eyes are where the rider's are.
       if (doing === 'ride' && rideNow().on) { g.updateMatrixWorld(true); hero.root.getObjectByName('head')?.getWorldPosition(_v); g.position.y += soles + EYE_M + rideNow().eye - 0.1 - _v.y; }
       if (me.move?.live.length && !faces) for (const n of ['spine', 'chest']) hero.root.getObjectByName(n)?.quaternion.premultiply(_q.setFromAxisAngle(_v.set(1, 0, 0), -tilt * 0.45));
       fx.shown.space = null; fx.shown.of = null;
     } else {
+      if (st.carries) bodyYaw.set(player().id, view - Math.PI);
       rec.body.yaw = me.yaw;
       g.rotation.set(-camera.rotation.x, view + wrap(me.yaw - view) * 0.5, 0);
       _e.copy(camera.position);
