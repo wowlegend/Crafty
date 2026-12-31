@@ -49,6 +49,8 @@ export const RISE = Object.freeze({ x: -4.5, h: 0, z: HALL_Z + 1.5 });
 export const REWARD = Object.freeze({ power: { xp: 120 }, warden: { xp: 150 }, treasure: { xp: 300, coins: 150, item: 'Iron Sword' } } as const);
 
 /** Whether a local point is in the rooms or the way down to them, dug out or not: low ground beside them is neither. */
+/** The Warden is this long out of its hall, ms, before it is put back. */
+const OUT_MS = 1200;
 const inRooms = (p: Local) => cellAt(bellPlan(), p) !== UNTOUCHED;
 const inBox = (v: { readonly x: readonly number[]; readonly z: readonly number[] }, p: Flat) => p.x >= v.x[0] && p.x < v.x[1] && p.z >= v.z[0] && p.z < v.z[1];
 const BELL_KEYS = Object.keys(BELLS) as BellKey[];
@@ -64,7 +66,7 @@ export function makeBell(deps: MissionDeps<Game>) {
   const { site, record, local, world, near, ask, sound, say, card, pay, mine, sweep } = kit;
   let face: number | null = null; // the water's face now, metres over the floor: on its way to the tide's mark
   let guarded = false;
-  let wardenAt = 0;
+  let wardenAt = 0, outAt = 0; // when it rises, and since when it is out of its hall
   let lastToll = -Infinity;
   let framedAt = -Infinity, tickedAt = 0;
   /** When a spell left this player's hand for the low bell, or null. */
@@ -420,6 +422,17 @@ export function makeBell(deps: MissionDeps<Game>) {
         kit.place('moss_brute', RISE, { ...wardenTag(s, all.filter((p) => p.alive && inHall(p)), now()), staggerUntil: now() + 2600, downUntil: now() + 2600 });
       }
       if (e) wardenFrame(e, { now: now(), targets: all });
+      // It has the stair to walk up like anyone, after whoever fled or fell, and stood in the meadow then with its hall empty: out there it goes
+      // back into the silt, and rises where it first rose, as hurt as it was.
+      if (!e || inHall(e.position)) outAt = 0;
+      else if (!outAt) outAt = now();
+      else if (now() - outAt > OUT_MS) {
+        const w = world({ ...RISE, h: 0.5 });
+        outAt = 0;
+        e.position.set(w.x, w.y, w.z);
+        Object.assign(e, { slide: null, knockback: null, snapSync: true, setDownAt: now(), warnAt: 0, waveAt: 0, staggerUntil: now() + 2600, downUntil: now() + 2600 });
+        sound('roar', { ...RISE, h: 2 }, 0.62, 90);
+      }
     },
 
     /** The water's own frame, `dt` world seconds; and the Warden's wave, which this browser's player must be off the ground
