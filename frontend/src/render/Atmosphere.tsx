@@ -33,6 +33,7 @@ import { cascadesDue, createCascadeSchedule, createShadowSchedule, shadowDue, sh
 import { shade, wayGone } from './shadowCasters.ts';
 import { CASCADE_COUNT, cascadeTexelsPerMetre, disposeCascades } from './sunCascades.ts';
 import { noSky } from './country.ts';
+import { keyShade } from '../world/farLandMaps.ts';
 import { makeSunCascades, sunMaps } from './sunCascadesNode.ts';
 import { islebackShadeNode } from './islebackShade.ts';
 import { aimShadow, makeShadowAim } from './shadowAim.ts';
@@ -50,6 +51,9 @@ const SUN_DISTANCE = 140;
 interface ShadowConfig { mapSize: [w: number, h: number]; extent: number; camera: Record<'left' | 'right' | 'top' | 'bottom' | 'near' | 'far', number> }
 type CascadeNode = ReturnType<typeof makeSunCascades>;
 interface Cascades { node: CascadeNode; views: THREE.Matrix4[]; schedules: ShadowSchedule[]; due: number[] }
+
+/** How deep a moon's shadow is, where the sun's is 1. */
+const MOON_SHADE = 0.68;
 
 export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadowConfig: ShadowConfig; cascadeSplits?: readonly number[] | null }) {
   const { scene, camera, gl } = useThree();
@@ -217,6 +221,10 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
       // intensity fades to 0 at the horizon, so the direction swaps only under a dark key.
       sunRef.current.color.copy(m.keyColor);
       sunRef.current.intensity = m.keyIntensity;
+      // By night the far eye fills in what the moon leaves dark: at the full depth of a noon's shadow a rock in the air laid a black pit on the first hill.
+      const depth = m.keyIsMoon ? MOON_SHADE : 1;
+      keyShade.value = sunRef.current.shadow.intensity = depth;
+      for (const l of sunMaps.node?.lights ?? []) if (l.shadow) l.shadow.intensity = depth;
       // THE MAP LIES ON THE PLAYER'S GROUND (render/shadowAim.js), whatever the ground's height: past its edge the world
       // reads as lit. The light stands up the key's direction from there, its shadow's stand up the direction held.
       aimShadow(aim, st.playerPosition, m.keyDir, shadowConfig.extent, mapW);

@@ -165,6 +165,9 @@ export const crownsOver = (xz: Node<'vec2'>, level: Node<'int'>) => {
   return texture(maps.b, uvOn(p, xz)).depth(int(p.z)).level(float(0)).a;
 };
 
+/** How deep the key light's shadows are: 1 under the sun; by night the far eye fills in part of what the moon leaves dark (render/Atmosphere.tsx). */
+export const keyShade = uniform(1);
+
 /**
  * How much of the key light reaches a world point past the hills: 1 in the open, 0 in a mountain's shadow. For anything
  * that stands in the world (the near ground, trees, buildings, the sea); 1 until the maps are in.
@@ -175,7 +178,7 @@ export const landShadowNode = Fn(([point]: [Node<'vec3'>]) => {
     const level = levelFor(point.xz.sub(cameraPosition.xz).length()).toVar();
     const p = placeOf(level);
     const uv = uvOn(p, point.xz), layer = int(p.z);
-    out.assign(keyClears(texture(maps.d0, uv).depth(layer).level(float(0)), texture(maps.d1, uv).depth(layer).level(float(0))));
+    out.assign(mix(float(1), keyClears(texture(maps.d0, uv).depth(layer).level(float(0)), texture(maps.d1, uv).depth(layer).level(float(0))), keyShade));
   });
   return out;
 });
