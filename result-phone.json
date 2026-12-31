@@ -1,0 +1,70 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 2018,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.765,
+   "real": 14.523400000000024,
+   "did": {
+    "steps": 205,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Reaver",
+    "dug": 0
+   },
+   "game": 28.908,
+   "real": 20.01979999999993,
+   "did": {
+    "steps": 876,
+    "swings": 14,
+    "casts": 7,
+    "dodges": 4,
+    "roars": 1,
+    "metres": 173
+   },
+   "said": []
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     6,
+     -20
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": 0,
+    "mobs": 17
+   },
+   "game": 3.168,
+   "real": 1.5209000000000232,
+   "did": {
+    "steps": 96,
+    "falls": 1,
+    "metres": 3
+   },
+   "said": [
+    "53s fell: {\"at\":[6.5,53,-20.4],\"health\":\"0/220\",\"alive\":false,\"level\":3,\"coins\":50,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
