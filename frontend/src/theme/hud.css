@@ -257,6 +257,7 @@
 /* ── What Talk would do here ── */
 .act { position: absolute; left: 50%; bottom: max(calc(var(--b) + 124px), 21%); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; white-space: nowrap; font: 600 21px/1 theme('fontFamily.display'); animation: act-in 160ms cubic-bezier(0.2, 0, 0, 1); }
 .act .keycap { font-size: 16px; }
+.hud[data-hud='keys']:has(.keys-card) .act { bottom: max(calc(var(--b) + 160px), 21%); } /* over the first keys a new player needs */
 @keyframes act-in { from { opacity: 0; transform: translate(-50%, 8px); } }
 @keyframes act-up { from { opacity: 0; transform: translateY(8px); } }
 button.act { bottom: calc(var(--b) + 128px); z-index: 43; pointer-events: auto; padding: 9px 20px 10px 14px; font-size: 20px; cursor: pointer; -webkit-tap-highlight-color: transparent;

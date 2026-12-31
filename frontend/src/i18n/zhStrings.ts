@@ -54,7 +54,6 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'notice.coins': '+{n} 金币',
   'notice.itemCount': '+{n} {item}',
   'notice.mobDropped': '掉落：{items}',
-  'notice.chestDropped': '宝箱掉落：{items}',
   'notice.looted': '拾取：{items}',
   'notice.lootedMany': '拾取：{n} 件物品',
   'notice.weather.snow': '开始下雪了。',

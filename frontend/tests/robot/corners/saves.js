@@ -333,12 +333,14 @@ export const saves = [
       const chest = () => (S().treasureChestsList ?? []).find((c) => Math.hypot(c.position[0] - FIRST_CHEST.x, c.position[2] - FIRST_CHEST.z) < 1.5);
       if (!t.ok(await t.soon(chest, 6), 'no chest lies by the road in a world that never opened one')) return;
       await t.seconds(2);
-      const round = new Set(await t.sounds(async () => {}, 4)), xp = S().totalXP; // the village about its day
+      const round = new Set(await t.sounds(async () => {}, 4)), xp = S().totalXP, purse = S().coins; // the village about its day
       const heard = await t.sounds(() => player.talk(), 0.6);
       t.ok(!chest(), 'a press beside it did not open it');
       t.ok(heard.some((take) => !round.has(take)), 'it opened without a sound');
       await t.seconds(1.5);
       t.ok(S().totalXP > xp || eyes().loot.entities.length > 0, 'nothing came out of it');
+      t.ok(await t.soon(() => S().coins > purse, 4), 'it held no coins');
+      t.ok(S().chestsOpened.length === 1, 'the open chest is gone from where it stood');
     },
     async after(_p, _s, t) {
       await t.seconds(4);

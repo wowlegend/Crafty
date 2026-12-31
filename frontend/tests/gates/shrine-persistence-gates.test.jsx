@@ -110,14 +110,14 @@ describe('a reached shrine and an opened shrine chest survive a reload', () => {
     const bag0 = { ...useGameStore.getState().inventory.blocks };
     const xp0 = useGameStore.getState().totalXP;
     let loot = [];
-    act(() => { loot = globalThis.__c.openChest(shrineChests()[0].id); });
-    expect(loot.length, 'SETUP: the shrine chest paid less than its guaranteed rolls').toBeGreaterThan(1);
+    act(() => { loot = globalThis.__c.openChest(shrineChests()[0].id).items; });
+    expect(loot.length, 'SETUP: the shrine chest was empty').toBeGreaterThan(0);
     save(); // the close: the autosave flushes a pending save when the tab is hidden or closed, before any pickup
     page(AT_SHRINE);
     const s = useGameStore.getState();
     expect(s.rewardedShrines, 'SETUP: the reload did not keep the record').toEqual([KEY]);
     const owed = {};
-    for (const l of loot) owed[l.item] = (owed[l.item] || 0) + 1;
+    for (const item of loot) owed[item] = (owed[item] || 0) + 1;
     for (const [item, n] of Object.entries(owed)) {
       expect(s.inventory.blocks[item] ?? 0, `${item}: the save records the shrine paid and holds none of its loot`).toBe((bag0[item] ?? 0) + n);
     }

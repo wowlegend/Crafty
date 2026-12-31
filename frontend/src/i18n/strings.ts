@@ -86,7 +86,6 @@ const EN = {
     'notice.coins': '+{n} coins',
     'notice.itemCount': '+{n} {item}',
     'notice.mobDropped': 'Dropped: {items}',
-    'notice.chestDropped': 'Chest dropped: {items}',
     'notice.looted': 'Looted: {items}',
     'notice.lootedMany': 'Looted: {n} items',
     'notice.weather.snow': 'Snow begins to fall.',

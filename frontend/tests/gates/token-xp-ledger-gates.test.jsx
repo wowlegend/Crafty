@@ -6,11 +6,13 @@ import { useTreasureChests } from '../../src/drops/useTreasureChests.js';
 import { Inventory } from '../../src/ui/panels/panelBundle.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { GameMethods } from '../../src/GameMethods';
-import { CHEST_LOOT } from '../../src/data/lootTables.js';
 import { consumeEffect } from '../../src/game/consumables.js';
 
 // These cases pin a roll through Math.random; the game draws from its seeded streams (src/game/simRandom.js),
 // so route those streams back to Math.random here.
+// Everything a chest can hold that is no relic, in one chest.
+const HELD = vi.hoisted(() => ['Health Potion', 'Mana Potion', 'Diamond', 'Golden Crown', 'Star Fragment']);
+vi.mock('../../src/drops/chestFind.ts', async (load) => ({ ...await load(), findIn: () => ({ coins: 0, items: HELD, relic: false, crate: false }) }));
 vi.mock('../../src/game/simRandom.js', () => ({ simStream: () => () => Math.random(), simSeed: () => 0, pinSimRolls: () => {} }));
 
 /**
@@ -19,7 +21,7 @@ vi.mock('../../src/game/simRandom.js', () => ({ simStream: () => () => Math.rand
  *
  * A chest's XP tokens (Star Fragment, Golden Crown) dropped carrying their own XP as the pickup's, and the bag's
  * Use paid it again: a Golden Crown was worth 400 XP, and the choice its design names, wear it or cash it in, cost
- * nothing. The ledger follows each CHEST_LOOT row through the real chest (useTreasureChests openChest, every row rolled)
+ * nothing. The ledger follows each thing a chest holds through the real chest (useTreasureChests openChest)
  * to the drop it spawns, then through the real Inventory's Use; the pickup half is the drop's XP, which
  * systems/LootSystem.jsx grants as it is collected. Each item must pay the pickup a Health Potion pays (the reference: a
  * potion carries no XP of its own) plus what game/consumables.js declares for it on Use, and nothing more.
@@ -52,36 +54,34 @@ afterEach(() => {
 });
 
 describe('a chest item pays the chest\'s pickup, then its own XP once when Used', () => {
-  it('every CHEST_LOOT row: the pickup a potion pays, plus the XP consumables.js declares for it, and no more', () => {
-    // Every row rolled: the chest's draws all come up under every chance.
-    vi.spyOn(Math, 'random').mockReturnValue(0);
+  it('every thing in a chest: the pickup a potion pays, plus the XP consumables.js declares for it, and no more', () => {
     const { result } = renderHook(() => useTreasureChests());
     const chest = result.current.chests[0];
     expect(chest, 'SETUP: the hook spawned no chest to open').toBeDefined();
     act(() => { result.current.openChest(chest.id); });
-    expect(drops.map((d) => d.item).sort(), 'SETUP: the chest did not drop every row').toEqual(CHEST_LOOT.map((r) => r.item).sort());
+    expect(drops.map((d) => d.item).sort(), 'SETUP: the chest did not drop every row').toEqual([...HELD].sort());
     const pickupOf = Object.fromEntries(drops.map((d) => [d.item, d.xp]));
     const reference = pickupOf['Health Potion'];
     expect(reference, 'SETUP: a potion\'s pickup pays no XP, so the reference is empty').toBeGreaterThan(0);
 
     const ledger = {};
-    for (const row of CHEST_LOOT) {
+    for (const item of HELD) {
       cleanup();
       granted.length = 0;
-      useGameStore.setState({ inventory: { blocks: { [row.item]: 1 }, tools: {}, magic: {} } });
+      useGameStore.setState({ inventory: { blocks: { [item]: 1 }, tools: {}, magic: {} } });
       render(<Inventory onClose={() => {}} />);
-      fireEvent.focus(document.querySelector(`[data-item="${row.item}"]`));
+      fireEvent.focus(document.querySelector(`[data-item="${item}"]`));
       const use = screen.queryByRole('button', { name: /^(use|give it up for 200 xp)$/i });
-      expect(!!use, `the bag's Use for a ${row.item}`).toBe(row.item !== 'Diamond'); // Mara's, not XP
+      expect(!!use, `the bag's Use for a ${item}`).toBe(item !== 'Diamond'); // Mara's, not XP
       if (use) fireEvent.click(use);
       const onUse = granted.reduce((n, g) => n + g.xp, 0);
-      ledger[row.item] = { pickup: pickupOf[row.item], onUse, life: pickupOf[row.item] + onUse };
+      ledger[item] = { pickup: pickupOf[item], onUse, life: pickupOf[item] + onUse };
     }
-    const tokens = CHEST_LOOT.filter((r) => consumeEffect(r.item)?.xp > 0);
+    const tokens = HELD.filter((item) => consumeEffect(item)?.xp > 0);
     expect(tokens.length, 'SETUP: the chest table holds no XP token').toBe(2);
-    const expected = Object.fromEntries(CHEST_LOOT.map((r) => {
-      const own = consumeEffect(r.item)?.xp || 0;
-      return [r.item, { pickup: reference, onUse: own, life: reference + own }];
+    const expected = Object.fromEntries(HELD.map((item) => {
+      const own = consumeEffect(item)?.xp || 0;
+      return [item, { pickup: reference, onUse: own, life: reference + own }];
     }));
     expect(ledger, 'a chest item pays more or less over its life than the chest\'s pickup plus its own XP once').toEqual(expected);
   });

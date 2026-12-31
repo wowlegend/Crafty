@@ -4,6 +4,7 @@
  */
 import type { Color } from 'three';
 import type { EntityId, Mob } from './ecs/entity.ts';
+import type { RelicName } from './game/relics.ts';
 import type { ItemName } from './data/items.ts';
 import type { BuildHit, MissionDoor } from './missions/types.ts';
 import type { PowersDoor } from './powers/PowersRig.tsx';
@@ -53,8 +54,12 @@ interface Methods {
   checkMobsInMeleeCone(playerPos: Point, lookDir: Point, range?: number, angleRad?: number): Mob[];
 
   // systems/_npcShared.ts, SimpleExperienceSystem.tsx
-  spawnLootDrop(item: ItemName, xp: number, pos: Triple | null): void;
+  spawnLootDrop(item: ItemName, xp: number, pos: Triple | null, wait?: number): void;
   grantXP(amount: number, reason?: string): void;
+
+  // night/night.ts, which comes a moment after the land: a weapon crate out of what stands at `at`, `wait` seconds from now; and the relic the next one is
+  dropCrate(at: Triple, wait?: number): void;
+  nextRelic(roll: number): RelicName;
 
   // SimplifiedNPCSystem.tsx: words and bursts over the world
   spawnPerfectText(position: Point): void;

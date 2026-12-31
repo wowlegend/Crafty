@@ -43,7 +43,7 @@ import { MinersLight } from '../render/MinersLight.tsx';
 import { pictureAsked } from '../render/snapshot.ts';
 import type { ToLand } from './landMessages.ts';
 
-const Chests = lazySlot(() => import('../render/Chests.tsx'));
+const Chests = lazySlot(() => import('../drops/Chests.tsx'));
 const LandmarkModels = lazySlot(() => import('../render/LandmarkModels.tsx'));
 // The trees load after the world first draws (render/trees).
 const TreeField = lazySlot(() => import('../render/TreeField.tsx'));
