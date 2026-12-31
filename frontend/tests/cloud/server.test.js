@@ -39,6 +39,60 @@ it('those whom a new version threw out find their world again', async () => {
   expect(back).toEqual(Array(18).fill('open-1'));
 });
 
+it('when the worlds are shut whoever is inside goes home, and they open again as they were', async () => {
+  const ann = await s.come('198.51.100.1', who(1)), bob = await s.come('198.51.100.2', who(2));
+  await pass(2000, [ann, bob]);
+  s.env.OPEN_WORLDS = 'no';
+  expect((await s.ask('/api/world')).status, 'some title, anywhere').toBe(404);
+  await pass(1000);
+  expect([bye(ann), bye(bob), ann.ws.open, bob.ws.open]).toEqual([expect.stringContaining('"closed"'), expect.stringContaining('"closed"'), false, false]);
+  await pass(20_000);
+  expect(s.running(), 'timers left').toBe(0);
+  s.env.OPEN_WORLDS = 'yes';
+  expect((await s.come('198.51.100.1', who(1), { world: 'open-1' })).world).toBe('open-1');
+});
+
+it('nobody new is sent to a world where they could build next to nothing, and whoever has something there comes back to it', async () => {
+  const ann = await s.come('198.51.100.1', who(1)), { blocks } = s.game().last;
+  for (let i = 0; i < 40_001; i++) blocks.set(`${i}_1_1`, 3);
+  await pass(61_000, [ann]);
+  expect((await s.come('198.51.100.2', who(2))).world).toBe('open-2');
+  ann.leave();
+  await pass(11_000);
+  expect(s.worlds().get('open-1').crowded, 'asleep too').toBe(true);
+  expect((await s.come('198.51.100.3', who(3))).world).toBe('open-2');
+  expect((await s.come('198.51.100.1', who(1), { world: 'open-1' })).world).toBe('open-1');
+});
+
+it('who comes back to a crowded world after a day finds what they built, though they had hardly played', async () => {
+  const ann = await s.come('198.51.100.1', who(1)), db = s.env.WORLDS.objects.get('open-1').ctx.storage.db;
+  await pass(6000, [ann]);
+  const { id } = row('open-1', 'SELECT id FROM people')[0];
+  ann.leave();
+  await pass(11_000);
+  db.exec("INSERT INTO people (key, seen, played) VALUES ('somebody-long-gone-0', 1, 0)");
+  const gone = row('open-1', "SELECT id FROM people WHERE key LIKE 'somebody%'")[0].id, put = db.prepare('INSERT OR REPLACE INTO cells VALUES (?, 1, ?, 3, ?, 1)');
+  db.exec('BEGIN');
+  for (let i = 0; i < 40_010; i++) put.run(i, 5, gone);
+  for (let i = 0; i < 20; i++) put.run(i, 9, id);
+  db.exec('COMMIT');
+  await pass(2 * DAY);
+  await s.come('198.51.100.1', who(1), { world: 'open-1' });
+  expect(row('open-1', 'SELECT who, count(*) AS n FROM cells GROUP BY who')).toEqual([{ who: id, n: 20 }]);
+});
+
+it('a world whose keeping is spoilt opens without it, and turns nobody away for good', async () => {
+  const ann = await s.come('198.51.100.1', who(1));
+  await pass(6000, [ann]);
+  ann.leave();
+  await pass(11_000);
+  s.env.WORLDS.objects.get('open-1').ctx.storage.db.exec("UPDATE world SET state = '{\"gameTime\":'");
+  const first = await s.come('198.51.100.2', who(2));
+  expect(first.ws.sent.join()).toContain('"full"'); // and the page asks for another
+  await pass(2000);
+  expect((await s.come('198.51.100.3', who(3))).ws.sent.join()).toContain('"welcome"');
+});
+
 it('one home has eight places in a world and sixteen in all, whichever of its addresses it uses', async () => {
   for (const address of [() => '203.0.113.7', (i) => `2001:db8:1:2::${(i + 1).toString(16)}`]) {
     vi.resetModules();

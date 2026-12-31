@@ -6,7 +6,9 @@ import { A_HOUSE, AWAKE_MS, cost, HOUSE_USD, PRICE, SEATS, STILL_MS, WORTH_A_ROW
 import { ENDS } from '../api/_coop/relayEnds.js';
 import type { Env } from './env.ts';
 
-const TICK_MS = 50, SAVE_MS = 10_000, HELLO_MS = 10_000;
+const TICK_MS = 50, SAVE_MS = 8000, HELLO_MS = 10_000;
+/** What was laid in a chest has left the bag: it is kept this soon, for a new version of the game ends this object without a word. */
+const CHEST_MS = 1000;
 /** Where everybody stands is written this often, and when they leave: it is a row for each. */
 const PLACES_MS = 60_000;
 const MAX_STATE = 2048;
@@ -84,6 +86,9 @@ export class World extends DurableObject<Env> {
   #soon: ReturnType<typeof setTimeout> | null = null;
   #lookedAt = 0;
   #failed = 0;
+  /** It did not open with all that is kept of it. */
+  #bare = false;
+  #crowded = false;
   /** Everybody was told goodbye. */
   #ending = false;
 
@@ -169,7 +174,9 @@ export class World extends DurableObject<Env> {
       const { who, card } = hello as { who?: unknown; card?: unknown };
       const mine = typeof who === 'string' && /^(?!agent-|gone-)[\w-]{16,64}$/.test(who) ? who : null;
       const was = mine === null ? undefined : this.#sql<Row>('SELECT id, x, y, z, out, played FROM people WHERE key = ?', mine)[0];
-      const world = mine === null || (was && was.out > Date.now()) || (!was && !this.#mayBeNew(caller, now)) ? null : this.#by(payer, () => this.#wake().world);
+      const may = mine !== null && (was ? was.out <= Date.now() : this.#mayBeNew(caller, now));
+      // They are here now: to wake a crowded world takes away what those built who have not been back.
+      const world = may ? this.#by(payer, () => { if (was) this.#sql('UPDATE people SET seen = ? WHERE id = ?', now, was.id); return this.#wakes(); }) : null;
       const no = world ? world.refuses(hello, was && String(was.id)) : 'full';
       if (no || mine === null || !world) {
         link.send({ t: 'no', why: no, name: this.#name });
@@ -368,10 +375,11 @@ export class World extends DurableObject<Env> {
     if (name) this.#rise(name);
     const salt = kv.get<{ at: number }>('salt');
     if (salt && now - salt.at >= DAY_MS) this.#unsalt();
-    this.#forget(now);
+    const up = !!this.#world; // it shows what it has, whatever goes from the tables: that waits until it sleeps
+    if (!up) this.#forget(now);
     if (this.#agents.size) { await this.#alarmAt(now + UP_MS); return; }
     const next = Math.min(salt && now - salt.at < DAY_MS ? salt.at + DAY_MS : Infinity, this.#next());
-    if (next < Infinity) await this.#alarmBy(Math.max(next, now + 1000));
+    if (next < Infinity) await this.#alarmBy(Math.max(next, now + (up ? 60 * 60_000 : 1000)));
     this.#rest();
   }
   /** When the next of who was here is to be forgotten: who built something that stands, much later. A look at them all, once a day at most. */
@@ -412,6 +420,17 @@ export class World extends DurableObject<Env> {
     return true;
   }
 
+  /** The world, or null when it can not open: whoever asks is sent to another then, as if it were full. The next time it opens without what is kept beside the
+   * land and what is built on it, which is all that anybody would miss. */
+  #wakes() {
+    try { return this.#wake().world; } catch (err) {
+      console.error('a world did not open', { world: this.#name, bare: this.#bare }, err);
+      if (this.#clock) clearInterval(this.#clock);
+      this.#clock = this.#world = this.#game = null;
+      this.#bare = true;
+      return null;
+    }
+  }
   /** The world, up and ticking. */
   #wake() {
     if (this.#world && this.#game) return { world: this.#world, game: this.#game };
@@ -435,9 +454,9 @@ export class World extends DurableObject<Env> {
         for (const { cell } of rows) if (!stands.has(cell)) this.#sql('DELETE FROM chests WHERE cell = ?', cell);
         rows = rows.filter(({ cell }) => stands.has(cell));
       }
-      chests = rows.map((c) => [c.cell, JSON.parse(c.body) as object, String(c.who)]);
+      chests = rows.flatMap((c): KeptChest[] => { try { return [[c.cell, JSON.parse(c.body) as object, String(c.who)]]; } catch (err) { console.error('a chest is not to be read', { world: this.#name, cell: c.cell }, err); return []; } });
     }
-    const state = kept?.state ? JSON.parse(kept.state) as State : null;
+    const state = kept?.state ? (this.#bare ? {} : JSON.parse(kept.state)) as State : null;
     if (state?.unseen?.length) { // somebody new may have the number of one who was forgotten
       const known = new Set(this.#sql<{ id: number }>('SELECT id FROM people').map((p) => String(p.id)));
       state.unseen = state.unseen.filter(([by]) => known.has(by)).map(([by, of]) => [by, of.filter((o) => known.has(o))]);
@@ -453,7 +472,7 @@ export class World extends DurableObject<Env> {
       if (!this.#failed) console.error('a tick failed', err);
       if ((this.#failed += 1) > 100) { this.#end('closed'); return; } // five seconds of nothing else: it starts again from what is kept
     }
-    if (now - this.#savedAt >= SAVE_MS) this.#save(now);
+    if (now - this.#savedAt >= (this.#world?.stowed() ? CHEST_MS : SAVE_MS)) this.#save(now);
     if (now - this.#toldAt >= AWAKE_MS) this.#tell();
     if (now - this.#lookedAt < 1000) return;
     this.#lookedAt = now;
@@ -485,6 +504,7 @@ export class World extends DurableObject<Env> {
         this.#sql('UPDATE world SET state = ?', JSON.stringify(state, (k, v: unknown) => (k === 'took' && !salted ? {} : v)));
       });
       world.kept(); // else all of it is tried again
+      this.#crowded = world.size() > CROWDED_CELLS;
       if (now - this.#placedAt >= PLACES_MS) { this.#place(null, now); this.#placedAt = now; }
     } catch (err) { console.error('a save failed', err); }
   }
@@ -529,6 +549,8 @@ export class World extends DurableObject<Env> {
 
   /** How many seats each household, or payer, has here; `all`: those at the door too. */
   #seats(by: 'house' | 'payer' = 'house', all = false) { const out: Record<string, number> = {}; for (const c of this.#callers.values()) if (c.key || all) out[c[by]] = (out[c[by]] ?? 0) + 1; return out; }
+  /** The open worlds are shut. */
+  async close() { this.#use.asks += 1; if (this.#here() && !this.#ending) this.#end('closed'); }
   /** For the hall, which asks when this world looks full and has said nothing for a while. */
   async here() { this.#use.asks += 1; return { people: this.#world?.people() ?? 0, seats: this.#seats() }; }
 
@@ -550,7 +572,7 @@ export class World extends DurableObject<Env> {
     }
     for (const a of this.#agents.values()) here[a.payer] = 1;
     for (const [p, usd] of Object.entries(this.#owes)) if (usd >= WORTH_A_ROW || !here[p]) { paid[p] = usd; delete this.#owes[p]; }
-    const told = { people, agents: this.#agents.size, alone: byAgents > 0 && Object.keys(this.#sat).every((p) => p.startsWith('agent ')), use, byAgents, seats, paid };
+    const told = { people, agents: this.#agents.size, ...(this.#crowded && { crowded: true }), alone: byAgents > 0 && Object.keys(this.#sat).every((p) => p.startsWith('agent ')), use, byAgents, seats, paid };
     this.#use = { ms: 0, words: 0, rows: 0, reads: 0, asks: 0 };
     this.#did = {};
     this.#sat = this.#seats('payer', true);

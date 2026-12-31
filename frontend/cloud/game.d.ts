@@ -33,6 +33,8 @@ declare module 'crafty-game' {
     /** What is new since `kept` was last called; a chest that is gone is null. */
     changes(): { cells: Placed[]; chests: [key: string, chest: object | null, whose: string][]; state: State };
     kept(): void;
+    /** Whether a chest is new, gone or holds something else since then. */
+    stowed(): boolean;
     /** Who was reported by whom since it was last asked, by their keys. */
     reported(): { by: string; of: string }[];
     remove(key: string, why?: 'removed' | 'used'): void;
