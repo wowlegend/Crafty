@@ -1,0 +1,204 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 7,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.501,
+   "real": 14.341800000000047,
+   "did": {
+    "steps": 197,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Galewing Knives",
+    "dug": 0
+   },
+   "game": 29.469,
+   "real": 17.414100000000094,
+   "did": {
+    "steps": 893,
+    "swings": 20,
+    "casts": 10,
+    "dodges": 4,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 212
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 64,
+    "at": "13",
+    "left": 16
+   },
+   "game": 81.516,
+   "real": 13.923600000000093,
+   "did": {
+    "steps": 652,
+    "metres": 86
+   },
+   "said": [
+    "120s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Galewing Knives"
+   },
+   "game": 10.098,
+   "real": 5.872800000000047,
+   "did": {
+    "steps": 306,
+    "metres": 32
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 9,
+    "built": 6,
+    "broken": 6
+   },
+   "game": 23.1,
+   "real": 9.282300000000047,
+   "did": {
+    "steps": 700,
+    "metres": 32
+   },
+   "said": []
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 179,
+    "seconds": 7.5,
+    "health": 245
+   },
+   "game": 15.84,
+   "real": 7.8855,
+   "did": {
+    "steps": 480,
+    "jumps": 4,
+    "metres": 227
+   },
+   "said": []
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 2,
+    "lit": 2,
+    "blows": 0,
+    "grown": 3,
+    "greats": 1,
+    "burst": 3,
+    "felled": 1
+   },
+   "game": 1315.599,
+   "real": 37.08690000000002,
+   "did": {
+    "steps": 3503,
+    "casts": 2,
+    "falls": 1,
+    "metres": 231
+   },
+   "said": [
+    "1522s put away for 20 minutes in a fight, and all stood as it was left",
+    "1530s fell: {\"at\":[1.5,52.9,4.6],\"health\":\"0/245\",\"alive\":false,\"level\":3,\"coins\":67,\"day\":false,\"night\":1,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[\"zombie 0.5 m\",\"zombie 4.4 m\",\"zombie 8.5 m\"],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": [
+  {
+   "name": "on open ground",
+   "way": "upright",
+   "dots": 1.8741007194244603,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "on open ground",
+   "way": "sideways",
+   "dots": 1.8743801652892562,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "while Old Pike talks",
+   "way": "upright",
+   "dots": 1.8741007194244603,
+   "faults": [
+    "crossed: \"Three little ones have come to your fire. St\" (notification) and \"You lit it! I kept this fire for forty years\" (spine-card)"
+   ],
+   "file": null
+  },
+  {
+   "name": "while Old Pike talks",
+   "way": "sideways",
+   "dots": 1.8743801652892562,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "with the bag open",
+   "way": "upright",
+   "dots": 1.8741007194244603,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "with the bag open",
+   "way": "sideways",
+   "dots": 1.8743801652892562,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "in a fight",
+   "way": "upright",
+   "dots": 1.8741007194244603,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "in a fight",
+   "way": "sideways",
+   "dots": 1.8743801652892562,
+   "faults": [],
+   "file": null
+  }
+ ]
+}
