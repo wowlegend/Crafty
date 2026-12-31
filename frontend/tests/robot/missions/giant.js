@@ -1,5 +1,6 @@
 // giant.js: the giant, as whoever has read its goal line fights it: up the vines, at the crystals, off its feet when it bucks, out of
-// what is marked on the sand; then the treasure in its crown, and the game's own ending.
+// what is marked on the sand; then the treasure in its crown, the light home, the ring closing, and the game's own ending.
+import { HOME_RING } from '../../../src/world/hubLayout.ts';
 import { VINES, shellAt, shellPoint, shellTop } from '../../../src/missions/giant/plan.ts';
 import { toBody } from '../../../src/game/movingGround.ts';
 import { STORY, stepDone } from '../../../src/game/story.ts';
@@ -56,7 +57,7 @@ export async function climbUp(p, see, done, what, { limit = 150, goal = null } =
 
 export const giant = {
   name: 'giant', limit: 900,
-  does: 'the giant wakes under the X, is climbed and broken crystal by crystal, its treasure is taken, and the game\'s ending comes and lets the player go on',
+  does: 'the giant wakes under the X, is climbed and broken crystal by crystal, its treasure is taken; the light of the map carries the player home, the ring closes, and the ending comes and lets them go on',
   async play(p, see) {
     const { S, body } = see;
     const c = climber(p, see), { run } = c, rec = () => run().record();
@@ -102,7 +103,15 @@ export const giant = {
     await p.picture('treasure');
     await p.talk();
     await p.until(() => rec().done, 3, 'the treasure to be taken');
-    await p.until(() => S().endingPending, 20, 'the ending to come after the treasure');
+    await p.until(() => !S().missionShot, 12, 'the film of the treasure to end');
+    if (S().endingPending) p.fail('the ending came on the island, before the ring closed');
+    if (p.hands.kind === 'keys') p.hands.key('KeyM'); else if (p.hands.kind === 'pad') p.hands.press('l2', 'down'); else await p.tap('map-open');
+    await p.until(() => S().showLandMap, 5, 'the map of the land');
+    await p.tap('land-home'); await p.tap('land-go');
+    await p.until(() => Math.hypot(body().x - HOME_RING.x, body().z - HOME_RING.z) < 16 && !S().journey && !S().resumeSpawn, 60, 'the light to carry them home');
+    await p.until(() => S().missions.mend?.ring?.giant === true, 60, 'the last piece to rise');
+    await p.picture('ring whole');
+    await p.until(() => S().endingPending, 40, 'the ending to come as the ring closes');
     await p.show('ending-screen', 6);
     await p.until(() => document.querySelector('[data-testid="ending-choices"][data-awake]'), 20, 'the ending\'s choices');
     await p.tap('ending-stay');

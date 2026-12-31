@@ -1,6 +1,7 @@
 // heroLife.ts: the hero's own body. It lives by motion/life.ts, as a friend's does: it stands, runs, leaps, swims, hangs, rides, casts and digs. A
 // fight's move has it whole for as long as it lasts, on the fighter's own clock, which a blow stops.
 import * as THREE from 'three';
+import { castPlay } from '../motion/casts.ts';
 import { LivingBody, type Told } from '../motion/life.ts';
 import type { Motion } from '../motion/pack.ts';
 import { bonesOf, type Bend, type Bones } from './bend.ts';
@@ -40,8 +41,8 @@ export class HeroLife {
     turn(bones.neck, -0.04 * w, 0.11 * w, 0); turn(bones.head, -0.06 * w, 0.14 * w, 0); // the eyes stay on whom it is for
   }
 
-  /** One frame. `dt`: seconds of the fighter's own clock, `real` of the world's; `now` the world's, ms. */
-  step(dt: number, real: number, now: number, me: Fighter, told: Told, wears: string | null, deed: Deed | null, alive: boolean) {
+  /** One frame. `dt`: seconds of the fighter's own clock, `real` of the world's; `now` the world's, ms. `gathers`: the stance of the great spell that is held for. */
+  step(dt: number, real: number, now: number, me: Fighter, told: Told, wears: string | null, deed: Deed | null, alive: boolean, gathers: string | null = null) {
     const { body } = this, m = alive ? me.move : null;
     if (!alive) {
       if (!this.fell) { this.fell = true; body.act(null); body.play('die', { blend: 90, stays: true }); }
@@ -58,9 +59,10 @@ export class HeroLife {
       body.yaw += Math.atan2(Math.sin(off), Math.cos(off)) * (1 - Math.exp(-real * 26)); // it strikes the way it means to
     } else if (alive) {
       const guard = wears === 'guard';
-      if (deed !== this.deed) { this.deed = deed; if (deed) body.act(deed.name, { at: Math.max(0, now - deed.at), rate: deed.rate ?? 1 }); }
+      if (deed !== this.deed) { this.deed = deed; if (deed) body.act(deed.name, deed.rate ? { at: Math.max(0, now - deed.at), rate: deed.rate } : castPlay(body.motion, deed.name, now - deed.at)); }
       if (guard && body.acting) body.act(null);
-      if (body.acting && deed?.until && now > deed.until) body.act(null);
+      if (deed?.until && now > deed.until && body.acting === deed.name) body.act(null);
+      body.gather(guard ? null : gathers);
       if (guard !== (body.worn === 'guard') && !body.acting) body.wear(guard ? 'guard' : null);
     }
     body.go(dt, told);

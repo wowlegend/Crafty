@@ -291,7 +291,8 @@ export function meshSmoothChunk({ cx, cz, blocks, ground, biomeIds, columns, chu
   const s = buildField({ kind, surface: columns.surface, topY: columns.topY, scale: columns.scale, out: fieldBuf, height });
   if (hollowAt) hollowField(s, kind, columns.topY, height, hollowAt);
   const surfaceMesh = smoothMesh(s, type, columns.biome, height, columns.topY);
-  if (!glazed) return { mesh: mergeMeshes(inOrder(cubes, clothed), surfaceMesh), field: s, height };
+  const whole = (blocks: LandMesh) => ({ mesh: { ...mergeMeshes(blocks, surfaceMesh), blockCorners: blocks.positions.length / 3 }, field: s, height });
+  if (!glazed) return whole(inOrder(cubes, clothed));
   for (let i = cubeBuf.indexOf(GLASS); i >= 0; i = cubeBuf.indexOf(GLASS, i + 1)) cubeBuf[i] = 0;
-  return { mesh: mergeMeshes(withGlass(cubes, inOrder(generateMesh(cx, cz, cubeBuf, biomeIds), clothed)), surfaceMesh), field: s, height };
+  return whole(withGlass(cubes, inOrder(generateMesh(cx, cz, cubeBuf, biomeIds), clothed)));
 }

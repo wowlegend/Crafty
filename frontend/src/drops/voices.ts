@@ -35,4 +35,24 @@ export const DROP_VOICES = {
     const hum = Math.min(1, t * 7) * Math.exp(-t * 2.4) * (Math.sin(TAU * 146.83 * t) * 0.5 + Math.sin(TAU * 220.4 * t) * 0.34 + Math.sin(TAU * 293.2 * t) * 0.2);
     return hum * 0.55 + bell(t, 587.33, 3) * 0.42 + bell(t - 0.075, 880, 2.8) * 0.36 + bell(t - 0.15, 1174.66, 2.6) * 0.3 + bell(t - 0.235, 1480, 2.4) * 0.26;
   }, 0.72),
+  // A small fat snore: in through the nose, rough, and out through the teeth, thin.
+  chestSnore: (ctx: BaseAudioContext) => {
+    let low = 0, high = 0, turn = 0;
+    return made(ctx, 2.5, (t) => {
+      const inn = t < 1.05 ? Math.sin(Math.PI * (t / 1.05)) ** 0.8 : 0, u = t - 1.35, out = u > 0 && u < 1.05 ? Math.sin(Math.PI * (u / 1.05)) : 0, n = noise();
+      turn += (TAU * (31 + 7 * inn)) / ctx.sampleRate;
+      low += (n - low) * 0.09; high += (n - high) * 0.5;
+      return low * inn * (0.55 + 0.45 * Math.sign(Math.sin(turn))) * 2.4 + (n - high) * out * 0.16 + Math.sin(TAU * (760 - 260 * u) * t) * out ** 2 * 0.05;
+    }, 0.5);
+  },
+  // Two boards thrown together over a growl: it is awake.
+  chestSnap: (ctx: BaseAudioContext) => {
+    let turn = 0;
+    return made(ctx, 0.95, (t) => {
+      const clap = (at: number) => { const u = t - at; return u < 0 ? 0 : noise() * Math.exp(-u * 95) + Math.sin(TAU * 185 * u) * Math.exp(-u * 26) + 0.5 * Math.sin(TAU * 410 * u) * Math.exp(-u * 48); };
+      const u = Math.max(0, t - 0.1), growl = Math.min(1, u * 14) * Math.exp(-u * 3.6);
+      turn += (TAU * (92 - 34 * u + 9 * Math.sin(TAU * 27 * t))) / ctx.sampleRate;
+      return clap(0) * 0.8 + clap(0.2) + (2 * ((turn / TAU) % 1) - 1) * growl * 0.55 + noise() * growl * 0.16;
+    }, 0.85);
+  },
 };

@@ -83,8 +83,8 @@ export const slams: { hear: ((e: Mob, left: number, way: { x: number; z: number 
 /** With more than this still to go it is a slam, metres. */
 const SLAM_M = 0.55;
 /** A stone is asked for so far over a body's own point, metres: over the steps and the altar of an old place. A monster stands in those up to its waist, for its
- *  floor is the land's (world/groundIndex.ts), and is thrown over their edge. */
-const OVER_STEPS_M = 0.9;
+ *  floor is the land's (world/groundIndex.ts), and is thrown over their edge. Asked from the point itself, the steps are a wall round every one of them. */
+export const OVER_STEPS_M = 0.9;
 
 /** One frame of every slide: `dt` world seconds, `floorAt` the mob floor probe. */
 export function stepSlides(entities: Iterable<Mob>, dt: number, floorAt: FloorAt | null = null) {

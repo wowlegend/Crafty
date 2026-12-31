@@ -33,7 +33,7 @@ async function castsAndChests(page) {
   });
   const chests = (n) => page.evaluate((count) => {
     const p = window.useGameStore.getState().playerPosition;
-    const list = Array.from({ length: count }, (_, i) => ({ id: `e2e-chest-${i}`, position: [p.x + 3 + i, p.y, p.z + 3], opened: false }));
+    const list = Array.from({ length: count }, (_, i) => ({ id: `e2e-chest-${i}`, position: [p.x + 3 + i, p.y, p.z + 3], kind: ['oak', 'iron', 'gold'][i % 3] }));
     window.useGameStore.setState({ treasureChestsList: list });
   }, n);
   // `ms` of wall time AND `frames` drawn: a mount or a link happens on a drawn frame, and a slow one can outlast the time.

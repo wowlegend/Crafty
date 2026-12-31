@@ -4,6 +4,7 @@ import { advance } from '../game/clock.ts';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
 import { clearBetween } from '../world/villageGround.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
+import { DOOR } from './childLife.ts';
 import { forgetTansy, stepTansy, talkToTansy, tansy, tansyOffer, tansySees } from './villageChild.ts';
 
 function stand(x: number, z: number, dx: number, dz: number, over = 0) {
@@ -12,6 +13,17 @@ function stand(x: number, z: number, dx: number, dz: number, over = 0) {
 }
 let wall = 0;
 const run = (s: number, each?: (t: number) => void) => { for (let t = 0; t < s; t += 0.05) { wall += 50; advance(wall, wall, false, 1); each?.(t); stepTansy(0.05, []); } };
+
+it('comes out of her door for the first time only while you look the other way', () => {
+  useGameStore.setState({ isDay: true, siege: null, coach: null, getMobFloor: () => 52, getMobGroundLevel: () => 52 } as never);
+  stand(DOOR.x - 4, DOOR.z, 1, 0);
+  run(2);
+  expect(tansy.out).toBe(false);
+  stand(DOOR.x - 4, DOOR.z, -1, 0);
+  run(0.2);
+  expect(tansy.out).toBe(true);
+  forgetTansy();
+});
 
 it('is there for you by day and copies you, and indoors in a fight', () => {
   const says = vi.fn();

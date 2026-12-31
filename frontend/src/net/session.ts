@@ -103,6 +103,8 @@ export interface Coop {
   friends: ({ id: PlayerId; level: number; here: boolean; /** A program plays them. */ agent: boolean } & Card)[];
   /** In a world open to strangers: whom this player does not want to see. */
   hidden: ReadonlySet<PlayerId>;
+  /** There, some of what others built is not shown to this player, who asked for that. */
+  lessBuilt: boolean;
   /** Whose line is broken, and being mended. */
   mending: readonly PlayerId[];
   /** Grows whenever that list changes. */
@@ -110,7 +112,7 @@ export interface Coop {
   news: { id: number; kind: NewsKind; name: Card['name']; agent?: boolean; colour: string; at: Triple | null; emote: string | null } | null;
 }
 export const useCoop = create<Coop>(() => ({
-  role: 'solo', status: 'idle', problem: null, waits: false, code: null, link: null, card: readCard(), open: false, requests: [], friends: [], hidden: new Set<PlayerId>(), mending: [], version: 0, news: null,
+  role: 'solo', status: 'idle', problem: null, waits: false, code: null, link: null, card: readCard(), open: false, requests: [], friends: [], hidden: new Set<PlayerId>(), lessBuilt: false, mending: [], version: 0, news: null,
 }));
 const set = (p: Partial<Coop>) => useCoop.setState(p);
 const get = () => useCoop.getState();
@@ -585,6 +587,7 @@ async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (p
     link.close();
     return fail(w.t === 'no' ? (w.why === 'full' ? 'full' : 'version') : 'version', w.name);
   }
+  set({ lessBuilt: w.less === true });
   if (isInt(w.colour) && COLOURS[w.colour]) set({ card: { ...get().card, colour: w.colour } });
   set({ status: 'loading', role: 'guest', open, link: name ? `${location.origin}/?open=${name}` : null });
   const enter = () => {
@@ -651,9 +654,13 @@ export const failJoin = (problem: Problem) => set({ status: 'idle', role: 'solo'
 /** In a world open to strangers: see and hear nothing of a player from now on, or again. An agent also stops following. */
 export function hide(id: PlayerId, on = true) {
   play?.about(id, on ? 'hide' : 'show');
+  if (on) set({ lessBuilt: true });
 }
 /** Tell the world's server of somebody who spoils it. Whoever enough players report is put out for a day. */
 export function report(id: PlayerId) { play?.about(id, 'report'); hide(id); }
+/** What stands nearest to this player goes from their screen with all that its builder built, who is reported, here or gone. */
+export function hideBuilds() { play?.about(0, 'builds'); set({ lessBuilt: true }); }
+export function showBuilds() { play?.about(0, 'allBuilds'); set({ lessBuilt: false }); }
 /** Back to the village and its fire, from wherever this player is stuck. */
 export const toHearth = () => useGameStore.setState({ resumeSpawn: { x: 0.5, y: HEARTH_Y + 2, z: 6.5 } });
 
@@ -689,6 +696,7 @@ function doorMoved(to: unknown) {
   if (!code) return;
   set({ code });
   history.replaceState(null, '', `${location.pathname}?join=${code}`);
+  if (document.visibilityState === 'hidden' && get().status === 'playing') keepWait(code, true, stoodAt(), cameBy); // what it left as it went out of sight has the old one
 }
 
 // The visit is over but the page still stands in the host's world, so the player is told, and goes home by a load.

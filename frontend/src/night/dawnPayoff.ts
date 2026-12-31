@@ -27,8 +27,9 @@ const FLARE = Object.freeze({ color: '#FFB347', count: 40, y: HEARTH_Y + 0.5 + 1
 /** The last word waits this long, ms: it reads after the dawn's reward line (world/survivalSystem.ts). */
 export const LANTERN_LINE_MS = 2000;
 
-/** Held while it burns, out otherwise. */
-export const dawnLine = ({ hearthLit, hearthFlame }: Pick<GameState, 'hearthLit' | 'hearthFlame'>) => (hearthLit === true && hearthFlame > 0 ? 'notice.hearthHeld' : 'notice.hearthOut');
+/** Held, brought back in the night, or out. */
+export const dawnLine = ({ hearthLit, hearthFlame, fireOutOn, nightCount }: Pick<GameState, 'hearthLit' | 'hearthFlame'> & Partial<Pick<GameState, 'fireOutOn' | 'nightCount'>>) => (
+  hearthLit !== true || !(hearthFlame > 0) ? 'notice.hearthOut' : fireOutOn && fireOutOn === nightCount ? 'notice.hearthBack' : 'notice.hearthHeld');
 
 /** The night's last word: what the player won from the blood moon that set, or that one rises tonight, else Mara's lantern. */
 function lastWord(state: GameState): Notice {

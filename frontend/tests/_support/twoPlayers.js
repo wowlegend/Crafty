@@ -188,6 +188,7 @@ export function player(name, space, opts) {
     spawn: (type, x, z, tag = {}) => me.S().spawnMob(x, z, type, null, { tag }),
     hit: (mob, damage = 20, type = 'physical') => me.game.methods.GameMethods.damageMob(mob.id ?? mob, damage, type, 'player'),
     mission: (id) => me.game.live.missionRuns()[id],
+    ring: () => me.game.methods.GameMethods.mission.ring,
 
     bag: () => me.S().inventory.blocks,
     give(item, n = 1) { me.S().addToInventory(item, n); return me; },

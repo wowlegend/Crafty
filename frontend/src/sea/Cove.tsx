@@ -61,7 +61,7 @@ function Palms({ spots }: { spots: readonly Stood[] }) {
     });
     stood.x = n[0] || !meshes[1].current ? NaN : camera.position.x; stood.z = camera.position.z;
   });
-  return <>{shapes.map((g, k) => <instancedMesh key={k} ref={meshes[k]} args={[g, material, spots.length]} frustumCulled={false} castShadow={k === 0} receiveShadow />)}</>;
+  return <group name="palms">{shapes.map((g, k) => <instancedMesh key={k} ref={meshes[k]} args={[g, material, spots.length]} frustumCulled={false} castShadow={k === 0} receiveShadow />)}</group>;
 }
 
 async function makeDock(soon: boolean) {

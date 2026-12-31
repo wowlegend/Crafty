@@ -3,7 +3,7 @@
 // through a blush and not at a line; cloth has a nap that catches it at the edges; and a lock of hair shines in a streak across its strands.
 import { PhysicalLightingModel, type NodeBuilder } from 'three/webgpu';
 import { attribute, dFdx, dFdy, diffuseColor, float, max, normalView, positionView, positionViewDirection, uv, vec3 } from 'three/tsl';
-import type { Vec3 } from '../types/nodes.ts';
+import type { Float, Vec3 } from '../types/nodes.ts';
 
 const LAMBERT = 1 / Math.PI;
 /** How far round light bleeds under skin: red goes three times as far as green. */
@@ -23,6 +23,19 @@ function strand(): Vec3 {
 }
 
 export class BodyLight extends PhysicalLightingModel {
+  /** The way its hair runs and its nap at this point, the same for every light: worked out once, and not again by each of a night's lamps. */
+  private along: Vec3 | null = null;
+  private nap: Float | null = null;
+
+  override start(builder: NodeBuilder) {
+    if (alive(builder)) {
+      const edge = float(1).sub(normalView.dot(positionViewDirection).clamp());
+      this.along = strand().toVar('hairRuns') as unknown as Vec3;
+      this.nap = edge.mul(edge).mul(edge).mul(0.55).mul(matter().y).toVar('clothNap') as unknown as Float;
+    }
+    super.start(builder);
+  }
+
   override direct(input: Parameters<PhysicalLightingModel['direct']>[0], builder: NodeBuilder) {
     if (!alive(builder)) return void super.direct(input, builder);
     const { lightDirection, lightColor, reflectedLight } = input as unknown as { lightDirection: Vec3; lightColor: Vec3; reflectedLight: Lit };
@@ -31,11 +44,10 @@ export class BodyLight extends PhysicalLightingModel {
     reflectedLight.directSpecular.subAssign(reflectedLight.directSpecular.sub(before).mul(m.x).mul(1 - SKIN_SHINE));
     const nl = normalView.dot(lightDirection), lit = nl.clamp();
     const bled = nl.add(BLEED).div(BLEED.add(1)).clamp().sub(lit).max(0);
-    const edge = float(1).sub(normalView.dot(positionViewDirection).clamp());
-    const nap = edge.mul(edge).mul(edge).mul(nl.mul(0.5).add(0.5).clamp()).mul(0.55);
+    const nap = this.nap!.mul(nl.mul(0.5).add(0.5).clamp());
     const colour = diffuseColor.rgb.mul(lightColor).mul(LAMBERT);
-    reflectedLight.directDiffuse.addAssign(colour.mul(bled.mul(m.x).add(nap.mul(m.y))));
-    const h = lightDirection.add(positionViewDirection).normalize(), along = strand().dot(h), across = max(float(1).sub(along.mul(along)), 0);
+    reflectedLight.directDiffuse.addAssign(colour.mul(bled.mul(m.x).add(nap)));
+    const h = lightDirection.add(positionViewDirection).normalize(), along = this.along!.dot(h), across = max(float(1).sub(along.mul(along)), 0);
     const streak = across.pow(26).mul(0.10).mul(lit.mul(0.8).add(0.2)).mul(m.z);
     reflectedLight.directSpecular.addAssign(lightColor.mul(diffuseColor.rgb.mul(1.6).add(0.10)).mul(streak));
   }

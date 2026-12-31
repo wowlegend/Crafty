@@ -1,4 +1,4 @@
-// chestSpot.ts: where a chest that lies about stands: the one answer for the picture of it (render/Chests.tsx) and for the hand that opens it
+// chestSpot.ts: where a chest that lies about stands: the one answer for the picture of it (drops/Chests.tsx) and for the hand that opens it
 // (drops/useTreasureChests.ts). They had one each, and under the Ember Rift's hanging rock the hand's was the top of the rock: the reward of the
 // shrine below it lay on its altar for all to see, fifty metres under where a press looked for it.
 import type { ShrineKey } from '../store/gameState.ts';

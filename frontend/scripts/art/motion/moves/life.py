@@ -48,9 +48,6 @@ CUTS = [
     # Out of the pouch with the free hand, and set down at arm's length.
     Cut('place', 'Picking_Up_Object', [(0, 6), (70, 15), (140, 30), (215, 38), (330, 22), (470, 8)], mirror=True, live=[[120, 170]],
         lean=[(0, {}), (140, {'spine': (14, 0, 0), 'chest': (12, -16, 0)}), (220, {'spine': (14, 0, 0), 'chest': (12, -16, 0)}), (470, {})]),
-    Cut('use', 'Pick_Up_Item', [(0, 2), (260, 17), (560, 36)], live=[[240, 280]]),
     Cut('throw', 'Throw_Object', [(0, 57), (150, 67), (235, 73), (400, 80), (620, 100)], live=[[205, 245]]),
-    Cut('fishCast', 'Fishing_Cast', [(0, 32), (300, 47), (470, 56), (700, 64), (1000, 82)], live=[[430, 480]]),
-    Cut('fish', 'Fishing_Idle', [(0, 0), (3533, 106)], loop=True, fps=10),
     Cut('ride', 'Seated_Idle', [(0, 0), (3000, 90)], loop=True, fps=10, stance=2.6, air=True),
 ]

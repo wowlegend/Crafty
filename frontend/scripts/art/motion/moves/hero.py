@@ -2,6 +2,7 @@
 from cut import Cut
 
 BODY, PACK, BLADE = 'hero-warden', 'hero', (0.12, 0.79)
+UNPACKED = {'ready'}    # every weapon has its own
 TWO = (-0.11, 0.34)
 CUTS = [
     Cut('ready', 'Sword_And_Shield_Idle_4', [(0, 0), (2533, 76)], loop=True, fps=30),

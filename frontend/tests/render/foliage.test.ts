@@ -30,6 +30,13 @@ describe('the leaves, packed', () => {
     expect(await whenDrawn(() => { second.updateTexture(detail); return second.shown[0]; }, () => {})).toEqual([[1, 1], [1, 2]]);
     expect(detail.format).toBe(36492);
   });
+
+  it('what stands in for them stays in the page: another card is given the same, not the pictures that have come since', async () => {
+    const { foliageTextures } = await import('../../src/render/trees/foliage.ts'), level = () => [{ data: new Uint8Array([7]), width: 64, height: 64 }], shown = vi.fn();
+    const { detail } = foliageTextures({ detail: level(), relief: level(), lost: 'Load failed' }, 'high');
+    for (let card = 0; card < 2; card++) { const backend = { updateTexture: (t: Texture) => { shown([...(t.mipmaps![0] as unknown as { data: Uint8Array }).data]); } }; installLetGo(backend); backend.updateTexture(detail); }
+    expect(shown.mock.calls).toEqual([[[7]], [[7]]]);
+  });
 });
 
 it('the leaves come however long the line was down, to all who asked once', async () => {

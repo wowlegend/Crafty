@@ -4,6 +4,9 @@
  */
 import type { Color } from 'three';
 import type { EntityId, Mob } from './ecs/entity.ts';
+import type { ChestKind } from './drops/chestFind.ts';
+import type { Rng } from './game/simRandom.ts';
+import type { RelicName } from './game/relics.ts';
 import type { ItemName } from './data/items.ts';
 import type { BuildHit, MissionDoor } from './missions/types.ts';
 import type { PowersDoor } from './powers/PowersRig.tsx';
@@ -53,8 +56,15 @@ interface Methods {
   checkMobsInMeleeCone(playerPos: Point, lookDir: Point, range?: number, angleRad?: number): Mob[];
 
   // systems/_npcShared.ts, SimpleExperienceSystem.tsx
-  spawnLootDrop(item: ItemName, xp: number, pos: Triple | null): void;
+  spawnLootDrop(item: ItemName, xp: number, pos: Triple | null, wait?: number): void;
   grantXP(amount: number, reason?: string): void;
+
+  // night/night.ts, which comes a moment after the land: a weapon crate out of what stands at `at`, `wait` seconds from now; and the relic the next one is
+  dropCrate(at: Triple, wait?: number): void;
+  nextRelic(roll: number): RelicName;
+
+  // drops/useTreasureChests.ts: a blade comes round from (x, z) along `yaw`: a chest in its way is opened by it, and what only looks like one is struck
+  strikeChest(x: number, z: number, yaw: number): void;
 
   // SimplifiedNPCSystem.tsx: words and bursts over the world
   spawnPerfectText(position: Point): void;
@@ -63,6 +73,8 @@ interface Methods {
   spawnLootPop(position: Point, color: Tint): void;
   spawnWispPop(position: Point): void;
   spawnDeathFx(body: { position: Point; bodyTop?: number }): void;
+  /** Lets what a chest of `kind` holds out at `at` (drops/pour.ts), and says which things. */
+  pour(kind: ChestKind, at: Triple, roll: Rng, wait: number, banked?: boolean): ItemName[];
 
   // scatter/ScatterView.tsx: dust, water thrown up, and what a block falls into
   scatter: Scatter;
@@ -88,8 +100,8 @@ interface Methods {
   stones: { here(): boolean; take(): boolean };
   // powers/PowersRig.tsx: the elements, the runes and the Heart. Missing until its chunk is in, and then a blow is a blow.
   powers: PowersDoor;
-  /** The hand's gesture for a spell (player/Player.tsx). */
-  castPose(el: string): void;
+  /** The body throws a spell, `move` its clip's name (motion/casts.ts), and the view feels it (player/Player.tsx). */
+  castPose(move: string): void;
   /** Send the player's own body up or down at once, metres a second (player/footing.ts). */
   loft(speed: number): void;
   /** Turn into the beast, as holding the roar's key does: false when the fire does not pay for it. */

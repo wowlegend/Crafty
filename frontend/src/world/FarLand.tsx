@@ -170,10 +170,9 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
   }, []);
   const forest = useMemo(() => uniform(new THREE.Vector2()), []);
   const draws = useMemo(() => {
-    const grid = patchGrid(step);
     // Out in the open the edge's program finds nothing to cut away.
     const edge = createFarLandNodeMaterial({ step, forest, cut });
-    return { edge: patchMesh(grid, edge, 'far-land-edge'), open: patchMesh(grid, meanwhile(createFarLandNodeMaterial({ step, forest }), edge), 'far-land') };
+    return { edge: patchMesh(patchGrid(1), edge, 'far-land-edge'), open: patchMesh(patchGrid(step), meanwhile(createFarLandNodeMaterial({ step, forest }), edge), 'far-land') };
   }, [step, forest, cut]);
   const range = useMemo(createFarRange, []);
   useEffect(() => () => range.dispose(), [range]);

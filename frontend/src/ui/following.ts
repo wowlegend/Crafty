@@ -5,6 +5,7 @@ import { mobsQuery } from '../ecs/world';
 import { GameMethods } from '../GameMethods';
 import { nearestShrine } from '../world/shrines.js';
 import { blightHeartSite } from '../world/blightHeart.js';
+import { fireRoad } from '../game/fireOut.ts';
 import { goalOf, ground, story, type Traveller } from '../game/road.ts';
 import type { GameState } from '../store/gameState.ts';
 import { calledToFire } from '../world/roadLine.ts';
@@ -15,7 +16,7 @@ import type { Flat } from '../types/place.ts';
 export interface Followed extends Flat { kind: 'foe' | 'npc' | 'mission' | 'tale' | 'shrine' | 'blight' | 'home' | 'chest' }
 /** The nearest shrine still dark, when it was looked for and what was lit then: the caller's, kept between calls, empty at first. */
 export interface ShrineCache { at?: number; shrine?: ReturnType<typeof nearestShrine>; lit?: GameState['litShrines'] }
-type State = Pick<GameState, 'litShrines' | 'coachAt' | 'isDay' | 'gameTime'> & Traveller;
+type State = Pick<GameState, 'litShrines' | 'coachAt' | 'isDay' | 'gameTime' | 'hearthLit' | 'hearthFlame' | 'lightCarried' | 'dawnRush'> & Traveller;
 
 const SCAN_MS = 750; // nearestShrine scans a chunk grid; nobody outruns a shrine in under a second
 
@@ -36,8 +37,9 @@ const HOME: Followed = Object.freeze({ kind: 'home', x: 0, z: 0 });
 export function followed(state: State, pp: Flat, cache: ShrineCache): Followed | null {
   if (state.coach) return state.coachAt && { kind: state.coachAt.foe ? 'foe' : 'chest', x: state.coachAt.x, z: state.coachAt.z };
   if (!story.told && calledToFire(state)) return HOME;
-  const goal = goalOf(state);
+  const goal = goalOf(state), fire = story.told && goal && goal !== 'fight' ? fireRoad(state, pp) : null;
   if (ground(state)) return missionMark();
+  if (fire) return fire.line === 'road.light.fetch' ? { kind: 'shrine', ...fire.to } : HOME;
   if (goal === 'pike') return villager('guide');
   if (goal === 'shield') return villager('smith');
   if (goal === 'night' || goal === 'home') return HOME;
@@ -46,6 +48,8 @@ export function followed(state: State, pp: Flat, cache: ShrineCache): Followed |
   if (road) return road.at ? { kind: 'mission', x: road.at.x, z: road.at.z } : null;
   const tale = taleMark();
   if (tale || goal !== 'free') return tale;
+  const untold = GameMethods.mission?.untold();
+  if (untold) return villager(untold);
   const s = darkShrine(state, pp, cache);
   return s ? { kind: 'shrine', x: s.worldX, z: s.worldZ } : null;
 }

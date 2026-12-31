@@ -3,14 +3,14 @@
 import { NIGHT_STRINGS, mergeStrings } from './nightStrings.ts';
 import { registerVoices } from '../audio/SoundManager.jsx';
 import { NIGHT_VOICES, BLOOD_VOICES, installNightVoices } from './voices.ts';
-import { on, EVENTS } from '../game/eventBus.ts';
+import { emit, on, EVENTS } from '../game/eventBus.ts';
 import { startSiegeDirector } from './siegeRun.ts';
 import { lordsOn } from './lords/on.ts';
 import { installLords } from './lords/run.ts';
 import { LORD_STRINGS } from './lords/words.ts';
 import { LORD_VOICES } from './lords/voices.ts';
 import { LordWorld } from './lords/views.tsx';
-import { LordBar, TonightCard } from './lords/hud.tsx';
+import { called, LordBar, TonightCard } from './lords/hud.tsx';
 import { makeGroupPlacer } from './groupPlacement.ts';
 import { runKindle } from './kindle.ts';
 import { makeFirstFight } from './firstFight.ts';
@@ -18,8 +18,13 @@ import { makeGuestCoach } from './guestCoach.ts';
 import { company } from '../net/company.ts';
 import { deeds } from '../game/playerDeeds.ts';
 import { isHostile } from '../combat/targeting.ts';
-import { relightHearth, RELIT_NOTICE } from './hearthFlame.ts';
+import { relightHearth } from './hearthFlame.ts';
+import { makeBringLight } from './bringLight.ts';
+import { watchFire } from './fireWatch.ts';
+import { darkHour, lightFor, wantsLight } from '../game/fireOut.ts';
+import { playNow } from '../game/clock.ts';
 import { act, leadsWorld, net, onAct } from '../net/role.ts';
+import { tellsWay } from '../net/ways.ts';
 import { me, nearestPlayer, players, type Player } from '../net/players.ts';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.ts';
 import { show } from '../arms/armsWorld.ts';
@@ -47,7 +52,7 @@ import { opening } from './opening.ts';
 import { worldNow, isWorldFrozenNow } from '../game/worldClock.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { cratesQuery, mobsQuery } from '../ecs/world.ts';
-import type { Flat } from '../types/place.ts';
+import type { Flat, Triple } from '../types/place.ts';
 import { seaWholeHere } from '../sea/seaClear.ts';
 import { Vector3 } from 'three';
 import { simStream } from '../game/simRandom.ts';
@@ -74,7 +79,7 @@ export function installNight() {
     for (const [name, make] of Object.entries(LORD_VOICES)) idle(() => registerVoices({ [name]: make }));
   }
   startSiegeDirector({ lord: lordsOn ? installLords() : undefined });
-  if (lordsOn) useGameStore.setState({ lordViews: { World: LordWorld, Bar: LordBar, Tonight: TonightCard } });
+  if (lordsOn) useGameStore.setState({ lordViews: { World: LordWorld, Bar: LordBar, Tonight: TonightCard, called } });
   // After the siege's own dawn handler, so the marchers it releases are free for the payoff's rout.
   startDawnPayoff({ store: useGameStore, mobs: () => mobsQuery.entities, later: (fn, ms) => setTimeout(fn, ms) });
   installBloodSky();
@@ -89,11 +94,13 @@ export function installNight() {
     play: (voice, at) => useGameStore.getState().playSpatialSound?.(voice, at, 1, 60, false),
   });
   useGameStore.setState({ bloodViews: { Tally: BloodTally, Crate: CrateDropRender } });
+  Object.assign(GameMethods, { dropCrate: (at: Triple, wait?: number) => dropCrate(at, null, wait), nextRelic: (roll: number) => pickRelic(useGameStore.getState(), roll) });
   // The world's mobs arrive in groups from here on: the spawner hands its anchors to this placer.
   useGameStore.setState({
     // One Hearth for everyone: whoever presses, its leader lights it (net/role.ts act).
     kindleHearth: () => act('night.kindle'),
-    relightHearth: () => act('night.relight'),
+    relightHearth: () => { const s = useGameStore.getState(); if (darkHour(s)) s.addNotification?.('fire.dead', 'warning'); else act('night.relight'); },
+    takeLight: () => bring.take(),
     ambientGroups: makeGroupPlacer({
       getState: useGameStore.getState,
       spawn: (...args) => useGameStore.getState().spawnMob?.(...args) ?? null,
@@ -106,7 +113,22 @@ export function installNight() {
   const atHearth = (by: Flat | null | undefined) => !by || Math.hypot(by.x - HEARTH_BRAZIER.x, by.z - HEARTH_BRAZIER.z) < KINDLE_RANGE * 3;
   const light = () => { if (runKindle({ store: useGameStore })) net.tell?.('notice.kindled', 'success'); };
   onAct('night.kindle', (_f, by) => { if (atHearth(by)) light(); });
-  onAct('night.relight', (a, by) => { if (atHearth(by) && relightHearth(useGameStore)) net.tell?.(RELIT_NOTICE, 'success'); });
+  onAct('night.relight', (a, by) => {
+    const s = useGameStore.getState(), told = atHearth(by) && !darkHour(s) ? relightHearth(useGameStore, wantsLight(s) && !!lightFor(s.litShrines, HEARTH_BRAZIER)) : null;
+    if (told) net.tell?.(told, 'success');
+  });
+  // A shrine's light, carried home to it.
+  const bring = makeBringLight({
+    store: useGameStore, me, mobs: () => mobsQuery.entities, hostile: isHostile, now: worldNow,
+    ask: () => act('night.bringLight'),
+    hurt: (e, n) => { GameMethods.damageMob?.(e.id, n, 'fireball', 'ally'); },
+    done: () => emit(EVENTS.lightHome),
+  });
+  onAct('night.bringLight', (_a, by) => { bring.give(by ?? me()); });
+  on(EVENTS.lightHome, () => bring.home());
+  tellsWay('light', () => (useGameStore.getState().lightCarried ? [1] : null));
+  watchFire({ ...useGameStore, on, me, leads: leadsWorld, playNow, show });
+  setInterval(() => { if (!isWorldFrozenNow()) bring.tick(); }, 250);
   // A new player's first fight, and the spark it lights the Hearth with.
   const first = makeFirstFight({
     getState: useGameStore.getState,

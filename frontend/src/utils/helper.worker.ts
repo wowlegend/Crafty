@@ -3,7 +3,8 @@
 import { madeBy, shelf } from './kept.ts';
 import { buffersIn } from './serveWorks.ts';
 
-export type Tell = (answer: unknown, over?: Transferable[]) => void;
+/** `keep` false: a stand-in, which the next visit is not to have for the real thing. */
+export type Tell = (answer: unknown, over?: Transferable[], keep?: boolean) => void;
 type Job = (ask: never, tell: Tell) => unknown;
 const JOBS = {
   ahead: () => import('../render/ahead/ahead.job.ts'),
@@ -35,15 +36,19 @@ async function once(name: string, ask: unknown, job: (ask: unknown, tell: Tell) 
   if (was) { for (const answer of was) tell(answer, buffersIn(answer)); return; }
   const answers: Parameters<Tell>[] = [];
   await job(ask, (...answer) => { answers.push(answer); });
-  if (performance.now() < BEGINS_MS && answers.length) await works.put([[key, answers.map(([answer]) => answer)]]);
+  if (performance.now() < BEGINS_MS && answers.length && answers.every(([,, keep]) => keep !== false)) await works.put([[key, answers.map(([answer]) => answer)]]);
   for (const answer of answers) tell(...answer);
 }
 
+/** A script that did not come: the job may be asked for again (helpers.ts), as one that failed at its own work may not. */
+class Lost extends Error {}
+const script = (name: JobName) => JOBS[name]().catch((error: unknown) => { throw new Lost(String(error)); });
+
 self.onmessage = async ({ data: { n, name, ask } }: MessageEvent<{ n: number; name: JobName; ask: unknown }>) => {
   try {
-    const job = async (what: unknown, say: Tell) => ((await JOBS[name]()).job as (ask: unknown, tell: Tell) => unknown)(what, say);
+    const job = async (what: unknown, say: Tell) => ((await script(name)).job as (ask: unknown, tell: Tell) => unknown)(what, say);
     const tell: Tell = (answer, over = []) => { self.postMessage({ n, answer }, { transfer: over }); };
     await (ONCE.has(name) ? once(name, ask, job, tell) : job(ask, tell));
     self.postMessage({ n, over: true });
-  } catch (error) { self.postMessage({ n, over: true, failed: String(error) }); }
+  } catch (error) { self.postMessage({ n, over: true, [error instanceof Lost ? 'lost' : 'failed']: error instanceof Lost ? error.message : String(error) }); }
 };

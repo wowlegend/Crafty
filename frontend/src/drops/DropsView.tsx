@@ -6,6 +6,8 @@ import { registerVoices } from '../audio/SoundManager.jsx';
 import { worldDelta } from '../game/worldClock.ts';
 import { registerPooledLight } from '../render/lightPool.tsx';
 import { useGameStore } from '../store/useGameStore.jsx';
+import { pour } from './pour.ts';
+import { watchFed } from './swallowed.ts';
 import { makeDropsView } from './view.ts';
 import { DROP_VOICES } from './voices.ts';
 
@@ -21,13 +23,15 @@ export default function DropsView() {
     GameMethods.spawnLootPop = view.taken;
     GameMethods.spawnWispPop = view.breathed;
     GameMethods.spawnDeathFx = view.leaves;
+    GameMethods.pour = pour;
     const offs = view.lights.map(registerPooledLight);
     return () => {
       for (const off of offs) off();
-      for (const k of ['spawnLootPop', 'spawnWispPop', 'spawnDeathFx'] as const) delete GameMethods[k];
+      for (const k of ['spawnLootPop', 'spawnWispPop', 'spawnDeathFx', 'pour'] as const) delete GameMethods[k];
       view.dispose();
     };
   }, [view]);
+  useEffect(() => { const timer = setInterval(watchFed, 200); return () => clearInterval(timer); }, []);
   useEffect(() => {
     if (!playing || view.goods.ready) return undefined;
     const timer = setTimeout(() => { view.goods.fetch().catch((e: unknown) => console.warn('[drops] the models did not load', e)); }, FETCH_MS);

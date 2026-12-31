@@ -50,6 +50,21 @@ describe('the land as one object', () => {
     expect(land.geometry).toBe(geometry);
   });
 
+  it('draws a cliff as it is cut close by and as plain land far off, and gives it back whole', () => {
+    const land = new LandMesh(new THREE.MeshBasicMaterial(), 5000, 5000), plain = chunk(4, 3), cut = chunk(5);
+    const cliffs = { ...Object.fromEntries(['positions', 'normals', 'colors', 'uvs', 'ao'].map((k) => [k, cut[k]])), indices: cut.indices, surface: plain.indices.slice(0, 18), plain: 6 };
+    land.setChunk(0, 0, { ...plain, cliffs });
+    const from = eye(8, 60, 60, 8, 50, 0), counts = () => { land._updateDrawParameters(from); return drawn(land).map(([, count]) => count); };
+    land.look(0, 3, false);
+    expect(counts(), 'the land beside it, the cliff, the cave').toEqual([6, 30, 6]);
+    land.look(0, land.cliffRings + 1, false);
+    expect(counts()).toEqual([18]);
+    const back = { positions: plain.positions };
+    land.handBack('0_0', back);
+    for (const k of ['positions', 'colors', 'ao']) expect([...back.cliffs[k]], k).toEqual([...cut[k]]);
+    expect([...back.cliffs.indices]).toEqual([...cut.indices]);
+  });
+
   it('draws only what the camera sees, nearest first', () => {
     const land = new LandMesh(new THREE.MeshBasicMaterial(), 5000, 5000);
     land.setChunk(0, -6, chunk(3));

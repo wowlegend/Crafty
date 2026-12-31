@@ -7,6 +7,7 @@ import { useGameStore } from '../../store/useGameStore';
 import { worldDelta, worldNow } from '../../game/worldClock.ts';
 import { PooledLight } from '../../render/lightPool.jsx';
 import { light, patch, roll } from '../glows.ts';
+import { useOwn } from '../ownStuff.ts';
 import { OPEN } from './kind.ts';
 import { FACE } from './spirit.ts';
 import type { Statue } from './statues.ts';
@@ -31,7 +32,7 @@ const GREENS = ['#7FB23A', '#9CC94A', '#5E9A34', '#C4D65A'].map((c) => new THREE
 export function SpiritSecret({ at: spirit, secrets }: { at: Statue; secrets: Secrets }) {
   const open = useGameStore((s) => { void s.missions; return secrets.found(spirit.key) >= OPEN; });
   const k = useMemo(() => (kept ??= make()), []);
-  const own = useMemo(() => ({ look: light(), mote: light('#FFD27A'), eye: new THREE.MeshBasicMaterial({ color: '#FFC24A', transparent: true, opacity: 0, toneMapped: false }) }), []);
+  const own = useOwn(() => ({ look: light(), mote: light('#FFD27A'), eye: new THREE.MeshBasicMaterial({ color: '#FFC24A', transparent: true, opacity: 0, toneMapped: false }) }));
   const root = useRef<THREE.Group>(null), leaves = useRef<THREE.InstancedMesh>(null), motes = useRef<THREE.InstancedMesh>(null), eyes = useRef<THREE.Group>(null);
   const v = useRef({ grown: open ? 1 : 0, drawn: -1, eyes: open ? 1 : 0, lift: 0 }).current;
   // Each leaf's place on the antlers, and which way it hangs.

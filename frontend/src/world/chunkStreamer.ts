@@ -6,6 +6,9 @@
 // It used to be two requests every 150 ms, about 13 a second whatever the machine: 6 s to fill the high tier's square
 // for a worker that builds it in about 1, and slower than the 14.7 a second a fire form's run needs on a diagonal.
 //
+// THE GROUND UNDER THE PLAYER STAYS. The world follows the eye, and a film's eye can look about sixty metres from the body: at a phone's reach
+// the chunk under their feet was given up while they watched, and they fell out of the world (`feet`).
+//
 // NEAREST FIRST. The four chunks under the player's feet come first, then outward, the way they are facing a little ahead
 // of the way they came from, so the ground a player can reach or see is never last.
 //
@@ -95,8 +98,11 @@ export function createChunkStreamer({ request, unload, publish }: {
   let order: [cx: number, cz: number][] = [];
   let at: { x: number; z: number; hx: number; hz: number; radius: number } | null = null; // what the order was made for
   let next = 0; // everything before it in the order stands or is asked for
+  let feet: Place | null = null; // the chunk the body stands in
 
-  const within = (c: Place, rings: number) => !!at && Math.max(Math.abs(c.cx - chunkOf(at.x)), Math.abs(c.cz - chunkOf(at.z))) <= at.radius + rings;
+  const beside = (c: Place, p: Place) => Math.max(Math.abs(c.cx - p.cx), Math.abs(c.cz - p.cz));
+  const underfoot = (c: Place) => !!feet && beside(c, feet) <= 1;
+  const within = (c: Place, rings: number) => !!at && (beside(c, { cx: chunkOf(at.x), cz: chunkOf(at.z) }) <= at.radius + rings || underfoot(c));
 
   function ask() {
     while (waiting < IN_FLIGHT && next < order.length) {
@@ -126,13 +132,18 @@ export function createChunkStreamer({ request, unload, publish }: {
   }
 
   return {
-    /** Where the world is wanted: the eye (or the place a load will stand the player), its heading and the tier's radius. */
-    follow({ x, z, hx = 0, hz = 0, radius }: { x: number; z: number; hx?: number; hz?: number; radius: number }) {
-      const moved = !at || chunkOf(at.x) !== chunkOf(x) || chunkOf(at.z) !== chunkOf(z) || at.radius !== radius;
+    /** Where the world is wanted: the eye (or the place a load will stand the player), its heading and the tier's radius; and where the body
+     *  stands, whose chunk and those round it are wanted wherever the eye is. */
+    follow({ x, z, hx = 0, hz = 0, radius, body = null }: { x: number; z: number; hx?: number; hz?: number; radius: number; body?: { x: number; z: number } | null }) {
+      const stands = body && { cx: chunkOf(body.x), cz: chunkOf(body.z) };
+      const moved = !at || chunkOf(at.x) !== chunkOf(x) || chunkOf(at.z) !== chunkOf(z) || at.radius !== radius || stands?.cx !== feet?.cx || stands?.cz !== feet?.cz;
       const turned = at && next < order.length && at.hx * hx + at.hz * hz < 0.7;
       if (moved || turned) {
         at = { x, z, hx, hz, radius };
         order = chunkOrder(x, z, radius, hx, hz);
+        feet = stands;
+        const eye = { cx: chunkOf(x), cz: chunkOf(z) };
+        if (body) order.unshift(...chunkOrder(body.x, body.z, 1).filter(([cx, cz]) => beside({ cx, cz }, eye) > radius));
         next = 0;
       }
       ask();
@@ -194,7 +205,7 @@ export function createChunkStreamer({ request, unload, publish }: {
         const c = standing[key];
         if (!c) continue;
         if (within(c, KEEP_RINGS)) {
-          if (!over || reclaimed >= RECLAIM_PER_TICK || within(c, KEEP_RINGS - 1)) continue;
+          if (!over || reclaimed >= RECLAIM_PER_TICK || within(c, KEEP_RINGS - 1)) continue; // never the one underfoot
           reclaimed += 1;
         }
         left ??= { ...standing };

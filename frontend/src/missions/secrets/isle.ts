@@ -20,6 +20,7 @@ import { nearestShrine } from '../../world/shrines.ts';
 import { falls } from '../../world/torrents.ts';
 import type { Deck } from '../types.ts';
 import { OPEN, type Shared } from './kind.ts';
+import { takesUp } from './isleGate.ts';
 import { statuesNear } from './statues.ts';
 
 /** The gold tree and the door of the house, in its own space, and how near one has to stand. */
@@ -95,7 +96,7 @@ export function makeIsle({ say, sound, once, away, found, later }: Shared, kinds
         if (threads.length && clock() - off > 6) threads = [];
         if (clock() - off > 3 && deeds.grounded) off = -1e9;
         // Seen from the square: something leaps in the water that comes down there.
-        if (isle.way?.visit.stops && isle.t > -14 && isle.t < 30 && Math.hypot(p.x, p.z) < 70 && once('isle over')) say('secret.isle.seen');
+        if (isle.way?.visit.stops && isle.t > -14 && isle.t < 30 && Math.hypot(p.x, p.z) < 70 && takesUp(st) && once('isle over')) say('secret.isle.seen');
       }
     },
     offer: (): Line | null => (by(TREE) && !paid('gold tree') ? 'secret.isle.tree' : by(DOOR) && knocked !== now() ? 'secret.isle.door' : null),

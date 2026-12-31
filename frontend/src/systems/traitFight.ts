@@ -1,18 +1,17 @@
 // traitFight.ts: what a trait or a mark (game/traits.ts) does in the fight, on the page that runs the monster or strikes it: what gets through a shield or
-// a plate, a mender's mending, thorns, a storm's answer, and the two that one splits into.
+// a plate, a mender's mending, thorns, a storm's answer, and the two that one splits into. What changes the fight and is not this player's own is in traitRules.ts.
 import type { Mob } from '../ecs/entity.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import type { DamageKind, DamageSource, Judged } from '../GameMethods.ts';
-import { isPlayersBlow, isPlayerSource } from '../combat/damageSource.ts';
+import { isPlayerSource } from '../combat/damageSource.ts';
 import { playerFight } from '../fight/playerFight.ts';
-import { castHazard } from '../game/mobHazards.ts';
-import { facesBlow, GREAT_BLOWS, plateOpen, pounceOf, TRAIT } from '../game/traits.ts';
+import { facesBlow, plateOpen, pounceOf, TRAIT } from '../game/traits.ts';
 import { worldNow } from '../game/worldClock.ts';
-import { me, players } from '../net/players.ts';
-import { leadsWorld } from '../net/role.ts';
+import { me } from '../net/players.ts';
 import { later, show } from '../powers/stage.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Line } from '../i18n/i18n.ts';
+import { breaksHere, breakShield, halvesOf, isGreat, mendable, mendAll, stormAnswers } from './traitRules.ts';
 
 const S = () => useGameStore.getState();
 const at = (e: Mob, up = 0.4) => ({ x: e.position.x, y: e.position.y + up, z: e.position.z });
@@ -41,9 +40,7 @@ function rings(e: Mob, tint: 'frost' | 'steel') {
 
 /** Broken: the shield is gone for good, and it stands there without it. */
 function breaks(e: Mob, now: number) {
-  e.trait = null;
-  e.staggerUntil = Math.max(e.staggerUntil ?? 0, now + TRAIT.staggerMs);
-  e.windupUntil = 0;
+  breakShield(e, now);
   show('shards', 'frost', at(e, 0.6), 800, 2.2);
   sound('freezeShatter', e, 1.25, 34);
 }
@@ -53,9 +50,9 @@ function breaks(e: Mob, now: number) {
 export function throughTrait(e: Mob, damage: number, type: DamageKind, source: DamageSource, light: number, how: Judged = {}, told = false): number {
   const now = worldNow(), mine = isPlayerSource(source) || source === 'friend';
   if (!mine || e.isAlly) return damage;
-  const great = damage + 0.5 >= light * GREAT_BLOWS, spell = type !== 'physical'; // it was rounded on its way here
+  const great = isGreat(damage, light), spell = type !== 'physical';
   if (told) {
-    if (e.trait === 'ward' && (how.great ?? (great && !spell))) breaks(e, now);
+    if (breaksHere(e, damage, type, light, how)) breaks(e, now);
     return damage;
   }
   if (e.trait === 'ward') how.great = false;
@@ -80,60 +77,43 @@ export function throughTrait(e: Mob, damage: number, type: DamageKind, source: D
   return damage;
 }
 
-const struckBy = new WeakMap<Mob, number>();
 /** One of a storm's was struck: now and then the sky answers, where the one who struck it stands. */
 export function answersStorm(e: Mob, source: DamageSource) {
-  if (e.affix !== 'storm' || e.remote || !isPlayersBlow(source) && source !== 'friend') return;
-  const now = worldNow();
-  if (now - (struckBy.get(e) ?? -Infinity) < TRAIT.stormMs) return;
-  struckBy.set(e, now);
-  let near = null as { x: number; y: number; z: number } | null, least = 12;
-  for (const p of players()) { const d = Math.hypot(p.x - e.position.x, p.z - e.position.z); if (p.alive && d < least) { least = d; near = p; } }
-  if (!near) return;
-  const spot = { x: near.x, y: near.y - 1.6, z: near.z };
-  castHazard({ kind: 'slam', ...spot, r: TRAIT.stormM, warnMs: TRAIT.stormWarnMs, damage: Math.round(e.damage * 1.3), owner: e.id });
-  later(TRAIT.stormWarnMs - 60, () => { if (e.dyingUntil || !(e.health > 0)) return; show('bolt', 'storm', { x: spot.x, y: spot.y + 9, z: spot.z }, 260, 1, spot); S().playSpatialSound?.('thunder', [spot.x, spot.y, spot.z], 1.5, 40); });
+  const spot = stormAnswers(e, source);
+  if (spot) later(TRAIT.stormWarnMs - 60, () => { if (e.dyingUntil || !(e.health > 0)) return; show('bolt', 'storm', { x: spot.x, y: spot.y + 9, z: spot.z }, 260, 1, spot); S().playSpatialSound?.('thunder', [spot.x, spot.y, spot.z], 1.5, 40); });
 }
 
-/** One that splits has fallen, whoever ran it: two small ones stand up out of it, by the leader's hand. Their ids. */
+/** One that splits has fallen: its two stand up, and are seen to. Their ids. */
 export function splits(e: Mob): number[] {
-  if (e.affix !== 'split' || !leadsWorld()) return [];
-  const two: number[] = [], { half } = TRAIT, full = Math.max(1, Math.round((e.maxHealth || 60) * half.hp));
-  for (const side of [-1, 1]) {
-    const x = e.position.x + Math.cos(e.rotation) * side * 0.9, z = e.position.z - Math.sin(e.rotation) * side * 0.9;
-    const id = S().spawnMob?.(x, z, e.type, null, { source: 'mission', group: 'split', tag: {
-      health: full, maxHealth: full, damage: Math.max(1, Math.round(e.damage * 0.6)), missionSize: half.size, isAggro: true, readyAt: worldNow() + 600, halfOf: true,
-      ...(e.siegeRole ? { siegeRole: 'wave', hunts: true } : null), ...(e.holdKey ? { holdKey: e.holdKey } : null),
-    } });
-    if (id != null) two.push(id);
-  }
+  const two = halvesOf(e);
+  if (!two.length) return two;
   show('burst', 'void', at(e), 420, 1.8);
   sound('hurl', e, 1.3);
   return two;
 }
 
+function mends(e: Mob, whom: Mob) {
+  show('bolt', 'water', at(e, 1.4), 420, 0.8, at(whom, 0.5));
+  show('ring', 'water', at(whom, -0.4), 700, 1.6);
+  sound('rune', e, 1.35, 30);
+  const p = me();
+  if (Math.hypot(p.x - e.position.x, p.z - e.position.z) < 22) teach('mend');
+}
 let mendAt = 0;
-/** A few times a second on whoever runs them: the menders mend, and a leap that answered a held blow is told of once. */
+/** What the monsters that another page or a server runs had left when they were last looked at: their menders are seen by what they do. */
+const had = new WeakMap<Mob, number>();
+/** A few times a second: the menders mend, and a leap that answered a held blow is told of once. */
 export function stepMenders() {
   const now = worldNow();
   if (now < mendAt && mendAt - now < 5000) return;
   mendAt = now + 200;
+  mendAll(now, mends);
   for (const e of mobsQuery.entities) {
     if (e.trait === 'pounce' && (e.windupUntil ?? 0) > now && playerFight.me.move?.clip === 'charge' && e.act === pounceOf(e.type)) teach('pounce');
-    if (e.trait !== 'mend' || e.remote || !e.isAggro || !(e.health > 0) || e.dyingUntil || (e.staggerUntil ?? 0) > now || now < (e.mendsAt ?? 0)) continue;
-    let worst: Mob | null = null, share = 0.92;
-    for (const o of mobsQuery.entities) {
-      if (o === e || o.passive || o.isAlly || o.great || !(o.health > 0) || o.dyingUntil || o.trait === 'mend') continue;
-      const has = o.health / (o.maxHealth || 1);
-      if (has < share && Math.hypot(o.position.x - e.position.x, o.position.z - e.position.z) < TRAIT.mendM) { share = has; worst = o; }
-    }
-    if (!worst) continue;
-    e.mendsAt = now + TRAIT.mendMs;
-    worst.health = Math.min(worst.maxHealth, worst.health + Math.round(worst.maxHealth * TRAIT.mends));
-    show('bolt', 'water', at(e, 1.4), 420, 0.8, at(worst, 0.5));
-    show('ring', 'water', at(worst, -0.4), 700, 1.6);
-    sound('rune', e, 1.35, 30);
-    const p = me();
-    if (Math.hypot(p.x - e.position.x, p.z - e.position.z) < 22) teach('mend');
+    if (!e.remote) continue;
+    // One struck here a moment ago is only put right by its runner's count.
+    const by = performance.now() - (e.lastHit || -Infinity) > 900 && e.health - (had.get(e) ?? e.health) > e.maxHealth * TRAIT.mends * 0.5 && mobsQuery.entities.find((o) => o.remote && o.trait === 'mend' && o.isAggro && mendable(e, o));
+    had.set(e, e.health);
+    if (by) mends(by, e);
   }
 }

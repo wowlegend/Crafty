@@ -58,6 +58,7 @@ const EN = {
     // The siege notice by night tier (game/dayNight.js siegeWarning), the dawn notice (world/dawnSurvival.js), the
     // dragon's calls (dragon/encounter.ts) and what a level brings (powers/lessons.ts): every one is a toast in the
     // notification stack (ui/notifications.js). {boss} and {item} are themselves keys, translated when shown.
+    'notice.feast.new': 'Happy New Year! There are fireworks over the village tonight.', 'notice.feast.lunar': 'Happy Lunar New Year! There are fireworks over the village tonight.', 'notice.feast.tenth': 'Ten more nights lived through: the village lights fireworks.',
     'notice.siege.first': 'Night {n}. Hold until dawn!',
     'notice.siege.harder': 'Night {n}. The horde presses harder.',
     'notice.siege.intensifies': 'Night {n}. The siege intensifies.',
@@ -73,6 +74,7 @@ const EN = {
     'notice.tip.dodge': 'Dodge ({Shift}) just as a foe lunges: it staggers, and your next hits land harder.',
     'notice.dawn': 'Dawn breaks! You survived the night!',
     'notice.dawnReward': 'Dawn! +{xp} XP, +{coins} coins, {item}!',
+    'notice.dawnReward.out': 'Dawn. +{xp} XP, +{coins} coins. A fire that burns till morning pays double.',
     // The quest, loot and weather news. A list var (rewards, items) is joined with notice.listSep; an item keeps the name
     // it was authored with in every language, as the inventory shows it.
     'notice.listSep': ', ',
@@ -84,7 +86,7 @@ const EN = {
     'notice.coins': '+{n} coins',
     'notice.itemCount': '+{n} {item}',
     'notice.mobDropped': 'Dropped: {items}',
-    'notice.chestDropped': 'Chest dropped: {items}',
+    'notice.lockjaw.bit': 'That is no chest!', 'notice.lockjaw.seen': 'You saw through it! It is only half awake.',
     'notice.looted': 'Looted: {items}',
     'notice.lootedMany': 'Looted: {n} items',
     'notice.weather.snow': 'Snow begins to fall.',
@@ -285,6 +287,7 @@ const EN = {
     'act.talk': 'Talk to {who}',
     'act.chest': 'Open the chest',
     'act.hold': 'Wake the shrine',
+    'act.light': 'Take its light home',
     'act.mirror': 'Turn the mirror',
     'act.glass': 'Turn the hourglass',
     'act.hand': 'Hold out a hand',
@@ -383,7 +386,7 @@ const EN = {
     'controls.dodge': 'Dodge-roll (at a lunge: perfect)', 'controls.guard': 'Guard, held; raised just in time: parry', 'controls.watch': 'Keep your eyes on the great one you fight, or let go', 'controls.view': 'Look from behind the hero, or through their eyes',
     'controls.attack': 'Attack (hold: heavy) / mine', 'controls.use': 'Cast; with a block in hand, place it; open what is before you', 'controls.cast': 'Throw the last element again',
     'controls.forcePlace': 'Take a block in hand, or put it back',
-    'controls.wear': 'Put on what you have just won', 'prize.wear': 'Put it on', 'prize.later': 'Later', 'prize.over': 'against your {worn}', 'prize.instead': 'in place of {worn}',
+    'controls.wear': 'Put on what you have just won, or take a new creature along', 'prize.wear': 'Put it on', 'prize.later': 'Later', 'prize.over': 'against your {worn}', 'prize.instead': 'in place of {worn}',
     'notice.prize.lesser': '{item}: your {worn} is better. It is in the bag',
     'belt.place': 'Place', 'belt.stow': 'Put it back',
     'controls.melee': 'Melee (hold: heavy)', 'controls.elements': 'Fire, frost, storm, void (hold: the great one)', 'controls.powers': 'Powers',
@@ -415,7 +418,7 @@ const EN = {
     'deny.beastBack': 'Press {key} again to turn back into yourself',
     'flask.filled': 'The fire fills your flasks', 'flask.low': 'You are hurt: {how} drinks a flask',
     'deny.noEmber': 'Your fire is not full yet', 'deny.noMana': 'Not enough mana', 'deny.noLife': 'Too little life left to pay with', 'deny.noTalk': 'Nobody to talk to here, and nothing to open', 'deny.planted': 'Your feet are planted. Raise your guard instead!',
-    'deny.talkLater': 'Not yet! First do what the line at the top says', 'deny.fireLater': 'Not in a fight! Get clear of it, then light the Hearth',
+    'deny.talkLater': 'Not yet! First do what the line at the top says', 'deny.talkFight': 'Not in a fight! They will talk when it is over', 'deny.fireLater': 'Not in a fight! Get clear of it, then light the Hearth',
     'deny.block': 'block', 'deny.noBlock': 'No {item} left', 'deny.noBlockForge': 'No {item} left. Mara\'s Forge makes more.',
     'deny.inTheWay': 'No room: you\'re standing there',
     'deny.offWorld': 'No room: the world ends there',

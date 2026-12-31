@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makePup, REWARD } from './run.ts';
-import { FRESH, LAST, type PupStory } from './rules.ts';
+import { FRESH, LAST, LEGS, type PupStory } from './rules.ts';
 import { pupSite } from './where.ts';
 import { makeWorldNoise } from '../../world/worldNoise.js';
 import { newPup } from '../../pets/pup.ts';
@@ -26,7 +26,7 @@ const s = {
 const run = makePup({
   getState: () => s, setState: (patch: object) => { Object.assign(s, patch); }, sites: () => ({ pup: site }), mobs: () => mobs, remove: () => {}, now: () => clock,
 } as unknown as Parameters<typeof makePup>[0]);
-const stand = (p: { x: number; z: number }) => setPlayerPoint({ x: p.x, y: Y + 0.9, z: p.z });
+const stand = (p: { x: number; z: number }, y = Y + 0.9) => setPlayerPoint({ x: p.x, y, z: p.z });
 /** A world loaded with this record, its player at `at`. */
 const load = (record: Partial<PupStory>, at: { x: number; z: number }) => {
   Object.assign(s, { missions: { pup: { ...FRESH, ...record } }, missionHere: null });
@@ -51,6 +51,25 @@ it('whoever comes on the pup before its mother is filmed the pup, and not her de
   expect([...looks], 'metres from the player').toEqual([0]);
   s.pup = newPup();
   useGameStore.setState({ missionShot: null });
+  clearPlayerPoint();
+});
+
+it('a rider of the Isleback finds nothing of the trail far under them, and its wind leaves them on their feet', () => {
+  const placed: string[] = [], pushed: unknown[] = [], UP = 170;
+  const game = Object.assign(s, { pup: null, spawnMob: (_x: number, _z: number, type: string) => { placed.push(type); return 1; }, playerRigidBodyRef: { current: { applyImpulse: (v: unknown) => { pushed.push(v); } } } });
+  load({ heard: true }, HEARTH);
+  for (const p of [site, ...site.points.slice(1)]) { stand(p, UP); quarter(); quarter(); }
+  expect([run.record().seen, run.record().found, run.record().way, placed]).toEqual([false, false, 0, []]);
+  const windy = (y: number) => {
+    pushed.length = 0;
+    const n = LEGS.indexOf('wind'), [a, b] = [site.points[n - 1]!, site.points[n]!];
+    load({ heard: true, seen: true, way: n - 1 }, HEARTH);
+    stand({ x: a.x + (b.x - a.x) * 0.42, z: a.z + (b.z - a.z) * 0.42 }, y);
+    for (let i = 0; i < 30; i++) quarter();
+    return pushed.length > 0;
+  };
+  expect([windy(Y + 0.9), windy(UP)]).toEqual([true, false]);
+  Object.assign(game, { spawnMob: undefined, playerRigidBodyRef: undefined, pup: newPup() });
   clearPlayerPoint();
 });
 

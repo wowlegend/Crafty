@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { CHUNK_SIZE } from './chunkLayout.ts';
 import type { packMesh } from './chunkPayload.ts';
 import { paneMaterial } from '../render/paneMaterial.ts';
+import type { Cliffs } from './relief.ts';
 
 const MAX_RANGES = 512;
 /** Whether the models that stand over blocks are here (missions/rift/scene.tsx). Until then the blocks are drawn for an eye `from` this height up, for a
@@ -20,7 +21,7 @@ export const clothes = { on: false, from: 90 };
 export const CAVE_RINGS = 3;
 const LAYOUT = [['position', 3, 'positions'], ['normal', 3, 'normals'], ['uv', 2, 'uvs'], ['color', 3, 'colors'], ['aAO', 1, 'ao']] as const;
 /** A chunk's mesh as the worker sent it (world/chunkPayload.js). */
-type ChunkMesh = Pick<ReturnType<typeof packMesh>, (typeof LAYOUT)[number][2] | 'indices' | 'surfaceIndexCount' | 'drawnIndexCount' | 'glassFrom' | 'sphere'>;
+type ChunkMesh = Pick<ReturnType<typeof packMesh>, (typeof LAYOUT)[number][2] | 'indices' | 'surfaceIndexCount' | 'drawnIndexCount' | 'glassFrom' | 'sphere'> & { cliffs?: Cliffs | null };
 
 type Space = ReturnType<typeof createSpace>;
 /** Space in a buffer of `capacity` items, handed out first fit and joined up again as it comes back. */
@@ -67,6 +68,8 @@ const nearer = (a: Chunk, b: Chunk) => a.order - b.order;
  *  the model over its blocks is not here. */
 interface Chunk {
   cx: number; cz: number; vertex: number; vertexRoom: number; index: number; indexRoom: number; count: number; drawn: number; surface: number;
+  /** Its cliffs lie after its own corners and its own indices: `own` corners and `cliff` indices on, `cliffs` of them. `plain` of the surface is drawn beside them. */
+  own: number; plain: number; cliff: number; cliffs: number;
   sphere: THREE.Sphere; order: number;
 }
 /** What both renderers read the ranges from, which three's types leave out. */
@@ -85,6 +88,8 @@ export class LandMesh extends Batch {
   readonly chunks = new Map<string, Chunk>();
   /** The glass of the chunks that have any: seen through, so drawn after all the rest, each a mesh of its own. */
   readonly panes = new Map<string, THREE.Mesh>();
+  /** Rings of chunks round the eye whose cliffs are drawn as they are cut (relief.ts). */
+  cliffRings = 4;
   private seen: Chunk[] = [];
   private under = false;
   private eyeCx = 0;
@@ -151,14 +156,15 @@ export class LandMesh extends Batch {
   /** Chunk (cx, cz)'s mesh as the worker sent it (world/chunkPayload.js), in place of the one it had. */
   setChunk(cx: number, cz: number, mesh: ChunkMesh) {
     const key = `${cx}_${cz}`;
-    const vertices = mesh.positions.length / 3;
-    const indices = mesh.indices.length;
+    const { cliffs } = mesh, own = mesh.positions.length / 3, first = mesh.indices.length;
+    const vertices = own + (cliffs ? cliffs.positions.length / 3 : 0);
+    const indices = first + (cliffs?.indices.length ?? 0);
     let c = this.chunks.get(key);
     if (c && (vertices > c.vertexRoom || indices > c.indexRoom)) { this.dropChunk(key); c = undefined; }
     if (!c) {
       const vertexRoom = roomFor(vertices), indexRoom = roomFor(indices);
       const vertex = this.room(this.vertexSpace, vertexRoom, false), index = this.room(this.indexSpace, indexRoom, true);
-      c = { cx, cz, vertex, vertexRoom, index, indexRoom, count: 0, drawn: 0, surface: 0, sphere: new THREE.Sphere(), order: 0 };
+      c = { cx, cz, vertex, vertexRoom, index, indexRoom, count: 0, drawn: 0, surface: 0, own: 0, plain: 0, cliff: 0, cliffs: 0, sphere: new THREE.Sphere(), order: 0 };
       this.chunks.set(key, c);
     }
     const x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE;
@@ -166,17 +172,23 @@ export class LandMesh extends Batch {
       const attribute = this.geometry.getAttribute(name) as THREE.BufferAttribute;
       const at = c.vertex * size;
       attribute.array.set(mesh[from], at);
+      if (cliffs) attribute.array.set(cliffs[from], at + own * size);
       if (name === 'position') for (let i = at, end = at + vertices * 3; i < end; i += 3) { attribute.array[i] += x0; attribute.array[i + 2] += z0; }
       attribute.addUpdateRange(at, vertices * size);
       attribute.needsUpdate = true;
     }
     const index = this.geometry.index as THREE.BufferAttribute; // build() gives every geometry one
-    for (let i = 0; i < indices; i++) index.array[c.index + i] = mesh.indices[i] + c.vertex;
+    for (let i = 0; i < first; i++) index.array[c.index + i] = mesh.indices[i] + c.vertex;
+    if (cliffs) {
+      for (let i = 0; i < cliffs.surface.length; i++) index.array[c.index + i] = cliffs.surface[i] + c.vertex;
+      for (let i = first; i < indices; i++) index.array[c.index + i] = cliffs.indices[i - first] + c.vertex + own;
+    }
     index.addUpdateRange(c.index, indices);
     index.needsUpdate = true;
     c.count = mesh.glassFrom;
     c.surface = mesh.surfaceIndexCount;
     c.drawn = mesh.drawnIndexCount;
+    c.own = own; c.plain = cliffs?.plain ?? 0; c.cliff = first; c.cliffs = indices - first;
     const [x, y, z, r] = mesh.sphere;
     c.sphere.center.set(x + x0, y, z + z0);
     c.sphere.radius = r;
@@ -209,7 +221,7 @@ export class LandMesh extends Batch {
   }
 
   /** The same chunk in another light: ore was struck or a lantern hung near it. */
-  relight(key: string, mesh: Pick<ChunkMesh, 'normals' | 'ao' | 'colors'>) {
+  relight(key: string, mesh: Pick<ChunkMesh, 'normals' | 'ao' | 'colors' | 'cliffs'>) {
     const c = this.chunks.get(key);
     if (!c) return;
     for (const [name, size, from] of LAYOUT) {
@@ -217,17 +229,25 @@ export class LandMesh extends Batch {
       const attribute = this.geometry.getAttribute(name) as THREE.BufferAttribute;
       attribute.array.set(mesh[from], c.vertex * size);
       attribute.addUpdateRange(c.vertex * size, mesh[from].length);
+      if (c.cliffs && mesh.cliffs) { const at = (c.vertex + c.own) * size; attribute.array.set(mesh.cliffs[from], at); attribute.addUpdateRange(at, mesh.cliffs[from].length); }
       attribute.needsUpdate = true;
     }
   }
 
   /** Puts back in `mesh`, a standing chunk's, what setChunk and relight wrote of it: whoever draws it next needs it, and it is held nowhere else (land.ts). */
-  handBack(key: string, mesh: Pick<ChunkMesh, 'positions' | 'normals' | 'uvs' | 'ao' | 'colors'>) {
+  handBack(key: string, mesh: Pick<ChunkMesh, 'positions' | 'normals' | 'uvs' | 'ao' | 'colors' | 'cliffs'>) {
     const c = this.chunks.get(key), vertices = mesh.positions.length / 3;
     if (!c) return;
+    const index = (this.geometry.index as THREE.BufferAttribute).array, least = (from: number, count: number, over: number) => Uint32Array.from(index.subarray(from, from + count), (v) => v - over);
+    const corners = c.cliffs ? least(c.index + c.cliff, c.cliffs, c.vertex + c.own) : null, last = corners ? c.own + corners.reduce((a, b) => Math.max(a, b)) + 1 : 0, cliffs = {} as Cliffs;
     for (const [name, size, from] of LAYOUT) {
-      if (from !== 'positions') mesh[from] = (this.geometry.getAttribute(name) as THREE.BufferAttribute).array.slice(c.vertex * size, (c.vertex + vertices) * size) as Float32Array;
+      const { array } = this.geometry.getAttribute(name) as THREE.BufferAttribute;
+      if (from !== 'positions') mesh[from] = array.slice(c.vertex * size, (c.vertex + vertices) * size) as Float32Array;
+      if (corners) cliffs[from] = array.slice((c.vertex + c.own) * size, (c.vertex + last) * size) as Float32Array;
     }
+    if (!corners) return;
+    for (let i = 0, p = cliffs.positions; i < p.length; i += 3) { p[i] -= c.cx * CHUNK_SIZE; p[i + 2] -= c.cz * CHUNK_SIZE; }
+    mesh.cliffs = { ...cliffs, indices: corners, surface: least(c.index, c.surface, c.vertex), plain: c.plain };
   }
 
   dropChunk(key: string) {
@@ -264,14 +284,18 @@ export class LandMesh extends Batch {
     if (!sun) seen.sort(nearer);
     const bytes = Uint32Array.BYTES_PER_ELEMENT;
     let n = 0;
-    for (const c of seen) {
-      const close = !sun && (this.under || Math.max(Math.abs(c.cx - this.eyeCx), Math.abs(c.cz - this.eyeCz)) <= CAVE_RINGS);
-      const count = close ? (clothes.on || _eye.y < clothes.from ? c.drawn : c.count) : c.surface;
-      if (!count || n === MAX_RANGES) continue;
-      this._multiDrawStarts[n] = this._mergedDrawStarts[n] = c.index * bytes;
+    const draw = (from: number, count: number) => {
+      if (count <= 0 || n === MAX_RANGES) return;
+      this._multiDrawStarts[n] = this._mergedDrawStarts[n] = from * bytes;
       this._multiDrawCounts[n] = this._mergedDrawCounts[n] = count;
       this._mergedDrawInstanceCounts[n] = 1;
       n += 1;
+    };
+    for (const c of seen) {
+      const away = Math.max(Math.abs(c.cx - this.eyeCx), Math.abs(c.cz - this.eyeCz)), close = !sun && (this.under || away <= CAVE_RINGS);
+      const to = close ? (clothes.on || _eye.y < clothes.from ? c.drawn : c.count) : c.surface;
+      if (!c.cliffs || away > this.cliffRings) { draw(c.index, to); continue; }
+      draw(c.index, c.plain); draw(c.index + c.cliff, c.cliffs); draw(c.index + c.surface, to - c.surface);
     }
     this._multiDrawCount = this._mergedDrawCount = n;
     this._multiDrawBytesPerElement = bytes;

@@ -379,7 +379,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn = 
       scene.traverseVisible((o) => { if (o.isMesh) meshes.push(o); });
       for (const m of meshes) { const s = await renderer.debug.getShaderAsync(scene, camera, m); shaders.push(`// ${m.name || m.type} ${m.material.type}\n${s.vertexShader}\n${s.fragmentShader}`); }
     }
-    return { px, width, height, shaders, seen, beside, broken: [...broken], png: (of = { data: px, width, height, channels: 4 }) => kit.sharp(of.data, { raw: { width: of.width, height: of.height, channels: of.channels } }).png().toBuffer() };
+    return { px, width, height, scene, shaders, seen, beside, broken: [...broken], png: (of = { data: px, width, height, channels: 4 }) => kit.sharp(of.data, { raw: { width: of.width, height: of.height, channels: of.channels } }).png().toBuffer() };
   } finally {
     await server.close();
   }

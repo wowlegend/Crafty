@@ -207,7 +207,7 @@ function addNormals(list: Int32Array, length: number) {
  * sample `type`, and per apron column the biome id and the natural top cell `topY`: a vertex beside a cell that is not as
  * generation left it is marked cut (smoothSurface.ts), and wears bare earth where the land's own steeps wear rock.
  */
-export function smoothMesh(s: Float32Array, type: Uint8Array, biome: Uint8Array | null = null, height = CHUNK_HEIGHT, topY: Int16Array | null = null): Required<LandMesh> {
+export function smoothMesh(s: Float32Array, type: Uint8Array, biome: Uint8Array | null = null, height = CHUNK_HEIGHT, topY: Int16Array | null = null): Required<Omit<LandMesh, 'blockCorners'>> {
   const words = (height + 31) >> 5;
   for (let c = 0; c < LAYER; c++) GROUND_BITS.fill(0, c * COLUMN_WORDS, c * COLUMN_WORDS + words);
   for (let y = 0; y < height; y++) {

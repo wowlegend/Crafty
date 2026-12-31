@@ -8,6 +8,7 @@ import { worldDelta, worldNow } from '../../game/worldClock.ts';
 import { PooledLight } from '../../render/lightPool.jsx';
 import { ANSWERS, FLY, HANG, SETTING } from './king.ts';
 import { GOLD, light, patch } from '../glows.ts';
+import { useOwn } from '../ownStuff.ts';
 import { OPEN } from './kind.ts';
 import type { Statue } from './statues.ts';
 import type { Secrets } from './secrets.ts';
@@ -30,7 +31,7 @@ function make() {
 export function KingSecret({ at: king, secrets }: { at: Statue; secrets: Secrets }) {
   const n = useGameStore((s) => { void s.missions; return secrets.found(king.key); }), open = n >= OPEN;
   const k = useMemo(() => (kept ??= make()), []);
-  const own = useMemo(() => ({ eyes: new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0, toneMapped: false }), look: light(GOLD), shine: light(GOLD), auras: ANSWERS.map((el) => light(ORB[el])) }), []);
+  const own = useOwn(() => ({ eyes: new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0, toneMapped: false }), look: light(GOLD), shine: light(GOLD), auras: ANSWERS.map((el) => light(ORB[el])) }));
   const eyes = useRef<THREE.Group>(null), orbs = useRef<THREE.Group>(null), gem = useRef<THREE.Group>(null), lit = useRef(0);
   useFrame(({ camera }, delta) => {
     if (!eyes.current || !orbs.current || !gem.current) return;
