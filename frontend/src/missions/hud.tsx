@@ -7,6 +7,7 @@ import { Sparks } from '../ui/title/Flame.jsx';
 import { useT, type Line } from '../i18n/i18n.ts';
 import { Icon, Key } from '../ui/primitives/index.ts';
 import { useHudMode } from '../ui/hudLayout.ts';
+import { setActive } from '../input/inputState.ts';
 import { onTap } from '../input/touchTap.ts';
 import { measured, useWords } from '../store/words.ts';
 import type { GameState } from '../store/gameState.ts';
@@ -93,7 +94,7 @@ export function SeaMapButton() {
   const t = useT();
   if (useHudMode() === 'keys') return <div data-testid="sea-map-open" className="sea-map halo"><Key>M</Key>{t('maps.chart.open')}</div>;
   return (
-    <button type="button" data-touch-btn data-testid="sea-map-open" className="sea-map cut" aria-label={t('maps.chart.title')} {...onTap(() => useGameStore.getState().setShowSeaMap(true))}>
+    <button type="button" data-touch-btn data-testid="sea-map-open" className="sea-map cut" aria-label={t('maps.chart.title')} {...onTap(() => { useGameStore.getState().setShowSeaMap(true); setActive(false); })}>
       <Icon name="map" size={22} />{t('maps.chart.open')}
     </button>
   );

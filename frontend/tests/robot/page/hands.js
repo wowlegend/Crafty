@@ -6,13 +6,21 @@ const PX = 0.002; // radians a pixel of look, both ways in (src/input/touchMath.
 const canvas = () => [...document.querySelectorAll('canvas')].sort((a, b) => b.clientWidth * b.clientHeight - a.clientWidth * a.clientHeight)[0] ?? document.body;
 export const byId = (id) => document.querySelector(`[data-testid="${id}"]`);
 
-/** The middle of `el`, once a press there would reach it; throws with what covers it. */
+/** `el` scrolled into view as a finger could: a box that only hides what runs over is no list, though a script may scroll it. */
+function bring(el) {
+  const still = [];
+  for (let up = el.parentElement; up; up = up.parentElement) if (getComputedStyle(up).overflow === 'hidden') still.push([up, up.scrollLeft, up.scrollTop]);
+  el.scrollIntoView?.({ block: 'nearest' });
+  for (const [up, x, y] of still) if (up.scrollLeft !== x || up.scrollTop !== y) up.scrollTo(x, y);
+}
+/** The middle of what the screen shows of `el`, once a press there would reach it; throws with what covers it. */
 function reach(el, what) {
   if (!el) throw new Error(`no ${what} on the screen`);
-  el.scrollIntoView?.({ block: 'nearest' });
+  bring(el);
   const r = el.getBoundingClientRect();
   if (!(r.width > 0 && r.height > 0)) throw new Error(`${what} is there but has no size`);
-  const x = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), y = Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2));
+  if (r.right <= 0 || r.bottom <= 0 || r.left >= innerWidth || r.top >= innerHeight) throw new Error(`${what} is off the screen, at ${Math.round(r.left)},${Math.round(r.top)}`);
+  const x = (Math.max(0, r.left) + Math.min(innerWidth - 1, r.right)) / 2, y = (Math.max(0, r.top) + Math.min(innerHeight - 1, r.bottom)) / 2;
   const top = document.elementFromPoint(x, y);
   if (!top || !(el.contains(top) || top.contains(el))) {
     const by = top ? `${top.tagName.toLowerCase()}${top.dataset?.testid ? `[${top.dataset.testid}]` : ''}.${String(top.className?.baseVal ?? top.className ?? '').slice(0, 60)}` : 'nothing';
