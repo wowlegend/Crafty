@@ -43,7 +43,7 @@ const BLOOD_REST = new THREE.Color('#ff1626').multiplyScalar(2.4);
 // Held to the very edge, so the body inside it keeps its own bands; a windup under a red moon spreads inward from it.
 const BLOOD_EDGE_POWER = 4;
 const HOT_EDGE_POWER = 1.8;
-const _light = new THREE.Color();
+const LIGHT_GAIN = 4, LIGHT_POWER = 0.55, _light = new THREE.Color();
 const COLD = new THREE.Color(CHILL), COLD_RIM = COLD.clone().multiplyScalar(2); // the rim at rest is pale blue already: cold is brighter too
 const _hot = new THREE.Color();
 
@@ -116,8 +116,17 @@ export function mobLook<L extends MobLook>(entity: Seen, now: number, wnow: numb
   _hot.multiplyScalar(hotGain(red));
   out.rim.copy(blood ? BLOOD_REST : sky.rim).lerp(COLD_RIM, out.chill).lerp(_hot, out.telegraph);
   out.light = entity.change ? lightOf(entity.change, wnow) : 0;
-  if (out.light) out.rim.lerp(_light.set(entity.change!.colour).multiplyScalar(4), out.light);
+  if (out.light) out.rim.lerp(_light.set(entity.change!.colour).multiplyScalar(LIGHT_GAIN), out.light);
   return out;
+}
+
+/** The light of a change on a body that nothing else writes a look on (pets/HoundBody.tsx): `light` 0 leaves it as it was made. */
+export function wearLight(m: THREE.Material, colour: string, light: number) {
+  if (!m.userData?.rim) return;
+  const { uRimColor, uRimPower, uRimStrength } = m.userData.rim as RimUniforms;
+  uRimColor.value.set(REAL_RIM.color).lerp(_light.set(colour).multiplyScalar(LIGHT_GAIN), light);
+  uRimPower.value = REAL_RIM.power + (LIGHT_POWER - REAL_RIM.power) * light;
+  uRimStrength.value = REAL_RIM.strength + (1 - REAL_RIM.strength) * light;
 }
 
 /** Write a look into one of a mob's materials: a rim material takes the rim's
@@ -131,7 +140,7 @@ export function applyMobLook(m: THREE.Material, look: MobLook) {
     uFlash.value = look.flash;
     const narrow = look.blood ? BLOOD_EDGE_POWER : told ? REAL_RIM.power : RIM.power;
     uRimPower.value = narrow + (HOT_EDGE_POWER - narrow) * look.telegraph * look.red;
-    if (look.light) uRimPower.value += (0.55 - uRimPower.value) * look.light; // an edge as wide as the body, and brightest where it turns away
+    if (look.light) uRimPower.value += (LIGHT_POWER - uRimPower.value) * look.light; // an edge as wide as the body, and brightest where it turns away
     if (told) {
       let rest = look.blood ? REAL_RIM.blood : told[0];
       rest += (told[1] - rest) * look.chill * 0.5;

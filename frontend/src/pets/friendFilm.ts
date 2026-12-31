@@ -10,7 +10,7 @@ import { MOB_TYPES } from '../game/mobTypes.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { busy, film, type Cut, type Spot } from '../missions/shot.ts';
 import { me } from '../net/players.ts';
-import { CREATURE_MODEL_URLS, loadCharacterModel } from '../render/characterModels.ts';
+import { CREATURE_MODEL_URLS, HYBRID_MODEL_URLS, loadCharacterModel } from '../render/characterModels.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { clearBetween, roomFor } from '../world/villageGround.ts';
 
@@ -39,20 +39,20 @@ const alone = (p: { x: number; z: number }) => !mobsQuery.entities.some((e) => i
 
 /** Called once a page, with the missions (missions/missions.ts). */
 export function installFriendFilm(): () => void {
-  const offTurns = on(EVENTS.friendTurns, (it, into) => {
-    void loadCharacterModel(CREATURE_MODEL_URLS[into]!).catch(() => null); // it is there when the light goes
-    const s = useGameStore.getState(), p = me(), at = it.position;
+  const offTurns = on(EVENTS.friendTurns, (at, yaw, into, size) => {
+    void loadCharacterModel((CREATURE_MODEL_URLS[into] ?? (HYBRID_MODEL_URLS as Record<string, string>)[into])!).catch(() => null); // it is there when the light goes
+    const s = useGameStore.getState(), p = me();
     if (busy({}) || s.missionShot || s.isAlive === false || !alone(p) || flat(at, p) > SEEN_M) return;
-    const way = { x: Math.sin(it.rotation ?? 0), z: Math.cos(it.rotation ?? 0) }, size = big(into);
+    const way = { x: Math.sin(yaw), z: Math.cos(yaw) };
     const ways = [1, -1].map((side) => [turnCut(at, way, size, side), friendCut('grown', p, at, way, size, side)]);
     film(ways.find((cuts) => cuts.every((c) => open(c, at))) ?? ways[0]!, true);
   });
   const offNews = on(EVENTS.friendNews, ({ type, kind, home, first }) => {
     const s = useGameStore.getState(), p = me();
-    if (kind === 'grown' || !first || home || busy({}) || s.missionShot || s.isAlive === false || !alone(p)) return;
+    if (kind !== 'joined' || !first || home || busy({}) || s.missionShot || s.isAlive === false || !alone(p)) return;
     const it = alliesQuery.entities.filter((a) => a.type === type && flat(a.position, p) < SEEN_M).reduce<Ally | null>((b, a) => (!b || flat(a.position, p) < flat(b.position, p) ? a : b), null);
     if (!it) return;
-    const at = it.position, d = flat(at, p), way = kind === 'joined' && d > 0.3 ? { x: (p.x - at.x) / d, z: (p.z - at.z) / d } : { x: Math.sin(it.rotation ?? 0), z: Math.cos(it.rotation ?? 0) };
+    const at = it.position, d = flat(at, p), way = d > 0.3 ? { x: (p.x - at.x) / d, z: (p.z - at.z) / d } : { x: Math.sin(it.rotation ?? 0), z: Math.cos(it.rotation ?? 0) };
     const cuts = [1, -1].map((side) => friendCut(kind, p, at, way, big(type), side));
     film([cuts.find((c) => open(c, at)) ?? cuts[0]!], true);
     it.happyUntil = worldNow() + FILM_MS;

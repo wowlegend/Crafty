@@ -39,8 +39,8 @@ export interface Events {
   /** A creature came to the player's side (`joined`; `home`: it went to the village, for want of a place), grew into another (`grown`), or was made of two
    *  (`fused`). `first`: they never had one of its kind. */
   friendNews: [news: FriendNews];
-  /** A creature at the player's side has begun to become `into` (game/growing.ts). */
-  friendTurns: [who: import('../ecs/entity.ts').Ally, into: string];
+  /** A creature at the player's side, or two of them, begins to become `into`, a body `wide` metres at its widest, `at` this place, looking along `yaw` (game/growing.ts). */
+  friendTurns: [at: Point, yaw: number, into: string, wide: number];
   /** Somebody stroked the village's cat (pets/villageAnimals.ts). */
   catStroked: [];
   /** The village's hens have had enough of player `by`. */
@@ -105,6 +105,9 @@ export function on<K extends EventName>(name: K, cb: (...payload: Events[K]) => 
     if (list.includes(cb)) subscribers.set(name, list.filter((s) => s !== cb));
   };
 }
+
+/** Whether anybody listens for `name` yet: a moment that is to be seen waits for who shows it. */
+export const heard = (name: EventName) => listFor(name).length > 0;
 
 /** Deliver `name` to every subscriber, in subscription order. */
 export function emit<K extends EventName>(name: K, ...payload: Events[K]): void;

@@ -1,11 +1,13 @@
 import { it, expect } from 'vitest';
-import { clearSnareState, consumeBindCeremony, fireBindCeremony, readSnareState, writeSnareState } from './snareChannel.js';
+import { SOULBIND_JADE, clearSnareState, consumeBindCeremony, fireBindCeremony, readSnareState, writeSnareState } from './snareChannel.js';
 
 it('the light round a creature that joins is lit once, where it stood', () => {
   const at = { x: 1, y: 2, z: 3 };
   fireBindCeremony(at);
   at.x = 9;
-  expect([consumeBindCeremony(), consumeBindCeremony()]).toEqual([{ x: 1, y: 2, z: 3 }, null]);
+  expect([consumeBindCeremony(), consumeBindCeremony()]).toEqual([{ x: 1, y: 2, z: 3, colour: SOULBIND_JADE }, null]);
+  fireBindCeremony(at, '#ff0000');
+  expect(consumeBindCeremony()?.colour, 'one that grows is lit in its own colour').toBe('#ff0000');
 });
 
 it('a binding let go leaves no thread and no progress for the next', () => {

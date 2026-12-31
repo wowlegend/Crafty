@@ -8,11 +8,13 @@ import { alliesQuery, ecs } from '../ecs/world.ts';
 import { bound } from '../game/allegiance.ts';
 import { applyFusion, lookupHybrid, type Hybrid } from '../game/hybrids.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
-import { clearSnareState, fireBindCeremony, writeSnareState } from '../game/snareChannel.ts';
+import { RISES_M, SETTLES_MS, TURNS_MS, comesDown, hangs } from '../game/growing.ts';
+import { SOULBIND_JADE, clearSnareState, fireBindCeremony, writeSnareState } from '../game/snareChannel.ts';
 import { HOME_MOST, whoStays } from '../game/homeRoster.ts';
 import { squadCap } from '../game/soulbind.ts';
 import { rosterOf } from '../game/squadRoster.ts';
 import { adoptCreature } from './squadPersistence.ts';
+import { worldNow } from '../game/worldClock.ts';
 import type { Line } from '../i18n/i18n.ts';
 
 type Store = Pick<StoreApi<GameState>, 'getState' | 'setState'>;
@@ -123,15 +125,15 @@ export function letGo(store: Store, at: number, type: string): boolean {
   return true;
 }
 
-/** How long the two take to become one, seconds: long enough to see it. */
-export const BRAID_SEC = 1.4;
-let braid: { a: Ally; b: Ally; since: number | null } | null = null;
+/** How long the two take to become one, seconds: long enough to see them turn to light. */
+export const BRAID_SEC = TURNS_MS / 1000;
+let braid: { a: Ally; b: Ally; since: number | null; from: { x: number; z: number }[] } | null = null;
 
 /** The first two of the squad that make `def` begin to. False without them. */
 export function beginFusion(def: Hybrid): boolean {
   const all = members(), a = all.find((m) => m.type === def.of[0]), b = all.find((m) => m.type === def.of[1]);
   if (!a || !b) return false;
-  braid = { a, b, since: null };
+  braid = { a, b, since: null, from: [a, b].map(({ position: { x, z } }) => ({ x, z })) };
   return true;
 }
 
@@ -139,9 +141,17 @@ export function beginFusion(def: Hybrid): boolean {
 export function stepFusion(store: Store, now: number): boolean {
   if (!braid) return false;
   const { a, b } = braid, def = lookupHybrid(a.type, b.type);
-  if (!def || !alliesQuery.has(a) || !alliesQuery.has(b)) { braid = null; clearSnareState(); return false; } // another world, or let go
+  if (!def || !alliesQuery.has(a) || !alliesQuery.has(b)) { delete a.change; delete b.change; braid = null; clearSnareState(); return false; } // another world, or let go
+  if (braid.since === null) {
+    for (const one of [a, b]) { one.change = { at: worldNow(), colour: SOULBIND_JADE }; one.toss = hangs(worldNow(), 1); }
+    emit(EVENTS.friendTurns, { x: (a.position.x + b.position.x) / 2, y: Math.max(a.position.y, b.position.y), z: (a.position.z + b.position.z) / 2 }, a.rotation ?? 0, def.id, Math.max(...def.bodySize, Math.hypot(a.position.x - b.position.x, a.position.z - b.position.z) * 0.7));
+  }
   const progress = Math.min(1, (now - (braid.since ??= now)) / BRAID_SEC);
   if (progress < 1) {
+    // All light by now, they are drawn into each other.
+    const near = Math.max(0, (progress - 0.45) / 0.55) ** 2 * 0.5, [p, q] = braid.from;
+    a.position.x = p.x + (q.x - p.x) * near; a.position.z = p.z + (q.z - p.z) * near;
+    b.position.x = q.x + (p.x - q.x) * near; b.position.z = q.z + (p.z - q.z) * near;
     writeSnareState({
       channeling: true, targetId: a.id, progress,
       from: { x: a.position.x, y: a.position.y + 0.4, z: a.position.z }, to: { x: b.position.x, y: b.position.y + 0.4, z: b.position.z },
@@ -152,7 +162,11 @@ export function stepFusion(store: Store, now: number): boolean {
   clearSnareState();
   const one = applyFusion(ecs, a, b);
   if (!one) return false;
+  one.change = { at: worldNow(), colour: SOULBIND_JADE, born: true };
+  one.toss = comesDown(worldNow(), 1);
+  one.happyUntil = worldNow() + SETTLES_MS + 1700;
   const at = [one.position.x, one.position.y, one.position.z] as const, s = store.getState();
+  s.triggerGPUSparks?.({ x: at[0], y: at[1] + 0.8 + RISES_M, z: at[2] }, SOULBIND_JADE, 140, 'arcane');
   s.playSpatialSound?.('bind', at, 0.7, 25);
   s.playSpatialSound?.('motifSoulbind', at, 1, 40);
   fireBindCeremony(one.position);

@@ -10,7 +10,7 @@ import { MOB_TYPES, mobEntity } from '../game/mobTypes.ts';
 import { RISES_M, SETTLES_MS, TURNS_MS, comesDown, hangs } from '../game/growing.ts';
 import { rosterOf } from '../game/squadRoster.ts';
 import { CREATURES, isCreature, evolutionAfter } from '../game/creatures.ts';
-import { EVENTS, emit } from '../game/eventBus.ts';
+import { EVENTS, emit, heard } from '../game/eventBus.ts';
 import { getStance } from '../game/combatStance.ts';
 import { isCalm } from '../game/vitality.ts';
 import { worldNow } from '../game/worldClock.ts';
@@ -59,14 +59,13 @@ export function installCreatureEvolution(store: Pick<StoreApi<GameState>, 'getSt
     for (const a of squad) a.creatureWins = (a.creatureWins || 0) + 1;
     store.setState({ squad: rosterOf(alliesQuery.entities) });
   });
-  let turning: { one: Ally; next: CreatureId; from: string } | null = null, young: Ally | null = null;
+  let turning: { one: Ally; next: CreatureId; from: string } | null = null;
   const become = ({ one, next, from }: NonNullable<typeof turning>, now: number) => {
     const s = store.getState(), evolved = evolvedAlly(one, next), { x, y, z } = evolved.position, el = CREATURES[next].element, colour = ELEMENT_SPARK[el];
     evolved.missionSize = Math.min(0.85, Math.max(0.35, tallOf(from) / tallOf(next)));
     evolved.change = { at: now, colour, born: true };
     evolved.toss = comesDown(now, tallOf(next));
     evolved.happyUntil = now + SETTLES_MS + 1700;
-    young = evolved;
     ecs.remove(one);
     ecs.add(evolved);
     fireBindCeremony(evolved.position, colour);
@@ -77,11 +76,13 @@ export function installCreatureEvolution(store: Pick<StoreApi<GameState>, 'getSt
   };
   const look = () => {
     const now = worldNow();
-    if (young?.change) {
-      if (now - young.change.at > GROWS_MS) delete young.missionSize;
-      if (now - young.change.at < SETTLES_MS) return;
-      delete young.change; delete young.missionSize; young = null;
+    let settles = false;
+    for (const a of alliesQuery.entities) { // and what two were made into (world/squadChoices.ts)
+      if (!a.change?.born) continue;
+      if (now - a.change.at > GROWS_MS) delete a.missionSize;
+      if (now - a.change.at < SETTLES_MS) settles = true; else delete a.change;
     }
+    if (settles) return;
     if (turning) {
       const { one } = turning;
       if (!alliesQuery.entities.includes(one as (typeof alliesQuery.entities)[number]) || !(one.health > 0)) { delete one.change; turning = null; return; } // let go, or another game was loaded
@@ -92,7 +93,7 @@ export function installCreatureEvolution(store: Pick<StoreApi<GameState>, 'getSt
       return;
     }
     const s = store.getState();
-    if (!s.gameStarted || s.atTitle || s.isAlive === false || s.missionShot || !calm()) return;
+    if (!s.gameStarted || s.atTitle || s.isAlive === false || s.missionShot || !heard(EVENTS.friendTurns) || !calm()) return; // the camera comes with the missions, a while after the world
     for (const one of own()) {
       const next = evolutionAfter(one.type, one.creatureWins || 0);
       if (!next) continue;
@@ -102,7 +103,7 @@ export function installCreatureEvolution(store: Pick<StoreApi<GameState>, 'getSt
       turning = { one, next, from: one.type };
       fireBindCeremony(one.position, colour);
       s.playSpatialSound?.('motifSoulbind', [x, y, z], 0.9, 40);
-      emit(EVENTS.friendTurns, one, next);
+      emit(EVENTS.friendTurns, one.position, one.rotation ?? 0, next, Math.max(...(MOB_TYPES[next]?.bodySize ?? [1])));
       return; // one at a time, each its own moment
     }
   };

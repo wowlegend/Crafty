@@ -16,8 +16,8 @@ const ally = (type, id, extra = {}) => {
   return ecs.add({ ...e, isAlly: true, baseType: type, ...extra });
 };
 
-let off = null, calm = true, told = [], turns = [];
-beforeEach(() => { vi.useFakeTimers(); calm = true; told = []; turns = []; const deaf = [on(EVENTS.friendNews, (n) => told.push(n)), on(EVENTS.friendTurns, (_, into) => turns.push(into))]; return () => { for (const d of deaf) d(); }; });
+let off = null, calm = true, told = [], turns = [], unhear = null;
+beforeEach(() => { vi.useFakeTimers(); calm = true; told = []; turns = []; const deaf = [on(EVENTS.friendNews, (n) => told.push(n)), on(EVENTS.friendTurns, (_at, _yaw, into) => turns.push(into))]; unhear = deaf[1]; return () => { for (const d of deaf) d(); }; });
 afterEach(() => {
   vi.useRealTimers();
   off?.();
@@ -62,6 +62,14 @@ describe('a squad creature evolving', () => {
     expect(s.squad).toEqual([{ type: 'slagrunner' }]);
     expect(told).toEqual([{ kind: 'grown', type: 'slagrunner', from: 'scorchnewt', first: true }]);
     expect(s.noteCreatures.mock.calls).toEqual([[[], ['scorchnewt']], [[], ['slagrunner']]]);
+  });
+
+  it('waits for the camera, which comes some seconds after the world', () => {
+    install();
+    unhear();
+    ally('scorchnewt', 'ally_1', { creatureWins: 10 });
+    vi.advanceTimersByTime(9000);
+    expect([alliesQuery.entities[0].type, alliesQuery.entities[0].change]).toEqual(['scorchnewt', undefined]);
   });
 
   it('lets one that is gone in the middle of its change be gone', () => {
