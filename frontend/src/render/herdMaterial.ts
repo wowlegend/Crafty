@@ -34,42 +34,47 @@ const turned = (p: Vec3, at: { y: Float; z: Float }, a: Float) => {
   return vec3(p.x, at.y.add(dy.mul(c)).sub(dz.mul(s)), at.z.add(dy.mul(s)).add(dz.mul(c)));
 };
 
+/** What bends a point of a beast's model at `rest`, inside a shader: the words of its limb are herdShape.ts's `aPart`, `aHinge` and `aLook`. */
+export function beastPose(rest: Vec3, part: Vec4, hinge: Vec4, look: Vec4) {
+  const fore = is(part.x, PART.fore), hind = is(part.x, PART.hind), leg = fore.add(hind), neck = is(part.x, PART.neck).add(is(part.x, PART.mane)), tail = is(part.x, PART.tail), mane = is(part.x, PART.mane);
+  /** `at`: where its feet are, and its heading; `gait`: where in its stride it is, how much of a gallop that is (under 0 it stands), how far its head is down, its dice; `lie`: up the slope, into the turn, how it is turned its head, its size. */
+  const posed = (at: Vec4, gait: Vec4, lie: Vec4) => {
+    const phase = gait.x, run = max(gait.y, 0).toVar(), goes = smoothstep(-1, -0.6, gait.y).toVar(), dice = fract(gait.w), slow = gait.x.mul(0.37).add(dice.mul(40));
+    // A leg: down, and going back under the body, for so much of the stride; then folded, forward and down again.
+    const c = fract(phase.add(mix(look.x, part.w, run))), duty = mix(float(0.62), 0.27, run), down = min(c.div(duty), 1), up = max(c.sub(duty), 0).div(duty.oneMinus()), swung = smoothstep(0, 1, up), lifts = sin(up.mul(Math.PI)).toVar();
+    const ahead = mix(float(0.4), 0.68, run), behind = mix(float(0.42), 0.78, run), swing = mix(mix(ahead.negate(), behind, down), ahead.negate(), swung).mul(goes);
+    const early = sin(min(up.mul(1.7), 1).mul(Math.PI)), fold = select(fore.greaterThan(0.5), lifts.mul(mix(float(0.85), 1.75, run)), early.mul(mix(float(0.5), 1.05, run)).sub(lifts.mul(mix(float(0.2), 0.7, run)))).mul(goes);
+    // The back: it gathers and stretches once a stride at a gallop, and nods twice at a walk.
+    const beat = phase.mul(TAU), pitch = sin(beat.add(0.7)).mul(0.1).mul(run), rise = sin(beat.sub(1.1)).mul(0.085).mul(run).add(sin(beat.mul(2)).mul(0.012).mul(goes));
+    const graze = gait.z, bow = graze.mul(2.32).add(run.mul(sin(beat.add(0.2)).mul(0.13).add(0.3))).add(sin(beat.mul(2)).mul(0.05).mul(goes).mul(run.oneMinus())), nod = graze.mul(-1.5).sub(run.mul(0.42)).add(sin(slow.mul(3)).mul(0.05).mul(graze));
+    const a = swing.mul(leg).add(bow.mul(neck)).add(run.mul(0.95).add(sin(slow.mul(2.3)).mul(0.12)).mul(tail)), b = fold.mul(leg).add(nod.mul(neck));
+    const p = rest.toVar();
+    // Its own hair flies: a mane and a long tail, further out the faster it goes.
+    const flies = is(look.z, STUFF.hair), wave = sin(beat.mul(1).add(look.w.mul(5)).add(p.x.mul(9)));
+    p.addAssign(vec3(wave.mul(0.035).add(sin(slow.mul(1.7).add(look.w.mul(3))).mul(0.02)), run.mul(mane).mul(step(0.03, abs(p.x))).mul(sin(beat.sub(look.w.mul(7))).mul(0.024).add(0.018)), run.mul(mane).mul(-0.09).mul(step(0.03, abs(p.x)))).mul(flies).mul(mix(look.w, float(1), mane)));
+    p.assign(turned(p, { y: hinge.z, z: hinge.w }, b.mul(part.z)));
+    // The haunch folds up under it as the leg comes forward: a thigh and a shin, where the model has one bone.
+    const short = lifts.mul(hind.mul(mix(float(0.1), 0.24, run)).add(fore.mul(mix(float(0.03), 0.1, run)))).mul(goes).mul(part.y);
+    p.assign(vec3(p.x, mix(p.y, hinge.x, short), p.z));
+    p.assign(turned(p, { y: hinge.x, z: hinge.y }, a.mul(part.y)));
+    // The head goes round to whoever comes near.
+    const round = lie.z.mul(neck).mul(part.y.mul(part.y)), hx = p.x, hz = p.z.sub(0.34), rc = cos(round), rs = sin(round);
+    p.assign(vec3(mix(hx, hx.mul(rc).add(hz.mul(rs)), neck), p.y, mix(p.z, hz.mul(rc).sub(hx.mul(rs)).add(0.34), neck)));
+    p.assign(turned(p, { y: float(0.9), z: float(-0.05) }, pitch.negate()));
+    p.y.addAssign(rise);
+    p.mulAssign(lie.w);
+    // On the slope, into the turn, and round to its heading.
+    const fwd = vec3(sin(at.w).mul(cos(lie.x)), sin(lie.x), cos(at.w).mul(cos(lie.x))), flat = vec3(cos(at.w), 0, sin(at.w).negate()), side = normalize(flat.add(vec3(0, lie.y, 0))), above = cross(fwd, side);
+    return { p: at.xyz.add(side.mul(p.x)).add(above.mul(p.y)).add(fwd.mul(p.z)), fwd, side, above, a: a.mul(part.y).add(b.mul(part.z)), pitch };
+  };
+  return posed;
+}
+
 export function createHerdMaterial() {
   const vRest = varying(positionGeometry, 'vHerdRest'), vPart = varying(vec4(attribute('aPart', 'vec4').x, attribute('aLook', 'vec4').z, attribute('aLook', 'vec4').w, attribute('iCoat', 'vec4').w), 'vHerdPart');
   const vSeed = varying(fract(attribute('iGait', 'vec4').w), 'vHerdSeed');
   const material = new CoverNodeMaterial('herds', Fn((_: unknown, builder: NodeBuilder) => {
-    const part = attribute('aPart', 'vec4'), hinge = attribute('aHinge', 'vec4'), look = attribute('aLook', 'vec4'), coat = attribute('iCoat', 'vec4');
-    const fore = is(part.x, PART.fore), hind = is(part.x, PART.hind), leg = fore.add(hind), neck = is(part.x, PART.neck).add(is(part.x, PART.mane)), tail = is(part.x, PART.tail), mane = is(part.x, PART.mane);
-    /** `at`: where its feet are, and its heading; `gait`: where in its stride it is, how much of a gallop that is (under 0 it stands), how far its head is down, its dice; `lie`: up the slope, into the turn, how it is turned its head, its size. */
-    const posed = (at: Vec4, gait: Vec4, lie: Vec4) => {
-      const phase = gait.x, run = max(gait.y, 0).toVar(), goes = smoothstep(-1, -0.6, gait.y).toVar(), dice = fract(gait.w), slow = gait.x.mul(0.37).add(dice.mul(40));
-      // A leg: down, and going back under the body, for so much of the stride; then folded, forward and down again.
-      const c = fract(phase.add(mix(look.x, part.w, run))), duty = mix(float(0.62), 0.27, run), down = min(c.div(duty), 1), up = max(c.sub(duty), 0).div(duty.oneMinus()), swung = smoothstep(0, 1, up), lifts = sin(up.mul(Math.PI)).toVar();
-      const ahead = mix(float(0.4), 0.68, run), behind = mix(float(0.42), 0.78, run), swing = mix(mix(ahead.negate(), behind, down), ahead.negate(), swung).mul(goes);
-      const early = sin(min(up.mul(1.7), 1).mul(Math.PI)), fold = select(fore.greaterThan(0.5), lifts.mul(mix(float(0.85), 1.75, run)), early.mul(mix(float(0.5), 1.05, run)).sub(lifts.mul(mix(float(0.2), 0.7, run)))).mul(goes);
-      // The back: it gathers and stretches once a stride at a gallop, and nods twice at a walk.
-      const beat = phase.mul(TAU), pitch = sin(beat.add(0.7)).mul(0.1).mul(run), rise = sin(beat.sub(1.1)).mul(0.085).mul(run).add(sin(beat.mul(2)).mul(0.012).mul(goes));
-      const graze = gait.z, bow = graze.mul(2.32).add(run.mul(sin(beat.add(0.2)).mul(0.13).add(0.3))).add(sin(beat.mul(2)).mul(0.05).mul(goes).mul(run.oneMinus())), nod = graze.mul(-1.5).sub(run.mul(0.42)).add(sin(slow.mul(3)).mul(0.05).mul(graze));
-      const a = swing.mul(leg).add(bow.mul(neck)).add(run.mul(0.95).add(sin(slow.mul(2.3)).mul(0.12)).mul(tail)), b = fold.mul(leg).add(nod.mul(neck));
-      const p = positionGeometry.toVar();
-      // Its own hair flies: a mane and a long tail, further out the faster it goes.
-      const flies = is(look.z, STUFF.hair), wave = sin(beat.mul(1).add(look.w.mul(5)).add(p.x.mul(9)));
-      p.addAssign(vec3(wave.mul(0.035).add(sin(slow.mul(1.7).add(look.w.mul(3))).mul(0.02)), run.mul(mane).mul(step(0.03, abs(p.x))).mul(sin(beat.sub(look.w.mul(7))).mul(0.024).add(0.018)), run.mul(mane).mul(-0.09).mul(step(0.03, abs(p.x)))).mul(flies).mul(mix(look.w, float(1), mane)));
-      p.assign(turned(p, { y: hinge.z, z: hinge.w }, b.mul(part.z)));
-      // The haunch folds up under it as the leg comes forward: a thigh and a shin, where the model has one bone.
-      const short = lifts.mul(hind.mul(mix(float(0.1), 0.24, run)).add(fore.mul(mix(float(0.03), 0.1, run)))).mul(goes).mul(part.y);
-      p.assign(vec3(p.x, mix(p.y, hinge.x, short), p.z));
-      p.assign(turned(p, { y: hinge.x, z: hinge.y }, a.mul(part.y)));
-      // The head goes round to whoever comes near.
-      const round = lie.z.mul(neck).mul(part.y.mul(part.y)), hx = p.x, hz = p.z.sub(0.34), rc = cos(round), rs = sin(round);
-      p.assign(vec3(mix(hx, hx.mul(rc).add(hz.mul(rs)), neck), p.y, mix(p.z, hz.mul(rc).sub(hx.mul(rs)).add(0.34), neck)));
-      p.assign(turned(p, { y: float(0.9), z: float(-0.05) }, pitch.negate()));
-      p.y.addAssign(rise);
-      p.mulAssign(lie.w);
-      // On the slope, into the turn, and round to its heading.
-      const fwd = vec3(sin(at.w).mul(cos(lie.x)), sin(lie.x), cos(at.w).mul(cos(lie.x))), flat = vec3(cos(at.w), 0, sin(at.w).negate()), side = normalize(flat.add(vec3(0, lie.y, 0))), above = cross(fwd, side);
-      return { p: at.xyz.add(side.mul(p.x)).add(above.mul(p.y)).add(fwd.mul(p.z)), fwd, side, above, a: a.mul(part.y).add(b.mul(part.z)), pitch };
-    };
+    const coat = attribute('iCoat', 'vec4'), look = attribute('aLook', 'vec4'), posed = beastPose(positionGeometry, attribute('aPart', 'vec4'), attribute('aHinge', 'vec4'), look);
     if (looksBack(builder)) positionPrevious.assign(posed(attribute('iWas', 'vec4'), attribute('iGaitWas', 'vec4'), attribute('iLie', 'vec4')).p);
     const { p, fwd, side, above, a } = posed(attribute('iAt', 'vec4'), attribute('iGait', 'vec4'), attribute('iLie', 'vec4'));
     const { albedo, normal, world, fx } = coverVaryings, n = turned(attribute('normal', 'vec3'), { y: float(0), z: float(0) }, a);

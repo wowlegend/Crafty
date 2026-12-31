@@ -4,7 +4,7 @@ import type { LinesOf } from '../i18n/strings.ts';
 export const SPEED_WORDS = {
   en: {
     'speed.title': 'Speed test',
-    'speed.what': 'Crafty plays by itself for about two minutes: a walk, a fight and a crowded night. Then you see how fast this device ran it. Your worlds are left alone.',
+    'speed.what': '{game} plays by itself for about two minutes: a walk, a fight and a crowded night. Then you see how fast this device ran it. Your worlds are left alone.',
     'speed.hold': 'Hold the device the way you play.',
     'speed.start': 'Start',
     'speed.ready': 'Getting the world ready',
@@ -35,7 +35,7 @@ export const SPEED_WORDS = {
   },
   'zh-CN': {
     'speed.title': '速度测试',
-    'speed.what': 'Crafty 会自己玩大约两分钟：走一段路，打一场仗，再过一个怪物成群的夜晚。然后告诉你这台设备跑得有多快。你的世界不会被改动。',
+    'speed.what': '{game} 会自己玩大约两分钟：走一段路，打一场仗，再过一个怪物成群的夜晚。然后告诉你这台设备跑得有多快。你的世界不会被改动。',
     'speed.hold': '平时怎么拿着玩，现在就怎么拿着。',
     'speed.start': '开始',
     'speed.ready': '正在准备世界',

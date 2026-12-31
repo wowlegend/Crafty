@@ -267,8 +267,8 @@ export function createWaterMaterial({ wakes, tier = 'high', mirror = false }: { 
     const churn = fromWind(flecks.mul(rough.mul(0.5).add(mirror ? 0.01 : 0.14)).mul(low.mul(0.5).add(1)));
     const glintN = normalize(vec3(slope.x.add(churn.x).negate(), 1, slope.y.add(churn.y).negate()));
     const H = normalize(V.add(water.keyDir));
-    const spark = smoothstep(mix(0.9965, 0.984, low), mix(0.9992, 0.994, low), dot(glintN, H)).toVar();
-    const sheen = pow(max(dot(normalize(vec3(slope.x.mul(-0.8), 1, slope.y.mul(-0.8))), H), 0), mix(220, 70, low));
+    const spark = (mirror ? smoothstep(0.9982, 0.99985, dot(glintN, H)).mul(0.5) : smoothstep(mix(0.9965, 0.984, low), mix(0.9992, 0.994, low), dot(glintN, H))).toVar(); // on a mirror a narrow way of light, and no wall of it
+    const sheen = pow(max(dot(normalize(vec3(slope.x.mul(-0.8), 1, slope.y.mul(-0.8))), H), 0), mirror ? float(420) : mix(220, 70, low));
     const sunUp = smoothstep(-0.02, 0.08, water.keyDir.y);
     lit.addAssign(water.keyColor.mul(spark.mul(low.mul(1.1).add(1.5)).add(sheen.mul(low.mul(0.25).add(0.35)))).mul(sunUp).mul(open).mul(smoothstep(0.02, 0.4, depth)));
 

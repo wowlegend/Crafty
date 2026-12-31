@@ -1,5 +1,6 @@
 import { Component, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useT } from '../i18n/i18n.ts';
+import { BRAND } from '../theme/brand.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { reloadPage } from '../game/pageReload.ts';
 import { settleBoot } from '../game/worldBoot.ts';
@@ -48,7 +49,7 @@ function Film() {
 function ToAnother({ url }: { url: string }) {
   const t = useT(), [copied, setCopied] = useState(false);
   const send = async () => {
-    try { if (isTouchDevice() && navigator.share) await navigator.share({ title: 'Crafty', url }); else { await navigator.clipboard.writeText(url); setCopied(true); } } catch { /* they closed the sheet */ }
+    try { if (isTouchDevice() && navigator.share) await navigator.share({ title: BRAND.name, url }); else { await navigator.clipboard.writeText(url); setCopied(true); } } catch { /* they closed the sheet */ }
   };
   return <Button size="lg" onClick={send} data-testid="no-card-send">{copied && <Icon name="check" size={20} />}{t(copied ? 'noCard.copied' : 'noCard.send')}</Button>;
 }

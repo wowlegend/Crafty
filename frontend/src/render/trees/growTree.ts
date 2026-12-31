@@ -333,9 +333,9 @@ export class Tree {
       for (let s = 0; s <= C; s++) {
         const q = (s / C) * 2 - 1, dome = Math.sqrt(Math.max(0, 1 - q * q)), side = q * half * (1 + 0.16 * Math.sin(lump * 2 + u * 11 + q * 5));
         const high = 0.06 + deep * round * dome * (0.8 + 0.3 * Math.sin(lump * 3 + u * 9 + q * 3)) - Math.abs(q) ** 1.6 * half * 0.42, p = add(add(c, w, side), up, high);
-        // (Its picture is read so small that it is one grey: snow has no bark.)
+        // (Of its picture it sees a finger's breadth, which is one grey: snow has no bark. Drawn very small instead, it was a weave to whoever stood close.)
         const n = norm(add(add([0, 0.25 + dome * 0.6, 0], up, 0.35 + dome), add([0, 0, 0], w, q * 1.1).map((v, k) => v + d[k] * (u - 0.5) * 1.5 * (1 - round * 0.5)) as V3, 1));
-        m.vert(p, n, p[0] * 400, p[2] * 400, SNOW_ON, lerp(0.62, 1, dome) * lerp(0.8, 1, u), [this.bend(p[1]), swing * (0.3 + 0.7 * t), 0, phase], LAYER.barkSmooth, 0, 0);
+        m.vert(p, n, p[0] * 0.05, p[2] * 0.05, SNOW_ON, lerp(0.62, 1, dome) * lerp(0.8, 1, u), [this.bend(p[1]), swing * (0.3 + 0.7 * t), 0, phase], LAYER.barkSmooth, 0, 0);
       }
     }
     for (let i = 0; i < R; i++) for (let s = 0; s < C; s++) { const a = first + i * (C + 1) + s, b = a + C + 1; m.i.push(a, a + 1, b, a + 1, b + 1, b); }
@@ -690,9 +690,9 @@ function conifer(level: number, v: number, snow: boolean) {
   const sag = [0.34, 0.65, 0.34][level], leans = level === 2 ? 0.8 : 0;
   const lean = [(r() - 0.5) * 0.5, (r() - 0.5) * 0.5];
   const line = t.trunk({ height: H * 0.97, r0: 0.3, r1: 0.03, lean, wander: 0.12, roots: 5, flare: 1.0, flareH: 0.045, sides: 9, rings: 9, colour: (p) => mix3(BARK.pine.colour, hex('#3B4438'), smooth(skirt, skirt + 2.5, p[1])) });
-  // The dark heart of the boughs: far off, where needles are finer than a pixel, it is what keeps the tree whole.
-  const heart = wantsTwigs ? 0.09 : [0.1, 0.27, 0.44][level];
-  t.tube([[lean[0] * 0.2, skirt + 0.5, lean[1] * 0.2], [lean[0] * 0.5, H * 0.55, lean[1] * 0.5], [lean[0] * 0.95, H * 0.97, lean[1] * 0.95]],
+  // The dark heart of the boughs: far off, where needles are finer than a pixel, it is what keeps the tree whole. Close by it was a mast painted green from a man's height up.
+  const heart = [0.1, 0.27, 0.44][level];
+  if (!wantsTwigs) t.tube([[lean[0] * 0.2, skirt + 0.5, lean[1] * 0.2], [lean[0] * 0.5, H * 0.55, lean[1] * 0.5], [lean[0] * 0.95, H * 0.97, lean[1] * 0.95]],
     (u: number) => W * heart * Math.pow(1 - u, 0.9) * smooth(-0.04, 0.16, u) + 0.02, { sides: 9, rings: 6, colour: (_p, u) => mix3(leaf.deep, leaf.body, 0.2 + 0.4 * u) });
   const whorls = Math.round((H - skirt) / [0.44, 0.66, 0.92][level]);
   for (let i = 0; i < whorls; i++) {
