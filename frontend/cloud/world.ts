@@ -369,7 +369,7 @@ export class World extends DurableObject<Env> {
     }
     if (!key || !this.#agents.has(key)) {
       // It comes in: is there room in the day for it, and does its key still stand?
-      this.#use.asks += 2;
+      this.#by(payer, () => { this.#use.asks += 3; this.#use.rows += 3; }); // with what the hall writes of it
       const [may, stands] = await Promise.all([this.env.HALLS.get(this.env.HALLS.idFromName('open')).agentMay(name, payer, home), this.env.SLIPS.get(this.env.SLIPS.idFromName(slip)).read()]);
       if (!stands) return { error: 'this key is no longer good' };
       if (!may || this.#ending) return { full: true };
@@ -383,7 +383,7 @@ export class World extends DurableObject<Env> {
     const came = !this.#agents.has(mine);
     this.#agents.set(mine, { at: Date.now(), slip, payer, home, body });
     if (came || Date.now() - this.#toldAt > UNTOLD_MS) this.#tell();
-    if (came) await this.#alarmAt(Date.now() + UP_MS);
+    if (came) await this.#by(payer, () => this.#alarmAt(Date.now() + UP_MS));
     const result = order ? body.take(order) : null, until = Date.now() + ms;
     const here = () => this.#agents.has(mine) && this.#world === world;
     while (result && 'started' in result && !body.idle() && Date.now() < until && here()) await new Promise((done) => { setTimeout(done, 100); });
