@@ -1,0 +1,11 @@
+ok   title (8 s played in 18 s) {} {"steps":253,"films":1}
+ok   first fight (34 s played in 28 s) {"weapon":"Bramble Blade","dug":0} {"steps":1020,"swings":29,"casts":9,"dodges":5,"roars":1,"metres":139}
+  ... anything goes, 45 s: 3599 steps, {"at":[80.1,52.6,-6.1],"health":"220/220","alive":true,"level":3,"coins":65,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[-63.1,21.7,58.9],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 5362 steps, {"at":[166.8,57.4,26.1],"health":"220/220","alive":true,"level":3,"coins":65,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[-30.9,26.5,-27.8],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+  ... anything goes, 135 s: 8505 steps, {"at":[217.5,52.7,-80.3],"health":"102/220","alive":true,"level":3,"coins":65,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["zombie 2.5 m","zombie 3.6 m","zombie 5 m"],"panel":[]}
+ok   anything goes (252 s played in 143 s) {"where":"home","acts":394,"buttons":80,"panels":"Settings Inventory Powers Credits LandMap Achievements BuildingTools FieldGuide Controls QuestLog WorldManager Picture","falls":1} {"steps":7623,"falls":1,"metres":1551}
+       64s presses anything at home
+       310s fell: {"at":[220.5,53.2,-80.7],"health":"0/220","alive":false,"level":3,"coins":65,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["zombie 0.6 m","zombie 3.5 m","zombie 5.1 m"],"panel":[]}
+ok   save and reload (20 s played in 12 s) {"moved":3.3} {}
+
+robot (touch, dice 1956, land 14775836298): 4 of 4 legs, 5 min of play in 3.4 min

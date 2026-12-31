@@ -1,0 +1,78 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1956,
+ "land": 14775836298,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 8.349,
+   "real": 18.49330000000002,
+   "did": {
+    "steps": 253,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Bramble Blade",
+    "dug": 0
+   },
+   "game": 33.66,
+   "real": 27.849100000000007,
+   "did": {
+    "steps": 1020,
+    "swings": 29,
+    "casts": 9,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 139
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 394,
+    "buttons": 80,
+    "panels": "Settings Inventory Powers Credits LandMap Achievements BuildingTools FieldGuide Controls QuestLog WorldManager Picture",
+    "falls": 1
+   },
+   "game": 251.55899999999997,
+   "real": 143.00599999999997,
+   "did": {
+    "steps": 7623,
+    "falls": 1,
+    "metres": 1551
+   },
+   "said": [
+    "64s presses anything at home",
+    "310s fell: {\"at\":[220.5,53.2,-80.7],\"health\":\"0/220\",\"alive\":false,\"level\":3,\"coins\":65,\"day\":false,\"night\":1,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[\"zombie 0.6 m\",\"zombie 3.5 m\",\"zombie 5.1 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 3.3
+   },
+   "game": 20.495,
+   "real": 12.116,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
