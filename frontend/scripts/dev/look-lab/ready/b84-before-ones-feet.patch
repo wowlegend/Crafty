@@ -1,9 +1,9 @@
 diff --git a/docs/superpowers/decisions.d/2026-12-31-what-stands-before-ones-feet.md b/docs/superpowers/decisions.d/2026-12-31-what-stands-before-ones-feet.md
 new file mode 100644
-index 000000000..5d5cc5168
+index 000000000..46ec38fbe
 --- /dev/null
 +++ b/docs/superpowers/decisions.d/2026-12-31-what-stands-before-ones-feet.md
-@@ -0,0 +1,11 @@
+@@ -0,0 +1,14 @@
 +# What stands right before one's feet (2026-12-31)
 +
 +A walk through the hero's own eyes, at places drawn by lot: the land is fine, the small things a step away were not. Fallen leaves were shards of paper, brown mushrooms were balls, a fern in the
@@ -15,8 +15,58 @@ index 000000000..5d5cc5168
 +- A banana has a trunk of leaf stalks wrapped round each other, stalks, torn leaves with brown rims, two dead ones hanging, and green hands of fruit over a red heart. Below nought, the third number
 +  a cut leaf tells says how dry it is.
 +- All stay under what a cover model may have. A few sums more for a leaf that is cut in the picture.
++- A cushion of rock cress is a bank of small round flowers with dark between them (`cress`), where it was a smooth lump with stars of paper on it; three hundred flowers for the triangles of a hundred and seventy.
++- A stump and the end of a log show their years and the cracks they dried in (`rings`).
++- A tree fern has a shaggy trunk with the stubs of old fronds on it, and three young ones still rolled up; it was a smooth pole.
+diff --git a/frontend/src/render/cliffModels.ts b/frontend/src/render/cliffModels.ts
+index 87b2b3d19..c8f87e886 100644
+--- a/frontend/src/render/cliffModels.ts
++++ b/frontend/src/render/cliffModels.ts
+@@ -2,6 +2,7 @@
+ // On all of them +z is the way down. A pine stands upright, whatever the slope; what hangs lies on the rock, so there y is the way out of it.
+ import { TAU, add, both, cross, dice, dot, lin, mix3, mul, tube, unit, UP, PETAL_WHITE, type Mesh, type V3 } from './coverShapes.ts';
+ import { LAYER } from './trees/leafLayers.ts';
++import { CUTS } from './cutLeaf.ts';
+ import { mix, smoothstep } from '../utils/maths.ts';
+ 
+ /** A leafy twig's picture as a card of two or four triangles, its foot at `at`. */
+@@ -35,7 +36,7 @@ export const ivy = () => both((m, near) => {
+ 
+ /** A cushion of small flowers (rock cress): so many that hardly a leaf shows, thick where it is rooted and spilling down the rock below in tongues. */
+ export const cushion = () => both((m, near) => {
+-  const r = dice(317), leaves = lin('#6E9A4E'), n = near ? 170 : 70, LONG = 1.35;
++  const r = dice(317), leaves = lin('#6E9A4E'), n = near ? 320 : 80, LONG = 1.35, ONE = -CUTS.cress - 0.2, BANK = -CUTS.cress - 0.7;
+   // Across from -1 to 1 and down from 0 to 1. Its lower edge is in three tongues, no two as long.
+   const lie = (u: number, t: number): { p: V3; up: V3 } => {
+     const tongue = 0.72 + 0.28 * Math.cos(u * 6.4 + 0.7) - 0.18 * u, wide = 0.5 * Math.sqrt(Math.max(0, 1 - (1 - Math.min(1, t * 3.4 + 0.06)) ** 2)) * (1 - 0.35 * t);
+@@ -45,19 +46,16 @@ export const cushion = () => both((m, near) => {
+   // Under the flowers that stand out of it lie more of them, with some green between.
+   const rows = near ? 12 : 7, cols = near ? 12 : 8, first = m.count;
+   for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) {
+-    const { p, up } = lie((i / cols) * 2 - 1, j / rows), edge = i === 0 || i === cols || j === 0 || j === rows, green = edge ? 0.9 : r() ** 1.6 * (near ? 0.8 : 0.65);
+-    m.v([p[0]!, p[1]! - 0.012, p[2]!], unit(add(up, r.way(), near ? 0.25 : 0.1)), mix3(mul(PETAL_WHITE, r.in(0.34, 0.6)), mul(leaves, 0.7), green), 1 - green, [0.02, 0.35, 0, 0]);
++    const { p, up } = lie((i / cols) * 2 - 1, j / rows), edge = i === 0 || i === cols || j === 0 || j === rows, green = edge ? 0.9 : r() ** 2.4 * (near ? 0.75 : 0.65);
++    m.v([p[0]!, p[1]! - 0.012, p[2]!], unit(add(up, r.way(), near ? 0.25 : 0.1)), mix3(mul(PETAL_WHITE, near ? r.in(0.6, 0.85) : r.in(0.34, 0.6)), mul(leaves, 0.7), green), 1 - green, [0.02, 0.35, 0, 0], [(i / cols) * 17, (j / rows) * 27, BANK]);
+   }
+   for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const o = first + j * (cols + 1) + i, q = o + cols + 1; m.t(o, q, o + 1); m.t(o + 1, q, q + 1); }
+   for (let k = 0; k < n; k++) {
+-    const t = mix(0.04, 0.99, ((k + 0.5) / n) ** 0.9), u = (((k * 0.618034) % 1) * 2 - 1) * 0.98, { p, up } = lie(u, t), size = (near ? 0.036 : 0.047) * r.in(0.75, 1.25), tone = r.in(0.72, 1.12), dyed = r.in(0.55, 1); // some have paled
++    const t = mix(0.04, 0.99, ((k + 0.5) / n) ** 0.9), u = (((k * 0.618034) % 1) * 2 - 1) * 0.98, { p, up } = lie(u, t), size = (near ? 0.031 : 0.047) * r.in(0.75, 1.25), tone = r.in(0.72, 1.12), dyed = r.in(0.55, 1); // some have paled
+     const way = unit(add(up, r.way(), 0.4)), s = unit(cross(way, Math.abs(way[1]!) > 0.95 ? [1, 0, 0] : UP)), q = cross(way, s), spin = r() * TAU, at = add(p, up, r.in(0.002, 0.02));
+-    // Four round petals, as one cross of two lozenges.
+-    for (let j = 0; j < (near ? 2 : 1); j++) {
+-      const a = spin + (j * TAU) / 4, d = add(mul(s, Math.cos(a)), q, Math.sin(a)), e = cross(way, d), fx = [0.03, 0.55, 0, 0], broad = near ? 0.55 : 0.85;
+-      const [c0, c1, c2, c3] = [m.v(add(at, d, -size), way, mul(PETAL_WHITE, tone), dyed, fx), m.v(add(at, e, size * broad), way, mul(PETAL_WHITE, tone * 0.74), dyed, fx), m.v(add(at, e, -size * broad), way, mul(PETAL_WHITE, tone * 0.74), dyed, fx), m.v(add(at, d, size), way, mul(PETAL_WHITE, tone), dyed, fx)];
+-      m.t(c0, c1, c2); m.t(c1, c3, c2);
+-    }
++    const d = add(mul(s, Math.cos(spin)), q, Math.sin(spin)), e = cross(way, d), first = m.count;
++    for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) m.v(add(add(at, d, u * size), e, v * size), way, mul(PETAL_WHITE, tone), dyed, [0.03, 0.55, 0, 0], [u * 0.5 + 0.5, v * 0.5 + 0.5, ONE]);
++    m.t(first, first + 1, first + 2); m.t(first, first + 2, first + 3);
+   }
+ });
+ 
 diff --git a/frontend/src/render/coverModels.ts b/frontend/src/render/coverModels.ts
-index 4427b1b07..ae49ec189 100644
+index 4427b1b07..70664a3b3 100644
 --- a/frontend/src/render/coverModels.ts
 +++ b/frontend/src/render/coverModels.ts
 @@ -182,7 +182,7 @@ const fern = () => both((m, near) => {
@@ -28,7 +78,7 @@ index 4427b1b07..ae49ec189 100644
    }
  });
  
-@@ -202,13 +202,29 @@ const broadleaf = () => both((m, near) => {
+@@ -202,25 +202,52 @@ const broadleaf = () => both((m, near) => {
  /** A banana: a green stem taller than a man, and leaves as long as one, torn by the wind. */
  const bananaWide = (t: number) => (t < 0.1 ? 0.25 + 7 * t : t > 0.82 ? Math.max(0.12, Math.sqrt(Math.max(0, 1 - ((t - 0.82) / 0.18) ** 2))) : 1);
  const banana = () => both((m, near) => {
@@ -64,7 +114,36 @@ index 4427b1b07..ae49ec189 100644
      }
    }
  });
-@@ -327,9 +343,9 @@ const litter = () => both((m, near) => {
+ 
+-/** A tree fern: a shaggy trunk and a crown of arching fronds, with the dead ones hanging under it. */
++/** A tree fern: a trunk shaggy with the stalks of fronds long gone, a crown of arching fronds with the dead ones hanging under it, and new ones still rolled up in its heart. */
+ const treefern = () => both((m, near) => {
+-  const r = dice(41), tall = 2.3, n = near ? 20 : 11;
+-  const sides = near ? 9 : 5, shag = Array.from({ length: sides }, () => r.in(0.86, 1.14));
+-  tube(m, [[0, -0.15, 0], [0.04, 0.5, 0.02], [0.1, 1.3, 0.05], [0.12, tall, 0.06]], (t: number) => 0.15 - 0.05 * smoothstep(0, 0.6, t), (t: number, j: number) => mul(mix3(lin('#4A3524'), lin('#7A5C3E'), (shag[j] - 0.86) / 0.28), 0.75 + 0.35 * t), { sides, bark: { layer: LAYER.barkPalm, round: 1, tile: 0.8 }, bumps: (j: number, t: number) => shag[j] * (1 + 0.12 * Math.sin(t * 31 + j * 2.1)), fx: (t: number) => [0, 0, 0, 0.5 * (1 - t)] });
++  const r = dice(41), tall = 2.3, n = near ? 20 : 11, bark = lin('#4A3524'), husk = lin('#8A6A46'), line: V3[] = [[0, -0.15, 0], [0.04, 0.5, 0.02], [0.1, 1.3, 0.05], [0.12, tall, 0.06]];
++  const sides = near ? 9 : 5, shag = Array.from({ length: sides }, () => r.in(0.86, 1.14)), thick = (t: number) => (near ? 0.13 : 0.17) - 0.045 * smoothstep(0, 0.6, t) + 0.03 * smoothstep(0.8, 1, t);
++  tube(m, line, thick, (t: number, j: number) => mul(mix3(bark, husk, (shag[j]! - 0.86) / 0.4), 0.75 + 0.35 * t), { sides, bark: { layer: LAYER.barkOak, round: 1, tile: 0.55 }, bumps: (j: number) => shag[j]!, fx: (t: number) => [0, 0, 0, 0.5 * (1 - t)] });
++  const up = (h: number): V3 => { const k = h < 0.5 ? 0 : h < 1.3 ? 1 : 2, a = line[k]!, b = line[k + 1]!; return mix3(a, b, (h - a[1]!) / (b[1]! - a[1]!)); };
++  if (near) for (let k = 0; k < 46; k++) {
++    const t = (k + 0.5) / 46, h = 0.12 + t * (tall - 0.2), a = k * 2.39996, out = [Math.cos(a), 0, Math.sin(a)], c = add(up(h), out, thick(t) * 0.8), long = r.in(0.07, 0.13) + 0.12 * smoothstep(0.75, 1, t), tone = mul(mix3(bark, husk, r.in(0.3, 1)), r.in(0.8, 1.25));
++    tube(m, [c, add(add(c, out, long * 0.5), UP, long)], (u: number) => 0.024 * (1 - 0.7 * u), (u: number) => mul(tone, 0.7 + 0.5 * u), { sides: 3, fx: () => [0, 0, 0, 0] });
++  }
++  if (near) for (let k = 0; k < 3; k++) {
++    // A frond not yet unrolled: up, and in on itself like a bishop's staff.
++    const a = k * 2.2 + 0.5, out = [Math.cos(a), 0, Math.sin(a)], high = 0.34 + 0.12 * k, at = (o: number, y: number): V3 => [0.12 + out[0]! * o, tall + y, 0.06 + out[2]! * o], path: V3[] = [at(0.03, -0.05), at(0.05, high * 0.55), at(0.07, high)];
++    for (let j = 1; j <= 9; j++) { const w = Math.PI - j * 0.86, q = 0.085 * (1 - j / 12); path.push(at(0.155 + Math.cos(w) * q, high + Math.sin(w) * q)); }
++    tube(m, path, (t: number) => 0.021 * (1 - 0.45 * t), (t: number) => mix3(husk, lin('#A9BE5A'), smoothstep(0.1, 0.5, t)), { sides: 4, fx: (t: number) => [0.04 + 0.04 * t, 0.4, 0, 0] });
++  }
+   for (let k = 0; k < n; k++) {
+-    const old = k >= n - (near ? 3 : 1), a = k * 2.4 + r.in(-0.2, 0.2), out = [Math.cos(a), 0, Math.sin(a)], rise = old ? -0.6 : mix(0.6, 3, k / n), long = old ? 0.95 : r.in(1.5, 1.95);
+-    leaf(m, { at: [0.12 + out[0] * 0.05, tall - 0.04, 0.06 + out[2] * 0.05], way: [out[0], rise, out[2]], side: [-out[2], 0, out[0]], long, wide: long * 0.42, segs: near ? 7 : 3, droop: old ? 0.3 : 0.6 + 0.12 * rise, fold: near ? 0.26 : 0, shape: frondWide,
++    const old = k >= n - (near ? 3 : 1), a = k * 2.4 + r.in(-0.2, 0.2), out = [Math.cos(a), 0, Math.sin(a)], rise = old ? -0.6 : mix(1, 4, k / n), long = old ? 0.95 : r.in(1.5, 1.95);
++    leaf(m, { at: [0.12 + out[0] * 0.05, tall - 0.04, 0.06 + out[2] * 0.05], way: [out[0], rise, out[2]], side: [-out[2], 0, out[0]], long, wide: long * 0.42, segs: near ? 7 : 3, droop: old ? 0.3 : 0.74 + 0.13 * rise, fold: near ? 0.26 : 0, shape: frondWide,
+       from: old ? lin('#6B4A2A') : mul(DEEP, 0.95), to: old ? lin('#9A7142') : PALE, tint: old ? 0 : 1, sap: old ? 0.4 : 1, bend: 0.03, bendTo: 0.5, cut: 'frond', own: r() });
+   }
+ });
+@@ -327,9 +354,9 @@ const litter = () => both((m, near) => {
    for (let z = 0; z < cuts; z++) for (let x = 0; x < cuts; x++) { const a = z * (cuts + 1) + x, b = a + cuts + 1; m.t(a, b, a + 1); m.t(a + 1, b, b + 1); }
    if (!near) return;
    const r = dice(59);
@@ -77,7 +156,7 @@ index 4427b1b07..ae49ec189 100644
    }
  });
  
-@@ -337,16 +353,18 @@ const litter = () => both((m, near) => {
+@@ -337,16 +364,18 @@ const litter = () => both((m, near) => {
  function mushroom(m: Mesh, near: boolean, r: Dice, x: number, z: number, high: number, cap: number, { colour, gill, stalk, spots = 0, tint = 1, dome = 0.7 }: {
    colour: V3; gill: V3; stalk: V3; spots?: number; tint?: number; dome?: number;
  }) {
@@ -99,7 +178,7 @@ index 4427b1b07..ae49ec189 100644
      }
      if (last) for (let j = 0; j < sides; j++) { const q = (j + 1) % sides; m.t(last[j], ring[j], last[q]); m.t(last[q], ring[j], ring[q]); }
      last = ring;
-@@ -368,7 +386,7 @@ const toadstool = () => both((m, near) => {
+@@ -368,7 +397,7 @@ const toadstool = () => both((m, near) => {
  });
  const browncap = () => both((m, near) => {
    const r = dice(67);
@@ -142,10 +221,10 @@ index 1ab74fd73..32bccc9af 100644
          const q = (j + 1) % sides;
          const tri = (a: number, b: number, d: number) => (sign > 0 ? m.t(a, b, d) : m.t(a, d, b));
 diff --git a/frontend/src/render/cutLeaf.ts b/frontend/src/render/cutLeaf.ts
-index 70f1904e1..e5f482d38 100644
+index 70f1904e1..1566aff5c 100644
 --- a/frontend/src/render/cutLeaf.ts
 +++ b/frontend/src/render/cutLeaf.ts
-@@ -11,7 +11,11 @@ export const CUTS = Object.freeze({ frond: 2, banana: 3, monstera: 4,
+@@ -11,7 +11,13 @@ export const CUTS = Object.freeze({ frond: 2, banana: 3, monstera: 4,
    /** The spines that stand off a crest: a ribbon along it, across from the skin outward, along in metres. */
    spines: 6,
    /** A blade of kelp, its float at its foot, crinkled, with an edge in ruffles. */
@@ -154,11 +233,13 @@ index 70f1904e1..e5f482d38 100644
 +  /** A fallen leaf: its stalk at its foot, toothed or in lobes, with a rib and veins, spotted and browned at its rim. */
 +  fallen: 8,
 +  /** The sawn end of a log, -1 to 1 each way about its heart: its years, and the cracks it dried in. */
-+  rings: 9 });
++  rings: 9,
++  /** A cress: with dice under a half one flower of four round petals, over it a bank of them, a whole number to a flower either way, with dark between. */
++  cress: 10 });
  export type Cut = keyof typeof CUTS;
  
  /** A surface that winds through space with a channel on either side of it, -1.5 to 1.5: where a skin cuts it, the folds of a coral or of a weed. */
-@@ -19,7 +23,7 @@ export const weave = (at: Vec3) => { const p = at.add(sin(at.yzx.mul(0.53).add(1
+@@ -19,7 +25,7 @@ export const weave = (at: Vec3) => { const p = at.add(sin(at.yzx.mul(0.53).add(1
  
  const chance = (n: Float) => fract(sin(n.mul(12.9898)).mul(43758.547));
  
@@ -167,7 +248,7 @@ index 70f1904e1..e5f482d38 100644
  export const cutLeaf = (at: Vec3) => Fn(() => {
    const step = max(max(fwidth(at.x), fwidth(at.y)), 1e-4).toVar();
    // A frond's leaflets lie side by side along it alone: one seen from its side is a few points across, and they are still far apart.
-@@ -40,11 +44,27 @@ export const cutLeaf = (at: Vec3) => Fn(() => {
+@@ -40,11 +46,35 @@ export const cutLeaf = (at: Vec3) => Fn(() => {
      }).ElseIf(which.lessThan(3.5), () => {
        // A banana's: ribs side by side from its spine to its edge, and the wind has torn it along some of them.
        const s = t.sub(x.mul(0.1)).mul(13).add(side.mul(0.37)).toVar(), seam = floor(s.add(0.5)).toVar(), h = chance(seam.add(side.mul(31)).add(own.mul(97))).toVar();
@@ -180,6 +261,14 @@ index 70f1904e1..e5f482d38 100644
 +      const rim = smoothstep(0.05, 0.13, x.sub(0.94).add(sin(s.mul(2.1).add(own.mul(40))).mul(0.055)).add(sin(s.mul(5.3).add(side)).mul(0.035)).add(smoothstep(0.86, 1, t).mul(0.16)));
 +      told.z.assign(select(spine.greaterThan(rim), spine, rim.negate()));
        told.y.assign(float(1).add(sin(s.mul(37.7)).mul(0.13).mul(near)).mul(mix(0.88, 1.1, smoothstep(0, 0.8, x))).mul(mix(1, 0.8, float(1).sub(smoothstep(0.085, 0.2, x)))));
++    }).ElseIf(which.greaterThan(9.5), () => {
++      const bank = own.greaterThan(0.5).toVar(), cell = floor(at.xy).toVar(), lot = chance(cell.x.add(cell.y.mul(57))).toVar(), seen = float(1).sub(smoothstep(0.16, 0.5, step)).toVar();
++      const by = vec2(lot, chance(lot.mul(91))).sub(0.5).mul(0.7), turn = lot.mul(6.2832), q = select(bank, fract(at.xy).sub(0.5).add(by.mul(0.6)).mul(2.1), at.xy.mul(2).sub(1)).toVar();
++      const p = select(bank, vec2(q.x.mul(cos(turn)).sub(q.y.mul(sin(turn))), q.x.mul(sin(turn)).add(q.y.mul(cos(turn)))), q).abs().toVar(), r = length(q), inside = float(0.46).sub(length(vec2(max(p.x, p.y).sub(0.5), min(p.x, p.y)))).toVar();
++      const petal = mix(float(0.6), float(1.12), smoothstep(0.05, 0.75, r)).mul(smoothstep(0, 0.1, inside).mul(0.22).add(0.78));
++      told.x.assign(select(bank, float(1), inside));
++      told.y.assign(select(bank, mix(float(0.7), select(inside.greaterThan(0).and(lot.lessThan(0.86)), petal.mul(lot.mul(0.5).add(0.6)), float(0.3)), seen), petal));
++      told.z.assign(smoothstep(0.17, 0.11, r).mul(select(bank, seen.mul(0.6), float(0.9))));
 +    }).ElseIf(which.greaterThan(8.5), () => {
 +      const p = at.xy.mul(2).sub(1).toVar(), turn = atan(p.y, p.x).toVar(), r = length(p).mul(sin(turn.mul(3).add(own.mul(20))).mul(0.035).add(sin(turn.mul(7).add(own.mul(50))).mul(0.014)).add(1)).toVar(), seen = float(1).sub(smoothstep(0.25, 0.7, fwidth(r).mul(15)));
 +      const years = sin(r.mul(94).add(sin(r.mul(11).add(own.mul(30))).mul(2.2))).mul(0.5).add(0.5), arms = turn.mul(5 / 6.2832).add(own.mul(3)).toVar(), crack = abs(fract(arms).sub(0.5)).mul(r).mul(1.25), long = mix(0.35, 0.95, chance(floor(arms).add(own.mul(17))));

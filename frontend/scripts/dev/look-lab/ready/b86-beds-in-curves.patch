@@ -1,0 +1,39 @@
+diff --git a/docs/superpowers/decisions.d/2026-12-31-painted-hills-close-by.md b/docs/superpowers/decisions.d/2026-12-31-painted-hills-close-by.md
+index 47ca4ed2f..464f10f7d 100644
+--- a/docs/superpowers/decisions.d/2026-12-31-painted-hills-close-by.md
++++ b/docs/superpowers/decisions.d/2026-12-31-painted-hills-close-by.md
+@@ -3,3 +3,6 @@
+ From afar a mesa was striped; from its foot it was blots of brown and grey, as wide as a house, because a bed three metres thick lies ten metres wide on a gentle slope.
+ Between the great beds there are thin ones now, ash and buried wood, that fade out where the ground is level, and every border is torn by a step or so at any slope.
+ It is two more reads of the painter's cloth, in mesa country alone. A trail through grass is a paler, drier earth.
++
++Later the same day: how the beds are folded is a few sums now (`folds`) and no longer the painter's cloth. The cloth's steps are thirteen centimetres high at that scale, which is strides wide where a
++bed runs out over a gentle slope, and there the beds lay in squares like a quilt. One read of a picture fewer.
+diff --git a/frontend/src/world/paintedHills.ts b/frontend/src/world/paintedHills.ts
+index 5a90e7f8e..b49b3b17f 100644
+--- a/frontend/src/world/paintedHills.ts
++++ b/frontend/src/world/paintedHills.ts
+@@ -1,4 +1,4 @@
+-import { clamp, dot, float, length, mix, smoothstep, texture, vec2, vec3 } from 'three/tsl';
++import { clamp, dot, float, length, mix, sin, smoothstep, texture, vec2, vec3 } from 'three/tsl';
+ import { cloths } from './farLandMaps.js';
+ import { hexLinear } from './farPalette.js';
+ 
+@@ -15,13 +15,15 @@ const DEEP = 34, THIN = 7.3, TORN = 11, TIP = [0.17, -0.11] as const;
+ const c3 = (hex: string): N => vec3(...hexLinear(hex));
+ 
+ const across = (v: N): N => v.y.add(dot(v.xz, vec2(...TIP)));
++/** How the beds are folded, in metres. Sums and not a picture: a picture's steps, a hand high here, are strides wide where a bed runs out over a gentle slope, and it lay there in squares like a quilt. */
++const folds = (x: N, z: N): N => sin(x.mul(0.017).add(sin(z.mul(0.011).add(1)).mul(1.6))).mul(6).add(sin(z.mul(0.023).add(sin(x.mul(0.019)).mul(1.4))).mul(4.5)).add(sin(x.add(z).mul(0.043).add(sin(x.sub(z).mul(0.031)).mul(1.2))).mul(1.5));
+ /** The bed at world `p`, linear; `dx` and `dy` are p's change to the next points of the picture, so it may be asked inside an If; `n` the way the ground faces. The beds are a line
+  *  through the painter's cloth, which every ground already holds: a picture of their own is one more than a card must take. */
+ export function bedAt(p: N, n: N, dx: N, dy: N): N {
+-  const fold: N = texture(cloths.cloth, p.xz.div(330)).level(0), torn: N = (texture(cloths.cloth, p.xz.div(TORN)) as N).grad(dx.xz.div(TORN), dy.xz.div(TORN));
++  const torn: N = (texture(cloths.cloth, p.xz.div(TORN)) as N).grad(dx.xz.div(TORN), dy.xz.div(TORN));
+   // Rain runs down them, so no border is a clean line: it is torn by a step or so, on a gentle slope as on a steep one. How fast one goes through the beds there:
+   const steep = length(n.xz.div(n.y.max(0.2)).sub(vec2(...TIP))).min(1.2).toVar();
+-  const t = across(p).add(fold.r.sub(0.5).mul(34)).add(fold.a.sub(0.5).mul(9)).add(torn.r.sub(0.5).mul(1.7).add(torn.a.sub(0.5).mul(0.7)).mul(steep)).toVar();
++  const t = across(p).add(folds(p.x, p.z)).add(torn.r.sub(0.5).mul(1.7).add(torn.a.sub(0.5).mul(0.7)).mul(steep)).toVar();
+   const line = (deep: number, row: number): N => (texture(cloths.cloth, vec2(t.div(deep), row)) as N).grad(vec2(across(dx).div(deep), 0), vec2(across(dy).div(deep), 0));
+   const s: N = line(DEEP, 0.37).toVar(), thin: N = line(THIN, 0.71).toVar();
+   const bed = mix(c3('#C04A2A'), c3('#EBA24E'), smoothstep(0.45, 0.53, s.r)).toVar();
