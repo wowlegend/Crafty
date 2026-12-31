@@ -1,0 +1,71 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 2375,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 7.128,
+   "real": 14.85809999999986,
+   "did": {
+    "steps": 216,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Tidepiercer",
+    "dug": 0
+   },
+   "game": 29.997,
+   "real": 33.847,
+   "did": {
+    "steps": 909,
+    "swings": 25,
+    "casts": 11,
+    "dodges": 5,
+    "roars": 2,
+    "jumps": 1,
+    "metres": 200
+   },
+   "said": []
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     -1,
+     -13
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": 0,
+    "mobs": 16
+   },
+   "game": 3.201,
+   "real": 2.0828999999999067,
+   "did": {
+    "steps": 97,
+    "falls": 1,
+    "metres": 3
+   },
+   "said": [
+    "55s fell: {\"at\":[-0.7,53.5,-12.6],\"health\":\"0/240\",\"alive\":false,\"level\":3,\"coins\":52,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
