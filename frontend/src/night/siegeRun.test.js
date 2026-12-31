@@ -719,10 +719,11 @@ describe('a night with a lord', () => {
     const lord = lordOf(2), w = world({ lord });
     lord.late = true;
     w.run(FIRST_WAVE_S + 20);
-    const half = { ...up(w), id: 5000, position: { x: 3, y: 50, z: 3 } };
+    const half = { ...up(w), id: 5000, position: { x: 3, y: 50, z: 3 } }, captain = w.director.plan.waves.flatMap((v) => v.members).length - 1;
     w.mobs.push(half); lord.door.adopt(half);
     w.kill(up(w));
     expect(w.state.siege.broken).toBeFalsy();
+    expect(w.state.siege.felled, 'and after a reload it is there to be fought').not.toContain(captain);
     w.kill(half);
     expect(w.state.siege.broken).toBe(true);
     expect(w.state.rushes).toBe(1);

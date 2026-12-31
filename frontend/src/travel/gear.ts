@@ -47,15 +47,20 @@ export function withPrizes(gear: Gear, missions: Missions, id: string | null = n
   return more.length ? { ...gear, won: [...won, ...more] } : gear;
 }
 
-const PAID_MOST = 24;
+/** The falls of a world stand where they are for good, and are remembered long; a rainbow or a storm is soon another. */
+const LASTS = / carp /, FALLS_MOST = 60, PASSING_MOST = 12;
+function kept(paid: readonly string[]) {
+  const falls = paid.filter((k) => LASTS.test(k)).slice(-FALLS_MOST), rest = paid.filter((k) => !LASTS.test(k)).slice(-PASSING_MOST);
+  return [...falls, ...rest];
+}
 /** Whether `what` of the world `seed` has paid already; and the list with it in. */
 export const wasPaid = ({ paid }: Gear, seed: number, what: string) => !!paid?.includes(`${seed} ${what}`);
-export const withPaid = ({ paid = [] }: Gear, seed: number, what: string) => [...paid, `${seed} ${what}`].slice(-PAID_MOST);
+export const withPaid = ({ paid = [] }: Gear, seed: number, what: string) => kept([...paid, `${seed} ${what}`]);
 
 /** A saved record made safe. */
 export function liveGear(raw: unknown): Gear {
   const saved = (raw ?? {}) as { readonly [K in keyof Gear]?: unknown }, had = saved.won, count = (k: 'stars' | 'bows' | 'gyres' | 'leaps' | 'isle') => { const n = Number(saved[k]); return Number.isInteger(n) && n > 0 && { [k]: n }; };
-  const paid = Array.isArray(saved.paid) ? saved.paid.filter((k): k is string => typeof k === 'string' && k.length < 60).slice(-PAID_MOST) : [];
+  const paid = Array.isArray(saved.paid) ? kept(saved.paid.filter((k): k is string => typeof k === 'string' && k.length < 60)) : [];
   const won = Array.isArray(had) ? POWERS.filter((name) => had.includes(name)) : [];
   return { ...Object.fromEntries(GEAR.filter((k) => saved[k] === true).map((k) => [k, true])), ...(won.length && { won }), ...(paid.length && { paid }), ...count('stars'), ...count('bows'), ...count('gyres'), ...count('leaps'), ...count('isle') };
 }

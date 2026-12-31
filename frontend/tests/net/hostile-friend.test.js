@@ -129,3 +129,25 @@ it('breaks no chest that holds something, by its cell\'s name or by another for 
   expect(ground, 'only the block beside it').toEqual([[5, 52, 4, 0]]);
   expect([...g.host.store.getState().worldBlocks]).toEqual([['3_52_4', 7], ['5_52_4', 0]]);
 });
+
+it('takes away no lord, no guardian and no lamp of a lord\'s, by binding it or by lifting it', () => {
+  const near = [['zombie', { missionLord: 'stone', elite: 'captain' }], ['zombie', { mission: 'another', keeper: true }], ['zombie', { mission: 'lord', missionLamp: true, isStatic: true }]];
+  const all = near.map(([type, more], i) => g.host.mob(type, 20 + i, 4 + i, 0, { maxHealth: 5000, health: 5000, ...more }));
+  g.guest.stand(6, 40, 0);
+  g.run(500);
+  for (const e of all) { g.send({ t: 'bound', id: e.id }); g.send({ t: 'take', id: e.id }); g.send({ t: 'gone', id: e.id }); }
+  g.run(500);
+  for (const e of all) { expect(e.health, e.mission ?? e.missionLord).toBe(5000); expect(g.host.mobsQuery.entities).toContain(e); expect(e.remote).toBeUndefined(); }
+});
+
+it('hears that the night let a monster go, however far from the host it runs it', () => {
+  g.guest.stand(150, 31, 0);
+  const e = g.host.mob('zombie', 30, 148, 0, { siegeRole: 'wave', siegeWave: 1, hunts: true, isAggro: true });
+  g.run(1500);
+  const there = () => g.guest.mobsQuery.entities.find((m) => m.id === 30);
+  expect([e.remote, there()?.siegeRole], 'SETUP: the friend runs it').toEqual([true, 'wave']);
+  for (const k of ['siegeRole', 'siegeWave', 'hunts']) delete e[k];
+  e.letGo = true;
+  g.run(1500);
+  expect([there()?.siegeRole ?? null, there()?.letGo]).toEqual([null, true]);
+});

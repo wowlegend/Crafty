@@ -455,10 +455,10 @@ export function createSiegeDirector(deps: SiegeDeps) {
     },
   });
 
-  /** One of the plan is out of it for good: it is not called again after a reload. Whether it was still marching. */
-  const over = (id: EntityId): boolean => {
+  /** One of the plan is out of it for good: it is not called again after a reload, unless the night's lord still `stands` in another body. Whether it was still marching. */
+  const over = (id: EntityId, stands = false): boolean => {
     const { siege } = getState(), number = numbers.get(id);
-    if (siege && number !== undefined) { numbers.delete(id); writeSiege({ felled: [...siege.felled, number] }); }
+    if (siege && number !== undefined) { numbers.delete(id); if (!stands) writeSiege({ felled: [...siege.felled, number] }); }
     if (!tracks.delete(id)) return false;
     writeSiege({ alive: tracks.size });
     return true;
@@ -502,8 +502,9 @@ export function createSiegeDirector(deps: SiegeDeps) {
     kill(entity: Pick<Mob, 'id'> | null | undefined) {
       const s = getState();
       if (!plan || !s.siege || s.siege.broken || entity?.id == null) return;
-      if (!over(entity.id)) return;
-      if (lord?.who(plan.night) ? !(entity as Mob).missionLord || !lord.fell(entity) : entity.id !== s.siege.captainId) return;
+      const ends = lord?.who(plan.night) ? !!(entity as Mob).missionLord : entity.id === s.siege.captainId;
+      const stands = ends && !!lord?.who(plan.night) && tracks.has(entity.id) && !lord.fell(entity);
+      if (!over(entity.id, stands) || !ends || stands) return;
       const { night } = plan;
       release();
       writeSiege({ broken: true });
