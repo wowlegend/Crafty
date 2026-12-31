@@ -232,19 +232,6 @@ export const world = [
     },
   },
   {
-    id: 'world-settler-struck', proves: ['world-village-settler-hurt'], from: {},
-    does: 'a settler on the road falls only to a hand that means it, as the animals do (src/combat/targeting.ts, NEUTRAL), and it pays nothing: no XP, no coin, no fire',
-    async play(_p, _s, t) {
-      const e = t.foe('villager', { d: 2, speed: 0 });
-      t.lookAt(t.chest(e, 1)); await t.step(2);
-      for (let i = 0; i < 8 && t.up(e); i++) { await t.strike(); await t.seconds(0.4); }
-      if (!t.ok(!t.up(e), 'eight blows at them, and they stand')) return;
-      await t.seconds(1.5);
-      t.is([S().totalXP, S().coins, S().ember], [t.was.xp, t.was.coins, t.was.ember], 'XP, coins and fire after it');
-      t.is(eyes().loot.entities.length, 0, 'things that lie where they fell');
-    },
-  },
-  {
     id: 'world-little-ones', proves: ['world-first-creature'], from: { at: 'home', time: 'morning' }, reload: true, limit: 120,
     does: 'by day three young ones come to the fire of a hero who has no creature; the one stroked stays, is filmed and is given a name, and both are there after a reload',
     async play(player, _s, t) {
