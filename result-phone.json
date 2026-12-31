@@ -1,0 +1,118 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.897,
+   "real": 14.440799999999989,
+   "did": {
+    "steps": 209,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Gravecleaver",
+    "dug": 1
+   },
+   "game": 26.928,
+   "real": 40.1234,
+   "did": {
+    "steps": 816,
+    "swings": 22,
+    "casts": 5,
+    "dodges": 3,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 186
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 6,
+      "crowd": 7,
+      "run": {
+       "page": 337,
+       "card": 420,
+       "cardMost": 422,
+       "models": 58
+      },
+      "dawn": {
+       "page": 331,
+       "card": 423,
+       "cardMost": 425,
+       "models": 60
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 10,
+      "run": {
+       "page": 359,
+       "card": 471,
+       "cardMost": 474,
+       "models": 76
+      },
+      "dawn": {
+       "page": 356,
+       "card": 490,
+       "cardMost": 492,
+       "models": 78
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 7,
+      "run": {
+       "page": 370,
+       "card": 501,
+       "cardMost": 502,
+       "models": 80
+      },
+      "dawn": {
+       "page": 365,
+       "card": 495,
+       "cardMost": 504,
+       "models": 81
+      }
+     }
+    ],
+    "most": 504,
+    "mobs": 16
+   },
+   "game": 1104.741,
+   "real": 746.7548999999999,
+   "did": {
+    "steps": 33477,
+    "swings": 728,
+    "casts": 117,
+    "dodges": 141,
+    "heavies": 14,
+    "roars": 10,
+    "jumps": 21,
+    "drinks": 4,
+    "films": 3,
+    "metres": 7346
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}
