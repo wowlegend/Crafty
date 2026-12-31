@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
 import {
-  attribute, cameraPosition, cos, cross, dot, exp, float, fract, instanceIndex, length, max, min, mix, mx_noise_float, normalize, positionGeometry, positionWorld, pow, reflect, select, sin, smoothstep, texture, uniform, uv, varying, vec2, vec3, vec4,
+  attribute, cameraPosition, cos, cross, dot, exp, float, fract, instanceIndex, length, max, min, mix, mx_noise_float, normalize, positionGeometry, positionWorld, pow, reflect, select, sin, smoothstep, texture, transformNormalToView, uniform, uv, varying, vec2, vec3, vec4,
 } from 'three/tsl';
 import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
 import { makeSeededRandom } from '../game/seededRandom.ts';
@@ -27,9 +27,15 @@ export function geometryOf({ position, normal, own, index }: Shaped): THREE.Buff
 export function springStone() {
   const m = new MeshStandardNodeMaterial({ metalness: 0 }), own = attribute<'vec4'>('own', 'vec4'), p = positionGeometry, n = varying(attribute<'vec3'>('normal', 'vec3')) as unknown as Vec3;
   const broad = mx_noise_float(p.mul(0.55)), run = mx_noise_float(vec3(p.x.mul(2.3), p.y.mul(0.35), p.z.mul(2.3))).toVar(), fine = mx_noise_float(p.mul(9)).toVar(), wall = smoothstep(0.75, 0.2, n.y).toVar();
-  const cream = mix(vec3(0.7, 0.65, 0.57), vec3(0.79, 0.78, 0.75), own.z), rust = mix(vec3(0.66, 0.41, 0.25), vec3(0.62, 0.52, 0.34), smoothstep(-0.3, 0.3, broad));
-  const stain = smoothstep(0.02, 0.5, run.add(broad.mul(0.5)).add(own.w.sub(0.5).mul(0.35))).mul(wall).mul(own.z.oneMinus().mul(0.8).add(0.1));
-  m.colorNode = mix(cream, rust, stain).mul(fine.mul(0.14).add(0.95)).mul(own.x.mul(0.6).add(0.4)) as unknown as Vec3;
+  // It hangs down every wall in folds, as wax does: `folds` is how far they stand out, and the side of one is turned from its middle.
+  const side = normalize(vec3(n.z.negate(), 0, n.x).add(vec3(0, 0, 1e-4))).toVar();
+  const folds = (q: Vec3) => { const s = vec3(q.x, q.y.mul(0.1), q.z); return mx_noise_float(s.mul(1.35)).abs().oneMinus().mul(0.62).add(mx_noise_float(s.mul(3.7).add(7)).abs().oneMinus().mul(0.38)) as Float; };
+  const stands = folds(p as unknown as Vec3).toVar(), turned = folds(p.add(side.mul(0.09)) as unknown as Vec3).sub(stands).div(0.09);
+  m.normalNode = transformNormalToView(normalize(n.sub(side.mul(turned.mul(0.4).mul(wall)))) as unknown as Vec3) as never;
+  const cleft = smoothstep(0.84, 0.5, stands).mul(wall).toVar();
+  const cream = mix(vec3(0.72, 0.65, 0.55), vec3(0.83, 0.82, 0.79), own.z), rust = mix(vec3(0.68, 0.36, 0.17), vec3(0.64, 0.5, 0.26), smoothstep(-0.3, 0.3, broad));
+  const stain = smoothstep(0, 0.42, run.add(broad.mul(0.5)).add(own.w.sub(0.5).mul(0.35)).add(cleft.mul(0.2))).mul(wall).mul(own.z.oneMinus().mul(0.85).add(0.08));
+  m.colorNode = mix(cream, rust, stain).mul(fine.mul(0.14).add(0.95)).mul(own.x.mul(0.6).add(0.4)).mul(cleft.mul(-0.42).add(1)) as unknown as Vec3;
   // Little steps down every wall, a hand high, where the water has laid its lines.
   const line = sin(p.y.mul(17).add(run.mul(9)).add(broad.mul(9)).add(fine.mul(1.5)));
   m.aoNode = own.x;

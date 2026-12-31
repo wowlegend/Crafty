@@ -1,10 +1,13 @@
 // world.js: what is built, dug, flown, climbed and saved, where two ways of doing it meet.
+import { seedClimate, surfaceBlockAt } from '../../../src/world/climate.ts';
+import { FIRST_WORLD_SEED } from '../../../src/world/worldSeed.ts';
 import { BLOCK_ID } from '../../../src/world/blockIds.ts';
 import { liveSiege } from '../../../src/game/cutSiege.ts';
 import { SEA_LEVEL } from '../../../src/world/oceanProfile.ts';
 import { MAST } from '../../../src/ship/shipShape.ts';
 import { palmSpots } from '../../../src/sea/pirateSea.ts';
 import { DUNGEON_FLOOR_Y } from '../../../src/world/dungeonStamp.ts';
+import { SEED } from './tools.js';
 import { S, body, count, eyes, far, mobs } from '../page/see.js';
 import { landAt, onDeck, onHull, roomOf, sea, shrineOf } from './places.js';
 
@@ -37,6 +40,8 @@ async function fly(t, up = 40) {
 }
 const flies = async (t) => { const p = await pace(t); return p.along > 8 && p.down < 10; };
 
+/** The nearest warm spring of the first world, for the robot's own land has none. */
+const spring = () => { seedClimate(FIRST_WORLD_SEED); const at = { x: 1112, z: 488, y: surfaceBlockAt(1112, 488).groundY + 0.5 }; seedClimate(SEED); return at; };
 const GIANT = { ember: 100, heart: 'giant', won: ['giant'] }, DRAGON = { ember: 100, heart: 'dragon', won: ['dragon'] };
 /** What a press of Talk is offered for now: 'ship', 'fish', 'talk'... or null. */
 const act = (t) => t.byId('act-prompt')?.dataset.act ?? null;
@@ -97,6 +102,32 @@ export const world = [
       t.ok(giant().on(body()) && far(body(), was) > 5 && body().y > was.y + 20, `it left them ${far(body(), was).toFixed(0)} m from where it lay: ${JSON.stringify([body(), giant().x, giant().z, giant().doing])}`);
       t.ok(S().playerHealth >= health - 1, 'the ride hurt');
       live.clock = null;
+    },
+  },
+  {
+    id: 'world-warm-spring', proves: ['world-warm-spring'], from: () => ({ at: { ...spring(), yaw: 0 }, save: (d) => { d.game_state.worldSeed = FIRST_WORLD_SEED; } }), limit: 200,
+    does: 'the terraces of a warm spring are climbed from the clear ground up to the vent, and nobody who comes down in a pool or between two of them is stuck there',
+    async play(_p, _s, t) {
+      const m = spring(), free = async (what) => { // whoever runs one way, and then another, gets out
+        for (let k = 0; k < 6; k++) {
+          const at = { ...body() }; t.look((k * 5 * Math.PI) / 4, 0); t.hands.move({ f: 1 }); t.hands.run?.(true);
+          const out = await t.soon(() => { t.hands.jump(Math.floor(performance.now() / 400) % 3 === 0); return far(body(), at) > 9; }, 6); t.hands.jump(false); t.hands.move();
+          if (out) return true;
+        }
+        return t.ok(false, `${what}: stuck at ${JSON.stringify(body())}, the spring at ${m.x}, ${m.z}`);
+      };
+      for (let i = 0; i < 12; i++) {
+        const a = i * 2.4, r = 7 + i * 1.5, p = { x: m.x + Math.sin(a) * r, z: m.z + Math.cos(a) * r };
+        await t.put({ ...p, y: m.y + 13 }); await t.soon(() => t.hero()?.grounded, 6); if (i === 4) await t.picture?.('spring-in-a-pool');
+        if (!await free(`come down ${r.toFixed(0)} m out`)) return;
+      }
+      // Up from the clear ground to where the hill is highest: its back is away from the fire, turned a little.
+      let best = null;
+      for (let i = -2; i <= 2; i++) { const a = Math.atan2(m.x, m.z) + i * 0.35, p = { x: m.x + Math.sin(a) * 14.4, z: m.z + Math.cos(a) * 14.4 }; await t.put({ ...p, y: m.y + 14 }); await t.soon(() => t.hero()?.grounded, 5); if (!best || body().feet > best.feet) best = { ...p, feet: body().feet }; }
+      t.ok(best.feet > m.y + 8, `the hill is ${(best.feet - m.y).toFixed(1)} m high`);
+      await t.put({ x: m.x, z: m.z, y: m.y + 0.5 }); t.hands.move({ f: 1 });
+      const up = await t.soon(() => { t.lookAt({ x: best.x, y: body().y + 1, z: best.z }); t.hands.jump(Math.floor(performance.now() / 350) % 2 === 0); return body().feet > best.feet - 1.5; }, 40); t.hands.jump(false); t.hands.move(); await t.picture?.('spring-topped');
+      t.ok(up, `nobody came up: ${(body().feet - m.y).toFixed(1)} m of ${(best.feet - m.y).toFixed(1)}`);
     },
   },
   ...['iron', 'gold', 'diamond', 'cactus', 'glass', 'lantern', 'snow'].map((block) => ({
