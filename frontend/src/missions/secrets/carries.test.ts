@@ -13,6 +13,10 @@ import { clears } from './bowWay.ts';
 import { makeSecrets } from './secrets.ts';
 import { SEA_LEVEL } from '../../world/oceanProfile.ts';
 import { falls, torrentIn } from '../../world/torrents.ts';
+import { openWaterHere } from '../../world/openWater.ts';
+import { wreckIn } from '../../world/wrecks.ts';
+import { chestOf } from '../../world/wreckHere.ts';
+import { surfaceBlockUnderfoot } from '../../world/climate.ts';
 
 const s = makeSecrets({ getState: useGameStore.getState, setState: useGameStore.setState as never, now: () => clock, mobs: () => [], remove: () => {} });
 
@@ -65,4 +69,30 @@ it('the carp take up nobody in a beast\'s shape, let go of whoever falls, and a 
   s.reset(); tick(120); up();
   expect(purse()).toBe(paid);
   falls.clear();
+});
+
+it('the chest of a sunken ship is opened once, and her air lifts whoever opened it out of her and into the light', () => {
+  seedClimate(12345);
+  useGameStore.setState({ isAlive: true, travelGear: {} });
+  const purse = () => useGameStore.getState().coins, tick = (n: number) => { while (n-- > 0) { clock += 250; s.tick(); } };
+  let w = null;
+  for (let i = -4; i < 4 && !w; i++) for (let j = -4; j < 4 && !w; j++) w = wreckIn(i, j, surfaceBlockUnderfoot);
+  const c = chestOf(w!), had = purse();
+  Object.assign(at, { x: w!.x + 60, y: SEA_LEVEL, z: w!.z }); tick(20);
+  expect([s.deeps.near()?.key, s.offer(), s.use()]).toEqual([w!.key, null, false]);
+  Object.assign(at, { x: c.x, y: c.y + 1, z: c.z }); tick(1);
+  // Her deck is over them, and she is full of water all the same.
+  expect(openWaterHere(at.x, at.y, at.z, () => true)).toBe(true);
+  expect(s.offer()).toBe('act.deeps');
+  expect(s.use()).toBe(true);
+  const paid = purse();
+  expect(paid).toBeGreaterThan(had);
+  tick(5);
+  expect(s.deeps.lifts()).toBe(true);
+  let top = -Infinity;
+  for (let i = 0; s.deeps.lifts() && i < 900; i++) { const v = s.carry(at); if (v) { at.x += v.x / 60; at.y += v.y / 60; at.z += v.z / 60; } top = Math.max(top, at.y); clock += 1000 / 60; }
+  expect(top).toBeGreaterThan(SEA_LEVEL + 5);
+  useGameStore.setState({ travelGear: liveGear(JSON.parse(JSON.stringify(useGameStore.getState().travelGear))) });
+  s.reset(); Object.assign(at, { x: c.x, y: c.y + 1, z: c.z }); tick(20);
+  expect([s.deeps.since(w!), s.offer(), s.use(), purse()]).toEqual([Infinity, null, false, paid]);
 });

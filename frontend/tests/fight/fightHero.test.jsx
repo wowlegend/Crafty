@@ -24,6 +24,7 @@ const { THIMBLE, form } = await import('../../src/powers/form.ts');
 const { tickWorldClock } = await import('../../src/game/worldClock.ts');
 const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const fishing = await import('../../src/fishing/fishPose.ts');
+const { GREATS } = await import('../../src/motion/casts.ts');
 
 const saved = useGameStore.getInitialState(), ship = GameMethods.ship;
 let now, root, at, next, camera, scene;
@@ -166,6 +167,56 @@ describe('whoever has the picture', () => {
     out = false;
     await step(0.05);
     expect(drawn()).toBe('arms');
+  });
+});
+
+describe('a great spell that is held for', () => {
+  let el;
+  beforeEach(() => { GameMethods.powers = { gathers: () => el, body: () => null }; });
+  afterEach(() => { delete GameMethods.powers; playerFight.me.yaw = 0; playerFight.deed = null; });
+
+  it('through the hero\'s own eyes both hands stay in the picture for as long as it lasts, and one at least all the while it is thrown', async () => {
+    fightLook.out = 0; playerFight.me.yaw = Math.PI;
+    const eyes = new THREE.PerspectiveCamera(72, 1.6);
+    camera.position.set(0, 1.62, 0); eyes.position.copy(camera.position); eyes.updateMatrixWorld();
+    const off = () => ['fistL', 'fistR'].map((n) => { const p = bone(n).project(eyes); return Math.max(Math.abs(p.x), Math.abs(p.y)); });
+    for (const it of ['fire', 'frost', 'storm', 'void']) {
+      el = it;
+      await step(1);
+      expect(Math.max(...off()), `${it} held`).toBeLessThan(1);
+      el = null; playerFight.act(GREATS[it]);
+      let far = 0;
+      await step(0.5, () => { far = Math.max(far, Math.min(...off())); });
+      expect(far, `${it} let go`).toBeLessThan(1);
+    }
+  });
+
+  it('goes on with another weapon in the hand, and is over in the body that comes back from a beast\'s', async () => {
+    const wide = () => bone('fistL').distanceTo(bone('fistR'));
+    el = 'void';
+    await step(1);
+    expect(wide()).toBeGreaterThan(1.2);
+    useGameStore.setState({ equipment: { ...saved.equipment, weapon: 'Wood Axe' } });
+    await whenDrawn(() => playerFight.kit?.style === 'axe', () => step(0.1));
+    await step(0.6);
+    expect(wide()).toBeGreaterThan(1.2);
+    useGameStore.setState({ beastFormActive: true });
+    await step(0.3);
+    el = null;
+    useGameStore.setState({ beastFormActive: false });
+    await step(0.6);
+    expect(wide()).toBeLessThan(1);
+  });
+
+  it('from behind the hero turns with the look, and does not go on facing the way they ran', async () => {
+    el = null;
+    await step(0.6, () => { at.x += 5 / 60; });
+    await step(0.6);
+    const ahead = () => new THREE.Vector3(0, 0, 1).transformDirection(scene.getObjectByName('fight-hero').matrixWorld);
+    expect(ahead().x, 'SETUP: they face where they ran').toBeGreaterThan(0.8);
+    el = 'fire';
+    await step(1);
+    expect(ahead().z, 'the look goes down -z').toBeLessThan(-0.9);
   });
 });
 

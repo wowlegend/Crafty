@@ -20,6 +20,8 @@ import { GLYPHS } from './primitives/glyphs.ts';
 import { useT } from '../i18n/i18n.ts';
 import { UI, GOLD } from '../theme/tokens.ts';
 import { GameMethods } from '../GameMethods.ts';
+import { isTouchDevice } from '../input/touchDevice.ts';
+import { onTap } from '../input/touchTap.ts';
 import { mates } from '../net/players.ts';
 import { drawMate } from './friendMarks.ts';
 import type { Flat } from '../types/place.ts';
@@ -31,10 +33,10 @@ const DRAW_MS = 250;
 const ROWS_A_DRAW = 14; // about 2.5 ms of sampling, where the land's worker has not answered in this long:
 const LOST_MS = 3000;
 type Tile = ReturnType<typeof makeTile>;
-type Place = 'home' | 'cave' | 'shrine' | 'lit' | 'mended' | 'blight' | 'chest' | 'goal';
+type Place = 'home' | 'cave' | 'shrine' | 'lit' | 'mended' | 'blight' | 'chest' | 'goal' | 'mark';
 // What has the old magic back in it is gold: a shrine lit, a mission's place mended.
-const COLOUR = { home: UI.color.accentRaise, cave: '#E9A06B', shrine: UI.color.magic, lit: GOLD.glow, mended: GOLD.glow, blight: '#C89BFF', chest: '#C99B52', goal: UI.color.magic, foe: '#FF6A5C', calm: '#F6F0E2', friend: '#93DB7A' } as const;
-const PLACE_GLYPH: Readonly<Record<Place, keyof typeof GLYPHS>> = { home: 'hearth', cave: 'pickaxe', shrine: 'shrine', lit: 'shrine', mended: 'landmark', blight: 'dragon', chest: 'chest-closed', goal: 'scroll' };
+const COLOUR = { home: UI.color.accentRaise, cave: '#E9A06B', shrine: UI.color.magic, lit: GOLD.glow, mended: GOLD.glow, blight: '#C89BFF', chest: '#C99B52', goal: UI.color.magic, mark: UI.color.text, foe: '#FF6A5C', calm: '#F6F0E2', friend: '#93DB7A' } as const;
+const PLACE_GLYPH: Readonly<Record<Place, keyof typeof GLYPHS>> = { home: 'hearth', cave: 'pickaxe', shrine: 'shrine', lit: 'shrine', mended: 'landmark', blight: 'dragon', chest: 'chest-closed', goal: 'scroll', mark: 'star' };
 
 /** The sun or the moon on the rim. A clock: once a second is smooth at a degree a second. */
 const DayRim = React.memo(() => {
@@ -93,7 +95,7 @@ function landRound(pp: Flat) {
 }
 
 export const RadialMinimap = React.memo(() => {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null), t = useT(), touch = isTouchDevice();
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
@@ -173,6 +175,7 @@ export const RadialMinimap = React.memo(() => {
       place('home', 0, 0, pp);
       // Where the road leads, as on the compass.
       if (to && to.kind !== 'home' && to.kind !== 'foe') place('goal', to.x, to.z, pp);
+      if (s.landMark) place('mark', s.landMark.x, s.landMark.z, pp);
       // Friends over all of it. On a phone's small map a name would be no more than a smudge: there the gem alone, and larger for it.
       const small = SIZE / Math.max(1, canvas.clientWidth || SIZE), home = Math.min(1, (c - 13) / Math.max(1, Math.hypot(pp.x, pp.z) * scale)) * scale, taken = [{ x: c, y: c, w: 8, h: 8 }, { x: c - pp.x * home, y: c - pp.z * home, w: 8, h: 8 }], r = 5 * Math.min(1.7, small), rim = c - r * 2.8;
       for (const f of mates()) {
@@ -196,6 +199,7 @@ export const RadialMinimap = React.memo(() => {
   return (
     <div data-testid="radial-minimap" className="minimap">
       <canvas ref={canvasRef} width={SIZE} height={SIZE} />
+      {touch && <button type="button" data-touch-btn data-testid="map-open" className="minimap-open" aria-label={t('panel.tab.map')} {...onTap(() => useGameStore.getState().setShowLandMap(true))} />}
       <DayRim />
     </div>
   );

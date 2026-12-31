@@ -60,7 +60,7 @@ interface GuardianDeps {
   player: () => Point | null | undefined;
   spawn: Spawn;
   mobs: () => Iterable<Mob>;
-  rng?: Rng;
+  rng: Rng;
   now?: () => number;
   /** Whether the room the hash puts there was made. */
   built?: (x: number, z: number) => boolean;
@@ -72,7 +72,7 @@ interface GuardianDeps {
 }
 
 /** The watch. `tick()` runs once a second; it returns how many guardians stood this tick. `kill(mob)` hears every mob slain. */
-export function makeDungeonGuardians({ player, spawn, mobs, rng = Math.random, now = worldNow, built = () => true, runs = () => false, won = () => false, win }: GuardianDeps) {
+export function makeDungeonGuardians({ player, spawn, mobs, rng, now = worldNow, built = () => true, runs = () => false, won = () => false, win }: GuardianDeps) {
   const rooms = new Map<string, Room>();
 
   const draw = (site: Site): Room => {

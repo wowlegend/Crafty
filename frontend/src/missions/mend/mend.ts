@@ -15,7 +15,7 @@ import type { GameState } from '../../store/gameState.ts';
 import type { MissionDeps, MissionRun, Placed } from '../types.ts';
 import type { Flat } from '../../types/place.ts';
 import { missionPlan, siteYaw, toWorld } from '../sites.ts';
-import { film } from '../shot.ts';
+import { busy, film } from '../shot.ts';
 import { STONE } from './sealShapes.ts';
 import { stepHeight } from './shards.ts';
 
@@ -115,7 +115,7 @@ export function makeMend({ getState, setState, now, mobs, remove }: MissionDeps<
     tick() {
       const all = places();
       for (const at of all) {
-        if (!done(at.id) || record()[at.id] === true || !by(at, SEE_M) || me().away || getState().missionShot || blockingSurfaceUp(getState()) || getState().isAlive === false) { if (!getState().missionShot) delete ready[at.id]; continue; }
+        if (!done(at.id) || record()[at.id] === true || !by(at, SEE_M) || me().away || busy(getState()) || getState().missionShot || blockingSurfaceUp(getState()) || getState().isAlive === false) { if (!getState().missionShot) delete ready[at.id]; continue; }
         // A breath after whatever came before: the treasure, or the walk up to it.
         ready[at.id] ??= now();
         if (now() - ready[at.id] < 700) continue;
@@ -137,7 +137,7 @@ export function makeMend({ getState, setState, now, mobs, remove }: MissionDeps<
       for (const { place: at } of known) {
         if (record()[at.id] !== true || was[at.id] === true || began[at.id] != null) continue;
         began[at.id] = now();
-        if (by(at, SEE_M) && !getState().missionShot && getState().isAlive !== false) show(at);
+        if (by(at, SEE_M) && !busy(getState()) && !getState().missionShot && getState().isAlive !== false) show(at);
       }
     },
     reset() {

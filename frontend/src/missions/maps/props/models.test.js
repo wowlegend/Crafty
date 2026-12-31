@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { BREACH } from './wreckShape.ts';
+import { BREACH } from '../../../world/wreckShape.ts';
 
 async function parts(file) {
   const b = readFileSync(join(dirname(fileURLToPath(import.meta.url)), `models/${file}.glb`));

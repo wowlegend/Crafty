@@ -18,8 +18,8 @@ const SPAWN_CORNER = Object.freeze({ x: 0, z: 0 });
 
 /** Who draws the land. */
 interface View { publish(chunks: Standing): void; wiped(): void }
-/** Where the world is wanted, which way it is headed, and how far ahead of a fast traveller (travel/travel.ts). */
-interface Follow { x: number; z: number; hx: number; hz: number; leadFor?: (radius: number) => { x: number; z: number } | null | undefined }
+/** Where the world is wanted, which way it is headed, where the player's body stands, and how far ahead of a fast traveller (travel/travel.ts). */
+interface Follow { x: number; z: number; hx: number; hz: number; body?: { x: number; z: number } | null; leadFor?: (radius: number) => { x: number; z: number } | null | undefined }
 
 let started: ReturnType<typeof start> | null = null;
 
@@ -76,7 +76,7 @@ function start() {
   function follow(at: Follow, tier = state().qualityTier, pin = state().renderDistancePin) {
     const radius = renderDistanceFor(tier, pin);
     const lead = at.leadFor?.(radius); // how far ahead of a fast traveller the land is wanted (travel/travel.ts)
-    streamer.follow({ x: at.x + (lead?.x ?? 0), z: at.z + (lead?.z ?? 0), hx: at.hx, hz: at.hz, radius });
+    streamer.follow({ x: at.x + (lead?.x ?? 0), z: at.z + (lead?.z ?? 0), hx: at.hx, hz: at.hz, radius, body: at.body });
   }
 
   worker.addEventListener('message', ({ data: { type, payload } }: MessageEvent<FromLand>) => {

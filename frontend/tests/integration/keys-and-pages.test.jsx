@@ -91,10 +91,11 @@ describe('a page\'s key', () => {
     expect(S().controlsSeen).toBe(true);
     press('h');
     press('m');
-    expect(open()).toEqual([]);
-    set((s) => ({ missions: { ...s.missions, maps: { seen: true } } }));
+    expect(open()).toEqual(['showLandMap']);
     press('m');
-    expect(open()).toEqual(['showSeaMap']);
+    set((s) => ({ missions: { ...s.missions, maps: { seen: true } }, missionHere: 'maps' }));
+    press('m');
+    expect(open(), 'on the pirate\'s sea it is his').toEqual(['showSeaMap']);
   });
 
   it('Q and E turn the book\'s pages, on and back and round its end, and turn none that are not open', () => {
@@ -103,7 +104,7 @@ describe('a page\'s key', () => {
     press('e');
     expect(open()).toEqual([]);
     press('Tab');
-    const round = ['showInventory', 'showPowers', 'showQuestLog', 'showAchievements', 'showFieldGuide', 'showBuildingTools', 'showSettings', 'showInventory'];
+    const round = ['showInventory', 'showPowers', 'showLandMap', 'showQuestLog', 'showAchievements', 'showFieldGuide', 'showBuildingTools', 'showSettings', 'showInventory'];
     for (const page of round.slice(1)) { press('e'); expect(open()).toEqual([page]); }
     for (const page of round.toReversed().slice(1)) { press('q'); expect(open()).toEqual([page]); }
   });

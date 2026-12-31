@@ -2,3 +2,4 @@
 export { GreatBar } from './GreatBar.tsx';
 export { TargetFrame } from './TargetFrame.tsx';
 export { RadialMinimap } from './RadialMinimap.tsx';
+export { LandKeeper } from './map/LandKeeper.tsx';

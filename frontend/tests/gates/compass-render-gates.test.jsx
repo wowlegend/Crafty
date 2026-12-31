@@ -18,7 +18,7 @@ import { whenLoaded } from '../_support/whenLoaded.js';
 //
 // NOT CHECKED HERE: the ticker's own writes (hud-churn in a browser reads those).
 const BELL = { x: -60, z: -500 };
-const SLOTS_WITH_ICONS = 20; // every marker but the cardinals and the friends, who are gems
+const SLOTS_WITH_ICONS = 21; // every marker but the cardinals and the friends, who are gems
 
 describe('the compass strip under a re-render', () => {
   it('re-rendering with new prop objects leaves every slot, icons included, untouched', async () => {

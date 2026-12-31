@@ -10,7 +10,10 @@ import { brokenAt, COVER_KIND as K, COVER_KINDS, PROP_STRIDE } from './coverKind
 import { smoothstep } from '../utils/maths.ts';
 import { columnHeight, GRASS_MAX, type WholeTile } from './coverTile.ts';
 import type { CactusSpot } from './cactusSpots.ts';
-import { seaBed } from './seaBed.ts';
+import { coralHue, seaBed } from './seaBed.ts';
+import { growsOn, underWreck, wreckIn, WRECK_REACH_M, WRECK_SQUARE_M, type Wreck } from './wrecks.ts';
+import { columnSurface } from './columnSurface.ts';
+import { isSeaColumn } from './oceanProfile.ts';
 import type { Columns } from './smoothChunk.ts';
 import type { Noise } from './worldNoise.ts';
 import { computeHeight } from './heightAt.ts';
@@ -133,6 +136,12 @@ export function coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cact
     const x0 = Math.floor(lx - 0.5), z0 = Math.floor(lz - 0.5), u = lx - 0.5 - x0, v = lz - 0.5 - z0;
     return (1 - v) * ((1 - u) * columnHeight(columns, x0, z0) + u * columnHeight(columns, x0 + 1, z0)) + v * ((1 - u) * columnHeight(columns, x0, z0 + 1) + u * columnHeight(columns, x0 + 1, z0 + 1));
   };
+  const sunk = wrecksBy(noise2D, cx, cz);
+  for (const w of sunk) growsOn(w, w.biome, (k, x, y, z, ...how) => {
+    if (Math.floor(x / CHUNK_SIZE) !== cx || Math.floor(z / CHUNK_SIZE) !== cz) return;
+    const [scale, yaw, nx, nz, seed, hue] = how;
+    put(k, x, y, z, scale, yaw, nx, nz, seed, k === K.eelgrass ? WHITE : coralHue(hue), 0.35);
+  });
   for (const c of cacti) {
     const seed = hash01(cx * CHUNK_SIZE + c.x, cz * CHUNK_SIZE + c.z, 210);
     put(K.saguaro, cx * CHUNK_SIZE + c.x + 0.5, height[c.z * CHUNK_SIZE + c.x] - 0.06, cz * CHUNK_SIZE + c.z + 0.5, c.cells / 2.5, seed * 6.283, 0, 0, seed, linear('#FFFFFF'), 0);
@@ -155,6 +164,7 @@ export function coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cact
         put(k, cx * CHUNK_SIZE + u, groundAt(u, v) - r.sink, cz * CHUNK_SIZE + v, size, next() * 6.2831853, nx * r.lean, nz * r.lean, next(), tint, r.frost ? 0.95 * site.shares[i * biomes + SNOW] : r.cap);
       };
       const broken = edits?.get(voxelIndex(x, brokenAt(h), z)) === 0;
+      if (wet && sunk.some((w) => underWreck(w, wx + 0.5, wz + 0.5))) continue;
       if (wet) { waterside(wx, wz, h, cx, cz, x, z, noise2D, groundAt, site, i, blocks, broken); continue; }
       const beach = (1 - smoothstep(SEA_LEVEL + 1.6, SEA_LEVEL + 3, h)) * (1 - site.shares[i * biomes + SWAMP]);
       if (beach > 0) shore(wx, wz, beach, cx, cz, x, z, groundAt);
@@ -205,6 +215,22 @@ function stoneTint(shares: Float32Array, i: number) {
 function nearTree(trees: readonly TreeRecord[], x: number, z: number, k: number) {
   const room = COVER_KINDS[k].casts ? 1.5 : 0.45;
   return trees.some((t) => Math.abs(t.x - x) < room && Math.abs(t.z - z) < room);
+}
+
+/** The wrecks that a chunk may hold a piece of, each square's looked for once a world. */
+const _wrecks = new WeakMap<Noise, Map<string, (Wreck & { biome: BiomeName }) | null>>();
+function wrecksBy(noise2D: Noise, cx: number, cz: number) {
+  let known = _wrecks.get(noise2D);
+  if (!known) _wrecks.set(noise2D, known = new Map());
+  const x = (cx + 0.5) * CHUNK_SIZE, z = (cz + 0.5) * CHUNK_SIZE, r = WRECK_REACH_M + CHUNK_SIZE / 2, all: (Wreck & { biome: BiomeName })[] = [];
+  const bed = (bx: number, bz: number) => { const c = columnSurface(noise2D, Math.floor(bx), Math.floor(bz)); return { groundY: c.groundY, isWater: isSeaColumn(c.surfaceY), biome: c.biome.name }; };
+  for (let j = Math.floor((z - r) / WRECK_SQUARE_M); j <= Math.floor((z + r) / WRECK_SQUARE_M); j++) for (let i = Math.floor((x - r) / WRECK_SQUARE_M); i <= Math.floor((x + r) / WRECK_SQUARE_M); i++) {
+    const key = `${i} ${j}`;
+    let w = known.get(key);
+    if (w === undefined) { const it = wreckIn(i, j, bed); known.set(key, w = it && { ...it, biome: bed(it.x, it.z).biome }); }
+    if (w && Math.abs(w.x - x) < r && Math.abs(w.z - z) < r) all.push(w);
+  }
+  return all;
 }
 
 const SWAMP = BIOME_NAMES.indexOf('swamp'), SNOW = BIOME_NAMES.indexOf('snow');

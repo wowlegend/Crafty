@@ -163,17 +163,22 @@ describe('nothing is made or lost', () => {
   });
 
   it('a friend who comes in is given nothing out of the host\'s chests', async () => {
-    // Beside the sea, on dry land, where the missions' chunk took a player's own chest for one an old save had left.
-    const at = '-106_33_-124';
+    // On the Sunken Bell's land, where the missions' chunk took a player's own chest for one an old save had left.
+    const { sitesHere, takenByMission } = w.host.game.ward, { bell } = sitesHere();
+    const at = Array.from({ length: 60 * 16 }, (_, i) => [Math.floor(bell.x) + (i >> 4), bell.floor - 4 + (i & 15), Math.floor(bell.z)]).find((cell) => takenByMission(...cell))?.join('_');
+    expect(at, 'SETUP: no cell of the mission is there').toBeDefined();
     await chests(w, at);
     w.host.give('Iron Sword').give('Diamond', 5);
     w.host.put(at, 'Iron Sword');
     w.host.put(at, 'Diamond', 5);
     await w.seconds(0.3);
+    // Their save is from before the missions, so this page still has every mission's old chests to see to.
+    w.friend.store.setState(({ _tombstone: t }) => ({ _tombstone: { ...t, migrated: t.migrated.filter((name) => !name.startsWith('chests.missions.')) } }));
     w.friend.save();
     const was = census(w);
     await w.reload(w.friend);
     expect(wrong(w, was), 'made or lost').toEqual([]);
+    expect(w.friend.S()._tombstone.migrated.filter((name) => name.startsWith('chests.missions.')), 'chests seen to in a world that is not theirs').toEqual([]);
   });
 });
 
@@ -756,6 +761,32 @@ describe('each sees the other', () => {
       me.S().respawn();
       await w.seconds(0.5);
       expect(seen()).toMatchObject({ alive: true, health: 1 });
+    }
+  });
+
+  it('one who fell is helped up where they lie by a friend who stands over them, and by nobody from afar', async () => {
+    for (const me of w.both) {
+      const { other } = me, talk = await other.page.load('/src/input/talk.ts'), told = [], up = [];
+      other.store.setState({ addNotification: (key) => told.push(key) });
+      const off = me.game.bus.on('lifted', (who, by) => { up.push([who, by]); if (who === me.at().id) me.S().respawn(true); });
+      me.go({ x: 60, z: 0 }); other.go({ x: 72, z: 0 });
+      me.store.setState({ isAlive: false, playerHealth: 0, flasks: 0 });
+      await w.seconds(1);
+      expect(told).toEqual(['coop.down']);
+      expect(talk.actNear(other.S())?.act).not.toBe('lift');
+      other.game.role.act('coop.lift', { id: me.at().id }); // a page that says so all the same
+      await w.seconds(0.5);
+      expect([me.S().isAlive, up]).toEqual([false, []]);
+      other.go({ x: 61.5, z: 0 });
+      await w.seconds(0.5);
+      expect(talk.actNear(other.S())?.act).toBe('lift');
+      expect(talk.talkToNearest(other.S())).toBe('lift');
+      await w.seconds(1.2);
+      expect(up).toEqual([[me.at().id, other.at().id]]);
+      expect(me.S()).toMatchObject({ isAlive: true, liftedUp: true, flasks: 0, playerHealth: Math.round(me.S().maxHealth * 0.4) });
+      expect(other.friends()[0].alive).toBe(true);
+      expect(talk.actNear(other.S())?.act).not.toBe('lift');
+      off();
     }
   });
 });

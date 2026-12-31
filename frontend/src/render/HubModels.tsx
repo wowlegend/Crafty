@@ -35,7 +35,7 @@ export const BUILDING_MODEL_URLS = Object.freeze(Object.fromEntries(Object.entri
 const FAR_M = 150;
 
 /** The village's models, begun with this module where the player wakes at home: a worker has them ready while the land is being made. */
-const ready = () => { const { chest: _, ...urls } = BUILDING_MODEL_URLS; return readyVillage(urls, SMALL); }; // render/Chests.tsx has the chest
+const ready = () => { const { chest: _, ...urls } = BUILDING_MODEL_URLS; return readyVillage(urls, SMALL); }; // drops/Chests.tsx has the chest
 let early = wakesHere() ? ready() : undefined;
 const villageModels = () => { const one = early ?? ready(); early = undefined; return one; };
 

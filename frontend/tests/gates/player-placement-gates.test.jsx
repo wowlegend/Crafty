@@ -139,6 +139,13 @@ function standPlayer(hz) {
   for (let i = 0; i < 40; i++) frame(hz);
   expect(h.body.translation().y, `SETUP: the Player did not stand the player on the origin's ground ${JSON.stringify(at())}`).toBeCloseTo(LAND_TOP + 0.95, 1);
 }
+/** A first fall out of the world, which stands the player back where they were: the next one, soon after, takes them home. */
+function fellBefore(hz) {
+  const p = { ...h.body.translation() };
+  h.body.setTranslation({ x: p.x, y: -2, z: p.z }, true);
+  for (let i = 0; i < 20; i++) frame(hz);
+  expect(h.body.translation().y, 'SETUP: a first fall out of the world did not stand the player back').toBeCloseTo(p.y, 1);
+}
 /** The World Manager's Load: the store's loadWorldData with the save made at `position`, then the frames its world wipe
  *  takes (worldReloading, cleared as Terrain.jsx clears it once the wipe has committed). */
 function load(position, hz, wipeFrames = 4) {
@@ -211,6 +218,7 @@ describe('the Player\'s loop places the body where its next sweep starts from', 
     standPlayer(hz);
     const rows = [];
     for (const phase of [0, 1]) {
+      fellBefore(hz);
       align(hz, phase);
       const p = h.body.translation();
       h.body.setTranslation({ x: p.x, y: 200, z: p.z }, true);
@@ -412,7 +420,7 @@ describe('a load whose saved column, or a column the fit reads, was dug out of t
 });
 
 /** Whether the void guard said it fired (player/place.ts warns once a reset). */
-const voidWarnings = (warn) => warn.mock.calls.filter((c) => /fell into void/.test(String(c[0]))).length;
+const voidWarnings = (warn) => warn.mock.calls.filter((c) => /fell out of the world/.test(String(c[0]))).length;
 const HOLD = { x: 0, y: SPAWN_FREEZE_Y, z: 0 };
 const HOLD_EYE = [0, SPAWN_FREEZE_Y + EYE_HEIGHT_M, 0];
 /** Where the body, its collider and the camera are, to 4 places (+ 0: a -0 is not toEqual's 0). */
@@ -685,6 +693,7 @@ describe('the void guard fires under the world, never in it, and it and the resp
   it('a player on the world\'s bottom face, inside its last cells, is reset by the void guard and stood on the origin\'s ground', () => {
     const hz = 60;
     standPlayer(hz);
+    fellBefore(hz);
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     // Under the cave's floor, in the cells at y 0 and 1: the centre is under the void line, the feet on the bottom face.
     h.body.setTranslation({ x: -8.5, y: 0.95, z: 20.5 }, true);
@@ -703,6 +712,7 @@ describe('the void guard fires under the world, never in it, and it and the resp
   it('the void guard\'s reset puts the camera at the origin\'s hold and the collider with the body, on its own frame', () => {
     standPlayer(hz);
     vi.spyOn(console, 'warn').mockImplementation(() => {});
+    fellBefore(hz);
     // Under the world at the far side of the field, the camera with the body as the follow-cam leaves it.
     h.body.setTranslation({ x: -8.5, y: -2, z: 20.5 }, true);
     h.camera.position.set(-8.5, -2 + EYE_HEIGHT_M, 20.5);
@@ -711,6 +721,24 @@ describe('the void guard fires under the world, never in it, and it and the resp
     expect(p.body, `SETUP: the void guard did not reset the body to the origin's hold ${JSON.stringify(p)}`).toEqual(HOLD);
     expect(p.eye, `the camera stayed at the fall site, where chunk streaming follows it ${JSON.stringify(p)}`).toEqual(HOLD_EYE);
     expect(p.collider, `the collider stayed at the fall site until the next world step ${JSON.stringify(p)}`).toEqual(HOLD);
+  });
+
+  it('whoever falls out of the world is stood back where they last stood, once there is ground again', () => {
+    let streamed = true;
+    useGameStore.setState({ getMobGroundLevel: (x, z) => (streamed ? groundProbe(x, z) : null) });
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    standPlayer(hz);
+    const there = { x: 9.5, y: LAND_TOP + 0.95, z: 9.5 };
+    h.body.setTranslation(there, true);
+    for (let i = 0; i < hz; i++) frame(hz);
+    const stood = at();
+    streamed = false;
+    h.body.setTranslation({ x: 11, y: -2, z: 12 }, true);
+    for (let i = 0; i < 30; i++) frame(hz);
+    expect(Math.hypot(at().x - stood.x, at().y - stood.y, at().z - stood.z), 'held there till the ground answers').toBeLessThan(0.15);
+    streamed = true;
+    for (let i = 0; i < hz; i++) frame(hz);
+    expect([Math.hypot(at().x - stood.x, at().z - stood.z) < 0.1, Math.abs(at().y - stood.y) < 0.1], JSON.stringify([at(), stood])).toEqual([true, true]);
   });
 
   it('after a void reset the spawn waits its whole bound for the origin\'s ground, however long the first spawn waited', () => {
@@ -725,6 +753,7 @@ describe('the void guard fires under the world, never in it, and it and the resp
     streamed = true;
     for (let i = 0; i < 10; i++) frame(hz);
     expect(at().y, 'SETUP: the first spawn did not stand the player on the origin\'s ground').toBeCloseTo(LAND_TOP + 0.95, 1);
+    fellBefore(hz);
     // A fall through the world far away: the origin's chunks gone, as the streamer culls them behind a far camera.
     streamed = false;
     h.body.setTranslation({ x: -8.5, y: -2, z: 20.5 }, true);

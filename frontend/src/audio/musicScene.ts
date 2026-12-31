@@ -16,11 +16,12 @@ const FIGHT_LEVEL = [0, 0.65, 0.85, 1];
 const PLACE: Readonly<Partial<Record<Step, Track>>> = { bell: 'temple', mirror: 'temple', tower: 'temple', maps: 'pirate' };
 
 /** PURE. `{ track, level }` for the store's state. */
-export function musicScene({ endingPending, dragonHere, giantFight = null, fightSize = 0, missionHere, shipState, isDay }: Partial<Pick<GameState, 'endingPending' | 'dragonHere' | 'giantFight' | 'fightSize' | 'missionHere' | 'shipState' | 'isDay'>>): { track: Track; level: number } {
+export function musicScene({ endingPending, dragonHere, giantFight = null, fightSize = 0, missionHere, shipState, isDay, hearthFlame }: Partial<Pick<GameState, 'hearthFlame' | 'endingPending' | 'dragonHere' | 'giantFight' | 'fightSize' | 'missionHere' | 'shipState' | 'isDay'>>): { track: Track; level: number } {
   if (endingPending) return { track: 'day', level: 1 }; // it is morning in the ending's picture, whatever the hour was
   if (dragonHere || fightSize > 3 || (giantFight && missionHere === 'giant')) return { track: 'boss', level: 1 };
   if (fightSize > 0) return { track: 'fight', level: FIGHT_LEVEL[Math.min(3, fightSize)] };
-  return { track: PLACE[missionHere as Step] ?? (shipState === 'wheel' ? 'pirate' : isDay ? 'day' : 'night'), level: 1 };
+  const track = PLACE[missionHere as Step] ?? (shipState === 'wheel' ? 'pirate' : isDay ? 'day' : 'night');
+  return { track, level: track === 'night' && hearthFlame === 0 ? 0.12 : 1 }; // with the last fire out the night has nothing to say
 }
 
 /** How far ahead of a place its music is fetched, metres: a run of some twenty seconds, for 600 KB on a phone's line. */
