@@ -1,0 +1,218 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 2018,
+ "land": null,
+ "reached": 8,
+ "of": 9,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 2.4382999999999884,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     273,
+     -115
+    ],
+    "roseAt": [
+     43,
+     -78
+    ],
+    "coinsLost": 0,
+    "mobs": 4
+   },
+   "game": 8.085,
+   "real": 9.829900000000023,
+   "did": {
+    "steps": 245,
+    "falls": 1,
+    "metres": 4
+   },
+   "said": [
+    "16s fell: {\"at\":[272.5,95,-114.5],\"health\":\"0/325\",\"alive\":false,\"level\":7,\"coins\":1470,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":\"mirror\",\"goal\":\"mission.mirror.go.climb\",\"local\":[-3.5,8.1,-4.5],\"record\":{\"turns\":{\"a\":2,\"b\":0,\"c\":1,\"d\":2},\"heard\":false,\"seen\":false,\"first\":false,\"hand\":false,\"power\":false,\"court\":false,\"keeper\":false,\"done\":false},\"foes\":[],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "shrine",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 26,
+    "level": 7
+   },
+   "game": 52.008,
+   "real": 35.07680000000005,
+   "did": {
+    "steps": 1576,
+    "swings": 71,
+    "casts": 8,
+    "dodges": 9,
+    "heavies": 1,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 412
+   },
+   "said": []
+  },
+  {
+   "name": "bell",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 185,
+    "level": 8,
+    "picks": 3,
+    "falls": 1
+   },
+   "game": 1379.19,
+   "real": 95.74109999999997,
+   "did": {
+    "steps": 5430,
+    "swings": 107,
+    "casts": 8,
+    "dodges": 9,
+    "heavies": 1,
+    "roars": 1,
+    "jumps": 13,
+    "drinks": 2,
+    "films": 4,
+    "metres": 666
+   },
+   "said": [
+    "106s walked 185 m to the bell",
+    "1344s put away for 20 minutes in the Sunken Bell, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mirror",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 169,
+    "level": 8,
+    "falls": 1
+   },
+   "game": 148.83,
+   "real": 93.87709999999997,
+   "did": {
+    "steps": 4510,
+    "swings": 105,
+    "casts": 16,
+    "dodges": 12,
+    "heavies": 3,
+    "jumps": 3,
+    "drinks": 1,
+    "films": 6,
+    "metres": 682
+   },
+   "said": [
+    "1495s walked 169 m to the mirror"
+   ]
+  },
+  {
+   "name": "pup",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 513,
+    "rode": 457,
+    "rodeFor": 23
+   },
+   "game": 199.65,
+   "real": 143.24459999999996,
+   "did": {
+    "steps": 6050,
+    "swings": 154,
+    "casts": 28,
+    "dodges": 28,
+    "heavies": 2,
+    "roars": 1,
+    "jumps": 4,
+    "films": 7,
+    "metres": 1687
+   },
+   "said": []
+  },
+  {
+   "name": "tower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 401,
+    "level": 10,
+    "turns": 5,
+    "falls": 1
+   },
+   "game": 187.935,
+   "real": 106.85959999999997,
+   "did": {
+    "steps": 5695,
+    "swings": 53,
+    "casts": 3,
+    "dodges": 1,
+    "heavies": 1,
+    "jumps": 1,
+    "films": 9,
+    "metres": 773
+   },
+   "said": [
+    "1888s walked 401 m to the tower"
+   ]
+  },
+  {
+   "name": "dragon",
+   "ok": false,
+   "error": "the page threw: Cannot read properties of null (reading 'head')",
+   "out": {
+    "tries": 2,
+    "level": 10,
+    "weapon": "Iron Sword"
+   },
+   "game": 313.6649999999998,
+   "real": 214.89569999999995,
+   "did": {
+    "steps": 9505,
+    "swings": 310,
+    "casts": 46,
+    "dodges": 54,
+    "heavies": 7,
+    "roars": 5,
+    "jumps": 8,
+    "falls": 1,
+    "films": 2,
+    "metres": 2857
+   },
+   "said": [
+    "2228s a blow dug the ground, at a undefined 2.6 m off, 1.1 m up, with 173 left",
+    "2229s a blow dug the ground, at a undefined 4.2 m off, 0.2 m up, with 166 left",
+    "2236s fell: {\"at\":[748.4,47.4,708.9],\"health\":\"0/385\",\"alive\":false,\"level\":10,\"coins\":2718,\"day\":false,\"night\":5,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"zombie 1.4 m\",\"dragon 2.5 m\",\"moss_brute 2.9 m\",\"moss_brute 5.3 m\"],\"panel\":[]}"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/save/dragon-touch.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 25.249,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
