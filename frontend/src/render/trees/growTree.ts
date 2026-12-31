@@ -367,7 +367,7 @@ export const LEAF = {
   birch: { deep: hex('#396423'), body: hex('#7BA432'), tip: hex('#C5CC56') },
   mapleGreen: { deep: hex('#2D5822'), body: hex('#729B2D'), tip: hex('#C3C646') },
   mapleGold: { deep: hex('#A06A26'), body: hex('#E0A332'), tip: hex('#FFD75E') },
-  mapleRed: { deep: hex('#8A342A'), body: hex('#CC5534'), tip: hex('#F59A52') },
+  mapleRed: { deep: hex('#A22A20'), body: hex('#E2482C'), tip: hex('#FF9148') },
   pine: { deep: hex('#184430'), body: hex('#367149'), tip: hex('#7BA264') },
   snow: { deep: hex('#1A3C35'), body: hex('#376854'), tip: hex('#779777') },
   jungle: { deep: hex('#184A26'), body: hex('#45892C'), tip: hex('#97BB3F') },
