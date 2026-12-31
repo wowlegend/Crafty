@@ -1,0 +1,12 @@
+ok   title (7 s played in 14 s) {} {"steps":211,"films":1}
+ok   first fight (25 s played in 22 s) {"weapon":"Galewing Knives","dug":0} {"steps":756,"swings":16,"casts":11,"dodges":5,"roars":1,"metres":160}
+ok   first errand (66 s played in 3 s) {"level":4,"coins":65,"at":"7","left":16} {"steps":178,"metres":36}
+       107s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 3 s) {"stone":15,"bought":"goods:chest","weapon":"Galewing Knives"} {"steps":218,"metres":37}
+ok   works (23 s played in 9 s) {"tree":"oak","chops":4,"wood":3,"dug":13,"built":6,"broken":6} {"steps":691,"metres":31}
+ok   watchtower (12 s played in 5 s) {"metres":116,"seconds":4.7,"health":265} {"steps":358,"metres":162}
+  ... powers, 45 s: 7802 steps, {"at":[1.3,52.9,-1.2],"health":"161/265","alive":true,"level":4,"coins":86,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1.7 m","zombie 4.8 m","zombie 9.9 m"],"panel":[]}
+ok   powers (1331 s played in 46 s) {"casts":2,"lit":2,"blows":1,"grown":1,"greats":1,"burst":3,"felled":0} {"steps":3965,"casts":2,"metres":157}
+       1513s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys, dice 1): 7 of 7 legs, 25 min of play in 1.7 min
