@@ -1,0 +1,119 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 7.161,
+   "real": 14.076799999999814,
+   "did": {
+    "steps": 217,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Emberbrand",
+    "dug": 0
+   },
+   "game": 53.955,
+   "real": 46.22929999999981,
+   "did": {
+    "steps": 1635,
+    "swings": 15,
+    "casts": 14,
+    "dodges": 3,
+    "roars": 1,
+    "metres": 242
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 6,
+      "crowd": 6,
+      "run": {
+       "page": 319,
+       "card": 415,
+       "cardMost": 423,
+       "models": 56
+      },
+      "dawn": {
+       "page": 332,
+       "card": 438,
+       "cardMost": 438,
+       "models": 62
+      }
+     },
+     {
+      "minutes": 7,
+      "crowd": 11,
+      "run": {
+       "page": 353,
+       "card": 485,
+       "cardMost": 493,
+       "models": 77
+      },
+      "dawn": {
+       "page": 361,
+       "card": 507,
+       "cardMost": 509,
+       "models": 80
+      }
+     },
+     {
+      "minutes": 13,
+      "crowd": 4,
+      "run": {
+       "page": 373,
+       "card": 507,
+       "cardMost": 518,
+       "models": 80
+      },
+      "dawn": {
+       "page": 367,
+       "card": 520,
+       "cardMost": 520,
+       "models": 84
+      }
+     }
+    ],
+    "most": 520,
+    "mobs": 16
+   },
+   "game": 1525.689,
+   "real": 854.9197999999998,
+   "did": {
+    "steps": 46233,
+    "swings": 998,
+    "casts": 180,
+    "dodges": 185,
+    "heavies": 28,
+    "roars": 7,
+    "jumps": 120,
+    "drinks": 3,
+    "films": 5,
+    "metres": 8781
+   },
+   "said": [
+    "1034s walking to corner 1 (232, 2), no nearer than 143.1 m for 100 s and 10 ways round | {\"at\":[77.3,35.8,13.7],\"health\":\"340/"
+   ]
+  }
+ ],
+ "turned": []
+}
