@@ -8,6 +8,7 @@ import { AGENT_KEY, UNUSED_MS, type Pass } from './agents.ts';
 import type { Env } from './env.ts';
 import { PRICE } from './budget.ts';
 import { pay } from './purse.ts';
+import { BRAND } from '../src/theme/brand.ts';
 
 const ASK_MS = 5 * 60_000;
 /** A code for another device is short, works once and not for long. The one that is written down is long and works until another is made. */
@@ -190,7 +191,7 @@ export async function keepHero(request: Request, env: Env, limit: (who: string, 
     case 'ask': { // for `make` (a new passkey: another for who is signed in, or, with `anew`, a hero of its own) or `open` (one there is)
       const make = asked.make === true, who = make && asked.anew !== true && me ? me : 'new', until = Date.now() + ASK_MS;
       const options = make
-        ? await generateRegistrationOptions({ rpID, rpName: 'Crafty', userName: isText(asked.name, 40) ? asked.name : 'My hero', userID: crypto.getRandomValues(new Uint8Array(32)), attestationType: 'none', authenticatorSelection: { residentKey: 'required', userVerification: 'preferred' } })
+        ? await generateRegistrationOptions({ rpID, rpName: BRAND.name, userName: isText(asked.name, 40) ? asked.name : 'My hero', userID: crypto.getRandomValues(new Uint8Array(32)), attestationType: 'none', authenticatorSelection: { residentKey: 'required', userVerification: 'preferred' } })
         : await generateAuthenticationOptions({ rpID, userVerification: 'preferred' });
       const said = `${make ? 'make' : 'open'}.${who}.${until}.${options.challenge}`;
       return reply({ ask: `${said}.${await sign(`ask ${said}`)}`, options });

@@ -8,7 +8,7 @@ import type { GameState } from '../../store/gameState.ts';
 import type { Point } from '../../types/place.ts';
 import { show } from '../../arms/armsWorld.ts';
 import { playerBlow } from '../../combat/damage.js';
-import { crowdOf, DUELS, LIGHT, RAIDERS, SONG, songOf, THIEF, type Isle, type Trial } from './rules.ts';
+import { crowdOf, DUELS, LIGHT, lightAt, RAIDERS, SONG, songOf, THIEF, type Isle, type Trial } from './rules.ts';
 import { singerAt } from './shape.ts';
 
 interface Local { x: number; h: number; z: number }
@@ -31,7 +31,7 @@ export interface IsleWorld {
 /** What the screen says of it: its line, how far it is from 0 to 1 when that can be drawn, and the number in its words. */
 export interface TrialView { readonly line: Line; readonly n?: number; readonly share?: number }
 /** A ring of light on the ground: where, how wide, how full from 0 to 1. */
-export interface Ring extends Point { readonly r: number; readonly full: number; readonly on: boolean }
+export interface Ring extends Point { readonly r: number; readonly full: number; readonly on: boolean; /** It is about to leap away: 0 to 1. */ readonly trembles?: number }
 /** A stone that sings: which, how brightly it is lit, 0 to 1. */
 export interface Singer extends Point { readonly i: number; readonly lit: number }
 export interface Going {
@@ -42,7 +42,7 @@ export interface Going {
   rings?(): readonly Ring[];
   singers?(): readonly Singer[];
   /** For the other pages (told.ts): where the light walks, on the island; and the stone that sang last, with how many have. */
-  walks?(): { x: number; z: number; r: number; full: number; on: boolean };
+  walks?(): { x: number; z: number; r: number; full: number; on: boolean; trembles: number };
   rung?(): readonly [i: number, count: number];
   /** A friend struck that stone. */
   ring?(i: number): void;
@@ -87,11 +87,10 @@ function lord(w: IsleWorld): Going {
   };
 }
 
-/** A light walks about the island. It fills while somebody stands in it, and what hates light comes for them. */
+/** A light walks about the island, and leaps. It fills while somebody stands in it, and what hates light comes for them. */
 function light(w: IsleWorld): Going {
-  let full = 0, was = w.now(), next = was + 2500, on = false;
-  const born = was, turn = (w.isle.seed % 100) / 16;
-  const where = () => { const s = ((w.now() - born) / 1000) * LIGHT.mps / 7.5; return { x: Math.sin(s + turn) * 7.5 * (0.75 + 0.25 * Math.sin(s * 0.7)), z: Math.sin((s + turn) * 1.6) * 6.5 }; };
+  let full = 0, was = w.now(), next = was + 2500, on = false, said = 0;
+  const born = was, where = () => lightAt(w.isle.seed, w.now() - born);
   return {
     tick() {
       const t = w.now(), dt = Math.min(0.6, (t - was) / 1000), p = where();
@@ -99,13 +98,17 @@ function light(w: IsleWorld): Going {
       on = w.players().some((q) => Math.hypot(q.x - p.x, q.z - p.z) < LIGHT.r && q.h < 5);
       full = Math.min(1, full + (on ? dt : -dt * 0.15) / LIGHT.secs); if (full < 0) full = 0;
       if (t > next && w.up().length < Math.ceil((3 + w.at * 2) * w.many)) { next = t + 2600 - w.at * 200; w.send(RAIDERS[w.isle.land], {}, 0.7); }
-      if (full < 1) return false;
+      if (full < 1) {
+        const now = p.leaps ? 2 : p.trembles > 0 ? 1 : 0;
+        if (now !== said) { said = now; if (now) w.sound(now === 1 ? 'lanternNote' : 'riftRise', w.spot(p, 1), now === 1 ? 1.5 : 1.7, 50); }
+        return false;
+      }
       for (const e of w.up()) { show('nova', 500, { x: e.position.x, y: e.position.y, z: e.position.z, r: 2.4 }); w.remove(e); }
       return true;
     },
     view: () => ({ line: 'lanterns.light', share: full }),
-    rings: () => [{ ...w.spot(where(), 0.1), r: LIGHT.r, full, on }],
-    walks: () => ({ ...where(), r: LIGHT.r, full, on }),
+    rings: () => { const p = where(); return [{ ...w.spot(p, 0.1), r: LIGHT.r, full, on, trembles: p.trembles }]; },
+    walks: () => { const { x, z, trembles } = where(); return { x, z, r: LIGHT.r, full, on, trembles }; },
   };
 }
 

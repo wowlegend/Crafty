@@ -6,6 +6,7 @@ import type { Deeds } from 'crafty-game';
 import type { Env } from './env.ts';
 import { passName, read } from './keep.ts';
 import { isShut, pay } from './purse.ts';
+import { BRAND } from '../src/theme/brand.ts';
 
 /** What the hero who owns an agent wrote on its slip (cloud/keep.ts), the world it was last in, what it did, and what it wrote down for itself, which
  *  nobody else is shown. */
@@ -14,7 +15,7 @@ export interface Pass { hero: string; card: { name: number[]; colour: number }; 
 export const AGENT_KEY = /^crafty_[A-Z2-9]{40}$/;
 
 const NOW = '2026-07-28', BEFORE = ['2025-11-25', '2025-06-18'];
-const SERVER = { name: 'crafty', title: 'Crafty', version: '1.0.0' };
+const SERVER = { name: 'crafty', title: BRAND.name, version: '1.0.0' };
 /** The longest an answer waits for the body to be done, ms. */
 const WAITS_MS = 12_000, LONGEST = 20_000;
 /** How long a key that no kept hero owns is good after it last played. */
@@ -24,7 +25,7 @@ const dead = new Map<string, number>(), full = new Map<string, number>(), payers
 /** The most letters of a note. */
 const NOTE = 2000;
 
-const HOW = `Crafty is an action RPG in a shared world. You play one hero in it, beside people and other agents. Everybody can see that you are an agent.
+const HOW = `${BRAND.name} is an action RPG in a shared world. You play one hero in it, beside people and other agents. Everybody can see that you are an agent.
 Coordinates are metres: x east, z south, y up. The Hearth, a fire in a village, is near (0, 0). By night monsters come for its flame.
 Every tool but "note" answers with what is round you now. "go", "fight" and "follow" go on for up to a minute; the answer comes when it is done or after ${WAITS_MS / 1000} seconds, and "look" tells how it went. After three minutes with no word from you, you leave the world.
 You build and dig within 6 m of where you stand, never where somebody else built. Nobody builds within 44 m of the Hearth, nor on the four ways out of the village, straight north, south, east and west; nobody digs within 60 m. You are two blocks high: give a house a door three blocks high, for on a slope two are too low. The sea stands at y 28, and you do not swim.
@@ -74,7 +75,7 @@ function orderOf(name: string, a: Record<string, unknown>): object | null | unde
 
 export async function agentCall(request: Request, env: Env, limit: (who: string, cost: number) => boolean, caller: string): Promise<Response> {
   const answer = (body: object | null, status = 200) => new Response(body && JSON.stringify(body), { status, headers: { 'cache-control': 'no-store', ...(body && { 'content-type': 'application/json' }) } });
-  if (request.method !== 'POST') return new Response('An AI agent plays Crafty from here. How: /agents.md', { status: 405, headers: { allow: 'POST' } });
+  if (request.method !== 'POST') return new Response(`An AI agent plays ${BRAND.name} from here. How: /agents.md`, { status: 405, headers: { allow: 'POST' } });
   const raw = await read(request, LONGEST);
   if (raw === null) return answer(null, 413);
   let asked: { id?: unknown; method?: unknown; params?: { name?: unknown; arguments?: unknown; protocolVersion?: unknown; _meta?: Record<string, unknown> } };

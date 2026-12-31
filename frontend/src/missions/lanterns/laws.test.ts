@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ALL_LAWS, foesUnder, lawful, lawsOf } from './laws.ts';
+import { roadNo } from './rules.ts';
 
 const days = Array.from({ length: 400 }, (_, i) => 20818 + i);
 describe('the laws of a day', () => {
@@ -13,6 +14,12 @@ describe('the laws of a day', () => {
   });
   it('never put together what undoes itself', () => {
     for (const d of days) { const l = lawsOf(d); expect(l.includes('giants') && l.includes('tiny')).toBe(false); expect(l.includes('tiny') && l.includes('twice')).toBe(false); }
+  });
+  it('are others on every flight of an evening, two or three, and one more on the road beyond', () => {
+    const flights = Array.from({ length: 60 }, (_, i) => lawsOf(roadNo(20818, 0, i + 1)));
+    for (const l of flights) { expect(l.length === 2 || l.length === 3).toBe(true); expect(new Set(l).size).toBe(l.length); expect(l.includes('giants') && l.includes('tiny')).toBe(false); }
+    expect(new Set(flights.slice(0, ALL_LAWS.length).map((l) => l[0])).size).toBe(ALL_LAWS.length);
+    expect(lawsOf(roadNo(20818, 1, 3)).slice(0, -1)).toEqual(lawsOf(roadNo(20818, 0, 3)));
   });
   it('are nearly never the ones of the day before', () => {
     let same = 0;

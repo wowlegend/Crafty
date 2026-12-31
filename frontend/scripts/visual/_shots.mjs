@@ -647,6 +647,45 @@ const breaking = ({ S, store, ms }) => {
   C.said.push(`${Math.round(ms)} ${it.id} ${it.strike?.n ?? 0} ${it.strike?.won.weapon.name ?? ''}`);
 };
 
+/** One flight of the Lantern Road (missions/lanterns): up from the gate by the lantern's handle, the first island fought under the laws of that day, a power taken, and on
+ *  through the air to the next. */
+const road = async ({ S, store, use, clock }) => {
+  const [{ missionRuns }, { mobsQuery, ecs }] = await Promise.all(['/src/missions/live.ts', '/src/ecs/world.ts'].map(use));
+  while (!missionRuns().lanterns?.site()) await clock.step(50);
+  const run = missionRuns().lanterns, rb = S().playerRigidBodyRef.current, cam = S().gameCamera;
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
+  store.setState((s) => ({
+    ambientGroups: { place: () => null }, _spawnTime: 0, level: 12, equipment: { ...s.equipment, weapon: 'Everfrost' }, maxHealth: 400, playerHealth: 400, mana: s.maxMana, controlsSeen: true, controlsCardDone: true,
+    coach: null, hearthLit: true, hearthFlame: 1, questSpine: { ...s.questSpine, held: true }, wonders: { known: { riptide: 3 }, on: { Everfrost: ['riptide'] } },
+  }));
+  run.ask('heard');
+  const post = run.post(), site = run.site(), a = (site.turn * Math.PI) / 2, { mid } = run.isles()[0];
+  const first = { x: site.x + mid.x * Math.cos(a) + mid.z * Math.sin(a), y: site.floor + mid.h, z: site.z - mid.x * Math.sin(a) + mid.z * Math.cos(a) }, yaw = Math.atan2(post.x - first.x, post.z - first.z);
+  rb.setTranslation({ x: post.x + Math.sin(yaw) * 2.4, y: post.y + 1.2, z: post.z + Math.cos(yaw) * 2.4 }, true); rb.setLinvel?.({ x: 0, y: 0, z: 0 }, true);
+  cam.rotation.order = 'YXZ'; cam.rotation.set(0.12, yaw, 0);
+  for (let i = 0; i < 30; i++) await clock.step(33);
+  window.__road = { run, said: [], last: '' };
+  window.__fight = { ms: 0, foes: [], waves: [], keys: new Set(), down: false, mobs: mobsQuery };
+  window.__film.told = () => window.__road.said.join('\n');
+};
+const flight = `(o) => {
+  const F = window.__fight, R = window.__road, s = o.S(), cam = s.gameCamera, at = s.playerRigidBodyRef.current.translation(), dt = Math.min(0.1, Math.max(0, o.ms - F.ms) / 1000);
+  if (o.ms < 1) return;
+  const rec = R.run.record().run, now = [rec?.at, rec?.phase, !!R.run.ride()].join(' ');
+  if (now !== R.last) { R.last = now; R.said.push(Math.round(o.ms) + ' ' + now); }
+  const key = (code, on) => { if (on === F.keys.has(code)) return; if (on) F.keys.add(code); else F.keys.delete(code); document.body.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code, bubbles: true })); };
+  const look = (p, up, by) => { const off = Math.atan2(at.x - p.x, at.z - p.z) - cam.rotation.y; cam.rotation.y += Math.atan2(Math.sin(off), Math.cos(off)) * Math.min(1, dt * by); cam.rotation.x += (up - cam.rotation.x) * Math.min(1, dt * by); };
+  const done = () => { for (const code of [...F.keys]) key(code, false); if (F.down) { s.releasePrimary('mouse'); F.down = false; } F.ms = o.ms; };
+  o.store.setState({ playerHealth: Math.max(s.playerHealth, s.maxHealth * 0.6) });
+  if (R.run.ride()) { done(); return; }
+  if (!rec) { cam.rotation.x += (0.34 - cam.rotation.x) * Math.min(1, dt * 1.4); F.ms = o.ms; if (o.ms > 2200 && !R.took) { R.took = true; R.run.use(); } return; }
+  for (const e of F.mobs.entities) if (e.mission === 'lanterns' && e.health > 0 && !F.foes.some(([m]) => m === e)) F.foes.push([e, e.position.x, e.position.z]);
+  if (rec.phase === 'trial') { (${dueller})(o); return; }
+  done();
+  const offer = R.run.offers()[1], way = R.run.ways().at(-1);
+  if (offer) { R.rose ??= o.ms; look(offer, -0.12, 4); if (o.ms > R.rose + 1900) { R.rose = undefined; R.run.use(); } } else if (way) { R.came ??= o.ms; look(way, 0.06, 3); key('KeyW', o.ms > R.came + 1500); }
+}`;
+
 export const SHOTS = {
   ...TRAILER,
   ...Object.fromEntries(['t-horde', 't-horde-tall'].map((k) => [k, { ...TRAILER[k], ready: horde, each: nearing }])),
@@ -673,6 +712,7 @@ export const SHOTS = {
   lockjaw: { size: [1280, 720], at: 0.1, weather: 'clear', seconds: 19, ready: String(chest).replace('wakes = false', 'wakes = true'), each: waking, begin: () => {}, wait: 7000 },
   crates: { size: [1280, 720], at: 0.12, weather: 'clear', seconds: 18, ready: crates, each: breaking, begin: () => {}, wait: 7000 },
   wonders: { size: [1280, 720], at: 0.12, weather: 'clear', seconds: 40.8, ready: wonders, each: wondering, begin: () => {}, wait: 7000 },
+  road: { size: [1280, 720], query: '&road=20829', at: 0.1, weather: 'fair', seconds: 36, ready: road, each: flight, begin: () => {}, wait: 7000 },
   mine: { size: [1280, 720], at: 0.17, weather: 'clear', seconds: 60, ready: mine, each: mining, begin: () => {}, wait: 12000 },
   giant: { size: [1280, 640], at: 0.1, weather: 'fair', seconds: 7.2, loop: 0.8, where: island, begin: wake, wait: 1500,
     camera: (t, p) => ({ eye: inPlace(p, [13 - ease(t) * 3, 2.4 + ease(t) * 0.6, 72 - ease(t) * 5]), look: inPlace(p, [0, 9 + ease(t * 1.4) * 7.5, 0]), fov: 63 }) },

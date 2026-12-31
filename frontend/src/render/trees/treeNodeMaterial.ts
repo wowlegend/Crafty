@@ -172,8 +172,8 @@ export class TreeNodeMaterial extends NodeMaterial {
       const between = max(smoothstep(1.7, 2.9, off).oneMinus().mul(smoothstep(far.sub(1.3), far.sub(0.3), along).oneMinus()), smoothstep(1.4, 3.4, eye).oneMinus()).mul(sight.w);
       const thin = smoothstep(0.06, 0.36, face).oneMinus().mul(0.5).add(max(smoothstep(0.5, 1.5, eye).oneMinus(), between).mul(0.55));
       // A trunk opens round the hero as a wall does: the lens goes through it (player/probe.ts lensStops).
-      // Its limbs go where their leaves have gone: left there, they were bare rods across the picture.
-      const kept = select(leaf.lessThan(0.5), gone({ cuts: true }).not().and(limbs.mul(between).lessThan(0.1)), texel.a.greaterThan(thin.add(0.5)));
+      // Its limbs, and the snow on them, go where their leaves have gone: left there, they were bare rods and white slabs across the picture.
+      const kept = select(leaf.lessThan(0.5), gone({ cuts: true }).not().and(limbs.mul(max(between, smoothstep(0.9, 1.9, eye).oneMinus())).lessThan(0.1)), texel.a.greaterThan(thin.add(0.5)));
       // Two levels share a crossing tree pixel by pixel: one draws what the other leaves. TAA melts the two.
       const n = fract(interleavedGradientNoise(screenCoordinate.xy).add(u.tick.mul(0.618034)));
       const mine = select(share.greaterThanEqual(0), n.lessThan(share), n.greaterThanEqual(share.negate()));

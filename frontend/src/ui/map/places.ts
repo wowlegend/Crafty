@@ -72,7 +72,7 @@ export function placesNow(s: GameState, seen: Seen, dark: readonly Place[]): Pla
   if (s.ship) out.push({ id: 'ship', kind: 'ship', name: 'map.ship', ...flat(s.ship) }); // once it has left its berth
   if (isle.way && isle.pose.here > 0.2) out.push({ id: 'whale', kind: 'whale', name: 'secret.isle.won', x: isle.place.x, z: isle.place.z });
   const up = mission?.lantern?.();
-  if (up) out.push({ id: 'road', kind: 'road', name: 'mission.lanterns.title', what: up.fresh ? 'map.road.new' : 'map.road.lit', x: up.x, z: up.z });
+  if (up) out.push({ id: 'road', kind: 'road', name: 'mission.lanterns.title', what: up.others ? 'map.road.lit' : 'map.road.new', x: up.x, z: up.z });
   // Where the road leads, seen or not. A shrine it leads to is on the map already.
   const to = followed(s, s.playerPosition ?? { x: 0, z: 0 }, {}), road = mission?.road?.();
   if (to && (to.kind === 'mission' || to.kind === 'tale')) out.push({ id: 'goal', kind: 'goal', name: road && to.kind === 'mission' ? `mission.${road.id}.title` as Line : 'map.goal', x: to.x, z: to.z, hidden: !placeSeen(seen, to) });

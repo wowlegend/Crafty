@@ -4,7 +4,7 @@ import type { LinesOf } from '../../i18n/strings.ts';
 
 export const WORDS = {
   en: {
-    'ending.kicker': 'You beat Crafty',
+    'ending.kicker': 'You beat {game}',
     'ending.title': 'The Frontier Is Yours',
     'ending.line': 'The ring holds, and the Shadow Dragon’s dark is ended. What little is left comes at night, and has to get past you.',
     'ending.journey': 'Your journey',
@@ -44,7 +44,7 @@ export const WORDS = {
     'ending.name.new': 'A New Frontier',
   },
   'zh-CN': {
-    'ending.kicker': '你通关了 Crafty',
+    'ending.kicker': '你通关了 {game}',
     'ending.title': '这片边境属于你',
     'ending.line': '巨环亮着，暗影巨龙的黑暗到此为止。夜里还有些残影会来，不过得先过你这一关。',
     'ending.journey': '你的旅程',

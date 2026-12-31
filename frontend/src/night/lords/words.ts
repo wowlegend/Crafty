@@ -6,7 +6,7 @@ import type { Lord, Nature } from './rules.ts';
 
 export const LORD_STRINGS = {
   en: {
-    'sent.line': 'Crafty · Night {n} · {lord} · {how}', 'sent.friend': 'with a friend', 'sent.friends': 'with {n} friends', 'sent.deep': 'step {n} of the dark', 'sent.dare': 'Hold it your way:',
+    'sent.line': '{game} · Night {n} · {lord} · {how}', 'sent.friend': 'with a friend', 'sent.friends': 'with {n} friends', 'sent.deep': 'step {n} of the dark', 'sent.dare': 'Hold it your way:',
     'sent.out': 'the fire went out', 'sent.flame1': 'one flame left of four', 'sent.flame2': 'two flames left of four', 'sent.flame3': 'three flames left of four', 'sent.flame4': 'the fire never sank',
     'sent.send': 'Send night {n} to a friend', 'sent.copied': 'Copied. Paste it to a friend', 'sent.no': 'This browser copies nothing', 'sent.can': 'To send this night to a friend, pause, or open "Play with friends"',
     'sent.better': 'You held it better than whoever sent it. Pause, or open "Play with friends", to send it back', 'sent.same': 'You held it as well as whoever sent it. Pause, or open "Play with friends", to send it back', 'sent.worse': 'Whoever sent it kept more of the fire. The next night is yours',
@@ -65,7 +65,7 @@ export const LORD_STRINGS = {
     'lord.el.fireball': 'fire', 'lord.el.iceball': 'frost', 'lord.el.lightning': 'lightning', 'lord.el.arcane': 'void',
   },
   'zh-CN': {
-    'sent.line': 'Crafty · 第 {n} 夜 · {lord} · {how}', 'sent.friend': '和一个朋友', 'sent.friends': '和 {n} 个朋友', 'sent.deep': '黑暗第 {n} 层', 'sent.dare': '换你来守：',
+    'sent.line': '{game} · 第 {n} 夜 · {lord} · {how}', 'sent.friend': '和一个朋友', 'sent.friends': '和 {n} 个朋友', 'sent.deep': '黑暗第 {n} 层', 'sent.dare': '换你来守：',
     'sent.out': '火灭了', 'sent.flame1': '火只剩四分之一', 'sent.flame2': '火还剩一半', 'sent.flame3': '火还剩四分之三', 'sent.flame4': '火一点没弱',
     'sent.send': '把第 {n} 夜发给朋友', 'sent.copied': '已复制，粘贴给朋友吧', 'sent.no': '这个浏览器不能复制', 'sent.can': '暂停或打开“和朋友一起玩”，就能把这一夜发给朋友',
     'sent.better': '你守得比发来的人更好。暂停或打开“和朋友一起玩”可以发回去', 'sent.same': '你守得和发来的人一样好。暂停或打开“和朋友一起玩”可以发回去', 'sent.worse': '发来的人留住了更多的火。下一夜看你的',

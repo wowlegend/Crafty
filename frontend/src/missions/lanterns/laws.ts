@@ -2,7 +2,7 @@
 // An island is new for as long as nobody has seen it; a law makes all five new again, and two of them together make a road nobody has walked. Pure.
 import { seeded } from '../../utils/maths.ts';
 import type { RiftPowers } from '../../game/relics.ts';
-import { dayOf, legsOf, roadNo } from './rules.ts';
+import { dayOf, flightOf, legsOf, roadNo } from './rules.ts';
 
 export const ALL_LAWS = ['moon', 'glass', 'burst', 'giants', 'tiny', 'storm', 'fling', 'magic', 'thirst', 'twice', 'swift', 'gifts', 'gold'] as const;
 export type RoadLaw = (typeof ALL_LAWS)[number];
@@ -29,14 +29,21 @@ function leads(day: number): RoadLaw {
 }
 
 const known = new Map<number, readonly RoadLaw[]>();
-/** `road`: the day, or a road further on that day (rules.ts roadNo): it keeps the laws of the one before it and has one more. */
+/** `road`: the day, or another road of that day (rules.ts roadNo): one further on keeps the laws of the one before it and has one more; one of a later flight has two or three of its own. */
 export function lawsOf(road: number): readonly RoadLaw[] {
   let out = known.get(road);
   if (out) return out;
-  const day = dayOf(road), legs = legsOf(road);
+  const day = dayOf(road), legs = legsOf(road), flight = flightOf(road);
   if (legs > 0) {
-    const was = lawsOf(roadNo(day, legs - 1)), more = was.length < MOST ? Array.from({ length: ALL_LAWS.length }, (_, k) => leads(day + 20 + legs * 3 + k)).find((l) => was.every((m) => agree(m, l))) : undefined;
+    const was = lawsOf(roadNo(day, legs - 1, flight)), more = was.length < MOST ? Array.from({ length: ALL_LAWS.length }, (_, k) => leads(day + 20 + legs * 3 + flight + k)).find((l) => was.every((m) => agree(m, l))) : undefined;
     known.set(road, out = more ? Object.freeze([...was, more]) : was);
+    return out;
+  }
+  if (flight > 0) {
+    // Each leads one of thirteen flights before any leads a second one.
+    const roll = seeded(road * 13 + 7), mine = [shuffled(seeded(day * 6701 + 3))[(flight - 1) % ALL_LAWS.length]!], many = roll() < 0.6 ? 2 : 3;
+    for (const l of shuffled(roll)) if (mine.length < many && mine.every((m) => agree(m, l))) mine.push(l);
+    known.set(road, out = Object.freeze(mine));
     return out;
   }
   const u = seeded(day * 104729 + 71)(), many = u < 0.15 ? 1 : u < 0.75 ? 2 : 3, mine = [leads(day)];

@@ -33,6 +33,7 @@ import { IslebackView } from './IslebackView.tsx';
 import { TorrentsView } from '../render/TorrentsView.tsx';
 import { BirdsView } from './BirdsView.tsx';
 import { HerdsView } from './HerdsView.tsx';
+import { LightStag } from '../render/LightStag.tsx';
 import { realDelta } from '../game/worldClock.ts';
 
 type Tier = 'low' | 'med' | 'high';
@@ -254,6 +255,7 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
       <TorrentsView />
       <BirdsView />
       <HerdsView />
+      <LightStag />
       <primitive object={draws.open.mesh} />
       <primitive object={draws.edge.mesh} />
       <FarTrees source={source} reach={trees} cut={cut} />
