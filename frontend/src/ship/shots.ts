@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { surfaceBlockAt } from '../world/climate.js';
 import { seaFaceAt } from '../world/seaFace.ts';
-import { gun, type Ball } from './gun.ts';
+import { comesDown, type Ball } from './gun.ts';
 
 /** As gun.ts flies them. */
 const DROP = 16, BALL_MPS = 74;
@@ -32,6 +32,6 @@ export function stepSeen(dt: number) {
     const water = b.at.y < face && ground < face;
     if (b.left > 0 && !water && b.at.y >= ground + 0.4) continue;
     b.on = false;
-    gun.landed.push({ x: b.at.x, y: b.at.y, z: b.at.z, water });
+    comesDown(b.at, water);
   }
 }
