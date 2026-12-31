@@ -19,7 +19,7 @@ import { TREE_KIND } from '../world/treeKinds.ts';
 import { loadedTrees } from '../world/loadedTrees.ts';
 import { landStands, loadedChunksVersion } from '../world/loadedChunks.ts';
 import { beyondTrees } from '../world/beyondTrees.ts';
-import { getClimateSeed } from '../world/climate.ts';
+import { getClimateSeed, lawHere } from '../world/climate.ts';
 import { ruinsHere, type RuinKind } from './trees/ruinsHere.ts';
 import { aloftTrees, carriedTrees } from './trees/carriedTrees.ts';
 import { greatTreesAround, greatTreesKnown } from './trees/greatTrees.ts';
@@ -159,7 +159,7 @@ export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'r
       const { x, z } = camera.position, seed = getClimateSeed();
       if ((!looked || looked.seed !== seed || Math.hypot(looked.x - x, looked.z - z) > GREAT_STEP) && greatTreesKnown(seed, x, z, GREAT_SIGHT)) {
         looked = { x, z, seed };
-        forest.setGreats(greatTreesAround(seed, x, z, GREAT_SIGHT, useGameStore.getState().worldBlocks), TREE_KIND.great);
+        forest.setGreats(greatTreesAround(seed, x, z, GREAT_SIGHT, useGameStore.getState().worldBlocks), lawHere() === 'caps' ? TREE_KIND.bigcap : TREE_KIND.great);
       }
       if (ruins !== ruinsHere.version) { ruins = ruinsHere.version; forest.setRuins(ruinsHere.list); }
       if (aloft !== aloftTrees.version) { aloft = aloftTrees.version; forest.setAloft(aloftTrees.list); }

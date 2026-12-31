@@ -1,6 +1,7 @@
 // A land under a law (src/world/law.ts), for a run that begins in one: `--land` with that law's number times 2^40 over its seed. By day and by night it is looked at; under the
 // long winter the sea is walked over, and under the near moon a leap is measured.
 import { seedClimate, surfaceBlockUnderfoot } from '../../../src/world/climate.js';
+import { capsNear } from '../../../src/world/capsNear.ts';
 import { ICE_FACE } from '../../../src/world/frozenBays.ts';
 import { lawOf } from '../../../src/world/law.ts';
 import { SEA_LEVEL } from '../../../src/world/oceanProfile.ts';
@@ -39,6 +40,14 @@ export const law = {
       p.hands.move({ f: 1 }); p.hands.jump(true); await p.step(4); p.hands.jump(false); await p.step(6); p.hands.jump(true); await p.step(3); p.hands.jump(false);
       await p.until(() => { top = Math.max(top, body().y); return top - low > 35; }, 40, 'the wind to lift the kite');
       await p.picture('wind-aloft'); p.still();
+    }
+    if (it === 'caps') { // from crown to crown: one falls on a mushroom as tall as a house, and is thrown over it
+      const cap = capsNear(body().x, body().z).filter((c) => c.kind === 'bigcap').sort((a, b) => b.top - a.top)[0];
+      if (!cap) p.fail('no mushroom near home');
+      const over = cap.y + cap.top; let top = 0;
+      S().playerRigidBodyRef.current.setTranslation({ x: cap.x, y: over + 3, z: cap.z }, true);
+      await p.until(() => { top = Math.max(top, body().y); return top > over + 14; }, 40, 'a mushroom to throw one');
+      await p.picture('caps-thrown');
     }
     if (it !== 'winter') return { law: it, leap: +high.toFixed(2), foot: +foot().toFixed(1) };
     seedClimate(S().worldSeed);

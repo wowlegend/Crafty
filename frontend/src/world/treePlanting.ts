@@ -5,7 +5,7 @@
 // PURE: the caller passes the world's `noise2D`, its `hash(x, z, salt)` (world/worldNoise.ts) and the climate.
 import { computeHeight } from './heightAt.ts';
 import { columnSurface, aboveTreeLine } from './columnSurface.ts';
-import { sunkBy, WADES_M } from './law.ts';
+import { lawAt, sunkBy, WADES_M } from './law.ts';
 import { BEACH_BAND_TOP, SEA_LEVEL } from './oceanProfile.ts';
 import { hearthDistance } from './homeAnchor.ts';
 import { treelessAt } from './treeless.ts';
@@ -155,6 +155,7 @@ function homeGreatTree(noise2D: Noise, hash: ColumnHash) {
 
 /** Every great tree within `reach` metres of (x, z). */
 export function greatTreesNear(noise2D: Noise, hash: ColumnHash, x: number, z: number, reach: number): Flat[] {
+  if (lawAt(noise2D) === 'caps') return []; // no oak under the great caps
   const near = (t: Flat | null | undefined): t is Flat => !!t && Math.hypot(t.x - x, t.z - z) <= reach;
   const home = homeGreatTree(noise2D, hash);
   const out = near(home) ? [home] : [];
@@ -163,6 +164,20 @@ export function greatTreesNear(noise2D: Noise, hash: ColumnHash, x: number, z: n
       const t = greatTree(noise2D, hash, gx, gz);
       if (near(t)) out.push(t);
     }
+  }
+  return out;
+}
+
+/** Whether a titan stands at its place: on grass, and not on a cliff. */
+export const titanStands = (noise2D: Noise, t: Flat, block: number) => block === GRASS && groundRise(noise2D, t.x, t.z) < STEEP;
+/** THE GREAT CAPS (law.ts): in most squares of the land a mushroom as tall as a tower. Its seed is one more than a common one's (treeCut.ts TITAN). */
+const TITAN_CELL = 92, TITAN_ROOM = 13;
+export function titansNear(hash: ColumnHash, x: number, z: number, reach: number): Flat[] {
+  const out: Flat[] = [];
+  for (let gz = Math.floor((z - reach) / TITAN_CELL); gz <= Math.floor((z + reach) / TITAN_CELL); gz++) for (let gx = Math.floor((x - reach) / TITAN_CELL); gx <= Math.floor((x + reach) / TITAN_CELL); gx++) {
+    if (hash(gx, gz, 95) > 0.8) continue;
+    const at = (g: number, salt: number) => Math.floor((g + 0.12 + 0.76 * hash(gx, gz, salt)) * TITAN_CELL), t = { x: at(gx, 96), z: at(gz, 97) };
+    if (Math.hypot(t.x - x, t.z - z) <= reach && hearthDistance(t.x, t.z) > 44) out.push(t);
   }
   return out;
 }
@@ -179,8 +194,9 @@ export function plantChunk({ noise2D, hash, cx, cz, surfaceAt, clear = treelessA
 }) {
   const out: PlantedTree[] = [];
   const x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE;
-  const greats = greatTreesNear(noise2D, hash, x0 + 8, z0 + 8, 40);
+  const giant = lawAt(noise2D) === 'caps', greats = greatTreesNear(noise2D, hash, x0 + 8, z0 + 8, 40), titans = giant ? titansNear(hash, x0 + 8, z0 + 8, 30) : [];
   for (const g of greats) if (chunkOf(g.x) === cx && chunkOf(g.z) === cz && surfaceAt(g.x, g.z).block === GRASS && !clear(noise2D, g.x, g.z)) out.push({ kind: 'great', x: g.x, z: g.z, seed: treeSeed(hash, g.x, g.z) });
+  for (const t of titans) if (chunkOf(t.x) === cx && chunkOf(t.z) === cz && titanStands(noise2D, t, surfaceAt(t.x, t.z).block) && !clear(noise2D, t.x, t.z)) out.push({ kind: 'bigcap', x: t.x, z: t.z, seed: 1 + treeSeed(hash, t.x, t.z) });
   for (let z = z0; z < z0 + CHUNK_SIZE; z++) for (let x = x0; x < x0 + CHUNK_SIZE; x++) {
     const h = hash(x, z, 1);
     if (h >= DENSEST) continue;
@@ -188,6 +204,7 @@ export function plantChunk({ noise2D, hash, cx, cz, surfaceAt, clear = treelessA
     // A swamp's trees stand in the shallows too.
     const drowned = block === SAND && y > SEA_LEVEL - WADES_M && y <= SEA_LEVEL && sunkBy(noise2D, x, z) > 0;
     if (y <= (drowned ? 0 : block === DIRT ? SEA_LEVEL - 2 : SEA_LEVEL) || (block !== GRASS && block !== SNOW && block !== DIRT && block !== SAND)) continue;
+    if (titans.some((t) => Math.hypot(t.x - x, t.z - z) < TITAN_ROOM)) continue;
     if (greats.some((g) => Math.hypot(g.x - x, g.z - z) < ROOM.great)) continue;
     const s = columnSurface(noise2D, x, z);
     if (aboveTreeLine(y, s.n)) continue; // nothing grows above the tree line (world/columnSurface.ts)
@@ -196,6 +213,7 @@ export function plantChunk({ noise2D, hash, cx, cz, surfaceAt, clear = treelessA
     const lofty = onStack(s.continent), w = lofty ? HEART : woodland(noise2D, x, z);
     if (!lofty && h >= wood.density(w)) continue;
     let kind = wood.kind(hash(x, z, 7), w, noise2D(x * 0.0085 + 77.1, z * 0.0085 + 12.4));
+    if (giant) kind = hash(x, z, 13) < 0.6 ? 'bigcap' : 'stool';
     if (drowned && (kind === 'sapling' || kind === 'stool')) continue; // all of it is under the water
     if (kind === 'stool' && y <= SEA_LEVEL + 1) kind = 'bigcap'; // a low one would lie under water: there stands a tall one
     // Of two too close together, the one with the lower draw stands: each column decides alone, so chunks agree.

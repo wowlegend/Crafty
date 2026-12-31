@@ -51,5 +51,7 @@ export const isSolid = (kind: TreeKind) => CUT[kind][1] >= ARM_M;
 /** How far a trunk or a stump keeps a body off, metres: as thick as it is drawn. Each was once a whole cell wide, a birch with a third of a metre of
  *  bark too, with a slab of leaves at head height: whoever ran through a wood ran into one invisible box after another. */
 export const trunkRadius = (kind: TreeKind, seed: number) => CUT[kind][1] * treeScale(kind, seed);
+/** A tree whose seed is over 1 is so many times as big as another: the towers among the mushrooms of the great caps (treePlanting.ts). */
+const TITAN = 3.6;
 /** How big the tree of a seed stands. */
-export const treeScale = (kind: TreeKind, seed: number) => { const [lo, hi] = SCALE[kind]; return lo + (hi - lo) * drawOf(seed, 4); };
+export const treeScale = (kind: TreeKind, seed: number) => { const [lo, hi] = SCALE[kind]; return (lo + (hi - lo) * drawOf(seed, 4)) * (seed >= 1 ? TITAN : 1); };
