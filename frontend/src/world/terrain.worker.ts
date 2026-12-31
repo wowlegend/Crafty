@@ -796,7 +796,7 @@ function generateChunkData(cx: number, cz: number) {
   };
   for (const t of plantChunk({ noise2D, hash: vegRandom, cx, cz, surfaceAt })) {
     const x = t.x - startX, z = t.z - startZ, { y: surfaceY } = surfaceAt(t.x, t.z);
-    const { trunk, leaves } = treeCells(t.kind, vegRandom(t.x, t.z, 2));
+    const { trunk, leaves } = treeCells(t.kind, vegRandom(t.x, t.z, 2), t.seed);
     const cells: number[] = [], vals: number[] = [];
     const grow = ([dx, dy, dz]: readonly number[], block: number) => {
       const nx = x + dx, ny = surfaceY + dy, nz = z + dz;

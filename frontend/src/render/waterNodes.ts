@@ -48,6 +48,7 @@ export const water = {
   ripples: tile([128, 128, 128, 128]),
   webs: tile([0, 60, 60, 128]),
   storm: uniform(0),
+  still: uniform(0), // 1 where no wind ever stirs it: a mirror from end to end (world/law.ts, 'mirror')
   calm: uniform(new THREE.Vector4(1e6, 1e6, 0, 1)), // the harbour (x, z) that lies calm, `near` metres to `far`
   den: uniform(new THREE.Vector4(1e6, 1e6, 1, 0)), // a hollow rock (x, z) whose pool, `radius` metres of it, sees no sky; and how strongly it shines by itself
   rain: uniform(0),
@@ -94,7 +95,7 @@ export const waterKind = Fn(([xz]: [Vec2]) => {
 
 /** How high the swell runs here: the open sea's in deep water, hardly any on a pond, gone where the bed comes up, and
  *  little in the harbour the ship keeps calm. world/waterSwell.ts swellShare is this sum on the page. */
-export const swellHeight = (xz: Vec2, depth: Float, sea: Float) => mix(float(POND_SWELL), float(1), sea).mul(smoothstep(...SWELL_DEPTH, depth)).mul(water.storm.mul(STORM_SWELL).add(1))
+export const swellHeight = (xz: Vec2, depth: Float, sea: Float) => mix(float(POND_SWELL), float(1), sea).mul(smoothstep(...SWELL_DEPTH, depth)).mul(water.storm.mul(STORM_SWELL).add(1)).mul(water.still.oneMinus())
   .mul(mix(float(CALM_WAVES), float(1), smoothstep(water.calm.z, water.calm.w, length(xz.sub(water.calm.xy)))));
 
 /** The swell at a world (x, z), `amp` from swellHeight: { disp (metres, x y z), slope (dh/dx, dh/dz), lift (-1..1) }. */
