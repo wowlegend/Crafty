@@ -28,14 +28,14 @@ index 52b1b6be2..5a29ca729 100644
 +  tell(all, [all.near, all.far, all.solid, all.water].flatMap((s) => [s.position.buffer, s.normal.buffer, s.own.buffer, s.run.buffer, s.index.buffer]) as ArrayBuffer[]);
  };
 diff --git a/frontend/src/render/hotspringLook.ts b/frontend/src/render/hotspringLook.ts
-index bffb816d9..054a590ec 100644
+index 5dd8a49b0..054a590ec 100644
 --- a/frontend/src/render/hotspringLook.ts
 +++ b/frontend/src/render/hotspringLook.ts
-@@ -3,65 +3,80 @@
+@@ -3,71 +3,80 @@
  import * as THREE from 'three';
  import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
  import {
--  attribute, cameraPosition, cos, cross, dot, exp, float, fract, instanceIndex, length, max, min, mix, mx_noise_float, normalize, positionGeometry, positionWorld, pow, reflect, select, sin, smoothstep, texture, uniform, uv, varying, vec2, vec3, vec4,
+-  attribute, cameraPosition, cos, cross, dot, exp, float, fract, instanceIndex, length, max, min, mix, mx_noise_float, normalize, positionGeometry, positionWorld, pow, reflect, select, sin, smoothstep, texture, transformNormalToView, uniform, uv, varying, vec2, vec3, vec4,
 +  abs, attribute, cameraPosition, cameraViewMatrix, cos, cross, dot, exp, float, fract, instanceIndex, length, max, min, mix, mx_noise_float, normalize, positionGeometry, positionView, positionWorld, pow, reflect, select, sin, smoothstep, step, texture, uniform, uv, varying, vec2, vec3, vec4,
  } from 'three/tsl';
  import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
@@ -70,9 +70,15 @@ index bffb816d9..054a590ec 100644
  export function springStone() {
 -  const m = new MeshStandardNodeMaterial({ metalness: 0 }), own = attribute<'vec4'>('own', 'vec4'), p = positionGeometry, n = varying(attribute<'vec3'>('normal', 'vec3')) as unknown as Vec3;
 -  const broad = mx_noise_float(p.mul(0.55)), run = mx_noise_float(vec3(p.x.mul(2.3), p.y.mul(0.35), p.z.mul(2.3))).toVar(), fine = mx_noise_float(p.mul(9)).toVar(), wall = smoothstep(0.75, 0.2, n.y).toVar();
--  const cream = mix(vec3(0.7, 0.65, 0.57), vec3(0.79, 0.78, 0.75), own.z), rust = mix(vec3(0.66, 0.41, 0.25), vec3(0.62, 0.52, 0.34), smoothstep(-0.3, 0.3, broad));
--  const stain = smoothstep(0.02, 0.5, run.add(broad.mul(0.5)).add(own.w.sub(0.5).mul(0.35))).mul(wall).mul(own.z.oneMinus().mul(0.8).add(0.1));
--  m.colorNode = mix(cream, rust, stain).mul(fine.mul(0.14).add(0.95)).mul(own.x.mul(0.6).add(0.4)) as unknown as Vec3;
+-  // It hangs down every wall in folds, as wax does: `folds` is how far they stand out, and the side of one is turned from its middle.
+-  const side = normalize(vec3(n.z.negate(), 0, n.x).add(vec3(0, 0, 1e-4))).toVar();
+-  const folds = (q: Vec3) => { const s = vec3(q.x, q.y.mul(0.1), q.z); return mx_noise_float(s.mul(1.35)).abs().oneMinus().mul(0.62).add(mx_noise_float(s.mul(3.7).add(7)).abs().oneMinus().mul(0.38)) as Float; };
+-  const stands = folds(p as unknown as Vec3).toVar(), turned = folds(p.add(side.mul(0.09)) as unknown as Vec3).sub(stands).div(0.09);
+-  m.normalNode = transformNormalToView(normalize(n.sub(side.mul(turned.mul(0.4).mul(wall)))) as unknown as Vec3) as never;
+-  const cleft = smoothstep(0.84, 0.5, stands).mul(wall).toVar();
+-  const cream = mix(vec3(0.72, 0.65, 0.55), vec3(0.83, 0.82, 0.79), own.z), rust = mix(vec3(0.68, 0.36, 0.17), vec3(0.64, 0.5, 0.26), smoothstep(-0.3, 0.3, broad));
+-  const stain = smoothstep(0, 0.42, run.add(broad.mul(0.5)).add(own.w.sub(0.5).mul(0.35)).add(cleft.mul(0.2))).mul(wall).mul(own.z.oneMinus().mul(0.85).add(0.08));
+-  m.colorNode = mix(cream, rust, stain).mul(fine.mul(0.14).add(0.95)).mul(own.x.mul(0.6).add(0.4)).mul(cleft.mul(-0.42).add(1)) as unknown as Vec3;
 -  // Little steps down every wall, a hand high, where the water has laid its lines.
 -  const line = sin(p.y.mul(17).add(run.mul(9)).add(broad.mul(9)).add(fine.mul(1.5)));
 -  m.aoNode = own.x;
@@ -176,7 +182,7 @@ index 968a74313..1eddb444e 100644
    const [near, far, solid] = [stoneOf(0), stoneOf(1), stoneOf(2)] as const, water = waterOf(), count = (s: typeof near) => s.index.length / 3;
    expect([count(near) < 45000, count(far) < 4200, count(solid) < 16000, count(water) < 18000]).toEqual([true, true, true, true]);
 diff --git a/frontend/src/world/hotspring.ts b/frontend/src/world/hotspring.ts
-index 625f4dfc3..399352c6a 100644
+index d9e6f930d..5c616cb76 100644
 --- a/frontend/src/world/hotspring.ts
 +++ b/frontend/src/world/hotspring.ts
 @@ -25,6 +25,16 @@ export function hillAt(x: number, z: number) {
@@ -194,33 +200,43 @@ index 625f4dfc3..399352c6a 100644
 +/** How high the crust lies. */
 +const crusted = (x: number, z: number) => both(lay(x, z), -0.09 + 0.13 * smoothstep(0, 0.3, crustAt(x, z)) + 0.018 * Math.sin(x * 1.7) * Math.sin(z * 1.9));
  
+ /** Water that comes down a hill lies along it: a pool is longer across the slope than down it. How long a step from its middle is, so measured, at `x`, `z`. */
+ const LONG = 1.5, SHORT = 0.82;
+@@ -33,6 +43,9 @@ function lies(x: number, z: number) {
+   return { u: (dx: number, dz: number) => (dz * c - dx * s) / l, v: (dx: number, dz: number) => (dx * c + dz * s) / w };
+ }
+ 
++/** And on the level it is as long as it is wide. */
++const ROUND: ReturnType<typeof lies> = { u: (dx) => dx, v: (_, dz) => dz };
++
  let made: readonly Pool[] | null = null;
  /** What a helper has found them to be, so that the page need not. */
-@@ -40,22 +50,48 @@ export function pools(): readonly Pool[] {
-     const size = k > 9000 ? (h < 0.9 ? 0 : 0.62 + 0.7 * dice * (1 - k / 11000) * 5.5) : (3.1 - 1.5 * smoothstep(1, HIGH_M, h)) * (0.62 + 0.75 * dice * dice);
-     if (size && at.every((o) => Math.hypot(o.x - x, o.z - z, (o.y - h - 0.12) * 0.95) > (o.size + size) * (k > 9000 ? 0.7 : 0.74))) at.push({ x, z, y: Math.min(VENT.y - 0.9, Math.max(0.42, h + 0.12)), size });
+ export const poolsAre = (found: readonly Pool[]) => { made ??= found; };
+@@ -49,22 +62,48 @@ export function pools(): readonly Pool[] {
+     const way = lies(x, z);
+     if (at.every((o) => Math.hypot(way.u(o.x - x, o.z - z), way.v(o.x - x, o.z - z), (o.y - h - 0.12) * 0.95) > (o.size + size) * (k > 9000 ? 0.88 : 0.74))) at.push({ x, z, y: Math.min(VENT.y - 0.9, Math.max(0.42, h + 0.12)), size, way });
    }
--  made = at.map(({ x, z, y, size }, i) => {
+-  made = at.map(({ x, z, y, size, way }, i) => {
 +  made = rimmed(at, 0.7, 0.22).sort((p, q) => q.y - p.y);
 +  return made;
 +}
 +/** Each with its rim, out to where the next one begins, `over` that one's where it stands higher and `clear` of it where not; and round all the same. */
-+function rimmed(at: readonly { x: number; z: number; y: number; size: number }[], over: number, clear: number, wave = 1, room = 1.5): Pool[] {
-+  return at.map(({ x, z, y, size }, i) => {
++function rimmed(at: readonly { x: number; z: number; y: number; size: number; way?: ReturnType<typeof lies> }[], over: number, clear: number, wave = 1, room = 1.5): Pool[] {
++  return at.map(({ x, z, y, size, way = ROUND }, i) => {
      const phase = i * 2.399, out = Array.from({ length: SIDES }, (_, k) => {
-       const a = (k / SIDES) * TAU, c = Math.cos(a), s = Math.sin(a);
+       const a = (k / SIDES) * TAU, u = way.u(Math.cos(a), Math.sin(a)), v = way.v(Math.cos(a), Math.sin(a)), one = Math.hypot(u, v), c = u / one, s = v / one;
 -      // Out to where the next one begins, and a little over it where that stands higher; round all the same.
 -      let soft = 1 / (size * 1.5) ** 6;
 +      let soft = 1 / (size * room) ** 6;
        for (const o of at) {
-         const dx = o.x - x, dz = o.z - z, d = Math.hypot(dx, dz), along = dx * c + dz * s;
+         const dx = way.u(o.x - x, o.z - z), dz = way.v(o.x - x, o.z - z), d = Math.hypot(dx, dz), along = dx * c + dz * s;
          if (d < 0.01 || d > 9 || along <= 0.05) continue;
 -        const reach = ((d * d + size * size - o.size * o.size) / 2) / along + (o.y > y ? 0.7 : 0.22);
 +        const reach = ((d * d + size * size - o.size * o.size) / 2) / along + (o.y > y ? over : clear);
          soft += 1 / Math.max(0.6, reach) ** 6;
        }
--      return Math.max(0.7, soft ** (-1 / 6)) * (1 + 0.035 * Math.sin(a * 3 + phase) + 0.025 * Math.sin(a * 5 - phase * 2));
-+      return Math.max(0.7, soft ** (-1 / 6)) * (1 + wave * (0.035 * Math.sin(a * 3 + phase) + 0.025 * Math.sin(a * 5 - phase * 2)));
+-      return Math.max(0.7, soft ** (-1 / 6) / one) * (1 + 0.05 * Math.sin(a * 3 + phase) + 0.035 * Math.sin(a * 5 - phase * 2) + 0.025 * Math.sin(a * 8 + phase * 3));
++      return Math.max(0.7, soft ** (-1 / 6) / one) * (1 + wave * (0.05 * Math.sin(a * 3 + phase) + 0.035 * Math.sin(a * 5 - phase * 2) + 0.025 * Math.sin(a * 8 + phase * 3)));
      });
      return { x, z, y, out, wide: size };
 -  }).sort((p, q) => q.y - p.y);
@@ -252,7 +268,7 @@ index 625f4dfc3..399352c6a 100644
  }
  
  /** Whether (x, z) is within a pool's rim, `clear` metres in from it. */
-@@ -68,66 +104,87 @@ export function poolAt(x: number, y: number, z: number): Pool | null {
+@@ -77,66 +116,87 @@ export function poolAt(x: number, y: number, z: number): Pool | null {
    return pools().find((p) => y <= p.y + 0.1 && y >= p.y - WADE_M - 0.6 && inside(p, x, z, 0.15)) ?? null;
  }
  
@@ -284,8 +300,7 @@ index 625f4dfc3..399352c6a 100644
 +const DAM = [[-0.06, -0.045], [0.015, 0.022], [0.14, -0.15]] as const;
  
  /** Every how many of its sides one is drawn. */
--const stepOf = (p: Pool) => (p.wide > 2.2 ? 2 : p.wide > 1.45 ? 3 : 4);
-+const stepOf = (p: Pool) => (p.wide > 2.2 ? 2 : p.wide > 1.45 ? 3 : p.wide > 0.95 ? 4 : 5);
+ const stepOf = (p: Pool) => (p.wide > 2.2 ? 2 : p.wide > 1.1 ? 3 : 4);
  /** The stone at a level: 0 as one sees it near by, 1 from afar, 2 what a body stands on. */
  export function stoneOf(level: 0 | 1 | 2): Shaped {
 -  const position: number[] = [], normal: number[] = [], own: number[] = [], index: number[] = [];

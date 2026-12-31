@@ -126,9 +126,17 @@ index 51cac4a9a..d9d2f62fc 100644
    return send(`${kind}-${variant}`, LEAFLESS, [near.grown, mid.grown], near.twigs ?? undefined);
  };
 diff --git a/frontend/src/render/trees/treeNodeMaterial.ts b/frontend/src/render/trees/treeNodeMaterial.ts
-index 91e1de865..79b1bb3e8 100644
+index 91e1de865..7dd5edb14 100644
 --- a/frontend/src/render/trees/treeNodeMaterial.ts
 +++ b/frontend/src/render/trees/treeNodeMaterial.ts
+@@ -1,6 +1,6 @@
+ import { NodeMaterial, LightingModel, type Node, type NodeBuilder } from 'three/webgpu';
+ import {
+-  Fn, attribute, varying, uniform, texture, uv, vec3, vec4, int, sin, pow, fract, dot, cross, mix, clamp, max, abs, select, step, smoothstep,
++  Fn, attribute, varying, uniform, texture, uv, float, vec3, vec4, int, sin, pow, fract, dot, cross, mix, clamp, max, abs, select, step, smoothstep,
+   normalize, length, sqrt, positionGeometry, normalLocal, positionPrevious, positionView, positionWorld, positionViewDirection, normalView,
+   cameraViewMatrix, modelWorldMatrix, screenCoordinate, diffuseColor, dFdx, dFdy, interleavedGradientNoise, If, min,
+ } from 'three/tsl';
 @@ -99,6 +99,7 @@ const SHADED = vec3(0.62, 0.35, 0.7);
  /** `layers`: { detail, relief }, treeGeometry.js leafTexture's. */
  export class TreeNodeMaterial extends NodeMaterial {

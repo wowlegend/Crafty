@@ -242,17 +242,9 @@ index 000000000..a5d403762
 +  }
 +}
 diff --git a/frontend/src/render/trees/treeNodeMaterial.ts b/frontend/src/render/trees/treeNodeMaterial.ts
-index 79b1bb3e8..91be91e5e 100644
+index 7dd5edb14..91be91e5e 100644
 --- a/frontend/src/render/trees/treeNodeMaterial.ts
 +++ b/frontend/src/render/trees/treeNodeMaterial.ts
-@@ -1,6 +1,6 @@
- import { NodeMaterial, LightingModel, type Node, type NodeBuilder } from 'three/webgpu';
- import {
--  Fn, attribute, varying, uniform, texture, uv, vec3, vec4, int, sin, pow, fract, dot, cross, mix, clamp, max, abs, select, step, smoothstep,
-+  Fn, attribute, varying, uniform, texture, uv, float, vec3, vec4, int, sin, pow, fract, dot, cross, mix, clamp, max, abs, select, step, smoothstep,
-   normalize, length, sqrt, positionGeometry, normalLocal, positionPrevious, positionView, positionWorld, positionViewDirection, normalView,
-   cameraViewMatrix, modelWorldMatrix, screenCoordinate, diffuseColor, dFdx, dFdy, interleavedGradientNoise, If, min,
- } from 'three/tsl';
 @@ -15,6 +15,7 @@ import { cloudShadeNode } from '../landNodes.js';
  import { skyFrameRef, sunDirRef } from '../mood.js';
  import { treeGives } from '../livingLight.ts';

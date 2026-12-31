@@ -207,6 +207,8 @@ const byJungleFalls = async ({ use }) => { const { surfaceBlockAt } = await use(
 /** On a snowy hill among the firs, with the broken mountain in the north. */
 /** Before the frozen waterfall of the first world's south bay (world/icefalls.ts). */
 const onIce = async ({ use }) => { const { surfaceBlockAt } = await use('/src/world/climate.ts'), [x, z] = [404, 495]; return { x, y: surfaceBlockAt(x, z).groundY + 1, z, yaw: -1.44 }; };
+/** On the bank of a brook under the first world's own waterfall in the west (world/brookBeds.ts). */
+const byBrook = async ({ use }) => { const { surfaceBlockAt } = await use('/src/world/climate.ts'), [x, z] = [-200, 806]; return { x, y: surfaceBlockAt(x, z).groundY + 1, z, yaw: 1.94 }; };
 /** Before the warm springs of the first world (world/hotspring.ts), where one walks up to them. */
 const bySpring = async ({ use }) => { const { surfaceBlockAt } = await use('/src/world/climate.ts'), [x, z] = [1099.8, 474.7]; return { x, y: surfaceBlockAt(x, z).groundY + 1, z, yaw: -2.4 }; };
 const springs = async ({ use }) => { window.__spring = (await use('/src/render/hotspringShape.ts')).springHere; };
@@ -307,6 +309,11 @@ export const LOOK = {
     camera: (t, p) => { const k = ease(t); return { eye: inPlace(p, [-7 + k * 13, 1.6 + k * 4.5, 4 - k * 11]), look: inPlace(p, [2 - k * 1.5, 7 + k * 6, -28]), fov: 62 }; } },
   'icefall-day': { size: [1280, 720], at: 0.4, weather: 'fair', seconds: 15, where: onIce, each: calm, wait: 14000,
     camera: (t, p) => { const k = ease(t); return { eye: inPlace(p, [8 - k * 12, 1.8 + k * 5, 2 - k * 10]), look: inPlace(p, [-1 + k * 2, 8 + k * 5, -28]), fov: 60 }; } },
+  // Low up the brook between its stones, then up before the fall it comes from.
+  brook: { size: [1280, 720], at: 0.4375, weather: 'fair', seconds: 15, where: byBrook, each: calm, wait: 14000,
+    camera: (t, p) => { const k = ease(t); return { eye: inPlace(p, [5.4 - k * 3.4, 0.5 + k * k * 4.6, 7 - k * 5]), look: inPlace(p, [4.6 - k * 3, 0.9 + k * 6.5, -12]), fov: 66 }; } },
+  'brook-night': { size: [1280, 720], at: 0.7, weather: 'fair', seconds: 15, where: byBrook, each: calm, wait: 14000,
+    camera: (t, p) => { const k = ease(t); return { eye: inPlace(p, [1 + k * 3, 3.4 - k * 2.2, 7 - k * 4]), look: inPlace(p, [3 + k * 1.4, 3 + k * 1.6, -12]), fov: 64 }; } },
   // Low over the shallow pools before the warm springs, then up over the great ones as the hill throws.
   springs: { size: [1280, 720], at: 0.36, weather: 'fair', seconds: 15, where: bySpring, ready: springs, each: throwing, wait: 14000,
     camera: (t, p) => { const k = ease(t); return { eye: inPlace(p, [-6 + k * 9, 0.9 + k * k * 9, 2 - k * 12]), look: inPlace(p, [1 - k * 2, 3 + k * 5 + Math.max(0, t - 0.55) * 14, -34]), fov: 66 }; } },

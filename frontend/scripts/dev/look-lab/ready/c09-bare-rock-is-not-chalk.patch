@@ -1,0 +1,23 @@
+diff --git a/docs/superpowers/decisions.d/2027-01-01-bare-rock-is-not-chalk.md b/docs/superpowers/decisions.d/2027-01-01-bare-rock-is-not-chalk.md
+new file mode 100644
+index 000000000..1b32358eb
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2027-01-01-bare-rock-is-not-chalk.md
+@@ -0,0 +1,4 @@
++# Bare rock is grey and no longer chalk (2027-01-01)
++
++A slope of bare rock near home, seen at ten in the morning on a phone's screen, was as pale as sand: its lightest beds gave back over half of the light, as fresh snow nearly does, and the noon burned their grain
++out. Its two greys (`world/groundLook.ts` `SURFACE.grey`) are a fifth darker, near and far alike, since the far land takes them from the same place. It costs nothing.
+diff --git a/frontend/src/world/groundLook.ts b/frontend/src/world/groundLook.ts
+index 8613754da..68e230ca1 100644
+--- a/frontend/src/world/groundLook.ts
++++ b/frontend/src/world/groundLook.ts
+@@ -130,7 +130,7 @@ const layFlat = (xz: N, dx: N, dy: N, layer: N, away: N, c: N, d: N) => {
+ export const SURFACE = {
+   litter: c3('#8E775B'), dirt: c3('#AD876A'), path: c3('#C6A582'), moss: c3('#7C9A3C'), sand: c3('#F4D5A6'), redSand: c3('#D9A074'),
+   snow: c3('#EAF2FF'), gravel: c3('#AFA595'), redGravel: c3('#CF9A6A'),
+-  grey: [c3('#96918B'), c3('#CAC5BC')], rust: [c3('#DEA06E'), c3('#F3D2A2')],
++  grey: [c3('#87827A'), c3('#B4AFA4')], rust: [c3('#DEA06E'), c3('#F3D2A2')],
+ };
+ /** Bare rock's own colour: grey, or sandstone where the land is arid; `bed` 0 to 1 the bed it is cut from. */
+ export const rockColour = (bed: N, arid: N): N => mix(mix(SURFACE.grey[0], SURFACE.grey[1], bed), mix(SURFACE.rust[0], SURFACE.rust[1], bed), arid);
