@@ -19,6 +19,7 @@ import { CONTROLLER_OFFSET } from '../../game/kinematicMove.ts';
 import { MAGIC, UI } from '../../theme/tokens.js';
 import { GameMethods } from '../../GameMethods.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
+import { worldHears } from '../company.ts';
 import { colourHex, whoText } from '../names.ts';
 import { BREATH_MS, deckOf, type Friend as Known } from '../play.ts';
 import { BONES, HeroBody, HIP_M, makeHero, SHIN_M, stepLoose, THIGH_M, useHero } from '../../render/heroBody.tsx';
@@ -81,7 +82,7 @@ export function makeMotion() {
     seen: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, speed: 0,
     phase: 0, back: 1, course: 0, // where in the stride, which way it runs, and the hips' turn toward the way they go
     move: 0, air: 0, glide: 0, away: 0, land: 0, helm: 0, inAir: false,
-    downAt: 0, down: 0, sunk: 0,
+    downAt: 0, down: 0, mark: 0, sunk: 0,
     cast: 0, glow: 0, flash: 0, breath: 0,
     pose: new Float32Array(Object.keys(B).length * 3), hipX: 0, hipY: 0, hipZ: 0,
   };
@@ -306,15 +307,17 @@ export function stepMotion(m: Motion, f: Aboard, dt: number, now: number) {
   }
   if (alive) m.flash = 0.75 * (1 - ease(since(f.whiteAt, now) / 0.16));
 
-  // --- Down: over on the back, then into the ground, where the soft marker stays until they rise.
+  // --- Down: over on the back, and a soft marker over them until they rise. Where nobody can help them up (net/lift.ts) only that stays.
   if (!alive) {
     if (!m.downAt) m.downAt = now;
     const down = since(m.downAt, now);
     m.down = clamp01(down / FALL_S);
-    m.sunk = ease((down - SINK_FROM_S) / SINK_S);
+    m.mark = ease((down - SINK_FROM_S) / SINK_S);
+    m.sunk = worldHears('coop.lift') ? 0 : m.mark;
   } else {
     m.downAt = 0;
     m.down = max(0, m.down - dt * 4);
+    m.mark = max(0, m.mark - dt * 4);
     m.sunk = max(0, m.sunk - dt * 4);
   }
   if (m.down > 0) {
@@ -614,7 +617,7 @@ function Friend({ f }: { f: Known }) {
 
     // One soft light: a downed friend's place, a beast's heart, or the spell in the hand.
     const g = glow.current;
-    const ghost = m.sunk;
+    const ghost = m.mark, waits = ghost > 0.01 && m.sunk < 0.01; // for a hand up
     g.visible = root.current.visible && (ghost > 0.01 || !!form || (!!hero && m.glow > 0.01));
     if (g.visible) {
       const pulse = 1 + 0.12 * sin(now * 0.003);
@@ -696,8 +699,9 @@ function Friend({ f }: { f: Known }) {
       mk.position.copy(_cam).addScaledVector(_to.normalize(), reachM);
       mk.quaternion.copy(_q);
       const px = 2 * reachM / camera.projectionMatrix.elements[5]; // the view's height, m, at the marker
-      mk.scale.set(px * 0.036 * 0.75, px * 0.036, 1);
-      mk.material.opacity = (1 - near) * (alive ? 0.95 : 0.55);
+      const beat = 0.036 * (waits ? 1.35 + 0.3 * sin(now * 0.006) : 1);
+      mk.scale.set(px * beat * 0.75, px * beat, 1);
+      mk.material.opacity = (1 - near) * (alive || waits ? 0.95 : 0.55);
     }
   });
 

@@ -248,6 +248,24 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
     await shot(host, '10-battle-won');
     await expect.poll(() => store(host, (s) => s.getState().duel), { timeout: 30000 }).toBe(null);
 
+    // Whoever falls in earnest is helped up where they lie, by the key the prompt names.
+    await stand(guest, { x: at.x, y: at.y + 0.5, z: at.z - 2 }, Math.PI);
+    await expect.poll(async () => Math.abs((await friends(host))[0].z - (at.z - 2)), { timeout: 15000 }).toBeLessThan(0.6);
+    await store(guest, (s) => { s.setState({ isPlayerInvincible: () => false, _spawnTime: 0 }); s.getState().damagePlayer(1e9, 'a wolf'); });
+    await expect(guest.getByTestId('death-lie')).toBeVisible({ timeout: 10000 });
+    await expect(host.getByTestId('act-prompt')).toHaveAttribute('data-act', 'lift', { timeout: 15000 });
+    await host.waitForTimeout(SHOTS ? 3000 : 0);
+    await shot(host, '10b-friend-fell');
+    await shot(guest, '10c-lying-there');
+    const lay = await body(guest);
+    await host.keyboard.press('KeyG');
+    await expect(guest.getByTestId('death-screen')).toHaveCount(0, { timeout: 15000 });
+    const up = await body(guest), life = await store(guest, (s) => s.getState().playerHealth / s.getState().maxHealth);
+    expect([Math.hypot(up.x - lay.x, up.z - lay.z) < 1, life > 0.35 && life < 1], 'they stand where they lay, hurt').toEqual([true, true]);
+    expect(await guest.evaluate(() => !!document.querySelector('[data-testid="resume-overlay"]')), 'the one who is up has to press something first').toBe(false);
+    await expect.poll(async () => (await friends(host))[0].alive, { timeout: 15000 }).toBe(true);
+    await shot(host, '10d-up-again');
+
     // The dragon is one dragon: it comes for whoever is near, the friend sees it where it is, and their blows count.
     const den = await body(host);
     await hook(host, 'spawnDragonAt', [den.x, den.y + 6, den.z - 14], { phase: 1 });

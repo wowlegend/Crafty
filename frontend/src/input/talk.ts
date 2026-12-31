@@ -20,7 +20,8 @@ import { landmarkAt } from '../world/shrines.js';
 import { SHRINE_START_M } from '../game/frontier.ts';
 import { goalOf } from '../game/road.ts';
 import { nightAwaits, roadLine } from '../world/roadLine.ts';
-import { worldHears } from '../net/role.ts';
+import { act, worldHears } from '../net/role.ts';
+import { fallenBy } from '../net/players.ts';
 import type { Flat, Point } from '../types/place.ts';
 import { chestInReach, nearestChest } from '../game/chestBoard.ts';
 import { setActive } from './inputState.ts';
@@ -54,6 +55,9 @@ function atDoused(store: GameState): boolean {
 }
 /** A new player's first husk is on its way, and its fire is what lights the Hearth (night/firstFight.ts). */
 const huskFirst = (store: GameState): boolean => store.coach === 'coach.husk' || store.coach === 'coach.light';
+
+/** The friend who fell and lies in reach, where this world lets one be helped up (net/lift.ts). */
+const fallenHere = (store: GameState) => { const p = playerPoint(store.gameCamera?.position); return p && worldHears('coop.lift') ? fallenBy(p) : null; };
 
 let kindling = false;
 
@@ -140,16 +144,18 @@ export function villagerMeant(store: GameState): Mob | null {
   return meant;
 }
 
-type Told = 'kindle' | 'night' | 'forge' | 'trade' | 'heal' | 'busy' | 'mission' | 'ship' | 'hint' | 'chest' | 'hold' | 'spine' | 'fish' | 'rune';
+type Told = 'lift' | 'kindle' | 'night' | 'forge' | 'trade' | 'heal' | 'busy' | 'mission' | 'ship' | 'hint' | 'chest' | 'hold' | 'spine' | 'fish' | 'rune';
 /**
  * Talk to the villager who is looked at, or the nearest, routed by role: the smith opens Mara's Forge, the healer heals on the spot, the warden
  * says what to do next, as the screen does, and the merchant (and any role-less villager) opens trading. With nobody in range it opens a chest
- * beside the player instead. Returns what happened: 'kindle' (the cold or doused Hearth, W3-A D2 and H1) | 'forge' | 'trade' (a panel opened) | 'heal' |
+ * beside the player instead. Returns what happened: 'lift' (a friend who fell) | 'kindle' (the cold or doused Hearth, W3-A D2 and H1) | 'forge' | 'trade' (a panel opened) | 'heal' |
  * 'busy' (the healer, mid-fight) | 'mission' (a mission's chest) | 'ship' (her wheel, taken or let go, or aboard) | 'hint' | 'chest' | 'hold' (an unlit shrine, its chest taken first) | 'spine' (the quest spine's
  * beat, night/questSpineRun.js) | 'fish' (water in reach, or a line already in it) | null (nothing near).
  */
 export function talkToNearest(store: GameState): Told | null {
   if (GameMethods.fishing?.out()) return GameMethods.fishing.use() ? 'fish' : null; // a line in the water has the hands
+  const down = fallenHere(store); // before all else: they lie there and wait
+  if (down) return act('coop.lift', { id: down.id }) ? 'lift' : null;
   if (kindleIfNear(store)) return 'kindle';
   if (waitsForNight(store, playerPoint(store.gameCamera?.position))) { store.startDuskRush?.(); return 'night'; }
   // The wheel in hand is let go before anything else is reached for; what stands on the shore comes before boarding.
@@ -205,6 +211,7 @@ interface Offer { act: string; line?: string; vars?: { boss: CallStone['name']; 
 export function actNear(store: GameState): Offer | null {
   const p = playerPoint(store.gameCamera?.position);
   if (!p || store.fishing) return null; // a line in the water has the hands, and its own words
+  if (fallenHere(store)) return { act: 'lift', line: 'coop.lift' };
   const out = (store.hearthLit === false && !huskFirst(store)) || (store.hearthLit === true && !(store.hearthFlame > 0) && isCalm(getStance(), store.lastHurtAt, worldNow()));
   if (out && byFire(p, KINDLE_RANGE)) return { act: 'kindle' };
   if (waitsForNight(store, p)) return { act: 'night' };
