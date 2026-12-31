@@ -1,4 +1,5 @@
 // musicScene.ts: which music plays, and how loud, from where the player is and what is after them.
+import { HALF_CYCLE_UNITS } from '../game/dayNight.ts';
 import type { Mob } from '../ecs/entity.ts';
 import type { Step } from '../game/story.ts';
 import type { GameState } from '../store/gameState.ts';
@@ -24,15 +25,21 @@ export function musicScene({ endingPending, dragonHere, giantFight = null, fight
   return { track, level: track === 'night' && hearthFlame === 0 ? 0.12 : 1 }; // with the last fire out the night has nothing to say
 }
 
-/** How far ahead of a place its music is fetched, metres: a run of some twenty seconds, for 600 KB on a phone's line. */
-export const AHEAD_M = 280;
+/** How far ahead of a place its music is fetched, metres: past the edge of a mission's own ground a run of some seven seconds, for 600 KB on a phone's line, and from
+ *  the dragon's lair, which has none. From farther off a new player's first minute fetched the temple's and the keeper's, a day or more before either was heard. */
+export const AHEAD_M = 60, LAIR_M = 280;
 /** PURE. What may be wanted soon by where the player is: `nearing`, the missions within AHEAD_M, and `lair`, where the dragon waits. A mission's
- *  keeper has the boss's music too. */
-export function musicAhead({ playerPosition: p, shipState }: Partial<Pick<GameState, 'playerPosition' | 'shipState'>>, nearing: readonly string[], lair: Readonly<Flat>): Track[] {
-  const out = new Set<Track>();
-  for (const id of nearing) { const own = PLACE[id as Step]; if (own) out.add(own); if (id !== 'pup') out.add('boss'); }
+ *  keeper has the boss's music too. The night's and the day's come most of a minute before their hour; a new player's first day waits just before that (FIRST_DAY_WAITS_AT). */
+export function musicAhead({ playerPosition: p, shipState, gameTime = 0, hearthLit }: Partial<Pick<GameState, 'playerPosition' | 'shipState' | 'gameTime' | 'hearthLit'>>, nearing: readonly string[], lair: Readonly<Flat>): Track[] {
+  const out = new Set<Track>(), half = (gameTime / HALF_CYCLE_UNITS) % 2; // the day, then the night
+  if (half > 0.8 && half < 1.8) out.add('night'); else out.add('day');
+  for (const id of hearthLit === false ? [] : nearing) { // nobody goes there before their first fight
+    const own = PLACE[id as Step];
+    if (own) out.add(own);
+    if (id !== 'pup') out.add('boss');
+  }
   if (shipState) out.add('pirate');
-  if (p && Math.hypot(p.x - lair.x, p.z - lair.z) < AHEAD_M) out.add('boss');
+  if (p && Math.hypot(p.x - lair.x, p.z - lair.z) < LAIR_M) out.add('boss');
   return [...out];
 }
 

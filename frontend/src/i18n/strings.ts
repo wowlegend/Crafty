@@ -233,7 +233,7 @@ const EN = {
     'menu.heldUnreadable': '{name} could not be opened: its save did not load. It is kept under Worlds.',
     'menu.heldStopped': '{name} did not finish starting last time, so it was not opened again.',
     'menu.openAnyway': 'Open it anyway',
-    'menu.heldNewer': '{name} was saved by a newer version of Crafty, and this one would lose part of it. Go online and try again.',
+    'menu.heldNewer': '{name} was saved by a newer version of Crafty, and this one would lose part of it. It is safe: go online and try again, now or later.',
     'menu.bring': 'Bring my worlds here',
     'menu.brought': 'Your worlds came along.',
     'menu.moved': 'Crafty lives here now. Your worlds came along.',
@@ -249,7 +249,8 @@ const EN = {
     'save.otherTab': 'This world was saved in another tab, so this tab no longer saves it. Reload to play on from that save.',
     'save.switchRefused': 'This browser blocked the switch to another world, so nothing changed.',
     'picture.failed': 'The picture did not come out. Try once more.',
-    'save.failed': 'The game could not save: this browser\'s storage is full or blocked. Deleting an old world, under Worlds in Settings, makes room.',
+    'boot.nightLost': 'That link says no night this game knows, so here is your own world.',
+  'save.failed': 'The game could not save: this browser\'s storage is full or blocked. Deleting an old world, under Worlds in Settings, makes room.',
     // Chest prompt, world-gen splash (App), objective banner (HUD).
     'world.generating': 'Waking the world',
     // ErrorBoundary fallback (index.jsx — a CLASS component, so it uses the non-hook t()).

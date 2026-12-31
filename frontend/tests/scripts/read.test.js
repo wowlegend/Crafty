@@ -22,6 +22,11 @@ describe('what nobody has read yet', () => {
     ]);
   });
 
+  it('who may come in, what may be spent and what strangers are given to run are read by whoever reads what friends do', () => {
+    const files = changed('3\t1\twrangler.jsonc\n2\t0\tfrontend/vercel.json\n4\t0\tfrontend/public/agents/play.mjs\n1\t1\tfrontend/public/agents.md');
+    expect(readers(files).map((r) => [r.name, r.files.length])).toEqual([['friends', 4]]);
+  });
+
   it('every file has one reader, none has more than one can take in, and a few lines go with their neighbour', () => {
     const files = [
       ...Array.from({ length: 20 }, (_, i) => ({ added: 500, path: `frontend/src/render/f${i}.ts`, was: '' })),

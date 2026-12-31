@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import {
   ENCOUNTERS, ELITE_ALIVE_CAP, pickEncounter, eligibleRows, scaledStats,
 } from './encounters.js';
+import { FIRST_KINDS } from '../game/spawnWeights.js';
+import { PACK } from './firstFight.js';
 import { MOB_TYPES } from '../game/mobTypes.js';
 
 // A seeded stream, the same on every run.
@@ -109,5 +111,16 @@ describe('the encounter table', () => {
         expect(MOB_TYPES[m.type].minTier ?? 0, `${r.id} draws ${m.type} at tier ${r.tiers[0]}`).toBeLessThanOrEqual(r.tiers[0]);
       }
     }
+  });
+});
+
+describe('a new land until its first dawn', () => {
+  it('has only the kinds that its first fight brings anyway, and something to hunt', () => {
+    for (const context of ['day', 'night']) {
+      const rows = eligibleRows({ context, first: true });
+      expect(new Set(rows.flatMap((r) => r.members.map((m) => m.type)))).toEqual(new Set(context === 'day' ? FIRST_KINDS : ['zombie', 'emberhusk', 'pig']));
+      expect(eligibleRows({ context, first: true, passiveOnly: true }).length, 'by a light too').toBeGreaterThan(0);
+    }
+    for (const type of PACK) expect(FIRST_KINDS.has(type), type).toBe(true);
   });
 });

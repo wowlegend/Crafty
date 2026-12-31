@@ -45,7 +45,7 @@ export interface NightFields {
    *  chunk has read it, and in a world without them. */
   lords: Book | null;
   /** Its vision, its fight and its stones in the world; its name and its life on the HUD; and tonight's in the Journal. */
-  lordViews: { World: ComponentType; Bar: ComponentType; Tonight: ComponentType; /** Who comes tonight, by name and nature. */ called: (t: Say) => string | null } | null;
+  lordViews: { World: ComponentType; Bar: ComponentType; Tonight: ComponentType; /** Who comes tonight, by name and nature. */ called: (t: Say) => string | null; /** The night that just ended, to send. */ Send: ComponentType } | null;
 }
 export interface NightTakes {
   grantDawnReward: [night: number, amongStrangers?: boolean];

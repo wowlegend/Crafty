@@ -141,3 +141,8 @@ describe('rousing a creature', () => {
     expect(provokeCreature(null)).toBe(false);
   });
 });
+
+it('until the first dawn the wild has only the creature a new player could start with', () => {
+  for (const r of [0, 0.5, 0.99]) expect(CREATURES[creatureForSpawn({ biome: 'plains', isDay: true, first: true, rolls: [0, r] })].starter).toBe(true);
+  expect(creatureForSpawn({ biome: 'plains', isDay: false, first: true, rolls: [0, 0] })).toBe(null);
+});

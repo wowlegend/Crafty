@@ -13,12 +13,12 @@ export function SendAgent() {
   const act = async (what: () => Promise<void>) => { setBusy(true); setSaid(null); setCopied(false); await what(); setBusy(false); };
   const make = () => act(async () => { const got = await makeKey(); if ('key' in got) setKey(got.key); else setSaid(`agent.no.${got.no}`); });
   // A key that nobody played with for a month is good no more, and nothing here knows.
-  const anew = () => act(async () => { const was = key!, got = await makeKey(); if ('key' in got) { setKey(got.key); await endKey(was, true); } else setSaid(`agent.no.${got.no}`); });
+  const anew = () => act(async () => { if (!await endKey(key!)) { setSaid('agent.no.offline'); return; } const got = await makeKey(); if ('key' in got) setKey(got.key); else { setKey(null); setSaid(`agent.no.${got.no}`); } });
   const stop = () => act(async () => { if (await endKey(key!)) { setKey(null); setSaid('agent.stopped'); } else setSaid('agent.no.offline'); });
   return (
     <section className="friends-side" data-testid="send-agent">
       <h3 className="menu-h">{t('agent.title')}</h3>
-      <p>{t(words ? 'agent.give' : 'agent.about')} <a className="hero-link" href="/agents.md" target="_blank" rel="noreferrer">{t('agent.how')}</a> <a className="hero-link" href="/privacy.html" target="_blank" rel="noreferrer">{t('hero.privacy')}</a></p>
+      <p>{t(words ? 'agent.give' : 'agent.about')} <a className="hero-link" href="/agents.md" target="_blank" rel="noreferrer">{t('agent.how')}</a></p>
       {words ? (
         <>
           <output className="agent-words" data-testid="agent-words">{words}</output>

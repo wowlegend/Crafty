@@ -1,7 +1,9 @@
 // VillageAnimalsView.tsx: the village's hens and its cat, drawn from villageAnimals.ts each frame. Their models are fetched by the first who comes near.
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { firstBlow } from '../store/firstBlow.ts';
 import { worldDelta } from '../game/worldClock.ts';
+import { shown } from '../utils/turns.ts';
 import { ANIMAL_MODEL_URLS } from '../render/characterModels.ts';
 import { ownLook } from '../render/ownLook.ts';
 import { PetBody, type HoundAt } from './HoundBody.tsx';
@@ -17,10 +19,11 @@ function One({ a }: { a: Animal }) {
 }
 
 export function VillageAnimals() {
-  const [here, setHere] = useState(false);
+  const [here, setHere] = useState(false), [wanted, setWanted] = useState(false);
+  useEffect(() => { let on = true; void shown().then(firstBlow).then(() => { if (on) setWanted(true); }); return () => { on = false; }; }, []);
   useFrame((_, delta) => {
     stepVillageAnimals(worldDelta(delta));
     if (animalsHere() !== here) setHere(animalsHere());
   });
-  return here ? <>{animals.map((a) => <One key={a.id} a={a} />)}</> : null;
+  return here && wanted ? <>{animals.map((a) => <One key={a.id} a={a} />)}</> : null;
 }
