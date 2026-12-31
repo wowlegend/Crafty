@@ -1,0 +1,69 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1621,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 5.346,
+   "real": 20.711600000000036,
+   "did": {
+    "steps": 162,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Hunting Spear",
+    "dug": 0
+   },
+   "game": 31.317,
+   "real": 34.698899999999966,
+   "did": {
+    "steps": 949,
+    "swings": 20,
+    "casts": 8,
+    "dodges": 2,
+    "roars": 1,
+    "metres": 161
+   },
+   "said": []
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     -10,
+     39
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": 0,
+    "mobs": 16
+   },
+   "game": 3.267,
+   "real": 2.73,
+   "did": {
+    "steps": 99,
+    "falls": 1,
+    "metres": 3
+   },
+   "said": [
+    "61s fell: {\"at\":[-10.3,52.3,38.6],\"health\":\"0/210\",\"alive\":false,\"level\":3,\"coins\":55,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
