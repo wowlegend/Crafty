@@ -242,8 +242,8 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     fx.lit.level = Math.max(0.16, skyLevel.value); fx.bright = st.juiceIntensity ?? 1;
     handsAt(g.visible);
     grip.R = g.visible ? hero.fistR : null; grip.bare = thrown();
-    // By night and under a roof a lamp is held up beside the lens: what they put on is to be seen.
-    lamp.intensity = faces && g.visible ? LAMP * (1 - Math.min(1, skyLevel.value)) : 0;
+    // A lamp is held up beside the lens: what they put on is to be seen.
+    lamp.intensity = faces && g.visible ? LAMP * Math.max(FILL, 1 - skyLevel.value) : 0;
     if (lamp.intensity) { const { lens } = faceView, x = lens.x - eye.x, z = lens.z - eye.z, far = Math.hypot(x, z) || 1; lamp.anchor.position.set(eye.x + (x * 2 + z * 1.1) / far, eye.y + 1.5, eye.z + (z * 2 - x * 1.1) / far); }
     if (!g.visible) { fx.update(real, camera); ghosts.step(real, fx.bright, false); return; }
     whole.current!.visible = outside;
@@ -382,6 +382,8 @@ const inPool = () => playerFight.pool ?? 0;
 const TRIES = ['easeNeck', 'easeShoulder', 'easeLook', 'easeShoulder'], ARMED_S = 2.4;
 /** How bright the lamp beside the lens is in the dark. */
 const LAMP = 13;
+/** And by day, a share of that: a tree or an eave has them in the shade as often as not. */
+const FILL = 0.4;
 /** Nothing of a fight in it: they stand for their picture. */
 const AT_EASE = { move: null, ms: 0 } as unknown as typeof playerFight.me;
 const _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _w = new THREE.Vector3(), _shift = new THREE.Matrix4();
