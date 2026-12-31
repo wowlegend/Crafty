@@ -1,0 +1,21 @@
+ok   title (6 s played in 13 s) {} {"steps":173,"films":1}
+ok   first fight (31 s played in 21 s) {"weapon":"Militia Sword","dug":0} {"steps":929,"swings":19,"casts":9,"dodges":3,"roars":1,"metres":162}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (81 s played in 15 s) {"level":4,"coins":70,"at":"12","left":16} {"steps":635,"jumps":1,"metres":62}
+       120s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (11 s played in 7 s) {"stone":15,"bought":"goods:chest","weapon":"Militia Sword"} {"steps":320,"metres":31}
+ok   works (23 s played in 10 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":5} {"steps":691,"jumps":1,"metres":32}
+ok   watchtower (12 s played in 7 s) {"metres":116,"seconds":4.7,"health":235} {"steps":355,"metres":162}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  ... powers, 45 s: 7722 steps, {"at":[-16.5,52.6,4.5],"health":"201/235","alive":true,"level":4,"coins":74,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 0.6 m","zombie 1 m","zombie 2.4 m","zombie 13.5 m"],"panel":[]}
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1320 s played in 53 s) {"casts":2,"lit":2,"blows":1,"grown":4,"greats":1,"burst":1,"felled":0} {"steps":3635,"casts":2,"jumps":19,"falls":1,"metres":160}
+       1524s put away for 20 minutes in a fight, and all stood as it was left
+       1531s fell: {"at":[-16.2,51.5,8.7],"health":"0/235","alive":false,"level":4,"coins":74,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 0.3 m","zombie 2.1 m"],"panel":[]}
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 2.1 min
