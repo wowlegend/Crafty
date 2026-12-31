@@ -7,8 +7,10 @@ import * as THREE from 'three';
 import { getClimateSeed } from '../world/climate.ts';
 import { ICE_CELL as CELL } from '../world/icefalls.ts';
 import type { AskedIce, FoundIce } from '../world/icefalls.job.ts';
-import { bodyInStone, modelCollider } from '../world/structureColliders.ts';
+import { bodyInStone, inStone, modelCollider } from '../world/structureColliders.ts';
 import { helper, type Helper } from '../utils/helpers.ts';
+import { useGameStore } from '../store/useGameStore.tsx';
+import type { Point } from '../types/place.ts';
 import { iceMaterial } from './iceLook.ts';
 
 /** How far off a square may be, in squares, and when one is let go; metres within which it is drawn whole, throws a shadow, and is solid. */
@@ -16,6 +18,17 @@ const REACH = 4, FORGET = 6, WHOLE = 95, CASTS = 130, SOLID = 60;
 interface Found { mesh: THREE.Mesh; near: THREE.BufferGeometry; far: THREE.BufferGeometry; solid: THREE.BufferGeometry; foot: THREE.Vector3; reach: number }
 /** Those that stand, by their square. */
 const here = new Map<string, Found>();
+
+/** Whether players built where it would stand, before there was any: a house in the rock keeps its rock. */
+function builtIn(ice: THREE.BufferGeometry, foot: Point, reach: number) {
+  let within = 0;
+  for (const [key, block] of useGameStore.getState().worldBlocks) {
+    if (block <= 0) continue;
+    const [x, y, z] = key.split('_').map(Number) as [number, number, number];
+    if (Math.hypot(x + 0.5 - foot.x, z + 0.5 - foot.z) < reach && inStone(ice, [foot.x, foot.y, foot.z], 0, { x: x + 0.5, y: y + 0.5, z: z + 0.5 }) && ++within > 2) return true;
+  }
+  return false;
+}
 
 export function IcefallsView() {
   const group = useRef<THREE.Group>(null);
@@ -38,6 +51,7 @@ export function IcefallsView() {
       near.setIndex(new THREE.BufferAttribute(shape.index, 1)); far.setIndex(new THREE.BufferAttribute(shape.far, 1));
       near.boundingSphere = far.boundingSphere = new THREE.Sphere(new THREE.Vector3(), shape.reach + 1);
       solid.setAttribute('position', new THREE.BufferAttribute(shape.solid.position, 3)); solid.setIndex(new THREE.BufferAttribute(shape.solid.index, 1));
+      if (builtIn(solid, foot, shape.reach)) { for (const g of [near, far, solid]) g.dispose(); return; }
       const mesh = new THREE.Mesh(far, kit.ice);
       mesh.name = 'icefall'; mesh.position.set(foot.x, foot.y, foot.z); mesh.receiveShadow = true;
       here.set(`${cx}_${cz}`, { mesh, near, far, solid, foot: mesh.position, reach: shape.reach });
