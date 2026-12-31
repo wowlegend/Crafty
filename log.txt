@@ -1,0 +1,11 @@
+ok   title (7 s played in 14 s) {} {"steps":207,"films":1}
+ok   first fight (28 s played in 23 s) {"weapon":"Sunsplitter","dug":0} {"steps":861,"swings":27,"casts":5,"dodges":7,"roars":1,"jumps":1,"metres":164}
+ok   first errand (67 s played in 4 s) {"level":3,"coins":61,"at":"9","left":17} {"steps":222,"metres":49}
+       110s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Sunsplitter"} {"steps":215,"metres":38}
+ok   works (21 s played in 8 s) {"tree":"oak","chops":4,"wood":3,"dug":12,"built":4,"broken":4} {"steps":649,"metres":34}
+ok   watchtower (12 s played in 5 s) {"metres":116,"seconds":4.7,"health":260} {"steps":360,"metres":161}
+ok   powers (1327 s played in 44 s) {"casts":2,"lit":2,"blows":0,"grown":2,"greats":1,"burst":1,"felled":1} {"steps":3834,"casts":2,"jumps":2,"metres":165}
+       1514s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys, dice 1): 7 of 7 legs, 24 min of play in 1.7 min
