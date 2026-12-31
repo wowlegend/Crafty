@@ -555,6 +555,18 @@ index 3089db462..770e741d3 100644
    const biomeCount = BIOME_TINT.length / 3;
    const biomeTint = array(Array.from({ length: biomeCount }, (_, i: number) => vec3(...BIOME_TINT.slice(i * 3, i * 3 + 3))));
    const tintMask = array(Array.from(biomeTintMask(TEXTURE_LAYER_COUNT), (v) => float(v)));
+diff --git a/frontend/tests/gates/sky-dome-node-material-gates.test.js b/frontend/tests/gates/sky-dome-node-material-gates.test.js
+index 590500a53..bffe850c3 100644
+--- a/frontend/tests/gates/sky-dome-node-material-gates.test.js
++++ b/frontend/tests/gates/sky-dome-node-material-gates.test.js
+@@ -29,6 +29,6 @@ describe('the sky under WebGPU', () => {
+       expect(logged, `${what}: ${logged.map((l) => l.join(': ')).join('\n')}`).toEqual([]);
+       expect(fragment.length, what).toBeGreaterThan(0);
+     }
+-    expect(meshes.length).toBe(20);
++    expect(meshes.length).toBe(21);
+   });
+ });
 diff --git a/frontend/tests/render/cloud-steps.test.ts b/frontend/tests/render/cloud-steps.test.ts
 index 9ccc4bd55..9aafbba15 100644
 --- a/frontend/tests/render/cloud-steps.test.ts
