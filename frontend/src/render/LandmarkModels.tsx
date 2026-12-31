@@ -37,6 +37,8 @@ const GUIDE_CHUNKS = 16;
 const SOLID_M = 60;
 /** How long the gold takes to rise through a shrine as it wakes. */
 const MENDS_MS = 4200;
+/** Half how wide the cut stone is that holds a landmark's star (placeNodeMaterial.ts `star`). */
+const HEART_R: Partial<Record<LandmarkKind, number>> = { shrine: 1.35, spire: 2.2 };
 /** Those whose walls are laid in courses (placeNodeMaterial.ts `laid` and `axis`; the numbers are scripts/art/build-landmark.py's). */
 const COURSES: Partial<Record<LandmarkKind, { laid: readonly number[]; axis?: readonly number[] }>> = {
   beacon: { laid: [15, 18] }, spire: { laid: [18, -20], axis: [0, -13.5, 9.5, -4] }, bridge: { laid: [-1, -20] },
@@ -187,7 +189,7 @@ export default function LandmarkModels() {
         mesh.position.set(m.x, m.y, m.z);
         mesh.rotation.y = m.yaw;
         mesh.receiveShadow = true;
-        Object.assign(mesh.userData, COURSES[m.kind], { moss: wear.moss, mossAmount: wear.amount, snow: wear.snow, sand: wear.sand, leaves: leavesFromAfar(m.kind, m.biome), grown: isRuin(m.kind) ? 1 : 0 });
+        Object.assign(mesh.userData, COURSES[m.kind], { star: [...design.star, HEART_R[m.kind] ?? 0], moss: wear.moss, mossAmount: wear.amount, snow: wear.snow, sand: wear.sand, leaves: leavesFromAfar(m.kind, m.biome), grown: isRuin(m.kind) ? 1 : 0 });
         mesh.updateMatrixWorld();
         mesh.matrixAutoUpdate = false;
         state.drawn.set(m.key, mesh);

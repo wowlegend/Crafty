@@ -2,7 +2,7 @@ import { MeshStandardNodeMaterial } from 'three/webgpu';
 import {
   Fn, If, attribute, varying, mat3, uniform, uniformArray, texture, vec2, vec3, vec4, float, int, sin, atan, fract, dot, length, mix, max, min, clamp, smoothstep, abs,
   cross, normalize, sign, select, cameraViewMatrix, cameraWorldMatrix, positionGeometry, positionLocal, positionView, normalGeometry, normalLocal, normalViewGeometry, modelWorldMatrix,
-  cameraPosition, dFdx, dFdy, time, step,
+  cameraPosition, dFdx, dFdy, time, step, refract, pow, exp,
 } from 'three/tsl';
 import * as THREE from 'three';
 import { landGradeNode, cloudShadeNode } from './landNodes.ts';
@@ -60,7 +60,7 @@ const ownColour = (name: string, fallback: string) => uniform(new THREE.Color(fa
 /**
  * A node material for a built place. Each object sets, in userData: `lit` (0 a sleeping light, 1 relit), `moss` (colour), `mossAmount`, `snow`, `sand` (shares);
  * and for one whose walls are laid in courses, `laid`: how many stones go round it (-1 where its walls are flat) and from what height, and `axis`, the
- * middle they go round: where it is at the ground, and how far it has gone 58 m up. `lamps` true
+ * middle they go round: where it is at the ground, and how far it has gone 58 m up. `star`: where its star sleeps, and half how wide the stone round it is. `lamps` true
  * reads the `lamp` attribute: the lanterns' and the fire's light lying on the walls (HubModels bakes it).
  */
 export function createPlaceNodeMaterial({ lamps = false, opens: open = false, side = THREE.FrontSide }: { lamps?: boolean; /** Round the hero, where it stands between them and the lens. */ opens?: boolean; side?: THREE.Side } = {}) {
@@ -71,7 +71,8 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
   const sand = own('sand', 0);
   const moss = ownColour('moss', '#7F9E45');
   const leaves = ownColour('leaves', '#8FB24A'), grown = own('grown', 0);
-  const laidUp = ownFour('laid'), axis = ownFour('axis');
+  const mended = own('mended', 0);
+  const laidUp = ownFour('laid'), axis = ownFour('axis'), star = ownFour('star');
 
   const paint = varying(attribute('color', 'vec4'), 'vPaint');
   const fx = varying(attribute('fx', 'vec4'), 'vFx');
@@ -256,13 +257,22 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
     const always = float(1).sub(clamp(fx.w.mul(8), 0, 1)).add(float(1).sub(clamp(abs(fx.w.sub(0.25)).mul(8), 0, 1)).mul(hearthGlow));
     const breath = sin(time.mul(1.3).add(rest.x.mul(0.2))).mul(0.12).add(1);
     const burns = lamps ? varying(burnsAt(worldRest.xz), 'vBurns') : float(1);
-    const inlaid = lamps ? own.mul(mix(float(0.16), float(3.0), night.mul(burns))) : mix(own.mul(night.mul(1.6)), vec3(0.95, 0.6, 0.23), lit);
+    // Laid in stone it is a hollow full of light: hottest where one looks into it, and it goes up the lines as slowly as one breathes.
+    const hot = lamps ? float(1) : pow(abs(dot(normalize(normalViewGeometry), normalize(positionView))), 3).mul(2.2).add(0.8).mul(sin(time.mul(0.9).sub(height.mul(0.7))).mul(0.3).add(1));
+    const inlaid = lamps ? own.mul(mix(float(0.16), float(3.0), night.mul(burns))) : mix(own.mul(night.mul(hot)), vec3(0.95, 0.6, 0.23), lit);
     const e = own.mul(always.mul(burns).mul(3.4)).add(inlaid.mul(whenNight)).toVar();
-    // The heart of a shrine is a cut stone: deep where one looks along a facet, clear where one looks into it, and no two facets alike.
-    const facet = normalize(cross(dFdx(rest), dFdy(rest))).toVar(), into = abs(dot(facet, normalize(cameraPosition.sub(rest)))), cut = sin(dot(facet, vec3(9.1, 14.3, 7.7))).mul(0.5).add(0.5);
+    // The heart of a shrine is a cut stone: deep where one looks along a facet, clear where one looks into it, and no two facets alike. A star sleeps in it, and every
+    // facet bends it to a place of its own; its rays reach the edges once it is woken.
+    const facet = normalize(cross(dFdx(rest), dFdy(rest))).toVar(), eye = normalize(rest.sub(cameraPosition)).toVar(), into = abs(dot(facet, eye)), cut = sin(dot(facet, vec3(9.1, 14.3, 7.7))).mul(0.5).add(0.5);
     const clear = laidAt ? float(1) : into.mul(into).mul(0.55).add(cut.mul(0.4)).add(into.oneMinus().pow(4).mul(0.5)).add(0.08);
-    const cold = mix(vec3(0.05, 0.16, 0.62), vec3(COLD.r, COLD.g, COLD.b), clear).mul(clear), warm = mix(vec3(own.r, own.g.mul(0.5), own.b.mul(0.2)), own, clear).mul(clear.mul(0.9).add(0.1));
-    e.addAssign(mix(cold.mul(mix(float(0.3), float(1.35), night)), warm.mul(mix(float(2.4), float(3.6), night)), lit).mul(whenLit));
+    const cold = mix(vec3(0.05, 0.16, 0.62), vec3(COLD.r, COLD.g, COLD.b), clear).mul(clear), warm = mix(vec3(0.42, 0.265, 0.1), mix(vec3(own.r, own.g.mul(0.5), own.b.mul(0.2)), own, clear).mul(clear.mul(0.9).add(0.1)), step(0.8, glow)); // light laid in a channel is the gold of the seams
+    e.addAssign(mix(cold.mul(mix(float(0.3), float(1.35), night)), warm.mul(mix(float(2.4), float(3.6), night)), select(glow.lessThan(0.8), smoothstep(height.sub(1.5), height, mended.mul(29)), float(1)).mul(lit)).mul(whenLit)); // which climbs it as the seams fill
+    if (!laidAt) If(whenLit.mul(glow).greaterThan(0.8).and(star.w.greaterThan(0)), () => {
+      const inward = refract(eye, facet.mul(sign(dot(facet, eye)).negate()), float(1 / 1.7)).toVar(), to = modelWorldMatrix.mul(vec4(star.xyz, 1)).xyz.sub(rest).toVar(), past = to.sub(inward.mul(dot(to, inward))).div(star.w).toVar(), d = length(past);
+      const ray = pow(abs(sin(atan(past.y, dot(past.xz, normalize(vec2(eye.z.negate(), eye.x)))).mul(3).add(cut.mul(6)))), 6).mul(exp(d.mul(-3.4)));
+      const shines = exp(d.mul(d).mul(-46)).mul(2.6).add(exp(d.mul(-7)).mul(0.7)).add(ray.mul(0.7));
+      e.addAssign(mix(vec3(0.42, 0.72, 1).mul(shines).mul(mix(float(0.55), float(1), night)), vec3(1, 0.72, 0.3).mul(shines).mul(2.4), lit));
+    });
     e.mulAssign(glow.mul(breath));
     // The heart of the Hearth's fire: a crust forms on its coals and breaks, and its brands are burned through, with live cracks that breathe, hottest low down.
     if (lamps) {

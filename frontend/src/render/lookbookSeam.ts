@@ -26,6 +26,7 @@ import {
 import { skyFrameRef } from './mood.ts';
 import { skyWeather } from './skyWeather.ts';
 import { handNodeCount } from './viewmodel.ts';
+import { trodden } from './trodden.ts';
 import { holdWeather } from './weatherFront.ts';
 
 const DEG = Math.PI / 180;
@@ -108,6 +109,10 @@ const seam = {
   pinTier: (tier: 'low' | 'med' | 'high') => {
     useGameStore.setState({ qualityTier: oneOf(tier, ['low', 'med', 'high'], 'tier'), setQualityTier: () => {}, pictureHeld: true });
     return game().qualityTier;
+  },
+  /** Snow or sand trodden by a crowd, `wide` metres round (x, z). */
+  tread: (x: number, z: number, wide = 20) => {
+    for (let i = 0; i < 900; i++) { const a = i * 2.4, r = wide * Math.sqrt(i / 900); trodden.press({ x: x + Math.sin(a) * r, z: z + Math.cos(a) * r, fx: Math.sin(i), fz: Math.cos(i), long: 0.2, wide: 0.2, deep: 1, foot: 'boot' }); }
   },
   /** Make the controls live without pointer lock, which a headless browser refuses. */
   play: () => { setActive(true); return getActiveSnapshot(); },

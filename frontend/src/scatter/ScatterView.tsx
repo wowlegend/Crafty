@@ -7,6 +7,7 @@ import { ownHero } from '../game/heroes.ts';
 import { stepOf, useOwnLook } from '../game/looks.ts';
 import { useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
+import type { WebGPURenderer } from 'three/webgpu';
 import { GameMethods } from '../GameMethods.ts';
 import { fightLook } from '../fight/fightView.ts';
 import { consumeBindCeremony, readSnareState, SOULBIND_JADE } from '../game/snareChannel.ts';
@@ -53,8 +54,7 @@ export default function ScatterView() {
       scatter.dispose();
     };
   }, [scatter]);
-  useEffect(() => () => trails.tracks.dispose(), [trails]);
-  useFrame(({ camera }, frame) => {
+  useFrame(({ camera, gl }, frame) => {
     const dt = worldDelta(frame), snare = readSnareState(), bound = consumeBindCeremony();
     if (bound) scatter.joined(bound, SOULBIND_JADE);
     if (snare.channeling) scatter.tether(snare.from, snare.to, snare.progress);
@@ -66,10 +66,10 @@ export default function ScatterView() {
     sight.out = fightLook.out;
     scatter.much = useGameStore.getState().qualityTier === 'low' ? 0.55 : 1;
     scatter.step(dt, sight);
-    trails.step(dt, camera);
+    trails(dt, camera, gl as unknown as WebGPURenderer);
     const treads = stepOf(useOwnLook.getState().look, ownHero().id);
     if (treads && warmsSteps()) scatter.steps.warm(treads);
-    if (warming()) trails.tracks.mesh.visible = scatter.chips.mesh.visible = scatter.light.mesh.visible = scatter.clouds.mesh.visible = scatter.petals.mesh.visible = true; // their programs are built before the first spark
+    if (warming()) scatter.chips.mesh.visible = scatter.light.mesh.visible = scatter.clouds.mesh.visible = scatter.petals.mesh.visible = true; // their programs are built before the first spark
   });
-  return <><primitive object={scatter.group} /><primitive object={trails.tracks.mesh} /></>;
+  return <primitive object={scatter.group} />;
 }
