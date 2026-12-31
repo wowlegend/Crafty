@@ -1,6 +1,7 @@
 // crawling.ts: what a spider or a skitterling does with its body (motion/crawl.ts), read from the stamps on its entity: it rears and slams its fangs
 // down as its windup runs out, gathers itself and springs, takes the ground on its front legs, is knocked askew, reels with its
-// legs spread, and dies on its back with them closed. Between, it scuttles on feet that hold the ground, and cannot keep still.
+// legs spread, and dies on its back with them closed. Between, it scuttles on feet that hold the ground, and cannot keep still, but for one asleep,
+// which lies on its belly with its legs let out round it.
 import type { Object3D } from 'three';
 import { Crawler, type CrawlPlan } from '../motion/crawl.ts';
 import { isStaggered } from '../game/perfectDodge.ts';
@@ -62,7 +63,7 @@ const CLOSE = [130, 0, 420, 0.5, 600, 0.38, 860, 1.05, 960, 1] as const;
 export interface Crawling {
   body: Crawler; kind: Kind; mouth: Mouth;
   windup: number; windMs: number; act: string; blow: number; struck: number; hit: number; landed: number; dieAt: number;
-  reel: number; struckAt: number; fromX: number; fromZ: number; alert: number; born: number; rushed: boolean; dead: boolean; busy: boolean; fallX: number; fallZ: number;
+  reel: number; lies: number; struckAt: number; fromX: number; fromZ: number; alert: number; born: number; rushed: boolean; dead: boolean; busy: boolean; fallX: number; fallZ: number;
 }
 type Mouth = (open: number, bite: number, stir: number) => void;
 
@@ -83,7 +84,7 @@ export function makeCrawling(root: Object3D): Crawling {
     };
   return {
     body: new Crawler(root, kind), kind, mouth, windup: 0, windMs: 400, act: '', blow: -1e9, struck: 0, hit: 0, landed: -1e9, dieAt: 0,
-    reel: 0, struckAt: -1e9, fromX: 0, fromZ: 0, alert: 0, born: Math.random() * 1e4, rushed: false, dead: false, busy: false, fallX: 0, fallZ: -1,
+    reel: 0, lies: 0, struckAt: -1e9, fromX: 0, fromZ: 0, alert: 0, born: Math.random() * 1e4, rushed: false, dead: false, busy: false, fallX: 0, fallZ: -1,
   };
 }
 
@@ -113,6 +114,9 @@ export function stepCrawling(me: Crawling, entity: Fighter | null, dt: number, n
     }
     const reeling = isStaggered(entity, wnow);
     me.reel += ((reeling ? 1 : 0) - me.reel) * (1 - Math.exp(-dt * (reeling ? 18 : 6)));
+    // Down slowly, and up all at once.
+    const rests = entity.does === 'sleep' && !reeling;
+    me.lies = Math.min(1, Math.max(0, me.lies + (rests ? dt / 1.6 : -dt / 0.28)));
     me.alert += ((entity.isAggro ? 1 : 0) - me.alert) * (1 - Math.exp(-dt * 4));
 
     const until = entity.windupUntil ?? 0;
@@ -127,7 +131,7 @@ export function stepCrawling(me: Crawling, entity: Fighter | null, dt: number, n
     const toss = entity.toss, over = toss ? (wnow - toss.at) / toss.ms : 1;
     body.air = over > 0.02 && over < 1;
 
-    const ms = wnow - me.blow, calm = 1 - me.reel;
+    const ms = wnow - me.blow, lies = ease(me.lies), calm = (1 - me.reel) * (1 - lies);
     if (body.air) {
       // Thrown by its own legs it reaches for what it is after; thrown by a blow it only sprawls.
       const own = !!entity.rushing || flies && wnow - me.blow < 900, u = own ? ease(over) : 0.3 + 0.2 * Math.sin(t * 19), out = Math.min(1, over * 7);
@@ -165,6 +169,7 @@ export function stepCrawling(me: Crawling, entity: Fighter | null, dt: number, n
       fidget(me, t, calm);
       stir = Math.sin(t * 13) * (0.5 + 0.5 * Math.sin(t * 2.1));
       open = 0.16 + 0.12 * me.alert + 0.12 * Math.sin(t * 9) * (0.5 + 0.5 * Math.sin(t * 1.7));
+      if (lies > 0) { laidOut(me, t, lies); stir *= 1 - lies; open += (0.9 - open) * lies; }
     }
     const since = wnow - me.struckAt;
     if (since < WINCE_MS) {
@@ -184,6 +189,16 @@ export function stepCrawling(me: Crawling, entity: Fighter | null, dt: number, n
   me.mouth(open, bite, stir);
   body.step(dt, floorAt);
   return me.dead;
+}
+
+/** Asleep: its belly on the ground, going slowly up and down, and its legs let out flat round it. Now and then one of them twitches. */
+function laidOut({ body, kind }: Crawling, t: number, by: number): void {
+  const { ask } = body, { k } = kind, breath = Math.sin(t * 1.5);
+  ask.y += (-0.3 + 0.012 * breath) * k * by; ask.pitch -= 0.10 * by; ask.tail += (0.10 + 0.03 * breath) * by; ask.head -= 0.30 * by;
+  for (const l of body.legs) {
+    const twitch = Math.max(0, Math.sin(t * 0.9 + l.pair * 2.1 + l.side) - 0.985) * 3 * Math.abs(Math.sin(t * 31));
+    body.raise(l.pair, l.side, by, Math.abs(l.home.x) * 1.22, l.home.y + twitch * k, l.home.z * 1.22);
+  }
 }
 
 /** What it does while it stands: it breathes, looks about in jerks, and feels the ground ahead. Facing a foe it holds its front legs up. */

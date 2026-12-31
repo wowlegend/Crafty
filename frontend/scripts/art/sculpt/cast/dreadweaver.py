@@ -5,7 +5,7 @@ import numpy as np
 import spider
 from _braid import OLD, SOUL, SOUL_HOT, both_sides, curved, repaint, unit
 from sdf import Shell, V, ball, bezier, cone, ell, noise, rot, shift, torus
-from spider import BELLY, BELLY_R, TILT, FAR_EVERY, STRANDS  # noqa: F401  (for bake.py)
+from spider import BELLY, BELLY_R, TILT, COAT_SHARE, FAR_EVERY, STRANDS  # noqa: F401  (for bake.py)
 
 VELVET, DEEP, PALE = '#4A8A6C', '#27463C', '#C2D6A4'
 WORN = {spider.UMBER: VELVET, spider.DARK: DEEP, spider.RING: '#8CB87A', spider.PALE: PALE, spider.SHIELD: '#4F6F58', '#FF8A3C': SOUL, '#FFE3A8': SOUL_HOT}
@@ -16,7 +16,7 @@ def dress(r, L, sh):
     repaint(sh, WORN)
     sh = [s for s in sh if s.name not in ('palps', 'feelers')]
     # The arms: a shoulder grown out beside the jaws, a long forearm, a hand that hangs open.
-    a = Shell('arms', .0062, 3400, soft=.012, edge=.003)
+    a = Shell('arms', .0062, 2800, soft=.012, edge=.003)
 
     def arm(side, sg):
         bone = 'palp' + side
@@ -47,22 +47,22 @@ def dress(r, L, sh):
     both_sides(arm)
     sh.append(a)
     # Burial cloth, wound about the thighs and the shins and coming loose.
-    b = Shell('wraps', .0120, 2000, soft=.012, edge=.002)
+    b = Shell('wraps', .0120, 1900, soft=.012, edge=.002)
     for n, leg in enumerate(L):
         f, t, _ = leg.bones
         side, w = np.cross(leg.out, V(0, 1, 0)), (1.12, 1.0, .95, 1.08)[n % 4]
-        for p, q, bone, bow, radii, off, end_ in ((leg.hip, leg.knee, f, (0, .018, .022, .004), (.046, .066, .064, .044), .34, .80), (leg.knee, leg.ankle, t, (.010, .022, .016, 0), (.046, .056, .046, .032), .22, .62)):
+        for p, q, bone, us, bow, radii, off, end_ in ((leg.hip, leg.knee, f, (0, .28, .62, .86), (0, .020, .030, .016), (.036, .060, .050, .032), .34, .80), (leg.knee, leg.ankle, t, (.15, .34, .66, .95), (.010, .024, .018, 0), (.030, .043, .034, .024), .14, .62)):
             if (n * 5 + (bone == t)) % 3 == 2:
                 continue
             # A sleeve wound on in overlapping turns, each a step over the one before.
             axis, up = unit(q - p), unit(np.cross(side, q - p))
-            along = bezier([p + (q - p) * u + up * d for u, d in zip((0, .30, .65, .95), bow)], 20)
+            along = bezier([p + (q - p) * u + up * d for u, d in zip(us, bow)], 20)
             slant, pitch = unit(axis + V(.30 * (-1) ** n, .10, .16)), .034
 
             def wound(x, p=p, slant=slant, pitch=pitch, n=n):
                 u = ((x - p) @ slant + .004 * noise(x, .05, 20 + n)) / pitch
                 return .0060 * (u - np.floor(u)) - .003 + .0012 * noise(x, .030, 30 + n)
-            r_ = np.interp(np.linspace(0, 1, 21), np.linspace(0, 1, 4), radii) * w + .0165
+            r_ = np.interp(np.linspace(0, 1, 21), np.linspace(0, 1, 4), radii) * w + .0215
             i0, i1 = round(off * 20), round(end_ * 20)
             for i in range(i0, i1):
                 b.add(shift(cone(along[i], along[i + 1], r_[i], r_[i + 1]), wound), CLOTH if (n + (i > (i0 + i1) / 2)) % 3 else CLOTH2, bone, .002)
@@ -72,16 +72,16 @@ def dress(r, L, sh):
     # Its down lies close, like a moth's.
     for f in sh:
         if f.name == 'down':
-            f.count, f.wide, f.lift, f.droop, f.length = 1500, .44, 13, 6, lambda p, w: .046 + 0 * p[:, 0]
+            f.count, f.wide, f.lift, f.droop, f.length = 1080, .50, 13, 6, lambda p, w: .046 + 0 * p[:, 0]
         elif f.name.startswith('bristles'):
-            f.count = 150
+            f.count, f.length = 180, lambda p, w, long=f.length: long(p, w) * (b.field(p) > .012)  # and no hair comes through the cloth
     # The seam up its back: split once, sewn with rope, and lit from inside.
     back = [BELLY + TILT @ (V(.020 * np.sin(9 * z), np.sqrt(max(0, 1 - z * z)), z) * BELLY_R) for z in np.linspace(.62, -.86, 13)]
     g = Shell('seam', .0070, 620, 'glow', ao=0)
     for p, q in zip(back, back[1:]):
         g.add(cone(p + V(0, .004, 0), q + V(0, .004, 0), .0165, .0165, flat=((1, 0, 0), .8)), SOUL, 'abdomen', .004)
     g.paint(shift(ell(BELLY + V(0, .33, 0), (.010, .10, .5)), lambda p: 0 * p[:, 0]), SOUL_HOT, .010)
-    s = Shell('stitches', .0068, 1100, soft=.01, edge=.002)
+    s = Shell('stitches', .0068, 700, soft=.01, edge=.002)
     for i, p in enumerate(back[1:-1]):
         tilt = V(0, 0, .030 * (-1) ** i)
         curved(s, [p + V(-.078, -.012, 0) - tilt, p + V(-.030, .022, 0) - tilt * .4, p + V(.030, .022, 0) + tilt * .4, p + V(.078, -.012, 0) + tilt], [.0105, .0095, .0095, .0105], ROPE, 'abdomen', .002, 7)
