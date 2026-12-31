@@ -156,7 +156,7 @@ export const world = [
       t.ok(far(body(), was.at) < 3, `the hero is ${far(body(), was.at).toFixed(1)} m from there`);
       t.ok(await t.soon(() => t.hero()?.grounded, 5), 'they stand on nothing');
       t.ok(await t.soon(() => t.hero()?.ready, 6), 'on foot they cannot fight');
-      t.ok(await t.mountUp({ walks: false }), 'the pup is not there to be ridden again');
+      t.ok(await t.mountUp(), 'the pup is not there to be ridden again');
     },
   },
   {
@@ -242,8 +242,9 @@ export const world = [
       const asks = () => /little|小/i.test(t.prompt() ?? '');
       for (let i = 0; i < 12 && !asks(); i++) { if (far(one.position, body()) > 2.2) await player.walk(one.position, { within: 1.8, limit: 8, fight: false, what: 'the little one' }); t.lookAt(one.position); await t.seconds(0.4); } // it may still be on its way to its place
       if (!t.ok(asks(), `beside it the button says "${t.prompt()}"`)) return null;
+      const { films } = player.tally; // the player sees to a film by itself, and may have done before the next line
       await t.talk();
-      t.ok(await t.soon(() => S().missionShot, 2), 'no film of it');
+      t.ok(await t.soon(() => S().missionShot || player.tally.films > films, 2), 'no film of it');
       t.is(S().squad.map((a) => a.type), [one.type], 'the squad');
       if (!t.ok(await t.soon(() => S().showPupName, 9), 'its name was never asked for')) return null;
       const idea = document.querySelector('[data-testid="pup-name-ideas"] button:nth-of-type(2)')?.textContent;

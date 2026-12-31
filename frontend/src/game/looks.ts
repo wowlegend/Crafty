@@ -6,10 +6,14 @@ import type { HeroId } from './heroes.ts';
 
 /** What of a hero takes a colour, in the order a look says them: add at the end. The body's own are marked on the model
  * (scripts/art/sculpt/bake.py PART); the fire is what burns in their lantern and at the Hearth of their world (render/fireColour.ts), and the
- * hat no colour but one of armour.ts HATS. */
-export const PARTS = ['cloth', 'hair', 'skin', 'second', 'legs', 'leather', 'fire', 'hat'] as const;
+ * hat and the style no colour but one of armour.ts HATS and STYLES. */
+export const PARTS = ['cloth', 'hair', 'skin', 'second', 'legs', 'leather', 'fire', 'hat', 'style'] as const;
 export type Part = (typeof PARTS)[number];
-export type BodyPart = Exclude<Part, 'fire' | 'hat'>;
+export type BodyPart = Exclude<Part, 'fire' | 'hat' | 'style'>;
+
+/** The heads of hair to choose from beside the hero's own (scripts/art/sculpt/cast/style.py makes each on every hero's head). */
+export const STYLES = ['shaven', 'crop', 'crest', 'long', 'twists', 'buns'] as const;
+export type Style = (typeof STYLES)[number];
 
 /** The colours of each. A look names one by its place, counted from 1, so add at the end. */
 export const SWATCHES: Readonly<Record<Part, readonly string[]>> = {
@@ -21,6 +25,7 @@ export const SWATCHES: Readonly<Record<Part, readonly string[]>> = {
   leather: ['#6a4934', '#8a5a34', '#3a2a22', '#2e3038', '#9a7a54', '#6e2f2a'],
   fire: ['#4d9dff', '#4fd884', '#a866ff', '#ff6b9e', '#e4eeff'],
   hat: HATS.map((h) => h.id),
+  style: STYLES,
 };
 
 /** A fire as it always burned. */
@@ -36,9 +41,9 @@ export const PAINTED: Readonly<Record<HeroId, Readonly<Record<Exclude<BodyPart, 
 
 /** For each part the colour chosen, by its place in SWATCHES counted from 1; 0 as they came. */
 export type Look = Readonly<Record<Part, number>>;
-export const AS_THEY_CAME: Look = { cloth: 0, hair: 0, skin: 0, second: 0, legs: 0, leather: 0, fire: 0, hat: 0 };
+export const AS_THEY_CAME: Look = { cloth: 0, hair: 0, skin: 0, second: 0, legs: 0, leather: 0, fire: 0, hat: 0, style: 0 };
 
-/** A look as friends and the browser's store are told it: "3.0.0.0.0.0.0.0". */
+/** A look as friends and the browser's store are told it: "3.0.0.0.0.0.0.0.0". */
 export const lookCode = (look: Look): string => PARTS.map((p) => look[p]).join('.');
 /** What a friend's page or an older visit says of one: whatever is no colour is as they came. */
 export function lookTold(of: unknown): Look {

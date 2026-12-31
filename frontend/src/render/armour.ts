@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { armourLook, SUITS, suitsOf, type ArmourSlot, type SuitLetter } from '../game/armour.ts';
+import { STYLES } from '../game/looks.ts';
 import { CHILD, HEROES, type HeroId } from '../game/heroes.ts';
 import { plainNumbers } from '../utils/plainNumbers.ts';
 import { loadCharacterModel } from './characterModels.ts';
@@ -24,6 +25,8 @@ import straw from './models/hat-straw.glb?url';
 import wreath from './models/hat-wreath.glb?url';
 
 const MODELS: Readonly<Record<(typeof SUITS)[SuitLetter], string>> = { leather, iron, crystal, crown, 'dragon-crown': dragonCrown, cinder, dusk, pale, antlers, captain, frog, star, straw, wreath };
+/** The hair of each style on each hero's head, by "long-warden". */
+const HAIR = Object.fromEntries(Object.entries(import.meta.glob<string>('./models/style-*.glb', { query: '?url', import: 'default', eager: true })).map(([file, url]) => [file.slice('./models/style-'.length, -'.glb'.length), url]));
 type Ranges = Record<'near' | 'far', [start: number, count: number]>;
 type Hides = Partial<Record<HeroId, Partial<Record<ArmourSlot, number[]>>>>;
 
@@ -117,7 +120,7 @@ export interface Dressed {
   look: string;
   /** The hero without what the armour covers. */
   geometry: THREE.BufferGeometry;
-  plates: { geometry: THREE.BufferGeometry; skeleton: THREE.Skeleton; like: THREE.MeshStandardMaterial; /** How bright what glows on it is (its glow map is even). */ glow: number; /** Whose pictures these are (nearPictures.ts). */ of: GLTF; /** It is the shield, which one's own eyes see as well. */ held: boolean }[];
+  plates: { geometry: THREE.BufferGeometry; skeleton: THREE.Skeleton; like: THREE.MeshStandardMaterial; /** How bright what glows on it is (its glow map is even). */ glow: number; /** It takes the colour of the hero's hair. */ hair?: boolean; /** Whose pictures these are (nearPictures.ts). */ of: GLTF; /** It is the shield, which one's own eyes see as well. */ held: boolean }[];
   shield: Shield | null;
   /** The plates are in the picture, so what they cover may go. */
   covers?: () => void;
@@ -125,12 +128,13 @@ export interface Dressed {
 }
 
 /** What of a hero (heroBody.tsx) the armour asks and sets. */
-export interface Wearer { id: HeroId; root: THREE.Object3D; geometry: THREE.BufferGeometry; far: boolean; flash: number; light: number; worn: Dressed | null }
+export interface Wearer { id: HeroId; root: THREE.Object3D; geometry: THREE.BufferGeometry; far: boolean; flash: number; light: number; /** What their hair's colour is over what it was painted. */ hair: THREE.Color; worn: Dressed | null }
 
 /** `hero` in what `look` says (game/armour.ts), once its suits are here. One that would not come is left off. `own`: the player's, whose shield is drawn by itself. */
 export async function dress(hero: Pick<Wearer, 'root' | 'geometry' | 'id'>, look: string, own = false): Promise<Dressed> {
   const child = HEROES.some((h) => h.id === hero.id && h.child);
   const suits = await Promise.all([...suitsOf(child ? `${look[0]}--${look[3]}` : look)].map(async ([letter, slots]) => ({ slots, model: await loadCharacterModel(MODELS[SUITS[letter]]) })));
+  const style = STYLES[Number(look[4]) - 1], hair = style && await loadCharacterModel(HAIR[`${style}-${hero.id}`]!);
   const out: Dressed['plates'] = [], covered: number[][] = [];
   let shield: Shield | null = null;
   for (const { slots, model } of suits) {
@@ -142,6 +146,12 @@ export async function dress(hero: Pick<Wearer, 'root' | 'geometry' | 'id'>, look
     const parts: readonly (readonly ArmourSlot[])[] = own ? [slots.filter((s) => s !== 'offhand'), slots.filter((s) => s === 'offhand')].filter((p) => p.length) : [slots];
     for (const part of parts) out.push({ geometry: plates(skin, part), skeleton: new THREE.Skeleton(bones, rest), like: skin.material, glow: glowOf(model.gltf), of: model.gltf, held: own && part[0] === 'offhand' });
     for (const s of slots) if (hides?.[s]) covered.push(hides[s]);
+  }
+  if (hair) {
+    const skin = skinOf(hair.gltf), goes = (hair.gltf.scene.userData.hides as Hides | undefined)?.[hero.id]?.head;
+    widenJoints(skin.geometry);
+    out.push({ geometry: some(skin.geometry, () => true), skeleton: new THREE.Skeleton(skin.skeleton.bones.map((b) => (hero.root.getObjectByName(b.name) ?? hero.root) as THREE.Bone), skin.skeleton.boneInverses), like: skin.material, glow: 0, hair: true, of: hair.gltf, held: false });
+    if (goes) covered.push(goes);
   }
   const all = hero.geometry.index!.count / 3, hid = new Uint8Array(all), sure = covered.filter((runs) => runs.reduce((a, n) => a + n, 0) === all);
   for (const runs of sure) { let at = 0; runs.forEach((n, i) => { if (i % 2) hid.fill(1, at, at + n); at += n; }); }

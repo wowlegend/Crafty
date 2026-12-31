@@ -3,7 +3,9 @@
 // Each is then src/ui/hats/<id>.webp.
 import * as THREE from 'three';
 import { loadCharacterModel } from '/src/render/characterModels.ts';
-import { HATS } from '/src/game/armour.ts';
+import { HATS as ALL } from '/src/game/armour.ts';
+
+const HATS = ALL.filter((h) => h.suit !== '-');
 
 /** How wide each is, metres, and how high its middle. */
 const SEEN = { straw: [0.50, 1.68], frog: [0.42, 1.64], wreath: [0.31, 1.68], antlers: [0.50, 1.86], star: [0.50, 1.78], captain: [0.50, 1.76] };

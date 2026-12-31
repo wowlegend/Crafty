@@ -24,7 +24,7 @@ import tansy from './models/hero-tansy.glb?url';
 import warden from './models/hero-warden.glb?url';
 import wayfinder from './models/hero-wayfinder.glb?url';
 import { HEROES, type HeroId } from '../game/heroes.ts';
-import { AS_THEY_CAME, lookCode, PAINTED, PARTS, swatchOf, type BodyPart, type Look } from '../game/looks.ts';
+import { AS_THEY_CAME, lookCode, PAINTED, PARTS, swatchOf, type BodyPart, type Look, type Part } from '../game/looks.ts';
 import { plainNumbers } from '../utils/plainNumbers.ts';
 
 const MODELS: Readonly<Record<HeroId, string>> = { warden, wayfinder, spellblade, tansy };
@@ -56,6 +56,8 @@ export function useHero(hero: number): GLTF | null {
 /** The alpha a hero's corners are known by, each part that takes a colour (scripts/art/sculpt/bake.py PART); 1 is as it was painted. */
 const ALPHA: Readonly<Record<BodyPart, number>> = { cloth: 0, skin: 0.2, hair: 0.4, second: 0.6, legs: 0.8, leather: 0.9 };
 
+const ownPart = (p: Part): p is BodyPart => p in ALPHA;
+
 /** `g` is drawn no more. What it shares with its model stays: only its colours go. */
 export function freeOwn(g: THREE.BufferGeometry) {
   for (const name of Object.keys(g.attributes)) if (name !== 'color') g.deleteAttribute(name);
@@ -72,13 +74,14 @@ function dyeable(of: THREE.BufferGeometry, id: HeroId | null) {
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.6);
   drawAs(g, 'near');
   const free = () => freeOwn(g);
-  if (!id) return { geometry: g, paint: null, free };
+  const hair = new THREE.Color(1, 1, 1);
+  if (!id) return { geometry: g, paint: null, free, hair };
   const own = PAINTED[id];
   const painted = of.getAttribute('color'), rgb = new THREE.BufferAttribute(new Float32Array(painted.count * 3), 3);
   g.setAttribute('color', rgb);
   const { numbers: n, from, step, one } = plainNumbers(painted), out = rgb.array;
   // Which part each corner is of, by its alpha; -1 for what stays as it was painted.
-  const part = Int8Array.from({ length: painted.count }, (_, i) => { const a = n[from + i * step + 3] / one; return PARTS.findIndex((p) => p !== 'fire' && p !== 'hat' && Math.abs(ALPHA[p] - a) < 0.045); });
+  const part = Int8Array.from({ length: painted.count }, (_, i) => { const a = n[from + i * step + 3] / one; return PARTS.findIndex((p) => ownPart(p) && Math.abs(ALPHA[p] - a) < 0.045); });
   const c = new THREE.Color(), was = new THREE.Color();
   let told = '';
   /** `cloth`: what a cloth is dyed when the look says nothing of it. */
@@ -88,19 +91,20 @@ function dyeable(of: THREE.BufferGeometry, id: HeroId | null) {
     told = code;
     const by = PARTS.map((p): number[] | null => {
       const to = swatchOf(look, p) ?? (p === 'cloth' ? cloth : null);
-      if (!to || p === 'fire' || p === 'hat') return null;
+      if (!to || !ownPart(p)) return null;
       c.set(to);
       if (p === 'cloth') return [c.r, c.g, c.b];
       was.set(own[p]);
       return [c.r / was.r, c.g / was.g, c.b / was.b];
     });
+    hair.fromArray(by[PARTS.indexOf('hair')] ?? [1, 1, 1]);
     for (let i = 0, o = from; i < part.length; i++, o += step) {
       const k = by[part[i]!];
       for (let j = 0; j < 3; j++) out[i * 3 + j] = (n[o + j]! / one) * (k ? k[j]! : 1);
     }
     rgb.needsUpdate = true;
   }
-  return { geometry: g, paint, free };
+  return { geometry: g, paint, free, hair };
 }
 
 interface Grip { shaft: number[]; edge: number[] }
@@ -173,7 +177,7 @@ export function makeHero(gltf: GLTF, colour: string | null, look: Look = AS_THEY
     dispose() { skin.skeleton.dispose(); dye.free(); lantern?.dispose(); },
     fistR: R.fist, fistL: L.fist, palm: L.grip, stow,
     /** What the frame says of it: seen from afar, whitened by a blow, dimmed while its player is away. */
-    far: false, flash: 0, light: 1,
+    far: false, flash: 0, light: 1, hair: dye.hair,
     /** The armour it has on (armour.ts), whether its left hand is wanted for more than a shield, and whether it stands on guard. */
     worn: null as Dressed | null, handsFull: false, guards: false,
     /** What their eyes do: kept on what is ahead while they are busy, or on `watch`, a place in the world; and how far shut, 0 to 1. */
