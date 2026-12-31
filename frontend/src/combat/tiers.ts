@@ -1,10 +1,10 @@
-// tiers.ts: whose a body is, for whatever hurts: nobody may touch the hub's people, and nothing goes for the calm or the dead by itself.
+// tiers.ts: whose a body is, for whatever hurts: nobody may touch the people of the land, and nothing goes for the calm or the dead by itself.
 import type { Mob } from '../ecs/entity.ts';
 
 type Maybe = Mob | null | undefined;
 
-export function isProtected(e: Partial<Pick<Mob, 'isNPC'>> | null | undefined) {
-  return !!(e && e.isNPC);
+export function isProtected(e: Partial<Pick<Mob, 'isNPC' | 'type'>> | null | undefined) {
+  return !!(e && (e.isNPC || e.type === 'villager'));
 }
 
 /** Whatever picks its own target may pick it. */
