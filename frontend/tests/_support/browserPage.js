@@ -137,9 +137,8 @@ export function makeSpace({ seed = 1, delay = 40, loss = 0 } = {}) {
 /** WebRTC between the pages of one space: two agreed channels, the sure one in order and never lost, the fast one neither. */
 function peerConnection(page) {
   const { space } = page;
-  let last = space.peers.size;
   return class RTCPeerConnection {
-    constructor() { this.id = (last += 1) * 10 + page.n; space.peers.set(this.id, this); page.connections.push(this); this.channels = new Map(); this.connectionState = 'new'; this.iceGatheringState = 'complete'; this.localDescription = null; this.heard = {}; this.to = null; this.page = page; }
+    constructor() { this.id = space.peers.size + 1; space.peers.set(this.id, this); page.connections.push(this); this.channels = new Map(); this.connectionState = 'new'; this.iceGatheringState = 'complete'; this.localDescription = null; this.heard = {}; this.to = null; this.page = page; }
     addEventListener(type, fn) { (this.heard[type] ??= []).push(fn); }
     turn(state) { if (this.connectionState === 'closed' || this.connectionState === state) return; this.connectionState = state; for (const fn of this.heard.connectionstatechange ?? []) fn(); }
     createDataChannel(label, { id, ordered = true }) {

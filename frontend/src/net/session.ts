@@ -34,7 +34,7 @@ import { createPlay, listsTold, MAX_PLAYERS } from './play.ts';
 import type { Friend, Play, Said } from './play.ts';
 import { company } from './company.ts';
 import { heartbeat, whileAway } from './heartbeat.ts';
-import { inSession, leadsWorld, setNetRole } from './role.ts';
+import { inSession, leadsWorld, net, setNetRole } from './role.ts';
 import { GameMethods } from '../GameMethods';
 import type { Role } from './role.ts';
 import { registerTestHook } from '../devtest/testBridge.js';
@@ -409,14 +409,13 @@ export async function letIn(id: string) {
       return;
     }
     // Who comes in twice is here once. The page they had may be standing there still, in another tab, and is told so: by a line that only ends it would
-    // come back in and put this one out.
-    const were = ghosts(p, k);
-    if (were.length) {
-      for (const old of were) p.link(old.id)?.send({ t: 'bye', r: 'elsewhere' });
-      await sleep(300);
-      for (const old of were) p.link(old.id)?.close();
-      if (play !== p) { to.close(); return; }
-    }
+    // come back in and put this one out. Its own goodbye says that it has heard; one that is gone never answers.
+    let dead = false;
+    to.onClose = () => { dead = true; };
+    for (const old of ghosts(p, k)) p.link(old.id)?.send({ t: 'bye', r: 'elsewhere' });
+    for (let i = 0; i < 15 && !dead && play === p && ghosts(p, k).length; i++) await sleep(100);
+    if (dead || play !== p) { to.close(); return; }
+    for (const old of ghosts(p, k)) p.link(old.id)?.close();
     const first = !p.friends.length;
     const f = p.let(to, { name: card.name, colour: k.name.colour }, (w) => {
       GameMethods.ship?.mark();
@@ -522,7 +521,7 @@ export async function joinWorld(asked: string, waits = false, by?: string): Prom
   try {
     ourGame(); // now, while there is a wait anyway
     let link: Link | null = null;
-    let misses = 0;
+    let misses = 0, noLine = false;
     // When the host had surely not answered yet: a page that stands still in another app hears of an answer long after it was given.
     let unanswered = 0;
     let until = Date.now() + (waits ? BACK_MS : WAIT_MS), lookedAt = Date.now(), back = false;
@@ -532,7 +531,7 @@ export async function joinWorld(asked: string, waits = false, by?: string): Prom
       const asked = Date.now();
       if (asked >= until && asked - lookedAt > LINK_MS && !back) { back = true; until = asked + WAIT_MS; } // it did not wait: it was away
       lookedAt = asked;
-      if (asked >= until) { leave(); made?.link.close(); return fail('noanswer'); }
+      if (asked >= until) { leave(); made?.link.close(); return fail(noLine ? 'offline' : 'noanswer'); }
       const first = !made;
       let said;
       try {
@@ -546,9 +545,11 @@ export async function joinWorld(asked: string, waits = false, by?: string): Prom
         }
         said = await waitAnswer(ticket);
         misses = 0;
+        noLine = false;
       } catch (err) {
         const why = whyOf(err);
-        if (waits && why === 'offline') continue; // its line was down a moment ago, and there is as long as the host is waited for
+        noLine = why === 'offline';
+        if (waits && noLine) continue; // its line was down a moment ago, and there is as long as the host is waited for
         if (first || !why || why === 'gone' || ++misses > MISSES) throw err; // else the knock still stands
         continue;
       }
@@ -742,7 +743,9 @@ function end(why: Problem, moved?: unknown, tell: string = why) {
   play = null;
   const s = useGameStore.getState();
   s.saveActiveWorld(savePosition(s));
-  // The world on the page is nobody's now: it stops, the pointer is given back, and every save still goes home.
+  // The world on the page is nobody's now: it stops, the pointer is given back, and every save still goes home. Not one of a hero who plays on in another
+  // tab: that tab would take it for somebody else at the same hero, and stop.
+  if (why === 'elsewhere' && net.save) net.save = () => true;
   setNetRole('solo');
   useGameStore.setState({ visitOver: true });
   const here = get().link?.split('=').pop();
@@ -756,17 +759,23 @@ function end(why: Problem, moved?: unknown, tell: string = why) {
 }
 
 let goesHome = false;
-/** Load this page again, at the host's door, once its own line is up: with none a load ends at the browser's "no internet", and on a first visit nothing is kept. */
-async function backToDoor(code: string, at: Left | null) {
-  const until = Date.now() + EXPECTS_MS;
+/** Load this page again, at the host's door, once its own line is up: with none a load ends at the browser's "no internet", and on a first visit nothing is kept.
+ *  `asked`: the player pressed for it. */
+async function backToDoor(code: string, at: Left | null, asked = false) {
+  const keep = () => keepWait(code, asked, at, cameBy);
+  keep(); // should they load it themselves meanwhile, or a phone let the page go
+  let until = Date.now() + EXPECTS_MS, lookedAt = Date.now();
   while (!await reaches()) {
     if (goesHome) return;
-    if (Date.now() > until) { set({ problem: 'lost' }); return; } // the host asks again about who comes later than that
+    const now = Date.now();
+    if (now - lookedAt > LINK_MS) until = now + EXPECTS_MS; // it did not wait: it was asleep
+    lookedAt = now;
+    if (now > until) { set({ problem: 'lost' }); return; } // the host asks again about who comes later than that
     set({ problem: 'noline' });
     await sleep(WAIT_POLL_MS);
   }
   if (goesHome) return;
-  keepWait(code, false, at, cameBy);
+  keep();
   location.reload();
 }
 
@@ -797,14 +806,14 @@ export function leaveWorld() {
 export function goHome() {
   leaveWorld();
   goesHome = true;
+  dropWait();
   location.assign(location.pathname);
 }
 
 /** To the same friend's door, which the address still names. */
 export function knockAgain() {
   const { code, open } = get();
-  if (code && !open) keepWait(code, true, stoodAt(), cameBy);
-  location.reload();
+  if (code && !open) void backToDoor(code, stoodAt(), true); else location.reload();
 }
 
 /* ---------- both ---------- */

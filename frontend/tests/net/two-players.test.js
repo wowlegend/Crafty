@@ -1406,6 +1406,7 @@ describe('one leaves the other playing', () => {
     friend.page.unplug();
     await w.seconds(30);
     expect([friend.coop().status, friend.coop().problem, friend.page.wentTo]).toEqual(['ended', 'noline', null]);
+    expect(friend.page.tab.getItem('crafty.hostGone'), 'the way back, should they load the page themselves').toBeTruthy();
     friend.page.plug();
     expect(await w.until(() => friend.page.wentTo, 5)).toBe(true);
     const back = await w.openInvite(friend.page.wentTo);
@@ -1425,12 +1426,25 @@ describe('one leaves the other playing', () => {
     await w.join();
     await w.seconds(11);
     friend.page.wentTo = null;
+    // Both save by themselves, as a page does: a late one of the first tab's would stop the second (net/boot.tsx saveHome).
+    const saves = async (who) => (await who.page.load('/src/game/autosave.ts')).installAutosave(who.store, { save: who.save, doc: who.page.window.document, win: who.page.window });
+    await saves(friend);
     const second = await w.openInvite(`?join=${host.coop().code}`, tab);
     if (tab.coop().status === 'idle') second.knock();
     expect(await w.until(() => second.playing && tab.coop().status === 'playing', 30)).toBe(true);
     await second.playing;
+    await saves(tab);
     await w.seconds(60);
-    expect([friend.coop().status, friend.coop().problem, friend.page.wentTo, tab.coop().status, host.friends().length]).toEqual(['ended', 'elsewhere', null, 'playing', 1]);
+    expect([friend.coop().status, friend.coop().problem, friend.page.wentTo, tab.coop().status, host.friends().length, tab.S().slotConflict ?? null]).toEqual(['ended', 'elsewhere', null, 'playing', 1, null]);
+
+    // "Play here instead", and that page is shut as the host makes room for it: nobody is left standing there.
+    friend.game.session.knockAgain();
+    expect(await w.until(() => friend.page.wentTo, 5)).toBe(true);
+    await w.openInvite(friend.page.wentTo);
+    expect(await w.until(() => tab.coop().problem === 'elsewhere', 30)).toBe(true);
+    friend.page.close();
+    await w.seconds(5);
+    expect(host.friends()).toEqual([]);
     tab.page.close();
     await w.openInvite(`?join=${host.coop().code}`);
     await w.join();

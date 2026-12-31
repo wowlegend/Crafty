@@ -26,6 +26,7 @@ test('a friend whose line drops, or who opens the invite twice, is in the world 
     const made = window.__links = [], Own = window.RTCPeerConnection;
     window.RTCPeerConnection = class extends Own { constructor(...a) { super(...a); made.push(this); } };
   });
+  for (const [who, p] of [['host', host], ['friend', guest]]) p.on('console', (m) => { if (m.type() === 'error' || /coop/.test(m.text())) console.log(`[${who}] ${m.text().slice(0, 300)}`); });
   let loads = 0;
   guest.on('load', () => { loads += 1; });
   try {
@@ -67,5 +68,9 @@ test('a friend whose line drops, or who opens the invite twice, is in the world 
     expect(loads, 'the first tab came back and put the second one out').toBe(before + 1);
     expect((await friends(host)).length).toBe(1);
     await expect(tab.getByTestId('coop-ended')).toHaveCount(0);
+  } catch (e) {
+    // The pages' own words on it: a run far away leaves nothing else to go by.
+    for (const p of [host, ...guest.context().pages()]) console.log(p === host ? '[host]' : '[friend]', p.url(), JSON.stringify(await friends(p).catch(String)), await p.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').slice(0, 500)).catch(String));
+    throw e;
   } finally { await context.close().catch(() => {}); }
 });
