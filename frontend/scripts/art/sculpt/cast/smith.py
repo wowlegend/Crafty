@@ -51,13 +51,14 @@ def make():
     scalp = f.scalp(line=0.062, back=-0.075)
     by = lambda p: 0.040 * smooth(0.055, 0.105, p[:, 1] - mid[1]) * smooth(0.12, 0.02, p[:, 2]) + 0.034 * smooth(0.04, -0.05, p[:, 2])  # noqa: E731
     f.cap(scalp, HAIR, by)
-    heart = V(0, mid[1] + 0.055, -0.045)
 
-    def burst(p, t, root):
-        d = root - heart
-        d = d / np.maximum(np.linalg.norm(d, axis=1, keepdims=True), 1e-6)
-        return d * [0.62, 0.55, 0.6] * (1.2 - 1.2 * t)[:, None] + np.stack([0 * t, 0.42 - 2.3 * t, -1.0 + 0.7 * t], 1)
-    f.add(Hair('hair', m, scalp, 660, lambda p: 0.150 + 0.090 * smooth(0.03, -0.08, p[:, 2]), burst, (HAIR, HAIR2, HAIR3), width=0.029, steps=8, lift=0.35, stiff=0.6, weight=0.30, off=0.005, layers=3, wave=0.0050, curl=0.0010, over=lifted(m, by)))
+    def back(p, t, root):
+        """Up off the band, over the crown, and down behind the ears to the shoulders."""
+        x, y, z = root[:, 0], root[:, 1] - mid[1], root[:, 2]
+        crest = smooth(0.045, 0.095, y)
+        over = np.stack([np.clip(x / 0.03, -1, 1) * (0.62 - 0.30 * crest) * (1.1 - t), 0.62 * crest * smooth(-0.02, 0.07, z) * (1 - 1.5 * t) - 0.75 * t - 0.40 * (1 - crest), -1.0 + 0.7 * smooth(-0.05, -0.12, p[:, 2])], 1)
+        return over + 0.24 * np.stack([noise(root, 0.030, 70 + i) for i in range(3)], 1)
+    f.add(Hair('hair', m, scalp, 610, lambda p: 0.150 + 0.070 * smooth(0.03, 0.09, p[:, 1] - mid[1]), back, (HAIR, HAIR2, HAIR3), width=0.029, steps=9, lift=0.42, stiff=0.72, weight=0.22, off=0.005, far=12, layers=3, wave=0.0050, curl=0.0010, over=lifted(m, by)))
     knot = V(0, mid[1] + 0.02, -0.125)
     f.r.chain('tail', 'head', [knot + V(0, 0.02, -0.01), knot + V(0, -0.05, -0.055), knot + V(0, -0.15, -0.075), knot + V(0, -0.25, -0.070)], spring=(0.26, 0.20, 6))
     f.add(Hair('tail', m, lambda p: ((np.abs(p[:, 0]) < 0.060) & (p[:, 2] < -0.03) & (np.abs(p[:, 1] - mid[1]) < 0.055)).astype(float), 160, lambda p: np.full(len(p), 0.30),

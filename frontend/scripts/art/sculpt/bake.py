@@ -416,12 +416,15 @@ def bake(who, out, size=2048, tris=24000, fine=0.62, quality=(82, 88, 80), maps=
         uv = uv * np.array([W, H]) / fit
         px, tr, ba = raster(uv, ti, size)
         st = np.einsum('ij,ijk->ik', ba, (square[vm][:, :2] / side)[ti[tr]])
-        a, light = fur.strands(1024, **getattr(cast, 'STRANDS', {}))
+        a, light, slope = fur.sheet(1024, **getattr(cast, 'STRANDS', {}))
         light = 1 - getattr(cast, 'DEPTH', 1.0) * (1 - light)
         r, q = np.clip((st[:, 1] * 1024).astype(int), 0, 1023), np.clip((st[:, 0] * 1024).astype(int), 0, 1023)
         img['alpha'][px, 0], img['albedo'][px] = a[r, q], light[r, q, None]
-        img['orm'][px], img['normal'][px], full[px] = [getattr(cast, 'COAT_OPEN', 1.0), getattr(cast, 'COAT_ROUGH', 0.82), 0], [0, 0, 1], True
+        img['orm'][px], full[px] = [getattr(cast, 'COAT_OPEN', 1.0), getattr(cast, 'COAT_ROUGH', 0.82), 0], True
         corner = [uv[np.nonzero((square[vm][:, :2] == square[k, :2]).all(1))[0][0]] for k in (0, 1, 3)]
+        across = (corner[1] - corner[0]) / np.linalg.norm(corner[1] - corner[0]) * [1, -1]  # the square may lie on its side; and glTF's green points up
+        bump = np.concatenate([slope[r, q, None] * 0.75 * across, np.ones((len(r), 1))], 1)
+        img['normal'][px] = bump / np.linalg.norm(bump, axis=1, keepdims=True)
     print(f'  texels {time.time() - t0:.0f}s, {full.mean() * 100:.0f}% of the sheet')
     from scipy.ndimage import distance_transform_edt
     near = distance_transform_edt(~full.reshape(size, size), return_distances=False, return_indices=True)
@@ -478,10 +481,15 @@ def bake(who, out, size=2048, tris=24000, fine=0.62, quality=(82, 88, 80), maps=
                 for a, x in (('v', g[1] * k + up), ('n', g[2]), ('uv', uv), ('j', g[7]), ('w', g[8]), ('m', g[10]), ('c', np.hstack([g[4], np.full((len(uv), 1), dyed.get(ch.shells[g[0]].name, 1.0))]))):
                     m[a] = np.concatenate([m[a], x])
                 # Both faces, drawn one at a time: a double-sided material would light a lock's back as if it faced the skull.
-                both = np.vstack([g[3], g[3][:, ::-1]])
+                f = g[3]
+                if ch.shells[g[0]].kind == 'fur' and getattr(ch.shells[g[0]], 'closed', False):  # a rope of hair has no inside to see
+                    a, b_, c_ = (g[1][f[:, i]] for i in range(3))
+                    both = np.where(((np.cross(b_ - a, c_ - a) * g[2][f].sum(1)).sum(1) < 0)[:, None], f[:, ::-1], f)
+                else:
+                    both = np.vstack([f, f[:, ::-1]])
                 m['t'] = np.concatenate([m['t'], both + b])
                 if getattr(cast, 'FAR_KEEPS', ()) and hasattr(ch.shells[g[0]], 'steps') and ch.shells[g[0]].name not in ('brows', 'lashes'):  # a head of hair: a few of its locks, whole
-                    m['far'] = np.concatenate([m['far'], both[(both.min(1) // (2 * ch.shells[g[0]].steps + 2)) % getattr(cast, 'FAR_EVERY', 3 if ch.shells[g[0]].count < 500 else 7) == 0] + b])
+                    m['far'] = np.concatenate([m['far'], both[(both.min(1) // ch.shells[g[0]].per) % (ch.shells[g[0]].far or getattr(cast, 'FAR_EVERY', 3 if ch.shells[g[0]].count < 500 else 7)) == 0] + b])
         meshes.append((ch.name + SUFFIX[kind], m))
     if lamps:
         base = np.cumsum([0] + [len(g[1]) for g in lamps])
