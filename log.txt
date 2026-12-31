@@ -1,0 +1,19 @@
+ok   title (8 s played in 16 s) {} {"steps":243,"films":1}
+ok   first fight (28 s played in 19 s) {"weapon":"Sunsplitter","dug":0} {"steps":863,"swings":17,"casts":11,"dodges":4,"roars":1,"jumps":2,"metres":157}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.88 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (82 s played in 15 s) {"level":4,"coins":68,"at":"12","left":16} {"steps":680,"jumps":1,"metres":90}
+       124s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 7 s) {"stone":15,"bought":"goods:chest","weapon":"Sunsplitter"} {"steps":315,"metres":32}
+  ... powers, 45 s: 6198 steps, {"at":[3.8,53,0.8],"health":"280/280","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1376 s played in 79 s) {"casts":2,"lit":2,"blows":1,"grown":1,"greats":0,"burst":1,"felled":2} {"steps":5334,"casts":2,"jumps":1,"metres":39}
+       1533s put away for 20 minutes in a fight, and all stood as it was left
+  the line cut 415 files, and 4 never came: /first-programs.bin, /fonts/alegreya-sans-500.woff2, /assets/block-texels-BKXaw9XF.bin, /fonts/alegreya-sans-700.woff2
+
+robot (phone, dice 1719, land 6450390632): 5 of 5 legs, 25 min of play in 2.3 min
