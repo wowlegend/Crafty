@@ -1,8 +1,9 @@
 # What a press costs, and what is said of a prize (24 December 2026)
 
-- **What comes up under a press rests for half a second** (`ui/menu/useRest.ts`): a sold row leaves and the next one's Sell takes its place,
-  Wear turns into Take off, Equip leaves the button that buys another crate. 500 ms is Windows' own double click. A new button that can
-  come up under another uses it.
+- **A double press is one wish** (`input/ownPress.ts`): a sold row leaves and the next one's Sell takes its place, Wear turns into Take off,
+  Equip leaves the button that buys another crate. So whatever spends, takes or undoes says what a press on it does now, and a second press
+  within half a second, in the same place, for another deed is dropped. 500 ms is Windows' own double click. The same deed pressed fast (five
+  lanterns) all counts, which it did not while such a button only rested. A new button that spends or takes spreads `ownPress` on itself.
 - **Bram asks before he takes a legendary, a mythic or a giant**, and nothing cheaper: there is no buying back, and a question on every
   Militia Sword would teach players to press through it.
 - **The better piece stays on** when Mara makes one (`gearWorth` in `game/equipment.ts`): a weapon by its blow, armour by the sum of what it

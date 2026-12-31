@@ -57,7 +57,7 @@ export function FarBuilds() {
   const of = useRef('');
   useEffect(() => () => { mesh.geometry.dispose(); mesh.material.dispose(); }, [mesh]);
   useFrame(({ camera }) => {
-    const changed = builds.take(useGameStore.getState().worldBlocks), key = `${loadedChunksVersion()},${chunkOf(camera.position.x)},${chunkOf(camera.position.z)}`;
+    const changed = builds.take(useGameStore.getState().worldBlocks, loadedChunkSet()), key = `${loadedChunksVersion()},${chunkOf(camera.position.x)},${chunkOf(camera.position.z)}`;
     if (!changed && of.current === key) return;
     of.current = key;
     const seen = builds.seen(camera.position.x, camera.position.z, loadedChunkSet());

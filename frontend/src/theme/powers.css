@@ -83,6 +83,7 @@
 [data-calm] :is(.heart > svg, .choice-card.cut) { animation: none; }
 
 /* The bonds: five families in a ring, an arc for each two (ui/powers/Bonds.tsx) */
+.bond-way { display: none; --tone: rgb(var(--ui-accent-raise)); }
 .bond-star { position: relative; width: 100%; aspect-ratio: 1; margin-top: auto; }
 .bond-star > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; }
 .bond-star > svg path { stroke-width: 1.1; opacity: 0.2; stroke-dasharray: 0.6 2.4; stroke-linecap: round; transition: opacity 160ms, stroke-width 160ms; }
@@ -102,4 +103,4 @@
 @media (max-width: 1060px) and (orientation: landscape) and (min-height: 481px) { .powers-page:has(.bond-star) { grid-template: minmax(0, 1fr) / 168px minmax(0, 1fr) minmax(260px, 300px); gap: 14px 18px; } .elements:has(.bond-star) { grid-column: auto; flex-direction: column; } .elements:has(.bond-star) .element { flex: none; width: 100%; } }
 @media (max-width: 1060px) and (orientation: portrait) { .bond-star { width: 200px; margin: 0; } }
 @media (max-width: 820px) and (orientation: portrait) { .elements:has(.bond-star) { flex-wrap: wrap; } .bond-star { width: min(100%, 250px); margin: 4px auto 14px; } .elements:has(.bond-star) .element { flex: 1 1 40%; } }
-@media (max-height: 480px) { .bond-star { display: none; } }
+@media (max-height: 480px) { .bond-star { display: none; } .bond-way { display: flex; } } @media (max-height: 380px) { .bond-way { justify-content: center; } .bond-way > .bond-marks { display: none; } }

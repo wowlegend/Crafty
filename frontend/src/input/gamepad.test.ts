@@ -2,12 +2,14 @@
 // A controller plays by the same presses the keys and the mouse send, and walks a menu by where things lie.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GameMethods } from '../GameMethods.ts';
-import { t } from '../i18n/i18n.ts';
+import { setTouchStrings, t } from '../i18n/i18n.ts';
+import { TOUCH_STRINGS } from '../i18n/touchStrings.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { installPrimaryMouse } from './compatMouse.ts';
 import { B, eased, nearest, padPlay, PadReader, startPads } from './gamepad.ts';
 import { getInput, resetInput, setActive, setStick } from './inputState.ts';
-import { padForKey, padHeld, setPadHeld } from './pad.ts';
+import { DOUBLE_MS, ownPress } from './ownPress.ts';
+import { keyName, padForKey, padHeld, setPadHeld } from './pad.ts';
 
 const pad = (buttons: number[] = [], axes = [0, 0, 0, 0], id = 'Xbox Wireless Controller') => ({ id, axes, buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: buttons.includes(i), touched: false, value: buttons.includes(i) ? 1 : 0 })) }) as unknown as Gamepad;
 let at = 0, said: string[] = [], reader: PadReader;
@@ -47,6 +49,16 @@ describe('in play', () => {
     expect(heard()).toBe('+KeyF -KeyF');
     read([B.l2]); read([B.l2], undefined, 900); read(); // looked for one, and thought better of it
     expect(heard()).toBe('');
+  });
+  it('both sticks wake the Heart, and whichever thumb comes up first neither drinks nor looks for a foe; each by itself does', () => {
+    for (const first of [B.r3, B.l3]) for (const last of [B.l3, B.r3]) {
+      read([first]); read([B.l3, B.r3]); read([B.l3, B.r3]); read([last]); read();
+      expect(heard()).toBe('+KeyR -KeyR');
+    }
+    read([B.r3]); read();
+    expect(heard()).toBe('+KeyZ -KeyZ');
+    read([B.l3]); read();
+    expect(heard()).toBe('+KeyL -KeyL');
   });
   it('X talks at a tap and binds when held', () => {
     read([B.west]); read();
@@ -141,11 +153,39 @@ describe('a menu', () => {
     const from = (i: number, way: 'up' | 'down' | 'left' | 'right') => { const rest = all.filter((_, k) => k !== i), n = nearest(all[i].r, way, rest); return n < 0 ? -1 : all.indexOf(rest[n]); };
     expect([from(0, 'right'), from(0, 'down'), from(3, 'left'), from(3, 'up'), from(3, 'down'), from(0, 'left')]).toEqual([1, 2, 2, 1, 4, -1]);
   });
+  it('A takes the page\'s main button in hand when the page itself has the focus, never its X, and presses it next', () => {
+    document.body.innerHTML = '<div role="dialog" tabindex="-1"><button class="counter-close">X</button><button id="look">Look</button><button id="buy" class="btn-primary">Buy</button></div>';
+    const box = document.querySelector<HTMLElement>('[role="dialog"]')!, buy = document.getElementById('buy') as HTMLButtonElement, clicks = vi.fn();
+    // No layout here: each control has a place of its own, and the page is all of it.
+    const layout = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) { const i = [...box.children].indexOf(this); return (i < 0 ? { left: 0, top: 0, width: 900, height: 900 } : { left: 10, top: 10 + i * 50, width: 90, height: 40 }) as DOMRect; });
+    document.elementFromPoint = (_, y) => box.children[Math.floor((y - 10) / 50)] ?? box;
+    box.addEventListener('click', (e) => clicks((e.target as Element).id));
+    box.focus();
+    setActive(false); read(); setPadHeld('xbox');
+    read([B.south]); read();
+    expect(document.activeElement).toBe(buy);
+    expect(clicks).not.toHaveBeenCalled();
+    read([B.south]); read();
+    expect(clicks.mock.calls).toEqual([['buy']]);
+    buy.disabled = true; buy.blur();
+    read([B.south]); read();
+    expect((document.activeElement as HTMLElement).id).toBe('look');
+    layout.mockRestore();
+  });
   it('a line that names a key names the button that does its work', () => {
     expect(t('notice.power.hook')).toContain('press Q');
     setPadHeld('xbox');
     expect(t('notice.power.hook')).toContain('press Y');
     expect(t('notice.tip.dodge')).toContain('Dodge (B)');
+  });
+  it('held in front of a tablet it has its buttons named, and not those of the glass, which are hidden; what is said of the glass itself stays', () => {
+    const says = () => [t('flask.low', { how: keyName('Z') }), t('notice.tip.dodge'), t('gear.hint')];
+    setTouchStrings(TOUCH_STRINGS);
+    setPadHeld('xbox');
+    expect(says()).toEqual(['You are hurt: R3 drinks a flask', expect.stringContaining('Dodge (B)'), TOUCH_STRINGS.en['gear.hint']]);
+    setPadHeld(null);
+    expect(says()).toEqual((['flask.low', 'notice.tip.dodge', 'gear.hint'] as const).map((k) => TOUCH_STRINGS.en[k]));
+    setTouchStrings(null);
   });
   it('B goes back', () => { setActive(false); read(); setPadHeld('xbox'); read([B.east]); expect(heard()).toBe('+Escape -Escape'); });
   it('the right stick reads down a page that has nothing to press, and only the list in hand where there is one', () => {
@@ -167,6 +207,21 @@ describe('a menu', () => {
     buttons[1].focus(); read();
     buttons[1].remove(); read();
     expect(document.activeElement?.id).toBe('next');
+  });
+  it('a double press on what goes away with the first is not made on what the ring went to, however far off that lies', () => {
+    vi.useFakeTimers();
+    document.body.innerHTML = '<div role="dialog"><button id="equip"></button><button id="buy"></button></div>';
+    const [equip, buy] = document.querySelectorAll('button'), bought = vi.fn(), a = () => { read([B.south]); read(); };
+    for (const [el, deed, at] of [[equip, 'equip', at_(0, 0)], [buy, 'crate 3', at_(300, 0)]] as const) { for (const [name, says] of Object.entries(ownPress(deed))) el.setAttribute(name, says); el.getBoundingClientRect = () => at.r; }
+    document.elementFromPoint = (x) => (x > 300 ? buy : equip);
+    equip.onclick = () => equip.remove(); buy.onclick = bought;
+    setActive(false); setPadHeld('xbox');
+    equip.focus(); read();
+    a(); vi.advanceTimersByTime(150); a();
+    expect([document.activeElement?.id, bought.mock.calls.length]).toEqual(['buy', 0]);
+    vi.advanceTimersByTime(DOUBLE_MS); a();
+    expect(bought).toHaveBeenCalledOnce();
+    vi.useRealTimers();
   });
 });
 

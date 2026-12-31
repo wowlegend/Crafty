@@ -61,6 +61,8 @@ export function makeFighter(id: FighterId, side: number, o: Partial<Fighter> = {
 
 /** How long a blow of each force holds the two who meet, ms. */
 export { HOLD_MS } from './holds.ts';
+/** What a move's air is like to the ear (audio/fightSound.ts), and when it begins, ms into it: it is loudest as the edge arrives. */
+export const airOf = (m: Move) => ({ weight: m.held === 3 ? 'full' : m.held ? 'charged' : m.blow.force >= 4 ? 'heavy' : 'light', from: Math.max(0, (m.live[0]?.[0] ?? 0) - 70) }) as const;
 /** Someone held creeps on at this share of their speed: a blade in what it cut, not a stopped film. */
 const CREEP = 0.05;
 /** A blade stops this far in, as a share of the body's own thickness: stopped at the skin it looks as if it had hit a wall. */

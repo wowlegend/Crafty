@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
+import { playNow } from '../../game/clock.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { HEARTH_Y } from '../../world/homeAnchor.ts';
 import { glowOf, signPicture } from './looks.ts';
@@ -11,7 +12,7 @@ import { book, moment } from './run.ts';
 import { stonePlace } from './stones.ts';
 import { MOST_MARKS, type Mark, type Nature } from './rules.ts';
 
-const FOOT_Y = HEARTH_Y + 1, RISES_MS = 2600;
+const FOOT_Y = HEARTH_Y + 1, WAITS_MS = 3000, RISES_MS = 2600;
 /** A slab with a broken crown, a little thicker at its foot. */
 function slab() {
   const s = new THREE.Shape([[-0.27, 0], [0.28, 0], [0.25, 0.62], [0.17, 0.8], [0.03, 0.75], [-0.1, 0.88], [-0.23, 0.71]].map(([x, y]) => new THREE.Vector2(x, y)));
@@ -26,6 +27,17 @@ function stand(mark: Mark, i: number, up: number, out: THREE.Matrix4) {
   const { x, z, turn } = stonePlace(i), tall = mark.beat ? 1.28 : 1;
   _q.setFromEuler(_e.set(-0.06 - 0.03 * Math.sin(i * 7.1), turn + 0.12 * Math.sin(i * 3.3), 0.07 * Math.sin(i * 5.7), 'YXZ'));
   return out.compose(_p.set(x, FOOT_Y - 0.04 - (1 - up) * 1.1, z), _q, _s.set(1.12 + 0.08 * Math.sin(i * 2.2), tall * 1.08, 1.1));
+}
+
+/** Lays the stones, and each frame again until the newest has come up whole, however few frames a phone that was put away left it. */
+function useRise(lay: () => void) {
+  const whole = useRef<number | null>(null);
+  useLayoutEffect(lay);
+  useFrame(() => {
+    if (whole.current === moment.endAt) return;
+    lay();
+    if (playNow() - moment.endAt >= WAITS_MS + RISES_MS) whole.current = moment.endAt;
+  });
 }
 
 function Signs({ nature, marks, place }: { nature: Nature; marks: readonly Mark[]; place: (i: number) => number }) {
@@ -44,8 +56,7 @@ function Signs({ nature, marks, place }: { nature: Nature; marks: readonly Mark[
     mesh.count = at.length;
     mesh.instanceMatrix.needsUpdate = true;
   };
-  useLayoutEffect(lay);
-  useFrame(() => { if (performance.now() - moment.endAt < RISES_MS + 6000) lay(); });
+  useRise(lay);
   return at.length ? <instancedMesh ref={ref} args={[undefined, undefined, MOST_MARKS]} material={material} frustumCulled={false} renderOrder={3}><planeGeometry args={[1, 1]} /></instancedMesh> : null;
 }
 
@@ -57,7 +68,7 @@ export function Stones() {
   // The newest of all comes up as its lord has fallen: three seconds after, when the player may look.
   const place = (i: number) => {
     if (i !== marks.length - 1 || moment.end !== 'won') return 1;
-    const k = Math.min(1, Math.max(0, (performance.now() - moment.endAt - 3000) / RISES_MS));
+    const k = Math.min(1, Math.max(0, (playNow() - moment.endAt - WAITS_MS) / RISES_MS));
     return 1 - (1 - k) ** 3;
   };
   const lay = () => {
@@ -67,8 +78,7 @@ export function Stones() {
     mesh.count = marks.length;
     mesh.instanceMatrix.needsUpdate = true;
   };
-  useLayoutEffect(lay);
-  useFrame(() => { if (performance.now() - moment.endAt < RISES_MS + 6000) lay(); });
+  useRise(lay);
   const natures = useMemo(() => [...new Set(marks.flatMap((m) => m.natures))], [marks]);
   if (!marks.length) return null;
   return (

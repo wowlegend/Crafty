@@ -5,6 +5,7 @@ import { duskNotice } from '../game/ember.ts';
 import { bloodTonight } from '../game/bloodMoon.ts';
 import type { Line } from '../i18n/i18n.ts';
 import type { NoticeVars } from '../store/gameState.ts';
+import { padHeld } from '../input/pad.ts';
 import { isTouchDevice } from '../input/touchDevice';
 
 /** Tells the player, once a day, that the night is coming while there is still time to build for it. */
@@ -17,7 +18,7 @@ export default function DuskWarning() {
       if (isDuskApproaching(s.gameTime, s.isDay)) {
         if (armed.current) {
           armed.current = false;
-          const n: { key: Line; vars?: NoticeVars } = s.bloodViews && bloodTonight(s) ? { key: 'notice.blood.dusk' } : duskNotice(isTouchDevice());
+          const n: { key: Line; vars?: NoticeVars } = s.bloodViews && bloodTonight(s) ? { key: 'notice.blood.dusk' } : duskNotice(isTouchDevice() && !padHeld());
           if (n.vars) s.addNotification?.(n.key, 'warn', { vars: n.vars });
           else s.addNotification?.(n.key, 'warn');
         }

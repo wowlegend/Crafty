@@ -327,7 +327,7 @@ function Flying() {
     if (!mesh) return;
     let n = 0;
     for (const b of thrown) for (let i = 0; i < TAIL && n < MOST * TAIL; i++) {
-      const back = i * 0.032, size = (1.25 - i * 0.24) * (1 + 0.1 * Math.sin(performance.now() / 40 + i));
+      const back = i * 0.032, size = (1.25 - i * 0.24) * (1 + 0.1 * Math.sin(worldNow() / 40 + i));
       mesh.setMatrixAt(n, _m.compose(_p.set(b.x - b.vx * back, b.y - b.vy * back, b.z - b.vz * back), camera.quaternion, _s.setScalar(size)));
       mesh.setColorAt(n++, tints.get(b.type)!);
     }
