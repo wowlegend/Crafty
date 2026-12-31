@@ -239,6 +239,9 @@ it('the block they build with is in the hand in place of the weapon, till a blow
   expect(hand(), 'a blow').toEqual([false, true]);
   playerFight.me.move = null; playerFight.clock += 2; await step(0.1);
   expect(hand(), 'and back').toEqual([true, false]);
+  playerFight.me.guard.up = true; await step(0.1);
+  expect(hand(), 'a guard, however long it is held').toEqual([false, true]);
+  playerFight.me.guard.up = false; await step(0.1);
   await act(() => useGameStore.setState({ building: 0 })); await step(0.1);
   expect(hand(), 'put back on the belt').toEqual([false, true]);
 });

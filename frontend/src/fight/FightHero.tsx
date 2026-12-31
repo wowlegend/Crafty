@@ -83,10 +83,10 @@ export default function FightHero({ body, wallAt, feel }: Props) {
 
 /** How much further than its kind the weapon in hand reaches: a giant, and the pike, which goes a metre past any other spear and past every great sword. */
 const longOf = (m: Moves) => (m.giant ? 1.35 : 1) * (m.art === 'longreach' ? 1.8 : 1);
-/** What the player builds with is in the hand, and the weapon is put by: on their own feet, in their own body, and with no blow a moment ago. */
+/** What the player builds with is in the hand, and the weapon is put by: on their own feet, in their own body, with no blow a moment ago and none to guard. */
 const builds = () => {
-  const { building, riftPowers, missionShot, isAlive } = useGameStore.getState();
-  return building > 0 && !riftPowers && !missionShot && isAlive !== false && !playerFight.doing && fishPose.rod <= 0 && form.tall < 1.1 && !playerFight.me.move && playerFight.clock - playerFight.busy > 1;
+  const { building, riftPowers, missionShot, isAlive } = useGameStore.getState(), { move, guard, reaction } = playerFight.me;
+  return building > 0 && !riftPowers && !missionShot && isAlive !== false && !playerFight.doing && fishPose.rod <= 0 && form.tall < 1.1 && !move && !guard.up && !reaction && playerFight.clock - playerFight.busy > 1;
 };
 /** What is not in the hand now: an axe on its way, or anything while the hand holds a rod or a block. */
 const thrown = () => fishPose.rod > 0 || builds() || axeAway(weaponMoves(weaponNow()).name);
