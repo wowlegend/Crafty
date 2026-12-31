@@ -56,6 +56,14 @@ it('four friends for an hour are paid by a purse of the villages, and neither th
   expect(s.worlds().size, 'nobody is sent there').toBe(0);
 });
 
+it('a household whose line broke on the way into a new one gets that one again', async () => {
+  const goes = async () => { const p = await s.come('198.51.100.1', null, { world: 'own' }); p.leave(); await pass(20_000); return p.world; };
+  expect(new Set([await goes(), await goes(), await goes(), await goes(), await goes()]).size).toBe(1);
+  const ann = await s.come('198.51.100.1', who(1), { world: 'own' });
+  await pass(20_000, [ann]);
+  expect((await s.come('198.51.100.1', who(2), { world: 'own' })).world, 'the first is hers now').not.toBe(ann.world);
+});
+
 it('a household makes three a day, and one that had its part goes home', async () => {
   const made = [];
   for (let i = 0; i < 4; i++) { const c = await s.come('198.51.100.1', who(i), { world: 'own' }); made.push(c.status); c.leave?.(); await pass(2000); }
@@ -143,6 +151,28 @@ describe('whoever started it', () => {
     await wishes(ann, { y: 'end' }, [ann, bob]);
     expect([ann.ws.open, bob.ws.open, bob.heard('bye')[0].r]).toEqual([false, false, 'gone']);
     expect((await s.come('198.51.100.1', who(1), { world: ann.world })).status).toBe(404);
+  });
+
+  it('has the evening back that was taken down the next morning, however often who did it comes back that day', async () => {
+    const ann = await starts(), kept = () => s.env.WORLDS.objects.get(ann.world).ctx.storage.kv.get('copies') ?? [];
+    const put = (x, v) => { const { rules, blocks } = s.game().last; rules.dug(idOf(ann.world, 1), [[`${x}_5_100`, v]]); blocks.set(`${x}_5_100`, v); };
+    put(100, 3);
+    await pass(70_000, [ann]);
+    await until(() => kept().length === 1, ann); // of one block
+    for (let x = 101; x < 140; x++) put(x, 3);
+    await pass(40 * 60_000, [ann]);
+    ann.leave();
+    await pass(12 * HOUR);
+    for (let visit = 0; visit < 5; visit++) {
+      const bob = await s.come('198.51.100.2', who(2), { world: ann.world });
+      for (let x = 100 + visit * 8; x < 108 + visit * 8; x++) put(x, 0);
+      await pass(70_000, [bob]);
+      bob.leave();
+      await pass(HOUR);
+    }
+    const { copies } = (await s.come('198.51.100.1', who(1), { world: ann.world })).heard('welcome')[0];
+    expect(copies.length).toBeLessThan(6);
+    expect(kept().filter((c) => copies.includes(c.at)).some((c) => c.n === 40)).toBe(true);
   });
 
   it('has no copy of what nobody changed', async () => {

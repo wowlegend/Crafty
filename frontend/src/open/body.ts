@@ -319,7 +319,7 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
     if (order.do === 'stop') return;
     if (now - since > ERRAND_MS) { over(`you stopped to ${order.do}: a minute is over`); return; }
     if (stuck > 4) { over(wayGoal && wayTo(land, at, wayGoal).length ? IN_THE_WAY : `you found no way there${wayGoal ? `: ${blockAt(wayGoal)}` : ''}`); wayGoal = null; return; }
-    if (order.do === 'go') { const to = order, no = rude(to), near = alone().some((f) => flat(f, to) < ALOOF_M) ? ALOOF_M + 0.5 : 1.2; if (no) { over(no); return; } if (walk(order, near, dt, now)) over(near > 2 ? 'you are there, as near as is kind to who stands there' : 'you are there'); return; }
+    if (order.do === 'go') { const to = order, no = rude(to), near = alone().some((f) => flat(f, to) < ALOOF_M) ? ALOOF_M + 1.5 : 1.2; if (no) { over(no); return; } if (walk(order, near, dt, now)) over(near > 2 ? 'you are there, as near as is kind to who stands there' : 'you are there'); return; }
     if (order.do === 'away') { if (now - since > AWAY_MS || stuck > 1 || walk(order, 1.5, dt, now)) { order = { do: 'stop' }; way = []; } return; }
     if (order.do === 'follow') {
       const { player } = order, f = friends.find((o) => o.id === player && o.seen && !shuns.has(o.id));
