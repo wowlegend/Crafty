@@ -1,0 +1,67 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 2018,
+ "land": null,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 2.194599999999977,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "shrine",
+    "acts": 387,
+    "buttons": 150,
+    "panels": "BuildingTools Powers Inventory LandMap FieldGuide QuestLog Settings Controls Achievements Picture WorldManager",
+    "falls": 0
+   },
+   "game": 211.563,
+   "real": 107.40240000000003,
+   "did": {
+    "steps": 6411,
+    "metres": 740
+   },
+   "said": [
+    "9s presses anything at shrine"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 13.934,
+   "did": {},
+   "said": []
+  },
+  {
+   "name": "new world",
+   "ok": true,
+   "error": null,
+   "out": {
+    "land": 14713685872
+   },
+   "game": 20.495,
+   "real": 39.814,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
