@@ -1,0 +1,648 @@
+diff --git a/docs/superpowers/decisions.d/2026-12-31-tracks-in-snow-and-sand.md b/docs/superpowers/decisions.d/2026-12-31-tracks-in-snow-and-sand.md
+new file mode 100644
+index 000000000..b1a82ca23
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2026-12-31-tracks-in-snow-and-sand.md
+@@ -0,0 +1,10 @@
++# Tracks pressed into snow and sand (2026-12-31)
++
++Since Dec 24 whoever walked over snow and sand left flat prints: 640 small squares laid over the ground, each lit by itself. By one's feet they looked painted on, a herd left none, and
++from ten steps off there was nothing to see. Now the ground itself is pressed: prints with a rim that catches the low sun and an edge that shades them, a shallow way ploughed between
++them, a hollow where somebody came down from a height, and broad trails of whole herds. A friend can be followed over a hill, and so can what one hunts, and one sees by the toes what it was.
++
++Who walks and with which feet is still told by `scatter/whoWalks.ts` and `scatter/tracks.ts`. `render/trodden.ts` holds what they pressed, in two pictures of the ground round the
++player seen from above: 24 metres at 2.3 centimetres a point, and 96 metres for the ways that lead off (half as many points on a phone). A point holds the moment at which it will be
++full again and not its depth, laid over with the later of the two: the wind fills a print in a minute and a half with nothing painted for it, and there is no bound on how many there are.
++Where nobody treads snow or sand the ground reads nothing. Prints are seen and not felt: what one stands on is as it was.
+diff --git a/frontend/src/render/ahead/tracksSheet.ts b/frontend/src/render/ahead/tracksSheet.ts
+index b594e98a2..1c83ec5f8 100644
+--- a/frontend/src/render/ahead/tracksSheet.ts
++++ b/frontend/src/render/ahead/tracksSheet.ts
+@@ -1,4 +1,4 @@
+-// tracksSheet.ts: the prints of four feet in loose ground (scatter/tracksLook.ts), side by side.
++// tracksSheet.ts: the prints of four feet in loose ground (render/trodden.ts), side by side.
+ const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+ const smoothstep = (v: number, a: number, b: number) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+ 
+@@ -14,28 +14,22 @@ const PRESSED: Readonly<Record<Foot, readonly (readonly [number, number, number,
+ };
+ export const SIDE = 96, REACH = 1.5;
+ 
+-/** The four feet side by side: which way the print slopes, across and along; how deep; and how much of the ground it has changed. */
++/** The four feet side by side: how deep each point is pressed, and how high the rim round it stands. */
+ export function tracks() {
+-  const w = SIDE * FEET.length, high = new Float32Array(w * SIDE), hollow = new Float32Array(w * SIDE), changed = new Float32Array(w * SIDE), px = new Uint8Array(w * SIDE * 4);
++  const w = SIDE * FEET.length, px = new Uint8Array(w * SIDE * 4);
+   FEET.forEach((foot, f) => {
+     for (let j = 0; j < SIDE; j++) for (let i = 0; i < SIDE; i++) {
+-      const x = ((i + 0.5) / SIDE * 2 - 1) * REACH, z = ((j + 0.5) / SIDE * 2 - 1) * REACH, o = j * w + f * SIDE + i;
++      const x = ((i + 0.5) / SIDE * 2 - 1) * REACH, z = ((j + 0.5) / SIDE * 2 - 1) * REACH, o = (j * w + f * SIDE + i) * 4;
+       // Loose ground never breaks along a clean line.
+       const crumbles = 0.024 * Math.sin(x * 13 + f) * Math.sin(z * 11 + 2) + 0.012 * Math.sin(x * 29 + z * 17);
+       let d = 9;
+       for (const [cx, cz, rx, rz] of PRESSED[foot]) d = Math.min(d, (Math.hypot((x - cx) / rx, (z - cz) / rz) - 1) * Math.min(rx, rz));
+       d += crumbles;
+-      const deep = 1 - smoothstep(d, foot === 'boot' ? -0.2 : -0.11, 0.05), rim = Math.exp(-(((d - 0.17) / 0.12) ** 2)) * (0.75 - 0.25 * Math.sign(z) * Math.min(1, Math.abs(z)));
+-      hollow[o] = deep;
+-      high[o] = rim * 0.45 - deep;
+-      changed[o] = Math.max(deep, Math.min(1, rim * 1.15)) * (1 - smoothstep(Math.max(Math.abs(x), Math.abs(z)), REACH * 0.86, REACH * 0.97));
++      const rim = Math.exp(-(((d - 0.19) / 0.13) ** 2)) * (0.8 - 0.2 * Math.sign(z) * Math.min(1, Math.abs(z))), ends = 1 - smoothstep(Math.max(Math.abs(x), Math.abs(z)), REACH * 0.84, REACH * 0.96);
++      px[o] = (1 - smoothstep(d, foot === 'boot' ? -0.2 : -0.11, 0.05)) * 255;
++      px[o + 1] = rim * ends * 255;
++      px[o + 3] = 255;
+     }
+   });
+-  for (let j = 0; j < SIDE; j++) for (let i = 0; i < w; i++) {
+-    const o = j * w + i, at = (x: number, z: number) => high[Math.min(SIDE - 1, Math.max(0, j + z)) * w + Math.min(w - 1, Math.max(0, i + x))], k = SIDE / REACH / 4 / 6;
+-    px[o * 4] = clamp(0.5 - (at(1, 0) - at(-1, 0)) * k / 2, 0, 1) * 255;
+-    px[o * 4 + 1] = clamp(0.5 - (at(0, 1) - at(0, -1)) * k / 2, 0, 1) * 255;
+-    px[o * 4 + 2] = hollow[o] * 255; px[o * 4 + 3] = changed[o] * 255;
+-  }
+   return px;
+ }
+diff --git a/frontend/src/render/lookbookSeam.ts b/frontend/src/render/lookbookSeam.ts
+index 564858b0d..5fe1f7842 100644
+--- a/frontend/src/render/lookbookSeam.ts
++++ b/frontend/src/render/lookbookSeam.ts
+@@ -26,6 +26,7 @@ import {
+ import { skyFrameRef } from './mood.ts';
+ import { skyWeather } from './skyWeather.ts';
+ import { handNodeCount } from './viewmodel.ts';
++import { trodden } from './trodden.ts';
+ import { holdWeather } from './weatherFront.ts';
+ 
+ const DEG = Math.PI / 180;
+@@ -102,6 +103,10 @@ const seam = {
+     game().setTimeOfDay((((finite(cycle, 'cycle') + 0.25) % 1) + 1) % 1);
+     return cycleFraction(game().gameTime);
+   },
++  /** Snow or sand trodden by a crowd, `wide` metres round (x, z). */
++  tread: (x: number, z: number, wide = 20) => {
++    for (let i = 0; i < 900; i++) { const a = i * 2.4, r = wide * Math.sqrt(i / 900); trodden.press({ x: x + Math.sin(a) * r, z: z + Math.cos(a) * r, fx: Math.sin(i), fz: Math.cos(i), long: 0.2, wide: 0.2, deep: 1, foot: 'boot' }); }
++  },
+   /** Hold one kind of weather (game/weather.ts WEATHER), or give it back to the world's own plan with null. */
+   weather: (kind: Parameters<typeof holdWeather>[0]) => { holdWeather(kind); return skyWeather.held; },
+   /** Pin the quality for as long as the page lives: a slow machine would step it down to a look the player's device never draws. */
+diff --git a/frontend/src/render/trodden.ts b/frontend/src/render/trodden.ts
+new file mode 100644
+index 000000000..87bd699c4
+--- /dev/null
++++ b/frontend/src/render/trodden.ts
+@@ -0,0 +1,199 @@
++// trodden.ts: what feet have pressed into snow and sand (scatter/tracks.ts), in two pictures of the ground round the player seen from above: a fine one for the prints by one's
++// feet, and a wide one for the ways that lead off over the snow. The wind fills them again. A point holds not how deep it is but the moment at which it will be full,
++// so nothing is painted where nobody walks: a new tread is laid over with the later of the two, and the ground reads how much is left of it.
++import * as THREE from 'three';
++import { NodeMaterial, type WebGPURenderer } from 'three/webgpu';
++import { Fn, If, abs, attribute, exp, float, length, max, positionGeometry, smoothstep, step, texture, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
++import type { Float, Vec2, Vec4 } from '../types/nodes.ts';
++import type { Tread } from '../scatter/tracks.ts';
++import { painted } from './ahead/ahead.ts';
++import { FEET, REACH, SIDE } from './ahead/tracksSheet.ts';
++import { buildAhead } from './buildAhead.ts';
++import { onGraphicsBack } from './graphicsBack.ts';
++import type { Tier } from './tierGovernor.ts';
++
++/** Metres a side of each picture, and its points by the tier. */
++const SPANS = [24, 96] as const, POINTS: Readonly<Record<Tier, number>> = { high: 1024, med: 1024, low: 512 };
++/** Seconds in which the wind fills the deepest. */
++const FILLS_S = 95;
++/** Each picture is kept in squares, this many along its side: one that the player has left behind is wiped as it comes in on the other side. */
++const SQUARES = 12;
++/** How deep the deepest are, metres. */
++export const HOLLOW_M = 0.11;
++/** The most treads and wiped squares in one painting. */
++const MOST = 160;
++/** What is painted round a tread, for its rim: so many times its own size. */
++const ROUND = 1.8;
++/** The most that wait for their picture. */
++const WAIT = 1200;
++/** The clock is set back once it says this, or the picture's numbers would grow coarse. */
++const LATE = 4;
++
++const now = uniform(0), any = uniform(0), middle = uniform(new THREE.Vector2()), blank = new THREE.DataTexture(new Uint8Array(4), 1, 1);
++blank.needsUpdate = true;
++const seen = SPANS.map(() => texture(blank)), wide = uniform(1 / 1024);
++
++/** Where the sun or the moon is, seen from a hollow: how far off (x, z) the edge stands that shades its middle, and how high it has to be for that. */
++const shades = uniform(new THREE.Vector3());
++
++/** The ground's: how deep it is pressed at `xz` (0 to 1), how that slopes (two numbers), and how much light lies there beside flat ground: more on the rim, less under its edge. */
++export const troddenAt = Fn(([xz]: [Vec2]) => {
++  const out = vec4(0).toVar();
++  If(any.greaterThan(0), () => {
++    const off = max(abs(xz.x.sub(middle.x)), abs(xz.y.sub(middle.y))).toVar();
++    const read = (i: 0 | 1, share: Float) => {
++      const at = xz.div(SPANS[i]).toVar(), stepM = wide.mul(SPANS[i]), look = (u: number, v: number) => {
++        const s = seen[i]!.sample(at.add(vec2(wide.mul(u), wide.mul(v)))).level(0).rg.sub(now).max(0) as unknown as Vec2;
++        return vec3(s.x.min(1), s.y.min(1), s.y.mul(0.45).sub(s.x));
++      };
++      const c = look(0, 0).toVar(), r = look(1, 0), t = look(0, 1);
++      const over = seen[i]!.sample(xz.add(shades.xy).div(SPANS[i])).level(0).rg.sub(now).max(0) as unknown as Vec2, shade = smoothstep(0.05, 0.5, over.y.min(1).mul(0.45).sub(over.x.min(1)).sub(c.z).sub(shades.z));
++      out.assign(vec4(c.x, r.z.sub(c.z).div(stepM), t.z.sub(c.z).div(stepM), c.y.mul(c.x.oneMinus()).mul(0.1).sub(shade.mul(0.5))).mul(share));
++    };
++    If(off.lessThan(SPANS[0] * 0.44), () => { read(0, float(1)); }).ElseIf(off.lessThan(SPANS[1] * 0.45), () => { read(1, smoothstep(SPANS[1] * 0.45, SPANS[1] * 0.36, off)); });
++  });
++  return out;
++});
++
++const quad = new THREE.PlaneGeometry(2, 2);
++/** One draw of up to MOST quads into a picture: `aAt` where each lies and how it is turned, `aHow` its half length, half width, depth, and whose foot of `sheet` it is, or -1. */
++function stamps(sheet: THREE.Texture | null) {
++  const wipes = !sheet;
++  const g = new THREE.InstancedBufferGeometry(), at = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4), how = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4);
++  g.index = quad.index; g.setAttribute('position', quad.getAttribute('position'));
++  g.setAttribute('aAt', at); g.setAttribute('aHow', how);
++  const m = new NodeMaterial(), own = attribute('aHow', 'vec4') as unknown as Vec4, place = attribute('aAt', 'vec4') as unknown as Vec4, q = varying(positionGeometry.xy.mul(wipes ? 1 : ROUND)), size = varying(own);
++  m.name = wipes ? 'smooth snow' : 'treads'; m.depthTest = m.depthWrite = false; m.side = THREE.DoubleSide;
++  // Every number is already a share of the picture's side. `place.zw`: the way it points.
++  const x = positionGeometry.x.mul(own.y).mul(wipes ? 1 : ROUND), y = positionGeometry.y.mul(own.x).mul(wipes ? 1 : ROUND);
++  m.vertexNode = vec4(place.x.add(x.mul(place.w)).add(y.mul(place.z)).mul(2).sub(1), place.y.sub(x.mul(place.z)).add(y.mul(place.w)).mul(-2).add(1), 0.5, 1);
++  if (wipes) {
++    // oxlint-disable-next-line crafty/never -- a pass into a target of its own, not a surface of the world
++    m.fragmentNode = vec4(-9, -9, 0, 1);
++    m.blending = THREE.NoBlending;
++  } else {
++    const r = length(q), round = vec2(smoothstep(1.02, 0.6, r), exp(r.sub(1.24).div(0.2).pow(2).negate()).mul(smoothstep(ROUND, 1.5, r)));
++    const foot = texture(sheet, vec2(size.w.add(q.x.div(REACH).clamp(-0.98, 0.98).mul(0.5).add(0.5)).div(FEET.length), q.y.div(REACH).mul(0.5).add(0.5))).rg.mul(step(q.x.abs().max(q.y.abs()), REACH)), held = size.w.lessThan(-0.5).select(round, foot).mul(size.z);
++    // oxlint-disable-next-line crafty/never -- a pass into a target of its own, not a surface of the world
++    m.fragmentNode = vec4(held.add(now), 0, 1);
++    m.transparent = true; m.blending = THREE.CustomBlending; m.blendEquation = THREE.MaxEquation; m.blendSrc = m.blendDst = THREE.OneFactor;
++  }
++  const mesh = new THREE.Mesh(g, m);
++  mesh.frustumCulled = false;
++  return { mesh, at, how, n: 0 };
++}
++type Stamps = ReturnType<typeof stamps>;
++
++/** Sets the picture's clock back by what `now` says: every point of it by as much. */
++function setBack() {
++  const m = new NodeMaterial();
++  m.name = 'the clock of what is trodden'; m.depthTest = m.depthWrite = false; m.transparent = true;
++  m.vertexNode = vec4(positionGeometry.xy, 0.5, 1);
++  // oxlint-disable-next-line crafty/never -- a pass into a target of its own, not a surface of the world
++  m.fragmentNode = vec4(now, now, 0, 0);
++  m.blending = THREE.CustomBlending; m.blendEquation = THREE.ReverseSubtractEquation; m.blendSrc = m.blendDst = THREE.OneFactor;
++  const mesh = new THREE.Mesh(quad, m);
++  mesh.frustumCulled = false;
++  return mesh;
++}
++
++class Trodden {
++  private pictures: { target: THREE.RenderTarget; span: number; owner: Int32Array }[] = [];
++  private tier: Tier | null = null;
++  private readonly waits: Tread[] = [];
++  private readonly camera = new THREE.OrthographicCamera();
++  private made: { treads: Stamps; wipes: Stamps; back: THREE.Mesh; sheet: THREE.Texture } | null = null;
++  private building = false;
++  /** Seconds since the last tread: once all are full nothing is read for them. */
++  private quiet = 1e9;
++
++  constructor() { onGraphicsBack(() => { this.drop(); }); }
++
++  private drop() { for (const p of this.pictures) p.target.dispose(); this.pictures = []; this.tier = null; this.quiet = 1e9; any.value = 0; seen.forEach((s) => { s.value = blank; }); }
++
++  /** Something has trodden here. It shows from the next frame on. */
++  press(t: Tread) { if (this.waits.length < WAIT) this.waits.push(t); }
++
++  private begin(tier: Tier) {
++    this.drop();
++    this.tier = tier;
++    const points = POINTS[tier];
++    wide.value = 1 / points; now.value = 0;
++    this.pictures = SPANS.map((span, i) => {
++      const target = new THREE.RenderTarget(points, points, { type: THREE.HalfFloatType, format: THREE.RGFormat, depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
++      target.texture.colorSpace = THREE.NoColorSpace; target.texture.name = i ? 'Trodden afar' : 'Trodden close by';
++      seen[i]!.value = target.texture;
++      return { target, span, owner: new Int32Array(SQUARES * SQUARES * 2).fill(1 << 30) };
++    });
++  }
++
++  private put(s: Stamps, span: number, x: number, z: number, fx: number, fz: number, long: number, breadth: number, deep: number, foot: number) {
++    const u = x / span - Math.floor(x / span), v = z / span - Math.floor(z / span), reach = Math.max(long, breadth) * ROUND / span;
++    // One that lies over the picture's edge is laid at its other side too.
++    for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) {
++      if (s.n >= MOST || u + i + reach < 0 || u + i - reach > 1 || v + j + reach < 0 || v + j - reach > 1) continue;
++      s.at.setXYZW(s.n, u + i, v + j, fx, fz); s.how.setXYZW(s.n, long / span, breadth / span, deep, foot); s.n++;
++    }
++  }
++
++  private paint(renderer: WebGPURenderer, target: THREE.RenderTarget, mesh: THREE.Object3D) {
++    const was = renderer.getRenderTarget(), { autoClear } = renderer;
++    renderer.autoClear = false;
++    renderer.setRenderTarget(target);
++    renderer.render(mesh as THREE.Scene, this.camera);
++    renderer.setRenderTarget(was);
++    renderer.autoClear = autoClear;
++  }
++  private lay(renderer: WebGPURenderer, target: THREE.RenderTarget, s: Stamps) {
++    if (!s.n) return;
++    (s.mesh.geometry as THREE.InstancedBufferGeometry).instanceCount = s.n;
++    s.at.needsUpdate = s.how.needsUpdate = true;
++    this.paint(renderer, target, s.mesh);
++    s.n = 0;
++  }
++
++  /** One frame of `seconds`, round (x, z), with the light from `sun`. */
++  update(renderer: WebGPURenderer, tier: Tier, seconds: number, x: number, z: number, sun: ArrayLike<number>) {
++    this.quiet += seconds;
++    any.value = this.quiet < FILLS_S && this.pictures.length ? 1 : 0;
++    if (!this.waits.length && !any.value) return;
++    if (!this.made) {
++      const sheet = painted('tracks', SIDE * FEET.length, SIDE);
++      sheet.magFilter = THREE.LinearFilter; sheet.minFilter = THREE.LinearMipmapLinearFilter; sheet.generateMipmaps = true;
++      const made = this.made = { treads: stamps(sheet), wipes: stamps(null), back: setBack(), sheet };
++      this.building = true;
++      this.begin(tier);
++      const all = new THREE.Group(); all.add(made.wipes.mesh, made.treads.mesh, made.back);
++      void buildAhead(renderer, () => { this.paint(renderer, this.pictures[0]!.target, all); }).then(() => { all.clear(); this.building = false; for (const p of this.pictures) p.owner.fill(1 << 30); });
++    }
++    if (this.building || this.made.sheet.version < 2) return; // its sheet is painted elsewhere, and is blank until then
++    if (this.tier !== tier) this.begin(tier);
++    const { treads, wipes, back } = this.made;
++    now.value += seconds / FILLS_S;
++    if (now.value > LATE) { for (const { target } of this.pictures) this.paint(renderer, target, back); now.value = 0; }
++    middle.value.set(x, z);
++    const flat = Math.max(Math.hypot(sun[0]!, sun[2]!), 1e-3), far = Math.min(0.13, HOLLOW_M * 0.6 * flat / Math.max(sun[1]!, 0.05));
++    shades.value.set(sun[0]! / flat * far, sun[2]! / flat * far, far * Math.max(sun[1]!, 0.05) / flat / HOLLOW_M);
++    for (const { target, span, owner } of this.pictures) {
++      const side = span / SQUARES, cx = Math.floor(x / side), cz = Math.floor(z / side), half = SQUARES / 2;
++      for (let i = -half; i < half; i++) for (let j = -half; j < half; j++) {
++        const sx = cx + i, sz = cz + j, k = (((sz % SQUARES) + SQUARES) % SQUARES * SQUARES + ((sx % SQUARES) + SQUARES) % SQUARES) * 2;
++        if (owner[k] === sx && owner[k + 1] === sz) continue;
++        if (wipes.n >= MOST - 1) this.lay(renderer, target, wipes);
++        owner[k] = sx; owner[k + 1] = sz;
++        this.put(wipes, span, (sx + 0.5) * side, (sz + 0.5) * side, 0, 1, side / 2, side / 2, 0, -1);
++      }
++      this.lay(renderer, target, wipes);
++      const least = (span / target.width) * 1.3;
++      for (const t of this.waits) if (Math.abs(t.x - x) < span * 0.48 && Math.abs(t.z - z) < span * 0.48) {
++        if (treads.n > MOST - 5) this.lay(renderer, target, treads);
++        const long = Math.max(t.long, least), wide = Math.max(t.wide, least);
++        // Too small a print for this picture is a round one, and no deeper than it was broad.
++        this.put(treads, span, t.x, t.z, t.fx, t.fz, long, wide, t.deep * Math.min(1, t.wide / wide), t.foot && t.long > least * 2 ? FEET.indexOf(t.foot) : -1);
++      }
++      this.lay(renderer, target, treads);
++    }
++    if (this.waits.length) { this.quiet = 0; this.waits.length = 0; any.value = 1; }
++  }
++}
++export const trodden = new Trodden();
+diff --git a/frontend/src/scatter/ScatterView.tsx b/frontend/src/scatter/ScatterView.tsx
+index 65a486f7e..913673b95 100644
+--- a/frontend/src/scatter/ScatterView.tsx
++++ b/frontend/src/scatter/ScatterView.tsx
+@@ -5,6 +5,7 @@ import { mobsQuery } from '../ecs/world.ts';
+ import { snareTakes } from '../game/allegiance.ts';
+ import { useEffect, useMemo } from 'react';
+ import { useFrame } from '@react-three/fiber';
++import type { WebGPURenderer } from 'three/webgpu';
+ import { GameMethods } from '../GameMethods.ts';
+ import { fightLook } from '../fight/fightView.ts';
+ import { consumeBindCeremony, readSnareState, SOULBIND_JADE } from '../game/snareChannel.ts';
+@@ -46,8 +47,7 @@ export default function ScatterView() {
+       scatter.dispose();
+     };
+   }, [scatter]);
+-  useEffect(() => () => trails.tracks.dispose(), [trails]);
+-  useFrame(({ camera }, frame) => {
++  useFrame(({ camera, gl }, frame) => {
+     const dt = worldDelta(frame), snare = readSnareState(), bound = consumeBindCeremony();
+     if (bound) scatter.joined(bound, SOULBIND_JADE);
+     if (snare.channeling) scatter.tether(snare.from, snare.to, snare.progress);
+@@ -59,8 +59,8 @@ export default function ScatterView() {
+     sight.out = fightLook.out;
+     scatter.much = useGameStore.getState().qualityTier === 'low' ? 0.55 : 1;
+     scatter.step(dt, sight);
+-    trails.step(dt, camera);
+-    if (warming()) trails.tracks.mesh.visible = scatter.chips.mesh.visible = scatter.light.mesh.visible = scatter.clouds.mesh.visible = scatter.petals.mesh.visible = true; // their programs are built before the first spark
++    trails(dt, camera, gl as unknown as WebGPURenderer);
++    if (warming()) scatter.chips.mesh.visible = scatter.light.mesh.visible = scatter.clouds.mesh.visible = scatter.petals.mesh.visible = true; // their programs are built before the first spark
+   });
+-  return <><primitive object={scatter.group} /><primitive object={trails.tracks.mesh} /></>;
++  return <primitive object={scatter.group} />;
+ }
+diff --git a/frontend/src/scatter/tracks.test.ts b/frontend/src/scatter/tracks.test.ts
+index 4c9c83069..b0ab12d7a 100644
+--- a/frontend/src/scatter/tracks.test.ts
++++ b/frontend/src/scatter/tracks.test.ts
+@@ -1,37 +1,39 @@
+ import { describe, expect, it } from 'vitest';
+ import { MOB_TYPES } from '../game/mobTypes.ts';
+ import { registerCreatureTypes } from '../game/creatures.ts';
+-import { MOST, Tracks, type Loose, type Walker } from './tracks.ts';
++import { Tracks, type Loose, type Tread, type Walker } from './tracks.ts';
+ import { gaitOf } from './whoWalks.ts';
+ 
+-const flat: Loose = () => ({ y: 0, kind: 'snow', shore: false });
++const snow: Loose = () => ({ y: 0, kind: 'snow', shore: false });
+ const boots: Walker = { x: 0, y: 0, z: 0, foot: 'boot', size: 0.4, wide: 0.14, long: 0 };
+-const stamps = (t: Tracks) => { const a = t.mesh.geometry.getAttribute('stamp'); return Array.from({ length: t.made }, (_, i) => [a.getX(i), a.getZ(i)] as const); };
++const trail = (loose = snow) => { const all: Tread[] = [], t = new Tracks(loose, () => 0, (p) => { all.push(p); }); return { t, all, feet: () => all.filter((p) => p.foot), plain: () => all.filter((p) => !p.foot) }; };
+ const walk = (t: Tracks, metres: number, fps: number, w: Walker = boots, speed = 4) => { for (let i = 0; i <= (metres / speed) * fps; i++) { t.step(1 / fps); t.walks('hero', { ...w, z: (i / fps) * speed }); } };
+ 
+ describe('a trail in snow and sand', () => {
+-  it('is one foot after the other, as far apart at any frame rate', () => {
++  it('is one foot after the other, as far apart at any frame rate, with a shallow way between them', () => {
+     for (const fps of [30, 120]) {
+-      const t = new Tracks(flat, () => 0);
++      const { t, feet, plain } = trail();
+       walk(t, 20, fps);
+-      const at = stamps(t);
++      const at = feet();
+       expect(at.length, `${fps}`).toBeGreaterThan(17);
+       expect(at.length, `${fps}`).toBeLessThan(27);
+-      for (let i = 1; i < at.length; i++) expect(Math.sign(at[i][0]), 'left, then right').toBe(-Math.sign(at[i - 1][0]));
++      for (let i = 1; i < at.length; i++) expect(Math.sign(at[i]!.x), 'left, then right').toBe(-Math.sign(at[i - 1]!.x));
++      expect(plain()).toHaveLength(at.length);
++      expect(Math.max(...plain().map((p) => p.deep))).toBeLessThan(0.5);
+     }
+   });
+-  it('is not left by one who stands, flies, or was set down somewhere else', () => {
+-    const t = new Tracks(flat, () => 0);
++  it('is not left by one who stands, flies, or was set down somewhere else, nor on rock', () => {
++    const { t, all } = trail(), rock = trail(() => null);
+     for (let i = 0; i < 100; i++) { t.step(1 / 60); t.walks('a', { ...boots, x: Math.sin(i) * 0.005 }); t.walks('b', { ...boots, y: 3, z: i * 0.1 }); t.walks('c', { ...boots, z: i * 40 }); }
+-    expect(t.made).toBe(0);
++    walk(rock.t, 20, 60);
++    expect([all.length, rock.all.length]).toEqual([0, 0]);
+   });
+-  it('fills up again, and has a bound', () => {
+-    const t = new Tracks(flat, () => 0);
+-    walk(t, 1500, 30, boots, 9);
+-    expect(t.made).toBe(MOST);
+-    expect(t.mesh.visible).toBe(true);
+-    for (let i = 0; i < 110; i++) t.step(1);
+-    expect([t.mesh.visible, t.made]).toEqual([false, 0]);
++  it('has one hollow where somebody comes down from a height, and none for a hop', () => {
++    for (const [high, hollows] of [[6, 1], [1, 0]] as const) {
++      const { t, all } = trail();
++      for (let i = 0; i < 90; i++) { t.step(1 / 60); t.walks('hero', { ...boots, y: Math.max(0, high * (1 - (i / 40) ** 2)) }); }
++      expect(all, `from ${high} m`).toHaveLength(hollows);
++    }
+   });
+   it('fits whoever left it', () => {
+     registerCreatureTypes();
+diff --git a/frontend/src/scatter/tracks.ts b/frontend/src/scatter/tracks.ts
+index c5ae5ce0d..9458d271d 100644
+--- a/frontend/src/scatter/tracks.ts
++++ b/frontend/src/scatter/tracks.ts
+@@ -1,86 +1,75 @@
+-// tracks.ts: the trail that whoever walks leaves in snow and sand: the hero, friends, allies and beasts, each with their own feet. It fills up
+-// again by itself. One draw of small flat squares; a print asks the ground once, when it is made.
+-import * as THREE from 'three';
+-import { FEET, tracksMaterial, tracksNow, type Foot } from './tracksLook.ts';
++// tracks.ts: where the feet of whoever walks come down in snow and sand: the hero, friends, allies, monsters and the great herds, each with their own feet. One foot follows
++// the other, a faster walk is a longer one, the shins plough a shallow way between, and who comes down from a height leaves a hollow. render/trodden.ts presses what it says
++// into the ground; a print asks the ground once, when it is made.
++import type { Foot } from '../render/ahead/tracksSheet.ts';
+ 
+-/** The most prints there are, and how long one lasts, seconds; by the water's edge the sea takes it. */
+-export const MOST = 640;
+-const LASTS = { snow: 100, sand: 70 } as const, SHORE = 9;
+ /** Whoever is further from the eye than this leaves none. */
+-export const SEEN_M = 42;
++export const SEEN_M = 44;
++/** How deep a print is, which is how long it lasts: by the water's edge the sea takes it. */
++const DEEP = { snow: 1, sand: 0.8 } as const, SHORE = 0.35;
++/** Metres one has to come down for a hollow. */
++const FALL_M = 2.2;
+ 
+ /** The ground right under a foot: how high, what it is, and whether waves reach it. Null where a foot leaves no print. */
+ export type Loose = (x: number, z: number, y: number) => { y: number; kind: 'snow' | 'sand'; shore: boolean } | null;
+ export type Height = (x: number, z: number, y: number) => number | null;
+ export interface Walker { x: number; /** Its soles. */ y: number; z: number; foot: Foot; /** A foot's length, metres. */ size: number; /** From its middle to a foot, across; and to its fore feet, along: 0 on two legs. */ wide: number; long: number }
+-interface Went { x: number; z: number; /** Metres since its last print. */ since: number; side: 1 | -1; seen: number }
+-
+-function squares() {
+-  const g = new THREE.InstancedBufferGeometry();
+-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
+-  g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]), 3));
+-  g.setIndex([0, 1, 2, 0, 2, 3]);
+-  for (const name of ['stamp', 'lie', 'made']) g.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4).setUsage(THREE.StreamDrawUsage));
+-  g.instanceCount = 0;
+-  return g;
+-}
++/** What is pressed into the ground: by a foot, or a plain round one. `fx`, `fz`: the way it points; `long` and `wide`: half its size, metres; `deep`: 0 to 1. */
++export interface Tread { x: number; z: number; fx: number; fz: number; long: number; wide: number; deep: number; foot: Foot | null }
++interface Went { x: number; z: number; /** Where it last set a foot. */ px: number; pz: number; /** Metres since. */ since: number; side: 1 | -1; seen: number; /** The highest it has been over the ground since it left it. */ top: number }
+ 
+ export class Tracks {
+-  readonly mesh = Object.assign(new THREE.Mesh(squares(), tracksMaterial()), { name: 'tracks', frustumCulled: false, visible: false, receiveShadow: true, renderOrder: 1 });
+   private readonly went = new Map<unknown, Went>();
+-  private next = 0;
+   private time = 0;
+   private dt = 1 / 60;
+-  private lastsTo = 0;
+   private readonly loose: Loose;
+   private readonly height: Height;
+-  constructor(loose: Loose, height: Height) { this.loose = loose; this.height = height; }
+-  /** How many there have been, up to the most there can be. */
+-  get made() { return this.mesh.geometry.instanceCount; }
++  private readonly press: (t: Tread) => void;
++  constructor(loose: Loose, height: Height, press: (t: Tread) => void) { this.loose = loose; this.height = height; this.press = press; }
+ 
+   /** `who` stands here now. The way it went since it was last seen is the way its feet point. */
+   walks(who: unknown, w: Walker) {
+     const was = this.went.get(who);
+-    if (!was) { this.went.set(who, { x: w.x, z: w.z, since: 0, side: 1, seen: this.time }); return; }
++    if (!was) { this.went.set(who, { x: w.x, z: w.z, px: w.x, pz: w.z, since: 0, side: 1, seen: this.time, top: w.y }); return; }
+     was.seen = this.time;
++    was.top = Math.max(was.top, w.y);
+     const dx = w.x - was.x, dz = w.z - was.z, d = Math.hypot(dx, dz);
++    if (d > 3) { was.x = was.px = w.x; was.z = was.pz = w.z; was.since = 0; was.top = w.y; return; } // set down somewhere else
++    if (was.top - w.y > FALL_M) {
++      const on = this.loose(w.x, w.z, w.y);
++      if (on && Math.abs(on.y - w.y) < 0.3) { this.press({ x: w.x, z: w.z, fx: 0, fz: 1, long: w.size * 1.5, wide: w.size * 1.5, deep: Math.min(1, (was.top - w.y) / 6 + 0.35), foot: null }); was.top = w.y; }
++    }
+     if (d < 0.02) return; // it stands, and sways
+     was.x = w.x; was.z = w.z;
+-    if (d > 3) { was.since = 0; return; } // set down somewhere else
+     was.since += d;
+     // A faster walk is a longer one.
+     const stride = w.size * 1.4 + Math.min(0.6, (d / Math.max(0.004, this.dt)) * 0.07) + w.long * 0.4;
+     if (was.since < stride) return;
+     was.since = 0;
+     was.side = was.side === 1 ? -1 : 1;
+-    const fx = dx / d, fz = dz / d;
+-    this.press(w, fx, fz, w.long, was.side);
+-    if (w.long) this.press(w, fx, fz, -w.long, was.side === 1 ? -1 : 1);
++    const fx = dx / d, fz = dz / d, on = this.foot(w, fx, fz, w.long, was.side);
++    if (w.long) this.foot(w, fx, fz, -w.long, was.side === 1 ? -1 : 1);
++    const bx = w.x - was.px, bz = w.z - was.pz, far = Math.hypot(bx, bz);
++    if (on) {
++      was.top = w.y;
++      if (far > 0.2 && far < 2.5) this.press({ x: w.x - bx / 2, z: w.z - bz / 2, fx: bx / far, fz: bz / far, long: far * 0.62, wide: w.wide + w.size * 0.3, deep: on === 'snow' ? 0.34 : 0.16, foot: null });
++    }
++    was.px = w.x; was.pz = w.z;
+   }
+ 
+-  private press(w: Walker, fx: number, fz: number, along: number, side: number) {
++  private foot(w: Walker, fx: number, fz: number, along: number, side: number) {
+     const x = w.x + fx * along - fz * w.wide * side, z = w.z + fz * along + fx * w.wide * side, on = this.loose(x, z, w.y);
+-    if (!on || Math.abs(on.y - w.y) > 0.45) return; // in the air, or on something that stands on the ground
++    if (!on || Math.abs(on.y - w.y) > 0.45) return null; // in the air, or on something that stands on the ground
+     const e = Math.max(0.12, w.size * 0.5), h = (a: number, b: number) => this.height(x + a, z + b, on.y + 0.3) ?? on.y;
+-    const sx = (h(-e, 0) - h(e, 0)) / (2 * e), sz = (h(0, -e) - h(0, e)) / (2 * e);
+-    if (Math.hypot(sx, sz) > 1.1) return; // a wall or an edge
+-    const { geometry: g } = this.mesh, i = this.next, stays = on.shore ? SHORE : LASTS[on.kind], out = 0.12 * side; // feet turn a little outward
+-    this.next = (i + 1) % MOST;
+-    const put = (name: string, a: number, b: number, c: number, d: number) => { const t = g.getAttribute(name) as THREE.InstancedBufferAttribute; t.setXYZW(i, a, b, c, d); if (t.updateRanges.length > 24) { t.clearUpdateRanges(); t.addUpdateRange(0, MOST * 4); } else t.addUpdateRange(i * 4, 4); t.needsUpdate = true; };
+-    put('stamp', x, on.y + 0.05, z, this.time);
+-    put('lie', fx - fz * out, fz + fx * out, sx, sz);
+-    put('made', w.size / 2, FEET.indexOf(w.foot), on.kind === 'snow' ? 1 : 0, stays);
+-    g.instanceCount = Math.max(g.instanceCount, i + 1);
+-    this.lastsTo = Math.max(this.lastsTo, this.time + stays);
++    if (Math.hypot(h(-e, 0) - h(e, 0), h(0, -e) - h(0, e)) > 2.2 * e) return null; // a wall or an edge
++    const out = 0.12 * side; // feet turn a little outward
++    this.press({ x, z, fx: fx - fz * out, fz: fz + fx * out, long: w.size / 2, wide: w.size / 2, deep: on.shore ? SHORE : DEEP[on.kind], foot: w.foot });
++    return on.kind;
+   }
+ 
+   step(dt: number) {
+     this.time += dt;
+     this.dt = dt || this.dt;
+-    tracksNow.value = this.time;
+-    this.mesh.visible = this.time < this.lastsTo;
+-    if (!this.mesh.visible) { this.mesh.geometry.instanceCount = 0; this.next = 0; }
+     for (const [who, w] of this.went) if (this.time - w.seen > 2) this.went.delete(who);
+   }
+-  dispose() { this.mesh.geometry.dispose(); this.mesh.material.dispose(); }
+ }
+diff --git a/frontend/src/scatter/tracksLook.ts b/frontend/src/scatter/tracksLook.ts
+deleted file mode 100644
+index 9a5b53b68..000000000
+--- a/frontend/src/scatter/tracksLook.ts
++++ /dev/null
+@@ -1,48 +0,0 @@
+-// tracksLook.ts: how a print in snow or sand looks: a hollow with a rim that was pressed up round it, lit as the ground it is in.
+-import * as THREE from 'three';
+-import { MeshLambertNodeMaterial, type Node } from 'three/webgpu';
+-import { Fn, attribute, cameraViewMatrix, float, mix, normalize, positionGeometry, smoothstep, texture, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
+-import { cloudShadeNode, landGradeNode } from '../render/landNodes.ts';
+-import { moodRef, sunDirRef } from '../render/mood.ts';
+-import { hexLinear } from '../world/farPalette.ts';
+-import { painted } from '../render/ahead/ahead.ts';
+-import { FEET, REACH, SIDE } from '../render/ahead/tracksSheet.ts';
+-
+-export { FEET, type Foot } from '../render/ahead/tracksSheet.ts';
+-import type { Float, Vec3, Vec4 } from '../types/nodes.ts';
+-
+-function prints() {
+-  const t = painted('tracks', SIDE * FEET.length, SIDE);
+-  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4;
+-  return t;
+-}
+-
+-/** The game's seconds, which age a print. */
+-export const tracksNow = uniform(0);
+-const c3 = (hex: string) => vec3(...hexLinear(hex));
+-
+-export function tracksMaterial() {
+-  const at = attribute<'vec4'>('stamp', 'vec4'), lie = attribute<'vec4'>('lie', 'vec4'), of = attribute<'vec4'>('made', 'vec4');
+-  // `stamp`: where, and when it was made; `lie`: the way it points, and the ground's slope; `made`: half its size, the foot, 1 in snow and 0 in sand, how long it stays.
+-  const up = normalize(vec3(lie.z, 1, lie.w)), ahead = normalize(vec3(lie.x, lie.z.mul(lie.x).add(lie.w.mul(lie.y)).negate(), lie.y)), across = ahead.cross(up);
+-  const p = positionGeometry.xy, world = varying(at.xyz.add(across.mul(p.x).add(ahead.mul(p.y)).mul(of.x.mul(REACH)))) as unknown as Vec3;
+-  const age = (tracksNow as unknown as Float).sub(at.w), left = varying(smoothstep(of.w, of.w.mul(0.45), age));
+-  const print = texture(prints(), varying(vec2(p.x.mul(0.5).add(0.5).add(of.y).div(FEET.length), p.y.mul(0.5).add(0.5)))) as unknown as Vec4;
+-  const snow = varying(of.z), side = varying(across) as unknown as Vec3, on = varying(ahead) as unknown as Vec3, n = varying(up) as unknown as Vec3;
+-  const m = new MeshLambertNodeMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+-  m.name = 'tracks';
+-  m.userData.openSky = true; // render/skyLightNode.ts
+-  m.positionNode = world;
+-  // As it fills up it grows shallow, and only then is gone.
+-  const lean = print.xy.mul(2).sub(1).mul(left).mul(mix(float(1.3), float(1.7), snow));
+-  m.normalNode = normalize(cameraViewMatrix.mul(vec4(n.add(side.mul(lean.x)).add(on.mul(lean.y)), 0)).xyz);
+-  const mood = uniform(0).onRenderUpdate(() => moodRef.current) as unknown as Float;
+-  // Snow is one white. Sand has the colour of the hill it lies on, so there the print only darkens what is under it, and its rim is a dry dust over that.
+-  const deep = print.z.mul(left), ground = mix(c3('#DDC296'), c3('#EAF2FF'), snow), shade = mix(vec3(0.2, 0.15, 0.13), vec3(0.27, 0.42, 0.74), snow);
+-  m.colorNode = vec4(landGradeNode(ground.mul(mix(vec3(1), shade, deep)), mood), 1);
+-  m.opacityNode = print.w.mul(smoothstep(0, 0.35, left)).mul(mix(mix(float(0.24), float(0.8), smoothstep(0.1, 0.7, deep)), float(0.9), snow));
+-  const sun = uniform(sunDirRef.current).onRenderUpdate(() => sunDirRef.current) as unknown as Vec3;
+-  const cloud = cloudShadeNode(world, sun);
+-  m.receivedShadowNode = Fn(([shadow]: [Vec3]) => shadow.mul(cloud)) as unknown as () => Node; // called with the shadow
+-  return m;
+-}
+diff --git a/frontend/src/scatter/whoWalks.ts b/frontend/src/scatter/whoWalks.ts
+index 27610e496..e7907287a 100644
+--- a/frontend/src/scatter/whoWalks.ts
++++ b/frontend/src/scatter/whoWalks.ts
+@@ -1,5 +1,6 @@
+ // whoWalks.ts: whose feet leave a trail (tracks.ts), and on what: natural snow and sand, not a floor somebody laid there.
+ import type { Camera } from 'three';
++import type { WebGPURenderer } from 'three/webgpu';
+ import { alliesQuery, companionsQuery, mobsQuery } from '../ecs/world.ts';
+ import type { Ally, Mob } from '../ecs/entity.ts';
+ import { feetOf } from '../combat/blowPath.ts';
+@@ -8,8 +9,11 @@ import { groundUnder } from '../motion/ground.ts';
+ import { players } from '../net/players.ts';
+ import { EYE_OVER_SOLES_M } from '../net/play.ts';
+ import { riding } from '../pets/ride.ts';
++import { skyFrameRef } from '../render/mood.ts';
++import { trodden } from '../render/trodden.ts';
+ import { useGameStore } from '../store/useGameStore.tsx';
+ import { surfaceBlockUnderfoot } from '../world/climate.ts';
++import { herdsLive } from '../world/HerdsView.tsx';
+ import { SEA_LEVEL } from '../world/oceanProfile.ts';
+ import { BLOCK_ID } from '../world/blockIds.ts';
+ import { SEEN_M, Tracks, type Loose, type Walker } from './tracks.ts';
+@@ -42,19 +46,22 @@ export function gaitOf(type: string): Gait | null {
+   return g;
+ }
+ 
++/** One of a great herd, for each metre of its size. */
++const HERD: Gait = { foot: 'hoof', size: 0.3, wide: 0.2, long: 0.62 };
++
++/** Who has walked since the last frame leaves their trail, seen from `camera`. */
+ export function makeTrails() {
+-  const tracks = new Tracks(loose, groundUnder), one = { x: 0, y: 0, z: 0 } as Walker;
+-  const walk = (who: unknown, x: number, y: number, z: number, g: Gait) => { one.x = x; one.y = y; one.z = z; one.foot = g.foot; one.size = g.size; one.wide = g.wide; one.long = g.long; tracks.walks(who, one); };
+-  return {
+-    tracks,
+-    step(dt: number, camera: Camera) {
+-      const e = camera.matrixWorld.elements, near = (p: { x: number; z: number }) => (p.x - e[12]) ** 2 + (p.z - e[14]) ** 2 < SEEN_M * SEEN_M;
+-      for (const p of players()) if (p.alive && near(p)) walk(p.id, p.x, p.y - EYE_OVER_SOLES_M, p.z, p.self && riding() ? SADDLE : p.self && useGameStore.getState().beastFormActive ? BEAST : HERO);
+-      for (const all of [mobsQuery, alliesQuery, companionsQuery] as const) for (const m of all.entities as readonly (Mob | Ally)[]) {
+-        const g = near(m.position) ? gaitOf(m.baseType ?? m.type) : null;
+-        if (g) walk(m, m.position.x, feetOf(m), m.position.z, g);
+-      }
+-      tracks.step(dt);
+-    },
++  const tracks = new Tracks(loose, groundUnder, (t) => { trodden.press(t); }), one = { x: 0, y: 0, z: 0 } as Walker;
++  const walk = (who: unknown, x: number, y: number, z: number, g: Gait, k = 1) => { one.x = x; one.y = y; one.z = z; one.foot = g.foot; one.size = g.size * k; one.wide = g.wide * k; one.long = g.long * k; tracks.walks(who, one); };
++  return (dt: number, camera: Camera, renderer: WebGPURenderer) => {
++    const e = camera.matrixWorld.elements, near = (p: { x: number; z: number }) => (p.x - e[12]) ** 2 + (p.z - e[14]) ** 2 < SEEN_M * SEEN_M, st = useGameStore.getState();
++    for (const p of players()) if (p.alive && near(p)) walk(p.id, p.x, p.y - EYE_OVER_SOLES_M, p.z, p.self && riding() ? SADDLE : p.self && st.beastFormActive ? BEAST : HERO);
++    for (const all of [mobsQuery, alliesQuery, companionsQuery] as const) for (const m of all.entities as readonly (Mob | Ally)[]) {
++      const g = near(m.position) ? gaitOf(m.baseType ?? m.type) : null;
++      if (g) walk(m, m.position.x, feetOf(m), m.position.z, g);
++    }
++    for (const b of herdsLive.herd?.beasts ?? []) if (near(b)) walk(b, b.x, b.y, b.z, HERD, b.size);
++    tracks.step(dt);
++    trodden.update(renderer, st.qualityTier, dt, e[12], e[14], skyFrameRef.current.keyDir);
+   };
+ }
+diff --git a/frontend/src/world/groundLook.ts b/frontend/src/world/groundLook.ts
+index 1211a1e51..09db9d3a8 100644
+--- a/frontend/src/world/groundLook.ts
++++ b/frontend/src/world/groundLook.ts
+@@ -8,6 +8,7 @@
+ //
+ // TEXTURE READS a pixel at high: two of noise and two a surface; meadow, sand or snow 4, a border of two 6, rock 4 a side it
+ // faces. At med: rock 3 a side close by and 2 far off, and fewer sides at once.
++import { HOLLOW_M, troddenAt } from '../render/trodden.ts';
+ import { pebbles } from './pebbles.ts';
+ import { farSward } from './farSward.ts';
+ import {
+@@ -352,6 +353,11 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
+     const hollow = mix(vec3(0.9, 0.8, 0.7), vec3(0.8, 0.88, 0.98), snowy), crest = mix(vec3(1.07, 1.06, 1.03), vec3(1.03, 1.02, 1), snowy);
+     albedo.mulAssign(mix(vec3(1), mix(hollow, crest, clamp(wind.crest.add(wind.lee.mul(0.3)), 0, 1)), blown));
+     lean.assign(mix(lean, lean.mul(0.45).add(wind.lean), blown));
++    // Whoever walks leaves tracks (render/trodden.ts), hollows with a rim of what they threw up: blue in snow, and in sand as dark as it is a hand deep.
++    const feet = troddenAt(p.xz).toVar(), pressed = feet.x.mul(blown).toVar();
++    lean.assign(lean.mul(float(1).sub(pressed.mul(0.75))).sub(vec3(feet.y, 0, feet.z).mul(mix(float(HOLLOW_M * 0.5), float(HOLLOW_M), snowy)).mul(blown)));
++    albedo.mulAssign(mix(vec3(1), mix(vec3(0.8, 0.73, 0.66), vec3(0.56, 0.72, 0.96), snowy), pressed.mul(0.85)).add(feet.w.mul(blown).mul(mix(float(0.6), float(1), snowy))));
++    ao.mulAssign(pressed.mul(-0.42).add(1));
+   });
+   // WET ground is darker and shines; standing water gathers in the low places of the level. Not under grass: what the eye
+   // sees there is blades, and a mirror among them throws the low sun back as a white sheet.

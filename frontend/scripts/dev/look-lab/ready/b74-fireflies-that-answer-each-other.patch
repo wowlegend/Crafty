@@ -13,7 +13,7 @@ index 000000000..3eb88ce0e
 +and not on a phone, which has two. The few that already drifted near the player in every country stay as they are.
 diff --git a/frontend/src/render/FireflyWood.tsx b/frontend/src/render/FireflyWood.tsx
 new file mode 100644
-index 000000000..3448048d9
+index 000000000..093d133e2
 --- /dev/null
 +++ b/frontend/src/render/FireflyWood.tsx
 @@ -0,0 +1,78 @@
@@ -49,8 +49,8 @@ index 000000000..3448048d9
 +  glow.anchor = new Object3D(); glow.color.set('#d6ee72'); glow.distance = 20; glow.decay = 1.3; glow.lightsHands = false;
 +  return {
 +    look, glow, lights,
-+    /** `all`: every square at once, for a picture that stands still. */
-+    step(delta: number, all = false) {
++    /** One frame of `delta` seconds. While the game stands still every square is looked at in one. */
++    step(delta: number) {
 +      const st = useGameStore.getState(), p = st.playerPosition, sky = skyFrameRef.current, here = getClimateSeed();
 +      const wet = Math.max(skyWeather.rain, skyWeather.snow, skyWeather.storm), there = p && !st.missionHere && !st.submerged ? sky.motes * (1 - sky.blood) * Math.max(0, 1 - wet * 2.5) * (1 - inTheDark()) : 0;
 +      look.bright.value = there * 1.5; look.mesh.visible = there > 0.01;
@@ -60,7 +60,7 @@ index 000000000..3448048d9
 +      // The squares nearest first; one that the player has left behind becomes the one that comes in on the other side.
 +      const cx = Math.round(p.x / SQUARE_M), cz = Math.round(p.z / SQUARE_M);
 +      let asked = 0;
-+      for (let n = 0; n < order.length && asked < (all ? 1e9 : LOOKS); n++) {
++      for (let n = 0; n < order.length && asked < (delta === 0 ? 1e9 : LOOKS); n++) {
 +        const [dx, dz] = order[next]!, x = cx + dx, z = cz + dz, slot = (((z % side) + side) % side) * side + (((x % side) + side) % side);
 +        next = (next + 1) % order.length;
 +        if (owner[slot * 2] === x && owner[slot * 2 + 1] === z) continue;
@@ -92,15 +92,15 @@ index 000000000..3448048d9
 +  const [ready, setReady] = useState(false), wood = useMemo(() => (ready ? makeWood(side, each, lights) : null), [ready, side, each, lights]), gone = useRef(false);
 +  useEffect(() => { gone.current = false; void shown().then(() => { if (!gone.current) setReady(true); }); return () => { gone.current = true; }; }, []);
 +  useEffect(() => { if (!wood) return; const off = wood.lights ? registerPooledLight(wood.glow) : null; return () => { off?.(); wood.dispose(); }; }, [wood]);
-+  useFrame((_, delta) => wood?.step(Math.min(worldDelta(delta), 0.1), delta === 0));
++  useFrame((_, delta) => wood?.step(Math.min(worldDelta(delta), 0.1)));
 +  return wood && <primitive object={wood.look.mesh} />;
 +}
 diff --git a/frontend/src/render/fireflyLook.ts b/frontend/src/render/fireflyLook.ts
 new file mode 100644
-index 000000000..ca5fd2f60
+index 000000000..c90ace483
 --- /dev/null
 +++ b/frontend/src/render/fireflyLook.ts
-@@ -0,0 +1,56 @@
+@@ -0,0 +1,55 @@
 +// fireflyLook.ts: a wood's fireflies on the card (world/fireflies.ts). One draw: each hangs and wanders about its own place, lights with the wave that runs through the
 +// wood, flashing as it goes and rising a little each time, and keeps dark where somebody has just run by.
 +import * as THREE from 'three';
@@ -123,7 +123,6 @@ index 000000000..ca5fd2f60
 +  const quad = new THREE.PlaneGeometry(2, 2), g = new THREE.InstancedBufferGeometry();
 +  g.index = quad.index;
 +  for (const a of ['position', 'uv', 'normal']) g.setAttribute(a, quad.getAttribute(a));
-+  places.setUsage(THREE.DynamicDrawUsage);
 +  g.setAttribute('aFly', places);
 +  g.instanceCount = room;
 +  const m = new MeshBasicNodeMaterial({ name: 'fireflies of a wood', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), shine = varying(vec4(0), 'vFlyLight');

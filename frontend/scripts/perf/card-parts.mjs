@@ -35,6 +35,8 @@ const POSES = {
   // The stag of light, a few steps off (render/LightStag.tsx).
   // A deep wood by night with its fireflies (render/FireflyWood.tsx), and whatever else shines there.
   fireflies: { far: true, cycle: 0.673, position: [548, 52.9, -40], lookAt: [584, 53.7, -24] },
+  // Fresh snow that a crowd has trodden (render/trodden.ts), by a winter wood in the late sun.
+  tracks: { far: true, trodden: true, cycle: 0.44, position: [20, 49.6, 322], lookAt: [20, 46.5, 336] },
   stag: { asks: 'stag', cycle: 0.72, position: [190, 54, -50], lookAt: [214, 54, -21] },
   // New Year's night at its height: every shell of the great end, and the river of lanterns behind them (render/Feast.tsx).
   feast: { asks: 'feast', cycle: 0.733, position: [3, 53.6, 24], lookAt: [-5, 66, -20] },
@@ -237,6 +239,7 @@ async function goTo(p, place) {
   await L((to) => { window.__craftyLookbook.setCycle(to.cycle); window.__craftyLookbook.pose(to); }, { ...to, cycle: at.cycle ?? 0.2 });
   await delay(4000);
   await settle(p, 30000);
+  if (at.trodden) { await L(([x, , z]) => window.__craftyLookbook.tread?.(x, z), at.lookAt); await delay(1500); }
   if (!at.lair && !at.by && !at.cave && !at.far) await here(p, at.site);
 }
 const middle = (a) => a.toSorted((x, y) => x - y)[a.length >> 1];

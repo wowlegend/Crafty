@@ -122,6 +122,24 @@ const amongFlies = ({ S, L, ms }) => {
   C.ms = ms; cam.rotation.y += dt * (ms < 8000 ? 0.07 : 0);
   C.setStick(0, ms > 14500 && ms < 18000 ? 1 : ms > 8000 && ms <= 14500 ? 0.4 : 0);
 };
+/** Over fresh snow in the late sun: whoever films walks, runs in a bow, stands, and looks back along their own tracks (render/tracks.ts). */
+const onFreshSnow = async ({ S, store, use, clock }) => {
+  const [{ setStick }, { mobsQuery, ecs }, { setView }, { surfaceBlockAt }] = await Promise.all(['/src/input/inputState.ts', '/src/ecs/world.ts', '/src/fight/viewPick.ts', '/src/world/climate.ts'].map(use));
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
+  store.setState({ ambientGroups: { place: () => null }, _spawnTime: 0, hearthLit: true, hearthFlame: 1 });
+  setView('behind');
+  const [x, z] = [20, 330], cam = S().gameCamera;
+  S().playerRigidBodyRef.current.setTranslation({ x, y: (S().getMobGroundLevel(x, z) ?? surfaceBlockAt(x, z).groundY + 1) + 1.6, z }, true);
+  cam.rotation.order = 'YXZ'; cam.rotation.set(-0.16, Math.PI, 0);
+  for (let i = 0; i < 90; i++) await clock.step(33);
+  window.__snow = { setStick, ms: 0 };
+};
+const overSnow = ({ S, L, ms }) => {
+  L.clearHostiles({ radius: 400 });
+  const C = window.__snow, cam = S().gameCamera, dt = Math.max(0, ms - C.ms) / 1000, back = ms > 9200 && ms < 13200;
+  C.ms = ms; cam.rotation.y += dt * (back ? Math.PI / 4 : ms < 9200 ? 0.16 * Math.sin(ms / 1500) : 0);
+  C.setStick(0, ms > 3600 && ms < 8600 ? 1 : ms > 400 && ms <= 3600 ? 0.45 : 0);
+};
 /** The mountain's crown comes home, a piece for each of the six places (world/crown.ts), as the gold climbs. */
 const crown = async ({ use }) => {
   const [{ crownLive }, { islebackLive }, { visitAt }] = await Promise.all(['/src/world/crown.ts', '/src/world/islebackHere.ts', '/src/world/islebackWay.ts'].map(use));
@@ -145,6 +163,7 @@ export const LOOK = {
     camera: (t, p) => ({ eye: inPlace(p, [-3 - ease(t) * 4, 5 + ease(t) * 2.4, 1 + ease(t) * 2]), look: inPlace(p, [-64, 10 + ease(t) * 26, 50]), fov: 62 - ease(t) * 6 }) },
   stag: { size: [1280, 720], at: 0.7, weather: 'fair', seconds: 19, ready: stalk, each: stalking, begin: () => {}, wait: 14000 },
   fireflies: { size: [1280, 720], at: 0.665, weather: 'fair', seconds: 22, ready: inWood, each: amongFlies, begin: () => {}, wait: 14000 },
+  tracks: { size: [1280, 720], at: 0.435, weather: 'fair', seconds: 15, ready: onFreshSnow, each: overSnow, begin: () => {}, wait: 14000 },
   herds: { size: [1280, 720], at: 0.11, weather: 'fair', seconds: 16, ready: meet, each: meeting, begin: () => {}, wait: 12000 },
   'herds-dusk': { size: [1280, 720], at: 0.465, weather: 'fair', seconds: 16, ready: meet, each: meeting, begin: () => {}, wait: 12000 },
   climb: { size: [1280, 720], at: 0.27, weather: 'fair', seconds: 17, ready: climb, each: climbing, begin: () => {}, wait: 12000 },
