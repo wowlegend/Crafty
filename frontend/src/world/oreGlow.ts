@@ -3,7 +3,7 @@
 // its own: told from the tile as sampled, a far texel is a mean of nugget and stone and no longer says how much was nugget.
 import * as THREE from 'three';
 import { BLOCK_ID, type BlockName } from './blockIds.ts';
-import { linearLightMipChain, PLAIN_LEVELS, type TileStack } from './proceduralTextures.ts';
+import { linearLightMipChain, PLAIN_LEVELS, type TileStack } from './blockTextures.ts';
 import { smoothstep } from '../utils/maths.ts';
 
 /** Strength per block, times its own colour; past 1 it blooms. */
