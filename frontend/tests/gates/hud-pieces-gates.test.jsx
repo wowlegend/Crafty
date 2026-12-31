@@ -126,6 +126,12 @@ describe('the belt', () => {
     const read = (b) => [slot(b).querySelector('[data-hotbar-count]').textContent, slot(b).dataset.empty];
     expect(['grass', 'dirt', 'stone', 'wood', 'sand'].map(read)).toEqual([['5', 'false'], ['1', 'false'], ['0', 'true'], ['0', 'true'], ['999+', 'false']]);
   });
+  it('has a lit slot with its count for a block chosen in the bag, among nine as ever', () => {
+    render(belt({ snow: 7 }));
+    expect(slot('snow')).toBeNull();
+    act(() => useGameStore.getState().setSelectedBlock('snow'));
+    expect([slot('snow').querySelector('[data-hotbar-count]').textContent, slot('snow').className.includes('slot-lit'), document.querySelectorAll('[data-hotbar-block]').length]).toEqual(['7', true, 9]);
+  });
   it.each([[0, '0%'], [75, '50%'], [400, '100%'], [-5, '0%'], [undefined, '0%']])('%s XP toward level 3 fills the thread to %s', (currentXP, width) => {
     set({ level: 2, currentXP });
     render(<Belt />);
