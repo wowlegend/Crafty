@@ -16,7 +16,7 @@ NOSE, HOOF = '#22314F', '#9BDCF5'
 ICE, ICE2, HOT = '#35B4F2', '#A6EBFF', '#F4FEFF'
 MATTER = {HIDE: 'fur', DEEP: 'fur', LIT: 'fur', SNOW: 'fur', SNOW2: 'fur', SNOW3: 'fur', NOSE: 'leather', HOOF: 'smooth', '*': 'fur'}
 APART, DEPTH = True, .50
-STRANDS = {'hairs': 26, 'wide': (0.010, 0.024), 'spread': 0.90, 'blunt': 0.12}
+STRANDS, COAT_EVEN = fur.LOCKS, True
 WALK_MPS, RUN_MPS = 1.3, 6.0
 
 
@@ -154,5 +154,5 @@ def make():
     e.add(ell(EYE_AT + V(.014, .002, .016), (.019, .015, .034), rot(-14, 35, -16)), ICE2, 'head', 0, sym=True)
     sh.append(e)
 
-    sh += fur.over(sh, {'hide': (1500, .075), 'head': (260, .042), 'mantle': (2300, .15), 'forelock': (260, .08)}, grain, width=.30, lift=18, droop=16)
+    sh += fur.over(sh, {'hide': (2600, .086), 'head': (340, .042), 'mantle': (2700, .15), 'forelock': (300, .08)}, grain, width=.42, lift=20, droop=14, sunk=.003, outer=True)
     return Character('form-bull', r, sh, scale=.92, lift=0, size=1.7, extras={'walkMps': WALK_MPS * .92, 'runMps': RUN_MPS * .92})

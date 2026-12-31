@@ -246,11 +246,11 @@ def make(name='mob-ox', dress=None):
 
     if dress:
         sh = dress(r, sh)
-    sh += fur.over(sh, {'hide': (1250, .066), 'mantle': (2150, .145), 'hair': (520, .105)}, grain, width=.30, lift=18, droop=16)
+    sh += fur.over(sh, {'hide': (2400, .084), 'mantle': (2500, .145), 'hair': (560, .105)}, grain, width=.42, lift=20, droop=14, sunk=.003, outer=True)
     return Character(name, r, sh, lift=-0.6, extras={'walkMps': WALK_MPS, 'runMps': RUN_MPS}, size=1.4)
 
 
 # What each colour is made of (matter.py).
 MATTER = {HIDE: 'fur', HIDE_DEEP: 'fur', WOOL: 'fur', WOOL_DEEP: 'fur', WOOL_LIT: 'fur', CREAM: 'fur', NOSE: 'leather', HORN: 'bone', HORN_TIP: 'bone', HOOF: 'bone', EYE: 'smooth', '*': 'fur'}
-STRANDS = {'hairs': 26, 'wide': (0.010, 0.024), 'spread': 0.90, 'blunt': 0.12}
+STRANDS, COAT_EVEN = fur.LOCKS, True
 COAT_ROUGH, DEPTH = 0.86, 0.6

@@ -20,14 +20,15 @@ const SIGNS: Readonly<Record<RoadLaw, string>> = {
 };
 const Sign = ({ law, size }: { law: RoadLaw; size: number }) => <svg viewBox="0 0 24 24" width={size} height={size} className="shrink-0" aria-hidden><path d={SIGNS[law]} fill={LAW_COLOR[law]} fillRule="evenodd" /></svg>;
 
-/** `whole`: with what each one does. */
-export function LawLines({ laws, whole }: { laws: readonly RoadLaw[]; whole?: boolean }) {
+/** `whole`: with what each one does; `small`: only their signs. */
+export function LawLines({ laws, whole, small }: { laws: readonly RoadLaw[]; whole?: boolean; small?: boolean }) {
   const t = useT();
+  if (small) return <>{laws.map((law) => <span key={law} data-law={law} role="img" aria-label={t(`lanterns.law.${law}`)} className="flex items-center rounded-full p-1" style={{ background: 'rgba(18,12,14,0.72)', border: `1px solid ${LAW_COLOR[law]}` }}><Sign law={law} size={16} /></span>)}</>;
   return whole
-    ? <div data-testid="road-laws" className="mt-1 flex flex-col gap-1 text-left">{laws.map((law) => (
-        <div key={law} data-law={law} className="flex items-center gap-2 rounded-md px-2 py-1" style={{ background: 'rgba(18,12,14,0.72)', border: `1px solid ${LAW_COLOR[law]}88` }}>
+    ? <div data-testid="road-laws" className="road-wide mt-1 flex flex-col gap-1 text-left">{laws.map((law) => (
+        <div key={law} data-law={law} className="flex items-center gap-2 rounded-md px-2 py-0.5" style={{ background: 'rgba(18,12,14,0.72)', border: `1px solid ${LAW_COLOR[law]}88` }}>
           <Sign law={law} size={26} />
-          <span className="text-base leading-snug text-text"><b style={{ color: LAW_COLOR[law] }}>{t(`lanterns.law.${law}`)}.</b> {t(`lanterns.law.${law}.does`)}</span>
+          <span className="text-base leading-snug text-text [@media(max-height:620px)]:text-sm [@media(max-height:620px)]:leading-tight"><b style={{ color: LAW_COLOR[law] }}>{t(`lanterns.law.${law}`)}.</b> {t(`lanterns.law.${law}.does`)}</span>
         </div>))}</div>
     : <div data-testid="road-laws" className="mt-1 flex flex-wrap justify-center gap-1">{laws.map((law) => (
         <span key={law} data-law={law} className="flex items-center gap-1 rounded-md px-1.5 py-0.5 text-sm font-bold leading-none" style={{ background: 'rgba(18,12,14,0.72)', color: LAW_COLOR[law] }}><Sign law={law} size={14} />{t(`lanterns.law.${law}`)}</span>))}</div>;

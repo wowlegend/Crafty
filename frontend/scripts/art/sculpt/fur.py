@@ -12,6 +12,8 @@ from scipy.spatial import cKDTree
 from sdf import Shell, noise
 
 VARIANTS = 4
+# STRANDS of a coat of locks, that lie over each other like shingles and hide the skin; a loose tuft here and there.
+LOCKS = {'hairs': 40, 'wide': (0.007, 0.018), 'spread': 0.90, 'blunt': 0.12, 'tiles': 'llfl'}
 
 
 def strands(size=512, seed=3, hairs=46, wide=(0.011, 0.024), spread=0.86, blunt=0.35):
@@ -97,12 +99,13 @@ def sheet(size, tiles='ffff', seed=3, **looks):
 
 
 class Fur(Shell):
-    def __init__(self, name, skin, count, length, comb, width=0.42, lift=28, droop=22, seed=1, tip=None, tiles=tuple(range(VARIANTS))):
+    def __init__(self, name, skin, count, length, comb, width=0.42, lift=28, droop=22, seed=1, tip=None, tiles=tuple(range(VARIANTS)), sunk=1.0, outer=False):
         """tiles: which of the strand picture's it is cut from. width: of its length (longer hair is a little wider, not as much as it is longer). lift: degrees a tuft stands off the skin; droop: how much of that it gives back by its tip.
-        tip: fn(colours) -> the colour at the tuft's end."""
+        sunk: how far under the skin it starts at the most, metres, else a tenth of its length. outer: it is drawn from outside alone, at half the price. tip: fn(colours) -> the colour at the tuft's end."""
         super().__init__(name, kind='fur')
         self.skin, self.count, self.length, self.comb = skin, count, length, comb
-        self.wide, self.lift, self.droop, self.seed, self.tip, self.tiles = width, lift, droop, seed, tip, tiles
+        self.wide, self.lift, self.droop, self.seed, self.tip, self.tiles, self.sunk = width, lift, droop, seed, tip, tiles, sunk
+        self.outer = outer
 
     def field(self, p):
         return np.full(len(p), 1e3)
@@ -138,7 +141,7 @@ class Fur(Shell):
         roll = np.radians(rng.normal(0, 16, len(at)))[:, None]
         S = S * np.cos(roll) + N * np.sin(roll)
         lift = np.radians(self.lift * rng.uniform(0.7, 1.3, len(at)))
-        rows, at_ = [], P - N * L[:, None] * 0.10
+        rows, at_ = [], P - N * np.minimum(L * 0.10, self.sunk)[:, None]
         steps = 2
         for i in range(steps + 1):
             half = 0.5 * self.wide * np.sqrt(L * 0.085) * (1.0 if i else 0.92)

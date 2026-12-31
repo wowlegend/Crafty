@@ -3,6 +3,7 @@
  * is named here, with the clock it runs on: `now` is performance.now, `world` is worldNow (game/worldClock.js), which stops
  * with the game.
  */
+import type { Rarity } from '../game/weapons.ts';
 import type { PlayerId } from '../net/messages.ts';
 import type { CRATES_MADE, CrateHeld } from '../game/crates.ts';
 import type { Camera, Vector3 } from 'three';
@@ -330,6 +331,8 @@ export type LootDrop = Pickup & {
   crate?: boolean;
   /** Where a crate came from, which is how it is made (render/CrateModel.tsx). */
   made?: CrateMade;
+  /** What it holds is no less than this. */
+  least?: Rarity;
   step?: DropStep;
   /** The player's blows on it: how many, its age at the last, what it holds, its age as it broke, whether that was told, and whether a friend's goes without its light (night/crateBreak.ts). */
   strike?: { n: number; at: number; readonly won: CrateHeld; burstAt?: number; told?: boolean; dim?: boolean };
