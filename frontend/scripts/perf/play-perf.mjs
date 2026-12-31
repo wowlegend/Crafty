@@ -61,7 +61,7 @@ const PLACES = {
 // Parts by the name of an object or of the group it hangs in, and the passes by name.
 const PARTS = { land: '^land', grass: '^grass-|^meadow', cover: '^cover-', trees: '^(forest|trees-.*)$', far: '^far-(land|trees)', built: '^(village|surface-|landmark-|ship-)', beasts: '^mob-', water: '^water', everything: '.' };
 const TURNS = 5;
-const OFF = ['shadows', 'ambient', 'shafts', 'clouds'];
+const OFF = ['shadows', 'ambient', 'air', 'shafts', 'clouds'];
 const SEARCH = arg('--search', '') && `&${arg('--search')}`, SHOTS = arg('--shots', ''), AT = arg('--places', '');
 const PASSES = has('--passes'), BUSY = has('--busy');
 /** How many times slower than this machine the main thread runs: 2 is about a middling phone against an M1. */

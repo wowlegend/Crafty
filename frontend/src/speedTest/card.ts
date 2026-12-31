@@ -13,7 +13,7 @@ interface Gpu { _nodes: { nodeFrame: { update(): void } }; backend: { device: GP
 /** The parts of the picture, by the names their objects go by in the scene, or by the pass that draws them. */
 export const PARTS = {
   shadows: null,
-  light: ['ambient', 'shafts', 'glow'],
+  light: ['ambient', 'air', 'shafts', 'glow'],
   clouds: ['clouds'],
   land: /^(land|far-(land|field|horizon).*)$/,
   grass: /^(grass-|meadow|sward|cover)/,
