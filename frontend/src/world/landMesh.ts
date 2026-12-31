@@ -49,7 +49,7 @@ export function createSpace(capacity: number) {
   };
 }
 
-/** Room for each chunk of a view where the land is steepest. A view of plains takes 3,400 corners and 16,000 indices a chunk; of the steepest of 1,600 places in each of two worlds,
+/** Room for each chunk of a view where the land is steepest. A view of plains takes 3,400 corners and 16,000 indices a chunk; of the four steepest of 1,600 places in the first world,
  *  cliffs (relief.ts) and all, 10,000 and 41,000; and a sixth more lies in gaps too small for the next. 44 bytes a corner and 4 an index, here and again on the card. */
 const CHUNK_VERTICES = 12_000, CHUNK_INDICES = 49_000;
 /** A phone, which sees two chunks each way, starts with what most mountains take, 24 MB and not 36, and grows once in the steepest. */
