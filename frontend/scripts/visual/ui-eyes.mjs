@@ -279,7 +279,7 @@ const SCREENS = {
     });
     await page.waitForSelector('[data-testid=crate-card]', { timeout: 15000 });
     await page.waitForTimeout(700); await shot(page, 'crate-card');
-    await page.evaluate(async () => { (await import('/src/ui/crateWon.ts')).useCratesWon.setState((await import('/src/ui/crateWon.ts')).useCratesWon.getInitialState()); });
+    await page.evaluate(async () => { (await import('/src/store/crateWon.ts')).useCratesWon.setState((await import('/src/store/crateWon.ts')).useCratesWon.getInitialState()); });
     await store(page, { ...CLOSED, ...PANELS.forge });
     await page.getByTestId('forge-wonders').click();
     await page.waitForTimeout(500); await shot(page, 'wonder-forge');
