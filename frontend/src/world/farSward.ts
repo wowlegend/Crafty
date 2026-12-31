@@ -98,7 +98,7 @@ export function farSward({ p, n, dx, dy, far, grown, land }: { p: Vec3; n: Vec3;
   const glow = Fn(() => {
     const g = vec3(0).toVar();
     If(petalNight.greaterThan(0.01), () => { g.assign(petalHue(land).mul(flowering(land)).mul(smoothstep(0.3, 0.85, t.z)).mul(on).mul(petalsGive(p.xz as unknown as Vec2))); });
-    If(living.greaterThan(0.01), () => { const xz = p.xz as unknown as Vec2; g.addAssign(landHue(xz).mul(smoothstep(0.2, 0.9, t.z)).mul(on).mul(breathes(xz).add(wakes(xz))).mul(0.95)); }); // in the night without end all grass does
+    If(living.greaterThan(0.01), () => { const xz = p.xz as unknown as Vec2; g.addAssign(landHue(xz).mul(smoothstep(0.2, 0.9, t.z)).mul(on).mul(breathes(xz).add(wakes(xz))).mul(mix(0.95, 0.4, lawLook.deep))); }); // in the night without end all grass does
     return g;
   })().toVar('petalGlow') as unknown as Vec3;
   return { tint, bend, glow };
