@@ -1,0 +1,19 @@
+ok   title (7 s played in 14 s) {} {"steps":215,"films":1}
+ok   first fight (26 s played in 16 s) {"weapon":"Emberbrand","dug":0} {"steps":775,"swings":17,"casts":10,"dodges":2,"roars":1,"metres":168}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: crossed: "You lit it! I kept this fire for forty years" (spine-card) and the button "Dance" (dance-open)
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (79 s played in 13 s) {"level":4,"coins":62,"at":"12","left":16} {"steps":578,"metres":48}
+       119s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 5 s) {"stone":15,"bought":"goods:chest","weapon":"Emberbrand"} {"steps":310,"metres":32}
+  ... powers, 45 s: 6494 steps, {"at":[3.9,53,0.6],"health":"265/265","alive":true,"level":4,"coins":69,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1369 s played in 66 s) {"casts":1,"lit":1,"blows":1,"grown":2,"greats":0,"burst":2,"felled":1} {"steps":5110,"casts":1,"metres":34}
+       1523s put away for 20 minutes in a fight, and all stood as it was left
+  the line cut 460 files, and 4 never came: /first-programs.bin, /fonts/alegreya-sans-500.woff2, /assets/block-texels-BKXaw9XF.bin, /fonts/alegreya-sans-700.woff2
+
+robot (phone, dice 2255, land 30376275833): 5 of 5 legs, 25 min of play in 1.9 min
