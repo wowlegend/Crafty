@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { surely } from '../utils/late.ts';
+import { BRAND } from '../theme/brand.ts';
 import { STRINGS, type BootLine, type LinesOf, type Locale } from './strings.ts';
 import type { CreatureLine } from './creatureStrings.ts';
 import type { CounterLine } from './counterStrings.ts';
@@ -37,7 +38,7 @@ import type { SpeedLine } from '../speedTest/words.ts';
 export type Line = BootLine | MenuLine | PowerLine | CounterLine | CreatureLine | ArmsLine | WonderLine | FishingLine | ShipLine | CoopLine
   | LinesOf<typeof NIGHT_STRINGS> | MissionLine | BellLine | MirrorLine | PupLine | RiftLine | LanternLine | TowerLine | MapsLine | GiantLine | SecretLine | CaveLine | EndingLine | SpeedLine | StoryLine | BondLine | LordLine | DeepLine | VigilLine | LawLine;
 
-/** What stands in a line's `{braces}`. A name that is null would be read out as "null". */
+/** What stands in a line's `{braces}`; `{game}` is the game's own name in any line. A name that is null would be read out as "null". */
 export type Vars = Readonly<Record<string, string | number>>;
 type Tables = Readonly<Record<string, Readonly<Record<string, string>> | undefined>>;
 
@@ -48,7 +49,7 @@ export function callKeys(by: (key: string) => string, pad = buttons) { called = 
 const KEY = /^(?:[A-Z]|Space|Shift)$/;
 
 const interpolate = (str: string, vars?: Vars) => (str.includes('{')
-  ? str.replace(/\{(\w+)\}/g, (whole, k) => (vars && k in vars ? String(vars[k]) : KEY.test(k) ? called(k) : whole)) : str);
+  ? str.replace(/\{(\w+)\}/g, (whole, k) => (vars && k in vars ? String(vars[k]) : k === 'game' ? BRAND.name : KEY.test(k) ? called(k) : whole)) : str);
 
 /** Translate `key` in `locale`, whatever the store holds: the English a save keeps, or a fixed locale. Fallback:
  *  locale -> en -> key. */
