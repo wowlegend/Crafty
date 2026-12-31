@@ -21,9 +21,11 @@ import { mobLook, applyMobLook, type Contact, type MobLook } from './feedbackGra
 import { dancesAlong } from './dancesAlong.ts';
 import { TraitLook } from './TraitLook.tsx';
 import { rankStature } from '../night/eliteLook.ts';
-import { useT, type Line } from '../i18n/i18n.ts';
+import { npcName } from '../i18n/npcName.ts';
+import { t as say, useT, type Line } from '../i18n/i18n.ts';
 import { anyCharacterModel, characterModelUrl, characterModel, loadCharacterModel, type CharacterModel } from './characterModels.ts';
 import { answerOf } from '../game/folkAnswer.ts';
+import { meets } from '../game/settlers.ts';
 import { settlerLine } from '../game/road.ts';
 
 // MobModel.tsx: one mob as it is drawn: its body (CharacterBody.tsx), its look this frame, its words.
@@ -110,7 +112,9 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
       const near = dist < 3.5;
       if (!entity.isNPC) entity.met = near; // a settler waves with its greeting; a neighbour's is the systems' to say (AIWorkerSystem)
       const s = useGameStore.getState();
-      const line: Line | null = answerOf(entity, worldNow()) ?? (near && !entity.isNPC && !s.spineCard && !s.missionCard && !s.missionShot ? settlerLine(s) : null); // a neighbour has their Talk, and nobody speaks over the story
+      const quiet = !!entity.isNPC || !!s.spineCard || !!s.missionCard || !!s.missionShot;
+      const own = entity.isNPC ? null : meets(entity, dist, s, performance.now(), (id) => s.addNotification?.('dance.fromSinger', 'quest', { vars: { dance: say(`dance.${id}`) } }));
+      const line: Line | null = answerOf(entity, worldNow()) ?? (quiet ? null : own && own !== 'settler.tea.well' ? own : (near ? settlerLine(s) : null) ?? own); // a neighbour has their Talk, and nobody speaks over the story
       setDialogue(line);
       if (line !== said) { said = line; if (line) entity.speaksUntil = worldNow() + 2200; }
     }, 250);
@@ -280,7 +284,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
             style={{ minWidth: '160px', maxWidth: '240px', whiteSpace: 'normal', wordBreak: 'break-word' }}
           >
             <div className="flex items-center gap-1 text-accent font-display mb-0.5 text-xs tracking-wider uppercase">
-              <Icon name="rune" size={12} /> {t('compass.villager')}
+              <Icon name="rune" size={12} /> {npcName(t, entity.role, entity.npcName, entity.id)}
             </div>
             <div className="text-sm leading-snug">{t(dialogue)}</div>
           </Panel>

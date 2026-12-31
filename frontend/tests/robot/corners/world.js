@@ -373,6 +373,27 @@ export const world = [
     },
   },
   {
+    id: 'world-road-folk', proves: ['world-road-folk'], from: {}, limit: 200,
+    does: 'the pedlar on the road mends a hurt hero once, and the singer teaches a dance to who dances with her',
+    async play(player, _s, t) {
+      const met = {}; // each is one of four by its number (src/game/settlers.ts)
+      for (let i = 0; i < 4; i++) { const e = t.foe('villager', { d: 7, side: i * 3 - 4.5, still: true }); met[e.id % 4] = e; await t.seconds(0.5); }
+      const by = async (e) => { const { x, z } = e.position; await t.put({ x, z: z + 2 }); t.lookAt({ x, y: body().feet + 1.4, z }); };
+      S().healPlayer(-S().playerHealth / 2);
+      const hurt = S().playerHealth;
+      await by(met[2]);
+      t.ok(await t.soon(() => S().playerHealth > hurt + S().maxHealth * 0.3, 12), 'the pedlar gave nothing');
+      await by(met[3]);
+      t.ok(await t.soon(() => met[3].sings && eyes().tune(), 12), 'she sings nothing');
+      await t.picture?.('singer');
+      if (t.hands.kind === 'keys') t.hands.key('KeyY'); else if (t.hands.kind === 'pad') t.hands.press('left'); else await t.tap('[data-testid="dance-open"]', 'the note');
+      await t.seconds(0.3);
+      if (t.hands.kind === 'keys') t.hands.key('Digit1'); else await t.tap('[data-testid="dance-jig"]', 'jig');
+      t.ok(await t.soon(() => (localStorage.getItem('crafty.dances') ?? '').includes('shuffle'), 20), 'she taught nothing');
+      return { taught: localStorage.getItem('crafty.dances') };
+    },
+  },
+  {
     id: 'world-tree-falls', proves: ['world-tree-jungle'], from: {}, limit: 90,
     does: 'a tree falls to a few blows and pays its wood',
     async play(player, _s, t) {

@@ -386,7 +386,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'hud.distance': '{m}米',
   'compass.n': '北', 'compass.ne': '东北', 'compass.e': '东', 'compass.se': '东南',
   'compass.s': '南', 'compass.sw': '西南', 'compass.w': '西', 'compass.nw': '西北', 'compass.behind': '在身后',
-  'compass.villager': '村民',
+  'folk.0': '农场帮工', 'folk.1': '赶集的大婶', 'folk.2': '卖茶老人', 'folk.3': '歌者',
   'deny.bindCalm': '它没惹你：先打它一下',
   'bind.now': '让它加入你',
   'friend.joined': '它加入了你', 'friend.home': '它在你的村子里住下了', 'friend.legend': '传说归你了', 'friend.grown': '{from}长大了', 'friend.fused': '二者合为一体',

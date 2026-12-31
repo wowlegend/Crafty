@@ -123,7 +123,7 @@ describe('which characters draw a model', () => {
     for (const type of [...Object.keys(MOB_TYPES), 'nothing-known']) expect(characterModelUrl({ ...mobEntity('zombie', 1, new THREE.Vector3()), type }), type).toBeTruthy();
   });
 
-  it('a wild mob draws its type\'s, and still does once it is bound; a settler is one of two for life; two braided are what they became', () => {
+  it('a wild mob draws its type\'s, and still does once it is bound; a settler is one of four for life; two braided are what they became', () => {
     const at = (type, extra = {}) => ({ ...mobEntity(type, 1, new THREE.Vector3()), ...extra });
     for (const [type, url] of Object.entries(MOB_MODEL_URLS)) {
       expect(characterModelUrl(at(type))).toBe(url);
@@ -132,7 +132,7 @@ describe('which characters draw a model', () => {
     const braids = Object.values(HYBRIDS).map((def) => characterModelUrl(hybridAlly(def, 1, new THREE.Vector3())));
     expect(braids.every(Boolean)).toBe(true);
     expect(new Set(braids).size).toBe(4);
-    expect(new Set([6, 7].map((id) => characterModelUrl({ ...at('villager'), id })))).toEqual(new Set(SETTLER_MODEL_URLS));
+    expect(new Set([6, 7, 8, 9].map((id) => characterModelUrl({ ...at('villager'), id })))).toEqual(new Set(SETTLER_MODEL_URLS));
     expect(characterModelUrl({ ...at('villager'), id: 6 })).toBe(characterModelUrl({ ...at('villager'), id: 6 }));
   });
 });

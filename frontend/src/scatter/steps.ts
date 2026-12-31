@@ -78,16 +78,20 @@ const round = (n: number, r: () => number, near: number, far: number) => Array.f
 /** What each is made of. About a pace across, no higher than a shin. */
 const MADE: Readonly<Record<Step, (t: Tuft, r: () => number) => void>> = {
   flowers(t, r) {
-    const leaf = rgb('#3f8a3a'), tip = rgb('#8cc84e'), petal = rgb('#ffffff'), heart = rgb('#ffd84a');
-    for (const [i, p] of round(9, r, 0.04, 0.24).entries()) t.spike(p, 0.016, 0.12 + r() * 0.1, p[0] * 0.5, p[2] * 0.5, 3, leaf, tip, { wait: i * 0.015 });
-    for (const [i, p] of round(7, r, 0.05, 0.22).entries()) {
-      const tall = 0.12 + r() * 0.17, wait = 0.05 + i * 0.035, big = 0.078 + r() * 0.034, top: P3 = [p[0] * 1.25, tall, p[2] * 1.25], turn = r() * TAU;
-      t.spike(p, 0.009, tall, p[0] * 0.25, p[2] * 0.25, 3, leaf, leaf, { wait });
+    // Small, many and rounded: the camera stands right over them.
+    const leaf = rgb('#3f8a3a'), tip = rgb('#8cc84e'), heart = rgb('#ffcf3a'), dark = rgb('#c87a18'), white = (k: number): Rgb => [k, k, k];
+    for (const [i, p] of round(11, r, 0.04, 0.24).entries()) t.spike(p, 0.013, 0.11 + r() * 0.1, p[0] * 0.5, p[2] * 0.5, 3, leaf, tip, { wait: i * 0.012 });
+    for (const [i, p] of round(9, r, 0.03, 0.23).entries()) {
+      const tall = 0.1 + r() * 0.17, wait = 0.05 + i * 0.028, big = 0.042 + r() * 0.022, top: P3 = [p[0] * 1.25, tall, p[2] * 1.25], turn = r() * TAU, lean = 0.3 + r() * 0.4, way = r() * TAU;
+      t.spike(p, 0.006, tall, p[0] * 0.25, p[2] * 0.25, 3, leaf, leaf, { wait });
       for (let k = 0; k < 5; k++) {
-        const a = turn + (k / 5) * TAU, on = (d: number, off: number, y: number): P3 => [top[0] + Math.cos(a + off) * d, tall + y, top[2] + Math.sin(a + off) * d];
-        t.face([on(0.008, 0, 0), on(big * 0.72, -0.56, 0.03), on(big, 0, 0.022), on(big * 0.72, 0.56, 0.03)], [p[0], 0, p[2]], [petal], { wait, dye: 1 }, 1);
+        const a = turn + (k / 5) * TAU, tone = 0.9 + r() * 0.1;
+        // `d` out along the petal and `w` across it: a cup that nods to one side.
+        const on = (d: number, w: number): P3 => { const x = (Math.cos(a) * d - Math.sin(a) * w) * big, z = (Math.sin(a) * d + Math.cos(a) * w) * big; return [top[0] + x, tall + big * (0.34 * d * d - w * w * 0.5) + (x * Math.cos(way) + z * Math.sin(way)) * lean, top[2] + z]; };
+        const rim = white(tone), mid = white(0.62 * tone), low = white(0.3);
+        t.face([on(0.06, 0), on(0.5, -0.36), on(0.82, -0.46), on(1.02, -0.24), on(0.96, 0), on(1.02, 0.24), on(0.82, 0.46), on(0.5, 0.36)], [p[0], 0, p[2]], [low, mid, rim, rim, mid, rim, rim, mid], { wait, dye: 1 }, 1);
       }
-      t.plate([top[0], tall + 0.026, top[2]], 0.024, 0.016, 6, heart, heart, [p[0], 0, p[2]], { wait });
+      t.plate([top[0], tall + big * 0.2, top[2]], big * 0.25, big * 0.14, 6, heart, dark, [p[0], 0, p[2]], { wait });
     }
   },
   frost(t, r) {
@@ -165,6 +169,9 @@ export class Steps {
   private readonly from = uniform(new THREE.Vector3(0, 1, 0));
   private readonly material: MeshBasicNodeMaterial;
   private readonly random: () => number;
+  private trodden = 0;
+  /** Hears of each step: what came up, the how manieth, and where. */
+  hear: ((step: Step, n: number, at: P3) => void) | null = null;
 
   constructor(random: () => number = Math.random) {
     this.random = random;
@@ -186,7 +193,7 @@ export class Steps {
     };
     const m = new MeshBasicNodeMaterial({ side: THREE.DoubleSide });
     m.positionNode = Fn(() => { positionPrevious.assign(where(this.before)); return where(this.now); })();
-    const colour = mix(attribute<'vec3'>('colour', 'vec3'), attribute<'vec3'>('tint', 'vec3'), way.w) as Vec3, n = turned(attribute<'vec3'>('normal', 'vec3') as Vec3);
+    const paint = attribute<'vec3'>('colour', 'vec3'), colour = mix(paint, attribute<'vec3'>('tint', 'vec3').mul(paint), way.w) as Vec3, n = turned(attribute<'vec3'>('normal', 'vec3') as Vec3);
     const lit = this.key.mul(max(n.dot(this.from).mul(0.62).add(0.38), 0)).add(this.sky.mul(n.y.mul(0.3).add(0.7)));
     m.colorNode = varying(colour.mul(lit).add(colour.mul(way.y.add(way.w.mul(petalNight).mul(0.7)))));
     m.name = 'steps';
@@ -212,7 +219,9 @@ export class Steps {
 
   /** A foot comes down at (x, y, z), going (vx, vz); `right`: which one. `n` is what that hero chose, 0 for nothing. */
   tread(n: number, x: number, y: number, z: number, vx: number, vz: number, right: boolean) {
-    if (!STEPS[n - 1]) return;
+    const what = STEPS[n - 1];
+    if (!what) return;
+    this.hear?.(what.id, this.trodden++, [x, y, z]);
     const d = this.kind(n), i = d.next, R = this.random, v = Math.hypot(vx, vz) || 1, side = right ? FOOT_M : -FOOT_M, hue = HUES[Math.floor(R() * HUES.length)]!;
     d.next = (i + 1) % MOST;
     d.born.setXYZW(i, x - (vz / v) * side, y, z + (vx / v) * side, this.now.value);

@@ -284,8 +284,8 @@ export const AIWorkerSystem = () => {
     const lights = store.isDay === false ? everyone.filter((p) => p.alive && childAt(p.hero)) : [];
     const mobs = mobsQuery.entities.filter((e) => e && e.health > 0 && !e.isStatic && !e.remote && !e.missionSleeps && (e.passive || !nobodyYet)).map((e) => {
       const { x, y, z } = e.position;
-      // One held or thrown (powers/bodies.ts), or whose body is still on its way (render/MobModel.tsx), does nothing at all.
-      const slow = e.gripped || e.unmade ? 0 : spellSlowFactor(e, now) * inHerLight(e.position, lights), ashore = staysAshore(e, e.isAggro ? markOf(e, prey) : null);
+      // One held or thrown (powers/bodies.ts), or whose body is still on its way (render/MobModel.tsx), or who sings, does nothing at all.
+      const slow = e.gripped || e.unmade || e.sings ? 0 : spellSlowFactor(e, now) * inHerLight(e.position, lights), ashore = staysAshore(e, e.isAggro ? markOf(e, prey) : null);
       if (e.passive || !(e.isAggro || Number.isFinite(e.marchX))) return buildMobPayload(e, { slow, now });
       // Of FLOORS as its feet see them: a roof over a column is not a wall in it.
       const heightGrid = floors ? heightGridAt(x, z, y - FEET_M, dryFor(e, floorsFor(e, floors))) : [];

@@ -13,7 +13,7 @@ import { useGameStore } from '../../src/store/useGameStore.tsx';
 import { movesOf, skeleton } from './_bodies.js';
 import { withoutPictures } from './_modelsFromDisk.js';
 
-const FOLK = { 'hub-smith': 'work', 'hub-merchant': 'work', 'hub-guide': 'fidget', 'hub-healer': 'work', 'hub-captain': 'fidget', 'hub-kid': 'fidget', 'hub-mother': 'work', 'hub-father': 'work', 'mob-settler-a': 'fidget', 'mob-settler-b': 'fidget' };
+const FOLK = { 'hub-smith': 'work', 'hub-merchant': 'work', 'hub-guide': 'fidget', 'hub-healer': 'work', 'hub-captain': 'fidget', 'hub-kid': 'fidget', 'hub-mother': 'work', 'hub-father': 'work', 'mob-settler-a': 'fidget', 'mob-settler-b': 'fidget', 'mob-settler-c': 'fidget', 'mob-settler-d': 'fidget' };
 const DT = 1 / 60, at = (name) => new URL(`../../src/render/models/${name}.glb`, import.meta.url);
 
 // Everyone on a person's skeleton whose moves are all recorded, the dead ones too.
@@ -100,7 +100,7 @@ describe('a neighbour out about the village', () => {
     stepFolk(mind, body, { met: false, stops: true, standing: true, doing: undefined, turning: true }, 0);
     expect(body.clip).toBe(null);
   });
-  it.each([['hub-healer', 1.15], ['hub-healer', 1.55], ['hub-smith', 1.4], ['hub-guide', 1.1], ['hub-merchant', 1.3], ['mob-settler-a', 1.2], ['mob-settler-b', 1.15], ['mob-settler-b', 2.2]])('%s walks at %s m/s with one foot or the other still, however low they carry the other', (name, v) => {
+  it.each([['hub-healer', 1.15], ['hub-healer', 1.55], ['hub-smith', 1.4], ['hub-guide', 1.1], ['hub-merchant', 1.3], ['mob-settler-a', 1.2], ['mob-settler-b', 1.15], ['mob-settler-c', 1.15], ['mob-settler-d', 1.2], ['mob-settler-b', 2.2]])('%s walks at %s m/s with one foot or the other still, however low they carry the other', (name, v) => {
     const root = skeleton(`render/models/${name}.glb`), body = new LivingBody(root, movesOf(name)), g = new THREE.Group().add(root), at = { L: new THREE.Vector3(), R: new THREE.Vector3() }, p = new THREE.Vector3();
     let slid = 0, n = 0;
     for (let k = 0, z = 0; k < 480; k++) {
@@ -129,7 +129,7 @@ describe('a neighbour out about the village', () => {
   });
 });
 
-it.each(['mob-settler-a', 'mob-settler-b'])('%s gives when it is struck, and stays down when it falls', (name) => {
+it.each(['mob-settler-a', 'mob-settler-b', 'mob-settler-c', 'mob-settler-d'])('%s gives when it is struck, and stays down when it falls', (name) => {
   const root = skeleton(`render/models/${name}.glb`), me = makeRecorded(root, movesOf(name), true), v = new THREE.Vector3();
   const at = (bone) => { root.updateMatrixWorld(true); return root.getObjectByName(bone).getWorldPosition(v).clone(); };
   const e = { rotation: 0, windupUntil: 0, lastHit: 0, hitDirection: new THREE.Vector3(0, 0, -1) };

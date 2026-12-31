@@ -24,7 +24,7 @@ afterEach(() => { vi.useRealTimers(); });
 
 /** How high above its shoulder a settler's hands get in two seconds with the player `d` metres off. */
 async function reach(d: number) {
-  const entity = mobEntity('villager', 6, new THREE.Vector3());
+  const entity = mobEntity('villager', 4, new THREE.Vector3());
   await loadCharacterModel(characterModelUrl(entity)!);
   useGameStore.setState({ playerPosition: { x: d, y: 0, z: 0 } });
   const h = await mountR3F(<MobModel entity={entity} />);

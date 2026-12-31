@@ -215,6 +215,8 @@ interface Body extends Marks {
   homeZ?: number;
   /** What a neighbour does where they stand (world/hubErrands.ts), and the way they are turning to. */
   doing?: string | undefined;
+  /** Stands and sings on the road (game/settlers.ts). */
+  sings?: boolean;
   toward?: number;
   /** What a beast does with itself while nobody is after it (game/wildLife.ts): its picture's own, written each frame. */
   does?: 'sleep' | 'graze' | null;

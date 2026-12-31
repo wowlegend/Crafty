@@ -3,11 +3,11 @@
 import { npcName } from '../i18n/npcName.js';
 import type { Line, Say } from '../i18n/i18n.ts';
 
-type Named = { type: string; elite?: string | null | undefined; role?: string | undefined; npcName?: string | undefined; nameKey?: Line | undefined; trait?: string | null | undefined; affix?: string | undefined; givenName?: string | undefined };
+type Named = { id?: unknown; type: string; elite?: string | null | undefined; role?: string | undefined; npcName?: string | undefined; nameKey?: Line | undefined; trait?: string | null | undefined; affix?: string | undefined; givenName?: string | undefined };
 
-export function entityName(t: Say, { type, elite, role, npcName: own, nameKey, trait, affix, givenName }: Named): string {
+export function entityName(t: Say, { id, type, elite, role, npcName: own, nameKey, trait, affix, givenName }: Named): string {
   if (givenName) return givenName;
-  if (type === 'villager') return npcName(t, role, own);
+  if (type === 'villager') { const who = npcName(t, role, own, id); return who.charAt(0).toUpperCase() + who.slice(1); }
   const key = nameKey ?? `mob.${type}.one` as Line; // t() hands back a key whose words have not come
   const said = t(key);
   const name = said !== key ? said : own || String(type).replaceAll('_', ' ');

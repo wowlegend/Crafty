@@ -17,7 +17,11 @@ import { skyLevel } from '../render/skyLight.ts';
 import { makeWarmUp } from '../render/warmUp.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { getLiveZones } from '../world/ElementZoneSystem.tsx';
+import { registerVoices } from '../audio/SoundManager.tsx';
 import { Scatter, type Sight } from './scatter.ts';
+import { noteOf, TREAD_VOICES } from './voices.ts';
+
+registerVoices(TREAD_VOICES);
 import { makeTrails } from './whoWalks.ts';
 
 /** The nearest creature the player could bind at once, within a few steps, or null (game/allegiance.ts snareTakes). */
@@ -39,6 +43,7 @@ export default function ScatterView() {
   const sight = useMemo(() => ({ day: 1, out: 1 }) as Omit<Sight, 'camera'> as Sight, []);
   useEffect(() => {
     GameMethods.scatter = scatter;
+    scatter.steps.hear = (what, n, at) => useGameStore.getState().playSpatialSound?.(`tread:${what}`, at, noteOf(what, n), 7, false);
     useGameStore.setState({ triggerGPUSparks: scatter.burst.bind(scatter) });
     const off = registerPooledLight(scatter.lamp);
     return () => {

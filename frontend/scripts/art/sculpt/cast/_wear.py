@@ -30,8 +30,8 @@ def trousers(m, hem=1.9, ease=0.016, top=None, belt=False, key=''):
                  tight=lambda p: 0.30 * gauss(p[:, 1] - top + 0.02, 0.02) - 0.06 * np.clip((0.75 - p[:, 1]) / 0.3, 0, 1), pin=(lambda p: (p[:, 1] > top - 0.03) * 0.9) if belt else None, frames=40, key=key)
 
 
-def shirt(m, sleeve=1.92, ease=0.024, tail=None, open_=0.10, wide=0.10, cuff=0.30, wear=(), key='', extra=-0.06, high=0.030):
-    """A loose shirt, gathered at the cuffs. open_: how deep its neck is cut in front, wide: how wide there."""
+def shirt(m, sleeve=1.92, ease=0.024, tail=None, open_=0.10, wide=0.10, cuff=0.30, wear=(), key='', extra=-0.06, high=0.030, slit=0.0):
+    """A loose shirt, gathered at the cuffs. slit: between sleeve and body (drape.py slits). open_: how deep its neck is cut in front, wide: how wide there."""
     m, neck, tail = m.short(sleeve + 0.12), m.at['neck'][1], m.at['hips'][1] - 0.02 if tail is None else tail
 
     def keep(p):
@@ -39,7 +39,7 @@ def shirt(m, sleeve=1.92, ease=0.024, tail=None, open_=0.10, wide=0.10, cuff=0.3
         collar = np.hypot(p[:, 0], (p[:, 2] - 0.012) * 1.05) > 0.066 - 0.5 * np.maximum(0, neck - 0.03 - p[:, 1])
         slit = (np.abs(p[:, 0]) < wide * np.maximum(0, p[:, 1] - neck + open_)) & (p[:, 2] > 0.02)
         return (p[:, 1] > tail) & (dn < sleeve) & collar & (p[:, 1] < neck + high) & ~slit
-    return drape(m, keep, ease=ease, tight=lambda p: cuff * gauss(m.down(p) - sleeve + 0.05, 0.03) * (m.down(p) > 0) + extra, frames=42, wear=wear, key=key)
+    return drape(m, keep, ease=ease, tight=lambda p: cuff * gauss(m.down(p) - sleeve + 0.05, 0.03) * (m.down(p) > 0) + extra, frames=42, wear=wear, slit=slit, key=key)
 
 
 def band(over, point, normal, half, thick, centre=None, reach=0.35, sink=0.004, only=None, bevel=0.0015):

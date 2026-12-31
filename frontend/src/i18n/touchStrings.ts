@@ -16,6 +16,7 @@ export const TOUCH_STRINGS = {
     // The names on the elements round the power button (ui/touch/PowerPad.tsx), before the powers page has brought its own.
     'element.fire': 'Fire', 'element.frost': 'Frost', 'element.storm': 'Storm', 'element.void': 'Void',
     'notice.watch': 'It is behind you',
+    'settler.song': 'Dance with me, keeper! Tap the note at the top right, and I will teach you one of mine.',
     'dance.learnt': 'The night taught you a dance: {dance}. Tap the note at the top right', 'dance.learntMany': 'The nights you held taught you {n} dances. Tap the note at the top right',
     'notice.bind': 'You can bind monsters: strike one until its bar turns green, then tap the new button, and it fights for you',
     'deny.bindFull': 'Your squad and your village are full. Tap again to let one go',
@@ -46,6 +47,7 @@ export const TOUCH_STRINGS = {
     'notice.power.glider': 'The Ember Kite is yours! Jump from somewhere high, then tap Jump again to sail. Look down to dive, up to climb.',
   } satisfies Partial<Record<Line, string>>,
   'zh-CN': {
+    'settler.song': '守火人，和我一起跳吧！点右上角的音符，我教你一支我的舞。',
     'dance.learnt': '这一夜教会了你一支舞：{dance}。点右上角的音符', 'dance.learntMany': '你守过的夜教会了你{n}支舞。点右上角的音符',
     'notice.padSilent': '还没有声音：点一下屏幕即可唤醒',
     'gear.hint': '轻点物品即可查看。',

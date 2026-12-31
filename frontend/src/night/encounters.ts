@@ -39,7 +39,7 @@ export const ENCOUNTERS = Object.freeze([
   row('skitter_trio', ['day', 'night'], [1, 4], 0.8, [['skitterling', 3]]),
   row('boar_herd', ['day'], [0, 4], 0.6, [['pig', 2, 3]]),
   row('ox_pair', ['day'], [0, 4], 0.4, [['cow', 2]]),
-  row('settler', ['day'], [0, 4], 0.5, [['villager', 1]]),
+  row('settler', ['day'], [0, 4], 0.8, [['villager', 1]]),
   row('night_strays', ['night'], [0, 4], 1.6, [['pig', 1]]),
   row('night_ox', ['night'], [0, 4], 0.4, [['cow', 1]]),
   row('hound_pack', ['day'], [1, 4], 0.7, [['duskhound', 3]]),

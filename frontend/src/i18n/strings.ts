@@ -422,7 +422,7 @@ const EN = {
     'hud.distance': '{m}m',
     'compass.n': 'N', 'compass.ne': 'NE', 'compass.e': 'E', 'compass.se': 'SE',
     'compass.s': 'S', 'compass.sw': 'SW', 'compass.w': 'W', 'compass.nw': 'NW', 'compass.behind': 'Behind you',
-    'compass.villager': 'Villager',
+    'folk.0': 'a farmhand', 'folk.1': 'a market woman', 'folk.2': 'the tea pedlar', 'folk.3': 'the singer',
     'deny.bindCalm': 'It minds its own business: strike it first',
     'bind.now': 'It joins you',
     'friend.joined': 'It joins you', 'friend.home': 'It lives in your village now', 'friend.legend': 'A legend is yours', 'friend.grown': '{from} has grown', 'friend.fused': 'Two are one now',

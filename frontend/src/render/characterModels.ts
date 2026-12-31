@@ -37,8 +37,11 @@ import catUrl from './models/pet-cat.glb?url';
 import henUrl from './models/hub-hen.glb?url';
 import settlerAUrl from './models/mob-settler-a.glb?url';
 import settlerBUrl from './models/mob-settler-b.glb?url';
+import settlerCUrl from './models/mob-settler-c.glb?url';
+import settlerDUrl from './models/mob-settler-d.glb?url';
 import golemUrl from './models/form-golem.glb?url';
 import { heartUrl } from './heartUrl.ts';
+import { settlerOf } from '../utils/settlerOf.ts';
 import type { Rank } from '../utils/turns.ts';
 import { askAgain } from '../utils/askAgain.ts';
 
@@ -78,8 +81,8 @@ export const FAMILY_MODEL_URLS = { tansy: childUrl, fern: motherUrl, odo: father
 /** The village's small animals (pets/VillageAnimalsView.tsx). */
 export const ANIMAL_MODEL_URLS = { cat: catUrl, hen: henUrl } as const;
 
-/** The settlers met in the wild, each one or the other for life by its id. */
-export const SETTLER_MODEL_URLS: readonly string[] = [settlerAUrl, settlerBUrl];
+/** The settlers met in the wild, each one of the four for life by its id. */
+export const SETTLER_MODEL_URLS: readonly string[] = [settlerAUrl, settlerBUrl, settlerCUrl, settlerDUrl];
 
 /**
  * The model URL for a mob entity: a hub neighbour by role, a wild mob by its type, a bound ally as what it was (CharacterBody washes it in the bind's
@@ -91,7 +94,7 @@ export function characterModelUrl(entity: Mob | Ally): string {
   if (entity.keeper) return GLOAM_MODEL_URL;
   if (entity.hybridId) return HYBRID_MODEL_URLS[entity.hybridId as HybridId] ?? huskUrl;
   if (entity.missionOre) return heartUrl(golemUrl, String(entity.missionOre));
-  if (entity.type === 'villager') return SETTLER_MODEL_URLS[Math.abs(Math.floor(Number(entity.id) || 0)) % 2]!;
+  if (entity.type === 'villager') return SETTLER_MODEL_URLS[settlerOf(entity.id)]!;
   return MOB_MODEL_URLS[entity.type] ?? CREATURE_MODEL_URLS[entity.type] ?? huskUrl;
 }
 

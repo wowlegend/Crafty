@@ -17,7 +17,7 @@ const LOOK_MS = 200;
 const ICON: Readonly<Record<string, IconName | undefined>> = { kindle: 'ember', crate: 'chest-open', light: 'ember', night: 'moon', deep: 'moon', talk: 'talk', chest: 'chest-open', hold: 'shrine', fish: 'fish', ship: 'ship', stone: 'skull', hoard: 'chest-open', dig: 'pickaxe', whistle: 'ship', rune: 'magic', lift: 'heart', vigil: 'ember', carry: 'heart' };
 type Named = Line | { key: Line; vars?: Vars };
 /** What a press would do: `line` says it, but for what every place offers, which `act.<act>` says. */
-interface Near { act: string; line?: Line; vars?: { boss: Named; n: number }; role?: string; who?: string }
+interface Near { act: string; line?: Line; vars?: { boss: Named; n: number }; role?: string; who?: string; id?: unknown }
 /** A name that is itself a line of the tables, with what goes in it. */
 const named = (t: Say, v: Named) => (typeof v === 'string' ? t(v) : t(v.key, v.vars));
 
@@ -28,14 +28,14 @@ export const ActPrompt = React.memo(() => {
   useEffect(() => {
     const look = () => setNear((was) => {
       const now = actNear(useGameStore.getState()) as Near | null;
-      return now?.act === was?.act && now?.who === was?.who && now?.line === was?.line && now?.vars?.n === was?.vars?.n ? was : now;
+      return now?.act === was?.act && now?.who === was?.who && now?.id === was?.id && now?.line === was?.line && now?.vars?.n === was?.vars?.n ? was : now;
     });
     look();
     const id = setInterval(look, LOOK_MS);
     return () => clearInterval(id);
   }, []);
   if (!near) return null;
-  const line = near.line ? t(near.line, near.vars && { ...near.vars, boss: named(t, near.vars.boss) }) : t(`act.${near.act}` as Line, { who: npcName(t, near.role, near.who) });
+  const line = near.line ? t(near.line, near.vars && { ...near.vars, boss: named(t, near.vars.boss) }) : t(`act.${near.act}` as Line, { who: npcName(t, near.role, near.who, near.id) });
   const away = near.line === 'ship.word.wheel' ? '' : undefined; // at the wheel the sea ahead is what matters
   if (keys) return <div data-testid="act-prompt" data-act={near.act} data-away={away} className="act halo"><Key>G</Key>{line}</div>;
   return (
