@@ -8,6 +8,7 @@ import { billowNode } from './cloudFieldNode.ts';
 import { cloudMap } from './cloudMapNode.ts';
 import { makeSkyPalette, type SkyPalette } from './skyPalette.ts';
 import { MOON_NOON } from './keyLight.ts';
+import { skyInDark } from './theDark.ts';
 import type { Float, Tint, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
 
 // THE SKY: the hour's colours, the sun, the night (stars, the Milky Way, the moon, a rare
@@ -289,7 +290,7 @@ export function createSkyDomeNodeMaterial() {
     col.assign(col.mul(float(1).sub(hides)).add(seen.mul(over).mul(float(1).sub(moonClear.mul(BLOOD_MOON.clear)))));
     // So near the sun the eye is dazzled: its glare lies over the clouds round it too.
     col.addAssign(u.halo.mul(pow(s, 14).mul(0.1).add(pow(s, 90).mul(0.42)).add(pow(s, 600).mul(0.5))).mul(cover.mul(over)));
-    return vec4(col, 1);
+    return vec4(skyInDark(col, dir), 1);
   });
 
   const material = new MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, fog: false });
