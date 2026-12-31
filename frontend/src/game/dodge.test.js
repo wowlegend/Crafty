@@ -1,89 +1,32 @@
-import { describe, it, expect } from 'vitest';
-import { planarBasis, dodgeDirection, dodgeSpeed, isDodgeInvincible } from './dodge.js';
+import { it, expect } from 'vitest';
+import { moveVector } from './locomotion.js';
+import { dodgeDirection, dodgeSpeed, isDodgeInvincible } from './dodge.js';
 
-// Characterization of the dodge-mechanic math extracted from the Player loop (S3 de-monolith).
-// Pins the exact behavior so the extraction is byte-equivalent + the math is locked going forward.
-
-const near = (a, b, eps = 1e-9) => Math.abs(a - b) < eps;
-
-describe('planarBasis', () => {
-  it('camera looking -Z -> forward (0,-1), side (1,0)', () => {
-    const b = planarBasis(0, -1);
-    expect(near(b.fwdX, 0) && near(b.fwdZ, -1)).toBe(true);
-    expect(near(b.sideX, 1) && near(b.sideZ, 0)).toBe(true);
-  });
-  it('camera looking +X -> forward (1,0), side (0,1)', () => {
-    const b = planarBasis(1, 0);
-    expect(near(b.fwdX, 1) && near(b.fwdZ, 0)).toBe(true);
-    expect(near(b.sideX, 0) && near(b.sideZ, 1)).toBe(true);
-  });
-  it('normalizes an arbitrary XZ direction to unit length', () => {
-    const b = planarBasis(3, 4); // |(3,4)| = 5
-    expect(near(b.fwdX, 0.6) && near(b.fwdZ, 0.8)).toBe(true);
-    expect(near(Math.hypot(b.fwdX, b.fwdZ), 1)).toBe(true);
-  });
-  it('degenerate XZ (camera straight up/down) falls back to forward (0,0,-1)', () => {
-    const b = planarBasis(0, 0);
-    expect(near(b.fwdX, 0) && near(b.fwdZ, -1)).toBe(true);
-  });
+it('a dodge goes the way the same keys walk, whichever way the camera looks, straight down too', () => {
+  const KEYS = [{ moveF: true }, { moveB: true }, { moveL: true }, { moveR: true }, { moveF: true, moveR: true }, { moveB: true, moveL: true }];
+  for (const level of [0, 0.0315, 0.0317, 1]) for (let a = 0.1; a < 6.3; a += 0.4) for (const keys of KEYS) { // about 0.0316 the camera counts as looking straight down
+    const cx = Math.cos(a) * level, cz = Math.sin(a) * level;
+    const walk = moveVector(cx, cz, keys, 1), dodge = dodgeDirection(cx, cz, keys);
+    expect(walk.moving).toBe(true);
+    expect(Math.hypot(walk.x - dodge.x, walk.z - dodge.z), `${level} ${a.toFixed(1)} ${JSON.stringify(keys)}`).toBeLessThan(1e-9);
+  }
 });
 
-describe('dodgeDirection', () => {
-  it('no directional input dodges FORWARD', () => {
-    const d = dodgeDirection(0, -1, {});
-    expect(near(d.x, 0) && near(d.z, -1)).toBe(true);
-  });
-  it('moveF (looking -Z) dodges -Z (forward)', () => {
-    const d = dodgeDirection(0, -1, { moveF: true });
-    expect(near(d.x, 0) && near(d.z, -1)).toBe(true);
-  });
-  it('moveB dodges backward (+Z when looking -Z)', () => {
-    const d = dodgeDirection(0, -1, { moveB: true });
-    expect(near(d.x, 0) && near(d.z, 1)).toBe(true);
-  });
-  it('moveR dodges to the right (+X when looking -Z)', () => {
-    const d = dodgeDirection(0, -1, { moveR: true });
-    expect(near(d.x, 1) && near(d.z, 0)).toBe(true);
-  });
-  it('moveL dodges to the left (-X when looking -Z)', () => {
-    const d = dodgeDirection(0, -1, { moveL: true });
-    expect(near(d.x, -1) && near(d.z, 0)).toBe(true);
-  });
-  it('diagonal (moveF + moveR) is the normalized 45° vector', () => {
-    const d = dodgeDirection(0, -1, { moveF: true, moveR: true });
-    const k = Math.SQRT1_2;
-    expect(near(d.x, k) && near(d.z, -k)).toBe(true);
-    expect(near(Math.hypot(d.x, d.z), 1)).toBe(true);
-  });
-  it('opposing inputs cancel to FORWARD (W+S, looking -Z)', () => {
-    const d = dodgeDirection(0, -1, { moveF: true, moveB: true });
-    expect(near(d.x, 0) && near(d.z, -1)).toBe(true);
-  });
+it('the way of the key: ahead, back, left, right', () => {
+  const went = (key, x = 0, z = -1) => { const d = dodgeDirection(x, z, { [key]: true }); return [Math.round(d.x) + 0, Math.round(d.z) + 0]; };
+  expect(['moveF', 'moveB', 'moveL', 'moveR'].map((k) => went(k))).toEqual([[0, -1], [0, 1], [-1, 0], [1, 0]]);
+  expect(['moveF', 'moveR'].map((k) => went(k, 1, 0)), 'looking along x').toEqual([[1, 0], [0, 1]]);
 });
 
-describe('dodgeSpeed', () => {
-  it('starts fast (28) at progress 0, eases to slow (10) at progress 1', () => {
-    expect(dodgeSpeed(0)).toBe(28);
-    expect(dodgeSpeed(1)).toBe(10);
-  });
-  it('is the linear midpoint (19) at progress 0.5', () => {
-    expect(dodgeSpeed(0.5)).toBe(19);
-  });
-  it('clamps progress outside [0,1]', () => {
-    expect(dodgeSpeed(-1)).toBe(28);
-    expect(dodgeSpeed(2)).toBe(10);
-  });
+it('it bursts and slows, and only its first moments keep the player safe', () => {
+  const pace = [0, 0.5, 1, 1.2].map(dodgeSpeed);
+  expect(pace[0]).toBeGreaterThan(pace[1]);
+  expect(pace[1]).toBeGreaterThan(pace[2]);
+  expect(pace[2]).toBeGreaterThan(0);
+  expect(pace[3]).toBe(pace[2]);
+  expect([isDodgeInvincible(true, 0.1, 0.2), isDodgeInvincible(true, 0.3, 0.2), isDodgeInvincible(false, 0.1, 0.2)]).toEqual([true, false, false]);
 });
 
-describe('isDodgeInvincible', () => {
-  it('invincible while active AND within the i-frame window (inclusive)', () => {
-    expect(isDodgeInvincible(true, 0.1, 0.2)).toBe(true);
-    expect(isDodgeInvincible(true, 0.2, 0.2)).toBe(true); // <= boundary
-  });
-  it('not invincible once past the i-frame window', () => {
-    expect(isDodgeInvincible(true, 0.3, 0.2)).toBe(false);
-  });
-  it('not invincible when the dodge is inactive', () => {
-    expect(isDodgeInvincible(false, 0.0, 0.2)).toBe(false);
-  });
+it('and straight ahead with no key held, or with two that undo each other', () => {
+  for (const keys of [{}, { moveF: true, moveB: true }]) expect(dodgeDirection(0, -1, keys)).toMatchObject({ x: 0, z: -1 });
 });

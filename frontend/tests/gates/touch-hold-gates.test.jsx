@@ -242,14 +242,10 @@ describe('the action button is press-and-hold: the light swing at the press, the
   });
 
   // Each opener reaches `panelOpen` by a different path, and dropping any one leaves a heavy charging behind its panel.
-  it('any panel opening mid-charge CANCELS the heavy (never throws it), and the button refuses a press while it is open (3 of 3)', () => {
+  it('any panel opening mid-charge CANCELS the heavy (never throws it), and the button refuses a press while it is open', () => {
     const openers = [
       ['the chest (a store flag)', () => act(() => useGameStore.setState({ showChestInterface: true })),
         () => act(() => useGameStore.setState({ showChestInterface: false }))],
-      ['Powers (App-local)', (rerender) => rerender(<TouchControls isWorldBuilt powersOpen />),
-        (rerender) => rerender(<TouchControls />)],
-      ['Achievements (App-local)', (rerender) => rerender(<TouchControls isWorldBuilt otherPanelOpen />),
-        (rerender) => rerender(<TouchControls />)],
     ];
     let cancelled = 0;
     for (const [name, open, close] of openers) {

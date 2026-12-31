@@ -1,5 +1,5 @@
 // placeFile.ts: the painted models of places (scripts/art/placekit.py: the landmarks and the Hearth's buildings) out of their files. They hold plain meshes
-// and no pictures, so this reads them without three's GLTFLoader, and a worker can (render/place.worker.ts). And a geometry as a message carries it.
+// and no pictures, so this reads them without three's GLTFLoader, and a worker can (render/place.job.ts). And a geometry as a message carries it.
 import * as THREE from 'three';
 
 /** What a whole step of `_LOC` is, metres (scripts/art/placekit.py LAID_M). */

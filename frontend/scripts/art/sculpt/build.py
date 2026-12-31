@@ -33,9 +33,7 @@ UNPLAYED = {'form-comet': {'hover', 'windup_bite', 'windup_breath', 'stagger', '
 
 
 def played(ch):
-    """The clips its file carries. What has eight legs, or six, crawls by rule (src/render/crawling.ts); only the storm hounds are ever seen glad."""
-    if 'femur1_L' in ch.rig.names:
-        return []
+    """The clips its file carries. Only the player's own, and the village's, are ever seen glad (src/pets)."""
     return [c for c in ch.clips if c[0] not in UNPLAYED.get(ch.name, ()) and not (c[0] == 'joy' and ch.name.startswith(('creature-', 'mob-')))]
 
 

@@ -33,10 +33,10 @@ const SETTLE_FRAMES = 14, SETTLE_MS = 2500;
  * GameScene's answer to lost graphics. The world stops where it is, `reopen` gives the renderer a new device, and it
  * goes on from there a tier lighter; nobody has to press anything. When no device is to be had, or it goes again at once,
  * the panel offers the way back. A phone also takes it from any page that is put `away`, whatever the game asks of it: then nothing gets lighter, however
- * often the player looks at another app. `lighter` is told when it does.
+ * often the player looks at another app.
  */
-export async function onDeviceLost({ gl, away = false, reopen, lighter, getState, doc = document, now = () => performance.now(), raf }: {
-  gl: Renderer; away?: boolean; lighter?: () => void; reopen: () => Promise<boolean>; getState: () => Pick<GameState, 'setGraphicsReturning' | 'setGraphicsLost' | 'setQualityTier' | 'qualityTier'>;
+export async function onDeviceLost({ gl, away = false, reopen, getState, doc = document, now = () => performance.now(), raf }: {
+  gl: Renderer; away?: boolean; reopen: () => Promise<boolean>; getState: () => Pick<GameState, 'setGraphicsReturning' | 'setGraphicsLost' | 'setQualityTier' | 'qualityTier'>;
   doc?: Pick<Document, 'pointerLockElement' | 'exitPointerLock'>; now?: () => number; raf?: NextFrame;
 }): Promise<boolean> {
   const { setGraphicsReturning, setGraphicsLost: setLost, setQualityTier, qualityTier } = getState();
@@ -58,7 +58,6 @@ export async function onDeviceLost({ gl, away = false, reopen, lighter, getState
         tooHeavy = false;
         backAt = now();
         if (qualityTier !== 'low') setQualityTier(qualityTier === 'high' ? 'med' : 'low');
-        lighter?.();
       }
       markShadowWorldChanged();
       await new Promise<void>((done) => {

@@ -7,7 +7,7 @@ import { HITSTOP } from '../../game/trauma.js';
 import type { Moves } from '../../game/weapons.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { runsTo } from '../../world/onTheGround.ts';
-import { lightUp, onOpenGround, woundDragon, world } from '../deeds.ts';
+import { lightUp, mayHold, mayStrike, onOpenGround, woundDragon, world } from '../deeds.ts';
 import { floorAt, playerBody, type Quarry } from '../spells.ts';
 import type { Cast, Element } from '../elements.ts';
 import type { By, Way } from '../states.ts';
@@ -78,10 +78,10 @@ export function ahead(p: Point, dir: Flat, m: number, end = false): Point | null
 }
 
 /** Hurt and touch everyone within `r` of a place on the ground whom no wall hides from it, thrown outward; how many there were. */
-export function wave(at: Point, r: number, worth: number, el: Element | null, o: { force?: number; toss?: number; stagger?: number; touch?: number; but?: Mob; by?: By; up?: number } = {}) {
-  const by = o.by ?? 'player', blow = world.blow(by), hit = onOpenGround(at, r, o.but, o.up ?? 4);
+export function wave(at: Point, r: number, worth: number, el: Element | null, o: { force?: number; toss?: number; stagger?: number; touch?: number; but?: Mob; by?: By; up?: number; arm?: boolean } = {}) {
+  const by = o.by ?? 'player', blow = world.blow(by), hit = onOpenGround(at, r, o.but, o.up ?? 4, !el || o.arm ? mayStrike : mayHold);
   for (const e of hit) {
-    if (worth) world.hurt(e, blow * worth, { el, by, force: o.force ?? 3, from: at, toss: o.toss, stagger: o.stagger ?? 500 });
+    if (worth) world.hurt(e, blow * worth, { el, by, arm: o.arm, force: o.force ?? 3, from: at, toss: o.toss, stagger: o.stagger ?? 500 });
     if (el && (o.touch ?? 1) > 0) lightUp(e, el, by, o.touch ?? 1);
   }
   if (worth && woundDragon(at, r, blow * worth, el ?? 'steel')) return hit.length + 1;

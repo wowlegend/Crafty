@@ -2,7 +2,6 @@
 // the beast. What stands the picture behind the hero is laid over this afterwards (film.ts, fight/fightView.ts).
 import * as THREE from 'three';
 import { EYE_BOB_M, EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
-import { GameMethods } from '../GameMethods.ts';
 import { playerFight } from '../fight/playerFight.ts';
 import { KICK_PROFILES, addKick, stepKick } from '../game/cameraKick.ts';
 import { decayShake, shakeDir, shakeTrauma } from '../game/cameraShakeChannel.ts';
@@ -10,6 +9,7 @@ import { rideTurn } from '../game/movingGround.ts';
 import { BOOM_AIM_Y, BOOM_DIST_M, BOOM_WALL_GAP_M, TRANSFORM_CAM_SEC, advanceTransformCam, heldBlend, heldPose, revealPullIn, sweepStart, transformCamEnvelope, transformCamPose } from '../game/transformCam.ts';
 import { SHAKE_WEIGHT_MAX, shakeOffset } from '../game/trauma.ts';
 import { MOUNTS, rideEye, riding } from '../pets/ride.ts';
+import { isGiant } from '../powers/form.ts';
 import { markFollowView } from '../render/followView.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { kickUp } from '../scatter/kickUp.ts';
@@ -45,7 +45,7 @@ const GALLOP_MPS = 9, GATHERED_S = 0.1;
 
 /** Footsteps in stride, by what is underfoot and whose feet they are, and the thud and the dip of a landing. A giant's are its own (powers/titan.ts). */
 function tread(p: Self, f: Frame, walks: boolean, pace: number) {
-  const now = f.state.clock.elapsedTime, { x, y, z } = p.camera.position, giant = !!GameMethods.powers?.strides(), play = giant ? null : useGameStore.getState().playSpatialSound;
+  const now = f.state.clock.elapsedTime, { x, y, z } = p.camera.position, play = isGiant() ? null : useGameStore.getState().playSpatialSound;
   const mount = riding(), low = mount ? MOUNT_FALLS[mount] : (f.asBeast && BEAST_FALLS[useGameStore.getState().activeBeastForm ?? '']) || 1, gallops = !!mount && pace > GALLOP_MPS;
   const dust = (on: string, speed?: number) => kickUp(f.at.x, f.feetY, f.at.z, on, speed);
   const wait = gallops ? (p.gathered ? 0.24 : GATHERED_S) : low < 1 ? 0.4 : Math.max(0.28, 0.42 - pace * 0.01);

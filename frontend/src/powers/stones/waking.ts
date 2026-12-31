@@ -27,11 +27,16 @@ export const useWaking = create<{ now: Waking | null }>()(() => ({ now: null }))
 const waits: Waking[] = [];
 let until = 0, due = 0;
 
-/** What a change of the book has woken. A pair of families that has woken before is no news, and neither is a Heart that comes with a change of the whole way of fighting. */
+/** The Hearts that a change of the book has come to give, with whether each is worn: over one won from a boss it is not (book.ts wearRune). Not the beast's, which
+ *  everybody has from the first, and none that comes with a change of the whole way of fighting. */
+export function heartsBy({ runeBook: a }: Pick<GameState, 'runeBook'>, { runeBook: b }: Pick<GameState, 'runeBook'>): { h: Heart; worn: boolean }[] {
+  if (a.owned === b.owned) return [];
+  const has = heartsOf(a), had = heartsOf(b);
+  return FAMILIES.map((f) => HEART_OF[f]).filter((h) => h !== 'beast' && has.includes(h) && !had.includes(h)).map((h) => ({ h, worn: a.heart === h }));
+}
+/** What a change of the book has woken. A pair of families that has woken before is no news. */
 export function wokenBy(s: Pick<GameState, 'runeBook'>, p: Pick<GameState, 'runeBook'>): Waking[] {
-  const a = s.runeBook, b = p.runeBook, out: Waking[] = [], had = heartsOf(b);
-  // Not the beast's: that one everybody has from the first.
-  if (a.owned !== b.owned) for (const f of FAMILIES) { const h = HEART_OF[f]; if (h !== 'beast' && heartsOf(a).includes(h) && !had.includes(h)) out.push({ kind: 'heart', id: h }); }
+  const a = s.runeBook, b = p.runeBook, out: Waking[] = heartsBy(s, p).filter((x) => x.worn).map(({ h }) => ({ kind: 'heart', id: h }));
   for (const id of a.known ?? []) if (!b.known?.includes(id)) out.push({ kind: 'bond', id });
   for (const id of a.curses ?? []) if (!b.curses?.includes(id)) out.push({ kind: 'curse', id });
   return out;

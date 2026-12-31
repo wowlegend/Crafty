@@ -5,11 +5,10 @@ import * as THREE from 'three';
 import { MeshBasicNodeMaterial, type Node } from 'three/webgpu';
 import { attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, cos, float, fract, mix, modelWorldMatrix, mx_noise_float, normalWorld, normalize, positionGeometry, positionWorld, sin, smoothstep, uniform, uv, varying, vec3, vec4 } from 'three/tsl';
 import { useFrame } from '@react-three/fiber';
-import { worldNow } from '../../game/worldClock.ts';
 import { makeSeededRandom } from '../../game/seededRandom.ts';
 import { skyFrameRef } from '../../render/mood.ts';
 import type { Statue } from './statues.ts';
-import { wayOf } from './whale.ts';
+import { swimsBy, wayOf } from './whale.ts';
 import { whalesNear } from './whaleHere.ts';
 import { BEAT_S, swimAt, type Swim } from './whaleWay.ts';
 
@@ -119,7 +118,7 @@ function GhostWhale({ at, still }: { at: Statue; still?: number }) {
   useFrame(({ camera }) => {
     const o = root.current;
     if (!o) return;
-    const t = still ?? worldNow() / 1000, s = swimAt(wayOf(at), t, _swim), far = Math.hypot(camera.position.x - s.x, camera.position.z - s.z);
+    const t = still ?? swimsBy(), s = swimAt(wayOf(at), t, _swim), far = Math.hypot(camera.position.x - s.x, camera.position.z - s.z);
     g.u.t.value = t % 3600;
     g.u.show.value = Math.min(1, skyFrameRef.current.stars * 1.3) * Math.min(1, Math.max(0, (FAR_M - far) / FADE_M));
     g.u.bend.value = Math.max(-0.012, Math.min(0.012, s.bend)); g.u.fits.value = s.fits;

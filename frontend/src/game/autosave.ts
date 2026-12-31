@@ -3,12 +3,8 @@ import type { GameState } from '../store/gameState.ts';
 import { PERSISTED_KEYS } from './saveSchema.ts';
 import { inSession } from '../net/role.ts';
 
-/**
- * The autosave scheduler (pure; the save is injected). schedule() arms one save `delayMs` after the first change since
- * the last save, and further changes join it rather than push it back: the clock advances gameTime every second, so a
- * timer restarted on each change would never fire while a game is being played. flush() saves at once if a save is
- * pending; cancel() drops it.
- */
+/** Saves `delayMs` after the first change since the last save. Later changes join that one and do not push it back: the clock changes every
+ *  second, so a timer begun anew each time would never run out. */
 export function createAutosave({ save, delayMs = 5000 }: { save: () => void; delayMs?: number }) {
   let timer: ReturnType<typeof setTimeout> | null = null;
   const clear = () => { if (timer !== null) { clearTimeout(timer); timer = null; } };
@@ -19,9 +15,8 @@ export function createAutosave({ save, delayMs = 5000 }: { save: () => void; del
   };
 }
 
-// The keys whose change schedules a save: every key a save records, so a field cannot be persisted and never saved,
-// and isAlive: a death changes what the save writes (store saveActiveWorld, game/saveSchema.js asRespawned), and with
-// the clock held on the death screen nothing else would schedule one: a refresh there would load the save made alive.
+// What schedules a save: every key a save records, and isAlive, since a death changes what is written (game/saveSchema.ts asRespawned) and
+// nothing else moves on the death screen.
 const TRIGGER_KEYS: readonly (keyof GameState)[] = [...PERSISTED_KEYS, 'isAlive'];
 
 /**

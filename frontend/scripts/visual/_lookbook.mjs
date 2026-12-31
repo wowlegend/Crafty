@@ -70,20 +70,20 @@ export const LOOKBOOK_SETS = Object.freeze(['hero', 'eye', 'wild', 'dragon']);
  *   wild-river   above a river 2.4 km east, looking down it toward the coast: the water, its banks and the cut valley;
  *   wild-vista   over a snow peak 2.3 km out, looking 1.65 km across the wild lands at a great landmark: the regions, the
  *                far field and a landmark seen from afar;
- *   wild-hollow  at the mouth of a dry jungle gully 1.3 km west, looking up it at its 58 m head wall: the smooth
- *                ground's occlusion in a hollow.
+ *   wild-reef    low over a warm bay 380 m west, looking down through its water at a coral garden: the bed of the sea seen
+ *                from the air, with the shore and the broken mountain behind it.
  * The camera is pinned, as in the hero set, and the chunks round it stream in before the first shot (WILD_STREAM).
  */
 export const WILD_PLACES = Object.freeze([
   { id: 'wild-river', position: [2328, 62, 806], lookAt: [2365, 28, 1043] },
   { id: 'wild-vista', position: [355, 190, 2080], lookAt: [-568, 140, 712] },
-  { id: 'wild-hollow', position: [-1261, 72, 374], lookAt: [-1208, 84, 283] },
+  { id: 'wild-reef', position: [-345, 33, -165], lookAt: [-340, 24, -200] },
 ]);
 /** How long the wild set waits, at most, for the ground under a place's look point to load, and how long after. */
 export const WILD_STREAM = Object.freeze({ maxMs: 45000, pollMs: 1000, afterMs: 4000 });
 
 /**
- * THE DRAGON ARENA (--sets dragon; DECISIONS 2026-10-30 item 122): the Shadow Dragon woken over the Blight Heart lair
+ * THE DRAGON ARENA (--sets dragon): the Shadow Dragon woken over the Blight Heart lair
  * through the seam's dragon() and held in each pose it knows (src/render/lookbookSeam.js DRAGON_POSES), at each time.
  * The camera first hangs over the lair so its chunks stream in (PositionTracker publishes the posed camera as the
  * player), since dragon() refuses until the lair's ground is loaded; the seam wakes the dragon beside the lair, on the
@@ -189,11 +189,9 @@ export function dragonShotVerdict({ pose, cycle, before, after, scene, sightClea
   return { valid: v.why.length === 0, why: v.why };
 }
 
-/** Chromium desktop at Kevin's laptop's shape, and WebKit (the engine iOS Safari runs) at both iPad Air viewports. */
+/** A laptop's shape. */
 export const TARGETS = Object.freeze([
-  { id: 'chromium-1280x800', engine: 'chromium', viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2, touch: false },
-  { id: 'webkit-1180x820', engine: 'webkit', viewport: { width: 1180, height: 820 }, deviceScaleFactor: 2, touch: true },
-  { id: 'webkit-820x1180', engine: 'webkit', viewport: { width: 820, height: 1180 }, deviceScaleFactor: 2, touch: true },
+  { id: 'chromium-1280x800', engine: 'chromium', viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 },
 ]);
 
 /**

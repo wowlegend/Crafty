@@ -9,7 +9,7 @@ import islesUrl from './models/isles.glb?url';
 import { askAgain } from '../../../utils/askAgain.ts';
 
 const FILES = { cove: coveUrl, isles: islesUrl } as const;
-export type PartsFile = keyof typeof FILES;
+type PartsFile = keyof typeof FILES;
 export interface Parts { shape: (name: string) => THREE.BufferGeometry | undefined; solid: THREE.MeshStandardMaterial; lit: THREE.MeshStandardMaterial }
 
 const here = new Map<PartsFile, Parts>(), coming = new Map<PartsFile, Promise<Parts>>();

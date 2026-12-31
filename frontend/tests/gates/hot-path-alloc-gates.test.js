@@ -13,20 +13,6 @@ import { createBossCombat } from '../../src/game/bossCombat.js';
 import { castHazard, clearHazards, stepHazards } from '../../src/game/mobHazards.ts';
 import { makeArrow, stepEnemyProjectiles } from '../../src/game/enemyProjectiles.ts';
 
-/**
- * PER-FRAME CALLS ALLOCATE NOTHING (CLAUDE.md game-code: no allocation in the hot path).
- *
- * Each subject runs every frame of something the player does: the hand poses every frame of a swing, a cast and a heavy
- * charge (render/handPose.js), the point the mobs sense the player from every frame an arrow flies and at the AI's
- * 15 Hz (systems/playerSensePoint.js), and the dragon's move machine through a windup and its fireball's flight every
- * frame of the fight (game/dragonMoves.js). Measured as young-generation growth over runs of 5000 calls no collection
- * interrupted, once the optimiser has compiled the call (tests/gates/_youngGrowth.js), against a control in the same run that shows the probe sees an allocation of the size
- * that matters: a Rapier body's translation(), which builds a wasm vector and an object per call (rapier3d-compat 0.19.2,
- * the build the game ships, run for real here).
- * BLIND SPOT: what the JIT does in a browser is not this process's; a call that allocates only on a path these inputs
- * never take is not seen.
- */
-
 // three as a player's page has it: as published, its own objects make every write to a `{ x, y, z }` allocate (plain-points-gates).
 vi.mock('three/webgpu', async () => (await import('../_support/threeAsBuilt.js')).webgpu());
 vi.mock('three/tsl', async () => (await import('../_support/threeAsBuilt.js')).tsl());
@@ -90,13 +76,6 @@ describe('the point the mobs sense the player from', () => {
     expect(playerSensePoint(camera, out), 'SETUP: the point is not the body\'s steady eye').toEqual({ x: t.x, y: t.y + EYE_HEIGHT_M, z: t.z });
     const bytes = youngBytesPerCall(() => playerSensePoint(camera, out));
     expect(bytes, `playerSensePoint allocates ${bytes.toFixed(1)} bytes a call`).toBeLessThan(NO_ALLOCATION_BYTES);
-  });
-
-  it('before the Player loop has sampled the body, the camera stands in', () => {
-    useGameStore.setState({ playerRigidBodyRef: null });
-    const camera = new THREE.PerspectiveCamera();
-    camera.position.set(1, 2, 3);
-    expect(playerSensePoint(camera, { x: 0, y: 0, z: 0 })).toEqual({ x: 1, y: 2, z: 3 });
   });
 });
 

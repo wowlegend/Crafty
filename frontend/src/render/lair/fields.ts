@@ -2,7 +2,7 @@
 // from its burning cracks, how the floor has split into plates, and how glass flakes. A distance and not a drawing, so an edge
 // stays sharp however close the eye is. Pure.
 import { rnd } from './shards.ts';
-import { smoothstep } from '../../utils/curves.ts';
+import { smoothstep } from '../../utils/maths.ts';
 
 export interface Picture { data: Uint8Array; w: number; h: number }
 const byte = (v: number) => Math.max(0, Math.min(255, Math.round(v * 255)));

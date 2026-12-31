@@ -1,29 +1,19 @@
-// SINGLE SOURCE OF TRUTH for the procedural surface formula.
-// terrain.worker.js (the renderer) AND climate.ts (the main-thread sampler for footstep audio /
-// biome ambience / landmark base-Y) BOTH import computeHeight, so they CANNOT drift apart.
-//
-// History: climate.ts used to hand-copy this formula and silently went stale (kept 30+n*40 while
-// the worker moved to 40+n*18+highland^2*120). The "characterization test pins it" claim was false
-// (the test only checked biome category, never height), so landmarks were placed at the wrong Y and
-// footstep/ambience read the wrong surface. The mirror+test approach failed; this shared module +
-// the heightat-single-source gate make a re-copy structurally impossible.
-//
-// Pure: callers pass their own seeded `noise2D`; the terrain worker and the climate sampler both build it from the
-// world's seed through worldNoise.ts.
+// heightAt.ts: how high the ground is, for the terrain worker that builds it and for the page that stands things on it: one formula, so that
+// the two cannot part. Pure: callers pass the `noise2D` of the world's seed (worldNoise.ts).
 
 import { HEARTH_Y, HEARTH_BLEND, outpostDistance, ringAhead, RING_BLEND } from './homeAnchor.ts';
 import { HOME_RING, RING_AHEAD } from './hubLayout.ts';
 import { landmarkGrade, type Asker } from './landmarkGrade.ts';
-import { BEACH_BAND_TOP, oceanGroundY } from './oceanProfile.ts';
+import { BEACH_BAND_TOP, SEA_LEVEL, oceanGroundY } from './oceanProfile.ts';
 import { keepOffSea, missionGrade, missionHold } from '../missions/sites.ts';
 import { climateFields, REGION_FREQ, wildness, LAIR_SITE, type Way } from './wilds.ts';
-import { smoothstep } from '../utils/curves.ts';
+import { smoothstep } from '../utils/maths.ts';
 import { SEA_APART, seaAt, seaColumn, seaKeepsClear, seaPlace, coastColumn, coastContinent, type SeaColumn } from '../sea/seaColumn.ts';
 import type { BlockId } from './blockIds.ts';
 import { bedded, carvedRelief, riverWall } from './carve.ts';
 import { isCarved, type LandAt, type Noise } from './worldNoise.ts';
 
-export { wildness, HOME_CALM_INNER, HOME_CALM_OUTER, LAIR_CALM_INNER, LAIR_CALM_OUTER, LAIR_SITE, REGION_FREQ, EDGE_FREQ, EDGE_AMP } from './wilds.ts';
+export { wildness, HOME_CALM_INNER, LAIR_CALM_INNER, LAIR_SITE } from './wilds.ts';
 
 keepOffSea((noise2D, landAt) => { const { x, z } = seaPlace(noise2D, landAt); return { x, z, apart: SEA_APART }; });
 
@@ -222,7 +212,7 @@ function sunkMarsh(noise2D: Noise, x: number, z: number, continent: number, land
   const k = smoothstep(0.65, 0.735, wet) * smoothstep(0.39, 0.455, warm) * (1 - smoothstep(0.665, 0.73, warm)) * (1 - smoothstep(-0.13, 0.1, continent)) * smoothstep(0.35, 0.85, wild) * (1 - smoothstep(62, 95, land));
   if (k === 0) return land;
   const swell = noise2D(x * 0.016 + 731, z * 0.016 - 419) + noise2D(x * 0.047 - 87, z * 0.047 + 233) * 0.6;
-  return land + (RIVER_SEA_LEVEL + MARSH_OVER + swell * HUMMOCK_M - land) * k;
+  return land + (SEA_LEVEL + MARSH_OVER + swell * HUMMOCK_M - land) * k;
 }
 
 // RIVERS (World W2; REVIEW:world-w1:rivers). A river runs where a low-frequency noise crosses zero, so it is a line that
@@ -241,11 +231,9 @@ export const RIVER_FREQ = 0.00065;
 /** Meander: the river line's coordinates are pushed about by this much (metres) of a finer noise. */
 export const RIVER_MEANDER = 55;
 export const RIVER_MEANDER_FREQ = 0.0035;
-/** The sea's level (oceanProfile.ts SEA_LEVEL), typed here so the height formula imports nothing; a test pins the two. */
-export const RIVER_SEA_LEVEL = 28;
 export const RIVER_BED_DEPTH = 3;
 /** The bed's ground height: the bed's top cell is the floor of this, and the sea fills the cells above it. */
-export const RIVER_BED_Y = RIVER_SEA_LEVEL - RIVER_BED_DEPTH + 0.5;
+export const RIVER_BED_Y = SEA_LEVEL - RIVER_BED_DEPTH + 0.5;
 /** Half the water's width, metres: at a source, and where the river reaches the coast. */
 export const RIVER_HALF_SOURCE = 4;
 export const RIVER_HALF_MOUTH = 14;

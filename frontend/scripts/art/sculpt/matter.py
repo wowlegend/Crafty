@@ -266,7 +266,6 @@ def _flesh(S):
     return S.k * (0.0012 * noise(S.p, 0.012 * S.k, 121) + 0.0016 * noise(S.p, 0.04 * S.k, 122))
 
 
-# relief, how deep `cavity` reads from -h (metres), roughness (raised, sunk), metal, colour swing by large noise, cavity tint
 def _slug(S):
     """A snail's or a newt's skin: long low beads packed side by side, wet furrows between them, finest where it is thin."""
     p, k = S.p, S.k
@@ -277,6 +276,7 @@ def _slug(S):
     return k * ((0.0014 + 0.0014 * big) * smooth(0.0, 0.42, e) * (1 - 0.6 * a * a) + 0.0001 * (1 - b) + 0.0016 * noise(p, 0.06 * k, 57) - 0.0018)
 
 
+# relief, how deep `cavity` reads from -h (metres), roughness (raised, sunk), metal, colour swing by large noise, cavity tint
 TABLE = {
     'stone': (_stone, 0.006, (0.82, 0.96), 0.0, 0.16, (0.62, 0.62, 0.66)),
     'metal': (_metal, 0.002, (0.34, 0.62), 1.0, 0.10, (0.50, 0.42, 0.36)),

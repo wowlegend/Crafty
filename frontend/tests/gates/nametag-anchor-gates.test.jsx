@@ -3,15 +3,11 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as THREE from 'three';
 import React, { act } from 'react';
 
-// THE MOUNTED NAMETAG STANDS WHERE eliteLook.js SAYS (W3-A PR A round 2). tests/render/rankWear.test.tsx proves
+// THE MOUNTED NAMETAG STANDS WHERE eliteLook.js SAYS. tests/render/rankWear.test.tsx proves
 // nametagY clears every hostile's silhouette, crest and banner; this proves render/Nametags.jsx PLACES the tag there: it
 // mounts the real Nametags through R3F's own reconciler (tests/gates/_r3f.jsx), puts mobs in the real ECS world beside the player, steps a frame, and reads each tag's position.
 // A rank set after the tag first drew (a stage, a late spawn field) moves it on the next frame.
 // BLIND SPOT: no pixels; whether the tag reads over a crest is judged on the lookbook's elite frames.
-//
-// Mutation-Proof: via scripts/dev/mutate.sh against these 2 tests, each RED, an identity mutant SURVIVED:
-//   K11a the tag at a fixed 2.4 m again -> "every tag stands at nametagY"
-//   K11b the height worked out once, never on a rank change -> "a rank set after"
 
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 const { mountR3F } = await import('./_r3f.jsx');
@@ -61,6 +57,18 @@ describe('the mounted nametag faces the camera', () => {
     }
     await h.unmount();
   });
+});
+
+it('one whose body is still on its way is named by nothing in the empty air', async () => {
+  useGameStore.setState({ playerPosition: { x: 0, y: 10, z: -4 } });
+  const e = Object.assign(addMob('zombie', 0), { unmade: true });
+  const h = await mountR3F(<Nametags />);
+  await h.step(1);
+  expect(tagOf(h, e)).toHaveLength(0);
+  e.unmade = false;
+  await h.step(1);
+  expect(tagOf(h, e)).toHaveLength(1);
+  await h.unmount();
 });
 
 it('two bound monsters braided into one: the name over it is what they became', async () => {

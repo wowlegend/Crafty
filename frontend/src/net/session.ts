@@ -333,6 +333,7 @@ export async function newCode(r = room, ranOut = false) {
     doors.clear();
     refusals.clear();
     set({ code: next.code, link: inviteLink(next.code), requests: [], problem: null });
+    play?.moves(next.code);
     if (ranOut) useGameStore.getState().addNotification?.('coop.newCode.ranOut', 'warning');
     answerDoor(next);
   } catch { set({ problem: 'offline' }); setTimeout(() => newCode(r, ranOut), 10_000); }
@@ -587,7 +588,7 @@ async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (p
   if (isInt(w.colour) && COLOURS[w.colour]) set({ card: { ...get().card, colour: w.colour } });
   set({ status: 'loading', role: 'guest', open, link: name ? `${location.origin}/?open=${name}` : null });
   const enter = () => {
-    const p = play = createPlay({ host: false, led: open ? { built: (n) => buildsIn(name, laid += n) } : undefined, card: get().card, changed, said: say, ended: end });
+    const p = play = createPlay({ host: false, led: open ? { built: (n) => buildsIn(name, laid += n) } : undefined, card: get().card, changed, said: say, ended: end, moved: open ? undefined : doorMoved });
     p.enter(link, { id, players, state });
     if (open) welcomeAmong(name, elsewhere);
     link.onClose = () => { end(link.spent ? 'relay' : 'lost'); if (open && get().problem === 'lost') void backToOpen(); };
@@ -680,6 +681,14 @@ function stoodAt(): Left | null {
   if (get().status === 'loading' && !company.cameBack) return null;
   if (company.cameBack === 'aboard') return { x, y, z, aboard: true };
   return s.isAlive === false ? null : GameMethods.ship?.bears({ x, y, z }) ? { x, y, z, aboard: true } : { x, y, z, ...(firm && { stood: firm }) };
+}
+
+/** The host has asked for a new code: this page comes back by it, should it load again or its line break. */
+function doorMoved(to: unknown) {
+  const code = normalizeCode(to);
+  if (!code) return;
+  set({ code });
+  history.replaceState(null, '', `${location.pathname}?join=${code}`);
 }
 
 // The visit is over but the page still stands in the host's world, so the player is told, and goes home by a load.

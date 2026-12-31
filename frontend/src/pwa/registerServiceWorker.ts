@@ -1,11 +1,8 @@
 import { shown } from '../utils/turns.ts';
 
-// Registers /sw.js (src/pwa/sw.js), which keeps the game playable offline once it has loaded online. Production only:
-// the dev server serves modules from source and has no /sw.js, which only a build emits (vite.config.js). index.jsx calls it
-// once the world has shown and its first half minute is over: installing copies every file of the build, and till then the line and the disk are the
-// world's, whose people and houses are still on their way. A failed registration is not reported: the game runs the same without it, online.
-// Only for who has been here before: the copy is two thirds of the files a first visit asks for, and most who open a game once do not come
-// back. A day when many come would spend the host's month on copies nobody opens.
+// Registers /sw.js (src/pwa/sw.js), which keeps the game playable offline. Only in the shipped game, and once the world has shown:
+// installing copies every file of the build, and until then the line is the world's. A failure costs nothing. Only for who has been
+// here before: most who open a game once do not come back, and the copy is two thirds of the files a first visit asks for.
 const FIRST_MS = 30_000;
 const BEEN = 'crafty_been';
 

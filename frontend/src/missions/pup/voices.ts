@@ -1,4 +1,6 @@
-import { TAU, bell, noise, synth } from '../voices.ts';
+import { bell } from '../voices.ts';
+import { noise, synth } from '../../audio/synth.ts';
+import { TAU } from '../../utils/maths.ts';
 import type { Voices } from '../types.ts';
 
 /** The storm hounds' voices, `(ctx) => AudioBuffer`, by name. */

@@ -164,7 +164,6 @@ def sheet():
     s.put('heart', big.resize((160, 190), Image.LANCZOS), 768, 0)
     s.put('pink', pink.resize((128, 128), Image.LANCZOS), 768, 192)
     s.put('white', white.resize((128, 128), Image.LANCZOS), 896, 192)
-    s.put('heart2', dye(leaves('deltoid')[-1], VINE, shift=-0.04).resize((96, 126), Image.LANCZOS), 928, 0)
     f = max(leaves('frond'), key=lambda q: q.height)
     f = dye(f, PALM, gain=1.05).rotate(-90, expand=True)
     s.put('frond', f.resize((640, 236), Image.LANCZOS), 0, 384)
@@ -279,7 +278,7 @@ def rope(sheet, name, length, half, free):
             for j in range(side + 1):
                 q = j / side * 2 * np.pi
                 n = u[i] * np.cos(q) + w[i] * np.sin(q)
-                V.append(C[i] + n * r * thin[i]); N.append(n); U.append(sheet.uv('stem', (y[i] * 0.42) % 2 / 2 if False else np.clip((i / (seg - 1)) * 0.98 + 0.01, 0, 1), j / side))
+                V.append(C[i] + n * r * thin[i]); N.append(n); U.append(sheet.uv('stem', np.clip((i / (seg - 1)) * 0.98 + 0.01, 0, 1), j / side))
         t = grid_tris(seg, side + 1) + b
         v = np.array(V)
         f = t[len(t) // 2]

@@ -135,7 +135,7 @@ export const Dragon = React.memo(({ bossActive, dying = false, bossPositionRef, 
   if (!(bossActive || dying) || !bossPositionRef.current) return null;
   const edgeColor = dragonEdge(bossPhase).color;
   return (
-    // The name is what the bundle check finds this chunk by (scripts/ci/bundle-budget.mjs).
+    // The lookbook finds it by this name (scripts/visual/lookbook.mjs).
     <group name="crafty:dragon-chunk">
       <group ref={(el: Group | null) => { d.group = el; }} position={bossPositionRef.current}>
         {model ? <model.Body gltf={model.gltf} edgeColor={edgeColor} bossPhase={bossPhase} glowIntensity={HEAD_REST_GLOW} headMatRef={d.glow} holdRamp={HOLD_RAMP} />

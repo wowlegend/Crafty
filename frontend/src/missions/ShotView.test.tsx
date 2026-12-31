@@ -2,13 +2,14 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import { useGameStore } from '../store/useGameStore';
-import { HOLD_MS } from './shot.ts';
+import { HOLD_MS, READ_MS } from './shot.ts';
 
 vi.mock('@react-three/fiber', () => ({ useFrame: () => {} }));
 const { Shot } = await import('./ShotView.tsx');
 
 // The game's own listeners stand on the window too, and a film ends inside the press: what the sword or the legs hear of
-// that press they act on. A finger's is let through, since it may have come down on the stick. A click or a tap ends one at the second.
+// that press they act on. A finger's is let through, since it may have come down on the stick. A click or a tap ends one at the second, once
+// the words can have been read.
 const heard: string[] = [];
 const hear = (e: Event) => { heard.push(e.type); };
 const PRESSES = { mousedown: () => new MouseEvent('mousedown', { bubbles: true }), keydown: () => new KeyboardEvent('keydown', { code: 'Space', bubbles: true }), touchstart: () => new Event('touchstart', { bubbles: true }) };
@@ -26,6 +27,10 @@ it.each([['mousedown', []], ['keydown', []], ['touchstart', ['touchstart']]] as 
     act(() => { document.body.dispatchEvent(press()); });
     expect(useGameStore.getState().missionShot).not.toBeNull();
     expect(document.body.dataset.shotSkip).toBeTruthy();
+    // And a hand that goes on striking ends nothing: it cannot have read that yet.
+    for (let i = 0; i < 8; i++) { vi.advanceTimersByTime(330); act(() => { document.body.dispatchEvent(press()); }); }
+    expect(useGameStore.getState().missionShot).not.toBeNull();
+    vi.advanceTimersByTime(READ_MS);
     heard.length = 0;
   }
   act(() => { document.body.dispatchEvent(press()); });

@@ -3,9 +3,9 @@
 // A shape is plain arrays (p, n, u, c, i); a `put` lays shapes into one frame, whichever material, and in the end each
 // material is one mesh. The parts that move have their own tools (shapes.ts), which work in three's geometries.
 import * as THREE from 'three';
-import { TAU, seeded } from './shapes.ts';
 import type { V3 } from './shapes.ts';
 import type { SurfaceName } from './surfaces.ts';
+import { TAU, seeded } from '../../utils/maths.ts';
 
 /** [x, y] or [x, y, z]; of a profile, [out, up]. */
 export type Point = readonly number[];
@@ -33,7 +33,7 @@ export interface Put {
   rand: () => number;
 }
 export type Shade = (x: number, y: number, z: number) => number;
-export interface Bin { p: number[]; n: number[]; u: number[]; c: number[]; i: number[] }
+interface Bin { p: number[]; n: number[]; u: number[]; c: number[]; i: number[] }
 export interface Kit { hand: (frame: THREE.Matrix4, shade?: Shade | null) => Put; bins: Map<Stuff, Bin> }
 
 export const T = (x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0, sx = 1, sy = sx, sz = sx) => new THREE.Matrix4().compose(
@@ -203,7 +203,7 @@ export function slab(outline: readonly Point[], depth: number, bevel = 0.015, ho
   });
   return g;
 }
-export const circle = (r: number, seg = 24, x = 0, y = 0): Point[] => Array.from({ length: seg }, (_, k) => [x + r * Math.cos((k / seg) * TAU), y + r * Math.sin((k / seg) * TAU)]);
+export const circle = (r: number, seg = 24): Point[] => Array.from({ length: seg }, (_, k) => [r * Math.cos((k / seg) * TAU), r * Math.sin((k / seg) * TAU)]);
 /** A round-headed opening w wide, h high over y = 0, as an outline. */
 export const arch = (w: number, h: number, seg = 14): Point[] => [[-w / 2, 0], [w / 2, 0],
   ...Array.from({ length: seg + 1 }, (_, k) => [(w / 2) * Math.cos((k / seg) * Math.PI), h - w / 2 + (w / 2) * Math.sin((k / seg) * Math.PI)])];

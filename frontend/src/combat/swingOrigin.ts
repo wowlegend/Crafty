@@ -1,22 +1,10 @@
 import type { Point } from '../types/place.ts';
 
-/**
- * swingOrigin.ts — where the player's swings and aim are measured from: the BODY, never the camera.
- *
- * The camera rides the body's eye plus bob, screen shake and the verb kicks (player/view.ts, the camera follow). All of
- * that is presentation, and it can be large: in the frame a dodge started, the shake put the camera 2.43 m off the
- * body, so a finisher whose cone started at the camera missed a brute 2.2 m ahead of the body
- * (tests/e2e/melee-string.spec.js). Every cone that decides a hit or a target starts here instead.
- *
- * THREE-free and pure: `body` is any {x, y, z} (the rigid body's translation), and the point is written into `out`.
- */
+// swingOrigin.ts: where the player's swings and aim are measured from: the body, never the camera, which bobs, shakes and kicks. A dodge's shake once put it
+// 2.4 m off the body, and the blow went by a brute that stood 2.2 m ahead.
 
-/**
- * The eye over the body's centre: the height the camera follow puts the view at before bob, shake and kick. The capsule
- * is 1.8 m tall and its centre rests 0.95 m up (player/Player.tsx: half-height 0.5, radius 0.4, the controller's 0.05 m
- * gap), so the eye sits 1.62 m above the ground, 0.23 m under the top of the head. Above the head, the eye would sit
- * inside the ceiling block of any two-block passage the body fits through (DECISIONS 2026-10-28 item 34).
- */
+/** The eye over the body's centre. The capsule is 1.8 m tall, so the eye is 1.62 m over the ground and a little under the top of the head: over the head it would
+ *  be in the ceiling of every passage two blocks high. */
 export const EYE_HEIGHT_M = 0.67;
 /** The body's centre over the ground it stands on. */
 export const BODY_OVER_FEET_M = 0.95;

@@ -71,15 +71,3 @@ export function armShapes(style: Style, long = 1): Record<string, Shape> {
 }
 export const ARM_STYLES = Object.keys(ARMS) as Style[];
 export const lightsOf = (style: Style) => ARMS[style].lights.length;
-
-const CLAW = [-0.1, 0.2] as const;
-export const HUSK_SHAPES = {
-  swipeR: { turn: 2.6, edge: CLAW, tell: 'quick', blow: { damage: 1, force: 3, poise: 30, kind: 'claw', push: 0.8, least: 'stagger' as Reaction } },
-  swipeL: { turn: 2.6, edge: CLAW, tell: 'quick', grip: { bone: 'hand_L', shaft: [0, -1, 0] }, blow: { damage: 1, force: 3, poise: 30, kind: 'claw', push: 0.8, least: 'stagger' as Reaction } },
-  slam: { turn: 1.8, edge: CLAW, tell: 'heavy', floor: 990, next: 1500, out: 1800, blow: { damage: 2.2, force: 4, poise: 80, kind: 'blunt', push: 1.6, guard: 'heavy', least: 'stagger' as Reaction } },
-  lunge: { turn: 1.6, edge: [-0.3, 0.25], tell: 'unguardable', next: 1600, out: 1900, blow: { damage: 1.8, force: 4, poise: 80, kind: 'blunt', push: 1.2, guard: 'no', least: 'stagger' as Reaction } },
-  flinchF: {}, flinchB: {}, flinchL: {}, flinchR: {}, staggerF: {}, staggerB: {},
-  staggerL: { aside: [[0, 0], [200, -0.602], [400, -0.937], [600, -1.044], [800, -1.054]] },
-  staggerR: { aside: [[0, 0], [200, 0.559], [400, 0.874], [600, 0.961], [800, 0.985]] },
-  daze: { clip: 'kneel', hold: 900 },
-} satisfies Record<string, Shape>;

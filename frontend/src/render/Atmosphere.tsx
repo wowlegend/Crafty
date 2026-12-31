@@ -20,16 +20,16 @@ import { advanceWind } from './wind.ts';
 import { createSkyDomeNodeMaterial } from './skyDomeNodeMaterial.ts';
 import { inCountry } from './countryAir.ts';
 import { bloodSky } from './colourScript.ts';
-import { cloudTint } from './cloudField.ts';
 import { makeSkyClock, followSkyClock } from './skyClock.ts';
 import { realDelta } from '../game/worldClock.ts';
 import { DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND } from '../game/dayNight.ts';
 import { registerTestHook } from '../devtest/testBridge.ts';
 import { cascadesDue, createCascadeSchedule, createShadowSchedule, shadowDue, shadowWorldEpoch, shadowCasterEpoch, type ShadowFrame, type ShadowSchedule } from './shadowSchedule.ts';
 import { shade, wayGone } from './shadowCasters.ts';
-import { CASCADE_COUNT, CASCADE_SPLITS, cascadeTexelsPerMetre, disposeCascades, type LiveSplits } from './sunCascades.ts';
+import { CASCADE_COUNT, cascadeTexelsPerMetre, disposeCascades } from './sunCascades.ts';
 import { noSky } from './country.ts';
 import { makeSunCascades } from './sunCascadesNode.ts';
+import { islebackShadeNode } from './islebackShade.ts';
 import { aimShadow, makeShadowAim } from './shadowAim.ts';
 import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.ts';
 import { createHeightFogNode } from './heightFogNode.ts';
@@ -41,14 +41,9 @@ const _flashColor = new THREE.Color(FLASH_COLOR);
  *  directional light's place means nothing else. */
 const SUN_DISTANCE = 140;
 
-/** Above this y-component the sun counts as above the horizon (god rays allowed). A small positive
- *  epsilon rather than 0: exactly at the horizon the screen-space projection is at its least stable,
- *  which is the three.js#18446 sign-flip region. */
-export const SUN_HORIZON_EPS = 0.02;
-
 interface ShadowConfig { mapSize: [w: number, h: number]; extent: number; camera: Record<'left' | 'right' | 'top' | 'bottom' | 'near' | 'far', number> }
 type CascadeNode = ReturnType<typeof makeSunCascades>;
-interface Cascades { node: CascadeNode; live: LiveSplits; views: THREE.Matrix4[]; schedules: ShadowSchedule[]; due: number[] }
+interface Cascades { node: CascadeNode; views: THREE.Matrix4[]; schedules: ShadowSchedule[]; due: number[] }
 
 export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadowConfig: ShadowConfig; cascadeSplits?: readonly number[] | null }) {
   const { scene, camera, gl } = useThree();
@@ -57,15 +52,13 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
   const hemiRef = useRef<THREE.HemisphereLight>(null);
   const cam = shadowConfig.camera, [mapW, mapH] = shadowConfig.mapSize;
   // THE SUN IN CASCADES (render/sunCascades.ts): three's CSMShadowNode takes the light's shadow, built
-  // before the first frame compiles the lights. Its cascades clone the light's shadow when it first builds; until then a
-  // change between cascaded tiers reaches them through the light's own mapSize and `live`. three compiles a light's
+  // before the first frame compiles the lights. three compiles a light's
   // shadow into the lighting once, so a change between a tier's one map and the cascades mounts a new sun (its
   // `key` below): a new light is a new lighting hash, and every lit material rebuilds with the shadow it now has.
   const cascaded = !!tierSplits;
-  const cascadeSplits = tierSplits ?? CASCADE_SPLITS.high ?? [];
   // Before the first frame compiles the lights: the hemisphere light is the sky itself (render/skyLightNode.ts), and none of the three goes further into a cave than day does.
   useLayoutEffect(() => { if (hemiRef.current) installSkyLight(hemiRef.current); if (ambientRef.current) fallsFromTheSky(ambientRef.current); }, []);
-  useLayoutEffect(() => { if (sunRef.current) fallsFromTheSky(sunRef.current); }, [cascaded]);
+  useLayoutEffect(() => { if (sunRef.current) fallsFromTheSky(sunRef.current, islebackShadeNode()); }, [cascaded]);
   // A tier step in the commit that brings the new size and reach, before any frame: R3F writes the shadow camera's sides and never its projection, and
   // the shadow is drawn on demand (below), so it is asked for.
   useLayoutEffect(() => {
@@ -96,22 +89,13 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
   const shadowSched = useMemo(createShadowSchedule, []);
   useLayoutEffect(() => {
     const sun = sunRef.current;
-    if (!cascaded || !sun) return undefined;
-    const live = { splits: cascadeSplits };
-    const node = makeSunCascades(sun, live, shadowStand);
+    if (!tierSplits || !sun) return undefined;
+    const node = makeSunCascades(sun, tierSplits, shadowStand);
     sun.shadow.shadowNode = node;
     const views = Array.from({ length: CASCADE_COUNT }, () => new THREE.Matrix4());
-    cascadesRef.current = { node, live, views, schedules: [shadowSched, ...createCascadeSchedule(CASCADE_COUNT - 1)], due: [] };
+    cascadesRef.current = { node, views, schedules: [shadowSched, ...createCascadeSchedule(CASCADE_COUNT - 1)], due: [] };
     return () => { cascadesRef.current = null; sun.shadow.shadowNode = null; disposeCascades(node); };
-  }, [cascaded]); // built with its sun: a change between cascaded tiers moves it in place, below
-  useLayoutEffect(() => {
-    const c = cascadesRef.current;
-    if (!c) return;
-    c.live.splits = cascadeSplits;
-    c.node.maxFar = cascadeSplits.at(-1) ?? c.node.maxFar;
-    for (const { shadow } of c.node.lights) if (shadow) { shadow.mapSize.set(mapW, mapH); shadow.needsUpdate = true; }
-    if (c.node.camera) c.node.updateFrustums();
-  }, [cascadeSplits, mapW, mapH, cascaded]);
+  }, [cascaded]); // built with its sun
   // What moves asks for the map again once it has gone a third of a texel (render/shadowCasters.ts); each cascade reaches as far to the sides as the view is wide there.
   const maps = useMemo(() => (tierSplits
     ? { ends: tierSplits.map((d) => d * 1.7 + 5), steps: cascadeTexelsPerMetre(tierSplits, mapW).map((n) => 1 / n / 3) }
@@ -146,7 +130,6 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
         : null;
     });
   }, [shadowSched]);
-  const sunAboveHorizonRef = useRef(true);
   const domeRef = useRef<THREE.Mesh>(null);
   const domeMat = useMemo(createSkyDomeNodeMaterial, []);
   const domeGeo = useMemo(() => new THREE.SphereGeometry(100, 32, 16), []);
@@ -179,21 +162,6 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
     const open = followEyeLight(delta);
     // The land under the player throws the light back up in its own colour.
     bounceInto(m, landColour(camera.position.x, camera.position.z), 1 - Math.min(1, Math.max(0, moodRef.current - 1)));
-    // Above the horizon? The sun's shaft is a screen-space effect whose light source is the sun
-    // BILLBOARD, and three.js#18446 records that the official godrays example flips the shaft downwards
-    // when "the signs of the sun's screen space position vector components change" — which an arcing sun
-    // crosses by construction. It is also simply wrong to cast sun shafts at night. Published for the
-    // effect's mount gate rather than solved inside the shader.
-    const above = m.sunPos[1] > SUN_HORIZON_EPS;
-    if (above !== sunAboveHorizonRef.current) {
-      sunAboveHorizonRef.current = above;
-      // EDGE-TRIGGERED, and that is what makes a store write legal here. Game-Loop-Isolation forbids
-      // binding a useFrame to reactive state — but this fires only when the sun CROSSES the horizon,
-      // twice per day/night cycle, not per frame. Mounting/unmounting an effect pass needs a real React
-      // render, so a transient ref could not do the job; a per-frame write would have been the violation.
-      useGameStore.setState({ sunAboveHorizon: above });
-    }
-
     // Distance fog (terrain only -- the dome has fog:false). Background = horizon as a
     // base colour in case the dome ever fails to cover a pixel.
     if (!scene.fog) {
@@ -202,7 +170,6 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
     }
     const fog = scene.fog as THREE.FogExp2;
     fog.color.copy(m.fog);
-    fog.density = m.fogDensity;
     ((scene.background ??= new THREE.Color()) as THREE.Color).copy(m.skyHorizon);
 
     // Gradient skydome -- follow the camera + push mood-blended colours/sun.
@@ -219,8 +186,6 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
         u.midColor.value.addScalar(flash * 0.16);
         u.horizonColor.value.addScalar(flash * 0.1);
       }
-      // The dome's sun glow and disc: the key's glow colour, faded out with the daylight (0 at night and under the boss).
-      u.sunColor.value.copy(m.glowColor).multiplyScalar(m.daylight);
       u.sunDir.value.fromArray(m.sunDir);
       // THE SUN, at every hour: the terrain's cloud shadows, ore glow and leaf translucency mean the sun,
       // so this is never the key's direction, which is the moon's at night.
@@ -229,7 +194,6 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
       u.uBlood.value = m.bloodMoon; // the pale moon turns into the huge red one
       u.uMoonDir.value.fromArray(m.moonDir); // the painted moon rides its own arc, where the moon key light comes from
       u.uTime.value = state.clock.elapsedTime; // cloud drift
-      cloudTint(m, u.uCloudTint.value);                     // clouds take the mood, not a painted white
     }
 
     if (ambientRef.current) {

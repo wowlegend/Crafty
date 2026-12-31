@@ -30,10 +30,11 @@ const RELEASE_RATE = 9;
 const HIT_MS = 250;
 // The clips a model may carry for a fight, each played in place of the gaits while it lasts.
 const COMBAT_CLIPS = ['windup', 'strike', 'hit', 'death', 'stagger', 'stampup', 'stamp'] as const;
-// The clips a friendly body plays of its own accord: a greeting, its trade; a pet's joy and its howl.
-const FOLK_CLIPS = ['joy', 'howl'] as const;
+// The clips a friendly body plays of its own accord: a greeting, its trade; a pet's joy and its howl; what a cat does
+// where it lies, and a hen where it feeds (pets/villageLife.ts).
+const FOLK_CLIPS = ['joy', 'howl', 'sit', 'groom', 'sleep', 'peck', 'scratch', 'preen', 'roost'] as const;
 type CombatClip = typeof COMBAT_CLIPS[number];
-type FolkClip = typeof FOLK_CLIPS[number];
+export type FolkClip = typeof FOLK_CLIPS[number];
 type Actions<Name extends string> = Partial<Record<Name, THREE.AnimationAction>>;
 /** The clip that has a body, and how far through it, 0 to 1. */
 interface ClipPose { clip: CombatClip | FolkClip | ''; t: number }
@@ -129,19 +130,18 @@ let made = 0;
 
 /**
  * One drawable copy of a loaded model: its own bones and skinned meshes (cloneSkinned.ts), a mixer on them, and every clip playing
- * at weight 0 but the idle. A mesh's name says its part: the `body` wears the outline, the `*-face` paint and the unlit `*-glow` do
- * not, and a `*-crust` is worn only while its entity is `crusted`. `real`: it has baked maps and wears the realistic material.
+ * at weight 0 but the idle. A mesh's name says its part: the `body`, the unlit `*-glow`, and a `*-crust`, worn only while its
+ * entity is `crusted`.
  * With `motion` (motion/pack.ts) it moves by recorded clips.
  */
 export function makeCharacterInstance(gltf: GLTF, motion: Motion | null = null) {
   const root = cloneSkinned(gltf.scene);
-  const meshes: { mesh: Skinned; part: 'face' | 'glow' | 'crust' | 'body'; real: boolean; outline: boolean }[] = [];
+  const meshes: { mesh: Skinned; part: 'glow' | 'crust' | 'body' }[] = [];
   root.traverse((node) => {
     if (!node.isSkinnedMesh) return;
     const o = node as Skinned;
-    const part = /-face$/.test(o.name) ? 'face' : /-glow$/.test(o.name) ? 'glow' : /-crust$/.test(o.name) ? 'crust' : 'body';
-    const real = !!o.material?.normalMap;
-    meshes.push({ mesh: o, part, real, outline: part === 'body' });
+    const part = /-glow$/.test(o.name) ? 'glow' : /-crust$/.test(o.name) ? 'crust' : 'body';
+    meshes.push({ mesh: o, part });
   });
   if (!meshes.some((m) => m.part === 'body')) throw new Error('character model has no skinned body');
   const mixer = new THREE.AnimationMixer(root);

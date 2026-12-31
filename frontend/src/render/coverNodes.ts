@@ -8,7 +8,7 @@ import { cloudShadeNode, landGradeNode } from './landNodes.ts';
 import { LEAVES, flowering } from '../world/farSward.ts';
 import { COVER_SIZE, type CoverMap } from './coverMap.ts';
 import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
-import { moodRef, sunDirRef, cloudCoverRef, landClock } from './mood.ts';
+import { moodRef, sunDirRef } from './mood.ts';
 import { looksBack } from './windNode.ts';
 
 // What grass, flowers, leaves and stones share: how they read the ground they stand on, and how light falls on them.
@@ -51,8 +51,6 @@ export const groundNormal = (shape: Vec4) => {
 
 const live = (value: number, read: () => number) => uniform(value).onFrameUpdate(read);
 const sun = uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, self) => { self.value.copy(sunDirRef.current); });
-const cover = live(0, () => cloudCoverRef.current);
-const time = live(0, () => landClock.current);
 const mood = live(0, () => moodRef.current);
 
 /** The night's share, 0 by day to 1 once the sun is down. */
@@ -118,7 +116,7 @@ export class CoverNodeMaterial extends MeshLambertNodeMaterial {
     this.normalNode = normalize(cameraViewMatrix.mul(vec4(normalize(normal), 0)).xyz);
     this.aoNode = fx.z;
     this.emissiveNode = albedo.mul(fx.w);
-    const shade = cloudShadeNode(world, sun, time, cover);
+    const shade = cloudShadeNode(world, sun);
     this.receivedShadowNode = Fn(([shadow]: [Vec3]) => shadow.mul(shade)) as unknown as () => Node; // called with the shadow
   }
 

@@ -5,12 +5,12 @@ import { CLAY, type ClayName } from './makers.ts';
 
 // The shapes' worker as a page has it, answering a moment later; and how many of them there are.
 const workers = vi.hoisted(() => new Set<object>());
-vi.mock('./clay.worker.ts?worker', () => ({ default: class {
+vi.mock('../../utils/helpers.ts', () => ({ helper: () => new (class {
   onmessage: ((e: { data: unknown }) => void) | null = null;
   constructor() { workers.add(this); }
   postMessage(name: ClayName) { setTimeout(() => { if (workers.has(this)) this.onmessage?.({ data: { name, lumps: CLAY[name]() } }); }, 0); }
   terminate() { workers.delete(this); }
-} }));
+})() }));
 vi.stubGlobal('Worker', class {});
 const { buildNext, groupOf, letGo, models } = await import('./models.ts');
 

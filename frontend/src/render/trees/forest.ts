@@ -9,6 +9,7 @@ import { TREE_KINDS, TREE_STRIDE } from '../../world/treeKinds.js';
 import { CUT, STUMP, drawOf as draw, treeScale } from '../../world/treeCut.ts';
 import { VARIANTS } from './growTree.js';
 import { RUIN_SPAN, type RuinHere } from './ruinsHere.ts';
+import { CARRIED, type CarriedTree } from './carriedTrees.ts';
 
 /** By kind: the most it leans (metres a metre), and how far its hue wanders. */
 export type TreeKind = keyof typeof VARIANTS;
@@ -34,6 +35,8 @@ export interface Tree extends Point {
   draws?: (Draw | null)[];
   /** It stands past the loaded chunks: drawn to so many metres, in its last level, and casting nothing. */
   beyond?: boolean;
+  /** It stands on something that moves (carriedTrees.ts), and there. */
+  on?: CarriedTree;
 }
 /** One draw of a shape at a level, and the trees dealt to it this frame: the first `count`, each with the share of it that is drawn here. */
 export interface Draw { key: string; shape: string; level: number; shadow: boolean; trees: Tree[]; shares: number[]; count: number }
@@ -130,7 +133,7 @@ export function createForest() {
     sync(loaded: { chunks: ReadonlyMap<string, Float32Array>; version: number }) {
       if (seen === loaded.version) return false;
       seen = loaded.version;
-      for (const key of [...chunks.keys()]) if (!loaded.chunks.has(key) && key !== GREATS && key !== RUINS && key !== BEYOND) chunks.delete(key);
+      for (const key of [...chunks.keys()]) if (!loaded.chunks.has(key) && key !== GREATS && key !== RUINS && key !== BEYOND && key !== CARRIED_TREES) chunks.delete(key);
       for (const [key, from] of loaded.chunks) {
         if (chunks.get(key)?.from === from) continue;
         const old = chunks.get(key), trees: Tree[] = [];
@@ -150,7 +153,7 @@ export function createForest() {
     },
 
     /** The tree, or the stump, that stands on (x, z), or null. */
-    at(x: number, z: number) { return all.find((t) => Math.abs(t.x - x) < 0.3 && Math.abs(t.z - z) < 0.3) ?? null; },
+    at(x: number, z: number) { return all.find((t) => !t.on && Math.abs(t.x - x) < 0.3 && Math.abs(t.z - z) < 0.3) ?? null; },
     /** A blow lands on `tree`, driving it along (x, z): it gives, and shivers back. */
     strike(tree: Tree, x: number, z: number, now: number) {
       if (tree.struck) [tree.data[6], tree.data[7]] = tree.struck.lean;
@@ -190,6 +193,24 @@ export function createForest() {
       version += 1;
     },
 
+    /** What stands on something that moves, and none of it once the list is empty; and where that is now, `at` its place. */
+    setCarried(list: readonly CarriedTree[]) {
+      chunks.set(CARRIED_TREES, { from: null, trees: list.map((on) => {
+        const kind = on.shape.split('-')[0] as TreeKind, scale = on.tall / SPAN[kind][0];
+        return { kind, shape: on.shape, x: 0, y: 0, z: 0, scale, tall: on.tall, wide: SPAN[kind][1] * scale, born: 0, grown: true, on, data: [0, 0, 0, scale, 1, 0, 0, 0, (on.lot - 0.5) * 0.9, 0.92 + 0.16 * on.lot, on.lot + CARRIED, 1] };
+      }) });
+      all = [...chunks.values()].flatMap((c) => c.trees);
+      version += 1;
+    },
+    carry(at: THREE.Matrix4) {
+      const e = at.elements, turn = Math.atan2(e[8], e[10]);
+      for (const t of chunks.get(CARRIED_TREES)?.trees ?? []) {
+        const { x, y, z, yaw } = t.on!, d = t.data, a = turn + yaw;
+        t.x = d[0] = e[0] * x + e[4] * y + e[8] * z + e[12]; t.y = d[1] = e[1] * x + e[5] * y + e[9] * z + e[13]; t.z = d[2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+        d[4] = Math.cos(a); d[5] = Math.sin(a); d[6] = e[4] / e[5]; d[7] = e[6] / e[5];
+      }
+    },
+
     /**
      * Deal the trees to their draws for this view: `key` the direction to the light, `at` the tier's crossings, `now`
      * seconds. Returns whether the trees that cast changed.
@@ -226,7 +247,7 @@ export function createForest() {
           put(t, share[0], share[1], false);
           if (share[2] >= 0) put(t, share[2], share[3], false);
         }
-        if (d > SHADOW_FAR + t.wide) continue;
+        if (t.on || d > SHADOW_FAR + t.wide) continue;
         // The tree and its shadow laid along the ground, in one sphere.
         let sx = ax * t.tall, sz = az * t.tall;
         const run = Math.hypot(sx, sz), k = run > TREE_SHADOW_REACH ? TREE_SHADOW_REACH / run : 1;
@@ -246,3 +267,4 @@ export function createForest() {
 const GREATS = 'greats';
 const RUINS = 'ruins';
 const BEYOND = 'beyond';
+const CARRIED_TREES = 'carried';

@@ -75,6 +75,18 @@ describe('the hold, run', () => {
     expect(r.state.notes).toEqual([HOLD_NOTICE.begun, HOLD_NOTICE.wave]);
   });
 
+  it('a second try meets one keeper: whoever is left of the first is gone', () => {
+    r.run.begin(SITE);
+    next(1000); next(6000);
+    const first = r.placed.find((m) => m.great);
+    expect(first).toBeTruthy();
+    r.set({ playerPosition: { x: SITE.x + 40, y: 60, z: SITE.z } });
+    r.at(12000); expect(r.at(12000 + HOLD.graceMs)).toBe('failed');
+    r.set({ playerPosition: { x: SITE.x, y: 60, z: SITE.z } });
+    expect(r.run.begin(SITE)).toEqual({ ok: true });
+    expect(r.mobs.filter((m) => m.health > 0 && m.great)).toEqual([]);
+  });
+
   it('a member whose spot has a tree on it stands beside it, and holds nobody up', () => {
     const [w1, w2] = shrineWaves(0);
     let tree = null;
@@ -124,6 +136,23 @@ describe('the hold, run', () => {
     r.set({ isAlive: false });
     expect(r.at(500)).toBe('failed');
     expect(r.state.notes.at(-1)).toBe(HOLD_NOTICE.fell);
+  });
+
+  it('a second try after a fall under its keeper has one keeper, and the shrine takes light when that one falls', () => {
+    const keepers = () => r.placed.filter((m) => m.great && m.health > 0);
+    r.run.begin(SITE);
+    next(5000); next(10000);
+    r.set({ isAlive: false });
+    expect(r.at(12000)).toBe('failed');
+    expect(keepers(), 'it stays, to fight').toHaveLength(1);
+    r.set({ isAlive: true });
+    r.at(40000);
+    r.run.begin(SITE);
+    const others = (m) => !m.great;
+    fell(others); r.at(45000); r.at(47000); fell(others); r.at(50000); r.at(52000);
+    expect(keepers()).toHaveLength(1);
+    fell();
+    expect(r.at(53000)).toBe('lit');
   });
 
   it('a member the door refuses waits, in order, and the wave line waits for its first mob', () => {

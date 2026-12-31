@@ -17,12 +17,9 @@ import { GREAT_MS, great } from '../runes/steel.ts';
 import { eye } from '../eye.ts';
 import { breath, breaths } from '../titan.ts';
 import { held, playerBody } from '../spells.ts';
-import type { Fx } from './draw.ts';
+import { TINT, type Fx } from './draw.ts';
 import { MOTE, RING, type Looks } from './looks.ts';
 
-type RGB = [number, number, number];
-const rgb = (hex: string): RGB => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
-const TINT = Object.fromEntries((Object.keys(LIGHT) as Tint[]).map((k) => [k, { core: rgb(LIGHT[k].core), glow: rgb(LIGHT[k].glow) }])) as Record<Tint, { core: RGB; glow: RGB }>;
 const _r = new THREE.Vector3(), _p = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 
 /** The element about the blade in the hand: three planes through it, a metre long and one wide until it is sized. */

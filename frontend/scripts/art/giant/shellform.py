@@ -28,7 +28,6 @@ class Form:
         """Straight out of the outline at angle a, level."""
         e = 1e-3
         q = self.point(20, 0, np.asarray(a) + e) - self.point(20, 0, np.asarray(a) - e)
-        n = np.stack([-q[..., 2], 0 * q[..., 0], q[..., 0]], -1) * -1
         n = np.stack([q[..., 2] * -1, 0 * q[..., 0], q[..., 0]], -1)
         p = self.point(20, 0, a)
         s = np.sign(np.einsum('...i,...i->...', n, p))

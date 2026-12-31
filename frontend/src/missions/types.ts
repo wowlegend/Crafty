@@ -33,9 +33,7 @@ export interface SitePlan {
   box: Readonly<{ x0: number; x1: number; z0: number; z1: number }>;
   /** How far past the box the ground eases back to the land's own. */
   blend: number;
-  /** An island: deep water before it rises, and minY and maxY go unread. */
-  sea?: boolean;
-  /** How high its flat stands over the land round it, or over the sea. */
+  /** How high its flat stands over the land round it. */
   rise: number;
   /** A bowl sunk in its middle: exact to `flat`, back at the land by `rim`. */
   bowl?: Readonly<{ depth: number; flat: number; rim: number }>;
@@ -91,7 +89,7 @@ export interface MissionRun {
   mapped?(): boolean;
   /** The player left its ground. */
   away?(): void;
-  /** Whether a block set down in this cell would not stay there (world/placeAtHit.js). */
+  /** Whether a block set down in this cell would not stay there (world/placeAtHit.ts). */
   sheds?(x: number, y: number, z: number): boolean | Shed;
   /** The next step's line, or null when there is none. */
   goal?(): Line | null;
@@ -111,7 +109,7 @@ export interface MissionRun {
   clang?(mob: Mob, source?: string): void;
   /** Talk, or the action key. True when it did something. */
   use?(): boolean;
-  /** The line for what `use` would do from here, or null: a thumb screen's only button for it (ui/hud/ActPrompt.jsx). */
+  /** The line for what `use` would do from here, or null: a thumb screen's only button for it (ui/hud/ActPrompt.tsx). */
   offer?(): Line | null;
   riseAt?(fell: Point): Rise | null;
   /** The same, asked once no mission has said that the fall was on its own ground, and no light but the Hearth's is near. */
@@ -161,10 +159,10 @@ export interface Rematch {
 }
 
 /** Why a block set down does not stay (game/deniedReason.ts). */
-export type Shed = 'tower-sheds' | 'rift-sheds';
+type Shed = 'tower-sheds' | 'rift-sheds';
 /** What a cell of a mission is to a pick: never, by a heavy blow, or by hand. */
 export type Ward = 'stone' | 'crack' | 'soft';
-/** What the build ray found (world/buildRay.js), or null for nothing in reach. */
+/** What the build ray found (world/buildRay.ts), or null for nothing in reach. */
 export type BuildHit = ReturnType<typeof castBuildRay>;
 export type PlacedBlocks = ReadonlyMap<string, number>;
 

@@ -499,7 +499,6 @@ export class LivingBody extends BodyMotion {
 }
 
 const f0 = (ahead: number, v: number): number => (v > 0 ? Math.max(0, ahead / v) : 0);
-/** A rise over a sole's length as a slope; a step's edge, or no ground there, is none. */
 /** One who stands with a foot over the edge of a paving or a step keeps it level with the other: the hips do not go down after it, as
  *  they do on a hillside, which goes on falling between the two. */
 function onTheEdge(a: Leg, b: Leg, at: number, floor: NonNullable<Told['floor']>): void {
@@ -509,6 +508,7 @@ function onTheEdge(a: Leg, b: Leg, at: number, floor: NonNullable<Told['floor']>
   const mid = floor((a.x + b.x) / 2, (a.z + b.z) / 2, at);
   if (mid !== null && Math.abs(on.y! - mid - fall / 2) > fall * 0.3) { over.y = on.y; over.over = true; }
 }
+/** A rise over a sole's length as a slope; a step's edge, or no ground there, is none. */
 const slope = (up: number): number => (Math.abs(up) < STEEP * TOE_M ? up / TOE_M : 0);
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 const angle = (cos: number): number => Math.acos(Math.max(-1, Math.min(1, cos)));

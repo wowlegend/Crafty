@@ -5,7 +5,7 @@ from types import SimpleNamespace as NS
 import matter
 import numpy as np
 
-from _ember import _smax, FIRE, GOLD, HOT, LAVA, Kin, blink, blinks, boulder, eyes, lay, onto, tongue, unit
+from _ember import _smax, FIRE, GOLD, HOT, LAVA, Kin, blink, blinks, boulder, eyes, lay, tongue, unit
 from build import Character
 from fur import Fur
 from rig import bake, ease, ease_in, ease_out, keys, wave
@@ -99,7 +99,7 @@ def cinders(sh, fleece, under, bone, radius, share):
 
     def field(p):
         d = fleece.field(p)
-        out = np.maximum(np.abs(d) - .0, radius * .2)
+        out = np.maximum(np.abs(d), radius * .2)
         at = np.abs(d) < radius * .5
         if at.any():
             q = p[at]
@@ -459,7 +459,7 @@ def moves(b, S):
         b.nod(s, 'head', x=10 * hd, z=10 * sway + 8 * hd)
         for k, x in ((0, .10), (1, -.06)):
             s.feet[k] = V(x * h * dn, .02 * h * dn, .34 * h * kn)
-            s.paws[k] = rot(-24 * kn * 0)
+            s.paws[k] = np.eye(3)
         for k, x in ((2, .20), (3, .02)):
             s.feet[k] = V(x * h * dn, .02 * h * dn, .30 * h * dn)
         p = show(s, 3 * hd, min(1, .5 * abs(sway) * (t < .4) + hd * 1.2), -20 * dn, fl=(2 * t, 0, -.25 * hd if n > 1 else 0))
@@ -503,5 +503,3 @@ def moves(b, S):
     return [bake(r, 'idle', 4.0, idle, True), bake(r, 'walk', ws, walk, True), bake(r, 'run', vs, run, True), bake(r, 'windup', .5, windup), bake(r, 'strike', .55, strike),
             bake(r, 'hit', .4, hit), bake(r, 'death', 1.1, ground), bake(r, 'joy', 1.2, joy, True)]
 
-
-__all__ = ['blinks', 'onto']

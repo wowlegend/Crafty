@@ -41,7 +41,7 @@ import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
 import { heroIndex, useOwnHero } from '../game/heroes.ts';
 
 export const MAX_PLAYERS = 4;
-/** The most a world that leads itself has seats for (src/open/leader.ts). */
+/** The most a world that leads itself has seats for (src/open/leader.ts; cloud/budget.ts SEATS sends no more there). */
 export const MOST_SEATS = 24;
 const SEND_MS = 50;
 const SLOWEST_MS = 400;
@@ -189,6 +189,8 @@ interface Deps {
   went?: (f: Friend) => void;
   /** The host said goodbye; 'back': for a moment, and may be at the door `code` again. */
   ended?: (why: 'closed' | 'removed' | 'spent' | 'used' | 'back', code?: unknown) => void;
+  /** The host's door has a new code. */
+  moved?: (code: unknown) => void;
 }
 
 const isColour = (c: unknown): c is number => isInt(c) && c >= 0 && c < COLOURS.length;
@@ -216,7 +218,7 @@ let lastId = 0;
 export type Play = ReturnType<typeof createPlay>;
 
 /** One session. */
-export function createPlay({ host, led, id = 0, card, changed, said = () => {}, went = () => {}, ended = () => {} }: Deps) {
+export function createPlay({ host, led, id = 0, card, changed, said = () => {}, went = () => {}, ended = () => {}, moved = () => {} }: Deps) {
   const bodiless = host && !!led;
   const friends: Friend[] = [];
   const links = new Map<PlayerId, { link: Link; seq: number | null }>();
@@ -545,6 +547,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     ping(from, { i, p }) { const f = friend(i); if (f && !hides(i) && isPlace(p) && mayShow(f)) said('ping', { ...f, at: p }); },
     // Known here only by name: the dragon's code may not have loaded, and it checks the name when it takes the move up.
     dragon(from, { m, a, w }) { if (isWord(m) && isPlace(a) && typeof w === 'number' && w >= 0 && w < 5000 && dragonFeed.moves.length < 8) dragonFeed.moves.push({ m, a, w, at: performance.now() }); },
+    door(from, { c }) { moved(c); },
     bye(from, { r, c }) { ended(r === 'removed' || r === 'spent' || r === 'used' || r === 'back' ? r : 'closed', c); },
   };
 
@@ -665,6 +668,8 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     ping(p: Triple) {
       if (host) for (const f of friends) send(f.id, { t: 'ping', i: 0, p }); else send(0, { t: 'ping', p });
     },
+    /** The host's: its door has a new code, for whoever is in to come back by. */
+    moves(code: string) { for (const { link } of links.values()) link.send({ t: 'door', c: code }); },
     duel,
     /** End it for this browser. `why` is what the others are told, and `code` the door they may wait at; a guest's is 'lost' or 'closed' when its host is gone. */
     stop(why = 'closed', code?: string) {

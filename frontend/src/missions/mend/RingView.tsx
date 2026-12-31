@@ -13,9 +13,10 @@ import { PooledLight } from '../../render/lightPool.jsx';
 import { stillToCome } from '../../render/stagedDraws.ts';
 import { surface } from '../../render/surface.ts';
 import { RING } from './arcs.ts';
-import { COLOURS, ease, goldLook, Kerb, mendedSteps, Moss, stoneLook } from './Seal.tsx';
+import { COLOURS, goldLook, Kerb, mendedSteps, Moss, stoneLook } from './Seal.tsx';
 import { JOIN, type HomeRing } from './ring.ts';
 import { arcs, JOINT, MIDDLE, PARTS, signs, steps, STEPS, WAY, wayAt, ways, type Part } from './ringShapes.ts';
+import { smooth } from '../../utils/maths.ts';
 
 const DRAWN_M = 260;
 
@@ -44,15 +45,15 @@ function Piece({ id, age, solid }: { id: Part; age: () => number; solid: boolean
     const t = age(), phase = t < 0 ? 'fell' : t > JOIN.over ? 'whole' : '', g = group.current;
     if (g && (phase === '' || phase !== stood.current)) {
       stood.current = phase;
-      const k = t < 0 ? 0 : ease(t / JOIN.rise);
+      const k = t < 0 ? 0 : smooth(t / JOIN.rise);
       g.position.lerpVectors(fell.at, home, k);
       // Up and out over the others, then in.
       g.position.y += Math.sin(k * Math.PI) * 1.6;
       g.position.z += Math.sin(k * Math.PI) * (fell.at.z < 0 ? -0.9 : 0.9);
-      g.quaternion.slerpQuaternions(fell.turn, STILL, ease(k * 1.1));
+      g.quaternion.slerpQuaternions(fell.turn, STILL, smooth(k * 1.1));
     }
     if ((t > 0) !== whole) setWhole(t > 0);
-    const run = t < 0 ? 0 : ease((t - JOIN.gold) / (JOIN.full - JOIN.gold)), flash = t > JOIN.full && t < JOIN.over ? 1 - (t - JOIN.full) / (JOIN.over - JOIN.full) : 0;
+    const run = t < 0 ? 0 : smooth((t - JOIN.gold) / (JOIN.full - JOIN.gold)), flash = t > JOIN.full && t < JOIN.over ? 1 - (t - JOIN.full) / (JOIN.over - JOIN.full) : 0;
     const night = useGameStore.getState().isDay === false;
     if (vein.current) { vein.current.visible = run > 0; seams.setDrawRange(0, Math.floor(((seams.getIndex()?.count ?? 0) / 3) * run) * 3); }
     metal.emissiveIntensity = run * (night ? 1.7 : 1) * 1.5 * (0.8 + 0.1 * Math.sin(worldNow() / 800 + JOINT[id])) * (1 + 1.6 * flash);
@@ -94,7 +95,7 @@ function Ways({ ring }: { ring: HomeRing }) {
 /** The steps: the gold climbs them a share for each piece that has joined, up to the ring's foot. */
 function Steps({ ring, close }: { ring: HomeRing; close: boolean }) {
   const mesh = useRef<THREE.Mesh>(null);
-  useFrame(() => { if (mesh.current) crownLive.mended = mesh.current.userData.mended = PARTS.reduce((n, id) => n + ease((ageOf(ring, id) - JOIN.full + 300) / 1500), 0) / PARTS.length; });
+  useFrame(() => { if (mesh.current) crownLive.mended = mesh.current.userData.mended = PARTS.reduce((n, id) => n + smooth((ageOf(ring, id) - JOIN.full + 300) / 1500), 0) / PARTS.length; });
   return <mesh ref={mesh} geometry={steps()} material={mendedSteps()} castShadow={close} receiveShadow />;
 }
 

@@ -79,12 +79,12 @@ function cast(now: Now, o: Readonly<Point>, d: Readonly<Point>, reach: number) {
 }
 
 /** Where a hook thrown along the gaze would bite, or null: the first of hook.ts AIM_RINGS that meets anything in reach. */
-export function aimHook(now: Now, rings = AIM_RINGS): Bite | null {
+function aimHook(now: Now): Bite | null {
   const eye = now.camera.position;
   now.camera.getWorldDirection(_dir);
   _right.set(1, 0, 0).applyQuaternion(now.camera.quaternion);
   _up.set(0, 1, 0).applyQuaternion(now.camera.quaternion);
-  for (const [r, u] of rings) {
+  for (const [r, u] of AIM_RINGS) {
     _aim.copy(_dir).addScaledVector(_right, r).addScaledVector(_up, u).normalize();
     const hit = cast(now, eye, _aim, HOOK.reach);
     if (!hit || hit.timeOfImpact < HOOK_NEAR_M) continue;
@@ -183,10 +183,9 @@ let borneNow = false, borneFor = false; // this frame, and the one before
 /** How fast they go about in a wind that carries them, and leave the ground in it, m/s. */
 const DRIFT_MPS = 5, LIFTS_OFF = 3;
 /** The frame of a player with no kite open whom the air itself carries, or lets down softly (missions/secrets/loft.ts), or null. */
-function borne(tr: Travel, now: Now, press: boolean) {
+function borne(tr: Travel, now: Now) {
   if (tr.mode || tr.next) return null;
   if (borneFor && isWorldFrozen()) { borneNow = true; return HELD; }
-  if (press) GameMethods.mission?.leave?.();
   const along = GameMethods.mission?.carry?.(now.pos);
   if (along) {
     borneBy.x = along.x; borneBy.z = along.z;
@@ -272,15 +271,21 @@ export function travelPlayer(tr: Travel, now: Now): Readonly<Trip> | null {
   if (tr.mode && (isWorldFrozen() || (now.filmed && (tr.mode === 'glide' || tr.mode === 'haul')))) return HELD;
   const s = useGameStore.getState();
   const own = !s.beastFormActive && !s.beastCharging && !riding() && !reshaped();
+  // What carries them (missions/secrets/) lets go of whoever jumps, throws the hook, hangs on something else or is no more on their own feet: else the
+  // ride goes on without them, to its end and its prize.
+  if (press || thrown || tr.mode || !own) GameMethods.mission?.leave?.();
   if (own && !(hook && thrown)) {
     const rungs = climb(tr, now, press);
     if (rungs) { hookCue.on = false; tr.pressed = false; return rungs; }
   }
   if (kite && own && now.live && !tr.mode && !now.grounded && opensItself(pos, now.vy, s.travelGear.flown)) tr.pressed = true;
   if (own && !(kite && tr.pressed) && !(hook && thrown)) {
-    const air = borne(tr, now, press);
+    const air = borne(tr, now);
     if (air) { hookCue.on = false; tr.pressed = tr.hookPressed = false; return air; }
   }
+  // The pup leaps off a mushroom too, with whoever is on its back.
+  const bounds = riding() && !reshaped() && now.live && !tr.mode ? sprung(pos, now.vy, now.dt) : 0;
+  if (bounds) { tr.pressed = tr.hookPressed = false; borneBy.x = now.vx; borneBy.y = bounds; borneBy.z = now.vz; return THROWN; }
   cueHook(tr, now, hook && own);
   if (!tr.mode && !tr.guard && !tr.next && !(kite && tr.pressed) && !(hook && thrown) && !anyHolds() && !tossDue()) { tr.pressed = tr.hookPressed = false; return null; }
   now_ = now;

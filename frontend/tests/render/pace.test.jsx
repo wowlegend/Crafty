@@ -14,7 +14,7 @@ import { frameReadout } from '../../src/render/FrameStats.tsx';
 import { UPSCALE, UPSCALE_DPR_CAP, pixelBudgetDpr, renderScaleFor, shadedShare, upscaledDpr, usePixelBudgetDpr } from '../../src/render/pixelBudget.ts';
 import { TIERS, selectTier } from '../../src/render/quality.ts';
 import {
-  REINCLINE_BLOCK_MS, createGovernor, governorDecline, governorEases, governorIncline, governorSamples, governorWarm, renderDistanceFor, settledAfter,
+  createGovernor, governorDecline, governorEases, governorSamples, governorWarm, renderDistanceFor, settledAfter,
 } from '../../src/render/tierGovernor.ts';
 import { sanitizeSettings } from '../../src/game/settingsPersist.ts';
 import { useGameStore } from '../../src/store/useGameStore.tsx';
@@ -102,14 +102,14 @@ describe('the pace', () => {
     expect(at(false)).toEqual([true, true, true]);
   });
   it('an open panel covers the canvas; the readout of F3 does not, or it would measure a covered game', () => {
-    const covering = (o) => {
-      const set = () => {};
-      render(<MenuSystem gameState={{ gameStarted: true, isAlive: true, requestPointerLock: set }} showAchievements={false} setShowAchievements={set} showPowers={false}
-        setShowPowers={set} showStats={false} setShowStats={set} isPointerLocked setIsPointerLocked={set} {...o} />);
+    const covering = ({ showAchievements = false, showStats = false }) => {
+      useGameStore.setState({ showAchievements });
+      render(<MenuSystem showStats={showStats} setShowStats={() => {}} />);
       cleanup();
       return useGameStore.getState().panelCovering;
     };
     expect([covering({ showAchievements: true }), covering({}), covering({ showStats: true }), covering({ showStats: true, showAchievements: true })]).toEqual([true, false, false, true]);
+    useGameStore.setState({ showAchievements: false });
   });
 });
 
@@ -158,41 +158,15 @@ describe('the pixels', () => {
 });
 
 describe('the tier', () => {
-  it('opens by what the browser says, a touch screen low, and a step below where this tab lost its graphics, to which it does not climb', () => {
+  it('opens by what the browser says, a touch screen low, and a step below where this tab lost its graphics', () => {
     const strong = { deviceMemory: 16, cores: 10 };
     expect([{ ...strong, coarsePointer: true }, strong, { deviceMemory: 8, cores: 6 }, { cores: 8 }, {}, { ...strong, lostAt: 'high' }, { ...strong, lostAt: 'med' }].map((s) => selectTier(s)))
       .toEqual(['low', 'high', 'med', 'med', 'low', 'med', 'low']);
-    const g = createGovernor('high');
-    expect([governorIncline(g, 'med', 1e9), governorIncline(g, 'low', 1e9)]).toEqual([null, 'med']);
-  });
-  it('comes back a minute after one dip, and after a second never climbs again but may still fall', () => {
-    const g = createGovernor();
-    expect(governorDecline(g, 'high', 0)).toBe('med');
-    expect([2.5 * S, REINCLINE_BLOCK_MS - 1, REINCLINE_BLOCK_MS].map((t) => governorIncline(g, 'med', t))).toEqual([null, null, 'high']);
-    governorDecline(g, 'high', 62 * S);
-    expect(governorIncline(g, 'med', 36000 * S)).toBeNull();
-    expect(governorDecline(g, 'med', 36000 * S)).toBe('low');
-    expect(governorIncline(g, 'low', 72000 * S)).toBeNull();
-  });
-  it('settles under a monitor that says down and up by turns', () => {
-    const g = createGovernor(), changes = [];
-    let tier = 'high';
-    for (let t = 0, i = 0; t <= 600 * S; t += 2.5 * S, i++) {
-      const next = i % 2 ? governorIncline(g, tier, t) : governorDecline(g, tier, t);
-      if (next) { changes.push(t); tier = next; }
-    }
-    expect(changes.length).toBeGreaterThan(0);
-    expect(changes.filter((t) => t >= 20 * S)).toEqual([]);
-  });
-  it('stops at the floor, the ceiling and what the card was measured to hold', () => {
-    const g = createGovernor();
-    expect([governorDecline(g, 'low', 0), governorIncline(g, 'high', 0), governorIncline(g, 'low', 0, 'med'), governorIncline(g, 'med', 0, 'med'), governorIncline(g, 'low', 0, 'low')])
-      .toEqual([null, null, 'med', null, null]);
-    expect(g.declines).toBe(0);
   });
   it('shades fewer points before it steps, and gives them back a step at a time, more slowly each time', () => {
     const g = createGovernor();
     expect([0, 3, 6].map((s) => governorEases(g, 'decline', s * S))).toEqual([0.8, 0.65, null]);
+    expect(['high', 'med', 'low'].map((tier) => governorDecline(g, tier))).toEqual(['med', 'low', null]);
     const h = createGovernor();
     governorEases(h, 'decline', 0);
     expect([29, 30].map((s) => governorEases(h, 'incline', s * S))).toEqual([0.8, 1]);

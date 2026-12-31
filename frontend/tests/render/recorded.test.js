@@ -211,8 +211,8 @@ it('lands with its feet as its wave leaves them', () => {
 });
 
 describe('a wave of husks is no drill', () => {
-  const pose = (way, mps) => {
-    const root = skeleton('render/models/mob-husk.glb'), me = makeRecorded(root, movesOf('mob-husk')), v = new Vector3();
+  const pose = (way, mps, who = 'mob-husk') => {
+    const root = skeleton(`render/models/${who}.glb`), me = makeRecorded(root, movesOf(who)), v = new Vector3();
     me.body.begin(0.25, way);
     for (let i = 0; i < 30; i++) stepRecorded(me, { type: 'zombie', rotation: 0 }, DT, mps, 0, 0);
     me.body.stand('idle');
@@ -227,4 +227,6 @@ describe('a wave of husks is no drill', () => {
     for (const d of [apart(a, b), apart(b, c), apart(a, c)]) expect(d).toBeGreaterThan(0.08);
     expect(apart(a, pose(3, mps)), 'and the fourth as the first').toBeLessThan(1e-6);
   });
+
+  it.each([0, 0.9, 3])('nor are two Bonepickers at %s m/s', (mps) => { expect(apart(pose(0, mps, 'mob-bonepicker'), pose(1, mps, 'mob-bonepicker'))).toBeGreaterThan(0.08); });
 });

@@ -155,7 +155,7 @@ export interface Mood {
   /** Under the ground, or lying between its two lives. */
   gone?: boolean;
 }
-export interface Blow { readonly damage: number; readonly type: DamageKind; /** The player's light blow. */ readonly light: number; /** It came at its face. */ readonly front?: boolean; /** Nothing struck it: it burns or freezes. */ readonly seeps?: boolean }
+export interface Blow { readonly damage: number; readonly type: DamageKind; /** The player's light blow. */ readonly light: number; /** It came at its face. */ readonly front?: boolean; /** Nothing struck it: it burns or freezes. */ readonly seeps?: boolean; /** Whether it was a great one, where that was settled before: by the light blow of the friend who struck it. */ readonly great?: boolean | undefined }
 /** What came of a blow besides the hurt. */
 export type Deed = 'feeds' | 'chills' | 'shatters' | 'throws' | 'cracks' | 'clangs' | 'slides' | 'gives' | 'drives';
 export const GREAT = 1.75;
@@ -165,7 +165,7 @@ export const isGreat = (b: Pick<Blow, 'damage' | 'type' | 'light' | 'seeps'>) =>
 export const BY_LAMPS: readonly number[] = [1.2, 0.55, 0.3, 0.14];
 /** What `blow` does to one of these natures that stands as `mood` says: the damage that is left of it, and what else happens. PURE. */
 export function judge(natures: readonly Nature[], mood: Mood, blow: Blow): { damage: number; deeds: Deed[] } {
-  const deeds: Deed[] = [], has = (n: Nature) => natures.includes(n), great = isGreat(blow), spell = blow.type !== 'physical';
+  const deeds: Deed[] = [], has = (n: Nature) => natures.includes(n), great = blow.great ?? isGreat(blow), spell = blow.type !== 'physical';
   if (mood.gone) return { damage: 0, deeds };
   let k = 1;
   if (has('unburnt')) {

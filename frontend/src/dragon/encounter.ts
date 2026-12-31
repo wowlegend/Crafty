@@ -13,7 +13,6 @@ import { shrineWard } from '../game/frontier.ts';
 import { blightHeartSite } from '../world/blightHeart.ts';
 import { HITSTOP } from '../game/trauma.ts';
 import { DRAGON_DEATH_S, slowMoAllowed } from '../game/slowMo.ts';
-import { applyBossDamage, runBossKillEffects } from './kill.ts';
 import { runIsolatedEffects, type Effect } from '../game/isolatedEffects.ts';
 import { bossEntranceBeat, ENTRANCE } from './entrance.ts';
 import { DRAGON_HEARD_M } from '../audio/dragonVoice.ts';
@@ -110,7 +109,7 @@ function slain(tier: number): Effect[] {
     // One who is far away, in a fight or a house of their own, is told in a line: their own game neither stops nor is covered.
     const here = !inSession() || inIt(store);
     const share: Effect[] = [
-        ['grantXP', () => GameMethods.grantXP && GameMethods.grantXP(stats.xpReward, `${stats.name} Defeated!`)],
+        ['grantXP', () => GameMethods.grantXP && GameMethods.grantXP(stats.xpReward)],
         ['heart', () => GameMethods.powers?.won('dragon')],
         ['loot', () => {
             for (const [item, qty] of stats.loot) store.addToInventory(item, qty);
@@ -176,21 +175,15 @@ on(EVENTS.dragonSlain, (tier) => {
     if (leadsWorld() || tier !== fight?.tier) return;
     const { joined } = fight;
     fight = null;
-    if (joined) runBossKillEffects(slain(tier)); else fellToFriends(tier);
+    if (joined) runIsolatedEffects(slain(tier)); else fellToFriends(tier);
 });
 
 export const useBossSystem = (playerLevel: number) => {
-    // THE STORE IS THE ENCOUNTER (deep audit 2026-10-30, lane L3). The hook selects it and writes it through
-    // setBossEncounter, and keeps no copy. A copy seeded at mount and mirrored back reached the save, but no load re-read
-    // it: a load into the mounted game left the old fight in the hook where no hit reached it
-    // (AUDIT:softlocks:boss-hook-ignores-world-load), and the context-loss resume's mirror wrote the copy over the
-    // world it had just loaded (DECISIONS 2026-10-31 item 250).
+    // The store is the encounter: the hook keeps no copy, which a world loaded into the mounted game would leave behind.
     const bossActive = useGameStore((s) => s.bossActive);
     // Never the health itself: App holds this hook, and would redraw at every blow. The dragon and its bar read it where they draw it.
     const standing = useGameStore((s) => s.bossHealth > 0);
     const bossDefeated = useGameStore((s) => s.bossDefeated);
-    // QUEUE C3: the dragon returns, a tier stronger per kill (game/bossTier.js). Tier 0 is the original fight.
-    // Every number that used to read BOSS_CONFIG — max health, XP, loot, name — reads the tier's stats.
     const bossTier = useGameStore((s) => s.bossTier || 0);
     const worldLoadedAt = useGameStore((s) => s.worldLoadedAt);
     const stats = useMemo(() => bossTierStats(bossTier), [bossTier]);
@@ -271,26 +264,30 @@ export const useBossSystem = (playerLevel: number) => {
         const interval = setInterval(() => {
             if (bossSpawned.current || isWorldFrozenNow()) return;
             fetch();
-            if (returns) {
-                if (!players().some(meets)) return;
-                if (announced.current !== bossTier && !useGameStore.getState().dragonCalled) {
-                    announced.current = bossTier;
-                    preloadDragon();
-                    bossNotice('notice.bossReturns', { boss: bossNameKey(bossTier) });
-                }
+            const due = !returns || players().some(meets);
+            if (returns && due && announced.current !== bossTier && !useGameStore.getState().dragonCalled) {
+                announced.current = bossTier;
+                preloadDragon();
+                bossNotice('notice.bossReturns', { boss: bossNameKey(bossTier) });
             }
             const there = players().filter((p) => p.alive && Math.hypot(p.x - lair.x, p.z - lair.z) <= LAIR_M), atLair = there.some(meets);
             // Whoever comes too early is told by their own page that it sleeps and until when, once each time they come.
-            if (atLair || !players().some((p) => p.self && Math.hypot(p.x - lair.x, p.z - lair.z) <= LEFT_M)) toldItSleeps.current = false;
-            else if (!toldItSleeps.current && !useGameStore.getState().bossActive && there.some((p) => p.self)) { toldItSleeps.current = true; bossCall('notice.dragonSleeps', 'info', { level: BOSS_BASE_LEVEL + (returns ? LEVEL_STEP * bossTier : 0) }); }
-            if (!leadsWorld()) return;
+            // Who sees it awake needs no telling as it lies slain before them, until they have been away.
+            if (useGameStore.getState().bossActive) toldItSleeps.current = true;
+            else if (atLair || !players().some((p) => p.self && Math.hypot(p.x - lair.x, p.z - lair.z) <= LEFT_M)) toldItSleeps.current = false;
+            else if (!toldItSleeps.current && there.some((p) => p.self)) {
+                toldItSleeps.current = true;
+                const level = BOSS_BASE_LEVEL + (returns ? LEVEL_STEP * bossTier : 0);
+                if (playerLevel < level) bossCall('notice.dragonSleeps', 'info', { level }); else bossCall('notice.dragonSleeps.nights', 'info');
+            }
+            if (!leadsWorld() || !due) return;
             if (lairDisarmed.current) {
                 // Walking out re-arms it, and the chunk is fetched again then, ahead of the return.
                 if (!anyPlayerWithin(lair.x, lair.z, LAIR_M)) { lairDisarmed.current = false; preloadDragon(); }
                 return;
             }
             if (!atLair) return;
-            bossSpawned.current = true;
+            bossSpawned.current = toldItSleeps.current = true;
             const quiet = resumeQuietly.current;
             resumeQuietly.current = false;
             wakeAt(overLair());
@@ -347,12 +344,9 @@ export const useBossSystem = (playerLevel: number) => {
         return () => clearInterval(interval);
     }, [bossActive, suspendEncounter]);
 
-    // B2h: the damage only computes the new health; the kill's side effects run in the post-commit effect below, so a
-    // throwing reward cannot void the win. It reads the store at the call, so two hits in one frame (melee and a spell)
-    // both land, and the second sees the first's health. `source` is the damage source CombatSystem uses
-    // (combat/damageSource.js): the player's hits take the riposte while the dragon is staggered (game/bossCombat.js
-    // bossDamage), an ally's or a hazard's never do. The phase a hit crosses into is announced here, where the player
-    // caused it, read off the same phaseForHealth the bar uses.
+    // It reads the store at the call, so two hits in one frame (melee and a spell) both land. What a kill gives is the effect below. Only the
+    // player's own hits take the riposte while the dragon is staggered (game/bossCombat.ts bossDamage). The phase a hit crosses into is
+    // announced here, where the player caused it.
     const damageBoss = useCallback((amount: number, source: DamageSource = 'player', mine = true) => {
         const s = useGameStore.getState();
         if (!s.bossActive || !(s.bossHealth > 0)) return;
@@ -366,7 +360,7 @@ export const useBossSystem = (playerLevel: number) => {
         const { through, rang, cracked } = throughPlate(bossCombat, worth / max, s.bossHealth / max, now), dealt = through * max;
         if (cracked) GameMethods.dragonPlate?.(now);
         const was = phaseForHealth(s.bossHealth, max);
-        const health = Math.round(applyBossDamage(s.bossHealth, dealt).newHealth * 100) / 100;
+        const health = Math.round(Math.max(0, s.bossHealth - dealt) * 100) / 100;
         if (health < s.bossHealth) { bossCombat.hitAt = worldNow(); strainBoss(bossCombat, through + rang * 0.3, now); }
         writeEncounter({ health });
         const phase = phaseForHealth(health, max);
@@ -378,14 +372,11 @@ export const useBossSystem = (playerLevel: number) => {
         }
     }, []);
 
-    // B2h: the boss-kill beat. Fires ONCE (bossKilledRef latch) when health reaches 0, AFTER the health
-    // commit — never inside a setState updater. Each effect runs in ISOLATION and the WIN LATCH runs LAST,
-    // so a throwing reward (grantXP, loot) cannot prevent markGameWon. This is the game's win; it must not
-    // be strandable by a reward that throws.
+    // The kill, once (bossKilledRef). Each effect is run whatever the others do: a reward that throws must not cost the player the rest.
     useEffect(() => {
         if (!bossActive || standing || bossKilledRef.current || !leadsWorld()) return;
         bossKilledRef.current = true;
-        runBossKillEffects([
+        runIsolatedEffects([
             // The slain dragon stays drawn while it dies: set in the same batch as 'deactivate', so React never commits a
             // frame with the dragon gone.
             ['dying', () => {
@@ -396,8 +387,7 @@ export const useBossSystem = (playerLevel: number) => {
             ['deactivate', () => writeEncounter({ active: false })],
             ['defeated', () => { useGameStore.setState({ dragonCalled: false }); writeEncounter({ defeated: true }); }],
             ...slain(bossTier),
-            // C3: the next dragon is a tier stronger, and its return is counted from TONIGHT. Before the win
-            // latch, isolated like every effect here, so a throwing reward cannot strand the tier either.
+            // The next dragon is a tier stronger, and its return is counted from tonight.
             ['tier', () => {
                 const next = bossTier + 1;
                 useGameStore.getState().setBossEncounter({
@@ -425,10 +415,8 @@ export const useBossSystem = (playerLevel: number) => {
         }
     }, [damageBoss, suspendEncounter, stats]);
 
-    // THE LOOKBOOK'S DRAGON (DECISIONS 2026-10-30 item 122): the production build's one way to wake the dragon without
-    // the fight's level and lair gates, installed only when the page URL carries ?lookbook=1 (render/lookbookState.js
-    // parseLookbookParam), so the game a player loads has no spawn seam. The lookbook probe shoots the fight on a real
-    // GPU through it; its `dragon()` holds the pose.
+    // The lookbook's dragon: only with ?lookbook=1 (render/lookbookState.ts), which shoots the fight on a real GPU, does the shipped build wake
+    // it without the level and the lair.
     useEffect(() => {
         if (typeof window === 'undefined' || !parseLookbookParam(window.location?.search)) return undefined;
         useGameStore.setState({ lookbookSpawnDragon: ({ position } = {}) => {
@@ -461,17 +449,12 @@ export const useBossSystem = (playerLevel: number) => {
     }, [bossActive]);
     const dragonHere = useGameStore((s) => s.dragonHere);
 
-    // A5 dangerLevel bridge: a Shadow Dragon that fights this player drives the obsidian danger mood
-    // (dangerLevel=2 -> moodTarget=2 -> the obsidian atmosphere/grade), cleared to 0 on
-    // defeat/despawn. Without this, nothing in prod ever writes dangerLevel, so the
-    // boss-obsidian signature mood never fired in real play (S1-audit A5 gap).
+    // A dragon that fights this player darkens the air round them.
     useEffect(() => {
         useGameStore.getState().setDangerLevel(dragonHere ? 2 : 0);
     }, [dragonHere]);
 
     return {
-        bossActive, bossMaxHealth, bossPositionRef,
-        bossDefeated, bossPhase, damageBoss,
-        bossTier, bossName: stats.name, shrinesLit,
+        bossActive, bossMaxHealth, bossPositionRef, bossPhase, bossTier, shrinesLit,
     };
 };

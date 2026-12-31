@@ -16,9 +16,10 @@ import FILE from '../../render/models/small-statues.glb?url';
 import { me } from '../../net/players.ts';
 import { Burst } from '../Burst.tsx';
 import type { Look } from '../pieces.tsx';
-import { ease, mendedSteps, once } from '../mend/Seal.tsx';
-import { GOLD, light, patch, smooth, streak } from './glows.ts';
+import { mendedSteps, once } from '../mend/Seal.tsx';
+import { GOLD, light, patch, streak } from '../glows.ts';
 import { COME, SEVEN, STAND, standAt, type Small, type Stands } from './stands.ts';
+import { smooth } from '../../utils/maths.ts';
 
 const DRAWN_M = 90, FOOT = 1.2;
 const DUST: Look = { kind: 'rock', color: '#AFA28C', tile: 0.8 };
@@ -43,7 +44,7 @@ function One({ id, at, stands, shape, skin, glow }: { id: Small; at: ReturnType<
   useFrame(() => {
     const t = stands.age(id);
     if ((t > 0) !== up) setUp(t > 0);
-    if (foot.current) foot.current.userData.mended = t < 0 ? -1 : ease((t - COME.gold) / (COME.over - COME.gold));
+    if (foot.current) foot.current.userData.mended = t < 0 ? -1 : smooth((t - COME.gold) / (COME.over - COME.gold));
     if (lamp.current) lamp.current.visible = (glow as THREE.MeshBasicMaterial).opacity > 0.004;
     const f = figure.current;
     if (!f || (stood.current && t > COME.over)) return;

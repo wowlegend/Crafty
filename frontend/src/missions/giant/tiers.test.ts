@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { boltAt, stormLen } from './moves.ts';
 import { REST_NIGHTS, TRICKS, giantAwakens, giantTier } from './tiers.ts';
-import { NAME_TO_ID } from '../../data/items.js';
+import { isItemName } from '../../data/items.ts';
 
 const upTo = Array.from({ length: 41 }, (_, n) => giantTier(n));
 
@@ -34,7 +34,7 @@ describe('the giant\'s rematches', () => {
   });
 
   it('pays only what a bag knows', () => {
-    for (const t of upTo) for (const [item, n] of t.reward.items) { expect(NAME_TO_ID, item).toHaveProperty([item]); expect(n).toBeGreaterThan(0); }
+    for (const t of upTo) for (const [item, n] of t.reward.items) { expect(isItemName(item), item).toBe(true); expect(n).toBeGreaterThan(0); }
   });
 
   it('sleeps one night, and never for good', () => {

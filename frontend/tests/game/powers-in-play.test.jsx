@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 // The powers as the game runs them: the real rig, its door, the real wounds, over a flat floor and a body that stands where it is put.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import React from 'react';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
@@ -28,6 +27,7 @@ const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { setActive } = await import('../../src/input/inputState.ts');
 const { tickWorldClock, worldNow } = await import('../../src/game/worldClock.ts');
 const { EVENTS, emit, on } = await import('../../src/game/eventBus.ts');
+const { freezeMob } = await import('../../src/game/frost.ts');
 const { stepSlides } = await import('../../src/game/mobSlide.ts');
 const { mobEntity } = await import('../../src/game/mobTypes.ts');
 const { weaponMoves } = await import('../../src/game/weapons.ts');
@@ -35,12 +35,12 @@ const { CombatSystem } = await import('../../src/systems/CombatSystem.tsx');
 const { PowersRig } = await import('../../src/powers/PowersRig.tsx');
 const { MANA, lightBlade } = await import('../../src/powers/caster.ts');
 const { canLift } = await import('../../src/powers/bodies.ts');
-const { QUICK_SHARE } = await import('../../src/powers/elements.ts');
+const { COST, QUICK_SHARE } = await import('../../src/powers/elements.ts');
 const { playerBlow } = await import('../../src/combat/damage.ts');
 const { breakIt, lightUp } = await import('../../src/powers/deeds.ts');
 const { burning, charged, hanging, iced } = await import('../../src/powers/states.ts');
 const { gain, wearRune } = await import('../../src/powers/book.ts');
-const { COST, HOLD_MS, hand, held } = await import('../../src/powers/spells.ts');
+const { HOLD_MS, hand, held } = await import('../../src/powers/spells.ts');
 const { AWAKENS, GREATS } = await import('../../src/motion/casts.ts');
 const { holes, orbs } = await import('../../src/powers/fields.ts');
 const { plant, seeds } = await import('../../src/powers/runes/wild.ts');
@@ -332,6 +332,19 @@ it('a mission\'s common monsters burn and freeze as any other, its guardian and 
   expect(takes({ mission: 'rift' })).toBe('burns,freezes,lifts');
   expect(takes({ mission: 'pup' })).toBe('burns,freezes');
   for (const mighty of [{ mission: 'rift', missionBoss: true }, { mission: 'mirror', keeper: true }, { mission: 'bell', warden: true }, { elite: 'captain' }, { elite: 'bloodlord' }]) expect(takes(mighty), JSON.stringify(mighty)).toBe('');
+});
+
+it('the blow that breaks the ice breaks a Shieldbearer and a Plated one with it, though not a spell on the shield', () => {
+  const struck = (trait, damage, type = 'physical') => {
+    const e = mob('zombie', 0, -5, { trait, health: 200, maxHealth: 200, rotation: 0 }); // it looks at the player
+    expect(freezeMob(e, worldNow(), 3500, true)).toBe(true);
+    act(() => GameMethods.damageMob(e.id, damage, type, 'player-blade'));
+    ecs.remove(e);
+    return { left: Math.max(0, e.health), ice: iced(e, worldNow()) };
+  };
+  const light = playerBlow(S());
+  for (const trait of [null, 'plate', 'ward']) for (const k of [1, 2.5]) expect(struck(trait, light * k), `${trait} ${k}`).toEqual({ left: 0, ice: false });
+  expect(struck('ward', light * 3, 'fireball')).toEqual({ left: 200, ice: true });
 });
 
 describe('what stands in a spell\'s way', () => {

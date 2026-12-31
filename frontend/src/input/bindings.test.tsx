@@ -82,7 +82,7 @@ it('Esc leaves it as it was, and a key the game cannot have is refused and asked
 
 it('the key pressed for it does nothing else, and afterwards the game hears it as the deed', () => {
   setActive(true);
-  renderHook(() => useInputManager(true));
+  renderHook(() => useInputManager());
   page();
   const S = () => useGameStore.getState();
   change('KeyJ', 'KeyH');
@@ -95,7 +95,7 @@ it('the key pressed for it does nothing else, and afterwards the game hears it a
 
 it('Tab and Enter work a page whatever lies on them for play', () => {
   setActive(true);
-  renderHook(() => useInputManager(true));
+  renderHook(() => useInputManager());
   page();
   change('KeyJ', 'Enter');
   change('KeyH', 'Tab');

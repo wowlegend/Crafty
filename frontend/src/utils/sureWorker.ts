@@ -1,4 +1,4 @@
-const WAITS_MS = [1000, 3000, 8000, 20000];
+import { WAITS_MS } from './askAgain.ts';
 
 /**
  * The worker `make` makes. Its script comes over the network like anything else, and a worker whose script was lost on the

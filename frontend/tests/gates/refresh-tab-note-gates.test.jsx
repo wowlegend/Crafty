@@ -22,18 +22,6 @@ import { whenLoaded } from '../_support/whenLoaded.js';
  * or pagehide alone, as a browser that does not fire beforeunload does; the reload itself is recorded.
  * BLIND SPOT: a real browser's event order and its bfcache; a prune by ANOTHER tab of the world this tab plays (that tab
  * cannot read this tab's note: REVIEW:l8:delete-in-another-tab-writes-back).
- *
- * Mutation-Proof: via scripts/dev/mutate.sh, receipts in the commit:
- *   T1 App's autosave install leaves no note as the page goes                -> RED expected
- *   T2 the boot's prune does not keep the world the note names               -> RED expected
- *   T3 the page going writes over a switch's note                            -> RED expected
- *   T4 pagehide leaves the note before the pending save lands                -> RED expected
- *   T5 a tab whose world was deleted leaves a note                          -> RED expected
- *   T6 a world that never ran a frame is noted (the hold skipped)            -> RED expected
- *   T7 a title that loaded nothing and never started leaves a fresh note     -> RED expected
- *   T7b plausible-wrong: only a started page leaves a note (F5 twice, from the title) -> RED expected
- *   T8 a page kept for the back-forward cache leaves a note                  -> RED expected
- *   T0 identity (a comment edit)                                             -> must SURVIVE
  */
 
 vi.mock('../../src/render/rendererBackend.ts', () => ({ cardFound: Promise.resolve(true) }));

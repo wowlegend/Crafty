@@ -184,8 +184,11 @@ export function billowNode(p: Vec3) {
  *  y the big blobs alone, z a slow swell (0 to 1), w the combed silk of the high cloud. One texture read. */
 export const fieldNode = (xz: Vec2) => texture(field.target.texture, xz.div(FIELD_PERIOD)).level(0);
 
-/** How much smaller a cloud is kept as it passes overhead: the giants stand off, and the sky over the player stays open. */
-export const nearThinNode = (dist: Float) => float(1).sub(smoothstep(1100, 5200, dist)).mul(0.13);
+/** How much smaller a cloud is kept as it comes over the player. A giant right overhead is no cloud to see but a grey ceiling with no edge, over half of what
+ *  one looks at, and by night it hides every star: so they stand off, towering all round, and the sky above stays open. */
+export const nearThinNode = (dist: Float) => float(1).sub(smoothstep(1200, 4800, dist)).mul(0.6);
+/** Its shadow still passes over the land. */
+const thinShade = (dist: Float) => float(1).sub(smoothstep(1100, 5200, dist)).mul(0.13);
 
 /**
  * The share of the sun's light that reaches `worldPos` through the clouds, 1 in clear air. Two texture reads. It fades
@@ -195,7 +198,7 @@ export const cloudShadowNode = Fn(([worldPos, sunDir, strength]: [Vec3, Vec3, Fl
   const sun = normalize(sunDir);
   const up = max(sun.y, 0.08);
   const at = worldPos.xz.add(sun.xz.mul(float(CLOUD_BASE + 180).sub(worldPos.y).div(up))).sub(drift);
-  const s = fieldNode(at).x.add(cloudCover).sub(nearThinNode(distance(at.add(drift), cameraPosition.xz)).mul(float(1).sub(cloudDeck)));
+  const s = fieldNode(at).x.add(cloudCover).sub(thinShade(distance(at.add(drift), cameraPosition.xz)).mul(float(1).sub(cloudDeck)));
   const b = billowNode(vec3(at.div(2048), 0.3)).x;
   const heap = smoothstep(0.06, 0.34, s.add(b.sub(0.62).mul(0.7)));
   const veil = max(heap, cloudDeck.mul(0.8));

@@ -3,15 +3,14 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { PANEL_FLAGS } from '../../src/ui/panelState.js';
-import { panelWrites, applyPanelWrites, closeAllPanels } from '../../src/ui/panelGroups.js';
+import { openOnly } from '../../src/ui/panelGroups.ts';
 
 const heard = [];
 vi.mock('../../src/audio/SoundManager', () => ({ useGameSounds: () => ({ playUIOpen: () => heard.push('open'), playUIClose: () => heard.push('close') }) }));
 const { default: UISounds } = await import('../../src/ui/UISounds.jsx');
 
-const store = () => useGameStore.getState();
 const during = (fn) => { heard.length = 0; act(fn); return [...heard]; };
-const show = (flag) => () => applyPanelWrites(panelWrites(flag), store());
+const show = (flag) => () => openOnly(flag);
 
 afterEach(() => { cleanup(); useGameStore.setState(useGameStore.getInitialState()); });
 
@@ -20,7 +19,7 @@ describe('every panel opens and closes with a sound', () => {
     render(<UISounds />);
     for (const flag of PANEL_FLAGS) {
       expect(during(show(flag)), `${flag} opened`).toEqual(['open']);
-      expect(during(() => closeAllPanels(store())), `${flag} closed`).toEqual(['close']);
+      expect(during(() => openOnly(null)), `${flag} closed`).toEqual(['close']);
     }
   });
 
@@ -28,6 +27,6 @@ describe('every panel opens and closes with a sound', () => {
     render(<UISounds />);
     act(show('showInventory'));
     expect(during(show('showPowers')), 'Gear to Talents').toEqual([]);
-    expect(during(() => { store().setShowPowers(false); store().setShowWorldManager(true); }), 'one panel for another').toEqual([]);
+    expect(during(() => { useGameStore.setState({ showPowers: false }); useGameStore.setState({ showWorldManager: true }); }), 'one panel for another').toEqual([]);
   });
 });

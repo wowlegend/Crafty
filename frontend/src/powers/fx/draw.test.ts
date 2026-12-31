@@ -4,6 +4,8 @@ import { useGameStore } from '../../store/useGameStore.jsx';
 import { mayLight } from '../../game/flashes.ts';
 import { mobEntity } from '../../game/mobTypes.ts';
 import { worldNow } from '../../game/worldClock.ts';
+import { fightLook } from '../../fight/fightView.ts';
+import { build } from '../build.ts';
 import { clearStage, flights, glows, pictures, show, type Flight } from '../stage.ts';
 import { touch, type World } from '../states.ts';
 import { makeFx } from './draw.ts';
@@ -56,6 +58,23 @@ it('when the last spark of a fight has died the card draws none, and is sent not
   frames(1);
   expect(geos[0].instanceCount, 'and the next fight is seen whole').toBe(busy);
   fx.dispose();
+});
+
+it('the light of a bond, which goes round the hero for ever, costs the card no more after a minute than after a second', () => {
+  vi.useFakeTimers();
+  const was = { ...build }, body = useGameStore.getState().playerRigidBodyRef, out = fightLook.out;
+  useGameStore.setState({ playerRigidBodyRef: { current: { translation: () => ({ x: 0, y: 1, z: 0 }) } } as never });
+  fightLook.out = 1; build.bonds = ['steel-weave'];
+  const fx = makeFx(looks), eye = new THREE.PerspectiveCamera(), motes = (fx.group.children[0] as THREE.Mesh).geometry as THREE.InstancedBufferGeometry;
+  const drawn = (frames: number) => { for (let i = 0; i < frames; i++) { vi.advanceTimersByTime(16); fx.step(eye, 0.016, []); fx.send(); } return motes.instanceCount; };
+  try {
+    expect(drawn(60), 'SETUP: it throws no sparks').toBeGreaterThan(60);
+    expect(drawn(1800)).toBeLessThan(300);
+    show('burst', 'fire', { x: 0, y: 1, z: -5 }, 300, 3);
+    drawn(1);
+    drawn(1800);
+    expect(drawn(1), 'and after a fight').toBeLessThan(300);
+  } finally { fx.dispose(); Object.assign(build, was); fightLook.out = out; useGameStore.setState({ playerRigidBodyRef: body }); }
 });
 
 it('a ring on a hillside lies on it, and one in the air or on the flat lies level', () => {

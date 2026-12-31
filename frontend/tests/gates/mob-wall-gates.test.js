@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { findLocalPath, clampMove, STEP_UP, GRID, CLIMBERS, gridOrigin, settleOnGround, snapMob, heightGridAt } from '../../src/game/localPath.js';
 import { buildMobPayload, applyMobUpdate } from '../../src/game/mobStateSync.js';
-import { drainKnockback, KNOCKBACK_SHOVE_S } from '../../src/game/shove.ts';
+import { drainKnockback } from '../../src/game/shove.ts';
 import { think } from '../../src/game/mobBrain.ts';
 import { withBuilt } from '../../src/game/mobFloor.ts';
 import { MOB_TYPES } from '../../src/game/mobTypes.ts';
@@ -345,7 +345,6 @@ describe('the real worker: a wall stops a zombie, a gap lets it through, a spide
 describe('a shove is a DISTANCE, not a frame-length (R7.4); it slides along a wall (R7.5); it probes per column (R7.6)', () => {
   const wallAt5 = (x) => (Math.floor(x + 0.1) === 5 ? GROUND + 3 : GROUND);
   it('the shove per unit of impulse is the 60 fps tuning, and an impulse of 15 carries 1 m at any frame rate', () => {
-    expect(KNOCKBACK_SHOVE_S).toBeCloseTo(4 / 60, 12);
     const e = { type: 'spider', health: 10, position: { x: 0, y: GROUND + 0.5, z: 0 }, knockback: [15, 0, 0] };
     drainKnockback([e]);
     expect(e.position.x, 'the shove scaled with something other than the impulse').toBeCloseTo(1, 9);

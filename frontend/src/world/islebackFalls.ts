@@ -34,9 +34,9 @@ export function veilsShape(): THREE.BufferGeometry {
 interface From { lift(x: Float, z: Float, ago: Float): Float; time: Float; rays: Vec3; dome: Vec3; sun: Vec3; here: Float }
 /** `lift` how far a point of it was lifted so long ago, `time` seconds, `rays` and `dome` the light of the hour, `sun` where it comes from, `here` how much of the beast the haze leaves. */
 export function shedWater({ lift, time, rays, dome, sun, here }: From) {
-  const down = uniform(new THREE.Vector3(0, -1, 0)), from = attribute<'vec3'>('position', 'vec3'), own = attribute<'vec4'>('own', 'vec4'), ago = own.x, u = own.y;
+  const down = uniform(new THREE.Vector3(0, -1, 0)), pace = uniform(12.5), from = attribute<'vec3'>('position', 'vec3'), own = attribute<'vec4'>('own', 'vec4'), ago = own.x, u = own.y;
   // It falls as things do, and what the beast gave it of its own way the air takes from it: so it hangs back in a long bow.
-  const fell = ago.mul(ago).mul(4.6), behind = ago.sub(float(1).sub(exp(ago.mul(-0.8))).div(0.8)).mul(12.5), spread = own.z.mul(ago.mul(ago).mul(0.1)), sway = sin(time.mul(0.9).sub(ago.mul(1.7)).add(own.w.mul(17))).mul(ago.mul(ago)).mul(0.28);
+  const fell = ago.mul(ago).mul(4.6), behind = ago.sub(float(1).sub(exp(ago.mul(-0.8))).div(0.8)).mul(pace), spread = own.z.mul(ago.mul(ago).mul(0.1)), sway = sin(time.mul(0.9).sub(ago.mul(1.7)).add(own.w.mul(17))).mul(ago.mul(ago)).mul(0.28);
   const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
   m.positionNode = from.add(vec3(u.mul(spread).mul(0.5).add(sway), lift(from.x, from.z, ago), behind)).add((down as unknown as Vec3).mul(fell));
   // Its threads are where they were when they left, so they are drawn out as they fall.
@@ -53,8 +53,8 @@ export function shedWater({ lift, time, rays, dome, sun, here }: From) {
   Object.assign(mesh, { name: 'isleback-water', renderOrder: 1 });
   return {
     mesh,
-    /** The beast leans; what falls from it does not. */
-    hang(beast: THREE.Quaternion) { down.value.set(0, -1, 0).applyQuaternion(q.copy(beast).invert()); },
+    /** The beast leans; what falls from it does not. `mps`: how fast it swims. */
+    hang(beast: THREE.Quaternion, mps: number) { pace.value = mps; down.value.set(0, -1, 0).applyQuaternion(q.copy(beast).invert()); },
     dispose() { mesh.geometry.dispose(); m.dispose(); },
   };
 }

@@ -1,8 +1,6 @@
-// frost.ts — a mob frozen solid, and the blow that breaks it (Everfrost, game/weapons.js FROST).
-//
-// Frozen is one stamp on the mob, `frozenUntil` on the world clock (a hitstop and a pause hold it), beside the stagger it
-// rides on: a staggered mob neither walks nor strikes (workers/ai.worker.ts), so the brain needs no word for ice. The
-// next direct hit shatters it: a common monster dies of it, a ranked one loses a share of its health. Pure.
+// frost.ts: a mob frozen solid, and the blow that breaks it. Frozen is a stamp on the mob (`frozenUntil`, by the world's clock) beside the stagger
+// it rides on, which is what keeps it from walking or striking. The next direct hit breaks the ice: a common monster dies of it, a ranked one
+// loses a share of its health.
 import type { Mob } from '../ecs/entity.ts';
 import { isHostile } from '../combat/tiers.ts';
 import { isMighty } from './eliteRank.ts';

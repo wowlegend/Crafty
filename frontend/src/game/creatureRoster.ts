@@ -1,7 +1,6 @@
-// creatureRoster.ts: wave one of Crafty's own creatures: who each is and its Field Guide text. Its body is
-// render/models/creature-<id>.glb (scripts/art/sculpt/cast/<id>.py), its portrait ui/creatures/<id>.webp. Designed fresh for
-// Crafty: no creature copies another game's characters or names. size: the body's width, its height over the mob's origin (0.6 m
-// above its feet) and its length, in metres, as its model stands.
+// creatureRoster.ts: Crafty's own creatures: who each is and its Field Guide text. Its body is render/models/creature-<id>.glb
+// (scripts/art/sculpt/cast/<id>.py), its portrait ui/creatures/<id>.webp. size: the body's width, its height over the mob's origin (0.6 m above its feet) and
+// its length, in metres, as its model stands.
 import type { Element } from '../store/gameState.ts';
 import type { Triple } from '../types/place.ts';
 import type { CreatureId } from './creatureIds.ts';

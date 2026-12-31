@@ -7,6 +7,7 @@
 //
 // Above the natural ground nothing of this is asked: there the sun, the sky and the shadows light the land, under a roof as well.
 import { CHUNK_AREA, CHUNK_HEIGHT, CHUNK_SIZE, columnIndex } from '../chunkLayout.ts';
+import { fillDown } from '../caveCull.ts';
 import { APRON, SPAN } from '../smoothMesher.ts';
 import type { Triple } from '../../types/place.ts';
 
@@ -21,14 +22,6 @@ export interface Glow { x: number; y: number; z: number; colour: Triple; r: numb
 
 const air = new Uint32Array(SIDE * SIDE * WORDS), lit = new Uint32Array(SIDE * SIDE * WORDS), next = new Uint32Array(SIDE * SIDE * WORDS);
 const levels = new Uint8Array(SPAN * SPAN * CHUNK_HEIGHT);
-
-const fillDown = (v: number, open: number) => {
-  v |= open & (v >>> 1); open &= open >>> 1;
-  v |= open & (v >>> 2); open &= open >>> 2;
-  v |= open & (v >>> 4); open &= open >>> 4;
-  v |= open & (v >>> 8); open &= open >>> 8;
-  return v | (open & (v >>> 16));
-};
 
 /** Four cells of water, and what finds a byte of nothing among four. */
 const WATERS = WATER * 0x01010101, ONES = 0x01010101, TOPS = 0x80808080 | 0;

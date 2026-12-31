@@ -6,11 +6,12 @@ import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '../../store/useGameStore';
 import { worldDelta, worldNow } from '../../game/worldClock.ts';
 import { PooledLight } from '../../render/lightPool.jsx';
-import { film, light, patch, smooth } from './glows.ts';
+import { film, light, patch } from '../glows.ts';
 import { OPEN } from './kind.ts';
 import { RING } from './lions.ts';
 import type { Statue } from './statues.ts';
 import type { Secrets } from './secrets.ts';
+import { smooth } from '../../utils/maths.ts';
 
 /** Where the eyes are (scripts/art/shapes/guardian-lion.npz as `lions` sets them down): right, up, front. */
 const EYES: readonly (readonly [number, number, number])[] = [[-4.59, 3.87, 8.42], [-4.18, 3.87, 8.45], [4.41, 3.87, 8.44], [4.83, 3.87, 8.4]];

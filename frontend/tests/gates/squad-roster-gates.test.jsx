@@ -18,8 +18,6 @@ import { whenLoaded } from '../_support/whenLoaded.js';
  *
  * The 3D scene is stood in (the squad's frame loop is not the subject: its bodies are); the reload is a module function
  * the stand-in records, and the test runs the next page load as the browser would.
- *
- * Mutation-Proof: via scripts/dev/mutate.sh, receipts in the commit.
  */
 
 // The WebGL post chain's chunk, which the scene waits for (ui/lazyScene.js): nothing is drawn here.
@@ -28,7 +26,6 @@ vi.mock('../../src/render/rendererBackend.ts', () => ({ cardFound: Promise.resol
 vi.mock('../../src/GameScene', () => ({ GameScene: () => { globalThis.__useSquadPersistence(); globalThis.__worldRan?.(); return null; } }));
 vi.mock('../../src/ui/HUD', () => ({ HUD: () => null }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));
-vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
 vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
 vi.mock('../../src/dragon/loader.ts', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
 vi.mock('../../src/audio/SoundManager', () => ({

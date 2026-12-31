@@ -2,7 +2,7 @@ import React from 'react';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { useT } from '../i18n/i18n.ts';
 import { entityName } from '../game/creatureName.ts';
-import { isTouchUIMode } from '../input/touchDevice.ts';
+import { isTouchDevice } from '../input/touchDevice.ts';
 import { Icon, Key } from './primitives/index.ts';
 
 /** The one you are aiming at: its name, and its health as a line that shows what the last blow took. A villager is a name
@@ -22,7 +22,7 @@ export const TargetFrame = React.memo(() => {
           <i data-fill style={{ transform: `scaleX(${frac})` }} />
         </div>
       )}
-      {target.binds && <div className="foe-bind halo" data-testid="foe-bind">{isTouchUIMode() ? <Icon name="tether" size={20} /> : <Key>X</Key>}{t('bind.now')}</div>}
+      {target.binds && <div className="foe-bind halo" data-testid="foe-bind">{isTouchDevice() ? <Icon name="tether" size={20} /> : <Key>X</Key>}{t('bind.now')}</div>}
     </div>
   );
 });

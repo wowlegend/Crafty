@@ -3,11 +3,11 @@ broken into plates with the melt alight between them, its throat is pleated with
 trailing edges, and it spouts a fountain of sparks. It rests on the ground in the source; the clips hold it up."""
 import numpy as np
 
-from _ember import FIRE, GOLD, HOT, LAVA, blink, blinks, eyes, onto, unit, _smax
+from _ember import FIRE, GOLD, HOT, blink, blinks, eyes, onto, unit, _smax
 from build import Character
 from matter import cells
 from rig import Pose, Rig, bake, ease, ease_in, ease_out, keys, wave
-from sdf import Prim, Shell, V, ball, bezier, both, cone, ell, noise, plane, rot
+from sdf import Prim, Shell, V, ball, bezier, cone, ell, noise, rot
 
 HIDE, HIDE2, BELLY, BLUSH = '#7C71A8', '#5F5590', '#FFE9D6', '#F2A07C'
 CRUST, CRUST2, GROOVE = '#8D8199', '#C4B8C4', '#8A2F35'
@@ -59,7 +59,7 @@ def make():
     HOLE = V(0, 1.075, .74)
     r.chain('spout', 'head', [HOLE, HOLE + V(0, .28, -.04)])
     r.joint('orbit0', 'body', (0, .64, 0)).joint('orbit1', 'body', (0, .64, -.4))
-    A, sh = r.at, []
+    sh = []
 
     form = trunk()
     bone = lambda z: 'head' if z > .60 else 'body' if z > -.20 else 'tail0' if z > -.62 else 'tail1' if z > -1.05 else 'tail2'  # noqa: E731
@@ -200,7 +200,7 @@ def _lin(c):
     return srgb(c)
 
 
-def blade(s, e, pts, chord, thick, bones, top, tips, seed, up=(0, 1, 0), ragged=1.0):
+def blade(s, e, pts, chord, thick, bones, top, tips, seed, up=(0, 1, 0)):
     """A fin along pts: chord ahead of and behind its bone, knuckled in front, burning away behind. e: the shell of its fire."""
     n = 14
     P = bezier(pts, n)
@@ -370,5 +370,3 @@ def moves(r):
     return [bake(r, 'idle', 4.6, idle, True), bake(r, 'walk', WALK_S, walk, True), bake(r, 'run', RUN_S, run, True), bake(r, 'windup', .5, windup), bake(r, 'strike', .6, strike),
             bake(r, 'hit', .4, hit), bake(r, 'death', 1.3, death), bake(r, 'joy', 1.6, joy, True)]
 
-
-__all__ = ['LAVA', 'both', 'plane']

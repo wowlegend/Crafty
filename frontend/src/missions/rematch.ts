@@ -94,7 +94,7 @@ export function makeRematches(deps: MissionDeps<GameState>, runs: () => readonly
         const n = falls(id);
         if (rematch && n > (paid[id] ?? 0) && near(me(), rematch.at(), PAID_M)) {
           const { xp, coins } = prize(n), s = getState();
-          s.grantXP?.(xp, 'Quest');
+          s.grantXP(xp, 'Quest');
           s.addCoins(coins);
           s.addNotification?.('rematch.won', 'quest', { vars: { boss: rematch.name, coins } });
         }

@@ -132,17 +132,6 @@
 }
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) { .settings { grid-template-columns: 220px minmax(0, 1fr); gap: 28px; } .settings-links { overflow-y: auto; } .settings-links > .btn { padding-block: 8px; flex: none; } .settings-links > .lit-row { min-height: 42px; flex: none; } .build { gap: 24px; } .build .lit-row { padding-block: 5px; } }
 
-/* Spells */
-.spells { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-content: start; }
-.spell-card { display: grid; justify-items: center; align-content: start; gap: 12px; padding: 34px 20px 26px; text-align: center !important; --n: 10px; }
-.spell-card[aria-pressed='true'], .spell-card:hover, .spell-card:focus-visible { --edge: currentColor !important; --fill: radial-gradient(100% 70% at 50% 108%, color-mix(in srgb, currentColor 34%, transparent), transparent), rgb(var(--ui-panel-inset) / 0.92) !important; }
-.spell-name { display: inline-flex; align-items: center; gap: 10px; font: 600 24px/1.1 theme('fontFamily.display'); color: rgb(var(--ui-text)); }
-.spell-what { min-height: 2.7em; font-size: 16px; line-height: 1.35; color: rgb(var(--ui-text-muted)); text-wrap: balance; }
-.spell-cost { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; font: 600 17px/1.2 theme('fontFamily.display'); } .spell-cost b { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; white-space: nowrap; }
-@media (max-width: 1000px) { .spells { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 760px) { .spells { grid-template-columns: minmax(0, 1fr); gap: 10px; } .spell-card { grid-template-columns: 72px minmax(0, 1fr); justify-items: start; text-align: left !important; padding: 14px 16px; gap: 4px 16px; } .spell-card .spell-ring { width: 68px !important; height: 68px !important; grid-row: 1 / span 3; } .spell-ring svg { width: 38px; height: 38px; } .spell-what { min-height: 0; } .spell-cost { justify-content: flex-start; } .spell-name .keycap { display: none; } }
-@media (max-height: 480px) and (min-aspect-ratio: 1/1) { .spells { grid-template-columns: repeat(4, minmax(0, 1fr)); } .spell-card { padding: 14px 10px; gap: 6px; } .spell-card .spell-ring { width: 64px !important; height: 64px !important; } .spell-ring svg { width: 36px; height: 36px; } .spell-what { font-size: 14px; } }
-
 /* The way to an iPhone's whole screen: its steps, and the title's one word about it */
 .home-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; align-content: start; list-style: none; }
 .home-step { display: flex; align-items: center; gap: 18px; min-height: 96px; padding: 14px 20px; } .home-step > div { flex: 1; min-width: 0; } .home-step .btn { min-height: 44px; }

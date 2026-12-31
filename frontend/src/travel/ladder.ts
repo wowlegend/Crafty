@@ -6,8 +6,8 @@ import type { Flat, Point } from '../types/place.ts';
 import { WATCHTOWER } from '../world/hubLayout.ts';
 
 /** The foot's centre between its rails, the way it faces out (ox, oz), and the height its top is stepped off at. */
-export interface Ladder extends Readonly<Point> { readonly ox: number; readonly oz: number; readonly top: number }
-export const LADDERS: readonly Ladder[] = [WATCHTOWER.ladder];
+interface Ladder extends Readonly<Point> { readonly ox: number; readonly oz: number; readonly top: number }
+const LADDERS: readonly Ladder[] = [WATCHTOWER.ladder];
 
 export const CLIMB = { speed: 4.2, over: 4, hold: 0.47, leapOut: 5, leapUp: 5 } as const; // m/s; metres from the rungs to the body's middle
 const HALF_WIDE = 0.8;
@@ -36,7 +36,7 @@ const NEAR_M = 5;
 export const nearLadder = (p: Readonly<Flat>) => LADDERS.some((l) => Math.abs(p.x - l.x) < NEAR_M && Math.abs(p.z - l.z) < NEAR_M);
 
 /** Where `p` stands on ladder `l`: { along, side, up }, metres out from its rungs, along its width and over its foot. */
-export const onLadder = (l: Ladder, p: Readonly<Point>) => {
+const onLadder = (l: Ladder, p: Readonly<Point>) => {
   const dx = p.x - l.x, dz = p.z - l.z;
   return { along: dx * l.ox + dz * l.oz, side: dx * l.oz - dz * l.ox, up: p.y - l.y };
 };
@@ -45,11 +45,11 @@ export const onLadder = (l: Ladder, p: Readonly<Point>) => {
 const into = (l: Ladder, f: Readonly<Climber>) => -(f.wx * l.ox + f.wz * l.oz) / (Math.hypot(f.wx, f.wz) || 1);
 
 /** One frame. Returns the velocity to move at while a ladder is held (and on the frame it is leapt from), else null. */
-export function stepLadder(s: Hold, f: Readonly<Climber>, ladders = LADDERS): Point | null {
+export function stepLadder(s: Hold, f: Readonly<Climber>): Point | null {
   s.off = Math.max(0, s.off - f.dt);
   if (!s.on) {
     if (s.off > 0 || !f.live || !f.wish) return null;
-    for (const l of ladders) {
+    for (const l of LADDERS) {
       const at = onLadder(l, f.feet);
       if (Math.abs(at.side) > HALF_WIDE || at.along < NEAR || at.along > FAR + f.dt * WALK || at.up < -0.6 || at.up > l.top + 0.1) continue;
       const inward = into(l, f);

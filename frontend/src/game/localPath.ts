@@ -1,22 +1,13 @@
-// localPath.ts — how a hostile mob gets around, and NOT over, a wall (QUEUE P1).
-//
-// The AI worker moved a mob's x, z with no height check, and the main thread snapped y to the TOP surface (a ray
-// cast down from y = 255). So whenever the 9x9 A* found no path — the player behind a wall, or inside a built
-// enclosure — the mob walked straight at the player and rose onto the wall top. A player-built wall stopped
-// nothing that was not already pathing around it.
-//
-// Two rules, pure so they are testable outside the worker (workers/ai.worker.ts imports them):
-//  - findLocalPath: the local A*, which now returns the path to the reached cell NEAREST the goal when the goal
-//    itself is unreachable, so a blocked mob goes to the wall face rather than beelining at it;
-//  - clampMove: a move may not enter a cell more than STEP_UP above the one it leaves (the same rule A* uses);
-//    a blocked move slides along the free axis, and any step DOWN is allowed.
-//
-// ONE GRID FRAMING, used by everything that touches the grid (review #4, R5.1): the grid is centred on the
-// COLUMN the mob stands on — the column its ground snap probes, floor(x + 0.1), because getMobGroundLevel casts
-// at (x + 0.1, z + 0.1). So cell (gx, gz) is world column (gridOrigin(mobX) + gx, gridOrigin(mobZ) + gz),
-// row-major gz * GRID + gx, and the mob is always cell (4, 4). It used to be round(mobX): for frac(x) in
-// [0.5, 0.9) the mob stood on column floor(x) while A* believed it stood on round(x) — against a wall, on the
-// wall top — and planned straight over the wall it was pressed against.
+// localPath.ts: how a monster on foot gets round a wall and never over it. The AI worker plans and moves with findLocalPath and clampMove; the page puts
+// what it says on the ground (snapMob).
+import type { Mob } from '../ecs/entity.ts';
+import type { Flat } from '../types/place.ts';
+import { NEIGHBOR_OFFSETS, octileHeuristic, DIAG_COST } from './aStarNeighbors.ts';
+import { groundForMover, type FloorAt, type TopAt } from './mobFloor.ts';
+
+// One framing of the 9x9 grid for all who touch it: the mob is always cell (4, 4), the column its ground snap probes, floor(x + 0.1), since the probe
+// casts at (x + 0.1, z + 0.1). Rows go gz * GRID + gx. Planned from another column than it stands on, a mob at a wall's face plans over the wall.
+
 /** The world column whose cell is (0, 0) in a grid centred on the column containing `v`. */
 export function gridOrigin(v: number) {
   return Math.floor(v + 0.1) - 4;
@@ -29,10 +20,6 @@ export function cellOf(v: number, origin: number) {
 export function cellCentre(g: number, origin: number) {
   return origin + g + 0.4;
 }
-import type { Mob } from '../ecs/entity.ts';
-import type { Flat } from '../types/place.ts';
-import { NEIGHBOR_OFFSETS, octileHeuristic, DIAG_COST } from './aStarNeighbors.ts';
-import { groundForMover, type FloorAt, type TopAt } from './mobFloor.ts';
 
 /** A mob's 9x9 of heights, row by row. */
 export type Heights = readonly number[];
@@ -43,7 +30,7 @@ interface Walked { x: number; z: number; blocked: boolean }
 export const GRID = 9;
 /** A rise of more than this, in blocks, is a wall: walked around, never stepped up. */
 export const STEP_UP = 1.25;
-/** Mobs that climb walls anyway — the genre's spiders. Everything else is stopped by them. */
+/** Those that climb walls. */
 export const CLIMBERS: ReadonlySet<string> = new Set(['spider']);
 /** Longest sub-step clampMove checks, in metres: under a cell, so a fast move cannot jump a 1-block wall. */
 const SUBSTEP = 0.5;
@@ -53,11 +40,8 @@ function cornerOk(hFrom: number, ho: number, hTo: number) {
   return ho - hFrom <= STEP_UP && hTo - ho <= STEP_UP;
 }
 
-/**
- * A* on the local grid from (sx, sz) to (ex, ez). Returns the cell path (start first) to the goal, or — when the
- * goal cannot be reached — to the reached cell nearest it (octile distance, then fewest steps); null when no
- * other cell is reachable at all.
- */
+/** A* from (sx, sz) to (ex, ez): the cells to go by, the start first. Where the goal cannot be reached, to the cell nearest it that can, so a mob comes to
+ *  the wall's face; null when no other cell can be reached at all. */
 export function findLocalPath(heightGrid: Heights, sx: number, sz: number, ex: number, ez: number): [x: number, z: number][] | null {
   const openSet: number[] = [];
   const closedSet = new Set<number>();
@@ -94,11 +78,9 @@ export function findLocalPath(heightGrid: Heights, sx: number, sz: number, ex: n
       const nIdx = nx + nz * GRID;
       if (closedSet.has(nIdx)) continue;
       const heightDiff = heightGrid[nIdx] - ch;
-      if (heightDiff > STEP_UP) continue; // a wall: walked around, never stepped up
-      // No cutting a corner (review #4 R5.2, review #5 R6.1): a diagonal sweeps through one of its two orthogonal
-      // cells, so BOTH legs of each — into the orthogonal, and out of it to the target — must be climbable, or the
-      // mover (clampMove, which checks the real swept path) refuses it and the mob wedges at the corner forever.
-      // A wall beside the corner fails the first leg; a trench beside it fails the second.
+      if (heightDiff > STEP_UP) continue;
+      // No cutting a corner: a diagonal sweeps through one of the two cells beside it, so both must be climbable, into and out of, or clampMove
+      // refuses it and the mob is wedged at the corner for good.
       if (dx !== 0 && dz !== 0 && (!cornerOk(ch, heightGrid[nx + currNode.z * GRID], heightGrid[nIdx])
         || !cornerOk(ch, heightGrid[currNode.x + nz * GRID], heightGrid[nIdx]))) continue;
       // Diagonal cost is sqrt(2); a deep drop adds a caution penalty.
@@ -112,12 +94,8 @@ export function findLocalPath(heightGrid: Heights, sx: number, sz: number, ex: n
   return best === startIdx ? null : pathTo(best);
 }
 
-/**
- * Move a mob from (fromX, fromZ) toward (toX, toZ) without stepping UP more than STEP_UP into a cell, checked
- * in sub-steps so a fast move cannot jump a wall. A blocked sub-step slides along whichever axis is free.
- * Cells outside the grid are unknown and allowed. `climber` skips the rule.
- * `blocked`: some part of the move was refused.
- */
+/** A move that steps up no more than STEP_UP, checked on the way so that a fast one jumps no wall. Cells outside the grid are not known, and allowed.
+ *  `blocked`: some part of it was refused. */
 export function clampMove(heightGrid: Heights, fromX: number, fromZ: number, toX: number, toZ: number, climber = false): Walked {
   if (climber) return { x: toX, z: toZ, blocked: false };
   const ox = gridOrigin(fromX), oz = gridOrigin(fromZ);
@@ -132,13 +110,8 @@ export function clampMove(heightGrid: Heights, fromX: number, fromZ: number, toX
   return walkAgainstWalls(fromX, fromZ, toX, toZ, canEnter);
 }
 
-/**
- * THE sub-step walk: from (fromX, fromZ) toward (toX, toZ) in steps of at most SUBSTEP, asking
- * canEnter(fromX, fromZ, toX, toZ) of each; a refused step slides along whichever axis is free. clampMove (the AI's
- * moves, on the height grid) and the knockback shove (game/shove.ts, on the floor probe) both run it — the
- * shove had its own copy without the slide, so a shove glancing along a wall stopped dead (review #6, R7.5).
- * CONTRACT: every step canEnter allows is taken, so a stateful canEnter can track where the walker stands.
- */
+/** Walks there in steps of at most SUBSTEP, asking `canEnter` of each; one refused slides along whichever axis is free. The monster's own moves and a
+ *  blow's shove (game/shove.ts) both go this way. Every step allowed is taken, so `canEnter` may keep track of where the walker stands. */
 export function walkAgainstWalls(fromX: number, fromZ: number, toX: number, toZ: number, canEnter: CanEnter): Walked {
   const n = Math.max(1, Math.ceil(Math.hypot(toX - fromX, toZ - fromZ) / SUBSTEP));
   const sx = (toX - fromX) / n, sz = (toZ - fromZ) / n;
@@ -152,16 +125,8 @@ export function walkAgainstWalls(fromX: number, fromZ: number, toX: number, toZ:
   return { x, z, blocked };
 }
 
-/**
- * The mob's grid of FLOORS in the one framing above: each column's floor as the mob's feet see it
- * (game/mobFloor.js) — Infinity where it cannot stand, so A* and clampMove treat it as a wall; a column the
- * probe knows nothing about reads as level with the mob. AIWorkerSystem builds one for every mob that is going
- * somewhere.
- * On smooth ground a column's floor slopes, and settleOnGround judges a step from where the feet are. So each column
- * reads at its cellCentre, the point a mob steers to in it, and the mob's own cell reads as its feet: read at the
- * corner, a lip 1.6 m over the dip beside it planned as a 0.7 m step the snap then refused, every tick (J1 seed 2).
- * @internal Exported for the tests that build a grid directly.
- */
+/** The floors round the mob as its feet see them (game/mobFloor.ts): Infinity where it cannot stand, level with the mob where nothing is known. On a slope
+ *  a column's floor depends on where in it you ask, so each is read at its cellCentre, and the mob's own reads as its feet. */
 export function heightGridAt(x: number, z: number, feet: number, floorAt: FloorAt): Heights {
   const ox = gridOrigin(x) + 0.4, oz = gridOrigin(z) + 0.4; // so ox + gx is cellCentre(gx, gridOrigin(x))
   const out = new Array(GRID * GRID);
@@ -188,23 +153,11 @@ function onOwnColumn(e: Mob) {
     || (Math.floor(e.position.x + 0.1) === Math.floor(e.footX + 0.1) && Math.floor(e.position.z + 0.1) === Math.floor(e.footZ + 0.1));
 }
 
-/**
- * THE GROUND SNAP, with the step rule — the ONE choke point every mover passes through (review #4, R5.3/R5.6).
- *
- * The main thread snaps a mob's y to the FLOOR of the column it stands on — the bottom of the air gap its feet
- * are in, not the column's top (game/mobFloor.js, review #6 R7.1: the top is a roof or a tree canopy).
- * The worker's clampMove only covers aggro mobs that carry a height grid; wandering mobs, the first aggro tick,
- * knockback shoves and spawns set x/z with no check, and the snap then lifted them onto any wall. So the snap
- * itself refuses: if the floor is more than STEP_UP above the mob's feet, or the column has no floor it fits in
- * (Infinity), the mob goes back to the last position that stood on reachable ground, and its y is left alone.
- * Any step DOWN is taken. Climbers climb any finite rise.
- * Mutates `e.position` and the entity's `footX/footZ` memory; returns whether the move was refused.
- */
+/** Puts the mob on the floor of its column. If that is more than STEP_UP above its feet, or there is none it fits in, it goes back to where it last stood
+ *  and stops: whether it was refused. Any step down is taken, and climbers climb. Every mover comes through here. */
 export function settleOnGround(e: Mob, groundY: number, climber = false): boolean {
   const feet = e.position.y - 0.5;
-  // Blocks placed on the column the mob ALREADY stands on (a build footprint) lift it: refusing would rewind it
-  // to the same spot forever, embedded in the new blocks (review #5, R6.4). Only a floor the mob is INSIDE can
-  // do that now — a roof above its gap is not its floor (R7.1).
+  // What is built on the column it already stands on lifts it: refused, it would go back to the same spot, inside the new blocks, for good.
   const sameColumn = e.footX !== undefined && onOwnColumn(e);
   const wall = groundY === Infinity || (!climber && e.footX !== undefined && !sameColumn && groundY - feet > STEP_UP);
   if (wall) {
@@ -212,8 +165,6 @@ export function settleOnGround(e: Mob, groundY: number, climber = false): boolea
       e.position.x = e.footX;
       e.position.z = e.footZ;
     }
-    // And it STOPS: a refused mover kept walking into the wall every tick, and a wanderer kept its heading until
-    // its timer ran out. isMoving and moveTimer round-trip to the worker, which re-rolls a wander at once (R6.3).
     e.isMoving = false;
     e.moveTimer = 0;
     return true;
@@ -227,19 +178,11 @@ export function settleOnGround(e: Mob, groundY: number, climber = false): boolea
 /** The most a wall climbed or a build stood on lifts a mob, metres. What rises further over it is the hill its cave is in: lifted to the top of that, a
  *  cave's guard stood in the sun over its own hall, and nobody could win it. */
 const LIFT_M = 9;
-/**
- * Snap a mob to the ground under it: its floor (game/mobFloor.js), or for a climber at a floorless wall the
- * column top; then the step rule (settleOnGround). The ONE call AIWorkerSystem makes per worker reply, and the one
- * the gates drive — so the probe choice cannot differ between the game and its test (review #6, R7.1).
- * A column with no data leaves the mob as it is.
- * Returns whether the move was refused.
- */
+/** Snaps a mob to the ground under it, or a climber at a wall to the top of it. A column not known yet leaves it as it is. Whether the move was refused. */
 export function snapMob(e: Mob, getFloor: FloorAt | null | undefined, getTop: TopAt | null | undefined, now: number): boolean {
   const climber = CLIMBERS.has(e.type);
   const tried = { x: e.position.x, z: e.position.z };
-  // A mob buried in its OWN column — a build taller than the reach placed on it, or a first snap inside solid — gets
-  // an Infinity floor, which held it embedded forever; R6.4 decided such a mob is lifted out, so it gets the column
-  // top, as a climber at a wall does (review #7, R8.4).
+  // One buried in its own column, by a build or at its first snap, is lifted out as a climber is.
   const feet = e.position.y - 0.5, liftOut = (climber || onOwnColumn(e)) && !((getTop?.(e.position.x, e.position.z) ?? feet) - feet > LIFT_M);
   const groundY = groundForMover(getFloor, getTop, e.position.x, e.position.z, feet, liftOut);
   if (groundY === null || Number.isNaN(groundY)) return false;
@@ -287,13 +230,8 @@ const TURN_AWAY_DIST = 4;
 /** How long it keeps that heading before the worker re-rolls, seconds (the worker's moveTimer unit). */
 const TURN_AWAY_S = 1.5;
 
-/**
- * What a mob does after the snap refused its move into a wall (review #6, R7.8). settleOnGround stops it, and the
- * worker re-rolled a wanderer at once, often into the same wall. So: a body THROWN at the player that meets a wall is
- * open there for as long as if it had been dodged; a WANDERER heads back out, away from the wall, for TURN_AWAY_S. A
- * chasing mob is left to its way and clampMove.
- * `tried` is where the refused move would have put it; `now` is the world clock its moves are timed on.
- */
+/** After a refused move a mob that threw itself is open for as long as if it had been dodged; a wanderer heads back out for TURN_AWAY_S, not into the same
+ *  wall again. One that hunts is left to its way. `tried` is where the move would have put it. */
 function turnFromWall(e: Mob, tried: Flat, now: number) {
   if (e.rushing) {
     e.rushing = false;

@@ -4,7 +4,10 @@ import { GROW_WINS, livePup, newPup, stageOf } from './pup.ts';
 import { MOUNTS, dismount, mount, rideEye, rideNow, rideSight, riding, stepRide } from './ride.ts';
 import { pet, petOffer, resetPet, stepPet, touchPet } from './petBrain.ts';
 import { form } from '../powers/form.ts';
-import { PerspectiveCamera } from 'three';
+import { PerspectiveCamera, Quaternion, Vector3 } from 'three';
+import { deckPet } from './petAboard.ts';
+import { aboard, walkDeck } from '../ship/deck.ts';
+import { DECK } from '../ship/shipShape.ts';
 import { fightLook } from '../fight/fightView.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
@@ -170,15 +173,50 @@ describe('keeping up with its player', () => {
     expect(Math.hypot(pet.x - 4, pet.z)).toBeLessThan(8);
   });
 
-  it('is not on the sea bed under a player who sails, and is by them again ashore', () => {
+  it('sails with its player: on her planks beside them, up her steps after them, at its post while they steer, and by them again ashore', () => {
     column = () => [10];
-    start();
-    live(1, () => ({ x: 0, y: 10, z: 0 }));
-    GameMethods.ship = { aboard: () => true };
-    try { live(2, (t) => ({ x: 12 * t, y: 30, z: 0 })); } finally { delete GameMethods.ship; }
-    expect(pet.placed).toBe(false);
-    live(1, () => ({ x: 24, y: 10, z: 0 }));
-    expect(pet.placed && Math.hypot(pet.x - 24, pet.z)).toBeLessThan(5);
+    for (const stage of [1, 2, 3]) {
+      start({ pup: { ...newPup(), stage } });
+      live(1, () => ({ x: 0, y: 10, z: 0 }));
+      // She goes east at twelve metres a second and turns as she goes.
+      let t0 = 0, at = { x: 0, y: DECK.waist, z: 1 }, steers = false;
+      const hull = { x: 0, y: 25, z: 0, yaw: 0 };
+      const ship = {
+        aboard: () => true, steering: () => steers, walkDeck, hull: () => hull, turn: new Quaternion(), deckPlace: () => ({ ...at, yaw: 0 }),
+        onShip: (p, out) => out.set(p.x, p.y, p.z).applyAxisAngle(new Vector3(0, 1, 0), hull.yaw).add(new Vector3(hull.x, hull.y, hull.z)),
+      };
+      GameMethods.ship = ship;
+      let most = 0;
+      const sail = (s) => { live(s, (t) => {
+        hull.x = 12 * (t0 + t); hull.yaw = 0.4 * (t0 + t);
+        most = Math.max(most, deckPet.on ? deckPet.mps : 0);
+        if (deckPet.on) expect(aboard(deckPet, 0.3), JSON.stringify(deckPet)).toBe(true);
+        return { x: hull.x, y: 30, z: 0 };
+      }); t0 += s; };
+      try {
+        sail(1);
+        expect(pet.placed).toBe(true);
+        expect(Math.hypot(deckPet.x - at.x, deckPet.z - at.z)).toBeLessThan(4.2);
+        const { x, z } = ship.onShip(deckPet, new Vector3());
+        expect(Math.hypot(pet.x - x, pet.z - z)).toBeLessThan(0.3);
+        expect(petOffer(), 'no riding on deck').not.toBe('act.climb');
+        at = { x: 0.6, y: DECK.quarter, z: 6.4 }; // up aft
+        sail(9);
+        expect(deckPet.y).toBeCloseTo(DECK.quarter, 1);
+        steers = true;
+        sail(9);
+        expect(deckPet.y).toBeCloseTo(stage === 3 ? DECK.fore : DECK.quarter, 1);
+        expect(deckPet.mps, 'it stands, though she sails').toBeLessThan(0.1);
+        steers = false;
+        at = { x: -1, y: DECK.waist, z: -2 };
+        sail(9);
+        expect(Math.hypot(deckPet.x - at.x, deckPet.z - at.z)).toBeLessThan(4.2);
+        expect(most).toBeLessThan(4);
+      } finally { delete GameMethods.ship; }
+      live(1, () => ({ x: 24, y: 10, z: 0 }));
+      expect(pet.placed && Math.hypot(pet.x - 24, pet.z)).toBeLessThan(5);
+      expect(pet.y).toBeCloseTo(10, 1);
+    }
   });
 
   it('full-grown, it runs and halts at the side of a player seen from behind, out of the picture\'s own eye', () => {

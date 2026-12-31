@@ -18,7 +18,6 @@ from tidewyrm import BACK, BELLY, FIN, FIN_EDGE, PALE, SIDE, SPAR  # noqa: E402
 N, SKIN = 1024, 0.82          # texels a side; how much of the width is skin
 HIDE_M, ROUND_M = 7.0, 9.4    # metres down the picture, and round the skin
 DEEP = '#0A3A52'
-rng = np.random.default_rng(7)
 v, u = (np.mgrid[0:N, 0:N] + 0.5) / N
 s = np.clip(u / SKIN, 0, 1)
 smooth = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))  # noqa: E731

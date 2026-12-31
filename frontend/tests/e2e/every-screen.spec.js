@@ -6,10 +6,8 @@ import { PANEL_FLAGS } from '../../src/ui/panelState.ts';
 import { ITEMS } from '../../src/data/items.js';
 import { HOTBAR_BLOCKS } from '../../src/world/Blocks.ts';
 
-// EVERY SCREEN, AT EVERY SIZE, IN BOTH LANGUAGES. Each page of the menu, each counter and each notice that covers the game is
-// raised with a full bag behind it and read at every size a player holds (_screenFaults.js: cut off, covered, crossed, too
-// small, too faint, under a phone's notch, untranslated), and each is left the way a player leaves it, by its X.
-// NOT CHECKED: whether it is beautiful, and a text over a picture or a gradient (its contrast is for an eye).
+// Every screen, at every size, in both languages: each page, counter and notice that covers the game, with a full bag behind it, read for what is wrong
+// with it (_screenFaults.js) and left as a player leaves it, by its X. Whether it is beautiful is for an eye.
 test.use({ lean: 'blind' }); // the page's boxes and words, never a pixel of the world
 
 /** Every panel by its flag in the game's own list, so a new one is opened, read and left here from the day it is made. */

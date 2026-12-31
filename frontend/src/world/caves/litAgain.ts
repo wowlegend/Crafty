@@ -1,13 +1,12 @@
 // litAgain.ts: which chunks beside one are to be lit again when a cell of it changes: those whose walls something that shines there, or shone, reaches
 // (chunkLight.ts). The chunk itself is meshed again after any change. Pure.
 import { CHUNK_SIZE } from '../chunkLayout.ts';
-import { isOpen } from './chunkLight.ts';
+import { BLOCK_ID } from '../blockIds.ts';
+import { isOpen, LANTERN_M } from './chunkLight.ts';
 import { isOre, ORE_GLOW_M } from './ore.ts';
 import type { Triple } from '../../types/place.ts';
 
-export const LANTERN = 16;
-/** How far a lantern shines, metres. */
-const LANTERN_M = 11;
+export const LANTERN = BLOCK_ID.lantern;
 type Beside = readonly [dx: number, dz: number];
 const ROUND: readonly Beside[] = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
 const SIDES: readonly Triple[] = [[0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0]];

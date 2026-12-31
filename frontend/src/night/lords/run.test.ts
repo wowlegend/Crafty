@@ -8,8 +8,13 @@ import { useGameStore } from '../../store/useGameStore.jsx';
 import { mobEntity } from '../../game/mobTypes.ts';
 import { registerCreatureTypes } from '../../game/creatures.ts';
 import { setActive } from '../../input/inputState.ts';
+import { snareTakes } from '../../game/allegiance.ts';
+import { createMobSync } from '../../net/mobSync.ts';
+import type { PackedMob } from '../../net/messages.ts';
+import type { Player } from '../../net/players.ts';
 import { book, comingIn, giftOf, installLords, moment } from './run.ts';
-import { forgetFight } from './fight.ts';
+import { forgetFight, lampsUp, lordsUp } from './fight.ts';
+import type { BodyId, Nature } from './rules.ts';
 import type { NightLord } from '../siegeRun.ts';
 
 registerCreatureTypes();
@@ -132,5 +137,63 @@ describe('when it wins', () => {
     night.fell(e); ecs.remove(e);
     go(600);
     expect(GameMethods.takeRelic).toHaveBeenCalledTimes(2);
+  });
+});
+
+/** One of these on a night of its own, with the door that stands what it brings (systems/spawnMob.ts). */
+const oneOf = (natures: Nature[], type: BodyId) => {
+  useGameStore.setState({ lords: { coming: { ...book().coming!, natures, type }, marks: [], tally: {} },
+    spawnMob: ((x: number, z: number, kind: string, _y: null, o: { tag: object; onAdd?: (m: Mob) => void }) => { const m = ecs.add({ ...mobEntity(kind, ++id, new THREE.Vector3(x, 51.5, z), 0), ...o.tag } as never) as Mob; o.onAdd?.(m); return m.id; }) as never });
+  falls();
+  return comes();
+};
+
+it('one that has drunk and falls in two takes nothing from the fire by it, and what either half drinks then it pays for', () => {
+  const e = oneOf(['many', 'thirsting'], 'spider');
+  go(1000);
+  e.missionSips = 1; go(500);
+  expect(s().hearthFlame).toBe(0.75);
+  e.missionPart = 1; e.missionHalves = 1; go(1000); // as fight.ts splits leaves it
+  const [, half] = lordsUp();
+  expect(half).toMatchObject({ missionHalves: 0, missionSips: 0 }); // a friend's page may count on in what is there
+  expect(s().hearthFlame).toBe(0.75);
+  half.missionSips = 1; go(500);
+  expect(s().hearthFlame).toBe(0.5);
+  e.health = 0; ecs.remove(e);
+  half.missionSips = 2; go(500);
+  expect(s().hearthFlame).toBe(0.25);
+});
+
+describe('the Tethered\'s dark lamps', () => {
+  const tethered = () => oneOf(['tethered'], 'pyrehorn');
+
+  it('are not heard to go out before there is one, and then each is', () => {
+    const play = vi.fn(), out = () => play.mock.calls.filter(([name]) => name === 'lampOut').length;
+    useGameStore.setState({ playSpatialSound: play });
+    const e = tethered(); go(2000);
+    expect([out(), e.missionLamps]).toEqual([0, 3]);
+    ecs.remove(lampsUp()[0]); go(300);
+    expect([out(), e.missionLamps]).toEqual([1, 2]);
+  });
+
+  it('are told to a friend, who has to put them out as well', () => {
+    tethered(); go(2000);
+    const told: PackedMob[] = [], who = (n: number) => ({ id: n, x: 60, y: 52.5, z: n, alive: true }) as Player;
+    createMobSync({ host: true, self: () => 0, send: (_to, msg) => { if (msg.t === 'mob') told.push(msg.m); }, friends: () => [who(1)], everyone: () => [who(0), who(1)], mends: () => false }).roll();
+    expect(told.map((m) => (m.f as Partial<Mob>).missionLamp).filter(Boolean)).toEqual([1, 2, 3]);
+  });
+
+  it('are three again when it comes a second time in a night, though it was lost with no fall', () => {
+    const e = tethered(); go(2000);
+    ecs.remove(e); go(1000);
+    comes(); go(2000);
+    expect(lampsUp()).toHaveLength(3);
+  });
+
+  it('are nobody\'s to bind, however dim', () => {
+    tethered(); go(2000);
+    const [lamp] = lampsUp();
+    lamp.health = 1;
+    expect(snareTakes(lamp)).toBe(false);
   });
 });

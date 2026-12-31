@@ -48,7 +48,7 @@ export const chainTo = (n: number) => 1 + 2 * n;
 export const meteorSecs = (n: number) => [0, 11, 8, 6][Math.min(3, n)];
 export const holeKills = (n: number) => [0, 12, 9, 6][Math.min(3, n)];
 export const frostSecs = (n: number) => [0, 12, 9, 7][Math.min(3, n)];
-export const feastHeal = (n: number) => 15 * n;
+const feastHeal = (n: number) => 15 * n;
 
 /** The number in a power's words, once `n` of it are held. */
 export function boonNumber(id: BoonId, n: number): number {
@@ -72,7 +72,7 @@ export function boonNumber(id: BoonId, n: number): number {
 }
 
 /** Three different powers for a player who holds `b`: every golden one that is ready first, then others at random. */
-export function offerThree(b: Boons, random: () => number = Math.random): BoonId[] {
+export function offerThree(b: Boons): BoonId[] {
   const open = BOON_IDS.filter((id) => held(b, id) < BOONS[id].max);
   const gold = open.filter((id) => BOONS[id].of?.every((need) => held(b, need) > 0));
   const plain = open.filter((id) => !isGold(id));
@@ -80,7 +80,7 @@ export function offerThree(b: Boons, random: () => number = Math.random): BoonId
   while (out.length < 3 && plain.length) {
     // What a player has begun is twice as likely again, so a run grows a shape of its own.
     const weight = (id: BoonId) => (held(b, id) ? 2 : 1);
-    let at = random() * plain.reduce((sum, id) => sum + weight(id), 0);
+    let at = Math.random() * plain.reduce((sum, id) => sum + weight(id), 0);
     let i = 0;
     while (i < plain.length - 1 && (at -= weight(plain[i])) >= 0) i++;
     out.push(plain.splice(i, 1)[0]);

@@ -1,9 +1,11 @@
 import { vec3, float, dot, mix, clamp, select } from 'three/tsl';
 import type { Float, Vec3 } from '../types/nodes.ts';
 import { cloudShadowNode } from './cloudFieldNode.ts';
-import { CLOUD_SHADOW_STRENGTH } from './cloudField.ts';
 
 // What the land, and what grows and stands on it, is shaded by alike: the danger mood's grade and the clouds' shadow.
+
+/** How much of the SUN's light a full cloud removes from the ground under it (0..1). Ambient is untouched. */
+const CLOUD_SHADOW_STRENGTH = 0.6;
 
 /** Desaturation reached at dusk (mood 1), then added on the way to obsidian (mood 2), and its ceiling. */
 const LAND_DESAT_DUSK = 0.18;
@@ -27,8 +29,6 @@ export function landGradeNode(rgb: Vec3, mood: Float) {
 
 /**
  * The factor the sun's direct light takes at `worldPos` under the clouds the sky draws (render/cloudFieldNode.ts): 1 in
- * clear air, under no cover, and with the sun down. `time` is not read: the clouds' own drift moves the shadow.
+ * clear air and with the sun down.
  */
-export function cloudShadeNode(worldPos: Vec3, sunDir: Vec3, time: Float | null, cover: Float, strength = CLOUD_SHADOW_STRENGTH) {
-  return mix(float(1), cloudShadowNode(worldPos, sunDir, float(strength)), cover);
-}
+export const cloudShadeNode = (worldPos: Vec3, sunDir: Vec3) => cloudShadowNode(worldPos, sunDir, float(CLOUD_SHADOW_STRENGTH));

@@ -1,6 +1,6 @@
 // bodies.ts: what a monster's body is to a blow, for whoever strikes it, hears it or draws what flies off. Small, since boot carries it.
 import { MOB_TYPES } from '../game/mobTypes.ts';
-import type { Material } from './fightSound.ts';
+import type { Material } from '../fight/types.ts';
 
 const MATERIAL: Readonly<Record<string, Material>> = {
   zombie: 'hide', duskhound: 'hide', skeleton: 'bone', spider: 'chitin', skitterling: 'chitin', moss_brute: 'stone', emberhusk: 'ember',

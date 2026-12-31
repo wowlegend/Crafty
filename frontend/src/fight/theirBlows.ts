@@ -5,7 +5,7 @@ import { GameMethods } from '../GameMethods.ts';
 import { sizeOf } from '../audio/bodies.ts';
 import type { Mob } from '../ecs/entity.ts';
 import { mobsQuery } from '../ecs/world.ts';
-import { kindOf } from '../game/mobMoves.ts';
+import { kindFor } from '../game/traits.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { form } from '../powers/form.ts';
 import type { Place } from '../types/place.ts';
@@ -31,7 +31,7 @@ const BLOW: Move = { id: 'mob.blow', clip: '', live: [[0, 1]], next: 1, out: 1, 
 type Weight = 'stops' | 'throws' | null;
 /** By the move it comes from: a body thrown at the player stops them, and a big one bowls them over; a quick claw only stings. */
 function weighs(e: Mob): Weight {
-  const m = kindOf(e.type).moves[e.act ?? ''];
+  const m = kindFor(e.type, e.trait).moves[e.act ?? ''];
   if (!m) return null;
   return m.how === 'dash' && sizeOf(e.type) > 1.5 ? 'throws' : m.how === 'dash' && sizeOf(e.type) > 0.9 || (m.hurt ?? 1) >= 1.5 ? 'stops' : null;
 }
@@ -125,7 +125,7 @@ export class TheirBlows {
     // Claws come round from one side and the other.
     const side = (this.blows++ & 1 ? 1 : -1) * 0.7, dir = { x: (dx / d) * 0.7 + (dz / d) * side, y: -0.15, z: (dz / d) * 0.7 - (dx / d) * side };
     const n = Math.hypot(dir.x, dir.y, dir.z); dir.x /= n; dir.y /= n; dir.z /= n;
-    const hit: Meeting = { ms: 0, at: { x: me.x - (dx / d) * 0.34, y: me.y + 1.2, z: me.z - (dz / d) * 0.34 }, dir, along: 0, part: 'body' };
+    const hit: Meeting = { ms: 0, at: { x: me.x - (dx / d) * 0.34, y: me.y + 1.2, z: me.z - (dz / d) * 0.34 }, dir, part: 'body' };
     const move: Move = { ...BLOW, blow: { damage: 1, force, poise: 25, kind: 'claw', push: 0.35 + force * 0.12, least: throws ? 'knockdown' : force > 3 || weight ? 'stagger' : 'flinch', guard: guard ?? (force > 3 ? 'heavy' : 'yes') } };
     let through = 1;
     f.move = move;
