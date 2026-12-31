@@ -1,4 +1,4 @@
-import type { Day, Door, Hall, Hero, Pair, Slip, World } from './worker.ts';
+import type { Day, Door, Hall, Hero, Pair, Slip, Tally, World } from './worker.ts';
 
 /** What wrangler.jsonc binds. */
 export interface Env {
@@ -10,6 +10,7 @@ export interface Env {
   WORLDS: DurableObjectNamespace<World>;
   HEROES: DurableObjectNamespace<Hero>;
   SLIPS: DurableObjectNamespace<Slip>;
+  TALLIES: DurableObjectNamespace<Tally>;
   /** 'yes' keeps heroes on the server, for who asks for it (cloud/keep.ts). */
   HEROES_KEPT: string;
   /** 'yes' lets AI agents into the open worlds (cloud/agents.ts), where those are open. Only Kevin turns it on. */
