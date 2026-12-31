@@ -28,6 +28,14 @@ describe('the encounter table', () => {
     }
   });
 
+  it('sends about two hostile ones for each peaceful one by day, and hardly any peaceful one on a night that leans hard to the hostile', () => {
+    const share = (args) => { const rng = seeded(7), all = Array.from({ length: 20000 }, () => pickEncounter({ zoneTier: 0, rng, ...args }).members).flat(); return all.filter((m) => hostile(m.type)).length / all.length; };
+    const day = share({ context: 'day' });
+    expect(day).toBeGreaterThan(0.55);
+    expect(day).toBeLessThan(0.75);
+    expect(share({ context: 'night', hostileBias: 0.9 })).toBeGreaterThan(0.93);
+  });
+
   it('puts no brute, no hound pack and no elite at tier 0 by day', () => {
     const types = eligibleRows({ context: 'day', zoneTier: 0 }).flatMap((r) => r.members.map((m) => m.type));
     expect(types).not.toContain('moss_brute');
