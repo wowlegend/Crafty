@@ -1,0 +1,37 @@
+name: price, a try
+# For one measurement on this branch; it never lands.
+on:
+  push:
+    branches: ['claude/project-thread-rrnlo8']
+    paths: ['.github/workflows/price-try.yml']
+permissions:
+  contents: write
+defaults:
+  run:
+    working-directory: frontend
+jobs:
+  price:
+    name: price (${{ matrix.how }})
+    runs-on: macos-26
+    timeout-minutes: 60
+    concurrency: { group: mac-measure, queue: max }
+    strategy:
+      fail-fast: false
+      matrix:
+        how: ['phone low', 'phone med', 'laptop high']
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 400 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium chromium-headless-shell
+      - name: The two builds
+        run: |
+          npm run -s build | tail -1
+          git worktree add -q --detach ../A 6a11c1d5aa112a9f09df31ec37dcad529eb94c8a; ln -s "$PWD/node_modules" ../A/frontend/node_modules; (cd ../A/frontend && npm run -s build | tail -1)
+      - shell: bash --noprofile --norc {0}
+        env: { HOW: '${{ matrix.how }}' }
+        run: |
+          set -- $HOW; sleep 20; c=scripts/perf/card-parts.mjs
+          for k in 1 2 3; do for b in ../A/frontend/build build; do echo "BUILD $b"; node $c --build $b --screens $1 --tiers $2 --places cliff --rounds 3 --cases none; done; done
