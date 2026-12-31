@@ -20,7 +20,7 @@ index 000000000..96b1c75b5
 +
 +Plain rain has a little of it, a blizzard and a dust storm hardly any, a boss's sky none.
 diff --git a/frontend/src/render/air.ts b/frontend/src/render/air.ts
-index 3ecfd4acd..6915495b6 100644
+index 3ecfd4acd..64de2ddef 100644
 --- a/frontend/src/render/air.ts
 +++ b/frontend/src/render/air.ts
 @@ -6,6 +6,7 @@ import * as THREE from 'three';
@@ -36,7 +36,7 @@ index 3ecfd4acd..6915495b6 100644
  export const AIR_BETA: readonly [r: number, g: number, b: number] = [0.78, 1, 1.3];
  /** Metres of visibility a storm and a boss's sky leave of the clear air. */
 -const STORM_CLEAR = 420;
-+const STORM_CLEAR = 1100;
++const STORM_CLEAR = 620;
  const BOSS_CLEAR = 48;
  
  const pick = (values: ByHour, s: number) => {
