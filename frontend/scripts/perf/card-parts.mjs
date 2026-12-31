@@ -18,6 +18,7 @@ const software = process.argv.includes('--software');
 const SCREENS = { laptop: [1728, 1117, 2], phone: [956, 440, 3], tablet: [1376, 1032, 2], wide: [2560, 1600, 1] };
 /** Places by the eye: a glade under trees, open grass with trees far off, a wood of the jungle, a lane into the village, a wood of firs in the snow, the deep jungle, willows by a lake, dunes with cacti. */
 const POSES = {
+  'storm-far': { position: [-453, 60, -452], lookAt: [-350, 110, -533] }, 'storm-near': { position: [-396, 58, -497], lookAt: [-350, 90, -533] }, 'storm-eye': { position: [-353, 56, -530], lookAt: [-340, 70, -540] },
   field: { position: [52, 50.02, 88], lookAt: [70, 49, 60] }, open: { position: [0, 53.2, -22], lookAt: [0, 51.6, -60] },
   jungle: { position: [60, 55.4, 0], lookAt: [80, 56, 10] }, lane: { position: [14, 52.1, 30], lookAt: [0, 52.5, 0] }, hills: { position: [0, 62, 75], lookAt: [0, 50, 0] },
   rift: { position: [0, 53.6, -22], lookAt: [14, 76, -60] }, snow: { position: [20, 52, 300], lookAt: [60, 46, 350] }, rainforest: { position: [88, 48.4, -250], lookAt: [76, 49, -275] }, swamp: { position: [590, 56, -250], lookAt: [604, 57, -268] }, desert: { position: [-453, 54, -452], lookAt: [-430, 53, -470] },
