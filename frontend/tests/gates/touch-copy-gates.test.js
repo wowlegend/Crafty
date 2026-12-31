@@ -1,27 +1,20 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { t, setTouchStrings, loadTouchStrings } from '../../src/i18n/i18n.js';
-import { STRINGS } from '../../src/i18n/strings.js';
+import { STRINGS } from '../_support/everyWord.js';
 import { TOUCH_STRINGS } from '../../src/i18n/touchStrings.js';
-import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.js';
-import { COOP_STRINGS } from '../../src/net/ui/coopStrings.js';
-import { FISHING_STRINGS } from '../../src/fishing/strings.js';
-import { CREATURE_STRINGS } from '../../src/i18n/creatureStrings.js';
-import { MENU_STRINGS } from '../../src/i18n/menuStrings.js';
-import { COUNTER_STRINGS } from '../../src/i18n/counterStrings.js';
-import { POWER_STRINGS } from '../../src/i18n/powerStrings.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 
 // No line that a finger's player reads names a key, a mouse button or a hover: a touch device loads i18n/touchStrings.ts, which says what a finger does
-// instead. Every table of words is looked through, so a new line that names a key fails until it has its own there.
-const TABLES = [NIGHT_STRINGS, COOP_STRINGS, FISHING_STRINGS, CREATURE_STRINGS, MENU_STRINGS, COUNTER_STRINGS, POWER_STRINGS,
-  ...Object.values(import.meta.glob(['../../src/missions/strings.ts', '../../src/missions/*/words.ts', '../../src/ship/words.ts'], { eager: true })).flatMap(Object.values)];
-for (const table of TABLES) if (table?.en && table['zh-CN']) mergeStrings(table);
+// instead. Every table of words is looked through, so a new line that names a key fails until it has its own there. That App asks for that table on a
+// touch device is tests/ui/what-app-starts.test.jsx's.
 /** A keyboard key, a mouse button or a hover, in either language. */
 const KEYBOARD = /\b([Pp]ress|[Hh]over|([Rr]ight-|[Ll]eft-)?[Cc]lick|G|R|V|X|Z|B|J|Q|Tab|Esc|F3|Shift|RMB|LMB)\b|按\s*\{?[A-Za-z]|右键|左键|悬停|鼠标|\{key\}/;
 /** Lines a finger never reads, or that name no key: why each is here. */
 const NOT_FOR_TOUCH = {
   'ui.awake_hint': 'the click a desktop\'s browser wants before play; a finger is in play at once',
   'chest.move': 'its press is any press',
+  'waking.heart.key': 'the stone\'s words show a finger their own line, stones.full (ui/powers/StoneWords.tsx)',
+  'speed.copyBy.hand': 'its press is a finger\'s',
   'set.invert.mouse': 'names the mouse whose switch it is, which only a device with one shows (ui/menu/SettingsPage.tsx)',
   'ship.keys': 'the ship shows a finger its own line, ship.keys.touch',
   'controls.forcePlace': 'the list of keys is a desktop player\'s (ui/CombatInstructions.tsx)',

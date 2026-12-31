@@ -3,6 +3,7 @@ weapon, so what one hand does the left one does."""
 from cut import Cut
 
 BODY, PACK, BLADE = 'hero-warden', 'hero-emotes', (0.12, 0.79)
+UNPACKED = {'idle'}     # life.py's own is laid over it
 
 
 def arm(*keys):

@@ -13,6 +13,8 @@ import { SoundProvider } from '../../src/audio/SoundManager.tsx';
 import { STRINGS } from '../../src/i18n/strings.ts';
 import { useInputManager } from '../../src/input/InputManager.tsx';
 import { getInput, resetInput, setActive } from '../../src/input/inputState.ts';
+import { EVENTS, emit } from '../../src/game/eventBus.ts';
+import { setFriends } from '../../src/net/players.ts';
 import { keepFilm, leaveFilm, useRecorded } from '../../src/night/recorded/recorded.ts';
 import { setFriends } from '../../src/net/players.ts';
 import { setNetRole } from '../../src/net/role.ts';
@@ -86,6 +88,18 @@ describe.each([['a mouse', false], ['a finger', true]])('with %s', (_hand, touch
     press(await endingChoice('stay', () => act(() => { useGameStore.setState({ endingPending: true }); })));
     expect(S().endingPending).toBe(false);
     back('Keep exploring');
+  });
+
+  it('and when a friend helps them up where they fell, with no press at all', () => {
+    act(() => { setFriends([{ id: 7, x: 1, y: 0, z: 0, alive: true, seen: true }], 3); useGameStore.setState({ isAlive: false, playerHealth: 0 }); });
+    render(<Game />);
+    expect(screen.queryByTestId('death-lie')).not.toBeNull();
+    act(() => { emit(EVENTS.lifted, 7, 3); });
+    expect(S().isAlive).toBe(false);
+    act(() => { emit(EVENTS.lifted, 3, 7); });
+    expect(S()).toMatchObject({ isAlive: true, liftedUp: true, playerHealth: Math.round(S().maxHealth * 0.4) });
+    back('a friend\'s hand');
+    act(() => { setFriends([], 0); });
   });
 
   it('Start begins the game, and what is opened from the title goes back to it', async () => {

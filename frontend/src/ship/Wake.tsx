@@ -232,14 +232,14 @@ export function Wake() {
   });
 
   return (
-    <>
+    <group name="ship-wake">
       <mesh ref={trailMesh} geometry={made.trail} material={made.trailMat} frustumCulled={false} renderOrder={2} receiveShadow />
       <mesh ref={sideMesh} geometry={made.side} material={made.sideMat} frustumCulled={false} renderOrder={2} />
       <instancedMesh ref={drops} args={[undefined, made.dropMat, DROPS]} frustumCulled={false} renderOrder={4}>
         <planeGeometry args={[1, 1]} />
       </instancedMesh>
       <Shots />
-    </>
+    </group>
   );
 }
 

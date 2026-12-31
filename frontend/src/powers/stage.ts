@@ -1,6 +1,7 @@
 // stage.ts: what the powers have on stage. Records in module state, on the world's clock: things flying, things on the
 // ground, one-off pictures, and what is due later. powers/spells.ts and deeds.ts write them, PowersRig.tsx steps and draws
 // them; nothing here touches React.
+import { reportIsolatedFailure } from '../game/isolatedEffects.ts';
 import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { Flat, Point } from '../types/place.ts';
 import { worldNow } from '../game/worldClock.ts';
@@ -49,6 +50,8 @@ export interface Picture extends Point, Mirrored {
    *  others, is its sparks alone. */
   calm?: 'whole' | 'faint' | 'dark';
 }
+/** The light of a Heart that wakes, ms and metres. A friend's page knows it by them: no other lasts as long (mirror.ts). */
+export const WAKING = { ms: 700, m: 5.5 } as const;
 /** What throws no light: dust, and what drifts or falls. And what is a flash even of the player's own. */
 const DULL: ReadonlySet<Picture['kind']> = new Set(['motes', 'steam', 'grow']);
 const FLASHES: ReadonlySet<Picture['kind']> = new Set(['flash', 'burst', 'bolt', 'arrive', 'shards']);
@@ -149,7 +152,8 @@ export function runDue() {
     if (due[i].at > now) { i += 1; continue; }
     const [d] = due.splice(i, 1);
     n += 1;
-    d.act();
+    // One that fails takes nothing with it: neither what is due after it, nor the frame it was due in.
+    try { d.act(); } catch (err) { reportIsolatedFailure('what is due', err); }
   }
 }
 

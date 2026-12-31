@@ -7,6 +7,8 @@ import { takeAhead } from './fetchAhead.ts';
 import { MeshoptDecoder } from './modelDecoder.ts';
 import './evenWeights.ts';
 import { turn, type Rank } from '../utils/turns.ts';
+import type { Kept } from './keptPictures.ts';
+import type { StandIn } from './packPictures.ts';
 
 /** Unpacks a file that has come in a frame of its own. */
 class Reader extends GLTFLoader {
@@ -21,22 +23,24 @@ interface Parser {
   loadImageSource(i: number, loader: THREE.Loader): Promise<THREE.Texture>;
 }
 /** A picture inside a model's file goes to the browser as it lies there. three gives it an address first and fetches it from that: three more steps, each
- *  behind whatever holds the page, and while the land loads that was four seconds of a hero's wait. */
-function picturesAtOnce(parser: Parser) {
+ *  behind whatever holds the page, and while the land loads that was four seconds of a hero's wait. One that is `kept` packed is not unpacked at all. */
+function picturesAtOnce(parser: Parser, kept?: Kept) {
   const usual = parser.loadImageSource;
   parser.loadImageSource = function (i, loader) {
     const { bufferView, mimeType } = this.json.images[i]!;
     if (bufferView === undefined || this.sourceCache[i] || !(loader as { isImageBitmapLoader?: boolean }).isImageBitmapLoader) return usual.call(this, i, loader);
+    const texture = (image: ImageBitmap | StandIn) => { const t = new THREE.Texture(image); t.needsUpdate = true; Object.assign(t.userData, { mimeType, lies: i }); return t; }, was = kept?.pictures[i];
+    if (was) return this.sourceCache[i] = Promise.resolve(texture({ width: was.steps[0]![0], height: was.steps[0]![1], kept: was }));
     return this.sourceCache[i] = this.getDependency('bufferView', bufferView)
       .then((bytes) => createImageBitmap(new Blob([bytes], { type: mimeType }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }))
-      .then((image) => { const t = new THREE.Texture(image); t.needsUpdate = true; t.userData.mimeType = mimeType; return t; });
+      .then(texture);
   };
   return { name: 'pictures at once' };
 }
 /** What reads the game's models: they are packed with EXT_meshopt_compression. */
-export const modelReader = (place?: () => Promise<unknown>, rank?: Rank) => new Reader(place, rank).setMeshoptDecoder(MeshoptDecoder).register((parser) => picturesAtOnce(parser as unknown as Parser));
+export const modelReader = (place?: () => Promise<unknown>, rank?: Rank, kept?: Kept) => new Reader(place, rank).setMeshoptDecoder(MeshoptDecoder).register((parser) => picturesAtOnce(parser as unknown as Parser, kept));
 /** `place`: waited for between the file's coming and its unpacking, for a body's. */
-export async function readModel(url: string, place?: () => Promise<unknown>, rank?: Rank): Promise<GLTF> {
-  const reader = modelReader(place, rank), early = await takeAhead(url);
+export async function readModel(url: string, place?: () => Promise<unknown>, rank?: Rank, kept?: Kept): Promise<GLTF> {
+  const reader = modelReader(place, rank, kept), early = await takeAhead(url);
   return early ? reader.parseAsync(early, THREE.LoaderUtils.extractUrlBase(url)) : reader.loadAsync(url);
 }

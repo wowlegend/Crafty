@@ -1,7 +1,9 @@
 // shot.ts: a mission's best moments, filmed: the picture leaves the player's eyes for a few seconds, looks at what they just
 // did, and comes back. Each browser films its own, while its player is safe and what carries them waits (player/self.ts `filmed`); the world goes on. A press ends
 // it early. render/shotView.ts moves the camera.
+import type { GameState } from '../store/gameState.ts';
 import { useGameStore } from '../store/useGameStore';
+import { useWords } from '../store/words.ts';
 import { worldNow } from '../game/worldClock.js';
 import { blockingSurfaceUp } from '../input/inputLive.js';
 import type { Line } from '../i18n/i18n.ts';
@@ -30,6 +32,10 @@ export function cutAt(shot: MissionShot, t: number): { cut: Cut; k: number } | n
   }
   return null;
 }
+
+/** Whether what the player does now is theirs to see to its end: while somebody is after them or has just fallen (the count of a fight lingers), and while the words
+ *  over a lord that fell stand. A film that is not of that waits (a player had one cut into the last blow of a lord's fight). */
+export const busy = (s: Partial<Pick<GameState, 'fightSize'>>): boolean => (s.fightSize ?? 0) > 0 || useWords.getState().taken;
 
 /** Film `cuts` now, for a player who is alive and looking at the game. */
 export function film(cuts: Cut[], hero = false) {

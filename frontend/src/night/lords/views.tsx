@@ -8,6 +8,7 @@ import { wornPower } from '../../game/relics.ts';
 import { worldNow } from '../../game/worldClock.ts';
 import { me } from '../../net/players.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
+import { FireWorld } from '../fireViews.tsx';
 import { Fighters } from './Gear.tsx';
 import { glowOf, haloPicture } from './looks.ts';
 import { Stones } from './StonesView.tsx';
@@ -39,4 +40,4 @@ function Circling() {
   return <instancedMesh ref={ref} args={[geometry, material, 3]} frustumCulled={false} renderOrder={5} />;
 }
 
-export const LordWorld = () => <><Vision /><Stones /><Fighters /><OwnLamps /></>;
+export const LordWorld = () => <><Vision /><Stones /><Fighters /><OwnLamps /><FireWorld /></>;

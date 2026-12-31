@@ -4,6 +4,7 @@
 // The great ring held back the dark until the Shadow Dragon broke it. The player keeps the last fire: they light it, hold it
 // one night, mend the five old places that feed the ring, end the dragon, and win the last piece from the sleeping giant. That ends
 // the dragon's dark. What is left of it still comes at night, on purpose: there is play after the story, and no line may promise peace.
+import { darkBefore } from './fireOut.ts';
 import type { GameState } from '../store/gameState.ts';
 import { mended, pieceWaits, stepDone, STORY, type Step } from './story.ts';
 
@@ -50,7 +51,8 @@ export function ground(s: Traveller): Step | null {
 }
 
 /** What a settler on the road has to say (`settler.*`): something of what the player looks for now, or nothing before they are looking. */
-export function settlerLine(s: Traveller): `settler.${'ring' | Step | 'free'}` | null {
+export function settlerLine(s: Traveller & Parameters<typeof darkBefore>[0]): `settler.${'ring' | Step | 'free' | 'out'}` | null {
+  if (darkBefore(s)) return 'settler.out';
   const goal = story.told ? goalOf(s) : null;
   return !goal || goal === 'fight' || goal === 'pike' || goal === 'shield' || goal === 'night' ? null : `settler.${goal === 'home' ? 'ring' : goal}`;
 }

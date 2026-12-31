@@ -33,14 +33,14 @@ export interface PlacerDeps {
   getState: () => GameState;
   spawn: Spawn;
   mobs: () => Iterable<Mob>;
-  rng?: Rng;
+  rng: Rng;
   /** What decides who is out of the common (game/traits.ts): nobody, unless it is given. */
   dice?: Rng;
   /** The lights that keep monsters off. */
   lights?: typeof litLights;
 }
 
-export function makeGroupPlacer({ getState, spawn, mobs, rng = Math.random, dice = () => 1, lights = litLights }: PlacerDeps) {
+export function makeGroupPlacer({ getState, spawn, mobs, rng, dice = () => 1, lights = litLights }: PlacerDeps) {
   let pending: Group | null = null;
   let serial = 0;
 

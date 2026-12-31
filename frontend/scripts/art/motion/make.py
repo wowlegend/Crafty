@@ -1,9 +1,9 @@
 """Make the game's packs of recorded moves: python3 make.py [husk sword ...], or with none all of moves/.
 
-fetch.py gets the recordings first. Each move is cut from one (moves/<name>.py says which frames, and when in the move each comes), fitted
-to the body's own skeleton (wear.py), stood on its feet, and packed (pack.py) into src/motion/packs/<body>.bin, which
-src/motion/recordings.ts gives to its model. --table DIR also writes <body>.moves.json there: each blow's times, the path of its edge and how
-far it steps, which is what a blow's timing and reach are tuned by.
+fetch.py gets the recordings first, and dog.py makes those of the beasts. Each move is cut from one (moves/<name>.py says which frames, and
+when in the move each comes), fitted to the body's own skeleton (wear.py), stood on its feet, and packed (pack.py) into
+src/motion/packs/<body>.bin, which src/motion/recordings.ts gives to its model. --table DIR also writes <body>.moves.json there: each blow's
+times, the path of its edge and how far it steps, which is what a blow's timing and reach are tuned by.
 """
 import argparse
 import importlib
@@ -29,7 +29,7 @@ for name in args.moves or sorted(p.stem for p in (HERE / 'moves').glob('[!_]*.py
         body, made = Body(str(APP / f'src/render/models/{model}.glb')), {}
         for c in own[0] if own else m.CUTS:
             made[c.name] = Made(c, body, made)
-        print(out, 'packed:', *pack(str(args.out / f'{out}.bin'), body, made))
+        print(out, 'packed:', *pack(str(args.out / f'{out}.bin'), body, {k: d for k, d in made.items() if k not in getattr(m, 'UNPACKED', ())}))  # some are only made for others to be made of
         for k, d in made.items():
             print(f'  {k:10s} {d.ms[-1]:5.0f} ms, {d.root[-1, 2]:5.2f} m ahead, soles slip {slide(d)[0]:.2f} m/s')
         if args.table:

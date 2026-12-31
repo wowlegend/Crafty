@@ -15,8 +15,8 @@ for kind in lodge forge stall watchtower cabin house hearth plaza terrace props 
   "$py" -I "$here/build-building.py" "$kind" "$tmp/$name.glb" >/dev/null 2>&1 || { echo "FAILED to build $kind"; bad=1; continue; }
   if cmp -s "$tmp/$name.glb" "$models/$name.glb"; then echo "ok $name"; else echo "DIFFERS $name"; bad=1; fi
 done
-for kind in shrine spire circle eldertree beacon bridge guardian temple gate head waypost lair; do
-  name="landmark-$kind"
+for name in $(cd "$models" && ls landmark-*.glb); do
+  name=${name%.glb} kind=${name#landmark-}
   "$py" -I "$here/build-landmark.py" "$kind" "$tmp/$name.glb" >/dev/null 2>&1 || { echo "FAILED to build $kind"; bad=1; continue; }
   if cmp -s "$tmp/$name.glb" "$models/$name.glb"; then echo "ok $name"; else echo "DIFFERS $name"; bad=1; fi
 done

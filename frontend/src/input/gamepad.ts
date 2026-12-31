@@ -36,7 +36,7 @@ export const padPlay: {
 /** Pressed on its own, held as long as the button is. */
 const KEY: Readonly<Record<number, string>> = { [B.south]: 'Space', [B.east]: 'ShiftLeft', [B.north]: 'KeyQ', [B.select]: 'Tab', [B.up]: 'KeyV', [B.down]: 'KeyO', [B.left]: 'KeyY', [B.right]: 'KeyN' };
 const WAYS: Readonly<Record<number, Way>> = { [B.up]: 'up', [B.down]: 'down', [B.left]: 'left', [B.right]: 'right' };
-/** With the left trigger down the four buttons are the four elements, as they lie on the powers' own rose; down is the treasure map. */
+/** With the left trigger down the four buttons are the four elements, as they lie on the powers' own rose; down is the map. */
 const SECOND: Readonly<Record<number, string>> = { [B.south]: 'Digit1', [B.west]: 'Digit2', [B.north]: 'Digit3', [B.east]: 'Digit4', [B.down]: 'KeyM', [B.select]: 'KeyI' };
 const TAP_MS = 230;
 /** The left trigger, let go this soon with no element chosen, throws the last one again: a trigger pulled calmly takes half a second. Held longer it was for a choice. */
@@ -105,7 +105,7 @@ export class PadReader {
       if (now[B.west] && !this.stale.has(B.west) && !this.bound && !this.ends.has(B.west) && at - this.since[B.west] >= TAP_MS) { this.bound = true; this.hold(B.west, 'KeyX'); }
     } else if (state.missionShot) {
       if (fresh(B.south) || fresh(B.east) || fresh(B.start)) tap('Space'); // go on: a film hears keys, a click and a finger (missions/ShotView.tsx)
-    } else if (padHeld()) { this.menu(now, fresh, walk, at); if (look.far) readOn(look.y * READ * dt); }
+    } else if (padHeld()) { this.menu(now, fresh, walk, at); if (look.far) readOn(look.x * READ * dt, look.y * READ * dt); }
     this.down = now;
   }
 
@@ -250,9 +250,11 @@ function step(way: Way) {
 }
 
 /** The list that the ring is in goes `by` pixels on, or every one of the page: the Journal and the Feats are all words, and have no control to step to that would bring the rest in. */
-function readOn(by: number) {
+function readOn(aside: number, by: number) {
   const page = [...document.querySelectorAll<HTMLElement>(PAGE)].at(-1);
   if (!page) return;
+  const board = page.querySelector('[data-pad-board]'); // a map, which it moves over
+  if (board) { board.dispatchEvent(new CustomEvent('pad-pan', { detail: { x: aside, y: by } })); return; }
   const lists = [page, ...page.querySelectorAll<HTMLElement>('*')].filter((el) => el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY));
   const own = lists.filter((el) => el !== page && el.contains(document.activeElement));
   for (const el of own.length ? own : lists) el.scrollTop += by;

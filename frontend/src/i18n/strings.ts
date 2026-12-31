@@ -58,6 +58,7 @@ const EN = {
     // The siege notice by night tier (game/dayNight.js siegeWarning), the dawn notice (world/dawnSurvival.js), the
     // dragon's calls (dragon/encounter.ts) and what a level brings (powers/lessons.ts): every one is a toast in the
     // notification stack (ui/notifications.js). {boss} and {item} are themselves keys, translated when shown.
+    'notice.feast.new': 'Happy New Year! There are fireworks over the village tonight.', 'notice.feast.lunar': 'Happy Lunar New Year! There are fireworks over the village tonight.', 'notice.feast.tenth': 'Ten more nights lived through: the village lights fireworks.',
     'notice.siege.first': 'Night {n}. Hold until dawn!',
     'notice.siege.harder': 'Night {n}. The horde presses harder.',
     'notice.siege.intensifies': 'Night {n}. The siege intensifies.',
@@ -73,6 +74,7 @@ const EN = {
     'notice.tip.dodge': 'Dodge ({Shift}) just as a foe lunges: it staggers, and your next hits land harder.',
     'notice.dawn': 'Dawn breaks! You survived the night!',
     'notice.dawnReward': 'Dawn! +{xp} XP, +{coins} coins, {item}!',
+    'notice.dawnReward.out': 'Dawn. +{xp} XP, +{coins} coins. A fire that burns till morning pays double.',
     // The quest, loot and weather news. A list var (rewards, items) is joined with notice.listSep; an item keeps the name
     // it was authored with in every language, as the inventory shows it.
     'notice.listSep': ', ',
@@ -84,7 +86,6 @@ const EN = {
     'notice.coins': '+{n} coins',
     'notice.itemCount': '+{n} {item}',
     'notice.mobDropped': 'Dropped: {items}',
-    'notice.chestDropped': 'Chest dropped: {items}',
     'notice.looted': 'Looted: {items}',
     'notice.lootedMany': 'Looted: {n} items',
     'notice.weather.snow': 'Snow begins to fall.',
@@ -285,6 +286,7 @@ const EN = {
     'act.talk': 'Talk to {who}',
     'act.chest': 'Open the chest',
     'act.hold': 'Wake the shrine',
+    'act.light': 'Take its light home',
     'act.mirror': 'Turn the mirror',
     'act.glass': 'Turn the hourglass',
     'act.hand': 'Hold out a hand',
@@ -361,13 +363,13 @@ const EN = {
     'controls.melee': 'Melee (hold: heavy)', 'controls.elements': 'Fire, frost, storm, void (hold: the great one)', 'controls.powers': 'Powers',
     'controls.awaken': 'Awaken, when your fire is full', 'controls.bind': 'On a monster whose bar is green: it joins you. On a strong one: your creatures leave it to you. With nobody there: your squad', 'controls.wheel': 'Cycle block',
     'controls.character': 'Character: gear and powers', 'controls.journal': 'Journal: quests, achievements', 'controls.build': 'Build',
-    'controls.talk': 'Talk (Mara: the Forge) / open chest', 'controls.map': 'Treasure map', 'controls.picture': 'Take a picture', 'controls.controls': 'Controls', 'controls.stats': 'Show stats',
+    'controls.talk': 'Talk (Mara: the Forge) / open chest', 'controls.map': 'Map of the land', 'controls.treasure': 'Treasure map', 'controls.picture': 'Take a picture', 'controls.controls': 'Controls', 'controls.stats': 'Show stats',
     'controls.pause': 'Settings / pause',
     'controls.group.move': 'Move', 'controls.group.combat': 'Combat', 'controls.group.aspects': 'Powers', 'controls.group.panels': 'Panels', 'controls.group.friends': 'With friends',
     'controls.greet': 'Say something, or ask for a friendly battle', 'controls.point': 'Point at something', 'controls.yes': 'Yes, to a friend who asks', 'controls.no': 'No, to a friend who asks',
     'controls.short.attack': 'Attack', 'controls.short.use': 'Cast', 'controls.short.character': 'Character',
     'controls.short.journal': 'Journal', 'controls.short.all': 'All controls',
-    'panel.tab.gear': 'Gear', 'panel.tab.powers': 'Powers', 'panel.tab.quests': 'Quests', 'panel.tab.feats': 'Achievements', 'panel.tab.creatures': 'Creatures',
+    'panel.tab.gear': 'Gear', 'panel.tab.powers': 'Powers', 'panel.tab.map': 'Map', 'panel.tab.quests': 'Quests', 'panel.tab.feats': 'Achievements', 'panel.tab.creatures': 'Creatures',
     // The keys a panel's footer and a hint name are keys KEY_MAP binds (tests/gates/taught-keys-gates.test.jsx).
     'hud.distance': '{m}m',
     'compass.n': 'N', 'compass.ne': 'NE', 'compass.e': 'E', 'compass.se': 'SE',
@@ -387,7 +389,7 @@ const EN = {
     'deny.beastBack': 'Press {key} again to turn back into yourself',
     'flask.filled': 'The fire fills your flasks', 'flask.low': 'You are hurt: {how} drinks a flask',
     'deny.noEmber': 'Your fire is not full yet', 'deny.noMana': 'Not enough mana', 'deny.noLife': 'Too little life left to pay with', 'deny.noTalk': 'Nobody to talk to here, and nothing to open', 'deny.planted': 'Your feet are planted. Raise your guard instead!',
-    'deny.talkLater': 'Not yet! First do what the line at the top says', 'deny.fireLater': 'Not in a fight! Get clear of it, then light the Hearth',
+    'deny.talkLater': 'Not yet! First do what the line at the top says', 'deny.talkFight': 'Not in a fight! They will talk when it is over', 'deny.fireLater': 'Not in a fight! Get clear of it, then light the Hearth',
     'deny.block': 'block', 'deny.noBlock': 'No {item} left', 'deny.noBlockForge': 'No {item} left. Mara\'s Forge makes more.',
     'deny.inTheWay': 'No room: you\'re standing there',
     'deny.offWorld': 'No room: the world ends there',

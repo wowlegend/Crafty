@@ -5,16 +5,15 @@
 // sky is a handful of uniforms the dome already has.
 import { HemisphereLightNode, LightsNode, NodeUtils, type Light, type Node, type NodeBuilder, type PointLight } from 'three/webgpu';
 import { LampsNode, isLamp } from './lampsNode.ts';
-import { Fn, renderGroup, uniform, vec3, vec4, float, mix, dot, max, clamp, normalize, normalWorld, smoothstep, property, positionView, positionWorld } from 'three/tsl';
+import { Fn, renderGroup, uniform, vec3, vec4, float, mix, dot, max, clamp, normalWorld, smoothstep, property, positionView, positionWorld } from 'three/tsl';
 import * as THREE from 'three';
 import { skyFrameRef } from './mood.js';
-import { skyGradientNode as gradient } from './skyDomeNodeMaterial.js';
+import { skyMirrorKeepsUp, skyMirrorNode } from './skyMirror.ts';
 import { eyeLight } from '../world/caves/eyeLight.ts';
 import type { Float, Vec3 } from '../types/nodes.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- three's TSL types do not cover a light node's insides */
 type N = any;
-const skyGradientNode = gradient as N;
 
 const _sun = new THREE.Vector3();
 /** Toward the light that rules the sky, level, in the world. */
@@ -25,6 +24,7 @@ const sunFlat: N = uniform(new THREE.Vector3(1, 0, 0)).onRenderUpdate((_: unknow
 });
 /** The low sky's glow on the sun's side, as light on a wall that faces it. */
 const glow: N = uniform(new THREE.Color()).onRenderUpdate((_: unknown, self: N) => {
+  skyMirrorKeepsUp();
   const f = skyFrameRef.current;
   return self.value.copy(f.glowColor).multiplyScalar(f.glowStrength * 1.5 * Math.min(1, f.daylight * 2.5));
 });
@@ -70,7 +70,7 @@ class SkyLightNode extends Hemi {
       // A rough surface gathers the sky from a wide cone: its horizon is soft and its colours run together.
       const edge = blur.mul(0.9).add(0.02);
       const above = smoothstep(edge.negate(), edge, d.y);
-      const drawn = skyGradientNode(normalize(vec3(d.x, max(d.y, 0.02).add(blur.mul(0.3)), d.z)));
+      const drawn: N = skyMirrorNode(vec3(d.x, max(d.y, 0.02).add(blur.mul(0.3)), d.z) as never);
       const upper = mix(drawn, sky.mul(1 / Math.PI), blur.mul(0.65));
       return mix(ground.mul(1 / Math.PI), upper, above).mul(share);
     }, builder);

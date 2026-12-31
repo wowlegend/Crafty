@@ -166,6 +166,8 @@ async function main() {
     const soft = softCard(eyes());
     browser = theirs ? await openTheirs(theirs) : await chromium.launch({ ...soft, args: [...soft.args, '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
     const { page, held, safe, up, upright, edges } = await openPage(browser, hands);
+    // What the game says when it had to stand its player somewhere (player/place.ts): out of the world, or in the rock.
+    page.on('console', (m) => { if (m.type() === 'warning' && /^Player (fell|was)/.test(m.text())) console.log(process.env.GITHUB_ACTIONS && /^Player fell/.test(m.text()) ? `::warning title=Out of the world (${hands})::${m.text()}` : `       ${m.text()}`); });
     page.on('pageerror', (e) => { pageErrors.push(e.message); console.error(`  page error: ${e.message.slice(0, 300)}\n${(e.stack ?? '').split('\n').slice(1, 5).join('\n')}`); });
     await page.addInitScript(theirs ? () => { window.__robotSees = true; } : takeSoftCard);
     await page.addInitScript(code);

@@ -17,8 +17,12 @@ function dice(seed: number, night: number, gx: number, gz: number) {
   let h = (seed ^ Math.imul(night, 0x9e3779b1) ^ Math.imul(gx, 0x85ebca6b) ^ Math.imul(gz, 0xc2b2ae35)) >>> 0;
   return () => { h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0; h = Math.imul(h ^ (h >>> 12), 0x297a2d39) >>> 0; h = (h ^ (h >>> 15)) >>> 0; return h / 4294967296; };
 }
-/** Which night it is at `gameTime`, counted from the world's first. */
-export const nightOf = (gameTime: number) => Math.floor(gameTime / CYCLE_UNITS);
+/** How far into the next day a star still lies: nobody who saw one fall and ran should have the sun take it four steps off (a player lost three so). */
+export const LINGERS = 0.4 * HALF_CYCLE_UNITS;
+/** Whose stars lie at `gameTime`, by the number of the night from the world's first, till they are gone in the morning after it. */
+export const nightOf = (gameTime: number) => Math.floor((gameTime - LINGERS) / CYCLE_UNITS);
+/** Whether that is a time for them at all. */
+export const starsLie = (gameTime: number) => { const t = ((gameTime % CYCLE_UNITS) + CYCLE_UNITS) % CYCLE_UNITS; return t >= HALF_CYCLE_UNITS || t < LINGERS; };
 /** The star of one square in one night, or null. */
 export function starOf(seed: number, night: number, gx: number, gz: number, ground: Ground): Star | null {
   const roll = dice(seed, night, gx, gz);
@@ -27,7 +31,7 @@ export function starOf(seed: number, night: number, gx: number, gz: number, grou
   const dusk = night * CYCLE_UNITS + HALF_CYCLE_UNITS, falls = dusk + (FROM + (TO - FROM) * roll()) * HALF_CYCLE_UNITS, a = roll() * Math.PI * 2;
   for (let i = 0; i < TRIES; i++) {
     const x = Math.floor((gx + roll()) * SKY_CELL_M) + 0.5, z = Math.floor((gz + roll()) * SKY_CELL_M) + 0.5, y = ground(x, z);
-    if (y !== null) return { key: `${night}:${gx}:${gz}`, x, y, z, falls, ends: (night + 1) * CYCLE_UNITS, dx: Math.cos(a), dz: Math.sin(a) };
+    if (y !== null) return { key: `${night}:${gx}:${gz}`, x, y, z, falls, ends: (night + 1) * CYCLE_UNITS + LINGERS, dx: Math.cos(a), dz: Math.sin(a) };
   }
   return null;
 }

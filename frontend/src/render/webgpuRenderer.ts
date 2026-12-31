@@ -50,7 +50,8 @@ function hearLosses(renderer: Required<Losing>) {
 
 /** What the game puts over three's own drawing, once the backend has its device. */
 function quicken(renderer: WebGPURenderer) {
-  installHandOver((renderer.backend as unknown as { device: GPUDevice }).device.queue);
+  const { device } = renderer.backend as unknown as { device: GPUDevice };
+  installHandOver(device.queue, 'userAgentData' in navigator ? device : null); // Chrome's kind alone has that word, and that line
   installUniformArena(renderer.backend as unknown as Parameters<typeof installUniformArena>[0]);
   installLetGo(renderer.backend as unknown as Parameters<typeof installLetGo>[0]);
   installQuickDraws(renderer as unknown as Parameters<typeof installQuickDraws>[0]);

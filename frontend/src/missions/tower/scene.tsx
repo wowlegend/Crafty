@@ -19,6 +19,7 @@ import type { Solid } from './shapes.ts';
 import { ShutDoor } from '../ShutDoor.tsx';
 import { makeVeil } from './turn.ts';
 import { ownFrame } from './roomLight.ts';
+import { leaveCountryOut } from '../../render/country.ts';
 import {
   COPIES, DOOR_Z, DOWN_H, FRONT, GATE, GLASSES, GREAT_GLASS, HATCHES, PLATE, ROOMS, TOP_N, TREASURE, roomAt, type Copy, type RoomName,
 } from './plan.ts';
@@ -153,7 +154,7 @@ function useTortoise(run: TowerRun) {
 
 export function TowerScene({ run }: RunProps) {
   const site = run.site()!;
-  const camera = useThree((s) => s.camera), canvas = useThree((s) => s.gl.domElement);
+  const camera = useThree((s) => s.camera), canvas = useThree((s) => s.gl.domElement), scene = useThree((s) => s.scene);
   const { world } = useRapier();
   const root = useRef<THREE.Group>(null), free = useRef<THREE.Group>(null);
   const lamps = useRef<(Request | null)[]>([]), stood = useRef(0);
@@ -177,6 +178,8 @@ export function TowerScene({ run }: RunProps) {
     return () => { run.stage(null); veil.show(0, 0); camera.userData.rolling = false; };
   }, [run, show, veil, camera]);
 
+  useEffect(() => () => leaveCountryOut(scene, false), [scene]);
+
   // Before the lights, the player and the picture (a negative priority leaves the drawing to the game).
   useFrame(() => {
     const v = run.before({ camera, world, body: useGameStore.getState().playerRigidBodyRef?.current ?? null });
@@ -193,6 +196,8 @@ export function TowerScene({ run }: RunProps) {
     if (me.copy !== shown.current) show(me.copy);
     ownFrame.value.copy(root.current.matrixWorld).invert();
     run.frame();
+    // Its windows are leaded and nobody looks out of them. The country is seen through the attic's hole, and through the front door once that is open.
+    leaveCountryOut(scene, me.copy === 'down' ? !!room : room === 'works' || (room === 'library' && me.at.n < 29) || (room === 'hall' && ease.current.door === 0), root.current.parent);
     LAMPS.forEach((l, i) => { const req = lamps.current[i]; if (req) req.intensity = l.room === room || (!room && l.room === 'attic') ? l.intensity : 0; });
 
     const ran = Math.min(1, (t - run.turnedAt()) / run.sandMs()), blow = run.struck();

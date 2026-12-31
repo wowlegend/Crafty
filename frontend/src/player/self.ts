@@ -59,6 +59,8 @@ export function makeSelf(rapier: typeof Rapier, world: Rapier.World, camera: Per
 
     // What it stands on, seconds of performance.now
     lastGroundedAt: 0,
+    /** Where they last stood on the land, and when they last fell out of the world (place.ts). */
+    stood: null as Point | null, fellOutAt: -Infinity,
     lastJumpPress: null as number | null,
     prevJumpIntent: false,
     /** Until when wet feet haul up a steep bank (game/grounding.ts), and whether the controller is set to climb one. */

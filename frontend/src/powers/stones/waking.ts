@@ -7,6 +7,7 @@ import { getInput } from '../../input/inputState.ts';
 import { isInputLive } from '../../input/inputLive.ts';
 import { GameMethods } from '../../GameMethods.ts';
 import { getStance } from '../../game/combatStance.ts';
+import { AWAKENS } from '../../motion/casts.ts';
 import { heartsOf } from '../book.ts';
 import { familiesOf, type Bond } from '../bonds.ts';
 import { woken } from '../build.ts';
@@ -70,7 +71,7 @@ export function stepWaking() {
   pounds(at, w.kind === 'heart' ? 5 : 4);
   shake(w.kind === 'heart' ? 2.4 : 1.6);
   S().triggerBloomSpike?.(170);
-  GameMethods.castPose?.('arcane');
+  GameMethods.castPose?.(AWAKENS);
   // The Heart is to be tried now, not tomorrow: the fire is full.
   if (w.kind === 'heart') S().gainEmber?.(100);
 }

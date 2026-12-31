@@ -6,6 +6,7 @@ import { useGameStore } from './store/useGameStore.jsx';
 import { PerformanceMonitor } from '@react-three/drei/core/PerformanceMonitor.js';
 import { PointerLook } from './render/PointerLook.ts';
 import { SpatialAudioController } from './render/SpatialAudioController.ts';
+import { Feast } from './render/Feast.tsx';
 import { LightningDriver } from './render/LightningDriver.ts';
 import { Physics } from '@react-three/rapier';
 import './game/goneBodies.ts'; // before the first body is made
@@ -329,6 +330,7 @@ export const GameScene = React.memo(function GameSceneRender({
         <WeatherSystem />
         {/* Storm lightning (EXTERNAL-BASELINE-R2 #4): flash + thunder while a storm is on. */}
         <LightningDriver />
+        <Feast />
 
         <PointerLook />
 

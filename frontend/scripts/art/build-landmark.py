@@ -1,7 +1,7 @@
 """Build the landmarks of the wild as painted glTF models, each a near mesh and a simple far one in one file.
 
 Run with Blender's Python module (pip package `bpy`, Blender 5.3; no GPU needed):
-    python3 -I frontend/scripts/art/build-landmark.py <kind> frontend/src/render/models/landmark-<kind>.glb [preview.png [ex,ey,ez lx,ly,lz]]
+    python3 -I frontend/scripts/art/build-landmark.py <kind> frontend/src/render/models/landmark-<kind>.glb [preview.png [ex,ey,ez lx,ly,lz] [--far]]
 where <kind> is a key of KINDS below; world/landmarkDesigns.ts says where each one stands.
 
 WHO BUILT THEM. The First Kindlers, gone so long that nobody at the Hearth can say how they spoke. They built in pale
@@ -979,7 +979,7 @@ KINDS = {
 
 
 def main():
-    argv = sys.argv[1:]
+    afar, argv = '--far' in sys.argv, [a for a in sys.argv[1:] if a != '--far']
     kind, out = argv[0], argv[1]
     build, far, seed, reach = KINDS[kind]
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -1001,7 +1001,7 @@ def main():
     print(f'far: {len(simple[5])} triangles, {len(simple[0])} vertices')
     if len(argv) > 2:
         cam = [tuple(float(q) for q in a.split(',')) for a in argv[3:5]]
-        pk.preview(argv[2], simple if '--far' in argv else near, *(cam or [None, None]))
+        pk.preview(argv[2], simple if afar else near, *(cam or [None, None]))
 
 
 if __name__ == '__main__':

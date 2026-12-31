@@ -17,6 +17,7 @@ export class OwnArms {
   private readonly want: Record<Side, THREE.Vector3> = { L: new THREE.Vector3(), R: new THREE.Vector3() };
   private readonly sway = { x: 0, y: 0, vx: 0, vy: 0 };
   private clock = 0;
+  private holds = 0;
   private begun = false;
 
   constructor(root: THREE.Object3D) {
@@ -53,11 +54,13 @@ export class OwnArms {
   }
 
   /** After the body is posed. `eye` is in the space of `body`; `turn` how fast the view turns, radians a second: the arms trail a little behind.
-   *  `both`: how far the second fist is closed on what the first one holds, 0 to 1. */
-  lay(body: THREE.Object3D, eye: { x: number; y: number; z: number }, dt: number, turn = 0, pitch = 0, both = 0) {
+   *  `both`: how far the second fist is closed on what the first one holds, 0 to 1. `holds`: they gather a great spell or throw one, and stay in the
+   *  picture: arms flung wide would leave the view empty just as it goes off. */
+  lay(body: THREE.Object3D, eye: { x: number; y: number; z: number }, dt: number, turn = 0, pitch = 0, both = 0, holds = false) {
     body.updateMatrixWorld(true);
     _m.copy(body.matrixWorld).invert();
     this.clock += dt;
+    this.holds = this.begun ? this.holds + (+holds - this.holds) * (1 - Math.exp(-dt * 16)) : +holds;
     const w = this.sway, h = Math.min(dt, 1 / 30);
     w.vx += (-190 * (w.x - turn * -0.016) - 19 * w.vx) * h; w.x += w.vx * h;
     w.vy += (-190 * (w.y - pitch * 0.014) - 19 * w.vy) * h; w.y += w.vy * h;
@@ -65,7 +68,8 @@ export class OwnArms {
       this.arms[s].hand.getWorldPosition(_h).applyMatrix4(_m);
       const x = _h.x - eye.x, y = _h.y - eye.y, z = _h.z - eye.z, side = s === 'R' ? -1 : 1;
       // Low hands come up into the frame, near ones go out from the face; the way across is hardly touched.
-      this.want[s].set(x * 0.8 + side * 0.05 - x, y * 0.5 - 0.03 - y, Math.max(0.36, 0.2 + z * 0.72) - z);
+      const far = Math.max(0.36, 0.2 + z * 0.72), edge = far * 0.72, over = x * 0.8 + side * 0.05, up = y * 0.5 - 0.03;
+      this.want[s].set(over + (Math.max(-edge, Math.min(edge, over)) - over) * this.holds - x, up + Math.max(0, edge * -0.65 - up) * this.holds - y, far - z);
       if (s === 'L') this.want.L.lerp(this.want.R, both); // a second hand on the grip goes where the first one goes
     }
     const k = this.begun ? 1 - Math.exp(-dt * 40) : 1;

@@ -2,8 +2,9 @@ name: pictures
 
 # Is anything missing from the picture? The land by day and by night, the shore, every mission's place, every model, the cast
 # and the dragon, drawn by the game's own renderer with no graphics card (frontend/tests/pictures/run.mjs), and each part
-# looked for. About two minutes. It holds up nothing, and red means a player would see it.
-# The pictures: git fetch origin refs/pictures/<sha> && git archive FETCH_HEAD | tar x -C <dir>
+# looked for, by three runners a third of them each: one took ten minutes, and thirteen on a slow one. It holds up nothing, and red
+# means a player would see it.
+# The pictures: git fetch origin refs/pictures/<sha>-<third> && git archive FETCH_HEAD | tar x -C <dir>
 on:
   push:
     branches: [main]
@@ -22,6 +23,10 @@ concurrency:
 jobs:
   draw:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        third: [1, 2, 3]
     timeout-minutes: 12
     permissions:
       contents: write # the pictures go to refs/pictures/<sha>, outside refs/heads
@@ -37,9 +42,9 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm install --no-audit --no-fund
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq mesa-vulkan-drivers
-      - run: node tests/pictures/run.mjs --measure
+      - run: node tests/pictures/run.mjs --measure --third ${{ matrix.third }}
       - name: Publish the pictures
         if: always()
         env:
-          REF: refs/pictures/${{ github.event.pull_request.head.sha || github.sha }}
+          REF: refs/pictures/${{ github.event.pull_request.head.sha || github.sha }}-${{ matrix.third }}
         run: scripts/ci/publish-ref.sh pictures "$REF"

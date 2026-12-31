@@ -24,6 +24,7 @@ export { ControlsPanel } from '../ControlsPanel.tsx';
 export { CratePanel } from '../crates/CratePanel.tsx';
 export { FieldGuidePanel } from '../FieldGuidePanel.tsx';
 export { PupNamePanel } from '../PupNamePanel.tsx';
+export { LandMapPage } from '../map/LandMapPage.tsx';
 export { SeaMapPanel } from '../SeaMapPanel.tsx';
 export { HomeScreenPage, HomeScreenOffer } from '../HomeScreenPage.tsx';
 export { PicturePage } from '../PicturePage.tsx';

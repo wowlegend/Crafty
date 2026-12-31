@@ -93,7 +93,7 @@ const settle = async (ms, stepMs) => { for (let t = 0; t < ms; t += stepMs) awai
 // is fought by the same level 1 as the first.
 const PLAYER_KEYS = ['level', 'currentXP', 'totalXP', 'coins', 'equipment', 'relicTiers', 'binds', 'runeBook', 'inventory',
   'maxHealth', 'playerHealth', 'maxMana', 'mana', 'ember', 'fieldGuide', 'questState', 'questSpine', 'damageLockouts', 'lastHurtAt',
-  'hitstopUntil', 'hitstopStart', 'slowMoStart', 'isAlive', 'gameTime', 'isDay'];
+  'hitstopUntil', 'hitstopStart', 'slowMoStart', 'isAlive', 'gameTime', 'isDay', 'fellTo'];
 let kept = null;
 
 async function freshDuel(seed, stepMs) {
@@ -354,7 +354,7 @@ async function great({ skill, seed, stepMs, tune, level = 7, weapon = 'Iron Swor
   const { KEEP, gloamTag } = await import('../../src/missions/mirror/run.ts');
   registerOreheart();
   const tag = who === 'giant' ? { ...guardTag(zone, S()), missionSleeps: false, passive: false, isAggro: true, readyAt: now0 + 600 }
-    : who === 'warden' ? { ...wardenTag(S(), now0), mission: 'trial', isAggro: true } : { ...gloamTag(S()), mission: 'trial', isAggro: true };
+    : who === 'warden' ? { ...wardenTag(S(), [], now0), mission: 'trial', isAggro: true } : { ...gloamTag(S(), []), mission: 'trial', isAggro: true };
   const id = S().spawnMob(x, z, who === 'giant' ? 'oreheart' : who === 'warden' ? 'moss_brute' : 'duskhound', null, { source: 'mission', group: 'trial', tag });
   const e = mobsQuery.entities.find((m) => m.id === id);
   if (!e) return { placed: 0 };
