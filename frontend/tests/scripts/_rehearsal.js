@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
+import { EMAIL, NAME } from '../../scripts/dev/names.mjs';
 import { fixtureGitWith, isolatedGitEnv } from './_isolatedGit.js';
 import { lines, moves, played, text, tools } from './_rehearsalTools.cjs';
 
@@ -64,13 +65,13 @@ export function rehearsal(files) {
       writeFileSync(join(top, 'origin.git/hooks/update'), `#!/bin/sh\n[ "$1" = ${ref} ] && [ -s '${top}/blips' ] && { printf %s "$(cut -c2- '${top}/blips')" > '${top}/blips'; exit 1; }\nexit 0\n`, { mode: 0o755 });
     },
     /** A pull request stands open that is to land by hand, and nobody comes for it. */
-    byHand(n) { main.pull(n, {}, 'land:by-hand'); },
+    byHand(n, change = {}) { main.pull(n, change, 'land:by-hand'); },
     /** One is ready for the train. */
     ready(n, change) { main.pull(n, change, 'land'); },
     pull(n, change, label) {
       main.checkout();
       put(change);
-      if (Object.keys(change).length) { git('add', '-A'); git('commit', '-q', '-m', 'x'); }
+      if (Object.keys(change).length) { git('add', '-A'); git('-c', `user.name=${NAME}`, '-c', `user.email=${EMAIL}`, 'commit', '-q', '-m', 'x'); }
       git('push', '-q', 'origin', `HEAD:refs/heads/pr-${n}`);
       const repo = { full_name: 'a/b' };
       appendFileSync(join(top, 'pulls'), `${JSON.stringify({ number: n, title: 'x', labels: [{ name: label }], head: { ref: `pr-${n}`, repo }, base: { repo } })}\n`);
