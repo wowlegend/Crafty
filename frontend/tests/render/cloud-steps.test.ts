@@ -14,7 +14,7 @@ async function sky(tier: Tier) {
   const map = new CloudMap(), painted = vi.fn();
   const step = async (answers = true) => {
     if (map.quad) map.quad.render = painted;
-    map.update(renderer as never, { eye: new THREE.Vector3(), sun: new THREE.Vector3(0, 1, 0), lair: new THREE.Vector3(), cover: 0.5, deck: 0, anvil: 0, rain: 0, cirrus: 0, boss: 0, spin: 0 } as never);
+    map.update(renderer as never, { eye: new THREE.Vector3(), sun: new THREE.Vector3(0, 1, 0), lair: new THREE.Vector2(), way: new THREE.Vector2(1, 0), cover: 0.5, deck: 0, anvil: 0, rain: 0, cirrus: 0, boss: 0, spin: 0, gap: 0 } as never);
     if (answers) for (const go of seen.splice(0)) go();
     await Promise.resolve(); await Promise.resolve();
   };

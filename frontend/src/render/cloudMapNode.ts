@@ -58,22 +58,25 @@ const uvToDir = (p: Vec2) => {
   return vec3(cos(az).mul(cos(el)), sin(el), sin(az).mul(cos(el)));
 };
 
+/** How far off a storm's deck ends, metres. */
+const ENDS = 4300;
+
 /** The weather a picture is drawn with. */
-type Weathered = 'cover' | 'deck' | 'anvil' | 'rain' | 'cirrus' | 'boss' | 'spin';
+type Weathered = 'cover' | 'deck' | 'anvil' | 'rain' | 'cirrus' | 'boss' | 'spin' | 'gap';
 /** The sky as the driver resolved it (render/skyDriver.ts). */
-export interface CloudState extends Record<Weathered, number> { eye: THREE.Vector3; sun: THREE.Vector3; lair: THREE.Vector2 }
+export interface CloudState extends Record<Weathered, number> { eye: THREE.Vector3; sun: THREE.Vector3; lair: THREE.Vector2; /** The level way to where a storm's deck ends (stormBreak.ts), `gap` how much. */ way: THREE.Vector2 }
 /** What a picture was drawn with. */
 interface Picture { target: THREE.RenderTarget; shot: ReturnType<typeof makeShot> }
 const makeShot = () => ({
   eye: new THREE.Vector3(), drift: new THREE.Vector2(), boil: 0, sun: new THREE.Vector3(0, 1, 0), cover: 0, deck: 0,
-  anvil: 0, rain: 0, cirrus: 0.5, boss: 0, spin: 0,
+  anvil: 0, rain: 0, cirrus: 0.5, boss: 0, spin: 0, gap: 0,
 });
 
 function marchMaterial(steps: number) {
   const u = {
     eye: uniform(new THREE.Vector3()), drift: uniform(new THREE.Vector2()), boil: uniform(0), sun: uniform(new THREE.Vector3(0, 1, 0)),
     cover: uniform(0), deck: uniform(0), anvil: uniform(0), rain: uniform(0), cirrus: uniform(0.5), boss: uniform(0), spin: uniform(0),
-    lair: uniform(new THREE.Vector2()),
+    lair: uniform(new THREE.Vector2()), gap: uniform(0), way: uniform(new THREE.Vector2(1, 0)),
   };
 
   /** The cloud's edge at a point: above 0 inside it. `h` is the height over the bases in towers. x the edge with its
@@ -82,11 +85,18 @@ function marchMaterial(steps: number) {
     const p = at.sub(u.drift).toVar();
     const lift = float(0).toVar();
     const f = fieldNode(p);
-    const s = f.x.add(u.cover).sub(nearThinNode(dist).mul(float(1).sub(u.deck))).toVar();
+    // Where a storm ends: past it the deck is gone, and only towers stand in the light.
+    const along = dot(at.sub(u.eye.xz), u.way).add(f.z.sub(0.5).mul(2600)).add(f.y.mul(500)).toVar();
+    const past = u.gap.mul(smoothstep(ENDS - 900, ENDS + 700, along)).toVar();
+    const deck = u.deck.mul(float(1).sub(past)).toVar();
+    const s = f.x.add(u.cover.sub(past.mul(0.62))).sub(nearThinNode(dist).mul(float(1).sub(u.deck))).toVar();
     // A closed deck fills the gaps with a low rolling layer.
     const fold = f.z.sub(0.5).toVar(); // its floor heaves in long slow rolls, thin here and heavy there
-    s.assign(mix(s, max(s, f.y.mul(0.12).add(fold.mul(0.55)).add(0.22)), u.deck));
-    lift.assign(u.deck.mul(fold.mul(0.3)));
+    s.assign(mix(s, max(s, f.y.mul(0.12).add(fold.mul(0.55)).add(0.22)), deck));
+    lift.assign(deck.mul(fold.mul(0.3)));
+    // Its lip hangs lower than the rest, rolled along the whole of the edge.
+    const lip = along.sub(ENDS - 900).div(1000);
+    lift.addAssign(u.gap.mul(exp(lip.mul(lip).negate())).mul(0.12));
     // A thunderhead's crown spreads into an anvil where it meets the ceiling.
     const crown = smoothstep(0.74, 0.86, h).mul(float(1).sub(smoothstep(0.98, 1.08, h)));
     s.assign(mix(s, max(s, f.y.mul(1.6).add(0.95)), u.anvil.mul(crown).mul(smoothstep(-0.25, 0, f.y.sub(0.1)))));
@@ -122,7 +132,7 @@ function marchMaterial(steps: number) {
       // Creases cut deep; heaps swell out by less, or a tower's top breaks into floating shreds.
       const heave = n.x.sub(0.64);
       rough.addAssign(min(heave.mul(0.9), heave.mul(0.58)).add(n.y.sub(0.66).mul(0.28)).mul(grow));
-      rough.assign(min(rough, hh.add(n.x.sub(0.6).mul(mix(float(0.08), float(0.14), max(u.deck, u.boss)))).mul(4)));
+      rough.assign(min(rough, hh.add(n.x.sub(0.6).mul(mix(float(0.08), float(0.14), max(deck, u.boss)).add(u.gap.mul(deck).mul(0.16)))).mul(4)));
     });
     return vec4(rough, s, n);
   }).setLayout({
@@ -135,13 +145,14 @@ function marchMaterial(steps: number) {
     const d = uvToDir(at).toVar();
     const eyeY = u.eye.y;
     const reach = (s: Float) => mix(float(1), float(2.3), smoothstep(5000, 15000, s)); // giants stand on the horizon
-    const s0 = shellAt(d.y, eyeY, CLOUD_BASE - 60).toVar();
+    const s0 = shellAt(d.y, eyeY, u.gap.mul(-260).add(CLOUD_BASE - 60)).toVar();
     const s1 = shellAt(d.y, eyeY, float(CLOUD_THICK).mul(1.12).mul(reach(shellAt(d.y, eyeY, CLOUD_BASE + CLOUD_THICK))).add(CLOUD_BASE)).toVar();
     const jitter = fract(sin(dot(floor(at.mul(4096)), vec2(12.9898, 78.233))).mul(43758.5453));
     const s = s0.add(jitter.mul(30)).toVar();
     const lit = vec3(0).toVar();
     const clear = float(1).toVar();
-    const sunUp = normalize(vec3(u.sun.x, max(u.sun.y, 0.06), u.sun.z)).toVar();
+    // Under a storm's deck it comes in from where the deck ends, level, along its underside.
+    const sunUp = normalize(mix(normalize(vec3(u.sun.x, max(u.sun.y, 0.06), u.sun.z)), vec3(u.way.x, -0.14, u.way.y), u.gap)).toVar();
     // How far toward the sun each light sample stands.
     const shadeAt = (p: Vec3, h: Float, alt: Float, tall: Float, far: Float, len: Float) => {
       const q = p.add(sunUp.mul(far));
@@ -170,7 +181,8 @@ function marchMaterial(steps: number) {
         // Light goes round inside a cloud, so its far side is never black; a face turned to the sun is brightest.
         const through = exp(depth.mul(-0.0085)).mul(0.78).add(exp(depth.mul(-0.0016)).mul(0.22));
         const face = smoothstep(-0.16, 0.16, e.x.sub(near));
-        const sunLit = through.mul(mix(float(0.5), float(1), face));
+        const inside = float(ENDS).sub(dot(p.xz.sub(u.eye.xz), u.way)).max(0);
+        const sunLit = through.mul(mix(float(0.5), float(1), face)).mul(mix(float(1), exp(inside.div(-3000)), u.gap));
         const up = clamp(h.div(max(e.y, 0.18)), 0, 1);
         const crease = mix(float(0.76), float(1.05), smoothstep(0.42, 0.8, e.z));
         // Under a deck the light comes down through it: pale where it is thin, dark under its heavy folds.
@@ -303,12 +315,13 @@ export class CloudMap {
     shot.sun.copy(state.sun);
     shot.drift.set(cloudLive.x, cloudLive.z);
     shot.boil = cloudLive.boil;
-    for (const k of ['cover', 'deck', 'anvil', 'rain', 'cirrus', 'boss', 'spin'] as const) shot[k] = state[k];
-    for (const k of ['boil', 'cover', 'deck', 'anvil', 'rain', 'cirrus', 'boss', 'spin'] as const) u[k].value = shot[k];
+    for (const k of ['cover', 'deck', 'anvil', 'rain', 'cirrus', 'boss', 'spin', 'gap'] as const) shot[k] = state[k];
+    for (const k of ['boil', 'cover', 'deck', 'anvil', 'rain', 'cirrus', 'boss', 'spin', 'gap'] as const) u[k].value = shot[k];
     u.eye.value.copy(shot.eye);
     u.sun.value.copy(shot.sun);
     u.drift.value.copy(shot.drift);
     u.lair.value.copy(state.lair);
+    u.way.value.copy(state.way);
   }
 
   private paint(renderer: WebGPURenderer, from: number, to: number) {

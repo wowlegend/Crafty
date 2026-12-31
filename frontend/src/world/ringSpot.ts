@@ -25,6 +25,12 @@ export function standRing([x, y, z]: RingSpot) {
   Object.assign(HOME_RING, { x, y, z, yaw: x === AHEAD[0] && z === AHEAD[2] ? 0 : Math.atan2(-x, -z) });
 }
 export const ringSpot = (): RingSpot => [HOME_RING.x, HOME_RING.y, HOME_RING.z];
+/** What `ask` says of the land with the ring where a new world has it, wherever this world's stands. */
+export function withRingAhead<T>(ask: () => T): T {
+  const here = ringSpot();
+  standRing(AHEAD);
+  try { return ask(); } finally { standRing(here); }
+}
 
 /** A saved place, or null when it is none. */
 export function liveRing(v: unknown): RingSpot | null {

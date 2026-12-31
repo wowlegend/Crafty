@@ -243,6 +243,8 @@
 .hud[data-hud='short']:has(.news .notice) [data-grand] { left: calc(222px + var(--l)); right: 236px; } /* beside the news, not over it */
 .hud[data-hud='short'] .news .notice { padding-right: 20px; padding-block: 5px; line-height: 1.2; }
 .hud[data-hud='phone'] .news { position: static; max-width: 100%; align-self: flex-start; margin-left: -14px; }
+/* a low phone: with an aim of two lines over them, two notices still end above the crosshair */
+@media (max-height: 700px) { .hud[data-hud='phone'] .news .notice { padding-block: 4px; font-size: 15px; line-height: 1.2; } }
 
 /* ── What Talk would do here ── */
 .act { position: absolute; left: 50%; bottom: max(calc(var(--b) + 124px), 21%); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; white-space: nowrap; font: 600 21px/1 theme('fontFamily.display'); animation: act-in 160ms cubic-bezier(0.2, 0, 0, 1); }
