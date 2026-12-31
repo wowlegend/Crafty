@@ -18,7 +18,7 @@ import { MenuSystem } from './ui/MenuSystem.tsx';
 import { Recorded } from './night/recorded/RecordedView.tsx';
 import { Waking } from './ui/title/Waking.tsx';
 import { prefetchPanels } from './ui/panels/lazyPanels.ts';
-import { Later, lazySlot } from './utils/late.ts';
+import { lazySlot } from './utils/late.ts';
 import { initSettingsPersistence } from './game/settingsPersist.ts';
 import { ONBOARDING_TIPS } from './game/onboardingTips.ts';
 import { readPrologueEligible } from './game/prologueFlags.ts';
@@ -36,7 +36,6 @@ import { requestGameLock } from './input/pointerLock.ts';
 import { startPads } from './input/gamepad.ts';
 import { leadsWorld } from './net/role.ts';
 
-const DragonKeeper = lazySlot(() => import('./dragon/Keeper.tsx'));
 const CoopLayer = lazySlot(() => import('./net/ui/CoopLayer.tsx').then((m) => ({ default: m.CoopLayer })));
 
 loadTouchStrings(isTouchDevice());
@@ -228,7 +227,6 @@ function GameApp() {
 
       {/* After the menus: they say whether the title is up, and a notice waits behind it. */}
       <Suspense fallback={null}><QuestKeeper /></Suspense>
-      <Later soon><DragonKeeper /></Later>
 
       {withFriends && <CoopLayer />}
 

@@ -120,6 +120,13 @@ describe('an achievement and a completed quest play the fanfare', () => {
     expect(starts('fanfare'), 'the achievement unlocked in silence').toBe(1);
   });
 
+  it('the log knows the level of a hero who was here before it', () => {
+    useGameStore.setState({ level: 12, questState: { quests: [], completedQuestIds: [], stats: { ...STATS }, unlockedAchievements: ['first_step'] } });
+    const { result } = renderHook(() => useQuestSystem(), { wrapper: withSound });
+    expect(result.current.stats.level).toBe(12);
+    expect([...result.current.unlockedAchievements]).toEqual(expect.arrayContaining(['level5', 'level10']));
+  });
+
   it('a kill that completes First Blood plays the fanfare once', () => {
     // Warrior (first_kill) is already held, so the one fanfare is the quest's, not the achievement's.
     useGameStore.setState({ questState: {

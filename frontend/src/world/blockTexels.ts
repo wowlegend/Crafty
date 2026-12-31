@@ -20,7 +20,7 @@ async function baked(url: string | null) {
   } catch { return null; }
 }
 
-/** Resolves when the texels are here, fetched or painted. Never rejects: with neither, the few blocks that are painted stand black. */
+/** Resolves when the texels are here, fetched or painted. With neither it rejects: the blocks would stand black for the whole visit, and the page is opened again (ui/lazyScene.ts). */
 export async function loadBlockTexels(url = bakedUrl) {
-  keepTexels(await baked(url) ?? await import('./proceduralTextures.ts').then((m) => m.paintBlockTexels(), () => null));
+  keepTexels(await baked(url) ?? await import('./proceduralTextures.ts').then((m) => m.paintBlockTexels()));
 }

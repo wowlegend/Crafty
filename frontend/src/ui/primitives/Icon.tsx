@@ -4,6 +4,8 @@ import type { MORE } from './moreGlyphs.ts';
 
 /** Every picture there is, by its own name or by another it answers to. */
 export type IconName = keyof typeof GLYPHS | keyof typeof MORE | keyof typeof ALIAS;
+/** Those that are here from the start (glyphs.ts). A title that asks for another shows a gap until the bars have come. */
+export type TitleIcon = keyof typeof GLYPHS | { [A in keyof typeof ALIAS]: (typeof ALIAS)[A] extends keyof typeof GLYPHS ? A : never }[keyof typeof ALIAS];
 
 let known: Readonly<Record<string, Glyph | undefined>> = GLYPHS;
 const waiting = new Set<() => void>();

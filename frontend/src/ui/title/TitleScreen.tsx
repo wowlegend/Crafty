@@ -5,7 +5,7 @@ import { Suspense, useCallback, useEffect, useRef, useState, type ComponentProps
 import { usePresence } from 'framer-motion';
 import { hasOpenWorlds } from '../../net/invited.ts';
 import { Button, Icon } from '../primitives/index.ts';
-import type { IconName } from '../primitives/Icon.tsx';
+import type { TitleIcon } from '../primitives/Icon.tsx';
 import { LocaleToggle } from '../LocaleToggle.tsx';
 import { useT } from '../../i18n/i18n.ts';
 import type { GameState } from '../../store/gameState.ts';
@@ -45,7 +45,7 @@ const HELD = { stopped: 'menu.heldStopped', unreadable: 'menu.heldUnreadable', n
 /** The page shows a friend's world. */
 const visiting = () => !!net.save;
 
-const Line = ({ icon, children, ...props }: ComponentProps<'button'> & { icon: IconName }) => (
+const Line = ({ icon, children, ...props }: ComponentProps<'button'> & { icon: TitleIcon }) => (
   <button type="button" className="title-line" {...props}><Icon name={icon} size={22} className="flex-none" /><span>{children}</span></button>
 );
 
