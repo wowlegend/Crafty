@@ -329,8 +329,8 @@ export function callerAt(address) {
   return groups.slice(0, 4).map((g) => parseInt(g, 16)).join(':');
 }
 
-/** A token bucket per caller, in this instance's memory only: addresses are neither logged nor stored. */
-export function createLimiter({ now = Date.now, capacity = 60, perSecond = 2, maxCallers = 5000 } = {}) {
+/** A token bucket per caller, wide enough for four who wait at one address and their host, in this instance's memory only: addresses are neither logged nor stored. */
+export function createLimiter({ now = Date.now, capacity = 60, perSecond = 3, maxCallers = 5000 } = {}) {
   const buckets = new Map();
   return (who, cost) => {
     const t = now();
