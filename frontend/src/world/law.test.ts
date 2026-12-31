@@ -49,6 +49,15 @@ describe('a land under a law', () => {
     expect(Math.max(...depths)).toBeLessThan(WADES_M);
   });
 
+  it('is one floor of salt a hand under still water in the mirror land, round the village and the peaks', () => {
+    seedClimate(underLaw(FIRST_WORLD_SEED, 'mirror'));
+    const all = []; for (let x = -900; x <= 900; x += 45) for (let z = -900; z <= 900; z += 45) if (Math.hypot(x, z) > 200) all.push(surfaceBlockUnderfoot(x, z));
+    const pan = all.filter((s) => s.isWater && SEA_LEVEL - s.groundY < 1), peaks = all.filter((s) => s.groundY > SEA_LEVEL + 3);
+    expect(pan.length / all.length).toBeGreaterThan(0.5);
+    expect(peaks.length).toBeGreaterThan(5);
+    expect(surfaceBlockUnderfoot(0, 12).isWater).toBe(false);
+  });
+
   it('leaves the weather of every other land alone', () => {
     const c = { temperature: 0.8, moisture: 0.1 };
     expect(bend('none', c)).toEqual(c);

@@ -5,8 +5,9 @@ import type { SkyFrame } from './mood.ts';
 import { lawLook } from './lawLook.ts';
 import { nearMoon, setNearMoon } from './nearMoon.ts';
 import { skyUniforms } from './skyDomeNodeMaterial.ts';
+import { water } from './waterNodes.ts';
 
-const PALE = new Color('#FFF3E2'), ICE = new Color('#CFE6FF'), SILVER = new Color('#D6E4FF'), ROSE = new Color('#FFD2E2'), SMOKE = new Color('#5A3230'), RUST = new Color('#B0523A'), FLAME = new Color('#FF8A3C'), COAL = new Color('#FF4A1E'), HAZED = new Color('#C8714E'), _c = new Color();
+const PEARL = new Color('#FFE9DC'), PALE = new Color('#FFF3E2'), ICE = new Color('#CFE6FF'), SILVER = new Color('#D6E4FF'), ROSE = new Color('#FFD2E2'), SMOKE = new Color('#5A3230'), RUST = new Color('#B0523A'), FLAME = new Color('#FF8A3C'), COAL = new Color('#FF4A1E'), HAZED = new Color('#C8714E'), _c = new Color();
 const toward = (c: Color, to: Color, k: number) => { const y = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, t = 0.2126 * to.r + 0.7152 * to.g + 0.0722 * to.b; c.r += ((to.r * y) / t - c.r) * k; c.g += ((to.g * y) / t - c.g) * k; c.b += ((to.b * y) / t - c.b) * k; };
 
 export function lawSky(m: SkyFrame): SkyFrame {
@@ -42,6 +43,14 @@ export function lawSky(m: SkyFrame): SkyFrame {
     m.fog.lerp(_c.copy(HAZED).multiplyScalar(dim * 0.62), 0.85);
     toward(m.keyColor, FLAME, 0.62); toward(m.sunColor, COAL, 0.95); toward(m.hemiSky, HAZED, 0.7); toward(m.hemiGround, COAL, 0.6); toward(m.ambient, HAZED, 0.6);
     m.keyIntensity *= 0.8; m.stars *= 0.25;
+  }
+  // THE MIRROR LAND: no wind, and a sky deep enough to be worth seeing twice.
+  const mirror = lawHere() === 'mirror';
+  water.still.value = mirror ? 1 : 0;
+  if (mirror) {
+    const d = m.daylight;
+    m.skyTop.multiplyScalar(1 - 0.22 * d); m.skyMid.multiplyScalar(1 - 0.08 * d); toward(m.skyHorizon, PEARL, 0.4 * d); toward(m.fog, PEARL, 0.4 * d);
+    m.stars *= 1.5; m.grade.saturation += 0.06;
   }
   return m;
 }

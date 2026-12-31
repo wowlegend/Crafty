@@ -33,7 +33,8 @@ import { whaleCalm } from '../missions/secrets/whaleHere.ts';
 import { seaCalm } from '../sea/seaCalm.ts';
 import { onGiantsIsle } from '../sea/seaHere.js';
 import { landTop, riftCalmHere } from '../missions/rift/here.ts';
-import { surfaceBlockAt } from '../world/climate.js';
+import { lawHere, surfaceBlockAt } from '../world/climate.js';
+import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { net } from '../net/role.ts';
 import { spawnGroundAt } from '../game/mobFloor.ts';
 import { litLights, isWarded } from '../game/lights.ts';
@@ -58,6 +59,8 @@ const NATURAL: ReadonlySet<SpawnSource | null> = new Set<SpawnSource>(['ambient'
 const UNBUDGETED: ReadonlySet<SpawnSource> = new Set<SpawnSource>(['boot', 'mission', 'kindle', 'legend']);
 /** Who is placed where a mission or a sealed room has made a floor, whatever the land over it is. */
 const INDOORS: ReadonlySet<SpawnSource> = new Set<SpawnSource>(['mission', 'dungeon']);
+/** Whether a beast put down here would stand in more water than it wades. The mirror land (world/law.ts) is all a hand deep, and lived in. */
+const drowns = (x: number, z: number) => { const s = surfaceBlockAt(x, z); return s.isWater && !(lawHere() === 'mirror' && s.surfaceY >= SEA_LEVEL - 1); };
 /** How far past the cap a room's guardians may stand: one room's largest group (night/dungeonGuardians.js SPOTS). */
 export const ROOM_HEADROOM = 8;
 
@@ -146,7 +149,7 @@ export function makeSpawnMob({ getState, add, liveCount, player, now = () => per
     const source = opts?.source ?? null;
     if (source && refusedUpFront(source, store, opts?.tag)) return null;
     if (source && source !== 'mission' && onGiantsIsle(x, z)) return null;
-    if (NATURAL.has(source) && (riftCalmHere(x, z) || whaleCalm(x, z)) || source && !INDOORS.has(source) && surfaceBlockAt(x, z).isWater) return null;
+    if (NATURAL.has(source) && (riftCalmHere(x, z) || whaleCalm(x, z)) || source && !INDOORS.has(source) && drowns(x, z)) return null;
     const creature = opts?.creatureOnly ? pickCreature(store, x, z) : null;
     if (opts?.creatureOnly && !creature) return null;
     let y = explicitY;

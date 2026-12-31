@@ -108,8 +108,9 @@ export function waterVertex() {
 }
 
 /** The surface's material at a tier: the lower, the fewer steps the reflection's march takes; at the lowest it shows the sky alone. */
-export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnType<typeof createWakes>; tier?: Tier }) {
-  const steps = { high: 14, med: 7, low: 0 }[tier];
+export function createWaterMaterial({ wakes, tier = 'high', mirror = false }: { wakes: ReturnType<typeof createWakes>; tier?: Tier; mirror?: boolean }) {
+  // In the mirror land (world/law.ts) it is all there is to see: no ripple, foam, ice or web of light, and what stands on it is looked for more finely, at the lowest tier too.
+  const steps = mirror ? { high: 28, med: 14, low: 9 }[tier] : { high: 14, med: 7, low: 0 }[tier], stirred = mirror ? 0 : 1;
   const plain = tier === 'low';
   const { centre, position, xz } = waterVertex();
 
@@ -129,7 +130,7 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
     // THE SURFACE. Two wind-driven layers and one the current carries; a gust darkens and roughens the patch it crosses.
     const wp = toWind(p).toVar();
     const wind = windAt(p).z.toVar();
-    const rough = mix(mix(float(0.3), float(0.62), sea), float(0.45), river).mul(wind.mul(0.75).add(0.7)).mul(storm.mul(0.9).add(1)).toVar();
+    const rough = mix(mix(float(0.3), float(0.62), sea), float(0.45), river).mul(wind.mul(0.75).add(0.7)).mul(storm.mul(0.9).add(1)).mul(mirror ? 0.035 : 1).toVar();
     const slopeOf = (texel: Vec4) => texel.rg.sub(0.5).mul(2);
     const a = texture(water.ripples, wp.div(vec2(13, 17)).sub(vec2(t.mul(0.05), 0)));
     const turned = vec2(wp.x.mul(0.92).add(wp.y.mul(0.39)), wp.y.mul(0.92).sub(wp.x.mul(0.39)));
@@ -188,13 +189,14 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
     const path = depth.div(cosT).add(depth.mul(0.45)).add(channel.mul(3.2));
     const through = exp(loss.mul(path).negate()).toVar();
     const light = water.sunLight.mul(0.8).add(water.skyLight).toVar();
-    const web = caustics(bed).mul(float(1).sub(smoothstep(0.5, 7, seen))).mul(smoothstep(0.02, 0.35, seen)).mul(float(1).sub(far));
+    const web = caustics(bed).mul(mirror ? 0.1 : 1).mul(float(1).sub(smoothstep(0.5, 7, seen))).mul(smoothstep(0.02, 0.35, seen)).mul(float(1).sub(far));
     const sunShare = water.sunLight.div(max(water.sunLight.add(water.skyLight), vec3(0.001)));
     // The map's texel is wider than a coral head: a still web frays the reef's edge.
     const frayed = plain ? kind.w : smoothstep(0.3, 0.72, kind.w.mul(0.9).add(texture(water.webs, bed.xz.div(53)).a.sub(0.5).mul(0.7)));
     const sand = mix(SAND, GROWN, frayed.mul(0.85)).mul(water.sunLight.add(water.skyLight)).mul(run.a.mul(0.3).add(0.85));
     const real = colourBehind(uvB).rgb.mul(sunShare.mul(web.mul(1.5).sub(0.12)).add(1));
     const ground = mix(real, sand, standIn).toVar();
+    if (mirror) ground.assign(mix(ground, vec3(luminance(ground)).mul(vec3(1.3, 1.26, 1.24)), 0.8)); // salt
     // A metre or two of water takes the yellow out of the sand, which would turn the shallows green.
     const under = mix(ground, vec3(luminance(ground)).mul(vec3(0.92, 1.03, 1.05)), smoothstep(0, 1.3, depth).mul(0.78))
       .mul(mix(vec3(1), vec3(0.8, 1.05, 1.08), smoothstep(0.05, 0.9, depth)));
@@ -211,14 +213,15 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
     const calmN = normalize(vec3(slope.x.mul(-0.55), 1, slope.y.mul(-0.55))).toVar();
     const nv0 = max(dot(calmN, V), 0.0);
     const fresnel = float(0.02).add(pow(float(1).sub(nv0), 4).mul(0.98)).mul(mix(0.9, 0.72, smoothstep(0.4, 1.2, rough))).toVar();
+    if (mirror) fresnel.assign(fresnel.mul(0.4).add(0.6)); // over white salt the sky is brighter than what lies under it
     const R = reflect(V.negate(), calmN).toVar();
     R.assign(normalize(vec3(R.x, max(R.y, 0.012), R.z)));
     // In a blue grotto (missions/secrets/GrottoView.tsx) there is no sky to mirror, and the water shines from below.
     const den = smoothstep(water.den.z, water.den.z.sub(0.9), length(p.sub(water.den.xy))).toVar(), open = den.oneMinus();
     const sky = mix(skyAlong(R), vec3(0.004, 0.045, 0.07), den).toVar();
     body.addAssign(vec3(0.004, 0.42, 0.66).mul(den.mul(water.den.w)).mul(smoothstep(0.1, 3.2, depth)).mul(a.a.mul(0.5).add(b.b.mul(0.6)).add(0.35)));
-    if (!plain) {
-      const got = mirrored(steps)(positionView, cameraViewMatrix.mul(vec4(R, 0)).xyz, clamp(dist.mul(3), 24, 900)).toVar();
+    if (steps) {
+      const got = mirrored(steps)(positionView, cameraViewMatrix.mul(vec4(R, 0)).xyz, clamp(dist.mul(3), mirror ? 300 : 24, 900)).toVar();
       sky.assign(mix(sky, got.rgb, got.a));
     }
     const lit = mix(body, sky, fresnel).toVar();
@@ -234,7 +237,7 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
     const flecks = plain ? slopeOf(b) : mix(fleck(o0, 0.13), fleck(o0.add(1), 0.61), of);
     // A low sun or moon is caught by every steeper ripple between it and the eye, so its path runs in to your feet.
     const low = float(1).sub(smoothstep(0.06, 0.42, water.keyDir.y)).toVar();
-    const churn = fromWind(flecks.mul(rough.mul(0.5).add(0.14)).mul(low.mul(0.5).add(1)));
+    const churn = fromWind(flecks.mul(rough.mul(0.5).add(mirror ? 0.01 : 0.14)).mul(low.mul(0.5).add(1)));
     const glintN = normalize(vec3(slope.x.add(churn.x).negate(), 1, slope.y.add(churn.y).negate()));
     const H = normalize(V.add(water.keyDir));
     const spark = smoothstep(mix(0.9965, 0.984, low), mix(0.9992, 0.994, low), dot(glintN, H)).toVar();
@@ -254,13 +257,13 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
     const phase = washPhase(p, shore).add(w1.a.mul(0.1)).toVar();
     const behind = fract(phase);
     const reach = mix(float(2.4), float(20), sea).mul(storm.mul(0.5).add(1)).toVar();
-    const inShore = smoothstep(-1.5, 0.3, shore).mul(float(1).sub(smoothstep(reach.mul(0.35), reach, shore)));
+    const inShore = smoothstep(-1.5, 0.3, shore).mul(float(1).sub(smoothstep(reach.mul(0.35), reach, shore))).mul(stirred);
     const torn = smoothstep(0.3, 0.62, run.a.mul(0.5).add(w1.a.mul(0.5)));
     const roll = float(1).sub(smoothstep(0, 0.42, behind)).mul(smoothstep(0, 0.035, behind)).mul(inShore).mul(mix(0.55, 1, torn));
     // The rim where water touches sand, rock or a leg.
     const rimW = mix(float(0.07), float(0.16), sea).mul(storm.add(1)).mul(w1.a.mul(0.9).add(0.55));
-    const rim = float(1).sub(smoothstep(0, rimW, touch)).mul(float(1).sub(smoothstep(60, 140, dist))).toVar();
-    const old = float(1).sub(smoothstep(0, rimW.mul(4), touch)).mul(0.36).mul(float(1).sub(smoothstep(40, 90, dist)));
+    const rim = float(1).sub(smoothstep(0, rimW, touch)).mul(float(1).sub(smoothstep(60, 140, dist))).mul(stirred).toVar();
+    const old = float(1).sub(smoothstep(0, rimW.mul(4), touch)).mul(0.36).mul(float(1).sub(smoothstep(40, 90, dist))).mul(stirred);
     // White horses in a blow, streaks and boils where a river hurries.
     const caps = smoothstep(0.5, 1.25, sw.lift.add(b.b.sub(0.5).mul(1.1)).add(w1.a.sub(0.5).mul(0.9)).add(wind.mul(0.3))).mul(sea).mul(smoothstep(0.25, 1, storm)).mul(0.85);
     const speed = length(flow);
@@ -284,7 +287,7 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
     });
     // Cold water is freezing over: plates of young ice, their rims turned up where they rub, close along the shore and scattered out on the open water. They part
     // round whoever wades.
-    const cold = smoothstep(0.45, 0.9, kind.y).toVar();
+    const cold = smoothstep(0.45, 0.9, kind.y).mul(stirred).toVar();
     If(cold.greaterThan(0.02), () => {
       const on = p.sub(drift.mul(0.6)).toVar(), raft = texture(water.webs, on.div(61).add(0.43)).a, far = smoothstep(60, 190, dist).toVar();
       const close = cold.mul(raft.mul(1.5).add(smoothstep(26, 2, shore).mul(0.5)).sub(0.32)).sub(smoothstep(0.2, 1.1, speed).add(wakeFoam.mul(1.6)).add(ringed.mul(0.35)).add(storm.mul(0.25))).toVar();
