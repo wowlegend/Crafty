@@ -1,0 +1,7 @@
+{
+ "wrong": [
+  "the hero walked 12.7 m while another app was in front",
+  "went wrong in the page: console.error: THREE.THREE.WebGPURenderer: WebGPU Device Lost:\n\nMessage: taken back\nReason: destroyed",
+  "went wrong in the page: console.error: the graphics were lost"
+ ]
+}
