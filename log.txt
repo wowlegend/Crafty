@@ -1,0 +1,10 @@
+ok   title (8 s played in 21 s) {} {"steps":235,"films":1}
+ok   first fight (30 s played in 29 s) {"weapon":"Militia Sword","dug":0} {"steps":920,"swings":18,"casts":12,"dodges":6,"roars":1,"jumps":1,"metres":200}
+  ... anything goes, 45 s: 3354 steps, {"at":[-42.5,32.2,-45.8],"health":"224/230","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["zombie 5.5 m"],"panel":[]}
+  ... anything goes, 90 s: 5145 steps, {"at":[-78.4,28.4,-82.5],"health":"230/230","alive":true,"level":4,"coins":77,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 135 s: 8158 steps, {"at":[-101.5,10.9,-46.4],"health":"230/230","alive":true,"level":4,"coins":77,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":["showLandMap"]}
+ok   anything goes (233 s played in 141 s) {"where":"home","acts":381,"buttons":94,"panels":"LandMap Settings Achievements Inventory Controls QuestLog Powers FieldGuide Credits BuildingTools WorldManager","falls":0} {"steps":7061,"metres":1051}
+       61s presses anything at home
+ok   save and reload (20 s played in 12 s) {"moved":0} {}
+
+robot (touch, dice 2018, land 12948246391): 4 of 4 legs, 5 min of play in 3.4 min
