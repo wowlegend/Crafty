@@ -20,6 +20,8 @@ export const MIST_DAWN: ByHour = [0.42, 1, 0.55, 0.015];
 export const MIST_DUSK: ByHour = [0.42, 0.7, 0.22, 0.015];
 /** The sine of the sun's height at those hours, as a share of its noon height. */
 const HOURS: ByHour = [-0.3, 0.02, 0.2, 0.5];
+/** How many times the mist of a dawn lies in the low ground in a fog. */
+const FOG_LIES = 2;
 /** The mist's extinction a metre at its floor, the floor's height, and the metres over which it thins by two thirds. */
 export const MIST_FULL = 0.0075;
 export const MIST_FLOOR = 29;
@@ -72,6 +74,7 @@ export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'moonDir' | 'sun
   const hour = pick(rising ? MIST_DAWN : MIST_DUSK, s);
   const damp = country.mist * (1 - left);
   out.mist = MIST_FULL * (hour + damp * (0.5 + 0.5 * hour)) * (1 - boss) * (1 + storm * 0.5) * (lawHere() === 'mirror' || lawHere() === 'wind' || lawHere() === 'deep' ? 0.12 : 1); // nothing hides the half of the sky that lies below, and no mist lies in a great wind
+  out.mist += MIST_FULL * FOG_LIES * weather.fog * (1 - boss) * (1 - storm); // and a fog is thickest in the low ground: crowns and hilltops stand out of it
   // The hour's mist lies in the valley round the eye; what a wet country breathes out hangs where one stands, up a slope as well.
   out.floor = valley + slope * Math.min(1, damp / (damp + hour + 0.001));
   // Under a sea of cloud one stands in the thick of it, and it thins toward the light.
