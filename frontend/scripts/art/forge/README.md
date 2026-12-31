@@ -24,6 +24,7 @@ See a weapon in the hand: `local-eyes.mjs --shots hand:Everfrost/240@0.25,hand:E
   `lord-mask.glb` (arms/lord_mask.py) is a laughing mask and the jar the fire is drunk into.
   `build.py lord-gear /tmp/out` takes four minutes, then `squeeze.mjs` as for a chest.
 - **What a rank wears** (`rank-gear.glb`, arms/rank_gear.py; `src/render/rankPieces.ts` says where): a captain's burnt banner, horns of live coal, the blood moon's crystal.
+  `rank-trait.glb` (arms/rank_trait.py; `src/render/TraitLook.tsx`) is what one with an answer of its own bears: a gate, a great blade, burning quills, a seed in roots.
 - **Everything else in the bag** (potions, drops, relics, crowns, shields, armour, coins) is in `goods.py`, made only to be drawn:
   `bpyenv/bin/python frontend/scripts/art/forge/goods.py health-potion,emerald /tmp/goods` writes the models, and none of them ships. `extras={'view': (yaw, pitch, roll)}` turns a thing to the camera. Use `gilt` there and not `gold`: seen this close, under
   this much blue sky, plain gold goes green.
