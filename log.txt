@@ -1,0 +1,12 @@
+ok   title (7 s played in 14 s) {} {"steps":216,"films":1}
+ok   first fight (32 s played in 21 s) {"weapon":"Mason's Maul","dug":0} {"steps":960,"swings":17,"casts":11,"dodges":4,"roars":1,"metres":185}
+ok   first errand (67 s played in 3 s) {"level":3,"coins":66,"at":"12","left":16} {"steps":207,"jumps":1,"metres":40}
+       114s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 3 s) {"stone":15,"bought":"goods:chest","weapon":"Mason's Maul"} {"steps":201,"metres":32}
+ok   works (23 s played in 8 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":4,"broken":4} {"steps":683,"jumps":1,"metres":29}
+ok   watchtower (12 s played in 5 s) {"metres":116,"seconds":4.7,"health":225} {"steps":362,"metres":161}
+  ... powers, 45 s: 8168 steps, {"at":[0.3,53,-0.3],"health":"197/245","alive":true,"level":4,"coins":76,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 2 m"],"panel":[]}
+ok   powers (1360 s played in 55 s) {"casts":10,"lit":10,"blows":0,"grown":1,"greats":0,"burst":1,"felled":7} {"steps":4862,"swings":6,"casts":11,"dodges":2,"heavies":1,"roars":1,"jumps":4,"drinks":1,"metres":259}
+       1521s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys, dice 1): 7 of 7 legs, 25 min of play in 1.8 min
