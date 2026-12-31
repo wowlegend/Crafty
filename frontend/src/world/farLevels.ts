@@ -61,6 +61,8 @@ export function makeLevel(level: number) {
 }
 export const LEVEL_ARRAYS = ['h', 'a', 'b', 'c', 'd0', 'd1'] as const satisfies readonly (keyof Level)[];
 export type LevelArray = (typeof LEVEL_ARRAYS)[number];
+/** All a level is, to go on from another day. */
+export const wholeLevel = (map: Level) => [map.wood, map.grown, ...LEVEL_ARRAYS.map((name) => map[name])];
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const smooth = (e0: number, e1: number, v: number) => { const t = clamp01((v - e0) / (e1 - e0)); return t * t * (3 - 2 * t); };

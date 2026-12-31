@@ -21,6 +21,6 @@ CUTS = [
     # Its crust is rung off it: it folds over what was under there, and has to find itself again.
     Cut('crack', 'Mutant_Dying', [(0, 14), (180, 34), (420, 46), (800, 49), (1200, 34), (1700, 12)], upright=TALL),
     Cut('kneel', 'Mutant_Dying', [(0, 26), (1400, 31), (2800, 26)], loop=True, fps=30, upright=TALL),
-    *falls(0, 0),
+    *falls(0, 0, sleeps=False),
     Cut('die', 'Mutant_Dying', [(0, 22), (500, 44), (850, 58), (1200, 74), (1450, 84), (1700, 92)]),
 ]

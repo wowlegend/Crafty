@@ -77,7 +77,7 @@ describe('the light of a blood moon', () => {
   it('an ordinary night is the script\'s own: the pale rim, green woods, no red moon', () => {
     const m = held(0.75, 0);
     expect(m.rim.getHexString()).toBe(new THREE.Color(RIM.color).getHexString());
-    expect(m.leaf.toArray()).toEqual([1, 1, 1]);
+    expect([m.leaf.r, m.leaf.b]).toEqual([m.leaf.g, m.leaf.g]); // darker by night (mood.ts LEAF_BY_NIGHT), and of no other colour
     expect([m.blood, m.bloodMoon]).toEqual([0, 0]);
   });
 

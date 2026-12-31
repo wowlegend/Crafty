@@ -19,7 +19,7 @@ def make():
               'cheek/*-cheek-volume-incr': 1.25, PUPPET + 'mouth-corner-puller': 1.0, 'eyes/*-eye-scale-incr': 1.0, 'eyes/*-eye-height2-incr': 0.9, 'eyes/*-eye-height1-incr': 0.5, PUPPET + 'eye-left-opened-up': 0.5,
               PUPPET + 'eye-right-opened-up': 0.5, PUPPET + 'eyebrows-left-up': 0.6, PUPPET + 'eyebrows-right-up': 0.6, 'ears/*-ear-lobe-incr': 0.6}, 1.62, head=1.08, hands=1.08)
     m, A, k = f.m, f.A, f.k
-    f.head(SKIN, BLUSH, LIP, SHADE, '#8A5A22', BROW, 2.2, arms=1.42, years=0.9)
+    f.head(SKIN, BLUSH, LIP, SHADE, '#8A5A22', BROW, 2.2, low=0.07, arms=1.42, years=0.9)
     legs = trousers(m, hem=1.29, ease=0.040, belt=True, key='merchant')
     linen = shirt(m, sleeve=1.48, ease=0.022, open_=0.06, cuff=0.14, wear=[legs], key='merchant')
 
@@ -104,8 +104,8 @@ def make():
     f.cap(scalp, HAIR)
     under = lambda p: scalp(p) * (p[:, 1] < mid[1] + 0.062)  # noqa: E731  what the hat leaves out
     f.add(Hair('hair', m, under, 190, 0.075, lambda p, t, root: np.stack([root[:, 0] * 3, -1.0 + 0 * t, -0.5 + 0.3 * t], 1), (HAIR, HAIR2, HAIR3), width=0.018, steps=4, lift=0.35, stiff=0.6, weight=0.3, off=0.004, layers=2, wave=0.003, seed=3))
-    f.beard((HAIR, HAIR2, HAIR3), lambda p: 0.020 + 0.034 * np.exp(-(p[:, 0] / 0.016) ** 2), count=150, width=0.012, wave=0.002, wide=0.026)   # a tuft on the chin: his cheeks are his own
-    f.moustache((HAIR, HAIR2, HAIR3), 0.118, droop=0.28, curl=1.35, count=170, width=0.015)
+    f.beard((HAIR, HAIR2, HAIR3), lambda p: 0.018 + 0.040 * np.exp(-(p[:, 0] / 0.014) ** 2), count=330, width=0.0085, wave=0.001, wide=0.024)   # a tuft on the chin: his cheeks are his own
+    f.moustache((HAIR, HAIR2, HAIR3), 0.112, droop=0.42, curl=2.3, count=330, width=0.0088)
     f.brim('hat', HAT, mid + V(0, 0.080, -0.028), (0.104, 0.142), 0.168, 0.120, tilt=(-9, 0, -8), droop=0.10, curl=0.36, pinch=0.030, band_=HATBAND)
     f.trim(v, 0.018, 0.013, VEST2, SHIRT, 'diamond', radius=0.24)
     return f.lived_in().done()

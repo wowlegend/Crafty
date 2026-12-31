@@ -1,4 +1,5 @@
 """The Husk: a drowned farmhand that swings its arms like wet rope."""
+from _monster import lies
 from cut import Cut
 
 BODY, PACK, BLADE = 'mob-husk', 'mob-husk', 0.28
@@ -37,5 +38,6 @@ CUTS = [
     Cut('launch', 'Flying_Back_Death', [(0, 2), (300, 12)], lean=jaw((0, 14), (300, 24), (1200, 12))),
     Cut('knockdown', 'Zombie_Death', [(0, 38), (260, 50), (420, 59), (800, 80)], lean=jaw((0, 14), (300, 24), (1200, 12))),
     Cut('rise', 'Zombie_Stand_Up', [(0, 8), (500, 42), (900, 70), (1200, 94)], lean=jaw((0, 14), (300, 24), (1200, 12))),
+    *lies(rest=9),
     Cut('die', 'Zombie_Death', [(0, 6), (300, 24), (700, 50), (900, 60), (1200, 85)], lean=jaw((0, 14), (300, 24), (1200, 12))),
 ]

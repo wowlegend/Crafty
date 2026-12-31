@@ -1,15 +1,17 @@
 // The far land's worker: it holds the maps (world/farLevels.ts) and the tree tiles (world/farTrees.ts) round the player,
 // off the main thread, and posts each one as it is done, coarsest map first, so the horizon stands within a tenth of a
-// second and sharpens inward. A newer place overtakes an older one between maps.
+// second and sharpens inward. A newer place overtakes an older one between maps. What it worked out for a world it keeps in the
+// browser's store (utils/kept.ts): a visit goes on from there, and works out what is new since.
 import type { RingSpot } from './ringSpot.ts';
 import { settleLand } from './settleLand.ts';
 import { climateNoise, seedClimate } from './climate.ts';
 import type { Noise } from './worldNoise.ts';
-import { FAR_LEVELS, LEVEL_ARRAYS, makeLevel, moveLevel, mendLevel, levelBounds, type FarChanges, type Level, type LevelArray } from './farLevels.ts';
+import { FAR_LEVELS, LEVEL_ARRAYS, wholeLevel, makeLevel, moveLevel, mendLevel, levelBounds, type FarChanges, type Level, type LevelArray } from './farLevels.ts';
 import { chunkTrees, tileTrees, TREE_TILE, type TreeTile } from './farTrees.ts';
 import { createFarEdits, type FarEdit } from './farEdits.ts';
 import { columnSurface } from './columnSurface.ts';
-import { chunkOf } from './chunkLayout.ts';
+import { CHUNK_SIZE, chunkOf } from './chunkLayout.ts';
+import { madeOnce, packed, shelf, unpacked, type Shelf } from '../utils/kept.ts';
 import { TILE_N, clothTextures, topTextures } from './farTextures.ts';
 import { cragTexture } from './farCrags.ts';
 
@@ -43,6 +45,53 @@ let changes: FarChanges | null = null;
 const planted = new Set<string>();
 const replant = new Map<string, Tile>();
 let mend: [x: number, z: number][] = [];
+
+// What is kept of this world: the maps, what players had changed when they were put away, and the tiles of trees nobody touched.
+const HERE = self.location.href, sheets = shelf('far sheets', HERE, 'all');
+let world: Shelf = shelf('far', HERE, ''), bringing = false, puttingAway: ReturnType<typeof setTimeout> | undefined;
+const fresh = new Set<Level>();
+let known = new Map<string, TreeTile>(), grownNow = new Map<string, TreeTile>();
+/** Put away this long after the first maps are done, and from then on now and then: a walk makes a new map every few seconds. */
+const FIRST_MS = 10000, AGAIN_MS = 180000;
+let rest = FIRST_MS;
+/** Maps and tiles of a world: more than a walk round one place makes. */
+const MOST_KEPT = 1500;
+interface KeptMap { ox: number; oz: number; data: ArrayBuffer }
+
+async function putAway() {
+  puttingAway = undefined;
+  rest = AGAIN_MS;
+  const on = world, maps = [...fresh], tilesNow = [...grownNow], marks = changes?.edits.marks();
+  fresh.clear(); grownNow = new Map();
+  const things: [string, unknown][] = [['marks', marks], ...tilesNow.map(([key, tile]) => [`tile ${key}`, tile] as [string, unknown])];
+  // Each is copied as it stands now, and packed while the next step runs.
+  for (const [i, data] of maps.map((map) => ({ ox: map.ox, oz: map.oz, data: packed(wholeLevel(map)) })).entries()) things.push([`map ${maps[i].level}`, { ...data, data: await data.data } satisfies KeptMap]);
+  await on.put(things);
+}
+
+/** The maps and tiles of an earlier visit to this world, mended where players changed the ground since. */
+async function bringBack(mine: Level[], on: Shelf) {
+  const found = await on.all(), back: Level[] = [];
+  for (const map of mine) {
+    const was = found.get(`map ${map.level}`) as KeptMap | undefined;
+    if (was && await unpacked(was.data, wholeLevel(map)).catch(() => false)) { map.ox = was.ox; map.oz = was.oz; back.push(map); }
+  }
+  if (levels !== mine || !noise2D || !changes) return;
+  const then = (found.get('marks') as Map<string, number> | undefined) ?? new Map<string, number>(), now = changes.edits.marks();
+  const since = [...new Set([...then.keys(), ...now.keys()])].filter((key) => then.get(key) !== now.get(key)).map((key) => key.split('_').map((c) => Number(c) * CHUNK_SIZE) as [number, number]);
+  for (const map of since.length ? back : []) { mendLevel(map, noise2D, seed, since, changes); fresh.add(map); }
+  owed = back;
+  const tilesThen = [...found].filter(([key]) => key.startsWith('tile '));
+  known = new Map(tilesThen.map(([key, tile]) => [key.slice(5), tile as TreeTile]));
+  bringing = false;
+  run();
+}
+/** Whether players changed anything on a tile. */
+const touchedTile = (tx: number, tz: number) => {
+  const n = TREE_TILE / CHUNK_SIZE;
+  for (let i = 0; i < n * n; i++) if (changes!.edits.touched(tx * n + i % n, tz * n + Math.floor(i / n))) return true;
+  return false;
+};
 
 /** The edits of a new world: none yet. How much of a chunk's wood was felled is worked out once, when it is first asked. */
 function noChanges(noise: Noise): FarChanges {
@@ -81,30 +130,42 @@ function staleLevel(corners: Float64Array) {
 async function run() {
   if (running) return;
   running = true;
-  while (noise2D && changes) {
+  while (noise2D && changes && !bringing) {
     const from = performance.now();
-    const l = place ? staleLevel(place) : -1, again = owed.pop();
-    if (again) send(again, 0, from);
+    const l = place ? staleLevel(place) : -1, again = place ? owed.pop() : undefined;
+    if (again) { if (again.ox === place![again.level * 2] && again.oz === place![again.level * 2 + 1]) send(again, 0, from); } // or it moves first
     else if (place && l >= 0) {
       const map = levels[l];
       const columns = moveLevel(map, levels[l + 1] ?? null, noise2D, seed, place[l * 2], place[l * 2 + 1], changes);
       send(map, columns, from);
+      fresh.add(map);
       // A coarser map that moved carries new hills into the finer maps' horizons the next time they move.
     } else if (mend.length) {
       const at = mend;
       mend = [];
-      for (const map of levels) if (!Number.isNaN(map.ox) && mendLevel(map, noise2D, seed, at, changes)) send(map, 0, from);
+      for (const map of levels) {
+        if (Number.isNaN(map.ox)) continue;
+        fresh.add(map);
+        if (mendLevel(map, noise2D, seed, at, changes)) send(map, 0, from);
+      }
     } else if (wooded && !cragged && (planted.size > FIRST_TREES || !tiles.length)) {
       cragged = true;
-      const crags = cragTexture(TILE_N);
+      const crags = await madeOnce(sheets, 'crags', () => cragTexture(TILE_N));
       post({ type: 'crags', crags }, [crags.buffer]);
     } else if (replant.size || tiles.length) {
       const [tx, tz] = replant.values().next().value ?? tiles.shift() as Tile;
       replant.delete(`${tx}_${tz}`);
       planted.add(`${tx}_${tz}`);
-      const tile = tileTrees(noise2D, seed, tx, tz, changes.edits);
+      const key = `${tx}_${tz}`, whole = !touchedTile(tx, tz), was = whole ? known.get(key) : undefined;
+      known.delete(key);
+      const tile = was ?? tileTrees(noise2D, seed, tx, tz, changes.edits);
+      if (whole && !was) grownNow.set(key, { ...tile, data: tile.data.slice() });
       post({ type: 'trees', generation, tx, tz, ...tile, ms: performance.now() - from }, [tile.data.buffer]);
-    } else break;
+    } else {
+      if (wooded) known.clear();
+      if (fresh.size || grownNow.size) puttingAway ??= setTimeout(putAway, rest);
+      break;
+    }
     await breathe();
   }
   running = false;
@@ -122,13 +183,18 @@ self.onmessage = ({ data }: MessageEvent<ToFar>) => {
     place = null;
     changes = noChanges(noise2D);
     planted.clear(); replant.clear(); mend = [];
+    clearTimeout(puttingAway); puttingAway = undefined; rest = FIRST_MS;
+    fresh.clear(); known.clear(); grownNow.clear();
+    world = shelf('far', HERE, [seed, ...data.ring, ...data.shut].join(' '), MOST_KEPT);
+    bringing = true;
+    void bringBack(levels, world);
   } else if (data.type === 'textures') {
-    const out = { type: 'textures' as const, ...clothTextures(), tops: topTextures() };
-    post(out, [out.cloth.buffer, out.slope.buffer, out.tops.buffer]);
+    void madeOnce(sheets, 'cloths', () => ({ ...clothTextures(), tops: topTextures() })).then((out) => post({ type: 'textures', ...out }, [out.cloth.buffer, out.slope.buffer, out.tops.buffer]));
   } else if (data.type === 'edits') {
     if (!changes) return;
     const touched = changes.edits.take(data.cells);
     changes.forget();
+    if (bringing) return; // told with the seed: what the maps that come back lack of it is mended there
     mend.push(...touched);
     for (const [x, z] of touched) {
       const tx = Math.floor(x / TREE_TILE), tz = Math.floor(z / TREE_TILE);

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest';
 import { makeWorldNoise } from '../../src/world/worldNoise.js';
 import { chunkTrees, FAR_TREE_STRIDE } from '../../src/world/farTrees.ts';
-import { whenLoaded } from '../_support/whenLoaded.js';
+import { whenDrawn } from '../_support/whenLoaded.js';
 import { ringSpot } from '../../src/world/ringSpot.ts';
 
 // A tree drawn on a far hill (world/farTrees.js) is the tree the generator roots there: the same column, kind and turn,
@@ -10,7 +10,7 @@ const SEED = 12345;
 /** A worker with modules of its own, as in a thread of its own: `ask` sends it a message, `posted` is what it has answered. */
 async function threadOf(load) {
   vi.resetModules();
-  const posted = [], own = { postMessage: (m) => posted.push(m), onmessage: null };
+  const posted = [], own = { location: { href: '' }, postMessage: (m) => posted.push(m), onmessage: null };
   globalThis.self = own;
   await load();
   return { posted, ask(data) { globalThis.self = own; own.onmessage({ data }); } };
@@ -66,7 +66,7 @@ describe('far trees are the generator\'s trees', () => {
     const far = await threadOf(() => import('../../src/world/farLand.worker.ts'));
     far.ask({ type: 'seed', seed: 777, ring: ringSpot(), shut: [], generation: 1 });
     far.ask({ type: 'trees', tiles: [[tx, tz]] });
-    await whenLoaded(() => far.posted.length);
+    await whenDrawn(() => far.posted.length, () => {});
     const { data } = far.posted.find((m) => m.type === 'trees'), seen = [];
     for (let i = 0; i < data.length; i += FAR_TREE_STRIDE) if (Math.floor(data[i] / 16) >= x0 && Math.floor(data[i] / 16) < x0 + 3 && Math.floor(data[i + 2] / 16) >= z0 && Math.floor(data[i + 2] / 16) < z0 + 3) seen.push(`${data[i]},${data[i + 2]}`);
     expect(near.length, 'SETUP: a wood').toBeGreaterThan(10);
@@ -78,10 +78,9 @@ describe('far trees are the generator\'s trees', () => {
     const world = { type: 'seed', seed: 777, ring: ringSpot(), shut: [], generation: 1 };
     far.ask(world);
     far.ask({ type: 'place', corners: Float64Array.from({ length: 10 }, () => -192) });
-    const [first] = sent();
+    const first = await whenDrawn(() => sent()[0], () => {});
     far.ask({ type: 'again' });
-    await new Promise((next) => { setTimeout(next, 5); });
-    const [, again] = sent();
+    const again = await whenDrawn(() => sent()[1], () => {});
     far.ask({ ...world, generation: 2 }); // it need not go on to the finer ones
     expect(again).toMatchObject({ level: first.level, ox: first.ox, oz: first.oz });
     expect(again.h).toEqual(first.h);

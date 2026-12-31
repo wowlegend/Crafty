@@ -89,7 +89,7 @@ export function makeIsle({ say, sound, once, away, found, later }: Shared, kinds
         if (!was) come();
         if (clock() - looked > LOOKS_S) { looked = clock(); threads = hidden(p); }
         const { way, t } = isle;
-        if (way && t > way.visit.back + 6 && told !== way.visit.at) { told = way.visit.at; say('secret.isle.goes'); }
+        if (way && t > way.visit.lets - 4 && told !== way.visit.at) { told = way.visit.at; say('secret.isle.goes'); }
       } else {
         if (was) sound('swing', p, 0.6, 30);
         if (threads.length && clock() - off > 6) threads = [];
@@ -112,7 +112,7 @@ export function makeIsle({ say, sound, once, away, found, later }: Shared, kinds
       if (!by(DOOR) || knocked === now()) return false;
       knocked = now();
       sound('crustCrack', p, 1.5, 20);
-      say(DOORS[Math.min(DOORS.length, s.travelGear.isle ?? 1) - 1]!);
+      s.addNotification?.(DOORS[Math.min(DOORS.length, s.travelGear.isle ?? 1) - 1]!, 'info', { each: true }); // at once: other news waits its turn, and this answered a player who was falling already
       return true;
     },
     soft: () => (!on && clock() - off < DOWN_S ? SOFT : Infinity),

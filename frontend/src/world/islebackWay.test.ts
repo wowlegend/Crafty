@@ -7,18 +7,20 @@ import { LIP, SQUARE, fallen, layWay, newPose, poseAt, trails, visitAt } from '.
 
 const FIRST = visitAt(360)!, flat = () => 50;
 
-it('comes over the fire before a new world is three minutes old, and then once a day at an hour nobody can tell', () => {
+it('comes over the fire before a new world is three minutes old, and then most days, and has always gone home before it comes again', () => {
   const p = poseAt(FIRST.at, layWay(FIRST, flat), newPose());
   expect(Math.hypot(p.at.x - HUB_FIRE.x, p.at.z - HUB_FIRE.z)).toBeLessThan(1);
   const seen = new Set<number>();
   for (let clock = 0; clock < 1200 * 10; clock += 5) { const v = visitAt(clock); if (v) seen.add(v.at); }
-  expect([...seen].sort((a, b) => a - b).slice(0, 5)).toEqual([360, 910, 1775, 2545, 4510]);
+  expect([...seen].sort((a, b) => a - b).slice(0, 5)).toEqual([360, 910, 1775, 3310, 4945]);
+  const all = [...seen].sort((a, b) => a - b).map((at) => visitAt(at)!);
+  for (let i = 2; i < all.length; i++) expect(all[i].at - 165, `${all[i].at}`).toBeGreaterThan(all[i - 1].at + all[i - 1].ends);
   expect(visitAt(640)).toBeNull();
   expect([...seen].map((at) => visitAt(at)!.stops).slice(0, 4), 'only over a new world does it not stop').toEqual([false, false, true, true]);
 });
 
 it('sends its shadow ahead, over the fire well before it is there itself', () => {
-  for (const clock of [360, 910, 1775, 2545]) {
+  for (const clock of [360, 910, 1775, 3310]) {
     const v = visitAt(clock)!, way = layWay(v, flat), p = newPose();
     let first = Infinity;
     for (let t = v.at - 160; t < v.at; t += 2) {
@@ -30,7 +32,7 @@ it('sends its shadow ahead, over the fire well before it is there itself', () =>
 });
 
 it('keeps well over the highest hill on its way, never jumps, and is not there where its way begins and ends', () => {
-  for (const clock of [360, 910, 1775, 2545, 4510]) {
+  for (const clock of [360, 910, 1775, 3310, 4945]) {
     const v = visitAt(clock)!, ground = (x: number, z: number) => (Math.hypot(x + 250, z + 200) < 90 ? 170 : 48), way = layWay(v, ground), p = newPose(), was = new THREE.Vector3(), heads = new THREE.Vector2();
     for (let t = -165; t <= v.ends; t += 0.5) {
       poseAt(v.at + t, way, p);
@@ -42,8 +44,8 @@ it('keeps well over the highest hill on its way, never jumps, and is not there w
   }
 });
 
-it('stops for the fire: its water falls on the square for a good while, twice, with a ride round the land between that nobody is thrown off', () => {
-  for (const clock of [1775, 2545, 4510]) {
+it('stops for the fire: its water falls on the square for a good while, three times, with a ride round the land and one over the village between that nobody is thrown off', () => {
+  for (const clock of [1775, 3310, 4945]) {
     const v = visitAt(clock)!, way = layWay(v, flat), p = newPose(), wet: number[] = [];
     let far = 0;
     for (let t = -40; t <= v.ends - 20; t++) {
@@ -53,9 +55,10 @@ it('stops for the fire: its water falls on the square for a good while, twice, w
       if (t > 0 && t < v.back) far = Math.max(far, Math.hypot(at.x, at.z));
       if (t >= 0) expect(Math.abs(bank)).toBeLessThan(0.21);
     }
-    const here = [wet.filter((t) => t < v.back / 2), wet.filter((t) => t > v.back / 2)];
+    const half = (v.back + v.lets) / 2, here = [wet.filter((t) => t < v.back / 2), wet.filter((t) => t > v.back / 2 && t < half), wet.filter((t) => t > half)];
     for (const w of here) expect(w.length, `${clock}: ${w}`).toBeGreaterThan(12); // two and a half units a second
     expect(v.back / 2.5).toBeGreaterThan(120); expect(v.back / 2.5).toBeLessThan(260);
+    expect((v.lets - v.back) / 2.5, 'who gets on at the second stop has a ride too').toBeGreaterThan(60); expect((v.lets - v.back) / 2.5).toBeLessThan(120);
     expect(far).toBeGreaterThan(450);
   }
 });
