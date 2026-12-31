@@ -1,0 +1,44 @@
+ok   world-block-iron (3 s in 20) iron is laid as itself, costs one, and comes back when it is broken
+       14s fell: {"at":[10.5,53,10.5],"health":"315/315","alive":false,"level":8,"coins":596,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-block-diamond (2 s in 16) diamond is laid as itself, costs one, and comes back when it is broken
+       17s fell: {"at":[131.5,101.9,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-block-glass (2 s in 13) glass is laid as itself, costs one, and comes back when it is broken
+       19s fell: {"at":[131.5,101.9,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-block-snow (2 s in 12) snow is laid as itself, costs one, and comes back when it is broken
+       21s fell: {"at":[131.5,101.9,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-lantern-ward (61 s in 105) at night no monster comes up out of the ground within 16 m of a lantern {"came":25}
+       24s fell: {"at":[131.5,101.9,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-kite-beast (4 s in 10) R under the kite: the hero becomes the beast, falls, and lands unhurt
+       85s fell: {"at":[129.1,47.2,85.8],"health":"168/410","alive":false,"level":12,"coins":0,"day":false,"night":3,"story":{"index":3},"missionHere":null,"foes":["duskhound 5 m","emberhusk 8.8 m","zombie 9.2 m"],"panel":[]}
+ok   world-saved-in-saddle (7 s in 46) a page closed in the saddle opens with the hero on the ground, on foot, and the pup beside them
+ok   world-hook-ledge (2 s in 22) the hook goes past a monster in the way, bites the top of a wall, and brings the hero up there
+       29s fell: {"at":[131,49.9,67.9],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-dusk-far-off (11 s in 32) dusk falls on a hero far from home: the first night begins all the same {"said":["lord.near: Flintcrown the Mirrored is near. It throws your spells back. Heavy blows and parries crack the mirror.","notice.siege.harder: Night 2. The horde presses harder."]}
+       31s fell: {"at":[131.5,109.2,72.4],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ODD  world-ride-a-creature (9 s in 36) the last shape of a creature carries its player at a gallop, faster than any legs, and the same key sets them down beside it {"gone":35.20332872175106,"under":0.4670004273968748}
+::warning title=world-ride-a-creature (pad)::beside it the button says "null"
+ok   world-tree-falls (2 s in 9) a tree falls to a few blows and pays its wood {"blows":1,"wood":2}
+       33s fell: {"at":[100.6,30.7,122.9],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-many-loads (7 s in 33) a world loaded in the middle of another leaves one squad, one pup and no monster of the last
+       35s fell: {"at":[141.5,48.7,75.4],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+       36s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 5 m"],"panel":[]}
+ok   world-fall-on-deck (5 s in 24) a fall of forty metres onto her deck ends on it, at any speed, and not in the hull or the sea
+       42s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-giant-at-wheel (5 s in 16) R with her wheel in hand keeps the fire, wakes nobody and says to let go first; and once it is let go the giant wakes {"said":[": Let go of the wheel first"]}
+       47s fell: {"at":[-551.8,31.9,-30.7],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":false,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"crews":0,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+ok   world-dock-line (2 s in 9) on the end of the dock beside her, a look down at the water offers the line and a look up offers the ship; the press does the one that is offered
+       52s fell: {"at":[-551,31.9,-29.8],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":false,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"crews":0,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+ok   world-ship-meets-wall (12 s in 23) a wall that players built in the sea stops the ship like a shore, and she backs off it again {"m":22.007658511559157}
+       54s fell: {"at":[-504,31.6,-25],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":false,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"crews":0,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+ok   world-palm-stands (5 s in 10) a palm on the pirate shore stops whoever walks into it, as any tree does
+       66s fell: {"at":[-558.3,31.8,-29.8],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":false,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"crews":0,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+ok   world-walled-fire (59 s in 107) a ring of blocks round the Hearth does not make the night harmless: who finds no way in to the fire comes for the hero, fifty metres off
+       71s fell: {"at":[-482.3,28.1,12.3],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":false,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"crews":0,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+ok   world-kite-film (4 s in 15) a film that begins in flight holds the kite where it is, and the flight goes on after it
+       130s fell: {"at":[-50.4,52.2,-4.4],"health":"410/410","alive":false,"level":12,"coins":0,"day":false,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 4.9 m","zombie 4.9 m","zombie 5.1 m","zombie 5.8 m"],"panel":[]}
+ok   world-kite-plunge (4 s in 9) a press after the kite is folded is the plunge, and it lands the hero unhurt
+       134s fell: {"at":[131.5,85.9,48.2],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-hook-to-dragon (5 s in 14) the Dragon woken while the hook hauls the hero is free of the line and flies
+       137s fell: {"at":[131.6,50.2,59.2],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+
+corners of world (pad): 20 of 21 as they should be, 0 bad, 0 known, 1 wrong once, in 12.4 min
