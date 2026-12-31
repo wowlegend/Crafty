@@ -44,6 +44,15 @@ it('up and down are turned round for the hands the player has, each by its own s
   } finally { delete navigator.maxTouchPoints; vi.unstubAllGlobals(); }
 });
 
+it('a dial stands where its setting is, filled up to there, and moves it', () => {
+  g().setSfxVolume(0.25);
+  panel();
+  const dial = screen.getAllByRole('slider').find((d) => d.value === '0.25');
+  expect(dial.style.getPropertyValue('--pct')).toBe('25%');
+  fireEvent.change(dial, { target: { value: '0.7' } });
+  expect([g().sfxVolume, dial.style.getPropertyValue('--pct')]).toEqual([0.7, '70%']);
+});
+
 it('the language chosen is read at once, and at the next start', async () => {
   const chinese = () => whenLoaded(() => g().locale === 'zh-CN'); // its table comes when it is asked for
   panel();

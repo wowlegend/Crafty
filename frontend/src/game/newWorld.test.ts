@@ -47,6 +47,12 @@ describe('a new world beside the one that was won', () => {
     expect(S().worldSeed).toBe(4001 + CARVED);
   });
 
+  it('is the same land again also where the old one was never carved', () => {
+    startWorld({ name: 'Skyhold', seed: 777, landKept: true, keep: 'Skyhold' });
+    boot();
+    expect(S()).toMatchObject({ worldSeed: 777, landKept: true });
+  });
+
   it('has a cold Hearth for a player who never lit one, and a lit one for who has', () => {
     const fresh = () => { sessionStorage.setItem('crafty.boot', JSON.stringify({ fresh: true })); boot(); return S().hearthLit; };
     expect(fresh()).toBe(false);

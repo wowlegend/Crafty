@@ -32,9 +32,9 @@ export const keptName = (fallback: string): string => givenName() ?? nextName(fa
 
 /**
  * Make a world of day one in the land of `seed`, for a new character, and go to it. The world in play is saved first and
- * stays in Worlds, as `keep` (keptName). False when the browser would not store something: then the page stays.
+ * stays in Worlds, as `keep` (keptName). `landKept`: this land was never carved, and is not to be now (world/worldMint.ts). False when the browser would not store something: then the page stays.
  */
-export function startWorld({ name, seed, keep }: { name: string; seed: number; keep: string }): boolean {
+export function startWorld({ name, seed, landKept = false, keep }: { name: string; seed: number; landKept?: boolean; keep: string }): boolean {
   const { getState, getInitialState } = useGameStore;
   const now = getState();
   if (now.gameStarted && !now.saveActiveWorld(savePosition(now))) return false;
@@ -42,7 +42,7 @@ export function startWorld({ name, seed, keep }: { name: string; seed: number; k
   if (mine && !givenName()) renameWorld(mine, keep);
   const id = mintWorldId();
   const meta = { name: nextName(name, names()), created_at: new Date().toISOString(), is_owner: true };
-  const made = writeWorld(id, meta, buildSaveData({ ...getInitialState(), worldSeed: seed }, { position: { x: 0, y: 18, z: 0 } }));
+  const made = writeWorld(id, meta, buildSaveData({ ...getInitialState(), worldSeed: seed, landKept }, { position: { x: 0, y: 18, z: 0 } }));
   if (made && goToWorld({ fresh: true, world: id }) === null) return true;
   deleteWorld(id); // a slot this page cannot go to is not left in the list
   return false;

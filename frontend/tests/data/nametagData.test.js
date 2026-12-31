@@ -6,7 +6,7 @@ const JADE = '#3DFFB0';
 const tagOf = (mob, distance = 10) => nametagFor({ type: 'zombie', health: 60, maxHealth: 60, passive: false, ...mob }, distance);
 
 it('a common monster wears a bar once it is hurt, and no name; one that is somebody wears both from the start', () => {
-  expect(tagOf({}).visible).toBe(false);
+  expect(tagOf({})).toMatchObject({ visible: false, color: '#F2F2F2' });
   expect(tagOf({ health: 30 })).toMatchObject({ visible: true, text: '', showBar: true, hpFrac: 0.5 });
   expect(tagOf({ elite: 'champion' })).toMatchObject({ visible: true, text: expect.stringMatching(/./), showBar: true });
   expect(tagOf({ health: 30 }, 999).visible, 'too far away to read').toBe(false);
