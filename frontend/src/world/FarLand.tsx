@@ -35,6 +35,7 @@ import { BirdsView } from './BirdsView.tsx';
 import { HerdsView } from './HerdsView.tsx';
 import { FireflyWood } from '../render/FireflyWood.tsx';
 import { LightStag } from '../render/LightStag.tsx';
+import { Wanderer } from '../render/Wanderer.tsx';
 import { realDelta } from '../game/worldClock.ts';
 
 type Tier = 'low' | 'med' | 'high';
@@ -258,6 +259,7 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
       <HerdsView />
       <FireflyWood />
       <LightStag />
+      <Wanderer />
       <primitive object={draws.open.mesh} />
       <primitive object={draws.edge.mesh} />
       <FarTrees source={source} reach={trees} cut={cut} />

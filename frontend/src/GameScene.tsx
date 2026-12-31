@@ -69,6 +69,7 @@ const DanceFloor = lazySlot(() => import('./dance/DanceFloor.tsx'));
 const ScatterView = lazySlot(() => import('./scatter/ScatterView.tsx'));
 // The village's fireworks go up nine seconds into a night that is a feast.
 const Feast = lazySlot(() => import('./render/Feast.tsx').then((m) => ({ default: m.Feast })));
+const WandererGround = lazySlot(() => import('./render/Wanderer.tsx').then((m) => ({ default: m.WandererGround })));
 const DiaryKeeper = lazySlot(() => import('./render/DiaryKeeper.tsx').then((m) => ({ default: m.DiaryKeeper })));
 const CoopScene = lazySlot(() => import('./net/ui/CoopScene.tsx').then((m) => ({ default: m.CoopScene })));
 
@@ -351,6 +352,7 @@ export const GameScene = React.memo(function GameSceneRender({
           <Physics gravity={gravity}>
             <SpatialAudioController />
             <MinecraftWorld />
+            <WandererGround />
 
             <Player isWorldBuilt={isWorldBuilt} />
 

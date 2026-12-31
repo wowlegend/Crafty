@@ -80,6 +80,6 @@ describe('the land past the chunks', () => {
     const { growTree } = await import('../../src/render/trees/growTree.ts'), { job } = await import('../../src/render/trees/treeModels.job.ts'), grown = [];
     job(shapes.find((ask) => ask.kind === 'pine'), (m) => grown.push(m));
     expect(grown[0].grown).toEqual([growTree('pine', 0, 1, false, true)]); // as it sits for it, with shoots of its own
-    expect(new Set(shapes.map((ask) => ask.level))).toEqual(new Set([1]));
+    expect(new Set(shapes.filter((ask) => ask.kind).map((ask) => ask.level))).toEqual(new Set([1])); // the Wanderer, mounted here too, asks for its stones
   });
 });

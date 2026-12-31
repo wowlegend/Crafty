@@ -23,13 +23,15 @@ const JOBS = {
   tune: () => import('../dance/tune.job.ts'),
   trees: () => import('../render/trees/treeModels.job.ts'),
   voice: () => import('../audio/voice.job.ts'),
+  walk: () => import('../world/wandererWalk.job.ts'),
+  wanderer: () => import('../render/wanderer/wanderer.job.ts'),
   waterMap: () => import('../world/waterMap.job.ts'),
 } satisfies Record<string, () => Promise<{ job: Job }>>;
 export type JobName = keyof typeof JOBS;
 
 /** Those whose answer hangs on nothing but the ask, and takes longer to work out than to read: what a visit asks for as it begins is kept for the next one
  *  (utils/kept.ts), which asks the same. */
-const ONCE: ReadonlySet<JobName> = new Set(['ahead', 'clay', 'cracks', 'halls', 'lair', 'seek', 'torrents', 'trees', 'waterMap']);
+const ONCE: ReadonlySet<JobName> = new Set(['ahead', 'clay', 'cracks', 'halls', 'lair', 'seek', 'torrents', 'trees', 'walk', 'wanderer', 'waterMap']);
 const BEGINS_MS = 120000;
 const works = shelf('works', madeBy(self.location.href), 'all', 300);
 async function once(name: string, ask: unknown, job: (ask: unknown, tell: Tell) => unknown, tell: Tell) {
