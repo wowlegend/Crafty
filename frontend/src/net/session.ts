@@ -13,6 +13,7 @@ import { offerLink, answerLink } from './link.ts';
 import type { Link } from './link.ts';
 import type { GameState } from '../store/gameState.ts';
 import { openWorldOf } from './invited.ts';
+import { count } from '../utils/counts.ts';
 import { openLink, openToAll, rememberWorld } from './openLink.ts';
 import { buildsIn, openWho } from './openSelf.ts';
 import { relayLink } from './relay.ts';
@@ -226,6 +227,7 @@ function holdOpen(r: Room) {
     went(f) { const who = inside.get(f.id); if (who) expected.set(who, Date.now() + EXPECTS_MS); }, // nobody is asked twice about a friend whose phone was in another app
   });
   set({ role: 'host', status: 'open', problem: null, code: r.code, link: inviteLink(r.code) });
+  count('link');
   keepGoing(play);
   window.addEventListener('pagehide', pageGoes);
   unanswer = answerForDoor(() => room?.code ?? null);
