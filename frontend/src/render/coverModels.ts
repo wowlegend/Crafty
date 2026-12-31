@@ -15,6 +15,7 @@ import { twigWords } from './sward/twigs.ts';
 import { CUTS } from './cutLeaf.ts';
 import { clamp01, mix, smoothstep } from '../utils/maths.ts';
 import * as sea from './seaModels.ts';
+import * as cliff from './cliffModels.ts';
 import {
   TAU, lin, mix3, add, sub, mul, dot, cross, len, unit, STONE, UP, dice, Mesh, leaf, tube, sphere, blob, PETAL_WHITE, GREEN, both, stem, head, posy, tuftLeaves, DEEP, PALE, type V3, type Dice,
 } from './coverShapes.ts';
@@ -602,7 +603,7 @@ const lilypads = () => both((m, near) => {
 
 const BUILDERS: Record<CoverName, () => CoverModel> = {
   daisy, poppy, bluebell, buttercup, lupin, crocus, moonbell, fern, broadleaf, bush, rosebush, sapling, clover, litter, toadstool, browncap, log, stump,
-  boulderA, boulderB, slab, pebbles, saguaro, barrel, pricklypear, dryshrub, bones, driftwood, shells, reeds, lilypads, plume, campion, banana, treefern, ...sea,
+  boulderA, boulderB, slab, pebbles, saguaro, barrel, pricklypear, dryshrub, bones, driftwood, shells, reeds, lilypads, plume, campion, banana, treefern, ...sea, ...cliff,
 };
 export type CoverModel = ReturnType<typeof both>;
 /** The kind's model: { near, far }, each { position, normal, color, fx, index, triangles }. */
