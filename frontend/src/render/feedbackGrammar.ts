@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { windupRamp, WINDUP_MS } from '../game/attackTelegraph.ts';
 import { isStaggered } from '../game/perfectDodge.ts';
 import { spellSlowFactor } from '../game/freeze.ts';
+import { lightOf } from '../game/growing.ts';
 import { mayLightHere } from '../net/gentle.ts';
 import { REAL_RIM, RIM } from './characterStyle.ts';
 import { skyFrameRef } from './mood.ts';
@@ -42,6 +43,7 @@ const BLOOD_REST = new THREE.Color('#ff1626').multiplyScalar(2.4);
 // Held to the very edge, so the body inside it keeps its own bands; a windup under a red moon spreads inward from it.
 const BLOOD_EDGE_POWER = 4;
 const HOT_EDGE_POWER = 1.8;
+const _light = new THREE.Color();
 const COLD = new THREE.Color(CHILL), COLD_RIM = COLD.clone().multiplyScalar(2); // the rim at rest is pale blue already: cold is brighter too
 const _hot = new THREE.Color();
 
@@ -82,10 +84,10 @@ export function squashAmp(seq: Pick<Contact, 'squashStart'>, now: number) {
 
 /** What a mob's edge and body say this frame. */
 export interface MobLook {
-  phase: Phase; telegraph: number; flash: number; squash: number; chill: number; blood: boolean; red: number;
+  phase: Phase; telegraph: number; flash: number; squash: number; chill: number; blood: boolean; red: number; /** How much of the whole body is light, 0 to 1 (game/growing.ts). */ light: number;
   rim: THREE.Color;
 }
-type Seen = Partial<Pick<Mob, 'position'>> & Pick<Mob, 'lastHit' | 'heldUntil' | 'dyingUntil' | 'windupUntil' | 'windupMs' | 'elite' | 'staggerUntil' | 'spellSlowUntil' | 'spellSlowMult'>;
+type Seen = Partial<Pick<Mob, 'position'>> & Pick<Mob, 'lastHit' | 'heldUntil' | 'dyingUntil' | 'windupUntil' | 'windupMs' | 'elite' | 'staggerUntil' | 'spellSlowUntil' | 'spellSlowMult' | 'change'>;
 
 /**
  * The look this frame, into `out`: contact beats a stagger, which beats a telegraph, which beats rest. `now` is the wall's clock,
@@ -113,6 +115,8 @@ export function mobLook<L extends MobLook>(entity: Seen, now: number, wnow: numb
   _hot.copy(HOT).lerp(HOT_ON_RED, red);
   _hot.multiplyScalar(hotGain(red));
   out.rim.copy(blood ? BLOOD_REST : sky.rim).lerp(COLD_RIM, out.chill).lerp(_hot, out.telegraph);
+  out.light = entity.change ? lightOf(entity.change, wnow) : 0;
+  if (out.light) out.rim.lerp(_light.set(entity.change!.colour).multiplyScalar(4), out.light);
   return out;
 }
 
@@ -127,10 +131,12 @@ export function applyMobLook(m: THREE.Material, look: MobLook) {
     uFlash.value = look.flash;
     const narrow = look.blood ? BLOOD_EDGE_POWER : told ? REAL_RIM.power : RIM.power;
     uRimPower.value = narrow + (HOT_EDGE_POWER - narrow) * look.telegraph * look.red;
+    if (look.light) uRimPower.value += (0.55 - uRimPower.value) * look.light; // an edge as wide as the body, and brightest where it turns away
     if (told) {
       let rest = look.blood ? REAL_RIM.blood : told[0];
       rest += (told[1] - rest) * look.chill * 0.5;
       uRimStrength.value = rest + (told[1] / hotGain(look.red) - rest) * look.telegraph;
+      uRimStrength.value += (1 - uRimStrength.value) * look.light;
     }
   }
 }

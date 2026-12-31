@@ -39,6 +39,8 @@ export interface Events {
   /** A creature came to the player's side (`joined`; `home`: it went to the village, for want of a place), grew into another (`grown`), or was made of two
    *  (`fused`). `first`: they never had one of its kind. */
   friendNews: [news: FriendNews];
+  /** A creature at the player's side has begun to become `into` (game/growing.ts). */
+  friendTurns: [who: import('../ecs/entity.ts').Ally, into: string];
   /** Somebody stroked the village's cat (pets/villageAnimals.ts). */
   catStroked: [];
   /** The village's hens have had enough of player `by`. */
@@ -82,7 +84,7 @@ export type EventName = keyof Events;
 export const EVENTS: Readonly<{ [K in EventName]: K }> = Object.freeze({
   mobKill: 'mobKill', mobBound: 'mobBound', levelUp: 'levelUp', reward: 'reward', victory: 'victory', nightfall: 'nightfall', dawn: 'dawn',
   windupStart: 'windupStart', siegeWave: 'siegeWave', siegeBroken: 'siegeBroken', caveWon: 'caveWon', hearthLends: 'hearthLends', struck: 'struck', chestLies: 'chestLies', chestOpen: 'chestOpen', wonderWon: 'wonderWon', crateBroke: 'crateBroke', lockjawUp: 'lockjawUp', kindle: 'kindle', dragonSlain: 'dragonSlain', tookPart: 'tookPart', catStroked: 'catStroked', hensTurn: 'hensTurn', lifted: 'lifted', hurled: 'hurled', lightHome: 'lightHome',
-  risen: 'risen', verbUsed: 'verbUsed', friendNews: 'friendNews', frostNova: 'frostNova', playerHurt: 'playerHurt',
+  risen: 'risen', verbUsed: 'verbUsed', friendNews: 'friendNews', friendTurns: 'friendTurns', frostNova: 'frostNova', playerHurt: 'playerHurt',
 });
 
 type Subscriber = (...payload: any[]) => void;

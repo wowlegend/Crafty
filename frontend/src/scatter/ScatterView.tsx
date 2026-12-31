@@ -10,7 +10,7 @@ import { useFrame } from '@react-three/fiber';
 import type { WebGPURenderer } from 'three/webgpu';
 import { GameMethods } from '../GameMethods.ts';
 import { fightLook } from '../fight/fightView.ts';
-import { consumeBindCeremony, readSnareState, SOULBIND_JADE } from '../game/snareChannel.ts';
+import { consumeBindCeremony, readSnareState } from '../game/snareChannel.ts';
 import { worldDelta } from '../game/worldClock.ts';
 import { groundUnder } from '../motion/ground.ts';
 import { registerPooledLight } from '../render/lightPool.tsx';
@@ -56,7 +56,7 @@ export default function ScatterView() {
   }, [scatter]);
   useFrame(({ camera, gl }, frame) => {
     const dt = worldDelta(frame), snare = readSnareState(), bound = consumeBindCeremony();
-    if (bound) scatter.joined(bound, SOULBIND_JADE);
+    if (bound) scatter.joined(bound, bound.colour);
     if (snare.channeling) scatter.tether(snare.from, snare.to, snare.progress);
     const ready = nearestReady();
     if (ready) scatter.bindable({ x: ready.position.x, y: ready.position.y - 0.6, z: ready.position.z }, Math.max(0.9, (ready.bodyTop ?? 1) * 0.6 + 0.35));
