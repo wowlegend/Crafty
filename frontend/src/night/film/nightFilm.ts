@@ -3,6 +3,8 @@
 // films by itself, and never again on a page where it slowed the game down.
 import { create } from 'zustand';
 import { useGameStore } from '../../store/useGameStore.tsx';
+import { isWorldFrozenNow } from '../../game/worldClock.ts';
+import { leadsWorld } from '../../net/company.ts';
 import { isTouchDevice } from '../../input/touchDevice.ts';
 import { framesDrawn } from '../../render/filmTap.ts';
 import type { Say } from '../../i18n/i18n.ts';
@@ -29,7 +31,7 @@ export const nearEnd = (left: number, full: number) => full > 0 && left > 0 && l
 export function watchFilm(say: Say) {
   if (isTouchDevice()) return () => {};
   let camera: Camera | null = null, opening = false, of: Lord | null = null, never = false, before = 0, seen = framesDrawn(), at = performance.now(), slow = 0;
-  let endedAt = 0;
+  let endedAt = 0, stood = false;
   const playedOn = () => { endedAt ||= performance.now(); return performance.now() - endedAt >= AFTER_MS; };
   const drop = () => { camera?.off(); camera = null; of = null; };
   async function open(lord: Lord) {
@@ -46,7 +48,7 @@ export function watchFilm(say: Say) {
     camera = null;
     of = null;
     const data = await done.done().catch((why: unknown) => { console.warn('[film]', why); done.off(); return null; });
-    if (!data) return;
+    if (!data) { never = true; return; }
     const was = useNightFilm.getState().film, file = new File([data as Uint8Array<ArrayBuffer>], `crafty-night-${lord.night}.mp4`, { type: 'video/mp4' });
     if (was) URL.revokeObjectURL(was.url);
     useNightFilm.setState({ film: { night: lord.night, file, url: URL.createObjectURL(file) } });
@@ -59,16 +61,22 @@ export function watchFilm(say: Say) {
   const beat = setInterval(() => {
     const now = performance.now(), n = framesDrawn(), rate = (n - seen) / (now - at) * 1000;
     seen = n; at = now;
+    if (document.hidden || isWorldFrozenNow(now)) { // a paused game draws a frame every two seconds
+      if (stood && moment.end && camera && of) void finish(camera, of); // it may be paused to send this very night
+      stood = true;
+      return;
+    }
+    if (stood) { stood = false; return; } // and the beat after it is half of that
     if (!camera) before = before ? before * 0.8 + rate * 0.2 : rate;
-    else if (rate < before * SLOWS && !document.hidden) { if ((slow += 1) >= 6) { never = true; drop(); console.info('[film] it slowed the game down, and is over'); return; } } else slow = Math.max(0, slow - 1);
+    else if (rate < before * SLOWS) { if ((slow += 1) >= 6) { never = true; drop(); console.info('[film] it slowed the game down, and is over'); return; } } else slow = Math.max(0, slow - 1);
     if (never || opening) return;
     const { lord, end } = moment, s = useGameStore.getState();
     if (camera && of) {
-      if (camera.broken() || (lord !== of && !end)) drop();
+      if (camera.broken()) { never = true; drop(); } else if (lord !== of && !end) drop();
       else if (end && playedOn()) void finish(camera, of);
       return;
     }
-    if (lord && !end && !s.missionShot && nearEnd(nightLords().reduce((sum, e) => sum + e.health, 0), moment.full)) { endedAt = 0; slow = 0; void open(lord); }
+    if (lord && !end && leadsWorld() && !s.missionShot && nearEnd(nightLords().reduce((sum, e) => sum + e.health, 0), moment.full)) { endedAt = 0; slow = 0; void open(lord); }
   }, LOOK_MS);
   return () => { clearInterval(beat); drop(); };
 }

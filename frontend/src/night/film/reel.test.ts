@@ -10,6 +10,11 @@ it('a reel keeps its last seconds, and begins with a picture that is whole', () 
   expect(last.at - first.at).toBeLessThan(11.1);
 });
 
+it('the sound dies away where it ends, not in the silence of the last picture', () => {
+  const [left] = joined([{ at: 0, sides: [new Float32Array(10).fill(1)] }], 0, 2, 10, 0.5);
+  expect(left!.slice(4, 10).map((v) => Math.round(v * 10) / 10)).toEqual(new Float32Array([1, 1, 0.8, 0.6, 0.4, 0.2]));
+});
+
 it('what is filmed is the middle of the picture, nine to sixteen, whatever the window is', () => {
   expect(upright(1920, 1080)).toEqual({ x: 656.25, y: 0, w: 607.5, h: 1080 });
   expect(upright(400, 1000)).toEqual({ x: 0, y: (1000 - 400 * 16 / 9) / 2, w: 400, h: 400 * 16 / 9 });

@@ -5,6 +5,8 @@ import { openEar } from './ear.ts';
 import { Reel, upright } from './reel.ts';
 
 export const WIDE = 720, HIGH = 1280;
+/** Longer than this with nothing drawn, and the game stood still: a pause, or another tab. */
+const STOOD_S = 0.7;
 const FPS = 30, WHOLE_S = 2, SECONDS = 9, CARD_S = 2;
 /** The first of them that the browser packs. H.264 goes everywhere; the last is for one that has none. */
 const CODECS = ['avc1.4d401f', 'avc1.42e01f', 'avc1.640028', 'vp09.00.31.08'];
@@ -18,13 +20,13 @@ export async function pickCodec(): Promise<string | null> {
 /** `over`: what is written on every picture; `card`: the last one, that stands for a moment. */
 export async function openCamera(codec: string, over: CanvasImageSource, card: (c: OffscreenCanvasRenderingContext2D) => void) {
   const reel = new Reel(SECONDS), sheet = new OffscreenCanvas(WIDE, HIGH), c = sheet.getContext('2d', { alpha: false })!;
-  let config: VideoDecoderConfig | null = null, broke: unknown = null, last = -1, whole = -Infinity, drawnAt = 0;
+  let config: VideoDecoderConfig | null = null, broke: unknown = null, last = -1, whole = -Infinity, drawnAt = 0, cut = 0;
   const encoder = new VideoEncoder({
     output: (chunk, meta) => {
       config ??= meta?.decoderConfig ?? null;
       const data = new Uint8Array(chunk.byteLength);
       chunk.copyTo(data);
-      reel.add({ data, key: chunk.type === 'key', at: chunk.timestamp / 1e6 });
+      if (chunk.timestamp / 1e6 >= cut - 0.001) reel.add({ data, key: chunk.type === 'key', at: chunk.timestamp / 1e6 });
     },
     error: (why) => { broke = why; tapFrames(null); },
   });
@@ -37,15 +39,21 @@ export async function openCamera(codec: string, over: CanvasImageSource, card: (
     picture.close();
     last = at;
   };
+  // pictures from before it are still on their way out of the encoder when the game stands still
   tapFrames((canvas) => {
     const now = performance.now() / 1000;
-    if (now - last < 1 / FPS - 0.004 || encoder.encodeQueueSize > 4) return;
-    const from = upright(canvas.width, canvas.height);
-    c.drawImage(canvas, from.x, from.y, from.w, from.h, 0, 0, WIDE, HIGH);
-    c.drawImage(over, 0, 0);
-    drawnAt = now;
-    pack(now);
+    if (now - last < 1 / FPS - 0.004 || encoder.encodeQueueSize > 4 || !canvas.width || !canvas.height) return;
+    try {
+      if (last >= 0 && now - last > STOOD_S) { cut = now; whole = -Infinity; reel.clear(); }
+      const from = upright(canvas.width, canvas.height);
+      c.drawImage(canvas, from.x, from.y, from.w, from.h, 0, 0, WIDE, HIGH);
+      c.drawImage(over, 0, 0);
+      drawnAt = now;
+      pack(now);
+    } catch (why) { broke = why; tapFrames(null); } // in the game's own frame: it must not fall with it
   });
+  /** Some cards hand over black for a canvas (render/snapshot.ts): there is no film in that. */
+  const black = () => c.getImageData(WIDE / 2 - 60, HIGH / 2 - 60, 120, 120).data.every((v, i) => i % 4 === 3 || v < 3);
   const off = () => { tapFrames(null); ear?.off(); if (encoder.state !== 'closed') encoder.close(); };
   return {
     broken: () => broke !== null,
@@ -53,15 +61,15 @@ export async function openCamera(codec: string, over: CanvasImageSource, card: (
     /** Cut, with the card behind it. Null when nothing came of it. */
     async done(): Promise<Uint8Array | null> {
       tapFrames(null);
-      if (broke || !drawnAt) { off(); return null; }
-      const { cut } = await import('./cut.ts');
+      if (broke || !drawnAt || black()) { off(); return null; }
+      const heard = ear && { heard: [...ear.heard], rate: ear.rate };
+      const { cut: together } = await import('./cut.ts');
       card(c);
       const from = performance.now() / 1000 - drawnAt < 0.2 ? performance.now() / 1000 : drawnAt + 1 / FPS;
       for (let k = 0; k < CARD_S * 10; k++) { pack(from + k / 10); if (encoder.encodeQueueSize > 4) await new Promise((r) => { setTimeout(r, 20); }); }
       await encoder.flush();
-      const heard = ear && { heard: [...ear.heard], rate: ear.rate };
       off();
-      return config && reel.packed.length ? cut({ packed: reel.packed, config, till: from + CARD_S, codec: codec.startsWith('avc') ? 'avc' : 'vp9', sound: heard }) : null;
+      return config && reel.packed.length ? together({ packed: reel.packed, config, till: from + CARD_S, codec: codec.startsWith('avc') ? 'avc' : 'vp9', sound: heard }) : null;
     },
   };
 }

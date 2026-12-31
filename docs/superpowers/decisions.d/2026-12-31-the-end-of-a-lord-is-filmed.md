@@ -10,4 +10,7 @@ sent anywhere, and it costs nothing.
 - **Not on a phone or a tablet yet.** They have the memory for the game and little more, and a page that dies there loses more than a film gives.
   First its cost there has to be measured.
 - **Where it slows the game down it stops**, and does not begin again on that page: a fifth fewer frames for a second and a half.
+- **Only where this player's own browser leads the world**: a night is there to send only for them (`lastNight.ts`).
+- **Friends' names stay in the picture**: a name is two words off our list and never typed, so it says nothing of anybody.
+- After a pause it begins anew, so no film holds a still minute. A film that came out black is not offered.
 - `mediabunny` (MPL-2.0) puts the packed pictures and the sound into one file, and is fetched only when there is one to make.

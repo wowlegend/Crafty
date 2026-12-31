@@ -9,6 +9,7 @@ const seconds = (page, s) => page.evaluate((ms) => new Promise((done) => { setTi
 
 test('the last seconds of a lord are a film that plays, upright, and it is there beside the night to send', async ({ page }) => {
   test.setTimeout(300000);
+  await page.addInitScript(() => { OffscreenCanvasRenderingContext2D.prototype.getImageData = (_x, _y, w, h) => new ImageData(new Uint8ClampedArray(w * h * 4).fill(90), w, h); }); // it would let no black film go
   await holdOffMonsters(page);
   await bootDev(page, { path: '/?night=1.39u.1.7.3.14.4.4.0.1.9.0.Iron_Sword.VEkqAgY' });
   await startPlayActive(page);
@@ -16,17 +17,17 @@ test('the last seconds of a lord are a film that plays, upright, and it is there
   await page.evaluate(() => { window.useGameStore.getState().setGameTime(13 * 600 + 1); });
   await seconds(page, 1);
   await page.evaluate(() => { window.useGameStore.getState().setGameTime((t) => t + 600 * 0.72); });
-  const lord = () => page.evaluate(() => window.__craftyTest.nightFilm());
+  const lord = () => page.evaluate(() => window.__craftyTest.call('nightFilm'));
   await expect.poll(async () => (await lord()).left, { timeout: 90000 }).toBeGreaterThan(0);
   await seconds(page, 4); // the look at it is over
-  await page.evaluate(() => { window.__craftyTest.nightFilm(0.7); });
+  await page.evaluate(() => { window.__craftyTest.call('nightFilm', 0.7); });
   await expect.poll(async () => (await lord()).films, { timeout: 30000 }).toBe(true);
   const rate = () => page.evaluate(() => new Promise((done) => { let n = 0; const from = performance.now(), on = () => { n += 1; if (performance.now() - from > 4000) done(n / 4); else requestAnimationFrame(on); }; requestAnimationFrame(on); }));
   const filmed = await rate();
-  await expect.poll(async () => { await page.evaluate(() => { window.__craftyTest.nightFilm(1); }); return (await lord()).end; }, { timeout: 30000 }).toBe('won');
-  await expect.poll(() => page.evaluate(() => window.__craftyTest.nightFilm().film), { timeout: 60000 }).not.toBeNull();
+  await expect.poll(async () => { await page.evaluate(() => { window.__craftyTest.call('nightFilm', 1); }); return (await lord()).end; }, { timeout: 30000 }).toBe('won');
+  await expect.poll(() => page.evaluate(() => window.__craftyTest.call('nightFilm').film), { timeout: 60000 }).not.toBeNull();
   const seen = await page.evaluate(async () => {
-    const url = window.__craftyTest.nightFilm().film, film = Object.assign(document.createElement('video'), { src: url, muted: true });
+    const url = window.__craftyTest.call('nightFilm').film, film = Object.assign(document.createElement('video'), { src: url, muted: true });
     await new Promise((done, no) => { film.onloadeddata = done; film.onerror = () => no(new Error(`it does not play: ${film.error?.message}`)); });
     const c = Object.assign(document.createElement('canvas'), { width: 360, height: 640 }).getContext('2d'), at = async (s) => {
       film.currentTime = s;
