@@ -1,0 +1,19 @@
+https://crafty.neondrop.gg/
+mac [13s] macOS 26.7.3, Safari 27.2
+mac [176s] the page says: Crafty: an action RPG that opens from a link | https://crafty.neondrop.gg/ | The graphics did not start  This browser can draw Crafty, but it has no graphics card for it right now. Give it a moment and try again. If that does not help, close the browser and open it once more. On a computer, check that hardware acceleration is on in the browser's settings.  Try again Crafty  Keep the last fire. Mend the great ring.  Start adventure Play with friends Play with everyone Worlds Settings Waking the world 中文
+mac [176s] WRONG no land after 150 s ; the page says: Crafty: an action RPG that opens from a link | The graphics did not start  This browser can draw Crafty, but it has no graphics card for it right now. Give it a moment and try again. If that does not help, close the browser and open it once more. On a computer, check that hardware acceleration is on in the browser's settings.  Try again Crafty  
+[iphone 5s] starting iPhone 17 Pro Max, iOS 26.5
+[iphone 257s] iPhone 17 Pro Max simulator, iOS 26.5; the driver is up
+[iphone 271s] open: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1
+[iphone 336s] no picture of title: xcrun simctl io 4CE51D3F-294B-4C19-87D9-A074298482F1 took over 40 s
+[iphone 336s] the title is up
+[iphone 386s] in the world (Start pressed by: script)
+[iphone 417s] stopped: waited 30 s for the touch controls
+[iphone 477s] no picture of stopped: xcrun simctl io 4CE51D3F-294B-4C19-87D9-A074298482F1 took over 40 s
+SAFARI {"name":"iphone","browser":{"agent":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1","page":[440,796],"dpr":3,"fingers":5,"secure":true,"asks":[{"got":"none","ms":18}],"devices":0,"pointerLock":false},"title":true,"start":"script","inWorld":true,"stoppedAt":"waited 30 s for the touch controls","played":false,"state":{"game":true,"started":true,"land":true,"alive":true,"tier":"low","body":{"x":0.0001306555641349405,"y":52.950111389160156,"z":0.00016878677706699818},"look":{"yaw":-0.12750955821523843,"pitch":0},"canvas":[825,1492],"locked":false,"title":false,"paused":false,"lostCard":false,"crashed":null},"errors":["could not be read: the page did not answer in 20 s"],"system":"iPhone 17 Pro Max simulator, iOS 26.5","simulator":true,"noDriver":null}
+
+iphone (iPhone 17 Pro Max simulator, iOS 26.5): STOPPED: waited 30 s for the touch controls
+  the title came, and Start (a script's press) put the player in the world
+  1 thing(s) went wrong: could not be read: the page did not answer in 20 s
+A simulator draws with this Mac's own card: nothing here says how fast the game runs on a phone or a tablet.
+This build writes nothing to the console (CRAFTY_SAYS=1 npm run build keeps it), so an error the game caught is not in this list.
