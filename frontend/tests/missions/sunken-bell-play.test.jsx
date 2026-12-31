@@ -32,6 +32,8 @@ vi.mock('../../src/world/ElementZoneSystem.jsx', () => ({ ElementZoneSystem: () 
 
 const { makeMissionPlayer } = await import('../_support/missionPlayer.jsx');
 const plan = await import('../../src/missions/bell/plan.js');
+const { BELL_SOLIDS } = await import('../../src/missions/bell/hall.ts');
+const { MOUTH_SOLIDS, sandAt } = await import('../../src/missions/bell/mouth.ts');
 const { WARDEN } = await import('../../src/missions/bell/warden.js');
 const { setPlayerPoint } = await import('../../src/game/playerPoint.js');
 const { EYE_HEIGHT_M } = await import('../../src/combat/swingOrigin.js');
@@ -43,6 +45,7 @@ const mid = (v) => (v[0] + v[1]) / 2;
 const G = plan.GREAT_BELL;
 const p = makeMissionPlayer(h, {
   id: 'bell', start: [0.5, 24, 7], middle: [0, 0, -18],
+  solids: [...BELL_SOLIDS.map(([half, centre, turn]) => [half, centre, [0, turn, 0]]), ...MOUTH_SOLIDS],
   doorsOf: (r) => [
     ['gate', !r.warden, [1.55, plan.GATE.h[1] / 2, 0.25], [mid(plan.GATE.x), plan.GATE.h[1] / 2, plan.GATE.z]],
     ['grate', !r.done, [1.5, 0.1, 1.5], [mid(plan.GRATE.x), plan.GRATE.h, mid(plan.GRATE.z)]],
@@ -89,6 +92,26 @@ describe('the Sunken Bell, start to finish', () => {
     expect(goal()).toBe('mission.open');
     frames(2);
   });
+
+  it('nobody is caught on the tower over it or under it: wherever they come down, on its columns, its arches and its fallen stones or beside them, they walk to the door', () => {
+    const from = MOUTH_SOLIDS.flatMap(([[w, t, d], [x, h, z]]) => [[x, h + Math.max(t, 1) + 1.2, z], [x + w + 0.45, h + 0.4, z], [x - w - 0.45, h + 0.4, z], [x, h + 0.4, z + d + 0.45], [x, h + 0.4, z - d - 0.45]]);
+    const caught = [], body = new RAPIER.Capsule(0.5, 0.4);
+    let tried = 0;
+    for (const [x, h0, z] of from) {
+      const spot = at(x, Math.max(h0, sandAt(x, z) + 1), z).add({ x: 0, y: 0.9, z: 0 });
+      // Nobody comes to stand inside a stone.
+      if (h.world.intersectionWithShape(spot, { x: 0, y: 0, z: 0, w: 1 }, body, undefined, undefined, undefined, h.body)) continue;
+      tried++;
+      p.teleport(spot);
+      seconds(1.2);
+      // Round by the front, as whoever has come down behind it goes.
+      const ok = (z > 2 || walkTo(x < 0.5 ? -5.4 : 6.4, 2.5, { limit: 9, within: 1.2 })) && walkTo(0.5, 5.2, { limit: 9 });
+      if (!ok) caught.push(`${[x, h0, z].map((v) => v.toFixed(1))} -> ${JSON.stringify(bodyAt())}`);
+    }
+    expect(caught).toEqual([]);
+    expect(tried).toBeGreaterThan(80);
+    goTo(0.5, 7);
+  }, 240000);
 
   it('the stair under the bowl is dug out in under a minute of clicks, and leads to the flooded hall', () => {
     expect(goal()).toBe('mission.bell.go.dig');
@@ -219,6 +242,15 @@ describe('the Sunken Bell, start to finish', () => {
     const warden = p.mobs().find((e) => e.warden);
     expect(warden, 'the Warden is up').toBeTruthy();
     expect(warden.crusted).toBe(true);
+    // Up the stair after somebody who fled, it is back in the silt a moment later, as hurt as it was.
+    const up = at(0.5, 16.5, -3);
+    warden.position.set(up.x, up.y, up.z);
+    warden.health -= 7;
+    const left = warden.health;
+    seconds(2.5);
+    const hall = p.run().local(warden.position.x, warden.position.y, warden.position.z);
+    expect([Math.hypot(hall.x, hall.z - plan.HALL_Z) < 9, hall.h < 1, warden.health, p.mobs().filter((e) => e.warden).length]).toEqual([true, true, left, 1]);
+    seconds(1.5); // and out of it again, before it is fought
   });
 
   it('the Warden gives way only while its crust is off, and its wave is one a jump clears', () => {

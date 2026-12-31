@@ -111,9 +111,29 @@ jobs:
         run: '[ "$(curl -s -r 100-199 -o /dev/null -w "%{http_code} %{size_download}" "$SITE/music/day.mp3")" = "206 100" ]'
       - name: Two friends meet at its door and talk by its relay
         run: COOP_SITE="$SITE" node scripts/dev/coop-relay.mjs
+      - name: A page goes into an open world there, among five who have no screen
+        run: node scripts/cloud/see-open.mjs --at "$SITE" --out "$RUNNER_TEMP/open"
       - run: node tests/robot/run.mjs --site "$SITE" --browser chrome --pictures stops --legs 'title,first fight,first errand,save and reload'
       - if: always()
         run: node tests/robot/run.mjs --site "$SITE" --browser firefox --pictures stops --legs 'title,first fight,save and reload'
+
+  there-too:
+    if: github.event.action == 'labeled' && github.event.label.name == 'there'
+    name: there, from another place
+    runs-on: ubuntu-24.04 # another machine, elsewhere, with no Mac to wait for: its page meets whoever is in the open worlds then
+    timeout-minutes: 15
+    permissions: { contents: write } # pushes the pictures to refs/robot/<sha>-open-there, outside refs/heads
+    env: { SHA: '${{ github.event.pull_request.head.sha }}' }
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium
+      - run: node scripts/cloud/see-open.mjs --at https://crafty.neondrop.gg --out "$RUNNER_TEMP/open"
+      - if: always()
+        run: scripts/ci/publish-ref.sh "$RUNNER_TEMP/open" "refs/robot/$SHA-open-there"
 
   there-safari:
     if: github.event.action == 'labeled' && github.event.label.name == 'there'

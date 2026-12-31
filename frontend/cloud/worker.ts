@@ -5,7 +5,7 @@ import { callerAt, createCoopHandler, createLimiter, drawCode, Refusal, sameOrig
 import type { Op } from './door.ts';
 import type { Env } from './env.ts';
 import { agentCall } from './agents.ts';
-import { fullAgain, PRICE } from './budget.ts';
+import { DAY_USD, fullAgain, PRICE } from './budget.ts';
 import { houseOf, isKeeper, keepHero } from './keep.ts';
 import { isShut, pay, shut } from './purse.ts';
 
@@ -60,6 +60,8 @@ async function part(request: Request, env: Env): Promise<Response> {
 
 /** Till when the open worlds are closed, as the hall last said: asked again after half a minute. */
 let closed = { until: 0, at: 0 };
+/** What the day has cost, as the hall last said: asked again after half a minute too. */
+let used = { at: 0, said: {} };
 /** Into a world open to strangers: the hall says which, and its own object takes the socket. Without a socket it says whether there are any. */
 async function world(request: Request, env: Env): Promise<Response> {
   const now = Date.now(), none = (status: number, more = {}) => new Response(null, { status, headers: { 'cache-control': 'no-store', ...more } });
@@ -68,6 +70,11 @@ async function world(request: Request, env: Env): Promise<Response> {
   if (env.OPEN_WORLDS !== 'yes') return none(404);
   const url = new URL(request.url), hall = env.HALLS.get(env.HALLS.idFromName('open')), over = now - closed.at < 30_000 && closed.until > now;
   if (request.headers.get('upgrade') !== 'websocket') {
+    if (url.searchParams.has('used')) { // for who looks after the site, and for whoever asks: this day's dollars by the hall's own count, beside where it stops
+      if (!limit(callerOf(request), 2)) return none(429);
+      if (now - used.at > 30_000) { const { day, usd } = await hall.bill(); used = { at: now, said: { day, worlds: usd.worlds ?? 0, stop: DAY_USD.worlds } }; }
+      return Response.json(used.said, { headers: { 'cache-control': 'no-store' } });
+    }
     if (over) return spent(closed.until);
     if (!url.searchParams.has('why') || !limit(callerOf(request), 2)) return none(426);
     const { payer } = await houseOf(env, callerOf(request)), ok = !isShut('worlds', payer) && await pay(env, 'worlds', 2 * PRICE.asks, payer), why = ok ? await hall.why(payer) : { until: fullAgain(undefined, now), part: isShut('worlds', payer) };

@@ -9,21 +9,23 @@ vi.mock('../../src/world/structureColliders.ts', () => ({ modelCollider: () => (
 const line = vi.hoisted(() => ({ up: false, lost: 0 }));
 vi.mock('../../src/render/placeModels.ts', () => ({ loadPlace: async () => {
   if (!line.up) { line.lost++; throw new Error('no line'); }
-  return { near: new THREE.BoxGeometry(), far: new THREE.BoxGeometry(), solid: new THREE.BoxGeometry() };
+  const near = new THREE.BoxGeometry(), n = near.getAttribute('position').count;
+  for (const name of ['color', 'fx']) near.setAttribute(name, new THREE.BufferAttribute(new Float32Array(n * 4).fill(1), 4));
+  return { near, far: new THREE.BoxGeometry(), solid: new THREE.BoxGeometry() };
 } }));
 const { mountR3F } = await import('../gates/_r3f.jsx');
 const { useGameStore } = await import('../../src/store/useGameStore.tsx');
 const { seedClimate } = await import('../../src/world/climate.ts');
 const { greatOnesFound } = await import('../../src/world/landmarkField.ts');
 const { default: LandmarkModels } = await import('../../src/render/LandmarkModels.tsx');
-const { default: Chests } = await import('../../src/render/Chests.tsx');
+const { default: Chests } = await import('../../src/drops/Chests.tsx');
 
 afterEach(() => { vi.useRealTimers(); });
 
 it('the landmarks and the chests come once the line is back', async () => {
   seedClimate(12345);
   while (!greatOnesFound(0, 0, 50)) { /* a few at a time */ }
-  useGameStore.setState({ playerPosition: { x: 0, y: 50, z: 0 }, litShrines: [], treasureChestsList: [{ id: 1, position: [4, 51, 4] }] });
+  useGameStore.setState({ playerPosition: { x: 0, y: 50, z: 0 }, litShrines: [], treasureChestsList: [{ id: 1, position: [4, 51, 4], kind: 'oak' }] });
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
   const r = await mountR3F(<><LandmarkModels /><Chests /></>, { webgpu: true });
   const stand = async () => {

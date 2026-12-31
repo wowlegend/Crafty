@@ -20,6 +20,8 @@ import { KEY_MAP } from '../../src/game/keyMap.js';
 import { toNotification } from '../../src/ui/notifications.js';
 import { questTitleVar } from '../../src/game/questText.js';
 import { TOLD } from '../_support/told.ts';
+import { STORY_STRINGS } from '../../src/night/storyWords.ts';
+import { mergeStrings } from '../../src/night/nightStrings.ts';
 import { rewardParts } from '../../src/game/rewardNotice.js';
 
 const KEY_NAMES = KEY_MAP.map((r) => r.key).filter((k) => /^[A-Za-z][A-Za-z0-9]+$/.test(k));
@@ -27,6 +29,7 @@ const PROPER = new RegExp(`\\b(${KEY_NAMES.join('|')})\\b`, 'g');
 const englishWords = (text) => (text.replace(PROPER, '').match(/[A-Za-z]{2,}|\d[A-Za-z]\b/g) || []);
 const HAN = /[一-鿿]/;
 
+mergeStrings(STORY_STRINGS); // they come with the night's chunk
 let release = null;
 // jsdom lays nothing out, so every element is 0 px wide and the compass would place nothing; its strip is given its
 // 280 px for the length of each case.
@@ -36,7 +39,7 @@ beforeEach(() => {
   release = claimHudTick();
   useGameStore.setState({
     locale: 'zh-CN', gameCamera: { matrixWorld: new THREE.Matrix4(), position: { x: 40, y: 60, z: 40 } }, playerPosition: { x: 40, y: 60, z: 40 },
-    ...TOLD, reachedShrines: ['0_0'], hearthFlame: 1, treasureChestsList: [{ id: 1, position: [41, 60, 40] }],
+    ...TOLD, spineViews: {}, reachedShrines: ['0_0'], hearthFlame: 1, treasureChestsList: [{ id: 1, position: [41, 60, 40] }],
   });
 });
 afterEach(() => {
@@ -62,7 +65,6 @@ const TOASTS = [
     ['notice.questReward', 'reward', { vars: { parts: rewardParts(50, 20, [{ count: 2, item: { key: 'loot.dawn.rare' } }]) }, each: true }],
     ['notice.questRewardFor', 'reward', { vars: { titles: ['\u521d\u6218'], parts: rewardParts(50, 0) }, each: true }],
     ['notice.mobDropped', 'loot', { vars: { items: [{ key: 'loot.dawn.rare' }, { key: 'loot.dawn.epic' }] }, each: true }],
-    ['notice.chestDropped', 'loot', { vars: { items: [{ key: 'loot.dawn.rare' }] }, each: true }],
     ['notice.looted', 'loot', { vars: { items: [{ key: 'loot.dawn.rare' }] }, each: true }],
     ['notice.lootedMany', 'loot', { vars: { n: 10 }, each: true }],
     ['notice.xp', 'loot', { vars: { n: 12 }, each: true }],
@@ -82,7 +84,7 @@ function renderAll() {
     for (let n = walker.nextNode(); n; n = walker.nextNode()) parts.push(n.nodeValue);
     out.push([name, parts.join(' ')]);
   };
-  take('objective line', render(<ObjectiveLine quests={[HUNT]} />).container);
+  take('objective line', render(<ObjectiveLine />).container);
   take('prompt', render(<ActPrompt />).container);
   take('hotbar level', render(<Belt />).getByTestId('hotbar-xp-row'));
   const compass = render(<Compass treasureChests={{ chests: [], openedChestIds: new Set() }} bossSystem={{ bossActive: false }} />);

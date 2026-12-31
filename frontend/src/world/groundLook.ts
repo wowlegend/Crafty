@@ -16,7 +16,9 @@ import {
 import * as THREE from 'three';
 import { helper } from '../utils/helpers.ts';
 import { dataCopy, letGo, together } from '../render/letGo.ts';
-import { packArray } from '../render/packPictures.ts';
+import { keptArray, packArray } from '../render/packPictures.ts';
+import colourSheet from './ground/colour.avif?url';
+import detailSheet from './ground/detail.avif?url';
 import { GROUND_LAYERS, GROUND_TEXELS, LAYER, LAYER_ROWS } from './groundLayers.ts';
 import { hexLinear } from './farPalette.js';
 import type { Photographed } from './materialGrammar.ts';
@@ -53,9 +55,11 @@ const readSheets = together(() => new Promise<Sheets>((done, failed) => {
   worker.onerror = ({ message }) => { failed(message); };
   worker.postMessage(null);
 }));
+/** Both are cut from both files (groundSheets.job.ts). */
+const nameOf = (name: keyof Sheets) => `${name} ${colourSheet} ${detailSheet}`;
 /** Its own function, so that what reads it again holds on to nothing of what was read. */
 const sheet = async (name: keyof Sheets, data: Uint8Array<ArrayBuffer>) => {
-  const t = arrayOf(data, GROUND_TEXELS, name === 'colour'), packed = await packArray(t);
+  const t = arrayOf(data, GROUND_TEXELS, name === 'colour'), packed = await packArray(t, nameOf(name));
   return packed !== t ? packed : letGo(t, dataCopy([t.image], async () => [(await readSheets())[name]]));
 };
 let asked = false;
@@ -65,8 +69,10 @@ export function fetchGround() {
   if (asked) return;
   asked = true;
   if (typeof Worker === 'undefined') return;
-  readSheets().then(async (sheets) => {
-    [colours.value, details.value] = await Promise.all([sheet('colour', sheets.colour), sheet('detail', sheets.detail)]);
+  const kept = (name: keyof Sheets) => keptArray(nameOf(name), arrayOf(new Uint8Array(0), GROUND_TEXELS, name === 'colour'));
+  Promise.all([kept('colour'), kept('detail')]).then(async ([colour, detail]) => {
+    if (!colour || !detail) { const sheets = await readSheets(); [colour, detail] = await Promise.all([sheet('colour', sheets.colour), sheet('detail', sheets.detail)]); }
+    [colours.value, details.value] = [colour, detail];
     since = performance.now();
   }, (error) => console.warn('ground pictures:', error));
 }

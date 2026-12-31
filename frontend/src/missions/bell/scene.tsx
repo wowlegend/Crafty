@@ -21,8 +21,9 @@ import { FALLEN_KING } from './site.ts';
 import { HallView } from '../halls/HallView.tsx';
 import { ShutIn } from '../halls/ShutIn.tsx';
 import { BELL_SOLIDS } from './hall.ts';
+import { CHAIN_AT, MOUTH_SOLIDS } from './mouth.ts';
 import { Burst } from '../Burst.tsx';
-import { bellPlan, ARCH, BOWL_H, BARS, BELLS, GATE, GRATE, GREAT_BELL, HALL_Z, HIGH, MID, POWER_CHEST, TREASURE, WATER, WELL_FACE, type BellKey } from './plan.ts';
+import { bellPlan, ARCH, BOWL_H, BARS, BELLS, CHAIN_M, GATE, GRATE, GREAT_BELL, HALL_Z, HIGH, MID, POWER_CHEST, TREASURE, WATER, WELL_FACE, type BellKey } from './plan.ts';
 import { RISE, type BellRun } from './run.ts';
 import { WARDEN } from './warden.ts';
 import { sanitize } from './rules.ts';
@@ -234,7 +235,7 @@ function WayIn({ shut }: { shut: boolean }) {
   );
 }
 
-/** The king whose hall this was: his head lies over it, and is seen from the way there. */
+/** What is seen from the way there: the tower's great arch, and the head of the king whose hall this was. */
 export function BellFar({ run }: RunProps) {
   const site = run.site();
   useEffect(() => {
@@ -242,7 +243,19 @@ export function BellFar({ run }: RunProps) {
     placeLandmark({ key: 'bell-king', kind: 'king', ...toWorld(site, FALLEN_KING.x, FALLEN_KING.z), yaw: siteYaw(site) });
     return () => removeLandmark('bell-king');
   }, [site]);
-  return null;
+  if (!site) return null;
+  return (
+    <group name="landmark-bell" position={[site.x, site.floor, site.z]} rotation={[0, siteYaw(site), 0]}>
+      <HallView name="bellMouth" water={SEA_LIGHT} casts />
+      <TornChain />
+    </group>
+  );
+}
+/** The chain the great bell tore from, still under the arch: the wind stirs it. */
+function TornChain() {
+  const hung = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => { const t = clock.elapsedTime; hung.current?.rotation.set(0.035 * Math.sin(t * 0.9) + 0.015 * Math.sin(t * 2.3), 0, 0.03 * Math.sin(t * 0.7 + 1)); });
+  return <group ref={hung} position={[...CHAIN_AT]}><group position={[0, -CHAIN_M, 0]}><HallView name="bellChain" water={SEA_LIGHT} casts /></group></group>;
 }
 
 export function BellScene({ run }: RunProps) {
@@ -267,7 +280,7 @@ export function BellScene({ run }: RunProps) {
       <group position={[site.x, site.floor, site.z]} rotation={[0, siteYaw(site), 0]}>
         <HallView name="bell" water={SEA_LIGHT} />
         <ShutIn sight="bellSight" plan={bellPlan()} site={site} />
-        <RigidBody type="fixed" colliders={false}>{BELL_SOLIDS.map(([half, at, turn], i) => <CuboidCollider key={i} args={[...half]} position={[...at]} rotation={[0, turn, 0]} />)}</RigidBody>
+        <RigidBody type="fixed" colliders={false}>{BELL_SOLIDS.map(([half, at, turn], i) => <CuboidCollider key={i} args={[...half]} position={[...at]} rotation={[0, turn, 0]} />)}{MOUTH_SOLIDS.map(([half, at, turn], i) => <CuboidCollider key={`mouth${i}`} args={[...half]} position={[...at]} rotation={[...turn]} />)}</RigidBody>
         <RoomWater box={WATER.hall} faceAt={face} />
         <RoomWater box={WATER.west} faceAt={west} floor={MID} />
         <RoomWater box={WATER.shaft} faceAt={joined} />

@@ -223,13 +223,13 @@ function minds(now: number) {
     if (wet) addNotification?.('ship.overboard', 'warning', { vars: { name: whoText({ name: q.name, agent: !!q.agent }, locale) }, each: true });
   }
 }
-/** Whether the player at `p` (eye) stands where she can be called from, with her far off and nobody awake on her. */
+/** Whether the player at `p` (eye) stands where she can be called from, and that isn't under water, with her far off and nobody awake on her. */
 function mayCall(p: Vec): 'bell' | 'call' | null {
   if (helm() !== NOBODY || Math.hypot(p.x - hull.x, p.z - hull.z) < FAR_M || players().some((q) => !q.away && isAboard(q))) return null;
   const here = seaHere();
   const b = seaToWorld(here, BELL.x, BELL.z);
   if (Math.hypot(p.x - b.x, p.z - b.z) < BELL_M) return 'bell';
-  if (p.y > SEA_LEVEL + 6.5 || Math.hypot(p.x - here.x, p.z - here.z) > here.r + here.edge + 60) return null;
+  if (p.y > SEA_LEVEL + 6.5 || p.y < SEA_LEVEL - 1.5 || Math.hypot(p.x - here.x, p.z - here.z) > here.r + here.edge + 60) return null;
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
     if (waters.depth(p.x + Math.sin(a) * EDGE_M, p.z + Math.cos(a) * EDGE_M) > 0.6) return 'call';

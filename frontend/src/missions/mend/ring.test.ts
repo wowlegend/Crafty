@@ -5,6 +5,7 @@ import { standRing } from '../../world/ringSpot.ts';
 import { MISSION_STRINGS } from '../strings.ts';
 import { WORDS as MIRROR } from '../mirror/words.ts';
 import { WORDS as TOWER } from '../tower/words.ts';
+import { useWords } from '../../store/words.ts';
 import { JOIN, makeRing } from './ring.ts';
 import { PARTS, wayAt } from './ringShapes.ts';
 
@@ -32,6 +33,42 @@ it('joins the pieces of what is done, one after another, when the player is home
   expect(state.missions.mend.ring).toEqual({ bell: true, mirror: true });
   expect(ring.age('bell') - ring.age('mirror')).toBe(JOIN.each);
   expect(ring.age('pup')).toBe(-1);
+});
+
+it('waits for a fight to be over, and for the words over a lord that fell', () => {
+  const ring = ringOf({ bell: { done: true } });
+  state.fightSize = 1; run(ring, 6000);
+  expect(ring.age('bell')).toBe(-1);
+  state.fightSize = 0; useWords.setState({ taken: true }); run(ring, 6000);
+  expect(ring.age('bell')).toBe(-1);
+  useWords.setState({ taken: false }); run(ring, 2000);
+  expect(ring.age('bell')).toBeGreaterThan(-1);
+});
+
+const FIVE = Object.fromEntries(['bell', 'mirror', 'pup', 'tower', 'maps'].map((id) => [id, { done: true }])), STAND = Object.fromEntries(Object.keys(FIVE).map((id) => [id, true]));
+it('closes the story with its last piece: the ending comes as the film ends, once, and never on the way home', () => {
+  const ring = ringOf({ ...FIVE, giant: { done: true, owed: true }, mend: { ring: STAND } }), ended = vi.fn(() => { state.endingPending = true; });
+  state.bossTier = 1;
+  ring.onWhole(ended);
+  Object.assign(at, { x: 900, z: 400 }); run(ring, 20000);
+  expect(ended, 'far from home').not.toHaveBeenCalled();
+  stand(0, 12); run(ring, 3000);
+  expect(state.missions.mend.ring.giant).toBe(true);
+  expect(ended, 'over its film').not.toHaveBeenCalled();
+  state.missionShot = null; run(ring, 3000);
+  expect(ended).toHaveBeenCalledTimes(1);
+  state.endingPending = false; state.missions.giant.owed = false; run(ring, 20000);
+  expect(ended, 'it is answered').toHaveBeenCalledTimes(1);
+});
+it('owes the ending to whoever shut the page on it, and not before the dragon has fallen', () => {
+  const ring = ringOf({ ...FIVE, giant: { done: true, owed: true }, mend: { ring: { ...STAND, giant: true } } }), ended = vi.fn(() => { state.endingPending = true; });
+  ring.onWhole(ended);
+  run(ring, 9000);
+  expect(ended).not.toHaveBeenCalled();
+  state.bossTier = 1; state.gameStarted = false; run(ring, 9000);
+  expect(ended, 'behind the title, where it would be answered unseen').not.toHaveBeenCalled();
+  state.gameStarted = true; run(ring, 9000);
+  expect(ended).toHaveBeenCalledTimes(1);
 });
 
 it('waits for a night\'s fight to be won, and not for the sun', () => {

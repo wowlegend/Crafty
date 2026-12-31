@@ -170,7 +170,7 @@ button.lit-row:hover, button.lit-row:focus-visible, .lit-row[aria-pressed='true'
 .title-stage { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: clamp(20px, 5vh, 52px);
   padding: 4vh 4vw 6vh max(6vw, env(safe-area-inset-left)); }
 .title-mark { width: min(44vw, 96vh, 660px); margin-left: -1.6%; }
-.title-tagline { margin: -2% 0 0 5%; font-size: clamp(16px, 1.55vw, 22px); color: rgb(var(--ui-text) / 0.92); text-shadow: 0 1px 8px rgb(5 14 20 / 0.9); }
+.title-tagline { position: relative; margin: -2% 0 0 5%; font-size: clamp(16px, 1.55vw, 22px); color: rgb(var(--ui-text) / 0.92); text-shadow: 0 1px 8px rgb(5 14 20 / 0.9); }
 .title-list { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding-left: calc(min(44vw, 96vh, 660px) * 0.034); }
 .title-play { min-width: 236px; padding: 13px 30px 14px; margin-bottom: 6px; font-size: 27px; line-height: 1.1; }
 .title-note { margin: 2px 0 10px; font-size: 16px; color: rgb(var(--ui-text) / 0.86); text-shadow: 0 1px 6px rgb(5 14 20 / 0.95); max-width: 25em; }

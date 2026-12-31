@@ -8,6 +8,7 @@ import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { GameState, Siege } from '../store/gameState.ts';
 import type { Rng } from '../game/simRandom.ts';
 import type { Flat, Point } from '../types/place.ts';
+import { lightFor } from '../game/fireOut.ts';
 import { useGameStore } from '../store/useGameStore';
 import { alliesQuery, mobsQuery } from '../ecs/world.ts';
 import { dress, rollTrait } from '../game/traits.ts';
@@ -24,11 +25,11 @@ import {
   type HornRow, type March, type Member, type NightPlan, type Pace, type Wave, FIRST_WAVE_S,
   planNight, thinned, landScoreFrom, hornPace, nextWave, hornClearance, hornSweep, standOff, STAND_DEPTH_M, marchStep, ROUT, routPoint, toughness, fierceness, nextPress, PRESS,
 } from './siegeDirector.ts';
-import { type Asks, type Might, NEAR_M, NOVICE, mightOf, strangersMight, strangersNight } from './might.ts';
+import { type Asks, type Might, FIRE_LOST, NEAR_M, NOVICE, homeNight, mightOf, strangersMight, strangersNight } from './might.ts';
 import { asByDay, scaledStats } from './encounters.ts';
 import { LEND_WAVE, LEND_NOTICE, lendsRoar, lendPatch } from './hearthLend.ts';
 import { buildAnchor } from './buildMemory.ts';
-import { AWAY_SHARE, FAR_NOTICE, FAR_NOTICE_ALL, FLAME_REACH_M, DOUSED_NOTICE, flameStep, flameShown, GUARDS_M, heldOff, wallsAt } from './hearthFlame.ts';
+import { AWAY_SHARE, FAR_NOTICE, FAR_NOTICE_ALL, FLAME_REACH_M, flameStep, flameShown, GUARDS_M, heldOff, wallsAt } from './hearthFlame.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { wayToFire } from '../world/villageWays.js';
 import { simStream } from '../game/simRandom.ts';
@@ -82,8 +83,10 @@ export interface NightLord {
   /** One of its bodies fell; whether that was the last of it. */
   fell: (mob: Pick<Mob, 'id'>) => boolean;
   /** What it may ask of the siege: to count a body as its own, and to end the night lost. */
-  bind: (door: { adopt(mob: Mob): void; lose(): void }) => void;
+  bind: (door: { adopt(mob: Mob): void; /** `dark`: it put the fire out. */ lose(dark?: boolean): void }) => void;
 }
+/** How long the night waits for a shrine's light once a lord has put the fire out, ms: out to one and back on foot. */
+const DARK_MS = 210_000;
 /** While a lord fights, the rest of the night draws back and stands round it, this far from the middle of the fight, metres. */
 const LOOKS_ON_M = 21;
 
@@ -113,6 +116,8 @@ export interface SiegeDeps extends Pick<StoreApi<GameState>, 'getState' | 'setSt
   /** The player's beasts that stand by the Hearth. */
   guards?: () => number;
   lord?: NightLord;
+  /** Whether a light for a fire that a lord put out can be had: then the night waits for it a while. */
+  lightNear?: () => boolean;
 }
 /** Some of a wave that come together: whose turn it is to have them come, and the bearing the first of them stood on. */
 interface Company { angle: number | null; turn: number }
@@ -135,6 +140,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
   let build: Objective | null = null; // the build anchor, read at the horn and at each launch (night/buildMemory.js)
   let flame: number | null = null; // the Hearth's flame, exact; the store holds its quarter (night/hearthFlame.js)
   let flameAt: number | null = null; // the world time of the last drain
+  let darkUntil: number | null = null; // a lord put the fire out, and the night waits this long for a light (game/fireOut.ts darkHour)
   /** Those who went for the fire while nobody was near enough to see them: they stand there, and are met by whoever comes home. */
   let atFire: Queued[] = [];
   let waited = false; // whether nobody could be come for till now
@@ -162,7 +168,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
     lured.clear();
     queue = [];
     atFire = [];
-    plan = pace = build = flame = flameAt = null;
+    plan = pace = build = flame = flameAt = darkUntil = null;
     lostFor = 0;
   };
 
@@ -415,7 +421,6 @@ export function createSiegeDirector(deps: SiegeDeps) {
     if (next === shown) return;
     setState({ hearthFlame: next });
     if (away && next > 0) { const vars = { n: Math.round(next * 4) }; s.addNotification?.(FAR_NOTICE, 'danger', { vars }); net.tell?.(FAR_NOTICE_ALL, 'danger'); }
-    if (next === 0) { s.addNotification?.(DOUSED_NOTICE, 'warning'); net.tell?.(DOUSED_NOTICE, 'warning'); }
   };
 
   /** Night `night` from its horn, or from the wave where a reload cut it off. */
@@ -447,11 +452,11 @@ export function createSiegeDirector(deps: SiegeDeps) {
 
   lord?.bind({
     adopt(mob) { tracks.set(mob.id, null); },
-    lose() {
+    lose(dark = false) {
       if (!plan || !getState().siege) return;
       release();
       writeSiege({ broken: true });
-      getState().startDawnRush?.();
+      if (dark && deps.lightNear?.()) darkUntil = now() + DARK_MS; else getState().startDawnRush?.();
     },
   });
 
@@ -476,6 +481,7 @@ export function createSiegeDirector(deps: SiegeDeps) {
         if (isDay || siege.night !== nightCount) setState({ siege: null });
         else begin(siege.night, siege);
       }
+      if (darkUntil !== null && (isDay || getState().hearthFlame > 0 || now() > darkUntil)) { darkUntil = null; getState().startDawnRush?.(); }
       if (!plan || !pace) return;
       const s = getState();
       if (!s.siege || s.siege.night !== plan.night || s.isDay) {
@@ -553,7 +559,7 @@ export function startSiegeDirector({ strangers = false, lord }: { strangers?: bo
     },
     away: (p) => { const land = surfaceBlockAt(p.x, p.z); return land.isWater || riftCalmHere(p.x, p.z) && ((p as Partial<Point>).y ?? 0) > land.surfaceY + ALOFT_M; },
     might: () => (strangers ? strangersMight(everyone(), HOME) : mightOf(store.getState(), everyone())),
-    ...(strangers && { meets: (night: number) => strangersNight(everyone().filter((p) => p.alive), HOME, night) }),
+    meets: (night) => (strangers ? strangersNight(everyone().filter((p) => p.alive), HOME, night) : homeNight(night, store.getState().fellTo[FIRE_LOST])),
     // Among strangers the middle one's by the Hearth: neither who fell far away nor a page that calls itself dying makes the night easy for all.
     worst: () => { const all = everyone().filter((p) => !strangers || far(p, HOME) < NEAR_M).map((p) => (p.alive ? p.health ?? 1 : 0)).sort((a, b) => a - b); return strangers ? all[all.length >> 1] ?? 1 : Math.min(...all); },
     now: worldNow,
@@ -563,11 +569,19 @@ export function startSiegeDirector({ strangers = false, lord }: { strangers?: bo
     landScore: landScoreFrom(surfaceBlockAt, HOME.x, HOME.z),
     emit,
     lord,
+    ...(!strangers && { lightNear: () => !!lightFor(store.getState().litShrines, HOME) }),
     lend: (night) => emit(EVENTS.hearthLends, night),
   });
+  let burned = true; // at the horn: a night begun without a fire has none to lose
+  /** A night that had come for the fire is over: it held, or the next one asks a little less. */
+  const tell = () => {
+    const { siege, hearthLit, hearthFlame, fellTo: { [FIRE_LOST]: lost = 0, ...rest } } = store.getState();
+    if (strangers || !siege || !burned || !hearthLit) return;
+    store.setState({ fellTo: hearthFlame > 0 ? rest : { ...rest, [FIRE_LOST]: Math.min(9, lost + 1) } });
+  };
   const offs = [
-    on(EVENTS.nightfall, (night) => { if (leadsWorld()) director.nightfall(night); }),
-    on(EVENTS.dawn, () => { if (leadsWorld()) director.dawn(); }),
+    on(EVENTS.nightfall, (night) => { burned = store.getState().hearthFlame > 0; if (leadsWorld()) director.nightfall(night); }),
+    on(EVENTS.dawn, () => { if (leadsWorld()) { tell(); director.dawn(); } }),
     // Each player's fire is their own, so each browser lends to its own.
     on(EVENTS.hearthLends, (night) => {
       const s = store.getState();
@@ -577,6 +591,7 @@ export function startSiegeDirector({ strangers = false, lord }: { strangers?: bo
     }),
     on(EVENTS.mobKill, (type, position, source, entity) => director.kill(entity)),
     on(EVENTS.mobBound, (id) => director.bound(id)),
+    on(EVENTS.lightHome, () => { if (leadsWorld()) director.rout(HEARTH_BRAZIER.x, HEARTH_BRAZIER.z); }),
     on(EVENTS.risen, (kind, x, z) => { act('night.risen', { x, z }); }),
     // The siege is the leader's, and so is its word on where a light burns, and on who can have risen there: a friend is seen where they lay, or
     // at the light already, and either way it is the light nearest to them.

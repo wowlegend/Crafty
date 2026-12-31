@@ -9,3 +9,5 @@ Its rooms were marble, lapis and gold, and from outside it was a heap of bare gr
 - **The blocks are the same**: what is stood on, climbed and hooked onto has not moved. What was added stands out no further than a hand, but for the sun on the
   last step, the gable (now 1.3 m deep) and three small finials, which have no body.
 - 90,000 triangles in place of 47,000, drawn only by whoever is at the shrine and outside it; made off the page in about 1.5 s.
+
+No tree stands on the lane down the hill toward the Hearth (site.ts `clear`), so its gold is seen from the foot of the climb.

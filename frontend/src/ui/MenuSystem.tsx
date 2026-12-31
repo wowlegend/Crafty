@@ -4,7 +4,7 @@ import { AnimatePresence } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
 import {
   AchievementsPanel, BuildingTools, ChestInventoryPanel, ControlsPanel, CoopPanel, CratePanel, CreditsScreen, FieldGuidePanel, ForgePanel, HomeScreenPage,
-  Inventory, PicturePage, PowersPanel, PupNamePanel, QuestLog, SeaMapPanel, SettingsPanel, TradingInterface, WorldManager,
+  Inventory, LandMapPage, PicturePage, PowersPanel, PupNamePanel, QuestLog, SeaMapPanel, SettingsPanel, TradingInterface, WorldManager,
 } from './panels/lazyPanels.ts';
 import { Standstill } from './Standstill.tsx';
 import { PanelTabs } from './PanelTabs.tsx';
@@ -109,6 +109,7 @@ export function MenuSystem({ showStats, setShowStats }: { showStats: boolean; se
         {panel('showFieldGuide', (onClose) => <FieldGuidePanel onClose={onClose} />)}
         {panel('showPupName', (onClose) => <PupNamePanel onClose={onClose} />)}
         {panel('showSeaMap', (onClose) => <SeaMapPanel onClose={onClose} />)}
+        {panel('showLandMap', (onClose) => <LandMapPage onClose={onClose} />)}
         {panel('showPicture', (onClose) => <PicturePage onClose={onClose} />)}
         {panel('showQuestLog', (onClose) => <Quests onClose={onClose} />)}
         {panel('showForge', (onClose) => <ForgePanel onClose={onClose} />)}

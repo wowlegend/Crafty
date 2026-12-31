@@ -1,6 +1,6 @@
 // helper.worker.ts: what a helper can do (utils/helpers.ts), each thing read when it is first asked of it. A job answers as often as it likes, and what
 // its answer is made of is handed over, not copied.
-import { shelf } from './kept.ts';
+import { madeBy, shelf } from './kept.ts';
 import { buffersIn } from './serveWorks.ts';
 
 /** `keep` false: a stand-in, which the next visit is not to have for the real thing. */
@@ -30,7 +30,7 @@ export type JobName = keyof typeof JOBS;
  *  (utils/kept.ts), which asks the same. */
 const ONCE: ReadonlySet<JobName> = new Set(['ahead', 'clay', 'cracks', 'halls', 'lair', 'seek', 'torrents', 'trees', 'waterMap']);
 const BEGINS_MS = 120000;
-const works = shelf('works', self.location.href, 'all', 300);
+const works = shelf('works', madeBy(self.location.href), 'all', 300);
 async function once(name: string, ask: unknown, job: (ask: unknown, tell: Tell) => unknown, tell: Tell) {
   const key = `${name} ${JSON.stringify(ask)}`, was = await works.one(key) as unknown[] | undefined;
   if (was) { for (const answer of was) tell(answer, buffersIn(answer)); return; }

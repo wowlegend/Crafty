@@ -1,6 +1,6 @@
 // kept.ts: what was worked out on an earlier visit, in the browser's own store, so that it is worked out once. A visit to the same
 // world made the same far land again, and that took the machine's cores for the first quarter of a minute.
-// A thing is kept under all it hangs on: the script that makes it (`script`: its address has its content's hash in it) and a name. What
+// A thing is kept under all it hangs on: a `version` of what makes it (`madeBy` a script: its address has its content's hash in it) and a name. What
 // another version made is thrown away, and of this one's only the last few used stay. Where nothing can be stored everything is made, as ever.
 
 /** Shelves of one kind that stay. */
@@ -29,16 +29,17 @@ export interface Shelf {
   one(name: string): Promise<unknown>;
   /** Over once they are copied: whoever puts them away may give them on. */
   put(things: Iterable<readonly [name: string, thing: unknown]>): Promise<void>;
+  drop(name: string): Promise<void>;
 }
-const NOTHING: Shelf = { all: async () => new Map(), one: async () => undefined, put: async () => {} };
+const NOTHING: Shelf = { all: async () => new Map(), one: async () => undefined, put: async () => {}, drop: async () => {} };
 
-/** Whether an address says what is in it: the dev server's do not. */
-const HASHED = /-[\w-]{8}\.js$/;
+/** The version of what a script makes, or null where its address does not say what is in it: the dev server's do not. */
+export const madeBy = (address: string) => (/-[\w-]{8}\.js$/.test(address) ? address.slice(address.lastIndexOf('/') + 1) : null);
 
 /** `most`: a shelf that has grown past so many things is cleared. */
-export function shelf(kind: string, script: string, name: string, most = 100): Shelf {
-  if (!HASHED.test(script)) return NOTHING;
-  const version = script.slice(script.lastIndexOf('/') + 1), mine = `${version} ${name}`;
+export function shelf(kind: string, version: string | null, name: string, most = 100): Shelf {
+  if (!version) return NOTHING;
+  const mine = `${version} ${name}`;
   const within = (which: string) => IDBKeyRange.bound([kind, which], [kind, which, []]);
   /** What `work` answers of the store, or nothing: full, shut or late, all is made again. */
   const at = async <T>(mode: IDBTransactionMode, work: (s: IDBObjectStore) => Promise<T> | T): Promise<T | undefined> => {
@@ -60,6 +61,7 @@ export function shelf(kind: string, script: string, name: string, most = 100): S
       if (found !== undefined) used();
       return found;
     },
+    drop: (key) => at('readwrite', (s) => { s.delete([kind, mine, key]); }),
     put: (things) => at('readwrite', (s) => {
       const range = IDBKeyRange.bound([USED, kind], [USED, kind, []]);
       for (const [key, thing] of things) s.put(thing, [kind, mine, key]);

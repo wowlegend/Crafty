@@ -30,6 +30,7 @@ import { worldNow } from '../game/worldClock.js';
 import { createMobSync } from './mobSync.ts';
 import { createPartySync, type Pass } from './partySync.ts';
 import { createDuelRun } from './duelRun.ts';
+import { createLift } from './lift.ts';
 import { createWorldSync, type Hands } from './worldSync.ts';
 import type { Ways } from './ways.ts';
 import { createVesselSync, isVesselPacket } from './vesselSync.ts';
@@ -252,7 +253,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     tell: (msg, but) => { if (!host) { if (!led || (msg.t !== 'pack' && msg.t !== 'way')) send(0, msg); } else for (const f of friends) if (f.id !== but && f.here && !veiled(f.id, but)) send(f.id, msg); },
     goes: (who, k, a) => { const f = friend(who); if (!f) return; if (a) f.ways[k] = a; else delete f.ways[k]; },
   });
-  const duel = createDuelRun();
+  const duel = createDuelRun(), lift = createLift();
   const vessels = createVesselSync({ host, self: () => id, peers: () => [...links].filter(([k]) => !host || friend(k)?.seen).map(([k, { link }]) => ({ id: k, link })) });
   let tickedAt = 0, glidedAt = 0;
   /** Whom this player does not want to see, in a world open to strangers. */
@@ -528,6 +529,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     },
     about(from, { i, y }) {
       const by = friend(from);
+      if (led && by && (y === 'builds' || y === 'allBuilds')) { led.about?.(from, 0, y); return; }
       if (!led || !by || !isInt(i) || i === from || !friend(i) || (y !== 'hide' && y !== 'show' && y !== 'report')) return;
       led.about?.(from, i, y);
       if (y === 'hide') veil(i, by);
@@ -640,6 +642,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
       vessels.tick(now);
       if (!this.shown) return;
       duel.tick(now);
+      lift.tick();
       party.tick(now, (now - tickedAt) / 1000);
       tickedAt = now;
       mobs.flush();
@@ -658,8 +661,9 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     },
     /** What this player does about another, in a world open to strangers. */
     about(i: PlayerId, y: Messages['about']['y']) {
-      if (y === 'show') hidden.delete(i); else { hidden.add(i); party.left(i); }
       send(0, { t: 'about', i, y });
+      if (y === 'builds' || y === 'allBuilds') return;
+      if (y === 'show') hidden.delete(i); else { hidden.add(i); party.left(i); }
       publish();
     },
     emote(k: string) {
@@ -686,6 +690,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
       mobs.stop();
       party.stop();
       duel.stop();
+      lift.stop();
       world.stop();
       net.dragonMove = null;
       dragonFeed.reset();

@@ -6,13 +6,15 @@
  *   a part that is not there: what the picture must hold is taken away in turn, and the picture has to change;
  *   a picture gone black, white or one flat colour;
  *   a mission that has no picture here.
+ *   something new in the world that the speed test (src/speedTest/card.ts) has in none of its parts.
  * Whether it is beautiful is for an eye: the pictures are left in `--out` to be looked at.
- *   node tests/pictures/run.mjs [name ...] [--out dir] [--measure]
+ *   node tests/pictures/run.mjs [name ...] [--out dir] [--measure] [--third 1|2|3]
  */
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { PARTS } from '../../src/speedTest/card.ts';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const the = (share, names) => Object.fromEntries(names.map((n) => [`the ${n}`, share]));
@@ -53,9 +55,24 @@ const PICTURES = {
   dragon: { holds: the(0.005, ['dragon']), packed: true },
 };
 
+/** What is drawn in the world and belongs to no part of the speed test by its name, nor by the name of what it stands in. Models alone stand on the drawing
+ *  tool's own ground, and are not asked. */
+function inNoPart(scene) {
+  const parts = Object.values(PARTS).filter((names) => names instanceof RegExp), found = new Set();
+  const look = (o, inside) => {
+    if (parts.some((names) => names.test(o.name))) return;
+    const is = [inside, o.name].filter(Boolean).join('/');
+    if (o.isMesh || o.isPoints || o.isLine || o.isSprite) found.add(is || `a nameless ${o.material?.name || o.type}`);
+    for (const c of o.children) look(c, is);
+  };
+  look(scene, '');
+  return [...found];
+}
+
 /** What is wrong with a drawn picture, in words, and what was measured to say so. */
-function judge({ px, seen, broken }, { holds, night }) {
+function judge({ px, seen, broken, scene }, { holds, night, plain, packed }) {
   const found = broken.map((b) => b.split('\n')[0].slice(0, 200));
+  if (!plain && !packed) found.push(...inNoPart(scene).map((name) => `${name}: in no part of the speed test (PARTS in src/speedTest/card.ts)`));
   const percent = (x) => `${(x * 100).toFixed(x < 0.01 ? 2 : 0)}%`;
   for (const [part, least] of Object.entries(holds)) {
     const { share, light, dark } = seen[part];
@@ -76,6 +93,7 @@ function judge({ px, seen, broken }, { holds, night }) {
 const args = process.argv.slice(2);
 const at = args.indexOf('--out');
 const out = at < 0 ? 'pictures' : args.splice(at, 2)[1];
+const share = args.indexOf('--third'), third = share < 0 ? 0 : +args.splice(share, 2)[1];
 const measure = args.includes('--measure') && !!args.splice(args.indexOf('--measure'), 1);
 
 if (args[0] === '--one') {
@@ -88,7 +106,7 @@ if (args[0] === '--one') {
 } else {
   mkdirSync(out, { recursive: true });
   (await import('../../scripts/dev/draw.mjs')).fetchTools(); // once, and not by each of the drawings below at the same time
-  const waiting = args.length ? args : Object.keys(PICTURES);
+  const waiting = (args.length ? args : Object.keys(PICTURES)).filter((_, i) => !third || i % 3 === third - 1);
   let bad = 0;
   for (const id of missions().filter((m) => !PICTURES[m])) { bad += 1; console.log(`BROKEN the mission ${id} has no picture`); }
   await Promise.all(Array.from({ length: availableParallelism() }, async () => {

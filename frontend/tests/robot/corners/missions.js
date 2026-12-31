@@ -658,7 +658,7 @@ export const missions = [
     does: `the pirate's map opens ${place === 'cove' ? 'on his shore' : 'at home'} with any hands, and folds up again`,
     async play(player, _s, t) {
       await t.soon(() => S().missionHere === 'maps' || place === 'home', 5); await t.seconds(0.5);
-      if (t.hands.kind === 'keys') await t.press('KeyM');
+      if (t.hands.kind === 'keys' && place === 'cove') await t.press('KeyM');
       else if (t.hands.kind === 'touch' && place === 'cove') await t.tap('[data-testid="sea-map-open"]', 'the map\'s button');
       else { await t.page('quests'); await t.tap('[data-testid="quest-sea-map"]', 'the map in the Journal'); }
       if (!t.ok(await t.soon(() => S().showSeaMap && document.querySelector('[role="dialog"] canvas, [role="dialog"] svg, [role="dialog"] img'), 8), `open are ${t.openPanel().join() || 'no pages'}`)) return;
@@ -871,12 +871,19 @@ export const missions = [
   {
     id: 'missions-treasure-left-open', proves: ['missions-giant-treasure-later', 'missions-ending-pad'], limit: 150,
     from: () => { const s = siteOf('giant'); return { ...WON, night: 6, at: { x: s.x, z: s.z + 1.4, y: s.floor + 15.2, yaw: 0 }, missions: { ...done(...FIVE), giant: giantTold({ open: true }) } }; },
-    does: 'the treasure left in the giant\'s open crown is there nights later; taking it ends the game once, and whoever stays plays on',
+    does: 'the treasure left in the giant\'s open crown is there nights later; taking it ends nothing, the light of the map carries the last piece home, the ring closes, the ending comes once, and whoever stays plays on',
     async play(player, _s, t) {
       if (!t.ok(await t.soon(() => run('giant').goal() === 'mission.giant.go.treasure', 8), `in the crown the line says ${run('giant').goal()}`)) return;
       await t.talk();
       if (!t.ok(await t.soon(() => told('giant').done, 3), `Talk by it ("${t.prompt()}") took nothing`)) return;
-      if (!t.ok(await t.soon(() => S().endingPending && t.byId('ending-screen'), 20), 'the treasure is taken, and the game does not end')) return;
+      await t.soon(() => !S().missionShot, 12); await t.seconds(6);
+      t.ok(!S().endingPending, 'the ending came on the island, before the ring closed');
+      if (t.hands.kind === 'keys') t.hands.key('KeyM'); else if (t.hands.kind === 'pad') t.hands.press('l2', 'down'); else await t.tap('[data-testid="map-open"]', 'the small map');
+      if (!t.ok(await t.soon(() => S().showLandMap, 5), 'no map of the land')) return;
+      await t.seconds(0.6);
+      await t.tap('[data-testid="land-home"]', 'home'); await t.tap('[data-testid="land-go"]', 'Go by the light');
+      if (!t.ok(await t.soon(() => S().missions?.mend?.ring?.giant === true, 80), 'the last piece never rose')) return;
+      if (!t.ok(await t.soon(() => S().endingPending && t.byId('ending-screen'), 45), 'the ring is whole, and the game does not end')) return;
       await t.soon(() => document.querySelector('[data-testid="ending-choices"][data-awake]'), 20);
       await t.tap('[data-testid="ending-stay"]', 'the choice to stay');
       if (!t.ok(await t.soon(() => !S().endingPending, 5), 'the ending does not let them go')) return;
