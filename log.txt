@@ -1,0 +1,9 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+  ... anything goes, 45 s: 1098 steps, {"at":[30.1,60.6,-32.4],"health":"295/295","alive":true,"level":7,"coins":771,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":[],"panel":["showLandMap"]}
+  ... anything goes, 90 s: 5115 steps, {"at":[3.6,53,20.3],"health":"320/320","alive":true,"level":7,"coins":775,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (217 s played in 108 s) {"where":"home","acts":386,"buttons":126,"panels":"LandMap Settings Inventory Powers Controls QuestLog BuildingTools Picture FieldGuide Achievements PupName","falls":0} {"steps":6579,"films":1,"metres":882}
+       4s presses anything at home
+ok   save and reload (20 s played in 8 s) {"moved":0} {}
+ok   new world (20 s played in 31 s) {"land":31893555056} {}
+
+robot (keys, dice 2287): 4 of 4 legs, 4 min of play in 2.5 min
