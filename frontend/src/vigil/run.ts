@@ -20,7 +20,7 @@ import { act, leadsWorld, onAct } from '../net/role.ts';
 import { madeFor } from '../night/might.ts';
 import { mergeStrings } from '../night/nightStrings.ts';
 import { show } from '../arms/armsWorld.ts';
-import { dark } from '../render/vigilDark.ts';
+import { theDark } from '../render/theDark.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { GameState } from '../store/gameState.ts';
 import type { Flat, Point } from '../types/place.ts';
@@ -323,10 +323,10 @@ export function installVigil(): () => void {
     if (++quarter % 3) return;
     // The dark beyond the light: nothing at first, and then it bites. A star in the hand keeps it off.
     // Where it is seen to end: that moves, in or out, a little behind what the fire has.
-    const out = flat(p, HEARTH_BRAZIER) - Math.max(dark.r, lightOf(v.step, s.hearthFlame, s.isDay));
+    const out = flat(p, HEARTH_BRAZIER) - Math.max(theDark.reach, lightOf(v.step, s.hearthFlame, s.isDay));
     if (leads) burnsDown();
     const lit = v.loads.some((o) => o.kind === 'star' && o.by !== null && players().some((q) => q.id === o.by && flat(q, p) < STAR_M));
-    dark.star = lit;
+    theDark.star = lit;
     seen.dark = p.alive && s.gameStarted && out > 1 && !lit ? seen.dark + dt * 3 : 0;
     const bite = biteOf(seen.dark);
     if (bite && now - bitten > 900) { bitten = now; s.damagePlayer(Math.max(1, Math.round(s.maxHealth * bite)), 'dark', null, 'vigil:dark'); }
