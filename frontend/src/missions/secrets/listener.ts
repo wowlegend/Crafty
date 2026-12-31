@@ -42,9 +42,11 @@ export function makeListener({ say, sound, once, away, later, push, night }: Sha
   return {
     near: () => bay,
     broken: () => clock() - broke < 1e6,
-    state: (): Listens => {
+    /** Null once nobody is near: its view stands a frame or more longer. */
+    state: (): Listens | null => {
+      if (!swims) return null;
       const p = me(), t = clock(), seen = !!bay && away(p, bay) < bay.r + 6;
-      return { swims: swims!, does, t: t - since, by: seen ? { x: p.x, z: p.z } : null, knocks, at, hole: t - broke < 1e6 ? t - broke : -1, light: does === 'stands' ? 1.5 : does === 'comes' || does === 'dives' ? 1.25 : t - struck < 4 ? 1.1 : night() ? 0.8 : 0.5 };
+      return { swims, does, t: t - since, by: seen ? { x: p.x, z: p.z } : null, knocks, at, hole: t - broke < 1e6 ? t - broke : -1, light: does === 'stands' ? 1.5 : does === 'comes' || does === 'dives' ? 1.25 : t - struck < 4 ? 1.1 : night() ? 0.8 : 0.5 };
     },
     offer: (): Line | null => (canKnock() ? (knocks ? 'act.knock.again' : 'act.knock') : null),
     use() {
