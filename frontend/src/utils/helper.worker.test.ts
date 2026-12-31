@@ -30,3 +30,14 @@ it('the leaves that stand in for lost pictures are not kept: the next visit asks
   expect([lost.asked > 0, lost.layers.lost]).toEqual([true, 'TypeError: Load failed']);
   expect((await visit(() => Promise.reject(new TypeError('Load failed')))).asked).toBe(lost.asked);
 });
+
+it('says whether the script of a job was lost on the way, or the job failed at its work', async () => {
+  vi.resetModules();
+  vi.doMock('../render/cracks.job.ts', () => ({ job: () => { throw new Error('no such block'); } }));
+  vi.doMock('../world/torrents.job.ts', () => { throw new Error('the line is down'); });
+  const said: object[] = [], me = { location: { href: '' }, postMessage: (m: never) => { said.push(m); }, onmessage: null as ((e: MessageEvent) => Promise<void>) | null };
+  vi.stubGlobal('self', me);
+  await import('./helper.worker.ts');
+  for (const name of ['cracks', 'torrents']) await me.onmessage!({ data: { n: 1, name, ask: null } } as MessageEvent);
+  expect(said).toEqual([{ n: 1, over: true, failed: 'Error: no such block' }, { n: 1, over: true, lost: expect.any(String) }]);
+});

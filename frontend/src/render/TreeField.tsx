@@ -1,10 +1,10 @@
 // The world's trees, drawn (render/trees): the forest deals the standing trees to near, mid and far draws each frame, and
 // this mounts a mesh for each draw as its shape first comes into the world. A worker grows the shapes and unpacks
 // their textures. This module is one lazy chunk, mounted once the world streams.
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import type { Camera, Group } from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
-import { helper, type Helper } from '../utils/helpers.ts';
+import { helper } from '../utils/helpers.ts';
 import { createForest, LEVEL_AT, type Draw, type TreeKind } from './trees/forest.ts';
 import { treePainter, type TreePainter } from './trees/treePainter.ts';
 import { LEAFLESS, type Grown } from './trees/treeGeometry.ts';
@@ -27,7 +27,6 @@ import { useGameStore } from '../store/useGameStore.tsx';
 import { skyFrameRef } from './mood.ts';
 import { markShadowCastersChanged } from './shadowSchedule.ts';
 import { crowns, thickOn } from './sward/crowns.ts';
-import { SLOT_RETRIES, SLOT_RETRY_MS } from '../utils/late.ts';
 
 /** How far off a great tree is drawn, metres, and how far the player walks before they are looked for again. */
 /** How far a body bends a sapling out of its way, against an axe's blow on a trunk. */
@@ -141,11 +140,6 @@ export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'r
       const tree = forest.at(x, z);
       if (tree) forest.strike(tree, dx * BRUSHED, dz * BRUSHED, clock);
     },
-    /** A new worker answers: ask it for what the lost one never sent. */
-    again() {
-      for (const [key, grown] of shapes) if (grown === 'grows') shapes.delete(key); // each is asked for again as it is next drawn
-      for (const [shape, came] of leafless) if (!came) leafless.delete(shape);
-    },
     told(message: TreeNews) {
       if (message.type === 'layers') {
         painter = treePainter(foliageTextures(message.layers, useGameStore.getState().qualityTier));
@@ -205,33 +199,19 @@ export default function TreeField({ loaded = loadedTrees }: { loaded?: Loaded })
   const group = useRef<Group>(null);
   const invalidate = useThree((s) => s.invalidate);
   const stage = useRef<ReturnType<typeof createTreeStage>>(null);
-  const worker = useMemo<{ current: Helper | null }>(() => ({ current: null }), []);
   useEffect(() => {
-    // Its script is one file that can fail to come (flaky Wi-Fi, a tab from before a deploy), and the trees are solid
-    // whether or not they are drawn: it is started again until it comes. An error in one that has answered is one shape's,
-    // and costs that shape alone.
     if (!group.current) return undefined;
-    let lost = 0, timer = 0;
     const hear = (data: TreeNews) => { if (stage.current !== s) return; s.told(data); invalidate(); };
-    const start = () => {
-      let came = false;
-      const w = (worker.current = helper('trees'));
-      w.onmessage = ({ data }: MessageEvent<TreeNews>) => { came = true; hear(data); };
-      w.onerror = () => {
-        if (came) return;
-        w.terminate();
-        timer = window.setTimeout(() => { start(); stage.current?.again(); }, SLOT_RETRY_MS * 2 ** Math.min(lost, SLOT_RETRIES - 1));
-        lost += 1;
-      };
-    };
-    start();
+    // No ear for a failure: the trees are solid whether or not they are drawn, so each shape is asked for until it comes.
+    const w = helper('trees');
+    w.onmessage = ({ data }: MessageEvent<TreeNews>) => { hear(data); };
     const s = (stage.current = createTreeStage({ group: group.current, grow: (m) => {
-      if (m.type === 'layers') foliageLayers().then((layers) => hear({ type: 'layers', layers })); else worker.current?.postMessage(m);
+      if (m.type === 'layers') foliageLayers().then((layers) => hear({ type: 'layers', layers })); else w.postMessage(m);
     } }));
     const door = { strike: s.strike, brush: s.brush, fell: s.felling.fell };
     GameMethods.trees = door;
-    return () => { if (GameMethods.trees === door) delete GameMethods.trees; stage.current = null; clearTimeout(timer); worker.current?.terminate(); s.dispose(); };
-  }, [worker, invalidate]);
+    return () => { if (GameMethods.trees === door) delete GameMethods.trees; stage.current = null; w.terminate(); s.dispose(); };
+  }, [invalidate]);
   useFrame(({ camera, clock }, delta) => {
     stage.current?.frame({
       camera, loaded, tier: useGameStore.getState().qualityTier, key: skyFrameRef.current.keyDir,
