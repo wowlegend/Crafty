@@ -260,7 +260,7 @@ async function main() {
     /** Close the page on a world and open it again: what the title offers and what comes back. */
     const reload = async (name) => {
       const t0 = Date.now(), r = { name, ok: false, error: null, out: {}, game: 0, real: 0, did: {}, said: [] };
-      const before = await page.evaluate(async () => { const from = window.__robot.at(); await window.__robot.wait(20); return { ...window.__robot.keep(), from, at: window.__robot.at() }; }); // 20 s: an autosave comes every few
+      const before = await page.evaluate(async () => { const from = window.__robot.at(); await window.__robot.waitToLeave(20); return { ...window.__robot.keep(), from, at: window.__robot.at() }; }); // 20 s: an autosave comes every few
       await page.reload({ waitUntil: 'domcontentloaded', timeout: 60000 });
       await open();
       const offered = await page.evaluate(() => !!document.querySelector('[data-testid="title-continue"]'));
