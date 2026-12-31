@@ -29,21 +29,8 @@ index 000000000..0d0121d1c
 +finished frame, since a pass of its own before the frame is rebuilt would cost more than the light itself. With no filter over time behind it, its steps begin at one of
 +four places, the same in every frame, and four reads take the four together: nothing swims. The mean of the picture, which a laptop reads from its last mip, is looked up
 +at two dozen places by the corners of the screen, for each mip is a pass and passes are what a phone's card pays for.
-diff --git a/frontend/scripts/perf/play-perf.mjs b/frontend/scripts/perf/play-perf.mjs
-index 8f1bca414..ee0ab19b8 100644
---- a/frontend/scripts/perf/play-perf.mjs
-+++ b/frontend/scripts/perf/play-perf.mjs
-@@ -61,7 +61,7 @@ const PLACES = {
- // Parts by the name of an object or of the group it hangs in, and the passes by name.
- const PARTS = { land: '^land', grass: '^grass-|^meadow', cover: '^cover-', trees: '^(forest|trees-.*)$', far: '^far-(land|trees)', built: '^(village|surface-|landmark-|ship-)', beasts: '^mob-', water: '^water', everything: '.' };
- const TURNS = 5;
--const OFF = ['shadows', 'ambient', 'shafts', 'clouds'];
-+const OFF = ['shadows', 'ambient', 'air', 'shafts', 'clouds'];
- const SEARCH = arg('--search', '') && `&${arg('--search')}`, SHOTS = arg('--shots', ''), AT = arg('--places', '');
- const PASSES = has('--passes'), BUSY = has('--busy');
- /** How many times slower than this machine the main thread runs: 2 is about a middling phone against an M1. */
 diff --git a/frontend/src/render/Atmosphere.tsx b/frontend/src/render/Atmosphere.tsx
-index 48cf4a56c..493d04a00 100644
+index c6ebd2524..1c50adfce 100644
 --- a/frontend/src/render/Atmosphere.tsx
 +++ b/frontend/src/render/Atmosphere.tsx
 @@ -28,7 +28,7 @@ import { cascadesDue, createCascadeSchedule, createShadowSchedule, shadowDue, sh
@@ -465,15 +452,15 @@ index 546f6ea32..1852084a0 100644
    return node;
  }
 diff --git a/frontend/src/speedTest/card.ts b/frontend/src/speedTest/card.ts
-index 787e45cb6..3bd5d6b45 100644
+index 8bc9d8c37..df53ede66 100644
 --- a/frontend/src/speedTest/card.ts
 +++ b/frontend/src/speedTest/card.ts
-@@ -13,7 +13,7 @@ interface Gpu { _nodes: { nodeFrame: { update(): void } }; backend: { device: GP
- /** The parts of the picture, by the names their objects go by in the scene, or by the pass that draws them. */
+@@ -15,7 +15,7 @@ interface Gpu { _nodes: { nodeFrame: { update(): void } }; backend: { device: GP
+  *  when the game draws something new that nobody put in a part. */
  export const PARTS = {
    shadows: null,
 -  light: ['ambient', 'shafts', 'glow'],
 +  light: ['ambient', 'air', 'shafts', 'glow'],
    clouds: ['clouds'],
-   land: /^(land|far-(land|field|horizon).*)$/,
-   grass: /^(grass-|meadow|sward|cover)/,
+   land: /^(land$|far-(land|range|plain|crown|dust)|isleback$|mouth-rock|cave-|ore-|tracks$)/,
+   grass: /^(grass-|sward$|cover)/,

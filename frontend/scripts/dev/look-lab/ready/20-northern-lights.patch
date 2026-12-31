@@ -16,7 +16,7 @@ index 000000000..32c883c81
 +- **They light the snow** (the sky's light on the land goes green) and lie in the water, as a soft band under each curtain with no ray in it.
 +- **When:** every clear night over the snow, and every third night, the first among them, over every land at half strength. Never in a red moon's night or the dragon's.
 diff --git a/frontend/src/render/Atmosphere.tsx b/frontend/src/render/Atmosphere.tsx
-index 493d04a00..e6b8546e8 100644
+index 1c50adfce..87820e615 100644
 --- a/frontend/src/render/Atmosphere.tsx
 +++ b/frontend/src/render/Atmosphere.tsx
 @@ -3,6 +3,7 @@
@@ -141,7 +141,7 @@ index 000000000..f52f8f147
 +  return seen;
 +};
 diff --git a/frontend/src/render/skyDomeNodeMaterial.ts b/frontend/src/render/skyDomeNodeMaterial.ts
-index dd4f251a5..d392ec178 100644
+index a63d28347..313a13000 100644
 --- a/frontend/src/render/skyDomeNodeMaterial.ts
 +++ b/frontend/src/render/skyDomeNodeMaterial.ts
 @@ -1,9 +1,10 @@
@@ -149,7 +149,7 @@ index dd4f251a5..d392ec178 100644
  import {
 -  Fn, If, Loop, uniform, varying, vec2, vec3, vec4, float, floor, fract, sin, cos, dot, max, min, pow, mix, smoothstep, length, exp, abs,
 +  Fn, If, uniform, varying, vec2, vec3, vec4, float, floor, fract, sin, cos, dot, max, min, pow, mix, smoothstep, length, exp, abs,
-   normalize, cross, clamp, sqrt, sign, select, step, dFdx, dFdy, positionLocal,
+   normalize, cross, clamp, sqrt, sign, select, step, dFdx, dFdy, positionLocal, modelViewProjection,
  } from 'three/tsl';
  import * as THREE from 'three';
 +import { auroraNode, auroraNow } from './aurora.ts';
@@ -164,7 +164,7 @@ index dd4f251a5..d392ec178 100644
    meteorFrom: uniform(new THREE.Vector3(0, 1, 0)),
    meteorTo: uniform(new THREE.Vector3(1, 1, 0)),
    meteor: uniform(new THREE.Vector2(0, 0)), // how far along, how bright
-@@ -195,21 +195,9 @@ export function createSkyDomeNodeMaterial() {
+@@ -197,21 +197,9 @@ export function createSkyDomeNodeMaterial() {
        const tail = smoothstep(u.meteor.x.sub(0.42), u.meteor.x, along).mul(float(1).sub(smoothstep(u.meteor.x, u.meteor.x.add(0.012), along)));
        col.addAssign(vec3(0.8, 0.95, 1.2).mul(exp(wide.mul(wide).negate())).mul(tail.mul(tail)).mul(u.meteor.y).mul(up));
  

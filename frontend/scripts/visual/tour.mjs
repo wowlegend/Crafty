@@ -42,7 +42,7 @@ const server = await serveBuild(resolve(arg('--build', 'build')));
 let browser;
 try {
   browser = await launch({});
-  const p = await openPlay(browser, server.url, { viewport: phone ? { width: 956, height: 440 } : { width: 1440, height: 810 }, dpr: phone ? 2 : 1, tier: arg('--tier', phone ? 'med' : 'high') });
+  const p = await openPlay(browser, server.url, { viewport: phone ? { width: 956, height: 440 } : { width: 1440, height: 810 }, dpr: phone ? 2 : 1, tier: arg('--tier', phone ? 'med' : 'high'), search: phone ? '&grass=small' : '' });
   for (const [i, s] of STOPS.entries()) {
     if (half !== null && (i * 2 >= STOPS.length ? 1 : 0) !== +half) continue;
     if (only.length && !only.includes(s.name)) continue;

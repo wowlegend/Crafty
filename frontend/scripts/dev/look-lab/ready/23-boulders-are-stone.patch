@@ -1,0 +1,30 @@
+diff --git a/frontend/src/render/coverPropNodeMaterial.ts b/frontend/src/render/coverPropNodeMaterial.ts
+index 24d558653..174b9ff09 100644
+--- a/frontend/src/render/coverPropNodeMaterial.ts
++++ b/frontend/src/render/coverPropNodeMaterial.ts
+@@ -121,8 +121,10 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
+     If(stony, () => {
+       const broad = mx_noise_float(world.mul(2.1));
+       const streak = mx_noise_float(world.mul(vec3(9, 2.6, 9)));
+-      const grain = photo[0].mul(facing.x).add(photo[1].mul(facing.y)).add(photo[2].mul(facing.z)).mul(2);
+-      const speck = grit[0].mul(facing.x).add(grit[1].mul(facing.y)).add(grit[2].mul(facing.z)).mul(2);
++      // The photograph is of a brown rock: whole, its colour and the land's own sandstone made amber of each other.
++      const paled = (t: Vec3) => mix(vec3(dot(t, vec3(0.3, 0.59, 0.11))), t, 0.35).mul(2);
++      const grain = paled(photo[0].mul(facing.x).add(photo[1].mul(facing.y)).add(photo[2].mul(facing.z)) as Vec3).toVar();
++      const speck = paled(grit[0].mul(facing.x).add(grit[1].mul(facing.y)).add(grit[2].mul(facing.z)) as Vec3).toVar();
+       c.mulAssign(mix(vec3(1), grain, 0.9).mul(mix(vec3(1), speck, close.mul(0.75))));
+       const blot = smoothstep(0.22, 0.34, mx_noise_float(world.mul(5.3).add(11)).add(broad.mul(0.35)));
+       c.mulAssign(broad.mul(0.2).add(streak.mul(0.24)).add(1));
+diff --git a/frontend/src/world/coverProps.ts b/frontend/src/world/coverProps.ts
+index da807d1ae..7bd7957e4 100644
+--- a/frontend/src/world/coverProps.ts
++++ b/frontend/src/world/coverProps.ts
+@@ -70,7 +70,7 @@ const RULES = ([
+   [K.treefern, { in: { jungle: 0.014, swamp: 0.002 }, graze: [1, 0.3], drift: [33, -0.2], size: [0.8, 1.5], tint: tints('#FFFFFF', '#E4FFD0') }],
+ ] as [number, Rule][]).map(([k, r]) => ({ k, size: [1, 1] as [number, number], tint: tints('#FFFFFF') as Tint[], lean: 0, sink: 0, cap: 0, flat: 0.72, rocky: 0, ...r, in: BIOME_NAMES.map((n) => r.in[n] ?? 0) }));
+ 
+-const STONE_OF: Partial<Record<BiomeName, string>> = { desert: '#E2BE8C', mesa: '#D08A5C', savanna: '#CDB08A', snow: '#B4BCC8', taiga: '#C6C9C4' };
++const STONE_OF: Partial<Record<BiomeName, string>> = { desert: '#D8C4A6', mesa: '#C98E68', savanna: '#C8B697', snow: '#B4BCC8', taiga: '#C6C9C4' };
+ /** The stone's own colour by biome: warm grey, sandstone in the dry lands, cold blue-grey in the snow. */
+ const STONE_TINT = BIOME_NAMES.map((n) => linear(STONE_OF[n] ?? '#CFC9BB'));
+ 
