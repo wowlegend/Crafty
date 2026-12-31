@@ -21,6 +21,7 @@ export function makeEar(now: () => number, mobs: () => Iterable<Mob>, near: () =
     ready(due: boolean, ms: number): boolean {
       if (!due || !useGameStore.getState().gameStarted) return false;
       since ??= now();
+      if (useGameStore.getState().riftPowers) loud = now(); // up on the Lantern Road or in the Rift there is another story to tell
       const all = near();
       for (const e of mobs()) {
         if (e.health > 0 && isHostile(e) && all.some((p) => Math.hypot(p.x - e.position.x, p.z - e.position.z) < LOUD_M)) { loud = now(); break; }

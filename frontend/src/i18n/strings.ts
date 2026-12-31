@@ -433,7 +433,7 @@ const EN = {
     'deny.bindFull': 'Your squad and your village are full. Press again to let one go', 'deny.bindNone': 'Nobody to bind here: strike a monster until its bar turns green',
     'notice.safariForgets': 'Safari can delete your worlds after a week away. To keep them: Settings, Worlds',
     'notice.powersNew': 'Magic is new! Runes for you to choose: {n}. Press {key}',
-    'deny.noFlask': 'Your flasks are empty. Any lit fire fills them', 'deny.notHurt': 'You are not hurt. Save it', 'deny.beastDrink': 'A beast cannot hold a flask: take your own shape first',
+    'deny.noFlask': 'Your flasks are empty. Any lit fire fills them', 'deny.dryFlask': 'No flask works up here today. Beat them, and you heal', 'deny.notHurt': 'You are not hurt. Save it', 'deny.beastDrink': 'A beast cannot hold a flask: take your own shape first',
     'deny.beastBack': 'Press {key} again to turn back into yourself',
     'flask.filled': 'The fire fills your flasks', 'flask.low': 'You are hurt: {how} drinks a flask',
     'deny.noEmber': 'Your fire is not full yet', 'deny.noMana': 'Not enough mana', 'deny.noLife': 'Too little life left to pay with', 'deny.noTalk': 'Nobody to talk to here, and nothing to open', 'deny.planted': 'Your feet are planted. Raise your guard instead!',

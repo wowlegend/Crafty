@@ -102,8 +102,8 @@ const CROWDS: Readonly<Record<Land, readonly (readonly [type: string, n: number]
   autumn: [['skeleton', 3], ['moss_brute', 1], ['zombie', 2]], crystal: [['skitterling', 9], ['spider', 2]],
 };
 export interface Foe { readonly type: string; readonly elite?: 'ember' | 'captain'; readonly great?: true }
-export function crowdOf(land: Land, at: number, players = 1): Foe[] {
-  const k = (1 + 0.22 * at) * (1 + 0.6 * (players - 1)), out: Foe[] = CROWDS[land].flatMap(([type, n]) => Array.from({ length: Math.round(n * k) }, () => ({ type })));
+export function crowdOf(land: Land, at: number, players = 1, many = 1): Foe[] {
+  const k = (1 + 0.22 * at) * (1 + 0.6 * (players - 1)) * many, out: Foe[] = CROWDS[land].flatMap(([type, n]) => Array.from({ length: Math.max(1, Math.round(n * k)) }, () => ({ type })));
   if (at >= 2) out.push({ type: CROWDS[land][0]![0], elite: 'ember' });
   return out;
 }

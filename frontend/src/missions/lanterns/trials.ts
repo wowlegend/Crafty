@@ -13,7 +13,7 @@ import { singerAt } from './shape.ts';
 interface Local { x: number; h: number; z: number }
 /** What a trial is told of its island and may do there. */
 export interface IsleWorld {
-  readonly isle: Isle; readonly at: number;
+  readonly isle: Isle; readonly at: number; /** More or fewer of them come, by the day's laws. */ readonly many: number;
   now(): number;
   getState(): GameState;
   players(): (Local & { self: boolean })[];
@@ -55,7 +55,7 @@ export interface Going {
 
 /** Two goes of monsters out of the ground. */
 function crowd(w: IsleWorld): Going {
-  const all = crowdOf(w.isle.land, w.at, Math.max(1, w.players().length)), half = Math.ceil(all.length / 2);
+  const all = crowdOf(w.isle.land, w.at, Math.max(1, w.players().length), w.many), half = Math.ceil(all.length / 2);
   let queue = all.slice(0, half), rest = all.slice(half), at = w.now() + 900;
   return {
     tick() {
@@ -97,7 +97,7 @@ function light(w: IsleWorld): Going {
       was = t;
       on = w.players().some((q) => Math.hypot(q.x - p.x, q.z - p.z) < LIGHT.r && q.h < 5);
       full = Math.min(1, full + (on ? dt : -dt * 0.15) / LIGHT.secs); if (full < 0) full = 0;
-      if (t > next && w.up().length < 3 + w.at * 2) { next = t + 2600 - w.at * 200; w.send(RAIDERS[w.isle.land], {}, 0.7); }
+      if (t > next && w.up().length < Math.ceil((3 + w.at * 2) * w.many)) { next = t + 2600 - w.at * 200; w.send(RAIDERS[w.isle.land], {}, 0.7); }
       if (full < 1) return false;
       for (const e of w.up()) { show('nova', 500, { x: e.position.x, y: e.position.y, z: e.position.z, r: 2.4 }); w.remove(e); }
       return true;

@@ -15,6 +15,7 @@ it('comes back from its link as it went in, walls and all, and the link is short
 });
 
 it('says how deep the dark was, with walls or without', () => {
+  expect(readNight(packNight({ ...night, level: 75 }).code, any), 'a hero past every step still sends one').toMatchObject({ level: 60 });
   for (const walls of [night.walls, []]) expect(readNight(packNight({ ...night, walls, step: 12 }).code, any)).toMatchObject({ step: 12, walls: expect.arrayContaining(walls) });
   expect(readNight(`${packNight({ ...night, step: 12 }).code}9`, any)).toBeNull();
 });

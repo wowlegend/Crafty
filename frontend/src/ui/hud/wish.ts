@@ -9,7 +9,7 @@ import type { GameState } from '../../store/gameState.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { darkShrine, type ShrineCache } from '../following.ts';
 
-export interface Wish { id: 'tell' | 'tale' | 'untold' | 'lord' | 'shrine'; line: Line; vars?: Vars }
+export interface Wish { id: 'tell' | 'tale' | 'untold' | 'lord' | 'road' | 'shrine'; line: Line; vars?: Vars }
 
 export function wishOf(s: GameState, t: Say, cache: ShrineCache): Wish | null {
   if (!s.spineViews || !story.told || goalOf(s) !== 'free' || (s.missions?.giant as { owed?: unknown } | undefined)?.owed === true) return null; // its words come with the night's chunk
@@ -19,6 +19,7 @@ export function wishOf(s: GameState, t: Say, cache: ShrineCache): Wish | null {
   const lord = !s.isDay || (s.gameTime % HALF_CYCLE_UNITS) > HALF_CYCLE_UNITS / 2 ? s.lordViews?.called(t) : null;
   if (lord) return { id: 'lord', line: 'wish.lord', vars: { who: lord } };
   if (untold) return { id: 'untold', line: 'wish.untold', vars: { who: t(`spine.who.${untold}`) } };
+  if (mission?.lantern?.()?.fresh) return { id: 'road', line: 'wish.road' };
   return s.playerPosition && darkShrine(s, s.playerPosition, cache) ? { id: 'shrine', line: 'wish.shrine' } : null;
 }
 

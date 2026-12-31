@@ -127,7 +127,7 @@ it('a friend beside them is picked up only where the press is nobody else\'s: a 
   camera.position.set(4000, 52, 4000);
   setPlayerPoint({ x: 4000, y: 52, z: 4000 });
   useGameStore.setState({ gameCamera: camera, hearthLit: true, hearthFlame: 1, openNearbyChest: () => chest });
-  GameMethods.shoulders = { offer: () => ({ line: 'coop.carry.up' }), full: () => up, use: () => true, busy: () => false, throws: () => false, walk: () => 1 };
+  GameMethods.shoulders = { offer: () => ({ line: 'coop.carry.up' }), full: () => up, bears: () => false, use: () => true, busy: () => false, throws: () => false, walk: () => 1 };
   try {
     expect(talkToNearest(S())).toBe('chest');
     chest = false;

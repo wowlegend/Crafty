@@ -32,8 +32,8 @@ const loose = new Map<Mob, Loose>();
 export const isLoose = (e: Mob) => loose.has(e);
 export const inFlight = (e: Mob) => !!loose.get(e)?.flying;
 
-/** Whether it can leave the ground: not a guardian's body, or a captain. In a mission only the Ember Rift is built to have them thrown about. */
-const light = (e: Mob) => isHostile(e) && !e.isStatic && !e.crusted && !isMighty(e) && (!e.mission || e.mission === 'rift') && !e.dyingUntil;
+/** Whether it can leave the ground: not a guardian's body, or a captain. In a mission only the Ember Rift and the Lantern Road are built to have them thrown about. */
+const light = (e: Mob) => isHostile(e) && !e.isStatic && !e.crusted && !isMighty(e) && (!e.mission || e.mission === 'rift' || e.mission === 'lanterns') && !e.dyingUntil;
 /** And whether it can be taken hold of here: not one another browser runs. */
 export const canLift = (e: Mob) => light(e) && !e.remote;
 
@@ -108,7 +108,7 @@ export function again(e: Mob, ms: number, x: number, z: number) {
 
 /** Told of each one the player throws that this browser runs: a bond has it caught again (bondDeeds.ts). */
 export const throws: { told: ((e: Mob) => void) | null } = { told: null };
-export function fling(e: Mob, way: Way, by: By, size: number) {
+export function fling(e: Mob, way: Way, by: By, size: number, mps = FLING_MPS) {
   if (e.remote) { if (light(e)) net.throws?.(e, way, size); return; }
   let l = loose.get(e);
   if (!l) { if (!hang(e, 100, by)) return; l = loose.get(e)!; }
@@ -118,8 +118,8 @@ export function fling(e: Mob, way: Way, by: By, size: number) {
   l.until = worldNow() + 1500;
   l.by = by;
   l.size = size;
-  l.vx = (way.x / d) * FLING_MPS;
-  l.vz = (way.z / d) * FLING_MPS;
+  l.vx = (way.x / d) * mps;
+  l.vz = (way.z / d) * mps;
   l.vy = 3 + (way.y ?? 0) * FLING_MPS;
   l.until = worldNow() + 1500;
   if (by === 'player') throws.told?.(e);

@@ -143,6 +143,8 @@ interface Methods {
     offer(): { line: Line; who?: string } | null;
     /** They have somebody up, or are up themselves. */
     full(): boolean;
+    /** They have somebody up. */
+    bears(): boolean;
     /** The talk key: take the friend beside them up, set them down, or get off. False when there is nobody. */
     use(): boolean;
     /** They hang, climb, fly or wear another body, so nobody takes them up. */

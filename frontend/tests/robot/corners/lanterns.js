@@ -62,6 +62,26 @@ export const lanterns = [
     },
   })),
   {
+    id: 'lanterns-laws', proves: ['lanterns-laws'], from: () => START, limit: 600,
+    does: 'the laws of the day are told at the gate, and the first crowd can be beaten under them (--query road=<day> for others)',
+    async play(player, _s, t) {
+      const post = run().post();
+      await t.put({ x: post.x, z: post.z + 2 }); t.lookAt({ x: post.x, y: post.y + 2, z: post.z });
+      if (!t.ok(await t.soon(() => run().gate()?.laws.length, 4), 'nothing is told at the gate')) return null;
+      await t.seconds(0.6); await t.picture?.('gate'); await t.talk();
+      if (!t.ok(await t.soon(() => told().run && !run().ride() && run().view(), 14), 'never came up')) return null;
+      const { laws } = run().view(), over = () => told().run?.phase !== 'trial'; let most = 0;
+      await t.soon(() => mine().length > 1, 8); await t.picture?.('laws-a');
+      for (let i = 0; i < 40 && !over(); i++) {
+        whole(t); await player.fight({ m: 34, limit: 4, home: body(), leash: 30, done: () => { whole(t); most = Math.max(most, mine().length); return over(); } });
+        if (i === 1 || i === 4) await t.picture?.(`laws-${i}`);
+      }
+      t.ok(over(), `${laws}: no end; ${mine().length} left`);
+      t.say?.(`${laws}: at most ${most} at once, ${S().playerHealth} of ${S().maxHealth}, coins ${S().coins}`);
+      return null;
+    },
+  },
+  {
     id: 'lanterns-home', proves: ['lanterns-home'], from: () => START, limit: 900,
     does: 'past the lord one relic is chosen for good, and a lantern goes home with all of it',
     async play(_p, _s, t) {

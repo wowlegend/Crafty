@@ -97,6 +97,7 @@ export function lendShoulders(): () => void {
       return other ? { line: has !== null ? 'coop.carry.down' : 'coop.carry.up', who: nameText(other.name, locale) } : null;
     },
     full: () => { const { carries } = S(); return !!carries && (borneBy(me().id) !== null || bearerOf(me().id) !== null); },
+    bears: () => !!S().carries && borneBy(me().id) !== null,
     use() {
       if (lent.full()) { endsHold(); act('coop.letGo'); return true; }
       const other = mateInReach(way());
@@ -104,7 +105,7 @@ export function lendShoulders(): () => void {
       return !!other;
     },
     throws() {
-      if (!S().carries || borneBy(me().id) === null) return false;
+      if (!lent.bears()) return false;
       const d = way();
       endsHold();
       act('coop.hurl', { x: d.x * THROW.along, y: Math.max(1, d.y * THROW.along + THROW.up), z: d.z * THROW.along });
@@ -113,7 +114,7 @@ export function lendShoulders(): () => void {
       return true;
     },
     busy: () => travelPose.mode !== null || reshaped(),
-    walk: () => (S().carries && borneBy(me().id) !== null ? WALKS : 1),
+    walk: () => (lent.bears() ? WALKS : 1),
   };
   GameMethods.shoulders = lent;
   const off = on(EVENTS.hurled, (who, [x, y, z]) => {
