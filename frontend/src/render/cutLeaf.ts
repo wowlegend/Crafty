@@ -11,7 +11,13 @@ export const CUTS = Object.freeze({ frond: 2, banana: 3, monstera: 4,
   /** The spines that stand off a crest: a ribbon along it, across from the skin outward, along in metres. */
   spines: 6,
   /** A blade of kelp, its float at its foot, crinkled, with an edge in ruffles. */
-  kelp: 7 });
+  kelp: 7,
+  /** A fallen leaf: its stalk at its foot, toothed or in lobes, with a rib and veins, spotted and browned at its rim. */
+  fallen: 8,
+  /** The sawn end of a log, -1 to 1 each way about its heart: its years, and the cracks it dried in. */
+  rings: 9,
+  /** A cress: with dice under a half one flower of four round petals, over it a bank of them, a whole number to a flower either way, with dark between. */
+  cress: 10 });
 export type Cut = keyof typeof CUTS;
 
 /** A surface that winds through space with a channel on either side of it, -1.5 to 1.5: where a skin cuts it, the folds of a coral or of a weed. */
@@ -19,7 +25,7 @@ export const weave = (at: Vec3) => { const p = at.add(sin(at.yzx.mul(0.53).add(1
 
 const chance = (n: Float) => fract(sin(n.mul(12.9898)).mul(43758.547));
 
-/** x: above nought where there is leaf. y: how light its green is there. z: how much of a pale rib it is. All else is leaf, as light as it was. */
+/** x: above nought where there is leaf. y: how light its green is there. z: how much of a pale rib it is, or below nought how brown and dry. All else is leaf, as light as it was. */
 export const cutLeaf = (at: Vec3) => Fn(() => {
   const step = max(max(fwidth(at.x), fwidth(at.y)), 1e-4).toVar();
   // A frond's leaflets lie side by side along it alone: one seen from its side is a few points across, and they are still far apart.
@@ -40,11 +46,35 @@ export const cutLeaf = (at: Vec3) => Fn(() => {
     }).ElseIf(which.lessThan(3.5), () => {
       // A banana's: ribs side by side from its spine to its edge, and the wind has torn it along some of them.
       const s = t.sub(x.mul(0.1)).mul(13).add(side.mul(0.37)).toVar(), seam = floor(s.add(0.5)).toVar(), h = chance(seam.add(side.mul(31)).add(own.mul(97))).toVar();
-      const gap = x.sub(mix(0.12, 1.5, h)).mul(mix(0.1, 0.36, chance(h.mul(71))));
+      const gap = x.sub(mix(0.1, 1.35, h)).mul(mix(0.06, 0.4, chance(h.mul(71))));
       told.x.assign(select(t.greaterThan(0.93).or(t.lessThan(0.06)), float(1), abs(fract(s.add(0.5)).sub(0.5)).sub(max(gap, 0)).add(select(gap.lessThan(0), float(1), float(0)))));
       const spine = float(1).sub(smoothstep(0.045, 0.085, x));
-      told.z.assign(spine);
+      // And its rim has gone brown, here a finger wide and there not at all.
+      const rim = smoothstep(0.05, 0.13, x.sub(0.94).add(sin(s.mul(2.1).add(own.mul(40))).mul(0.055)).add(sin(s.mul(5.3).add(side)).mul(0.035)).add(smoothstep(0.86, 1, t).mul(0.16)));
+      told.z.assign(select(spine.greaterThan(rim), spine, rim.negate()));
       told.y.assign(float(1).add(sin(s.mul(37.7)).mul(0.13).mul(near)).mul(mix(0.88, 1.1, smoothstep(0, 0.8, x))).mul(mix(1, 0.8, float(1).sub(smoothstep(0.085, 0.2, x)))));
+    }).ElseIf(which.greaterThan(9.5), () => {
+      const bank = own.greaterThan(0.5).toVar(), cell = floor(at.xy).toVar(), lot = chance(cell.x.add(cell.y.mul(57))).toVar(), seen = float(1).sub(smoothstep(0.16, 0.5, step)).toVar();
+      const by = vec2(lot, chance(lot.mul(91))).sub(0.5).mul(0.7), turn = lot.mul(6.2832), q = select(bank, fract(at.xy).sub(0.5).add(by.mul(0.6)).mul(2.1), at.xy.mul(2).sub(1)).toVar();
+      const p = select(bank, vec2(q.x.mul(cos(turn)).sub(q.y.mul(sin(turn))), q.x.mul(sin(turn)).add(q.y.mul(cos(turn)))), q).abs().toVar(), r = length(q), inside = float(0.46).sub(length(vec2(max(p.x, p.y).sub(0.5), min(p.x, p.y)))).toVar();
+      const petal = mix(float(0.6), float(1.12), smoothstep(0.05, 0.75, r)).mul(smoothstep(0, 0.1, inside).mul(0.22).add(0.78));
+      told.x.assign(select(bank, float(1), inside));
+      told.y.assign(select(bank, mix(float(0.7), select(inside.greaterThan(0).and(lot.lessThan(0.86)), petal.mul(lot.mul(0.5).add(0.6)), float(0.3)), seen), petal));
+      told.z.assign(smoothstep(0.17, 0.11, r).mul(select(bank, seen.mul(0.6), float(0.9))));
+    }).ElseIf(which.greaterThan(8.5), () => {
+      const p = at.xy.mul(2).sub(1).toVar(), turn = atan(p.y, p.x).toVar(), r = length(p).mul(sin(turn.mul(3).add(own.mul(20))).mul(0.035).add(sin(turn.mul(7).add(own.mul(50))).mul(0.014)).add(1)).toVar(), seen = float(1).sub(smoothstep(0.25, 0.7, fwidth(r).mul(15)));
+      const years = sin(r.mul(94).add(sin(r.mul(11).add(own.mul(30))).mul(2.2))).mul(0.5).add(0.5), arms = turn.mul(5 / 6.2832).add(own.mul(3)).toVar(), crack = abs(fract(arms).sub(0.5)).mul(r).mul(1.25), long = mix(0.35, 0.95, chance(floor(arms).add(own.mul(17))));
+      told.y.assign(float(1.06).sub(years.mul(years).mul(0.42).mul(seen)).mul(select(crack.lessThan(float(0.012).add(fwidth(r).mul(0.3))).and(r.lessThan(long)).and(r.greaterThan(0.06)), float(0.4), float(1))));
+      told.z.assign(smoothstep(0.88, 0.96, r).mul(-0.75));
+    }).ElseIf(which.greaterThan(7.5), () => {
+      const u = clamp(t.sub(0.14).div(0.86), 0, 1).toVar(), lobed = smoothstep(0.42, 0.5, own).toVar(), wave = own.mul(43).add(side.mul(0.9));
+      const body = pow(max(sin(pow(u, 0.82).mul(3.1416)), 0), 0.8), teeth = abs(sin(u.mul(31).add(wave))).mul(0.09), lobes = pow(abs(sin(u.mul(8.4).add(0.5).add(wave.mul(0.12)))), 0.7).mul(0.55).add(0.5);
+      const half = max(body.mul(mix(float(0.7).add(teeth), lobes, lobed)), select(t.lessThan(0.2), float(0.045), float(0))).toVar();
+      told.x.assign(half.sub(x));
+      const vein = abs(fract(u.sub(x.mul(0.3)).mul(7).add(side.mul(0.4))).sub(0.5)).mul(2);
+      told.z.assign(max(float(1).sub(smoothstep(0.02, 0.055, x)).mul(0.75), smoothstep(0.86, 0.97, vein).mul(0.35)).mul(near));
+      const blot = sin(x.mul(9).add(wave)).add(sin(u.mul(17).add(wave.mul(1.3)))).add(sin(x.mul(23).sub(u.mul(29)).add(wave.mul(2)))).div(3);
+      told.y.assign(mix(1.12, 0.62, smoothstep(0.55, 1, x.div(max(half, 0.01)))).mul(float(1).sub(smoothstep(0.25, 0.7, blot).mul(0.42))));
     }).ElseIf(which.greaterThan(6.5), () => {
       const wave = own.mul(61).add(side.mul(2.3)), ruffle = sin(t.mul(41).add(wave)).mul(0.07).add(sin(t.mul(77).add(wave.mul(1.7))).mul(0.045)).mul(near);
       const body = pow(max(sin(clamp(t.sub(0.09).mul(1.11), 0, 1).mul(3.1416)), 0), 0.62).mul(mix(0.92, 0.6, t.mul(t))), bulb = max(float(1).sub(pow(t.sub(0.055).div(0.05), 2)), 0).sqrt().mul(0.3);

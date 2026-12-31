@@ -243,9 +243,9 @@ const LIGHT = vec3f(.3, .6, .1); const JUNE = vec3f(.25, .43, .047);
 struct Told { @location(0) a: vec4f, @location(1) b: vec4f, @location(2) id: u32, @location(3) went: vec2f };
 fn oct(n: vec3f) -> vec2f { let p = n.xy / (abs(n.x) + abs(n.y) + abs(n.z)); return select(p, (1. - abs(p.yx)) * select(vec2f(-1.), vec2f(1.), p >= vec2f(0.)), n.z < 0.); }
 @fragment fn told(i: V) -> Told { var c = i.col;
-  ${florets ? `// a spike is florets in rings up its stalk, green between them
+  ${florets ? `// a spike is florets in rings up its stalk, green between them, each hanging a little and no spike's rings beside its neighbour's: in one line they were a woven cloth
   if (i.floret.z > .5) {
-    let ring = i.floret.y + select(0., .5, i.floret.x > 0.); let f = abs(fract(ring) * 2. - 1.); let own = fract(sin(floor(ring) * 12.99 + f32(i.id & 63u) + select(0., 3., i.floret.x > 0.)) * 437.5); let gap = abs(i.floret.x) > 1.08 - .8 * f * f;
+    let ring = i.floret.y + fract(f32(i.id & 63u) * .618) + abs(i.floret.x) * .34 + select(0., .5, i.floret.x > 0.); let f = abs(fract(ring) * 2. - 1.); let own = fract(sin(floor(ring) * 12.99 + f32(i.id & 63u) + select(0., 3., i.floret.x > 0.)) * 437.5); let gap = abs(i.floret.x) > 1.08 - .8 * f * f;
     ${lod === 0 ? 'if (gap && i.floret.y > 6.) { discard; }' : ''}
     c = vec4f(mix(c.rgb * mix(1.06, .72, f * f) * mix(.86, 1.12, own), vec3f(.36, .52, .24), select(0., .85, gap)), c.a);
   }` : ''}

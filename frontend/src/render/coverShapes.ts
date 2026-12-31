@@ -112,8 +112,8 @@ export function leaf(m: Mesh, { at, way, side, long, wide, segs = 2, belly = 0.4
 }
 
 /** A tube through `path`, its radius and colour by share along it, open at both ends unless `cap`. */
-export function tube(m: Mesh, path: readonly V3[], radius: (t: number) => number, colour: (t: number, side: number) => V3, { sides = 5, tint = 0, fx = () => [0, 0, 0, 0], cap = null, bumps = null, bark = null }: {
-  sides?: number; tint?: number; fx?: (t: number, out: V3) => Fx; cap?: { rim: V3; ring: V3; heart: V3 } | null; bumps?: ((side: number, t: number) => number) | null;
+export function tube(m: Mesh, path: readonly V3[], radius: (t: number) => number, colour: (t: number, side: number) => V3, { sides = 5, tint = 0, fx = () => [0, 0, 0, 0], cap = null, bumps = null, bark = null, among = false }: {
+  sides?: number; tint?: number; fx?: (t: number, out: V3) => Fx; /** It stands among leaves, and where they draw in before the hero it thins to nothing (coverPropNodeMaterial.ts). */ among?: boolean; cap?: { rim: V3; ring: V3; heart: V3 } | null; bumps?: ((side: number, t: number) => number) | null;
   /** The bark it wears (render/trees/leafLayers.ts): how often that goes round it, and how many metres of it one picture covers. */
   bark?: { layer: number; round: number; tile: number } | null;
 } = {}) {
@@ -129,7 +129,8 @@ export function tube(m: Mesh, path: readonly V3[], radius: (t: number) => number
     for (let j = 0; j < (bark ? sides + 1 : sides); j++) { // the seam of its bark has two edges
       const a = (j / sides) * TAU, d = add(mul(s, Math.cos(a)), u, Math.sin(a));
       const k2 = bumps ? bumps(j % sides, t) : 1;
-      ring.push(m.v(add(c, d, r * k2), d, colour(t, j % sides), tint, fx(t, d), bark ? [(j / sides) * bark.round, run / bark.tile, bark.layer] : NO_LEAF));
+      const how = fx(t, d);
+      ring.push(m.v(add(c, d, r * k2), d, colour(t, j % sides), tint, among ? [how[0], how[1], -1, how[3]] : how, bark ? [(j / sides) * bark.round, run / bark.tile, bark.layer] : among ? [-r * k2, 0, -1] : NO_LEAF));
     }
     return { ring, c, w, r };
   });
@@ -141,10 +142,10 @@ export function tube(m: Mesh, path: readonly V3[], radius: (t: number) => number
   }
   if (cap) {
     for (const [e, sign] of [[rings[0], -1], [rings[rings.length - 1], 1]] as const) {
-      const n = mul(e.w, sign);
-      const rim = e.ring.map((q: number) => m.v([m.p[q * 3], m.p[q * 3 + 1], m.p[q * 3 + 2]], n, cap.rim, 0, [0, 0, 0, 0]));
-      const mid = e.ring.map((q: number) => m.v(add(e.c, sub([m.p[q * 3], m.p[q * 3 + 1], m.p[q * 3 + 2]], e.c), 0.55), n, cap.ring, 0, [0, 0, 0, 0]));
-      const c = m.v(add(e.c, n, 0.01), n, cap.heart, 0, [0, 0, 0, 0]);
+      const n = mul(e.w, sign), on = (j: number, out: number) => { const a = (j / sides) * TAU; return [0.5 + 0.5 * out * Math.cos(a), 0.5 + 0.5 * out * Math.sin(a), -CUTS.rings - 0.05 - 0.9 * ((sides * 0.37 + sign * 0.21 + 1) % 1)]; };
+      const rim = e.ring.map((q: number, j) => m.v([m.p[q * 3], m.p[q * 3 + 1], m.p[q * 3 + 2]], n, cap.rim, 0, [0, 0, 0, 0], on(j, 1)));
+      const mid = e.ring.map((q: number, j) => m.v(add(e.c, sub([m.p[q * 3], m.p[q * 3 + 1], m.p[q * 3 + 2]], e.c), 0.8), n, cap.ring, 0, [0, 0, 0, 0], on(j, 0.8)));
+      const c = m.v(add(e.c, n, 0.01), n, cap.heart, 0, [0, 0, 0, 0], on(0, 0));
       for (let j = 0; j < sides; j++) {
         const q = (j + 1) % sides;
         const tri = (a: number, b: number, d: number) => (sign > 0 ? m.t(a, b, d) : m.t(a, d, b));

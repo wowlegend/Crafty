@@ -182,7 +182,7 @@ const fern = () => both((m, near) => {
   for (let k = 0; k < n; k++) {
     const a = (k / n) * TAU + r.in(-0.25, 0.25), long = r.in(0.72, 1.05), rise = k % 2 ? r.in(2.4, 3.8) : r.in(0.9, 1.7), out = [Math.cos(a), 0, Math.sin(a)];
     leaf(m, { at: mul(out, 0.02), way: [out[0], rise, out[2]], side: [-out[2], 0, out[0]], long, wide: long * (near ? 0.42 : 0.5), segs: near ? 6 : 2, droop: k % 2 ? r.in(0.32, 0.5) : r.in(0.42, 0.62), fold: near ? 0.3 : 0, shape: frondWide,
-      from: mul(DEEP, 0.85), to: PALE, tint: 1, sap: 0.95, moss: 0.7, bend: 0.02, bendTo: 0.42, cut: 'frond', own: r() });
+      from: mul(DEEP, 0.6), to: mul(mix3(GREEN, PALE, 0.35), r.in(0.7, 0.98)), tint: 1, sap: 0.55, moss: 0.7, bend: 0.02, bendTo: 0.42, cut: 'frond', own: r() });
   }
 });
 
@@ -202,25 +202,52 @@ const broadleaf = () => both((m, near) => {
 /** A banana: a green stem taller than a man, and leaves as long as one, torn by the wind. */
 const bananaWide = (t: number) => (t < 0.1 ? 0.25 + 7 * t : t > 0.82 ? Math.max(0.12, Math.sqrt(Math.max(0, 1 - ((t - 0.82) / 0.18) ** 2))) : 1);
 const banana = () => both((m, near) => {
-  const r = dice(37);
-  for (const [x, z, tall, n] of [[0, 0, 1.5, 8], [0.42, 0.3, 0.8, 5]]) {
-    tube(m, [[x, -0.1, z], [x, tall * 0.5, z], [x + 0.03, tall, z]], (t: number) => 0.105 - 0.05 * t, (t: number, j) => mul(mix3(lin('#7C6A40'), lin('#86A84E'), smoothstep(0.1, 0.6, t)), 0.85 + 0.12 * (j % 3)), { sides: near ? 8 : 4, fx: (t: number) => [t * t * 0.12, 0.25, 0, 0.3 * (1 - t)] });
+  const r = dice(37), dry = lin('#8A6A3E'), sheath = lin('#8DA658'), tan: V3 = lin('#7A5530');
+  for (const [x, z, tall, n] of [[0, 0, 1.5, 9], [0.46, 0.32, 0.72, 6]]) {
+    // Its trunk is the feet of its leaves wrapped round each other, the outermost dry and coming away.
+    const sides = near ? 10 : 4, peel = Array.from({ length: sides }, () => r());
+    tube(m, near ? [[x, -0.1, z], [x - 0.01, tall * 0.25, z], [x, tall * 0.55, z + 0.01], [x + 0.02, tall * 0.8, z], [x + 0.03, tall, z]] : [[x, -0.1, z], [x, tall * 0.5, z], [x + 0.03, tall, z]], (t: number) => (0.13 - 0.075 * t) * (1 + 0.12 * (1 - t) ** 4),
+      (t: number, j) => mul(mix3(sheath, dry, smoothstep(peel[j]! * 1.25 - 0.1, peel[j]! * 0.8 - 0.25, t)), 0.72 + 0.34 * ((j * 7) % 5) / 4), { sides, bumps: near ? (j: number, t: number) => 1 + 0.16 * (peel[j]! - 0.5) * (1 - t * 0.6) : null, fx: (t: number) => [t * t * 0.12, 0.25, 0, 0.3 * (1 - t)] });
     for (let k = 0; k < (near ? n : Math.ceil(n * 0.7)); k++) {
-      const t = k / n, a = k * 2.4 + x * 9 + r.in(-0.2, 0.2), out = [Math.cos(a), 0, Math.sin(a)], rise = mix(0.35, 2.6, t) + r.in(-0.1, 0.1), long = (tall * 0.55 + 0.85) * r.in(0.85, 1.1);
-      leaf(m, { at: [x + 0.03 + out[0] * 0.05, tall * (0.86 + 0.14 * t), z + out[2] * 0.05], way: [out[0], rise, out[2]], side: [-out[2], 0, out[0]], long, wide: long * 0.3, segs: near ? 8 : 3, droop: 0.42 + 0.32 * r(), fold: 0.34, shape: bananaWide,
-        from: lin('#6E9C3E'), to: lin('#9CCB57'), tint: 1, sap: 1, bend: 0.1, bendTo: 0.55, cut: 'banana', own: r() });
+      const t = k / n, a = k * 2.4 + x * 9 + r.in(-0.2, 0.2), out = [Math.cos(a), 0, Math.sin(a)], rise = mix(0.55, 3, t) + r.in(-0.1, 0.1), long = (tall * 0.5 + 0.8) * r.in(0.85, 1.12), foot = tall * mix(0.66, 0.97, t), reach = 0.1 + 0.16 * (1 - t), up = 0.16 + 0.2 * t;
+      const end: V3 = [x + 0.03 + out[0]! * reach, foot + up, z + out[2]! * reach];
+      if (near) tube(m, [[x + 0.02 + out[0]! * 0.03, foot, z + out[2]! * 0.03], [x + 0.02 + out[0]! * (0.05 + reach * 0.3), foot + up * 0.6, z + out[2]! * (0.05 + reach * 0.3)], end], (u: number) => 0.034 - 0.016 * u, (u: number) => mix3(sheath, lin('#B4C676'), u), { sides: 4, fx: (u: number) => [0.08 + 0.04 * u, 0.4, 0, 0] });
+      const old = k < 2 && tall > 1;
+      leaf(m, { at: end, way: [out[0]!, rise, out[2]!], side: unit([-out[2]!, r.in(-0.25, 0.25), out[0]!]), long, wide: long * r.in(0.27, 0.33), segs: near ? 7 : 3, droop: 0.4 + 0.42 * r(), fold: r.in(0.16, 0.42), shape: bananaWide,
+        from: old ? mul(lin('#A9A13F'), 0.8) : mul(lin('#7B9C45'), r.in(0.8, 1)), to: old ? lin('#C8B24A') : mix3(lin('#9FC25A'), lin('#C6D86E'), r() * 0.6), tint: old ? 0.35 : 0.72, sap: 1, bend: 0.1, bendTo: 0.55, cut: 'banana', own: r() });
+    }
+    if (tall < 1) continue;
+    // Two dead ones hang down the trunk, and out of its top the fruit: green hands, one over the other, and the red heart they come from.
+    for (let k = 0; k < (near ? 3 : 1); k++) { const a = 1 + k * 2.2, out = [Math.cos(a), 0, Math.sin(a)]; leaf(m, { at: [x + out[0]! * 0.07, tall * 0.8 - k * 0.12, z + out[2]! * 0.07], way: [out[0]! * 0.35, -1, out[2]! * 0.35], side: [-out[2]!, 0, out[0]!], long: 0.85, wide: 0.16, segs: near ? 3 : 2, droop: 0.05, fold: 0.5, shape: bananaWide, from: tan, to: mul(tan, 1.35), tint: 0, sap: 0.4, bend: 0.05, bendTo: 0.3, cut: 'banana', own: r() }); }
+    const way = 2.2, hx = Math.cos(way), hz = Math.sin(way), hang = (o: number, y: number): V3 => [x + 0.03 + hx * o, tall + y, z + hz * o], line = [hang(0, -0.05), hang(0.1, 0.16), hang(0.26, 0.12), hang(0.33, -0.12), hang(0.34, -0.5)];
+    tube(m, line, () => 0.02, () => lin('#93A85A'), { sides: near ? 5 : 3, fx: (t: number) => [0.1 + 0.05 * t, 0.2, 0, 0] });
+    blob(m, near ? 1 : 0, (d: V3) => add(hang(0.34, -0.6), [d[0]! * 0.05 * (1 - 0.3 * d[1]!), d[1]! * 0.11, d[2]! * 0.05 * (1 - 0.3 * d[1]!)]), (_v, d: V3) => mix3(lin('#5A1B3C'), lin('#A2405E'), d[1]! * 0.5 + 0.5), { fx: () => [0.15, 0.3, 0, 0] });
+    if (near) for (let tier = 0; tier < 3; tier++) for (let k = 0; k < 6; k++) {
+      const a = k * 1.047 + tier * 0.5, d = [Math.cos(a), 0, Math.sin(a)], c = hang(0.335, -0.1 - tier * 0.115), at = (o: number, y: number): V3 => [c[0]! + d[0]! * o, c[1]! + y, c[2]! + d[2]! * o];
+      tube(m, [at(0.015, 0), at(0.075, -0.015), at(0.1, 0.075 - tier * 0.012)], (t: number) => 0.02 * (1 - 0.45 * t * t), (t: number) => mix3(lin('#A9B84A'), lin('#CDC95A'), t), { sides: 4, fx: () => [0.14, 0.3, 0, 0] });
     }
   }
 });
 
-/** A tree fern: a shaggy trunk and a crown of arching fronds, with the dead ones hanging under it. */
+/** A tree fern: a trunk shaggy with the stalks of fronds long gone, a crown of arching fronds with the dead ones hanging under it, and new ones still rolled up in its heart. */
 const treefern = () => both((m, near) => {
-  const r = dice(41), tall = 2.3, n = near ? 20 : 11;
-  const sides = near ? 9 : 5, shag = Array.from({ length: sides }, () => r.in(0.86, 1.14));
-  tube(m, [[0, -0.15, 0], [0.04, 0.5, 0.02], [0.1, 1.3, 0.05], [0.12, tall, 0.06]], (t: number) => 0.15 - 0.05 * smoothstep(0, 0.6, t), (t: number, j: number) => mul(mix3(lin('#4A3524'), lin('#7A5C3E'), (shag[j] - 0.86) / 0.28), 0.75 + 0.35 * t), { sides, bark: { layer: LAYER.barkPalm, round: 1, tile: 0.8 }, bumps: (j: number, t: number) => shag[j] * (1 + 0.12 * Math.sin(t * 31 + j * 2.1)), fx: (t: number) => [0, 0, 0, 0.5 * (1 - t)] });
+  const r = dice(41), tall = 2.3, n = near ? 20 : 11, bark = lin('#4A3524'), husk = lin('#8A6A46'), line: V3[] = [[0, -0.15, 0], [0.04, 0.5, 0.02], [0.1, 1.3, 0.05], [0.12, tall, 0.06]];
+  const sides = near ? 9 : 5, shag = Array.from({ length: sides }, () => r.in(0.86, 1.14)), thick = (t: number) => (near ? 0.13 : 0.17) - 0.045 * smoothstep(0, 0.6, t) + 0.03 * smoothstep(0.8, 1, t);
+  tube(m, line, thick, (t: number, j: number) => mul(mix3(bark, husk, (shag[j]! - 0.86) / 0.4), 0.75 + 0.35 * t), { sides, bark: { layer: LAYER.barkOak, round: 1, tile: 0.55 }, bumps: (j: number) => shag[j]!, fx: (t: number) => [0, 0, 0, 0.5 * (1 - t)] });
+  const up = (h: number): V3 => { const k = h < 0.5 ? 0 : h < 1.3 ? 1 : 2, a = line[k]!, b = line[k + 1]!; return mix3(a, b, (h - a[1]!) / (b[1]! - a[1]!)); };
+  if (near) for (let k = 0; k < 46; k++) {
+    const t = (k + 0.5) / 46, h = 0.12 + t * (tall - 0.2), a = k * 2.39996, out = [Math.cos(a), 0, Math.sin(a)], c = add(up(h), out, thick(t) * 0.8), long = r.in(0.07, 0.13) + 0.12 * smoothstep(0.75, 1, t), tone = mul(mix3(bark, husk, r.in(0.3, 1)), r.in(0.8, 1.25));
+    tube(m, [c, add(add(c, out, long * 0.5), UP, long)], (u: number) => 0.024 * (1 - 0.7 * u), (u: number) => mul(tone, 0.7 + 0.5 * u), { sides: 3, fx: () => [0, 0, 0, 0] });
+  }
+  if (near) for (let k = 0; k < 3; k++) {
+    // A frond not yet unrolled: up, and in on itself like a bishop's staff.
+    const a = k * 2.2 + 0.5, out = [Math.cos(a), 0, Math.sin(a)], high = 0.34 + 0.12 * k, at = (o: number, y: number): V3 => [0.12 + out[0]! * o, tall + y, 0.06 + out[2]! * o], path: V3[] = [at(0.03, -0.05), at(0.05, high * 0.55), at(0.07, high)];
+    for (let j = 1; j <= 9; j++) { const w = Math.PI - j * 0.86, q = 0.085 * (1 - j / 12); path.push(at(0.155 + Math.cos(w) * q, high + Math.sin(w) * q)); }
+    tube(m, path, (t: number) => 0.021 * (1 - 0.45 * t), (t: number) => mix3(husk, lin('#A9BE5A'), smoothstep(0.1, 0.5, t)), { sides: 4, fx: (t: number) => [0.04 + 0.04 * t, 0.4, 0, 0] });
+  }
   for (let k = 0; k < n; k++) {
-    const old = k >= n - (near ? 3 : 1), a = k * 2.4 + r.in(-0.2, 0.2), out = [Math.cos(a), 0, Math.sin(a)], rise = old ? -0.6 : mix(0.6, 3, k / n), long = old ? 0.95 : r.in(1.5, 1.95);
-    leaf(m, { at: [0.12 + out[0] * 0.05, tall - 0.04, 0.06 + out[2] * 0.05], way: [out[0], rise, out[2]], side: [-out[2], 0, out[0]], long, wide: long * 0.42, segs: near ? 7 : 3, droop: old ? 0.3 : 0.6 + 0.12 * rise, fold: near ? 0.26 : 0, shape: frondWide,
+    const old = k >= n - (near ? 3 : 1), a = k * 2.4 + r.in(-0.2, 0.2), out = [Math.cos(a), 0, Math.sin(a)], rise = old ? -0.6 : mix(1, 4, k / n), long = old ? 0.95 : r.in(1.5, 1.95);
+    leaf(m, { at: [0.12 + out[0] * 0.05, tall - 0.04, 0.06 + out[2] * 0.05], way: [out[0], rise, out[2]], side: [-out[2], 0, out[0]], long, wide: long * 0.42, segs: near ? 7 : 3, droop: old ? 0.3 : 0.74 + 0.13 * rise, fold: near ? 0.26 : 0, shape: frondWide,
       from: old ? lin('#6B4A2A') : mul(DEEP, 0.95), to: old ? lin('#9A7142') : PALE, tint: old ? 0 : 1, sap: old ? 0.4 : 1, bend: 0.03, bendTo: 0.5, cut: 'frond', own: r() });
   }
 });
@@ -292,11 +319,11 @@ const sapling = () => both((m, near) => {
   const bark = lin('#8A6A4E'), stem = (h: number): V3 => [0.07 * Math.sin(h * 1.7), h, 0.05 * Math.sin(h * 2.3 + 1)], small = (h: number): V3 => [0.05 + h * 0.2, h, -0.04 - h * 0.13];
   const lumps: { at: V3; r: number }[] = [];
   for (const [line, tall, thick, shoots, own] of [[stem, 2.15, 0.03, 9, 0], [small, 1.35, 0.02, 5, 1.1]] as const) {
-    tube(m, [line(-0.05), line(tall * 0.35), line(tall * 0.7), line(tall)], (t: number) => thick * (1 - t * 0.75), (t: number) => mix3(mul(bark, 0.7), bark, t), { sides: near ? 5 : 3, fx: (t: number) => [t * t * 0.22, 0, 0, 0] });
+    tube(m, [line(-0.05), line(tall * 0.35), line(tall * 0.7), line(tall)], (t: number) => thick * (1 - t * 0.75), (t: number) => mix3(mul(bark, 0.7), bark, t), { sides: near ? 5 : 3, among: true, fx: (t: number) => [t * t * 0.22, 0, 0, 0] });
     for (let k = 0; k < shoots; k++) {
       const t = (k + 0.5) / shoots, h = tall * (0.3 + 0.7 * t), a = k * 2.39996 + own * 3, out = tall * 0.23 * (1 - t) ** 0.7 + 0.03, at = add(line(h), [Math.cos(a) * out, 0.05, Math.sin(a) * out]);
       lumps.push({ at, r: tall * 0.084 * (1.25 - 0.55 * t) });
-      if (near) tube(m, [line(h - out * 0.8), at], (u: number) => 0.011 * (1 - u * 0.5), () => bark, { sides: 3, fx: (u: number) => [0.05 + t * 0.12 + u * 0.05, 0, 0, 0] });
+      if (near) tube(m, [line(h - out * 0.8), at], (u: number) => 0.011 * (1 - u * 0.5), () => bark, { sides: 3, among: true, fx: (u: number) => [0.05 + t * 0.12 + u * 0.05, 0, 0, 0] });
     }
   }
   // From afar every other shoot stands for two.
@@ -327,9 +354,9 @@ const litter = () => both((m, near) => {
   for (let z = 0; z < cuts; z++) for (let x = 0; x < cuts; x++) { const a = z * (cuts + 1) + x, b = a + cuts + 1; m.t(a, b, a + 1); m.t(a + 1, b, b + 1); }
   if (!near) return;
   const r = dice(59);
-  for (let k = 0; k < 9; k++) {
-    const a = r() * TAU, d = 0.46 * Math.sqrt(r()), t = r() * TAU, shade = r.in(0.6, 1.15), long = r.in(0.06, 0.1);
-    leaf(m, { at: [Math.cos(a) * d, 0.03, Math.sin(a) * d], way: [Math.cos(t), r.in(0.1, 0.5), Math.sin(t)], side: unit([-Math.sin(t), r.in(-0.3, 0.3), Math.cos(t)]), long, wide: long * 0.6, segs: 2, belly: 0.45, droop: 0.3, fold: 0.35, from: mul(PETAL_WHITE, shade * 0.75), to: mul(PETAL_WHITE, shade), tint: 1, sap: 0.3 });
+  for (let k = 0; k < 11; k++) {
+    const a = r() * TAU, d = 0.46 * Math.sqrt(r()), t = r() * TAU, shade = r.in(0.6, 1.15), long = r.in(0.07, 0.115);
+    leaf(m, { at: [Math.cos(a) * d, 0.03, Math.sin(a) * d], way: [Math.cos(t), r.in(0.1, 0.5), Math.sin(t)], side: unit([-Math.sin(t), r.in(-0.3, 0.3), Math.cos(t)]), long, wide: long * 0.92, segs: 3, droop: r.in(0.1, 0.5), fold: r.in(0.1, 0.4), from: mul(PETAL_WHITE, shade * 0.75), to: mul(PETAL_WHITE, shade), tint: 1, sap: 0.3, shape: () => 1, cut: 'fallen', own: r() });
   }
 });
 
@@ -337,16 +364,18 @@ const litter = () => both((m, near) => {
 function mushroom(m: Mesh, near: boolean, r: Dice, x: number, z: number, high: number, cap: number, { colour, gill, stalk, spots = 0, tint = 1, dome = 0.7 }: {
   colour: V3; gill: V3; stalk: V3; spots?: number; tint?: number; dome?: number;
 }) {
+  // No cap is round: its rim waves, it is worn pale there and dark at its crown, in streaks from the one to the other.
+  const own = r() * TAU, wavy = (a: number) => 1 + 0.05 * Math.sin(a * 2 + own) + 0.035 * Math.sin(a * 5 + own * 3), streak = (j: number) => 0.9 + 0.16 * Math.abs(Math.sin(j * 2.7 + own * 5));
   const lean = [r.in(-0.12, 0.12) * high, r.in(-0.12, 0.12) * high], at = [x + lean[0], high, z + lean[1]];
   tube(m, [[x, -0.02, z], [x + lean[0] * 0.3, high * 0.5, z + lean[1] * 0.3], at], (t: number) => cap * mix(0.3, 0.17, t), (t: number) => mix3(mul(stalk, 0.72), stalk, t), { sides: near ? 7 : 4, fx: () => [0, 0.2, 0, 0] });
-  const sides = near ? 12 : 6;
-  const rows: [number, number, V3][] = near ? [[0.2, -0.1, gill], [0.95, -0.13, gill], [1, -0.02, colour], [0.86, dome * 0.45, colour], [0.5, dome * 0.86, colour], [0, dome, colour]] : [[0.2, -0.1, gill], [1, -0.06, colour], [0.7, dome * 0.66, colour], [0, dome, colour]];
+  const sides = near ? 14 : 6, worn = mix3(colour, stalk, 0.4);
+  const rows: [number, number, V3][] = near ? [[0.2, -0.02, gill], [0.9, -0.16, gill], [1, -0.12, worn], [0.97, dome * 0.16, colour], [0.8, dome * 0.55, colour], [0.45, dome * 0.88, mul(colour, 0.86)], [0, dome, mul(colour, 0.7)]] : [[0.2, -0.1, gill], [1, -0.06, colour], [0.7, dome * 0.66, colour], [0, dome, colour]];
   let last: number[] | null = null;
   for (const [k, [rad, y, col]] of rows.entries()) {
     const ring: number[] = [], under = k < (near ? 2 : 1);
     for (let j = 0; j < sides; j++) {
       const a = (j / sides) * TAU, d = [Math.cos(a), 0, Math.sin(a)];
-      ring.push(m.v(add([at[0], at[1] + y * cap, at[2]], d, rad * cap), under ? [0, -1, 0] : unit([d[0] * rad, 0.35 + y / dome, d[2] * rad]), mul(col, under ? 0.8 : mix(0.82, 1.08, y / dome)), under ? 0 : tint, [0, under ? 0.1 : 0.3, 0, 0]));
+      ring.push(m.v(add([at[0], at[1] + (y + 0.05 * rad * Math.sin(a * 3 + own)) * cap, at[2]], d, rad * wavy(a) * cap), under ? [0, -1, 0] : unit([d[0] * rad, 0.35 + y / dome, d[2] * rad]), mul(col, under ? 0.7 : mix(0.86, 1.04, y / dome) * (near ? streak(j) : 1)), under ? 0 : tint, [0, under ? 0.1 : 0.3, 0, 0]));
     }
     if (last) for (let j = 0; j < sides; j++) { const q = (j + 1) % sides; m.t(last[j], ring[j], last[q]); m.t(last[q], ring[j], ring[q]); }
     last = ring;
@@ -368,7 +397,7 @@ const toadstool = () => both((m, near) => {
 });
 const browncap = () => both((m, near) => {
   const r = dice(67);
-  for (let k = 0; k < (near ? 6 : 4); k++) { const a = k * 2.4, d = 0.05 * Math.sqrt(k) * 1.7; mushroom(m, near, r, Math.cos(a) * d, Math.sin(a) * d, r.in(0.07, 0.17), r.in(0.035, 0.07), { colour: PETAL_WHITE, gill: lin('#D8C2A0'), stalk: lin('#EAD9BC'), dome: 0.85 }); }
+  for (let k = 0; k < (near ? 6 : 4); k++) { const a = k * 2.4, d = 0.05 * Math.sqrt(k) * 1.7; mushroom(m, near, r, Math.cos(a) * d, Math.sin(a) * d, r.in(0.05, 0.15), r.in(0.035, 0.075), { colour: mul(PETAL_WHITE, r.in(0.7, 1)), gill: lin('#D8C2A0'), stalk: lin('#EAD9BC'), dome: r.in(0.45, 0.72) }); }
 });
 
 /** Bark along a tube: furrows by side, lighter ridges. */
