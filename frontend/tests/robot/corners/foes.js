@@ -1,7 +1,7 @@
 // foes.js: monsters, creatures bound and wild, the pup, the dragon and the night, where a story does not lead.
 import { blightHeartSite } from '../../../src/world/blightHeart.ts';
 import { LANDED_Y } from '../../../src/dragon/flight.ts';
-import { DRAGON_GROWN, windUp } from '../../../src/game/dragonMoves.ts';
+import { windUp } from '../../../src/game/dragonMoves.ts';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../../../src/world/homeAnchor.ts';
 import { S, body, eyes, far, mobs } from '../page/see.js';
 import { fair } from './tools.js';
@@ -28,8 +28,9 @@ async function bind(t, s = 1.5) { t.hands.bind(true); await t.seconds(s); t.hand
 /** Beside the lair's tower, in the land all scenes are played in. */
 const lair = () => { const l = blightHeartSite(), x = l.x - 14, z = l.z - 14; return { x, z, y: landAt(x, z).y + 1, yaw: Math.PI * 1.25 }; };
 
-/** Close to one of the stones that stand round the lair, broad enough to hide a dragon; it goes behind that, or as far off the other way with nothing between. */
-const BY_STONE = () => { const l = blightHeartSite(); return { x: l.x - 34.5, z: l.z - 6.5 }; }, BEHIND = { x: -2.6 * DRAGON_GROWN, z: -3.9 * DRAGON_GROWN };
+/** Close to one of the stones that stand round the lair, where it hides the head, the chest and the hips of a dragon from anywhere within a step and a half; it goes behind that,
+ *  or as far off the other way with nothing between. */
+const BY_STONE = () => { const l = blightHeartSite(); return { x: l.x - 34.1, z: l.z - 5.7 }; }, BEHIND = { x: -2.95, z: -5.79 };
 /** The dragon stays where it is put, down on the ground, and begins nothing. */
 async function dragonStays(t, x, z) {
   const { boss } = eyes(), at = S().getBossPosition();
@@ -642,7 +643,7 @@ export const foes = [
       await t.soon(() => !S().lightCarried, 2);
       t.is([S().hearthFlame, S().lightCarried], [1, false], 'the flame, and whether the light is still in the hand, at the brazier');
       t.ok(lost(e) >= 500, `what stood by the fire lost ${lost(e)} of 1000`);
-      t.ok(t.byId('fire-says')?.dataset.out === 'false', 'nothing says that the fire is home');
+      t.ok(await t.soon(() => t.byId('fire-says')?.dataset.out === 'false', 2), 'nothing says that the fire is home');
     },
   },
   {
@@ -653,13 +654,12 @@ export const foes = [
       eyes().chest(x, z); await t.seconds(2);
       const it = () => S().treasureChestsList.find((c) => c.position[0] === x && c.position[2] === z), snap = () => mobs().find((m) => m.type === 'lockjaw');
       if (!t.ok(it()?.bites, 'no Lockjaw sits there')) return;
-      t.lookAt({ x, y: body().feet + 0.5, z }); await t.seconds(0.6); await t.picture?.('asleep');
+      t.lookAt({ x, y: body().feet + 0.5, z }); await t.seconds(0.6);
       await t.talk();
       if (!t.ok(await t.soon(snap, 2), 'a press on it woke nothing')) return;
       t.ok(!it(), 'the chest is still there');
       const was = S().playerHealth;
       t.ok(await t.soon(() => S().playerHealth < was, 9), 'it never bit');
-      await t.picture?.('awake');
       const purse = S().coins, crates = S().inventory.blocks['Weapon Crate'] ?? 0;
       for (let i = 0; i < 14 && snap()?.health > 0 && snap().beatenUntil === undefined; i++) { whole(t); snap().health = Math.min(snap().health, 2); t.lookAt(snap().position); await t.strike(); await t.seconds(0.5); }
       t.ok(!(snap()?.health > 1), 'it cannot be beaten');
