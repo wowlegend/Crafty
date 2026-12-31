@@ -76,6 +76,17 @@ export const mirrored = (steps: number) => Fn(([from, dir, reach]: [Vec3, Vec3, 
   return hit;
 });
 
+/** The same in two looks, for a phone: what lies far off along the ray stands in the picture very nearly where the ray's own end does, so the mountains, the far shore and the
+ *  clouds are found at once; and what is not so far by asking again at the distance of what was found. Nothing nearer than twice as far as the water itself. */
+export const glimpsed = Fn(([from, dir]: [Vec3, Vec3]) => {
+  const ahead = max(dir.z.negate(), 0.03).toVar(), here = from.z.negate().toVar(), seen = (t: Float) => getScreenPosition(from.add(dir.mul(t)), cameraProjectionMatrix);
+  const away = clamp(depthAt(onScreen(seen(float(2600)))).sub(here).div(ahead), 12, 2600).toVar(), uv = seen(away).toVar(), found = depthAt(onScreen(uv)).toVar();
+  const inside = smoothstep(0, 0.1, uv.x).mul(smoothstep(0, 0.1, float(1).sub(uv.x))).mul(smoothstep(0, 0.07, uv.y)).mul(smoothstep(0, 0.02, float(1).sub(uv.y)));
+  // What was found stands about where the ray is by then: no reed before the eye, and no trunk far behind.
+  const there = smoothstep(1.4, 2.2, found.div(here)).mul(smoothstep(0.35, 0.6, found.div(here.add(ahead.mul(away)))));
+  return vec4(colourBehind(onScreen(uv)).rgb, inside.mul(there).mul(stepNode(dir.z, -0.05)));
+});
+
 /** What the ambient pass reads of the sheet: a flat face `up` (1) or down (-1), and no albedo, so it adds no bounce to a mirror. */
 export const sheetTargets = (up: number) => mrt({
   diffuseColor: vec4(0, 0, 0, 1),
@@ -108,7 +119,7 @@ export function waterVertex() {
   return { centre, position, xz: varying(flat, 'vSheet') };
 }
 
-/** The surface's material at a tier: the lower, the fewer steps the reflection's march takes; at the lowest it shows the sky alone. */
+/** The surface's material at a tier: the lower, the fewer steps the reflection's march takes; at the lowest it is two looks at what stands far off. */
 export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnType<typeof createWakes>; tier?: Tier }) {
   const steps = { high: 14, med: 7, low: 0 }[tier];
   const plain = tier === 'low';
@@ -219,10 +230,8 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
     const sky = mix(skyAlong(R), vec3(0.004, 0.045, 0.07), den).toVar();
     body.addAssign(vec3(0.004, 0.42, 0.66).mul(den.mul(water.den.w)).mul(smoothstep(0.1, 3.2, depth)).mul(a.a.mul(0.5).add(b.b.mul(0.6)).add(0.35)));
     sky.addAssign((aurora.inWater(R) as Vec3).mul(open));
-    if (!plain) {
-      const got = mirrored(steps)(positionView, cameraViewMatrix.mul(vec4(R, 0)).xyz, clamp(dist.mul(3), 24, 900)).toVar();
-      sky.assign(mix(sky, got.rgb, got.a));
-    }
+    const along = cameraViewMatrix.mul(vec4(R, 0)).xyz, got = (plain ? glimpsed(positionView, along) : mirrored(steps)(positionView, along, clamp(dist.mul(3), 24, 900))).toVar();
+    sky.assign(mix(sky, got.rgb, got.a));
     const lit = mix(body, sky, fresnel).toVar();
 
     // THE SUN ON IT, OR THE MOON. Sharp flecks whose size on screen holds at any distance, thick along the light's path.
