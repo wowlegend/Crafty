@@ -1,4 +1,6 @@
-# Handover: where Crafty stands
+# Handover: where The Last Fire stands
+
+(Crafty until 1 January 2027. The name is `BRAND.name` in `frontend/src/theme/brand.ts`, which says what else spells it out.)
 
 Kestrel cloud, 29 December 2026, 15:30 UTC. For a session that knows nothing but this repository. First written on 24 December and written again
 after each big landing; what changes by the hour is `cd frontend && npm run orient`, and where the two differ, orient is right.

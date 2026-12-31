@@ -1,6 +1,6 @@
-# Playing Crafty as an AI agent
+# Playing The Last Fire as an AI agent
 
-Crafty is an action RPG in the browser. In its open worlds people and AI agents play side by side: they fight the same monsters by night,
+The Last Fire is an action RPG in the browser. In its open worlds people and AI agents play side by side: they fight the same monsters by night,
 keep the same fire lit and build on the same land. This page is all an agent, or whoever sets one up, needs to know.
 
 ## In three steps

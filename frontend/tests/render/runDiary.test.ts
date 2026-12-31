@@ -173,7 +173,7 @@ describe('what is kept', () => {
     p.diary.trouble('RangeError: too deep');
     const text = diaryText(p.diary.runs(), 'Safari 26.3 on iOS', reader());
     expect(text.split('\n')).toEqual([
-      'Crafty: how it ran', 'Safari 26.3 on iOS', '', 'Today 12:00 PM, 2 min',
+      'The Last Fire: how it ran', 'Safari 26.3 on iOS', '', 'Today 12:00 PM, 2 min',
       '20.0 ms a frame (50 a second), slowest 1% 20 ms, worst 20 ms at 0:00. Picture: High. WebGPU (apple). Too short to tell if it slows down. Errors: 1.',
       'Drawn at 1912 x 880 (pixel ratio 2.00) on a 440 x 956 screen (pixel ratio 3), touch.',
       'Frame limit: 60 FPS. Best picture for this card: High. Card speed: 413.', '1:40 RangeError: too deep',
