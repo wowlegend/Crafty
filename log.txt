@@ -1,0 +1,120 @@
+  11s host   the world is open
+  20s host   lets second in
+  27s second is in: {"land":12884914233,"vigil":{"held":0,"best":0,"step":0,"fed":0,"mark":{"held":0,"step":0},"loads":[{"id":1,"kind":"log","x":2.5,"y":51.85,"z":-1.2999999999999998,"by":null,"n":0}],"next":2,"out":null,"star":0,"beast":0,"dawns":0}}
+  33s host   lets third in
+  39s third  is in: {"land":12884914233,"vigil":{"held":0,"best":0,"step":0,"fed":0,"mark":{"held":0,"step":0},"loads":[{"id":1,"kind":"log","x":2.5,"y":51.85,"z":-1.2999999999999998,"by":null,"n":0}],"next":2,"out":null,"star":0,"beast":0,"dawns":0}}
+  99s third  ... 885 steps, {"at":[-14.7,53,-6.7],"health":"156/170","alive":true,"level":1,"coins":3,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["zombie 3 m","zombie 3.7 m"],"panel":[]}
+  99s second ... 889 steps, {"at":[4.3,52.8,-7.5],"health":"158/170","alive":true,"level":1,"coins":2,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["zombie 1.7 m","zombie 18.8 m","zombie 19.5 m","zombie 20 m"],"panel":[]}
+  99s host   ... 1217 steps, {"at":[20,53.6,-6.8],"health":"190/190","alive":true,"level":2,"coins":34,"day":false,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 4.3 m","zombie 4.3 m","zombie 14.4 m"],"panel":[]}
+ 159s third  ... 2367 steps, {"at":[4.4,52.7,10.4],"health":"250/250","alive":true,"level":5,"coins":173,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["pyrehorn 1.9 m"],"panel":[]}
+ 159s host   ... 2699 steps, {"at":[1.8,51.7,13.5],"health":"270/270","alive":true,"level":6,"coins":187,"day":false,"night":1,"story":{"index":3},"missionHere":null,"foes":["pyrehorn 2 m"],"panel":[]}
+ 159s second ... 2368 steps, {"at":[5,52.6,11.2],"health":"270/270","alive":true,"level":6,"coins":184,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["pyrehorn 2 m"],"panel":[]}
+ 219s third  ... 3899 steps, {"at":[-56.3,44.9,42.9],"health":"270/270","alive":true,"level":6,"coins":253,"day":true,"night":1,"story":{"index":0,"held":true},"missionHere":null,"foes":["emberhusk 6.7 m","calderox 19.8 m"],"panel":[]}
+ 219s second ... 3891 steps, {"at":[-21.9,45.5,18.8],"health":"270/270","alive":true,"level":6,"coins":264,"day":true,"night":1,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+ 219s host   ... 4234 steps, {"at":[-52.6,45.7,18.9],"health":"270/270","alive":true,"level":6,"coins":272,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["calderox 5.2 m"],"panel":[]}
+ 279s third  ... 5359 steps, {"at":[32.6,53.1,-21.1],"health":"270/270","alive":true,"level":6,"coins":295,"day":true,"night":1,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+ 279s host   ... 5693 steps, {"at":[17.3,53.1,-5.4],"health":"290/290","alive":true,"level":7,"coins":341,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ 279s second ... 5349 steps, {"at":[10.3,52.4,21.2],"health":"270/270","alive":true,"level":6,"coins":306,"day":true,"night":1,"story":{"index":0,"held":true},"missionHere":null,"foes":["skitterling 8.5 m","skitterling 10.2 m"],"panel":[]}
+ 339s third  ... 6835 steps, {"at":[0.2,53.5,-3.2],"health":"245/270","alive":true,"level":6,"coins":321,"day":false,"night":2,"story":{"index":0,"held":true},"missionHere":null,"foes":["duskhound 0.9 m","zombie 19 m"],"panel":[]}
+ 339s host   ... 7162 steps, {"at":[-2.2,53,-3.5],"health":"290/290","alive":true,"level":7,"coins":371,"day":false,"night":2,"story":{"index":3},"missionHere":null,"foes":["duskhound 1.2 m"],"panel":[]}
+ 339s second ... 6831 steps, {"at":[-1.3,51.3,-32.7],"health":"270/270","alive":true,"level":6,"coins":341,"day":false,"night":2,"story":{"index":0,"held":true},"missionHere":null,"foes":["duskhound 2.2 m","zombie 4 m","zombie 5.3 m","zombie 5.6 m"],"panel":[]}
+ 399s third  ... 8211 steps, {"at":[0.8,52.9,-6.3],"health":"310/310","alive":true,"level":8,"coins":485,"day":false,"night":2,"story":{"index":0,"held":true},"missionHere":null,"foes":["zombie 18.4 m","zombie 18.8 m","zombie 19.1 m","zombie 19.7 m"],"panel":[]}
+ 399s second ... 8211 steps, {"at":[-14.1,53.2,-9.1],"health":"310/310","alive":true,"level":8,"coins":532,"day":false,"night":2,"story":{"index":0,"held":true},"missionHere":null,"foes":["zombie 4.2 m","zombie 4.9 m","zombie 5.7 m","zombie 18.6 m"],"panel":[]}
+ 399s host   ... 8549 steps, {"at":[-16.2,51.7,-12],"health":"285/310","alive":true,"level":8,"coins":502,"day":false,"night":2,"story":{"index":3},"missionHere":null,"foes":["zombie 4.9 m","zombie 6.5 m","zombie 6.6 m"],"panel":[]}
+ 459s second ... 9621 steps, {"at":[6.1,52.2,-33.8],"health":"310/310","alive":true,"level":8,"coins":659,"day":true,"night":2,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+ 459s third  ... 9626 steps, {"at":[21.2,54.2,-5.9],"health":"310/310","alive":true,"level":8,"coins":628,"day":true,"night":2,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+ 459s host   ... 9955 steps, {"at":[-2.7,54.8,-17.5],"health":"310/310","alive":true,"level":8,"coins":653,"day":true,"night":2,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ 519s second ... 11059 steps, {"at":[-1.2,53,-6.2],"health":"310/310","alive":true,"level":8,"coins":667,"day":true,"night":2,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+ 519s host   ... 11403 steps, {"at":[-45.9,47.6,-13.6],"health":"310/310","alive":true,"level":8,"coins":667,"day":true,"night":2,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ 519s third  ... 11067 steps, {"at":[-35.1,45.6,-39],"health":"310/310","alive":true,"level":8,"coins":632,"day":true,"night":2,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+ 579s host   ... 12914 steps, {"at":[11.5,53,6.4],"health":"310/310","alive":true,"level":8,"coins":667,"day":false,"night":3,"story":{"index":3},"missionHere":null,"foes":["zombie 3.2 m","zombie 3.6 m","zombie 3.7 m","zombie 4.6 m"],"panel":[]}
+ 579s third  ... 12578 steps, {"at":[8.2,52.9,3.4],"health":"310/310","alive":true,"level":8,"coins":632,"day":false,"night":3,"story":{"index":0,"held":true},"missionHere":null,"foes":["zombie 6.1 m","zombie 7.3 m","zombie 8 m","zombie 8.9 m"],"panel":[]}
+ 579s second ... 12581 steps, {"at":[13,52.9,5.1],"health":"310/310","alive":true,"level":8,"coins":667,"day":false,"night":3,"story":{"index":0,"held":true},"missionHere":null,"foes":["zombie 2.3 m","zombie 3.5 m","zombie 4.1 m","zombie 5.6 m"],"panel":[]}
+ 639s second ... 13841 steps, {"at":[-4.2,52.7,12.1],"health":"330/330","alive":true,"level":9,"coins":786,"day":false,"night":3,"story":{"index":0,"held":true},"missionHere":null,"foes":["zombie 7.1 m","moss_brute 7.3 m","zombie 7.8 m","zombie 8.2 m"],"panel":[]}
+ 639s third  ... 13849 steps, {"at":[-0.7,53,-5.9],"health":"312/330","alive":true,"level":9,"coins":766,"day":false,"night":3,"story":{"index":0,"held":true},"missionHere":null,"foes":["moss_brute 4.4 m","moss_brute 16.6 m","zombie 18.9 m"],"panel":[]}
+ 639s host   ... 14177 steps, {"at":[-3.2,53.4,-4.4],"health":"319/330","alive":true,"level":9,"coins":798,"day":false,"night":3,"story":{"index":3},"missionHere":null,"foes":["moss_brute 1.9 m","moss_brute 14 m","zombie 16.4 m","zombie 17.6 m"],"panel":[]}
+ 699s second ... 15278 steps, {"at":[79.8,56,-128.8],"health":"330/330","alive":true,"level":9,"coins":936,"day":true,"night":3,"story":{"index":0,"held":true},"missionHere":"rift","goal":null,"record":{"heard":false,"seen":false,"best":0,"run":null},"foes":[],"panel":[]}
+ 699s third  ... 15271 steps, {"at":[64.8,52.9,-122.3],"health":"330/330","alive":true,"level":9,"coins":897,"day":true,"night":3,"story":{"index":0,"held":true},"missionHere":"rift","goal":null,"record":{"heard":false,"seen":false,"best":0,"run":null},"foes":[],"panel":[]}
+ 699s host   ... 15609 steps, {"at":[90.2,44.8,-173.6],"health":"330/330","alive":true,"level":9,"coins":935,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ 759s third  ... 16818 steps, {"at":[40.5,54.9,3.4],"health":"330/330","alive":true,"level":9,"coins":934,"day":true,"night":3,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+ 759s second ... 16809 steps, {"at":[11.7,52.9,7.4],"health":"330/330","alive":true,"level":9,"coins":938,"day":true,"night":3,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+ 759s host   ... 17152 steps, {"at":[3.3,51.5,29.6],"health":"330/330","alive":true,"level":9,"coins":938,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":["zombie 15 m"],"panel":[]}
+ 819s second ... 18236 steps, {"at":[2.1,52.9,2.6],"health":"292/330","alive":true,"level":9,"coins":962,"day":false,"night":4,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+ 819s third  ... 18236 steps, {"at":[4.1,52.8,-0.9],"health":"183/330","alive":true,"level":9,"coins":947,"day":false,"night":4,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+ 819s host   ... 18564 steps, {"at":[12.6,53.1,-13.8],"health":"330/330","alive":true,"level":9,"coins":967,"day":false,"night":4,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ 879s second ... 19596 steps, {"at":[11.4,53,-12.1],"health":"350/350","alive":true,"level":10,"coins":1169,"day":false,"night":4,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+ 879s host   ... 19926 steps, {"at":[-1.6,53.8,-15.7],"health":"324/350","alive":true,"level":10,"coins":1158,"day":false,"night":4,"story":{"index":3},"missionHere":null,"foes":["emberhusk 19.8 m"],"panel":[]}
+ 879s third  ... 19588 steps, {"at":[2.9,53.8,-14.8],"health":"350/350","alive":true,"level":10,"coins":1103,"day":false,"night":4,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+ 939s third  ... 21047 steps, {"at":[88,45.6,-44.4],"health":"332/350","alive":true,"level":10,"coins":1240,"day":true,"night":4,"story":{"index":0,"held":true},"missionHere":null,"foes":["emberhusk 1.5 m"],"panel":[]}
+ 939s host   ... 21383 steps, {"at":[6.1,53,-10.2],"health":"350/350","alive":true,"level":10,"coins":1208,"day":true,"night":4,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ 939s second ... 21047 steps, {"at":[-30.1,45.3,-37.8],"health":"350/350","alive":true,"level":10,"coins":1233,"day":true,"night":4,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+ 999s third  ... 22595 steps, {"at":[1.5,53,-2.4],"health":"350/350","alive":true,"level":10,"coins":1259,"day":true,"night":4,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+ 999s second ... 22600 steps, {"at":[143.2,55.9,44],"health":"350/350","alive":true,"level":10,"coins":1244,"day":true,"night":4,"story":{"index":0,"held":true},"missionHere":"bell","goal":"mission.bell.go.dig","local":[-13,25,-4.2],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false
+ 999s host   ... 22934 steps, {"at":[13.7,46.5,57.4],"health":"350/350","alive":true,"level":10,"coins":1215,"day":true,"night":4,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+1059s host   ... 24337 steps, {"at":[9.7,52.8,-6.9],"health":"350/350","alive":true,"level":10,"coins":1256,"day":false,"night":5,"story":{"index":3},"missionHere":null,"foes":["zombie 2.7 m","zombie 3.1 m"],"panel":[]}
+1059s second ... 24000 steps, {"at":[21.2,53.8,-8.2],"health":"350/350","alive":true,"level":10,"coins":1283,"day":false,"night":5,"story":{"index":0,"held":true},"missionHere":null,"foes":["zombie 11.9 m","moss_brute 13.3 m","zombie 13.6 m"],"panel":[]}
+1059s third  ... 24001 steps, {"at":[15.4,52.8,-8.3],"health":"350/350","alive":true,"level":10,"coins":1299,"day":false,"night":5,"story":{"index":0,"held":true},"missionHere":null,"foes":["zombie 6.1 m","zombie 7.7 m","moss_brute 17.2 m"],"panel":[]}
+1119s second ... 25277 steps, {"at":[-17.2,52.6,3.2],"health":"258/370","alive":true,"level":11,"coins":1417,"day":false,"night":5,"story":{"index":0,"held":true},"missionHere":null,"foes":["emberhusk 18.9 m","emberhusk 19.5 m"],"panel":[]}
+1119s third  ... 25277 steps, {"at":[-13.2,52.5,10.2],"health":"255/370","alive":true,"level":11,"coins":1422,"day":false,"night":5,"story":{"index":0,"held":true},"missionHere":null,"foes":["nimbell 19.1 m","emberhusk 19.6 m"],"panel":[]}
+1119s host   ... 25604 steps, {"at":[-19.4,51.4,3],"health":"360/370","alive":true,"level":11,"coins":1363,"day":false,"night":5,"story":{"index":3},"missionHere":null,"foes":["spider 15.1 m"],"panel":[]}
+1179s third  ... 26701 steps, {"at":[-21.9,48.1,30.2],"health":"266/370","alive":true,"level":11,"coins":1450,"day":false,"night":5,"story":{"index":0,"held":true},"missionHere":null,"foes":["spider 1.3 m"],"panel":[]}
+1179s host   ... 27034 steps, {"at":[-4.1,52.4,17.9],"health":"355/370","alive":true,"level":11,"coins":1407,"day":false,"night":5,"story":{"index":3},"missionHere":null,"foes":["spider 2.1 m","spider 6 m"],"panel":[]}
+1179s second ... 26704 steps, {"at":[-10.3,52.7,17.4],"health":"270/370","alive":true,"level":11,"coins":1435,"day":false,"night":5,"story":{"index":0,"held":true},"missionHere":null,"foes":["spider 3.7 m","spider 4.9 m"],"panel":[]}
+1211s third    23s pressed for the log and it stayed where it was
+1211s third    35s night 1 comes: step 0, 2 things lie about
+1211s third    55s a zombie stands in a wall at -14.1, -2.1: came from -12.9, -2.5, no act 
+1211s third    56s a zombie stands in a wall at -15.2, -2.1: came from -14.5, -2.2, no act 
+1211s third    128s dawn: {"night":1,"held":1,"best":1,"step":1,"low":1,"falls":0,"level":6,"health":"270/270","grew":1}
+1211s third    219s pressed for the log and it stayed where it was
+1211s third    233s night 2 comes: step 3, 1 things lie about
+1211s third    317s dawn: {"night":2,"held":1,"best":1,"step":3,"low":1,"falls":0,"level":8,"health":"310/310","grew":2}
+1211s third    419s night 3 comes: step 4, 2 things lie about
+1211s third    492s dawn: {"night":3,"held":3,"best":3,"step":4,"low":1,"falls":0,"level":9,"health":"330/330","grew":1}
+1211s third    534s pressed for the log and it stayed where it was
+1211s third    607s night 4 comes: step 5, 0 things lie about
+1211s third    663s dawn: {"night":4,"held":4,"best":4,"step":5,"low":1,"falls":0,"level":10,"health":"350/350","grew":1}
+1211s third    688s a blow dug the ground, at a zombie 1.6 m off, -1.4 m up, with 142 left
+1211s third    764s night 5 comes: step 5, 1 things lie about
+1211s third    916s dawn: {"night":5,"held":5,"best":5,"step":5,"low":0.75,"falls":0,"level":11,"health":"294/370","grew":0}
+1211s third  ok    {"nights":[{"night":1,"held":1,"best":1,"step":1,"low":1,"falls":0,"level":6,"health":"270/270","grew":1},{"night":2,"held":1,"best":1,"step":3,"low":1,"falls":0,"level":8,"health":"310/310","grew":2},{"night":3,"held":3,"best":3,"step":4,"low":1,"falls":0,"level":9,"health":"330/330","grew":1},{"night":4,"held":4,"best":4,"step":5,"low":1,"falls":0,"level":10,"health":"350/350","grew":1},{"night":5,"held":5,"best":5,"step":5,"low":0.75,"falls":0,"level":11,"health":"294/370","grew":0}],"gave":17,"threw":5,"felled":36,"stars":0,"beasts":0,"held":5,"best":5,"step":5} {"steps":27429,"swings":668,"casts":169,"dodges":144,"heavies":12,"roars":22,"jumps":16,"films":5,"metres":6723} (905 s played in 1172 s)
+1211s host     18s pressed for the log and it stayed where it was
+1211s host     36s night 1 comes: step 0, 1 things lie about
+1211s host     40s a blow dug the ground, at a zombie 1.8 m off, -0.9 m up, with 61 left
+1211s host     133s dawn: {"night":1,"held":1,"best":1,"step":1,"low":1,"falls":0,"level":6,"health":"270/270","grew":1}
+1211s host     237s night 2 comes: step 3, 2 things lie about
+1211s host     322s dawn: {"night":2,"held":2,"best":2,"step":3,"low":1,"falls":0,"level":8,"health":"310/310","grew":2}
+1211s host     423s night 3 comes: step 4, 2 things lie about
+1211s host     497s dawn: {"night":3,"held":3,"best":3,"step":4,"low":1,"falls":0,"level":9,"health":"330/330","grew":1}
+1211s host     539s pressed for the log and it stayed where it was
+1211s host     599s night 4 comes: step 4, 2 things lie about
+1211s host     668s dawn: {"night":4,"held":4,"best":4,"step":5,"low":1,"falls":0,"level":10,"health":"350/350","grew":1}
+1211s host     769s night 5 comes: step 5, 1 things lie about
+1211s host     921s dawn: {"night":5,"held":5,"best":5,"step":5,"low":0.75,"falls":0,"level":11,"health":"370/370","grew":0}
+1211s host   ok    {"nights":[{"night":1,"held":1,"best":1,"step":1,"low":1,"falls":0,"level":6,"health":"270/270","grew":1},{"night":2,"held":2,"best":2,"step":3,"low":1,"falls":0,"level":8,"health":"310/310","grew":2},{"night":3,"held":3,"best":3,"step":4,"low":1,"falls":0,"level":9,"health":"330/330","grew":1},{"night":4,"held":4,"best":4,"step":5,"low":1,"falls":0,"level":10,"health":"350/350","grew":1},{"night":5,"held":5,"best":5,"step":5,"low":0.75,"falls":0,"level":11,"health":"370/370","grew":0}],"gave":27,"threw":10,"felled":34,"stars":3,"beasts":1,"held":5,"best":5,"step":5} {"steps":27428,"swings":629,"casts":172,"dodges":130,"heavies":17,"roars":21,"jumps":21,"films":5,"metres":6831} (905 s played in 1172 s)
+1239s host   ... 27764 steps, {"at":[0.1,53,1.8],"health":"370/370","alive":true,"level":11,"coins":1554,"day":true,"night":5,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+1239s third  ... 27429 steps, {"at":[-0.3,53,0.9],"health":"294/370","alive":true,"level":11,"coins":1607,"day":true,"night":5,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+1281s second ... 27478 steps, {"at":[-1.2,53,7.3],"health":"273/370","alive":true,"level":11,"coins":1583,"day":true,"night":5,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+1299s host   ... 27764 steps, {"at":[0.1,53,1.8],"health":"370/370","alive":true,"level":11,"coins":1554,"day":true,"night":5,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+1299s third  ... 27429 steps, {"at":[-0.3,53,0.9],"health":"294/370","alive":true,"level":11,"coins":1607,"day":true,"night":5,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+1316s second ... 27481 steps, {"at":[-0.6,52.9,6.1],"health":"273/370","alive":true,"level":11,"coins":1583,"day":true,"night":5,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+1316s second   47s night 1 comes: step 1, 1 things lie about
+1316s second   60s a zombie stands in a wall at -14.1, -2.1: came from -12.8, -2.5, no act 
+1316s second   61s a zombie stands in a wall at -14.5, -2.1: came from -14.1, -2.1, no act 
+1316s second   133s dawn: {"night":1,"held":0,"best":0,"step":1,"low":1,"falls":0,"level":6,"health":"270/270","grew":1}
+1316s second   235s night 2 comes: step 3, 2 things lie about
+1316s second   322s dawn: {"night":2,"held":2,"best":2,"step":3,"low":1,"falls":0,"level":8,"health":"310/310","grew":2}
+1316s second   426s night 3 comes: step 4, 1 things lie about
+1316s second   497s dawn: {"night":3,"held":3,"best":3,"step":4,"low":1,"falls":0,"level":9,"health":"330/330","grew":1}
+1316s second   601s night 4 comes: step 5, 1 things lie about
+1316s second   642s a zombie stands in a wall at -10.1, 12.7: came from -10.3, 12.9, no act 
+1316s second   668s dawn: {"night":4,"held":4,"best":4,"step":5,"low":1,"falls":0,"level":10,"health":"350/350","grew":1}
+1316s second   738s pressed for the log and it stayed where it was
+1316s second   769s night 5 comes: step 5, 1 things lie about
+1316s second   840s a moss_brute stands in a wall at -9.9, 4.9: came from -9.9, 4.9, no act 
+1316s second   923s dawn: {"night":5,"held":5,"best":5,"step":5,"low":0.75,"falls":0,"level":11,"health":"273/370","grew":0}
+1316s second ok    {"nights":[{"night":1,"held":0,"best":0,"step":1,"low":1,"falls":0,"level":6,"health":"270/270","grew":1},{"night":2,"held":2,"best":2,"step":3,"low":1,"falls":0,"level":8,"health":"310/310","grew":2},{"night":3,"held":3,"best":3,"step":4,"low":1,"falls":0,"level":9,"health":"330/330","grew":1},{"night":4,"held":4,"best":4,"step":5,"low":1,"falls":0,"level":10,"health":"350/350","grew":1},{"night":5,"held":5,"best":5,"step":5,"low":0.75,"falls":0,"level":11,"health":"273/370","grew":0}],"gave":20,"threw":5,"felled":39,"stars":1,"beasts":0,"held":5,"best":5,"step":5} {"steps":27485,"swings":634,"casts":177,"dodges":156,"heavies":12,"roars":20,"jumps":14,"drinks":2,"films":5,"metres":6917} (907 s played in 1277 s)
+1359s second ... 27485 steps, {"at":[0.2,53,4.1],"health":"273/370","alive":true,"level":11,"coins":1583,"day":true,"night":5,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+1359s host   ... 27764 steps, {"at":[0.1,53,1.8],"health":"370/370","alive":true,"level":11,"coins":1554,"day":true,"night":5,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+1359s third  ... 27429 steps, {"at":[-0.3,53,0.9],"health":"294/370","alive":true,"level":11,"coins":1607,"day":true,"night":5,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+
+3 robots together: 3 went to the end; nights held, at best 5
