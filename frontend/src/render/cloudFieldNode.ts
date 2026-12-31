@@ -125,6 +125,7 @@ function once(size: number, type: THREE.TextureDataType, make: () => Node) {
     type, depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, generateMipmaps: false,
   });
   target.texture.colorSpace = THREE.NoColorSpace;
+  target.texture.name = 'drawn once'; // tests/_support/noPicture.js draws it by this name
   let drawn = false, building = false, quad: QuadMesh | null = null;
   onGraphicsBack(() => { drawn = building = false; quad = null; });
   return {

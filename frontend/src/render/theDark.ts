@@ -57,7 +57,7 @@ const drawn = Fn(([rgb, eye, dir, far]: [Vec3, Vec3, Vec3, Float]) => {
     const lean = sqrt(max(edge.mul(edge).sub(cc).add(b.mul(b)), 0)), out0 = min(lean.sub(b).max(0), long).toVar(), p = eye.xz.add(way.mul(out0)).toVar(), t = wave.z, rises = dir.y.div(flat).toVar(), y = eye.y.add(rises.mul(min(out0, 400))).toVar();
     // It is made as smoke is: great slow heads of it, and smaller ones that climb over them.
     const heads = billowNode(vec3(p.x, y.mul(1.2).sub(t.mul(0.9)), p.y).div(58).add(vec3(0.13, t.mul(0.004), 0.7))).x.toVar(), fine = billowNode(vec3(p.x, y.sub(t.mul(1.7)), p.y).div(19).add(heads.mul(0.12))).toVar();
-    const breath = heads.sub(0.62).mul(3.2).toVar(), curl = fine.x.sub(0.62).mul(2.6).add(fine.y.sub(0.6).mul(0.7)).toVar();
+    const breath = heads.sub(0.62).mul(3.2).clamp(-1, 1.4).toVar(), curl = fine.x.sub(0.62).mul(2.6).add(fine.y.sub(0.6).mul(0.7)).clamp(-1.2, 1.4).toVar(); // held in, so that the bank never sinks under an eye, whatever they are
     edge.addAssign(breath.mul(-4.2).sub(curl.mul(1.6)));
     const root = sqrt(max(edge.mul(edge).sub(cc).add(b.mul(b)), 0)).toVar(), hits = edge.mul(edge).sub(cc).add(b.mul(b)).greaterThan(0);
     const into = hits.select(max(b.negate().sub(root), 0), 1e5), out = hits.select(max(root.sub(b), 0), 1e5);
