@@ -229,7 +229,7 @@ const server = (sha) => tryGit('show', `${sha}:${SERVER}`) || '';
  *  it went, or why it did not. Main goes out again by its hour, once a suite or the guard calls it good.
  *  - It says the date that game had (vite.config.js buildMark): by a new one it would pass for the newest, open the worlds that the broken one saved and
  *    lose what it does not know of them (src/game/newerSave.ts). The commit itself is of now, since moved() and turn() go by that.
- *  - Its server lets nobody into the open worlds: the leader of a world is built from src/ too, and an older one drops what it does not know of a world
+ *  - Its server lets nobody into the open worlds or a village: the leader of a world is built from src/ too, and an older one drops what it does not know of a world
  *    that a newer one saved. What else somebody switched since stays switched, the old address sending players here with it.
  *  - A server that is another one by now is not taken back by a machine: what it keeps can have another shape, and Cloudflare takes no older set of its stores. */
 export function stepBack(good, was, log) {
@@ -242,7 +242,7 @@ export function stepBack(good, was, log) {
     let tree = git('rev-parse', `${good}^{tree}`);
     // A workflow's token may give a ref no files with other workflows than main has now.
     for (const path of ['.github/workflows', 'frontend/public/home.json']) tree = withEntry(tree, path, on(path));
-    if (now) tree = withEntry(tree, SERVER, `100644 blob ${tell(`${server(good).replace(SWITCHES, () => now.replace(/("(?:OPEN_WORLDS|AGENTS)":\s*)"[^"]*"/g, '$1"no"'))}\n`, 'hash-object', '-w', '--stdin')}`);
+    if (now) tree = withEntry(tree, SERVER, `100644 blob ${tell(`${server(good).replace(SWITCHES, () => now.replace(/("(?:OPEN_WORLDS|AGENTS|VILLAGES)":\s*)"[^"]*"/g, '$1"no"'))}\n`, 'hash-object', '-w', '--stdin')}`);
     const words = marked(`The game of ${good.slice(0, 10)} again, until main's can be played\n\nDated: ${git('log', '-1', '--format=%cI', good)}`);
     // Nobody asks for it again before the next full suite ends (guard.mjs), so a bad moment is given four minutes to pass.
     return give(git('commit-tree', tree, '-p', good, '-m', words), was, log, 8) ? null : 'GitHub did not take the one before it';
