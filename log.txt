@@ -1,0 +1,8 @@
+ok   title (7 s played in 15 s) {} {"steps":219,"films":1}
+ok   first fight (31 s played in 35 s) {"weapon":"Worldbreaker","dug":0} {"steps":949,"swings":20,"casts":8,"dodges":6,"roars":1,"metres":178}
+ok   first errand (66 s played in 4 s) {"level":3,"coins":68,"at":"8","left":16} {"steps":176,"metres":33}
+       115s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 5 s) {"stone":15,"bought":"goods:chest","weapon":"Worldbreaker"} {"steps":206,"metres":38}
+ok   works (22 s played in 13 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":3,"broken":3} {"steps":667,"metres":34}
+ok   watchtower (12 s played in 8 s) {"metres":116,"seconds":4.7,"health":260} {"steps":360,"metres":161}
+  ... powers, 45 s: 6569 steps, {"at":[0.6,53,4.1],"health":"260/260","alive":true,"level":3,"coins":68,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
