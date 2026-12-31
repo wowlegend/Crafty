@@ -1,0 +1,120 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.765,
+   "real": 13.782600000000006,
+   "did": {
+    "steps": 205,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Galewing Knives",
+    "dug": 0
+   },
+   "game": 33.264,
+   "real": 36.913399999999996,
+   "did": {
+    "steps": 1008,
+    "swings": 30,
+    "casts": 10,
+    "dodges": 6,
+    "roars": 2,
+    "metres": 186
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 6,
+      "crowd": 7,
+      "run": {
+       "page": 307,
+       "card": 395,
+       "cardMost": 400,
+       "models": 56
+      },
+      "dawn": {
+       "page": 296,
+       "card": 403,
+       "cardMost": 404,
+       "models": 59
+      }
+     },
+     {
+      "minutes": 7,
+      "crowd": 11,
+      "run": {
+       "page": 329,
+       "card": 434,
+       "cardMost": 442,
+       "models": 71
+      },
+      "dawn": {
+       "page": 323,
+       "card": 457,
+       "cardMost": 457,
+       "models": 75
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 10,
+      "run": {
+       "page": 336,
+       "card": 476,
+       "cardMost": 478,
+       "models": 80
+      },
+      "dawn": {
+       "page": 328,
+       "card": 470,
+       "cardMost": 479,
+       "models": 80
+      }
+     }
+    ],
+    "most": 479,
+    "mobs": 16
+   },
+   "game": 1102.101,
+   "real": 680.3469,
+   "did": {
+    "steps": 33397,
+    "swings": 819,
+    "casts": 143,
+    "dodges": 165,
+    "heavies": 18,
+    "roars": 11,
+    "jumps": 13,
+    "drinks": 6,
+    "falls": 1,
+    "films": 3,
+    "metres": 7942
+   },
+   "said": [
+    "1149s fell: {\"at\":[7.3,53,-16.9],\"health\":\"0/340\",\"alive\":false,\"level\":8,\"coins\":649,\"day\":false,\"night\":3,\"story\":{\"index\":0,\"held\":true},\"missionHere\":null,\"foes\":[\"spider 1.8 m\"],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
