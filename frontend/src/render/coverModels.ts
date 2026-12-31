@@ -158,10 +158,11 @@ const lupin = () => posy(23, 3, 0.26, (m, near, r, x, z) => {
 /** How wide a fern's frond stands along its length: longest leaflets a third of the way. */
 const frondWide = (t: number) => Math.max(0.1, Math.min(1, 1.15 * Math.sin(Math.PI * Math.min(1, t * 0.84 + 0.17)) ** 0.7 * (1 - 0.22 * t)));
 const fern = () => both((m, near) => {
-  const r = dice(29), n = near ? 13 : 7;
+  // A shuttlecock: every second frond stands up in its middle, the others arch out round it.
+  const r = dice(29), n = near ? 14 : 8;
   for (let k = 0; k < n; k++) {
-    const a = (k / n) * TAU + r.in(-0.25, 0.25), long = r.in(0.72, 1.05), rise = r.in(0.8, 2.3), out = [Math.cos(a), 0, Math.sin(a)];
-    leaf(m, { at: mul(out, 0.02), way: [out[0], rise, out[2]], side: [-out[2], 0, out[0]], long, wide: long * (near ? 0.42 : 0.5), segs: near ? 6 : 2, droop: 0.36 + 0.22 * rise, fold: near ? 0.3 : 0, shape: frondWide,
+    const a = (k / n) * TAU + r.in(-0.25, 0.25), long = r.in(0.72, 1.05), rise = k % 2 ? r.in(2.4, 3.8) : r.in(0.9, 1.7), out = [Math.cos(a), 0, Math.sin(a)];
+    leaf(m, { at: mul(out, 0.02), way: [out[0], rise, out[2]], side: [-out[2], 0, out[0]], long, wide: long * (near ? 0.42 : 0.5), segs: near ? 6 : 2, droop: k % 2 ? r.in(0.32, 0.5) : r.in(0.42, 0.62), fold: near ? 0.3 : 0, shape: frondWide,
       from: mul(DEEP, 0.85), to: PALE, tint: 1, sap: 0.95, moss: 0.7, bend: 0.02, bendTo: 0.42, cut: 'frond', own: r() });
   }
 });
