@@ -9,6 +9,7 @@ import { FAR_LEVELS, FAR_STEP } from './farLevels.ts';
 import { RING_CELLS, MORPH_FROM, MORPH_TO } from './farPatches.ts';
 import { coarser, heightAtTexel, holding, readKey, readLand, crownsOver } from './farLandMaps.ts';
 import { paintLand } from './farGround.ts';
+import { EASY, STEEP } from './relief.ts';
 import { TERRAIN_SURFACE } from './terrainSurface.ts';
 import { landGradeNode, cloudShadeNode } from '../render/landNodes.js';
 import { moodRef, sunDirRef, skyFrameRef } from '../render/mood.js';
@@ -108,7 +109,9 @@ export function createFarLandNodeMaterial({ step = 1, forest = uniform(new THREE
   material.normalNode = normalize(cameraViewMatrix.mul(vec4(lit, 0)).xyz);
   // In shade the only light is the sky's. More of it comes from the side away from the hill, so the shape still turns.
   const fill = normalize(vec3(live.keyDir.x.negate().mul(0.5), 0.9, live.keyDir.z.negate().mul(0.5)));
-  material.aoNode = openness.mul(dot(lit, fill).mul(0.75).add(0.42));
+  // Up to where the land is loaded a cliff has the light that the near one has (world/terrainNodeMaterial.ts), or in its own shade it stood black behind a grey one.
+  const cliff = smoothstep(EASY, STEEP, n.y).mul(smoothstep(760, 380, far));
+  material.aoNode = mix(openness.mul(dot(lit, fill).mul(0.75).add(0.42)), max(openness, 0.8), cliff);
   const cloud = cloudShadeNode(vWorld, live.sunDir);
   material.receivedShadowNode = Fn(([shadow]: [Node<'float'>]) => shadow.mul(cloud).mul(vKey).mul(treeShade)) as unknown as () => Node; // its types leave out the shadow it is handed
   if (cut) material.maskNode = insideLoaded(vWorld.xz, cut.tex, uniform(cut.origin)).lessThan(SKIRT_M);

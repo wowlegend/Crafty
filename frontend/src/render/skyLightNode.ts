@@ -16,18 +16,22 @@ import type { Float, Vec3 } from '../types/nodes.ts';
 type N = any;
 
 const _sun = new THREE.Vector3();
-/** Toward the light that rules the sky, level, in the world. */
+/** Toward the brightest of the sky, level, in the world: the sun's side until its last glow has gone, and then the moon's. */
 const sunFlat: N = uniform(new THREE.Vector3(1, 0, 0)).onRenderUpdate((_: unknown, self: N) => {
-  _sun.fromArray(skyFrameRef.current.keyDir);
-  _sun.y = 0;
-  return self.value.copy(_sun.normalize());
+  const f = skyFrameRef.current;
+  _sun.fromArray(f.sunDir).setY(0).normalize();
+  self.value.fromArray(f.keyDir).setY(0).normalize();
+  return self.value.lerp(_sun, THREE.MathUtils.smoothstep(f.sunDir[1], -0.1, -0.04));
 });
 /** The low sky's glow on the sun's side, as light on a wall that faces it. */
 const glow: N = uniform(new THREE.Color()).onRenderUpdate((_: unknown, self: N) => {
   skyMirrorKeepsUp();
   const f = skyFrameRef.current;
-  return self.value.copy(f.glowColor).multiplyScalar(f.glowStrength * 1.5 * Math.min(1, f.daylight * 2.5));
+  return self.value.copy(f.glowColor).multiplyScalar(f.glowStrength * 1.5 * Math.min(1, Math.max(f.daylight * 2.5, f.afterglow.red)));
 });
+/** The sun that is still, or already, on what stands high (render/afterglow.ts), and from how many metres up. */
+const peak: N = uniform(new THREE.Color(0, 0, 0)).onRenderUpdate((_: unknown, self: N) => self.value.copy(skyFrameRef.current.afterglow.peak));
+const peakLine: N = uniform(100).onRenderUpdate(() => skyFrameRef.current.afterglow.line);
 
 // Once a picture for all that is drawn, as three keeps a light's own colour.
 const eye: N = uniform(1).setGroup(renderGroup).onRenderUpdate(() => eyeLight.open);
@@ -64,6 +68,7 @@ class SkyLightNode extends Hemi {
     // sky is brighter than the half behind.
     const irradiance = mix(ground, sky, smoothstep(-1, 0.75, n.y)).mul(side.mul(0.24).add(1)).add(glow.mul(max(side, 0)));
     builder.context.irradiance.addAssign(irradiance.mul(share));
+    if (!this.toWorld) builder.context.irradiance.addAssign(peak.mul(max(side.mul(0.7).add(0.3), 0)).mul(smoothstep(peakLine, peakLine.add(70), positionWorld.y)));
     builder.context.lightingModel.indirectRadiance((direction: N, roughness: N) => {
       const d = world(direction);
       const blur = roughness.mul(roughness);
