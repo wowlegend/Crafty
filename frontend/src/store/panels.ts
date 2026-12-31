@@ -39,6 +39,7 @@ export interface PanelsTakes {
   setShowControls: [show: boolean];
   setShowPupName: [show: boolean];
   setShowSeaMap: [show: boolean];
+  setShowLandMap: [show: boolean];
   setShowHomeScreen: [show: boolean];
   setShowPicture: [show: boolean];
 }
@@ -76,6 +77,9 @@ export const panels = (set: SetState) => ({
   // The treasure map of the Three Maps (ui/SeaMapPanel.tsx).
   showSeaMap: false,
   setShowSeaMap: (show) => set({ showSeaMap: !!show }),
+  // The map of the land (ui/map/LandMapPage.tsx).
+  showLandMap: false,
+  setShowLandMap: (show) => set({ showLandMap: !!show }),
   // The way to an iPhone's whole screen, its home screen icon (ui/HomeScreenPage.tsx).
   showHomeScreen: false,
   setShowHomeScreen: (show) => set({ showHomeScreen: !!show }),

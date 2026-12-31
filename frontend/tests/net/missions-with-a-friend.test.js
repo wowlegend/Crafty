@@ -86,7 +86,7 @@ describe('the kneeling knight, with the host at home', () => {
 
 describe('a cave, with the host at home', () => {
   it('has one sleeper for both, who wakes at a friend\'s feet, and pays whoever was there', async () => {
-    const { cavesNear } = await import('../../src/world/caves/where.ts'), { GUARD, WON, postOf, prizeOf } = await import('../../src/missions/caves/caves.ts'), { climateNoise } = await import('../../src/world/climate.ts');
+    const { cavesNear } = await import('../../src/world/caves/where.ts'), { GUARD, postOf, prizeOf } = await import('../../src/missions/caves/caves.ts'), { WON } = await import('../../src/missions/caves/record.ts'), { climateNoise } = await import('../../src/world/climate.ts');
     const c = cavesNear(climateNoise(), 0, 0, 400).find((k) => k.id === 'home0'), post = postOf(c), way = c.nodes[c.hall - 2], ore = c.veins.find((v) => v.heart).ore;
     g.guest.stand(way.x, way.y + 1.6, way.z);
     g.run(2000);

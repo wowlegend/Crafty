@@ -1,4 +1,4 @@
-// panelGroups.ts: the one menu and its tabs. Tab opens it on the gear, J on the quests, B on building and Esc on the settings; from any of
+// panelGroups.ts: the one menu and its tabs. Tab opens it on the gear, M on the map, J on the quests, B on building and Esc on the settings; from any of
 // them the strip along the top (ui/PanelTabs.tsx) and Q and E reach the rest. Each tab is a panel with a flag of its own (ui/panelState.ts).
 import type { Line } from '../i18n/i18n.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
@@ -19,6 +19,7 @@ const PANEL_GROUPS = {
     { id: 'gear', flag: 'showInventory', icon: 'backpack', labelKey: 'panel.tab.gear' },
     { id: 'powers', flag: 'showPowers', icon: 'magic', labelKey: 'panel.tab.powers' },
   ],
+  map: [{ id: 'map', flag: 'showLandMap', icon: 'map', labelKey: 'panel.tab.map' }],
   journal: [
     { id: 'quests', flag: 'showQuestLog', icon: 'scroll', labelKey: 'panel.tab.quests' },
     { id: 'feats', flag: 'showAchievements', icon: 'trophy', labelKey: 'panel.tab.feats' },

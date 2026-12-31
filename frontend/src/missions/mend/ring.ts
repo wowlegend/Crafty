@@ -6,6 +6,8 @@
 import { GameMethods } from '../../GameMethods.ts';
 import { act, onAct } from '../../net/role.ts';
 import { me } from '../../net/players.ts';
+import { SHRINE_RISE_M, shrinePoint } from '../../game/frontier.ts';
+import { surfaceBlockAt } from '../../world/climate.ts';
 import { HOME_RING } from '../../world/hubLayout.ts';
 import { wayToCrown } from '../../world/crown.ts';
 import { blockingSurfaceUp } from '../../input/inputLive.ts';
@@ -91,14 +93,22 @@ export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<
     use() {
       const to = way();
       if (!to) return false;
-      if (to === 'home') { const at = byRing(0, 1.2, 9); leaving = { ...at, yaw: HOME_RING.yaw }; } else {
+      return this.go(to);
+    },
+    /** Off to a place with the old light in it: home, a mended place, or a lit shrine by its key. */
+    go(to: string) {
+      const shrine = shrinePoint(to);
+      if (to === 'home') { const at = byRing(0, 1.2, 9); leaving = { ...at, yaw: HOME_RING.yaw }; } else if (shrine) {
+        const { x } = shrine, z = shrine.z + SHRINE_RISE_M;
+        leaving = { x, y: surfaceBlockAt(x, z).groundY + 1.2, z, yaw: 0 };
+      } else {
         const at = mend.front(to);
         if (!at) return false;
         leaving = at;
       }
       if (getState().beastFormActive) getState().exitBeastForm(); // the landing fits a person
       GameMethods.powers?.rest();
-      setState({ journey: { to: to === 'home' ? 'go.home' : `mission.${to}.title`, at: now() } });
+      setState({ journey: { to: to === 'home' ? 'go.home' : shrine ? 'go.shrine' : `mission.${to as Stone}.title`, at: now() } });
       getState().playSpatialSound?.('riftRise', [me().x, me().y, me().z], 1.3, 20);
       return true;
     },

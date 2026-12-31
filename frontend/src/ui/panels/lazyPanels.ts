@@ -46,6 +46,7 @@ export function prefetchPanels() {
 
 const lazyPanel = panels.lazyPanel;
 export const Inventory = lazyPanel('Inventory');
+export const LandMapPage = lazyPanel('LandMapPage');
 export const ForgePanel = lazyPanel('ForgePanel');
 export const BuildingTools = lazyPanel('BuildingTools');
 export const SettingsPanel = lazyPanel('SettingsPanel');

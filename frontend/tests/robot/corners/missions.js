@@ -658,7 +658,7 @@ export const missions = [
     does: `the pirate's map opens ${place === 'cove' ? 'on his shore' : 'at home'} with any hands, and folds up again`,
     async play(player, _s, t) {
       await t.soon(() => S().missionHere === 'maps' || place === 'home', 5); await t.seconds(0.5);
-      if (t.hands.kind === 'keys') await t.press('KeyM');
+      if (t.hands.kind === 'keys' && place === 'cove') await t.press('KeyM');
       else if (t.hands.kind === 'touch' && place === 'cove') await t.tap('[data-testid="sea-map-open"]', 'the map\'s button');
       else { await t.page('quests'); await t.tap('[data-testid="quest-sea-map"]', 'the map in the Journal'); }
       if (!t.ok(await t.soon(() => S().showSeaMap && document.querySelector('[role="dialog"] canvas, [role="dialog"] svg, [role="dialog"] img'), 8), `open are ${t.openPanel().join() || 'no pages'}`)) return;

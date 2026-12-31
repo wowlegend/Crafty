@@ -7,6 +7,7 @@ export const TOUCH_STRINGS = {
   en: {
     'notice.padSilent': 'No sound yet: tap the screen once to wake it',
     'gear.hint': 'Tap anything to look at it.',
+    'map.hint': 'Tap the land to put a mark on it. Climb high to see further.',
     'set.stats': 'Performance numbers', 'set.smooth.what': 'As many frames as the screen can show. Off holds 60 and saves the battery.',
     'ui.resume_hint': 'Tap to go on.', 'flask.low': 'You are hurt: tap the flask to drink', 'deny.beastBack': 'Tap the flame again to turn back into yourself',
     'notice.element.frost': 'Frost is yours: tap the power button, then Frost. Hold for a wall of ice',
@@ -46,6 +47,7 @@ export const TOUCH_STRINGS = {
   'zh-CN': {
     'notice.padSilent': '还没有声音：点一下屏幕即可唤醒',
     'gear.hint': '轻点物品即可查看。',
+    'map.hint': '轻点地面就能做标记。站得越高，看得越远。',
     'set.stats': '性能数据', 'set.smooth.what': '按屏幕能显示的最高帧数运行。关闭时为 60 帧，更省电。',
     'ui.resume_hint': '点一下画面继续。', 'flask.low': '你受伤了：点一下药瓶喝药', 'deny.beastBack': '再点一次火焰，变回自己',
     'notice.element.frost': '冰霜归你了：按力量键，再点“霜”；按住立起冰墙',

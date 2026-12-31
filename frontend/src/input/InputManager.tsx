@@ -24,7 +24,8 @@ const PAGE_KEYS: Readonly<Record<string, (s: GameState) => Parameters<typeof ope
   Tab: (s) => toggleGroupTarget('character', s),
   KeyJ: (s) => toggleGroupTarget('journal', s),
   KeyK: (s) => (s.showPowers ? null : 'showPowers'),
-  KeyM: (s) => (s.showSeaMap ? null : 'showSeaMap'),
+  // On the pirate's sea it is his map, once he has given it.
+  KeyM: (s) => (s.showSeaMap || s.showLandMap ? null : s.missionHere === 'maps' && s.missions?.maps?.seen === true ? 'showSeaMap' : 'showLandMap'),
   KeyH: (s) => (s.showControls ? null : 'showControls'),
   KeyB: (s) => (s.showBuildingTools ? null : 'showBuildingTools'),
   KeyI: () => null, // it takes a picture, below, and puts it away
@@ -86,7 +87,7 @@ export function useInputManager() {
       }
 
       const page = PAGE_KEYS[code];
-      if (page && (live || (anyPanelOpen && !state.atTitle)) && (code !== 'KeyM' || state.missions?.maps?.seen === true) && (code !== 'KeyI' || state.showPicture)) {
+      if (page && (live || (anyPanelOpen && !state.atTitle)) && (code !== 'KeyI' || state.showPicture)) {
         taken();
         const opens = page(state);
         openOnly(opens);
