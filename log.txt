@@ -1,0 +1,10 @@
+ok   title (7 s played in 14 s) {} {"steps":213,"films":1}
+ok   first fight (31 s played in 28 s) {"weapon":"Gravecleaver","dug":1} {"steps":948,"swings":15,"casts":11,"dodges":6,"roars":1,"metres":212}
+       12s a blow dug the ground, at a zombie 4.1 m off, -1.0 m up, with 80 left
+STOP first errand (62 s played in 1 s) {} {"steps":59,"metres":3}
+::warning title=The robot stopped at "first errand" the first time (keys)::the phone was put away for 1 minutes on open ground: nothing was saved as the page went out of sight: the save has them 2.2 m from where they stood | {"at":[12.7,53,14.4],"health":"240/240","alive":true,"level":3,"coins":54,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   first errand (66 s played in 11 s) {"level":3,"coins":68,"at":"11","left":16} {"steps":191,"metres":43}
+       66s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Gravecleaver"} {"steps":203,"metres":35}
+STOP works (11 s played in 5 s) {} {"steps":328,"metres":21}
+::warning title=The robot stopped at "works" the first time (keys)::24 chops at the oak and it stands as it did | {"at":[22.6,54.6,-8.3],"health":"245/245","alive":true,"level":3,"coins":68,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
