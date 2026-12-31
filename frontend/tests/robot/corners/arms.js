@@ -35,13 +35,13 @@ async function wonder(t, id, how, { at, on, up, small, again, s = 1.4 }) {
   t.alone(); t.set({ wonders: { known: { [id]: 1 }, on: { [S().equipment.weapon]: [id] } }, playerHealth: S().maxHealth });
   await t.put(t.spot); t.look(0); await t.seconds(0.6); // the last string is over, so that a held press is a great blow
   const e = post(t, how === KILL ? { hp: 6, d: 2.4 } : {}), other = at && t.foe('zombie', { still: true, hp: 9000, ...at });
-  let high = 0, least = 9;
-  const watch = () => { high = Math.max(high, e.position.y - (S().getMobFloor?.(e.position.x, e.position.z, e.position.y) ?? e.position.y)); least = Math.min(least, e.missionSize ?? 1); };
+  let high = 0, shrank = false;
+  const watch = () => { high = Math.max(high, e.position.y - (S().getMobFloor?.(e.position.x, e.position.z, e.position.y) ?? e.position.y)); shrank ||= e.smallUntil > 0; };
   if (how === GREAT) { t.lookAt(t.chest(e)); await t.strike(0.75); await t.seconds(0.3); } else for (let i = 0; i < (how === KILL ? 1 : 3); i++) { if (e.health > 0) { back(t, e, 2.2); t.lookAt(t.chest(e)); } await t.strike(); await t.seconds(0.42); watch(); }
   const had = e.health;
   if (again) { back(t, e, 2.2); await t.strike(); }
   await t.watch(watch, s);
-  return other ? lost(other) > 0 : on ? had > e.health : small ? least < 0.6 : up ? high > 1.2 || e.liftedUntil > 0 : false;
+  return other ? lost(other) > 0 : on ? had > e.health : small ? shrank : up ? high > 1.2 || e.liftedUntil > 0 : false;
 }
 
 export const arms = [
