@@ -1,0 +1,79 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 2411,
+ "land": 30917164885,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.039,
+   "real": 14.837900000000023,
+   "did": {
+    "steps": 183,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Galewing Knives",
+    "dug": 0
+   },
+   "game": 26.631,
+   "real": 23.9965,
+   "did": {
+    "steps": 807,
+    "swings": 18,
+    "casts": 11,
+    "dodges": 7,
+    "roars": 1,
+    "metres": 151
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "mirror",
+    "acts": 385,
+    "buttons": 101,
+    "panels": "Settings Credits QuestLog Powers Inventory Controls Achievements LandMap FieldGuide BuildingTools WorldManager Picture",
+    "falls": 0
+   },
+   "game": 250.965,
+   "real": 112.13709999999998,
+   "did": {
+    "steps": 7605,
+    "swings": 9,
+    "casts": 3,
+    "dodges": 2,
+    "metres": 1308
+   },
+   "said": [
+    "79s presses anything at mirror"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 12.214,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
