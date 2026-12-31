@@ -50,6 +50,8 @@ const FRESH_MS = 15_000, STANDS_MS = 45_000;
 const RELAY_MS = 40_000; // the two come to the relay up to half a minute apart (net/relay.ts)
 const WAIT_MS = 5 * 60_000;
 const WAIT_POLL_MS = 2000;
+/** A line that held this long and breaks is worth going after. */
+const HELD_MS = 10_000;
 /** How long a friend waits for a host whose page went, which is mostly only loading again; and for how long that host lets them in unasked. */
 const BACK_MS = 60_000, EXPECTS_MS = 3 * 60_000;
 /** Checks at the door that may fail in a row: a phone in a lift, or a class behind one address asking too often. */
@@ -600,7 +602,14 @@ async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (p
     const p = play = createPlay({ host: false, led: open ? { built: (n) => buildsIn(name, laid += n), renamed: (now) => { if (!isVillage(now)) return; inVillage(now, get().link?.split('=').pop()); set({ link: `${location.origin}/?open=${now}` }); useGameStore.getState().addNotification?.('coop.village.linkNew', 'info'); } } : undefined, card: get().card, changed, said: say, ended: end, moved: open ? undefined : doorMoved });
     p.enter(link, { id, players, state });
     if (open) welcomeAmong(name, elsewhere);
-    link.onClose = () => { end(link.spent ? 'relay' : 'lost'); if (open && get().problem === 'lost') void backToOpen(link.cut); };
+    const since = Date.now();
+    link.onClose = () => {
+      // The goodbye of a page that goes is its last word, and on a poor line the line's own end overtakes it: whoever was in waits at the door as if they had
+      // heard it, and is let in unasked. A line that breaks as soon as it is up would only load this page over and over.
+      if (!open && !link.spent && Date.now() - since > HELD_MS) { end('back', undefined, 'lost'); return; }
+      end(link.spent ? 'relay' : 'lost');
+      if (open && get().problem === 'lost') void backToOpen(link.cut);
+    };
     keepGoing(p);
     window.addEventListener('pagehide', pageWent);
   };
