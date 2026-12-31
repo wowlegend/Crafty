@@ -325,7 +325,7 @@ export const GameScene = React.memo(function GameSceneRender({
         <PointLightPool />
         <LanternLights />
 
-        {/* W2 ocean: the stylized tropical-toon Gerstner water plane (replaces the old voxel water
+        {/* W2 ocean: the Gerstner water plane (replaces the old voxel water
             tops -- the mesher no longer emits water faces). */}
         <WaterSurface />
 

@@ -6,7 +6,6 @@ import { den } from '../../src/game/bossCombat.js';
 import { setPlayerPoint, clearPlayerPoint } from '../../src/game/playerPoint.ts';
 
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
-vi.mock('../../src/render/Outlines.jsx', () => ({ Outlines: () => null }));
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 describe('the dragon\'s fire, in its own frame loop, hurts who stands in it and says where it came from', () => {

@@ -3,7 +3,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { mountBoss } from '../_support/mountBoss.jsx';
 
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
-vi.mock('../../src/render/Outlines.jsx', () => ({ Outlines: () => null }));
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 // The dragon fights at its lair, in its own frame loop: whoever falls there or runs off is not followed.

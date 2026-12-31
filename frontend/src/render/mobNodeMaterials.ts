@@ -1,41 +1,22 @@
-import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, MeshToonNodeMaterial, type Node, type NodeBuilder } from 'three/webgpu';
+import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, type Node, type NodeBuilder } from 'three/webgpu';
 import { materialReference, vec3, vec4, float, pow, dot, clamp, mix, step, normalize, normalView, positionViewDirection, lightTargetDirection, diffuseColor, min } from 'three/tsl';
 import * as THREE from 'three';
 import { gone } from './seeThroughNode.ts';
 import { BodyLight } from './bodyLight.ts';
 import type { Float, Vec3 } from '../types/nodes.ts';
-import { getToonGradient, REAL_RIM, rimUniforms, type RimUniforms } from './characterStyle.ts';
+import { REAL_RIM, rimUniforms, type RimUniforms } from './characterStyle.ts';
 
-// What every body wears: a toon or a physically lit surface, with the two things a fight writes on it, the fresnel edge light and the contact
-// flash on the band facing the key light. Their numbers are `userData.rim` (characterStyle.ts rimUniforms), which MobToonMaterial, the feedback
+// What every body wears: a physically lit surface, with the two things a fight writes on it, the fresnel edge light and the contact
+// flash on the band facing the key light. Their numbers are `userData.rim` (characterStyle.ts rimUniforms), which the feedback
 // grammar and the dev bridge write.
 //
 // three shares one program among materials whose cache keys match, and a node made in setupOutput is not in that key. So the program reads each
-// value through a material reference, which three points at the drawn material before each draw, as it does a toon's colour: every mob shares the
-// one program and flashes on its own. The key carries the rim, so no plain toon ever draws with this program, nor this material with a plain
-// toon's. Both go on after the fog.
+// value through a material reference, which three points at the drawn material before each draw: every mob shares the
+// one program and flashes on its own. The key carries the rim, so no plain material ever draws with this program, nor this one with a plain
+// one's. Both go on after the fog.
 
 /** What any body does before the lens behind the hero: gone within an arm of it, and open round a hero it hides, so that nobody's back is ever the whole picture. Enough is left of a foe there to see it strike. */
 const BODY = { size: 0.62, near: 0.7, ghost: 0.28 };
-
-/** The shared two-band toon. */
-export class MobToonNodeMaterial extends MeshToonNodeMaterial {
-  constructor() {
-    super();
-    this.gradientMap = getToonGradient();
-    this.userData.rim = rimUniforms();
-  }
-
-  override customProgramCacheKey() {
-    return `${super.customProgramCacheKey()}|mobToonRim`;
-  }
-
-  override setupDiffuseColor(builder: NodeBuilder) { gone(BODY).discard(); super.setupDiffuseColor(builder); }
-
-  override setupOutput(builder: NodeBuilder, outputNode: Node) {
-    return withRim(builder, super.setupOutput(builder, outputNode) as Node<'vec4'>);
-  }
-}
 
 /** The edge light and the flash as a shader reads them. */
 export interface Edge { color: Vec3; power: Float; strength: Float; own: Float; flash: Float }

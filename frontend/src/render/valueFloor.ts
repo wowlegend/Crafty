@@ -1,5 +1,5 @@
 import {
-  type Node, type NodeBuilder, type NodeMaterial, MeshToonNodeMaterial, MeshStandardNodeMaterial, MeshPhysicalNodeMaterial, MeshLambertNodeMaterial, MeshPhongNodeMaterial,
+  type Node, type NodeBuilder, type NodeMaterial, MeshStandardNodeMaterial, MeshPhysicalNodeMaterial, MeshLambertNodeMaterial, MeshPhongNodeMaterial,
 } from 'three/webgpu';
 import type { Material } from 'three';
 import { MobRealNodeMaterial } from './mobNodeMaterials.ts';
@@ -14,7 +14,6 @@ export const HAND_VALUE_FLOOR = 0.13;
 
 type NodeClass = new (...args: any[]) => NodeMaterial;
 const NODE_CLASS: Readonly<Partial<Record<string, NodeClass>>> = {
-  MeshToonMaterial: MeshToonNodeMaterial,
   MeshStandardMaterial: MeshStandardNodeMaterial,
   MeshPhysicalMaterial: MeshPhysicalNodeMaterial,
   MeshLambertMaterial: MeshLambertNodeMaterial,
@@ -46,7 +45,7 @@ function flooredClass(Base: NodeClass): NodeClass {
 }
 
 /**
- * A node material made from the plain lit `material` (toon, standard, physical, lambert or phong), as three's own
+ * A node material made from the plain lit `material` (standard, physical, lambert or phong), as three's own
  * conversion makes it (NodeLibrary.fromMaterial: every enumerable property copied), with the value floor on its light.
  * Use the one it returns. Its floor is `userData.valueFloor.value`, live.
  */
