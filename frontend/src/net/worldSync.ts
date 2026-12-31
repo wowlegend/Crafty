@@ -342,8 +342,8 @@ export function createWorldSync({ host, send, friends, mends, stands, hands, ope
       });
       const ok = cells.filter((_, i) => done[i]);
       for (const [k, v] of ok) { news.delete(k); news.set(k, { v, by: from }); }
+      if (ok.length) hands?.dug(from, ok); // before it is told: some do not want to see what that hand builds (open/leader.ts)
       write(ok);
-      if (ok.length) hands?.dug(from, ok);
       // An empty chest goes with its cell, not with the word on its record that follows: what another friend puts in between
       // the two would be in no chest.
       for (const [k] of ok) if (store.getState().chests.has(k)) { writeChest(k, null); tell({ t: 'chest', k, r: null, b: 0 }); }

@@ -19,7 +19,7 @@ import { startSiegeDirector } from '../night/siegeRun.ts';
 import { worldPart } from '../net/guestSave.ts';
 import { makeLink, type Link, type Pipe } from '../net/link.ts';
 import { cleanName, COLOURS } from '../net/names.ts';
-import { isInt, isObject, SPEAKS, type Card, type PlayerId } from '../net/messages.ts';
+import { isInt, isObject, SPEAKS, type Card, type CellEntry, type Message, type PlayerId } from '../net/messages.ts';
 import { createPlay, EYE_OVER_SOLES_M, listsTold, MOST_SEATS, type Friend } from '../net/play.ts';
 import { leadWithNoBody } from '../net/players.ts';
 import { net, onAct } from '../net/role.ts';
@@ -53,11 +53,13 @@ export interface Kept {
   held?: number;
   /** What the rules know besides (rules.ts). */
   book?: Book;
+  /** Whose builds each does not want to see. */
+  unseen?: [by: string, of: string[]][];
 }
 /** Who comes in: `key` is theirs alone and told to nobody. `played`: how long they have played here before, ms; `home`: a mark of the household they
  *  come from, '' for a program. */
 export interface Comer { key: string; played?: number; home?: string; card: Card; agent?: boolean; /** Who keeps the site: their hand takes down what anybody built. */ keeper?: boolean; /** What an agent did before. */ deeds?: Deeds; at?: { x: number; y: number; z: number } | null; /** The name of this world, by which they may ask for it again. */ world?: string }
-interface Here extends Comer { f: Friend; link: Link; body?: AgentBody; /** Whom they reported on this visit. */ told: Set<string>; /** They were told that not all they build here is theirs. */ warned?: boolean; /** What the keeper strikes at, and when. */ struck?: { k: string; at: number[] } }
+interface Here extends Comer { f: Friend; link: Link; body?: AgentBody; /** Whom they reported on this visit. */ told: Set<string>; /** They were told that not all they build here is theirs. */ warned?: boolean; /** What the keeper strikes at, and when. */ struck?: { k: string; at: number[] }; /** Whose builds are still to go from their page or to come back, and when some last did. */ turns: Set<string>; turnedAt: number; askedAt: number }
 
 /** Of the MOST_SEATS, the most that agents may take: there is always room for people. */
 export const AGENT_SEATS = 6;
@@ -69,6 +71,13 @@ const NIGHTS = 12;
 /** The keeper's third blow at one block that somebody built, within so many ms, takes all that hand built this near to it, metres. The two before are refused as
  *  anybody's are: a pick that slips ruins no house. */
 const KEEPER_M = 4, KEEPER_MS = 10_000;
+/** What is built this near to a player is what they mean by it, metres; and what they do not want to see goes and comes again no oftener than this, ms: it is
+ *  thousands of cells for a word. */
+const THESE_M = 12, SEEN_AGAIN_MS = 1000;
+/** The most cells in one word (net/worldSync.ts). */
+const A_WORD = 600;
+/** Of whom one player wants to see no build, at most; and of whom all players together, the oldest wish forgotten first. */
+const UNSEEN_EACH = 200, UNSEEN = 5000;
 /** At dawn the hostile ones this near to somebody run, metres, for so long, ms; one farther than that from everybody is gone. */
 const ROUT_M = 45, ROUT_MS = 9000, OUT_OF_REACH_M = 40;
 const flat = (a: Flat, b: Flat) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -104,6 +113,38 @@ export function openWorld(kept: Kept | null, seed: number) {
   /** Whom each does not want to see, by their keys: whoever goes out and comes in again has another number. */
   const hides = new Map<string, Set<string>>();
   const veil = (one: Here, other: Here) => { if (hides.get(one.key)?.has(other.key)) { one.link.send({ t: 'about', i: other.f.id, y: 'hide' }); other.body?.shun(one.f.id, true); } };
+  /** Whose builds each does not want to see, by their keys, whether those are here or not. The builds stand: that one page is told of the land without them. */
+  const unseen = new Map<string, Set<string>>(kept?.unseen?.map(([by, of]) => [by, new Set(of)]));
+  function unsee(h: Here, whose: Iterable<string>, on: boolean) {
+    const mine = unseen.get(h.key) ?? new Set<string>();
+    for (const key of whose) { if (key === h.key || !key || mine.has(key) === on || (on && mine.size >= UNSEEN_EACH)) continue; if (on) mine.add(key); else mine.delete(key); h.turns.add(key); }
+    unseen.delete(h.key);
+    if (mine.size) unseen.set(h.key, mine);
+    let all = [...unseen.values()].reduce((n, of) => n + of.size, 0);
+    for (const [by, of] of unseen) if (all > UNSEEN) { all -= of.size; unseen.delete(by); } else break;
+    turn(h);
+  }
+  function turn(h: Here, now = performance.now()) {
+    if (!h.turns.size || now - h.turnedAt < SEEN_AGAIN_MS) return;
+    const { worldBlocks, chests } = S(), c: CellEntry[] = [];
+    for (const [k, v] of worldBlocks) if (v !== null && v > 0 && h.turns.has(rules.whose(k))) c.push([k, v]);
+    for (let i = 0; i < c.length; i += A_WORD) h.link.send(toEyes(h.key, { t: 'cells', c: c.slice(i, i + A_WORD), b: 0 }));
+    for (const [k, r] of chests) if (h.turns.has(rules.whoseChest(k))) h.link.send(toEyes(h.key, { t: 'chest', k, r, b: 0 }));
+    h.turns.clear();
+    h.turnedAt = now;
+  }
+  /** `m` as it goes to `key`. */
+  function toEyes(key: string, m: Message): Message {
+    const not = unseen.get(key);
+    if (!not) return m;
+    if (m.t === 'cells' && m.c.some(([k, v]) => v !== null && v > 0 && not.has(rules.whose(k)))) return { ...m, c: m.c.map(([k, v]): CellEntry => [k, v !== null && v > 0 && not.has(rules.whose(k)) ? null : v]) };
+    return m.t === 'chest' && m.r && not.has(rules.whoseChest(m.k)) ? { ...m, r: null } : m;
+  }
+  /** The world as `key` is told it on coming in. */
+  function sightOf(key: string) {
+    const s = S(), not = unseen.get(key);
+    return not ? { ...s, worldBlocks: new Map([...s.worldBlocks].filter(([k, v]) => !(v !== null && v > 0 && not.has(rules.whose(k))))), chests: new Map([...s.chests].filter(([k]) => !not.has(rules.whoseChest(k)))) } : s;
+  }
   let day = S().isDay;
   const thrice = (h: Here, k: string) => { const now = performance.now(), at = h.struck?.k === k ? h.struck.at.filter((t) => now - t < KEEPER_MS) : []; h.struck = { k, at: [...at, now] }; return at.length >= 2; };
   const wild = runWild(land);
@@ -137,8 +178,21 @@ export function openWorld(kept: Kept | null, seed: number) {
       shows: (from, o, notes) => { const by = here.get(from)?.f; return by?.seen ? shows.pass(from, by, o, notes) : []; },
       about: (from, of, y) => {
         const by = here.get(from), them = here.get(of);
-        if (!by || !them) return;
-        if (y === 'report') { if (!by.told.has(them.key) && told.length < 100) { by.told.add(them.key); told.push({ by: by.key, of: them.key }); } return; }
+        if (!by) return;
+        const tellOf = (key: string) => { if (!by.told.has(key) && told.length < 100) { by.told.add(key); told.push({ by: by.key, of: key }); } };
+        if (y === 'allBuilds') { unsee(by, [...unseen.get(by.key) ?? []], false); return; }
+        if (y === 'builds') {
+          const now = performance.now();
+          if (now - by.askedAt < SEEN_AGAIN_MS) return; // to look round is dear
+          by.askedAt = now;
+          const hands = by.f.seen ? rules.near(by.f.x, by.f.y, by.f.z, THESE_M).filter(([key]) => key !== by.key) : [];
+          if (hands.length) { tellOf(hands[0][0]); unsee(by, hands.map(([key]) => key), true); }
+          by.link.send({ t: 'notice', k: hands.length ? 'coop.builds.gone' : 'coop.builds.none', y: 'info' });
+          return;
+        }
+        if (!them) return;
+        if (y === 'report') { tellOf(them.key); return; }
+        unsee(by, [them.key], y === 'hide');
         const mine = hides.get(by.key) ?? new Set<string>();
         if (y === 'show') mine.delete(them.key); else if (mine.size < 200) mine.add(them.key);
         hides.delete(by.key); // who hid somebody last stands last
@@ -168,10 +222,10 @@ export function openWorld(kept: Kept | null, seed: number) {
     const card = { name: cleanName(who.card.name), colour: isInt(who.card.colour) && COLOURS[who.card.colour] ? who.card.colour : 0, ...(who.agent && { a: true as const }) };
     const at = who.at && rules.mayStand(who.key, who.at.x, who.at.y - EYE_OVER_SOLES_M, who.at.z) ? who.at : null;
     const to = at ?? { ...byTheFire(land), y: HEARTH_Y + 2 };
-    const f = play.let(narrowed(link), card, (w) => {
-      if (!who.agent) link.send({ t: 'welcome', v: SPEAKS, ...w, world: worldPart(buildSaveData(S(), { position: to })), at: to, slot: 'open', level: 1, led: true, ...(who.world && { name: who.world }), ...(rules.stands(who.key) > 0 && { mine: rules.stands(who.key) }) });
+    const f = play.let(narrowed(link, (m) => toEyes(who.key, m)), card, (w) => {
+      if (!who.agent) link.send({ t: 'welcome', v: SPEAKS, ...w, world: worldPart(buildSaveData(sightOf(who.key), { position: to })), at: to, slot: 'open', level: 1, led: true, ...(who.world && { name: who.world }), ...(rules.stands(who.key) > 0 && { mine: rules.stands(who.key) }), ...(unseen.has(who.key) && { less: true }) });
     });
-    const h: Here & { to: typeof to } = { ...who, f, link, to, told: new Set() };
+    const h: Here & { to: typeof to } = { ...who, f, link, to, told: new Set(), turns: new Set(), turnedAt: -Infinity, askedAt: -Infinity };
     here.set(f.id, h);
     if (!who.agent) veiled(h);
     const leave = link.onClose;
@@ -219,6 +273,7 @@ export function openWorld(kept: Kept | null, seed: number) {
       if (now - clockAt >= 1000) { const step = clockStep(S(), (now - clockAt) / 1000); clockAt = now; S().setGameTime((t: number) => t + step); if (S().nightCount >= NIGHTS && S().isDay && S().gameTime % HALF_CYCLE_UNITS > HALF_CYCLE_UNITS / 2) store.setState({ nightCount: 0 }); }
       if (S().isDay !== day) { day = S().isDay; if (day) { store.setState({ nightsHeld: S().hearthFlame > 0 ? S().nightsHeld + 1 : 0 }); rout(now); } }
       if (flees.size) flee(now);
+      for (const h of here.values()) turn(h, now);
       wild.step(dt, now);
       searches = 1;
       const bodies = [...here.values()].filter((h) => h.body);
@@ -243,7 +298,7 @@ export function openWorld(kept: Kept | null, seed: number) {
       return {
         cells: rules.changed().map((k): Placed => [k, worldBlocks.get(k) ?? null, rules.whose(k)]),
         chests: chests === was ? [] : [...new Set([...was.keys(), ...chests.keys()])].filter((k) => was.get(k) !== chests.get(k)).map((k): [string, Chest | null, string] => [k, chests.get(k) ?? null, rules.whoseChest(k)]),
-        state: { gameTime, nightCount, hearthFlame, held: nightsHeld, book: rules.book() },
+        state: { gameTime, nightCount, hearthFlame, held: nightsHeld, book: rules.book(), unseen: [...unseen].map(([by, of]): [string, string[]] => [by, [...of]]) },
       };
     },
     reported() { const all = told; told = []; return all; },
@@ -261,9 +316,11 @@ export function openWorld(kept: Kept | null, seed: number) {
   };
 }
 
-/** `link` as this world hears it: what no stranger's page may say never reaches the game. */
-function narrowed(link: Link): Link {
+/** `link` as this world hears it: what no stranger's page may say never reaches the game. And what goes to the page goes `toEyes` first. */
+function narrowed(link: Link, toEyes: (m: Message) => Message): Link {
+  const send: Link['send'] = (m) => link.send(toEyes(m));
   return new Proxy(link, {
+    get: (on, k) => (k === 'send' ? send : Reflect.get(on, k, on)),
     set(on, k, fn) {
       if (k !== 'onMessage' || !fn) return Reflect.set(on, k, fn);
       on.onMessage = (m) => { if (HEARD.has(m.t) && (m.t !== 'act' || LED_ACTS.has(String((m as { n?: unknown }).n)))) fn(m); };

@@ -122,6 +122,8 @@ jobs:
     name: there, from another place
     runs-on: ubuntu-24.04 # another machine, elsewhere, with no Mac to wait for: its page meets whoever is in the open worlds then
     timeout-minutes: 15
+    permissions: { contents: write } # pushes the pictures to refs/robot/<sha>-open-there, outside refs/heads
+    env: { SHA: '${{ github.event.pull_request.head.sha }}' }
     defaults: { run: { working-directory: frontend } }
     steps:
       - uses: actions/checkout@v7
@@ -130,9 +132,8 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium
       - run: node scripts/cloud/see-open.mjs --at https://crafty.neondrop.gg --out "$RUNNER_TEMP/open"
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with: { name: open-there, path: '${{ runner.temp }}/open', retention-days: 7 }
+      - if: always()
+        run: scripts/ci/publish-ref.sh "$RUNNER_TEMP/open" "refs/robot/$SHA-open-there"
 
   there-safari:
     if: github.event.action == 'labeled' && github.event.label.name == 'there'

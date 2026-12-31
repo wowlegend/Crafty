@@ -187,6 +187,16 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
     loose(whose: string, key: string) { const [x, , z] = cellKeyParts(key)!, plot = plotOf(x, z); return solid(whose, plot) && !has(whose, plot); },
     /** How much of theirs stands on their ground here, when there is a house among it. */
     stands(whose: string) { const its = [...plots.get(whose) ?? []]; return its.some((p) => solid(whose, p)) ? its.reduce((n, p) => n + (stands.get(p)?.get(whose) ?? 0), 0) : 0; },
+    /** Whose blocks stand within `m` of a place, either way and up and down, who has the most of them first. */
+    near(x: number, y: number, z: number, m: number) {
+      const n = new Map<string, number>();
+      for (const [k, h] of hand) {
+        if (!h.built || !h.whose) continue;
+        const c = cellKeyParts(k)!;
+        if (Math.abs(c[0] + 0.5 - x) <= m && Math.abs(c[2] + 0.5 - z) <= m && Math.abs(c[1] + 0.5 - y) <= m) n.set(h.whose, (n.get(h.whose) ?? 0) + 1);
+      }
+      return [...n].sort((a, b) => b[1] - a[1]);
+    },
     /** What the hand that built at `key` built within `m` of it. */
     round(key: string, m: number) {
       const [x, y, z] = cellKeyParts(key)!, by = hand.get(key)?.whose, out: string[] = [];

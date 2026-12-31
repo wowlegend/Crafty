@@ -4,7 +4,7 @@ import { useT, type Line } from '../../i18n/i18n.ts';
 import { Button, Icon, Key, Panel } from '../../ui/primitives/index.ts';
 import { Counter } from '../../ui/menu/Counter.jsx';
 import { nameText, whoText } from '../names.ts';
-import { closeWorld, goHome, hide, letIn, newCode, openWorld, removeFriend, report, toHearth, turnAway, useCoop, type Problem as Why } from '../session.ts';
+import { closeWorld, goHome, hide, hideBuilds, letIn, newCode, openWorld, removeFriend, report, showBuilds, toHearth, turnAway, useCoop, type Problem as Why } from '../session.ts';
 import { normalizeCode } from '../signal.ts';
 import { CODE_LENGTH } from '../../../api/_coop/rooms.js';
 import { openToAll } from '../openLink.ts';
@@ -90,7 +90,7 @@ const Problem = ({ problem }: { problem: Why | null }) => {
 /** The friends page: open the world, see who knocks and who is here; for a guest, the way home. */
 export function CoopPanel({ onClose }: { onClose: () => void }) {
   const t = useT(), pad = usePad();
-  const { role, status, problem, code, link, requests, friends, open, hidden } = useCoop();
+  const { role, status, problem, code, link, requests, friends, open, hidden, lessBuilt } = useCoop();
   const [about, setAbout] = useState<{ id: number; told: boolean } | null>(null);
   const locale = useGameStore((s) => s.locale);
   const started = useGameStore((s) => s.gameStarted);
@@ -151,6 +151,12 @@ export function CoopPanel({ onClose }: { onClose: () => void }) {
               ))}
             </Panel>
           ))}
+          {open && role === 'guest' && (
+            <div className="friends-new">
+              <Button variant="ghost" onClick={() => { hideBuilds(); onClose(); }} data-testid="coop-builds">{t('coop.builds.hide')}</Button>{t('coop.builds.about')}
+              {lessBuilt && <Button variant="ghost" onClick={() => { showBuilds(); onClose(); }} data-testid="coop-builds-show">{t('coop.builds.show')}</Button>}
+            </div>
+          )}
           {(pad || !isTouchDevice()) && <p className="friends-keys"><span><Key>Y</Key>{t('coop.key.say')}</span><span><Key>N</Key>{t('coop.key.point')}</span></p>}
           {role === 'host' && <Button variant="ghost" onClick={closeWorld} data-testid="coop-close">{t('coop.close')}</Button>}
         </section>

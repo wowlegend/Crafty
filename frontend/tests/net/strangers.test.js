@@ -76,6 +76,36 @@ it('whoever is hidden sees nothing more of the one who hid them, until that one 
   expect(id(bob)).toContain(who);
 });
 
+it('who built the most of what is not to be seen is reported, and what each does not want to see is kept with the world', () => {
+  const cells = (y, n, x = 100) => Array.from({ length: n }, (_, i) => [`${x + i}_${y}_20`, 3]);
+  ann.stand(103, 47, 24); bob.stand(100, 47, 24);
+  run(300);
+  bob.say({ t: 'dig', c: cells(46, 6) });
+  ann.say({ t: 'dig', c: cells(48, 2) });
+  run(1500);
+  w.reported();
+  ann.words.length = 0;
+  ann.say({ t: 'about', i: 0, y: 'builds' });
+  for (let i = 0; i < 50; i++) ann.say({ t: 'about', i: 0, y: 'builds' }); // and is looked for once
+  run(200);
+  expect(ann.of('notice').map((m) => m.k)).toEqual(['coop.builds.gone']);
+  expect(ann.of('cells').flatMap((m) => m.c).sort()).toEqual(cells(46, 6).map(([k]) => [k, null]).sort());
+  expect(w.reported()).toEqual([{ by: 'ann', of: 'bob' }]);
+  bob.say({ t: 'dig', c: [['107_46_20', 3]] });
+  run(1500);
+  expect(ann.of('cells').at(-1).c, 'and what they build after that').toEqual([['107_46_20', null]]);
+  expect(w.changes().state.unseen).toEqual([['ann', ['bob']]]);
+  // In by another door: the land as she wants it, from the first word.
+  const again = page('ann', { x: 103, y: 47, z: 24 }), blocks = new Map(again.of('welcome')[0].world.world_data.blocks);
+  expect([again.of('welcome')[0].less, blocks.has('100_46_20'), blocks.get('100_48_20')]).toEqual([true, false, 3]);
+  ann = again;
+  ann.say({ t: 'about', i: 0, y: 'allBuilds' });
+  run(1200);
+  expect(new Map(ann.of('cells').flatMap((m) => m.c)).get('100_46_20')).toBe(3);
+  expect(w.changes().state.unseen).toEqual([]);
+  ann.stand(100, 40, 0); bob.stand(104, 40, 0);
+});
+
 it('what somebody casts is seen by who is near it, and only where they are', () => {
   const burst = [NOTE.goesOff, 0, 0, 0, 0, 30];
   eve.say({ t: 'fx', o: [100, 40, 0], a: [burst] });
