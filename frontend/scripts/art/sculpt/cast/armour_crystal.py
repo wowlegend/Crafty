@@ -3,7 +3,7 @@ gem in a silver frame, shoulders with crystals standing on them, and a tall shie
 from _armour import *  # noqa: F403
 from form_golem import crystal
 
-STEEL, NIGHT, SILVER, GEM, GEM2, PALE, LINING = '#46587C', '#2A3550', '#D9E3EC', '#7CC4EE', '#4E9BD8', '#CDEBFA', '#262B3A'
+STEEL, NIGHT, SILVER, GEM, GEM2, PALE, LINING, HIDE, STRAP = '#46587C', '#2A3550', '#D9E3EC', '#7CC4EE', '#4E9BD8', '#CDEBFA', '#262B3A', '#4C5B80', '#86674C'
 
 
 def make():
@@ -137,7 +137,8 @@ def make():
     s.add(crystal(SHIELD + V(0.004, 0, 0), (1, 0, 0), 0.055, 0.030, 15), PALE, 'shield', 0.001)
     for x, y_ in ((0, 0.300), (0.180, 0.225), (-0.180, 0.225), (0.186, -0.030), (-0.186, -0.030), (0, -0.340)):
         s.add(ball(on_board((x, y_), bow, out=0.012), 0.0095), PALE, 'shield', 0.0008)
-    straps(S, s, LINING, bow)
+    lining(s, shape, bow, HIDE)
+    straps(S, s, STRAP, bow)
     s.within(SHIELD - V(0.16, 0.41, 0.25), SHIELD + V(0.09, 0.36, 0.25))
     return Character('armour-crystal', S.rig, sh, [], scale=1.0, lift=0.0)
 
@@ -145,4 +146,4 @@ def make():
 FINE = {'*': 0.7}
 CHARTS = (9.0, 0.6, 0.5)
 FAR_TRIS = 2200
-MATTER = {STEEL: 'plate', NIGHT: 'plate', SILVER: 'plate', GEM: 'gem', GEM2: 'gem', PALE: 'gem', LINING: 'leather', '*': 'plate'}
+MATTER = {STEEL: 'plate', NIGHT: 'plate', SILVER: 'plate', GEM: 'gem', GEM2: 'gem', PALE: 'gem', LINING: 'leather', HIDE: 'leather', STRAP: 'leather', '*': 'plate'}

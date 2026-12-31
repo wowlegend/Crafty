@@ -2,7 +2,7 @@
 three hoops and two tassets, sabatons, and a heater shield with a boss."""
 from _armour import *  # noqa: F403
 
-IRON, DARK, EDGE, LEATHER, BRASS, LINING, FIELD = '#9FA6AC', '#5E6266', '#C4CACD', '#5A3E2C', '#B08A4E', '#3A2E28', '#7A2F2A'
+IRON, DARK, EDGE, LEATHER, BRASS, LINING, FIELD, HIDE = '#9FA6AC', '#5E6266', '#C4CACD', '#5A3E2C', '#B08A4E', '#3A2E28', '#7A2F2A', '#85644A'
 
 
 def make():
@@ -121,6 +121,7 @@ def make():
     s.add(cone(o + V(0.030, 0, 0), o + V(0.066, 0, 0), 0.014, 0.003), EDGE, 'shield', 0.004)
     for x, y_ in ((-0.190, 0.200), (0.190, 0.200), (0, 0.228), (-0.193, 0.085), (0.193, 0.085), (0.172, -0.06), (-0.172, -0.06), (0.110, -0.185), (-0.110, -0.185), (0, -0.265), (0, -0.09)):
         rivet(s, on_board((x, y_), bow, out=0.012), 0.0068, BRASS, 'shield')
+    lining(s, shape, bow, HIDE)
     straps(S, s, LEATHER, bow)
     s.within(SHIELD - V(0.16, 0.34, 0.25), SHIELD + V(0.09, 0.28, 0.25))
     return Character('armour-iron', S.rig, sh, [], scale=1.0, lift=0.0)
@@ -129,4 +130,4 @@ def make():
 FINE = {'*': 0.7}
 CHARTS = (9.0, 0.6, 0.5)
 FAR_TRIS = 1800
-MATTER = {IRON: 'plate', DARK: 'metal', EDGE: 'plate', BRASS: 'plate', LEATHER: 'leather', LINING: 'leather', FIELD: 'wood', '*': 'plate'}
+MATTER = {IRON: 'plate', DARK: 'metal', EDGE: 'plate', BRASS: 'plate', LEATHER: 'leather', LINING: 'leather', HIDE: 'leather', FIELD: 'wood', '*': 'plate'}

@@ -234,7 +234,19 @@ def on_board(u, bow, bend=0.0, out=0.0, at=SHIELD):
     return at + V(out - bow * (x / 0.25) ** 2 - bend * (y / 0.35) ** 2, y, -x)
 
 
+def lining(s, outline, bow, colour, bend=0.0, inset=0.030):
+    """What the one who holds a shield sees of it all day: leather over wool, sewn down in diamonds."""
+    at, slab = SHIELD - V(0.0110, 0, 0), board(outline, bow, 0.0038, at=SHIELD - V(0.0110, 0, 0), grow=-inset, bend=bend)
+
+    def sewn(p):
+        x, y = -(p[:, 2] - at[2]), p[:, 1] - at[1]
+        a, b = np.abs(np.sin((x + y) * np.pi / 0.062)), np.abs(np.sin((x - y) * np.pi / 0.062))
+        return slab(p) - 0.0042 * np.minimum(a, b) ** 0.55 + 0.0012
+    s.add(Prim(sewn, SHIELD, 0.45), colour, 'shield', 0.0008)  # noqa: F405
+
+
 def straps(S, s, colour, bow):
     """Behind the board: what an arm goes through."""
     for y in (0.075, -0.075):
-        s.add(torus(SHIELD + V(-0.056, y, 0), 0.050, 0.006, axis=(0, 1, 0), squash=1.0), colour, 'shield', 0.002)  # noqa: F405
+        at = SHIELD + V(-0.056, y, 0)
+        s.add(Prim(lambda p, at=at: np.maximum(np.abs(np.hypot(p[:, 0] - at[0], p[:, 2] - at[2]) - 0.050) - 0.0030, np.abs(p[:, 1] - at[1]) - 0.0165 + 0.0015 * (np.abs(np.abs(p[:, 1] - at[1]) - 0.012) < 0.0012)), at, 0.09), colour, 'shield', 0.0015)  # noqa: F405
