@@ -12,14 +12,17 @@ import { watchDeep } from './deep.ts';
 import { LORD_STRINGS } from './lords/words.ts';
 import { LORD_VOICES } from './lords/voices.ts';
 import { LordWorld } from './lords/views.tsx';
+import { t } from '../i18n/i18n.ts';
 import { watchNights } from './lastNight.ts';
+import { watchFilm } from './film/nightFilm.ts';
 import { SendNight } from './SendNight.tsx';
 import { called, LordBar, TonightCard } from './lords/hud.tsx';
 import { makeGroupPlacer } from './groupPlacement.ts';
 import { runKindle } from './kindle.ts';
-import { makeFirstFight } from './firstFight.ts';
+import { makeFirstFight, PACK } from './firstFight.ts';
 import { makeGuestCoach } from './guestCoach.ts';
 import { company } from '../net/company.ts';
+import { filmAsked } from '../net/invited.ts';
 import { deeds } from '../game/playerDeeds.ts';
 import { isHostile } from '../combat/targeting.ts';
 import { relightHearth } from './hearthFlame.ts';
@@ -40,6 +43,7 @@ import { BloodTally } from './bloodViews.tsx';
 import { CrateDropRender } from './spoilsViews.tsx';
 import { spillCoins, dropCrate } from './spoils.ts';
 import { installBloodSky } from '../render/bloodSky.ts';
+import { loadCharacterModel, MOB_MODEL_URLS } from '../render/characterModels.ts';
 import { fetchCrate } from '../render/CrateModel.tsx';
 import { firstBlow } from '../store/firstBlow.ts';
 import { makeDungeonGuardians } from './dungeonGuardians.ts';
@@ -92,7 +96,7 @@ export function installNight() {
   useGameStore.subscribe(holds);
   if (lordsOn) watchDeep(useGameStore, { fellAt: () => lastAt });
   if (lordsOn) useGameStore.setState({ lordViews: { World: LordWorld, Bar: LordBar, Tonight: TonightCard, called, Send: SendNight } });
-  if (lordsOn) watchNights();
+  if (lordsOn) { watchNights(); if (filmAsked) watchFilm(t); }
   // After the siege's own dawn handler, so the marchers it releases are free for the payoff's rout.
   startDawnPayoff({ store: useGameStore, mobs: () => mobsQuery.entities, later: (fn, ms) => setTimeout(fn, ms) });
   installBloodSky();
@@ -171,7 +175,8 @@ export function installNight() {
   });
   if (first.stage() !== 'done') {
     if (leadsWorld()) opening.due();
-    void firstBlow().then(fetchCrate); // the brute's comes at the end of the fight
+    // The pack comes over the ridge some seconds after the blow that lights the fire, and the brute's crate at the end of the fight.
+    void firstBlow().then(() => { for (const kind of new Set(PACK)) void loadCharacterModel(MOB_MODEL_URLS[kind]!); fetchCrate(); });
     const offKill = on(EVENTS.mobKill, (_type, at, _source, entity) => { if (at && entity) first.fell(entity, at); });
     let quarter = 0;
     const timer = setInterval(() => {

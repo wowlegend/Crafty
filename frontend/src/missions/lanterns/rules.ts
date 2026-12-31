@@ -88,6 +88,8 @@ export const isleOf = (run: Pick<Run, 'day' | 'at' | 'side'>): Isle => roadOf(ru
 
 /** What a lantern pays each player who stood under it. */
 export const payOf = (at: number) => ({ coins: 6 + 4 * at, xp: 30 + 22 * at });
+/** The share of it that a lantern pays whoever has lit it that day before, and then no crate, no coins more and no relic: each comes once a day. */
+export const AGAIN = 0.25;
 /** An island's monsters against the ones outside, by how far along it is: the powers picked on the way are what carries a player past it. */
 export const strengthOf = (at: number, hit: number, hold: number) => ({ health: hit ** 0.85 * 1.3 ** at, damage: 1.2 * hold ** 0.8 * 1.16 ** at });
 

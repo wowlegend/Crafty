@@ -13,7 +13,7 @@ afterEach(() => { cleanup(); useCoop.setState({ role: 'solo', status: 'idle', op
 it('alone in the open world, nobody is asked to share a code there is none of', () => {
   useCoop.setState({ role: 'guest', status: 'playing', open: true });
   expect(says()).toContain('You are in the open world');
-  expect(document.body.textContent).not.toMatch(/Share the code|Up to three friends/);
+  expect(document.body.textContent).not.toMatch(/Share the code|Up to four friends/);
 });
 
 it('a world that was shut is the open world\'s own word, and is forgotten at home', () => {

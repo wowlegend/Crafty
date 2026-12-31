@@ -2,7 +2,7 @@
 // mergeStrings), so a player on their own downloads none of them.
 const EN = {
   'coop.title': 'Play with friends',
-  'coop.about': 'Up to three friends can join this world. Everyone keeps their own hero, bag and coins.',
+  'coop.about': 'Up to four friends can join this world. Everyone keeps their own hero, bag and coins.',
   'coop.you': 'You will be',
   'coop.shuffle': 'Another name',
   'coop.open': 'Open my world',
@@ -98,7 +98,7 @@ const EN = {
   'coop.news.spent': '{name} cannot be here: the line between your networks is used up for today. Try with both of you on Wi-Fi.',
   'coop.news.missed': '{name} could not get in: the two networks would not connect',
   'coop.news.wentAway': '{name} is not at the door any more',
-  'coop.news.noRoom': 'No room for {name}: three friends can visit at once',
+  'coop.news.noRoom': 'No room for {name}: four friends can visit at once',
   'coop.news.shut': '{name} cannot knock again until you make a new code',
   'coop.news.version': '{name} could not get in: one of you has an older Crafty. Both reload the page, then send a new link.',
   'coop.brokeFree': 'It broke free!',
@@ -132,7 +132,7 @@ export type CoopLine = keyof typeof EN;
 
 const ZH: Record<CoopLine, string> = {
   'coop.title': '和朋友一起玩',
-  'coop.about': '最多三位朋友可以来到这个世界。每个人都保留自己的角色、背包和金币。',
+  'coop.about': '最多四位朋友可以来到这个世界。每个人都保留自己的角色、背包和金币。',
   'coop.you': '你的名字',
   'coop.shuffle': '换个名字',
   'coop.open': '开放我的世界',
@@ -228,7 +228,7 @@ const ZH: Record<CoopLine, string> = {
   'coop.news.spent': '{name}暂时不能和你一起玩：你们两边网络之间的连接今天用完了。请两人都用 Wi-Fi 再试。',
   'coop.news.missed': '{name}没能进来：两边的网络连不上',
   'coop.news.wentAway': '{name}已经不在门口了',
-  'coop.news.noRoom': '{name}进不来了：最多同时来三位朋友',
+  'coop.news.noRoom': '{name}进不来了：最多同时来四位朋友',
   'coop.news.shut': '你换了新代码，{name}才能再来敲门',
   'coop.news.version': '{name}没能进来：你们中有一人的 Crafty 是旧版本。两人都刷新页面，再发一个新链接。',
   'coop.brokeFree': '它挣脱了！',

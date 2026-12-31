@@ -83,6 +83,8 @@ export interface MissionRun {
   wake?: number;
   /** Whether it has the player wherever they go: a ride home, a giant that walks. */
   holds?(): boolean;
+  /** It is no part of the story and is never done: the road and the needle go by it, but for whoever is in it. */
+  aside?: true;
   /** Whether the player is somewhere only it can have them, whatever other ground is near. */
   claims?(): boolean;
   /** Whether the ground it sleeps under is still another mission's to tell of. */
@@ -122,6 +124,9 @@ export interface MissionRun {
   /** `key` is whose blow it was (game/mobDamage.ts). */
   catches?(key: string): boolean;
   mark?(): CompassMark | null;
+  /** When it last caught a fall, or a second wind rose, on the world's clock; and the powers that stand before the player to choose from. */
+  flashAt?(): number;
+  offers?(): readonly unknown[];
   killed?(mob: Mob): void;
   /** The sunstone's flash went off (missions/sunstone.ts): wake what it falls on. */
   flash?(on: (p: Point, more?: number) => boolean): void;
@@ -163,7 +168,7 @@ export interface Rematch {
 }
 
 /** Why a block set down does not stay (game/deniedReason.ts). */
-type Shed = 'tower-sheds' | 'rift-sheds';
+type Shed = 'tower-sheds' | 'rift-sheds' | 'road-sheds';
 /** What a cell of a mission is to a pick: never, by a heavy blow, or by hand. */
 export type Ward = 'stone' | 'crack' | 'soft';
 /** What the build ray found (world/buildRay.ts), or null for nothing in reach. */

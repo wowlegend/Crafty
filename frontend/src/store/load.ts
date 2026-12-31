@@ -26,6 +26,7 @@ import { BLOCK_ID } from '../world/blockIds.ts';
 import { liveMark, readSeen, seenAtFirst, writeSeen } from '../game/seenLand.ts';
 import { lanternsIn, NO_WAIT } from '../world/lanternIndex.ts';
 import { sanitize } from '../game/vigil.ts';
+import { livePaid } from '../game/roadPaid.ts';
 import type { GameState } from './gameState.ts';
 
 /** The Hearth's flame by its quarters (night/hearthFlame.ts), whole in a save that says nothing of it. */
@@ -108,6 +109,7 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
     siege: liveSiege(game?.siege, { isDay, nightCount, worldSeed }),
     lords: game?.lords ?? null,
     vigil: sanitize(game?.vigil),
+    sentNight: typeof game?.sentNight === 'string' ? game.sentNight : null,
     dark: liveDark(game?.dark, nightCount),
     lastNightfall: null, shrineHold: null, dawnRush: wonTonight(game?.siege, { isDay, nightCount }) ? { night: nightCount, startedAt: gameTime } : null, fightSize: 0,
     reachedShrines: shrines.reached,
@@ -117,6 +119,7 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
     bloodTally: liveTally(prog?.bloodTally),
     sevenHeld: Number.isInteger(prog?.sevenHeld) ? prog!.sevenHeld as number : null,
     skinHeld: Number.isInteger(prog?.skinHeld) ? prog!.skinHeld as number : null,
+    roadPaid: livePaid(prog?.roadPaid),
     cratesOut: 0,
 
     squad: liveSquad(prog?.squad),
@@ -140,7 +143,7 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
     gameWon: treasureTaken(missions),
     endingPending: false, // it belongs to the world that was won
     missionHere: null, missionCard: null, missionShot: null, callStone: null, journey: null,
-    riftPowers: null, riftChoosing: false, riftToCome: 0,
+    riftPowers: null, riftChoosing: false, riftToCome: 0, roadTold: null,
 
     ship: game?.ship ?? null,
     travelGear: liveGear(prog?.travelGear),

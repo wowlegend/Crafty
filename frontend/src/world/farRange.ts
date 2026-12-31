@@ -103,7 +103,7 @@ async function picture(name: Parameters<typeof rangeFile>[0]) {
 
 interface FarRange { mesh: THREE.Object3D; follow(eye: THREE.Vector3, delta: number): void; dispose(): void }
 export function createFarRange(): FarRange {
-  const hours = uniform(new THREE.Vector4()), key = uniform(new THREE.Color()), sky = uniform(new THREE.Color());
+  const hours = uniform(new THREE.Vector4()), last = uniform(new THREE.Vector4()), peak = uniform(new THREE.Color(0, 0, 0)), from = uniform(0), key = uniform(new THREE.Color()), sky = uniform(new THREE.Color());
   const none = rangePicture.value, sunny = new THREE.Texture(), lits: { value: THREE.Texture }[] = [];
   rangeHere.value = 0;
   const seams = texture(new THREE.Texture()), mended = uniform(0), time = uniform(0), gold = uniform(0);
@@ -127,12 +127,12 @@ export function createFarRange(): FarRange {
     // From high up the land's edge lies under the horizon: the foot of the range goes into the air there, not to a cut.
     const clean = max(painted.a, max(within.a, 0.35)).mul(smoothstep(-0.0165, 0.004, dir.y)).pow(mix(30, 1, rangeHere)) // it comes out of the haze
       .pow(float(1).sub(smoothstep(0, 0.3, over).mul(smoothstep(1, 0.7, over)).mul(0.5))); // and the great mountain stands out of it
-    const rays = key as unknown as Node<'vec3'>, dome = sky as unknown as Node<'vec3'>, light = rays.mul(sun).add(dome).add(vec3(1, 0.55, 0.16).mul(blow).mul(0.4)), shade = rays.mul(0.12).add(dome);
+    const rays = key as unknown as Node<'vec3'>, dome = sky as unknown as Node<'vec3'>, light = rays.mul(sun).add(dome).add((peak as unknown as Node<'vec3'>).mul(dot(lit.mul(lit), last).mul(0.84).add(0.16)).mul(smoothstep(from, from.add(0.09), dir.y))).add(vec3(1, 0.55, 0.16).mul(blow).mul(0.4)), shade = rays.mul(0.12).add(dome);
     const stone = deep ? albedo.mul(mix(float(1), float(0.3), deep)).mul(mix(light, shade, deep)) : albedo.mul(light);
-    const from = deep ? glow.add(vec3(0.8, 0.44, 0.08).mul(gold).mul(smoothstep(0.55, 0.1, deep)).mul(smoothstep(0, 0.1, deep))) : glow;
+    const gilt = deep ? glow.add(vec3(0.8, 0.44, 0.08).mul(gold).mul(smoothstep(0.55, 0.1, deep)).mul(smoothstep(0, 0.1, deep))) : glow;
     const seen = fromAfarNode(stone.mul(heart.mul(0.7).oneMinus()), dir, clean, low);
     const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, side: deep ? THREE.DoubleSide : THREE.FrontSide });
-    m.colorNode = vec4(seen.rgb.add(from.mul(clean).mul(seen.a)), seen.a.mul(deep ? max(rangeHides(painted.a), step(0.05, deep)) : rangeHides(painted.a).mul(smoothstep(0.48, 0.52, seam.z)).mul(smoothstep(0, 0.024, dir.y))).mul(rangeHere));
+    m.colorNode = vec4(seen.rgb.add(gilt.mul(clean).mul(seen.a)), seen.a.mul(deep ? max(rangeHides(painted.a), step(0.05, deep)) : rangeHides(painted.a).mul(smoothstep(0.48, 0.52, seam.z)).mul(smoothstep(0, 0.024, dir.y))).mul(rangeHere));
     // It goes with the eye as the dome does: the sky's motion is right for it, and it takes no part in the mask of what the temporal filter leaves alone.
     m.mrtNode = mrt({ velocity: vec4(0) });
     m.name = 'far range';
@@ -170,6 +170,9 @@ export function createFarRange(): FarRange {
       const f = skyFrameRef.current;
       both.position.copy(eye);
       hoursOf(f.keyDir, hours.value);
+      hoursOf(f.sunDir, last.value); // the last sun, or the first, is on the peaks while the moon is the light on the land
+      peak.value.copy(f.afterglow.peak).multiplyScalar(1 / Math.PI);
+      from.value = f.afterglow.high;
       key.value.copy(f.keyColor).multiplyScalar(f.keyIntensity / Math.PI);
       sky.value.copy(f.hemiSky).multiplyScalar(f.hemiIntensity / Math.PI);
       sky.value.r += f.ambient.r * f.ambientIntensity / Math.PI; sky.value.g += f.ambient.g * f.ambientIntensity / Math.PI; sky.value.b += f.ambient.b * f.ambientIntensity / Math.PI;

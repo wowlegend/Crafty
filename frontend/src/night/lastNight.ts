@@ -1,4 +1,4 @@
-// lastNight.ts: the night this browser's world just had, kept so that it can be sent (sentNight.ts), and the one a friend sent, to measure it by.
+// lastNight.ts: the night this browser's world just had, kept so that it can be sent (sentNight.ts), beside the one a friend sent, to measure it by.
 import { create } from 'zustand';
 import type { StoreApi } from 'zustand';
 import { EVENTS, on } from '../game/eventBus.ts';
@@ -11,10 +11,10 @@ import { leadsWorld } from '../net/role.ts';
 import { players } from '../net/players.ts';
 import { titleOf } from './lords/words.ts';
 import { book } from './lords/run.ts';
-import { packNight, WALLS_M, type SentNight } from './sentNight.ts';
+import { packNight, readNight, WALLS_M, type SentNight } from './sentNight.ts';
 
-/** `last`: the night that ended last, `beat` is told of `theirs`: how a friend held the one this world was made from. */
-export const useLastNight = create<{ last: SentNight | null; theirs: SentNight | null }>(() => ({ last: null, theirs: null }));
+/** `last`: the night that ended last. */
+export const useLastNight = create<{ last: SentNight | null }>(() => ({ last: null }));
 
 /** What stands round the fire, of what hands put there. */
 const wallsOf = (blocks: GameState['worldBlocks']): SentNight['walls'] => [...blocks].filter((c): c is [string, number] => {
@@ -34,7 +34,7 @@ export function watchNights(store: Pick<StoreApi<GameState>, 'getState' | 'subsc
     // The dawn makes a fire that held whole again before it is told of, so what was left of it is read as the clock crosses.
     store.subscribe((s, was) => { if (!was.isDay) flame = was.hearthFlame; }),
     on(EVENTS.dawn, () => {
-      const s = store.getState(), last = dusk && { ...dusk, flame: Math.round(flame * 4) }, { theirs } = useLastNight.getState();
+      const s = store.getState(), last = dusk && { ...dusk, flame: Math.round(flame * 4) }, theirs = readNight(s.sentNight, () => true); // how a friend held the one this world was made from
       dusk = null;
       if (!last) return;
       useLastNight.setState({ last });

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { isDark } from './dark.ts';
-import { biteOf, burnt, dawn, deepAfter, feed, FRESH, GRACE_S, heldBy, kept, lays, MARK_EVERY, MOST_LOADS, needOf, RINGS, ringOf, sanitize, takes, throws, type Vigil } from './vigil.ts';
+import { biteOf, burnt, dawn, deepAfter, feed, FRESH, GRACE_S, heldBy, hungerOf, kept, lays, lightOf, MARK_EVERY, MOST_LOADS, needOf, RINGS, ringOf, sanitize, takes, throws, type Vigil } from './vigil.ts';
 
 const at = { x: 1, y: 51, z: 2 };
 
@@ -15,13 +15,13 @@ it('the fire grows by what it eats, carries over what was too much, asks more of
   expect([v.step, v.fed, ringOf(v.step), needOf(v.step, 1)]).toEqual([RINGS.length, 0, Infinity, 0]);
 });
 
-it('a night the fire lives through counts, each fifth is a mark, and a fire that goes out falls back to the last mark and no further', () => {
+it('a night the fire lives through counts, each third is a mark, and a fire that goes out falls back to the last mark and no further', () => {
   let v: Vigil = { ...FRESH, step: 1 };
   for (let i = 0; i < MARK_EVERY + 2; i++) v = dawn(v);
-  expect([v.held, v.best, v.mark]).toEqual([7, 7, { held: 5, step: 1 }]);
-  v = dawn({ ...lays(v, 'log', at), step: 4, fed: 3, out: 7 });
-  expect(v).toMatchObject({ held: 5, best: 7, step: 1, fed: 0, loads: [], out: null });
-  expect(dawn({ ...FRESH, held: 3, best: 9, out: 3 })).toMatchObject({ held: 0, best: 9 });
+  expect([v.held, v.best, v.mark]).toEqual([5, 5, { held: 3, step: 1 }]);
+  v = dawn({ ...lays(v, 'log', at), step: 4, fed: 3, out: 5 });
+  expect(v).toMatchObject({ held: 3, best: 5, step: 1, fed: 0, loads: [], out: null });
+  expect(dawn({ ...FRESH, held: 2, best: 9, out: 2 })).toMatchObject({ held: 0, best: 9 });
 });
 
 it('a thing is in one hand at a time, a hand holds one, and what is thrown lies where it came down', () => {
@@ -58,6 +58,20 @@ it('a record from a save or a friend is made safe, and a save keeps nothing in a
   expect(sanitize(JSON.parse(JSON.stringify(kept(bad))))).toEqual(kept(bad));
 });
 
+it('one who does nothing holds the first night and not the third; each night and each friend make the fire hungrier', () => {
+  expect(hungerOf(1, 1)).toBeLessThan(3);
+  expect(hungerOf(3, 1)).toBeLessThan(4);
+  expect(hungerOf(4, 1)).toBeGreaterThan(4);
+  for (const [n, p] of [[1, 1], [4, 2], [9, 4]] as const) { expect(hungerOf(n + 1, p)).toBeGreaterThan(hungerOf(n, p)); expect(hungerOf(n, p + 1)).toBeGreaterThan(hungerOf(n, p)); }
+  // Never more than each of them can fetch: a log is a quarter, and a tree and back is about half a minute.
+  for (let p = 1; p <= 5; p++) expect((hungerOf(100, p) - 4) / p).toBeLessThanOrEqual(6);
+});
+it('the light draws in as the fire burns down, by night alone', () => {
+  expect(lightOf(0, 1, false)).toBe(RINGS[0]);
+  expect(lightOf(0, 0.25, true)).toBe(RINGS[0]);
+  expect([1, 0.75, 0.5, 0.25].map((f) => lightOf(0, f, false)).every((r, i, all) => !i || r < all[i - 1]!)).toBe(true);
+  expect(lightOf(RINGS.length, 0.25, false)).toBe(Infinity);
+});
 it('where friends hold the night nobody picks how deep the dark goes: from the ninth on it goes one step deeper with each night held, and comes back with the mark', () => {
   expect([0, 5, 8, 9, 14, 40].map((held) => deepAfter(held).step)).toEqual([0, 0, 0, 1, 6, 20]);
   expect(isDark({ ...deepAfter(12) }), 'as a friend\u2019s page takes it').toBe(true);

@@ -367,9 +367,9 @@ export function splitTombstone(saveData: Stored, paidQuestIds: string[] = []): T
  */
 export const PERSISTED_KEYS = Object.freeze([
   '_tombstone', 'worldBlocks', 'chests', 'inventory', 'questState',
-  'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'crates', 'weaponTemper', 'cratesOut', 'bloodTally', 'sevenHeld', 'skinHeld', 'binds', 'runeBook', 'coins', 'flasks', 'fellTo',
+  'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'crates', 'weaponTemper', 'cratesOut', 'bloodTally', 'sevenHeld', 'skinHeld', 'roadPaid', 'binds', 'runeBook', 'coins', 'flasks', 'fellTo',
   'nightCount', 'lastRewardedNight', 'ember', 'emberBuildDay', 'squad', 'home', 'fieldGuide', 'pup',
-  'worldSeed', 'landKept', 'ringAt', 'cavesShut', 'landSeen', 'landMark', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'hearthFlame', 'fireOutOn', 'siege', 'lords', 'dark', 'vigil', 'reachedShrines', 'rewardedShrines', 'firstChestOpened', 'litShrines',
+  'worldSeed', 'landKept', 'ringAt', 'cavesShut', 'landSeen', 'landMark', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'hearthFlame', 'fireOutOn', 'siege', 'lords', 'dark', 'vigil', 'sentNight', 'reachedShrines', 'rewardedShrines', 'firstChestOpened', 'litShrines',
   'questSpine', 'missions', 'travelGear', 'fishBook', 'ship',
   'bossActive', 'bossHealth', 'bossDefeated', 'bossTier', 'bossKillNight', 'dragonCalled',
   'playerHealth', 'maxHealth', 'mana', 'maxMana',
@@ -462,6 +462,8 @@ export function buildSaveData(state: Persisted, { position, lying }: { position?
       // The day of the seven's last rescue, once a day for each player (missions/secrets/stands.ts), and of the Second Skin's.
       sevenHeld: state.sevenHeld,
       skinHeld: state.skinHeld,
+      // The lanterns of today's road this player has lit (missions/lanterns/run.ts).
+      roadPaid: state.roadPaid,
       // The binding and its places, as the version before keeps them: talents, with none left to spend.
       talentPoints: 0,
       unlockedTalents: asTalents(state.binds ?? 0),
@@ -522,6 +524,7 @@ export function buildSaveData(state: Persisted, { position, lying }: { position?
       lords: state.lords ?? undefined,
       // The night is held here by friends round one fire (game/vigil.ts); absent in a world that tells the story.
       vigil: kept(state.vigil),
+      sentNight: state.sentNight || undefined,
       // How deep the dark goes, and how deep it may (game/dark.ts).
       dark: state.dark,
       // The frontier shrines this world has reached, and those whose reward chest has been opened (drops/useTreasureChests.ts).

@@ -5,7 +5,6 @@
 // 3 members.
 import { MOB_TYPES } from '../game/mobTypes.ts';
 import { ELITE_RANKS, type EliteRank } from '../game/eliteRank.ts';
-import { FIRST_KINDS } from '../game/spawnWeights.ts';
 import type { Rng } from '../game/simRandom.ts';
 import type { Mob } from '../ecs/entity.ts';
 import { zoneTier } from '../world/zoneTier.ts';
@@ -67,11 +66,11 @@ const isHostile = (type: string) => !MOB_TYPES[type].passive;
 const allHostile = (r: EncounterRow) => r.members.every((m) => isHostile(m.type));
 const allPassive = (r: EncounterRow) => r.members.every((m) => !isHostile(m.type));
 
-/** The rows drawable in `context` at `zoneTier`; `passiveOnly` keeps the rows with no hostile member, `first` those of FIRST_KINDS alone. */
-export function eligibleRows({ context, zoneTier = 0, passiveOnly = false, first = false }: { context: Context; zoneTier?: number; passiveOnly?: boolean; first?: boolean }) {
+/** The rows drawable in `context` at `zoneTier`; `passiveOnly` keeps the rows with no hostile member, `among` those of these kinds alone. */
+export function eligibleRows({ context, zoneTier = 0, passiveOnly = false, among = null }: { context: Context; zoneTier?: number; passiveOnly?: boolean; among?: ReadonlySet<string> | null }) {
   const t = tierOf(zoneTier);
   return ENCOUNTERS.filter((r) => r.contexts.includes(context) && t >= r.tiers[0] && t <= r.tiers[1]
-    && (!passiveOnly || allPassive(r)) && (!first || r.members.every((m) => FIRST_KINDS.has(m.type))));
+    && (!passiveOnly || allPassive(r)) && (!among || r.members.every((m) => among.has(m.type))));
 }
 
 function drawRow(rows: readonly EncounterRow[], r: number) {
@@ -85,10 +84,10 @@ function drawRow(rows: readonly EncounterRow[], r: number) {
 /** One group, leader first, or null when nothing in `context` fits. With probability `hostileBias` the draw keeps to the all-hostile rows.
  *  An ember elite rolls from tier 2, once a group, on its first hostile member; neither it nor a row's own affix passes `elitesAlive` up to
  *  the cap. `rng` is consumed in a fixed order (bias, row, counts, elite), so a seeded stream replays. */
-export function pickEncounter({ context, zoneTier = 0, rng, passiveOnly = false, first = false, hostileBias = 0, elitesAlive = 0 }: {
-  context: Context; zoneTier?: number; rng: Rng; passiveOnly?: boolean; first?: boolean; hostileBias?: number; elitesAlive?: number;
+export function pickEncounter({ context, zoneTier = 0, rng, passiveOnly = false, among = null, hostileBias = 0, elitesAlive = 0 }: {
+  context: Context; zoneTier?: number; rng: Rng; passiveOnly?: boolean; among?: ReadonlySet<string> | null; hostileBias?: number; elitesAlive?: number;
 }): Group | null {
-  let rows = eligibleRows({ context, zoneTier, passiveOnly, first });
+  let rows = eligibleRows({ context, zoneTier, passiveOnly, among });
   if (!rows.length) return null;
   if (!passiveOnly && hostileBias > 0 && rng() < hostileBias) {
     const hostile = rows.filter(allHostile);

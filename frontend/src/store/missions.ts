@@ -21,6 +21,11 @@ export interface MissionsFields {
   riftChoosing: boolean;
   /** How many of the Rift's wave are still to come, beside those that stand. The world's: its leader writes it. */
   riftToCome: number;
+  /** What an island of the Lantern Road asks now, as its leader tells the friends up there (missions/lanterns/told.ts). */
+  roadTold: import('../missions/lanterns/told.ts').RoadTold | null;
+  setRoadTold(told: MissionsFields['roadTold']): void;
+  /** The day whose road this player walked last, and how many of its lanterns they have lit: each pays in full once a day. Saved. */
+  roadPaid: import('../game/roadPaid.ts').RoadPaid | null;
   /** The stone the player stands by that calls a fallen boss back (missions/rematch.ts). */
   callStone: CallStone | null;
   missionViews: { Card: ComponentType; Told: ComponentType; Journey: ComponentType; Objective: ComponentType; Scene: ComponentType; Rift: ComponentType; Giant: ComponentType; SeaMap: ComponentType; /** Whether the mission the player is at has a line to say, */ open(state: GameState): boolean; /** and whether it is how to get away from it, now that it is done. */ leaving(state: GameState): boolean } | null;
@@ -42,6 +47,9 @@ export const missions = (set: SetState) => ({
   // The Ember Rift (missions/rift/): the player's powers while a run lasts.
   riftChoosing: false,
   riftToCome: 0,
+  roadTold: null,
+  setRoadTold: (roadTold) => set({ roadTold }),
+  roadPaid: null,
   riftPowers: null,
   // The giant's fight as it goes (missions/giant/moves.ts); a world that loads finds it asleep.
   giantFight: null,

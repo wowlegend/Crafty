@@ -92,7 +92,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     for (const run of all) {
       const c = run.middle(), wake = run.wake ?? WAKE_M, d = c ? Math.hypot(p.x - c.x, p.z - c.z) : Infinity;
       if (d >= (run.id === was ? wake + REST_M - WAKE_M : wake)) continue;
-      if (holds && (run.id === 'rift' || run.record?.().done) && !(run.inside ? run.inside(p) : d < ROOMS_M) && !run.goal?.()) continue;
+      if (holds && (run.aside || run.record?.().done) && !(run.inside ? run.inside(p) : d < ROOMS_M) && !run.goal?.()) continue;
       return run.id;
     }
     return holds?.id ?? null;
@@ -172,8 +172,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
      *  Nothing else calls while they are in the middle of one. */
     mark() {
       const here = hereRun(), r = here?.record?.();
-      // The Rift is never done, and hangs over ground that leads to every other place.
-      if (r?.seen && !r.done && (here!.id !== 'rift' || here!.inside?.(me()))) return here!.mark?.() ?? null;
+      if (r?.seen && !r.done && (!here!.aside || here!.inside?.(me()))) return here!.mark?.() ?? null;
       for (const run of hereFirst()) { const m = known(run) ? run.mark?.() : null; if (m) return m; }
       return null;
     },
@@ -184,7 +183,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
      *  have heard of and not done. `at` is null while it means the player to find their own way. */
     road() {
       for (const run of hereFirst()) {
-        if (run.id !== 'rift' && known(run) && !run.record?.().done) return { id: run.id as MissionId, at: run.mark?.() ?? null };
+        if (!run.aside && known(run) && !run.record?.().done) return { id: run.id as MissionId, at: run.mark?.() ?? null };
       }
       return null;
     },
