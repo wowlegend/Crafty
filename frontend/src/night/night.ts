@@ -39,6 +39,7 @@ import { CrateDropRender } from './spoilsViews.tsx';
 import { spillCoins, dropCrate } from './spoils.ts';
 import { installBloodSky } from '../render/bloodSky.ts';
 import { fetchCrate } from '../render/CrateModel.tsx';
+import { firstBlow } from '../store/firstBlow.ts';
 import { makeDungeonGuardians } from './dungeonGuardians.ts';
 import { makeRoomPrize } from './roomPrize.ts';
 import { pickRelic } from '../arms/relicPowers.ts';
@@ -161,7 +162,7 @@ export function installNight() {
   });
   if (first.stage() !== 'done') {
     if (leadsWorld()) opening.due();
-    setTimeout(fetchCrate, 8000); // the brute's is a minute away
+    void firstBlow().then(fetchCrate); // the brute's comes at the end of the fight
     const offKill = on(EVENTS.mobKill, (_type, at, _source, entity) => { if (at && entity) first.fell(entity, at); });
     let quarter = 0;
     const timer = setInterval(() => {

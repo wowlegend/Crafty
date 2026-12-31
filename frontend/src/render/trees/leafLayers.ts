@@ -8,9 +8,13 @@
 //   relief  RG the slope of the leaf or the bark
 // PURE but for fetchLeafLayers: the tests run the rest.
 import detail from './leaves/detail.avif?url';
+import detailSmall from './leaves/detail.small.avif?url';
 import relief from './leaves/relief.avif?url';
+import reliefSmall from './leaves/relief.small.avif?url';
 
-const FILES = { detail, relief };
+/** The pictures as they were baked, and at half the side (scripts/art/halve-sheets.py). */
+export const LEAF_FILES = { whole: { detail, relief }, small: { detail: detailSmall, relief: reliefSmall } } as const;
+export type LeafSize = keyof typeof LEAF_FILES;
 
 export const LAYER_SIZE = 512;
 export const LAYERS = ['broad', 'broad2', 'birch', 'maple', 'maple2', 'spray', 'snow', 'jungle', 'frond', 'willow', 'vine', 'acacia', 'twigs', 'clump', 'litter',
@@ -23,7 +27,7 @@ export const FIRST_BARK = LAYER.barkOak;
 /** One size of an array: every layer's texels, one layer after another. */
 export interface LeafLevel { data: Uint8Array<ArrayBuffer>; width: number; height: number }
 /** The two arrays, mips and all. */
-export interface LeafLayers { detail: LeafLevel[]; relief: LeafLevel[]; /** What they are packed as (render/packPictures.ts); plain without. */ format?: number; /** Why the pictures could not be had, where the plain ones stand in. */ lost?: string }
+export interface LeafLayers { detail: LeafLevel[]; relief: LeafLevel[]; /** Which pictures they were read from. */ size?: LeafSize; /** What they are packed as (render/packPictures.ts); plain without. */ format?: number; /** Why the pictures could not be had, where the plain ones stand in. */ lost?: string }
 
 /** A small seeded generator (mulberry32). */
 export function rng(seed: number) {
@@ -106,11 +110,11 @@ export function plainLayers(S = 64) {
 }
 
 /** The baked pictures, unpacked; the plain ones when they will not come. In a worker. */
-export async function fetchLeafLayers() {
-  const read = async (name: keyof typeof FILES) => {
+export async function fetchLeafLayers(size: LeafSize = 'whole') {
+  const files = LEAF_FILES[size], read = async (name: keyof typeof files) => {
     for (let tries = 0; ; tries++) {
       try {
-        const reply = await fetch(FILES[name]);
+        const reply = await fetch(files[name]);
         if (!reply.ok) throw new Error(`${name}: ${reply.status}`);
         const picture = await createImageBitmap(await reply.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }), { width, height } = picture;
         const board = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true });
@@ -124,5 +128,5 @@ export async function fetchLeafLayers() {
       }
     }
   };
-  try { const [detail, relief] = await Promise.all([read('detail'), read('relief')]); return unpackLayers(detail, relief); } catch (e) { return { ...plainLayers(), lost: String(e) }; }
+  try { const [detail, relief] = await Promise.all([read('detail'), read('relief')]); return { ...unpackLayers(detail, relief, size === 'small' ? LAYER_SIZE / 2 : LAYER_SIZE), size }; } catch (e) { return { ...plainLayers(), lost: String(e) }; }
 }
