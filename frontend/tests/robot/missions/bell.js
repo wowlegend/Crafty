@@ -66,12 +66,25 @@ export const bell = missionLeg('bell', {
     await p.until(() => s.record().tolled, 3, 'the great bell to answer');
     await p.seconds(5);
     // The Warden: its crust comes off to a heavy blow, and it is hurt while it is off.
-    const warden = await p.until(() => s.mobs().find((e) => e.warden), 5, 'the Warden');
+    const warden = () => s.mobs().find((e) => e.warden);
+    await p.until(warden, 5, 'the Warden');
     await s.go(3, -22.5, { limit: 15, within: 1.5 });
-    const near = () => ({ x: warden.position.x, y: warden.position.y + 0.8, z: warden.position.z });
-    for (let i = 0; i < 40 && !s.record().warden; i++) {
+    // Whoever falls to it stands up out there, over the hall. It may be gone meanwhile, and another comes up for whoever is in the hall: down the stair again.
+    const down = async () => {
       if (!S().isAlive) await p.rise();
-      if (warden.crusted) { await p.walk(near, { within: 2.8, limit: 20, fight: false, what: 'the Warden' }); await p.heavy(near); } else await p.fight({ m: 14, limit: 5, done: () => warden.crusted || s.record().warden });
+      p.log('fell to the Warden, and goes down to it again');
+      await s.go(0.5, 7, { within: 3, limit: 120, fight: true });
+      await s.go(0.5, 4.2, { within: 1 });
+      await s.go(0.5, -13.5, { h: 10, limit: 30, within: 0.9 });
+      await s.go(0.5, -16.2, { h: 10, within: 0.9 });
+      await s.go(3, -22.5, { limit: 15, within: 1.5 });
+      await p.until(() => warden() || s.record().warden, 8, 'the Warden to come up again');
+    };
+    for (let i = 0; i < 60 && !s.record().warden; i++) {
+      if (!S().isAlive || s.here().h > 14) { await down(); continue; }
+      const e = warden(), near = () => ({ x: e.position.x, y: e.position.y + 0.8, z: e.position.z });
+      if (!e) { await p.seconds(0.5); continue; }
+      if (e.crusted) { await p.walk(near, { within: 2.8, limit: 20, fight: false, what: 'the Warden' }); await p.heavy(near); } else await p.fight({ m: 14, limit: 5, done: () => warden()?.crusted || s.record().warden });
     }
     await p.until(() => s.record().warden, 2, 'the Warden to fall');
     // The treasure, and the well home.

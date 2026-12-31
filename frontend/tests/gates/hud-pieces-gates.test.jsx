@@ -23,9 +23,14 @@ import { ownsTouch } from '../../src/input/touchOwnership.js';
 import { ecs } from '../../src/ecs/world.js';
 import * as THREE from 'three';
 import { GameMethods } from '../../src/GameMethods.ts';
+import { awake } from '../../src/powers/build.ts';
+import { worldNow } from '../../src/game/worldClock.ts';
 import { mobEntity } from '../../src/game/mobTypes.ts';
 import { nametagFor } from '../../src/game/nametagData.ts';
 import { mirror } from '../../src/player/mirror.ts';
+import { greatNear } from '../../src/fight/greatFoes.ts';
+import { me } from '../../src/net/players.ts';
+import { setPadHeld } from '../../src/input/pad.ts';
 
 const S = () => useGameStore.getState();
 import { TOLD } from '../_support/told.ts';
@@ -68,6 +73,11 @@ describe('the vitals', () => {
     set({ ember: EMBER_MAX, questSpine: { index: 3 } });
     expect(fire.dataset.full).toBe('true');
     expect(lit(), 'a full fire is cut off at its tip').toMatch(/^inset\(-/);
+    // The Heart it woke is awake for so long, and the fire that is empty by then says how much of that is left.
+    set({ ember: 0, heartLeft: 0.25 });
+    expect([lit().slice(0, 9), fire.dataset.full, fire.getAttribute('aria-valuenow')]).toEqual(['inset(75%', 'false', '25']);
+    set({ heartLeft: null });
+    expect(lit()).toMatch(/^inset\(100%/);
   });
 
   const keys = () => [...screen.getByTestId('powers').querySelectorAll('.power')].map((el) => [el.dataset.testid, el.textContent, el.dataset.lit]);
@@ -80,6 +90,18 @@ describe('the vitals', () => {
     expect([...document.querySelectorAll('[data-inhand="true"]')].map((el) => el.dataset.testid)).toEqual(['element-frost']);
     set({ mana: 9 });
     expect(keys().map(([, , lit]) => lit)).toEqual(['false', 'true', 'false']);
+    Object.assign(awake, { heart: 'blade', until: worldNow() + 15000 }); // an awakened Heart casts for nothing
+    set({ mana: 8 });
+    expect(keys().map(([, , lit]) => lit)).toEqual(['true', 'true', 'true']);
+    awake.heart = null;
+  });
+
+  it('the flasks beat for somebody badly hurt who can drink one, and not for a beast, who cannot', () => {
+    set({ ...FULL, playerHealth: 20, flasks: 2 });
+    render(<Vitals />);
+    expect(screen.getByTestId('flasks').dataset.low).toBe('true');
+    set({ beastFormActive: true });
+    expect(screen.getByTestId('flasks').dataset.low).toBe('false');
   });
 
   it('the full fire shows the key that wakes the Heart, and a rune to choose shows the key to its page', () => {
@@ -121,10 +143,22 @@ describe('the belt', () => {
     const read = (b) => [slot(b).querySelector('[data-hotbar-count]').textContent, slot(b).dataset.empty];
     expect(['grass', 'dirt', 'stone', 'wood', 'sand'].map(read)).toEqual([['5', 'false'], ['1', 'false'], ['0', 'true'], ['0', 'true'], ['999+', 'false']]);
   });
+  it('has a lit slot with its count for a block chosen in the bag, among nine as ever', () => {
+    render(belt({ snow: 7 }));
+    expect(slot('snow')).toBeNull();
+    act(() => useGameStore.getState().setSelectedBlock('snow'));
+    expect([slot('snow').querySelector('[data-hotbar-count]').textContent, slot('snow').className.includes('slot-lit'), document.querySelectorAll('[data-hotbar-block]').length]).toEqual(['7', true, 9]);
+  });
   it.each([[0, '0%'], [75, '50%'], [400, '100%'], [-5, '0%'], [undefined, '0%']])('%s XP toward level 3 fills the thread to %s', (currentXP, width) => {
     set({ level: 2, currentXP });
     render(<Belt />);
     expect([screen.getByTestId('hotbar-xp').style.width, screen.getByTestId('hotbar-level').textContent]).toEqual([width, 'Lv 2']);
+  });
+  it('names the shape that is being built with, and says nothing of single blocks', () => {
+    render(belt({}));
+    expect(screen.queryByTestId('belt-shape')).toBeNull();
+    set({ buildingMode: 'wall' });
+    expect(screen.getByTestId('belt-shape').querySelector('svg')).not.toBeNull();
   });
   it('shows the spell in hand on a keyboard, and owns its taps on touch', () => {
     set({ activeSpell: 'iceball' });
@@ -169,6 +203,20 @@ describe('the fight', () => {
   it('a guardian is named by its own name, not its body\'s kind', () => {
     set({ targetEntity: { ...MOB, type: 'moss_brute', npcName: 'The Slabback', nameKey: 'mission.tower.card.keeper' } });
     expect(render(<TargetFrame />).container.textContent).toBe('The Slabback');
+  });
+  it('one of the great ones is named as any other till it has seen the player, and then by the bar at the top; asleep it is a rock', () => {
+    const { x, y, z } = me(), foe = ecs.add(Object.assign(mobEntity('moss_brute', 1, { x: x + 3, y, z }, 0, 0), { great: 'tower' }));
+    GameMethods.checkMobsInMeleeCone = () => [foe];
+    const named = (more) => {
+      Object.assign(foe, more);
+      mirror({ mirroredAt: -1, soulbind: { cooldownUntil: 0 }, camera: new THREE.PerspectiveCamera() }, { state: { clock: { elapsedTime: 1 } }, verbNow: 0, at: { x, y, z } });
+      const { queryByTestId, unmount } = render(<TargetFrame />), on = !!queryByTestId('target-frame');
+      unmount();
+      return [on, greatNear() === foe];
+    };
+    try {
+      expect([named({ isAggro: false }), named({ isAggro: true }), named({ isAggro: false, missionSleeps: true })]).toEqual([[true, false], [false, true], [false, false]]);
+    } finally { delete GameMethods.checkMobsInMeleeCone; ecs.remove(foe); }
   });
   it('a foe the snare would take wears the snare\'s jade, a boar struck weak too; one of rank, a mission\'s own, and whoever stands before a player who cannot bind yet never do', () => {
     const jade = (type, more, binds = 2) => {
@@ -230,6 +278,10 @@ describe('what Talk would do', () => {
     expect([button.tagName, !!ownsTouch(button)]).toEqual(['BUTTON', true]);
     fireEvent.click(button);
     expect(openNearbyChest).toHaveBeenCalledTimes(1);
+    expect(button.querySelector('.pad')).toBeNull();
+    act(() => setPadHeld('xbox')); // and with a controller held to the tablet it says which of its buttons does it
+    expect(button.querySelector('.pad').dataset.pad).toBe('west');
+    act(() => setPadHeld(null));
   });
   it('Talk stays while a villager is still speaking: a thumb has no other way to press it', () => {
     const smith = ecs.add({ isMob: true, type: 'villager', health: 20, role: 'smith', npcName: 'Mara', id: 'smith', position: { x: 501, y: 60, z: 500 } });

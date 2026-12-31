@@ -13,7 +13,7 @@ export const FAR_BIOME: Readonly<Record<BiomeName, { ground: string; arid: numbe
   swamp: { ground: '#83934C', arid: 0.1, conifer: 0 },
   jungle: { ground: '#72B442', arid: 0.15, conifer: 0 },
   savanna: { ground: '#CDBA66', arid: 0.6, conifer: 0 },
-  desert: { ground: '#EBD6A8', arid: 0.8, conifer: 0 },
+  desert: { ground: '#F0D0A0', arid: 0.8, conifer: 0 },
   mesa: { ground: '#D6A67E', arid: 1, conifer: 0 },
 };
 

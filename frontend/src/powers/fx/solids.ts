@@ -36,6 +36,8 @@ function stone() {
 }
 
 const ICE = 260, STONES = 60;
+/** How large a stone is that circles somebody. */
+const CIRCLES_M = 0.42;
 export function makeSolids() {
   const group = new THREE.Group();
   group.name = 'powers-solids';
@@ -74,12 +76,12 @@ export function makeSolids() {
         for (let i = 0; i < 3; i++) stones(d.x, d.y + (0.3 + i * 0.55) * up - (1 - up), d.z, [1.05, 0.72, 0.5][i], i * 0.9, 0.3 * i + 0.1);
       }
       for (const f of flights) if (f.kind === 'rock') stones(f.x, f.y, f.z, f.size, (now - f.born) * 0.012, h1(f.born));
-      for (const o of orbs) if (o.rock) stones(o.x, o.y, o.z, 0.55, now * 0.004, h1(o.since));
+      for (const o of orbs) if (o.rock) stones(o.x, o.y, o.z, CIRCLES_M, now * 0.004, h1(o.since));
       if (hand.rock) { const u = Math.min(1, (now - hand.since) / 200); stones(hand.rock.x, hand.rock.y, hand.rock.z, 1.35 * u, now * 0.0012, 0.4); }
       for (const [id, w] of theirs) {
         const at = w.orbs.length || w.held?.rock ? bearer(id) : null;
         if (!at) continue;
-        w.orbs.forEach((o, i) => { if (o.rock) { const q = orbit(at.body, i, w.orbs.length, o.since, now); stones(q.x, q.y, q.z, 0.55, now * 0.004, h1(o.since)); } });
+        w.orbs.forEach((o, i) => { if (o.rock) { const q = orbit(at.body, i, w.orbs.length, o.since, now, true); stones(q.x, q.y, q.z, CIRCLES_M, now * 0.004, h1(o.since)); } });
         if (w.held?.rock && !inHandOf(w)) { const q = stoneOf(at); stones(q.x, q.y, q.z, 1.35 * Math.min(1, (now - w.held.from) / 200), now * 0.0012, 0.4); }
       }
       for (const [m, n] of [[ice, nIce], [rock, nRock]] as const) { m.count = n; m.visible = n > 0; if (n) m.instanceMatrix.needsUpdate = true; }

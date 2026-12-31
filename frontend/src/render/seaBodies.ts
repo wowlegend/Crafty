@@ -88,3 +88,25 @@ export function turtleBody(): SeaBody {
   }
   return { p, n, c, index };
 }
+
+/** A jellyfish a metre across: a ribbed bell, four frilled arms under it and a skirt of threads. `color` w is 1 for the bell alone, which closes. */
+export function jellyBody(): SeaBody {
+  const { p, n, c, index, put } = body(), SIDES = 24, RINGS = 8;
+  for (let i = 0; i <= RINGS; i++) for (let j = 0; j < SIDES; j++) {
+    const v = i / RINGS, a = (j / SIDES) * Math.PI * 2, scallop = 1 + (j % 3 === 0 ? 0.05 : 0) * v ** 4, r = 0.5 * Math.sin(v * Math.PI * 0.56) ** 0.85 * scallop, y = 0.36 * Math.cos(v * Math.PI * 0.56) - (j % 3 === 0 ? 0.03 * v ** 6 : 0);
+    put(Math.cos(a) * r, y, Math.sin(a) * r, Math.cos(a) * v, 1.1 - v, Math.sin(a) * v, v * v, j % 3 === 0 ? 0.25 + 0.75 * v : i === RINGS ? 0.8 : 0, 0, 1);
+  }
+  for (let i = 0; i < RINGS; i++) for (let j = 0; j < SIDES; j++) { const a = i * SIDES + j, b = i * SIDES + ((j + 1) % SIDES); index.push(a, b, a + SIDES, b, b + SIDES, a + SIDES); }
+  /** A ribbon that hangs from (x, z), `wide` across the way `a` faces, frilled by `frill`. */
+  const ribbon = (x: number, z: number, a: number, long: number, wide: number, frill: number, steps: number, mark: number) => {
+    const first = p.length / 3;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps, w = wide * (1 - t * 0.8), f = frill * Math.sin(i * 1.9), y = 0.06 - t * long;
+      for (const s of [-1, 1]) put(x + Math.cos(a) * w * s - Math.sin(a) * f * s, y, z + Math.sin(a) * w * s + Math.cos(a) * f * s, -Math.sin(a), 0.2, Math.cos(a), 1 - t * 0.5, mark * (1 - t), 0, 0.5);
+    }
+    for (let i = 0; i < steps; i++) { const k = first + i * 2; index.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+  };
+  for (let k = 0; k < 4; k++) { const a = (k / 4) * Math.PI * 2 + 0.4; ribbon(Math.cos(a) * 0.09, Math.sin(a) * 0.09, a, 1.15 + (k % 2) * 0.3, 0.075, 0.05, 12, 0.9); }
+  for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2; ribbon(Math.cos(a) * 0.4, Math.sin(a) * 0.4, a + 1.2, 1.3 + ((k * 7) % 5) * 0.16, 0.008, 0, 7, 0.3); }
+  return { p, n, c, index };
+}

@@ -338,5 +338,25 @@ def moves(r, tip):
         feet(p, (0, .20 * max(0, up), .04), (0, .20 * max(0, -up), .04), 26 * max(0, up), 26 * max(0, -up), (24 * max(0, up), 24 * max(0, -up)))
         wings(p, 92, .85, 14 * wave(t, 2, .15), 46 + 12 * wave(t, 2, .3)).rot('tail', 9 * wave(t, 2))
         return lids(breeze(p, t, 2), 0, 1)
+
+    def sleep(t):
+        """On one leg, the neck folded down between its shoulders, the beak on its breast; the storm in its crest dies down."""
+        b = wave(t, 1)
+        p = body(-.03 + .012 * b, .060, 0, 2 + .5 * b, 0)
+        neck(p, (-46, -58, -40, 26, 62), 66 + 1.5 * b, 9, 5)
+        feet(p, (-.03, 0, 0), (.03, .40, .06), 0, 66, (0, 38))
+        wings(p, 4 + 1.2 * b).rot('crest0', 12, 0, 0).rot('crest1', 10 + b).rot('bib0', -10).rot('tail', 5)
+        return lids(p, 1)
+
+    def graze(t):
+        """It fishes in the grass: bowed over its own toes, stock still, then the beak goes down, twice."""
+        dip = keys(t, (.40, 0), (.44, 1, ease_out), (.52, .1, ease), (.56, 1, ease_out), (.66, 0, ease), (1, 0))
+        b = wave(t, 2)
+        p = body(-.16 - .06 * dip, .02 * b, .05, 15 + 3 * dip, 0)
+        neck(p, (0, 0, 0, 0, 0), 62 + 16 * dip, 6 * keys(t, (0, 0), (.15, 1, ease), (.34, -1, ease), (.40, 0, ease), (1, 0)), 0, to=(74 + 10 * dip, 104 + 12 * dip, 140 + 14 * dip, 164 + 8 * dip, 160 + 8 * dip), k=1)
+        feet(p, (0, 0, .16), (0, 0, -.14))
+        wings(breeze(p, t, .6), 3 + b).rot('tail', -4 + 2 * b)
+        return lids(p, keys(t, (.70, 0), (.72, 1), (.735, 1), (.76, 0)))
     return [bake(r, 'idle', 4.8, idle, True), bake(r, 'walk', 1.36, walk, True), bake(r, 'run', .66, run, True), bake(r, 'windup', .5, windup),
-            bake(r, 'strike', .6, strike), bake(r, 'hit', .4, hit), bake(r, 'death', 1.1, death), bake(r, 'joy', 1.2, joy, True)]
+            bake(r, 'strike', .6, strike), bake(r, 'hit', .4, hit), bake(r, 'death', 1.1, death), bake(r, 'joy', 1.2, joy, True),
+            bake(r, 'sleep', 5.0, sleep, True), bake(r, 'graze', 6.4, graze, True)]

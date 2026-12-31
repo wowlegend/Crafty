@@ -1,5 +1,6 @@
 // rodArms.ts: the hero's arms while a line is out. The recorded moves know no rod, so once the body is posed both hands are put on it:
 // the right on the grip, held out before the chest and drawn back over the shoulder for a cast, the left on the reel. A catch is held up in the left.
+// A block to build with is carried in the right (`carry`).
 import * as THREE from 'three';
 import type { FishPose } from '../fishing/fishPose.ts';
 import type { Phase } from '../fishing/line.ts';
@@ -31,6 +32,7 @@ export class RodArms {
   private on = 0;
   private reel = 0;
   private catch_ = 0;
+  private load = 0;
 
   constructor(root: THREE.Object3D, fists: Record<Side, THREE.Object3D>) {
     root.updateWorldMatrix(true, true);
@@ -66,6 +68,14 @@ export class RodArms {
     this.reach('L', body, _hold, _way, this.on * this.reel);
     this.reach('L', body, _hold.set(0.56, 1.6, 0.26), _way.set(0.45, 0.35, 1).normalize(), this.catch_);
     return true;
+  }
+
+  /** The same of what the right hand carries before it, up out of the grass: a block to build with. */
+  carry(body: THREE.Object3D, dt: number, on: boolean) {
+    this.load += ((on ? 1 : 0) - this.load) * (1 - Math.exp(-dt * 11));
+    if (this.load < 0.01) { this.load = 0; return; }
+    body.updateMatrixWorld(true);
+    this.reach('R', body, _hold.set(-0.44, 1.05, 0.2), _way.set(0, 0.8, 0.6), this.load);
   }
 
   /** Puts a fist at `at` with what it holds along `way`, both in the body's space, as far as `k`. */

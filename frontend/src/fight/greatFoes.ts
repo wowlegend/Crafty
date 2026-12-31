@@ -9,12 +9,12 @@ import { useGameStore } from '../store/useGameStore.tsx';
 /** How far off one is still being fought, metres. */
 const FIGHT_M = 34;
 
-/** The nearest that is awake. */
-export function greatNear(far = FIGHT_M): Mob | null {
+/** The nearest that is awake; with `lords` a lord of the night too, whose bar is its own (night/lords/hud.tsx). */
+export function greatNear(far = FIGHT_M, lords = false): Mob | null {
   const p = me();
   let best: Mob | null = null, least = far;
   for (const e of mobsQuery.entities) {
-    if (!e.great || e.missionSleeps || !(e.health > 0) || e.dyingUntil || !e.isAggro) continue;
+    if (!(e.great ? e.isAggro : lords && e.missionLord) || e.missionSleeps || !(e.health > 0) || e.dyingUntil) continue;
     const d = Math.hypot(e.position.x - p.x, e.position.z - p.z);
     if (d < least && Math.abs(e.position.y - p.y) < 14) { least = d; best = e; }
   }

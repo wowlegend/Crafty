@@ -61,6 +61,17 @@ describe('the powers page', () => {
     useGameStore.setState({ level: was.level, runeBook: was.runeBook });
   });
 
+  it('a choice that takes the use from something worn says so', () => {
+    const was = useGameStore.getState();
+    bonds.on = true;
+    useGameStore.setState({ level: 9, runeBook: { ...newBook(), owned: { 'wild-dodge': 1 }, worn: { dodge: 'wild-dodge' }, owed: ['any'], offer: ['rooted', 'pull-blow', 'many-blow'] } });
+    render(<PowersPanel onClose={() => {}} />);
+    expect(screen.getByTestId('choice-rooted').textContent).toMatch(/do nothing: \w/);
+    expect(screen.getByTestId('choice-pull-blow').textContent).not.toMatch(/do nothing/);
+    bonds.on = false;
+    useGameStore.setState({ level: was.level, runeBook: was.runeBook });
+  });
+
   it('says which bonds are awake and what the nearest wants, changes to the other way in one press, and lays a price down only at the Hearth', () => {
     const was = useGameStore.getState();
     bonds.on = true;
@@ -71,6 +82,9 @@ describe('the powers page', () => {
     expect(screen.getByTestId('bond-row-steel-many').dataset.awake).toBe('true');
     expect(screen.getByTestId('bond-row-steel-pull').dataset.awake).toBeUndefined();
     expect(screen.queryByTestId('lay-ash')).toBeNull();
+    fireEvent.click(screen.getByTestId('powers-heart')); // one look at something else, and back again
+    expect(screen.queryByTestId('swap-runes')).toBeNull();
+    fireEvent.click(screen.getByTestId('powers-bonds'));
     fireEvent.click(screen.getByTestId('swap-runes'));
     expect(useGameStore.getState().runeBook.worn).toMatchObject({ blow: 'pull-blow', heavy: 'pull-heavy' });
     expect(useGameStore.getState().runeBook.aside!.worn).toEqual(worn);

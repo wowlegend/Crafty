@@ -43,6 +43,8 @@ export interface MindTick {
   wanderSeed?: string | number | null;
   /** How many may attack one player at a time. */
   turns?: number;
+  /** The sun is down: most beasts sleep. */
+  night?: boolean;
 }
 /** `now` is its tick's. */
 export interface MindReply { type: 'TICK_RESULT'; now: number; updates: MobUpdate[]; attacks: MobAttack[] }

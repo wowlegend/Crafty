@@ -1,4 +1,5 @@
 import type { SyntheticEvent, TouchEvent } from 'react';
+import { notePressAt } from './ownPress.ts';
 
 /**
  * The handlers of a control that one thumb taps while the other may be on the stick: spread them on it in place of `onClick`.
@@ -15,7 +16,9 @@ export function onTap(act: (e: SyntheticEvent) => void) {
       const box = e.currentTarget.getBoundingClientRect();
       const on = finger.clientX >= box.left && finger.clientX <= box.right && finger.clientY >= box.top && finger.clientY <= box.bottom;
       e.preventDefault();
-      if (on) act(e);
+      if (!on) return;
+      notePressAt(finger.clientX, finger.clientY);
+      act(e);
     },
   };
 }

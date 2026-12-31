@@ -12,7 +12,7 @@ const PIPS = Array.from({ length: FLASK.most }, (_, i) => i);
 export const Flasks = React.memo(function Flasks({ keys }: { keys: boolean }) {
   const t = useT(), pad = usePad();
   const { n, potions, low, drinking } = useGameStore(useShallow((s) => ({
-    n: s.flasks, potions: s.inventory?.blocks?.[POTION] ?? 0, low: s.isAlive && s.playerHealth / s.maxHealth < 0.45, drinking: s.drinkingUntil > 0,
+    n: s.flasks, potions: s.inventory?.blocks?.[POTION] ?? 0, low: s.isAlive && !s.beastFormActive && s.playerHealth / s.maxHealth < 0.45, drinking: s.drinkingUntil > 0,
   })));
   return (
     <div className="flasks" data-testid="flasks" data-low={low && (n > 0 || potions > 0)} data-drinking={drinking} role="meter" aria-label={t('hud.flasks')} aria-valuenow={n} aria-valuemin={0} aria-valuemax={FLASK.most}>

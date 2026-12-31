@@ -1,7 +1,7 @@
 // shots.ts — balls from the bow gun that are only seen: a friend's, on every screen but the one that decides what it broke
 // (the leader's, where it is a true one: gun.ts), so a shot hurts and breaks once however many watch it.
 import * as THREE from 'three';
-import { BALL_MPS, DROP, fall, gun, type Ball } from './gun.ts';
+import { BALL_MPS, comesDown, DROP, fall, type Ball } from './gun.ts';
 
 export const seen: Ball[] = Array.from({ length: 4 }, () => ({ on: false, at: new THREE.Vector3(), v: new THREE.Vector3(), left: 0 }));
 const _v = new THREE.Vector3();
@@ -24,6 +24,6 @@ export function stepSeen(dt: number) {
     const met = fall(b, dt);
     if (!met) continue;
     b.on = false;
-    gun.landed.push({ x: b.at.x, y: b.at.y, z: b.at.z, water: met === 'water' });
+    comesDown(b.at, met === 'water');
   }
 }

@@ -9,10 +9,11 @@ import { GameMethods } from '../../GameMethods.ts';
 import { isInputLive } from '../../input/inputLive.ts';
 import { getInput } from '../../input/inputState.ts';
 import { onFingerLost } from '../../input/letGo.ts';
+import { dryFor } from '../../powers/build.ts';
 import { castOf } from '../../powers/elements.ts';
 import { useHudMode } from '../hudLayout.ts';
 import { Icon } from '../primitives/index.ts';
-import { ELEMENTS, ELEMENT_LOOK, SPELL_COST, type ElementId } from '../powers/roster.ts';
+import { ELEMENTS, ELEMENT_LOOK, type ElementId } from '../powers/roster.ts';
 import { THUMB_CLUSTER } from '../thumbCluster.js';
 import { FANS, REST_PX, petalAt, reaching } from './fightPad.ts';
 import { turnBy } from './slideLook.ts';
@@ -47,7 +48,7 @@ export function PowerPad({ live }: { live: boolean }) {
   // A full fire wakes the Heart, and in the beast's body the same button leaves it: there it does not call for a thumb.
   const beast = useGameStore((s) => s.beastFormActive), full = useGameStore((s) => (s.ember ?? 0) >= 100) || beast;
   /** The mana is short for these: they are dark, as they are over a keyboard's keys. */
-  const dry = useGameStore((s) => ELEMENTS.filter((e) => (s.mana || 0) < SPELL_COST[e]).join()).split(',');
+  const dry = useGameStore((s) => dryFor(s).join()).split(',');
   const press = useRef<Press | null>(null);
 
   const send = () => {

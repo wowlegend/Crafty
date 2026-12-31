@@ -18,6 +18,8 @@ import { sayHowToSwim } from '../world/openWater.ts';
 import { openWaterAt } from './probe.ts';
 import type { Frame, Self } from './self.ts';
 
+/** A block's height. */
+export const AUTOSTEP = [1.05, 0.2, true] as const;
 const STROKE_S = 0.85;
 const _look = new THREE.Vector3();
 
@@ -43,6 +45,12 @@ export function stepGround(p: Self, f: Frame) {
   if (hauling !== p.hauls) {
     p.hauls = hauling;
     p.controller?.setMaxSlopeClimbAngle(hauling ? HAUL_OUT_RAD : MAX_SLOPE_CLIMB_RAD);
+  }
+  // Over a hole that is the way down (missions/tower/run.ts) nothing takes whoever ran there up its far side; a jump does as ever.
+  const drops = !f.grounded && p.lastGroundedAt > 0 && !p.travel.mode && !!GameMethods.mission?.dropsAt(f.at);
+  if (drops !== p.drops) {
+    p.drops = drops;
+    if (drops) p.controller?.disableAutostep(); else p.controller?.enableAutostep(...AUTOSTEP);
   }
   // What moves under the player moves first (game/movingGround.ts), and turns their view with it.
   const { ride } = p.travel;
@@ -91,7 +99,7 @@ export function stepWater(p: Self, f: Frame) {
  *  does it alike. Under the kite and on the hook the way is the look's. */
 export function climbLedge(p: Self, f: Frame) {
   const { at, body } = f;
-  if (f.grounded || f.aboard || !f.live || p.velocityY > 2.0 || !p.controller) return;
+  if (f.grounded || p.drops || f.aboard || !f.live || p.velocityY > 2.0 || !p.controller) return;
   const way = new THREE.Vector3();
   aheadOnScreen(p.camera.getWorldDirection(way));
   const goes = p.travel.mode ? { x: way.x, z: way.z, moving: f.input.moveF } : moveVector(way.x, way.z, f.input);

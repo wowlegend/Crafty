@@ -169,6 +169,7 @@ interface Body extends Marks {
   /** Where it last stood on ground it could reach (game/localPath.ts). */
   footX?: number;
   footZ?: number;
+  footY?: number;
   /** How high its drawn body and what it wears stand over its own point, metres (render/CharacterBody.jsx). */
   bodyTop?: number;
   /** When it last cried out (audio/voicePick.ts). */
@@ -208,6 +209,8 @@ interface Body extends Marks {
   /** What a neighbour does where they stand (world/hubErrands.ts), and the way they are turning to. */
   doing?: string | undefined;
   toward?: number;
+  /** What a beast does with itself while nobody is after it (game/wildLife.ts): its picture's own, written each frame. */
+  does?: 'sleep' | 'graze' | null;
   /** The player stands near enough to be greeted. */
   met?: boolean;
   /** They are saying something until then, world: their mouth moves (render/gaze.ts). */

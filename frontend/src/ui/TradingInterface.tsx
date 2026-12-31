@@ -14,7 +14,7 @@ import './crates/armsStrings.ts';
 import { Counter, type Said } from './menu/Counter.tsx';
 import { Heading } from './menu/MenuPage.jsx';
 import { itemName } from './menu/names.ts';
-import { useRest } from './menu/useRest.ts';
+import { ownPress } from '../input/ownPress.ts';
 import { entityName } from '../game/creatureName.ts';
 import { ItemIcon } from './panels/itemUi.tsx';
 
@@ -44,9 +44,6 @@ export const TradingInterface = React.memo(({ villager, onClose }: { villager: G
   const { playPickup } = useGameSounds();
   const [said, setSaid] = useState<Said | null>(null);
   const [asking, setAsking] = useState<string | null>(null); // the prized weapon whose Sell was pressed
-  // A row that sold its last leaves, and the next one's Sell comes up under the same press.
-  const [rests, rest] = useRest();
-  const resting = rests.has('sell');
   const say = (ok: boolean, text: string) => setSaid((was) => ({ n: (was?.n ?? 0) + 1, ok, text }));
 
   const buy = ({ item, cost }: (typeof WARES)[number]) => {
@@ -59,15 +56,13 @@ export const TradingInterface = React.memo(({ villager, onClose }: { villager: G
     let sold = 0;
     while (sold < n && s.sellToMerchant(row.item)) sold++;
     if (!sold) return;
-    if (sold === row.have) rest('sell');
     playPickup();
     say(true, sold === 1 ? t('merchant.sold', { item: itemName(t, row.item), price: row.price }) : t('trade.soldMany', { n: sold, item: itemName(t, row.item), price: sold * row.price }));
   };
   const sellSpare = (row: ReturnType<typeof spares>[number]) => {
-    if (row.prized && asking !== row.name) { setAsking(row.name); rest('sell'); return; }
+    if (row.prized && asking !== row.name) { setAsking(row.name); return; }
     setAsking(null);
     if (!s.sellSpareWeapon(row.name, inSession() && !leadsWorld())) return;
-    if (row.have === 1) rest('sell');
     playPickup();
     say(true, t('merchant.sold', { item: itemName(t, row.name), price: row.price }));
   };
@@ -109,16 +104,16 @@ export const TradingInterface = React.memo(({ villager, onClose }: { villager: G
           {drops.length === 0 && arms.length === 0 && <p className="counter-note">{t('merchant.nothingToSell')}</p>}
           {arms.map((row) => (
             <Ware key={row.name} item={row.name} price={row.price} have={row.have} testId={`merchant-spare-${row.name}`} note={asking === row.name ? t('trade.sure') : null}>
-              {asking === row.name && <Button variant="secondary" resting={resting} data-testid="merchant-spare-yes" onClick={() => sellSpare(row)}>{t('trade.yes')}</Button>}
+              {asking === row.name && <Button variant="secondary" data-testid="merchant-spare-yes" onClick={() => sellSpare(row)} {...ownPress(`sure ${row.name}`)}>{t('trade.yes')}</Button>}
               {asking === row.name
-                ? <Button key="sell" variant="secondary" resting={resting} onClick={() => setAsking(null)}>{t('forge.no')}</Button>
-                : <Button key="sell" variant="secondary" resting={resting} aria-label={`${t('merchant.sellOne')}: ${itemName(t, row.name)}`} onClick={() => sellSpare(row)}>{t('merchant.sell')}</Button>}
+                ? <Button key="sell" variant="secondary" onClick={() => setAsking(null)} {...ownPress(`keep ${row.name}`)}>{t('forge.no')}</Button>
+                : <Button key="sell" variant="secondary" aria-label={`${t('merchant.sellOne')}: ${itemName(t, row.name)}`} onClick={() => sellSpare(row)} {...ownPress(`sell ${row.name}`)}>{t('merchant.sell')}</Button>}
             </Ware>
           ))}
           {drops.map((row) => (
             <Ware key={row.item} item={row.item} price={row.price} have={row.have} testId={`merchant-sell-${row.item}`}>
-              <Button variant="secondary" resting={resting} data-testid={`merchant-sell-buy-${row.item}`} aria-label={`${t('merchant.sellOne')}: ${itemName(t, row.item)}`} onClick={() => sell(row, 1)}>{t('merchant.sell')}</Button>
-              {row.have > 1 && <Button variant="secondary" resting={resting} data-testid={`merchant-sell-all-${row.item}`} aria-label={`${t('trade.sellAll')}: ${itemName(t, row.item)}`} onClick={() => sell(row, row.have)}>{t('trade.sellAll')}</Button>}
+              <Button variant="secondary" data-testid={`merchant-sell-buy-${row.item}`} aria-label={`${t('merchant.sellOne')}: ${itemName(t, row.item)}`} onClick={() => sell(row, 1)} {...ownPress(`sell ${row.item}`)}>{t('merchant.sell')}</Button>
+              {row.have > 1 && <Button variant="secondary" data-testid={`merchant-sell-all-${row.item}`} aria-label={`${t('trade.sellAll')}: ${itemName(t, row.item)}`} onClick={() => sell(row, row.have)} {...ownPress(`sell all ${row.item}`)}>{t('trade.sellAll')}</Button>}
             </Ware>
           ))}
         </div>

@@ -4,14 +4,13 @@
 import { GameMethods } from '../../GameMethods.ts';
 import { me } from '../../net/players.ts';
 import { loadDragonModel } from '../../dragon/model.ts';
-import { dismount, riding } from '../../pets/ride.ts';
 import { owe } from '../../powers/book.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
 import { worldNow } from '../../game/worldClock.ts';
 import type { Point } from '../../types/place.ts';
-import { wasPaid, withPaid } from '../../travel/gear.ts';
-import { getClimateSeed } from '../../world/climate.ts';
 import { falls } from '../../world/torrents.ts';
+import { getClimateSeed } from '../../world/climate.ts';
+import { wasPaid, withPaid } from '../../travel/gear.ts';
 import { behind, borneUp, enters, gateOf, type Gate } from './carpWay.ts';
 import { followIsle, isleGate } from './isleGate.ts';
 import type { Shared } from './kind.ts';
@@ -27,7 +26,7 @@ const TURNS_S = 1.3, DRAGON_MS = 22_000, RESTS_S = 8, DOWN_S = 14, SOFT = 7, HOL
 const NOTES = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 28].map((n) => 2 ** (n / 12));
 const clock = () => worldNow() / 1000;
 
-export function makeCarp({ say, sound, once, away, later }: Shared) {
+export function makeCarp({ say, sound, once, away, boards, later }: Shared) {
   let near: readonly Gate[] = [], leap: { g: Gate; since: number; note: number } | null = null, rested = -1e9, down = -1e9;
   let was = 0;
   /** Before they break out at the top the view comes round from the rock to the land. */
@@ -48,7 +47,7 @@ export function makeCarp({ say, sound, once, away, later }: Shared) {
     GameMethods.powers?.wake('dragon', DRAGON_MS);
     sound('roar', p, 0.8, 90);
     say('secret.carp.fly');
-    const s = useGameStore.getState(), first = !s.travelGear.leaps, seed = getClimateSeed(), what = `carp ${key}`;
+    const s = useGameStore.getState(), first = !s.travelGear.leaps, seed = getClimateSeed(), what = `fall ${key}`;
     if (wasPaid(s.travelGear, seed, what)) return;
     s.addCoins?.(COINS); s.grantXP?.(XP, 'Quest');
     const st = useGameStore.getState();
@@ -82,8 +81,7 @@ export function makeCarp({ say, sound, once, away, later }: Shared) {
         const d = away(p, g.foot);
         if (d < TOLD_M && !g.goes && once(`${g.key} gate`)) { say('secret.carp.seen'); void loadDragonModel(); }
         if (d < HINT_M && !g.goes && once('gate foot')) say('secret.carp.hint');
-        if (!enters(g, p) || clock() - rested < RESTS_S || GameMethods.powers?.body()) continue;
-        if (riding()) dismount();
+        if (!enters(g, p) || clock() - rested < RESTS_S || GameMethods.powers?.body() || !boards()) continue;
         leap = { g, since: clock(), note: -1 };
         sound('splash', p, 0.8, 60);
         return;

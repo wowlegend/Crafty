@@ -36,7 +36,8 @@ window.__robot = {
     window.__clock.seed(seed);
     player = makePlayer({ hands: makeHands(hands), clock: window.__clock, skill, seed });
   },
-  blind,
+  /** Seeing again is news to a paused game, which draws nothing twice (render/stillPicture.ts). */
+  blind: (on) => { blind(on); if (!on) window.useGameStore?.setState({}); },
   async play(name) {
     const leg = [...LEGS, ...ASKED].find((l) => l.name === name);
     player.limit((leg.limit ?? 120) * 1000);
@@ -54,6 +55,7 @@ window.__robot = {
   state: () => see.state(),
   pulse: () => `${player.tally.steps} steps, ${JSON.stringify(see.state())}`,
   step: (n) => player.step(n),
+  tap: (id) => player.tap(id),
   /** What a page that closes now has to bring back. What lies about counts as theirs (src/ecs/lying.ts): it is in the bag when they return. */
   keep() {
     const s = see.S(), l = window.__craftyEyes.lying(), blocks = { ...s.inventory?.blocks };

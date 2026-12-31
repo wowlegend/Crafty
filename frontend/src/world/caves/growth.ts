@@ -75,6 +75,9 @@ export const lampOf = (f: Fungus) => ({ x: f.x + f.n.x * (0.35 + f.tall * 0.25),
 /** The rock a tuft holds on to: with that dug away it is gone. */
 export const rootOf = (f: Pick<Fungus, 'x' | 'y' | 'z' | 'n' | 'shelf'>): Triple => (f.shelf ? [Math.floor(f.x - f.n.x * 0.5), Math.floor(f.y - f.n.y * 0.5), Math.floor(f.z - f.n.z * 0.5)] : [Math.floor(f.x), Math.floor(f.y - 0.45), Math.floor(f.z)]);
 
+/** Where the lamps hang of the fungi of `caves` that hold on to a cell of the world. */
+export const lampsRooted = (caves: readonly Cave[], x: number, y: number, z: number) => caves.flatMap((c) => fungiOf(c).filter((f) => { const [rx, ry, rz] = rootOf(f); return rx === x && ry === y && rz === z; }).map(lampOf));
+
 /** What shines on a chunk of the fungi of `caves`, in the chunk's own metres; `stands` tells of the rock they hold on to. */
 export function fungusGlows(caves: readonly Cave[], cx: number, cz: number, stands: (x: number, y: number, z: number) => boolean): Glow[] {
   const out: Glow[] = [], x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE;

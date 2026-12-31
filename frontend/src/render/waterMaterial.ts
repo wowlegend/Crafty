@@ -31,7 +31,7 @@ const LOSS: ByKind = [vec3(0.62, 0.2, 0.2), vec3(0.4, 0.065, 0.055), vec3(0.4, 0
 const THIN: ByKind = [lin('#58C2B4'), lin('#48DEDC'), lin('#98E2EA'), lin('#98A452')];
 const DEEP: ByKind = [lin('#2C7C86'), lin('#1583AC'), lin('#3C86AE'), lin('#46592F')];
 const FOAM = lin('#F4FAFA');
-const SAND = lin('#D9C08C');
+const SAND = lin('#D9C08C'), GROWN = lin('#3F5F58'); // a bed nobody can see: bare, and under coral or weed
 
 const depthAt = (uv: Vec2) => perspectiveDepthToViewZ(depthBehind(uv).r, cameraNear, cameraFar).negate();
 
@@ -190,7 +190,9 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
     const light = water.sunLight.mul(0.8).add(water.skyLight).toVar();
     const web = caustics(bed).mul(float(1).sub(smoothstep(0.5, 7, seen))).mul(smoothstep(0.02, 0.35, seen)).mul(float(1).sub(far));
     const sunShare = water.sunLight.div(max(water.sunLight.add(water.skyLight), vec3(0.001)));
-    const sand = SAND.mul(water.sunLight.add(water.skyLight)).mul(run.a.mul(0.3).add(0.85));
+    // The map's texel is wider than a coral head: a still web frays the reef's edge.
+    const frayed = plain ? kind.w : smoothstep(0.3, 0.72, kind.w.mul(0.9).add(texture(water.webs, bed.xz.div(53)).a.sub(0.5).mul(0.7)));
+    const sand = mix(SAND, GROWN, frayed.mul(0.85)).mul(water.sunLight.add(water.skyLight)).mul(run.a.mul(0.3).add(0.85));
     const real = colourBehind(uvB).rgb.mul(sunShare.mul(web.mul(1.5).sub(0.12)).add(1));
     const ground = mix(real, sand, standIn).toVar();
     // A metre or two of water takes the yellow out of the sand, which would turn the shallows green.

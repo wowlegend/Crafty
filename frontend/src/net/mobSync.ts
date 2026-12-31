@@ -15,7 +15,7 @@ import * as THREE from 'three';
 import { alliesQuery, ecs, mobsQuery } from '../ecs/world.ts';
 import type { Mob } from '../ecs/entity.ts';
 import { MOB_TYPES, mobEntity } from '../game/mobTypes.ts';
-import { snareTakes } from '../game/allegiance.ts';
+import { canBind, snareTakes } from '../game/allegiance.ts';
 import { BEATEN_MS, beaten, isBeaten } from '../game/spare.ts';
 import { ELITE_RANKS } from '../game/eliteRank.js';
 import { DAMAGE_KINDS, GameMethods, type DamageKind } from '../GameMethods.ts';
@@ -451,6 +451,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
         r.entity = n;
         draw(r, n);
       } else if (e && d > HIDE_M && !(host && (e.siegeRole != null || e.holdKey != null || e.mission != null))) {
+        if (host) lead(r); // the night may have let it go in this very frame: with its body gone there is nothing left to tell whoever runs it by
         r.held = holds.of(e);
         dropEntity(e);
         r.entity = null;
@@ -722,7 +723,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
         return;
       }
       const e = find(id), whose = boundBy.get(id);
-      if (isMine(e) && (!host || near(from, e.position))) { emit(EVENTS.mobBound, id); retireMob(e); boundBy.set(id, by); }
+      if (isMine(e) && (!host || (canBind(e) && near(from, e.position)))) { emit(EVENTS.mobBound, id); retireMob(e); boundBy.set(id, by); }
       else if (isMine(e) || (whose !== undefined && whose !== by)) send(from, { t: 'lost', id, ...(!host && { b: by }) });
     },
     lost(from, { id, b }) {
@@ -741,7 +742,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
       const r = host ? named(id) : undefined, by = host ? from : isInt(b) ? b : 0;
       if (r) { if (r.owner !== from) send(r.owner, { t: 'take', id: r.id, b: from }); return; }
       const e = find(id), hangs = (e?.liftedUntil ?? 0) - worldNow();
-      if (isMine(e) && e.health > 0 && (!e.gripped || (hangs > 0 && hangs < 30000)) && isHostile(e) && !e.crusted && !isMighty(e) && near(by, e.position)) give(e, by);
+      if (isMine(e) && e.health > 0 && (!e.gripped || (hangs > 0 && hangs < 30000)) && isHostile(e) && !e.crusted && !e.isStatic && !isMighty(e) && near(by, e.position)) give(e, by);
     },
   };
 

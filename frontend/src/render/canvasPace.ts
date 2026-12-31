@@ -13,8 +13,8 @@ export const FILM_FPS = 12;
 /** And once the world stands there. Nobody sees these frames, and each held up the hero's own pictures, which the player waits for. */
 export const FILM_DRAWN_FPS = 3;
 
-// Behind a panel the world shows through, so it keeps moving, at half the rate. A desktop window nobody is in is not looked at.
-// Neither ever draws above the player's own cap.
+// Behind a panel, a pause or the ending the world shows through: with friends in it it goes on, at half the rate; alone it stands, and is soon drawn
+// but now and then (stillPicture.ts). A desktop window nobody is in is not looked at. Neither ever draws above the player's own cap.
 
 /** Frames a second the game canvas draws behind a panel. */
 export const PANEL_FPS = 30;
@@ -26,8 +26,8 @@ const atMost = (fps: number, frameCap: number) => (frameCap > 0 ? Math.min(fps, 
 export interface Pace { loop: 'always' | 'demand'; fps: number; governor: boolean }
 /**
  * The Canvas `frameloop`, the FrameCap rate (0 = not paced), and whether the tier governor may be mounted at all.
- * frameCap: the player's setting (60, or 0 for no limit); titleIdle: nobody has touched the title for a while; unfocused: a
- * desktop window without focus. Whether a pace below the cap may be sampled is a second rule: tierGovernor.ts governorSamples.
+ * frameCap: the player's setting (60, or 0 for no limit); titleCovering: the title is up, or a page over it; titleIdle: nobody has touched the title for a
+ * while; unfocused: a desktop window without focus. Whether a pace below the cap may be sampled is a second rule: tierGovernor.ts governorSamples.
  */
 export function paceFor({ frameCap, titleCovering, titleIdle = false, filmCovering = false, worldDrawn = false, panelCovering = false, unfocused = false }: { frameCap: number; titleCovering: boolean; titleIdle?: boolean; filmCovering?: boolean; worldDrawn?: boolean; panelCovering?: boolean; unfocused?: boolean }): Pace {
   if (titleCovering) return { loop: 'demand', fps: titleIdle ? TITLE_IDLE_FPS : TITLE_FPS, governor: false };

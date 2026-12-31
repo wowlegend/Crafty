@@ -3,6 +3,7 @@ import { Modal, Icon, Key } from './primitives/index.js';
 import { useT } from '../i18n/i18n.js';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { GameMethods } from '../GameMethods';
+import { usePad } from '../input/pad.ts';
 import { isTouchDevice } from '../input/touchDevice.js';
 import { mates, me } from '../net/players.js';
 import { PANEL_FPS } from '../render/canvasPace.ts';
@@ -21,7 +22,7 @@ const JOIN_S = 1.7;
 let joinedShown: unknown = null; // the world whose pieces this page has already seen come together
 
 export const SeaMapPanel = React.memo(({ onClose }: { onClose: () => void }) => {
-  const t = useT() as (key: string, vars?: object) => string;
+  const t = useT() as (key: string, vars?: object) => string, pad = usePad();
   const canvas = useRef<HTMLCanvasElement>(null);
   const raw = useGameStore((s) => s.missions?.maps);
   const [turns, setTurns] = useState(0);
@@ -92,7 +93,7 @@ export const SeaMapPanel = React.memo(({ onClose }: { onClose: () => void }) => 
         </div>
         <div className="flex flex-wrap items-baseline justify-center gap-x-4 text-center">
           <span className="font-display text-base text-text" data-testid="sea-map-line">{line}</span>
-          <span className="text-xs text-text-muted">{isTouchDevice() ? t('maps.chart.tap') : <><Key pad="east">M</Key> {t('maps.chart.key')}</>}</span>
+          <span className="text-xs text-text-muted">{isTouchDevice() && !pad ? t('maps.chart.tap') : <><Key pad="east">M</Key> {t('maps.chart.key')}</>}</span>
         </div>
       </div>
     </Modal>

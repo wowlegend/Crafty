@@ -22,11 +22,17 @@ export function borrow(real: Pick<Storage, 'getItem'> | null, seed: Readonly<Rec
 /** Who has met the first night and the controls before: the test is of a game in play. */
 const PLAYED = { crafty_onboarded: '1', crafty_controls_seen: '1', crafty_controls_card_done: '1' };
 
-/** Stands the copies in for the page's two storages, and gives back the player's own, for the test's own result. */
+/** Where a player's worlds are kept for all their devices (net/keptHero.ts). */
+const KEEPER = '/api/hero';
+
+/** Stands the copies in for the page's two storages, and gives back the player's own, for the test's own result. The keeper of the player's worlds hears
+ *  nothing from this page, for which there is none: it would be told that every world missing here was deleted, and all their devices after it. */
 export function borrowStorage(page: Window = window): Storage | null {
   const real = (kind: 'localStorage' | 'sessionStorage') => { try { return page[kind]; } catch { return null; } };
   const own = real('localStorage'), tab = real('sessionStorage');
   Object.defineProperty(page, 'localStorage', { configurable: true, value: borrow(own, PLAYED) });
   Object.defineProperty(page, 'sessionStorage', { configurable: true, value: borrow(tab) });
+  const ask = page.fetch;
+  page.fetch = (what, how) => (new URL(what instanceof Request ? what.url : what, page.location.href).pathname === KEEPER ? Promise.resolve(new Response(null, { status: 404 })) : ask.call(page, what, how));
   return own;
 }

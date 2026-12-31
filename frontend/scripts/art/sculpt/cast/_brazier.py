@@ -5,10 +5,10 @@ from types import SimpleNamespace as NS
 import matter
 import numpy as np
 
-from _ember import _smax, FIRE, GOLD, HOT, LAVA, Kin, blink, blinks, boulder, eyes, lay, tongue, unit
+from _ember import _smax, FIRE, GOLD, HOT, LAVA, Kin, boulder, eyes, lay, tongue, unit
 from build import Character
 from fur import Fur
-from rig import bake, ease, ease_in, ease_out, keys, wave
+from rig import ease
 from sdf import Prim, Shell, V, ball, bezier, both, cone, curve, ell, noise, plane, rot, srgb, torus, without
 
 WOOL, ROOT, RUST, RUST2 = '#FFF1DC', '#F0A878', '#E2622A', '#FF9A48'
@@ -200,7 +200,7 @@ def ram(n):
     bib(S, sh, r, e)
     coats(S, sh)
     horns(S, m, sh, r)
-    return Character(f'creature-{("coalkid", "braziram", "pyrehorn")[n - 1]}', r, sh, moves(b, S), lift=-.6, size=S.size, extras={'walkMps': S.walk[0], 'runMps': S.run[0]})
+    return Character(f'creature-{("coalkid", "braziram", "pyrehorn")[n - 1]}', r, sh, lift=-.6, size=S.size, extras={'walkMps': S.walk[0], 'runMps': S.run[0]})
 
 
 def face(S, m, sh, r):
@@ -350,156 +350,3 @@ def horns(S, m, sh, r):
             c = V(-x * .30 * sx, 0, -z * .3) * w
             tongue(f, [a, a + V(.10 * sx * w, v * .34, 0) + c * .2, a + V(-.12 * sx * w, v * .68, -.06 * w) + c * .7, a + V(.06 * sx * w, v, -.12 * w) + c], w * V(q_ * .88, q_, q_ * .55, .02), [f'fire{side}0', f'fire{side}1'], 8, cols=(LAVA, FIRE, GOLD, HOT), k=w * .05)
     sh.append(f)
-
-
-def moves(b, S):
-    r, h, n = b.rig, b.h, S.n
-    q = {1: 1.0, 2: .75, 3: .5}[n]
-
-    def show(s, jaw=0.0, shut=0.0, ears=0.0, l=0.0, r_=0.0, fl=(0, 0, 0), wag=0.0, meta=(0, 0, 0, 0)):
-        p = b.pose(s, meta).rot('jaw', jaw)
-        p.rot('ear_L', 0, 0, ears + l).rot('ear_R', 0, 0, -ears - r_).rot('tail0', 0, wag, 0)
-        if n > 1:
-            for i, x in enumerate(('fireL', 'fireR')):  # flames never stand still, and trail behind a charge
-                p.rot(x + '0', 6 * np.sin(6.283 * (fl[0] + .3 * i)) + fl[1], 0, 6 * np.sin(6.283 * (fl[0] + .35 + .4 * i)))
-                p.rot(x + '1', 13 * np.sin(6.283 * (fl[0] - .2 + .3 * i)) + fl[1], 0, 12 * np.sin(6.283 * (fl[0] + .15 + .4 * i)))
-                p.move(x + '0', y=S.H * (.05 * np.sin(6.283 * (2 * fl[0] + .2 * i)) + fl[2]))
-        return blink(p, shut)
-
-    def idle(t):
-        s = b.rest()
-        br = wave(t, 2)
-        s.hips = V(.012 * h * wave(t, 1), .008 * h * br, 0)
-        look = keys(t, (.30, 0), (.38, 1, ease), (.58, 1), (.66, 0, ease))
-        b.nod(s, 'chest', x=-1.2 * br)
-        b.nod(s, 'neck', x=-3 * look + 1.5 * br, y=7 * q * wave(t, 1, .1) + 9 * look)
-        b.nod(s, 'head', x=1.5 * br, y=6 * wave(t, 1, .02), z=(15 if n == 1 else 7) * look)
-        paw = np.clip((t - .74) / .2, 0, 1)
-        u = np.sin(np.pi * paw)
-        s.feet[1] = V(0, .10 * h * u, .12 * h * np.sin(2 * np.pi * paw))
-        s.paws[1] = rot(35 * u)
-        return show(s, 1 + 1.5 * br, blinks(t, .12, .16, .55), 3 * wave(t, 2), 24 * keys(t, (.20, 0), (.23, 1), (.29, 0)), 24 * keys(t, (.68, 0), (.71, 1), (.77, 0)), (4 * t, -3, 0), 14 * wave(t, 6) * keys(t, (.30, 0), (.36, 1), (.60, 0)))
-
-    def walked(s, t):
-        b.nod(s, 'hips', z=2.5 * wave(t, 1, .1), y=3 * wave(t, 1))
-        b.nod(s, 'neck', x=3 * wave(t, 2, .05))
-        b.nod(s, 'head', x=-2 * wave(t, 2, .05), z=3 * wave(t, 1))
-        s.hips = s.hips + V(0, .012 * h * wave(t, 2, .1), 0)
-
-    def ran(s, t):
-        k = wave(t, 1, .20)
-        b.nod(s, 'hips', x=7 * k)
-        b.nod(s, 'chest', x=-8 * k)
-        b.nod(s, 'neck', x=(2 if n == 1 else 13) + 6 * k)
-        b.nod(s, 'head', x=-3 * k + (0 if n == 1 else 4))
-        s.hips = s.hips + V(0, h * (.03 + .055 * wave(t, 1, .02)), 0)
-
-    def live(fn, blow, ear, at=None, cyc=1):
-        def g(t):
-            p = fn(t)
-            if n > 1:
-                for i, x in enumerate(('fireL', 'fireR')):
-                    p.rot(x + '0', blow * .5 + 6 * wave(t, 2 * cyc, .3 * i), 0, 6 * wave(t, cyc, .4 * i)).rot(x + '1', blow * .6 + 11 * wave(t, 2 * cyc, .3 * i - .2), 0, 10 * wave(t, cyc, .4 * i - .2))
-            p.sym('ear', 0, 0, ear[0] + ear[1] * wave(t, 2 * cyc, .15))
-            return blink(p, blinks(t, at, w=.05) if at else 0)
-        return g
-    w, ws, wd = S.walk
-    v, vs, vd = S.run
-    walk = live(b.gait('Walk', w, ws, wd, .13 * h, .35, [.02, .52, .77, .27], (0, 0), walked), -12, (0, 6), .3)
-    run = live(b.gait('Gallop', v, vs, vd, .26 * h, .35, [.02, .12, .52, .62], (.10 * h, .02 * h), ran), -44, (14, 12))
-
-    coil = b.rest()
-    coil.hips = V(0, -.07 * h, -.16 * h)
-    b.nod(coil, 'hips', x=5)
-    b.nod(coil, 'neck', x=30)
-    b.nod(coil, 'head', x=26)
-
-    def windup(t):
-        k = ease_out(t)
-        s = b.blend(b.rest(), coil, k)
-        paw = np.clip((t - .15) / .7, 0, 1)
-        s.feet[1] = s.feet[1] + V(0, .14 * h * np.sin(np.pi * paw), -.16 * h * np.sin(np.pi * paw) * np.sin(2 * np.pi * paw))
-        return show(s, 0, .30 * k, 18 * k, fl=(2 * t, 0, .15 * k), wag=10 * wave(t, 4) * k)
-
-    def strike(t):
-        """All of it behind the horns: up off the hind legs and into the target within a tenth of a second."""
-        out = keys(t, (0, 0), (.16, 1, ease_out), (.36, .85), (1, 0, ease))
-        up = keys(t, (.10, 0), (.30, 1, ease_out), (1, 0, ease))
-        s = b.blend(coil, b.rest(), keys(t, (0, 0), (.45, .25), (1, 1)))
-        s.hips = s.hips + V(0, .05 * h * np.sin(np.pi * min(1, t / .3)), .50 * h * out)
-        b.nod(s, 'hips', x=8 * out - 10 * up)
-        b.nod(s, 'neck', x=10 * out - 34 * up)
-        b.nod(s, 'head', x=8 * out - 20 * up)
-        for k in (0, 1):
-            s.feet[k] = V(0, .26 * h * np.sin(np.pi * min(1, t / .24)), .52 * h * out)
-        for k in (2, 3):
-            s.feet[k] = V(0, .10 * h * np.sin(np.pi * np.clip((t - .12) / .3, 0, 1)), .22 * h * keys(t, (.1, 0), (.4, 1), (1, 0)))
-        return show(s, 8 * up, .3 * (1 - up) * (t < .3), 18 - 26 * up, fl=(2 * t, -40 * out, .1))
-
-    def hit(t):
-        e = keys(t, (0, 0), (.17, 1, ease_out), (.45, .5), (1, 0))
-        s = b.rest()
-        s.hips = h * V(.04, -.05, -.14) * e
-        b.nod(s, 'neck', x=-14 * e, y=15 * e)
-        b.nod(s, 'head', x=-10 * e, y=6 * e, z=-12 * e)
-        return show(s, 12 * e, e, -22 * e, fl=(t, 26 * e, -.12 * e))
-
-    belly = S.body[0][1] - S.body[1][1] - S.puff * .55
-
-    def faint(t):
-        """It sways, kneels, and lies down with its chin on the ground and its eyes shut."""
-        sway = keys(t, (0, 0), (.14, 1, ease_out), (.30, -.8), (.46, 0))
-        kn = keys(t, (.16, 0), (.46, 1, ease_in), (1, 1))
-        dn = keys(t, (.34, 0), (.66, 1, ease_in), (1, 1))
-        hd = keys(t, (.50, 0), (.80, 1, ease_in), (1, 1))
-        s = b.rest()
-        s.hips = V(.05 * h * sway, -belly * dn, -.05 * h * dn)
-        b.nod(s, 'hips', x=14 * (kn - dn), z=6 * sway + 9 * dn)
-        b.nod(s, 'neck', x=-12 * (kn - hd) + S_drop * hd, y=12 * hd)
-        b.nod(s, 'head', x=10 * hd, z=10 * sway + 8 * hd)
-        for k, x in ((0, .10), (1, -.06)):
-            s.feet[k] = V(x * h * dn, .02 * h * dn, .34 * h * kn)
-            s.paws[k] = np.eye(3)
-        for k, x in ((2, .20), (3, .02)):
-            s.feet[k] = V(x * h * dn, .02 * h * dn, .30 * h * dn)
-        p = show(s, 3 * hd, min(1, .5 * abs(sway) * (t < .4) + hd * 1.2), -20 * dn, fl=(2 * t, 0, -.25 * hd if n > 1 else 0))
-        if n > 1 and hd > .45:  # the bowls go out: a joint cannot shrink a flame, so it is put away inside the body
-            Rh, _ = p.world('head')
-            goal = p.world('spine')[1] + V(0, S.puff * .2, S.H * .8)
-            for x in ('fireL', 'fireR'):
-                i = r.i(x + '0')
-                p.T[i] = np.zeros(3)
-                p.R[i], p.R[r.i(x + '1')] = Rh.T @ rot(-90), np.eye(3)
-                p.T[i] = Rh.T @ (goal - p.world(x + '0')[1])
-        return p
-    S_drop = {1: 30, 2: 44, 3: 46}[n]
-
-    def joy(t):
-        """Petted: eyes shut and dancing. A lamb bounces clear off the ground, all four feet at once."""
-        k = 2 * t % 1.0
-        air = np.sin(np.pi * np.clip((k - .18) / .64, 0, 1)) * {1: 1.0, 2: .45, 3: .22}[n]
-        squash = max(0, np.cos(2 * np.pi * k)) * (1 if k < .2 or k > .8 else 0)
-        s = b.rest()
-        turn = wave(t, 1)
-        s.hips = V(0, (.34 * air - .07 * squash) * h, 0)
-        b.nod(s, 'hips', y=8 * turn * q, x=-5 * air * wave(k, 1), z=5 * turn * air)
-        b.nod(s, 'chest', y=-6 * turn * q)
-        b.nod(s, 'neck', x=-12 * air - 5, y=-5 * turn)
-        b.nod(s, 'head', x=-6 + 9 * squash, z=13 * turn)
-        for i in range(4):
-            s.feet[i] = V(0, (.42 if i < 2 else .36) * h * air, (.05 if i < 2 else -.06) * h * air)
-            s.paws[i] = rot(30 * min(1, air * 1.5))
-        return show(s, 9 + 4 * wave(t, 4), 1, 26 * air - 10 * squash, fl=(2 * t, 10 * wave(k, 1), .15), wag=26 * wave(t, 5))
-
-    pts = [(r.at(x) * [1, 0, 1], x) for x in ('hand_L', 'hand_R', 'foot_L', 'foot_R')]
-    c, e = V(S.body[0]), V(S.body[1])
-    pts += [(c + V(x * e[0] * .6, -e[1] - S.puff * .45, z * e[2]), j) for x in (-1, 0, 1) for z, j in ((-.7, 'hips'), (0, 'spine'), (.6, 'chest'))]
-    pts += [(S.C + S.H * V(x * .4, -1.0, 1.0), 'head') for x in (-1, 1)] + [(S.C + S.H * V(x * .5, -.8, .2), 'head') for x in (-1, 1)]
-    if n > 1:
-        B = V(bowl_at(S, lambda x, y, z: S.C + S.H * V(x, y, z)))
-        low_ = V(1.96, -1.0, -.28) if n == 2 else V(2.36, -1.02, -.02)
-        pts += [((S.C + S.H * low_) * V(x, 1, 1), 'head') for x in (-1, 1)] + [(B * V(x, 1, 1) - V(0, S.H * .4, 0), 'head') for x in (-1, 1)]
-    ground = b.grounded(faint, (np.array([p for p, _ in pts]), [j for _, j in pts]))
-    return [bake(r, 'idle', 4.0, idle, True), bake(r, 'walk', ws, walk, True), bake(r, 'run', vs, run, True), bake(r, 'windup', .5, windup), bake(r, 'strike', .55, strike),
-            bake(r, 'hit', .4, hit), bake(r, 'death', 1.1, ground), bake(r, 'joy', 1.2, joy, True)]
-
