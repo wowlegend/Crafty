@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { MeshBasicNodeMaterial, type Node } from 'three/webgpu';
 import { abs, acos, attribute, clamp, dot, exp, float, length, max, mix, mrt, normalize, positionLocal, sin, smoothstep, texture, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { fromAfarNode } from '../render/heightFogNode.ts';
+import { skyInDark } from '../render/theDark.ts';
 import { skyFrameRef } from '../render/mood.ts';
 import type { Float, Vec3 } from '../types/nodes.ts';
 import { cloths } from './farLandMaps.ts';
@@ -84,7 +85,7 @@ export function fallsMaterial({ rays, dome, time, loose, place, gold, here, low 
   const swing = sin(time.mul(0.33).sub(loft.mul(3.1)).add(beat)).mul(0.6).add(sin(time.mul(0.79).sub(loft.mul(7.3)).add(beat.mul(1.9))).mul(0.25)).mul(loft.pow(1.5)).mul(reach).mul(0.55 * Math.PI / 180);
   const aside = normalize(vec3(place.z.negate(), 0, place.x));
   m.positionNode = place.add(aside.mul(length(place)).mul(swing));
-  m.colorNode = vec4(seen.rgb, seen.a.mul(thin).mul(max(varying(loose), own.z)).mul(here));
+  m.colorNode = vec4(skyInDark(seen.rgb, dir), seen.a.mul(thin).mul(max(varying(loose), own.z)).mul(here));
   m.mrtNode = mrt({ velocity: vec4(0) });
   m.name = 'crown falls';
   return m;

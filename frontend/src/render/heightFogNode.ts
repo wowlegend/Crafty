@@ -8,6 +8,7 @@ import { skyFrameRef, moodRef } from './mood.ts';
 import { cloudLive } from './cloudShape.ts';
 import { horizonAirNode, throughGap } from './skyDomeNodeMaterial.ts';
 import { skyShareNode } from './skyLightNode.ts';
+import { throughDark } from './theDark.ts';
 
 // render/air.ts drawn: the scene's fog, so every fogged material (land, trees, water, buildings) stands in
 // the same air.
@@ -78,7 +79,7 @@ export const throughAirNode = Fn(([rgb, point, eye]: [Vec3, Vec3, Vec3]) => {
     const veil = float(1).sub(exp(mist.negate()));
     seen.assign(mix(hazed, mix(u.mistColor, u.sunward, glow.mul(0.8)), veil.mul(0.94)));
   });
-  return seen;
+  return throughDark(seen, eye, to.div(max(d, 0.001)), d);
 });
 
 /** What stands kilometres off, past the farthest land, by the same air. `clean` is what a fair noon lets through of it, and

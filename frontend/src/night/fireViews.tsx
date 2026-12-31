@@ -10,6 +10,7 @@ import { makeLightRequest, registerPooledLight } from '../render/lightPool.tsx';
 import { fireLossRef } from '../render/mood.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
+import { TheDarkView } from './TheDarkView.tsx';
 
 /** The dark is whole this near the dead fire, and gone this much further out, metres. */
 const DARK_M = 70, FADES_M = 70;
@@ -77,5 +78,6 @@ function byMyHand(camera: THREE.Camera, out: THREE.Vector3) {
 
 export function FireWorld() {
   const carried = useGameStore((s) => s.lightCarried);
-  return <><Dark />{carried && <HandLight at={byMyHand} />}</>;
+  return <><Dark />
+      <TheDarkView />{carried && <HandLight at={byMyHand} />}</>;
 }
