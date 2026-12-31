@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { PALETTE } from '../theme/tokens.js';
 import { cycleFraction } from '../game/dayPhase.ts';
 import { aoFloorColor } from '../world/biomeTable.ts';
+import { lawHere } from '../world/climate.ts';
 import { sampleScript, makeScriptFrame, type Grade } from './colourScript.ts';
 import { resolveKeyLight, makeKeyLight } from './keyLight.ts';
 import type { Dir } from './sunArc.ts';
@@ -46,8 +47,12 @@ const NOON = 0.25;
 
 /** The cycle fraction of a game time. One that is no number, from a broken save, is noon: at 0, dawn, the world has no light. */
 export function liveCycle(gameTime: unknown) {
-  return typeof gameTime === 'number' && Number.isFinite(gameTime) ? cycleFraction(gameTime) : NOON;
+  const c = typeof gameTime === 'number' && Number.isFinite(gameTime) ? cycleFraction(gameTime) : NOON;
+  return lawHere() === 'night' ? neverDay(c) : c;
 }
+/** In the night without end (world/law.ts) noon is the blue before a dawn that does not come; from there the moon goes back over the
+ *  sky till midnight and comes again, for it may neither set nor leap. */
+export const neverDay = (c: number) => 0.765 + 0.175 * Math.cos((c - NOON) * 2 * Math.PI);
 
 // What a full storm does: the sky's colours so far toward their own grey, the key light
 // and the colour down by so much, and the stars gone.

@@ -4,15 +4,18 @@ import * as THREE from 'three';
 import { makeSeededRandom } from '../game/seededRandom.ts';
 import { playerPoint } from '../game/playerPoint.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
-import { surfaceBlockUnderfoot } from '../world/climate.ts';
+import { lawHere, surfaceBlockUnderfoot } from '../world/climate.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { rockInTheWay } from '../world/grottoHere.ts';
-import { type Asks, BIG_SQUARE_M, bigIn, JELLY_SQUARE_M, jellyIn, SHOAL_MOST, shoalIn, SQUARE_M, type Shoal } from '../world/shoals.ts';
+import { type Asks, type Bed, BIG_SQUARE_M, bigIn, JELLY_SQUARE_M, jellyIn, SHOAL_MOST, shoalIn, SQUARE_M, type Shoal } from '../world/shoals.ts';
 import { fishBody, jellyBody, mantaBody, turtleBody, type SeaBody } from './seaBodies.ts';
-import { createShoalMaterial, FISH_STRIDE, SEEN_M, who, whoWas } from './shoalMaterial.ts';
+import { createShoalMaterial, FISH_STRIDE, seen as reach, SEEN_M, who, whoWas } from './shoalMaterial.ts';
 
 /** Shoals drawn at once, by quality, and the share of each. */
 const SHOALS = { low: 3, med: 5, high: 8 } as const, SHARE = { low: 0.6, med: 0.85, high: 1 } as const;
+/** Where the sea stands over the land (world/law.ts) they swim everywhere, over the hills and between the trees, warm-water fish all, and are seen from further off. */
+const overLand = (x: number, z: number): Bed => { const { groundY } = surfaceBlockUnderfoot(x, z); return { groundY, isWater: true, biome: 'jungle', top: Math.max(groundY, SEA_LEVEL) + 19 }; };
+const FURTHER = 1.6;
 /** From higher over the water than this nobody makes out a fish in it. */
 const HIGH_M = 26;
 
@@ -44,10 +47,10 @@ interface Squares<T extends Shoal> { side: number; at: (i: number, j: number, ..
 const now = (x: number, z: number) => useGameStore.getState().getMobGroundLevel?.(x, z);
 /** The companies in the squares round `p`, nearest first. */
 function companies<T extends Shoal>(p: Readonly<{ x: number; z: number }>, { side, at, most }: Squares<T>) {
-  const i0 = Math.floor(p.x / side), j0 = Math.floor(p.z / side), found: { one: T; off: number }[] = [], reach = Math.ceil(SEEN_M / side);
-  for (let i = i0 - reach; i <= i0 + reach; i++) for (let j = j0 - reach; j <= j0 + reach; j++) {
-    if (Math.hypot((i + 0.5) * side - p.x, (j + 0.5) * side - p.z) > SEEN_M + side / 2) continue;
-    const one = at(i, j, surfaceBlockUnderfoot, now);
+  const i0 = Math.floor(p.x / side), j0 = Math.floor(p.z / side), found: { one: T; off: number }[] = [], far = SEEN_M * reach.value, squares = Math.ceil(far / side), bed = lawHere() === 'deep' ? overLand : surfaceBlockUnderfoot;
+  for (let i = i0 - squares; i <= i0 + squares; i++) for (let j = j0 - squares; j <= j0 + squares; j++) {
+    if (Math.hypot((i + 0.5) * side - p.x, (j + 0.5) * side - p.z) > far + side / 2) continue;
+    const one = at(i, j, bed, now);
     if (one && !rockInTheWay(one.x, one.z, one.wide)) found.push({ one, off: Math.hypot(one.x - p.x, one.z - p.z) });
   }
   return found.sort((a, b) => a.off - b.off).slice(0, most).map((f) => f.one);
@@ -67,10 +70,11 @@ export function Shoals() {
   useEffect(() => { seen.x = Infinity; }, [seen, tier]);
 
   useFrame(({ camera }) => {
-    const p = camera.position, { fish, manta, turtle, jelly } = kit.swims;
+    const p = camera.position, { fish, manta, turtle, jelly } = kit.swims, deep = lawHere() === 'deep', high = p.y > SEA_LEVEL + HIGH_M && !deep;
+    reach.value = deep ? FURTHER : 1;
     whoWas.value.copy(who.value); who.value.copy(playerPoint(p));
-    for (const m of kit.meshes) m.visible = m.geometry.instanceCount > 0 && p.y < SEA_LEVEL + HIGH_M;
-    if (p.y > SEA_LEVEL + HIGH_M || (Math.hypot(p.x - seen.x, p.z - seen.z) < 5 && --seen.due > 0)) return;
+    for (const m of kit.meshes) m.visible = m.geometry.instanceCount > 0 && !high;
+    if (high || (Math.hypot(p.x - seen.x, p.z - seen.z) < 5 && --seen.due > 0)) return;
     Object.assign(seen, { x: p.x, z: p.z, due: 240 }); // looked at again now and then: what is built moves, and the land comes in late
     const count = { fish: 0, manta: 0, turtle: 0, jelly: 0 };
     for (const shoal of companies(p, { side: SQUARE_M, at: shoalIn, most: SHOALS[tier] })) count.fish = stock(fish.own.array as Float32Array, count.fish, shoal, SHARE[tier]);

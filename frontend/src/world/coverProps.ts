@@ -22,6 +22,7 @@ import type { Noise } from './worldNoise.ts';
 import { computeHeight } from './heightAt.ts';
 import type { TreeRecord } from './treeSpots.ts';
 import { outpostDistance } from './homeAnchor.ts';
+import { lawAt } from './law.ts';
 
 const linear = (h: string) => [1, 3, 5].map((i: number) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
 const tints = (...list: string[]) => list.map(linear);
@@ -286,7 +287,7 @@ function waterside(wx: number, wz: number, h: number, cx: number, cz: number, x:
   const lush = 1 - Math.min(1, site.dry[i] * 1.2);
   if (depth < 0.75 && site.ny[i] > 0.75) {
     const bed = smoothstep(0.05, 0.4, noise2D(wx / 21 + 9.1, wz / 21 - 4.4));
-    if (hash01(wx, wz, 843) < 0.5 * bed * lush) put(K.reeds, cx * CHUNK_SIZE + u, groundAt(u, v), cz * CHUNK_SIZE + v, 0.8 + 0.6 * s, s * 40, 0, 0, s, REED[s < 0.5 ? 0 : 1], 0);
+    if (hash01(wx, wz, 843) < 0.5 * bed * lush * (lawAt(noise2D) === 'mirror' ? 0.07 : 1)) put(K.reeds, cx * CHUNK_SIZE + u, groundAt(u, v), cz * CHUNK_SIZE + v, 0.8 + 0.6 * s, s * 40, 0, 0, s, REED[s < 0.5 ? 0 : 1], 0);
   } else if (depth > 0.8 && depth < 3.2 && blocks[voxelIndex(x, SEA_LEVEL, z)] === 9) {
     // Still water: a river's, or a swamp's own shore.
     const calm = Math.max(computeHeight(noise2D, wx, wz).river.strength, site.shares[i * BIOME_NAMES.length + SWAMP]) * smoothstep(0.2, 0.5, noise2D(wx / 17 - 3.7, wz / 17 + 8.8));

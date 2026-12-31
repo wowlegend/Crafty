@@ -10,11 +10,13 @@ import { LOADED_MASK_SIZE, CHUNK_SIZE } from './loadedChunks.ts';
 import { ATLAS_SIDES, ATLAS_LIFTS, ATLAS_COLUMNS, ATLAS_KINDS, type TreeAtlas } from './farTreeAtlas.ts';
 import type { ChunkCut } from './farLandNodeMaterial.ts';
 import { crownsOver, landShadowNode, levelFor } from './farLandMaps.ts';
-import { inBlossom } from '../render/lawLook.ts';
+import { capCoat, inBlossom, sunkOwn } from '../render/lawLook.ts';
 import { wine } from './farGround.ts';
 import { TreeLighting, capLight, type TreeSurface } from '../render/trees/treeNodeMaterial.ts';
 import { cloudShadeNode } from '../render/landNodes.js';
 import { sunDirRef, skyFrameRef } from '../render/mood.js';
+import { treeGives } from '../render/livingLight.ts';
+import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
 
 // One far tree: a square that faces the eye, showing the picture of its own shape (world/farTreeAtlas.js) taken from the side
 // and height nearest to where the eye stands, under the near trees' own light.
@@ -83,7 +85,8 @@ export function createFarTreeNodeMaterial({ atlas, reach, cut, beyond }: { atlas
   // Needles, and boughs under snow, let little light through; a dead tree none.
   const dead = step(0.5, kind.sub(TREE_KIND.snag).abs()).oneMinus();
   const leafy = float(1).sub(step(0.5, kind.sub(TREE_KIND.pine).mul(kind.sub(TREE_KIND.snowpine)).abs()).oneMinus().mul(0.75)).sub(dead);
-  const through = varying(leafy.mul(0.7), 'vTreeThrough').setInterpolation('flat');
+  const isCap = step(1, kind.sub(TREE_KIND.bigcap).mul(kind.sub(TREE_KIND.stool)).abs()).oneMinus(); // flesh lets none through
+  const through = varying(leafy.mul(0.7).mul(isCap.oneMinus()), 'vTreeThrough').setInterpolation('flat');
   const hue = varying(mix(wine, vec3(1), dead), 'vTreeHue').setInterpolation('flat');
   // The light a tree gets is its own middle's: the hills', the clouds' and the trees' between it and the key light.
   const between = crownsOver(at.xz.add(keyDir.xz.div(max(keyDir.y, 0.2)).mul(5)), levelFor(away));
@@ -96,10 +99,11 @@ export function createFarTreeNodeMaterial({ atlas, reach, cut, beyond }: { atlas
 
   const material = new FarTreeMaterial();
   material.positionNode = Fn(() => { positionPrevious.assign(world); return world; })();
-  material.colorNode = vec4(inBlossom(paint.rgb.mul(paint.rgb).mul(vec3(1).add(vec3(0.2, 0.02, -0.2).mul(own2.x))), own2.x).mul(own2.y).mul(hue), 1);
+  material.colorNode = vec4(inBlossom((capCoat(paint.rgb.mul(paint.rgb) as unknown as Vec3, own2.x as unknown as Float) as unknown as Node<'vec3'>).mul(vec3(1).add(vec3(0.2, 0.02, -0.2).mul(own2.x))), sunkOwn(own2.x, own2.y)).mul(own2.y).mul(hue), 1);
   // By night the mushrooms' gills, which look down, shine across the water.
-  const caps = varying(step(1, kind.sub(TREE_KIND.bigcap).mul(kind.sub(TREE_KIND.stool)).abs()).oneMinus(), 'vTreeCap').setInterpolation('flat');
-  material.emissiveNode = capLight(paint.rgb.mul(paint.rgb), sunDir as unknown as Node<'vec3'>).mul(smoothstep(0.3, -0.4, n.y)).mul(caps).mul(0.6);
+  const caps = varying(isCap, 'vTreeCap').setInterpolation('flat');
+  material.emissiveNode = capLight(paint.rgb.mul(paint.rgb), sunDir as unknown as Node<'vec3'>).mul(smoothstep(0.3, -0.4, n.y)).mul(caps).mul(0.6)
+    .add(treeGives(at.xz as unknown as Vec2).mul(smoothstep(-0.2, 0.9, n.y).mul(0.8).add(0.2)).mul(shape.a).mul(paint.g.add(paint.r).add(0.3)).mul(dead.oneMinus()).mul(0.62)); // in the night without end every crown shines
   // A crown's fringe is thinner than a coarse mip can hold: the cut eases as the picture shrinks, so a wood keeps its mass.
   material.maskNode = paint.a.greaterThan(varying(mix(0.42, 0.26, smoothstep(80, 500, away)), 'vTreeCut'));
   material.normalNode = normalize(cameraViewMatrix.mul(vec4(n, 0)).xyz);

@@ -38,6 +38,8 @@ export interface Tree extends Point {
   /** It stands on something that moves (carriedTrees.ts), and there. */
   on?: CarriedTree;
 }
+/** A great tree, or a mushroom as tall as one (world/treeCut.ts TITAN): drawn as itself however far off. */
+const isGreat = (t: Tree) => t.kind === 'great' || t.scale > 2;
 /** One draw of a shape at a level, and the trees dealt to it this frame: the first `count`, each with the share of it that is drawn here. */
 export interface Draw { key: string; shape: string; level: number; shadow: boolean; trees: Tree[]; shares: number[]; count: number }
 
@@ -141,7 +143,7 @@ export function createForest() {
           const t = makeTree(from[i], from[i + 1], from[i + 2], from[i + 3], from[i + 4]);
           if (!t) continue;
           // A chunk meshed again keeps the trees it had, and one seen from afar stands already: only a new one comes in.
-          const was = (old ?? chunks.get(t.kind === 'great' ? GREATS : BEYOND))?.trees.find((o) => o.x === t.x && o.z === t.z);
+          const was = (old ?? chunks.get(isGreat(t) ? GREATS : BEYOND))?.trees.find((o) => o.x === t.x && o.z === t.z);
           if (was) { t.born = was.born; t.grown = was.grown; t.data[3] = was.data[3]; }
           trees.push(t);
         }
@@ -162,7 +164,7 @@ export function createForest() {
 
     /** The great trees in sight, for those whose chunks are not loaded. */
     setGreats(list: readonly (Point & { seed: number })[], kindNo: number) {
-      const at = new Set([...chunks].filter(([k]) => k !== GREATS).flatMap(([, c]) => c.trees.filter((t) => t.kind === 'great').map((t) => `${t.x},${t.z}`)));
+      const at = new Set([...chunks].filter(([k]) => k !== GREATS).flatMap(([, c]) => c.trees.filter(isGreat).map((t) => `${t.x},${t.z}`)));
       const trees = list.filter((g) => !at.has(`${g.x},${g.z}`)).map((g) => { const t = makeTree(g.x, g.y, g.z, kindNo, g.seed)!; t.grown = true; return t; });
       chunks.set(GREATS, { from: null, trees });
       all = [...chunks.values()].flatMap((c) => c.trees);
