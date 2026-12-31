@@ -1,0 +1,124 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 5,
+ "of": 6,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.072,
+   "real": 15.440399999999965,
+   "did": {
+    "steps": 184,
+    "films": 1
+   },
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-chrome/title-keys.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Emberbrand",
+    "dug": 0
+   },
+   "game": 26.367,
+   "real": 31.443,
+   "did": {
+    "steps": 799,
+    "swings": 20,
+    "casts": 9,
+    "dodges": 2,
+    "roars": 1,
+    "metres": 175
+   },
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-chrome/first-fight-keys.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 61,
+    "at": "12",
+    "left": 16
+   },
+   "game": 66.897,
+   "real": 5.297200000000012,
+   "did": {
+    "steps": 209,
+    "metres": 46
+   },
+   "said": [
+    "125s put away for 1 minutes on open ground, and all stood as it was left"
+   ],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-chrome/first-errand-keys.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Emberbrand"
+   },
+   "game": 6.501,
+   "real": 4.794599999999977,
+   "did": {
+    "steps": 197,
+    "metres": 32
+   },
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-chrome/mine-and-forge-keys.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 25.703,
+   "did": {},
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-chrome/save-and-reload-keys.jpg"
+  },
+  {
+   "name": "long haul",
+   "ok": false,
+   "error": "the page's own memory held 453 MB, and 450 is as much as it may | {\"at\":[5,53,3.3],\"health\":\"326/365\",\"alive\":true,\"level\":9,\"coins\":1007,\"day\":true,\"night\":4,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 1417.086,
+   "real": 935.3419000000001,
+   "did": {
+    "steps": 42942,
+    "swings": 971,
+    "casts": 144,
+    "dodges": 162,
+    "heavies": 27,
+    "roars": 9,
+    "jumps": 126,
+    "drinks": 4,
+    "films": 5,
+    "metres": 8537
+   },
+   "said": [
+    "275s taken out of rock at -8.9, 52.0, -7.5",
+    "886s walking to corner 1 (232, 2) took over 150 s | {\"at\":[76.9,36.1,13.8],\"health\":\"345/345\",\"alive\":true,\"level\":8,\"coins\":",
+    "1034s a blow dug the ground, at a spider 4.4 m off, 1.1 m up, with 8364 left"
+   ],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-chrome/long-haul-keys.jpg",
+   "first": "the page's own memory held 459 MB, and 450 is as much as it may | {\"at\":[-4.7,52.9,6.6],\"health\":\"365/365\",\"alive\":true,\"level\":9,\"coins\":781,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  }
+ ],
+ "turned": []
+}
