@@ -121,8 +121,10 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
     If(stony, () => {
       const broad = mx_noise_float(world.mul(2.1));
       const streak = mx_noise_float(world.mul(vec3(9, 2.6, 9)));
-      const grain = photo[0].mul(facing.x).add(photo[1].mul(facing.y)).add(photo[2].mul(facing.z)).mul(2);
-      const speck = grit[0].mul(facing.x).add(grit[1].mul(facing.y)).add(grit[2].mul(facing.z)).mul(2);
+      // The photograph is of a brown rock: whole, its colour and the land's own sandstone made amber of each other.
+      const paled = (t: Vec3) => mix(vec3(dot(t, vec3(0.3, 0.59, 0.11))), t, 0.35).mul(2);
+      const grain = paled(photo[0].mul(facing.x).add(photo[1].mul(facing.y)).add(photo[2].mul(facing.z)) as Vec3).toVar();
+      const speck = paled(grit[0].mul(facing.x).add(grit[1].mul(facing.y)).add(grit[2].mul(facing.z)) as Vec3).toVar();
       c.mulAssign(mix(vec3(1), grain, 0.9).mul(mix(vec3(1), speck, close.mul(0.75))));
       const blot = smoothstep(0.22, 0.34, mx_noise_float(world.mul(5.3).add(11)).add(broad.mul(0.35)));
       c.mulAssign(broad.mul(0.2).add(streak.mul(0.24)).add(1));
