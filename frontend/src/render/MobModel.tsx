@@ -26,6 +26,7 @@ import { t as say, useT, type Line } from '../i18n/i18n.ts';
 import { anyCharacterModel, characterModelUrl, characterModel, loadCharacterModel, type CharacterModel } from './characterModels.ts';
 import { answerOf } from '../game/folkAnswer.ts';
 import { meets } from '../game/settlers.ts';
+import { faceView } from '../game/faceView.ts';
 import { settlerLine } from '../game/road.ts';
 
 // MobModel.tsx: one mob as it is drawn: its body (CharacterBody.tsx), its look this frame, its words.
@@ -133,7 +134,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
     if (!groupRef.current) return;
     // One that grows, or shrinks back (powers/hearts.ts), does it in a breath.
     const size = (entity.missionSize || own.size) * smallness(entity, 'size');
-    if (sizeRef.current) sizeRef.current.visible = !entity.missionHidden; // under the ground, or nowhere the light is (night/lords)
+    if (sizeRef.current) sizeRef.current.visible = !entity.missionHidden && !(entity.isAlly && faceView.on); // under the ground, or nowhere the light is (night/lords); and out of the bag's window on the hero
     if (sizeRef.current && sized.current !== size) {
       sized.current += (size - sized.current) * (1 - Math.exp(-delta * 9));
       if (Math.abs(size - sized.current) < 0.01) sized.current = size;

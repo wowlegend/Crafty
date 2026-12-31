@@ -228,7 +228,7 @@ export const CratePanel = React.memo(({ onClose }: { onClose: () => void }) => {
   const [first] = useState(() => { const st = useGameStore.getState(); return !settled(st) && st.crates.opened === 0 && (st.inventory.blocks[CRATE] || 0) > 0; });
 
   return (
-    <Counter label={t('crate.title')} testId="crate-panel" icon="chest-closed" title={t('crate.title')} who={t('crate.bramMore')} coins={Math.floor(s.coins)} coinsTestId="crate-coins" onClose={onClose} className="crate">
+    <Counter label={t('crate.title')} testId="crate-panel" icon="chest-closed" title={t('crate.title')} who={s.crates.owed?.length ? t('crate.owed', { rarity: t(`rarity.${s.crates.owed[0]}`) }) : t('crate.bramMore')} coins={Math.floor(s.coins)} coinsTestId="crate-coins" onClose={onClose} className="crate">
       <div className="crate-stage">
         {lid ? <LidUp key={s.crates.opened} quick={quick} onDone={lidUp} />
           : turning && won ? <Reel key={s.crates.opened} winner={won.weapon} quick={quick} onDone={landed} />

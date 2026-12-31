@@ -11,6 +11,7 @@ import { EVENTS, on } from '../../game/eventBus.ts';
 import { CRATE, owePrize, type Prize } from '../../game/crates.ts';
 import { ELITE_RANKS } from '../../game/eliteRank.js';
 import { MOB_TYPES } from '../../game/mobTypes.ts';
+import { dress } from '../../game/traits.ts';
 import { placeBody } from '../../game/kinematicMove.js';
 import { EYE_HEIGHT_M } from '../../combat/swingOrigin.js';
 import { lootDropsQuery, xpOrbsQuery } from '../../ecs/world.ts';
@@ -32,8 +33,8 @@ import { strikerOf } from '../../fight/greatFoes.ts';
 import { entityName } from '../../game/creatureName.ts';
 import { t as say } from '../../i18n/i18n.ts';
 import type { MissionDeps, MissionKit } from '../types.ts';
-import { BEAM, overRock, type RiftSite } from './site.ts';
-import { nextPrize, PRIZES, FRESH, crowdOf, payOf, sanitize, step, strengthOf, waveOf, type Foe, type RiftStory } from './rules.ts';
+import { BEAM, edgeAt, overRock, type RiftSite } from './site.ts';
+import { nextPrize, PRIZES, FRESH, crowdOf, payOf, sanitize, step, strengthOf, waveOf, wearsOf, type Foe, type RiftStory } from './rules.ts';
 import { held, offerThree, type BoonId, type Boons } from './boons.ts';
 import { makeRiftPowers, powersOf } from './powers.ts';
 
@@ -95,6 +96,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
   const inside = () => players().filter((p) => p.alive && !p.away && upThere(p));
   const mine = () => kit.mine() as Mob[];
   const fighting = () => !!part && !part.over && !!record().run;
+  const resting = () => fighting() && record().run!.phase === 'rest';
   const boons = () => (fighting() ? part!.boons : null);
   /** The ground at the beam's foot: what is loaded there, or the land's own height. */
   const footY = (): number | null => {
@@ -252,10 +254,13 @@ export function makeRift(deps: MissionDeps<GameState>) {
     }
     const s = strengthOf(wave, metAs(getState(), inside())), rank = foe.elite ? ELITE_RANKS[foe.elite] : { hp: 1, damage: 1 };
     const g = foe.boss, health = Math.min(60000, Math.round((g ? g.health : kind.health * rank.hp * 0.7) * s.health));
-    kit.place(type, at, {
+    const { trait, affix } = wearsOf(foe, wave, [Math.random(), Math.random(), Math.random(), Math.random()]);
+    const id = kit.place(type, at, {
       health, maxHealth: health, damage: Math.min(500, Math.round(kind.damage * rank.damage * s.damage * (g ? 0.85 : 1))), speed: kind.speed * s.speed * (g?.speed ?? 1),
       passive: false, isAggro: true, missionFloor: site()!.floor, ...(foe.elite ? { elite: foe.elite } : {}), ...(g ? { great: 'rift', missionBoss: true, missionSize: g.size, missionStandoff: g.stands, missionReach: g.stands + 0.4 } : {}),
     });
+    const e = (trait || affix) && mine().find((m) => m.id === id);
+    if (e) dress(e, trait, affix);
   }
 
   /** The rock the monsters stand on ends: one that is over nothing falls, and whoever threw it there has the kill. */
@@ -264,7 +269,15 @@ export function makeRift(deps: MissionDeps<GameState>) {
       const p = localOf(e.position);
       if (overRock(p.x, p.z, -0.3) && p.h > -2) {
         if (!met.has(e.id)) { met.add(e.id); show('flash', 520, { x: e.position.x, y: e.position.y + 0.4, z: e.position.z, r: e.missionBoss ? 7 : 2.6, color: '#FFC04A', told: true }); show('quake', 620, { x: e.position.x, y: e.position.y - 0.4, z: e.position.z, r: e.missionBoss ? 6 : 2.4, color: '#FFC04A', seed: Math.random(), told: true }); }
-      } else if (!e.remote) GameMethods.damageMob?.(e.id, Math.ceil(e.health) + 1, 'physical', 'player');
+      } else if (e.remote) continue;
+      else if (!e.missionBoss) GameMethods.damageMob?.(e.id, Math.ceil(e.health) + 1, 'physical', 'player');
+      else {
+        // A great one climbs back up. One that went over the edge was beaten a plate at a time under the island, and whoever fought it struck the bare rock till it was.
+        const k = Math.min(1, (edgeAt(p.x, p.z) - 3) / Math.max(0.1, Math.hypot(p.x, p.z))), w = kit.world({ x: p.x * k, h: 0, z: p.z * k });
+        e.position.set(w.x, w.y + 0.5, w.z);
+        e.slide = null; e.snapSync = true; e.staggerUntil = now() + 1200;
+        sound('riftLand', { x: p.x * k, h: 0, z: p.z * k }, 0.8);
+      }
     }
   }
 
@@ -366,6 +379,9 @@ export function makeRift(deps: MissionDeps<GameState>) {
       const l = kit.me();
       return Math.hypot(l.x - BEAM.x, l.z - BEAM.z) < 10 ? 'mission.rift.go.beam' : null;
     },
+    /** Between two waves they may go home, and the way is not seen for the fire round the edge: the arrow and the light itself show it then. A boy of 14 looked for it and fought ten waves more. */
+    leaving: () => resting() && upThere(me()),
+    mark: () => (resting() && upThere(me()) ? { ...kit.world({ x: BEAM.x, h: 0, z: BEAM.z }), key: 'compass.next' as const, hideWithin: 2 } : null),
     sheds: (x: number, y: number, z: number) => { if (!site() || y < site()!.floor || y > site()!.floor + 24) return false; const l = kit.local(x + 0.5, y, z + 0.5); return overRock(l.x, l.z, -2) && 'rift-sheds'; },
     /** A swing at the heart begins a run; at a power's stone, takes it. */
     swing(at: Vector3, dir: Vector3) {

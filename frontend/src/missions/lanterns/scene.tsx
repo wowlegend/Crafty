@@ -2,8 +2,6 @@
 // the lanterns that carry a player, the ground under them, and what a trial shows. All of it is read from the run (run.ts); nothing here decides anything.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { abs, dot, normalize, normalView, positionLocal, positionView, positionViewDirection, pow, sin, smoothstep, time, uniform, vec3 } from 'three/tsl';
 import { useFrame, useThree } from '@react-three/fiber';
 import { CylinderCollider, RigidBody, TrimeshCollider, useRapier } from '@react-three/rapier';
 import { useGameStore } from '../../store/useGameStore.tsx';
@@ -17,6 +15,7 @@ import { me } from '../../net/players.ts';
 import { EYE_HEIGHT_M } from '../../combat/swingOrigin.ts';
 import { spare } from '../../utils/turns.ts';
 import { siteYaw, toWorld } from '../sites.ts';
+import { column as shaftShape, pillar } from '../pillar.ts';
 import { Powers } from '../rift/scene.tsx';
 import { DRESS, grassOf, groundOf, lampStrings, lanternShapes, rockOf, shardsOf, solidOf, type Span, treesOf } from './look.ts';
 import type { RoadRun, Way } from './run.ts';
@@ -236,18 +235,11 @@ function Carrier({ run }: RunProps) {
 
 /** The light that walks stands this high, metres: over the trees, so that whoever lost it finds it from anywhere on the island. */
 const SHAFT_M = 24;
-/** That light: brightest where it stands, thinner the higher, soft at its sides, with slow threads in it that rise. */
-function pillar() {
-  const strong = uniform(0), up = positionLocal.y, m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false, toneMapped: false });
-  const side = pow(abs(dot(normalize(normalView), positionViewDirection)), 2), turn = positionLocal.x.mul(9).add(positionLocal.z.mul(6)), threads = sin(turn.add(up.mul(5)).sub(time.mul(0.9))).mul(sin(turn.mul(1.7).sub(up.mul(9)).add(time.mul(0.6)))).mul(0.22).add(0.78);
-  m.colorNode = vec3(1, 0.6, 0.18).mul(side).mul(threads).mul(pow(up.oneMinus(), 1.6)).mul(smoothstep(0.6, 4, positionView.z.negate())).mul(strong);
-  return Object.assign(m, { strong });
-}
 /** The light that walks, on the ground: its ring, and how full it is. */
 function Rings({ run }: RunProps) {
   const edge = useRef<THREE.Mesh>(null), fill = useRef<THREE.Mesh>(null), shaft = useRef<THREE.Mesh>(null), lamp = useRef<THREE.Group>(null);
   const [rim, inner, up] = useMemo(() => [light(kit().ring, { color: '#FFD27A' }), light(kit().halo, { color: '#FFC04A' }), pillar()] as const, []);
-  const column = useMemo(() => new THREE.CylinderGeometry(1, 1, 1, 40, 1, true).translate(0, 0.5, 0), []);
+  const column = useMemo(shaftShape, []);
   useEffect(() => () => { rim.dispose(); inner.dispose(); up.dispose(); column.dispose(); }, [rim, inner, up, column]);
   useFrame(() => {
     const r = run.rings()[0], now = worldNow();

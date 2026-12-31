@@ -6,6 +6,7 @@ import { ownPress } from '../../input/ownPress.ts';
 import { useGameSounds } from '../../audio/SoundManager.jsx';
 import { Button, Icon, Panel, RarityPips, Slot } from '../primitives/index.ts';
 import { useT, type Say } from '../../i18n/i18n.ts';
+import type { CounterLine } from '../../i18n/counterStrings.ts';
 import { getItemRarity, held, type BagKey } from '../../data/items.ts';
 import { forgeOffers, bestBlade, stock, WEAPON_LINE, type Buyer, type Offer } from '../../game/forge.ts';
 import { wornRelics } from '../../game/relics.ts';
@@ -51,6 +52,10 @@ function priceParts(state: Buyer, offer: Offer) {
   return parts;
 }
 
+/** Where what a price takes is found. Wood, stone and sand are what the land is made of, and need no telling. */
+const FOUND = { coal: 'where.coal', iron: 'where.iron', gold: 'where.gold', Diamond: 'where.diamond', Leather: 'where.Leather', String: 'where.String', 'Iron Nugget': 'where.Iron Nugget', Emerald: 'where.Emerald' } as const satisfies Partial<Record<BagKey, CounterLine>>;
+const foundIn = (t: Say, item: string) => (item in FOUND ? t(FOUND[item as keyof typeof FOUND]) : undefined);
+
 // A press does not focus Buy, so that Space or Enter pressed for the game cannot fire the last one clicked.
 const keepFocus = (e: MouseEvent) => e.preventDefault();
 
@@ -75,8 +80,8 @@ function OfferLook({ offer, state, onBuy }: { offer: Offer; state: Buyer & Pick<
   const pays = parts.every((p) => p.have >= p.need);
   const rarity = getItemRarity(offer.give);
   const foot = <>
-    <p className="look-text text-text-muted">{offerLine(t, offer)}</p>
-    <div className="prices">{parts.map((p) => <PricePart key={p.item} {...p} testId={`forge-price-${offer.id}-${p.item}`} />)}</div>
+    {offer.line !== 'relic' && <p className="look-text text-text-muted">{offerLine(t, offer)}</p>}
+    <div className="prices">{parts.map((p) => <PricePart key={p.item} {...p} where={foundIn(t, p.item)} testId={`forge-price-${offer.id}-${p.item}`} />)}</div>
     <Button variant={pays ? 'primary' : 'secondary'} size="lg" className="w-full" aria-label={`${t('forge.buy')}: ${offerLine(t, offer)}`} data-testid={`forge-buy-${offer.id}`} {...ownPress(`forge ${offer.id}`)}
       onMouseDown={keepFocus} onClick={() => onBuy(offer)}><Icon name="hammer" size={22} />{t(offer.line === 'relic' ? 'forge.doTemper' : 'forge.doForge')}</Button>
   </>;

@@ -13,6 +13,7 @@ import { titleViewOn } from './titleView.ts';
 import { skipWhileHidden } from './matrixWalk.ts';
 import { t } from '../i18n/i18n.ts';
 import { entityName } from '../game/creatureName.ts';
+import { faceView } from '../game/faceView.ts';
 
 const INK = '#0B141C', HEALTH = new THREE.Color('#E0503F'), JADE = new THREE.Color('#3DFFB0'), BACK = new THREE.Color(INK);
 
@@ -69,7 +70,7 @@ function Tag({ entity, bars }: { entity: Bearer; bars: Bars }) {
     const st = useGameStore.getState();
     if (titleViewOn() || st.missionShot || pictureAsked()) { g.visible = false; return; } // the title, a filmed moment and a picture name no one
     const pp = st.playerPosition;
-    if (!pp || !entity.position || entity.missionLord || entity.missionHidden || entity.unmade) { g.visible = false; return; } // a lord's name is at the top of the screen (night/lords/hud.tsx)
+    if (!pp || !entity.position || entity.missionLord || entity.missionHidden || entity.unmade || faceView.on) { g.visible = false; return; } // a lord's name is at the top of the screen (night/lords/hud.tsx)
     const dx = entity.position.x - pp.x, dz = entity.position.z - pp.z;
     const dist = Math.hypot(dx, dz);
     const locale = st.locale || 'en';
