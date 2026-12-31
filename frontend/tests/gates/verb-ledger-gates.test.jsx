@@ -93,7 +93,6 @@ beforeAll(async () => {
     await act(async () => { await new Promise((res) => setTimeout(res, 10)); });
   }
   expect(typeof GameMethods.castBuildRay, 'SETUP: MinecraftWorld did not register its build ray').toBe('function');
-  expect(typeof S().onBlockBreak, 'SETUP: the quest hook did not register onBlockBreak').toBe('function');
   RAPIER = H.rapier.rapier;
   H.live.postMessage({ type: 'generate', payload: { cx: CX, cz: CZ } });
   await pump();
@@ -178,7 +177,6 @@ async function click(button) {
 }
 const read = () => ({
   bag: { ...S().inventory.blocks },
-  broken: S().questState?.stats?.blocks_broken ?? 0,
   placed: S().questState?.stats?.blocks_placed ?? 0,
   sounds: H.breaks.length,
 });
@@ -208,8 +206,8 @@ function openColumns(n) {
 const aimAtTop = (c) => { const t = topAt(c.x, c.z); aim([c.x + 0.5, t + 2.5, c.z + 0.2], [c.x + 0.5, t, c.z + 0.5]); return t; };
 const aimAtBlock = (c, y) => aim([c.x + 0.5, y + 3.5, c.z + 0.2], [c.x + 0.5, y + 1, c.z + 0.5]);
 
-describe('a mine pays, counts and sounds the block the worker broke', () => {
-  it('two clicks before the worker answers are one break: one block, one Miner count, one sound', async () => {
+describe('a mine pays and sounds the block the worker broke', () => {
+  it('two clicks before the worker answers are one break: one block, one sound', async () => {
     const c = SITES[0];
     const top = aimAtTop(c);
     const b0 = read();
@@ -221,9 +219,9 @@ describe('a mine pays, counts and sounds the block the worker broke', () => {
     const b1 = read();
     expect(brokenIn(rs).length, 'SETUP: the worker did not break exactly one block for the two clicks').toBe(1);
     const block = brokenIn(rs)[0].payload.blockType;
-    expect({ broken: b1.broken - b0.broken, sounds: b1.sounds - b0.sounds, bag: bagDelta(b0.bag, b1.bag) },
-      `two clicks on one block counted or sounded more than the one block the worker broke (top ${top})`)
-      .toEqual({ broken: 1, sounds: 1, bag: { [blockForId(block)]: 1 } });
+    expect({ sounds: b1.sounds - b0.sounds, bag: bagDelta(b0.bag, b1.bag) },
+      `two clicks on one block paid or sounded more than the one block the worker broke (top ${top})`)
+      .toEqual({ sounds: 1, bag: { [blockForId(block)]: 1 } });
     // Heard where the block was: the cell the worker emptied is the one the click aimed at, and the one sound is at its centre.
     expect(cellOf(brokenIn(rs)[0]), 'SETUP: the worker did not break the cell the click aimed at').toBe(first.cell);
     expect(H.breaks.at(-1), 'the break sound did not play at the block the worker broke').toEqual(centreOf(first.cell));
@@ -235,8 +233,8 @@ describe('a mine pays, counts and sounds the block the worker broke', () => {
     const rs3 = await land();
     const b2 = read();
     expect(brokenIn(rs3).length, 'SETUP: the control click broke nothing').toBe(1);
-    expect({ broken: b2.broken - b1.broken, sounds: b2.sounds - b1.sounds }, 'a real break was not counted and heard once')
-      .toEqual({ broken: 1, sounds: 1 });
+    expect(b2.sounds - b1.sounds, 'a real break was not heard once')
+      .toBe(1);
     expect(cellOf(brokenIn(rs3)[0]), 'SETUP: the worker did not break the cell the control click aimed at').toBe(third.cell);
     expect(H.breaks.at(-1), 'the control break sound did not play at the block the worker broke').toEqual(centreOf(third.cell));
   }, ROW_MS);
@@ -259,19 +257,19 @@ describe('a mine pays, counts and sounds the block the worker broke', () => {
       const b1 = read();
       out[kind] = {
         routed: `${place.verb}/${mine.verb}`, onPlaced: mine.cell === placedKey, cells: `${placedKey} ${mine.cell}`, broke: brokenIn(rs).length,
-        net: bagDelta(b0.bag, b1.bag), counted: b1.broken - b0.broken, heard: b1.sounds - b0.sounds,
+        net: bagDelta(b0.bag, b1.bag), heard: b1.sounds - b0.sounds,
       };
     }
     expect(Object.keys(out).length, 'SETUP: the kinds round-tripped').toBe(9);
     const setup = Object.entries(out).filter(([, v]) => v.routed !== 'place/mine' || !v.onPlaced || v.broke !== 1);
     expect(setup, 'SETUP: a kind was not placed and then mined at the cell it was placed in').toEqual([]);
-    const wrong = Object.entries(out).filter(([, v]) => Object.keys(v.net).length || v.counted !== 1 || v.heard !== 1);
-    expect(wrong, 'a block placed and mined did not come back as itself, counted and heard once').toEqual([]);
+    const wrong = Object.entries(out).filter(([, v]) => Object.keys(v.net).length || v.heard !== 1);
+    expect(wrong, 'a block placed and mined did not come back as itself, heard once').toEqual([]);
   }, ROW_MS);
 });
 
 describe('the dragon\'s smash is a hazard: it breaks the ground under it and pays nobody', () => {
-  it('breaks only solid blocks, never a chest, and pays, counts and sounds nothing', async () => {
+  it('breaks only solid blocks, never a chest, and pays and sounds nothing', async () => {
     const c = SITES[2];
     // A chest the player placed on the next column, inside the strike.
     const chestAt = { x: c.x + 1, z: c.z };
@@ -296,8 +294,8 @@ describe('the dragon\'s smash is a hazard: it breaks the ground under it and pay
     expect(sent.includes(chestKey), 'the smash took a chest\'s cell').toBe(false);
     expect({ chest: S().chests.has(chestKey), chestTop: topAt(chestAt.x, chestAt.z) }, 'the chest did not survive the smash')
       .toEqual({ chest: true, chestTop: chestTop + 1 });
-    expect({ bag: bagDelta(b0.bag, b1.bag), broken: b1.broken - b0.broken, sounds: b1.sounds - b0.sounds },
-      'the smash paid, counted or sounded a break').toEqual({ bag: {}, broken: 0, sounds: 0 });
+    expect({ bag: bagDelta(b0.bag, b1.bag), sounds: b1.sounds - b0.sounds },
+      'the smash paid or sounded a break').toEqual({ bag: {}, sounds: 0 });
   }, ROW_MS);
 });
 

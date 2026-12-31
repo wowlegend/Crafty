@@ -1,5 +1,5 @@
-// CrateFilm.tsx: the loot crate itself, shut or flung open, from the frames the forge drew of its model
-// (scripts/art/forge/sheet.mjs --film): the crate in daylight, and over it the light inside it, in any colour.
+// CrateFilm.tsx: the loot crate itself, shut or flung open, from frames drawn of its model: the crate in
+// daylight, and over it the light inside it, in any colour.
 import type { CSSProperties } from 'react';
 import filmUrl from '../arms/crate-film.webp?url';
 import lightUrl from '../arms/crate-light.webp?url';

@@ -1,6 +1,6 @@
 // company.ts: what the rest of the game may know of the session without the session: whether friends share this world, who leads it, and what
 // the session lends. It asks nothing of anybody, so the store and the rules may read it; role.ts and players.ts write it.
-import type { DamageKind, DamageSource } from '../GameMethods.ts';
+import type { DamageKind, DamageSource, Judged } from '../GameMethods.ts';
 import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { ArrowShot } from '../game/enemyProjectiles.ts';
 import type { Hazard } from '../game/mobHazards.ts';
@@ -32,7 +32,7 @@ export const inSession = () => company.role === 'guest' || company.friends > 0;
  */
 interface Session {
   /** A blow landed here on a remote mob. */
-  hit(mob: Mob, damage: number, type: DamageKind, source?: DamageSource, seeps?: boolean): void;
+  hit(mob: Mob, damage: number, type: DamageKind, source?: DamageSource, seeps?: boolean, how?: Judged): void;
   /** A mob run here struck the friend `prey`. */
   strike(prey: number, attack: { id: number; type: string; damage: number; position: Triple }): void;
   /** An archer run here let fly. */

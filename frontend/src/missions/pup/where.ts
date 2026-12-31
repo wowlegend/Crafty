@@ -1,4 +1,4 @@
-// where.js — this world's trail (trail.js), found once for each noise, on whichever side of the game asks: the terrain worker
+// where.ts — this world's trail (trail.ts), found once for each noise, on whichever side of the game asks: the terrain worker
 // keeps the trees off it, and the main thread runs the story over it.
 import { BLOCK_ID } from '../../world/blockIds.js';
 import { columnSurface } from '../../world/columnSurface.js';
@@ -32,7 +32,7 @@ function besideRest(trail: Trail, ground: (x: number, z: number) => { exact: num
 
 const byNoise = new WeakMap<Noise2D, PupSite | null>();
 
-/** The search for a world's trail (trail.js trailSteps), and what it finds kept. */
+/** The search for a world's trail (trail.ts trailSteps), and what it finds kept. */
 function* siteSteps(noise2D: Noise2D): Generator<void, void> {
   const ground = (x: number, z: number) => {
     const c = columnSurface(noise2D, Math.round(x), Math.round(z));
@@ -46,7 +46,7 @@ export function keepPupSite(noise2D: Noise2D, site: Omit<PupSite, 'ground'> | nu
   if (!byNoise.has(noise2D)) byNoise.set(noise2D, site && Object.freeze({ ...site, ground: (x: number, z: number) => columnSurface(noise2D, x, z).groundY }));
 }
 
-/** The Lost Pup's place in the world of `noise2D`: trail.js findTrail's answer, with `ground(x, z)` the land's height. */
+/** The Lost Pup's place in the world of `noise2D`: trail.ts trailSteps's answer, with `ground(x, z)` the land's height. */
 export function pupSite(noise2D: Noise2D): PupSite | null {
   if (!byNoise.has(noise2D)) for (const search = siteSteps(noise2D); !search.next().done;);
   return byNoise.get(noise2D) as PupSite | null;
@@ -86,7 +86,7 @@ export function pupSealDistance(noise2D: Noise2D, x: number, z: number): number 
 /** Whether a column is one the trail keeps bare of trees: a trunk hides in that storm until it is walked into. */
 export function onPupTrail(noise2D: Noise2D, x: number, z: number): boolean {
   const d = Math.hypot(x, z);
-  if (d < 130 || d > 660) return false; // the rings and the way walked from them (trail.js)
+  if (d < 130 || d > 660) return false; // the rings and the way walked from them (trail.ts)
   const site = pupSite(noise2D);
   if (!site) return false;
   const pts = site.points, end = pts[pts.length - 1];

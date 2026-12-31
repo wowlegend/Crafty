@@ -92,16 +92,7 @@ export const useQuestSystem = () => {
 
     const { notifications, addNotification } = useNotices();
 
-    // Check and unlock achievements.
-    //
-    // THE GUARD READS A REF, not the render closure. checkAchievements is called from INSIDE a setStats
-    // updater, and React 19 batches: a cleave, a chain-lightning arc or an element zone kills several mobs
-    // in one synchronous task, so N updaters run before any re-render. Every one of them saw the SAME
-    // pre-update Set captured at the last render, so `first_kill` fired on updater 1 and fired again on
-    // updater 2 -- two toasts and two fanfares for one achievement, and the same at the 25 and 100
-    // thresholds. setUnlockedAchievements is functional so the Set itself stayed correct; what doubled was
-    // everything the player actually perceives. The ref is written in the same breath as the state, so the
-    // second updater in a batch sees the first one's unlock.
+    // Read off a ref: several kills in one frame come before React draws again, and each would find the same mark still to win.
     const checkAchievements = useCallback((currentStats: QuestStats) => {
         ACHIEVEMENTS.forEach(ach => {
             if (unlockedRef.current.has(ach.id)) return;
@@ -114,8 +105,7 @@ export const useQuestSystem = () => {
                 emit(EVENTS.reward);
             }
         });
-    }, [addNotification]); // no unlockedAchievements dep: the ref is the live read, and depending on
-    // the state would re-create this callback on every unlock without fixing the batching at all.
+    }, [addNotification]);
 
     // Update quest progress
     const updateQuestProgress = useCallback((type: QuestType, amount = 1, extra: { mobType?: string } = {}) => {
@@ -190,9 +180,7 @@ export const useQuestSystem = () => {
         if (parts.length) addNotification('notice.questReward', 'reward', { vars: { parts }, each: true });
     }, [addNotification, commitQuests]);
 
-    // Quests claim themselves on completion (the HUD lane, DECISIONS 2026-10-29 item 96): there is no claim key or button
-    // any more. claimQuest reduces from the live refs and reduceClaim is still the only payer, so two quests completing
-    // in one tick each pay once, and a quest already claimed is a no-op.
+    // A quest claims itself when it is done. Two in one tick each pay once: claimQuest works from the live refs.
     useEffect(() => {
         for (const q of quests) if (q.completed && !q.claimed) claimQuest(q.id);
     }, [quests, claimQuest]);
@@ -254,11 +242,6 @@ export const useQuestSystem = () => {
         applyStats(prev => ({ ...prev, blocks_placed: prev.blocks_placed + blocks }));
     }, [applyStats]);
 
-    // Record block break
-    const onBlockBreak = useCallback(() => {
-        applyStats(prev => ({ ...prev, blocks_broken: prev.blocks_broken + 1 }));
-    }, [applyStats]);
-
     // Record chest open
     const onChestOpen = useCallback(() => {
         applyStats(prev => ({ ...prev, chests: prev.chests + 1 }));
@@ -292,7 +275,6 @@ export const useQuestSystem = () => {
         useGameStore.setState({ onSpellCast: onSpellCast });
         useGameStore.setState({ onSpellHit: onSpellHit });
         useGameStore.setState({ onBlockPlace: onBlockPlace });
-        useGameStore.setState({ onBlockBreak: onBlockBreak });
         useGameStore.setState({ onChestOpen: onChestOpen });
         useGameStore.setState({ onPlayerDeath: onDeath });
         useGameStore.setState({ onNightSurvived: onNightSurvived });
@@ -308,10 +290,8 @@ export const useQuestSystem = () => {
         // 'Shining Star' at 10) could never unlock — 2 of the 12 were dead on arrival. Every sibling event
         // above is published here for its emitter to call; this one was simply left out of the list.
         useGameStore.setState({ onLevelChanged: updateLevel });
-    }, [onSpellCast, onSpellHit, onBlockPlace, onBlockBreak, onChestOpen, onDeath, onNightSurvived, addNotification, updateLevel]);
+    }, [onSpellCast, onSpellHit, onBlockPlace, onChestOpen, onDeath, onNightSurvived, addNotification, updateLevel]);
 
-    // S2-B1-M3.5: mob kills now flow through the fan-out bus (was a single store.onMobKill slot a 2nd
-    // consumer like the meter accrual would have clobbered). Quests subscribe; the kill-path emits. Unsub on unmount.
     useEffect(() => subscribeMobKill(onMobKill), [onMobKill]);
 
     return {
@@ -320,7 +300,7 @@ export const useQuestSystem = () => {
     };
 };
 
-/** The log at work, drawn by nobody: a piece of its own, so that a spell cast or a block broken, which it counts, redraws this nothing and
+/** The log at work, drawn by nobody: a piece of its own, so that a spell cast, which it counts, redraws this nothing and
  *  not the whole screen. Who shows it reads the store's `questState`; the lines at the side are ui/useNotices.ts's. */
 export function QuestKeeper() {
     useQuestSystem();

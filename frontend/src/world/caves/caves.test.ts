@@ -3,7 +3,7 @@ import { makeWorldNoise } from '../worldNoise.ts';
 import { computeHeight } from '../heightAt.ts';
 import { cavesNear, clearOf, homeCaves, liveShut, shutCaves, type Cave } from './where.ts';
 import { floorAt, insideOf } from './shape.ts';
-import { cellHash, oreHere } from './ore.ts';
+import { oreHere } from './ore.ts';
 import { oreOnRay } from './strike.ts';
 import { SPOT } from './ore.ts';
 
@@ -53,7 +53,6 @@ describe('the caves of a world', () => {
     }
     expect(out.size).toBeGreaterThan(8);
     for (const k of out) { const [x, y, z] = k.split(',').map(Number); for (const n of [[x + 1, y, z], [x, y + 1, z], [x, y, z + 1]]) expect(out.has(n.join())).toBe(false); }
-    expect(cellHash(1, 2, 3)).toBe(cellHash(1, 2, 3));
   });
 });
 

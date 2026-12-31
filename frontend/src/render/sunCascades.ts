@@ -29,8 +29,6 @@ export const CASCADE_FOV_DEG = 80;
 /** The screen shape the widths are judged on. */
 export const JUDGED_ASPECT = 16 / 9;
 
-/** The splits in force, read through this so that a tier change moves them in place. */
-export interface LiveSplits { splits: readonly number[] }
 /** What stands in for the light where only its place and aim are read. */
 export type ShadowStand = Object3D & { target: Object3D };
 /**
@@ -45,14 +43,14 @@ export function disposeCascades(node: CSMShadowNode & { _shadowNodes?: { dispose
   node.dispose();
 }
 
-/** PURE. The data CSMShadowNode is built with: its splits are read through `live`, so a tier change moves them in place. */
-export function cascadeData(live: LiveSplits): CSMShadowNodeData {
+/** The data CSMShadowNode is built with. */
+export function cascadeData(splits: readonly number[]): CSMShadowNodeData {
   return {
     cascades: CASCADE_COUNT,
-    maxFar: live.splits.at(-1),
+    maxFar: splits.at(-1),
     mode: 'custom',
     lightMargin: CASCADE_LIGHT_MARGIN,
-    customSplitsCallback: (count, near, far, breaks) => writeBreaks(live.splits, far, breaks),
+    customSplitsCallback: (count, near, far, breaks) => writeBreaks(splits, far, breaks),
   };
 }
 

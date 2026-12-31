@@ -15,15 +15,15 @@ import { MobRealMaterial } from '../../render/MobRealMaterial.tsx';
 import { PooledLight } from '../../render/lightPool.jsx';
 import { drawAs } from '../../render/characterInstance.ts';
 import { makeRecorded, stepRecorded, type Recorded } from '../../render/recorded.ts';
-import { skyLevel } from '../../render/skyLight.js';
 import { showsAs } from '../../fight/seen.ts';
 import { useGameStore } from '../../store/useGameStore';
 import { Burst } from '../Burst.tsx';
 import { BLADE, DUEL } from './knight.ts';
-import { GOLD, light, smooth, streak } from './glows.ts';
+import { GOLD, light, streak } from '../glows.ts';
 import { OPEN } from './kind.ts';
 import type { Statue } from './statues.ts';
 import type { Secrets } from './secrets.ts';
+import { smooth, wrapAngle } from '../../utils/maths.ts';
 
 const SWORD = 'Gravecleaver', FEET_M = 0.5;
 /** How near a player is when his body is fetched: a hero's is two megabytes. */
@@ -122,7 +122,7 @@ function Body({ e, hero, geometry, like, moves, secrets, onGone }: { e: Mob; her
     // He is drawn after his place in the world, which moves fifteen times a second.
     const k = Math.min(1, dt * (e.rushing ? 22 : 10)), dx = (e.position.x - me.x) * k, dz = (e.position.z - me.z) * k;
     me.x += dx; me.z += dz;
-    me.yaw += Math.atan2(Math.sin(e.rotation - me.yaw), Math.cos(e.rotation - me.yaw)) * Math.min(1, dt * 8);
+    me.yaw += wrapAngle(e.rotation - me.yaw) * Math.min(1, dt * 8);
     if (dt > 0) {
       const s = Math.sin(me.yaw), c = Math.cos(me.yaw), ease = Math.min(1, dt * 10);
       me.ahead += ((dx * s + dz * c) / dt - me.ahead) * ease;
@@ -139,7 +139,6 @@ function Body({ e, hero, geometry, like, moves, secrets, onGone }: { e: Mob; her
     hero.loose(dt);
     hero.far = Math.hypot(camera.position.x - me.x, camera.position.z - me.z) > 24;
     const mat = m.material as THREE.MeshStandardMaterial & { userData: { rim?: { uFlash: { value: number } } } };
-    mat.envMapIntensity = skyLevel.value * 0.42;
     if (e.lastHit !== me.hit) { me.hit = e.lastHit; if (mayLightHere('glint', e.position, 1)) me.whiteAt = performance.now(); }
     if (mat.userData.rim) mat.userData.rim.uFlash.value = Math.max(0, 1 - (performance.now() - me.whiteAt) / 90) * 0.7;
     const ends = me.fell ? smooth((now - me.fell - 900) / 600) : 0;

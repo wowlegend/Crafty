@@ -144,3 +144,10 @@ describe('the power under a thumb', () => {
     expect(said).toEqual([]);
   });
 });
+
+it('the full fire has its button only while it is full', () => {
+  fireEvent.pointerDown(screen.getByTestId('touch-awaken'));
+  expect(said).toEqual(['awake']);
+  act(() => { useGameStore.setState({ ember: 99 }); });
+  expect(screen.queryByTestId('touch-awaken')).toBeNull();
+});

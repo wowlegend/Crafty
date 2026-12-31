@@ -6,12 +6,13 @@ from _village import creased
 from _wear import *  # noqa: F403
 from build import Character
 from hair import Hair
+from sdf import bezier, without
 
 DYE = os.environ.get('DYE')
 SKIN, BLUSH, LIP, SHADE = '#E3AE88', '#CF7355', '#B5604F', '#8A5038'
 HAIR, HAIR2, HAIR3 = '#6A3119', '#8E4524', '#B36A3A'
 LINEN, TROUSER, BOOT, BOOT2, SOLE = '#E2D4B8', '#5D5145', '#6B432B', '#83583A', '#2A1F1A'
-LEATHER, LEATHER2, STEEL, BRASS = '#7A4A2D', '#54331F', '#A9B0B5', '#A9853F'
+LEATHER, LEATHER2, BRASS = '#7A4A2D', '#54331F', '#A9853F'
 CLOTH = DYE or '#E4E4E6'
 DYED = ('tunic', 'cowl')
 THREAD, BORDER = '#E6CD94', '#A6A7AE'
@@ -72,12 +73,12 @@ def make():
     sho, hip = V(-0.110, neck - 0.045, 0), V(0.150, waist - 0.02, 0)
     lea.round((sho + hip) / 2, np.cross(hip - sho, (0, 0, 1)), 0.018, 0.005, LEATHER, n=72)
     line, out = lea.round((0, waist - 0.004, 0), (0.03, 1, 0.05), 0.021, 0.006, LEATHER)
-    low, lout = lea.round((0, waist - 0.060, 0), (0.24, 1, 0.10), 0.012, 0.005, LEATHER2)
+    lea.round((0, waist - 0.060, 0), (0.24, 1, 0.10), 0.012, 0.005, LEATHER2)
     sh.append(lea)
     gear = Worn(m, 'gear', 0.0030, 1700, follow=20, edge=0.001)
     q, n = beside(line, out, (0, 0, 1))
     q = q + n * 0.009
-    gear.add(both_(box(q, (0.028, 0.026, 0.004), 0.004), box(q, (0.019, 0.017, 0.02), 0.003)), BRASS, 'spine', 0)
+    gear.add(without(box(q, (0.028, 0.026, 0.004), 0.004), box(q, (0.019, 0.017, 0.02), 0.003)), BRASS, 'spine', 0)
     gear.add(box(q + V(0.007, 0, 0.004), (0.022, 0.0028, 0.0028), 0.002), BRASS, 'spine', 0.001)
     for way, w, h in (((-1, 0, 0.45), 0.040, 0.046), ((-1, 0, -0.65), 0.034, 0.040)):
         q, n = beside(line, out, way)
@@ -91,7 +92,7 @@ def make():
     sh.append(boots(m, BOOT, SOLE, BOOT2, top=1.22, strap=LEATHER2, metal=BRASS))
     # Bracers over the sleeves, laced.
     br = Worn(m, 'bracers', 0.0036, 1700, follow=6, edge=0.001)
-    for sd, sg in (('_L', 1), ('_R', -1)):
+    for sd in ('_L', '_R'):
         el, wr = A['fore' + sd], A['hand' + sd]
         ax = (wr - el) / np.linalg.norm(wr - el)
         c, half = el + (wr - el) * 0.70, 0.066
@@ -130,7 +131,7 @@ def make():
     fall = lambda p, t, root: np.stack([np.sign(root[:, 0]) * (0.75 - 1.1 * t), -0.6 - t, 0.35 - 0.7 * t], 1)  # noqa: E731
     sh.append(Hair('loose', m, loose, 26, lambda p: np.full(len(p), 0.17), fall, (HAIR2, HAIR2, HAIR3), width=0.011, steps=7, lift=0.6, stiff=0.6, weight=0.4, off=0.010, layers=2, seed=5, wave=0.004))
     plait = Worn(m, 'braid', 0.0042, 1700, edge=0.002)
-    P = curve_(path, 60)
+    P = bezier(path, 60)
     for j in range(3):
         a = np.linspace(0, 1, len(P)) * 2 * np.pi * 4.2 + j * 2 * np.pi / 3
         wid = np.interp(np.linspace(0, 1, len(P)), (0, 0.12, 0.8, 1), (0.016, 0.022, 0.017, 0.010))
@@ -160,19 +161,9 @@ def make():
     return Character('hero-wayfinder', r, sh, [], scale=1.0, lift=0.0, extras={'fists': r.fists})
 
 
-def curve_(pts, n):
-    from sdf import bezier
-    return bezier(pts, n)
-
-
-def both_(a, b):
-    """a frame: a with b taken out of it"""
-    return Prim(lambda p: np.maximum(a(p), -b(p)), a.centre, a.radius)
-
-
 COAT_SHARE, COAT_OPEN, COAT_ROUGH, STRANDS = 0.50, 0.6, 0.80, {'hairs': 70, 'wide': (0.008, 0.017), 'spread': 0.86, 'blunt': 0.55}
 FACE_SHARE, SHARES, CHARTS = 2.8, {'tunic': 0.85, 'cowl': 0.8}, (9.0, 0.6, 0.5)
 FAR_KEEPS = ('-',)
 FINE = {'*': 0.6, 'tunic': 0.5, 'cowl': 0.5, 'shirt': 0.5, 'head': 0.8}
 MATTER = {SKIN: 'skin', BLUSH: 'skin', LIP: 'skin', SHADE: 'skin', '#C9BFB4': 'wet', '#1E1A18': 'wet', '#3E7A5C': 'wet', '#0A0808': 'wet', '#4A3530': 'wet', '#BFD4E6': 'wet', '#6B3820': 'skin', '#FFFFFF': 'cloth', HAIR: 'hair', HAIR2: 'hair', HAIR3: 'hair', LINEN: 'cloth', BORDER: 'cloth', THREAD: 'cloth',
-          TROUSER: 'cloth', CLOTH: 'wool', BOOT: 'leather', BOOT2: 'leather', SOLE: 'leather', LEATHER: 'leather', LEATHER2: 'leather', BRASS: 'metal', STEEL: 'steel', '#1C1412': 'skin', '#E4DCCB': 'smooth', '*': 'wet'}
+          TROUSER: 'cloth', CLOTH: 'wool', BOOT: 'leather', BOOT2: 'leather', SOLE: 'leather', LEATHER: 'leather', LEATHER2: 'leather', BRASS: 'metal', '#1C1412': 'skin', '#E4DCCB': 'smooth', '*': 'wet'}

@@ -24,7 +24,7 @@ def loop(keys, p):
     ks = [(k + o, np.asarray(v, float)) for o in (-1, 0, 1) for k, v in keys]
     i = max(j for j, (k, _) in enumerate(ks[:-2]) if k <= p % 1 + 1e-9)
     (k0, a), (k1, b), (k2, c), (k3, d) = ks[i - 1:i + 3]
-    u, m1, m2 = (p % 1 - k1 + (k1 - k1)) / (k2 - k1), (c - a) / (k2 - k0) * (k2 - k1), (d - b) / (k3 - k1) * (k2 - k1)
+    u, m1, m2 = (p % 1 - k1) / (k2 - k1), (c - a) / (k2 - k0) * (k2 - k1), (d - b) / (k3 - k1) * (k2 - k1)
     return b * (2 * u**3 - 3 * u**2 + 1) + m1 * (u**3 - 2 * u**2 + u) + c * (3 * u**2 - 2 * u**3) + m2 * (u**3 - u**2)
 
 
@@ -79,9 +79,7 @@ class Puppet:
         mid = d * c + out * np.sqrt(max(0, l1 * l1 - c * c))
         for bone, along, r0 in ((a, unit(mid), rest[ix[m]] - rest[ix[a]]), (m, unit(d * D - mid), rest[ix[e]] - rest[ix[m]])):
             r0 = unit(r0)
-            n = np.cross(along, -out)  # the hinge: both bones turn about it
-            n = unit(n) if np.linalg.norm(n) > 1e-6 else n
-            n = unit(np.cross(d, -out))
+            n = unit(np.cross(d, -out))  # the hinge: both bones turn about it
             W = np.stack([along, np.cross(n, along), n], 1)
             n0 = np.cross(r0, bend)
             R[bone] = W @ np.stack([r0, np.cross(n0, r0), n0], 1).T

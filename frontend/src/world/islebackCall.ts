@@ -1,5 +1,6 @@
 // The one call of the Isleback (world/isleback.ts), heard across the valley as it comes over the ridge: low, long, and quiet enough to miss.
 import { getAudioBridge } from '../audio/audioBridge.ts';
+import { ahead } from '../render/ahead/ahead.ts';
 
 /** How loud it is close by, and the metres over which that halves. */
 const LOUD = 0.15, HALF = 420;
@@ -8,10 +9,14 @@ const PITCH = [[0, 66], [2.2, 97], [4.1, 99], [6.4, 74], [8.6, 55]] as const, LA
 /** The strengths of its overtones: a phone plays nothing under 200 Hz, and must sing it by these. */
 const TONES = [0, 1, 0.62, 0.55, 0.4, 0.3, 0.16, 0.1, 0.05];
 
-/** The valley's answer: four seconds of soft echoes, darker as they die. */
+let echoes: Float32Array<ArrayBuffer>[] | null = null;
+/** Has the valley's answer made, for one call. It takes a frame's time and more, so it is asked for as the beast comes into the haze, a minute before it calls. */
+export function readyCall() { if (!echoes) void ahead('valley', true).then((made) => { echoes = made; }); }
 function valley(ctx: BaseAudioContext) {
-  const long = Math.floor(ctx.sampleRate * 4), b = ctx.createBuffer(2, long, ctx.sampleRate);
-  for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let soft = 0; for (let i = 0; i < long; i++) { const t = i / long; soft += (Math.random() * 2 - 1 - soft) * (0.3 - 0.24 * t); d[i] = soft * (1 - t) ** 3 * Math.min(1, i / (ctx.sampleRate * 0.12)); } }
+  if (!echoes) return null; // then it calls over a still valley
+  const b = ctx.createBuffer(2, echoes[0]!.length, ctx.sampleRate);
+  echoes.forEach((e, c) => b.copyToChannel(e, c));
+  echoes = null;
   return b;
 }
 

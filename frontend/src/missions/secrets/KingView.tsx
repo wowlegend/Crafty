@@ -7,25 +7,21 @@ import { useGameStore } from '../../store/useGameStore';
 import { worldDelta, worldNow } from '../../game/worldClock.ts';
 import { PooledLight } from '../../render/lightPool.jsx';
 import { ANSWERS, FLY, HANG, SETTING } from './king.ts';
+import { GOLD, light, patch } from '../glows.ts';
 import { OPEN } from './kind.ts';
 import type { Statue } from './statues.ts';
 import type { Secrets } from './secrets.ts';
+import { smooth } from '../../utils/maths.ts';
 
-const GOLD = '#FFC24A';
 const ORB = { fire: '#FF7A32', frost: '#9FE6FF', storm: '#C7AEFF', void: '#8C6BFF' } as const;
 /** The head as scripts/art/build-landmark.py sets it down: where, how it leans, how big. */
 const HEAD = { at: [0.4, -2, -8.4], turn: new THREE.Euler(0, (9 * Math.PI) / 180, (7 * Math.PI) / 180, 'YXZ'), size: 5.6 } as const;
 const SPEAKS_MS = 3200;
 
-const smooth = (k: number) => { const x = Math.min(1, Math.max(0, k)); return x * x * (3 - 2 * x); };
-const add = (color: string) => new THREE.MeshBasicMaterial({ color, vertexColors: true, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, fog: false });
 let kept: ReturnType<typeof make> | null = null;
 function make() {
-  const halo = new THREE.RingGeometry(0, 1, 28, 8), p = halo.getAttribute('position'), c = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) c.fill((1 - Math.min(1, Math.hypot(p.getX(i), p.getY(i)))) ** 2, i * 3, i * 3 + 3);
-  halo.setAttribute('color', new THREE.BufferAttribute(c, 3));
   return {
-    halo, eye: new THREE.SphereGeometry(1, 20, 12), orb: new THREE.IcosahedronGeometry(0.2, 3), gem: new THREE.OctahedronGeometry(1, 0).scale(0.8, 1, 0.42),
+    halo: patch(2), eye: new THREE.SphereGeometry(1, 20, 12), orb: new THREE.IcosahedronGeometry(0.2, 3), gem: new THREE.OctahedronGeometry(1, 0).scale(0.8, 1, 0.42),
     orbs: ANSWERS.map((el) => new THREE.MeshBasicMaterial({ color: ORB[el], toneMapped: false })),
     stone: new THREE.MeshStandardMaterial({ color: '#FFB030', emissive: '#FF7A10', emissiveIntensity: 0.75, metalness: 0.3, roughness: 0.12, flatShading: true }),
   };
@@ -34,7 +30,7 @@ function make() {
 export function KingSecret({ at: king, secrets }: { at: Statue; secrets: Secrets }) {
   const n = useGameStore((s) => { void s.missions; return secrets.found(king.key); }), open = n >= OPEN;
   const k = useMemo(() => (kept ??= make()), []);
-  const own = useMemo(() => ({ eyes: new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0, toneMapped: false }), look: add(GOLD), shine: add(GOLD), auras: ANSWERS.map((el) => add(ORB[el])) }), []);
+  const own = useMemo(() => ({ eyes: new THREE.MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0, toneMapped: false }), look: light(GOLD), shine: light(GOLD), auras: ANSWERS.map((el) => light(ORB[el])) }), []);
   const eyes = useRef<THREE.Group>(null), orbs = useRef<THREE.Group>(null), gem = useRef<THREE.Group>(null), lit = useRef(0);
   useFrame(({ camera }, delta) => {
     if (!eyes.current || !orbs.current || !gem.current) return;

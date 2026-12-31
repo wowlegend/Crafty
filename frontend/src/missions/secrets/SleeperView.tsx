@@ -5,10 +5,11 @@ import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '../../store/useGameStore';
 import { worldDelta, worldNow } from '../../game/worldClock.ts';
 import { AIR, DREAMS, MOUTH, breathAt, dreamAt } from './sleeper.ts';
-import { GOLD, light, patch, roll, smooth } from './glows.ts';
+import { GOLD, light, patch, roll } from '../glows.ts';
 import { OPEN } from './kind.ts';
 import type { Statue } from './statues.ts';
 import type { Secrets } from './secrets.ts';
+import { smooth } from '../../utils/maths.ts';
 
 const PUFFS = 44, SEEN_M = 170;
 

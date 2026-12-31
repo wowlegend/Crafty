@@ -12,7 +12,7 @@ export function fakeDevice() {
   const device = {
     features: new Set(['core-features-and-limits', 'texture-compression-bc', 'float32-filterable']), limits: new Proxy({}, { get: () => 4096 * 16 }),
     lost: new Promise(() => {}), addEventListener() {}, removeEventListener() {}, destroy() {}, pushErrorScope() {}, popErrorScope: async () => null,
-    createBuffer(d) { const map = d.mappedAtCreation ? new ArrayBuffer(d.size) : null; const b = { size: d.size, usage: d.usage, label: d.label, getMappedRange: () => map ?? new ArrayBuffer(d.size), unmap() {}, mapAsync: async () => {}, destroy() { live.buffers.delete(b); } }; live.buffers.add(b); return b; },
+    createBuffer(d) { const map = d.mappedAtCreation ? new ArrayBuffer(d.size) : null; const b = { size: d.size, usage: d.usage, label: d.label, getMappedRange: () => map ?? new Uint8Array(d.size).fill(1).buffer, unmap() {}, mapAsync: async () => {}, destroy() { live.buffers.delete(b); } }; live.buffers.add(b); return b; },
     createTexture: texture, createSampler: () => ({}), createBindGroupLayout: (d) => d, createPipelineLayout: (d) => d, createBindGroup: () => ({}),
     createShaderModule: () => ({ getCompilationInfo: async () => ({ messages: [] }) }), createRenderPipeline: () => ({ getBindGroupLayout: () => ({}) }), createComputePipeline: () => ({ getBindGroupLayout: () => ({}) }),
     createRenderPipelineAsync: async () => ({ getBindGroupLayout: () => ({}) }), createComputePipelineAsync: async () => ({ getBindGroupLayout: () => ({}) }), createQuerySet: () => ({ destroy() {} }), createRenderBundleEncoder: () => pass(),

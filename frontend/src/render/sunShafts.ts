@@ -1,4 +1,4 @@
-import { smoothstep } from '../utils/curves.ts';
+import { smoothstep } from '../utils/maths.ts';
 /** The sun's shafts, as render/nodePostFx.tsx casts them. */
 export const SUN_SHAFTS = { density: 0.97, decay: 0.95, weight: 1.1, exposure: 0.88, clampMax: 1 } as const;
 

@@ -63,6 +63,9 @@ export function makeShrineHold({ getState, setState, spawn, mobs, now, wallNow =
     setState({ shrineHold: null });
   };
 
+  /** Whoever came for the shrine `key` and still stands goes as its light takes them. */
+  const dismiss = (key: string) => { for (const e of [...mobs()]) if (e.holdKey === key && e.health > 0) retireMob(e, wallNow()); };
+
   const room = (ev: Hold, need: number) => {
     const s = getState();
     const p = near(ev);
@@ -113,6 +116,7 @@ export function makeShrineHold({ getState, setState, spawn, mobs, now, wallNow =
     ev = createHold({ ...site, tier }, now());
     queue = [];
     placedIn.clear();
+    dismiss(ev.key); // a try that failed left its monsters to fight on, its keeper too: this one brings its own
     room(ev, Math.max(...shrineWaves(tier).map((w) => w.length)) + 2);
     setState({ shrineHold: { key: ev.key, x: ev.x, y: site.y ?? null, z: ev.z, startedAt: ev.startedAt, wave: 0, left: 0, outsideSince: null } });
     notify(HOLD_NOTICE.begun, 'quest');
@@ -131,7 +135,7 @@ export function makeShrineHold({ getState, setState, spawn, mobs, now, wallNow =
     const r = stepHold(ev, { now: now(), x: p.x, z: p.z, alive: p.alive, standing: up + queue.length, keeper });
     if (r.outcome === 'lit') {
       const key = ev.key;
-      for (const e of [...mobs()]) if (e.holdKey === key && e.health > 0) retireMob(e, wallNow());
+      dismiss(key);
       s.lightShrine?.(key);
       notify(HOLD_NOTICE.lit, 'success');
       end();

@@ -14,6 +14,9 @@ export interface MissionShot { at: number; cuts: Cut[]; /** The hero is in it: e
 
 /** How long before a press may end one, so that the blow that began it does not. */
 export const HOLD_MS = 700;
+/** How long the words that tell how to end one take to read. A press that comes sooner is another of the same hand's blows, and the wait begins anew: a
+ *  string of them ends no film. */
+export const READ_MS = 600;
 
 export const lengthOf = (shot: MissionShot) => shot.cuts.reduce((ms, c) => ms + c.ms, 0);
 
@@ -42,7 +45,7 @@ export function overdue() {
 }
 
 type Local = Readonly<{ x: number; h: number; z: number }>;
-/** What a chest held, seen from in front of it as it rises (props.jsx Chest: `yaw` is the chest's), with its name. */
+/** What a chest held, seen from in front of it as it rises (props.tsx Chest: `yaw` is the chest's), with its name. */
 export const unveil = (world: (p: Local) => Spot, chest: Local, title: Line, yaw = 0): Cut[] => {
   const x = Math.sin(yaw), z = Math.cos(yaw), at = (out: number, side: number, h: number) => world({ x: chest.x + x * out + z * side, h: chest.h + h, z: chest.z + z * out - x * side });
   return [{ from: at(2.5, 0.8, 1.2), to: at(2.1, -0.2, 1.75), look: at(0, 0, 1.1), lookTo: at(0, 0, 2), ms: UNVEIL_MS, title }];

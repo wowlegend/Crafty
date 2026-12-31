@@ -11,6 +11,20 @@ const pair = (gap: number) => ({
   me: makeFighter('me', 0, { shape: person(1.65, 0.5), answers: SWORD }),
   husk: makeFighter('husk', 1, { z: gap, yaw: Math.PI, shape: person(1.98, 0.66), mass: 1.15, answers: HUSK }),
 });
+/** Nobody stands in anybody, as in the game: this much between their middles, metres; whoever weighs less gives more way, and one who is held gives none. */
+const ROOM = 1.02;
+function keepApart(all: readonly Fighter[], dt: number) {
+  for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+    const a = all[i], b = all[j];
+    if (a.dead || b.dead || Math.abs(a.y - b.y) > 1.4) continue;
+    const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 1e-3, over = ROOM - d;
+    if (over <= 0) continue;
+    const k = Math.min(over, over * 14 * dt), wa = a.held > 0 ? 0 : b.mass, wb = b.held > 0 ? 0 : a.mass, w = wa + wb;
+    if (w <= 0) continue;
+    a.x -= (dx / d) * k * (wa / w); a.z -= (dz / d) * k * (wa / w);
+    b.x += (dx / d) * k * (wb / w); b.z += (dz / d) * k * (wb / w);
+  }
+}
 /** Plays `seconds` of `by`'s move against `to`, at `fps`, and answers what landed and when. */
 function play(by: Fighter, to: Fighter, seconds: number, { fps = 60, law = rules(), on = (_ms: number) => {} } = {}) {
   const landed: (Landed & { ms: number; off: number; then: string | undefined })[] = [], all = [by, to];

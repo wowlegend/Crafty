@@ -6,7 +6,7 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three';
 import { landGradeNode, cloudShadeNode } from './landNodes.ts';
-import { skyFrameRef, sunDirRef, cloudCoverRef, moodRef } from './mood.ts';
+import { skyFrameRef, sunDirRef, moodRef } from './mood.ts';
 import { windAt } from './windNode.ts';
 import { hearthGlowRef } from './hearthGlow.ts';
 import { opens } from './seeThroughNode.ts';
@@ -48,7 +48,6 @@ const FIRE = new THREE.Color('#FFA23C');
 const sunDir = uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, n) => { n.value.copy(sunDirRef.current); });
 const keyColour = uniform(new THREE.Color()).onFrameUpdate((_, n) => { const f = skyFrameRef.current; n.value.copy(f.keyColor).multiplyScalar(f.keyIntensity); });
 const keyDir = uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, n) => { n.value.fromArray(skyFrameRef.current.keyDir).normalize(); });
-const cover = uniform(1).onFrameUpdate(() => cloudCoverRef.current);
 const mood = uniform(0).onFrameUpdate(() => moodRef.current);
 /** How dark it is, 0 by day to 1 once the sun is down: what turns the night lights on. */
 const night = float(1).sub(smoothstep(-0.06, 0.16, sunDir.y));
@@ -123,7 +122,8 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
     const along = (a: Float, b: Float) => r1.mul(a).add(r2.mul(b)).mul(inv);
     const gx = along(px.x, py.x).toVar(), gy = along(px.y, py.y).toVar(), gz = along(px.z, py.z).toVar();
     // The two axes that see it best share it, sharply.
-    const facet = laidAt ? cross(px, py) : select(bark, varying(normalGeometry, 'vOwnNormal').yxz, varying(normalGeometry, 'vOwnNormal'));
+    // A pixel of a wall one stands at is a tenth of a millimetre: in metres its facet was smaller than the hair added below, and the photograph ran down it in streaks.
+    const facet = laidAt ? cross(px.mul(1e4), py.mul(1e4)) : select(bark, varying(normalGeometry, 'vOwnNormal').yxz, varying(normalGeometry, 'vOwnNormal'));
     const way = abs(normalize(facet.add(vec3(0, 0, 1e-6)))).toVar();
     const facetUp = laidAt ? facet : varying(normalGeometry, 'vOwnNormal');
     const least = min(way.x, min(way.y, way.z));
@@ -266,7 +266,7 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
   material.roughnessNode = look.element(2).x;
   material.metalnessNode = select(layer.equal(IRON), float(0.35), float(0));
   material.aoNode = mix(float(0.7), float(1), paint.a);
-  const shade = cloudShadeNode(rest, sunDir, time, cover);
+  const shade = cloudShadeNode(rest, sunDir);
   material.receivedShadowNode = Fn(([shadow]: [Vec3]) => shadow.mul(shade)) as unknown as () => Node; // called with the shadow
   // Old stone a player has woken is held together by gold (mendedGold.ts: `userData.mended`).
   if (!lamps) wearGold(material, { at, up: height, where: stone.mul(select(layer.equal(IRON), float(0), float(1))).mul(float(1).sub(smoothstep(0.5, 0.8, up).mul(min(mossAmount.add(snow), 1)).mul(0.7))), size: 2.8, much: 0.5 });

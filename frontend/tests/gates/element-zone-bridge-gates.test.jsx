@@ -1,9 +1,5 @@
 // @vitest-environment jsdom
-//
-// THE ZONE BRIDGE: the ground a comet's dash asks to have set alight (requestZone), through the real ElementZoneSystem, its
-// frame called by hand, the real registry and the real ECS.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import React from 'react';
 import { render, cleanup, act } from '@testing-library/react';
 
 let frame = null;
@@ -31,11 +27,6 @@ afterEach(() => {
   for (const e of [...ecs.entities]) ecs.remove(e);
 });
 
-// A ZONE HURTS BY WORLD TIME, WHATEVER THE FRAME RATE (registry REVIEW:e2e-flakes:dragon-fight-burning-zone-never-reached).
-// The bridge credited a fixed 1/15 s to each of its ticks and dropped the rest of the frame, so below 15 fps every frame
-// was one tick and a zone's effects came once per five FRAMES: at CI's slowest frames a burning zone under the dragon
-// dealt nothing in 3 s of world time, while its life (a world-clock ttl) ran out on time. Same zone, same mob, same 3 s of
-// world time, at 14 fps and at 4 fps (0.25 s: the longest step a frame takes, game/frameStep.js).
 describe('a burning zone hurts by world time, whatever the frame rate', () => {
   function burnFor(frameSec, worldSec) {
     cleanup();
@@ -55,9 +46,6 @@ describe('a burning zone hurts by world time, whatever the frame rate', () => {
     return { hits: hits.length, frames, zones: getLiveZones().zones.length };
   }
 
-  // The effects carry what a long frame leaves over, so they keep their cadence; the carry must not bunch them. Two effects
-  // ticks less than 0.25 s apart break the damper's 4 Hz bound (FX_TICK_SEC's comment): with 0.07 s frames and every fifth
-  // frame a 0.25 s one, the carry left by a long frame used to fire the next frame too, 0.07 s later.
   it('never deals two effects ticks less than 0.25 s apart, however the frames fall', () => {
     cleanup();
     for (const e of [...ecs.entities]) ecs.remove(e);

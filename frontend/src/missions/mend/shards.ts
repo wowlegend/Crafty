@@ -3,6 +3,8 @@
 //
 // The disc stands in its own frame: x across, y up, its middle at 0, its front face toward +z.
 import * as THREE from 'three';
+import { TAU, roll } from '../../utils/maths.ts';
+import { shapeOf } from '../../utils/shapes.ts';
 
 export interface Shard {
   geometry: THREE.BufferGeometry;
@@ -13,9 +15,6 @@ export interface Shard {
 }
 export interface Broken { shards: Shard[]; seams: THREE.BufferGeometry }
 export type P2 = [number, number];
-
-const TAU = Math.PI * 2;
-export const roll = (seed: number, k: number) => { const s = Math.sin(seed * 127.1 + k * 311.7) * 43758.5453; return s - Math.floor(s); };
 
 /** How far a break wanders from the straight line, the same for both pieces that share it. */
 function wander([x, y]: P2, R: number, seed: number): P2 {
@@ -108,9 +107,7 @@ export function slab(line: P2[], mid: P2, half: number, bevel: number, seed: num
     const a = base + r * n + j, b = base + r * n + ((j + 1) % n), c = a + n, d = b + n;
     index.push(a, c, b, b, c, d);
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-  g.setIndex(index);
+  const g = shapeOf({ position: p }, index);
   g.computeVertexNormals();
   shade(g, mid, half, cut, dim);
   return g;
@@ -167,9 +164,7 @@ export function beads(lines: P2[][], R: number, half: number) {
     }
   });
   tris.sort((a, b) => a.at - b.at);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-  g.setIndex(tris.flatMap(({ t }) => t));
+  const g = shapeOf({ position: p }, tris.flatMap(({ t }) => t));
   g.computeVertexNormals();
   return g;
 }

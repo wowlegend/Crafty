@@ -4,7 +4,7 @@
 import type { EntityId, Mob } from '../ecs/entity.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { castHazard } from '../game/mobHazards.ts';
-import { DEATH_DISSOLVE_MS } from '../game/deathFx.ts';
+import { retireMob } from '../game/retireMob.ts';
 import { holdGreat, isDown } from '../game/greatOnes.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { players, type Player } from '../net/players.ts';
@@ -58,7 +58,7 @@ const stands = (id: EntityId) => { for (const m of mobsQuery.entities) if (m.id 
 export function stepActs() {
   const now = worldNow();
   for (const e of mobsQuery.entities) {
-    if (e.shadeOf !== undefined && !e.remote && e.health > 0 && !stands(e.shadeOf)) { e.health = 0; e.dyingUntil = now + DEATH_DISSOLVE_MS; continue; } // it goes with what it was torn from
+    if (e.shadeOf !== undefined && !e.remote && e.health > 0 && !stands(e.shadeOf)) { retireMob(e); continue; } // it goes with what it was torn from
     if (!e.great || e.great === 'knight' || e.remote || e.missionSleeps || e.dyingUntil || !(e.health > 0)) continue;
     const left = e.health / (e.maxHealth || 1);
     if (!e.missionAct2) { if (left < HALF && !e.crusted) turns(e, now); continue; }

@@ -1,34 +1,12 @@
-// dungeonStamp.ts: where the dungeon rooms are, for the worker that builds them and for the main thread that finds them, and how many chunks a
-// stamp reaches: told from its own size, so that a larger one would not be cut off at a chunk's edge.
+// dungeonStamp.ts: where the dungeon rooms are, for the worker that builds them and for the main thread that finds them. A room fits inside its
+// own chunk: DUNGEON_CENTRE_OFFSET is over DUNGEON_HALF_EXTENT, and CHUNK_SIZE is over the two together.
 import { HEARTH_RADIUS, HUB_PAD } from './homeAnchor.ts';
 import { HUB_BUILDINGS } from './hubLayout.ts';
 import { CHUNK_SIZE } from './chunkLayout.ts';
 import type { Flat } from '../types/place.ts';
 
-/** A room as cells from its middle, with the block each is made of. */
-type Room = readonly (readonly [dx: number, dy: number, dz: number, block: number])[];
 /** A room's middle in the world (the middle of the altar block), and its chunk. */
 export interface DungeonSite extends Flat { cx: number; cz: number }
-
-/** How many chunks out a stamp reaches that is `halfExtent` blocks to either side of `centreOffset` in its own: 0 where it fits inside. */
-export function stampChunkRadius(halfExtent: number, chunkSize: number, centreOffset: number) {
-  const lo = centreOffset - halfExtent;              // most negative local coord
-  const hi = centreOffset + halfExtent;              // most positive local coord
-  const under = lo < 0 ? Math.ceil(-lo / chunkSize) : 0;
-  const over = hi > chunkSize - 1 ? Math.ceil((hi - (chunkSize - 1)) / chunkSize) : 0;
-  return Math.max(under, over);
-}
-
-/** The largest |dx| / |dz| in a blueprint. */
-export function blueprintHalfExtent(blueprint: Room | null | undefined) {
-  let m = 0;
-  for (const [dx, , dz] of blueprint || []) {
-    const a = Math.abs(dx), b = Math.abs(dz);
-    if (a > m) m = a;
-    if (b > m) m = b;
-  }
-  return m;
-}
 
 /** Where inside its chunk a dungeon is centred, in blocks. */
 export const DUNGEON_CENTRE_OFFSET = 8;
@@ -65,16 +43,16 @@ export function roomCovered(x: number, z: number, surfaceAt: (x: number, z: numb
 }
 
 /** The dungeon room nearest (x, z) among its own chunk and the eight round it, or null. */
-export function dungeonSiteNear(x: number, z: number, chunkSize = 16): DungeonSite | null {
-  const pcx = Math.floor(x / chunkSize);
-  const pcz = Math.floor(z / chunkSize);
+export function dungeonSiteNear(x: number, z: number): DungeonSite | null {
+  const pcx = Math.floor(x / CHUNK_SIZE);
+  const pcz = Math.floor(z / CHUNK_SIZE);
   let best: DungeonSite | null = null;
   let bestD = Infinity;
   for (let cx = pcx - 1; cx <= pcx + 1; cx++) {
     for (let cz = pcz - 1; cz <= pcz + 1; cz++) {
       if (!isDungeonChunk(cx, cz)) continue;
-      const sx = cx * chunkSize + DUNGEON_CENTRE_OFFSET + 0.5;
-      const sz = cz * chunkSize + DUNGEON_CENTRE_OFFSET + 0.5;
+      const sx = cx * CHUNK_SIZE + DUNGEON_CENTRE_OFFSET + 0.5;
+      const sz = cz * CHUNK_SIZE + DUNGEON_CENTRE_OFFSET + 0.5;
       const d = Math.hypot(sx - x, sz - z);
       if (d < bestD) { bestD = d; best = { x: sx, z: sz, cx, cz }; }
     }

@@ -7,9 +7,8 @@ import { getInput } from '../input/inputState.ts';
 import { keyOf } from '../input/bindings.ts';
 import { padForKey, usePad } from '../input/pad.ts';
 
-// The first-run controls: the keys a new player needs before anything else, in one line over the belt, once. A key leaves
-// the line once it has been used, and the line goes with the last of the three that play the game. Each is a KEY_MAP key,
-// so a rebinding or a removal shows here. The whole list is a page of the menu (H, ui/ControlsPanel.jsx).
+// The first controls: the keys a new player needs, in one line over the belt, once. A key leaves it once it has been used, and the line goes with the
+// last of the three that play the game. The whole list is a page of the menu (ui/ControlsPanel.tsx).
 const ESSENTIALS: readonly (readonly [key: string, Line])[] = [['WASD', 'controls.move'], ['LMB', 'controls.short.attack'], ['RMB', 'controls.short.use'],
   ['Tab', 'controls.short.character'], ['J', 'controls.short.journal'], ['H', 'controls.short.all']];
 const ESSENTIAL_ROWS = ESSENTIALS.filter(([key]) => KEY_MAP.some((r) => r.key === key));

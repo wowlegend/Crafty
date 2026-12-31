@@ -4,8 +4,10 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { worldNow } from '../game/worldClock.js';
 import { PooledLight } from '../render/lightPool.jsx';
+import { light } from './glows.ts';
 import { BRONZE, Block, GILT, Glow, Lid, OAK, Post, Rock, type Look } from './pieces.tsx';
 import type { Local } from './types.ts';
+import { shapeOf } from '../utils/shapes.ts';
 
 export const SEA_GLOW = '#6FF2DC';
 const STALK: Look = { kind: 'bark', color: '#3F8C78', tile: 0.6 };
@@ -29,13 +31,11 @@ export function GlowLamp({ at, lamp = 0, color = SEA_GLOW }: { at: [number, numb
 
 // A blade of light, bright at the prize and gone at its end, seen from both sides.
 const GOLDEN: Look = { ...GILT, glow: '#FFC24A', glowing: 1.1 };
-const SHAFT = new THREE.BufferGeometry();
-SHAFT.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, -0.17, 1.5, 0, 0.17, 1.5, 0], 3));
-SHAFT.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 0, 0, 0, 0, 0, 0], 3));
+const SHAFT = shapeOf({ position: [0, 0, 0, -0.17, 1.5, 0, 0.17, 1.5, 0], color: [1, 1, 1, 0, 0, 0, 0, 0, 0] });
 const shafts = new Map<string, THREE.Material>();
 const shaft = (color: string) => {
   let m = shafts.get(color);
-  if (!m) shafts.set(color, m = new THREE.MeshBasicMaterial({ color, vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false, fog: false }));
+  if (!m) shafts.set(color, m = light(color, 0.55));
   return m;
 };
 const PRIZE_MS = 5200;

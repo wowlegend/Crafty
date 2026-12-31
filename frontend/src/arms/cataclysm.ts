@@ -3,7 +3,7 @@
 //   ice        a blizzard's heart: everything near it freezes
 //   lightning  a storm that strikes one monster after another
 //   arcane     a black hole that draws them in, then bursts
-// Stepped on the world's clock by arms/ArmsVfx.jsx, which draws `sky`.
+// Stepped on the world's clock by arms/ArmsVfx.tsx, which draws `sky`.
 import * as THREE from 'three';
 import type { VoiceName } from '../audio/voiceNames.ts';
 import type { Point } from '../types/place.ts';
@@ -25,7 +25,7 @@ import { freezeSea } from './iceWalk.ts';
 import { hurtDragon, stagger } from './strike.ts';
 
 /** `mult` on the player's light blow, `r` its reach in metres, `ms` how long it takes. */
-export const CATACLYSMS = Object.freeze({
+const CATACLYSMS = Object.freeze({
   burning: Object.freeze({ mult: 3, r: 6.5, ms: 620, spark: 'fireball' }),
   frozen: Object.freeze({ mult: 1, r: 8, ms: 0, holdMs: 3500, spark: 'iceball' }),
   conductive: Object.freeze({ mult: 1.35, r: 10, ms: 5200, everyMs: 450, spark: 'lightning' }),

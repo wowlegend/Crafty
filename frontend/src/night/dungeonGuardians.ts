@@ -56,12 +56,11 @@ export function guardianSpots(site: Flat, n: number): Flat[] {
   return out;
 }
 
-export interface GuardianDeps {
+interface GuardianDeps {
   player: () => Point | null | undefined;
   spawn: Spawn;
   mobs: () => Iterable<Mob>;
   rng: Rng;
-  chunkSize?: number;
   now?: () => number;
   /** Whether the room the hash puts there was made. */
   built?: (x: number, z: number) => boolean;
@@ -73,7 +72,7 @@ export interface GuardianDeps {
 }
 
 /** The watch. `tick()` runs once a second; it returns how many guardians stood this tick. `kill(mob)` hears every mob slain. */
-export function makeDungeonGuardians({ player, spawn, mobs, rng, chunkSize = 16, now = worldNow, built = () => true, runs = () => false, won = () => false, win }: GuardianDeps) {
+export function makeDungeonGuardians({ player, spawn, mobs, rng, now = worldNow, built = () => true, runs = () => false, won = () => false, win }: GuardianDeps) {
   const rooms = new Map<string, Room>();
 
   const draw = (site: Site): Room => {
@@ -90,7 +89,7 @@ export function makeDungeonGuardians({ player, spawn, mobs, rng, chunkSize = 16,
 
   function tick() {
     const at = player();
-    const site: Site | null = at ? dungeonSiteNear(at.x, at.z, chunkSize) : null;
+    const site: Site | null = at ? dungeonSiteNear(at.x, at.z) : null;
     if (!at || !site || !guardiansDue(at, site) || won(site) || !built(site.x, site.z)) return 0;
     const room = rooms.get(keyOf(site)) ?? draw(site);
     const watched = now() - room.at < WATCHED_MS;

@@ -7,11 +7,10 @@ import * as THREE from 'three';
 import { clay, shaped, type Clay } from './clay.ts';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { surface, plain } from './surfaces.ts';
-import {
-  V, UP, at, bar, begin, block, clamp, ease, eightWalls, finish, hull, lerp, moulding, mul, noise, put, ringOf, rnd, soup, stud, tri, turned, wallPanel,
-} from './masonry.ts';
+import { V, UP, at, bar, begin, block, clamp, eightWalls, finish, hull, moulding, mul, noise, put, ringOf, rnd, soup, stud, tri, turned, wallPanel } from './masonry.ts';
 import type { Colour, Face, Stuff, Wall } from './masonry.ts';
 import type { Solid } from './shapes.ts';
+import { mix, smoothstep } from '../../utils/maths.ts';
 
 const { PI, sin, cos, abs, min, max, floor, hypot, SQRT2 } = Math;
 type Vec = THREE.Vector3;
@@ -23,13 +22,13 @@ const HALL = eightWalls(11.5, 12.15), SHAFT = eightWalls(9.5, 10.1), ATTIC = eig
 const APSE = [[4.45, -10.6], [4.45, -17.25], [2.1, -19.6], [-2.1, -19.6], [-4.45, -17.25], [-4.45, -10.6]];
 // Ledges keep the rain and the light off what is under them, as the tower hangs now: [n, how far the shade reaches].
 const LEDGES = [[1.2, 2], [12.6, 3], [23.6, 1.6], [37.4, 1]];
-const shade = (n: number) => LEDGES.reduce((s, [l, r]) => (n > l - 0.2 && n < l + r ? s * lerp(0.62, 1, clamp((n - l) / r)) : s), 1);
+const shade = (n: number) => LEDGES.reduce((s, [l, r]) => (n > l - 0.2 && n < l + r ? s * mix(0.62, 1, clamp((n - l) / r)) : s), 1);
 const honey = (p: Vec): Colour => {
-  const k = shade(p.y) * lerp(1.6, 2.05, noise(p.x * 0.35 + 9, p.y * 0.22, p.z * 0.35)) * lerp(0.92, 1.08, noise(p.x * 1.7, p.y * 1.5, p.z * 1.7));
+  const k = shade(p.y) * mix(1.6, 2.05, noise(p.x * 0.35 + 9, p.y * 0.22, p.z * 0.35)) * mix(0.92, 1.08, noise(p.x * 1.7, p.y * 1.5, p.z * 1.7));
   const damp = noise(p.x * 0.5, p.y * 0.12, p.z * 0.5 + 40);
-  return [k * 1.08, k * lerp(1.0, 0.94, damp), k * lerp(1.02, 0.84, damp)];
+  return [k * 1.08, k * mix(1.0, 0.94, damp), k * mix(1.02, 0.84, damp)];
 };
-const pale = (p: Vec): Colour => { const k = lerp(0.9, 1.1, noise(p.x * 0.8, p.y * 0.8, p.z * 0.8 + 5)) * lerp(0.75, 1, shade(p.y)); return [k * 1.04, k, k * 0.92]; };
+const pale = (p: Vec): Colour => { const k = mix(0.9, 1.1, noise(p.x * 0.8, p.y * 0.8, p.z * 0.8 + 5)) * mix(0.75, 1, shade(p.y)); return [k * 1.04, k, k * 0.92]; };
 const GOLD: Colour = [1.25, 1.2, 1.1], LEAD: Colour = [0.07, 0.04, 0.02], PANES: Colour[] = [[0.92, 0.38, 0.06], [0.95, 0.45, 0.08], [0.9, 0.33, 0.05], [1, 0.58, 0.15], [0.75, 0.15, 0.03]];
 const pick = <X>(list: readonly X[]): X => list[floor(rnd(list.length))];
 
@@ -55,7 +54,7 @@ function arched(wall: Face, u: number, n: number, w: number, h: number, frame = 
   const cols = max(2, Math.round(w / 0.5)), rows = max(3, Math.round(h / 0.62)), z = 0.15;
   const P = (x: number, y: number, k = z) => V(x, y, k).applyMatrix4(m), quad = (x0: number, x1: number, y0: number, y1: number, k: number, c: readonly [low: Colour, high: Colour]) => { const q = [P(x0, y0, k), P(x1, y0, k), P(x1, y1, k), P(x0, y1, k)]; tri('glow', q[0], q[1], q[2], wall.out, c[0], c[0], c[1]); tri('glow', q[0], q[2], q[3], wall.out, c[0], c[1], c[1]); };
   quad(-r, r, 0, h, 0.05, [LEAD, LEAD]);
-  const heat = (y: number) => lerp(1.25, 0.72, abs(y / h - 0.55) * 1.6);
+  const heat = (y: number) => mix(1.25, 0.72, abs(y / h - 0.55) * 1.6);
   for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
     const x0 = -r + (i * w) / cols, y0 = (j * h) / rows, k = rnd(0.82, 1.15), c = pick(PANES);
     quad(x0 + 0.035, x0 + w / cols - 0.035, y0 + 0.035, y0 + h / rows - 0.035, z, [mul(c, k * heat(y0)), mul(c, k * heat(y0 + h / rows))]);
@@ -77,7 +76,8 @@ function storey(walls: readonly Wall[], n0: number, n1: number, column: number, 
     put('trim', turned(outline, 8, w.a - PI / 8 - 2, 4), at(c.x, n0, c.z), pale, 'own');
   }
 }
-function corbels(walls: readonly Wall[], n: number, h: number, l: number, every = 1.2) {
+function corbels(walls: readonly Wall[], n: number, h: number, l: number) {
+  const every = 1.2;
   for (const w of walls) {
     const c = floor((w.H * 2 - 1.2) / every);
     for (let i = 0; i <= c; i++) put('trim', corbel(0.42, h, l), w.m.clone().multiply(at((i - c / 2) * every, n, -0.02)), pale);
@@ -92,7 +92,7 @@ function turret(w: Wall) {
   put('wall', turned([[1.5, 4.6], [1.5, 6.4], [1.5, 8.2], [1.5, 10.4]], 14), m, honey, 'own');
   put('trim', turned([[1.5, 9.9], [1.68, 10.1], [1.55, 10.3], [1.7, 10.6], [2.05, 11], [2.05, 11.4], [1.6, 11.6]], 14), m, pale, 'own');
   for (const t of w.k % 2 ? [-0.55, 0.65] : [-0.3, 0.9]) arched({ m: at(c.x, 0, c.z, a + t).multiply(at(0, 0, 1.42)), out: V(sin(a + t), 0, cos(a + t)) }, 0, 5.7, 0.62, 3, 0.2);
-  slates((s, t) => { const r = lerp(0.12, 2.25, t ** 1.12); return V(c.x + sin(s * 2 * PI) * r, lerp(19.4, 11.35, t), c.z + cos(s * 2 * PI) * r); }, (t) => max(4.2, 14 * t), 11, () => rnd() > 0.02, 0.7, V(c.x, 0, c.z));
+  slates((s, t) => { const r = mix(0.12, 2.25, t ** 1.12); return V(c.x + sin(s * 2 * PI) * r, mix(19.4, 11.35, t), c.z + cos(s * 2 * PI) * r); }, (t) => max(4.2, 14 * t), 11, () => rnd() > 0.02, 0.7, V(c.x, 0, c.z));
   put('slate', turned([[2.1, 11.4], [0.06, 19.3]], 12), m, FELT, 'own');
   put('gold', turned([[0.24, 19.1], [0.16, 19.4], [0.1, 19.7], [0.3, 20.0], [0.3, 20.15], [0.08, 20.45], [0.05, 20.9], [0, 21.6]], 8), m, GOLD, 'own');
 }
@@ -138,7 +138,7 @@ function stonework() {
 function emblem() {
   const face = SHAFT[0].m.clone().multiply(at(0, 29.3, 0, 0, 0, PI / 2)), flat = SHAFT[0].m.clone().multiply(at(0, 29.3, 0));
   put('trim', turned([[3.85, 0], [3.85, 0.3], [3.65, 0.5], [3.3, 0.55], [3.2, 0.4], [3.15, 0.3]], 44), face, pale, 'own');
-  put('trim', turned([[3.0, 0.26], [1.5, 0.22], [0, 0.22]], 40), face, (p) => mul([0.08, 0.36, 0.95], lerp(0.75, 1.15, noise(p.x * 2, p.y * 2))), 'own');
+  put('trim', turned([[3.0, 0.26], [1.5, 0.22], [0, 0.22]], 40), face, (p) => mul([0.08, 0.36, 0.95], mix(0.75, 1.15, noise(p.x * 2, p.y * 2))), 'own');
   put('gold', turned([[3.2, 0.3], [3.2, 0.56], [3.1, 0.62], [2.95, 0.62], [2.85, 0.54], [2.85, 0.25]], 44), face, GOLD, 'own');
   for (let i = 0; i < 12; i++) {
     const big = i % 3 === 0, a = (i * PI) / 6;
@@ -157,7 +157,7 @@ function emblem() {
 // -------------------------------------------------------------------------------------------------------- the roof
 
 const FELT: Colour = [1.1, 1.3, 1.25]; // what lies under the slates, seen where one is gone
-const slate = (): Colour => { const k = rnd(2.9, 4.7), h = rnd(); return [k * lerp(0.72, 1.15, h), k * lerp(1.22, 1.1, h), k * 1.12]; };
+const slate = (): Colour => { const k = rnd(2.9, 4.7), h = rnd(); return [k * mix(0.72, 1.15, h), k * mix(1.22, 1.1, h), k * 1.12]; };
 /** Slates in overlapping rows over a surface S(s, t), t = 1 at the eaves; `keep` leaves out the ones that are gone. */
 function slates(S: (s: number, t: number) => Vec, width: (t: number) => number, rows: number, keep: (s: number, t: number, gone: number) => boolean = () => true, size = 0.74, axis = V(0, 0, 0), edges = false) {
   for (let r = 0; r < rows; r++) {
@@ -176,17 +176,17 @@ function slates(S: (s: number, t: number) => Vec, width: (t: number) => number, 
     }
   }
 }
-const timber = (k = 1) => (p: Vec) => mul([1.5, 1.32, 1.1], k * lerp(0.75, 1.2, noise(p.x * 2, p.y * 2, p.z * 2)));
+const timber = (k = 1) => (p: Vec) => mul([1.5, 1.32, 1.1], k * mix(0.75, 1.2, noise(p.x * 2, p.y * 2, p.z * 2)));
 
 function roof() {
   // The great roof: it flares like a bell toward its eaves, and stands in the sand like the cup of a flower.
   const out = (t: number) => 0.2 + 4.6 * t ** 1.8, up = (t: number) => 45.2 - 7.7 * t ** 0.9;
   for (const w of ATTIC) {
     const H = (t: number) => w.H + out(t) * (SQRT2 - 1);
-    const S = (s: number, t: number, lift = 0) => w.point(lerp(-H(t), H(t), s), up(t) - lift * 0.5, out(t) + lift);
+    const S = (s: number, t: number, lift = 0) => w.point(mix(-H(t), H(t), s), up(t) - lift * 0.5, out(t) + lift);
     const eave = (s: number) => 1.02 - 0.3 * noise(w.k * 5 + s * 3.2, 3) ** 1.5 - 0.22 * (noise(w.k * 9 + s * 9, 8) > 0.62 ? 1 : 0);
     const keep = (s: number, t: number, gone = 0) => up(t) < 43.6 && t < eave(s) && rnd() > gone + (t > eave(s) - 0.12 ? 0.3 : 0)
-      && (w.k !== 0 || abs(lerp(-H(t), H(t), s)) > 3.9 + 0.9 * noise(t * 6, s > 0.5 ? 4 : 9));
+      && (w.k !== 0 || abs(mix(-H(t), H(t), s)) > 3.9 + 0.9 * noise(t * 6, s > 0.5 ? 4 : 9));
     slates(S, (t) => 2 * H(t), 12, keep, 0.92, undefined, true);
     for (let i = 0; i < 7; i++) for (let j = 2; j < 10; j++) {
       if (!keep((i + 0.5) / 7, (j + 2.2) / 10) || (w.k === 0 && i > 0 && i < 6)) continue;
@@ -195,25 +195,25 @@ function roof() {
     }
     const count = Math.round((H(1) * 2) / 1.5);
     for (let i = 0; i <= count; i++) {
-      const u = lerp(-H(1) + 0.12, H(1) - 0.12, i / count), s1 = i / count;
+      const u = mix(-H(1) + 0.12, H(1) - 0.12, i / count), s1 = i / count;
       if (w.k === 0 && abs(u) < 4.6) continue;
       let t0 = 0.35; while (H(t0) < abs(u) && t0 < 1) t0 += 0.05;
       const t1 = min(1.06, eave(s1) + rnd(-0.02, 0.16)), p = (t: number) => w.point(u, up(t) + 0.12, out(t) - 0.3), steps = 2;
-      if (t1 - t0 > 0.08) for (let j = 0; j < steps; j++) bar('beam', p(lerp(t0, t1, j / steps)), p(lerp(t0, t1, (j + 1) / steps)), 0.2, 0.24, timber(rnd(0.8, 1.1)), 0);
+      if (t1 - t0 > 0.08) for (let j = 0; j < steps; j++) bar('beam', p(mix(t0, t1, j / steps)), p(mix(t0, t1, (j + 1) / steps)), 0.2, 0.24, timber(rnd(0.8, 1.1)), 0);
     }
   }
   // Where the hall grows wider than the shaft, a lean-to of the same slate; and the apse's.
   moulding('slate', ringOf(SHAFT), [[3.1, 12.35], [0, 15.3]], FELT);
   for (const [i, w] of SHAFT.entries()) {
     const e = HALL[i];
-    slates((s, t) => w.point(lerp(-w.H, w.H, s), 15.4).lerp(e.point(lerp(-e.H - 0.5, e.H + 0.5, s), 12.35, 1.2), t), (t) => 2 * lerp(w.H, e.H, t), 4, () => rnd() > 0.03, 0.95);
+    slates((s, t) => w.point(mix(-w.H, w.H, s), 15.4).lerp(e.point(mix(-e.H - 0.5, e.H + 0.5, s), 12.35, 1.2), t), (t) => 2 * mix(w.H, e.H, t), 4, () => rnd() > 0.03, 0.95);
   }
   for (let i = 0; i < 5; i++) {
     const e = (j: number) => V(APSE[j][0] * 1.14, 7.5, j === 0 || j === 5 ? -10.6 : APSE[j][1] - 0.5), r = (j: number) => V(0, 10.4, j === 0 || j === 5 ? -10.6 : -16.9);
     const [a, b, c, d] = [r(i), r(i + 1), e(i), e(i + 1)];
     const under = [a, b, d, c].map((q) => q.clone().setY(q.y - 0.05)), n = V(c.x + d.x, 4, c.z + d.z + 27.5).normalize(); // out from the middle of the ridge
     tri('slate', under[0], under[1], under[2], n, FELT); tri('slate', under[0], under[2], under[3], n, FELT);
-    slates((s, t) => a.clone().lerp(b, s).lerp(c.clone().lerp(d, s), t), (t) => lerp(a.distanceTo(b), c.distanceTo(d), t), 5, () => rnd() > 0.03, 0.95);
+    slates((s, t) => a.clone().lerp(b, s).lerp(c.clone().lerp(d, s), t), (t) => mix(a.distanceTo(b), c.distanceTo(d), t), 5, () => rnd() > 0.03, 0.95);
   }
   // What broke off: slates and rafters standing in the sand, clear of the way in.
   for (let i = 0; i < 38; i++) {
@@ -229,7 +229,7 @@ function roof() {
 // ------------------------------------------------------------------------------------------------------- the ways in
 
 /** Light on stone near the way in, brighter where it faces the opening. */
-const warmed = (p: Vec): Colour => { const k = 1 - ease(1.8, 4.6, hypot(p.x, (p.y - 41.4) * 0.9)), c = honey(p); return [c[0] * (1 + 0.75 * k), c[1] * (1 + 0.4 * k), c[2] * (1 + 0.06 * k)]; };
+const warmed = (p: Vec): Colour => { const k = 1 - smoothstep(1.8, 4.6, hypot(p.x, (p.y - 41.4) * 0.9)), c = honey(p); return [c[0] * (1 + 0.75 * k), c[1] * (1 + 0.4 * k), c[2] * (1 + 0.06 * k)]; };
 
 function lantern(x: number, n: number, z: number) {
   const m = at(x, n, z, 0, PI), dark = mul(GOLD, 0.7), post = (a: number, y: number) => V(x + sin(a) * 0.24, y, z + cos(a) * 0.24);
@@ -256,7 +256,7 @@ const FALLEN = [[3.9, 12.6, 1], [-4.4, 11.9, 1.3], [-3.7, 14.1, 0.7], [5.2, 14.4
 function entry() {
   // The passage through the broken wall, lined a hand's breadth inside the stone cells so none of them shows.
   for (const s of [-1, 1]) {
-    put('rough', wallPanel(-1.35, 1.35, 39, 43, 0.7), at(s * 1.98, 0, 7.3, -s * PI / 2), (p) => mul([2.1, 1.45, 0.85], lerp(1.15, 0.7, (p.z - 6) / 2.7)));
+    put('rough', wallPanel(-1.35, 1.35, 39, 43, 0.7), at(s * 1.98, 0, 7.3, -s * PI / 2), (p) => mul([2.1, 1.45, 0.85], mix(1.15, 0.7, (p.z - 6) / 2.7)));
     let n = 43.2;
     for (let i = 0; i < 7; i++) {
       const h = rnd(0.55, 0.85), w = rnd(0.9, 1.7), x = 2.12 + (i % 2) * 0.18 + rnd(0.1), l = rnd(0.8, 1.15);
@@ -270,7 +270,7 @@ function entry() {
     const w = 0.92, h = [0.5, 0.95, 0.62, 0.8, 1.0, 0.55][i];
     put('trim', block(w, h, rnd(0.85, 1.2), 0.07, 0.06), at(-2.35 + i * 0.94, 38.92 - h / 2 + [0.02, 0, -0.1, -0.06, 0, 0.03][i], 8.5 + rnd(-0.05, 0.2), 0, rnd(-0.08, 0.08)), (p) => mul(warmed(p), 0.62));
   }
-  put('floor', wallPanel(-2.05, 2.05, -1.75, 1.75, 1), at(0, 42.965, 7.7, 0, 0, PI / 2), (p) => mul([1.5, 1.2, 0.85], lerp(1.1, 0.75, (p.z - 6) / 3.4)));
+  put('floor', wallPanel(-2.05, 2.05, -1.75, 1.75, 1), at(0, 42.965, 7.7, 0, 0, PI / 2), (p) => mul([1.5, 1.2, 0.85], mix(1.1, 0.75, (p.z - 6) / 3.4)));
   // Two great beams lean on the wall, a third lies across them.
   for (const s of [-1, 1]) bar('beam', V(s * 3.5, 43.5, 11.3 + s * 0.4), V(s * 2.75, 37.2 + s * 0.25, 8.95), 0.42, 0.48, (p) => mul(timber()(p), 1.25), 0.05);
   bar('beam', V(-4.6, 38.0, 10.15), V(4.5, 38.4, 10.0), 0.4, 0.36, (p) => mul(timber()(p), 1.2), 0.05);
@@ -303,7 +303,7 @@ function porch() {
   // The slab, its walked face (n = 5) paved, and what is left of its balustrade.
   put('trim', block(8.44, 1.2, 4.9, 0.1), at(0, 5.61, 13.8), pale);
   put('trim', block(8.0, 0.4, 4.5, 0.12), at(0, 6.35, 13.6), pale);
-  put('floor', wallPanel(-4.1, 4.1, -3.2, 3.2, 1), at(0, 4.975, 12.9, 0, 0, PI / 2), (p) => mul([1.15, 1.05, 0.92], lerp(0.85, 1.1, noise(p.x, p.z))));
+  put('floor', wallPanel(-4.1, 4.1, -3.2, 3.2, 1), at(0, 4.975, 12.9, 0, 0, PI / 2), (p) => mul([1.15, 1.05, 0.92], mix(0.85, 1.1, noise(p.x, p.z))));
   const baluster = (x: number, z: number, h = 0.66) => put('trim', turned([[0.13, 0], [0.07, 0.09], [0.12, 0.2], [0.12, 0.29], [0.065, 0.5], [0.11, 0.6], [0.11, 0.66]].filter((q) => q[1] <= h + 0.01), 8), at(x, 4.97, z, 0, PI), pale, 'own');
   const rail = (a: Vec, b: Vec) => bar('trim', a, b, 0.3, 0.17, pale, 0.04);
   for (const [x, z] of [[-3.95, 15.95], [3.95, 15.95], [-1.72, 15.95], [1.72, 15.95], [-3.95, 12.5], [3.95, 12.5]]) {
@@ -319,11 +319,11 @@ function porch() {
 
 // --------------------------------------------------------------------------------------------------------- the hill
 
-const rim = (a: number) => 22.3 + 1.7 * (noise(sin(a) * 2.2 + 3, cos(a) * 2.2 + 3) * 2 - 1) + 0.5 * sin(a * 9) + 1.6 * ease(0.4, 1, -cos(a));
-const lawn = (x: number, z: number) => { const r = hypot(x, z); return -0.55 * ease(12.5, 19, r) * noise(x * 0.22 + 8, z * 0.22) - 0.03; };
-const rockTone = (p: Vec): Colour => { const k = lerp(2.4, 5.6, noise(p.x * 0.12, p.y * 1.3 + p.x * 0.05, p.z * 0.12)) * lerp(0.5, 1.25, clamp((-p.y - 3) / 6)); return [k * 1.02, k * 1.0, k * 0.9]; };
-const earthTone = (p: Vec) => mul([1.35, 1.12, 0.9], lerp(0.75, 1.2, noise(p.x * 0.6, p.y, p.z * 0.6)));
-const grassTone = (p: Vec) => { const k = noise(p.x * 0.3, p.z * 0.3, 2), j = noise(p.x * 1.1, p.z * 1.1, 6); return mul([lerp(1.0, 1.75, k), lerp(1.15, 1.5, k), lerp(0.7, 0.9, j)], lerp(0.9, 1.12, j)); };
+const rim = (a: number) => 22.3 + 1.7 * (noise(sin(a) * 2.2 + 3, cos(a) * 2.2 + 3) * 2 - 1) + 0.5 * sin(a * 9) + 1.6 * smoothstep(0.4, 1, -cos(a));
+const lawn = (x: number, z: number) => { const r = hypot(x, z); return -0.55 * smoothstep(12.5, 19, r) * noise(x * 0.22 + 8, z * 0.22) - 0.03; };
+const rockTone = (p: Vec): Colour => { const k = mix(2.4, 5.6, noise(p.x * 0.12, p.y * 1.3 + p.x * 0.05, p.z * 0.12)) * mix(0.5, 1.25, clamp((-p.y - 3) / 6)); return [k * 1.02, k * 1.0, k * 0.9]; };
+const earthTone = (p: Vec) => mul([1.35, 1.12, 0.9], mix(0.75, 1.2, noise(p.x * 0.6, p.y, p.z * 0.6)));
+const grassTone = (p: Vec) => { const k = noise(p.x * 0.3, p.z * 0.3, 2), j = noise(p.x * 1.1, p.z * 1.1, 6); return mul([mix(1.0, 1.75, k), mix(1.15, 1.5, k), mix(0.7, 0.9, j)], mix(0.9, 1.12, j)); };
 
 function lump(r: number, detail: number, squash = 1, rough = 0.35) {
   const g = new THREE.IcosahedronGeometry(1, detail), p = g.attributes.position, o = rnd(100);
@@ -342,7 +342,7 @@ function hill() {
   type Edge = (a: number, R: number) => [out: number, n: number];
   const TURNS = 84, rows: { kind: Ground; at: Edge }[] = [];
   const row = (kind: Ground, f: Edge) => rows.push({ kind, at: f });
-  for (let i = 0; i <= 8; i++) row('grass', (a, R) => { const r = lerp(10.4, R - 0.2, i / 8); return [r, lawn(sin(a) * r, cos(a) * r)]; });
+  for (let i = 0; i <= 8; i++) row('grass', (a, R) => { const r = mix(10.4, R - 0.2, i / 8); return [r, lawn(sin(a) * r, cos(a) * r)]; });
   row('grass', (a, R) => [R + 0.12, -0.75 - 0.2 * noise(a * 9)]);
   row('grass', (a, R) => [R - 0.05, -1.15 - 0.5 * noise(a * 14, 3)]);
   row('earth', (a, R) => [R - 0.45, -1.3 - 0.4 * noise(a * 11, 5)]);
@@ -351,7 +351,7 @@ function hill() {
   for (let i = 0; i <= 10; i++) row('rock', (a, R) => {
     const q = 1 - i / 10, r = i === 0 ? R - 0.8 - 1.5 * noise(a * 9, 1) : (R - 1.7) * q ** 0.9, x = sin(a) * r, z = cos(a) * r;
     const ridge = (f: number, o: number) => 1 - abs(noise(x * f + o, z * f + o) * 2 - 1);
-    return [r, i === 0 ? -3.3 - noise(a * 9, 2) : -3 - 3.2 * (1 - q ** 3) - (3.4 * ridge(0.2, 20) ** 3 + 1.9 * ridge(0.55, 50) ** 2) * ease(-0.05, 0.2, 1 - q) + 1.2 * noise(x * 0.4, z * 0.4)];
+    return [r, i === 0 ? -3.3 - noise(a * 9, 2) : -3 - 3.2 * (1 - q ** 3) - (3.4 * ridge(0.2, 20) ** 3 + 1.9 * ridge(0.55, 50) ** 2) * smoothstep(-0.05, 0.2, 1 - q) + 1.2 * noise(x * 0.4, z * 0.4)];
   });
   const pos: number[] = [], idx: Record<Ground, number[]> = { grass: [], earth: [], rock: [] };
   for (const r of rows) for (let i = 0; i < TURNS; i++) { const a = (i / TURNS) * PI * 2, [d, n] = r.at(a, rim(a)); pos.push(sin(a) * d, n, cos(a) * d); }
@@ -364,9 +364,9 @@ function hill() {
   for (const [kind, tone] of [['grass', grassTone], ['earth', earthTone], ['rock', rockTone]] as const) { const part = g.clone(); part.setIndex(idx[kind]); put(kind, part, null, tone, 'lump'); }
   // Teeth of the bedrock it was torn from, a few great and many small, and the pieces that came away and never fell.
   for (let i = 0; i < 26; i++) {
-    const great = i < 7, a = i * 2.4 + (great ? 0.6 : 0), r = great ? 4 + i * 2.1 : rnd(3, 19), h = great ? rnd(4.2, 5.6) * lerp(1.1, 0.85, r / 18) : rnd(2.4, 4), b = great ? rnd(2.2, 3) : rnd(0.9, 1.5);
+    const great = i < 7, a = i * 2.4 + (great ? 0.6 : 0), r = great ? 4 + i * 2.1 : rnd(3, 19), h = great ? rnd(4.2, 5.6) * mix(1.1, 0.85, r / 18) : rnd(2.4, 4), b = great ? rnd(2.2, 3) : rnd(0.9, 1.5);
     const g2 = turned([[b, 0], [b * 0.82, 0.28 * h], [b * 0.5, 0.55 * h], [b * 0.3, 0.8 * h], [0.04, h]], great ? 9 : 6), p = g2.attributes.position;
-    for (let j = 0; j < p.count; j++) { const k = lerp(0.5, 1.45, noise(p.getX(j) * 0.9 + i * 9, p.getY(j) * 0.6, p.getZ(j) * 0.9)); p.setXYZ(j, p.getX(j) * k + p.getY(j) * 0.2 * sin(i * 2), p.getY(j) * lerp(0.85, 1.1, k - 0.4), p.getZ(j) * k + p.getY(j) * 0.16 * cos(i * 3)); }
+    for (let j = 0; j < p.count; j++) { const k = mix(0.5, 1.45, noise(p.getX(j) * 0.9 + i * 9, p.getY(j) * 0.6, p.getZ(j) * 0.9)); p.setXYZ(j, p.getX(j) * k + p.getY(j) * 0.2 * sin(i * 2), p.getY(j) * mix(0.85, 1.1, k - 0.4), p.getZ(j) * k + p.getY(j) * 0.16 * cos(i * 3)); }
     g2.deleteAttribute('normal'); put('rock', g2, at(sin(a) * r, -3.9 - 1.8 * (1 - r / 20), cos(a) * r, rnd(6), PI), rockTone, 'lump');
   }
   for (let i = 0; i < 11; i++) {
@@ -399,14 +399,14 @@ function strand(p: Vec, out: Vec, long: number, { size = 0.27, flowers = 0.1, st
   }
   for (let s = 0; s < long; s += step) {
     const q = line(s).addScaledVector(side, rnd(-0.13, 0.13)).addScaledVector(out, rnd(0.01, 0.12));
-    const n = out.clone().addScaledVector(side, rnd(-0.7, 0.7)).setY(rnd(-0.6, 0.1)).normalize(), taper = lerp(1, 0.55, s / long);
+    const n = out.clone().addScaledVector(side, rnd(-0.7, 0.7)).setY(rnd(-0.6, 0.1)).normalize(), taper = mix(1, 0.55, s / long);
     leaf(q, n, V(0, 1, 0).addScaledVector(side, rnd(-0.9, 0.9)).addScaledVector(out, 0.25).normalize(), size * rnd(0.7, 1.25) * taper, mul(pick(GREENS), tone));
     if (rnd() < flowers) flower(q.addScaledVector(out, 0.12), n, size * rnd(0.32, 0.5), petals);
   }
 }
 /** A round crown: a soft body with leaves standing off it, lit as one shape. */
 function crown(c: Vec, r: number, leaves: number, tone: Colour, petals: Colour | null = null) {
-  put('leaf', lump(r * 0.84, 1, 0.9, 0.3), at(c.x, c.y, c.z), (p, n) => mul(tone, lerp(0.24, 0.6, noise(p.x * 4, p.y * 4, p.z * 4)) * lerp(1.2, 0.7, n.y * 0.5 + 0.5)));
+  put('leaf', lump(r * 0.84, 1, 0.9, 0.3), at(c.x, c.y, c.z), (p, n) => mul(tone, mix(0.24, 0.6, noise(p.x * 4, p.y * 4, p.z * 4)) * mix(1.2, 0.7, n.y * 0.5 + 0.5)));
   for (let i = 0; i < leaves; i++) {
     const y = 1 - (2 * (i + 0.5)) / leaves, a = i * 2.39996, k = Math.sqrt(1 - y * y), n = V(cos(a) * k, y, sin(a) * k), p = c.clone().addScaledVector(V(n.x, n.y * 0.88, n.z), r * rnd(0.76, 1.04));
     if (petals && rnd() < 0.16) flower(p.addScaledVector(n, 0.1), n, rnd(0.09, 0.15), petals);
@@ -436,9 +436,9 @@ function garden() {
     put('beam', g, null, timber(rnd(0.9, 1.3)), 'lump');
   }
   // The lawn: the door's path, trees, bushes, tufts and flowers, all growing the way they always did.
-  const lane = (t: number) => V(1.6 * sin(t * 2.6) * t, 0, lerp(12.4, 21.6, t));
+  const lane = (t: number) => V(1.6 * sin(t * 2.6) * t, 0, mix(12.4, 21.6, t));
   for (let i = 0; i < 9; i++) {
-    const p = lane(i / 8.2), w = lerp(0.66, 0.42, i / 8) * rnd(0.85, 1.15);
+    const p = lane(i / 8.2), w = mix(0.66, 0.42, i / 8) * rnd(0.85, 1.15);
     put('trim', turned([[w * 0.98, -0.1], [w, 0.02], [w * 0.88, 0.1], [0, 0.11]], 8), at(p.x + rnd(-0.18, 0.18), lawn(p.x, p.z), p.z, rnd(6)), mul([1.2, 1.15, 1.05], rnd(0.8, 1.05)));
   }
   for (const [x, z, h, r] of [[13.6, 9.6, 2.2, 1.7], [-14.6, 8.2, 2.7, 2.0], [16.2, -4.2, 2.0, 1.5], [-17.2, -5.2, 2.3, 1.7], [10.2, -15.8, 2.6, 1.9], [-10.6, -15.2, 2.0, 1.5], [8.6, 16.6, 1.5, 1.15]]) {

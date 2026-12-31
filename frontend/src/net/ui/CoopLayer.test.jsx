@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 
 const device = vi.hoisted(() => ({ touch: false }));
-vi.mock('../../input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => device.touch, isTouchUIMode: () => device.touch }));
+vi.mock('../../input/touchDevice', async (orig) => ({ ...(await orig()), isTouchDevice: () => device.touch }));
 vi.mock('../../audio/SoundManager', () => ({ useGameSounds: () => ({ playUIOpen() {} }) }));
 const pointed = vi.hoisted(() => []);
 const here = vi.hoisted(() => ({ friends: null }));
@@ -26,7 +26,7 @@ const { CoopLayer } = await import('./CoopLayer.jsx');
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 let root;
-const Game = ({ layer }) => { useInputManager({ isAlive: true }); return layer ? <CoopLayer /> : null; };
+const Game = ({ layer }) => { useInputManager(); return layer ? <CoopLayer /> : null; };
 async function mount() {
   root = createRoot(document.body.appendChild(document.createElement('div')));
   await act(async () => { root.render(<Game layer={false} />); }); // the layer is its own chunk, so it comes later

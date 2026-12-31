@@ -156,7 +156,7 @@ const fighting = ({ S, ms }) => {
   while (window.__do[window.__did]?.[0] <= ms) window.__do[window.__did++][1](S());
   // The player looks at whoever is nearest, as a player does.
   const cam = S().gameCamera, at = S().playerRigidBodyRef.current.translation();
-  const near = window.__foes.map(([m]) => m).filter((m) => m.health > 0 && !m.dying).map((m) => [Math.hypot(m.position.x - at.x, m.position.z - at.z), m]).sort((a, b) => a[0] - b[0])[0]?.[1];
+  const near = window.__foes.map(([m]) => m).filter((m) => m.health > 0).map((m) => [Math.hypot(m.position.x - at.x, m.position.z - at.z), m]).sort((a, b) => a[0] - b[0])[0]?.[1];
   if (near) { const off = Math.atan2(at.x - near.position.x, at.z - near.position.z) - cam.rotation.y; cam.rotation.y += Math.atan2(Math.sin(off), Math.cos(off)) * 0.03; }
 };
 /** A whole fight on the path below the village, from behind the hero, played by one who knows it (`dueller`): who comes, and when. */
@@ -187,7 +187,7 @@ const dueller = ({ S, ms }) => {
   const press = () => { s.pressPrimary(0, 'mouse'); F.down = true; }, lift = () => { s.releasePrimary('mouse'); F.down = false; };
   const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   const cam = s.gameCamera, at = s.playerRigidBodyRef.current.translation();
-  const near = F.foes.map(([e]) => e).filter((e) => e.health > 0 && !e.dying).map((e) => ({ e, d: Math.hypot(e.position.x - at.x, e.position.z - at.z) })).sort((a, b) => a.d - b.d);
+  const near = F.foes.map(([e]) => e).filter((e) => e.health > 0).map((e) => ({ e, d: Math.hypot(e.position.x - at.x, e.position.z - at.z) })).sort((a, b) => a.d - b.d);
   // The next of them come as the last of these falls, from where the player looks.
   if (near.length < 2 && F.waves.length) for (const [type, far, aside] of F.waves.shift()) F.come(type, at.x - Math.sin(cam.rotation.y + aside) * far, at.z - Math.cos(cam.rotation.y + aside) * far);
   const f = near[0];
@@ -338,7 +338,7 @@ const rounding = ({ S, ms }) => {
     if (Math.hypot(x - at.x, z - at.z) < 0.7 && R.at < leg.way.length - 1) R.at++;
     R.setIntent('moveF', toward(x, z, 4.5) < 1.2 && R.at < leg.way.length - 1);
   } else R.setIntent('moveF', false);
-  const foe = R.foes.filter((e) => e?.health > 0 && !e.dying).sort((a, b) => Math.hypot(a.position.x - at.x, a.position.z - at.z) - Math.hypot(b.position.x - at.x, b.position.z - at.z))[0];
+  const foe = R.foes.filter((e) => e?.health > 0).sort((a, b) => Math.hypot(a.position.x - at.x, a.position.z - at.z) - Math.hypot(b.position.x - at.x, b.position.z - at.z))[0];
   if (foe) {
     toward(foe.position.x, foe.position.z, 3.2);
     if (ms > R.next) { s.pressPrimary(0, 'mouse'); R.lift = ms + 60; R.next = ms + 420; }
@@ -436,6 +436,36 @@ const leaper = ({ S, ms }) => {
   if (C.over) { cam.rotation.x += (pitch - cam.rotation.x) * Math.min(1, dt); if (ms > C.over + 2500) cam.rotation.y += dt * 0.16; }
 };
 
+/** The Isleback comes down over the square, and the hero goes up its water with the carp, over its back and off the edge (missions/secrets/isle.ts). */
+const isle = async ({ S, store, use }) => {
+  const [{ islebackLive, isle: beast }, { visitAt, SQUARE }, { mobsQuery, ecs }] = await Promise.all(['/src/world/islebackHere.ts', '/src/world/islebackWay.ts', '/src/ecs/world.ts'].map(use));
+  const visit = visitAt(1775), rb = S().playerRigidBodyRef.current, cam = S().gameCamera;
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
+  store.setState({ questSpine: { ...S().questSpine, held: true } });
+  const x = SQUARE.x + 1.5, z = SQUARE.z + 10;
+  rb.setTranslation({ x, y: S().getMobGroundLevel(x, z) + 1.2, z }, true); rb.setLinvel?.({ x: 0, y: 0, z: 0 }, true);
+  cam.rotation.order = 'YXZ'; cam.rotation.set(0.5, 0, 0);
+  islebackLive.clock = visit.at - 13;
+  window.__isle = { beast, live: islebackLive, from: visit.at - 13, keys: new Set() };
+  window.__film.told = () => JSON.stringify({ at: rb.translation(), beast: beast.place, solid: beast.solid, t: beast.t, gear: S().travelGear, held: S().questSpine?.held });
+};
+const rider = ({ S, ms }) => {
+  const C = window.__isle, cam = S().gameCamera, rb = S().playerRigidBodyRef.current, p = rb.translation();
+  C.live.clock = C.from + (ms / 1000) * 2.5;
+  const key = (code, on) => { if (on === C.keys.has(code)) return; if (on) C.keys.add(code); else C.keys.delete(code); document.body.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code, bubbles: true })); };
+  const dt = Math.min(0.1, Math.max(0, ms - (C.ms ?? 0)) / 1000); C.ms = ms;
+  if (ms < 1) return;
+  const up = p.y > C.beast.place.y + 4;
+  if (up) C.up ??= ms;
+  const on = C.up ? ms - C.up : 0, look = (yaw, pitch, k) => { const off = yaw - cam.rotation.y; cam.rotation.y += Math.atan2(Math.sin(off), Math.cos(off)) * Math.min(1, dt * k); cam.rotation.x += (pitch - cam.rotation.x) * Math.min(1, dt * k); };
+  if (!C.up) { if (ms > 3200) look(0, p.y > 60 ? 0.35 : 0.12, 1.4); key('KeyW', ms > 4200 && p.y < 55); key('ShiftLeft', false); return; }
+  // Over the pond, past the house and up to the gold tree, and off over the edge, looking down at the land.
+  const ahead = Math.atan2(-C.beast.pose.heads.x, -C.beast.pose.heads.y);
+  if (on < 3200) look(ahead, -0.08, 1.5); else if (on < 6200) look(ahead - 1.7, -0.02, 1); else if (on < 13500) look(ahead + 2.75, on < 11000 ? 0.12 : 0, 1.1); else look(ahead + Math.PI / 2, on < 16500 ? -0.25 : -0.55, 1.3);
+  key('KeyW', (on > 7600 && on < 10300) || on > 14500);
+  key('Space', on > 17000 && on < 17400);
+};
+
 export const SHOTS = {
   ...TRAILER,
   ...Object.fromEntries(['t-horde', 't-horde-tall'].map((k) => [k, { ...TRAILER[k], ready: horde, each: nearing }])),
@@ -455,6 +485,7 @@ export const SHOTS = {
   lord: { size: [1280, 720], at: null, weather: 'clear', seconds: 34, ready: lord, each: lordling, begin: () => window.__fight.late(), wait: 6000 },
   'carp-tall': { size: [720, 1280], at: 0.1, weather: 'fair', seconds: 14.2, keep: [[1.9, 14.2]], ready: carp, each: leaper, begin: () => {}, wait: 6000 },
   carp: { size: [1280, 720], at: 0.1, weather: 'fair', seconds: 14.2, keep: [[3.2, 6.6], [7.1, 9.2], [9.7, 14.2]], ready: carp, each: leaper, begin: () => {}, wait: 6000 },
+  isle: { size: [1280, 720], at: 0.42, weather: 'fair', seconds: 34, ready: isle, each: rider, begin: () => {}, wait: 4000 },
   mine: { size: [1280, 720], at: 0.17, weather: 'clear', seconds: 60, ready: mine, each: mining, begin: () => {}, wait: 12000 },
   giant: { size: [1280, 640], at: 0.1, weather: 'fair', seconds: 7.2, loop: 0.8, where: island, begin: wake, wait: 1500,
     camera: (t, p) => ({ eye: inPlace(p, [13 - ease(t) * 3, 2.4 + ease(t) * 0.6, 72 - ease(t) * 5]), look: inPlace(p, [0, 9 + ease(t * 1.4) * 7.5, 0]), fov: 63 }) },

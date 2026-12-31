@@ -1,5 +1,5 @@
-// shipModel.js: the ship as three.js objects, with no React in it: load her once (loadShip), make as many as sail (makeShip),
-// and pose one each frame from the plain `look` the game keeps (ShipBody.jsx says what is in it). Her model is
+// shipModel.ts: the ship as three.js objects, with no React in it: load her once (loadShip), make as many as sail (makeShip),
+// and pose one each frame from the plain `look` the game keeps (ShipBody.tsx says what is in it). Her model is
 // scripts/art/ship's: one sheet of stuffs for all that is solid, one picture of sails, one of lit glass.
 import * as THREE from 'three';
 import { numbersOf } from '../render/placeFile.ts';

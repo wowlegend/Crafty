@@ -6,13 +6,13 @@ import { Blob as NodeBlob } from 'node:buffer';
 import { render, act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { blightHeartSite } from '../../src/world/blightHeart.js';
 import { bossTierStats } from '../../src/game/bossTier.js';
-import { whenDrawn } from '../_support/whenLoaded.js';
+import { whenDrawn, whenLoaded } from '../_support/whenLoaded.js';
 
 /** What a beginner's blow is divided by. */
 const BOSS_HIDE = bossHide(1);
 
 /**
- * EVERY WORLD SWITCH IS A BOOT (deep audit 2026-10-30, seam S1 and lane L2; DECISIONS 2026-10-30 items 200-203).
+ * EVERY WORLD SWITCH IS A BOOT.
  *
  * A world's state has owners beside the store: the dragon fight and the quest log in hook state seeded at mount, quest
  * chests and shrines in hook refs, allies, mobs, orbs and loot in the ECS. The in-place load reached the store alone:
@@ -29,16 +29,6 @@ const BOSS_HIDE = bossHide(1);
  *
  * BLIND SPOT: chests, shrines, the ECS pools and the Rapier body start empty on a real reload by construction (a new JS
  * heap); this does not mount them. The hold on the loaded spot is the e2e's (tests/e2e/save-load.spec.js).
- *
- * Mutation-Proof: via scripts/dev/mutate.sh, receipts in the commit:
- *   W1 startGame renders without the boot's load                              -> RED expected
- *   W2 the World Manager's Create starts the new world in place, no reload    -> RED expected
- *   W3 the World Manager's Load loads in place, no reload                     -> RED expected
- *   W4 plausible-wrong: the switch reloads BEFORE it saves                    -> RED expected
- *   W5 plausible-wrong: the context-loss note names no world (a plain visit)   -> RED expected
- *   W6 Create writes the live world into the new slot (the L2 review's M14)    -> RED expected
- *   W7 Create's fresh note names no slot (the review's M17 and static F4)      -> RED expected
- *   W0 identity (a comment edit)                                               -> must SURVIVE
  */
 
 // The WebGL post chain's chunk, which the scene waits for (ui/lazyScene.js): nothing is drawn here.
@@ -54,7 +44,6 @@ vi.mock('../../src/GameScene', () => ({
 }));
 vi.mock('../../src/ui/HUD', () => ({ HUD: () => null }));
 vi.mock('../../src/ui/TouchControls', () => ({ default: () => null }));
-vi.mock('../../src/ui/DebugOverlay', () => ({ DebugOverlay: () => null }));
 vi.mock('../../src/devtest/devBridge.js', () => ({ installDevBridge: () => {} }));
 // Whole-module stand-ins only: a mock survives vi.resetModules, so one built from the original module would keep the
 // first page's store. The dragon's chunk has no part in a save.
@@ -88,7 +77,7 @@ async function pageLoad() {
   const boot = await import('../../src/game/worldBoot.js');
   globalThis.__worldRan = () => boot.settleBoot(sessionStorage, useGameStore.getState()._bootAttempt);
   await act(async () => { startGame({ render: (el) => render(el) }); });
-  for (let i = 0; i < 200 && !globalThis.__scene; i++) await act(async () => { await new Promise((r) => { setImmediate(r); }); }); // its file comes when this machine gets to it
+  if (!await whenLoaded(() => globalThis.__scene)) throw new Error('the scene, a download of its own, never came');
   await act(async () => { useGameStore.setState({ isSpawnChunkLoaded: true, worldDrawn: true }); }); // nothing moves before it is seen
   const S = () => useGameStore.getState();
   return {

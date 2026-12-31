@@ -30,9 +30,6 @@ const BOSS_HIDE = bossHide(1);
  * hook-seeded-at-mount defect was recorded FIXED. Here the hooks MOUNT FIRST, play, and then the world loads in place.
  * Each case reads the hook, the store and the next save, and walks the player to the lair, so the arrival poll is seen
  * waking a fight (presence) before it is seen staying quiet.
- *
- * Mutation-Proof: via scripts/dev/mutate.sh on src/dragon/encounter.ts, src/QuestSystem.jsx and
- * src/store/useGameStore.jsx, receipts in the commit.
  */
 
 const lair = blightHeartSite();
@@ -45,7 +42,7 @@ const arm = () => {
   useGameStore.setState({ addNotification: vi.fn(), playerPosition: AT_LAIR, getMobGroundLevel: null, nightCount: 5 });
 };
 const notices = () => useGameStore.getState().addNotification.mock.calls.map(([k]) => k);
-const encounter = (h) => ({ active: h.bossActive, health: useGameStore.getState().bossHealth, defeated: h.bossDefeated, tier: h.bossTier });
+const encounter = (h) => ({ active: h.bossActive, health: useGameStore.getState().bossHealth, defeated: useGameStore.getState().bossDefeated, tier: h.bossTier });
 const storeEncounter = () => encounter(useGameStore.getState());
 
 /** A save at the lair at level 9 holding `bossState`, and `game` / `progression` over the initial state's. */
@@ -143,7 +140,7 @@ describe('the quest hook re-seeds on every load, a null quest log to the new wor
       questState: {
         quests: [{ ...QUEST_LIST.find((q) => q.id === 'pilgrim'), progress: 0, completed: false, claimed: false }],
         completedQuestIds: ['first_blood', 'zombie_slayer'],
-        stats: { kills: 12, kills_by_type: { zombie: 12 }, spells: 3, blocks_placed: 0, blocks_broken: 9, chests: 1, distance: 0, deaths: 0, level: 9 },
+        stats: { kills: 12, kills_by_type: { zombie: 12 }, spells: 3, blocks_placed: 0, chests: 1, distance: 0, deaths: 0, level: 9 },
         unlockedAchievements: ['first_step', 'first_kill'],
       },
     }));
@@ -165,7 +162,7 @@ describe('the quest hook re-seeds on every load, a null quest log to the new wor
       questState: {
         quests: [{ ...QUEST_LIST.find((q) => q.id === 'pilgrim'), progress: 0, completed: false, claimed: false }],
         completedQuestIds: ['first_blood'],
-        stats: { kills: 12, kills_by_type: {}, spells: 0, blocks_placed: 0, blocks_broken: 0, chests: 0, distance: 0, deaths: 0, level: 9 },
+        stats: { kills: 12, kills_by_type: {}, spells: 0, blocks_placed: 0, chests: 0, distance: 0, deaths: 0, level: 9 },
         unlockedAchievements: ['first_step', 'first_kill'],
       },
     }));

@@ -11,7 +11,7 @@ const rag = (v: number, k: number) => 0.016 * Math.sin(v * 31 + k) + 0.011 * Mat
 const TEARS = [(v: number) => 0.33 + 0.075 * Math.sin(v * 4.4 + 0.4) + rag(v, 1), (v: number) => 0.665 + 0.07 * Math.sin(v * 5.1 + 2.6) + rag(v, 5)];
 /** Where each piece is cut out of the sheet, as shares of its width: all are as wide. */
 export const PIECE_W = 0.52;
-export const pieceFrom = (i: 0 | 1 | 2) => [0, 0.24, 0.48][i];
+const pieceFrom = (i: 0 | 1 | 2) => [0, 0.24, 0.48][i];
 
 let sheet: HTMLCanvasElement | null = null;
 function draw(): HTMLCanvasElement {

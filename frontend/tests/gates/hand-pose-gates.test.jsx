@@ -23,7 +23,7 @@ const { ViewmodelCamera, handAnchors, HAND_REST_ROT, FIST, VIEWMODEL } = await i
 const { swingPose, swingFit, chargePose, chargeFit, castPose, frameScale, fistShareInFrame, CHARGE, CAST, FIST_SHARE_MIN } = await import('../../src/render/handPose.js');
 /** Halfway through the cast (the Player holds attackType 'spell' 150 ms, render/playerRender.jsx CAST_S). */
 const CAST_MID_S = 0.075;
-const { slashSweep, pressSwing, _resetStringForTest } = await import('../../src/game/meleeString.js');
+const { slashSweep, gateSwing, _resetStringForTest } = await import('../../src/game/meleeString.js');
 const { pressHeavy, cancelHeavy, HEAVY_HOLD_MS, HEAVY_CHARGE_MS } = await import('../../src/game/heavyAttack.js');
 const { StableMagicHands, HELD_REST } = await import('../../src/render/playerRender.jsx');
 const { setLookbookHandPose } = await import('../../src/render/lookbookState.ts');
@@ -210,8 +210,8 @@ describe('StableMagicHands plays the fitted poses (mounted through R3F at an iPa
     const stepTwo = async () => {
       _resetStringForTest();
       const now = performance.now();
-      expect(pressSwing(now - 400).step, 'SETUP: the first press did not fire as step 1').toBe(1);
-      expect(pressSwing(now - 20).step, 'SETUP: the second press did not fire as step 2').toBe(2);
+      expect(gateSwing(now - 400), 'SETUP: the first press did not fire as step 1').toBe(1);
+      expect(gateSwing(now - 20), 'SETUP: the second press did not fire as step 2').toBe(2);
       attackStartTime.current = clock.elapsedTime - 0.1;
       await r.step(1);
       return clock.elapsedTime - attackStartTime.current;
@@ -287,8 +287,8 @@ describe('StableMagicHands plays the fitted poses (mounted through R3F at an iPa
       const reach = async (step) => {
         _resetStringForTest();
         const now = performance.now();
-        if (step === 2) pressSwing(now - 400);
-        expect(pressSwing(now - 20).step, 'SETUP').toBe(step);
+        if (step === 2) gateSwing(now - 400);
+        expect(gateSwing(now - 20), 'SETUP').toBe(step);
         const from = hands().map((h) => h.position.clone());
         attackStartTime.current = clock.elapsedTime - 0.07;
         await r.step(1);

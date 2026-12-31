@@ -1,4 +1,4 @@
-// plan.ts — the Upside-Down Tower's rooms and where its parts stand. Pure data, as missions/mirror/plan.js is.
+// plan.ts — the Upside-Down Tower's rooms and where its parts stand. Pure data, as missions/mirror/plan.ts is.
 //
 // THE TOWER STANDS IN THE WORLD TWICE. Once as it is found, on its head over the crater (the copy `up`), and once the
 // right way up in the rock under it (the copy `down`), the same stone turned half round a line through the crater's floor.
@@ -24,7 +24,7 @@ type Pair = readonly [number, number];
 interface Room { a: number; n: Pair }
 interface Hole { x: Pair; z: Pair; n: Pair }
 /** A part fixed to a face: `n` its plane, `up` 1 where it rises toward +n and -1 where it hangs toward -n. */
-export interface Fixed extends Own { up: 1 | -1 }
+interface Fixed extends Own { up: 1 | -1 }
 export interface Glass extends Fixed { id: string; room: RoomName }
 export type RoomName = 'attic' | 'library' | 'works' | 'hall';
 type Write = BoxWrite & { copy?: Copy };

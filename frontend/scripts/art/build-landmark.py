@@ -239,8 +239,7 @@ def spire(k):
     def ring():
         with k.frame(tuple(c), R):
             m = 40
-            k.tube([(13.2 * math.cos(a), 13.2 * math.sin(a), 0) for a in [math.radians(20 + 306 * i / m) for i in range(m + 1)]], (1.7, 1.45), PALE, profile=prof) \
-                if False else k.tube([(13.2 * math.cos(math.radians(20 + 306 * i / m)), 13.2 * math.sin(math.radians(20 + 306 * i / m)), 0) for i in range(m + 1)], [(1.5, 1.7)] * (m + 1), PALE, profile=prof)
+            k.tube([(13.2 * math.cos(math.radians(20 + 306 * i / m)), 13.2 * math.sin(math.radians(20 + 306 * i / m)), 0) for i in range(m + 1)], [(1.5, 1.7)] * (m + 1), PALE, profile=prof)
     k.sculpt(ring, 0.42, 1300, PALE, wear=0.16, wear_size=2.5, soften=1)
     with k.frame(tuple(c), R):
         for i in range(17):
@@ -323,7 +322,7 @@ def eldertree(k):
                 k.tube([(c * l * 0.5, s * l * 0.5, z + up * 0.36), (c * l * 0.5 + math.cos(b) * l * 0.24, s * l * 0.5 + math.sin(b) * l * 0.24, z + up * 0.75), (c * l * 0.5 + math.cos(b) * l * 0.44, s * l * 0.5 + math.sin(b) * l * 0.44, z + up * 1.4)],
                        [r * 0.6, r * 0.5, r * 0.32], PALE, seg=7)
     k.sculpt(wood, 0.5, 5200, BARK, wear=0.3, wear_size=1.8, soften=2,
-             carve=lambda p, n: 0.22 * math.sin(math.atan2(p[1], p[0]) * 19 + p[2] * 0.3 + 2 * n3(p, 0.2)) * (1 - abs(n[2])) * smooth(34, 14, p[2]) if False else 0.2 * math.sin(math.atan2(p[1], p[0]) * 19 + 2 * n3(p, 0.2)) * (1 - abs(n[2])))
+             carve=lambda p, n: 0.2 * math.sin(math.atan2(p[1], p[0]) * 19 + 2 * n3(p, 0.2)) * (1 - abs(n[2])))
     top = dais(k, 4.6, steps=2)
     altar(k, top)
     k.ball((0, 0.6, 8.8), 1.7, SOUL, sub=1, squash=(0.85, 0.85, 1.3), crease=20)
@@ -529,8 +528,6 @@ def temple(k):
             m = 28
             k.lathe([(8.4, 2.9), (9.6, 2.9)], PALE, seg=m, caps=False)
 
-    def bite(p, n):
-        return 0.0
     # The shell: walls and dome as blocks, left out where it has fallen.
     with k.frame(C):
         # From a way off the blocks are thinned to nothing: a plain shell stands for them there, open at the door.
@@ -819,7 +816,6 @@ def lair(k):
             shard(k, (0, 0), 5, 1.5, (0, 0), sink=2)
 
 
-# kind: (build, near triangles are what it builds, far triangles, seed, occlusion reach)
 TURF = Mat('#BFE063', '#8FBF4A', '#DDE67C', drift=0.6, patch=(2.2, 0.8), stone=0.0, skin='moss')
 EARTH = Mat('#A98662', '#6B5140', '#C49A6C', drift=0.6, patch=(1.8, 0.8), stone=0.35, skin='cliff')
 LOFT = (40.0, 11.6, 0.56)  # how high its grass lies, how far out the middle of it is, and half the gap in it, radians
@@ -971,6 +967,7 @@ def whale(k):
     rubble(k, 13, 25, 16, (0.5, 1.6), mat=BONE, keep=lambda x, y: abs(x) > 12)
 
 
+# kind: (build, near triangles are what it builds, far triangles, seed, occlusion reach)
 KINDS = {
     'whale': (whale, 1700, 67, 9), 'loft': (loft, 1700, 61, 10),
     'shrine': (shrine, 1050, 3, 5), 'spire': (spire, 1350, 5, 9), 'circle': (circle, 1350, 7, 9),

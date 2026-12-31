@@ -121,7 +121,7 @@ class Made:
             root[:, 2] -= root[0, 2]
             if cut.aside:
                 root[:, 0] = smooth((hip[:, 0] - hip[0, 0])[:, None], max(1, self.n // 14))[:, 0]
-            root[:, [0, 2]] += hip[0, [0, 2]] * [1, 1]
+            root[:, [0, 2]] += hip[0, [0, 2]]
         self.yaw = np.zeros(self.n)
         if cut.turned:
             face = np.array([s.at(f).R('Hips')[:, 2] for f in fr])
@@ -167,7 +167,7 @@ class Made:
             unspin(body, poses)
         if cut.loop:
             if cut.gait:
-                k0 = landing(body, poses[:-1], (hip[-1] - hip[0])[[0, 2]])
+                k0 = landing(poses[:-1], (hip[-1] - hip[0])[[0, 2]])
                 poses = poses[k0:-1] + poses[:k0 + 1]
             poses[-1] = poses[0]
         if cut.over:
@@ -219,7 +219,7 @@ class Made:
         return [[int(round(self.ms[i])), round(float(z[i]), 3)] for i in sorted(keep)]
 
 
-def landing(body, poses, way, foot='foot_L'):
+def landing(poses, way, foot='foot_L'):
     """The frame a gait's foot comes down at: from there it is carried back under the body, low and against the way it goes."""
     at = np.array([p.world(foot)[1] for p in poses])
     back = -(np.roll(at, -1, 0) - at)[:, [0, 2]] @ (way / np.linalg.norm(way))

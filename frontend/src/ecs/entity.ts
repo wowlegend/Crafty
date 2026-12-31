@@ -178,6 +178,8 @@ interface Body extends Marks {
   // The night: where the siege sends it, and what the Hearth's light does to it
   /** Placed by the wild, not by a wave or a mission. */
   natural?: boolean;
+  /** A night has let it go, and whoever runs it has not yet given it back what its kind is by day (night/encounters.ts asByDay). */
+  letGo?: boolean;
   siegeRole?: string;
   siegeWave?: number;
   /** Of the siege, and after the players from the start: the rest go for the Hearth until struck. */

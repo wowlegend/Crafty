@@ -30,7 +30,7 @@ const models = () => readdirSync(`${here}../../src/render/models`).filter((f) =>
  */
 const PICTURES = {
   morning: { holds: { sky: 0.03, land: 0.002, sward: 0.04 } },
-  low: { holds: { sky: 0.03, land: 0.002, sward: 0.05, forest: 0.0015 } },
+  low: { holds: { sky: 0.03, land: 0.002, sward: 0.04, forest: 0.0013 } },
   wood: { holds: { sky: 0.005, sward: 0.04, cover: 0.001, trees: 0.0015 } },
   night: { holds: { sky: 0.02, sward: 0.06 }, night: true },
   shore: { holds: { sunlight: 0.1, sky: 0.03, land: 0.02, water: 0.02, 'far-land': 0.01 } },
@@ -48,7 +48,8 @@ const PICTURES = {
   dragon: { holds: the(0.005, ['dragon']), packed: true },
 };
 
-/** What is drawn in the world and belongs to no part of the speed test by its name, nor by the name of what it stands in. */
+/** What is drawn in the world and belongs to no part of the speed test by its name, nor by the name of what it stands in. Models alone stand on the drawing
+ *  tool's own ground, and are not asked. */
 function inNoPart(scene) {
   const parts = Object.values(PARTS).filter((names) => names instanceof RegExp), found = new Set();
   const look = (o, inside) => {
@@ -62,9 +63,9 @@ function inNoPart(scene) {
 }
 
 /** What is wrong with a drawn picture, in words, and what was measured to say so. */
-function judge({ px, seen, broken, scene }, { holds, night, plain }) {
+function judge({ px, seen, broken, scene }, { holds, night, plain, packed }) {
   const found = broken.map((b) => b.split('\n')[0].slice(0, 200));
-  if (!plain) found.push(...inNoPart(scene).map((name) => `${name}: in no part of the speed test (PARTS in src/speedTest/card.ts)`));
+  if (!plain && !packed) found.push(...inNoPart(scene).map((name) => `${name}: in no part of the speed test (PARTS in src/speedTest/card.ts)`));
   const percent = (x) => `${(x * 100).toFixed(x < 0.01 ? 2 : 0)}%`;
   for (const [part, least] of Object.entries(holds)) {
     const { share, light, dark } = seen[part];

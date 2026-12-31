@@ -2,6 +2,7 @@
 // what is marked on the sand; then the treasure in its crown, and the game's own ending.
 import { VINES, shellAt, shellPoint, shellTop } from '../../../src/missions/giant/plan.ts';
 import { toBody } from '../../../src/game/movingGround.ts';
+import { STORY, stepDone } from '../../../src/game/story.ts';
 
 const near = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 
@@ -59,6 +60,9 @@ export const giant = {
   async play(p, see) {
     const { S, body } = see;
     const c = climber(p, see), { run } = c, rec = () => run().record();
+    // It is the last of the story: where an earlier leg stopped, it rightly sleeps on, and the last spade found the pirates' own chest.
+    const undone = STORY.filter((id) => id !== 'giant' && !stepDone(S(), id));
+    if (undone.length) p.fail(`not played: the giant sleeps until ${undone.join(' and ')} is done, and the robot stopped there`);
     await p.until(() => run()?.fight() || rec().open, 6, 'the giant to wake at the last spade, every place being mended and the dragon slain');
     const seen = { acts: {}, falls: 0, thrown: 0 };
     let n = -1, swingAt = 0, jumpUntil = 0, on = false;

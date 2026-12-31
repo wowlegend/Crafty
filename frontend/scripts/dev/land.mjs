@@ -263,7 +263,6 @@ if (import.meta.main) {
   try {
     if (cmd === 'status') console.log([...landingLines(), await liveLine()].join('\n'));
     else if (cmd === 'go') process.exitCode = await go(rest.includes('--wait'), rest.includes('--first'), rest.includes('--now'));
-    else if (['claim', 'prepare', 'finish', 'release', 'fold', 'unfold'].includes(cmd)) throw new Error(`\`${cmd}\` is gone: there is no lock and no fold. Push the branch and run \`land.mjs go --wait\``);
     else throw new Error(`unknown command ${cmd}`);
   } catch (e) {
     console.error(`land: ${String(e.stderr || e.message).trim()}`);

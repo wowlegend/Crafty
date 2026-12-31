@@ -6,6 +6,7 @@ import type { Float, UniformOf, Vec3 } from '../types/nodes.ts';
 import { airOf, makeAir, AIR_BETA, CLEAR, MIST_FLOOR, MIST_RISE } from './air.ts';
 import { skyFrameRef, moodRef } from './mood.ts';
 import { horizonAirNode } from './skyDomeNodeMaterial.ts';
+import { skyShareNode } from './skyLightNode.ts';
 
 // render/air.ts drawn: the scene's fog, so every fogged material (land, trees, water, buildings) stands in
 // the same air.
@@ -39,6 +40,15 @@ export function mistDepthNode(density: Float, y0: Float, y1: Float, d: Float, gr
 
 /** How far from the eye the mist starts, and the air some way after it, metres. */
 const MIST_FROM = 12;
+/** How much air lies between `eye` and `point`, `d` metres apart: the haze as a share of what hides all but a third, and the mist's depth. Both are
+ *  daylight on wet air: where little of the sky comes, in a cave, there is as little of them, and what is seen past its mouth has all of it. */
+export function airBetween(point: Vec3, eye: Vec3, d: Float) {
+  const lies = skyShareNode(point).toVar();
+  // The mist lies in banks a few hundred metres across.
+  const banks = sin(point.x.mul(0.013).add(sin(point.z.mul(0.009)).mul(1.7))).mul(sin(point.z.mul(0.011).add(sin(point.x.mul(0.007)).mul(1.9)))).mul(0.35).add(0.85);
+  // The first metres are clear, so what the player stands among keeps its own colour.
+  return { haze: max(d.sub(24), 0).div(u.clear).mul(lies), mist: mistDepthNode(u.mist.mul(banks).mul(lies), eye.y, point.y, d.sub(MIST_FROM), u.floor) };
+}
 /** The colour of the air itself along `dir`: the sky's own away from the sun, and its glow toward it. And that glow. */
 const airAlong = (dir: Vec3) => {
   const side = dot(dir, u.sunDir).toVar(), toward = max(side, 0);
@@ -53,10 +63,10 @@ export const throughAirNode = Fn(([rgb, point, eye]: [Vec3, Vec3, Vec3]) => {
   const seen = rgb.toVar();
   If(d.greaterThan(MIST_FROM), () => {
     const dir = to.div(max(d, 0.001));
-    // The first metres are clear, so what the player stands among keeps its own colour.
+    const { haze, mist } = airBetween(point, eye, d);
     // Past where a fair day has taken most of a far wood's own colour it takes the rest slowly, so the last of the land is still land, and no white line
     // stands between it and the mountains. A storm shuts it out as before.
-    const way = max(d.sub(24), 0).div(u.clear).toVar(), clear = way.sub(max(way.sub(0.9), 0).mul(0.78).mul(u.open));
+    const way = haze.toVar(), clear = way.sub(max(way.sub(0.9), 0).mul(0.78).mul(u.open));
     const through = exp(vec3(...AIR_BETA).mul(clear.negate()));
     const { glow, air: near } = airAlong(dir);
     // The farthest land is seen through nothing but air, so it ends as the very colour the dome has behind it: no edge.
@@ -64,9 +74,7 @@ export const throughAirNode = Fn(([rgb, point, eye]: [Vec3, Vec3, Vec3]) => {
     // Colour goes before light does: a far wood is a blue-grey mass before it is sky.
     const plain = mix(rgb, vec3(dot(rgb, vec3(0.2126, 0.7152, 0.0722))).mul(vec3(0.92, 0.99, 1.12)), float(1).sub(exp(clear.mul(-0.9))).mul(0.55));
     const hazed = plain.mul(through).add(lit.mul(vec3(1).sub(through)));
-    // The mist lies in banks a few hundred metres across.
-    const banks = sin(point.x.mul(0.013).add(sin(point.z.mul(0.009)).mul(1.7))).mul(sin(point.z.mul(0.011).add(sin(point.x.mul(0.007)).mul(1.9)))).mul(0.35).add(0.85);
-    const veil = float(1).sub(exp(mistDepthNode(u.mist.mul(banks), eye.y, point.y, d.sub(MIST_FROM), u.floor).negate()));
+    const veil = float(1).sub(exp(mist.negate()));
     seen.assign(mix(hazed, mix(u.mistColor, u.sunward, glow.mul(0.8)), veil.mul(0.94)));
   });
   return seen;

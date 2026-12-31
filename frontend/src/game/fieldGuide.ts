@@ -1,5 +1,4 @@
-// fieldGuide.ts — what the player has met of the creature roster (ui/FieldGuidePanel.jsx): the creatures seen in the
-// wild and those bound to the squad. A world's own record, kept in its save's progression slice beside the squad. Pure.
+// fieldGuide.ts: the creatures the player has met: those seen in the wild and those bound to the squad. A world's own record, saved beside the squad.
 import type { Mob } from '../ecs/entity.ts';
 import { CREATURE_TYPES as CREATURE_IDS, isCreatureType as isCreature, type CreatureId } from './creatureIds.ts';
 
@@ -22,10 +21,7 @@ export function liveGuide(saved: unknown): FieldGuide {
   return { seen: ids([...ids(guide.seen), ...bound]), bound };
 }
 
-/**
- * `guide` with `seen` and `bound` (creature ids) added; the same object when that adds nothing, so a store write can be
- * skipped. A bound creature is seen too.
- */
+/** `guide` with these creatures added: the SAME object when that adds nothing. */
 export function noteInGuide(guide: FieldGuide, seen: readonly string[] = [], bound: readonly string[] = []): FieldGuide {
   const s = new Set(guide.seen), b = new Set(guide.bound);
   const before = s.size + b.size;
@@ -49,8 +45,5 @@ export function sightings(guide: FieldGuide, mobs: Iterable<Mob>, x: number, z: 
   return out;
 }
 
-/**
- * Whether a world is offered a first creature (ui/FieldGuidePanel.jsx): it has bound none and its squad (the store's
- * roster) is empty. Derived, so the offer needs no save of its own: the one chosen is bound, and the offer is gone.
- */
+/** Whether a world is offered a first creature: it has bound none and its squad is empty. */
 export const starterOffered = (guide: FieldGuide | null | undefined, squad: readonly unknown[] | null | undefined): boolean => !!guide && guide.bound.length === 0 && (!Array.isArray(squad) || squad.length === 0);

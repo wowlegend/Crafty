@@ -7,8 +7,8 @@
     b.gait('Walk', mps, seconds, duty=.62, lift=.12)              # fn(t) for bake: a loop whose feet hold the ground
 
 The motion files (../motion/*.npz, made by ../borrow_motion.py) are a wolf and a stag: turns of the trunk from Idle's first
-frame, and where the feet go, in hip heights. `clips(b)` prints nothing and invents nothing: the character still decides its
-own idle, weight and attack from these."""
+frame, and where the feet go, in hip heights. The character still decides its own idle, weight and
+attack from these."""
 from pathlib import Path
 
 import numpy as np

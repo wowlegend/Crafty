@@ -1,6 +1,7 @@
 // pictures.ts: the few soft pictures the mission's light and air are drawn with, painted once in memory: a tongue of flame, a star of
 // light, a ball of haze, a wall of fog. White or nearly, with the shape in the alpha, so each takes the colour it is given.
 import * as THREE from 'three';
+import { smoothstep } from '../../../utils/maths.ts';
 
 type Shape = (u: number, v: number) => number;
 const made = new Map<string, THREE.DataTexture>();
@@ -22,13 +23,12 @@ function paint(name: string, w: number, h: number, shape: Shape, wrap = false, t
   made.set(name, t);
   return t;
 }
-const ease = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** Noise that joins up with itself every `n` cells across: 0 to 1. */
 function field(seed: number) {
   const hash = (i: number, j: number) => { let h = Math.imul(i, 0x27d4eb2d) ^ Math.imul(j, 0x165667b1) ^ Math.imul(seed, 0x9e3779b9); h = Math.imul(h ^ (h >>> 15), 0x85ebca6b); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
   const cell = (x: number, y: number, n: number) => {
-    const i = Math.floor(x), j = Math.floor(y), fx = ease(0, 1, x - i), fy = ease(0, 1, y - j), at = (a: number, b: number) => hash(((a % n) + n) % n, b);
+    const i = Math.floor(x), j = Math.floor(y), fx = smoothstep(0, 1, x - i), fy = smoothstep(0, 1, y - j), at = (a: number, b: number) => hash(((a % n) + n) % n, b);
     return (at(i, j) * (1 - fx) + at(i + 1, j) * fx) * (1 - fy) + (at(i, j + 1) * (1 - fx) + at(i + 1, j + 1) * fx) * fy;
   };
   return (u: number, v: number, n: number, tall: number) => { let s = 0, a = 0.5, all = 0; for (let k = 0; k < 4; k++) { const m = n << k; s += a * cell(u * m, v * tall * (1 << k), m); all += a; a *= 0.5; } return s / all; };
@@ -39,7 +39,7 @@ export const flamePicture = () => {
   const n = field(3);
   return paint('flame', 64, 128, (u, v) => {
     const x = (u - 0.5) * 2 + (n(u * 0.5, v, 4, 5) - 0.5) * 0.7 * v, w = 0.62 * Math.pow(Math.sin(Math.PI * Math.min(1, Math.pow(v * 0.94 + 0.03, 0.62))), 0.8) + 0.02;
-    return ease(1, 0.15, Math.abs(x) / w) * ease(0, 0.1, v) * ease(1, 0.72, v) * (0.75 + 0.5 * n(u, v * 1.3, 4, 6));
+    return smoothstep(1, 0.15, Math.abs(x) / w) * smoothstep(0, 0.1, v) * smoothstep(1, 0.72, v) * (0.75 + 0.5 * n(u, v * 1.3, 4, 6));
   });
 };
 /** A soft round light. */
@@ -52,6 +52,6 @@ export const glintPicture = () => paint('glint', 64, 64, (u, v) => {
 /** A bank of fog seen from the side, joined round: billows heaped on each other, lit on their tops, thinning to nothing at the water and above. */
 export const fogPicture = () => {
   const n = field(11), m = field(29), top = (u: number) => 0.34 + 0.62 * n(u, 0.4, 6, 3) ** 1.15;
-  return paint('fog', 512, 128, (u, v) => ease(top(u) + 0.05, top(u) - 0.24, v) * ease(0, 0.12, v) * Math.min(1, 0.62 + 0.9 * (m(u, v * 1.1, 8, 4) - 0.3)), true,
-    (u, v) => 0.8 + 0.14 * ease(0.1, 0.9, v / top(u)) + 0.22 * (m(u, v * 1.1 - 0.05, 8, 4) - m(u, v * 1.1 + 0.05, 8, 4)) + 0.1 * n(u, v, 8, 4));
+  return paint('fog', 512, 128, (u, v) => smoothstep(top(u) + 0.05, top(u) - 0.24, v) * smoothstep(0, 0.12, v) * Math.min(1, 0.62 + 0.9 * (m(u, v * 1.1, 8, 4) - 0.3)), true,
+    (u, v) => 0.8 + 0.14 * smoothstep(0.1, 0.9, v / top(u)) + 0.22 * (m(u, v * 1.1 - 0.05, 8, 4) - m(u, v * 1.1 + 0.05, 8, 4)) + 0.1 * n(u, v, 8, 4));
 };

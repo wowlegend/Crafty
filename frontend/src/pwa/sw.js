@@ -1,8 +1,7 @@
 // The service worker, so a returning player can start the game offline. vite.config.js (`crafty:service-worker`) emits
 // it as /sw.js in a production build, behind one line that sets `self.__CRAFTY_SW__` to this build's version and the
-// files to precache: the page, everything built (the lazy chunks too, so a panel opened offline still loads, and both
-// renderers, since which one draws is known only once the browser has answered for its GPU), the latin fonts the page
-// loads at boot, and the manifest and icons.
+// files to precache: the page, everything built (the lazy chunks too, so a panel opened offline still loads), the latin
+// fonts the page loads at boot, and the manifest and icons.
 //
 // The page is network-first, so a deploy reaches the player on their next load whenever they are online. Offline, on a line
 // that carries nothing and while the host turns visitors away they get the page this version installed, never one fetched

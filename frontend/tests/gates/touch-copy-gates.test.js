@@ -4,23 +4,21 @@ import { STRINGS } from '../_support/everyWord.js';
 import { TOUCH_STRINGS } from '../../src/i18n/touchStrings.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 
-// ON A TOUCH DEVICE NO LINE NAMES A KEY THE TABLET LACKS (AUDIT:replica-1101:4-ui-21). A touch device loads
-// i18n/touchStrings.js (App.jsx), and t() then reads each line that names a key, a mouse button or a hover from it: what a
-// finger does (the power button, the Talk button) or, where the line was only keys, nothing. A desktop never loads it.
-// Every table of words is swept here, so a new line that names a key fails until it has its touch line. That App asks for the
-// table on a touch device is tests/ui/what-app-starts.test.jsx's.
+// No line that a finger's player reads names a key, a mouse button or a hover: a touch device loads i18n/touchStrings.ts, which says what a finger does
+// instead. Every table of words is looked through, so a new line that names a key fails until it has its own there. That App asks for that table on a
+// touch device is tests/ui/what-app-starts.test.jsx's.
 /** A keyboard key, a mouse button or a hover, in either language. */
 const KEYBOARD = /\b([Pp]ress|[Hh]over|([Rr]ight-|[Ll]eft-)?[Cc]lick|G|R|V|X|Z|B|J|Q|Tab|Esc|F3|Shift|RMB|LMB)\b|按\s*\{?[A-Za-z]|右键|左键|悬停|鼠标|\{key\}/;
 /** Lines a finger never reads, or that name no key: why each is here. */
 const NOT_FOR_TOUCH = {
   'ui.awake_hint': 'the click a desktop\'s browser wants before play; a finger is in play at once',
-  'gear.hint': 'the bag shows a finger its own line, gear.hintTouch (ui/menu/GearPage.jsx)',
   'chest.move': 'its press is any press',
   'waking.heart.key': 'the stone\'s words show a finger their own line, stones.full (ui/powers/StoneWords.tsx)',
   'speed.copyBy.hand': 'its press is a finger\'s',
   'set.invert.mouse': 'names the mouse whose switch it is, which only a device with one shows (ui/menu/SettingsPage.tsx)',
   'ship.keys': 'the ship shows a finger its own line, ship.keys.touch',
-  'controls.forcePlace': 'the list of keys is a desktop player\'s (ui/CombatInstructions.jsx)',
+  'controls.forcePlace': 'the list of keys is a desktop player\'s (ui/CombatInstructions.tsx)',
+  'maps.chart.key': 'the map shows a finger its own line, maps.chart.tap',
   ...Object.fromEntries(['keys.press', 'keys.shut', 'keys.now', 'keys.swapped', 'keys.change'].map((k) => [k, 'a key is changed on a keyboard\'s own list (ui/ControlsPanel.tsx)'])),
   ...Object.fromEntries(['compass.maps.x', 'mission.maps.go.dig', 'mission.maps.card.captain.joined.text', 'maps.chart.whole'].map((k) => [k, 'its X is on the sand'])),
   'notice.keyHint': 'the key of a line that a touch device gets without one (game/ember.ts)',

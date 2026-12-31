@@ -1,42 +1,10 @@
 #!/usr/bin/env node
 /**
- * opsec-scan.mjs — this repo is PUBLIC. Refuse to publish an operator's machine or identity.
+ * This repo is public, and what is pushed stays public: history can't be taken back. So nothing of whoever works on it goes out: no home path (which names
+ * them, the repo's own path too), none of the words that BLOCKED_WORDS holds as hashes, no secret, no AI footer. The owner's first name is fine.
  *
- * WHY A GATE AND NOT A RULE. The trigger that produced this was not a person making a mistake: a
- * third-party statusline tool (`vibe-island`) rewrote `.claude/settings.json` and injected
- * `/Users/<user>/.vibe-island/bin/...` into a TRACKED file, unprompted. Its own wrapper says
- * "auto-generated, do not edit", so it will do it again the next time it runs. A convention cannot stop a
- * tool that edits your config while you are not looking; only something in the commit path can.
- *
- * WHAT IT REFUSES, and why each is scoped the way it is:
- *   HOME PATHS   — `/Users/<name>/` or `/home/<name>/` publishes the operator's username and directory
- *                  layout. The repo's own path is NOT exempt: it is the same disclosure. No file has an
- *                  allowance (no per-file ledger, no `--write` freezing what the tree holds): an allowed
- *                  file is where the next leak would pass unseen.
- *   WORDS        — the few that `BLOCKED_WORDS` holds, as hashes.
- *   SECRETS      — the shapes that are catastrophic rather than embarrassing.
- *   ATTRIBUTION  — agent footers the estate forbids in git history.
- * Deliberately NOT refused: the operator's FIRST NAME. It appears in ~196 files as design attribution
- * ("Kevin-tunable") and is not sensitive; a gate that fires on it would be noise, and noise is how a gate
- * gets bypassed. Scoping a gate to what is actually dangerous is what keeps it enforceable.
- *
- * FAIL-CLOSED, on purpose (R5): it guards a PUBLISH boundary. An escape here is not recoverable by a
- * later fix — git history is permanent on a public remote, force-push does not erase it, and only a
- * support request plus deleting every fork truly does.
- *
- * SCOPE, stated because a gate's label is a claim (R9): it reads the files STAGED for commit (or, with
- * --all, every tracked file). It says NOTHING about history already pushed, about untracked files, or
- * about what a third-party bot publishes on your behalf — Vercel's PR comment embeds the team slug and
- * project id, and that is outside this repo's control.
- *
- * Exit: 0 = scanned and clean, or an empty stage SKIPPED · 1 = scanned and found something · 3 = COULD NOT SCAN
- * (control failure: no git, or --all found no tracked text file).
- *
- * Mutation-Proof: disabling the home-path rule's regex, and separately widening its negative lookahead
- * to exempt an ordinary username, each turned 4 assertions RED in tests/scripts/opsec-scan.test.js
- * (both home-path rows, the in-comment row, and the BLOCK verdict). Proven live both directions on a
- * staged canary: a file containing a home path and a file containing a ghp_ token each exited 1, and
- * the same file with a relative path exited 0.
+ * It reads every tracked file with --all (the push hook and CI), else the files staged for commit; not the history, nor files git does not know.
+ * Exit 0: clean, or an empty stage (SKIPPED) · 1: found something · 3: could not scan (no git, or --all found no text file).
  */
 import { execSync } from 'node:child_process';
 import { createHash, scryptSync } from 'node:crypto';
@@ -101,11 +69,7 @@ export const RULES = [
   },
 ];
 
-/**
- * The paths a scan must never flag: this file (it CONTAINS the patterns, so it would report itself — R6),
- * and the one local-override file that is supposed to hold machine-specific values.
- * Gated by the selftest so a third entry cannot be added quietly.
- */
+/** The files a scan never flags; the test knows them all, so that none is added in silence. */
 export const EXEMPT = [
   'frontend/scripts/ci/opsec-scan.mjs', // contains the patterns, so it reports itself
   'frontend/tests/scripts/opsec-scan.test.js', // its FIXTURES are synthetic instances of each pattern
@@ -135,10 +99,7 @@ export function scanText(text, file, rules = RULES) {
  * What a tracked path PUBLISHES, as text: a symlink's TARGET STRING (that is what git stores and GitHub shows),
  * a regular file's text, or null (a directory, a missing path, a binary, a file over 2,000,000 bytes).
  *
- * `lstat`, never `stat`. The CLI used to `existsSync` then `statSync`, which FOLLOW a link: a committed link to an
- * operator home path whose target was absent or a directory was skipped outright, and a link to a file was
- * scanned as that FILE's text — so the then-symlinked `CLAUDE.md` carried 3 findings that were its target's, while the
- * string it actually publishes was never read.
+ * `lstat`, never `stat`, which would read what a link points at and never the path that the link itself publishes.
  */
 export function readForScan(absPath) {
   let st;
@@ -173,10 +134,6 @@ export const REPO = resolve(/[\\/]frontend/.test(process.cwd()) ? '..' : '.');
 
 /** The verdict, separated from I/O so the selftest can drive it. `all`: the scan read every tracked file. */
 export function verdict(findings, scanned, { all = false } = {}) {
-  // R3a — the zero-guard EXITS. "0 findings" and "scanned nothing" are the same reading from outside,
-  // and only one of them is good news. A staged-file scan with an empty stage is legitimately empty, so
-  // that case is reported as SKIPPED rather than as a pass. Under --all, which the commit, the push and CI run,
-  // 0 tracked text files means the scan read nothing it was meant to, so it cannot pass.
   if (scanned === 0 && all) {
     return { code: 3, line: 'opsec-scan: COULD NOT SCAN — --all found 0 tracked text files, so nothing was checked' };
   }

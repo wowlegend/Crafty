@@ -1,7 +1,7 @@
 // The cracks of mendedGold.ts as numbers: a block of SIDE cubed points that repeats through space, two bytes each, how far
 // the point is from the nearest crack and a noise that ruffles how gold rises. A stone breaks between the points it broke
 // from, so the cracks are the walls between scattered seeds, bent a little. PURE; render/crackWorker.ts runs it.
-import { hash } from '../utils/curves.ts';
+import { roll } from '../utils/maths.ts';
 export const SIDE = 96;
 const CELLS = 4;
 
@@ -9,7 +9,7 @@ const mod = (v: number, n: number) => ((v % n) + n) % n;
 
 /** A noise that repeats `n` times a side, 0..1, from its lattice's own numbers. */
 function noise(n: number, seed: number) {
-  const at = Float32Array.from({ length: n ** 3 }, (_, i) => hash(seed + i));
+  const at = Float32Array.from({ length: n ** 3 }, (_, i) => roll(seed + i));
   const s = (t: number) => t * t * (3 - 2 * t), lerp = (a: number, b: number, t: number) => a + (b - a) * t;
   return (x: number, y: number, z: number) => {
     const ix = Math.floor(x * n), iy = Math.floor(y * n), iz = Math.floor(z * n), fx = s(x * n - ix), fy = s(y * n - iy), fz = s(z * n - iz);
@@ -22,9 +22,9 @@ function noise(n: number, seed: number) {
 export function crackBlock(tile: number, reach: number): Uint8Array {
   const out = new Uint8Array(SIDE ** 3 * 2), step = tile / CELLS, cells = CELLS ** 3;
   const bend = [noise(10, 11), noise(10, 1057), noise(10, 2091)], slow = noise(4, 3023), quick = noise(11, 4071);
-  const seeds = Float32Array.from({ length: cells * 3 }, (_, i) => hash(i * 1.37 + 0.17));
+  const seeds = Float32Array.from({ length: cells * 3 }, (_, i) => roll(i * 1.37 + 0.17));
   // A stone does not break along every line: some walls are whole.
-  const whole = Uint8Array.from({ length: cells * cells }, (_, i) => { const a = i % cells, b = Math.floor(i / cells); return hash((a + b) * 0.731 + a * b * 0.0137) < 0.3 ? 1 : 0; });
+  const whole = Uint8Array.from({ length: cells * cells }, (_, i) => { const a = i % cells, b = Math.floor(i / cells); return roll((a + b) * 0.731 + a * b * 0.0137) < 0.3 ? 1 : 0; });
   const px = new Float32Array(27), py = new Float32Array(27), pz = new Float32Array(27), id = new Uint8Array(27);
   let o = 0;
   for (let k = 0; k < SIDE; k++) for (let j = 0; j < SIDE; j++) for (let i = 0; i < SIDE; i++) {

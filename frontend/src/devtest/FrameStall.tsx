@@ -1,7 +1,4 @@
-// FrameStall — DEV-only synthetic slow frames (plan docs/superpowers/plans/2026-10-27-crafty-steady-cool.md, item d).
-// The tier-governor e2e injects a busy-wait into every frame to drive PerformanceMonitor below its bounds, the way a
-// GPU-bound device would, and removes it to let the monitor see headroom again. Mounted only under import.meta.env.DEV
-// by GameScene; it does nothing until the hook sets a stall.
+// FrameStall: DEV-only slow frames, on a hook, by which a spec sees the picture step down as on a slow device and come back.
 import { useEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { registerTestHook } from './testBridge.ts';

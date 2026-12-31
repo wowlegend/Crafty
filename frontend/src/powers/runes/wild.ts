@@ -7,7 +7,7 @@ import type { Point } from '../../types/place.ts';
 import { worldNow } from '../../game/worldClock.ts';
 import { carried, carryTo } from '../carry.ts';
 import { MANA, bladeHolds, emptyBlade, feed, inHand } from '../caster.ts';
-import { breakIt, breaks, lightUp, nearest, woundDragon, world } from '../deeds.ts';
+import { breakIt, breaks, lightUp, mayStrike, nearest, woundDragon, world } from '../deeds.ts';
 import type { Cast } from '../elements.ts';
 import type { Place } from '../runes.ts';
 import { eye } from '../eye.ts';
@@ -44,7 +44,7 @@ export function stepSeeds() {
 }
 
 /** Something broke: every seed there is goes off, one after another. */
-export function burstSeeds() {
+function burstSeeds() {
   let i = 0;
   for (const [e, l] of [...seeds]) for (const [k, s] of l.entries()) later(60 + i++ * 70, () => {
     const at = seedAt(e, k);
@@ -93,7 +93,7 @@ export const wild: Record<Place, Deed> = {
   heavy: {
     down(b, n, taken) {
       if (!b.heavy || taken || carried()) return false;
-      const e = aimed(10 + n, 0.3), p = me();
+      const e = aimed(10 + n, 0.3, mayStrike), p = me();
       if (!e || !p || flat(e.position, p) < 3.6) return false;
       const from = { ...p };
       if (!carryTo(e, 300, 2.2, () => {
@@ -106,8 +106,8 @@ export const wild: Record<Place, Deed> = {
         pounds(at, 5);
         bites(e, 'claw', 4);
         let any = breakIt(e, { x: e.position.x - from.x, z: e.position.z - from.z, y: 0.1 });
-        world.hurt(e, world.blow('player') * (2 + 0.35 * n), { el, by: 'player', force: 5, from: at, toss: 1, stagger: 1000 });
-        for (const o of nearest(at, 3.2, e, 3)) { if (breakIt(o, { x: o.position.x - at.x, z: o.position.z - at.z })) any = true; world.hurt(o, world.blow('player') * 1.1, { el, by: 'player', force: 4, from: at, toss: 1.2, stagger: 800 }); }
+        world.hurt(e, world.blow('player') * (2 + 0.35 * n), { el, by: 'player', arm: true, force: 5, from: at, toss: 1, stagger: 1000 });
+        for (const o of nearest(at, 3.2, e, 3, mayStrike)) { if (breakIt(o, { x: o.position.x - at.x, z: o.position.z - at.z })) any = true; world.hurt(o, world.blow('player') * 1.1, { el, by: 'player', arm: true, force: 4, from: at, toss: 1.2, stagger: 800 }); }
         if (any) { feed(MANA.burst); emptyBlade(); }
       })) return false;
       sound('aggroGrowl', p, 0.9, 30);
@@ -147,7 +147,7 @@ export const wild: Record<Place, Deed> = {
     rolling(n) {
       const p = me();
       if (!p) return;
-      for (const e of nearest(p, 1.5, undefined, 2)) {
+      for (const e of nearest(p, 1.5, undefined, 2, mayStrike)) {
         if (rammed.has(e)) continue;
         rammed.add(e);
         world.hurt(e, world.blow('player') * (0.65 + 0.2 * n), { el: null, by: 'player', force: 4, stagger: 1100 + 200 * n });

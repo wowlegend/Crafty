@@ -1,5 +1,5 @@
-// spoilsViews.tsx: how a lord's crate looks (night/spoils.ts): tumbling out, squashing as it lands, then rattling until it is walked over, in a
-// red-gold beam (drops/view.ts). Every pose is read off its own age, which runs on the world's clock.
+// spoilsViews.tsx: how a lord's crate looks (spoils.ts): tumbling out, squashing as it lands, then rattling in a red-gold beam until it is
+// walked over. Every pose is read off its own age, which runs on the world's clock.
 import { memo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type * as THREE from 'three';

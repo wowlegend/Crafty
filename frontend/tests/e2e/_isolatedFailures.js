@@ -1,16 +1,6 @@
-// What an e2e test collects from its page while it runs: every isolated reactor or effect that threw, over every load of
-// the page, and whether the instrument was there to see it.
-//
-// The page prints each failure in a dev server (src/game/isolatedEffects.ts: console.error, under ISOLATED_PREFIX), and
-// every game page fetches that module. The fixture only LISTENS: it hands this tracker the page's console events and its
-// requests, both of which a page keeps sending across reloads, so a failure before a reload is kept, and it makes one
-// tracker per test, so the count is that test's. It never calls into the page: Playwright delivers a binding's result,
-// and runs page.evaluate, with Runtime.callFunctionOn and userGesture: true (playwright-core 1.64.1 lib/coreBundle.js),
-// so a call into the page is a user gesture there, and a page handed one at boot starts its music before any key press
-// (CI run 41226199357, music-bus.spec.js, when this helper armed through a binding).
-// Isolation exists so one throwing sound or quest reactor cannot strand the rest; the count is what keeps that from also
-// hiding the throw from every test (AUDIT:debt:isolation-swallows-errors, lane L12).
-// Its verdict is tested in tests/gates/isolated-failures-gates.test.jsx, since a Playwright fixture cannot run in the unit suite.
+// Every listener or effect that threw while a test's page ran (src/game/isolatedEffects.ts prints each), over every load of it. The rest of the game goes
+// on without one that throws, so nothing else would say. This only listens: a call into the page counts there as a press of the player's, and starts its
+// music. Tested in tests/gates/isolated-failures-gates.test.jsx.
 
 /** What src/game/isolatedEffects.ts prints first on a failure's console.error line. */
 export const ISOLATED_PREFIX = 'isolated failure in ';
@@ -32,13 +22,9 @@ const pathOf = (url) => {
   }
 };
 
-/**
- * One test's tracker. `onConsole(type, text)` takes each console message the page printed, `onRequest(url)` the URL of
- * every request it made. `verdict(title)` is the line the test prints and the error it ends with, or null: any failure
- * fails the test; a game page (it requested the entry) that never fetched the reporting module is unread, and unread
- * fails the test too; a page that never requested the entry is not the game and is printed as such.
- * @param {string|null} gameEntry  the entry's path, from gameEntryOf(index.html)
- */
+/** One test's tracker. `onConsole(type, text)` takes what the page prints and `onRequest(url)` what it asks for; `verdict(title)` is the line to print
+ *  and the error to end with, or null. A page of the game that never fetched the module that reports is unread, which fails too.
+ *  @param {string|null} gameEntry  the entry's path, from gameEntryOf(index.html) */
 export function isolatedFailureTracker(gameEntry, producerPath = PRODUCER_PATH) {
   const failures = [];
   let loads = 0;

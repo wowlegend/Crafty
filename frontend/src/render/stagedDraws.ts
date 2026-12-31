@@ -28,6 +28,7 @@ export interface StagedRenderer {
   _renderObjectDirect(...draw: Draw): void;
   _currentRenderContext: object;
   _currentRenderBundle: object | null;
+  _currentSourceMaterial: object | null;
   _objects: { get(object: object, material: object, scene: object, camera: object, lights: object, context: object, clipping: object, pass?: string): RenderObject };
   _nodes: Nodes<RenderObject> & { updateBefore(o: RenderObject): void; updateForRender(o: RenderObject): void };
   _geometries: { updateForRender(o: RenderObject): void; deleteNodeAttributes(o: RenderObject): void };
@@ -38,7 +39,7 @@ export interface StagedRenderer {
   };
 }
 interface RenderObject { initialCacheKey: unknown; material?: unknown; drawRange?: object; group?: object | null; _nodeBuilderState: object | null }
-type Draw = [object: { geometry: { drawRange: object } }, material: object, scene: object, camera: object, lights: object, group: object | null, clipping: object, pass?: string];
+type Draw = [object: { geometry: { drawRange: object }; castsOnly?: boolean }, material: object, scene: object, camera: object, lights: object, group: object | null, clipping: object, pass?: string];
 
 /** A material that stands in for `material` until the card has built that one's own program, which it is asked for once nothing else waits: it must look the same
  *  and wear the same shape. For one that does more than the first minute needs, beside another that is there already. */
@@ -125,6 +126,8 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
     return card.get(program);
   }
   function drawOrStage(this: StagedRenderer, ...draw: Draw) {
+    // There for its shadow alone: in the world's own picture it has no place, and nothing is built for it there or waited for (quickDraws.ts).
+    if (draw[0].castsOnly && this._currentSourceMaterial === null) return;
     const stand = stands.get(draw[1]);
     if (stand && staged.has(draw[2])) {
       const { own, drawn } = placeOf(this._currentRenderContext);

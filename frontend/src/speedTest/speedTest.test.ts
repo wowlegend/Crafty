@@ -100,6 +100,10 @@ describe('a part of the picture is taken off', () => {
     put();
     expect(all.map((o) => o.layers.mask)).toEqual([1, 1, 1, 1, 1]);
   });
+  it('the village\'s child, cat and hens are creatures, though its houses go by the same first word', () => {
+    const of = (name: string) => Object.entries(PARTS).filter(([, by]) => by instanceof RegExp && by.test(name)).map(([part]) => part);
+    expect(['village-child', 'village-cat', 'village-hen', 'village-lodge', 'village-cabin', 'village-ways'].map(of)).toEqual([['creatures'], ['creatures'], ['creatures'], ['buildings'], ['buildings'], ['buildings']]);
+  });
   it('no shadow is drawn while they are off, a cascade\'s neither, which is no light of three\'s', () => {
     const cascade = Object.assign(new Object3D(), { shadow: { needsUpdate: false } }), scene = new Scene().add(cascade), put = without(scene, 'shadows');
     cascade.shadow.needsUpdate = true;

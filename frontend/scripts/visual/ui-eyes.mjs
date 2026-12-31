@@ -101,21 +101,6 @@ const SCREENS = {
     await shot(page, 'guide-new');
     return true;
   }])),
-  // The crate shut, its lid up, the reel, and what it held: a sword of the crate's rarest kind, then one of its plainest.
-  'crates-open': async (page) => {
-    await store(page, { ...CLOSED, showCrates: true });
-    await page.waitForTimeout(700);
-    for (const [kind, luck] of [['rarest', 0.99999], ['plainest', 0.00001]]) {
-      await page.evaluate((u) => { const real = Math.random; Math.random = () => u; document.querySelector('[data-testid=crate-open]').click(); Math.random = real; }, luck);
-      for (const [name, ms] of [['lid', 250], ['reel', 1500]]) { await page.waitForTimeout(ms); if (kind === 'rarest') await shot(page, `crate-${name}`); }
-      await page.evaluate(() => { document.querySelector('[data-testid=crate-lid]')?.click(); });
-      await page.waitForTimeout(100);
-      await page.evaluate(() => { document.querySelector('[data-testid=crate-reel]')?.click(); });
-      await page.waitForTimeout(1100);
-      await shot(page, `crate-${kind}`);
-    }
-    return true;
-  },
   hud: async (page) => { await store(page, CLOSED); await play(page); await page.waitForTimeout(1500); },
   // a fight's drops as one line, then the same place once the player has stood and looked
   'hud-loot': async (page) => {
@@ -171,7 +156,6 @@ const SCREENS = {
     });
     await page.waitForTimeout(250);
   },
-  // The crate's reel at rest and turning, then what stops under the needle: a mythic one, then a common one.
   // A controller in hand: every hint shows its button. One of each maker, in turn.
   pad: async (page) => {
     for (const maker of ['xbox', 'playstation', 'nintendo']) {
@@ -195,6 +179,7 @@ const SCREENS = {
     await page.getByTestId('keys-back').click();
     return true;
   },
+  // The crate shut, its lid up, the reel, then what stops under the needle: a mythic one, then a common one.
   crate: async (page) => {
     for (const [name, weapon] of [['crate-prize', 'Everfrost'], ['crate-common', 'Hunting Spear']]) {
       await store(page, { ...CLOSED, showCrates: false });
@@ -206,8 +191,7 @@ const SCREENS = {
       await page.waitForTimeout(700);
       if (name === 'crate-prize') await shot(page, 'crate');
       await page.getByTestId('crate-open').click();
-      await page.waitForTimeout(900);
-      if (name === 'crate-prize') await shot(page, 'crate-reel');
+      for (const [part, ms] of [['lid', 250], ['reel', 1500]]) { await page.waitForTimeout(ms); if (name === 'crate-prize') await shot(page, `crate-${part}`); }
       await page.getByTestId('crate-won').waitFor({ timeout: 20000 });
       await page.waitForTimeout(1500);
       await shot(page, name);
