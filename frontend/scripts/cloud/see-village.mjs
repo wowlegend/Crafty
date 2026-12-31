@@ -53,7 +53,7 @@ try {
   await page.getByTestId('coop-village-end').click();
   await shot('5-end');
   await page.getByTestId('coop-village-end-yes').click();
-  await page.getByText('This village is gone').waitFor({ timeout: 30_000 });
+  await page.getByText('You ended your village').waitFor({ timeout: 30_000 });
   await shot('6-gone');
   console.log('and whoever started it ended it');
 } catch (err) {

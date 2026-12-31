@@ -6,7 +6,7 @@ export const invitedTo = asked.get('join');
 export const toOpenWorld = invitedTo === null && asked.has('open');
 /** A night that somebody sent (night/openNight.ts). */
 export const nightSent = invitedTo === null && !toOpenWorld ? asked.get('night') : null;
-/** `?film`: the end of a lord is filmed (night/film/), till it was seen on enough cards to be there for all. */
+/** `?film`: the end of a lord is filmed (night/film/) however slow the game is, for a test on a machine that draws eight a second. */
 export const filmAsked = asked.has('film');
 const named = asked.get('open') ?? '';
 /** The one of them where a friend is (`?open=open-7`), if it has room; or friends' own village, or a new one (net/village.ts). */
