@@ -625,7 +625,7 @@ export const shipDoor = Object.freeze({
   },
   /** Her turn in the world. */
   turn,
-  onShip, fromShip, setStands,
+  onShip, fromShip, setStands, walkDeck,
 });
 export type ShipDoor = typeof shipDoor;
 loadGun({ hull: shipHull, onShip });

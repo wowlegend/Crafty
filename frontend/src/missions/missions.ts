@@ -27,7 +27,7 @@ import type { MissionDeps, MissionDoor, MissionId, MissionRun } from './types.ts
 import { MISSION_CHESTS, missionChests } from './sites.ts';
 import { leadsWorld, worldHears } from '../net/role.ts';
 import { growPet, resetPet, petOffer, touchPet } from '../pets/petBrain.ts';
-import { catOffer, installAnimals, strokeCat } from '../pets/villageAnimals.ts';
+import { catOffer, installAnimals, strokeCat, swingAtHens } from '../pets/villageAnimals.ts';
 import { missionRuns, rematches, setMissionRuns } from './live.ts';
 import { makeRematches } from './rematch.ts';
 import { makeSunstone } from './sunstone.ts';
@@ -114,6 +114,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     swing(at, dir, heavy, wallAt, turned) {
       const strikes = (way: typeof dir) => all.map((run) => run.swing?.(at, way, heavy)).some(Boolean);
       secrets.swing(at, turned ?? dir, heavy);
+      swingAtHens(at, turned ?? dir);
       const landed = strikes(dir) || (!!turned && strikes(turned));
       return (heavy && hasPower('sunstone', getState()) && sunstone.flash(at, dir, wallAt)) || landed;
     },

@@ -1,7 +1,7 @@
 // The village's hens and cat over whole days: they keep to where there is room, go where they mean to, and mind people as they should.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { clearBetween, roomFor, wayBetween } from '../world/villageGround.ts';
-import { CAT_DAY, forgetPeople, GROUNDS, makeAnimals, REFUGE, ROOSTS, stepAnimals, type Animal, type Now, type Person } from './villageLife.ts';
+import { CAT_DAY, dodge, forgetPeople, GROUNDS, makeAnimals, REFUGE, ROOSTS, stepAnimals, type Animal, type Now, type Person } from './villageLife.ts';
 
 const DT = 1 / 30, FAR: Person = { id: 1, x: 90, z: 90 };
 beforeEach(forgetPeople);
@@ -77,6 +77,34 @@ describe('a hen', () => {
     const all = run(makeAnimals(), 3000, 20), at = { id: 7, x: all[0].x + 1.2, z: all[0].z + 0.4 }, heard: string[] = [];
     run(all, 3020, 8, { heard: (w) => heard.push(w), people: () => [at] });
     expect(heard).not.toContain('squawk');
+  });
+});
+
+describe('the hens, struck at', () => {
+  it('are each a feather quicker than a blade, and only those it would have met', () => {
+    const all = run(makeAnimals(), 3000, 20), hen = all[0], from = { x: hen.x + 1.4, z: hen.z };
+    expect(dodge(all, from, { x: 1, z: 0 }, 2.9, { t: 3020 }), 'the other way').not.toContain(hen);
+    expect(dodge(all, from, { x: -1, z: 0 }, 2.9, { t: 3020 })).toContain(hen);
+    const at = { x: hen.x, z: hen.z };
+    run(all, 3020, 1.5, { people: () => [{ id: 1, ...from }] });
+    expect(off(hen, at)).toBeGreaterThan(1.5);
+  });
+  it('come after whoever they have had enough of, peck at them, and go back to their feeding', () => {
+    const all = run(makeAnimals(), 3000, 20), far = { id: 4, x: all[0].x + 6, z: all[0].z - 3 }, pecks = new Set<number>();
+    let n = 0;
+    run(all, 3020, 12, { after: 4, people: () => [far], heard: (w, a) => { if (w === 'peck') { pecks.add(a.id); n++; } } });
+    expect([...pecks].sort()).toEqual([0, 1, 2, 3]);
+    expect(n).toBeGreaterThan(12);
+    expect(n).toBeLessThan(48);
+    for (const a of all.slice(0, 4)) expect(off(a, far)).toBeLessThan(1.2);
+    // Whoever runs, gets away from them.
+    let gap = Infinity;
+    run(all, 3032, 5, { after: 4, people: (s) => [{ id: 4, x: far.x - 6.5 * Math.min(s, 1.6), z: far.z }] }, (s) => { if (s > 1.2 && s < 1.6) gap = Math.min(gap, ...all.slice(0, 4).map((a) => off(a, { x: far.x - 6.5 * s, z: far.z }))); });
+    expect(gap).toBeGreaterThan(1);
+    const heard: string[] = [];
+    run(all, 3037, 30, { heard: (w) => heard.push(w) });
+    expect(heard).not.toContain('peck');
+    expect(all.slice(0, 4).some((a) => a.plays === 'peck' || a.plays === 'scratch')).toBe(true);
   });
 });
 

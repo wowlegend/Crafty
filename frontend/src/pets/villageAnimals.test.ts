@@ -5,7 +5,7 @@ import { ecs } from '../ecs/world.ts';
 import { emit, on, EVENTS } from '../game/eventBus.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
-import { animals, animalsHere, catOffer, installAnimals, stepVillageAnimals, strokeCat } from './villageAnimals.ts';
+import { animals, animalsHere, catOffer, installAnimals, stepVillageAnimals, strokeCat, swingAtHens } from './villageAnimals.ts';
 
 const cat = animals.at(-1)!;
 /** The player on foot at (x, z), who looks along (dx, dz). */
@@ -56,4 +56,24 @@ it('the cat can be stroked by who stands before it and looks at it, and is glad 
   run(3);
   emit(EVENTS.catStroked);
   expect(sound.mock.calls.filter(([name]) => name === 'catPurr')).toHaveLength(2);
+});
+
+it('whoever keeps striking at the hens has all of them after them for a while, and is never pecked to death', () => {
+  const hurt = vi.fn((n: number) => useGameStore.setState((s: { playerHealth: number }) => ({ playerHealth: s.playerHealth - n }) as never)), told = vi.fn(), hen = animals[0];
+  useGameStore.setState({ damagePlayer: hurt, addNotification: told, playerHealth: 20 } as never);
+  for (let i = 0; i < 6; i++) {
+    run(0.6);
+    stand(hen.x + 1.2, hen.z, -1, 0);
+    run(0.05);
+    swingAtHens({ x: hen.x + 1.2, y: hen.y + 1.2, z: hen.z }, { x: -1, y: 0, z: 0 });
+    expect(told).toHaveBeenCalledTimes(i < 5 ? 0 : 1);
+  }
+  run(10);
+  expect(hurt.mock.calls.length).toBeGreaterThan(2);
+  expect(useGameStore.getState().playerHealth).toBeGreaterThan(8);
+  run(5);
+  const pecks = hurt.mock.calls.length;
+  useGameStore.setState({ playerHealth: 90 } as never);
+  run(6);
+  expect(hurt).toHaveBeenCalledTimes(pecks);
 });

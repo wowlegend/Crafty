@@ -172,6 +172,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, entity = null, l
       me.vz += ((dz / dt) * most - me.vz) * k;
       me.x = _at.x;
       me.z = _at.z;
+      if (entity?.pace != null) { me.mps = entity.pace; me.vx = me.vz = 0; } // on a deck that sails: its speed over the sea is not its own
     }
     const person = inst.recorded?.life ? inst.recorded : null;
     if (person) {
