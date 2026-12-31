@@ -24,7 +24,7 @@ import {
   type HornRow, type March, type Member, type NightPlan, type Pace, type Wave, FIRST_WAVE_S,
   planNight, thinned, landScoreFrom, hornPace, nextWave, hornClearance, hornSweep, standOff, STAND_DEPTH_M, marchStep, ROUT, routPoint, toughness, fierceness, nextPress, PRESS,
 } from './siegeDirector.ts';
-import { type Asks, type Might, NEAR_M, NOVICE, mightOf, strangersMight, strangersNight } from './might.ts';
+import { type Asks, type Might, FIRE_LOST, NEAR_M, NOVICE, homeNight, mightOf, strangersMight, strangersNight } from './might.ts';
 import { asByDay, scaledStats } from './encounters.ts';
 import { LEND_WAVE, LEND_NOTICE, lendsRoar, lendPatch } from './hearthLend.ts';
 import { buildAnchor } from './buildMemory.ts';
@@ -553,7 +553,7 @@ export function startSiegeDirector({ strangers = false, lord }: { strangers?: bo
     },
     away: (p) => { const land = surfaceBlockAt(p.x, p.z); return land.isWater || riftCalmHere(p.x, p.z) && ((p as Partial<Point>).y ?? 0) > land.surfaceY + ALOFT_M; },
     might: () => (strangers ? strangersMight(everyone(), HOME) : mightOf(store.getState(), everyone())),
-    ...(strangers && { meets: (night: number) => strangersNight(everyone().filter((p) => p.alive), HOME, night) }),
+    meets: (night) => (strangers ? strangersNight(everyone().filter((p) => p.alive), HOME, night) : homeNight(night, store.getState().fellTo[FIRE_LOST])),
     // Among strangers the middle one's by the Hearth: neither who fell far away nor a page that calls itself dying makes the night easy for all.
     worst: () => { const all = everyone().filter((p) => !strangers || far(p, HOME) < NEAR_M).map((p) => (p.alive ? p.health ?? 1 : 0)).sort((a, b) => a - b); return strangers ? all[all.length >> 1] ?? 1 : Math.min(...all); },
     now: worldNow,
@@ -565,9 +565,16 @@ export function startSiegeDirector({ strangers = false, lord }: { strangers?: bo
     lord,
     lend: (night) => emit(EVENTS.hearthLends, night),
   });
+  let burned = true; // at the horn: a night begun without a fire has none to lose
+  /** A night that had come for the fire is over: it held, or the next one asks a little less. */
+  const tell = () => {
+    const { siege, hearthLit, hearthFlame, fellTo: { [FIRE_LOST]: lost = 0, ...rest } } = store.getState();
+    if (strangers || !siege || !burned || !hearthLit) return;
+    store.setState({ fellTo: hearthFlame > 0 ? rest : { ...rest, [FIRE_LOST]: Math.min(9, lost + 1) } });
+  };
   const offs = [
-    on(EVENTS.nightfall, (night) => { if (leadsWorld()) director.nightfall(night); }),
-    on(EVENTS.dawn, () => { if (leadsWorld()) director.dawn(); }),
+    on(EVENTS.nightfall, (night) => { burned = store.getState().hearthFlame > 0; if (leadsWorld()) director.nightfall(night); }),
+    on(EVENTS.dawn, () => { if (leadsWorld()) { tell(); director.dawn(); } }),
     // Each player's fire is their own, so each browser lends to its own.
     on(EVENTS.hearthLends, (night) => {
       const s = store.getState();
