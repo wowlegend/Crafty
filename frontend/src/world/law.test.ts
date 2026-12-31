@@ -7,6 +7,8 @@ import { plantChunk } from './treePlanting.ts';
 import { makeWorldNoise, vegRandom } from './worldNoise.ts';
 import { BIOMES } from './biomeTable.ts';
 import { FIRST_WORLD_SEED, LAW_STEP, resolveWorldSeed } from './worldSeed.ts';
+import { solarPhase } from '../render/colourScript.ts';
+import { neverDay } from '../render/mood.ts';
 
 afterEach(() => seedClimate(FIRST_WORLD_SEED));
 
@@ -56,6 +58,12 @@ describe('a land under a law', () => {
     expect(pan.length / all.length).toBeGreaterThan(0.5);
     expect(peaks.length).toBeGreaterThan(5);
     expect(surfaceBlockUnderfoot(0, 12).isWater).toBe(false);
+  });
+
+  it('never lets the sun up in the night without end, and comes near it at noon', () => {
+    const highest = Array.from({ length: 200 }, (_, i) => solarPhase(neverDay(i / 200)).s);
+    expect(Math.max(...highest)).toBeLessThan(-0.1);
+    expect(highest.indexOf(Math.max(...highest))).toBe(50);
   });
 
   it('leaves the weather of every other land alone', () => {

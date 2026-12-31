@@ -11,6 +11,7 @@ import { skyFrameRef } from '../mood.ts';
 import type { Sward } from './sward.ts';
 import { FASTEST, PETAL } from './swardShaders.ts';
 import { PETAL_LIGHT, grassByNight, petalHue, petalNight } from '../petalLight.ts';
+import { breathes, crownHue, landHue, living, wakes } from '../livingLight.ts';
 
 export class SwardMaterial extends CoverNodeMaterial {
   constructor(sward: Sward) {
@@ -29,13 +30,16 @@ export class SwardMaterial extends CoverNodeMaterial {
     const flower = leaf.not().and(paint.a.lessThan(PETAL + 0.07)), sap = select(flower, float(0.18), paint.a);
     // by the moon the eye sees little colour: a yellow tuft stands out by day and not at night
     const petals = select(flower, smoothstep(0.02, 0.2, max(day.r, day.b).sub(day.g)), float(0)); // and none of the stalk between them
-    const albedo = mix(day, select(petals.greaterThan(0), petalHue(day), vec3(0.62, 1, 0.66).mul(dot(day, vec3(0.3, 0.6, 0.1)))), nightShare.mul(max(petals, 0.4))).mul(select(leaf, float(1), mix(grassByNight, float(1), petals))); // a leaf's own shader has seen to it
-    const shine = petals.mul(paint.a.div(PETAL)).mul(petalNight).mul(PETAL_LIGHT).mul(high.mul(high).mul(1.1).add(0.3));
+    const plain = mix(day, select(petals.greaterThan(0), petalHue(day), vec3(0.62, 1, 0.66).mul(dot(day, vec3(0.3, 0.6, 0.1)))), nightShare.mul(max(petals, 0.4))).mul(select(leaf, float(1), mix(grassByNight, float(1), petals))); // a leaf's own shader has seen to it
+    // in the night without end every blade shines at its tip, and every leaf (livingLight.ts)
+    const up = select(leaf, breathes(world.xz).mul(clamp(lie.z, 0, 1).pow(2).mul(0.7).add(clamp(lie.z, 0, 1).pow(8).mul(0.9)).add(0.12)), breathes(world.xz).add(wakes(world.xz)).mul(high.pow(3).mul(0.5).add(high.pow(9).mul(1.5)))).mul(living);
+    const albedo = mix(plain, select(leaf, crownHue(world.xz), landHue(world.xz)).mul(0.2), living.mul(select(leaf, float(0.8), high.mul(high).mul(0.9))));
+    const shine = up.mul(7.5).add(petals.mul(paint.a.div(PETAL)).mul(petalNight).mul(PETAL_LIGHT).mul(high.mul(high).mul(1.1).add(0.3)));
     // over it stand the others: the sun comes down through them, and the sky, and in short turf there is little over anything
     // Afar it is one lawn with the ground it stands on, which has no such shade.
     const near = smoothstep(8, 40, view.z.negate()).oneMinus(), thick = high.oneMinus().mul(smoothstep(0.05, 0.5, tall)).mul(near), sunny = mix(exp(thick.mul(-1.2).div(max(sun.y, 0.3))), float(1), 0.28), open = mix(mix(float(1.25), float(1.45), near), float(0.72), pow(thick, 0.7)); // in the shade the sky alone draws the blades, so their tips take more of it
     const sees = clamp(lie.z, 0, 1); // a leaf: how much sky it sees through the crown
-    const fx = select(leaf, vec4(sap.mul(1.5), sees.mul(0.5), mix(float(0.62), float(1.3), sees), key.mul(sees.mul(0.7).add(0.3)).mul(0.06)), vec4(sap.mul(high.mul(0.9).add(0.35)), high.mul(high).mul(0.55), open, shine));
+    const fx = select(leaf, vec4(sap.mul(1.5), sees.mul(0.5), mix(float(0.62), float(1.3), sees), key.mul(sees.mul(0.7).add(0.3)).mul(0.06).add(shine.mul(living))), vec4(sap.mul(high.mul(0.9).add(0.35)), high.mul(high).mul(0.55), open, shine));
     // where this point of the blade was a picture ago: the filter over time looks for it there, and a meadow in the wind stays as sharp as one that stands still
     const e2 = went.xy.mul(255).sub(128).div(127), step = e2.mul(abs(e2)).mul(FASTEST * 2).div(vec2(textureSize(went)) as never).mul(view.z.negate());
     const was = world.sub(cameraWorldMatrix.mul(vec4(step.x.mul(cameraProjectionMatrixInverse.element(0).x), step.y.mul(cameraProjectionMatrixInverse.element(1).y), 0, 0)).xyz);
