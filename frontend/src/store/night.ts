@@ -6,6 +6,7 @@ import { NO_TALLY, type Tally } from '../game/bloodTally.ts';
 import { crossedHalfCycle, crossedIntoNight, dawnReward, gameTimeForTimeOfDay, isDayAtUnit } from '../game/dayNight.ts';
 import { emit, EVENTS } from '../game/eventBus.ts';
 import type { ComponentType } from 'react';
+import type { Say } from '../i18n/i18n.ts';
 import type { Book } from '../night/lords/rules.ts';
 import type { Amount, GetState, Published, SetState, ShrineHold, ShrineKey, Siege, Slice } from './gameState.ts';
 
@@ -38,7 +39,7 @@ export interface NightFields {
    *  chunk has read it, and in a world without them. */
   lords: Book | null;
   /** Its vision, its fight and its stones in the world; its name and its life on the HUD; and tonight's in the Journal. */
-  lordViews: { World: ComponentType; Bar: ComponentType; Tonight: ComponentType } | null;
+  lordViews: { World: ComponentType; Bar: ComponentType; Tonight: ComponentType; /** Who comes tonight, by name and nature. */ called: (t: Say) => string | null } | null;
 }
 export interface NightTakes {
   grantDawnReward: [night: number, amongStrangers?: boolean];

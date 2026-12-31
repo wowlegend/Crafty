@@ -9,7 +9,7 @@ import type { LandmarkKind } from '../../world/landmarkDesigns.ts';
 import type { Flat } from '../../types/place.ts';
 import type { MissionDeps } from '../types.ts';
 import { hasPower } from '../../travel/powers.ts';
-import { mended } from '../../game/story.ts';
+import { mended, PIECES } from '../../game/story.ts';
 import { OPEN, type Shared } from './kind.ts';
 import { statueAt, statuesNear, type Statue } from './statues.ts';
 
@@ -43,11 +43,17 @@ export function makeTales({ getState, setState, now }: Pick<MissionDeps<GameStat
   /** The nearest statue to the Hearth it can still lead to. */
   const statueFor = (who: Teller) => (land[who] ??= statuesNear({ x: 0, z: 0 }, FAR_M, [TALES[who].statue]).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))).find((s) => found(s.key) < OPEN) ?? null;
   const waiting = (who: Teller) => !tale(who) && TALES[who].ready(getState()) && !!statueFor(who);
-  const card = (who: Teller, mode: 'offer' | 'wait' | 'done') => setState({ spineCard: { mode, index: -1, at: now(), tale: who } });
+  /** The ring stands whole and its story is over: once each, they speak of nothing else. */
+  const speaksOfRing = (who: Teller) => {
+    const { mend, giant, tales } = (getState().missions ?? {}) as Record<string, Record<string, unknown> | undefined>;
+    return PIECES.every((id) => (mend?.ring as Record<string, unknown> | undefined)?.[id] === true) && giant?.owed !== true && !(tales?.whole as Record<string, unknown> | undefined)?.[who];
+  };
+  const card = (who: Teller, mode: 'offer' | 'wait' | 'done' | 'whole') => setState({ spineCard: { mode, index: -1, at: now(), tale: who } });
 
   onAct('missions.tales', (args, by) => {
     const who = TELLERS.find((x) => x === args?.who);
     if (!who || Math.hypot(by.x, by.z) > HOME_M * 2) return;
+    if (args?.step === 'whole') { setState({ missions: { ...getState().missions, tales: { ...record(), whole: { ...record().whole as object, [who]: true } } } }); return; }
     const t = tale(who), to = !t && args?.step === 'begin' ? statueFor(who) : null;
     if (to) keep(who, { to: to.key, n: 1 });
     else if (t?.n === 2 && args?.step === 'end') keep(who, { ...t, n: 3 });
@@ -60,6 +66,7 @@ export function makeTales({ getState, setState, now }: Pick<MissionDeps<GameStat
     talk(role: NeighbourRole | undefined, brief = false): boolean {
       const who = TELLERS.find((x) => x === role);
       if (!who) return false;
+      if (!brief && speaksOfRing(who) && !getState().siege) { card(who, 'whole'); act('missions.tales', { who, step: 'whole' }); return true; }
       const t = tale(who);
       if (t?.n === 3) return false;
       if (t?.n === 2) { card(who, 'done'); act('missions.tales', { who, step: 'end' }); return true; }
@@ -70,14 +77,16 @@ export function makeTales({ getState, setState, now }: Pick<MissionDeps<GameStat
       return true;
     },
     /** Where the story under way leads now: a statue, or back to who told it. */
-    leads(): (Flat & { to: Teller | null }) | null {
+    leads(): (Flat & { of: Teller; to: Teller | null }) | null {
       for (const who of TELLERS) {
         const t = tale(who), s = t?.n === 1 ? statueAt(t.to) : null;
-        if (s) return { x: s.x, z: s.z, to: null };
-        if (t?.n === 2) return { x: 0, z: 0, to: who };
+        if (s) return { x: s.x, z: s.z, of: who, to: null };
+        if (t?.n === 2) return { x: 0, z: 0, of: who, to: who };
       }
       return null;
     },
+    /** Who has a story and has not told it yet. */
+    untold: () => (getState().siege ? null : TELLERS.find(waiting) ?? null),
     /** A statue gave up its secret. The leader moves the story that leads there; `after` ms on, everyone there finds what else there was. */
     opened(key: string, here: boolean, after: number) {
       for (const who of TELLERS) {
