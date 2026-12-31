@@ -1,7 +1,7 @@
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import {
   Fn, If, attribute, varying, mat3, uniform, uniformArray, texture, vec2, vec3, vec4, float, int, sin, atan, fract, dot, length, mix, max, min, clamp, smoothstep, abs,
-  cross, normalize, sign, select, positionGeometry, positionLocal, positionView, normalGeometry, normalLocal, normalViewGeometry, modelWorldMatrix,
+  cross, normalize, sign, select, cameraViewMatrix, cameraWorldMatrix, positionGeometry, positionLocal, positionView, normalGeometry, normalLocal, normalViewGeometry, modelWorldMatrix,
   cameraPosition, dFdx, dFdy, time, step,
 } from 'three/tsl';
 import * as THREE from 'three';
@@ -14,6 +14,7 @@ import { opens } from './seeThroughNode.ts';
 import { wearGold } from './mendedGoldNode.ts';
 import { placeSurfaces, onPlaceSurfaces } from './placeSurfaces.ts';
 import { cloths } from '../world/farLandMaps.ts';
+import { lampsInWet, rings, veiled, wetBy } from './wetStreet.ts';
 import type { Node } from 'three/webgpu';
 import type { Float, Tint, Vec3, Vec4 } from '../types/nodes.ts';
 
@@ -199,6 +200,21 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
     return mat3(colour, normalize(n.add(bend)), vec3(glint, 0, 0));
   })();
 
+  // RAIN (wetStreet.ts): a film fills the pores of what faces up, and on the level it stands in pools with the rings of the drops. The way the surface
+  // then faces, in view space, and how much of it is pool.
+  const wet = wetBy(up);
+  const wetted = Fn(() => {
+    const n = look.element(1).toVar(), pool = float(0).toVar();
+    If(wet.greaterThan(0.01), () => {
+      const close = smoothstep(26, 8, far);
+      const low = blotches(rest).toVar();
+      pool.assign(smoothstep(-0.16, -0.02, low.x.mul(0.6).add(low.y.mul(0.5)).sub(dot(look.element(0), vec3(0.33)).sub(1).mul(0.3))).mul(smoothstep(0.93, 0.985, up)).mul(min(wet.mul(1.8), 1)));
+      const ring = rings(rest.xz).mul(close).toVar();
+      n.assign(normalize(mix(mix(n, normalize(normalViewGeometry), wet.mul(0.45)), cameraViewMatrix.mul(vec4(ring.x, 1, ring.y, 0)).xyz, pool.mul(0.94))));
+    });
+    return vec4(n, pool);
+  })();
+
   const surface = Fn(() => {
     const p = rest;
     const near = float(1).sub(smoothstep(24, 70, far)).toVar();
@@ -238,6 +254,8 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
     // A light that sleeps is cold glass; relit, it takes its own colour.
     const soul = clamp(fx.w.sub(0.75).mul(8), 0, 1).mul(step(0.05, glow));
     col.assign(mix(col, vec3(COLD.r * 0.05, COLD.g * 0.12, COLD.b * 0.24), soul.mul(float(1).sub(lit))));
+    // Wet, it is darker; what is glazed or iron hardly.
+    col.mulAssign(mix(float(1), select(layer.equal(IRON), float(0.9), mix(float(0.52), float(0.24), wetted.w)), min(wet.mul(1.6), 1)));
     return landGradeNode(col, mood);
   })();
 
@@ -262,6 +280,7 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
     const thin = clamp(fx.z.mul(6), 0, 1).mul(float(1).sub(clamp(glow.mul(8), 0, 1)));
     const back = max(dot(normalize(rest.sub(cameraPosition)), keyDir), 0);
     e.addAssign(own.mul(keyColour).mul(thin).mul(back.mul(back).mul(0.13).add(0.03)));
+    if (lamps) If(wet.greaterThan(0.01), () => { e.addAssign(lampsInWet(rest, cameraWorldMatrix.mul(vec4(wetted.xyz, 0)).xyz, wetted.w, paint.a).mul(min(wet.mul(1.6), 1)).mul(smoothstep(0.55, 0.9, up)).mul(wetted.w.mul(0.75).add(0.25))); });
     if (lamps) {
       const lamp = varying(attribute('lamp', 'vec2'), 'vLamp');
       const flick = sin(time.mul(7.1)).mul(0.05).add(sin(time.mul(11.7)).mul(0.04)).add(1);
@@ -275,8 +294,8 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
   material.positionNode = positionLocal.add(local);
   material.colorNode = vec4(surface, 1);
   material.emissiveNode = glowing;
-  material.normalNode = look.element(1);
-  material.roughnessNode = look.element(2).x;
+  material.normalNode = wetted.xyz;
+  material.roughnessNode = mix(look.element(2).x, mix(float(0.3), float(0.07), wetted.w).max(veiled), wet.mul(0.85));
   material.metalnessNode = select(layer.equal(IRON), float(0.35), float(0));
   material.aoNode = mix(float(0.7), float(1), paint.a);
   const shade = cloudShadeNode(rest, sunDir);

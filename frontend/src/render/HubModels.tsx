@@ -19,7 +19,9 @@ import type RAPIER from '@dimforge/rapier3d-compat';
 import type { createGroundIndex } from '../world/groundIndex.ts';
 import { createPlaceNodeMaterial } from './placeNodeMaterial.ts';
 import { hearthFireNodes } from './hearthFireNode.ts';
-import { hearthGlowRef } from './hearthGlow.ts';
+import { hearthGlowRef, villageLamps } from './hearthGlow.ts';
+import { fireLight, villageLights } from './villageLaid.ts';
+import { streetLamps, type StreetLamp } from './wetStreet.ts';
 import { drawFor, landDrawn as ground, PAD_TOP, villageColumns, villageSmoke, villageSolids, villageThings, type Thing } from './villageGeometry.ts';
 import { setRoofs } from './groundMapNode.ts';
 import { me } from '../net/players.ts';
@@ -90,7 +92,9 @@ function Fire({ smoke }: { smoke: readonly Mouth[] }) {
   );
 }
 
-type Village = Awaited<ReturnType<ReturnType<typeof readyVillage>>> & { things: Thing[]; smoke: Mouth[] };
+type Village = Awaited<ReturnType<ReturnType<typeof readyVillage>>> & { things: Thing[]; smoke: Mouth[]; lights: StreetLamp[] };
+/** How a village light burns this frame, 0 to 1: placeNodeMaterial.ts burnsAt, for one light. */
+const burning = ({ p }: StreetLamp) => (Math.hypot(p.x - HUB_FIRE.x, p.z - HUB_FIRE.z) < villageLamps.front ? villageLamps.to : 1 - villageLamps.to);
 const villageParts = (v: Village) => [v.about, v.floor, v.far, ...v.houses.map(({ geometry }) => geometry)];
 
 /** `index`: the ground as monsters read it (world/groundIndex.ts). */
@@ -105,7 +109,7 @@ export default function HubModels({ index }: { index?: Pick<ReturnType<typeof cr
     const things = villageThings(ground, PAD_TOP);
     void villageModels()(things, PAD_TOP).then((laid) => {
       if (!live) return;
-      setVillage({ ...laid, things, smoke: villageSmoke(things) });
+      setVillage({ ...laid, things, smoke: villageSmoke(things), lights: [...villageLights(things), fireLight(PAD_TOP)] });
       markShadowWorldChanged();
     });
     return () => { live = false; };
@@ -153,6 +157,7 @@ export default function HubModels({ index }: { index?: Pick<ReturnType<typeof cr
     near.current.visible = !away;
     far.current.visible = away;
     if (away || !village) return;
+    streetLamps(village.lights, camera, burning);
     for (const { geometry } of village.houses) drawFor(geometry, geometry.boundingSphere!.center.distanceTo(camera.position) - geometry.boundingSphere!.radius);
     for (const g of [village.about, village.floor]) drawFor(g, g.boundingSphere!.center.distanceTo(camera.position) - g.boundingSphere!.radius);
   });
