@@ -2,6 +2,7 @@
 // Theirs, not the world's: every friend finds their own, and a guest takes it home (saved in the progression slice).
 import type { Power } from '../missions/powers.ts';
 import type { GameState } from '../store/gameState.ts';
+import { SPRINGS } from '../world/worldSeed.ts';
 
 export interface Gear {
   /** The kite from the watchtower. */
@@ -51,9 +52,10 @@ export function withPrizes(gear: Gear, missions: Missions, id: string | null = n
 
 /** Rainbows, storms and waterfalls: more than a long life in one world finds, and what falls out of the list would pay again. */
 const PAID_MOST = 80;
-/** Whether `what` of the world `seed` has paid already; and the list with it in. */
-export const wasPaid = ({ paid }: Gear, seed: number, what: string) => !!paid?.includes(`${seed} ${what}`);
-export const withPaid = ({ paid = [] }: Gear, seed: number, what: string) => [...paid, `${seed} ${what}`].slice(-PAID_MOST);
+/** Whether `what` of the world `seed` has paid already; and the list with it in. By the seed as it was before it could say more of the same world. */
+const paidFor = (seed: number, what: string) => `${seed % SPRINGS} ${what}`;
+export const wasPaid = ({ paid }: Gear, seed: number, what: string) => !!paid?.includes(paidFor(seed, what));
+export const withPaid = ({ paid = [] }: Gear, seed: number, what: string) => [...paid, paidFor(seed, what)].slice(-PAID_MOST);
 
 /** A saved record made safe. */
 export function liveGear(raw: unknown): Gear {

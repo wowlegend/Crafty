@@ -494,6 +494,7 @@ export function buildSaveData(state: Persisted, { position, lying }: { position?
       worldSeed: resolveWorldSeed(state.worldSeed),
       landKept: state.landKept,
       landAsked: true, // whether an old world was carved rightly was settled as it was loaded (world/worldMint.ts)
+      springsAsked: true, // and whether it has warm springs
       ringAt: state.ringAt,
       cavesShut: state.cavesShut,
       // What of it the player has seen, and their mark on its map (game/seenLand.ts).

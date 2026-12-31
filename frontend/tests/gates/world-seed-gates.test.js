@@ -180,8 +180,12 @@ describe('the seed in the save', () => {
   });
   it('a world from before the warm springs has none, one made in the hours when every world had them keeps them, and a friend stands in the host\'s', () => {
     const seed = 777 + CARVED, load = (s) => { useGameStore.getState().loadWorldData(s); return useGameStore.getState().worldSeed; };
-    const made = (created_at) => ({ ...save(seed), created_at });
-    expect([undefined, '2026-12-30T12:00:00.000Z', '2026-12-31T06:00:00.000Z', '2027-01-02T00:00:00.000Z'].map((at) => load(made(at)))).toEqual([seed, seed, seed + SPRINGS, seed]);
+    const made = (created_at) => { const s = { ...save(seed), created_at }; delete s.game_state.springsAsked; return s; };
+    expect([undefined, '2026-12-30T12:00:00.000Z', '2026-12-31T06:00:00.000Z', '2027-01-02T00:00:00.000Z'].map((at) => load(made(at)))).toEqual([seed, seed, seed + SPRINGS, seed + SPRINGS]);
+    // A page that was open all day makes them so still. One that says its springs were settled is believed: an older land begun again today.
+    const again = made('2026-12-31T20:00:00.000Z');
+    again.game_state.springsAsked = true;
+    expect(load(again)).toBe(seed);
     const now = made('2026-12-31T06:00:00.000Z'), later = load(now);
     expect(load({ ...buildSaveData(useGameStore.getState()), created_at: '2026-12-30T12:00:00.000Z' }), 'once it is said it stays').toBe(later);
     expect([seed, later].map((s) => load(joinedSave(now, worldPart(save(s)), { x: 0, y: 60, z: 0 }, 'slot')))).toEqual([seed, later]);

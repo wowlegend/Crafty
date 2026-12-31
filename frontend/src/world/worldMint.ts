@@ -103,8 +103,8 @@ export function mintWorldSeed(rng: () => number = Math.random, playable: (seed: 
 
 /** From here on every new world was a carved one: the first game that carved had been live for some hours. */
 const CARVED_SINCE = Date.parse('2026-12-24T23:00:00Z');
-/** Every world had the warm springs for some hours, and those made in them keep theirs, which their seeds do not say. */
-const SPRINGS_CAME = Date.parse('2026-12-31T02:40:00Z'), SPRINGS_SAID = Date.parse('2026-12-31T12:00:00Z');
+/** Every world had the warm springs for some hours, and those made in them keep theirs, which their seeds do not say. Asked once, too (`springsAsked`). */
+const SPRINGS_CAME = Date.parse('2026-12-31T02:40:00Z');
 type Cells = Iterable<readonly [cell: string, block: number]>;
 
 /** Whether what was built and dug in a world was done on its old ground rather than on the new. Of a column where the two differ, a floor lies on the
@@ -131,10 +131,10 @@ function builtOnOld(blocks: Cells, was: Noise, now: Noise): boolean {
  *  its save says so (`landKept`), so that a friend who comes in stands on the same. `begun`: when the world was made. For a week from 24 December 2026
  *  such worlds were carved though the land near home moves too, where another landmark levels it, and houses there were buried. Those get their own land
  *  back, asked once: every save written since says `landAsked` (game/saveSchema.ts). */
-export function savedSeed(saved: { worldSeed?: unknown; landKept?: unknown; landAsked?: unknown } | null | undefined, blocks: Cells, stood: Spot | null = null, begun?: string): { worldSeed: number; landKept: boolean } {
+export function savedSeed(saved: { worldSeed?: unknown; landKept?: unknown; landAsked?: unknown; springsAsked?: unknown } | null | undefined, blocks: Cells, stood: Spot | null = null, begun?: string): { worldSeed: number; landKept: boolean } {
   const seed = resolveWorldSeed(saved?.worldSeed);
   if (seed >= CARVED) {
-    const made = Date.parse(begun ?? ''), springs = seed < SPRINGS && made >= SPRINGS_CAME && made < SPRINGS_SAID ? SPRINGS : 0;
+    const made = Date.parse(begun ?? ''), springs = seed < SPRINGS && made >= SPRINGS_CAME && saved?.springsAsked !== true ? SPRINGS : 0;
     const carved = { worldSeed: seed + springs, landKept: saved?.landKept === true };
     if (seed >= SPRINGS || carved.landKept || saved?.landAsked === true || !(made < CARVED_SINCE)) return carved;
     return builtOnOld(blocks, makeWorldNoise(seed - CARVED).noise2D, makeWorldNoise(seed).noise2D) ? { worldSeed: seed - CARVED, landKept: true } : carved;
