@@ -1,0 +1,9 @@
+ok   title (8 s played in 18 s) {} {"steps":243,"films":1}
+ok   first fight (31 s played in 22 s) {"weapon":"Worldbreaker","dug":0} {"steps":935,"swings":26,"casts":10,"dodges":5,"roars":1,"metres":181}
+  ... anything goes, 45 s: 3744 steps, {"at":[-8.3,53.2,-124.9],"health":"275/275","alive":true,"level":4,"coins":63,"day":true,"night":0,"story":{"index":0},"missionHere":"rift","goal":null,"record":{"heard":false,"seen":false,"best":0,"run":null},"foes":["skeleton 14.3 m"],"panel":[]}
+  ... anything goes, 90 s: 5672 steps, {"at":[18.7,50.1,-97.5],"health":"275/275","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":0},"missionHere":"rift","goal":null,"record":{"heard":false,"seen":false,"best":0,"run":null},"foes":[],"panel":[]}
+ok   anything goes (277 s played in 132 s) {"where":"shrine","acts":390,"buttons":49,"panels":"Settings Credits BuildingTools Inventory QuestLog Powers Achievements FieldGuide","falls":0} {"steps":8384,"films":1,"metres":1734}
+       74s presses anything at shrine
+ok   save and reload (20 s played in 12 s) {"moved":0} {}
+
+robot (touch, dice 1636, land 6880976570): 4 of 4 legs, 6 min of play in 3.1 min
