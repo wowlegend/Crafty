@@ -154,8 +154,12 @@ try {
     await page.keyboard.press('Tab');
     await page.getByTestId('panel-tab-settings').click({ timeout: 60_000 });
     await page.getByTestId('settings-friends').click({ timeout: 60_000 });
-    await page.getByTestId('coop-builds').scrollIntoViewIfNeeded();
-    await shot('9-builds');
+    for (const [name, width, height] of [['9-builds-upright', 390, 844], ['9-builds-sideways', 844, 390], ['9-builds', 1280, 720]]) {
+      await page.setViewportSize({ width, height });
+      await sleep(1000);
+      await page.getByTestId('coop-builds').scrollIntoViewIfNeeded();
+      await shot(name);
+    }
     await page.getByTestId('coop-builds').click();
     await until(null, 'it is still on the page');
     await shot('10-gone');

@@ -115,6 +115,12 @@ export function CoopPanel({ onClose }: { onClose: () => void }) {
             {open && link && <Send link={link} says="coop.world.bring" />}
             {open && <Button variant="secondary" size="lg" onClick={() => { toHearth(); onClose(); }} data-testid="coop-hearth">{t('coop.hearth')}</Button>}
             <Button variant="secondary" size="lg" onClick={goHome} data-testid="coop-leave">{t('coop.leave')}</Button>
+            {open && (
+              <div className="friends-new">
+                <Button variant="secondary" onClick={() => { hideBuilds(); onClose(); }} data-testid="coop-builds">{t('coop.builds.hide')}</Button>{t('coop.builds.about')}
+                {lessBuilt && <Button variant="ghost" onClick={() => { showBuilds(); onClose(); }} data-testid="coop-builds-show">{t('coop.builds.show')}</Button>}
+              </div>
+            )}
           </>
         )}
       </div>
@@ -151,12 +157,6 @@ export function CoopPanel({ onClose }: { onClose: () => void }) {
               ))}
             </Panel>
           ))}
-          {open && role === 'guest' && (
-            <div className="friends-new">
-              <Button variant="ghost" onClick={() => { hideBuilds(); onClose(); }} data-testid="coop-builds">{t('coop.builds.hide')}</Button>{t('coop.builds.about')}
-              {lessBuilt && <Button variant="ghost" onClick={() => { showBuilds(); onClose(); }} data-testid="coop-builds-show">{t('coop.builds.show')}</Button>}
-            </div>
-          )}
           {(pad || !isTouchDevice()) && <p className="friends-keys"><span><Key>Y</Key>{t('coop.key.say')}</span><span><Key>N</Key>{t('coop.key.point')}</span></p>}
           {role === 'host' && <Button variant="ghost" onClick={closeWorld} data-testid="coop-close">{t('coop.close')}</Button>}
         </section>
