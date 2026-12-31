@@ -283,6 +283,23 @@ describe('service worker — serving', () => {
       } finally { files['/'] = 'page v2'; }
     });
 
+    // scripts/ci/live.mjs stepBack: a new commit with the date of the game it brings back.
+    it('brings the good game back to who has a later, broken one here, whatever its date: at once where it answers in time, and at the next opening where not', async () => {
+      const page = (build) => `<meta name="build" content="${build}">`, broken = page('b 2026-12-25T10:00:00.000Z'), good = page('c 2026-12-25T09:00:00.000Z');
+      const player = async () => { const net = { ...files, '/': broken }, w = await installed({ files: net }); net['/'] = good; return { w, net }; };
+      const { w, net } = await player();
+      expect(await text(await w.request('/', { mode: 'navigate' }))).toBe(good);
+      const slow = (await player()).w;
+      vi.useFakeTimers();
+      for (const it of [w, slow]) it.online.answers = 3500;
+      expect([await after(slow, 3.1), await after(slow, 3.6), await after(w, 3.6)], 'nothing here knows yet that it was taken off').toEqual([broken, good, good]);
+      const next = worker({ version: 'v3', precache, files: net, caches: w.caches });
+      await next.lifecycle('install');
+      await next.lifecycle('activate');
+      next.online.up = false;
+      expect([await after(next, 1), [...w.caches.stores.keys()].filter((name) => name.includes('precache'))]).toEqual([good, ['crafty-precache-v3']]);
+    });
+
     it.each([['cannot be opened', () => Promise.reject(new Error('UnknownError'))], ['never answers', () => new Promise(() => {})]])('is not lost where the store of the kept files %s', async (_, open) => {
       const w = await installed();
       w.caches.open = open;

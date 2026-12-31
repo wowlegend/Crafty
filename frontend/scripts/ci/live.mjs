@@ -222,6 +222,8 @@ const SERVER = 'wrangler.jsonc', SWITCHES = /"vars":\s*\{[^}]*\}/;
 const server = (sha) => tryGit('show', `${sha}:${SERVER}`) || '';
 /** Give players the game of `good`, an earlier commit of main, in place of `was`, which cannot be played and which nobody could mend on main. Null when
  *  it went, or why it did not. Main goes out again by its hour, once a suite or the guard calls it good.
+ *  - It says the date that game had (vite.config.js buildMark): by a new one it would pass for the newest, open the worlds that the broken one saved and
+ *    lose what it does not know of them (src/game/newerSave.ts). The commit itself is of now, since moved() and turn() go by that.
  *  - What somebody switched since stays switched: who may come into the open worlds and what they may cost, and whether the old address sends players here.
  *  - A server that is another one by now is not taken back by a machine: what it keeps can have another shape, and Cloudflare takes no older set of its stores. */
 export function stepBack(good, was, log) {
@@ -234,7 +236,7 @@ export function stepBack(good, was, log) {
     // A workflow's token may give a ref no files with other workflows than main has now.
     for (const path of ['.github/workflows', 'frontend/public/home.json']) tree = withEntry(tree, path, on(path));
     if (now) tree = withEntry(tree, SERVER, `100644 blob ${tell(`${server(good).replace(SWITCHES, () => now)}\n`, 'hash-object', '-w', '--stdin')}`);
-    const words = marked(`The game of ${good.slice(0, 10)} again, until main's can be played`);
+    const words = marked(`The game of ${good.slice(0, 10)} again, until main's can be played\n\nDated: ${git('log', '-1', '--format=%cI', good)}`);
     return give(git('commit-tree', tree, '-p', good, '-m', words), was, log) ? null : 'GitHub did not take the one before it';
   } catch (e) {
     const why = String(e.stderr || e.message).trim().split('\n').pop();

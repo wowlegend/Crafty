@@ -1,5 +1,6 @@
 // The train itself, in a repository of its own (_rehearsal.js), with minutes of a few milliseconds.
 import { expect, it, onTestFinished } from 'vitest';
+import { buildMark } from '../../vite.config.js';
 import { rehearsal } from './_rehearsal.js';
 
 /** A main that both addresses serve. */
@@ -11,6 +12,8 @@ function served(files) {
   return main;
 }
 const given = (main) => main.second().map((sha) => main.git('show', `${sha}:frontend/src/game.txt`));
+/** When the game of a commit was made, by the page that is built from it. */
+const dated = (main, sha) => { main.git('checkout', '-q', '--force', '--detach', sha); return buildMark(main.git('rev-parse', '--show-toplevel')).transformIndexHtml()[0].attrs.content.split(' ')[1]; };
 
 it('brings an evening\'s last landing to crafty.neondrop.gg once its hour is over, though nothing lands after it, and only once', () => {
   const main = served({ 'src/game.txt': 'old' });
@@ -32,7 +35,7 @@ it('gives crafty.neondrop.gg no game known to be broken, whatever Vercel is give
 
 it('gives players the last good game again when they have a broken one that the guard cannot take back, and main once that is mended', () => {
   const main = served({ 'src/game.txt': 'plays', 'tests/e2e/a.spec.js': 'game.txt plays', '../wrangler.jsonc': '{ "name": "crafty", "vars": { "OPEN_WORLDS": "yes" } }', 'public/home.json': '{ "open": true }' });
-  const shut = { '../wrangler.jsonc': '{ "name": "crafty", "vars": { "OPEN_WORLDS": "no" } }', 'public/home.json': '{ "open": false }' };
+  const good = main.second()[0], shut = { '../wrangler.jsonc': '{ "name": "crafty", "vars": { "OPEN_WORLDS": "no" } }', 'public/home.json': '{ "open": false }' };
   main.land(10, shut); // somebody in a hurry
   main.land(11, { 'src/game.txt': 'throws', '../.github/workflows/x.yml': 'on: push' });
   main.has('refs/heads/live'); // it went out as it landed
@@ -43,6 +46,9 @@ it('gives players the last good game again when they have a broken one that the 
   const back = main.second().at(-1);
   expect(main.git('rev-parse', `${back}:.github/workflows`)).toBe(main.git('rev-parse', 'origin/main:.github/workflows'));
   expect([main.git('show', `${back}:wrangler.jsonc`), main.git('show', `${back}:frontend/public/home.json`)], 'what was shut stays shut').toEqual(Object.values(shut));
+  // By a new date it would open the worlds that the broken one saved, and lose what it does not know of them (src/game/newerSave.test.ts).
+  expect(dated(main, back)).toBe(dated(main, good));
+  expect(Number(main.git('log', '-1', '--format=%ct', back)), 'control: it was made later').toBeGreaterThan(Date.parse(dated(main, good)) / 1000);
   main.train(10);
   expect(given(main), 'an hour later main is still broken').toHaveLength(3);
   main.land(12, { 'src/game.txt': 'plays again', 'tests/e2e/a.spec.js': 'game.txt plays again' });

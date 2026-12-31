@@ -138,14 +138,18 @@ export function preloadScene() {
 }
 
 // The commit a page was built from, in the page: `curl -s https://crafty-game.vercel.app/ | grep build`. A merge is not live
-// (scripts/ci/live.mjs), and this says what is.
-const buildMark = () => ({
+// (scripts/ci/live.mjs), and this says what is. And when that game was made, by which it knows a world that a newer one saved
+// (src/game/newerSave.ts): the commit's own time and not the build's, for an older game can be built again. One that the guard gives players
+// again is a new commit, which says the date that game had (live.mjs stepBack).
+export const buildMark = (cwd) => ({
     name: 'crafty:build-mark',
     apply: 'build',
     transformIndexHtml: () => {
-        let sha = process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA;
-        try { sha ||= execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(); } catch { return []; }
-        return [{ tag: 'meta', attrs: { name: 'build', content: `${sha} ${new Date().toISOString()}` }, injectTo: 'head' }];
+        let head = '';
+        try { head = execFileSync('git', ['log', '-1', '--format=%H %cI %(trailers:key=Dated,valueonly)'], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { /* a host may build without the history */ }
+        const [at, ...made] = head.split(/\s+/), sha = process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || at;
+        if (!sha) return [];
+        return [{ tag: 'meta', attrs: { name: 'build', content: `${sha} ${new Date(made.at(-1) ?? Date.now()).toISOString()}` }, injectTo: 'head' }];
     },
 });
 
