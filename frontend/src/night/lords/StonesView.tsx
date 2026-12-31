@@ -1,9 +1,12 @@
 // StonesView.tsx: the ring about the Hearth's fire that tells the story of this world: a stone for each lord that fell here, its signs cut into it and
-// still warm. The newest comes up out of the ground on the morning after.
+// still warm (scripts/art/forge/arms/lord_stone.py). The newest comes up out of the ground on the morning after.
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { playNow } from '../../game/clock.ts';
+import { heldParts } from '../../render/heldLook.ts';
+import stoneUrl from '../../render/models/lord-stone.glb?url';
+import { useHeldModel } from '../../render/playerRender.tsx';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { HEARTH_Y } from '../../world/homeAnchor.ts';
 import { glowOf, signPicture } from './looks.ts';
@@ -13,14 +16,7 @@ import { stonePlace } from './stones.ts';
 import { MOST_MARKS, type Mark, type Nature } from './rules.ts';
 
 const FOOT_Y = HEARTH_Y + 1, WAITS_MS = 3000, RISES_MS = 2600;
-/** A slab with a broken crown, a little thicker at its foot. */
-function slab() {
-  const s = new THREE.Shape([[-0.27, 0], [0.28, 0], [0.25, 0.62], [0.17, 0.8], [0.03, 0.75], [-0.1, 0.88], [-0.23, 0.71]].map(([x, y]) => new THREE.Vector2(x, y)));
-  const g = new THREE.ExtrudeGeometry(s, { depth: 0.13, bevelEnabled: true, bevelThickness: 0.035, bevelSize: 0.03, bevelSegments: 1, steps: 1 });
-  g.translate(0, 0, -0.065);
-  g.computeVertexNormals();
-  return g;
-}
+const NONE = new THREE.BufferGeometry();
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _in = new THREE.Matrix4();
 /** Where the `i`th stands, `up` of the way out of the ground. */
 function stand(mark: Mark, i: number, up: number, out: THREE.Matrix4) {
@@ -63,8 +59,8 @@ function Signs({ nature, marks, place }: { nature: Nature; marks: readonly Mark[
 export function Stones() {
   const lords = useGameStore((s) => s.lords), marks = useMemo(() => book({ lords }).marks, [lords]);
   const ref = useRef<THREE.InstancedMesh>(null);
-  const [geometry, material] = useMemo(() => [slab(), new THREE.MeshStandardMaterial({ color: '#8b8f9c', roughness: 0.9, metalness: 0, flatShading: true })] as const, []);
-  useEffect(() => () => { geometry.dispose(); material.dispose(); }, [geometry, material]);
+  const model = useHeldModel(marks.length ? stoneUrl : '')?.gltf, cut = useMemo(() => (model ? heldParts(model).parts[0] : null), [model]);
+  useEffect(() => () => cut?.material.dispose(), [cut]);
   // The newest of all comes up as its lord has fallen: three seconds after, when the player may look.
   const place = (i: number) => {
     if (i !== marks.length - 1 || moment.end !== 'won') return 1;
@@ -83,7 +79,7 @@ export function Stones() {
   if (!marks.length) return null;
   return (
     <>
-      <instancedMesh ref={ref} name="lord-stones" args={[geometry, material, MOST_MARKS]} castShadow receiveShadow frustumCulled={false} />
+      <instancedMesh ref={ref} name="lord-stones" args={[undefined, undefined, MOST_MARKS]} geometry={cut?.geometry ?? NONE} material={cut?.material} visible={!!cut} castShadow receiveShadow frustumCulled={false} />
       {natures.map((n) => <Signs key={n} nature={n} marks={marks} place={place} />)}
     </>
   );

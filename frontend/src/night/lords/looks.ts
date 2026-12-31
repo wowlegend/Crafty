@@ -1,10 +1,11 @@
 // looks.ts: what the lords' views are drawn with: a body made of embers for the one the fire shows, sheets of flame, panes of mirror, light, and the
 // signs as pictures. Written once in TSL (render/hearthFireNode.ts is the manner), made at the first use and kept for the visit.
 import * as THREE from 'three';
-import { MeshBasicNodeMaterial } from 'three/webgpu';
+import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
 import {
-  Fn, abs, attribute, clamp, dot, float, max, mix, mx_noise_float, normalView, normalize, positionLocal, positionViewDirection, positionWorld, pow, sin, smoothstep, time, uniform, uv, vec2, vec3, vec4,
+  Fn, abs, attribute, clamp, dot, float, max, mix, mx_noise_float, normalView, normalize, positionGeometry, positionViewDirection, positionWorld, pow, sin, smoothstep, time, uniform, uv, vec2, vec3, vec4,
 } from 'three/tsl';
+import { heldSky } from '../../render/heldLook.ts';
 import { PaintedTexture } from '../../render/paintedTexture.ts';
 import { SIGNS } from './signs.ts';
 import type { Nature } from './rules.ts';
@@ -57,19 +58,20 @@ export function flameSheets() {
   return { material: m, cold, strong, hot };
 }
 
-/** A pane of mirror: dark glass with the sky's bands sliding over it as it turns, and a bright edge. */
-export function mirrorPane() {
+/** The glass of a mirror: silver that shows the sky as the player's own steel does (render/heldLook.ts), with a light that slides over it as it turns, for it is no
+ *  common one. Cracked, it goes dull, and white lines run through it. */
+export function mirrorGlass() {
   const cracked = uniform(0);
-  const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
-  m.colorNode = Fn(() => {
-    const n = normalize(normalView), facing = abs(dot(n, positionViewDirection)).toVar();
-    const slides = n.x.mul(3.4).add(n.y.mul(2.2)).add(positionLocal.y.mul(1.6)).add(positionLocal.x.mul(2.4)).add(time.mul(0.5));
-    const band = pow(abs(sin(slides)), 7).toVar(), thin = pow(abs(sin(slides.mul(2.7).add(1.3))), 18);
-    const glass = mix(vec3(0.07, 0.15, 0.26), vec3(0.32, 0.66, 0.85), float(1).sub(facing));
-    const breaks = smoothstep(0.06, 0.0, abs(mx_noise_float(positionLocal.mul(vec3(4.5, 4.5, 2))))).mul(cracked);
-    return vec4(glass.add(vec3(0.8, 1.15, 1.35).mul(band.mul(0.6).add(thin.mul(0.6)))).mul(mix(float(1), float(0.45), cracked)).add(vec3(1.6, 2, 2.2).mul(breaks)), 1);
+  const m = new MeshStandardNodeMaterial({ color: '#DCEBF5', metalness: 1, roughness: 0.05, envMap: heldSky(), envMapIntensity: 1.35 });
+  m.emissiveNode = Fn(() => {
+    const n = normalize(normalView), facing = abs(dot(n, positionViewDirection)).toVar(), p = positionGeometry; // the shard's own: an instance moves positionLocal
+    const slides = n.x.mul(3.4).add(n.y.mul(2.2)).add(p.y.mul(6)).add(p.x.mul(9)).add(time.mul(0.55));
+    const band = pow(abs(sin(slides)), 14), thin = pow(abs(sin(slides.mul(2.7).add(1.3))), 40);
+    const lines = smoothstep(0.035, 0.0, abs(mx_noise_float(p.mul(vec3(11, 11, 3))))).add(smoothstep(0.02, 0.0, abs(mx_noise_float(p.mul(vec3(26, 26, 5)).add(4))))).mul(cracked);
+    const rim = pow(float(1).sub(facing), 3).mul(0.5);
+    return vec3(0.42, 0.85, 1.0).mul(rim).add(vec3(0.75, 1.1, 1.3).mul(band.mul(0.42).add(thin.mul(0.7)))).mul(mix(float(1), float(0.15), cracked)).add(vec3(1.3, 1.7, 1.9).mul(lines));
   })();
-  m.opacityNode = mix(float(0.86), float(0.5), cracked);
+  m.roughnessNode = mix(float(0.05), float(0.42), cracked);
   return { material: m, cracked };
 }
 

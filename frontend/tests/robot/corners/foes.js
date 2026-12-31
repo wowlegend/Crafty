@@ -740,6 +740,8 @@ export const foes = [
       const lord = () => mobs().find((m) => m.missionLord && m.health > 0), crates = S().cratesOut;
       if (!t.ok(await t.soon(() => { whole(t); return lord(); }, 40), 'no lord came')) return;
       t.ok(lord().missionLord.split(',').length >= 2, `from the third step on it has one nature more: ${lord().missionLord}`);
+      const carries = () => { let n = 0; window.__threeScene?.traverse((o) => { if (o.name === 'lord-gear') o.traverse((m) => { if (m.isMesh) n++; }); }); return n; };
+      t.ok(await t.soon(() => { whole(t); return carries() > 0; }, 12), 'it stands there with nothing on it that says what it is');
       await t.seconds(4);
       for (const end = t.now() + 70_000; S().dark.open === 5 && t.now() < end;) {
         whole(t);
