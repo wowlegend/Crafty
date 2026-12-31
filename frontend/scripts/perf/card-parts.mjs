@@ -49,6 +49,8 @@ const POSES = {
   wreck: { position: [-99.4, 12.3, -635.7], lookAt: [-113, 11, -637] }, 'wreck-hold': { position: [-109.5, 9, -634.6], lookAt: [-115.2, 7.9, -637.5] },
   // Before the pools of the nearest warm spring.
   spring: { by: 'hotspring', position: [1096.6, 70.4, 484.5], lookAt: [1112, 67, 488] },
+  // Before a cliff over a river, dressed (world/cliffSide.ts).
+  cliff: { position: [-712, 31, 292], lookAt: [-740, 35, 272] },
   torrent: { position: [122, 39, 1205], lookAt: [133, 62, 1306] },
   // By the great ruins: a stone tree in flower, temples that a tree broke open, a bridge and a tower.
   cherry: { by: 'eldertree', position: [-882, 71, 1635], lookAt: [-808, 94, 1640] }, temple: { by: 'temple', position: [232.5, 95, 1418], lookAt: [232, 113, 1480] },

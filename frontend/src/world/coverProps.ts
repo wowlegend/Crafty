@@ -14,6 +14,7 @@ import { coralHue, seaBed } from './seaBed.ts';
 import { growsOn, underWreck, wreckIn, WRECK_REACH_M, WRECK_SQUARE_M, type Wreck } from './wrecks.ts';
 import { columnSurface } from './columnSurface.ts';
 import { isSeaColumn } from './oceanProfile.ts';
+import { CLIFF_NY, cliffSide } from './cliffSide.ts';
 import type { Columns } from './smoothChunk.ts';
 import type { Noise } from './worldNoise.ts';
 import { computeHeight } from './heightAt.ts';
@@ -169,6 +170,16 @@ export function coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cact
       const beach = (1 - smoothstep(SEA_LEVEL + 1.6, SEA_LEVEL + 3, h)) * (1 - site.shares[i * biomes + SWAMP]);
       if (beach > 0) shore(wx, wz, beach, cx, cz, x, z, groundAt);
       if (beach > 0.5) continue;
+      if (ny < CLIFF_NY) {
+        const flat = Math.hypot(nx, nz) || 1;
+        cliffSide({
+          wx, wz, nx, ny, nz, noise2D, shares: site.shares, from: i * biomes, fall: (m) => h - groundAt(x + 0.5 + (nx / flat) * m, z + 0.5 + (nz / flat) * m),
+          put: (k, { u, v, scale, yaw, lean, sink, tint }) => {
+            if (COVER_KINDS[k].casts && (outpostDistance(wx + 0.5, wz + 0.5) < 14 || !clearRound(site, x, z) || (trees && nearTree(trees, x, z, k)))) return;
+            put(k, wx + u, groundAt(x + u, z + v) - sink, wz + v, scale, yaw, nx * lean, nz * lean, hash01(wx, wz, 970 + k), tint, 0);
+          },
+        });
+      }
       for (let r = 0; r < RULES.length; r++) {
         const rule = RULES[r];
         if (ny < rule.flat) { roll += 8; continue; }
@@ -231,6 +242,12 @@ function wrecksBy(noise2D: Noise, cx: number, cz: number) {
     if (w && Math.abs(w.x - x) < r && Math.abs(w.z - z) < r) all.push(w);
   }
   return all;
+}
+
+/** Whether all the land within two columns is as it was made: a pine reaches as far, and would stand in a house or over a hole. */
+function clearRound({ whole, clear }: WholeTile['site'], x: number, z: number) {
+  for (let j = Math.max(0, z - 2); j <= Math.min(CHUNK_SIZE - 1, z + 2); j++) for (let i = Math.max(0, x - 2); i <= Math.min(CHUNK_SIZE - 1, x + 2); i++) if (!whole[j * CHUNK_SIZE + i] || clear[j * CHUNK_SIZE + i]! <= 0.6) return false;
+  return true;
 }
 
 const SWAMP = BIOME_NAMES.indexOf('swamp'), SNOW = BIOME_NAMES.indexOf('snow');
