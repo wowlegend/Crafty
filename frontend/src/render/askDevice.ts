@@ -1,7 +1,7 @@
 // askDevice.ts — sets the quality tier this device plays at (deviceTier.ts), once a visit. The first visit asks the card
 // while the world's code is still on its way, so the scene is built once, at the tier it will be played at.
 import { useGameStore } from '../store/useGameStore.tsx';
-import { cardKnown, openingTier, measureDevice } from './deviceTier.ts';
+import { cardKnown, openingShare, openingTier, measureDevice } from './deviceTier.ts';
 import { cardFound } from './rendererBackend.ts';
 import type { Tier } from './tierGovernor.ts';
 
@@ -15,7 +15,7 @@ const TRIES = 4, REST_MS = 250;
 function open(tier: Tier, measured: boolean) {
   const touch = window.matchMedia?.('(pointer: coarse)')?.matches ?? false;
   useGameStore.getState().setQualityTier(tier); // not setState: a held tier (lookbookSeam.ts pinTier) swaps the setter
-  useGameStore.setState({ qualityCeiling: measured ? tier : 'high', renderDistancePin: touch ? tier : null });
+  useGameStore.setState({ qualityCeiling: measured ? tier : 'high', renderDistancePin: touch ? tier : null, pointsEased: openingShare(tier) });
 }
 
 async function again(ask: () => Promise<boolean>, left: number): Promise<void> {

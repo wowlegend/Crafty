@@ -12,7 +12,7 @@ export interface Screen { cssWidth: number; cssHeight: number; devicePixelRatio:
 /** `sure`: from a test that a busy page cannot fool. One without it may be far too low: it opens this visit and is asked again. */
 interface Kept { speed: number; at: number; sure?: boolean; left?: Tier; until?: number }
 
-export const DEVICE_KEY = 'crafty_device';
+export const DEVICE_KEY = 'crafty_device', EASED_KEY = 'crafty_eased';
 /** Measured again after this long: a browser or a system update can change what a card does. */
 const SPEED_DAYS = 30;
 const LEFT_DAYS = 3;
@@ -89,6 +89,20 @@ export function leftTier(tier: Tier, storage = own(), now = Date.now()) {
   if (!k) return; // a guess, and the governor's own memory of the session is enough
   const still = k.left && now < (k.until ?? 0) ? lower(k.left, tier) : tier;
   keep(storage, { ...k, left: still, until: now + LEFT_DAYS * DAY });
+}
+
+/** The share of its points the world was shaded at here, at the lowest tier: the next visit begins there and does not have to come down to it again.
+ *  By itself, since a browser whose card cannot be asked has no speed to keep it beside. */
+export function easedTo(share: number, storage = own(), now = Date.now()) {
+  try { storage?.setItem(EASED_KEY, JSON.stringify({ share, until: now + LEFT_DAYS * DAY })); } catch { /* as in keep */ }
+}
+/** The share a visit that opens on `tier` begins at. */
+export function openingShare(tier: Tier, storage = own(), now = Date.now()): number {
+  if (tier !== 'low') return 1;
+  try {
+    const v = JSON.parse(storage?.getItem(EASED_KEY) ?? 'null');
+    return v?.share > 0 && v.share < 1 && now < v.until ? v.share : 1;
+  } catch { return 1; }
 }
 
 /** Whether the kept speed may stand: nobody has to ask the card. */
