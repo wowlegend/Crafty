@@ -1,0 +1,41 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 1,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.996,
+   "real": 13.762400000000023,
+   "did": {
+    "steps": 212,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": false,
+   "error": "waited 15 s for crate-card on the screen | {\"at\":[-5.4,53.2,-15.1],\"health\":\"210/210\",\"alive\":true,\"level\":3,\"coins\":50,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 42.438,
+   "real": 20.684399999999993,
+   "did": {
+    "steps": 1286,
+    "swings": 19,
+    "casts": 7,
+    "dodges": 1,
+    "roars": 1,
+    "metres": 154
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/touch/first-fight-touch.jpg"
+  }
+ ],
+ "turned": []
+}
