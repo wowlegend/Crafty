@@ -13,3 +13,5 @@ export function inVillage(name: string, was: string | null = null) {
   history.replaceState(null, '', `${location.pathname}?open=${name}`);
   try { localStorage.setItem(KEY, JSON.stringify([name, ...villages().filter((v) => v !== name && v !== was)].slice(0, MOST))); } catch { /* the link still has it */ }
 }
+/** The copies of a village as a server told them: the hour of each, and how many blocks stood. */
+export const copiesOf = (told: unknown) => (Array.isArray(told) ? told.filter((c): c is [at: number, blocks: number] => Array.isArray(c) && Number.isFinite(c[0]) && Number.isFinite(c[1])) : []);
