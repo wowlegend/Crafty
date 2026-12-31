@@ -1,0 +1,144 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 6,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 7.095,
+   "real": 13.692400000000024,
+   "did": {
+    "steps": 215,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Galewing Knives",
+    "dug": 7
+   },
+   "game": 38.247,
+   "real": 22.3915,
+   "did": {
+    "steps": 1159,
+    "swings": 19,
+    "casts": 11,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 206
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 4,
+    "coins": 68,
+    "at": "12",
+    "left": 16
+   },
+   "game": 67.326,
+   "real": 2.896,
+   "did": {
+    "steps": 222,
+    "metres": 54
+   },
+   "said": [
+    "120s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": false,
+   "error": "a placed block was not spent | {\"at\":[19,52.2,-4.6],\"health\":\"265/265\",\"alive\":true,\"level\":4,\"coins\":70,\"day\":true,\"night\":0,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 6.963,
+   "real": 8.816,
+   "did": {
+    "steps": 211,
+    "jumps": 3,
+    "metres": 34
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/keys/mine-and-forge-keys.jpg",
+   "first": "placing stone on open ground, on any side, did nothing | {\"at\":[18.3,52.1,-4.5],\"health\":\"265/265\",\"alive\":true,\"level\":4,\"coins\":68,\"day\":true,\"night\":0,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 10,
+    "wood": 5,
+    "dug": 14,
+    "built": 6,
+    "broken": 6
+   },
+   "game": 39.138,
+   "real": 12.920800000000046,
+   "did": {
+    "steps": 1186,
+    "swings": 2,
+    "casts": 2,
+    "roars": 1,
+    "metres": 52
+   },
+   "said": []
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 173,
+    "seconds": 6.7,
+    "health": 265
+   },
+   "game": 16.599,
+   "real": 4.647599999999977,
+   "did": {
+    "steps": 503,
+    "jumps": 3,
+    "metres": 232
+   },
+   "said": []
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 1,
+    "lit": 1,
+    "blows": 1,
+    "grown": 2,
+    "greats": 0,
+    "burst": 2,
+    "felled": 1
+   },
+   "game": 1307.481,
+   "real": 21.854900000000022,
+   "did": {
+    "steps": 3257,
+    "casts": 1,
+    "metres": 204
+   },
+   "said": [
+    "1380s put away for 20 minutes in a fight, and all stood as it was left"
+   ]
+  }
+ ],
+ "turned": []
+}
