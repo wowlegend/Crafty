@@ -82,10 +82,10 @@ const REACH_UP_M = 4;
 const dist2 = (a: Flat, b: Flat) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
 const level = (from: Point, f: { position: Point; bodyRadius?: number }) => Math.abs(f.position.y - from.y) <= REACH_UP_M + (f.bodyRadius || 0);
 
-/** The foes the squad's skills can reach: alive, fighting and within the squad's engage radius of the player. */
-export function engagedFoes(hostiles: readonly Target[], playerPos: Flat): Target[] {
+/** The foes the squad's skills can reach: alive, fighting, within the squad's engage radius of the player, and none that it `spares`. */
+export function engagedFoes(hostiles: readonly Target[], playerPos: Flat, spares?: (foe: Target) => boolean): Target[] {
   const r2 = ENGAGE_RADIUS * ENGAGE_RADIUS;
-  return hostiles.filter((h) => h && !h.passive && h.health > 0 && h.position && dist2(h.position, playerPos) <= r2);
+  return hostiles.filter((h) => h && !h.passive && h.health > 0 && h.position && dist2(h.position, playerPos) <= r2 && !spares?.(h));
 }
 
 // The dragon is reached at its edge, where the squad stops to strike it (game/squadAI.js), not at its middle.
@@ -158,6 +158,8 @@ interface SkillOptions {
   playerAlive?: boolean;
   hurt?: boolean;
   drops?: readonly LootDrop[];
+  /** Whom the squad keeps its hands off (world/leftAlone.ts). */
+  spares?: (foe: Target) => boolean;
   skills?: Readonly<Partial<Record<string, CreatureSkill>>>;
 }
 
@@ -168,10 +170,10 @@ interface SkillOptions {
  * with an id and a position); `hurt` whether the player is under full health. Returns one cast for each skill that
  * fires: the creature, its type, what it does and when it is next ready. Nothing when the player is dead.
  */
-export function stepCreatureSkills(allies: readonly Ally[], hostiles: readonly Target[], { now, playerPos, playerAlive = true, hurt = false, drops = [], skills = CREATURE_SKILLS }: SkillOptions): Cast[] {
+export function stepCreatureSkills(allies: readonly Ally[], hostiles: readonly Target[], { now, playerPos, playerAlive = true, hurt = false, drops = [], spares, skills = CREATURE_SKILLS }: SkillOptions): Cast[] {
   const casts: Cast[] = [];
   if (!playerAlive || !playerPos) return casts;
-  const foes = engagedFoes(hostiles, playerPos);
+  const foes = engagedFoes(hostiles, playerPos, spares);
   for (const a of allies) {
     const skill = a && a.health > 0 && a.position ? skills[a.type] : null;
     if (!skill || (a.skillReadyAt || 0) > now) continue;

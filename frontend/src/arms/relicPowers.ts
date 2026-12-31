@@ -9,10 +9,8 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { GameMethods } from '../GameMethods.ts';
 import { EVENTS, on } from '../game/eventBus.ts';
 import { isHostile } from '../combat/targeting.ts';
-import { isSpared } from '../game/spare.ts';
 import { playerBlow as blow } from '../combat/damage.js';
 import { freezeMob } from '../game/frost.ts';
-import { readSnareState } from '../game/snareChannel.ts';
 import { bodyRadius, slideMob } from '../game/mobSlide.ts';
 import { whoStruck } from '../game/whoStruck.ts';
 import { worldNow } from '../game/worldClock.ts';
@@ -24,6 +22,7 @@ import { relicEffectText, TIER_NUMERAL } from '../ui/relicText.ts';
 import { t, type Line, type Say } from '../i18n/i18n.ts';
 import { itemName } from '../ui/menu/names.js';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
+import { leftAlone } from '../world/leftAlone.ts';
 import { players } from '../net/players.ts';
 import { inSession } from '../net/role.ts';
 import { circling, reached, dragonOnLine, lightning, show, strikeLater, type Circling } from './armsWorld.ts';
@@ -215,10 +214,8 @@ export function stepRelics(dt: number) {
   }
   const near = hostile(p, wide + 0.7, 2.5);
   if (!near.length) { if (cutAt.size > 40) cutAt.clear(); return; }
-  // They go round by themselves, so they leave whom their player could still bind, as the squad does.
-  const held = s.binds > 0 ? readSnareState().targetId : null;
   for (const e of near) {
-    if (s.binds > 0 && isSpared(e, now, held)) continue;
+    if (leftAlone(e)) continue; // they go round by themselves
     if (now - (cutAt.get(e.id) ?? -Infinity) < CUTS_MS) continue;
     if (!blades.some((b) => Math.hypot(e.position.x - b.x, e.position.z - b.z) < CUTS_M + bodyRadius(e))) continue;
     cutAt.set(e.id, now);
