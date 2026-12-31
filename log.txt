@@ -1,0 +1,12 @@
+ok   world-block-gold (2 s in 22) gold is laid as itself, costs one, and comes back when it is broken
+       25s fell: {"at":[10.5,53,10.5],"health":"315/315","alive":false,"level":8,"coins":796,"day":true,"night":3,"story":{"index":3},"missionHere":"pup","goal":null,"record":{"heard":false,"seen":true,"found":true,"pack":true,"pet":true,"done":true,"way":7,"calm":3},"foes":[],"panel":[]}
+ok   world-block-cactus (2 s in 12) cactus is laid as itself, costs one, and comes back when it is broken
+       27s fell: {"at":[131.5,101.9,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-block-lantern (2 s in 7) lantern is laid as itself, costs one, and comes back when it is broken
+       29s fell: {"at":[131.5,101.9,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-built-is-kept (7 s in 28) what was dug and built is there after the page was closed and opened again
+ok   world-kite-verbs (4 s in 20) under the kite a dodge slips aside, a spell and a blow go, and the flight goes on
+       20s fell: {"at":[131.5,47.6,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-saved-in-flight (7 s in 35) a page closed in flight opens with the hero over the same place, falling, and they land unhurt
+ok   world-mount-cliff (11 s in 35) ridden off a cliff fifty metres high, mount and rider land together, unhurt
+       27s fell: {"at":[131.5,48.8,43.2],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
