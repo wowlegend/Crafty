@@ -15,6 +15,8 @@ import { pupSealDistance } from '../missions/pup/where.ts';
 import { outpostDistance } from './homeAnchor.ts';
 import { SEA_LEVEL } from './oceanProfile.ts';
 import { builtClear } from './coverClear.ts';
+import { underIce } from './icefalls.ts';
+import { takenAt } from './treeless.ts';
 import { trodden as troddenLane } from './villageWays.ts';
 import { trodden as troddenTrail } from './trails.ts';
 import { biomeShares, blendGrass, driftGrass, newGrass } from './coverBiomes.ts';
@@ -138,7 +140,7 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
       tip[o + 3] = byte(g.dry);
       root[o + 3] = byte(g.clump);
       const trail = Math.max(troddenLane(wx + 0.5, wz + 0.5), troddenTrail(wx + 0.5, wz + 0.5));
-      const clear0 = smoothstep(0.2, 3.5, outpostDistance(wx + 0.5, wz + 0.5)) * builtClear(wx + 0.5, wz + 0.5) * sealClear(noise2D, wx, wz), clear = clear0 * (1 - trail);
+      const clear0 = smoothstep(0.2, 3.5, outpostDistance(wx + 0.5, wz + 0.5)) * builtClear(wx + 0.5, wz + 0.5) * sealClear(noise2D, wx, wz) * (shares[BIOME_ID.snow] > 0.5 && underIce(noise2D, wx, wz, takenAt, -1.5) ? 0 : 1), clear = clear0 * (1 - trail);
       // Blades stand in over a path's edge, thinning as the ground wears bare (world/groundLook.ts lays its earth from about here).
       const stand = clear0 * (1 - smoothstep(0.4, 0.85, trail));
       groundMix(columns, x, z, mix4);

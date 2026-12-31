@@ -7,9 +7,13 @@ import { landBeforeMissions } from './heightAt.js';
 import { missionsTreeless } from '../missions/ground.ts';
 import { caveTreeless } from './caves/where.ts';
 import { seaTreeless } from '../sea/seaColumn.ts';
+import { underIce } from './icefalls.ts';
 import type { Noise } from './worldNoise.ts';
 
-export function treelessAt(noise2D: Noise, x: number, z: number) {
+/** What something stands on, or is to. */
+export function takenAt(noise2D: Noise, x: number, z: number) {
   const landAt = landBeforeMissions(noise2D);
   return outpostDistance(x, z) <= HEARTH_CLEAR || Math.hypot(x - HOME_RING.x, z - HOME_RING.z) < HOME_RING.level + 3 || missionsTreeless(noise2D, x, z, landAt) || seaTreeless(noise2D, x, z, landAt) || caveTreeless(noise2D, x, z) || onLandmarkGround(x, z);
 }
+/** And before a frozen waterfall, which would stand in a wood unseen. */
+export const treelessAt = (noise2D: Noise, x: number, z: number) => takenAt(noise2D, x, z) || underIce(noise2D, x, z, takenAt);
