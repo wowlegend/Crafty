@@ -1,0 +1,39 @@
+name: price, a try
+# For one measurement on this branch; it never lands.
+on:
+  push:
+    branches: ['claude/project-thread-rrnlo8']
+    paths: ['.github/workflows/price-try.yml']
+permissions:
+  contents: write
+defaults:
+  run:
+    working-directory: frontend
+jobs:
+  price:
+    name: price (${{ matrix.how }})
+    runs-on: macos-26
+    timeout-minutes: 60
+    concurrency: { group: mac-measure, queue: max }
+    strategy:
+      fail-fast: false
+      matrix:
+        how: ['phone med', 'phone low', 'laptop high']
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 400 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium chromium-headless-shell
+      - name: Five builds, each one change on top of the last
+        run: |
+          for b in main:acd0bd1e65d8c50023f21ba58b2fe02cab7cef1e pods:93bd7a3b3f23181854bfd266bf22d63f3cdc150c storm:1865d062ccc424dab59031896dcf296779b89a11 flowers:3ac357c5a7a3c656ca8d6198101533d4f6352804 air:9a2b48cc711608aa8d54b2013f4417eb1b2bfb8c; do n=${b%%:*}; git worktree add -q --detach ../$n ${b##*:}; ln -s "$PWD/node_modules" ../$n/frontend/node_modules; (cd ../$n/frontend && npm run -s build | tail -1); done
+      - shell: bash --noprofile --norc {0}
+        env: { HOW: '${{ matrix.how }}' }
+        run: |
+          set -- $HOW; sleep 20; c=../air/frontend/scripts/perf/card-parts.mjs
+          time_it() { a=$1; b=$2; p=$3; for w in $a $b $b $a; do echo "BUILD $w for $b"; node $c --build ../$w/frontend/build --screens $SCREEN --tiers $TIER --places $p --rounds 3 --cases 'all points'; done; }
+          SCREEN=$1; TIER=$2
+          if [ $1 = phone ]; then time_it main pods pods; time_it pods storm storm-field,storm-jungle,field; time_it storm flowers field,night
+          else time_it flowers air jungle,lane,open; time_it pods storm storm-field; time_it storm flowers field; fi
