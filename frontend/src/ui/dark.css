@@ -1,0 +1,35 @@
+/* How deep the night goes (ui/DarkPage.tsx): a shaft from the fire's light down into the dark, a lantern on a rope in it, and what is said beside it. */
+.dark-page { display: grid; grid-template-columns: 148px minmax(0, 1fr); width: min(720px, 94vw); height: min(560px, 92vh); height: min(560px, 92dvh); overflow: hidden; }
+.deep-shaft { position: relative; clip-path: polygon(8px 0, 100% 0, 100% 100%, 8px 100%, 8px calc(100% - 8px), 0 calc(100% - 8px), 0 8px, 8px 8px); display: grid; grid-template-rows: repeat(21, 1fr); padding: 14px 0; overflow: hidden;
+  background: radial-gradient(90% 22% at 50% 0, rgb(255 138 60 / 0.75), transparent 100%), linear-gradient(180deg, #3A2A33 0, #16222F 26%, #0A1220 60%, #03060C 100%); }
+.deep-shaft::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(64% 17% at 50% calc(14px + var(--at) * (100% - 40px)), rgb(255 190 110 / 0.62), rgb(255 138 60 / 0.16) 60%, transparent 100%); }
+.deep-rope { position: absolute; left: calc(50% - 1px); top: 0; width: 2px; height: calc(8px + var(--at) * (100% - 40px)); background: linear-gradient(180deg, #7A5A3E, #C79A62); transition: height 320ms cubic-bezier(0.3, 1.3, 0.5, 1); }
+.deep-lamp { position: absolute; z-index: 2; left: calc(50% - 12px); top: calc(3px + var(--at) * (100% - 40px)); width: 24px; height: 32px; pointer-events: none; transition: top 320ms cubic-bezier(0.3, 1.3, 0.5, 1);
+  background: linear-gradient(180deg, #FFE7B0, #FFB24A 60%, #E8701E); clip-path: polygon(30% 0, 70% 0, 100% 24%, 100% 80%, 74% 100%, 26% 100%, 0 80%, 0 24%); filter: drop-shadow(0 0 12px rgb(255 170 80 / 0.95)); }
+.deep-rung { position: relative; display: block; width: 100%; cursor: pointer; background: none; border: 0; }
+.deep-rung::before { content: ''; position: absolute; top: 50%; left: 32%; right: 32%; height: 3px; margin-top: -1.5px; background: rgb(150 176 200 / 0.2); transition: background 200ms, left 200ms, right 200ms; }
+.deep-rung[data-open]::before { background: rgb(190 210 228 / 0.62); }
+.deep-rung[data-held]::before { background: #FF9B4E; }
+.deep-rung[data-mark]::before { left: 25%; right: 25%; height: 5px; margin-top: -2.5px; }
+.deep-rung span { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font: 700 14px/1 theme('fontFamily.display'); color: rgb(190 210 228 / 0.6); }
+.deep-flame { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); opacity: 0.42; } .deep-rung[data-held] .deep-flame { opacity: 1; filter: drop-shadow(0 0 7px currentColor); } .deep-rung[data-held] span { color: #FFD3A8; }
+.deep-flame-1 { color: #FF7BA0; } .deep-flame-2 { color: #C77BFF; } .deep-flame-3 { color: #6FC0FF; } .deep-flame-4 { color: #F3EEFF; }
+.deep-rung[data-at]::before, .deep-rung:hover::before { left: 21%; right: 21%; }
+.deep-says { display: flex; flex-direction: column; min-height: 0; gap: 12px; padding: 20px 24px 18px; }
+.deep-says header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.deep-says h2 { font-family: theme('fontFamily.display'); font-size: 30px; font-weight: 600; line-height: 1.05; }
+.deep-who { margin-top: -6px; font-size: 16px; color: rgb(var(--ui-text) / 0.8); } .deep-who b { color: rgb(var(--ui-text)); font-weight: 700; }
+.deep-step { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px; min-height: 96px; padding: 12px 0; border-block: 1px solid rgb(var(--ui-line) / 0.5); text-align: center; }
+.deep-step b { display: block; font-size: 16px; letter-spacing: 0.04em; color: rgb(var(--ui-accent-raise)); }
+.deep-step p { font-family: theme('fontFamily.display'); font-size: 25px; line-height: 1.15; text-wrap: balance; animation: deep-in 220ms ease-out; }
+@keyframes deep-in { from { opacity: 0; transform: translateY(8px); } }
+.deep-pays { display: flex; align-items: center; gap: 9px; font-size: 17px; line-height: 1.25; } .deep-pays svg { flex: none; color: rgb(var(--ui-accent)); }
+.deep-why { font-size: 17px; line-height: 1.4; color: rgb(var(--ui-text) / 0.85); text-wrap: pretty; }
+.deep-pays[data-held] { color: rgb(var(--ui-text) / 0.7); }
+.deep-shut { font-size: 17px; line-height: 1.3; color: rgb(var(--ui-text) / 0.75); }
+.deep-more { flex: 1; min-height: 0; overflow-y: auto; font-size: 15.5px; line-height: 1.5; color: rgb(var(--ui-text) / 0.72); } .deep-more li::before { content: ''; display: inline-block; width: 7px; height: 7px; margin: 0 10px 2px 2px; background: #FF9B4E; transform: rotate(45deg); }
+.deep-says footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; } .deep-says footer small { font-size: 15px; color: rgb(var(--ui-text) / 0.7); }
+@media (max-width: 560px) { .deep-rung span { left: 6px; } .deep-flame { right: 3px; width: 15px; } .deep-rung[data-mark]::before { left: 32%; right: 32%; } .dark-page { grid-template-columns: 76px minmax(0, 1fr); } .deep-says { padding: 16px 14px 14px; } .deep-says h2 { font-size: 24px; } .deep-step { gap: 8px; } .deep-step p { font-size: 20px; } .deep-says footer { flex-direction: column; align-items: stretch; text-align: center; } }
+@media (max-height: 460px) { .dark-page { grid-template-columns: 92px minmax(0, 1fr); } .deep-says { gap: 7px; padding: 12px 16px; } .deep-says h2 { font-size: 22px; } .deep-step { min-height: 70px; padding: 6px 0; } .deep-step p { font-size: 20px; } .deep-pays, .deep-shut { font-size: 15px; } .deep-more { font-size: 14px; } }
+[data-calm] :is(.deep-lamp, .deep-rope, .deep-step p) { transition: none; animation: none; }

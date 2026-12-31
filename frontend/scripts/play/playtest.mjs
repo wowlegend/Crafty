@@ -6,6 +6,7 @@
  *
  *   node scripts/play/playtest.mjs duel  --group zombie+zombie+skeleton --skill steady --runs 12
  *   node scripts/play/playtest.mjs night --n 1 --level 2 --skill new,steady,skilled --runs 4
+ *   node scripts/play/playtest.mjs night --n 9 --level 14 --weapon "Diamond Sword" --dark 10      (a step of the dark the player picks)
  *   node scripts/play/playtest.mjs night --n 1 --nights 5 --level 4 --runs 4      (night after night, each from full health)
  *   node scripts/play/playtest.mjs opening --runs 4
  *   node scripts/play/playtest.mjs dragon --level 6 --weapon "Iron Sword" --tier 0 --skill steady --runs 6
@@ -93,7 +94,7 @@ async function main() {
   if (arg('as-day')) opts.asDay = true;
   if (arg('still')) opts.still = true;
   for (const k of ['who', 'relic', 'heart']) if (arg(k)) opts[k] = arg(k);
-  for (const k of ['zone', 'fell']) if (arg(k)) opts[k] = Number(arg(k));
+  for (const k of ['zone', 'fell', 'dark']) if (arg(k)) opts[k] = Number(arg(k));
   if (arg('natures')) opts.natures = arg('natures').split(',');
   if (arg('body')) opts.form = arg('body');
   if (arg('group')) opts.group = arg('group').split('+');

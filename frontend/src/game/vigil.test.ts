@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { biteOf, burnt, dawn, feed, FRESH, GRACE_S, heldBy, hungerOf, kept, lays, lightOf, MARK_EVERY, MOST_LOADS, needOf, RINGS, ringOf, sanitize, takes, throws, type Vigil } from './vigil.ts';
+import { isDark } from './dark.ts';
+import { biteOf, burnt, dawn, deepAfter, feed, FRESH, GRACE_S, heldBy, hungerOf, kept, lays, lightOf, MARK_EVERY, MOST_LOADS, needOf, RINGS, ringOf, sanitize, takes, throws, type Vigil } from './vigil.ts';
 
 const at = { x: 1, y: 51, z: 2 };
 
@@ -70,4 +71,8 @@ it('the light draws in as the fire burns down, by night alone', () => {
   expect(lightOf(0, 0.25, true)).toBe(RINGS[0]);
   expect([1, 0.75, 0.5, 0.25].map((f) => lightOf(0, f, false)).every((r, i, all) => !i || r < all[i - 1]!)).toBe(true);
   expect(lightOf(RINGS.length, 0.25, false)).toBe(Infinity);
+});
+it('where friends hold the night nobody picks how deep the dark goes: from the ninth on it goes one step deeper with each night held, and comes back with the mark', () => {
+  expect([0, 5, 8, 9, 14, 40].map((held) => deepAfter(held).step)).toEqual([0, 0, 0, 1, 6, 20]);
+  expect(isDark({ ...deepAfter(12) }), 'as a friend\u2019s page takes it').toBe(true);
 });

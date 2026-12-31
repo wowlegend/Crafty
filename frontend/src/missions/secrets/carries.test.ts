@@ -148,3 +148,19 @@ it('the old one under a frozen bay answers two knocks, breaks the ice at the thi
   s.reset(); tick(20);
   expect([s.listener.broken(), s.offer(), s.use(), purse()]).toEqual([false, null, false, paid]);
 });
+
+it('the village tells of the nearest wonder not seen yet, the compass holds it till one stands before it, and later there is another', () => {
+  seedClimate(12345);
+  useGameStore.setState({ isAlive: true, isDay: true, travelGear: {} });
+  s.reset();
+  const tick = (n: number) => { while (n-- > 0) { clock += 250; s.rumours.tick(true); } };
+  Object.assign(at, { x: 3, y: 52, z: 3 }); tick(200);
+  const first = s.rumours.leads()!;
+  expect(Math.hypot(first.x, first.z)).toBeLessThan(1500);
+  Object.assign(at, { x: first.x + 20, z: first.z }); tick(2);
+  expect(s.rumours.leads()).toBe(null);
+  Object.assign(at, { x: 3, z: 3 }); tick(40);
+  expect(s.rumours.leads()).toBe(null);
+  tick(1200);
+  expect(s.rumours.leads()).not.toBe(null);
+});

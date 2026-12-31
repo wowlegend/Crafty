@@ -5,11 +5,16 @@ import type { Stat, Stats } from './gearCompare.ts';
 
 export type Attributes = Record<Stat, number>;
 
-/** XP required to advance FROM `level` to the next. floor(100 * 1.5^(level-1)). */
+/** From this level on each one costs the same: about two nights at the Hearth, or one in the deep of the dark, for a rune (powers/book.ts atLevel). */
+const EVEN_FROM = 10;
+/** XP required to advance FROM `level` to the next: half as much again each, until they cost the same. */
 export function xpForLevel(level: number): number {
-  const lv = Math.max(1, level || 1);
+  const lv = Math.min(EVEN_FROM, Math.max(1, level || 1));
   return Math.floor(100 * Math.pow(1.5, lv - 1));
 }
+
+/** The way into `level` of a save from when each level above EVEN_FROM cost more than the last: the same share of the way, at what it costs now. */
+export const evened = (level: number, xp: number): number => (level > EVEN_FROM ? Math.min(xpForLevel(level) - 1, Math.floor((xp / (100 * 1.5 ** (level - 1))) * xpForLevel(level))) : xp);
 
 /** The player's own strength, agility and intellect at level 1 (armour comes from gear alone). */
 const BASE_ATTRIBUTES: Readonly<Attributes> = { strength: 10, agility: 10, intellect: 10, armor: 0 };

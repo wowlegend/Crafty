@@ -107,6 +107,8 @@ const SCENES = {
     s.scene.add(giant.root);
     s.camera.position.set(30, 20, 70); s.camera.lookAt(0, 9, 0);
   },
+  // The road of one day, as every day has its own.
+  lanterns: (s) => { history.replaceState(null, '', '/?road=20454'); return mission('lanterns', { x: 16, h: 12, z: 34 }, { x: 0, h: 0, z: -8 }, 16)(s); },
   rift: mission('rift', { x: 0, h: 4, z: 14 }, { x: 0, h: 2, z: 0 }, 21),
   things: (s) => shelf(s, (n) => /^(arm|sword|wand|building|crate|hand|landmark)/.test(n)),
   creatures: (s) => shelf(s, (n) => /^(creature|form|pet)/.test(n)),

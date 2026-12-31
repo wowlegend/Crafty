@@ -10,7 +10,7 @@ import { tonight } from '../game/bloodMoon.ts';
 import { retireMob } from '../game/retireMob.ts';
 import { story } from '../game/road.ts';
 import {
-  biteOf, burnt, dawn, feed, heldBy, hungerOf, lays, lightOf, LORD_DRINKS, MARK_EVERY, NIGHT_S, RINGS, ringOf, RISE_COSTS, sanitize, takes, throws, WARMS, WORTH, type Fuel, type Load, type Vigil,
+  biteOf, burnt, dawn, deepAfter, feed, heldBy, hungerOf, lays, lightOf, LORD_DRINKS, MARK_EVERY, NIGHT_S, RINGS, ringOf, RISE_COSTS, sanitize, takes, throws, WARMS, WORTH, type Fuel, type Load, type Vigil,
 } from '../game/vigil.ts';
 import { isWorldFrozenNow, worldNow } from '../game/worldClock.ts';
 import { GameMethods } from '../GameMethods.ts';
@@ -154,6 +154,7 @@ export function installVigil(): () => void {
       next = AGAIN.reduce((n, { x, z }) => lays(n, 'log', { x: HEARTH_BRAZIER.x + x, y: HEARTH_Y + 1.2 + LIES_M, z: HEARTH_BRAZIER.z + z }), next);
     }
     write(next);
+    store.setState({ dark: deepAfter(next.held) });
   };
 
   // ---- what anybody asks of it ----

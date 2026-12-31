@@ -5,6 +5,7 @@
 //
 // A world's `Vigil` is plain JSON, shared with friends and saved. A world without one tells the story.
 import type { Point } from '../types/place.ts';
+import { STEPS, type Dark } from './dark.ts';
 
 /** What the fire eats: a tree whole, the horn of a great beast, what is left of a lord, a fallen star. */
 export const FUELS = ['log', 'horn', 'heart', 'star'] as const;
@@ -103,6 +104,10 @@ export function dawn(v: Vigil): Vigil {
   const held = v.held + 1, mark = held % MARK_EVERY === 0 ? { held, step: v.step } : v.mark;
   return { ...v, held, best: Math.max(v.best, held), mark, dawns: v.dawns + 1 };
 }
+
+/** Nights stand still from here on in the story, where the player picks how deep the dark goes. Nobody picks here: it goes one step deeper with each night held. */
+const STANDS_FROM = 9;
+export const deepAfter = (held: number): Dark => { const step = Math.min(STEPS, Math.max(0, held + 1 - STANDS_FROM)); return { step, open: step, held: [] }; };
 
 /** One more thing to burn, at `at`. */
 export function lays(v: Vigil, kind: Fuel, { x, y, z }: Point): Vigil {

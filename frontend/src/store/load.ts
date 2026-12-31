@@ -2,11 +2,12 @@
 // world (its squad, its shrines, its night) never keeps the last world's. Nothing is written here: the caller does that (save.ts).
 import { savedLand } from '../world/settleLand.ts';
 import { liveBook as liveRunes, fromOld } from '../powers/book.ts';
-import { deriveMaxStats } from '../game/progression.ts';
+import { deriveMaxStats, evened } from '../game/progression.ts';
 import { statsWith } from '../game/equipment.ts';
 import { normalizeRelicTiers } from '../game/relics.ts';
 import { placesAt, placesOf } from '../game/soulbind.ts';
 import { liveTally } from '../game/bloodTally.ts';
+import { liveDark } from '../game/dark.ts';
 import { liveSiege, wonTonight } from '../game/cutSiege.ts';
 import { liveCrates, liveTempers } from '../game/crates.ts';
 import { liveBlocks, liveChests, liveEquipment, liveInventory, liveMissions, liveQuestState, liveShrines, loadedVital, splitTombstone, talentsOf, type migrateRetired, type migrateSaveData } from '../game/saveSchema.ts';
@@ -35,7 +36,7 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
 
   // The land. A save from before the great ring, or the caves' mouths, names no place for them: they keep clear of what it built.
   const worldBlocks = save.world_data?.blocks ? new Map(liveBlocks(save.world_data.blocks)) : state.worldBlocks;
-  const { ringAt, cavesShut } = savedLand(game, worldBlocks, player?.position ?? null, worldSeed !== game?.worldSeed);
+  const { ringAt, cavesShut } = savedLand(game, worldBlocks, player?.position ?? null, worldSeed, save.created_at);
 
   // The clock says whether it is day. 0 is dawn, a real time of day, so only a missing one keeps the session's.
   const gameTime = game?.gameTime ?? state.gameTime;
@@ -72,7 +73,7 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
     selectedBlock: game?.selectedBlock || state.selectedBlock,
 
     level,
-    currentXP: prog?.currentXP ?? state.currentXP,
+    currentXP: prog ? (game?.dark ? prog.currentXP : evened(level, prog.currentXP ?? 0)) ?? state.currentXP : state.currentXP,
     totalXP: prog?.totalXP ?? state.totalXP,
     maxHealth, maxMana,
     playerHealth: loadedVital(player?.health, maxHealth, Number.MIN_VALUE),
@@ -107,6 +108,7 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
     siege: liveSiege(game?.siege, { isDay, nightCount, worldSeed }),
     lords: game?.lords ?? null,
     vigil: sanitize(game?.vigil),
+    dark: liveDark(game?.dark, nightCount),
     lastNightfall: null, shrineHold: null, dawnRush: wonTonight(game?.siege, { isDay, nightCount }) ? { night: nightCount, startedAt: gameTime } : null, fightSize: 0,
     reachedShrines: shrines.reached,
     rewardedShrines: shrines.rewarded,

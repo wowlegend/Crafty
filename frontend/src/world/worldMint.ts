@@ -11,7 +11,7 @@ import { blightHeartSite } from './blightHeart.js';
 import { WATCHTOWER } from './hubLayout.ts';
 import { landBeforeMissions } from './heightAt.js';
 import { OCEAN_CONTINENT_THRESHOLD } from './oceanProfile.js';
-import { CARVED, FIRST_WORLD_SEED, resolveWorldSeed, says, SPRINGS } from './worldSeed.ts';
+import { CARVED, FIRST_WORLD_SEED, resolveWorldSeed, says, SPRINGS, SPRINGS_CAME } from './worldSeed.ts';
 import { columnSurface } from './columnSurface.ts';
 import { missionSites } from '../missions/sites.ts';
 import { seaPlace } from '../sea/seaColumn.js';
@@ -103,8 +103,6 @@ export function mintWorldSeed(rng: () => number = Math.random, playable: (seed: 
 
 /** From here on every new world was a carved one: the first game that carved had been live for some hours. */
 const CARVED_SINCE = Date.parse('2026-12-24T23:00:00Z');
-/** Every world had the warm springs for some hours, and those made in them keep theirs, which their seeds do not say. Asked once, too (`springsAsked`). */
-const SPRINGS_CAME = Date.parse('2026-12-31T02:40:00Z');
 type Cells = Iterable<readonly [cell: string, block: number]>;
 
 /** Whether what was built and dug in a world was done on its old ground rather than on the new. Of a column where the two differ, a floor lies on the

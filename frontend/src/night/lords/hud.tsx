@@ -123,6 +123,9 @@ const Told = ({ t, lord, brief = false }: { t: Say; lord: Lord | null; brief?: b
   <><b>{calledOf(t, lord)}</b><Row natures={lord.natures} size={26} />{(brief ? [hintOf(t, lord)] : linesOf(t, lord)).map((l) => <p key={l}>{l}</p>)}</>
 ) : <><b>{t('lord.something')}</b><p>{t('lord.something.is')}</p></>);
 
+/** "Tonight", and how deep it goes where the player has picked a step of the dark. */
+const tonightIs = (t: Say) => { const { step } = useGameStore.getState().dark; return step ? `${t('lord.tonight')} · ${t('dark.is', { n: step })}` : t('lord.tonight'); };
+
 export function LordBar() {
   const t = useT();
   const [now, setNow] = useState<Shown>(null);
@@ -136,7 +139,7 @@ export function LordBar() {
   if (now.is === 'hearth') return <OurFire t={t} out={now.out} fetch={now.fetch} lord={now.lord} />;
   if (now.is === 'end') return <End t={t} won={now.won} lord={now.lord} />;
   if (now.is === 'stone') return <div className="lord-told" data-testid="lord-stone"><b className="halo">{titleOf(t, now.mark)}</b><p className="halo">{now.mark.beat ? t('lord.stands.again', { k: now.mark.beat, n: now.mark.night }) : t('lord.stands.fell', { n: now.mark.night })}</p></div>;
-  return <div className="lord-told halo" data-testid="lord-told"><small>{t('lord.tonight')}</small><Told t={t} lord={now.lord} brief /></div>;
+  return <div className="lord-told halo" data-testid="lord-told"><small>{tonightIs(t)}</small><Told t={t} lord={now.lord} brief /></div>;
 }
 
 /** Who comes tonight, for the line that says what to do. */
@@ -150,7 +153,7 @@ export function TonightCard() {
   if (!coming) return null;
   return (
     <section className="lord-tonight" data-testid="lord-tonight" data-night={tonight(s)}>
-      <small>{t('lord.tonight')}</small>
+      <small>{tonightIs(t)}</small>
       <Told t={t} lord={comingIn(s)} />
       {marks.length > 0 && <div className="lord-fallen">{marks.slice(-8).map((m) => <span key={m.night} title={titleOf(t, m)}><Sign nature={m.natures[0]} size={16} />{nameOf(t, m.name)}</span>)}</div>}
     </section>

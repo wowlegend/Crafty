@@ -25,7 +25,7 @@ import { surfaceBlockAt } from '../../world/climate.js';
 import { leaveTravel } from '../../travel/travel.ts';
 import { missionKit } from '../kit.ts';
 import { mended } from '../../game/story.ts';
-import { mightOf } from '../../night/might.ts';
+import { metAs } from '../../night/might.ts';
 import { strikerOf } from '../../fight/greatFoes.ts';
 import { entityName } from '../../game/creatureName.ts';
 import { t as say } from '../../i18n/i18n.ts';
@@ -248,7 +248,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
       const near = Math.min(...here.map((q) => Math.hypot(q.x - w.x, q.z - w.z)), 12);
       if (near > best) { best = near; at = p; }
     }
-    const s = strengthOf(wave, mightOf(getState(), inside())), rank = foe.elite ? ELITE_RANKS[foe.elite] : { hp: 1, damage: 1 };
+    const s = strengthOf(wave, metAs(getState(), inside())), rank = foe.elite ? ELITE_RANKS[foe.elite] : { hp: 1, damage: 1 };
     const g = foe.boss, health = Math.min(60000, Math.round((g ? g.health : kind.health * rank.hp * 0.7) * s.health));
     kit.place(type, at, {
       health, maxHealth: health, damage: Math.min(500, Math.round(kind.damage * rank.damage * s.damage * (g ? 0.85 : 1))), speed: kind.speed * s.speed * (g?.speed ?? 1),
@@ -284,7 +284,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
       v.blown = true;
       show('flash', 460, { x: v.x, y: v.y + 1, z: v.z, r: 4.2, color: '#FF7A2A' });
       getState().playSpatialSound?.('magicExplosion', [v.x, v.y, v.z], 0.9, 50);
-      const s = strengthOf(run?.wave ?? 1, mightOf(getState(), [{ self: true }]));
+      const s = strengthOf(run?.wave ?? 1, metAs(getState(), [{ self: true }]));
       if (Math.hypot(p.x - v.x, p.z - v.z) < VENT.r && p.y - FEET_M - v.y < 1.1) getState().damagePlayer?.(Math.round(VENT.damage * s.damage), 'rift', v as never, 'rift:vent');
       for (const e of mine()) {
         if (e.remote || Math.hypot(e.position.x - v.x, e.position.z - v.z) > VENT.r + 0.4) continue;

@@ -180,13 +180,17 @@ describe('the tier', () => {
   });
   it('shades fewer points before it steps, and gives them back a step at a time, more slowly each time', () => {
     const g = createGovernor();
-    expect([0, 3, 6].map((s) => governorEases(g, 'decline', s * S))).toEqual([0.8, 0.65, null]);
+    expect([0, 3, 6].map((s) => governorEases(g, 'decline', s * S, 'med'))).toEqual([0.8, 0.65, null]);
     expect(['high', 'med', 'low'].map((tier) => governorDecline(g, tier))).toEqual(['med', 'low', null]);
+    const weak = createGovernor();
+    expect([0, 3, 6, 9, 12].map((s) => governorEases(weak, 'decline', s * S, 'low')), 'the lowest has no other to step to').toEqual([0.8, 0.65, 0.5, 0.4, null]);
+    const back = createGovernor(0.5, 0);
+    expect([29, 30, 33, 40].map((s) => governorEases(back, 'incline', s * S, 'low')), 'a visit that began at half').toEqual([0.5, 0.65, 0.65, 0.8]);
     const h = createGovernor();
-    governorEases(h, 'decline', 0);
-    expect([29, 30].map((s) => governorEases(h, 'incline', s * S))).toEqual([0.8, 1]);
-    governorEases(h, 'decline', 40 * S);
-    expect([99, 100].map((s) => governorEases(h, 'incline', s * S))).toEqual([0.8, 1]);
+    governorEases(h, 'decline', 0, 'med');
+    expect([29, 30].map((s) => governorEases(h, 'incline', s * S, 'med'))).toEqual([0.8, 1]);
+    governorEases(h, 'decline', 40 * S, 'med');
+    expect([99, 100].map((s) => governorEases(h, 'incline', s * S, 'med'))).toEqual([0.8, 1]);
   });
   it('judges nothing behind the title or while the game is still getting ready, and not for ever', () => {
     const samples = (o) => governorSamples(paceFor(o), o.frameCap);

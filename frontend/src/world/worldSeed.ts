@@ -11,6 +11,8 @@ export const DEFAULT_WORLD_SEED = 12345;
 export const CARVED = 0x100000000;
 export const SPRINGS = 2 * CARVED;
 export const STACKED = 4 * CARVED;
+/** Every world had the warm springs for some hours, and those made in them keep theirs, which their seeds do not say. Asked once, too (`springsAsked`). */
+export const SPRINGS_CAME = Date.parse('2026-12-31T02:40:00Z');
 /** What one law more adds to a seed, and how many there may be. */
 export const LAW_STEP = 2 ** 40, LAWS_MOST = 1000;
 /** The world a first visit plays: the one the opening was tuned on. */
