@@ -98,6 +98,8 @@ export function byTheFire(land: Land): Point {
 export interface Manners { beside: Map<string, number>; wary: Set<string>; at: number }
 export const newManners = (): Manners => ({ beside: new Map(), wary: new Set(), at: performance.now() });
 
+const IN_THE_WAY = 'somebody stands in your way, and it is not kind to brush past them: wait, or go round by another place first';
+
 export function makeBody({ land, friends, whose, loose = () => false, maySearch, blocks, why, deeds: done, manners = newManners(), keyOf = String }: { /** Of its owner's agents, whichever of them it was: to go out and come in again makes nothing good. */ manners?: Manners; /** A player's own key: their number is another each time. */ keyOf?: (id: number) => string; deeds?: Deeds; /** Whether a block of its own stands where others may clear it away. */ loose?: (key: string) => boolean; land: Land; friends: readonly Friend[]; /** What is built: a cell as it stands, and all of it written down, which it may not be yet. */ blocks: { at(key: string): number | undefined; settle(): void }; /** Why a cell that it asked for was refused. */ why?: (key: string) => string; /** Whether it may look for a way now: that is dear, and for the whole world's sake rationed. */ maySearch: () => boolean; /** 'mine' for its own hand's work, 'free', or 'another'. */ whose: (key: string) => 'mine' | 'another' | '' }) {
   const S = useGameStore.getState;
   const at = { x: 0, y: 0, z: 0 }, arrows: Arrow[] = [];
@@ -211,7 +213,12 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
     return null;
   }
 
-  /** A stride toward `goal`, round what stands in the way. True once it is within `near`. */
+  /** Whether a step goes nearer to somebody than is kind, who asked for no company: `more` metres farther off than it has to be, for a way that is still to be walked. */
+  function bars(more = 0) {
+    const them = alone(), fights = order.do === 'fight';
+    return (from: Flat, to: Flat) => them.some((f) => flat(f, to) < (fights || byHearth(to) ? ALOOF_IN_A_FIGHT_M : ALOOF_M) + more && flat(f, to) < flat(f, from));
+  }
+  /** A stride toward `goal`, round what stands in the way, and round people. True once it is within `near`. */
   function walk(goal: Flat, near: number, dt: number, now: number): boolean {
     if (flat(at, goal) <= near) { way = []; return true; }
     if (!way.length || !wayGoal || flat(wayGoal, goal) > 2 || now - wayAt > 4000) {
@@ -219,18 +226,19 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
       if (now - wayAt < 250 * 2 ** stuck || !maySearch()) return false; // none was found: it waits longer each time
       wayGoal = { ...goal };
       wayAt = now;
-      way = wayTo(land, at, goal, Math.max(0, near - 0.7));
+      way = wayTo(land, at, goal, Math.max(0, near - 0.7), bars(0.6));
       stuck = way.length ? 0 : stuck + 1;
     }
     let left = PACE_MPS * dt;
+    const close = bars();
     while (left > 0 && way.length) {
       const next = way[0], d = flat(at, next);
       if (d > 0.01) yaw = Math.atan2(at.x - next.x, at.z - next.z);
       const y = stepTo(land, Math.floor(next.x), Math.floor(next.z), at.y);
       if (y === null) { way = []; break; } // somebody built there meanwhile
       const k = Math.min(1, left / Math.max(d, 1e-6)), to = { x: at.x + (next.x - at.x) * k, z: at.z + (next.z - at.z) * k };
-      // Past a person at arm's length it does not go: it waits till they are gone by.
-      if (alone().some((f) => flat(f, to) < (order.do === 'fight' || byHearth(to) ? ALOOF_IN_A_FIGHT_M : ALOOF_M) && flat(f, to) < flat(f, at))) { barredAt ||= now; if (now - barredAt > 3000) { barredAt = 0; over('somebody stands in your way, and it is not kind to brush past them: go round, by another place first'); } return false; }
+      // Past a person at arm's length it does not go: it looks for a way round them, and waits till they are gone by.
+      if (close(at, to)) { way = []; barredAt ||= now; if (now - barredAt > 3000) { barredAt = 0; over(IN_THE_WAY); } return false; }
       barredAt = 0;
       walkedAt = now;
       Object.assign(at, to);
@@ -310,7 +318,7 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
   function act(dt: number, now: number) {
     if (order.do === 'stop') return;
     if (now - since > ERRAND_MS) { over(`you stopped to ${order.do}: a minute is over`); return; }
-    if (stuck > 4) { over(`you found no way there${wayGoal ? `: ${blockAt(wayGoal)}` : ''}`); wayGoal = null; return; }
+    if (stuck > 4) { over(wayGoal && wayTo(land, at, wayGoal).length ? IN_THE_WAY : `you found no way there${wayGoal ? `: ${blockAt(wayGoal)}` : ''}`); wayGoal = null; return; }
     if (order.do === 'go') { const to = order, no = rude(to), near = alone().some((f) => flat(f, to) < ALOOF_M) ? ALOOF_M + 0.5 : 1.2; if (no) { over(no); return; } if (walk(order, near, dt, now)) over(near > 2 ? 'you are there, as near as is kind to who stands there' : 'you are there'); return; }
     if (order.do === 'away') { if (now - since > AWAY_MS || stuck > 1 || walk(order, 1.5, dt, now)) { order = { do: 'stop' }; way = []; } return; }
     if (order.do === 'follow') {
