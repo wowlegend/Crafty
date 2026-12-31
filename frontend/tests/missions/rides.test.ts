@@ -45,13 +45,13 @@ beforeEach(() => {
 });
 
 const ground = (x: number, z: number) => surfaceBlockAt(x, z).groundY + 0.5, high = () => net.at.y - ground(net.at.x, net.at.z), coins = () => S.getState().coins ?? 0;
-let tr = makeTravel(), v = { x: 0, y: 0, z: 0 }, frames = 0;
+let tr = makeTravel(), v = { x: 0, y: 0, z: 0 }, frames = 0, live = true;
 /** The Player's frames, 30 a second, with the land under them and nothing else, until `done`. */
 function play(ms: number, done?: () => boolean) {
   for (const end = clock + ms; clock < end && !done?.();) {
     clock += 1000 / 30;
     const p = net.at, grounded = p.y <= ground(p.x, p.z) + 0.95;
-    const trip = travelPlayer(tr, { dt: 1 / 30, grounded, live: true, jumped: false, input: getInput(), camera, pos: { ...p }, vx: v.x, vy: v.y, vz: v.z, face: null, world, rapier: RAPIER, body, filter: () => true });
+    const trip = travelPlayer(tr, { dt: 1 / 30, grounded, live, jumped: false, input: getInput(), camera, pos: { ...p }, vx: v.x, vy: v.y, vz: v.z, face: null, world, rapier: RAPIER, body, filter: () => true });
     v = trip ? { ...trip.vel } as typeof v : { x: 0, y: grounded ? 0 : v.y - 26 / 30, z: 0 };
     p.x += v.x / 30; p.z += v.z / 30; p.y = Math.max(ground(p.x, p.z) + 0.9, p.y + v.y / 30);
     if (++frames % 8 === 0) secrets.tick();
@@ -146,6 +146,16 @@ it('whoever jumps off a rainbow and opens their kite has let go of it, and is no
   play(90000, () => tr.mode === null);
   play(1000);
   expect(coins()).toBe(0);
+});
+
+it('neither a hook they have not got nor a key pressed in a panel throws a rider off', () => {
+  atBow();
+  play(6000);
+  expect(secrets.bow.riding(), 'SETUP: it never took them').toBeGreaterThan(0);
+  setIntent('hook', true); play(60); setIntent('hook', false);
+  expect(secrets.bow.riding()).toBeGreaterThan(0);
+  live = false; jump(); live = true;
+  expect(secrets.bow.riding()).toBeGreaterThan(0);
 });
 
 it('whoever glides down from the sky whale is not snatched up again', () => {
