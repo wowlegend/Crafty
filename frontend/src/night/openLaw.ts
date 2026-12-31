@@ -33,7 +33,8 @@ export function openLaw(said: string): boolean {
   mergeStrings(LAW_STRINGS);
   const fresh = useGameStore.getInitialState(), id = mintWorldId(), name = nextName(t(`law.${law}`), listWorlds().map((w) => w.name ?? ''));
   const save = buildSaveData({
-    ...fresh, worldSeed: seed, landKept: mine?.landKept === true, inventory: { ...fresh.inventory, blocks: { ...STARTING_BAG } },
+    ...fresh, travelGear: law === 'wind' ? { ...fresh.travelGear, glider: true } : fresh.travelGear, // a wind that bears a kite, and a kite
+    worldSeed: seed, landKept: mine?.landKept === true, inventory: { ...fresh.inventory, blocks: { ...STARTING_BAG } },
     isDay: true, gameTime: HALF_CYCLE_UNITS * (HOUR[law] ?? 0.3), hearthLit: true, hearthFlame: 1, questSpine: spineAt(BEATS.length),
   }, { position: { x: 0, y: 18, z: 0 } });
   return writeWorld(id, { name, created_at: new Date().toISOString(), is_owner: true }, save) && writeBootNote(tab, { world: id });
