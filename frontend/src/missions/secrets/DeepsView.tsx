@@ -66,6 +66,7 @@ export function SunkenShip({ w, solid, since = () => -1, lifts = () => false }: 
       gold.current.visible = shut; spill.current.visible = shut && out > 0;
       gold.current.quaternion.copy(camera.quaternion); spill.current.quaternion.copy(camera.quaternion);
       spill.current.scale.setScalar((3 + far * 0.05) * out);
+      gold.current.scale.setScalar(1.5 + 1.7 * Math.min(1, Math.max(0, (Math.hypot(x - chest.x, y - chest.y, z - chest.z) - 2.4) / 4))); // from close by the sand would cut it along a line
       m.gold.opacity = 0.42 + 0.14 * out + 0.1 * Math.sin(t * 1.9);
     }
     const it = air.current;
@@ -100,13 +101,13 @@ export function SunkenShip({ w, solid, since = () => -1, lifts = () => false }: 
           <group position={[0, SUNK, -KEEL_Z]}>
             {parts && ['wreck', 'wreck-torn'].map((name) => <mesh key={name} geometry={parts.shape(name)} material={parts.solid} castShadow receiveShadow />)}
             <primitive object={mast.group} />
-            <PooledLight position={[0.6, 1.5, 0.2]} color="#ffc861" intensity={16} distance={10} decay={1.5} />
+            <PooledLight position={[0.6, 1.5, 0.2]} color="#ffc861" intensity={11} distance={10} decay={1.5} />
           </group>
         </group>
       </group>
       <group position={[chest.x, chest.y, chest.z]} rotation={[0.03, w.yaw + Math.PI + 0.25, 0.06]}><TreasureChest open={open} /></group>
       <mesh ref={lamp} geometry={halo()} material={m.lamp} frustumCulled={false} renderOrder={4} />
-      <mesh ref={gold} geometry={halo()} material={m.gold} position={[chest.x, chest.y + 0.8, chest.z]} scale={3.2} frustumCulled={false} renderOrder={4} />
+      <mesh ref={gold} geometry={halo()} material={m.gold} position={[chest.x, chest.y + 1.05, chest.z]} frustumCulled={false} renderOrder={4} />
       <mesh ref={spill} geometry={halo()} material={m.gold} position={[hole.x, hole.y + 0.5, hole.z]} frustumCulled={false} renderOrder={4} />
       <instancedMesh ref={air} args={[bubble(), m.air, TRICKLE + BURST]} frustumCulled={false} renderOrder={3} />
       {solid && <RigidBody type="fixed" colliders={false} userData={TIMBER}><TrimeshCollider args={[walls.points, walls.faces]} /></RigidBody>}
