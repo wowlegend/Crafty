@@ -1,0 +1,120 @@
+diff --git a/docs/superpowers/decisions.d/2026-12-31-three-saguaros.md b/docs/superpowers/decisions.d/2026-12-31-three-saguaros.md
+new file mode 100644
+index 000000000..b390f0afe
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2026-12-31-three-saguaros.md
+@@ -0,0 +1,8 @@
++# Three saguaros (2026-12-31)
++
++Every cactus of the desert was one model at one height, with nine smooth ribs, so that a hill of them looked like a shelf of toys.
++
++- There are three now (`render/coverModels.ts`): one of two arms, an old one like a candlestick that stands five metres high, and a young one without arms. Which one grows is the place's own
++  (`world/coverProps.ts`). They have 14 or 15 fine ribs, waists where a dry year was, and a foot gone to cork.
++- What a player bumps into, digs and picks up is what it was: the same cells in the same places. The old one stands over its cells, where nobody can touch it.
++- Each keeps to what a cover model may have: under 2,200 triangles close by, under 500 far off.
+diff --git a/frontend/src/render/coverModels.ts b/frontend/src/render/coverModels.ts
+index 576549c20..4427b1b07 100644
+--- a/frontend/src/render/coverModels.ts
++++ b/frontend/src/render/coverModels.ts
+@@ -463,7 +463,7 @@ const pebbles = () => both((m, near) => {
+   }
+ });
+ 
+-const CACTUS_DARK = lin('#3E7A4C'), CACTUS_LIGHT = lin('#8FC07A'), SPINE = lin('#F0E8C0');
++const CACTUS_DARK = lin('#2F5E3E'), CACTUS_LIGHT = lin('#8DAF76'), SPINE = lin('#F0E8C0'), CORK = lin('#8A7256');
+ /** A ribbed trunk through `path`: every second side stands out as a rib, pale along its spines; its end is a dome. */
+ /** A cactus's skin on a tube of so many ribs, each so wide (cutLeaf.ts). */
+ const skin = (wide: number, round: number) => ({ layer: -CUTS.cactus - Math.min(0.95, wide * 5), round, tile: 1 });
+@@ -478,27 +478,48 @@ function spines(m: Mesh, crest: readonly number[]) {
+     last = pair;
+   });
+ }
+-function ribbed(m: Mesh, near: boolean, path: readonly V3[], r: number, ribs: number, { round = true } = {}) {
++/** `girth`: how thick it is along it, beside `r`; `corky`: how high up from its foot its skin has gone to cork, 0 to 1 of its length; `bare`: its spines are only painted, for what stands over one's head. */
++function ribbed(m: Mesh, near: boolean, path: readonly V3[], r: number, ribs: number, { round = true, girth = null, corky = 0, bare = false }: { round?: boolean; girth?: ((t: number) => number) | null; corky?: number; bare?: boolean } = {}) {
+   const sides = near ? ribs * 2 : ribs, way = unit(sub(path[path.length - 1], path[path.length - 2])), end = path[path.length - 1];
+-  const full = [...path], radii = path.map((_, k: number) => (k === 0 ? r * 0.86 : r));
++  const full = [...path], radii = path.map((_, k: number) => r * (girth ? girth(k / (path.length - 1)) : k === 0 ? 0.86 : 1));
+   if (round) for (const [y, k] of near ? [[0.45, 0.88], [0.8, 0.58], [0.96, 0.22]] : [[0.8, 0.55]]) { full.push(add(end, way, r * y)); radii.push(r * k); }
+   const rows = tube(m, full, (t: number) => radii[Math.round(t * (full.length - 1))], (t: number, j: number) => {
+     const crest = near ? j % 2 === 0 : true;
+-    return mul(crest ? mix3(CACTUS_LIGHT, SPINE, 0.22) : CACTUS_DARK, mix(0.72, 1.06, smoothstep(0, 0.4, t)));
++    const green = crest ? mix3(CACTUS_LIGHT, SPINE, 0.26) : CACTUS_DARK;
++    return mul(corky ? mix3(crest ? CORK : mul(CORK, 0.55), green, smoothstep(corky * 0.35, corky, t + (j % 3) * corky * 0.12)) : green, mix(0.72, 1.06, smoothstep(0, 0.4, t)));
+   }, { sides, tint: 1, bark: skin((TAU * r) / ribs, ribs), bumps: near ? (j: number) => (j % 2 === 0 ? 1.07 : 0.8) : null, fx: () => [0.012, 0.12, 0, 0] });
+-  if (near) for (let j = 0; j < sides; j += 2) spines(m, rows.map(({ ring }) => ring[j]));
++  if (near && !bare) for (let j = 0; j < sides; j += 2) spines(m, rows.map(({ ring }) => ring[j]));
+   const tip = m.v(add(end, way, r * (round ? 1 : 0.1)), way, CACTUS_LIGHT, 1, [0.012, 0.12, 0, 0]);
+   for (let j = 0; j < sides; j++) m.t(rows[rows.length - 1].ring[j], rows[rows.length - 1].ring[j + 1], tip);
+   return add(end, way, r);
+ }
+ const blossom = (m: Mesh, near: boolean, at: V3, way: V3, size: number, colour: V3) => head(m, { at, way, petals: near ? 7 : 4, long: size, wide: size * 0.7, open: 0.6, from: mul(colour, 0.8), to: mix3(colour, PETAL_WHITE, 0.25), eye: near ? lin('#FFD85A') : null, eyeSize: size * 0.25, tint: 0, bend: 0.012, near, segs: 1 });
+ const PINK = lin('#FF6FA8'), CORAL = lin('#FF7F5A');
++/** An arm of a saguaro off a trunk `trunk` thick at `y`: out toward `a`, round an elbow and up to `top`, thinner at its joint. */
++function arm(m: Mesh, near: boolean, trunk: number, a: number, y: number, out: number, top: number, r: number, lean = 0, ribs = 9) {
++  const d = [Math.cos(a), 0, Math.sin(a)], side = [-d[2]!, 0, d[0]!], at = (o: number, h: number, w = 0): V3 => [d[0]! * o + side[0]! * w, h, d[2]! * o + side[2]! * w];
++  const path = [at(trunk * 0.55, y), at(trunk + 0.06, y - 0.02), at(trunk + out * 0.5, y), at(trunk + out * 0.84, y + out * 0.22), at(trunk + out, y + out * 0.66, lean * 0.1), at(trunk + out * 1.02, mix(y + out, top, 0.5), lean * 0.6), at(trunk + out * 0.98, top, lean)].filter((_, k) => near || k === 0 || k % 2 === 0);
++  const end = ribbed(m, near, path, r, near ? ribs : 6, { bare: y > 1.5, girth: (t) => (t < 0.2 ? 0.66 + t * 1.2 : 0.9 + 0.12 * Math.sin(Math.PI * Math.min(1, t * 1.05))) });
++  if (r > 0.1) blossom(m, near, end, UP, 0.085, PETAL_WHITE);
++}
++/** Its trunk: it swells above its foot, is drawn in a little here and there where a dry year was, and its foot is cork. */
++const trunkOf = (m: Mesh, near: boolean, high: number, r: number, ribs: number, waists: number) => ribbed(m, near, Array.from({ length: near ? 8 : 5 }, (_, k): V3 => { const t = k / (near ? 7 : 4); return [Math.sin(t * 2.6) * 0.03 * high, -0.12 + (high + 0.12) * t, Math.sin(t * 3.4 + 1) * 0.012 * high]; }), r, near ? ribs : 9,
++  { girth: (t) => (0.8 + 0.24 * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.86)) ** 0.7) * (1 - 0.055 * Math.max(0, Math.sin(t * Math.PI * 2 * waists)) ** 3), corky: 0.34 / high });
++/** Three saguaros: one of two arms, an old one like a candlestick, twice as high, and a young one that has none yet. */
+ const saguaro = () => both((m, near) => {
+-  const top = ribbed(m, near, [[0, -0.12, 0], [0, 0.4, 0], [0.01, 1.1, 0], [0, 1.8, 0.01], [0, 2.3, 0]], 0.25, 9);
+-  const arms = [[[0.16, 0.95, 0.05], [0.3, 0.955, 0.08], [0.43, 1, 0.1], [0.52, 1.09, 0.115], [0.555, 1.22, 0.12], [0.56, 1.7, 0.12]], [[-0.15, 1.25, -0.06], [-0.28, 1.255, -0.095], [-0.39, 1.3, -0.12], [-0.46, 1.38, -0.14], [-0.488, 1.5, -0.15], [-0.49, 1.86, -0.15]]].map((a) => ribbed(m, near, a, 0.13, 7));
++  const top = trunkOf(m, near, 2.5, 0.235, 15, 2.4);
++  arm(m, near, 0.21, 0.4, 0.98, 0.34, 1.98, 0.135, 0.06); arm(m, near, 0.21, 3.5, 1.32, 0.27, 2.1, 0.12, -0.05);
+   blossom(m, near, add(top, [0.09, -0.05, 0.03]), unit([0.5, 1, 0.2]), 0.09, PETAL_WHITE);
+   blossom(m, near, add(top, [-0.07, -0.04, 0.06]), unit([-0.5, 1, 0.4]), 0.08, PETAL_WHITE);
+-  for (const a of arms) blossom(m, near, a, UP, 0.085, PETAL_WHITE);
++});
++const saguaroOld = () => both((m, near) => {
++  const top = trunkOf(m, near, 4.7, 0.31, 15, 2.6);
++  arm(m, near, 0.29, 0.2, 1.75, 0.5, 3.9, 0.17, 0.12, 8); arm(m, near, 0.29, 2.5, 2.05, 0.42, 3.55, 0.155, -0.1, 7); arm(m, near, 0.29, 4.1, 1.55, 0.6, 3.2, 0.165, 0.16, 7); arm(m, near, 0.29, 5.3, 2.7, 0.3, 3.5, 0.095, 0, 6);
++  for (let k = 0; k < 3; k++) blossom(m, near, add(top, [Math.cos(k * 1.7) * 0.13, -0.08, Math.sin(k * 1.7) * 0.13]), unit([Math.cos(k * 1.7), 1, Math.sin(k * 1.7)]), 0.09, PETAL_WHITE);
++});
++const saguaroYoung = () => both((m, near) => {
++  trunkOf(m, near, 1.75, 0.2, 14, 1.3);
++  arm(m, near, 0.19, 2.2, 1.12, 0.12, 1.2, 0.085, 0);
+ });
+ const barrel = () => both((m, near) => {
+   const ribs = near ? 14 : 8, sides = ribs * (near ? 2 : 1), rows = near ? 8 : 4;
+@@ -629,7 +650,7 @@ const lilypads = () => both((m, near) => {
+ 
+ const BUILDERS: Record<CoverName, () => CoverModel> = {
+   daisy, poppy, bluebell, buttercup, lupin, crocus, moonbell, fern, broadleaf, bush, rosebush, sapling, clover, litter, toadstool, browncap, log, stump,
+-  boulderA, boulderB, slab, pebbles, saguaro, barrel, pricklypear, dryshrub, bones, driftwood, shells, reeds, lilypads, plume, campion, banana, treefern, ...sea, ...cliff,
++  boulderA, boulderB, slab, pebbles, saguaro, saguaroOld, saguaroYoung, barrel, pricklypear, dryshrub, bones, driftwood, shells, reeds, lilypads, plume, campion, banana, treefern, ...sea, ...cliff,
+ };
+ export type CoverModel = ReturnType<typeof both>;
+ /** The kind's model: { near, far }, each { position, normal, color, fx, index, triangles }. */
+diff --git a/frontend/src/world/coverKinds.ts b/frontend/src/world/coverKinds.ts
+index 4d3b7d4f2..7e9828685 100644
+--- a/frontend/src/world/coverKinds.ts
++++ b/frontend/src/world/coverKinds.ts
+@@ -57,6 +57,9 @@ export const COVER_KINDS = Object.freeze([
+   kind('ivy', 12, 84),
+   kind('cushion', 9, 66, { share: true }),
+   kind('rockpine', 20, 108, { casts: true }),
++  // The desert's other two saguaros (render/coverModels.ts).
++  kind('saguaroOld', 34, 120, { casts: true }),
++  kind('saguaroYoung', 22, 80, { casts: true }),
+ ]);
+ export type CoverName = (typeof COVER_KINDS)[number]['name'];
+ export const COVER_KIND = Object.freeze(Object.fromEntries(COVER_KINDS.map((k, i) => [k.name, i]))) as Readonly<Record<CoverName, number>>;
+diff --git a/frontend/src/world/coverProps.ts b/frontend/src/world/coverProps.ts
+index 370e3c505..acca9de2c 100644
+--- a/frontend/src/world/coverProps.ts
++++ b/frontend/src/world/coverProps.ts
+@@ -148,7 +148,8 @@ export function coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cact
+   });
+   for (const c of cacti) {
+     const seed = hash01(cx * CHUNK_SIZE + c.x, cz * CHUNK_SIZE + c.z, 210);
+-    put(K.saguaro, cx * CHUNK_SIZE + c.x + 0.5, height[c.z * CHUNK_SIZE + c.x] - 0.06, cz * CHUNK_SIZE + c.z + 0.5, c.cells / 2.5, seed * 6.283, 0, 0, seed, linear('#FFFFFF'), 0);
++    const share = hash01(cx * CHUNK_SIZE + c.x, cz * CHUNK_SIZE + c.z, 211);
++    put(share < 0.24 ? K.saguaroOld : share < 0.5 ? K.saguaroYoung : K.saguaro, cx * CHUNK_SIZE + c.x + 0.5, height[c.z * CHUNK_SIZE + c.x] - 0.06, cz * CHUNK_SIZE + c.z + 0.5, c.cells / 2.5, seed * 6.283, 0, 0, seed, linear('#FFFFFF'), 0);
+   }
+   for (let z = 0; z < CHUNK_SIZE; z++) {
+     for (let x = 0; x < CHUNK_SIZE; x++) {

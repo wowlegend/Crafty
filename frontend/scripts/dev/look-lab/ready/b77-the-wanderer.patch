@@ -1,9 +1,9 @@
 diff --git a/docs/superpowers/decisions.d/2026-12-31-the-wanderer.md b/docs/superpowers/decisions.d/2026-12-31-the-wanderer.md
 new file mode 100644
-index 000000000..9c74db52b
+index 000000000..e2e7e4ee5
 --- /dev/null
 +++ b/docs/superpowers/decisions.d/2026-12-31-the-wanderer.md
-@@ -0,0 +1,12 @@
+@@ -0,0 +1,15 @@
 +# The Wanderer (2026-12-31)
 +
 +The picture Kevin chose for the look of the whole game has a giant of round grey stones in it, with gold in every seam and a small wood on its back. The game had the meadow, the tower and the
@@ -12,10 +12,33 @@ index 000000000..9c74db52b
 +
 +- **Where it is follows from the world's clock** (`world/wanderer.ts`), so friends see it in one place and nothing is sent. Its way is laid by the gentlest ground between 200 and 344 metres from the
 +  fire. Each foot stands where it was set down until it is lifted, and a limb is two bones between a joint and that place.
-+- **It is solid to nobody and fights nobody.** It is the land's, like the sky whale. What could follow: to climb it, or something in the wood on its back.
++- **It can be ridden.** Twice on its way round it lies down for two and a half minutes, on the most level dry land in reach, and is a hill in the land. A rope ladder hangs from its side then, by a lantern.
++  Whoever is up there when it wakes goes with it over the woods: its back is a carrier as a ship's deck is (`game/movingGround.ts`), and the ladder walks with it. Its sides are solid only while it lies,
++  so that a leg can neither push a player through the ground nor bury them. It fights nobody.
++- **What bears a foot** (`render/wanderer/solid.ts`) is cut from the same shape in coarser stones and made only once somebody is near.
 +- **Its stones are made of numbers** (`render/wanderer/sculpt.ts`), by a helper, in about a second: round shapes run together, parted into stones by who lies nearest. The material finds the seams anew at every
 +  point of the picture, so they are fine from close by. Its trees are the forest's own (`garden.ts`).
 +- **Its shadow** is worked out for the whole land (`render/wandererShade.ts`): the sun's maps hold only what is near.
+diff --git a/frontend/src/GameScene.tsx b/frontend/src/GameScene.tsx
+index 18aa18849..5344fdf72 100644
+--- a/frontend/src/GameScene.tsx
++++ b/frontend/src/GameScene.tsx
+@@ -68,6 +68,7 @@ import type { Triple } from './types/place.ts';
+ const ScatterView = lazySlot(() => import('./scatter/ScatterView.tsx'));
+ // The village's fireworks go up nine seconds into a night that is a feast.
+ const Feast = lazySlot(() => import('./render/Feast.tsx').then((m) => ({ default: m.Feast })));
++const WandererGround = lazySlot(() => import('./render/Wanderer.tsx').then((m) => ({ default: m.WandererGround })));
+ const DiaryKeeper = lazySlot(() => import('./render/DiaryKeeper.tsx').then((m) => ({ default: m.DiaryKeeper })));
+ const CoopScene = lazySlot(() => import('./net/ui/CoopScene.tsx').then((m) => ({ default: m.CoopScene })));
+ 
+@@ -349,6 +350,7 @@ export const GameScene = React.memo(function GameSceneRender({
+           <Physics gravity={gravity}>
+             <SpatialAudioController />
+             <MinecraftWorld />
++            <WandererGround />
+ 
+             <Player isWorldBuilt={isWorldBuilt} />
+ 
 diff --git a/frontend/src/audio/giantStep.ts b/frontend/src/audio/giantStep.ts
 new file mode 100644
 index 000000000..5854ea3ae
@@ -85,30 +108,30 @@ index 0083911b0..6214fde5b 100644
    useLayoutEffect(() => {
 diff --git a/frontend/src/render/Wanderer.tsx b/frontend/src/render/Wanderer.tsx
 new file mode 100644
-index 000000000..ff66b9998
+index 000000000..5706e8362
 --- /dev/null
 +++ b/frontend/src/render/Wanderer.tsx
-@@ -0,0 +1,110 @@
+@@ -0,0 +1,136 @@
 +// Wanderer.tsx: the giant that walks round the valley (world/wanderer.ts), in the scene: its stones (wanderer/look.ts), what grows on it, and its shadow.
-+import { useEffect, useState } from 'react';
++import { useEffect, useRef, useState } from 'react';
 +import { useFrame } from '@react-three/fiber';
 +import * as THREE from 'three';
-+import { DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND } from '../game/dayNight.ts';
++import { useRapier } from '@react-three/rapier';
++import { GAME_UNITS_PER_SECOND } from '../game/dayNight.ts';
 +import { worldDelta } from '../game/worldClock.ts';
 +import { GameMethods } from '../GameMethods.ts';
 +import { giantStep } from '../audio/giantStep.ts';
 +import { useGameStore } from '../store/useGameStore.tsx';
 +import { shown } from '../utils/turns.ts';
 +import { works } from '../utils/works.ts';
-+import { inTheDark } from '../world/caves/eyeLight.ts';
-+import { getClimateSeed, surfaceBlockAt } from '../world/climate.ts';
 +import { SEA_LEVEL } from '../world/oceanProfile.ts';
-+import { LIMBS, ROUND, SIZE, gaitAt, layWalk, newGait, type Walk } from '../world/wanderer.ts';
++import { LIMBS, SIZE, WALKS } from '../world/wanderer.ts';
++import { attachWanderer, setLanding, stepWanderer, wanderer } from '../world/wandererHere.ts';
 +import { skyFrameRef } from './mood.ts';
-+import { followSkyClock, makeSkyClock } from './skyClock.ts';
 +import { foliageLayers, foliageTextures } from './trees/foliage.ts';
 +import type { Grown } from './trees/treeGeometry.ts';
 +import { TreeNodeMaterial } from './trees/treeNodeMaterial.ts';
++import { makeCamp } from './wanderer/camp.ts';
 +import { makeWandererBody } from './wanderer/look.ts';
 +import type { WORKS } from './wanderer/makers.ts';
 +import { BONES } from './wanderer/sculpt.ts';
@@ -116,16 +139,11 @@ index 000000000..ff66b9998
 +import { blow } from './wind.ts';
 +
 +const make = works<typeof WORKS>('wanderer', () => import('./wanderer/makers.ts'));
-+/** For a film or a picture: the clock it goes by in place of the world's; and where it is. */
-+export const wandererLive: { clock: number | null; at: THREE.Vector3; heads: number } = { clock: null, at: new THREE.Vector3(), heads: 0 };
-+/** Whoever is as near as this, metres, it looks at, if it can turn its head so far. */
-+const LOOKS = 150, TURNS = 0.95;
 +/** Its limbs are in the sun's maps for whoever is as near as this, metres. */
 +const CASTS = 170;
-+const landAt = (x: number, z: number) => surfaceBlockAt(Math.floor(x), Math.floor(z)).groundY + 0.5;
 +
 +/** A foot has come down at `at`: heard across the valley; the grass bows away from it and dust rolls out, or the sea; and close by the ground shakes. */
-+const _to = new THREE.Vector3();
++const _to = new THREE.Vector3(), _at = new THREE.Vector3();
 +function lands(at: THREE.Vector3, camera: THREE.Camera) {
 +  const away = _to.subVectors(at, camera.position).length(), side = _to.applyQuaternion(camera.quaternion.clone().invert()).x / Math.max(1, away), water = at.y < SEA_LEVEL - 1;
 +  giantStep(away, side, water);
@@ -147,30 +165,39 @@ index 000000000..ff66b9998
 +  return mesh;
 +}
 +
++/** Its grass is drawn from this near, metres. */
++const GRASS_M = 75;
++
 +async function loadWanderer(tier: string) {
 +  const small = tier === 'low', [stones, grows, layers] = await Promise.all([make(small ? 'small stones' : 'stones', true), make(small ? 'small garden' : 'garden', true), foliageLayers()]);
-+  const body = makeWandererBody(stones), leaves = new TreeNodeMaterial(foliageTextures(layers, tier)), group = new THREE.Group(), gait = newGait(), sky = makeSkyClock(), ball = new THREE.Sphere(new THREE.Vector3(), 62 * SIZE), frustum = new THREE.Frustum(), seen = new THREE.Matrix4();
++  const body = makeWandererBody(stones), leaves = new TreeNodeMaterial(foliageTextures(layers, tier)), camp = makeCamp(), group = new THREE.Group(), ball = new THREE.Sphere(new THREE.Vector3(), 62 * SIZE), frustum = new THREE.Frustum(), seen = new THREE.Matrix4(), { gait } = wanderer;
++  setLanding(stones);
 +  leaves.name = 'wanderer garden';
 +  const gardens = (['chest', 'pelvis', 'head'] as const).map((bone) => ({ mesh: planted(grows[bone], leaves), bone: BONES.indexOf(bone) }));
 +  group.name = 'the-wanderer'; group.visible = false;
-+  group.add(body.mesh, ...gardens.map(({ mesh }) => mesh));
-+  const down = LIMBS.map(() => 0), looks: [number, number] = [0, 0];
-+  let walk: Walk | null = null, land: unknown, fresh = true;
++  group.add(body.mesh, camp.group, ...gardens.map(({ mesh }) => mesh));
++  // Its turf has grass and flowers for whoever is up there, made once one comes near. A phone keeps the painted one.
++  let grass: THREE.Mesh[] = [], asked = small, gone = false;
++  const grow = async () => {
++    const made = await make('turf', true);
++    if (!gone) grass = (['chest', 'pelvis'] as const).map((bone) => { const mesh = planted(made[bone], leaves); gardens.push({ mesh, bone: BONES.indexOf(bone) }); group.add(mesh); return mesh; });
++  };
++  const down = LIMBS.map(() => 0);
++  let walk: typeof wanderer.walk = null, fresh = true, lay = 0;
 +  return {
 +    group,
-+    step(delta: number, camera: THREE.Camera) {
-+      const st = useGameStore.getState(), seed = getClimateSeed(), clock = wandererLive.clock ?? followSkyClock(sky, st.gameTime, Math.min(delta, 0.25), st.dawnRush ? DAWN_RUSH_UNITS_PER_SECOND : GAME_UNITS_PER_SECOND);
-+      if (land !== seed || !walk) { land = seed; walk = layWalk(landAt); fresh = true; }
-+      const out = st.missionHere || inTheDark() > 0.95;
++    step(now: number, delta: number, camera: THREE.Camera) {
++      stepWanderer(now, delta);
++      const { out, clock } = wanderer;
++      if (walk !== wanderer.walk) { walk = wanderer.walk; fresh = true; }
++      if (!walk) { group.visible = false; wandererAt.value.w = 0; return; }
 +      body.now.forEach((m, i) => { body.was[i]!.copy(m); });
-+      // It turns its head, slowly, after whoever is near.
-+      const p = st.playerPosition, head = _to.setFromMatrixPosition(gait.bones[2]!), dx = p ? p.x - head.x : 0, dz = p ? p.z - head.z : 0, off = Math.hypot(dx, dz), aside = Math.atan2(dx, dz) - gait.heads, turn = Math.atan2(Math.sin(aside), Math.cos(aside)), much = p && !fresh ? (1 - THREE.MathUtils.smoothstep(off, LOOKS * 0.6, LOOKS)) * (1 - THREE.MathUtils.smoothstep(Math.abs(turn), TURNS, TURNS + 0.7)) : 0, eases = Math.min(1, delta * 0.7);
-+      looks[0] += (THREE.MathUtils.clamp(turn, -TURNS, TURNS) * much - looks[0]) * eases; looks[1] += ((p ? THREE.MathUtils.clamp(Math.atan2(p.y - head.y, Math.max(8, off)), -0.6, 0.2) : 0) * much - looks[1]) * eases;
-+      gaitAt(clock, walk, gait, looks);
 +      gait.bones.forEach((m, i) => { body.now[i]!.copy(m); if (fresh) body.was[i]!.copy(m); });
 +      gait.down.forEach(({ since, at }, i) => { if (since < down[i]! && !fresh && !out && delta > 0) lands(at, camera); down[i] = since; });
-+      fresh = false;
-+      wandererLive.at.copy(gait.chest); wandererLive.heads = gait.heads;
++      // It lets itself down with a groan, and the ground hears it get up.
++      const { lies, wakes } = gait.doing;
++      if (!fresh && !out && delta > 0 && ((lay < 0.9 && lies >= 0.9) || (lay >= 1 && lies < 1))) lands(_at.set(gait.chest.x, gait.chest.y - 16 * SIZE, gait.chest.z), camera);
++      lay = lies; fresh = false;
 +      ball.center.copy(gait.chest); ball.center.y -= 6 * SIZE;
 +      const near = camera.position.distanceTo(gait.chest) < CASTS;
 +      group.visible = !out && (near || frustum.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth).intersectsSphere(ball));
@@ -178,13 +205,20 @@ index 000000000..ff66b9998
 +      wandererHeads.value.set(Math.sin(gait.heads), Math.cos(gait.heads));
 +      if (!group.visible) return;
 +      body.mesh.castShadow = near;
-+      const pace = (walk.long / ROUND) * GAME_UNITS_PER_SECOND;
-+      body.fell.value.fromArray(LIMBS.map((_, i) => gait.down[i]!.since / pace));
++      const pace = (walk.long / WALKS) * GAME_UNITS_PER_SECOND;
++      // As it wakes the light runs up through all of it at once.
++      const woke = wakes >= 0 ? wakes / GAME_UNITS_PER_SECOND : 99;
++      body.fell.value.fromArray(LIMBS.map((_, i) => Math.min(woke, gait.down[i]!.since / pace)));
++      body.sleeps.value = lies;
 +      body.dark.value = 1 - THREE.MathUtils.smoothstep(skyFrameRef.current.daylight, 0.08, 0.55);
++      camp.dark.value = body.dark.value; camp.step();
 +      body.time.value = (clock / GAME_UNITS_PER_SECOND) % 3600;
++      const upClose = camera.position.distanceTo(gait.chest) < GRASS_M;
++      if (upClose && !asked) { asked = true; void grow(); }
++      for (const mesh of grass) mesh.visible = upClose;
 +      for (const { mesh, bone } of gardens) { mesh.matrix.copy(gait.bones[bone]!); mesh.matrixWorldNeedsUpdate = true; }
 +    },
-+    dispose() { wandererAt.value.w = 0; body.dispose(); leaves.dispose(); for (const { mesh } of gardens) mesh.geometry.dispose(); },
++    dispose() { gone = true; wandererAt.value.w = 0; body.dispose(); camp.dispose(); leaves.dispose(); for (const { mesh } of gardens) mesh.geometry.dispose(); },
 +  };
 +}
 +
@@ -196,8 +230,110 @@ index 000000000..ff66b9998
 +    shown().then(() => loadWanderer(useGameStore.getState().qualityTier)).then((w) => { if (gone) w.dispose(); else { mine = w; setIt(w); } }, (error) => { console.warn('The Wanderer stays away:', error); });
 +    return () => { gone = true; mine?.dispose(); };
 +  }, []);
-+  useFrame(({ camera }, delta) => it?.step(worldDelta(delta), camera));
++  useFrame(({ camera, clock }, delta) => it?.step(clock.elapsedTime, worldDelta(delta), camera));
 +  return it && <primitive object={it.group} />;
++}
++
++/** How near it is before its back is made ground, metres. */
++const GROUND_M = 320;
++/** What of it bears a foot (world/wandererHere.ts), where there is physics. */
++export function WandererGround() {
++  const { world, rapier } = useRapier(), held = useRef<{ body: ReturnType<typeof attachWanderer>; asked: boolean } | null>(null);
++  useEffect(() => { const h = held.current = { body: attachWanderer(world as never, rapier as never), asked: false }; return () => { h.body.remove(); held.current = null; }; }, [world, rapier]);
++  useFrame(({ camera }) => {
++    const h = held.current;
++    if (!h || h.asked || wanderer.out || camera.position.distanceTo(wanderer.gait.chest) > GROUND_M) return;
++    h.asked = true;
++    void make(useGameStore.getState().qualityTier === 'low' ? 'small solid' : 'solid', true).then((solid) => { if (held.current === h) h.body.shape(solid); });
++  });
++  return null;
++}
+diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
+index 06654cad3..3250d63a4 100644
+--- a/frontend/src/render/trees/growTree.ts
++++ b/frontend/src/render/trees/growTree.ts
+@@ -27,9 +27,9 @@ const sub = (a: V3, b: V3) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+ const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+ const cross = (a: V3, b: V3) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+ const len = (a: V3) => Math.hypot(a[0], a[1], a[2]);
+-const norm = (a: V3) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
++export const norm = (a: V3) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+ const times = (a: V3, k: number) => [a[0] * k, a[1] * k, a[2] * k];
+-const mix3 = (a: V3, b: V3, t: number) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
++export const mix3 = (a: V3, b: V3, t: number) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+ 
+ /** An sRGB hex as linear light. */
+ export const hex = (h: string) => [1, 3, 5].map((i: number) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+@@ -75,7 +75,7 @@ class Mesh {
+       for (let c = 0; c < 4; c++) look[o + 8 + c] = byte(this.sway[i * 4 + c]);
+       look[o + 12] = this.skin[i * 3]; look[o + 13] = byte(this.skin[i * 3 + 1]); look[o + 14] = byte(this.skin[i * 3 + 2]); look[o + 15] = byte(this.glow[i]);
+     }
+-    return { place, look, index: new Uint16Array(this.i) };
++    return { place, look, index: new (N > 65535 ? Uint32Array : Uint16Array)(this.i) };
+   }
+ }
+ 
+diff --git a/frontend/src/render/wanderer/camp.ts b/frontend/src/render/wanderer/camp.ts
+new file mode 100644
+index 000000000..a7c1f35c9
+--- /dev/null
++++ b/frontend/src/render/wanderer/camp.ts
+@@ -0,0 +1,56 @@
++// camp.ts: what somebody has built on the Wanderer's back (world/wandererHere.ts LANDING): a landing of planks on its side, with a rail and a lantern, and the rope ladder that
++// hangs from it. It reaches the ground when the beast lies down.
++import * as THREE from 'three';
++import { MeshStandardNodeMaterial } from 'three/webgpu';
++import { attribute, float, mix, positionGeometry, sin, uniform, vec3 } from 'three/tsl';
++import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
++import type { Vec3 } from '../../types/nodes.ts';
++import { HANGS_M, LANDING, rungs, seat } from '../../world/wandererHere.ts';
++
++const WOOD = ['#8a6a48', '#7b5c3d', '#977653', '#6e5236'], ROPE = '#b79c6c', IRON = '#3a3430', GLASS = '#ffc36a';
++
++export function makeCamp() {
++  let lot = 41; const r = () => (lot = (lot * 48271) % 2147483647) / 2147483647;
++  const parts: THREE.BufferGeometry[] = [], hanging: THREE.BufferGeometry[] = [];
++  const box = (into: THREE.BufferGeometry[], [w, h, d]: readonly [number, number, number], [x, y, z]: readonly [number, number, number], hex: string, turn: readonly [number, number, number] = [0, 0, 0], gives = 0) => {
++    const g = new THREE.BoxGeometry(w, h, d), n = g.getAttribute('position').count, c = new THREE.Color(hex), own = 0.86 + 0.28 * r(), paint = new Float32Array(n * 4);
++    for (let i = 0; i < n; i++) paint.set([c.r * own, c.g * own, c.b * own, gives], i * 4);
++    g.setAttribute('paint', new THREE.BufferAttribute(paint, 4)); g.deleteAttribute('uv');
++    g.rotateX(turn[0]).rotateY(turn[1]).rotateZ(turn[2]).translate(x, y, z); into.push(g);
++  };
++  const wood = () => WOOD[Math.floor(r() * WOOD.length)]!, { long, wide } = LANDING;
++  // Planks from the turf out, on two beams that run back into the hill, and two props.
++  const N = 11, each = (wide * 2) / N;
++  for (let i = 0; i < N; i++) box(parts, [each * 0.93, 0.13, long * 2 + (r() - 0.5) * 0.4], [-wide + each * (i + 0.5), -0.07 + (r() - 0.5) * 0.03, (r() - 0.5) * 0.12], wood(), [0, (r() - 0.5) * 0.02, 0]);
++  for (const s of [-1, 1]) {
++    box(parts, [wide * 2 + 5, 0.26, 0.26], [2.4, -0.27, s * long * 0.7], WOOD[3]!);
++    box(parts, [0.24, 4.6, 0.24], [-wide + 1.5, -2.1, s * long * 0.7], WOOD[3]!, [0, 0, -0.62]);
++    box(parts, [0.2, 1.5, 0.2], [-wide + 0.2, 0.6, s * (long - 0.1)], WOOD[1]!); box(parts, [0.2, 1.4, 0.2], [0.4, 0.6, s * (long - 0.1)], WOOD[1]!); box(parts, [0.18, 1.3, 0.18], [wide - 0.2, 0.55, s * (long - 0.1)], WOOD[1]!);
++    for (const y of [1.18, 0.62]) box(parts, [wide * 2, 0.09, 0.09], [0, y, s * (long - 0.1)], ROPE);
++  }
++  // Its lantern, on a tall post by the ladder.
++  box(parts, [0.22, 3.6, 0.22], [-wide + 0.2, 1.7, -long + 0.1], WOOD[1]!); box(parts, [1.1, 0.14, 0.14], [-wide - 0.2, 3.4, -long + 0.1], WOOD[1]!);
++  box(parts, [0.05, 0.4, 0.05], [-wide - 0.62, 3.15, -long + 0.1], IRON); box(parts, [0.46, 0.08, 0.46], [-wide - 0.62, 2.95, -long + 0.1], IRON); box(parts, [0.34, 0.46, 0.34], [-wide - 0.62, 2.68, -long + 0.1], GLASS, [0, 0, 0], 1); box(parts, [0.42, 0.07, 0.42], [-wide - 0.62, 2.42, -long + 0.1], IRON);
++  // The ladder, from its foot up: its rungs face the way one climbs.
++  for (const s of [-1, 1]) box(hanging, [0.085, HANGS_M, 0.085], [s * 0.42, HANGS_M / 2, 0], ROPE);
++  for (let y = 0.3; y < HANGS_M; y += 0.42) box(hanging, [0.98, 0.075, 0.1], [(r() - 0.5) * 0.05, y, 0], wood(), [0, 0, (r() - 0.5) * 0.05]);
++
++  const m = new MeshStandardNodeMaterial({ roughness: 0.9, metalness: 0 }), dark = uniform(0), paint = attribute<'vec4'>('paint', 'vec4'), grain = sin(positionGeometry.x.mul(9).add(positionGeometry.z.mul(37)).add(sin(positionGeometry.z.mul(5)).mul(2))).mul(0.5).add(0.5);
++  m.name = 'wanderer camp';
++  m.userData.openSky = true;
++  m.colorNode = paint.rgb.mul(mix(float(0.78), float(1.08), grain)) as unknown as Vec3;
++  m.emissiveNode = vec3(1, 0.55, 0.16).mul(paint.w).mul(mix(float(0.7), float(7), dark)) as unknown as Vec3;
++  const landing = new THREE.Mesh(mergeGeometries(parts)!, m), rope = new THREE.Mesh(mergeGeometries(hanging)!, m), group = new THREE.Group();
++  for (const mesh of [landing, rope]) { mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; }
++  group.add(landing, rope); group.name = 'the-wanderers-camp';
++  const at = new THREE.Vector3();
++  return {
++    group, dark,
++    /** Where its breast has gone. */
++    step() {
++      landing.quaternion.copy(seat.lies); landing.position.copy(at.set(LANDING.x, LANDING.y, LANDING.z).applyQuaternion(seat.lies).add(seat.at));
++      rope.position.set(rungs.x, rungs.y, rungs.z); rope.rotation.y = Math.atan2(rungs.ox, rungs.oz);
++    },
++    dispose() { landing.geometry.dispose(); rope.geometry.dispose(); m.dispose(); },
++  };
 +}
 diff --git a/frontend/src/render/wanderer/garden.ts b/frontend/src/render/wanderer/garden.ts
 new file mode 100644
@@ -280,10 +416,10 @@ index 000000000..cbcf7da2d
 +}
 diff --git a/frontend/src/render/wanderer/look.ts b/frontend/src/render/wanderer/look.ts
 new file mode 100644
-index 000000000..791bc74a9
+index 000000000..9aed5f84e
 --- /dev/null
 +++ b/frontend/src/render/wanderer/look.ts
-@@ -0,0 +1,118 @@
+@@ -0,0 +1,119 @@
 +// look.ts: how the Wanderer looks (world/wanderer.ts): grey stones that time has rounded (sculpt.ts), gold in the seams between them, which a slow light runs up through from every foot
 +// that comes down, and turf on its back and its brow. One mesh, one draw.
 +import * as THREE from 'three';
@@ -318,7 +454,8 @@ index 000000000..791bc74a9
 +  /** Its bones as they are, and as they were a picture ago. */
 +  const now = Array.from(BONES, () => new THREE.Matrix4()), was = Array.from(BONES, () => new THREE.Matrix4()), bones = uniformArray(now, 'mat4'), before = uniformArray(was, 'mat4');
 +  /** Seconds since each of its feet came down (left fist, right fist, left foot, right foot); how dark it is, 0 to 1. */
-+  const fell = uniform(new THREE.Vector4(99, 99, 99, 99)), dark = uniform(0), time = uniform(0);
++  const fell = uniform(new THREE.Vector4(99, 99, 99, 99)), dark = uniform(0), time = uniform(0), sleeps = uniform(0);
++  // Asleep its light is low and comes and goes with its breath, and its eyes are shut.
 +  const m = new MeshStandardNodeMaterial({ roughness: 0.93, metalness: 0 });
 +  m.name = 'wanderer';
 +  m.userData.openSky = true; // render/skyLightNode.ts
@@ -389,9 +526,9 @@ index 000000000..791bc74a9
 +  m.emissiveNode = Fn(() => {
 +    // The gold: a thread by day, a glow by night. Where a foot has just come down it runs up from there.
 +    const thick = sin(own.x.mul(0.31).add(own.y.mul(0.43))).mul(sin(own.z.mul(0.37).sub(own.y.mul(0.21)))).mul(0.13).add(0.17).add(length(positionView).mul(0.0007)), thread = smoothstep(thick.add(0.1), thick.mul(0.35), vein), glow = exp(vein.div(0.85).negate());
-+    const breath = sin(time.mul(0.7).add(own.y.mul(0.12))).mul(0.14).add(0.86), gold = mix(vec3(1, 0.4, 0.05), vec3(1, 0.56, 0.13), thread);
++    const breath = mix(sin(time.mul(0.7).add(own.y.mul(0.12))).mul(0.14).add(0.86), sin(time.mul(0.52)).mul(0.24).add(0.34), sleeps), gold = mix(vec3(1, 0.4, 0.05), vec3(1, 0.56, 0.13), thread);
 +    const seen = thread.mul(mix(float(1.05), float(2.2), dark)).add(glow.mul(mix(float(0.05), float(0.4), dark))).mul(turf.oneMinus()).mul(breath.add(exp(runs.x.div(3.6).pow(2).negate()).mul(runs.y).mul(mix(float(2.4), float(4), dark))));
-+    return gold.mul(seen).add(vec3(1, 0.68, 0.26).mul(eye).mul(mix(float(2.2), float(4), dark)));
++    return gold.mul(seen).add(vec3(1, 0.68, 0.26).mul(eye).mul(mix(float(2.2), float(4), dark)).mul(sleeps.oneMinus()));
 +  })();
 +  m.aoNode = open.mul(0.6).add(0.4);
 +  const sun = uniform(sunDirRef.current).onRenderUpdate(() => sunDirRef.current) as unknown as Vec3, cloud = cloudShadeNode(positionWorld, sun);
@@ -399,21 +536,27 @@ index 000000000..791bc74a9
 +
 +  const mesh = new THREE.Mesh(g, m);
 +  mesh.name = 'wanderer'; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true;
-+  return { mesh, now, was, fell, dark, time, dispose() { g.dispose(); m.dispose(); table.dispose(); } };
++  return { mesh, now, was, fell, dark, time, sleeps, dispose() { g.dispose(); m.dispose(); table.dispose(); } };
 +}
 +export type WandererBody = ReturnType<typeof makeWandererBody>;
 diff --git a/frontend/src/render/wanderer/makers.ts b/frontend/src/render/wanderer/makers.ts
 new file mode 100644
-index 000000000..b38d9c16a
+index 000000000..5956f902f
 --- /dev/null
 +++ b/frontend/src/render/wanderer/makers.ts
-@@ -0,0 +1,6 @@
-+// makers.ts: what wanderer.job.ts makes, by name; and the page, where there is no worker. Its stones and its garden, each near and small.
+@@ -0,0 +1,12 @@
++// makers.ts: what wanderer.job.ts makes, by name; and the page, where there is no worker. Its stones, what of them bears a foot, and its garden, each near and small, and the garden's grass.
 +import { garden } from './garden.ts';
 +import { sculpt } from './sculpt.ts';
++import { solidOf } from './solid.ts';
++import { turf } from './turf.ts';
 +
 +const grows = (level: number) => ({ chest: garden('chest', level), pelvis: garden('pelvis', level), head: garden('head', level) });
-+export const WORKS = { stones: () => sculpt(0.95), 'small stones': () => sculpt(1.3), garden: () => grows(1), 'small garden': () => grows(2) };
++const FINE = 0.95, SMALL = 1.3, COARSE = 2.4;
++export const WORKS = {
++  stones: () => sculpt(FINE), 'small stones': () => sculpt(SMALL), solid: () => solidOf(sculpt(FINE), sculpt(COARSE)), 'small solid': () => solidOf(sculpt(SMALL), sculpt(COARSE)),
++  garden: () => grows(1), 'small garden': () => grows(2), turf: () => { const drawn = sculpt(FINE); return { chest: turf('chest', drawn), pelvis: turf('pelvis', drawn) }; },
++};
 diff --git a/frontend/src/render/wanderer/sculpt.ts b/frontend/src/render/wanderer/sculpt.ts
 new file mode 100644
 index 000000000..47a4099a9
@@ -587,6 +730,115 @@ index 000000000..47a4099a9
 +  for (let y = 26; y > -8; y -= 0.3) if (skin(piece, [x, y, z])[0] < 0) return y;
 +  return null;
 +}
+diff --git a/frontend/src/render/wanderer/solid.ts b/frontend/src/render/wanderer/solid.ts
+new file mode 100644
+index 000000000..7bb40ae27
+--- /dev/null
++++ b/frontend/src/render/wanderer/solid.ts
+@@ -0,0 +1,28 @@
++// solid.ts: what of the Wanderer bears a foot (world/wandererHere.ts), out of its own picture: the tops of its body, as finely as it is drawn, and every side of it, coarsely, for
++// while it lies in the land as a hill. PURE: a helper runs it.
++import { SIZE } from '../../world/wandererSize.ts';
++import { BONES, type Bone, type Sculpted } from './sculpt.ts';
++
++/** Metres, in the bone's own space. */
++export interface Ground { points: Float32Array; corners: Uint32Array }
++export const CARRIES = ['chest', 'pelvis', 'head'] as const satisfies readonly Bone[];
++
++/** The triangles of one bone, those that look up or all of them. */
++function part({ place, told }: Sculpted, bone: Bone, up: boolean): Ground {
++  const seat = new Map<string, number>(), points: number[] = [], corners: number[] = [], b = BONES.indexOf(bone), at = (i: number, k: number) => place[i * 3 + k]! * SIZE;
++  for (let i = 0; i < place.length / 3; i += 3) {
++    if (told[i * 4] !== b) continue;
++    const u = [0, 1, 2].map((k) => at(i + 1, k) - at(i, k)), v = [0, 1, 2].map((k) => at(i + 2, k) - at(i, k)), n = [u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!], long = Math.hypot(...n);
++    if (long < 1e-6 || (up && n[1]! / long < 0.2)) continue;
++    for (const j of [i, i + 1, i + 2]) {
++      const key = [0, 1, 2].map((k) => Math.round(at(j, k) * 50)).join();
++      let s = seat.get(key);
++      if (s === undefined) { s = points.length / 3; seat.set(key, s); points.push(at(j, 0), at(j, 1), at(j, 2)); }
++      corners.push(s);
++    }
++  }
++  return { points: Float32Array.from(points), corners: Uint32Array.from(corners) };
++}
++
++export interface Solid { tops: Ground[]; walls: Ground[] }
++export const solidOf = (drawn: Sculpted, coarse: Sculpted): Solid => ({ tops: CARRIES.map((bone) => part(drawn, bone, true)), walls: BONES.map((bone) => part(coarse, bone, false)) });
+diff --git a/frontend/src/render/wanderer/turf.ts b/frontend/src/render/wanderer/turf.ts
+new file mode 100644
+index 000000000..4398011a1
+--- /dev/null
++++ b/frontend/src/render/wanderer/turf.ts
+@@ -0,0 +1,69 @@
++// turf.ts: the grass and the flowers of the garden the Wanderer carries, for whoever is up there: blades in tufts over its breast and its hips, as leaves of its own trees' material
++// (garden.ts). From the ground its turf is painted (look.ts). PURE and seeded: a helper runs it.
++import { grown, hex, lerp, mix3, norm, Tree, BARK, type V3 } from '../trees/growTree.ts';
++import { LAYER } from '../trees/leafLayers.ts';
++import { BONES, type Bone, type sculpt } from './sculpt.ts';
++
++const DEEP = hex('#5F8A24'), BODY = hex('#86AE33'), TIP = hex('#D3DE72'), HEART = hex('#FFC93A');
++const PETALS = ['#FFFFFF', '#FFF3C4', '#F48FC0', '#8FA2FF', '#FFFFFF', '#F7B733', '#C98BF0'].map(hex);
++/** Where it grows on each: the middle's place before the bone, half its width and its length, tufts and flowers, all in the bone's own space. */
++const BEDS: Readonly<Partial<Record<Bone, readonly [cz: number, rx: number, rz: number, tufts: number, flowers: number]>>> = { chest: [-3, 17.6, 15.6, 5200, 620], pelvis: [1, 10, 10, 1300, 150] };
++
++const CELL = 0.22, REACH = 20, SIDE = Math.ceil((REACH * 2) / CELL) + 1;
++/** How high the turf stands as it is drawn, over a grid round the bone. (What the stones are run together from lies up to a metre under it.) */
++function lie({ place, told }: ReturnType<typeof sculpt>, bone: Bone) {
++  const high = new Float32Array(SIDE * SIDE).fill(-99), own = BONES.indexOf(bone);
++  for (let i = 0; i < place.length; i += 9) {
++    if (told[(i / 3) * 4] !== own) continue;
++    const [ax, ay, az, bx, by, bz, cx, cy, cz] = place.subarray(i, i + 9) as unknown as [number, number, number, number, number, number, number, number, number], d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
++    if (Math.abs(d) < 1e-6) continue;
++    const cell = (v: number) => Math.min(SIDE - 1, Math.max(0, (v + REACH) / CELL));
++    for (let gz = Math.ceil(cell(Math.min(az, bz, cz))); gz <= cell(Math.max(az, bz, cz)); gz++) for (let gx = Math.ceil(cell(Math.min(ax, bx, cx))); gx <= cell(Math.max(ax, bx, cx)); gx++) {
++      const x = gx * CELL - REACH, z = gz * CELL - REACH, u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d, v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d;
++      if (u > -0.01 && v > -0.01 && u + v < 1.01) high[gz * SIDE + gx] = Math.max(high[gz * SIDE + gx]!, u * ay + v * by + (1 - u - v) * cy);
++    }
++  }
++  return (x: number, z: number) => {
++    const fx = (x + REACH) / CELL, fz = (z + REACH) / CELL, gx = Math.floor(fx), gz = Math.floor(fz), at = (i: number, k: number) => high[(gz + k) * SIDE + gx + i] ?? -99, u = fx - gx, v = fz - gz;
++    const y = lerp(lerp(at(0, 0), at(1, 0), u), lerp(at(0, 1), at(1, 1), u), v);
++    return Math.min(at(0, 0), at(1, 0), at(0, 1), at(1, 1)) < -90 ? null : y;
++  };
++}
++
++export function turf(bone: 'chest' | 'pelvis', drawn: ReturnType<typeof sculpt>) {
++  const [cz, rx, rz, tufts, flowers] = BEDS[bone]!, topOf = lie(drawn, bone);
++  return grown(() => {
++    const t = new Tree(0, 77 + bone.length, BARK.oak), { m, r } = t, skin = LAYER.barkSmooth;
++    t.H = 1e6;
++    /** A place on the turf, thick in some spots and thin in others, or null at its edge. */
++    const spot = (): V3 | null => {
++      const a = r() * Math.PI * 2, q = Math.sqrt(r()), x = Math.cos(a) * rx * q, z = cz + Math.sin(a) * rz * q, y = topOf(x, z);
++      const e = 0.3, dx = topOf(x + e, z), dz = topOf(x, z + e);
++      return y === null || dx === null || dz === null || Math.abs(dx - y) + Math.abs(dz - y) > 0.95 ? null : [x, y - 0.03, z];
++    };
++    const blade = (at: V3, a: number, high: number, wide: number, lean: number, shade: number) => {
++      const o = [Math.cos(a), 0, Math.sin(a)], w = [-o[2]! * wide, 0, o[0]! * wide], ph = r(), n = norm([o[0]! * 0.25, 1, o[2]! * 0.25]);
++      const put = (u: number, side: number, c: V3, ao: number) => m.vert([at[0]! + o[0]! * lean * u * u + w[0]! * side, at[1]! + high * u, at[2]! + o[2]! * lean * u * u + w[2]! * side], n, 0.5, 0.5, mix3(c, DEEP, shade), ao, [0, u * u * 0.5, u * 0.35, ph], skin, 1, 1);
++      const first = put(0, -1, BODY, 0.75); put(0, 1, BODY, 0.75); put(1, 0, TIP, 1);
++      m.i.push(first, first + 1, first + 2);
++    };
++    for (let i = 0; i < tufts; i++) {
++      const at = spot(); if (!at) continue;
++      const lush = 0.5 + 0.5 * Math.sin(at[0]! * 0.9 + Math.sin(at[2]! * 0.7) * 2), high = lerp(0.18, 0.42, lush) * (0.75 + 0.5 * r()), a0 = r() * 7, shade = 0.35 * r() * (1 - lush * 0.6);
++      for (let k = 0; k < 9; k++) blade([at[0]! + (r() - 0.5) * 0.34, at[1]!, at[2]! + (r() - 0.5) * 0.34], a0 + k * 0.71, high * (0.6 + 0.6 * r()), 0.009 + 0.008 * r(), high * (0.3 + 0.7 * r()), shade);
++    }
++    for (let i = 0; i < flowers; i++) {
++      const at = spot(); if (!at) continue;
++      const c = PETALS[Math.floor((0.5 + 0.5 * Math.sin(at[0]! * 0.5 + at[2]! * 0.8) + r() * 0.35) * 6.9 / 1.35)]!, high = 0.24 + 0.2 * r(), a = r() * 7, y = at[1]! + high, wide = 0.075 + 0.045 * r(), ph = r(), lean: V3 = [Math.cos(a) * 0.3, 1, Math.sin(a) * 0.3];
++      blade([at[0]!, at[1]!, at[2]!], a, high * 1.02, 0.012, 0.02, 0);
++      const put = (x: number, up: number, z: number, k: V3, ao: number) => m.vert([at[0]! + x, y + up - x * lean[0]! - z * lean[2]!, at[2]! + z], norm(lean), 0.5, 0.5, k, ao, [0, 0.5, 0.3, ph], skin, 1, 0.8);
++      const heart = put(0, 0.012, 0, HEART, 1);
++      for (let k = 0; k < 6; k++) {
++        const b = a + k * Math.PI / 3, e = 0.42;
++        const p = put(Math.cos(b - e) * wide * 0.75, 0.03, Math.sin(b - e) * wide * 0.75, c, 0.9); put(Math.cos(b) * wide, 0.035, Math.sin(b) * wide, c, 1); put(Math.cos(b + e) * wide * 0.75, 0.03, Math.sin(b + e) * wide * 0.75, c, 0.9);
++        m.i.push(heart, p, p + 1, heart, p + 1, p + 2);
++      }
++    }
++    return t;
++  });
++}
 diff --git a/frontend/src/render/wanderer/wanderer.job.ts b/frontend/src/render/wanderer/wanderer.job.ts
 new file mode 100644
 index 000000000..bc10b6980
@@ -631,14 +883,67 @@ index 000000000..5bf850fac
 +  });
 +  return light;
 +}) as unknown as () => Float;
+diff --git a/frontend/src/travel/ladder.ts b/frontend/src/travel/ladder.ts
+index 960a7b3bc..1e710ff28 100644
+--- a/frontend/src/travel/ladder.ts
++++ b/frontend/src/travel/ladder.ts
+@@ -3,11 +3,7 @@
+ // There is no key for it. Walk at a ladder, looking at it, and the keys that walk you there take you up it; walk away from it off the
+ // ground, or off the edge at its top, and they take you down; let go and you hang on. So a stick climbs as a keyboard does.
+ import type { Flat, Point } from '../types/place.ts';
+-import { WATCHTOWER } from '../world/hubLayout.ts';
+-
+-/** The foot's centre between its rails, the way it faces out (ox, oz), and the height its top is stepped off at. */
+-interface Ladder extends Readonly<Point> { readonly ox: number; readonly oz: number; readonly top: number }
+-const LADDERS: readonly Ladder[] = [WATCHTOWER.ladder];
++import { LADDERS, type Ladder } from '../world/ladders.ts';
+ 
+ export const CLIMB = { speed: 4.2, over: 4, hold: 0.47, leapOut: 5, leapUp: 5 } as const; // m/s; metres from the rungs to the body's middle
+ const HALF_WIDE = 0.8;
+@@ -33,7 +29,7 @@ export const makeLadder = (): Hold => ({ on: null, off: 0, vel: { x: 0, y: 0, z:
+ 
+ const NEAR_M = 5;
+ /** Whether any ladder is close enough to `p` to be worth a frame's look. */
+-export const nearLadder = (p: Readonly<Flat>) => LADDERS.some((l) => Math.abs(p.x - l.x) < NEAR_M && Math.abs(p.z - l.z) < NEAR_M);
++export const nearLadder = (p: Readonly<Flat>) => { for (const l of LADDERS) if (Math.abs(p.x - l.x) < NEAR_M && Math.abs(p.z - l.z) < NEAR_M) return true; return false; };
+ 
+ /** Where `p` stands on ladder `l`: { along, side, up }, metres out from its rungs, along its width and over its foot. */
+ const onLadder = (l: Ladder, p: Readonly<Point>) => {
+@@ -47,6 +43,7 @@ const into = (l: Ladder, f: Readonly<Climber>) => -(f.wx * l.ox + f.wz * l.oz) /
+ /** One frame. Returns the velocity to move at while a ladder is held (and on the frame it is leapt from), else null. */
+ export function stepLadder(s: Hold, f: Readonly<Climber>): Point | null {
+   s.off = Math.max(0, s.off - f.dt);
++  if (s.on && !LADDERS.has(s.on)) s.on = null;
+   if (!s.on) {
+     if (s.off > 0 || !f.live || !f.wish) return null;
+     for (const l of LADDERS) {
+@@ -66,7 +63,7 @@ export function stepLadder(s: Hold, f: Readonly<Climber>): Point | null {
+     s.on = null;
+     s.off = LEFT_S;
+     v.x = l.ox * CLIMB.leapOut; v.y = CLIMB.leapUp; v.z = l.oz * CLIMB.leapOut;
+-    return v;
++    return along(l, v);
+   }
+   const inward = f.live && f.wish ? into(l, f) : 0;
+   let out, up = 0;
+@@ -91,5 +88,7 @@ export function stepLadder(s: Hold, f: Readonly<Climber>): Point | null {
+   v.x = l.ox * out + l.oz * across;
+   v.z = l.oz * out - l.ox * across;
+   v.y = up;
+-  return v;
++  return along(l, v);
+ }
++/** Its own way added. */
++const along = ({ goes }: Ladder, v: Point) => { if (goes) { v.x += goes.x; v.y += goes.y; v.z += goes.z; } return v; };
 diff --git a/frontend/src/utils/helper.worker.ts b/frontend/src/utils/helper.worker.ts
-index 9ecb79222..e88f080c3 100644
+index 9ecb79222..118d3f0bf 100644
 --- a/frontend/src/utils/helper.worker.ts
 +++ b/frontend/src/utils/helper.worker.ts
-@@ -22,13 +22,14 @@ const JOBS = {
+@@ -22,13 +22,15 @@ const JOBS = {
    torrents: () => import('../world/torrents.job.ts'),
    trees: () => import('../render/trees/treeModels.job.ts'),
    voice: () => import('../audio/voice.job.ts'),
++  walk: () => import('../world/wandererWalk.job.ts'),
 +  wanderer: () => import('../render/wanderer/wanderer.job.ts'),
    waterMap: () => import('../world/waterMap.job.ts'),
  } satisfies Record<string, () => Promise<{ job: Job }>>;
@@ -647,7 +952,7 @@ index 9ecb79222..e88f080c3 100644
  /** Those whose answer hangs on nothing but the ask, and takes longer to work out than to read: what a visit asks for as it begins is kept for the next one
   *  (utils/kept.ts), which asks the same. */
 -const ONCE: ReadonlySet<JobName> = new Set(['ahead', 'clay', 'cracks', 'halls', 'lair', 'seek', 'torrents', 'trees', 'waterMap']);
-+const ONCE: ReadonlySet<JobName> = new Set(['ahead', 'clay', 'cracks', 'halls', 'lair', 'seek', 'torrents', 'trees', 'wanderer', 'waterMap']);
++const ONCE: ReadonlySet<JobName> = new Set(['ahead', 'clay', 'cracks', 'halls', 'lair', 'seek', 'torrents', 'trees', 'walk', 'wanderer', 'waterMap']);
  const BEGINS_MS = 120000;
  const works = shelf('works', madeBy(self.location.href), 'all', 300);
  async function once(name: string, ask: unknown, job: (ask: unknown, tell: Tell) => unknown, tell: Tell) {
@@ -671,18 +976,34 @@ index 89619a6ae..93edb78a2 100644
        <primitive object={draws.open.mesh} />
        <primitive object={draws.edge.mesh} />
        <FarTrees source={source} reach={trees} cut={cut} />
+diff --git a/frontend/src/world/ladders.ts b/frontend/src/world/ladders.ts
+new file mode 100644
+index 000000000..560cd17a0
+--- /dev/null
++++ b/frontend/src/world/ladders.ts
+@@ -0,0 +1,9 @@
++// ladders.ts: every ladder that hangs in the land. travel/ladder.ts is how one goes up it.
++import type { Point } from '../types/place.ts';
++import { WATCHTOWER } from './hubLayout.ts';
++
++/** The foot's centre between its rails, the way it faces out (ox, oz), and the height its top is stepped off at; `goes`: how fast it goes by itself, m/s, if what it hangs from walks. */
++export interface Ladder extends Readonly<Point> { readonly ox: number; readonly oz: number; readonly top: number; readonly goes?: Readonly<Point> }
++export const LADDERS = new Set<Ladder>([WATCHTOWER.ladder]);
++/** Another one; answers the way to take it down. Whoever has a hand on it then falls. */
++export function addLadder(l: Ladder) { LADDERS.add(l); return () => { LADDERS.delete(l); }; }
 diff --git a/frontend/src/world/wanderer.test.ts b/frontend/src/world/wanderer.test.ts
 new file mode 100644
-index 000000000..31b344977
+index 000000000..be0973bbd
 --- /dev/null
 +++ b/frontend/src/world/wanderer.test.ts
-@@ -0,0 +1,44 @@
+@@ -0,0 +1,59 @@
 +import { beforeAll, describe, expect, it } from 'vitest';
 +import { Vector3 } from 'three';
 +import { BONES } from '../render/wanderer/sculpt.ts';
 +import { GAME_UNITS_PER_SECOND } from '../game/dayNight.ts';
++import { SEA_LEVEL } from './oceanProfile.ts';
 +import { seedClimate, surfaceBlockAt } from './climate.ts';
-+import { LIMBS, ROUND, SIZE, STRIDE, SWINGS, gaitAt, layWalk, newGait, printOf, type Walk } from './wanderer.ts';
++import { LIMBS, REST, RESTS, ROUND, SIZE, WALKS, STRIDE, SWINGS, gaitAt, layWalk, newGait, printOf, type Walk } from './wanderer.ts';
 +
 +const ground = (x: number, z: number) => surfaceBlockAt(Math.floor(x), Math.floor(z)).groundY + 0.5;
 +let walk: Walk;
@@ -694,14 +1015,15 @@ index 000000000..31b344977
 +    for (let i = 0; i < walk.long; i++) { const d = Math.hypot(walk.path[i * 4]!, walk.path[i * 4 + 1]!); least = Math.min(least, d); most = Math.max(most, d); }
 +    expect(least).toBeGreaterThan(180);
 +    expect(most).toBeLessThan(350);
-+    const pace = (walk.long / ROUND) * GAME_UNITS_PER_SECOND;
++    const pace = (walk.long / WALKS) * GAME_UNITS_PER_SECOND;
 +    expect(pace, 'metres a second').toBeGreaterThan(1.6);
 +    expect(pace).toBeLessThan(3.6);
 +  });
 +  it('stands on feet that do not slide, each on the land', () => {
-+    const g = newGait(), print = new Vector3(), foot = new Vector3(), units = (STRIDE / walk.long) * ROUND;
++    const g = newGait(), print = new Vector3(), foot = new Vector3(), units = (STRIDE / walk.long) * WALKS;
 +    for (let n = 0; n < 400; n++) {
 +      const clock = 137 + (n / 40) * units; gaitAt(clock, walk, g);
++      if (g.doing.lies > 0) continue;
 +      LIMBS.forEach(({ when, bones, sole }, i) => {
 +        const u = g.gone / STRIDE - when, k = Math.floor(u); if (u - k < SWINGS || u - k > 0.85) return;
 +        printOf(walk, i, k, print); foot.setFromMatrixPosition(g.bones[BONES.indexOf(bones[2])]!);
@@ -720,22 +1042,42 @@ index 000000000..31b344977
 +    gaitAt(ROUND * 3 + 77, walk, b); gaitAt(77, walk, a);
 +    expect(p.setFromMatrixPosition(a.bones[0]!).distanceTo(q.setFromMatrixPosition(b.bones[0]!))).toBeLessThan(STRIDE);
 +  });
++  it('lies down twice on its way, on level dry land, and gets up again', () => {
++    const g = newGait(), p = new Vector3(), beds = new Set<number>(); let long = 0;
++    for (let t = 0; t < ROUND; t += 5) {
++      gaitAt(t, walk, g);
++      if (g.doing.lies < 1) continue;
++      beds.add(g.doing.bed); long += 5;
++      expect(g.chest.y - g.doing.bed, 'its breast on the ground').toBeLessThan(17 * SIZE);
++      for (const { bones, sole } of LIMBS) { p.setFromMatrixPosition(g.bones[BONES.indexOf(bones[2])]!); expect(Math.abs(p.y - sole * SIZE - ground(p.x, p.z)), `${bones[2]} at ${t}`).toBeLessThan(3); }
++    }
++    expect(beds.size).toBe(RESTS);
++    expect(long).toBeGreaterThan(RESTS * REST * 0.7);
++    for (const { y } of walk.rests) expect(y).toBeGreaterThan(SEA_LEVEL);
++  });
 +});
 diff --git a/frontend/src/world/wanderer.ts b/frontend/src/world/wanderer.ts
 new file mode 100644
-index 000000000..b3895871e
+index 000000000..018cfc42e
 --- /dev/null
 +++ b/frontend/src/world/wanderer.ts
-@@ -0,0 +1,140 @@
+@@ -0,0 +1,187 @@
 +// wanderer.ts: the way of the Wanderer round the valley, and how it walks. A giant of stones with gold in its joints and a garden on its back, taller than any wood, that has gone
 +// round the Hearth since the mountain broke; it is out of sight behind a hill, or wades through the bay, or stands over the trees at the end of a lane. Where it is and where each of
 +// its feet stands follows from the world's clock alone, so friends see it in one place. It is solid to nobody. Pure.
 +import * as THREE from 'three';
 +import { BONES, type Bone } from '../render/wanderer/sculpt.ts';
++import { SEA_LEVEL } from './oceanProfile.ts';
++import { SIZE } from './wandererSize.ts';
++
++export { SIZE };
 +
 +type GroundAt = (x: number, z: number) => number;
-+/** Units of the clock in which it goes round once: a day and a half, so that each day finds it elsewhere. A new world begins with it in sight. */
-+export const ROUND = 1800;
++/** Units of the clock that it walks in one round, how often it lies down on the way and for how long, and so how long a round is: a little over two days, so that each day finds it
++ *  elsewhere. A new world begins with it in sight, and on its first two evenings it lies down with the sun. */
++export const WALKS = 1800, RESTS = 2, REST = 400, ROUND = WALKS + RESTS * REST;
++/** Of that rest: how long it takes to come to a stand, to go down, and to get up again. */
++const STOPS = 24, DOWN = 34, UP = 34;
 +/** Where on its round a new world finds it: a bearing from the Hearth, 0 in the north and a quarter turn in the east. */
 +const BEGINS = -0.62;
 +/** How near to the Hearth it comes and how far off it goes, metres; in the north it keeps nearer, where whoever comes into the world looks first. */
@@ -743,7 +1085,7 @@ index 000000000..b3895871e
 +/** No deeper than this under the land's usual height does it care to wade. */
 +const DEEP = 9;
 +
-+export interface Walk { /** Once round, metres. */ long: number; /** x, z, the way it goes and the land's height there, smoothed, for each metre. */ path: Float32Array; groundAt: GroundAt }
++export interface Walk { /** Once round, metres. */ long: number; /** x, z, the way it goes and the land's height there, smoothed, for each metre. */ path: Float32Array; /** Where it lies down: metres from where its round begins, and how high the land is there. */ rests: readonly { at: number; y: number }[]; groundAt: GroundAt }
 +
 +/** Lays its way: round the Hearth, by the gentlest ground there is. */
 +export function layWalk(groundAt: GroundAt): Walk {
@@ -781,11 +1123,43 @@ index 000000000..b3895871e
 +    high.push((sides[0]! + sides[1]! + sides[2]!) / 6 + Math.max(...sides) / 2); // over the higher of its two sides, or it would walk with that arm folded
 +  }
 +  for (let m = 0; m < long; m++) { let sum = 0; for (let k = -24; k <= 24; k += 3) sum += high[(m + k + long) % long]!; path[m * 4 + 3] = sum / 17; }
-+  return { long, path, groundAt };
++  return { long, path, groundAt, rests: BEDS.map(([from, to]) => bedOf(path, long, groundAt, from, to)) };
++}
++/** For what shares of its round a bed is looked for. */
++const BEDS = [[0.12, 0.46], [0.56, 0.92]] as const;
++/** The most level dry land on its way between two shares of it. */
++function bedOf(path: Float32Array, long: number, groundAt: GroundAt, from: number, to: number) {
++  let best = { at: 0, y: 0, cost: Infinity };
++  for (let m = Math.round(from * long); m < to * long; m += 9) {
++    const [x, z, way] = [path[m * 4]!, path[m * 4 + 1]!, path[m * 4 + 2]!], high: number[] = [], under: number[] = [];
++    for (const f of [-34, -17, 0, 17, 34, 48]) for (const l of [-26, -13, 0, 13, 26]) {
++      const y = groundAt(x + Math.sin(way) * f + Math.cos(way) * l, z + Math.cos(way) * f - Math.sin(way) * l);
++      high.push(y); if (Math.abs(l) < 20 && Math.abs(f) < 20) under.push(y);
++    }
++    const low = Math.min(...high), cost = Math.max(...high) - low + Math.max(0, SEA_LEVEL + 1 - low) * 6;
++    if (cost < best.cost) best = { at: m, y: under.reduce((p, q) => p + q, 0) / under.length, cost };
++  }
++  return { at: best.at, y: best.y };
 +}
 +
-+/** How large it is, beside the body that its bones were cut for (render/wanderer/sculpt.ts): 78 metres to its shoulders. */
-+export const SIZE = 1.4;
++/** What it is about at a moment. `gone`: metres it has walked since the world began. `lies`: 0 on its feet to 1 lying down, on the land at `bed`. `wakes`: units of the clock since it began to get up, or under 0. */
++export interface Doing { gone: number; lies: number; bed: number; wakes: number }
++/** Metres made while a pace rises from 0 to 1 as smoothstep does, over one. */
++const gathers = (u: number) => (u <= 0 ? 0 : u >= 1 ? u - 0.5 : u * u * u - 0.5 * u * u * u * u);
++export function doingAt(clock: number, walk: Walk, out: Doing): Doing {
++  const n = Math.floor(clock / ROUND), t = clock - n * ROUND, pace = walk.long / WALKS;
++  let walked = t; out.lies = 0; out.bed = 0; out.wakes = -1;
++  walk.rests.forEach(({ at, y }, i) => {
++    const from = at / pace + i * REST;
++    walked -= STOPS * (gathers((t - from) / STOPS + 0.5) - gathers((t - from - REST) / STOPS + 0.5));
++    const down = t - from - STOPS / 2, up = t - (from + REST - STOPS / 2 - UP);
++    if (down > 0 && up < UP) { out.lies = smooth(down / DOWN) * (1 - smooth(up / UP)); out.bed = y; }
++    if (up >= 0 && up < UP * 2) out.wakes = up;
++  });
++  out.gone = n * walk.long + walked * pace;
++  return out;
++}
++
 +/** Metres from one print of a foot to the next, and for what share of that the foot is in the air. */
 +export const STRIDE = 30 * SIZE, SWINGS = 0.3;
 +/** What it stands on: when in its stride each comes forward, how far before its middle and how far to its side it is set down, how high its joint with the limb is over the sole, and
@@ -799,11 +1173,14 @@ index 000000000..b3895871e
 +const CHEST = { up: 38 * SIZE, ahead: 8 * SIZE }, PELVIS = { up: 26.5 * SIZE, ahead: -13 * SIZE }, ARM = big([17, 15.6]), LEG = big([11.6, 10.6]);
 +/** In its own measure. */
 +const SHOULDER = [18.5, 1, 3.5] as const, HIP = [8.5, -3.8, -1] as const, NECK = [0, 3, 19] as const;
++/** Lying down, in its own measure: how high its halves are over the land, how far its neck gives, and where its hands and feet lie, before its middle and to its side: its hands before
++ *  it and its elbows and knees out to its sides, low, as a cat lies. */
++const LIES = { chest: 11.4, pelvis: 7, neck: -4, limbs: [[34, 16], [34, -16], [-19, 16], [-19, -16]] } as const;
 +const LEANS = Math.atan2(CHEST.up - PELVIS.up, CHEST.ahead - PELVIS.ahead);
 +const NUMBER = Object.fromEntries(BONES.map((b, i) => [b, i])) as Record<Bone, number>;
 +
-+export interface Gait { bones: THREE.Matrix4[]; /** Metres it has gone, its middle on the land, and the way it goes. */ gone: number; x: number; z: number; y: number; heads: number; /** Of each limb: metres it has gone since that foot came down, and where it did. */ down: { since: number; at: THREE.Vector3 }[]; chest: THREE.Vector3 }
-+export const newGait = (): Gait => ({ bones: BONES.map(() => new THREE.Matrix4()), gone: 0, x: 0, z: 0, y: 0, heads: 0, down: LIMBS.map(() => ({ since: 0, at: new THREE.Vector3() })), chest: new THREE.Vector3() });
++export interface Gait { bones: THREE.Matrix4[]; /** What it is about. */ doing: Doing; /** Metres it has gone, its middle on the land, and the way it goes. */ gone: number; x: number; z: number; y: number; heads: number; /** Of each limb: metres it has gone since that foot came down, and where it did. */ down: { since: number; at: THREE.Vector3 }[]; chest: THREE.Vector3 }
++export const newGait = (): Gait => ({ bones: BONES.map(() => new THREE.Matrix4()), doing: { gone: 0, lies: 0, bed: 0, wakes: -1 }, gone: 0, x: 0, z: 0, y: 0, heads: 0, down: LIMBS.map(() => ({ since: 0, at: new THREE.Vector3() })), chest: new THREE.Vector3() });
 +
 +const on = (walk: Walk, s: number, c: number) => { const f = ((s % walk.long) + walk.long) % walk.long, i = Math.floor(f), k = f - i, a = walk.path[i * 4 + c]!, b = walk.path[((i + 1) % walk.long) * 4 + c]!; return c === 2 ? a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k : a + (b - a) * k; };
 +const _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _p = new THREE.Vector3(), front = new THREE.Vector3(), left = new THREE.Vector3(), turn = new THREE.Euler(0, 0, 0, 'YXZ'), whole = new THREE.Vector3(SIZE, SIZE, SIZE), quat = new THREE.Quaternion();
@@ -823,7 +1200,7 @@ index 000000000..b3895871e
 +
 +/** How it stands at `clock`: every bone in the world. `looks`: how far its head is turned, to its left and up. */
 +export function gaitAt(clock: number, walk: Walk, out: Gait, looks: readonly [number, number] = [0, 0]): Gait {
-+  const s = (clock / ROUND) * walk.long, a = on(walk, s, 2), step = s / STRIDE, wave = (at: number) => Math.cos((step - at) * Math.PI * 2);
++  const { gone: s, lies, bed } = doingAt(clock, walk, out.doing), a = on(walk, s, 2), step = s / STRIDE, wave = (at: number) => Math.cos((step - at) * Math.PI * 2);
 +  out.gone = s; out.x = on(walk, s, 0); out.z = on(walk, s, 1); out.y = on(walk, s, 3); out.heads = a;
 +  front.set(Math.sin(a), 0, Math.cos(a)); left.set(Math.cos(a), 0, -Math.sin(a));
 +  let sinks = 0;
@@ -837,36 +1214,275 @@ index 000000000..b3895871e
 +      tips[i] = Math.sin(Math.PI * t) * (i < 2 ? 0.55 : 0.35);
 +    } else { down.at.copy(w); down.since = (f - SWINGS) * STRIDE; tips[i] = i < 2 ? 0 : 0.32 * smooth((f - 0.86) / 0.14); sinks += Math.exp(-(((down.since / SIZE - 1.3) / 1.2) ** 2)); }
 +    w.y += (sole + Math.max(0, tips[i]!) * (i < 2 ? 0 : 1.6)) * SIZE;
++    if (lies > 0) {
++      const [f0, l0] = LIES.limbs[i]!, x = out.x + (front.x * f0 + left.x * l0) * SIZE, z = out.z + (front.z * f0 + left.z * l0) * SIZE;
++      w.lerp(_a.set(x, walk.groundAt(x, z) + sole * SIZE, z), lies); tips[i]! *= 1 - lies;
++    }
 +  });
 +  // Its weight goes over to the side that stands. Neither half is ever higher than its limbs reach.
-+  const half = (which: typeof CHEST, joint: readonly number[], limbs: readonly [number, number], bones: readonly number[], sways: number, at: number, to: THREE.Vector3) => {
++  const half = (which: typeof CHEST, joint: readonly number[], limbs: readonly [number, number], bones: readonly number[], sways: number, at: number, low: number, to: THREE.Vector3) => {
 +    const lie = on(walk, s + which.ahead, 3), swing = -wave(at) * sways * SIZE;
 +    to.set(on(walk, s + which.ahead, 0), 0, on(walk, s + which.ahead, 1)).addScaledVector(left, swing);
 +    let y = lie + which.up + (0.35 * wave(at * 2) - sinks * 0.55) * SIZE;
 +    for (const i of limbs) { const m = i % 2 ? -1 : 1, w = wrists[i]!, jx = to.x + (left.x * joint[0]! * m + front.x * joint[2]!) * SIZE, jz = to.z + (left.z * joint[0]! * m + front.z * joint[2]!) * SIZE, long = bones[0]! + bones[1]! - 1.1 * SIZE, off = Math.hypot(w.x - jx, w.z - jz); y = lower(y, w.y + Math.sqrt(Math.max(4, long * long - off * off)) - joint[1]! * SIZE, 2); }
 +    to.y = Math.max(y, lie + which.up - 8 * SIZE); // where the land falls away under it a foot hangs, rather than that it goes down on its belly
-+    for (const i of limbs) wrists[i]!.y = lower(wrists[i]!.y, to.y + joint[1]! * SIZE - 0.45 * (bones[0]! + bones[1]!), 4 * SIZE); // and where a cliff stands beside it the hand goes into the rock: no arm is lifted over its own shoulder
++    for (const i of limbs) wrists[i]!.y = lower(wrists[i]!.y, to.y + joint[1]! * SIZE - (0.45 - lies) * (bones[0]! + bones[1]!), 4 * SIZE); // and where a cliff stands beside it the hand goes into the rock: no arm is lifted over its own shoulder
++    to.y += (bed + (low + 0.22 * Math.sin(clock * 0.21)) * SIZE - to.y) * lies; // it breathes in its sleep
 +  };
 +  const chest = out.chest, pelvis = _c;
-+  half(CHEST, SHOULDER, [0, 1], ARM, 1.7, 0.4, chest); half(PELVIS, HIP, [2, 3], LEG, 1.5, 0.15, pelvis);
++  half(CHEST, SHOULDER, [0, 1], ARM, 1.7, 0.4, LIES.chest, chest); half(PELVIS, HIP, [2, 3], LEG, 1.5, 0.15, LIES.pelvis, pelvis);
 +  const lean = LEANS - Math.atan2(chest.y - pelvis.y, Math.hypot(chest.x - pelvis.x, chest.z - pelvis.z));
 +  out.bones[NUMBER.chest]!.compose(chest, quat.setFromEuler(turn.set(lean, a + 0.05 * wave(0.65), 0.035 * wave(0.4))), whole);
 +  out.bones[NUMBER.pelvis]!.compose(pelvis, quat.setFromEuler(turn.set(lean, a - 0.05 * wave(0.4), 0.04 * wave(0.15))), whole);
-+  _p.set(NECK[0]!, NECK[1]!, NECK[2]!).applyMatrix4(out.bones[NUMBER.chest]!);
-+  out.bones[NUMBER.head]!.compose(_p, quat.setFromEuler(turn.set(lean * 0.5 + 0.06 + 0.05 * Math.sin(clock * 0.047) - looks[1] + sinks * 0.02, a + 0.16 * Math.sin(clock * 0.021) + looks[0], 0.03 * Math.sin(clock * 0.034))), whole);
++  _p.set(NECK[0]!, NECK[1]! + LIES.neck * lies, NECK[2]!).applyMatrix4(out.bones[NUMBER.chest]!);
++  out.bones[NUMBER.head]!.compose(_p, quat.setFromEuler(turn.set(lean * 0.5 + 0.06 + 0.05 * Math.sin(clock * 0.047) - looks[1] + sinks * 0.02 + 0.2 * lies, a + 0.16 * Math.sin(clock * 0.021) + looks[0], 0.03 * Math.sin(clock * 0.034))), whole);
 +  LIMBS.forEach(({ bones: [upper, fore, end] }, i) => {
 +    const arm = i < 2, m = i % 2 ? -1 : 1, joint = arm ? SHOULDER : HIP, [l1, l2] = (arm ? ARM : LEG) as [number, number], w = wrists[i]!;
 +    _a.set(joint[0]! * m, joint[1]!, joint[2]!).applyMatrix4(out.bones[arm ? NUMBER.chest : NUMBER.pelvis]!);
 +    // Two bones between two places: elbows go back and out, knees forward.
 +    const d = _b.subVectors(w, _a), reach = l1 + l2 - 0.4 * SIZE, long = lower(d.length(), reach, 6 * SIZE), along = (l1 * l1 - l2 * l2 + long * long) / (2 * long), high = Math.sqrt(Math.max(0, l1 * l1 - along * along));
 +    d.normalize();
-+    _p.set(0, 0.55, 0).addScaledVector(front, arm ? -0.7 : 0.95).addScaledVector(left, m * (arm ? 0.65 : 0.3)); _p.addScaledVector(d, -_p.dot(d)).normalize();
++    _p.set(0, 0.55 - 0.6 * lies, 0).addScaledVector(front, arm ? -0.7 + 0.9 * lies : 0.95 - 0.5 * lies).addScaledVector(left, m * (arm ? 0.65 + 0.2 * lies : 0.3 + 0.9 * lies)); _p.addScaledVector(d, -_p.dot(d)).normalize();
 +    const mid = _p.multiplyScalar(high).addScaledVector(d, along).add(_a), foot = d.multiplyScalar(long).add(_a);
 +    hang(out.bones[NUMBER[upper]]!, _a, mid); hang(out.bones[NUMBER[fore]]!, mid, foot);
 +    out.bones[NUMBER[end]]!.compose(foot, quat.setFromEuler(turn.set(tips[i]!, a, 0)), whole);
 +  });
 +  return out;
 +}
+diff --git a/frontend/src/world/wandererHere.test.ts b/frontend/src/world/wandererHere.test.ts
+new file mode 100644
+index 000000000..1b60768a0
+--- /dev/null
++++ b/frontend/src/world/wandererHere.test.ts
+@@ -0,0 +1,66 @@
++// The Wanderer as play stands on it: up its ladder while it lies, onto the turf, and round the valley on its back when it gets up.
++import * as RAPIER from '@dimforge/rapier3d-compat';
++import { Vector3 } from 'three';
++import { beforeAll, expect, it, vi } from 'vitest';
++import { moveKinematic } from '../game/kinematicMove.ts';
++import { makeRide, noteRide, stepCarriers } from '../game/movingGround.ts';
++import { sculpt } from '../render/wanderer/sculpt.ts';
++import { solidOf } from '../render/wanderer/solid.ts';
++import { makeLadder, stepLadder } from '../travel/ladder.ts';
++import { seedClimate } from './climate.ts';
++import { REST, WALKS } from './wanderer.ts';
++import { attachWanderer, LANDING, onWanderer, rungs, seat, setLanding, stepWanderer, wanderer, wandererLive } from './wandererHere.ts';
++
++vi.mock('../store/useGameStore.tsx', () => ({ useGameStore: { getState: () => ({ gameTime: 0 }) } }));
++const shape = sculpt(1.3), solid = solidOf(shape, sculpt(2.4));
++beforeAll(async () => { await RAPIER.init(); seedClimate(12345); });
++
++it('is climbed while it lies, and carries whoever is up there over the land when it gets up', () => {
++  const physics = new RAPIER.World({ x: 0, y: 0, z: 0 }), mine = attachWanderer(physics, RAPIER), dt = 1 / 30, UNITS = 2.5;
++  let frame = 0;
++  setLanding(shape); mine.shape(solid);
++  wandererLive.clock = 10; stepWanderer(frame++, dt);
++  const { walk } = wanderer, bed = walk!.rests[0]!, from = bed.at / (walk!.long / WALKS), asleep = from + 60;
++  wandererLive.clock = asleep;
++  for (let i = 0; i < 3; i++) { stepWanderer(frame++, dt); physics.step(); }
++  expect(wanderer.gait.doing.lies).toBe(1);
++  // The land it lies on, and a player two metres before the ladder.
++  physics.createCollider(RAPIER.ColliderDesc.cuboid(200, 1, 200).setTranslation(wanderer.gait.x, bed.y - 1, wanderer.gait.z));
++  expect(rungs.y, 'it reaches the ground').toBeLessThan(bed.y);
++  const body = physics.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(rungs.x + rungs.ox * 2, bed.y + 0.95, rungs.z + rungs.oz * 2)), collider = physics.createCollider(RAPIER.ColliderDesc.capsule(0.5, 0.4), body);
++  physics.step();
++  const kcc = physics.createCharacterController(0.02), ride = makeRide(), hold = makeLadder(), local = new Vector3(), start = new Vector3();
++  kcc.enableAutostep(1.05, 0.2, true); kcc.setMaxSlopeClimbAngle(Math.PI / 4); kcc.setMinSlopeSlideAngle(Math.PI / 3.4); kcc.enableSnapToGround(0.3); kcc.setUp({ x: 0, y: 1, z: 0 });
++  ride.world = physics;
++  const floorOf = () => { for (let i = 0; i < kcc.numComputedCollisions(); i++) { const c = kcc.computedCollision(i)!; if (c.normal1.y > 0.5) return c.collider; } return null; };
++  const inBreast = () => { const p = body.translation(); return local.set(p.x, p.y, p.z).sub(seat.at).applyQuaternion(seat.lies.clone().invert()); };
++  let fall = 0, stood = 0;
++  const go = (seconds: number, clock: (t: number) => number, wish: () => { x: number; z: number } | null) => {
++    for (let t = 0; t < seconds; t += dt, frame++) {
++      wandererLive.clock = clock(t);
++      const ground = kcc.computedGrounded() ? floorOf() : null, w = wish(), p = body.translation();
++      noteRide(ride, ground, dt); stepCarriers(frame, dt);
++      const v = stepLadder(hold, { dt, feet: { x: p.x, y: p.y - 0.9, z: p.z }, grounded: !!ground, live: true, jump: false, wish: !!w, wx: w?.x ?? 0, wz: w?.z ?? 0, fx: w?.x ?? 0, fz: w?.z ?? 0 });
++      fall = v || ground ? -1 : fall - 30 * dt;
++      moveKinematic(body, kcc, collider, v ? { x: v.x * dt, y: v.y * dt, z: v.z * dt } : { x: (w?.x ?? 0) * 5 * dt, y: fall * dt, z: (w?.z ?? 0) * 5 * dt }, undefined, undefined, undefined, ride);
++      physics.step();
++      if (ground) stood++;
++    }
++  };
++  // Up, over the landing and onto the turf.
++  go(15, (t) => asleep + t * UNITS, () => (inBreast().x < LANDING.x + 4 ? { x: -rungs.ox, z: -rungs.oz } : null));
++  expect(inBreast().x, 'over the landing').toBeGreaterThan(LANDING.x);
++  expect(inBreast().y).toBeGreaterThan(LANDING.y - 1);
++  expect(onWanderer(body.translation())).toBe(true);
++  // It gets up and walks off with them.
++  start.copy(inBreast()); const was = { ...body.translation() }; stood = 0;
++  const rises = from + REST - 60, SECONDS = 70;
++  go(SECONDS, (t) => rises + t * UNITS, () => null);
++  expect(wanderer.gait.doing.lies).toBe(0);
++  const now = body.translation();
++  expect(now.y - was.y, 'metres higher').toBeGreaterThan(15);
++  expect(Math.hypot(now.x - was.x, now.z - was.z), 'metres gone').toBeGreaterThan(30);
++  expect(inBreast().distanceTo(start), 'metres it let them slide').toBeLessThan(3);
++  expect(stood / (SECONDS / dt)).toBeGreaterThan(0.9);
++  mine.remove();
++});
+diff --git a/frontend/src/world/wandererHere.ts b/frontend/src/world/wandererHere.ts
+new file mode 100644
+index 000000000..7d2cf816b
+--- /dev/null
++++ b/frontend/src/world/wandererHere.ts
+@@ -0,0 +1,130 @@
++// wandererHere.ts: the Wanderer as it is this frame (wanderer.ts), for what draws it (render/Wanderer.tsx) and for whoever is on it. Its back is ground and carries them
++// (game/movingGround.ts), a rope ladder hangs from the landing on its side (render/wanderer/camp.ts), and while it lies in the land as a hill all of it is rock.
++import * as THREE from 'three';
++import type { RigidBody, World } from '@dimforge/rapier3d-compat';
++import { DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND } from '../game/dayNight.ts';
++import { addCarrier, stepCarriers } from '../game/movingGround.ts';
++import { BONES, type Sculpted } from '../render/wanderer/sculpt.ts';
++import type { Solid } from '../render/wanderer/solid.ts';
++import { followSkyClock, makeSkyClock } from '../render/skyClock.ts';
++import { useGameStore } from '../store/useGameStore.tsx';
++import { addLadder, type Ladder } from './ladders.ts';
++import type { Point } from '../types/place.ts';
++import { helper } from '../utils/helpers.ts';
++import { inTheDark } from './caves/eyeLight.ts';
++import { getClimateSeed } from './climate.ts';
++import { heightOf } from './islebackHere.ts';
++import { CREATURE_GROUPS } from './structureColliders.ts';
++import { gaitAt, layWalk, newGait, type Walk } from './wanderer.ts';
++import { SIZE } from './wandererSize.ts';
++import { groundUnder } from './wandererWalk.job.ts';
++
++/** For a film or a picture: the clock it goes by in place of the world's. */
++export const wandererLive: { clock: number | null } = { clock: null };
++/** Its walk (null until that is laid), how it stands, the clock it goes by, and whether it is out of the player's world: in a mission, in a cave. */
++export const wanderer = { walk: null as Walk | null, gait: newGait(), clock: 0, out: true };
++
++/** Whoever is as near as this, metres, it looks at, if it can turn its head so far. */
++const LOOKS = 150, TURNS = 0.95;
++const sky = makeSkyClock(), looks: [number, number] = [0, 0], _to = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), rigid = BONES.map(() => ({ at: new THREE.Vector3(), lies: new THREE.Quaternion() }));
++let land: unknown, asked: unknown;
++
++function laysWalk(seed: number) {
++  if (asked === seed) return;
++  asked = seed; wanderer.walk = null;
++  const comes = (walk: Omit<Walk, 'groundAt'>) => { if (asked === seed) { wanderer.walk = { ...walk, groundAt: groundUnder }; land = seed; } };
++  if (typeof Worker === 'undefined') { comes(layWalk(groundUnder)); return; }
++  const h = helper('walk');
++  h.onmessage = ({ data }: MessageEvent<Walk>) => { comes(data); h.terminate(); };
++  h.onerror = () => { h.terminate(); comes(layWalk(groundUnder)); };
++  h.postMessage(seed);
++}
++
++/** One frame of it, `dt` seconds: whoever asks first, the player who may stand on it or its picture. */
++function step(dt: number) {
++  const st = useGameStore.getState(), { gait } = wanderer, seed = getClimateSeed();
++  if (land !== seed || !wanderer.walk) laysWalk(seed);
++  wanderer.clock = wandererLive.clock ?? followSkyClock(sky, st.gameTime, Math.min(dt, 0.25), st.dawnRush ? DAWN_RUSH_UNITS_PER_SECOND : GAME_UNITS_PER_SECOND);
++  wanderer.out = !wanderer.walk || !!st.missionHere || inTheDark() > 0.95;
++  if (!wanderer.walk) return;
++  // It turns its head, slowly, after whoever is near, but not in its sleep.
++  const p = st.playerPosition, head = _to.setFromMatrixPosition(gait.bones[2]!), dx = p ? p.x - head.x : 0, dz = p ? p.z - head.z : 0, off = Math.hypot(dx, dz), aside = Math.atan2(dx, dz) - gait.heads, turn = Math.atan2(Math.sin(aside), Math.cos(aside));
++  const much = p && !onWanderer(p) ? THREE.MathUtils.smoothstep(LOOKS - off, 0, 40) * THREE.MathUtils.smoothstep(2.6 - Math.abs(turn), 0, 0.7) * (1 - gait.doing.lies) : 0, eases = 1 - Math.exp(-dt * 0.7);
++  looks[0] += (THREE.MathUtils.clamp(turn, -TURNS, TURNS) * much - looks[0]) * eases; looks[1] += ((p ? THREE.MathUtils.clamp(Math.atan2(p.y - head.y, Math.max(8, off)), -0.6, 0.2) : 0) * much - looks[1]) * eases;
++  gaitAt(wanderer.clock, wanderer.walk, gait, looks);
++  gait.bones.forEach((m, i) => { m.decompose(rigid[i]!.at, rigid[i]!.lies, _s); });
++  if (solid) moves(solid, p);
++  hangs(dt);
++}
++let stepped: number | null = null;
++/** For what draws it: the frame `now`, `dt` long. Where it can be stood on it is moved with all else that carries. */
++export function stepWanderer(now: number, dt: number) { if (solid) stepCarriers(now, dt); else if (now !== stepped) { stepped = now; step(dt); } }
++
++/** Where its breast is, unscaled: what is built on it goes by this. */
++export const seat = rigid[0]!;
++/** Whether somebody at `p` is on its back or in the air just over it. */
++export const onWanderer = (p: Readonly<Point>) => !wanderer.out && (_s.set(p.x, p.y, p.z).sub(seat.at).applyQuaternion(_q.copy(seat.lies).invert()), Math.abs(_s.x) < 28 * SIZE * 0.8 && Math.abs(_s.z + 4) < 24 * SIZE && _s.y > 8 * SIZE && _s.y < 60);
++
++// THE LADDER. It hangs from the outer edge of a landing on its right side, behind the arm: in its breast's own space, metres.
++/** The landing: its middle, half its width along the beast and out from it, and its floor's height (setLanding). The ladder reaches the land when it lies. */
++export const LANDING = { x: -15.6 * SIZE, z: -11.4 * SIZE, long: 2.1, wide: 2.9, y: 20 }, HANGS_M = 55;
++const goes = { x: 0, y: 0, z: 0 }, ladder: { -readonly [K in keyof Ladder]: Ladder[K] } = { x: 0, y: -999, z: 0, ox: 1, oz: 0, top: HANGS_M, goes };
++let hung: (() => void) | null = null;
++function hangs(dt: number) {
++  const at = _to.set(LANDING.x - LANDING.wide, LANDING.y, LANDING.z).applyQuaternion(seat.lies).add(seat.at), fresh = ladder.y < -900;
++  goes.x = fresh || !dt ? 0 : (at.x - ladder.x) / dt; goes.y = fresh || !dt ? 0 : (at.y - HANGS_M - ladder.y) / dt; goes.z = fresh || !dt ? 0 : (at.z - ladder.z) / dt;
++  ladder.x = at.x; ladder.y = at.y - HANGS_M; ladder.z = at.z;
++  ladder.ox = -Math.cos(wanderer.gait.heads); ladder.oz = Math.sin(wanderer.gait.heads);
++  if (!wanderer.out && solid?.up) hung ??= addLadder(ladder); else { hung?.(); hung = null; }
++}
++/** Finds how high the turf stands where the landing meets it, on the body as it is drawn. */
++export function setLanding({ place, told }: Pick<Sculpted, 'place' | 'told'>) {
++  const points: number[] = [], x = (LANDING.x + LANDING.wide) / SIZE, z = LANDING.z / SIZE;
++  for (let i = 0; i < place.length; i += 9) if (told[(i / 3) * 4] === 0 && Math.abs(place[i]! - x) < 3 && Math.abs(place[i + 2]! - z) < 3) for (let k = 0; k < 9; k++) points.push(place[i + k]!);
++  const y = heightOf({ points: Float32Array.from(points), corners: Uint32Array.from({ length: points.length / 3 }, (_, i) => i) }, { x, z });
++  if (y !== null) LANDING.y = y * SIZE + 0.35;
++}
++/** Where the ladder hangs now, for its picture. */
++export const rungs: Readonly<Ladder> = ladder;
++
++// WHAT IS SOLID.
++interface Held { bodies: RigidBody[]; /** Its tops are there. */ up: boolean; /** All of it is. */ rock: boolean; tops: number }
++let solid: Held | null = null;
++/** How near to a bone's joint one is inside of its stone, metres. */
++const WITHIN = BONES.map((b) => SIZE * ({ chest: 21, pelvis: 15, head: 12 } as Record<string, number>)[b]! || SIZE * 9);
++const inside = (p: Readonly<Point>) => rigid.some(({ at }, i) => (at.x - p.x) ** 2 + (at.y - p.y) ** 2 + (at.z - p.z) ** 2 < WITHIN[i]! ** 2);
++function moves(held: Held, p: Readonly<Point> | null | undefined) {
++  held.bodies.forEach((body, i) => { if (body.isValid()) { body.setTranslation(rigid[i]!.at, true); body.setRotation(rigid[i]!.lies, true); } });
++  const up = !wanderer.out && held.tops > 0, rock = up && wanderer.gait.doing.lies >= 1 && (held.rock || !p || onWanderer(p) || !inside(p));
++  if (up !== held.up || rock !== held.rock) {
++    held.up = up; held.rock = rock;
++    held.bodies.forEach((body, i) => { for (let k = 0; k < body.numColliders(); k++) body.collider(k).setEnabled(k === 0 && i < held.tops ? up : rock); });
++  }
++}
++/** Its bodies in this physics world; answers the way to give them their shape and to take them out. */
++export function attachWanderer(physics: World, rapier: typeof import('@dimforge/rapier3d-compat')) {
++  const { ColliderDesc, RigidBodyDesc } = rapier, bodies = BONES.map(() => physics.createRigidBody(RigidBodyDesc.fixed())), offs = bodies.map((b, i) => addCarrier(b, i ? null : step)), mine: Held = { bodies, up: false, rock: false, tops: 0 };
++  solid = mine;
++  return {
++    /** What bears a foot (solid.ts), and the landing. */
++    shape({ tops, walls }: Solid) {
++      if (mine.tops) return;
++      const { x, z, long, wide } = LANDING;
++      const add = (i: number, desc: InstanceType<typeof ColliderDesc>) => { physics.createCollider(desc.setCollisionGroups(CREATURE_GROUPS), bodies[i]!).setEnabled(false); };
++      tops.forEach(({ points, corners }, i) => {
++        if (i) { add(i, ColliderDesc.trimesh(points, corners)); return; }
++        // The landing's floor and its underside are of a piece with the turf.
++        const n = points.length / 3, box: number[] = [], faces = [0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5];
++        for (const y of [LANDING.y, LANDING.y - 0.3]) for (const a of [-1, 1]) for (const b of [-1, 1]) box.push(x + a * wide, y, z + b * long);
++        add(0, ColliderDesc.trimesh(Float32Array.from([...points, ...box]), Uint32Array.from([...corners, ...faces.map((k) => k + n)])));
++      });
++      walls.forEach(({ points, corners }, i) => { add(i, ColliderDesc.trimesh(points, corners)); });
++      mine.tops = tops.length;
++    },
++    remove() {
++      for (const off of offs) off();
++      if (solid === mine) { solid = null; hung?.(); hung = null; }
++      for (const b of bodies) if (b.isValid()) physics.removeRigidBody(b);
++    },
++  };
++}
+diff --git a/frontend/src/world/wandererSize.ts b/frontend/src/world/wandererSize.ts
+new file mode 100644
+index 000000000..866d87fe9
+--- /dev/null
++++ b/frontend/src/world/wandererSize.ts
+@@ -0,0 +1,2 @@
++/** How large the Wanderer is, beside the body that its bones were cut for (render/wanderer/sculpt.ts): 78 metres to its shoulders. */
++export const SIZE = 1.4;
+diff --git a/frontend/src/world/wandererWalk.job.ts b/frontend/src/world/wandererWalk.job.ts
+new file mode 100644
+index 000000000..90e8ef8f9
+--- /dev/null
++++ b/frontend/src/world/wandererWalk.job.ts
+@@ -0,0 +1,12 @@
++// wandererWalk.job.ts: lays the Wanderer's way round the valley (wanderer.ts), off the page: it looks at the land in ten thousand places.
++import type { Tell } from '../utils/helper.worker.ts';
++import { seedClimate, surfaceBlockAt } from './climate.ts';
++import { layWalk } from './wanderer.ts';
++
++/** The ground it walks on, at a place. */
++export const groundUnder = (x: number, z: number) => surfaceBlockAt(Math.floor(x), Math.floor(z)).groundY + 0.5;
++export const job = (seed: number, tell: Tell) => {
++  seedClimate(seed);
++  const { long, path, rests } = layWalk(groundUnder);
++  tell({ seed, long, path, rests }, [path.buffer]);
++};
 diff --git a/frontend/tests/world/far-land.test.jsx b/frontend/tests/world/far-land.test.jsx
 index 1958d07c1..d22a6b5d8 100644
 --- a/frontend/tests/world/far-land.test.jsx

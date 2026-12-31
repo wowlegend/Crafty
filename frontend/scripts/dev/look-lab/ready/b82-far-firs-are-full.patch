@@ -1,0 +1,142 @@
+diff --git a/docs/superpowers/decisions.d/2026-12-31-far-firs-are-full.md b/docs/superpowers/decisions.d/2026-12-31-far-firs-are-full.md
+new file mode 100644
+index 000000000..6658220a3
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2026-12-31-far-firs-are-full.md
+@@ -0,0 +1,7 @@
++# Far firs are as full as near ones (2026-12-31)
++
++A fir close by is a mass of shoots with heaps of snow. Past the loaded land it is a picture (`world/farTreeAtlas.ts`), and that was taken of the plain cards, which lie flat: seen from the side, a comb.
++Where the two stood side by side the wood changed its kind.
++
++- What sits for the picture (`growTree`'s `sits`) now has the near fir's own shoots, each as a card, and its heaps of snow. It is grown and drawn once, so a frame costs what it did.
++- A heap of snow is never wider than a metre or so: on the longest boughs it was a sheet.
+diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
+index 4860e4db6..1e9c6980f 100644
+--- a/frontend/src/render/trees/growTree.ts
++++ b/frontend/src/render/trees/growTree.ts
+@@ -94,6 +94,8 @@ export class Tree {
+   r: () => number;
+   bark: Bark;
+   twigs: number[] | null;
++  /** It sits for the picture that stands for it far off (world/farTreeAtlas.ts), taken once: its shoots are cards of their own. */
++  sits = sitting;
+   constructor(level: number, seed: number, bark: Bark) {
+     this.level = level;
+     this.twigs = wantsTwigs && level < 2 ? [] : null;
+@@ -260,7 +262,7 @@ export class Tree {
+     layer: number; laden?: boolean; rows?: number; fold?: number; colour: (t: number, s: number) => V3; ao: (p: V3, t: number, s: number) => number;
+     normal: (p: V3, t: number, s: number, face: V3) => V3; swing?: number; phase?: number; flutter?: number; through?: number; v0?: number; v1?: number; flat?: boolean;
+   }) {
+-    if (this.twigs && layer === LAYER.snow) { this.pillow(pts, wide, width, swing, phase); return; }
++    if ((this.twigs || this.sits) && layer === LAYER.snow) { this.pillow(pts, wide, width, swing, phase); return; }
+     if (this.twigs && layer === LAYER.frond) {
+       // A palm's: a bowed stalk, and lengths of its comb of long leaves along it, shorter at the foot and the tip.
+       const small = Math.min(1, len(sub(pts[pts.length - 1], pts[0])) / 1.8), n = small < 0.7 ? 5 : 8; // a fern's on a trunk is a third of a palm's
+@@ -288,7 +290,7 @@ export class Tree {
+       }
+       return;
+     }
+-    if (this.twigs && LEAFY.includes(layer)) {
++    if (this.twigs ? LEAFY.includes(layer) : this.sits && layer === LAYER.spray) {
+       // A bough of real shoots: twigs off both its sides and one at its tip, all lying as it does.
+       const fir = layer === LAYER.spray, n = Math.max(fir ? 3 : 2, Math.min(5, Math.round(width(0.5) * 2.2))); // near its top a fir has short boughs, and is as close as lower down
+       for (let j = 0; j <= n; j++) for (const s of j === n ? [0] : [-1, 1]) {
+@@ -296,7 +298,8 @@ export class Tree {
+         const stem = norm(add(add(d, w, s * 0.95), [0, -1, 0], 0.1)), up = norm(cross(w, d)), flatly = up[1] < 0 ? [-up[0], -up[1], -up[2]] : up, size = (width(t) + (fir ? 0.3 * Math.max(0, 1 - width(0.5)) : 0)) * (s === 0 ? 0.42 : 0.56) * (1.05 - 0.3 * t), p = add(at, stem, size * 0.5);
+         // A fir's shoots hang to either side of their bough like a roof: as flat as it grows, those over one's head were lines.
+         const face = fir ? norm(add(flatly, w, s * 0.42)) : flatly;
+-        twigWords(this.twigs, { laden, at, stem, face: norm(sub(face, [stem[0] * dot(face, stem), stem[1] * dot(face, stem), stem[2] * dot(face, stem)])), size, bow: 0.16, col: colour(Math.min(1, t + 0.2), s), ao: ao(p, Math.min(1, t + 0.15), s), crown: normal(p, t, s, face), hue: this.r() - 0.5, layer, sway: [this.bend(p[1]), swing * (0.3 + 0.7 * t), 0, phase], through });
++        const shoot = { laden, at, stem, face: norm(sub(face, [stem[0] * dot(face, stem), stem[1] * dot(face, stem), stem[2] * dot(face, stem)])), size, bow: 0.16, col: colour(Math.min(1, t + 0.2), s), ao: ao(p, Math.min(1, t + 0.15), s), crown: normal(p, t, s, face), hue: this.r() - 0.5, layer, sway: [this.bend(p[1]), swing * (0.3 + 0.7 * t), 0, phase], through };
++        if (this.twigs) twigWords(this.twigs, shoot); else this.shoot(shoot);
+       }
+       return;
+     }
+@@ -320,6 +323,13 @@ export class Tree {
+     }
+   }
+ 
++  /** A twig as a card of its own, for a picture: the bough's own leaf in small. */
++  private shoot({ at, stem, face, size, col, ao, crown, laden, layer }: { at: V3; stem: V3; face: V3; size: number; col: V3; ao: number; crown: V3; laden?: boolean; layer: number }) {
++    const { m } = this, w = norm(cross(stem, face)), first = m.count, c = laden ? mix3(col, SNOW_ON, 0.12) : col;
++    for (const [t, wide] of [[-0.12, 0.3], [0.45, 0.52], [1.1, 0.34]]) for (const s of [-1, 1]) m.vert(add(add(add(at, stem, t * size), w, s * wide * size), face, -t * t * 0.16 * size), crown, 0.5 + s * 0.5, clamp01((t + 0.12) / 1.22), c, ao, [0, 0, 0, 0], layer, 1, 0.5);
++    for (const k of [0, 2]) m.i.push(first + k, first + k + 1, first + k + 2, first + k + 1, first + k + 3, first + k + 2);
++  }
++
+   /**
+    * The snow that a bough of shoots carries: a thick soft pillow that lies along `pts` and hangs over to both sides, in lumps, with a round end that sags off
+    * the bough's tip. White stains on the shoots alone left a tree speckled, with no boughs one could tell apart.
+@@ -327,9 +337,9 @@ export class Tree {
+   private pillow(pts: readonly V3[], wide: V3, width: (t: number) => number, swing: number, phase: number) {
+     const { m, r } = this, long = len(sub(pts[pts.length - 1], pts[0])), near = this.level === 0, R = near ? 9 : 4, C = near ? 5 : 3, first = m.count, from = 0.2 + 0.16 * r(), to = 0.9 + 0.1 * r(), lump = r() * TAU, deep = 0.12 + 0.24 * Math.min(1, long / 2), heaps = long > 1 ? 2 + Math.floor(r() * 1.99) : 1; // it lies in heaps, one behind the other
+     for (let i = 0; i <= R; i++) {
+-      const u = i / R, t = lerp(from, to, u), c = along(pts, t), d = norm(sub(along(pts, Math.min(1, t + 0.04)), along(pts, t - 0.04))), w = norm(sub(wide, [d[0] * dot(wide, d), d[1] * dot(wide, d), d[2] * dot(wide, d)])), f = norm(cross(w, d)), up = f[1] < 0 ? [-f[0], -f[1], -f[2]] : f;
++      const u = lerp(i / R, 0.5 - 0.5 * Math.cos((Math.PI * i) / R), 0.75), t = lerp(from, to, u), c = along(pts, t), d = norm(sub(along(pts, Math.min(1, t + 0.04)), along(pts, t - 0.04))), w = norm(sub(wide, [d[0] * dot(wide, d), d[1] * dot(wide, d), d[2] * dot(wide, d)])), f = norm(cross(w, d)), up = f[1] < 0 ? [-f[0], -f[1], -f[2]] : f;
+       // Round at both its ends, and never as wide twice.
+-      const round = Math.sqrt(Math.max(0, 1 - Math.abs(u * 2 - 1) ** 2.2)), heap = 0.42 + 0.58 * Math.abs(Math.sin(Math.PI * heaps * u ** 0.85)) ** 0.7, half = width(t) * 0.4 * Math.min(1, round * 1.15) * heap * (1 + 0.2 * Math.sin(lump + u * 7.3)) + 0.004;
++      const round = Math.sqrt(Math.max(0, 1 - Math.abs(u * 2 - 1) ** 2.2)), heap = 0.42 + 0.58 * Math.abs(Math.sin(Math.PI * heaps * u ** 0.85)) ** 0.7, half = 0.56 * Math.tanh(width(t) * (this.sits ? 0.54 : 0.76)) * Math.min(1, round * 1.15) * heap * (1 + 0.2 * Math.sin(lump + u * 7.3)) + 0.004;
+       for (let s = 0; s <= C; s++) {
+         const q = (s / C) * 2 - 1, dome = Math.sqrt(Math.max(0, 1 - q * q)), rim = Math.abs(q) ** 3, side = q * half * (1 + 0.2 * Math.sin(lump * 2 + u * 11 + q * 5) - 0.16 * rim); // its edge turns in under it
+         const high = 0.06 + deep * round * heap * dome * (0.8 + 0.3 * Math.sin(lump * 3 + u * 9 + q * 3)) - Math.abs(q) ** 1.6 * half * 0.42 - rim * deep * 0.55 * round, p = add(add(c, w, side), up, high);
+@@ -693,7 +703,7 @@ function conifer(level: number, v: number, snow: boolean) {
+   const lean = [(r() - 0.5) * 0.5, (r() - 0.5) * 0.5];
+   const line = t.trunk({ height: H * 0.97, r0: 0.3, r1: 0.03, lean, wander: 0.12, roots: 5, flare: 1.0, flareH: 0.045, sides: 9, rings: 9, colour: (p) => mix3(BARK.pine.colour, hex('#3B4438'), smooth(skirt, skirt + 2.5, p[1])) });
+   // The dark heart of the boughs: far off, where needles are finer than a pixel, it is what keeps the tree whole. Close by it was a mast painted green from a man's height up.
+-  const heart = [0.1, 0.27, 0.44][level];
++  const heart = t.sits ? 0.15 : [0.1, 0.27, 0.44][level]!;
+   if (!wantsTwigs) t.tube([[lean[0] * 0.2, skirt + 0.5, lean[1] * 0.2], [lean[0] * 0.5, H * 0.55, lean[1] * 0.5], [lean[0] * 0.95, H * 0.97, lean[1] * 0.95]],
+     (u: number) => W * heart * Math.pow(1 - u, 0.9) * smooth(-0.04, 0.16, u) + 0.02, { sides: 9, rings: 6, colour: (_p, u) => mix3(leaf.deep, leaf.body, 0.2 + 0.4 * u) });
+   const whorls = Math.round((H - skirt) / [0.44, 0.66, 0.92][level]);
+@@ -852,13 +862,14 @@ export const VARIANTS = Object.freeze({ oak: 4, birch: 4, maple: 4, pine: 4, sno
+ export type TreeKind = keyof typeof VARIANTS;
+ 
+ /** While true a tree grows its leafy twigs apart from its mesh. */
+-let wantsTwigs = false;
++let wantsTwigs = false, sitting = false;
+ /** One tree's arrays (Mesh.arrays) and the space it takes: { place, look, index, height, reach }. `apart`: without its leafy twigs, and
+  *  those as `twigs`, for leaves of their own (the near or the mid level). */
+-export function growTree(kind: TreeKind, variant: number, level: number, apart = false) {
++export function growTree(kind: TreeKind, variant: number, level: number, apart = false, sits = false) {
+   if (!Object.hasOwn(VARIANTS, kind)) throw new RangeError(`no such tree: ${kind}`);
+   const grow = GROW[kind]; // looked up here, where the name has just been checked
+-  return grown(() => grow(level, variant), apart);
++  sitting = sits;
++  try { return grown(() => grow(level, variant), apart); } finally { sitting = false; }
+ }
+ /** What `grow` grows, as growTree gives it. */
+ export function grown(grow: () => Tree, apart = false) {
+diff --git a/frontend/src/render/trees/treeModels.job.ts b/frontend/src/render/trees/treeModels.job.ts
+index 5219e5a15..51cac4a9a 100644
+--- a/frontend/src/render/trees/treeModels.job.ts
++++ b/frontend/src/render/trees/treeModels.job.ts
+@@ -11,7 +11,7 @@ import { LEAFLESS, type Grown } from './treeGeometry.ts';
+ import { CUT } from '../../world/treeCut.ts';
+ 
+ /** What is asked of it: the leaf and bark layers, or a shape at one of its levels, or a `part` of it as an axe makes them. */
+-type Ask = { type: 'layers'; size: LeafSize } | { type: 'shape'; kind: TreeKind | RuinKind; variant: number; level: number; part?: undefined } | { type: 'shape'; kind: TreeKind; variant: number; part: TreePart };
++type Ask = { type: 'layers'; size: LeafSize } | { type: 'shape'; kind: TreeKind | RuinKind; variant: number; level: number; /** For its picture (world/farTreeAtlas.ts). */ sits?: boolean; part?: undefined } | { type: 'shape'; kind: TreeKind; variant: number; part: TreePart };
+ 
+ export const job = (data: Ask, tell: Tell): unknown => {
+   if (data.type === 'layers') return fetchLeafLayers(data.size).then((layers) => tell({ type: data.type, layers }, [...layers.detail, ...layers.relief].map((l) => l.data.buffer), !layers.lost));
+@@ -22,7 +22,7 @@ export const job = (data: Ask, tell: Tell): unknown => {
+     const { kind: tree, part } = data; // the stump stands on, near and far; the rest is only ever seen by whoever felled it
+     return send(`${kind}-${variant}-${part}`, 0, (part === 'stump' ? [0, 1, 2] : [0]).map((level) => cutTree(growTree(tree, variant, level), tree, part, CUT[tree])));
+   }
+-  const grow = (level: number, leafless = false) => (isRuin(kind) ? growRuin(kind, variant, level, leafless) : growTree(kind, variant, level, leafless));
++  const grow = (level: number, leafless = false) => (isRuin(kind) ? growRuin(kind, variant, level, leafless) : growTree(kind, variant, level, leafless, data.sits));
+   if (data.level < LEAFLESS) return send(`${kind}-${variant}`, data.level, [grow(data.level)]);
+   const [near, mid] = [grow(0, true), grow(1, true)].map(({ place, look, index, twigs }) => ({ grown: { place, look, index }, twigs }));
+   return send(`${kind}-${variant}`, LEAFLESS, [near.grown, mid.grown], near.twigs ?? undefined);
+diff --git a/frontend/src/world/FarTreesView.tsx b/frontend/src/world/FarTreesView.tsx
+index 48d944485..7ac60aba2 100644
+--- a/frontend/src/world/FarTreesView.tsx
++++ b/frontend/src/world/FarTreesView.tsx
+@@ -74,7 +74,7 @@ function growShapes() {
+       if (shapes.size === ATLAS_KINDS.length * FAR_SHAPES) { foliageLayers().then((layers) => resolve({ shapes, layers })); }
+     };
+   });
+-  for (const kind of ATLAS_KINDS) for (let variant = 0; variant < FAR_SHAPES; variant++) worker.postMessage({ type: 'shape', kind, variant, level: SAT_FOR });
++  for (const kind of ATLAS_KINDS) for (let variant = 0; variant < FAR_SHAPES; variant++) worker.postMessage({ type: 'shape', kind, variant, level: SAT_FOR, sits: true });
+   return { done, stop: () => worker.terminate() };
+ }
+ 

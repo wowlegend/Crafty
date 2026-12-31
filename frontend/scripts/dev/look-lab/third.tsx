@@ -17,7 +17,7 @@ export default async ({ world }: any) => {
   const y = g(x, z), ex = x - Math.sin(a) * far, ez = z - Math.cos(a) * far, ey = Math.max(y, g(ex, ez)) + +(E.UP ?? 2);
   const body = { x, y: y + 0.9, z };
   useGameStore.setState({ submerged: !!E.SUBM, playerPosition: body, playerRigidBodyRef: { current: { translation: () => body, linvel: () => ({ x: 0, y: 0, z: 0 }) } } } as any);
-  if (E.WCLOCK) (await at('/src/render/Wanderer.tsx')).wandererLive.clock = +E.WCLOCK;
+  if (E.WCLOCK) (await at('/src/world/wandererHere.ts')).wandererLive.clock = +E.WCLOCK;
   const it = await world({ x, z, eye: [ex, ey, ez], look: [x + Math.sin(a) * 3, y + 1.3 + +(E.HEAD ?? 0), z + Math.cos(a) * 3], hour: +(E.HOUR ?? 10), tier: E.TIER ?? 'high' });
   const Party = E.INTO ? (await at('/src/render/Feast.tsx')).Feast : null; let since = +(E.INTO ?? 0) - 6.6, said = 0, step = 0; // the feast's night, INTO seconds since it fell
   const After = () => { useFrame(({ scene }) => { const g = scene.getObjectByName('stag-of-light'); if (g) { g.visible = true; if (!g.userData.held) { g.userData.held = true; Object.defineProperty(g.userData.apart, 'value', { get: () => +E.APART!, set() {} }); } } }); return null; };

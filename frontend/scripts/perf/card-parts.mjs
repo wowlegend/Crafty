@@ -36,7 +36,7 @@ const POSES = {
   // A deep wood by night with its fireflies (render/FireflyWood.tsx), and whatever else shines there.
   fireflies: { far: true, cycle: 0.673, position: [548, 52.9, -40], lookAt: [584, 53.7, -24] },
   // The Wanderer over a meadow (render/Wanderer.tsx), as near as it fills the picture, by day and by night.
-  wanderer: { far: true, cycle: 0.25, position: [151, 53, -145], lookAt: [136, 90, -215] }, 'wanderer-night': { far: true, cycle: 0.7, position: [104, 47, 192], lookAt: [175, 88, 205] },
+  wanderer: { far: true, cycle: 0.25, position: [151, 53, -145], lookAt: [136, 90, -215] }, 'wanderer-night': { far: true, cycle: 0.7, position: [170, 50, 108], lookAt: [206, 84, 134] },
   // Fresh snow that a crowd has trodden (render/trodden.ts), by a winter wood in the late sun.
   tracks: { far: true, trodden: true, cycle: 0.44, position: [20, 49.6, 322], lookAt: [20, 46.5, 336] },
   stag: { asks: 'stag', cycle: 0.72, position: [190, 54, -50], lookAt: [214, 54, -21] },
