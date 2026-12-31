@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { clay, shaped, type Clay } from './clay.ts';
 import { ROOMS, HATCHES, GALLERY, cutOf } from './plan.ts';
-import { surface, plain } from './surfaces.ts';
+import { looks, picture, plain, surface } from './surfaces.ts';
 import {
   T, along, arch, archPath, ball, block, board, circle, clip, grain, makeKit, mesher, pave, ribbon, roundPath, slab, steps, stud, sweep, turned, wood,
 } from './kit.ts';
@@ -16,6 +16,8 @@ import {
   reliefHourglass, reliefTortoise, rug, runner, telescope, trunk, wheelLight, windowArch, windowRose, windowRound, workbench,
 } from './furniture.ts';
 import type { Copy, RoomName } from './plan.ts';
+import { WINDOWS } from './windows.ts';
+import { shaftGeometry } from './windows.ts';
 import type { Kit, Place, Point, Put, Shape, Station, Stuff } from './kit.ts';
 import type { Solid, V3 } from './shapes.ts';
 
@@ -41,8 +43,8 @@ function roomOf(name: RoomName) {
 type Lined = ReturnType<typeof roomOf>;
 const ROOM: Readonly<Record<RoomName, Lined>> = { attic: roomOf('attic'), library: roomOf('library'), works: roomOf('works'), hall: roomOf('hall') };
 
-/** The wall's picture is a dark one: this much light on it makes it honey. The painted skies are as blue as lamps allow. */
-const STONE: V3 = [1.6, 1.58, 1.95], PLASTER: V3 = [1.14, 1.1, 1.02], HEAVEN: V3 = [0.13, 0.42, 1.25], STARLIGHT: V3 = [1.0, 0.7, 0.26];
+/** The painted skies are as blue as lamps allow. */
+const STONE: V3 = [1.0, 0.97, 0.92], PLASTER: V3 = [1.3, 1.16, 1.0], STARLIGHT: V3 = [1.0, 0.7, 0.26];
 /** Grid lines from a to b about `step` apart that also pass through every one of `must`. */
 const lines = (a: number, b: number, step: number, must: readonly number[] = []) => {
   const at = [a, ...must.filter((x) => x > a && x < b).sort((x, y) => x - y), b];
@@ -116,6 +118,14 @@ function lining(kit: Kit, r: Lined, bare: Bare, gaps: Record<number, Gap>, holes
       pave(r.outline, edge(h ? h.x : []), edge(z), h && ((x, y) => x > h.x[0] && x < h.x[1] && y > z[0] && y < z[1])), [], tint);
   }
 }
+/** A room's windows (windows.ts). */
+function glaze(kit: Kit, r: Lined) {
+  for (const { room, k, x, y, w, h, kind, back = 0 } of WINDOWS) {
+    if (room !== r.name) continue;
+    const put = kit.hand(r.wall(k), r.shade).at(x, y, -back);
+    if (kind === 'arch') windowArch(put, w, h); else if (kind === 'rose') windowRose(put, w / 2, w < 2 ? 8 : 10); else windowRound(put, w / 2);
+  }
+}
 /** A flat band of another stone `from`..`to` metres in from the walls, on the floor (up) or the ceiling. */
 function band(kit: Kit, r: Lined, up: boolean, from: number, to: number, mat: Stuff, tint?: string, lift = 0.008) {
   const y = up ? OFF + lift : r.H - OFF - lift;
@@ -142,10 +152,8 @@ function attic(kit: Kit) {
     c('beam', wood(0.3, r.H, 0.3, 0.05), [0, r.H / 2, 0.05]);
     for (const y of [1.2, r.H - 1.2]) { c('iron', board(0.33, 0.09, 0.33), [0, y, 0.05], IRON); c('gold', stud(0.04), [0, y, 0.215]); }
   }
-  windowRose(W(4).at(0, 3.3, 0), 1.35, 10);
-  windowRose(W(2).at(0, 3.55, 0), 0.8, 8);
-  windowArch(W(6).at(1.35, 2.0, 0), 0.9, 2.2); windowArch(W(6).at(-1.35, 2.0, 0), 0.9, 2.2);
-  for (const k of [1, 3, 5, 7]) { windowArch(W(k).at(0, 2.6, 0), 1.05, 2.1); curtains(W(k).at(0, 2.6, 0), 1.05, 2.1); }
+  glaze(kit, r);
+  for (const k of [1, 3, 5, 7]) curtains(W(k).at(0, 2.6, 0), 1.05, 2.1);
   for (const k of [1, 2, 3, 4, 5, 6, 7]) flags(W(k).at(0, 5.5, 0), r.half(k) * 2 - 0.4);
   // Rafters let into the ceiling, low enough to walk over, meeting in a ring round the great glass.
   const top = hand(T(0, r.n[1] - OFF, 0, 0, Math.PI / 2), r.shade);
@@ -165,7 +173,7 @@ function attic(kit: Kit) {
 
 function library(kit: Kit) {
   const r = ROOM.library, W = (k: number) => kit.hand(r.wall(k), r.shade), { hand } = kit, g = GALLERY;
-  lining(kit, r, { wall: 'wall', tint: STONE, floor: 'floor', ceiling: 'paint', ceilingTint: HEAVEN }, {}, [HATCHES.library, HATCHES.attic]);
+  lining(kit, r, { wall: 'wall', tint: STONE, floor: 'floor', ceiling: 'heaven' }, {}, [HATCHES.library, HATCHES.attic]);
   band(kit, r, true, 0.7, 1.0, 'trim'); band(kit, r, true, 0.82, 0.88, 'gold', undefined, 0.012);
   band(kit, r, false, 0.55, 0.62, 'gold'); band(kit, r, false, 0.24, 0.5, 'trim');
   for (const k of EIGHT) {
@@ -201,11 +209,7 @@ function library(kit: Kit) {
   for (const [k, u, w, h] of [[1, -0.35, 3.5, 4.05], [2, 0, 4.9, 4.05], [3, 0, 4.9, 4.05], [4, 0.55, 3.3, 4.05], [5, 0, 4.2, 2.0], [6, 0, 4.6, 2.0], [7, 0, 4.0, 2.0]]) bookcase(W(k).at(u, 0, 0.02), w, h);
   bookcase(W(6).at(0.5, 6 + OFF, 0.02), 3.5, 2.6, 0.5);
   ladder(W(2).at(1.1, 0, 0), 4.1);
-  for (const k of [1, 3]) windowArch(W(k).at(0, 6.55, 0), 2.1, 3.7);
-  for (const x of [-1.75, 0, 1.75]) windowArch(W(2).at(x, 6.55, 0), 1.15, 3.7);
-  windowRose(W(0).at(0.1, 8.45, 0), 1.5, 10); windowArch(W(0).at(0, 1.0, 0), 1.7, 3.4); windowArch(W(4).at(0.45, 6.55, 0), 1.9, 3.7);
-  for (const k of [5, 7]) { windowArch(W(k).at(0, 7.1, 0), 1.7, 2.9); windowRound(W(k).at(0, 3.35, 0), 0.72); }
-  windowRound(W(6).at(0.5, 9.75, 0), 0.62); for (const x of [-1.1, 1.1]) windowRound(W(6).at(x, 3.2, 0), 0.6);
+  glaze(kit, r);
   const sky = hand(T(0, r.n[1] - OFF, 0, 0, Math.PI / 2), r.shade), hole = HATCHES.attic;
   for (let k = 0; k < 90; k++) {
     const x = (sky.rand() - 0.5) * 12, z = (sky.rand() - 0.5) * 12, s = 0.09 + sky.rand() ** 3 * 0.2;
@@ -225,7 +229,7 @@ function library(kit: Kit) {
 
 function works(kit: Kit) {
   const r = ROOM.works, W = (k: number) => kit.hand(r.wall(k), r.shade), { hand } = kit;
-  lining(kit, r, { wall: 'wall', tint: [1.3, 1.42, 2.1], floor: 'floor', ceiling: 'floor' }, {}, [HATCHES.works, HATCHES.library]);
+  lining(kit, r, { wall: 'wall', tint: [0.78, 0.88, 1.02], floor: 'floor', ceiling: 'floor' }, {}, [HATCHES.works, HATCHES.library]);
   for (const k of EIGHT) {
     const put = W(k), c = hand(r.corner(k), r.shade);
     // The stone at rest on the plate fills its corner: no moulding there, and none over it.
@@ -235,7 +239,7 @@ function works(kit: Kit) {
     c('trim', block(0.56, r.H, 0.4, 0.06), [0, r.H / 2, 0.1]);
     for (const y of [0.9, 3.6, r.H - 3.6, r.H - 0.9]) { c('iron', board(0.62, 0.22, 0.46), [0, y, 0.1], IRON); for (const x of [-0.19, 0.19]) c('gold', stud(0.04), [x, y, 0.33]); }
   }
-  for (const k of [1, 3, 5, 7]) windowArch(W(k).at(0, 2.9, 0), 1.7, 4.2);
+  glaze(kit, r);
   // The clock's own train climbs the back wall; two more wheels stand half sunk in the stone.
   const back = W(4);
   gear(back.at(-0.65, 5.0, 0.1), 1.9, 32, 6, 0.16); gear(back.at(1.586, 6.62, 0.12), 0.93, 16, 5, 0.18, 'iron', COPPER); gear(back.at(1.44, 2.93, 0.08), 1.12, 19, 5, 0.14, 'iron', IRON, 0.1);
@@ -249,7 +253,7 @@ function works(kit: Kit) {
   pipe(W(5), [[-2.35, 0.1, 0.18], [-2.35, 8.3, 0.18], [2.35, 8.3, 0.18], [2.35, 9.9, 0.18]], 0.09); gauge(W(5).at(-2.35, 3.2, 0.24), 0.17);
   pipe(W(3), [[2.35, 0.1, 0.18], [2.35, 9.9, 0.18]], 0.09); pipe(W(1), [[-2.35, 9.9, 0.18], [-2.35, 7.9, 0.18], [2.35, 7.9, 0.18], [2.35, 9.9, 0.18]], 0.09);
   // The bench stands on the right-hand wall: the corner by the plate is the stone's own.
-  workbench(W(2).at(0.1, OFF, 0.02), 3.1); windowRose(W(2).at(0, 5.6, 0), 1.45, 10);
+  workbench(W(2).at(0.1, OFF, 0.02), 3.1);
   for (const x of [-2.2, 2.2]) { const q = W(2).at(x, 4.6, 0); q('iron', block(0.03, 0.035, 0.42, 0.01), [0, 0, 0.21], IRON); q('iron', block(0.1, 0.3, 0.03, 0.01), [0, -0.05, 0.02], IRON); lantern(q.at(0, -0.01, 0.38), 1.2); }
 }
 
@@ -265,9 +269,9 @@ function hall(kit: Kit) {
     for (const y of [0.8, r.H - 0.8]) c('gold', turned([[0.28, -0.08], [0.35, 0], [0.28, 0.08]], 14, ...arc), [0, y, 0.06]);
   }
   band(kit, r, true, 0.75, 1.15, 'trim'); band(kit, r, true, 0.92, 0.98, 'gold', undefined, 0.012);
-  for (const k of [1, 3, 5, 7]) { const put = W(k); windowArch(put.at(0, 2.3, 0), 1.9, 5.7); for (const x of [-2.35, 2.35]) banner(put.at(x, 8.7, 0), 1.45, 6.6); }
-  for (const k of [2, 6]) { const put = W(k); (k === 2 ? reliefHourglass : reliefTortoise)(put.at(0, 5.1, 0), 1.75); for (const x of [-2.75, 2.75]) windowArch(put.at(x, 2.6, 0), 0.95, 5.0); }
-  for (const k of [0, 4]) { const put = W(k); windowRose(put.at(0, 7.45, 0), 1.25, 10); for (const x of [-2.95, 2.95]) windowArch(put.at(x * 0.99, 3.6, 0), 0.6, 4.2); }
+  glaze(kit, r);
+  for (const k of [1, 3, 5, 7]) { const put = W(k); for (const x of [-2.35, 2.35]) banner(put.at(x, 8.7, 0), 1.45, 6.6); }
+  for (const k of [2, 6]) { const put = W(k); (k === 2 ? reliefHourglass : reliefTortoise)(put.at(0, 5.1, 0), 1.75); }
   // The floor's great hourglass, read from the front door.
   const y = r.n[0] + OFF, floor = hand(T(0, y, 0, 0, -Math.PI / 2), r.shade), R = 5.4, disc = (a: number, b: number, lift: number, mat: Stuff, tint?: string) => hand(T(0, y, 0), r.shade)(mat, turned([[a, lift], [b, lift]], 56), [], tint);
   disc(R, 0, 0.006, 'trim'); disc(R + 0.14, R, 0.012, 'gold'); disc(R - 0.55, R - 0.63, 0.012, 'gold'); disc(R + 0.6, R + 0.14, 0.006, 'trim', '#EBCB98'); disc(R + 0.68, R + 0.6, 0.012, 'gold');
@@ -279,7 +283,7 @@ function hall(kit: Kit) {
   // Overhead: a wheel of candles from a boss, and eight flat ribs that are paths for whoever walks up there.
   const top = hand(T(0, r.n[1] - OFF, 0, 0, Math.PI / 2), r.shade);
   const w = HATCHES.works, sun = (a: number, q: number) => Array.from({ length: 24 }, (_, k) => { const t = (k / 24) * Math.PI * 2, l = k % 2 ? 1.05 : k % 4 ? q : a; return [Math.sin(t) * l, Math.cos(t) * l]; });
-  top('paint', pave(circle(6.4, 48), lines(-6.4, 6.4, 3, w.x), lines(-6.4, 6.4, 3, w.z), (x, z) => x > w.x[0] && x < w.x[1] && z > w.z[0] && z < w.z[1]), [0, 0, 0.006], HEAVEN);
+  top('heaven', pave(circle(6.4, 48), lines(-6.4, 6.4, 3, w.x), lines(-6.4, 6.4, 3, w.z), (x, z) => x > w.x[0] && x < w.x[1] && z > w.z[0] && z < w.z[1]), [0, 0, 0.006]);
   top('gold', slab(sun(2.1, 1.6), 0.001), [0, 0, 0.011]); top('trim', slab(circle(1.02, 32), 0.001), [0, 0, 0.014]);
   for (let k = 0; k < 110; k++) {
     const x = (top.rand() - 0.5) * 12, z = (top.rand() - 0.5) * 12, q = Math.hypot(x, z);
@@ -296,13 +300,12 @@ function alcove(kit: Kit, r: Lined) {
   const put = kit.hand(r.wall(4)), D = 6, zs = lines(0, D, 1);
   put('trim', sweep([[0.55, 0], [0.55, 0.24], [0.47, 0.34], [0.38, 0.34], [0.34, 0.4], [0.06, 0.4], [0.02, 0.36], [0.02, 0]], square(4, 10).slice(0, 3)), [0, 0, 0]);
   for (const s of [-1, 1]) put('wall', pave(null, s < 0 ? zs : zs.map((z) => -z).reverse(), steps(0, 5, 1)), [s * 1.97, 0, 0, -s * Math.PI / 2], STONE);
-  put('paint', pave(null, steps(-2, 2, 1), zs.map((z) => -z).reverse()), [0, 4.98, 0, 0, Math.PI / 2], HEAVEN); put('floor', pave(null, steps(-2, 2, 1), zs), [0, OFF, 0, 0, -Math.PI / 2]);
+  put('heaven', pave(null, steps(-2, 2, 1), zs.map((z) => -z).reverse()), [0, 4.98, 0, 0, Math.PI / 2]); put('floor', pave(null, steps(-2, 2, 1), zs), [0, OFF, 0, 0, -Math.PI / 2]);
   put('wall', pave(null, steps(-2, 2, 1), steps(0, 5, 1)), [0, 0, -D + 0.02], STONE);
   for (const z of [-0.12, -1.75, -3.1, -4.45, -5.8]) {
     for (const s of [-1, 1]) { put('trim', board(0.07, 4.9, 0.26), [s * 1.945, 2.45, z]); for (const y of [4.2, 0.5]) put('gold', board(0.075, 0.1, 0.28), [s * 1.942, y, z]); }
     put('trim', board(3.94, 0.07, 0.26), [0, 4.955, z]);
   }
-  windowRose(put.at(0, 2.9, -D + 0.02), 1.3, 10);
   for (let k = 0; k < 22; k++) put('glow', slab(star(0.07 + put.rand() * 0.12), 0.001), [(put.rand() - 0.5) * 3.4, 4.975, -0.5 - put.rand() * 5, 0, Math.PI / 2, 0], STARLIGHT);
 }
 
@@ -310,9 +313,12 @@ function alcove(kit: Kit, r: Lined) {
 
 function dress(name: Stuff): THREE.Material {
   switch (name) {
-    case 'paint': return plain('tower-paint', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 }));
-    case 'iron': return plain('tower-iron', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.55 }));
+    case 'paint': return plain('tower-paint', () => looks.sunned({ vertexColors: true, roughness: 0.78 }));
+    case 'iron': return plain('tower-iron', () => looks.sunned({ vertexColors: true, roughness: 0.42, metalness: 0.55 }));
     case 'glow': return plain('tower-glow', () => new THREE.MeshBasicMaterial({ vertexColors: true }));
+    case 'pane': return plain('tower-pane', looks.paneMaterial);
+    case 'heaven': return plain('tower-heaven', looks.heavenly);
+    case 'wall': return plain('tower-courses', () => looks.coursed(picture('trim', 'color'), picture('trim', 'normal')));
     default: return surface(name, { vertexColors: true });
   }
 }
@@ -324,7 +330,7 @@ export function insideClay(): Record<string, Clay> {
   attic(kit); library(kit); works(kit); hall(kit); hatchFrames(kit);
   return fired(kit);
 }
-const LAMP = { attic: [8, 14], library: [12, 18], works: [11, 16], hall: [14, 20] };
+const LAMP = { attic: [3, 14], library: [4, 18], works: [4, 16], hall: [5, 20] };
 /** The four rooms in the tower's own frame. `copy`: 'up' has the way in and the open front door, 'down' has stone there. `twin`: the
  *  other copy, whose shapes this one shares. */
 export function buildInside(copy: Copy, made?: Record<string, Clay>, twin?: THREE.Group): THREE.Group {
@@ -337,10 +343,13 @@ export function buildInside(copy: Copy, made?: Record<string, Clay>, twin?: THRE
   for (const [name, geo] of [...shared, ...meshes(fired(own))]) {
     const mesh = new THREE.Mesh(geo, dress(name));
     mesh.name = `inside-${name}`;
-    mesh.receiveShadow = name !== 'glow';
+    mesh.receiveShadow = name !== 'glow' && name !== 'pane';
     mesh.matrixAutoUpdate = false;
     group.add(mesh);
   }
+  const shafts = new THREE.Mesh(twin ? twin.userData.shafts : shaftGeometry(), plain('tower-shaft', looks.shaftMaterial));
+  shafts.name = 'inside-shafts'; shafts.renderOrder = 3; shafts.frustumCulled = false; group.userData.shafts = shafts.geometry;
+  group.add(shafts);
   return group;
 }
 
@@ -371,4 +380,4 @@ export const LAMPS: readonly Lamp[] = ([
   ['library', 3.6, 27.4, -2.2], ['library', 3.2, 32.2, 2.2], ['library', -4.4, 32.4, 0.4],
   ['works', 0.6, 17, -4.4], ['works', 4.4, 17, 3], ['works', -4.2, 17, 3],
   ['hall', 5.4, 5, 1.2], ['hall', -5.4, 5, 1.2], ['hall', 0, 4.4, -9.2],
-] as const).map(([room, ...at]) => Object.freeze({ room, at: Object.freeze(at), color: '#FFDDAA', intensity: LAMP[room][0], reach: LAMP[room][1] }));
+] as const).map(([room, ...at]) => Object.freeze({ room, at: Object.freeze(at), color: '#FFE6C8', intensity: LAMP[room][0], reach: LAMP[room][1] }));

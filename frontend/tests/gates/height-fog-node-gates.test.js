@@ -1,9 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import * as W from 'three/webgpu';
-import { float } from 'three/tsl';
-import { createHeightFogNode, mistDepthNode } from '../../src/render/heightFogNode.js';
+import { float, vec3 } from 'three/tsl';
+import { airBetween, createHeightFogNode, mistDepthNode } from '../../src/render/heightFogNode.js';
 import { airOf, makeAir, MIST_FLOOR } from '../../src/render/air.js';
-import { sampleMood } from '../../src/render/mood.js';
+import { sampleMood, skyFrameRef } from '../../src/render/mood.js';
+import { breathe } from '../../src/render/countryAir.ts';
+import { eyeLight, followEyeLight, hearEyeLight } from '../../src/world/caves/eyeLight.ts';
+import { setPlayerPoint } from '../../src/game/playerPoint.ts';
 import { skyWeather } from '../../src/render/skyWeather.js';
 import { WEATHER } from '../../src/game/weather.js';
 import { evalNode } from './_nodeEval.js';
@@ -46,6 +49,28 @@ describe('mist', () => {
     expect(depth(60, MIST_FLOOR, 500)).toBeGreaterThan(depth(60, 60, 500) * 4);
     expect(depth(40, 40.05, 500)).toBeCloseTo(depth(40, 40.2, 500), 1);
     expect(depth(40, 60, 500)).toBeCloseTo(depth(60, 40, 500), 2); // the same air both ways
+  });
+});
+
+describe('in a cave under a swamp, by day', () => {
+  // The land's own height is 50, the eye stands 20 m under it and the mouth is 20 m away.
+  const eye = [0, 30, 0];
+  /** What of a thing's own light is lost on the way from (x, y, z) to the eye, 0 to 1. */
+  const lost = (x, y, z) => {
+    const { haze, mist } = airBetween(vec3(x, y, z), vec3(...eye), float(Math.hypot(x - eye[0], y - eye[1], z - eye[2])));
+    return 1 - Math.exp(-evalNode(haze) - evalNode(mist));
+  };
+  it('its far wall is seen clearly, and the land past its mouth keeps its air', () => {
+    breathe(['swamp'], 50, 45, Infinity);
+    sampleMood(0, 0.25, skyFrameRef.current);
+    setPlayerPoint({ x: 0, y: 29, z: 0 });
+    const see = (told) => { hearEyeLight(told); followEyeLight(100); return { wall: lost(-27, 30, 0), past: lost(60, 40, 0) }; };
+    const open = see({ bright: 1, out: null }), within = see({ bright: 0, out: { x: 20, y: 34, z: 0 } });
+    expect(eyeLight.open, 'SETUP: it is dark in there').toBeLessThan(0.1);
+    expect(open.wall, 'SETUP: a swamp\'s mist is thick').toBeGreaterThan(0.2);
+    expect(within.wall).toBeLessThan(0.05);
+    expect(within.past).toBeCloseTo(open.past, 5);
+    see({ bright: 1, out: null });
   });
 });
 

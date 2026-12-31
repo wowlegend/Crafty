@@ -16,7 +16,10 @@ function paint() {
     return t;
   };
   const all = { map: picture(true), normalMap: picture(false), emissiveMap: picture(true) };
-  void ahead('scar').then(({ earth, slope, fire }) => { fill(all.map, earth); fill(all.normalMap, slope); fill(all.emissiveMap, fire); });
+  const sheets = () => ahead('scar', true);
+  void sheets().then(({ earth, slope, fire }) => {
+    fill(all.map, earth, async () => (await sheets()).earth); fill(all.normalMap, slope, async () => (await sheets()).slope); fill(all.emissiveMap, fire, async () => (await sheets()).fire);
+  });
   return all;
 }
 const _dust = new THREE.Color();

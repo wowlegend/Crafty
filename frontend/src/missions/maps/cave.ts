@@ -25,6 +25,13 @@ export function hollow(u: number, h: number, v: number): boolean {
   return a * a + b * b + c * c < 1 + 0.16 * Math.sin(u * 0.9 + h * 0.7) * Math.sin(v * 0.8 - h * 0.5);
 }
 
+/** Which cells of a world column it hollows out, by their height, or null where it is not near; `sea` as `carveCave` takes it. */
+export function hollowIn(sea: { x: number; z: number; turn: number } | null, wx: number, wz: number): ((y: number) => boolean) | null {
+  if (!sea) return null;
+  const p = toLocal(sea, wx + 0.5, wz + 0.5), u = p.x - ROCK.x, v = p.z - ROCK.z;
+  return Math.abs(u) <= REACH && Math.abs(v) <= REACH ? (y) => y < SEA_LEVEL + CAVE_FLOOR + CHAMBER.high + 3 && hollow(u, y + 0.5 - SEA_LEVEL, v) : null;
+}
+
 /** Carve what of it lies in chunk (cx, cz), and say whether any does. `sea` is the world's pirate sea: its middle and its turn. */
 export function carveCave(blocks: Uint8Array, cx: number, cz: number, terrainPass: Uint8Array | null, sea: { x: number; z: number; turn: number } | null): boolean {
   if (!sea) return false;

@@ -183,10 +183,9 @@ let borneNow = false, borneFor = false; // this frame, and the one before
 /** How fast they go about in a wind that carries them, and leave the ground in it, m/s. */
 const DRIFT_MPS = 5, LIFTS_OFF = 3;
 /** The frame of a player with no kite open whom the air itself carries, or lets down softly (missions/secrets/loft.ts), or null. */
-function borne(tr: Travel, now: Now, press: boolean) {
+function borne(tr: Travel, now: Now) {
   if (tr.mode || tr.next) return null;
   if (borneFor && isWorldFrozen()) { borneNow = true; return HELD; }
-  if (press) GameMethods.mission?.leave?.();
   const along = GameMethods.mission?.carry?.(now.pos);
   if (along) {
     borneBy.x = along.x; borneBy.z = along.z;
@@ -272,13 +271,16 @@ export function travelPlayer(tr: Travel, now: Now): Readonly<Trip> | null {
   if (tr.mode && (isWorldFrozen() || (now.filmed && (tr.mode === 'glide' || tr.mode === 'haul')))) return HELD;
   const s = useGameStore.getState();
   const own = !s.beastFormActive && !s.beastCharging && !riding() && !reshaped();
+  // What carries them (missions/secrets/) lets go of whoever jumps, throws the hook, hangs on something else or is no more on their own feet: else the
+  // ride goes on without them, to its end and its prize.
+  if (press || thrown || tr.mode || !own) GameMethods.mission?.leave?.();
   if (own && !(hook && thrown)) {
     const rungs = climb(tr, now, press);
     if (rungs) { hookCue.on = false; tr.pressed = false; return rungs; }
   }
   if (kite && own && now.live && !tr.mode && !now.grounded && opensItself(pos, now.vy, s.travelGear.flown)) tr.pressed = true;
   if (own && !(kite && tr.pressed) && !(hook && thrown)) {
-    const air = borne(tr, now, press);
+    const air = borne(tr, now);
     if (air) { hookCue.on = false; tr.pressed = tr.hookPressed = false; return air; }
   }
   // The pup leaps off a mushroom too, with whoever is on its back.

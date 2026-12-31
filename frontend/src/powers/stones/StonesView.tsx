@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { mergeStrings } from '../../night/nightStrings.js';
 import { BOND_STRINGS } from '../../i18n/bondStrings.ts';
 import { POWER_STRINGS } from '../../i18n/powerStrings.ts';
-import { useT, type Line } from '../../i18n/i18n.ts';
+import { t, useT, type Line } from '../../i18n/i18n.ts';
 import { GameMethods } from '../../GameMethods.ts';
 import { realDelta, worldNow } from '../../game/worldClock.ts';
 import { PaintedTexture } from '../../render/paintedTexture.ts';
@@ -21,7 +21,7 @@ import { me } from '../runes/kit.ts';
 import { CURSE_TONE, FAMILY_TONE } from '../tones.ts';
 import { glyphOf } from './glyphs.ts';
 import { EACH_MS, RISE_MS, SINK_MS, TAKE_MS, clearStones, standing, stepStones, stoneDoor, type Stone } from './stones.ts';
-import { LIGHT_MS, clearWaking, light, stepWaking, wakes, wokenBy } from './waking.ts';
+import { LIGHT_MS, clearWaking, heartsBy, light, stepWaking, wakes, wokenBy } from './waking.ts';
 
 mergeStrings(POWER_STRINGS);
 mergeStrings(BOND_STRINGS);
@@ -186,7 +186,11 @@ export function Stones() {
     let on = true;
     void surfacesHere(['rock']).then(() => { if (on) setReady(true); });
     GameMethods.stones = stoneDoor;
-    const off = useGameStore.subscribe((s, p) => { if (s.runeBook !== p.runeBook && s.worldLoadedAt === p.worldLoadedAt) wakes(wokenBy(s, p)); });
+    const off = useGameStore.subscribe((s, p) => {
+      if (s.runeBook === p.runeBook || s.worldLoadedAt !== p.worldLoadedAt) return;
+      wakes(wokenBy(s, p));
+      for (const { h, worn } of heartsBy(s, p)) if (!worn) s.addNotification?.('notice.heart.ready', 'reward', { vars: { heart: t(`heart.${h}`) } });
+    });
     return () => { on = false; off(); if (GameMethods.stones === stoneDoor) delete GameMethods.stones; clearStones(); clearWaking(); };
   }, []);
   useFrame(() => {

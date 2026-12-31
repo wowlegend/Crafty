@@ -128,8 +128,8 @@ export function stirOf(b: Book, c: Choice, level: number): Stir {
 }
 function wakesOf(b: Book, c: Choice, level: number): Stir {
   if (isCurse(c)) return { heart: null, wakes: [], sleeps: [], instead: null };
-  const next = choose({ ...b, offer: [c] }, c, level), was = bondsOf(b), now = bondsOf(next), hearts = heartsOf(b), old = b.worn[placeOf(c)];
-  return { heart: heartsOf(next).find((h) => !hearts.includes(h)) ?? null, wakes: now.filter((x) => !was.includes(x)), sleeps: was.filter((x) => !now.includes(x)), instead: old && old !== c && next.worn[placeOf(c)] === c ? old : null };
+  const next = choose({ ...b, offer: [c] }, c, level), was = bondsOf(b), now = bondsOf(next), hearts = heartsOf(b), { heart } = next, old = b.worn[placeOf(c)];
+  return { heart: heart && !hearts.includes(heart) ? heart : null, wakes: now.filter((x) => !was.includes(x)), sleeps: was.filter((x) => !now.includes(x)), instead: old && old !== c && next.worn[placeOf(c)] === c ? old : null };
 }
 const stirs = (b: Book, r: Rune, level: number) => { const s = stirOf(b, r, level); return !!s.heart || s.wakes.length > 0; };
 /** The first choice, with its three runes thrown if they are not yet. A place whose runes are all as great as they get gives none. */

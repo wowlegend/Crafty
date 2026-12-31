@@ -10,8 +10,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useRapier } from '@react-three/rapier';
 import * as THREE from 'three';
-import { surfaceBlockAt } from '../world/climate.ts';
-import { HEARTH_Y } from '../world/homeAnchor.ts';
 import { HUB_FIRE, HUB_BUILDINGS } from '../world/hubLayout.ts';
 import { HUB_LANES } from '../world/hubDressing.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
@@ -22,7 +20,7 @@ import type { createGroundIndex } from '../world/groundIndex.ts';
 import { createPlaceNodeMaterial } from './placeNodeMaterial.ts';
 import { hearthFireNodes } from './hearthFireNode.ts';
 import { hearthGlowRef } from './hearthGlow.ts';
-import { drawFor, villageColumns, villageSmoke, villageSolids, villageThings, villageWays, WALL_FOOT_M, WALL_TOP_M, type Thing } from './villageGeometry.ts';
+import { drawFor, landDrawn as ground, PAD_TOP, villageColumns, villageSmoke, villageSolids, villageThings, villageWays, type Thing } from './villageGeometry.ts';
 import { setRoofs } from './groundMapNode.ts';
 import { me } from '../net/players.ts';
 import { meetVillage, wakesHere } from './firstVillage.ts';
@@ -33,14 +31,8 @@ const FILES = import.meta.glob<string>('./models/building-*.glb', { query: '?url
 /** @internal The model file of each kind, for its test. */
 export const BUILDING_MODEL_URLS = Object.freeze(Object.fromEntries(Object.entries(FILES).map(([path, url]) => [path.match(/building-(\w+)\.glb$/)![1], url])));
 
-/** The square's stone top: a cell at y covers [y, y + 1). */
-export const PAD_TOP = HEARTH_Y + 1;
 /** Past this the houses are drawn simply. */
 const FAR_M = 150;
-
-/** The drawn ground at (x, z): a column's height lies at its middle and the surface half a cell over it; the mesh sags
- *  a few centimetres under that. */
-const ground = (x: number, z: number) => surfaceBlockAt(x - 0.5, z - 0.5).groundY + 0.45;
 
 /** The village's models, begun with this module where the player wakes at home: a worker has them ready while the land is being made. */
 const ready = () => { const { chest: _, ...urls } = BUILDING_MODEL_URLS; return readyVillage(urls, SMALL); }; // render/Chests.tsx has the chest
@@ -122,7 +114,7 @@ export default function HubModels({ index }: { index?: Pick<ReturnType<typeof cr
     if (!village) return undefined;
     // Each waits for a player it would close on, but not for one held over it until it is there (player/place.ts).
     let waiting = villageSolids(world, rapier, village, ground, PAD_TOP);
-    index?.setWalls(villageColumns(ground, PAD_TOP), PAD_TOP + WALL_FOOT_M, PAD_TOP + WALL_TOP_M);
+    index?.setWalls(...villageColumns());
     setRoofs(village.roofs?.getAttribute('position').array);
     const walls: RAPIER.Collider[] = [];
     const close = () => {

@@ -144,6 +144,7 @@ export const SpawnerSystem = () => {
         if (entity.dyingUntil) continue;
         if (entity.health <= 0) continue;
         if (entity.mission) continue; // a mission keeps and clears its own guardians, by every player near them (missions/kit.js)
+        if (entity.missionLord) continue; // one that is left behind goes to the Hearth and drinks it (night/lords/fight.ts thirsts)
         if (entity.isStatic) continue; // hub NPCs hold their post — never distance-culled (no respawn path; mirrors the AI-tick + serializer isStatic skips)
         const dist = Math.sqrt((entity.position.x - playerX)**2 + (entity.position.z - playerZ)**2);
         // A remote mob comes and goes by its own browser's word, and none is dropped at a friend's feet.

@@ -27,6 +27,7 @@ const { useGameStore } = await import('../../src/store/useGameStore.jsx');
 const { setActive } = await import('../../src/input/inputState.ts');
 const { tickWorldClock, worldNow } = await import('../../src/game/worldClock.ts');
 const { EVENTS, emit, on } = await import('../../src/game/eventBus.ts');
+const { freezeMob } = await import('../../src/game/frost.ts');
 const { stepSlides } = await import('../../src/game/mobSlide.ts');
 const { mobEntity } = await import('../../src/game/mobTypes.ts');
 const { weaponMoves } = await import('../../src/game/weapons.ts');
@@ -306,6 +307,19 @@ it('a mission\'s common monsters burn and freeze as any other, its guardian and 
   expect(takes({ mission: 'rift' })).toBe('burns,freezes,lifts');
   expect(takes({ mission: 'pup' })).toBe('burns,freezes');
   for (const mighty of [{ mission: 'rift', missionBoss: true }, { mission: 'mirror', keeper: true }, { mission: 'bell', warden: true }, { elite: 'captain' }, { elite: 'bloodlord' }]) expect(takes(mighty), JSON.stringify(mighty)).toBe('');
+});
+
+it('the blow that breaks the ice breaks a Shieldbearer and a Plated one with it, though not a spell on the shield', () => {
+  const struck = (trait, damage, type = 'physical') => {
+    const e = mob('zombie', 0, -5, { trait, health: 200, maxHealth: 200, rotation: 0 }); // it looks at the player
+    expect(freezeMob(e, worldNow(), 3500, true)).toBe(true);
+    act(() => GameMethods.damageMob(e.id, damage, type, 'player-blade'));
+    ecs.remove(e);
+    return { left: Math.max(0, e.health), ice: iced(e, worldNow()) };
+  };
+  const light = playerBlow(S());
+  for (const trait of [null, 'plate', 'ward']) for (const k of [1, 2.5]) expect(struck(trait, light * k), `${trait} ${k}`).toEqual({ left: 0, ice: false });
+  expect(struck('ward', light * 3, 'fireball')).toEqual({ left: 200, ice: true });
 });
 
 describe('what stands in a spell\'s way', () => {

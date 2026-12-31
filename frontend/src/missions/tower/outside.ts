@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { clay, shaped, type Clay } from './clay.ts';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { surface, plain } from './surfaces.ts';
+import { looks, picture, plain, surface } from './surfaces.ts';
 import { V, UP, at, bar, begin, block, clamp, eightWalls, finish, hull, moulding, mul, noise, put, ringOf, rnd, soup, stud, tri, turned, wallPanel } from './masonry.ts';
 import type { Colour, Face, Stuff, Wall } from './masonry.ts';
 import type { Solid } from './shapes.ts';
@@ -28,7 +28,7 @@ const honey = (p: Vec): Colour => {
   const damp = noise(p.x * 0.5, p.y * 0.12, p.z * 0.5 + 40);
   return [k * 1.08, k * mix(1.0, 0.94, damp), k * mix(1.02, 0.84, damp)];
 };
-const pale = (p: Vec): Colour => { const k = mix(0.9, 1.1, noise(p.x * 0.8, p.y * 0.8, p.z * 0.8 + 5)) * mix(0.75, 1, shade(p.y)); return [k * 1.04, k, k * 0.92]; };
+const pale = (p: Vec): Colour => { const k = mix(0.9, 1.1, noise(p.x * 0.8, p.y * 0.8, p.z * 0.8 + 5)) * mix(0.75, 1, shade(p.y)); return [k * 0.88, k * 0.82, k * 0.72]; };
 const GOLD: Colour = [1.25, 1.2, 1.1], LEAD: Colour = [0.07, 0.04, 0.02], PANES: Colour[] = [[0.92, 0.38, 0.06], [0.95, 0.45, 0.08], [0.9, 0.33, 0.05], [1, 0.58, 0.15], [0.75, 0.15, 0.03]];
 const pick = <X>(list: readonly X[]): X => list[floor(rnd(list.length))];
 
@@ -452,12 +452,13 @@ function garden() {
     if (abs(x) < 5.4 && abs(z) > 10) continue;
     crown(V(x, lawn(x, z) + s * 0.55, z), s, 44, pick<Colour>([[0.24, 0.5, 0.08], [0.3, 0.55, 0.1]]), i % 2 ? pick(PINKS) : null);
   }
-  for (let i = 0; i < 420; i++) {
-    const a = i < 170 ? rnd(-0.75, 0.75) : rnd(PI * 2), r = Math.sqrt(rnd(12.3 ** 2, 21.6 ** 2)), x = sin(a) * r, z = cos(a) * r;
+  // Its grass has grown long, and hangs: thickest and longest at the rim, where the sun gets in under it.
+  for (let i = 0; i < 2600; i++) {
+    const a = i < 170 ? rnd(-0.75, 0.75) : rnd(PI * 2), r = i % 3 ? Math.sqrt(rnd(12.3 ** 2, 23 ** 2)) : rim(a) - rnd(0.5, 2.6), x = sin(a) * r, z = cos(a) * r;
     if (r > rim(a) - 0.5 || (z > 0 && abs(x - lane(clamp((z - 12.4) / 9.2)).x) < 1.1) || (abs(x) < 5.2 && z < -10 && z > -20)) continue;
-    const n = lawn(x, z), c = mul(pick<Colour>([[0.3, 0.55, 0.08], [0.42, 0.66, 0.12], [0.22, 0.46, 0.07]]), rnd(0.85, 1.2)), k = rnd(0.7, 1.3), bloom = i % 4 === 0;
-    for (let j = 0; j < 3; j++) {
-      const b = rnd(6.28), d = V(sin(b), 0, cos(b)), p = V(x + d.x * 0.12, n - 0.04, z + d.z * 0.12), w = V(d.z, 0, -d.x).multiplyScalar(0.06 * k);
+    const n = lawn(x, z), sun = smoothstep(12, 21.5, r), c = mul(pick<Colour>([[0.2, 0.4, 0.05], [0.34, 0.5, 0.08], [0.13, 0.31, 0.045]]), rnd(0.75, 1.2) * mix(0.42, 1, sun)), k = rnd(0.8, 1.5) * mix(0.8, 1.35, sun), bloom = i % 24 === 0;
+    for (let j = 0; j < 4; j++) {
+      const b = rnd(6.28), d = V(sin(b), 0, cos(b)), p = V(x + d.x * rnd(0.05, 0.4), n - 0.04, z + d.z * rnd(0.05, 0.4)), w = V(d.z, 0, -d.x).multiplyScalar(0.07 * k);
       tri('leaf', p.clone().add(w), p.clone().sub(w), p.clone().addScaledVector(d, 0.2 * k).setY(n + rnd(0.3, 0.62) * k), d.clone().setY(0.9).normalize(), mul(c, 0.55), mul(c, 0.55), c);
     }
     if (bloom) flower(V(x, n + 0.45 * k, z), V(rnd(-0.5, 0.5), 1, rnd(-0.5, 0.5)).normalize(), rnd(0.12, 0.2), pick<Colour>([[1.4, 1.35, 1.2], [1.5, 1.05, 0.2], [1.4, 0.25, 0.5], [0.8, 0.6, 1.5]]));
@@ -469,7 +470,9 @@ function garden() {
 function dress(name: Stuff): THREE.Material {
   switch (name) {
     case 'glow': return plain('outside-glow', () => new THREE.MeshBasicMaterial({ vertexColors: true }));
-    case 'leaf': return plain('outside-leaf', () => new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.75 }));
+    case 'leaf': return plain('outside-leaf', looks.leaves);
+    case 'wall': return plain('outside-wall', () => looks.oldWalls(picture('trim', 'color'), picture('trim', 'normal')));
+    case 'grass': return plain('outside-turf', () => looks.turf(picture('grass', 'color'), picture('grass', 'normal')));
     case 'spill': return plain('outside-spill', () => new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
     default: return surface(name, { vertexColors: true });
   }

@@ -110,6 +110,14 @@ export function riftMadeAt(noise2D: Noise2D, landAt: LandAt, wx: number, y: numb
   return block !== UNTOUCHED ? block : y >= TOP_Y && overRock(p.x, p.z) ? AIR : null;
 }
 
+/** Between which heights its rock may lie in a world column, or null where it has none there. */
+export function riftRockAt(noise2D: Noise2D, landAt: LandAt, wx: number, wz: number): [number, number] | null {
+  const site = riftSite(noise2D, landAt);
+  if (!near(site, wx, wz, LIP.to + 1)) return null;
+  const p = toLocal(site, wx + 0.5, wz + 0.5);
+  return overRock(p.x, p.z) ? [TOP_Y - DEEP, TOP_Y - 1] : null;
+}
+
 /** Whether a column is the beam's foot, kept bare of trees. */
 export function riftTreeless(noise2D: Noise2D, wx: number, wz: number, landAt: LandAt): boolean {
   const site = riftSite(noise2D, landAt);

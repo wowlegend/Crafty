@@ -39,8 +39,8 @@ export function villageWay(from, to) {
     const score = inside(to) ? left * 50 + c : left + c;
     if ((inside(to) || !inside({ x: mid(i), z: mid(j) })) && score < least) { least = score; end = at; }
     for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
-      const a = i + di, b = j + dj, k = c + (di && dj ? 14 : 10);
-      // Out of a wall it was pressed into, never into one.
+      const a = i + di, b = j + dj, k = c + (di && dj ? 14 : 10) * (w[a + b * N] ? 6 : 1);
+      // Out of a wall it was pressed into, or down from a roof, by the shortest way; never into one.
       if ((!di && !dj) || a < 0 || b < 0 || a >= N || b >= N || (w[a + b * N] && !w[at]) || k >= cost[a + b * N]) continue;
       if (di && dj && !w[at] && (w[a + j * N] || w[i + b * N])) continue;
       cost[a + b * N] = k; back[a + b * N] = at; (rings[k] ??= []).push(a + b * N);

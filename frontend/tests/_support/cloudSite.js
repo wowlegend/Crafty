@@ -10,7 +10,7 @@ const seen = globalThis.cloudGame = { ticks: 0, last: null };
 /** As much of src/open/leader.ts as cloud/world.ts asks of it: who is here, and the real rules for what they build. */
 export function smallGame() {
   return {
-    makeLink,
+    makeLink, mintWorldSeed: () => 2 ** 32 + 7,
     openWorld(kept) {
       const said = [], bodies = new Set(), here = new Map(), blocks = new Map(kept?.cells.map(([k, v]) => [k, v]) ?? []), rules = makeRules(kept?.cells ?? [], kept?.chests.map(([k, , w]) => [k, w]) ?? [], undefined, { book: kept?.book });
       const others = (key) => [...here.values()].filter((h) => h.key !== key);

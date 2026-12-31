@@ -181,6 +181,8 @@ interface Body extends Marks {
   natural?: boolean;
   /** Struck in its sleep: it does not lie down again before this; world. */
   rousedUntil?: number;
+  /** A night has let it go, and whoever runs it has not yet given it back what its kind is by day (night/encounters.ts asByDay). */
+  letGo?: boolean;
   siegeRole?: string;
   siegeWave?: number;
   /** Of the siege, and after the players from the start: the rest go for the Hearth until struck. */

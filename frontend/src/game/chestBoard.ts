@@ -20,11 +20,12 @@ const groundDist = (chest: QuestChest, pos: Flat) => Math.hypot(chest.position[0
 /** Whether a press of Talk by a player at `pos` would open one of these. */
 export const chestInReach = (chests: readonly Pick<QuestChest, 'position'>[] | undefined, pos: Point | null | undefined): boolean =>
   !!pos && !!chests?.some(({ position: q }) => Math.hypot(q[0] - pos.x, q[2] - pos.z) < CHEST_REACH_M && Math.abs(q[1] - pos.y) < CHEST_UP_M);
-/** The nearest of them within reach of `pos`, or null. */
+/** The nearest of them within reach of `pos`, or null: the one that a press opens. */
 export function nearestChest<C extends Pick<QuestChest, 'position'>>(chests: readonly C[] | undefined, pos: Point | null | undefined): C | null {
-  let best: C | null = null, near = CHEST_REACH_M;
+  let best: C | null = null, near = Infinity;
   for (const c of chests ?? []) {
-    const far = pos ? Math.hypot(c.position[0] - pos.x, c.position[1] - pos.y, c.position[2] - pos.z) : Infinity;
+    if (!pos || !chestInReach([c], pos)) continue;
+    const far = Math.hypot(c.position[0] - pos.x, c.position[2] - pos.z);
     if (far < near) { near = far; best = c; }
   }
   return best;

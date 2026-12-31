@@ -5,7 +5,7 @@ import { asByDay } from './encounters.ts';
 import { NIGHTS, FIRST_WAVE_S, PRESS, ROUT, fierceness, nextPress, toughness, standOff, STAND_DEPTH_M } from './siegeDirector.js';
 import { LEND_NOTICE, LEND_WAVE } from './hearthLend.js';
 import { EMBER_MAX } from '../game/ember.ts';
-import { setNetRole } from '../net/role.ts';
+import { net, setNetRole } from '../net/role.ts';
 import { MOB_TYPES } from '../game/mobTypes.js';
 import { ELITE_RANKS } from '../game/eliteRank.js';
 import { siegeParams, HALF_CYCLE_UNITS } from '../game/dayNight.js';
@@ -232,8 +232,12 @@ describe('what each one is after', () => {
     const w = world({ players: [{ x: 150, z: 0 }] }).run(FIRST_WAVE_S + 1);
     expect(w.foes()).toHaveLength(3);
     expect(w.foes().every((e) => e.hunts && apart(e.position, w.players[0]) < 60)).toBe(true);
+    const tell = net.tell = vi.fn();
     w.run(120);
+    net.tell = null;
     expect(w.flames[0]).toBe(0.75);
+    expect(w.state.notes[0]).toBe('notice.hearthFar');
+    expect(tell, 'and so do their friends').toHaveBeenCalledWith('notice.hearthFarAll', 'danger');
     expect(w.state.hearthFlame, 'one raider, unopposed, puts it out in two minutes').toBeGreaterThan(0);
     const met = w.foes().length;
     w.players[0].x = 10;
@@ -449,7 +453,8 @@ describe('a rise at a light', () => {
 
 describe('the end of a night', () => {
   it('what is left of it is worth by day what its kind is, hurt as much as it was', () => {
-    const w = world({ night: 8 }).run(8), [e] = w.standing();
+    const wild = { id: 1, type: 'zombie', position: { x: 45, y: 50, z: 0 }, health: 272, maxHealth: 272, damage: 21, natural: true, isAggro: true }; // met by a grown player (night/might.ts metBy)
+    const w = world({ night: 8, day: [wild] }).run(8), [e] = w.standing();
     e.health = e.maxHealth / 2;
     expect(e.maxHealth, 'SETUP').toBeGreaterThan(MOB_TYPES[e.type].health * 3);
     asByDay(w.mobs);
@@ -457,6 +462,7 @@ describe('the end of a night', () => {
     w.director.dawn();
     asByDay(w.mobs);
     expect([e.maxHealth, e.health, e.damage]).toEqual([MOB_TYPES[e.type].health, MOB_TYPES[e.type].health / 2, MOB_TYPES[e.type].damage]);
+    expect([wild.maxHealth, wild.health, wild.damage], 'the day\'s own keep what they were made with').toEqual([272, 272, 21]);
   });
 
   it('dawn lets the marchers go, a load that dropped the siege does too, and the next night has its room', () => {
@@ -672,6 +678,33 @@ describe('a night with a lord', () => {
     expect(up(w)).toBeTruthy();
   });
 
+  it('whoever was passed over for it does not come after a reload either', () => {
+    const lord = lordOf(), w = world({ lord });
+    w.run(FIRST_WAVE_S + 5);
+    lord.late = true;
+    w.run(20);
+    const waves = [...new Set(w.foes().map((e) => e.siegeWave))];
+    expect(waves, 'SETUP').toEqual([0, w.director.plan.waves.length - 1]);
+    const again = world({ lord: lordOf() });
+    again.mobs.length = 0;
+    again.state.siege = liveSiege(keptSiege(w.state.siege), w.state);
+    again.run(FIRST_WAVE_S + 60);
+    expect([...new Set(again.foes().map((e) => e.siegeWave))].sort()).toEqual(waves);
+  });
+
+  it('runs from a light at which somebody rose, as the rest do, and comes back', () => {
+    const lord = Object.assign(lordOf(), { where: () => ({ x: 9, z: 9 }) }), w = world({ lord });
+    lord.late = true;
+    w.run(FIRST_WAVE_S + 20);
+    expect(w.director.rout(0, 0)).toBeGreaterThan(0);
+    expect(up(w).routed).toBe(true);
+    w.run(ROUT.ms / 1000 + 1);
+    expect(up(w).routed, 'it stands with its back turned for the rest of the night').toBeFalsy();
+    up(w).routed = true; // on its own way to the fire
+    w.run(3);
+    expect(up(w).routed).toBe(true);
+  });
+
   it('while it stands the rest draw back about the fight, and turn on nobody', () => {
     const lord = lordOf(), w = world({ lord });
     w.run(FIRST_WAVE_S + 12);
@@ -686,10 +719,11 @@ describe('a night with a lord', () => {
     const lord = lordOf(2), w = world({ lord });
     lord.late = true;
     w.run(FIRST_WAVE_S + 20);
-    const half = { ...up(w), id: 5000, position: { x: 3, y: 50, z: 3 } };
+    const half = { ...up(w), id: 5000, position: { x: 3, y: 50, z: 3 } }, captain = w.director.plan.waves.flatMap((v) => v.members).length - 1;
     w.mobs.push(half); lord.door.adopt(half);
     w.kill(up(w));
     expect(w.state.siege.broken).toBeFalsy();
+    expect(w.state.siege.felled, 'and after a reload it is there to be fought').not.toContain(captain);
     w.kill(half);
     expect(w.state.siege.broken).toBe(true);
     expect(w.state.rushes).toBe(1);

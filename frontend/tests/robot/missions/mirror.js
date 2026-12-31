@@ -39,7 +39,7 @@ export const mirror = missionLeg('mirror', {
       if (!S().isAlive) await p.rise();
       const g = gloam(), h = s.here();
       // It is made of the court's dark: lured out of it, it is gone until somebody comes back in.
-      if (!g && (h.z > -10.5 || Math.abs(h.x) > 13)) { await s.go(0.5, -13.5, { limit: 60 }); continue; }
+      if (!g && (h.z > -11.5 || Math.abs(h.x) > 10.5)) { await s.go(0.5, -13.5, { limit: 60 }); continue; }
       if (!g) { await p.seconds(0.5); continue; }
       const spot = [plan.SHAFT.at.x, -4.5, 5.5][s.run().spotOf(g)];
       if (g.crusted) {

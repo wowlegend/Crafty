@@ -92,8 +92,11 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
     }
     if (S().missionShot) {
       const press = (on) => (hands.kind === 'pad' ? hands.jump(on) : hands.at(x, y, on));
-      // The first press may be a sword still swinging: the film says how to end it, and the second does.
-      for (let k = 0; k < 2 && S().missionShot?.at === shotAt; k++) { press(true); await step(2); press(false); await step(2); }
+      // The first press may be a sword still swinging: the film says how to end it, and the second does, once that can have been read.
+      for (let k = 0; k < 2 && S().missionShot?.at === shotAt; k++) {
+        press(true); await step(2); press(false);
+        for (const read = performance.now() + 700; S().missionShot?.at === shotAt && performance.now() < read;) await step();
+      }
       if (S().missionShot?.at === shotAt) fail(`two taps at ${Math.round(x)}, ${Math.round(y)} did not end the film`);
       if (openPanel().length > open) fail(`the tap that ended a film, at ${Math.round(x)}, ${Math.round(y)}, opened ${openPanel()}`);
     }
@@ -218,6 +221,14 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
   }
 
   // ---- fighting ----
+  let lane = null, laneAt = 0;
+  /** villageWay, looked for three times a second. */
+  function laneTo(b, p) { if (now() > laneAt) { lane = villageWay(b, p); laneAt = now() + 300; } return lane; }
+  /** A step towards `p`, round the houses or down from one. */
+  function go(b, p) {
+    const to = laneTo(b, p) ?? p, off = aim({ x: to.x, y: eye().y - 0.2, z: to.z });
+    hands.move({ f: off < 0.6 ? 1 : 0 }); unstick(b); hands.jump(!!aside && now() < aside.until);
+  }
   let held = false;
   const drop = () => { if (held) hands.primary(false); held = false; };
   /** Fight what is within `m` metres until none has been there for a second, `done()` holds, or `limit` seconds pass. */
@@ -233,7 +244,7 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
       const list = foes(m, up).filter((f) => !home || f.boss || far(f.at, home) < leash);
       if (!list.length) {
         drop();
-        if (home && far(b, home) > 3.5) { const off = aim({ x: home.x, y: eye().y - 0.2, z: home.z }); hands.move({ f: off < 0.6 ? 1 : 0 }); unstick(b); hands.jump(!!aside && ms < aside.until); quiet = 0; } else { hands.move(); hands.jump(false); quiet += DT; }
+        if (home && far(b, home) > 3.5) { go(b, home); quiet = 0; } else { hands.move(); hands.jump(false); quiet += DT; }
         if (!home && quiet > 1) break;
         await step(); continue;
       }
@@ -255,6 +266,8 @@ export function makePlayer({ hands, clock, skill = 'steady', seed = 1 }) {
       if (ms < drinkAt - 1500) { aim({ x: f.at.x, y: f.at.y + 0.6, z: f.at.z }); hands.move({ f: -1, s: strafe }); await step(); continue; }
       if (s.ember >= 100 && !s.beastFormActive && ms > roarUntil + 4000 && (list.length > 1 || f.boss)) { roarUntil = ms + 1100; tally.roars += 1; await hands.roar(true, step); }
       else if (roarUntil && ms > roarUntil) { await hands.roar(false); }
+      // From a roof nothing reaches who stands under its eaves, nor they the roof: down first.
+      if (home && f.up < -2.5 && f.d > 5 && laneTo(b, f.at)) { drop(); go(b, f.at); await step(); continue; }
       const off = aim({ x: f.at.x, y: f.at.y + (f.boss ? 0 : 0.6), z: f.at.z }, err);
       const stand = f.boss ? (f.up > 5 ? 8 : 2.6) : k.stand;
       if (ms > strafeAt) { strafe = rng() < 0.5 ? 1 : -1; strafeAt = ms + 700 + rng() * 900; if (rng() > k.roam) strafe = 0; }

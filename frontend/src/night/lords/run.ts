@@ -5,7 +5,7 @@ import { Color } from 'three';
 import type { Ally, Mob } from '../../ecs/entity.ts';
 import type { GameState } from '../../store/gameState.ts';
 import type { Flat, Point } from '../../types/place.ts';
-import { GameMethods, type DamageKind, type DamageSource } from '../../GameMethods.ts';
+import { GameMethods, type DamageKind, type DamageSource, type Judged } from '../../GameMethods.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { mobsQuery } from '../../ecs/world.ts';
 import { EVENTS, on } from '../../game/eventBus.ts';
@@ -33,8 +33,8 @@ import { calledOf, hintOf, nameNow, nameOf } from './words.ts';
 import { SIGNS } from './signs.ts';
 
 export interface LordDoor {
-  /** What a blow on `e` comes to: a lord's by its natures; any other's as it was, and counted. */
-  takes(e: Mob, damage: number, type: DamageKind, source: DamageSource, seeps: boolean): number;
+  /** What a blow on `e` comes to: a lord's by its natures; any other's as it was, and counted. `how` and `told` as fight.ts strikes. */
+  takes(e: Mob, damage: number, type: DamageKind, source: DamageSource, seeps: boolean, how?: Judged, told?: boolean): number;
   /** The clock waits: a lord stands and is fought, and the night is all but over. */
   holdsDawn(): boolean;
   /** The light on a lord's edge says what it is. */
@@ -81,8 +81,8 @@ export function installLords(): NightLord {
   let counted = false, savedAt = 0, stoodAt = { x: 0, y: 0, z: 0 }, still = 0, flameWas = 1, seconds = 0;
   let door: Parameters<NightLord['bind']>[0] | null = null;
   let known = lastNight(book()), seen = 0, dusk = 0;
-  const fought = new Set<number>(), halves = new Map<number, number>(), lamped = new Set<number>(), entered = new Set<number>();
-  let lampsLeft = 0, sipped = 0, beats = 0, struckAt = -Infinity, life = 0, loss: { how: 'fell' | 'fire' | 'left'; name: readonly [number, number]; back: boolean } | null = null;
+  const fought = new Set<number>(), halves = new Map<number, number>(), sipped = new Map<number, number>(), lamped = new Set<number>(), entered = new Set<number>();
+  let lampsLeft = 0, beats = 0, struckAt = -Infinity, life = 0, loss: { how: 'fell' | 'fire' | 'left'; name: readonly [number, number]; back: boolean } | null = null;
   const lastAt = { x: 0, z: 0 };
   const add = (k: Lean, n: number) => { count[k] = (count[k] ?? 0) + n; counted = true; };
   const tally = () => { const out: Partial<Record<Lean, number>> = { ...book().tally }; for (const [k, n] of Object.entries(count)) out[k as Lean] = (out[k as Lean] ?? 0) + n!; return out; };
@@ -100,8 +100,8 @@ export function installLords(): NightLord {
   };
 
   GameMethods.lords = {
-    takes(e, damage, type, source, seeps) {
-      if (isLord(e)) { if (source !== 'ally') struckAt = worldNow(); return strikes(e, damage, type, source, seeps, worldNow()); }
+    takes(e, damage, type, source, seeps, how, told) {
+      if (isLord(e)) { if (source !== 'ally') struckAt = worldNow(); return strikes(e, damage, type, source, seeps, worldNow(), how, told); }
       if (e.missionLamp || !isHostile(e)) return damage;
       if (source === 'ally') { add('friend', Math.min(damage, e.maxHealth) / Math.max(1, playerBlow(get()))); return damage; }
       if (!isPlayerSource(source)) return damage;
@@ -197,15 +197,16 @@ export function installLords(): NightLord {
       const i = LAMP.most - lampsLeft, turn = (i / LAMP.most) * Math.PI * 2 + (seed() % 7), out = LAMP.out + (i % 2) * 2;
       for (let k = 0; k < 6 && lampsLeft === LAMP.most - i; k++) {
         const a = turn + k * 0.35, x = first.position.x + Math.sin(a) * out, z = first.position.z + Math.cos(a) * out, health = Math.round(playerBlow(s) * LAMP.blows);
-        s.spawnMob?.(x, z, 'skitterling', null, { source: 'mission', group: 'lords', tag: { missionLamp: i + 1, missionBody: true, isStatic: true, passive: false, nameKey: 'mission.lamp', health, maxHealth: health, damage: 0, speed: 0 }, onAdd: () => { lampsLeft -= 1; } });
+        s.spawnMob?.(x, z, 'skitterling', null, { source: 'mission', group: 'lords', tag: { mission: 'lords', missionLamp: i + 1, missionBody: true, isStatic: true, passive: false, nameKey: 'mission.lamp', health, maxHealth: health, damage: 0, speed: 0 }, onAdd: () => { lampsLeft -= 1; } });
       }
     }
     for (const e of up) {
       const n = Number(e.missionHalves) || 0;
       if (n <= (halves.get(e.id) ?? 0)) continue;
       const a = e.rotation + Math.PI / 2, x = e.position.x + Math.sin(a) * 1.8, z = e.position.z + Math.cos(a) * 1.8;
-      const { missionHalves: _n, ...marks } = Object.fromEntries(Object.entries(e).filter(([k]) => k.startsWith('mission')));
-      s.spawnMob?.(x, z, e.type, null, { source: 'mission', group: 'lords', tag: { ...marks, siegeRole: 'captain', siegeWave: e.siegeWave, elite: e.elite, hunts: true, isAggro: true, health: e.health, maxHealth: e.maxHealth, damage: e.damage, speed: e.speed, passive: false } as Partial<Mob>,
+      const marks = Object.fromEntries(Object.entries(e).filter(([k]) => k.startsWith('mission')));
+      // What it has drunk and how often it fell apart are its own to count from here.
+      s.spawnMob?.(x, z, e.type, null, { source: 'mission', group: 'lords', tag: { ...marks, missionHalves: 0, missionSips: 0, siegeRole: 'captain', siegeWave: e.siegeWave, elite: e.elite, hunts: true, isAggro: true, health: e.health, maxHealth: e.maxHealth, damage: e.damage, speed: e.speed, passive: false } as Partial<Mob>,
         onAdd: (m) => { halves.set(e.id, n); halves.set(m.id, 0); entered.add(m.id); door?.adopt(m); m.staggerUntil = worldNow() + 700; } });
     }
     if (!first) { flameWas = s.hearthFlame ?? 1; return; }
@@ -213,9 +214,12 @@ export function installLords(): NightLord {
     const left = up.reduce((n, e) => n + e.health, 0);
     if (left < life) struckAt = worldNow();
     life = left;
-    let sips = 0;
-    for (const e of up) sips += Number(e.missionSips) || 0;
-    if (sips > sipped) { sipped = sips; if (s.hearthLit !== false) store.setState({ hearthFlame: Math.max(0, Math.round(((s.hearthFlame ?? 1) - 0.25) * 4) / 4) }); }
+    for (const e of up) {
+      const n = Number(e.missionSips) || 0;
+      if (n <= (sipped.get(e.id) ?? 0)) continue;
+      sipped.set(e.id, n);
+      if (s.hearthLit !== false) store.setState({ hearthFlame: Math.max(0, Math.round(((get().hearthFlame ?? 1) - 0.25) * 4) / 4) });
+    }
     const flame = get().hearthFlame ?? 1;
     if (flameWas > 0 && flame === 0 && s.hearthLit !== false) { flameWas = 0; loses('fire'); return; }
     flameWas = flame;
@@ -291,13 +295,14 @@ export function installLords(): NightLord {
       lampsLeft = lord.natures.includes('tethered') ? LAMP.most : 0;
       return {
         missionLord: lord.natures.join(','), missionBoss: true, missionSize: body.size, missionStandoff: body.stands, missionReach: body.stands + 0.5, nameKey: 'mission.lord',
-        missionPart: 0, missionOpen: false, missionBrittle: false, missionStolen: '', missionFed: 0, missionGone: '', missionHidden: false, missionSleeps: false, missionLamps: lampsLeft, missionDrinks: false,
+        missionPart: 0, missionOpen: false, missionBrittle: false, missionStolen: '', missionFed: 0, missionGone: '', missionHidden: false, missionSleeps: false, missionLamps: 0, missionDrinks: false, // its lamps are counted once they stand
         missionThirst: false, missionUp: false, missionSips: 0, missionTossed: 0, missionHalves: 0, missionBumped: false, missionLost: false, missionFull: 1, passive: false, isAggro: true,
       };
     },
     stand(mob, night, might) {
       const lord = book().coming!, { health, damage } = strengthOf(lord, might);
-      forgetFight(); halves.clear(); lamped.clear(); fought.clear(); sipped = 0; flameWas = get().hearthFlame ?? 1; struckAt = worldNow(); life = 0;
+      for (const l of lampsUp()) retireMob(l); // of one that was lost with no fall (night/siegeRun.ts keepCaptain)
+      forgetFight(); halves.clear(); lamped.clear(); fought.clear(); sipped.clear(); flameWas = get().hearthFlame ?? 1; struckAt = worldNow(); life = 0;
       mob.health = mob.maxHealth = health;
       mob.damage = damage;
       mob.missionFull = health;

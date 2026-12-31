@@ -113,12 +113,12 @@ export function pickEncounter({ context, zoneTier = 0, rng = Math.random, passiv
 }
 
 /** What the night made of its monsters it takes back with it: one it let go (night/siegeRun.ts) is worth, and strikes, what its kind does by day,
- *  hurt as much as it was. Each browser sees to those it runs. */
+ *  hurt as much as it was. The day's own are as strong as they were made (night/groupPlacement.ts). Each browser sees to those it runs. */
 export function asByDay(mobs: Iterable<Mob>) {
   for (const e of mobs) {
-    if (!e.natural || e.siegeRole || e.remote || !(e.health > 0) || !MOB_TYPES[e.type]) continue;
+    if (!e.letGo || e.remote || !(e.health > 0) || !MOB_TYPES[e.type]) continue;
+    delete e.letGo;
     const now = scaledStats(e.type, zoneTier(e.position.x, e.position.z), e.elite);
-    if (e.maxHealth <= now.health * 1.2 && e.damage <= now.damage * 1.2) continue; // a step into the next ring of the land is less than this
     e.health = Math.max(1, Math.round((e.health / e.maxHealth) * now.health));
     e.maxHealth = now.health;
     e.damage = now.damage;

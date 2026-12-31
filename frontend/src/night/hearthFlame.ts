@@ -27,7 +27,8 @@ export const RELIT_NOTICE = 'notice.hearthRelit';
  *  brazier does, since they come singly and the village harries them. Five that nobody holds off put a whole fire out in about a hundred seconds: a run
  *  home as the dragon. */
 export const AWAY_SHARE = 1 / 14;
-export const FAR_NOTICE = 'notice.hearthFar';
+/** To whoever leads the world, with how much is left; and to their friends, for a notice that crosses has no number in it. */
+export const FAR_NOTICE = 'notice.hearthFar', FAR_NOTICE_ALL = 'notice.hearthFarAll';
 /** How near the fire a block or a beast is of any use to it, metres. */
 export const GUARDS_M = 14;
 /** The village's own four hold one marcher between them; walls hold one for every so many blocks, up to a few; and each beast left at home one. */

@@ -28,6 +28,10 @@ let toldOf = -Infinity;
 const formLasts = (s: GameState) => FORM_DURATION_SEC + wornAdds(s, 'roarSec'); // Ember Fang
 /** How much of the beast's time is left, 1 to 0. */
 export const beastLeft = (p: Self, f: Frame) => 1 - (f.verbNow - p.roar.activeSince) / formLasts(useGameStore.getState());
+/** The form that is worn has at least `sec` more from now (Hungry Heart, powers/curseDeeds.ts). */
+export function feedForm(p: Self, sec: number) {
+  p.roar = { ...p.roar, activeSince: Math.max(p.roar.activeSince, playNow() / 1000 + sec - formLasts(useGameStore.getState())) };
+}
 
 /**
  * The roar, held. It is stepped while the player is dead as well, so that a charge in flight ends there and does not go off as they

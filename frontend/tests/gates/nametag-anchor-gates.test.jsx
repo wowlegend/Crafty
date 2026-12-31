@@ -59,6 +59,18 @@ describe('the mounted nametag faces the camera', () => {
   });
 });
 
+it('one whose body is still on its way is named by nothing in the empty air', async () => {
+  useGameStore.setState({ playerPosition: { x: 0, y: 10, z: -4 } });
+  const e = Object.assign(addMob('zombie', 0), { unmade: true });
+  const h = await mountR3F(<Nametags />);
+  await h.step(1);
+  expect(tagOf(h, e)).toHaveLength(0);
+  e.unmade = false;
+  await h.step(1);
+  expect(tagOf(h, e)).toHaveLength(1);
+  await h.unmount();
+});
+
 it('two bound monsters braided into one: the name over it is what they became', async () => {
   useGameStore.setState({ playerPosition: { x: 0, y: 10, z: -4 } });
   const mine = [['duskhound', -1], ['skeleton', 1]].map(([type, x]) => convertMobToAlly(ecs, addMob(type, x)));
