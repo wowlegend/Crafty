@@ -28,7 +28,7 @@ export const codeLost = (error: unknown) => lost.has(error);
 const scene = whole(world), inPlay = whole(bars);
 both.catch(() => {});
 // oxlint-disable-next-line crafty/never -- without it there is no game: the page's own error screen says so
-export const InPlay = lazy(() => inPlay.then((m) => ({ default: m.InPlay }))), QuestKeeper = lazy(() => inPlay.then((m) => ({ default: m.QuestKeeper })));
+export const InPlay = lazy(() => inPlay.then((m) => ({ default: m.InPlay }))), Keepers = lazy(() => inPlay.then((m) => ({ default: m.Keepers })));
 
 type Scene = Awaited<typeof scene>;
 

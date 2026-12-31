@@ -290,7 +290,6 @@ export const useQuestSystem = () => {
         // 'Shining Star' at 10) could never unlock — 2 of the 12 were dead on arrival. Every sibling event
         // above is published here for its emitter to call; this one was simply left out of the list.
         useGameStore.setState({ onLevelChanged: updateLevel });
-        updateLevel(useGameStore.getState().level); // the hero's own word on it was at the load, before this could hear
     }, [onSpellCast, onSpellHit, onBlockPlace, onChestOpen, onDeath, onNightSurvived, addNotification, updateLevel]);
 
     useEffect(() => subscribeMobKill(onMobKill), [onMobKill]);

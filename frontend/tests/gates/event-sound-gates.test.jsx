@@ -4,6 +4,7 @@ import { createElement } from 'react';
 import { render, renderHook, act, cleanup, screen } from '@testing-library/react';
 import { SoundProvider, useSounds } from '../../src/audio/SoundManager';
 import { useSimpleExperience } from '../../src/systems/SimpleExperienceSystem';
+import { Keepers } from '../../src/ui/InPlay.tsx';
 import { useQuestSystem } from '../../src/quests/useQuestSystem';
 import { EndingScreen } from '../../src/ui/ending/EndingScreen.tsx';
 import { MotionProvider } from '../../src/ui/MotionProvider.jsx';
@@ -120,11 +121,12 @@ describe('an achievement and a completed quest play the fanfare', () => {
     expect(starts('fanfare'), 'the achievement unlocked in silence').toBe(1);
   });
 
-  it('the log knows the level of a hero who was here before it', () => {
+  it('the log knows the level that a loaded hero comes with', () => {
     useGameStore.setState({ level: 12, questState: { quests: [], completedQuestIds: [], stats: { ...STATS }, unlockedAchievements: ['first_step'] } });
-    const { result } = renderHook(() => useQuestSystem(), { wrapper: withSound });
-    expect(result.current.stats.level).toBe(12);
-    expect([...result.current.unlockedAchievements]).toEqual(expect.arrayContaining(['level5', 'level10']));
+    render(createElement(withSound, null, createElement(Keepers)));
+    const { stats, unlockedAchievements } = useGameStore.getState().questState;
+    expect(stats.level).toBe(12);
+    expect([...unlockedAchievements]).toEqual(expect.arrayContaining(['level5', 'level10']));
   });
 
   it('a kill that completes First Blood plays the fanfare once', () => {

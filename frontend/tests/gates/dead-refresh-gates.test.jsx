@@ -51,6 +51,7 @@ async function pageLoad() {
   const { startGame } = await import('../../src/startGame.jsx');
   const boot = await import('../../src/game/worldBoot.js');
   globalThis.__worldRan = () => boot.settleBoot(sessionStorage, useGameStore.getState()._bootAttempt);
+  await import('../../src/ui/InPlay.tsx'); // who counts the deaths comes with the bars
   await act(async () => { startGame({ render: (el) => render(el) }); });
   await act(async () => { await Promise.resolve(); });
   return {

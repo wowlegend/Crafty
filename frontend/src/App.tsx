@@ -13,7 +13,7 @@ import { isInputLive } from './input/inputLive.ts';
 import { useActiveInput } from './input/useActiveInput.ts';
 import TouchSlot from './ui/TouchSlot.tsx';
 import { isTouchDevice } from './input/touchDevice.ts';
-import { GameScene, InPlay, QuestKeeper } from './ui/lazyScene.ts';
+import { GameScene, InPlay, Keepers } from './ui/lazyScene.ts';
 import { MenuSystem } from './ui/MenuSystem.tsx';
 import { Recorded } from './night/recorded/RecordedView.tsx';
 import { Waking } from './ui/title/Waking.tsx';
@@ -226,7 +226,7 @@ function GameApp() {
       <MenuSystem showStats={showStats} setShowStats={setShowStats} />
 
       {/* After the menus: they say whether the title is up, and a notice waits behind it. */}
-      <Suspense fallback={null}><QuestKeeper /></Suspense>
+      <Suspense fallback={null}><Keepers /></Suspense>
 
       {withFriends && <CoopLayer />}
 
