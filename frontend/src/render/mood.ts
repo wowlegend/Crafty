@@ -17,6 +17,8 @@ export const moodRef = { current: 0 };
 export const sunDirRef = { current: new THREE.Vector3(0.3, 0.6, 0.3).normalize() };
 /** The lightning's flash this frame, 0 for none (LightningDriver.ts writes it). */
 export const lightningFlashRef = { current: 0 };
+/** A firework's light on the land this frame, 0 for none (Feast.tsx writes it). */
+export const feastLight = { much: 0, colour: new THREE.Color() };
 
 /** How far the world has lost its colour, 0 to 1: beside a broken place (missions/mend/Seal.tsx). Below 0 it is richer than itself. */
 export const colourLossRef = { current: 0 };

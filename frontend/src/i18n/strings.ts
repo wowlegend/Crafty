@@ -58,6 +58,7 @@ const EN = {
     // The siege notice by night tier (game/dayNight.js siegeWarning), the dawn notice (world/dawnSurvival.js), the
     // dragon's calls (dragon/encounter.ts) and what a level brings (powers/lessons.ts): every one is a toast in the
     // notification stack (ui/notifications.js). {boss} and {item} are themselves keys, translated when shown.
+    'notice.feast.new': 'Happy New Year! There are fireworks over the village tonight.', 'notice.feast.lunar': 'Happy Lunar New Year! There are fireworks over the village tonight.', 'notice.feast.tenth': 'Ten more nights lived through: the village lights fireworks.',
     'notice.siege.first': 'Night {n}. Hold until dawn!',
     'notice.siege.harder': 'Night {n}. The horde presses harder.',
     'notice.siege.intensifies': 'Night {n}. The siege intensifies.',

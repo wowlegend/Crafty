@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore.tsx';
 import {
   moodRef, moodTarget, sampleMood, skyFrameRef, liveCycle, sunDirRef,
-  lightningFlashRef,
+  feastLight, lightningFlashRef,
 } from './mood.ts';
 import { advanceWind } from './wind.ts';
 import { createSkyDomeNodeMaterial } from './skyDomeNodeMaterial.ts';
@@ -235,7 +235,8 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
       // light, so it rides the hemisphere's sky term — as WHITE light added to it, not as intensity on the night sky's
       // blue, which never cleared the night grade (game/lightning.js hemiWithFlash). The whole world lights from above
       // for a beat, shadows unchanged. 0 outside a flash, where this writes exactly the mood.
-      hemiWithFlash(hemiRef.current, m.hemiSky, m.hemiGround, m.hemiIntensity, lightningFlashRef.current, _flashColor);
+      const bolt = lightningFlashRef.current, shell = feastLight.much * 0.3;
+      hemiWithFlash(hemiRef.current, m.hemiSky, m.hemiGround, m.hemiIntensity, Math.max(bolt, shell), bolt > shell ? _flashColor : feastLight.colour);
     }
   });
 
