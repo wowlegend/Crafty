@@ -6,6 +6,7 @@ import { playerPoint } from '../game/playerPoint.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { surfaceBlockUnderfoot } from '../world/climate.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
+import { rockInTheWay } from '../world/grottoHere.ts';
 import { type Asks, BIG_SQUARE_M, bigIn, JELLY_SQUARE_M, jellyIn, SHOAL_MOST, shoalIn, SQUARE_M, type Shoal } from '../world/shoals.ts';
 import { fishBody, jellyBody, mantaBody, turtleBody, type SeaBody } from './seaBodies.ts';
 import { createShoalMaterial, FISH_STRIDE, SEEN_M, who, whoWas } from './shoalMaterial.ts';
@@ -47,7 +48,7 @@ function companies<T extends Shoal>(p: Readonly<{ x: number; z: number }>, { sid
   for (let i = i0 - reach; i <= i0 + reach; i++) for (let j = j0 - reach; j <= j0 + reach; j++) {
     if (Math.hypot((i + 0.5) * side - p.x, (j + 0.5) * side - p.z) > SEEN_M + side / 2) continue;
     const one = at(i, j, surfaceBlockUnderfoot, now);
-    if (one) found.push({ one, off: Math.hypot(one.x - p.x, one.z - p.z) });
+    if (one && !rockInTheWay(one.x, one.z, one.wide)) found.push({ one, off: Math.hypot(one.x - p.x, one.z - p.z) });
   }
   return found.sort((a, b) => a.off - b.off).slice(0, most).map((f) => f.one);
 }
