@@ -103,7 +103,7 @@ export function installVigil(): () => void {
   const openGround = (out: number, turn: number): Point | null => {
     for (let k = 0; k < 24; k++) {
       const a = turn + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.26, x = HEARTH_BRAZIER.x + Math.sin(a) * out, z = HEARTH_BRAZIER.z + Math.cos(a) * out, here = surfaceBlockAt(x, z);
-      if (here.isWater) continue;
+      if (here.isWater || here.stack) continue;
       if ([[2, 0], [-2, 0], [0, 2], [0, -2]].every(([dx, dz]) => { const there = surfaceBlockAt(x + dx, z + dz); return !there.isWater && Math.abs(there.groundY - here.groundY) < 1.7; })) return { x, y: here.groundY + 0.5, z };
     }
     return null;
@@ -221,7 +221,7 @@ export function installVigil(): () => void {
   function changed(was: Vigil | null, v: Vigil | null) {
     if (!v || !was) return;
     const s = S(), at = { x: HEARTH_BRAZIER.x, y: HEARTH_Y + 1.6, z: HEARTH_BRAZIER.z };
-    const ate = v.step > was.step || (v.step === was.step && v.fed > was.fed) || (v.held === was.held && v.out === null && was.loads.some((o) => (o.kind !== 'star' || o.n > 0) && !v.loads.some((l) => l.id === o.id)));
+    const ate = v.step > was.step || (v.step === was.step && v.fed > was.fed) || (v.step === RINGS.length && v.held === was.held && v.out === null && was.loads.some((o) => byFire(o, EATS_M) && !v.loads.some((l) => l.id === o.id))); // a whole fire counts no more
     if (ate) {
       s.triggerGPUSparks?.(spark.set(at.x, at.y, at.z), '#FFC24A', 80, 'fireball');
       sound('ignite', at, 0.8, 60);
@@ -295,7 +295,7 @@ export function installVigil(): () => void {
     felled: (at) => { if (TREE_KINDS[at.kind] !== 'sapling' && TREE_KINDS[at.kind] !== 'stool') act('vigil.tree', { x: at.x, y: at.y + 0.3, z: at.z }); },
   };
 
-  let quarter = 0, gaveAt = -Infinity, was = performance.now(), bitten = 0;
+  let quarter = 0, steps = 0, gaveAt = -Infinity, was = performance.now(), bitten = 0;
   const lookForTree = (p: Flat) => {
     const R = lightOf(vigilOf()!.step, S().hearthFlame, S().isDay) - 2;
     let best = Infinity;
@@ -306,8 +306,18 @@ export function installVigil(): () => void {
       if (d < best && Math.hypot(x - HEARTH_BRAZIER.x, z - HEARTH_BRAZIER.z) < R) { best = d; seen.tree = { x, z }; }
     }
   };
+  /** What is carried lies where its bearer is, near enough, or where they were last on dry land, on the leader's record: for whoever comes after one who left with it, or after the leader's page is opened anew. */
+  const followed = (v: Vigil | null) => {
+    if (!v || !leadsWorld()) return v;
+    const loads = v.loads.map((o) => {
+      const q = o.by !== null && players().find((b) => b.id === o.by && b.alive), y = q && flat(q, o) > 3 && !surfaceBlockAt(q.x, q.z).isWater ? floorAt(q.x, q.z, q.y) : null;
+      return q && y !== null ? { ...o, x: q.x, y: y + LIES_M, z: q.z } : o;
+    });
+    if (loads.some((o, i) => o !== v.loads[i])) write({ ...v, loads });
+    return vigilOf();
+  };
   const tick = () => {
-    const now = performance.now(), dt = Math.min(0.5, (now - was) / 1000), v = vigilOf();
+    const now = performance.now(), dt = Math.min(0.5, (now - was) / 1000), v = ++steps % 12 ? vigilOf() : followed(vigilOf());
     was = now;
     if (v && leadsWorld()) for (const q of players()) { if (q.alive) stood.add(q.id); else if (stood.delete(q.id)) lies.add(q.id); }
     if (!v || isWorldFrozenNow()) return;

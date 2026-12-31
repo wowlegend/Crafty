@@ -139,8 +139,8 @@ it('the old one under a frozen bay answers two knocks, breaks the ice at the thi
   const paid = purse();
   expect([paid > had, s.listener.state()?.does, s.offer()]).toEqual([true, 'by', null]);
   useGameStore.setState({ travelGear: liveGear(JSON.parse(JSON.stringify(useGameStore.getState().travelGear))) });
-  // Where somebody has built there is no ice.
-  useGameStore.setState({ worldBlocks: new Map([[`${Math.floor(b!.x) + 9}_${Math.floor(ICE_FACE)}_${Math.floor(b!.z)}`, 3]]) });
+  // Where somebody has built in the water there is no ice.
+  useGameStore.setState({ worldBlocks: new Map([[`${Math.floor(b!.x) + 9}_${Math.floor(ICE_FACE) - 4}_${Math.floor(b!.z)}`, 3]]) });
   Object.assign(at, { x: b!.x + 2000 }); tick(40); stand(HOLE_R + 9); tick(20);
   expect(s.listener.near()?.key).not.toBe(b!.key);
   useGameStore.setState({ worldBlocks: new Map() });

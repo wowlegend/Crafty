@@ -27,7 +27,7 @@ export const lies = (x: number, z: number): number | null => {
   for (const s of Object.values(sitesHere())) if (s && Math.hypot(x - s.x, z - s.z) < SITE_M) return null;
   if (nearestLandmark(x, z, 2)) return null; // it would lie inside one
   const here = surfaceBlockAt(x, z);
-  if (here.isWater) return null;
+  if (here.isWater || here.stack) return null; // nor on a rock that nobody climbs
   for (const [dx, dz] of [[2, 0], [-2, 0], [0, 2], [0, -2]] as const) { const there = surfaceBlockAt(x + dx, z + dz); if (there.isWater || Math.abs(there.groundY - here.groundY) > 1.6) return null; }
   return here.groundY + 0.5;
 };

@@ -12,6 +12,8 @@ import { getInput } from '../../input/inputState.ts';
 import { onTap } from '../../input/touchTap.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { inTrouble } from '../../store/words.ts';
+import { useFriendNews } from '../friendNews.ts';
+import { useWonGear } from '../wonGear.ts';
 import '../crates/armsStrings.ts';
 import { WonderCard } from '../crates/WonderCard.tsx';
 import { useCratesWon } from '../crateWon.ts';
@@ -24,6 +26,8 @@ const SHOWN_S = 11, LOOK_MS = 200, MOST = 10;
 /** The one to be shown large: the rarest, then one that is new, then one whose wonder is. */
 const worth = (h: CrateHeld) => CRATE_RARITIES.indexOf(h.weapon.rarity) * 10 + (h.isNew ? 4 : 0) + (h.wonder?.isNew ? 2 : 0);
 let left = 0;
+/** Not in a fight, and not over another card of the same place: a prize's or a new friend's that is up goes on, and then it comes. A wonder's stands back for it (crateWon.ts). */
+const waits = () => inTrouble() || !!useWonGear.getState().up || !!useFriendNews.getState().up;
 
 /** Mounted for as long as the game is, pages and all: draws nothing. */
 export function CrateKeeper() {
@@ -47,15 +51,15 @@ function takesUp(): boolean {
 }
 
 export function CrateWon() {
-  const t = useT(), keys = useHudMode() === 'keys', { all } = useCratesWon(), [hidden, setHidden] = useState(inTrouble);
+  const t = useT(), keys = useHudMode() === 'keys', { all } = useCratesWon(), [hidden, setHidden] = useState(waits);
   const giants = useGameStore((s) => s.inventory.blocks), worn = useGameStore((s) => s.equipment.weapon), tempers = useGameStore((s) => s.weaponTemper);
   useEffect(() => {
     const id = setInterval(() => {
-      const trouble = inTrouble();
-      setHidden(trouble);
-      if (!trouble && useCratesWon.getState().all.length && (left -= LOOK_MS / 1000) <= 0) useCratesWon.setState({ all: [] });
+      const wait = waits();
+      setHidden(wait);
+      if (!wait && useCratesWon.getState().all.length && (left -= LOOK_MS / 1000) <= 0) useCratesWon.setState({ all: [] });
     }, LOOK_MS);
-    const key = (e: KeyboardEvent) => { if (keyOf(e) === 'KeyU' && !e.repeat && isInputLive(useGameStore.getState(), getInput().active)) takesUp(); };
+    const key = (e: KeyboardEvent) => { if (keyOf(e) === 'KeyU' && !e.repeat && !waits() && isInputLive(useGameStore.getState(), getInput().active)) takesUp(); };
     window.addEventListener('keydown', key);
     return () => { clearInterval(id); window.removeEventListener('keydown', key); };
   }, []);
@@ -73,7 +77,7 @@ export function CrateWon() {
         <small>{note}</small>
         {worn !== weapon.name && <button type="button" data-touch-btn data-testid="crate-take" className="prize-wear" {...onTap(() => { takesUp(); })}>{keys && <Key>U</Key>}{t('crate.equip')}</button>}
       </div>
-      {wonder && <WonderCard id={wonder.id} tier={wonder.tier}>{(wonder.isNew || !wonder.inIt) && <span className="wonder-note" data-new={wonder.isNew || undefined}>{wonder.isNew ? t('wonder.new') : t('wonder.full')}</span>}</WonderCard>}
+      {wonder && <WonderCard id={wonder.id} tier={wonder.tier}>{(wonder.isNew || !wonder.inIt) && <span className="wonder-note" data-new={wonder.isNew || undefined}>{wonder.isNew && t('wonder.new')}{!wonder.inIt && ` ${t('wonder.full')}`}</span>}</WonderCard>}
       {others.length > 0 && <div className="crate-others" data-testid="crate-others">{others.map((h, i) => <span key={i} className={`text-rarity-${h.weapon.rarity}`} data-wonder={h.wonder?.isNew || undefined}><ItemIcon itemName={h.weapon.name} size={30} /></span>)}</div>}
       {!keys && <button type="button" data-touch-btn className="prize-shut" aria-label={t('prize.later')} {...onTap(() => useCratesWon.setState({ all: [] }))}><Icon name="close" size={18} /></button>}
     </div>

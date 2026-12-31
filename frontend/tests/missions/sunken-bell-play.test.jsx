@@ -309,6 +309,7 @@ describe('the Sunken Bell, start to finish', () => {
     expect(record().done).toBe(true);
     expect(goal()).toBe('mission.bell.go.out');
     seconds(0.5);
+    expect(p.methods.mission.out(), 'the compass leads to the water').toMatchObject({ key: 'compass.next' });
     walkTo(3, -38, { limit: 3 });
     goTo(0.5, -41.5, { limit: 8, within: 0.9 });
     seconds(5);

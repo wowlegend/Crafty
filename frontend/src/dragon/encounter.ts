@@ -104,6 +104,7 @@ function slain(tier: number): Effect[] {
     const share: Effect[] = [
         ['grantXP', () => GameMethods.grantXP && GameMethods.grantXP(stats.xpReward)],
         ['heart', () => GameMethods.powers?.won('dragon')],
+        ['wonder', () => emit(EVENTS.tookPart, 'dragon')],
         ['loot', () => {
             for (const [item, qty] of stats.loot) store.addToInventory(item, qty);
             store.addNotification?.('notice.mobDropped', 'loot', { vars: { items: stats.loot.flatMap(([item, qty]) => Array<string>(qty).fill(item)) }, each: true });

@@ -60,7 +60,7 @@ export function watchFinds() {
   };
   let looked = -1;
   const offs = [
-    on(EVENTS.dragonSlain, () => finds('dragon', true)),
+    on(EVENTS.tookPart, (boss) => finds(boss, true)),
     on(EVENTS.chestOpen, (kind, at) => { const from = chestSource(kind, at); if (from) finds(from, kind === 'gold'); }),
     useGameStore.subscribe((s, was) => {
       if (s.worldLoadedAt !== was.worldLoadedAt) return;

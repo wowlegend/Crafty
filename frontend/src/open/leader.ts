@@ -330,7 +330,7 @@ export function openWorld(kept: Kept | null, seed: number, own = false) {
       play.tick(now);
     },
     /** Where everybody stands, to find their place again. */
-    places: () => [...here.values()].filter((h) => h.f.seen).map((h) => ({ key: h.key, x: h.f.x, y: h.f.y, z: h.f.z })),
+    places: () => [...here.values()].filter((h) => h.f.seen).map((h) => ({ key: h.key, x: h.f.x, y: h.f.y, z: h.f.z, looks: h.f.yaw + h.f.pitch })),
     /** The cells and chests changed since the last call, and the rest that is one of a kind. */
     changes() {
       play.world.settle();
@@ -360,7 +360,7 @@ export function openWorld(kept: Kept | null, seed: number, own = false) {
     stowed: () => S().chests !== chestsSaid,
     /** Goodbye to everybody, who go on alone, and an end to what runs by itself. */
     stop(why: 'spent' | 'closed' | 'gone') { stopSiege(); play.stop(why); },
-    remove(key: string, why: 'removed' | 'used' = 'removed') { for (const h of [...here.values()]) if (h.key === key) { if (h.body) { h.link.close(); continue; } h.gone = true; h.link.onMessage = null; /* nothing more they say counts */ h.link.send({ t: 'bye', r: why }); setTimeout(h.link.close, 200); } },
+    remove(key: string, why: 'removed' | 'used' | 'idle' = 'removed') { for (const h of [...here.values()]) if (h.key === key) { if (h.body) { h.link.close(); continue; } h.gone = true; h.link.onMessage = null; /* nothing more they say counts */ h.link.send({ t: 'bye', r: why }); setTimeout(h.link.close, 200); } },
     /** All that `key` built or dug, or of it only the cells `among`, is as the land was made, and chests that stood there go with it. */
     raze(key: string, among?: ReadonlySet<string>) {
       const gone = rules.of(key).filter((k) => !among || among.has(k));
