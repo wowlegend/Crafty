@@ -54,3 +54,18 @@ index d30b46614..03e4424cd 100644
    { kind: K.log, least: 0, rings: [[-0.05, 1.28, 0.2], [0.25, 1.3, 0.28], [0.5, 1.26, 0.16]] },
    { kind: K.stump, least: 0, rings: [[-0.1, 0.42, 0.42], [0.42, 0.29, 0.29]] },
  ];
+diff --git a/frontend/tests/net/open-land.test.js b/frontend/tests/net/open-land.test.js
+index b5da5fb5e..a2e333691 100644
+--- a/frontend/tests/net/open-land.test.js
++++ b/frontend/tests/net/open-land.test.js
+@@ -112,7 +112,9 @@ describe.each([20260 + CARVED, 777 + CARVED])('in the world of seed %i', (seed)
+       land.heard(cells.map((c) => [...c, blockType]));
+       drawn();
+     };
+-    const cacti = at.desert.flatMap(([cx, cz]) => Array.from({ length: 256 }, (_, i) => [cx * 16 + (i & 15), cz * 16 + (i >> 4)])).filter(([x, z]) => page.topAt(x + 0.5, z + 0.5) - page.topAt(x + 0.5, z + 0.5, true) > 1.9);
++    // One that stands at a boulder has that under it, a step that only the page knows of.
++    const over = (x, z) => page.topAt(x + 0.5, z + 0.5) - page.topAt(x + 0.5, z + 0.5, true), rock = (x, z) => over(x, z) > 0.2 && over(x, z) < 1.9;
++    const cacti = at.desert.flatMap(([cx, cz]) => Array.from({ length: 256 }, (_, i) => [cx * 16 + (i & 15), cz * 16 + (i >> 4)])).filter(([x, z]) => over(x, z) > 1.9 && !Array.from({ length: 9 }, (_, i) => [x + (i % 3) - 1, z + Math.floor(i / 3) - 1]).some(([a, b]) => rock(a, b)));
+     expect(cacti.length).toBeGreaterThan(5);
+     off.push(...floors('cactus', cacti));
+     for (const [n, [x, z]] of cacti.entries()) dig(0, [x, Math.floor(page.topAt(x + 0.5, z + 0.5, true)) + (n % 3 ? 1 : 2) - 1 + (page.topAt(x + 0.5, z + 0.5) % 1 > 0.001 ? 1 : 0), z]);

@@ -98,6 +98,8 @@ export const LOOK = {
   bay: { size: [1280, 720], at: 0.17, weather: 'fair', seconds: 15, each: calm, wait: 14000, camera: (t) => {
     const k = ease(t * 0.9 + 0.05), way = (a, b, c) => (1 - k) * (1 - 2 * k) * a + 4 * k * (1 - k) * b + k * (2 * k - 1) * c, on = (a, b, c) => a.map((_, i) => way(a[i], b[i], c[i]));
     return { eye: on([-66, 58, 24], [-150, 42, 4], [-228, 38, -6]), look: on([-200, 44, 14], [-250, 46, -8], [-190, 66, -170]), fov: 68 }; } },
+  // The day ends over the village, an hour and a half in a quarter of a minute: the last sun climbs the great mountain (render/afterglow.ts).
+  'day-ends': { size: [1280, 720], at: 0.483, weather: 'fair', seconds: 16, each: ({ t, S, L }) => { L.clearHostiles({ radius: 400 }); S().setTimeOfDay((17.6 + t * 1.5) / 24); }, wait: 12000, camera: (t) => ({ eye: [6 - ease(t) * 4, 53.4 + ease(t) * 3.5, 40 - ease(t) * 4], look: [-10, 58 + ease(t) * 3, -13], fov: 58 }) },
   // The same bay by night, its waves shining, from the sand up to the northern lights.
   'bay-night': { size: [1280, 720], at: 0.69, weather: 'fair', seconds: 12, each: calm, wait: 14000, camera: (t) => ({ eye: [-92 - ease(t) * 26, 41.5 + ease(t) * 4, 14], look: [-190, 40 + ease(t) * 26, 20 - ease(t) * 60], fov: 68 }) },
   // Northern lights over the snow (render/aurora.ts), from the firs up to the sky.
