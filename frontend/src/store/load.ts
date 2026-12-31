@@ -108,6 +108,7 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
     siege: liveSiege(game?.siege, { isDay, nightCount, worldSeed }),
     lords: game?.lords ?? null,
     vigil: sanitize(game?.vigil),
+    sentNight: typeof game?.sentNight === 'string' ? game.sentNight : null,
     dark: liveDark(game?.dark, nightCount),
     lastNightfall: null, shrineHold: null, dawnRush: wonTonight(game?.siege, { isDay, nightCount }) ? { night: nightCount, startedAt: gameTime } : null, fightSize: 0,
     reachedShrines: shrines.reached,
