@@ -1,0 +1,5 @@
+ok   saves-tower-deck (8 s in 20) a page closed on the watchtower's deck opens with the hero up there, not on the ground under it
+ok   saves-bell-hall (17 s in 29) a page closed in the Sunken Bell's hall, twelve metres on from the last thing that was saved, opens right there, with the water where it was
+ok   saves-tower-turned (8 s in 25) a page closed in the Upside-Down Tower once it stands the other way up opens in the same room of the same tower
+ok   saves-rift-island (8 s in 22) a page closed on the Ember Rift's island opens up there, and the hero can walk about on it
+ok   saves-warden-again (7 s in 17) a page closed in the middle of the Warden's fight opens on one Warden, whole, and a hero who can move
