@@ -23,7 +23,7 @@ import { pull } from './runes/pull.ts';
 import { air, crescent, steel, swingGreat } from './runes/steel.ts';
 import { weave } from './runes/weave.ts';
 import { stepSeeds, wild } from './runes/wild.ts';
-import { show } from './stage.ts';
+import { show, WAKING } from './stage.ts';
 import type { Way } from './states.ts';
 import type { Flat } from '../types/place.ts';
 import { sound } from './weight.ts';
@@ -33,6 +33,7 @@ import { clearForm, stepForm } from './titan.ts';
 import { dropWard, stepWard } from './ward.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import { GameMethods } from '../GameMethods.ts';
+import { AWAKENS } from '../motion/casts.ts';
 import { dismount, riding } from '../pets/ride.ts';
 import { notifyDenied } from '../store/denyToast.js';
 
@@ -161,7 +162,7 @@ export function wake(heart: Heart, ms: number) {
   const b = me(), el = bladeHolds() ?? 'storm';
   if (b) {
     const at = { x: b.x, y: b.y - 0.85, z: b.z };
-    show('arrive', el, at, 700, 5.5);
+    show('arrive', el, at, WAKING.ms, WAKING.m);
     show('ring', el, at, 800, 8);
     show('flash', el, { ...at, y: b.y }, 200, 2.4);
     sound('thunder', at, 0.8, 60);
@@ -169,6 +170,7 @@ export function wake(heart: Heart, ms: number) {
     for (const e of onOpenGround(at, 7)) world.hurt(e, world.blow('player') * 0.6, { el, by: 'player', force: 4, from: at, toss: 1.5, stagger: 1200 });
   }
   shake(2.6);
+  GameMethods.castPose?.(AWAKENS);
   s.triggerBloomSpike?.(200);
   lightBlade(el, awake.until - worldNow());
   if (!on) HEARTS_DO[heart]?.wakes?.();
