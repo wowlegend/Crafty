@@ -366,7 +366,7 @@ export function splitTombstone(saveData: Stored, paidQuestIds: string[] = []): T
  */
 export const PERSISTED_KEYS = Object.freeze([
   '_tombstone', 'worldBlocks', 'chests', 'inventory', 'questState',
-  'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'crates', 'weaponTemper', 'cratesOut', 'bloodTally', 'sevenHeld', 'skinHeld', 'binds', 'runeBook', 'coins', 'flasks', 'fellTo',
+  'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'crates', 'weaponTemper', 'cratesOut', 'bloodTally', 'sevenHeld', 'skinHeld', 'trophies', 'binds', 'runeBook', 'coins', 'flasks', 'fellTo',
   'nightCount', 'lastRewardedNight', 'ember', 'emberBuildDay', 'squad', 'home', 'fieldGuide', 'pup',
   'worldSeed', 'landKept', 'ringAt', 'cavesShut', 'landSeen', 'landMark', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'hearthFlame', 'fireOutOn', 'siege', 'lords', 'reachedShrines', 'rewardedShrines', 'firstChestOpened', 'litShrines',
   'questSpine', 'missions', 'travelGear', 'fishBook', 'ship',
@@ -461,6 +461,8 @@ export function buildSaveData(state: Persisted, { position, lying }: { position?
       // The day of the seven's last rescue, once a day for each player (missions/secrets/stands.ts), and of the Second Skin's.
       sevenHeld: state.sevenHeld,
       skinHeld: state.skinHeld,
+      // Whose each piece of the lords' suits was (game/sets.ts).
+      trophies: state.trophies,
       // The binding and its places, as the version before keeps them: talents, with none left to spend.
       talentPoints: 0,
       unlockedTalents: asTalents(state.binds ?? 0),

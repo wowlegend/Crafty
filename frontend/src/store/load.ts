@@ -5,6 +5,7 @@ import { liveBook as liveRunes, fromOld } from '../powers/book.ts';
 import { deriveMaxStats } from '../game/progression.ts';
 import { statsWith } from '../game/equipment.ts';
 import { normalizeRelicTiers } from '../game/relics.ts';
+import { liveTrophies } from '../game/sets.ts';
 import { placesAt, placesOf } from '../game/soulbind.ts';
 import { liveTally } from '../game/bloodTally.ts';
 import { liveSiege, wonTonight } from '../game/cutSiege.ts';
@@ -113,6 +114,7 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
     bloodTally: liveTally(prog?.bloodTally),
     sevenHeld: Number.isInteger(prog?.sevenHeld) ? prog!.sevenHeld as number : null,
     skinHeld: Number.isInteger(prog?.skinHeld) ? prog!.skinHeld as number : null,
+    trophies: liveTrophies(prog?.trophies),
     cratesOut: 0,
 
     squad: liveSquad(prog?.squad),

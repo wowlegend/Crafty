@@ -3,8 +3,8 @@ have not gone out, its mane lies on the shoulders, its claws close the coat, and
 from _armour import *  # noqa: F403
 from fur import Fur
 
-HIDE, HIDE2, DARK, CLAW, TIPC, SILVER, THREAD, FELT, MOON, NIGHT = '#54464E', '#3B313C', '#241D27', '#E2D5B8', '#6B5648', '#9AA0AC', '#A99BB8', '#6F5E72', '#E4DDF2', '#332C4C'
-BACK, SIDE, PALE, NOSE, GUM, EYE, CORE = '#4A3E68', '#6B5E86', '#BDB2C8', '#1D1A26', '#5E2432', '#FF9A1E', '#FFE08A'
+HIDE, HIDE2, DARK, CLAW, TIPC, SILVER, THREAD, FELT, MOON, NIGHT = '#6A4C39', '#4A362B', '#261C1C', '#E2D5B8', '#6B5648', '#9AA0AC', '#A99BB8', '#6F5E72', '#E4DDF2', '#332C4C'
+BACK, SIDE, PALE, NOSE, GUM, EYE, CORE = '#3E3852', '#5F5874', '#B4ABBE', '#1D1A26', '#5E2432', '#FF9A1E', '#FFE08A'
 
 
 def claw(s, pts, radii, bone, n=14, k=0.002):
@@ -73,7 +73,7 @@ def make():
     def mantle(p):
         x, y_, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]
         low = np.where(z > 0, neck - 0.085 - 0.10 * np.maximum(0, x - 0.10), neck - 0.160 + 0.55 * np.maximum(0, x - 0.05))
-        return np.maximum.reduce([0.088 - np.hypot(x / 1.2, z + 0.010) + 0.7 * np.maximum(0, neck - 0.05 - y_), low - y_ + 0.012 * noise(p, 0.05, 3), x - 0.285, 0.050 - x + 1.2 * (z - 0.0)])
+        return np.maximum.reduce([0.088 - np.hypot(x / 1.2, z + 0.010) + 0.7 * np.maximum(0, neck - 0.05 - y_), y_ - neck - 0.030, low - y_ + 0.012 * noise(p, 0.05, 3), x - 0.285, 0.050 - x + 1.2 * (z - 0.0)])
     g.add(plate(both_, 0.040, 0.0100, mantle, (0, neck - 0.03, 0), 0.38, edge=0), BACK, 'skin', 0)
     g.paint(Prim(lambda p: np.abs(p[:, 0]) * 0.5 + p[:, 2] * -1 + 0.02, (0, neck, 0), 0.4), SIDE, 0.05, 0.8)
     g.within((-0.33, neck - 0.24, -0.24), (0.33, neck + 0.10, 0.26))
@@ -82,8 +82,8 @@ def make():
         x, z = p[:, 0], p[:, 2] + 0.010
         r = np.maximum(np.hypot(x, z), 1e-3)
         return np.stack([x / r, -0.75 + 0 * x, z / r], 1)
-    sh.append(Fur('pelt', g, 1000, lambda p, w: 0.056 + 0.016 * noise(p, 0.05, 3), falls, width=0.36, lift=26, droop=26, seed=2, tip=lambda c_: np.clip(c_ * 1.9, 0, 0.70)))
-    sh.append(Fur('guard', g, 420, lambda p, w: 0.088 + 0.022 * noise(p, 0.04, 8), falls, width=0.20, lift=40, droop=44, seed=5, tip=lambda c_: np.clip(c_ * 3.0, 0, 0.82)))
+    sh.append(Fur('pelt', g, 620, lambda p, w: 0.056 + 0.016 * noise(p, 0.05, 3), falls, width=0.50, lift=26, droop=26, seed=2, tip=lambda c_: np.clip(c_ * 2.0 + 0.02, 0, 0.5)))
+    sh.append(Fur('guard', g, 260, lambda p, w: 0.088 + 0.022 * noise(p, 0.04, 8), falls, width=0.30, lift=40, droop=44, seed=5, tip=lambda c_: np.clip(c_ * 3.4 + 0.03, 0, 0.6)))
 
     # --- The hood: its head ----------------------------------------------------------------------------------------------------------
     h = S.shell('hood', 0.0040, 3300, follow=0)
@@ -95,7 +95,7 @@ def make():
         low = 1.500 - 0.30 * np.clip(z, -0.12, 0.03) - y_
         return np.maximum(np.where(z > 0.015, front, -1.0), low)
     h.add(plate(skull, 0.004, 0.0060, open_, centre, 0.22, edge=0), SIDE, 'head', 0)
-    H, C, R = 0.0600, V(0, 1.752, 0.022), rot(10)
+    H, C, R = 0.0720, V(0, 1.768, 0.020), rot(9)
     at = lambda x, y_, z: C + R @ (H * V(x, y_, z))  # noqa: E731
     h.add(ell(C, H * V(1.36, 0.86, 1.42), R), BACK, 'head', 0.030)
     h.add(cone(at(0, -0.10, 0.80), at(0, -0.24, 2.25), H * 0.72, H * 0.40, flat=((0, 1, 0), 0.82)), SIDE, 'head', 0.016)
@@ -113,7 +113,8 @@ def make():
         h.cut(cone(e0 + V(sg * 0.002, 0.016, 0.026), e1 + V(0, -0.018, 0.012), H * 0.34, H * 0.02, flat=((sg * 0.25, 0, 1), 0.40)), 0.003, FELT)
     h.paint(ell(at(0, -0.30, 1.7), H * V(0.9, 0.36, 1.2), R), PALE, 0.016, 0.9)
     h.paint(ell(at(0, 0.10, 1.75), H * V(0.24, 0.24, 1.0), R), BACK, 0.012, 0.9)
-    h.within((-0.16, 1.46, -0.17), (0.16, 1.90, 0.20))
+    h.paint(Prim(lambda p: np.maximum(skull(p) - 0.0015, p[:, 2] - 0.085), centre, 0.22), DARK, 0.0015)
+    h.within((-0.17, 1.46, -0.17), (0.17, 1.95, 0.25))
     eyes = S.shell('eyes', 0.0032, 260, follow=0, kind='glow', ao=0)
     for sg in (1, -1):
         eyes.add(ell(at(sg * 0.575, 0.205, 1.055), H * V(0.20, 0.120, 0.15), R @ rot(0, 0, sg * 18)), EYE, 'head', 0)
@@ -129,10 +130,10 @@ def make():
         bare = (q[:, 2] > 1.75) | ((np.abs(np.abs(q[:, 0]) - 0.6) < 0.34) & (np.abs(q[:, 1] - 0.20) < 0.26) & (q[:, 2] > 0.75)) | ((q[:, 1] < -0.30) & (q[:, 2] > 0.95)) | ((np.abs(q[:, 0]) > 0.8) & (q[:, 1] > 0.75))
         inside = skull(p) < 0.004
         return np.where(bare | inside, 0, np.where(q[:, 2] > 0.7, 0.016, 0.040 + 0.012 * noise(p, 0.04, 4)))
-    sh.append(Fur('scruff', h, 700, furry, brushed, width=0.40, lift=20, droop=20, seed=7, tip=lambda c_: np.clip(c_ * 1.7, 0, 0.74)))
+    sh.append(Fur('scruff', h, 460, furry, brushed, width=0.56, lift=20, droop=20, seed=7, tip=lambda c_: np.clip(c_ * 1.9 + 0.02, 0, 0.5)))
 
     # --- The boots: hide, laced, with a cuff of the mane and claws at the toe ----------------------------------------------------------
-    b = S.shell('boots', 0.0038, 3000, follow=4)
+    b = S.shell('boots', 0.0038, 3000, follow=4, boot=True)
     ank, knee = A['foot_L'][1], A['shin_L'][1]
     straps_ = (ank + 0.060, ank + 0.135, ank + 0.210)
 
@@ -151,7 +152,7 @@ def make():
         for x, z in ((-0.030, -0.004), (0, 0.006), (0.030, -0.006)):
             claw(b, (t + V(x, 0.004, z), t + V(x * 1.12, 0.010, z + 0.030), t + V(x * 1.15, -0.022, z + 0.056)), [0.0120, 0.0095, 0.0020], 'skin', 10, 0.004)
     b.within((-0.34, -0.02, -0.16), (0.34, knee + 0.02, 0.29))
-    sh.append(Fur('cuffs', b, 420, lambda p, w: np.where(p[:, 1] > knee - 0.112, 0.046 + 0.012 * noise(p, 0.04, 6), 0), lambda p, w: np.stack([0 * p[:, 0], -1 + 0 * p[:, 0], 0 * p[:, 0]], 1), width=0.36, lift=24, droop=24, seed=9, tip=lambda c_: np.clip(c_ * 1.9, 0, 0.72)))
+    sh.append(Fur('cuffs', b, 260, lambda p, w: np.where(p[:, 1] > knee - 0.112, 0.046 + 0.012 * noise(p, 0.04, 6), 0), lambda p, w: np.stack([0 * p[:, 0], -1 + 0 * p[:, 0], 0 * p[:, 0]], 1), width=0.50, lift=24, droop=24, seed=9, tip=lambda c_: np.clip(c_ * 2.0 + 0.02, 0, 0.5)))
 
     # --- The shield: hide on a hoop, the moon on it, and everything the pack had to scratch with ----------------------------------------
     s = S.shell('shield', 0.0042, 3000, follow=0, edge=0.0018)

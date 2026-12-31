@@ -48,14 +48,14 @@ export function SquadGrid({ picked, onPick }: { picked: string | null; onPick: (
         {PLACES.map((level, i) => {
           const one = squad[i], on = 'at' in now && now.at === i;
           return one
-            ? <Card key={i} id={`${i}`} state="bound" name={t(nameOf(one.type))} on={on} onPick={onPick}><Portrait id={one.type} size={84} /></Card>
+            ? <Card key={i} id={`${i}`} state="bound" name={one.name ?? t(nameOf(one.type))} on={on} onPick={onPick}><Portrait id={one.type} size={84} /></Card>
             : <Card key={i} id={`${i}`} state="unseen" name={i < binds ? t('squad.free') : t('hud.level', { level })} on={on} onPick={onPick}><Icon name={i < binds ? 'tether' : 'lock'} size={34} className="text-text-muted opacity-60" /></Card>;
         })}
       </div>
       {home.length > 0 && <>
         <Heading>{t('squad.atHome')}</Heading>
         <div className="guide-grid" data-testid="squad-home">
-          {home.map((one, i) => <Card key={i} id={`home ${i}`} state="bound" name={t(nameOf(one.type))} on={'home' in now && now.home === i} onPick={onPick}><Portrait id={one.type} size={84} /></Card>)}
+          {home.map((one, i) => <Card key={i} id={`home ${i}`} state="bound" name={one.name ?? t(nameOf(one.type))} on={'home' in now && now.home === i} onPick={onPick}><Portrait id={one.type} size={84} /></Card>)}
         </div>
       </>}
       <Heading>{t('fusion.title')}</Heading>
@@ -111,11 +111,12 @@ export function SquadLook({ picked, onPick, onDone }: { picked: string | null; o
   );
   // Who stays behind if this one comes along.
   const stays = there >= 0 && squad.length >= squadCap(binds) ? squad[whoStays(squad)] : null;
-  const name = t(nameOf(one.type)), c = isCreature(one.type) ? CREATURES[one.type] : null, halves = halfOf(one.type);
+  const kind = t(nameOf(one.type)), name = one.name ?? kind, c = isCreature(one.type) ? CREATURES[one.type] : null, halves = halfOf(one.type);
   return (
     <Panel key={`${at} ${there} ${one.type}`} variant="base" className="look creature-look" data-testid="squad-look">
       <div className="look-art text-accent-raise"><Portrait id={one.type} size={210} /></div>
       <div className="look-name">{name}</div>
+      {one.name && <div className="look-kind text-accent-raise">{kind}</div>}
       <p className="look-text">{t((c ? `creature.${c.id}.skill` : `squad.is.${one.type}`) as Line)}</p>
       {c?.evolvesTo && <p className="look-text text-text-muted">{t('squad.wins', { n: Math.min(one.wins ?? 0, c.evolveWins ?? 0), all: c.evolveWins ?? 0, name: t(nameOf(c.evolvesTo)) })}</p>}
       {halves.map((h) => (
@@ -123,9 +124,10 @@ export function SquadLook({ picked, onPick, onDone }: { picked: string | null; o
           {t('squad.half', { other: t(nameOf(h.of.find((type) => type !== one.type) ?? one.type)), name: t(nameOf(h.id)) })}
         </button>
       ))}
+      <Button variant="secondary" data-testid="squad-name" onClick={() => { onDone(); useGameStore.getState().setShowPupName(true, { type: one.type, at: there >= 0 ? there : at, home: there >= 0 }); }}>{t(one.name ? 'squad.rename' : 'squad.name')}</Button>
       {there >= 0
         ? <><Button data-testid="squad-along" onClick={() => { comesAlong(useGameStore, there); onPick('0'); }}>{t('squad.along')}</Button>
-          {stays && <p className="look-text text-text-muted">{t('squad.along.for', { name: t(nameOf(stays.type)) })}</p>}</>
+          {stays && <p className="look-text text-text-muted">{t('squad.along.for', { name: stays.name ?? t(nameOf(stays.type)) })}</p>}</>
         : <Button data-testid="squad-stay" onClick={() => { stayHome(useGameStore, at, one.type); }}>{t('squad.stay')}</Button>}
       <Ask id="squad-let-go" label={t('squad.letGo')} ask={t('squad.letGo.ask', { name })} no={t('squad.keep')} yes={t('squad.letGo')} onYes={() => { if (there >= 0) letGoFromHome(useGameStore, there); else letGo(useGameStore, at, one.type); }} />
     </Panel>

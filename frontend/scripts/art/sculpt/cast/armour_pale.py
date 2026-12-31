@@ -8,9 +8,25 @@ BONE, OLD, PIT, CLOTH, CLOTH2, ICE, DEEP, FROST, STRAP, HIDE = '#DCD3BE', '#A08C
 CORE, HEART = '#6FD6FF', '#D8F6FF'
 
 
+def spike(a, d, l, w, turn=0.0):
+    """Ice as it stands on a cold rock: five sides that run to one point, no two alike."""
+    x = np.cross(d, V(0.31, 0.2, 1))
+    x /= np.linalg.norm(x)
+    y = np.cross(d, x)
+    q = np.radians(np.array([0, 66, 145, 212, 290]) + turn)
+    side = np.outer(np.cos(q), x) + np.outer(np.sin(q), y)
+    wide = w * np.array([1.0, 0.82, 0.96, 0.78, 0.9])
+
+    def f(p):
+        v = p - a
+        t = v @ d
+        return np.maximum(((v @ side.T) + t[:, None] * (wide / l) - wide).max(1) * 0.96, -t)
+    return Prim(f, a + d * l * 0.5, l * 0.5 + w)
+
+
 def shard(s, at, d, l, w, bone, colour=ICE, turn=0, sink=0.012):
     d = V(*d) / np.linalg.norm(V(*d))
-    s.add(crystal(at - d * sink, d, l + sink, w, turn), colour, bone, 0.0015)
+    s.add(spike(at - d * sink, d, (l + sink) * 1.18, w * 1.12, turn), colour, bone, 0.0008)
     s.paint(ball(at + d * l, l * 0.42), FROST, l * 0.30, 0.85)
 
 
@@ -33,24 +49,19 @@ def make():
     r = S.shell('ribs', 0.0034, 4300, follow=60)
     on = lambda a, y, o: onto(S.trunk, o, (np.sin(a) * 0.34, y, np.cos(a) * 0.30), (np.sin(a), 0, np.cos(a)))  # noqa: E731
     for sg in (1, -1):
-        for i in range(6):                                           # down from the back, round, and up again to the breastbone
-            y0 = neck - 0.085 - 0.043 * i
-            ends = (12, 13, 15, 19, 30, 46)[i]
-            t = np.linspace(0, 1, 9)
-            aa, yy = np.radians(172 - (172 - ends) * t), y0 + 0.020 - 0.062 * np.sin(np.pi * np.minimum(t * 0.80, 1)) + 0.030 * t ** 2 * (i < 4) - 0.012 * i * t
-            pts = [on(sg * a, y, 0.0315 + 0.004 * np.sin(np.pi * q)) for a, y, q in zip(aa, yy, t)]
-            keep = [p for p in pts if not (abs(p[0]) > 0.150 and p[1] > A['arm_L'][1] - 0.115)]
-            if len(keep) < len(pts):                                 # the first ribs pass under the arm: only their front shows
-                keep = [p for p in keep if p[2] > 0]
-            if len(keep) > 2:
-                curved(r, keep, [0.0078, 0.0092, 0.0098, 0.0092, 0.0072 if i < 4 else 0.0030], BONE, 'skin', 0.0025, 16)
+        for i in range(6):                                           # down from under the arm, round, and up again to the breastbone
+            y0, ends = neck - 0.082 - 0.043 * i, (12, 13, 15, 19, 30, 46)[i]
+            arc = lambda p0, p1, dip, rise: [on(sg * np.radians(p0 + (p1 - p0) * t), y0 - 0.012 * i * t - dip * np.sin(np.pi * t) + rise * t ** 2, 0.0320 + 0.005 * np.sin(np.pi * t)) for t in np.linspace(0, 1, 8)]  # noqa: E731, B023
+            curved(r, arc((60, 64, 78, 96, 98, 98)[i], ends, 0.020, 0.012 if i < 4 else -0.004), [0.0085, 0.0122, 0.0132, 0.0125, 0.0098 if i < 4 else 0.0035], BONE if i % 2 else OLD, 'skin', 0.003, 16)
+            if i > 1:                                                # and the back, for whoever wears no cloak
+                curved(r, arc(171, (112, 104, 98, 98)[i - 2], 0.016, -0.014), [0.0090, 0.0120, 0.0118, 0.0085], BONE if i % 2 else OLD, 'skin', 0.003, 12)
     for i in range(5):
         q = on(0, neck - 0.082 - 0.043 * i, 0.0330)
         r.add(ell(q, (0.0190 - 0.0016 * i, 0.0205, 0.0085)), BONE if i % 2 else OLD, 'skin', 0.004)
     tip = on(0, neck - 0.300, 0.036)
     r.add(cone(on(0, neck - 0.262, 0.034), tip, 0.0105, 0.0030), BONE, 'skin', 0.004)
     for sg in (1, -1):                                               # collarbones
-        curved(r, [on(sg * np.radians(8), neck - 0.070, 0.036), on(sg * np.radians(34), neck - 0.058, 0.040), on(sg * np.radians(62), neck - 0.050, 0.036)], [0.0115, 0.0085, 0.0110], BONE, 'skin', 0.003, 10)
+        curved(r, [on(sg * np.radians(8), neck - 0.068, 0.036), on(sg * np.radians(34), neck - 0.058, 0.040), on(sg * np.radians(62), neck - 0.050, 0.036)], [0.0115, 0.0085, 0.0110], BONE, 'skin', 0.003, 10)
     for i in range(9):                                               # the spine, each bone with its thorn
         y = neck - 0.020 - 0.040 * i
         q = on(np.pi, y, 0.028)
@@ -58,7 +69,7 @@ def make():
         r.add(cone(q, q + V(0, -0.012, -0.020), 0.0085, 0.0030), BONE, 'skin', 0.003)
     r.paint(shift(ell((0, 1.12, 0.05), (0.26, 0.09, 0.26)), lambda p: 0.05 * noise(p, 0.05, 3)), OLD, 0.06, 0.7)
     r.within((-0.28, waist - 0.02, -0.26), (0.28, neck + 0.04, 0.28))
-    core = S.shell('heart', 0.0052, 360, follow=60, kind='glow', ao=0)
+    core = S.shell('heart', 0.0052, 130, follow=60, kind='glow', ao=0)
     for x, dx, l in ((0.034, 0.10, 0.052), (0.046, 0.34, 0.040), (0.026, -0.30, 0.036), (0.040, 0.05, 0.030)):
         q = onto(S.trunk, 0.0245, (x, neck - 0.170, 0.26), (0, 0, 1))
         core.add(crystal(q - V(dx * l, l, 0) * 0.9, (dx, 1, 0.02), l * 1.9, 0.0125, 20 + 200 * x), CORE, 'skin', 0.003)
@@ -128,37 +139,43 @@ def make():
     low = 1.512
     h.keep(plane((0, low, 0), (0, -1, 0)), 0.003)
     inner = ell((0, 1.612, -0.006), (0.090, 0.150, 0.110))
-    h.cut(Prim(lambda p: np.maximum(inner(p), p[:, 1] - 1.660), (0, 1.60, 0), 0.2), 0.004, PIT)
+    h.cut(Prim(lambda p: np.maximum.reduce([inner(p), p[:, 1] - 1.660, p[:, 2] - 0.066]), (0, 1.60, 0), 0.2), 0.004, PIT)
     for i, a in enumerate(np.radians((0, 24, -24, 50, -50, 80, -80, 112, -112))):
         k = (1, 0.72, 0.72, 0.92, 0.92, 0.66, 0.66, 0.80, 0.80)[i]
         q = V(np.sin(a) * 0.096, 1.700 + 0.012 * np.cos(a), 0.004 + np.cos(a) * 0.112)
         shard(h, q, (np.sin(a) * 0.42, 1, np.cos(a) * 0.34 - 0.18), 0.150 * k, 0.0185 * (0.6 + 0.4 * k), 'head', ICE if i % 2 else DEEP, 31 * i, 0.016)
     h.within((-0.19, 1.50, -0.20), (0.19, 1.90, 0.20))
-    eyes = S.shell('eyes', 0.0034, 200, follow=0, kind='glow', ao=0)
+    eyes = S.shell('eyes', 0.0034, 80, follow=0, kind='glow', ao=0)
     for sg in (1, -1):
         q = o(sg * 0.0315, -0.002, 0.094)
         eyes.add(ell(q, (0.0125, 0.0105, 0.0080)), CORE, 'head', 0)
         eyes.paint(ball(q + V(0, 0, 0.008), 0.0070), HEART, 0.004)
 
     # --- The boots: shins outside the shins ------------------------------------------------------------------------------------------------------
-    b = S.shell('boots', 0.0038, 3700, follow=4)
+    b = S.shell('boots', 0.0038, 3700, follow=4, boot=True)
     ank, knee = A['foot_L'][1], A['shin_L'][1]
+
+    aside = lambda p: np.abs(p[:, 0]) - np.interp(p[:, 1], [ank, knee], [A['foot_L'][0], A['shin_L'][0]])  # noqa: E731
+
+    def blade(p):  # under 0 on the plate over each shin: a shoulder blade, wide above
+        v = np.clip((p[:, 1] - ank - 0.030) / (knee - ank - 0.080), 0, 1)
+        return np.maximum.reduce([np.abs(aside(p)) - 0.022 - 0.026 * v ** 0.8, ank + 0.030 - p[:, 1], p[:, 1] - knee + 0.052, 0.004 - p[:, 2]])
 
     def thick(p, y_, z):
         t = 0.0068 + 0.006 * smooth(0.0, -0.05, z) * smooth(ank + 0.12, ank + 0.26, y_) + 0.0024 * bead(((y_ - 0.35 * np.abs(z)) / 0.034) % 1 - 0.5, 0.42) * smooth(ank + 0.02, ank + 0.05, y_)
+        h_ = blade(p)
+        t = np.where(h_ < 0, np.maximum(t, 0.0125 + 0.0095 * np.exp(-np.abs(aside(p)) / 0.016) + 0.0016 * noise(p, 0.03, 5)), t) + 0.0040 * bead(h_, 0.0065)
         return t + 0.0034 * step(0.014 - y_)
     boots_of(S, b, thick, CLOTH2, knee - 0.050, STRAP)
+    b.paint(Prim(lambda p: blade(p) - 0.005, (0, 0.3, 0.05), 0.45), BONE, 0.0015)
+    b.paint(Prim(lambda p: np.abs(blade(p)) - 0.005, (0, 0.3, 0.05), 0.45), OLD, 0.002, 0.8)
     for sg, sd in ((1, '_L'), (-1, '_R')):
         hold = {'shin' + sd: 0.6, 'thigh' + sd: 0.4}
         k, a = A['shin' + sd] + V(0, 0.006, 0.044), A['foot' + sd]
-        front = lambda t, x=0.0: V(np.interp(t, (0, 1), (k[0], a[0])) + x, np.interp(t, (0, 1), (k[1] - 0.040, a[1] + 0.045)), np.interp(t, (0, 1), (k[2] + 0.034, a[2] + 0.066)))  # noqa: E731
-        for x, w, z in ((-0.021, 0.0125, 0), (0.021, 0.0095, -0.006)):   # its two bones
-            curved(b, [front(0.02, x) + V(0, 0, z), front(0.3, x * 0.9) + V(0, 0, z + 0.004), front(0.7, x * 0.8) + V(0, 0, z), front(1.0, x) + V(0, 0, z)], [w * 1.45, w * 0.92, w * 0.88, w * 1.4], BONE, 'shin' + sd, 0.004, 14)
-        for t in (0.30, 0.72):
-            b.add(band(lambda p: S.m.plain(9)(p) - 0.030 - 0.010 * (p[:, 2] > 0.02), front(t) - V(0, 0, 0.05), (0, 1, 0.12), 0.010, 0.0055, reach=0.13), STRAP, 'shin' + sd, 0.001)
-        b.add(ell(k + V(0, 0, 0.018), (0.056, 0.060, 0.040), rot(8)), BONE, hold, 0.004)
-        b.cut(ell(k + V(sg * 0.026, -0.010, 0.056), (0.0125, 0.0115, 0.014)), 0.003, PIT)
-        b.cut(ell(k + V(-sg * 0.026, -0.010, 0.056), (0.0125, 0.0115, 0.014)), 0.003, PIT)
+        for y_, half_ in ((ank + 0.075, 0.010), (knee - 0.105, 0.010)):
+            b.add(band(lambda p: S.m.plain(9)(p) - 0.029 - 0.010 * (p[:, 2] > 0.02), V(np.interp(y_, [ank, knee], [a[0], k[0]]), y_, 0.0), (0, 1, 0.12), half_, 0.0060, reach=0.13), STRAP, 'shin' + sd, 0.001)
+        b.add(ell(k + V(0, 0, 0.014), (0.058, 0.062, 0.044), rot(8)), BONE, hold, 0.004)
+        b.add(cone(k + V(0, 0.030, 0.040), k + V(0, -0.036, 0.052), 0.013, 0.017), OLD, hold, 0.012)
         for x, d, l, w in ((0.020, (0.5, 1.1, 0.35), 0.075, 0.0150), (0.044, (1.2, 0.8, 0.10), 0.062, 0.0130), (-0.012, (-0.3, 1.1, 0.50), 0.050, 0.0115)):
             shard(b, k + V(sg * x, 0.040 - 0.3 * abs(x), 0.030), (sg * d[0], d[1], d[2]), l, w, hold, ICE if w > 0.012 else DEEP, 400 * x)
         toe = V(a[0] + sg * 0.012, 0.040, 0.105)
@@ -196,5 +213,5 @@ def make():
 
 FINE = {'*': 0.7}
 CHARTS = (9.0, 0.6, 0.5)
-FAR_TRIS = 2300
+FAR_TRIS = 2050
 MATTER = {BONE: 'bone', OLD: 'bone', PIT: 'leather', CLOTH: 'cloth', CLOTH2: 'cloth', ICE: 'gem', DEEP: 'gem', FROST: 'gem', STRAP: 'leather', HIDE: 'leather', CORE: 'smooth', HEART: 'smooth', '*': 'bone'}

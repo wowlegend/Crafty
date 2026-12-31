@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { useT, type Line, type Say } from '../../i18n/i18n.ts';
-import { relicSays } from '../../arms/relicPowers.ts';
+import { relicSays, thingSays } from '../../arms/relicPowers.ts';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../../world/homeAnchor.ts';
 import { me } from '../../net/players.ts';
 import type { Mob } from '../../ecs/entity.ts';
@@ -15,7 +15,7 @@ import { FIRE_WORDS_MS, fireSays } from '../fireWatch.ts';
 import { playNow } from '../../game/clock.ts';
 import { useWords } from '../../store/words.ts';
 import { aloft, lordsUp, naturesOf, said } from './fight.ts';
-import { book, comingIn, moment, SEEN_M } from './run.ts';
+import { book, comingIn, leaves, moment, SEEN_M } from './run.ts';
 import { stoneAt } from './stones.ts';
 import { SIGNS } from './signs.ts';
 import { calledOf, hintOf, linesOf, nameOf, titleOf } from './words.ts';
@@ -118,9 +118,15 @@ function OurFire({ t, out, fetch, lord }: { t: Say; out: boolean; fetch: boolean
   return <div key={String(out)} className="lord-end halo" data-testid="fire-says" data-out={out}><b>{out && lord ? t('fire.out.lord', { name: nameOf(t, lord.name) }) : t(out ? 'fire.out' : 'fire.home')}</b><p>{t(!out ? 'fire.home.is' : fetch ? 'fire.out.fetch' : 'fire.out.strike')}</p></div>;
 }
 
+/** The piece of it that whoever beats it wins. */
+function Leaves({ t, lord }: { t: Say; lord: Lord }) {
+  const item = useGameStore((s) => leaves(s, lord));
+  return item && <p className="lord-leaves">{t('lord.leaves', { item: thingSays(t, item) })}</p>;
+}
+
 /** By the fire a word is enough, for it stands between the player and what the fire shows; the Journal has it all. */
 const Told = ({ t, lord, brief = false }: { t: Say; lord: Lord | null; brief?: boolean }) => (lord ? (
-  <><b>{calledOf(t, lord)}</b><Row natures={lord.natures} size={26} />{(brief ? [hintOf(t, lord)] : linesOf(t, lord)).map((l) => <p key={l}>{l}</p>)}</>
+  <><b>{calledOf(t, lord)}</b><Row natures={lord.natures} size={26} />{(brief ? [hintOf(t, lord)] : linesOf(t, lord)).map((l) => <p key={l}>{l}</p>)}<Leaves t={t} lord={lord} /></>
 ) : <><b>{t('lord.something')}</b><p>{t('lord.something.is')}</p></>);
 
 export function LordBar() {

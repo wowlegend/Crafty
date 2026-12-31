@@ -5,13 +5,16 @@ import type { Slot } from '../store/gameState.ts';
 
 export const ARMOUR_SLOTS = ['head', 'chest', 'boots', 'offhand'] as const satisfies readonly Slot[];
 export type ArmourSlot = (typeof ARMOUR_SLOTS)[number];
-export const SUITS = { l: 'leather', i: 'iron', c: 'crystal', g: 'crown', d: 'dragon-crown', s: 'straw', f: 'frog', v: 'wreath', w: 'star', t: 'captain', a: 'antlers' } as const;
+export const SUITS = { l: 'leather', i: 'iron', c: 'crystal', g: 'crown', d: 'dragon-crown', h: 'cinder', p: 'dusk', b: 'pale', s: 'straw', f: 'frog', v: 'wreath', w: 'star', t: 'captain', a: 'antlers' } as const;
 export type SuitLetter = keyof typeof SUITS;
 
 const OF: Readonly<Partial<Record<ItemName, SuitLetter>>> = {
   'Leather Helmet': 'l', 'Leather Chestplate': 'l', 'Leather Boots': 'l', 'Wooden Shield': 'l',
   'Iron Helmet': 'i', 'Iron Chestplate': 'i', 'Iron Boots': 'i', 'Iron Shield': 'i',
   'Diamond Helmet': 'c', 'Diamond Chestplate': 'c', 'Diamond Boots': 'c', 'Diamond Shield': 'c',
+  'Cinderhorn Helm': 'h', 'Cinderhorn Plate': 'h', 'Cinderhorn Boots': 'h', 'Cinderhorn Shield': 'h',
+  'Duskpelt Hood': 'p', 'Duskpelt Coat': 'p', 'Duskpelt Boots': 'p', 'Duskpelt Shield': 'p',
+  'Palebone Helm': 'b', 'Palebone Cage': 'b', 'Palebone Boots': 'b', 'Palebone Shield': 'b',
   'Golden Crown': 'g', 'Crown of the Dragon King': 'd',
 };
 
@@ -26,10 +29,10 @@ export const HATS = [{ id: 'straw', suit: 's' }, { id: 'frog', suit: 'f' }, { id
 export const inHat = (look: string, hat: number): string => (HATS[hat - 1] ? HATS[hat - 1]!.suit + look.slice(1) : look);
 
 /** What a friend's page says they wear: bare where it is no look. A crown or a hat is for the head alone. */
-export const armourTold = (of: unknown): string => (typeof of === 'string' && /^[-licgdsfvwta][-lic]{3}$/.test(of) ? of : BARE);
+export const armourTold = (of: unknown): string => (typeof of === 'string' && /^[-lichpbgdsfvwta][-lichpb]{3}$/.test(of) ? of : BARE);
 
 /** What it sounds like as its wearer moves, by the plate on the chest or else the boots: null for bare feet and a crown. */
-const SOUNDS = { l: 'leather', i: 'iron', c: 'crystal' } as const;
+const SOUNDS = { l: 'leather', i: 'iron', c: 'crystal', h: 'iron', p: 'leather', b: 'leather' } as const;
 export type GearSound = (typeof SOUNDS)[keyof typeof SOUNDS];
 export const gearSound = (look: string): GearSound | null => SOUNDS[look[1] as 'l'] ?? SOUNDS[look[2] as 'l'] ?? null;
 /** And what a piece of it does as it is put on. */

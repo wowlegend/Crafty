@@ -10,7 +10,7 @@ skitterling:mob-skitterling:1024:11000 husk:mob-husk bonepicker:mob-bonepicker:1
 settler_a:mob-settler-a:1024:11000 settler_b:mob-settler-b:1024:11000 smith:hub-smith:1024:10500 guide:hub-guide:1024:11000 merchant:hub-merchant:1024:11500 healer:hub-healer:1024:11000 captain:hub-captain:1024:14500 kid:hub-kid:1024:11000 mother:hub-mother:1024:12500 father:hub-father:1024:12500
 storm_pup:pet-storm-pup:1024:8500 storm_youth:pet-storm-youth:1024:8000 storm_grown:pet-storm-grown:1024:6000 cat:pet-cat:512:7000 hen:hub-hen:512:7000
 dragon:boss-dragon:2048:42000 gloam:boss-gloam:1024:12500 storm_mother:pet-storm-mother:1024:5000 hero_warden:hero-warden:1536:30500 hero_wayfinder:hero-wayfinder:1536:29500 hero_spellblade:hero-spellblade:1536:29500
-armour_leather:armour-leather:1024:16000 armour_iron:armour-iron:1024:17600 armour_crystal:armour-crystal:1024:18900 armour_crown:armour-crown:512:4000 armour_dragon_crown:armour-dragon-crown:512:4000
+armour_leather:armour-leather:1024:16000 armour_iron:armour-iron:1024:17600 armour_crystal:armour-crystal:1024:18900 armour_crown:armour-crown:512:4000 armour_dragon_crown:armour-dragon-crown:512:4000 armour_cinder:armour-cinder:1024:18000 armour_dusk:armour-dusk:1024:11300 armour_pale:armour-pale:1024:18300
 hat_straw:hat-straw:512:6000 hat_star:hat-star:512:6000 hat_frog:hat-frog:512:6000 hat_wreath:hat-wreath:512:7000 hat_captain:hat-captain:512:6000 hat_antlers:hat-antlers:512:6500
 form_comet:form-comet:1024:30000 form_bull:form-bull:1024:17500
 form_hawk:form-hawk:1024:24000 form_golem:form-golem:1024:20000 tidewyrm:../../fishing/models/tidewyrm:1024:20000

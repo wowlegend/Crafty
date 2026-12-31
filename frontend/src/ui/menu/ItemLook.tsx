@@ -22,6 +22,7 @@ import { relicEffectText, TIER_NUMERAL } from '../relicText.ts';
 import { CRATE } from '../../game/crates.ts';
 import { WeaponLines } from '../crates/weaponText.tsx';
 import { itemName } from './names.ts';
+import { SuitLines } from './SuitLines.tsx';
 
 /** What each piece of gear gives, by its name; nothing for what is not gear. */
 const STATS: Readonly<Record<string, Stats | undefined>> = EQUIPMENT_STATS;
@@ -73,6 +74,7 @@ export function ItemLook({ name, equipment, children }: { name: BagKey; equipmen
       </>}
       {!relic && !stats && <div className="look-text" data-testid="item-use">{useOf(t, name)}</div>}
       {!relic && stats && <WeaponLines name={name} temper={temper} className="look-text" />}
+      <SuitLines name={name} className="look-text" />
       {/* The union of both stat sets (game/gearCompare.js): a stat the swap would cost shows as much as one it gains. */}
       {!relic && stats && (
         <div className="stats">

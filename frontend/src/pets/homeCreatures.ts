@@ -41,12 +41,13 @@ function gone() {
   all = []; from = null;
 }
 
-function bodyFor(r: Resident): Ally {
+export function bodyFor(r: Resident, name?: string): Ally {
   const at = new Vector3(r.x, 0, r.z), id = `home_${r.key}`, def = HYBRIDS[r.type as keyof typeof HYBRIDS];
   const e: Ally = def ? hybridAlly(def, id, at, r.yaw) : mobEntity(r.type, id, at, r.yaw);
   delete e.isMob; delete e.isAlly;
   e.isResident = true;
   e.baseType = r.type;
+  e.givenName = name;
   return e;
 }
 
@@ -63,7 +64,7 @@ function gather(home: readonly Member[]) {
   });
   wentHome.at = null;
   all = settle(list, all);
-  for (const [key, e] of bodies) if (!placeOf.has(key)) { ecs.remove(e); bodies.delete(key); }
+  for (const [key, e] of bodies) if (!placeOf.has(key)) { ecs.remove(e); bodies.delete(key); } else e.givenName = home[placeOf.get(key)!]?.name;
 }
 
 /** Whether they are there, and whether one of them waits for the creatures' own chunk (creatures/creatureChunk.ts). */
@@ -92,7 +93,7 @@ export function stepHome(dt: number): void {
     if (floor === null || !Number.isFinite(floor)) continue;
     r.y = Number.isFinite(r.y) ? r.y + (floor - r.y) * (1 - Math.exp(-12 * dt)) : floor;
     if (!e) {
-      e = bodyFor(r);
+      e = bodyFor(r, s.home[placeOf.get(r.key) ?? -1]?.name);
       e.position.y = r.y + 0.5;
       bodies.set(r.key, e);
       ecs.add(e);

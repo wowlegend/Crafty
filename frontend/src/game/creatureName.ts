@@ -1,11 +1,12 @@
 // creatureName.ts: what a creature is called wherever a player reads it, in their language: a villager by its short name, a guardian by its own (`nameKey`),
-// any other by its kind, and by its rank where the blood moon brought it.
+// a creature by what its player calls it, any other by its kind, and by its rank where the blood moon brought it.
 import { npcName } from '../i18n/npcName.js';
 import type { Line, Say } from '../i18n/i18n.ts';
 
-type Named = { type: string; elite?: string | null | undefined; role?: string | undefined; npcName?: string | undefined; nameKey?: Line | undefined; trait?: string | null | undefined; affix?: string | undefined };
+type Named = { type: string; elite?: string | null | undefined; role?: string | undefined; npcName?: string | undefined; nameKey?: Line | undefined; trait?: string | null | undefined; affix?: string | undefined; givenName?: string | undefined };
 
-export function entityName(t: Say, { type, elite, role, npcName: own, nameKey, trait, affix }: Named): string {
+export function entityName(t: Say, { type, elite, role, npcName: own, nameKey, trait, affix, givenName }: Named): string {
+  if (givenName) return givenName;
   if (type === 'villager') return npcName(t, role, own);
   const key = nameKey ?? `mob.${type}.one` as Line; // t() hands back a key whose words have not come
   const said = t(key);

@@ -215,6 +215,8 @@ interface Body extends Marks {
   toward?: number;
   /** What a beast does with itself while nobody is after it (game/wildLife.ts): its picture's own, written each frame. */
   does?: 'sleep' | 'graze' | null;
+  /** Until when it is glad, on the world's clock: it plays its joy, where it has one. */
+  happyUntil?: number;
   /** A move they are given, done once, and since when, world (render/folk.ts). */
   plays?: string | null;
   playsFrom?: number;
@@ -288,7 +290,7 @@ export interface Mob extends Body {
 }
 
 /** One of a player's squad: bound from a mob, whose fields it keeps, or born of two (game/hybrids.js). */
-export interface Ally extends Body, Partial<Omit<Mob, keyof Body>> {}
+export interface Ally extends Body, Partial<Omit<Mob, keyof Body>> { /** What its player calls it. */ givenName?: string | undefined }
 
 /** What one step of a pickup came to: `expired` is banked from out of reach, `landed` the one step it came down in. */
 export interface Stepped { collected: boolean; expired?: boolean; landed?: boolean }

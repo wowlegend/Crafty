@@ -3,16 +3,19 @@
 // hero (scripts/art/armour-hides.mjs): nothing pokes through, and a hero in a helm costs less to draw than one with their hair loose.
 import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { SUITS, suitsOf, type ArmourSlot, type SuitLetter } from '../game/armour.ts';
+import { armourLook, SUITS, suitsOf, type ArmourSlot, type SuitLetter } from '../game/armour.ts';
 import type { HeroId } from '../game/heroes.ts';
 import { plainNumbers } from '../utils/plainNumbers.ts';
 import { loadCharacterModel } from './characterModels.ts';
 import { widenJoints } from './cloneSkinned.ts';
+import cinder from './models/armour-cinder.glb?url';
 import crown from './models/armour-crown.glb?url';
 import crystal from './models/armour-crystal.glb?url';
 import dragonCrown from './models/armour-dragon-crown.glb?url';
+import dusk from './models/armour-dusk.glb?url';
 import iron from './models/armour-iron.glb?url';
 import leather from './models/armour-leather.glb?url';
+import pale from './models/armour-pale.glb?url';
 import antlers from './models/hat-antlers.glb?url';
 import captain from './models/hat-captain.glb?url';
 import frog from './models/hat-frog.glb?url';
@@ -20,7 +23,7 @@ import star from './models/hat-star.glb?url';
 import straw from './models/hat-straw.glb?url';
 import wreath from './models/hat-wreath.glb?url';
 
-const MODELS: Readonly<Record<(typeof SUITS)[SuitLetter], string>> = { leather, iron, crystal, crown, 'dragon-crown': dragonCrown, antlers, captain, frog, star, straw, wreath };
+const MODELS: Readonly<Record<(typeof SUITS)[SuitLetter], string>> = { leather, iron, crystal, crown, 'dragon-crown': dragonCrown, cinder, dusk, pale, antlers, captain, frog, star, straw, wreath };
 type Ranges = Record<'near' | 'far', [start: number, count: number]>;
 type Hides = Partial<Record<HeroId, Partial<Record<ArmourSlot, number[]>>>>;
 
@@ -50,6 +53,8 @@ function drop(of: THREE.BufferGeometry) {
   of.dispose();
 }
 
+/** Its glow map is even; this is what it is worth. */
+const glowOf = (gltf: GLTF) => 0.8 / Math.max(0.05, Number(gltf.scene.userData.glow) || 1);
 const skinOf = (gltf: GLTF) => { let s: THREE.SkinnedMesh | null = null; gltf.scene.traverse((o) => { if (!s && (o as THREE.SkinnedMesh).isSkinnedMesh) s = o as THREE.SkinnedMesh; }); return s! as THREE.SkinnedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>; };
 
 /** Those plates of a suit that are worn at `slots`. */
@@ -112,7 +117,7 @@ export interface Dressed {
   look: string;
   /** The hero without what the armour covers. */
   geometry: THREE.BufferGeometry;
-  plates: { geometry: THREE.BufferGeometry; skeleton: THREE.Skeleton; like: THREE.MeshStandardMaterial; /** Whose pictures these are (nearPictures.ts). */ of: GLTF; /** It is the shield, which one's own eyes see as well. */ held: boolean }[];
+  plates: { geometry: THREE.BufferGeometry; skeleton: THREE.Skeleton; like: THREE.MeshStandardMaterial; /** How bright what glows on it is (its glow map is even). */ glow: number; /** Whose pictures these are (nearPictures.ts). */ of: GLTF; /** It is the shield, which one's own eyes see as well. */ held: boolean }[];
   shield: Shield | null;
   dispose(): void;
 }
@@ -131,11 +136,34 @@ export async function dress(hero: Pick<Wearer, 'root' | 'geometry' | 'id'>, look
     if (slots.includes('offhand')) shield = new Shield(hero.root);
     const bones = skin.skeleton.bones.map((b) => (b.name === 'shield' ? shield?.bone : hero.root.getObjectByName(b.name)) as THREE.Bone ?? hero.root as THREE.Bone);
     const parts: readonly (readonly ArmourSlot[])[] = own ? [slots.filter((s) => s !== 'offhand'), slots.filter((s) => s === 'offhand')].filter((p) => p.length) : [slots];
-    for (const part of parts) out.push({ geometry: plates(skin, part), skeleton: new THREE.Skeleton(bones, skin.skeleton.boneInverses), like: skin.material, of: model.gltf, held: own && part[0] === 'offhand' });
+    for (const part of parts) out.push({ geometry: plates(skin, part), skeleton: new THREE.Skeleton(bones, skin.skeleton.boneInverses), like: skin.material, glow: glowOf(model.gltf), of: model.gltf, held: own && part[0] === 'offhand' });
     for (const s of slots) if (hides?.[s]) covered.push(hides[s]);
   }
   const all = hero.geometry.index!.count / 3, hid = new Uint8Array(all), sure = covered.filter((runs) => runs.reduce((a, n) => a + n, 0) === all);
   for (const runs of sure) { let at = 0; runs.forEach((n, i) => { if (i % 2) hid.fill(1, at, at + n); at += n; }); }
   const geometry = sure.length ? some(hero.geometry, (t) => !hid[t]) : hero.geometry;
   return { look, geometry, plates: out, shield, dispose() { for (const p of out) { p.skeleton.dispose(); drop(p.geometry); } if (geometry !== hero.geometry) drop(geometry); shield?.bone.removeFromParent(); } };
+}
+
+/** One piece with nobody in it, as it lies on the ground: at rest, about its own middle, in the far copy's few triangles. Null where it would not come. */
+export async function pieceAlone(item: string, slot: ArmourSlot): Promise<{ geometry: THREE.BufferGeometry; material: THREE.MeshStandardMaterial; glow: number } | null> {
+  const [letter] = suitsOf(armourLook({ [slot]: item })).keys(), model = letter && await loadCharacterModel(MODELS[SUITS[letter]]);
+  if (!model) return null;
+  const skin = skinOf(model.gltf), of = plates(skin, [slot]), index = of.index!.array, [from, count] = (of.userData.ranges as Ranges).far, at = new Map<number, number>(), list: number[] = [], v = new THREE.Vector3();
+  model.gltf.scene.updateMatrixWorld(true);
+  for (let i = from; i < from + count; i++) { const n = index[i]; if (!at.has(n)) at.set(n, at.size); list.push(at.get(n)!); }
+  const p = new Float32Array(at.size * 3), n = new Float32Array(at.size * 3), uv = new Float32Array(at.size * 2), N = of.getAttribute('normal'), U = of.getAttribute('uv'), C = of.getAttribute('color') as THREE.BufferAttribute | undefined, c = C && new Float32Array(at.size * 3);
+  for (const [was, now] of at) {
+    skin.getVertexPosition(was, v).toArray(p, now * 3);
+    for (let k = 0; k < 3; k++) n[now * 3 + k] = N.getComponent(was, k);
+    uv[now * 2] = U.getX(was); uv[now * 2 + 1] = U.getY(was);
+    if (c && C) for (let k = 0; k < 3; k++) c[now * 3 + k] = C.getComponent(was, k);
+  }
+  drop(of);
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(p, 3)); geometry.setAttribute('normal', new THREE.BufferAttribute(n, 3)); geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  if (c) geometry.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  geometry.setIndex(list);
+  geometry.center();
+  return { geometry, material: skin.material, glow: glowOf(model.gltf) };
 }

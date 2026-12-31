@@ -12,6 +12,7 @@ import { snareTakes } from '../../game/allegiance.ts';
 import { createMobSync } from '../../net/mobSync.ts';
 import type { PackedMob } from '../../net/messages.ts';
 import type { Player } from '../../net/players.ts';
+import { SETS, SET_OF_BODY } from '../../game/sets.ts';
 import { book, comingIn, giftOf, installLords, moment } from './run.ts';
 import { forgetFight, lampsUp, lordsUp } from './fight.ts';
 import type { BodyId, Nature } from './rules.ts';
@@ -38,7 +39,7 @@ beforeEach(() => {
   useGameStore.setState(useGameStore.getInitialState(), true);
   useGameStore.setState({ worldSeed: 11, isAlive: true, gameStarted: true, isDay: true, nightCount: 0, gameTime: 100, hearthLit: true, hearthFlame: 1, playerHealth: 100, playerPosition: { x: 60, y: 52.5, z: 0 }, getMobFloor: () => 51,
     addNotification: vi.fn(), addCoins: vi.fn(), grantXP: vi.fn(), damagePlayer: vi.fn() } as never);
-  GameMethods.takeRelic = vi.fn() as never;
+  GameMethods.spawnLootDrop = vi.fn(); GameMethods.takeRelic = vi.fn() as never;
   forgetFight();
   door.lose.mockClear();
   Object.assign(moment, { lord: null, end: '', at: -Infinity });
@@ -90,6 +91,10 @@ describe('beaten', () => {
     expect(GameMethods.takeRelic).toHaveBeenCalledTimes(1);
     expect(GameMethods.takeRelic).toHaveBeenCalledWith(giftOf(was.natures[0]));
     expect(s().addCoins).toHaveBeenCalled();
+    // A piece of what it was falls out of it, and bears its name.
+    const [piece] = vi.mocked(GameMethods.spawnLootDrop!).mock.calls[0];
+    expect(piece).toBe(SETS[SET_OF_BODY[was.type]][0]);
+    expect(s().trophies).toEqual({ [piece]: [...was.name, 1] });
     expect(book().coming).toMatchObject({ night: 2, beat: 0 });
     expect(moment.end).toBe('won');
   });
@@ -137,6 +142,7 @@ describe('when it wins', () => {
     night.fell(e); ecs.remove(e);
     go(600);
     expect(GameMethods.takeRelic).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(GameMethods.spawnLootDrop!).mock.calls.map(([i]) => i)).toEqual(SETS.pale.slice(0, 2));
   });
 });
 

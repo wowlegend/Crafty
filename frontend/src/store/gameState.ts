@@ -119,7 +119,8 @@ export interface AbilityCooldown { ready: boolean; remaining: number; duration: 
 /** How many of each a bag or a chest holds. */
 export type Counts = Partial<Record<BagKey, number>>;
 export interface Chest { inventory: Counts; name?: string }
-export interface Ally { type: string; wins?: number }
+/** `name`: what its player calls it. */
+export interface Ally { type: string; wins?: number; name?: string }
 
 export type Published<F extends (...args: any[]) => unknown> = F | null;
 

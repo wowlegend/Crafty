@@ -17,6 +17,7 @@ import { worldNow } from '../game/worldClock.ts';
 import { weaponMoves } from '../game/weapons.ts';
 import { ALL_RELICS, RELIC_MAX_TIER, isGift, isRelic, relicTier, wornPower, type RelicName } from '../game/relics.ts';
 import { startLordGifts, stepLordGifts } from './lordGifts.ts';
+import { startSetPowers } from './setPowers.ts';
 import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.ts';
 import { relicEffectText, TIER_NUMERAL } from '../ui/relicText.ts';
 import { t, type Line, type Say } from '../i18n/i18n.ts';
@@ -46,6 +47,7 @@ const FIRST_BY = 16;
 const NEXT_BY = 35;
 
 /** What a relic is called and does, for the one place outside the arms that tells it as it is won (night/lords/hud.tsx). */
+export const thingSays = (t: Say, name: string) => itemName(t, name);
 export const relicSays = (t: Say, name: string, tier: number): [string, string] => [itemName(t, name), relicEffectText(t, name, tier)];
 
 type Blade = Point & { a: number };
@@ -157,6 +159,7 @@ export function startRelics() {
   GameMethods.takeRelic = takeRelic;
   const offs = [
     startLordGifts(),
+    startSetPowers(),
     on(EVENTS.verbUsed, (verb) => {
       const s = useGameStore.getState();
       const n = verb === 'dodge' ? wornPower(s, 'storm') : verb === 'perfectDodge' ? wornPower(s, 'winter') : 0;

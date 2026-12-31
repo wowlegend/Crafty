@@ -24,8 +24,21 @@ const members = (): Ally[] => bound(alliesQuery.entities).filter((a) => rosterOf
 
 /** The body of the one in place `at` of the roster. Not by its place among the bodies: when one leaves, the last body takes its place there. */
 function bodyOf(store: Store, at: number, type: string): Ally | undefined {
-  const wins = store.getState().squad?.[at]?.wins || 0, all = members();
-  return all.find((a) => a.type === type && (a.creatureWins || 0) === wins) ?? all.find((a) => a.type === type);
+  const entry = store.getState().squad?.[at], wins = entry?.wins || 0, all = members();
+  return all.find((a) => a.type === type && (a.creatureWins || 0) === wins && (a.givenName || '') === (entry?.name ?? '')) ?? all.find((a) => a.type === type);
+}
+
+/** Which creature a name is for: a place of the squad, or of those at home. */
+type Named = NonNullable<GameState['naming']>;
+/** What that one is called, once its player has said. */
+export const nameOf = (s: Pick<GameState, 'squad' | 'home'>, { at, home }: Named) => (home ? s.home : s.squad)[at]?.name;
+/** It is called `name` (pets/names.ts has judged it) from now on. */
+export function callIt(store: Store, { type, at, home }: Named, name: string) {
+  if (home) { store.setState({ home: store.getState().home.map((m, i) => (i === at && m.type === type ? { ...m, name } : m)) }); return; }
+  const one = bodyOf(store, at, type);
+  if (!one) return;
+  one.givenName = name;
+  store.setState({ squad: rosterOf(alliesQuery.entities) });
 }
 
 /** Whether one more can live in the village. */
