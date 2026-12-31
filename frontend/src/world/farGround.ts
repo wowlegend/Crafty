@@ -15,9 +15,10 @@ import type { Node, UniformNode } from 'three/webgpu';
 import type { Float, Vec3 } from '../types/nodes.ts';
 import type { Rgb } from './biomeTable.ts';
 import type { TreeKind } from './treeKinds.ts';
+import { woodInBlossom } from '../render/lawLook.ts';
 import { skyFrameRef } from '../render/mood.js';
 import { waterKind } from '../render/waterNodes.ts';
-import { climateNoise } from './climate.ts';
+import { climateNoise, lawHere } from './climate.ts';
 import { isCarved } from './worldNoise.ts';
 
 // The far land's paint: a point's biome colour, slope and height in, a painted surface out. Biomes lie in broad brush
@@ -35,6 +36,8 @@ export function setCrownTones(tones: Readonly<Partial<Record<TreeKind, Rgb>>>) {
 export const wine = uniform(new THREE.Color(1, 1, 1)).onRenderUpdate((_, self) => self.value.copy(skyFrameRef.current.leaf)) as unknown as Node<'vec3'>;
 /** 1 in a world whose swamps come down to the water with no beach, and 0 in one that keeps its old land (columnSurface.ts). */
 export const bogShore = uniform(1).onFrameUpdate(() => (isCarved(climateNoise()) ? 1 : 0)) as unknown as UniformNode<'float', number>;
+/** 0 under a winter that never ends, when snow lies down to the ice (law.ts). */
+const goldShore = uniform(1).onFrameUpdate(() => (lawHere() === 'winter' ? 0 : 1)) as unknown as UniformNode<'float', number>;
 /** Metres a tile of gullies spans across a flank. */
 const CRAG_SPAN = 290;
 const FOREST_GROUND = c3(FAR_BIOME.forest.ground);
@@ -164,7 +167,7 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
 
   // SAND along the water, darker where it is wet.
   const shore = p.y.add(mid.r.sub(0.5).mul(2.4)).add(slope.mul(5));
-  const sand = float(1).sub(smoothstep(FAR_SEA_Y + 1.7, FAR_SEA_Y + 2.7, shore)).mul(float(1).sub(steep)).mul(float(1).sub(varying(waterKind(positionWorld.xz).z.mul(bogShore), 'vBog'))).toVar('sand'); // no beach on a swamp
+  const sand = float(1).sub(smoothstep(FAR_SEA_Y + 1.7, FAR_SEA_Y + 2.7, shore)).mul(float(1).sub(steep)).mul(float(1).sub(varying(waterKind(positionWorld.xz).z.mul(bogShore), 'vBog'))).mul(goldShore).toVar('sand'); // no beach on a swamp
   const beach = mix(capped, c3('#F0D6A8').mul(mix(0.92, 1.05, fine.r)).mul(mix(0.72, 1, smoothstep(FAR_SEA_Y + 0.1, FAR_SEA_Y + 0.9, p.y))), sand);
   // Under water: sand near the shore, silt and weed below.
   const deep = float(1).sub(smoothstep(FAR_SEA_Y - 8, FAR_SEA_Y - 1.5, p.y));
@@ -203,7 +206,7 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   // A drier or a wetter land's trees follow its ground's hue.
   const broadleaf = crowns.oak.mul(mix(vec3(1), g.div(FOREST_GROUND), 0.6)).mul(mix(vec3(0.86, 0.97, 1), vec3(1.16, 1.06, 0.8), warm));
   const needles = mix(crowns.pine, crowns.snowpine, snow);
-  const leaves = mix(broadleaf, needles, conifer).mul(mix(0.78, 1.18, fine.a)).mul(mix(0.42, 1.12, smoothstep(0.1, 0.95, top))).mul(wine);
+  const leaves = woodInBlossom(mix(broadleaf, needles, conifer), smoothstep(0.35, 0.65, mid.a)).mul(mix(0.78, 1.18, fine.a)).mul(mix(0.42, 1.12, smoothstep(0.1, 0.95, top))).mul(wine);
   const floorShade = mix(1, 0.42, wood);
   return {
     albedo, normal, white, stony, glow: sward.glow,

@@ -6,6 +6,7 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three';
 import type { FoliageTextures } from './foliage.ts';
+import { inBlossom } from '../lawLook.ts';
 import type { Float, Tint, Vec3 } from '../../types/nodes.ts';
 import { carriedBy } from './carriedTrees.ts';
 import { gone, sight } from '../seeThroughNode.ts';
@@ -184,7 +185,7 @@ export class TreeNodeMaterial extends NodeMaterial {
     this.colorNode = Fn(() => {
       const c = paint.rgb.mul(paint.rgb).toVar();
       // One tree from the next.
-      const own = leafPaint(c.mul(vec3(1).add(vec3(0.2, 0.02, -0.2).mul(look2.x))), texel).mul(look2.y).mul(u.wine);
+      const own = leafPaint(inBlossom(c.mul(vec3(1).add(vec3(0.2, 0.02, -0.2).mul(look2.x))), look2.x), texel).mul(look2.y).mul(u.wine);
       const wood = barkPaint(c, texel).mul(mix(1, look2.y, 0.6));
       const green = mix(MOSS_DEEP, MOSS_TIP, texel.b).mul(lightOf(texel).mul(0.7).add(0.4));
       return vec4(mix(mix(wood, green, mossed().mul(0.88)), own, leaf), 1);

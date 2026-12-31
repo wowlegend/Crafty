@@ -5,7 +5,7 @@
  * CARVED, its mountains are carved (carve.ts): a world made before that keeps its ground;
  * SPRINGS, warm springs are among its great ruins: in a world from before, what stood there stays, with all that was built round it;
  * STACKED, rocks stand in its seas (seaStacks.ts). The game before this one read the word already and showed the land without them.
- * And over all its words, by steps of 2^40, stands the law it is under, a winter that never ends for one: a later game's too. Under a law it does not know this one shows the land as it is without.
+ * And over all its words, by steps of 2^40, stands the law it is under, a winter that never ends for one (law.ts): a later game's too. Under a law it does not know this one shows the land as it is without.
  */
 export const DEFAULT_WORLD_SEED = 12345;
 export const CARVED = 0x100000000;
