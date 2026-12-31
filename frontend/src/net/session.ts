@@ -13,7 +13,7 @@ import { offerLink, answerLink } from './link.ts';
 import type { Link } from './link.ts';
 import type { GameState } from '../store/gameState.ts';
 import { openWorldOf, toVillage } from './invited.ts';
-import { inVillage, isVillage } from './village.ts';
+import { forgetVillage, inVillage, isVillage } from './village.ts';
 import { count } from '../utils/counts.ts';
 import { openLink, openToAll, rememberWorld } from './openLink.ts';
 import { buildsIn, openWho } from './openSelf.ts';
@@ -640,9 +640,10 @@ export async function joinOpenWorld(): Promise<Visit | null> {
     const not: string[] = [];
     for (;;) {
       const link = await openLink(not, not.length ? null : openWorldOf), tries = not.length;
-      if (typeof link === 'string') return fail(link);
+      if (typeof link === 'string') { if (link === 'gone' && openWorldOf) forgetVillage(openWorldOf); return fail(link); }
       if (!still()) { link.close(); return null; }
       const visit = await moveIn(link, { t: 'hello', v: SPEAKS, g: ourGame(), who: openWho(), card: get().card }, still, (problem, world) => {
+        if ((problem === 'gone' || problem === 'removed') && openWorldOf) forgetVillage(openWorldOf);
         if (problem !== 'full' || typeof world !== 'string' || !/^open-\d{1,4}$/.test(world) || not.includes(world) || tries === 3) return fail(problem);
         not.push(world);
         return null;
@@ -725,6 +726,8 @@ function end(why: Problem, moved?: unknown, tell: string = why) {
   // The world on the page is nobody's now: it stops, the pointer is given back, and every save still goes home.
   setNetRole('solo');
   useGameStore.setState({ visitOver: true });
+  const here = get().link?.split('=').pop();
+  if ((why === 'gone' || why === 'removed') && isVillage(here)) forgetVillage(here);
   set({ status: 'ended', problem: why === 'gone' && endsIt ? 'ended' : why });
   // The host's page may be a newer game when it is back, so this one loads again too, and waits at the door.
   const code = why === 'back' ? normalizeCode(moved) ?? get().code : null;

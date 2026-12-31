@@ -79,7 +79,7 @@ export function watchFilm(say: Say, anyway = false) {
       else if (end && playedOn()) void finish(camera, of);
       return;
     }
-    if (lord && !end && leadsWorld() && !s.missionShot && nearEnd(nightLords().reduce((sum, e) => sum + e.health, 0), moment.full)) { endedAt = 0; slow = 0; void open(lord); }
+    if (lord && !end && leadsWorld() && !s.vigil && !s.missionShot && nearEnd(nightLords().reduce((sum, e) => sum + e.health, 0), moment.full)) { endedAt = 0; slow = 0; void open(lord); }
   }, LOOK_MS);
   return () => { clearInterval(beat); drop(); };
 }

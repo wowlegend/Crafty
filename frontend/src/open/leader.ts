@@ -36,6 +36,8 @@ import { byTheFire, makeBody, newManners, type Manners, type AgentBody, type Dee
 import { cellKeyParts } from '../utils/cellKey.ts';
 import { makeLand } from './land.ts';
 import { makeRules, type Book, type Placed } from './rules.ts';
+import { NOTE } from '../powers/notes.ts';
+import { shrink } from './aloft.ts';
 import { makeShows } from './shows.ts';
 import { runWild } from './wild.ts';
 
@@ -213,7 +215,7 @@ export function openWorld(kept: Kept | null, seed: number, own = false) {
     led: {
       blowOf: toldBlow,
       signs: EMOTE_KINDS,
-      shows: (from, o, notes) => { const by = here.get(from)?.f; return by?.seen ? shows.pass(from, by, o, notes) : []; },
+      shows: (from, o, notes) => { const by = here.get(from)?.f; if (!by?.seen) return []; const seen = shows.pass(from, by, o, notes); for (const n of seen) if (n[0] === NOTE.small) shrink(n, by); return seen; },
       about: (from, of, y) => {
         const by = here.get(from), them = here.get(of);
         if (!by) return;

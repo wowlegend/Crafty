@@ -35,7 +35,7 @@ function runs(walls: SentNight['walls']): number[][] {
 /** The night as the link says it. `whole` is false when what was built was too much for a link: what stands farthest from the fire is left out. */
 export function packNight(n: SentNight): { code: string; whole: boolean } {
   const { lord } = n, walls = runs(n.walls), sent = walls.slice(0, MOST_RUNS).flat();
-  const head = [V, n.seed.toString(36), n.landKept ? 1 : 0, lord.night, TYPES.indexOf(lord.type), ...lord.name, lord.natures.map((x) => NATURES.indexOf(x)).join('') || '-', lord.beat, n.flame, n.level, n.friends, n.blade.replaceAll(' ', '_').replaceAll("'", '-')];
+  const head = [V, n.seed.toString(36), n.landKept ? 1 : 0, lord.night, TYPES.indexOf(lord.type), ...lord.name, lord.natures.map((x) => NATURES.indexOf(x)).join('') || '-', lord.beat, n.flame, Math.min(MOST_LEVEL, n.level), n.friends, n.blade.replaceAll(' ', '_').replaceAll("'", '-')];
   return { code: [...head, ...(sent.length || n.step ? [text(sent)] : []), ...(n.step ? [n.step] : [])].join('.'), whole: walls.length <= MOST_RUNS };
 }
 

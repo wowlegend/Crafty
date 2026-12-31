@@ -3,7 +3,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import newGame, { type Deeds, type KeptChest, type Pipe, type Placed, type State, type World as Game } from 'crafty-game';
 import { A_HOUSE, AWAKE_MS, cost, HOUSE_USD, isOwn, PRICE, SEATS, STILL_MS, WORTH_A_ROW, type Use } from './budget.ts';
-import { apart, COPIES, COPY_EVERY_MS, pack, unpack, type Copy } from './copies.ts';
+import { apart, COPY_AT_WAKE_MS, COPY_EVERY_MS, pack, unpack, worthKeeping, type Copy, type Kept } from './copies.ts';
 import { ENDS } from '../api/_coop/relayEnds.js';
 import type { Env } from './env.ts';
 
@@ -53,7 +53,6 @@ const CROWDED_CELLS = 40_000, FORGOTTEN_MS = 30 * 86_400_000, UNKNOWN_MS = 550 *
 /** Whom the starter of a village put out stays out; and how often in a day they may go back to a copy of it, for all of it is written anew. */
 const FOR_GOOD = Date.UTC(9999, 0), BACKS_A_DAY = 4;
 /** When each copy was taken, and under which name it lies; the newest first. */
-type Copied = { at: number; key: string }[];
 
 /** Who sends an agent: what its body goes by here, its key's name, who pays for it, and the home of who owns it. */
 export interface Player { key: string; card: unknown; slip: string; payer?: string; deeds?: Deeds; home?: string }
@@ -203,7 +202,11 @@ export class World extends DurableObject<Env> {
       }
       if (!was) { this.#sql('INSERT INTO people (key, seen) VALUES (?, ?)', mine, now); this.#isNew(caller, now); }
       caller.key = String(was?.id ?? this.#sql<{ id: number }>('SELECT id FROM people WHERE key = ?', mine)[0].id);
-      if (this.#own && !was && this.ctx.storage.kv.get('starter') === undefined) this.#keep('starter', caller.key);
+      if (this.#own && !was && this.ctx.storage.kv.get('starter') === undefined) {
+        this.#keep('starter', caller.key);
+        this.#use.asks += 1;
+        this.ctx.waitUntil(this.env.HALLS.get(this.env.HALLS.idFromName('open')).began(this.#name).catch(() => {}));
+      }
       world.join(link, { key: caller.key, card, at: was && was.x !== null ? { x: was.x, y: was.y, z: was.z } : null, world: (this.#own && this.#link()) || this.#name, played: was?.played ?? 0, home: payer, keeper, ...(this.#own && this.ctx.storage.kv.get('starter') === caller.key && { copies: this.#copies().map((c) => c.at) }) });
       if (this.#own && !this.#link()) this.ctx.waitUntil(this.#newLink(null)); // there was none to be had
       this.#mark(payer, now); // a mark of a household is kept for a day, and from now something sees to that
@@ -303,7 +306,7 @@ export class World extends DurableObject<Env> {
 
   /** The link by which somebody new comes in; '' while there is none. */
   #link() { return this.ctx.storage.kv.get<string>('link') ?? this.#name; }
-  #copies() { return this.ctx.storage.kv.get<Copied>('copies') ?? []; }
+  #copies() { return this.ctx.storage.kv.get<Kept[]>('copies') ?? []; }
   /** What whoever started this village asked for. */
   async #wish({ by, y, of, n = 0 }: ReturnType<Game['wished']>[number], now: number) {
     if (!this.#own || this.ctx.storage.kv.get('starter') !== by) return;
@@ -339,18 +342,18 @@ export class World extends DurableObject<Env> {
     return { cells: this.#sql<{ x: number; y: number; z: number; v: number; who: number; at: number }>('SELECT * FROM cells').map((c) => [c.x, c.y, c.z, c.v, c.who, c.at]),
       chests: this.#sql<{ cell: string; who: number; body: string }>('SELECT * FROM chests').map((c) => [c.cell, c.who, c.body]) };
   }
-  /** `copy` is the newest from now on, before those there were; `beside` is one of them that stays, whatever goes. */
+  /** `copy` is the newest from now on; `beside` is one of those before that stays, whatever goes. */
   async #keepCopy(copy: Copy, at: number, beside?: string) {
     const { kv } = this.ctx.storage, packed = await pack(copy), was = this.#copies(), key = `copy-${at}`;
     this.#keep(key, packed);
-    const first = [{ at, key }, ...was.filter((c) => c.key === beside)], kept: Copied = [...first, ...was.filter((c) => c.key !== beside).slice(0, COPIES - first.length)].sort((a, b) => b.at - a.at);
+    const kept = worthKeeping([{ at, key, n: copy.cells.filter((c) => c[3] > 0).length }, ...was], beside);
     this.#keep('copies', kept);
     for (const c of was) if (!kept.some((k) => k.key === c.key)) { this.#use.rows += 1; kv.delete(c.key); }
   }
   /** Nothing is copied that nobody changed: a few visits to what somebody took down must not push out how it stood before. */
-  #copyWhenDue(now: number) {
+  #copyWhenDue(now: number, after: number) {
     const { kv } = this.ctx.storage;
-    if (!this.#own || this.#copying || now - (this.#copies()[0]?.at ?? 0) < COPY_EVERY_MS || !kv.get('changed')) return;
+    if (!this.#own || this.#copying || now - (this.#copies()[0]?.at ?? 0) < after || !kv.get('changed')) return;
     const copy = this.#stands();
     this.#copying = true;
     this.#use.rows += 1;
@@ -598,7 +601,7 @@ export class World extends DurableObject<Env> {
     if (!kept) this.#sql('INSERT INTO world (id, seed, state) VALUES (1, ?, ?)', seed, '');
     let cells: Placed[] = [], chests: KeptChest[] = [];
     if (kept) {
-      this.#copyWhenDue(now); // before anybody changes anything more
+      this.#copyWhenDue(now, COPY_AT_WAKE_MS); // before anybody changes anything more
       const swept = this.#forget(now), all = this.#sql<{ x: number; y: number; z: number; v: number; who: number; at: number }>('SELECT * FROM cells');
       // A hole in the wild closes; one by something that stands, a cellar or a mine under a house, is somebody's.
       const built = new Set(all.filter((c) => c.v > 0).map((c) => `${c.x >> 3}_${c.z >> 3}`));
@@ -670,7 +673,7 @@ export class World extends DurableObject<Env> {
       });
       world.kept(); // else all of it is tried again
       this.#crowded = world.size() > CROWDED_CELLS;
-      if (now - this.#placedAt >= PLACES_MS) { this.#place(null, now); this.#placedAt = now; this.#copyWhenDue(now); }
+      if (now - this.#placedAt >= PLACES_MS) { this.#place(null, now); this.#placedAt = now; this.#copyWhenDue(now, COPY_EVERY_MS); }
     } catch (err) { console.error('a save failed', err); }
   }
   /** Where they stand, of `keys` or of everybody. */

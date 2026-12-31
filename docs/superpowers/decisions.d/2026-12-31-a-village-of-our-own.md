@@ -23,9 +23,11 @@ What it has so that it can be opened, all of it still switched off:
 - **To put somebody out** changes the link too, and whoever was there before still comes in by an old one: friends who are away are not locked out, and he does not
   come back by another name. **A new link by itself** is stricter: who is not there at that moment needs it, for one who took something down and
   left is in nobody's sight. The old link is shut before the new one is asked for, twelve a day; when there is none to be had nobody new comes in till the next day.
-- **Three copies**, each packed into one row (`cloud/copies.ts`): one is taken when 20 hours have gone since the last and something changed since, before
-  anybody changes anything more, so that visits to a wreck do not push out how it stood before. To go back keeps a copy of what stood until then first; four times
-  a day, for it writes a row for each block that differs.
+- **Copies**, each packed into one row (`cloud/copies.ts`): one is taken when something changed since the last, as somebody comes to a village where nobody was
+  and every hour while friends are there. (One in twenty hours, as it was first, had only the first block of a first evening.) At most five are kept: the last two, the
+  first of each of two days, and the one with the most blocks, so that many visits to a wreck do not push out how it stood before. To go back keeps a copy of what
+  stood until then first; four times a day, for it writes a row for each block that differs.
+- **A start that broke off** counts once: a household that asked for a new village and never got into it is given that one again.
 - **After a year and a half with nobody there** it goes, with its links and copies; one that nobody ever got into, after a day.
 - **Switched off again**, its link says that the villages are closed.
 - No report counts there: friends' own has somebody who looks after it.
