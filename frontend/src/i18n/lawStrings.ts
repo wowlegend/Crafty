@@ -2,7 +2,7 @@
 import type { LinesOf } from './strings.ts';
 
 export const LAW_STRINGS = {
-  en: { 'law.winter': 'The Long Winter', 'law.moon': 'The Near Moon', 'law.bloom': 'The Great Bloom', 'law.ash': 'The Land Without Colour', 'law.ember': 'The Ember Sky', 'law.flood': 'The Drowned Year', 'law.mirror': 'The Mirror Land' },
-  'zh-CN': { 'law.winter': '漫长的冬天', 'law.moon': '近月之地', 'law.bloom': '繁花之年', 'law.ash': '失色之地', 'law.ember': '余烬天空', 'law.flood': '沉没之年', 'law.mirror': '镜之地' },
+  en: { 'law.winter': 'The Long Winter', 'law.moon': 'The Near Moon', 'law.bloom': 'The Great Bloom', 'law.ash': 'The Land Without Colour', 'law.ember': 'The Ember Sky', 'law.flood': 'The Drowned Year', 'law.mirror': 'The Mirror Land', 'law.night': 'The Night Without End' },
+  'zh-CN': { 'law.winter': '漫长的冬天', 'law.moon': '近月之地', 'law.bloom': '繁花之年', 'law.ash': '失色之地', 'law.ember': '余烬天空', 'law.flood': '沉没之年', 'law.mirror': '镜之地', 'law.night': '永夜之地' },
 } as const;
 export type LawLine = LinesOf<typeof LAW_STRINGS>;

@@ -8,6 +8,7 @@ import { skyFrameRef } from '../render/mood.ts';
 import { grassByNight, petalHue, petalNight, petalsGive } from '../render/petalLight.ts';
 import { paleAt } from '../render/windNode.ts';
 import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
+import { breathes, landHue, living, wakes } from '../render/livingLight.ts';
 
 // Grass from afar. Past the blades that are drawn one by one (render/sward), a meadow is still tufts with dark between them,
 // tips the sun shines through, and a slope that never goes as dark as bare ground would: its blades stand every way, and some
@@ -96,6 +97,7 @@ export function farSward({ p, n, dx, dy, far, grown, land }: { p: Vec3; n: Vec3;
   const glow = Fn(() => {
     const g = vec3(0).toVar();
     If(petalNight.greaterThan(0.01), () => { g.assign(petalHue(land).mul(flowering(land)).mul(smoothstep(0.3, 0.85, t.z)).mul(on).mul(petalsGive(p.xz as unknown as Vec2))); });
+    If(living.greaterThan(0.01), () => { const xz = p.xz as unknown as Vec2; g.addAssign(landHue(xz).mul(smoothstep(0.2, 0.9, t.z)).mul(on).mul(breathes(xz).add(wakes(xz))).mul(0.95)); }); // in the night without end all grass does
     return g;
   })().toVar('petalGlow') as unknown as Vec3;
   return { tint, bend, glow };
