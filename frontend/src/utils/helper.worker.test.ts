@@ -3,7 +3,7 @@ import type { LeafLayers } from '../render/trees/leafLayers.ts';
 
 /** What the browser keeps from one visit to the next. */
 const store = new Map<string, unknown>();
-vi.mock('./kept.ts', () => ({ shelf: () => ({
+vi.mock('./kept.ts', async (real) => ({ ...await real<typeof import('./kept.ts')>(), shelf: () => ({
   one: async (key: string) => structuredClone(store.get(key)),
   put: async (things: Iterable<[string, unknown]>) => { for (const [key, thing] of things) store.set(key, structuredClone(thing)); },
 }) }));

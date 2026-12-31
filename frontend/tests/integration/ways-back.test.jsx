@@ -16,7 +16,6 @@ import { getInput, resetInput, setActive } from '../../src/input/inputState.ts';
 import { EVENTS, emit } from '../../src/game/eventBus.ts';
 import { setFriends } from '../../src/net/players.ts';
 import { keepFilm, leaveFilm, useRecorded } from '../../src/night/recorded/recorded.ts';
-import { setFriends } from '../../src/net/players.ts';
 import { setNetRole } from '../../src/net/role.ts';
 import { useGameStore } from '../../src/store/useGameStore.tsx';
 import { HUD } from '../../src/ui/HUD.tsx';
