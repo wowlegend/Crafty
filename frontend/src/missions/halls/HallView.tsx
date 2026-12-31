@@ -18,7 +18,8 @@ function geometry(b: Baked) {
   return g;
 }
 type Parts = [Stuff, THREE.BufferGeometry, THREE.Material][];
-export function HallView({ name, water }: { name: HallName; water: Water }) {
+/** `casts`: what stands under the open sky throws a shadow; what lies on blocks leaves that to them. */
+export function HallView({ name, water, casts = false }: { name: HallName; water: Water; casts?: boolean }) {
   const [parts, setParts] = useState<Parts | null>(null);
   useEffect(() => {
     let on = true, mine: Parts = [];
@@ -30,5 +31,5 @@ export function HallView({ name, water }: { name: HallName; water: Water }) {
     });
     return () => { on = false; for (const [, g] of mine) g.dispose(); };
   }, [name, water]);
-  return parts && <group>{parts.map(([stuff, g, m]) => <mesh key={stuff} name={`hall-${stuff}`} geometry={g} material={m} receiveShadow={stuff !== 'shaft'} renderOrder={stuff === 'shaft' ? 6 : 0} />)}</group>;
+  return parts && <group>{parts.map(([stuff, g, m]) => <mesh key={stuff} name={`hall-${stuff}`} geometry={g} material={m} castShadow={casts && stuff !== 'shaft'} receiveShadow={stuff !== 'shaft'} renderOrder={stuff === 'shaft' ? 6 : 0} />)}</group>;
 }
