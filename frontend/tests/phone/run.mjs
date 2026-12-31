@@ -5,12 +5,14 @@
  *   the bars      upright and on its side, with a second tab open so the row of tabs is there too: the picture ends where the
  *                 page does, every button and word of the game's screen is whole, and nothing scrolls;
  *   turned        in play, both ways;
+ *   dropped       another app comes to the front, and the page's own process is ended under it, as a phone does that wants the memory: back in
+ *                 Safari the game goes on by itself, in the same world, where the hero stood, held still until a tap;
  *   away          another app comes to the front for a while, as a call does or the lock: the same world is there after, the
- *                 hero has not walked off or been struck, and the picture moves. A page that Safari dropped meanwhile has to be back in play by itself,
- *                 where the hero stood, and one that lives has to get over the loss of its card, told in Safari's own words.
+ *                 hero has not walked off or been struck, and the picture moves. Then the page gets over the loss of its card, told in Safari's own
+ *                 words. Left for half a minute, the simulator's Safari is ended with all its tabs, whatever is on them, so it is left for less.
  * A simulator's Safari has WebGPU and no card for it, so the page is lent a card that draws nothing (tests/_support/fakeCard.js): the world, how fast a phone is and
  * what its card can hold are not told here. Its Safari, its bars and its pages coming and going are the phone's own.
- *   CRAFTY_SAYS=1 npm run build && node tests/phone/run.mjs [--out phone-out] [--away 45]
+ *   CRAFTY_SAYS=1 npm run build && node tests/phone/run.mjs [--out phone-out] [--away 20]
  * Exit 0 all of it stands, 1 something is wrong (a line for each), 3 this machine could not try.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -20,7 +22,7 @@ import * as inPage from '../../scripts/visual/_safariPage.mjs';
 import { screenFaults } from '../e2e/_screenFaults.js';
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
-const OUT = resolve(arg('out', 'phone-out')), AWAY_S = Number(arg('away', '45'));
+const OUT = resolve(arg('out', 'phone-out')), AWAY_S = Number(arg('away', '20'));
 const t0 = Date.now(), say = (text) => console.log(`[${Math.round((Date.now() - t0) / 1000)}s] ${text}`);
 const wrong = [];
 const fault = (what) => { wrong.push(what); console.log(process.env.GITHUB_ACTIONS ? `::error title=In an iPhone's Safari::${what.replaceAll('%', '%25')}` : `WRONG ${what}`); };
@@ -54,8 +56,10 @@ const lies = `() => {
   probe.remove();
   return said;
 }`;
-/** Safari's own processes in the simulator, which are the Mac's: a page's number that is another after the return was another page's. */
-const processes = async () => (await run('ps', ['-axo', 'pid=,rss=,comm='], 20000).catch(() => '')).split('\n').filter((l) => /com\.apple\.WebKit\.(WebContent|GPU)/.test(l)).map((l) => { const [, pid, kb, name] = /^\s*(\d+)\s+(\d+)\s+(.*)$/.exec(l); return `${name.split('.').at(-1)} ${pid} (${Math.round(kb / 1024)} MB)`; }).join(', ') || 'none seen';
+/** Safari and the processes of its pages, the largest first: [name, number, MB, whether it is a simulator's]. They are all the Mac's, somebody's own Safari too. */
+const processes = async () => (await run('ps', ['-axo', 'pid=,rss=,comm='], 20000).catch(() => '')).split('\n').map((l) => /^\s*(\d+)\s+(\d+)\s(.*[/.](MobileSafari|WebContent|GPU))$/.exec(l)).filter(Boolean)
+  .map(([, pid, kb, path, name]) => [name, Number(pid), Math.round(kb / 1024), /simruntime|CoreSimulator/.test(path)]).sort((a, b) => b[2] - a[2]);
+const told = (all) => all.map(([name, pid, mb, simulated]) => `${name} ${pid} (${mb} MB${simulated ? '' : ", the Mac's"})`).join(', ') || 'none seen';
 const PLAY = '.hud, [data-touch-layer], .hud-edge', TITLE = '[data-testid="title-screen"]', PAGE = '[role="dialog"], .menu-head, .menu-frame';
 
 async function main() {
@@ -116,8 +120,9 @@ async function main() {
     await until(async () => (await ask(inPage.where, 'touch-action')).clear, 'the touch controls', 120);
     await delay(10000);
     say('in the world');
+    const standing = '() => { setInterval(() => { const S = window.useGameStore, s = S.getState(); if (s.isAlive) S.setState({ playerHealth: s.maxHealth }); }, 100); }';
     // A simulator plays a frame a second, and whoever stands still so long is struck down: here it is the screen that is asked about.
-    await ask('() => { setInterval(() => { const S = window.useGameStore, s = S.getState(); if (s.isAlive) S.setState({ playerHealth: s.maxHealth }); }, 100); }');
+    await ask(standing);
     await look('play-upright', PLAY);
 
     const turn = async (way) => {
@@ -142,48 +147,72 @@ async function main() {
     await ask('() => { const S = window.useGameStore; for (const k of Object.keys(S.getState())) if (/^show[A-Z]/.test(k) && S.getState()[k] === true) S.setState({ [k]: false }); }');
     await delay(3000);
 
-    // Away, with a thumb on the stick as the call comes.
-    const loads = page.loads, was = await ask(inPage.state);
-    say(`before: ${await processes()}`);
-    await phone.launch('com.apple.Preferences');
-    say(`another app is in front for ${AWAY_S} s`);
-    await delay(AWAY_S * 1000);
-    say(`away for ${AWAY_S} s: ${await processes()}`);
-    await phone.launch('com.apple.mobilesafari');
-    const from = Date.now(), since = () => `${((Date.now() - from) / 1000).toFixed(0)} s after the return`;
-    // Asked for afresh every twelve seconds: what is said to a page that is just coming back can go down with its old line.
-    let back = await until(async () => { const s = await ask(inPage.state, undefined, 12000); return s.game && s; }, 'the game to answer after the phone was away', 90).catch(async (e) => {
-      say(`no answer; it last asked for something to do ${Math.round(page.silent / 1000)} s ago; ${await processes()}`);
-      await picture('no-answer');
-      throw e;
-    });
-    say(`it answers ${since()}: ${await processes()}`);
-    const metres = () => (back.body && was.body ? Math.hypot(back.body.x - was.body.x, back.body.z - was.body.z) : Infinity);
-    if (page.loads > loads) { // Safari's doing, and nothing a page can help: what counts is what the player finds
-      back = await until(async () => { const s = await ask(inPage.state, undefined, 12000); return (s.title || (s.land && s.paused)) && s; }, 'the page that Safari loaded again to show something', 240);
-      say(`Safari dropped the page and loaded it again: ${back.title ? 'the title' : 'in play, held still'} ${since()}, ${metres().toFixed(1)} m from where the hero stood`);
-      if (back.title || !back.started) fault('Safari dropped the page behind another app, and the player finds the title');
-      else {
-        if (metres() > 3) fault(`Safari dropped the page behind another app, and the hero stands ${metres().toFixed(1)} m from where they did`);
-        await picture('dropped-and-back');
-        await ask(inPage.press, { kind: 'touch', ...await ask(inPage.where, 'resume-button') });
-      }
-    } else {
-      if (metres() > 2) fault(`the hero walked ${metres().toFixed(1)} m while another app was in front`);
-      if (!back.alive) fault('the hero fell while another app was in front');
-      if (back.lostCard) fault('the graphics did not come back after another app was in front');
-      const moves = () => ask('() => new Promise((ok) => { let n = 0; const go = () => { if (++n > 4) ok(n); else requestAnimationFrame(go); }; requestAnimationFrame(go); })', undefined, 60000).catch(() => 0);
-      if (!await moves()) fault('the picture stands still after another app was in front');
-      await ask('() => { window.__takeCardBack(); }');
-      const lost = await until(async () => (await ask(inPage.state, undefined, 12000)).lostCard, 'the game to hear', 20).catch(() => false);
-      if (!lost) fault('Safari takes the card back, and the game does not hear of it: the picture would stand still for good');
-      else await until(async () => !(await ask(inPage.state, undefined, 12000)).lostCard, 'the picture to come back', 90).then(() => say('the card was taken back, and the picture came again'), () => fault('Safari takes the card back, and the picture does not come again'));
-    }
-    await delay(4000);
-    if ((await ask(inPage.state)).title) await picture('back-again'); else await look('back-again', `${PLAY}, ${PAGE}`);
-    await turn('upright');
-    await look('play-upright-again', PLAY);
+    const metres = (a, b) => (a.body && b.body ? Math.hypot(a.body.x - b.body.x, a.body.z - b.body.z) : Infinity);
+    const safari = async () => (await processes()).find(([name]) => name === 'MobileSafari')?.[1];
+    /** Safari in front again: how the game is once it answers. Asked for afresh every twelve seconds: what is said to a page that is just coming back can go down with its old line. */
+    const again = async (what, ready, seconds) => {
+      const from = Date.now();
+      await phone.launch('com.apple.mobilesafari');
+      const s = await until(async () => { const it = await ask(inPage.state, undefined, 12000); return ready(it) && it; }, what, seconds).catch(async (e) => {
+        say(`no answer; it last asked for something to do ${Math.round(page.silent / 1000)} s ago; ${told(await processes())}`);
+        await picture('no-answer');
+        throw e;
+      });
+      say(`it answers ${Math.round((Date.now() - from) / 1000)} s after the return: ${told(await processes())}`);
+      return s;
+    };
+    const moves = () => ask('() => new Promise((ok) => { let n = 0; const go = () => { if (++n > 4) ok(n); else requestAnimationFrame(go); }; requestAnimationFrame(go); })', undefined, 60000).catch(() => 0);
+
+    // Dropped: the page's process is by far the largest.
+    let loads = page.loads, was = await ask(inPage.state);
+    const all = await processes();
+    const its = all.find(([name, , , simulated]) => name === 'WebContent' && simulated);
+    say(`before: ${told(all)}`);
+    if (!its) throw new Error("the page's process is not among them");
     for (const e of await ask(inPage.errorsSoFar)) fault(`went wrong in the page: ${e}`);
+    await phone.launch('com.apple.Preferences');
+    await delay(3000);
+    process.kill(its[1], 'SIGKILL');
+    say(`another app is in front, and the page's process, ${its[1]}, is ended`);
+    await delay(3000);
+    let back = await again('the page that Safari loads again to show something', (s) => page.loads > loads && (s.title || (s.land && s.paused)), 300);
+    if (back.title || !back.started) fault('Safari dropped the page behind another app, and the player finds the title');
+    else {
+      if (metres(back, was) > 3) fault(`Safari dropped the page behind another app, and the hero stands ${metres(back, was).toFixed(1)} m from where they did`);
+      await picture('dropped-and-back');
+      await ask(inPage.press, { kind: 'touch', ...await ask(inPage.where, 'resume-button') });
+      await until(async () => { const s = await ask(inPage.state, undefined, 12000); return s.started && !s.paused; }, 'the tap to go on with the game', 60);
+      say(`Safari dropped the page, and the game went on ${metres(back, was).toFixed(1)} m from where the hero stood`);
+      await ask(standing);
+      await delay(4000);
+      await look('dropped-and-on', PLAY);
+
+      // Away, for as long as a call takes to be turned down.
+      loads = page.loads; was = await ask(inPage.state);
+      const app = await safari();
+      await phone.launch('com.apple.Preferences');
+      say(`another app is in front for ${AWAY_S} s`);
+      await delay(AWAY_S * 1000);
+      back = await again('the game to answer after the phone was away', (s) => s.game, 90).catch(async (e) => { if (await safari() === app) throw e; say("the simulator ended Safari itself, with its tabs: no more can be asked of it"); return null; });
+      if (back) {
+        if (page.loads > loads) fault(`${AWAY_S} s with another app in front, and the page had to load again`);
+        if (metres(back, was) > 2) fault(`the hero walked ${metres(back, was).toFixed(1)} m while another app was in front`);
+        if (!back.alive) fault('the hero fell while another app was in front');
+        if (back.lostCard) fault('the graphics did not come back after another app was in front');
+        if (!await moves()) fault('the picture stands still after another app was in front');
+        await ask('() => { window.__takeCardBack(); }');
+        const lost = await until(async () => (await ask(inPage.state, undefined, 12000)).lostCard, 'the game to hear', 20).catch(() => false);
+        if (!lost) fault('Safari takes the card back, and the game does not hear of it: the picture would stand still for good');
+        else await until(async () => !(await ask(inPage.state, undefined, 12000)).lostCard, 'the picture to come back', 90).then(() => say('the card was taken back, and the picture came again'), () => fault('Safari takes the card back, and the picture does not come again'));
+      }
+    }
+    if (back && !back.title) {
+      await delay(4000);
+      await look('back-again', `${PLAY}, ${PAGE}`);
+      await turn('upright');
+      await look('play-upright-again', PLAY);
+      for (const e of await ask(inPage.errorsSoFar)) fault(`went wrong in the page: ${e}`);
+    }
   } catch (e) {
     if (e instanceof CannotTry) throw e;
     fault(`it could not be played to the end: ${reason(e)}`);
