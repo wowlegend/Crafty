@@ -6,7 +6,7 @@ import type { Mob } from '../ecs/entity.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { EVENTS, emit } from '../game/eventBus.ts';
-import { glassDealt, LORD_GIFTS, type GiftName } from '../game/relics.ts';
+import { glassDealt, LORD_GIFTS, gullet, type GiftName } from '../game/relics.ts';
 import { flights } from '../powers/stage.ts';
 import { eye } from '../powers/eye.ts';
 import { lampsAt, startLordGifts, stepLordGifts } from './lordGifts.ts';
@@ -50,6 +50,14 @@ describe('a gift worn', () => {
   it('the Borrowed Lamps take three wounds, and the fourth is worse', () => {
     wear('Borrowed Lamps');
     expect([bears(10), bears(10), bears(10), bears(10)]).toEqual([0, 0, 0, 15]);
+  });
+
+  it('two worn together both do what they say, and a wound that gets through empties the gullet', () => {
+    useGameStore.setState({ equipment: { ...s().equipment, relic: 'Unburnt Coal', relic2: 'Dry Gullet' }, relicTiers: {} });
+    gullet.kills = 3;
+    expect([bears(10), gullet.kills]).toEqual([12, 0]);
+    useGameStore.setState({ equipment: { ...s().equipment, relic: 'Stone Face', relic2: 'Unburnt Coal' } });
+    expect([bears(100, 'melee', { x: 40, z: 5 }), bears(100, 'melee', { x: 40, z: -5 }), bears(100, 'fire')]).toEqual([84, 180, 0]);
   });
 
   it('the Second Skin catches one death from dawn to dawn', () => {

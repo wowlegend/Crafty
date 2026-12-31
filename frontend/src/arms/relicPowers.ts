@@ -15,7 +15,7 @@ import { bodyRadius, slideMob } from '../game/mobSlide.ts';
 import { whoStruck } from '../game/whoStruck.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { weaponMoves } from '../game/weapons.ts';
-import { ALL_RELICS, RELIC_MAX_TIER, isGift, isRelic, relicTier, wornPower, type RelicName } from '../game/relics.ts';
+import { ALL_RELICS, RELIC_MAX_TIER, isGift, isRelic, relicPlaces, relicTier, wornPower, wornRelics, type RelicName } from '../game/relics.ts';
 import { startLordGifts, stepLordGifts } from './lordGifts.ts';
 import { startSetPowers } from './setPowers.ts';
 import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.ts';
@@ -118,7 +118,7 @@ function thorns(from: string, amount: number, times: number) {
 
 // What lies in a chest is theirs too, but with friends in the world it may be anyone's.
 const inChest = (s: GameState, name: RelicName) => [...(s.chests?.values?.() ?? [])].some((c) => (c?.inventory?.[name] ?? 0) > 0);
-const owns = (s: GameState, name: RelicName) => s.equipment?.relic === name || (s.inventory?.blocks?.[name] ?? 0) > 0 || !inSession() && inChest(s, name);
+const owns = (s: GameState, name: RelicName) => wornRelics(s).some(([n]) => n === name) || (s.inventory?.blocks?.[name] ?? 0) > 0 || !inSession() && inChest(s, name);
 
 /** The relic the next one is, for `roll` in 0 to 1: one they have not got, or else one that can still grow. */
 export function pickRelic(s: GameState, roll: number): RelicName {
@@ -150,7 +150,7 @@ export function takeRelic(name: string) {
     return true;
   }
   s.addToInventory?.(name, 1);
-  if (s.equipment?.relic) say('relic.foundBag');
+  if (relicPlaces(s).every((p) => s.equipment?.[p])) say('relic.foundBag');
   else { s.equipItem?.('relic', name); say('relic.found'); }
   return true;
 }

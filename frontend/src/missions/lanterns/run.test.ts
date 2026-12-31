@@ -4,7 +4,8 @@ vi.mock('../../game/kinematicMove.ts', async (real) => ({ ...await real<object>(
 
 import { Vector3 } from 'three';
 import { clearPlayerPoint, setPlayerPoint } from '../../game/playerPoint.ts';
-import { ALL_RELICS } from '../../game/relics.ts';
+import { ALL_RELICS, relicPlaces } from '../../game/relics.ts';
+import { livePaid } from '../../game/roadPaid.ts';
 import { GameMethods } from '../../GameMethods.ts';
 import { act, setNetRole, type Actor } from '../../net/role.ts';
 import { me, setFriends, type Player } from '../../net/players.ts';
@@ -91,7 +92,7 @@ describe('an island', () => {
     const coins = () => getState().coins, c0 = coins(), more = isleOf(run()).prize === 'coins' ? 20 : 0;
     road.ask('lit', 0);
     expect(coins() - c0).toBe(payOf(0).coins + more);
-    expect(getState().roadPaid).toEqual({ day: 20818, lit: 1 });
+    expect(getState().roadPaid).toEqual({ day: 20818, lit: 1, most: 1 });
     setPlayerPoint({ ...road.back()!, y: road.back()!.y + 1.6 });
     road.use(); live(12);
     expect([run(), Math.hypot(me().x - road.post()!.x, me().z - road.post()!.z) < 5]).toEqual([null, true]);
@@ -103,6 +104,20 @@ describe('an island', () => {
     setState({ roadPaid: { day: 20818, lit: 2 } });
     road.ask('open', 0); live(1);
     expect(road.ways().map((w) => w.paid), 'the signs promise again what comes once').toEqual([true, true]);
+  });
+
+  it('takes nobody up who comes by when the others fly on: they are paid for no lantern they did not light', () => {
+    atGate();
+    setState({ missions: { lanterns: { heard: true, best: 5, run: { id: 9, day: 120818, at: 0, side: 0, phase: 'trial' } } } as never });
+    live(4);
+    expect([!!road.ride(), getState().roadPaid?.most ?? 0]).toEqual([false, 0]);
+  });
+
+  it('opens a second place for a relic with the fifth lantern, and says so', () => {
+    goUp();
+    for (let at = 0; at <= LAST; at++) { if (at) { road.ask('open', at - 1); live(1); road.ask('go', 0); live(12); } road.ask('lit', at); live(1); clears(); }
+    expect([getState().roadPaid?.most, relicPlaces(getState()).length]).toEqual([5, 2]);
+    expect(livePaid({ day: 20818, lit: 5, far: 8 })?.most, 'a save from before').toBe(8);
   });
 
   it('whose stones sing helps one who cannot: after three wrong answers the next one glows', () => {

@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act, render, screen, cleanup } from '@testing-library/react';
 import { useQuestSystem } from '../../src/quests/useQuestSystem.js';
 import { NotificationStack } from '../../src/ui/hud/News.jsx';
-import { useCratesWon } from '../../src/ui/crateWon.ts';
+import { useCratesWon } from '../../src/store/crateWon.ts';
 import { useShownNotices } from '../../src/ui/useNotices.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { TOAST_MS } from '../../src/ui/notifications.js';

@@ -135,7 +135,7 @@ const CHANGED = {
 /** More of the game played: every part of a save moved on, so one the game stopped writing cannot come back as it was. */
 const DAYS_LATER = {
   level: 9, currentXP: 12, totalXP: 4321, binds: 4, coins: 77, nightCount: 7, lastRewardedNight: 6,
-  equipment: { head: 'Iron Helmet', chest: null, boots: null, weapon: 'Giant Reaver', offhand: null, relic: 'Lodestone' }, relicTiers: { Lodestone: 3 },
+  equipment: { head: 'Iron Helmet', chest: null, boots: null, weapon: 'Giant Reaver', offhand: null, relic: 'Lodestone', relic2: 'Blood Cup' }, relicTiers: { Lodestone: 3 },
   crates: { opened: 20, gift: false, rare: 2, legendary: 3, mythic: 15, owed: ['mythic'] }, weaponTemper: { 'Giant Reaver': 2 }, ember: 41, emberBuildDay: { night: 7, built: 3 },
   trophies: { 'Duskpelt Hood': [1, 5, 4] }, squad: [{ type: 'slagrunner', wins: 2, name: 'Button' }], home: [{ type: 'duskhound' }, { type: 'rimelet', wins: 3 }], fieldGuide: { seen: ['scorchnewt', 'slagrunner'], bound: ['slagrunner'] },
   selectedBlock: 'stone', activeSpell: 'iceball', gameTime: 7900, isDay: false, siege: liveSiege({ night: 7, wave: 2, felled: [0, 3] }, { isDay: false, nightCount: 7, worldSeed: 1 }), hearthLit: false, fireOutOn: 6, hearthFlame: 0.5, gameWon: true,
@@ -143,7 +143,7 @@ const DAYS_LATER = {
   bossActive: true, bossHealth: 800, bossDefeated: false, bossTier: 1, bossKillNight: 2, dragonCalled: true, playerHealth: 55, mana: 31,
   pup: { name: 'Gale', stage: 2, wins: 14 }, travelGear: { glider: true, flown: true }, fishBook: { perch: { n: 3, best: 31 } }, ship: { x: 140, z: -310, yaw: 1.2 }, ringAt: [29, 55.05, 0], cavesShut: ['home1', '3,-2'], landKept: true, landSeen: seenAtFirst(['9_9']), landMark: { x: 210, z: -96 },
   runeBook: { ...newBook(), open: ['fire', 'void'], owned: { 'steel-blow': 2 }, worn: { blow: 'steel-blow' }, owed: ['any'] },
-  cratesOut: 2, bloodTally: { night: 7, felled: 9, coins: 60, crates: 1 }, sevenHeld: 6, skinHeld: 5, roadPaid: { day: 20818, lit: 5, best: 154, far: 8 }, wonders: { known: { riptide: 2, moonfall: 1 }, on: { 'Iron Sword': ['riptide'] } }, flasks: 1, dark: { step: 4, open: 7, held: [3, 6] }, fellTo: { dragon: 2 },
+  cratesOut: 2, bloodTally: { night: 7, felled: 9, coins: 60, crates: 1 }, sevenHeld: 6, skinHeld: 5, roadPaid: { day: 20818, lit: 5, best: 154, far: 8, most: 8 }, wonders: { known: { riptide: 2, moonfall: 1 }, on: { 'Iron Sword': ['riptide'] } }, flasks: 1, dark: { step: 4, open: 7, held: [3, 6] }, fellTo: { dragon: 2 },
   lords: { coming: { night: 7, type: 'pyrehorn', name: [8, 3], natures: ['veiled', 'stone'], saw: null, beat: 1, how: 'fell' }, marks: [{ name: [1, 5], natures: ['twice'], night: 4, beat: 0 }], tally: { blade: 12 } },
   vigil: { held: 6, best: 8, step: 2, fed: 1, mark: { held: 5, step: 2 }, loads: [{ id: 4, kind: 'horn', x: 3, y: 51.8, z: 1, by: null, n: 1 }], next: 5, out: null, star: 7, beast: 0, dawns: 6 },
   sentNight: '1.39u.1.7.3.14.4.19.0.1.9.2.Iron_Sword',

@@ -27,7 +27,7 @@ import { useShownNotices } from '../useNotices.ts';
 import { useWonGear } from '../wonGear.ts';
 import { useFriendNews } from '../friendNews.ts';
 import { useWonderNews } from '../wonderNews.ts';
-import { useCratesWon } from '../crateWon.ts';
+import { useCratesWon } from '../../store/crateWon.ts';
 
 /** So long the place of one that has gone stays empty: the second press of a double tap on Wear put on the next, which nobody had read. */
 const REST_MS = 600;

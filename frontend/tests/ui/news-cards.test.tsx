@@ -9,7 +9,7 @@ import { useGameStore } from '../../src/store/useGameStore.tsx';
 import { WonderFound, WonderKeeper } from '../../src/ui/hud/WonderFound.tsx';
 import { CrateKeeper, CrateWon } from '../../src/ui/hud/CrateWon.tsx';
 import { useWonderNews } from '../../src/ui/wonderNews.ts';
-import { useCratesWon } from '../../src/ui/crateWon.ts';
+import { useCratesWon } from '../../src/store/crateWon.ts';
 import { useWonGear } from '../../src/ui/wonGear.ts';
 import { CRATE_WEAPONS } from '../../src/game/weapons.ts';
 const pass = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
