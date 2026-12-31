@@ -1,6 +1,7 @@
 // secrets.ts: what the statues between the missions hold, in the running game: a file for each kind (owl.ts, king.ts, sleeper.ts, knight.ts, lions.ts, spirit.ts, skull.ts, loft.ts, whale.ts, hotspring.ts). No
 // needle on the compass points at one: a player finds it by looking. How far each has been found is the world's, in the
 // missions' records' `secrets` by the statue's place; what it gives is each player's own.
+import { goalOf } from '../../game/road.ts';
 import { GameMethods } from '../../GameMethods.ts';
 import { act, leadsWorld, onAct } from '../../net/role.ts';
 import { me, players } from '../../net/players.ts';
@@ -35,6 +36,7 @@ import { makeCarp } from './carp.ts';
 import { makeDeeps } from './deeps.ts';
 import { makeGrotto } from './grotto.ts';
 import { makeListener } from './listener.ts';
+import { makeRumours } from './rumours.ts';
 import { makeIsle } from './isle.ts';
 import { makeGyre } from './gyre.ts';
 import { makeStars } from './stars.ts';
@@ -85,7 +87,7 @@ export function makeSecrets({ getState, setState, now, mobs, remove }: Pick<Miss
     push: (by) => { getState().playerRigidBodyRef?.current?.applyImpulse?.(by, true); },
   };
   const { found, away, say } = shared;
-  const owl = makeOwl(shared), king = makeKing(shared), head = makeSleeper(shared), knight = makeKnight(shared), lions = makeLions(shared), spirit = makeSpirit(shared), skull = makeSkull(shared), loft = makeLoft(shared), whale = makeWhale(shared), bow = makeBow(shared), gyre = makeGyre(shared), carp = makeCarp(shared), deeps = makeDeeps(shared), grotto = makeGrotto(shared), listener = makeListener(shared), tales = makeTales({ getState, setState, now }, shared), stands = makeStands({ getState, setState, now }, shared), stars = makeStars({ getState, setState, now }, shared);
+  const owl = makeOwl(shared), king = makeKing(shared), head = makeSleeper(shared), knight = makeKnight(shared), lions = makeLions(shared), spirit = makeSpirit(shared), skull = makeSkull(shared), loft = makeLoft(shared), whale = makeWhale(shared), bow = makeBow(shared), gyre = makeGyre(shared), carp = makeCarp(shared), deeps = makeDeeps(shared), grotto = makeGrotto(shared), listener = makeListener(shared), rumours = makeRumours(shared, now), tales = makeTales({ getState, setState, now }, shared), stands = makeStands({ getState, setState, now }, shared), stars = makeStars({ getState, setState, now }, shared);
   const kinds: Partial<Record<LandmarkKind, Kind>> = { owl, king, head, guardian: knight, gate: lions, spirit, skull, loft, whale, hotspring: makeHotspring(shared) };
   // What is each player's own asks nothing of the world's leader, so it is there in the worlds open to strangers too (missions.ts).
   const own = { use: () => isle.use() || deeps.use() || grotto.use() || listener.use(), offer: (): Line | null => isle.offer() ?? deeps.offer() ?? grotto.offer() ?? listener.offer() };
@@ -109,7 +111,7 @@ export function makeSecrets({ getState, setState, now, mobs, remove }: Pick<Miss
   };
 
   return {
-    owl, king, head, knight, lions, spirit, skull, whale, bow, gyre, carp, deeps, grotto, listener, isle, tales, stands, stars, found, since: shared.since, night: shared.night,
+    owl, king, head, knight, lions, spirit, skull, whale, bow, gyre, carp, deeps, grotto, listener, isle, tales, rumours, stands, stars, found, since: shared.since, night: shared.night,
     /** The statues with a secret in sight: a new list when one comes or goes. */
     near: () => near,
     use: () => near.some((s) => of(s).use?.(s)) || stands.use() || own.use(),
@@ -152,6 +154,7 @@ export function makeSecrets({ getState, setState, now, mobs, remove }: Pick<Miss
       deeps.tick();
       grotto.tick();
       listener.tick();
+      rumours.tick(goalOf(getState()) === 'free' && !tales.leads() && !tales.untold());
       isle.tick();
       if (!leadsWorld()) return;
       const led = new Set<string>();
@@ -185,7 +188,7 @@ export function makeSecrets({ getState, setState, now, mobs, remove }: Pick<Miss
       once.clear(); from = null; near = []; due = [];
       told = Object.fromEntries(Object.keys(record()).map((k) => [k, found(k)]));
       moved = {};
-      tales.reset(); knight.reset(); whale.reset(); stands.reset(); stars.reset(); bow.reset(); gyre.reset(); carp.reset(); deeps.reset(); grotto.reset(); listener.reset(); isle.reset();
+      tales.reset(); knight.reset(); whale.reset(); stands.reset(); stars.reset(); bow.reset(); gyre.reset(); carp.reset(); deeps.reset(); grotto.reset(); listener.reset(); rumours.reset(); isle.reset();
     },
   };
 }
