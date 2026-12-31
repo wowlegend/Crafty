@@ -1,0 +1,11 @@
+ok   screens-every-page-lets-go (29 s in 55) each of twelve pages can be closed, and then the hero walks; while one is up no press moves them
+       16s fell: {"at":[10.5,53,10.5],"health":"315/315","alive":false,"level":8,"coins":796,"day":true,"night":3,"story":{"index":3},"missionHere":"pup","goal":null,"record":{"heard":false,"seen":true,"found":true,"pack":true,"pet":true,"done":true,"way":7,"calm":3},"foes":[],"panel":[]}
+ok   screens-pause-by-thumb (4 s in 10) the pause button stops the world and brings the settings, and Resume gives the game back
+       45s fell: {"at":[130.1,47.5,82.7],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   screens-title-by-hand (6 s in 19) on the title Friends, Worlds and Settings open and lead back to it, nobody's game begins meanwhile, and Continue goes into the same world
+ok   screens-map-light (7 s in 32) from the map of the land the old light carries whoever asks home, out of the air too, and out again to a shrine they lit; what they walked past is on it
+       12s fell: {"at":[137.1,48.9,81.4],"health":"450/450","alive":false,"level":14,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   screens-treasure-map (5 s in 39) the map of the land opens by a key, by the controller and by a press on the small map, and from it the treasure map, which is sharp and whole however the glass is turned, and folds up again
+       18s fell: {"at":[40,46.4,-89.7],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"rift","goal":null,"record":{"heard":false,"seen":false,"best":0,"run":null},"foes":[],"panel":[]}
+ok   screens-turned-with-a-page (16 s in 30) the glass turned with a page up: the page is whole both ways, its way out can be pressed, and every button is under the thumb after
+       23s fell: {"at":[131.3,48.7,77.4],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
