@@ -39,6 +39,8 @@ const FIGHTS: Partial<Record<Trait, Record<string, Kind>>> = {
   mend: { skeleton: { ...only(skeleton, { shoot: { again: 5200, weight: 0.5 }, hop: { from: 0, to: 5.5, again: 2600 } }), hold: 13 } },
 };
 export const kindFor = (type: string, trait?: string | null): Kind => (trait && FIGHTS[trait as Trait]?.[type]) || kindOf(type);
+/** The most any move multiplies a monster's own damage by, whatever it wears. */
+export const HARDEST = Math.max(...[kindOf(''), ...Object.values(KINDS), ...Object.values(FIGHTS).flatMap((of) => Object.values(of))].flatMap((k) => Object.values(k.moves).map((m) => m.hurt ?? 1)));
 /** The move a pouncer answers a held blow with. */
 export const pounceOf = (type: string) => (type === 'spider' ? 'leap' : 'rush');
 

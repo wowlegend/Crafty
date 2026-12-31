@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AFFIXES, facesBlow, kindFor, MARKED_FROM_LEVEL, rollAffix, rollTrait, TRAIT_ON, TRAITS } from './traits.ts';
+import { AFFIXES, facesBlow, HARDEST, kindFor, MARKED_FROM_LEVEL, rollAffix, rollTrait, TRAIT_ON, TRAITS } from './traits.ts';
 import { kindOf } from './mobMoves.ts';
 
 const rolls = Array.from({ length: 60 }, (_, i) => i / 60);
@@ -25,6 +25,9 @@ describe('those who answer one routine', () => {
       expect(moves.length, `${t} ${type}`).toBeGreaterThan(0);
       expect(Object.keys(kindOf(type).moves), `${t} ${type}`).toEqual(expect.arrayContaining(moves));
     }
+  });
+  it('hit on a friend\'s page as hard as on the page that runs them', () => {
+    for (const t of TRAITS) for (const type of TRAIT_ON[t]) for (const m of Object.values(kindFor(type, t).moves)) expect(m.hurt ?? 1, `${t} ${type}`).toBeLessThanOrEqual(HARDEST);
   });
   it('a shield covers the front and not the back', () => {
     const e = { position: { x: 0, y: 0, z: 0 }, rotation: 0 } as never; // it looks along +z
