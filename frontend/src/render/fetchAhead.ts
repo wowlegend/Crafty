@@ -4,6 +4,7 @@ import { HEROES, useOwnHero } from '../game/heroes.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { HUB_FIRE } from '../world/hubLayout.ts';
 import { fetchHeroUnder, HUB_NPC_MODEL_URLS, loadCharacterModel } from './characterModels.ts';
+import { unpackerAhead } from './modelDecoder.ts';
 import { rangeFile } from './small.ts';
 
 const HERO = import.meta.glob<string>('./models/hero-*.glb', { query: '?url', import: 'default', eager: true });
@@ -42,6 +43,7 @@ export function fetchAhead(before: readonly string[] = [], get: typeof fetch = f
     return next();
   };
   for (let i = 0; i < LANES; i++) void next();
+  if (get === fetch) unpackerAhead();
 }
 /** The file at `url` where it is on its way or here already, given once. */
 export function takeAhead(url: string): Promise<ArrayBuffer | null> | null {
