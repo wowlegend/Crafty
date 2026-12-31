@@ -29,7 +29,7 @@ import { players } from '../net/players.ts';
 import { recordingOf } from '../motion/recordings.ts';
 import { makeFolkMind, stepFolk } from './folk.ts';
 import { soundOfWork } from './workSounds.ts';
-import { RankWear, drawnTop, rankWear } from './RankWear.tsx';
+import { RankWear, drawnTop, rankWear, useRankGear } from './RankWear.tsx';
 import { LordMist } from './LordMist.tsx';
 import { BURNS, Burning } from './Burning.tsx';
 import { BLOOD_COAT, bloodGlow } from './rankPieces.ts';
@@ -144,7 +144,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, entity = null, l
   const rank = (!ally && entity?.elite) || null;
   const follows = !!entity?.follows || (ally && !entity.isNPC && !entity.isResident), lies = follows || liesDown(entity?.type, !!entity?.isResident);
   const own = ally || rank ? undefined : look; // a bound one and a lord have colours that say so
-  const worn = useMemo(() => (rank ? rankWear(inst.body, rank) : null), [inst, rank]);
+  const gear = useRankGear(!!rank), worn = useMemo(() => (rank && gear ? rankWear(inst.body, rank, gear) : null), [inst, rank, gear]);
   useLayoutEffect(() => { if (entity) entity.bodyTop = drawnTop(inst.body, worn); }, [entity, inst, worn]);
   useLayoutEffect(() => {
     const seen = () => { inst.unseen = 0; };
@@ -254,7 +254,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, entity = null, l
     <group ref={rootRef} name="character-body">
       <primitive object={inst.root} />
       {BURNS[inst.body.name] && <Burning mesh={inst.body} fire={BURNS[inst.body.name]} lit={lit} />}
-      {worn && <RankWear mesh={inst.body} worn={worn} />}
+      {worn && <RankWear mesh={inst.body} worn={worn} gear={gear!} />}
       {blood && entity?.elite === 'bloodlord' && <LordMist entity={entity} />}
       {inst.meshes.map(({ mesh, part, sphere, lift, glow, drawn, shaded }, i) => (part === 'glow' ? (
         <skinnedMesh
