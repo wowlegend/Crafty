@@ -1,0 +1,43 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 2216,
+ "land": 34230952313,
+ "reached": 1,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 7.953,
+   "real": 16.0225,
+   "did": {
+    "steps": 241,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": false,
+   "error": "waited 15 s for crate-card on the screen | {\"at\":[17,53.8,-14.9],\"health\":\"210/210\",\"alive\":true,\"level\":3,\"coins\":53,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 50.787,
+   "real": 32.150700000000015,
+   "did": {
+    "steps": 1539,
+    "swings": 40,
+    "casts": 8,
+    "dodges": 5,
+    "heavies": 2,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 201
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/line/first-fight-phone.jpg"
+  }
+ ],
+ "turned": []
+}

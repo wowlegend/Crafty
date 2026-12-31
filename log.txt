@@ -1,0 +1,7 @@
+ok   title (8 s played in 16 s) {} {"steps":241,"films":1}
+STOP first fight (51 s played in 32 s) {} {"steps":1539,"swings":40,"casts":8,"dodges":5,"heavies":2,"roars":1,"jumps":1,"metres":201}
+::error title=The robot stopped at "first fight" (phone)::waited 15 s for crate-card on the screen | {"at":[17,53.8,-14.9],"health":"210/210","alive":true,"level":3,"coins":53,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+       and could not go on: nothing was saved yet
+  the line cut 430 files, and 4 never came: /first-programs.bin, /fonts/alegreya-sans-500.woff2, /assets/block-texels-BKXaw9XF.bin, /fonts/alegreya-sans-700.woff2
+
+robot (phone, dice 2216, land 34230952313): 1 of 5 legs, 1 min of play in 0.8 min; stopped at "first fight"
