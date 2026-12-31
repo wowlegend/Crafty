@@ -11,20 +11,22 @@ import { cloudMap } from './cloudMapNode.ts';
 import type { SkyFrame } from './mood.ts';
 import { windTime } from './windNode.ts';
 
-/** How high its sea's face hangs over ours, metres, how much steeper its hills are, and as far down as the highest of them comes. */
-const HIGH = 560, STEEPER = 1.7, REACHES = 250;
-const STEPS = 11;
+/** How high its sea's face hangs over ours, metres, how much steeper its hills are, and as far down as the highest of them comes; and how far off it has come down
+ *  to us: it is bent like the inside of a bowl, so one sees its face along the horizon too. */
+const HIGH = 470, STEEPER = 1.7, REACHES = 250, ROUND_M = 2700;
+const STEPS = 12;
 
 export function landOver() {
   const u = { sun: uniform(new THREE.Vector3(0, 1, 0)), key: uniform(new THREE.Color()), sky: uniform(new THREE.Color()), night: uniform(0) };
   const from = varying(normalize(positionLocal), 'vOver');
   const seen = Fn(() => {
     const dir = normalize(from).toVar(), out = vec4(0).toVar(), eye = cameraPosition;
-    If(dir.y.greaterThan(0.1).and(FAR_LEVELS_IN), () => {
-      const at = (y: Float) => y.sub(eye.y).div(dir.y), first = at(float(FAR_SEA_Y + HIGH - REACHES)), last = at(float(FAR_SEA_Y + HIGH + 14)), step = last.sub(first).div(STEPS);
+    If(dir.y.greaterThan(0.03).and(FAR_LEVELS_IN), () => {
+      const bent = dot(dir.xz, dir.xz).mul(HIGH / (ROUND_M * ROUND_M)).toVar(), at = (y: number) => { const c = max(float(FAR_SEA_Y + y).sub(eye.y), 1); return c.mul(2).div(dir.y.add(dir.y.mul(dir.y).add(bent.mul(c).mul(4)).sqrt())); };
+      const first = at(HIGH - REACHES).toVar(), last = at(HIGH + 14), step = last.sub(first).div(STEPS);
       const level = holding(eye.xz.add(dir.xz.mul(last)), levelFor(last as unknown as Node<'float'>)).toVar();
       // How far over it the ray still is: over nought in the open, under it in the hill.
-      const clear = (t: Float) => { const p = eye.add(dir.mul(t)); return float(FAR_SEA_Y + HIGH).sub(max(heightAtTexel(p.xz as Node<'vec2'>, level, int(-1)).sub(FAR_SEA_Y), -0.5).mul(STEEPER)).sub(p.y); };
+      const clear = (t: Float) => { const p = eye.add(dir.mul(t)); return float(FAR_SEA_Y + HIGH).sub(bent.mul(t).mul(t)).sub(max(heightAtTexel(p.xz as Node<'vec2'>, level, int(-1)).sub(FAR_SEA_Y), -0.5).mul(STEEPER)).sub(p.y); };
       const t = first.toVar(), was = clear(first as unknown as Float).toVar();
       Loop(STEPS, () => {
         const next = clear(t.add(step) as unknown as Float).toVar();
@@ -46,7 +48,7 @@ export function landOver() {
       const home = length(xz);
       colour.addAssign(vec3(1, 0.42, 0.1).mul(exp(home.mul(home).div(-620)).mul(1.5).add(exp(home.div(-70)).mul(0.12))).mul(u.night));
       const cloud = cloudMap.node(dir).w, sun = smoothstep(0.985, 0.9985, dot(dir, u.sun)); // our own clouds go before it, and the sun has a gap to shine through
-      out.assign(vec4(colour, exp(t.mul(-0.00052)).mul(smoothstep(0.1, 0.34, dir.y)).mul(cloud.mul(0.9).oneMinus()).mul(sun.oneMinus())));
+      out.assign(vec4(colour, exp(t.mul(-0.00052)).mul(smoothstep(0.03, 0.13, dir.y)).mul(cloud.mul(0.9).oneMinus()).mul(sun.oneMinus())));
     });
     return out;
   })().toVar();
