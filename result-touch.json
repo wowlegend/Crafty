@@ -1,0 +1,79 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 2245,
+ "land": 30186803158,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.435,
+   "real": 16.81129999999999,
+   "did": {
+    "steps": 195,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Galewing Knives",
+    "dug": 1
+   },
+   "game": 28.578,
+   "real": 23.63080000000002,
+   "did": {
+    "steps": 866,
+    "swings": 27,
+    "casts": 9,
+    "dodges": 5,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 166
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 392,
+    "buttons": 73,
+    "panels": "LandMap Achievements Powers Settings Inventory QuestLog FieldGuide WorldManager BuildingTools Picture",
+    "falls": 1
+   },
+   "game": 257.565,
+   "real": 142.5838,
+   "did": {
+    "steps": 7805,
+    "falls": 1,
+    "metres": 1385
+   },
+   "said": [
+    "55s presses anything at home",
+    "306s fell: {\"at\":[151.4,57.3,-15.7],\"health\":\"0/260\",\"alive\":false,\"level\":4,\"coins\":83,\"day\":false,\"night\":1,\"story\":{\"index\":0},\"missionHere\":\"bell\",\"goal\":\"mission.bell.go.dig\",\"local\":[41.3,26.4,-12.4],\"record\":{\"tide\":2,\"heard\":false,\"seen\":false,\"low\":false,\"power\":false,\"tolled\":false,\"warden\":false,\"done\":false},\"foes\":[\"zombie 0.9 m\",\"zombie 3.6 m\",\"zombie 4.2 m\",\"zombie 4.3 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 15.979,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

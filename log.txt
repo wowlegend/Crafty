@@ -1,0 +1,11 @@
+ok   title (6 s played in 17 s) {} {"steps":195,"films":1}
+ok   first fight (29 s played in 24 s) {"weapon":"Galewing Knives","dug":1} {"steps":866,"swings":27,"casts":9,"dodges":5,"roars":1,"jumps":2,"metres":166}
+  ... anything goes, 45 s: 3338 steps, {"at":[136.6,55.3,-37],"health":"260/260","alive":true,"level":4,"coins":63,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[20,24.4,2.4],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":["emberhusk 18.2 m"],"panel":[]}
+  ... anything goes, 90 s: 5030 steps, {"at":[162.8,56.6,-24.6],"health":"260/260","alive":true,"level":4,"coins":67,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[32.4,25.7,-23.8],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+  ... anything goes, 135 s: 8662 steps, {"at":[151.3,56.7,-20.6],"health":"78/260","alive":true,"level":4,"coins":83,"day":false,"night":1,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[36.4,25.8,-12.3],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":["zombie 5.9 m","zombie 6.4 m","zombie 6.6 m","zombie 7.3 m"],"panel":[]}
+ok   anything goes (258 s played in 143 s) {"where":"home","acts":392,"buttons":73,"panels":"LandMap Achievements Powers Settings Inventory QuestLog FieldGuide WorldManager BuildingTools Picture","falls":1} {"steps":7805,"falls":1,"metres":1385}
+       55s presses anything at home
+       306s fell: {"at":[151.4,57.3,-15.7],"health":"0/260","alive":false,"level":4,"coins":83,"day":false,"night":1,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[41.3,26.4,-12.4],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":["zombie 0.9 m","zombie 3.6 m","zombie 4.2 m","zombie 4.3 m"],"panel":[]}
+ok   save and reload (20 s played in 16 s) {"moved":0} {}
+
+robot (touch, dice 2245, land 30186803158): 4 of 4 legs, 5 min of play in 3.3 min
