@@ -237,7 +237,7 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
     col.assign(mix(col, set, smoothstep(0.05, 0.3, glow)));
     // A light that sleeps is cold glass; relit, it takes its own colour.
     const soul = clamp(fx.w.sub(0.75).mul(8), 0, 1).mul(step(0.05, glow));
-    col.assign(mix(col, vec3(COLD.r, COLD.g, COLD.b).mul(0.55), soul.mul(float(1).sub(lit))));
+    col.assign(mix(col, vec3(COLD.r * 0.05, COLD.g * 0.12, COLD.b * 0.24), soul.mul(float(1).sub(lit))));
     return landGradeNode(col, mood);
   })();
 
@@ -252,7 +252,11 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
     const burns = lamps ? varying(burnsAt(worldRest), 'vBurns') : float(1);
     const inlaid = lamps ? own.mul(mix(float(0.16), float(3.0), night.mul(burns))) : mix(own.mul(night.mul(1.6)), vec3(0.95, 0.6, 0.23), lit);
     const e = own.mul(always.mul(burns).mul(3.4)).add(inlaid.mul(whenNight)).toVar();
-    e.addAssign(mix(vec3(COLD.r, COLD.g, COLD.b).mul(mix(float(0.22), float(1.7), night)), own.mul(mix(float(2.4), float(4.5), night)), lit).mul(whenLit));
+    // The heart of a shrine is a cut stone: deep where one looks along a facet, clear where one looks into it, and no two facets alike.
+    const facet = normalize(cross(dFdx(rest), dFdy(rest))).toVar(), into = abs(dot(facet, normalize(cameraPosition.sub(rest)))), cut = sin(dot(facet, vec3(9.1, 14.3, 7.7))).mul(0.5).add(0.5);
+    const clear = laidAt ? float(1) : into.mul(into).mul(0.55).add(cut.mul(0.4)).add(into.oneMinus().pow(4).mul(0.5)).add(0.08);
+    const cold = mix(vec3(0.05, 0.16, 0.62), vec3(COLD.r, COLD.g, COLD.b), clear).mul(clear), warm = mix(vec3(own.r, own.g.mul(0.5), own.b.mul(0.2)), own, clear).mul(clear.mul(0.9).add(0.1));
+    e.addAssign(mix(cold.mul(mix(float(0.3), float(1.35), night)), warm.mul(mix(float(2.4), float(3.6), night)), lit).mul(whenLit));
     e.mulAssign(glow.mul(breath));
     // Light through a leaf or a cloth with the sun behind it.
     const thin = clamp(fx.z.mul(6), 0, 1).mul(float(1).sub(clamp(glow.mul(8), 0, 1)));

@@ -8,8 +8,8 @@ export const CAPS: Readonly<Record<'bigcap' | 'stool', readonly Cap[]>> = {
   bigcap: [{ top: 7.4, wide: 3.5, deep: 2.1 }, { top: 10.6, wide: 2.9, deep: 3 }, { top: 5, wide: 3.9, deep: 1.2 }],
   stool: [{ top: 1.05, wide: 1.55, deep: 0.55 }, { top: 1.5, wide: 1.2, deep: 0.75 }],
 };
-/** A cap's shape as grown: which of its kind's it is follows from its seed, as every tree's does (render/trees/forest.ts). */
+/** A cap as grown, `shape` which of its kind's it is: that follows from its seed, as every tree's does (render/trees/forest.ts). */
 export function capOf(kind: 'bigcap' | 'stool', seed: number) {
-  const all = CAPS[kind], shape = all[Math.floor(drawOf(seed, 5) * all.length)]!, scale = treeScale(kind, seed);
-  return { top: shape.top * scale, wide: shape.wide * scale, deep: shape.deep * scale };
+  const all = CAPS[kind], shape = Math.floor(drawOf(seed, 5) * all.length), { top, wide, deep } = all[shape]!, scale = treeScale(kind, seed);
+  return { shape, top: top * scale, wide: wide * scale, deep: deep * scale };
 }

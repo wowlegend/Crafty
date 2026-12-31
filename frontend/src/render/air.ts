@@ -46,6 +46,8 @@ const lum = (c: THREE.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 
 /** What whirls round the eye itself in the wall of a storm that walks (missions/secrets/GyreView.tsx): how thick, 0 to 1, and its colour. */
 export const gale = { much: 0, tint: new THREE.Color() };
+/** The same of the snowstorm that a story brings (missions/pup/scene.tsx). */
+export const whiteout = { much: 0, tint: new THREE.Color('#D3E1F4') };
 const GALE_CLEAR = 17;
 
 /** The air for sky frame `f` under `mood` (0 fair, 1 a full storm, 2 a boss's sky) and the weather, into `out`. */
@@ -53,14 +55,14 @@ export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'moonDir' | 'sun
   const s = f.sunDir[1] / 0.53; // the sun stands about 32 degrees up at noon (render/sunArc.js)
   const boss = Math.min(1, Math.max(0, mood - 1)), storm = f.storm;
   const rising = f.sunDir[0] * RISE[0] + f.sunDir[2] * RISE[1] > 0;
-  const thin = 1 / pick(CLEAR, s);
+  const thin = 1 / pick(CLEAR, s), blown = whiteout.much > gale.much ? whiteout : gale;
   // A wet country's breath hangs under its crowns: whoever stands high over it looks at its roof through clear air.
   const over = Math.min(1, Math.max(0, (sea.eye - country.floor - 8) / 40));
   // It goes up a slope with the walker and stays behind under a summit, or all the land below would lie in it.
   const valley = Math.max(MIST_FLOOR, country.valley), slope = Math.max(0, country.floor - valley), left = THREE.MathUtils.smoothstep(slope, 20, 75);
   const breath = country.thick * (1 - Math.max(0.75 * over, 0.9 * left));
   // A storm's reach already holds its rain; fog, a blizzard and a dust storm close in further than that.
-  out.shut = Math.max(storm / STORM_CLEAR, hazeOf(weather)) * (1 - boss) + (1 / BOSS_CLEAR) * boss + gale.much / GALE_CLEAR;
+  out.shut = Math.max(storm / STORM_CLEAR, hazeOf(weather)) * (1 - boss) + (1 / BOSS_CLEAR) * boss + blown.much / GALE_CLEAR;
   out.clear = 1 / (thin + breath * (1 - boss) + out.shut);
   out.low = thin * out.clear;
   const hour = pick(rising ? MIST_DAWN : MIST_DUSK, s);
@@ -78,10 +80,11 @@ export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'moonDir' | 'sun
   out.color.copy(f.skyHorizon).lerp(f.skyMid, (0.62 - 0.2 * f.daylight * (1 - storm)) * (1 - closed)).lerp(f.fog, boss);
   // A storm's rain hangs dark before the light at its end.
   const gap = stormBreak(f, weather, boss, _gap);
+  gap.much *= 1 - blown.much; // nobody sees out of a whiteout
   out.color.multiplyScalar(1 - 0.42 * gap.much);
-  if (gale.much) out.color.lerp(_gale.copy(gale.tint).multiplyScalar(lum(out.color)), gale.much);
+  if (blown.much) out.color.lerp(_gale.copy(blown.tint).multiplyScalar(lum(out.color)), blown.much);
   // The glow round the sun is the sky's own (render/colourScript.js glow), laid over the horizon's colour.
-  out.warmth = Math.min(1, f.glowStrength * 1.5) * (1 - storm * 0.8);
+  out.warmth = Math.min(1, f.glowStrength * 1.5) * (1 - storm * 0.8) * (1 - blown.much);
   out.sunward.copy(f.glowColor).lerp(out.color, 0.25);
   // Away from a low sun the air holds the sky's own blue and violet, not the sunset's gold.
   out.leeward.copy(out.color).lerp(f.skyMid, 0.6 * out.warmth);

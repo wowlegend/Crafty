@@ -4,8 +4,8 @@ import { CHUNK_SIZE } from './chunkLayout.ts';
 import { loadedTrees } from './loadedTrees.ts';
 import { TREE_KIND, TREE_STRIDE } from './treeKinds.ts';
 
-/** A mushroom that stands, by the foot of its stem. */
-export interface StandingCap extends Cap, Point { kind: 'bigcap' | 'stool' }
+/** A mushroom that stands, by the foot of its stem. `shape`: caps.ts. */
+export interface StandingCap extends Cap, Point { kind: 'bigcap' | 'stool'; shape: number }
 let near: StandingCap[] = [], from = '', version = -1;
 /** The mushrooms of the chunks round (x, z), read again (a new list) when that or the trees have moved on. */
 export function capsNear(x: number, z: number): readonly StandingCap[] {
