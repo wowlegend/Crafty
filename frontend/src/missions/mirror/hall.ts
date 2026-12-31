@@ -7,13 +7,13 @@ import { archOn, frameOn, leaded, lookOf, mix, moulding, type Section } from '..
 import { Mason, dice, dim, layPlan, lerp3, solidIn, type Face, type Lamp, type Light, type P3, type Side, type Tone } from '../halls/mason.ts';
 import { LENS, MIRRORS, SHAFT, mirrorPlan } from './plan.ts';
 
-const GROUND = -1;
-const solid = solidIn({ plan: mirrorPlan(), ground: GROUND });
+export const GROUND = -1;
+export const solid = solidIn({ plan: mirrorPlan(), ground: GROUND });
 
-const IVORY: Tone = [1.16, 1.08, 0.94], CREAM: Tone = [1.2, 1.02, 0.78], ROSE: Tone = [0.86, 0.56, 0.44], LAPIS: Tone = [0.06, 0.2, 0.52], NIGHT: Tone = [0.05, 0.12, 0.34], SKY: Tone = [0.3, 0.62, 0.8], SLATE: Tone = [0.42, 0.5, 0.62], GOLD: Tone = [1.5, 1.02, 0.4];
+export const IVORY: Tone = [1.16, 1.08, 0.94], CREAM: Tone = [1.2, 1.02, 0.78], ROSE: Tone = [0.86, 0.56, 0.44], LAPIS: Tone = [0.06, 0.2, 0.52], NIGHT: Tone = [0.05, 0.12, 0.34], SKY: Tone = [0.3, 0.62, 0.8], SLATE: Tone = [0.42, 0.5, 0.62], GOLD: Tone = [1.5, 1.02, 0.4];
 
 interface Room { x: readonly [number, number]; z: readonly [number, number]; h: number; /** How far apart its ceiling's beams stand. */ coffer: number }
-const ROOMS = {
+export const ROOMS = {
   first: { x: [-6, 7], z: [3, 13], h: 7, coffer: 1.7 },
   long: { x: [-11, 12], z: [-9, 1], h: 7, coffer: 1.7 },
   hand: { x: [14, 19], z: [-9, -4], h: 5, coffer: 1.3 },
@@ -22,7 +22,7 @@ const ROOMS = {
 } as const satisfies Record<string, Room>;
 export type RoomName = keyof typeof ROOMS;
 /** Where the west walls' windows stand, by z. */
-const WEST = { first: [4.7, 11.3], long: [-7.3, -4, -0.7] } as const;
+export const WEST = { first: [4.7, 11.3], long: [-7.3, -4, -0.7] } as const;
 /** What stands free in a room, faced on four sides: the long room's pillar and the court's four. */
 const PIERS: readonly { room: RoomName; x: readonly [number, number]; z: readonly [number, number] }[] = [
   { room: 'long', x: [5, 7], z: [-6, -1] },
@@ -30,19 +30,19 @@ const PIERS: readonly { room: RoomName; x: readonly [number, number]; z: readonl
 ];
 
 /** Where the porch's two piers begin, along x. */
-const PORCH = [-5, 4] as const;
+export const PORCH = [-5, 4] as const;
 
 /** The blueprint's faces that a room's own walls, floor and ceiling stand in front of. */
-const skip = (x: number, h: number, z: number, [, j]: Side) => Object.values(ROOMS).some((r) => x >= r.x[0] && x <= r.x[1] && z >= r.z[0] && z <= r.z[1] && h >= 0 && h <= r.h && (j === 0 || h === 0 || h === r.h))
+export const skip = (x: number, h: number, z: number, [, j]: Side) => Object.values(ROOMS).some((r) => x >= r.x[0] && x <= r.x[1] && z >= r.z[0] && z <= r.z[1] && h >= 0 && h <= r.h && (j === 0 || h === 0 || h === r.h))
   || (j === 0 && z >= 15 && z <= 17 && h < 6 && PORCH.some((a) => x >= a && x <= a + 2));
 
-const run = (n: number, at: (k: number) => void) => { for (let k = 0; k < n; k++) at(k); };
+export const run = (n: number, at: (k: number) => void) => { for (let k = 0; k < n; k++) at(k); };
 const PLINTH: Section = [[0, 0], [0.2, 0], [0.2, 0.42], [0.15, 0.48], [0.17, 0.56], [0.1, 0.66], [0, 0.68]];
 const FOOT: Section = [[0, 0], [0.34, 0], [0.34, 0.44], [0.3, 0.5], [0.33, 0.6], [0.31, 0.7], [0.24, 0.78], [0, 0.8]];
-const FRAME: Section = [[0, -0.02], [0, 0.14], [0.06, 0.2], [0.16, 0.2], [0.19, 0.13], [0.3, 0.13], [0.34, 0.24], [0.44, 0.24], [0.5, 0.1], [0.5, -0.02]];
+export const FRAME: Section = [[0, -0.02], [0, 0.14], [0.06, 0.2], [0.16, 0.2], [0.19, 0.13], [0.3, 0.13], [0.34, 0.24], [0.44, 0.24], [0.5, 0.1], [0.5, -0.02]];
 
 /** A sun in gold on a face: a disc, and `n` rays from `r0` to `r1`, over the half turn over it or all round. */
-function sun(m: Mason, face: Face, s: number, t: number, r0: number, r1: number, n: number, { half = false, proud = 0.07 }: { half?: boolean; proud?: number } = {}) {
+export function sun(m: Mason, face: Face, s: number, t: number, r0: number, r1: number, n: number, { half = false, proud = 0.07 }: { half?: boolean; proud?: number } = {}) {
   const out = lookOf(face), whole = half ? Math.PI : Math.PI * 2, p = (a: number, r: number, o: number) => face(s + Math.cos(a) * r, t + Math.sin(a) * r, o), sides = half ? 8 : 16;
   m.flat('bronze', Array.from({ length: half ? sides + 1 : sides }, (_, k) => p((k / sides) * whole, r0 * 0.78, proud)), out, GOLD);
   run(n, (k) => {
@@ -74,9 +74,9 @@ function pilaster(m: Mason, face: Face, s: number, top: number) {
 
 /** What fills a stretch of wall between two pilasters. */
 type Fill = 'panel' | 'window';
-interface Wall { face: Face; long: number; h: number; /** Whether a stretch of the wall is open, by its metre along. */ open: (s: number) => number; fill?: (s: number) => Fill; night?: boolean; seed: number }
+interface Wall { face: Face; long: number; h: number; /** Whether a stretch of the wall is open, by its metre along. */ open: (s: number) => number; fill?: (s: number) => Fill; night?: boolean; seed: number; /** Whether each of its ends is a corner that stands free, whose mouldings go on round it. */ round?: readonly [0 | 1, 0 | 1] }
 /** A whole wall: plinth, pilasters, panels or windows, frieze and cornice, cut round its doorways. */
-function dress(m: Mason, { face, long, h: H, open, fill = () => 'panel', seed }: Wall) {
+export function dress(m: Mason, { face, long, h: H, open, fill = () => 'panel', seed, round = [0, 0] }: Wall) {
   const big = H > 5.5, cornice = big ? 0.72 : 0.46, frieze = big ? 0.62 : 0.4, top = H - cornice - frieze, out = lookOf(face);
   // Its doorways, and the stretches between them.
   const doors: { s0: number; s1: number; h: number }[] = [];
@@ -97,7 +97,7 @@ function dress(m: Mason, { face, long, h: H, open, fill = () => 'panel', seed }:
   for (const d of doors) if (top > d.h + 0.02) slab(d.s0, d.s1, d.h, top, IVORY);
   for (const [s0, s1] of spans) {
     slab(s0, s1, 0, top, IVORY);
-    moulding(m, 'carved', face, s0 + (s0 ? 0.5 : 0), s1 - (s1 < long ? 0.5 : 0), 0, PLINTH, ROSE);
+    moulding(m, 'carved', face, s0 ? s0 + 0.5 : -0.196 * round[0], s1 < long ? s1 - 0.5 : s1 + 0.196 * round[1], 0, PLINTH, ROSE);
     const a = s0 + (s0 > 0 ? 0.95 : 0.4), b = s1 - (s1 < long ? 0.95 : 0.4);
     if (b - a < 0.2) continue;
     const bays = Math.max(1, Math.round((b - a) / 3)), wide = (b - a) / bays;
@@ -107,7 +107,8 @@ function dress(m: Mason, { face, long, h: H, open, fill = () => 'panel', seed }:
       if (r - l < 0.5) return;
       if (fill(c) === 'window') { window(m, face, c, Math.min(1.7, r - l - 0.5), 2.2, Math.min(top - 0.55, 5.2), seed + k); return; }
       // A panel of coloured marble in a gold line, and a stone in its middle.
-      const lo = 1.05, hi = top - 0.4, veined = mix(SKY, IVORY, 0.42);
+      const lo = 1.05, hi = top - 0.4; if (hi - lo < 0.9) return;
+      const veined = mix(SKY, IVORY, 0.42);
       m.stone(face, l + 0.12, r - 0.12, lo + 0.12, hi - 0.12, { stuff: 'carved', proud: 0.055, bevel: 0.01, tone: dim(veined, 0.95 + 0.1 * dice(seed, k)) });
       for (const [p, q, u, v] of [[l, lo, r, lo + 0.09], [l, hi - 0.09, r, hi], [l, lo + 0.09, l + 0.09, hi - 0.09], [r - 0.09, lo + 0.09, r, hi - 0.09]] as const) m.stone(face, p, u, q, v, { stuff: 'bronze', proud: 0.095, bevel: 0.03, tone: GOLD });
       const mid = (lo + hi) / 2, d = Math.min(0.62, (r - l) * 0.3), lozenge = (q: number, o: number) => [face(c - d * q, mid, o), face(c, mid - d * 1.5 * q, o), face(c + d * q, mid, o), face(c, mid + d * 1.5 * q, o)];
@@ -121,21 +122,21 @@ function dress(m: Mason, { face, long, h: H, open, fill = () => 'panel', seed }:
   let at = 0;
   for (const d of [...whole, { s0: long, s1: long }]) { if (d.s0 - at > 0.05) bands.push([at, d.s0]); at = d.s1; }
   for (const [s0, s1] of bands) {
-    const n = Math.round((s1 - s0) / 0.92), w = (s1 - s0) / n;
+    const n = Math.round((s1 - s0) / 0.92), w = (s1 - s0) / n, on = (d: number) => [s0 - (s0 ? 0 : d * round[0]), s1 + (s1 < long ? 0 : d * round[1])] as const;
     run(n, (k) => {
       const l = s0 + k * w;
-      m.stone(face, l, l + w, top, top + frieze, { stuff: 'glaze', proud: 0.08, bevel: 0.012, tone: mix(LAPIS, [0.08, 0.34, 0.62], dice(seed, k, 5) * 0.6) });
+      m.stone(face, k ? l : on(0.076)[0], k < n - 1 ? l + w : on(0.076)[1], top, top + frieze, { stuff: 'glaze', proud: 0.08, bevel: 0.012, tone: mix(LAPIS, [0.08, 0.34, 0.62], dice(seed, k, 5) * 0.6) });
       sun(m, face, l + w / 2, top + 0.09, frieze * 0.24, frieze * 0.72, 7, { half: true, proud: 0.115 });
     });
-    for (const t of [top - 0.05, top + frieze - 0.03]) moulding(m, 'bronze', face, s0, s1, t, [[0, 0], [0.13, 0], [0.16, 0.04], [0.13, 0.08], [0, 0.08]], GOLD);
+    for (const t of [top - 0.05, top + frieze - 0.03]) moulding(m, 'bronze', face, ...on(0.156), t, [[0, 0], [0.13, 0], [0.16, 0.04], [0.13, 0.08], [0, 0.08]], GOLD);
     const c = top + frieze + 0.04, q = cornice - 0.04;
-    moulding(m, 'carved', face, s0, s1, c, [[0, 0], [0.14, 0], [0.16, q * 0.2], [0.2, q * 0.24], [0.2, q * 0.52], [0.4, q * 0.56], [0.42, q * 0.72], [0.5, q * 0.86], [0.52, q], [0, q]], IVORY);
+    moulding(m, 'carved', face, ...on(0.516), c, [[0, 0], [0.14, 0], [0.16, q * 0.2], [0.2, q * 0.24], [0.2, q * 0.52], [0.4, q * 0.56], [0.42, q * 0.72], [0.5, q * 0.86], [0.52, q], [0, q]], IVORY);
     run(Math.floor((s1 - s0) / 0.3), (k) => { const l = s0 + 0.08 + k * 0.3; m.loft('carved', [l, l + 0.16].map((s) => [face(s, c + q * 0.27, 0.19), face(s, c + q * 0.27, 0.34), face(s, c + q * 0.55, 0.34)]), IVORY, { inside: () => face(l + 0.08, c + q * 0.5, 0.1) }); });
   }
 }
 
 /** Round-headed, with the sun coming up in its glass. */
-function window(m: Mason, face: Face, c: number, w: number, foot: number, top: number, seed: number, light = 1) {
+export function window(m: Mason, face: Face, c: number, w: number, foot: number, top: number, seed: number, light = 1) {
   const f: Face = (s, t, o) => face(c + s, t, o + 0.06);
   archOn(m, f, w, foot, top, FRAME.map(([a, o]) => [a * 0.8, o] as const), () => CREAM);
   moulding(m, 'carved', f, -w / 2 - 0.5, w / 2 + 0.5, foot - 0.2, [[0, 0], [0.24, 0], [0.3, 0.1], [0.3, 0.18], [0, 0.2]], IVORY);
@@ -214,7 +215,7 @@ function theCeiling(m: Mason, { x: [x0, x1], z: [z0, z1], h: H, coffer }: Room, 
 }
 
 /** One of the court's square piers: a plinth, a shaft with a sunk panel on each side, and a head that opens like a flower. */
-function pier(m: Mason, [x0, x1]: readonly [number, number], [z0, z1]: readonly [number, number], H: number) {
+export function pier(m: Mason, [x0, x1]: readonly [number, number], [z0, z1]: readonly [number, number], H: number) {
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, half = (x1 - x0) / 2, ring = (r: number, h: number, cut = 0.16) => ([[-1, -1, 0, 1], [-1, -1, 1, 0], [1, -1, -1, 0], [1, -1, 0, 1], [1, 1, 0, -1], [1, 1, -1, 0], [-1, 1, 1, 0], [-1, 1, 0, -1]] as const).map(([a, b, i, j]): P3 => [cx + a * r + i * cut, h, cz + b * r + j * cut]);
   const lathe = (stuff: 'carved' | 'bronze' | 'glaze', rows: readonly (readonly [number, number])[], tone: Tone) => m.loft(stuff, rows.map(([r, h]) => ring(half + r, h)), tone, { round: true });
   lathe('carved', [[0.34, 0], [0.34, 0.5], [0.28, 0.58], [0.31, 0.7], [0.28, 0.82], [0.16, 0.92], [0.12, 1]], ROSE);
@@ -264,32 +265,10 @@ function shaft(m: Mason, face: Face, c: number, reach: number) {
   m.loft('shaft', cuts.map(round), (r) => { const k = [0.5, 0.46, 0.3, 0.12, 0][r]; return [k, k, k]; }, { round: true, soft: true });
 }
 
-const EAVES: Section = [[0, 0], [0.1, 0.04], [0.1, 0.14], [0.12, 0.3], [0.3, 0.42], [0.34, 0.6], [0.46, 0.72], [0.48, 0.96], [0.44, 1.02]];
 /** The ways through the walls, by x and z: whoever stands at either end sees their sides. */
 const WAYS = [[-1, 2, 13, 14], [-1, 2, 1, 3], [12, 14, -9, -6], [-1, 2, -11, -9], [-1, 2, -29, -27], [-1, 2, -37, -36]] as const;
-const inWay = (x: number, h: number, z: number) => h <= 4 && WAYS.some(([x0, x1, z0, z1]) => x >= x0 && x <= x1 && z >= z0 && z <= z1);
+export const inWay = (x: number, h: number, z: number) => h <= 4 && WAYS.some(([x0, x1, z0, z1]) => x >= x0 && x <= x1 && z >= z0 && z <= z1);
 const dressPlan = (m: Mason, not: typeof skip, edge?: (x: number, h: number, z: number) => Section | null) => layPlan(m, { plan: mirrorPlan(), block: BLOCK_ID.tidestone, ground: GROUND, skip: not, stuff: 'carved', edge, tone: (at, [, j]) => dim(j > 0 ? mix(IVORY, SLATE, 0.35) : at[1] < 0 ? mix(IVORY, ROSE, 0.6) : IVORY, 0.72) }); // the sun burns white stone out
-/** Out of doors: ashlar, eaves along every roof, the porch's columns and its gable, and frames round the two ways in. */
-function outside(m: Mason) {
-  const eaves = (x: number, h: number, z: number) => (h > 3 && !solid(x, h + 1, z) ? EAVES : null);
-  dressPlan(m, (...f) => skip(...f) || inWay(f[0], f[1], f[2]), eaves);
-  const front: Face = (s, t, o) => [s, t, 14 + o], back: Face = (s, t, o) => [s, t, -37 - o];
-  frameOn(m, front, -1, 2, 4, FRAME, CREAM);
-  frameOn(m, back, -1, 2, 4, FRAME, CREAM);
-  sun(m, front, 0.5, 4.75, 0.34, 0.95, 11, { half: true, proud: 0.12 });
-  for (const x of PORCH) pier(m, [x, x + 2], [15, 17], 6);
-  // Its windows from without, dark but for the sky in them.
-  for (const [x, i, at] of [[-7, -1, WEST.first], [8, 1, [4.7, 8, 11.3]], [-12, -1, WEST.long], [-6, -1, [-34.3, -31]], [7, 1, [-34.3, -31]]] as const) for (const z of at) window(m, (s, t, o) => [x + i * o, t, z + s], 0, 1.7, 2.2, 5.1, z, 0.22);
-  // The gable: a low three-cornered front on the porch's roof, with the sun in it.
-  const g: Face = (s, t, o) => [0.5 + s, 7 + t, 17.55 + o], w = 6.7, up = 2.5;
-  m.flat('carved', [g(-w, 0, 0), g(w, 0, 0), g(0, up, 0)], [0, 0, 1], dim(mix(SKY, IVORY, 0.35), 0.7));
-  m.flat('carved', [g(-w, 0, -0.5), g(w, 0, -0.5), g(0, up, -0.5)], [0, 0, -1], IVORY);
-  const rake = [[-0.5, 0], [0.32, 0], [0.38, 0.12], [0.36, 0.26], [-0.5, 0.3]] as const;
-  for (const e of [-1, 1]) m.loft('carved', [[w + 0.35, -0.05], [w / 2, up / 2 + 0.03], [0, up + 0.1]].map(([s, t]) => rake.map(([o, q]) => g(e * s, t + q, o))), dim(IVORY, 0.75), { inside: () => g(e * w * 0.5, up * 0.5 + 0.1, -0.1) });
-  moulding(m, 'carved', g, -w - 0.2, w + 0.2, 0, [[-0.4, 0], [0.3, 0], [0.34, 0.12], [0.2, 0.2], [0, 0.2]], dim(IVORY, 0.75));
-  sun(m, g, 0, 0.55, 0.5, 1.6, 15, { half: true, proud: 0.08 });
-}
-
 /** A door's one leaf, its foot at 0 and its middle at 0: dark blue in a gold frame, with a sun that fills it and studs along its edges. */
 export function mirrorDoor(width: number, height: number): Mason {
   const m = new Mason(), w = width / 2 + 0.05;
@@ -347,12 +326,6 @@ export const COURT_LIGHT: Light = { lamps: [{ at: [SHAFT.at.x, 9.5, SHAFT.at.z],
 export function mirrorWays(): Mason {
   const m = new Mason();
   dressPlan(m, (...f) => skip(...f) || !inWay(f[0], f[1], f[2]));
-  return m;
-}
-/** The shrine from without. */
-export function mirrorFront(): Mason {
-  const m = new Mason();
-  outside(m);
   return m;
 }
 /** One of its rooms, each made by itself, so that one behind a shut door need not be drawn (scene.tsx). */
