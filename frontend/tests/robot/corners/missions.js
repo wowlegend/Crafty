@@ -109,8 +109,8 @@ async function lands(t, s = 6) {
   return !!await t.soon(() => { const b = body().feet; still = Math.abs(b - y) < 0.015 ? still + 1 : 0; y = b; return still > 9; }, s);
 }
 const act = (t) => t.byId('act-prompt')?.dataset.act;
-/** By her side, until she kneels. */
-const toMother = (t) => goTo(t, () => { const m = run('pup').mother; return m.placed ? { x: m.x, y: m.y + 1, z: m.z } : body(); }, () => run('pup').goal() === 'mission.pup.go.climb', 14);
+/** By her side, until she kneels. A slow machine may still be fetching the mission. */
+const toMother = (t) => goTo(t, () => { const m = run('pup')?.mother; return m?.placed ? { x: m.x, y: m.y + 1, z: m.z } : body(); }, () => run('pup')?.goal() === 'mission.pup.go.climb', 14);
 /** Up on the Rift's rock, into the burning heart, till a run is on. */
 const intoRift = (t) => goTo(t, () => ({ ...at('rift', { x: 0, h: 1.6, z: 0 }) }), () => told('rift').run, 9);
 const rifters = () => mobs().filter((e) => e.mission === 'rift' && e.health > 0);

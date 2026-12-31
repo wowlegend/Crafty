@@ -115,6 +115,19 @@ export const foes = [
     },
   },
   {
+    id: 'foes-light-goes-home', proves: ['foes-light-goes-home'], from: { at: 'home', time: 'night' },
+    does: 'the light that was in a Husk rises out of it as it falls, and is gone into the last fire some seconds later',
+    async play(_p, _s, t) {
+      const flying = () => { let n = 0; window.__threeScene?.traverse((o) => { n += o.userData.freed?.length ?? 0; }); return n; };
+      const e = t.foe('zombie', { still: true, hp: 1, d: 2.4 });
+      t.lookAt(t.chest(e)); await t.strike();
+      t.ok(await t.soon(() => flying() > 0, 4), 'no light came out of it');
+      await t.seconds(0.7);
+      await t.picture?.('light-goes-home');
+      t.ok(await t.soon(() => flying() === 0, 8), 'its light never came home');
+    },
+  },
+  {
     id: 'foes-husk-slam', proves: ['foes-husk-slam'], from: {}, limit: 120,
     does: 'a Husk has two blows: a swing, and a slam that costs far more and that a step back escapes',
     async play(_p, _s, t) {

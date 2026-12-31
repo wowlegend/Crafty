@@ -7,6 +7,7 @@
 import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { GameState } from '../store/gameState.ts';
 import type { Flat, Point, Triple } from '../types/place.ts';
+import { homeIn } from '../drops/freed.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { blockingSurfaceUp } from '../input/inputLive.ts';
 import { MOB_TYPES } from '../game/mobTypes.ts';
@@ -18,8 +19,6 @@ import type { Line } from '../i18n/i18n.ts';
 export const PACK = Object.freeze(['zombie', 'skitterling', 'skitterling', 'zombie', 'skitterling', 'emberhusk', 'zombie', 'skitterling']);
 const HUSK_AFTER_MS = 900;
 const HUSK_M = 9;
-/** The spark's flight from what fell to the brazier. */
-export const SPARK_MS = 850;
 const PACK_AFTER_MS = 2600;
 const PACK_GAP_MS = 350;
 const RIDGE_M = 21;
@@ -67,7 +66,7 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
   const met = getState();
   let stage: Stage = met.hearthLit === false ? 'husk' : !met.crates?.first ? 'done' : (met.inventory?.blocks?.[CRATE] ?? 0) > 0 ? 'crate' : 'pack';
   let at: number | null = null; // when this stage began, set at its first step
-  let spark: (Point & { to: number; since: number }) | null = null; // the husk's fire on its way to the brazier
+  let lightsAt: number | null = null; // when the husk's fire is at the brazier (drops/freed.ts)
   let bodies: EntityId[] = [];
   let next = 0;
   let roared = false; // they have been the dragon: its flame is lit again soon, and is no longer what to do
@@ -98,10 +97,9 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
   const steps: Record<Exclude<Stage, 'done'>, (t: number) => void> = {
     husk(t) {
       if (getState().hearthLit !== false) { go('pack'); return; } // lit by hand (input/talk.ts)
-      if (spark) {
-        const u = Math.min(1, (now() - spark.since) / SPARK_MS);
-        if (u < 1) return;
-        spark = null;
+      if (lightsAt !== null) {
+        if (now() < lightsAt) return;
+        lightsAt = null;
         go('pack');
         kindle();
         return;
@@ -152,8 +150,8 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
   /** One thing at a time, and the thing that is next. */
   const advice = (): Line | null => {
     const s = getState();
-    if ((stage === 'husk' || stage === 'brute') && bodies.length && !spark && !about(SIGHT_M)) return null;
-    if (stage === 'husk') return spark ? 'coach.light' : 'coach.husk';
+    if ((stage === 'husk' || stage === 'brute') && bodies.length && lightsAt === null && !about(SIGHT_M)) return null;
+    if (stage === 'husk') return lightsAt !== null ? 'coach.light' : 'coach.husk';
     if (s.beastFormActive) roared = true;
     if (stage === 'pack') return s.beastFormActive ? 'coach.beast' : !roared && (s.ember ?? 0) >= ROAR_COST ? 'coach.roar' : 'coach.pack';
     if (stage === 'brute') return !bodies.length || now() - cameAt < NAMED_MS ? 'coach.brute.name' : 'coach.brute';
@@ -173,16 +171,6 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
 
   return {
     stage: () => stage,
-    /** Where the husk's fire is now, for whoever draws it, or null. */
-    sparkAt(): Triple | null {
-      if (!spark) return null;
-      const u = Math.min(1, (now() - spark.since) / SPARK_MS), k = u * u * (3 - 2 * u);
-      return [
-        spark.x + (HEARTH_BRAZIER.x - spark.x) * k,
-        spark.y + (spark.to - spark.y) * k + Math.sin(Math.PI * u) * 2.2,
-        spark.z + (HEARTH_BRAZIER.z - spark.z) * k,
-      ];
-    },
     tick() {
       if (stage === 'done' || !playing()) return;
       at ??= now();
@@ -192,8 +180,8 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
     },
     /** A monster fell at `pos` ([x, y, z]); `entity` is it. */
     fell(entity: Pick<Mob, 'id' | 'passive'>, pos: Triple) {
-      if (stage === 'husk' && !entity.passive && !spark && getState().hearthLit === false) {
-        spark = { x: pos[0], y: pos[1] + 1, z: pos[2], to: pos[1] + 1.4, since: now() };
+      if (stage === 'husk' && !entity.passive && lightsAt === null && getState().hearthLit === false) {
+        lightsAt = now() + homeIn({ x: pos[0], y: pos[1], z: pos[2] }) * 1000;
       } else if (stage === 'brute' && bodies.includes(entity.id)) {
         // Slain from afar, by a dragon's breath: what it dropped lands on the way there, and in sight.
         const p = player(), dx = pos[0] - p.x, dz = pos[2] - p.z, k = Math.min(1, LANDS_M / (Math.hypot(dx, dz) || 1));
