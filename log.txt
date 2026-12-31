@@ -1,0 +1,13 @@
+ok   title (4 s played in 15 s) {} {"steps":122,"films":1}
+ok   first fight (30 s played in 26 s) {"weapon":"Bramble Blade","dug":0} {"steps":916,"swings":13,"casts":11,"dodges":2,"roars":1,"metres":169}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (81 s played in 17 s) {"level":4,"coins":70,"at":"13","left":16} {"steps":635,"jumps":1,"metres":67}
+       122s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (11 s played in 8 s) {"stone":15,"bought":"goods:chest","weapon":"Bramble Blade"} {"steps":324,"metres":32}
+ok   works (23 s played in 11 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":5} {"steps":694,"jumps":1,"metres":31}
+ok   watchtower (14 s played in 8 s) {"metres":155,"seconds":6,"health":245} {"steps":412,"jumps":2,"metres":201}
