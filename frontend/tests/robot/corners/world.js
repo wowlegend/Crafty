@@ -352,6 +352,26 @@ export const world = [
     },
   },
   {
+    id: 'world-dance', proves: ['world-dance'], from: {}, limit: 60,
+    does: 'the hero dances with nobody else there, to a tune, until they walk on; and one not learnt yet is not danced',
+    async play(player, _s, t) {
+      const danced = () => eyes().hero()?.doing ?? '';
+      const open = async () => { if (t.hands.kind === 'keys') t.hands.key('KeyY'); else if (t.hands.kind === 'pad') t.hands.press('left'); else await t.tap('[data-testid="dance-open"]', 'the note'); await t.seconds(0.3); t.ok(t.byId('dances'), 'no dances to choose from'); };
+      const choose = async (n, id) => { if (t.hands.kind === 'keys') t.hands.key(`Digit${n}`); else await t.tap(`[data-testid="dance-${id}"]`, id); await t.seconds(0.3); };
+      await open();
+      await choose(9, 'top');
+      t.is(danced(), '', 'the ninth night has not been held, and its dance');
+      await choose(1, 'jig');
+      t.is(danced(), 'dance.jig', 'what the hero does');
+      t.ok(await t.soon(() => eyes().tune(), 8), 'no tune plays');
+      await t.seconds(2);
+      t.is(danced(), 'dance.jig', 'what the hero does two seconds on');
+      await t.run({ f: 1 }, 0.6);
+      t.is(danced(), '', 'as they walk on');
+      return { tune: eyes().tune() };
+    },
+  },
+  {
     id: 'world-tree-falls', proves: ['world-tree-jungle'], from: {}, limit: 90,
     does: 'a tree falls to a few blows and pays its wood',
     async play(player, _s, t) {

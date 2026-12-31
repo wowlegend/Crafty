@@ -32,10 +32,15 @@ import { me } from '../players.ts';
 import type { Friend } from '../play.ts';
 import type { PlayerId } from '../messages.ts';
 import { lent } from '../../travel/gear.ts';
+import { useBand } from '../../game/danceBand.ts';
+import { playerFight } from '../../fight/playerFight.ts';
+import { fightLook } from '../../fight/fightView.ts';
+import { DANCE_STRINGS } from '../../dance/danceStrings.ts';
+import '../../theme/emotes.css';
 import { gazeOf } from '../../render/playerEye.ts';
 import { MENDING_AT } from '../../ui/touch/fightPad.ts';
 
-mergeStrings(COOP_STRINGS);
+mergeStrings(COOP_STRINGS); mergeStrings(DANCE_STRINGS);
 
 const NEWS: Partial<Record<NewsKind, CoopLine>> = { join: 'coop.news.join', left: 'coop.news.left', page: 'coop.news.page', lost: 'coop.news.lost', spent: 'coop.news.spent', missed: 'coop.news.missed', wentAway: 'coop.news.wentAway', noRoom: 'coop.news.noRoom', shut: 'coop.news.shut', version: 'coop.news.version' };
 
@@ -122,6 +127,7 @@ function EmoteBar({ keys, onPick }: { keys: boolean; onPick: (k: Pick) => void }
         {keys && !pad && <Key>9</Key>}<Icon name="sword" size={44} />{t(fighting ? 'coop.duel.quit' : 'coop.duel')}
       </button>}
       {!keys && <button type="button" data-testid="coop-point" onClick={() => onPick('point')} className="emote cut"><Icon name="eye" size={44} />{t('coop.point')}</button>}
+      <button type="button" data-testid="to-dances" onClick={() => onPick('dance')} className="emote cut">{keys && !pad && <Key>Y</Key>}<Icon name="music" size={44} />{t('dance.dance')}</button>
     </div>
   );
 }
@@ -129,11 +135,14 @@ function EmoteBar({ keys, onPick }: { keys: boolean; onPick: (k: Pick) => void }
 /** The way out of a house that another built round this player (net/shutIn.ts), taken or not. */
 function leaveHouse(yes: boolean) { hushShutIn(); if (yes) toHearth(); }
 
-type Pick = EmoteKind | 'duel' | 'point';
+type Pick = EmoteKind | 'duel' | 'point' | 'dance';
 /** What the bar's tiles do: a greeting, a place pointed out, or the friendly battle, begun or given up. */
 function pick(k: Pick) {
   if (k === 'point') pointAhead();
-  else if (k !== 'duel') emote(k);
+  else if (k !== 'duel') {
+    emote(k);
+    if (fightLook.out > 0.5 && !playerFight.doing) playerFight.act(`say.${k}`); // and their own body does what the friends see
+  }
   else if (useGameStore.getState().sparring) act('duel.quit', null, me());
   else askForDuel();
 }
@@ -161,6 +170,9 @@ export function CoopLayer() {
     if (gifts.length) s.addNotification?.('coop.lent', 'info', { vars: { gifts: gifts.map((name) => t(`coop.gift.${name}`)).join(t('notice.listSep')) } });
   }, [started, built, status, t]);
   useEffect(() => { if (status === 'ended') { setPicking(false); } }, [status]);
+  useEffect(() => { useBand.setState({ friends: together }); return () => useBand.setState({ friends: false, open: false }); }, [together]);
+  // One press: what one says; one more: the dances; and one more shuts them.
+  const turn = () => { const { open: dancing } = useBand.getState(); useBand.setState({ open: picking }); setPicking(!dancing && !picking); };
 
   useEffect(() => {
     if (!news) return undefined;
@@ -174,7 +186,11 @@ export function CoopLayer() {
     return () => clearTimeout(timer);
   }, [news]);
 
-  useEffect(() => { takeDigits(picking && together); return () => takeDigits(false); }, [picking, together]);
+  useEffect(() => {
+    if (!picking || !together) return undefined;
+    takeDigits(true); padPlay.tiles = () => setPicking(false);
+    return () => { takeDigits(false); padPlay.tiles = null; };
+  }, [picking, together]);
   // Only while the player's input is the world's.
   useEffect(() => {
     if (!together) return undefined;
@@ -182,7 +198,7 @@ export function CoopLayer() {
       if (e.repeat || e.metaKey || e.ctrlKey || !isInputLive(useGameStore.getState(), getInput().active)) return;
       const code = keyOf(e), digit = /^Digit([1-9])$/.exec(e.code);
       if (picking && digit && digitsTaken()) { pick(EMOTE_KINDS[Number(digit[1]) - 1] ?? 'duel'); setPicking(false); }
-      else if (code === 'KeyY') setPicking((v) => !v);
+      else if (code === 'KeyY') turn();
       else if (code === 'KeyN') pointAhead();
       else if (shutIn && (code === 'KeyO' || code === 'KeyP')) leaveHouse(code === 'KeyO');
       else if (knock && code === 'KeyO') letIn(knock.id);
@@ -190,9 +206,8 @@ export function CoopLayer() {
       else if ((code === 'KeyO' || code === 'KeyP') && askedToDuel(useGameStore.getState().duel)) answerDuel(code === 'KeyO');
     };
     window.addEventListener('keydown', down, true);
-    padPlay.tiles = picking ? () => setPicking(false) : null;
     padPlay.asked = () => !!knock || shutIn || askedToDuel(useGameStore.getState().duel);
-    return () => { window.removeEventListener('keydown', down, true); padPlay.tiles = padPlay.asked = null; };
+    return () => { window.removeEventListener('keydown', down, true); padPlay.asked = null; };
   }, [together, picking, knock, shutIn]);
 
   if (status === 'ended') {
@@ -217,9 +232,9 @@ export function CoopLayer() {
         <Asks testId="coop-knock" keys={keys} colour={knock.colour} line={t('coop.wants', { name: nameText(knock.name, locale) })}
           yes={t('coop.letIn')} no={t(knock.refused ? 'coop.block' : 'coop.notNow')} onYes={() => letIn(knock.id)} onNo={() => turnAway(knock.id)} />
       )}
-      {picking && <EmoteBar keys={keys} onPick={(k) => { pick(k); setPicking(false); }} />}
+      {picking && <EmoteBar keys={keys} onPick={(k) => { if (k === 'dance') turn(); else { pick(k); setPicking(false); } }} />}
       {own && <div className="emote-own"><EmoteIcon kind={own} /></div>}
-      {!keys && <button type="button" data-touch-btn className="fp coop-say" aria-label={t('coop.emotes')} aria-expanded={picking} onClick={() => setPicking((v) => !v)}><Icon name="talk" size={24} /></button>}
+      {!keys && <button type="button" data-touch-btn className="fp coop-say" aria-label={t('coop.emotes')} aria-expanded={picking} onClick={turn}><Icon name="talk" size={24} /></button>}
     </div>
   );
 }

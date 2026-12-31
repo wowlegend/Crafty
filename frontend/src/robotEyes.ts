@@ -2,6 +2,7 @@
 // what the powers have done, what the hero is about, how often they were taken out of rock, which keys the player has laid elsewhere and the world's clock. It plays the build players get, so this ships in it. It only reads: every press goes in as a key, a click
 // or a touch.
 import { EVENTS, emit } from './game/eventBus.ts';
+import { useBand } from './game/danceBand.ts';
 import { GameMethods } from './GameMethods.ts';
 import { lyingAbout } from './ecs/lying.ts';
 import { alliesQuery, lootDropsQuery, mobsQuery } from './ecs/world.ts';
@@ -36,4 +37,4 @@ const bow = () => { const b = GameMethods.mission?.secrets.bow; return b ? { nea
 const gyre = () => { const g = GameMethods.mission?.secrets.gyre; return g ? { near: g.near().map((q) => ({ key: q.key, kind: q.kind, has: g.has(q), ...g.at(q) })), shows: g.shows(), whirling: g.whirling() } : null; };
 /** A chest at (x, z), as a friend's page tells of one: what it is follows from the place (drops/chestFind.ts). */
 const chest = (x: number, z: number) => { emit(EVENTS.chestLies, x, z, -1); };
-export const robotEyes = Object.freeze({ chest, trod: () => GameMethods.scatter?.steps.shown() ?? [], stars, bow, gyre, mobs: mobsQuery, squad: alliesQuery, loot: lootDropsQuery, lying: lyingAbout, missions: missionRuns, boss: bossCombat, ship, met, trees: loadedTrees.chunks, ore: loadedOre.chunks, hero, freed: () => deeds.freed, keys: bindsNow, now: worldNow, hand: () => GameMethods.vigil?.hand() ?? null });
+export const robotEyes = Object.freeze({ chest, /** Whether a dance's tune is heard. */ tune: () => useBand.getState().plays, trod: () => GameMethods.scatter?.steps.shown() ?? [], stars, bow, gyre, mobs: mobsQuery, squad: alliesQuery, loot: lootDropsQuery, lying: lyingAbout, missions: missionRuns, boss: bossCombat, ship, met, trees: loadedTrees.chunks, ore: loadedOre.chunks, hero, freed: () => deeds.freed, keys: bindsNow, now: worldNow, hand: () => GameMethods.vigil?.hand() ?? null });

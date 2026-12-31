@@ -20,6 +20,7 @@ const JOBS = {
   sheets: () => import('../world/groundSheets.job.ts'),
   texels: () => import('../world/blockTexels.job.ts'),
   torrents: () => import('../world/torrents.job.ts'),
+  tune: () => import('../dance/tune.job.ts'),
   trees: () => import('../render/trees/treeModels.job.ts'),
   voice: () => import('../audio/voice.job.ts'),
   waterMap: () => import('../world/waterMap.job.ts'),

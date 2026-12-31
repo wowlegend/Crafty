@@ -37,6 +37,7 @@ import { startPads } from './input/gamepad.ts';
 import { startSecondHands } from './input/secondHands.ts';
 import { leadsWorld } from './net/role.ts';
 
+const DanceLayer = lazySlot(() => import('./ui/DanceLayer.tsx'));
 const CoopLayer = lazySlot(() => import('./net/ui/CoopLayer.tsx').then((m) => ({ default: m.CoopLayer })));
 
 loadTouchStrings(isTouchDevice());
@@ -231,6 +232,7 @@ function GameApp() {
       <Suspense fallback={null}><Keepers /></Suspense>
 
       {withFriends && <CoopLayer />}
+      {gameStarted && <DanceLayer />}
 
     </div>
   );

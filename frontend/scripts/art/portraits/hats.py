@@ -1,4 +1,4 @@
-"""Cut the drawn sheets of hats into the menu's pictures, with nothing behind them: python3 hats.py black.png white.png [styles|steps]"""
+"""Cut the drawn sheets of hats into the menu's pictures, with nothing behind them: python3 hats.py black.png white.png [styles|steps|dances]"""
 import re
 import sys
 from pathlib import Path
@@ -13,6 +13,8 @@ OUT.mkdir(exist_ok=True)
 IDS = re.findall(r"\{ id: '(\w+)', suit: '\w", (APP / 'src/game/armour.ts').read_text())
 if WHAT == 'steps':
     IDS = re.findall(r"\{ id: '(\w+)'", re.search(r'STEPS = \[(.*?)\] as const', (APP / 'src/game/looks.ts').read_text(), re.S)[1])
+if WHAT == 'dances':
+    IDS = re.findall(r"\{ id: '(\w+)'", (APP / 'src/game/dances.ts').read_text())
 if WHAT == 'styles':
     IDS = ['own'] + re.findall(r"'(\w+)'", re.search(r'STYLES = \[(.*?)\]', (APP / 'src/game/looks.ts').read_text())[1])
 black, white = (np.asarray(Image.open(p).convert('RGB'), float) for p in sys.argv[1:3])

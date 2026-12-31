@@ -377,7 +377,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'controls.pause': '设置 / 暂停',
   'controls.group.move': '移动', 'controls.group.combat': '战斗', 'controls.group.aspects': '力量', 'controls.group.panels': '面板', 'controls.group.friends': '和朋友一起',
   'controls.second': '旁边的人操控你的一只伙伴。Enter 攻击，/ 使出本领，右 Shift 跳跃',
-  'controls.greet': '说点什么，或邀请来场友谊赛', 'controls.point': '指给大家看', 'controls.yes': '答应朋友的请求', 'controls.no': '拒绝朋友的请求',
+  'controls.greet': '跳舞；和朋友一起时先说点什么', 'controls.point': '指给大家看', 'controls.yes': '答应朋友的请求', 'controls.no': '拒绝朋友的请求',
   'controls.short.attack': '攻击', 'controls.short.use': '施法', 'controls.short.character': '角色',
   'controls.short.journal': '日志', 'controls.short.all': '全部操作',
   'panel.tab.gear': '装备', 'panel.tab.powers': '力量', 'panel.tab.map': '地图', 'panel.tab.quests': '任务', 'panel.tab.feats': '成就', 'panel.tab.creatures': '生灵',

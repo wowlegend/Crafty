@@ -65,6 +65,7 @@ import { onDeviceLost } from './game/contextRecovery.ts';
 import type { Triple } from './types/place.ts';
 
 // What flies about waits for the world, as the arms' pictures do.
+const DanceFloor = lazySlot(() => import('./dance/DanceFloor.tsx'));
 const ScatterView = lazySlot(() => import('./scatter/ScatterView.tsx'));
 // The village's fireworks go up nine seconds into a night that is a feast.
 const Feast = lazySlot(() => import('./render/Feast.tsx').then((m) => ({ default: m.Feast })));
@@ -349,6 +350,7 @@ export const GameScene = React.memo(function GameSceneRender({
 
         <Suspense fallback={null}>
           <ScatterView />
+          <DanceFloor />
           <Physics gravity={gravity}>
             <SpatialAudioController />
             <MinecraftWorld />

@@ -29,7 +29,8 @@ import { HEROES } from '../../game/heroes.ts';
 import { inStyle } from '../../game/armour.ts';
 import { lookTold, stepOf, swatchOf } from '../../game/looks.ts';
 import { realDelta } from '../../game/worldClock.ts';
-import { heroMoves, styleOf } from '../../motion/heroMoves.ts';
+import { heroMoves, styleOf, teachDances } from '../../motion/heroMoves.ts';
+import { danceOf, dances, isDancing } from '../../game/dances.ts';
 import { groundAt } from '../../motion/ground.ts';
 import { isSwimming } from '../../game/swim.ts';
 import { openWaterFace } from '../../world/openWater.ts';
@@ -603,6 +604,8 @@ function Friend({ f }: { f: Known }) {
       } else if (l.now) {
         const mid = { x, y: feet + 0.95, z }, sea = ship || busy || !alive || f.gliding || f.grounded !== false ? null : openWaterFace(x, mid.y, z, (up) => !!GameMethods.castWorldRay?.(mid, UP, up));
         l.swims = sea !== null && isSwimming(feet, sea, false, l.swims);
+        c.beat = undefined;
+        if (isDancing(c.doing)) { if (!l.now.body.has(c.doing)) teachDances(l.now.body.motion); else c.beat = dances(who + String(f.id), danceOf(c.doing), root.current.position, now); }
         const blow = alive && !ship ? fight.step(f, { x, y: feet, z }, num(f.yaw) + PI, dist < LOOSE_M * 2, s.size) : alive ? fight.step(f, { x, y: feet, z }, facing + PI, false) : null;
         if (ship) l.now.step(sailor, m, sailor.y, dt, now, undefined, undefined, blow, busy ? { doing: c.doing, yaw: c.yaw - ship.hull().yaw, perched: c.perched } : null, theirs.get(f.id));
         else l.now.step(f, m, feet, dt, now, dist < FEET_M && s.size < 1.1 && !busy ? groundAt : undefined, l.swims ? seaFaceAt : undefined, blow, c, theirs.get(f.id));

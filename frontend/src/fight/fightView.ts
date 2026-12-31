@@ -16,6 +16,7 @@ import { wrap } from './fighter.ts';
 import type { Off } from './shake.ts';
 import { form, reshaped } from '../powers/form.ts';
 import { viewNow } from './viewPick.ts';
+import { isDancing } from '../game/dances.ts';
 
 export const fightLook = {
   /** How far the eye stands off now, 0 in the head to 1 behind. What is drawn for one view asks this and not what was picked: a wall can bring the eye in. */
@@ -175,7 +176,7 @@ export function skipFight(camera: PerspectiveCamera) {
 export function seeFight(camera: PerspectiveCamera, on: boolean, dt: number, juice: number, room: Room) {
   const { shake } = playerFight, { rotation, position: p } = camera;
   shake.amount = juice;
-  const o = shake.step(dt), changed = reshaped(), fallen = playerFight.doing === 'fallen', behind = on && (changed || fallen || viewNow() === 'behind'); // a body not their own is seen from outside
+  const o = shake.step(dt), changed = reshaped(), fallen = playerFight.doing === 'fallen' || isDancing(playerFight.doing), behind = on && (changed || fallen || viewNow() === 'behind'); // a body not their own is seen from outside
   // A giant's eye is as high over the ground as a giant's is, and everything it stands off by is a giant's too.
   const size = form.tall, lift = EYE_M * (size - 1);
   const want = behind && (changed || !tight) ? 1 : 0;

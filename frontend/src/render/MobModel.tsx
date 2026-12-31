@@ -18,6 +18,7 @@ import { dissolvePose, DEATH_DISSOLVE_MS } from '../game/deathFx';
 import { realDelta, worldDelta, worldNow } from '../game/worldClock.js';
 import { Panel, Icon } from '../ui/primitives/index.js';
 import { mobLook, applyMobLook, type Contact, type MobLook } from './feedbackGrammar.ts';
+import { dancesAlong } from './dancesAlong.ts';
 import { TraitLook } from './TraitLook.tsx';
 import { rankStature } from '../night/eliteLook.ts';
 import { useT, type Line } from '../i18n/i18n.ts';
@@ -47,6 +48,8 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
   const t = useT();
   const groupRef = useRef<THREE.Group>(null);
   const syncedOnce = useRef(false);
+  // A beast that means no harm dances along with whoever dances near it.
+  const along = useRef({ up: 0, lean: 0, turn: 0, w: 0 }), gentle = entity.type !== 'villager' && (MOB_TYPES[entity.type]?.passive || entity.isAlly || entity.isCompanion || entity.isResident);
   const tossed = useRef(false);
   const modelRef = useRef<THREE.Group>(null);
 
@@ -195,6 +198,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
 
     // 2. Squash & Tilt Flinch Animation
     if (modelRef.current) {
+      modelRef.current.position.y = 0;
       if (entity.dyingUntil) {
         if (entity.inPieces) { modelRef.current.scale.setScalar(0.001); return; }
         // The corpse falls, lies a moment and fades into the ground (game/deathFx.js). An authored body falls in its own
@@ -209,6 +213,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
       if (recorded.current) {
         modelRef.current.scale.set(1, 1, 1);
         modelRef.current.rotation.set(0, 0, 0);
+        if (gentle) dancesAlong(modelRef.current, along.current, entity.position, realDelta(frameDelta));
       } else if (hitElapsed < 250) {
         const t = hitElapsed / 250;
         // Sine curve 0 -> 1 -> 0, the tilt's 250 ms; under an authored body's own hit clip it only says from where.
@@ -249,6 +254,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
       } else {
         modelRef.current.scale.set(1, 1, 1);
         modelRef.current.rotation.set(0, 0, 0);
+        if (gentle) dancesAlong(modelRef.current, along.current, entity.position, realDelta(frameDelta));
       }
     }
 

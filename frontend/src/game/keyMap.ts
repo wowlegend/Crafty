@@ -52,7 +52,7 @@ export const KEY_MAP: readonly KeyRow[] = [
   { key: 'F3',  code: 'F3',     label: 'Show stats',                       labelKey: 'controls.stats',     group: 'Panels', panelHide: true },
   { key: 'ESC', code: 'Escape', label: 'Settings / pause',                 labelKey: 'controls.pause',     group: 'Panels' },
   // --- With friends (net/ui/CoopLayer.tsx) ---
-  { key: 'Y',   code: 'KeyY',   label: 'Say something, or ask for a friendly battle', labelKey: 'controls.greet', group: 'Friends' },
+  { key: 'Y',   code: 'KeyY',   label: 'Dance; with friends, say something first', labelKey: 'controls.greet', group: 'Friends' },
   { key: 'N',   code: 'KeyN',   label: 'Point at something',               labelKey: 'controls.point',     group: 'Friends' },
   { key: 'O',   code: 'KeyO',   label: 'Yes, to a friend who asks',        labelKey: 'controls.yes',       group: 'Friends' },
   { key: '\u2190 \u2191 \u2193 \u2192', label: 'Somebody beside you plays one of your creatures (Enter: strike, /: its skill, right Shift: leap, comma: the next one)', labelKey: 'controls.second', group: 'Friends' },
