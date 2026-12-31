@@ -7,7 +7,7 @@ import { biomeShares } from './coverBiomes.ts';
 import { smoothstep } from '../utils/maths.ts';
 import { climateAt } from './heightAt.ts';
 import { hexLinear } from './farPalette.ts';
-import { lawAt } from './law.ts';
+import { lawAt, type Law } from './law.ts';
 import type { Noise } from './worldNoise.ts';
 
 /** The two colours of a land's band, one to each side, and how thick they stand. Sand and bare rock have none: with no grass to stand in, a band there was spilled paint. Each has more blue in it than green, by which the land knows them (world/farSward.ts). */
@@ -20,7 +20,21 @@ const PALE: typeof KINDS = {
   plains: ['#A98BFA', '#FFB3DA', 1], meadow: ['#FF7FAE', '#FFE3EE', 1], forest: ['#93A4FF', '#EBCBFF', 1], taiga: ['#E88AC4', '#FFE4F3', 1],
   swamp: ['#B98ADB', '#E9D6F8', 0.8], jungle: ['#FF77A4', '#FFC2DC', 0.9], savanna: ['#F28FA2', '#FFE0EA', 0.9],
 };
-const rowsOf = (kinds: typeof KINDS) => BIOME_NAMES.map((n) => { const k = kinds[n]; return k ? { a: hexLinear(k[0]), b: hexLinear(k[1]), thick: k[2] } : null; }), ROWS = rowsOf(KINDS), PALE_ROWS = rowsOf(PALE);
+/** Each of the other lands has two colours of its own, and only a little of what blooms in that country at home is left in them: one knows by its flowers where one is.
+ *  Under the ash (law.ts) they are home's, to be seen when the colour comes back. */
+const LAND: Readonly<Partial<Record<Law, readonly [string, string]>>> = {
+  winter: ['#7FA8FF', '#DCE6FF'], moon: ['#C2D0FF', '#7C93FF'], ember: ['#FF3A48', '#FF8A90'], flood: ['#4F63FF', '#C9D2FF'], mirror: ['#FFC6E4', '#CBD6FF'],
+  night: ['#4FB4FF', '#C77DFF'], wind: ['#E8203A', '#FF7F92'], caps: ['#4F9CFF', '#FF86DC'], deep: ['#FF3866', '#FFA9C0'], above: ['#E8409A', '#FFE2F4'],
+};
+type Row = { a: Rgb; b: Rgb; thick: number } | null;
+const mixed = (own: Rgb, land: Rgb): Rgb => [0, 1, 2].map((k) => own[k] * 0.18 + land[k] * 0.82) as Rgb;
+const rowsOf = (kinds: typeof KINDS, land?: readonly [string, string]): Row[] => BIOME_NAMES.map((n) => {
+  const k = kinds[n]; if (!k) return null;
+  const a = hexLinear(k[0]), b = hexLinear(k[1]);
+  return land ? { a: mixed(a, hexLinear(land[0])), b: mixed(b, hexLinear(land[1])), thick: k[2] } : { a, b, thick: k[2] };
+});
+const ROWS = rowsOf(KINDS), LAND_ROWS: Partial<Record<Law, Row[]>> = { bloom: rowsOf(PALE) };
+for (const law of Object.keys(LAND) as Law[]) LAND_ROWS[law] = rowsOf(KINDS, LAND[law]);
 
 /** `share` of the blades that are flowers, 0 to 1, and their colour, linear: it is there a little way past the band's edge too, so nothing blends into black. */
 export interface Bloom { share: number; rgb: Rgb }
@@ -36,7 +50,7 @@ const HOME = [{ x: 0, z: -66, reach: 125, half: 17 }, { x: 34, z: 21, reach: 32,
 export function bloomAt(noise2D: Noise, shares: ArrayLike<number>, x: number, z: number, out: Bloom): Bloom {
   // The line where a slow noise is nought winds on without an end, and never meets itself: that is the band's middle.
   let v = noise2D(x / 420 + 7.3, z / 420 - 2.1) + 0.16 * noise2D(x / 61 - 40, z / 61 + 13);
-  const more = lawAt(noise2D) === 'bloom'; if (more) v *= 0.42; // under the great bloom (law.ts) the rivers are lakes
+  const law = lawAt(noise2D), more = law === 'bloom', rows = LAND_ROWS[law] ?? ROWS; if (more) v *= 0.42; // under the great bloom (law.ts) the rivers are lakes
   let swell = -1;
   for (const { x: at, z: line, reach, half } of HOME) {
     if (Math.abs(x - at) > reach) continue;
@@ -49,8 +63,8 @@ export function bloomAt(noise2D: Noise, shares: ArrayLike<number>, x: number, z:
   if (swell < 0) swell = more ? smoothstep(-0.9, -0.3, noise2D(x / 210 - 71, z / 210 + 19)) : smoothstep(-0.35, 0.5, noise2D(x / 210 - 71, z / 210 + 19));
   const inside = 1 - smoothstep(WIDE * swell, WIDE * swell + EDGE, Math.abs(v)), side = smoothstep(-0.03, 0.03, v + 0.02 * noise2D(x / 9, z / 9));
   let all = 0;
-  for (let i = 0; i < ROWS.length; i++) {
-    const row = (more ? PALE_ROWS : ROWS)[i], w = shares[i];
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i], w = shares[i];
     if (!row || w <= 0) continue;
     all += w; out.share += w * row.thick;
     for (let k = 0; k < 3; k++) out.rgb[k] += w * (row.a[k] + (row.b[k] - row.a[k]) * side);
