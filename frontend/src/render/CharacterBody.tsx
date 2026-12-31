@@ -31,6 +31,7 @@ import { makeFolkMind, stepFolk } from './folk.ts';
 import { soundOfWork } from './workSounds.ts';
 import { RankWear, drawnTop, rankWear } from './RankWear.tsx';
 import { LordMist } from './LordMist.tsx';
+import { BURNS, Burning } from './Burning.tsx';
 import { BLOOD_COAT, bloodGlow } from './rankPieces.ts';
 import { isBloodRank } from '../game/eliteRank.ts';
 import { joinCrowd } from './crowdMembers.ts';
@@ -97,7 +98,7 @@ function glowGain(mesh: Skinned, margin = 1.25) {
 }
 
 /** How bright a heart of ore glows while it sleeps. */
-const ASLEEP = 0.16, SHUT = 0.015;
+const ASLEEP = 0.16, SHUT = 0.015, OUT = 0.07;
 // What a blood monster's glow is lifted by: its map is painted in ember colours, whose red is about 0.6 of full.
 const BLOOD_LIFT = 1.7;
 
@@ -155,6 +156,17 @@ export const CharacterBody = React.memo(({ gltf, motion = null, entity = null, l
   }, [inst]);
   const me = useRef<Memory>({ x: NaN, z: NaN, mps: 0, vx: 0, vz: 0, skipped: 0, frame: 0, crusted: false, fresh: true }).current, mind = useRef(makeFolkMind()).current, calm = useRef(makeCalm()).current;
 
+  const burn = (wnow: number, dt: number, fresh = false) => {
+    if (!entity || entity.isNPC) return;
+    // A heart of ore, or what burns in a monster's eyes, is an ember, or out, while it sleeps, flares as it wakes and as it is about to strike, and goes out with it. Frost and
+    // water put out one who is fire himself (powers/states.ts), in the ice too.
+    const want = entity.missionSleeps ? ASLEEP : entity.isAlly || entity.passive ? 1 : entity.does === 'sleep' ? SHUT : entity.dyingUntil ? 0 : (entity.outUntil ?? 0) > wnow ? OUT : (entity.windupUntil ?? 0) > wnow ? 1.5 : 1, was = lit.current;
+    lit.current += (want - was) * (fresh ? 1 : 1 - Math.exp(-dt * 3.5));
+    if (Math.abs(lit.current - was) > 1e-4) {
+      if (glowRef.current && inst.shine && !entity.isAlly) glowRef.current.color.copy(inst.shine).multiplyScalar(lit.current);
+      realRef.current.forEach((mesh, k) => { const m = mesh?.material as THREE.MeshStandardMaterial | undefined; if (m?.emissiveMap) m.emissiveIntensity = (blood ? BLOOD_LIFT : inst.meshes[k].lift ?? 1) * lit.current; });
+    }
+  };
   useFrame((state, frameDelta) => {
     const root = rootRef.current;
     if (!root) return;
@@ -193,7 +205,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, entity = null, l
     // Held where the player's blade met it, and by nobody else.
     if ((entity?.heldUntil ?? 0) > performance.now()) dt *= 0.03;
     const wnow = worldNow();
-    if (isFrozen(entity, wnow) || heldByIce(entity, wnow)) return; // ice holds the pose it was caught in
+    if (isFrozen(entity, wnow) || heldByIce(entity, wnow)) { if (entity?.outUntil) burn(wnow, dt); return; } // ice holds the pose it was caught in
     // The entity is the mob's live record (read here, never subscribed): its stamps say which clip holds.
     if (crustRef.current) {
       const on = !!entity?.crusted;
@@ -206,15 +218,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, entity = null, l
     const { fresh } = me;
     me.fresh = false;
     if (fresh && entity?.does === 'sleep') foundAsleep(inst);
-    if (entity && !entity.isNPC) {
-      // A heart of ore, or what burns in a monster's eyes, is an ember, or out, while it sleeps, flares as it wakes and as it is about to strike, and goes out with it.
-      const want = entity.missionSleeps ? ASLEEP : entity.isAlly || entity.passive ? 1 : entity.does === 'sleep' ? SHUT : entity.dyingUntil ? 0 : (entity.windupUntil ?? 0) > wnow ? 1.5 : 1, was = lit.current;
-      lit.current += (want - was) * (fresh ? 1 : 1 - Math.exp(-dt * 3.5));
-      if (Math.abs(lit.current - was) > 1e-4) {
-        if (glowRef.current && inst.shine && !entity.isAlly) glowRef.current.color.copy(inst.shine).multiplyScalar(lit.current);
-        realRef.current.forEach((mesh, k) => { const m = mesh?.material as THREE.MeshStandardMaterial | undefined; if (m?.emissiveMap) m.emissiveIntensity = (blood ? BLOOD_LIFT : inst.meshes[k].lift ?? 1) * lit.current; });
-      }
-    }
+    burn(wnow, dt, fresh);
     let pose = null, dying = false;
     const bend = bendIf(entity);
     if (entity && inst.felled?.step(entity, dt, bend, inst.bones)) {
@@ -249,6 +253,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, entity = null, l
     // name: what a test or the lookbook finds an authored body by
     <group ref={rootRef} name="character-body">
       <primitive object={inst.root} />
+      {BURNS[inst.body.name] && <Burning mesh={inst.body} flames={BURNS[inst.body.name]} lit={lit} />}
       {worn && <RankWear mesh={inst.body} worn={worn} />}
       {blood && entity?.elite === 'bloodlord' && <LordMist entity={entity} />}
       {inst.meshes.map(({ mesh, part, sphere, lift, glow, drawn, shaded }, i) => (part === 'glow' ? (

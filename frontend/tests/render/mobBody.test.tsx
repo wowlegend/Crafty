@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
+import { worldNow } from '../../src/game/worldClock.ts';
 import React from 'react';
 import { modelsFromDisk } from './_modelsFromDisk.js';
 
@@ -75,6 +76,25 @@ it('a shield that broke is no longer seen before whoever held it', async () => {
   await h.step(1, 0.05);
   expect(seen()).toBe(0);
   await h.unmount();
+});
+
+it('an Ember Husk stands in flames, frost puts them out even while it holds him fast, and they come back', async () => {
+  const entity = mobEntity('emberhusk', 5, new THREE.Vector3());
+  await loadCharacterModel(characterModelUrl(entity)!);
+  const h = await mountR3F(<MobModel entity={entity} />), { camera, scene } = h.three();
+  camera.position.set(4, 2, 0);
+  const tall = async (n: number) => {
+    for (let i = 0; i < n; i++) { vi.advanceTimersByTime(50); await h.step(1, 0.05); }
+    scene.updateMatrixWorld(true);
+    const { array } = (scene.getObjectByName('wild-flames') as THREE.Mesh).geometry.getAttribute('aPuff');
+    return Math.max(...Array.from({ length: array.length / 4 }, (_, i) => array[i * 4 + 2]));
+  };
+  expect(await tall(4)).toBeGreaterThan(0.6);
+  entity.outUntil = worldNow() + 2500; entity.frozenUntil = worldNow() + 2000;
+  expect(await tall(40)).toBeLessThan(0.15);
+  expect(await tall(50)).toBeGreaterThan(0.6);
+  await h.unmount();
+  expect(scene.getObjectByName('wild-flames')).toBeUndefined();
 });
 
 // Whoever sleeps by day was seen standing from afar, and lay down as the player came: every monster there at once.

@@ -29,7 +29,12 @@ const FLAMES = [
   [[0.3, 0.1, 1.3], [1.1, 0.95, 2.7], [2.7, 2.6, 3.4], [4.0, 3.8, 3.4]],
 ].map((f) => f.map((c) => new THREE.Vector3(...c)));
 const layer = (i: number) => uniform(FLAMES[0][i].clone()).onFrameUpdate((_, n) => { const k = Math.min(FLAMES.length - 1, Math.max(0, hearthMarksRef.current)), a = Math.floor(k); n.value.lerpVectors(FLAMES[a][i], FLAMES[Math.min(FLAMES.length - 1, a + 1)][i], k - a); });
-const [edge, body, tongue, heart] = [0, 1, 2, 3].map(layer);
+/** What a sheet of flame burns with: its four colours, and how high it stands of its full height, 0 to 1. */
+interface Fuel { layers: Vec3[]; turn: Vec3; high: Float }
+const HOME: Fuel = { layers: [0, 1, 2, 3].map(layer), turn: turn as unknown as Vec3, high: flame };
+const [, body, tongue] = HOME.layers;
+/** What burns on a monster (Burning.tsx): wood, whatever the Hearth burns with. How high it stands is in each sheet's own size. */
+const WOOD: Fuel = { layers: FLAMES[0].map((c) => uniform(c.clone()) as unknown as Vec3), turn: vec3(1), high: float(1) };
 
 const h2 = (p: Vec2) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
 const n2 = Fn(([p]: [Vec2]) => {
@@ -57,7 +62,7 @@ const billboard = (centre: Vec3, size: Float, spin: Float) => {
  * through a teardrop, torn from its top, white where it is thickest and gone at its edge. It is laid over what is behind it
  * as light, so the coals and the logs show through its foot.
  */
-function flameMaterial() {
+function flameMaterial({ layers: [edge, body, tongue, heart], turn, high: flame }: Fuel = HOME) {
   const base = attribute('aBase', 'vec3');
   const puff = attribute('aPuff', 'vec4');
   const m = new Billboard({ transparent: true, depthWrite: false, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
@@ -95,6 +100,7 @@ function flameMaterial() {
   m.name = 'hearth flame';
   return m;
 }
+const wildFlame = () => { const m = flameMaterial(WOOD); m.name = 'wild flame'; return m; };
 
 /** Chimney smoke: `aBase` (world, vec3) the mouth, `aPuff` (phase, size, turn, 0). One instanced draw for the village. */
 function smokeMaterial() {
@@ -171,4 +177,4 @@ function starMaterial() {
   return m;
 }
 
-export const hearthFireNodes = Object.freeze({ flame: flameMaterial, smoke: smokeMaterial, embers: emberMaterial, star: starMaterial });
+export const hearthFireNodes = Object.freeze({ flame: () => flameMaterial(), wildFlame, smoke: smokeMaterial, embers: emberMaterial, star: starMaterial });

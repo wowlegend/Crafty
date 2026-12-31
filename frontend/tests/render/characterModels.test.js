@@ -15,6 +15,7 @@ import { HUB_NPCS, makeNpcEntity } from '../../src/world/npcSpawn.js';
 import { HYBRIDS, hybridAlly } from '../../src/game/hybrids.js';
 import { MOVES_AS } from '../../src/motion/recordings.ts';
 import { movesOf } from './_bodies.js';
+import { BURNS } from '../../src/render/Burning.tsx';
 import { canCrawl } from '../../src/render/crawling.ts';
 import { mobEntity, MOB_TYPES } from '../../src/game/mobTypes.js';
 
@@ -55,6 +56,16 @@ function parse(name) {
 const skinned = (root) => { const out = []; root.traverse((o) => { if (o.isSkinnedMesh) out.push(o); }); return out; };
 const bone = (inst, name) => inst.root.getObjectByName(name);
 const V = new THREE.Vector3();
+
+it.each(Object.entries(BURNS))('%s burns on bones it has, each flame with its foot on the body', async (name, flames) => {
+  const { scene } = await parse(name), mesh = skinned(scene).find((m) => m.name === name), at = mesh.geometry.getAttribute('position');
+  for (const f of flames) {
+    expect(mesh.skeleton.bones.map((b) => b.name)).toContain(f.on);
+    let near = Infinity;
+    for (let i = 0; i < at.count; i++) near = Math.min(near, V.fromBufferAttribute(at, i).distanceTo(new THREE.Vector3(...f.at)));
+    expect(near, `${f.on} ${f.at}`).toBeLessThan(0.12);
+  }
+});
 
 /** Every skinned vertex's height at the pose the instance holds: the lowest and the highest. */
 function heights(meshes, every = 3) {
