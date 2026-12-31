@@ -13,6 +13,7 @@ import { surface, surfacesHere } from '../../render/surface.ts';
 import { t } from '../../i18n/i18n.js';
 import { siteYaw } from '../sites.ts';
 import { BEAM } from './site.ts';
+import { column, pillar } from '../pillar.ts';
 import { BOONS, boonWords, held, isGold, type Boons } from './boons.ts';
 import { tiersOf } from './forGood.ts';
 import { shapesOf } from './icons.ts';
@@ -158,7 +159,7 @@ export function RiftFar({ run }: RunProps) {
     k.floor.color.setScalar(1.7 * heat);
     k.belly.color.setScalar(1.5 * heat);
     k.beam.offset.y = -(now / 1500) % 1;
-    k.shaft.color.setRGB(1.5, 1.15, 0.6).multiplyScalar((r?.phase === 'rest' ? 1.5 : 0.55) + 0.1 * pulse(now, 1700)); // between two waves it is the way home
+    k.shaft.color.setRGB(1.5, 1.15, 0.6).multiplyScalar(0.55 + 0.1 * pulse(now, 1700));
     k.foot.color.setRGB(1.6, 1.15, 0.5).multiplyScalar(0.7 + 0.4 * pulse(now, 1300));
     if (tear.current) {
       tear.current.rotation.y = Math.atan2(camera.position.x - site.x, camera.position.z - site.z) - siteYaw(site);
@@ -239,7 +240,7 @@ export function RiftScene({ run }: RunProps) {
           {STONES.map((s, i) => <CuboidCollider key={i} args={[s.w * 0.7, s.h / 2, s.w * 0.45]} position={[s.x, s.h / 2, s.z]} rotation={[0, s.a, 0]} />)}
           <TrimeshCollider args={rock} />
         </RigidBody>
-        {are && <><Wall run={run} /><Heart run={run} /><Embers run={run} /></>}
+        {are && <><Wall run={run} /><WayHome run={run} /><Heart run={run} /><Embers run={run} /></>}
         <PooledLight position={[0, 7, 0]} intensity={22} distance={34} color="#FFC05A" />
         <PooledLight position={[0, 3, 27]} intensity={5} distance={14} color="#FFC766" />
       </group>
@@ -270,6 +271,17 @@ function Wall({ run }: RunProps) {
       {up && <RigidBody type="fixed" colliders={false}>{sides.map((s, i) => <CuboidCollider key={i} args={[s.half, WALL_H / 2, 0.12]} position={[s.x, WALL_H / 2 - 0.5, s.z]} rotation={[0, s.turn, 0]} />)}</RigidBody>}
     </>
   );
+}
+
+/** Between two waves the light that takes them home stands tall over the edge: by day the beam under the island is not seen from the top of it. */
+function WayHome({ run }: RunProps) {
+  const mesh = useRef<THREE.Mesh>(null), [geometry, light] = useMemo(() => [column(), pillar()] as const, []);
+  useEffect(() => () => { geometry.dispose(); light.dispose(); }, [geometry, light]);
+  useFrame((_, delta) => {
+    light.strong.value += ((run.leaving() ? 1.1 : 0) - light.strong.value) * Math.min(1, worldDelta(delta) * 2.5);
+    if (mesh.current) mesh.current.visible = light.strong.value > 0.01;
+  });
+  return <mesh ref={mesh} geometry={geometry} material={light} position={[BEAM.x, -1, BEAM.z]} scale={[BEAM.r, 26, BEAM.r]} renderOrder={5} visible={false} />;
 }
 
 /** The heart: a coal the size of a door that hangs in the middle, until someone touches it. */
