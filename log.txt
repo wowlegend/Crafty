@@ -1,0 +1,21 @@
+ok   title (7 s played in 16 s) {} {"steps":215,"films":1}
+ok   first fight (28 s played in 26 s) {"weapon":"Worldbreaker","dug":0} {"steps":861,"swings":20,"casts":8,"dodges":1,"roars":1,"metres":126}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: crossed: "Three stones rise for you. Look at each, and" (notification) and "You lit it! I kept this fire for forty years" (spine-card)
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (80 s played in 18 s) {"level":3,"coins":62,"at":"12","left":16} {"steps":620,"jumps":1,"metres":51}
+       123s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 8 s) {"stone":15,"bought":"goods:chest","weapon":"Worldbreaker"} {"steps":310,"metres":32}
+ok   works (22 s played in 12 s) {"tree":"oak","chops":4,"wood":3,"dug":13,"built":4,"broken":3} {"steps":677,"metres":31}
+ok   watchtower (16 s played in 11 s) {"metres":178,"seconds":7.4,"health":260} {"steps":479,"jumps":4,"metres":226}
+  ... powers, 45 s: 7188 steps, {"at":[0,53,0],"health":"260/260","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1325 s played in 61 s) {"casts":5,"lit":2,"blows":1,"grown":1,"greats":1,"burst":3,"felled":0} {"steps":3773,"swings":2,"casts":7,"roars":1,"falls":1,"metres":253}
+       279s fell: {"at":[-20.9,46.4,17],"health":"0/260","alive":false,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":["spider 3.3 m","skeleton 5.8 m"],"panel":[]}
+       1529s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 2.6 min
