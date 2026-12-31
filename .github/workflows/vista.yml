@@ -151,7 +151,8 @@ jobs:
           sleep 30; uptime
           read -r screen tier <<< '${{ matrix.how }}'
           echo '== main against itself'; node scripts/perf/card-parts.mjs --build ../b/twin --against ../b/was --screens "$screen" --tiers "$tier" --places first --rounds 12
-          for now in ../b/now-*; do echo "== a $screen, ${now##*now-}"; node scripts/perf/card-parts.mjs --build "$now" --against ../b/was --screens "$screen" --tiers "$tier" --places "$at"; done
+          rounds=$(printf '%s' "$SAID" | sed -n 's/.*\[rounds \([0-9]*\)\].*/\1/p' | head -1) # more of them where a difference is small
+          for now in ../b/now-*; do echo "== a $screen, ${now##*now-}"; node scripts/perf/card-parts.mjs --build "$now" --against ../b/was --screens "$screen" --tiers "$tier" --places "$at" ${rounds:+--rounds "$rounds"}; done
           echo '== main against itself, once more'; node scripts/perf/card-parts.mjs --build ../b/twin --against ../b/was --screens "$screen" --tiers "$tier" --places snow,lane
           uptime
 
