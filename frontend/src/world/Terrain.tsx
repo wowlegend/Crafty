@@ -37,6 +37,7 @@ import { travelLead } from '../travel/travel.ts';
 import { lazySlot } from '../utils/late.ts';
 import { askEyeLight } from './caves/eyeLight.ts';
 import { CapLights } from '../render/CapLight.tsx';
+import { Pods } from '../render/Pods.tsx';
 import { Shoals } from '../render/Shoals.tsx';
 import { MinersLight } from '../render/MinersLight.tsx';
 import { pictureAsked } from '../render/snapshot.ts';
@@ -349,6 +350,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             <OreField />
             <CapLights />
             <Shoals />
+            <Pods />
             <MinersLight />
             <TargetOutline />
             <Chests />
