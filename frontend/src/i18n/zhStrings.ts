@@ -406,6 +406,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'deny.crustedStone': '墙上爬满了活的硬壳。镐子没用，得靠更响的东西。',
   'deny.towerSheds': '塔会翻转，放在这里的东西都待不住。',
   'deny.riftSheds': '裂隙的石头上放不住东西。',
+  'deny.roadSheds': '这上面放什么都会被风吹走。',
   'credits.title': '鸣谢',
   'credits.button': '鸣谢',
   'credits.fonts_heading': '字体',

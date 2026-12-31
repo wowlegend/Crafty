@@ -63,7 +63,7 @@ export const LootSystem = () => {
           if (entity.xp > 0) bankedXP += entity.xp;
         } else {
           if (entity.xp > 0) GameMethods.grantXP?.(entity.xp, entity.item);
-          if (store.riftPowers) GameMethods.riftLoot?.(entity.item);
+          if (store.missionHere === 'rift' && store.riftPowers) GameMethods.riftLoot?.(entity.item);
           else store.addNotification?.('notice.looted', 'loot', { vars: { items: [entity.item] }, each: true });
           playPickup();
           GameMethods.spawnLootPop?.(entity.position, lookOfItem(entity.item).colour);

@@ -77,8 +77,10 @@ export function aimContext({ camera, body, store, methods, now, forcePlace, figh
 
   // A chest that lies about is nothing the build ray meets: a blow at one opens it (drops/useTreasureChests.ts strikeChest), and is no dig at the grass it stands on.
   meleeHit ||= !!store.treasureChestsList?.some(({ position: [x, y, z] }) => Math.abs(y - playerPos.y) < 2.5 && isPointInCone(playerPos, lookDir, { x, y: playerPos.y, z }, CHEST_M, Math.PI / 2.4));
-  // Nor are the people of the land, whom no blow hurts: they answer one (game/folkAnswer.ts).
-  meleeHit ||= mobsQuery.entities.some((e) => e.type === 'villager' && e.health > 0 && Math.abs(e.position.y - playerPos.y) < BAND_M && isPointInCone(playerPos, lookDir, e.position, CHEST_M, Math.PI / 2.4));
+
+  // Nor are the people of the land, whom no blow hurts and who answer one (game/folkAnswer.ts).
+  let folkDist = Infinity;
+  for (const e of mobsQuery.entities) if (e.type === 'villager' && e.health > 0 && Math.abs(e.position.y - playerPos.y) < BAND_M && isPointInCone(playerPos, lookDir, e.position, CHEST_M, Math.PI / 2.4)) folkDist = Math.min(folkDist, playerPos.distanceTo(e.position));
 
   let aimedMobDist = Infinity;
   for (const m of aimedMobs(methods, playerPos, aimDir)) aimedMobDist = Math.min(aimedMobDist, playerPos.distanceTo(m.position));
@@ -105,6 +107,7 @@ export function aimContext({ camera, body, store, methods, now, forcePlace, figh
     ctx: {
       meleeHit,
       aimedMobDist,
+      folkDist,
       terrainDist: hit && !past ? hit.toi : Infinity,
       chestTargeted: !!(hit && hit.chestTargeted),
       chestHasItems: !!(hit && hit.chestHasItems),
