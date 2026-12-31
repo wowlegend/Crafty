@@ -1,0 +1,23 @@
+ok   title (6 s played in 18 s) {} {"steps":195,"films":1}
+ok   first fight (35 s played in 28 s) {"weapon":"Emberbrand","dug":0} {"steps":1048,"swings":17,"casts":13,"dodges":4,"roars":1,"metres":196}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (81 s played in 19 s) {"level":4,"coins":63,"at":"12","left":16} {"steps":640,"metres":76}
+       129s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 8 s) {"stone":15,"bought":"goods:chest","weapon":"Emberbrand"} {"steps":309,"metres":32}
+STOP works (25 s played in 15 s) {} {"steps":772,"metres":33}
+::warning title=The robot stopped at "works" the first time (touch)::5 blocks set and 0 of them broken again | {"at":[22.6,54.6,-8.3],"health":"265/265","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":["coilet 2.4 m"],"panel":[]}
+ok   works (25 s played in 14 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":6,"broken":6} {"steps":743,"jumps":2,"metres":34}
+ok   watchtower (16 s played in 8 s) {"metres":193,"seconds":7.5,"health":265} {"steps":479,"jumps":4,"metres":239}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+  ... powers, 45 s: 5228 steps, {"at":[0.6,53,-1.8],"health":"65/265","alive":true,"level":4,"coins":95,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 0.9 m"],"panel":[]}
+ok   powers (1326 s played in 51 s) {"casts":6,"lit":3,"blows":1,"grown":3,"greats":1,"burst":2,"felled":2} {"steps":3821,"casts":6,"jumps":1,"falls":1,"metres":251}
+       1366s put away for 20 minutes in a fight, and all stood as it was left
+       1383s fell: {"at":[-1.1,53,-0.5],"health":"0/265","alive":false,"level":4,"coins":98,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 0.8 m","zombie 3.4 m","zombie 4 m","emberhusk 8.8 m"],"panel":[]}
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 2.4 min, "works" at the second try
