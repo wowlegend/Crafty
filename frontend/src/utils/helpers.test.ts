@@ -39,6 +39,18 @@ it('who no longer listens hears nothing, and what they asked for and nobody bega
   expect(names(0)).toHaveLength(2);
 });
 
+it('the village is laid by the hand that has read its models, though the other has nothing to do', async () => {
+  const { helper } = await import('./helpers.ts'), place = helper('place'), trees = helper('trees');
+  place.postMessage('the models'); trees.postMessage(0);
+  done(1, 0);
+  place.postMessage('lay them');
+  expect([names(0), names(1)]).toEqual([['place', 'place'], ['trees']]);
+  place.postMessage('one more'); trees.postMessage(1);
+  expect([names(0), names(1)], 'and while it is full the rest go on').toEqual([['place', 'place'], ['trees', 'trees']]);
+  done(0, 0);
+  expect(names(0)).toEqual(['place', 'place', 'place']);
+});
+
 it('says so where a job fails, and where a helper is lost, and goes on with another', async () => {
   const { helper } = await import('./helpers.ts'), seek = helper('seek'), wrong = vi.fn();
   seek.onerror = wrong;

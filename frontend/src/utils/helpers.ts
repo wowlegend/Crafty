@@ -14,7 +14,7 @@ export interface Helper {
   terminate(): void;
 }
 interface Ask { n: number; name: JobName; ask: unknown; of: Helper & { over?: boolean } }
-interface Hand { worker: Worker; busy: Map<number, Ask> }
+interface Hand { worker: Worker; busy: Map<number, Ask>; keeps: boolean }
 
 /** The land has a worker of its own, and the far land, and the monsters' minds: a phone has six cores. */
 const HANDS = () => Math.min(3, Math.max(2, (globalThis.navigator?.hardwareConcurrency ?? 4) - 4));
@@ -24,11 +24,14 @@ const HELD = 2;
 const FIRST: readonly JobName[] = ['place', 'picture', 'texels'], LAST: readonly JobName[] = ['lair', 'halls'];
 const rank = (name: JobName) => (FIRST.includes(name) ? 0 : LAST.includes(name) ? 2 : 1);
 
+/** What holds on to something between two asks (the village's models, until it is known where they stand): all of it goes to one hand. */
+const KEEPS: readonly JobName[] = ['place'];
+
 const hands: Hand[] = [], waiting: Ask[] = [];
 let last = 0;
 
 function hire() {
-  const hand: Hand = { worker: sureWorker(() => new HelperWorker()), busy: new Map() };
+  const hand: Hand = { worker: sureWorker(() => new HelperWorker()), busy: new Map(), keeps: false };
   hand.worker.onmessage = ({ data }: MessageEvent<{ n: number; answer?: unknown; over?: boolean; failed?: string }>) => {
     const one = hand.busy.get(data.n);
     if (data.over) { hand.busy.delete(data.n); deal(); }
@@ -45,13 +48,21 @@ function hire() {
   hands.push(hand);
   return hand;
 }
+/** Whose turn it is to do a `name`, or null while they have their hands full. */
+function handFor(name: JobName): Hand | null {
+  const keeps = KEEPS.includes(name), its = keeps ? hands.find((h) => h.keeps) : undefined;
+  let hand = its ?? hands.reduce<Hand | undefined>((a, b) => (a && a.busy.size <= b.busy.size ? a : b), undefined);
+  if (!its && (!hand || hand.busy.size) && hands.length < HANDS()) hand = hire();
+  if (!hand || hand.busy.size >= HELD) return null;
+  hand.keeps ||= keeps;
+  return hand;
+}
 function deal() {
-  while (waiting.length) {
-    let hand = hands.reduce<Hand | undefined>((a, b) => (a && a.busy.size <= b.busy.size ? a : b), undefined);
-    if ((!hand || hand.busy.size) && hands.length < HANDS()) hand = hire();
-    if (!hand || hand.busy.size >= HELD) return;
-    const { of, ...ask } = waiting.shift()!;
-    if (of.over) continue;
+  for (let i = 0; i < waiting.length;) {
+    const { of, ...ask } = waiting[i]!, hand = of.over ? null : handFor(ask.name);
+    if (!hand && !of.over) { i += 1; continue; }
+    waiting.splice(i, 1);
+    if (!hand) continue;
     hand.busy.set(ask.n, { of, ...ask });
     hand.worker.postMessage(ask);
   }
