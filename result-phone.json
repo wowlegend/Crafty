@@ -1,0 +1,48 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 1,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 7.029,
+   "real": 14.307800000000046,
+   "did": {
+    "steps": 213,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": false,
+   "error": "this leg ran out of real time | {\"at\":[13,52.8,-5.4],\"health\":\"230/230\",\"alive\":true,\"level\":4,\"coins\":130,\"day\":false,\"night\":1,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[\"zombie 4.6 m\",\"emberhusk 6.9 m\",\"zombie 12.6 m\",\"zombie 12.8 m\"],\"panel\":[]}",
+   "out": null,
+   "game": 282.711,
+   "real": 150.00269999999995,
+   "did": {
+    "steps": 8567,
+    "swings": 90,
+    "casts": 16,
+    "dodges": 12,
+    "heavies": 3,
+    "roars": 3,
+    "jumps": 5,
+    "falls": 1,
+    "metres": 356
+   },
+   "said": [
+    "262s fell: {\"at\":[15.6,51,-8.5],\"health\":\"0/210\",\"alive\":false,\"level\":3,\"coins\":60,\"day\":false,\"night\":1,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[\"zombie 0.5 m\",\"zombie 0.5 m\",\"zombie 1.5 m\",\"zombie 17.5 m\"],\"panel\":[]}",
+    "291s a blow dug the ground, at a zombie 2.6 m off, -3.7 m up, with 9 left",
+    "291s a blow dug the ground, at a zombie 2.5 m off, -3.7 m up, with 9 left"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/long/first-fight-phone.jpg"
+  }
+ ],
+ "turned": []
+}
