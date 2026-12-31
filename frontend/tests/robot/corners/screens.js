@@ -1,5 +1,7 @@
 // screens.js: the pages, the screens and the sound where two things meet: a page that must let go, a phone turned, a controller's way in and out, a fall behind a page.
 import { S, body, count, far, openPanel } from '../page/see.js';
+import { HOME_RING } from '../../../src/world/hubLayout.ts';
+import { shrineOf } from './places.js';
 
 const css = (id) => `[data-testid="${id}"]`;
 /** The way out that a hand can press: the same one the robot's `close` takes. */
@@ -195,10 +197,42 @@ export const screens = [
     },
   },
   {
-    id: 'screens-treasure-map', proves: ['screens-map-open-touch', 'screens-map-open-pad', 'screens-map-turned'], from: { missions: { maps: { heard: true, seen: true, m1: true } } },
-    does: 'the treasure map opens far from the sea by a key, by the controller and from the Journal, is sharp and whole however the glass is turned, and folds up again',
+    id: 'screens-map-light', proves: ['screens-map-carries'], limit: 150, from: () => ({ lit: [shrineOf(42).key] }),
+    does: 'from the map of the land the old light carries whoever asks home, out of the air too, and out again to a shrine they lit; what they walked past is on it',
     async play(player, _s, t) {
-      if (t.hands.kind === 'keys') t.hands.key('KeyM'); else if (t.hands.kind === 'pad') t.hands.press('l2', 'down'); else { await t.page('quests'); await t.tap(css('quest-sea-map'), 'the map in the Journal'); }
+      const open = async () => {
+        if (t.hands.kind === 'keys') t.hands.key('KeyM'); else if (t.hands.kind === 'pad') t.hands.press('l2', 'down'); else await t.tap(css('map-open'), 'the small map');
+        return t.ok(await t.soon(() => S().showLandMap && t.byId('land-board'), 8), 'no map of the land');
+      };
+      const by = async (id, at, name) => {
+        if (!await open()) return false;
+        await t.seconds(0.6);
+        await t.tap(css(id), name); await t.tap(css('land-go'), 'Go by the light');
+        t.ok(await t.soon(() => S().journey && !openPanel().length, 3), `no light came for ${name}, and open are ${openPanel().join() || 'no pages'}`);
+        t.ok(await t.soon(() => far(body(), at) < 16 && !S().journey && !S().resumeSpawn, 60), `they are ${far(body(), at).toFixed(0)} m from ${name}`);
+        return t.ok(await t.soon(() => t.hero().grounded, 8), `they stand on nothing by ${name}`);
+      };
+      t.ok(S().landSeen.length > 100, 'nothing is seen of the land');
+      if (t.hands.kind === 'pad') { // it moves the land by the right stick, and marks the middle
+        if (!await open()) return;
+        await t.tap(css('land-mark-here'), 'the mark');
+        t.ok(await t.soon(() => S().landMark && far(S().landMark, body()) < 12, 3), 'the mark is not where they stand');
+        await player.close();
+      }
+      await t.lift(12);
+      if (!await by('land-home', HOME_RING, 'home')) return;
+      await mine(t, 'after the light');
+      const s = shrineOf(42);
+      if (await by(`land-lit:${s.key}`, s, 'the shrine')) await mine(t, 'after the second light');
+    },
+  },
+  {
+    id: 'screens-treasure-map', proves: ['screens-map-open-touch', 'screens-map-open-pad', 'screens-map-turned'], from: { missions: { maps: { heard: true, seen: true, m1: true } } },
+    does: 'the map of the land opens by a key, by the controller and by a press on the small map, and from it the treasure map, which is sharp and whole however the glass is turned, and folds up again',
+    async play(player, _s, t) {
+      if (t.hands.kind === 'keys') t.hands.key('KeyM'); else if (t.hands.kind === 'pad') t.hands.press('l2', 'down'); else await t.tap(css('map-open'), 'the small map');
+      if (!t.ok(await t.soon(() => S().showLandMap && t.byId('land-board'), 8), 'no map of the land')) return;
+      await t.tap(css('land-pirates'), 'the treasure map on it');
       if (!t.ok(await t.soon(() => S().showSeaMap && t.byId('sea-map')?.width > 0, 8), 'no map')) return;
       await t.seconds(0.5);
       const seen = (how) => {

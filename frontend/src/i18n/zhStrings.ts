@@ -338,13 +338,13 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'controls.melee': '近战（按住：重击）', 'controls.elements': '火、霜、雷、虚空（按住：大法术）', 'controls.powers': '力量',
   'controls.awaken': '火焰充满时觉醒', 'controls.bind': '对准血条变绿的怪物：让它加入你；对准还强的：伙伴会把它留给你；附近没人时：你的队伍', 'controls.wheel': '切换方块',
   'controls.character': '角色：装备与力量', 'controls.journal': '日志：任务、成就', 'controls.build': '建造',
-  'controls.talk': '对话（玛拉：锻炉）/ 打开宝箱', 'controls.map': '藏宝图', 'controls.picture': '拍照', 'controls.controls': '操作说明', 'controls.stats': '显示数据',
+  'controls.talk': '对话（玛拉：锻炉）/ 打开宝箱', 'controls.map': '大地图', 'controls.treasure': '藏宝图', 'controls.picture': '拍照', 'controls.controls': '操作说明', 'controls.stats': '显示数据',
   'controls.pause': '设置 / 暂停',
   'controls.group.move': '移动', 'controls.group.combat': '战斗', 'controls.group.aspects': '力量', 'controls.group.panels': '面板', 'controls.group.friends': '和朋友一起',
   'controls.greet': '说点什么，或邀请来场友谊赛', 'controls.point': '指给大家看', 'controls.yes': '答应朋友的请求', 'controls.no': '拒绝朋友的请求',
   'controls.short.attack': '攻击', 'controls.short.use': '施法', 'controls.short.character': '角色',
   'controls.short.journal': '日志', 'controls.short.all': '全部操作',
-  'panel.tab.gear': '装备', 'panel.tab.powers': '力量', 'panel.tab.quests': '任务', 'panel.tab.feats': '成就', 'panel.tab.creatures': '生灵',
+  'panel.tab.gear': '装备', 'panel.tab.powers': '力量', 'panel.tab.map': '地图', 'panel.tab.quests': '任务', 'panel.tab.feats': '成就', 'panel.tab.creatures': '生灵',
   
   
   'hud.distance': '{m}米',

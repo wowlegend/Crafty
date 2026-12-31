@@ -2,7 +2,9 @@
 import React from 'react';
 import { m } from 'framer-motion';
 import { useGameStore } from '../../store/useGameStore';
-import { amongStrangers } from '../../net/company.ts';
+import { amongStrangers, worldHears } from '../../net/company.ts';
+import { inCompany, me } from '../../net/players.ts';
+import { EVENTS, on } from '../../game/eventBus.ts';
 import { nightsSurvived } from '../../game/bloodMoon.ts';
 import { useT, type Line } from '../../i18n/i18n.ts';
 import { Button } from '../primitives/index.js';
@@ -24,8 +26,10 @@ const Run = () => {
 
 /** The fire gone out: a cold flame with its last coal, and one way back, for a player whose other thumb is still on the
  *  stick they fell with (input/touchTap.ts). */
-export const DeathScreen = ({ onRespawn }: { onRespawn: () => void }) => {
+export const DeathScreen = ({ onRespawn }: { onRespawn: (lifted?: boolean) => void }) => {
   const t = useT();
+  const inReach = inCompany() && worldHears('coop.lift');
+  React.useEffect(() => on(EVENTS.lifted, (who) => { if (who === me().id) onRespawn(true); }), [onRespawn]);
   // Told kindly, and truly: one that has beaten them twice does hit softer (game/greatOnes.ts eased).
   const [line] = React.useState<Line>(() => (lastFall.times === 0 ? 'overlay.deathLine' : lastFall.times === 1 ? 'overlay.fellGreat' : 'overlay.fellAgain'));
   const [who] = React.useState(() => (lastFall.by ? entityName(t, lastFall.by) : null));
@@ -40,8 +44,9 @@ export const DeathScreen = ({ onRespawn }: { onRespawn: () => void }) => {
       <h1>{t('overlay.death')}</h1>
       {who && <p className="over-by" data-testid="death-by">{t('overlay.fellBy', { who })}</p>}
       <p>{t(line)}</p>
+      {inReach && <p data-testid="death-lie">{t('coop.lie')}</p>}
       <Run />
-      <Button variant="primary" {...onTap(onRespawn)} data-testid="death-respawn">{t('ui.respawn')}</Button>
+      <Button variant="primary" {...onTap(() => onRespawn())} data-testid="death-respawn">{t('ui.respawn')}</Button>
     </m.div>
   );
 };

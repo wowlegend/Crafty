@@ -50,6 +50,7 @@ import ReactDOM from 'react-dom/client';
 import './theme/hud.css';
 import './theme/menu.css';
 import './theme/pages.css';
+import './theme/map.css';
 import './theme/counters.css';
 import './theme/firelight.css'; // before index.css, so a Tailwind utility on an element wins over these
 import './index.css';

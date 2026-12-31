@@ -45,6 +45,7 @@ const loadLate = onceRetrying(() => import('./hudLate.ts'));
 const late = (name: keyof typeof import('./hudLate.ts')) => lazySlot(() => loadLate().then((m) => ({ default: m[name] })));
 const TargetFrame = late('TargetFrame');
 const RadialMinimap = late('RadialMinimap');
+const LandKeeper = late('LandKeeper');
 const GreatBar = late('GreatBar');
 
 const WindupChevrons = lazySlot(() => import('./WindupChevrons.tsx'));
@@ -204,6 +205,7 @@ export function HUD({ isPointerLocked, isWorldBuilt, treasureChests, bossSystem 
 
       <PrizeKeeper />
       <FriendKeeper />
+      <LandKeeper />
       <DamageFlash />
       <LowHealthVignette />
       <DamageDirection />
@@ -215,8 +217,8 @@ export function HUD({ isPointerLocked, isWorldBuilt, treasureChests, bossSystem 
       <UISounds />
 
       {!isAlive && (
-        <DeathScreen onRespawn={() => {
-          useGameStore.getState().respawn();
+        <DeathScreen onRespawn={(lifted) => {
+          useGameStore.getState().respawn(lifted);
           useGameStore.getState().onPlayerDeath?.();
           requestGameLock(useGameStore.getState());
           // A finger has no lock to be granted, and the death dropped its input: without this the player rises behind PAUSED.

@@ -1,6 +1,6 @@
 import type { StoreApi } from 'zustand';
 import type { GameState } from '../store/gameState.ts';
-import { PERSISTED_KEYS } from './saveSchema.ts';
+import { PERSISTED_KEYS, savePosition } from './saveSchema.ts';
 import { inSession } from '../net/role.ts';
 
 /** Saves `delayMs` after the first change since the last save. Later changes join that one and do not push it back: the clock changes every
@@ -36,10 +36,12 @@ export function installAutosave(store: Pick<StoreApi<GameState>, 'getState' | 's
 }) {
   // Where the player stood at the last save. The clock's second is a change like any other, so in the open a save is always pending; inside a
   // mission the day waits, and whoever walked on and closed the page there came back where they last solved something.
-  let stood = store.getState().playerPosition;
-  const autosave = createAutosave({ save: () => { stood = store.getState().playerPosition; save(); }, delayMs });
+  // Asked of the body: `playerPosition` is a fifth of a second old, two metres at a run.
+  const at = () => savePosition(store.getState());
+  let stood = at();
+  const autosave = createAutosave({ save: () => { stood = at(); save(); }, delayMs });
   const flush = () => {
-    const p = store.getState().playerPosition;
+    const p = at();
     if (p && (!stood || Math.hypot(p.x - stood.x, p.y - stood.y, p.z - stood.z) >= 1)) autosave.schedule();
     autosave.flush();
   };
