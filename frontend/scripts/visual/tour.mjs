@@ -28,6 +28,9 @@ const STOPS = [
   { name: 'falls-jungle', at: 0.13, eye: [-955, 42.5, 511], look: [-1018, 74, 561], wait: 12000 }, { name: 'falls-woods', at: 0.375, eye: [122.6, 42, 1205], look: [133, 82, 1306], wait: 12000 }, { name: 'falls-lake', at: 0.12, eye: [-136, 34, 840], look: [-221, 56, 826], wait: 12000 },
   { name: 'marsh', at: 0.12, eye: [616, 30.4, -324], look: [632, 30, -308], wait: 9000 }, { name: 'marsh-night', at: 0.7, eye: [616, 30.4, -324], look: [632, 30, -308], wait: 9000 }, { name: 'painted', at: 0.455, eye: [-575, 80, -1000], look: [-520, 55.7, -1140], wait: 12000 }, { name: 'painted-dawn', at: 0.03, over: true, eye: [-545, 2, -1069], look: [-530, 3, -1106], wait: 9000 },
   { name: 'veils', at: 0.38, eye: [0, 75, -60], look: [-28.4, 89, -156], wait: 9000 }, { name: 'isle', at: 0.2, eye: [30, 34, -1010], look: [24, 44, -1175], wait: 9000 }, { name: 'far-fall', at: 0.03, over: true, eye: [-117, 2, 741], look: [-102, 3, 778], wait: 12000 },
+  // The missions, each in its site's own frame (missions/sites.ts): [x, z, height over its floor].
+  { name: 'shrine', at: 0.09, site: 'mirror', eye: [6, 27, 2.2], look: [-1, 8, 6.5], wait: 14000 }, { name: 'shrine-dusk', at: 0.47, site: 'mirror', eye: [-34, 20, 12], look: [2, -10, 6], wait: 14000 }, { name: 'spire', at: 0.2, site: 'tower', eye: [5.5, 6.5, -50], look: [-3, -4, -47], wait: 14000 },
+  { name: 'spire-books', at: 0.2, site: 'tower', eye: [4, -4.5, -26], look: [-4, 3, -23.5], wait: 14000 }, { name: 'spire-dusk', at: 0.475, site: 'tower', eye: [60, 70, 2], look: [0, 0, 25], wait: 14000 }, { name: 'bell-mouth', at: 0.2, site: 'bell', eye: [5, 14, 27], look: [0, -8, 21], wait: 14000 },
   // Far out.
   { name: 'blooms', at: 0.1, over: true, eye: [4, 2.2, -18], look: [-6, 5, -60] }, { name: 'bluebells', at: 0.12, over: true, eye: [176, 2, -60], look: [190, 1, -100] }, { name: 'crimson', at: 0.3, over: true, eye: [-392, 3, -40], look: [-420, 1, -90] },
   { name: 'glide', at: 0.35, eye: [0, 95, 40], look: [250, 60, -150] }, { name: 'ranges', at: 0.12, eye: [355, 190, 2080], look: [-568, 140, 712], wait: 12000 }, { name: 'lake', at: 0.46, over: true, eye: [530, 14, -880], look: [600, -25, -1078], wait: 12000 },
@@ -47,9 +50,10 @@ try {
         await p.page.evaluate(({ eye: [x, , z] }) => window.__craftyLookbook.pose({ position: [x, 160, z], lookAt: [x + 1, 60, z + 1] }), s);
         await p.page.waitForFunction(({ eye: [x, , z] }) => window.__craftyLookbook.groundAt({ x, z }) !== null, s, { timeout: 40000, polling: 200 });
       }
-      await p.page.evaluate(({ stand, eye, look, over, sky }) => {
+      await p.page.evaluate(({ stand, eye, look, over, sky, site }) => {
         const b = window.__craftyLookbook, up = ([x, y, z]) => [x, over ? Math.max(28.4, b.groundAt({ x, z }) ?? 40) + y : y, z];
         b.weather(sky ?? 'fair');
+        if (site) { const q = window.__craftyEyes.missions()[site].site(), to = ([x, z, h]) => { const [c, d] = [[x, z], [z, -x], [-x, -z], [-z, x]][q.turn ?? 0]; return [q.x + c, q.floor + h, q.z + d]; }; b.pose({ position: to(eye), lookAt: to(look) }); return; }
         if (stand) { b.clear(); b.stand({ position: [stand[0], (b.groundAt({ x: stand[0], z: stand[1] }) ?? 52) + 2.2, stand[1]] }); b.look({ heading: stand[2], pitch: stand[3] }); } else b.pose({ position: up(eye), lookAt: up(look) });
       }, s);
       // The hour stands still, or it has gone on by the time the clouds are whole, and setting it back would begin them again.
