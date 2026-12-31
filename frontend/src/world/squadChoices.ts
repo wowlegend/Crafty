@@ -38,7 +38,7 @@ export function callIt(store: Store, { type, at, home }: Named, name: string) {
   const one = bodyOf(store, at, type);
   if (!one) return;
   one.givenName = name;
-  store.setState({ squad: rosterOf(alliesQuery.entities) });
+  store.setState({ squad: store.getState().squad.map((m, i) => (i === at && m.type === type ? { ...m, name } : m)) });
 }
 
 /** Whether one more can live in the village. */

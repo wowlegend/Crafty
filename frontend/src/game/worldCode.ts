@@ -162,12 +162,20 @@ const earlier = (entry: WorldEntry, save: WorldSave) => listWorlds().find((w) =>
   return it?.from === entry.id && String(it.at) < (save.saved_at ?? '') && readWorld(w.id)?.saved_at === it.at && (w.name ?? null) === (entry.name ?? null);
 });
 /** What was set where the worlds came from, for a browser where nothing was. */
-export function takeHabits({ habits }: Parcel) {
+export function takeHabits(parcel: Parcel) {
+  takeHats(parcel);
   for (const key of HABITS) {
-    const v = habits[key];
+    const v = parcel.habits[key];
     if (typeof v !== 'string' || v.length > 4000 || kept(key) !== null) continue;
     try { localStorage.setItem(key, v); } catch { /* full: the worlds matter more */ }
   }
+}
+/** A hat won there is theirs here too, beside those won here. */
+export function takeHats({ habits }: Parcel) {
+  const v = habits['crafty.hats'], had = kept('crafty.hats') ?? '';
+  if (typeof v !== 'string' || v.length > 400) return;
+  const all = [...new Set([...had.split(','), ...v.split(',')])].filter(Boolean).join(',');
+  if (all !== had) try { localStorage.setItem('crafty.hats', all); } catch { /* full: the worlds matter more */ }
 }
 
 /** Whether `text` is on the clipboard now. Call it inside a press; a browser that has none, or gives it to nobody, answers false. */

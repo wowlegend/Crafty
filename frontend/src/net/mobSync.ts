@@ -23,6 +23,7 @@ import type { DamageSource, Judged } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { leavesHome } from '../world/squadChoices.ts';
 import type { Flat, Point, Triple } from '../types/place.ts';
+import { ownChild } from '../game/heroes.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { damageArgsForAttack } from '../game/mobDamage.ts';
 import { hops } from '../game/mobMoves.ts';
@@ -798,7 +799,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
   net.hit = (e, damage, type, source, seeps = false, how = {}) => {
     const r = known.get(e.id);
     if (!r) return;
-    const now = r.blowAt = performance.now(), own = isPlayerSource(source), key = `${e.id} ${type} ${own} ${seeps}`;
+    const now = r.blowAt = performance.now(), own = isPlayerSource(source) || source === 'ally' && ownChild(), key = `${e.id} ${type} ${own} ${seeps}`;
     const b = blows.get(key) ?? { e, d: 0, y: type, own, seeps, due: Infinity, how: {} };
     b.d += Math.round(damage);
     if (how.great !== undefined) b.how.great = b.how.great || how.great;

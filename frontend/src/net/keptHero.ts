@@ -4,7 +4,7 @@
 // was played on in both places since they last met is there twice (meetWorlds).
 import { create } from 'zustand';
 import { deleteWorld, listWorlds, mintWorldId, readWorld, renameWorld, worldText, writeWorld, type WorldEntry } from '../game/worldSaves.ts';
-import { openParcel, packKept, roomBeside, takeHabits, worthTaking, type Parcel } from '../game/worldCode.ts';
+import { openParcel, packKept, roomBeside, takeHabits, takeHats, worthTaking, type Parcel } from '../game/worldCode.ts';
 import { readHeroAgain } from '../game/heroes.ts';
 import { readLookAgain } from '../game/looks.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
@@ -288,6 +288,7 @@ async function pull(signal?: AbortSignal): Promise<string[]> {
   for (const id of Object.keys(m.copies)) if (here(m.copies[id].id) === null) delete m.copies[id];
   meetSelf(readSelf(parcel.self), m.told ?? 'null');
   m.told = JSON.stringify(parcel.self ?? null);
+  takeHats(parcel);
   if (isNew && changed.length) { takeHabits(parcel); readHeroAgain(); readLookAgain(); }
   if (!meet({ ...m, rev: save.rev, away, gone: parcel.gone ?? {}, sent: {} })) noRoom();
   cameIn.push(...changed);

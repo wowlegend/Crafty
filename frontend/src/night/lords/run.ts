@@ -22,7 +22,7 @@ import { isWorldFrozenNow, playNow, worldNow } from '../../game/worldClock.ts';
 import { isPlayerSource } from '../../combat/damageSource.ts';
 import { playerBlow } from '../../combat/damage.js';
 import { isHostile } from '../../combat/targeting.ts';
-import { leadsWorld, net } from '../../net/role.ts';
+import { inSession, leadsWorld, net } from '../../net/role.ts';
 import { me, players } from '../../net/players.ts';
 import { t } from '../../i18n/i18n.ts';
 import { landOf } from '../../world/worldSeed.ts';
@@ -66,8 +66,8 @@ const PAY = Object.freeze({ coins: 45, aNight: 9, most: 200, xp: 60, xpANight: 1
 /** This browser's own part in it, which the views read (hud.tsx): the lord whose fight is on or was last, since when, and how it ended. */
 export const moment: { lord: Lord | null; at: number; end: '' | 'won' | 'lost'; endAt: number; gifts: { name: GiftName; tier: number }[]; full: number } = { lord: null, at: -Infinity, end: '', endAt: -Infinity, gifts: [], full: 1 };
 
-/** Whether a piece of a lord's suit is theirs, on them, in the bag or in a chest. */
-const holds = (s: GameState, i: Trophy) => (s.inventory?.blocks?.[i] ?? 0) > 0 || Object.values(s.equipment ?? {}).includes(i) || [...(s.chests?.values?.() ?? [])].some((c) => (c?.inventory?.[i] ?? 0) > 0);
+/** Whether a piece of a lord's suit is theirs, on them, in the bag or in a chest, where the chests are nobody else's too. */
+const holds = (s: GameState, i: Trophy) => (s.inventory?.blocks?.[i] ?? 0) > 0 || Object.values(s.equipment ?? {}).includes(i) || !inSession() && [...(s.chests?.values?.() ?? [])].some((c) => (c?.inventory?.[i] ?? 0) > 0);
 /** What this player would win of `lord`: a piece of what it is. */
 export const leaves = (s: GameState, lord: Pick<Lord, 'type'>) => trophyOf(lord.type, (i) => holds(s, i));
 
