@@ -76,6 +76,15 @@ describe('a chunk of grass', () => {
   });
 });
 
+it('the way into a cave is bare to the earth where no blade may stand, and no lawn', () => {
+  const top = 70, columns = { surface: new Float32Array(SPAN * SPAN).fill(top + 1), topY: new Int32Array(SPAN * SPAN).fill(top), top: new Uint8Array(SPAN * SPAN).fill(1) };
+  const ground = new Uint8Array(CHUNK_SIZE * CHUNK_SIZE * 32).fill(255), blocks = new Uint8Array(CHUNK_SIZE * CHUNK_SIZE * 256);
+  const inside = Float32Array.from({ length: CHUNK_SIZE * CHUNK_SIZE }, (_, i) => (i % CHUNK_SIZE < 8 ? -0.6 : -9)); // the west half lies just over its air
+  const { shape, wild } = coverTile({ cx: 200, cz: 300, noise2D: () => 0.1, columns, blocks, ground, cave: { y0: top, y1: top + 1, inside } });
+  const at = (x) => { const o = (8 * CHUNK_SIZE + x) * 4; return { grass: shape[o + 3] > 20, earth: wild[o + 3] > 180 }; };
+  expect([at(3), at(12)]).toEqual([{ grass: false, earth: true }, { grass: true, earth: false }]);
+});
+
 describe('the cover map', () => {
   it('is mown where a blade goes, once, and stands as it was everywhere else', () => {
     const map = createCoverMap(), tile = tileOf(50, 200);
