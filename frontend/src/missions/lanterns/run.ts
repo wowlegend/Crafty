@@ -38,7 +38,7 @@ import type { Offer, Stage } from '../rift/run.ts';
 import type { Local, MissionDeps } from '../types.ts';
 import { roadOn, today } from './on.ts';
 import { FRESH, isleOf, LAST, payOf, roadOf, sanitize, step, strengthOf, type Isle, type RoadStory, type Run } from './rules.ts';
-import { groundAt, LANDS_AT, placeOf, REACH_M, wayAt } from './shape.ts';
+import { FLAT_M, groundAt, LANDS_AT, placeOf, REACH_M, wayAt } from './shape.ts';
 import type { RoadSite } from './site.ts';
 import { TRIALS, type Going, type Ring, type TrialView } from './trials.ts';
 
@@ -124,8 +124,10 @@ export function makeRoad(deps: MissionDeps<GameState>) {
     const p = part!, h = here(), l = localOf(me());
     if (!h || !l) return;
     const ids = keeps ? relicsFor(getState()) : offerThree(p.boons);
-    let dx = -l.x, dz = -l.z;
-    if (Math.hypot(dx, dz) < 5) { const e = getState().gameCamera?.matrixWorld.elements; const w = e ? kit.localDir({ x: -e[8], y: 0, z: -e[10] }) : { x: 0, z: -1 }; dx = w.x; dz = w.z; }
+    // Where they look, or toward the middle when that would be over its edge.
+    const e = getState().gameCamera?.matrixWorld.elements, w = e ? kit.localDir({ x: -e[8], y: 0, z: -e[10] }) : { x: 0, z: -1 }, long = Math.hypot(w.x, w.z) || 1;
+    let dx = w.x / long, dz = w.z / long;
+    if (Math.hypot(l.x + dx * 7, l.z + dz * 7) > FLAT_M + 1) { dx = -l.x; dz = -l.z; }
     const n = Math.hypot(dx, dz) || 1, tall = ((getState().gameCamera as { aspect?: number } | null)?.aspect ?? 2) < 1;
     dx /= n; dz /= n;
     offeredAt = now();

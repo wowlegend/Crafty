@@ -168,7 +168,7 @@ const signOf = (isle: Isle | null) => drawn(690, 450, (c) => {
 });
 /** A lantern that waits for a hand, with its sign under it. */
 function WayLantern({ way, i, small = false }: { way: Way; i: number; small?: boolean }) {
-  const root = useRef<THREE.Group>(null), ring = useRef<THREE.Mesh>(null), born = useRef(worldNow()), { camera } = useThree();
+  const root = useRef<THREE.Group>(null), sign = useRef<THREE.Group>(null), ring = useRef<THREE.Mesh>(null), born = useRef(worldNow()), { camera } = useThree();
   const [map, face, edge] = useMemo(() => { const m = signOf(way.isle); return [m, new THREE.MeshBasicMaterial({ map: m, toneMapped: false, fog: false, side: THREE.DoubleSide }), light(kit().ring, { color: GLOW })] as const; }, [way]);
   useEffect(() => () => { map.dispose(); face.dispose(); edge.dispose(); }, [map, face, edge]);
   useFrame(() => {
@@ -176,6 +176,8 @@ function WayLantern({ way, i, small = false }: { way: Way; i: number; small?: bo
     const now = worldNow(), k = Math.min(1, (now - born.current) / 1100), e = 1 - (1 - k) ** 3;
     root.current.position.set(way.x, way.y + (1 - e) * 14 + Math.sin(now / 900 + i * 2) * 0.09, way.z);
     root.current.rotation.y = Math.atan2(camera.position.x - way.x, camera.position.z - way.z);
+    // Its words can be read from the middle of the island: the board is the larger the farther off they stand.
+    sign.current?.scale.setScalar(Math.min(1.75, Math.max(1, camera.position.distanceTo(root.current.position) / 8)));
     if (ring.current) { ring.current.position.set(way.x, way.y + 0.12, way.z); ring.current.scale.setScalar(2.6 + 0.25 * pulse(now, 900, i)); }
     edge.opacity = e * 0.9;
   });
@@ -185,8 +187,10 @@ function WayLantern({ way, i, small = false }: { way: Way; i: number; small?: bo
       <group ref={root}>
         <group scale={s}>
           <group position={[0, 4.1, 0]}><Lantern size={1.75} burns={() => (small ? 0.45 : 1)} handle /></group>
-          <mesh material={face} position={[0, 1.25, 0]}><planeGeometry args={[SIGN_W, SIGN_H]} /></mesh>
-          <mesh material={kit().wood} position={[0, 1.25, -0.045]}><boxGeometry args={[SIGN_W + 0.12, SIGN_H + 0.12, 0.07]} /></mesh>
+          <group ref={sign} position={[0, 0.45, 0]}>
+            <mesh material={face} position={[0, 0.8, 0]}><planeGeometry args={[SIGN_W, SIGN_H]} /></mesh>
+            <mesh material={kit().wood} position={[0, 0.8, -0.045]}><boxGeometry args={[SIGN_W + 0.12, SIGN_H + 0.12, 0.07]} /></mesh>
+          </group>
         </group>
       </group>
       {!small && <mesh ref={ring} material={edge} rotation={[-Math.PI / 2, 0, 0]} renderOrder={4}><planeGeometry args={[1, 1]} /></mesh>}

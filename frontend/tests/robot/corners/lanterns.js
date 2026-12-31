@@ -13,12 +13,12 @@ async function plays(t, player) {
   if (trial === 'crowd' || trial === 'duel' || trial === 'lord') { for (let i = 0; i < 12 && !over(); i++) { whole(t); await player.fight({ m: 34, limit: 12, home: body(), leash: 30, done: () => { whole(t); return over(); } }); await t.seconds(0.3); } }
   if (trial === 'light') { for (let i = 0; i < 400 && !over(); i++) { whole(t); const r = run().rings()[0]; if (r) { t.look(Math.atan2(-(r.x - body().x), -(r.z - body().z)), 0); t.hands.move(Math.hypot(r.x - body().x, r.z - body().z) > 1 ? { f: 1 } : undefined); } await t.seconds(0.12); } t.hands.move(); }
   if (trial === 'thief') { for (let i = 0; i < 300 && !over(); i++) { whole(t); const m = mine().find((e) => e.isStatic) ?? mine()[0]; if (m) { t.lookAt({ x: m.position.x, y: m.position.y, z: m.position.z }); const d = Math.hypot(m.position.x - body().x, m.position.z - body().z); t.hands.move({ f: d > 1.6 ? 1 : 0 }); if (d < 2.6) await t.strike(); } await t.seconds(0.1); } t.hands.move(); }
-  // It walks to each stone as the song has them, and strikes it when the stones have done singing.
+  // It looks at each stone as the song has them, and strikes it when the stones have done singing.
   if (trial === 'song') for (let i = 0; i < 60 && !over(); i++) {
     const v = run().view(), trialNow = run().trial?.(), says = trialNow?.view();
     if (!says || says.line !== 'lanterns.song.answer') { await t.seconds(0.4); continue; }
     const notes = songOf(v.isle, Math.round(says.share * SONG.rounds.length)), p = singerAt(notes[notes.length - says.n], SONG.stones), s = trialNow.singers()[notes[notes.length - says.n]];
-    await t.put({ x: s.x, z: s.z + 1.6 }); trialNow.used({ x: p.x, h: 0, z: p.z + 1 }); await t.seconds(0.5);
+    t.lookAt({ x: s.x, y: s.y + 1, z: s.z }); trialNow.used({ x: p.x, h: 0, z: p.z + 1 }); await t.seconds(0.5);
   }
   return over();
 }
@@ -58,8 +58,9 @@ export const lanterns = [
         }
         if (!t.ok(await t.soon(() => run().ways().length, 8), `no way on from island ${at}: ${JSON.stringify(told().run)}`)) return null;
         const w = run().ways().at(-1); t.lookAt({ x: w.x, y: w.y + 1.5, z: w.z }); await t.seconds(1.6); await t.picture?.(`w${at}c-ways`);
-        t.hands.move({ f: 1 }); await t.soon(() => run().ride(), 9); t.hands.move();
-        if (!t.ok(run().ride(), 'the lantern did not take them')) return null;
+        for (let k = 0; k < 40 && !run().ride(); k++) { t.lookAt({ x: w.x, y: w.y + 1.5, z: w.z }); t.hands.move({ f: 1, s: k % 12 > 8 ? 1 : 0 }); await t.seconds(0.3); }
+        t.hands.move();
+        if (!t.ok(run().ride(), `the lantern on island ${at} did not take them: ${JSON.stringify([w, body(), told().run])}`)) return null;
         await t.seconds(1.6); if (at === 1) await t.picture?.(`w${at}d-ride`);
       }
       t.ok(await t.soon(() => !run().ride(), 12), 'never home');
