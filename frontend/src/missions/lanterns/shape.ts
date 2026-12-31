@@ -1,6 +1,7 @@
 // shape.ts: the islands of the Lantern Road as numbers: where each hangs, how far its rock reaches along a bearing, how high its ground is and how deep
 // its root. The floor that monsters walk on (run.ts stepsAt), the ground under the player and the picture (scene.tsx) are read from the same ones. Pure.
 import { roll, seeded, smoothstep } from '../../utils/maths.ts';
+import type { Flat, Point } from '../../types/place.ts';
 import { LAST, type Isle } from './rules.ts';
 
 /** The middle of an island's fighting ground is flat this far out, and its rock reaches about this far. */
@@ -44,3 +45,20 @@ export const wayAt = (side: number, two: boolean) => ({ x: two ? (side ? 1 : -1)
 /** The stones that sing, round the middle. */
 export const singerAt = (i: number, n: number) => { const a = (i / n) * Math.PI * 2 + Math.PI / 4; return { x: Math.sin(a) * 7.5, z: Math.cos(a) * 7.5 }; };
 export const isLast = (at: number) => at === LAST;
+
+/** Over the trees of every island, and this far past the middle of the first before it goes down, metres. */
+const ABOVE_M = 13, PAST_M = 27;
+export interface Homeward { readonly high: number; /** The part of the ride at which it goes down. */ readonly falls: number }
+const over = (k: number) => smoothstep(0, 0.88, k);
+/** How the lantern goes home from `from` to `to`: up, over every island that hangs between, and down beyond the `first` of them. (It went the straight way once, down through the island
+ *  it hung over and the rock of the next, and all that while the player saw nothing.) */
+export function homeward(from: Point, to: Point, first: Flat): Homeward {
+  const x = to.x - from.x, z = to.z - from.z, far = Math.hypot(x, z) || 1, clear = Math.min(0.995, (((first.x - from.x) * x + (first.z - from.z) * z) / far + PAST_M) / far);
+  let lo = 0.12, hi = 0.88;
+  for (let i = 0; i < 20; i++) { const k = (lo + hi) / 2; if (over(k) < clear) lo = k; else hi = k; }
+  return { high: Math.max(from.y, to.y) + ABOVE_M, falls: hi };
+}
+export function homewardAt(from: Point, to: Point, { high, falls }: Homeward, k: number): Point {
+  const e = over(k), up = smoothstep(0, 0.12, k), down = smoothstep(falls, 1, k);
+  return { x: from.x + (to.x - from.x) * e, y: from.y + (high - from.y) * up + (to.y - high) * down, z: from.z + (to.z - from.z) * e };
+}

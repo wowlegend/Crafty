@@ -82,9 +82,10 @@ export const lanterns = [
       t.ok(JSON.stringify([S().equipment?.relic, S().inventory?.blocks]) !== had, 'the relic is not theirs');
       if (!t.ok(await t.soon(() => run().ways()[0]?.home, 8), `no lantern home: ${JSON.stringify(told())}`)) return null;
       await t.seconds(1.4); await t.picture?.('home-b-card');
-      const w = run().ways()[0]; for (let k = 0; k < 40 && !run().ride(); k++) { t.lookAt({ x: w.x, y: w.y + 1.5, z: w.z }); t.hands.move({ f: 1, s: k % 12 > 8 ? 1 : 0 }); await t.seconds(0.3); }
+      const y0 = body().y, w = run().ways()[0]; for (let k = 0; k < 40 && !run().ride(); k++) { t.lookAt({ x: w.x, y: w.y + 1.5, z: w.z }); t.hands.move({ f: 1, s: k % 12 > 8 ? 1 : 0 }); await t.seconds(0.3); }
       t.hands.move();
-      await t.seconds(2); await t.picture?.('home-c-ride');
+      await t.seconds(2);
+      t.ok(body().y > y0 + 1, `the lantern goes home down through the island: from ${y0.toFixed(1)} to ${body().y.toFixed(1)}`); await t.picture?.('home-c-ride');
       t.ok(await t.soon(() => !run().ride() && !told().run && Math.hypot(body().x - post.x, body().z - post.z) < 6 && t.hero().grounded, 20), `not home: ${JSON.stringify([told(), body()])}`);
       t.ok(told().best === steps.length, `the best is ${told().best}`);
       await t.picture?.('home-d-village');

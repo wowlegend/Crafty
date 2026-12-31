@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FRESH, crowdOf, isleOf, LANDS, LAST, roadOf, sanitize, SONG, songOf, step } from './rules.ts';
+import { groundAt, homeward, homewardAt, LANDS_AT, placeOf, wayAt } from './shape.ts';
 
 describe('the Lantern Road', () => {
   it('is another road every day, with two ways on that differ, and a lord at its end', () => {
@@ -36,5 +37,18 @@ describe('the Lantern Road', () => {
   it('asks more of whoever has come further, and more again of two', () => {
     for (const land of LANDS) { expect(crowdOf(land, 3).length).toBeGreaterThan(crowdOf(land, 0).length); expect(crowdOf(land, 0, 2).length).toBeGreaterThan(crowdOf(land, 0).length); }
     SONG.rounds.forEach((n, i) => { const notes = songOf({ seed: 99 }, i); expect(notes).toHaveLength(n); notes.forEach((v, k) => expect(v !== notes[k - 1] && v < SONG.stones).toBe(true)); });
+  });
+  it('goes home over every island, through none', () => {
+    for (let day = 20800; day < 20830; day++) {
+      const isles = roadOf(day).steps.flatMap((s, at) => s.map((isle, side) => ({ isle, at, ...placeOf(day, at, side, s.length > 1) }))), [first] = isles;
+      for (const post of [[-2.5, 79], [2.5, 37], [21, 60], [-21, 56]]) for (const { isle, x, h, z } of isles) for (const w of [wayAt(0, false), { x: -4, z: LANDS_AT.z + 2 }]) {
+        const from = { x: x + w.x, y: h + groundAt(isle, w.x, w.z), z: z + w.z }, to = { x: post[0], y: -54, z: post[1] }, way = homeward(from, to, first);
+        expect(homewardAt(from, to, way, 1)).toMatchObject({ x: expect.closeTo(to.x, 3), y: expect.closeTo(to.y, 3), z: expect.closeTo(to.z, 3) });
+        for (let k = 0.08; k < 1; k += 0.01) {
+          const p = homewardAt(from, to, way, k);
+          for (const o of isles) { const g = groundAt(o.isle, p.x - o.x, p.z - o.z); if (g !== null && p.y < o.h + g + 4) throw new Error(`day ${day}, k ${k.toFixed(2)}: ${(p.y - o.h - g).toFixed(1)} m over an island`); }
+        }
+      }
+    }
   });
 });

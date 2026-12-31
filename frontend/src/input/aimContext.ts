@@ -11,6 +11,7 @@ import { isPointInCone } from '../combat/cone.ts';
 import { canPlayerDamage } from '../combat/targeting.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import type { Mob } from '../ecs/entity.ts';
+import { AT_FEET_M } from '../game/crates.ts';
 import { peekStep, swingShape } from '../game/meleeString.ts';
 import { weaponMoves, SWORD_MOVES } from '../game/weapons.ts';
 import { bossCombat, bossHitByCone } from '../game/bossCombat.ts';
@@ -79,7 +80,7 @@ export function aimContext({ camera, body, store, methods, now, forcePlace, figh
   meleeHit ||= !!store.treasureChestsList?.some(({ position: [x, y, z] }) => Math.abs(y - playerPos.y) < 2.5 && isPointInCone(playerPos, lookDir, { x, y: playerPos.y, z }, CHEST_M, Math.PI / 2.4));
   // Nor is a weapon crate that waits to be broken open (night/crateBreak.ts).
   const crate = methods.crateNear?.()?.position;
-  meleeHit ||= !!crate && isPointInCone(playerPos, lookDir, { x: crate.x, y: playerPos.y, z: crate.z }, CHEST_M, Math.PI / 2.4);
+  meleeHit ||= !!crate && (Math.hypot(crate.x - playerPos.x, crate.z - playerPos.z) < AT_FEET_M || isPointInCone(playerPos, lookDir, { x: crate.x, y: playerPos.y, z: crate.z }, CHEST_M, 2.4)); // as wide as it is struck
   // Nor are the people of the land, whom no blow hurts and who answer one (game/folkAnswer.ts).
   let folkDist = Infinity;
   for (const e of mobsQuery.entities) if (e.type === 'villager' && e.health > 0 && Math.abs(e.position.y - playerPos.y) < BAND_M && isPointInCone(playerPos, lookDir, e.position, CHEST_M, Math.PI / 2.4)) folkDist = Math.min(folkDist, playerPos.distanceTo(e.position));
