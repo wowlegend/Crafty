@@ -24,6 +24,9 @@ import { lairStands } from './lair/Lair.ts';
 import { isRuin, leavesFromAfar, ruinShape, ruinsHere, type RuinHere } from './trees/ruinsHere.ts';
 import { hearthFireNodes } from './hearthFireNode.ts';
 import { worldNow } from '../game/worldClock.ts';
+import { springStone } from './hotspringLook.ts';
+import { HotSprings } from './HotSprings.tsx';
+import { springHere, springShapes } from './hotspringShape.ts';
 import { markShadowWorldChanged } from './shadowSchedule.ts';
 
 const FILES = import.meta.glob<string>('./models/landmark-*.glb', { query: '?url', import: 'default', eager: true });
@@ -73,7 +76,8 @@ function createLibrary(onLoad: () => void) {
         k = made;
         kinds.set(kind, made);
         const file = FILES[`./models/landmark-${kind}.glb`];
-        (file ? untilItComes(() => loadPlace(file)) : Promise.reject(new Error('no model file')))
+        // A warm spring is made of numbers and has no file.
+        (kind === 'hotspring' ? springShapes() : file ? untilItComes(() => loadPlace(file)) : Promise.reject(new Error('no model file')))
           .then(({ near, far, solid }) => {
             if (!near || !far || !solid) throw new Error('a mesh of it is missing');
             if (kind === 'loft') for (const g of [near, far]) wakes(g, LANDMARK_DESIGNS.loft.star as Triple);
@@ -127,7 +131,7 @@ export default function LandmarkModels() {
   const { world, rapier } = useRapier();
   const state = useMemo(() => {
     const s = {
-      solid: createPlaceNodeMaterial({ opens: true }), drawn: new Map<string, THREE.Mesh>(), walls: new Map<string, RAPIER.Collider>(),
+      solid: createPlaceNodeMaterial({ opens: true }), spring: null as ReturnType<typeof springStone> | null, drawn: new Map<string, THREE.Mesh>(), walls: new Map<string, RAPIER.Collider>(),
       /** A shrine being mended before the player's eyes, and when it began. */
       mending: new Map<THREE.Mesh, number>(),
       key: '', lit: null as GameState['litShrines'] | null, stale: true, green: 0, stars: createStars(), library: createLibrary(() => { s.stale = true; }),
@@ -139,6 +143,8 @@ export default function LandmarkModels() {
     state.walls.clear();
     state.library.dispose();
     state.solid.dispose();
+    state.spring?.dispose();
+    springHere.at = null;
     state.stars.geometry.dispose();
     state.stars.material.dispose();
   }, [state, world]);
@@ -163,6 +169,7 @@ export default function LandmarkModels() {
     const lit: readonly string[] = litShrines || [];
     const next = worldHears('night.holdShrine') && nearestShrine(p.x, p.z, GUIDE_CHUNKS, lit.length ? (k) => lit.includes(k) : null);
     const guide = next ? `${next.cx}_${next.cz}` : null;
+    let spring: Mark | null = null, springM = Infinity;
     for (const m of landmarksInSight(p.x, p.z, lit, guide)) {
       m.guide = m.key === guide;
       const parts = state.library.get(m.kind);
@@ -170,11 +177,12 @@ export default function LandmarkModels() {
       const design = LANDMARK_DESIGNS[m.kind];
       const dist = Math.hypot(m.x - p.x, m.z - p.z);
       seen.add(m.key);
+      if (m.kind === 'hotspring' && dist < springM) { spring = m; springM = dist; }
       stars = writeStar(state.stars, stars, m, star.fromArray(design.star).applyAxisAngle(UP, m.yaw).add({ x: m.x, y: m.y, z: m.z }));
       let mesh = state.drawn.get(m.key);
       if (!mesh) {
         const wear = LANDMARK_WEAR[m.biome] ?? LANDMARK_WEAR.plains!;
-        mesh = new THREE.Mesh(parts.far, state.solid);
+        mesh = new THREE.Mesh(parts.far, m.kind === 'hotspring' ? state.spring ??= springStone() : state.solid);
         mesh.name = `landmark-${m.kind}`;
         mesh.position.set(m.x, m.y, m.z);
         mesh.rotation.y = m.yaw;
@@ -225,10 +233,11 @@ export default function LandmarkModels() {
       if (wall && world.getCollider(wall.handle)) world.removeCollider(wall, false);
       state.walls.delete(k);
     }
+    springHere.at = spring;
     ruinsHere.tell(green);
     state.stars.geometry.instanceCount = stars;
     for (const name of ['aBase', 'aPuff']) state.stars.geometry.getAttribute(name).needsUpdate = true;
     if (casters) markShadowWorldChanged();
   });
-  return <group ref={group}><primitive object={state.stars} /></group>;
+  return <><group ref={group}><primitive object={state.stars} /></group><HotSprings /></>;
 }

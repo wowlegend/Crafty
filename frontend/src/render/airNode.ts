@@ -75,6 +75,12 @@ const seed2 = attribute('seed2', 'vec4');
 const dirXZ = vec2(...WIND_DIR);
 
 // ---- rain ----
+/** Rain comes over the land in sheets, thick and thin, and one sees them come with the wind: how thick it falls at (x, z), about 1. */
+const sheets = (xz: Vec2) => {
+  const along = dot(xz, dirXZ), across = xz.x.mul(dirXZ.y).sub(xz.y.mul(dirXZ.x));
+  const s = sin(along.mul(0.17).sub(u.time.mul(2.3)).add(sin(across.mul(0.09)).mul(1.9))).mul(sin(along.mul(0.053).sub(u.time.mul(0.9)).add(across.mul(0.031)))).mul(0.5).add(0.5);
+  return mix(float(0.6), float(1.8), s.mul(s));
+};
 function rain(count: number): Fall {
   const amount = uniform(0);
   // Three depths: a few long drops close by, most in the middle, a fine grey fall beyond.
@@ -94,13 +100,36 @@ function rain(count: number): Fall {
   // A drop under a roof, or past the ground, is not there.
   const open = step(groundNode(at.xz), at.y);
   const near = smoothstep(0.6, 2.2, far).mul(edge);
-  const vA = varying(near.mul(open).mul(float(0.0075).div(wide).mul(0.72).add(0.28)).mul(amount), 'vRain');
+  const vA = varying(near.mul(open).mul(float(0.0075).div(wide).mul(0.72).add(0.28)).mul(amount).mul(sheets(at.xz)).mul(smoothstep(2, 9, far).mul(0.4).add(0.6)), 'vRain');
   const m = see();
   m.vertexNode = project(p);
   const x = uv().x.sub(0.5).mul(2);
   const y = uv().y;
   m.colorNode = vec4(mix(u.air, vec3(0.86, 0.93, 1), 0.4).mul(1.12), float(1).sub(x.mul(x)).mul(smoothstep(0, 0.25, y)).mul(float(1).sub(smoothstep(0.7, 1, y))).mul(vA).mul(0.45));
   return { mesh: mesh(quads('rain', count), m), count, amount, wants: () => skyWeather.rain, floor: 0.35 };
+}
+
+/** The rain further off, too fine to see a drop of: grey veils that hang from the cloud, lean with the wind and drift by, one behind the other. */
+function veils(count: number): Fall {
+  const amount = uniform(0);
+  const box = vec3(96, 1, 96);
+  const { at, edge } = inBox(vec3(seed.x, 0, seed.z), box, vec3(u.swept.x.mul(0.6), 0, u.swept.y.mul(0.6)));
+  const away = vec3(at.x.sub(cameraPosition.x), 0, at.z.sub(cameraPosition.z)), far = length(away);
+  const side = normalize(vec3(away.z, 0, away.x.negate()));
+  const wide = seed2.x.mul(9).add(12), tall = seed2.y.mul(8).add(20);
+  const foot = groundEasedNode(at.xz);
+  const up = positionGeometry.y.add(0.5);
+  const p = vec3(at.x, foot.add(up.mul(tall)), at.z).add(side.mul(positionGeometry.x.mul(wide))).sub(vec3(dirXZ.x, 0, dirXZ.y).mul(up.mul(tall).mul(u.gust.mul(0.42))));
+  const vA = varying(smoothstep(9, 24, far).mul(edge).mul(step(-60, foot)).mul(amount).mul(sheets(at.xz)), 'vVeil');
+  const vAt = varying(vec3(positionGeometry.x.mul(wide), up.mul(tall), seed.w.mul(90)), 'vVeilAt');
+  const m = see();
+  m.vertexNode = project(p);
+  const q = uv().sub(0.5).mul(2);
+  // Combed by the fall: threads of it, that run down.
+  const thread = (k: number, v: number) => sin(vAt.x.mul(k).add(vAt.z).add(sin(vAt.y.mul(0.21).add(u.time.mul(v)).add(vAt.x.mul(k * 0.31))).mul(1.7))).mul(0.5).add(0.5);
+  const comb = thread(2.3, 5).mul(thread(5.9, 9)).mul(0.9).add(0.35);
+  m.colorNode = vec4(u.air.mul(vec3(0.94, 1, 1.06)), float(1).sub(q.x.mul(q.x)).max(0).pow(1.5).mul(smoothstep(-1, -0.7, q.y)).mul(float(1).sub(smoothstep(0.1, 1, q.y))).mul(comb).mul(vA).mul(0.17));
+  return { mesh: mesh(quads('veil', count), m, 2), count, amount, wants: () => smooth(0.3, 1, skyWeather.rain), floor: 0.4 };
 }
 
 function splashes(count: number): Fall {
@@ -432,7 +461,7 @@ const smooth = (a: number, b: number, x: number) => THREE.MathUtils.smoothstep(x
 export class AirLife {
   group = new THREE.Group();
   falls = [
-    rain(12000), splashes(700), snow(9000), blizzard(4200), sand(4200), dustRolls(44), pollen(420), dandelions(40), leaves(90), petals(1100), embers(520), wings(44), wisps(22, false), wisps(22, true), glints(900), skims(700),
+    rain(12000), veils(26), splashes(700), snow(9000), blizzard(4200), sand(4200), dustRolls(44), pollen(420), dandelions(40), leaves(90), petals(1100), embers(520), wings(44), wisps(22, false), wisps(22, true), glints(900), skims(700),
   ];
   birds = birds();
   bolt = bolt();

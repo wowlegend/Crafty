@@ -6,8 +6,8 @@ import type { Pastime } from './wildLife.ts';
 /** How many the grass's shader has room for, and where one stands that is none. */
 export const BEND_SLOTS = 8;
 export const INACTIVE = 9999;
-/** What lies in it presses a bed, wider and flatter than its feet did. */
-const LYING = 1.8;
+/** What lies in it presses a bed, so many times as wide as its feet did. */
+const LYING = 1.3;
 
 /** Always BEND_SLOTS of them. */
 export function collectBendSources(player: Point | null | undefined, mobs: Iterable<{ readonly position: Point; readonly does?: Pastime | null }>) {

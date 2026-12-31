@@ -35,6 +35,24 @@ function crawler(name) {
 const tipOf = (l) => l.home.clone().sub(l.hip).sub(l.bones[1].position).sub(l.bones[2].position).sub(l.bones[0].parent.position);
 const heights = (h) => h.feet().map((f) => f.y - h.c.slope * f.z);
 
+it.each(['spider', 'skitterling'])('a %s asleep lies low with its legs let out round it, and is up in a moment', (name) => {
+  const h = crawler(name), belly = () => h.me.body.root.getObjectByName('body').getWorldPosition(new Vector3()).y, wide = () => h.feet().reduce((n, f) => n + Math.hypot(f.x, f.z), 0);
+  h.entity.isAggro = false;
+  h.go(2);
+  const [stood, spread] = [belly(), wide()];
+  h.entity.does = 'sleep';
+  h.go(3);
+  expect(belly()).toBeLessThan(stood * 0.55);
+  expect(wide()).toBeGreaterThan(spread * 1.1);
+  // One foot or two twitch in its sleep.
+  const off = h.feet().map((f) => Math.abs(f.y)).sort((a, b) => b - a);
+  expect(off[0]).toBeLessThan(0.08);
+  expect(off[3]).toBeLessThan(0.03);
+  h.entity.does = null;
+  h.go(0.5);
+  expect(belly()).toBeGreaterThan(stood * 0.9);
+});
+
 for (const name of ['spider', 'skitterling', 'dreadweaver', 'marrowspinner']) {
   it(`${name}: its feet are where it stands, and a foot that is down does not slide`, () => {
     const h = crawler(name);
