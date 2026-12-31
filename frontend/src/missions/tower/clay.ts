@@ -2,6 +2,7 @@
 // without a copy. Made on the page, the outside alone stopped the game for a third of a second just after it began.
 import { BufferAttribute, BufferGeometry } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { weld } from '../../render/weld.ts';
 
 type Numbers = Float32Array | Uint8Array | Uint16Array | Uint32Array;
 export interface Clay { attributes: Record<string, readonly [array: Numbers, size: number]>; index: Numbers | null }
@@ -13,10 +14,13 @@ export const clay = (lists: Record<string, readonly [ArrayLike<number>, number]>
   attributes: Object.fromEntries(Object.entries(lists).map(([k, [list, size]]) => [k, [new Float32Array(list), size]])),
   index: index && new Uint32Array(index),
 });
-export const clayOf = (g: BufferGeometry): Clay => ({
-  attributes: Object.fromEntries(Object.entries(g.attributes).map(([k, a]) => [k, [a.array as Numbers, a.itemSize]])),
-  index: g.index ? g.index.array as Numbers : null,
-});
+export const clayOf = (loose: BufferGeometry): Clay => {
+  const g = weld(loose);
+  return {
+    attributes: Object.fromEntries(Object.entries(g.attributes).map(([k, a]) => [k, [a.array as Numbers, a.itemSize]])),
+    index: g.index ? g.index.array as Numbers : null,
+  };
+};
 /** Lists of shapes, each made one: what a part is drawn as, a material each. */
 export const cast = <K extends string>(lists: Record<K, BufferGeometry[]>) => Object.fromEntries(Object.entries<BufferGeometry[]>(lists).map(([k, list]) => [k, clayOf(list.length > 1 ? mergeGeometries(list) : list[0])])) as Record<K, Clay>;
 export function shaped(c: Clay): BufferGeometry {
