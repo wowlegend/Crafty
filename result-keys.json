@@ -1,0 +1,144 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 7,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 7.062,
+   "real": 13.866100000000007,
+   "did": {
+    "steps": 214,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Hunting Spear",
+    "dug": 0
+   },
+   "game": 33.231,
+   "real": 30.02729999999999,
+   "did": {
+    "steps": 1007,
+    "swings": 18,
+    "casts": 14,
+    "dodges": 6,
+    "roars": 2,
+    "metres": 180
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 63,
+    "at": "9",
+    "left": 17
+   },
+   "game": 66.303,
+   "real": 3.495,
+   "did": {
+    "steps": 191,
+    "metres": 31
+   },
+   "said": [
+    "116s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Hunting Spear"
+   },
+   "game": 7.623,
+   "real": 3.923400000000023,
+   "did": {
+    "steps": 231,
+    "metres": 39
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 5,
+    "broken": 5
+   },
+   "game": 22.209,
+   "real": 9.909299999999988,
+   "did": {
+    "steps": 673,
+    "metres": 29
+   },
+   "said": []
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 116,
+    "seconds": 4.7,
+    "health": 215
+   },
+   "game": 13.794,
+   "real": 7.476299999999989,
+   "did": {
+    "steps": 418,
+    "jumps": 3,
+    "metres": 167
+   },
+   "said": []
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 1,
+    "lit": 1,
+    "blows": 1,
+    "grown": 2,
+    "greats": 0,
+    "burst": 4,
+    "felled": 1
+   },
+   "game": 1335.069,
+   "real": 38.43370000000001,
+   "did": {
+    "steps": 4093,
+    "casts": 1,
+    "jumps": 8,
+    "metres": 160
+   },
+   "said": [
+    "1324s put away for 20 minutes in a fight, and all stood as it was left"
+   ],
+   "first": "the phone was put away for 20 minutes in a fight: nothing was saved as the page went out of sight: the save has them 1.8 m from where they stood | {\"at\":[2,52.9,2.5],\"health\":\"215/215\",\"alive\":true,\"level\":3,\"coins\":66,\"day\":false,\"night\":1,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[\"zombie 1.4 m\",\"zombie 5.2 m\",\"zombie 5.4 m\"],\"panel\":[]}"
+  }
+ ],
+ "turned": []
+}

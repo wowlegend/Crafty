@@ -1,0 +1,14 @@
+ok   title (7 s played in 14 s) {} {"steps":214,"films":1}
+ok   first fight (33 s played in 30 s) {"weapon":"Hunting Spear","dug":0} {"steps":1007,"swings":18,"casts":14,"dodges":6,"roars":2,"metres":180}
+ok   first errand (66 s played in 3 s) {"level":3,"coins":63,"at":"9","left":17} {"steps":191,"metres":31}
+       116s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (8 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Hunting Spear"} {"steps":231,"metres":39}
+ok   works (22 s played in 10 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":5} {"steps":673,"metres":29}
+ok   watchtower (14 s played in 7 s) {"metres":116,"seconds":4.7,"health":215} {"steps":418,"jumps":3,"metres":167}
+  ... powers, 45 s: 7375 steps, {"at":[0.6,53,3.9],"health":"215/215","alive":true,"level":3,"coins":66,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+STOP powers (1318 s played in 51 s) {} {"steps":3588,"metres":137}
+::warning title=The robot stopped at "powers" the first time (keys)::the phone was put away for 20 minutes in a fight: nothing was saved as the page went out of sight: the save has them 1.8 m from where they stood | {"at":[2,52.9,2.5],"health":"215/215","alive":true,"level":3,"coins":66,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1.4 m","zombie 5.2 m","zombie 5.4 m"],"panel":[]}
+ok   powers (1335 s played in 38 s) {"casts":1,"lit":1,"blows":1,"grown":2,"greats":0,"burst":4,"felled":1} {"steps":4093,"casts":1,"jumps":8,"metres":160}
+       1324s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys, dice 1): 7 of 7 legs, 25 min of play in 1.8 min, "powers" at the second try
