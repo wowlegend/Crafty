@@ -112,8 +112,9 @@ class Aurora {
 
   private begin(tier: Tier, renderer: WebGPURenderer, now: boolean) {
     const [wide, high] = SIZES[tier];
-    this.before?.dispose(); this.own?.dispose();
-    this.before = this.target;
+    this.own?.dispose();
+    // Two steps in a row: the one that is seen stays till a whole one can take its place.
+    if (this.before) this.target?.dispose(); else this.before = this.target;
     this.tier = tier;
     this.target = new THREE.RenderTarget(wide, high, { type: THREE.HalfFloatType, depthBuffer: false, wrapS: THREE.RepeatWrapping });
     this.target.texture.colorSpace = THREE.NoColorSpace; this.target.texture.name = 'Northern lights';

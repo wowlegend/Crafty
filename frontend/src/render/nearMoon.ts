@@ -1,6 +1,6 @@
 // nearMoon.ts: a moon that has come near (world/law.ts, 'moon'): thirty times as wide as the one of other lands, close enough to see into its craters. It hangs behind the
 // great mountain and does not move: the sun goes round, so its light walks over it all day, and at night it is what lights the land. Its face is worked out once, when a land
-// under that law is begun: the heights as slopes, and how dark the stone is.
+// under that law is begun, a little of it each frame, for all of it at once is a second's work: the heights as slopes, and how dark the stone is.
 import * as THREE from 'three';
 import { abs, asin, clamp, cross, dot, exp, float, Fn, If, max, mix, normalize, pow, smoothstep, sqrt, texture, uniform, vec2, vec3 } from 'three/tsl';
 import type { Float, Vec3 } from '../types/nodes.ts';
@@ -22,12 +22,12 @@ const face = texture(blank);
 
 const SIZE = 1024;
 /** Its face, seen from far off: red and green the slope to the right and up, blue how light its stone is. */
-export function paintMoon(size = SIZE): Uint8Array<ArrayBuffer> {
+export function* paintMoon(size = SIZE): Generator<void, Uint8Array<ArrayBuffer>> {
   const roll = seeded(4242), high = new Float32Array(size * size), pale = new Float32Array(size * size).fill(0.72);
   const waves = Array.from({ length: 22 }, (_, i) => { const f = 1.3 + i * 0.42, a = roll() * 6.28, b = Math.acos(roll() * 2 - 1); return [Math.sin(b) * Math.cos(a) * f, Math.sin(b) * Math.sin(a) * f, Math.cos(b) * f, roll() * 6.28, 1 / (1 + i * 0.4)] as const; });
   const depth = (x: number, y: number) => Math.sqrt(Math.max(0, 1 - x * x - y * y)), place = (i: number) => ((i + 0.5) / size) * 2 - 1;
   // The dark seas lie low and flat between lighter highlands.
-  for (let j = 0, k = 0; j < size; j++) for (let i = 0; i < size; i++, k++) {
+  for (let j = 0, k = 0; j < size; j++, yield) for (let i = 0; i < size; i++, k++) {
     const x = place(i), y = place(j), z = depth(x, y); let s = 0;
     for (const [a, b, c, p, g] of waves) s += Math.sin((a * x + b * y + c * z) * 2.1 + p) * g;
     const sea = THREE.MathUtils.smoothstep(s, 0.3, 1.05);
@@ -35,22 +35,26 @@ export function paintMoon(size = SIZE): Uint8Array<ArrayBuffer> {
   }
   // Whatever fell on it: few great ones, very many small ones, the young ones with rays of pale dust.
   for (let n = 0; n < 6000; n++) {
+    if (n % 4 === 0) yield;
     const R = Math.min(0.16, 0.0038 * Math.pow(1 - roll() * 0.9997, -0.47)), cx = roll() * 2 - 1, cy = roll() * 2 - 1; if (cx * cx + cy * cy > 0.985) continue;
     const cz = depth(cx, cy), young = R > 0.012 && roll() < 0.13, wide = young ? R * 9 : R * 1.7, at = Math.floor(((cy + 1) / 2) * size) * size + Math.floor(((cx + 1) / 2) * size);
     if (pale[at]! < 0.55 && R > 0.03 && roll() < 0.7) continue; // the seas came later, and drowned the old ones
     const from = (v: number) => Math.max(0, Math.floor(((v - wide + 1) / 2) * size)), to = (v: number) => Math.min(size - 1, Math.ceil(((v + wide + 1) / 2) * size)), floor = R > 0.05 ? 0.55 : 1, rays = 5 + Math.floor(roll() * 8), spin = roll() * 6.28;
-    for (let j = from(cy); j <= to(cy); j++) for (let i = from(cx); i <= to(cx); i++) {
-      const x = place(i), y = place(j); if (x * x + y * y >= 1) continue;
-      const d = Math.hypot(x - cx, y - cy, depth(x, y) - cz) / R, k = j * size + i;
-      if (d < 1.7) {
-        const bowl = d < 1 ? Math.max(d * d - 1, -floor) * 0.3 : 0, rim = Math.exp(-(((d - 1) / 0.13) ** 2)) * 0.06, peak = R > 0.05 ? Math.exp(-((d / 0.17) ** 2)) * 0.1 : 0;
-        high[k] += (bowl + rim + peak) * R * 0.75;
+    for (let j = from(cy); j <= to(cy); j++) {
+      if (wide * size > 40) yield; // a great one is a hundred rows of it
+      for (let i = from(cx); i <= to(cx); i++) {
+        const x = place(i), y = place(j); if (x * x + y * y >= 1) continue;
+        const d = Math.hypot(x - cx, y - cy, depth(x, y) - cz) / R, k = j * size + i;
+        if (d < 1.7) {
+          const bowl = d < 1 ? Math.max(d * d - 1, -floor) * 0.3 : 0, rim = Math.exp(-(((d - 1) / 0.13) ** 2)) * 0.06, peak = R > 0.05 ? Math.exp(-((d / 0.17) ** 2)) * 0.1 : 0;
+          high[k] += (bowl + rim + peak) * R * 0.75;
+        }
+        if (young) { const a = Math.atan2(y - cy, x - cx) * rays + spin, ray = Math.pow(0.5 + 0.5 * Math.sin(a + Math.sin(a * 0.37) * 2.1), 5); pale[k] = Math.min(1, pale[k]! + 0.3 * Math.exp(-d * 0.75) + 0.3 * ray * Math.exp(-d * 0.3)); }
       }
-      if (young) { const a = Math.atan2(y - cy, x - cx) * rays + spin, ray = Math.pow(0.5 + 0.5 * Math.sin(a + Math.sin(a * 0.37) * 2.1), 5); pale[k] = Math.min(1, pale[k]! + 0.3 * Math.exp(-d * 0.75) + 0.3 * ray * Math.exp(-d * 0.3)); }
     }
   }
   const out = new Uint8Array(size * size * 4), at = (i: number, j: number) => high[Math.min(size - 1, Math.max(0, j)) * size + Math.min(size - 1, Math.max(0, i))]!;
-  for (let j = 0, k = 0; j < size; j++) for (let i = 0; i < size; i++, k++) {
+  for (let j = 0, k = 0; j < size; j++, yield) for (let i = 0; i < size; i++, k++) {
     const rough = (roll() - 0.5) * 0.03, sx = (at(i - 1, j) - at(i + 1, j)) * size * 0.25, sy = (at(i, j - 1) - at(i, j + 1)) * size * 0.25;
     out[k * 4] = 128 + 127 * THREE.MathUtils.clamp(sx, -1, 1); out[k * 4 + 1] = 128 + 127 * THREE.MathUtils.clamp(sy, -1, 1); out[k * 4 + 2] = 255 * THREE.MathUtils.clamp(pale[k]! + rough, 0, 1); out[k * 4 + 3] = 255;
   }
@@ -58,12 +62,21 @@ export function paintMoon(size = SIZE): Uint8Array<ArrayBuffer> {
 }
 
 const _up = new THREE.Vector3(0, 1, 0), RIGHT = new THREE.Vector3().crossVectors(_up, WAY).normalize(), TOP = new THREE.Vector3().crossVectors(WAY, RIGHT), _s = new THREE.Vector3();
+/** So long a frame its painting may take, ms. */
+const PAINTS_MS = 6;
+let painting: ReturnType<typeof paintMoon> | null = null;
+function someMore(): Uint8Array<ArrayBuffer> | null {
+  painting ??= paintMoon();
+  for (const till = performance.now() + PAINTS_MS; performance.now() < till;) { const { done, value } = painting.next(); if (done) { painting = null; return value; } }
+  return null;
+}
 /** Once a frame: how much of it there is, and where the sun is. */
 export function setNearMoon(much: number, sunDir: readonly number[]) {
   nearMoon.at.value.w = much;
   if (much <= 0) return;
-  if (face.value === blank) {
-    const t = new THREE.DataTexture(paintMoon(), SIZE, SIZE); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
+  const pixels = face.value === blank ? someMore() : null;
+  if (pixels) {
+    const t = new THREE.DataTexture(pixels, SIZE, SIZE); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
     face.value = t;
   }
   _s.fromArray(sunDir as number[]).normalize();

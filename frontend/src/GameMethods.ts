@@ -4,6 +4,7 @@
  */
 import type { Rarity } from './game/weapons.ts';
 import type { PlayerId } from './net/messages.ts';
+import type { Ways } from './net/ways.ts';
 import type { Weapon } from './game/weapons.ts';
 import type { Line } from './i18n/i18n.ts';
 import type { Color } from 'three';
@@ -38,6 +39,8 @@ export type Tint = string | number | Color;
 interface Methods {
   /** Whether a creature of the squad is there for somebody beside the player to play (pets/playedCreature.ts). */
   playable(): boolean;
+  /** The creature that carries a friend: its type and where it stands under them; null where nothing of the squad does (pets/creatureRide.ts). */
+  underRider(f: { x: number; y: number; z: number; ways: Ways }): { type: string; x: number; y: number; z: number } | null;
   // systems/CombatSystem.tsx
   /** The mob it hurt, the dragon's combat record for the dragon, or null when the blow did nothing. `seeps`: nothing struck it, it burns or
    *  freezes: it takes the hurt and shows no blow. `told`: it was struck on another page, which has judged what the monster wears. */

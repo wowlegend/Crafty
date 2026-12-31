@@ -5,7 +5,7 @@ import { blowLands, feetOf, feetUnderEye } from '../combat/blowPath.ts';
 import { playerBlow } from '../combat/damage.ts';
 import type { Ally, EntityId } from '../ecs/entity.ts';
 import { alliesQuery, mobsQuery } from '../ecs/world.ts';
-import { besidePlayer } from '../game/beside.ts';
+import { APART_M, besidePlayer } from '../game/beside.ts';
 import { ON_THE_GROUND, bossTargets } from '../game/bossCombat.ts';
 import { isCreature } from '../game/creatures.ts';
 import { groundForMover } from '../game/mobFloor.ts';
@@ -15,7 +15,7 @@ import { worldNow } from '../game/worldClock.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { t as say, type Line } from '../i18n/i18n.ts';
 import { padName } from '../input/pad.ts';
-import { rumbleSecond, secondHands, type Deed } from '../input/secondHands.ts';
+import { rumbleSecond, secondHands, secondKeys, type Deed } from '../input/secondHands.ts';
 import { me } from '../net/players.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { leftAlone } from '../world/leftAlone.ts';
@@ -25,7 +25,7 @@ import { surfaceBlockAt } from '../world/climate.ts';
 const PACE_MPS = 6.4, GAINS = 46;
 const LEAP_MPS = 7.4, FALL = 21, STEP_UP = 0.7;
 /** So far off it is held back, and so far off fetched, metres. */
-const HOLDS_M = 17, FETCHED_M = 26;
+const HOLDS_M = 17, FETCHED_M = 26, APART_S = 1.2;
 const REACH_M = 2.5, LUNGE_MPS = 11, LUNGE_S = 0.14;
 /** Three blows that follow each other are one: the third is the heavy one. */
 const CHAIN_S = 1.1, REELS_MS = 600;
@@ -33,15 +33,15 @@ const CHAIN_S = 1.1, REELS_MS = 600;
 const BY_HAND = 1.25;
 
 const S = useGameStore.getState;
-interface Played { a: Ally | null; vx: number; vz: number; vy: number; air: boolean; ready: number; nth: number; struck: number; lunge: number }
-const now: Played = { a: null, vx: 0, vz: 0, vy: 0, air: false, ready: 0, nth: 0, struck: -Infinity, lunge: 0 };
-const mine = () => alliesQuery.entities.filter((a) => !a.riseFor && a.health > 0);
+interface Played { a: Ally | null; vx: number; vz: number; vy: number; air: boolean; ready: number; nth: number; struck: number; lunge: number; /** For how long the player has been on another floor, seconds. */ apart: number }
+const now: Played = { a: null, vx: 0, vz: 0, vy: 0, air: false, ready: 0, nth: 0, struck: -Infinity, lunge: 0, apart: 0 };
+const mine = () => alliesQuery.entities.filter((a) => !a.riseFor && a.health > 0 && !a.carries); // the one under the player has its rider
 GameMethods.playable = () => mine().length > 0;
 
 const cry = (a: Ally, pitch: number) => S().playSpatialSound?.('littleChirp', [a.position.x, a.position.y + 0.3, a.position.z], pitch / Math.max(0.6, a.bodySize?.[1] ?? 1), 26);
 function take(a: Ally | null) {
   if (now.a) now.a.played = false;
-  Object.assign(now, { a, vx: 0, vz: 0, vy: 0, air: false, nth: 0, lunge: 0 });
+  Object.assign(now, { a, vx: 0, vz: 0, vy: 0, air: false, nth: 0, lunge: 0, apart: 0 });
   if (!a) return;
   a.played = true;
   hops(a, 0.35);
@@ -98,19 +98,19 @@ function floorAt(x: number, z: number, feet: number, swims: boolean): number | n
 /** One frame of it, `dt` world seconds on. */
 export function stepPlayed(dt: number): void {
   const hands = secondHands(), s = S();
-  if (now.a && (!hands || !alliesQuery.has(now.a) || now.a.health <= 0)) take(null);
+  if (now.a && (!hands || !alliesQuery.has(now.a) || now.a.health <= 0 || now.a.carries)) take(null);
   if (!hands || !dt) return;
   if (!now.a) {
     const all = mine(), p = me();
-    if (!all.length) return;
+    if (!all.length) { hands.deeds.clear(); return; }
     take(all.reduce((a, b) => (Math.hypot(a.position.x - p.x, a.position.z - p.z) <= Math.hypot(b.position.x - p.x, b.position.z - p.z) ? a : b)));
-    s.addNotification?.(hands.on === 'pad' ? 'second.pad' : 'second.keys', 'success', { vars: { name: now.a!.givenName ?? say(`mob.${now.a!.type}.one` as Line), ...(hands.maker && { strike: padName(hands.maker, 'west'), power: padName(hands.maker, 'east'), leap: padName(hands.maker, 'south') }) } });
+    s.addNotification?.(hands.on === 'pad' ? 'second.pad' : 'second.keys', 'success', { vars: { name: now.a!.givenName ?? say(`mob.${now.a!.type}.one` as Line), ...secondKeys(), ...(hands.maker && { strike: padName(hands.maker, 'west'), power: padName(hands.maker, 'east'), leap: padName(hands.maker, 'south') }) } });
     hands.deeds.clear();
   }
   const a = now.a!, t = worldNow() / 1000, m = s.gameCamera?.matrixWorld?.elements;
   for (const deed of hands.deeds) DOES[deed](a, t);
   hands.deeds.clear();
-  if (now.a !== a || a.carries || !m || s.isAlive === false) return;
+  if (now.a !== a || !m || s.isAlive === false) return;
   // The way they steer, as the screen shows it.
   const ahead = Math.hypot(m[8], m[10]) || 1, side = Math.hypot(m[0], m[2]) || 1;
   const x = (m[0] / side) * hands.x - (m[8] / ahead) * hands.y, z = (m[2] / side) * hands.x - (m[10] / ahead) * hands.y;
@@ -121,10 +121,12 @@ export function stepPlayed(dt: number): void {
   else if (Math.hypot(x, z) > 0.1) { const want = Math.atan2(x, z), by = Math.atan2(Math.sin(want - a.rotation), Math.cos(want - a.rotation)); a.rotation += by * Math.min(1, dt * 14); }
 
   const p = me(), out = Math.hypot(a.position.x - p.x, a.position.z - p.z);
-  if (out > FETCHED_M) {
+  // Another floor, and no hillside between them; nor is a leap of the hero's one.
+  now.apart = Math.abs(a.position.y - 0.5 - feetUnderEye(p.y)) > APART_M + out * 0.8 ? now.apart + dt : 0;
+  if (out > FETCHED_M || now.apart > APART_S) {
     const feet = { x: p.x, y: feetUnderEye(p.y), z: p.z }, at = besidePlayer(s.getMobFloor, feet, Math.atan2(a.position.x - p.x, a.position.z - p.z));
-    if (at) { a.position.set(at.x, at.y + 0.5, at.z); a.snapSync = true; now.vy = 0; now.air = false; hops(a, 0.3); }
-    return;
+    if (at) { a.position.set(at.x, at.y + 0.5, at.z); a.snapSync = true; now.vy = 0; now.air = false; now.apart = 0; hops(a, 0.3); }
+    if (at || out > FETCHED_M) return;
   }
   if (out > HOLDS_M) { // no further, though along the edge it goes on
     const ox = (a.position.x - p.x) / out, oz = (a.position.z - p.z) / out, off = Math.max(0, vx * ox + vz * oz);

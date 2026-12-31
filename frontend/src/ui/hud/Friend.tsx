@@ -86,7 +86,7 @@ export function FriendCard() {
     return () => { clearInterval(id); window.removeEventListener('keydown', key); };
   }, []);
   if (!up || hidden) return null;
-  const c = isCreature(up.type) ? CREATURES[up.type] : null, kindOf = t(`mob.${up.type}.one` as Line), given = [...home, ...squad].findLast((m) => m.type === up.type)?.name, name = given ?? kindOf;
+  const c = isCreature(up.type) ? CREATURES[up.type] : null, kindOf = t(`mob.${up.type}.one` as Line), given = (up.home ? home : squad).findLast((m) => m.type === up.type)?.name, name = given ?? kindOf;
   const does = said(t, c ? `creature.${c.id}.skill` : `squad.is.${up.type}`), title = c?.legend ? said(t, `creature.${c.id}.title`) : given ? kindOf : '';
   const stays = up.home && squad.length >= squadCap(binds) ? squad[whoStays(squad)] : null;
   const kind = up.kind === 'grown' ? t('friend.grown', { from: t(`mob.${up.from}.one` as Line) }) : up.kind === 'fused' ? t('friend.fused') : c?.legend ? t('friend.legend') : t(up.home ? 'friend.home' : 'friend.joined');
@@ -102,7 +102,7 @@ export function FriendCard() {
         <div className="friend-name">{name}</div>
         {title && <div className="friend-title">{title}</div>}
         {does && <p>{does}</p>}
-        {carries(up.type) && <p>{t('friend.rides')}</p>}
+        {!up.home && carries(up.type) && <p>{t('friend.rides')}</p>}
         {up.home && atHome({ home }, up.type) >= 0 && (
           <button type="button" data-touch-btn data-testid="friend-along" className="prize-wear" {...onTap(() => { along(); })}>
             {keys && <Key>U</Key>}{stays ? t('friend.along', { name: t(`mob.${stays.type}.one` as Line) }) : t('friend.along.free')}

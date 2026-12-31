@@ -303,7 +303,7 @@ export function takeAhead(store: GameState, camera: Camera): boolean {
   let at: Flat | null = null;
   if (near.act === 'chest') { const c = nearestChest(store.treasureChestsList, p); at = c && { x: c.position[0], z: c.position[2] }; }
   else if (near.act === 'talk') at = villagerMeant(store)?.position ?? null;
-  else if (!HANDS.has(near.act)) return false; // a fire, a shrine's fight, a way to travel: those are asked for by their own key
+  else if (!HANDS.has(near.act) && !near.act.startsWith('little.')) return false; // a fire, a shrine's fight, a way to travel: those are asked for by their own key
   if (at) {
     const way = looks(camera), dx = at.x - p.x, dz = at.z - p.z, far = Math.hypot(dx, dz);
     if (far > UNDERFOOT_M && (dx * way.x + dz * way.z) / far < AHEAD) return false;

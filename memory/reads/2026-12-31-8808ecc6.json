@@ -1,0 +1,25 @@
+{
+  "to": "8808ecc6dc547c6132037ff01e3953655caec78a",
+  "readers": 14,
+  "minutes": 70,
+  "found": 94,
+  "real": 92,
+  "fixed": 80,
+  "left": [
+    "three readings in one evening (2224911233 is the mark before f1130a4f; then 2b37ac58de, then here); nothing in them could lose a world or let one visitor hurt another; the last hour before 8808ecc6d was read by one reader, with nothing found: the longer Lantern Road, the pages that go home by themselves, the lanterns kept out of the lens; #937 was read before it landed",
+    "the drowned year: the lost pup's trail lies on the sea's bed, the nearest shrine is 400 m off over water, no cave or herd is near home: the land's own shape decides, so whoever made the law decides",
+    "the long winter: the ship sails through the ice",
+    "the ember sky: green cloth, green hair and a green flame are charred with the grass, for it is told by colour alone",
+    "New Year's lanterns go by each player's own calendar, so two friends far apart may see two skies",
+    "the Lantern Road (?road=1): what the sky throws is sized by the leader's life and not by each player's",
+    "a friend's page that loads again while its own line is down, two tabs of one invite that take each other's place, and the two of a village's own page: told to who keeps them"
+  ],
+  "notRead": [
+    "documents",
+    "art scripts",
+    "some 50 test files, by name only"
+  ],
+  "from": "2224911233e91a88414385b28a3dda7508e089c2",
+  "tree": "86a70266d8fc7138f6f58bbde4823448a494ae52",
+  "at": "2026-12-31T14:36:53.537Z"
+}

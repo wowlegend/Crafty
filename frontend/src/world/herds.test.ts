@@ -3,7 +3,7 @@ import { makeSeededRandom } from '../game/seededRandom.ts';
 import { herdIn, homeHerd, Roaming, type Ground, type Herd } from './herds.ts';
 
 const home: Herd = { key: '0_0', x: 0, z: 0, breed: 'lyrehorn' };
-const flat: Ground = { height: () => 40, open: () => true };
+const flat: Ground = { height: () => 40, land: () => 40, open: () => true };
 const far = [{ x: 900, z: 900, speed: 0 }];
 const made = (ground = flat) => new Roaming(home, 40, makeSeededRandom('a herd'), ground);
 const run = (h: Roaming, seconds: number, who: { x: number; z: number; speed: number }[] = far, each?: () => void) => { for (let i = 0; i < seconds * 30; i++) { h.step(1 / 30, who); each?.(); } };
@@ -41,8 +41,15 @@ describe('a herd', () => {
     run(h, 9, [at], () => { for (const b of h.beasts) nearest = Math.min(nearest, Math.hypot(b.x - at.x, b.z - at.z)); });
     expect(nearest).toBeGreaterThan(1.1);
   });
+  it('stands on the land after a run through trees and over banks, never up in the air or under the ground', () => {
+    // A bank of five metres every forty, and trunks as high as a house all over it.
+    const land = (_x: number, z: number) => 40 + 5 * Math.floor(z / 40), trunk = (x: number, z: number) => (Math.floor(x) % 5 === 0 && Math.floor(z) % 5 === 0 ? 8 : 0);
+    const wood: Ground = { land, height: (x, z) => land(x, z) + trunk(x, z), open: () => true }, h = made(wood);
+    for (let k = 0; k < 4; k++) { h.run(k * 1.7, h.x - 10, h.z - 10, 12); run(h, 30); }
+    expect(h.beasts.map((b) => Math.abs(b.floor - land(b.x, b.z))).filter((d) => d > 1)).toEqual([]);
+  });
   it('does not run into the water', () => {
-    const shore: Ground = { height: () => 40, open: (_x, z) => z > -60 }, h = made(shore);
+    const shore: Ground = { height: () => 40, land: () => 40, open: (_x, z) => z > -60 }, h = made(shore);
     h.run(Math.PI, 0, 30, 16);
     let furthest = 0;
     run(h, 16, far, () => { furthest = Math.min(furthest, ...h.beasts.map((b) => b.z)); });

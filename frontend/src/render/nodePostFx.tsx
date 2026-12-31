@@ -712,7 +712,7 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     chain.crispness.value = (1 - scale) * CRISP;
     driveNodePost(chain, skyFrameRef.current.grade, bloomIntensityNow);
     const st = useGameStore.getState();
-    driveColourless(!st.atTitle && lawHere() === 'ash' ? 1 : 0, state.camera, st.playerRigidBodyRef?.current?.translation() ?? null, worldDelta(delta));
+    driveColourless(!st.atTitle && lawHere() === 'ash' ? 1 : 0, state.camera, st.playerRigidBodyRef?.current?.translation() ?? null, worldDelta(delta), st.litShrines);
     driveEmber(!st.atTitle && lawHere() === 'ember' ? 1 : 0, state.camera, worldDelta(delta), skyFrameRef.current.keyColor);
     const off = window.__craftyPasses; // scripts/perf/play-perf.mjs and the speed test, to price one pass
     const tier = TIERS[st.qualityTier];
