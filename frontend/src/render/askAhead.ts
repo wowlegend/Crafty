@@ -61,7 +61,7 @@ export function handOut(device: object, canvas: string) {
     if ('$' in v) { const [how, what] = v.$ as unknown as Made; return make(how, alive(what, lines) as object); }
     return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === 'code' ? textOf(x as number[], lines) : alive(x, lines)]));
   };
-  const own = [...PARTS, ...PROGRAMS, ON_THE_SPOT], over = () => { for (const how of own) delete at[how]; made.clear(); built.clear(); };
+  const own = [...PARTS, ...PROGRAMS, ON_THE_SPOT], over = () => { Object.assign(at, real); made.clear(); built.clear(); }; // put back, not taken away: an iPhone's Safari once found no such function on its card after that
   for (const how of own) {
     real[how] = at[how]!;
     at[how] = how === ON_THE_SPOT ? (what) => {
