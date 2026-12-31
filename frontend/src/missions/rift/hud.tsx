@@ -4,9 +4,11 @@ import React, { useEffect, useState } from 'react';
 import { useT } from '../../i18n/i18n.js';
 import { mayLight } from '../../game/flashes.ts';
 import { missionRuns } from '../live.ts';
-import { BOONS, BOON_IDS, boonWords, held } from './boons.ts';
-import { shapesOf } from './icons.ts';
+import { BOONS, boonWords, held } from './boons.ts';
+import { Held } from './Held.tsx';
 import type { RiftRun } from './run.ts';
+import { useGameStore } from '../../store/useGameStore.tsx';
+import { RoadLine } from '../lanterns/hud.tsx';
 
 type View = ReturnType<RiftRun['view']>;
 const LOOK_MS = 150;
@@ -15,6 +17,10 @@ const run = () => missionRuns().rift as RiftRun | undefined;
 
 /** The wave and its powers, in the compass's column (ui/hud/Way.tsx), where the next step stands outside a run. */
 export function RiftLine() {
+  const road = useGameStore((s) => s.missionHere === 'lanterns');
+  return road ? <RoadLine /> : <WaveLine />;
+}
+function WaveLine() {
   const t = useT();
   const [view, setView] = useState<View>(() => run()?.view() ?? null);
   useEffect(() => {
@@ -40,12 +46,7 @@ export function RiftLine() {
       )}
       {view.boss && <div className="mt-1.5 h-2 w-full rounded-full overflow-hidden" style={{ background: 'rgba(20,10,8,0.75)', border: '1px solid rgba(255,190,120,0.5)' }}><div className="h-full" style={{ width: `${view.boss.health * 100}%`, background: 'linear-gradient(90deg, #FF4A1E, #FFB04A)' }} /></div>}
       <div className="mt-1.5 flex flex-wrap justify-center gap-1">
-        {BOON_IDS.filter((id) => held(view.boons, id)).map((id) => (
-          <span key={id} data-boon={id} className="relative flex items-center rounded-md px-1 py-0.5" style={{ background: 'rgba(18,12,14,0.72)', border: `1px solid ${BOONS[id].color}` }}>
-            {shapesOf(id).map((d) => <svg key={d} viewBox="0 0 24 24" width="16" height="16"><path d={d} fill={BOONS[id].color} fillRule="evenodd" /></svg>)}
-            {held(view.boons, id) > 1 && <span className="ml-0.5 text-text text-sm font-bold leading-none num">{held(view.boons, id)}</span>}
-          </span>
-        ))}
+        <Held boons={view.boons} />
       </div>
     </div>
   );

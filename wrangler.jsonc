@@ -24,11 +24,12 @@
       { "name": "HALLS", "class_name": "Hall" },
       { "name": "WORLDS", "class_name": "World" },
       { "name": "HEROES", "class_name": "Hero" },
-      { "name": "SLIPS", "class_name": "Slip" }
+      { "name": "SLIPS", "class_name": "Slip" },
+      { "name": "TALLIES", "class_name": "Tally" }
     ],
     // A new page is let into no world that still runs the old game: that is half a minute, not Cloudflare's five. Not at once, for then nobody
     // would be left to say goodbye when the worlds are shut (Hall.shut), nor to keep what was built in the last seconds.
     "code_update_strategy": { "mode": "deferred", "max_delay": 30 }
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Door", "Pair", "Day"] }, { "tag": "v2", "new_sqlite_classes": ["Hall", "World"] }, { "tag": "v3", "new_sqlite_classes": ["Hero", "Slip"] }]
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Door", "Pair", "Day"] }, { "tag": "v2", "new_sqlite_classes": ["Hall", "World"] }, { "tag": "v3", "new_sqlite_classes": ["Hero", "Slip"] }, { "tag": "v4", "new_sqlite_classes": ["Tally"] }]
 }

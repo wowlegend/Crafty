@@ -78,6 +78,7 @@ import { spare, worldSeen } from './utils/turns.ts';
 import { askAhead } from './render/askAhead.ts';
 import { registerServiceWorker } from './pwa/registerServiceWorker.ts';
 import { fromIcon } from './input/fullScreen.ts';
+import { countPlay } from './systems/countPlay.ts';
 
 void askAhead();
 applyThemeVars(); // write --ui-* onto :root before first paint
@@ -106,6 +107,7 @@ function boot(installSeam: (() => void) | null) {
 
   // The world this tab plays is loaded before the first render (startGame.jsx, game/worldBoot.js). The renderer is chosen
   // while the title draws: only the world's scene waits for it (ui/lazyScene.js).
+  countPlay(); // before a world of its own is begun
   startGame(ReactDOM.createRoot(document.getElementById('root')!));
   startTerrain(); // the ground of that world, built while the scene's code is still arriving
   // From here on what gets the game ready takes turns once there is a picture to hold up (utils/turns.ts).

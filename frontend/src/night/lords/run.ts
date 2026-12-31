@@ -29,7 +29,7 @@ import { show } from '../../powers/stage.ts';
 import type { MobLook } from '../../render/feedbackGrammar.ts';
 import type { NightLord } from '../siegeRun.ts';
 import { BODIES, FRESH, isGreat, lordOf, MOST_MARKS, NATURES, returned, sanitize, strengthOf, type Book, type Lean, type Lord, type Mark, type Nature } from './rules.ts';
-import { forgetFight, isLord, lampsUp, lordsUp, naturesOf, stepFight, strikes } from './fight.ts';
+import { aloft, forgetFight, isLord, lampsUp, lordsUp, naturesOf, nightLords, stepFight, strikes } from './fight.ts';
 import { calledOf, hintOf, nameNow, nameOf } from './words.ts';
 import { SIGNS } from './signs.ts';
 
@@ -112,7 +112,7 @@ export function installLords(): NightLord {
     },
     holdsDawn() {
       const s = get();
-      return darkHour(s) || !s.isDay && !s.dawnRush && !!s.siege && !s.siege.broken && nightShare(s) > HOLDS_AT && worldNow() - struckAt < WAITS_MS && lordsUp().length > 0;
+      return darkHour(s) || !s.isDay && !s.dawnRush && !!s.siege && !s.siege.broken && nightShare(s) > HOLDS_AT && worldNow() - struckAt < WAITS_MS && nightLords().length > 0;
     },
     edge(e, look) {
       const n = naturesOf(e)[0];
@@ -125,7 +125,7 @@ export function installLords(): NightLord {
   on(EVENTS.verbUsed, (verb) => { if (verb === 'dodge' || verb === 'perfectDodge') add('dodge', 1); });
   on(EVENTS.dawn, () => {
     fought.clear();
-    for (const e of [...lordsUp(), ...lampsUp()]) if (leadsWorld()) retireMob(e);
+    for (const e of [...nightLords(), ...lampsUp()]) if (leadsWorld()) retireMob(e);
     if (leadsWorld()) settle();
   });
 
@@ -136,7 +136,7 @@ export function installLords(): NightLord {
     const back = returned(lord, how, { seed: seed(), tally: tally() });
     write({ coming: back ?? lordOf({ seed: seed(), night: lord.night + 1, tally: tally(), before: [...book().marks, lord] }), tally: {} });
     for (const k of Object.keys(count)) delete count[k as Lean];
-    for (const e of [...lordsUp(), ...lampsUp()]) { e.missionLost = true; retireMob(e); }
+    for (const e of [...nightLords(), ...lampsUp()]) { e.missionLost = true; retireMob(e); }
     fought.clear();
     door?.lose(how === 'fire');
   };
@@ -160,10 +160,11 @@ export function installLords(): NightLord {
 
   /** It is here: its name on every screen, and a look at it. */
   const enters = (e: Mob) => {
-    const lord = book().coming;
+    const up = e.mission === 'lanterns', lord = up ? aloft.lord : book().coming;
     if (!lord) return;
     nameNow(lord);
-    Object.assign(moment, { lord, at: playNow(), end: '', gifts: [], full: Number(e.missionFull) || e.maxHealth });
+    if (up) Object.assign(aloft, { at: playNow(), full: Number(e.missionFull) || e.maxHealth });
+    else Object.assign(moment, { lord, at: playNow(), end: '', gifts: [], full: Number(e.missionFull) || e.maxHealth });
     const p = e.position, k = Number(e.missionSize) || 1, s = get();
     s.playSpatialSound?.('lordRises', [p.x, p.y + 1, p.z], 1, 120);
     s.triggerCameraShake?.(1.2);
@@ -250,9 +251,9 @@ export function installLords(): NightLord {
     const now = worldNow();
     stepFight(now);
     if (++beats % 5) return;
-    const s = get(), up = lordsUp(), leader = leadsWorld();
-    for (const e of up) {
-      lastAt.x = e.position.x; lastAt.z = e.position.z;
+    const s = get(), up = nightLords(), leader = leadsWorld();
+    for (const e of lordsUp()) {
+      if (e.mission !== 'lanterns') { lastAt.x = e.position.x; lastAt.z = e.position.z; }
       if (!entered.has(e.id)) { entered.add(e.id); if (!Number(e.missionPart)) enters(e); }
     }
     if (leader) leads(up);
@@ -314,10 +315,10 @@ export function installLords(): NightLord {
       mob.readyAt = worldNow() + 3200;
     },
     hurries: () => nightShare(get()) > HURRIES_AT,
-    stands: () => lordsUp().length > 0,
+    stands: () => nightLords().length > 0,
     fell(mob) {
       const e = mobsQuery.entities.find((m) => m.id === mob.id);
-      if (lordsUp().some((o) => o.id !== mob.id) || (e && (Number(e.missionHalves) || 0) > (halves.get(e.id) ?? 0))) return false;
+      if (nightLords().some((o) => o.id !== mob.id) || (e && (Number(e.missionHalves) || 0) > (halves.get(e.id) ?? 0))) return false;
       const lord = book().coming;
       if (lord) {
         const mark: Mark = { name: lord.name, natures: lord.natures, night: lord.night, beat: lord.beat };
