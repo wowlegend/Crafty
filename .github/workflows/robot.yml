@@ -19,7 +19,7 @@ on:
     paths: ['frontend/**', '.github/workflows/robot.yml']
   pull_request:
     types: [opened, synchronize, reopened, labeled]
-    paths: ['frontend/src/**', 'frontend/tests/robot/**', '.github/workflows/robot.yml']
+    paths: ['frontend/src/**', 'frontend/package-lock.json', 'frontend/tests/robot/**', '.github/workflows/robot.yml'] # the lockfile: what builds the game
   workflow_dispatch: # the train starts it on main after a landing (scripts/ci/train.mjs)
 
 permissions:
