@@ -7,6 +7,7 @@ import { render, screen, fireEvent, cleanup, act } from '@testing-library/react'
 const reload = vi.fn();
 vi.mock('../../src/game/pageReload.js', () => ({ reloadPage: () => reload() }));
 import { useGameStore } from '../../src/store/useGameStore';
+import { chooseHero, ownHero } from '../../src/game/heroes.ts';
 import { MotionProvider } from '../../src/ui/MotionProvider.jsx';
 import { TitleScreen } from '../../src/ui/title/TitleScreen.jsx';
 import { ContextLossPanel } from '../../src/ui/ContextLossPanel.jsx';
@@ -65,5 +66,19 @@ describe('the arrow keys on the title', () => {
     expect(document.activeElement).toBe(first);
     walk();
     expect(document.activeElement).not.toBe(first);
+  });
+});
+
+describe('for a little one', () => {
+  it('one line of the title starts the game as the hero whom nothing can hurt', () => {
+    const played = vi.fn();
+    mount(played);
+    fireEvent.click(screen.getByTestId('title-little'));
+    expect(ownHero().id).toBe('tansy');
+    expect(played).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('title-little'), 'she is chosen').toBeNull();
+    act(() => { chooseHero(0); useGameStore.setState({ continueWorld: { id: 'a', level: 3 } }); });
+    expect(screen.queryByTestId('title-little'), 'a world goes on as its own hero').toBeNull();
+    useGameStore.setState({ continueWorld: null });
   });
 });

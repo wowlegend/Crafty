@@ -190,6 +190,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'inspect.noUse': '游戏里暂时没有用到它。',
   'menu.tagline': '守住最后的炉火，修复破碎的巨环。',
   'menu.start': '开始冒险',
+  'menu.little': '小小孩来玩：当小艾',
   'menu.hold': '守住今夜',
   'menu.hold.friends': '和朋友一起守夜',
   'menu.hold.meta': '已守住 {n} 夜 · 最多 {best} 夜',
