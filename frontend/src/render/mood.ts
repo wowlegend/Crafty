@@ -9,6 +9,8 @@ import { aoFloorColor } from '../world/biomeTable.ts';
 import { sampleScript, makeScriptFrame, type Grade } from './colourScript.ts';
 import { resolveKeyLight, makeKeyLight } from './keyLight.ts';
 import type { Dir } from './sunArc.ts';
+import { afterglowAt, makeAfterglow, redden, type Afterglow } from './afterglow.ts';
+import { skyWeather } from './skyWeather.ts';
 import { RIM } from './characterStyle.js';
 
 /** The mood as it is now, on its way to moodTarget. Atmosphere writes it, and the refs below, once a frame. */
@@ -19,6 +21,9 @@ export const sunDirRef = { current: new THREE.Vector3(0.3, 0.6, 0.3).normalize()
 export const lightningFlashRef = { current: 0 };
 /** A firework's light on the land this frame, 0 for none (Feast.tsx writes it). */
 export const feastLight = { much: 0, colour: new THREE.Color() };
+
+/** The most light a sky gives that a storm has closed. */
+const SHUT_LIGHT = 1.3;
 
 /** How far the world has lost its colour, 0 to 1: beside a broken place (missions/mend/Seal.tsx). Below 0 it is richer than itself. */
 export const colourLossRef = { current: 0 };
@@ -77,7 +82,7 @@ export interface SkyFrame {
   grade: Grade;
   blood: number; bloodMoon: number; rim: THREE.Color; leaf: THREE.Color;
   stars: number; glowColor: THREE.Color; glowStrength: number; motes: number; daylight: number; exposure: number; aoFloor: THREE.Color;
-  storm: number;
+  storm: number; afterglow: Afterglow;
 }
 /** A fresh SkyFrame (persistent Colors and arrays). `skyFrameRef.current` is one; `sampleMood`'s scratch is another. */
 export function makeSkyFrame(): SkyFrame {
@@ -91,7 +96,7 @@ export function makeSkyFrame(): SkyFrame {
     moonDir: [0, -1, 0], sunDir: [0, 1, 0], sunColor: new THREE.Color(),
     blood: 0, bloodMoon: 0, rim: new THREE.Color(RIM.color), leaf: new THREE.Color(1, 1, 1),
     stars: 0, glowColor: new THREE.Color(), glowStrength: 0, motes: 0, daylight: 1, exposure: 1, aoFloor: new THREE.Color(),
-    storm: 0,
+    storm: 0, afterglow: makeAfterglow(),
   };
 }
 
@@ -136,7 +141,10 @@ export function sampleMood(mood: number, cycle = NOON, out = _scratch, blood = 0
   out.ambientIntensity = lerp(sc.ambient.intensity * e, OB.ambientIntensity, t2);
   out.hemiSky.copy(sc.hemi.sky).lerp(OB.hemiSky, t2);
   out.hemiGround.copy(sc.hemi.ground).lerp(OB.hemiGround, t2);
-  out.hemiIntensity = lerp(sc.hemi.intensity * e, OB.hemiIntensity, t2);
+  // Under a closed sky the last and the first light are no brighter than the day's, nor so blue: the land stood bright teal under black cloud.
+  const shut = Math.max(t1, skyWeather.storm);
+  greyToward(out.hemiSky, shut * 0.55 * (1 - sc.daylight) * (1 - t2));
+  out.hemiIntensity = lerp(lerp(sc.hemi.intensity * e, Math.min(sc.hemi.intensity * e, SHUT_LIGHT), shut), OB.hemiIntensity, t2);
   out.fog.copy(sc.fog.color).lerp(OB.fog, t2);
   greyToward(out.skyTop.copy(sc.sky.top).multiplyScalar(e), STORM_SKY_GREY * t1).lerp(OB.skyTop, t2);
   greyToward(out.skyMid.copy(sc.sky.mid).multiplyScalar(e), STORM_SKY_GREY * t1).lerp(OB.skyMid, t2);
@@ -149,6 +157,7 @@ export function sampleMood(mood: number, cycle = NOON, out = _scratch, blood = 0
   out.sunColor.copy(sc.sun.color).lerp(OB.sun, t2);
   out.glowColor.copy(sc.glow.color).lerp(OB.sun, t2);
   out.glowStrength = lerp(sc.glow.strength, 0, t2);
+  redden(afterglowAt(sc.s, (1 - blood) * (1 - t1) * (1 - Math.max(skyWeather.storm, skyWeather.fog, skyWeather.dust)), out.afterglow).red, out);
 
   out.blood = blood;
   out.bloodMoon = blood * (1 - STORM_BLOOD_VEIL * t1) * (1 - t2);
