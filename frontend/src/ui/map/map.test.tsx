@@ -61,6 +61,13 @@ it('the second of two quick taps on a place does not press the button that came 
   expect(go).toHaveBeenCalledTimes(1);
 });
 
+it('lets go of every picture it drew when it is shut', () => {
+  const page = openAt(20, 30);
+  expect(sheets.filter((c) => c.width > 0).length, 'SETUP: it draws on canvases').toBeGreaterThan(3);
+  page.unmount();
+  expect(sheets.map((c) => c.width).filter(Boolean)).toEqual([]);
+});
+
 it('a mark on the deep sea goes when they swim or sail over it', () => {
   let deep = { x: 0, z: 0 };
   for (let x = -1500; x <= 1500; x += 50) for (let z = -1500; z <= 1500; z += 50) if (surfaceBlockAt(x, z).groundY < 12) deep = { x, z };

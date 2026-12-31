@@ -37,6 +37,8 @@ function cloud(x: number, y: number) {
   return (grain(i, j) * (1 - u) + grain(i + 1, j) * u) * (1 - v) + (grain(i, j + 1) * (1 - u) + grain(i + 1, j + 1) * u) * v;
 }
 const sheet = (n: number) => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
+/** Safari keeps a canvas's memory long after the last hand has let go of it, but not that of an empty one. */
+const letGo = (sheets: Iterable<HTMLCanvasElement | null | undefined>) => { for (const c of sheets) if (c) c.width = 0; };
 const VEIL = 4; // points of the veil to a cell of what is seen
 /** What is seen as a stencil with a torn, soft edge, and the light that lies along that edge; null where the browser gives no more canvases. */
 function veilOf(seen: Seen) {
@@ -81,7 +83,7 @@ function useSquares(seen: Seen, view: Readonly<{ current: Flat }>, came: () => v
   useEffect(() => {
     if (!worker) return undefined;
     const seed = getClimateSeed(), land = `${seed} ${JSON.stringify(ringAt)}`;
-    if (drawn.land !== land) { drawn.land = land; drawn.squares.clear(); }
+    if (drawn.land !== land) { drawn.land = land; letGo(drawn.squares.values()); drawn.squares.clear(); }
     const ask = () => { const next = squaresSeen(seen, SQUARE_M, view.current).find(([x, z]) => !drawn.squares.has(`${x},${z}`)); if (next) worker.postMessage({ type: 'square', payload: { sx: next[0], sz: next[1] } }); };
     const hear = ({ data: { type, payload } }: MessageEvent<FromLand>) => {
       if (type !== 'square_is' || payload.seed !== seed) return;
@@ -158,6 +160,8 @@ export function LandMapPage({ onClose }: { onClose: () => void }) {
     return () => { window.removeEventListener('resize', draw); clearInterval(id); cancelAnimationFrame(frame.current); };
   }, [draw]);
   useEffect(() => { atTheEar('uiOpen', 0.8); }, []);
+  useEffect(() => { const page = canvas.current; return () => letGo([page, land_.c, land_.dark]); }, [land_]);
+  useEffect(() => () => letGo([veil?.hole, veil?.rim]), [veil]);
 
   /** `at` is brought to the middle, where it lies off the page or is only held at its edge; whether it was. */
   const bring = useCallback((at: Flat, held = false) => {
