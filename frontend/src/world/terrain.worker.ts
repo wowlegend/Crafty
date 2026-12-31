@@ -1,4 +1,4 @@
-import { makeWorldNoise, vegRandom as vegRandomFor, type Noise, type Noise3 } from './worldNoise.ts';
+import { isStacked, makeWorldNoise, vegRandom as vegRandomFor, type Noise, type Noise3 } from './worldNoise.ts';
 import { FIRST_WORLD_SEED, resolveWorldSeed } from './worldSeed.ts';
 import { stampHomeAnchor, stampHub } from './homeAnchor.ts';
 import { climateNoise, seedClimate } from './climate.ts';
@@ -16,6 +16,7 @@ import { missionsOver, stampMissions, wardAt } from '../missions/stamp.ts';
 import { riftClothes } from '../missions/rift/site.ts';
 import { seaKeepsWhole } from '../sea/seaColumn.ts';
 import { roofs } from './caveRoof.ts';
+import { holeAt, openWater } from './seaStacks.ts';
 import { cavesNear } from './caves/where.ts';
 import { caveFor, mapFor, squareFor } from './askedOfLand.ts';
 import { FUNGUS_GLOW_M, fungusGlows, lampsRooted } from './caves/growth.ts';
@@ -754,6 +755,12 @@ function generateChunkData(cx: number, cz: number) {
   // 2b. The caves that open in a hillside, with their ore, through whatever the noise left there.
   const hollow = carveCaves(blocks, cx, cz, cavesNear(noise2D, startX + CHUNK_SIZE / 2, startZ + CHUNK_SIZE / 2, CHUNK_SIZE / 2), surface.topY);
   if (hollow) hollowChunks.set(`${cx}_${cz}`, hollow);
+  if (isStacked(noise2D) && openWater(noise2D, startX + CHUNK_SIZE / 2, startZ + CHUNK_SIZE / 2)) {
+    for (let z = 0; z < CHUNK_SIZE; z++) for (let x = 0; x < CHUNK_SIZE; x++) {
+      const hole = holeAt(noise2D, startX + x, startZ + z);
+      if (hole) for (let y = hole.from, top = Math.min(hole.to, surface.topY[columnIndex(x, z)]! - 6); y <= top; y++) blocks[voxelIndex(x, y, z)] = 0;
+    }
+  }
   const ores = hollow?.ore ?? [];
   if (!seaKeepsWhole(noise2D, startX + CHUNK_SIZE / 2, startZ + CHUNK_SIZE / 2, landAt)) pocketVeins(blocks, cx, cz, roof, worldSeed, (x, y, z) => noise3D(x * 0.04, y * 0.08, z * 0.04) - (y < 20 ? 0.3 : 0.45), ores);
   oreChunks.set(`${cx}_${cz}`, ores);

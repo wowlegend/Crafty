@@ -262,6 +262,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'act.talk': '与{who}交谈',
   'act.chest': '打开宝箱',
   'act.hold': '唤醒神龛',
+  'act.crate': '砸开它！',
   'act.light': '把它的光带回家',
   'act.mirror': '转动镜子',
   'act.glass': '翻转沙漏',

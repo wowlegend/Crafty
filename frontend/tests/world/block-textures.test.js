@@ -1,13 +1,16 @@
 // The painted tiles that a player's blocks wear: a tile for every block and each face the right one, no seam where tiles
 // meet, one colour near and far, and at night the nuggets glow and the stone never does.
 import { describe, it, expect } from 'vitest';
-import { ANISOTROPY, createProceduralVoxelTextures, fitFilteringToRenderer, sharedVoxelTextures } from '../../src/world/proceduralTextures.ts';
+import { ANISOTROPY, createVoxelTextures, fitFilteringToRenderer, sharedVoxelTextures } from '../../src/world/blockTextures.ts';
+import { paintBlockTexels } from '../../src/world/proceduralTextures.ts';
+import { keepTexels } from '../../src/world/texelFile.ts';
 import { GLOW_LAYERS, nuggetMask, oreGlowTable, oreGlowTexture } from '../../src/world/oreGlow.ts';
 import { biomeTintMask } from '../../src/world/terrainTint.ts';
 import { BLOCK_ID } from '../../src/world/blockIds.ts';
 import { BLOCK_WEARS } from '../../src/world/groundLook.ts';
 import { FACE_ROLE, FACE_VARIANTS, TEXTURE_LAYER_COUNT, faceLayerTable, variantLayer } from '../../src/world/materialGrammar.ts';
 
+keepTexels(paintBlockTexels());
 const tex = sharedVoxelTextures();
 const SIZE = tex.image.width, ALL = SIZE * SIZE;
 const LAYER = { ...BLOCK_ID, ...Object.fromEntries(FACE_VARIANTS.map((v) => [v.name, variantLayer(v.name)])) };
@@ -75,7 +78,7 @@ describe('the painted tiles', () => {
   });
 
   it('only a software renderer goes without anisotropic filtering', () => {
-    const own = createProceduralVoxelTextures();
+    const own = createVoxelTextures(paintBlockTexels());
     for (const gpu of ['ANGLE (Apple, ANGLE Metal Renderer: Apple M3 Max, Unspecified Version)', 'Mali-G78', 'WebGPU', 'unknown']) expect(fitFilteringToRenderer(own, gpu), gpu).toBe(ANISOTROPY);
     for (const none of ['ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)', 'llvmpipe (LLVM 17.0.6, 256 bits)', 'ANGLE (Microsoft, Microsoft Basic Render Driver Direct3D11 vs_5_0 ps_5_0, D3D11)']) expect(fitFilteringToRenderer(own, none), none).toBe(1);
   });

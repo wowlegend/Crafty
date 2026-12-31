@@ -1,5 +1,5 @@
 // blockIds.ts: every block the engine draws, by name and by number: the one table, for what is placed and for what is mined.
-// A block's number is also its layer in the ground's textures (proceduralTextures.ts).
+// A block's number is also its layer in the ground's textures (blockTextures.ts).
 
 /** Every block needs its colour in terrain.worker.ts BLOCK_COLORS and its texture layer too, or it is drawn blank. */
 export const BLOCK_ID = {

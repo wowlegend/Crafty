@@ -8,6 +8,7 @@ import { deriveMaxStats } from '../game/progression.ts';
 import type { RelicName } from '../game/relics.ts';
 import { STARTING_BAG, STARTING_BLADE } from '../game/startingBag.ts';
 import { giantOf, type GiantName, type WeaponName } from '../game/weapons.ts';
+import { NO_WONDERS, SETS_FOR, found, put, wonderFrom, type Source, type Wonder, type Wonders } from '../game/wonders.ts';
 import { resolvePlacement } from '../world/placementEconomy.ts';
 import type { Chest, Counts, GameState, GetState, SetState, Slice, Slot } from './gameState.ts';
 
@@ -29,6 +30,8 @@ export interface BagFields {
   crates: Crates;
   /** How far each giant weapon is tempered. */
   weaponTemper: Partial<Record<GiantName, number>>;
+  /** The wonders found, and those in each weapon (game/wonders.ts). */
+  wonders: Wonders;
   inventory: { blocks: Counts; tools: Counts; magic: Counts };
   chests: Map<string, Chest>;
 }
@@ -39,6 +42,8 @@ export interface BagTakes {
   buyForgeOffer: [offer: { id: string }];
   setFrostCharge: [charge: number];
   forgeGiant: [weapon: WeaponName];
+  findWonder: [from: Source, weapon: string, first?: Wonder];
+  putWonder: [weapon: string, at: number, wonder: Wonder | null];
   /** `away`: in a friend's world, whose chests are not theirs. */
   sellSpareWeapon: [weapon: string, away?: boolean];
   equipItem: [slot: Slot, item: ItemName];
@@ -161,6 +166,7 @@ export const bag = (set: SetState, get: GetState) => ({
   // The weapon crates (game/crates.ts): what this player has opened, and how far each giant weapon is tempered.
   crates: EMPTY_CRATES,
   weaponTemper: {},
+  wonders: NO_WONDERS,
   // The merchant's first is a present. True when one went in the bag.
   buyCrate: () => {
     const { crates, coins } = get();
@@ -171,19 +177,38 @@ export const bag = (set: SetState, get: GetState) => ({
     return true;
   },
   // The weapon is in the bag before the reel turns, so nothing that stops the reel loses it. `copies` counts this one; null with no crate.
-  openCrate: () => {
+  // `lies`: one that lies in the world, and not in the bag.
+  openCrate: (lies = false) => {
     const s = get();
-    const have = Math.floor(s.inventory.blocks[CRATE] || 0);
+    const have = lies ? s.cratesOut : Math.floor(s.inventory.blocks[CRATE] || 0);
     if (have < 1) return null;
     const { weapon, crates } = rollCrate(s.crates, Math.random(), Math.random());
     const had = copiesOf(s, weapon.name);
     const isNew = had === 0 && copiesOf(s, giantOf(weapon.name)) === 0;
-    const blocks = { ...s.inventory.blocks };
-    delete blocks[CRATE];
-    if (have > 1) blocks[CRATE] = have - 1;
-    set({ crates, inventory: { ...s.inventory, blocks } });
+    if (lies) set({ crates, cratesOut: have - 1 });
+    else {
+      const blocks = { ...s.inventory.blocks };
+      delete blocks[CRATE];
+      if (have > 1) blocks[CRATE] = have - 1;
+      set({ crates, inventory: { ...s.inventory, blocks } });
+    }
     get().addToInventory(weapon.name);
-    return { weapon, isNew, copies: had + 1 };
+    return { weapon, isNew, copies: had + 1, wonder: get().findWonder('crate', weapon.name) };
+  },
+  // `weapon` was found at `from`, or took part in a deed there, with a wonder of that place in it (`first`, if nobody here has seen it): which, how great it is now, and whether that weapon had room. Null where the place has none left.
+  findWonder: (from, weapon, first) => {
+    const id = first && !get().wonders.known[first] ? first : wonderFrom(get().wonders, from, Math.random());
+    if (!id) return null;
+    const { wonders, won } = found(get().wonders, id, weapon);
+    set({ wonders });
+    return won;
+  },
+  // Mara puts a wonder in a weapon, for coins, or takes one out for nothing. False, and nothing changed, where it may not be.
+  putWonder: (weapon, at, wonder) => {
+    const { wonders, coins } = get(), next = put(wonders, weapon, at, wonder), price = wonder ? SETS_FOR : 0;
+    if (!next || coins < price) return false;
+    set({ wonders: next, coins: coins - price });
+    return true;
   },
   // Two of `name` into its giant, or a spare into the giant already owned. Answers what was made, or null.
   forgeGiant: (name) => {

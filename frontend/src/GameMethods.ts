@@ -2,9 +2,11 @@
  * What one system asks another to do inside a frame, without React and without the store. A system installs its own when it
  * mounts, so before that, and in a test, a method is missing: every one is optional.
  */
+import type { PlayerId } from './net/messages.ts';
+import type { Weapon } from './game/weapons.ts';
 import type { Line } from './i18n/i18n.ts';
 import type { Color } from 'three';
-import type { EntityId, Mob } from './ecs/entity.ts';
+import type { EntityId, LootDrop, Mob } from './ecs/entity.ts';
 import type { ChestKind } from './drops/chestFind.ts';
 import type { Rng } from './game/simRandom.ts';
 import type { RelicName } from './game/relics.ts';
@@ -67,6 +69,12 @@ interface Methods {
 
   // drops/useTreasureChests.ts: a blade comes round from (x, z) along `yaw`: a chest in its way is opened by it, and what only looks like one is struck
   strikeChest(x: number, z: number, yaw: number): void;
+  /** A blow from (x, z) the way `yaw` on the weapon crates there; the one to be struck from where the player stands; and the bag's laid out before them, how many (night/crateBreak.ts). */
+  strikeCrates(x: number, z: number, yaw: number, reach?: number): void;
+  crateNear(calm?: boolean): LootDrop | null;
+  layCrates(): number;
+  /** A friend's blow on a crate of theirs, for this page to show. */
+  friendCrate(of: PlayerId, at: Point, spin: number, n: number, weapon: Weapon): void;
 
   // SimplifiedNPCSystem.tsx: words and bursts over the world
   spawnPerfectText(position: Point): void;

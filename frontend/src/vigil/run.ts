@@ -28,6 +28,7 @@ import { surfaceBlockAt } from '../world/climate.ts';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.ts';
 import { loadedTrees } from '../world/loadedTrees.ts';
 import { STUMP } from '../world/treeCut.ts';
+import { landOf } from '../world/worldSeed.ts';
 import { TREE_KIND, TREE_KINDS, TREE_STRIDE } from '../world/treeKinds.ts';
 import { seen } from '../world/vigilRoad.ts';
 import { flight, landing } from './arc.ts';
@@ -108,7 +109,7 @@ export function installVigil(): () => void {
     return null;
   };
   /** From the world's seed and the night, so that a reload finds the same day. */
-  const roll = (salt: number) => { const n = Math.sin((S().worldSeed ?? 1) % 9973 * 12.9898 + tonight(S()) * 78.233 + salt * 37.719) * 43758.5453; return n - Math.floor(n); };
+  const roll = (salt: number) => { const n = Math.sin(landOf(S().worldSeed ?? 1) % 9973 * 12.9898 + tonight(S()) * 78.233 + salt * 37.719) * 43758.5453; return n - Math.floor(n); };
   const beast = () => mobsQuery.entities.find((e) => e.missionVigil === true && e.health > 0 && !e.dyingUntil) ?? null;
 
   const newDay = (n: number) => {

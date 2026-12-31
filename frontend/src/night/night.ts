@@ -41,7 +41,8 @@ import { startDawnPayoff } from './dawnPayoff.ts';
 import { startBloodPay } from './bloodPay.ts';
 import { BloodTally } from './bloodViews.tsx';
 import { CrateDropRender } from './spoilsViews.tsx';
-import { spillCoins, dropCrate } from './spoils.ts';
+import { spillCoins, dropCrate, layOut } from './spoils.ts';
+import { crateNear, friendCrate, strikeCrates } from './crateBreak.ts';
 import { installBloodSky } from '../render/bloodSky.ts';
 import { loadCharacterModel, MOB_MODEL_URLS } from '../render/characterModels.ts';
 import { fetchCrate } from '../render/CrateModel.tsx';
@@ -111,7 +112,7 @@ export function installNight() {
     play: (voice, at) => useGameStore.getState().playSpatialSound?.(voice, at, 1, 60, false),
   });
   useGameStore.setState({ bloodViews: { Tally: BloodTally, Crate: CrateDropRender } });
-  Object.assign(GameMethods, { dropCrate: (at: Triple, wait?: number) => dropCrate(at, null, wait), nextRelic: (roll: number) => pickRelic(useGameStore.getState(), roll) });
+  Object.assign(GameMethods, { strikeCrates, crateNear, friendCrate, layCrates: layOut, dropCrate: (at: Triple, wait?: number) => dropCrate(at, null, wait), nextRelic: (roll: number) => pickRelic(useGameStore.getState(), roll) });
   // The world's mobs arrive in groups from here on: the spawner hands its anchors to this placer.
   useGameStore.setState({
     // One Hearth for everyone: whoever presses, its leader lights it (net/role.ts act).
@@ -163,7 +164,8 @@ export function installNight() {
       s.triggerCameraShake(1);
     },
     drop: (at) => dropCrate(at),
-    crate: () => cratesQuery.first?.position ?? null,
+    crate: () => cratesQuery.entities.find((c) => c.of === undefined)?.position ?? null, // not a friend's
+    waits: () => !!crateNear() && !crateNear(true),
     owe: (crate) => useGameStore.setState((s) => { const { first: _had, ...rest } = s.crates; return { crates: crate ? { ...rest, first: true } : rest }; }),
     reveal: ({ position: { x, y, z } }) => {
       const s = useGameStore.getState();

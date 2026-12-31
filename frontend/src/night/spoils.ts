@@ -1,5 +1,5 @@
 // spoils.ts — what a blood moon's monsters leave on the ground: coins that scatter and fly to the player, and a lord's
-// weapon crate, which falls with its whole weight and waits to be walked over. They live in the game's own pools: a coin is
+// weapon crate, which falls with its whole weight and waits to be broken open (crateBreak.ts). They live in the game's own pools: a coin is
 // a wisp that pays the purse (drops/spill.ts), a crate a loot drop with its own fall and its own welcome
 // (systems/LootSystem.jsx reads `step`, `landed` and `taken` off it).
 import * as THREE from 'three';
@@ -13,6 +13,7 @@ import { simStream } from '../game/simRandom.js';
 import { PICKUP_LIFETIME_S, PICKUP_CULL_RANGE } from '../game/xpOrbStepper.js';
 import { nextSpawnId } from '../systems/_npcShared.js';
 import { spillPurse } from '../drops/spill.ts';
+import { layCrates, stepBroken, tellCrate } from './crateBreak.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 
 const DROP_POP = simStream('drop-pop');
@@ -24,10 +25,8 @@ export const spillCoins = (amount: number, pos: Triple) => spillPurse(amount, CO
 
 const EMBER = '#FF7A2B'; // the crate's own light, on its dust as it lands and its pop as it is taken
 const FELT_M = 14;
-/** This near its foot, metres across the ground, a crate is the player's: it is walked up to, not pulled in. */
-const REACH_M = 1.7;
-/** It lies this long after landing before a hand can take it, so one that lands at the player's feet is seen to land. */
-const REST_S = 0.45;
+/** Whoever is this near one, metres, is about to break it open, and it stays for them. */
+const NEAR_M = 12;
 /** Ground this much higher than the crate is a wall: it drops down the near side of it. */
 const WALL_M = 0.8;
 /** With no ground known under it, it is taken to have landed after this. */
@@ -63,13 +62,15 @@ const stepCrate: DropStep = (crate, delta, ctx) => {
     crate.landedAt = crate.age;
     return { collected: false, landed: true };
   }
+  const broken = stepBroken(crate);
+  if (broken) return broken;
   const pp = ctx.playerPos;
-  const away = Math.hypot(pp.x - p.x, pp.z - p.z), up = pp.y - p.y;
-  if (away > REACH_M && (crate.age >= PICKUP_LIFETIME_S || away > PICKUP_CULL_RANGE)) return BANKED;
+  const away = Math.hypot(pp.x - p.x, pp.z - p.z);
+  if (away > NEAR_M && (crate.age >= PICKUP_LIFETIME_S || away > PICKUP_CULL_RANGE)) return BANKED;
   if (walled(p.x, p.z)) outOfTheHouse(p, floor, walled); // the village's houses come a few seconds into a visit
   const gy = floor(p.x, p.z);
   if (gy !== null) p.y = gy;
-  return { collected: crate.age - crate.landedAt > REST_S && away <= REACH_M && up > -1.5 && up < 4 };
+  return { collected: false };
 };
 
 /** It comes down: heard and seen where it lands, and felt underfoot by whoever stands near. */
@@ -81,12 +82,12 @@ function landed({ position: p }: LootDrop, playerPos: Flat) {
   if (Math.hypot(playerPos.x - p.x, playerPos.z - p.z) < FELT_M) s.triggerCameraShake?.(0.7);
 }
 
-/** It goes in the bag, by the player's own hand or banked from where they left it. */
-function taken({ position }: LootDrop, inHand: boolean) {
+/** Left behind, it goes in the bag; and one whose blows had begun holds nothing any more, but what was in it is told. */
+function taken(crate: LootDrop) {
+  if (crate.strike) { tellCrate(crate); return; }
   const s = useGameStore.getState();
   s.addToInventory(CRATE, 1);
   useGameStore.setState({ cratesOut: Math.max(0, s.cratesOut - 1) });
-  if (inHand) GameMethods.spawnLootPop?.(position, EMBER);
   s.addNotification?.('notice.blood.crate', 'reward', { each: true });
 }
 
@@ -102,3 +103,11 @@ export function dropCrate(pos: Triple, away: Flat | null = null, wait = 0) {
   });
   useGameStore.setState((s) => ({ cratesOut: s.cratesOut + 1 }));
 }
+/** The bag's own come down before the player, their locks to them, to be broken open: how many did (crateBreak.ts). */
+export const layOut = () => layCrates(({ x, y, z }, wait, away) => {
+  ecs.add({
+    id: nextSpawnId(), isLootDrop: true, crate: true, item: CRATE, xp: 0, step: stepCrate, landed, taken,
+    position: new THREE.Vector3(x, y + 1.5, z), velocity: new THREE.Vector3(0, -1, 0), spin: away + DROP_POP() * 0.5 - 0.25, age: -wait,
+  });
+  useGameStore.setState((s) => ({ cratesOut: s.cratesOut + 1 }));
+});

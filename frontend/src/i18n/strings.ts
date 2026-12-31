@@ -296,6 +296,7 @@ const EN = {
     'act.talk': 'Talk to {who}',
     'act.chest': 'Open the chest',
     'act.hold': 'Wake the shrine',
+    'act.crate': 'Hit it open!',
     'act.light': 'Take its light home',
     'act.mirror': 'Turn the mirror',
     'act.glass': 'Turn the hourglass',

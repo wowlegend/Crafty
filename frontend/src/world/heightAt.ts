@@ -11,7 +11,8 @@ import { smoothstep } from '../utils/maths.ts';
 import { SEA_APART, seaAt, seaColumn, seaKeepsClear, seaPlace, coastColumn, coastContinent, type SeaColumn } from '../sea/seaColumn.ts';
 import type { BlockId } from './blockIds.ts';
 import { bedded, carvedRelief, riverWall } from './carve.ts';
-import { isCarved, type LandAt, type Noise } from './worldNoise.ts';
+import { stackAt, stackHere } from './seaStacks.ts';
+import { isCarved, isStacked, type LandAt, type Noise } from './worldNoise.ts';
 
 export { wildness, HOME_CALM_INNER, LAIR_CALM_INNER, LAIR_SITE } from './wilds.ts';
 
@@ -115,6 +116,11 @@ function naturalHeight(noise2D: Noise, worldX: number, worldZ: number, landAt: L
   if (isCarved(noise2D)) {
     const far = wildness(worldX, worldZ), side = 4 * share * (1 - share);
     baseHeight = bedded(noise2D, worldX, worldZ, cut + riverWall(noise2D, worldX, worldZ, far, side, land - RIVER_BED_Y), far, side);
+  }
+
+  if (sea === null && isStacked(noise2D) && stackAt(noise2D, worldX, worldZ, continent, naturalsOf(noise2D).sea)) {
+    ({ continent } = stackHere);
+    if (stackHere.rock) baseHeight = stackHere.ground;
   }
 
   const own: LandColumn = { continent, moisture, temperature, n, baseHeight, river, block: 0 };

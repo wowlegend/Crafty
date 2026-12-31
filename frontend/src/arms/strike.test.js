@@ -1,5 +1,5 @@
 // The blows themselves, through the real store, the real mob list and a damage path that only takes health off.
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import * as THREE from 'three';
 import { ecs, mobsQuery } from '../ecs/world';
 import { GameMethods } from '../GameMethods';
@@ -12,7 +12,7 @@ import { worldNow } from '../game/worldClock.js';
 import { isFrozen, shatter } from '../game/frost.js';
 import { weaponMoves, ALL_WEAPONS } from '../game/weapons.js';
 import { G, builtLand, hut } from '../../tests/_support/builtLand.js';
-import { blowsOf, landNova, landStrike } from './strike.js';
+import { bladeSwings, blowsOf, landNova, landStrike } from './strike.js';
 import { fightLine } from '../audio/fightLine.ts';
 import { flights, resetArms, stepArms, throwShards } from './armsWorld.js';
 
@@ -53,6 +53,15 @@ describe('each kind of weapon reaches its own way', () => {
     side.health = 100;
     landStrike(swing('Hunting Spear'), env());
     expect(hurt()).toEqual([far]);
+  });
+
+  it('a beast\'s blow, a rider\'s and a swimmer\'s break a crate open too, and the hero\'s own blade does it once', () => {
+    const at = vi.fn(); GameMethods.strikeCrates = at;
+    onTestFinished(() => { delete GameMethods.strikeCrates; });
+    landStrike(swing(null), env());
+    expect(at.mock.calls).toEqual([[0, 0, expect.closeTo(Math.PI, 5)]].map(([x, z, yaw]) => [expect.closeTo(x, 5), expect.closeTo(z, 5), yaw]));
+    bladeSwings(swing('Militia Sword'), env());
+    expect(at).toHaveBeenCalledTimes(1);
   });
 
   it('a beast\'s blow sounds on each it meets, with the last breath of the one it kills', () => {

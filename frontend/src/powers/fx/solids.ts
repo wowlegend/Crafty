@@ -1,4 +1,5 @@
-// solids.ts: what a power makes of matter and not of light: ice standing out of the ground, stone torn from it. Two instanced draws
+// solids.ts: what a power makes of matter and not of light: ice standing out of the ground, stone torn from it, and what a weapon's wonder leaves
+// (a blade, a bomb, a bubble: ../wonders.ts). Instanced draws
 // in the scene's own light, on either renderer.
 import * as THREE from 'three';
 import { worldNow } from '../../game/worldClock.ts';
@@ -6,6 +7,8 @@ import { idols, orbit, orbs, pillars } from '../fields.ts';
 import { bearer, inHandOf, stoneOf, theirs } from '../mirror.ts';
 import { hand, spikes } from '../spells.ts';
 import { flights } from '../stage.ts';
+import { heightOf } from '../bodies.ts';
+import { chain, left } from '../wonders.ts';
 
 const h1 = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 
@@ -35,7 +38,52 @@ function stone() {
   return g;
 }
 
-const ICE = 260, STONES = 60;
+/** A blade a metre long, point up: a narrow diamond, with the ridge down its middle. */
+function steel() {
+  const w = 0.085, d = 0.026, shoulder = 0.78, at = [[w, 0], [0, d], [-w, 0], [0, -d]] as const, pos: number[] = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, z] = at[i], [u, v] = at[(i + 1) % 4];
+    const rows = [0, 0.3, 0.5, shoulder];
+    for (let r = 0; r < 3; r++) { const lo = rows[r], hi = rows[r + 1]; pos.push(x, lo, z, u, hi, v, u, lo, v, x, lo, z, x, hi, z, u, hi, v); }
+    pos.push(x, shoulder, z, 0, 1.06, 0, u, shoulder, v);
+  }
+  const g = new THREE.BufferGeometry(), tint = new Float32Array(pos.length), c = new THREE.Color(), hot = new THREE.Color('#FFAE3C'), dark = new THREE.Color('#4E5A68'), edge = new THREE.Color('#A9B6C4');
+  // Fresh out of the ground it is hot at its foot, dark up its middle, and bright at the point.
+  for (let i = 0; i < pos.length; i += 3) { const y = pos[i + 1]; c.copy(dark).lerp(y < 0.4 ? hot : edge, y < 0.1 ? 1 : y < 0.4 ? 0.35 : y < 0.6 ? 0 : 0.8); tint.set([c.r, c.g, c.b], i); }
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('color', new THREE.BufferAttribute(tint, 3));
+  g.computeVertexNormals();
+  return g;
+}
+/** A bomb as a child draws one: a ball, a neck and a bit of cord. */
+function bomb() {
+  const parts = [new THREE.SphereGeometry(0.3, 18, 14), new THREE.CylinderGeometry(0.1, 0.12, 0.12, 12).translate(0, 0.31, 0), new THREE.CylinderGeometry(0.018, 0.018, 0.2, 5).rotateZ(-0.5).translate(0.05, 0.44, 0)].map((g) => g.toNonIndexed());
+  const pos = new Float32Array(parts.flatMap((g) => [...g.getAttribute('position').array])), nor = new Float32Array(parts.flatMap((g) => [...g.getAttribute('normal').array])), g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  return g;
+}
+
+/** A link of chain, 0.3 long. */
+const link = () => new THREE.TorusGeometry(0.085, 0.028, 6, 12).scale(1.55, 1, 1);
+/** A wave coming on, five metres wide and going the way of z: a back that rises, a lip that curls over, and foam on it. */
+function breaker() {
+  const side = [[-2.1, 0], [-1.4, 0.24], [-0.8, 0.66], [-0.3, 1.14], [0.12, 1.46], [0.52, 1.5], [0.8, 1.28], [0.84, 1.02], [0.62, 0.98], [0.5, 1.12], [0.3, 1.02], [0.2, 0.7], [0.26, 0.34], [0.5, 0]] as const;
+  const across = 18, pos: number[] = [], tint: number[] = [], index: number[] = [], sea = new THREE.Color('#0F6C9A'), foam = new THREE.Color('#F2FCFF'), c = new THREE.Color();
+  for (let i = 0; i <= across; i++) {
+    const u = i / across, fall = Math.min(1, Math.sin(u * Math.PI) * 1.9) ** 0.6, x = (u - 0.5) * 5.2;
+    side.forEach(([z, y], k) => {
+      const wob = 1 + 0.05 * Math.sin(i * 1.7 + k * 0.6) * (y / 1.5);
+      pos.push(x, y * fall * wob, z * (0.55 + 0.45 * fall) - (1 - fall) * 0.9);
+      c.copy(sea).lerp(foam, k > 3 && k < 11 ? 0.62 + 0.36 * h1(i * 3 + k) : k === 3 ? 0.22 + 0.4 * h1(i * 5) : 0.04 + 0.12 * h1(i + k * 5)); tint.push(c.r, c.g, c.b);
+      if (i < across && k < side.length - 1) { const a = i * side.length + k, b = a + side.length; index.push(a, a + 1, b, a + 1, b + 1, b); }
+    });
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3)); g.setIndex(index); g.computeVertexNormals();
+  return g;
+}
+
+const LINKS = 70;
+const ICE = 260, STONES = 60, BLADES = 60, FEW = 10;
 /** How large a stone is that circles somebody. */
 const CIRCLES_M = 0.42;
 export function makeSolids() {
@@ -43,10 +91,16 @@ export function makeSolids() {
   group.name = 'powers-solids';
   const ice = new THREE.InstancedMesh(crystal(), new THREE.MeshStandardMaterial({ color: '#BDE6FF', emissive: '#2A86C8', emissiveIntensity: 0.32, roughness: 0.14, metalness: 0, transparent: true, opacity: 0.86, flatShading: true }), ICE);
   const rock = new THREE.InstancedMesh(stone(), new THREE.MeshStandardMaterial({ color: '#857A6D', roughness: 0.96, flatShading: true }), STONES);
-  for (const m of [ice, rock]) { m.count = 0; m.visible = false; m.frustumCulled = false; group.add(m); }
-  ice.receiveShadow = rock.castShadow = rock.receiveShadow = true;
+  const blade = new THREE.InstancedMesh(steel(), new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#5A3208', emissiveIntensity: 0.16, roughness: 0.34, metalness: 0.45, side: THREE.DoubleSide }), BLADES);
+  const ball = new THREE.InstancedMesh(bomb(), new THREE.MeshStandardMaterial({ color: '#23262E', emissive: '#20242E', emissiveIntensity: 0.3, roughness: 0.28, metalness: 0.2 }), FEW);
+  const film = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 28, 20), new THREE.MeshStandardMaterial({ color: '#CDF4FF', emissive: '#5FC8E8', emissiveIntensity: 0.22, roughness: 0.05, transparent: true, opacity: 0.26, depthWrite: false }), FEW);
+  const links = new THREE.InstancedMesh(link(), new THREE.MeshStandardMaterial({ color: '#E9C77A', emissive: '#C47A12', emissiveIntensity: 0.4, roughness: 0.35, metalness: 0.3 }), LINKS);
+  const wave = new THREE.InstancedMesh(breaker(), new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#0E4B66', emissiveIntensity: 0.3, roughness: 0.18, transparent: true, opacity: 0.9, side: THREE.DoubleSide }), 4);
+  const all = [ice, rock, blade, ball, film, links, wave];
+  for (const m of all) { m.count = 0; m.visible = false; m.frustumCulled = false; group.add(m); }
+  ice.receiveShadow = rock.castShadow = rock.receiveShadow = blade.castShadow = ball.castShadow = true;
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
-  let nIce = 0, nRock = 0;
+  let nIce = 0, nRock = 0, nBlade = 0, nBall = 0, nFilm = 0, nLinks = 0, nWave = 0;
   const put = (mesh: THREE.InstancedMesh, n: number, x: number, y: number, z: number, rx: number, ry: number, rz: number, w: number, h: number) => {
     mesh.setMatrixAt(n, _m.compose(_p.set(x, y, z), _q.setFromEuler(_e.set(rx, ry, rz)), _s.set(w, h, w)));
   };
@@ -63,7 +117,7 @@ export function makeSolids() {
     group,
     step() {
       const now = worldNow();
-      nIce = nRock = 0;
+      nIce = nRock = nBlade = nBall = nFilm = nLinks = nWave = 0;
       const rise = (from: number, until: number) => { const u = Math.min(1, (now - from) / 130); return (1 - (1 - u) ** 3) * (1 + 0.12 * Math.sin(Math.min(1, u) * Math.PI)) * Math.min(1, Math.max(0, (until - now) / 420)); };
       for (const s of spikes) cluster(s.x, s.y, s.z, s.h, 0.62, s.seed * 9, rise(s.from, s.until), 4);
       for (const p of pillars) {
@@ -71,6 +125,20 @@ export function makeSolids() {
         if (p.el === 'frost') cluster(p.x, p.y, p.z, 2.9, 0.9, p.seed * 9, up, 7);
         else if (p.el === 'steel' || p.el === 'dust') for (let i = 0; i < 4; i++) stones(p.x + (h1(p.seed + i) - 0.5) * 0.3, p.y + (0.35 + i * 0.68) * up - (1 - up), p.z + (h1(p.seed * 2 + i) - 0.5) * 0.3, 1.25 - i * 0.2, i * 1.7, p.seed + i);
       }
+      for (const l of left) {
+        const up = rise(l.from, l.until), turn = l.seed * Math.PI * 2, lean = 0.12 + 0.2 * h1(l.seed * 7);
+        if (l.kind === 'blade' && nBlade < BLADES) put(blade, nBlade++, l.x, l.y - l.size * (1 - up) - 0.06, l.z, Math.sin(turn) * lean, turn * 3, -Math.cos(turn) * lean, 1.15 * Math.sqrt(l.size), l.size);
+        else if (l.kind === 'bomb' && nBall < FEW) { const beat = 1 + 0.16 * Math.abs(Math.sin((now - l.from) * (0.004 + 0.012 * ((now - l.from) / (l.until - l.from))))); put(ball, nBall++, l.x, l.y + 0.1, l.z, 0.2, turn, 0.15, l.size * beat * up, l.size * beat * up); }
+        else if (l.kind === 'wave' && nWave < 4) put(wave, nWave++, l.x, l.y - 0.08, l.z, 0, Math.atan2(l.dx ?? 0, l.dz ?? 1), 0, 1, l.size * up);
+        else if (l.kind === 'bubble' && nFilm < FEW) { const w = 0.05 * Math.sin(now * 0.006 + turn); put(film, nFilm++, l.x, l.y, l.z, 0, now * 0.0006, 0, l.size * (1 + w) * up, l.size * (1 - w) * up); }
+      }
+      if (now < chain.until) chain.all.forEach((e, i) => {
+        const o = chain.all[i + 1];
+        if (!o) return;
+        // It hangs between them, more the nearer they are.
+        const a = e.position, b = o.position, ya = a.y - 0.5 + heightOf(e) * 0.55, yb = b.y - 0.5 + heightOf(o) * 0.55, d = Math.hypot(b.x - a.x, yb - ya, b.z - a.z), n = Math.min(16, Math.max(3, Math.round(d / 0.24))), sag = Math.min(0.6, 0.9 / (0.6 + d)), yaw = Math.atan2(-(b.z - a.z), b.x - a.x);
+        for (let k = 0; k <= n && nLinks < LINKS; k++) { const u = k / n; put(links, nLinks++, a.x + (b.x - a.x) * u, ya + (yb - ya) * u - sag * 4 * u * (1 - u), a.z + (b.z - a.z) * u, k % 2 ? Math.PI / 2 : 0, yaw, 0, 1.15, 1.15); }
+      });
       for (const d of idols) {
         const up = rise(d.from, d.until);
         for (let i = 0; i < 3; i++) stones(d.x, d.y + (0.3 + i * 0.55) * up - (1 - up), d.z, [1.05, 0.72, 0.5][i], i * 0.9, 0.3 * i + 0.1);
@@ -84,8 +152,8 @@ export function makeSolids() {
         w.orbs.forEach((o, i) => { if (o.rock) { const q = orbit(at.body, i, w.orbs.length, o.since, now, true); stones(q.x, q.y, q.z, CIRCLES_M, now * 0.004, h1(o.since)); } });
         if (w.held?.rock && !inHandOf(w)) { const q = stoneOf(at); stones(q.x, q.y, q.z, 1.35 * Math.min(1, (now - w.held.from) / 200), now * 0.0012, 0.4); }
       }
-      for (const [m, n] of [[ice, nIce], [rock, nRock]] as const) { m.count = n; m.visible = n > 0; if (n) m.instanceMatrix.needsUpdate = true; }
+      for (const [m, n] of [[ice, nIce], [rock, nRock], [blade, nBlade], [ball, nBall], [film, nFilm], [links, nLinks], [wave, nWave]] as const) { m.count = n; m.visible = n > 0; if (n) m.instanceMatrix.needsUpdate = true; }
     },
-    dispose() { for (const m of [ice, rock]) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); m.dispose(); } },
+    dispose() { for (const m of all) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); m.dispose(); } },
   };
 }

@@ -22,6 +22,8 @@ import { Portrait } from '../Portrait.tsx';
 import { Key } from '../primitives/index.ts';
 import { useShownNotices } from '../useNotices.ts';
 import { useWonGear } from '../wonGear.ts';
+import { useWonderNews } from '../wonderNews.ts';
+import { useCratesWon } from '../crateWon.ts';
 
 const SHOWN_S = 6, WITH_A_CHOICE_S = 10, LOOK_MS = 200, MOST = 6;
 /** What a line of the creatures' own words says, or nothing while they have not come (creatures/creatureChunk.ts). */
@@ -54,7 +56,7 @@ function along(): boolean {
   return true;
 }
 
-const calm = (s: GameState) => !inTrouble() && !useWonGear.getState().up && useShownNotices.getState().notices.every((n) => n.type === 'loot') && !s.missionCard && !s.spineCard && !s.missionShot && !s.coach && !s.fishing;
+const calm = (s: GameState) => !inTrouble() && !useWonGear.getState().up && !useCratesWon.getState().all.length && !useWonderNews.getState().up && useShownNotices.getState().notices.every((n) => n.type === 'loot') && !s.missionCard && !s.spineCard && !s.missionShot && !s.coach && !s.fishing;
 
 export function FriendCard() {
   const t = useT(), keys = useHudMode() === 'keys', { up } = useFriendNews();

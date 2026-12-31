@@ -8,7 +8,7 @@ import type { Bond } from './bonds.ts';
 import { carried, carryTo } from './carry.ts';
 import { bladeHolds, inHand, lightBlade } from './caster.ts';
 import { breakIt, grow, lightUp, mayStrike, nearest, world } from './deeds.ts';
-import { CAST, type Cast, type Element } from './elements.ts';
+import { CAST, elementOf, type Cast, type Element } from './elements.ts';
 import { eye } from './eye.ts';
 import { shade, whirl } from './fields.ts';
 import { flat, me, onFloor, shake, type Blow, type Deed } from './runes/kit.ts';
@@ -50,7 +50,7 @@ const wheel: Deed = {
       if (d > 1.3) continue;
       f.over = true;
       flights.splice(flights.indexOf(f), 1);
-      if (f.el !== 'steel' && f.el !== 'dust' && f.el !== 'water') lightBlade(f.el);
+      if (elementOf(f.el) && f.el !== 'water') lightBlade(f.el as Cast);
       show('motes', f.el, eye.hand, 320, 1);
       sound('parry', p, 1.6, 16);
     }

@@ -1,5 +1,6 @@
 // build.ts: what this player wears: the family in each place, how great each rune is, and the Heart.
 import { worldNow } from '../game/worldClock.ts';
+import type { Wonder } from '../game/wonders.ts';
 import type { Book } from './book.ts';
 import { bondsIn, countOf, type Bond } from './bonds.ts';
 import { canPay, isCurse, type Curse } from './curses.ts';
@@ -7,8 +8,8 @@ import { bonds as asked } from './on.ts';
 import { CAST, COST, type Cast } from './elements.ts';
 import { FAMILIES, HEARTS, HEART_OF, PLACES, TIERS, familyOf, isRune, placeOf, runeOf, type Family, type Heart, type Place, type Rune } from './runes.ts';
 
-export interface Build { worn: Partial<Record<Place, Family>>; tier: Partial<Record<Rune, number>>; heart: Heart; open: Cast[]; /** The rune the worn relic is, and how great (game/relics.ts). */ relic: readonly [Rune, number] | null; bonds: readonly Bond[]; curses: readonly Curse[] }
-export const build: Build = { worn: {}, tier: {}, heart: 'beast', open: [...CAST], relic: null, bonds: [], curses: [] };
+export interface Build { worn: Partial<Record<Place, Family>>; tier: Partial<Record<Rune, number>>; heart: Heart; open: Cast[]; /** The rune the worn relic is, and how great (game/relics.ts). */ relic: readonly [Rune, number] | null; /** The wonders in the weapon in hand, and how great each is (game/wonders.ts). */ wonders: readonly (readonly [Wonder, number])[]; bonds: readonly Bond[]; curses: readonly Curse[] }
+export const build: Build = { worn: {}, tier: {}, heart: 'beast', open: [...CAST], relic: null, wonders: [], bonds: [], curses: [] };
 export const bonded = (b: Bond) => build.bonds.includes(b);
 export const cursed = (c: Curse) => build.curses.includes(c);
 

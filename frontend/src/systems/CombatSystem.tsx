@@ -7,7 +7,7 @@ import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { GameMethods, type DamageKind, type DamageSource, type Judged } from '../GameMethods.ts';
 import { bound, canBind, convertMobToAlly } from '../game/allegiance.ts';
-import { isCreature } from '../game/creatures.ts';
+import { isCreatureType } from '../game/creatureIds.ts';
 import { REACH_MS, isAskedFor, isBeaten, onBeaten, reached, spared } from '../game/spare.ts';
 import { roomAtHome } from '../world/squadChoices.ts';
 import { canPlayerDamage, damageableInCone, nearestDamageable } from '../combat/targeting.ts';
@@ -56,8 +56,8 @@ function wantsIt(entity: Mob): boolean {
   const s = useGameStore.getState(), now = worldNow();
   if (!s.binds || (bound(alliesQuery.entities).length >= s.binds && !roomAtHome(s))) return false;
   if (isAskedFor(entity, now)) return true;
-  if ((isCreature(entity.type) || !!entity.passive) && now - reached.at < REACH_MS) return true;
-  return isCreature(entity.type) ? !s.fieldGuide.bound.includes(entity.type) : entity.type === 'duskhound' && ![...s.squad, ...s.home].some((m) => m.type === 'duskhound' || m.type === 'grimhound');
+  if ((isCreatureType(entity.type) || !!entity.passive) && now - reached.at < REACH_MS) return true;
+  return isCreatureType(entity.type) ? !s.fieldGuide.bound.includes(entity.type) : entity.type === 'duskhound' && ![...s.squad, ...s.home].some((m) => m.type === 'duskhound' || m.type === 'grimhound');
 }
 
 /** Every blow on a monster lands here, and every death is paid here: it installs damageMob, killMob, captureMob and the two

@@ -19,6 +19,7 @@ import { gyre } from './gyre.js';
 import { hotspring } from './hotspring.js';
 import { wreck } from './wreck.js';
 import { grotto } from './grotto.js';
+import { rocks } from './rocks.js';
 import { bay } from './bay.js';
 import { loft } from './loft.js';
 import { whale } from './whale.js';
@@ -48,4 +49,4 @@ export const LEGS = [
   giant,
 ];
 /** Legs of their own, played when they are asked for by name. */
-export const ASKED = [haul, hold, anything, loft, hotspring, wreck, grotto, bay, whale, star, caps, bow, gyre, { name: 'new world', does: 'New World is pressed beside Continue, and begins in another land while the old one is kept', reload: true, limit: 200 }];
+export const ASKED = [haul, hold, anything, loft, hotspring, wreck, grotto, rocks, bay, whale, star, caps, bow, gyre, { name: 'new world', does: 'New World is pressed beside Continue, and begins in another land while the old one is kept', reload: true, limit: 200 }];

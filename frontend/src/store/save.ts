@@ -7,7 +7,7 @@ import { rewardParts } from '../game/rewardNotice.ts';
 import { readPrologueEligible } from '../game/prologueFlags.ts';
 import { keepStorage } from '../game/keepStorage.ts';
 import { byNewerGame, leavesOut, NewerSave } from '../game/newerSave.ts';
-import { asRespawned, BOSS_WIPE_REPAIR, buildSaveData, migrateRetired, migrateSaveData, TALENT_CUT, type Tombstone } from '../game/saveSchema.ts';
+import { asRespawned, BOSS_WIPE_REPAIR, buildSaveData, liveBlocks, migrateRetired, migrateSaveData, TALENT_CUT, type Tombstone } from '../game/saveSchema.ts';
 import { teleportPlayer } from '../game/stanceState.ts';
 import { deletedByHand, emptyPlaceholder, listWorlds, mintWorldId, pruneEmptySlots, readWorld, setActiveWorldId, type WorldMeta, type WorldSave, writeWorld } from '../game/worldSaves.ts';
 import { net } from '../net/company.ts';
@@ -81,7 +81,7 @@ export const save = (set: SetState, get: GetState, store: StoreApi<GameState>) =
     const saveData = migrateSaveData(rawSaveData);
     const owed = migrateRetired(saveData);
     // The save's own seed; one from before the field was played on 12345, whatever world is open now.
-    const land = savedSeed(saveData.game_state, saveData.world_data?.blocks ?? [], saveData.player_data?.position ?? null, rawSaveData.created_at), { worldSeed } = land;
+    const land = savedSeed(saveData.game_state, liveBlocks(saveData.world_data?.blocks), saveData.player_data?.position ?? null, rawSaveData.created_at), { worldSeed } = land;
     seedClimate(worldSeed);
     set((state) => {
       const loaded = fromSave(saveData, owed, state, land);

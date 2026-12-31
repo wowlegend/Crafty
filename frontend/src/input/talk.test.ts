@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it, onTestFinished, vi } from 'vitest';
 import { PerspectiveCamera } from 'three';
 import { ecs } from '../ecs/world.ts';
 import { clearPlayerPoint, setPlayerPoint } from '../game/playerPoint.ts';
@@ -42,6 +42,18 @@ it('nobody but the healer has a word for whoever is fought, and no shop opens in
     who('healer');
     expect(actNear(S())?.act).toBe('talk');
   }
+});
+
+it('the talk key at a crate is the blade\'s where the view is on it, and never digs where it is not', () => {
+  const crate = { position: { x: 0, y: 51, z: -2 } }, struck = vi.fn(), pressed = vi.fn(), camera = new PerspectiveCamera();
+  Object.assign(GameMethods, { crateNear: () => crate, strikeCrates: struck });
+  onTestFinished(() => { delete GameMethods.crateNear; delete GameMethods.strikeCrates; });
+  setPlayerPoint({ x: 0, y: 52, z: 0 });
+  useGameStore.setState({ gameCamera: camera, pressPrimary: pressed, playerPosition: { x: 0, y: 52, z: 0 } as never });
+  expect(actNear(S())).toEqual({ act: 'crate' });
+  expect([talkToNearest(S()), pressed.mock.calls.length, struck.mock.calls.length]).toEqual(['crate', 1, 0]);
+  camera.lookAt(-5, -3, 0); camera.updateMatrixWorld();
+  expect([talkToNearest(S()), pressed.mock.calls.length, struck.mock.calls.length]).toEqual(['crate', 1, 1]);
 });
 
 it('of two who stand and talk the one looked at answers, though the other is as near', () => {

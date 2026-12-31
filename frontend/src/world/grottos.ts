@@ -4,6 +4,8 @@
 import { hash01 } from '../game/grassVariation.ts';
 import { SEA_LEVEL } from './oceanProfile.ts';
 import type { Bed } from './shoals.ts';
+import { columnSurface } from './columnSurface.ts';
+import { onStack } from './seaStacks.ts';
 import type { Noise } from './worldNoise.ts';
 import { WRECK_SQUARE_M, wreckIn } from './wrecks.ts';
 
@@ -39,7 +41,11 @@ export function grottoIn(i: number, j: number, bed: (x: number, z: number) => Be
     for (let q = 0; q < 16 && room; q++) { const r = q % 2 ? 17 : 9, at = bed(x + Math.sin(q * 0.3927) * r, z + Math.cos(q * 0.3927) * r); room = at.isWater && SEA_LEVEL - at.groundY > 3 && SEA_LEVEL - at.groundY < 13.8; }
     if (!room) continue;
     let shore = 999, way = 0;
-    for (let q = 0; q < 16; q++) for (const r of [22, 30, 40, 55, 75, 100, 135]) if (r < shore && !bed(x + Math.sin(q * 0.3927) * r, z + Math.cos(q * 0.3927) * r).isWater) { shore = r; way = q * 0.3927; break; }
+    for (let q = 0; q < 16; q++) for (const r of [22, 30, 40, 55, 75, 100, 135]) {
+      if (r >= shore) break;
+      const sx = x + Math.sin(q * 0.3927) * r, sz = z + Math.cos(q * 0.3927) * r;
+      if (!bed(sx, sz).isWater && !onStack(columnSurface(noise2D, Math.floor(sx), Math.floor(sz)).continent)) { shore = r; way = q * 0.3927; }
+    }
     if (shore >= least) continue;
     // Its back, where the gap is, looks at the shore: its own -x is (sin way, cos way).
     least = shore; best = { key: `${i} ${j}`, x, z, y: here.groundY, yaw: Math.atan2(Math.cos(way), -Math.sin(way)) };

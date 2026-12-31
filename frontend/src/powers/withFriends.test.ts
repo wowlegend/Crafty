@@ -24,9 +24,11 @@ import { clearFields, mantle, orbs, pillars, raise, stepFields, twisters, whirl 
 import { coat } from './bondDeeds.ts';
 import { build } from './build.ts';
 import { NOTE } from './notes.ts';
+import { CRATE_WEAPONS } from '../game/weapons.ts';
 import { swingGreat } from './runes/steel.ts';
 import { awaken, clearMoments } from './moments.ts';
 import { aside, clearStage, flights, patches, runDue, show, WAKING } from './stage.ts';
+import { clearLeft, left, makeSmall, stepLeft, stepSmall, WONDER_DEEDS } from './wonders.ts';
 import { makeSunstone } from '../missions/sunstone.ts';
 import { rung, theirFlash } from '../missions/thrown.ts';
 
@@ -305,4 +307,43 @@ it('a friend\'s hound runs with them for as long as it does on their own page', 
   expect(flights).toMatchObject([{ kind: 'beast', theirs: FRIEND }]);
   pass(1200);
   expect(flights).toEqual([]);
+});
+
+it('a friend sees the wave, the blades and the small ones that a wonder of this player\u2019s made, and the wave runs on there by itself', () => {
+  company();
+  const e = husk(-2);
+  const heavy = { heavy: true, finisher: false, step: 0, dir: { x: 0, y: 0, z: -1 } } as never;
+  WONDER_DEEDS.riptide.done!(heavy, true, 1);
+  WONDER_DEEDS.irongarden.killed!(husk(-5), 1);
+  WONDER_DEEDS.smallwonder.met!(e, { x: 0, z: -1 } as never, heavy, 1); WONDER_DEEDS.smallwonder.done!(heavy, true, 1);
+  const told = tells()!;
+  WONDER_DEEDS.smallwonder.clear!();
+  expect(e.smallUntil).toBeUndefined();
+  clearLeft(); clearStage();
+  shows(FRIEND, told);
+  expect(new Set(left.map((l) => l.kind))).toEqual(new Set(['wave', 'blade']));
+  expect(left.every((l) => l.theirs === FRIEND)).toBe(true);
+  const crest = left.find((l) => l.kind === 'wave')!, z = crest.z;
+  for (let i = 0; i < 10; i++) { pass(20); stepLeft(0.02); }
+  expect(crest.z).toBeLessThan(z - 2);
+  expect(e.health).toBe(e.maxHealth);
+  // The small one was out of their reach, or is small there too, and grows back there on its own.
+  makeSmall(e, 100);
+  for (let i = 0; i < 400; i++) { pass(20); stepSmall(); }
+  expect(e.smallUntil).toBeUndefined();
+  forget(FRIEND);
+  expect(left).toEqual([]);
+});
+
+it('a crate that breaks is told with its place, its blows and what is in it', () => {
+  company();
+  const seen = vi.fn(); GameMethods.friendCrate = seen;
+  aside(() => [NOTE.crate, 1.5, 0, -2.2, 0.5, 3, 12]);
+  shows(FRIEND, tells()!);
+  const [of, at, spin, n, weapon] = seen.mock.calls[0]!;
+  expect([of, spin, n, weapon]).toEqual([FRIEND, 0.5, 3, CRATE_WEAPONS[12]]);
+  expect([at.x, at.y, at.z].map((v) => Math.round(v * 10))).toEqual([15, 0, -22]);
+  shows(FRIEND, { o: [0, 0, 0], a: [[NOTE.crate, 0, 0, 0, 0, 3, 99]] });
+  expect(seen, 'a weapon there is none of').toHaveBeenCalledTimes(1);
+  delete GameMethods.friendCrate;
 });
