@@ -11,7 +11,7 @@
  *   ... go --now                            only for a fix to a live game that cannot be played: live as it lands
  *   node scripts/dev/land.mjs status        what is waiting, what was stopped and why, and whether main is healthy
  *
- * A stopped PR did not land: it conflicts, or it is red. Merge origin/main into the branch, fix it, push, `go` again.
+ * A stopped PR did not land: it conflicts, it is red, or it takes out what others have just landed (../ci/undone.mjs). Merge origin/main into the branch, fix it, push, `go` again.
  * Merge main yourself only for that: the train does it for every rider.
  *
  * A PR that edits .github/workflows is landed from here, because GitHub lets no workflow push such a commit: `go --wait`
@@ -24,6 +24,7 @@ import { fileURLToPath } from 'node:url';
 import { api, ciRuns, ciVerdict, cut, cutOff, failedJobs, git, jobs, notes, ownRed, replaced, sh, sleep, tryGit } from '../ci/_gh.mjs';
 import { given, HOME, isSwitch, ledger, liveCommit, next, setLive, SITE, standing, steppedBack, turn, unlisted } from '../ci/live.mjs';
 import { mergeRegistry, REGISTRY } from '../ci/registry-merge.mjs';
+import { takesOut } from '../ci/undone.mjs';
 import { putRight, setNames, today } from './names.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -262,6 +263,9 @@ async function go(wait, first, now) {
     console.log(`this branch's commits carry wowlegend's name now: it is at ${right.slice(0, 10)}, the same files`);
     pr.head.sha = right;
   }
+  let old = null;
+  try { old = takesOut('origin/main', 'HEAD'); } catch (e) { console.log(`whether this branch takes out newer work cannot be told: ${String(e.stderr || e.message).trim().split('\n').pop()}`); }
+  if (old) return console.log(`stopped: this branch ${old.why}\n\n${old.more}`), 1;
   for (const [asked, label] of [[first, FIRST], [now, NOW]]) if (asked && !has(pr, label)) api(`repos/${REPO}/issues/${pr.number}/labels`, '-X', 'POST', '-f', `labels[]=${label}`);
   if (git('diff', '--name-only', `origin/main...HEAD`, '--', ':/.github/workflows')) {
     if (!wait) return console.log('this PR edits a workflow, so it lands from here: run go --wait'), 1;

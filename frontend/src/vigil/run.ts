@@ -10,7 +10,7 @@ import { tonight } from '../game/bloodMoon.ts';
 import { retireMob } from '../game/retireMob.ts';
 import { story } from '../game/road.ts';
 import {
-  biteOf, burnt, dawn, deepAfter, feed, heldBy, lays, LORD_DRINKS, MARK_EVERY, RINGS, ringOf, RISE_COSTS, sanitize, takes, throws, type Fuel, type Load, type Vigil,
+  biteOf, burnt, dawn, deepAfter, feed, heldBy, hungerOf, lays, lightOf, LORD_DRINKS, MARK_EVERY, NIGHT_S, RINGS, ringOf, RISE_COSTS, sanitize, takes, throws, WARMS, WORTH, type Fuel, type Load, type Vigil,
 } from '../game/vigil.ts';
 import { isWorldFrozenNow, worldNow } from '../game/worldClock.ts';
 import { GameMethods } from '../GameMethods.ts';
@@ -84,8 +84,19 @@ export function installVigil(): () => void {
   const eats = (id: number) => {
     const v = vigilOf(), o = v?.loads.find((l) => l.id === id);
     if (!v || !o || v.out !== null) return;
-    write(feed(burnt(v, id), o.kind, people()));
-    if (!S().isDay && S().hearthLit && S().hearthFlame > 0) store.setState({ hearthFlame: 1 });
+    const fed = feed(burnt(v, id), o.kind, people()), { isDay, hearthLit, hearthFlame } = S();
+    write(fed);
+    // One that grows burns as high as it can.
+    if (!isDay && hearthLit && hearthFlame > 0) { store.setState({ hearthFlame: fed.step > v.step ? 1 : Math.min(1, hearthFlame + WARMS * WORTH[o.kind]) }); burns = 0; }
+  };
+  /** How much of a quarter it has burned since the last was gone, and when that was last looked at on the world's clock. */
+  let burns = 0, burnsAt = 0;
+  const burnsDown = () => {
+    const s = S(), t = worldNow(), dt = Math.min(1, Math.max(0, (t - burnsAt) / 1000));
+    burnsAt = t;
+    if (s.isDay || s.dawnRush || !s.hearthLit || !(s.hearthFlame > 0) || vigilOf()?.out !== null) { if (s.isDay) burns = 0; return; }
+    burns += (dt * hungerOf(tonight(s), people())) / NIGHT_S;
+    if (burns >= 1) { burns = 0; store.setState({ hearthFlame: Math.max(0, s.hearthFlame - 0.25) }); }
   };
   /** Open ground `out` metres from the fire, on the bearing nearest `turn` that has some, or null. */
   const openGround = (out: number, turn: number): Point | null => {
@@ -189,6 +200,10 @@ export function installVigil(): () => void {
       if (s.isAlive !== was.isAlive) {
         if (!s.isAlive) { const p = me(); if (mine()) act('vigil.throw', { ...landing(p, { x: 0, y: 0, z: 0 }, floorAt), ms: 200 }); } else if (!s.liftedUp && !s.isDay) { act('vigil.rose'); s.addNotification?.('vigil.calls', 'warning'); }
       }
+      if (!s.isDay && s.vigil && s.hearthFlame < was.hearthFlame && s.hearthFlame > 0 && s.hearthFlame <= 0.5) {
+        s.addNotification?.(s.hearthFlame > 0.25 ? 'vigil.low' : 'vigil.last', 'danger');
+        sound('heartbeat', { x: HEARTH_BRAZIER.x, y: HEARTH_Y + 1, z: HEARTH_BRAZIER.z }, 0.7, 200);
+      }
       if (s.vigil !== was.vigil) changed(sanitize(was.vigil), vigilOf(s));
       if (!leadsWorld() || !s.vigil) return;
       if (!s.isDay && s.hearthLit && s.hearthFlame === 0 && was.hearthFlame > 0) queueMicrotask(goesOut);
@@ -281,7 +296,7 @@ export function installVigil(): () => void {
 
   let quarter = 0, gaveAt = -Infinity, was = performance.now(), bitten = 0;
   const lookForTree = (p: Flat) => {
-    const R = ringOf(vigilOf()!.step) - 2;
+    const R = lightOf(vigilOf()!.step, S().hearthFlame, S().isDay) - 2;
     let best = Infinity;
     seen.tree = null;
     for (const trees of loadedTrees.chunks.values()) for (let i = 0; i < trees.length; i += TREE_STRIDE) {
@@ -306,7 +321,9 @@ export function installVigil(): () => void {
     if (seen.hands && p.alive && byFire(p, GIVE_M) && now - gaveAt > 900) { gaveAt = now; lets(seen.hands, false); }
     if (++quarter % 3) return;
     // The dark beyond the light: nothing at first, and then it bites. A star in the hand keeps it off.
-    const out = flat(p, HEARTH_BRAZIER) - ringOf(v.step);
+    // Where it is seen to end: that moves, in or out, a little behind what the fire has.
+    const out = flat(p, HEARTH_BRAZIER) - Math.max(dark.r, lightOf(v.step, s.hearthFlame, s.isDay));
+    if (leads) burnsDown();
     const lit = v.loads.some((o) => o.kind === 'star' && o.by !== null && players().some((q) => q.id === o.by && flat(q, p) < STAR_M));
     dark.star = lit;
     seen.dark = p.alive && s.gameStarted && out > 1 && !lit ? seen.dark + dt * 3 : 0;

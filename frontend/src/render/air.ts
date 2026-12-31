@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import type { SkyFrame } from './mood.ts';
 import { hazeOf, skyWeather } from './skyWeather.ts';
 import { countryNow } from './countryAir.ts';
+import { seaNow } from './seaOfMist.ts';
 import { makeBreak, stormBreak } from './stormBreak.ts';
 
 /** One number for each of HOURS. */
@@ -46,7 +47,7 @@ export const gale = { much: 0, tint: new THREE.Color() };
 const GALE_CLEAR = 17;
 
 /** The air for sky frame `f` under `mood` (0 fair, 1 a full storm, 2 a boss's sky) and the weather, into `out`. */
-export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'moonDir' | 'sunColor' | 'storm' | 'skyHorizon' | 'fog' | 'glowColor' | 'glowStrength' | 'skyMid'>, mood: number, out: Air, weather = skyWeather, country = countryNow) {
+export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'moonDir' | 'sunColor' | 'storm' | 'skyHorizon' | 'fog' | 'glowColor' | 'glowStrength' | 'skyMid'>, mood: number, out: Air, weather = skyWeather, country = countryNow, sea = seaNow) {
   const s = f.sunDir[1] / 0.53; // the sun stands about 32 degrees up at noon (render/sunArc.js)
   const boss = Math.min(1, Math.max(0, mood - 1)), storm = f.storm;
   const rising = f.sunDir[0] * RISE[0] + f.sunDir[2] * RISE[1] > 0;
@@ -58,6 +59,9 @@ export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'moonDir' | 'sun
   // The hour's mist lies in the valley round the eye; what a wet country breathes out hangs where one stands, up a slope as well.
   const valley = Math.max(MIST_FLOOR, country.valley), slope = Math.max(0, country.floor - valley);
   out.floor = valley + slope * Math.min(1, country.mist / (country.mist + hour + 0.001));
+  // Under a sea of cloud one stands in the thick of it, and it thins toward the light.
+  const sunk = sea.under * (1 - boss);
+  if (sunk > 0) { out.mist += MIST_FULL * 2.2 * sunk; out.floor += (sea.eye - out.floor) * sunk; }
   // By day the sky's palest band lies along the horizon; the air over the land is lit by the blue above it, or hills go to milk;
   // by night still more of it, or they stand paler than the sky behind them.
   // In a fog, a blizzard or a dust storm milk is what it is: no blue reaches the ground through it.

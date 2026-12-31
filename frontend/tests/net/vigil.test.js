@@ -116,4 +116,21 @@ describe('two who hold the night', () => {
     expect(host.S().hearthFlame, 'a friend\'s help costs it nothing').toBe(0.75);
     w.end();
   });
+
+  it('by night the fire burns down and the dark comes closer, on both pages, and a log gives back a quarter of it', async () => {
+    const w = await start({ held: 5, best: 5, step: 1 }, { gameTime: NIGHT, isDay: false, nightCount: 6 });
+    const { host, friend } = w;
+    expect(await w.until(() => host.S().hearthFlame <= 0.5, 90), 'nobody feeds it').toBe(true);
+    expect(await w.until(() => friend.S().hearthFlame === 0.5, 3)).toBe(true);
+    host.go({ x: 5, z: 5 });
+    await w.seconds(0.5);
+    const id = host.S().vigil.loads[0].id;
+    host.act('vigil.take', { id });
+    expect(await w.until(() => host.S().vigil.loads[0]?.by === 0, 3)).toBe(true);
+    const was = host.S().hearthFlame;
+    host.go({ x: 1.5, z: -2 });
+    expect(await w.until(() => host.S().vigil.fed === 1, 6), 'it ate the log').toBe(true);
+    expect(host.S().hearthFlame).toBe(was + 0.25);
+    w.end();
+  });
 });

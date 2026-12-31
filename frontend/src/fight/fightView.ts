@@ -19,6 +19,8 @@ import { viewNow } from './viewPick.ts';
 export const fightLook = {
   /** How far the eye stands off now, 0 in the head to 1 behind. What is drawn for one view asks this and not what was picked: a wall can bring the eye in. */
   out: 0,
+  /** Which way the body stands as it is drawn from outside, as a camera's turn. */
+  turned: 0,
   /** How far round the hero it has come from where the player looks, so that hero and foe stand side by side: what "ahead" means turns with it. */
   round: 0,
   /** The roar's own camera has the picture: it draws back from the hero's eye and comes home to it. */

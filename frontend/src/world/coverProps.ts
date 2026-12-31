@@ -75,7 +75,7 @@ const RULES = ([
   [K.treefern, { in: { jungle: 0.014, swamp: 0.002 }, graze: [1, 0.3], drift: [33, -0.2], size: [0.8, 1.5], tint: tints('#FFFFFF', '#E4FFD0') }],
 ] as [number, Rule][]).map(([k, r]) => ({ k, size: [1, 1] as [number, number], tint: tints('#FFFFFF') as Tint[], lean: 0, sink: 0, cap: 0, flat: 0.72, rocky: 0, ...r, in: BIOME_NAMES.map((n) => r.in[n] ?? 0) }));
 
-const STONE_OF: Partial<Record<BiomeName, string>> = { desert: '#E2BE8C', mesa: '#D08A5C', savanna: '#CDB08A', snow: '#B4BCC8', taiga: '#C6C9C4' };
+const STONE_OF: Partial<Record<BiomeName, string>> = { desert: '#D8C4A6', mesa: '#C98E68', savanna: '#C8B697', snow: '#B4BCC8', taiga: '#C6C9C4' };
 /** The stone's own colour by biome: warm grey, sandstone in the dry lands, cold blue-grey in the snow. */
 const STONE_TINT = BIOME_NAMES.map((n) => linear(STONE_OF[n] ?? '#CFC9BB'));
 
