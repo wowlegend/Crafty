@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { useGameStore } from '../store/useGameStore';
 import { PetScene } from '../pets/PetScene.tsx';
 import { VillageAnimals } from '../pets/VillageAnimalsView.tsx';
+import { HomeCreatures } from '../pets/HomeCreaturesView.tsx';
 import { VillageChild } from '../pets/VillageChildView.tsx';
 import { GameMethods } from '../GameMethods';
 import { Later } from '../utils/late.ts';
@@ -47,6 +48,7 @@ export function MissionScene() {
       })}
       <PetScene />
       <Later><VillageAnimals /></Later>
+      <HomeCreatures />
       <Later><VillageChild /></Later>
       <Shot />
       <Later soon="first"><OpeningView /></Later>

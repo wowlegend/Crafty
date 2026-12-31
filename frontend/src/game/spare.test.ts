@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Mob } from '../ecs/entity.ts';
-import { BEATEN_MS, SAFE_MS, isBeaten, spared } from './spare.ts';
+import { BEATEN_MS, REACH_MS, SAFE_MS, isBeaten, isSpared, reached, spared } from './spare.ts';
 
 const newt = (o = {}) => ({ id: 1, type: 'nimbell', isMob: true, health: 20, maxHealth: 60, position: { x: 0, y: 0, z: 0 }, ...o }) as unknown as Mob;
 const yes = () => true;
@@ -33,4 +33,12 @@ it('it is spared once in its life; one that nobody wants, an elite and a hazard\
   expect(hit(newt({ elite: 'ember' }), 500, 'player', 1000)).toBeLessThan(0);
   expect(hit(newt(), 500, 'hazard', 1000)).toBeLessThan(0);
   expect(hit(newt(), 5, 'player', 1000), 'a blow that does not kill is a blow').toBe(15);
+});
+
+it('one the player has asked for is left to them by their pets, however strong it is, and for a while only', () => {
+  const e = newt({ id: 9 });
+  expect(isSpared(e, 1000, null)).toBe(false);
+  Object.assign(reached, { at: 1000, id: 9 });
+  expect([isSpared(e, 1000 + REACH_MS - 1, null), isSpared(newt(), 1001, null), isSpared(e, 1000 + REACH_MS, null)]).toEqual([true, false, false]);
+  Object.assign(reached, { at: -Infinity, id: null });
 });

@@ -18,8 +18,8 @@ export const placesOf = (talents: Readonly<Record<string, number>>) => (talents.
 /** And as those talents, for the version before to read. */
 export const asTalents = (places: number) => ({ ...(places > 0 && { soulbind_snare: 1 }), ...(places > 2 && { soulbind_pack: 1 }), ...(places > 3 && { soulbind_bulwark: 1 }) });
 
-/** The snare's aim cone with no relic, full arc. Snare Knot adds one more a tier. */
-export const SNARE_ARC = Math.PI / 8;
+/** The thread's aim with no relic, full arc. Snare Knot adds one more a tier. */
+export const SNARE_ARC = Math.PI / 3.6;
 /** A hostile binds at or below this share of its health (the nametag's jade tell). */
 export const SNARE_HP_FRAC = 0.3;
 

@@ -1,4 +1,4 @@
-// squadAI.ts: what the squad does. Each follows the player in a ring, goes for the nearest foe near them (near the player, so none runs off after one), and
+// squadAI.ts: what the squad does. Each follows the player at a side of their own, out of the middle of what they see, goes for the nearest foe near them (near the player, so none runs off after one), and
 // is set down beside them when it is left behind or stands on another floor. It only gives orders; world/SquadAISystem.tsx carries them out.
 import type { Ally, EntityId, Mob } from '../ecs/entity.ts';
 import type { Point, Flat } from '../types/place.ts';
@@ -50,6 +50,20 @@ export function natureOf(a: Pick<Ally, 'type' | 'damage' | 'speed'>): Nature {
 /** A blow reaches this far up and down; a foe further off than that is worth a walk only as steep as a hillside. */
 const REACH_UP = 3;
 
+/** The middle of the picture, which is the hero's and what they fight: this far to each side of the line the player looks along, from behind the lens to a
+ *  few steps ahead. Nobody of the squad stands there ("my ox is standing on my face", playtest, 31 Dec 2026). */
+const CLEAR_M = 1.5, BACK_M = 5.6, AHEAD_M = 5.5;
+/** Where each keeps to at the player's side: the angle off the way they look, and how far off. */
+const SIDES = [[1.45, 3.8], [-1.45, 3.8], [2.1, 4.8], [-2.1, 4.8]] as const;
+const THERE_M = 0.9;
+/** Its half width, metres. */
+const halfOf = (a: Pick<Ally, 'type' | 'bodySize'>) => ((a.bodySize ?? MOB_TYPES[a.type ?? '']?.bodySize)?.[0] ?? 0.8) / 2;
+/** How far `p` has to go to the right of `look` (to the left where negative) to be out of the middle of the picture; 0 where it is out. `turn`: which way, for one right in it. */
+function inTheWay(p: Flat, hero: Flat, look: Flat, half: number, turn: number): number {
+  const dx = p.x - hero.x, dz = p.z - hero.z, along = dx * look.x + dz * look.z, side = -dx * look.z + dz * look.x, left = CLEAR_M + half - Math.abs(side);
+  return along < -BACK_M || along > AHEAD_M || left <= 0.05 ? 0 : (Math.abs(side) < 0.2 ? turn : Math.sign(side)) * left;
+}
+
 const d2 = (ax: number, az: number, bx: number, bz: number) => (ax - bx) * (ax - bx) + (az - bz) * (az - bz);
 
 /** What the bridge knows of the land. */
@@ -64,25 +78,41 @@ export interface SquadGround {
   spares?: ((foe: Target) => boolean) | null;
   /** The time this tick covers, seconds. */
   tickSec?: number;
+  /** The way the player looks, level and a metre long. */
+  look?: Flat | null;
+  /** Whether one can stand there and see the player: no wall between, and no drop. */
+  clear?: ((at: Flat) => boolean) | null;
 }
-export function stepSquad(allies: readonly Ally[], hostiles: readonly Target[], playerPos: Flat, now: number, playerAlive: boolean, { feet = null, beside = null, reaches = null, spares = null, tickSec = 1 / 15 }: SquadGround = {}): SquadOrders {
+export function stepSquad(allies: readonly Ally[], hostiles: readonly Target[], playerPos: Flat, now: number, playerAlive: boolean, { feet = null, beside = null, reaches = null, spares = null, tickSec = 1 / 15, look = null, clear = null }: SquadGround = {}): SquadOrders {
   const moves: Step[] = [], attacks: SquadOrders['attacks'] = [], teleports: SquadOrders['teleports'] = [], faces: Step[] = [];
   const orders = { moves, attacks, teleports, faces };
   if (!playerAlive) return orders;
-  for (const a of allies) {
+  allies.forEach((a, i) => {
     const dPlayer = Math.sqrt(d2(a.position.x, a.position.z, playerPos.x, playerPos.z));
     const { pace, every } = natureOf(a), step = pace * tickSec * (dPlayer > BEHIND_M ? 1.5 : 1);
     const lost = dPlayer > LEASH_DIST;
     if (lost || (beside && feet && dPlayer <= FOLLOW_RING.max + 1 && Math.abs(a.position.y - 0.5 - feet.y) > APART_M)) {
       const at = beside?.(a);
-      if (at) { teleports.push({ id: a.id, x: at.x, y: at.y, z: at.z }); continue; }
+      if (at) { teleports.push({ id: a.id, x: at.x, y: at.y, z: at.z }); return; }
       if (lost) {
         // To the outer edge of the ring, on the side it comes from.
         const k = FOLLOW_RING.max / Math.max(dPlayer, 1e-6);
         teleports.push({ id: a.id, x: playerPos.x + (a.position.x - playerPos.x) * k, z: playerPos.z + (a.position.z - playerPos.z) * k });
-        continue;
+        return;
       }
     }
+    const blocks = look ? inTheWay(a.position, playerPos, look, halfOf(a), i % 2 ? -1 : 1) : 0;
+    /** A step out of the picture; from a foe it strikes only round it, or it would walk out of reach and back in all through the fight. */
+    const aside = (foe?: Target) => {
+      if (!look) return;
+      const by = Math.sign(blocks) * Math.min(step, Math.abs(blocks)), to = { id: a.id, x: a.position.x - look.z * by, z: a.position.z + look.x * by };
+      if (foe) {
+        const dx = to.x - foe.position.x, dz = to.z - foe.position.z, k = (ATTACK_RANGE + (foe.bodyRadius || 0)) * 0.98 / Math.max(1e-6, Math.hypot(dx, dz));
+        if (k < 1) { to.x = foe.position.x + dx * k; to.z = foe.position.z + dz * k; }
+        if (Math.hypot(to.x - a.position.x, to.z - a.position.z) < step * 0.2) return; // as far round as it gets
+      }
+      moves.push(to);
+    };
     // The nearest foe near the player, and not on another floor than the ally.
     let target: Target | null = null, tD2 = Infinity;
     for (const h of hostiles) {
@@ -97,15 +127,28 @@ export function stepSquad(allies: readonly Ally[], hostiles: readonly Target[], 
     }
     if (target) {
       const dist = Math.sqrt(tD2);
-      // A foe with a wide body is struck from its edge.
+      // A foe with a wide body is struck from its edge, and from the side the player does not look at it from.
       if (dist <= ATTACK_RANGE + (target.bodyRadius || 0)) {
         faces.push({ id: a.id, x: target.position.x, z: target.position.z });
         if (now - (a.lastAllyAttack || 0) >= every) attacks.push({ id: a.id, targetId: target.id });
+        if (blocks) aside(target);
       } else {
         const k = step / dist;
         moves.push({ id: a.id, x: a.position.x + (target.position.x - a.position.x) * k, z: a.position.z + (target.position.z - a.position.z) * k });
       }
-      continue;
+      return;
+    }
+    // Beside them, not behind: there it stands before the lens. On the other side where a wall is in the way, and in a passage with neither, after them.
+    const [turn, off] = SIDES[i % SIDES.length], r = off + halfOf(a) - 0.4;
+    const side = (way: number): Flat => ({ x: playerPos.x + (look!.x * Math.cos(turn) - look!.z * Math.sin(turn) * way) * r, z: playerPos.z + (look!.z * Math.cos(turn) + look!.x * Math.sin(turn) * way) * r });
+    if (dPlayer > Math.max(FOLLOW_RING.max, r + 1)) a.comes = true;
+    const to = !look || !(a.comes || blocks) ? null : [side(1), side(-1)].find((at) => clear?.(at) ?? true);
+    if (look && to !== undefined) {
+      const left = to ? Math.sqrt(d2(a.position.x, a.position.z, to.x, to.z)) : 0;
+      if (left < THERE_M) a.comes = false;
+      if (a.comes && to) { const k = Math.min(1, step / left); moves.push({ id: a.id, x: a.position.x + (to.x - a.position.x) * k, z: a.position.z + (to.z - a.position.z) * k }); }
+      else if (blocks) aside();
+      return;
     }
     if (dPlayer > FOLLOW_RING.max) {
       const k = step / dPlayer;
@@ -115,7 +158,7 @@ export function stepSquad(allies: readonly Ally[], hostiles: readonly Target[], 
       const nd = Math.sqrt(d2(nx, nz, playerPos.x, playerPos.z));
       if (nd >= FOLLOW_RING.min) moves.push({ id: a.id, x: nx, z: nz });
     }
-  }
+  });
   return orders;
 }
 

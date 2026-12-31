@@ -12,6 +12,7 @@ import { useGameStore } from '../store/useGameStore.tsx';
 import { inTrouble } from '../store/words.ts';
 import { hudModeNow, useHudMode } from './hudLayout.ts';
 import { useWonGear } from './wonGear.ts';
+import { useFriendNews } from './friendNews.ts';
 import { WAIT_MS, admits, grave, hushed, joined, joins, lifeOf, stillNews, toNotification, waits, type Notification } from './notifications.ts';
 
 type Notice = ReturnType<typeof toNotification> & { id: number; timestamp: number };
@@ -30,7 +31,7 @@ const followTab = (changed: () => void) => { document.addEventListener('visibili
 const inSight = (s: GameState, active: boolean) => s.isSpawnChunkLoaded && gameIsUp(s, active) && !s.missionShot;
 
 /** What was just won is shown by itself (ui/hud/Prize.tsx), but in a fight it goes, and what is said of the fight does not wait for it. */
-const prizeUp = () => !!useWonGear.getState().up && !inTrouble();
+const prizeUp = () => (!!useWonGear.getState().up || !!useFriendNews.getState().up) && !inTrouble();
 const tellLater = (n: Notification) => { const s = useGameStore.getState(); return waits(n, s.coach || s.missionCard || prizeUp(), !settled(s)) || spokenOver(n, s.spineCard); };
 
 /** One a page: the quest log mounts it and publishes `addNotification` to the store, which is how everything else speaks. */
@@ -77,10 +78,10 @@ export function useNotices() {
     const inPlay = useGameStore((s) => inSight(s, active)) && up;
     const phone = useHudMode() === 'phone';
     const coached = useGameStore((s) => !!s.coach || !!s.missionCard || s.showCrates || (phone && !!s.spineCard));
-    const prize = useWonGear((s) => !!s.up);
+    const won = useWonGear((s) => !!s.up), friend = useFriendNews((s) => !!s.up), prize = won || friend;
     const calm = useGameStore(settled);
     useEffect(() => {
-        GameMethods.telling = () => useShownNotices.getState().notices.length > 0 || !!useWonGear.getState().up;
+        GameMethods.telling = () => useShownNotices.getState().notices.length > 0 || !!useWonGear.getState().up || !!useFriendNews.getState().up;
         return () => { delete GameMethods.telling; };
     }, []);
     useEffect(() => {

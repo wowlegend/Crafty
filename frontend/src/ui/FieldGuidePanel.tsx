@@ -56,7 +56,7 @@ const STARTERS = CREATURE_DEFS.filter((d) => d.starter);
 function StarterChoice({ onChosen }: { onChosen: () => void }) {
   const t = useT();
   const choose = (id: CreatureId) => {
-    if (!adoptCreature(useGameStore, id)) return;
+    if (!adoptCreature(useGameStore, { type: id })) return;
     const s = useGameStore.getState();
     s.noteCreatures?.([], [id]);
     s.addNotification?.(t('notice.starterJoined', { name: t(`mob.${id}.one`) }), 'success');
