@@ -1,0 +1,16 @@
+ok   title (9 s played in 18 s) {} {"steps":283,"films":1}
+ok   first fight (30 s played in 23 s) {"weapon":"Bramble Blade","dug":0} {"steps":898,"swings":20,"casts":7,"dodges":4,"roars":1,"metres":155}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.88 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (80 s played in 32 s) {"level":4,"coins":66,"at":"12","left":16} {"steps":612,"metres":59}
+       123s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 10 s) {"stone":15,"bought":"goods:chest","weapon":"Bramble Blade"} {"steps":309,"metres":32}
+ok   works (22 s played in 14 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":3,"broken":3} {"steps":655,"metres":31}
+ok   watchtower (12 s played in 8 s) {"metres":119,"seconds":4.8,"health":245} {"steps":371,"jumps":2,"metres":164}
+  ... first night, 45 s: 7065 steps, {"at":[14.4,53,-10.4],"health":"285/285","alive":true,"level":6,"coins":201,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["calderox 6.7 m"],"panel":[]}
+ok   first night (158 s played in 85 s) {"night":1,"level":6,"flameLow":1,"lit":true,"lost":0} {"steps":4790,"swings":199,"casts":43,"dodges":46,"heavies":4,"roars":3,"jumps":8,"drinks":1,"films":1,"metres":1017}
+  ... cave, 45 s: 12471 steps, {"at":[-102.7,32.7,64.5],"health":"305/305","alive":true,"level":7,"coins":401,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
