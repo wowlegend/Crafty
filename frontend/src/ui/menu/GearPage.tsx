@@ -4,6 +4,7 @@ import { atTheEar } from '../../audio/atTheEar.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { useT, type Line } from '../../i18n/i18n.ts';
 import { isTouchDevice } from '../../input/touchDevice.ts';
+import { ownPress } from '../../input/ownPress.ts';
 import { Button, Icon, Panel, RarityPips, Slot, Coin } from '../primitives/index.ts';
 import { ItemIcon } from '../panels/itemUi.tsx';
 import { getItemRarity, held, CURRENCY_KEYS, type BagKey, type BlockKey, type ItemName } from '../../data/items.ts';
@@ -21,7 +22,6 @@ import { MenuPage, Heading } from './MenuPage.jsx';
 import { HeroPicker } from './HeroPicker.tsx';
 import { ItemLook } from './ItemLook.tsx';
 import { itemName } from './names.ts';
-import { useRest } from './useRest.ts';
 
 const WORN = [['weapon', 'sword'], ['offhand', 'shield'], ['head', 'helmet'], ['chest', 'chestplate'], ['boots', 'boots'], ['relic', 'pendant']] as const satisfies readonly (readonly [WornSlot, IconName])[];
 
@@ -65,8 +65,6 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
   const t = useT();
   const { blocks, equipment, coins } = useGameStore(useShallow((s) => ({ blocks: s.inventory.blocks, equipment: s.equipment ?? {}, coins: s.coins })));
   const [look, setLook] = React.useState<BagKey | null>(null);
-  // A thing worn or used up leaves its place, on the shelf or on the card, to another: the second half of a double press is not for that one.
-  const [resting, rest] = useRest();
   const touch = isTouchDevice();
   // Chrome gives a tapped button the focus before its click: the first tap would look and act at once. Safari gives none.
   const noFocus = (e: React.MouseEvent) => { if (touch) e.preventDefault(); };
@@ -84,15 +82,6 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
     if (idForBlock(name) !== null) return { label: t('gear.build'), run: () => build(name as BlockKey) };
     return null;
   };
-
-  const pressTile = (name: BagKey, place: string) => {
-    const act = actOn(name);
-    if (!act || touch && shown !== name) { setLook(name); return; }
-    if (resting.has(place)) return;
-    act.run();
-    if (getItemSlot(name) || !useGameStore.getState().inventory.blocks[name]) rest(place);
-  };
-  const pressCard = (act: Act) => { act.run(); if (shown && getItemSlot(shown)) rest('card'); };
 
   const have = held(blocks).filter(([name]) => !CURRENCY_KEYS.includes(name));
   const shelves = SHELVES.map((id) => [id, have.filter(([name]) => shelfOf(name) === id)
@@ -129,14 +118,14 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
         <div className="menu-col">
           <div className="menu-scroll menu-col" style={{ gap: 20 }}>
             {shelves.length === 0 && <p className="menu-key">{t('gear.bagEmpty')}</p>}
-            {shelves.map(([id, items], shelf) => (
+            {shelves.map(([id, items]) => (
               <section key={id} className="menu-col" style={{ minHeight: 'auto' }}>
                 <Heading note={items.length}>{t(`gear.shelf.${id}`)}</Heading>
                 <div className="bag">
-                  {items.map(([name, n], i) => (
+                  {items.map(([name, n]) => (
                     <button key={name} type="button" className="bag-item" title={itemName(t, name)} aria-label={`${itemName(t, name)}${n > 1 ? `, ${n}` : ''}`} data-item={name} aria-current={shown === name}
                       onPointerEnter={(e) => { if (e.pointerType === 'mouse') setLook(name); }} onFocus={() => setLook(name)} onMouseDown={noFocus}
-                      onClick={() => pressTile(name, `${shelf}:${i}`)}>
+                      onClick={() => { if (touch && shown !== name) setLook(name); else (actOn(name)?.run ?? (() => setLook(name)))(); }} {...ownPress(`bag ${name}`)}>
                       <Slot rarity={getItemRarity(name)}><ItemIcon itemName={name} size={38} /></Slot>
                       {id !== 'block' && <RarityPips rarity={getItemRarity(name)} />}
                       {n > 1 && <span className="bag-n">{n}</span>}
@@ -149,13 +138,13 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
         </div>
 
         <div className="menu-col">
-          <div className="menu-col" style={{ flex: '1 1 auto', minHeight: 0 }}>
-            {shown ? (
-              <ItemLook name={shown} equipment={equipment}>
-                {act && <Button variant={act.off ? 'secondary' : 'primary'} resting={resting.has('card')} className="w-full mt-1" data-testid="item-act" onClick={() => pressCard(act)}>{act.label}</Button>}
-                {also && <Button variant="secondary" resting={resting.has('card')} className="w-full" onClick={also.run}>{also.label}</Button>}
-              </ItemLook>
-            ) : <Panel variant="inset" className="look text-text-muted"><Icon name="backpack" size={44} className="opacity-40" /><p className="look-text text-text-muted">{t('gear.hint')}</p></Panel>}
+          {/* What it does scrolls where it is long; what can be done with it always stands under it. */}
+          <div className="menu-col gear-look">
+            {shown ? <>
+              <div className="menu-scroll"><ItemLook name={shown} equipment={equipment} /></div>
+              {act && <Button variant={act.off ? 'secondary' : 'primary'} data-testid="item-act" onClick={act.run} {...ownPress(`${act.label} ${shown}`)}>{act.label}</Button>}
+              {also && <Button variant="secondary" onClick={also.run} {...ownPress(`${also.label} ${shown}`)}>{also.label}</Button>}
+            </> : <Panel variant="inset" className="look text-text-muted"><Icon name="backpack" size={44} className="opacity-40" /><p className="look-text text-text-muted">{t('gear.hint')}</p></Panel>}
           </div>
           <Fighter equipment={equipment} />
           <div className="coins" aria-label={t('gear.coins', { n: coins })}><Coin size={26} />{coins}</div>

@@ -7,6 +7,7 @@ import { useFrame, useThree, type RootState } from '@react-three/fiber';
 import { registerTestHook } from '../devtest/testBridge.ts';
 import { claimHudTick, emitHudTick } from '../ui/hudTicker.js';
 import { beat, feelBeat } from './browserBeat.ts';
+import type { Still } from './stillPicture.ts';
 
 /**
  * One tick of the cap. `last` is when the last drawn frame was due, not when it was drawn, so the average holds at `fps` on any
@@ -33,6 +34,9 @@ export function governorBounds(refreshrate: number, frameCap: number, halved = f
   return refreshrate > 90 ? [50, 90] : [40, 55];
 }
 
+/** What the shaders read as `time`. three winds it by a frame loop of its own, whether anything is drawn or not. */
+const shaderClock = (gl: unknown) => (gl as { _nodes?: { nodeFrame: { time: number } } } | undefined)?._nodes?.nodeFrame;
+
 type SetFrameloop = RootState['setFrameloop'];
 /**
  * Switch R3F's frame loop and leave its clock where it stood. setFrameloop zeroes elapsedTime, and everything that stands in the
@@ -49,8 +53,11 @@ export function switchKeepingClock(clock: { elapsedTime: number }, setFrameloop:
  * tick, since invalidate() from outside R3F's loop asks for the next vsync, and every other one would go undrawn. A tick that
  * skips clears R3F's count of frames owed: Rapier asks for another for every body awake, the player's never sleeps, and R3F's
  * own loop would go on at the screen's rate. A commit's change is drawn by the next capped frame.
+ *
+ * `still` (stillPicture.ts) says when the picture need not be drawn again. R3F's clock is held as long, and three's, so the wind, the clouds and the water of
+ * a hall go on from where they stood, and the first frame after a long pause is not told that minutes have passed.
  */
-export function FrameCap({ fps, active, testHooks = false, drivesHud = false, asksBeat = false }: { fps: number; active: boolean; testHooks?: boolean; drivesHud?: boolean; asksBeat?: boolean }) {
+export function FrameCap({ fps, active, testHooks = false, drivesHud = false, asksBeat = false, still }: { fps: number; active: boolean; testHooks?: boolean; drivesHud?: boolean; asksBeat?: boolean; still?: Still }) {
   const advance = useThree((s) => s.advance);
   const get = useThree((s) => s.get);
   const set = useThree((s) => s.set);
@@ -84,13 +91,29 @@ export function FrameCap({ fps, active, testHooks = false, drivesHud = false, as
     const release = drivesHud ? claimHudTick() : null;
     let last = -Infinity;
     let raf = 0;
+    let stood = false, shadersAt = 0;
+    const goOn = () => {
+      if (!stood) return;
+      stood = false;
+      const { clock, gl } = get(), shaders = shaderClock(gl);
+      clock.oldTime = performance.now();
+      if (shaders) shaders.time = shadersAt;
+    };
     const tick = (t: number) => {
       raf = requestAnimationFrame(tick);
+      if (still) {
+        if (get().internal.frames > 0) still.news();
+        if (still.stands(t)) {
+          if (!stood) { stood = true; shadersAt = shaderClock(get().gl)?.time ?? 0; }
+          return;
+        }
+        goOn();
+      }
       if (feelBeat(beat, t, asks.current)) { get().internal.frames = 0; return; }
       const step = stepCap(t, last, fps);
       last = step.last;
       if (step.render) {
-        advance(t);
+        if (still) still.draw(t, () => advance(t)); else advance(t);
         paced.current += 1;
         if (drivesHud) emitHudTick(t);
       } else get().internal.frames = 0; // nothing for R3F's own loop to draw between capped frames (see above)
@@ -98,8 +121,9 @@ export function FrameCap({ fps, active, testHooks = false, drivesHud = false, as
     raf = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(raf);
+      goOn();
       if (release) release();
     };
-  }, [fps, active, advance, get, drivesHud]);
+  }, [fps, active, advance, get, drivesHud, still]);
   return null;
 }

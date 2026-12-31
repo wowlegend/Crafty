@@ -41,7 +41,9 @@ describe('<LightMotes> reads the presence every frame', () => {
     expect(mesh.material.uniforms.uOpacity.value).toBeCloseTo(FIREFLY_OPACITY, 6);
     expect(mesh.material.uniforms.uColor.value.getHexString()).toBe(new THREE.Color(FIREFLY_COLOR).getHexString());
 
-    const { uColor, uScale } = mesh.material.uniforms, fly = uScale.value;
+    const { uColor, uScale, uTime } = mesh.material.uniforms, fly = uScale.value, from = uTime.value;
+    await r.step(3, 0.5);
+    expect(uTime.value - from, 'they drift by a clock of their own, and hop on in a paused picture').toBeCloseTo(1.5);
     sampleMood(0, MIDNIGHT, skyFrameRef.current, 1);
     await r.step(1);
     expect(mesh.visible, 'nothing in the air under a blood moon').toBe(true);

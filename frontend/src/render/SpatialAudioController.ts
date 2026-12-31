@@ -7,6 +7,7 @@ import { useSounds } from '../audio/SoundManager.jsx';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { pickVoice, roomFor, type Bank } from '../audio/voicePick.ts';
 import { canSound } from '../audio/audioRecovery.ts';
+import { makeEar } from '../audio/glide.ts';
 import { inTheDark } from '../world/caves/eyeLight.ts';
 import { ROOF_M, easeShelter, feelShelter, shelter, type Shelter } from '../audio/shelter.ts';
 import { inCave } from '../audio/biomeAmbience.ts';
@@ -73,7 +74,7 @@ const SpatialAudioController = () => {
     }
 
     // 1. Create and attach listener to camera
-    const listener = whenMoved(new THREE.AudioListener());
+    const listener = whenMoved(makeEar());
     camera.add(listener);
     listenerRef.current = listener;
 

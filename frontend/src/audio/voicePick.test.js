@@ -61,7 +61,7 @@ describe('the recorded bank answers for what the game asks', () => {
     expect(painVoice({ ...mob, health: 0 }, 610)).toBe('death:zombie');
   });
   it('tells bone from stone from flesh, by name or engine id', () => {
-    expect([hitVoice('skeleton'), hitVoice('moss_brute'), hitVoice('zombie')]).toEqual(['hit:bone', 'hit:stone', 'hit:flesh']);
+    expect(['skeleton', 'spider', 'moss_brute', 'oreheart', 'sworn', 'zombie', 'emberhusk'].map(hitVoice)).toEqual(['hit:bone', 'hit:bone', 'hit:stone', 'hit:stone', 'hit:stone', 'hit:flesh', 'hit:flesh']);
     expect([breakVoice(6), breakVoice('wood'), breakVoice('iron'), breakVoice(undefined)]).toEqual(['blockBreak:wood', 'blockBreak:wood', 'blockBreak:stone', 'blockBreak:stone']);
   });
 });

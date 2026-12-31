@@ -26,8 +26,8 @@ export const PanelTabs = ({ onClose }: { onClose: () => void }) => {
   }, [open]);
   if (!open) return null;
   const tabs = started ? MENU_TABS : MENU_TABS.filter((tab) => tab.id === open);
-  // One that lies on a key the page is worked with turns none (input/InputManager.tsx).
-  const turns = (deed: string) => tabs.length > 1 && !isTouchDevice() && (!!pad || !PAGES.test(binds[deed] ?? deed));
+  // Fingers have none, a controller held with a tablet has. A key the page is worked with turns none (input/InputManager.tsx).
+  const turns = (deed: string) => tabs.length > 1 && (!!pad || (!isTouchDevice() && !PAGES.test(binds[deed] ?? deed)));
   return <>
     <div className="menu-frame" aria-hidden />
     <div className="menu-head" data-testid="panel-tabs">

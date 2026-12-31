@@ -103,6 +103,9 @@ export function levelsOf(here: readonly Pick<Player, 'level'>[]): { mean: number
 
 /** Whether a friend is in this world, or on their way into it. */
 export const inCompany = () => company.friends > 0;
+const hears = new Set<() => void>();
+/** Calls `fn` when the first friend comes and when the last has gone. Returns what stops it. */
+export const onCompany = (fn: () => void) => { hears.add(fn); return () => { hears.delete(fn); }; };
 
 /** Whether any living player stands within `r` metres of (x, z). */
 export const anyPlayerWithin = (x: number, z: number, r: number) => nearestPlayer(x, z).dist <= r;
@@ -111,5 +114,7 @@ export const anyPlayerWithin = (x: number, z: number, r: number) => nearestPlaye
 export function setFriends(friends: Player[], id: PlayerId = 0) {
   here.id = id;
   all = friends.length ? [...alone, ...friends] : alone;
+  const had = inCompany();
   company.friends = friends.length;
+  if (had !== inCompany()) for (const fn of hears) fn();
 }

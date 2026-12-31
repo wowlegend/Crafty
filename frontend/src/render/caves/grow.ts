@@ -2,7 +2,8 @@
 // drips, pillars of it, fallen rock, roots at the mouth, fungi, the threads of glow-worms, and still water on the low floor.
 //
 // Nothing of it is solid. So what is great stands close by a wall, and what hangs over the open floor ends over the head of whoever walks
-// there. Each piece holds on to a cell of rock, and is left out once that is dug away.
+// there. Each piece holds on to a cell of rock, and is left out once that is dug away. They all throw the same dice, one after another: a piece
+// that is left out throws its own all the same, or every piece after it would stand somewhere else, and `roots` would tell of other rock.
 import { REACH } from '../../world/caves/light.ts';
 import { diceOf, fungiOf, glowOf, lampOf, offVeins, rockAlong, rootOf, type Fungus } from '../../world/caves/growth.ts';
 import { floorAt, insideOf, outOf } from '../../world/caves/shape.ts';
@@ -102,7 +103,7 @@ export function growCave({ cave, gone, glows, fine }: Ask): Grown {
       });
     }), paintOf(dice, (r) => at(r) * Math.abs(tip - root)), (r) => { const [cx, cy, cz] = axis(at(r)), end = r === rings ? Math.sign(root - tip) * 0.05 : 0; return [cx, cy + end, cz]; });
   };
-  /** What hangs from the roof at a place, `long` metres of it, or as much as there is room for. Answers how long it became. */
+  /** What hangs from the roof at a place, `long` metres of it, or as much as there is room for. Answers how long it became, or would have where its rock is gone. */
   const hang = (x: number, y: number, z: number, long: number): number => {
     const dice = roll(), top = roofAt(x, y, z);
     if (!top || !offVeins(cave, top, long > 0.5 ? 0.4 : -0.6)) return 0;
@@ -111,7 +112,7 @@ export function growCave({ cave, gone, glows, fine }: Ask): Grown {
     const low = floorAt(cave, x, y, z), tight = insideOf(cave, x, low + 1.2, z) < 0.5, room = top.y - low - (tight ? 0.7 : HEAD_M);
     const l = Math.min(long, room);
     if (l < 0.1) return 0;
-    if (!begin(into(top, n), x, z, stone)) return 0;
+    if (!begin(into(top, n), x, z, stone)) return l;
     const w = l * (0.07 + dice * 0.05) + 0.022, sink = 0.14 + w * 1.5, sides = w < 0.045 ? 5 : w < 0.1 ? 6 : fine ? 10 : 8, far = w * 1.7;
     const wide = (t: number) => { const d = Math.max(0, t * (l + sink) - sink); return w * ((1 - t) ** 0.8 * 0.92 + 0.07 + 1.15 * Math.exp((-d * 3.2) / (w + 0.05)) * (1 - t)); };
     // Its root runs up and down the rock with it, however that leans, so that no edge of it stands out in the air.
@@ -213,14 +214,14 @@ export function growCave({ cave, gone, glows, fine }: Ask): Grown {
     if (n.w > 3.2) continue; // the rooms stand by themselves
     const dx = b.x - n.x, dz = b.z - n.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, off = n.w * 0.8, dice = roll(), feet = [-1, 1].map((s) => floorAt(cave, n.x - uz * off * s, n.y + 1.6, n.z + ux * off * s)), top = Math.max(...feet) + n.h * 0.74;
     const post = (s: number, y: number, inward = 0, on = 0): Triple => [n.x - uz * (off - inward) * s + ux * on, y, n.z + ux * (off - inward) * s + uz * on];
-    if (!begin([Math.floor(n.x - uz * off), Math.floor(feet[1] - 0.6), Math.floor(n.z + ux * off)], n.x, n.z, wood)) continue;
+    const put = begin([Math.floor(n.x - uz * off), Math.floor(feet[1] - 0.6), Math.floor(n.z + ux * off)], n.x, n.z, wood) ? log : () => {};
     [-1, 1].forEach((s, k) => {
-      log(post(s, feet[k] - 0.35, (roll() - 0.5) * 0.16, (roll() - 0.5) * 0.2), post(s, top + 0.02, 0.05), 0.17, 0.145, roll());
-      log(post(s, top - 0.75, 0.04), post(s, top - 0.02, 0.72), 0.075, 0.07, roll()); // a brace in each corner
+      put(post(s, feet[k] - 0.35, (roll() - 0.5) * 0.16, (roll() - 0.5) * 0.2), post(s, top + 0.02, 0.05), 0.17, 0.145, roll());
+      put(post(s, top - 0.75, 0.04), post(s, top - 0.02, 0.72), 0.075, 0.07, roll()); // a brace in each corner
     });
-    log([n.x + uz * (off + 0.55) , top + 0.16, n.z - ux * (off + 0.55)], [n.x - uz * (off + 0.55), top + 0.13 + (dice - 0.5) * 0.1, n.z + ux * (off + 0.55)], 0.17, 0.15, dice);
+    put([n.x + uz * (off + 0.55) , top + 0.16, n.z - ux * (off + 0.55)], [n.x - uz * (off + 0.55), top + 0.13 + (dice - 0.5) * 0.1, n.z + ux * (off + 0.55)], 0.17, 0.15, dice);
     // Poles over it, that hold the loose rock up.
-    for (let k = 0; k < 5; k++) { const side = mix(-off, off, (k + 0.3 + roll() * 0.4) / 5), a = 0.5 + roll() * 0.45, c = 0.5 + roll() * 0.5; log([n.x - uz * side - ux * a, top + 0.34 + roll() * 0.05, n.z + ux * side - uz * a], [n.x - uz * (side + (roll() - 0.5) * 0.3) + ux * c, top + 0.34 + roll() * 0.08, n.z + ux * (side + (roll() - 0.5) * 0.3) + uz * c], 0.05 + roll() * 0.03, 0.045 + roll() * 0.02, roll()); }
+    for (let k = 0; k < 5; k++) { const side = mix(-off, off, (k + 0.3 + roll() * 0.4) / 5), a = 0.5 + roll() * 0.45, c = 0.5 + roll() * 0.5; put([n.x - uz * side - ux * a, top + 0.34 + roll() * 0.05, n.z + ux * side - uz * a], [n.x - uz * (side + (roll() - 0.5) * 0.3) + ux * c, top + 0.34 + roll() * 0.08, n.z + ux * (side + (roll() - 0.5) * 0.3) + uz * c], 0.05 + roll() * 0.03, 0.045 + roll() * 0.02, roll()); }
   }
 
   // ---------------------------------------------------------------------------------------------- the fungi

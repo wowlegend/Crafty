@@ -66,6 +66,32 @@ const DayRim = React.memo(() => {
   );
 });
 
+/** The land that was sampled last, and the shrine that was found. It outlives the map, which every pause, page and shut chest takes down: kept in it, the
+ *  land came back half a second after play did, and was sampled anew in the frames play began with. */
+const kept: { tile: Tile | null; sheet: HTMLCanvasElement | null; /** Being sampled, and since when: what is asked before a pause is heard in it. */ next: Tile | null; asked: number; worker: LandWorker | null; readonly scan: ShrineCache }
+  = { tile: null, sheet: null, next: null, asked: 0, worker: null, scan: {} };
+function show(made: Tile) {
+  kept.tile = made; kept.next = null;
+  kept.sheet ??= Object.assign(document.createElement('canvas'), { width: TILE_PX, height: TILE_PX });
+  kept.sheet.getContext('2d')?.putImageData(new ImageData(made.data, TILE_PX, TILE_PX), 0, 0);
+}
+function hear({ data: { type, payload } }: MessageEvent<FromLand>) {
+  const { next } = kept;
+  if (type === 'map_is' && next && payload.seed === next.seed && payload.mx === next.cx && payload.mz === next.cz) show({ ...next, data: payload.data });
+}
+/** What there is of the land round `pp`; asks for more where that ends too near. */
+function landRound(pp: Flat) {
+  const stale = (q: Tile | null) => !q || q.seed !== getClimateSeed() || Math.max(Math.abs(q.cx - pp.x), Math.abs(q.cz - pp.z)) > REACH_M;
+  if (stale(kept.tile) && stale(kept.next)) {
+    const next = kept.next = makeTile(pp.x, pp.z, SEA_LEVEL), { terrainWorker } = useGameStore.getState();
+    if (terrainWorker !== kept.worker) { kept.worker?.removeEventListener('message', hear); kept.worker = terrainWorker; terrainWorker?.addEventListener('message', hear); }
+    terrainWorker?.postMessage({ type: 'map', payload: { mx: next.cx, mz: next.cz } });
+    kept.asked = terrainWorker ? performance.now() : -Infinity;
+  }
+  if (kept.next && performance.now() - kept.asked > LOST_MS && kept.next.fill(kept.tile ? ROWS_A_DRAW : 40)) show(kept.next);
+  return kept;
+}
+
 export const RadialMinimap = React.memo(() => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -79,31 +105,11 @@ export const RadialMinimap = React.memo(() => {
     const SEAMS = new Path2D('M0 0-9-5-14-13-23-16M-14-13-13-21M0 0 4-11 1-17 6-25M0 0 11-3 16-9 25-8M16-9 20-16M0 0 9 8 17 9 22 16M0 0-2 11 3 17 1 25M-2 11-9 17-10 23M0 0-12 5-17 3-25 7');
     const paths: Partial<Record<Place, [Path2D, number][]>> = {};
     const glyphOf = (kind: Place) => (paths[kind] ??= GLYPHS[PLACE_GLYPH[kind]].map(([d, tone]) => [new Path2D(d), [0, 1, 0.56, 0.3][tone]]));
-    const scan: ShrineCache = {};
-    let tile: Tile | null = null; // drawn
-    let next: Tile | null = null, asked = 0; // being sampled, and since when
-    const sheet = document.createElement('canvas');
-    sheet.width = sheet.height = TILE_PX;
-    const sheetCtx = sheet.getContext('2d');
-
-    const show = (made: Tile) => { tile = made; next = null; sheetCtx?.putImageData(new ImageData(made.data, TILE_PX, TILE_PX), 0, 0); };
-    let worker: LandWorker | null = null;
-    const hear = ({ data: { type, payload } }: MessageEvent<FromLand>) => {
-      if (type === 'map_is' && next && payload.seed === next.seed && payload.mx === next.cx && payload.mz === next.cz) show({ ...next, data: payload.data });
-    };
     const land = (pp: Flat) => {
-      const stale = (q: Tile | null) => !q || q.seed !== getClimateSeed() || Math.max(Math.abs(q.cx - pp.x), Math.abs(q.cz - pp.z)) > REACH_M;
-      if (stale(tile) && stale(next)) {
-        next = makeTile(pp.x, pp.z, SEA_LEVEL);
-        const { terrainWorker } = useGameStore.getState();
-        if (terrainWorker !== worker) { worker?.removeEventListener('message', hear); worker = terrainWorker; worker?.addEventListener('message', hear); }
-        worker?.postMessage({ type: 'map', payload: { mx: next.cx, mz: next.cz } });
-        asked = worker ? performance.now() : -Infinity;
-      }
-      if (next && performance.now() - asked > LOST_MS && next.fill(tile ? ROWS_A_DRAW : 40)) show(next);
+      const { tile, sheet } = landRound(pp);
       ctx.fillStyle = '#16252F';
       ctx.fillRect(0, 0, SIZE, SIZE);
-      if (!tile) return;
+      if (!tile || !sheet) return;
       ctx.imageSmoothingEnabled = true;
       ctx.drawImage(sheet, c + (tile.x0 - pp.x) * scale, c + (tile.z0 - pp.z) * scale, TILE_PX * PX_M * scale, TILE_PX * PX_M * scale);
     };
@@ -155,7 +161,7 @@ export const RadialMinimap = React.memo(() => {
         if (m.health > 0) dot(m, pp, m.type === 'villager' ? COLOUR.home : m.passive ? COLOUR.calm : COLOUR.foe, m.type === 'villager' || !m.passive ? 3.2 : 2.2);
       }
       for (const a of alliesQuery.entities) if (a.health > 0) dot(a, pp, COLOUR.friend, 3);
-      const far = settled(s), shrine = far ? darkShrine(s, pp, scan) : null, to = followed(s, pp, scan);
+      const far = settled(s), shrine = far ? darkShrine(s, pp, kept.scan) : null, to = followed(s, pp, kept.scan);
       if (far) {
         for (const chest of s.treasureChestsList || []) place('chest', chest.position[0], chest.position[2], pp, false);
         for (const c of GameMethods.mission?.caves.near() ?? []) place('cave', c.mouth.x, c.mouth.z, pp, false);
@@ -185,7 +191,7 @@ export const RadialMinimap = React.memo(() => {
     };
     draw();
     const id = setInterval(draw, DRAW_MS);
-    return () => { clearInterval(id); worker?.removeEventListener('message', hear); };
+    return () => clearInterval(id);
   }, []);
   return (
     <div data-testid="radial-minimap" className="minimap">

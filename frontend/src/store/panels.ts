@@ -96,10 +96,9 @@ export const panels = (set: SetState) => ({
   selectedVillager: null,
   setSelectedVillager: (villager) => set({ selectedVillager: villager }),
 
-  // Whether the title is up; whether it hides the game's picture, and whether a panel does, which slow the picture down
-  // (render/canvasPace.ts). One writer for each: MenuSystem.
+  // Whether the title is up, whose picture hides the game's, under a page opened from it too; and whether a page lies over the game, a panel, PAUSED,
+  // the ending or what has ended it. Both slow the picture down (render/canvasPace.ts). One writer for each: MenuSystem.
   atTitle: false,
-  titleCovering: false,
   panelCovering: false,
   // The painting that says the world is waking hides it from a player who pressed Start (ui/title/Waking.tsx, which writes it).
   worldWaking: false,

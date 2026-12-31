@@ -32,12 +32,12 @@ describe('inventory equip (jsdom)', () => {
   describe('a double press wears one thing', () => {
     const S = () => useGameStore.getState();
     // With a mouse, which acts at the first press (jsdom is a touch device to the game).
-    beforeEach(() => { vi.useFakeTimers(); Object.defineProperty(navigator, 'maxTouchPoints', { value: 0, configurable: true }); });
+    beforeEach(() => { vi.useFakeTimers(); fireEvent.click(document.body, { clientX: 1, clientY: 1 }); Object.defineProperty(navigator, 'maxTouchPoints', { value: 0, configurable: true }); });
     afterEach(() => { vi.useRealTimers(); delete navigator.maxTouchPoints; });
 
     it('on the card: the button that was Wear is Take off under the second press', () => {
       render(<Inventory onClose={() => {}} />);
-      const press = () => fireEvent.click(screen.getByTestId('item-act'));
+      const press = () => fireEvent.click(screen.getByTestId('item-act'), { clientX: 900, clientY: 500 });
       fireEvent.focus(document.querySelector('[data-item="Iron Sword"]'));
       press(); press();
       expect(S().equipment.weapon, 'the second press took it off again').toBe('Iron Sword');
@@ -52,7 +52,7 @@ describe('inventory equip (jsdom)', () => {
     ])('on the shelf: %s stands there under the second press', (_, equipment, blocks) => {
       useGameStore.setState({ equipment, inventory: { blocks, tools: {}, magic: {} }, playerHealth: 10 });
       render(<Inventory onClose={() => {}} />);
-      const press = () => fireEvent.click(document.querySelector('.bag-item'));
+      const press = () => fireEvent.click(document.querySelector('.bag-item'), { clientX: 400, clientY: 200 });
       press();
       expect(document.querySelector('.bag-item'), 'SETUP: nothing came up in its place').toBeTruthy();
       press();
