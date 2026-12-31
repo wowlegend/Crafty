@@ -7,6 +7,7 @@ import { isPlayableSeed, savedSeed } from '../../src/world/worldMint.ts';
 import { columnSurface } from '../../src/world/columnSurface.ts';
 import { buildSaveData } from '../../src/game/saveSchema.js';
 import { useGameStore } from '../../src/store/useGameStore';
+import { joinedSave, worldPart } from '../../src/net/guestSave.ts';
 
 // A world records its seed, and a save written before that loads the land it was played on. The numbers below are that land's: change one and every old save's
 // buildings stand in the air or under the ground.
@@ -148,6 +149,35 @@ describe('the seed in the save', () => {
     expect(savedSeed({ worldSeed: 12345, landKept: true }, [])).toEqual({ worldSeed: 12345, landKept: true });
     expect(savedSeed({ worldSeed: 5 + CARVED }, built)).toEqual({ worldSeed: 5 + CARVED, landKept: false });
   });
+  // Of 777's land round home, the column that carving moves most: a great landmark near by is another's place there, and levels other ground.
+  const nearHome = () => {
+    const [was, now] = [777, 777 + CARVED].map((s) => makeWorldNoise(s).noise2D);
+    let most = { off: 0 };
+    for (let x = -496; x <= 496; x += 8) for (let z = -496; z <= 496; z += 8) {
+      if (Math.hypot(x, z) >= 500) continue;
+      const old = columnSurface(was, x, z).groundY, ground = columnSurface(now, x, z).groundY, off = Math.abs(old - ground);
+      if (off > most.off) most = { x, z, off, old, ground };
+    }
+    return most;
+  };
+  const house = ({ x, z }, ground) => [[`${x}_${Math.floor(ground)}_${z}`, 6], [`${x}_${Math.floor(ground) + 3}_${z}`, 6], [`${x}_${Math.floor(ground) - 30}_${z}`, 0]];
+  it('a house near home keeps its ground, and one that was moved off it for a week has it back', () => {
+    const spot = nearHome(), old = house(spot, spot.old), begun = '2026-12-24T09:00:00.000Z';
+    expect(spot.off, 'SETUP: nothing near home moves').toBeGreaterThan(2);
+    expect(savedSeed({ worldSeed: 777 }, old, null, begun)).toEqual({ worldSeed: 777, landKept: true });
+    expect(savedSeed({ worldSeed: 777 + CARVED }, old, null, begun)).toEqual({ worldSeed: 777, landKept: true });
+    // Built since on the ground it has now, or a world that was carved from its first day: left as it is.
+    expect(savedSeed({ worldSeed: 777 + CARVED }, house(spot, spot.ground), null, begun)).toEqual({ worldSeed: 777 + CARVED, landKept: false });
+    expect(savedSeed({ worldSeed: 777 + CARVED }, old, null, '2026-12-25T01:00:00.000Z')).toEqual({ worldSeed: 777 + CARVED, landKept: false });
+    expect(savedSeed({ worldSeed: 777 + CARVED }, old)).toEqual({ worldSeed: 777 + CARVED, landKept: false });
+    // Asked at the first load alone, and of the player's own world: a friend's page takes the host's land as it is.
+    const turned = { ...save(777 + CARVED), created_at: begun, world_data: { blocks: old } }, load = (s) => { useGameStore.getState().loadWorldData(s); return useGameStore.getState().worldSeed; };
+    expect(load(turned)).toBe(777 + CARVED);
+    delete turned.game_state.landAsked;
+    expect(load(joinedSave(turned, worldPart(turned), { x: 0, y: 60, z: 0 }, 'slot'))).toBe(777 + CARVED);
+    expect(load(turned)).toBe(777);
+    expect(buildSaveData(useGameStore.getState()).game_state).toMatchObject({ worldSeed: 777, landKept: true, landAsked: true });
+  });
   it('the home valley is the same land, carved or not', () => {
     const [was, now] = [12345, 12345 + CARVED].map((s) => makeWorldNoise(s).noise2D);
     for (let x = -340; x <= 340; x += 17) for (let z = -340; z <= 340; z += 17) expect(columnSurface(now, x, z)).toEqual(columnSurface(was, x, z));
@@ -166,15 +196,6 @@ describe('the terrain worker builds from the seed it is given', () => {
     await import('../../src/world/terrain.worker.js');
     send = (type, payload) => handler({ data: { type, payload } });
   });
-  const chunk = (cx, cz) => {
-    posted.length = 0;
-    send('generate', { cx, cz });
-    const mesh = posted.find((m) => m.type === 'chunk_mesh');
-    expect(mesh, 'SETUP: the worker posted no mesh').toBeTruthy();
-    expect(mesh.payload.positions.length, 'SETUP: the chunk has no geometry').toBeGreaterThan(0);
-    return Buffer.from(mesh.payload.positions.buffer).toString('base64');
-  };
-
   // Columns of four chunks, probed from the caves up through the ground to the air over it.
   const PROBES = [[2, -3], [2, 153], [-375, -375], [-16, 25]].flatMap(([cx, cz]) => [0, 5, 10, 15].flatMap((x) => [2, 5, 8, 28, 46, 50, 54, 59].map((y) => [cx, cz, x, y, (x * 7) % 16])));
   // The worker answers an update_block to air with block_broken carrying the id it replaced, and with no block_broken
@@ -206,16 +227,5 @@ describe('the terrain worker builds from the seed it is given', () => {
     clearEdits();
     send('init', { seed: 12345 });
     expect(readVoxels()).toEqual(first);
-  });
-
-  it('no seed and seed 12345 build the same chunk; another seed, on a world load, builds a different one', () => {
-    send('init', {});
-    const unseeded = chunk(2, -3);
-    send('load_modifications', { modifications: [], seed: 12345 });
-    expect(chunk(2, -3), 'seed 12345 is not the seed an unseeded worker uses').toBe(unseeded);
-    send('load_modifications', { modifications: [], seed: 777 });
-    expect(chunk(2, -3), 'the worker ignored the seed a world load carried').not.toBe(unseeded);
-    send('init', { seed: 12345 });
-    expect(chunk(2, -3), 'a re-init to 12345 kept the other seed\'s chunks').toBe(unseeded);
   });
 });

@@ -23,6 +23,7 @@ const KINDS: Readonly<Record<string, Kind>> = {
   pig: { size: [0.88, 1.10], washes: [null, '#A39C98', '#FFE4C8'] },
   moss_brute: { size: [0.93, 1.09], washes: [null, '#D9D2C8', '#C8D0DA'] },
   emberhusk: { size: [0.94, 1.07] },
+  hen: { size: [0.93, 1.07], washes: [null, '#8D7A74', '#FFE6C4', '#C9A893'] },
 };
 const PLAIN: OwnLook = Object.freeze({ size: 1, wash: null, dye: 0 });
 

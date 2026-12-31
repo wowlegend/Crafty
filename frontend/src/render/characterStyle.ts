@@ -13,14 +13,10 @@ export const RIM = { color: '#bfe2ff', power: 2.5, strength: 0.35 }; // every ti
  *  burns at the end of a windup; a blood monster's own red edge stands at `blood`. */
 export const REAL_RIM = { color: RIM.color, power: 3, strength: 0.08, told: 1.6, blood: 0.35 };
 
+/** The ink edge round a body of boxes (render/Outlines.tsx); its thickness is in pixels of the screen at any distance. */
 export const OUTLINE = {
   color: '#0b0e14',
-  // drei <Outlines> default mode (screenspace=false) -> `thickness` is ≈ constant
-  // SCREEN PIXELS (resolution-buffer px), NOT world units. ~3px reads as a crisp
-  // ink line at any distance (gameplay-robust). (drei's 0.05 default is for the
-  // screenspace=true world-unit mode, which we don't use.)
-  mob:  { thickness: 2.8 },
-  prop: { thickness: 3 },
+  mob: { thickness: 2.8 },
 };
 
 // --- The toon gradient (memoized singleton) ---

@@ -9,16 +9,16 @@ import { PooledLight } from '../../render/lightPool.jsx';
 import { gun } from '../../ship/gun.ts';
 import type { MapsRun } from './run.ts';
 import type { Vec } from './places.ts';
+import { roll } from '../../utils/maths.ts';
 
 const PUFFS = 34, FIRES = 12, PLANKS = 30, LASTS_S = 7;
 const HOT = new THREE.Color(5, 3.1, 1), EMBER = new THREE.Color(1.7, 0.36, 0.04), SOOT = new THREE.Color(0.1, 0.08, 0.075), ASH = new THREE.Color(0.42, 0.38, 0.36);
-const luck = (i: number, k: number) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
 const out = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
 
 /** A billow: soft and round, curls within curls, lit from above. */
 function billow() {
   const n = 96, data = new Uint8Array(n * n * 4), high = new Float32Array(n * n);
-  const ball = (i: number, near: number, wide: number): readonly [number, number, number] => { const a = i * 2.39996, r = near * Math.sqrt(luck(i, 13)); return [0.5 + Math.cos(a) * r, 0.5 + Math.sin(a) * r, wide * (0.7 + 0.6 * luck(i, 14))]; };
+  const ball = (i: number, near: number, wide: number): readonly [number, number, number] => { const a = i * 2.39996, r = near * Math.sqrt(roll(i, 13)); return [0.5 + Math.cos(a) * r, 0.5 + Math.sin(a) * r, wide * (0.7 + 0.6 * roll(i, 14))]; };
   const lumps = [...Array.from({ length: 9 }, (_, i) => ball(i, 0.22, 0.24)), ...Array.from({ length: 40 }, (_, i) => ball(i + 20, 0.36, 0.085))];
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     let sum = 0;
@@ -42,7 +42,7 @@ export function Blast({ run, at, sea }: { run: MapsRun; at: Vec; sea: number }) 
   useEffect(() => () => map.dispose(), [map]);
   const flung = useMemo(() => Array.from({ length: PLANKS }, (_, i) => ({
     // Out to the sea's side for the most part, where she was holed.
-    a: (luck(i, 2) - 0.5) * 3.6, out: 4 + 12 * luck(i, 3), up: 7 + 9 * luck(i, 4), long: 0.6 + 1.3 * luck(i, 5), spin: 3 + 8 * luck(i, 6), tilt: 6.28 * luck(i, 7),
+    a: (roll(i, 2) - 0.5) * 3.6, out: 4 + 12 * roll(i, 3), up: 7 + 9 * roll(i, 4), long: 0.6 + 1.3 * roll(i, 5), spin: 3 + 8 * roll(i, 6), tilt: 6.28 * roll(i, 7),
   })), []);
   useFrame((_, delta) => {
     const t = worldNow(), { wrecked, fuse } = run.times(), age = (t - wrecked) / 1000, on = age < LASTS_S;
@@ -60,14 +60,14 @@ export function Blast({ run, at, sea }: { run: MapsRun; at: Vec; sea: number }) 
     g.visible = p.visible = on;
     if (!on) return;
     g.children.forEach((q, i) => {
-      const m = (q as THREE.Sprite).material, fire = i >= PUFFS - FIRES, late = fire ? 0 : 0.9 * (i / PUFFS) ** 1.5, k = age - late, life = fire ? 0.9 + 0.5 * luck(i, 8) : 3.4 + 3 * luck(i, 8), u = k / life;
+      const m = (q as THREE.Sprite).material, fire = i >= PUFFS - FIRES, late = fire ? 0 : 0.9 * (i / PUFFS) ** 1.5, k = age - late, life = fire ? 0.9 + 0.5 * roll(i, 8) : 3.4 + 3 * roll(i, 8), u = k / life;
       q.visible = k > 0 && u < 1;
       if (!q.visible) return;
-      const a = 6.283 * luck(i, 9), r = (fire ? 3.6 : 2.2 + 2.6 * luck(i, 10)) * out(k * 2.4), rise = fire ? 3.2 * out(k * 1.6) : (5 + 17 * luck(i, 11)) * out(u * 0.9);
-      q.position.set(Math.cos(a) * r + 0.5 * k, 1 + rise + (fire ? 2.4 * luck(i, 12) : 0), Math.sin(a) * r);
+      const a = 6.283 * roll(i, 9), r = (fire ? 3.6 : 2.2 + 2.6 * roll(i, 10)) * out(k * 2.4), rise = fire ? 3.2 * out(k * 1.6) : (5 + 17 * roll(i, 11)) * out(u * 0.9);
+      q.position.set(Math.cos(a) * r + 0.5 * k, 1 + rise + (fire ? 2.4 * roll(i, 12) : 0), Math.sin(a) * r);
       q.scale.setScalar(fire ? 2 + 5.4 * out(k * 3) : 2.6 + 6.6 * out(u * 1.2));
       m.rotation = a + k * 0.25 * (i % 2 ? 1 : -1);
-      if (fire) m.color.copy(HOT).lerp(EMBER, Math.min(1, u * 1.2 + 0.35 * luck(i, 15))); else m.color.copy(EMBER).lerp(SOOT, Math.min(1, k * 2.6)).lerp(ASH, Math.min(1, u * 1.1));
+      if (fire) m.color.copy(HOT).lerp(EMBER, Math.min(1, u * 1.2 + 0.35 * roll(i, 15))); else m.color.copy(EMBER).lerp(SOOT, Math.min(1, k * 2.6)).lerp(ASH, Math.min(1, u * 1.1));
       m.opacity = fire ? 1 - u * u : 0.86 * Math.min(1, k * 8) * (1 - u) ** 0.8;
     });
     flung.forEach((f, i) => {

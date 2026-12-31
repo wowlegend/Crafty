@@ -6,7 +6,6 @@
 // is not ground.
 import { CHUNK_SIZE, CHUNK_HEIGHT, CHUNK_VOLUME, voxelIndex, columnIndex } from './chunkLayout.ts';
 import { APRON, SPAN, AIR, SMOOTH, CUBE, fieldIndex, buildField, smoothMesh, fieldScale, sampleAir, SKY, CAVE } from './smoothMesher.ts';
-import { sectionMasks } from './caveCull.ts';
 import type { LandMesh, generateMesh as Mesher } from './mesher.ts';
 import type { Noise } from './worldNoise.ts';
 import { columnSurface } from './columnSurface.ts';
@@ -14,7 +13,6 @@ import { groundBiomeId } from './biomeTable.ts';
 import type { Hollowed } from './caves/carve.ts';
 
 const WATER = 9;
-const STONE = 3;
 
 /** Bytes of a chunk's ground mask: one bit a cell. */
 const GROUND_BYTES = CHUNK_VOLUME >> 3;
@@ -70,7 +68,7 @@ export type Columns = ReturnType<typeof chunkColumns>;
 export interface Cells { blocks: Uint8Array; ground: Uint8Array }
 
 /**
- * Every apron column's surface, for the field and for a neighbour not yet built: index (z + APRON) * SPAN + (x + APRON).
+ * Every apron column's surface, for the field: index (z + APRON) * SPAN + (x + APRON).
  * `surface` is the continuous ground height H the smooth surface passes through (the column's ground + 0.5, cells being
  * centred at y + 0.5), `topY` the natural top cell, `top` and `second` its blocks, `biome` its id. `surfaceAt(dx, dz)` is
  * the chunkSurface of the chunk or a neighbour.
@@ -119,49 +117,32 @@ const fieldBuf = new Float32Array(SPAN * SPAN * CHUNK_HEIGHT);
 
 /**
  * The field's inputs over the chunk and its apron, up to `height` (no ground lies above the highest natural top). `chunkAt(dx, dz)`
- * answers { blocks, ground } for the chunk or a neighbour, or null for a neighbour not built, whose apron columns are then read as
- * generation would leave them and whose bit in `synthetic` is set (slotOf(dx, dz)).
+ * answers { blocks, ground } for the chunk or a neighbour: the worker builds all eight before it meshes one.
  */
-export function fieldInputs(columns: Columns, chunkAt: (dx: number, dz: number) => Cells | null) {
+export function fieldInputs(columns: Pick<Columns, 'topY'>, chunkAt: (dx: number, dz: number) => Cells) {
   let maxTop = 0;
   for (let c = 0; c < SPAN * SPAN; c++) if (columns.topY[c] > maxTop) maxTop = columns.topY[c];
   const height = Math.min(CHUNK_HEIGHT, maxTop + 3);
   const kind = kindBuf, type = typeBuf;
-  const sources = new Array<Cells | null>(9);
+  const sources = new Array<Cells>(9);
   for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) sources[slotOf(dx, dz)] = chunkAt(dx, dz);
-  let synthetic = 0;
   // Row by row along x, as the samples and the blocks both lie in memory: the west apron, the chunk and the east apron.
   for (let z = -APRON; z < CHUNK_SIZE + APRON; z++) {
     const sz = sideOf(z), lz = z - sz * CHUNK_SIZE;
     for (let sx = -1; sx <= 1; sx++) {
-      const slot = slotOf(sx, sz);
       const from = sx < 0 ? -APRON : sx * CHUNK_SIZE, to = sx > 0 ? CHUNK_SIZE + APRON : (sx + 1) * CHUNK_SIZE;
-      const src = sources[slot];
-      if (src) {
-        const { blocks, ground } = src;
-        for (let y = 0; y < height; y++) {
-          let i = voxelIndex(from - sx * CHUNK_SIZE, y, lz), f = fieldIndex(from, y, z);
-          for (let x = from; x < to; x++, i++, f++) {
-            const b = blocks[i];
-            kind[f] = isGround(ground, i) ? SMOOTH : b !== 0 && b !== WATER ? CUBE : AIR;
-            type[f] = b;
-          }
-        }
-        continue;
-      }
-      synthetic |= 1 << slot;
-      for (let x = from; x < to; x++) {
-        const c = (z + APRON) * SPAN + (x + APRON), top = columns.topY[c];
-        for (let y = 0; y < height; y++) {
-          const f = fieldIndex(x, y, z);
-          const ground = y <= top;
-          kind[f] = ground ? SMOOTH : AIR;
-          type[f] = !ground ? 0 : y === top ? columns.top[c] : y >= top - 3 ? columns.second[c] : STONE;
+      const { blocks, ground } = sources[slotOf(sx, sz)];
+      for (let y = 0; y < height; y++) {
+        let i = voxelIndex(from - sx * CHUNK_SIZE, y, lz), f = fieldIndex(from, y, z);
+        for (let x = from; x < to; x++, i++, f++) {
+          const b = blocks[i];
+          kind[f] = isGround(ground, i) ? SMOOTH : b !== 0 && b !== WATER ? CUBE : AIR;
+          type[f] = b;
         }
       }
     }
   }
-  return { kind, type, height, synthetic };
+  return { kind, type, height };
 }
 
 /**
@@ -281,17 +262,17 @@ let cubeBuf: Uint8Array | null = null;
 
 /**
  * The chunk's whole mesh with smooth ground: the cubes (generateMesh over cubeBlocks) and the ground (smoothMesh), in one
- * geometry, its cave triangles last and its section masks with it (caveCull.ts). `synthetic` says which neighbours were read as unbuilt (fieldInputs).
+ * geometry, its cave triangles last.
  */
 export function meshSmoothChunk({ cx, cz, blocks, ground, biomeIds, columns, chunkAt, hollowAt, generateMesh, clothed = null }: Cells & {
-  cx: number; cz: number; biomeIds?: Uint8Array | null; columns: Columns; chunkAt: (dx: number, dz: number) => Cells | null;
+  cx: number; cz: number; biomeIds?: Uint8Array | null; columns: Columns; chunkAt: (dx: number, dz: number) => Cells;
   hollowAt?: (dx: number, dz: number) => Hollowed | undefined; generateMesh: typeof Mesher; clothed?: Clothed | null;
 }) {
   if (!cubeBuf || cubeBuf.length !== blocks.length) cubeBuf = new Uint8Array(blocks.length);
   const cubes = generateMesh(cx, cz, cubeBlocks(blocks, ground, cubeBuf), biomeIds);
-  const { kind, type, height, synthetic } = fieldInputs(columns, chunkAt);
+  const { kind, type, height } = fieldInputs(columns, chunkAt);
   const s = buildField({ kind, surface: columns.surface, topY: columns.topY, scale: columns.scale, out: fieldBuf, height });
   if (hollowAt) hollowField(s, kind, columns.topY, height, hollowAt);
   const surfaceMesh = smoothMesh(s, type, columns.biome, height, columns.topY);
-  return { mesh: { ...mergeMeshes(inOrder(cubes, clothed), surfaceMesh), sections: sectionMasks(blocks) }, synthetic, field: s, height };
+  return { mesh: mergeMeshes(inOrder(cubes, clothed), surfaceMesh), field: s, height };
 }

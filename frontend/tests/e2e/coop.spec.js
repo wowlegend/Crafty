@@ -333,13 +333,12 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
       await shot(guest, '15-giant-together');
     }
 
-    // The host closes the world: the friend is told, their character is saved at home, and home is where the button goes.
-    await store(guest, (s) => { s.getState().addCoins(77); });
+    // The host's page goes, closed or only loading again: the friend waits at the door with the way home on the screen, and brings home what they had.
+    const coins = await store(guest, (s) => { s.getState().addCoins(77); return s.getState().coins; });
     await context.close();
-    await expect(guest.getByTestId('coop-ended')).toBeVisible({ timeout: 30000 });
+    await expect(guest.getByTestId('join-status')).toContainText('went away for a moment', { timeout: 30000 });
     await shot(guest, '12-visit-over');
-    const coins = await store(guest, (s) => s.getState().coins);
-    await guest.getByTestId('coop-home').click();
+    await guest.getByRole('button', { name: 'Go back to my world' }).click();
     await guest.waitForFunction(() => location.search === '' && !!window.__craftyTest?.ready?.(), null, { timeout: 60000 });
     const own = await store(guest, (s) => [s.getState().coins, s.getState().worldBlocks.get('2_90_2') ?? null]);
     expect(own).toEqual([coins, null]);

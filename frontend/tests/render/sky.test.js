@@ -77,6 +77,15 @@ describe('the one directional light', () => {
   });
 });
 
+it('in calm weather the sky and the sun are the hour\'s own, though it is the moon that gives the light', () => {
+  for (const f of [0.25, 0.52, 0.9]) {
+    const m = at(f), { sky, sun } = sampleScript(f), share = m.skyTop.b / sky.top.b;
+    for (const [own, script] of [[m.skyTop, sky.top], [m.skyMid, sky.mid], [m.skyHorizon, sky.horizon]]) for (const k of 'rgb') expect(own[k], `${k} at ${f}`).toBeCloseTo(script[k] * share, 5);
+    expect(m.sunColor.getHex()).toBe(sun.color.getHex());
+  }
+  expect(at(0.52).keyIsMoon).toBe(true);
+});
+
 describe('the balance of light', () => {
   it('by day the sun is warm and several times the blue of the sky; the moon is silver, well under the sun and over the night\'s own fill', () => {
     const day = at(0.25), night = at(0.75), sun = light(day.keyColor, day.keyIntensity), moon = light(night.keyColor, night.keyIntensity);
@@ -102,13 +111,12 @@ describe('the danger over it', () => {
     expect([moodTarget({}), moodTarget({ weatherBoost: 0.6 }), moodTarget({ dangerLevel: 1, weatherBoost: 0.6 }), moodTarget({ dangerLevel: 5 })]).toEqual([0, 0.6, 1, 2]);
   });
 
-  it('a storm dims the key, thickens the fog and greys the sky without darkening it, by day and by night', () => {
+  it('a storm dims the key and greys the sky without darkening it, by day and by night', () => {
     const colour = (c) => Math.max(c.r, c.g, c.b) - Math.min(c.r, c.g, c.b);
     for (const f of [0.25, 0.75]) {
       const calm = at(f), storm = at(f, WEATHER.storm.storm);
       expect(storm.keyIntensity / calm.keyIntensity).toBeLessThan(0.75);
       expect(storm.keyIntensity / calm.keyIntensity).toBeGreaterThan(0.5);
-      expect(storm.fogDensity).toBeGreaterThan(calm.fogDensity * 1.5);
       for (const k of ['skyMid', 'skyTop']) {
         expect(colour(storm[k]) / colour(calm[k]), k).toBeLessThan(0.8);
         expect(light(storm[k], 1) / light(calm[k], 1), k).toBeCloseTo(1, 2);

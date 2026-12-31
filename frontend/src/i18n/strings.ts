@@ -20,7 +20,6 @@ export type LinesOf<T extends { en: Record<keyof T['zh-CN'], string>; 'zh-CN': R
 const EN = {
     ...ENGLISH_MOB_NOUNS,
     'ui.inventory': 'Inventory',
-    'ui.equip': 'Equip',
     'ui.build': 'Build',
     'ui.settings': 'Settings',
     'ui.close': 'Close',
@@ -117,20 +116,12 @@ const EN = {
     'ui.locale': '中文',
     'ui.localeComing': '中文 正在下载…', // read by whoever just asked for Chinese
     'ui.backpack': 'Backpack',
-    'ui.level_short': 'LV',
-    'stat.atk': 'ATK',
-    'stat.def': 'DEF',
-    'stat.spd': 'SPD',
-    'stat.crit': 'CRIT',
-    // Character-sheet attribute labels (GamePanels). The short ATK/DEF/SPD/CRIT above are the HUD
-    // readouts; these are the full names the character panel spells out.
+    // Character-sheet attribute labels (GamePanels).
     'stat.strength': 'Strength',
     'stat.agility': 'Agility',
     'stat.intellect': 'Intellect',
     'stat.armor': 'Armor',
 
-    // Combat-stat rows. These are the SPELLED-OUT readouts in the character sheet; the four-letter
-    // stat.atk/def/spd/crit above are the HUD's abbreviations of the same underlying numbers.
     'stat.physicalHit': 'Blow damage',
     'stat.critStrike': 'Critical chance',
     'stat.mitigation': 'Damage blocked',
@@ -298,6 +289,16 @@ const EN = {
     'act.climb': 'Climb on',
     'act.dismount': 'Climb down',
     'act.pat': 'Pat the pup',
+    'act.stroke': 'Stroke the cat',
+    'act.tansy': 'Talk to Tansy',
+    'tansy.keeper': "Tansy: are you the keeper? I'm going to be one too. I've already got the sword!",
+    'tansy.copy': "Tansy: do a swing! Then I'll do it. Then do a better one.",
+    'tansy.hens': "Tansy: I've nearly caught one of the hens. They cheat.",
+    'tansy.cat': "Tansy: the cat likes me best. You can stroke him, though. I don't mind.",
+    'tansy.night': 'Tansy: I watched you all night from the window! Do the spinning one again!',
+    'tansy.pup': 'Tansy: is that YOUR dog? Can he have my supper? He can have all my suppers.',
+    'tansy.won': 'Tansy: you beat a giant CRAB. I told everyone. Then I told them again.',
+    'hens.turn': 'The hens have had enough of you. Run!',
     // What two bound creatures fuse into (game/hybrids.js).
     'mob.dreadweaver.one': 'Dreadweaver', 'mob.bonehide_bulwark.one': 'Bonehide Bulwark', 'mob.grimhound.one': 'Grimhound', 'mob.marrowspinner.one': 'Marrowspinner',
     'npc.guide': 'Old Pike',
@@ -326,7 +327,6 @@ const EN = {
     'quest.do.chest_open': 'Open {count} treasure chests',
     'quest.do.survive_nights': 'Survive {count} nights',
     'quest.hunter.title': 'Hunter',
-    'quest.miner.title': 'Miner',
     'quest.ore_heart.title': 'A Heart of Ore',
     'quest.spellcaster.title': 'Spellcaster',
     'quest.pilgrim.title': 'Pilgrimage',
@@ -408,7 +408,7 @@ const EN = {
     'credits.font_puhuiti': 'Alibaba PuHuiTi 3.0 / 阿里巴巴普惠体',
     'credits.license_free_commercial': 'Free Commercial',
     'credits.sounds_heading': 'Sound effects',
-    'credits.sounds_note': 'Mixed from earshot by Leon Lin, made from public-domain recordings. Some monster voices by soundgen. Powered by Klang.',
+    'credits.sounds_note': "Sounds mixed from Leon Lin's earshot, public-domain recordings and voices made with Woosh by Sony AI; music made with ACE-Step and ElevenLabs.",
     'credits.built_with': 'Built with React and Three.js.',
 };
 /** The boot's own lines. Every line there is, the chunks' too, is i18n/i18n.ts `Line`. */

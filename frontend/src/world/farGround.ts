@@ -122,7 +122,7 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   const rock = mix(bareRock, mix(g.mul(0.62), bareRock, 0.35), smoothstep(0.52, 0.72, lump.b.mul(0.5).add(mid.r.mul(0.5))).mul(0.45).mul(float(1).sub(arid)).mul(float(1).sub(snow))).toVar('rock');
 
   const rough = mid.r.sub(0.5).mul(0.10).add(streak.g.sub(0.5).mul(0.10)).add(fine.r.sub(0.5).mul(0.05));
-  const steep0 = smoothstep(0.20, 0.27, slope.add(rough));
+  const steep0 = smoothstep(0.20, 0.27, slope.add(rough).sub(smoothstep(0.68, 0.78, arid).mul(red.oneMinus()).mul(0.2))); // sand lies on all of a desert but its cliffs
   // Ledges hold turf: on ground only just steep enough for rock, the level of each ledge stays green.
   const steep = steep0.mul(float(1).sub(smoothstep(0.62, 0.9, ledge).mul(float(1).sub(smoothstep(0.24, 0.36, slope))).mul(0.8))).toVar('steep');
   // A HIGH FLANK is cut by rain into crests and gullies (farCrags.ts): crests stand bare, and snow lies in what is between.
@@ -149,7 +149,7 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   // SAND along the water, darker where it is wet.
   const shore = p.y.add(mid.r.sub(0.5).mul(2.4)).add(slope.mul(5));
   const sand = float(1).sub(smoothstep(FAR_SEA_Y + 1.7, FAR_SEA_Y + 2.7, shore)).mul(float(1).sub(steep)).mul(float(1).sub(varying(waterKind(positionWorld.xz).z, 'vBog'))).toVar('sand'); // no beach on a swamp
-  const beach = mix(capped, c3('#EBD8AC').mul(mix(0.92, 1.05, fine.r)).mul(mix(0.72, 1, smoothstep(FAR_SEA_Y + 0.1, FAR_SEA_Y + 0.9, p.y))), sand);
+  const beach = mix(capped, c3('#F0D6A8').mul(mix(0.92, 1.05, fine.r)).mul(mix(0.72, 1, smoothstep(FAR_SEA_Y + 0.1, FAR_SEA_Y + 0.9, p.y))), sand);
   // Under water: sand near the shore, silt and weed below.
   const deep = float(1).sub(smoothstep(FAR_SEA_Y - 8, FAR_SEA_Y - 1.5, p.y));
   // Grass keeps its nap all the way out (farSward.ts). A desert, a mesa or a beach is known by its colour: sand has twice the blue for its green.

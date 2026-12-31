@@ -1,4 +1,4 @@
-import { WIND_DIR } from '../wind.ts';
+import { GUST_PALE, WIND_DIR } from '../wind.ts';
 import { COVER_SIZE } from '../coverMap.ts';
 import { BEND_SLOTS } from '../../game/grassBend.ts';
 import { WAKE } from '../grassPatch.ts';
@@ -19,9 +19,9 @@ export const TUFTS = 14;
 const FLOWERS = 0.17;
 const BODIES = BEND_SLOTS + WAKE;
 
-export const FRAME_FLOATS = 16 + 4 + 16 + 4 + 4 + 4 + 4 + BODIES * 4 + 8 + 4 + 16 + 4 + (1 + BODIES + 2) * 4;
+export const FRAME_FLOATS = 16 + 4 + 16 + 4 + 4 + 4 + 4 + BODIES * 4 + 8 + 4 + 16 + 4 + (1 + BODIES + 2) * 4 + 4;
 /** Where in it what blew and trod at the last picture begins, that picture's own, and the rest. */
-export const WAS = FRAME_FLOATS - (1 + BODIES + 2) * 4, PAST = WAS - 20, HERO = PAST - 4, BLAST = HERO - 8, TREAD = BLAST - BODIES * 4;
+export const CARRIED_WENT = FRAME_FLOATS - 4, WAS = CARRIED_WENT - (1 + BODIES + 2) * 4, PAST = WAS - 20, HERO = PAST - 4, BLAST = HERO - 8, TREAD = BLAST - BODIES * 4;
 /** How far a blade may have moved on the screen since the last picture for the filter over time to follow it, points. */
 export const FASTEST = 12;
 export const FRAME = /* wgsl */ `
@@ -41,6 +41,7 @@ struct Frame {
   was: vec4f,                 // the wind's time and strength then, and who trod there and what blew
   trod: array<vec4f, ${BODIES}>,
   blew: array<vec4f, 2>,
+  carried: vec4f,             // how far what moves has carried the trees on it since the last picture (trees/carriedTrees.ts)
 };
 @group(0) @binding(0) var<uniform> F: Frame;
 struct Tuft { at: vec3f, turn: u32, tip: u32, root: u32, scale: f32, high: f32, tilt: vec2f, own: u32, kind: u32, many: f32, lod: u32, grown: u32, wind: u32, was: u32, a: u32, b: u32, c: u32 };
@@ -195,6 +196,8 @@ const NONE = V(vec4f(0., 0., 0., 1.), vec3f(0., 1., 0.), vec4f(0.), vec2f(0.), 0
 ${WENT}
 /** How far whoever walks through it pushes a blade aside. */
 fn trodden(p: vec3f, foot: f32, by: array<vec4f, ${BODIES}>) -> vec2f { var push = vec2f(0.); for (var i = 0; i < ${BODIES}; i++) { let b = by[i]; let off = p.xz - b.xz; let far = length(off); let q = clamp(1. - far / 1.5, 0., 1.) * (1. - smoothstep(1.6, 3., abs(b.y - foot))) * b.w; push += off / max(far, .05) * q * q * 2.4; } return push; }
+/** The short waves that run in a gust. */
+fn paws(xz: vec2f, t: f32) -> f32 { let d = vec2f(${WIND_DIR[0]}, ${WIND_DIR[1]}); return .2 + .8 * smoothstep(-.2, .95, sin(dot(xz, d) * .78 - t * 6.3 + sin(dot(xz, vec2f(-d.y, d.x)) * .24 + t * .5) * 1.9)); }
 /** The wind lays a blade over, and it flutters across that. */
 fn blown(wind: vec2f, time: f32, own: f32, xz: vec2f) -> vec2f { return wind * .56 + vec2f(-wind.y, wind.x) * sin(time * 5.5 + own * 31. - dot(xz, vec2f(${WIND_DIR[0]}, ${WIND_DIR[1]})) * .5) * .12; }
 /** It bends as a blade does, in an arc that keeps its length: how far a point goes that stands so far up it, and the angle there. */
@@ -226,6 +229,7 @@ const JUNE = vec3f(.25, .43, .047);
   let grown = unpack2x16float(me.grown); let whole = grown.x; let stray = grown.y; let high = clamp((P.y - me.at.y) / max(whole, .05), 0., 1.2); let ground = unpack4x8unorm(me.tip); let here = ground.rgb * ground.rgb * vec3f(1.22, 1.14, .98);
   c *= mix(here / JUNE, vec3f(1.), max(smoothstep(.72, .95, c.r / max(c.g, .001)), select(0., .75, (me.kind & 255u) > 10u))); c = mix(c, here * .72, .6 * (1. - smoothstep(.1, .34, whole))); c = mix(c, here * .95, select(0., .62, me.scale > 1.9)); /* afar it is the hill's own colour */
   let grey = dot(c, vec3f(.3, .6, .1)); c = mix(vec3f(grey), c, 1. + .15 * stray) * mix(.8, 1.2, own) * vec3f(1. + .16 * (stray - .4), 1., 1. - .2 * (stray - .4));
+  let gust = smoothstep(${GUST_PALE}, 1., (length(unpack2x16float(me.wind)) / max(F.how.w, .05) - .25) / .75) * paws(me.at.xz, F.how.z) * t; c *= mix(vec3f(1. - .07 * t), vec3f(1.55, 1.5, 1.7), gust); // where a gust lays it over it shows its pale back (windNode.ts paleAt)
   var sap = 1. - .45 * ground.w; // what comes through it from behind: a petal passes less than a blade, and none of its yellow
   if (blooms) { c = mix(c, mix(bloom.rgb * bloom.rgb * mix(.72, 1.12, fract(lot * 97.)), vec3f(.92, .9, .95), .24 * smoothstep(.55, 1., t)), ${rows === 1 ? '.85' : 'smoothstep(.3, .44, t)'}); sap *= .25; }
   let pos = F.viewProj * vec4f(P, 1.);

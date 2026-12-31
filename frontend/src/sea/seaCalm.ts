@@ -1,5 +1,5 @@
-// seaCalm.ts — where nothing fights but what the story puts there. Asked by whatever stands a monster (systems/spawnMob.js),
-// so it reads the sea's place alone and leaves the names in it (pirateSea.js) to the ship's own chunk.
+// seaCalm.ts — where nothing fights but what the story puts there. Asked by whatever stands a monster (systems/spawnMob.ts),
+// so it reads the sea's place alone and leaves the names in it (pirateSea.ts) to the ship's own chunk.
 import { climateNoise } from '../world/climate.js';
 import { landBeforeMissions } from '../world/heightAt.js';
 import { toWorld } from '../missions/sites.js';

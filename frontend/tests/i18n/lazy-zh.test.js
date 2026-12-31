@@ -80,6 +80,6 @@ describe('the zh-CN table loads on the flip, not at boot', () => {
     STRINGS['zh-CN']['ui.inventory'] = 'kept';
     await loadZhStrings();
     expect(STRINGS['zh-CN']['ui.inventory']).toBe('kept');
-    expect(STRINGS['zh-CN']['ui.equip']).toBe('装备');
+    expect(STRINGS['zh-CN']['ui.resume']).toBe('继续游戏');
   });
 });

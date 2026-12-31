@@ -85,7 +85,6 @@ export function chop(tree: Standing, at: Point, { post, play }: { post: Post; pl
   driven = { x: dx / far, z: dz / far };
   const what = tree.stump ? 'stump' : 'tree', cell = cellOf(tree), n = strikes(what, cell), need = BLOWS[tree.kind][tree.stump ? 1 : 0];
   play?.(at, BLOCK_ID.wood);
-  store.onBlockBreak?.();
   store.triggerCameraShake?.(0.22, driven.x, driven.z);
   GameMethods.scatter?.breakUp(BLOCK_ID.wood, n % 2 ? PALE : barkOf(tree.kind), at.x - driven.x * 0.2 - 0.5, at.y - 0.5, at.z - driven.z * 0.2 - 0.5, 0.5);
   GameMethods.trees?.strike(tree.x, tree.z, driven.x, driven.z);

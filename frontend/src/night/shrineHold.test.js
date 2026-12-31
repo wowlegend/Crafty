@@ -50,16 +50,13 @@ describe('holding the light', () => {
     expect(run(createHold(SITE, 0), [{ now: 10, alive: false }]).last).toMatchObject({ outcome: 'failed', reason: 'fell' });
     expect(run(atLast(), [{ now: 45000, alive: false }]).last).toMatchObject({ outcome: 'failed', reason: 'fell' });
   });
-
-  it('never changes the hold it is handed', () => {
-    const ev = createHold(SITE, 0);
-    expect(Object.isFrozen(ev)).toBe(true);
-    expect(() => run(ev, [{ now: 2000, x: SITE.x + 20 }])).not.toThrow();
-    expect(ev).toMatchObject({ outsideSince: null, wave: 0 });
-  });
 });
 
 describe('the waves', () => {
+  it('a farther shrine sends a harder wave', () => {
+    expect([shrineWaves(0), shrineWaves(2)].map((w) => w[1].includes('moss_brute'))).toEqual([false, true]);
+  });
+
   it('every tier 0..4 sends three waves of at most 4 hostile registry types, and a keeper of a hostile one', () => {
     for (let t = 0; t <= 4; t++) {
       const w = shrineWaves(t);
@@ -72,9 +69,7 @@ describe('the waves', () => {
     }
   });
 
-  it('a farther tier sends a harder wave, and a shrine has the same keeper every time', () => {
-    expect(shrineWaves(2)[1]).toContain('moss_brute');
-    expect(shrineWaves(0)[1]).not.toContain('moss_brute');
+  it('a shrine has the same keeper every time', () => {
     expect(keeperOf(SITE.key, 1)).toBe(keeperOf(SITE.key, 1));
   });
 

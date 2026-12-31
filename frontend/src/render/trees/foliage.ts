@@ -3,7 +3,7 @@
 import type { CompressedArrayTexture } from 'three';
 import { LAYERS, type LeafLayers } from './leafLayers.ts';
 import { packLevels } from '../packPictures.ts';
-import TreeModelsWorker from './treeModels.worker.ts?worker';
+import { helper } from '../../utils/helpers.ts';
 import { leafTexture } from './treeGeometry.ts';
 import { dataCopy, letGo, parkedCopy, together } from '../letGo.ts';
 import { SLOT_RETRIES, SLOT_RETRY_MS, onceRetrying } from '../../utils/late.ts';
@@ -14,7 +14,7 @@ export interface FoliageTextures { detail: CompressedArrayTexture; relief: Compr
 const readPlain = () => new Promise<FoliageLayers>((resolve, reject) => {
   // Its script or its pictures can fail to come: asked for again as a lost chunk is (ui/panels/lazyPanels.ts).
   const ask = (lost: number) => {
-    const worker = new TreeModelsWorker();
+    const worker = helper('trees');
     worker.onmessage = ({ data: { layers } }: MessageEvent<{ layers: FoliageLayers }>) => {
       worker.terminate();
       // Round dabs for leaves, all visit long: How it ran says why, for a phone's browser that may not take pictures so tall.

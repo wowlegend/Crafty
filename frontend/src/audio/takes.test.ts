@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { nextTake, packedTakes } from './takes.ts';
+import { packedTakes } from './takes.ts';
 import { pickVoice, type Bank } from './voicePick.ts';
 
 const take = (i: number) => ({ i }) as unknown as AudioBuffer;
@@ -39,10 +39,5 @@ describe('the takes of a recorded sound', () => {
     await pickVoice(sounds, 'thunder')!.soon;
     expect(pickVoice(sounds, 'thunder')).toBeNull();
     expect(await packedTakes(2, () => Promise.resolve(null), true)).toBeNull();
-  });
-
-  it('never plays the same take twice running', () => {
-    const t = { takes: [0, 1, 2].map(take) }, heard = Array.from({ length: 60 }, () => nextTake(t, Math.random));
-    for (let i = 1; i < heard.length; i++) expect(heard[i]).not.toBe(heard[i - 1]);
   });
 });

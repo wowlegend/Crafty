@@ -3,7 +3,6 @@
 // (src/render/lookbookSeam.js). One way to do each, so the media frames come from the same capture path as the lookbook
 // frames. Each takes the Playwright page it acts on; nothing here launches or keeps a browser of its own, so the caller
 // owns the lifecycle (_serve.mjs shutdown). Leading underscore: a helper, not a probe; it binds no port.
-import { devices } from '@playwright/test';
 import { CHROMIUM_CANDIDATES, LOOKBOOK_PLACES, classifyRenderer, pickCandidate } from './_lookbook.mjs';
 import { DEFAULT_PROFILE, profileSeed } from './_profile.mjs';
 
@@ -19,7 +18,7 @@ export const freshRenderer = (page) => page.evaluate(() => {
 });
 
 /**
- * Try every Chromium candidate; record each renderer; pick the first hardware one. `launch(engine, opts)` and
+ * Try every Chromium candidate; record each renderer; pick the first hardware one. `launch(opts)` and
  * `close(browser)` are the caller's, so its signal handlers can reach a browser this opens.
  */
 export async function resolveChromium({ launch, close }) {
@@ -27,7 +26,7 @@ export async function resolveChromium({ launch, close }) {
   for (const cand of CHROMIUM_CANDIDATES) {
     let b = null;
     try {
-      b = await launch('chromium', cand.launch);
+      b = await launch(cand.launch);
       const page = await b.newPage();
       await page.goto('about:blank');
       const renderer = await freshRenderer(page);
@@ -42,11 +41,7 @@ export async function resolveChromium({ launch, close }) {
   return { results, chosen: chosen ? CHROMIUM_CANDIDATES.find((c) => c.id === chosen.id) : null };
 }
 
-export function contextOptions(target) {
-  const o = { viewport: target.viewport, deviceScaleFactor: target.deviceScaleFactor };
-  if (target.touch) Object.assign(o, { isMobile: true, hasTouch: true, userAgent: devices['iPad Pro 11'].userAgent });
-  return o;
-}
+export const contextOptions = ({ viewport, deviceScaleFactor }) => ({ viewport, deviceScaleFactor });
 
 /** initScript's argument, in Node: the profile's seed from the one table (_profile.mjs), a returning player unless
  *  `profile` names another, so no caller can leave the seed out and get a fresh player by default. */

@@ -9,7 +9,7 @@ import { BEAST_FORMS, formMeleeCooldownMult, resolveFormMelee } from '../game/be
 import { KICK_PROFILES, addKick, localToWorldKick } from '../game/cameraKick.ts';
 import { getWeaponBaseDamage } from '../game/equipment.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
-import { cancelHeavy, isHeavyHeld, isHeavyReady, meleeRefusal } from '../game/heavyAttack.ts';
+import { cancelHeavy, isHeavyHeld, isHeavyReady } from '../game/heavyAttack.ts';
 import { SWING_COOLDOWN_MS, endString, gateSwing, slashSweep, swingShape, takeBufferedSwing } from '../game/meleeString.ts';
 import { noteSwing } from '../game/playerDeeds.ts';
 import { SWORD_MOVES, weaponMoves } from '../game/weapons.ts';
@@ -50,12 +50,8 @@ export function swing(p: Self, opts?: { heavy?: boolean; bufferedStep?: number }
     p.lastAttackTime = performance.now();
     return;
   }
-  // THE LIGHT STRING (game/meleeString.ts) owns a human light swing's cooldown, its buffer and its step, so lastAttackTime is not checked
-  // as well: a 300 ms check in front of it would refuse every press inside the cooldown before it could buffer. A buffered press
-  // (bufferedStep) has been through the string already, and is the tap of the hold the charge refusal would see: it skips both. While a
-  // heavy charges the arm is drawn back, so no light swing is thrown. A charged release is exempt from the cooldown: a press handled late
-  // and lifted soon after is a full charge on the finger. A beast form's swing keeps its own cooldown; a thrown heavy or a form's swing
-  // ends the string and holds the next light swing 300 ms. The step is 0 for a heavy or a form's swing, -1 for none.
+  // The light string (game/meleeString.ts) owns a human swing's cooldown: a check of lastAttackTime here would refuse every press it could
+  // have kept. A heavy let go after a stall may land inside a light swing's cooldown, and still goes: its own gate is the charge.
   const moves = beastEl ? SWORD_MOVES : weaponMoves(store.equipment?.weapon);
   const step = gateSwing(now, {
     heavy,
@@ -63,7 +59,7 @@ export function swing(p: Self, opts?: { heavy?: boolean; bufferedStep?: number }
     form: !!beastEl,
     bufferedStep: opts?.bufferedStep || 0,
     heavyHeld: isHeavyHeld(),
-    refused: beastEl ? meleeRefusal(false, now, p.lastAttackTime, SWING_COOLDOWN_MS * formMeleeCooldownMult(beastEl)) : null,
+    refused: !!beastEl && (isHeavyHeld() || now - p.lastAttackTime < SWING_COOLDOWN_MS * formMeleeCooldownMult(beastEl)),
   });
   if (step < 0) return;
   if (heavy) emit(EVENTS.verbUsed, 'heavy');
@@ -77,7 +73,7 @@ export function swing(p: Self, opts?: { heavy?: boolean; bufferedStep?: number }
   // The hand plays its sweep out on its own clock (game/meleeString.ts handSwing); the pose is dropped after.
   p.hands.show?.('melee', step ? slashSweep(step, moves).durationS * 1000 : 200);
 
-  const { damage, isCrit } = solveMeleeDamage(store.getEffectiveAttributes?.() ?? { strength: 10, agility: 10 }, getWeaponBaseDamage(store.equipment?.weapon, store.weaponTemper));
+  const { damage, isCrit } = solveMeleeDamage(store.getEffectiveAttributes(), getWeaponBaseDamage(store.equipment?.weapon, store.weaponTemper));
   // The spark is the form's own element and not the spell in hand: spells can be turned through inside a form.
   const { dealt, sparkType } = resolveFormMelee(damage, beastEl);
   const blow: Blow = { moves, shape, heavy: heavy ? moves.heavy : null, dealt, isCrit, sparkType, last: true };

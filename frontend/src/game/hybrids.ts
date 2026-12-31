@@ -54,9 +54,8 @@ export const readyIn = (types: readonly string[]): Hybrid[] => Object.values(HYB
 /** What one of `type` can be half of. */
 export const halfOf = (type: string): Hybrid[] => Object.values(HYBRIDS).filter((h) => (h.of as readonly string[]).includes(type));
 
-/** applyFusion(world, allyA, allyB) -> the hybrid ally entity (allyA's id reused) or null. */
-export function applyFusion(world: World<Entity>, a: Ally | null | undefined, b: Ally | null | undefined): Ally | null {
-  if (!a || !b || !a.isAlly || !b.isAlly) return null;
+/** Two allies become one, between them and as high as the higher, under the first one's id. Null for a pair that does not fuse. */
+export function applyFusion(world: World<Entity>, a: Ally, b: Ally): Ally | null {
   const def = lookupHybrid(a.baseType || a.type, b.baseType || b.type);
   if (!def) return null;
   const mid = a.position.clone();
@@ -79,10 +78,7 @@ export function hybridAlly(def: Hybrid, id: EntityId, position: Vector3, rotatio
     color: def.color, bodySize: def.bodySize, headSize: def.headSize, legMode: def.legMode,
     health: def.health, maxHealth: def.health, speed: def.speed, damage: def.damage,
     lastAllyAttack: 0,
-    // the MobModel ENTITY CONTRACT (iter-59): the renderer reads these every frame —
-    // rotation.y = undefined poisons the Euler -> NaN matrix -> an INVISIBLE mesh (the
-    // second half of the invisible-hybrid bug; the Vector3 position was the first).
-    rotation,
+    rotation, // the picture turns it by this every frame: without one it could not be seen
     isAggro: false, isMoving: false, knockback: null, lastHit: 0, snapSync: true,
   };
 }

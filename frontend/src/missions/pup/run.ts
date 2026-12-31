@@ -1,6 +1,6 @@
-// run.js — the Lost Pup in the running game: the storm and its gusts, the trail as it is walked, the pack round the pup, the
+// run.ts — the Lost Pup in the running game: the storm and its gusts, the trail as it is walked, the pack round the pup, the
 // pup coming to a held-out hand, and its mother, who carries the player home. The story's record is the store's
-// `missions.pup` (missions/pup/rules.js moves it). The mother's body and the storm are each browser's own picture of it.
+// `missions.pup` (missions/pup/rules.ts moves it). The mother's body and the storm are each browser's own picture of it.
 import { CALLS, FRESH, LAST, LEGS, objective, sanitize, step } from './rules.ts';
 import { GameMethods } from '../../GameMethods.ts';
 import { makeEar } from '../calls.ts';
@@ -21,6 +21,7 @@ import type { VoiceName } from '../../audio/voiceNames.ts';
 import { newPup } from '../../pets/pup.ts';
 import { pet, playerFeet, resetPet, type PetGame } from '../../pets/petBrain.ts';
 import { dismount, mount, riding } from '../../pets/ride.ts';
+import { wrapAngle } from '../../utils/maths.ts';
 
 /** What the story reads of the store past what the pup does. */
 type PupGame = PetGame & Partial<Pick<GameState, 'gameStarted' | 'shrineHold' | 'playerRigidBodyRef' | 'setWeatherMoodBoost' | 'exitBeastForm'>>;
@@ -31,7 +32,7 @@ interface Mother extends Body { placed: boolean; leaving: number; howlUntil: num
 
 export const REWARD = Object.freeze({ pet: { xp: 200 }, home: { xp: 400, coins: 200 } });
 /** The wind: a gust every `everyMs`, `forMs` long, that pushes at `mps`. A stone keeps it off for `lee` metres behind it. */
-export const GUST = Object.freeze({ everyMs: 6500, forMs: 3000, mps: 13, lee: 4.5 });
+const GUST = Object.freeze({ everyMs: 6500, forMs: 3000, mps: 13, lee: 4.5 });
 const STORM_IN = 48, STORM_OUT = 80; // metres off the trail the storm is full at, and gone by
 const HOME_M = 24;
 const BACK_M = 22; // how far back down the way home a fall rises
@@ -191,7 +192,7 @@ export function makePup(deps: MissionDeps<PupGame>) {
   };
 
   const settle = (m: Mother, x: number, z: number, feet: number) => { const y = floorAt(x, z, feet); m.x = x; m.z = z; m.y = Number.isFinite(y) ? y : site()!.ground(x, z); m.placed = true; };
-  const face = (m: Body, q: Spot, k: number) => { const turn = Math.atan2(q.x - m.x, q.z - m.z) - m.yaw; m.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, k); };
+  const face = (m: Body, q: Spot, k: number) => { const turn = Math.atan2(q.x - m.x, q.z - m.z) - m.yaw; m.yaw += wrapAngle(turn) * Math.min(1, k); };
 
   const stepMother = (p: Place, dt: number) => {
     const r = record();
@@ -373,7 +374,7 @@ export function makePup(deps: MissionDeps<PupGame>) {
       play();
       const p = playerFeet(), r = record(), t = now();
       storm += (stormAt(p) - storm) * Math.min(1, dt * 1.2);
-      // The sky darkens and the lightning comes with it (render/LightningDriver.jsx reads the same boost).
+      // The sky darkens and the lightning comes with it (render/LightningDriver.ts reads the same boost).
       const dark = storm > 0.35;
       if (dark !== moody) { moody = dark; getState().setWeatherMoodBoost?.(dark ? 0.8 : 0, 'mission'); }
       stepGust(p, dt);

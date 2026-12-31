@@ -1,9 +1,10 @@
-// rules.js — the Lost Pup's story as a record, pure, as missions/bell/rules.js is: every event may come at any time, and sets
+// rules.ts — the Lost Pup's story as a record, pure, as missions/bell/rules.ts is: every event may come at any time, and sets
 // what it proves. The trail only ever moves on, so a player who loses it finds it where it was.
 //
 // The record: { heard, seen, way, found, pack, calm, pet, done }. `way` is the last point of the trail reached.
 import { WAYS } from './trail.ts';
 import type { Line } from '../../i18n/i18n.ts';
+import { readable, set, unset, whole } from '../record.ts';
 
 const FLAGS = ['heard', 'seen', 'found', 'pack', 'pet', 'done'] as const;
 type Flag = typeof FLAGS[number];
@@ -11,13 +12,11 @@ export type PupStory = Readonly<Record<Flag, boolean> & { way: number; calm: num
 export const LAST = WAYS - 1;
 /** How many times it must be offered a hand before it comes. */
 export const CALLS = 3;
-export const FRESH: PupStory = Object.freeze({ ...Object.fromEntries(FLAGS.map((f) => [f, false])) as Record<Flag, false>, way: 0, calm: 0 });
-
-const whole = (v: unknown, max: number) => (Number.isInteger(v) && (v as number) > 0 ? Math.min(v as number, max) : 0);
+export const FRESH: PupStory = Object.freeze({ ...unset(FLAGS), way: 0, calm: 0 });
 
 /** A story from a save or a friend: anything may stand in it. */
 export function sanitize(raw: { readonly [K in keyof PupStory]?: unknown } | null | undefined): PupStory {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { ...FRESH };
+  if (!readable(raw)) return { ...FRESH };
   const s = {} as { -readonly [K in keyof PupStory]: PupStory[K] };
   for (const f of FLAGS) s[f] = raw[f] === true;
   s.way = whole(raw.way, LAST);
@@ -28,8 +27,6 @@ export function sanitize(raw: { readonly [K in keyof PupStory]?: unknown } | nul
   if (s.found) { s.seen = true; s.way = LAST; }
   return s;
 }
-
-const set = (s: PupStory, flag: Flag): PupStory => (s[flag] ? s : { ...s, [flag]: true });
 
 export function step(s: PupStory, event: string, arg?: unknown): PupStory {
   switch (event) {

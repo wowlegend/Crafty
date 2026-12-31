@@ -1,14 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { NAME_WORDS, COLOURS, cleanName, colourHex, nameText, randomName } from './names.js';
+import { COLOURS, cleanName, colourHex, nameText, randomName } from './names.js';
 
 describe('the names', () => {
-  const { en } = NAME_WORDS;
-  const zh = NAME_WORDS['zh-CN'];
-
-  it('has 24 words in each list, none twice, in both languages', () => {
-    for (const list of [en.adjectives, en.nouns, zh.adjectives, zh.nouns]) {
-      expect(list).toHaveLength(24);
-      expect(new Set(list).size).toBe(24);
+  it('gives no two players with different names the same words, in either language', () => {
+    for (const locale of ['en', 'zh-CN']) {
+      const all = Array.from({ length: 24 * 24 }, (_, i) => nameText([Math.floor(i / 24), i % 24], locale));
+      expect(new Set(all).size).toBe(24 * 24);
     }
   });
 

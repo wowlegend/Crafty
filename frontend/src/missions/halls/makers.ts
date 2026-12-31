@@ -1,4 +1,4 @@
-// makers.ts — what is made for the missions' halls, of the Ember Rift and of the giant's fight, ahead of time, by name: what halls.worker.ts runs, and quarry.ts where there is no worker.
+// makers.ts — what is made for the missions' halls, of the Ember Rift and of the giant's fight, ahead of time, by name: what halls.job.ts runs, and quarry.ts where there is no worker.
 import { BLOCK_ID } from '../../world/blockIds.js';
 import { BELL_LIGHT, bellHall, chain, greatBell } from '../bell/hall.ts';
 import { COURT_LIGHT, MIRROR_LIGHT, mirrorDoor, mirrorFront, mirrorRing, mirrorRoom, mirrorStand, mirrorWays } from '../mirror/hall.ts';
@@ -29,7 +29,7 @@ export const HALLS = {
   mirrorRing: () => bake(mirrorRing(), LOOSE),
 } satisfies Record<string, () => Hall>;
 /** From where in a mission's rooms the country can be seen. */
-export const SIGHTS = {
+const SIGHTS = {
   bellSight: () => outlook(bellPlan(), BOWL_H + 1, [BLOCK_ID.sand, BLOCK_ID.crackstone]),
   mirrorSight: () => outlook(mirrorPlan(), 0),
 } satisfies Record<string, () => Outlook>;

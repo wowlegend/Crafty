@@ -22,7 +22,7 @@ const OUTSIDE = new Set(['devtest', 'workers', 'pwa', 'GameMethods']);
 export const KNOWN = {
   'world > missions': 9, 'world > creatures': 1, 'world > travel': 2, 'store > world': 14, 'store > fight': 1,
   'store > powers': 4, 'store > travel': 1, 'store > fishing': 1, 'store > pets': 1, 'store > missions': 1, 'store > net': 2,
-  'speedTest > ui': 1, 'sea > missions': 4, 'sea > ship': 1, 'render > ui': 1, 'render > fight': 5, 'render > missions': 2,
+  'speedTest > ui': 1, 'sea > missions': 4, 'sea > ship': 1, 'render > ui': 1, 'render > fight': 4, 'render > missions': 2,
   'render > night': 2, 'render > systems': 1, 'render > travel': 1, 'render > fishing': 1, 'quests > ui': 1, 'net > fight': 3,
   'net > travel': 2, 'net > powers': 1, 'net > missions': 2, 'net > net/ui': 2, 'missions > ui': 3, 'input > arms': 1, 'input > ui': 3,
   'input > night': 1, 'i18n > game': 3, 'i18n > store': 1, 'i18n > world': 1, 'game > net': 8, 'game > render': 4, 'game > store': 4,

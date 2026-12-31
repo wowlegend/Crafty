@@ -54,7 +54,6 @@ export function splitter() {
   };
   const target = (g) => { const t = g.getRenderTarget?.(); return t ? `${t.width}x${t.height}` : 'screen'; };
   gl._renderScene = timed((g, [s, c]) => `draw: ${s.name || (s.isScene ? 'scene' : s.type)} ${c?.isOrthographicCamera ? 'flat' : 'deep'} ${target(g)}`, gl._renderScene);
-  gl._projectObject = timed(() => 'draw: choose what is in view', gl._projectObject);
   scene.updateMatrixWorld = timed(() => 'draw: where everything stands', scene.updateMatrixWorld);
   gl.compute = timed(() => 'draw: compute', gl.compute);
 

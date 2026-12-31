@@ -7,11 +7,11 @@ import { useGameStore } from '../store/useGameStore';
 import { worldNow } from '../game/worldClock.ts';
 import { getInput } from '../input/inputState.ts';
 import { me } from '../net/players.ts';
-import { HOME_RING, HUB_FIRE } from '../world/hubLayout.ts';
+import { HUB_FIRE } from '../world/hubLayout.ts';
 import { HEARTH_Y } from '../world/homeAnchor.ts';
 import { loadDragonModel } from '../dragon/model.ts';
 import { ringShown } from '../missions/mend/RingView.tsx';
-import { JOIN } from '../missions/mend/ring.ts';
+import { JOIN, byRing } from '../missions/mend/ring.ts';
 import { film, type Cut, type Spot } from '../missions/shot.ts';
 import { isRecorded, recorded, recordingRuns } from './recorded/recorded.ts';
 import { heroHere } from '../render/heroBody.tsx';
@@ -37,17 +37,14 @@ const over = () => { state = 'over'; letPeopleWait(false); ringShown.age = null;
 /** Whether they have the game already: the curtain went up without the film, or they lit the fire by hand. */
 const begun = () => { const s = useGameStore.getState(); return s.opened || s.hearthLit !== false; };
 
-/** From the ring's own frame, +z its front, to the world. */
-const spot = (x: number, y: number, z: number): Spot => { const c = Math.cos(HOME_RING.yaw), s = Math.sin(HOME_RING.yaw); return { x: HOME_RING.x + c * x + s * z, y: HOME_RING.y + y, z: HOME_RING.z - s * x + c * z }; };
-
 function cuts(): Cut[] {
   const p = me(), away = Math.atan2(HUB_FIRE.x - p.x, HUB_FIRE.z - p.z), sin = Math.sin(away), cos = Math.cos(away);
   /** Before the hero, who faces the fire: `out` toward it, `side` to their left. */
   const by = (out: number, side: number, up: number): Spot => ({ x: p.x + sin * out + cos * side, y: p.y + up, z: p.z + cos * out - sin * side });
   const fire = (x: number, y: number, z: number): Spot => ({ x: HUB_FIRE.x + x, y: HEARTH_Y + y, z: HUB_FIRE.z + z });
   return [
-    { from: spot(-5.4, 1.2, 8.2), to: spot(-1.6, 1.9, 9.4), look: spot(0.2, 3.2, 0), lookTo: spot(0, 3.9, 0), ms: RING_MS, title: 'story.open.ring' },
-    { from: spot(2.4, 0.8, 8.6), to: spot(2, 0.9, 9), look: spot(-3.5, 6.5, -20), lookTo: spot(0.5, 3.6, 0), ms: DRAGON_MS, title: 'story.open.dragon' },
+    { from: byRing(-5.4, 1.2, 8.2), to: byRing(-1.6, 1.9, 9.4), look: byRing(0.2, 3.2, 0), lookTo: byRing(0, 3.9, 0), ms: RING_MS, title: 'story.open.ring' },
+    { from: byRing(2.4, 0.8, 8.6), to: byRing(2, 0.9, 9), look: byRing(-3.5, 6.5, -20), lookTo: byRing(0.5, 3.6, 0), ms: DRAGON_MS, title: 'story.open.dragon' },
     { from: fire(0.5, 2.5, 3.1), to: fire(0.1, 1.75, 1.9), look: fire(0, 0.9, 0), lookTo: fire(0, 0.8, 0), ms: FIRE_MS, title: 'story.open.fire' },
     { from: by(2.5, 1.1, -0.1), to: by(1.75, 0.6, 0.35), look: by(0, 0, 0.3), lookTo: by(0, 0, 0.42), ms: YOU_MS, title: 'story.open.you' },
   ];
@@ -110,18 +107,18 @@ export const opening = {
     const k = (worldNow() - began - RING_MS) / DRAGON_MS;
     if (k < 0 || k > 1 || !useGameStore.getState().missionShot) return null;
     // One curve down over the ring and up again.
-    const way = (t: number) => { const u = 1 - t; return spot(u * u * FROM.x + 2 * u * t * OVER.x + t * t * TO.x, u * u * FROM.y + 2 * u * t * OVER.y + t * t * TO.y, u * u * FROM.z + 2 * u * t * OVER.z + t * t * TO.z); };
+    const way = (t: number) => { const u = 1 - t; return byRing(u * u * FROM.x + 2 * u * t * OVER.x + t * t * TO.x, u * u * FROM.y + 2 * u * t * OVER.y + t * t * TO.y, u * u * FROM.z + 2 * u * t * OVER.z + t * t * TO.z); };
     const at = way(k), on = way(k + 0.01), s = DRAGON_MS / 100000;
     if (!cried && k > CRY) {
       cried = true;
       useGameStore.getState().playSpatialSound?.('roar', [at.x, at.y, at.z], 0.85, 140, false);
-      useGameStore.getState().triggerCameraShake?.(1.2);
+      useGameStore.getState().triggerCameraShake(1.2);
     }
     if (!broken && k > BREAK) {
       broken = true;
-      const s = useGameStore.getState(), mid = spot(0, 3.5, 0);
+      const s = useGameStore.getState(), mid = byRing(0, 3.5, 0);
       s.triggerGPUSparks?.(new Vector3(mid.x, mid.y, mid.z), '#FFC460', 120, 'fireball');
-      s.triggerCameraShake?.(2.4);
+      s.triggerCameraShake(2.4);
       s.playSpatialSound?.('stoneRoll', [mid.x, mid.y, mid.z], 0.7, 80);
     }
     return { at, v: { x: (on.x - at.x) / s, y: (on.y - at.y) / s, z: (on.z - at.z) / s } };

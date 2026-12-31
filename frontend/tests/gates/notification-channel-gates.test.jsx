@@ -17,15 +17,7 @@ import { useWonGear } from '../../src/ui/wonGear.ts';
 import { GameMethods } from '../../src/GameMethods.ts';
 import { CRATE } from '../../src/game/crates.ts';
 
-// ONE NOTIFICATION CHANNEL, driven through the REAL hook that publishes addNotification to the store (the HUD lane's
-// task script, decision 5): the same news twice inside one toast's life shows once, and a dictionary key renders in the
-// language the player has selected. The dusk warning is the subject that motivated it (STATUS G-ledger 38/a: an
-// English-only toast), sent as `notice.dusk`; the nightfall and dawn notices travel the same way, with names inside a
-// notice (a dawn's loot, the dragon) translated when it shows. The dragon's calls and the Aspect hint are driven through
-// their own hooks in boss-entrance, boss-tier-loop, boss-persistence-hook and aspect-hint gates.
-//
-// NOT CHECKED HERE: the dusk edge itself in a running game, and where the toast lands against the dial
-// (tests/e2e/dusk-warning.spec.js).
+// What the notices say and when, through the hook that takes them (quests/useQuestSystem.ts).
 describe('the notification channel', () => {
   beforeEach(() => { useGameStore.setState({ questState: null, locale: 'en' }); vi.useFakeTimers({ toFake: ['Date', 'setTimeout'] }); });
   afterEach(() => { cleanup(); vi.useRealTimers(); setActive(false); useGameStore.setState({ locale: 'en', coach: null, showPowers: false, gameStarted: false }); });

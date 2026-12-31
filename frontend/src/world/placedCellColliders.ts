@@ -7,7 +7,7 @@
 // - a cuboid whose chunk's mesh has landed is removed after the next step: at once, the cell would be open for a frame;
 // - a chunk whose mesh has landed, an empty one too, has answered while nothing is unindexed (`answered`): a ray that misses there misses ground
 //   that is not there, which a ray alone cannot tell from a chunk not loaded yet.
-// A click's update_block carries `seq`, the worker stamps every mesh with the last it has applied (`editSeq`), and a mesh retires only its own
+// A placed cell carries `seq`, the worker stamps every mesh with the last it has applied (`editSeq`), and a mesh retires only its own
 // chunk's cuboids up to that. The worker lives as long as the page, and so must the numbering: Terrain.tsx makes it at module scope.
 import type RAPIER from '@dimforge/rapier3d-compat';
 import { CHUNK_HEIGHT, chunkOf } from './chunkLayout.ts';
@@ -41,7 +41,7 @@ export function createPlacedCellColliders(world: RAPIER.World, rapier: typeof RA
   };
 
   return {
-    /** Make the cell at world (x, y, z) solid now. Returns the sequence number its update_block carries. */
+    /** Make the cell at world (x, y, z) solid now. Returns the sequence number its edit carries. */
     add(x: number, y: number, z: number) {
       const seq = nextSeq();
       // The worker drops an edit outside the chunk's height, so no mesh would ever retire a cuboid there.
@@ -60,9 +60,8 @@ export function createPlacedCellColliders(world: RAPIER.World, rapier: typeof RA
       for (const c of cells) if (c.cx === cx && c.cz === cz && c.seq <= editSeq) c.landed = true;
       chunks.add(`${cx}_${cz}`);
       if (!trimesh) return;
-      // A chunk's first trimesh is made on a body that stands at the origin and moves to the chunk's place only after, and Rapier
-      // carries a body's move to its colliders at a step: until then the trimesh lies over chunk 0_0, where the player spawns, and
-      // the cut would sweep against it there. The body has moved by now, so this puts the trimesh where it is.
+      // A chunk's first trimesh is made on a body at the origin that moves to the chunk's place only after, and Rapier carries that to the
+      // collider at a step: until then it would lie over the chunk where the player spawns, and the cut would stop them on it.
       world.propagateModifiedBodyPositionsToColliders();
       unindexed.push(trimesh);
     },

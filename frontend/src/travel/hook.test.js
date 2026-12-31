@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { HOOK, AIM_RINGS, throwHook, biteHook, stepHaul, stepFling, mantle } from './hook.js';
+import { HOOK, throwHook, biteHook, stepHaul, stepFling, mantle } from './hook.js';
 
 const wall = (x, y, z) => ({ x, y, z, nx: 0, ny: 0, nz: 1 });
 /** Ride `h` from `from` until it ends; returns how it ended, where, and how long it took. */
@@ -57,9 +57,5 @@ describe('the hook', () => {
     for (let i = 0; i < 40; i++) stepFling(v, { wish: true, wx: 1, wz: 0 }, 1 / 60);
     expect(v.x).toBeGreaterThan(5);
     expect(Math.hypot(v.x, v.z)).toBeLessThanOrEqual(26);
-  });
-  it('a throw tries dead ahead first', () => {
-    expect(AIM_RINGS[0]).toEqual([0, 0]);
-    expect(AIM_RINGS.length).toBe(17);
   });
 });

@@ -1,27 +1,12 @@
-/**
- * touchMath.ts — PURE touch->intent math (NO React / DOM / Three imports; node-testable).
- *
- * Consumed by the M1 touch overlay, which feeds these results into the EXISTING seams:
- *   joystickToMove -> setIntent('moveF'|'moveB'|'moveL'|'moveR', bool)  (the boolean intent SoT)
- *   applyLook      -> camera.rotation.y/x (Euler, order YXZ; same yaw/pitch math drei <PointerLockControls> applies)
- *   makeTouchRouter-> partitions simultaneous fingers so a look-drag never moves the player
- *
- * Same purity contract as input/inputState.js — framework-free so the whole thing unit-tests in
- * node with zero GPU. Spec: docs/superpowers/specs/2026-06-13-crafty-touch-input-design.md
- */
+// touchMath.ts: what a finger's path means: which way a stick points, how far the view turns, and whose finger is whose.
 
-/** Joystick deadzone in px from the (floating) origin — below this, no movement intent. */
+/** Within this many px of where it came down a thumb walks nowhere. */
 export const DEFAULT_DEADZONE = 8;
 
-/**
- * Map a joystick vector (screen-space: +x right, +y DOWN) to the four boolean movement
- * intents via a deadzone + 8-way dominant-octant. Forward (moveF) = up = −y.
- * GUARANTEES the result never sets an opposing pair (moveF&moveB or moveL&moveR) — the
- * eight sectors are mutually exclusive, and no single sector spans two opposite cardinals.
- */
-export function joystickToMove(vecX: number, vecY: number, deadzone = DEFAULT_DEADZONE) {
+/** The four ways as a stick points at them (+x right, +y down; 1 is its full length), one or two that meet, never two opposite. */
+export function joystickToMove(vecX: number, vecY: number) {
   const out = { moveF: false, moveB: false, moveL: false, moveR: false };
-  if (Math.hypot(vecX, vecY) < deadzone) return out;
+  if (Math.hypot(vecX, vecY) < 0.05) return out;
   // atan2(-y, x): 0=right(E), 90=up(N/forward), ±180=left(W), -90=down(S/back).
   const deg = Math.atan2(-vecY, vecX) * 180 / Math.PI;
   let s = Math.round(deg / 45);      // -4..4 (eight 45° sectors)
@@ -39,15 +24,12 @@ export function joystickToMove(vecX: number, vecY: number, deadzone = DEFAULT_DE
   return out;
 }
 
-/** Base look sensitivity, rad/px — VERBATIM from three's PointerLockControls (onMouseMove). */
+/** How far a pixel turns the view, radians. */
 export const LOOK_BASE_SENSITIVITY = 0.002;
-/** Pitch clamp — matches PLC (minPolarAngle 0.05) and the controller's defensive pitch clamp. */
+/** As far up or down as the view goes. */
 export const MAX_PITCH = Math.PI / 2 - 0.05;
 
-/**
- * Accumulate a touch-drag delta into yaw/pitch, mirroring PointerLockControls' math:
- * yaw −= dx·k, pitch −= dy·k, pitch clamped to ±MAX_PITCH (yaw unclamped). k = base·sensitivity. `inverted`: up looks down.
- */
+/** The view after a drag of (dx, dy) px. `inverted`: up looks down. */
 export function applyLook(yaw: number, pitch: number, dx: number, dy: number, sensitivity = 1, inverted = false) {
   const k = LOOK_BASE_SENSITIVITY * sensitivity;
   const nextPitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, pitch - dy * (inverted ? -k : k)));
@@ -59,24 +41,15 @@ type Finger = Pick<Touch, 'identifier' | 'clientX' | 'clientY'>;
 export type TouchZone = 'move' | 'look' | 'ignore';
 export type TouchMove = { zone: 'move'; vecX: number; vecY: number } | { zone: 'look'; dx: number; dy: number };
 
-/**
- * A per-Touch.identifier zone router (pure factory; no DOM — feed it Touch-like
- * {identifier,clientX,clientY} objects). Left half of the viewport = 'move' (joystick,
- * vector from origin); right half = 'look' (incremental drag delta). Binding the zone at
- * touchstart for the touch's lifetime guarantees a look-drag never contaminates the move
- * vector (spec §3 trap: multi-touch identity).
- */
+/** Which finger does what, for as long as it is down: one that began on the left half walks, one on the right looks, whatever it crosses later. */
 export function makeTouchRouter() {
   const touches = new Map<number, { zone: TouchZone; originX: number; originY: number; lastX: number; lastY: number }>(); // by identifier
   return {
     onStart(touch: Finger, viewportWidth: number) {
-      // Exactly ONE move (joystick) touch may be active at a time. A second concurrent left-half touch --
-      // a stray tap while the joystick is held -- must NOT become a move touch: otherwise its release runs
-      // the move-zone cleanup (handleTouchEnd clears all four move intents), freezing the player mid-run.
-      // Route the extra to an inert 'ignore' zone (no move vector, no look, no cleanup on release). (B7.)
       // A finger that comes down with the number of one still held here is a new one: Chrome counts them from 0 each time, and the old one's lift was
-      // never told, as may happen while the page is away. The old one still owned the stick, and the new one, taken for a second thumb, walked nowhere.
+      // never told, as may happen while the page is away.
       touches.delete(touch.identifier);
+      // One stick at a time: a stray tap at the left must not take the walk over, nor end it as it lifts.
       let zone: TouchZone;
       if (touch.clientX < viewportWidth / 2) {
         const moveHeld = [...touches.values()].some((t) => t.zone === 'move');
@@ -96,7 +69,7 @@ export function makeTouchRouter() {
       if (t.zone === 'move') {
         return { zone: 'move', vecX: touch.clientX - t.originX, vecY: touch.clientY - t.originY };
       }
-      if (t.zone === 'ignore') return null; // inert second-finger touch — never moves or looks
+      if (t.zone === 'ignore') return null;
       const dx = touch.clientX - t.lastX, dy = touch.clientY - t.lastY;
       t.lastX = touch.clientX; t.lastY = touch.clientY;
       return { zone: 'look', dx, dy };
@@ -115,6 +88,5 @@ export function makeTouchRouter() {
       for (const [id, t] of touches) if (!here.has(id)) { touches.delete(id); stick ||= t.zone === 'move'; }
       return stick;
     },
-    get activeCount() { return touches.size; },
   };
 }

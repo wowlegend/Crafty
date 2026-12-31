@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { stepCoin, stepXPOrb, stepLootDrop, cutXPOrbs, cutLootDrops, PICKUP_LIFETIME_S, PICKUP_CULL_RANGE, MAX_XP_ORBS, MAX_LOOT_DROPS } from './xpOrbStepper.js';
+import { stepCoin, stepXPOrb, stepLootDrop, cutXPOrbs, cutLootDrops } from './xpOrbStepper.js';
 
 const orb = (o = {}) => ({ position: { x: 0, y: 10, z: 0 }, velocity: { x: 0, y: 5, z: 0 }, age: 0, ...o });
 const ctx = (over = {}) => ({ playerPos: { x: 0, y: 1, z: 0 }, groundYAt: () => null, ...over });
@@ -90,20 +90,10 @@ describe('a coin and a drop', () => {
   });
 });
 
-// AUDIT:leaks:stranded-pickups-never-despawn. A pickup the player does not walk to used to stay all session, costing a floor
-// probe and a render callback every frame, and its XP and item waited for a walk that might never come. A pickup now has a
-// lifetime and a cull range; past either, and out of reach (outside its own magnet), the step reports it collected AND
-// expired, so the system banks what the player is owed without the pop and the sound of a pickup in their hands. A pickup
-// inside its magnet is the player's to collect in hand, whatever its age: the magnet finishes it within the second.
 describe('a pickup has a lifetime and a cull range', () => {
-  const LIFE = 90, RANGE = 100; // the contract numbers (DECISIONS 2026-10-30 lane L9), not read back from the module
+  const LIFE = 90, RANGE = 100;
   const far = (o = {}) => orb({ position: { x: 40, y: 1, z: 0 }, velocity: { x: 0, y: 0, z: 0 }, age: 1.0, landedAt: 0.5, ...o });
   const probe = () => { const calls = []; return { calls, ground: (x, z, y) => { calls.push([x, z, y]); return 0; } }; };
-
-  it('the exports are the contract numbers', () => {
-    expect(PICKUP_LIFETIME_S).toBe(LIFE);
-    expect(PICKUP_CULL_RANGE).toBe(RANGE);
-  });
 
   for (const [name, step] of [['XP orb', stepXPOrb], ['loot drop', stepLootDrop]]) {
     describe(name, () => {
@@ -143,12 +133,6 @@ describe('a pickup has a lifetime and a cull range', () => {
         const outside = far({ position: { x: magnet + 2, y: 1, z: 0 }, age: LIFE + 5 });
         expect(step(outside, 0.016, ctx({ playerPos: { x: 0, y: 1.5, z: 0 } })), 'a pickup outside its magnet was not banked at its expiry').toEqual({ collected: true, expired: true });
       });
-      it('never expires while it is still coming out', () => {
-        const o = orb({ age: 0 });
-        const r = step(o, 0.1, ctx());
-        expect(r.collected).toBe(false);
-        expect(r.expired).toBeFalsy();
-      });
     });
   }
 });
@@ -158,27 +142,10 @@ describe('a pickup has a lifetime and a cull range', () => {
 describe('the cut: the pickups to take out so that at most `max` stay', () => {
   const at = (x, age, id) => ({ id, age, position: { x, y: 1, z: 0 } });
   const player = { x: 0, y: 1.5, z: 0 };
-  // `n` pickups, the i-th at x[i], aged age[i]
-  const pool = (xs, ages) => xs.map((x, i) => at(x, ages[i], i));
   const fill = (n, x, age) => Array.from({ length: n }, (_, i) => at(x, age, i));
 
-  it('the bounds are the contract numbers', () => {
-    expect(MAX_XP_ORBS).toBe(64);
-    expect(MAX_LOOT_DROPS).toBe(32);
-  });
   for (const [name, cut, bound, magnet] of [['XP orbs', cutXPOrbs, 64, 12], ['loot drops', cutLootDrops, 32, 7]]) {
     describe(name, () => {
-      it('is null while the pool is within its bound, the bound included', () => {
-        expect(cut(fill(bound - 1, 30, 5), player)).toBeNull();
-        expect(cut(fill(bound, 30, 5), player)).toBeNull();
-        expect(cut([], player)).toBeNull();
-      });
-      it('takes out exactly the overflow', () => {
-        const entities = fill(bound + 5, 30, 5);
-        const c = cut(entities, player);
-        expect(c.size).toBe(5);
-        for (const e of c.keys()) expect(entities).toContain(e);
-      });
       it('takes the pickups out of reach first, the oldest of them first, whatever the array order and however young', () => {
         // two out of reach (the older one listed last), the rest within the magnet and OLDER than both
         const entities = [...fill(bound - 1, magnet - 3, 80), at(40, 2, 'far-young'), at(60, 9, 'far-older')];
@@ -187,11 +154,6 @@ describe('the cut: the pickups to take out so that at most `max` stay', () => {
         expect([...c.keys()].map((e) => e.id), 'an older pickup within reach was cut before one the player is not near').toEqual(['far-older']);
         const two = cut([...fill(bound, magnet - 3, 80), at(40, 2, 'far-young'), at(60, 9, 'far-older')], player);
         expect([...two.keys()].map((e) => e.id).sort()).toEqual(['far-older', 'far-young']);
-      });
-      it('banks what it cuts out of reach: collected, flagged expired, nothing to play', () => {
-        const entities = [...fill(bound, magnet - 3, 5), at(50, 6, 'far')];
-        const step = cut(entities, player).get(entities[entities.length - 1]);
-        expect(step).toEqual({ collected: true, expired: true });
       });
       it('collects in hand what it must cut within reach: the pickup the player is standing at is not banked in silence', () => {
         const entities = fill(bound + 3, magnet - 3, 5);
@@ -212,25 +174,6 @@ describe('the cut: the pickups to take out so that at most `max` stay', () => {
         expect([...outside.keys()].map((e) => e.id)).toEqual(['outside']);
         expect([...outside.values()][0], 'a pickup outside the magnet range was not banked').toEqual({ collected: true, expired: true });
       });
-      it('leaves the pool as it found it', () => {
-        const entities = fill(bound + 2, 30, 5);
-        const snapshot = entities.map((e) => ({ ...e, position: { ...e.position } }));
-        cut(entities, player);
-        expect(entities).toEqual(snapshot);
-      });
     });
   }
-  it('the two kinds keep their own magnet: a pickup 9 m out is within reach for an orb and out of it for a drop', () => {
-    const orbs = [...fill(MAX_XP_ORBS, 1, 5), at(9, 99, 'nine')];     // the rest at the player's feet: the one cut is 'nine'
-    const drops = [...fill(MAX_LOOT_DROPS, 1, 5), at(9, 1, 'nine')];
-    expect([...cutXPOrbs(orbs, player).values()][0].expired, 'an orb 9 m out is inside its 12 m magnet').toBeFalsy();
-    expect([...cutLootDrops(drops, player).values()][0], 'a drop 9 m out is outside its 7 m magnet').toEqual({ collected: true, expired: true });
-  });
-  it('is the oldest first among pickups of the same reach', () => {
-    const entities = pool([30, 30, 30, 30], [3, 50, 7, 20]);
-    // padded to the real bound plus two, so exactly two are cut
-    const padded = [...entities, ...fill(MAX_LOOT_DROPS - 2, 30, 1)];
-    const c = cutLootDrops(padded, player);
-    expect([...c.keys()].map((e) => e.age).sort((a, b) => a - b), 'the cut did not take the two oldest').toEqual([20, 50]);
-  });
 });

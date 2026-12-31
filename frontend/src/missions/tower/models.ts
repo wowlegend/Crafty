@@ -7,7 +7,7 @@ import { buildBars, buildChest, buildDoor, buildGate, buildGlasses, buildPlate, 
 import { buildTortoise } from './tortoise.ts';
 import { CLAY, type ClayName } from './makers.ts';
 import type { Clay, Lumps } from './clay.ts';
-import ClayWorker from './clay.worker.ts?worker';
+import { helper, type Helper } from '../../utils/helpers.ts';
 import { FRONT, GATE, GLASSES, HATCHES } from './plan.ts';
 import { giveBack } from './surfaces.ts';
 
@@ -36,7 +36,7 @@ const BIG = { outside: 'outside', up: 'inside', great: 'great', glasses: 'glass'
 const built: Models = {}, fired: Partial<Record<ClayName, Lumps>> = {};
 /** Some of the rooms are built, or asked for. */
 let begun = false;
-let pieces = 0, kiln: Worker | null = null, cold = typeof Worker === 'undefined';
+let pieces = 0, kiln: Helper | null = null, cold = typeof Worker === 'undefined';
 /** What the worker is making now. */
 const asked = new Set<ClayName>();
 /** The shapes of a big one, handed over to be built; null while they are being made. */
@@ -47,11 +47,11 @@ function clayFor(name: ClayName): Lumps | null {
   if (!asked.has(name)) {
     asked.add(name);
     if (!kiln) {
-      kiln = new ClayWorker();
+      kiln = helper('clay');
       kiln.onmessage = ({ data }: MessageEvent<{ name: ClayName; lumps: Lumps }>) => {
         fired[data.name] = data.lumps;
         asked.delete(data.name);
-        if (!asked.size) coolDown(); // it holds 60 MB, and most players never come near enough to ask for more
+        if (!asked.size) coolDown();
       };
       // With no worker to be had, the page makes them.
       kiln.onerror = () => { cold = true; coolDown(); };

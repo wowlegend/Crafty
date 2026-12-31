@@ -481,7 +481,6 @@ def face(atlas, form):
             push(bump(sgn * cx, -0.75, 0.75, 0.62 - 0.1 * k, 1.6, 0.6))
     # The mouth's frame: a dark arch the jaws hang in.
     arch = np.hypot(x / 4.6, np.clip(y + 4.4, 0, 9) / 2.25)
-    mouth = step(1.0, 0.86, arch) * step(-7, -5.6, -np.abs(y) * 0 + y - 1.2 + 1.2)
     mouth = step(1.0, 0.86, arch) * step(-6.0, -5.2, y)
     push(0.45 * np.exp(-((arch - 1.08) / 0.12) ** 2) * step(-5.6, -4.6, y))
     push(-1.0 * mouth)

@@ -44,7 +44,7 @@ export function stepSeeds() {
 }
 
 /** Something broke: every seed there is goes off, one after another. */
-export function burstSeeds() {
+function burstSeeds() {
   let i = 0;
   for (const [e, l] of [...seeds]) for (const [k, s] of l.entries()) later(60 + i++ * 70, () => {
     const at = seedAt(e, k);

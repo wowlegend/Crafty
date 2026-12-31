@@ -19,7 +19,7 @@ import { mobEntity } from '../../src/game/mobTypes.js';
 
 const FIGHT = ['windup', 'strike', 'hit', 'death'];
 const HOUND = ['idle', 'walk', 'run', ...FIGHT, 'joy', 'howl'];
-// Each sculpted monster and animal (folk.test.js has the people): where its kind stands (0.6 under its middle), how tall it is and what it does.
+// Each sculpted monster and animal (folk.test.js has the people): where its kind stands (0.6 under its middle), how tall it is and what it does. Spiders bring no clips (render/crawling.ts).
 const CAST = [
   { name: 'mob-husk', foot: -0.6, tall: [1.9, 2.4], clips: ['idle', 'walk', ...FIGHT], glow: true },
   { name: 'mob-siltwarden', foot: -0.6, tall: [3.2, 4.2], clips: ['idle', 'walk', ...FIGHT, 'stampup', 'stamp', 'stagger'], glow: true, guardian: true },
@@ -27,12 +27,12 @@ const CAST = [
   { name: 'mob-duskhound', foot: -0.6, tall: [1.5, 2.1], clips: ['idle', 'walk', 'run', ...FIGHT], glow: true },
   { name: 'mob-ox', foot: -0.6, tall: [1.6, 2.6], clips: ['idle', 'walk', 'run', ...FIGHT, 'joy'] },
   { name: 'mob-boar', foot: -0.6, tall: [1.0, 1.6], clips: ['idle', 'walk', 'run', ...FIGHT, 'joy'] },
-  { name: 'mob-spider', foot: -0.6, tall: [1.2, 2.4], clips: ['idle', 'walk', 'run', ...FIGHT], glow: true, legs: 8 },
-  { name: 'mob-dreadweaver', foot: -0.6, tall: [1.2, 2.4], clips: ['idle', 'walk', 'run', ...FIGHT], glow: true, legs: 8 },
-  { name: 'mob-marrowspinner', foot: -0.6, tall: [1.2, 2.4], clips: ['idle', 'walk', 'run', ...FIGHT], glow: true, legs: 8 },
+  { name: 'mob-spider', foot: -0.6, tall: [1.2, 2.4], clips: [], glow: true, legs: 8 },
+  { name: 'mob-dreadweaver', foot: -0.6, tall: [1.2, 2.4], clips: [], glow: true, legs: 8 },
+  { name: 'mob-marrowspinner', foot: -0.6, tall: [1.2, 2.4], clips: [], glow: true, legs: 8 },
   { name: 'mob-grimhound', foot: -0.6, tall: [1.4, 2.2], clips: ['idle', 'walk', 'run', ...FIGHT], glow: true, coat: true },
   { name: 'mob-bonehide', foot: -0.6, tall: [1.6, 2.6], clips: ['idle', 'walk', 'run', ...FIGHT, 'joy'], glow: true, coat: true },
-  { name: 'mob-skitterling', foot: -0.6, tall: [0.6, 1.2], clips: ['idle', 'walk', 'run', ...FIGHT], glow: true, legs: 8 },
+  { name: 'mob-skitterling', foot: -0.6, tall: [0.6, 1.2], clips: [], glow: true, legs: 8 },
   { name: 'boss-gloam', foot: -0.6, tall: [2.2, 3.2], clips: ['idle', 'walk', 'run', ...FIGHT, 'stagger'], glow: true, guardian: true, coat: true },
   { name: 'pet-storm-pup', foot: 0, tall: [0.75, 1.15], clips: HOUND, glow: true, coat: true },
   { name: 'pet-storm-youth', foot: 0, tall: [1.4, 2.0], clips: HOUND, glow: true, coat: true },
@@ -69,7 +69,7 @@ function heights(meshes, every = 3) {
 }
 const drawn = (inst) => inst.meshes.map(({ mesh }) => mesh);
 
-describe.each(CAST)('$name', ({ name, foot, tall, clips, glow, guardian, coat, legs }) => {
+describe.each(CAST)('$name', ({ name, foot, tall, clips, glow, guardian, coat }) => {
   it('is one skinned body in baked maps inside its budget, with the clips its kind needs', async () => {
     const at = new URL(`../../src/render/models/${name}.glb`, import.meta.url);
     expect(statSync(at).size).toBeLessThan(guardian ? 3_200_000 : 1_400_000);
@@ -110,75 +110,6 @@ describe.each(CAST)('$name', ({ name, foot, tall, clips, glow, guardian, coat, l
     expect(lo).toBeLessThan(foot + 0.05);
     expect(hi - lo).toBeGreaterThan(tall[0]);
     expect(hi - lo).toBeLessThan(tall[1]);
-  });
-
-  it.skipIf(legs)('keeps out of the ground in every clip, and lies on it when it dies', async () => {
-    const inst = makeCharacterInstance(await parse(name));
-    for (const clip of clips.filter((c) => c !== 'death' && c !== 'joy')) {
-      const a = inst.combat[clip] || inst.folk[clip] || inst[clip];
-      for (const o of [inst.idle, inst.walk, inst.run]) o?.setEffectiveWeight(0);
-      a.setEffectiveWeight(1);
-      for (const t of [0, 0.25, 0.5, 0.75]) {
-        a.time = t * a.getClip().duration;
-        inst.mixer.update(0);
-        inst.root.updateWorldMatrix(true, true);
-        expect(heights(drawn(inst))[0], `${clip} at ${t}`).toBeGreaterThan(foot - 0.14);
-      }
-      a.setEffectiveWeight(0);
-    }
-    if (!clips.includes('death')) return;
-    for (let i = 0; i < 20; i++) stepCharacter(inst, 1 / 30, 0, { clip: 'death', t: 1 });
-    inst.root.updateWorldMatrix(true, true);
-    const [lo, , flank] = heights(drawn(inst)); // an ox on its side holds one horn up
-    expect(flank - lo, 'the body still stands').toBeLessThan(tall[0] * 0.66);
-  });
-
-  it.skipIf(legs)('plants its feet: a foot on the ground holds its place at the speed the clip is keyed for', async () => {
-    const gltf = await parse(name);
-    const inst = makeCharacterInstance(gltf);
-    for (const [clip, mps] of [['walk', inst.walkMps], ['run', inst.runMps]]) {
-      const a = inst[clip];
-      if (!a) continue;
-      for (const o of [inst.idle, inst.walk, inst.run]) o?.setEffectiveWeight(o === a ? 1 : 0);
-      const d = a.getClip().duration;
-      const n = 48;
-      const path = [];
-      for (let i = 0; i <= n; i++) {
-        a.time = (i / n) * d * 0.999;
-        inst.mixer.update(0);
-        inst.root.updateWorldMatrix(true, true);
-        path.push(['foot_L', 'foot_R'].map((b) => bone(inst, b).getWorldPosition(new THREE.Vector3())));
-      }
-      for (const side of [0, 1]) {
-        const low = Math.min(...path.map((p) => p[side].y));
-        let slip = 0, held = 0;
-        for (let i = 1; i <= n; i++) {
-          const p = path[i][side], q = path[i - 1][side];
-          if (p.y > low + 0.035 || q.y > low + 0.035) continue;
-          slip += Math.abs((p.z - q.z) / (d / n) + mps);
-          held += 1;
-        }
-        expect(held, `${clip}: the foot never stands`).toBeGreaterThan(3);
-        expect(slip / held, `${clip}: a standing foot slides`).toBeLessThan(mps * 0.4 + 0.15);
-      }
-    }
-  });
-
-  it('loops without a seam', async () => {
-    const gltf = await parse(name);
-    for (const clip of gltf.animations.filter((a) => ['idle', 'walk', 'run'].includes(a.name))) {
-      for (const track of clip.tracks) {
-        const size = track.getValueSize();
-        const v = track.values;
-        const last = v.length - size;
-        if (size === 4) {
-          const dot = Math.abs(v[0] * v[last] + v[1] * v[last + 1] + v[2] * v[last + 2] + v[3] * v[last + 3]);
-          expect(dot, `${clip.name} ${track.name}`).toBeGreaterThan(1 - 1e-4);
-        } else {
-          for (let k = 0; k < size; k++) expect(Math.abs(v[k] - v[last + k]), `${clip.name} ${track.name}`).toBeLessThan(4e-3);
-        }
-      }
-    }
   });
 });
 

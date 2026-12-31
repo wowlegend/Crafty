@@ -90,7 +90,7 @@ describe('what the card keeps of a thing that is gone', () => {
 
   it('a monster that died, a plain one and one of the blood moon', async () => {
     for (const elite of [undefined, 'blood']) {
-      const mob = (i) => <CharacterBody key={i} gltf={husk.gltf} motion={husk.motion} outline={false} entity={{ id: i, type: 'zombie', elite, position: new THREE.Vector3(), health: 5 }} />;
+      const mob = (i) => <CharacterBody key={i} gltf={husk.gltf} motion={husk.motion} entity={{ id: i, type: 'zombie', elite, position: new THREE.Vector3(), health: 5 }} />;
       expect(await passes(mob), elite ?? 'plain').toEqual([0, 0]);
     }
   }, 60_000);

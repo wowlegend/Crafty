@@ -49,7 +49,7 @@ function slay(over = {}) {
 describe('the first dragon falls, with the giant still to come', () => {
   it('pays, is a tier stronger next time, and neither wins the game nor covers it', () => {
     slay();
-    expect(GameMethods.grantXP).toHaveBeenCalledWith(bossTierStats(0).xpReward, expect.any(String));
+    expect(GameMethods.grantXP).toHaveBeenCalledWith(bossTierStats(0).xpReward);
     expect(S().addToInventory).toHaveBeenCalledWith('Crown of the Dragon King', 1);
     expect({ tier: S().bossTier, slain: S().bossDefeated, won: S().gameWon, ending: S().endingPending, covered: coveringSurfaceUp(S()) })
       .toEqual({ tier: 1, slain: true, won: false, ending: false, covered: false });

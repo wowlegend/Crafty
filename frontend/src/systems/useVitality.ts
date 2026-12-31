@@ -8,7 +8,7 @@ import { bonds } from '../powers/on.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 
 export function useVitality() {
-    // Mana regeneration - FAST REGEN for action combat. Held with the world, so a pause is not a free refill.
+    // Mana comes back fast, and not while the world is held: a pause is not a free refill.
     useEffect(() => {
         let last: number | null = null;
         const id = setInterval(() => {
@@ -22,9 +22,7 @@ export function useVitality() {
         return () => clearInterval(id);
     }, []);
 
-    // Health comes back on calm (game/vitality.js, W3-A V2): 6 HP a second of world time once no threat is near and no
-    // hit has landed for 4 s of world time, credited by the world time each tick covers. Held with the world, like the
-    // mana above: a held tick credits nothing and the next one counts from the release.
+    // Health comes back on calm (game/vitality.ts), by the time of the world: a pause heals nobody.
     useEffect(() => {
         let last: number | null = null;
         let carry = 0;

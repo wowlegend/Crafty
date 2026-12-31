@@ -40,7 +40,7 @@ class Skeleton:
 
     def skull(self, tris=2600, gone=(2,), lost=(1, 6)):
         """The skull and the jaw it dropped. gone, lost: teeth that are missing above and below."""
-        B, O, P, T = self.c
+        B, O, P, _ = self.c
         E = self.eye
         o = lambda x, y, z: V(x, E[1] + y, E[2] + z - 0.117)  # noqa: E731  measured from between the eyes
         s = Worn(self.m, 'skull', 0.0034, tris, edge=0.0015, ao=1.0, follow=8)
@@ -64,13 +64,9 @@ class Skeleton:
         for i in range(len(crack) - 1):
             s.cut(cone(crack[i], crack[i + 1], 0.0022), 0.001, P)
         # Teeth, each on its own root.
-        for row, y, bone, miss, z0 in (('up', -0.0775, 'head', gone, 0.0), ('low', -0.0925, 'jaw', lost, -0.004)):
-            sh = s if row == 'up' else None
-            if sh is None:
-                break
-            for i in range(10):
-                if i not in miss:
-                    self._tooth(sh, i, o, y, z0, bone, 1)
+        for i in range(10):
+            if i not in gone:
+                self._tooth(s, i, o, -0.0775, 0.0, 'head', 1)
         self.o = o
         j = Worn(self.m, 'jawbone', 0.0032, round(tris * 0.42), edge=0.0015, ao=1.0, follow=8)
         for a, b, r1, r2 in (((0.058, -0.022, 0.018), (0.054, -0.078, 0.022), 0.0072, 0.0098), ((0.054, -0.078, 0.022), (0.036, -0.103, 0.072), 0.0100, 0.0092), ((0.036, -0.103, 0.072), (0.012, -0.112, 0.102), 0.0094, 0.0112),
@@ -178,7 +174,7 @@ class Skeleton:
         s.paint(Prim(lambda p: 0.03 * noise(p * [1, 0.6, 1], 0.05, 9), (0, 0.8, 0), 1.4), O, 0.03, 0.55)
         return s
 
-    def hands(self, tris=2600, curl=(0.0, 0.0)):
+    def hands(self, tris=2600):
         """Wrists, palms and fingers, on the joints that close them."""
         B, O, _, _ = self.c
         A, m = self.A, self.m

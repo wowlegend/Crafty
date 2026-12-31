@@ -276,7 +276,7 @@ def lay(prim, p, way):
     return q[np.argmax(d < 0)] if (d < 0).any() else V(p)
 
 
-def jewel(gem, c, a, deep, bone='head', colours=(ROOT, HEART, POINT)):
+def jewel(gem, c, a, deep, bone='head'):
     """A cut stone in a setting, facing +Z."""
     q = np.radians(np.arange(8) * 45 + 22.5)
     side = np.stack([np.cos(q), np.sin(q), 0 * q], 1)

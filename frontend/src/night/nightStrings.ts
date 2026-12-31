@@ -1,17 +1,8 @@
-// nightStrings.ts — the night chunk's own lines, and how they join the game's string tables (i18n/strings.js), which t()
-// and tIn() read at the call. It lives in the night chunk, its only caller, so the boot chunk pays nothing for it
-// (DECISIONS 2026-11-01 (W3-A PR C) items 498 and 533). tests/i18n/key-resolution.test.js merges this table too before it
-// looks for lines that nothing asks for.
-// From strings.js, not i18n.js, which imports the store: scripts/ci/i18n-dead-keys.mjs runs this under plain node.
+// nightStrings.ts: the night's own lines, in its own chunk, and how a chunk's lines join the game's string tables.
 import { STRINGS, LOCALES } from '../i18n/strings.ts';
 
-/**
- * The night's lines, en and zh-CN together, merged when the chunk installs (night/night.js). The units that speak add
- * theirs here (D2's kindle, R1's lend, H1's flame, D3's dawn). D2's Pike line and healer refusal are raised after their callers
- * await loadNight(), so they live here too. A line a player can need before the chunk arrives (it is fetched once
- * the world is built) belongs in i18n/strings.js instead, or its caller awaits night/nightLoader.js loadNight() first,
- * since t() of a key not yet merged shows the key itself.
- */
+/** The night's lines, merged when the chunk installs. A line a player can need before that belongs in i18n/strings.ts, or its caller awaits
+ *  loadNight() first: t() of a key not yet merged shows the key itself. */
 export const NIGHT_STRINGS = {
   en: {
     'notice.hearthLends': 'The Hearth lends you its fire. Press {R}!',
@@ -122,11 +113,8 @@ export const NIGHT_STRINGS = {
 };
 
 type Table = Record<string, string>;
-/**
- * Add `tables` (en and zh-CN with the same keys) to the game's tables, or throw, so a line never ships in one language
- * only. A key the tables already hold keeps its text: the same text is skipped (a chunk loaded again), a different one
- * throws. Nothing is added unless every key passes. Returns the keys added.
- */
+/** Add `tables` (en and zh-CN with the same keys) to the game's, or throw, so a line never ships in one language only. The same text for a
+ *  key that is there is skipped (a chunk loaded again); a different one throws, and nothing is added. Returns the keys added. */
 export function mergeStrings(tables: Readonly<Record<string, Readonly<Table>>>): string[] {
   const into: Record<string, Table> = STRINGS;
   const [en, zh] = LOCALES.map((loc) => tables[loc] || {});

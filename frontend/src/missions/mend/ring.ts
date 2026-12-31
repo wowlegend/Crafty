@@ -17,9 +17,12 @@ import { clearRound, type Mend } from './mend.ts';
 import { MIDDLE, PARTS, STEPS, wayAt, type Part } from './ringShapes.ts';
 import { stepHeight } from './shards.ts';
 import { riding } from '../../pets/ride.ts';
+import { type Point } from '../../types/place.ts';
 
 /** The five with a stone before the ring; the giant's place needs none. */
 type Stone = Exclude<Part, 'giant'>;
+/** From the ring's own frame, +z its front, to the world. */
+export const byRing = (x: number, y: number, z: number): Point => { const c = Math.cos(HOME_RING.yaw), s = Math.sin(HOME_RING.yaw); return { x: HOME_RING.x + c * x + s * z, y: HOME_RING.y + y, z: HOME_RING.z - s * x + c * z }; };
 /** A piece's joining, ms from its own start; `each` between one's and the next's. */
 export const JOIN = Object.freeze({ rise: 1700, gold: 1400, full: 3000, each: 1100, over: 4800 });
 
@@ -27,7 +30,7 @@ export const JOIN = Object.freeze({ rise: 1700, gold: 1400, full: 3000, each: 11
 const CROWN_MS = 6600;
 const HOME_M = 32, NEAR_M = 1.2, SEAL_M = 5.2, LEAVE_MS = 420;
 
-export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<GameState>, mend: Mend, loud = true) {
+export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<GameState>, mend: Mend) {
   let began: { at: number; ids: Part[] } | null = null;
   let since: number | null = null;
   let leaving: { x: number; y: number; z: number; yaw: number } | null = null;
@@ -48,18 +51,17 @@ export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<
     clearRound(HOME_RING, mobs, remove);
   });
 
-  const spot = (x: number, y: number, z: number) => { const c = Math.cos(HOME_RING.yaw), s = Math.sin(HOME_RING.yaw); return { x: HOME_RING.x + c * x + s * z, y: HOME_RING.y + y, z: HOME_RING.z - s * x + c * z }; };
   const show = (ids: Part[]) => {
     began = { at: now(), ids };
-    const ms = JOIN.over + (ids.length - 1) * JOIN.each, n = PARTS.filter((id) => done(id)).length, mid = spot(0, MIDDLE, 0), far = wayToCrown(Math.max(0, n - 1)).map((v) => v * 60) as [number, number, number];
+    const ms = JOIN.over + (ids.length - 1) * JOIN.each, n = PARTS.filter((id) => done(id)).length, mid = byRing(0, MIDDLE, 0), far = wayToCrown(Math.max(0, n - 1)).map((v) => v * 60) as [number, number, number];
     film([
       // From inside the village's banners, its flower beds and its fire (world/hubDressing.js).
-      { from: spot(-5.8, 1.3, 7.4), to: spot(-2.8, 1.9, 8.6), look: spot(0, 1.8, 0), lookTo: mid, ms: ms * 0.5 },
-      { from: spot(2.6, 2, 9.2), to: spot(0.8, 2.9, 10.2), look: mid, lookTo: spot(0, MIDDLE + 0.3, 0), ms: ms * 0.5, title: `ring.${n as 1 | 2 | 3 | 4 | 5 | 6}` },
+      { from: byRing(-5.8, 1.3, 7.4), to: byRing(-2.8, 1.9, 8.6), look: byRing(0, 1.8, 0), lookTo: mid, ms: ms * 0.5 },
+      { from: byRing(2.6, 2, 9.2), to: byRing(0.8, 2.9, 10.2), look: mid, lookTo: byRing(0, MIDDLE + 0.3, 0), ms: ms * 0.5, title: `ring.${n as 1 | 2 | 3 | 4 | 5 | 6}` },
       // And over it, where the same piece of the great mountain comes home (world/crownFall.ts).
-      { from: spot(0.8, 2.9, 10.2), to: spot(0.2, 3.7, 11.4), look: spot(0, MIDDLE + 0.3, 0), lookTo: { x: HOME_RING.x + far[0], y: HOME_RING.y + 3.3 + far[1], z: HOME_RING.z + far[2] }, ms: CROWN_MS },
+      { from: byRing(0.8, 2.9, 10.2), to: byRing(0.2, 3.7, 11.4), look: byRing(0, MIDDLE + 0.3, 0), lookTo: { x: HOME_RING.x + far[0], y: HOME_RING.y + 3.3 + far[1], z: HOME_RING.z + far[2] }, ms: CROWN_MS },
     ]);
-    if (loud) getState().playSpatialSound?.('stoneRoll', [mid.x, mid.y, mid.z], 0.6, 80);
+    getState().playSpatialSound?.('stoneRoll', [mid.x, mid.y, mid.z], 0.6, 80);
   };
 
   /** Where Talk would take the player from here: a part's place, or 'home'. */
@@ -89,12 +91,12 @@ export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<
     use() {
       const to = way();
       if (!to) return false;
-      if (to === 'home') { const at = spot(0, 1.2, 9); leaving = { ...at, yaw: HOME_RING.yaw }; } else {
+      if (to === 'home') { const at = byRing(0, 1.2, 9); leaving = { ...at, yaw: HOME_RING.yaw }; } else {
         const at = mend.front(to);
         if (!at) return false;
         leaving = at;
       }
-      if (getState().beastFormActive) getState().exitBeastForm?.(); // the landing fits a person
+      if (getState().beastFormActive) getState().exitBeastForm(); // the landing fits a person
       GameMethods.powers?.rest();
       setState({ journey: { to: to === 'home' ? 'go.home' : `mission.${to}.title`, at: now() } });
       getState().playSpatialSound?.('riftRise', [me().x, me().y, me().z], 1.3, 20);

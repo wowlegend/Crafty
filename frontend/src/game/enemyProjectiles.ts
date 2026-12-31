@@ -1,6 +1,5 @@
-// Pure rules of the arrows archers loose (systems/EnemyProjectileSystem.tsx draws them): where one leaves the bow, its
-// flight, what stops it and whom it hits. An arrow's position is its point's, moved in place; nothing is allocated for a
-// frame in which none lands.
+// enemyProjectiles.ts: an archer's arrow: where it leaves the bow, its flight, what stops it and whom it hits. systems/EnemyProjectileSystem.tsx
+// draws them.
 import type { Vector3 } from 'three';
 import { mobLockoutKey } from './mobDamage.ts';
 import type { Point, Triple } from '../types/place.ts';
@@ -32,7 +31,7 @@ export interface Landed { arrow: Arrow; from: Triple }
 const SPEED_SCALE = 60; // a velocity is what an arrow covers in a sixtieth of a second
 /** m/s, three metres a second more than a player runs: from twelve metres off there is time to see it and step aside. */
 export const ARROW_SPEED = 17;
-export const ARROW_DAMAGE = 15;
+const ARROW_DAMAGE = 15;
 /** An arrow this near the line from the player's feet to the top of their head has met them. */
 export const ARROW_HIT_RADIUS = 0.75;
 /** That line, from the eye the arrow is aimed at: down to the shins, up to the crown. */
@@ -42,14 +41,10 @@ export const ENEMY_PROJECTILE_TTL_SEC = 3;
 /** How long an arrow stands in the wall or the ground it struck. */
 export const ARROW_STUCK_SEC = 2.5;
 /** An arrow that comes this near whistles, once. */
-export const WHISTLE_M = 5;
+const WHISTLE_M = 5;
 
-/**
- * The longest slice integrated in one go: well under the time an arrow takes to cross the hit radius, so none steps through
- * the player between two samples however long the frame. The frame's own cap keeps a spike from becoming a hundred slices.
- */
-export const ENEMY_PROJECTILE_MAX_STEP_SEC = 0.02;
-export const ENEMY_PROJECTILE_FRAME_CAP_SEC = MAX_FRAME_STEP_SEC; // the world's one frame step (game/frameStep.js)
+/** The longest slice of a flight, seconds: well under what it takes to cross the hit radius, so none steps through the player. */
+const MAX_STEP_SEC = 0.02;
 
 const _from = { x: 0, y: 0, z: 0 };
 const _mid = { x: 0, y: 0, z: 0 };
@@ -62,26 +57,18 @@ export const ARCHER_DRAW_HEIGHT = 0.8;
  * side even when it lands at the player's centre. */
 export const ARROW_SOURCE_BACK_M = 4;
 
-/**
- * Where an archer at `pos` ([x, y, z], a mob's position) looses at `target` ([x, y, z]): { origin, dir }, the arrow a
- * metre out from its chest along the unit `dir`, or null when `blocked(a, b)` finds solid ground between its chest and
- * the target, so an archer holds its arrow at a player behind a wall rather than loosing into it.
- */
+/** Where an archer at `pos` looses at `target`, a metre out from its chest, or null when something solid stands between: it holds its arrow. */
 export function arrowLaunch(pos: Triple | number[], target: Triple | number[], blocked: Blocked | null = null): { origin: Point; dir: Point } | null {
   const from = { x: pos[0], y: pos[1] + ARCHER_DRAW_HEIGHT, z: pos[2] };
   const to = { x: target[0], y: target[1], z: target[2] };
   const dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z;
   const len = Math.hypot(dx, dy, dz);
-  if (!(len > 1e-6)) return null;
-  if (blocked && blocked(from, to)) return null;
+  if (!(len > 1e-6) || blocked?.(from, to)) return null;
   const dir = { x: dx / len, y: dy / len, z: dz / len };
   return { origin: { x: from.x + dir.x, y: from.y + dir.y, z: from.z + dir.z }, dir };
 }
 
-/**
- * An arrow in the air, from arrowLaunch's `shot`. It hurts for its own damage and under its own archer's lockout key: with
- * one key for all of them, two arrows that landed together hurt as one.
- */
+/** An arrow in the air. It hurts under its own archer's lockout: with one for all, two that landed together hurt as one. */
 export function makeArrow(id: number, shot: { origin: Point; dir: Point }, Vec: typeof Vector3, { damage = ARROW_DAMAGE, owner = null, speed = ARROW_SPEED }: ArrowShot = {}): Arrow {
   return {
     id, damage, key: owner != null ? mobLockoutKey({ id: owner }) : `arrow:${id}`, age: 0, stuck: 0, whistled: false,
@@ -117,15 +104,13 @@ function lodge(p: Arrow, blocked: Blocked) {
 const NONE: readonly Landed[] = Object.freeze([]);
 
 /**
- * Advance every arrow by `dt` world seconds, dropping from `list` the ones that are done. `eye` is the player's.
- * `blocked(a, b)`, when given, says whether solid terrain lies on the segment from a to b ({x, y, z} each): an arrow whose
- * slice meets it sticks there for a while and can hurt nobody, and one inside the hit radius lands only with nothing solid
- * between it and the player. `heard(p, 'whistle' | 'stuck')` is told of the two sounds an arrow makes. Returns the arrows
- * that landed, each with the point it came from, a few metres back along its flight, so the hit is shown from its side.
+ * Every arrow, `dt` world seconds on; the ones that are done leave `list`. `blocked(a, b)` says whether something solid lies between two points: an arrow
+ * that meets it stands there for a while, and one near the player hurts only with nothing between. `heard` is told of the sounds it makes.
+ * Returns those that landed, each with a point some way back along its flight, so that the hit is shown from its side.
  */
 export function stepEnemyProjectiles(list: Arrow[], dt: number, eye: Point, blocked: Blocked | null = null, heard: ((p: Arrow, what: 'whistle' | 'stuck') => void) | null = null): readonly Landed[] {
   let landed: Landed[] | null = null;
-  const total = Math.min(Number.isFinite(dt) && dt > 0 ? dt : 0, ENEMY_PROJECTILE_FRAME_CAP_SEC);
+  const total = Math.min(dt, MAX_FRAME_STEP_SEC);
   let kept = 0;
   for (let i = 0; i < list.length; i++) {
     const p = list[i];
@@ -137,7 +122,7 @@ export function stepEnemyProjectiles(list: Arrow[], dt: number, eye: Point, bloc
     let remaining = total;
     let hit = false;
     while (remaining > 1e-9 && !hit && !(p.stuck > 0)) {
-      const step = Math.min(remaining, ENEMY_PROJECTILE_MAX_STEP_SEC);
+      const step = Math.min(remaining, MAX_STEP_SEC);
       if (blocked) { _from.x = p.position.x; _from.y = p.position.y; _from.z = p.position.z; }
       p.position.addScaledVector(p.velocity, step * SPEED_SCALE);
       p.age += step;

@@ -14,7 +14,7 @@ import { thud } from '../fight/thuds.ts';
 import { FLASH } from '../missions/sunstone.ts';
 import { flashSeen, ringSeen, theirFlash } from '../missions/thrown.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
-import type { Force } from '../audio/fightSound.ts';
+import type { Force } from '../fight/types.ts';
 import { worldNow } from '../game/worldClock.ts';
 import type { PlayerId } from '../net/messages.ts';
 import { mayFlash, mayShake, maySound } from '../net/gentle.ts';

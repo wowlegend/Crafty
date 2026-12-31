@@ -1,4 +1,4 @@
-// settings.ts: what the player has chosen in Settings, for this browser and every world (ui/settingsPersist.ts keeps it), and what they
+// settings.ts: what the player has chosen in Settings, for this browser and every world (game/settingsPersist.ts keeps it), and what they
 // have been shown of the controls.
 import { motionIntensity } from '../game/a11y.ts';
 import { loadZhStrings, zhStringsLoaded } from '../i18n/strings.ts';

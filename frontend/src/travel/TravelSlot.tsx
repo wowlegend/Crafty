@@ -1,4 +1,4 @@
-// TravelSlot.tsx: mounts the travel rig's chunk once the player owns a way to travel (powers.js), and never before.
+// TravelSlot.tsx: mounts the travel rig's chunk once the player owns a way to travel (powers.ts), and never before.
 import { useEffect, useState } from 'react';
 import { lazySlot } from '../utils/late.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
@@ -32,7 +32,7 @@ export function TravelSlot({ part }: { part: keyof typeof PARTS }) {
       for (const name of [...due]) {
         if (!hasPower(name)) continue;
         due.splice(due.indexOf(name), 1);
-        if (name !== 'glider' || !useGameStore.getState().travelGear.glider) teach(name); // one found is taught where it is found (lookout.js)
+        if (name !== 'glider' || !useGameStore.getState().travelGear.glider) teach(name); // one found is taught where it is found (lookout.ts)
       }
       if (!due.length) clearInterval(timer);
     };

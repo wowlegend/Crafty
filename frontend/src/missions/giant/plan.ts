@@ -1,5 +1,5 @@
-// plan.js — the giant's body as numbers: the crab that sleeps as the hill in the middle of the treasure island. Pure; its
-// collider (shell.js), its moves (pose.js), its rules and its model (scripts/art/giant/) are all read from here, so what a
+// plan.ts — the giant's body as numbers: the crab that sleeps as the hill in the middle of the treasure island. Pure; its
+// collider (shell.ts), its moves (pose.ts), its rules and its model (scripts/art/giant/) are all read from here, so what a
 // player stands on is what they see.
 //
 // Its own frame: metres, y up, +z out of its face, the origin at the middle of the shell on the level of its rim. Asleep
@@ -55,7 +55,7 @@ export const footOf = (s: { r: number; a: number }): V3 => shellPoint(s.r, heigh
 
 const D = Math.PI / 180;
 /** The vines up each cliff: the angle, the outline's points it runs between, and how wide a hand finds it, half. */
-export interface Vine { a: number; from: readonly [number, number]; to: readonly [number, number]; half: number; hangs?: boolean }
+interface Vine { a: number; from: readonly [number, number]; to: readonly [number, number]; half: number; hangs?: boolean }
 export const VINES: readonly Vine[] = [
   // From the sand to the beach, hanging free off the rim while it stands.
   ...[62, 128, 180, 232, 298].map((d): Vine => ({ a: d * D, from: [27.35, -8.2], to: [27.35, 0.5], half: 1.7, hangs: true })),

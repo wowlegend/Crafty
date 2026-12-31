@@ -4,7 +4,6 @@
 // A TURN is a request (.claude/rules/coop.md): the world's leader counts it in the record and carries the creatures over;
 // each browser hears of it from the record and carries its own player, before anything else in that frame has looked at where
 // they are (`before`). Which way up a player is lives nowhere but in where they stand: plan.ts's two copies.
-import { isPlayersBlow } from '../../combat/damageSource.ts';
 import type { DamageSource } from '../../GameMethods.ts';
 import { unseeFight } from '../../fight/fightView.ts';
 import type { VoiceName } from '../../audio/voiceNames.ts';
@@ -35,8 +34,6 @@ import type { Line } from '../../i18n/i18n.ts';
 
 interface Xyz { x: number; y: number; z: number }
 type TowerGame = Partial<Pick<GameState, 'missions' | 'missionHere' | 'level' | 'isAlive' | 'juiceIntensity' | 'damagePlayer' | 'playSpatialSound' | 'triggerCameraShake' | 'addNotification' | 'playerRigidBodyRef'>>;
-/** The tortoise as the mob it is. */
-export type Keeper = Mob;
 interface Body { translation(): Xyz; setTranslation(to: Xyz, wakeUp: boolean): void }
 /** What the frame hands over before anything else in it has run: the scene's own useFrame, or a test. */
 export interface Stage { camera: Camera; world: PhysicsWorld; body: Body | null }
@@ -63,7 +60,7 @@ const FALL = 26; // m/s^2, how the stone falls when the tower turns
 const PUSH_REST_MS = 420;
 /** Before the way in, clear of the balcony over it. */
 export const RISE_Z = 19;
-export const SLIDE_MS = 380;
+const SLIDE_MS = 380;
 const REACH_M = 40, USE_M = 3.2;
 const THORN_REST_MS = 800, THORN_DAMAGE = 9, CRUSH_DAMAGE = 16;
 
@@ -105,9 +102,9 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
   const place = (copy: Copy, p: Own) => world(toCopy(copy, p));
   const sound = (name: VoiceName, p: Own, rate = 1, reach = 40) => { if (kit.here()) kit.sound(name, toCopy(mine().copy, p), rate, reach); };
   const calm = () => (getState().juiceIntensity ?? 1) === 0;
-  const keeper = (): Keeper | null => { for (const e of mobs()) if (e.mission === id && e.keeper && e.health > 0 && !e.dyingUntil) return e; return null; };
+  const keeper = kit.boss;
   /** The tortoise as it is drawn: the one that fights, or the one still falling dead. */
-  const body = (): Keeper | null => keeper() ?? mobs().find((e) => e.mission === id && e.keeper) ?? null;
+  const body = (): Mob | null => keeper() ?? mobs().find((e) => e.mission === id && e.keeper) ?? null;
   /** The level line a copy is turned round, in the world: the tower's own z. */
   const axis = () => { const a = toWorld({ x: 0, z: 0, turn: site()!.turn }, 0, 1); return { x: a.x, z: a.z }; };
   const awake = () => { const e = keeper(); return !!e && !e.missionAsleep; };
@@ -208,7 +205,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
   }
 
   /** Stand the tortoise on the hall's floor of `copy`. */
-  function setDown(e: Keeper, copy: Copy, p: { x: number; z: number }, rotation: number) {
+  function setDown(e: Mob, copy: Copy, p: { x: number; z: number }, rotation: number) {
     const w = place(copy, { x: p.x, z: p.z, n: copy === 'up' ? ROOMS.hall.n[1] : ROOMS.hall.n[0] });
     e.position.set(w.x, w.y + 0.5, w.z);
     e.rotation = rotation;
@@ -354,7 +351,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
 
   type Here = { copy: Copy; at: Own; room: string | null };
   /** The fight, in the browser that runs the tortoise. */
-  function fight(e: Keeper, inside: Here[], inHall: Here[]) {
+  function fight(e: Mob, inside: Here[], inHall: Here[]) {
     const t = now();
     if (!inside.length) { hurt = e.again ? Infinity : e.health; remove(e); return; }
     if (!inHall.length) return;
@@ -471,14 +468,8 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
       if (!a) return false;
       return a.glass ? strike(a.glass, a.copy) : push(a.at, a.copy, a.dir);
     },
-    clang(mob: Keeper, source?: DamageSource) {
-      if (mob.mission !== id || (source !== undefined && !isPlayersBlow(source))) return;
-      const t = now();
-      if (t - (mob.clangAt || 0) < 400) return;
-      mob.clangAt = t;
-      if (mob.missionAsleep) mob.missionAsleep = false;
-      getState().playSpatialSound?.('clang', [mob.position.x, mob.position.y, mob.position.z], 0.8, 24);
-      kit.say('mission.tower.said.shell');
+    clang(mob: Mob, source?: DamageSource) {
+      if (kit.clang(mob, source, 400, 'clang', 'mission.tower.said.shell', 0.8) && mob.missionAsleep) mob.missionAsleep = false;
     },
     use() {
       if (!near(me(), REACH_M)) return false;
@@ -496,7 +487,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
       if (chestNear(m)) return 'act.chest';
       return roomAt(m.at) && glassBy(m.at, USE_M - 0.6) ? 'act.glass' : null;
     },
-    /** Nothing a player sets down stays put in a tower that turns (world/placeAtHit.js). */
+    /** Nothing a player sets down stays put in a tower that turns (world/placeAtHit.ts). */
     sheds(x: number, y: number, z: number) {
       if (!near({ x, z }, REACH_M)) return false;
       const p = ownOf({ x: x + 0.5, y: y + 0.5, z: z + 0.5 }).at;
@@ -514,7 +505,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
       const room = near(me(), REACH_M) && roomAt(mine().at);
       return room ? kit.mark(at, this.goal(), (goal) => { const p = whereOf(goal, room, mine().copy); return p && toCopy(mine().copy, p); }) : at;
     },
-    killed(e: Keeper) { if (e?.mission !== id || !e.keeper) return; if (e.again) kit.beaten(); else ask('keeper'); },
+    killed(e: Mob | undefined) { kit.fell(e, 'keeper'); },
 
     tick() {
       if (!site()) return;

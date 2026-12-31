@@ -5,9 +5,8 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { getClimateSeed } from '../world/climate.ts';
 import { CELL, falls, type Shape, type Torrent } from '../world/torrents.ts';
-import type { AskedSquare, FoundThere } from '../world/torrents.worker.ts';
-import TorrentsWorker from '../world/torrents.worker.ts?worker';
-import { sureWorker } from '../utils/sureWorker.ts';
+import type { AskedSquare, FoundThere } from '../world/torrents.job.ts';
+import { helper, type Helper } from '../utils/helpers.ts';
 import { createFallsBed, HEARD } from '../audio/fallsBed.ts';
 import { realDelta } from '../game/worldClock.ts';
 import { lightTorrents, sprayMaterial, torrentMaterial } from './torrentLook.ts';
@@ -26,13 +25,13 @@ interface Found { torrent: Torrent; group: THREE.Group; spray: THREE.Mesh; foot:
 
 export function TorrentsView() {
   const group = useRef<THREE.Group>(null);
-  const kit = useMemo(() => ({ bed: createFallsBed(), heard: 0, water: torrentMaterial(), spray: sprayMaterial(), seed: NaN, cells: new Map<string, Found | null>(), worker: null as Worker | null, looking: false }), []);
+  const kit = useMemo(() => ({ bed: createFallsBed(), heard: 0, water: torrentMaterial(), spray: sprayMaterial(), seed: NaN, cells: new Map<string, Found | null>(), worker: null as Helper | null, looking: false }), []);
   const drop = (found: Found | null | undefined) => { if (found) { found.group.removeFromParent(); for (const m of found.group.children) (m as THREE.Mesh).geometry.dispose(); } };
   const rest = () => { kit.worker?.terminate(); kit.worker = null; kit.looking = false; };
   useEffect(() => () => { rest(); for (const f of kit.cells.values()) drop(f); kit.cells.clear(); falls.clear(); kit.bed.stop(); kit.water.dispose(); kit.spray.dispose(); }, [kit]);
 
   const look = (all: THREE.Group, square: AskedSquare) => {
-    const worker = kit.worker ??= sureWorker(() => new TorrentsWorker());
+    const worker = kit.worker ??= helper('torrents');
     kit.looking = true;
     worker.onmessage = ({ data: { seed, cx, cz, fall } }: MessageEvent<FoundThere>) => {
       if (seed !== kit.seed) return;
