@@ -7,10 +7,11 @@ import type { Node } from 'three/webgpu';
 import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { lawHere } from '../world/climate.ts';
+import { skyFrameRef } from './mood.ts';
 import { windTime } from './windNode.ts';
 
-/** 1 under that law. */
-export const living = uniform(0).onRenderUpdate(() => (lawHere() === 'night' ? 1 : 0));
+/** 1 under that law; and once the sun is down some of it on the bed of the sea overhead. */
+export const living = uniform(0).onRenderUpdate(() => { const law = lawHere(); return law === 'night' ? 1 : law === 'deep' ? 1 - skyFrameRef.current.daylight : 0; });
 const heroX = uniform(0).onRenderUpdate(() => { const p = useGameStore.getState().playerRigidBodyRef?.current?.translation(); if (p) { heroZ.value = p.z; return p.x; } return undefined; });
 const heroZ = uniform(0);
 

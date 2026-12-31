@@ -71,6 +71,7 @@ export function SkyLife() {
       }
       if (lawLook.bloom.value) place.shed = { much: 1, colour: '#FFC2DA' };
       if (lawHere() === 'caps') place.shed = { much: 0.6, colour: '#F0E2FF' }; // their spores
+      if (lawHere() === 'deep') place.shed = { much: 0.35, colour: '#DDFBF4' }; // what sinks through a sea
       if (lawHere() === 'wind') place.shed = { much: 0.8, colour: '#E9C24A' };
       // And a river of flowers (world/blooms.ts) lets the wind have some of its own, a little way out from it too.
       for (const [dx, dz] of ROUND) {
