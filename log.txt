@@ -1,0 +1,20 @@
+ok   title (7 s played in 18 s) {} {"steps":198,"films":1}
+ok   first fight (34 s played in 26 s) {"weapon":"Worldbreaker","dug":0} {"steps":1039,"swings":24,"casts":8,"dodges":5,"roars":2,"jumps":1,"metres":200}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (82 s played in 20 s) {"level":4,"coins":70,"at":"12","left":16} {"steps":665,"metres":89}
+       128s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 8 s) {"stone":15,"bought":"goods:chest","weapon":"Worldbreaker"} {"steps":310,"metres":31}
+ok   works (22 s played in 13 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":3,"broken":3} {"steps":657,"metres":30}
+ok   watchtower (16 s played in 11 s) {"metres":191,"seconds":7.5,"health":280} {"steps":481,"jumps":4,"metres":236}
+  ... powers, 45 s: 7603 steps, {"at":[0.7,53,4],"health":"280/280","alive":true,"level":4,"coins":74,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1307 s played in 55 s) {"casts":2,"lit":2,"blows":0,"grown":1,"greats":1,"burst":2,"felled":1} {"steps":3246,"casts":2,"metres":236}
+       1529s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 2.5 min
