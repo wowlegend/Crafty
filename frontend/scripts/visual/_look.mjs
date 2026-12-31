@@ -209,6 +209,9 @@ const byJungleFalls = async ({ use }) => { const { surfaceBlockAt } = await use(
 const onIce = async ({ use }) => { const { surfaceBlockAt } = await use('/src/world/climate.ts'), [x, z] = [404, 495]; return { x, y: surfaceBlockAt(x, z).groundY + 1, z, yaw: -1.44 }; };
 /** On the bank of a brook under the first world's own waterfall in the west (world/brookBeds.ts). */
 const byBrook = async ({ use }) => { const { surfaceBlockAt } = await use('/src/world/climate.ts'), [x, z] = [-200, 806]; return { x, y: surfaceBlockAt(x, z).groundY + 1, z, yaw: 1.94 }; };
+/** On a horn of the island with the falls (world/fallsIsle.ts), in the first world's southern sea; and a place of the world's own, seen from there. */
+const onIsle = async ({ use }) => { const { surfaceBlockAt } = await use('/src/world/climate.ts'), [x, z] = [-48, 855]; return { x, y: Math.max(28, surfaceBlockAt(x, z).groundY) + 1, z, yaw: 0 }; };
+const inWorld = (p, [x, y, z]) => inPlace(p, [x - p.x, y - p.y, z - p.z]);
 /** Before the warm springs of the first world (world/hotspring.ts), where one walks up to them. */
 const bySpring = async ({ use }) => { const { surfaceBlockAt } = await use('/src/world/climate.ts'), [x, z] = [1099.8, 474.7]; return { x, y: surfaceBlockAt(x, z).groundY + 1, z, yaw: -2.4 }; };
 const springs = async ({ use }) => { window.__spring = (await use('/src/render/hotspringShape.ts')).springHere; };
@@ -314,6 +317,13 @@ export const LOOK = {
     camera: (t, p) => { const k = ease(t); return { eye: inPlace(p, [5.4 - k * 3.4, 0.5 + k * k * 4.6, 7 - k * 5]), look: inPlace(p, [4.6 - k * 3, 0.9 + k * 6.5, -12]), fov: 66 }; } },
   'brook-night': { size: [1280, 720], at: 0.7, weather: 'fair', seconds: 15, where: byBrook, each: calm, wait: 14000,
     camera: (t, p) => { const k = ease(t); return { eye: inPlace(p, [1 + k * 3, 3.4 - k * 2.2, 7 - k * 4]), look: inPlace(p, [3 + k * 1.4, 3 + k * 1.6, -12]), fov: 64 }; } },
+  // Low over the sea into the island's mouth and up before the great curtain; from the top of it out over the pool to the broken mountain as the day ends; and in the pool by moonlight.
+  isle: { size: [1280, 720], at: 0.33, weather: 'fair', seconds: 20, where: onIsle, each: calm, wait: 16000,
+    camera: (t, p) => ({ eye: inWorld(p, along([[-26, 31.4, 756], [-14, 30.6, 856], [-18, 60, 874]], t)), look: inWorld(p, along([[-14, 50, 920], [-12, 46, 955], [-9, 78, 962]], t)), fov: 66 }) },
+  'isle-top': { size: [1280, 720], at: 0.478, weather: 'fair', seconds: 18, where: onIsle, each: calm, wait: 16000,
+    camera: (t, p) => ({ eye: inWorld(p, along([[10, 96.6, 975], [0, 97.2, 966], [-12, 101, 951]], t)), look: inWorld(p, along([[-14, 60, 920], [-14, 50, 860], [-14, 96, 700]], t)), fov: 66 }) },
+  'isle-night': { size: [1280, 720], at: 0.665, weather: 'fair', seconds: 17, where: onIsle, each: calm, wait: 16000,
+    camera: (t, p) => ({ eye: inWorld(p, along([[-20, 31.2, 838], [-14, 32, 852], [-10, 47, 862]], t)), look: inWorld(p, along([[-20, 44, 950], [-12, 48, 955], [-9, 62, 955]], t)), fov: 66 }) },
   // Low over the shallow pools before the warm springs, then up over the great ones as the hill throws.
   springs: { size: [1280, 720], at: 0.36, weather: 'fair', seconds: 15, where: bySpring, ready: springs, each: throwing, wait: 14000,
     camera: (t, p) => { const k = ease(t); return { eye: inPlace(p, [-6 + k * 9, 0.9 + k * k * 9, 2 - k * 12]), look: inPlace(p, [1 - k * 2, 3 + k * 5 + Math.max(0, t - 0.55) * 14, -34]), fov: 66 }; } },

@@ -1,0 +1,947 @@
+diff --git a/docs/superpowers/decisions.d/2027-01-01-an-island-of-falls.md b/docs/superpowers/decisions.d/2027-01-01-an-island-of-falls.md
+new file mode 100644
+index 000000000..ef598ed11
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2027-01-01-an-island-of-falls.md
+@@ -0,0 +1,17 @@
++# An island in the open sea with waterfalls all round its inside (2027-01-01)
++
++**What a player sees.** Out in the first world's southern sea, nine hundred metres from the village, lies an island hollow like a horseshoe, sixty metres high at its back. Sixteen falls come down round one clear pool, four of
++them side by side as one curtain forty metres wide; a rainbow stands in the spray by day and a pale one under the moon; green and wisteria hang from the ledges between. One sails or swims in through its mouth, walks behind
++the water from one horn round to the other on a ledge with a garden on it, under a roof of rock, and climbs a horn to the top, from where one looks over the pool to the broken mountain.
++
++**Why.** The game had no place one crosses a sea for. The falls the mountains make for themselves (`world/torrents.ts`) are one or two together, wherever a cliff happens to be: none was composed.
++
++**How.** It is ground, as a rock in the sea is (`world/fallsIsle.ts`, asked for by `world/seaStacks.ts`): a column of the sea counts as land with the island's height, so bodies climb it, picks dig it, the map shows it, waves break at
++its foot, woods root on it and the far land draws it, and none of that had to be told. The ledge behind the water is hollowed out by the way a rock in the sea is worn through (`holeAt`). Its water is sixteen strands handed to the
++waterfalls, which draw them and are heard. What hangs is three shapes grown like the green of the great ruins (`render/trees/ruins.ts`), put where the worker finds an edge.
++
++**Where.** One at most in each square of 1,100 m of a world's sea, in the middle of the widest water, where it is mild enough for woods and nothing else has a claim. Its mouth looks to the sun at noon, as near to home as that allows:
++so the falls are lit, and whoever comes in has the sun behind them, which is what a rainbow wants.
++
++**Whose worlds.** As for the rocks in the sea: a word in the seed (`HOLLOWED`), said by every new world, and added to a saved one at a load where nothing of anybody's stands in the way. A game that does not know the word plays the
++default land, so the word was landed a version before anything said it.
+diff --git a/frontend/src/game/newWorld.test.ts b/frontend/src/game/newWorld.test.ts
+index f6f9e61c5..30a389606 100644
+--- a/frontend/src/game/newWorld.test.ts
++++ b/frontend/src/game/newWorld.test.ts
+@@ -1,7 +1,7 @@
+ // @vitest-environment jsdom
+-import { CARVED, SPRINGS, STACKED } from '../world/worldSeed.ts';
++import { CARVED, HOLLOWED, SPRINGS, STACKED } from '../world/worldSeed.ts';
+ 
+-const TODAY = CARVED + SPRINGS + STACKED;
++const TODAY = CARVED + SPRINGS + STACKED + HOLLOWED;
+ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+ import { useGameStore } from '../store/useGameStore.jsx';
+ import { bootWorld } from './worldBoot.js';
+diff --git a/frontend/src/render/TorrentsView.tsx b/frontend/src/render/TorrentsView.tsx
+index 209e1e2a2..d05a946a7 100644
+--- a/frontend/src/render/TorrentsView.tsx
++++ b/frontend/src/render/TorrentsView.tsx
+@@ -13,9 +13,12 @@ import { createFallsBed, HEARD } from '../audio/fallsBed.ts';
+ import { realDelta } from '../game/worldClock.ts';
+ import { lightTorrents, sprayMaterial, torrentMaterial } from './torrentLook.ts';
+ import { surface } from './surface.ts';
++import { leavesFromAfar, ruinShape, ruinsHere, type RuinHere } from './trees/ruinsHere.ts';
+ 
+ /** How far off a square may be, in squares, and when one is let go; how near the spray and the stones are drawn, metres; seconds between two times the ear is asked. */
+ const REACH = 2, FORGET = 4, SPRAY = 900, STONES = 110, LISTEN = 0.25;
++/** How high over its foot the head of what hangs is, metres (trees/ruins.ts). */
++const HEAD = { veil: 15.8, shawl: 7.8, wisteria: 11.9 } as const;
+ const geometryOf = ({ data, index, ball: [x, y, z, radius] }: Shape) => {
+   const g = new THREE.BufferGeometry();
+   for (const [name, numbers, size] of data) g.setAttribute(name, new THREE.BufferAttribute(numbers, size));
+@@ -24,15 +27,16 @@ const geometryOf = ({ data, index, ball: [x, y, z, radius] }: Shape) => {
+   return g;
+ };
+ 
+-interface Found { torrent: Torrent; beds: Beds; group: THREE.Group; spray: THREE.Mesh; stones: THREE.Mesh; foot: THREE.Vector3 }
++interface Found { torrent: Torrent; beds: Beds; hung: RuinHere[]; group: THREE.Group; spray: THREE.Mesh; stones: THREE.Mesh; foot: THREE.Vector3 }
+ 
+ export function TorrentsView() {
+   const group = useRef<THREE.Group>(null);
+   const kit = useMemo(() => ({ bed: createFallsBed(), heard: 0, water: torrentMaterial(), spray: sprayMaterial(), stone: surface('rock', { color: '#BDBBB2', shaded: true, rough: 0.55, tile: 1.7 }), seed: NaN, /** What stands on the chunks that have been looked at for a brook, and at which version of them all. */ seen: new WeakSet<Cover>(), land: -1, cells: new Map<string, Found | null>(), worker: null as Helper | null, looking: false, /** The square all of whose neighbours are known. */ cx: NaN, cz: NaN }), []);
+   const drop = (found: Found | null | undefined) => { if (found) { found.group.removeFromParent(); for (const m of found.group.children) (m as THREE.Mesh).geometry.dispose(); } };
+   const rest = () => { kit.worker?.terminate(); kit.worker = null; kit.looking = false; kit.cx = NaN; };
+-  useEffect(() => () => { rest(); for (const f of kit.cells.values()) drop(f); kit.cells.clear(); falls.clear(); kit.bed.stop(); kit.water.dispose(); kit.spray.dispose(); }, [kit]);
++  useEffect(() => () => { rest(); for (const f of kit.cells.values()) drop(f); kit.cells.clear(); falls.clear(); ruinsHere.tell([], 'falls'); kit.bed.stop(); kit.water.dispose(); kit.spray.dispose(); }, [kit]);
+ 
++  const gardens = () => ruinsHere.tell([...kit.cells.values()].flatMap((f) => f?.hung ?? []), 'falls');
+   const stand = (key: string, cover: Cover) => { kit.seen.add(cover); loadedCover.set(key, cover); };
+   const look = (all: THREE.Group, square: AskedSquare) => {
+     const worker = kit.worker ??= helper('torrents');
+@@ -46,11 +50,13 @@ export function TorrentsView() {
+         water.name = 'torrent'; spray.name = 'torrent-spray'; water.renderOrder = 1; spray.renderOrder = 3; water.receiveShadow = stones.receiveShadow = true; stones.name = 'torrent-stones';
+         const beds = bedsOf(fall.torrent);
+         for (const [key, bed] of beds) { const cover = loadedCover.chunks.get(key); if (cover && kit.seen.has(cover)) stand(key, washed(key, cover, bed)); }
+-        found = { torrent: fall.torrent, beds, group: new THREE.Group().add(water, spray, stones), spray, stones, foot: new THREE.Vector3(foot.x, foot.y, foot.z) };
++        const hung = fall.hung.map(({ kind, x, y, z, yaw, size }): RuinHere => ({ kind, shape: ruinShape(kind, fall.biome), leaf: leavesFromAfar(kind, fall.biome), x, y: y - HEAD[kind] * size, z, yaw, size }));
++        found = { torrent: fall.torrent, beds, hung, group: new THREE.Group().add(water, spray, stones), spray, stones, foot: new THREE.Vector3(foot.x, foot.y, foot.z) };
+         all.add(found.group);
+         falls.set(`${cx}_${cz}`, fall.torrent);
+       }
+       kit.cells.set(`${cx}_${cz}`, found);
++      if (found?.hung.length) gardens();
+     };
+     worker.postMessage(square);
+   };
+@@ -58,13 +64,13 @@ export function TorrentsView() {
+   useFrame(({ camera }, delta) => {
+     const all = group.current, seed = getClimateSeed();
+     if (!all || seed == null) return;
+-    if (kit.seed !== +seed) { for (const f of kit.cells.values()) drop(f); kit.cells.clear(); falls.clear(); rest(); kit.seed = +seed; }
++    if (kit.seed !== +seed) { for (const f of kit.cells.values()) drop(f); kit.cells.clear(); falls.clear(); gardens(); rest(); kit.seed = +seed; }
+     const dt = realDelta(delta);
+     lightTorrents(dt);
+     if ((kit.heard += dt) > LISTEN) {
+       kit.heard = 0;
+       let near = HEARD + 1, right = 0;
+-      for (const f of kit.cells.values()) if (f) for (let i = 0, way = f.torrent.strands[0]!; i < way.length; i += 5) {
++      for (const f of kit.cells.values()) if (f) for (const way of f.torrent.strands) for (let i = 0; i < way.length; i += 5) {
+         const p = way[i]!, dx = p.x - camera.position.x, dz = p.z - camera.position.z, d = Math.hypot(dx, p.y - camera.position.y, dz), e = camera.matrixWorld.elements;
+         if (d < near) { near = d; right = (dx * e[0]! + dz * e[2]!) / Math.max(1, d); }
+       }
+@@ -78,7 +84,7 @@ export function TorrentsView() {
+         if (d < best && !kit.cells.has(k)) { best = d; key = k; bx = cx + i; bz = cz + j; }
+       }
+       if (key && typeof Worker !== 'undefined') look(all, { seed: kit.seed, cx: bx, cz: bz }); else { rest(); kit.cx = cx; kit.cz = cz; }
+-      for (const [k, f] of kit.cells) { const [a, b] = k.split('_').map(Number) as [number, number]; if (Math.max(Math.abs(a - cx), Math.abs(b - cz)) > FORGET) { drop(f); kit.cells.delete(k); falls.delete(k); } }
++      for (const [k, f] of kit.cells) { const [a, b] = k.split('_').map(Number) as [number, number]; if (Math.max(Math.abs(a - cx), Math.abs(b - cz)) > FORGET) { drop(f); kit.cells.delete(k); falls.delete(k); if (f?.hung.length) gardens(); } }
+     }
+     if (kit.land !== loadedCover.version) {
+       for (const [key, cover] of loadedCover.chunks) if (!kit.seen.has(cover)) {
+diff --git a/frontend/src/render/torrentLook.ts b/frontend/src/render/torrentLook.ts
+index 9dbd34d39..d2f1847e7 100644
+--- a/frontend/src/render/torrentLook.ts
++++ b/frontend/src/render/torrentLook.ts
+@@ -13,7 +13,7 @@ import { skyFrameRef } from './mood.ts';
+ import type { Float, Vec3, Vec4 } from '../types/nodes.ts';
+ 
+ const c3 = (hex: string) => vec3(...hexLinear(hex));
+-const u = { time: uniform(0), key: uniform(new THREE.Color()), sky: uniform(new THREE.Color()), sun: uniform(new THREE.Vector3(0, 1, 0)), bow: uniform(0) };
++const u = { time: uniform(0), key: uniform(new THREE.Color()), sky: uniform(new THREE.Color()), sun: uniform(new THREE.Vector3(0, 1, 0)), bow: uniform(0), pale: uniform(0) };
+ 
+ /** The hour's light and the water's own time, once a frame. */
+ export function lightTorrents(delta: number) {
+@@ -22,9 +22,11 @@ export function lightTorrents(delta: number) {
+   u.key.value.copy(f.keyColor).multiplyScalar(f.keyIntensity / Math.PI);
+   u.sky.value.copy(f.hemiSky).multiplyScalar(f.hemiIntensity / Math.PI);
+   u.sky.value.r += f.ambient.r * f.ambientIntensity / Math.PI; u.sky.value.g += f.ambient.g * f.ambientIntensity / Math.PI; u.sky.value.b += f.ambient.b * f.ambientIntensity / Math.PI;
+-  u.sun.value.fromArray(f.sunDir);
+-  // A bow needs the sun itself, and none stands when it is higher than the bow is wide.
+-  u.bow.value = THREE.MathUtils.smoothstep(f.sunDir[1]!, 0.02, 0.12) * (1 - THREE.MathUtils.smoothstep(f.sunDir[1]!, 0.5, 0.66)) * (1 - f.storm);
++  // A bow needs the sun itself, and none stands when it is higher than the bow is wide. By night the moon makes one, pale and nearly white.
++  const night = f.sunDir[1]! < 0, from = night ? f.moonDir : f.sunDir, high = from[1]!;
++  u.sun.value.fromArray(from);
++  u.bow.value = THREE.MathUtils.smoothstep(high, 0.02, 0.12) * (1 - THREE.MathUtils.smoothstep(high, 0.5, 0.66)) * (1 - f.storm) * (night ? 2.2 * (1 - f.bloodMoon) : 1);
++  u.pale.value = night ? 0.62 : 0;
+ }
+ const time = u.time as unknown as Float;
+ /** `world` on the picture, drawn a little nearer than it is: the far land is coarser than the rock the water was laid on. */
+@@ -77,7 +79,8 @@ export function sprayMaterial() {
+   const puff = exp(dot(at, at).mul(-2.6)).sub(0.075).max(0).mul(smoothstep(0.28, 0.66, wisps.r.mul(0.6).add(wisps.a.mul(0.4)))).mul(own.y).mul(born).mul(0.75);
+   const way = normalize(world.sub(cameraPosition)), off = acos(clamp(dot(way, (u.sun as unknown as Vec3).negate()), -1, 1)).mul(180 / Math.PI), t = off.sub(40.2).div(2.6).toVar();
+   const hump = (mid0: number, wide: number) => { const d = t.sub(mid0).div(wide); return exp(d.mul(d).negate()); };
+-  const bow = vec3(hump(0.95, 0.34), hump(0.55, 0.3), hump(0.12, 0.34)).mul(u.bow as unknown as Float).mul(u.key as unknown as Vec3).mul(0.75);
++  const hues = vec3(hump(0.95, 0.34), hump(0.55, 0.3), hump(0.12, 0.34)).toVar();
++  const bow = mix(hues, vec3(hues.r.add(hues.g).add(hues.b).mul(0.42)), u.pale as unknown as Float).mul(u.bow as unknown as Float).mul(u.key as unknown as Vec3).mul(0.75);
+   const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
+   const lit = vec3(0.95, 0.98, 1).mul((u.key as unknown as Vec3).mul(0.5).add((u.sky as unknown as Vec3).mul(0.95)));
+   m.colorNode = vec4(throughAirNode(lit.add(bow), world, cameraPosition), puff.mul(0.8));
+diff --git a/frontend/src/render/trees/ruins.ts b/frontend/src/render/trees/ruins.ts
+index 832f897d2..4e7d5f0f2 100644
+--- a/frontend/src/render/trees/ruins.ts
++++ b/frontend/src/render/trees/ruins.ts
+@@ -164,6 +164,28 @@ const GROW: Readonly<Record<RuinKind, (t: Ruin) => void>> = {
+   gate(t) { for (const s of [-1, 1]) t.drape([at(s * 5.2, 0.4, 9.8), at(s * 6.5, 0.7, 7.6), at(s * 7.3, 0.9, 4), at(s * 7.4, 1.1, 0.6)], 0.95, 1.6); },
+   head(t) { t.drape([at(-3.6, 12, 9.4), at(-5.4, 11.2, 7.4), at(-6.5, 10.2, 4.4), at(-6.9, 9.4, 1)], 1.25, 1.5); },
+   king(t) { t.drape([at(2.4, 10, 9.2), at(3.2, 9.8, 6.2), at(3.4, 9.3, 2.2), at(3.8, 9, 0.4)], 1.05, 1.6); },
++  /** Green that hangs from an edge of rock, whose top is sixteen metres over its foot: a cushion on the edge, three falls of leaves of three lengths, and strands. */
++  veil(t) {
++    const { r } = t;
++    for (let i = 0; i < (t.level === 2 ? 6 : 20); i++) hang(t, [(r() - 0.5) * 6.4, 15.4 - r() * 1.2, 0.5 + 0.5 * r()], Math.PI / 2 + (r() - 0.5), 4 + 9 * r(), 0.8 + 0.6 * r(), LAYER.vine, LEAF.moss, 0);
++    t.ivy([[[0, 15.8, -0.4], [2.2, 0.8, 1.5]], [[2.3, 15.5, -0.1], [1.7, 0.7, 1.2]], [[-2.4, 15.6, -0.1], [1.8, 0.7, 1.2]]]);
++    for (const [x, foot, w] of [[0.2, 1.4, 1.45], [-2.2, 6.5, 1.25], [2.2, 9, 1.35]] as const) t.drape([[x, 15.4, 0.5], [x * 1.05 + 0.2, (15.4 + foot) / 2, 0.75], [x * 0.95, foot, 0.6]], w, 0.8);
++  },
++  /** And wider than it is long, for a ledge. */
++  shawl(t) {
++    const { r } = t;
++    for (let i = 0; i < (t.level === 2 ? 5 : 14); i++) hang(t, [(r() - 0.5) * 8.5, 7.6 - r() * 0.6, 0.4 + 0.4 * r()], Math.PI / 2 + (r() - 0.5), 2 + 4 * r(), 0.7 + 0.5 * r(), LAYER.vine, LEAF.moss, 0);
++    t.ivy([-3.3, -1.1, 1.2, 3.4].map((x) => [[x, 7.8 + 0.3 * r(), -0.2], [1.6 + 0.4 * r(), 0.8, 1.2]] as const));
++    for (const [x, foot, w] of [[-3.2, 3.4, 1.1], [-1, 1.6, 1.2], [1.3, 4, 1.15], [3.3, 2.4, 1]] as const) t.drape([[x, 7.5, 0.4], [x + 0.2, (7.5 + foot) / 2, 0.6], [x, foot, 0.5]], w, 0.8);
++  },
++  /** In flower, twelve metres of it. */
++  wisteria(t) {
++    const { r, dress } = t, leaf = dress === 'dry' || dress === 'crimson' ? BLOSSOM : WISTERIA;
++    for (let i = 0; i < (t.level === 2 ? 8 : 26); i++) hang(t, [(r() - 0.5) * 6.6, 11.6 - r() * 1.6, 0.5 + 0.7 * r()], Math.PI / 2 + (r() - 0.5), 2.5 + 7 * r(), 0.8 + 0.6 * r(), LAYER.vine, leaf, 0);
++    t.ivy([[[0, 11.9, -0.5], [2.4, 0.7, 1.3]], [[-2.4, 11.7, -0.3], [1.7, 0.6, 1.1]]]);
++    for (const [x, y, z, s] of [[0, 11.2, 0.6, 1.7], [-2.4, 10.8, 0.5, 1.5], [2.5, 11, 0.5, 1.5], [0.4, 8.8, 0.9, 1.4], [-1.9, 8.2, 0.8, 1.2], [2.1, 8.5, 0.8, 1.2], [0.1, 6.2, 0.9, 1.1], [0.3, 4.1, 0.8, 0.8]] as const) t.mass([x, y, z], [s, s * 1.25, s * 0.8]);
++    t.leaves({ layers: [LAYER.broad2], ...leaf, per: 2.4, size: 0.85, lift: -0.35, hang: 0.9, flat: 0.1, inner: 0.4, bendTo: 0, swing: 0.3, through: 0.7, wood: 0, vary: 0.3, each: 3 });
++  },
+   spirit(t) { t.drape([at(-2.2, 9.4, 7.2), at(-2.9, 9.5, 4.6), at(-3.2, 9.3, 1.6), at(-3.5, 9.4, 0.3)], 0.95, 1.6); },
+ };
+ 
+diff --git a/frontend/src/render/trees/ruinsHere.ts b/frontend/src/render/trees/ruinsHere.ts
+index 30b0a5a44..fac76c5b4 100644
+--- a/frontend/src/render/trees/ruinsHere.ts
++++ b/frontend/src/render/trees/ruinsHere.ts
+@@ -3,8 +3,8 @@
+ import type { Point } from '../../types/place.ts';
+ import type { BiomeName } from '../../world/biomeTable.ts';
+ 
+-/** Roughly how tall and how wide each of them's green stands about its landmark's middle, metres. */
+-export const RUIN_SPAN = { temple: [50, 45], eldertree: [62, 38], bridge: [47, 47], gate: [11, 9], head: [11, 14], king: [11, 12], spirit: [9, 12], loft: [52, 24] } as const satisfies Partial<Record<string, readonly [tall: number, wide: number]>>;
++/** Roughly how tall and how wide each of them's green stands about its landmark's middle, metres. The last three hang from an edge of rock, their heads at the top of that. */
++export const RUIN_SPAN = { temple: [50, 45], eldertree: [62, 38], bridge: [47, 47], gate: [11, 9], head: [11, 14], king: [11, 12], spirit: [9, 12], loft: [52, 24], veil: [17, 5], shawl: [9, 6], wisteria: [13, 5] } as const satisfies Partial<Record<string, readonly [tall: number, wide: number]>>;
+ export type RuinKind = keyof typeof RUIN_SPAN;
+ export const isRuin = (kind: string): kind is RuinKind => Object.hasOwn(RUIN_SPAN, kind);
+ 
+@@ -23,8 +23,11 @@ export const ruinsHere = {
+   list: [] as readonly RuinHere[], version: 0,
+   /** The shapes that are drawn: until one is, its stones keep the simple leaves they were made with. */
+   drawn: new Set<string>(),
+-  tell(list: readonly RuinHere[]) {
+-    if (list.length === this.list.length && list.every((a, i) => { const b = this.list[i]; return a.shape === b.shape && a.x === b.x && a.y === b.y && a.z === b.z && a.size === b.size; })) return;
+-    this.list = list; this.version += 1;
++  /** By who told of them: the great ruins' own (render/LandmarkModels.tsx), and what hangs about an island's falls (render/TorrentsView.tsx). */
++  told: { ruins: [], falls: [] } as Record<'ruins' | 'falls', readonly RuinHere[]>,
++  tell(list: readonly RuinHere[], by: 'ruins' | 'falls' = 'ruins') {
++    const was = this.told[by];
++    if (list.length === was.length && list.every((a, i) => { const b = was[i]; return a.shape === b.shape && a.x === b.x && a.y === b.y && a.z === b.z && a.size === b.size; })) return;
++    this.told[by] = list; this.list = [...this.told.ruins, ...this.told.falls]; this.version += 1;
+   },
+ };
+diff --git a/frontend/src/world/fallsIsle.test.ts b/frontend/src/world/fallsIsle.test.ts
+new file mode 100644
+index 000000000..6e2f769e9
+--- /dev/null
++++ b/frontend/src/world/fallsIsle.test.ts
+@@ -0,0 +1,59 @@
++import { describe, expect, it } from 'vitest';
++import { columnSurface } from './columnSurface.ts';
++import { hollowAt, linesOf, REACH, type Isle } from './fallsIsle.ts';
++import { isleAbout } from './heightAt.ts';
++import { SEA_LEVEL } from './oceanProfile.ts';
++import { ringOf } from './torrents.ts';
++import { savedSeed } from './worldMint.ts';
++import { makeWorldNoise } from './worldNoise.ts';
++import { FIRST_WORLD_SEED, HOLLOWED } from './worldSeed.ts';
++
++const now = makeWorldNoise(FIRST_WORLD_SEED).noise2D, was = makeWorldNoise(FIRST_WORLD_SEED - HOLLOWED).noise2D;
++const isle = isleAbout(now, 0, 900) as Isle, at = (x: number, z: number) => columnSurface(now, Math.floor(x), Math.floor(z)).groundY;
++/** The point `r` metres from its middle, `a` round from its mouth. */
++const spot = (a: number, r: number) => ({ x: isle.x + (isle.mx * Math.cos(a) + isle.mz * Math.sin(a)) * r, z: isle.z + (isle.mz * Math.cos(a) - isle.mx * Math.sin(a)) * r });
++
++describe('the island with falls all round its inside', () => {
++  it('lies in the first world\'s sea, as high as a tower at its back, and moves nothing that was dry', () => {
++    let high = 0;
++    for (let x = isle.x - REACH - 20; x < isle.x + REACH + 20; x += 5) for (let z = isle.z - REACH - 20; z < isle.z + REACH + 20; z += 5) {
++      const a = columnSurface(was, x, z).groundY, b = columnSurface(now, x, z).groundY;
++      high = Math.max(high, b - SEA_LEVEL);
++      if (Math.hypot(x - isle.x, z - isle.z) >= REACH) expect(b, `${x}, ${z} lies out of its reach`).toBeLessThanOrEqual(a + 1e-6);
++    }
++    expect(high).toBeGreaterThan(58);
++  });
++
++  it('lets a boat into its pool, and nowhere is that over a swimmer\'s dive', () => {
++    for (let r = 0; r < 140; r += 2) { const { x, z } = spot(0, r); expect(at(x, z), `${r} m out`).toBeLessThan(SEA_LEVEL - 1.5); }
++  });
++
++  it('has its water fall free and come down in the pool', () => {
++    const ring = ringOf(isle, at);
++    expect(ring.strands.length).toBe(linesOf(isle).length);
++    for (const way of ring.strands) {
++      expect(Math.max(...way.map((p) => p.y)) - SEA_LEVEL, 'how high it begins').toBeGreaterThan(12);
++      expect(way.filter((p) => p.air > 0).length, 'metres it flies').toBeGreaterThan(3);
++      expect(way.at(-1)!.y).toBeLessThan(SEA_LEVEL + 0.5);
++    }
++  });
++
++  it('can be walked behind the water, from one horn round to the other, under a roof of rock', () => {
++    let last = NaN, roofed = 0, steps = 0;
++    for (let a = 0.62; a < Math.PI * 2 - 0.62; a += 0.02) {
++      // The middle of the way: the most level metre between the pool and the wall.
++      let best = { y: 0, rough: Infinity };
++      for (let r = 44; r < 66; r += 0.5) { const p = spot(a, r), q = spot(a, r + 1.5), y = at(p.x, p.z), rough = Math.abs(y - at(q.x, q.z)) + (Number.isNaN(last) ? 0 : Math.abs(y - last) * 0.5); if (y > SEA_LEVEL && y < SEA_LEVEL + 14 && rough < best.rough) best = { y, rough }; }
++      expect(best.rough, `at ${a.toFixed(2)}`).toBeLessThan(2.5);
++      last = best.y; steps++;
++      for (let r = 46; r < 72; r += 1) { const p = spot(a, r), out = { from: 0, to: 0 }; if (hollowAt(now, isle, Math.floor(p.x), Math.floor(p.z), out)) { roofed++; break; } }
++    }
++    expect(roofed / steps).toBeGreaterThan(0.6);
++  });
++
++  it('rises in a saved world too, but not under a house', () => {
++    const saved = { worldSeed: FIRST_WORLD_SEED - HOLLOWED }, top = spot(Math.PI, 75);
++    expect(savedSeed(saved, [['3_52_4', 7]], { x: 0, z: 9 })).toEqual({ worldSeed: FIRST_WORLD_SEED, landKept: false });
++    expect(savedSeed(saved, [[`${Math.floor(top.x)}_30_${Math.floor(top.z)}`, 7]])).toEqual({ worldSeed: FIRST_WORLD_SEED - HOLLOWED, landKept: false });
++  });
++});
+diff --git a/frontend/src/world/fallsIsle.ts b/frontend/src/world/fallsIsle.ts
+new file mode 100644
+index 000000000..11f97d9e9
+--- /dev/null
++++ b/frontend/src/world/fallsIsle.ts
+@@ -0,0 +1,189 @@
++// fallsIsle.ts: an island in the open sea, hollow like a horseshoe, with water coming down all round its inside: a dozen falls as high as a tower
++// about one clear pool, and a way that leads behind them. One in each great square of a world's sea that has the room.
++//
++// It is ground, as a rock in the sea is (seaStacks.ts, which asks for it): so one climbs it, digs it, sails into it. Its water is told to the
++// waterfalls (torrents.ts), which draw it and are heard. Pure: the page, the workers and the server of an open world each work out the same one.
++import { oceanBlend, SEA_LEVEL } from './oceanProfile.ts';
++import type { Noise } from './worldNoise.ts';
++import { smoothstep } from '../utils/maths.ts';
++
++/** One may lie in every square this wide, metres; and how far from its middle it changes the bed of the sea. */
++const SQUARE = 1100, TRIES = 14;
++export const REACH = 164;
++/** So far round its middle the sea has to be deep. */
++const ROOM = 148;
++/** The pool's half width; how wide the rock about it is at the ends of the horns and at the back; how high there over the sea, metres. */
++const POOL = 45, THICK = [17, 64] as const, HIGH = [15, 63] as const;
++/** The half of the round that is open to the sea, as a share of half the round. */
++const MOUTH = 0.13;
++/** The way behind the water: from this far to that far into the rock from the pool's edge, how high over the sea at the back, and how much further in it is hollowed out and how high. */
++const WAY = { from: 1.4, to: 6, high: 9, deep: 5.5, tall: 6.5 } as const;
++/** Water comes to the edge along a bed this deep, from this far back, metres. */
++const BED = 1.5;
++/** From the way behind the water to the edge it falls over, up two ledges, metres. */
++const EDGE = WAY.to + 5.4;
++
++/** A fall: where on the round it is, radians from the mouth; how wide its bed is, metres; how far back in the rock it has cut its edge; how far behind that it rises; and how much of the breadth of its bed it takes as it falls. */
++export interface Fall { at: number; wide: number; cut: number; spring: number; much: number; own: number }
++export interface Isle { x: number; z: number; /** Where its mouth looks. */ mx: number; mz: number; own: number; falls: readonly Fall[] }
++
++const dice = (i: number, j: number, salt: number) => {
++  let h = Math.imul(i, 0x27d4eb2d) ^ Math.imul(j, 0x165667b1) ^ Math.imul(salt + 7100, 0x9e3779b9);
++  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
++  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
++  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
++};
++/** Where the sun stands at noon (render/keyLight.ts), on the flat: it shines into the hollow, and whoever comes in with it at their back sees the rainbow. */
++const NOON = Math.atan2(-55, -52);
++/** The great one at the back, a curtain out of four beds side by side, and those about it: where, how wide, how far cut back and how much water. */
++const LAID: readonly (readonly [at: number, wide: number, cut: number, much: number])[] = [
++  [-3.05, 7, 8, 1.9], [-2.9, 7, 7.5, 1.7], [3.08, 7.5, 8, 2], [2.93, 6, 7, 1.5],
++  [-2.56, 3, 3, 1], [-2.36, 7, 5, 1.7], [-2.02, 2.4, 1.5, 1], [-1.74, 5, 3, 1.3], [-1.36, 2.2, 1, 1], [-1.08, 3.4, 1.5, 1.2],
++  [2.62, 2.6, 2, 1], [2.3, 5, 5, 1.4], [2.16, 5, 4.5, 1.5], [1.8, 2.2, 1, 1], [1.5, 5, 2.5, 1.4], [1.16, 2.2, 1, 1],
++];
++
++/** `keeps(x, z)`: whether something else has that water. `mild(x, z)`: whether woods grow in that weather. */
++export interface Asked { keeps(x: number, z: number): boolean; mild(x: number, z: number): boolean }
++function isleIn(noise2D: Noise, i: number, j: number, { keeps, mild }: Asked): Isle | null {
++  let best: { x: number; z: number; room: number } | null = null;
++  for (let k = 0; k < TRIES * TRIES; k++) {
++    const x = Math.round((i - 0.36 + (0.72 * (k % TRIES + dice(i, j, k * 2))) / TRIES) * SQUARE), z = Math.round((j - 0.36 + (0.72 * (Math.floor(k / TRIES) + dice(i, j, k * 2 + 1))) / TRIES) * SQUARE);
++    let room = oceanBlend(noise2D(x * 0.0011, z * 0.0011));
++    for (let q = 0; q < 16 && room > 0.6; q++) room = Math.min(room, oceanBlend(noise2D((x + Math.sin(q * 0.3927) * ROOM) * 0.0011, (z + Math.cos(q * 0.3927) * ROOM) * 0.0011)));
++    if (room <= (best?.room ?? 0.6) || !mild(x, z)) continue;
++    let free = !keeps(x, z);
++    for (let q = 0; q < 8 && free; q++) free = !keeps(x + Math.sin(q * 0.7854) * REACH, z + Math.cos(q * 0.7854) * REACH);
++    if (free) best = { x, z, room };
++  }
++  if (!best) return null;
++  // Its mouth looks toward where everybody comes from, as far as the sun allows.
++  const home = Math.atan2(-best.x, -best.z), aside = Math.atan2(Math.sin(home - NOON), Math.cos(home - NOON)), way = NOON + Math.max(-0.75, Math.min(0.75, aside)), own = dice(i, j, 90) * 60, over = dice(i, j, 91) < 0.5 ? -1 : 1;
++  return { ...best, mx: Math.sin(way), mz: Math.cos(way), own, falls: LAID.map(([at, wide, cut, much], k) => ({ at: at * over + (dice(i, j, 100 + k) - 0.5) * 0.05, wide: wide * (0.85 + 0.3 * dice(i, j, 120 + k)), cut, much, spring: Math.max(5, thickAt(Math.abs(at) / Math.PI) / 2 - EDGE - 1), own: k * 13.7 + own })) };
++}
++
++/** How wide the rock is, `t` of the way from the mouth to the back. */
++const thickAt = (t: number) => THICK[0] + (THICK[1] - THICK[0]) * smoothstep(MOUTH, 0.6, t);
++
++const known = new WeakMap<Noise, Map<number, Isle | null>>();
++/** The island of the great square that (x, z) lies in, or null. Without `asked` it is null too where nobody has asked for that square yet. */
++export function isleOf(noise2D: Noise, x: number, z: number, asked?: Asked): Isle | null {
++  let mine = known.get(noise2D);
++  if (!mine) known.set(noise2D, mine = new Map());
++  const i = Math.round(x / SQUARE), j = Math.round(z / SQUARE), key = i * 65536 + j;
++  let isle = mine.get(key);
++  if (isle === undefined) { if (!asked) return null; mine.set(key, isle = isleIn(noise2D, i, j, asked)); }
++  return isle;
++}
++/** The one whose rock or shallows may reach (x, z), or null. */
++export function isleNear(noise2D: Noise, x: number, z: number, asked?: Asked): Isle | null {
++  const isle = isleOf(noise2D, x, z, asked);
++  return isle && (x - isle.x) ** 2 + (z - isle.z) ** 2 < REACH * REACH ? isle : null;
++}
++
++/** Where a column lies on an island. */
++interface Lies { /** Metres into the rock from the pool's edge, from the outer edge and from the horns' ends. */ inner: number; outer: number; end: number; /** 0 at the horns' ends to 1 at the back. */ back: number; thick: number; /** How deep in a bed of water, 0 to 1. */ bed: number; /** Whether water comes down before it. */ wet: boolean; r: number }
++const lies: Lies = { inner: 0, outer: 0, end: 0, back: 0, thick: 0, bed: 0, wet: false, r: 0 };
++const TAU = Math.PI * 2;
++const apart = (a: number, b: number) => { const d = (a - b) % TAU; return d > Math.PI ? d - TAU : d < -Math.PI ? d + TAU : d; };
++/** How far aside of its middle a bed runs, `into` metres behind its edge. */
++export const winds = (f: Fall, into: number) => Math.sin(into / 7 + f.own) * 2.2 * smoothstep(3, 16, into);
++
++function lie(noise2D: Noise, isle: Isle, x: number, z: number): Lies {
++  const dx = x - isle.x, dz = z - isle.z, { own } = isle, r = Math.hypot(dx, dz) || 1, a = Math.atan2(dx * isle.mz - dz * isle.mx, dx * isle.mx + dz * isle.mz), t = Math.abs(a) / Math.PI;
++  const rough = 1.5 * noise2D(x / 11 + own, z / 11) + 0.7 * noise2D(x / 4.3, z / 4.3 + own), broad = noise2D(x / 46 + own, z / 46);
++  // Water has cut its edge back where it falls, and between two falls a nose of rock stands out.
++  let cut = 0, bed = 0, wet = false;
++  for (const f of isle.falls) {
++    const aside = apart(a, f.at) * r, half = f.wide / 2 + 2.5;
++    if (Math.abs(aside) > half + 9) continue;
++    cut = Math.max(cut, f.cut * (1 - smoothstep(half * 0.6, half + 5, Math.abs(aside))));
++    if (Math.abs(aside) < half * f.much + 1) wet = true;
++    const into = r - POOL - f.cut - EDGE;
++    if (into > -3 && into < f.spring + 4) bed = Math.max(bed, (1 - smoothstep(0.35, 1, Math.abs(aside - winds(f, into)) / (f.wide / 2 + 1.6))) * (1 - smoothstep(f.spring - 4, f.spring + 3, into)));
++  }
++  lies.back = smoothstep(MOUTH, 0.66, t);
++  lies.thick = thickAt(t);
++  const edge = POOL + 5 * broad;
++  lies.inner = r - edge - cut + rough;
++  lies.outer = edge + lies.thick + 9 * noise2D(x / 30, z / 30 - own) - r + rough * 1.6;
++  lies.end = (t - MOUTH) * Math.PI * r + rough * 2;
++  lies.bed = bed; lies.wet = wet; lies.r = r;
++  return lies;
++}
++/** How high over the sea the way behind the water runs there. */
++const wayUp = (back: number) => 1.6 + (WAY.high - 1.6) * smoothstep(0.02, 0.42, back);
++
++/** What the island makes of a column of the sea: the height of its rock, under nought where it has none, and how near the shallows are to being a shore, 0 to 1. */
++export const isleHere = { top: -1, foot: 0 };
++export function isleAt(noise2D: Noise, isle: Isle, x: number, z: number) {
++  const { inner, outer, end, back, thick, bed, r } = lie(noise2D, isle, x, z), out = Math.max(-inner, -outer, -end);
++  isleHere.top = -1;
++  // Clear shallows all round, deeper in the pool's middle and out to sea.
++  isleHere.foot = out <= 0 ? 1 : r < POOL && -end < 6 ? 1 - 0.4 * smoothstep(3, 24, out) : 1 - smoothstep(3, 34, out);
++  if (out > 0) return isleHere;
++  const high = HIGH[0] + (HIGH[1] - HIGH[0]) * back, way = wayUp(back);
++  // From the pool: a step up to the way behind the water, the way, and a wall to the top with two ledges in it that come and go; from the sea: a shore, a slope with ledges in it; and the ends of the horns come down to the beach.
++  const led = 0.9 * noise2D(x / 7 + isle.own, z / 7), on = inner - WAY.to, one = 1.7 + 0.9 * led, two = 3.7 + 1.1 * led, a = 0.3 + 0.08 * noise2D(x / 21, z / 21 + isle.own), b = 0.66 + 0.08 * noise2D(x / 18 - isle.own, z / 18);
++  const wall = way * smoothstep(-0.2, WAY.from, inner) + (high - way) * (a * smoothstep(0, 1, on) + (b - a) * smoothstep(one, one + 1, on) + (1 - b) * smoothstep(two, two + 1, on));
++  const up = outer / Math.max(11, thick * 0.5), slope = high * (0.1 * smoothstep(0, 0.08, up) + 0.33 * smoothstep(0.1, 0.4, up + 0.05 * led) + 0.57 * smoothstep(0.42, 1, up + 0.06 * led));
++  const ends = high * smoothstep(-1, 17 + 10 * back, end) ** 0.8;
++  const top = Math.min(wall, slope, ends), crown = top > high - 3 ? 2.6 * smoothstep(EDGE - 1, EDGE + 16, inner) + 0.7 * led : 0.35 * led;
++  isleHere.top = SEA_LEVEL + 0.4 + top + crown * smoothstep(0, 4, Math.min(outer, end)) - bed * BED * smoothstep(high - 9, high - 3, top);
++  return isleHere;
++}
++
++/** From which cell to which the rock is hollowed out behind the water at (x, z), or false; written to `out`. */
++export function hollowAt(noise2D: Noise, isle: Isle, x: number, z: number, out: { from: number; to: number }): boolean {
++  const { inner, outer, end, back } = lie(noise2D, isle, x, z), into = (inner - WAY.to + 0.6) / (WAY.deep * (0.75 + 0.5 * noise2D(x / 15 - isle.own, z / 15)));
++  if (into < 0 || into >= 1 || outer < 12 || end < 9 || back < 0.12) return false;
++  const floor = SEA_LEVEL + 0.4 + wayUp(back);
++  out.from = Math.floor(floor + into * into * 1.6) + 1;
++  out.to = Math.floor(floor + WAY.tall * Math.sqrt(1 - into * into) + noise2D(x / 5, z / 5));
++  return out.to > out.from + 1;
++}
++
++/** Whether nothing with a trunk grows there: in a bed of water, at the edge it falls over, on the way behind it. */
++export function bareAt(noise2D: Noise, isle: Isle, x: number, z: number) {
++  const { inner, bed, wet } = lie(noise2D, isle, x, z);
++  return bed > 0.05 || (inner > -1 && inner < (wet ? EDGE + 2 : WAY.to + 1));
++}
++
++/** The lines its water takes, a point a metre, from where it rises to well out over the pool. */
++export function linesOf(isle: Isle): { wide: number; own: number; line: { x: number; z: number }[] }[] {
++  return isle.falls.map((f) => {
++    const line = [];
++    for (let into = Math.floor(f.spring); into > -21; into--) {
++      const r = POOL + f.cut + EDGE + into, a = f.at + winds(f, into) / r, s = Math.sin(a), c = Math.cos(a);
++      line.push({ x: isle.x + (isle.mx * c + isle.mz * s) * r, z: isle.z + (isle.mz * c - isle.mx * s) * r });
++    }
++    return { wide: f.wide * f.much, own: f.own, line };
++  });
++}
++
++/** What hangs down its inside: from its edge and from the ledges under it, between one fall and the next. `kind`: of what is made for that (render/trees/ruins.ts). */
++export interface Hung { kind: 'veil' | 'shawl' | 'wisteria'; /** The edge's top there. */ x: number; y: number; z: number; /** To the pool. */ yaw: number; size: number }
++export function gardensOf(isle: Isle, at: (x: number, z: number) => number): Hung[] {
++  const out: Hung[] = [];
++  let k = 0;
++  for (let a = MOUTH * Math.PI + 0.25; a < TAU - MOUTH * Math.PI - 0.25; a += 3.4 / (POOL + EDGE)) {
++    const lot = (n: number) => { const v = Math.sin((k * 7.13 + n) * 12.9898 + isle.own) * 43758.5453; return v - Math.floor(v); }, s = Math.sin(a), c = Math.cos(a), dx = isle.mx * c + isle.mz * s, dz = isle.mz * c - isle.mx * s;
++    k++;
++    const near = Math.min(...isle.falls.map((f) => Math.abs(apart(a, f.at)) * (POOL + EDGE) - (f.wide * f.much) / 2));
++    if (near < 1.8) continue;
++    // Every place on this ray where a wall ends: how high it is there, over the foot of that wall.
++    const up: { r: number; y: number; wall: number }[] = [];
++    let foot = NaN;
++    for (let r = POOL - 6; r < POOL + 32; r += 0.5) {
++      const here = at(isle.x + dx * r, isle.z + dz * r), next = at(isle.x + dx * (r + 0.5), isle.z + dz * (r + 0.5)), on = next - here > 0.8;
++      if (on && Number.isNaN(foot)) foot = here;
++      if (!on && !Number.isNaN(foot)) { if (here - foot > 5 && here > SEA_LEVEL + 12) up.push({ r, y: here, wall: here - foot }); foot = NaN; }
++    }
++    up.forEach((e, i) => {
++      const top = i === up.length - 1;
++      if (lot(i * 5) > (top ? 0.78 : 0.5)) return;
++      const kind = lot(i * 5 + 1) < 0.2 ? 'wisteria' : top && e.wall > 9 ? 'veil' : 'shawl', long = kind === 'veil' ? 16 : kind === 'shawl' ? 8 : 12;
++      out.push({ kind, x: isle.x + dx * (e.r - 0.5), y: e.y, z: isle.z + dz * (e.r - 0.5), yaw: Math.atan2(-dx, -dz) + (lot(i * 5 + 2) - 0.5) * 0.4, size: Math.min(1.25, Math.max(0.55, (e.wall * (0.75 + 0.6 * lot(i * 5 + 3))) / long)) });
++    });
++  }
++  return out;
++}
+diff --git a/frontend/src/world/heightAt.ts b/frontend/src/world/heightAt.ts
+index 5a0537e83..bcc33d4c1 100644
+--- a/frontend/src/world/heightAt.ts
++++ b/frontend/src/world/heightAt.ts
+@@ -13,7 +13,9 @@ import type { BlockId } from './blockIds.ts';
+ import { bend, lawAt, sunkBy, wornTo } from './law.ts';
+ import { bedded, carvedRelief, riverWall } from './carve.ts';
+ import { stackAt, stackHere } from './seaStacks.ts';
+-import { isCarved, isStacked, type LandAt, type Noise } from './worldNoise.ts';
++import { isleOf, type Asked } from './fallsIsle.ts';
++import { pickBiome } from './biomeTable.ts';
++import { isCarved, isHollowed, isStacked, type LandAt, type Noise } from './worldNoise.ts';
+ 
+ export { wildness, HOME_CALM_INNER, LAIR_CALM_INNER, LAIR_SITE } from './wilds.ts';
+ 
+@@ -96,6 +98,17 @@ function naturalsOf(noise2D: Noise): Asker {
+   return a;
+ }
+ 
++// And what rocks and islands in the sea ask of it (seaStacks.ts).
++const seas = new WeakMap<Noise, Asked>(), WOODED: ReadonlySet<string> = new Set(['jungle', 'meadow', 'savanna']);
++function seasOf(noise2D: Noise): Asked {
++  let a = seas.get(noise2D);
++  if (!a) seas.set(noise2D, a = { keeps: naturalsOf(noise2D).sea, mild: (x, z) => { const { moisture, temperature } = climateAt(noise2D, x, z); return WOODED.has(pickBiome(temperature, moisture, -0.3).name); } });
++  return a;
++}
++
++/** The island with the falls whose great square (x, z) lies in, or null. */
++export const isleAbout = (noise2D: Noise, x: number, z: number) => (isHollowed(noise2D) ? isleOf(noise2D, x, z, seasOf(noise2D)) : null);
++
+ /** The same column before the land is eased level under a landmark (world/landmarkGrade.js). */
+ function naturalHeight(noise2D: Noise, worldX: number, worldZ: number, landAt: LandAt, sea: SeaColumn | null): LandColumn {
+   // W2-T7 de-island (2026-06-17): continent frequency lowered 0.002 -> 0.0011 so landmasses are larger
+@@ -119,7 +132,7 @@ function naturalHeight(noise2D: Noise, worldX: number, worldZ: number, landAt: L
+     baseHeight = bedded(noise2D, worldX, worldZ, cut + riverWall(noise2D, worldX, worldZ, far, side, land - RIVER_BED_Y), far, side);
+   }
+ 
+-  if (sea === null && isStacked(noise2D) && stackAt(noise2D, worldX, worldZ, continent, naturalsOf(noise2D).sea)) {
++  if (sea === null && isStacked(noise2D) && stackAt(noise2D, worldX, worldZ, continent, seasOf(noise2D))) {
+     ({ continent } = stackHere);
+     if (stackHere.rock) baseHeight = stackHere.ground;
+   }
+diff --git a/frontend/src/world/seaStacks.ts b/frontend/src/world/seaStacks.ts
+index 7c7d58a01..a4294f957 100644
+--- a/frontend/src/world/seaStacks.ts
++++ b/frontend/src/world/seaStacks.ts
+@@ -3,7 +3,8 @@
+ //
+ // They are the land of a world whose seed says so (worldSeed.ts STACKED), as carved mountains are, and stand only where no shore is near.
+ import { oceanBlend, OCEAN_CONTINENT_THRESHOLD, OCEAN_FULL_SPAN, SEA_LEVEL } from './oceanProfile.ts';
+-import type { Noise } from './worldNoise.ts';
++import { hollowAt, isleAt, isleNear, type Asked } from './fallsIsle.ts';
++import { isHollowed, type Noise } from './worldNoise.ts';
+ import { smoothstep } from '../utils/maths.ts';
+ 
+ /** One place for a stack in every square this wide, metres; how far a company reaches; and how wide and how high they are at least and at most. */
+@@ -29,7 +30,7 @@ const dice = (i: number, j: number, salt: number) => {
+ const deep = (noise2D: Noise, x: number, z: number) => oceanBlend(noise2D(x * 0.0011, z * 0.0011));
+ 
+ /** `keeps(x, z)`: whether something else has that water. */
+-function stackIn(noise2D: Noise, i: number, j: number, keeps: (x: number, z: number) => boolean): Stack | null {
++function stackIn(noise2D: Noise, i: number, j: number, keeps: Asked['keeps']): Stack | null {
+   const x = (i + 0.28 + 0.44 * dice(i, j, 1)) * SQUARE, z = (j + 0.28 + 0.44 * dice(i, j, 2)) * SQUARE;
+   // A company thins out to its edge, and its greatest stand in its middle.
+   const much = smoothstep(-0.05, 0.4, noise2D(x / COMPANY + 155.6, z / COMPANY - 150.4));
+@@ -56,6 +57,8 @@ export const openWater = (noise2D: Noise, x: number, z: number) => deep(noise2D,
+ 
+ /** From which cell to which the column of a stack at (x, z) is worn out, or null: what is written there is only good until it is asked again. */
+ export function holeAt(noise2D: Noise, x: number, z: number): typeof hole | null {
++  const isle = isleNear(noise2D, x, z);
++  if (isle) return hollowAt(noise2D, isle, x, z, hole) ? hole : null;
+   const mine = known.get(noise2D);
+   if (!mine) return null;
+   const i0 = Math.floor(x / SQUARE), j0 = Math.floor(z / SQUARE);
+@@ -75,9 +78,15 @@ export function holeAt(noise2D: Noise, x: number, z: number): typeof hole | null
+ }
+ 
+ /** Whether a stack changes the column at (x, z), whose own continent is given; what it makes of it is in `stackHere`. */
+-export function stackAt(noise2D: Noise, x: number, z: number, continent: number, keeps: (x: number, z: number) => boolean): boolean {
++export function stackAt(noise2D: Noise, x: number, z: number, continent: number, asked: Asked): boolean {
+   const out = oceanBlend(continent);
+   if (out < DEEP) return false;
++  // Where the island with the falls lies no rock stands.
++  const isle = isHollowed(noise2D) ? isleNear(noise2D, x, z, asked) : null;
++  if (isle) {
++    const { top, foot } = isleAt(noise2D, isle, x, z);
++    return told(out, top, foot);
++  }
+   let mine = known.get(noise2D);
+   if (!mine) known.set(noise2D, mine = new Map());
+   const i0 = Math.floor(x / SQUARE), j0 = Math.floor(z / SQUARE);
+@@ -85,7 +94,11 @@ export function stackAt(noise2D: Noise, x: number, z: number, continent: number,
+   for (let i = i0 - NEAR; i <= i0 + NEAR; i++) for (let j = j0 - NEAR; j <= j0 + NEAR; j++) {
+     const key = i * 65536 + j;
+     let k = mine.get(key);
+-    if (k === undefined) mine.set(key, k = stackIn(noise2D, i, j, keeps));
++    if (k === undefined) {
++      k = stackIn(noise2D, i, j, asked.keeps);
++      if (k && isHollowed(noise2D)) for (const [a, b] of [[0, 0], [62, 0], [-62, 0], [0, 62], [0, -62]] as const) if (k && isleNear(noise2D, k.x + a, k.z + b, asked)) k = null;
++      mine.set(key, k);
++    }
+     if (!k) continue;
+     const dx = x - k.x, dz = z - k.z;
+     if (dx * dx + dz * dz > (k.a * APRON * 1.35) ** 2) continue;
+@@ -100,6 +113,11 @@ export function stackAt(noise2D: Noise, x: number, z: number, continent: number,
+       top = Math.max(top, SEA_LEVEL - 3 + (k.high + 3) * wall * head);
+     } else foot = Math.max(foot, 1 - smoothstep(1, APRON, d));
+   }
++  return told(out, top, foot);
++}
++
++/** Writes to `stackHere` what a column is with rock up to `top` in it, or shallows by `foot`, `out` on the shore's ramp by itself; false where it has neither. */
++function told(out: number, top: number, foot: number): boolean {
+   if (top < 0 && foot <= 0) return false;
+   const shoal = out + (Math.min(out, FOOT) - out) * (top >= 0 ? 1 : foot);
+   stackHere.rock = top > SEA_LEVEL - 2.5;
+diff --git a/frontend/src/world/torrents.job.ts b/frontend/src/world/torrents.job.ts
+index 2156cb1af..c994dade3 100644
+--- a/frontend/src/world/torrents.job.ts
++++ b/frontend/src/world/torrents.job.ts
+@@ -1,18 +1,24 @@
+ // torrents.job.ts: looks for the waterfall of a square of land and shapes its water, its spray and its stones (torrents.ts), up to a tenth of a second for a square with
+ // cliffs: a page that looked for itself was at it for as long as a player walked.
+-import { seedClimate, surfaceBlockAt } from './climate.ts';
++import { climateNoise, seedClimate, surfaceBlockAt } from './climate.ts';
++import { gardensOf, type Hung } from './fallsIsle.ts';
++import type { BiomeName } from './biomeTable.ts';
++import { isleAbout } from './heightAt.ts';
+ import type { Tell } from '../utils/helper.worker.ts';
+-import { sheetOf, sprayOf, stonesOf, torrentIn, type Shape, type Torrent } from './torrents.ts';
++import { CELL, ringOf, sheetOf, sprayOf, stonesOf, torrentIn, type Shape, type Torrent } from './torrents.ts';
+ 
+ export interface AskedSquare { seed: number; cx: number; cz: number }
+-export type FoundThere = AskedSquare & { fall: { torrent: Torrent; water: Shape; spray: Shape; stones: Shape } | null };
++export type FoundThere = AskedSquare & { fall: { torrent: Torrent; water: Shape; spray: Shape; stones: Shape; /** What hangs about them, and the land it is in. */ hung: Hung[]; biome: BiomeName } | null };
+ 
+ const ground = (x: number, z: number) => surfaceBlockAt(x, z).groundY;
+ /** And where that ground is drawn (world/smoothChunk.ts): half a metre over its number, and a column's height over the column's middle. The brooks lay a hand's breadth under it. */
+ const drawn = (x: number, z: number) => ground(x - 0.5, z - 0.5) + 0.5;
++/** The island whose middle lies in that square of land. */
++const isleIn = (cx: number, cz: number) => [0.01, 0.99].flatMap((a) => [0.01, 0.99].map((b) => isleAbout(climateNoise(), (cx + a) * CELL, (cz + b) * CELL)))
++  .find((isle) => isle && Math.floor(isle.x / CELL) === cx && Math.floor(isle.z / CELL) === cz);
+ export const job = (data: AskedSquare, tell: Tell) => {
+   const { seed, cx, cz } = data;
+   seedClimate(seed);
+-  const torrent = torrentIn(cx, cz, ground, seed), fall = torrent && { torrent, water: sheetOf(torrent, drawn), spray: sprayOf(torrent), stones: stonesOf(torrent, drawn) };
++  const isle = isleIn(cx, cz), torrent = isle ? ringOf(isle, ground) : torrentIn(cx, cz, ground, seed), fall = torrent && { torrent, water: sheetOf(torrent, drawn), spray: sprayOf(torrent), stones: stonesOf(torrent, drawn), hung: isle ? gardensOf(isle, drawn) : [], biome: isle ? surfaceBlockAt(isle.x, isle.z).biome : 'forest' as const };
+   tell({ ...data, fall } satisfies FoundThere, fall ? [fall.water, fall.spray, fall.stones].flatMap((s) => [s.index.buffer, ...s.data.map(([, numbers]) => numbers.buffer)]) as ArrayBuffer[] : []);
+ };
+diff --git a/frontend/src/world/torrents.ts b/frontend/src/world/torrents.ts
+index 3380638dc..6bc57c9e6 100644
+--- a/frontend/src/world/torrents.ts
++++ b/frontend/src/world/torrents.ts
+@@ -4,12 +4,13 @@
+ import { Box3, CatmullRomCurve3, IcosahedronGeometry, MathUtils, Sphere, Vector3 } from 'three';
+ import { SEA_LEVEL } from './oceanProfile.ts';
+ import { landOf } from './worldSeed.ts';
++import { linesOf, type Isle } from './fallsIsle.ts';
+ 
+ type GroundAt = (x: number, z: number) => number;
+ /** A point of a strand, about a metre after the one before: `wide` metres across; `air` 1 where it falls free; `strikes` 1 where it hits; `along` metres of water so far. */
+ export interface WayPoint { x: number; y: number; z: number; wide: number; air: number; strikes: number; along: number }
+-/** `spray`: where it throws up mist, and how much, metres across. The first strand is the greatest, the others leave it on the way. */
+-export interface Torrent { strands: WayPoint[][]; top: number; spray: { x: number; y: number; z: number; size: number }[] }
++/** `spray`: where it throws up mist, and how much, metres across. The first strand is the greatest, the others leave it on the way. `ring`: many together, each with less about it. */
++export interface Torrent { strands: WayPoint[][]; top: number; ring?: boolean; spray: { x: number; y: number; z: number; size: number }[] }
+ 
+ /** Those round the eye, by their square of land: what draws them (render/TorrentsView.tsx) finds them and lets them go. */
+ export const falls = new Map<string, Torrent>();
+@@ -128,6 +129,21 @@ function strandsOf(at: GroundAt, { way: whole, sheer }: Way, own: number): Torre
+   return { strands, top, spray };
+ }
+ 
++/** The falls all round the inside of an island (fallsIsle.ts). What strikes side by side throws up one spray. */
++export function ringOf(isle: Isle, at: GroundAt): Torrent {
++  const struck: Torrent['spray'] = [], spray: Torrent['spray'] = [];
++  const strands = linesOf(isle).map(({ line, wide, own }) => {
++    // It rises at the highest place behind its edge: from there on all is downhill.
++    let from = 0;
++    line.forEach((p, i) => { if (at(p.x, p.z) > at(line[from]!.x, line[from]!.z) + 0.05) from = i; });
++    return pour(at, eased(line.slice(from)), wide, own, struck);
++  });
++  for (const s of struck.sort((a, b) => b.size - a.size)) if (!spray.some((o) => Math.hypot(o.x - s.x, o.z - s.z) < 9)) spray.push(s);
++  // And one cloud of it stands before the great curtain at the back.
++  for (const a of [-0.62, 0, 0.62]) { const s = Math.sin(Math.PI + a), c = Math.cos(Math.PI + a); spray.push({ x: isle.x + (isle.mx * c + isle.mz * s) * 42, y: SEA_LEVEL + 1, z: isle.z + (isle.mz * c - isle.mx * s) * 42, size: a ? 22 : 30 }); }
++  return { strands, top: Math.max(...strands.map((w) => w[0]!.y)), spray, ring: true };
++}
++
+ /** The one waterfall of the square of land (cx, cz), if its ground has the cliff for it. */
+ export function torrentIn(cx: number, cz: number, at: GroundAt, seed: number): Torrent | null {
+   let best: (Way & { score: number; own: number }) | null = null;
+@@ -215,7 +231,7 @@ const cobble = (() => {
+ })();
+ /** The stones it has brought down with it, as one shape: along both banks where it runs over the ground, some in the middle, and the greater ones where it strikes. Dark where they are wet, and moss on some.
+  *  None is higher than a knee: one walks among them. */
+-export function stonesOf({ strands }: Torrent, at: GroundAt): Shape {
++export function stonesOf({ strands, ring }: Torrent, at: GroundAt): Shape {
+   const place: number[] = [], out: number[] = [], colour: number[] = [], index: number[] = [];
+   const lay = (x: number, z: number, size: number, own: number, wet: number) => {
+     const ground = at(x, z), r = (n: number) => dice(own * 13.7 + n);
+@@ -245,23 +261,23 @@ export function stonesOf({ strands }: Torrent, at: GroundAt): Shape {
+     const own = i * 7.31 + s * 91.7 + way[0]!.x, struck = p.strikes > 0.7;
+     if ((p.air > 0.01 && !struck) || (p.drop > 0.95 && !struck)) return;
+     for (const side of [-1, 1]) for (let k = 0; k < (struck ? 3 : 2); k++) {
+-      if (dice(own + side + k * 3.3) > (struck ? 0.8 : 0.5)) continue;
++      if (dice(own + side + k * 3.3) > (struck ? 0.8 : 0.5) * (ring ? 0.55 : 1)) continue;
+       const u = side * (p.wide / 2) * (0.8 + 0.36 * dice(own + side * 2 + k)), on = dice(own + side * 5 + k * 1.9) - 0.5, big = dice(own + side * 3 + k * 7.7) ** 2.2;
+       lay(p.x - p.dz * u + p.dx * on, p.z + p.dx * u + p.dz * on, 0.24 + 0.52 * big, own + side * 9 + k, 0.35);
+     }
+-    if (dice(own + 41) < 0.6) { const u = (dice(own + 42) - 0.5) * p.wide * 0.75; lay(p.x - p.dz * u, p.z + p.dx * u, 0.3 + 0.35 * dice(own + 43) ** 2, own + 44, 0.7); }
++    if (dice(own + 41) < (ring ? 0.3 : 0.6)) { const u = (dice(own + 42) - 0.5) * p.wide * 0.75; lay(p.x - p.dz * u, p.z + p.dx * u, 0.3 + 0.35 * dice(own + 43) ** 2, own + 44, 0.7); }
+   }));
+   return shape([['position', place, 3], ['normal', out, 3], ['color', colour, 3]], index, place.length ? new Box3().setFromArray(place) : new Box3(new Vector3(), new Vector3()));
+ }
+ 
+ /** Its spray as one shape: quads that stand about each place it strikes and rise; `about` a puff's middle and size, `own` its time and how thick it is. */
+-export function sprayOf({ spray }: Torrent): Shape {
++export function sprayOf({ spray, ring }: Torrent): Shape {
+   const place: number[] = [], about: number[] = [], own: number[] = [], index: number[] = [];
+   spray.forEach((s, k) => {
+-    const many = Math.min(9, 3 + Math.round(s.size / 3));
++    const many = Math.min(ring ? 6 : 9, 3 + Math.round(s.size / 3));
+     for (let i = 0; i < many; i++) {
+       const r = (n: number) => dice(k * 31.7 + i * 7.3 + n + s.x), a = r(1) * Math.PI * 2, far = Math.sqrt(r(2)) * s.size * 0.42, v = place.length / 3;
+-      for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) { place.push(x, y, 0); about.push(s.x + Math.cos(a) * far, s.y + s.size * 0.12, s.z + Math.sin(a) * far, s.size * (0.34 + r(3) * 0.3)); own.push(r(4), 0.55 + r(5) * 0.45); }
++      for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) { place.push(x, y, 0); about.push(s.x + Math.cos(a) * far, s.y + s.size * 0.12, s.z + Math.sin(a) * far, s.size * (0.34 + r(3) * 0.3)); own.push(r(4), (0.55 + r(5) * 0.45) * Math.min(1, 21 / s.size) ** 2); }
+       index.push(v, v + 1, v + 2, v, v + 2, v + 3);
+     }
+   });
+diff --git a/frontend/src/world/treeless.ts b/frontend/src/world/treeless.ts
+index b9f49f06c..1ff69ffb9 100644
+--- a/frontend/src/world/treeless.ts
++++ b/frontend/src/world/treeless.ts
+@@ -8,6 +8,7 @@ import { missionsTreeless } from '../missions/ground.ts';
+ import { caveTreeless } from './caves/where.ts';
+ import { seaTreeless } from '../sea/seaColumn.ts';
+ import { underIce } from './icefalls.ts';
++import { bareAt, isleNear } from './fallsIsle.ts';
+ import type { Noise } from './worldNoise.ts';
+ 
+ /** What something stands on, or is to. */
+@@ -15,5 +16,8 @@ export function takenAt(noise2D: Noise, x: number, z: number) {
+   const landAt = landBeforeMissions(noise2D);
+   return outpostDistance(x, z) <= HEARTH_CLEAR || Math.hypot(x - HOME_RING.x, z - HOME_RING.z) < HOME_RING.level + 3 || missionsTreeless(noise2D, x, z, landAt) || seaTreeless(noise2D, x, z, landAt) || caveTreeless(noise2D, x, z) || onLandmarkGround(x, z);
+ }
+-/** And before a frozen waterfall, which would stand in a wood unseen. */
+-export const treelessAt = (noise2D: Noise, x: number, z: number) => takenAt(noise2D, x, z) || underIce(noise2D, x, z, takenAt);
++/** And before a frozen waterfall, which would stand in a wood unseen, and where an island's water runs. */
++export function treelessAt(noise2D: Noise, x: number, z: number) {
++  const isle = isleNear(noise2D, x, z);
++  return (isle !== null && bareAt(noise2D, isle, x, z)) || takenAt(noise2D, x, z) || underIce(noise2D, x, z, takenAt);
++}
+diff --git a/frontend/src/world/worldMint.test.ts b/frontend/src/world/worldMint.test.ts
+index 388797e9e..76913710b 100644
+--- a/frontend/src/world/worldMint.test.ts
++++ b/frontend/src/world/worldMint.test.ts
+@@ -1,7 +1,7 @@
+ import { describe, expect, it } from 'vitest';
+ import { continentAt, isPlayableSeed, mintWorldSeed } from './worldMint.ts';
+ import { makeWorldNoise } from './worldNoise.js';
+-import { CARVED, FIRST_WORLD_SEED, SPRINGS, STACKED } from './worldSeed.ts';
++import { CARVED, FIRST_WORLD_SEED, HOLLOWED, SPRINGS, STACKED } from './worldSeed.ts';
+ import { computeHeight, landBeforeMissions } from './heightAt.js';
+ import { columnSurface } from './columnSurface.js';
+ import { isSeaColumn } from './oceanProfile.js';
+@@ -10,7 +10,7 @@ import { missionSites } from '../missions/sites.ts';
+ import { pupSite } from '../missions/pup/where.ts';
+ import { seaAt } from '../sea/seaColumn.js';
+ 
+-const NOW = CARVED + SPRINGS + STACKED, SEEDS = Array.from({ length: 160 }, (_, i) => NOW + (Math.imul(i + 31, 2654435761) >>> 0));
++const NOW = CARVED + SPRINGS + STACKED + HOLLOWED, SEEDS = Array.from({ length: 160 }, (_, i) => NOW + (Math.imul(i + 31, 2654435761) >>> 0));
+ 
+ describe('the world a New World is', () => {
+   it('the first world everyone plays is one it would accept', () => expect(isPlayableSeed(FIRST_WORLD_SEED)).toBe(true));
+diff --git a/frontend/src/world/worldMint.ts b/frontend/src/world/worldMint.ts
+index 3be655250..236d9dd53 100644
+--- a/frontend/src/world/worldMint.ts
++++ b/frontend/src/world/worldMint.ts
+@@ -11,7 +11,7 @@ import { blightHeartSite } from './blightHeart.js';
+ import { WATCHTOWER } from './hubLayout.ts';
+ import { landBeforeMissions } from './heightAt.js';
+ import { OCEAN_CONTINENT_THRESHOLD } from './oceanProfile.js';
+-import { CARVED, FIRST_WORLD_SEED, resolveWorldSeed, says, SPRINGS, SPRINGS_CAME, STACKED } from './worldSeed.ts';
++import { CARVED, FIRST_WORLD_SEED, HOLLOWED, resolveWorldSeed, says, SPRINGS, SPRINGS_CAME, STACKED } from './worldSeed.ts';
+ import { columnSurface } from './columnSurface.ts';
+ import { missionSites } from '../missions/sites.ts';
+ import { seaPlace } from '../sea/seaColumn.js';
+@@ -95,7 +95,7 @@ export function isPlayableSeed(seed: number): boolean {
+ /** A playable seed from `rng` ([0, 1)). Bounded, so a broken rng still starts a world. */
+ export function mintWorldSeed(rng: () => number = Math.random, playable: (seed: number) => boolean = isPlayableSeed): number {
+   for (let i = 0; i < 64; i++) {
+-    const seed = STACKED + SPRINGS + CARVED + (Math.floor(rng() * CARVED) >>> 0);
++    const seed = HOLLOWED + STACKED + SPRINGS + CARVED + (Math.floor(rng() * CARVED) >>> 0);
+     if (seed !== FIRST_WORLD_SEED && playable(seed)) return seed;
+   }
+   return FIRST_WORLD_SEED;
+@@ -130,22 +130,28 @@ function builtOnOld(blocks: Cells, was: Noise, now: Noise): boolean {
+  *  its save says so (`landKept`), so that a friend who comes in stands on the same. `begun`: when the world was made. For a week from 24 December 2026
+  *  such worlds were carved though the land near home moves too, where another landmark levels it, and houses there were buried. Those get their own land
+  *  back, asked once: every save written since says `landAsked` (game/saveSchema.ts). Then, in whatever carved world it is, rocks rise out of the seas
+- *  (seaStacks.ts) on the same terms, asked at every load: they wait until nobody's boat, house or feet are where one would stand. */
++ *  (seaStacks.ts), and the island with its falls (fallsIsle.ts), on the same terms, asked at every load: they wait until nobody's boat, house or feet are where one would stand. */
+ export function savedSeed(saved: Saved, blocks: Cells, stood: Spot | null = null, begun?: string): { worldSeed: number; landKept: boolean } {
+-  const whole = resolveWorldSeed(saved?.worldSeed), had = says(whole, STACKED), land = carvedSeed({ ...saved, worldSeed: had ? whole - STACKED : whole }, blocks, stood, begun);
+-  if (had && says(land.worldSeed, CARVED)) return { ...land, worldSeed: land.worldSeed + STACKED };
+-  if (had || land.landKept) return land;
+-  const seed = land.worldSeed + STACKED, was = makeWorldNoise(land.worldSeed).noise2D, now = makeWorldNoise(seed).noise2D, seen = new Set<string>();
++  const whole = resolveWorldSeed(saved?.worldSeed), words = [STACKED, HOLLOWED], had = words.filter((word) => says(whole, word));
++  const land = carvedSeed({ ...saved, worldSeed: had.reduce((seed, word) => seed - word, whole) }, blocks, stood, begun);
++  if (!says(land.worldSeed, CARVED)) return land;
++  let worldSeed = land.worldSeed;
++  for (const word of words) if (had.includes(word) || (!land.landKept && (word === STACKED || says(worldSeed, STACKED)) && free(worldSeed, word, saved, blocks, stood))) worldSeed += word;
++  return { ...land, worldSeed };
++}
++/** Whether what `word` raises out of a world's seas would stand where nobody's boat, house or feet are. */
++function free(from: number, word: number, saved: Saved, blocks: Cells, stood: Spot | null): boolean {
++  const was = makeWorldNoise(from).noise2D, now = makeWorldNoise(from + word).noise2D, seen = new Set<string>();
+   const same = (x: number, z: number) => columnSurface(was, x, z).groundY === columnSurface(now, x, z).groundY;
+   // A body and a boat want room about them.
+-  for (const at of [stood, saved?.ship as Spot | null | undefined]) for (const [dx, dz] of at && Number.isFinite(at.x + at.z) ? ROOM : []) if (!same(Math.floor(at!.x) + dx, Math.floor(at!.z) + dz)) return land;
++  for (const at of [stood, saved?.ship as Spot | null | undefined]) for (const [dx, dz] of at && Number.isFinite(at.x + at.z) ? ROOM : []) if (!same(Math.floor(at!.x) + dx, Math.floor(at!.z) + dz)) return false;
+   for (const [cell] of blocks) {
+     const [x, , z] = cell.split('_').map(Number), column = `${x}_${z}`;
+     if (seen.has(column)) continue;
+     seen.add(column);
+-    if (!same(x, z)) return land;
++    if (!same(x, z)) return false;
+   }
+-  return { worldSeed: seed, landKept: false };
++  return true;
+ }
+ const ROOM = [[0, 0], [12, 0], [-12, 0], [0, 12], [0, -12], [8, 8], [8, -8], [-8, 8], [-8, -8]] as const;
+ 
+diff --git a/frontend/src/world/worldNoise.ts b/frontend/src/world/worldNoise.ts
+index 2355fe87f..5e8dc01c9 100644
+--- a/frontend/src/world/worldNoise.ts
++++ b/frontend/src/world/worldNoise.ts
+@@ -2,7 +2,7 @@
+ // from here, so the surface the player walks on and the one the sampler reports cannot be seeded apart.
+ import { createNoise2D, createNoise3D } from 'simplex-noise';
+ import { tellLaw } from './law.ts';
+-import { CARVED, STACKED, resolveWorldSeed, says } from './worldSeed.ts';
++import { CARVED, HOLLOWED, STACKED, resolveWorldSeed, says } from './worldSeed.ts';
+ 
+ /** A world's own noise in the plane, which is what tells one world from another. */
+ export type Noise = (x: number, z: number) => number;
+@@ -14,17 +14,20 @@ export type ColumnHash = (x: number, z: number, salt: number) => number;
+ 
+ const lcg = (seed: number) => () => (seed = Math.imul(1664525, seed) + 1013904223 | 0) / 4294967296 + 0.5;
+ 
+-const carved = new WeakSet<Noise>(), stacked = new WeakSet<Noise>();
++const carved = new WeakSet<Noise>(), stacked = new WeakSet<Noise>(), hollowed = new WeakSet<Noise>();
+ /** Whether this world's mountains are carved (carve.ts). */
+ export const isCarved = (noise2D: Noise) => carved.has(noise2D);
+ /** Whether rocks stand in this world's seas (seaStacks.ts). */
+ export const isStacked = (noise2D: Noise) => stacked.has(noise2D);
++/** Whether an island with falls all round its inside lies in them (fallsIsle.ts). */
++export const isHollowed = (noise2D: Noise) => hollowed.has(noise2D);
+ 
+ /** `{ noise2D, noise3D }` for a seed. Both draw from one LCG stream, 2D first: the order the terrain was built in. */
+ export function makeWorldNoise(seed?: unknown): { noise2D: Noise; noise3D: Noise3 } {
+   const from = resolveWorldSeed(seed), rng = lcg(from >>> 0), noise2D = createNoise2D(rng);
+   if (says(from, CARVED)) carved.add(noise2D);
+   if (says(from, STACKED)) stacked.add(noise2D);
++  if (says(from, HOLLOWED)) hollowed.add(noise2D);
+   tellLaw(noise2D, from);
+   const noise3D = createNoise3D(rng);
+   return { noise2D, noise3D };
+diff --git a/frontend/src/world/worldSeed.ts b/frontend/src/world/worldSeed.ts
+index 07ccbe0c7..2f9599f29 100644
+--- a/frontend/src/world/worldSeed.ts
++++ b/frontend/src/world/worldSeed.ts
+@@ -5,7 +5,7 @@
+  * CARVED, its mountains are carved (carve.ts): a world made before that keeps its ground;
+  * SPRINGS, warm springs are among its great ruins: in a world from before, what stood there stays, with all that was built round it;
+  * STACKED, rocks stand in its seas (seaStacks.ts). The game before this one read the word already and showed the land without them.
+- * HOLLOWED, an island with a ring of waterfalls lies in them. No game says it yet: this one reads it and shows the land without.
++ * HOLLOWED, an island with a ring of waterfalls lies in them (fallsIsle.ts): the same.
+  * And over all its words, by steps of 2^40, stands the law it is under, a winter that never ends for one (law.ts): a later game's too. Under a law it does not know this one shows the land as it is without.
+  */
+ export const DEFAULT_WORLD_SEED = 12345;
+@@ -18,7 +18,7 @@ export const SPRINGS_CAME = Date.parse('2026-12-31T02:40:00Z');
+ /** What one law more adds to a seed, and how many there may be. */
+ export const LAW_STEP = 2 ** 40, LAWS_MOST = 1000;
+ /** The world a first visit plays: the one the opening was tuned on. */
+-export const FIRST_WORLD_SEED = DEFAULT_WORLD_SEED + CARVED + SPRINGS + STACKED;
++export const FIRST_WORLD_SEED = DEFAULT_WORLD_SEED + CARVED + SPRINGS + STACKED + HOLLOWED;
+ 
+ /** The seed with only the words that lots were drawn by before there were more: what is drawn by lot from a seed is drawn from this, or a word more would move it. */
+ export const landOf = (seed: number) => seed % STACKED;
+diff --git a/frontend/tests/gates/context-loss-gates.test.jsx b/frontend/tests/gates/context-loss-gates.test.jsx
+index 283db7c8e..b9f99d688 100644
+--- a/frontend/tests/gates/context-loss-gates.test.jsx
++++ b/frontend/tests/gates/context-loss-gates.test.jsx
+@@ -1,5 +1,5 @@
+ // @vitest-environment jsdom
+-import { CARVED, DEFAULT_WORLD_SEED, STACKED } from '../../src/world/worldSeed.ts';
++import { CARVED, DEFAULT_WORLD_SEED, HOLLOWED, STACKED } from '../../src/world/worldSeed.ts';
+ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+ import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+ import { useGameStore } from '../../src/store/useGameStore';
+@@ -145,7 +145,7 @@ describe('block edits loaded before the world mounted reach the terrain worker w
+     expect(useGameStore.getState().terrainWorker).toBe(worker);
+     expect(worker.postMessage, 'the published worker was never sent the edits loaded before it existed').toHaveBeenCalledTimes(1);
+     // The save holds no seed, so the world it loads is seed 12345, its mountains carved and rocks in its seas (world/worldSeed.js).
+-    expect(worker.postMessage.mock.calls[0][0]).toEqual({ type: 'load_modifications', payload: { modifications: [EDIT], seed: DEFAULT_WORLD_SEED + CARVED + STACKED, ring: useGameStore.getInitialState().ringAt, shut: [] } });
++    expect(worker.postMessage.mock.calls[0][0]).toEqual({ type: 'load_modifications', payload: { modifications: [EDIT], seed: DEFAULT_WORLD_SEED + CARVED + STACKED + HOLLOWED, ring: useGameStore.getInitialState().ringAt, shut: [] } });
+     // A remount publishes again: the worker already holds these edits, so nothing is resent.
+     const again = { postMessage: vi.fn() };
+     useGameStore.getState().setTerrainWorker(null);
+@@ -158,7 +158,7 @@ describe('block edits loaded before the world mounted reach the terrain worker w
+     useGameStore.getState().setTerrainWorker(worker);
+     expect(worker.postMessage, 'a publish with nothing pending sent something').not.toHaveBeenCalled();
+     useGameStore.getState().loadWorldData(editedSave());
+-    expect(worker.postMessage.mock.calls.map((c) => c[0])).toEqual([{ type: 'load_modifications', payload: { modifications: [EDIT], seed: DEFAULT_WORLD_SEED + CARVED + STACKED, ring: useGameStore.getInitialState().ringAt, shut: [] } }]);
++    expect(worker.postMessage.mock.calls.map((c) => c[0])).toEqual([{ type: 'load_modifications', payload: { modifications: [EDIT], seed: DEFAULT_WORLD_SEED + CARVED + STACKED + HOLLOWED, ring: useGameStore.getInitialState().ringAt, shut: [] } }]);
+     const next = { postMessage: vi.fn() };
+     useGameStore.getState().setTerrainWorker(next);
+     expect(next.postMessage).not.toHaveBeenCalled();
+diff --git a/frontend/tests/gates/world-seed-gates.test.js b/frontend/tests/gates/world-seed-gates.test.js
+index 2fbb60fe6..298f61205 100644
+--- a/frontend/tests/gates/world-seed-gates.test.js
++++ b/frontend/tests/gates/world-seed-gates.test.js
+@@ -1,7 +1,7 @@
+ import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+ import { computeHeight } from '../../src/world/heightAt.js';
+ import { homeIn } from '../../src/world/caves/where.ts';
+-import { CARVED, DEFAULT_WORLD_SEED, FIRST_WORLD_SEED, LAW_STEP, resolveWorldSeed, SPRINGS, STACKED } from '../../src/world/worldSeed.js';
++import { CARVED, DEFAULT_WORLD_SEED, FIRST_WORLD_SEED, LAW_STEP, HOLLOWED, resolveWorldSeed, SPRINGS, STACKED } from '../../src/world/worldSeed.js';
+ import { makeWorldNoise, vegRandom } from '../../src/world/worldNoise.js';
+ import { surfaceBlockAt, getClimateSeed, seedClimate } from '../../src/world/climate.js';
+ import { LAWS } from '../../src/world/law.ts';
+@@ -31,7 +31,7 @@ const CAVES_12345 = [[0, 10, 0, -0.5572589052839505], [13, 5, -7, -0.26999021441
+ // [x, z, salt, vegRandom]
+ const VEG_12345 = [[0, 0, 1, 0.6457411211449653], [17, -9, 2, 0.7205204910133034], [-250, 413, 5, 0.021442909026518464]];
+ /** What a carved world is by now: with rocks in its seas too (src/world/seaStacks.ts). */
+-const NOW = CARVED + STACKED;
++const NOW = CARVED + STACKED + HOLLOWED;
+ const FIELDS = ['continent', 'moisture', 'temperature', 'n', 'baseHeight'];
+ 
+ const OPENED_ON = getClimateSeed(); // before any world is loaded or seeded here
+@@ -46,7 +46,7 @@ describe("seed 12345 builds today's terrain", () => {
+       expect(resolveWorldSeed(bad), `seed ${String(bad)}`).toBe(12345);
+     }
+     expect(resolveWorldSeed(777), 'control: a valid seed is kept').toBe(777);
+-    for (const word of [CARVED, CARVED + SPRINGS, CARVED + STACKED, CARVED + SPRINGS + STACKED]) expect(resolveWorldSeed(777 + word)).toBe(777 + word);
++    for (const word of [CARVED, CARVED + SPRINGS, CARVED + STACKED, CARVED + SPRINGS + STACKED, CARVED + SPRINGS + STACKED + HOLLOWED]) expect(resolveWorldSeed(777 + word)).toBe(777 + word);
+     expect(resolveWorldSeed(777 + SPRINGS), 'no land has springs and no carved mountains').toBe(12345);
+     for (const law of [1, 2, 999]) expect(resolveWorldSeed(777 + CARVED + SPRINGS + law * LAW_STEP), `under law ${law}`).toBe(777 + CARVED + SPRINGS + law * LAW_STEP);
+     expect(resolveWorldSeed(777 + SPRINGS + LAW_STEP), 'a law over no land').toBe(12345);
+@@ -65,7 +65,7 @@ describe("seed 12345 builds today's terrain", () => {
+   });
+   it('rocks in the sea move none of the great ruins', () => {
+     const lies = (seed) => { seedClimate(seed); return [-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => greatLandmarkOf(i, j))); };
+-    for (const plain of [777 + CARVED, 12345 + CARVED]) expect(lies(plain + STACKED)).toEqual(lies(plain));
++    for (const plain of [777 + CARVED, 12345 + CARVED]) for (const word of [STACKED, STACKED + HOLLOWED]) expect(lies(plain + word)).toEqual(lies(plain));
+   });
+ 
+   it('heights, climate fields, caves and the vegetation hash match the values at 80238889', () => {
+@@ -206,11 +206,11 @@ describe('the seed in the save', () => {
+   it('a world from before the warm springs has none, one made in the hours when every world had them keeps them, and a friend stands in the host\'s', () => {
+     const seed = 777 + CARVED, load = (s) => { useGameStore.getState().loadWorldData(s); return useGameStore.getState().worldSeed; };
+     const made = (created_at) => { const s = { ...save(seed), created_at }; delete s.game_state.springsAsked; return s; };
+-    expect([undefined, '2026-12-30T12:00:00.000Z', '2026-12-31T06:00:00.000Z', '2027-01-02T00:00:00.000Z'].map((at) => load(made(at)))).toEqual([seed, seed, seed + SPRINGS, seed + SPRINGS].map((s) => s + STACKED));
++    expect([undefined, '2026-12-30T12:00:00.000Z', '2026-12-31T06:00:00.000Z', '2027-01-02T00:00:00.000Z'].map((at) => load(made(at)))).toEqual([seed, seed, seed + SPRINGS, seed + SPRINGS].map((s) => s + STACKED + HOLLOWED));
+     // A page that was open all day makes them so still. One that says its springs were settled is believed: an older land begun again today.
+     const again = made('2026-12-31T20:00:00.000Z');
+     again.game_state.springsAsked = true;
+-    expect(load(again)).toBe(seed + STACKED);
++    expect(load(again)).toBe(seed + STACKED + HOLLOWED);
+     const now = made('2026-12-31T06:00:00.000Z'), later = load(now);
+     expect(load({ ...buildSaveData(useGameStore.getState()), created_at: '2026-12-30T12:00:00.000Z' }), 'once it is said it stays').toBe(later);
+     expect([seed, later].map((s) => load(joinedSave(now, worldPart(save(s)), { x: 0, y: 60, z: 0 }, 'slot')))).toEqual([seed, later]);

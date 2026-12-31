@@ -16,7 +16,7 @@ index 000000000..108f95c82
 +- Both files have as many triangles as before, within a tenth (the limit of 18,000 near and 1,750 far holds), and the game's solids are the same number.
 +- **Rain has worn some of the joints shut.** With a joint round every block alike it looked like a drawing of blocks.
 diff --git a/frontend/scripts/art/build-landmark.py b/frontend/scripts/art/build-landmark.py
-index 85f41fad9..1ca7213f6 100644
+index fda4d6728..42e6e59f9 100644
 --- a/frontend/scripts/art/build-landmark.py
 +++ b/frontend/scripts/art/build-landmark.py
 @@ -20,6 +20,7 @@ import os
@@ -27,7 +27,7 @@ index 85f41fad9..1ca7213f6 100644
  import numpy as np
  from mathutils import Vector
  from mathutils.bvhtree import BVHTree
-@@ -562,7 +563,18 @@ def guardian(k):
+@@ -563,7 +564,18 @@ def guardian(k):
      """A knight of the First Kindlers on one knee behind its sword, keeping what lies before it."""
      y = 13.5
      seat(k, 0, y, 9.6, (1, 0.98), 0.9)
@@ -47,7 +47,7 @@ index 85f41fad9..1ca7213f6 100644
      top = dais(k, 3.4, steps=2, blocks=14)
      altar(k, top)
      rubble(k, 11, 25, 20, (0.8, 2.6), keep=lambda x, q: abs(x) > 5 or q > 3)
-@@ -887,6 +899,70 @@ EARTH = Mat('#A98662', '#6B5140', '#C49A6C', drift=0.6, patch=(1.8, 0.8), stone=
+@@ -941,6 +953,70 @@ EARTH = Mat('#A98662', '#6B5140', '#C49A6C', drift=0.6, patch=(1.8, 0.8), stone=
  LOFT = (40.0, 11.6, 0.56)  # how high its grass lies, how far out the middle of it is, and half the gap in it, radians
  
  
@@ -118,7 +118,7 @@ index 85f41fad9..1ca7213f6 100644
  def loft(k):
      """A hill's head, torn off and hanging over where it stood: a crescent of turf and rock with a well of rising air through
      its middle, open toward the Hearth. What broke off with it hangs under it still."""
-@@ -907,7 +983,7 @@ def loft(k):
+@@ -961,7 +1037,7 @@ def loft(k):
              for q in range(2):
                  b, w = a + 0.34 * (q - 0.5), mid + (2.8 if q else -2.2)
                  k.tube([(math.cos(b) * w, math.sin(b) * w, top - 2.5), (math.cos(b) * w, math.sin(b) * w, top - 5 - deep * 0.3 * (0.6 + rnd(i, q, a)))], [2.4, 0.3], EARTH, seg=6)
@@ -127,7 +127,7 @@ index 85f41fad9..1ca7213f6 100644
  
      def turf():
          for a, j, r, _ in lobes:
-@@ -932,17 +1008,14 @@ def loft(k):
+@@ -986,17 +1062,14 @@ def loft(k):
          x, y = math.cos(a) * w, math.sin(a) * w
          if y < 0 and abs(x) < 5.5:
              x += 7 if x >= 0 else -7
@@ -184,18 +184,18 @@ index 680af34c0..e6dddfb4c 100644
          part.colour = lambda p, n: mat.paint(p, 0.5) * (0.12 + 0.88 * hollow.get(tuple(np.round(p, 4)), 1.0))
          return part
 diff --git a/frontend/src/render/LandmarkModels.tsx b/frontend/src/render/LandmarkModels.tsx
-index 93dcecaf6..a854c4d7a 100644
+index 1db2b80c8..6af88ffb0 100644
 --- a/frontend/src/render/LandmarkModels.tsx
 +++ b/frontend/src/render/LandmarkModels.tsx
-@@ -41,7 +41,7 @@ const MENDS_MS = 4200;
+@@ -43,7 +43,7 @@ const MENDS_MS = 4200;
  const HEART_R: Partial<Record<LandmarkKind, number>> = { shrine: 1.35, spire: 2.2 };
  /** Those whose walls are laid in courses (placeNodeMaterial.ts `laid` and `axis`; the numbers are scripts/art/build-landmark.py's). */
  const COURSES: Partial<Record<LandmarkKind, { laid: readonly number[]; axis?: readonly number[] }>> = {
 -  beacon: { laid: [15, 18] }, spire: { laid: [18, -20], axis: [0, -13.5, 9.5, -4] }, bridge: { laid: [-1, -20] },
 +  beacon: { laid: [15, 18] }, spire: { laid: [18, -20], axis: [0, -13.5, 9.5, -4] }, bridge: { laid: [-1, -20] }, guardian: { laid: [-2, 3.4] },
  };
- /** Past this a landmark's shadow falls nowhere the sun's maps cover. */
- const SHADOW_M = 170;
+ /** The light of the nearest lantern that hangs by a road (`waypost`): so far it reaches, and so far off it still counts, metres. */
+ const LANTERN_M = 17, LANTERN_FROM_M = 60;
 diff --git a/frontend/src/render/models/landmark-guardian.glb b/frontend/src/render/models/landmark-guardian.glb
 index 32c7a71d969a143c7ad7175d49f27914632b5bc2..7ca8b2db4ab544935f588f49c9da53444829beb3 100644
 GIT binary patch
