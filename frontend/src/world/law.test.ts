@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { bend, lawOf, underLaw } from './law.ts';
+import { bend, lawOf, underLaw, WADES_M } from './law.ts';
 import { lawHere, seedClimate, surfaceBlockUnderfoot } from './climate.ts';
+import { columnSurface } from './columnSurface.ts';
+import { SEA_LEVEL } from './oceanProfile.ts';
+import { plantChunk } from './treePlanting.ts';
+import { makeWorldNoise, vegRandom } from './worldNoise.ts';
 import { BIOMES } from './biomeTable.ts';
 import { FIRST_WORLD_SEED, LAW_STEP, resolveWorldSeed } from './worldSeed.ts';
 
@@ -28,6 +32,21 @@ describe('a land under a law', () => {
     expect(snowy(plain)).toBeLessThan(0.4);
     // The hills stand where they stood: what somebody knows of a land, they know of it under a law too. A marsh is the one ground a climate makes.
     expect(white.filter((s, i) => Math.abs(s.groundY - plain[i].groundY) > 0.01).length / white.length).toBeLessThan(0.02);
+  });
+
+  it('goes down into the sea in the drowned year, all but the hill of the village, and its woods stand in the shallows', () => {
+    const seed = underLaw(FIRST_WORLD_SEED, 'flood');
+    const wet = (s: number) => { seedClimate(s); let n = 0, all = 0; for (let x = -900; x <= 900; x += 45) for (let z = -900; z <= 900; z += 45) { n += +surfaceBlockUnderfoot(x, z).isWater; all++; } return n / all; };
+    expect(wet(FIRST_WORLD_SEED)).toBeLessThan(0.35);
+    expect(wet(seed)).toBeGreaterThan(0.6);
+    const home = surfaceBlockUnderfoot(0, 12).groundY;
+    expect(surfaceBlockUnderfoot(0, 12).isWater).toBe(false);
+    seedClimate(FIRST_WORLD_SEED);
+    expect(surfaceBlockUnderfoot(0, 12).groundY).toBe(home);
+    const { noise2D } = makeWorldNoise(seed), hash = (x: number, z: number, salt: number) => vegRandom(seed, x, z, salt), depths: number[] = [];
+    for (let cx = -12; cx < 12; cx++) for (let cz = 8; cz < 16; cz++) for (const t of plantChunk({ noise2D, hash, cx, cz, surfaceAt: (x, z) => { const c = columnSurface(noise2D, x, z); return { y: c.surfaceY, block: c.surfaceBlock }; } })) depths.push(SEA_LEVEL - columnSurface(noise2D, t.x, t.z).surfaceY);
+    expect(depths.filter((d) => d >= 0).length).toBeGreaterThan(40);
+    expect(Math.max(...depths)).toBeLessThan(WADES_M);
   });
 
   it('leaves the weather of every other land alone', () => {

@@ -10,7 +10,7 @@ import { climateFields, REGION_FREQ, wildness, LAIR_SITE, type Way } from './wil
 import { smoothstep } from '../utils/maths.ts';
 import { SEA_APART, seaAt, seaColumn, seaKeepsClear, seaPlace, coastColumn, coastContinent, type SeaColumn } from '../sea/seaColumn.ts';
 import type { BlockId } from './blockIds.ts';
-import { bend, lawAt } from './law.ts';
+import { bend, lawAt, sunkBy } from './law.ts';
 import { bedded, carvedRelief, riverWall } from './carve.ts';
 import { isCarved, type LandAt, type Noise } from './worldNoise.ts';
 
@@ -108,7 +108,7 @@ function naturalHeight(noise2D: Noise, worldX: number, worldZ: number, landAt: L
   const n = heightNoise(noise2D, worldX, worldZ);
 
   const highland = Math.max(0, noise2D(worldX * 0.0018, worldZ * 0.0018) - HIGHLAND_THRESHOLD);
-  const wild = sunkMarsh(noise2D, worldX, worldZ, continent, 40 + n * 18 + highland * highland * HIGHLAND_AMP + wildRelief(noise2D, worldX, worldZ, continent));
+  const wild = sunkMarsh(noise2D, worldX, worldZ, continent, 40 - sunkBy(noise2D, worldX, worldZ) + n * 18 + highland * highland * HIGHLAND_AMP + wildRelief(noise2D, worldX, worldZ, continent));
   const land = missionGrade(noise2D, hearthGrade(wild, worldX, worldZ), worldX, worldZ, landAt);
   const river = riverAt(noise2D, worldX, worldZ, continent);
   const share = river.strength > 0 && land > RIVER_BED_Y ? riverCut(river, land) : 0, cut = land - (land - RIVER_BED_Y) * share;
