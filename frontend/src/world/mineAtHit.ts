@@ -29,7 +29,8 @@ type PlayBreak = (at: Point, block: number) => void;
 export function creditBrokenBlock(payload: Omit<BrokenBlock, 'color'>, playBreak?: PlayBreak | null) {
     if (payload.source !== 'player') return;
     const block = payload.drop === 'chest' ? 'chest' : blockForId(payload.blockType);
-    if (block) pay(payload.take, block, 1);
+    if (!block) return; // what was broken stood in the sea, and paid for itself (world/breakThings.ts)
+    pay(payload.take, block, 1);
     if (undone(payload.take)) return;
     playBreak?.({ x: payload.x + 0.5, y: payload.y + 0.5, z: payload.z + 0.5 }, payload.blockType);
 }

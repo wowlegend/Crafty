@@ -38,7 +38,7 @@ const { toWorld } = await import('../../src/missions/sites.ts');
 const { BEAM } = await import('../../src/missions/rift/site.ts');
 const { Inventory } = await import('../../src/ui/panels/panelBundle.js');
 const { PERSISTED_KEYS, SAVE_VERSION, buildSaveData } = await import('../../src/game/saveSchema.js');
-const { idForBlock } = await import('../../src/world/blockIds.js');
+const { BLOCK_ID } = await import('../../src/world/blockIds.js');
 const { deriveMaxStats } = await import('../../src/game/progression.js');
 const { litLights } = await import('../../src/game/lights.js');
 const { fromOld, newBook } = await import('../../src/powers/book.ts');
@@ -48,7 +48,7 @@ const { savedSeed } = await import('../../src/world/worldMint.ts');
 const SAVES = Object.entries(import.meta.glob('./*.json', { eager: true, import: 'default' })).map(([path, save]) => [path.slice(2, -5), save]);
 
 /** Things that left the game: no bag and no chest shows one. */
-const GONE = ['crystals', 'wand', 'pickaxe', 'Raw Porkchop', 'Raw Beef', 'Cooked Porkchop', 'Cooked Beef', 'Rotten Flesh', 'Damage Scroll', 'Shield Scroll'];
+const GONE = ['crystals', 'wand', 'pickaxe', 'Raw Porkchop', 'Raw Beef', 'Cooked Porkchop', 'Cooked Beef', 'Rotten Flesh', 'Damage Scroll', 'Shield Scroll', 'water'];
 /** Quests that left it: one done and never claimed is paid as the save opens. */
 const GONE_QUESTS = ['builder', 'architect', 'world_builder', 'first_blood', 'miner'];
 
@@ -178,7 +178,7 @@ const numbersIn = (v, path = '') => (typeof v === 'number' ? [[path, v]]
   : v && typeof v === 'object' ? Object.entries(v).flatMap(([k, x]) => numbersIn(x, `${path}.${k}`)) : []);
 
 it('a block in a save is still the block it was', () => {
-  expect(BLOCKS.map(idForBlock)).toEqual(BLOCKS.map((_, i) => i + 1));
+  expect(BLOCKS.map((name) => BLOCK_ID[name])).toEqual(BLOCKS.map((_, i) => i + 1));
 });
 
 it('every part of a save is moved on before it is saved again', () => {
