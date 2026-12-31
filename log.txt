@@ -1,0 +1,15 @@
+ok   title (9 s played in 12 s) {} {"steps":264,"films":1}
+ok   first fight (36 s played in 24 s) {"weapon":"Reaver","dug":0} {"steps":1099,"swings":28,"casts":10,"dodges":4,"roars":1,"metres":217}
+ok   first errand (64 s played in 2 s) {"level":4,"coins":65,"at":"8","left":16} {"steps":122,"metres":23}
+       123s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (8 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Reaver"} {"steps":235,"jumps":1,"metres":36}
+ok   works (23 s played in 12 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":4} {"steps":691,"metres":32}
+STOP watchtower (44 s played in 20 s) {} {"steps":1329,"jumps":19,"metres":144}
+       202s walking to the watchtower's floor (-9, 12) took over 12 s | {"at":[-8.8,53,12],"health":"245/245","alive":true,"level":4
+       216s walking to the watchtower's floor (-9, 12) took over 12 s | {"at":[-8.9,52.9,12],"health":"245/245","alive":true,"level"
+::warning title=The robot stopped at "watchtower" the first time (touch)::walking to the watchtower's floor (-9, 12) took over 12 s | {"at":[-8.9,52.9,12],"health":"245/245","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   watchtower (13 s played in 12 s) {"metres":116,"seconds":4.7,"health":245} {"steps":383,"jumps":1,"metres":161}
+ok   powers (1324 s played in 37 s) {"casts":3,"lit":2,"blows":1,"grown":1,"greats":1,"burst":2,"felled":1} {"steps":3756,"casts":3,"jumps":28,"metres":141}
+       1337s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 1.7 min, "watchtower" at the second try
