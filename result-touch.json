@@ -1,0 +1,202 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 7,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 5.511,
+   "real": 16.963,
+   "did": {
+    "steps": 167,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Emberbrand",
+    "dug": 0
+   },
+   "game": 27.654,
+   "real": 25.10320000000007,
+   "did": {
+    "steps": 838,
+    "swings": 16,
+    "casts": 8,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 152
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 67,
+    "at": "12",
+    "left": 16
+   },
+   "game": 81.945,
+   "real": 20.631599999999978,
+   "did": {
+    "steps": 665,
+    "metres": 76
+   },
+   "said": [
+    "123s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Emberbrand"
+   },
+   "game": 10.23,
+   "real": 8.01770000000007,
+   "did": {
+    "steps": 310,
+    "metres": 32
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 6,
+    "broken": 6
+   },
+   "game": 23.199,
+   "real": 14.003599999999977,
+   "did": {
+    "steps": 703,
+    "jumps": 1,
+    "metres": 33
+   },
+   "said": []
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 178,
+    "seconds": 7.4,
+    "health": 245
+   },
+   "game": 15.774,
+   "real": 11.08979999999993,
+   "did": {
+    "steps": 478,
+    "jumps": 4,
+    "metres": 227
+   },
+   "said": []
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 2,
+    "lit": 2,
+    "blows": 1,
+    "grown": 3,
+    "greats": 1,
+    "burst": 2,
+    "felled": 1
+   },
+   "game": 1320.285,
+   "real": 65.2145,
+   "did": {
+    "steps": 3645,
+    "casts": 2,
+    "metres": 239
+   },
+   "said": [
+    "1534s put away for 20 minutes in a fight, and all stood as it was left"
+   ]
+  }
+ ],
+ "turned": [
+  {
+   "name": "on open ground",
+   "way": "upright",
+   "dots": 1.8741007194244603,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "on open ground",
+   "way": "sideways",
+   "dots": 1.8743801652892562,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "while Old Pike talks",
+   "way": "upright",
+   "dots": 1.8741007194244603,
+   "faults": [
+    "crossed: \"Echo Bell! Every heavy lands twice, the seco\" (notification) and \"You lit it! I kept this fire for forty years\" (spine-card)"
+   ],
+   "file": null
+  },
+  {
+   "name": "while Old Pike talks",
+   "way": "sideways",
+   "dots": 1.8743801652892562,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "with the bag open",
+   "way": "upright",
+   "dots": 1.8741007194244603,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "with the bag open",
+   "way": "sideways",
+   "dots": 1.8743801652892562,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "in a fight",
+   "way": "upright",
+   "dots": 1.8741007194244603,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "in a fight",
+   "way": "sideways",
+   "dots": 1.8743801652892562,
+   "faults": [],
+   "file": null
+  }
+ ]
+}
