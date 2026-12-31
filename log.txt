@@ -1,0 +1,13 @@
+ok   title (7 s played in 14 s) {} {"steps":220,"films":1}
+ok   first fight (31 s played in 42 s) {"weapon":"Stormcaller","dug":0} {"steps":926,"swings":27,"casts":6,"dodges":3,"roars":1,"jumps":2,"metres":126}
+ok   first errand (73 s played in 9 s) {"level":4,"coins":72,"at":"7","left":15} {"steps":406,"jumps":5,"metres":52}
+       114s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Stormcaller"} {"steps":216,"metres":36}
+ok   works (22 s played in 14 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":4} {"steps":670,"metres":30}
+ok   watchtower (12 s played in 8 s) {"metres":116,"seconds":4.7,"health":280} {"steps":361,"metres":161}
+  ... powers, 45 s: 6618 steps, {"at":[0.7,53,3.9],"health":"280/280","alive":true,"level":4,"coins":72,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  ... powers, 90 s: 8707 steps, {"at":[-22.2,48.6,-3.9],"health":"300/300","alive":true,"level":5,"coins":147,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 4.3 m","emberhusk 6.1 m"],"panel":[]}
+ok   powers (1359 s played in 100 s) {"casts":8,"lit":6,"blows":0,"grown":1,"greats":1,"burst":1,"felled":4} {"steps":4805,"swings":8,"casts":9,"roars":1,"jumps":6,"metres":232}
+       1517s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (keys, dice 1): 7 of 7 legs, 25 min of play in 3.2 min
