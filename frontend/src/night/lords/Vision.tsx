@@ -122,7 +122,8 @@ function Round({ natures }: { natures: readonly Nature[] }) {
 const NONE: readonly Nature[] = [];
 export function Vision() {
   const isDay = useGameStore((s) => s.isDay), lords = useGameStore((s) => s.lords), dark = useGameStore((s) => s.dark), worldSeed = useGameStore((s) => s.worldSeed), night = useGameStore((s) => s.nightCount);
-  const lord = useMemo<Lord | null>(() => (isDay && lords ? theirs({ lords, dark, worldSeed }) : null), [isDay, lords, dark, worldSeed]);
+  const cold = useGameStore((s) => s.hearthLit === false); // there is no fire to see it in, and its body is half a megabyte before a newcomer's first blow
+  const lord = useMemo<Lord | null>(() => (isDay && lords && !cold ? theirs({ lords, dark, worldSeed }) : null), [isDay, lords, dark, worldSeed, cold]);
   void night;
   const model = useBody(lord?.type ?? null), first = !!lord && !comingIn(useGameStore.getState());
   if (!lord || !model) return null;
