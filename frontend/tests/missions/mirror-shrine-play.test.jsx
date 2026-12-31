@@ -140,6 +140,7 @@ describe('the Mirror Shrine, start to finish', () => {
     gloam.position.copy(at(0.5, 0.5, -5));
     seconds(0.5);
     expect(p.mobs().some((e) => e.keeper)).toBe(false);
+    goTo(-4.5, -11.6, { within: 0.35 }); // their back to the wall beside the door is in the court as well
     seconds(KEEP.wakeMs / 1000 + 0.7);
     const again = p.mobs().find((e) => e.keeper);
     expect(again.health).toBe(left);

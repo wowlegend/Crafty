@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { setPlayerPoint, clearPlayerPoint, playerPoint } from './playerPoint.js';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
 
-describe('playerPoint (W3-A B1): the body\'s eye for the systems that follow the player', () => {
+describe('playerPoint: the body\'s eye for the systems that follow the player', () => {
   afterEach(() => clearPlayerPoint());
   const camera = { x: 9, y: 9, z: 9 };
 

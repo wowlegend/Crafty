@@ -1,8 +1,5 @@
-// EndingScreen.tsx — the game is won. A picture of the island at peace, what this player did, and three ways on: stay in the
-// world, live the same land again, or set out for a new one. Its own chunk (ending.ts loads it); EndingSlot.tsx mounts it.
-//
-// Nothing here can be lost by a stray press. The choices wake once the telling is over and the hands are still, the first
-// of them and Esc both stay, and the two that leave ask again in place.
+// EndingScreen.tsx: the game is won: the island at peace, what this player did, and three ways on. No stray press loses anything: the choices wake once
+// the telling is over and the hands are still, the first of them and Esc both stay, and the two that leave ask again in place.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { m } from 'framer-motion';
 import { useGameStore } from '../../store/useGameStore';

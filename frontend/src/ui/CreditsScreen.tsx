@@ -7,10 +7,10 @@ const Row = ({ name, href, licence }: { name: string; href?: string; licence: st
 );
 
 /** Whose work the game stands on, each under the licence it asks to be named by. */
-export const CreditsScreen = React.memo(({ onClose, onBack }: { onClose: () => void; onBack?: () => void }) => {
+export const CreditsScreen = React.memo(({ onClose }: { onClose: () => void }) => {
   const t = useT();
   return (
-    <MenuPage testId="credits-panel" label={t('credits.title')} onClose={onClose} onBack={onBack}>
+    <MenuPage testId="credits-panel" label={t('credits.title')} onClose={onClose} fromSettings>
       <div className="menu-scroll credits">
         <section>
           <Heading>{t('credits.fonts_heading')}</Heading>

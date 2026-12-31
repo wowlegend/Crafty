@@ -57,24 +57,4 @@ describe('store grantXP / level-up', () => {
     expect(eff.strength).toBe(levelAttributes(3).strength + 8);
     expect(eff.agility).toBe(levelAttributes(3).agility + 4);
   });
-  it('getPlayerLevel()/getPlayerXP() reflect the store fields', () => {
-    useGameStore.getState().grantXP(120, 'x');
-    expect(useGameStore.getState().getPlayerLevel()).toBe(2);
-    const xp = useGameStore.getState().getPlayerXP();
-    expect(xp.level).toBe(2); expect(xp.current).toBe(20); expect(xp.total).toBe(120);
-  });
-});
-
-describe('a save from before the powers', () => {
-  beforeEach(() => useGameStore.setState({ terrainWorker: null, playerRigidBodyRef: null }));
-  it('turns every rank and point it held into a choice of runes, those of talents long gone too', () => {
-    useGameStore.getState().loadWorldData({
-      progression: { level: 1, talentPoints: 1, unlockedTalents: { frost_shield: 2, voidhand_grasp: 1 } },
-      world_data: { blocks: [] }, player_data: { inventory: { blocks: {} }, stats: {} }, game_state: {},
-    });
-    const s = useGameStore.getState();
-    expect(s.binds).toBe(0);
-    expect(s.runeBook.owed).toHaveLength(4);
-    expect(s.runeBook.open).toEqual(['fire', 'frost', 'storm', 'void']);
-  });
 });

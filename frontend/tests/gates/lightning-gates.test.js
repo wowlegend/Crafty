@@ -1,36 +1,88 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { MIN_STRIKE_GAP_MS, STRIKE_SPREAD_MS, FLASH_ATTACK_MS, FLASH_END_MS, FLASH_PEAK, nextStrikeIn, flashAt, flashLight, thunderDelayMs, hemiWithFlash } from '../../src/game/lightning.js';
+import { FLASH_ATTACK_MS, FLASH_COLOR, FLASH_END_MS, flashAt, flashLight, hemiWithFlash, nextStrikeIn, thunderDelayMs } from '../../src/game/lightning.js';
+import { sampleMood } from '../../src/render/mood.js';
+import { BLOCK_ID } from '../../src/world/blockIds.js';
 
-describe('lightning', () => {
-  it('strikes no closer together than it may, and never under a clear sky', () => {
-    const gaps = Array.from({ length: 500 }, (_, i) => nextStrikeIn(() => i / 500, { storm: true }));
-    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(MIN_STRIKE_GAP_MS);
-    expect(Math.max(...gaps)).toBeLessThanOrEqual(MIN_STRIKE_GAP_MS + STRIKE_SPREAD_MS);
-    expect(nextStrikeIn(Math.random, { storm: false })).toBe(Infinity);
+const seeded = (seed) => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+
+describe('the schedule', () => {
+  it('never two strikes near each other, which some eyes cannot bear, and no long wait', () => {
+    const rng = seeded(7);
+    const gaps = Array.from({ length: 2000 }, () => nextStrikeIn(rng, { storm: true }));
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(4000);
+    expect(Math.max(...gaps)).toBeLessThan(30000);
+    const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+    expect(mean).toBeGreaterThan(8000);
+    expect(mean).toBeLessThan(20000);
   });
+  it('no strike in a clear sky', () => {
+    const rng = seeded(3);
+    expect(nextStrikeIn(rng, { storm: false })).toBe(Infinity);
+  });
+});
 
-  it('flashes within 60 ms and is dark again at its end; a player who wants none of it sees none', () => {
-    const lit = Array.from({ length: 13 }, (_, i) => flashAt(i * 5));
-    expect([lit[0], Math.max(...lit) > 0.9]).toEqual([0, true]);
+describe('the flash', () => {
+  it('dark at the strike, lit within 60 ms, dark again by FLASH_END_MS, and dark after', () => {
+    expect(flashAt(0)).toBe(0);
+    let peak = 0;
+    for (let t = 0; t <= 60; t += 5) peak = Math.max(peak, flashAt(t));
+    expect(peak).toBeGreaterThan(0.9);
     // One flash and no second inside it: the whole view lights up with it.
     for (let t = FLASH_ATTACK_MS; t < FLASH_END_MS; t += 5) expect(flashAt(t + 5)).toBeLessThanOrEqual(flashAt(t));
-    for (const t of [-5, FLASH_END_MS, FLASH_END_MS + 1, 60000]) expect(flashAt(t), `${t} ms`).toBe(0);
-    expect([flashLight(40, 1), flashLight(40, 0.5), flashLight(40, 0)]).toEqual([expect.closeTo(FLASH_PEAK, 6), expect.closeTo(FLASH_PEAK / 2, 6), 0]);
+    expect(flashAt(FLASH_END_MS)).toBe(0);
+    for (const t of [FLASH_END_MS + 1, 1000, 60000]) expect(flashAt(t)).toBe(0);
+    expect(flashAt(-5), 'a strike in the future is dark').toBe(0);
+    for (let t = 0; t < FLASH_END_MS; t += 3) {
+      expect(flashAt(t)).toBeGreaterThanOrEqual(0);
+      expect(flashAt(t)).toBeLessThanOrEqual(1);
+    }
+  });
+  it('the juice dial scales the light, and 0 is none at all', () => {
+    expect(flashLight(40, 0.5)).toBeCloseTo(flashLight(40, 1) / 2, 6);
+    expect(flashLight(40, 0)).toBe(0);
+  });
+});
+
+describe('the flash on the hemisphere light — white sky light, never the night sky\'s blue turned up', () => {
+  const rgb = (c) => [c.r, c.g, c.b];
+  const fresh = () => ({ color: new THREE.Color(), groundColor: new THREE.Color(), intensity: 0 });
+  const flashCol = new THREE.Color(FLASH_COLOR);
+  // Three moods with different sky hues (day, night, boss): a check against one hue cannot tell "add white" from
+  // "scale the sky's own colour".
+  const moods = [0, 1, 2].map((mood) => {
+    const m = sampleMood(mood);
+    return { mood, sky: m.hemiSky.clone(), ground: m.hemiGround.clone(), intensity: m.hemiIntensity };
   });
 
-  it('lights the land white from above at night, where more of the night\'s own blue would not be seen, and leaves the light from below', () => {
-    const sky = new THREE.Color('#2E4A6E'), ground = new THREE.Color('#303a50'), white = new THREE.Color('#ffffff');
-    const light = () => ({ color: new THREE.Color(), groundColor: new THREE.Color(), intensity: 0 });
-    const calm = hemiWithFlash(light(), sky, ground, 0.5, 0, white), lit = hemiWithFlash(light(), sky, ground, 0.5, 1, white);
-    expect([calm.color.getHexString(), calm.intensity]).toEqual([sky.getHexString(), 0.5]);
-    const added = ['r', 'g', 'b'].map((k) => lit.color[k] * lit.intensity - calm.color[k] * calm.intensity);
-    expect(Math.min(...added)).toBeGreaterThan(0.5);
-    expect(Math.max(...added) - Math.min(...added)).toBeLessThan(1e-6);
-    expect(lit.groundColor.r * lit.intensity).toBeCloseTo(ground.r * 0.5, 6);
+  it('with no flash it writes exactly the mood — a frame without one is byte-identical to before', () => {
+    for (const { mood, sky, ground, intensity } of moods) {
+      for (const flash of [0, -1]) {
+        const out = hemiWithFlash(fresh(), sky, ground, intensity, flash, flashCol);
+        const why = `a frame with no flash moved (mood ${mood}, flash ${flash})`;
+        expect(rgb(out.color), why).toEqual(rgb(sky));
+        expect(rgb(out.groundColor), why).toEqual(rgb(ground));
+        expect(out.intensity, why).toBe(intensity);
+      }
+    }
   });
 
-  it('is heard a second later for every 343 m', () => {
-    expect([thunderDelayMs(343), thunderDelayMs(686), thunderDelayMs(0)]).toEqual([expect.closeTo(1000, 6), expect.closeTo(2000, 6), 0]);
+  it('a flash is added in its own white, in every mood, and leaves the light from below alone', () => {
+    for (const { mood, sky, ground, intensity } of moods) {
+      const out = hemiWithFlash(fresh(), sky, ground, intensity, 1, flashCol);
+      const added = ['r', 'g', 'b'].map((k) => (out.color[k] * out.intensity - sky[k] * intensity) / flashCol[k]);
+      expect(added[0], `mood ${mood}`).toBeGreaterThan(1);
+      for (const a of added) expect(a, `mood ${mood}`).toBeCloseTo(added[0], 6);
+      for (const k of ['r', 'g', 'b']) expect(out.groundColor[k] * out.intensity, `mood ${mood}, from below`).toBeCloseTo(ground[k] * intensity, 6);
+    }
+  });
+});
+
+describe('the thunder', () => {
+  it('arrives a second after the flash for a strike 343 m away, and in proportion', () => {
+    expect(thunderDelayMs(343)).toBeCloseTo(1000, 6);
+    expect(thunderDelayMs(686)).toBeCloseTo(2000, 6);
+    expect(thunderDelayMs(0)).toBe(0);
+    expect(thunderDelayMs(-10)).toBe(0);
   });
 });

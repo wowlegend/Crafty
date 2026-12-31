@@ -2,12 +2,12 @@
 // planted on the sand and step after the body as it goes, so they are each browser's own; the claws come of the pose
 // alone, so they strike in one place on every screen.
 import { Matrix4, Quaternion, Euler, Vector3 } from 'three';
-import type { LimbName } from './body.ts';
+import { THUMB_HINGE, type LimbName } from './body.ts';
 import type { Pose, Flat } from './moves.ts';
 import { ARMS, LEGS, shellPoint } from './plan.ts';
 
 /** The thumb's hinge in the claw segment's frame (body.ts THUMB_HINGE says how it turns). */
-const HINGE = new Matrix4().makeTranslation(0, 5.4, -2.2);
+const HINGE = new Matrix4().makeTranslation(THUMB_HINGE.x, THUMB_HINGE.y, THUMB_HINGE.z);
 const STEP_M = 3.4, STEP_S = 0.36, STEP_HIGH = 3.4;
 /** Two threes that take turns: a leg, its far neighbour's middle one, and its own side's last. */
 const THREES = [0, 1, 1, 0, 0, 1];

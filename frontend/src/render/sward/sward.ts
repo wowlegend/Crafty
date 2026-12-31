@@ -7,11 +7,12 @@ import * as THREE from 'three';
 import type { WebGPURenderer } from 'three/webgpu';
 import { coverMap } from '../coverMap.ts';
 import { wind } from '../wind.ts';
+import { carriedTrees } from '../trees/carriedTrees.ts';
 import { crowns, TWIG_ROOM } from './crowns.ts';
 import { firstTime } from './firstTime.ts';
 import { LEAVES, TREES, TREE_WORDS, TWIGS, TWIGS_SHADER, leafShader } from './leafShaders.ts';
 import { TWIG_WORDS } from './twigs.ts';
-import { BLAST, HERO, CELL, CHOOSE, FRAME_FLOATS, GRASS, PAST, SIDE, TREAD, WAS, drawShader, expandShader, markShader, type Kind } from './swardShaders.ts';
+import { BLAST, CARRIED_WENT, HERO, CELL, CHOOSE, FRAME_FLOATS, GRASS, PAST, SIDE, TREAD, WAS, drawShader, expandShader, markShader, type Kind } from './swardShaders.ts';
 import { SMALL } from '../small.ts';
 import { skyFrameRef } from '../mood.ts';
 import { askAgain } from '../../utils/askAgain.ts';
@@ -128,6 +129,7 @@ export class Sward {
     // what the last picture showed of it, while that picture is still there
     const before = world?.depthTexture && backend.get(world.depthTexture).texture, { elements: lens } = camera.projectionMatrix, last = this.last(kit, before);
     data.set(this.past, PAST); this.past.set(data.subarray(0, 16)); data.set([lens[10], lens[14], before && this.ready ? 1 : 0, 0], PAST + 16);
+    carriedTrees.went.toArray(data, CARRIED_WENT);
     // what blew and trod then, so that the picture knows how far each blade has gone since
     data.copyWithin(WAS + 4, TREAD, PAST - 4); data[WAS] = this.ready ? data[38] : wind.time; data[WAS + 1] = this.ready ? data[39] : wind.strength;
     data.set([set.least * Math.max(1, h / 1000), set.reach, wind.time, wind.strength, w, h, set.end, sightline.value.w], 36); whole.set([Math.floor(eye[12] / CELL) - SIDE / 2, Math.floor(eye[14] / CELL) - SIDE / 2, ++this.frame, set.all ? 1 : 0], 44); this.bodies.forEach((q, i) => q.toArray(data, 52 + i * 4)); const { leaf } = skyFrameRef.current; data.set([leaf.r, leaf.g, leaf.b, 0], 48); wind.blasts.forEach((b, i) => data.set(b, BLAST + i * 4)); { const { x, y, z, w: off } = sightline.value; _hero.set(x, y, z).applyMatrix4(camera.matrixWorld).toArray(data, HERO); data[HERO + 3] = off; } device.queue.writeBuffer(kit.frame, 0, data);

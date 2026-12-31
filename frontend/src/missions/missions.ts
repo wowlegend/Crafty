@@ -27,6 +27,7 @@ import type { MissionDeps, MissionDoor, MissionId, MissionRun } from './types.ts
 import { MISSION_CHESTS, missionChests } from './sites.ts';
 import { leadsWorld, worldHears } from '../net/role.ts';
 import { growPet, resetPet, petOffer, touchPet } from '../pets/petBrain.ts';
+import { catOffer, forgetHens, installAnimals, strokeCat, swingAtHens } from '../pets/villageAnimals.ts';
 import { missionRuns, rematches, setMissionRuns } from './live.ts';
 import { makeRematches } from './rematch.ts';
 import { makeSunstone } from './sunstone.ts';
@@ -113,6 +114,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     swing(at, dir, heavy, wallAt, turned) {
       const strikes = (way: typeof dir) => all.map((run) => run.swing?.(at, way, heavy)).some(Boolean);
       secrets.swing(at, turned ?? dir, heavy);
+      swingAtHens(at, turned ?? dir);
       const landed = strikes(dir) || (!!turned && strikes(turned));
       return (heavy && hasPower('sunstone', getState()) && sunstone.flash(at, dir, wallAt)) || landed;
     },
@@ -138,11 +140,11 @@ export function makeMissions(deps: MissionDeps<GameState>) {
       return hitsMission(hit, blocks) || all.some((run) => run.bellAhead?.(at, dir));
     },
     softCells,
-    /** Whether a block set down at a cell would not stay there (world/placeAtHit.js). */
+    /** Whether a block set down at a cell would not stay there (world/placeAtHit.ts). */
     sheds: (x, y, z) => { for (const run of all) { const why = run.sheds?.(x, y, z); if (why) return why === true ? 'tower-sheds' : why; } return null; },
-    use: () => !awake() ? touchPet() : all.some((run) => run.use?.()) || again.use() || secrets.use() || (ring.onWay() && ring.use()) || touchPet() || ring.use(),
+    use: () => !awake() ? touchPet() || strokeCat() : all.some((run) => run.use?.()) || again.use() || secrets.use() || (ring.onWay() && ring.use()) || touchPet() || strokeCat() || ring.use(),
     /** What `use` would do, in its order. At a call stone nothing: its words name the boss, and input/talk.ts says them. */
-    offer: () => { if (!awake()) return petOffer(); for (const run of all) { const line = run.offer?.(); if (line) return line; } if (getState().callStone) return null; return secrets.offer() ?? (ring.onWay() ? ring.offer() : null) ?? petOffer() ?? ring.offer(); },
+    offer: () => { if (!awake()) return petOffer() ?? catOffer(); for (const run of all) { const line = run.offer?.(); if (line) return line; } if (getState().callStone) return null; return secrets.offer() ?? (ring.onWay() ? ring.offer() : null) ?? petOffer() ?? catOffer() ?? ring.offer(); },
     stones: again.stones,
     cast: (el, at, dir) => { for (const run of all) run.cast?.(at, dir); secrets.cast(el, at, dir); },
     air: secrets.air, lift: secrets.lift, soft: secrets.soft, carry: secrets.carry, leave: secrets.leave,
@@ -167,7 +169,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
       for (const run of hereFirst()) { const m = known(run) ? run.mark?.() : null; if (m) return m; }
       return null;
     },
-    /** The places finished missions have mended, for the map to show in gold (ui/RadialMinimap.jsx). */
+    /** The places finished missions have mended, for the map to show in gold (ui/RadialMinimap.tsx). */
     mended: () => all.filter((run) => run.record?.().done).map((run) => run.middle()).filter((at) => at !== null),
     nearing: (p, m) => all.filter((run) => { const c = run.middle(); return c && Math.hypot(p.x - c.x, p.z - c.z) < (run.wake ?? WAKE_M) + m; }).map((run) => run.id as MissionId),
     /** The mission the player's road is at (HUD.jsx ObjectiveTracker): the one they are in, or else the first in the story they
@@ -197,7 +199,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
       for (const [key, chest] of s.chests ?? []) {
         const id = takenByMission(...cell(key));
         if (!id || !due.includes(missionChests(id))) continue;
-        for (const [item, n] of Object.entries(chest?.inventory || {}) as [BagKey, number][]) s.addToInventory?.(item, n);
+        for (const [item, n] of Object.entries(chest?.inventory || {}) as [BagKey, number][]) s.addToInventory(item, n);
         chests.delete(key);
       }
       setState({ _tombstone: { ...s._tombstone, migrated: [...ran, ...due] }, ...(chests.size !== (s.chests?.size ?? 0) && { chests }) });
@@ -231,7 +233,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
       goalWas = goal;
     }
   };
-  return { door, look, tick, changed: () => { all.forEach((run) => run.changed?.()); again.changed(); mend.changed(told); ring.changed(told?.mend); secrets.changed(told); caves.changed(); told = getState().missions; }, reset: () => { again.reset(); mend.reset(); ring.reset(); secrets.reset(); caves.reset(); told = getState().missions; goalWas = null; resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); clearGround(); } };
+  return { door, look, tick, changed: () => { all.forEach((run) => run.changed?.()); again.changed(); mend.changed(told); ring.changed(told?.mend); secrets.changed(told); caves.changed(); told = getState().missions; }, reset: () => { forgetHens(); again.reset(); mend.reset(); ring.reset(); secrets.reset(); caves.reset(); told = getState().missions; goalWas = null; resetPet(); sunstone.reset(); all.forEach((run) => run.reset?.()); clearGround(); } };
 }
 
 /** The one place that takes a search, found between frames before the missions ask for it. */
@@ -249,13 +251,14 @@ const voicesByPlace = () => makeVoicesNear([
   { voices: secretVoices, off: () => { const p = me(); return Math.min(Infinity, ...(GameMethods.mission?.secrets.near() ?? []).map((s) => Math.hypot(p.x - s.x, p.z - s.z))) - STATUE_M; } },
 ]);
 
-/** Install the missions; called once per page by missions/missionLoader.js. */
+/** Install the missions; called once per page by missions/missionLoader.ts. */
 export function installMissions() {
   const callVoices = voicesByPlace();
   void stockUp('homeShapes');
   void stockUp('farShapes');
   mergeStrings(MISSION_STRINGS);
   registerVoices(MISSION_VOICES);
+  installAnimals();
   registerSworn();
   registerOreheart();
   mergeStrings(secretWords);

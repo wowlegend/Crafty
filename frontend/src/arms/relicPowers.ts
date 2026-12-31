@@ -1,5 +1,5 @@
-// relicPowers.ts: what the battle relics (game/relics.js) do in a fight, where they come from, and where one just picked up
-// goes. The arms' chunk owns it (arms/ArmsVfx.jsx starts and steps it on the world's clock). The Echo Bell is in strike.js,
+// relicPowers.ts: what the battle relics (game/relics.ts) do in a fight, where they come from, and where one just picked up
+// goes. The arms' chunk owns it (arms/ArmsVfx.tsx starts and steps it on the world's clock). The Echo Bell is in strike.ts,
 // at the blow it echoes, and the Glass Fang where damage is counted.
 import * as THREE from 'three';
 import type { EntityId, Mob } from '../ecs/entity.ts';

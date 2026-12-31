@@ -1,5 +1,4 @@
-// talk.js — the talk verb: G on a keyboard, the prompt itself on touch (ui/hud/ActPrompt.jsx). One routine for both, so a
-// tablet reaches every villager a keyboard does.
+// talk.ts: the talk verb: G on a keyboard, the prompt itself under a finger (ui/hud/ActPrompt.tsx).
 import type { Camera } from 'three';
 import { mobsQuery } from '../ecs/world.ts';
 import type { Mob } from '../ecs/entity.ts';
@@ -30,7 +29,7 @@ import { chunkOf } from '../world/chunkLayout.ts';
 
 /** How near a villager must stand, in metres on the ground plane, to be talked to. */
 export const TALK_RANGE = 4;
-/** How near the cold brazier the talk verb kindles it instead, metres on the ground plane (W3-A D2). */
+/** How near the cold brazier it is lit instead. */
 export const KINDLE_RANGE = 3;
 const BESIDE_M = 2.2;
 /** Whether the player stands at the fire with nothing left to do but wait for the first night (game/road.ts). */
@@ -49,15 +48,11 @@ const huskFirst = (store: GameState): boolean => store.coach === 'coach.husk' ||
 
 let kindling = false;
 
-/**
- * The kindle, when the Hearth is cold (or doused, and the player calm) and the player stands within KINDLE_RANGE of its
- * brazier: it wins over a villager and a chest. The beat lives in the night chunk, so this awaits it (night/nightLoader.js, which installs it once): a
- * press before the chunk arrives kindles once it does, and a second press meanwhile starts nothing more. True when the
- * press was the kindle's.
- */
-export function kindleIfNear(store: GameState): boolean {
+/** Lights the Hearth from beside it, cold or doused. What is seen of it is the night's (night/nightLoader.ts), so a press before that has loaded waits
+ *  for it, and a second one starts nothing more. True when the press was the fire's. */
+function kindleIfNear(store: GameState): boolean {
   const cold = store.hearthLit === false;
-  // A doused Hearth (W3-A H1) relights the same way, but only when calm: not with the siege still on the brazier.
+  // One the siege put out is lit again only when calm: not with them still at it.
   const doused = store.hearthLit === true && !(store.hearthFlame > 0);
   if ((!cold && !doused) || huskFirst(store)) return false;
   const p = playerPoint(store.gameCamera?.position);
@@ -73,8 +68,7 @@ export function kindleIfNear(store: GameState): boolean {
   return true;
 }
 
-/** The unlit frontier shrine (a type-0 landmark, world/shrines.js) whose crystal stands within SHRINE_START_M of (x, z),
- *  as { key, x, y, z } with y the ground its ring lies on, or null. */
+/** The unlit shrine out in the land (a landmark of type 0) whose crystal stands near (x, z), `y` the ground its ring lies on. */
 export function unlitShrineNear(x: number, z: number, lit: readonly ShrineKey[] = []): { key: ShrineKey; x: number; y: number; z: number } | null {
   if (!worldHears('night.holdShrine')) return null;
   const pcx = chunkOf(x), pcz = chunkOf(z);
@@ -89,8 +83,7 @@ export function unlitShrineNear(x: number, z: number, lit: readonly ShrineKey[] 
   return null;
 }
 
-/** The hold at an unlit shrine in reach (W3-B): the rules and the waves live in the night chunk, so this awaits it.
- *  True when the press was the hold's. */
+/** Begins the hold at an unlit shrine in reach, once the night's part is here. */
 function holdIfNear(store: GameState): boolean {
   const p = playerPoint(store.gameCamera?.position);
   const site = p ? unlitShrineNear(p.x, p.z, store.litShrines) : null;
@@ -176,10 +169,9 @@ export function talkToNearest(store: GameState): Told | null {
     return 'forge';
   }
   if (villager.role === 'healer') {
-    // The healer mends only when calm (the rule regeneration keeps, game/vitality.js): a free full heal a short walk
-    // from the Hearth would refill every siege fight.
+    // Only when calm, as health comes back (game/vitality.ts): a free heal a short walk from the Hearth would refill every fight of a siege.
     if (!isCalm(getStance(), store.lastHurtAt, worldNow())) {
-      // The line is the night chunk's (night/nightStrings.js), fetched once the world is built.
+      // The line is among the night's (night/nightStrings.ts).
       loadNight().then(() => store.addNotification?.('notice.healerBusy', 'warning', { vars: { who } })).catch(() => {});
       return 'busy';
     }
@@ -200,8 +192,7 @@ export function talkToNearest(store: GameState): Told | null {
 
 /** `act` is what a press does, a mission's own word for it among them; `line` the words that say it, where it is no villager's. */
 interface Offer { act: string; line?: string; vars?: { boss: CallStone['name']; n: number }; role?: NeighbourRole; who?: string }
-/** What the talk verb would do from here, in talkToNearest's own order, without doing it: { act: 'kindle' | 'talk' | 'chest' |
- *  'hold' | 'fish' | 'ship' | 'stone' | a mission's own, who, line, vars }, or null when a press would do nothing. */
+/** What a press would do from here, in talkToNearest's own order; null when it would do nothing. */
 export function actNear(store: GameState): Offer | null {
   const p = playerPoint(store.gameCamera?.position);
   if (!p || store.fishing) return null; // a line in the water has the hands, and its own words
@@ -223,10 +214,10 @@ export function actNear(store: GameState): Offer | null {
   return atDoused(store) ? { act: 'kindle' } : null; // mid-fight, where a press says why not yet (talk below)
 }
 
-/** Whether a press of the talk verb here is already somebody's, before the water's (fishing/fishing.js). */
+/** Whether a press here is somebody's already, before the water's (fishing/fishing.ts). */
 export const talkIsTaken = (store: GameState): boolean => !playerPoint(store.gameCamera?.position) || (actNear(store)?.act ?? 'fish') !== 'fish';
 
-/** Did talking open a panel (so the caller yields input to it)? */
+/** Whether talking opened a panel, which then has the input. */
 export const talkOpenedPanel = (result: Told | null): boolean => result === 'forge' || result === 'trade';
 
 /** The talk verb as a player presses it: talkToNearest, and why nothing came of it when nothing did. */
@@ -239,7 +230,7 @@ export function talk(store: GameState): Told | null {
 }
 
 /** A mission's things that the button takes too. Not a mirror: the spell it throws turns whichever mirror is aimed at. */
-const HANDS = new Set(['hoard', 'glass', 'captain', 'hand']);
+const HANDS = new Set(['hoard', 'glass', 'captain', 'hand', 'stroke']);
 /** What is ahead has to be this near the middle of the view, as the cosine of an angle on the ground plane; what is underfoot is ahead anyway. */
 const AHEAD = 0.72, UNDERFOOT_M = 1.4;
 /**

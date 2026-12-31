@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 
 /**
- * THE SWORD AGAINST THE DRAGON, THROUGH THE REAL PLAYER (registry REVIEW:w3b:melee-wiring-untested). The pure parts are
+ * THE SWORD AGAINST THE DRAGON, THROUGH THE REAL PLAYER. The pure parts are
  * proven elsewhere (game/bossCombat.test.js: bossHitByCone K4, registerBossHeavy K2/K3); this proves the swing's boss
  * branch in player/swing.ts wires them: a swing reaches the dragon through ANY of its three hit points (head, chest,
  * hips) with its centre outside the cone, and only a HEAVY feeds the knockdown chain; a light swing on a staggered
@@ -18,8 +18,6 @@ import RAPIER from '@dimforge/rapier3d-compat';
  * hold's length is the frames it spans. The chain runs with the world held (a hitstop, as the dragon-fight e2e holds
  * it), so the stagger the first heavy needs cannot run out across the holds: the chain counts the hits, not the clock.
  *
- * Mutation-Proof: see the commit trailer (CN: the boss branch tests the dragon's centre only; P0: it tests only the
- * first hit point; HV: the 'heavy &&' guard dropped from the chain).
  * BLIND SPOT: the frames are the loop's callback driven by hand at 60 Hz, not R3F's loop; the dragon is a record, not
  * the lazy BossEntity (the e2e dragon-fight.spec.js drives that one).
  */

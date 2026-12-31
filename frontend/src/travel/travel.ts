@@ -27,6 +27,9 @@ export type ClimbWord = 'took' | 'over' | 'leapt' | 'off' | 'let';
 /** The ground must be this far under the feet for a jump press in the air to open the kite, not to wait for the landing. */
 export const OPEN_CLEARANCE_M = 3.2;
 const LAND_AFTER_S = 0.25; // a kite opened from the ground in rising air has not landed yet
+/** A press this soon after the kite opened does not fold it: in the wind off the watchtower's board the jump itself opens it, or the first fall does, and the
+ *  press "in the air" that everybody is taught then shut it over the drop. */
+export const FOLD_AFTER_S = 0.6;
 const STALL_S = 0.12; // this long stopped by a wall folds it
 const NOWHERE_S = 0.5, NOWHERE_M = 0.35; // hauled or flung this long within this much of a spot is stopped too, though it shakes there
 const STALL_FRAME_S = 1 / 30; // the most one frame can add to that: a single slow one is not a stop
@@ -315,7 +318,7 @@ export function stepTravel(tr: Travel, f: TravelFrame): Trip {
     else if (f.grounded && tr.glide.t > LAND_AFTER_S) closed = 'landed';
     else if (f.water) closed = 'water';
     else if (tr.blocked > STALL_S) closed = 'wall';
-    else if (press && f.live) closed = 'folded';
+    else if (press && f.live && tr.glide.t > FOLD_AFTER_S) closed = 'folded';
     if (closed) close(tr);
   } else if (press && !spent && (tr.mode === null || tr.mode === 'fling') && f.live && f.allowed && !f.water && (f.updraft > 1 || (!f.grounded && !f.jumped && f.clearance() > OPEN_CLEARANCE_M))) {
     open(tr, f);

@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { Mesh, MeshBasicMaterial, RingGeometry, DoubleSide, Raycaster, Vector3 } from 'three';
-import { decalFor, decalOpacity, decalSpin, placeDecal, DECAL_GEOMETRY, DECAL_LIFT, DRAPE_STEP } from './marks.ts';
+import { decalFor, decalOpacity, decalSpin, placeDecal, DECAL_GEOMETRY, DECAL_LIFT } from './marks.ts';
+import { DRAPE_STEP } from '../render/groundDrape.ts';
 import { stepDragon, windUp, launchFireball, stepFireball, DRAGON_MOVES, FIREBALL_BURST_UP } from '../game/dragonMoves.js';
 import { createBossCombat } from '../game/bossCombat.js';
-import { STRINGS } from '../i18n/strings.js';
 
 const recAt = (x = 0, z = 0) => { const r = createBossCombat(); r.active = true; r.health = 300; r.position.x = x; r.position.z = z; return r; };
 const ctx = (px, pz, over = {}) => ({ phase: 1, tricks: ['fireball', 'lava', 'summon'], player: { x: px, y: 0, z: pz },
@@ -129,7 +129,7 @@ describe('each decal covers exactly the ground its move lands on', () => {
     // Two grounds. A one-metre step east of x = 1.5, rising a quarter metre a metre north of z = 0, with a 9 m tree top
     // over (-3, -1); and a 31-degree hillside, steady for every metre of the roar's 9 m. The ray reads the decal's
     // height where a player stands; a flat decal at the centre's height passed under the step and the hill, where the
-    // depth test hid it (REVIEW:w3b:roar-ring-hidden-by-terrain), and a reach held to the centre's height let the
+    // depth test hid it, and a reach held to the centre's height let the
     // roar's far rim sink into a long slope.
     const tree = (x, z) => Math.hypot(x + 3, z + 1) < 1.5;
     const stepped = (x, z) => (x > 1.5 ? 1 : 0) + Math.max(0, z) * 0.25;
@@ -197,21 +197,5 @@ describe('each decal covers exactly the ground its move lands on', () => {
     expect(burst(10)).toBe('hit');
     expect(burst(11.2)).toBe('hit');
     expect(burst(13)).toBe('miss');
-  });
-});
-
-describe('the dragon\'s lines read the fight in both languages', () => {
-  const KEYS = ['notice.bossPhase2', 'notice.bossPhase3'];
-  it('the phase lines read in both languages, and the Chinese has no Latin letter', () => {
-    for (const k of KEYS) {
-      expect(STRINGS['zh-CN'][k], `${k} in zh-CN is the English line`).not.toBe(STRINGS.en[k]);
-      expect(STRINGS['zh-CN'][k], `${k} in zh-CN carries Latin letters`).not.toMatch(/[A-Za-z]/);
-    }
-  });
-  it('the attack calls are gone: their keys are in neither dictionary', () => {
-    for (const k of ['notice.bossFireball', 'notice.bossRoar', 'notice.bossLava', 'notice.bossSummon']) {
-      expect(STRINGS.en[k], k).toBeUndefined();
-      expect(STRINGS['zh-CN'][k], k).toBeUndefined();
-    }
   });
 });

@@ -1,19 +1,14 @@
-// chaseField.ts: one map of the ways to a player, that every monster after them reads.
+// chaseField.ts: one map of the ways to a player, that every monster after them reads. It is flooded once, outward from the player's feet over a window of
+// columns, and each column then knows the next one on the way: a monster's step is a look-up, whatever stands between, and sixty cost what one does.
 //
-// A monster used to see four cells round itself and search them alone, so anything longer than that held it. The field is
-// searched once for the player instead, outward from their feet over a window of columns, and each column then knows the
-// next one on the way: a monster's step is a look-up, whatever stands between, and sixty of them cost what one does.
+// The flood walks backward: a move is judged as the monster would make it, from the column it leaves into the one nearer the player, by the rules of
+// game/localPath.ts and onto the floor its feet would find there (game/mobFloor.ts). A column with several floors, a cave under a hill or a roof over a
+// room, has a place for each floor that is walked to.
 //
-// THE FLOOD WALKS BACKWARD. A move is judged as the monster would make it, from the column it leaves into the one nearer
-// the player: up a STEP_UP at most, down any height, across a corner only when both columns beside it can be crossed
-// (the rules of game/localPath.ts), and onto the floor its feet would find there (game/mobFloor.ts). A column with several
-// floors, a cave under a hill or a roof over a room, holds one place for each floor the flood walks to.
+// When the walk ends and columns are left over, the player is walled in, up a pillar or over a ledge. The flood goes on through the nearest wall, counting
+// it, so the monsters come to the wall that is nearest on foot and stand there.
 //
-// NO WAY IN. When the walk ends and columns are left over, the player is walled in, up a pillar or over a ledge. The flood
-// goes on through the nearest wall, counting it, so the monsters come to the wall that is nearest on foot and stand there.
-//
-// Pure: floors come in as a function, and nothing here reads a clock. Nothing is allocated after makeChaseField but what
-// the first few floods grow the queue by.
+// Nothing is allocated after makeChaseField but what the first few floods grow the queue by.
 import { STEP_UP } from './localPath.ts';
 import { MOB_CLEARANCE } from './mobFloor.ts';
 import type { FloorAt } from './mobFloor.ts';

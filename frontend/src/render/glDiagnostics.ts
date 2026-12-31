@@ -68,8 +68,7 @@ export function glInfo() {
 /**
  * PURE. The readout's lines. The frame count is ALSO published as the element's `data-fps` attribute
  * (render/FrameStats.jsx), which is what tests/e2e/frame-cap.spec.js reads: the first line's wording is localised
- * ("60 帧/秒（实际绘制）" does not match an English /^(\d+) FPS/), so no test parses the text for the number. Every label goes
- * through `t` (i18n), called with a LITERAL key so src/i18n/keyReachability.js sees each key used.
+ * ("60 帧/秒（实际绘制）" does not match an English /^(\d+) FPS/), so no test parses the text for the number.
  * `capFps` is the store's real frame cap (it is shown when `capActive`; a test can set one the setting never admits).
  */
 export function diagnosticsLines({ fps, ms, tier, dpr, renderer, losses, capActive, capFps }: { fps: number; ms: number | null; tier: Tier; dpr: number; renderer: string; losses: number; capActive: boolean; capFps: number }, t: typeof translate): string[] {

@@ -4,20 +4,15 @@ import { bootDev, startPlayActive } from './_boot.js';
 // Reads the page's boxes, the store and the inputs, never a pixel of the scene (_fixtures.js lean).
 test.use({ lean: 'blind' });
 
-// EVERY TOUCH CONTROL CAN BE SEEN AND REACHED, AND A FINGER IS NEVER TAKEN FOR A MOUSE, on an iPad with Chromium's own touch
-// input. One boot, because what differs between the checks is where the finger goes. What the overlay writes on each
-// press is held in jsdom (tests/gates/touch-hold-gates.test.jsx, touch-layout-gates.test.jsx); a browser is needed for
-// the stacking order it hit-tests and the compatibility mouse events it sends after a tap.
+// Every touch control can be seen and reached, and a finger is never taken for a mouse, on an iPad with Chromium's own touch input: only a browser has
+// the order things lie in and the mouse events it makes up after a tap. What each button does is src/ui/TouchControls.test.tsx.
 //   the start:   a finger on Start asks for no pointer lock.
 //   the reach:   each button answers at every edge it draws; with the full fire and the binding up, each control owns its centre.
-//   one press:   a tap on the action button is one press, as touch, and its compatibility mousedown is dropped.
+//   one press:   a tap on the action button is one press, as touch, and the made-up mousedown is dropped.
 //   the powers:  the choice a tap opens stays, a tap on an element throws it and presses nothing under it, a slide onto one takes it; a tap on the full
 //                fire wakes the Heart.
 //   the bag:     a tap opens the menu on the gear, a tap on a Health Potion shows it, a second drinks it, and the last tab is the settings.
-//
-// The presses are CDP `Input.dispatchTouchEvent`, the pair Playwright's own touchscreen.tap sends, with a wait between, so
-// Chromium's pipeline makes the pointerdown, the pointerup and the compatibility mouse events. The device's own browser
-// (webkit) is not run: CDP touch is Chromium's. Scale factor 1 instead of 2, for more frames a second.
+// The presses go in by the browser's own protocol, down and up with a wait between, as touchscreen.tap sends them.
 const IPAD = devices['iPad Pro 11 landscape'];
 test.use({ viewport: IPAD.viewport, userAgent: IPAD.userAgent, isMobile: IPAD.isMobile, hasTouch: IPAD.hasTouch, deviceScaleFactor: 1 });
 

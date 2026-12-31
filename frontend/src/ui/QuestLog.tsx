@@ -14,14 +14,14 @@ import { worldHears } from '../net/role.ts';
 import { questRewards } from '../game/questRewards.ts';
 import { getItemRarity } from '../data/items.ts';
 import { Button, Coin, Icon } from './primitives/index.ts';
-import { applyPanelWrites, panelWrites } from './panelGroups.ts';
+import { openOnly } from './panelGroups.ts';
 import { MenuPage, Heading } from './menu/MenuPage.jsx';
 import { itemName } from './menu/names.ts';
 import { ItemIcon } from './panels/itemUi.tsx';
 import type { Quest } from '../quests/journal.ts';
 
 /** The dictionary's words for `key`, or `authored` where it has none. */
-const said = (t: Say, key: string, authored: string | null = null) => { const s = t(key as Line); return s === key ? authored : s; };
+const said = (t: Say, key: string) => { const s = t(key as Line); return s === key ? null : s; };
 
 /** The step they are on opens in sight, however many are behind it. */
 const intoView = (row: HTMLElement | null) => { row?.scrollIntoView?.({ block: 'center' }); };
@@ -58,7 +58,7 @@ function Path() {
         ))}
       </ol>
       {!at && (goal === 'free' || now) && <p className="story-now">{t(goal === 'free' ? 'path.end' : now!)}</p>}
-      {game.missions?.maps?.seen && <Button variant="secondary" data-testid="quest-sea-map" onClick={() => applyPanelWrites(panelWrites('showSeaMap'), useGameStore.getState())}><Icon name="map" size={22} />{t('maps.chart.title')}</Button>}
+      {game.missions?.maps?.seen && <Button variant="secondary" data-testid="quest-sea-map" onClick={() => openOnly('showSeaMap')}><Icon name="map" size={22} />{t('maps.chart.title')}</Button>}
     </section>
   );
 }
@@ -75,8 +75,8 @@ function Bounty({ quest: q }: { quest: Quest }) {
   const target = q.target || 1;
   const n = Math.min(target, q.progress || 0);
   const nth = /^bounty_(\d+)$/.exec(q.id);
-  const giver = said(t, `quest.${q.id}.giver`, q.giver);
-  const lore = said(t, `quest.${q.id}.lore`, q.lore);
+  const giver = said(t, `quest.${q.id}.giver`);
+  const lore = said(t, `quest.${q.id}.lore`);
   const pays = questRewards(q);
   return (
     <div className="bounty" data-testid="quest-row" data-quest={q.id}>

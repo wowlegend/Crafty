@@ -1,11 +1,6 @@
-/**
- * ember.ts — the fire the player carries (DECISIONS 2026-10-28 W1-H item 5). Pure: no store, no React.
- *
- * Day kills by the player's own hand and building by day fill it; a full one wakes the Heart, or turns into the beast;
- * dawn empties it (the store's setGameTime). Building is capped per day because, with placement
- * costed, a place-and-break loop costs nothing but clicks. Kills are not capped: each one is a fight with a live mob.
- */
-import { bankForKill } from './mobBank.ts';
+// ember.ts: the fire the player carries. Kills by their own hand and building by day fill it; a full one wakes the Heart or turns them into the beast;
+// dawn empties it. Building fills only so much a day, since to place and break costs nothing but clicks. A kill is a fight each time.
+import { MOB_TYPES } from './mobTypes.ts';
 import { isPlainObject } from './saveSchema.ts';
 import type { Line } from '../i18n/i18n.ts';
 import type { NoticeVars } from '../store/gameState.ts';
@@ -29,21 +24,19 @@ export function canAfford(ember: number, cost: number) {
   return clampEmber(ember) >= cost;
 }
 
-/** What a player kill of `mobType` pays: its bank by day, half of it at night, so a long night's fighting brings its powers back. */
+/** What a kill pays: half of it at night, so a long night's fighting still brings its powers back. */
 export function emberForKill(mobType: string, isDay: boolean) {
-  return isDay ? bankForKill(mobType) : Math.ceil(bankForKill(mobType) / 2);
+  const { bank } = MOB_TYPES[mobType];
+  return isDay ? bank : Math.ceil(bank / 2);
 }
 
-export function emberForPlace(isDay: boolean) {
+function emberForPlace(isDay: boolean) {
   return isDay ? PLACE_GAIN : 0;
 }
 
 export interface BuildDay { night: number; built: number }
 
-/**
- * A saved build-day record, sanitized. `night` is the night count of the day it belongs to (during day k the store's
- * nightCount reads k, so it names the day); `built` is the ember building has put in the bar that day.
- */
+/** A saved record of the ember that building put in the bar, `built`, on the day before night `night`. */
 export function readBuildDay(raw: unknown): BuildDay {
   if (!isPlainObject(raw)) return { night: 0, built: 0 };
   const night = typeof raw.night === 'number' && Number.isFinite(raw.night) ? Math.max(0, Math.floor(raw.night)) : 0;
@@ -54,16 +47,13 @@ export function readBuildDay(raw: unknown): BuildDay {
 }
 
 /** How much building may still add on the day named by `night`. A record from another day counts as empty. */
-export function dailyCap(record: BuildDay | null | undefined, night: number) {
+function dailyCap(record: BuildDay | null | undefined, night: number) {
   const r = readBuildDay(record);
   return r.night === night ? DAILY_BUILD_CAP - r.built : DAILY_BUILD_CAP;
 }
 
-/**
- * One placement action's accrual: `{ ember, record }` after it. The allowance is charged with what ENTERED the bar, so a
- * placement at a full bar spends none of it. When nothing enters (night, the day's allowance spent, a full bar) the
- * record given comes back as the same object: the store keeps it, and App's autosave trigger compares it by identity.
- */
+/** One placement: the bar and the record after it. Only what went into the bar is counted, and the SAME record comes back when nothing did: the
+ *  autosave compares by identity. */
 export function accrueBuild(ember: number, record: BuildDay, night: number, isDay: boolean): { ember: number; record: BuildDay } {
   const before = clampEmber(ember);
   const gain = Math.min(emberForPlace(isDay), dailyCap(record, night));
@@ -76,18 +66,14 @@ export function accrueBuild(ember: number, record: BuildDay, night: number, isDa
 
 const RETIRED_BANKS = ['ferocityBanked', 'kineticBanked', 'soulBanked', 'resonanceBanked'];
 
-/** The four retired Aspect banks added into one bar: each clamped as its own load clamped it, then the sum. */
-export function migrateBanks(progression: unknown) {
+/** A save from before there was one bar had four banks: their sum. */
+function migrateBanks(progression: unknown) {
   if (!isPlainObject(progression)) return 0;
   return clampEmber(RETIRED_BANKS.reduce<number>((sum, key) => sum + clampEmber(progression[key]), 0));
 }
 
-/**
- * A save's ember. A save that has the key is read as is; one that predates the bar gets its four banks summed. The
- * tombstone writes the retired banks back on every save, so reading them again would refill an emptied bar. A save with
- * no progression slice predates the banks too and has no ember of its own: it reads 0, never the session's, which
- * belongs to whichever world was played before it.
- */
+/** A save's ember. One from before there was a bar has its banks summed. They are still written into every save, so they are read only when it has no
+ *  `ember` of its own, or an emptied bar would fill again. */
 export function emberFromSave(progression: unknown) {
   if (!isPlainObject(progression)) return 0;
   if (Object.prototype.hasOwnProperty.call(progression, 'ember')) return clampEmber(progression.ember);

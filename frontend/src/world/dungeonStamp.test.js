@@ -1,6 +1,6 @@
 // Where the dungeon rooms are (world/dungeonStamp.ts): the worker stamps them and the main thread finds them by one rule, which old saves rest on.
 import { describe, it, expect } from 'vitest';
-import { DUNGEON_HALF_EXTENT, blueprintHalfExtent, dungeonSiteNear, isDungeonChunk, roomOverlapsHome, stampChunkRadius } from './dungeonStamp.ts';
+import { DUNGEON_HALF_EXTENT, dungeonSiteNear, isDungeonChunk, roomOverlapsHome } from './dungeonStamp.ts';
 import { HEARTH_RADIUS, HUB_PAD } from './homeAnchor.ts';
 import { HUB_BUILDINGS } from './hubLayout.ts';
 
@@ -41,11 +41,4 @@ describe('the dungeon rooms', () => {
     }
     expect(found).toBeGreaterThan(200);
   });
-});
-
-it('a stamp reaches as many chunks out as its blocks do, whatever its size and place', () => {
-  for (const half of [0, 1, 6, 7, 8, 13, 24, 40]) for (const centre of [0, 2, 8, 14, 15]) {
-    expect(stampChunkRadius(half, 16, centre), `${half} round ${centre}`).toBe(Math.max(...[centre - half, centre + half].map((x) => Math.abs(Math.floor(x / 16)))));
-  }
-  expect(blueprintHalfExtent([[3, 99, -6, 1], [-2, 0, 1, 1]])).toBe(6);
 });

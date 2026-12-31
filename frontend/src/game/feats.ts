@@ -1,7 +1,5 @@
-// The skill feats: one-time marks in the Journal that the player earns by using each of the game's verbs in play,
-// so the panel teaches the moves (a dodge, a heavy, a perfect dodge, a break, the Void's hand) and a held night, where the
-// older achievements only counted kills and blocks. Each verb is counted in the quest stats' `verbs` map from the
-// verbUsed event (the frame loop emits it the moment the verb goes out); a broken siege counts in `sieges`.
+// feats.ts: the Journal's marks for each of the game's verbs, once used in play, so that the panel teaches the moves. Each use is counted in the quest stats'
+// `verbs` from the verbUsed event, and a broken siege in `sieges`.
 
 import type { Line } from '../i18n/i18n.ts';
 import type { IconName } from '../ui/primitives/Icon.tsx';
@@ -19,7 +17,6 @@ export interface QuestStats {
   kills_by_type: Record<string, number>;
   spells: number;
   blocks_placed: number;
-  blocks_broken: number;
   /** Caves whose guard fell with this player there. */
   caves: number;
   chests: number;
@@ -34,8 +31,8 @@ type Counted = { [K in keyof QuestStats]: QuestStats[K] extends number ? K : nev
  *  `auto` every player starts with (quests/journal.ts MILESTONES). */
 export interface Mark {
   readonly id: FeatId;
+  /** Its English name, for a notice that comes before the menus' own lines are here (i18n/menuStrings.ts). */
   readonly title: string;
-  readonly description: string;
   readonly icon: IconName;
   readonly verb?: Verb;
   readonly stat?: Counted;
@@ -43,14 +40,14 @@ export interface Mark {
   readonly auto?: boolean;
 }
 const FEAT_ROWS: readonly Mark[] = [
-  { id: 'feat_dodge', title: 'Light on Your Feet', description: 'Dodge 10 times', icon: 'run', verb: 'dodge', target: 10 },
-  { id: 'feat_heavy', title: 'Heavy Hand', description: 'Throw 10 charged heavy swings', icon: 'impact', verb: 'heavy', target: 10 },
-  { id: 'feat_perfect', title: 'Perfect Timing', description: "Dodge a strike in its last instant", icon: 'crit', verb: 'perfectDodge', target: 1 },
-  { id: 'feat_grab', title: 'Voidhand', description: 'Take something with the hand of the Void', icon: 'force', verb: 'grab', target: 1 },
-  { id: 'feat_snare', title: 'Soulbound', description: 'Bind a creature with the Soulbind snare', icon: 'magic', verb: 'snare', target: 1 },
-  { id: 'feat_roar', title: 'Wildheart', description: 'Roar into a beast form', icon: 'strength', verb: 'roar', target: 1 },
-  { id: 'feat_imbue', title: 'Elemancer', description: 'Break a burning, frozen or charged monster with a heavy blow', icon: 'fire', verb: 'break', target: 1 },
-  { id: 'feat_siege', title: 'Held the Hearth', description: "Break a night's siege", icon: 'shield', stat: 'sieges', target: 1 },
+  { id: 'feat_dodge', title: 'Light on Your Feet', icon: 'run', verb: 'dodge', target: 10 },
+  { id: 'feat_heavy', title: 'Heavy Hand', icon: 'impact', verb: 'heavy', target: 10 },
+  { id: 'feat_perfect', title: 'Perfect Timing', icon: 'crit', verb: 'perfectDodge', target: 1 },
+  { id: 'feat_grab', title: 'Voidhand', icon: 'force', verb: 'grab', target: 1 },
+  { id: 'feat_snare', title: 'Soulbound', icon: 'magic', verb: 'snare', target: 1 },
+  { id: 'feat_roar', title: 'Wildheart', icon: 'strength', verb: 'roar', target: 1 },
+  { id: 'feat_imbue', title: 'Elemancer', icon: 'fire', verb: 'break', target: 1 },
+  { id: 'feat_siege', title: 'Held the Hearth', icon: 'shield', stat: 'sieges', target: 1 },
 ];
 /** The feats, in the Journal's order. */
 export const FEATS = FEAT_ROWS.map((f) => ({ ...f, kind: 'feat' }));

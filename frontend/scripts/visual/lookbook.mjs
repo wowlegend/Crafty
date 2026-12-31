@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * lookbook.mjs — the PRODUCTION bundle on a REAL GPU with MOTION ON, at fixed places and times of day, in Chromium and in
- * WebKit at both iPad viewports: what the `look` label shoots (.github/workflows/look.yml).
+ * lookbook.mjs — the PRODUCTION bundle on a REAL GPU with MOTION ON, at fixed places and times of day, in Chromium: what
+ * the `look` label shoots (.github/workflows/look.yml). Safari's own frames are safari.mjs's.
  *
- * Serves build/ with `vite preview` (scripts/visual/_serve.mjs). For Chromium it first TRIES each launch candidate
+ * Serves build/ with `vite preview` (scripts/visual/_serve.mjs). It first TRIES each launch candidate
  * (_lookbook.mjs CHROMIUM_CANDIDATES) and uses the first whose renderer is hardware, never assumed: SwiftShader frames are
  * refused (exit 3) unless --allow-software. Per target it opens `/?lookbook=1` (the production seam,
- * src/render/lookbookSeam.js), shoots the title, enters play (a real tap on Start Adventure on the touch targets; the
- * seam's play() on desktop, where headless Chromium refuses pointer lock), then shoots the sets asked for (--sets):
+ * src/render/lookbookSeam.js), shoots the title, enters play (the seam's play(), since headless
+ * Chromium refuses pointer lock), then shoots the sets asked for (--sets):
  *   eye    the player's own eye at the Hearth, hands and HUD on, at three bearings (_lookbook.mjs EYE_HEADINGS); hostiles
  *          within 12 m are removed first, or the frame is a mob at arm's length;
  *   hero   the camera pinned above each of four places;
@@ -21,20 +21,19 @@
  * sheet. It judges no look. Exit 0 = every target measured · 3 = COULD NOT MEASURE (named). An invalid shot (input not
  * live, player dead, clock drifted) is recorded and flagged, not hidden and not fatal.
  *
- * BLIND SPOTS. macOS WebKit is not iPadOS: a defect seen here is real in WebKit; a clean frame does not clear the iPad. A
- * pose does not pause the world but stops the Player's controller, and PositionTracker publishes the posed CAMERA as the
+ * A pose does not pause the world but stops the Player's controller, and PositionTracker publishes the posed CAMERA as the
  * player's position (src/render/lookbookSeam.js), so a night shot can kill the player: that shot is marked invalid and the
  * store's own respawn() runs before the next.
  *
  * Needs a production build: `npm run build` first, or --build-dir. To look at one thing while working on it,
  * local-eyes.mjs is the quicker tool.
- * Usage:  node scripts/visual/lookbook.mjs [--out <dir>] [--targets chromium-1280x800,webkit-1180x820,webkit-820x1180]
+ * Usage:  node scripts/visual/lookbook.mjs [--out <dir>] [--targets chromium-1280x800]
  *           [--sets hero,eye,wild,dragon] [--cycles 0.02,0.25,0.5,0.75] [--tier high] [--off clouds]
  *           [--build-dir <dir>] [--allow-software] [--headed]
  */
 import { trackGpuMemory, gpuMemory } from '../perf/_gpuMemory.mjs';
 import { trackGpuStalls, gpuStalls } from '../perf/_gpuStalls.mjs';
-import { chromium, webkit } from '@playwright/test';
+import { chromium } from '@playwright/test';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -72,7 +71,6 @@ const SETS = arg('--sets', 'hero,eye').split(',');
 let CYCLES;
 try { CYCLES = parseCycles(arg('--cycles', null)); } catch (e) { couldNot(e.message); }
 const BUILD_DIR = resolve(arg('--build-dir', 'build'));
-const LAUNCHERS = { chromium, webkit };
 
 const TITLE_WAIT_MS = 8000; // the title diorama mounts lazily
 const WORLD_TIMEOUT_MS = 180000;
@@ -107,8 +105,8 @@ for (const [signal, exit] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGHUP', 129]
     process.exit(exit);
   });
 }
-async function launch(engine, opts) {
-  const b = await LAUNCHERS[engine].launch({ ...opts, ...OWN_SIGNALS });
+async function launch(opts) {
+  const b = await chromium.launch({ ...opts, ...OWN_SIGNALS });
   liveBrowser = b;
   return b;
 }
@@ -187,7 +185,7 @@ async function shootTarget(target, launchOpts, launchId) {
     shots: [], eye: [], dragon: [], stand: null, hands: null, notes: [], respawns: 0, console: {}, pageErrors: [] };
   const dir = join(OUT, target.id);
   mkdirSync(dir, { recursive: true });
-  const b = await launch(target.engine, launchOpts);
+  const b = await launch(launchOpts);
   try {
     const page = await (await b.newContext(contextOptions(target))).newPage();
     const log = [];
@@ -206,7 +204,7 @@ async function shootTarget(target, launchOpts, launchId) {
     await page.addInitScript(trackGpuMemory);
     if (arg('--off', '')) await page.addInitScript((names) => { window.__craftyPasses = new Set(names); }, arg('--off', '').split(','));
     await page.addInitScript(trackGpuStalls);
-    await page.addInitScript(initScript, initArgs({ touch: target.touch }));
+    await page.addInitScript(initScript, initArgs());
     await page.goto(`${url}/${QUERY}`, { waitUntil: 'domcontentloaded', timeout: 120000 });
     const hasSeam = await page.waitForFunction(() => !!window.__craftyLookbook, null, { timeout: 30000 }).then(() => true, () => false);
     if (!hasSeam) {
@@ -217,12 +215,6 @@ async function shootTarget(target, launchOpts, launchId) {
     await delay(TITLE_WAIT_MS);
     await page.screenshot({ path: join(dir, 'title.png') });
 
-    // Enter play the way this target's player does, where the harness allows it.
-    if (target.touch) {
-      const start = page.getByRole('button', { name: /Start Adventure/i });
-      if ((await start.count()) > 0) { await start.first().tap(); report.entry = 'tap on Start Adventure'; }
-      else report.notes.push('no Start Adventure button on the title; entered by the seam');
-    }
     const built = await page.waitForFunction(() => window.__craftyLookbook.info().worldBuilt, null, { timeout: WORLD_TIMEOUT_MS, polling: 1000 })
       .then(() => true, () => false);
     if (!built) {
@@ -328,9 +320,6 @@ async function shootTarget(target, launchOpts, launchId) {
     report.stalls = await page.evaluate(gpuStalls);
     await page.evaluate(() => window.__craftyLookbook.clear());
     report.gpu = classifyRenderer(report.renderer);
-    if (/^apple gpu$/i.test(String(report.renderer).trim())) {
-      report.notes.push('WebKit MASKS its renderer as "Apple GPU": hardware is inferred from WebKit\'s ANGLE-Metal path on macOS, not proven by this string');
-    }
     return report;
   } finally {
     await close(b);
@@ -362,37 +351,34 @@ try {
   const report = { generatedAt: new Date().toISOString(), url, build: buildIdentity(), sets: SETS, chromiumCandidates: null, targets: [] };
 
   let chromiumLaunch = null, chromiumLaunchId = null;
-  if (WANT.some((id) => id.startsWith('chromium'))) {
-    if (HEADED) {
-      chromiumLaunch = { channel: 'chromium', headless: false };
-      chromiumLaunchId = 'headed';
-    } else {
-      const r = await resolveChromium({ launch, close });
-      report.chromiumCandidates = r.results;
-      console.log('Chromium launch candidates (renderer of a fresh context on about:blank):');
-      for (const c of r.results) console.log(`  ${c.id.padEnd(20)} ${c.error ? `LAUNCH FAILED: ${c.error}` : `${c.gpu.padEnd(9)} ${c.renderer}`}`);
-      if (r.chosen) { chromiumLaunch = r.chosen.launch; chromiumLaunchId = r.chosen.id; }
-      else if (ALLOW_SOFTWARE) {
-        const any = CHROMIUM_CANDIDATES.find((c) => r.results.find((x) => x.id === c.id && !x.error));
-        if (any) { chromiumLaunch = any.launch; chromiumLaunchId = `${any.id} (SOFTWARE, --allow-software)`; }
-      }
-      console.log(`  -> ${chromiumLaunchId || 'NONE gives a hardware renderer'}`);
+  if (HEADED) {
+    chromiumLaunch = { channel: 'chromium', headless: false };
+    chromiumLaunchId = 'headed';
+  } else {
+    const r = await resolveChromium({ launch, close });
+    report.chromiumCandidates = r.results;
+    console.log('Chromium launch candidates (renderer of a fresh context on about:blank):');
+    for (const c of r.results) console.log(`  ${c.id.padEnd(20)} ${c.error ? `LAUNCH FAILED: ${c.error}` : `${c.gpu.padEnd(9)} ${c.renderer}`}`);
+    if (r.chosen) { chromiumLaunch = r.chosen.launch; chromiumLaunchId = r.chosen.id; }
+    else if (ALLOW_SOFTWARE) {
+      const any = CHROMIUM_CANDIDATES.find((c) => r.results.find((x) => x.id === c.id && !x.error));
+      if (any) { chromiumLaunch = any.launch; chromiumLaunchId = `${any.id} (SOFTWARE, --allow-software)`; }
     }
-    // The software check after the shots still refuses a SwiftShader adapter these flags might let through.
-    if (chromiumLaunch) chromiumLaunch = { ...chromiumLaunch, args: [...(chromiumLaunch.args || []), ...WEBGPU_LAUNCH_ARGS] };
+    console.log(`  -> ${chromiumLaunchId || 'NONE gives a hardware renderer'}`);
   }
+  // The software check after the shots still refuses a SwiftShader adapter these flags might let through.
+  if (chromiumLaunch) chromiumLaunch = { ...chromiumLaunch, args: [...(chromiumLaunch.args || []), ...WEBGPU_LAUNCH_ARGS] };
 
   for (const id of WANT) {
     const target = TARGETS.find((t) => t.id === id);
     console.log(`\n── ${id} ─────────────────────────────`);
     await assertServedBuild();
     let r;
-    if (target.engine === 'chromium' && !chromiumLaunch) {
+    if (!chromiumLaunch) {
       r = { id, engine: 'chromium', renderer: null, gpu: 'unknown', shots: [], notes: [
         'COULD NOT MEASURE: no Chromium launch candidate gave the game a hardware renderer (see chromiumCandidates); pass --allow-software to shoot SwiftShader frames anyway, labelled'] };
     } else {
-      const launchOpts = target.engine === 'chromium' ? chromiumLaunch : { headless: !HEADED };
-      r = await shootTarget(target, launchOpts, target.engine === 'chromium' ? chromiumLaunchId : (HEADED ? 'headed' : 'headless'));
+      r = await shootTarget(target, chromiumLaunch, chromiumLaunchId);
     }
     report.targets.push(r);
     console.log(`  GL renderer   ${r.renderer} (${r.gpu})`);
@@ -412,12 +398,12 @@ try {
     for (const [m, n] of msgs.slice(0, 8)) console.log(`    ${String(n).padStart(4)}x  ${m}`);
     for (const n of r.notes) console.log(`  ${n}`);
     if (r.notes.some((n) => n.startsWith('COULD NOT MEASURE'))) code = 3;
-    if (target.engine === 'chromium' && !drewOnWebGPU(r.renderer)) {
+    if (!drewOnWebGPU(r.renderer)) {
       r.notes.push(`COULD NOT MEASURE: the game drew on ${r.renderer ?? 'nothing it named'}`);
       console.log(`  ${r.notes[r.notes.length - 1]}`);
       code = 3;
     }
-    if (target.engine === 'chromium' && r.gpu === 'software' && !ALLOW_SOFTWARE) {
+    if (r.gpu === 'software' && !ALLOW_SOFTWARE) {
       console.log('  COULD NOT MEASURE: the GAME\'s renderer is software although the about:blank probe said hardware');
       code = 3;
     }

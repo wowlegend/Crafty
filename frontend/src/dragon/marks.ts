@@ -1,6 +1,5 @@
-// marks.ts: what the dragon's ground decals show for each windup (DECISIONS 2026-10-30 item 124). Pure; the
-// pool of decal meshes is dragon/Dragon.tsx's, shown and hidden from its one frame loop. Every size and angle comes
-// from the move machine (game/dragonMoves.js), so a decal covers exactly the ground its move lands on.
+// marks.ts: what the dragon's marks on the ground show for each windup. Every size and angle is the move machine's (game/dragonMoves.ts), so a mark
+// covers exactly the ground its move lands on. dragon/Dragon.tsx draws them.
 import type { BufferGeometry, Object3D } from 'three';
 import type { Flat } from '../types/place.ts';
 import { windupRamp } from '../game/attackTelegraph.ts';
@@ -28,7 +27,7 @@ export const DECAL_GEOMETRY = {
 /** One mark on the ground: its middle, or for a sector the dragon, and how big; a sector and a lane point along `heading`. */
 export interface Decal extends Flat { shape: keyof typeof DECAL_GEOMETRY; radius: number; heading?: number }
 
-export { DECAL_LIFT, DRAPE_STEP };
+export { DECAL_LIFT };
 /** Samples a drape walks from a decal's centre to its rim; the filled shapes' rings fall on them. */
 const DRAPE_SAMPLES = 8;
 

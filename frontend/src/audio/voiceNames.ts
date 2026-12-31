@@ -17,12 +17,13 @@ import type { VOICES as rift } from '../missions/rift/voices.ts';
 import type { STAR_VOICES, VOICES as secrets } from '../missions/secrets/voices.ts';
 import type { VOICES as ship } from '../ship/voices.ts';
 import type { TRAVEL_VOICES } from '../travel/voices.js';
+import type { ANIMAL_VOICES } from '../pets/voices.ts';
 import type { VOICES } from './synthVoices.js';
 import type recorded from './sfxManifest.json';
 
 type Synth = keyof typeof VOICES;
 type Recorded = keyof typeof recorded.voices;
-type Added = keyof typeof NIGHT_VOICES | keyof typeof LORD_VOICES | keyof typeof BLOOD_VOICES | keyof typeof MISSION_VOICES | keyof typeof TRAVEL_VOICES | keyof typeof FISHING_VOICES | keyof typeof DROP_VOICES
+type Added = keyof typeof NIGHT_VOICES | keyof typeof LORD_VOICES | keyof typeof BLOOD_VOICES | keyof typeof MISSION_VOICES | keyof typeof TRAVEL_VOICES | keyof typeof FISHING_VOICES | keyof typeof DROP_VOICES | keyof typeof ANIMAL_VOICES
   | keyof typeof bell | keyof typeof mirror | keyof typeof pup | keyof typeof tower | keyof typeof maps | keyof typeof ship | keyof typeof rift | keyof typeof secrets | keyof typeof STAR_VOICES;
 
 /** What it is made of, or who makes it: one with no take of its own plays the voice before the colon (voicePick.ts pickVoice). */

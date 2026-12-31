@@ -72,6 +72,15 @@ HEALER = [
     *seat(free=True),
     *turns(free=True),
 ]
+# The old captain at the cove: a stick in his right hand, a peg under him, and a tale for whoever comes.
+STICK = (-0.33, 0.90, 0.20)
+CAPTAIN = [
+    loop('idle', 'Dwarf_Idle', 0, 133, staff=STICK),
+    once('wave', 'Waving', 20, 120, rate=1.2, mirror=True, staff=STICK, then=(2300, 'idle')),
+    once('fidget', 'Looking_Around', 0, 130, staff=STICK, then=(3700, 'idle')),
+    loop('talk', 'Talking_2', 50, 225, staff=STICK),
+    *turns(staff=STICK),
+]
 A_SETTLER = [
     loop('idle', 'Neutral_Idle', 90, 210, mirror=True, free=True),
     walk('Standard_Walk', 36, 1167, free=True),
@@ -87,6 +96,6 @@ B_SETTLER = [
     walk('Female_Walk', 36, 1100, free=True),
     *A_SETTLER[2:],
 ]
-BODIES = [('hub-smith', 'hub-smith', SMITH), ('hub-guide', 'hub-guide', GUIDE), ('hub-merchant', 'hub-merchant', MERCHANT), ('hub-healer', 'hub-healer', HEALER),
+BODIES = [('hub-smith', 'hub-smith', SMITH), ('hub-guide', 'hub-guide', GUIDE), ('hub-merchant', 'hub-merchant', MERCHANT), ('hub-healer', 'hub-healer', HEALER), ('hub-captain', 'hub-captain', CAPTAIN),
           ('mob-settler-a', 'mob-settler-a', A_SETTLER), ('mob-settler-b', 'mob-settler-b', B_SETTLER)]
 BLADE = (0.12, 0.3)

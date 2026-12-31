@@ -1,8 +1,6 @@
 // chunkPayload.ts — a chunk's mesh as the terrain worker posts it: the mesher's arrays in the smallest types that hold them
 // exactly, and what the main thread would otherwise work out from them. Pure, so node tests drive it. Every array is
 // posted with its buffer in the transfer list, so it must be this message's alone and no view of a longer one.
-import { CHUNK_HEIGHT } from './chunkLayout.ts';
-import { ALL_JOINED, SECTION_HEIGHT } from './caveCull.ts';
 import type { LandMesh } from './mesher.ts';
 
 /** The most vertices 16-bit indices reach: 0xFFFF itself restarts a primitive in WebGL2. */
@@ -46,13 +44,13 @@ export function boundingSphere(positions: Float32Array): [x: number, y: number, 
 
 /**
  * The mesher's arrays as the payload carries them. With smooth ground, `surfaceIndexCount` is where the cave triangles
- * start in `indices` and `sections` the section masks (world/caveCull.ts); cube ground is not split, so all of it is
- * surface and every section open. From `drawnIndexCount` on nothing is drawn: those blocks have a model over them.
+ * start in `indices` (world/caveCull.ts); cube ground is not split, so all of it is surface. From `drawnIndexCount` on
+ * nothing is drawn: those blocks have a model over them.
  */
-export function packMesh({ positions, normals, colors, uvs, indices, ao, surfaceIndexCount = indices.length, drawnIndexCount = indices.length, sections = new Uint16Array(CHUNK_HEIGHT / SECTION_HEIGHT).fill(ALL_JOINED) }: LandMesh & { sections?: Uint16Array }) {
+export function packMesh({ positions, normals, colors, uvs, indices, ao, surfaceIndexCount = indices.length, drawnIndexCount = indices.length }: LandMesh) {
   return {
     positions, normals, colors, uvs: packUvs(uvs), indices: packIndices(indices, positions.length / 3), ao,
-    surfaceIndexCount, drawnIndexCount, sections, sphere: boundingSphere(positions),
+    surfaceIndexCount, drawnIndexCount, sphere: boundingSphere(positions),
   };
 }
 

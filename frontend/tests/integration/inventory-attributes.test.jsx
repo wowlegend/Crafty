@@ -21,15 +21,7 @@ afterEach(() => {
 const melee = () => document.querySelector('.fighter .stats b').textContent;
 const expectedMelee = (level) => Math.round(getWeaponBaseDamage(null) + levelAttributes(level).strength * 1.5);
 
-describe('the Inventory (jsdom): no allocation, a readout that follows the level', () => {
-  it('renders no allocate button and no Core Attributes block', () => {
-    render(<Inventory onClose={() => {}} />);
-    expect(screen.getByTestId('inventory-modal'), 'SETUP: the Inventory did not render').toBeTruthy();
-    for (const id of ['alloc-strength', 'alloc-agility', 'alloc-intellect']) expect(screen.queryByTestId(id), id).toBeNull();
-    expect(screen.queryByText(/Core Attributes/i)).toBeNull();
-    expect(screen.queryByText(/to spend/i)).toBeNull();
-  });
-
+describe('the Inventory (jsdom): a readout that follows the level', () => {
   it('shows melee damage from the level\'s own strength, and an open Inventory moves when the level does', () => {
     useGameStore.setState({ level: 1, equipment: { head: null, chest: null, boots: null, weapon: null, offhand: null, relic: null } });
     render(<Inventory onClose={() => {}} />);

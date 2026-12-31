@@ -2,10 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { savePosition, liveShrines } from './saveSchema.js';
 import { BASE_CAPSULE, BEAST_FORMS } from './beasts.js';
 
-// What a save holds and gives back is tests/saves; here are the two parts that read something odd.
-// A save stands a loaded player at the base capsule's centre (the load restores the base shape), so a save made in a form
-// writes the centre the base capsule would have with its lower end where the form's is. The comet's centre is 0.18 m
-// under the base's: loaded as the base's, it stood the capsule 0.13 m into the floor (round-2 dynamic review, finding A).
 describe('savePosition', () => {
   const bodyIn = (shape, centre) => ({
     translation: () => ({ ...centre }),

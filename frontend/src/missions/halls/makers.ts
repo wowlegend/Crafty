@@ -29,7 +29,7 @@ export const HALLS = {
   mirrorRing: () => bake(mirrorRing(), LOOSE),
 } satisfies Record<string, () => Hall>;
 /** From where in a mission's rooms the country can be seen. */
-export const SIGHTS = {
+const SIGHTS = {
   bellSight: () => outlook(bellPlan(), BOWL_H + 1, [BLOCK_ID.sand, BLOCK_ID.crackstone]),
   mirrorSight: () => outlook(mirrorPlan(), 0),
 } satisfies Record<string, () => Outlook>;

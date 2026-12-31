@@ -85,8 +85,9 @@ def main():
     sheet.save(os.path.join(out, 'leaf.color.webp'))
     print(f'ground {time.time() - t0:.1f}s')
     half = (int(1024 * q),) * 2
-    total = chitin.save(out, quality=(79, 73, 70), sizes={'orm': half}) + ground.save(out, quality=(77, 82, 70), sizes={'normal': half, 'orm': half})
-    kit.save_parts(parts, tmp, {})
+    chitin.save(out, quality=(79, 73, 70), sizes={'orm': half})
+    ground.save(out, quality=(77, 82, 70), sizes={'normal': half, 'orm': half})
+    kit.save_parts(parts, tmp)
     solids(hill.solids)
     subprocess.run([NODE, os.path.join(HERE, 'pack.mjs'), tmp, out], check=True)
     print(f'{time.time() - t0:.1f}s')

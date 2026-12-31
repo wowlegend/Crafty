@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest';
 import * as THREE from 'three';
-import { arcPose, titleFilms, titleViewBegin, titleViewEnd, titleViewOn, ARC, DESCENT_S } from './titleView.js';
+import { arcPose, titleViewBegin, titleViewEnd, titleViewOn, ARC, DESCENT_S } from './titleView.js';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { applyMouseLook } from '../input/pointerLook.js';
 import { LOOK_BASE_SENSITIVITY } from '../input/touchMath.js';
@@ -11,12 +11,6 @@ const at = { x: 100, y: 60, z: -40 };
 const flat = () => 50;
 
 describe('the title films the world', () => {
-  it('only while the player is at the title and nothing else holds the camera', () => {
-    const on = { atTitle: true, active: false, posed: false };
-    expect(titleFilms(on)).toBe(true);
-    for (const off of [{ atTitle: false }, { active: true }, { posed: true }]) expect(titleFilms({ ...on, ...off }), JSON.stringify(off)).toBe(false);
-  });
-
   it('from behind the player, over any hill, with the player right of the middle on a wide screen and in it on a tall one', () => {
     const place = (aspect, ground) => {
       const camera = new THREE.PerspectiveCamera(ARC.fov, aspect, 0.1, 500);

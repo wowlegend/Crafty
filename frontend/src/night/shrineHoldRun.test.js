@@ -75,6 +75,18 @@ describe('the hold, run', () => {
     expect(r.state.notes).toEqual([HOLD_NOTICE.begun, HOLD_NOTICE.wave]);
   });
 
+  it('a second try meets one keeper: whoever is left of the first is gone', () => {
+    r.run.begin(SITE);
+    next(1000); next(6000);
+    const first = r.placed.find((m) => m.great);
+    expect(first).toBeTruthy();
+    r.set({ playerPosition: { x: SITE.x + 40, y: 60, z: SITE.z } });
+    r.at(12000); expect(r.at(12000 + HOLD.graceMs)).toBe('failed');
+    r.set({ playerPosition: { x: SITE.x, y: 60, z: SITE.z } });
+    expect(r.run.begin(SITE)).toEqual({ ok: true });
+    expect(r.mobs.filter((m) => m.health > 0 && m.great)).toEqual([]);
+  });
+
   it('a member whose spot has a tree on it stands beside it, and holds nobody up', () => {
     const [w1, w2] = shrineWaves(0);
     let tree = null;

@@ -131,7 +131,7 @@ export function state() {
     game: true, started: !!s.gameStarted, land: !!s.isSpawnChunkLoaded, alive: s.isAlive, tier: s.qualityTier,
     body: at ? { x: at.x, y: at.y, z: at.z } : null, look: look ? { yaw: look.y, pitch: look.x } : null,
     canvas: canvas ? [canvas.width, canvas.height] : null, locked: !!document.pointerLockElement,
-    title: there('title-screen'), paused: there('resume-overlay'), tapToPlay: there('touch-tap-to-play'), lostCard: !!s.graphicsLost,
+    title: there('title-screen'), paused: there('resume-overlay'), lostCard: !!s.graphicsLost,
     crashed: document.querySelector('[data-testid="error-boundary"]')?.innerText.slice(0, 600) ?? null,
   };
 }

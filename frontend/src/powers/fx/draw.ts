@@ -524,9 +524,7 @@ export function makeFx(looks: Looks) {
   };
 
   return {
-    group,
-    mats,
-    mote, spray, flame, ring, lightning, star,
+    group, mote, ring, lightning,
     /** Fire out of the hand, a little more of it each frame. */
     pour(from: THREE.Vector3, dir: THREE.Vector3, dt: number, k = 1, lands = Infinity) {
       const huge = k > 1;

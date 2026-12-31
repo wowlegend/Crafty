@@ -48,12 +48,12 @@ export function stepZones(reg: ZoneRegistry, now: number) {
   if (reg.zones.some((z) => now >= z.expiresAt)) reg.zones = reg.zones.filter((z) => now < z.expiresAt);
 }
 
-/** The dawn contract: zones never survive the day-flip. */
+/** At dawn. */
 export function clearZones(reg: ZoneRegistry) {
   reg.zones = [];
 }
 
-export const BURN_TICK = 4;   // per effects tick (~13 dps at ~3.3 Hz)
+export const BURN_TICK = 4; // about 13 damage a second
 
 /** A zone lies on the ground at the height it was cast, and reaches this far up and down from there, metres. */
 const ZONE_REACH_UP_M = 3;
@@ -71,8 +71,7 @@ export function applyZoneEffects<B extends Body>(zones: readonly Zone[], mobs: r
   }
 }
 
-// A zone paints the ground, so it reaches the dragon only when the dragon is down on it (bossCombat bossTargets).
-/** One FX tick over `mobs` and the dragon's record while it fights on the ground: what the bridge runs. */
+/** One tick over the mobs, and the dragon while it is down on the ground. */
 export function tickZoneEffects(zones: readonly Zone[], mobs: readonly Mob[], damageFn: DamageFn, spreads: Spreads<Target>, rec?: BossCombat) {
   applyZoneEffects(zones, bossTargets(mobs, rec, ON_THE_GROUND), damageFn, spreads);
 }

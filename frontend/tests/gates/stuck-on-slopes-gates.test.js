@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { MAX_SLOPE_CLIMB_RAD, supportedGround } from '../../src/game/grounding.js';
+import { MAX_SLOPE_CLIMB_RAD, groundUnder } from '../../src/game/grounding.js';
 import { CONTROLLER_OFFSET, moveKinematic } from '../../src/game/kinematicMove.js';
 import { GLUE_VELOCITY, applyGravity } from '../../src/game/locomotion.js';
 import { BASE_CAPSULE } from '../../src/game/beasts.js';
@@ -8,11 +8,6 @@ import { makeStuckWatch, stuckInRock } from '../../src/game/stuckInRock.js';
 import { CHUNK_SIZE, chunkOf } from '../../src/world/chunkLayout.js';
 import { surfaceBlockAt } from '../../src/world/climate.js';
 import { loadTerrainWorker, workerVerbIo } from '../_support/terrainWorker.js';
-
-// Nobody who stands or walks on smooth ground is taken for one stuck in the rock (game/stuckInRock.ts): the terrain
-// worker's own land on several seeds, its slopes, its snow and holes dug in it, under the player's own capsule and
-// controller. The rescue moves the player and stops their fall, so one that fires on a slope is a stutter for as long as
-// they stand there. That it still frees who is in the rock is tests/integration/stuck-in-rock-rapier.test.js's.
 
 const DT = 1 / 60;
 let io;
@@ -73,7 +68,7 @@ function rescued({ world, x0, z0, size }, every = 3.17) {
       vy = grounded ? GLUE_VELOCITY : applyGravity(vy, 1, DT);
       const go = f >= 40 && f < 65 ? 6 * DT : 0;
       moveKinematic(body, kcc, collider, { x: Math.cos(way) * go, y: vy * DT, z: Math.sin(way) * go }, filter);
-      grounded = supportedGround(kcc, world, body, collider, filter);
+      grounded = groundUnder(kcc, world, body, collider, filter) !== null;
       const spot = stuckInRock(watch, world, RAPIER, body, DT, (a, b) => top(a + 0.1, b + 0.1, body), []);
       if (spot) { const p = body.translation(); moved.push([p.x, p.y, p.z, spot.by]); break; }
     }

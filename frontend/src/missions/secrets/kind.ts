@@ -42,6 +42,8 @@ export interface Shared {
   spawn(x: number, z: number, type: string, tag: Partial<Mob>): void;
   /** The way this player looks, along the ground: 1 long. */
   look(): Flat;
+  /** Whether what carries people may take this player now: it has them off the pup and the kite, and leaves whoever wears another body alone. */
+  boards(): boolean;
   /** Throws this player, m/s. */
   push(by: Point): void;
 }

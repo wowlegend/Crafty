@@ -75,7 +75,7 @@ function Figure({ model, first }: { model: CharacterModel; first: boolean }) {
     <group ref={root} name="lord-vision" position={[HUB_FIRE.x, HEARTH_Y + 1 + FEET_M, HUB_FIRE.z]} visible={false}>
       <group scale={scale} position={[0, 0, -middle * scale]}>
         <primitive object={inst.root} />
-        {inst.meshes.filter((m) => m.part === 'body' || m.part === 'face').map(({ mesh }) => (
+        {inst.meshes.filter((m) => m.part === 'body').map(({ mesh }) => (
           <skinnedMesh key={mesh.name} geometry={mesh.geometry} skeleton={mesh.skeleton} material={look.material} frustumCulled={false} renderOrder={4} onUpdate={(m) => FlatBones.wear(m, mesh.skeleton, mesh.bindMatrix)} />
         ))}
       </group>

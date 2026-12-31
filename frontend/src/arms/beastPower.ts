@@ -3,8 +3,8 @@
 //   bull   a charge that carries what it meets along, and stamps the ground to ice where it ends
 //   hawk   up, then down on the monster in view, with a bolt for each of the nearest
 //   golem  draws everything about it in, then brings both fists down on them
+// The arms' chunk owns it (arms/ArmsVfx.tsx steps it on the world's clock and hands `GameMethods.beastPower` out).
 // A wall stops each of them, as it stops any blow.
-// The arms' chunk owns it (arms/ArmsVfx.jsx steps it on the world's clock and hands `GameMethods.beastPower` out).
 import { beastAct } from '../game/beastAct.ts';
 import * as THREE from 'three';
 import type { VoiceName } from '../audio/voiceNames.ts';

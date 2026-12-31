@@ -4,7 +4,6 @@ import type { BootLine } from './strings.ts';
 
 export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'ui.inventory': '背包',
-  'ui.equip': '装备',
   'ui.build': '建造',
   'ui.settings': '设置',
   'ui.close': '关闭',
@@ -79,17 +78,10 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'notice.bossDefeated': '你击杀了{boss}！+{xp} 经验',
   'boss.weakened1': '已被 1 座重燃的神龛削弱',
   'boss.weakenedN': '已被 {n} 座重燃的神龛削弱',
-  
-  
   'ui.level': '等级 {n}',
   'ui.locale': 'EN',
   'ui.localeComing': '中文 正在下载…',
   'ui.backpack': '背包',
-  'ui.level_short': '等级',
-  'stat.atk': '攻击',
-  'stat.def': '防御',
-  'stat.spd': '速度',
-  'stat.crit': '暴击',
   'stat.strength': '力量',
   'stat.agility': '敏捷',
   'stat.intellect': '智力',
@@ -262,6 +254,8 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'act.climb': '骑上去',
   'act.dismount': '下来',
   'act.pat': '摸摸小狼',
+  'act.stroke': '摸摸小猫',
+  'hens.turn': '母鸡们受够你了，快跑！',
   'mob.dreadweaver.one': '惧织者', 'mob.bonehide_bulwark.one': '骨甲壁垒', 'mob.grimhound.one': '狰犬', 'mob.marrowspinner.one': '髓丝蛛',
   'npc.guide': '老派克',
   'npc.smith': '玛拉',
@@ -288,7 +282,6 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'quest.do.chest_open': '打开 {count} 个宝箱',
   'quest.do.survive_nights': '撑过 {count} 个夜晚',
   'quest.hunter.title': '猎手',
-  'quest.miner.title': '矿工',
   'quest.ore_heart.title': '矿石之心',
   'quest.spellcaster.title': '施法者',
   'quest.pilgrim.title': '朝圣',
@@ -366,6 +359,6 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'credits.font_puhuiti': '阿里巴巴普惠体 / Alibaba PuHuiTi 3.0',
   'credits.license_free_commercial': '免费商用',
   'credits.sounds_heading': '音效',
-  'credits.sounds_note': '由 Leon Lin 的 earshot 混制，源自公有领域录音。部分怪物叫声由 soundgen 合成。Powered by Klang。',
+  'credits.sounds_note': '音效由 Leon Lin 的 earshot、公有领域录音和 Sony AI 的 Woosh 生成的声音混制；音乐由 ACE-Step 与 ElevenLabs 生成。',
   'credits.built_with': '基于 React 与 Three.js 构建。',
 };

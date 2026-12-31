@@ -1,4 +1,5 @@
-import { bell, bellAt, noise, synth } from '../voices.ts';
+import { bell, bellAt } from '../voices.ts';
+import { noise, synth } from '../../audio/synth.ts';
 import { makePhaseAccumulator } from '../../audio/phase.js';
 import type { Voices } from '../types.ts';
 

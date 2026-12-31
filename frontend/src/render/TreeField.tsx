@@ -21,6 +21,7 @@ import { landStands, loadedChunksVersion } from '../world/loadedChunks.ts';
 import { beyondTrees } from '../world/beyondTrees.ts';
 import { getClimateSeed } from '../world/climate.ts';
 import { ruinsHere, type RuinKind } from './trees/ruinsHere.ts';
+import { carriedTrees } from './trees/carriedTrees.ts';
 import { greatTreesAround, greatTreesKnown } from './trees/greatTrees.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { skyFrameRef } from './mood.ts';
@@ -39,7 +40,7 @@ const NO_TREES = new Float32Array(0);
 export type TreeAsk = { type: 'layers' } | { type: 'shape'; kind: TreeKind | RuinKind; variant: number; level?: number; part?: TreePart };
 export type TreeNews = { type: 'layers'; layers: FoliageLayers } | { type: 'shape'; shape: string; from: number; grown: readonly Grown[]; twigs?: Uint32Array };
 type Loaded = Parameters<ReturnType<typeof createForest>['sync']>[0];
-interface StageFrame { camera: Camera; loaded: Loaded; tier: keyof typeof LEVEL_AT; key: readonly number[]; now: number; time: number; /** Seconds of the world's own time since the last frame. */ dt?: number }
+interface StageFrame { camera: Camera; loaded: Loaded; tier: keyof typeof LEVEL_AT; key: readonly number[]; now: number; /** Seconds of the world's own time since the last frame. */ dt?: number }
 
 /** Where the levels cross while the near two's leaves are leaves: fewer and larger the further off, so they reach further than twigs on cards. */
 const LEAFY_AT: typeof LEVEL_AT = { low: [9, 40], med: [16, 70], high: [23, 110] };
@@ -92,7 +93,7 @@ export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'r
   const here = new Set<string>(), leafless = new Map<string, boolean>();
   /** Whether leaves are drawn as leaves on this tier. */
   let leafy = false;
-  let painter: TreePainter | null = null, looked: { x: number; z: number; seed: number } | null = null, ruins = -1, beyond = '', dealt: Draw[] = [];
+  let painter: TreePainter | null = null, looked: { x: number; z: number; seed: number } | null = null, ruins = -1, carried = -1, beyond = '', dealt: Draw[] = [];
   grow({ type: 'layers' });
 
   /** Asks the worker for a level of a shape, once. A part of a felled tree comes with all the levels it has. */
@@ -157,7 +158,7 @@ export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'r
         if (twigs) crowns.shape(shape, twigs);
       }
     },
-    frame({ camera, loaded, tier, key, now, time, dt = 0 }: StageFrame) {
+    frame({ camera, loaded, tier, key, now, dt = 0 }: StageFrame) {
       clock = now;
       leafy = crowns.due && thickOn(tier);
       if (forest.sync(loaded)) looked = null;
@@ -167,6 +168,13 @@ export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'r
         forest.setGreats(greatTreesAround(seed, x, z, GREAT_SIGHT, useGameStore.getState().worldBlocks), TREE_KIND.great);
       }
       if (ruins !== ruinsHere.version) { ruins = ruinsHere.version; forest.setRuins(ruinsHere.list); }
+      // Those on a beast's back, once all their shapes are here.
+      const { wanted } = carriedTrees, list = wanted && painter ? carriedTrees.list : [];
+      if (list.length && !carriedTrees.drawn) { let all = true; for (const { shape } of list) if (!here.has(shape)) { want(shape, 2); want(shape, 1); all = false; } carriedTrees.drawn = all; }
+      if (!list.length) carriedTrees.drawn = false;
+      const stand = carriedTrees.drawn ? carriedTrees.version : -1;
+      if (carried !== stand) { carried = stand; forest.setCarried(stand < 0 ? [] : list); }
+      if (stand >= 0) { carriedTrees.step?.(now, dt); forest.carry(carriedTrees.at); }
       // Real trees past the chunks, once there are leaves for them and until the tier asks for none.
       const reach = painter ? beyondTrees.reach : 0, asked = `${beyondTrees.version} ${loadedChunksVersion()} ${reach}`;
       if (beyond !== asked) { beyond = asked; forest.setBeyond(reach ? beyondTrees.list : NO_TREES, reach, landStands); beyondTrees.drawn = reach; }
@@ -177,13 +185,13 @@ export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'r
         crowns.begin(camera.position, crowns.on ? dealt : [], forest.planes);
         grew = painter.all(dealt, take, levelOf);
         for (const { shape } of ruinsHere.list) if (here.has(shape)) ruinsHere.drawn.add(shape); else want(shape, 2);
-        painter.uniforms.time.value = time;
         painter.uniforms.tick.value = (painter.uniforms.tick.value + 1) % 64;
       } else for (const d of dealt) if (d.count > 0) want(d.shape, d.level); // grown while the leaves are on their way
       if (felling.step(dt) || cast || grew) markShadowCastersChanged();
     },
     dispose() {
       ruinsHere.drawn.clear();
+      carriedTrees.drawn = false;
       beyondTrees.drawn = 0;
       felling.dispose();
       if (!painter) return;
@@ -227,7 +235,7 @@ export default function TreeField({ loaded = loadedTrees }: { loaded?: Loaded })
   useFrame(({ camera, clock }, delta) => {
     stage.current?.frame({
       camera, loaded, tier: useGameStore.getState().qualityTier, key: skyFrameRef.current.keyDir,
-      now: clock.elapsedTime, time: clock.elapsedTime, dt: worldDelta(delta),
+      now: clock.elapsedTime, dt: worldDelta(delta),
     });
   });
   return <group ref={group} name="forest" />;

@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 // The powers as the game runs them: the real rig, its door, the real wounds, over a flat floor and a body that stands where it is put.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import React from 'react';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
@@ -35,12 +34,12 @@ const { CombatSystem } = await import('../../src/systems/CombatSystem.tsx');
 const { PowersRig } = await import('../../src/powers/PowersRig.tsx');
 const { MANA, lightBlade } = await import('../../src/powers/caster.ts');
 const { canLift } = await import('../../src/powers/bodies.ts');
-const { QUICK_SHARE } = await import('../../src/powers/elements.ts');
+const { COST, QUICK_SHARE } = await import('../../src/powers/elements.ts');
 const { playerBlow } = await import('../../src/combat/damage.ts');
 const { breakIt, lightUp } = await import('../../src/powers/deeds.ts');
 const { burning, charged, hanging, iced } = await import('../../src/powers/states.ts');
 const { gain, wearRune } = await import('../../src/powers/book.ts');
-const { COST, HOLD_MS, hand, held } = await import('../../src/powers/spells.ts');
+const { HOLD_MS, hand, held } = await import('../../src/powers/spells.ts');
 const { holes, orbs } = await import('../../src/powers/fields.ts');
 const { plant, seeds } = await import('../../src/powers/runes/wild.ts');
 const { flights, patches } = await import('../../src/powers/stage.ts');

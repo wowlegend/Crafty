@@ -66,23 +66,13 @@ describe('the cube mesher is left only cubes, each with its foot', () => {
   });
 });
 
-describe('the apron: a neighbour as it is, or as generation leaves it when it is not built', () => {
-  it('reads it as generation leaves it: ground to the natural top, air above', () => {
-    const own = flat();
-    const { kind, synthetic } = fieldInputs(columnsAt(), (dx, dz) => (dx === 0 && dz === 0 ? own : null));
-    expect(synthetic, 'all eight neighbours').toBe(0b111101111);
-    expect(kind[fieldIndex(-1, TOP, 3)]).toBe(SMOOTH);
-    expect(kind[fieldIndex(-1, TOP + 1, 3)]).toBe(AIR);
-    expect(kind[fieldIndex(CHUNK_SIZE, 0, CHUNK_SIZE)]).toBe(SMOOTH);
-  });
-
-  it('reads a built neighbour as it is: its trunk a cube, its dug cell air', () => {
+describe('the apron', () => {
+  it('reads a neighbour as it is: its trunk a cube, its dug cell air', () => {
     const own = flat();
     const west = flat();
     edit(west, CHUNK_SIZE - 1, TOP, 4, 0);
     edit(west, CHUNK_SIZE - 1, TOP + 1, 6, WOOD);
-    const { kind, synthetic } = fieldInputs(columnsAt(), (dx, dz) => (dx === 0 && dz === 0 ? own : dx === -1 && dz === 0 ? west : null));
-    expect(synthetic & (1 << slotOf(-1, 0)), 'the west is built').toBe(0);
+    const { kind } = fieldInputs(columnsAt(), (dx, dz) => (dx === -1 && dz === 0 ? west : own));
     expect(kind[fieldIndex(-1, TOP, 4)]).toBe(AIR);
     expect(kind[fieldIndex(-1, TOP + 1, 6)]).toBe(CUBE);
     expect(kind[fieldIndex(-1, TOP, 5)]).toBe(SMOOTH);

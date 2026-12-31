@@ -11,6 +11,7 @@ import { isTouchDevice } from '../input/touchDevice.ts';
 import { GUN } from './shipShape.js';
 import { players } from '../net/players.ts';
 import { leadsWorld } from '../net/role.ts';
+import { wrapAngle } from '../utils/maths.ts';
 
 interface Vec { x: number; y: number; z: number }
 export interface Ball {
@@ -20,8 +21,9 @@ export interface Ball {
 }
 
 const REST_S = 0.85, RECOIL_S = 0.5;
-const NEAR_M = 22, FAR_M = 150, BALL_MPS = 74, DROP = 16;
-export const BLAST_M = 5;
+const NEAR_M = 22, FAR_M = 150;
+export const BALL_MPS = 74, DROP = 16;
+const BLAST_M = 5;
 const DAMAGE = 90;
 /** The leader has no more than a note of an ordinary mob this far from its own player (net/mobSync.ts SHOW_M). */
 const LEADER_SEES_M = 96;
@@ -112,7 +114,7 @@ export function stepGun(dt: number, camera: THREE.PerspectiveCamera | null, mann
     ship.onShip(GUN, _g);
     const dx = gun.mark.x - _g.x, dz = gun.mark.z - _g.z;
     const yaw = Math.atan2(-dx, -dz) - ship.hull().yaw, k = 1 - Math.exp(-14 * dt);
-    gun.yaw += Math.atan2(Math.sin(yaw - gun.yaw), Math.cos(yaw - gun.yaw)) * k;
+    gun.yaw += wrapAngle(yaw - gun.yaw) * k;
     gun.pitch += (0.06 + Math.min(0.3, Math.hypot(dx, dz) / 420) - gun.pitch) * k;
   }
   for (const b of gun.balls) {
@@ -122,19 +124,25 @@ export function stepGun(dt: number, camera: THREE.PerspectiveCamera | null, mann
   }
 }
 function fly(b: Ball, dt: number) {
+  const met = fall(b, dt);
+  if (met || struck(b.at)) land(b, met === 'water');
+}
+/** A ball `dt` seconds on: what stopped it, or null while it flies. */
+export function fall(b: Ball, dt: number): 'water' | 'ground' | null {
   b.v.y -= DROP * dt;
   b.at.addScaledVector(b.v, dt);
   b.left -= dt;
   const ground = surfaceBlockAt(b.at.x, b.at.z).groundY as number, face = seaFaceAt(b.at.x, b.at.z);
-  const wet = b.at.y < face && ground < face;
-  // The giant stops a ball with its shell, and claw, buds and eyes feel one as a spell: under a weight of 1 no other place is asked (missions/missions.ts).
-  if (b.left <= 0 || wet || b.at.y < ground + 0.4 || struck(b.at) || GameMethods.mission?.struckBySpell(b.at, 0.99)) land(b, wet);
+  if (b.at.y < face && ground < face) return 'water';
+  return b.left <= 0 || b.at.y < ground + 0.4 ? 'ground' : null;
 }
 function struck(p: Vec) {
   for (const e of mobsQuery.entities) {
     if (canPlayerDamage(e) && !e.isAlly && Math.hypot(e.position.x - p.x, e.position.y + 0.5 - p.y, e.position.z - p.z) < 1.8) return true;
   }
-  return targets.some((t) => t.meets?.(p));
+  if (targets.some((t) => t.meets?.(p))) return true;
+  // The giant stops a ball with its shell, and claw, buds and eyes feel one as a spell: under a weight of 1 no other place is asked (missions/missions.ts).
+  return !!GameMethods.mission?.struckBySpell(p, 0.99);
 }
 function land(b: Ball, water: boolean) {
   b.on = false;

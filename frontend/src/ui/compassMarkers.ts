@@ -29,7 +29,6 @@ export const SIEGE_SLOTS = 2; // a night's waves come from at most two bearings 
 /** Friends on it: the nearest. There are three at most in a world of one's own. */
 export const MATE_SLOTS = 3;
 
-const EMPTY_SET: ReadonlySet<number> = new Set();
 
 export interface Mark extends Marker { text: string; /** Whose colour it wears. */ who?: string }
 export interface CompassProps { bossActive: boolean; chests?: readonly { id: number; position: readonly number[] }[]; openedChestIds?: ReadonlySet<number> }
@@ -79,11 +78,10 @@ export function markersNow(state: GameState, pp: Flat, props: CompassProps, cach
   if (seen) dest('npc', seen.x, seen.z, HIDE_WITHIN_M.npc, true);
   const near = mates().map((f) => ({ f, m: Math.round(Math.hypot(f.x - pp.x, f.z - pp.z)) })).filter(({ m }) => m > HIDE_WITHIN_M.mate!).sort((a, b) => a.m - b.m).slice(0, MATE_SLOTS);
   near.forEach(({ f, m }, i) => out.push({ id: `mate:${i}`, kind: 'mate', bearing: bearingTo(f.x, f.z, pp.x, pp.z), text: `${shortText(f, state.locale)} ${t('hud.distance', { m })}`, who: colourHex(f.colour) }));
-  const opened = props.openedChestIds || EMPTY_SET;
   let chests = 0;
   for (const c of (far && props.chests) || []) {
     if (chests >= CHEST_SLOTS) break;
-    if (opened.has(c.id)) continue;
+    if (props.openedChestIds?.has(c.id)) continue;
     if (Math.hypot(c.position[0] - pp.x, c.position[2] - pp.z) > CHEST_RANGE_M) continue;
     out.push({ id: `chest:${chests}`, kind: 'chest', bearing: bearingTo(c.position[0], c.position[2], pp.x, pp.z), text: '' });
     chests += 1;

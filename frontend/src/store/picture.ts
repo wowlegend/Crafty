@@ -14,7 +14,7 @@ export interface PictureFields {
   /** The best tier this device holds with room to spare (render/deviceTier.ts). */
   qualityCeiling: Tier;
   renderDistancePin: Tier | null;
-  /** Of the points it would shade, how many the world does while this machine is short of time (render/tierGovernor.ts rule 5). */
+  /** Of the points it would shade, how many the world does while this machine is short of time (render/tierGovernor.ts governorEases). */
   pointsEased: number;
   /** A probe or the speed test holds the picture as it is. */
   pictureHeld: boolean;
@@ -28,8 +28,7 @@ export interface PictureTakes {
 }
 
 export const picture = (set: SetState) => ({
-  // The tier in force, and the best one this device's card holds with room to spare (render/deviceTier.ts): the governor never climbs past
-  // that. App sets both at startup.
+  // The tier in force, and the best one this device's card holds with room to spare (render/deviceTier.ts). App sets both at startup.
   qualityTier: 'low',
   setQualityTier: (tier, litAs = null) => set({ qualityTier: tier, litAs }),
   litAs: null,
@@ -50,8 +49,6 @@ export const picture = (set: SetState) => ({
   // How far a storm darkens the sky now: 0 clear, about 0.85 in rain or snow.
   weatherMoodBoost: 0,
   setWeatherMoodBoost: (n, from = 'weather') => { skyBoosts[from] = Number(n) || 0; set({ weatherMoodBoost: Math.max(skyBoosts.weather, skyBoosts.mission) }); },
-  // Written as the sun crosses the horizon, never each frame.
-  sunAboveHorizon: true,
   // The player's eye is under the sea or a river (player/film.ts).
   submerged: false,
 }) satisfies Slice;

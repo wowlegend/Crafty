@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { makeTravel, noteKite, stepTravel, tossPlayer, movedTravel, travelPose, unloadedFloor, travelLead, OPEN_CLEARANCE_M } from './travel.js';
+import { makeTravel, noteKite, stepTravel, tossPlayer, movedTravel, travelPose, unloadedFloor, travelLead, OPEN_CLEARANCE_M, FOLD_AFTER_S } from './travel.js';
 import { handsFull } from './playerTravel.ts';
 import { biteHook, throwHook } from './hook.js';
 import { updraftOf, liftTop, UPDRAFT } from './updrafts.js';
@@ -10,7 +10,7 @@ const base = {
   ready: () => true, landY: () => 50,
 };
 const f = (over) => ({ ...base, ...over });
-const flying = () => { const tr = makeTravel(); stepTravel(tr, f({ down: true })); stepTravel(tr, f({})); return tr; };
+const flying = (s = FOLD_AFTER_S) => { const tr = makeTravel(); stepTravel(tr, f({ down: true })); for (let t = 0; t <= s; t += base.dt) stepTravel(tr, f({})); return tr; };
 
 it('a line that hauled them to the ship is let go at her wheel, and does not wait to take them off her deck', () => {
   const line = () => { const h = throwHook({ x: 0, y: 90, z: -60, nx: 0, ny: 0, nz: 1 }, 62); biteHook(h, base.pos); return Object.assign(makeTravel(), { mode: 'haul', hook: h }); };
@@ -65,6 +65,14 @@ describe('opening and folding the kite', () => {
     expect(trip.on).toBe(true);
     expect(trip.vel.y).toBeGreaterThan(4);
     expect(stepTravel(tr, f({ grounded: true, updraft: UPDRAFT.climb })).on).toBe(true);
+  });
+  it('jump and then press in the air, as one is taught, flies off the watchtower: there the jump has opened it already, and the second press does not shut it', () => {
+    const tr = makeTravel(), board = { updraft: UPDRAFT.climb };
+    expect(stepTravel(tr, f({ ...board, down: true, jumped: true, grounded: true })).opened).toBe(true);
+    for (let i = 0; i < 20; i++) stepTravel(tr, f(board));
+    expect(stepTravel(tr, f({ ...board, down: true })).on).toBe(true);
+    for (let i = 0; i < 40; i++) stepTravel(tr, f(board));
+    expect(tr.mode).toBe('glide');
   });
   it('a held key is one press: it neither folds what it opened nor opens again', () => {
     const tr = makeTravel();

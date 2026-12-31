@@ -1,7 +1,5 @@
-// touchStrings.ts — the lines a touch device reads in place of ones that name a keyboard key or a mouse button
-// (i18n.js t). Loaded only on a touch device (App.jsx), so the boot chunk carries none of them. A line that was only
-// keys is empty: its footer hides (empty:hidden) and the panel's own close button stays. The night chunk's lines
-// (night/nightStrings.js) are here too: t() reads this table first whichever chunk merged the base line.
+// touchStrings.ts: what a touch device reads in place of a line that names a key or a mouse button (i18n.ts t). A line that was only keys is empty, and
+// its place hides. Only such a device loads it.
 
 import type { Line } from './i18n.ts';
 

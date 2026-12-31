@@ -9,7 +9,7 @@ import { BIOME_TINT, AO_FLOOR } from './biomeTable.ts';
 import { TERRAIN_SURFACE } from './terrainSurface.ts';
 import { biomeTintMask } from './terrainTint.ts';
 import { terrainTextures } from './terrainTextures.ts';
-import { sunDirRef, cloudCoverRef } from '../render/mood.ts';
+import { sunDirRef } from '../render/mood.ts';
 import { oreGlowTable, GLOW_LAYERS, SUN_UP, SUN_DOWN } from './oreGlow.ts';
 import { LEAF_LAYER, SWAY_AMP, SWAY_K, SWAY_W, LEAF_TRANSLUCENCY, BACK_POWER, LEAF_SUN, DAY_LO, DAY_HI } from './leafFeel.ts';
 import { BLOCK_NAME } from './blockIds.ts';
@@ -17,6 +17,7 @@ import { FACE_ROLE, BLOCK_LAYER_COUNT, TEXTURE_LAYER_COUNT, faceLayerTable, type
 import { coverMap, COVER_SIZE } from '../render/coverMap.ts';
 import { coverReader, landUnderGrass } from '../render/coverNodes.ts';
 import { shoreReach, wetByShore } from '../render/waterNodes.ts';
+import { SEA_LEVEL } from './oceanProfile.ts';
 import { landGradeNode, cloudShadeNode } from '../render/landNodes.ts';
 import { countryNow } from '../render/countryAir.ts';
 import { skyWeather } from '../render/skyWeather.ts';
@@ -50,7 +51,6 @@ export function createTerrainNodeMaterial() {
     uAoFloor: uniform(new THREE.Color(AO_FLOOR, AO_FLOOR, AO_FLOOR)),
     uTime: uniform(0),
     uSunDir: uniform(sunDirRef.current.clone()),
-    uCloudCover: uniform(cloudCoverRef.current),
   };
   const wetness = uniform(0).onFrameUpdate(() => Math.max(skyWeather.wetness, countryNow.wet));
   // Under a closed sky the light comes from all of it, and nothing wet shows a sun that is not there.
@@ -161,6 +161,8 @@ export function createTerrainNodeMaterial() {
     If(smoothV.greaterThan(SMOOTH_MARK), () => {
       const rain = wetness.mul(smoothstep(0.5, 0.8, n.y)).mul(0.86); // puddles, and not a flood
       layGround({ p: worldPos, n, dx, dy, far, small: patches, mat: vMat, wild: vWild, turf: vTurf, bed: vNormal.w, open: vLand.x, wet: max(rain, wet), cave: smoothstep(0.6, 0.2, vCave.w).toVar() }, found);
+      // Only a skin of water over a thing shines: under the sea itself nothing does.
+      found.rough.assign(max(found.rough, wet.mul(smoothstep(0.05, 0.5, float(SEA_LEVEL).sub(worldPos.y))).mul(0.95)));
       found.albedo.mulAssign(mix(u.uAoFloor.mul(1.2), vec3(1), shade));
     }).Else(() => {
       const pair = wears.element(int(clamp(blockType.add(0.5), 0, BLOCK_LAYER_COUNT - 1)));
@@ -217,7 +219,7 @@ export function createTerrainNodeMaterial() {
   material.userData.openSky = true; // its own number says how much of the sky's light comes to a wall
   material.aoNode = found.ao.mul(vCave.w);
   material.emissiveNode = emissive();
-  const shade = cloudShadeNode(worldPos, u.uSunDir, u.uTime, u.uCloudCover);
+  const shade = cloudShadeNode(worldPos, u.uSunDir);
   material.receivedShadowNode = Fn(([shadow]: [Vec3]) => shadow.mul(shade).mul(vLand.y).mul(smoothstep(...CAVE_SUN, vCave.w))) as unknown as () => Node; // called with the shadow
   material.userData.shader = { uniforms: { ...u, uOreGlow: { value: oreGlowK.array } } };
   material.name = 'terrain';

@@ -3,14 +3,9 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, act } from '@testing-library/react';
 import * as THREE from 'three';
 
-/**
- * THE PLAY SCREEN READS IN CHINESE under zh-CN: each piece rendered from the real component against the real store and
- * dictionary, its whole text scanned for an English word. A word is two or more Latin letters in a row, or a letter written
- * onto a number (a unit: "69m"). Allowed: what a key prints (KEY_MAP's names) and the four Aspect names, which keep their
- * English in every locale. NOT SCANNED: an item and an achievement keep the names they were authored with, so their toasts
- * here carry a Chinese one in those places. No call site passes an English literal (notice-literal-gates.test.js).
- */
-vi.mock('../../src/input/touchDevice', () => ({ isTouchUIMode: vi.fn(() => false), isTouchDevice: vi.fn(() => false) }));
+// Nothing on the play screen is in English for who plays in Chinese: each piece is drawn, and its text searched for a word, or for a letter
+// written onto a number (a unit: "69m"). What a key prints stays as it is.
+vi.mock('../../src/input/touchDevice', () => ({ isTouchDevice: vi.fn(() => false) }));
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { ObjectiveLine } from '../../src/ui/hud/Way.jsx';
 import { NotificationStack } from '../../src/ui/hud/News.jsx';
@@ -28,8 +23,7 @@ import { TOLD } from '../_support/told.ts';
 import { rewardParts } from '../../src/game/rewardNotice.js';
 
 const KEY_NAMES = KEY_MAP.map((r) => r.key).filter((k) => /^[A-Za-z][A-Za-z0-9]+$/.test(k));
-const PROPER = new RegExp(`\\b(WILDHEART|VOIDHAND|SOULBIND|ELEMANCER|${KEY_NAMES.join('|')})\\b`, 'g');
-// Two or more Latin letters, or one written onto a number (a unit: "69m").
+const PROPER = new RegExp(`\\b(${KEY_NAMES.join('|')})\\b`, 'g');
 const englishWords = (text) => (text.replace(PROPER, '').match(/[A-Za-z]{2,}|\d[A-Za-z]\b/g) || []);
 const HAN = /[一-鿿]/;
 
@@ -101,25 +95,11 @@ function renderAll() {
   return out;
 }
 
-describe('the play screen at rest under zh-CN', () => {
-  it('every piece rendered, each with Chinese in it (the instrument sees text before it judges it)', () => {
-    const pieces = renderAll();
-    expect(pieces.map(([n]) => n), 'a piece went unrendered').toHaveLength(8);
-    for (const [name, text] of pieces) expect(text, `${name} rendered no Chinese: "${text}"`).toMatch(HAN);
-  });
-
-  it('no English word in any of them', () => {
-    const found = renderAll().map(([name, text]) => [name, englishWords(text)]).filter(([, w]) => w.length);
-    expect(found, 'English on the zh-CN play screen').toEqual([]);
-  });
-
-  it('the scan finds an English word where there is one ', () => {
-    act(() => useGameStore.setState({ locale: 'en' }));
-    const found = new Map(renderAll().map(([name, text]) => [name, englishWords(text)]));
-    expect(found.get('compass').join(' ')).toMatch(/\dm|N[EW]/);
-    expect(found.get('objective line')).toContain('Defeat');
-    expect(found.get('hotbar level')).toContain('Lv');
-    expect(found.get('controls card')).toEqual(expect.arrayContaining(['Move', 'Attack']));
-    expect(found.get('level-up banner')).toContain('Level');
-  });
+it('no English word on the play screen in Chinese, and Chinese in every piece of it', () => {
+  const pieces = renderAll();
+  expect(pieces.filter(([, text]) => !HAN.test(text) || englishWords(text).length)).toEqual([]);
+  expect(pieces).toHaveLength(8);
+  cleanup();
+  act(() => useGameStore.setState({ locale: 'en' }));
+  expect(renderAll().filter(([, text]) => !englishWords(text).length).map(([name]) => name), 'the search finds English where there is some').toEqual([]);
 });

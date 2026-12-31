@@ -9,8 +9,8 @@ export interface Capsule { a: readonly [number, number, number]; b: readonly [nu
 export interface Stand { x: number; y: number; z: number; yaw: number; tilt?: number }
 export const SHOULDER_M = 1.22;
 
-/** Where an edge met a body. `at` is on the skin, `dir` the way the edge was going there, both world; `along` metres up the weapon from the grip. */
-export interface Meeting { ms: number; at: Vec3; dir: Vec3; along: number; part: Capsule['part'] }
+/** Where an edge met a body. `at` is on the skin, `dir` the way the edge was going there, both world. */
+export interface Meeting { ms: number; at: Vec3; dir: Vec3; part: Capsule['part'] }
 
 /** The sweep's steps are no longer than this, ms: a fast edge goes a hand's width in it. */
 const STEP_MS = 3;
@@ -113,7 +113,7 @@ export function sweep(path: Path, edge: readonly [number, number], from: number,
       let vx = px - _was[0] - (_was[3] - _was[0]) * s, vy = py - _was[1] - (_was[4] - _was[1]) * s, vz = pz - _was[2] - (_was[5] - _was[2]) * s;
       const v = Math.hypot(vx, vy, vz) || 1;
       vx /= v; vy /= v; vz /= v;
-      return { ms, at: { x: bx + (px - bx) * k, y: by + (py - by) * k, z: bz + (pz - bz) * k }, dir: { x: vx, y: vy, z: vz }, along: edge[0] + (edge[1] - edge[0]) * s, part: cap.part };
+      return { ms, at: { x: bx + (px - bx) * k, y: by + (py - by) * k, z: bz + (pz - bz) * k }, dir: { x: vx, y: vy, z: vz }, part: cap.part };
     }
   }
   return null;

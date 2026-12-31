@@ -74,26 +74,17 @@ export const CombatSystem = () => {
       if (entity.affix) splits(entity);
       const purse = mine && !blood ? Math.round(killCoins(entity.type, entity.elite, !entity.passive) * (entity.mission === 'rift' ? 0.25 : 1)) : 0; // up there they come by the dozen
       if (purse > 0) spillPurse(purse, 3, [entity.position.x, entity.position.y, entity.position.z]);
-      emitMobKill(entity.type, [entity.position.x, entity.position.y, entity.position.z], attributionSource(source), entity); // M3.5 fan-out + B3-M1 attribution
-      // M2 #7 death weight: defer removal behind a dissolve so a kill has WEIGHT (XP / spark / kill-bus
-      // already fired this frame). The dying-sweep removes the corpse after the dissolve elapses.
-      entity.dyingUntil = performance.now() + DEATH_DISSOLVE_MS;
+      emitMobKill(entity.type, [entity.position.x, entity.position.y, entity.position.z], attributionSource(source), entity);
+      entity.dyingUntil = performance.now() + DEATH_DISSOLVE_MS; // gone once it has dissolved (corpseSweep.ts)
     };
 
     const damageMob = (id: EntityId, damage = 25, type: DamageKind = 'physical', source: DamageSource = 'player', seeps = false) => {
-      // THE DRAGON ON THE ONE DAMAGE PATH (reset plan row 25; DECISIONS 2026-10-30 item 126): the
-      // squad, the element zones and the burns find the dragon beside the mobs (game/bossCombat.js bossTargets) and
-      // hand its id here, as they hand a mob's.
+      // The squad, the elements and the burns find the dragon beside the mobs, and hand its id here as they do a mob's.
       if (id === BOSS_TARGET_ID) return hitDragon(damage, type, source, seeps);
       const entity = mobsQuery.entities.find(e => e.id === id);
       if (!entity) return null;
 
-      // B1 (18-domain review): THE choke point. Every damage path in the game funnels through here —
-      // melee, the powers, the burns, element zones (which apply to
-      // `mobsQuery.entities` wholesale), and ally squad AI. The hub questgivers sit in
-      // mobsQuery on purpose (they reuse the MobModel renderer), so ONE guard here is what makes
-      // "you cannot delete the game's service layer by mashing left-click" an invariant rather than
-      // a filter each caller has to remember. Refuse before any side effect fires.
+      // The village's people stand among the mobs, and every way to do harm comes through here: this one line keeps them alive.
       if (!canPlayerDamage(entity)) return null;
 
       // A guardian under its crust (missions/): nothing gets through until the bell's toll cracks it off.
@@ -129,21 +120,8 @@ export const CombatSystem = () => {
       if (!entity.remote) damage = spared(entity, damage, source, worldNow(), () => wantsIt(entity));
       if (damage <= 0) return entity;
 
-      // Phase 9 / S1-D-M1: Visceral Hitstop (micro-freeze for game feel).
-      // Was a MAIN-THREAD BUSY-WAIT (a spin loop on the wall clock) that froze
-      // the entire tab — rendering, audio, AND input — for 35ms. Replaced with a
-      // non-blocking store flag: a `performance.now()` timestamp the player movement
-      // loop reads to clamp its motion toward zero for the window. Same felt micro-
-      // freeze, zero main-thread stall, and it benefits every damageMob caller
-      // (melee AND spells). Shorter window (28ms) since it's now a true motion dip,
-      // not a wall-clock stall stacked on top of frame time.
-      // S2-B3-M1: hitstop is PLAYER feel — an ally's hit must not clamp the player's motion.
-      // SOTA M1: weight-TIERED hitstop (was a flat 28ms that collapsed the light/heavy/crit hierarchy --
-      // the audit's #1 game-feel gap). Tier by the incoming damage (matches the isCrit>=40 proxy below) +
-      // scale by the global juiceIntensity dial.
-      // isDirectPlayerHit, not isPlayerSource: a burn TICK is the player's damage but not the player's
-      // input, and clamping their motion four times after the cast is a bug wearing feel's clothes.
-      // How hard it lands is what it takes out of this one: thirty is a third of a husk and a scratch on a brute.
+      // The freeze is the player's feel: not for an ally's hit, nor for each tick of a burn. How long it lasts goes by what the blow
+      // takes out of this one: thirty is a third of a husk and a scratch on a brute.
       const force = Math.min(damage, (damage * 100) / (entity.maxHealth || 100));
       if (isDirectPlayerHit(source)) {
         const ji = useGameStore.getState().juiceIntensity ?? 1;
@@ -152,10 +130,7 @@ export const CombatSystem = () => {
 
       const store = useGameStore.getState();
 
-      // Hit direction (away-from-player, world unit) -- computed up-front so the camera shake, the
-      // spark cone, AND the flinch tilt all share the SAME vector (pure pulls -> game/mobHitFx.js).
-      // Away from the body, where the mobs sense the player (systems/playerSensePoint.js), not from the camera:
-      // the roar's reveal stands the camera 4.5 m behind the body, and a mob is knocked away from the blow.
+      // Away from the body, not from the camera, which the roar stands some metres behind it.
       const { knockback, hitDir } = hitKnockback(entity.position, store.gameCamera ? playerSensePoint(store.gameCamera, _from) : null);
       // What seeps in pushes nobody, and neither flashes, sounds nor sparks as a blow does: a body that stands in fire would flicker white with
       // every tick of it, and a cut among them would be one flash more.
@@ -164,18 +139,10 @@ export const CombatSystem = () => {
         entity.hitDirection = new THREE.Vector3(hitDir[0], hitDir[1], hitDir[2]);
       }
 
-      // NOTE (M5 review [B]): this is a MAGNITUDE proxy ("big hit -> bigger spray"), NOT the crit
-      // source-of-truth (that's the real isCrit at player/swing.ts triggerMeleeAttack). Since M5 the
-      // incoming `damage` is form-multiplied, so heavy beast forms (ice/golem) cross 40 more often and
-      // light forms (comet/hawk) less — intended feel. Thread the real isCrit here only if Kevin wants
-      // the spray to track the crit ROLL rather than the damage magnitude (combat-differentiation depth).
+      // A big hit, not a rolled critical: it asks for more sparks and shakes the camera harder.
       const isCrit = force >= 40;
-      // S2-B3-M1: camera shake is PLAYER feel — 3 allies on attack cooldowns would judder it continuously.
-      if (isDirectPlayerHit(source) && store.triggerCameraShake) {
-        store.triggerCameraShake(isCrit ? 1.6 : 1.0, hitDir[0], hitDir[2]);
-      }
+      if (isDirectPlayerHit(source)) store.triggerCameraShake(isCrit ? 1.6 : 1.0, hitDir[0], hitDir[2]);
 
-      // Phase 11: Spatial Hit Sound
       // A blade sounds and sparks its own (fight/FightHero.tsx), and so does that of a friend who is near.
       const byBlade = source === 'player-blade' || source === 'friend' && type === 'physical' && showsBlow(entity.hitBy, entity.position);
       if (seeps || byBlade && !broken) { /* there */ } else if (type === 'physical' && !broken && isDirectPlayerHit(source) && fightLine.hear) {
@@ -186,7 +153,6 @@ export const CombatSystem = () => {
         playHit();
       }
 
-      // SOTA High-performance fully GPU-driven particle burst triggering
       if (store.triggerGPUSparks && !seeps && !(byBlade && type === 'physical')) {
         const { color: sparkColor, count } = sparkFor(type, isCrit); // pure pull -> game/mobHitFx.js (S3-M6)
 
@@ -286,7 +252,7 @@ export const CombatSystem = () => {
       return bossCombat;
     };
 
-    // S2-B3-M3: capture a mob into the squad — the SNARE bind's apply-path (M4 calls this).
+    /** Takes a monster into the squad: the snare's bind. */
     const captureMob = (id: EntityId) => {
       const entity = mobsQuery.entities.find(e => e.id === id);
       if (!entity || entity.health <= 0) return null;
@@ -299,17 +265,10 @@ export const CombatSystem = () => {
     GameMethods.killMob = killMob;
     GameMethods.captureMob = captureMob;
 
-    // B1: projectile hit-resolution is a NEAREST test, not a first-in-ECS test. The old `.find()`
-    // returned whichever entity miniplex happened to hold first, so a fireball aimed dead at a zombie
-    // resolved against a cow standing behind it if the cow was inserted first. `nearestDamageable`
-    // also skips the questgivers, so a spell now passes THROUGH the healer to the enemy behind her
-    // instead of detonating on her face.
+    // The nearest, not the first: a fireball flies through a villager to the enemy behind them, and hits the zombie before the cow.
     const checkMobCollision = (pos: Point, range = 3) => nearestDamageable(mobsQuery.entities, pos, range, useGameStore.getState().getMobFloor);
 
-    // Cone geometry lives in the pure, unit-tested `isPointInCone` (src/combat/cone.js) so the SAME
-    // front-arc test is reused for the boss (player/swing.ts triggerMeleeAttack). B1 adds the allegiance
-    // filter: `damageableInCone` = in-cone AND not a hub questgiver. Livestock stay in — hunting is a
-    // feature; deleting the merchant is not. A wall in the way stops the swing, the snare and the aim alike (combat/blowPath.ts).
+    // Beasts of the field can be hit, the people of the village cannot. A wall in the way stops the swing, the snare and the aim alike.
     const checkMobsInMeleeCone = (playerPos: Point, lookDir: Point, range = 4.5, angleRad = Math.PI / 2) =>
       damageableInCone(mobsQuery.entities, playerPos, lookDir, range, angleRad, useGameStore.getState().getMobFloor);
 

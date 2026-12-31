@@ -349,7 +349,7 @@ def band(atlas, form, key, line, ys, soft, start, N, turns, push, phase=0.0, tin
     # Outward of the outline itself: across it and round it.
     T = np.stack([np.cos(a) * form.wide, 0 * a, -np.sin(a) * form.long], -1)
     G = np.gradient(B, ys, axis=0)
-    n = unit(np.cross(T, G)) if True else None
+    n = unit(np.cross(T, G))
     n = n * np.sign((n * np.stack([np.sin(a), 0 * a + 0.4, np.cos(a)], -1)).sum(-1, keepdims=True))
     V = B + n * h[..., None]
     V[:, -1] = V[:, 0]

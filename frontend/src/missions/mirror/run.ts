@@ -1,7 +1,6 @@
 // run.ts — the Mirror Shrine in the running game: it traces the light, turns the mirrors a blow or a hand falls on, wakes the
 // doors whose eyes the light finds, and keeps the court's keeper. The story's record is the store's `missions.mirror`
 // (missions/mirror/rules.ts moves it). Each browser traces the light its player and the friends beside them bend, and asks for what it woke.
-import { isPlayersBlow } from '../../combat/damageSource.ts';
 import type { DamageSource } from '../../GameMethods.ts';
 import type { Mob } from '../../ecs/entity.ts';
 import type { GameState } from '../../store/gameState.ts';
@@ -36,7 +35,8 @@ const SHUT: { door: Door; shut(r: MirrorStory): boolean }[] = [
 const inDoor = ({ at, across, width, height }: Door, x: number, h: number, z: number) => h >= 0 && h < height && (across === 'z'
   ? x === Math.floor(at.x) && Math.abs(z + 0.5 - at.z) < width / 2 + 0.1
   : z === Math.floor(at.z) && Math.abs(x + 0.5 - at.x) < width / 2 + 0.1);
-const inCourt = (p: Local, by = 0) => p.x > COURT.x[0] - by && p.x < COURT.x[1] + by && p.z > COURT.z[0] - by && p.z < COURT.z[1] - 1 + by && p.h > -1 && p.h < 11;
+/** In the court, up to the very wall beside its door, or `by` metres past its walls; `door` the same through the door. */
+const inCourt = (p: Local, by = 0, door = by) => p.x > COURT.x[0] - by && p.x < COURT.x[1] + by && p.z > COURT.z[0] - by && p.z < COURT.z[1] + door && p.h > -1 && p.h < 11;
 /** The keeper of the court: how long the light must hold it before its dark tears, how long it then stays bare, and how
  *  much it can take. */
 export const KEEP = Object.freeze({ tearMs: 450, bareMs: 4200, wakeMs: 1200, /** Light blows of whoever is here. */ blows: 165, /** Of their health, its plainest blow. */ share: 0.105 });
@@ -59,7 +59,7 @@ type Game = Pick<GameState, 'missions' | 'missionHere'> & Partial<Pick<GameState
 export type MirrorRun = ReturnType<typeof makeMirror>;
 
 export function makeMirror(deps: MissionDeps<Game>) {
-  const { getState, now, mobs, remove, sites } = deps;
+  const { getState, now, remove, sites } = deps;
   const id = 'mirror';
   const kit: MissionKit<MirrorStory, BuiltSite, MirrorEvent> = missionKit(id, { sanitize, step, fresh: FRESH, leads: ['heard', 'seen', 'keeper'] }, deps, changedTo);
   const { record, ask, site, near, local, world } = kit;
@@ -118,7 +118,7 @@ export function makeMirror(deps: MissionDeps<Game>) {
     };
   })();
 
-  const keeper = () => { for (const e of mobs()) if (e.mission === id && e.keeper && e.health > 0 && !e.dyingUntil) return e; return null; };
+  const keeper = kit.boss;
   const spotOf = (e: Mob | null) => (e ? Math.min(2, Math.floor((1 - e.health / e.maxHealth) * 3)) : 0);
 
   // A friend who stands in the light with the hand mirror says which way they send it, in thousandths, in this place's own frame.
@@ -261,14 +261,7 @@ export function makeMirror(deps: MissionDeps<Game>) {
     offer: () => (chestNear() ? 'act.chest' : near(me(), REACH_M) && mirrorBy(kit.me(), USE_M) ? 'act.mirror' : null),
     bellAhead: ahead,
     swing(at: Point, dir: Point) { const k = ahead(at, dir); return !!k && turn(k); },
-    clang(mob: Mob, source?: DamageSource) {
-      if (mob.mission !== id || (source !== undefined && !isPlayersBlow(source))) return;
-      const t = now();
-      if (t - (mob.clangAt || 0) < 500) return;
-      mob.clangAt = t;
-      getState().playSpatialSound?.('shadePass', [mob.position.x, mob.position.y, mob.position.z], 1, 24);
-      kit.say('mission.mirror.said.shade');
-    },
+    clang(e: Mob, source?: DamageSource) { kit.clang(e, source, 500, 'shadePass', 'mission.mirror.said.shade'); },
     use() {
       const event = chestNear();
       if (event) return ask(event);
@@ -292,13 +285,13 @@ export function makeMirror(deps: MissionDeps<Game>) {
     },
     /** A flash of the sunstone (missions/sunstone.ts) is light too. */
     flashed(e: Mob) { if (e.mission !== id || !e.keeper) return false; request('missions.mirror.light'); return true; },
-    killed(e: Mob | undefined) { if (e?.mission !== id || !e.keeper) return; if (e.again) kit.beaten(); else ask('keeper'); },
+    killed(e: Mob | undefined) { kit.fell(e, 'keeper'); },
 
     fx,
     tick() {
       if (due && now() >= due.at) { const { then } = due; due = null; then(); }
       const up = keeper();
-      if (up && filmed !== (up.again || 0) && inCourt(kit.me(), 3)) {
+      if (up && filmed !== (up.again || 0) && inCourt(kit.me(), 3, 2)) {
         filmed = up.again || 0;
         if (!up.again) kit.card('mission.mirror.card.keeper');
         kit.film([{ from: { x: 3.4, h: 2.6, z: -17.4 }, to: { x: 1.9, h: 1.1, z: -20.6 }, look: { ...KEEPER, h: 0.9 }, lookTo: { ...KEEPER, h: 1.2 }, ms: 2800, title: 'rematch.mirror' }]);
@@ -313,7 +306,7 @@ export function makeMirror(deps: MissionDeps<Game>) {
       if (!r.seen && inside.some((p) => p.z < 16 && p.z > 0 && Math.abs(p.x) < 9 && p.h > 0 && p.h < 7)) ask('seen');
       // It is made of the court's dark, so it cannot leave it: past the door it comes apart, and forms again inside as hurt
       // as it was.
-      if (e && !inCourt(local(e.position.x, e.position.y, e.position.z), 1.5)) { hurt = e.again ? Infinity : e.health; remove(e); keeperAt = 0; return; }
+      if (e && !inCourt(local(e.position.x, e.position.y, e.position.z), 1.5, 0.5)) { hurt = e.again ? Infinity : e.health; remove(e); keeperAt = 0; return; }
       if (r.court && !r.keeper && !e && inside.some((p) => inCourt(p))) {
         keeperAt ||= t + KEEP.wakeMs;
         if (t > keeperAt) {

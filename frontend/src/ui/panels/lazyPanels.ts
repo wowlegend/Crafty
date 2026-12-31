@@ -1,25 +1,15 @@
-// lazyPanels.js — the panels, loaded on demand from ONE chunk (plan 2026-09-23-crafty-lazy-panels).
-//
-// Every on-demand panel (inventory, the Forge, magic, building, settings, spell upgrades, chest, trading, quest log,
-// credits, world manager) was in the boot bundle, parsed before the first frame and paid for by every player who
-// never opens half of them — and the byte budget for that chunk had 0.7 KB left. They now share one import():
-// one request, one chunk. prefetchPanels() starts it once the game is idle, so the first panel a player opens is
-// normally already there; a panel opened before that renders nothing for the moment the chunk takes (Suspense).
+// lazyPanels.ts: every panel, from one download (panelBundle.ts) that is asked for once the game is idle. One opened before it is here shows
+// nothing for that moment.
 import { lazy, createElement, useRef, type ComponentProps, type ComponentType, type FunctionComponent, type LazyExoticComponent } from 'react';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { t } from '../../i18n/i18n.ts';
 import { onceRetrying, PanelBoundary } from '../../utils/late.ts';
 
 /**
- * The loader and a panel factory over any chunk loader (the tests drive a fake one; the game passes panelBundle).
- *
- * A panel whose chunk has LOADED renders the component directly (QUEUE R9.4): React.lazy suspends on its first
- * render even when its promise has already resolved (its .then marks it a microtask later — React 19.2.8's
- * lazyInitializer), so going through a lazy after the idle prefetch still showed a blank beat on every first open.
- * An instance that opened through the lazy stays on it: switching the element type under an open panel would
- * remount it and drop its state.
+ * A panel whose download is here is drawn straight away: a lazy suspends at its first render even when it has long resolved, and the panel would
+ * blink. One that opened through the lazy stays on it, since another type under an open panel would mount it anew and lose its state.
  */
-export function makeLazyPanels<M extends { readonly [name: string]: ComponentType<any> }>(load: () => Promise<M>, { onChunkFail }: { onChunkFail?: () => void } = {}) {
+function makeLazyPanels<M extends { readonly [name: string]: ComponentType<any> }>(load: () => Promise<M>, { onChunkFail }: { onChunkFail?: () => void } = {}) {
   let loaded: M | null = null;
   const loadPanels = onceRetrying(() => load().then((m) => { loaded = m; return m; }));
   const lazyPanel = <K extends string & keyof M>(name: K) => {
@@ -37,10 +27,9 @@ export function makeLazyPanels<M extends { readonly [name: string]: ComponentTyp
   return { loadPanels, lazyPanel };
 }
 
-// The player hears why the panel did not open. Offline, or a tab left open across a deploy (its old hashed chunk now
-// 404s on every retry) — the notice names both, since only a reload fixes the second.
+// Offline, or a tab left open while a new version came, whose old file is gone: the notice names both, since only a reload helps the second.
 const said = {
-  // At the title it is said there (ui/title/TitleScreen.jsx): a notice would wait for play.
+  // At the title it is said there (ui/title/TitleScreen.tsx): a notice would wait for play.
   onChunkFail: () => {
     if (useGameStore.getState().atTitle) useGameStore.setState({ titleNotice: 'notice.panelLoadFailed' });
     else useGameStore.getState().addNotification?.(t('notice.panelLoadFailed'), 'warn');
@@ -48,10 +37,9 @@ const said = {
 };
 const panels = makeLazyPanels(() => import('./panelBundle.js'), said);
 
-/** The panel chunk, imported once (and again only after a failure). */
 export const loadPanels = panels.loadPanels;
 
-/** Start loading the panels without waiting (called on idle after boot). A failure here is silent: loadPanels retries. */
+/** Ask for them ahead of need. A failure is nobody's yet: the panel that is opened asks again. */
 export function prefetchPanels() {
   loadPanels().catch(() => {});
 }
@@ -67,8 +55,6 @@ export const WorldManager = lazyPanel('WorldManager');
 export const TradingInterface = lazyPanel('TradingInterface');
 export const QuestLog = lazyPanel('QuestLog');
 export const ChestInventoryPanel = lazyPanel('ChestInventoryPanel');
-// The Journal's feats tab and the controls panel H opens joined them to make room in the boot chunk for the First
-// Night (DECISIONS 2026-11-01 (W3-A PR C) item 495).
 export const AchievementsPanel = lazyPanel('AchievementsPanel');
 export const ControlsPanel = lazyPanel('ControlsPanel');
 export const FieldGuidePanel = lazyPanel('FieldGuidePanel');
@@ -77,13 +63,9 @@ export const SeaMapPanel = lazyPanel('SeaMapPanel');
 export const CratePanel = lazyPanel('CratePanel');
 export const HomeScreenPage = lazyPanel('HomeScreenPage');
 export const PicturePage = lazyPanel('PicturePage');
-// Not a panel: the title's one word about it, on a phone that needs it.
+// Not panels, but wanted as late: the title's word about the icon on a phone that needs it, the dragon's bar and the readout of F3.
 export const HomeScreenOffer = lazyPanel('HomeScreenOffer');
 export const InsideAppOffer = lazyPanel('InsideAppOffer');
-// Not panels: on-demand pieces nothing needs before the world is built, out of the boot chunk to make room under its
-// ceiling (DECISIONS 2026-11-01 (W3-A PR C) item 480). The boss bar shows in a fight only, the Show Stats readout on F3
-// or its setting only; each mounts inside its own <Suspense>, so a first mount before the idle prefetch suspends itself
-// and nothing around it.
 export const BossHealthBar = lazyPanel('BossHealthBar');
 export const FrameStats = lazyPanel('FrameStats');
 /** The friends' panel, with the friends' own code. */

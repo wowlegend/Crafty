@@ -4,7 +4,7 @@ import { WIND_DIR } from '../render/wind.js';
 import { landBeforeMissions } from './heightAt.js';
 import { seaAt } from '../sea/seaColumn.js';
 import type { Noise } from './worldNoise.ts';
-import { smoothstep } from '../utils/curves.ts';
+import { smoothstep } from '../utils/maths.ts';
 
 /** Degrees off the wind, wavelength, height, a share of the open sea's. Deep-water speed, slowed for the eye. */
 export const SWELL = [[-14, 41, 0.34], [21, 26, 0.23], [-38, 16.5, 0.14], [47, 10.3, 0.07]].map(([deg, wl, amp]) => {

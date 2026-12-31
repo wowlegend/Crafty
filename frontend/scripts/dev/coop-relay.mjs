@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * Whether the way round works on the live site, for friends whose networks will not link (api/_coop/relay.js).
+ * Whether the way round works on the live site, for friends whose networks will not link (cloud/pair.ts; at the old address api/_coop/relay.js).
  *
  *   node scripts/dev/coop-relay.mjs            two ends of the game's own link meet by the relay and talk: how many tries it
  *                                              took, how long a word takes there and back, and whether any was lost. Exit 0
- *                                              when they met. Needs no browser. Uses one of the day's 40 shares.
+ *                                              when they met. Needs no browser. Uses one of the day's shares.
  *   node scripts/dev/coop-relay.mjs --for=6    they talk for six minutes, which is past the life of one server.
  *   node scripts/dev/coop-relay.mjs --play     then two browsers meet with every straight way shut, so that only the relay can
  *                                              carry them (.github/workflows/coop.yml).
@@ -52,7 +52,7 @@ async function met() {
   for (const s of sides) Object.assign(s.link, { onMessage: (m) => { s.words.push(m.n); }, onFast: () => { s.states += 1; }, onClose: () => { s.over = true; } });
   const up = await Promise.race([Promise.all(sides.map((s) => s.link.open)).then(() => true), sleep(40_000).then(() => false)]);
   if (!up) {
-    console.log(sides.some((s) => s.link.spent) ? 'SPENT: the relay\'s day is used up (SHARES_A_DAY in api/_coop/rooms.js), or could not be counted.' : 'NOT MET: the two never stood in one server.', `${tries} tries.`);
+    console.log(sides.some((s) => s.link.spent) ? 'SPENT: the relay\'s day is used up (SHARES_A_DAY in cloud/pair.ts), or could not be counted.' : 'NOT MET: the two never stood in one server.', `${tries} tries.`);
     return false;
   }
   console.log(`MET after ${Date.now() - began} ms and ${tries} sockets.`);

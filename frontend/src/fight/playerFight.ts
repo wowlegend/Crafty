@@ -80,7 +80,7 @@ export class PlayerFight extends Hero {
     this.ran = (this.behind ? Math.hypot(vx, vz) : vx * Math.sin(yaw) + vz * Math.cos(yaw)) > RUNS_MPS && this.grounded ? this.ran + dt : Math.max(0, this.ran - dt * 3);
     me.x = at.x; me.y = at.y; me.z = at.z;
     me.tilt = this.tilt(at, pitch);
-    out.x = out.z = 0; out.walk = 1; out.yaw = 0;
+    out.x = out.z = 0; out.walk = 1;
     if (!kit) return out;
     foes.gather(at, edge.reaches ? RUNS_M : REACH_M);
     this.hand.step(kit);
@@ -90,10 +90,7 @@ export class PlayerFight extends Hero {
     const near = this.guardHeld && foes.comer() || foes.target, t = near && Math.hypot(near.x - at.x, near.z - at.z) < 5 ? near : this.behind && this.guardHeld ? foes.shooter(true)?.position : null;
     const faced = this.behind && t ? Math.atan2(t.x - at.x, t.z - at.z) : yaw;
     if (!me.move?.live.length || me.ms >= me.move.next) me.yaw = faced;
-    const c = Math.cos(me.yaw), s = Math.sin(me.yaw);
-    me.vx = vx * c - vz * s; me.vz = vx * s + vz * c;
     const m = me.move, x0 = me.x, z0 = me.z, dodge = this.dodging > 0;
-    if (!m) { me.vx = me.vz = 0; }
     if (dodge) this.dodging = Math.max(0, this.dodging - dt * 1000);
     // A leap's blow waits over the head for the ground, or for one who is up there too, and the weapon's weight brings the hero down.
     const plunges = m?.clip === 'fall' && me.ms < m.live[0][0];
@@ -129,7 +126,7 @@ export class PlayerFight extends Hero {
   private tilt(at: Vec3, pitch: number) {
     const t = this.me.move?.live.length ? this.me.target : null;
     if (!t || t.dead) return Math.max(-0.6, Math.min(0.6, pitch * 0.7));
-    const mid = t.y + t.up + (t.aim ?? (t.shape[0].a[1] + t.shape[1].b[1]) * 0.55) - at.y - SHOULDER_M, far = Math.max(0.9, Math.hypot(t.x - at.x, t.z - at.z) - (mid < 0 ? 0.8 : 0));
+    const mid = t.y + (t.aim ?? (t.shape[0].a[1] + t.shape[1].b[1]) * 0.55) - at.y - SHOULDER_M, far = Math.max(0.9, Math.hypot(t.x - at.x, t.z - at.z) - (mid < 0 ? 0.8 : 0));
     return Math.max(-0.7, Math.min(0.5, Math.atan2(mid + 0.12, far)));
   }
 }

@@ -40,7 +40,6 @@ export function weatherTheAir(out: ScriptFrame, w = skyWeather) {
   const white = Math.max(0, w.snow - 0.35) * 1.5;
   const sand = w.dust;
   if (mist + white + sand + w.storm <= 0.001) return out;
-  out.fog.density += hazeOf(w);
   const lum = (c: Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
   const pull = (c: Color, r: number, g: number, b: number, k: number) => { const y = lum(c); c.r += (r * y - c.r) * k; c.g += (g * y - c.g) * k; c.b += (b * y - c.b) * k; };
   // A closed sky takes the light out of the distance too, and turns it slate.

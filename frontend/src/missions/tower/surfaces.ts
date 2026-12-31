@@ -2,7 +2,7 @@
 // materials, which both renderers draw. A geometry's uv is in METRES along the face, so one picture lies at one size
 // everywhere; `tile` is how many metres it covers. Colours are set here and nowhere else in the tower.
 import * as THREE from 'three';
-import { clamp01 } from './shapes.ts';
+import { clamp01 } from '../../utils/maths.ts';
 
 const files = import.meta.glob<string>('./textures/*.webp', { query: '?url', import: 'default', eager: true });
 

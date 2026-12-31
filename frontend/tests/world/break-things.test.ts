@@ -15,7 +15,7 @@ function lying(kind: number, x: number, z: number, scale: number): Cover {
   return { tile: { height: new Float32Array(256).fill(40.8) }, props: { data, starts } } as unknown as Cover;
 }
 const S = () => useGameStore.getState();
-beforeEach(() => { useGameStore.setState({ ...useGameStore.getInitialState(), onBlockBreak: vi.fn() }, true); });
+beforeEach(() => { useGameStore.setState(useGameStore.getInitialState(), true); });
 
 describe('a pick on what lies on the land', () => {
   const rock = new Map([['1_-1', lying(COVER_KIND.boulderA, 20.4, -3.7, 1)]]);

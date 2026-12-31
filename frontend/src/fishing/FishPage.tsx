@@ -1,4 +1,4 @@
-// FishPage.jsx: the player's catches, as the Journal's Creatures tab shows them (ui/FieldGuidePanel.jsx): every fish there
+// FishPage.tsx: the player's catches, as the Journal's Creatures tab shows them (ui/FieldGuidePanel.tsx): every fish there
 // is, a shadow until it is caught, and then its longest and how many. The shadow says where to look. Two parts, for the page's
 // two columns: every fish, and the one looked at.
 import React from 'react';

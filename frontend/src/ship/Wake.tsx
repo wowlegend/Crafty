@@ -13,14 +13,12 @@ import { headway } from './sail.ts';
 import { onShip, shipHull, splashes } from './ship.ts';
 import { gun } from './gun.ts';
 import { seen } from './shots.ts';
-
-const hash = (i: number, k: number) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
-const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
+import { clamp01, roll } from '../utils/maths.ts';
 
 /** Foam as a picture: torn lace of two sizes over a thin white, that tiles both ways. */
 function foamPicture() {
   const S = 128, px = new Uint8Array(S * S * 4);
-  const points = (cells: number, salt: number) => ({ cells, at: Float64Array.from({ length: cells * cells * 2 }, (_, i) => hash((i >> 1) + salt, 1 + (i & 1))) });
+  const points = (cells: number, salt: number) => ({ cells, at: Float64Array.from({ length: cells * cells * 2 }, (_, i) => roll((i >> 1) + salt, 1 + (i & 1))) });
   const lace = (x: number, y: number, { cells, at }: ReturnType<typeof points>) => {
     const size = S / cells, ci = Math.floor(x / size), cj = Math.floor(y / size);
     let a = 1e9, b = 1e9;

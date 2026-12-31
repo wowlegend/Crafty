@@ -117,9 +117,8 @@ export function box(w, h, d, s, { bevel = 0.012, grain = null, cuts = 1 } = {}) 
   return m;
 }
 
-/** Turned work round +y: `profile` is [radius, y] pairs; a turn sharper than `hard` degrees keeps its edge. `flute` lets
- *  the radius change round the circle. */
-export function lathe(profile, s, { sides = 14, hard = 38, bands = null, flute = null, arc = Math.PI * 2, up = false } = {}) {
+/** Turned work round +y: `profile` is [radius, y] pairs; a turn sharper than `hard` degrees keeps its edge. */
+export function lathe(profile, s, { sides = 14, hard = 38, bands = null, up = false } = {}) {
   const m = new Mesh();
   // Listed from the top or the bottom, its skin faces out; `up` is for a flat top, which has no out.
   const turn = [...profile, [0, profile.at(-1)[1]], [0, profile[0][1]]].reduce((a, p, i, l) => { const q = l[(i + 1) % l.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0);
@@ -140,8 +139,8 @@ export function lathe(profile, s, { sides = 14, hard = 38, bands = null, flute =
     const ring = ends.map((n, e) => {
       const [r, y] = P[k + e], out = [];
       for (let q = 0; q <= sides; q++) {
-        const a = q / sides * arc, R = r * (flute ? flute(a, y) : 1);
-        out.push(m.vert(v3(Math.sin(a) * R, y, Math.cos(a) * R), v3(Math.sin(a) * n[0], n[1], Math.cos(a) * n[0]).normalize(), st, u0 + a * rmax, pingpong((run + e * len) / st.m)));
+        const a = q / sides * Math.PI * 2;
+        out.push(m.vert(v3(Math.sin(a) * r, y, Math.cos(a) * r), v3(Math.sin(a) * n[0], n[1], Math.cos(a) * n[0]).normalize(), st, u0 + a * rmax, pingpong((run + e * len) / st.m)));
       }
       return out;
     });
@@ -192,7 +191,7 @@ export function slack(a, b, sag, n = 8) { return Array.from({ length: n + 1 }, (
 
 /** A moulding: `shape` is a closed line of [across, up] (metres), swept along `path` whose points carry { p, x, y } (the
  *  shape's across and up there). Edges of the shape turning less than `hard` degrees are smooth. */
-export function sweep(shape, path, s, { hard = 40, caps = true, uOf = null } = {}) {
+export function sweep(shape, path, s, { hard = 40, caps = true } = {}) {
   const m = new Mesh(), n = shape.length, u0 = rnd() * SHEET.u;
   const edge = shape.map((p, i) => { const q = shape[(i + 1) % n], dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1; return [dy / l, -dx / l, l]; });
   let area = 0;
@@ -206,7 +205,7 @@ export function sweep(shape, path, s, { hard = 40, caps = true, uOf = null } = {
   for (let e = 0; e < n; e++) {
     const rows = [e, e + 1].map((i, side) => {
       const q = shape[i % n], nn = nAt(i, e);
-      return path.map((f, k) => m.vert(f.p.clone().addScaledVector(f.x, q[0]).addScaledVector(f.y, q[1]), f.x.clone().multiplyScalar(nn[0]).addScaledVector(f.y, nn[1]).normalize(), s, u0 + (uOf ? uOf(k) : L[k]), pingpong((run + side * edge[e][2]) / s.m)));
+      return path.map((f, k) => m.vert(f.p.clone().addScaledVector(f.x, q[0]).addScaledVector(f.y, q[1]), f.x.clone().multiplyScalar(nn[0]).addScaledVector(f.y, nn[1]).normalize(), s, u0 + L[k], pingpong((run + side * edge[e][2]) / s.m)));
     });
     for (let k = 0; k + 1 < path.length; k++) m.quad(rows[0][k], rows[0][k + 1], rows[1][k + 1], rows[1][k]);
     run += edge[e][2];

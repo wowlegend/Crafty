@@ -6,16 +6,14 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clayOf, shaped } from './clay.ts';
-import { TAU, seeded } from './shapes.ts';
 import { surface } from './surfaces.ts';
 import type { V2, V3 } from './shapes.ts';
 import type { SurfaceName } from './surfaces.ts';
+import { TAU, mix, smooth, smoothstep, seeded } from '../../utils/maths.ts';
+import { shapeOf } from '../../utils/shapes.ts';
 
 const { PI, sin, cos, abs, min, max, hypot, sqrt, exp, floor, atan2 } = Math;
 const clamp = (v: number, a = 0, b = 1) => min(b, max(a, v));
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-const step = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
-const ease = (v = 0) => step(0, 1, v);
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
 const at3 = (x: number, y: number, z: number) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1274126177); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 2147483648 - 1; };
@@ -90,10 +88,9 @@ function sculpt(field: Field, [xs, ys, zs]: readonly [number[], number[], number
   return shape(pos, nor, uvs, col, index, bones ? who : null, share);
 }
 function shape(pos: number[], nor: number[] | null, uvs: number[], col: number[], index: number[], who: number[] | null = null, share: number[] = []) {
-  const g = new THREE.BufferGeometry(), set = (name: string, list: number[], n: number) => g.setAttribute(name, new THREE.Float32BufferAttribute(list, n));
-  set('position', pos, 3); set('uv', uvs, 2); set('color', col, 3); g.setIndex(index);
-  if (nor) set('normal', nor, 3); else g.computeVertexNormals();
-  if (who) { g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(who, 4)); set('skinWeight', share, 4); }
+  const g = shapeOf({ position: pos, normal: nor ?? undefined, uv: uvs, color: col }, index);
+  if (!nor) g.computeVertexNormals();
+  if (who) { g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(who, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(share, 4)); }
   return g;
 }
 type Corners = THREE.BufferGeometry['attributes'][string];
@@ -127,7 +124,7 @@ function rim(f: number, t: number): V3 {
 const belly = (a: number, b: number): V3 => { const p = hypot(a, b), f = atan2(a, b), s = mix(1, square(f), p); return [a * 1.16 * s, 0.565 + (0.1 + 0.17 * sin(f) ** 2) * p ** 2.4, b * 1.3 * s]; };
 
 /** How thick a plate is at `s`, 0 its middle and 1 its edge: a low crown, the growth rings, a rounded lip. */
-const plateHeight = (s: number, tall: number) => tall * ((1 + 0.5 * (1 - s) - 0.15 * step(0.46, 0.5, s) - 0.15 * step(0.64, 0.68, s)) * sqrt(max(0, 1 - clamp((s - 0.88) / 0.12) ** 2.2)));
+const plateHeight = (s: number, tall: number) => tall * ((1 + 0.5 * (1 - s) - 0.15 * smoothstep(0.46, 0.5, s) - 0.15 * smoothstep(0.64, 0.68, s)) * sqrt(max(0, 1 - clamp((s - 0.88) / 0.12) ** 2.2)));
 const RINGS = [0.24, 0.45, 0.505, 0.63, 0.685, 0.83, 0.91, 0.955, 0.985, 1];
 
 type Reach = (angle: number) => number;
@@ -150,10 +147,10 @@ function plate({ at, c, reach, tall, tint, rings = RINGS, around = 28, wide = 1,
     const h = bottom ? -deep : plateHeight(s, tall) * (1 + tilt[0] * du + tilt[1] * dv) + 0.012 * noise(u * 5 + 9, v * 5, seed) * (1 - s * s) - 0.001;
     pos.push(...lay(u, v, h));
     let k = blend(tint, spot > 0 ? PALE : RUST, abs(spot) * 0.4);
-    k = blend(k, IVORY, 0.42 * step(0.8, 0.93, s) * (1 - step(0.95, 0.99, s))); // worn pale where the lip catches light
-    k = times(k, (1 - 0.42 * (step(0.44, 0.5, s) - step(0.51, 0.62, s)) - 0.42 * (step(0.62, 0.68, s) - step(0.69, 0.79, s))) * (bottom ? 0.2 : 1 - 0.6 * step(0.965, 1, s)));
-    k = blend(k, LICHEN, clamp(moss * (step(0.72, 1, s) * 0.6 + 0.12) + moss * 1.2 * noise(u * 4, v * 4, 5)) * 0.7);
-    if (warm) k = blend(k, AMBER, warm * max(step(0.75, 1, s) * 0.5, 1 - step(0.4, 0.72, hypot(u, v)))); // lit by the heart
+    k = blend(k, IVORY, 0.42 * smoothstep(0.8, 0.93, s) * (1 - smoothstep(0.95, 0.99, s))); // worn pale where the lip catches light
+    k = times(k, (1 - 0.42 * (smoothstep(0.44, 0.5, s) - smoothstep(0.51, 0.62, s)) - 0.42 * (smoothstep(0.62, 0.68, s) - smoothstep(0.69, 0.79, s))) * (bottom ? 0.2 : 1 - 0.6 * smoothstep(0.965, 1, s)));
+    k = blend(k, LICHEN, clamp(moss * (smoothstep(0.72, 1, s) * 0.6 + 0.12) + moss * 1.2 * noise(u * 4, v * 4, 5)) * 0.7);
+    if (warm) k = blend(k, AMBER, warm * max(smoothstep(0.75, 1, s) * 0.5, 1 - smoothstep(0.4, 0.72, hypot(u, v)))); // lit by the heart
     col.push(...k); uvs.push((du + seed) * UNIT * 1.7, (dv + seed * 3 + (s > 0.95 ? (s - 0.95) * 2 : 0)) * UNIT * 1.7);
   };
   put(0, 0);
@@ -176,7 +173,7 @@ const reachOf = (walls: readonly V3[], c: V2 | null, disc: number, p = 9): Reach
   return sum ** (-1 / p);
 };
 /** The same, looked up: moss and gold ask for it thousands of times. */
-const tabled = (reach: Reach, n = 360): Reach => { const list = Float32Array.from({ length: n + 1 }, (_, i) => reach(i / n * TAU)); return (a) => { const f = ((a / TAU % 1) + 1) % 1 * n, i = min(floor(f), n - 1); return mix(list[i], list[i + 1], f - i); }; };
+const tabled = (reach: Reach): Reach => { const n = 360, list = Float32Array.from({ length: n + 1 }, (_, i) => reach(i / n * TAU)); return (a) => { const f = ((a / TAU % 1) + 1) % 1 * n, i = min(floor(f), n - 1); return mix(list[i], list[i + 1], f - i); }; };
 /** The real pattern of a tortoise: five plates down the spine, four each side set in the steps between them. */
 const SPINE = [0.79, 0.41, 0, -0.41, -0.79].map((b): V2 => [0, b]), SIDES: V2[] = [[0.5, 0.63], [0.64, 0.21], [0.64, -0.21], [0.5, -0.63]];
 const SCUTES = [...SPINE, ...SIDES, ...SIDES.map(([a, b]): V2 => [-a, b])].map((c, i, all) => {
@@ -256,7 +253,7 @@ function garden() {
     const rings = [0.45, 0.85, 1], M = 22, pos: number[] = [], uvs: number[] = [], col: number[] = [], index: number[] = [];
     const put = (s: number, f: number) => {
       const R = size * (1 + 0.55 * noise(cos(f) * 1.7 + seed, sin(f) * 1.7, seed)) * s, u = a + sin(f) * R, v = b + cos(f) * R, q = dome(u, v), n = V(q[0], (q[1] - 0.7) * 1.1, q[2]).normalize();
-      const h = soft(u, v) + 0.04 * (1 - s ** 4) + 0.014 * noise(u * 22, v * 22, seed) - 0.03 * step(0.8, 1, s);
+      const h = soft(u, v) + 0.04 * (1 - s ** 4) + 0.014 * noise(u * 22, v * 22, seed) - 0.03 * smoothstep(0.8, 1, s);
       pos.push(q[0] + n.x * h, q[1] + n.y * h, q[2] + n.z * h); uvs.push(u * UNIT * 2, v * UNIT * 2);
       col.push(...times(blend(C('#9DB267'), C('#E8DC8C'), clamp(0.3 + 0.7 * noise(u * 9, v * 9, 3))), (1.25 - 0.6 * s ** 3) * (1 + 0.25 * noise(u * 18, v * 18, 8))));
     };
@@ -316,11 +313,11 @@ function headField(x: number, y: number, z: number) {
   let d = rod(x, y, z, [0, 0.98, 0.8], [0, 1.0, 1.38], 0.36, 0.3);
   d = smin(d, rod(x, y, z, [0, 1.0, 1.34], [0, 1.35, 1.86], 0.3, 0.235), 0.12);
   const fold = (z - 0.35 * (y - 1.1)) * 26 + noise(x * 4, y * 4, z * 4) * 1.2; // the loose skin of an old neck, in rounded folds
-  d -= 0.02 * abs(sin(fold * 0.5)) ** 0.7 * step(0.9, 1.1, z) * (1 - step(1.72, 1.98, z));
+  d -= 0.02 * abs(sin(fold * 0.5)) ** 0.7 * smoothstep(0.9, 1.1, z) * (1 - smoothstep(1.72, 1.98, z));
   if (hz > -0.5) {
-    let s = skull(hx, hy, hz, false) - 0.012 * step(-0.012, 0.012, beakLine(hy, hz));
+    let s = skull(hx, hy, hz, false) - 0.012 * smoothstep(-0.012, 0.012, beakLine(hy, hz));
     s = smax(s, mouthLine(hz) + 0.002 - hy, 0.03);
-    d = smin(d, s, 0.11 * (1 - step(0.05, 0.25, hz)) + 0.001);
+    d = smin(d, s, 0.11 * (1 - smoothstep(0.05, 0.25, hz)) + 0.001);
   }
   return d - 0.004 * noise(x * 9, y * 9, z * 9);
 }
@@ -334,7 +331,7 @@ function legField(front: number): { field: Field; toes: Toe[] } {
     let d = smin(rod(x, y, z, h, k, 0.33, 0.275), rod(x, y, z, k, a, 0.275, 0.235), 0.1);
     d = smin(d, egg(x - a[0] - 0.02, y - 0.1, z - a[2] - 0.02, 0.3, 0.17, 0.3), 0.12);
     for (const t of toes) d = smin(d, ball(x - t[0], y - t[1], z - t[2], 0.085), 0.05);
-    d -= 0.017 * abs(sin((y + 0.12 * sin(atan2(x - a[0], z - a[2]) * 2) + noise(x * 3, y * 3, z * 3) * 0.05) * 21)) ** 0.7 * step(0.2, 0.32, y) * (1 - step(0.85, 1, y));
+    d -= 0.017 * abs(sin((y + 0.12 * sin(atan2(x - a[0], z - a[2]) * 2) + noise(x * 3, y * 3, z * 3) * 0.05) * 21)) ** 0.7 * smoothstep(0.2, 0.32, y) * (1 - smoothstep(0.85, 1, y));
     return smax(d, -y, 0.05) - 0.005 * noise(x * 8, y * 8, z * 8);
   };
   return { field, toes };
@@ -344,17 +341,17 @@ const hide: Paint = (p, n, hollow) => {
   k = blend(k, CREASE, clamp(hollow * 1.5 - 0.05)); return times(k, 0.9 + 0.2 * noise(p[0] * 30, p[1] * 30, p[2] * 30));
 };
 const headPaint = (p: V3, n: V3, hollow: number, jaw = false) => {
-  const y = p[1] - HEAD[1], z = p[2] - HEAD[2], beak = z > 0 ? step(-0.014, 0.014, beakLine(y, z)) : 0;
-  const horn = times(blend(HORN, HORN_DARK, clamp(0.62 - (z - 0.45) * 1.9 + 0.5 * noise(p[0] * 26, y * 3, z * 12) + 0.45 * step(-0.12, -0.2, y))), 1 - 0.7 * hollow);
-  const inside = z > 0.05 && abs(y - mouthLine(z)) < 0.05 ? step(0.012, 0.04, -skull(jaw ? p[0] * 1.03 : p[0], y, z, jaw)) : 0; // past the lips
+  const y = p[1] - HEAD[1], z = p[2] - HEAD[2], beak = z > 0 ? smoothstep(-0.014, 0.014, beakLine(y, z)) : 0;
+  const horn = times(blend(HORN, HORN_DARK, clamp(0.62 - (z - 0.45) * 1.9 + 0.5 * noise(p[0] * 26, y * 3, z * 12) + 0.45 * smoothstep(-0.12, -0.2, y))), 1 - 0.7 * hollow);
+  const inside = z > 0.05 && abs(y - mouthLine(z)) < 0.05 ? smoothstep(0.012, 0.04, -skull(jaw ? p[0] * 1.03 : p[0], y, z, jaw)) : 0; // past the lips
   return blend(blend(times(hide(p, n, hollow), z > -0.1 ? 1.08 : 1), horn, beak), times(MOUTH, 0.4), inside);
 };
-const share = (a: number, b: number, lo: number, hi: number, v: number): Share => [a, b, step(lo, hi, v)];
+const share = (a: number, b: number, lo: number, hi: number, v: number): Share => [a, b, smoothstep(lo, hi, v)];
 const neckBones = (p: V3) => (p[2] < 1.17 ? share(BONE.root, BONE.neck, 0.82, 1.17, p[2]) : p[2] < 1.62 ? share(BONE.neck, BONE.bend, 1.2, 1.6, p[2]) : share(BONE.bend, BONE.head, 1.64, 1.98, p[2]));
 const legBones = (i: number) => (p: V3) => { const b = BONE.leg + i * 3; return p[1] < 0.32 ? share(b + 2, b + 1, 0.1, 0.32, p[1]) : share(b + 1, b, 0.48, 0.86, p[1]); };
 
 function skin() {
-  const parts: THREE.BufferGeometry[] = [], tip = [0, HEAD[1] - 0.05, HEAD[2] + 0.62], headUv = (p: V3): V2 => { const z = p[2] - HEAD[2], bare = z > 0 ? 1 - step(-0.08, 0, beakLine(p[1] - HEAD[1], z)) : 1; return [abs(atan2(p[0], p[1] - mix(1, 1.36, step(1.2, 1.9, p[2])))) * 0.3 * bare, hypot(p[0] - tip[0], p[1] - tip[1], p[2] - tip[2]) * bare]; };
+  const parts: THREE.BufferGeometry[] = [], tip = [0, HEAD[1] - 0.05, HEAD[2] + 0.62], headUv = (p: V3): V2 => { const z = p[2] - HEAD[2], bare = z > 0 ? 1 - smoothstep(-0.08, 0, beakLine(p[1] - HEAD[1], z)) : 1; return [abs(atan2(p[0], p[1] - mix(1, 1.36, smoothstep(1.2, 1.9, p[2])))) * 0.3 * bare, hypot(p[0] - tip[0], p[1] - tip[1], p[2] - tip[2]) * bare]; };
   parts.push(sculpt(headField, [lines(-0.45, 0.45, 0.044), [...lines(0.55, 1.12, 0.055).slice(0, -1), ...lines(1.12, 1.22, 0.034).slice(0, -1), ...lines(1.22, 1.32, 0.025).slice(0, -1), ...lines(1.32, 1.75, 0.043)], [...lines(0.72, 1.08, 0.09).slice(0, -1), ...lines(1.08, 1.9, 0.052).slice(0, -1), ...lines(1.9, 2.64, 0.037)]], headPaint, headUv, neckBones));
   parts.push(sculpt(jawField, [lines(-0.36, 0.36, 0.048), [...lines(1.0, 1.2, 0.05).slice(0, -1), ...lines(1.2, 1.38, 0.026)], lines(1.84, 2.56, 0.048)], (p, n, hollow) => headPaint(p, n, hollow, true), headUv, () => [BONE.jaw, 0, 0]));
   parts.push(sculpt((x, y, z) => rod(x, y, z, [0, 0.98, -1.35], [0, 0.72, -1.95], 0.2, 0.035) - 0.012 * abs(sin(z * 30)), [lines(-0.26, 0.26, 0.065), lines(0.62, 1.24, 0.065), lines(-2.05, -1.1, 0.065)], hide, (p) => [abs(atan2(p[0], p[1] - 0.9)) * 0.2, p[2]], (p) => share(BONE.tail, BONE.root, -1.62, -1.4, p[2])));
@@ -391,7 +388,7 @@ function withBone(g: THREE.BufferGeometry, bone: number) { const n = g.attribute
 
 /** The heavy stone brow and the scales on its head, in the head's own frame: plates again, over the top of the skull. */
 function brow() {
-  const cap = (lift: number) => (u: number, z: number): V3 => { const k = step(0.28, 0.64, z), x = sin(u) * mix(0.33, 0.17, k); return [x, mix(0.01, -0.02, k) + cos(u) * mix(0.255, 0.13, k) + lift * (abs(x) - 0.12), z + 0.1 * lift * (0.2 - abs(x))]; };
+  const cap = (lift: number) => (u: number, z: number): V3 => { const k = smoothstep(0.28, 0.64, z), x = sin(u) * mix(0.33, 0.17, k); return [x, mix(0.01, -0.02, k) + cos(u) * mix(0.255, 0.13, k) + lift * (abs(x) - 0.12), z + 0.1 * lift * (0.2 - abs(x))]; };
   const stones = [[0, 0.47, 0.075, 0.12, 0, 0, 0.065]], pairs = [[0.7, 0.385, 0.2, 0.12, 0.34, 0.46, 0.08], [0.35, 0.13, 0.105, 0.12, 0, 0, 0.055], [1.13, 0.1, 0.1, 0.14, 0, 0, 0.06], [0.42, -0.12, 0.12, 0.11, 0, 0, 0.05]];
   for (const [u, z, a, b, turn, lift, tall] of pairs) stones.push([u, z, a, b, turn, lift, tall], [-u, z, a, b, -turn, lift, tall]);
   return mergeGeometries(stones.map(([u, z, a, b, turn, lift, tall], i) => { const c = cos(turn), s = sin(turn); return plate({ at: cap(lift), c: [u, z], wide: 0.33, reach: reachOf([[c, s, a], [-c, -s, a], [-s, c, b], [s, -c, b]], null, 0, 6), tall, deep: 0.1, around: 20, rings: [0.45, 0.8, 0.92, 0.98, 1], seed: i + 80, moss: i > 4 ? 0.4 : 0.1, from: [0, -0.3, 0.1], tint: blend(HONEY, i % 2 ? PALE : RUST, 0.25) }).geometry; }));
@@ -411,26 +408,26 @@ function pictureOf(data: Uint8Array<ArrayBuffer>, size: number, srgb: boolean) {
 const LEATHER = 256;
 function scales() {
   const N = 9, S = LEATHER, high = new Float32Array(S * S), spot = (i: number, j: number) => { const a = ((i % N) + N) % N, b = ((j % N) + N) % N; return [i + 0.5 + 0.33 * at3(a, b, 3), j + 0.5 + 0.33 * at3(a, b, 9)]; };
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const u = x / S * N, v = y / S * N; let one = 9, two = 9; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const p = spot(floor(u) + i, floor(v) + j), d = hypot(p[0] - u, p[1] - v); if (d < one) { two = one; one = d; } else if (d < two) two = d; } high[y * S + x] = step(0, 0.4, two - one) + 0.1 * at3(x, y, 1); }
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const u = x / S * N, v = y / S * N; let one = 9, two = 9; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const p = spot(floor(u) + i, floor(v) + j), d = hypot(p[0] - u, p[1] - v); if (d < one) { two = one; one = d; } else if (d < two) two = d; } high[y * S + x] = smoothstep(0, 0.4, two - one) + 0.1 * at3(x, y, 1); }
   const at = (x: number, y: number) => high[((y + S) % S) * S + ((x + S) % S)];
   return dots(S, (a, b) => { const x = Math.round((a + 1) / 2 * S - 0.5), y = Math.round((b + 1) / 2 * S - 0.5), dx = (at(x - 1, y) - at(x + 1, y)) * 2.2, dy = (at(x, y - 1) - at(x, y + 1)) * 2.2, l = hypot(dx, dy, 1); return [dx / l / 2 + 0.5, dy / l / 2 + 0.5, 0.5 / l + 0.5]; });
 }
 
 /** Its heart, amber with cracks of light, and its eye: little pictures, painted where its shapes are made. */
 const EMBLEM = 128;
-const amber = (r: number) => blend(blend([1, 0.97, 0.7], [1, 0.8, 0.27], step(0, 0.65, r)), [1, 0.55, 0.08], step(0.6, 1, r));
-const heart = () => dots(EMBLEM, (x, y) => { const f = atan2(x, y), r = hypot(x, y); return times(amber(clamp(r + 0.07 * noise(x * 4, y * 4, 2) + 0.03 * sin(f * 9 + 6 * r))), 1 - 0.16 * clamp(abs(noise(x * 5, y * 5, 7)) < 0.09 ? 1 - abs(noise(x * 5, y * 5, 7)) / 0.09 : 0) * step(0.25, 0.6, r)); });
-const eye = () => dots(EMBLEM, (x, y) => { const r = hypot(x, y) / 0.86, slit = hypot(x / 0.23, y / 0.34); if (hypot(x + 0.24, y - 0.3) < 0.13) return [1, 0.98, 0.9]; return times(blend([1, 0.8, 0.28], [0.9, 0.36, 0.03], step(0.35, 0.85, r)), step(0.9, 1.12, slit) * (1 - 0.92 * step(0.84, 0.98, r)) * (0.9 + 0.1 * sin(atan2(x, y) * 26))); });
+const amber = (r: number) => blend(blend([1, 0.97, 0.7], [1, 0.8, 0.27], smoothstep(0, 0.65, r)), [1, 0.55, 0.08], smoothstep(0.6, 1, r));
+const heart = () => dots(EMBLEM, (x, y) => { const f = atan2(x, y), r = hypot(x, y); return times(amber(clamp(r + 0.07 * noise(x * 4, y * 4, 2) + 0.03 * sin(f * 9 + 6 * r))), 1 - 0.16 * clamp(abs(noise(x * 5, y * 5, 7)) < 0.09 ? 1 - abs(noise(x * 5, y * 5, 7)) / 0.09 : 0) * smoothstep(0.25, 0.6, r)); });
+const eye = () => dots(EMBLEM, (x, y) => { const r = hypot(x, y) / 0.86, slit = hypot(x / 0.23, y / 0.34); if (hypot(x + 0.24, y - 0.3) < 0.13) return [1, 0.98, 0.9]; return times(blend([1, 0.8, 0.28], [0.9, 0.36, 0.03], smoothstep(0.35, 0.85, r)), smoothstep(0.9, 1.12, slit) * (1 - 0.92 * smoothstep(0.84, 0.98, r)) * (0.9 + 0.1 * sin(atan2(x, y) * 26))); });
 
 // ------------------------------------------------------------------------------------------------ alive
 const STRIDE = 0.95, PLANTED = 0.72; // metres a leg covers from step to step; the share of it a foot is on the ground
 const SOLE = Array.from({ length: 6 }, (_, i) => V(sin(i / 6 * TAU) * 0.27, -0.2, cos(i / 6 * TAU) * 0.29));
 
-export interface TortoisePose {
+interface TortoisePose {
   t?: number; dt?: number; speed?: number; gait?: number; side?: number;
   windup?: number; strike?: number; asleep?: number; hurt?: number; over?: number; rise?: number; dead?: number;
 }
-export interface Tortoise { group: THREE.Group; pose: (p: TortoisePose) => void; shade: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; head: THREE.Object3D; heart: THREE.Object3D }
+interface Tortoise { group: THREE.Group; pose: (p: TortoisePose) => void; shade: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> }
 const TURNS = 180;
 /** Its shapes, and `low`: how low the shell reaches under its middle at each angle of roll, so it always rests on the
  *  ground and never in it. */
@@ -441,8 +438,7 @@ export function tortoiseClay() {
   return { stone: clayOf(stone), gold: clayOf(gold), moss: clayOf(moss), leaf: clayOf(leaf), crystal: clayOf(crystal), seams: clayOf(seams), hide: clayOf(skin()), brows: clayOf(brow()), leather: scales(), heart: heart(), eye: eye(), low };
 }
 /** The keeper. `pose(p)` takes { t, dt, speed, gait } and, each 0..1, { windup, strike, asleep, hurt, over, rise, dead };
- *  `side` (1 or -1, 1 if left out) says which way it falls over. `head` and `heart` move with the body: their world places
- *  are where it bites from and where it is hit; `shade` lies on the floor under it, for the scene to stand there. */
+ *  `side` (1 or -1, 1 if left out) says which way it falls over. `shade` lies on the floor under it, for the scene to stand there. */
 export function buildTortoise(made = tortoiseClay()): Tortoise {
   const own = (name: SurfaceName, more: { roughness?: number } = {}) => { const m = surface(name, { vertexColors: true }).clone(); m.color.set('#FFFFFF'); return Object.assign(m, more); };
   const std = (o: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(o);
@@ -500,12 +496,12 @@ export function buildTortoise(made = tortoiseClay()): Tortoise {
   };
 
   function pose(p: TortoisePose) {
-    const t = p.t ?? 0, sleep = ease(p.asleep), dead = ease(p.dead), still = 1 - dead, hurt = ease(p.hurt), lunge = ease(p.strike), wind = ease(p.windup) * (1 - lunge), fallen = ease(p.over), r = clamp(p.rise ?? 0);
-    walk += (step(0.03, 0.4, abs(p.speed ?? 0)) * (1 - sleep) * still - walk) * (1 - exp(-(p.dt ?? 0) * 7));
+    const t = p.t ?? 0, sleep = smooth(p.asleep ?? 0), dead = smooth(p.dead ?? 0), still = 1 - dead, hurt = smooth(p.hurt ?? 0), lunge = smooth(p.strike ?? 0), wind = smooth(p.windup ?? 0) * (1 - lunge), fallen = smooth(p.over ?? 0), r = clamp(p.rise ?? 0);
+    walk += (smoothstep(0.03, 0.4, abs(p.speed ?? 0)) * (1 - sleep) * still - walk) * (1 - exp(-(p.dt ?? 0) * 7));
     const cycle = (p.gait ?? 0) / STRIDE, breath = sin(t * mix(1.7, 0.8, sleep)) * still;
     // Over: it lies a little to one side, so its belly shows, and rocks. Rise: two hard rocks, then all the way over.
-    const heave = sin(r * TAU * 2.4) * step(0, 0.2, r) * (1 - step(0.42, 0.66, r)) * 0.36, up = step(0.38, 0.88, r), thump = sin(PI * clamp((r - 0.84) / 0.16));
-    const roll = (p.side ?? 1) * fallen * ((PI * 0.955 + (sin(t * 1.3) * 0.13 + sin(t * 2.17) * 0.04) * still * (1 - step(0, 0.2, r)) + heave) * (1 - up)), upside = 0.5 - 0.5 * cos(roll), free = step(0.03, 0.4, upside);
+    const heave = sin(r * TAU * 2.4) * smoothstep(0, 0.2, r) * (1 - smoothstep(0.42, 0.66, r)) * 0.36, up = smoothstep(0.38, 0.88, r), thump = sin(PI * clamp((r - 0.84) / 0.16));
+    const roll = (p.side ?? 1) * fallen * ((PI * 0.955 + (sin(t * 1.3) * 0.13 + sin(t * 2.17) * 0.04) * still * (1 - smoothstep(0, 0.2, r)) + heave) * (1 - up)), upside = 0.5 - 0.5 * cos(roll), free = smoothstep(0.03, 0.4, upside);
     const settle = thump * fallen, shiver = hurt * sin(t * 47) * 0.012;
     const pitch = -0.3 * wind + 0.1 * lunge - 0.05 * hurt * (1 - upside) + 0.012 * walk * sin(cycle * TAU * 2) + 0.03 * settle + 0.06 * sleep * (1 - upside), sway = walk * 0.035 * sin(cycle * TAU) + shiver, yaw = walk * 0.03 * cos(cycle * TAU) + hurt * 0.05 * still;
     const dip = 0.045 * walk + 0.53 * sleep * (1 - upside) + 0.05 * wind + 0.1 * lunge + 0.06 * hurt + 0.3 * dead * (1 - sleep) + 0.12 * settle - 0.012 * breath * (1 - sleep);
@@ -514,7 +510,7 @@ export function buildTortoise(made = tortoiseClay()): Tortoise {
     let floorAt = lowest(roll + sway);
     for (const L of legs) {
       const f = (((cycle + L.phase) % 1) + 1) % 1, swing = clamp((f - PLANTED) / (1 - PLANTED)), on = f < PLANTED;
-      const along = (on ? PLANTED / 2 - f : -PLANTED / 2 + ease(swing) * PLANTED) * STRIDE * walk, lift = (on ? 0 : sin(swing * PI) * 0.13) * walk, fore = L.front > 0 ? 1 : 0;
+      const along = (on ? PLANTED / 2 - f : -PLANTED / 2 + smooth(swing) * PLANTED) * STRIDE * walk, lift = (on ? 0 : sin(swing * PI) * 0.13) * walk, fore = L.front > 0 ? 1 : 0;
       const paw = fore * wind * (L.tread ? 0.62 : 0.4);
       v.set(L.side * (L.side * L.ankle.x + 0.1 * dead * (1 - sleep) - 0.3 * sleep), 0.2 + lift + paw, L.ankle.z * (1 - 0.27 * sleep) + L.front * 0.1 * dead * (1 - sleep) + along + fore * (0.1 * wind + 0.2 * lunge));
       v.y -= tall; v.z -= cz; v.applyQuaternion(back); v.y += MIDDLE;
@@ -556,5 +552,5 @@ export function buildTortoise(made = tortoiseClay()): Tortoise {
   disc.setAttribute('color', new THREE.BufferAttribute(Float32Array.from({ length: n * 4 }, (_, i) => (i === 3 ? 1 : 0)), 4)); // the middle alone is dark
   const shade = new THREE.Mesh(disc, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }));
   shade.scale.set(2.5, 1, 2.5); shade.name = 'slabback-shade';
-  return { group, pose, shade, head: bones[BONE.head], heart };
+  return { group, pose, shade };
 }

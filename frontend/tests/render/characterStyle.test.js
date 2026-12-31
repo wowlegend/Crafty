@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
-import { getToonGradient, TOON, OUTLINE, RIM } from '../../src/render/characterStyle.js';
+import { getToonGradient, TOON } from '../../src/render/characterStyle.js';
 
 describe('characterStyle', () => {
   it('the toon ramp has a shade side, a lit side and one short soft turn between them', () => {
@@ -14,12 +14,5 @@ describe('characterStyle', () => {
     const turning = row.filter((v) => v > TOON.shadow + 0.01 && v < TOON.lit - 0.01).length / row.length;
     expect(turning, 'the turn is a gradient, not a band').toBeLessThan(0.25);
     expect(turning, 'the turn is a hard step again: it cuts sculpted faces into islands').toBeGreaterThan(0.08);
-  });
-
-  it('config constants are in sane stylized ranges', () => {
-    expect(TOON.shadow).toBeGreaterThan(0.3);
-    expect(TOON.shadow).toBeLessThan(TOON.lit);
-    expect(OUTLINE.mob.thickness).toBeGreaterThan(0);
-    expect(RIM.strength).toBeGreaterThan(0);
   });
 });

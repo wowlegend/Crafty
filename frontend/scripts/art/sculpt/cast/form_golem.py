@@ -6,8 +6,8 @@ import numpy as np
 import siltwarden as gate
 from build import Character
 from rig import bake, ease, ease_in, ease_out, keys, rot, wave
-from sdf import V, ball, box, cone, curve, ell, noise, plane
-from siltwarden import SIDES, Clay, hewn, moves, rubble, skeleton, solid, tone
+from sdf import Shell, V, ball, box, cone, curve, ell, noise, plane
+from siltwarden import SIDES, hewn, moves, rubble, skeleton, solid, tone
 
 STONE, LIT, DIM, DEEP = '#6B6286', '#9C93B4', '#4C4464', '#1B1530'
 STEEL, STEEL2 = '#8E969C', '#B9C1C6'
@@ -18,7 +18,7 @@ RUN_MPS, RUN_S, STANCE = 7.0, .64, .36
 vars(gate).update(STONE=STONE, LIT=LIT, DIM=DIM, DEEP=DEEP)     # its helpers paint with these
 
 
-class Gem(Clay):
+class Gem(Shell):
     """What burns has no shade of its own: each face of a crystal is painted by the way it looks."""
 
     def attributes(self, p, bones):
@@ -51,7 +51,7 @@ def make():
     r, sh = skeleton(), []
 
     def stone(bone, tris, voxel, *items, knob=None):
-        s = Clay(bone, voxel, tris, soft=.004, edge=.004, light=2.0)
+        s = Shell(bone, voxel, tris, soft=.004, edge=.004, light=2.0)
         if knob:
             s.add(ball(r.at(bone), knob), DEEP, bone, .01)
         for i, rk in enumerate(items):
@@ -93,7 +93,7 @@ def make():
     for bone, c, half, R, n in (('hips', (0, 1.33, -.03), (.41, .060, .315), None, 340), ('fore_L', (1.045, 1.50, -.05), (.235, .060, .24), rot(-12, 0, 3), 200), ('fore_R', (-1.045, 1.50, -.05), (.235, .060, .24), rot(-12, 0, -3), 200),
                                 ('fore_L', (.99, .96, .085), (.262, .050, .262), rot(-12, 0, 3), 200), ('fore_R', (-.99, .96, .085), (.262, .050, .262), rot(-12, 0, -3), 200),
                                 ('shin_L', (.385, .27, -.01), (.262, .045, .272), rot(6, 0, 2), 160), ('shin_R', (-.385, .27, -.01), (.262, .045, .272), rot(6, 0, -2), 160)):
-        g = band_.setdefault(bone, Clay('band_' + bone, .011, 0, soft=.004, edge=.006, light=1.6))
+        g = band_.setdefault(bone, Shell('band_' + bone, .011, 0, soft=.004, edge=.006, light=1.6))
         g.tris += n
         g.add(hewn(c, half, 0, R, sides=10, chips=0, worn=.010), STEEL, bone, .002)
         M = np.eye(3) if R is None else R
@@ -117,7 +117,7 @@ def make():
         gem.paint(ball(e, ln * .10), HOT, ln * .25)
     sh.append(gem)
 
-    light = Clay('light', .0085, 1700, 'glow', soft=.004, edge=.01)
+    light = Shell('light', .0085, 1700, 'glow', soft=.004, edge=.01)
 
     def vein(s, bone, way, *pts, w=.017):
         """A cord of light along the face of `s` that looks `way`."""
@@ -147,7 +147,7 @@ def make():
     light.add(ball((0, 1.33, .36), .078), AMETHYST2, 'hips', 0)
     light.paint(ball((0, 1.33, .43), .05), HOT, .04)
     sh.append(light)
-    eyes = Clay('eyes', .0075, 160, 'glow', edge=.01)
+    eyes = Shell('eyes', .0075, 160, 'glow', edge=.01)
     for x in (.080, -.080):
         eyes.add(ell((x, 2.622, .530), (.050, .024, .024), rot(0, x * 200, x * 150)), HOT, 'eyes', 0)
     sh.append(eyes)
