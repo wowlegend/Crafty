@@ -40,6 +40,7 @@ export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<
   let since: number | null = null;
   let leaving: { x: number; y: number; z: number; yaw: number } | null = null;
   let closes = false; // this browser's film of the last piece runs, and the ending comes after it
+  let missed = false; // it closed in a friend's world while they were away or fought: the ending waits here until they are home
   let onWhole: (() => void) | null = null;
 
   const missions = () => getState().missions ?? {};
@@ -132,13 +133,13 @@ export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<
         setState({ resumeSpawn: at });
         s.gameCamera?.rotation.set(0, yaw, 0, 'YXZ');
       } else if (j && !leaving && !s.resumeSpawn) setState({ journey: null });
-      const ids = waits(), ends = !ids.length && !s.endingPending && told() && (closes || (leadsWorld() && owes())) && !s.atTitle && s.gameStarted !== false;
+      const ids = waits(), ends = !ids.length && !s.endingPending && told() && (closes || missed || (leadsWorld() && owes())) && !s.atTitle && s.gameStarted !== false;
       // Its film is over; or the page was shut on it, and they are home again.
-      if (ends && closes && !s.missionShot && now() - began!.at > 1500 && s.isAlive !== false && onWhole) { closes = false; onWhole(); return; }
+      if (ends && closes && !s.missionShot && now() - began!.at > 1500 && s.isAlive !== false && onWhole) { closes = missed = false; onWhole(); return; }
       if (!(ids.length || ends) || !home() || busy(s) || s.missionShot || j || s.resumeSpawn || (s.siege && !s.siege.broken) || blockingSurfaceUp(s) || s.isAlive === false || me().away) { since = null; return; }
       since ??= now();
       if (now() - since < 1100) return;
-      if (ends) { if (!closes) onWhole?.(); since = null; return; }
+      if (ends) { if (!closes && onWhole) { missed = false; onWhole(); } since = null; return; }
       show(ids);
       for (const id of ids) act('missions.ring', { id });
     },
@@ -146,10 +147,11 @@ export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<
     changed(before: { ring?: Record<string, unknown> } | undefined) {
       const ids = PARTS.filter((id) => joined()[id] === true && before?.ring?.[id] !== true && !began?.ids.includes(id));
       if (ids.length && home() && !busy(getState()) && !getState().missionShot && getState().isAlive !== false) show(ids);
+      else if (ids.length && told() && owes()) missed = true; // owed: whoever joins a world that was finished long ago has missed nothing
     },
     /** What shows the ending (RingView.tsx). */
     onWhole(show: (() => void) | null) { onWhole = show; },
-    reset() { began = null; since = null; leaving = null; closes = false; if (getState().journey) setState({ journey: null }); },
+    reset() { began = null; since = null; leaving = null; closes = missed = false; if (getState().journey) setState({ journey: null }); },
   };
 }
 export type HomeRing = ReturnType<typeof makeRing>;
