@@ -43,6 +43,10 @@ describe('a blow throws a monster', () => {
       const off = mob('zombie', { position: { x: 0, y: 1, z: -0.6 } });
       slideMob(off, 0, 1, 2, 0);
       expect(run(off, 1 / 60, () => 0.5).position.z).toBeGreaterThan(0.5);
+      GameMethods.wallBetween = (a) => (a.y - 0.5 < 1.2 ? 0 : null); // it stands in a shrine's steps, 1.2 m high
+      const within = mob('zombie');
+      slideMob(within, 0, -1, 2, 0, 1);
+      expect(run(within, 1 / 60, () => 0.5).position.z).toBeLessThan(-1.5);
     } finally { delete GameMethods.wallBetween; }
   });
 

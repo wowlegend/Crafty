@@ -82,6 +82,9 @@ export function tossHeight(e: Pick<Mob, 'toss'>, now: number) {
 export const slams: { hear: ((e: Mob, left: number, way: { x: number; z: number }) => void) | null } = { hear: null };
 /** With more than this still to go it is a slam, metres. */
 const SLAM_M = 0.55;
+/** A stone is asked for so far over a body's own point, metres: over the steps and the altar of an old place. A monster stands in those up to its waist, for its
+ *  floor is the land's (world/groundIndex.ts), and is thrown over their edge. */
+const OVER_STEPS_M = 0.9;
 
 /** One frame of every slide: `dt` world seconds, `floorAt` the mob floor probe. */
 export function stepSlides(entities: Iterable<Mob>, dt: number, floorAt: FloorAt | null = null) {
@@ -94,9 +97,9 @@ export function stepSlides(entities: Iterable<Mob>, dt: number, floorAt: FloorAt
     // A corpse is thrown too: the blow that kills is the one to see.
     const mx = s.x * k, mz = s.z * k;
     if (floorAt) { // a spider too: who is thrown does not climb
-      const { x, y, z } = e.position, asked = Math.hypot(mx, mz), r = bodyRadius(e), on = 1 + r / asked;
+      const { x, z } = e.position, y = e.position.y + OVER_STEPS_M, asked = Math.hypot(mx, mz), r = bodyRadius(e), on = 1 + r / asked;
       // An arch or a tower is not ground (world/structureColliders.ts), and stops it at its face all the same.
-      const stone = GameMethods.wallBetween?.(e.position, { x: x + mx * on, y, z: z + mz * on }) ?? null, part = stone === null ? 1 : Math.max(0, stone - r) / asked;
+      const stone = GameMethods.wallBetween?.({ x, y, z }, { x: x + mx * on, y, z: z + mz * on }) ?? null, part = stone === null ? 1 : Math.max(0, stone - r) / asked;
       shoveAgainstWalls(e.position, x + mx * part, z + mz * part, floorAt);
       const left = Math.hypot(s.x, s.z), went = ((e.position.x - x) * mx + (e.position.z - z) * mz) / (asked || 1);
       if (s.hard && left > SLAM_M && asked > 0.02 && went < asked * 0.35) { e.slide = null; e.snapSync = true; slams.hear?.(e, left, { x: s.x / left, z: s.z / left }); continue; }
