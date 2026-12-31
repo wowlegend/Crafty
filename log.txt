@@ -1,0 +1,13 @@
+ok   title (1 s played in 3 s) {} {"steps":16}
+ok   death (8 s played in 9 s) {"fellAt":[273,-115],"roseAt":[43,-78],"coinsLost":0,"mobs":4} {"steps":245,"falls":1,"metres":4}
+       16s fell: {"at":[272.5,94.9,-114.5],"health":"0/325","alive":false,"level":7,"coins":1470,"day":true,"night":3,"story":{"index":3},"missionHere":"mirror","goal":"mission.mirror.go.climb","local":[-3.5,8,-4.5],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":false,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+ok   shrine (41 s played in 22 s) {"metres":26,"level":7} {"steps":1241,"swings":56,"casts":11,"dodges":10,"roars":1,"metres":263}
+  ... bell, 45 s: 6053 steps, {"at":[154.5,31,50.7],"health":"237/345","alive":true,"level":8,"coins":1502,"day":true,"night":3,"story":{"index":3},"missionHere":"bell","goal":"mission.bell.go.warden","local":[-6.3,0.1,-15.5],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":true,"tolled":true,"warden":false,"done":false},"foes":["moss_brute 1.6 m"],"panel":[]}
+ok   bell (1381 s played in 61 s) {"walked":174,"level":8,"picks":2,"falls":1} {"steps":5473,"swings":108,"casts":12,"dodges":11,"heavies":4,"jumps":9,"drinks":2,"films":4,"metres":662}
+       94s walked 174 m to the bell
+       1332s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+  ... mirror, 45 s: 11310 steps, {"at":[287.2,87,-101.7],"health":"110/345","alive":true,"level":8,"coins":1659,"day":true,"night":3,"story":{"index":3},"missionHere":"mirror","goal":"mission.mirror.go.keeper","local":[9.3,0.1,-19.2],"record":{"turns":{"a":1,"b":3,"c":3,"d":1},"heard":false,"seen":true,"first":true,"hand":true,"power":true,"court":true,"keeper":false,"done":false},"foes":["duskhound 1.2 m"],"panel":[]}
+ok   mirror (138 s played in 58 s) {"walked":169,"level":8,"falls":1} {"steps":4170,"swings":111,"casts":13,"dodges":10,"heavies":3,"jumps":4,"drinks":1,"films":6,"metres":637}
+       1485s walked 169 m to the mirror
+  ... pup, 45 s: 14608 steps, {"at":[194.1,51,91.8],"health":"188/365","alive":true,"level":9,"coins":2027,"day":false,"night":4,"story":{"index":3},"missionHere":"bell","goal":null,"local":[34.8,20.1,-55.1],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":true,"tolled":true,"warden":true,"done":true},"foes":["glacimane 2.7 m","skitterling 11.7 m"],"panel":[]}
+  ... pup, 90 s: 17354 steps, {"at":[56.4,50,453.1],"health":"307/365","alive":true,"level":9,"coins":2115,"day":true,"night":4,"story":{"index":3},"missionHere":"pup","goal":"mission.pup.go.wind","record":{"heard":true,"seen":true,"found":false,"pack":false,"pet":false,"done":false,"way":4,"calm":0},"foes":[],"panel":[]}
