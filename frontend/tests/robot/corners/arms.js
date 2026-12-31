@@ -57,6 +57,23 @@ export const arms = [
     },
   },
   {
+    id: 'arms-alive', proves: ['arms-alive'], from: { weapon: 'Emberbrand', view: 'eyes' },
+    does: 'a rare weapon burns in the player\'s own hands and in the hero\'s, and a swing drags its fire through the air',
+    async play(_p, _s, t) {
+      const alive = () => { let n = 0; for (const s of [window.__threeScene, window.__craftyTest?.call('viewmodel')?.scene]) s?.traverse((o) => { if (o.name === 'blade-life') n++; }); return n; };
+      t.ok(await t.soon(() => alive() > 0, 10), 'nothing burns on Emberbrand');
+      await t.picture?.('ember-eyes');
+      await t.strike(); await t.seconds(0.2);
+      await t.picture?.('ember-swing');
+      await t.seconds(0.6);
+      t.set({ equipment: { ...S().equipment, weapon: 'Everfrost' } });
+      await t.view('behind');
+      t.ok(await t.soon(() => alive() > 0, 8), 'nothing falls from Everfrost');
+      await t.picture?.('frost-behind');
+      return { alive: alive() };
+    },
+  },
+  {
     id: 'arms-bramble', proves: ['arms-bramble'], from: { weapon: 'Bramble Blade' },
     does: 'Bramble Blade: the last cut of the string roots whom it hits',
     async play(_p, _s, t) {
