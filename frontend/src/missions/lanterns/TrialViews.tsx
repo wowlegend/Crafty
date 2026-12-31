@@ -42,9 +42,9 @@ function StormBellView({ run, i, rung }: { run: RoadRun; i: number; rung: boolea
   );
 }
 /** The cloud the lightning comes out of: dark puffs that turn slowly over the island and light up from within, now here, now there. */
-const PUFFS = 14, CLOUD_M = 21;
+const PUFFS = 16, RIM = 10, CLOUD_M = 15.5, WIDE_M = 25;
 function StormCloud({ run }: { run: RoadRun }) {
-  const root = useRef<THREE.InstancedMesh>(null), dark = useMemo(() => light(kit().halo, { blending: THREE.NormalBlending, toneMapped: true, fog: true, opacity: 0.86 }), []), since = useRef(worldNow());
+  const root = useRef<THREE.InstancedMesh>(null), dark = useMemo(() => light(kit().cloud, { blending: THREE.NormalBlending, toneMapped: true, opacity: 0.94, side: THREE.DoubleSide }), []), since = useRef(worldNow());
   useEffect(() => () => dark.dispose(), [dark]);
   useFrame(({ camera }) => {
     const m = root.current, all = run.bells(), now = worldNow();
@@ -52,9 +52,9 @@ function StormCloud({ run }: { run: RoadRun }) {
     let x = 0, y = 0, z = 0; for (const b of all) { x += b.x / all.length; y += b.y / all.length; z += b.z / all.length; }
     const grown = Math.min(1, (now - since.current) / 2200), gone = run.record().run?.phase === 'trial' ? 1 : 0.001;
     for (let i = 0; i < PUFFS; i++) {
-      const a = i * 2.4 + now / 16000, d = 15 * Math.sqrt(i / PUFFS), flick = Math.max(0, Math.sin(now / 610 + i * 1.7)) ** 24 + Math.max(0, Math.sin(now / 431 + i * 2.9)) ** 40;
-      m.setMatrixAt(i, _m.compose(_p.set(x + Math.sin(a) * d, y + CLOUD_M + 1.6 * Math.sin(i * 1.9) + 6 * (1 - grown), z + Math.cos(a) * d), camera.quaternion, _s.set(1, 0.62, 1).multiplyScalar((17 + 5 * Math.sin(i * 3.1)) * grown * gone)));
-      m.setColorAt(i, _c.set(i % 3 ? '#39415A' : '#4C5674').lerp(_flash, 0.75 * Math.min(1, flick)));
+      const a = (i < RIM ? (i / RIM) * Math.PI * 2 + 0.3 * Math.sin(i * 5) : i * 2.4) + now / 26000, d = i < RIM ? WIDE_M : WIDE_M * 0.62 * Math.sqrt((i - RIM + 0.5) / (PUFFS - RIM)), flick = Math.max(0, Math.sin(now / 610 + i * 1.7)) ** 24 + Math.max(0, Math.sin(now / 431 + i * 2.9)) ** 40;
+      m.setMatrixAt(i, _m.compose(_p.set(x + Math.sin(a) * d, y + CLOUD_M + 1.6 * Math.sin(i * 1.9) + 6 * (1 - grown), z + Math.cos(a) * d), camera.quaternion, _s.set(i % 2 ? 1 : -1, 0.6, 1).multiplyScalar((24 + 7 * Math.sin(i * 3.1)) * grown * gone)));
+      m.setColorAt(i, _c.set(i % 3 ? '#5B6583' : '#75809F').lerp(_flash, 0.75 * Math.min(1, flick)));
     }
     m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
   });

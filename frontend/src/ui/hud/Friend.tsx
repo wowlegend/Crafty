@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react';
 import { CREATURES, isCreature } from '../../game/creatures.ts';
 import { EVENTS, on } from '../../game/eventBus.ts';
+import { halfOf } from '../../game/hybrids.ts';
 import { whoStays } from '../../game/homeRoster.ts';
 import { playerPoint } from '../../game/playerPoint.ts';
 import { carries } from '../../pets/mounts.ts';
@@ -28,7 +29,7 @@ import { useCratesWon } from '../../store/crateWon.ts';
 
 const SHOWN_S = 6, WITH_A_CHOICE_S = 10, LOOK_MS = 200, MOST = 6;
 /** What a line of the creatures' own words says, or nothing while they have not come (creatures/creatureChunk.ts). */
-const said = (t: Say, key: string) => { const line = t(key as Line); return line === key ? '' : line; };
+const said = (t: Say, key: string, vars?: Record<string, string | number>) => { const line = t(key as Line, vars); return line === key ? '' : line; };
 
 /** How long the card that is up still stands, seconds: not the card's own, or a page opened over it would end it. */
 let left = 0;
@@ -88,6 +89,10 @@ export function FriendCard() {
   if (!up || hidden) return null;
   const c = isCreature(up.type) ? CREATURES[up.type] : null, kindOf = t(`mob.${up.type}.one` as Line), given = (up.home ? home : squad).findLast((m) => m.type === up.type)?.name, name = given ?? kindOf;
   const does = said(t, c ? `creature.${c.id}.skill` : `squad.is.${up.type}`), title = c?.legend ? said(t, `creature.${c.id}.title`) : given ? kindOf : '';
+  // What it may still become: with one they have already, or by itself, or with one they have not met. Of two who bound both halves of a pale hound neither knew that two can become one.
+  const one = (type: string) => t(`mob.${type}.one` as Line), other = (h: { of: readonly string[] }) => h.of.find((type) => type !== up.type) ?? up.type, halves = halfOf(up.type);
+  const has = halves.find((h) => [...squad, ...home].some((m) => m.type === other(h))), half = has ?? (c?.evolvesTo ? null : halves[0]);
+  const may = half ? said(t, 'squad.half', { other: one(other(half)), name: one(half.id) }) : c?.evolvesTo && !up.home ? said(t, 'squad.wins', { n: 0, all: c.evolveWins ?? 0, name: one(c.evolvesTo) }) : '';
   const stays = up.home && squad.length >= squadCap(binds) ? squad[whoStays(squad)] : null;
   const kind = up.kind === 'grown' ? t('friend.grown', { from: t(`mob.${up.from}.one` as Line) }) : up.kind === 'fused' ? t('friend.fused') : c?.legend ? t('friend.legend') : t(up.home ? 'friend.home' : 'friend.joined');
   return (
@@ -102,6 +107,7 @@ export function FriendCard() {
         <div className="friend-name">{name}</div>
         {title && <div className="friend-title">{title}</div>}
         {does && <p>{does}</p>}
+        {may && <p data-testid="friend-may">{may}</p>}
         {!up.home && carries(up.type) && <p>{t('friend.rides')}</p>}
         {up.home && atHome({ home }, up.type) >= 0 && (
           <button type="button" data-touch-btn data-testid="friend-along" className="prize-wear" {...onTap(() => { along(); })}>
