@@ -96,6 +96,7 @@ export function createFarLandNodeMaterial({ step = 1, forest = uniform(new THREE
   })();
   const dry = mix(paint.albedo.mul(mix(1, 0.72, under.mul(float(1).sub(roofed)))), paint.roofed.albedo, roofed);
   material.colorNode = vec4(landGradeNode(dry, live.mood), 1);
+  material.emissiveNode = paint.glow.mul(under.mul(0.7).oneMinus()).mul(roofed.mul(paint.roofed.wood).oneMinus()); // flowers shine by night
   const lit = mix(paint.normal, paint.roofed.normal, roofed);
   material.normalNode = normalize(cameraViewMatrix.mul(vec4(lit, 0)).xyz);
   // In shade the only light is the sky's. More of it comes from the side away from the hill, so the shape still turns.

@@ -168,8 +168,8 @@ function windCarves(p: N, n: N, broad: N, small: N, size: N, snowy: N) {
   return { lean: vec3(turn.mul(wx), 0, turn.mul(wz)), crest: mix(float(0.5), a.high, near.mul(0.45)).add(b.high.sub(0.5).mul(wide).mul(0.8)), lee };
 }
 
-/** The land at a point: { albedo, normal (world), rough, ao }, assigned into the given variables. */
-export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open, wet, cave }: GroundIn, out: { albedo: N; normal: N; rough: N; ao: N }) {
+/** The land at a point: { albedo, normal (world), rough, ao, glow (its own light) }, assigned into the given variables. */
+export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open, wet, cave }: GroundIn, out: { albedo: N; normal: N; rough: N; ao: N; glow: N }) {
   const broad: N = texture(cloths.cloth, p.xz.div(31)).toVar('groundDrift');
   const point = max(max(abs(dx.x).add(abs(dx.z)), abs(dy.x).add(abs(dy.z))), 1e-4).toVar();
   const wander = broad.a.sub(0.5).mul(1.5).add(small.r.sub(0.5).mul(1.1)).toVar();
@@ -348,6 +348,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
   out.normal.assign(normalize(leant.add(toEye.mul(max(float(0.14).sub(dot(leant, toEye) as N), 0)))));
   out.rough.assign(clamp(mix(mix(rough.mul(0.55).add(0.42), mix(float(0.32), float(0.14), film), soaked.mul(bladed.oneMinus())), 0.06, pool), 0.05, 1).mul(float(1).sub(glint.mul(0.75))));
   out.ao.assign(mix(float(1), ao, laid));
+  out.glow.assign(sward.glow);
 }
 
 /** Which photograph a block's face wears, by block id: [top, sides]; -1 keeps the block's own painted tile. */

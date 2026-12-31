@@ -189,7 +189,7 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
   const leaves = mix(broadleaf, needles, conifer).mul(mix(0.78, 1.18, fine.a)).mul(mix(0.42, 1.12, smoothstep(0.1, 0.95, top))).mul(wine);
   const floorShade = mix(1, 0.42, wood);
   return {
-    albedo, normal, white, stony,
+    albedo, normal, white, stony, glow: sward.glow,
     roofed: {
       wood,
       albedo: mix(albedo.mul(floorShade), leaves, shown),
