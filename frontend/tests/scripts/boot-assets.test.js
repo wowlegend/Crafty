@@ -5,8 +5,9 @@ import { inflateRawSync } from 'node:zlib';
 import { streamRapier, bakeBlockTexels } from '../../vite.config.js';
 import { TEXTURE_LAYER_COUNT, TILE_TEXELS } from '../../src/world/materialGrammar.js';
 import { loadBlockTexels } from '../../src/world/blockTexels.js';
-import { bakedTexels, packTexels, unpackTexels } from '../../src/world/texelFile.ts';
-import { paintBlockTexels, sharedVoxelTextures } from '../../src/world/proceduralTextures.js';
+import { bakedTexels, keepTexels, packTexels, unpackTexels } from '../../src/world/texelFile.ts';
+import { sharedVoxelTextures } from '../../src/world/blockTextures.ts';
+import { paintBlockTexels } from '../../src/world/proceduralTextures.js';
 
 // What a build prepares so the page does not have to: Rapier's WebAssembly as a file of its own, and the block textures
 // painted. The build plugins' own handlers run here on the files they read in a build. Sited in tests/scripts/ with the
@@ -73,13 +74,15 @@ describe('the block textures are painted by the build', () => {
     expect(code).toContain('ROLLUP_FILE_URL_ref');
     expect(Buffer.from(unpackTexels(inflateRawSync(asset.source), TILE_TEXELS)).equals(Buffer.from(painted))).toBe(true);
 
+    const same = (why) => { expect(Buffer.from(bakedTexels()).equals(Buffer.from(painted)), why).toBe(true); keepTexels(null); };
     await loadBlockTexels(null);
-    expect(bakedTexels(), 'nothing was baked').toBeNull();
+    same('nothing was baked');
     vi.stubGlobal('fetch', async () => { throw new TypeError('offline'); });
     await loadBlockTexels('/assets/block-texels.bin');
+    same('a fetch that failed');
     vi.stubGlobal('fetch', async () => new Response('<!doctype html>', { status: 200 }));
     await loadBlockTexels('/assets/block-texels.bin');
-    expect(bakedTexels(), 'a fetch that failed, or brought something else').toBeNull();
+    same('one that brought something else');
 
     vi.stubGlobal('fetch', async () => new Response(asset.source, { status: 200 }));
     await loadBlockTexels('/assets/block-texels.bin');

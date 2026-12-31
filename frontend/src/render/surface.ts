@@ -44,7 +44,8 @@ export interface SurfaceLook {
 /** What a material is made of: the two pictures and the numbers. */
 interface SurfaceRecipe { map: TextureNode; relief: TextureNode; tile: number; bump: number; rough: number; square: boolean; gold: boolean; params: THREE.MeshStandardMaterialParameters }
 
-const FILES = import.meta.glob<string>('./surfaces/*.avif', { query: '?url', import: 'default', eager: true });
+// The smallest too is a file of its own, and no text in the code that everything waits for.
+const FILES = import.meta.glob<string>('./surfaces/*.avif', { query: '?url&no-inline', import: 'default', eager: true });
 const loader = new THREE.TextureLoader();
 const pictures = new Map<string, { node: TextureNode; here: Promise<unknown> }>();
 /** One texel that leaves a stuff its own colour, as flat and as rough as it is told to be. */

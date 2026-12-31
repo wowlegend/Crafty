@@ -1,5 +1,5 @@
 // encounter.ts: when the Shadow Dragon comes, what it takes to fell it, what its fall gives and when it returns. The store owns the fight
-// (store/dragon.ts); this hook, mounted once in App, moves it on. The dragon itself is Dragon.tsx.
+// (store/dragon.ts); this hook, mounted once (Keeper.tsx), moves it on. The dragon itself is Dragon.tsx.
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import type { DamageSource } from '../GameMethods.ts';
 import type { GameState, NoticeKind, NoticeVars } from '../store/gameState.ts';
@@ -9,12 +9,12 @@ import { GameMethods } from '../GameMethods.ts';
 import { mended, PIECES, treasureTaken } from '../game/story.ts';
 import { bossTierStats, bossCanReturn, bossNameKey, wardedDamage, BOSS_BASE_LEVEL, LEVEL_STEP } from '../game/bossTier.ts';
 import { STAGGER_MS } from '../game/perfectDodge.ts';
-import { shrineWard } from '../game/frontier.ts';
 import { blightHeartSite } from '../world/blightHeart.ts';
 import { HITSTOP } from '../game/trauma.ts';
 import { DRAGON_DEATH_S, slowMoAllowed } from '../game/slowMo.ts';
 import { runIsolatedEffects, type Effect } from '../game/isolatedEffects.ts';
 import { bossEntranceBeat, ENTRANCE } from './entrance.ts';
+import { overLair, useDragonFight, wakeAt, wokeAt } from './watch.ts';
 import { DRAGON_HEARD_M } from '../audio/dragonVoice.ts';
 import { phaseForHealth, enteredBefore } from '../game/bossPersistence.ts';
 import { isWorldFrozenNow, worldNow } from '../game/worldClock.ts';
@@ -51,13 +51,6 @@ export function lookbookDragonSpot(): [x: number, z: number] {
     const lair = blightHeartSite();
     const len = Math.hypot(lair.x, lair.z) || 1;
     return [Math.round(lair.x - (lair.x / len) * LOOKBOOK_DRAGON_CLEAR_M), Math.round(lair.z - (lair.z / len) * LOOKBOOK_DRAGON_CLEAR_M)];
-}
-
-/** Where it wakes: high over the lair. */
-function overLair(): Triple {
-    const lair = blightHeartSite();
-    const ground = useGameStore.getState().getMobGroundLevel?.(lair.x, lair.z) ?? NaN;
-    return [lair.x, Number.isFinite(ground) ? ground + 15 : 35, lair.z];
 }
 
 /** This near the lair's heart a player has arrived; this far from it they have gone again. */
@@ -180,23 +173,13 @@ on(EVENTS.dragonSlain, (tier) => {
 
 export const useBossSystem = (playerLevel: number) => {
     // The store is the encounter: the hook keeps no copy, which a world loaded into the mounted game would leave behind.
-    const bossActive = useGameStore((s) => s.bossActive);
-    // Never the health itself: App holds this hook, and would redraw at every blow. The dragon and its bar read it where they draw it.
+    // The phase is derived from the health, never stored (game/bossPersistence.js phaseForHealth). One the player's damage crosses
+    // into is announced by damageBoss, so a load or a spawn at a phase's health announces nothing.
+    const fightNow = useDragonFight(), { bossActive, bossPhase, bossTier } = fightNow;
     const standing = useGameStore((s) => s.bossHealth > 0);
     const bossDefeated = useGameStore((s) => s.bossDefeated);
-    const bossTier = useGameStore((s) => s.bossTier || 0);
     const worldLoadedAt = useGameStore((s) => s.worldLoadedAt);
     const stats = useMemo(() => bossTierStats(bossTier), [bossTier]);
-    // The lit shrines that ward the dragon (game/frontier.js shrineWard): its hits land harder and the bar says why.
-    const shrinesLit = useGameStore((s) => shrineWard(s.litShrines?.length));
-    const bossMaxHealth = stats.health;
-    // Derived from the health, never stored (game/bossPersistence.js phaseForHealth). A phase the player's damage crosses
-    // into is announced by damageBoss, so a load or a spawn at a phase's health announces nothing.
-    const bossPhase = useGameStore((s) => phaseForHealth(s.bossHealth, bossMaxHealth));
-    const bossPositionRef = useRef<Triple | null>(null);
-    const wakeAt = (pos: Triple) => { bossPositionRef.current = pos; den.x = pos[0]; den.z = pos[2]; };
-    // On a friend's screen it is drawn from here until the leader's first word on where it is (net/dragonFeed.js).
-    if (bossActive && !bossPositionRef.current && !leadsWorld()) wakeAt(overLair());
     const bossSpawned = useRef(false);
     // Bumped by suspendEncounter: the arrival poll below is an effect that returned before arming its interval while a
     // fight was on, and resetting bossSpawned alone would not run it again.
@@ -209,7 +192,7 @@ export const useBossSystem = (playerLevel: number) => {
     // loaded mid-way (game/bossPersistence.js enteredBefore).
     const resumeQuietly = useRef(enteredBefore(useGameStore.getState()));
     const stopDying = useRef<(() => void) | null>(null);
-    useEffect(() => () => stopDying.current?.(), []);
+    useEffect(() => () => { stopDying.current?.(); wokeAt.current = null; }, []);
     const bossKilledRef = useRef(false); // idempotency latch: kill side-effects fire EXACTLY once even if damageBoss is called twice in a frame (melee + spell) or the updater double-invokes under StrictMode
     const announced = useRef(0); // the tier whose return has been told of
     const toldItSleeps = useRef(false);
@@ -226,7 +209,7 @@ export const useBossSystem = (playerLevel: number) => {
         lairDisarmed.current = false;
         announced.current = 0;
         bossKilledRef.current = false;
-        bossPositionRef.current = null;
+        wokeAt.current = null;
         resumeQuietly.current = enteredBefore(useGameStore.getState());
         setRearm((n) => n + 1);
     }, [worldLoadedAt]);
@@ -401,7 +384,7 @@ export const useBossSystem = (playerLevel: number) => {
 
     useEffect(() => {
         useGameStore.setState({ damageBoss: damageBoss, suspendBossEncounter: suspendEncounter });
-        useGameStore.setState({ getBossPosition: () => bossPositionRef.current });
+        useGameStore.setState({ getBossPosition: () => wokeAt.current });
         if (import.meta.env.DEV) {
             // Wake the dragon at a place, at a phase's health (tests/e2e/coop.spec.js, scripts/play/_scenes.js).
             registerTestHook('spawnDragonAt', (pos: Triple, { phase = 0 }: { phase?: number } = {}) => {
@@ -454,7 +437,5 @@ export const useBossSystem = (playerLevel: number) => {
         useGameStore.getState().setDangerLevel(dragonHere ? 2 : 0);
     }, [dragonHere]);
 
-    return {
-        bossActive, bossMaxHealth, bossPositionRef, bossPhase, bossTier, shrinesLit,
-    };
+    return fightNow;
 };

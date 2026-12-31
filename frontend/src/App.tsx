@@ -1,12 +1,9 @@
 import { loadTouchStrings } from './i18n/i18n.ts';
 import React, { useState, useEffect, useLayoutEffect, useRef, Suspense } from 'react';
 import { SoundProvider, useSounds, useGameSounds } from './audio/SoundManager.tsx';
-import { HeroUpkeep } from './systems/SimpleExperienceSystem.tsx';
 import { useGameStore } from './store/useGameStore.tsx';
 import type { GameState } from './store/gameState.ts';
-import { QuestKeeper } from './quests/useQuestSystem.ts';
-import { useTreasureChests } from './drops/useTreasureChests.ts';
-import { useBossSystem } from './dragon/encounter.ts';
+import { useDragonFight } from './dragon/watch.ts';
 import { useSurvivalMode } from './world/survivalSystem.ts';
 import { useEmberAccrual } from './world/accrualHooks.ts';
 
@@ -16,13 +13,12 @@ import { isInputLive } from './input/inputLive.ts';
 import { useActiveInput } from './input/useActiveInput.ts';
 import TouchSlot from './ui/TouchSlot.tsx';
 import { isTouchDevice } from './input/touchDevice.ts';
-import { GameScene, HUD } from './ui/lazyScene.ts';
+import { GameScene, InPlay, QuestKeeper } from './ui/lazyScene.ts';
 import { MenuSystem } from './ui/MenuSystem.tsx';
 import { Recorded } from './night/recorded/RecordedView.tsx';
 import { Waking } from './ui/title/Waking.tsx';
-import { MotionProvider } from './ui/MotionProvider.tsx';
 import { prefetchPanels } from './ui/panels/lazyPanels.ts';
-import { lazySlot } from './utils/late.ts';
+import { Later, lazySlot } from './utils/late.ts';
 import { initSettingsPersistence } from './game/settingsPersist.ts';
 import { ONBOARDING_TIPS } from './game/onboardingTips.ts';
 import { readPrologueEligible } from './game/prologueFlags.ts';
@@ -40,6 +36,7 @@ import { requestGameLock } from './input/pointerLock.ts';
 import { startPads } from './input/gamepad.ts';
 import { leadsWorld } from './net/role.ts';
 
+const DragonKeeper = lazySlot(() => import('./dragon/Keeper.tsx'));
 const CoopLayer = lazySlot(() => import('./net/ui/CoopLayer.tsx').then((m) => ({ default: m.CoopLayer })));
 
 loadTouchStrings(isTouchDevice());
@@ -54,12 +51,9 @@ function App() {
     return () => (ric ? window.cancelIdleCallback(id) : clearTimeout(id));
   }, []);
   return (
-    <MotionProvider>
-      <SoundProvider openAfterMs={900}>
-        <GameApp />
-        <HeroUpkeep />
-      </SoundProvider>
-    </MotionProvider>
+    <SoundProvider openAfterMs={900}>
+      <GameApp />
+    </SoundProvider>
   );
 }
 
@@ -115,10 +109,9 @@ function GameApp() {
   }, [shown, gameStarted]);
 
   useDayNightClock({ isWorldBuilt: shown, isAlive });
-  const treasureChests = useTreasureChests();
   useSurvivalMode(isDay);
   useEmberAccrual();
-  const bossSystem = useBossSystem(useGameStore((s) => s.level));
+  const dragon = useDragonFight();
 
   const { showStats, setShowStats } = useInputManager();
   const isPointerLocked = useActiveInput();
@@ -193,7 +186,9 @@ function GameApp() {
     }
   }, [isPointerLocked, playBackgroundMusic, resumeAudio]);
 
-  // The device's own wish for less motion.
+  // Reduced Motion, for the styles; and the device's own wish for it.
+  const calm = useGameStore((s) => s.reducedMotion);
+  useLayoutEffect(() => { document.documentElement.toggleAttribute('data-calm', calm); }, [calm]);
   useEffect(() => {
     const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)') as MediaQueryList | undefined;
     if (!mq) return undefined;
@@ -212,10 +207,10 @@ function GameApp() {
       <Suspense fallback={null}>
         <GameScene
           isWorldBuilt={isWorldBuilt}
-          bossActive={bossSystem.bossActive}
-          bossPositionRef={bossSystem.bossPositionRef}
-          bossPhase={bossSystem.bossPhase}
-          bossTier={bossSystem.bossTier}
+          bossActive={dragon.bossActive}
+          bossPositionRef={dragon.bossPositionRef}
+          bossPhase={dragon.bossPhase}
+          bossTier={dragon.bossTier}
           showStats={showStats}
         />
       </Suspense>
@@ -225,19 +220,15 @@ function GameApp() {
       {!shown && gameStarted && <Waking />}
       <Recorded />
 
-      <Suspense fallback={null}><HUD
-        isPointerLocked={isPointerLocked}
-        isWorldBuilt={shown}
-        treasureChests={treasureChests}
-        bossSystem={bossSystem}
-      /></Suspense>
+      <Suspense fallback={null}><InPlay isPointerLocked={isPointerLocked} isWorldBuilt={shown} /></Suspense>
 
       <TouchSlot />
 
       <MenuSystem showStats={showStats} setShowStats={setShowStats} />
 
       {/* After the menus: they say whether the title is up, and a notice waits behind it. */}
-      <QuestKeeper />
+      <Suspense fallback={null}><QuestKeeper /></Suspense>
+      <Later soon><DragonKeeper /></Later>
 
       {withFriends && <CoopLayer />}
 

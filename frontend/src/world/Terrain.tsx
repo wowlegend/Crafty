@@ -34,11 +34,9 @@ import { createGroundIndex } from './groundIndex.ts';
 import { floorWithSteps } from '../game/mobFloor.ts';
 import { stance } from '../game/stanceState.ts';
 import { travelLead } from '../travel/travel.ts';
-import { lazySlot } from '../utils/late.ts';
+import { Later, lazySlot } from '../utils/late.ts';
 import { askEyeLight } from './caves/eyeLight.ts';
 import { CapLights } from '../render/CapLight.tsx';
-import { Pods } from '../render/Pods.tsx';
-import { Shoals } from '../render/Shoals.tsx';
 import { MinersLight } from '../render/MinersLight.tsx';
 import { pictureAsked } from '../render/snapshot.ts';
 import type { ToLand } from './landMessages.ts';
@@ -50,6 +48,7 @@ const TreeField = lazySlot(() => import('../render/TreeField.tsx'));
 // What grows on the ground too: its shaders and geometry come in one lazy chunk, and the land draws bare until it lands.
 const GroundCover = lazySlot(() => import('../render/GroundCover.tsx'));
 const OreField = lazySlot(() => import('../render/ore/OreField.tsx'));
+const SeaLife = lazySlot(() => import('../render/SeaLife.tsx'));
 
 /** How many chunks each way the player sees now. */
 const viewRadius = () => { const { qualityTier, renderDistancePin } = useGameStore.getState(); return renderDistanceFor(qualityTier, renderDistancePin); };
@@ -356,8 +355,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             <TreeField />
             <OreField />
             <CapLights />
-            <Shoals />
-            <Pods />
+            <Later><SeaLife /></Later>
             <MinersLight />
             <TargetOutline />
             <Chests />

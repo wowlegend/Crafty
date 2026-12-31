@@ -153,6 +153,16 @@ button.lit-row:hover, button.lit-row:focus-visible, .lit-row[aria-pressed='true'
 /* The title (ui/title/TitleScreen.jsx). Wide: the mark and the list stand at the left and the world has the rest. Tall: the
    mark stands in the sky and the list at the thumb. */
 .title { position: fixed; inset: 0; z-index: 9999; overflow: hidden; color: rgb(var(--ui-text)); font-family: theme('fontFamily.body'); }
+/* It comes and goes by styles alone: what moves the bars comes with them (ui/MotionProvider.tsx). */
+@keyframes title-in { from { opacity: 0; } }
+@keyframes title-rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes title-out { to { opacity: 0; } }
+.title { animation: title-in 450ms ease-out; }
+.title-mark { animation: title-rise 700ms cubic-bezier(0.2, 0, 0, 1); }
+.title-list { animation: title-rise 500ms 250ms ease-out backwards; }
+.home-offer { animation: title-rise 400ms 1.2s ease-out backwards; }
+[data-calm] :is(.title-mark, .title-list, .home-offer) { animation-name: title-in; }
+.title[data-goes] { animation: title-out 450ms ease-out forwards; pointer-events: none; }
 .meadow { position: absolute; inset: 0; overflow: hidden; }
 .meadow img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 78% 70%; background: #7FA6C4 center / cover; user-select: none; }
 .meadow-land { position: absolute; inset: 0; animation: meadow-settle 6s cubic-bezier(0.16, 0.6, 0.3, 1) both; }

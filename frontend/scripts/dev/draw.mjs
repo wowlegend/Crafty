@@ -231,6 +231,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn = 
       }).catch((e) => { console.error(e.message); failed?.(e); });
       return img;
     };
+    await (await load('/src/world/blockTexels')).loadBlockTexels();
     const { createWebGPURenderer } = await load('/src/render/webgpuRenderer');
     const renderer = await createWebGPURenderer({ canvas, antialias: !finish, depth: !finish });
     // The models' pictures stay plain unless asked: a processor takes seconds to pack one model's, and the picture is the same.

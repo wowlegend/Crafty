@@ -1,8 +1,8 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { expect, it } from 'vitest';
 
-// Reduced Motion is the game's own setting, and the device's until the player says otherwise (App.tsx): MotionProvider writes it on the page as
-// `data-calm`. A style that asks the device instead goes on moving for whoever turned the setting on in the game.
+// Reduced Motion is the game's own setting, and the device's until the player says otherwise (App.tsx, which writes it on the page as
+// `data-calm`). A style that asks the device instead goes on moving for whoever turned the setting on in the game.
 const sheets = readdirSync('src', { recursive: true }).filter((f) => f.endsWith('.css')).map((f) => readFileSync(`src/${f}`, 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
 
 /** `:is(a, b)` said as two selectors. */

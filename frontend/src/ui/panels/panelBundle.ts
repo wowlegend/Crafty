@@ -3,6 +3,7 @@
 import { mergeStrings } from '../../night/nightStrings.js';
 import { MENU_STRINGS } from '../../i18n/menuStrings.ts';
 import { COUNTER_STRINGS } from '../../i18n/counterStrings.ts';
+import '../primitives/moreGlyphs.ts';
 
 mergeStrings(MENU_STRINGS);
 mergeStrings(COUNTER_STRINGS);
