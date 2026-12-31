@@ -1,0 +1,34 @@
+name: price of the light on the air, the corals and the kelp
+# For one measurement on this branch; it never lands. Main as it is, against main without the three.
+on:
+  push:
+    branches: ['claude/project-thread-rrnlo8']
+    paths: ['.github/workflows/price-air.yml']
+permissions:
+  contents: read
+concurrency:
+  group: price-air-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: frontend
+jobs:
+  price:
+    name: price (${{ matrix.how }})
+    runs-on: macos-26
+    timeout-minutes: 30
+    strategy: { fail-fast: false, matrix: { how: ['phone low', 'phone med', 'laptop high'] } }
+    concurrency: { group: mac-split, queue: max }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium chromium-headless-shell
+      - run: npm run -s build | tail -1 && mv build build-now && cd .. && git apply frontend/before.patch && cd frontend && npm run -s build | tail -1
+      - shell: bash --noprofile --norc {0}
+        run: |
+          sleep 15; set -- ${{ matrix.how }}
+          for turn in 1 2; do for b in build-now build; do
+            echo "== $1 $2 $b"; node scripts/perf/card-parts.mjs --screens $1 --tiers $2 --rounds 3 --places reef,kelp,rainforest --build $b --cases "without water"
+          done; done
