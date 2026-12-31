@@ -20,6 +20,8 @@ const u = {
   // A boss's sky closes the arena in its own murk, which is not the dome's fire at the horizon.
   // Nor is a storm's: its deck of cloud stands before the dome, darker than the horizon would be, and the light at its end is beyond the land.
   open: each(1, () => (1 - Math.min(1, Math.max(0, moodRef.current - 1))) * (1 - 0.85 * skyFrameRef.current.storm) * (1 - cloudLive.gap)),
+  /** What a weather or a boss's sky takes of the view, a metre. */
+  shut: each(0, () => air.shut),
   mist: each(0, () => air.mist),
   floor: each(MIST_FLOOR, () => air.floor),
   color: each(air.color, () => air.color),
@@ -94,10 +96,11 @@ export const fromAfarNode = Fn(([rgb, dir, clean, low]: [Vec3, Vec3, Float, Floa
   const veiled = thick.sub(max(thick.sub(1), 0).mul(0.55).mul(u.open));
   const through = pow(vec3(clean), vec3(...AIR_BETA).mul(veiled.add(0.7).add(low.mul(3)))).toVar();
   const air = mix(airAlong(dir).air, horizonAirNode(dir), low.mul(0.75).add(0.25).mul(u.open)).mul(mix(vec3(1), vec3(0.42, 0.5, 0.62), gap.mul(low.mul(0.6).oneMinus())));
-  // Rain takes all of it away: its air is paler than a storm's clouds behind it, and it would stand there cut out of paper.
-  const out = smoothstep(5, 14, thick).oneMinus();
+  // A rain takes all of it away: its air is paler than a storm's clouds behind it, and it would stand there cut out of paper. The haze of an hour or of a
+  // wet wood only fills it, or the clouds and the stars shine through it.
+  const shut = pow(u.shut.mul(FAIR), 1.5).mul(gap.mul(0.72).oneMinus()).toVar();
   const seen = rgb.mul(through).add(air.mul(vec3(1).sub(through))) as unknown as Vec3;
-  return vec4(isDarkWorld() ? farInDark(seen) : seen, smoothstep(0.004, 0.05, pow(clean, veiled)).mul(out));
+  return vec4(isDarkWorld() ? farInDark(seen) : seen, smoothstep(0.004, 0.05, pow(clean, max(shut, 1))).mul(smoothstep(3, 9, shut).oneMinus()));
 });
 
 /** The scene's fog node. The scene's own FogExp2 turns fog on in each material; this is what it draws. */
