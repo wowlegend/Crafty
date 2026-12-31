@@ -35,6 +35,7 @@ import { islebackShadeNode } from './islebackShade.ts';
 import { aimShadow, makeShadowAim } from './shadowAim.ts';
 import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.ts';
 import { createHeightFogNode } from './heightFogNode.ts';
+import { lawHere } from '../world/climate.ts';
 
 // The lightning flash's colour in the working (linear) space, parsed once.
 const _flashColor = new THREE.Color(FLASH_COLOR);
@@ -158,7 +159,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
     // During the dawn rush (the captain's kill, W3-A N6a) the clock steps 60 units a tick: the sky follows at that rate.
     const rate = st.dawnRush ? DAWN_RUSH_UNITS_PER_SECOND : GAME_UNITS_PER_SECOND;
     const cycle = liveCycle(followSkyClock(skyClock, st.gameTime, delta, rate));
-    advanceWind(delta, st.weatherMoodBoost);
+    advanceWind(delta, st.weatherMoodBoost, lawHere() === 'wind' ? 1.25 : 0);
     const m = sampleMood(moodRef.current, cycle, skyFrameRef.current, bloodSky.at?.(st, cycle)); // what every other reader reads (Sun, MoodGradeDriver, Terrain, FarField)
     lawSky(inCountry(m, Math.min(1, Math.max(0, moodRef.current - 1))));
     // Under the ground the sky's light is what comes in there, and the frame stays the sky's own: the lights ask it of each point (skyLightNode.ts).
