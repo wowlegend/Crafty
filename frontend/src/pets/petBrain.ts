@@ -20,6 +20,7 @@ import { Vector3 } from 'three';
 import { deckPet, stepAboard } from './petAboard.ts';
 import { STAGES, stageOf, type Howler, type Stage } from './pup.ts';
 import { dismount, mount, riding } from './ride.ts';
+import { SETTLES_MS, TURNS_MS, comesDown, hangs, type Change } from '../game/growing.ts';
 import { film } from '../missions/shot.ts';
 import { blockingSurfaceUp } from '../input/inputLive.js';
 import { fightLook } from '../fight/fightView.ts';
@@ -54,7 +55,7 @@ const SET_DOWN = [NEAR, 1.4]; // where it is set down by its player: in reach of
 const FEET = 0.9 + EYE_HEIGHT_M; // the eye over the feet of a player on foot
 
 /** Its body: `next` the age it is about to be seen to reach, feet at (x, y, z), `yaw` its heading (0 looks down +z, as the models do), and the stamps its clips read. */
-export const pet = { placed: false, x: 0, y: 0, z: 0, yaw: 0, mps: 0, stage: 1 as Stage, next: null as Stage | null, lastAttackTime: 0, happyUntil: 0, howlUntil: 0, pace: null as number | null, follows: true, freeAt: 0, withAt: 0 };
+export const pet = { placed: false, x: 0, y: 0, z: 0, yaw: 0, mps: 0, stage: 1 as Stage, next: null as Stage | null, lastAttackTime: 0, happyUntil: 0, howlUntil: 0, pace: null as number | null, change: null as Change | null, toss: undefined as { at: number; h: number; ms: number } | undefined, follows: true, freeAt: 0, withAt: 0 };
 /** Somewhere it is wanted, given afresh each frame, or null: a mission sets `at` (the giant's stuck claw), and it runs there and bites. */
 export const petErrand: { at: (() => { x: number; y: number; z: number } | null) | null } = { at: null };
 const GREW: Record<number, Line | undefined> = { 2: 'pup.grew.2', 3: 'pup.grew.3' };
@@ -64,7 +65,7 @@ let biteAt = 0, howlAt = 0, afloat = false;
 const _deck = new Vector3();
 /** It has earned its next age and waits for a quiet moment to be seen growing: since when, and when its body turns. */
 let grows: { since: number; turns: number } | null = null;
-const GROWS_MS = 1500, QUIET_MS = 2200;
+const GROWS_MS = TURNS_MS, STORM = '#8FD8FF', QUIET_MS = 2200;
 
 /** The player's feet. In the saddle too: only the eye goes up there. */
 export function playerFeet(): Feet {
@@ -116,6 +117,7 @@ export function stepPet(dt: number) {
   if (!s.pup) { pet.placed = false; return; }
   const p = playerFeet(), now = worldNow(), can = STAGES[s.pup.stage];
   if (!grows) pet.stage = s.pup.stage;
+  if (pet.change && now - pet.change.at > (pet.change.born ? SETTLES_MS : GROWS_MS * 2)) pet.change = null;
   if (riding() === 'pup') { pet.placed = false; return; } // the body under the player is the saddle's to draw
   // It sails with them. What it has earned it grows into ashore.
   if (stepAboard(pet.stage, dt, !!s.missionShot)) {
@@ -188,6 +190,9 @@ function grow(s: PetGame, g: { since: number; turns: number }, now: number, busy
     if (!quiet) { g.since = now; return; }
     if (now - g.since < QUIET_MS) return;
     g.turns = now + GROWS_MS;
+    pet.change = { at: now, colour: STORM };
+    pet.toss = hangs(now, pet.stage * 0.5);
+    s.playSpatialSound?.('motifSoulbind', [pet.x, pet.y + 1, pet.z], 0.9, 40);
     const c = Math.cos(pet.yaw), n = Math.sin(pet.yaw), big = s.pup!.stage >= 3 ? 1.5 : 1;
     // Its own frame: +z the way it faces.
     const at = (x: number, y: number, z: number) => ({ x: pet.x + c * x + n * z, y: pet.y + y, z: pet.z - n * x + c * z });
@@ -195,14 +200,16 @@ function grow(s: PetGame, g: { since: number; turns: number }, now: number, busy
     const eye = (x: number, y: number, z: number) => { const e = at(x, y, z), land = floorAt(s, e.x, e.z, pet.y + 2); return { ...e, y: Number.isFinite(land) ? Math.max(e.y, land + 0.55) : e.y }; };
     film([
       { from: eye(2 * big, 0.9, 3 * big), to: eye(1.5 * big, 0.8, 2.5 * big), look: at(0, 0.6 * big, 0.2), ms: GROWS_MS, opens: big },
-      { from: eye(-1.7 * big, 0.5, 3 * big), to: eye(-2.6 * big, 0.75, 3.7 * big), look: at(0, 0.8 * big, 0), ms: 2700, title: GROWN[s.pup!.stage], opens: big },
+      { from: eye(-1.7 * big, 0.5, 3 * big), to: eye(-2.6 * big, 0.75, 3.7 * big), look: at(0, 0.8 * big, 0), ms: 3400, title: GROWN[s.pup!.stage], opens: big },
     ]);
     return;
   }
   if (now < g.turns) return;
   grows = pet.next = null;
   pet.stage = s.pup!.stage;
-  pet.happyUntil = now + 2500;
+  pet.change = { at: now, colour: STORM, born: true };
+  pet.toss = comesDown(now, pet.stage * 0.5);
+  pet.happyUntil = now + 3500;
   if (pet.stage >= 3) { pet.howlUntil = now + 1500; s.playSpatialSound?.('stormHowl', [pet.x, pet.y + 1, pet.z], 1, 60); }
   s.playSpatialSound?.('pupGrew', [pet.x, pet.y + 1, pet.z], 1, 40);
   s.addNotification?.(GREW[pet.stage]!, 'reward', { vars: { name: s.pup!.name || { key: 'pup.unnamed' } } });

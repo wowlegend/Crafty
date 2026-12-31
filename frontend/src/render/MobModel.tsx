@@ -14,6 +14,7 @@ import { BEATEN_MS, isBeaten } from '../game/spare.ts';
 import { isFrozen } from '../game/frost.js';
 import { heldByIce } from '../game/freeze.js';
 import { smallness, tossHeight } from '../game/mobSlide.js';
+import { swellOf } from '../game/growing.ts';
 import { dissolvePose, DEATH_DISSOLVE_MS } from '../game/deathFx';
 import { realDelta, worldDelta, worldNow } from '../game/worldClock.js';
 import { Panel, Icon } from '../ui/primitives/index.js';
@@ -63,7 +64,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
   // `visit` is made once, so the per-frame traverse allocates nothing.
   const look = useMemo(() => {
     const l: Look = {
-      seq: {}, phase: 'rest', telegraph: 0, flash: 0, squash: 0, chill: 0, blood: false, red: 0, rim: new THREE.Color(),
+      seq: {}, phase: 'rest', telegraph: 0, flash: 0, squash: 0, chill: 0, blood: false, red: 0, light: 0, rim: new THREE.Color(),
       visit: (child) => { const { material } = child as THREE.Mesh<THREE.BufferGeometry, THREE.Material>; if (material) applyMobLook(material, l); },
     };
     return l;
@@ -133,7 +134,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
     const wnow = worldNow();
     if (!groupRef.current) return;
     // One that grows, or shrinks back (powers/hearts.ts), does it in a breath.
-    const size = (entity.missionSize || own.size) * smallness(entity, 'size');
+    const size = (entity.missionSize || own.size) * smallness(entity, 'size') * (entity.change ? swellOf(entity.change, wnow) : 1);
     if (sizeRef.current) sizeRef.current.visible = !entity.missionHidden && !(entity.isAlly && faceView.on); // under the ground, or nowhere the light is (night/lords); and out of the bag's window on the hero
     if (sizeRef.current && sized.current !== size) {
       sized.current += (size - sized.current) * (1 - Math.exp(-delta * 9));

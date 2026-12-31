@@ -100,7 +100,7 @@ function glowGain(mesh: Skinned, margin = 1.25) {
 }
 
 /** How bright a heart of ore glows while it sleeps. */
-const ASLEEP = 0.16, SHUT = 0.015, OUT = 0.07;
+const ASLEEP = 0.16, SHUT = 0.015, OUT = 0.07, DOZE = 0.4;
 // What a blood monster's glow is lifted by: its map is painted in ember colours, whose red is about 0.6 of full.
 const BLOOD_LIFT = 1.7;
 
@@ -160,9 +160,9 @@ export const CharacterBody = React.memo(({ gltf, motion = null, entity = null, l
 
   const burn = (wnow: number, dt: number, fresh = false) => {
     if (!entity || entity.isNPC) return;
-    // A heart of ore, or what burns in a monster's eyes, is an ember, or out, while it sleeps, flares as it wakes and as it is about to strike, and goes out with it. Frost and
-    // water put out one who is fire himself (powers/states.ts), in the ice too.
-    const want = entity.missionSleeps ? ASLEEP : entity.isAlly || entity.passive ? 1 : entity.does === 'sleep' ? SHUT : entity.dyingUntil ? 0 : (entity.outUntil ?? 0) > wnow ? OUT : (entity.windupUntil ?? 0) > wnow ? 1.5 : 1, was = lit.current;
+    // A heart of ore, or what burns in a monster's eyes, is an ember, or out, while it sleeps, flares as it wakes and as it is about to strike, and goes out with it. What a wild
+    // creature carries is no eye that shuts: it glows low all night, and is found by it. Frost and water put out one who is fire himself (powers/states.ts), in the ice too.
+    const want = entity.missionSleeps ? ASLEEP : entity.isAlly || entity.passive ? 1 : entity.does === 'sleep' ? (isCreatureType(entity.type) ? DOZE : SHUT) : entity.dyingUntil ? 0 : (entity.outUntil ?? 0) > wnow ? OUT : (entity.windupUntil ?? 0) > wnow ? 1.5 : 1, was = lit.current;
     lit.current += (want - was) * (fresh ? 1 : 1 - Math.exp(-dt * 3.5));
     if (Math.abs(lit.current - was) > 1e-4) {
       if (glowRef.current && inst.shine && !entity.isAlly) glowRef.current.color.copy(inst.shine).multiplyScalar(lit.current);

@@ -29,7 +29,7 @@ export const CREATURE_DEFS: readonly CreatureDef[] = [
 {id:'scorchnewt',size:[0.69,0.3,1],colour:'#E8452A',name:'Scorchnewt',el:'fire',line:'Ember line',stage:1,starter:true,
  blurb:'A small newt whose stony back still glows from the lava field it hatched in. It naps on warm rocks and squeaks sparks when startled.',
  role:'Skirmisher: quick bites that leave a burn'},
-{id:'slagrunner',size:[0.66,0.3,1.55],colour:'#E8452A',name:'Slagrunner',el:'fire',line:'Ember line',stage:2,
+{id:'slagrunner',size:[0.66,0.36,1.61],colour:'#E8452A',name:'Slagrunner',el:'fire',line:'Ember line',stage:2,
  blurb:'Its back plates crack open as it runs, venting heat in a shimmering trail. Packs of them sprint across cooling lava flows at dusk.',
  role:'Runner: dashes through enemies, leaving a burning trail'},
 {id:'calderox',size:[1.48,1.14,2.65],colour:'#E8452A',name:'Calderox',el:'fire',line:'Ember line',stage:3,
@@ -82,7 +82,7 @@ export const CREATURE_DEFS: readonly CreatureDef[] = [
 {id:'stormbell',size:[1.62,1.37,0.74],colour:'#A98BE8',name:'Stormbell',el:'lightning',line:'Bell line',stage:2,float:true,
  blurb:'Its cloud darkens as it charges. The tips of its tendrils sting with a jolt that numbs for a moment.',
  role:'Controller: stings that stun a foe briefly'},
-{id:'tempestine',size:[2.47,2.28,1.6],colour:'#A98BE8',name:'Tempestine',el:'lightning',line:'Bell line',stage:3,float:true,
+{id:'tempestine',size:[3.04,3,1.79],colour:'#6B3AE0',name:'Tempestine',el:'lightning',line:'Bell line',stage:3,float:true,
  blurb:'A walking thunderhead. Its tendrils drag lightning along the ground, and the air smells of rain wherever it goes.',
  role:'Artillery: a storm that strikes the area around it'},
 // ---------- ARCANE: rune hare line (starter)

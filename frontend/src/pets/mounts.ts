@@ -9,7 +9,7 @@ const SITS = 0.93;
 const back = (top: number, seat: number, at: number, jump: number, falls: number): Mount => Object.freeze({ top, eye: Math.round((seat - SITS) * 100) / 100, jump, back: at, falls });
 const CREATURES = {
   calderox: back(14, 1.2, 0.0, 1.3, 0.8), pyrehorn: back(16, 1.72, -0.12, 1.5, 0.95), geodolith: back(11, 1.14, 0.42, 1.1, 0.6), glacimane: back(19, 1.36, -0.16, 1.6, 0.9),
-  dynamollusk: back(11, 1.02, -0.02, 1.1, 0), tempestine: back(15, 2.2, 0.2, 1.7, 0), astralope: back(20, 1.28, -0.16, 1.7, 1.05), vaultmaw: back(14, 1.38, 0.2, 1.4, 1.1),
+  dynamollusk: back(11, 1.02, -0.02, 1.1, 0), tempestine: back(15, 2.42, 0.14, 1.7, 0), astralope: back(20, 1.28, -0.16, 1.7, 1.05), vaultmaw: back(14, 1.38, 0.2, 1.4, 1.1),
   ashwhale: back(16, 2.36, -0.05, 1.5, 0), aurorel: back(20, 1.72, -0.1, 1.6, 0.95), thunderstilt: back(18, 2.12, -0.05, 1.7, 1.1),
 } as const;
 

@@ -185,7 +185,7 @@ def stage(n):
         return NS(n=2, H=.150, C=V(0, .490, .470), hips=(0, .365, -.255), spine=(0, .378, -.085), chest=(0, .385, .100), neck=(0, .420, .225), head=(0, .455, .345),
                   tail=[(0, .375, -.365), (0, .345, -.500), (0, .325, -.635), (0, .335, -.760)], tip=(0, .385, -.900), tr=(.088, .062, .046, .032, .010), fin=.075,
                   arm=(.105, .345, .130), fore=(.180, .225, .045), hand=(.180, .045, .165), thigh=(.095, .355, -.255), shin=(.185, .270, -.160), hock=(.175, .125, -.310), foot=(.185, .042, -.255),
-                  rc=.132, rb=.118, rh=.108, limb=(.062, .042, .034), pad=.052, size=.75, eye=.335, gill=.265, walk=(1.2, .50, .60), run=(4.2, .36, .26), scale=1.0, voxel=.0078)
+                  rc=.146, rb=.128, rh=.118, limb=(.068, .046, .037), pad=.052, size=.75, eye=.335, gill=.265, walk=(1.2, .50, .60), run=(4.2, .36, .26), scale=1.0, voxel=.0078)
     return NS(n=3, H=.320, C=V(0, .800, .830), hips=(0, .640, -.420), spine=(0, .680, -.120), chest=(0, .690, .220), neck=(0, .710, .450), head=(0, .730, .600),
               tail=[(0, .600, -.660), (0, .480, -.860), (0, .390, -1.040), (0, .350, -1.190)], tip=(0, .375, -1.340), tr=(.205, .145, .105, .072, .028), fin=.155,
               arm=(.250, .600, .260), fore=(.390, .370, .160), hand=(.385, .085, .300), thigh=(.230, .580, -.430), shin=(.385, .420, -.310), hock=(.365, .200, -.510), foot=(.375, .080, -.430),
@@ -384,7 +384,7 @@ def bands(S, body, sh, top):
     """The runner's back: plates that wrap it like an armadillo's, each lifted at its hind edge to let the heat out."""
     R = S.rc
     rock, bed = Shell('rock', R * .036, 2600, soft=.10 * R, edge=.02 * R), Shell('bed', R * .055, 1100, 'glow', soft=.2 * R, ao=0)
-    zs, L = [.86, .24, -.42, -1.10, -1.78], .47
+    zs, L = [.80, .12, -.60, -1.34, -2.10, -2.84], .52
 
     def wide(u):
         """How far the skin really stands from the spine there."""
@@ -412,7 +412,31 @@ def bands(S, body, sh, top):
             bed.add(both(cone(g, e, r1 * 1.12, r1 * 1.02), plane(c - V(0, r1 * .22, 0), (0, -1, 0))), FIRE, bone, R * .02)
             body.paint(both(cone(g, e + d * R * .04, r1 * 1.2, r1 * 1.2), plane(c - V(0, r1 * .40, 0), (0, -1, 0))), CRUST, R * .06)
     bed.paint(Prim(lambda p: -noise(p, R * .5, 4) * R * .4, (0, 0, 0), 99.0), GOLD, R * .3, .8)
-    sh += [bed, rock]
+    # Along the spine they stand open in pairs, like the halves of split coal, the melt alight between them.
+    for u, h in ((-.05, .95), (-.76, 1.45), (-1.50, 1.75), (-2.24, 1.50), (-2.96, 1.12), (-3.66, .72)):
+        z = S.chest[2] + u * R
+        bone = min(names, key=lambda n: abs(names[n][2] - z))
+        p, nn = onto(body, (0, S.chest[1] + 3 * R, z), far=6 * R)
+        p = p + nn * R * (.16 if u > -3 else 0)      # up through the plate that lies there
+        way = unit(nn + V(0, 0, -.55))
+        for sx in (1, -1):
+            d = unit(way + V(sx * .46, 0, 0))
+            across = unit(np.cross(d, V(0, 0, 1)))
+            foot = p - nn * R * .12 + V(sx * R * .13, 0, 0)
+            f = lambda q, w=(R * .030): w * noise(q, R * .34, 6)  # noqa: E731, B008
+            rock.add(shift(cone(foot, foot + d * R * h * .62, R * .25 * h ** .5, R * .20 * h ** .7, flat=(across, .30)), f), ROCK, bone, R * .02)
+            tip = foot + d * R * h * .62
+            rock.add(shift(cone(tip, tip + unit(d + V(0, 0, -.35)) * R * h * .55, R * .20 * h ** .7, R * .02, flat=(across, .30)), f), ROCK, bone, R * .02)
+            rock.paint(ball(tip + d * R * h * .45, R * h * .34), ROCK2, R * h * .30)
+        bed.add(cone(p - nn * R * .10, p + way * R * h * .56, R * .27 * h ** .5, R * .10 * h, flat=((1, 0, 0), .6)), FIRE, bone, R * .03)
+        bed.paint(ball(p + way * R * h * .1, R * .26 * h), HOT, R * .22)
+    # The first of its horns, that will be an ox's one day.
+    H, C = S.H, S.C
+    horn = Shell('nubs', H * .045, 380, soft=.05 * H, edge=.03 * H)
+    way = [C + H * V(*q) for q in ((.50, .66, -.16), (.80, .98, -.34), (.90, 1.34, -.30))]
+    horn.add(shift(curve(way, H * V(.20, .15, .035), 7), lambda p: H * .02 * noise(p, H * .16, 4)), ROCK, 'head', 0, sym=True)
+    horn.paint(ball(way[2], H * .30), GOLD, H * .16, .9, sym=True)
+    sh += [bed, rock, horn]
 
 
 def _smax(ds, k):

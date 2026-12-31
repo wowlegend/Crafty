@@ -33,8 +33,8 @@ UNPLAYED = {'form-comet': {'hover', 'windup_bite', 'windup_breath', 'stagger', '
 
 
 def played(ch):
-    """The clips its file carries. Only the player's own, and the village's, are ever seen glad (src/pets)."""
-    return [c for c in ch.clips if c[0] not in UNPLAYED.get(ch.name, ()) and not (c[0] == 'joy' and ch.name.startswith(('creature-', 'mob-')))]
+    """The clips its file carries. A wild monster is never seen glad; a creature is, once it is the player's own (src/pets)."""
+    return [c for c in ch.clips if c[0] not in UNPLAYED.get(ch.name, ()) and not (c[0] == 'joy' and ch.name.startswith('mob-'))]
 
 
 SUFFIX = {'body': '', 'face': '-face', 'glow': '-glow', 'crust': '-crust'}

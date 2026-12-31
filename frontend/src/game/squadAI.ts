@@ -88,6 +88,7 @@ export function stepSquad(allies: readonly Ally[], hostiles: readonly Target[], 
   const orders = { moves, attacks, teleports, faces };
   if (!playerAlive) return orders;
   allies.forEach((a, i) => {
+    if (a.change) return; // it hangs in its own light
     const dPlayer = Math.sqrt(d2(a.position.x, a.position.z, playerPos.x, playerPos.z));
     const { pace, every } = natureOf(a), step = pace * tickSec * (dPlayer > BEHIND_M ? 1.5 : 1);
     const lost = dPlayer > LEASH_DIST;

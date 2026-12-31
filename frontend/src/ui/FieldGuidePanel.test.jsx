@@ -88,8 +88,13 @@ describe('the squad on its page', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(stepFusion(useGameStore, 1)).toBe(true);
     expect(types(), 'they are one before the thread has run').toEqual(['zombie', 'spider']);
+    const apart = () => { const [a, b] = alliesQuery.entities; return Math.hypot(a.position.x - b.position.x, a.position.z - b.position.z); }, was = apart();
+    expect(alliesQuery.entities.every((a) => a.change), 'they do not turn to light').toBe(true);
+    stepFusion(useGameStore, 1 + BRAID_SEC * 0.95);
+    expect(apart()).toBeLessThan(was);
     stepFusion(useGameStore, 1 + BRAID_SEC + 0.01);
     expect(types()).toEqual(['dreadweaver']);
+    expect([...alliesQuery.entities][0]?.change?.born).toBe(true);
     expect(useGameStore.getState().squad).toEqual([{ type: 'dreadweaver' }]);
   });
 });

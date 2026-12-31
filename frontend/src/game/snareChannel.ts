@@ -13,6 +13,6 @@ export function readSnareState(): Readonly<SnareState> { return _snare; }
 export function clearSnareState() { _snare.channeling = false; _snare.targetId = null; _snare.progress = 0; }
 
 // Light winds up round a creature that has just joined, or been made of two.
-let _ceremony: Point | null = null;
-export function fireBindCeremony(pos: Point) { _ceremony = { x: pos.x, y: pos.y, z: pos.z }; }
+let _ceremony: (Point & { colour: string }) | null = null;
+export function fireBindCeremony(pos: Point, colour = SOULBIND_JADE) { _ceremony = { x: pos.x, y: pos.y, z: pos.z, colour }; }
 export function consumeBindCeremony() { const c = _ceremony; _ceremony = null; return c; }

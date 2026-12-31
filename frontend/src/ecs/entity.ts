@@ -42,6 +42,8 @@ interface Body extends Marks {
   slide?: { x: number; z: number; hard?: boolean } | null;
   slammedAt?: number;
   toss?: { at: number; h: number; ms: number };
+  /** It is becoming the next of its line, or has just become it (game/growing.ts). */
+  change?: import('../game/growing.ts').Change;
 
   // Which list it is on: one of these three, never two (ecs/world.ts)
   isMob?: boolean;
