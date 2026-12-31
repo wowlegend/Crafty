@@ -23,7 +23,7 @@ export function drink() {
   if (!s.isAlive || until > now) return;
   if (s.beastFormActive) { notifyDenied('beast-drink'); return; }
   const d = drinkNow(s);
-  if (!d.from) { notifyDenied(d.why === 'full' ? 'not-hurt' : 'no-flask'); return; }
+  if (!d.from) { notifyDenied(d.why === 'full' ? 'not-hurt' : d.why === 'dry' ? 'dry-flask' : 'no-flask'); return; }
   until = now + FLASK.ms;
   knows = true;
   struckAt = s.lastHurtAt;

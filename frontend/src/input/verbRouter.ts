@@ -20,6 +20,8 @@ export interface ClickAim {
   fighting?: boolean;
   /** It is at ore that stands out of a wall (world/caves/strike.ts): a blow there is meant for it, whoever is about and whatever shape the hero has. */
   ore?: boolean;
+  /** A friend on the shoulders, or a log in hand for the fire: the blow throws them, whatever it is aimed at (fight/hand.ts). */
+  loaded?: boolean;
   /** C is held: a right click places a block even at or beyond a monster, under its feet or on the wall behind it, and on a chest. */
   forcePlace: boolean;
   /** A block is in hand (input/inHand.ts): the second button builds with it, and with none it casts. */
@@ -39,9 +41,9 @@ export function routeUse({ terrainDist, chestTargeted }: Readonly<ClickAim>): Ve
 // With nothing in sight both distances are Infinity, and the tie is a swing or a cast at the air. The last return of each button is for a distance
 // that is not a number: a click must still do something.
 export function routeMouseVerb(button: number, ctx: Readonly<ClickAim>): Verb | 'none' {
-  const { meleeHit, aimedMobDist, terrainDist, chestTargeted, chestHasItems, folkDist = Infinity, forcePlace, building, fighting, ore } = ctx;
+  const { meleeHit, aimedMobDist, terrainDist, chestTargeted, chestHasItems, folkDist = Infinity, forcePlace, building, fighting, ore, loaded } = ctx;
   if (button === 0) {
-    if (meleeHit) return 'attack';
+    if (meleeHit || loaded) return 'attack';
     if (Math.min(aimedMobDist, folkDist) <= terrainDist) return 'attack'; // through-mob guard; tie -> combat; ALSO the whiff
     // A LOADED CHEST IS NOT TERRAIN. `button === 0` had no chest branch, so a left-click on a chest fell
     // straight through to 'mine' — and Terrain.jsx's mine() does not drop the contents, it calls

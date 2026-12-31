@@ -392,7 +392,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'friend.joined': '它加入了你', 'friend.home': '它在你的村子里住下了', 'friend.legend': '传说归你了', 'friend.grown': '{from}长大了', 'friend.fused': '二者合为一体',
   'friend.along': '带上它，{name}留在家里', 'friend.along.free': '带上它',
   'deny.elementShut': '{level} 级时获得这种元素',
-  'deny.noFlask': '药瓶空了，任何燃着的火都能灌满它们', 'deny.notHurt': '你没有受伤，留着吧', 'deny.beastDrink': '野兽拿不了药瓶：先变回自己',
+  'deny.noFlask': '药瓶空了，任何燃着的火都能灌满它们', 'deny.dryFlask': '今天在这上面药瓶不管用：打倒怪物就能回血', 'deny.notHurt': '你没有受伤，留着吧', 'deny.beastDrink': '野兽拿不了药瓶：先变回自己',
   'deny.beastBack': '再按一次 {key}，变回自己',
   'flask.filled': '火焰灌满了你的药瓶', 'flask.low': '你受伤了：{how}可以喝一瓶药',
   'deny.noEmber': '火焰还没有满', 'deny.noMana': '魔力不足', 'deny.noLife': '剩下的命不够付了', 'deny.noTalk': '这里没有人可以说话，也没有东西可以打开', 'deny.planted': '你的脚生了根，改用格挡吧！',

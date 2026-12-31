@@ -41,6 +41,8 @@ export function followed(state: State, pp: Flat, cache: ShrineCache): Followed |
   if (!story.told && calledToFire(state)) return HOME;
   const goal = goalOf(state), fire = story.told && goal && goal !== 'fight' ? fireRoad(state, pp) : null;
   if (ground(state)) return missionMark();
+  const out = GameMethods.mission?.out?.();
+  if (out) return { kind: 'mission', x: out.x, z: out.z };
   if (fire) return fire.line === 'road.light.fetch' ? { kind: 'shrine', ...fire.to } : HOME;
   if (goal === 'pike') return villager('guide');
   if (goal === 'shield') return villager('smith');
@@ -52,6 +54,8 @@ export function followed(state: State, pp: Flat, cache: ShrineCache): Followed |
   if (tale || goal !== 'free') return tale;
   const untold = GameMethods.mission?.untold();
   if (untold) return villager(untold);
+  const up = GameMethods.mission?.lantern?.(); // five islands more, every day
+  if (up?.fresh) return { kind: 'mission', x: up.x, z: up.z };
   const s = darkShrine(state, pp, cache);
   return s ? { kind: 'shrine', x: s.worldX, z: s.worldZ } : null;
 }

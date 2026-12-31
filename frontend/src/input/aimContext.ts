@@ -44,7 +44,7 @@ interface Aim {
   body: { translation(): Point };
   /** The game store's state. */
   store: Pick<GameState, 'beastFormActive' | 'equipment' | 'bossActive' | 'getBossPosition' | 'worldBlocks' | 'getMobFloor' | 'building'> & Partial<Pick<GameState, 'treasureChestsList'>>;
-  methods: Pick<typeof GameMethods, 'checkMobsInMeleeCone' | 'castBuildRay' | 'mission' | 'crateNear'>;
+  methods: Pick<typeof GameMethods, 'checkMobsInMeleeCone' | 'castBuildRay' | 'mission' | 'crateNear' | 'shoulders' | 'vigil'>;
   /** performance.now(), the string's clock. */
   now: number;
   forcePlace: boolean;
@@ -108,6 +108,7 @@ export function aimContext({ camera, body, store, methods, now, forcePlace, figh
   return {
     hit,
     ctx: {
+      loaded: !!methods.shoulders?.bears() || !!methods.vigil?.hand(),
       meleeHit,
       aimedMobDist,
       folkDist,
