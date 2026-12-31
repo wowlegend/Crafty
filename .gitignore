@@ -40,13 +40,11 @@ graphify-out/
 # graft's local graph cache — regenerable, not committed (run `graft build`).
 /graft/
 
-# AB-ATTRIBUTION-GUARD BEGIN — machine-local hook plumbing installed by
-# Agentic-Brain/hooks/install-attribution-guard.sh; symlinks carry absolute paths.
+# Hooks of one machine's own.
 /.githooks/pre-commit.local
 /.githooks/post-commit.local
 /.githooks/commit-msg
 /.githooks/post-commit
-# AB-ATTRIBUTION-GUARD END
 
 # Agent harness, machine-local: what lanes and the operator's tooling create at the root. Worktree checkouts,
 # graft's helper and skill copies, per-machine settings (also covered by a machine-global ignore, which a fresh
@@ -57,8 +55,7 @@ graphify-out/
 /.claude/settings.local.json
 /.mcp.json
 /.ignore
-# Harness state the operator's session hooks append to (Agentic-Brain's PreCompact log). Read from disk by its
-# writer and by no pipeline step; tracked, it dirtied every tree.
+# What one machine's session hooks write down.
 /.state/
 __pycache__/
 

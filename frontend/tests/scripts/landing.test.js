@@ -2,12 +2,15 @@ import { describe, it, expect, vi } from 'vitest';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
-import { fixtureGit } from './_isolatedGit.js';
+import { gzipSync } from 'node:zlib';
+import { fixtureGit, fixtureGitWith } from './_isolatedGit.js';
 import { afterRed, isDue, loses, reach, word } from '../../scripts/ci/train.mjs';
 import { isBlind, pieces, seconds } from '../../scripts/ci/full-suite.mjs';
 import { mergeRegistry } from '../../scripts/ci/registry-merge.mjs';
-import { builtFrom, GAP, isSwitch, ledger, mirror, next, owes, playable, refusal, room, standing } from '../../scripts/ci/live.mjs';
+import { builtFrom, GAP, isSwitch, ledger, mirror, next, owes, playable, refusal, room, standing, unlisted } from '../../scripts/ci/live.mjs';
 import { health, landingLines } from '../../scripts/dev/land.mjs';
+import { refsToPrune } from '../../scripts/ci/look-prune.mjs';
+import { ownRed } from '../../scripts/ci/_gh.mjs';
 import { UNPLAYABLE } from '../e2e/_boot.js';
 import { sameNames } from '../../scripts/dev/same-names.mjs';
 import { broke, firstBad, split, failedSpecs, history, landings, summary, unplayable, verdicts, spare } from '../../scripts/ci/guard.mjs';
@@ -188,6 +191,14 @@ describe('the guard', () => {
   });
 });
 
+describe('the pictures checks leave', () => {
+  it('go after three days, a look sheet and a film after sixty, and never one of main\'s last ten or one with no date', () => {
+    const now = Date.parse('2026-12-24T12:00:00Z'), of = (ref, days) => ({ ref: `refs/${ref}`, date: new Date(now - days * 86_400_000).toISOString() });
+    const refs = [of('robot/a-keys', 4), of('robot/b-keys', 2), of('pictures/a', 4), of('phone/a', 4), of('look/a', 4), of('look/b', 61), of('look/c', 61), of('lab/day-a-film', 61), { ref: 'refs/specs/a', date: '' }];
+    expect(refsToPrune(refs, ['c'], now)).toEqual(['refs/robot/a-keys', 'refs/pictures/a', 'refs/phone/a', 'refs/look/b', 'refs/lab/day-a-film']);
+  });
+});
+
 describe('a suite that cannot build', () => {
   it('finds the first landing after which the game no longer builds', () => {
     const line = [1, 2, 3, 4, 5].map((n) => ({ before: `c${n - 1}`, after: `c${n}`, pr: n }));
@@ -243,10 +254,10 @@ describe('what goes live', () => {
       use({
         answer: (path, what) => writeFileSync(says(path), JSON.stringify(what)),
         git: (...a) => fixtureGit(work, ...a),
-        commit: (files, words = 'x') => {
+        commit: (files, words = 'x', hours = 0) => {
           for (const [name, text] of Object.entries(files)) writeFileSync(join(work, 'frontend', name), text);
           fixtureGit(work, 'add', '.');
-          fixtureGit(work, '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgSign=false', 'commit', '-qm', words);
+          fixtureGitWith(work, { GIT_COMMITTER_DATE: `${Math.round(Date.now() / 1000) + hours * 3600} +0000` }, '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgSign=false', 'commit', '-qm', words);
           return fixtureGit(work, 'rev-parse', 'HEAD');
         },
         ask: (sha) => fixtureGit(work, 'update-ref', 'refs/live/asked', sha),
@@ -310,6 +321,14 @@ describe('what goes live', () => {
     expect(robots(ended('b', 'cancelled', 46), ended('a', 'success'))).toBe('robots      good at aaaaaaaaaa');
   }));
 
+  it('takes a red where the shipped build is started for a machine\'s doing, at first, and one anywhere else in that job for the commit\'s', () => standIn(({ answer }) => {
+    const red = (step) => { answer('actions/runs/1/jobs?per_page=50', { jobs: [{ name: 'lint · build · boots', conclusion: 'failure', steps: [{ name: 'Set up job', conclusion: 'success' }, { name: step, conclusion: 'failure' }] }, { name: 'ci ok', conclusion: 'failure' }] }); return [ownRed('a'), ownRed('a', true)]; };
+    answer('actions/workflows/ci.yml/runs?head_sha=a&event=workflow_dispatch&per_page=10', { workflow_runs: [{ id: 1, status: 'completed', conclusion: 'failure' }] });
+    expect(red('The production build boots and draws')).toEqual([true, false]);
+    expect(red('Run npm run --silent build')).toEqual([true, true]);
+    expect(red('Run npm install --no-audit --no-fund')).toEqual([false, false]);
+  }));
+
   it('is whatever changes what a player gets: the game, its styles and how it is served, but not a test or the switch', () => standIn(({ commit }) => {
     const vercel = (on, age) => `{ "main": ${on}, "Cache-Control": "max-age=${age}" }`;
     const up = commit({ 'src/a': '1', 'src/b/a.test.ts': '1', 'vercel.json': vercel(true, 60) });
@@ -322,6 +341,8 @@ describe('what goes live', () => {
     // An address that only sends players on needs what does that, and nothing else; one that keeps them needs the game.
     const open = commit({ 'public/home.json': '{ "open": true }' }), restyled = commit({ 'tailwind.config.cjs': '2' });
     expect(owes(open, restyled, 'cloudflare')).toBe(false);
+    // But for an icon on a home screen, which stays where it is: its game gets the news once a day.
+    expect(owes(open, commit({ 'tailwind.config.cjs': '2, a day later' }, 'x', 25), 'cloudflare')).toBe(true);
     const sends = commit({ 'src/game/newHome.ts': '1' });
     expect(owes(restyled, sends, 'cloudflare')).toBe(true);
     const paused = commit({ 'public/home.json': '{ "open": false }' });
@@ -358,6 +379,9 @@ describe('what goes live', () => {
     // Taken back before crafty.neondrop.gg ever had it: that is no hurry there.
     commit({ 'src/a': 'throws' }, 'Land #7: x');
     commit({ 'src/a': '1' }, 'Revert #7: it broke the game on main');
+    const past = commit({ 'src/a': 'throws' }); // past the train, so what takes it back names the commit
+    const undone = commit({ 'src/a': '2' }, `Revert ${past.slice(0, 10)}: it broke the game on main`);
+    expect([to(undone, 20, false), there()]).toEqual([true, one]);
     const two = commit({ 'src/a': 'throws again' });
     expect([to(two, 20, false), to(two, 61, false), there()]).toEqual([true, false, one]);
     const at = (suite, guard) => { for (const [w, status] of [['full', suite], ['guard', guard]]) answer(`actions/workflows/${w}.yml/runs?branch=main&per_page=5`, { workflow_runs: [{ status }] }); };
@@ -391,6 +415,12 @@ describe('what goes live', () => {
   it('is read from the page', () => {
     expect(builtFrom('<head><meta name="build" content="5dda4063010b4789f32ed6ccf876344a60fb08d7 2026-12-23T11:35:00Z"></head>')).toBe('5dda4063010b4789f32ed6ccf876344a60fb08d7');
     expect(builtFrom('<head></head>')).toBe(null);
+  });
+
+  it('is known to lack what a first visit is quick by, at the tiers for which the build wrote nothing', () => {
+    const built = (at) => gzipSync(JSON.stringify({ programs: ['a', 'b'], lines: [], at, soon: 1 }));
+    expect(unlisted(built({ low: [0], med: [], high: [0, 1] }))).toEqual(['med']);
+    expect(unlisted(built({ low: [0], med: [1], high: [0, 1] }))).toEqual([]);
   });
 
   it('is nobody\'s change when the guard looks for a culprit', () => {
