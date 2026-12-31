@@ -81,7 +81,7 @@ export function Bay({ bay, solid, open, listener }: { bay: FrozenBay; solid: boo
   });
   return (
     <group name="frozen-bay" position={[bay.x, ICE_FACE, bay.z]}>
-      <mesh geometry={shape} material={look} renderOrder={3} />
+      <mesh geometry={shape} material={look} renderOrder={1.2} />
       <instancedMesh ref={shards} args={[shard.g, shard.m, SHARDS]} frustumCulled={false} castShadow receiveShadow visible={false} />
       <PooledLight position={[0, 2.2, 0]} color="#4fd0ff" intensity={open ? 40 : 0} distance={26} decay={1.5} />
       {solid && <Floor bay={bay} open={open} />}

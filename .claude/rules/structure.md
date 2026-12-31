@@ -13,7 +13,7 @@ The game is layers, and an import goes down or sideways, never up. Put a new fil
 | Rules | `game` `combat` `ecs` | plain functions: no React, no picture, no store; what they need is handed in |
 | State | `store` | one store, one file a subject: what it holds, what may be done to it, their types |
 | Machine | `input` `audio` `motion` `world` `sea` `render` `net` `ui/primitives` | the hands, the ears, the ground, the water, the picture, the wire, the buttons |
-| Parts of play | `player` `fight` `dragon` `arms` `powers` `missions` `night` `creatures` `quests` `drops` `scatter` `ship` `travel` `fishing` `pets` `systems` `vigil` | see below |
+| Parts of play | `player` `fight` `dragon` `arms` `powers` `missions` `night` `creatures` `quests` `drops` `scatter` `ship` `travel` `fishing` `pets` `systems` `vigil` `dance` | see below |
 | Screens | `ui` `net/ui` | menus, panels, the HUD |
 | A world with no page | `open` | the game as a server runs it for strangers (`cloud/world.ts`), and a player with no screen |
 | Shell | `index` `startGame` `App` `GameScene` | mounts the rest; nothing imports it, and no other file lies loose beside it |

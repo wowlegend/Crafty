@@ -68,7 +68,7 @@ class SkyLightNode extends Hemi {
     // sky is brighter than the half behind.
     const irradiance = mix(ground, sky, smoothstep(-1, 0.75, n.y)).mul(side.mul(0.24).add(1)).add(glow.mul(max(side, 0)));
     builder.context.irradiance.addAssign(irradiance.mul(share));
-    if (!this.toWorld) builder.context.irradiance.addAssign(peak.mul(max(side.mul(0.7).add(0.3), 0)).mul(smoothstep(peakLine, peakLine.add(70), positionWorld.y)));
+    if (!this.toWorld) builder.context.irradiance.addAssign(peak.mul(max(side.mul(0.7).add(0.3), 0)).mul(smoothstep(peakLine, peakLine.add(70), positionWorld.y)).mul(share)); // and none of it in a cave up there
     builder.context.lightingModel.indirectRadiance((direction: N, roughness: N) => {
       const d = world(direction);
       const blur = roughness.mul(roughness);

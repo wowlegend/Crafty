@@ -8,7 +8,7 @@ import { lawHere, surfaceBlockAt } from '../../world/climate.ts';
 import { EMOTE_MS } from './emotes.ts';
 
 /** What their body is about while its feet are not its own, and the way it faces then, as a camera's yaw (carried.ts). */
-export interface Doing { doing: string; yaw: number; /** On somebody's shoulders. */ perched?: boolean }
+export interface Doing { doing: string; yaw: number; /** On somebody's shoulders. */ perched?: boolean; /** How long the tune they dance to has played, ms. */ beat?: number }
 
 /** What of a friend's record (net/play.ts) their body shows. */
 export interface FriendRecord extends Partial<Acting> {
@@ -89,6 +89,7 @@ export class FriendLife {
     told.look = alive ? num(f.pitch) : 0;
     told.ground = f.grounded !== false || !alive;
     told.doing = !alive ? '' : by?.doing || (f.gliding ? 'hang' : face || lawHere() === 'deep' && f.grounded === false && feet - surfaceBlockAt(num(f.x), num(f.z)).groundY > 1.2 ? 'swim' : f.away ? 'away' : '');
+    told.beat = by?.beat;
     told.perched = alive && !!by?.perched;
     told.fight = alive && (!!fights || guards || now - Math.max(this.swing, this.hurt) < GUARD_MS && Math.max(this.swing, this.hurt) > 0);
     if (fights) { const off = told.yaw - body.yaw; body.yaw += Math.atan2(Math.sin(off), Math.cos(off)) * (1 - Math.exp(-dt * 26)); }

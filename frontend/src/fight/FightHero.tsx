@@ -23,6 +23,8 @@ import { rideNow } from '../pets/ride.ts';
 import { travelPose } from '../travel/travel.ts';
 import { FriendKite } from '../travel/FriendKite.tsx';
 import { swatchOf, useOwnLook } from '../game/looks.ts';
+import { OWN, danceOf, dances, isDancing } from '../game/dances.ts';
+import { teachDances, teachWords } from '../motion/heroMoves.ts';
 import { makeHero, stepLoose, useHero, type Hero } from '../render/heroBody.tsx';
 import { lightHero } from '../render/heroLight.ts';
 import { drawAs } from '../render/characterInstance.ts';
@@ -272,7 +274,10 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     say.x = under.walked.x; say.y = soles; say.z = under.walked.z; say.yaw = w.turn;
     say.vx = outside ? w.vx / size : 0; say.vz = outside ? w.vz / size : 0; say.vy = playerFight.rises;
     say.ground = !outside || playerFight.grounded; say.doing = outside ? doing : ''; say.perched = outside && bearer !== null;
-    say.fight = !faces && (!outside || fights || !!gathers || playerFight.clock - playerFight.busy < 4);
+    if (inSession()) teachWords(rec.body.motion);
+    say.beat = undefined;
+    if (isDancing(doing)) { if (!rec.body.has(doing)) teachDances(rec.body.motion); else say.beat = dances(OWN, danceOf(doing), p, performance.now()); }
+    say.fight = !faces && !isDancing(doing) && (!outside || fights || !!gathers || playerFight.clock - playerFight.busy < 4);
     // With nobody to fight, the head goes to what is worth a look: a chest, a monster that has not seen them, a neighbour.
     const sees = outside && !faces && !doing && !say.fight && !works && !under.carried ? heeds.step(real, _at.set(p.x, soles + EYE_M, p.z), rec.body.yaw, heedable) : (heeds.drop(), null);
     say.heeds = sees && Math.atan2(sees.at.x - p.x, sees.at.z - p.z);
@@ -381,7 +386,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
   );
 }
 /** Its hands are taken, and no blow of theirs is on its way. */
-const HANDS = /^(swim|hang|climb)$/, STRIKES = /^(light|heavy|dig)/;
+const HANDS = /^(swim|hang|climb|dance\..*)$/, STRIKES = /^(light|heavy|dig)/;
 /** Whether the player is walking it somewhere, and it is not only being moved. */
 const steered = () => { const i = getInput(); return !!(i.moveF || i.moveB || i.moveL || i.moveR); };
 const inPool = () => playerFight.pool ?? 0;

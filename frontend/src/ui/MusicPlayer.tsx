@@ -6,6 +6,7 @@ import { useSounds } from '../audio/SoundManager.jsx';
 import { onPageAway, onUserGesture, pageHidden } from '../audio/audioRecovery.ts';
 import { glide } from '../audio/glide.ts';
 import { AHEAD_M, MUSIC, musicAhead, musicScene, type Track } from '../audio/musicScene.ts';
+import { useBand } from '../game/danceBand.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { blightHeartSite } from '../world/blightHeart.ts';
 
@@ -18,6 +19,8 @@ const FADE_PER_SEC = 0.04 / 0.06;
 const AHEAD: readonly Track[] = ['fight'], LOOK_AHEAD_MS = 4000;
 /** So long after the world stands: on a first visit the line is busy with its houses and people until then. */
 const AHEAD_MS = 15_000;
+/** What is left of the music where somebody dances: a dance has a tune of its own (dance/band.ts). */
+const UNDER_A_DANCE = 0.06;
 /** Eight milliseconds of silence: what a track plays to be allowed to play. */
 const SILENCE = `data:audio/wav;base64,UklGRmQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YUAAAA${'CAgI'.repeat(21)}CA`;
 
@@ -32,9 +35,10 @@ const onPlayError = (e: unknown) => {
 const playTrack = (t: Playing) => { const p = t.el.play(); if (p) p.catch(onPlayError); };
 
 export default function MusicPlayer() {
-  const { track, level, musicVolume, masterMuted } = useGameStore(useShallow((s) => ({
+  const { track, level: loud, musicVolume, masterMuted } = useGameStore(useShallow((s) => ({
     ...musicScene(s), musicVolume: s.musicVolume ?? 1, masterMuted: s.masterMuted || false,
   })));
+  const level = useBand((s) => s.plays) ? loud * UNDER_A_DANCE : loud;
   const { audioContext, getMusicBus } = useSounds();
   const tracksRef = useRef<Record<Track, Playing> | null>(null);
   const wantRef = useRef<Track | null>(null);

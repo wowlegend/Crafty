@@ -1,0 +1,20 @@
+{
+  "to": "d57a6f834a19d4c1d095634384c93a287a39bbcc",
+  "readers": 7,
+  "minutes": 18,
+  "found": 37,
+  "real": 34,
+  "fixed": 34,
+  "left": [
+    "three were found twice, by the reader of the land and the reader of the picture",
+    "a page that was behind another app for 45 s is loaded again or answers no more in the iPhone's simulator (3 of 3 tries on Dec 31, 2 of 6 on Dec 24): nobody knows yet whether a real phone does",
+    "two of 7,029 corners between chunks that nobody dug at stand 0.17 m apart, as before"
+  ],
+  "notRead": [
+    "documents",
+    "workflow files as a whole"
+  ],
+  "from": "2224911233e91a88414385b28a3dda7508e089c2",
+  "tree": "0bcb3a76f3a5a5abefb36b2463d056f80be5f078",
+  "at": "2026-12-31T08:00:46.880Z"
+}

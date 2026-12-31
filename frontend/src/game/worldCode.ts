@@ -13,7 +13,7 @@ const HEAD = 'CRAFTY1.';
 /** More than any browser lets a page keep: a code that opens into more than this is not one of ours. */
 const MOST = 60e6;
 /** What a player has set and been taught, which a new home has not: never over an answer already given there. */
-const HABITS = [SETTINGS_KEY, 'crafty.hero', 'crafty.look', 'crafty.hats', 'crafty.steps', 'crafty-view', 'crafty-keys', 'crafty.friendCard', 'crafty_full_screen', 'crafty_onboarded', 'crafty_prologue_v1', 'crafty_controls_seen', 'crafty_controls_card_done', 'crafty_helm_taught', 'crafty_kite_told_glider', 'crafty_kite_told_hook', 'crafty_swim_told', 'crafty_cave_told'];
+const HABITS = [SETTINGS_KEY, 'crafty.hero', 'crafty.look', 'crafty.hats', 'crafty.steps', 'crafty.dances', 'crafty-view', 'crafty-keys', 'crafty.friendCard', 'crafty_full_screen', 'crafty_onboarded', 'crafty_prologue_v1', 'crafty_controls_seen', 'crafty_controls_card_done', 'crafty_helm_taught', 'crafty_kite_told_glider', 'crafty_kite_told_hook', 'crafty_swim_told', 'crafty_cave_told'];
 
 /** The longest link every browser opens: Firefox stops at a megabyte. */
 export const LINK_HOLDS = 1_000_000;
@@ -170,9 +170,9 @@ export function takeHabits(parcel: Parcel) {
     try { localStorage.setItem(key, v); } catch { /* full: the worlds matter more */ }
   }
 }
-/** A hat won there is theirs here too, beside those won here, and so is what comes up in their steps. */
+/** A hat won there is theirs here too, beside those won here, and so is what comes up in their steps, and what they dance. */
 export function takeHats({ habits }: Parcel) {
-  for (const key of ['crafty.hats', 'crafty.steps']) {
+  for (const key of ['crafty.hats', 'crafty.steps', 'crafty.dances']) {
     const v = habits[key], had = kept(key) ?? '';
     if (typeof v !== 'string' || v.length > 400) continue;
     const all = [...new Set([...had.split(','), ...v.split(',')])].filter(Boolean).join(',');

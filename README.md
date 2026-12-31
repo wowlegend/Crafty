@@ -180,7 +180,7 @@ giant, everyone's own loot. No account, no strangers and no open chat.
 |  | <kbd>H</kbd> | Controls |
 |  | <kbd>F3</kbd> | Show stats |
 |  | <kbd>Esc</kbd> | Settings / pause |
-| **Friends** | <kbd>Y</kbd> | Say something, or ask for a friendly battle |
+| **Friends** | <kbd>Y</kbd> | Dance; with friends, say something first |
 |  | <kbd>N</kbd> | Point at something |
 |  | <kbd>O</kbd> | Yes, to a friend who asks |
 |  | <kbd>← ↑ ↓ →</kbd> | Somebody beside you plays one of your creatures (Enter: strike, /: its skill, right Shift: leap, comma: the next one) |

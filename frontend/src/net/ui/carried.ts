@@ -2,12 +2,15 @@
 // page tells of it (net/ways.ts), and followed between one word of it and the next.
 import { MOUNTS, RIDDEN, type MountKind } from '../../pets/mounts.ts';
 import { HOLDS } from '../../travel/travel.ts';
+import { DANCES, type Dancing } from '../../game/dances.ts';
 import { bearerOf, bodyYaw } from '../carry.ts';
 import { soon, turned, type Ways } from '../ways.ts';
 
 export interface Carried {
   /** The loop their body is in (motion/life.ts Told.doing); nothing while they are on their own feet, in the water or under a kite. */
-  doing: '' | 'ride' | 'climb' | 'hang';
+  doing: '' | 'ride' | 'climb' | 'hang' | Dancing;
+  /** While they dance, how long its tune has played, ms (Friends.tsx). */
+  beat?: number;
   /** What they sit on, how high that seats them, metres, and its heading. */
   on: MountKind | null;
   lift: number;
@@ -39,8 +42,8 @@ export function wyrmOf(f: { x: number; z: number; ways?: Ways }): { x: number; z
 }
 
 /** One frame on, `dt` seconds. */
-export function stepCarried(c: Carried, f: { id?: number; x: number; y: number; z: number; yaw: number; alive?: boolean; ways?: Ways }, dt: number): Carried {
-  const { ride, hold } = f.ways ?? NONE, was = c.doing, kind = f.alive !== false && ride ? RIDDEN[ride[0]] ?? null : null, k = soon(dt, 14);
+export function stepCarried(c: Carried, f: { id?: number; x: number; y: number; z: number; yaw: number; alive?: boolean; away?: boolean; ways?: Ways }, dt: number): Carried {
+  const { ride, hold, dance } = f.ways ?? NONE, told = dance && DANCES[dance[0]!], was = c.doing, kind = f.alive !== false && ride ? RIDDEN[ride[0]] ?? null : null, k = soon(dt, 14);
   if (kind) {
     const to = (ride![2] ?? 0) / 100, lift = Math.min(MOUNTS[kind].eye, Math.max(0, (ride![1] ?? 0) / 100));
     if (!c.on) { c.heading = to; c.lift = 0; }
@@ -50,7 +53,7 @@ export function stepCarried(c: Carried, f: { id?: number; x: number; y: number; 
   c.on = kind;
   const bearer = kind || f.alive === false || f.id === undefined ? null : bearerOf(f.id);
   c.perched = bearer !== null;
-  c.doing = f.alive === false ? '' : kind || c.perched ? 'ride' : hold?.[0] === HOLDS.climb ? 'climb' : hold?.[0] === HOLDS.hang ? 'hang' : '';
+  c.doing = f.alive === false ? '' : kind || c.perched ? 'ride' : hold?.[0] === HOLDS.climb ? 'climb' : hold?.[0] === HOLDS.hang ? 'hang' : told && !f.away ? `dance.${told.id}` : '';
   const at = c.doing === 'hang' ? hookOf(f) : null;
   const to = c.doing === 'ride' && kind ? c.heading : bearer !== null ? bodyYaw.get(bearer) ?? f.yaw : c.doing === 'climb' ? (hold![1] ?? 0) / 100 : at && Math.hypot(at.x - f.x, at.z - f.z) > 0.3 ? Math.atan2(f.x - at.x, f.z - at.z) : f.yaw;
   c.yaw = c.doing && was ? turned(c.yaw, to, k) : to;

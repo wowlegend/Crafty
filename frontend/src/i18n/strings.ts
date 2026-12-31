@@ -416,7 +416,7 @@ const EN = {
     'controls.pause': 'Settings / pause',
     'controls.group.move': 'Move', 'controls.group.combat': 'Combat', 'controls.group.aspects': 'Powers', 'controls.group.panels': 'Panels', 'controls.group.friends': 'With friends',
     'controls.second': 'Somebody beside you plays one of your creatures. Enter strikes, {leap} leaps, {power} does what it can, {next} takes the next one',
-    'controls.greet': 'Say something, or ask for a friendly battle', 'controls.point': 'Point at something', 'controls.yes': 'Yes, to a friend who asks', 'controls.no': 'No, to a friend who asks',
+    'controls.greet': 'Dance; with friends, say something first', 'controls.point': 'Point at something', 'controls.yes': 'Yes, to a friend who asks', 'controls.no': 'No, to a friend who asks',
     'controls.short.attack': 'Attack', 'controls.short.use': 'Cast', 'controls.short.character': 'Character',
     'controls.short.journal': 'Journal', 'controls.short.all': 'All controls',
     'panel.tab.gear': 'Gear', 'panel.tab.powers': 'Powers', 'panel.tab.map': 'Map', 'panel.tab.quests': 'Quests', 'panel.tab.feats': 'Achievements', 'panel.tab.creatures': 'Creatures',

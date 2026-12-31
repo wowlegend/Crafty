@@ -7,6 +7,7 @@ import { aheadOnScreen } from '../fight/fightView.ts';
 import { playerFight } from '../fight/playerFight.ts';
 import { addKick, hurtKick, localToWorldKick } from '../game/cameraKick.ts';
 import { dodgeBurst, stanceWalk } from '../game/combatStance.ts';
+import { dance, ownDance } from '../game/dances.ts';
 import { cancelHeavy, isHeavyHeld } from '../game/heavyAttack.ts';
 import { HAUL_OUT_S } from '../game/grounding.ts';
 import { isNewHit } from '../game/hurtFeel.ts';
@@ -14,7 +15,7 @@ import { moveKinematic } from '../game/kinematicMove.ts';
 import { moveVector } from '../game/locomotion.ts';
 import { rideDue } from '../game/movingGround.ts';
 import { SWIM_SPEED } from '../game/swim.ts';
-import { isWorldPaused } from '../game/worldClock.ts';
+import { isWorldPaused, worldNow } from '../game/worldClock.ts';
 import { padHeld } from '../input/pad.ts';
 import { takePress } from '../input/inputState.ts';
 import { byFinger } from '../input/pointerLock.ts';
@@ -112,6 +113,16 @@ export function stepFight(p: Self, f: Frame) {
   playerFight.pool = f.swimming ? f.roomFace : null;
   playerFight.afloat = f.swimming; // a rider in the sea keeps the saddle: the mount swims
   playerFight.doing = (mounted && !trip?.on) || (trip && 'seated' in trip) ? 'ride' : f.swimming || (trip?.on && 'borne' in trip && trip.borne) || (p.swimsOver > 1.2 && !f.grounded && !trip?.on && !playerFight.me.move) ? 'swim' : trip?.on ? (('slung' in trip && trip.slung) || (travel.mode && travel.mode !== 'climb') ? 'hang' : 'climb') : ''; // with no mode, a ladder
+  const { me } = playerFight, danced = ownDance();
+  if (!danced) p.danced = false;
+  else {
+    // It lasts until they do anything else, or somebody does something to them.
+    if (!fights || !f.grounded || Math.hypot(f.vx, f.vz) > 0.6 || me.move || me.reaction || me.guard.up || playerFight.deed && worldNow() - playerFight.deed.at < 300) {
+      dance(null);
+      if (!p.danced) useGameStore.getState().addNotification?.('dance.notHere', 'info');
+      p.danced = false;
+    } else { playerFight.doing = `dance.${danced}`; p.danced = true; }
+  }
   // Eyes on the great one are asked for by a key, and stay on it as the beast, in the saddle, on the wing and at the wheel too.
   const looks = live && dt > 0, great = looks ? greatFrom(camera.position) : null;
   if (looks && watch.on) watch.step(camera.rotation, great, dt);
