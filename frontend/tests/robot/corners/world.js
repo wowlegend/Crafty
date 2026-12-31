@@ -245,6 +245,30 @@ export const world = [
     },
   },
   {
+    id: 'world-little-ones', proves: ['world-first-creature'], from: { at: 'home', time: 'morning' }, reload: true, limit: 120,
+    does: 'by day three young ones come to the fire of a hero who has no creature; the one stroked stays, is filmed and is given a name, and both are there after a reload',
+    async play(player, _s, t) {
+      const young = () => eyes().mobs.world.entities.filter((e) => String(e.id).startsWith('home_little_')), sits = () => { const y = young(); return y.length === 3 && y.every((e) => Math.hypot(e.position.x - 0.5, e.position.z + 3.9) < 4) && y; };
+      if (!t.ok(await t.soon(sits, 30), `not three of them at the fire: ${young().map((e) => e.type)}`)) return null;
+      const one = sits()[1];
+      await player.walk(one.position, { within: 1.8, limit: 20, fight: false, what: 'the little one' });
+      t.lookAt(one.position);
+      if (!t.ok(await t.soon(() => /little|小/i.test(t.prompt() ?? ''), 4), `beside it the button says "${t.prompt()}"`)) return null;
+      await t.talk();
+      t.ok(await t.soon(() => S().missionShot, 2), 'no film of it');
+      t.is(S().squad.map((a) => a.type), [one.type], 'the squad');
+      if (!t.ok(await t.soon(() => S().showPupName, 9), 'its name was never asked for')) return null;
+      const idea = document.querySelector('[data-testid="pup-name-ideas"] button:nth-of-type(2)')?.textContent;
+      await t.tap('[data-testid="pup-name-ideas"] button:nth-of-type(2)', 'the second idea');
+      await t.tap('[data-testid="pup-name-keep"]', 'the button that keeps it');
+      t.ok(await t.soon(() => !S().showPupName, 3), 'the page stays open');
+      t.is(S().squad[0]?.name, idea, 'its name');
+      t.ok(await t.soon(() => !young().length, 20), 'the others never went home');
+      return { type: one.type, name: idea };
+    },
+    async after(_p, _s, t, was) { t.ok(await t.soon(() => S().squad[0]?.name === was.name && S().squad[0]?.type === was.type, 8), `after the reload the squad is ${JSON.stringify(S().squad)}`); },
+  },
+  {
     id: 'world-tree-falls', proves: ['world-tree-jungle'], from: {}, limit: 90,
     does: 'a tree falls to a few blows and pays its wood',
     async play(player, _s, t) {

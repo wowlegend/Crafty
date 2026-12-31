@@ -25,11 +25,11 @@ export function LookPicker() {
         <div className="hats" role="group" aria-label={t('look.hat')}>
           <button type="button" aria-pressed={look.hat === 0} aria-label={t('hat.none')} title={t('hat.none')} onClick={() => pick('hat', 0)}><Icon name="void" size={30} /></button>
           {HATS.map((h, i) => {
-            const has = mine.has(i + 1), says = has || !('from' in h) ? hatName(h) : t('hat.win', { hat: hatName(h), mission: t(`mission.${h.from}.title` as Line) });
+            const has = mine.has(i + 1), from = 'from' in h ? h.from : '', says = has || !from ? hatName(h) : t('hat.win', { hat: hatName(h), mission: t(`mission.${from}.title` as Line) });
             return (
               <button key={h.id} type="button" data-testid={`hat-${h.id}`} aria-pressed={look.hat === i + 1} aria-disabled={!has || undefined} aria-label={says} title={says} onClick={() => { if (has) pick('hat', i + 1); else atTheEar('uiClose', 0.8); }}>
                 <img src={HAT_PICTURES[`../hats/${h.id}.webp`]} alt="" draggable={false} />
-                {!has && <small>{t(`mission.${(h as { from: string }).from}.title` as Line)}</small>}
+                {!has && <small>{t(`mission.${from}.title` as Line)}</small>}
               </button>
             );
           })}
