@@ -1,0 +1,33 @@
+ok   title (7 s played in 16 s) {} {"steps":215,"films":1}
+ok   first fight (32 s played in 26 s) {"weapon":"Bramble Blade","dug":0} {"steps":981,"swings":22,"casts":9,"dodges":4,"roars":1,"metres":182}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (80 s played in 18 s) {"level":4,"coins":66,"at":"13","left":16} {"steps":604,"metres":43}
+       126s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 8 s) {"stone":15,"bought":"goods:chest","weapon":"Bramble Blade"} {"steps":306,"metres":32}
+ok   works (21 s played in 13 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":4,"broken":4} {"steps":650,"metres":30}
+ok   watchtower (12 s played in 9 s) {"metres":116,"seconds":4.7,"health":245} {"steps":359,"metres":162}
+  ... powers, 45 s: 7100 steps, {"at":[0.6,53,4.1],"health":"245/245","alive":true,"level":4,"coins":71,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+STOP powers (1375 s played in 84 s) {} {"steps":5293,"casts":60,"falls":3,"metres":201}
+       1531s put away for 20 minutes in a fight, and all stood as it was left
+       1542s fell: {"at":[10.5,52.9,-2.2],"health":"0/245","alive":false,"level":4,"coins":71,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1 m","zombie 2.6 m","zombie 3.2 m","zombie 10.2 m"],"panel":[]}
+       1565s fell: {"at":[-7.4,52.8,4.6],"health":"0/245","alive":false,"level":4,"coins":71,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1.6 m","zombie 2 m","zombie 3.3 m","zombie 3.5 m"],"panel":[]}
+       1587s fell: {"at":[1.1,53,-2],"health":"0/245","alive":false,"level":4,"coins":71,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 0.5 m","zombie 2.8 m","zombie 3.2 m","zombie 3.4 m"],"panel":[]}
+::warning title=The robot stopped at "powers" the first time (touch)::no fireball lit anything: {"casts":60,"lit":0,"blows":0,"grown":0,"greats":0,"burst":0,"felled":0} | {"at":[-0.1,52.9,1.4],"health":"199/245","alive":true,"level":4,"coins":71,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1.4 m","zombie 2.3 m","zombie 3.4 m","zombie 3.5 m"],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+  ... powers, 45 s: 3638 steps, {"at":[-6.8,53,2],"health":"0/245","alive":false,"level":4,"coins":71,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 0.5 m","zombie 1.3 m","zombie 3.1 m","zombie 9.4 m"],"panel":[]}
+STOP powers (1377 s played in 67 s) {} {"steps":5357,"casts":59,"falls":3,"metres":205}
+       1313s put away for 20 minutes in a fight, and all stood as it was left
+       1319s fell: {"at":[-6.8,53,2],"health":"0/245","alive":false,"level":4,"coins":71,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 0.3 m","zombie 2.4 m","zombie 3.3 m","zombie 9.4 m"],"panel":[]}
+       1348s fell: {"at":[13.8,52.9,-3.9],"health":"0/245","alive":false,"level":4,"coins":71,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 0.8 m","zombie 1.7 m","zombie 2.6 m","zombie 3.3 m"],"panel":[]}
+       1367s fell: {"at":[2.4,52.9,2.3],"health":"0/245","alive":false,"level":4,"coins":71,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 0.8 m","zombie 2.5 m","zombie 3.3 m","zombie 3.4 m"],"panel":[]}
+::error title=The robot stopped at "powers" (touch)::no fireball lit anything: {"casts":60,"lit":0,"blows":0,"grown":0,"greats":0,"burst":0,"felled":0} | {"at":[0.9,52.9,2.1],"health":"193/245","alive":true,"level":4,"coins":71,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 3.1 m","zombie 3.2 m","zombie 3.3 m","zombie 3.3 m"],"panel":[]}
+
+robot (touch, dice 1): 6 of 7 legs, 26 min of play in 2.6 min; stopped at "powers"
