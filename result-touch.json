@@ -1,0 +1,204 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 7,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.402,
+   "real": 18.168299999999988,
+   "did": {
+    "steps": 194,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Tidepiercer",
+    "dug": 0
+   },
+   "game": 26.367,
+   "real": 27.947600000000033,
+   "did": {
+    "steps": 799,
+    "swings": 19,
+    "casts": 8,
+    "dodges": 7,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 160
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 63,
+    "at": "12",
+    "left": 16
+   },
+   "game": 78.447,
+   "real": 17.3745,
+   "did": {
+    "steps": 559,
+    "metres": 43
+   },
+   "said": [
+    "119s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Tidepiercer"
+   },
+   "game": 10.263,
+   "real": 7.9645,
+   "did": {
+    "steps": 311,
+    "metres": 32
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 13,
+    "built": 5,
+    "broken": 5
+   },
+   "game": 23.166,
+   "real": 13.4805,
+   "did": {
+    "steps": 702,
+    "jumps": 1,
+    "metres": 30
+   },
+   "said": []
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 172,
+    "seconds": 7.4,
+    "health": 265
+   },
+   "game": 19.866,
+   "real": 13.608699999999953,
+   "did": {
+    "steps": 602,
+    "jumps": 7,
+    "metres": 234
+   },
+   "said": []
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 2,
+    "lit": 2,
+    "blows": 1,
+    "grown": 2,
+    "greats": 0,
+    "burst": 1,
+    "felled": 2
+   },
+   "game": 1314.972,
+   "real": 61.49110000000003,
+   "did": {
+    "steps": 3484,
+    "casts": 2,
+    "jumps": 2,
+    "falls": 1,
+    "metres": 237
+   },
+   "said": [
+    "1520s put away for 20 minutes in a fight, and all stood as it was left",
+    "1532s fell: {\"at\":[-7.3,52.9,6.3],\"health\":\"0/265\",\"alive\":false,\"level\":4,\"coins\":70,\"day\":false,\"night\":1,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[\"zombie 2.1 m\",\"zombie 2.1 m\",\"zombie 3.1 m\"],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": [
+  {
+   "name": "on open ground",
+   "way": "upright",
+   "dots": 1.8741007194244603,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "on open ground",
+   "way": "sideways",
+   "dots": 1.8743801652892562,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "while Old Pike talks",
+   "way": "upright",
+   "dots": 1.8741007194244603,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "while Old Pike talks",
+   "way": "sideways",
+   "dots": 1.8743801652892562,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "with the bag open",
+   "way": "upright",
+   "dots": 1.8741007194244603,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "with the bag open",
+   "way": "sideways",
+   "dots": 1.8743801652892562,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "in a fight",
+   "way": "upright",
+   "dots": 1.8741007194244603,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "in a fight",
+   "way": "sideways",
+   "dots": 1.8743801652892562,
+   "faults": [],
+   "file": null
+  }
+ ]
+}
