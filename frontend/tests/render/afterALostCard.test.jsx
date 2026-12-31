@@ -6,13 +6,13 @@ import { fakeDevice } from '../_support/fakeCard.js';
 const lost = vi.hoisted(() => ({ hear: new Set(), baked: [] }));
 vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js'));
 vi.mock('../../src/render/graphicsBack.ts', async (real) => ({ ...await real(), onGraphicsBack: (fn) => { lost.hear.add(fn); return () => lost.hear.delete(fn); } }));
-vi.mock('../../src/render/trees/treeModels.worker.ts?worker', () => ({ default: class {
+vi.mock('../../src/utils/helpers.ts', () => ({ helper: () => new (class {
   postMessage({ type, kind, variant }) {
     const levels = () => [512, 256].map((size) => ({ width: size, height: size, data: new Uint8Array(4) }));
     setImmediate(() => this.onmessage?.({ data: type === 'layers' ? { type, layers: { detail: levels(), relief: levels() } } : { type, shape: `${kind}-${variant}`, grown: [] } }));
   }
   terminate() {}
-} }));
+})() }));
 vi.mock('../../src/world/farTreeAtlas.ts', async (real) => {
   const own = await real(), sheet = () => ({ dispose() {} });
   // As a card would: the leaves are asked for, and what it draws holds them or does not.

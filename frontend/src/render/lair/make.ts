@@ -1,4 +1,4 @@
-// make.ts — everything of the lair that is worked out ahead of time: three seconds' work, done off the page (lair.worker.ts).
+// make.ts — everything of the lair that is worked out ahead of time: three seconds' work, done off the page (lair.job.ts).
 import { crown, heart } from './crown.ts';
 import { bones, chains, snags, type Skin } from './remains.ts';
 import type { Pile } from './shards.ts';

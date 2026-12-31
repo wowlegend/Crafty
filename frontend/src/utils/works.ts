@@ -1,21 +1,22 @@
-// works.ts: what is made of numbers alone, by name, in a worker: one message a work, asked for once and kept, unless who asks says to `forget` it as it comes. A list of them is `serve`d by a worker of its own and
-// asked for through `works`; with no worker to be had, the page makes them.
-import { sureWorker } from './sureWorker.ts';
+// works.ts: what is made of numbers alone, by name, by a helper: one message a work, asked for once and kept, unless who asks says to `forget` it as it comes. A list of them is `serve`d by a job of its own and
+// asked for through `works`; with no helper to be had, the page makes them.
+import { helper, type Helper } from './helpers.ts';
+import type { JobName } from './helper.worker.ts';
 import { untilItComes } from './askAgain.ts';
 
 export type Works = Record<string, () => unknown>;
 
-export function works<W extends Works>(make: () => Worker, list: () => Promise<{ WORKS: W }>) {
+export function works<W extends Works>(job: JobName, list: () => Promise<{ WORKS: W }>) {
   type Name = keyof W & string;
   const made = new Map<Name, Promise<unknown>>(), waiting = new Map<Name, (w: unknown) => void>();
-  let worker: Worker | null = null;
+  let worker: Helper | null = null;
   // What never comes leaves a door unseen, or a fire undrawn.
   const here = (name: Name): Promise<unknown> => untilItComes(list).then(({ WORKS }) => WORKS[name]!());
   const rest = () => { worker?.terminate(); worker = null; };
   const there = (name: Name) => new Promise<unknown>((done) => {
     waiting.set(name, done);
     if (!worker) {
-      worker = sureWorker(make);
+      worker = helper(job);
       worker.onmessage = ({ data }: MessageEvent<{ name: Name; work: unknown }>) => {
         waiting.get(data.name)?.(data.work);
         waiting.delete(data.name);

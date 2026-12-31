@@ -8,8 +8,6 @@ import { useGameStore } from '../../store/useGameStore.jsx';
 import { mobEntity } from '../../game/mobTypes.ts';
 import { registerCreatureTypes } from '../../game/creatures.ts';
 import { setActive } from '../../input/inputState.ts';
-import { EVENTS, emit } from '../../game/eventBus.ts';
-import { HALF_CYCLE_UNITS } from '../../game/dayNight.ts';
 import { snareTakes } from '../../game/allegiance.ts';
 import { createMobSync } from '../../net/mobSync.ts';
 import type { PackedMob } from '../../net/messages.ts';

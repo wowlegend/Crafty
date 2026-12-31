@@ -1,5 +1,5 @@
 // mason.ts — what the missions' halls are built with: dressed stones laid course by course over a blueprint's blocks, and the
-// things carved by hand that stand among them. Plain arrays, so a worker can make a hall (halls.worker.ts). The blocks stay
+// things carved by hand that stand among them. Plain arrays, so a worker can make a hall (halls.job.ts). The blocks stay
 // what is stood on; nothing here is solid.
 //
 // Everything is laid on a face: a function from metres along it, metres up it and metres out of it to a place. A flat wall, a

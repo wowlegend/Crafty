@@ -3,10 +3,9 @@
 import { DataTexture, RGBAFormat } from 'three';
 import { works } from '../../utils/works.ts';
 import type { WORKS } from './makers.ts';
-import AheadWorker from './ahead.worker.ts?worker';
 import { dataCopy, letGo } from '../letGo.ts';
 
-export const ahead = works<typeof WORKS>(() => new AheadWorker(), () => import('./makers.ts'));
+export const ahead = works<typeof WORKS>('ahead', () => import('./makers.ts'));
 
 /** An empty picture. */
 export function blank(wide: number, high: number) {

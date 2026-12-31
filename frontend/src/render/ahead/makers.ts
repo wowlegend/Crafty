@@ -1,4 +1,4 @@
-// makers.ts: what ahead.worker.ts makes for the picture, and one echo, by name; and the page, where there is no worker.
+// makers.ts: what ahead.job.ts makes for the picture, and one echo, by name; and the page, where there is no worker.
 import { COVER_KINDS } from '../../world/coverKinds.ts';
 import { valley } from '../../world/islebackEcho.ts';
 import { coverMade } from '../coverMade.ts';

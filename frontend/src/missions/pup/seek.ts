@@ -1,13 +1,13 @@
-// seek.ts: has a worker look for the Lost Pup's trail (where.ts) and the caves round home, two thirds of a second of a slow page's time in every world.
-// The missions, the opening film and the great trees wait for them; the page looks for itself, a few milliseconds at a time, where no worker answers.
+// seek.ts: has a helper look for the Lost Pup's trail (where.ts) and the caves round home, two thirds of a second of a slow page's time in every world.
+// The missions, the opening film and the great trees wait for them; the page looks for itself, a few milliseconds at a time, where none answers.
 import { climateNoise, getClimateSeed } from '../../world/climate.ts';
 import { findPupSite, keepPupSite, pupSiteKnown, type PupSite } from './where.ts';
 import type { Noise2D } from './trail.ts';
 import { homeFound, type Cave } from '../../world/caves/where.ts';
-import SeekWorker from './seek.worker.ts?worker';
+import { helper } from '../../utils/helpers.ts';
 
-/** What a worker that was lost, or whose script never came, is waited for. */
-const LOST_MS = 4000;
+/** What a helper that was lost, or whose script never came, is waited for. */
+const LOST_MS = 12000;
 export interface Found { site: Omit<PupSite, 'ground'> | null; home: Cave[] }
 
 const asked = new WeakMap<Noise2D, Promise<void>>();
@@ -19,7 +19,7 @@ export function seekPupSite(noise2D: Noise2D): Promise<void> {
 async function seek(noise2D: Noise2D) {
   if (pupSiteKnown(noise2D)) return;
   if (typeof Worker !== 'undefined' && noise2D === climateNoise()) {
-    const worker = new SeekWorker();
+    const worker = helper('seek');
     const answer = await new Promise<Found | null>((done) => {
       const lost = setTimeout(() => done(null), LOST_MS);
       worker.onmessage = ({ data }: MessageEvent<Found>) => { clearTimeout(lost); done(data); };

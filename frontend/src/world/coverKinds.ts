@@ -44,14 +44,14 @@ export const COVER_KINDS = Object.freeze([
   kind('banana', 18, 90, { casts: true }),
   kind('treefern', 20, 96, { casts: true }),
   // Under the sea (world/seaBed.ts), where nothing is seen past some 40 m.
-  kind('kelp', 13, 48, { share: true }),
+  kind('kelp', 10, 48, { share: true }),
   kind('eelgrass', 9, 34, { share: true }),
-  kind('staghorn', 12, 48),
-  kind('seafan', 12, 46),
-  kind('braincoral', 12, 48),
+  kind('staghorn', 7, 48),
+  kind('seafan', 7, 46),
+  kind('braincoral', 7, 48),
   kind('tablecoral', 14, 52),
-  kind('spongetubes', 11, 44),
-  kind('anemone', 9, 32, { share: true }),
+  kind('spongetubes', 9, 44),
+  kind('anemone', 6, 32, { share: true }),
   kind('starfish', 7, 24),
 ]);
 export type CoverName = (typeof COVER_KINDS)[number]['name'];
