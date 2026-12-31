@@ -1,0 +1,123 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 7.194,
+   "real": 13.952399999999994,
+   "did": {
+    "steps": 218,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Tidepiercer",
+    "dug": 0
+   },
+   "game": 53.262,
+   "real": 43.9255,
+   "did": {
+    "steps": 1614,
+    "swings": 18,
+    "casts": 10,
+    "dodges": 2,
+    "roars": 1,
+    "jumps": 2,
+    "metres": 236
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 12,
+      "crowd": 8,
+      "run": {
+       "page": 348,
+       "card": 435,
+       "cardMost": 445,
+       "models": 62
+      },
+      "dawn": {
+       "page": 338,
+       "card": 459,
+       "cardMost": 461,
+       "models": 71
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 9,
+      "run": {
+       "page": 356,
+       "card": 488,
+       "cardMost": 488,
+       "models": 80
+      },
+      "dawn": {
+       "page": 349,
+       "card": 483,
+       "cardMost": 490,
+       "models": 81
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 6,
+      "run": {
+       "page": 362,
+       "card": 499,
+       "cardMost": 500,
+       "models": 84
+      },
+      "dawn": {
+       "page": 356,
+       "card": 499,
+       "cardMost": 507,
+       "models": 85
+      }
+     }
+    ],
+    "most": 507,
+    "mobs": 16
+   },
+   "game": 1455.993,
+   "real": 404.497,
+   "did": {
+    "steps": 44121,
+    "swings": 888,
+    "casts": 160,
+    "dodges": 157,
+    "heavies": 23,
+    "roars": 14,
+    "jumps": 100,
+    "drinks": 2,
+    "films": 5,
+    "metres": 8349
+   },
+   "said": [
+    "268s a blow dug the ground, at a oreheart 2.4 m off, 0.3 m up, with 6359 left",
+    "346s a blow dug the ground, at a zombie 3.6 m off, -0.9 m up, with 269 left",
+    "390s a blow dug the ground, at a pyrehorn 3.9 m off, 0.1 m up, with 10685 left",
+    "443s walking to corner 6 (117, -197) took over 150 s | {\"at\":[22.8,47.2,-188.5],\"health\":\"300/300\",\"alive\":true,\"level\":6,\"co"
+   ]
+  }
+ ],
+ "turned": []
+}
