@@ -1,0 +1,34 @@
+ok   world-block-gold (2 s in 17) gold is laid as itself, costs one, and comes back when it is broken
+       19s fell: {"at":[10.5,53,10.5],"health":"315/315","alive":false,"level":8,"coins":796,"day":true,"night":3,"story":{"index":3},"missionHere":"pup","goal":null,"record":{"heard":false,"seen":true,"found":true,"pack":true,"pet":true,"done":true,"way":7,"calm":3},"foes":[],"panel":[]}
+ok   world-block-cactus (2 s in 8) cactus is laid as itself, costs one, and comes back when it is broken
+       21s fell: {"at":[131.5,101.9,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-block-lantern (2 s in 9) lantern is laid as itself, costs one, and comes back when it is broken
+       23s fell: {"at":[131.5,101.9,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-built-is-kept (7 s in 18) what was dug and built is there after the page was closed and opened again
+ok   world-kite-verbs (4 s in 15) under the kite a dodge slips aside, a spell and a blow go, and the flight goes on
+       15s fell: {"at":[131.5,47.6,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-saved-in-flight (7 s in 30) a page closed in flight opens with the hero over the same place, falling, and they land unhurt
+ok   world-mount-cliff (11 s in 24) ridden off a cliff fifty metres high, mount and rider land together, unhurt
+       15s fell: {"at":[131.5,48.8,43.2],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-hook-button (3 s in 15) the hook's button comes on the screen as the hook is won
+ok   world-dusk-far-off (11 s in 37) dusk falls on a hero far from home: the first night begins all the same {"said":["lord.near: Flintcrown the Mirrored is near. It throws your spells back. Heavy blows and parries crack the mirror.","notice.siege.harder: Night 2. The horde presses harder.","dance.learnt: The night taught you a dance: The shuffle. Tap the note at the top right","notice.tip.goal: Mend the great ring, a piece at a time, and end the Shadow Dragon’s dark. The compass shows the way."]}
+       14s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-ride-a-creature (8 s in 17) the last shape of a creature carries its player at a gallop, faster than any legs, and the same key sets them down beside it {"gone":35.44399943940296,"under":0.46700090976954395}
+       25s fell: {"at":[131.7,47.7,84],"health":"351/410","alive":false,"level":12,"coins":0,"day":false,"night":2,"story":{"index":3},"missionHere":null,"foes":["zombie 0.6 m","zombie 2 m","duskhound 3.8 m","duskhound 5.3 m"],"panel":[]}
+ok   world-own-steps (9 s in 19) the flowers chosen in the bag come up where the hero runs, and what a lord has not left them yet cannot be chosen {"grew":["flowers"]}
+       33s fell: {"at":[108.3,30.1,130],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-road-folk (3 s in 9) the pedlar on the road mends a hurt hero once, and the singer teaches a dance to who dances with her {"taught":"shuffle"}
+       42s fell: {"at":[130.9,50.2,56.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   world-beast-reloads (7 s in 32) a page closed in a beast's body opens with the hero in their own, able to fight
+ok   world-crows-nest (4 s in 18) whoever comes down on her crow's nest from the air stands in it, eleven metres over her deck, and steps off it onto the deck unhurt
+       21s fell: {"at":[131.4,47.7,83.1],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 2.2 m"],"panel":[]}
+ok   world-beast-on-deck (3 s in 7) R on her deck wakes no beast, keeps the fire, and says why {"said":[": A beast needs solid ground: go ashore first"]}
+       25s fell: {"at":[-561.4,30.2,-30.7],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":false,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"crews":0,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+ok   world-giant-beside-ship (4 s in 9) beside her the hero is offered to climb aboard, a giant is not, and a press takes no giant aboard
+       29s fell: {"at":[-556.2,30.4,-29.8],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":false,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"crews":0,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+ok   world-ship-bell (1 s in 4) the bell on the dock's end brings a ship that was left far out back to her berth
+       33s fell: {"at":[-498,31.5,-25],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":false,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"crews":0,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+ok   world-spells-under-way (12 s in 23) on the deck of a ship under way a ridge of ice, a ball of fire and a blow leave the sailor on their feet aboard her
+       34s fell: {"at":[-504,31.6,-25],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":false,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"crews":0,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+ok   world-room-prize (8 s in 19) a sealed room under the land has guards, and once the last of them has fallen its altar gives up a crate, a relic and coins {"were":3}
+       45s fell: {"at":[-655.9,32.3,-29.9],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":false,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"crews":0,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
