@@ -108,6 +108,8 @@ export function makeSecrets({ getState, setState, now, mobs, remove }: Pick<Miss
     owl, king, head, knight, lions, spirit, skull, whale, bow, gyre, carp, deeps, isle, tales, stands, stars, found, since: shared.since, night: shared.night,
     /** The statues with a secret in sight: a new list when one comes or goes. */
     near: () => near,
+    /** What each player finds for themselves, and asks nothing of whoever leads the world: strangers' worlds have it too. */
+    own: { use: () => isle.use() || deeps.use(), offer: (): Line | null => isle.offer() ?? deeps.offer() },
     use: () => near.some((s) => of(s).use?.(s)) || stands.use() || isle.use() || deeps.use(),
     offer: (): Line | null => { for (const s of near) { const line = of(s).offer?.(s); if (line) return line; } return stands.offer() ?? isle.offer() ?? deeps.offer(); },
     /** The player cast a spell. */
