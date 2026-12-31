@@ -11,7 +11,7 @@ import { LEAFLESS, type Grown } from './treeGeometry.ts';
 import { CUT } from '../../world/treeCut.ts';
 
 /** What is asked of it: the leaf and bark layers, or a shape at one of its levels, or a `part` of it as an axe makes them. */
-type Ask = { type: 'layers'; size: LeafSize } | { type: 'shape'; kind: TreeKind | RuinKind; variant: number; level: number; part?: undefined } | { type: 'shape'; kind: TreeKind; variant: number; part: TreePart };
+type Ask = { type: 'layers'; size: LeafSize } | { type: 'shape'; kind: TreeKind | RuinKind; variant: number; level: number; /** For its picture (world/farTreeAtlas.ts). */ sits?: boolean; part?: undefined } | { type: 'shape'; kind: TreeKind; variant: number; part: TreePart };
 
 export const job = (data: Ask, tell: Tell): unknown => {
   if (data.type === 'layers') return fetchLeafLayers(data.size).then((layers) => tell({ type: data.type, layers }, [...layers.detail, ...layers.relief].map((l) => l.data.buffer), !layers.lost));
@@ -22,7 +22,7 @@ export const job = (data: Ask, tell: Tell): unknown => {
     const { kind: tree, part } = data; // the stump stands on, near and far; the rest is only ever seen by whoever felled it
     return send(`${kind}-${variant}-${part}`, 0, (part === 'stump' ? [0, 1, 2] : [0]).map((level) => cutTree(growTree(tree, variant, level), tree, part, CUT[tree])));
   }
-  const grow = (level: number, leafless = false) => (isRuin(kind) ? growRuin(kind, variant, level, leafless) : growTree(kind, variant, level, leafless));
+  const grow = (level: number, leafless = false) => (isRuin(kind) ? growRuin(kind, variant, level, leafless) : growTree(kind, variant, level, leafless, data.sits));
   if (data.level < LEAFLESS) return send(`${kind}-${variant}`, data.level, [grow(data.level)]);
   const [near, mid] = [grow(0, true), grow(1, true)].map(({ place, look, index, twigs }) => ({ grown: { place, look, index }, twigs }));
   return send(`${kind}-${variant}`, LEAFLESS, [near.grown, mid.grown], near.twigs ?? undefined);

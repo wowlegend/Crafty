@@ -58,13 +58,15 @@ export function createDepthsMaterial() {
     // The sun's own glint on a bed is the surface's to give, and it has given it.
     const bare = colourBehind(uv).rgb.toVar(), raw = bare.mul(min(float(1), float(0.85).div(max(luminance(bare), 0.001))));
     const sunk = float(SEA_LEVEL).sub(bed.y).max(0);
-    const seen = mix(raw, vec3(luminance(raw)).mul(vec3(0.9, 1.03, 1.06)), smoothstep(0, 3, sunk.add(len.mul(0.4))).mul(0.22)).mul(web.mul(1.3).add(0.92));
-    const through = exp(loss(kind).mul(len).negate()).mul(exp(sunk.mul(vec3(-0.075, -0.035, -0.03)))).toVar(); // the light came down through it first
+    const seen = mix(raw, vec3(luminance(raw)).mul(vec3(0.9, 1.03, 1.06)), smoothstep(0, 3, sunk.add(len.mul(0.4))).mul(0.1)).mul(web.mul(1.3).add(0.92));
+    // What is within reach keeps its colours, as it does by a diver's lamp: the water takes them from there on.
+    const past = len.mul(len).div(len.add(5)).toVar();
+    const through = exp(loss(kind).mul(past).negate()).mul(exp(sunk.mul(vec3(-0.045, -0.03, -0.028)))).toVar(); // the light came down through it first
     const glow = glowAlong(kind, dir);
     // Where the look ends at the surface, that carries them (createUndersideMaterial) and is drawn over this.
     const shafts = vec3(0).toVar();
     If(reach.lessThan(up.mul(1.25)), () => { shafts.assign(shaftsAlong(kind, dir, len)); });
-    const color = seen.mul(through).add(glow.mul(vec3(1).sub(exp(loss(kind).mul(len).negate())))).add(shafts);
+    const color = seen.mul(through).add(glow.mul(vec3(1).sub(exp(loss(kind).mul(past).negate())))).add(shafts);
     return vec4(gradable(color), 1);
   });
   const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false });

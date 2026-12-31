@@ -22,7 +22,7 @@ const signOf = (law: Land | null, been: number) => drawn(690, 450, (c) => {
   c.strokeStyle = law ? SHINES[law] : SHINES.home; c.lineWidth = 9; c.strokeRect(14, 14, 662, 422);
   c.textAlign = 'center';
   const line = (text: string, y: number, px: number, color: string) => { let s = px; do { c.font = `600 ${s}px Grenze, "XiaoWei Core", "XiaoWei Rest", "Songti SC", serif`; s -= 4; } while (c.measureText(text).width > 610 && s > 24); c.fillStyle = color; c.fillText(text, 345, y); };
-  if (!law) { line(t('lanterns.wayhome'), 260, 130, '#FFF3DC'); return; }
+  if (!law) { line(t('lanterns.wayhome'), 215, 130, '#FFF3DC'); line(t('lawland.turn'), 366, 62, '#B9C0EA'); return; }
   line(t(`law.${law}`), 170, 108, '#F4F1FF');
   // One light for each land, and those they have seen burn.
   for (let i = 0; i < LANDS.length; i++) { c.beginPath(); c.arc(345 + (i - (LANDS.length - 1) / 2) * 46, 246, 13, 0, Math.PI * 2); c.fillStyle = i < been ? '#FFC765' : 'rgba(200,205,240,0.22)'; c.fill(); }
@@ -56,7 +56,7 @@ export function LawLanternView({ run }: { run: Run }) {
           <mesh material={k.wood} position={[-1.15, 2.4, 0]} castShadow><cylinderGeometry args={[0.07, 0.1, 5, 7]} /></mesh>
           <mesh material={k.wood} position={[-0.55, 4.8, 0]} rotation={[0, 0, Math.PI / 2]} castShadow><cylinderGeometry args={[0.05, 0.06, 1.5, 6]} /></mesh>
           <group ref={sign} position={[-2.5, 1.55, 0.5]}><Sign law={shows.law} been={shows.been} /></group>
-          <PooledLight position={[0, 2.6, 0.6]} intensity={7} distance={12} color={tint} />
+          <PooledLight position={[0, 2.6, 0.6]} intensity={3.5} distance={12} color={tint} />
         </group>
       )}
       <group ref={over} visible={false}><Lantern size={1.75} burns={() => 1} tint={tint} paper={PAPER} handle /></group>

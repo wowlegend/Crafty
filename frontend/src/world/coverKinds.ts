@@ -57,6 +57,9 @@ export const COVER_KINDS = Object.freeze([
   kind('ivy', 12, 84),
   kind('cushion', 9, 66, { share: true }),
   kind('rockpine', 20, 108, { casts: true }),
+  // The desert's other two saguaros (render/coverModels.ts).
+  kind('saguaroOld', 34, 120, { casts: true }),
+  kind('saguaroYoung', 22, 80, { casts: true }),
 ]);
 export type CoverName = (typeof COVER_KINDS)[number]['name'];
 export const COVER_KIND = Object.freeze(Object.fromEntries(COVER_KINDS.map((k, i) => [k.name, i]))) as Readonly<Record<CoverName, number>>;

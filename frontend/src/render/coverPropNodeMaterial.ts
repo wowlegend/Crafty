@@ -9,7 +9,7 @@ import { FIRST_BARK } from './trees/leafLayers.ts';
 import { photograph } from './surface.ts';
 import { cutLeaf, weave } from './cutLeaf.ts';
 import { looksBack, stirredAt, stirredWas, windTime, windTimeWas } from './windNode.ts';
-import { coverReader, coverVaryings, CoverNodeMaterial, eye, nightShare, wader } from './coverNodes.ts';
+import { coverReader, coverVaryings, CoverNodeMaterial, eye, nightShare, redByNight, wader } from './coverNodes.ts';
 import { grassByNight, petalsGive } from './petalLight.ts';
 import { gone, sight } from './seeThroughNode.ts';
 import { lawLook } from './lawLook.ts';
@@ -93,7 +93,7 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
     normalLocal.assign(normal);
     world.assign(p);
     const sap = max(fx.y, 0);
-    albedo.mulAssign(mix(float(1), grassByNight, smoothstep(0.05, 0.2, fx.y)));
+    albedo.mulAssign(redByNight(albedo).mul(mix(float(1), grassByNight, smoothstep(0.05, 0.2, fx.y))));
     // A flower's petals shine by night as the rivers of them do (petalLight.ts): of all that stands here they alone let light through and are bluer than green.
     const petals = smoothstep(0.02, 0.2, max(own.r, own.b).sub(own.g)).mul(smoothstep(0, 0.04, own.b.sub(own.g))).mul(smoothstep(0.05, 0.2, sap));
     light.assign(vec4(sap, select(fx.y.lessThan(0), dye.w.negate(), sap.mul(0.35)), 1, max(fx.z, 0).mul(nightShare).mul(select(under, mix(float(3.6), 0.4, step(SEA_LEVEL, cameraPosition.y)), float(1.3))).add(petals.mul(petalsGive(at.xz)).mul(0.8))));
@@ -129,7 +129,8 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
   });
   const paint = Fn(([albedo]: [Vec3]) => {
     gone({ stands: true, short: 0, size: 0.45, cuts: true }).discard(); // a boulder between the lens and the hero opens, one they lie against too; one beside them stays stone
-    const c = select(barked, barkPaint(albedo.mul(1.5), texel), select(worn, leafPaint(albedo, texel), mix(albedo.mul(cut.y), select(leaf.z.lessThan(-4.5), vec3(0.66, 0.56, 0.36), albedo.mul(1.25).add(vec3(0.05, 0.07, 0.02))), cut.z))).toVar();
+    const rib = select(leaf.z.lessThan(-4.5), vec3(0.66, 0.56, 0.36), albedo.mul(1.25).add(vec3(0.05, 0.07, 0.02))), dry = mix(vec3(1), vec3(0.95, 0.5, 0.28), max(cut.z.negate(), 0));
+    const c = select(barked, barkPaint(albedo.mul(1.5), texel), select(worn, leafPaint(albedo, texel), mix(albedo.mul(cut.y), rib, max(cut.z, 0)).mul(dry))).toVar();
     If(stony, () => {
       const broad = mx_noise_float(world.mul(2.1));
       const streak = mx_noise_float(world.mul(vec3(9, 2.6, 9)));

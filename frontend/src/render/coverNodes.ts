@@ -8,7 +8,7 @@ import { cloudShadeNode, landGradeNode } from './landNodes.ts';
 import { LEAVES, flowering } from '../world/farSward.ts';
 import { COVER_SIZE, type CoverMap } from './coverMap.ts';
 import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
-import { moodRef, sunDirRef } from './mood.ts';
+import { moodRef, skyFrameRef, sunDirRef } from './mood.ts';
 import { looksBack } from './windNode.ts';
 import { lampOnGround } from './lampLight.ts';
 
@@ -57,6 +57,14 @@ const mood = live(0, () => moodRef.current);
 /** The night's share, 0 by day to 1 once the sun is down and its last red has left the sky (render/afterglow.ts): till then a leaf keeps its colour. */
 export const nightShare = float(1).sub(smoothstep(-0.14, -0.01, sun.y));
 
+const dusk = live(0, () => { const { daylight, blood } = skyFrameRef.current; return (1 - Math.min(1, daylight * 9)) * (1 - blood); });
+/** What a night does to a red leaf, petal or cap: red goes dark first of all colours, and to wine. The night's grade (toneCurve.ts) takes any red for a
+ *  flame and lets it burn, so a red maple stood in a blue wood like a brazier. */
+export const redByNight = (c: Vec3) => {
+  const red = c.r.div(max(c.g, 0.001)), wine = smoothstep(1.3, 2.2, red).mul(0.45).add(smoothstep(2.2, 5, red).mul(0.55)); // a gold leaf goes half the way
+  return mix(vec3(1), vec3(0.3, 0.8, 1.9), wine.mul(smoothstep(1.2, 2, c.r.div(max(c.b, 0.001)))).mul(dusk));
+};
+
 /** The player's eye, set each frame by render/GroundCover.tsx. A shadow is drawn from the sun's camera, so nothing that
  *  fades with distance may measure it from `cameraPosition`: it would fade out of its own shadow. */
 export const eye = uniform(new THREE.Vector3());
@@ -80,11 +88,12 @@ export const coverVaryings = {
 class CoverLighting extends PhongLightingModel {
   constructor() { super(false); }
 
-  /** Skylight on a leaf is a deeper, bluer green than the sun's: a pale tip would go chalky in the shade. */
+  /** Skylight on a leaf is a deeper, bluer green than the sun's: a pale tip would go chalky in the shade. Straw and a red leaf keep their warmth there. */
   override indirect(builder: NodeBuilder) {
     super.indirect(builder);
     const { reflectedLight } = builder.context as { reflectedLight: { indirectDiffuse: Vec3 } };
-    reflectedLight.indirectDiffuse.mulAssign(mix(vec3(1), vec3(0.72, 0.98, 0.86), coverVaryings.fx.x));
+    const { albedo, fx } = coverVaryings, warm = smoothstep(0.95, 1.2, albedo.r.div(max(albedo.g, 0.001)));
+    reflectedLight.indirectDiffuse.mulAssign(mix(vec3(1), mix(vec3(0.72, 0.98, 0.86), vec3(1.08, 0.94, 0.72), warm), fx.x));
   }
 
   override direct(light: Parameters<PhongLightingModel['direct']>[0]) {
