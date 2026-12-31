@@ -28,6 +28,8 @@ import { worldNow } from '../../src/game/worldClock.ts';
 import { mobEntity } from '../../src/game/mobTypes.ts';
 import { nametagFor } from '../../src/game/nametagData.ts';
 import { mirror } from '../../src/player/mirror.ts';
+import { greatNear } from '../../src/fight/greatFoes.ts';
+import { me } from '../../src/net/players.ts';
 
 const S = () => useGameStore.getState();
 import { TOLD } from '../_support/told.ts';
@@ -183,6 +185,20 @@ describe('the fight', () => {
   it('a guardian is named by its own name, not its body\'s kind', () => {
     set({ targetEntity: { ...MOB, type: 'moss_brute', npcName: 'The Slabback', nameKey: 'mission.tower.card.keeper' } });
     expect(render(<TargetFrame />).container.textContent).toBe('The Slabback');
+  });
+  it('one of the great ones is named as any other till it has seen the player, and then by the bar at the top; asleep it is a rock', () => {
+    const { x, y, z } = me(), foe = ecs.add(Object.assign(mobEntity('moss_brute', 1, { x: x + 3, y, z }, 0, 0), { great: 'tower' }));
+    GameMethods.checkMobsInMeleeCone = () => [foe];
+    const named = (more) => {
+      Object.assign(foe, more);
+      mirror({ mirroredAt: -1, soulbind: { cooldownUntil: 0 }, camera: new THREE.PerspectiveCamera() }, { state: { clock: { elapsedTime: 1 } }, verbNow: 0, at: { x, y, z } });
+      const { queryByTestId, unmount } = render(<TargetFrame />), on = !!queryByTestId('target-frame');
+      unmount();
+      return [on, greatNear() === foe];
+    };
+    try {
+      expect([named({ isAggro: false }), named({ isAggro: true }), named({ isAggro: false, missionSleeps: true })]).toEqual([[true, false], [false, true], [false, false]]);
+    } finally { delete GameMethods.checkMobsInMeleeCone; ecs.remove(foe); }
   });
   it('a foe the snare would take wears the snare\'s jade, a boar struck weak too; one of rank, a mission\'s own, and whoever stands before a player who cannot bind yet never do', () => {
     const jade = (type, more, binds = 2) => {
