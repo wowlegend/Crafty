@@ -54,7 +54,7 @@ export interface Messages {
   /** What they do beside walking and fighting (net/ways.ts), null once it is over. */
   way: { i: PlayerId; k: WayName; a: Way | null };
   /** In a world open to strangers, to its server alone: what this player does about another. From it, 'hide': somebody they hid is back. */
-  about: { i: PlayerId; y: 'hide' | 'show' | 'report' | /** What is built where they stand is not to be seen, and who built the most of it is reported. */ 'builds' | /** All that is built is to be seen again. */ 'allBuilds' };
+  about: { i: PlayerId; y: 'hide' | 'show' | 'report' | /** Who built the block nearest to them is reported, and none of it is to be seen. */ 'builds' | /** All that is built is to be seen again. */ 'allBuilds' };
   /** Somebody has just come in: say again what stands and is worn. */
   again: object;
   /** What this player's powers and weapons put on stage (powers/mirror.ts): the notes, and the place they are counted from. */

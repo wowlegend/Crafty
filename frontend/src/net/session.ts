@@ -654,10 +654,11 @@ export const failJoin = (problem: Problem) => set({ status: 'idle', role: 'solo'
 /** In a world open to strangers: see and hear nothing of a player from now on, or again. An agent also stops following. */
 export function hide(id: PlayerId, on = true) {
   play?.about(id, on ? 'hide' : 'show');
+  if (on) set({ lessBuilt: true });
 }
 /** Tell the world's server of somebody who spoils it. Whoever enough players report is put out for a day. */
 export function report(id: PlayerId) { play?.about(id, 'report'); hide(id); }
-/** What is built where this player stands goes from their screen, and who built the most of it is reported, here or gone. */
+/** What stands nearest to this player goes from their screen with all that its builder built, who is reported, here or gone. */
 export function hideBuilds() { play?.about(0, 'builds'); set({ lessBuilt: true }); }
 export function showBuilds() { play?.about(0, 'allBuilds'); set({ lessBuilt: false }); }
 /** Back to the village and its fire, from wherever this player is stuck. */

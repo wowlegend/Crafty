@@ -76,33 +76,53 @@ it('whoever is hidden sees nothing more of the one who hid them, until that one 
   expect(id(bob)).toContain(who);
 });
 
-it('who built the most of what is not to be seen is reported, and what each does not want to see is kept with the world', () => {
+it('who built what stands nearest is reported, and not the neighbour with the big house; what each does not want to see is kept with the world', () => {
   const cells = (y, n, x = 100) => Array.from({ length: n }, (_, i) => [`${x + i}_${y}_20`, 3]);
   ann.stand(103, 47, 24); bob.stand(100, 47, 24);
   run(300);
   bob.say({ t: 'dig', c: cells(46, 6) });
   ann.say({ t: 'dig', c: cells(48, 2) });
+  const zoe = page('zoe', { x: 103, y: 47, z: 26 });
+  run(300, [ann, bob, zoe]);
+  zoe.say({ t: 'dig', c: Array.from({ length: 40 }, (_, i) => [`${99 + (i % 10)}_${50 + Math.floor(i / 10)}_27`, 3]) }); // hers, over their heads
   run(1500);
   w.reported();
   ann.words.length = 0;
   ann.say({ t: 'about', i: 0, y: 'builds' });
-  for (let i = 0; i < 50; i++) ann.say({ t: 'about', i: 0, y: 'builds' }); // and is looked for once
   run(200);
   expect(ann.of('notice').map((m) => m.k)).toEqual(['coop.builds.gone']);
-  expect(ann.of('cells').flatMap((m) => m.c).sort()).toEqual(cells(46, 6).map(([k]) => [k, null]).sort());
+  expect(ann.of('cells').flatMap((m) => m.c).sort()).toEqual(cells(46, 6).map(([k]) => [k, 0]).sort()); // in the ground: no rock comes back round whoever is in there
   expect(w.reported()).toEqual([{ by: 'ann', of: 'bob' }]);
-  bob.say({ t: 'dig', c: [['107_46_20', 3]] });
+  bob.say({ t: 'dig', c: [['107_75_20', 3]] });
   run(1500);
-  expect(ann.of('cells').at(-1).c, 'and what they build after that').toEqual([['107_46_20', null]]);
+  expect(ann.of('cells').at(-1).c, 'and what they build after that').toEqual([['107_75_20', null]]);
   expect(w.changes().state.unseen).toEqual([['ann', ['bob']]]);
   // In by another door: the land as she wants it, from the first word.
+  for (let i = 0; i < 50; i++) ann.say({ t: 'about', i: 0, y: i % 2 ? 'builds' : 'allBuilds' });
+  run(3000);
+  expect(ann.of('cells').flatMap((m) => m.c).length, 'and no line is filled by asking for all of it without end').toBeLessThan(300);
+  run(110_000);
+  ann.say({ t: 'about', i: 0, y: 'allBuilds' });
+  run(100);
+  ann.stand(103, 47, 24);
+  ann.say({ t: 'about', i: 0, y: 'builds' });
+  run(100);
   const again = page('ann', { x: 103, y: 47, z: 24 }), blocks = new Map(again.of('welcome')[0].world.world_data.blocks);
-  expect([again.of('welcome')[0].less, blocks.has('100_46_20'), blocks.get('100_48_20')]).toEqual([true, false, 3]);
+  expect([again.of('welcome')[0].less, blocks.get('100_46_20'), blocks.has('107_75_20'), blocks.get('100_48_20')]).toEqual([true, 0, false, 3]);
   ann = again;
   ann.say({ t: 'about', i: 0, y: 'allBuilds' });
   run(1200);
   expect(new Map(ann.of('cells').flatMap((m) => m.c)).get('100_46_20')).toBe(3);
   expect(w.changes().state.unseen).toEqual([]);
+  // Shown again is shown for good: a page says of whoever comes back that they are hidden, and means them alone.
+  const them = decodeState((run(200), ann.states.at(-1))).players.find((o) => Math.abs(o.x - bob.x) < 1 && Math.abs(o.z - bob.z) < 1).id;
+  ann.say({ t: 'about', i: them, y: 'hide' });
+  expect(w.changes().state.unseen).toEqual([['ann', ['bob']]]);
+  ann.say({ t: 'about', i: 0, y: 'allBuilds' });
+  ann.say({ t: 'about', i: them, y: 'hide' });
+  expect(w.changes().state.unseen).toEqual([]);
+  ann.say({ t: 'about', i: them, y: 'show' });
+  run(5500);
   ann.stand(100, 40, 0); bob.stand(104, 40, 0);
 });
 
