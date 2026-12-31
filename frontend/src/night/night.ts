@@ -12,7 +12,9 @@ import { watchDeep } from './deep.ts';
 import { LORD_STRINGS } from './lords/words.ts';
 import { LORD_VOICES } from './lords/voices.ts';
 import { LordWorld } from './lords/views.tsx';
+import { t } from '../i18n/i18n.ts';
 import { watchNights } from './lastNight.ts';
+import { watchFilm } from './film/nightFilm.ts';
 import { SendNight } from './SendNight.tsx';
 import { called, LordBar, TonightCard } from './lords/hud.tsx';
 import { makeGroupPlacer } from './groupPlacement.ts';
@@ -20,6 +22,7 @@ import { runKindle } from './kindle.ts';
 import { makeFirstFight } from './firstFight.ts';
 import { makeGuestCoach } from './guestCoach.ts';
 import { company } from '../net/company.ts';
+import { filmAsked } from '../net/invited.ts';
 import { deeds } from '../game/playerDeeds.ts';
 import { isHostile } from '../combat/targeting.ts';
 import { relightHearth } from './hearthFlame.ts';
@@ -92,7 +95,7 @@ export function installNight() {
   useGameStore.subscribe(holds);
   if (lordsOn) watchDeep(useGameStore, { fellAt: () => lastAt });
   if (lordsOn) useGameStore.setState({ lordViews: { World: LordWorld, Bar: LordBar, Tonight: TonightCard, called, Send: SendNight } });
-  if (lordsOn) watchNights();
+  if (lordsOn) { watchNights(); if (filmAsked) watchFilm(t); }
   // After the siege's own dawn handler, so the marchers it releases are free for the payoff's rout.
   startDawnPayoff({ store: useGameStore, mobs: () => mobsQuery.entities, later: (fn, ms) => setTimeout(fn, ms) });
   installBloodSky();

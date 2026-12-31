@@ -42,7 +42,8 @@ bob.go();
 await sleep(15_000); // nobody is there: it is put away
 const cat = await come(4, village), has = cat.S().worldBlocks;
 await turn([cat], 10);
-expect('a third, after it slept, finds all of it', has.get(roof) === 3 && has.get(hut[9]) === 0 && hut.slice(0, 9).every((k) => has.get(k) === 3));
+// What was taken down over the ground is as the land was made again: nothing is kept of it.
+expect(`a third, after it slept, finds all of it (${[roof, ...hut].map((k) => has.get(k) ?? '-')})`, has.get(roof) === 3 && !has.get(hut[9]) && hut.slice(0, 9).every((k) => has.get(k) === 3));
 cat.go();
 const none = 'own-CDFHJKMNPQRT', wrong = await player(AT, N + 5, undefined, none).then(() => 'in', () => 'out'), why = await fetch(`${AT}/api/world?why&world=${none}`);
 expect('a name that nobody was given opens nothing, and says so', wrong === 'out' && why.status === 404);

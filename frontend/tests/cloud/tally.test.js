@@ -28,3 +28,9 @@ it('takes no word it does not know, none from another site, and few from one add
   await vi.advanceTimersByTimeAsync(26_000);
   expect(rows().find(([, word]) => word === 'opened')[2]).toBeLessThan(10);
 });
+
+it('leaves the doors to a class that all begin at one address', async () => {
+  for (let i = 0; i < 75; i++) await say(['drawn'], '203.0.113.9');
+  const door = await s.ask('/api/coop', { method: 'POST', body: JSON.stringify({ op: 'open' }) }, '203.0.113.9');
+  expect(door.status).toBe(200);
+});

@@ -67,6 +67,7 @@ function worker({ version = 'v2', precache = ['/'], models = [], files = {}, hea
     online.fetched.push(path);
     online.modes[path] = init?.cache;
     if (online.drops > 0) { online.drops -= 1; throw new TypeError('Failed to fetch'); }
+    if (online.early > 0) { online.early -= 1; return new Response('', { status: 404 }); }
     if (!online.up) throw new TypeError('Failed to fetch');
     if (online.answers) await new Promise((go) => { setTimeout(go, online.answers); });
     if (online.status !== 200) return new Response('come back tomorrow', { status: online.status });
@@ -357,6 +358,12 @@ describe('service worker — serving', () => {
     w.online.up = false;
     expect(await text(await w.request('/assets/shared.js')), 'what came was not kept').toBe('both parts');
     await expect(w.request('/assets/other.js')).rejects.toThrow('Failed to fetch');
+  });
+
+  it('a page that was there before its files, as a new version went out, gets them once they are', async () => {
+    const w = worker({ files: { '/assets/shared.js': 'both parts' } });
+    w.online.early = 2;
+    expect(await text(await w.request('/assets/shared.js'))).toBe('both parts');
   });
 
   it('a host that varies its answers by Origin does not hide the kept copies from the page', async () => {
