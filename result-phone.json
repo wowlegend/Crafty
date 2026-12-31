@@ -1,0 +1,119 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 7.227,
+   "real": 14.071400000000024,
+   "did": {
+    "steps": 219,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Gravecleaver",
+    "dug": 0
+   },
+   "game": 23.892,
+   "real": 25.21979999999999,
+   "did": {
+    "steps": 724,
+    "swings": 18,
+    "casts": 8,
+    "dodges": 3,
+    "roars": 1,
+    "metres": 140
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 5,
+      "crowd": 8,
+      "run": {
+       "page": 310,
+       "card": 402,
+       "cardMost": 411,
+       "models": 58
+      },
+      "dawn": {
+       "page": 315,
+       "card": 416,
+       "cardMost": 416,
+       "models": 63
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 12,
+      "run": {
+       "page": 339,
+       "card": 463,
+       "cardMost": 466,
+       "models": 75
+      },
+      "dawn": {
+       "page": 353,
+       "card": 486,
+       "cardMost": 487,
+       "models": 82
+      }
+     },
+     {
+      "minutes": 12,
+      "crowd": 6,
+      "run": {
+       "page": 356,
+       "card": 494,
+       "cardMost": 503,
+       "models": 82
+      },
+      "dawn": {
+       "page": 353,
+       "card": 511,
+       "cardMost": 511,
+       "models": 86
+      }
+     }
+    ],
+    "most": 511,
+    "mobs": 16
+   },
+   "game": 1388.475,
+   "real": 632.8269999999999,
+   "did": {
+    "steps": 42075,
+    "swings": 782,
+    "casts": 149,
+    "dodges": 144,
+    "heavies": 16,
+    "roars": 11,
+    "jumps": 92,
+    "drinks": 1,
+    "films": 5,
+    "metres": 7991
+   },
+   "said": [
+    "873s walking to corner 1 (232, 2), no nearer than 142.5 m for 100 s and 8 ways round | {\"at\":[78,35.8,33.1],\"health\":\"340/340"
+   ]
+  }
+ ],
+ "turned": []
+}
