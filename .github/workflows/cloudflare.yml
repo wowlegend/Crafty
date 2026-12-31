@@ -111,6 +111,8 @@ jobs:
         run: '[ "$(curl -s -r 100-199 -o /dev/null -w "%{http_code} %{size_download}" "$SITE/music/day.mp3")" = "206 100" ]'
       - name: Two friends meet at its door and talk by its relay
         run: COOP_SITE="$SITE" node scripts/dev/coop-relay.mjs
+      - name: A page goes into an open world there, among five who have no screen
+        run: node scripts/cloud/see-open.mjs --at "$SITE" --out "$RUNNER_TEMP/open"
       - run: node tests/robot/run.mjs --site "$SITE" --browser chrome --pictures stops --legs 'title,first fight,first errand,save and reload'
       - if: always()
         run: node tests/robot/run.mjs --site "$SITE" --browser firefox --pictures stops --legs 'title,first fight,save and reload'
