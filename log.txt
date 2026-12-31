@@ -1,0 +1,19 @@
+ok   title (7 s played in 15 s) {} {"steps":207,"films":1}
+ok   first fight (29 s played in 15 s) {"weapon":"Reaver","dug":0} {"steps":888,"swings":19,"casts":7,"dodges":2,"roars":1,"metres":156}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (80 s played in 12 s) {"level":3,"coins":63,"at":"12","left":16} {"steps":619,"metres":67}
+       120s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 6 s) {"stone":15,"bought":"goods:chest","weapon":"Reaver"} {"steps":304,"metres":32}
+ok   works (22 s played in 8 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":4} {"steps":674,"metres":29}
+ok   watchtower (12 s played in 5 s) {"metres":136,"seconds":5.3,"health":225} {"steps":373,"jumps":2,"metres":182}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1327 s played in 39 s) {"casts":2,"lit":2,"blows":0,"grown":2,"greats":1,"burst":3,"felled":1} {"steps":3858,"casts":2,"metres":203}
+       1529s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 1.7 min
