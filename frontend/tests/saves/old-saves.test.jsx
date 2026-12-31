@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { settled } from '../../src/game/road.ts';
 import { asTalents, placesAt, placesOf } from '../../src/game/soulbind.ts';
 import { seenAtFirst } from '../../src/game/seenLand.ts';
 import { liveSiege } from '../../src/game/cutSiege.ts';
@@ -261,6 +262,8 @@ describe.each(SAVES)('%s', (name, save) => {
       const wall = wallOf(sitesHere()[run.id]);
       if (wall) { walled.push(run.id); p.pick(wall); }
       expect(S().worldBlocks, `${run.id}: a pick took its stone`).toBe(before);
+      // The Lantern Road is a lantern at the gate until it carries them up, once their first night is told.
+      if (run.id === 'lanterns') { p.goTo(run.post()); expect(run.goal(), 'the lantern at the gate').toBe(settled(S()) ? 'mission.lanterns.go.post' : null); continue; }
       // The giant's island is the pirates' till their map has been followed to it, and the Rift speaks only under its beam: beside that, whoever is
       // bringing the pup home is on their way home.
       p.goTo(run.id === 'rift' ? toWorld(sitesHere().rift, BEAM.x, BEAM.z) : run.middle());

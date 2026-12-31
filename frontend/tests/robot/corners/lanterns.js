@@ -1,4 +1,4 @@
-// lanterns.js: the Lantern Road (src/missions/lanterns/), island by island. Asked for with --query road=1 while it hangs behind that flag.
+// lanterns.js: the Lantern Road (src/missions/lanterns/), island by island. --query road=<day> walks the road of that day.
 import { roadOf, sanitize, SONG, songOf } from '../../../src/missions/lanterns/rules.ts';
 import { singerAt } from '../../../src/missions/lanterns/shape.ts';
 import { S, body, eyes, mobs } from '../page/see.js';

@@ -16,8 +16,8 @@ describe('the order the missions are told in', () => {
     expect(dueIn('maps', { missions: { bell: done } }, built)).toBe(false);
   });
   it('every mission has its place in the story, once', () => {
-    // The Ember Rift is no part of the story: it is open from the start.
-    expect(MISSIONS.map((m) => m.id).filter((id) => id !== 'rift')).toEqual(STORY.filter((id) => MISSIONS.some((m) => m.id === id)));
+    // The Ember Rift and the Lantern Road are no part of the story: they are open beside it.
+    expect(MISSIONS.map((m) => m.id).filter((id) => id !== 'rift' && id !== 'lanterns')).toEqual(STORY.filter((id) => MISSIONS.some((m) => m.id === id)));
   });
   it('the giant waits for the missions and for the dragon, whichever falls first', () => {
     const five = Object.fromEntries(PIECES.slice(0, 5).map((id) => [id, done]));

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest';
-import { answerForDoor, heldElsewhere, keepDoor, keepWait, readWait, takeDoor } from './leftOpen.ts';
+import { answerForNote, heldElsewhere } from './copiedTab.ts';
+import { keepDoor, keepWait, readWait, takeDoor } from './leftOpen.ts';
 
 const door = { room: { code: 'CDF234', secret: 's'.repeat(32) }, slot: 'local_1', inside: ['a'.repeat(16)], out: [] };
 afterEach(() => { sessionStorage.clear(); vi.useRealTimers(); });
@@ -24,7 +25,7 @@ it('a friend waits at the door they were told of, and at no other', () => {
 
 it('a copied tab does not open the door that the first still holds', async () => {
   let open: string | null = 'CDF234';
-  const stop = answerForDoor(() => open);
+  const stop = answerForNote(() => open);
   expect(await heldElsewhere('CDF234')).toBe(true);
   open = null;
   expect(await heldElsewhere('CDF234')).toBe(false);

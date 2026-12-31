@@ -38,6 +38,8 @@ export interface Run {
   losses: number; errors: number; said: [what: string, at: number][];
   /** False once the page is gone without having said so: a phone that ran out of memory says nothing. */
   closed: boolean;
+  /** Since when the page is out of sight, null once it is seen again or has said that it goes: a phone ends a page behind another app with no word to it. */
+  hidden?: number | null;
   /** When this was last written: an open page writes every KEEP_MS. */
   wrote: number;
   /** What was going on when this was last written, in English: for whoever looks for the cause. */
@@ -56,7 +58,7 @@ function newTally(start: number, losses: number) {
     start, ms: 0, frames: 0, worst: 0, worstAt: 0, long: 0, bins: new Uint32Array(BINS),
     earlyMs: 0, earlyN: 0, minute: 0, lateMs: new Float64Array(3), lateN: new Uint32Array(3),
     tier: 'low' as Tier, now: 'low' as Tier, moves: [] as Run['moves'],
-    lossesBefore: losses, losses: 0, errors: 0, said: [] as Run['said'], closed: false, dirty: false,
+    lossesBefore: losses, losses: 0, errors: 0, said: [] as Run['said'], closed: false, hidden: null as number | null, dirty: false,
   };
 }
 export type Tally = ReturnType<typeof newTally>;
@@ -89,7 +91,7 @@ function runOf(t: Tally, device: Facts, doing: string, wrote: number): Run {
     worst: round(t.worst), worstAt: Math.round(t.worstAt / 1000), long: t.long,
     early: compare ? round(t.earlyMs / t.earlyN, 2) : null,
     late: compare ? round((t.lateMs[0] + t.lateMs[1] + t.lateMs[2]) / (t.lateN[0] + t.lateN[1] + t.lateN[2]), 2) : null,
-    tier: t.tier, moves: t.moves, losses: t.losses, errors: t.errors, said: t.said, closed: t.closed, wrote, doing, device,
+    tier: t.tier, moves: t.moves, losses: t.losses, errors: t.errors, said: t.said, closed: t.closed, hidden: t.hidden, wrote, doing, device,
   };
 }
 
@@ -100,7 +102,7 @@ const NUMBERS = ['start', 'played', 'frames', 'avg', 'p99', 'worst', 'worstAt', 
 /** Anything may be in storage, and a page must be able to read out what this lets through. */
 function isRun(v: Run | null): v is Run {
   const d = v?.device;
-  return !!v && NUMBERS.every((k) => Number.isFinite(v[k])) && Array.isArray(v.moves) && Array.isArray(v.said) && !!d && Array.isArray(d.canvas) && Array.isArray(d.screen);
+  return !!v && NUMBERS.every((k) => Number.isFinite(v[k])) && Array.isArray(v.moves) && Array.isArray(v.said) && !!d && Array.isArray(d.canvas) && Array.isArray(d.screen) && (v.hidden == null || Number.isFinite(v.hidden));
 }
 
 /** The newest KEPT. A visit of under a minute gives way first, or a few reloads would push out the evening they came after. */
@@ -120,9 +122,9 @@ export function keptRuns(storage: () => Storage | null | undefined): Run[] {
   } catch { return []; }
 }
 const stillOpen = (r: Run, now: number) => !r.closed && now - r.wrote < FRESH_MS;
-/** The visits that ended without a goodbye, newest first, in a line each: the speed test's result carries them. */
-export const suddenEnds = (runs: readonly Run[], now = Date.now()) => runs.filter((r) => !r.closed && !stillOpen(r, now)).reverse()
-  .map((r) => `ended without a goodbye: ${new Date(r.start).toISOString().slice(0, 16)}Z after ${Math.round(r.played / 1000)} s, picture ${r.moves.at(-1)?.[0] ?? r.tier}, graphics lost ${r.losses}, errors ${r.errors}${r.doing ? `, ${r.doing}` : ''}`);
+/** The visits that ended without a goodbye, before the player's eyes or out of sight, newest first, in a line each: the speed test's result carries them. */
+export const suddenEnds = (runs: readonly Run[], now = Date.now()) => runs.filter((r) => (r.hidden ? true : !r.closed && !stillOpen(r, now))).reverse()
+  .map((r) => `${r.hidden ? `last seen as it went out of sight at ${new Date(r.hidden).toISOString().slice(11, 19)}Z` : 'ended without a goodbye'}: ${new Date(r.start).toISOString().slice(0, 16)}Z after ${Math.round(r.played / 1000)} s, picture ${r.moves.at(-1)?.[0] ?? r.tier}, graphics lost ${r.losses}, errors ${r.errors}${r.doing ? `, ${r.doing}` : ''}`);
 
 interface World { storage: () => Storage | undefined; facts: () => Facts; losses: () => number; doing?: () => string; wall?: () => number }
 
@@ -138,11 +140,11 @@ export function createDiary({ storage, facts, losses, doing = () => '', wall = D
   // Read again at each write: another tab keeps its visits in the same place.
   const withThis = () => [...kept().filter((r) => r.start !== tally.start), ...(worth() ? [runOf(tally, facts(), doing(), wall())] : [])];
 
-  /** Write it down, and that this page is still here. `closed`: it is going away, or out of sight where it may be ended, and says so. */
-  function keep(closed: boolean) {
+  /** Write it down, and that this page is still here. `closed`: it is going away, or out of sight (`hidden`) where it may be ended, and says so. */
+  function keep(closed: boolean, hidden = false) {
     seeLosses();
-    if (!worth() || (closed && tally.closed && !tally.dirty)) return;
-    tally.dirty = false; tally.closed = closed;
+    if (!worth() || (closed && tally.closed && !tally.dirty && hidden === (tally.hidden !== null))) return;
+    tally.dirty = false; tally.closed = closed; tally.hidden = hidden ? tally.hidden ?? wall() : null;
     try { storage()?.setItem(DIARY_KEY, JSON.stringify(bounded(withThis()))); } catch { /* full or blocked: this page still knows its own */ }
   }
 

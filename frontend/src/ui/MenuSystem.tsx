@@ -50,6 +50,7 @@ const Trade = ({ onClose }: Closes) => <TradingInterface villager={useOpenedOn(u
 function enterPlay() {
   const enter = () => {
     requestGameLock(useGameStore.getState());
+    if (useGameStore.getState().cameBack) useGameStore.setState({ cameBack: false, _spawnTime: Date.now() }); // the first safe seconds are for playing, and not for the pause before it
     if (isTouchDevice()) setActive(true);
     useGameStore.getState().markGameStarted();
     fillForPlay();
@@ -91,8 +92,8 @@ export function MenuSystem({ showStats, setShowStats }: { showStats: boolean; se
   const Send = useGameStore((s) => s.lordViews?.Send);
   const goesOn = useSyncExternalStore(onCompany, inSession); // friends come and go while it is up
 
-  // Whether play was ever live. Until then the way back is the last step of a Start pressed early, not a pause.
-  const [played, setPlayed] = useState(playing);
+  // Whether play was ever live, on this page or on the one it goes on from. Until then the way back is the last step of a Start pressed early, not a pause.
+  const [played, setPlayed] = useState(playing || useGameStore.getState().cameBack);
   if (playing && !played) setPlayed(true);
 
   useEffect(() => watchFullScreen({
