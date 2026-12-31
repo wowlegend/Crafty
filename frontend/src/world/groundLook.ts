@@ -334,6 +334,15 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
   // Grass goes on past its drawn blades (farSward.ts).
   const sward = farSward({ p, n, dx, dy, far, grown: kept.mul(float(1).sub(bare)), land: turf.rgb });
   albedo.mulAssign(sward.tint);
+  // Between the blades close by one looks down into the turf: tufts and hollows as wide as a hand or a foot, old straw and dark damp. Its picture is a fine lawn, and three steps off
+  // that was one smooth green.
+  const tufted = carpet.mul(float(1).sub(moss)).mul(float(1).sub(bare)).mul(smoothstep(48, 20, far)).toVar();
+  If(tufted.greaterThan(0.02), () => {
+    const sharp = point.mul(512 / 1.6).log2().max(0), wide: N = texture(cloths.cloth, p.xz.div(1.6)).level(sharp), hand: N = texture(cloths.cloth, p.zx.div(0.52).add(0.3)).level(sharp.add(1.6));
+    const tuft = smoothstep(0.3, 0.68, wide.a.mul(0.5).add(hand.r.mul(0.5))).toVar();
+    albedo.mulAssign(mix(vec3(1), mix(vec3(0.5, 0.56, 0.6), vec3(1.2, 1.13, 0.98), tuft), tufted));
+    ao.mulAssign(mix(float(1), tuft.mul(0.45).add(0.62), tufted));
+  });
   // Slow light and dark over all of it, and the large rise and fall of dunes and drifts.
   albedo.mulAssign(mix(mix(float(0.88), float(1.1), broad.r).mul(mix(float(0.95), float(1.05), small.a)), 1, snow.mul(0.75)));
   const blown = max(sand, snow).mul(float(1).sub(bare)).toVar();
