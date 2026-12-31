@@ -14,6 +14,7 @@ import { looksBack, windAt, windTime, windTimeWas, windWas } from '../windNode.t
 import { cloudShadeNode } from '../landNodes.js';
 import { skyFrameRef, sunDirRef } from '../mood.js';
 import { treeGives } from '../livingLight.ts';
+import { redByNight } from '../coverNodes.ts';
 
 // The trees: bark and leaves in one draw a kind, a variant and a level (render/TreeField.jsx). Everything a
 // tree is comes in three instanced vectors: `treeAt` its foot and size, `treeTurn` its heading and lean, `treeLook` its
@@ -194,7 +195,7 @@ export class TreeNodeMaterial extends NodeMaterial {
     this.colorNode = Fn(() => {
       const c = capCoat(paint.rgb.mul(paint.rgb) as unknown as Vec3, look2.x as unknown as Float).toVar();
       // One tree from the next.
-      const own = leafPaint(inBlossom(c.mul(vec3(1).add(vec3(0.2, 0.02, -0.2).mul(look2.x))), sunkOwn(look2.x, look2.y)), texel).mul(look2.y).mul(u.wine);
+      const own = leafPaint(inBlossom(c.mul(vec3(1).add(vec3(0.2, 0.02, -0.2).mul(look2.x))), sunkOwn(look2.x, look2.y)), texel).mul(look2.y).mul(u.wine).mul(redByNight(c));
       const wood = barkPaint(c, texel).mul(mix(1, look2.y, 0.6));
       const green = mix(MOSS_DEEP, MOSS_TIP, texel.b).mul(lightOf(texel).mul(0.7).add(0.4));
       return vec4(mix(mix(wood, green, mossed().mul(0.88)), own, leaf), 1);

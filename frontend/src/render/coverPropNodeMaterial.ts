@@ -9,7 +9,7 @@ import { FIRST_BARK } from './trees/leafLayers.ts';
 import { photograph } from './surface.ts';
 import { cutLeaf, weave } from './cutLeaf.ts';
 import { looksBack, stirredAt, stirredWas, windTime, windTimeWas } from './windNode.ts';
-import { coverReader, coverVaryings, CoverNodeMaterial, eye, nightShare, wader } from './coverNodes.ts';
+import { coverReader, coverVaryings, CoverNodeMaterial, eye, nightShare, redByNight, wader } from './coverNodes.ts';
 import { grassByNight, petalsGive } from './petalLight.ts';
 import { gone, sight } from './seeThroughNode.ts';
 import { lawLook } from './lawLook.ts';
@@ -93,7 +93,7 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
     normalLocal.assign(normal);
     world.assign(p);
     const sap = max(fx.y, 0);
-    albedo.mulAssign(mix(float(1), grassByNight, smoothstep(0.05, 0.2, fx.y)));
+    albedo.mulAssign(redByNight(albedo).mul(mix(float(1), grassByNight, smoothstep(0.05, 0.2, fx.y))));
     // A flower's petals shine by night as the rivers of them do (petalLight.ts): of all that stands here they alone let light through and are bluer than green.
     const petals = smoothstep(0.02, 0.2, max(own.r, own.b).sub(own.g)).mul(smoothstep(0, 0.04, own.b.sub(own.g))).mul(smoothstep(0.05, 0.2, sap));
     light.assign(vec4(sap, select(fx.y.lessThan(0), dye.w.negate(), sap.mul(0.35)), 1, max(fx.z, 0).mul(nightShare).mul(select(under, mix(float(3.6), 0.4, step(SEA_LEVEL, cameraPosition.y)), float(1.3))).add(petals.mul(petalsGive(at.xz)).mul(0.8))));

@@ -6,7 +6,7 @@ import {
   positionPrevious, positionView, positionViewDirection, positionWorld, screenCoordinate, screenUV, select, smoothstep, textureLoad, textureSize, uniform, vec2, vec3, vec4, overrideNodes, sign, abs, pow,
 } from 'three/tsl';
 import type { Vec3 } from '../../types/nodes.ts';
-import { CoverNodeMaterial, coverVaryings, nightShare } from '../coverNodes.ts';
+import { CoverNodeMaterial, coverVaryings, nightShare, redByNight } from '../coverNodes.ts';
 import { skyFrameRef } from '../mood.ts';
 import type { Sward } from './sward.ts';
 import { FASTEST, PETAL } from './swardShaders.ts';
@@ -32,7 +32,7 @@ export class SwardMaterial extends CoverNodeMaterial {
     const flower = leaf.not().and(paint.a.lessThan(PETAL + 0.07)), sap = select(flower, float(0.18), paint.a);
     // by the moon the eye sees little colour: a yellow tuft stands out by day and not at night
     const petals = select(flower, smoothstep(0.02, 0.2, max(day.r, day.b).sub(day.g)), float(0)); // and none of the stalk between them
-    const plain = mix(day, select(petals.greaterThan(0), petalHue(day), vec3(0.62, 1, 0.66).mul(dot(day, vec3(0.3, 0.6, 0.1)))), nightShare.mul(max(petals, 0.4))).mul(select(leaf, float(1), mix(grassByNight, float(1), petals))); // a leaf's own shader has seen to it
+    const plain = mix(day, select(petals.greaterThan(0), petalHue(day), vec3(0.62, 1, 0.66).mul(dot(day, vec3(0.3, 0.6, 0.1)))), nightShare.mul(max(petals, 0.4))).mul(select(leaf, redByNight(day), vec3(mix(grassByNight, float(1), petals)))); // a leaf's own shader has seen to the rest
     // in the night without end every blade shines at its tip, and every leaf (livingLight.ts)
     const own2 = livingAt(() => {
       const breath = breathes(world.xz), top = clamp(lie.z, 0, 1);
