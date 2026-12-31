@@ -11,6 +11,7 @@ import { sampleScript, makeScriptFrame, type Grade } from './colourScript.ts';
 import { resolveKeyLight, makeKeyLight } from './keyLight.ts';
 import type { Dir } from './sunArc.ts';
 import { afterglowAt, makeAfterglow, redden, type Afterglow } from './afterglow.ts';
+import { eclipseNow } from './eclipse.ts';
 import { skyWeather } from './skyWeather.ts';
 import { RIM } from './characterStyle.js';
 
@@ -122,8 +123,8 @@ function greyToward(c: THREE.Color, a: number) {
 /** What is left of the light on a leaf or a blade once the sun is down: what grows goes darker than what is cut, forged or alive, so that a village, a path
  *  and whoever comes at one stand out before it. */
 export const LEAF_BY_NIGHT = 0.62;
-/** 0 by day to 1 once the sun, whose direction is so high, is well down. */
-export const nightAt = (sunY: number) => THREE.MathUtils.smoothstep(-sunY, -0.06, 0.14);
+/** 0 by day to 1 once the sun, whose direction is so high, is well down, or the moon stands before it. */
+export const nightAt = (sunY: number) => Math.max(THREE.MathUtils.smoothstep(-sunY, -0.06, 0.14), eclipseNow.dark);
 
 /**
  * The sky frame for a `mood` at a `cycle` fraction, written into `out` (a shared scratch when omitted: read it before the next call).

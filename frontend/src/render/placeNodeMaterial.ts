@@ -7,6 +7,7 @@ import {
 import * as THREE from 'three';
 import { landGradeNode, cloudShadeNode } from './landNodes.ts';
 import { skyFrameRef, sunDirRef, moodRef } from './mood.ts';
+import { noonDark } from './eclipse.ts';
 import { windAt } from './windNode.ts';
 import { hearthGlowRef, hearthLight, villageLamps } from './hearthGlow.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
@@ -51,8 +52,8 @@ const sunDir = uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, n) => { n.v
 const keyColour = uniform(new THREE.Color()).onFrameUpdate((_, n) => { const f = skyFrameRef.current; n.value.copy(f.keyColor).multiplyScalar(f.keyIntensity); });
 const keyDir = uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, n) => { n.value.fromArray(skyFrameRef.current.keyDir).normalize(); });
 const mood = uniform(0).onFrameUpdate(() => moodRef.current);
-/** How dark it is, 0 by day to 1 once the sun is down: what turns the night lights on. */
-const night = float(1).sub(smoothstep(-0.06, 0.16, sunDir.y));
+/** How dark it is, 0 by day to 1 once the sun is down or the moon stands before it: what turns the night lights on. */
+const night = max(float(1).sub(smoothstep(-0.06, 0.16, sunDir.y)), noonDark);
 
 /** The Hearth's flame, 0 cold to 1 full: how far its light lies on the village. */
 const hearthGlow = uniform(1).onFrameUpdate(() => hearthGlowRef.current);
