@@ -1,0 +1,9 @@
+ok   title (0 s played in 1 s) {} {"steps":15}
+  ... anything goes, 45 s: 1244 steps, {"at":[36,46.6,-108.7],"health":"291/310","alive":true,"level":7,"coins":1465,"day":true,"night":3,"story":{"index":3},"missionHere":"rift","goal":null,"record":{"heard":false,"seen":false,"best":0,"run":null},"foes":["zombie 0.6 m","zombie 5.6 m","skitterling 14 m"],"panel":["showPowers"]}
+  ... anything goes, 90 s: 5017 steps, {"at":[48.2,50.4,-111.5],"health":"167/330","alive":true,"level":8,"coins":1483,"day":true,"night":3,"story":{"index":3},"missionHere":"rift","goal":null,"record":{"heard":false,"seen":false,"best":0,"run":null},"foes":[],"panel":["showPowers"]}
+ok   anything goes (224 s played in 114 s) {"where":"shrine","acts":376,"buttons":129,"panels":"Controls LandMap Achievements Inventory Powers QuestLog BuildingTools Picture Settings FieldGuide WorldManager Credits","falls":0} {"steps":6788,"swings":1,"casts":1,"metres":784}
+       23s presses anything at shrine
+ok   save and reload (20 s played in 12 s) {"moved":0} {}
+ok   new world (20 s played in 27 s) {"land":6123751280} {}
+
+robot (keys, dice 1801): 4 of 4 legs, 4 min of play in 2.6 min
