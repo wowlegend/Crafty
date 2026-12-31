@@ -112,7 +112,7 @@ async function world(request: Request, env: Env): Promise<Response> {
     }
     if (over && !own) return spent(closed.until);
     if (!url.searchParams.has('why') || !limit(callerOf(request), 2)) return none(426, { ...villages });
-    if (own && !villages) return none(404);
+    if (own && !villages) return none(410); // they are not gone, but closed
     const purse = own ? 'villages' : 'worlds', { payer } = await houseOf(env, callerOf(request)), ok = !isShut(purse) && !isShut(purse, payer) && await pay(env, purse, 2 * PRICE.asks, payer), why = ok ? await hall.why(payer, own ? asked : '') : { until: fullAgain(undefined, now), part: isShut(purse, payer) };
     return why === 'gone' ? none(404) : why ? spent(why.until, why.part) : none(426, { ...villages });
   }
@@ -127,6 +127,7 @@ async function world(request: Request, env: Env): Promise<Response> {
     return spent(place.until);
   }
   url.searchParams.set('world', place.world);
+  if (own) url.searchParams.set('link', asked === 'own' ? place.world : asked);
   const on = new Request(url, request);
   on.headers.set('x-house', house);
   on.headers.set('x-payer', payer);

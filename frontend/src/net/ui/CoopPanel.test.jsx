@@ -46,3 +46,17 @@ it('a key for an AI agent is made at one press, with the words to give it, and i
   await press('agent-stop');
   expect([asked.at(-1), localStorage.getItem('crafty.agentKey')]).toEqual([{ stop: 'crafty_ABC' }, null]);
 });
+
+it('whoever started a village has its link and its copies in hand, and a friend in it has not', () => {
+  const at = Date.UTC(2026, 11, 30, 9), friends = [{ id: 0, here: true, level: 1, colour: 0, name: [1, 1] }, { id: 3, here: true, level: 4, colour: 2, name: [2, 3] }];
+  useCoop.setState({ role: 'guest', status: 'playing', open: true, link: 'https://x.test/?open=own-CDFHJKMNPQRT', friends, started: { copies: [at] } });
+  says();
+  for (const id of ['coop-village-link', 'coop-village-back', 'coop-report']) expect(document.querySelector(`[data-testid="${id}"]`), id).not.toBe(null);
+  act(() => { document.querySelectorAll('[data-testid="coop-report"]')[1].click(); });
+  expect(document.body.textContent).toContain('For good? The village gets a new link then.');
+  cleanup();
+  useCoop.setState({ started: null });
+  says();
+  for (const id of ['coop-village-link', 'coop-village-back', 'coop-report']) expect(document.querySelector(`[data-testid="${id}"]`), id).toBe(null);
+  useCoop.setState({ link: null, friends: [], started: null });
+});
