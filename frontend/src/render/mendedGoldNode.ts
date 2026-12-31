@@ -28,9 +28,9 @@ export function wearGold(m: MeshStandardNodeMaterial, { at = varying(vec3(positi
       const h = clamp(up.sub(mend.y).div(mend.z.sub(mend.y)), 0, 1).mul(0.72).add(rough.mul(0.28));
       const run = mend.x.mul(1.12).sub(h).toVar();
       const here = smoothstep(0, 0.05, run).toVar();
-      // Where the surface runs along a crack and not across it, a seam would swell to a pool.
+      // Where the surface runs along a crack and not across it, a seam would swell to a pool: on a great shrine asleep those were black shapes as wide as a hand is long.
       const across = clamp(max(abs(dFdx(d)), abs(dFdy(d))).div(px), 0, 1);
-      const half = float(HALF * size).mul(rough.mul(1.1).add(0.5)).mul(across.mul(0.65).add(0.35)).mul(much < 1 ? smoothstep(0.62 - much * 0.4, 0.78 - much * 0.4, rough) : 1).add(1e-5).toVar();
+      const half = float(HALF * size).mul(rough.mul(1.1).add(0.5)).mul(across.mul(0.9).add(0.1)).mul(much < 1 ? smoothstep(0.62 - much * 0.4, 0.78 - much * 0.4, rough) : 1).add(1e-5).toVar();
       const line = (w: N) => smoothstep(w.add(px.mul(0.75)), max(w.sub(px.mul(0.75)), 0), d).mul(clamp(w.mul(2).div(px), 0, 1));
       // The front of the rising gold burns.
       const front = smoothstep(0.16, 0.02, run).mul(smoothstep(1, 0.96, mend.x)).mul(1.6).add(1);

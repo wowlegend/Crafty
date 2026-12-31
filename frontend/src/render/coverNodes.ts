@@ -59,10 +59,10 @@ export const nightShare = float(1).sub(smoothstep(-0.14, -0.01, sun.y));
 
 const dusk = live(0, () => { const { daylight, blood } = skyFrameRef.current; return (1 - Math.min(1, daylight * 9)) * (1 - blood); });
 /** What a night does to a red leaf, petal or cap: red goes dark first of all colours, and to wine. The night's grade (toneCurve.ts) takes any red for a
- *  flame and lets it burn, so a red maple stood in a blue wood like a brazier. */
+ *  flame and lets it burn, so a red maple stood in a blue wood like a brazier; and one that fell must not lie on the ground like a drop of ink. */
 export const redByNight = (c: Vec3) => {
   const red = c.r.div(max(c.g, 0.001)), wine = smoothstep(1.3, 2.2, red).mul(0.45).add(smoothstep(2.2, 5, red).mul(0.55)); // a gold leaf goes half the way
-  return mix(vec3(1), vec3(0.3, 0.8, 1.9), wine.mul(smoothstep(1.2, 2, c.r.div(max(c.b, 0.001)))).mul(dusk));
+  return mix(vec3(1), vec3(0.36, 1.5, 4), wine.mul(smoothstep(1.2, 2, c.r.div(max(c.b, 0.001)))).mul(dusk));
 };
 
 /** The player's eye, set each frame by render/GroundCover.tsx. A shadow is drawn from the sun's camera, so nothing that

@@ -1,6 +1,6 @@
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import {
-  Fn, attribute, varying, uniform, uv, vec2, vec3, vec4, float, sin, cos, fract, floor, dot, mix, max, clamp, smoothstep, abs, length, normalize,
+  Fn, attribute, varying, uniform, uv, vec2, vec3, vec4, float, sin, cos, fract, floor, dot, mix, max, smoothstep, abs, length, normalize,
   positionGeometry, positionLocal, cameraPosition, cameraViewMatrix, cameraProjectionMatrix, time,
 } from 'three/tsl';
 import * as THREE from 'three';
@@ -139,10 +139,11 @@ function emberMaterial() {
   const swirl = sin(life.mul(8).add(a.mul(3))).mul(0.3);
   const centre = base.add(vec3(cos(a).mul(life.mul(0.8).add(0.18)).add(swirl).add(w.x.mul(w.z).mul(life).mul(2.4)), life.mul(3.6).add(0.4), sin(a).mul(life.mul(0.8).add(0.18)).sub(swirl).add(w.y.mul(w.z).mul(life).mul(2.4))));
   const m = new Billboard({ transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending });
-  m.vertexNode = billboard(centre, float(0.055).mul(float(1.2).sub(life)), float(0.785));
+  m.vertexNode = billboard(centre, float(0.085).mul(float(1.2).sub(life)), sin(life.mul(9).add(a)).mul(0.7)); // it leans as it whirls
   const vLife = varying(life, 'vEmberLife');
-  const glow = clamp(float(1).sub(max(abs(uv().x.sub(0.5)), abs(uv().y.sub(0.5))).mul(2)), 0, 1);
-  m.colorNode = vec4(turn.mul(mix(tongue.mul(2), body.mul(1.4), vLife)), 1);
+  // A grain of burning wood, longer than it is wide, white at its heart for as long as it is fresh, in a soft light of its own.
+  const r = length(uv().sub(0.5).mul(vec2(3.4, 2))).toVar(), heart = smoothstep(0.42, 0.12, r), glow = max(heart, smoothstep(1, 0, r).pow(2).mul(0.5));
+  m.colorNode = vec4(turn.mul(mix(tongue.mul(2), body.mul(1.4), vLife)).mul(heart.mul(vLife.oneMinus()).mul(1.6).add(1)), 1);
   m.opacityNode = glow.mul(float(1).sub(vLife)).mul(smoothstep(0, 0.08, vLife)).mul(smoothstep(0.05, 0.3, flame));
   m.name = 'embers';
   return m;
