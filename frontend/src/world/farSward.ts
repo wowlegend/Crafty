@@ -88,14 +88,14 @@ export function farSward({ p, n, dx, dy, far, grown, land }: { p: Vec3; n: Vec3;
   const own = mix(vec3(0.76, 0.9, 0.98), vec3(1.22, 1.06, 0.8), t.w);
   const tip = mix(vec3(1.12, 1.16, 1), vec3(1.6, 1.66, 0.92), through).mul(own), root = vec3(0.42, 0.55, 0.5);
   // Flowers stand on the tallest tufts, in green.
-  const petals = mix(LEAVES.div(max(land, vec3(0.02))), vec3(1.4), smoothstep(0.1, 0.36, t.z));
+  const petals = mix(LEAVES.div(max(land, vec3(0.02))), vec3(1.4), smoothstep(0.1, 0.36, t.z)).mul(mix(vec3(1), petalHue(land).div(max(land, vec3(0.02))).mul(0.6), petalNight));
   const gust = mix(vec3(0.93), vec3(1.55, 1.5, 1.7), paleAt(p.xz as unknown as Vec2)); // no far hill lies still
   const tint = mix(vec3(1), mix(root, tip, smoothstep(0.12, 0.95, t.z)).mul(gust).mul(mix(vec3(1), petals, flowering(land))), on).mul(mix(float(1), grassByNight, grown)) as unknown as Vec3;
   const bend = vec3(t.x.mul(0.8), 0, t.y.mul(0.8)).add(normalize(keyDir).mul(0.32)).mul(on) as unknown as Vec3;
   // By night the petals shine (render/petalLight.ts), and the leaves between them stay dark.
   const glow = Fn(() => {
     const g = vec3(0).toVar();
-    If(petalNight.greaterThan(0.01), () => { g.assign(petalHue(land).mul(flowering(land)).mul(smoothstep(0.2, 0.75, t.z).mul(1.15)).mul(on).mul(petalsGive(p.xz as unknown as Vec2))); });
+    If(petalNight.greaterThan(0.01), () => { g.assign(petalHue(land).mul(flowering(land)).mul(smoothstep(0.3, 0.85, t.z)).mul(on).mul(petalsGive(p.xz as unknown as Vec2))); });
     return g;
   })().toVar('petalGlow') as unknown as Vec3;
   return { tint, bend, glow };
