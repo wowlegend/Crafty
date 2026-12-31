@@ -46,8 +46,9 @@ const CHANCE: Record<string, number> = Object.freeze({ captain: 1, bloodlord: 0.
 const FIRST_BY = 16;
 const NEXT_BY = 35;
 
-/** What a relic is called and does, for the one place outside the arms that tells it as it is won (night/lords/hud.tsx). */
+/** What anything won is called, the same way. */
 export const thingSays = (t: Say, name: string) => itemName(t, name);
+/** What a relic is called and does, for the places outside the arms that tell it as it is won (night/lords/hud.tsx, missions/rift/scene.tsx, missions/lanterns/hud.tsx). */
 export const relicSays = (t: Say, name: string, tier: number): [string, string] => [itemName(t, name), relicEffectText(t, name, tier)];
 
 type Blade = Point & { a: number };

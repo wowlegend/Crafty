@@ -33,8 +33,9 @@ export interface Messages {
   // Coming in and going out
   /** The friend's: what it speaks, and the game it holds (net/sameGame.ts). */
   hello: { v: number; g: string; /** To a world that leads itself (src/open/), which has no door that asked: whose they are, told to nobody, and their card. */ who?: string; card?: Card };
-  welcome: { v: number; id: PlayerId; colour: number; players: Named[]; state: SharedState; world: object; at: { x: number; y: number; z: number } | null; slot: string | null; level: number; /** The world leads itself, and is open to strangers (src/open/). */ led?: boolean; /** Such a world's own name. */ name?: string; /** How much they built stands there on ground of theirs. */ mine?: number; /** Some of what others built there is not told, as this player asked. */ less?: true };
-  no: { why: 'version' | 'full' };
+  welcome: { v: number; id: PlayerId; colour: number; players: Named[]; state: SharedState; world: object; at: { x: number; y: number; z: number } | null; slot: string | null; level: number; /** The world leads itself, and is open to strangers (src/open/). */ led?: boolean; /** Such a world's own name. */ name?: string; /** How much they built stands there on ground of theirs. */ mine?: number; /** They started this village: the hours of its copies. */ copies?: number[]; /** Some of what others built there is not told, as this player asked. */ less?: true };
+  /** 'gone', 'removed': of a village, whose link is an old one, or that they were put out of. */
+  no: { why: 'version' | 'full' | 'gone' | 'removed' };
   /** Their world stands and they are in it. */
   here: object;
   join: { f: Named };
@@ -54,7 +55,8 @@ export interface Messages {
   /** What they do beside walking and fighting (net/ways.ts), null once it is over. */
   way: { i: PlayerId; k: WayName; a: Way | null };
   /** In a world open to strangers, to its server alone: what this player does about another. From it, 'hide': somebody they hid is back. */
-  about: { i: PlayerId; y: 'hide' | 'show' | 'report' | /** Who built the block nearest to them is reported, and none of it is to be seen. */ 'builds' | /** All that is built is to be seen again. */ 'allBuilds' };
+  about: { i: PlayerId; y: 'hide' | 'show' | 'report' | /** Who built the block nearest to them is reported, and none of it is to be seen. */ 'builds' | /** All that is built is to be seen again. */ 'allBuilds'
+    | /** Of whoever started a village: `i` goes and stays away; a new link; it is again as in the copy of the hour `i`; and it goes for good. */ 'out' | 'link' | 'back' | 'end'; /** The village's new link, to all in it. */ n?: string };
   /** Somebody has just come in: say again what stands and is worn. */
   again: object;
   /** What this player's powers and weapons put on stage (powers/mirror.ts): the notes, and the place they are counted from. */

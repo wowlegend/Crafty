@@ -17,5 +17,5 @@ it.each([['a friend\'s', false, () => joinWorld('not a code')], ['the open', tru
   fireEvent.click(screen.getByTestId('join-home'));
   render(<CoopPanel onClose={() => {}} />); // the same page goes on (startGame.tsx own)
   expect(screen.queryByRole('alert')).toBe(null);
-  expect(document.body.textContent).toContain('Up to three friends can join this world');
+  expect(document.body.textContent).toContain('Up to four friends can join this world');
 });

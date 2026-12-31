@@ -55,9 +55,8 @@ function band() {
   return g;
 }
 
-/** How far under the horizon the plain is drawn, degrees, how high the land lies on the whole, how far off the last of it is, and how far the air goes on
- *  thickening before it, metres. It reaches a little over the horizon, behind the feet of the mountains, or the sky's bright rim shows under them. */
-const UNDER = 24, LEVEL = 44, LAST = 9000, AIR = 5000;
+/** How far under the horizon the plain is drawn, degrees, how high the land lies on the whole, and how far off the last of it is, metres. It reaches a little over the horizon, behind the feet of the mountains, or the sky's bright rim shows under them. */
+const UNDER = 24, LEVEL = 44, LAST = 9000;
 /** The land between the last the game draws and the foot of the range: a plain of woods, meadows and lakes, worked out from the way the eye looks.
  *  From a height there was the sky's own white there, in a band with an edge like a ruler's. */
 function plain(key: Node<'vec3'>, sky: Node<'vec3'>) {
@@ -73,10 +72,12 @@ function plain(key: Node<'vec3'>, sky: Node<'vec3'>) {
   const c = (hex: string) => vec3(...hexLinear(hex));
   const dir = normalize(varying(positionLocal)), over = max(cameraPosition.y.sub(LEVEL), 3), d = min(over.div(max(dir.y.negate(), 0.0001)), LAST).toVar();
   const at = cameraPosition.add(dir.mul(d)).toVar(), broad = texture(cloths.cloth, at.xz.div(5200)), mid = texture(cloths.cloth, at.xz.div(1300));
-  const wood = smoothstep(0.4, 0.6, broad.r.mul(0.6).add(mid.a.mul(0.4))), lake = smoothstep(0.66, 0.7, broad.a.mul(0.75).add(mid.r.mul(0.25)));
-  const land = mix(mix(c('#8FB04E'), c('#4C6E34'), wood).mul(mix(float(0.75), float(1.1), mid.g)).mul(key.mul(0.62).add(sky)), sky.mul(1.1), lake);
+  // Toward its last mile one wood runs into the next, and past it every look down a line would meet the same tree.
+  const one = smoothstep(LAST * 0.4, LAST * 0.85, d).toVar(), told = (of: Float, whole: number) => mix(of, float(whole), one);
+  const wood = told(smoothstep(0.4, 0.6, broad.r.mul(0.6).add(mid.a.mul(0.4))), 0.6), lake = told(smoothstep(0.66, 0.7, broad.a.mul(0.75).add(mid.r.mul(0.25))), 0.08);
+  const land = mix(mix(c('#8FB04E'), c('#4C6E34'), wood).mul(mix(float(0.75), float(1.1), told(mid.g, 0.5))).mul(key.mul(0.62).add(sky)), sky.mul(1.1), lake);
   const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
-  material.colorNode = vec4(throughAirNode(land, cameraPosition.add(dir.mul(min(d, AIR))), cameraPosition), smoothstep(-0.033, -0.008, dir.y.negate()));
+  material.colorNode = vec4(throughAirNode(land, at, cameraPosition), smoothstep(-0.033, -0.008, dir.y.negate()));
   material.mrtNode = mrt({ velocity: vec4(0) });
   material.name = 'far plain';
   return Object.assign(new THREE.Mesh(g, material), { name: 'far-plain', renderOrder: -2, frustumCulled: false });
@@ -103,7 +104,7 @@ async function picture(name: Parameters<typeof rangeFile>[0]) {
 
 interface FarRange { mesh: THREE.Object3D; follow(eye: THREE.Vector3, delta: number): void; dispose(): void }
 export function createFarRange(): FarRange {
-  const hours = uniform(new THREE.Vector4()), key = uniform(new THREE.Color()), sky = uniform(new THREE.Color());
+  const hours = uniform(new THREE.Vector4()), last = uniform(new THREE.Vector4()), peak = uniform(new THREE.Color(0, 0, 0)), from = uniform(0), key = uniform(new THREE.Color()), sky = uniform(new THREE.Color());
   const none = rangePicture.value, sunny = new THREE.Texture(), lits: { value: THREE.Texture }[] = [];
   rangeHere.value = 0;
   const seams = texture(new THREE.Texture()), mended = uniform(0), time = uniform(0), gold = uniform(0);
@@ -127,12 +128,12 @@ export function createFarRange(): FarRange {
     // From high up the land's edge lies under the horizon: the foot of the range goes into the air there, not to a cut.
     const clean = max(painted.a, max(within.a, 0.35)).mul(smoothstep(-0.0165, 0.004, dir.y)).pow(mix(30, 1, rangeHere)) // it comes out of the haze
       .pow(float(1).sub(smoothstep(0, 0.3, over).mul(smoothstep(1, 0.7, over)).mul(0.5))); // and the great mountain stands out of it
-    const rays = key as unknown as Node<'vec3'>, dome = sky as unknown as Node<'vec3'>, light = rays.mul(sun).add(dome).add(vec3(1, 0.55, 0.16).mul(blow).mul(0.4)), shade = rays.mul(0.12).add(dome);
+    const rays = key as unknown as Node<'vec3'>, dome = sky as unknown as Node<'vec3'>, light = rays.mul(sun).add(dome).add((peak as unknown as Node<'vec3'>).mul(dot(lit.mul(lit), last).mul(0.84).add(0.16)).mul(smoothstep(from, from.add(0.09), dir.y))).add(vec3(1, 0.55, 0.16).mul(blow).mul(0.4)), shade = rays.mul(0.12).add(dome);
     const stone = deep ? albedo.mul(mix(float(1), float(0.3), deep)).mul(mix(light, shade, deep)) : albedo.mul(light);
-    const from = deep ? glow.add(vec3(0.8, 0.44, 0.08).mul(gold).mul(smoothstep(0.55, 0.1, deep)).mul(smoothstep(0, 0.1, deep))) : glow;
+    const gilt = deep ? glow.add(vec3(0.8, 0.44, 0.08).mul(gold).mul(smoothstep(0.55, 0.1, deep)).mul(smoothstep(0, 0.1, deep))) : glow;
     const seen = fromAfarNode(stone.mul(heart.mul(0.7).oneMinus()), dir, clean, low);
     const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, side: deep ? THREE.DoubleSide : THREE.FrontSide });
-    m.colorNode = vec4(seen.rgb.add(from.mul(clean).mul(seen.a)), seen.a.mul(deep ? max(rangeHides(painted.a), step(0.05, deep)) : rangeHides(painted.a).mul(smoothstep(0.48, 0.52, seam.z)).mul(smoothstep(0, 0.024, dir.y))).mul(rangeHere));
+    m.colorNode = vec4(seen.rgb.add(gilt.mul(clean).mul(seen.a)), seen.a.mul(deep ? max(rangeHides(painted.a), step(0.05, deep)) : rangeHides(painted.a).mul(smoothstep(0.48, 0.52, seam.z)).mul(smoothstep(0, 0.024, dir.y))).mul(rangeHere));
     // It goes with the eye as the dome does: the sky's motion is right for it, and it takes no part in the mask of what the temporal filter leaves alone.
     m.mrtNode = mrt({ velocity: vec4(0) });
     m.name = 'far range';
@@ -170,6 +171,9 @@ export function createFarRange(): FarRange {
       const f = skyFrameRef.current;
       both.position.copy(eye);
       hoursOf(f.keyDir, hours.value);
+      hoursOf(f.sunDir, last.value); // the last sun, or the first, is on the peaks while the moon is the light on the land
+      peak.value.copy(f.afterglow.peak).multiplyScalar(1 / Math.PI);
+      from.value = f.afterglow.high;
       key.value.copy(f.keyColor).multiplyScalar(f.keyIntensity / Math.PI);
       sky.value.copy(f.hemiSky).multiplyScalar(f.hemiIntensity / Math.PI);
       sky.value.r += f.ambient.r * f.ambientIntensity / Math.PI; sky.value.g += f.ambient.g * f.ambientIntensity / Math.PI; sky.value.b += f.ambient.b * f.ambientIntensity / Math.PI;

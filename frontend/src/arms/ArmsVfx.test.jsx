@@ -22,7 +22,7 @@ import { circling } from './armsWorld.ts';
 
 afterEach(() => { cleanup(); setFriends([]); circling.theirs.clear(); vi.restoreAllMocks(); });
 
-it('has room for the most Ghost Blades there can be, the player\'s and three friends\'', () => {
+it('has room for the most Ghost Blades there can be, the player\'s and four friends\'', () => {
   const made = [], { add } = THREE.Object3D.prototype;
   vi.spyOn(THREE.Object3D.prototype, 'add').mockImplementation(function (...o) { made.push(...o.filter((m) => m?.isInstancedMesh)); return add.apply(this, o); });
   vi.spyOn(console, 'error').mockImplementation(() => {}); // <primitive> outside a canvas

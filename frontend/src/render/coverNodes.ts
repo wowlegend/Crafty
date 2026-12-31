@@ -53,8 +53,8 @@ const live = (value: number, read: () => number) => uniform(value).onFrameUpdate
 const sun = uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, self) => { self.value.copy(sunDirRef.current); });
 const mood = live(0, () => moodRef.current);
 
-/** The night's share, 0 by day to 1 once the sun is down. */
-export const nightShare = float(1).sub(smoothstep(-0.12, 0.08, sun.y));
+/** The night's share, 0 by day to 1 once the sun is down and its last red has left the sky (render/afterglow.ts): till then a leaf keeps its colour. */
+export const nightShare = float(1).sub(smoothstep(-0.14, -0.01, sun.y));
 
 /** The player's eye, set each frame by render/GroundCover.tsx. A shadow is drawn from the sun's camera, so nothing that
  *  fades with distance may measure it from `cameraPosition`: it would fade out of its own shadow. */

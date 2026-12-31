@@ -1,0 +1,177 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('./on.ts', () => ({ roadOn: true, today: () => 20818 }));
+vi.mock('../../game/kinematicMove.ts', async (real) => ({ ...await real<object>(), placeBody: (_w: unknown, _b: unknown, p: { x: number; y: number; z: number }) => setPlayerPoint({ x: p.x, y: p.y + 1.5, z: p.z }) }));
+
+import { Vector3 } from 'three';
+import { clearPlayerPoint, setPlayerPoint } from '../../game/playerPoint.ts';
+import { ALL_RELICS } from '../../game/relics.ts';
+import { GameMethods } from '../../GameMethods.ts';
+import { act, setNetRole, type Actor } from '../../net/role.ts';
+import { me, setFriends, type Player } from '../../net/players.ts';
+import { useGameStore } from '../../store/useGameStore.jsx';
+import { ecs } from '../../ecs/world.ts';
+import { makeMissions } from '../missions.ts';
+import { missionRuns } from '../live.ts';
+import { sitesHere } from '../ward.ts';
+import { followed } from '../../ui/following.ts';
+import { AGAIN, isleOf, LAST, payOf, roadOf, SONG, songOf } from './rules.ts';
+import { groundAt, LANDS_AT, singerAt } from './shape.ts';
+import type { RoadRun } from './run.ts';
+
+const { getState, setState } = useGameStore;
+let clock = 0;
+const deps = { getState, setState, methods: GameMethods, deny() {}, sites: sitesHere, mobs: () => [...ecs.entities].filter((e) => e.isMob) as never, remove: (e: never) => { ecs.remove(e); }, now: () => clock };
+const missions = makeMissions(deps), road = missionRuns().lanterns as unknown as RoadRun;
+const camera = { rotation: { order: 'XYZ', x: 0, y: 0, z: 0 }, matrixWorld: { elements: Array.from({ length: 16 }, (_, i) => (i % 5 ? 0 : 1)) } };
+const run = () => road.record().run!;
+/** A place of the island the run is on, at the height of an eye there. */
+const spot = (x: number, z: number, at = run()) => { const isle = isleOf(at), hung = road.isles().find((o) => o.isle === isle)!; const s = road.site()!, a = (s.turn * Math.PI) / 2, lx = hung.mid.x + x, lz = hung.mid.z + z; return { x: s.x + lx * Math.cos(a) + lz * Math.sin(a), y: s.floor + hung.mid.h + (groundAt(isle, x, z) ?? 0) + 2.4, z: s.z - lx * Math.sin(a) + lz * Math.cos(a) }; };
+const friend = (at: object | null) => setFriends(at ? [{ id: 2, alive: true, ...at } as Player] : [], 0);
+/** Seconds of the game: its four looks a second and its frames. `each` is done before every frame. */
+const live = (secs: number, each?: () => void) => { for (let i = 0; i < secs * 20; i++) { clock += 50; each?.(); if (i % 5 === 0) missions.tick(); road.frame({ camera: camera as never, world: {} as never, body: {} as never, dt: 0.05 }); } };
+const atGate = () => { const p = road.post()!; setPlayerPoint({ x: p.x, y: p.y + 1.7, z: p.z + 1 }); };
+const clears = () => { for (const e of [...ecs.entities]) if ((e as { mission?: string }).mission === 'lanterns') ecs.remove(e); };
+/** Up from the gate and onto the first island. */
+const goUp = () => { atGate(); expect(road.offer()).toBe('act.lanterns'); road.use(); live(8); expect(me().y).toBeGreaterThan(90); };
+/** The run put on step `at` by `side`, whatever stands there. */
+const put = (at: number, side: number, phase = 'trial') => setState((s) => ({ missions: { ...s.missions, lanterns: { ...s.missions.lanterns, run: { ...run(), at, side, phase } } } }));
+const where = (trial: string) => { for (let at = 1; at < LAST; at++) { const side = roadOf(20818).steps[at]!.findIndex((i) => i.trial === trial); if (side >= 0) return [at, side] as const; } throw new Error(`no ${trial} on the road of that day`); };
+
+beforeEach(() => {
+  setState(useGameStore.getInitialState(), true);
+  setState({ gameStarted: true, isDay: true, coach: null, missions: {}, questSpine: { index: 5, accepted: true, done: false, held: true } as never, getMobFloor: () => 20, getMobGroundLevel: () => 20, playSpatialSound() {}, addNotification: vi.fn(), healPlayer() {}, grantXP() {}, gameCamera: camera as never, maxHealth: 100, playerHealth: 100 });
+  GameMethods.mission = missions.door;
+  setState({ spawnMob: ((x: number, z: number, type: string, y: number, { tag }: { tag: object }) => { const id = 9e5 + clock + ecs.entities.length; ecs.add({ isMob: true, id, type, health: 9e4, maxHealth: 9e4, position: new Vector3(x, y, z), ...tag } as never); return id; }) as never });
+  setNetRole('solo'); friend(null); clears(); clock += 1e6;
+  road.reset();
+  setPlayerPoint({ x: 0, y: 21.7, z: 6 });
+  live(1);
+});
+afterEach(() => { clearPlayerPoint(); setNetRole('solo'); friend(null); });
+
+describe('the road beside the rest of the game', () => {
+  it('takes neither the needle nor the village from whoever is not up there', () => {
+    setState({ missions: { bell: { heard: true }, lanterns: { heard: true } } });
+    live(1);
+    const before = missions.door.road();
+    expect(before?.id).toBe('bell');
+    goUp();
+    expect(getState().missionHere).toBe('lanterns');
+    road.catches('zombie'); live(5); // felled: they are set down at the gate, and the wind leaves them there
+    expect([run(), Math.hypot(me().x - road.post()!.x, me().z - road.post()!.z) < 5]).toEqual([null, true]);
+    setPlayerPoint({ x: 0, y: 21.7, z: 3 }); setState({ playerPosition: { x: 0, y: 21.7, z: 3 } }); live(1);
+    expect([getState().missionHere, missions.door.mark(), missions.door.road()]).toEqual([null, before!.at, before]);
+    expect(followed(getState() as never, { x: 0, z: 3 }, {})).toMatchObject({ kind: 'mission' });
+  });
+
+  it('carries nobody off before their first night, nor from a fire under attack', () => {
+    atGate();
+    expect(road.offer()).toBe('act.lanterns');
+    setState({ siege: { broken: false } as never });
+    expect(road.offer()).toBe(null);
+    setState({ siege: null, coach: 'light' as never });
+    expect(road.offer()).toBe(null);
+  });
+
+  it('a world saved in the middle of it opens with the player at the gate and no road begun', () => {
+    goUp();
+    const at = me();
+    setState({ resumeSpawn: { x: at.x, y: at.y - 1.5, z: at.z, stood: true } as never });
+    road.reset();
+    const r = getState().resumeSpawn!, p = road.post()!;
+    expect(Math.hypot(r.x - p.x, r.z - p.z)).toBeLessThan(4);
+    expect([(r as { stood?: boolean }).stood, run()]).toEqual([undefined, null]);
+  });
+});
+
+describe('an island', () => {
+  it('has a way home at any time, and pays each lantern in full once a day', () => {
+    goUp();
+    expect(road.back()).not.toBe(null);
+    const coins = () => getState().coins, c0 = coins(), more = isleOf(run()).prize === 'coins' ? 20 : 0;
+    road.ask('lit', 0);
+    expect(coins() - c0).toBe(payOf(0).coins + more);
+    expect(getState().roadPaid).toEqual({ day: 20818, lit: 1 });
+    setPlayerPoint({ ...road.back()!, y: road.back()!.y + 1.6 });
+    road.use(); live(12);
+    expect([run(), Math.hypot(me().x - road.post()!.x, me().z - road.post()!.z) < 5]).toEqual([null, true]);
+    goUp();
+    const c1 = coins();
+    road.ask('lit', 0);
+    expect(coins() - c1).toBe(Math.ceil(payOf(0).coins * AGAIN));
+  });
+
+  it('whose stones sing helps one who cannot: after three wrong answers the next one glows', () => {
+    const [at, side] = where('song');
+    goUp(); put(at, side); live(8); clears();
+    const isle = isleOf(run()), first = songOf(isle, 0)[0]!, sing = () => { for (let i = 0; i < 400 && road.view()?.told?.line !== 'lanterns.song.answer'; i++) live(0.05); };
+    const strike = (i: number) => { const p = singerAt(i, SONG.stones); setPlayerPoint(spot(p.x, p.z + 1)); road.use(); };
+    const glows = () => road.trial()!.singers!().filter((s) => s.lit > 0.2).map((s) => s.i);
+    for (let k = 0; k < 3; k++) { sing(); live(1); expect(glows()).toEqual([]); strike((first + 1) % SONG.stones); }
+    sing(); live(1);
+    expect(glows()).toEqual([first]);
+    expect(road.stones()).toHaveLength(SONG.stones);
+    road.ask('lit', at);
+    expect(road.stones(), 'they are walked into for as long as they stand there').toHaveLength(SONG.stones);
+  });
+
+  it('the last gives one relic for good, says what it does, and with all of them grown gives one thing and no more', () => {
+    const take = vi.fn(); GameMethods.takeRelic = take;
+    goUp(); put(LAST, 0); live(22); clears();
+    road.ask('lit', LAST); live(3);
+    expect(road.offers().map((o) => !!o.relic && o.relic in ALL_RELICS)).toEqual([true, true, true]);
+    setState({ inventory: { ...getState().inventory, blocks: Object.fromEntries(Object.keys(ALL_RELICS).map((n) => [n, 1])) }, relicTiers: Object.fromEntries(Object.keys(ALL_RELICS).map((n) => [n, 3])), roadPaid: null });
+    road.reset(); live(1); goUp(); put(LAST, 0); live(22); clears();
+    road.ask('lit', LAST); live(5);
+    expect(take).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('friends on the road', () => {
+  const asked = (name: string, args: unknown, by: Player) => act(name, args, by as Actor);
+
+  it('one who flies on alone finds ground under their feet', () => {
+    goUp(); live(1); clears();
+    const f = { ...spot(0, 0), id: 2 };
+    friend(f); road.ask('lit', 0); road.ask('open', 0);
+    setPlayerPoint({ x: 0, y: 21.7, z: 6 }); live(1);
+    asked('missions.lanterns.go', { side: 0 }, f as never);
+    expect(run().at).toBe(1);
+    friend({ x: 0, y: 160, z: 0 }); live(6); // on their way: near no island
+    expect(run()?.at).toBe(1);
+    friend(spot(0, LANDS_AT.z)); live(2);
+    expect(run()?.at).toBe(1);
+  });
+
+  it('one who never chooses a power holds nobody up for long', () => {
+    goUp(); live(1); clears();
+    const f = spot(3, 0); friend(f); asked('missions.lanterns.here', { id: run().id }, { ...f, id: 2 } as never);
+    road.ask('lit', 0); live(3);
+    expect(road.offers().length).toBeGreaterThan(0);
+    while (road.offers().length) { const [o] = road.offers(); setPlayerPoint({ x: o!.x, y: o!.y + 1.6, z: o!.z }); live(1); }
+    expect(run().phase).toBe('gift');
+    live(32);
+    expect(run().phase).toBe('ways');
+  });
+
+  it('see what an island asks: the light that walks, the stones and the line', () => {
+    for (const trial of ['light', 'song']) {
+      const [at, side] = where(trial);
+      road.reset(); live(1); goUp(); put(at, side); setNetRole('host' as never); friend(spot(2, 2)); live(10);
+      const told = getState().roadTold!;
+      expect([told.key, told.line.startsWith(`lanterns.${trial}`)]).toEqual([`${run().id} ${at}`, true]);
+      const sent = vi.fn(() => true), mine = { ring: road.rings()[0], stones: road.trial()!.singers?.().length };
+      const { missions: records } = getState();
+      // The same moment on the friend's page.
+      road.reset(); setNetRole('guest', sent as never);
+      setState({ missions: records, roadTold: told }); live(0.2);
+      if (trial === 'light') expect(Math.hypot(road.rings()[0]!.x - mine.ring!.x, road.rings()[0]!.z - mine.ring!.z)).toBeLessThan(0.5);
+      else {
+        expect(road.trial()!.singers!()).toHaveLength(mine.stones!);
+        const p = singerAt(2, SONG.stones); setPlayerPoint(spot(p.x, p.z + 1)); road.use();
+        expect(sent).toHaveBeenCalledWith('missions.lanterns.ring', { i: 2 });
+      }
+      setNetRole('solo'); friend(null); clears(); setState({ missions: {}, roadTold: null });
+    }
+  });
+});

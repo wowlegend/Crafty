@@ -452,6 +452,7 @@ const EN = {
     'deny.crustedStone': 'A living crust grips this wall. A pick won\'t do it. Something louder might.',
     'deny.towerSheds': 'Nothing set down in here would stay put.',
     'deny.riftSheds': 'Nothing set down on the Rift\u2019s rock stays there.',
+    'deny.roadSheds': 'The wind takes whatever is set down up here.',
     'credits.title': 'Credits',
     'credits.button': 'Credits',
     'credits.fonts_heading': 'Fonts',

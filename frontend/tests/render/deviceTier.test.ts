@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { tierFor, cardMs, easedTo, openingShare, openingTier, leftTier, measureDevice, DEVICE_KEY } from '../../src/render/deviceTier.ts';
+import { tierFor, cardMs, easedTo, openingShare, openingTier, leftTier, measureDevice, strained, DEVICE_KEY } from '../../src/render/deviceTier.ts';
 
 const phone = { cssWidth: 956, cssHeight: 440, devicePixelRatio: 3, touch: true };
 const laptop = { cssWidth: 1440, cssHeight: 900, devicePixelRatio: 2, touch: false };
@@ -64,6 +64,15 @@ describe('the tier a device opens on', () => {
     expect(openingShare('low', storage, 4 * DAY)).toBe(1);
     easedTo(1, storage, 2 * DAY);
     expect(openingShare('low', storage, 3 * DAY)).toBe(1);
+  });
+
+  it('opens the first visit of a very slow card at half its points, until play finds what it holds', async () => {
+    const storage = box();
+    await measureDevice(async () => 2, undefined, storage, 0);
+    expect([openingTier(storage, 0, phone).tier, openingShare('low', storage, 0), strained(storage, 0)]).toEqual(['low', 0.5, true]);
+    easedTo(1, storage, 0);
+    expect(openingShare('low', storage, DAY)).toBe(1);
+    await measureDevice(async () => 7, undefined, box(), 0);
   });
 
   it('is a guess again when nothing answers or the kept answer is broken', async () => {

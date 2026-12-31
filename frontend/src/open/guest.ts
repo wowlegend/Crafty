@@ -39,7 +39,8 @@ export async function enter(link: Link, card: Card, who: string) {
   land.heard([...S().worldBlocks].map(([k, v]) => { const [x, y, z] = k.split('_').map(Number); return [x, y, z, v]; }));
   setActive(true);
   let unseen: ReadonlySet<number> = new Set();
-  const play = createPlay({ host: false, card, changed(_, hidden) { unseen = hidden; }, led: {} });
+  let linked: string | null = null;
+  const play = createPlay({ host: false, card, changed(_, hidden) { unseen = hidden; }, led: { renamed: (name) => { linked = name; } } });
   play.enter(link, { id: w.id, players: w.players, state: w.state });
   play.here();
   return {
@@ -54,6 +55,8 @@ export async function enter(link: Link, card: Card, who: string) {
       const { ringAt, cavesShut } = S();
       return where ?? (JSON.stringify([ringAt, cavesShut]) === JSON.stringify([said.ringAt, said.cavesShut]) ? null : 'the ring or the caves are not where the server has them');
     },
+    /** The new link of the village they are in, as they were told it; and the hours of its copies, for whoever started it. */
+    linked: () => linked, copies: (w.copies ?? null) as number[] | null,
     friends: () => play.friends,
     /** How high somebody's soles are over the ground this player has there, metres. */
     over: (f: { x: number; y: number; z: number }) => f.y - EYE_OVER_SOLES_M - (land.top(f.x, f.z) ?? NaN),

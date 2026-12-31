@@ -4,7 +4,7 @@ import { float, vec3 } from 'three/tsl';
 import { airBetween, createHeightFogNode, mistDepthNode } from '../../src/render/heightFogNode.js';
 import { airOf, makeAir, MIST_FLOOR } from '../../src/render/air.js';
 import { sampleMood, skyFrameRef } from '../../src/render/mood.js';
-import { breathe } from '../../src/render/countryAir.ts';
+import { breathe, countryNow } from '../../src/render/countryAir.ts';
 import { eyeLight, followEyeLight, hearEyeLight } from '../../src/world/caves/eyeLight.ts';
 import { setPlayerPoint } from '../../src/game/playerPoint.ts';
 import { skyWeather } from '../../src/render/skyWeather.js';
@@ -49,6 +49,23 @@ describe('mist', () => {
     expect(depth(60, MIST_FLOOR, 500)).toBeGreaterThan(depth(60, 60, 500) * 4);
     expect(depth(40, 40.05, 500)).toBeCloseTo(depth(40, 40.2, 500), 1);
     expect(depth(40, 60, 500)).toBeCloseTo(depth(60, 40, 500), 2); // the same air both ways
+  });
+});
+
+describe('from a summit, over a wood, at noon', () => {
+  const wood = (floor, valley) => airOf(sampleMood(0, 0.25), 0, makeAir(), { ...skyWeather, storm: 0, fog: 0, snow: 0, dust: 0, rain: 0 }, { ...countryNow, thick: 0.0016, mist: 0.6, floor, valley });
+  it('the mist of the wood goes up a slope with the walker and is left behind under the top', () => {
+    expect(wood(45, 30).floor).toBeGreaterThan(43);
+    expect(wood(45, 30).mist).toBeCloseTo(wood(30, 30).mist, 6);
+    expect(wood(190, 40).mist).toBeLessThan(wood(30, 30).mist * 0.1);
+    expect(wood(190, 40).floor).toBeLessThan(60);
+  });
+  it('the clear air is thin up there, and as thick as ever over low land', () => {
+    breathe(['plains'], 30, 30, Infinity); sampleMood(0, 0.25, skyFrameRef.current);
+    const haze = (y0, y1) => evalNode(airBetween(vec3(0, y1, 1000), vec3(0, y0, 0), float(1000)).haze);
+    expect(haze(190, 190)).toBeLessThan(haze(190, MIST_FLOOR) * 0.6);
+    expect(haze(190, MIST_FLOOR)).toBeLessThan(haze(MIST_FLOOR, MIST_FLOOR) * 0.6);
+    expect(haze(190, 60)).toBeCloseTo(haze(60, 190), 3);
   });
 });
 

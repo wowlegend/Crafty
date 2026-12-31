@@ -1,0 +1,71 @@
+// told.ts: what an island's trial shows and says, for the friends who are up there too. The leader runs the trial (trials.ts) and says four times a
+// second what stands on its own screen (store roadTold); every other page draws the ring, the stones and the line from that, and asks the leader
+// when its player strikes a stone.
+import type { VoiceName } from '../../audio/voiceNames.ts';
+import type { GameState } from '../../store/gameState.ts';
+import type { Point } from '../../types/place.ts';
+import type { Line } from '../../i18n/i18n.ts';
+import { act as request } from '../../net/role.ts';
+import { SONG, type Isle } from './rules.ts';
+import { singerAt } from './shape.ts';
+import { RATES, stoneNear, STRUCK_M, USED_M, type Going, type Ring } from './trials.ts';
+
+/** `key` is the run and its island; `ring` where the light stands on the island, how wide, how full, and whether anyone is in it; `rung` the stone that sang last
+ *  and how many have. */
+export interface RoadTold { readonly key: string; readonly line: Line; readonly n: number | null; readonly share: number | null; readonly ring: readonly [x: number, z: number, r: number, full: number, on: number] | null; readonly rung: readonly [i: number, count: number] | null }
+interface Deps {
+  getState(): Pick<GameState, 'roadTold'> & { setRoadTold(t: RoadTold | null): void };
+  now(): number;
+  spot(p: { x: number; z: number }, h?: number): Point | null;
+  sound(name: VoiceName, p: Point, rate?: number, reach?: number): void;
+}
+const to = (v: number, by: number) => Math.round(v * by) / by;
+
+export function makeTold({ getState, now, spot, sound }: Deps) {
+  let was = '', ghost: Going | null = null, of = '';
+  /** The leader's: what `trial` shows now, or that there is none. */
+  function say(trial: Going | null, key = '') {
+    let next: RoadTold | null = null;
+    if (trial) {
+      const v = trial.view(), at = trial.walks?.() ?? null, rung = trial.rung?.() ?? null;
+      next = { key, line: v.line, n: v.n ?? null, share: v.share === undefined ? null : to(v.share, 100), ring: at && [to(at.x, 20), to(at.z, 20), at.r, to(at.full, 100), at.on ? 1 : 0], rung };
+    }
+    const text = JSON.stringify(next);
+    if (text === was || (!next && !getState().roadTold)) return;
+    was = text;
+    getState().setRoadTold(next);
+  }
+  /** Another page's: the trial of `key` on `isle` as the leader tells it. */
+  function trial(key: string, isle: Isle): Going | null {
+    const t = () => { const at = getState().roadTold; return at?.key === key ? at : null; };
+    if (!t()) return null;
+    if (of === key && ghost) return ghost;
+    of = key;
+    const lit = Array.from({ length: SONG.stones }, () => -Infinity), sings = isle.trial === 'song', ring = { x: 0, z: 0, full: 0, at: 0 };
+    let heard = t()!.rung?.[1] ?? 0;
+    const hears = () => { const r = t()?.rung; if (r && r[1] !== heard) { heard = r[1]; lit[r[0]] = now(); const p = spot(singerAt(r[0], SONG.stones), 1.4); if (p) sound('lanternNote', p, RATES[r[0]], 60); } };
+    const strike = (i: number) => i >= 0 && request('missions.lanterns.ring', { i });
+    return ghost = {
+      tick: () => false,
+      view: () => { const s = t(); return s ? { line: s.line, ...(s.n !== null && { n: s.n }), ...(s.share !== null && { share: s.share }) } : { line: 'lanterns.lit' }; },
+      rings(): readonly Ring[] {
+        const s = t()?.ring;
+        if (!s) return [];
+        // Between two words of the leader it goes on at a walk.
+        const k = ring.at ? 1 - Math.exp(-(now() - ring.at) / 180) : 1;
+        ring.at = now(); ring.x += (s[0] - ring.x) * k; ring.z += (s[1] - ring.z) * k; ring.full += (s[3] - ring.full) * k;
+        const p = spot(ring, 0.1);
+        return p ? [{ ...p, r: s[2], full: ring.full, on: s[4] > 0 }] : [];
+      },
+      ...(sings && {
+        frame: hears,
+        singers: () => lit.map((at, i) => ({ ...spot(singerAt(i, SONG.stones))!, i, lit: Math.max(0, 1 - (now() - at) / 650) })),
+        struck: (at, dir) => strike(stoneNear(at, STRUCK_M, dir)),
+        ahead: (at, dir) => stoneNear(at, STRUCK_M, dir) >= 0,
+        used: (at) => strike(stoneNear(at, USED_M)),
+        usable: (at) => (stoneNear(at, USED_M) >= 0 ? 'act.lanterns.stone' : null),
+      } satisfies Partial<Going>),
+    };
+  }
+  return { say, trial };
+}

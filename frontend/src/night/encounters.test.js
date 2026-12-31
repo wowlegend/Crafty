@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   ENCOUNTERS, ELITE_ALIVE_CAP, pickEncounter, eligibleRows, scaledStats,
 } from './encounters.js';
-import { FIRST_KINDS } from '../game/spawnWeights.js';
+import { FIRST_KINDS, LONE_KINDS } from '../game/spawnWeights.js';
 import { PACK } from './firstFight.js';
 import { MOB_TYPES } from '../game/mobTypes.js';
 
@@ -117,9 +117,11 @@ describe('the encounter table', () => {
 describe('a new land until its first dawn', () => {
   it('has only the kinds that its first fight brings anyway, and something to hunt', () => {
     for (const context of ['day', 'night']) {
-      const rows = eligibleRows({ context, first: true });
+      const rows = eligibleRows({ context, among: FIRST_KINDS });
       expect(new Set(rows.flatMap((r) => r.members.map((m) => m.type)))).toEqual(new Set(context === 'day' ? FIRST_KINDS : ['zombie', 'emberhusk', 'pig']));
-      expect(eligibleRows({ context, first: true, passiveOnly: true }).length, 'by a light too').toBeGreaterThan(0);
+      expect(eligibleRows({ context, among: FIRST_KINDS, passiveOnly: true }).length, 'by a light too').toBeGreaterThan(0);
+      expect(eligibleRows({ context, among: LONE_KINDS, passiveOnly: true }).length, 'and before their first blow').toBeGreaterThan(0);
+      expect(eligibleRows({ context, among: LONE_KINDS }).some((r) => r.id === 'lone_husk')).toBe(true);
     }
     for (const type of PACK) expect(FIRST_KINDS.has(type), type).toBe(true);
   });

@@ -11,6 +11,8 @@ const ASKED = PRICE.asks + PRICE.rows, A_LINE = 2 * PRICE.rows;
 const A_KNOCK = 2e-5;
 /** Worlds one household may ask for by name in a day: as many as a big one plays in. */
 const NAMED = 8;
+/** New links a village gets in a day. */
+const LINKS_A_DAY = 12;
 
 /** What a world used since it last said so, and dollars of it that were `byAgents`; how many seats each household has there; and what each payer used. */
 export interface Told { people: number; agents: number; /** Not there: it has not counted since it woke. */ crowded?: boolean; /** Since then only agents were there. */ alone?: boolean; use: Use; byAgents: number; seats: Record<string, number>; paid: Record<string, number> }
@@ -22,6 +24,8 @@ export class Hall extends DurableObject<Env> {
     super(ctx, env);
     ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS houses (house TEXT, purse TEXT, usd REAL, PRIMARY KEY (house, purse)) WITHOUT ROWID');
     ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS villages (name TEXT PRIMARY KEY, made INTEGER) WITHOUT ROWID');
+    // The newer links to a village: it knows by which of them somebody new may come (world.ts).
+    ctx.storage.sql.exec('CREATE TABLE IF NOT EXISTS links (name TEXT PRIMARY KEY, world TEXT) WITHOUT ROWID');
   }
 
   #worlds() { return new Map(this.ctx.storage.kv.get<[string, Known][]>('worlds') ?? []); }
@@ -72,15 +76,35 @@ export class Hall extends DurableObject<Env> {
   }
 
   #up(now: number) { return (this.ctx.storage.kv.get<[string, number][]>('up') ?? []).filter(([, at]) => now - at < AWAKE_MS * 2.5); }
+  /** The village that this link leads to, whether it is still good for somebody new or not. */
+  #village(name: string) { const { sql } = this.ctx.storage; return sql.exec<{ world: string }>('SELECT world FROM links WHERE name = ? UNION ALL SELECT name FROM villages WHERE name = ?', name, name).toArray()[0]?.world ?? null; }
+  /** Another link to `world`, a few a day; null when there were enough. */
+  async link(world: string, payer: string): Promise<string | null> {
+    const { sql } = this.ctx.storage, now = Date.now();
+    this.#count('villages', 3 * PRICE.rows, now, payer ? { [payer]: 3 * PRICE.rows } : {});
+    if ((sql.exec<{ usd: number }>("SELECT usd FROM houses WHERE house = ? AND purse = 'links'", world).toArray()[0]?.usd ?? 0) >= LINKS_A_DAY) return null;
+    sql.exec("INSERT INTO houses VALUES (?, 'links', 1) ON CONFLICT DO UPDATE SET usd = usd + 1", world);
+    const name = `own-${drawCode()}${drawCode()}`;
+    sql.exec('INSERT INTO links VALUES (?, ?)', name, world);
+    return name;
+  }
+  /** Nobody has come to it for so long that it went. */
+  async wentAway(world: string) {
+    const { sql } = this.ctx.storage;
+    sql.exec('DELETE FROM links WHERE world = ?', world);
+    sql.exec('DELETE FROM villages WHERE name = ?', world);
+    this.#count('villages', 2 * PRICE.rows, Date.now());
+  }
   /** The way into the village `name`, or with none into a new one; or why there is none. A name that nobody was given wakes nothing. */
   async own(payer: string, name?: string): Promise<{ world: string } | { none: 'spent' | 'full' | 'gone'; until: number; all: boolean }> {
     const { sql, kv } = this.ctx.storage, now = Date.now(), was = this.#used(now), all = spent(was, 'villages', now), no = (none: 'full' | 'gone') => ({ none, until: 0, all: false });
     if (all || this.#over('villages', payer)) return { none: 'spent', until: fullAgain(was, now, 'villages'), all };
     this.#count('villages', PRICE.rows, now, { [payer]: A_KNOCK });
-    if (name && !sql.exec('SELECT 1 FROM villages WHERE name = ?', name).toArray().length) return no('gone');
+    const its = name ? this.#village(name) : null;
+    if (name && !its) return no('gone');
     const up = this.#up(now);
-    if (up.length >= MOST_OWN && !up.some(([n]) => n === name)) return no('full');
-    if (name) return { world: name };
+    if (up.length >= MOST_OWN && !up.some(([n]) => n === its)) return no('full');
+    if (its) return { world: its };
     const made = sql.exec<{ all: number | null; its: number | null }>("SELECT sum(usd) AS 'all', sum(CASE WHEN house = ? THEN usd END) AS its FROM houses WHERE purse = 'made'", payer).one();
     if ((made.all ?? 0) >= OWN_A_DAY || (made.its ?? 0) >= OWN_A_HOUSE) return no('full');
     sql.exec("INSERT INTO houses VALUES (?, 'made', 1) ON CONFLICT DO UPDATE SET usd = usd + 1", payer);
@@ -103,7 +127,7 @@ export class Hall extends DurableObject<Env> {
   async why(payer: string, village = ''): Promise<{ until: number; part: boolean } | 'gone' | null> {
     const now = Date.now(), used = this.#used(now), purse = village ? 'villages' : 'worlds', all = spent(used, purse, now);
     if (all || this.#over(purse, payer)) return { until: fullAgain(used, now, purse), part: !all };
-    return isOwn(village) && !this.ctx.storage.sql.exec('SELECT 1 FROM villages WHERE name = ?', village).toArray().length ? 'gone' : null;
+    return isOwn(village) && !this.#village(village) ? 'gone' : null;
   }
 
   /** Whether an agent may come back into world `name`, where it was before. */

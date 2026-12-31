@@ -3,7 +3,10 @@ import { useEffect, useState } from 'react';
 import { useT } from '../../i18n/i18n.ts';
 import { missionRuns } from '../live.ts';
 import { BOONS, boonWords, held } from '../rift/boons.ts';
+import { tiersOf } from '../rift/forGood.ts';
 import { Held } from '../rift/Held.tsx';
+import { useGameStore } from '../../store/useGameStore.tsx';
+import { relicSays } from '../../arms/relicPowers.ts';
 import type { RoadRun } from './run.ts';
 
 const run = () => missionRuns().lanterns as RoadRun | undefined;
@@ -20,7 +23,8 @@ export function RoadLine() {
     return () => clearInterval(id);
   }, []);
   if (!view) return null;
-  const { told, phase } = view, share = told?.share;
+  const { told, phase, seen: s } = view, share = told?.share;
+  const seen = s && (s.relic ? relicSays(t, s.relic, tiersOf(useGameStore.getState(), s.relic) + 1) : [t(`rift.boon.${s.id}`), t(...boonWords(s.id, held(view.boons, s.id) + 1))]);
   return (
     <div data-testid="road-hud" data-at={view.at} data-phase={phase} data-trial={view.isle.trial} className="halo w-full flex flex-col items-center text-center">
       <div className="mt-1 font-display text-text text-2xl leading-none">{t('lanterns.at', { n: view.at + 1 })}</div>
@@ -29,7 +33,7 @@ export function RoadLine() {
       </div>
       {view.seen && (
         <div className="mt-1 landscape:hidden text-base leading-snug" style={{ textWrap: 'balance' }}>
-          <b style={{ color: BOONS[view.seen].color }}>{t(`rift.boon.${view.seen}`)}</b> <span className="text-text">{t(...boonWords(view.seen, held(view.boons, view.seen) + 1))}</span>
+          <b style={{ color: BOONS[view.seen.id].color }}>{seen![0]}</b> <span className="text-text">{seen![1]}</span>
         </div>
       )}
       {phase === 'trial' && share !== undefined && (

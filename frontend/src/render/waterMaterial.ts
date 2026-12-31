@@ -264,7 +264,7 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
     // White horses in a blow, streaks and boils where a river hurries.
     const caps = smoothstep(0.5, 1.25, sw.lift.add(b.b.sub(0.5).mul(1.1)).add(w1.a.sub(0.5).mul(0.9)).add(wind.mul(0.3))).mul(sea).mul(smoothstep(0.25, 1, storm)).mul(0.85);
     const speed = length(flow);
-    const streaks = smoothstep(0.56, 0.8, run.b).mul(smoothstep(0.5, 1.7, speed)).mul(0.75)
+    const streaks = smoothstep(0.5, 0.8, run.b).mul(smoothstep(0.5, 1.7, speed)).mul(0.5)
       .add(smoothstep(0.9, 2.2, speed).mul(float(1).sub(smoothstep(0.3, 3.2, shore))).mul(0.55));
     const still = smoothstep(0, 0.6, kind.z).mul(0.94).oneMinus().toVar(); // no wave ever breaks in a swamp
     const want = max(max(max(roll.mul(0.92), old), rim).mul(still), max(caps, max(streaks, wakeFoam))).toVar();
@@ -302,11 +302,15 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
       foam.mulAssign(ice.oneMinus());
     });
     lit.assign(mix(lit, foamLit, foam));
-    // By night what lives in it shines where it is stirred: round whoever wades, along the rings they send out, and faintly where a wave turns over.
+    // By night what lives in it shines where it is stirred: round whoever wades, along the rings they send out, and where a wave turns over: a blue line along the
+    // whole of a warm shore and round every rock, faint in cold water.
     If(water.night.mul(still).greaterThan(0.02), () => {
       const cell = p.mul(9), own = hash(floor(cell.x).add(floor(cell.y).mul(911))), at = fract(cell).sub(vec2(own.mul(7), own.mul(13)).fract().mul(0.6).add(0.2));
       const speck = plain ? float(0) : smoothstep(0.86, 0.9, own).mul(float(1).sub(smoothstep(0.03, 0.16, length(at)))).mul(sin(t.mul(own.mul(5).add(2)).add(own.mul(400))).mul(0.5).add(0.5));
-      const alive = wakeFoam.mul(lace.mul(0.9).add(0.35)).add(ringed.mul(lace.mul(0.5).add(0.12))).add(speck.mul(max(wakeFoam, ringed)).mul(2.2)).add(roll.mul(lace).mul(0.16)).toVar();
+      const swash = float(1).sub(smoothstep(0.05, 0.95, behind)).mul(inShore); // and dies down in the water it leaves behind
+      const alive = wakeFoam.mul(lace.mul(0.9).add(0.35)).add(ringed.mul(lace.mul(0.5).add(0.12))).add(speck.mul(max(wakeFoam, ringed)).mul(2.2)).add(roll.mul(lace.mul(0.75).add(0.25)).add(swash.mul(lace).mul(0.3)).mul(mix(1.15, 0.16, cold)))
+        .toVar();
+      lit.mulAssign(alive.mul(water.night).mul(still).clamp(0, 1).mul(0.65).oneMinus()); // blue, and not white with some blue on it
       lit.addAssign(mix(vec3(0, 0.16, 0.8), vec3(0.14, 0.95, 0.95), smoothstep(0.2, 1.2, alive)).mul(alive).mul(water.night).mul(still).mul(1.1));
     });
 
