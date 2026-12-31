@@ -1,0 +1,10 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+  ... anything goes, 45 s: 1300 steps, {"at":[0,120,0],"health":"310/310","alive":true,"level":7,"coins":1462,"day":true,"night":3,"story":{"index":1,"held":true},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 4069 steps, {"at":[-2.2,51.4,-34.9],"health":"265/310","alive":true,"level":7,"coins":1467,"day":true,"night":3,"story":{"index":1,"held":true},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (219 s played in 114 s) {"where":"shrine","acts":360,"buttons":111,"panels":"Powers QuestLog Settings BuildingTools LandMap Inventory Controls FieldGuide Picture Achievements WorldManager","falls":1} {"steps":6627,"falls":1,"metres":723}
+       9s presses anything at shrine
+       44s fell: {"at":[763.7,48.1,657.8],"health":"0/310","alive":false,"level":7,"coins":1462,"day":true,"night":3,"story":{"index":1,"held":true},"missionHere":null,"foes":["duskhound 4.6 m","duskhound 4.9 m","dragon 6.1 m","duskhound 6.5 m"],"panel":[]}
+ok   save and reload (20 s played in 13 s) {"moved":0} {}
+ok   new world (21 s played in 27 s) {"land":14713685872} {}
+
+robot (keys, dice 1986): 4 of 4 legs, 4 min of play in 2.6 min

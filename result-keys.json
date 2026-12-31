@@ -1,0 +1,69 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1986,
+ "land": null,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 2.060899999999994,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "shrine",
+    "acts": 360,
+    "buttons": 111,
+    "panels": "Powers QuestLog Settings BuildingTools LandMap Inventory Controls FieldGuide Picture Achievements WorldManager",
+    "falls": 1
+   },
+   "game": 218.691,
+   "real": 113.6915,
+   "did": {
+    "steps": 6627,
+    "falls": 1,
+    "metres": 723
+   },
+   "said": [
+    "9s presses anything at shrine",
+    "44s fell: {\"at\":[763.7,48.1,657.8],\"health\":\"0/310\",\"alive\":false,\"level\":7,\"coins\":1462,\"day\":true,\"night\":3,\"story\":{\"index\":1,\"held\":true},\"missionHere\":null,\"foes\":[\"duskhound 4.6 m\",\"duskhound 4.9 m\",\"dragon 6.1 m\",\"duskhound 6.5 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 12.585,
+   "did": {},
+   "said": []
+  },
+  {
+   "name": "new world",
+   "ok": true,
+   "error": null,
+   "out": {
+    "land": 14713685872
+   },
+   "game": 20.528,
+   "real": 27.186,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
