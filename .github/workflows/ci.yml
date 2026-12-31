@@ -44,6 +44,9 @@ jobs:
       # The repo is public: nothing about the operator's machine, and no secret, may land in it.
       - run: node scripts/ci/opsec-scan.mjs --all
       - run: npm run --silent lint
+      # Node reads every play spec, in three seconds and with no browser. One that it cannot read plays nothing on main, and takes the specs of
+      # its piece along.
+      - run: npx playwright test --list
       # Asked only of a change to the lockfile, a second: a fault made public later must not hold up every landing. Nor the guard when it
       # takes a broken game back (guard.mjs) and an old library with it.
       - name: No library comes in with a serious known fault

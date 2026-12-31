@@ -90,15 +90,13 @@ it('a double click on Equip buys no other crate, where the button for one slides
   expect(S().coins).toBe(500 - 2 * CRATE_PRICE);
 });
 
-it('a double click on Forge makes the giant, and puts the third of the weapon into it only when asked again', () => {
+it('a press on Forge makes the giant, and the anvil comes where the button was: the second of a double press has nothing to spend', () => {
   useGameStore.setState({ inventory: { ...S().inventory, blocks: { ...S().inventory.blocks, Stormcaller: 3 } } });
   render(<ForgePanel onClose={() => {}} />);
-  const forge = () => screen.getByTestId('forge-giant-buy-Stormcaller');
   press(screen.getByTestId('forge-giant-Stormcaller'), 100);
-  press(forge()); pass(200); press(forge());
-  expect([S().inventory.blocks['Giant Stormcaller'], S().inventory.blocks.Stormcaller]).toEqual([1, 1]);
-  pass(DOUBLE_MS); press(forge());
-  expect(S().weaponTemper['Giant Stormcaller']).toBe(1);
+  press(screen.getByTestId('forge-giant-buy-Stormcaller')); pass(200); press(screen.getByTestId('giant-anvil'));
+  expect(screen.queryByTestId('forge-giant-buy-Stormcaller')).toBeNull();
+  expect([S().inventory.blocks['Giant Stormcaller'], S().inventory.blocks.Stormcaller, S().weaponTemper['Giant Stormcaller'] ?? 0]).toEqual([1, 1, 0]);
 });
 
 it('lanterns are made as fast as they are asked for', () => {

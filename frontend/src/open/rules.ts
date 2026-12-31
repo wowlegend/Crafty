@@ -187,12 +187,24 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
     loose(whose: string, key: string) { const [x, , z] = cellKeyParts(key)!, plot = plotOf(x, z); return solid(whose, plot) && !has(whose, plot); },
     /** How much of theirs stands on their ground here, when there is a house among it. */
     stands(whose: string) { const its = [...plots.get(whose) ?? []]; return its.some((p) => solid(whose, p)) ? its.reduce((n, p) => n + (stands.get(p)?.get(whose) ?? 0), 0) : 0; },
+    /** Who built the block nearest to a place, of those `counts` says yes to, and no farther than `m`; or null. */
+    nearest(x: number, y: number, z: number, m: number, counts: (whose: string) => boolean) {
+      let who: string | null = null, best = m;
+      for (const [k, h] of hand) {
+        if (!h.built || !h.whose || !counts(h.whose)) continue;
+        const c = cellKeyParts(k)!, d = Math.hypot(c[0] + 0.5 - x, c[1] + 0.5 - y, c[2] + 0.5 - z);
+        if (d <= best) { best = d; who = h.whose; }
+      }
+      return who;
+    },
     /** What the hand that built at `key` built within `m` of it. */
     round(key: string, m: number) {
       const [x, y, z] = cellKeyParts(key)!, by = hand.get(key)?.whose, out: string[] = [];
       for (let dy = -m; dy <= m; dy++) for (let dz = -m; dz <= m; dz++) for (let dx = -m; dx <= m; dx++) { const k = `${x + dx}_${y + dy}_${z + dz}`, h = hand.get(k); if (h?.built && h.whose === by && k !== key) out.push(k); }
       return out;
     },
+    /** Whether anything here is of `whose` hand. */
+    any: (whose: string) => !!count.get(whose),
     /** All that `whose` has built or dug. */
     of: (whose: string) => [...hand].filter(([, h]) => h.whose === whose).map(([k]) => k),
     whose: (key: string) => hand.get(key)?.whose ?? '',

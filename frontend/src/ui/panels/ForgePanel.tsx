@@ -16,6 +16,7 @@ import { ItemLook } from '../menu/ItemLook.tsx';
 import { itemName } from '../menu/names.ts';
 import { forgeable, type Forging } from '../../game/crates.ts';
 import { TEMPER_MAX, weaponByName } from '../../game/weapons.ts';
+import { GiantForging } from '../crates/GiantForging.tsx';
 import { WeaponLines } from '../crates/weaponText.tsx';
 import { ItemIcon } from './itemUi.tsx';
 
@@ -134,6 +135,7 @@ export const ForgePanel = React.memo(({ onClose }: { onClose: () => void }) => {
   const { playCraft } = useGameSounds();
   const [said, setSaid] = useState<Said | null>(null);
   const [look, setLook] = useState<string | null>(null);
+  const [struck, setStruck] = useState<Forging | null>(null);
 
   const offers = forgeOffers(state);
   const of = (line: Offer['line']) => offers.filter((o) => o.line === line);
@@ -159,12 +161,17 @@ export const ForgePanel = React.memo(({ onClose }: { onClose: () => void }) => {
   const onForge = (offer: Forging) => {
     const made = state.forgeGiant(offer.name);
     if (!made) return;
-    playCraft?.();
     setLook(giantRow(offer));
-    setSaid((was) => ({ n: (was?.n ?? 0) + 1, ok: true, text: t(made.usesHeld || made.kind === 'temper' ? 'forge.bought' : 'forge.inBag', { give: itemName(t, made.giant) }) }));
+    setSaid(null);
+    setStruck(made);
   };
   const rows = (line: Offer['line']) => of(line).map((o) => <OfferRow key={o.id} offer={o} state={state} on={o === shown} onLook={setLook} />);
 
+  if (struck) return (
+    <Counter label={t('forge.title')} testId="forge-panel" icon="anvil" title={t('forge.title')} who={t('forge.who')} onClose={onClose} className="crate">
+      <GiantForging made={struck} onDone={() => setStruck(null)} />
+    </Counter>
+  );
   return (
     <Counter label={t('forge.title')} testId="forge-panel" icon="anvil" title={t('forge.title')} who={t('forge.who')}
       coins={Math.max(0, Math.floor(Number(state.coins)) || 0)} coinsTestId="forge-coins" said={said} saidTestId="forge-message" onClose={onClose}>

@@ -22,6 +22,7 @@ import { liveBook } from '../fishing/book.ts';
 import { livePup } from '../pets/pup.ts';
 import { treasureTaken } from '../game/story.ts';
 import { BLOCK_ID } from '../world/blockIds.ts';
+import { liveMark, readSeen, seenAtFirst, writeSeen } from '../game/seenLand.ts';
 import { lanternsIn, NO_WAIT } from '../world/lanternIndex.ts';
 import type { GameState } from './gameState.ts';
 
@@ -63,6 +64,8 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
     worldLoadedAt: (state.worldLoadedAt || 0) + 1,
 
     worldSeed, landKept, worldBlocks, ringAt, cavesShut,
+    landSeen: typeof game?.landSeen === 'string' && game.landSeen ? writeSeen(readSeen(game.landSeen)) : seenAtFirst([...shrines.reached, ...shrines.lit]),
+    landMark: liveMark(game?.landMark),
     lanterns: lanternsIn(worldBlocks, BLOCK_ID.lantern, state.lanterns), lanternsWait: NO_WAIT,
     _worldEditsPending: !state.terrainWorker,
     selectedBlock: game?.selectedBlock || state.selectedBlock,
@@ -99,7 +102,7 @@ export function fromSave(save: ReturnType<typeof migrateSaveData>, owed: ReturnT
     nightCount,
     lastRewardedNight: prog?.lastRewardedNight ?? state.lastRewardedNight,
     hearthLit: game?.hearthLit !== false, // a save without it reads lit
-    hearthFlame: liveFlame(game?.hearthFlame),
+    hearthFlame: liveFlame(game?.hearthFlame), lightCarried: false, fireOutOn: Number.isInteger(game?.fireOutOn) ? game!.fireOutOn as number : 0,
     siege: liveSiege(game?.siege, { isDay, nightCount, worldSeed }),
     lords: game?.lords ?? null,
     lastNightfall: null, shrineHold: null, dawnRush: wonTonight(game?.siege, { isDay, nightCount }) ? { night: nightCount, startedAt: gameTime } : null, fightSize: 0,

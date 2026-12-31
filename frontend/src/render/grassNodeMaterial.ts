@@ -95,7 +95,9 @@ export function createGrassNodeMaterial(textures: CoverMap['textures']) {
         const near = length(off);
         // A body in the cave below or in the air above leaves the grass alone.
         const level = float(1).sub(smoothstep(1.6, 3, b.y.sub(ground).abs()));
-        const push = clamp(float(PRESS_RADIUS).sub(near).div(PRESS_RADIUS), 0, 1).mul(level).mul(b.w).toVar();
+        // More than one is a wider bed, and no harder pressed: a blade pressed past flat would grow down into the ground.
+        const bed = max(b.w, 1).mul(PRESS_RADIUS);
+        const push = clamp(bed.sub(near).div(bed), 0, 1).mul(level).mul(min(b.w, 1)).toVar();
         lean.addAssign(off.div(max(near, 0.05)).mul(push.mul(push).mul(2.6)));
         pressed.assign(max(pressed, push.mul(push)));
       });

@@ -17,6 +17,7 @@ import { FACE_ROLE, BLOCK_LAYER_COUNT, TEXTURE_LAYER_COUNT, faceLayerTable, type
 import { coverMap, COVER_SIZE } from '../render/coverMap.ts';
 import { coverReader, landUnderGrass } from '../render/coverNodes.ts';
 import { shoreReach, wetByShore } from '../render/waterNodes.ts';
+import { cloudLive } from '../render/cloudShape.ts';
 import { SEA_LEVEL } from './oceanProfile.ts';
 import { landGradeNode, cloudShadeNode } from '../render/landNodes.ts';
 import { countryNow } from '../render/countryAir.ts';
@@ -53,8 +54,8 @@ export function createTerrainNodeMaterial() {
     uSunDir: uniform(sunDirRef.current.clone()),
   };
   const wetness = uniform(0).onFrameUpdate(() => Math.max(skyWeather.wetness, countryNow.wet));
-  // Under a closed sky the light comes from all of it, and nothing wet shows a sun that is not there.
-  const veil = uniform(0).onFrameUpdate(() => skyWeather.deck);
+  // Under a closed sky the light comes from all of it, and nothing wet shows a sun that is not there. Where a storm ends there is light to show (render/stormBreak.ts).
+  const veil = uniform(0).onFrameUpdate(() => skyWeather.deck * (1 - 0.8 * cloudLive.gap));
   const biomeCount = BIOME_TINT.length / 3;
   const biomeTint = array(Array.from({ length: biomeCount }, (_, i: number) => vec3(...BIOME_TINT.slice(i * 3, i * 3 + 3))));
   const tintMask = array(Array.from(biomeTintMask(TEXTURE_LAYER_COUNT), (v) => float(v)));

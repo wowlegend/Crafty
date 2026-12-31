@@ -13,8 +13,8 @@ UMBER, DARK, RING, PALE, SHIELD, FANG, EYE = '#6A4C39', '#33261F', '#D09A58', '#
 WALK_MPS, RUN_MPS = 1.4, 3.2
 BELLY, BELLY_R = V(0, 0.71, -0.50), V(0.40, 0.355, 0.47)
 TILT = rot(10)
-STRANDS = {'hairs': 40, 'wide': (0.009, 0.020), 'spread': 0.90, 'blunt': 0.35}
-COAT_ROUGH, DEPTH, FAR_EVERY = 0.88, 0.35, 6
+STRANDS = {'hairs': 13, 'wide': (0.011, 0.022), 'spread': 0.96, 'blunt': 0.10}
+COAT_SHARE, COAT_ROUGH, DEPTH, FAR_EVERY = 0.60, 0.88, 0.35, 6
 EYES = (((0.052, 0.560, 0.565), 0.040), ((0.122, 0.590, 0.505), 0.027), ((0.030, 0.500, 0.590), 0.0165), ((0.090, 0.505, 0.570), 0.0165))
 
 
@@ -27,30 +27,42 @@ def legs():
 
 
 def leg_shell(leg, w):
-    """One leg, as a spider's is made: a stout thigh, a knee of its own, a shin, and a long foot that ends in two claws."""
+    """One leg, as a spider's is made: a thigh that swells and thins, a knee with a length of its own, a shin armed with spines, and a long thin foot that
+    ends in two claws. Slender, because its hair is what makes it thick."""
     f, t, z = leg.bones
     h, k, a, e = leg.hip, leg.knee, leg.ankle, leg.tip
     n = np.cross(leg.out, V(0, 1, 0))
     on = lambda p, q, u, d=0.0: p + (q - p) * u + unit(np.cross(n, q - p)) * d  # noqa: E731
-    s = Shell('leg' + leg.name, 0.0100, 620, soft=0.012, edge=0.003)
+    s = Shell('leg' + leg.name, 0.0088, 1250, soft=0.010, edge=0.003)
 
-    def run(P, radii, bone, k_=0.006):
+    def run(P, radii, bone, k_=0.006, colour=UMBER):
         P = bezier([V(p) for p in P], 7)
         r = np.interp(np.linspace(0, 1, 8), np.linspace(0, 1, len(radii)), radii)
         for i in range(7):
-            s.add(cone(P[i], P[i + 1], r[i] * w, r[i + 1] * w), UMBER, bone, k_)
-    run([h, on(h, k, 0.3, 0.018), on(h, k, 0.65, 0.022), on(h, k, 0.94, 0.004)], [0.040, 0.074, 0.066, 0.036], f)
-    s.add(ball(on(h, k, 0.985, 0.004), 0.060 * w), UMBER, {f: 0.5, t: 0.5}, 0.008)
-    run([on(k, a, 0.05, 0.010), on(k, a, 0.30, 0.022), on(k, a, 0.62, 0.016), on(k, a, 0.95)], [0.038, 0.058, 0.043, 0.026], t)
-    s.add(ball(a, 0.039 * w), UMBER, {t: 0.5, z: 0.5}, 0.008)
-    run([on(a, e, 0.05), on(a, e, 0.35, 0.012), on(a, e, 0.70, 0.008), on(a, e, 0.97)], [0.024, 0.033, 0.021, 0.014], z)
+            s.add(cone(P[i], P[i + 1], r[i] * w, r[i + 1] * w), colour, bone, k_)
+    run([h, on(h, k, 0.28, 0.020), on(h, k, 0.62, 0.030), on(h, k, 0.86, 0.016)], [0.036, 0.060, 0.050, 0.030], f)
+    # The knee lies along the bend, a hard cap with a groove at each end of it.
+    run([on(h, k, 0.90, 0.014), k + V(0, 0.010, 0), on(k, a, 0.11, 0.012)], [0.033, 0.045, 0.033], {f: 0.5, t: 0.5}, 0.004)
+    run([on(k, a, 0.15, 0.010), on(k, a, 0.34, 0.024), on(k, a, 0.66, 0.018), on(k, a, 0.95)], [0.027, 0.043, 0.034, 0.021], t)
+    s.add(ball(a, 0.024 * w), UMBER, {t: 0.5, z: 0.5}, 0.006)
+    run([on(a, e, 0.06), on(a, e, 0.35, 0.012), on(a, e, 0.70, 0.008), on(a, e, 0.97)], [0.018, 0.022, 0.015, 0.009], z)
     for sg in (1, -1):
-        s.add(cone(e + n * sg * 0.008 * w + V(0, 0.012, 0), e + n * sg * 0.016 * w + leg.out * 0.034 - V(0, 0.006, 0), 0.0100 * w, 0.0030), FANG, z, 0.003)
-    for c, r in ((on(h, k, 0.99), 0.066), (on(h, k, 0.50, 0.02), 0.034), (on(k, a, 0.34, 0.02), 0.044), (on(k, a, 0.68, 0.012), 0.030), (a, 0.054), (on(a, e, 0.50), 0.036)):
-        s.paint(ball(c, r * w), RING, 0.030, 0.85)
-    s.paint(ball(on(a, e, 1.0), 0.10 * w), DARK, 0.06, 0.8)
-    s.paint(Prim(lambda p: 0.012 - 0.05 * np.maximum(0, noise(p * [1, 0.55, 1], 0.075, 31)), (h + a) / 2, 1.2), DARK, 0.012, 0.55)
-    s.way = leg.out * 0.5 - V(0, 1, 0)
+        s.add(cone(e + n * sg * 0.006 * w + V(0, 0.012, 0), e + n * sg * 0.016 * w + leg.out * 0.040 - V(0, 0.006, 0), 0.0085 * w, 0.0022), FANG, z, 0.003)
+    # Spines, in pairs down the shin and the foot, each standing off toward the tip.
+    for p, q, us, bone, out, long in ((k, a, (0.30, 0.48, 0.66, 0.84), t, 0.024, 0.105), (a, e, (0.16, 0.40, 0.64), z, 0.012, 0.080)):
+        d = unit(q - p)
+        for i, u in enumerate(us):
+            for sg in (1, -1):
+                at, way = on(p, q, u, out * 0.4), unit(n * sg * 0.75 - unit(np.cross(n, d)) * (0.5 if i % 2 else -0.35) + d * 0.75)
+                s.add(cone(at + way * 0.018 * w, at + way * long * w, 0.0062, 0.0014), FANG, bone, 0.002)
+    dapple = lambda p, m, s_: m * noise(p, 0.05, s_)  # noqa: E731
+    for c, r, much in ((k, 0.060, 0.95), (on(k, a, 0.10), 0.036, 0.9), (on(h, k, 0.90), 0.036, 0.9), (a, 0.032, 0.9)):
+        s.paint(Prim(lambda p, c=c, r=r * w: np.linalg.norm(p - c, axis=1) - r + dapple(p, 0.018, 17), c, r * w + 0.05), RING, 0.016, much)
+    for c in (on(h, k, 0.83), on(k, a, 0.17), on(k, a, 0.92), on(a, e, 0.10)):   # the soft skin between, dark
+        s.paint(ball(c, 0.020 * w), DARK, 0.022, 0.8)
+    s.paint(Prim(lambda p: 0.012 - 0.05 * np.maximum(0, noise(p * [1, 0.55, 1], 0.075, 32)), (h + a) / 2, 1.2), DARK, 0.030, 0.6)
+    s.paint(ball(on(a, e, 1.0), 0.16 * w), DARK, 0.10, 0.8)
+    s.way = leg.out * 0.30 - V(0, 1, 0)
     return s
 
 
@@ -75,7 +87,7 @@ def make(name='mob-spider', dress=None):
     legs_ = [leg_shell(leg, w) for leg, w in zip(L, (1.12, 1.0, 0.95, 1.08) * 2)]
     sh = [*legs_]
 
-    a = Shell('abdomen', 0.0150, 2300, soft=0.03, edge=0.004)
+    a = Shell('abdomen', 0.0150, 1500, soft=0.03, edge=0.004)
     a.add(shift(ell(BELLY, BELLY_R, TILT), lambda p: 0.012 * noise(p, 0.17, 2) + 0.005 * noise(p, 0.05, 6)), UMBER, 'abdomen', 0)
     a.add(ell(BELLY + V(0, 0.03, 0.18), (0.30, 0.27, 0.26)), UMBER, 'abdomen', 0.08)
     a.add(cone((0, 0.58, -0.88), (0, 0.55, -1.00), 0.075, 0.030), DARK, 'abdomen', 0.06)
@@ -86,7 +98,7 @@ def make(name='mob-spider', dress=None):
     sh.append(a)
 
     # The shield the legs come out from under: low behind, high at the head, grooves running out from a dimple to each leg.
-    c = Shell('shield', 0.0095, 1500, soft=0.02, edge=0.003)
+    c = Shell('shield', 0.0095, 1100, soft=0.02, edge=0.003)
 
     def grooves(p):
         q = p - V(0, 0, 0.08)
@@ -143,9 +155,9 @@ def make(name='mob-spider', dress=None):
 
     pale = lambda c: np.clip(c * 1.25 + 0.02, 0, 1)  # noqa: E731
     out = lambda p, w: np.stack([np.sign(p[:, 0]) * 0.35, -0.25 + 0 * p[:, 0], -1.0 + 0 * p[:, 0]], 1)  # noqa: E731
-    sh.append(Fur('down', a, 1050, lambda p, w: 0.062 + 0.030 * smooth(0.0, -0.9, p[:, 2]), out, width=0.55, lift=26, droop=16, seed=1, tip=pale))
+    sh.append(Fur('down', a, 1000, lambda p, w: 0.082 + 0.045 * smooth(-0.1, -0.9, p[:, 2]), out, width=0.80, lift=30, droop=16, seed=1, tip=pale))
     for i, s in enumerate(legs_):
-        sh.append(Fur(f'bristles{i}', s, 210, lambda p, w: (0.074 + 0.034 * noise(p, 0.02, 41)) * smooth(0.02, 0.10, p[:, 1]), lambda p, w, d=s.way: np.tile(d, (len(p), 1)), width=0.34, lift=54, droop=14, seed=3 + i, tip=lambda c_: np.clip(c_ * 2.1 + 0.03, 0, 1)))
+        sh.append(Fur(f'bristles{i}', s, 290, lambda p, w: (0.092 + 0.040 * noise(p, 0.02, 41)) * smooth(0.02, 0.22, p[:, 1]) + 0.012, lambda p, w, d=s.way: np.tile(d, (len(p), 1)), width=0.80, lift=44, droop=20, seed=3 + i, tip=lambda c_: np.clip(c_ * 1.7 + 0.03, 0, 1)))
     sh.append(Fur('beard', h, 260, lambda p, w: 0.050 * smooth(0.50, 0.44, p[:, 1]) + 0.024 * (p[:, 1] < 0.60), lambda p, w: np.stack([0.2 * np.sign(p[:, 0]), -1.0 + 0 * p[:, 0], 0.25 + 0 * p[:, 0]], 1), width=0.50, lift=22, droop=14, seed=12, tip=pale))
     sh.append(Fur('feelers', q, 130, lambda p, w: 0.040 + 0 * p[:, 0], lambda p, w: np.stack([0.4 * np.sign(p[:, 0]), -0.8 + 0 * p[:, 0], 0.3 + 0 * p[:, 0]], 1), width=0.45, lift=30, droop=10, seed=13, tip=pale))
 

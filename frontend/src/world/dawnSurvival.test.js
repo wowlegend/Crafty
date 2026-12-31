@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { resolveDawn } from './dawnSurvival.js';
+import { dawnReward } from '../game/dayNight.ts';
 import { tIn } from '../i18n/i18n.js';
 import { notificationText } from '../ui/notifications.js';
 import { NIGHT_STRINGS, mergeStrings } from '../night/nightStrings.js';
@@ -27,6 +28,13 @@ describe('a dawn', () => {
     mergeStrings(NIGHT_STRINGS);
     const { notice } = resolveDawn(4, () => ({ xp: 200, coins: 0, lootItem: 'Emerald', lootRarity: 'epic' }));
     expect([say(notice), say(notice, 'zh-CN')]).toEqual(['Dawn! +200 XP, Emerald!', '黎明！+200 经验，绿宝石！']);
+  });
+
+  it('that finds the fire out pays half, with nothing for the bag, and says why; a blood moon is paid by its monsters', () => {
+    const whole = dawnReward(6), half = dawnReward(6, false, false);
+    expect([half.xp * 2, half.coins * 2, half.lootItem]).toEqual([whole.xp, whole.coins, null]);
+    expect(say(resolveDawn(6, () => half).notice)).toBe(`Dawn. +${half.xp} XP, +${half.coins} coins. A fire that burns till morning pays double.`);
+    expect(dawnReward(6, true, false)).toEqual(dawnReward(6, true));
   });
 
   it('that comes twice (a reload, a remount) counts no second night', () => {

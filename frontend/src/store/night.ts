@@ -4,8 +4,10 @@ import type { LootDrop } from '../ecs/entity.ts';
 import { isBloodNight } from '../game/bloodMoon.ts';
 import { NO_TALLY, type Tally } from '../game/bloodTally.ts';
 import { crossedHalfCycle, crossedIntoNight, dawnReward, gameTimeForTimeOfDay, isDayAtUnit } from '../game/dayNight.ts';
+import { fireIsOut } from '../game/fireOut.ts';
 import { emit, EVENTS } from '../game/eventBus.ts';
 import type { ComponentType } from 'react';
+import type { Say } from '../i18n/i18n.ts';
 import type { Book } from '../night/lords/rules.ts';
 import type { Amount, GetState, Published, SetState, ShrineHold, ShrineKey, Siege, Slice } from './gameState.ts';
 
@@ -26,6 +28,11 @@ export interface NightFields {
   dawnRush: { night: number; startedAt: number } | null;
   kindleHearth: Published<() => unknown>;
   relightHearth: Published<() => unknown>;
+  /** This player carries a shrine's light home to it, and takes one where a shrine has it (night/bringLight.ts). */
+  lightCarried: boolean;
+  takeLight: Published<() => boolean>;
+  /** The night the fire last went out, or was out from dusk on; 0 for none. The village speaks of it the next day. Saved. */
+  fireOutOn: number;
   /** What the player has won from the blood moon that is up. */
   bloodTally: Tally;
   /** The day the seven stands last held this player up (missions/secrets/stands.ts), or null. */
@@ -38,7 +45,7 @@ export interface NightFields {
    *  chunk has read it, and in a world without them. */
   lords: Book | null;
   /** Its vision, its fight and its stones in the world; its name and its life on the HUD; and tonight's in the Journal. */
-  lordViews: { World: ComponentType; Bar: ComponentType; Tonight: ComponentType } | null;
+  lordViews: { World: ComponentType; Bar: ComponentType; Tonight: ComponentType; /** Who comes tonight, by name and nature. */ called: (t: Say) => string | null } | null;
 }
 export interface NightTakes {
   grantDawnReward: [night: number, amongStrangers?: boolean];
@@ -95,10 +102,10 @@ export const night = (set: SetState, get: GetState) => ({
   grantDawnReward: (nightNumber, amongStrangers = false) => {
     const state = get();
     if (amongStrangers ? nightNumber === state.lastRewardedNight : nightNumber <= state.lastRewardedNight) return null;
-    const reward = dawnReward(amongStrangers ? Math.min(nightNumber, STRANGERS_NIGHT) : nightNumber, isBloodNight(state.worldSeed ?? 0, nightNumber));
+    const reward = dawnReward(amongStrangers ? Math.min(nightNumber, STRANGERS_NIGHT) : nightNumber, isBloodNight(state.worldSeed ?? 0, nightNumber), !fireIsOut(state));
     state.grantXP(reward.xp, 'Survived the night');
     state.addCoins(reward.coins);
-    state.addToInventory(reward.lootItem, 1);
+    if (reward.lootItem) state.addToInventory(reward.lootItem, 1);
     set({ lastRewardedNight: nightNumber });
     return reward;
   },
@@ -110,6 +117,9 @@ export const night = (set: SetState, get: GetState) => ({
   nightsHeld: 0,
   kindleHearth: null,
   relightHearth: null,
+  lightCarried: false,
+  takeLight: null,
+  fireOutOn: 0,
 
   // The shrines reached, those whose chest was opened, and those relit, each of which is a light (game/lights.ts): their chunks' keys
   // (world/shrines.ts), saved. A key already there leaves the list as it was.

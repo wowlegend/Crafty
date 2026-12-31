@@ -104,7 +104,16 @@ async function page({ webgpu, sharp, paper }, width, height) {
     return own;
   };
   globalThis.Path2D = window.Path2D = paper.Path2D;
-  window.HTMLCanvasElement.prototype.getContext = function getContext(kind) { return kind === '2d' ? paperOf(this).getContext('2d') : null; };
+  // One pen for the life of a canvas, as in a browser: whoever keeps it writes on the sheet of the size it has now (render/paintedTexture.ts).
+  const pens = new WeakMap(), penOf = (el) => {
+    if (!pens.has(el)) pens.set(el, new Proxy({}, {
+      get: (_, k) => { const pen = paperOf(el).getContext('2d'), v = pen[k]; return typeof v === 'function' ? v.bind(pen) : v; },
+      set: (_, k, v) => { paperOf(el).getContext('2d')[k] = v; return true; },
+    }));
+    return pens.get(el);
+  };
+  window.HTMLCanvasElement.prototype.getContext = function getContext(kind) { return kind === '2d' ? penOf(this) : null; };
+  for (const [name, file] of [['Grenze', 'grenze-600'], ['Alegreya Sans', 'alegreya-sans-700'], ['XiaoWei Core', 'xiaowei-core'], ['PuHuiTi Core', 'puhuiti-core']]) paper.GlobalFonts.registerFromPath(join(APP, `public/fonts/${file}.woff2`), name);
   // The workers' own (src/world/groundSheets.job.ts, render/trees/leafLayers.ts): a copy of a picture or a part, read back.
   globalThis.OffscreenCanvas = class {
     constructor(w, h) { Object.assign(this, { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }); }
@@ -192,7 +201,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn = 
         // One written on the spot (the models' decoder) is a blob, gone as soon as it has started.
         const spot = /^blob:/.test(String(at)) && resolveObjectURL(String(at));
         const file = new URL(at, 'http://localhost/').pathname.replace(/^\/@fs/, ''), n = workers.size; // each its own copy of the file, as in a page
-        const own = { onmessage: null, postMessage: (data) => setImmediate(() => { this.onmessage?.({ data }); for (const fn of this.heard) fn({ data }); }), addEventListener: (_, fn) => { own.onmessage = fn; } };
+        const own = { location: { href: String(at) }, onmessage: null, postMessage: (data) => setImmediate(() => { this.onmessage?.({ data }); for (const fn of this.heard) fn({ data }); }), addEventListener: (_, fn) => { own.onmessage = fn; } };
         this.heard = new Set();
         workers.set(n, own);
         this.done = spot ? spot.text().then((code) => { new Function('self', code)(own); }) : load(`${file}?w=${n}`);
@@ -370,7 +379,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn = 
       scene.traverseVisible((o) => { if (o.isMesh) meshes.push(o); });
       for (const m of meshes) { const s = await renderer.debug.getShaderAsync(scene, camera, m); shaders.push(`// ${m.name || m.type} ${m.material.type}\n${s.vertexShader}\n${s.fragmentShader}`); }
     }
-    return { px, width, height, shaders, seen, beside, broken: [...broken], png: (of = { data: px, width, height, channels: 4 }) => kit.sharp(of.data, { raw: { width: of.width, height: of.height, channels: of.channels } }).png().toBuffer() };
+    return { px, width, height, scene, shaders, seen, beside, broken: [...broken], png: (of = { data: px, width, height, channels: 4 }) => kit.sharp(of.data, { raw: { width: of.width, height: of.height, channels: of.channels } }).png().toBuffer() };
   } finally {
     await server.close();
   }

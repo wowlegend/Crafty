@@ -145,7 +145,8 @@ async function main() {
     say(`another app is in front for ${AWAY_S} s`);
     await delay(AWAY_S * 1000);
     await phone.launch('com.apple.mobilesafari');
-    const back = await until(async () => { const s = await ask(inPage.state); return s.game && s; }, 'the game to answer after the phone was away', 90);
+    // Asked for afresh every twelve seconds: what is said to a page that is just coming back can go down with its old line.
+    const back = await until(async () => { const s = await ask(inPage.state, undefined, 12000); return s.game && s; }, 'the game to answer after the phone was away', 90);
     if (page.loads > loads) fault(`${AWAY_S} s with another app in front, and the page had to load again`);
     else {
       const metres = Math.hypot(back.body.x - was.body.x, back.body.z - was.body.z);

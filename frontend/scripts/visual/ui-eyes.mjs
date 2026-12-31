@@ -86,6 +86,39 @@ const SCREENS = {
     await shot(page, 'friend-page');
     return true;
   },
+  // The map of the land with some of it seen, the card of a place on it, and all of a player's walks after a week.
+  map: async (page) => {
+    const walked = (list) => page.evaluate(async (at) => {
+      const { look, readSeen, writeSeen } = await import('/src/game/seenLand.ts');
+      return writeSeen(at.reduce((seen, [x, z, over]) => look(seen, { x, z }, over), readSeen(undefined)));
+    }, list);
+    await store(page, { ...CLOSED, gameStarted: true, showLandMap: true, playerPosition: { x: 60, y: 30, z: 120 }, landMark: { x: 210, z: -40 }, landSeen: await walked([[0, 0, 4], [40, 90, 2], [60, 120, 2], [120, 60, 40], [180, -10, 2], [-90, 20, 2]]) });
+    await page.waitForFunction(() => document.querySelector('[data-testid=land-board] canvas')?.width > 300, null, { timeout: 15000 });
+    await page.waitForTimeout(6000); await shot(page, 'map-first');
+    await page.getByTestId('land-home').click(); await page.waitForTimeout(500); await shot(page, 'map-card');
+    const far = [[0, 0, 60], [60, 120, 30], [200, 40, 60], [-220, 100, 60], [-60, -260, 60], [120, -420, 70], [300, 240, 60], [-300, 330, 50], [30, 420, 60], [-480, 60, 40], [420, -160, 60]];
+    await store(page, { landSeen: await walked(far), litShrines: ['9_9', '-14_6'], landMark: null, questSpine: { index: 3, held: true }, missions: { bell: { done: true }, mirror: { done: true }, pup: { heard: true, seen: true } } });
+    await page.getByTestId('land-home').click();
+    for (let i = 0; i < 3; i++) await page.keyboard.press('Minus');
+    await page.waitForTimeout(9000); await shot(page, 'map-week');
+    return true;
+  },
+  // Two weapons struck into a giant one (ui/crates/GiantForging.tsx): the offer, each blow, and what was made.
+  forging: async (page) => {
+    const two = process.env.WEAPON || 'Reaver';
+    await store(page, { ...CLOSED, ...PANELS.forge, gameStarted: true, inventory: { blocks: { [two]: 2, 'Iron Ore': 9 }, tools: {}, magic: {} } });
+    await page.getByTestId(`forge-giant-${two}`).click();
+    await page.waitForTimeout(400); await shot(page, 'forging-offer');
+    await page.getByTestId(`forge-giant-buy-${two}`).click();
+    await page.waitForSelector('[data-testid=giant-anvil]'); await shot(page, 'forging-0');
+    for (const n of [1, 2]) {
+      await page.keyboard.press('Space');
+      await page.waitForSelector(`[data-struck="${n}"]`); await shot(page, `forging-${n}`);
+    }
+    await page.waitForSelector('[data-testid=giant-made]', { timeout: 15000 });
+    await page.waitForTimeout(900); await shot(page, 'forging-made');
+    return true;
+  },
   // With three more worlds kept, so the list is judged with something in it.
   worlds: async (page) => {
     await page.evaluate(() => {

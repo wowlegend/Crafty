@@ -17,6 +17,7 @@ import { COLOURS, goldLook, Kerb, mendedSteps, Moss, stoneLook } from './Seal.ts
 import { JOIN, type HomeRing } from './ring.ts';
 import { arcs, JOINT, MIDDLE, PARTS, signs, steps, STEPS, WAY, wayAt, ways, type Part } from './ringShapes.ts';
 import { smooth } from '../../utils/maths.ts';
+import { preloadEnding, showEnding } from '../../ui/ending/ending.ts';
 
 const DRAWN_M = 260;
 
@@ -108,6 +109,10 @@ export const ringShown: { yet: boolean; age: (() => number | null) | null } = { 
 const ageOf = (ring: HomeRing, id: Part) => ringShown.age?.() ?? ring.age(id);
 
 export function HomeRingScene({ ring }: { ring: HomeRing }) {
+  // The ring closes the story, and the ending follows its film. It is fetched as the last piece is won, a whole way home before.
+  const owed = useGameStore((s) => (s.missions?.giant as { owed?: boolean } | undefined)?.owed === true);
+  useEffect(() => { if (owed) preloadEnding(); }, [owed]);
+  useEffect(() => { ring.onWhole(showEnding); return () => ring.onWhole(null); }, [ring]);
   const [near, setNear] = useState(0), [where, setWhere] = useState(''), here = useStock('homeShapes'), asked = useRef(0); // 0 out of sight, 1 seen, 2 close by
   const all = useRef<THREE.Group>(null), drawn = useRef(0);
   useFrame(() => {

@@ -167,14 +167,14 @@ export const treeSeed = (hash: ColumnHash, x: number, z: number) => Math.fround(
 
 /** A tree at a world column. */
 export interface PlantedTree extends Flat { kind: TreeKind; seed: number }
-/** The trees of one chunk. `surfaceAt(x, z)` answers a column's top as the worker has it built, y below the sea for water. */
-export function plantChunk({ noise2D, hash, cx, cz, surfaceAt }: {
-  noise2D: Noise; hash: ColumnHash; cx: number; cz: number; surfaceAt(x: number, z: number): { y: number; block: number };
+/** The trees of one chunk. `surfaceAt(x, z)` answers a column's top as the worker has it built, y below the sea for water; `clear` what is kept bare. */
+export function plantChunk({ noise2D, hash, cx, cz, surfaceAt, clear = treelessAt }: {
+  noise2D: Noise; hash: ColumnHash; cx: number; cz: number; surfaceAt(x: number, z: number): { y: number; block: number }; clear?: typeof treelessAt;
 }) {
   const out: PlantedTree[] = [];
   const x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE;
   const greats = greatTreesNear(noise2D, hash, x0 + 8, z0 + 8, 40);
-  for (const g of greats) if (chunkOf(g.x) === cx && chunkOf(g.z) === cz && surfaceAt(g.x, g.z).block === GRASS && !treelessAt(noise2D, g.x, g.z)) out.push({ kind: 'great', x: g.x, z: g.z, seed: treeSeed(hash, g.x, g.z) });
+  for (const g of greats) if (chunkOf(g.x) === cx && chunkOf(g.z) === cz && surfaceAt(g.x, g.z).block === GRASS && !clear(noise2D, g.x, g.z)) out.push({ kind: 'great', x: g.x, z: g.z, seed: treeSeed(hash, g.x, g.z) });
   for (let z = z0; z < z0 + CHUNK_SIZE; z++) for (let x = x0; x < x0 + CHUNK_SIZE; x++) {
     const h = hash(x, z, 1);
     if (h >= DENSEST) continue;
@@ -193,7 +193,7 @@ export function plantChunk({ noise2D, hash, cx, cz, surfaceAt }: {
     // Of two too close together, the one with the lower draw stands: each column decides alone, so chunks agree.
     const room = ROOM[kind] ?? ROOM_MOST;
     if (crowded(hash, x, z, h, room)) continue;
-    if (groundRise(noise2D, x, z) > STEEP || treelessAt(noise2D, x, z)) continue;
+    if (groundRise(noise2D, x, z) > STEEP || clear(noise2D, x, z)) continue;
     out.push({ kind, x, z, seed: treeSeed(hash, x, z) });
   }
   return out;

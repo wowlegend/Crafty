@@ -1,8 +1,10 @@
 // makers.ts — what is made for the missions' halls, of the Ember Rift and of the giant's fight, ahead of time, by name: what halls.job.ts runs, and quarry.ts where there is no worker.
 import { BLOCK_ID } from '../../world/blockIds.js';
 import { BELL_LIGHT, bellHall, chain, greatBell } from '../bell/hall.ts';
-import { COURT_LIGHT, MIRROR_LIGHT, mirrorDoor, mirrorFront, mirrorRing, mirrorRoom, mirrorStand, mirrorWays } from '../mirror/hall.ts';
-import { BOWL_H, GREAT_BELL, bellPlan } from '../bell/plan.ts';
+import { MOUTH_LIGHT, bellMouth } from '../bell/mouth.ts';
+import { COURT_LIGHT, MIRROR_LIGHT, mirrorDoor, mirrorRing, mirrorRoom, mirrorStand, mirrorWays } from '../mirror/hall.ts';
+import { mirrorFront } from '../mirror/front.ts';
+import { BOWL_H, CHAIN_M, GREAT_BELL, bellPlan } from '../bell/plan.ts';
 import { mirrorPlan } from '../mirror/plan.ts';
 import { bake, type Hall } from './bake.ts';
 import type { Light } from './mason.ts';
@@ -15,8 +17,9 @@ import { giantSheet } from '../giant/giantSheet.ts';
 const LOOSE: Light = { lamps: [], solid: () => false, sky: Infinity };
 export const HALLS = {
   bell: () => bake(bellHall(), BELL_LIGHT),
+  bellMouth: () => bake(bellMouth(), MOUTH_LIGHT),
   greatBell: () => bake(greatBell(GREAT_BELL.radius, GREAT_BELL.height), LOOSE),
-  bellChain: () => bake(chain(17 - GREAT_BELL.at.h - GREAT_BELL.height), LOOSE),
+  bellChain: () => bake(chain(CHAIN_M), LOOSE),
   mirrorFront: () => bake(mirrorFront(), MIRROR_LIGHT),
   mirrorWays: () => bake(mirrorWays(), MIRROR_LIGHT),
   mirrorFirst: () => bake(mirrorRoom('first'), MIRROR_LIGHT),

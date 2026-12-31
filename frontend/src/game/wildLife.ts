@@ -35,8 +35,8 @@ export const liesDown = (type: string | undefined): boolean => type === 'cow' ||
 /** Whether it would lie at `t`, seconds on the leader's clock. */
 export const restsAt = (id: EntityId, t: number, night: boolean): boolean => draw(id, stretch(id, t, REST_S), 2) < (night ? BY_NIGHT : BY_DAY);
 
-/** The dark's creatures that have a way to lie: the spiders have none, and stand guard. */
-const DARK: ReadonlySet<string> = new Set(['zombie', 'skeleton', 'emberhusk', 'moss_brute', 'duskhound']);
+/** The dark's creatures that have a way to lie. */
+const DARK: ReadonlySet<string> = new Set(['zombie', 'skeleton', 'emberhusk', 'moss_brute', 'duskhound', 'spider', 'skitterling']);
 type Dozer = Pick<Mob, 'id' | 'type'> & Partial<Pick<Mob, 'natural' | 'isAggro' | 'passive' | 'mission' | 'siegeRole' | 'hunts' | 'isAlly' | 'isCompanion' | 'rousedUntil'>> & { marchX?: number | null };
 /** Whether one of them lies asleep at `t`, seconds on the leader's clock, and `wnow` on this browser's own. */
 export const dozes = (m: Dozer, t: number, wnow: number, night: boolean): boolean => !night && !!m.natural && !m.isAggro && !((m.rousedUntil ?? 0) > wnow) && !Number.isFinite(m.marchX) && !m.passive && !m.isAlly && !m.isCompanion && !m.mission && !m.siegeRole && !m.hunts

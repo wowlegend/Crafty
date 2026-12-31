@@ -25,7 +25,7 @@ function world(over: Partial<GameState> = {}) {
   let t = 0;
   const said = vi.fn();
   const state = { isDay: false, nightCount: 2, siege: { placing: true }, addNotification: said, getMobGroundLevel: () => 60, litShrines: [], lanterns: [], ...over } as unknown as GameState;
-  const door = makeSpawnMob({ getState: () => state, add: (e) => ecs.add(e), liveCount: () => 999, player: () => ({ x: 0, z: 0 }), now: () => t });
+  const door = makeSpawnMob({ getState: () => state, add: (e) => ecs.add(e), liveCount: () => 999, player: () => ({ x: 0, z: 0 }), now: () => t, rng: () => 0.5 });
   Object.assign(state, { spawnMob: door.spawnMob });
   const step = makeLegendWalk({ getState: () => state });
   const legends = () => mobsQuery.entities.filter((e) => CREATURES[e.type as CreatureId]?.legend);

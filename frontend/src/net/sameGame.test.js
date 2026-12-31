@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
-afterEach(() => { for (const path of ['../missions/sites.js', '../world/blockIds.js', '../world/caves/where.ts', '../world/caves/shape.ts']) vi.doUnmock(path); });
+afterEach(() => { for (const path of ['../world/treePlanting.ts', '../missions/rift/site.ts', '../missions/maps/cave.ts', '../missions/sites.js', '../world/blockIds.js', '../world/caves/where.ts', '../world/caves/shape.ts']) vi.doUnmock(path); });
 
 /** The mark a page makes whose copy of `path` reads as `changed`. */
 async function mark(path, changed) {
@@ -22,6 +22,12 @@ it('two copies of one game agree, and a mission moved, a block renumbered or a c
   expect(await mark('../world/caves/where.ts', () => ({ homeCaves: () => [], cavesNear: () => [] }))).not.toBe(here);
   vi.doUnmock('../world/caves/where.ts');
   expect(await mark('../world/caves/shape.ts', ({ insideOf }) => ({ insideOf: (...a) => insideOf(...a) - 0.5 }))).not.toBe(here);
+  vi.doUnmock('../world/caves/shape.ts');
+  // Nor may a wood, the Rift's island or the hollow in Skull Rock stand elsewhere for one of them.
+  for (const [path, changed] of [['../world/treePlanting.ts', ({ plantChunk }) => ({ plantChunk: (o) => plantChunk(o).slice(1) })], ['../missions/rift/site.ts', ({ riftSite }) => ({ riftSite: (...a) => ({ ...riftSite(...a), x: riftSite(...a).x + 20 }) })], ['../missions/maps/cave.ts', () => ({ hollow: () => false })]]) {
+    expect(await mark(path, changed), path).not.toBe(here);
+    vi.doUnmock(path);
+  }
 });
 
 it('a world that does without a cave holds the same game', async () => {
@@ -30,6 +36,18 @@ it('a world that does without a cave holds the same game', async () => {
   const { shutCaves } = await import('../world/caves/where.ts');
   shutCaves(['home0', '-1,1']);
   expect((await import('./sameGame.ts')).gameMark()).toBe(here);
+});
+
+it('a world whose ring had to stand elsewhere holds the same game, and its ring stays there', async () => {
+  const here = await mark();
+  vi.resetModules();
+  const { settleLand } = await import('../world/settleLand.ts'), { ringSpot } = await import('../world/ringSpot.ts');
+  const { columnSurface } = await import('../world/columnSurface.ts'), { climateNoise } = await import('../world/climate.ts');
+  settleLand([-30, 49.05, -12], []);
+  const land = () => { const at = []; for (let x = -48; x <= 48; x += 6) for (let z = -48; z <= 48; z += 6) at.push(columnSurface(climateNoise(), x, z).groundY); return at; }, was = land();
+  expect((await import('./sameGame.ts')).gameMark()).toBe(here);
+  expect(ringSpot()).toEqual([-30, 49.05, -12]);
+  expect(land()).toEqual(was);
 });
 
 it('two browsers whose sines differ in the last digit hold the same game', async () => {

@@ -2,7 +2,7 @@
 //
 // Only the seed and the edits cross to a friend: each page makes the ground from its own code. The game is deployed many times
 // a day, so a build's number would keep out friends whose games agree. This says what must agree instead: the ground a seed
-// gives and the caves in it, the blocks' numbers, the state packet's layout and what is told by its place in a list. Two pages whose marks differ would
+// gives, what grows on it and the caves in it, the blocks' numbers, the state packet's layout and what is told by its place in a list. Two pages whose marks differ would
 // each stand in the other's hills.
 import { BLOCK_ID } from '../world/blockIds.js';
 import { carveCaves, pocketVeins } from '../world/caves/carve.ts';
@@ -11,10 +11,15 @@ import { CHUNK_AREA, CHUNK_VOLUME, chunkOf } from '../world/chunkLayout.js';
 import { columnSurface } from '../world/columnSurface.js';
 import { landBeforeMissions } from '../world/heightAt.js';
 import { stampHomeAnchor, stampHub } from '../world/homeAnchor.js';
-import { makeWorldNoise } from '../world/worldNoise.js';
+import { withRingAhead } from '../world/ringSpot.ts';
+import { makeWorldNoise, vegRandom } from '../world/worldNoise.js';
 import { FIRST_WORLD_SEED } from '../world/worldSeed.ts';
 import { missionSites } from '../missions/sites.js';
-import { missionRooms } from '../missions/stamp.ts';
+import { missionRooms, otherRooms } from '../missions/stamp.ts';
+import { plantCacti } from '../world/cactusSpots.ts';
+import { TREE_KIND } from '../world/treeKinds.ts';
+import { CUT, SCALE } from '../world/treeCut.ts';
+import { greatTreesNear, plantChunk, treeCells } from '../world/treePlanting.ts';
 import { encodeState } from './codec.ts';
 
 /** The land is looked at this far out from the Hearth (past the pirate sea), on a grid this wide; near it, on a close one. */
@@ -60,6 +65,18 @@ function markOf(seed: number, lists: string): string {
     cells(blocks);
   }
 
+  // What grows on it, in some chunks a good way apart and as great trees, the island in the air, and what is hollow in Skull Rock. What is kept bare is left out: old places
+  // and caves are those of the world this page stands in.
+  const hash = (x: number, z: number, salt: number) => vegRandom(seed, x, z, salt), surfaceAt = (x: number, z: number) => { const c = columnSurface(noise2D, x, z); return { y: c.surfaceY, block: c.surfaceBlock }; };
+  for (let i = 0; i < 90; i++) {
+    const here = { noise2D, hash, cx: Math.round(Math.cos(i * 2.4) * (5 + i * 3)), cz: Math.round(Math.sin(i * 2.4) * (5 + i * 3)), surfaceAt, clear: () => false };
+    for (const t of plantChunk(here)) { add(t.x); add(t.z); add(TREE_KIND[t.kind]); for (const [dx, dy, dz] of treeCells(t.kind, hash(t.x, t.z, 2)).trunk) { add(dx); add(dy); add(dz); } }
+    for (const c of plantCacti(here)) { add(c.x); add(c.z); add(c.cells); }
+  }
+  for (const t of greatTreesNear(noise2D, hash, 0, 0, 900)) { add(t.x); add(t.z); }
+  for (const of of [CUT, SCALE]) for (const pair of Object.values(of)) for (const v of pair) add(Math.round(v * 100));
+  for (const v of otherRooms(noise2D, landBeforeMissions(noise2D))) add(v);
+
   const at = { x: 1, y: 2, z: 3 };
   const packet = encodeState({
     seq: 4, time: 5, world: 6, origin: { x: 7, y: 8, z: 9 },
@@ -74,5 +91,5 @@ function markOf(seed: number, lists: string): string {
 
 let mark: string | null = null;
 /** This page's game, as a friend's must also be. Worked out once, in some tens of milliseconds, so ask early (net/session.ts).
- *  `lists`: the names that cross as numbers. */
-export const gameMark = (lists = '') => (mark ??= markOf(FIRST_WORLD_SEED, lists));
+ *  `lists`: the names that cross as numbers. The ring stands elsewhere in a world that had built where it comes: that is the world's, and is told with it. */
+export const gameMark = (lists = '') => (mark ??= withRingAhead(() => markOf(FIRST_WORLD_SEED, lists)));

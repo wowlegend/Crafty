@@ -1,4 +1,4 @@
-"""What every monster on two legs does alike: gives the way it was struck, staggers two steps, is thrown, lies, gets up."""
+"""What every monster on two legs does alike: gives the way it was struck, staggers two steps, lies asleep by day, gets up."""
 from cut import Cut
 
 
@@ -36,11 +36,5 @@ def lies(rest=8, turns=None, slow=1.0):
     ]
 
 
-def falls(mouth=24, rest=8, turns=None, sleeps=True):
-    g = lambda end: gape(end, mouth, rest, turns)
-    return [
-        Cut('launch', 'Flying_Back_Death', [(0, 2), (300, 12)], lean=g(300)),
-        Cut('knockdown', 'Zombie_Death', [(0, 38), (260, 50), (420, 59), (800, 80)], lean=g(800)),
-        Cut('rise', 'Zombie_Stand_Up', [(0, 8), (500, 42), (900, 70), (1200, 94)], then=(900, 'idle'), lean=g(1200)),
-        *(lies(rest, turns) if sleeps else []),
-    ]
+def sleeps(mouth=24, rest=8, turns=None):
+    return [Cut('rise', 'Zombie_Stand_Up', [(0, 8), (500, 42), (900, 70), (1200, 94)], then=(900, 'idle'), lean=gape(1200, mouth, rest, turns)), *lies(rest, turns)]

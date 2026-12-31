@@ -97,6 +97,12 @@ export function bellPlan() {
   return plan;
 }
 
+/** Whether a face of the plan's blocks is the tower's, and not one of the stair's or the hall's under it. */
+export function outside(x: number, h: number, z: number, [, j]: readonly [i: number, j: number, k: number]) {
+  if (h < BOWL_H - 0.01 || z < -11 || z > 11 || x < -11 || x > 12) return false;
+  return !(x > -1.01 && x < 2.01 && z < (j ? 3 : 3.01) && z > -12 && (j > 0 ? h < BOWL_H + 0.01 : j < 0 || (h < BOWL_H + 2 && z < 2.99)));
+}
+
 const at = (x: number, h: number, z: number): Readonly<Local> => Object.freeze({ x, h, z });
 /** Where the water stands: low, middle, high. */
 export type Tide = 0 | 1 | 2;
@@ -109,6 +115,8 @@ export const BELLS: Readonly<Record<BellKey, { readonly at: Readonly<Local>; rea
 });
 /** The great bell: where it hangs (the middle of its mouth), and how wide it is there. */
 export const GREAT_BELL = Object.freeze({ at: at(0.5, HIGH - 2.6, HALL_Z + 0.5), radius: 2.5, height: 5 });
+/** How long its chain is, up to the hall's roof; the tower's own, torn, is as long. */
+export const CHAIN_M = 17 - GREAT_BELL.at.h - GREAT_BELL.height;
 /** The water's face at each tide, metres over the floor; the hall stands dry at the first. */
 export const TIDES = Object.freeze([-0.6, MID - 0.2, HIGH - 0.2] as const);
 /** The chests: the bell's tongue at the shaft's head, and the sanctum's treasure. */

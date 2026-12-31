@@ -92,18 +92,20 @@ interface Laying {
   plan: Blueprint;
   /** The block that is dressed; every other stays the land's to draw. */
   block: number;
-  /** Below this the land the blueprint never touched is earth, over it air. */
-  ground: number;
+  /** Below this the land the blueprint never touched is earth, over it air: everywhere the same, or by the column. */
+  ground: number | ((x: number, z: number) => number);
   /** Faces somebody else dresses. `at` is the middle of the face. */
   skip?: (x: number, h: number, z: number, side: Side) => boolean;
   /** The colour of the stone laid at a place. */
   tone: (at: P3, side: Side) => Tone;
   /** The moulding that a block's side wears in place of wall, as [out, up from its foot], or none. */
   edge?: (x: number, h: number, z: number) => readonly (readonly [out: number, up: number])[] | null;
+  /** What a roof or a yard is laid with, by the middle of each slab, in place of paving. */
+  paving?: (at: P3) => { stuff: Stuff; tone: Tone } | null;
   /** What its walls are cut from. */
   stuff?: Stuff;
 }
-export const solidIn = ({ plan, ground }: Pick<Laying, 'plan' | 'ground'>) => (x: number, h: number, z: number) => { const b = planCell(plan, x, h, z); return b !== AIR && (b !== UNTOUCHED || h < ground); };
+export const solidIn = ({ plan, ground }: Pick<Laying, 'plan' | 'ground'>) => (x: number, h: number, z: number) => { const b = planCell(plan, x, h, z); return b !== AIR && (b !== UNTOUCHED || h < (typeof ground === 'number' ? ground : ground(x, z))); };
 
 /** How a course is cut: whole or in two, the same height all round the building. */
 const halves = (h: number) => dice(h, 7) < 0.45;
@@ -139,7 +141,7 @@ export function courses(m: Mason, face: Face, s0: number, s1: number, t0: number
 const SIDES: readonly Side[] = [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]];
 /** Dresses every face of the blueprint's blocks that can be seen: walls in courses, floors and ceilings in slabs, and a moulding along the edge of a floor. */
 export function layPlan(m: Mason, of: Laying) {
-  const { plan, block, tone, edge = () => null, stuff = 'wall' } = of, solid = solidIn(of), skip = of.skip ?? (() => false);
+  const { plan, block, tone, edge = () => null, stuff = 'wall', paving = () => null } = of, solid = solidIn(of), skip = of.skip ?? (() => false);
   const x1 = plan.x0 + plan.nx, z1 = plan.z0 + plan.nz, h1 = plan.h0 + plan.nh;
   const bare = (x: number, h: number, z: number, side: Side) => planCell(plan, x, h, z) === block && !solid(x + side[0], h + side[1], z + side[2]) && !skip(x + 0.5 + side[0] / 2, h + 0.5 + side[1] / 2, z + 0.5 + side[2] / 2, side);
   for (const side of SIDES) {
@@ -172,8 +174,8 @@ export function layPlan(m: Mason, of: Laying) {
       if (!open.has(key(x, z))) continue;
       const q = dice(x, h, z, up), w = q < 0.6 && x + 1 < x1 && open.has(key(x + 1, z)) ? 2 : 1, d = dice(z, h, x, up) < 0.45 && z + 1 < z1 && open.has(key(x, z + 1)) && (w === 1 || open.has(key(x + 1, z + 1))) ? 2 : 1;
       for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) open.delete(key(x + a, z + b));
-      const plane = h + (up > 0 ? 1 : 0), face: Face = (s, t, o) => [s, plane + up * o, t];
-      m.stone(face, x, x + w, z, z + d, { stuff: up > 0 ? 'floor' : stuff, proud: up > 0 ? 0.004 + 0.012 * q : 0.03 * q, bevel: 0.02 + 0.02 * q, knock: dice(x, z, h, 3) < 0.12 ? Math.floor(q * 3.99) + 0.3 : -1, tone: dim(tone([x + w / 2, plane, z + d / 2], side), 0.9 + 0.2 * dice(z, x, h, 5)) });
+      const plane = h + (up > 0 ? 1 : 0), face: Face = (s, t, o) => [s, plane + up * o, t], mid: P3 = [x + w / 2, plane, z + d / 2], laid = up > 0 ? paving(mid) : null;
+      m.stone(face, x, x + w, z, z + d, { stuff: laid?.stuff ?? (up > 0 ? 'floor' : stuff), proud: up > 0 ? 0.004 + 0.012 * q : 0.03 * q, bevel: 0.02 + 0.02 * q, knock: dice(x, z, h, 3) < 0.12 ? Math.floor(q * 3.99) + 0.3 : -1, tone: dim(laid?.tone ?? tone(mid, side), 0.9 + 0.2 * dice(z, x, h, 5)) });
     }
   }
 }

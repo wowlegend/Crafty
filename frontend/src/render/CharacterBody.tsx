@@ -96,7 +96,7 @@ function glowGain(mesh: Skinned, margin = 1.25) {
 }
 
 /** How bright a heart of ore glows while it sleeps. */
-const ASLEEP = 0.16;
+const ASLEEP = 0.16, SHUT = 0.015;
 // What a blood monster's glow is lifted by: its map is painted in ember colours, whose red is about 0.6 of full.
 const BLOOD_LIFT = 1.7;
 
@@ -200,11 +200,14 @@ export const CharacterBody = React.memo(({ gltf, motion = null, entity = null, l
       me.crusted = on;
       crustRef.current.visible = on;
     }
-    if ((entity?.missionOre || entity?.natural && !entity.isAlly) && glowRef.current && inst.shine) {
-      // A heart of ore, or what burns in a monster's eyes, is an ember while it sleeps, flares as it wakes, and goes out with it.
-      const want = entity.missionSleeps || entity.does === 'sleep' ? ASLEEP : entity.dyingUntil ? 0 : (entity.windupUntil ?? 0) > wnow ? 1.5 : 1;
-      lit.current += (want - lit.current) * (1 - Math.exp(-dt * 3.5));
-      glowRef.current.color.copy(inst.shine).multiplyScalar(lit.current);
+    if (entity && !entity.isNPC) {
+      // A heart of ore, or what burns in a monster's eyes, is an ember, or out, while it sleeps, flares as it wakes and as it is about to strike, and goes out with it.
+      const want = entity.missionSleeps ? ASLEEP : entity.isAlly || entity.passive ? 1 : entity.does === 'sleep' ? SHUT : entity.dyingUntil ? 0 : (entity.windupUntil ?? 0) > wnow ? 1.5 : 1, was = lit.current;
+      lit.current += (want - was) * (1 - Math.exp(-dt * 3.5));
+      if (Math.abs(lit.current - was) > 1e-4) {
+        if (glowRef.current && inst.shine && !entity.isAlly) glowRef.current.color.copy(inst.shine).multiplyScalar(lit.current);
+        realRef.current.forEach((mesh, k) => { const m = mesh?.material as THREE.MeshStandardMaterial | undefined; if (m?.emissiveMap) m.emissiveIntensity = (blood ? BLOOD_LIFT : inst.meshes[k].lift ?? 1) * lit.current; });
+      }
     }
     let pose = null, dying = false;
     if (entity && lies) entity.does = far < FAR_M && !entity.isAggro ? stepCalm(calm, { id: entity.id ?? 0, t: leaderNow() / 1000, dt, night: useGameStore.getState().isDay === false, near: nearest(_at), mps: me.mps, sore: Math.min(performance.now() - (entity.lastHit || -Infinity), wnow - Math.max(entity.lastAttackTime || -Infinity, entity.happyUntil || -Infinity, entity.howlUntil || -Infinity)) / 1000, follows }) : null;
@@ -226,7 +229,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, entity = null, l
     }
     if (bend && !bend.still) { bend.step(dt, realDelta(frameDelta)); bend.lay(inst.bones, 1, !!inst.recorded); }
     if (far > FAR_M) { inst.flat.place(null, dt); return; }
-    const now = inst.recorded?.body.clip?.name, asleep = pose?.clip === 'sleep' || pose?.clip === 'roost' || now === 'sleep' || now === 'lieDown';
+    const now = inst.recorded?.body.clip?.name, asleep = pose?.clip === 'sleep' || pose?.clip === 'roost' || now === 'sleep' || now === 'lieDown' || !!inst.crawling && entity?.does === 'sleep';
     const watching = !dying && entity && far < (entity.isAggro ? HUNT_M : WATCH_M) && now !== 'work' && now !== 'graze' && pose?.clip !== 'graze' && !asleep;
     const to = watching ? root.worldToLocal(_to.copy(eyeOf(state.camera).position)) : null;
     // A person's own back and neck go round to what they are to face, before their feet (motion/life.ts).

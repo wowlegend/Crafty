@@ -23,6 +23,9 @@ const DAMAGE_LOCKOUT_MS = 500;
  *  (game/mobMoves.ts `then`): only one told twice is refused. */
 const SWIPE_LOCKOUT_MS = 250;
 
+/** What of their health a friend's hand gives back to one who fell. */
+const LIFTED_HEALTH = 0.4;
+
 export interface HeroFields {
   isPlayerInvincible: Published<() => boolean>;
   /** The last hit taken: where it came from, as an angle to the view, and when. */
@@ -33,6 +36,8 @@ export interface HeroFields {
   flasks: number;
   drinkingUntil: number;
   fellTo: Readonly<Record<string, number>>;
+  /** Whether they last rose by a friend's hand, where they lay (net/lift.ts), and not at a fire. */
+  liftedUp: boolean;
 }
 export interface HeroTakes {
   grantXP: [xp: number, reason?: string];
@@ -42,6 +47,7 @@ export interface HeroTakes {
   healPlayer: [amount: number];
   restoreMana: [amount: number];
   useMana: [amount: number];
+  respawn: [lifted?: boolean];
 }
 
 export const hero = (set: SetState, get: GetState) => ({
@@ -103,14 +109,12 @@ export const hero = (set: SetState, get: GetState) => ({
 
   // When they last rose, or came in from the title: nothing hurts them for a while after (game/newcomer.ts).
   _spawnTime: Date.now(),
-  respawn: () => {
+  liftedUp: false,
+  respawn: (lifted = false) => {
     const state = get();
-    set({
-      playerHealth: state.maxHealth,
-      mana: state.maxMana,
-      isAlive: true,
-      flasks: FLASK.most, // they rise at a fire
-    });
+    // They rise at a fire, whole and with their flasks full; or where they lay, with a friend's hand and what strength that gives.
+    set(lifted ? { playerHealth: Math.max(1, Math.round(state.maxHealth * LIFTED_HEALTH)), isAlive: true, liftedUp: true }
+      : { playerHealth: state.maxHealth, mana: state.maxMana, isAlive: true, liftedUp: false, flasks: FLASK.most });
     set({ _spawnTime: Date.now() });
   },
   // Lent by a roll for as long as nothing hurts them in it (player/dodge.ts).

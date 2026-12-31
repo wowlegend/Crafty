@@ -1,7 +1,7 @@
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import {
   Fn, If, Loop, uniform, varying, vec2, vec3, vec4, float, floor, fract, sin, cos, dot, max, min, pow, mix, smoothstep, length, exp, abs,
-  normalize, cross, clamp, sqrt, sign, select, step, dFdx, dFdy, positionLocal,
+  normalize, cross, clamp, sqrt, sign, select, step, dFdx, dFdy, positionLocal, modelViewProjection,
 } from 'three/tsl';
 import * as THREE from 'three';
 import { billowNode } from './cloudFieldNode.ts';
@@ -94,6 +94,8 @@ export const skyUniforms = {
   meteor: uniform(new THREE.Vector2(0, 0)), // how far along, how bright
   strike: uniform(new THREE.Vector4(0, 1, 0, 0)), // where lightning is, and how bright
   sheet: uniform(new THREE.Vector4(0, 1, 0, 0)),
+  gap: uniform(new THREE.Vector4(1, 0, 0, 0)), // the level way to where a storm ends, how much light comes in there (stormBreak.ts), and how closed the sky is
+  gapColor: uniform(new THREE.Color(1, 1, 1)) as unknown as Tint,
 };
 
 /** The band low in the sky that a view direction meets, warmer on the sun's side: 1 toward the sun, 0 away. */
@@ -103,9 +105,19 @@ const sunward = (dir: Vec3) => {
   const around = dot(flat(dir), flat(sun)).mul(0.5).add(0.5);
   return smoothstep(0.35, 1, around).mul(float(1).sub(smoothstep(0.3, 0.75, sun.y).mul(0.7)));
 };
+/** How much of the clear band where a storm ends is seen along `dir`. */
+export const throughGap = (dir: Vec3) => {
+  const side = dot(normalize(dir.xz.add(vec2(1e-5, 0))), skyUniforms.gap.xy).mul(0.5).add(0.5);
+  return smoothstep(0.45, 0.97, side).mul(skyUniforms.gap.z);
+};
+/** `col` of the sky along `dir` with that band in it: gold on the land, and higher up the pale green of clear sky after rain. */
+const broken = (col: Vec3, dir: Vec3) => {
+  const h = dir.y;
+  return mix(col, skyUniforms.gapColor.mul(mix(vec3(1.18, 1.08, 0.94), vec3(0.62, 0.86, 0.94), smoothstep(0.03, 0.2, h))), throughGap(dir).mul(float(1).sub(smoothstep(0.16, 0.42, h))));
+};
 /** The colour of the air at the horizon along a view direction: what the farthest land should fade to, so that a ridge
  *  under a sunset glows as the sky behind it does. No texture read. */
-export const horizonAirNode = (dir: Vec3) => mix(skyUniforms.horizonColor, skyUniforms.near0, sunward(dir).mul(0.85));
+export const horizonAirNode = (dir: Vec3) => mix(mix(skyUniforms.horizonColor, skyUniforms.near0, sunward(dir).mul(0.85)), skyUniforms.gapColor, throughGap(dir).mul(0.8));
 
 /** The hour's own colours in the direction `dir`, no sun, no stars, no cloud: the sun's side and the far side each have
  *  their own bands low down, and overhead they meet. What the sky is as a light too (render/skyLightNode.ts). */
@@ -116,7 +128,7 @@ export const skyGradientNode = Fn(([dir]: [Vec3]) => {
   const col = mix(horizonAirNode(dir), mix(u.far1, u.near1, near), smoothstep(0, 0.12, h)).toVar();
   col.assign(mix(col, mix(u.far2, u.near2, near), smoothstep(0.07, 0.3, h)));
   col.assign(mix(col, u.midColor, smoothstep(0.2, 0.52, h)));
-  return mix(col, u.topColor, smoothstep(0.34, 0.95, h));
+  return broken(mix(col, u.topColor, smoothstep(0.34, 0.95, h)), dir);
 });
 
 const speck = (p: Vec2) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
@@ -127,6 +139,8 @@ const smoothNoise = (p: Vec2) => {
 };
 const roughNoise = (p: Vec2) => smoothNoise(p).mul(0.65).add(smoothNoise(p.mul(2.3).add(vec2(17, 9))).mul(0.35));
 
+/** The dome's place among the solid things. */
+export const SKY_LAST = 1000;
 /** The sky dome's node material. */
 export function createSkyDomeNodeMaterial() {
   const u = skyUniforms;
@@ -142,7 +156,7 @@ export function createSkyDomeNodeMaterial() {
     // THE HOUR.
     const near = sunward(dir).toVar();
     const b0 = horizonAirNode(dir);
-    const air = mix(b0, mix(u.far1, u.near1, near), smoothstep(0, 0.12, h)).toVar(); // what far cloud fades to
+    const air = broken(mix(b0, mix(u.far1, u.near1, near), smoothstep(0, 0.12, h)), dir).toVar(); // what far cloud fades to
     // Under the horizon the dome is the colour the farthest land fades to along the same line, so no seam shows past its edge.
     // Looking well down it is land seen through that air: where ground is still on its way, its place is green and not a
     // white hole.
@@ -152,7 +166,7 @@ export function createSkyDomeNodeMaterial() {
     // The sun: a wide warmth, a halo, and the disc.
     const glare = u.halo.mul(pow(s, 5).mul(0.2).add(pow(s, 28).mul(0.5)).add(pow(s, 260).mul(0.7))).toVar();
     col.addAssign(glare);
-    const disc = smoothstep(Math.cos(SUN_R * 1.06), Math.cos(SUN_R * 0.9), s).mul(smoothstep(-0.012, 0.004, h));
+    const disc = float(1).sub(u.gap.w).max(0).mul(smoothstep(Math.cos(SUN_R * 1.06), Math.cos(SUN_R * 0.9), s)).mul(smoothstep(-0.012, 0.004, h));
     col.assign(mix(col, u.sunFace, disc));
 
     If(u.uStar.greaterThan(0.004), () => {
@@ -252,6 +266,7 @@ export function createSkyDomeNodeMaterial() {
 
     // THE CLOUDS, lit by the hour: the sun on them, the sky in their shade, a bright rim where it stands behind them.
     const cloud = cloudMap.node(dir).toVar();
+    If(cloud.w.greaterThan(0.01).and(h.greaterThan(0.2)), () => { cloud.mulAssign(cloudMap.threads(dir, cloud.w)); });
     const cover = cloud.w;
     const p = max(dot(dir, normalize(u.lightDir)), 0);
     const thin = cover.mul(float(1).sub(cover)).mul(4);
@@ -277,8 +292,11 @@ export function createSkyDomeNodeMaterial() {
     return vec4(col, 1);
   });
 
-  const material = new MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false });
+  const material = new MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, fog: false });
   material.colorNode = sky();
+  // As far off as the picture goes, so that what stands before it hides it: drawn after all of that (SKY_LAST), it is worked out where it is seen and nowhere else.
+  const at = vec4(modelViewProjection as never);
+  material.vertexNode = vec4(at.xy, at.w, at.w);
   material.name = 'sky dome';
   return Object.assign(material, { uniforms: u });
 }

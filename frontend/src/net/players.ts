@@ -76,6 +76,18 @@ export function players(): readonly Player[] {
 export const mates = () => (company.friends ? players().filter((p): p is Mate => !p.self && !p.hidden && p.seen !== false && p.name !== undefined && p.colour !== undefined) : NOBODY);
 const NOBODY: Mate[] = [];
 
+/** How near a friend who fell one stands to help them up (net/lift.ts), metres. */
+export const LIFT_M = 2.8;
+/** The friend who lies within reach of `p`, or null: one whose page is put away gets up when it is back. */
+export function fallenBy(p: Readonly<Point>): Mate | null {
+  let near: Mate | null = null, best = LIFT_M;
+  for (const f of mates()) {
+    const d = f.alive || f.away ? Infinity : Math.hypot(f.x - p.x, f.y - p.y, f.z - p.z);
+    if (d < best) { near = f; best = d; }
+  }
+  return near;
+}
+
 /** The living player nearest (x, z) on the ground plane, and how far; null when none lives. */
 export function nearestPlayer(x: number, z: number): { player: Player | null; dist: number } {
   let player: Player | null = null;

@@ -7,7 +7,7 @@ import { render, screen, cleanup, act, fireEvent } from '@testing-library/react'
 vi.mock('../../src/input/touchDevice', () => ({ isTouchDevice: vi.fn(() => false) }));
 import { isTouchDevice } from '../../src/input/touchDevice';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
-import { hudMode } from '../../src/ui/hudLayout.js';
+import { hudMode } from '../../src/ui/hudMode.ts';
 import { Vitals } from '../../src/ui/hud/Vitals.jsx';
 import { Belt } from '../../src/ui/hud/Belt.jsx';
 import { ObjectiveLine } from '../../src/ui/hud/Way.jsx';
@@ -16,7 +16,6 @@ import { ActPrompt } from '../../src/ui/hud/ActPrompt.jsx';
 import { DeathScreen } from '../../src/ui/hud/Over.jsx';
 import { TargetFrame } from '../../src/ui/TargetFrame.jsx';
 import { BossHealthBar } from '../../src/ui/BossHealthBar.jsx';
-import { leadQuest } from '../../src/quests/journal.js';
 import { HOTBAR_BLOCKS } from '../../src/world/Blocks';
 import { EMBER_MAX } from '../../src/game/ember.js';
 import { ownsTouch } from '../../src/input/touchOwnership.js';
@@ -34,6 +33,9 @@ import { setPadHeld } from '../../src/input/pad.ts';
 
 const S = () => useGameStore.getState();
 import { TOLD } from '../_support/told.ts';
+import { STORY_STRINGS } from '../../src/night/storyWords.ts';
+import { NIGHT_STRINGS, mergeStrings } from '../../src/night/nightStrings.ts';
+mergeStrings(NIGHT_STRINGS); mergeStrings(STORY_STRINGS); // they come with the night's chunk
 const set = (patch) => act(() => useGameStore.setState(patch));
 beforeEach(() => { useGameStore.setState(useGameStore.getInitialState(), true); isTouchDevice.mockReturnValue(false); });
 afterEach(() => { cleanup(); vi.useRealTimers(); useGameStore.setState(useGameStore.getInitialState(), true); });
@@ -168,19 +170,22 @@ describe('the belt', () => {
   });
 });
 
-const HUNT = { id: 'zombie_slayer', type: 'kill_type', mobType: 'zombie', title: 'Zombie Slayer', description: 'Defeat 10 zombies', progress: 3, target: 10 };
 describe('the objective line', () => {
-  it('is the lead quest and its count once the story is told, in the player\'s language; nothing with none', () => {
-    set(TOLD);
-    const { rerender, container } = render(<ObjectiveLine quests={[{ ...HUNT, claimed: true }, HUNT, { id: 'ore_heart', type: 'cave_won', target: 1, progress: 0 }]} />);
-    expect(container.textContent).toBe('Defeat 10 Husks3/10');
-    set({ locale: 'zh-CN' });
-    expect(container.textContent).toBe('击败 10 个尸傀3/10');
-    rerender(<ObjectiveLine quests={[{ id: 'ore_heart', type: 'cave_won', description: 'Beat the giant that guards a cave', target: 1, progress: 0 }]} />);
-    expect(container.textContent).toBe('击败守着洞穴的巨像0/1');
-    rerender(<ObjectiveLine quests={[]} />);
-    expect(container.textContent).toBe('');
-    expect([leadQuest(undefined), leadQuest({ 0: 'a broken save' }), leadQuest([null])]).toEqual([null, null, null]);
+  it('once the story is told says what is most worth going for, in the player\'s language, and never a count', () => {
+    set({ ...TOLD, spineViews: {}, isDay: true, gameTime: 450, playerPosition: { x: 0, y: 50, z: 0 }, lordViews: { called: () => 'Duskshank' } });
+    const said = (tale, untold = null) => { GameMethods.mission = { tale: () => tale, untold: () => untold }; const { container, unmount } = render(<ObjectiveLine />); const text = container.textContent; unmount(); return text; };
+    try {
+      expect(said({ x: 9, z: 9, of: 'healer', to: null })).toBe('Sister Wren\u2019s story leads out there. The compass shows the way');
+      expect(said({ x: 0, z: 0, of: 'healer', to: 'healer' })).toBe('Tell Sister Wren what you found');
+      expect(said(null, 'smith')).toBe('Tonight: Duskshank');
+      set({ gameTime: 100 });
+      expect(said(null, 'smith'), 'the morning is not about the night').toBe('Mara the Smith has a story to tell you');
+      expect(said(null)).toBe('A shrine out there still lies dark. Light it');
+      set({ locale: 'zh-CN' });
+      expect(said(null)).toBe('远处还有一座神龛没亮，去点亮它');
+      set({ missions: { giant: { done: true, owed: true } } });
+      expect(said(null, 'smith'), 'the last piece first').toBe('回家，看巨环升起');
+    } finally { GameMethods.mission = null; }
   });
 });
 

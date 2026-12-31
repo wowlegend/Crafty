@@ -1,5 +1,5 @@
 // wreckWalls.ts: the wreck as walls: her skin and her deck, each a closed board 0.3 m thick, with the way in left open. Pure.
-import { BOW_X, BREACH, HALF_BEAM, QUARTER_X, STERN_X, deckB, hullAt, lie, railB, skin } from './wreckShape.ts';
+import { BOW_X, BREACH, HALF_BEAM, QUARTER_X, STERN_X, deckB, hullAt, lie, railB, skin } from '../../../world/wreckShape.ts';
 
 type P3 = [number, number, number];
 const THICK = 0.3;

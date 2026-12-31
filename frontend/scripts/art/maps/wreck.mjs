@@ -1,7 +1,7 @@
-// wreck.mjs: the wreck on Wrecker's Isle, to the numbers of src/missions/maps/props/wreckShape.ts. A dead ship is made the way a live one
+// wreck.mjs: the wreck on Wrecker's Isle, to the numbers of src/world/wreckShape.ts. A dead ship is made the way a live one
 // was: a skin of real planks over ribs, a plank gone here and there, so what light comes in comes in between timbers.
 import * as THREE from 'three';
-import { BREACH, DECK_B, KEEL_Z, QUARTER_X, STERN_X, BOW_X, deckB, hullAt, lie, railB, sheerB, skin, sternX, stemX } from '../../../src/missions/maps/props/wreckShape.ts';
+import { BREACH, DECK_B, KEEL_Z, QUARTER_X, STERN_X, BOW_X, deckB, hullAt, lie, railB, sheerB, skin, sternX, stemX } from '../../../src/world/wreckShape.ts';
 import { Mesh, along, box, clamp, lathe, mix, move, plank, plate, random, rnd, slack, smooth, stuff, sweep, tube, v3 } from '../ship/kit.mjs';
 import { barrel, coil } from '../ship/ship.mjs';
 

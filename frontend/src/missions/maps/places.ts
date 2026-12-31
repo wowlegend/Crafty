@@ -44,7 +44,7 @@ export function placesOf(site: MapsSite): Places {
   p = {
     isle,
     captain: to(site.cove.oldMan), tavern: to(site.cove.tavern, Math.PI),
-    // Her keel is to the sea and the powder against it (props/wreckShape.ts), where a gun can find it; the box is in her hold.
+    // Her keel is to the sea and the powder against it (world/wreckShape.ts), where a gun can find it; the box is in her hold.
     wreck: to(from(wreck, 0, 0), Math.PI), kegs: from(wreck, 0.3, 4.4), wreckBox: to(from(wreck, -1.3, -1.3), Math.PI),
     eyes: [to(from(skull, -7.9, 5.6)), to(from(skull, 7.9, 5.6))],
     gate: to(from(skull, 0, MOUTH.v - 2.2, CAVE_FLOOR), Math.PI), caveBox: to(from(skull, 0, CHAMBER.v - 5, CAVE_FLOOR), Math.PI), caveMiddle: from(skull, 0, CHAMBER.v, CAVE_FLOOR),

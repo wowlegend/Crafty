@@ -6,7 +6,8 @@ import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { HEARTH_Y, HEARTH_FIRE, HEARTH_BRAZIER } from '../world/homeAnchor.ts';
 import { WorldPointLight } from './lightPool.tsx';
-import { hearthGlowRef } from './hearthGlow.ts';
+import { hearthGlowRef, lampsFollow } from './hearthGlow.ts';
+import { fireIsOut } from '../game/fireOut.ts';
 import { worldDelta } from '../game/worldClock.ts';
 import { lazySlot } from '../utils/late.ts';
 import type { GameState } from '../store/gameState.ts';
@@ -27,7 +28,9 @@ export const HubRender = React.memo(({ index }: { index?: Pick<ReturnType<typeof
   useFrame((_, delta) => {
     // The drawn fire eases to its new height; the light steps, as the siege reads it.
     const k = 1 - Math.exp(-worldDelta(delta) * 3);
-    hearthGlowRef.current += (hearthFlameOf(useGameStore.getState()) - hearthGlowRef.current) * k;
+    const s = useGameStore.getState();
+    hearthGlowRef.current += (hearthFlameOf(s) - hearthGlowRef.current) * k;
+    lampsFollow(fireIsOut(s) && !s.isDay ? 0 : 1, worldDelta(delta), s.worldLoadedAt);
   });
   return (
     <>

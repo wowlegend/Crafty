@@ -95,7 +95,7 @@ export const maps = {
     await put('sleeper');
     await p.walk(last.spots.beach, { within: 3, limit: 40, reach: 6, what: 'the last island\'s beach' });
     await p.until(() => rec().island, 4, 'the island to be known');
-    await climbUp(p, see, () => far(body(), w.x) < 2.6 && body().feet > SEA_LEVEL + 12, 'the X on the hill\'s crown');
+    await climbUp(p, see, () => far(body(), w.x) < 2.6 && body().feet > SEA_LEVEL + 12, 'the X on the hill\'s crown', { goal: w.x });
     for (let k = 1; k <= 3; k++) { await p.talk(); await p.until(() => rec().digs >= k || rec().done, 3, `spade ${k} of sand`); await p.seconds(1.1); }
     if (/chest$/.test(run().goal() ?? '')) { await p.seconds(1); await p.talk(); }
     await p.until(() => rec().done, 3, 'the last spade, or the chest it found, to end this story'); lap('the X');

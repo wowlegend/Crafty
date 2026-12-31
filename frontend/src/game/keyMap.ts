@@ -13,7 +13,7 @@ export interface KeyRow {
   readonly labelKey: Line;
   /** The line where a controller does it, if it does it another way. */
   readonly group: KeyGroup;
-  readonly power?: 'glider' | 'hook' | 'map';
+  readonly power?: 'glider' | 'hook';
   /** Not on the controls panel. */
   readonly panelHide?: boolean;
 }
@@ -46,7 +46,7 @@ export const KEY_MAP: readonly KeyRow[] = [
   { key: 'B',   code: 'KeyB',   label: 'Build',                            labelKey: 'controls.build',     group: 'Panels' },
   { key: 'U',   code: 'KeyU',   label: 'Put on what you have just won',    labelKey: 'controls.wear',      group: 'Panels' },
   { key: 'G',   code: 'KeyG',   label: 'Talk (Mara: the Forge) / open chest', labelKey: 'controls.talk',   group: 'Panels' },
-  { key: 'M',   code: 'KeyM',   label: 'Treasure map',                     labelKey: 'controls.map',       group: 'Panels', power: 'map' },
+  { key: 'M',   code: 'KeyM',   label: 'Map of the land',                  labelKey: 'controls.map',       group: 'Panels' },
   { key: 'I',   code: 'KeyI',   label: 'Take a picture',                   labelKey: 'controls.picture',   group: 'Panels' },
   { key: 'H',   code: 'KeyH',   label: 'Controls',                         labelKey: 'controls.controls',  group: 'Panels' },
   { key: 'F3',  code: 'F3',     label: 'Show stats',                       labelKey: 'controls.stats',     group: 'Panels', panelHide: true },

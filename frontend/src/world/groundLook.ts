@@ -16,7 +16,9 @@ import {
 import * as THREE from 'three';
 import { helper } from '../utils/helpers.ts';
 import { dataCopy, letGo, together } from '../render/letGo.ts';
-import { packArray } from '../render/packPictures.ts';
+import { keptArray, packArray } from '../render/packPictures.ts';
+import colourSheet from './ground/colour.avif?url';
+import detailSheet from './ground/detail.avif?url';
 import { GROUND_LAYERS, GROUND_TEXELS, LAYER, LAYER_ROWS } from './groundLayers.ts';
 import { hexLinear } from './farPalette.js';
 import type { Photographed } from './materialGrammar.ts';
@@ -53,9 +55,11 @@ const readSheets = together(() => new Promise<Sheets>((done, failed) => {
   worker.onerror = ({ message }) => { failed(message); };
   worker.postMessage(null);
 }));
+/** Both are cut from both files (groundSheets.job.ts). */
+const nameOf = (name: keyof Sheets) => `${name} ${colourSheet} ${detailSheet}`;
 /** Its own function, so that what reads it again holds on to nothing of what was read. */
 const sheet = async (name: keyof Sheets, data: Uint8Array<ArrayBuffer>) => {
-  const t = arrayOf(data, GROUND_TEXELS, name === 'colour'), packed = await packArray(t);
+  const t = arrayOf(data, GROUND_TEXELS, name === 'colour'), packed = await packArray(t, nameOf(name));
   return packed !== t ? packed : letGo(t, dataCopy([t.image], async () => [(await readSheets())[name]]));
 };
 let asked = false;
@@ -65,8 +69,10 @@ export function fetchGround() {
   if (asked) return;
   asked = true;
   if (typeof Worker === 'undefined') return;
-  readSheets().then(async (sheets) => {
-    [colours.value, details.value] = await Promise.all([sheet('colour', sheets.colour), sheet('detail', sheets.detail)]);
+  const kept = (name: keyof Sheets) => keptArray(nameOf(name), arrayOf(new Uint8Array(0), GROUND_TEXELS, name === 'colour'));
+  Promise.all([kept('colour'), kept('detail')]).then(async ([colour, detail]) => {
+    if (!colour || !detail) { const sheets = await readSheets(); [colour, detail] = await Promise.all([sheet('colour', sheets.colour), sheet('detail', sheets.detail)]); }
+    [colours.value, details.value] = [colour, detail];
     since = performance.now();
   }, (error) => console.warn('ground pictures:', error));
 }
@@ -330,9 +336,11 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
   // sees there is blades, and a mirror among them throws the low sun back as a white sheet.
   const bladed = kept.mul(float(1).sub(bare)).mul(turf.a).toVar();
   const pool = smoothstep(0.62, 0.78, wetland.mul(0.75).add(small.r.sub(0.5).mul(0.6)).sub(high.sub(0.5).mul(0.5))).mul(smoothstep(0.03, 0.008, slope)).mul(float(1).sub(max(snow, sand))).mul(smoothstep(0.7, 0.2, bladed)).toVar();
+  // And a film of it runs over what is bare, on a slope as well: the sky lies in it.
+  const film = wetland.mul(smoothstep(0.62, 0.4, high.mul(0.55).add(small.r.mul(0.45)))).mul(float(1).sub(max(snow, sand))).mul(bladed.oneMinus()).mul(smoothstep(0.35, 0.12, slope)).toVar();
   const soaked = max(wetland, pool).mul(float(1).sub(snow.mul(0.8))).toVar();
   albedo.mulAssign(mix(float(1), float(0.6), soaked));
-  lean.mulAssign(float(1).sub(pool.mul(0.95)));
+  lean.mulAssign(float(1).sub(max(pool.mul(0.95), film.mul(0.6))));
 
   // Snow glitters: here and there a crystal faces the sun.
   const grain: N = floor(p.xz.mul(90)).toVar();
@@ -344,7 +352,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
   // A leaning texel never turns its back on the eye: seen from behind, its highlight has no bound and sparks white.
   const toEye = normalize(cameraPosition.sub(p)).toVar(), leant = normalize(n.add(lean.mul(laid).mul(lying)).add(sward.bend).add(crystal.mul(glint))).toVar();
   out.normal.assign(normalize(leant.add(toEye.mul(max(float(0.14).sub(dot(leant, toEye) as N), 0)))));
-  out.rough.assign(clamp(mix(mix(rough.mul(0.55).add(0.42), 0.32, soaked.mul(bladed.oneMinus())), 0.06, pool), 0.05, 1).mul(float(1).sub(glint.mul(0.75))));
+  out.rough.assign(clamp(mix(mix(rough.mul(0.55).add(0.42), mix(float(0.32), float(0.14), film), soaked.mul(bladed.oneMinus())), 0.06, pool), 0.05, 1).mul(float(1).sub(glint.mul(0.75))));
   out.ao.assign(mix(float(1), ao, laid));
   out.glow.assign(sward.glow);
 }

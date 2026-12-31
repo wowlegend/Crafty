@@ -11,9 +11,9 @@ import { buildNodeMesh } from './_nodeBuild.js';
 const build = (mesh) => { const scene = new W.Scene(); scene.add(mesh); return buildNodeMesh(mesh, scene); };
 
 describe('the sky under WebGPU', () => {
-  it('is drawn behind everything, inside out and unfogged', () => {
+  it('is hidden by whatever stands before it, inside out and unfogged', () => {
     const material = createSkyDomeNodeMaterial();
-    expect([material.side, material.depthWrite, material.depthTest, material.fog]).toEqual([W.BackSide, false, false, false]);
+    expect([material.side, material.depthWrite, material.depthTest, material.fog]).toEqual([W.BackSide, false, true, false]);
   });
 
   it(`the dome, the cloud march and everything in the air build with nothing logged`, async () => {
@@ -29,6 +29,6 @@ describe('the sky under WebGPU', () => {
       expect(logged, `${what}: ${logged.map((l) => l.join(': ')).join('\n')}`).toEqual([]);
       expect(fragment.length, what).toBeGreaterThan(0);
     }
-    expect(meshes.length).toBe(20);
+    expect(meshes.length).toBe(21);
   });
 });
