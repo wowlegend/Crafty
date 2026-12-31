@@ -47,6 +47,7 @@ const PICTURES = {
   maps: { holds: { land: 0.015, captain: 0.003, dock: 0.0005, ship: 0.002 } }, // the ship's wake alone is 0.0013
   pirates: { holds: the(0.002, ['tavern', 'wreck', 'ghost ship', 'serpent']), plain: true },
   giant: { holds: { giant: 0.03 }, plain: true },
+  lanterns: { holds: { sky: 0.03, mission: 0.03 } },
   rift: { holds: { sky: 0.02, mission: 0.02 }, night: true },
   things: { holds: the(0.0001, models().filter((n) => THINGS.test(n))), plain: true },
   creatures: { holds: the(0.0001, models().filter((n) => CREATURES.test(n))), plain: true },
