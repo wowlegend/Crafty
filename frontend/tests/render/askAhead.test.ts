@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { handOut, listFor, CANVAS, type Made, type Programs } from '../../src/render/askAhead.ts';
+import { halfLine } from '../../src/render/halfNumbers.ts';
 
 /** A card that makes a new thing at every call and remembers of what. */
 function card() {
@@ -21,6 +22,17 @@ const renderer = (device: Record<string, (what: object) => object>, code: string
 };
 
 describe('programs asked for ahead', () => {
+  it('reckon in sixteen bits only on a card that can', () => {
+    for (const can of [true, false]) {
+      const { device } = card(), texts: string[] = [], make = device.createShaderModule!;
+      device.createShaderModule = (what) => { texts.push((what as { code: string }).code); return make(what); };
+      const [list, i] = program('x');
+      list.lines = ['//', halfLine(true)];
+      handOut(Object.assign(device, { features: new Set(can ? ['shader-f16'] : []) }) as object, 'bgra8unorm').ahead(list, i);
+      expect(texts).toEqual([halfLine(can)]);
+    }
+  });
+
   it('are handed to the renderer when it asks for the same, and built once', async () => {
     const { device, calls } = card(), { ahead, told } = handOut(device, 'bgra8unorm');
     ahead(...program('land hills'));
