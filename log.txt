@@ -1,0 +1,8 @@
+ok   title (9 s played in 18 s) {} {"steps":263,"films":1}
+ok   first fight (30 s played in 18 s) {"weapon":"Twin Knives","dug":0} {"steps":919,"swings":19,"casts":8,"dodges":4,"roars":1,"metres":161}
+  ... anything goes, 45 s: 4275 steps, {"at":[-76.3,51.2,61.6],"health":"210/210","alive":true,"level":3,"coins":60,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (246 s played in 87 s) {"where":"home","acts":400,"buttons":91,"panels":"Settings Controls BuildingTools Achievements Inventory WorldManager FieldGuide Credits QuestLog Powers","falls":0} {"steps":7448,"metres":1336}
+       57s presses anything at home
+ok   save and reload (20 s played in 11 s) {"moved":3.6} {}
+
+robot (touch, dice 1725, land 8231831717): 4 of 4 legs, 5 min of play in 2.2 min
