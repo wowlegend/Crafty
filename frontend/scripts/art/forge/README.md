@@ -21,6 +21,7 @@ See a weapon in the hand: `local-eyes.mjs --shots hand:Everfrost/240@0.25,hand:E
 - **A chest of the place it came from** (`crate-sea.glb`, `crate-storm.glb`, `crate-lord.glb`, `crate-bite.glb`; arms/crate_sea.py and so on): the same crate in stuffs of its own,
   with what the place left on it. `build.py crate-sea /tmp/out`, then `node squeeze.mjs /tmp/out/crate-sea.glb` into `src/render/models/`. `night/spoils.ts` says which falls where, and `night/crateBites.ts` what the one that bites (`crate-bite.glb`) does when it is hit.
 - **What a lord of the night carries** (`lord-gear.glb`, arms/lord_gear.py; `src/night/lords/carved.ts` moves it): a stone king's face in nine pieces, shards of a mirror, a broken sun, a claw, a dark lantern, clods.
+  `lord-mask.glb` (arms/lord_mask.py) is a laughing mask and the jar the fire is drunk into.
   `build.py lord-gear /tmp/out` takes four minutes, then `squeeze.mjs` as for a chest.
 - **Everything else in the bag** (potions, drops, relics, crowns, shields, armour, coins) is in `goods.py`, made only to be drawn:
   `bpyenv/bin/python frontend/scripts/art/forge/goods.py health-potion,emerald /tmp/goods` writes the models, and none of them ships. `extras={'view': (yaw, pitch, roll)}` turns a thing to the camera. Use `gilt` there and not `gold`: seen this close, under
