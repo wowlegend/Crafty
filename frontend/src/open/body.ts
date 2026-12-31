@@ -45,16 +45,21 @@ const ROUND = Array.from({ length: (2 * BUILT_M + 1) ** 2 }, (_, i): [number, nu
 const NAMES = new Map((Object.keys(BLOCK_ID) as VoxelName[]).map((k) => [BLOCK_ID[k] as number, k]));
 /** Old places it is told the way to: so many, within so many chunks; and it has found one from this near, metres. */
 const PLACES = 3, PLACES_CHUNKS = 40, FOUND_M = 14;
-/** It stands no nearer to a person than this, metres; and is by the Hearth within this, for the night to count. */
-const ALOOF_M = 3.5, KEEPS_M = 60;
+/** It comes no nearer to a person than this, metres, and in a fight than that; builds and digs not nearer than this; and is by the Hearth within this, for the night to count. */
+const ALOOF_M = 3.5, ALOOF_IN_A_FIGHT_M = 1.5, AWAY_M = 8, KEEPS_M = 60;
+/** It stays so near to one who asked for no company, going after them, for so long, ms, and has them back in its good books at this part of the pace. By the Hearth
+ *  all stand together, and nobody follows anybody there. */
+const BESIDE_M = 12, BESIDE_MS = 20_000, FORGIVEN = 1 / 5, HEARTH_M = 25;
+/** With monsters this near behind it, it goes nowhere so near to a person, metres. */
+const CHASED_M = 20, NOT_TO_M = 15;
 /** Harmless animals are told of so near, and heights are given so far each way, metres. */
 const HERD_M = 20, SURVEY_M = 6;
 /** A person's last sign asks for company for so long, ms. */
 const INVITES_MS = 180_000;
 /** Whether a person lately showed that they want an agent near. */
 export const invites = (f: Friend) => !!f.emote && ['help', 'follow', 'ready'].includes(f.emote.kind) && performance.now() - f.emote.at < INVITES_MS;
-/** It points this seldom. */
-const POINTS_MS = 5000;
+/** It points this seldom, and shows a sign. */
+const POINTS_MS = 5000, SIGNS_MS = 4000;
 /** An errand ends by itself after this long. */
 const ERRAND_MS = 60_000;
 
@@ -97,7 +102,9 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
   const watch = { looks: 0, by: 0, did: 0 };
   /** What hurt it since it was last told, and how much; and its blows that met a wall, one after another. */
   const wounds = new Map<string, { n: number; hurt: number }>();
-  let walled = 0, pointedAt = -Infinity;
+  let walled = 0, pointedAt = -Infinity, signedAt = -Infinity, barredAt = 0, walkedAt = -Infinity;
+  /** How long it has been beside whom, by its own going there. */
+  const beside = new Map<number, number>();
   let came = 'you came in';
   const news: string[] = [];
   const tell = (what: string) => { news.push(what); if (news.length > 12) news.shift(); };
@@ -159,6 +166,26 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
   /** The floor in the middle of a stride: not the lintel of a door that it has to stoop for a little on a slope. */
   const between = (p: Point) => [p.y + STEP_UP, p.y].map((from) => land.floor(p.x, p.z, from, 1.8)).find((y) => y !== null && Number.isFinite(y) && y - p.y <= STEP_UP);
 
+  /** Everybody who is a person, those too who want to see nothing of it: it is told nothing of them, and keeps away from them like from anybody. */
+  const everybody = () => friends.filter((f) => f.seen && f.alive && !f.agent && f.id !== id);
+  /** Those who did not ask for company. */
+  const alone = () => everybody().filter((f) => !invites(f));
+  const byHearth = (p: Flat) => flat(p, HEARTH_BRAZIER) < HEARTH_M;
+  function minds(dt: number, now: number) {
+    for (const f of alone()) {
+      const ms = beside.get(f.id) ?? 0, more = now - walkedAt < 3000 && flat(f, at) < BESIDE_M && !byHearth(at) ? dt * 1000 : -dt * 1000 * FORGIVEN;
+      if (ms + more > 0) beside.set(f.id, Math.min(BESIDE_MS * 1.5, ms + more)); else beside.delete(f.id);
+    }
+    for (const n of beside.keys()) if (!friends.some((f) => f.id === n)) beside.delete(n);
+  }
+  /** Why it does not go to `goal`, or null. */
+  function rude(goal: Flat): string | null {
+    const near = alone();
+    if (near.some((f) => (beside.get(f.id) ?? 0) > BESIDE_MS && flat(f, goal) < BESIDE_M && !byHearth(goal))) return `you have been beside somebody there for long enough, and they asked for no company: go elsewhere, farther than ${BESIDE_M} m from them`;
+    if (near.some((f) => flat(f, goal) < NOT_TO_M) && !byHearth(goal) && mobsQuery.entities.some((e) => e.health > 0 && isHostile(e) && e.isAggro && e.prey === id && flat(e.position, at) < CHASED_M)) return 'monsters are after you: do not lead them to people. Fight them first, or go another way';
+    return null;
+  }
+
   /** A stride toward `goal`, round what stands in the way. True once it is within `near`. */
   function walk(goal: Flat, near: number, dt: number, now: number): boolean {
     if (flat(at, goal) <= near) { way = []; return true; }
@@ -176,17 +203,21 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
       if (d > 0.01) yaw = Math.atan2(at.x - next.x, at.z - next.z);
       const y = stepTo(land, Math.floor(next.x), Math.floor(next.z), at.y);
       if (y === null) { way = []; break; } // somebody built there meanwhile
-      const k = Math.min(1, left / Math.max(d, 1e-6));
-      at.x += (next.x - at.x) * k; at.z += (next.z - at.z) * k;
+      const k = Math.min(1, left / Math.max(d, 1e-6)), to = { x: at.x + (next.x - at.x) * k, z: at.z + (next.z - at.z) * k };
+      // Past a person at arm's length it does not go: it waits till they are gone by.
+      if (alone().some((f) => flat(f, to) < (order.do === 'fight' ? ALOOF_IN_A_FIGHT_M : ALOOF_M) && flat(f, to) < flat(f, at))) { barredAt ||= now; if (now - barredAt > 3000) { barredAt = 0; over('somebody stands in your way, and it is not kind to brush past them: go round, by another place first'); } return false; }
+      barredAt = 0;
+      walkedAt = now;
+      Object.assign(at, to);
       at.y = k === 1 ? y : between(at) ?? at.y;
       left -= d;
       if (k === 1) way.shift(); else break;
     }
     return false;
   }
-  const people = () => friends.filter((f) => f.seen && f.alive && !f.agent && f.id !== id && !shuns.has(f.id));
+  const people = () => everybody().filter((f) => !shuns.has(f.id));
   /** Whether a person who is well is at it with that monster, by day: at night all who come for the Hearth are everybody's. */
-  const theirs = (e: Mob) => isDayAtUnit(S().gameTime) && people().some((f) => e.prey === f.id && f.health > 0.4 && !invites(f) && flat(f, e.position) < 6);
+  const theirs = (e: Mob) => isDayAtUnit(S().gameTime) && everybody().some((f) => e.prey === f.id && f.health > 0.4 && !invites(f) && flat(f, e.position) < 6);
   const over = (what: string) => { tell(what); order = { do: 'stop' }; way = []; };
   const foe = (n?: number) => (n !== undefined ? mobOf(n) : mobsQuery.entities.filter((e) => e.health > 0 && isHostile(e) && flat(e.position, at) < SEES_M && !theirs(e)).sort((a, b) => flat(a.position, at) - flat(b.position, at))[0]);
 
@@ -250,10 +281,10 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
     if (order.do === 'stop') return;
     if (now - since > ERRAND_MS) { over(`you stopped to ${order.do}: a minute is over`); return; }
     if (stuck > 4) { over(`you found no way there${wayGoal ? `: ${blockAt(wayGoal)}` : ''}`); wayGoal = null; return; }
-    if (order.do === 'go') { const to = order, near = people().some((f) => flat(f, to) < ALOOF_M && !invites(f)) ? ALOOF_M + 0.5 : 1.2; if (walk(order, near, dt, now)) over(near > 2 ? 'you are there, as near as is kind to who stands there' : 'you are there'); return; }
+    if (order.do === 'go') { const to = order, no = rude(to), near = alone().some((f) => flat(f, to) < ALOOF_M) ? ALOOF_M + 0.5 : 1.2; if (no) { over(no); return; } if (walk(order, near, dt, now)) over(near > 2 ? 'you are there, as near as is kind to who stands there' : 'you are there'); return; }
     if (order.do === 'follow') {
       const { player } = order, f = friends.find((o) => o.id === player && o.seen && !shuns.has(o.id));
-      if (!f) over('that player is gone'); else { walk(f, ALOOF_M + 0.5, dt, now); }
+      if (!f) over('that player is gone'); else if (!f.agent && !invites(f)) over('they no longer ask for company: leave them be'); else { walk(f, ALOOF_M + 0.5, dt, now); }
       return;
     }
     if (order.do === 'relight' && S().hearthFlame > 0) { over(`the Hearth burns, at ${Math.round(S().hearthFlame * 100)} of 100: there is nothing to do till it is out`); return; }
@@ -313,8 +344,8 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
     for (const [k, v] of asked) {
       if (blocks.at(k) === v) continue;
       const [x, , z] = cellKeyParts(k)!, of = whose(k);
-      no(of && of !== 'mine' ? 'somebody else built that' : friends.some((f) => f.seen && f.id !== id && Math.hypot(x + 0.5 - f.x, z + 0.5 - f.z) < (f.agent || invites(f) ? 2.5 : 8)) ? 'a player is too near: 8 m from a person, unless they show `help`, `follow` or `ready`, and 2.5 m from an agent'
-        : 'it is within 3 m of somebody\'s house, your hand is tired (wait ten seconds), or agents have built enough for today');
+      no(of && of !== 'mine' ? 'somebody else built that' : friends.some((f) => f.seen && f.id !== id && Math.hypot(x + 0.5 - f.x, z + 0.5 - f.z) < (f.agent ? 2.5 : AWAY_M) && !shuns.has(f.id)) ? `a player is too near: ${AWAY_M} m from a person, and 2.5 m from an agent`
+        : 'somebody is near, it is within 3 m of a house of theirs, your hand is tired (it does one a second), or you or all agents have built enough: take something of yours down');
     }
     if (fresh.some(([k, v]) => v === BLOCK_ID.lantern && blocks.at(k) === v)) light();
     if (cells.length > CELLS) why[`more than ${CELLS} at once`] = cells.length - CELLS;
@@ -347,6 +378,7 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
         for (const { arrow } of stepEnemyProjectiles(arrows, dt, eye(), null)) hurt(arrow.damage, arrow.key, 'an arrow');
         burns(now);
         if (now - hurtAt > MENDS_AFTER_MS) health = Math.min(HEALTH, health + MENDS_A_S * dt);
+        minds(dt, now);
         act(dt, now);
         notice(now);
       }
@@ -355,12 +387,15 @@ export function makeBody({ land, friends, whose, loose = () => false, maySearch,
     /** Take up `o`; what came of it, where that is known at once. */
     take(o: Order): object {
       if (!alive) return { error: 'you are down: you rise in a few seconds' };
-      if (o.do === 'say') { if (!EMOTE_KINDS.includes(o.sign as EmoteKind)) return { error: `one of: ${EMOTE_KINDS.join(', ')}` }; say({ t: 'emote', k: o.sign }); return { said: o.sign }; }
+      if (o.do === 'say') { if (!EMOTE_KINDS.includes(o.sign as EmoteKind)) return { error: `one of: ${EMOTE_KINDS.join(', ')}` }; if (performance.now() - signedAt < SIGNS_MS) return { error: 'you showed one a moment ago: people need time to look' }; signedAt = performance.now(); say({ t: 'emote', k: o.sign }); return { said: o.sign }; }
       if (o.do === 'build') { const cells = o.cells.map(({ x, y, z, block }) => ({ x, y, z, to: (BUILDS as readonly string[]).includes(block) ? BLOCK_ID[block as VoxelName] : 0 })); return cells.some((c) => !c.to) ? { error: `a block is one of: ${BUILDS.join(', ')}` } : change(cells); }
       if (o.do === 'survey') return survey();
       if (o.do === 'point') { if (flat(at, o) > SEES_M) return { error: `no farther than ${SEES_M} m from you` }; if (performance.now() - pointedAt < POINTS_MS) return { error: 'you pointed a moment ago: people need time to look' }; pointedAt = performance.now(); say({ t: 'ping', p: [o.x, (land.top(o.x, o.z) ?? at.y) + 0.5, o.z] }); return { pointed: { x: o.x, z: o.z } }; }
       if (o.do === 'dig') return change(o.cells.map((c) => ({ ...c, to: 0 })));
       if (o.do === 'follow' && !friends.some((f) => f.id === o.player && f.seen && !shuns.has(f.id))) return { error: 'no such player here' };
+      if (o.do === 'follow' && !friends.some((f) => f.id === o.player && (f.agent || invites(f)))) return { error: 'follow only who shows `follow`, `help` or `ready`, or another agent: nobody else asked for company' };
+      const no = o.do === 'go' ? rude(o) : null;
+      if (no) return { error: no };
       order = o;
       since = performance.now();
       way = [];

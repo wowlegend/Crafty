@@ -39,6 +39,8 @@ const BUILT_M = 8, DUG_M = 2, AT_HOME_M = 1;
 const CHESTS_EACH = 20, CHESTS = 300;
 /** How many cells a hand may change at once, and how many of them it gets back each second. */
 const AT_ONCE = 600, A_SECOND = 5;
+/** An agent's hand has less of all of it: a program never tires, and a word in blocks is three hundred of them. */
+const AGENT_EACH = 400, AGENT_AT_ONCE = 64, AGENT_A_SECOND = 1;
 
 /** `grew`: whether a tree of the land's own stands or stood in that column. */
 export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string, whose: string]>, now = () => performance.now(), { book, today = () => Math.floor(Date.now() / DAY_MS), grew = () => false }: { book?: Book; today?: () => number; grew?: (x: number, z: number) => boolean } = {}) {
@@ -64,6 +66,7 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
   const isNew = (whose: string) => age(whose) < NEW_MS;
   /** Somebody is here, who has played here for so long before. */
   function came(whose: string, played = age(whose), home = whose) { here.set(whose, { at: now(), played, home }); young.delete(whose); }
+  const isAgent = (whose: string) => here.get(whose)?.home === '';
   const known = (whose: string) => { if (!here.has(whose)) came(whose); return here.get(whose)!; };
   /** What a household took today. */
   function tookBy(home: string) {
@@ -73,7 +76,7 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
   /** Whether there is room for one more cell of theirs. */
   function room(whose: string) {
     const free = ALL - hand.size, had = tookBy(known(whose).home), hours = age(whose) / 3_600_000;
-    return free > 0 && had < (free + had) * PART && (count.get(whose) ?? 0) < (hours < 1 ? NEW_EACH : Math.min(MOST_EACH, EACH + hours * AN_HOUR));
+    return free > 0 && had < (free + had) * PART && (count.get(whose) ?? 0) < (isAgent(whose) ? AGENT_EACH : hours < 1 ? NEW_EACH : Math.min(MOST_EACH, EACH + hours * AN_HOUR));
   }
   function oneHouse(all: string[]) { const at = all.map((p) => p.split('_').map(Number)); return [0, 1].every((i) => Math.max(...at.map((p) => p[i])) - Math.min(...at.map((p) => p[i])) < A_HOUSE); }
   function claim(whose: string, plot: string) {
@@ -103,7 +106,7 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
 
   /** Take one change from what `whose` has left. */
   function spend(whose: string) {
-    const t = now(), was = left.get(whose), n = was ? Math.min(AT_ONCE, was.n + ((t - was.at) / 1000) * A_SECOND) : AT_ONCE;
+    const t = now(), was = left.get(whose), [most, a] = isAgent(whose) ? [AGENT_AT_ONCE, AGENT_A_SECOND] : [AT_ONCE, A_SECOND], n = was ? Math.min(most, was.n + ((t - was.at) / 1000) * a) : most;
     left.set(whose, { n: n < 1 ? n : n - 1, at: t });
     return n >= 1;
   }

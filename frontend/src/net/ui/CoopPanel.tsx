@@ -13,6 +13,7 @@ import { isTouchDevice } from '../../input/touchDevice';
 import { mergeStrings } from '../../night/nightStrings.js';
 import { BRAND } from '../../theme/brand.ts';
 import { CardPicker, Gem } from './CardPicker.tsx';
+import { SendAgent } from './SendAgent.tsx';
 import { sayWhy } from './whyLine.ts';
 import { COOP_STRINGS } from './coopStrings.ts';
 
@@ -124,7 +125,7 @@ export function CoopPanel({ onClose }: { onClose: () => void }) {
           </>
         )}
       </div>
-      {solo && !started && <div className="friends-side"><OpenWorldWay /><JoinByCode /></div>}
+      {solo && !started && <div className="friends-side"><OpenWorldWay /><SendAgent /><JoinByCode /></div>}
       {!solo && (
         <section className="friends-side">
           {requests.map((r) => (

@@ -238,12 +238,12 @@ it('a deleted hero leaves no agent of its own behind', async () => {
 
 it('of two keys asked for at once one plays on, and no key outlives the word of its owner', async () => {
   globalThis.fetch = (url, init) => s.ask(new URL(url).pathname, init);
-  const ann = device(s.AT), card = { name: [1, 1], colour: 1 }, plays = async (key) => (await s.ask('/api/agent', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-length': '200' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'note', arguments: { note: 'mine' } } }) })).status;
+  const ann = device(s.AT), card = { name: [1, 1], colour: 1 }, plays = async (key) => (await s.ask('/api/agent', { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-length': '200' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'note', arguments: { note: 'mine' } } }) }).then((r) => r.json())).result.isError ? 'no' : 'yes';
   await ann.make();
   const keys = (await Promise.all([1, 2].map(() => ann.say('agent', { make: true, card })))).map((r) => r.key);
-  expect((await Promise.all(keys.map(plays))).sort()).toEqual([200, 401]);
+  expect((await Promise.all(keys.map(plays))).sort()).toEqual(['no', 'yes']);
   await ann.say('agent', { make: false });
-  expect(await Promise.all(keys.map(plays))).toEqual([401, 401]);
+  expect(await Promise.all(keys.map(plays))).toEqual(['no', 'no']);
 });
 
 it('music is served to a class of children, and not to a machine that asks without end', async () => {
@@ -290,3 +290,51 @@ it('a home that had its share is told that, and not that all is closed', async (
   const r = await ask();
   expect([r.status, r.headers.get('x-part')]).toEqual([429, 'yes']);
 });
+
+/** What a program at `key` hears when it calls a tool; and our own page's word about keys, from `address`. */
+const calls = async (key, name = 'look') => JSON.parse((await (await s.ask('/api/agent', { method: 'POST', headers: { authorization: `Bearer ${key}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name } }) })).json()).result.content[0].text);
+const own = async (body, address) => (await s.ask('/api/agent?own', { method: 'POST', body: JSON.stringify(body) }, address)).json();
+const card = { name: [1, 1], colour: 1 };
+
+it('anybody makes a key without a kept hero, one home has one agent in a world and two in all, and who holds the key ends it', async () => {
+  s.env.HEROES_KEPT = 'no';
+  const mine = []; for (let i = 0; i < 5; i++) mine.push((await own({ make: true, card }, '203.0.113.5')).key);
+  expect((await own({ make: true, card }, '203.0.113.5')).error, 'a sixth in one day').toBe('busy');
+  const { key: other } = await own({ make: true, card }, '198.51.100.77');
+  const worlds = []; for (const k of mine) worlds.push((await calls(k)).world ?? 'none');
+  expect(worlds).toEqual(['open-1', 'open-2', 'none', 'none', 'none']);
+  expect((await calls(other)).world).toBe('open-1');
+  expect(await own({ stop: mine[0] }, '10.0.0.1')).toEqual({ agent: false });
+  expect((await calls(mine[0])).error).toMatch(/not good/);
+  await pass(61_000);
+  expect((await calls(mine[2])).world, 'its place is free within a minute').toBeDefined();
+  await calls(other, 'leave');
+  await pass(20 * DAY); await calls(other); await pass(20 * DAY);
+  expect((await calls(other)).error, 'a key that is played with lives on').toBeUndefined();
+  await calls(other, 'leave'); await pass(31 * DAY);
+  expect((await calls(other)).error).toMatch(/not good/);
+}, 60_000);
+
+it('an agent that two homes report is out of every world for a day with all it built, though it has left, and so are its owner\'s others', async () => {
+  const kids = [await s.come('198.51.100.1', who(1)), await s.come('198.51.100.2', who(2))];
+  await pass(6 * 60_000, kids);
+  const [one, two] = [(await own({ make: true, card }, '203.0.113.5')).key, (await own({ make: true, card }, '203.0.113.5')).key], { key: other } = await own({ make: true, card }, '203.0.113.99');
+  await calls(one);
+  const id = String(row('open-1', "SELECT id FROM people WHERE key LIKE 'agent-%'")[0].id), world = s.game().last;
+  for (let i = 0; i < 40; i++) { world.blocks.set(`${100 + i}_40_9`, 3); world.rules.dug(id, [[`${100 + i}_40_9`, 3]]); }
+  await pass(80 * 60_000, kids); // it wrote its word long ago, and is gone
+  expect((await calls(two)).world).toBe('open-1');
+  const name = (n) => String(row('open-1', `SELECT id FROM people WHERE key = '${who(n)}'`)[0].id);
+  world.report(name(1), id);
+  await pass(2000, kids);
+  expect(world.blocks.size).toBe(40);
+  world.report(name(2), String(row('open-1', "SELECT id FROM people WHERE key LIKE 'agent-%' ORDER BY id DESC")[0].id)); // another of the same owner's
+  await pass(2000, kids);
+  expect(world.blocks.size).toBe(0);
+  for (const k of [one, two]) expect((await calls(k)).error).toBeTruthy();
+  const { key: three } = await own({ make: true, card }, '203.0.113.5');
+  expect((await calls(three)).error).toMatch(/sent out today/);
+  expect((await calls(other)).world).toBe('open-1');
+  await pass(DAY + 60_000);
+  expect((await calls(three)).error).toBeUndefined();
+}, 60_000);

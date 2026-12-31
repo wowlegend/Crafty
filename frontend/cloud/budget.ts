@@ -42,6 +42,8 @@ export const AWAKE_MS = 60_000;
 export const STILL_MS = 10_000;
 /** The most agents in one world (src/open/leader.ts) and in all of them. */
 export const AGENTS_A_WORLD = 6, MOST_AGENTS = 60;
+/** And of one home (`~` and its mark, cloud/agents.ts): a key costs nothing to make, and six of one owner's would be a pack. */
+export const AGENTS_A_HOME = 1, AGENTS_A_HOME_IN_ALL = 2;
 
 /** `people`: every seat that is taken; `agents`: those of them that a program has; `houses`: how many of them each address has. */
 export interface Known { people: number; at: number; agents?: number; houses?: Record<string, number>; /** So much was dug and built there that somebody new could do little more of either. */ crowded?: boolean }
@@ -88,7 +90,7 @@ const hasAll = (worlds: Worlds, house: string, now: number) => {
   const net = house.split('.')[0];
   let its = 0, nets = 0;
   for (const w of worlds.values()) if (people(w, now)) for (const [h, n] of Object.entries(w.houses ?? {})) { if (h === house) its += n; if (h.startsWith(net)) nets += n; }
-  return its >= A_HOUSE_IN_ALL || nets >= A_NET_IN_ALL;
+  return house[0] === '~' ? its >= AGENTS_A_HOME_IN_ALL : its >= A_HOUSE_IN_ALL || nets >= A_NET_IN_ALL;
 };
 const awake = (worlds: Worlds, now: number) => [...worlds.values()].filter((w) => people(w, now) > 0).length;
 const tooMany = (worlds: Worlds, now: number) => [...worlds.values()].reduce((n, w) => n + agents(w, now), 0) >= MOST_AGENTS;
@@ -106,7 +108,7 @@ export const seemsFull = (worlds: Worlds, wants: string, house: string, now: num
 export function pick(worlds: Worlds, now: number, { agent, house = '', wants, not = [] }: Asks = {}): string | null {
   if (agent && tooMany(worlds, now)) return null;
   if (house && hasAll(worlds, house, now)) return null;
-  const more = awake(worlds, now) < MOST_WORLDS, roomFor = (w: Known) => ofHouse(w, house, now) < A_HOUSE;
+  const more = awake(worlds, now) < MOST_WORLDS, roomFor = (w: Known) => ofHouse(w, house, now) < (agent ? AGENTS_A_HOME : A_HOUSE);
   const was = wants === undefined ? undefined : worlds.get(wants);
   if (was && !not.includes(wants!) && people(was, now) < SEATS && roomFor(was) && (more || people(was, now) > 0)) return wants!;
   // Whoever built something in a crowded one asks for it by name, and is there already.
@@ -116,5 +118,5 @@ export function pick(worlds: Worlds, now: number, { agent, house = '', wants, no
   if (!more) return open[0]?.[0] ?? null; // a crowded one is better than none
   return [...worlds].find(([name, w]) => people(w, now) === 0 && !w.crowded && !not.includes(name))?.[0] ?? `open-${worlds.size + 1}`; // an old world wakes before a new one is made
 }
-/** Whether an agent may go back into `name`. The one it asks for may count it already. */
-export const takesAgent = (worlds: Worlds, name: string, now: number) => !tooMany(worlds, now) && (people(worlds.get(name), now) > 0 || awake(worlds, now) < MOST_WORLDS);
+/** Whether an agent of `home` may go back into `name`. The one it asks for may count it already. */
+export const takesAgent = (worlds: Worlds, name: string, now: number, home = '') => !tooMany(worlds, now) && !(home && hasAll(new Map([...worlds].filter(([n]) => n !== name)), home, now)) && (people(worlds.get(name), now) > 0 || awake(worlds, now) < MOST_WORLDS);

@@ -15,6 +15,8 @@
 .friend .friend-said { flex: 1 1 100%; } .friend .btn { min-width: 0; min-height: 44px; } .friend-knock { padding-block: 14px 13px; --edge: rgb(var(--ui-accent)); --fill: radial-gradient(90% 130% at 50% 120%, rgb(var(--ui-ember) / 0.5), transparent), rgb(var(--ui-panel-raise)); } .friend-knock b { flex-basis: calc(100% - 40px); } .friend-knock .btn { flex: 1; }
 .friends-join { display: flex; gap: 10px; } .friends-join .field { text-align: center; text-transform: uppercase; font: 600 22px theme('fontFamily.display'); letter-spacing: 0.12em; } .friends-join .btn { min-width: 104px; }
 
+.agent-words { display: block; padding: 12px 14px; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; background: rgb(var(--ui-ink) / 0.6); }
+
 /* who you will be */
 .me-card { display: grid; justify-items: center; gap: 16px; }
 .me-gem { width: 54px; height: 54px; margin: 14px 0 6px; } .me-card .me-gem { box-shadow: 0 0 0 2px rgb(var(--ui-ink) / 0.8), 0 0 46px color-mix(in srgb, var(--who) 75%, transparent); transition: box-shadow 200ms; }
