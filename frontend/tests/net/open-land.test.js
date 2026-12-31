@@ -36,12 +36,15 @@ describe.each([20260 + CARVED, 777 + CARVED])('in the world of seed %i', (seed) 
   }, 60_000);
 
   it('is as high as the page has it, wherever nothing grows', () => {
-    const off = [];
+    const off = [], apart = [];
     for (const [where, chunks] of Object.entries(at)) for (const [cx, cz] of chunks) for (let i = 0; i < 256; i++) {
       const x = cx * 16 + (i & 15), z = cz * 16 + (i >> 4), theirs = page.topAt(x + 0.4, z + 0.4, true), ours = land.top(x + 0.5, z + 0.5);
+      if (!land.grew(x, z)) apart.push(Math.abs(ours - theirs));
       if (!land.grew(x, z) && !(Math.abs(ours - theirs) < 1)) off.push(`${where} ${x}, ${z}: ${ours?.toFixed(1)} for the page's ${theirs?.toFixed(1)}`);
     }
     expect(off).toEqual([]);
+    apart.sort((a, b) => a - b);
+    expect([0.5, 0.95].map((share) => apart[Math.floor(apart.length * share)]).every((m, i) => m < [0.05, 0.3][i]), 'nearly everywhere to within a few centimetres').toBe(true);
   });
 
   it('lets nobody through a house, and stands feet nowhere that a page has none', () => {

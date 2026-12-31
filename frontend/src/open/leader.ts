@@ -31,7 +31,7 @@ import type { Chest } from '../store/gameState.ts';
 import { seedClimate } from '../world/climate.ts';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.ts';
 import { mintWorldSeed } from '../world/worldMint.ts';
-import { invites, makeBody, type AgentBody, type Deeds, type Order } from './body.ts';
+import { byTheFire, invites, makeBody, type AgentBody, type Deeds, type Order } from './body.ts';
 import { cellKeyParts } from '../utils/cellKey.ts';
 import { makeLand } from './land.ts';
 import { makeRules, type Book, type Placed } from './rules.ts';
@@ -165,7 +165,7 @@ export function openWorld(kept: Kept | null, seed: number) {
     rules.came(who.key, who.played, who.agent ? '' : who.home);
     const card = { name: cleanName(who.card.name), colour: isInt(who.card.colour) && COLOURS[who.card.colour] ? who.card.colour : 0, ...(who.agent && { a: true as const }) };
     const at = who.at && rules.mayStand(who.key, who.at.x, who.at.y - EYE_OVER_SOLES_M, who.at.z) ? who.at : null;
-    const a = Math.random() * Math.PI * 2, to = at ?? { x: Math.cos(a) * 7, y: HEARTH_Y + 2, z: Math.sin(a) * 7 };
+    const to = at ?? { ...byTheFire(land), y: HEARTH_Y + 2 };
     const f = play.let(narrowed(link), card, (w) => {
       if (!who.agent) link.send({ t: 'welcome', v: SPEAKS, ...w, world: worldPart(buildSaveData(S(), { position: to })), at: to, slot: 'open', level: 1, led: true, ...(who.world && { name: who.world }), ...(rules.stands(who.key) > 0 && { mine: rules.stands(who.key) }) });
     });
