@@ -60,11 +60,19 @@ export function chooseLook(part: Part, n: number) {
 }
 
 const WON = 'crafty.hats';
-/** The hats that are this player's, by their places counted from 1: anybody's, and those a mission gave in this world or in one before it. */
-export function hatsOwned(missions: Readonly<Record<string, { done?: boolean } | undefined>>): ReadonlySet<number> {
+/** The hats that are this player's, by their places counted from 1: anybody's, and those a mission gave in this world or in one before it.
+ *  `missions`: this world's, or none of them where the world is a friend's: what they had done before is theirs. */
+export function hatsOwned(missions: Readonly<Record<string, { done?: boolean } | undefined>> = {}): ReadonlySet<number> {
   let won: string[] = [];
   try { won = (localStorage.getItem(WON) ?? '').split(','); } catch { /* of this world alone */ }
   const mine = HATS.filter((h) => !('from' in h) || won.includes(h.id) || missions[h.from]?.done === true), now = mine.filter((h) => 'from' in h).map((h) => h.id).join(',');
   if (now !== won.filter(Boolean).join(',')) try { localStorage.setItem(WON, now); } catch { /* asked again next time */ }
   return new Set(mine.map((h) => HATS.indexOf(h) + 1));
+}
+/** This player had part in the end of the mission `id`: its hat, if it gives one and it is new to them. */
+export function earnHat(id: string) {
+  const hat = HATS.findIndex((h) => 'from' in h && h.from === id) + 1;
+  if (!hat || hatsOwned().has(hat)) return null;
+  hatsOwned({ [id]: { done: true } });
+  return HATS[hat - 1]!.id;
 }

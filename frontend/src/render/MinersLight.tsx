@@ -6,7 +6,7 @@ import { useOwnLook, WARM_FIRE } from '../game/looks.ts';
 import { inTheDark } from '../world/caves/eyeLight.ts';
 import { inFire } from './fireColour.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
-import { lanternLit } from './lantern.ts';
+import { lanternLit, ownLantern } from './lantern.ts';
 import { makeLightRequest, registerPooledLight } from './lightPool.tsx';
 
 /** Metres over the eye: a hand over the head. Any lower it is inside the hero, and lights everything but them. */
@@ -14,7 +14,7 @@ const OVER_EYE = 0.55;
 
 const WHITE = new Color('#ffffff');
 
-const NIGHT = 2.6, AHEAD = 1.05;
+const NIGHT = 2.6, DEEP = 7.5, AHEAD = 1.05;
 const _ahead = new Vector3();
 
 /** The lamp the hero has with them where the sky's light does not reach: a lantern's orange, that goes with every step. */
@@ -28,9 +28,9 @@ export function MinersLight() {
     const r = request.current, at = anchor.current, p = playerPoint(camera.position), dark = inTheDark();
     // Out of doors by night it is the lantern itself that lights the grass about their knees, where the machine has a light to spare.
     const { litAs, qualityTier } = useGameStore.getState();
-    const out = dark < 0.02 && (litAs ?? qualityTier) !== 'low' ? lanternLit() * NIGHT : 0;
+    const night = ownLantern.carried && (litAs ?? qualityTier) !== 'low' ? lanternLit() * NIGHT : 0, out = night > dark * DEEP; // whichever is the brighter: no dark step at a cave's mouth
     r.anchor = at;
-    r.intensity = (dark < 0.02 ? out : dark * 7.5) * (1 + Math.sin(clock.elapsedTime * 7.3) * 0.02 + Math.sin(clock.elapsedTime * 3.1) * 0.03);
+    r.intensity = (out ? night : dark < 0.02 ? 0 : dark * DEEP) * (1 + Math.sin(clock.elapsedTime * 7.3) * 0.02 + Math.sin(clock.elapsedTime * 3.1) * 0.03);
     r.distance = out ? 6.5 : 17;
     r.decay = 1.7;
     r.lightsHands = !out;

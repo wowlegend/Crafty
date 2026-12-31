@@ -34,7 +34,7 @@ import { HeldOutside } from '../render/HeldOutside.tsx';
 import { axeAway } from '../arms/armsWorld.ts';
 import { MobRealMaterial } from '../render/MobRealMaterial.jsx';
 import { makeLightRequest, registerPooledLight } from '../render/lightPool.jsx';
-import { lanternLit } from '../render/lantern.ts';
+import { lanternLit, ownLantern } from '../render/lantern.ts';
 import { skyLevel } from '../render/skyLight.js';
 import { titleViewOn } from '../render/titleView.js';
 import { bladeBurns } from '../powers/caster.ts';
@@ -151,7 +151,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     return () => { fx.reached = null; };
   }, [fx]);
   const [lamp] = useState(() => ({ ...makeLightRequest(), anchor: new THREE.Object3D(), color: new THREE.Color('#fff1e0'), distance: 7, decay: 1.6 }));
-  useEffect(() => { const off = [registerPooledLight(fx.lamp), registerPooledLight(lamp)]; return () => { for (const f of off) f(); }; }, [fx, lamp]);
+  useEffect(() => { const off = [registerPooledLight(fx.lamp), registerPooledLight(lamp)]; return () => { ownLantern.carried = false; for (const f of off) f(); }; }, [fx, lamp]);
 
   // What lands is seen and heard.
   useEffect(() => { const seen = (l: Landed, whose: Whose | null = 'blow', heard = true) => {
@@ -233,6 +233,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     // The roar's camera sees them from outside once it has left the head; on its way, seen from behind before and after, there are no arms to see.
     const { staged } = fightLook, eye = rb.nextTranslation(), away = !!st.missionShot || staged && camera.position.distanceTo(_v.set(eye.x, eye.y + EYE_HEIGHT_M, eye.z)) > 0.8;
     const outside = fightLook.out > 0.35 || away || faces, alive = st.isAlive !== false;
+    ownLantern.carried = shows;
     const size = outside ? form.tall : 1; // the arms hang from the eye, which is as low as somebody small stands
     g.visible = shows && (outside || (playerFight.ready && alive && !(staged && viewNow() === 'behind'))); // off its own feet, in its own eyes, the old hands hold the weapon
     fx.group.visible = !st.missionShot && !titleViewOn();
@@ -245,8 +246,9 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
     lamp.intensity = faces && g.visible ? LAMP * (1 - Math.min(1, skyLevel.value)) : 0;
     if (lamp.intensity) { const { lens } = faceView, x = lens.x - eye.x, z = lens.z - eye.z, far = Math.hypot(x, z) || 1; lamp.anchor.position.set(eye.x + (x * 2 + z * 1.1) / far, eye.y + 1.5, eye.z + (z * 2 - x * 1.1) / far); }
     if (!g.visible) { fx.update(real, camera); ghosts.step(real, fx.bright, false); return; }
-    whole.current!.visible = hero.lantern.shown = outside;
-    hero.lantern.burns = lanternLit();
+    whole.current!.visible = outside;
+    hero.lantern!.shown = outside;
+    hero.lantern!.glow(real, lanternLit());
     for (const m of plates.current!.children[0]?.children ?? []) m.visible = outside || m.name === HELD;
     arms.current!.visible = !outside;
 

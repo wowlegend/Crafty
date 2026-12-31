@@ -80,10 +80,13 @@ function byMyHand(camera: THREE.Camera, out: THREE.Vector3) {
 
 /** The Hearth burns in the colour of whoever keeps it: the player whose world it is. */
 function Keeper() {
+  const heard = useRef({ dyes: '', n: 0 });
   useFrame(() => {
     if (company.role !== 'guest') { hearthFire.n = useOwnLook.getState().look.fire; return; }
     const keeper = players().find((p) => !p.self && p.id === 0);
-    hearthFire.n = keeper?.dyes ? lookTold(keeper.dyes).fire : 0;
+    const dyes = keeper?.dyes ?? '';
+    if (dyes !== heard.current.dyes) heard.current = { dyes, n: lookTold(dyes).fire };
+    hearthFire.n = heard.current.n;
   });
   return null;
 }

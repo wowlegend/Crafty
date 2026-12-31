@@ -65,14 +65,17 @@ export function lanternLit() {
   return lit ? 1 : 0;
 }
 
+/** Whether the player's own body is about, lantern and all: a beast or a dragon has none. fight/FightHero.tsx says so each frame. */
+export const ownLantern = { carried: false };
+
 export class Lantern {
   /** Hung on the hips. */
   readonly object = new THREE.Group();
   private readonly hook: THREE.Mesh;
+  private readonly flame: THREE.Mesh;
   /** What it lights the dark with. */
   readonly colour = new THREE.Color();
-  /** How bright it burns, 0 to 1. */
-  burns = 0;
+  private burns = 0;
   private readonly burn = uniform(0);
   private readonly tint = uniform(new THREE.Color());
   private readonly mats: THREE.Material[];
@@ -95,6 +98,8 @@ export class Lantern {
     body.castShadow = true;
     body.name = 'lantern'; tongue.name = 'lantern-flame';
     window.renderOrder = 3;
+    this.flame = tongue;
+    tongue.visible = false;
     this.object.add(body, tongue, window);
     this.object.position.copy(HANGS);
     this.object.scale.setScalar(1.12);
@@ -106,11 +111,16 @@ export class Lantern {
   /** The fire in it, by its place among the fires (game/looks.ts), 0 the warm one. */
   light(n: number) { this.tint.value.copy(inFire(n, WARM_FIRE, this.colour)); }
 
+  /** Each frame it is drawn in, near or far. */
+  glow(dt: number, on: number) {
+    if (this.burns !== on) this.burns += Math.sign(on - this.burns) * Math.min(Math.abs(on - this.burns), dt * 3);
+    this.burn.value = this.burns;
+    this.flame.visible = this.burns > 0.03;
+  }
+
   /** After the body is posed and placed. It hangs from its ring, swings, and never into the leg. */
   step(dt: number) {
     const o = this.object;
-    this.burn.value += (this.burns - this.burn.value) * Math.min(1, dt * 5);
-    o.children[1]!.visible = this.burn.value > 0.03;
     if (!o.visible) { this.hung = false; return; }
     this.hips.matrixWorld.decompose(_at, _hips, _s);
     _at.copy(HANGS).applyMatrix4(this.hips.matrixWorld);
@@ -137,5 +147,11 @@ export class Lantern {
   /** Whether it is drawn: a body in its own eyes has none. */
   set shown(v: boolean) { this.object.visible = this.hook.visible = v; }
 
-  dispose() { this.object.removeFromParent(); this.hook.removeFromParent(); for (const m of this.mats) m.dispose(); }
+  dispose() {
+    // Its shapes and its metal are every lantern's, and what was kept to draw them with would stay with those (.claude/rules/game-code.md).
+    for (const m of [...this.object.children, this.hook] as THREE.Mesh[]) (m as THREE.Mesh & { dispose?(): void }).dispose?.();
+    this.object.removeFromParent();
+    this.hook.removeFromParent();
+    for (const m of this.mats) m.dispose();
+  }
 }

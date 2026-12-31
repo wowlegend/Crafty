@@ -612,7 +612,7 @@ function Friend({ f }: { f: Known }) {
         // In the saddle their eyes are where the rider's own are (fight/FightHero.tsx).
         if (c.on && top) { root.current.updateMatrixWorld(true); root.current.position.y += y + c.lift - 0.1 - top.getWorldPosition(_p).y; }
       } else hero.pose(m.pose, m.hipX, m.hipY, m.hipZ, m.cast);
-      hero.lantern.burns = lanternLit();
+      hero.lantern!.glow(dt, lanternLit());
       hero.intent = m.speed > 0.5; hero.shut = alive ? 0 : 0.85; hero.watch = dist < 7 ? _cam : null; // near, they look back at you
       hero.handsFull = styleOf(f.weapon) !== 'sword' || l.swims || !!f.gliding || busy || f.rod > 0;
       hero.guards = fight.f.guard.up;

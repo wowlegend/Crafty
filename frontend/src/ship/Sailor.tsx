@@ -41,7 +41,7 @@ export default function Sailor() {
     put('cape', 0.25 + v * 0.75, 0, 0); put('hem', 0.2 + v * 0.4 + 0.12 * Math.sin(t * 9 - 1) * v, 0, 0);
     hero.pose(pose, 0, HIP_M - 0.03, 0, 0);
     hero.handsFull = true;
-    hero.lantern.burns = lanternLit();
+    hero.lantern!.glow(worldDelta(delta), lanternLit());
     stepLoose(hero, worldDelta(delta));
   });
   return (

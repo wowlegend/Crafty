@@ -6,6 +6,7 @@ import { wakeFace } from '../../game/faceView.ts';
 import { HEROES, useOwnHero } from '../../game/heroes.ts';
 import { chooseLook, hatsOwned, PAINTED, PARTS, SWATCHES, useOwnLook, WARM_FIRE, type BodyPart, type Part } from '../../game/looks.ts';
 import { useT, type Line } from '../../i18n/i18n.ts';
+import { leadsWorld } from '../../net/company.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
 import { Icon } from '../primitives/index.ts';
 import { Heading } from './MenuPage.jsx';
@@ -14,7 +15,7 @@ const HAT_PICTURES = import.meta.glob<string>('../hats/*.webp', { query: '?url',
 const COLOURED = PARTS.filter((p): p is BodyPart | 'fire' => p !== 'hat');
 
 export function LookPicker() {
-  const t = useT(), look = useOwnLook((s) => s.look), missions = useGameStore((s) => s.missions), { id, cloth } = HEROES[useOwnHero((s) => s.hero)], mine = hatsOwned(missions);
+  const t = useT(), look = useOwnLook((s) => s.look), missions = useGameStore((s) => s.missions), { id, cloth } = HEROES[useOwnHero((s) => s.hero)], mine = hatsOwned(leadsWorld() ? missions : undefined);
   const pick = (part: Part, n: number) => { chooseLook(part, n); wakeFace(); atTheEar('grab', 1.1); };
   const hatName = (h: (typeof HATS)[number]) => t(`hat.${h.id}`);
   return (

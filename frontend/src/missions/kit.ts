@@ -13,6 +13,7 @@ import { act as request, inSession, leadsWorld, onAct, worldHears, type Actor } 
 import { me } from '../net/players.js';
 import { withPrizes } from '../travel/gear.ts';
 import { dueIn, pieceWaits, type Step } from '../game/story.ts';
+import { earnHat } from '../game/looks.ts';
 import { begun } from '../game/road.ts';
 import { missionRuns, rematches } from './live.ts';
 import { announce, makeEar } from './calls.ts';
@@ -130,6 +131,8 @@ export function missionKit<Story extends object, Site extends Placed, Event exte
       // What it has given is this player's from here on, in a friend's world and in their own.
       const { travelGear = {}, missions } = getState(), more = withPrizes(travelGear, missions, id);
       if (more !== travelGear) setState({ travelGear: more });
+      const hat = told().done ? earnHat(id) : null;
+      if (hat) s.addNotification?.(`hat.won.${hat}` as Line, 'quest');
     },
     card(name: CardId) { if (kit.here()) setState({ missionCard: { id: name, at: now() } }); },
     /** Its boss, called back once the game was won, fell again. */

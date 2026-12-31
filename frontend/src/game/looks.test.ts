@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, expect, test } from 'vitest';
-import { AS_THEY_CAME, chooseLook, hatsOwned, lookCode, lookTold, PARTS, readLookAgain, swatchOf, SWATCHES, useOwnLook } from './looks.ts';
+import { AS_THEY_CAME, chooseLook, earnHat, hatsOwned, lookCode, lookTold, PARTS, readLookAgain, swatchOf, SWATCHES, useOwnLook } from './looks.ts';
 
 beforeEach(() => { localStorage.clear(); readLookAgain(); });
 
@@ -29,4 +29,13 @@ test('a hat a mission gives is there once it is finished, and stays in the world
   expect(hatsOwned({}).has(straw)).toBe(true);
   expect(hatsOwned({ maps: { done: true } }).has(captain)).toBe(true);
   expect(hatsOwned({}).has(captain)).toBe(true);
+});
+
+test('a guest wins the hat of the mission they had part in, once, and none for what their host had done', () => {
+  expect(earnHat('tower')).toBe('star');
+  expect(earnHat('tower')).toBeNull();
+  expect(earnHat('bell')).toBeNull();
+  const names = [...hatsOwned()].map((n) => SWATCHES.hat[n - 1]);
+  expect(names).toContain('star');
+  expect(names).not.toContain('captain');
 });
