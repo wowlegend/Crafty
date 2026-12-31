@@ -7,7 +7,7 @@ import { STORY, stepDone } from '../../../src/game/story.ts';
 const near = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 
 /** Where the player is on it, and one step at a time of the way up: the vine nearest by, up it, and on to the next cliff's. */
-function climber(p, see) {
+function climber(p, see, goal = null) {
   const { S, body, mission } = see;
   const run = () => mission('giant');
   const where = () => {
@@ -26,7 +26,7 @@ function climber(p, see) {
       const ring = [Math.max(31, Math.min(w.r, 36)), 23.4, 15.4][tier], off = Math.atan2(Math.sin(turnTo.a - w.a), Math.cos(turnTo.a - w.a));
       to = near(turnTo.a, w.a) * w.r < 1.6 ? shellPoint(turnTo.to[0] - 0.8, 0, turnTo.a) : shellPoint(ring, 0, w.a + Math.sign(off) * Math.min(Math.abs(off), 0.35));
     }
-    const g = run().bodyWorld(to), aim = Math.atan2(g.x - b.x, g.z - b.z) + (stuck > 0.35 ? side * 1.1 : 0), e = see.eye();
+    const g = goal && !row ? goal : run().bodyWorld(to), aim = Math.atan2(g.x - b.x, g.z - b.z) + (stuck > 0.35 ? side * 1.1 : 0), e = see.eye();
     const err = p.aim({ x: e.x + Math.sin(aim) * 5, y: e.y - 0.2, z: e.z + Math.cos(aim) * 5 });
     p.hands.move({ f: err < 0.7 ? 1 : 0 });
     const q = w.q, t = p.now();
@@ -40,9 +40,9 @@ function climber(p, see) {
   return { run, where, way, S };
 }
 
-/** Up it while it sleeps, or lies down again, until `done()`. */
-export async function climbUp(p, see, done, what, limit = 150) {
-  const c = climber(p, see);
+/** Up it while it sleeps, or lies down again, until `done()`; on its crown to `goal`, or to the middle. */
+export async function climbUp(p, see, done, what, { limit = 150, goal = null } = {}) {
+  const c = climber(p, see, goal);
   await p.until(() => c.run()?.colliders?.()?.shell, 20, 'the hill to be there to climb');
   for (let t = 0; t < limit; t += 0.033) {
     if (!c.S().isAlive) { p.hands.rest(); await p.rise(); }
