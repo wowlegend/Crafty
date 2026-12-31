@@ -226,6 +226,9 @@ const EN = {
     'menu.tagline': 'Keep the last fire. Mend the great ring.',
     // The title's world choice (MenuSystem): Start on a first visit; Continue, its world, and New World once one is saved.
     'menu.start': 'Start adventure',
+    'menu.hold': 'Hold the night',
+    'menu.hold.friends': 'Hold the night with friends',
+    'menu.hold.meta': 'Nights held: {n} · Most: {best}',
     'menu.continue': 'Continue',
     'menu.friends': 'Play with friends',
     'menu.everyone': 'Play with everyone',

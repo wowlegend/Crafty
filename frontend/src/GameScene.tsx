@@ -164,8 +164,12 @@ export const GameScene = React.memo(function GameSceneRender({
     if (monitor && !governorWarm(monitor.index)) return null;
     const st = useGameStore.getState();
     if (st.pictureHeld) return null;
-    const eased = monitor ? governorEases(governor, kind, performance.now()) : null;
-    if (eased !== null) { if (eased !== st.pointsEased) useGameStore.setState({ pointsEased: eased }); return null; }
+    const eased = monitor ? governorEases(governor, kind, performance.now(), st.qualityTier) : null;
+    if (eased !== null) {
+      if (kind === 'decline' && eased < 0.65) leftTier(st.qualityTier); // the next visit opens with the cheapest there is
+      if (eased !== st.pointsEased) useGameStore.setState({ pointsEased: eased });
+      return null;
+    }
     const next = governorDecline(governor, st.qualityTier);
     if (next || st.qualityTier === 'low') leftTier(st.qualityTier);
     if (!next) return null;

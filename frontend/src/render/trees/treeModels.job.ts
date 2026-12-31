@@ -5,16 +5,16 @@ import { growTree } from './growTree.ts';
 import { growRuin } from './ruins.ts';
 import { isRuin, type RuinKind } from './ruinsHere.ts';
 import type { TreeKind } from './forest.ts';
-import { fetchLeafLayers } from './leafLayers.ts';
+import { fetchLeafLayers, type LeafSize } from './leafLayers.ts';
 import { cutTree, type TreePart } from './cutTree.ts';
 import { LEAFLESS, type Grown } from './treeGeometry.ts';
 import { CUT } from '../../world/treeCut.ts';
 
 /** What is asked of it: the leaf and bark layers, or a shape at one of its levels, or a `part` of it as an axe makes them. */
-type Ask = { type: 'layers' } | { type: 'shape'; kind: TreeKind | RuinKind; variant: number; level: number; part?: undefined } | { type: 'shape'; kind: TreeKind; variant: number; part: TreePart };
+type Ask = { type: 'layers'; size: LeafSize } | { type: 'shape'; kind: TreeKind | RuinKind; variant: number; level: number; part?: undefined } | { type: 'shape'; kind: TreeKind; variant: number; part: TreePart };
 
 export const job = (data: Ask, tell: Tell): unknown => {
-  if (data.type === 'layers') return fetchLeafLayers().then((layers) => tell({ type: data.type, layers }, [...layers.detail, ...layers.relief].map((l) => l.data.buffer), !layers.lost));
+  if (data.type === 'layers') return fetchLeafLayers(data.size).then((layers) => tell({ type: data.type, layers }, [...layers.detail, ...layers.relief].map((l) => l.data.buffer), !layers.lost));
   const { kind, variant } = data;
   // `from`: the level of the first of what was grown.
   const send = (shape: string, from: number, grown: readonly Grown[], twigs?: Uint32Array) => tell({ type: 'shape', shape, from, grown, twigs }, grown.flatMap((g) => [g.place.buffer, g.look.buffer, g.index.buffer]) as ArrayBuffer[]);

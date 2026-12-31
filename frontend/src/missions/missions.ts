@@ -49,7 +49,7 @@ import { STAR_VOICES, VOICES as secretVoices } from './secrets/voices.ts';
 import { hasPower } from './powers.ts';
 import { Journey, MissionCard, MissionObjective, SeaMapButton, ToldLine } from './hud.tsx';
 import { overdue } from './shot.ts';
-import { goalOf } from '../game/road.ts';
+import { goalOf, story } from '../game/road.ts';
 import { mended } from '../game/story.ts';
 import { opening } from '../night/opening.ts';
 import { makeVoicesNear } from './voicesNear.ts';
@@ -80,7 +80,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
   let told = getState().missions; // the records as they last were
   let goalWas = goalOf(getState());
   /** Strangers' worlds have the places and none of their stories (net/shared.ts LED_ACTS), and say so once. */
-  const awake = () => worldHears('missions');
+  const awake = () => worldHears('missions') && !story.vigil;
   let sleeps = false;
 
   const here = () => {
@@ -159,7 +159,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     cast: (el, at, dir) => { for (const run of all) run.cast?.(at, dir); secrets.cast(el, at, dir); },
     air: secrets.air, lift: secrets.lift, soft: secrets.soft, carry: secrets.carry, leave: secrets.leave, slings: () => missionRuns().lanterns?.slings?.() ?? false,
     tell: (role, brief) => awake() && secrets.tales.talk(role, brief),
-    tale: secrets.tales.leads, untold: secrets.tales.untold,
+    tale: () => secrets.tales.leads() ?? secrets.rumours.leads(), untold: secrets.tales.untold,
     mend, ring, secrets, caves,
     deck: (on) => (on === 'isle' ? secrets.isle.deck() : missionRuns().giant?.deck) ?? null,
     stepsAt: (x, z, feet) => ring.stepsAt(x, z) ?? secrets.stands.stepsAt(x, z) ?? mend.stepsAt(x, z) ?? missionRuns().giant?.stepsAt?.(x, z, feet) ?? missionRuns().lanterns?.stepsAt?.(x, z, feet) ?? null,
@@ -224,7 +224,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
   const look = () => {
     const id = here();
     const was = getState().missionHere;
-    if (id !== was) { if (was) missionRuns()[was]?.away?.(); setState({ missionHere: id }); if (id && !awake() && !sleeps) { sleeps = true; getState().addNotification?.('mission.sleeps', 'info'); } }
+    if (id !== was) { if (was) missionRuns()[was]?.away?.(); setState({ missionHere: id }); if (id && !worldHears('missions') && !sleeps) { sleeps = true; getState().addNotification?.('mission.sleeps', 'info'); } }
   };
   const tick = () => {
     look();

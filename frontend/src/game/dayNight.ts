@@ -2,6 +2,7 @@
 // dawn; whether it is day follows from it alone (isDayAtUnit).
 import type { Line } from '../i18n/i18n.ts';
 import type { ItemName } from '../data/items.ts';
+import { PACE } from './vigil.ts';
 
 /** A day half or a night half, in units of `gameTime`. */
 export const HALF_CYCLE_UNITS = 600;
@@ -46,9 +47,9 @@ export const FIRST_DAY_WAITS_AT = 480;
  * night and to dusk by day) the rush rate, clamped so the tick lands exactly on the crossing and setGameTime sees one. No night has
  * come to a world whose Hearth is still cold: a player who takes their time over the first blow keeps the day until they strike it.
  */
-export function clockStep({ gameTime = NaN, dawnRush, hearthLit, nightCount = 0 }: { gameTime?: number; dawnRush?: object | null; hearthLit?: boolean; nightCount?: number } = {}, seconds = 1): number {
+export function clockStep({ gameTime = NaN, dawnRush, hearthLit, nightCount = 0, vigil }: { gameTime?: number; dawnRush?: object | null; hearthLit?: boolean; nightCount?: number; vigil?: object | null } = {}, seconds = 1): number {
   if (!dawnRush || !Number.isFinite(gameTime)) {
-    const step = GAME_UNITS_PER_SECOND * seconds;
+    const step = GAME_UNITS_PER_SECOND * seconds * (vigil ? PACE[isDayAtUnit(gameTime) ? 'day' : 'night'] : 1);
     return hearthLit === false && !nightCount && isDayAtUnit(gameTime) ? Math.min(step, Math.max(0, FIRST_DAY_WAITS_AT - (gameTime % CYCLE_UNITS))) : step;
   }
   const toEdge = HALF_CYCLE_UNITS - (((gameTime % HALF_CYCLE_UNITS) + HALF_CYCLE_UNITS) % HALF_CYCLE_UNITS);
@@ -93,6 +94,8 @@ export function siegeWarning(n: number): { key: Line; vars: { n: number } } {
 /** For each night lived through, times its number. */
 const DAWN_XP_PER_NIGHT = 50;
 const DAWN_COINS_PER_NIGHT = 10;
+/** From this night on each morning pays the same, as the nights ask the same (night/siegeDirector.ts). */
+const DAWN_PAYS_TO = 12;
 
 const DAWN_LOOT_BY_RARITY = {
   rare: 'Health Potion',
@@ -108,7 +111,8 @@ function dawnLootRarity(nightNumber: number): keyof typeof DAWN_LOOT_BY_RARITY {
 
 /** What living through a night pays. A blood moon's night pays no coins: its monsters carried them. With the fire out at dawn it pays half, and nothing for
  *  the bag: who hides till morning is not paid as who kept it. */
-export function dawnReward(n: number, blood = false, kept = true) {
+export function dawnReward(night: number, blood = false, kept = true) {
+  const n = Math.min(night, DAWN_PAYS_TO);
   const held = kept || blood;
   const lootRarity = dawnLootRarity(n);
   return {

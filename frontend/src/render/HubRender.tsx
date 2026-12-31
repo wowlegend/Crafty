@@ -1,17 +1,18 @@
 // HubRender.tsx: the Hearth's village (world/hubLayout.ts) and its fire. The models load as one lazy chunk
 // (render/HubModels.tsx); the fire's light is here, mounted from the first frame and dark while the Hearth is cold,
 // because mounting a light re-links every lit program (render/lightPool.tsx).
-import React from 'react';
+import React, { useRef } from 'react';
+import type { PointLight } from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { HEARTH_Y, HEARTH_FIRE, HEARTH_BRAZIER } from '../world/homeAnchor.ts';
 import { WorldPointLight } from './lightPool.tsx';
 import { hearthFire, inFire, stepHearthFire } from './fireColour.ts';
-import { hearthGlowRef, lampsFollow } from './hearthGlow.ts';
+import { hearthGlowRef, hearthLight, hearthMarksRef, hearthTurns, lampsFollow } from './hearthGlow.ts';
+import { marksOf } from '../game/dark.ts';
 import { fireIsOut } from '../game/fireOut.ts';
 import { worldDelta } from '../game/worldClock.ts';
 import { lazySlot } from '../utils/late.ts';
-import type { PointLight } from 'three';
 import type { GameState } from '../store/gameState.ts';
 import type { createGroundIndex } from '../world/groundIndex.ts';
 
@@ -26,15 +27,18 @@ const hearthFlameOf = (s: Pick<GameState, 'hearthLit' | 'hearthFlame'>) => (s.he
 /** `index`: the ground as monsters read it (world/groundIndex.ts), which the houses are walls in. */
 export const HubRender = React.memo(({ index }: { index?: Pick<ReturnType<typeof createGroundIndex>, 'setWalls'> | null }) => {
   // A rare subscription: it changes at the kindle and at the flame's quarter steps.
-  const flame = useGameStore(hearthFlameOf);
-  const light = React.useRef<PointLight>(null);
+  const flame = useGameStore(hearthFlameOf), light = useRef<PointLight>(null);
   useFrame((_, delta) => {
     stepHearthFire(worldDelta(delta));
-    if (light.current) inFire(hearthFire.n, HEARTH_FIRE.color, light.current.color);
     // The drawn fire eases to its new height; the light steps, as the siege reads it.
     const k = 1 - Math.exp(-worldDelta(delta) * 3);
     const s = useGameStore.getState();
     hearthGlowRef.current += (hearthFlameOf(s) - hearthGlowRef.current) * k;
+    // A colour its keeper chose stands before the one the dark has given it.
+    const chosen = hearthFire.n;
+    hearthTurns(chosen ? 0 : marksOf(s.dark), 1 - Math.exp(-worldDelta(delta) * 1.2));
+    if (chosen) inFire(chosen, '#FFA23C', hearthLight);
+    if (light.current) { if (!chosen && hearthMarksRef.current > 0.01) light.current.color.copy(hearthLight); else inFire(chosen, HEARTH_FIRE.color, light.current.color); }
     lampsFollow(fireIsOut(s) && !s.isDay ? 0 : 1, worldDelta(delta), s.worldLoadedAt);
   });
   return (

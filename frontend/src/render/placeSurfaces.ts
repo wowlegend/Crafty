@@ -7,9 +7,11 @@ import { keptArray, packArray } from './packPictures.ts';
 import { picturePixels } from './picturePixels.ts';
 import color from './surfaces/places.color.avif?url';
 import relief from './surfaces/places.relief.avif?url';
+import reliefSmall from './surfaces/places.relief.small.avif?url';
+import { SMALL } from './small.ts';
 
 const LAYERS = 10;
-const FILES = { color, relief };
+const FILES = { color, relief: SMALL ? reliefSmall : relief };
 
 function strip(data: Uint8ClampedArray | Uint8Array, side: number, colour: boolean) {
   const t = new THREE.DataArrayTexture(data as Uint8Array<ArrayBuffer>, side, side, LAYERS);

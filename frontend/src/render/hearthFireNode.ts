@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { skyFrameRef, sunDirRef } from './mood.ts';
 import { windAt } from './windNode.ts';
 import { hearthFire } from './fireColour.ts';
-import { hearthGlowRef } from './hearthGlow.ts';
+import { hearthGlowRef, hearthMarksRef } from './hearthGlow.ts';
 import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
 
 // The Hearth's fire: the flame, the embers that leave it, the smoke of every chimney in the village, which is how home is seen from
@@ -18,6 +18,18 @@ const flame = uniform(1).onFrameUpdate(() => hearthGlowRef.current);
 const turn = uniform(hearthFire.turn);
 const sunY = uniform(1).onFrameUpdate(() => sunDirRef.current.y);
 const skyTone = uniform(new THREE.Color()).onFrameUpdate((_, n) => { const f = skyFrameRef.current; n.value.copy(f.skyMid).lerp(f.keyColor, 0.35 * Math.min(1, f.keyIntensity)); });
+
+/** The flames it burns with, by how many marks of the dark it has (hearthGlow.ts): each from its torn edge in, over its body and its inner tongues, to its heart. The
+ *  wood's own first; then a rim of rose, of violet, a blue fire, and at last one as white as a star. */
+const FLAMES = [
+  [[1.0, 0.13, 0.015], [2.1, 0.62, 0.07], [3.0, 1.55, 0.32], [3.6, 2.7, 1.15]],
+  [[1.0, 0.03, 0.42], [2.3, 0.28, 0.42], [3.1, 1.3, 0.5], [3.6, 2.8, 1.5]],
+  [[0.36, 0.05, 1.15], [1.75, 0.2, 0.95], [3.1, 1.15, 0.75], [3.7, 2.9, 1.9]],
+  [[0.03, 0.16, 1.2], [0.12, 0.7, 2.3], [0.6, 2.1, 3.1], [2.6, 3.3, 3.5]],
+  [[0.3, 0.1, 1.3], [1.1, 0.95, 2.7], [2.7, 2.6, 3.4], [4.0, 3.8, 3.4]],
+].map((f) => f.map((c) => new THREE.Vector3(...c)));
+const layer = (i: number) => uniform(FLAMES[0][i].clone()).onFrameUpdate((_, n) => { const k = Math.min(FLAMES.length - 1, Math.max(0, hearthMarksRef.current)), a = Math.floor(k); n.value.lerpVectors(FLAMES[a][i], FLAMES[Math.min(FLAMES.length - 1, a + 1)][i], k - a); });
+const [edge, body, tongue, heart] = [0, 1, 2, 3].map(layer);
 
 const h2 = (p: Vec2) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
 const n2 = Fn(([p]: [Vec2]) => {
@@ -68,13 +80,12 @@ function flameMaterial() {
     const curl = n2(vec2(x.mul(3.1).add(own.mul(5)), y.mul(3.4).sub(t.mul(2.3)))).sub(0.5).toVar();
     x.addAssign(swirl.mul(y).mul(1.15).add(curl.mul(y).mul(0.55)));
     const belly = mix(float(0.62), float(0.08), smoothstep(0.08, 1.0, y)).mul(smoothstep(-0.12, 0.12, y));
-    const body = float(1).sub(abs(x).div(belly.add(0.02)));
+    const thick = float(1).sub(abs(x).div(belly.add(0.02)));
     // Tongues torn upward.
     const tear = n2(vec2(x.mul(3.4).add(own.mul(3)), y.mul(2.2).sub(t.mul(2.5)))).mul(0.74).add(n2(vec2(x.mul(7), y.mul(4.4).sub(t.mul(4.0)))).mul(0.26)).toVar();
-    const heat = body.add(tear.sub(0.55).mul(mix(float(0.7), float(2.3), y))).sub(y.mul(0.5)).toVar();
+    const heat = thick.add(tear.sub(0.55).mul(mix(float(0.7), float(2.3), y))).sub(y.mul(0.5)).toVar();
     const a = smoothstep(0.0, 0.42, heat).mul(smoothstep(0, 0.08, y)).mul(float(1).sub(smoothstep(0.86, 1, y))).toVar();
-    const ember = vec3(1.0, 0.13, 0.015), orange = vec3(2.1, 0.62, 0.07), gold = vec3(3.0, 1.55, 0.32), white = vec3(3.6, 2.7, 1.15);
-    const c = mix(mix(mix(ember, orange, smoothstep(0.05, 0.4, heat)), gold, smoothstep(0.35, 0.78, heat)), white, smoothstep(0.75, 1.25, heat).mul(float(1).sub(y)));
+    const c = mix(mix(mix(edge, body, smoothstep(0.05, 0.4, heat)), tongue, smoothstep(0.35, 0.78, heat)), heart, smoothstep(0.75, 1.25, heat).mul(float(1).sub(y)));
     // The blue-violet hush at its very foot, where the gas has not caught yet.
     const foot = float(1).sub(smoothstep(0.02, 0.16, y)).mul(0.5);
     return vec4(turn.mul(mix(c, vec3(0.9, 0.35, 0.5), foot)).mul(a).mul(bright), a.mul(0.62)).mul(smoothstep(0.02, 0.12, flame));
@@ -125,7 +136,7 @@ function emberMaterial() {
   m.vertexNode = billboard(centre, float(0.055).mul(float(1.2).sub(life)), float(0.785));
   const vLife = varying(life, 'vEmberLife');
   const glow = clamp(float(1).sub(max(abs(uv().x.sub(0.5)), abs(uv().y.sub(0.5))).mul(2)), 0, 1);
-  m.colorNode = vec4(turn.mul(mix(vec3(6, 2.6, 0.6), vec3(3, 0.5, 0.1), vLife)), 1);
+  m.colorNode = vec4(turn.mul(mix(tongue.mul(2), body.mul(1.4), vLife)), 1);
   m.opacityNode = glow.mul(float(1).sub(vLife)).mul(smoothstep(0, 0.08, vLife)).mul(smoothstep(0.05, 0.3, flame));
   m.name = 'embers';
   return m;

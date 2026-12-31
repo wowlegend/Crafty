@@ -14,6 +14,7 @@ import { makeSecrets } from './secrets.ts';
 import { SEA_LEVEL } from '../../world/oceanProfile.ts';
 import { falls, torrentIn } from '../../world/torrents.ts';
 import { openWaterHere } from '../../world/openWater.ts';
+import { bayIn, HOLE_R, ICE_FACE } from '../../world/frozenBays.ts';
 import { fromGrotto, grottoIn, PEARL_AT } from '../../world/grottos.ts';
 import { wreckIn } from '../../world/wrecks.ts';
 import { chestOf } from '../../world/wreckHere.ts';
@@ -115,4 +116,51 @@ it('the pearl of a blue grotto is taken once, from the shore in it, and its pool
   useGameStore.setState({ travelGear: liveGear(JSON.parse(JSON.stringify(useGameStore.getState().travelGear))) });
   s.reset(); tick(20);
   expect([s.grotto.since(g!), s.offer(), s.use(), purse()]).toEqual([Infinity, null, false, paid]);
+});
+
+it('the old one under a frozen bay answers two knocks, breaks the ice at the third, gives once, and swims on under whoever comes back', () => {
+  seedClimate(12345);
+  useGameStore.setState({ isAlive: true, travelGear: {} });
+  const purse = () => useGameStore.getState().coins, tick = (n: number) => { while (n-- > 0) { clock += 250; s.tick(); } };
+  let b = null;
+  for (let i = -4; i < 4 && !b; i++) for (let j = -4; j < 4 && !b; j++) b = bayIn(i, j, surfaceBlockUnderfoot);
+  const stand = (r: number) => Object.assign(at, { x: b!.x + b!.dx * r, y: ICE_FACE + 1, z: b!.z + b!.dz * r }), had = purse();
+  stand(b!.r + 12); tick(20);
+  expect([s.listener.near()?.key, s.offer(), s.use()]).toEqual([b!.key, null, false]);
+  stand(HOLE_R + 9);
+  expect([s.offer(), s.use(), s.offer(), s.use()]).toEqual(['act.knock', true, null, false]);
+  tick(16);
+  expect([s.listener.state().does, s.offer(), s.use()]).toEqual(['by', 'act.knock.again', true]);
+  tick(16);
+  expect([s.listener.state().does, s.listener.broken(), s.use()]).toEqual(['comes', false, true]);
+  tick(14);
+  expect([s.listener.state().does, s.listener.broken()]).toEqual(['stands', true]);
+  tick(80);
+  const paid = purse();
+  expect([paid > had, s.listener.state().does, s.offer()]).toEqual([true, 'by', null]);
+  useGameStore.setState({ travelGear: liveGear(JSON.parse(JSON.stringify(useGameStore.getState().travelGear))) });
+  // Where somebody has built there is no ice.
+  useGameStore.setState({ worldBlocks: new Map([[`${Math.floor(b!.x) + 9}_${Math.floor(ICE_FACE)}_${Math.floor(b!.z)}`, 3]]) });
+  Object.assign(at, { x: b!.x + 2000 }); tick(40); stand(HOLE_R + 9); tick(20);
+  expect(s.listener.near()?.key).not.toBe(b!.key);
+  useGameStore.setState({ worldBlocks: new Map() });
+  Object.assign(at, { x: b!.x + 2000 }); tick(40); stand(HOLE_R + 9);
+  s.reset(); tick(20);
+  expect([s.listener.broken(), s.offer(), s.use(), purse()]).toEqual([false, null, false, paid]);
+});
+
+it('the village tells of the nearest wonder not seen yet, the compass holds it till one stands before it, and later there is another', () => {
+  seedClimate(12345);
+  useGameStore.setState({ isAlive: true, isDay: true, travelGear: {} });
+  s.reset();
+  const tick = (n: number) => { while (n-- > 0) { clock += 250; s.rumours.tick(true); } };
+  Object.assign(at, { x: 3, y: 52, z: 3 }); tick(200);
+  const first = s.rumours.leads()!;
+  expect(Math.hypot(first.x, first.z)).toBeLessThan(1500);
+  Object.assign(at, { x: first.x + 20, z: first.z }); tick(2);
+  expect(s.rumours.leads()).toBe(null);
+  Object.assign(at, { x: 3, z: 3 }); tick(40);
+  expect(s.rumours.leads()).toBe(null);
+  tick(1200);
+  expect(s.rumours.leads()).not.toBe(null);
 });

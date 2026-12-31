@@ -6,7 +6,7 @@
 import { CHUNK_SIZE } from './chunkLayout.ts';
 import { landmarkAt, type Landmark } from './shrines.ts';
 import { greater, isLandmarkChunk } from './landmarks.ts';
-import { CARVED, SPRINGS } from './worldSeed.ts';
+import { CARVED, says, SPRINGS } from './worldSeed.ts';
 import { getClimateSeed, surfaceBlockAt } from './climate.ts';
 import { blightHeartSite } from './blightHeart.ts';
 import type { BiomeName } from './biomeTable.ts';
@@ -40,7 +40,7 @@ export function greatLandmarkOf(gx: number, gz: number): Landmark | null {
     for (let cx = cx0; cx < cx0 + GREAT_CELL; cx++) {
       if (!isLandmarkChunk(cx, cz)) continue;
       const site = landmarkAt(cx, cz);
-      if (site && (!best || greater(site, best, seed >= CARVED))) best = site;
+      if (site && (!best || greater(site, best, says(seed, CARVED)))) best = site;
     }
   }
   greatCache.set(key, best);
@@ -85,7 +85,7 @@ export function landmarkStanding(site: Landmark): Standing {
     const great = isGreatLandmark(site);
     const { biome } = surfaceBlockAt(site.worldX, site.worldZ);
     const shrine = site.type === 0 ? null : shrineBeside(site);
-    const kind = landmarkKind(site, great, biome, !!shrine, Math.hypot(site.worldX - LAIR.x, site.worldZ - LAIR.z) < BONES_M, great && site.type !== 0 ? nearHome(site) : null, seed >= SPRINGS);
+    const kind = landmarkKind(site, great, biome, !!shrine, Math.hypot(site.worldX - LAIR.x, site.worldZ - LAIR.z) < BONES_M, great && site.type !== 0 ? nearHome(site) : null, says(seed, SPRINGS));
     s = { kind, biome, y: groundUnder(site.worldX, site.worldZ), yaw: kind === 'gate' && shrine ? Math.atan2(site.worldX - shrine.worldX, site.worldZ - shrine.worldZ) : landmarkYaw(site.worldX, site.worldZ, great ? siteHash(site.cx, site.cz, 53) : 0.5) };
     standing.set(key, s);
   }

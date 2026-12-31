@@ -3,7 +3,7 @@ import { Suspense, useEffect, useState, useSyncExternalStore, type ReactNode } f
 import { AnimatePresence } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
 import {
-  AchievementsPanel, BuildingTools, ChestInventoryPanel, ControlsPanel, CoopPanel, CratePanel, CreditsScreen, FieldGuidePanel, ForgePanel, HomeScreenPage,
+  AchievementsPanel, BuildingTools, ChestInventoryPanel, ControlsPanel, CoopPanel, CratePanel, CreditsScreen, DarkPage, FieldGuidePanel, ForgePanel, HomeScreenPage,
   Inventory, LandMapPage, PicturePage, PowersPanel, PupNamePanel, QuestLog, SeaMapPanel, SettingsPanel, TradingInterface, WorldManager,
 } from './panels/lazyPanels.ts';
 import { Standstill } from './Standstill.tsx';
@@ -85,6 +85,14 @@ export function MenuSystem({ showStats, setShowStats }: { showStats: boolean; se
   useEffect(() => { useGameStore.setState({ atTitle }); }, [atTitle]);
   useEffect(() => { useGameStore.setState({ panelCovering }); }, [panelCovering]);
 
+  // Whoever asked for a night with friends (title/TitleScreen.tsx) finds the invite made, once.
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get('hold') !== 'friends') return;
+    history.replaceState(null, '', '?hold');
+    openFromTitle('friends');
+    void import('../net/session.ts').then(({ openWorld }) => openWorld());
+  }, []);
+
   const Send = useGameStore((s) => s.lordViews?.Send);
   const goesOn = useSyncExternalStore(onCompany, inSession); // friends come and go while it is up
 
@@ -118,6 +126,7 @@ export function MenuSystem({ showStats, setShowStats }: { showStats: boolean; se
         {panel('showQuestLog', (onClose) => <Quests onClose={onClose} />)}
         {panel('showForge', (onClose) => <ForgePanel onClose={onClose} />)}
         {panel('showCrates', (onClose) => <CratePanel onClose={onClose} />)}
+        {panel('showDark', (onClose) => <DarkPage onClose={onClose} />)}
         {panel('showBuildingTools', (onClose) => <BuildingTools onClose={onClose} />)}
         {panel('showSettings', (onClose) => <SettingsPanel onClose={onClose} showStats={showStats} setShowStats={setShowStats} />)}
         {panel('showWorldManager', (onClose) => <WorldManager onClose={onClose} onOpenHomeScreen={() => openOnly('showHomeScreen')} onPlay={() => { shutPanel('showWorldManager'); enterPlay(); }} />)}

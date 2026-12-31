@@ -1,5 +1,5 @@
 // firstBlow.ts: what a new player is spared until they have done something. Every megabyte before a first blow loses some of them, and a third of what was
-// fetched by then was for later: the ship at the shore, the hens, what a monster drops, the voices of the third night. Whoever has played here before
+// fetched by then was for later: the hens, what a monster drops, the voices of the third night. Whoever has played here before
 // has it all at once.
 import { EVENTS, on } from '../game/eventBus.ts';
 import { useGameStore } from './useGameStore.tsx';

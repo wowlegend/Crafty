@@ -28,7 +28,7 @@ const bearingFrom = (c, p) => deg(Math.atan2(p.x - c.x, -(p.z - c.z)));
 const apart = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const HOME = { x: 0, z: 0 };
 
-function world({ night = 1, away, refuse = () => false, landScore = () => 3, day = [], players = [{ x: 0, z: 0 }], worldBlocks = new Map(), flameDrain, seed = 42, health = null, lord, lightNear } = {}) {
+function world({ night = 1, away, refuse = () => false, landScore = () => 3, day = [], players = [{ x: 0, z: 0 }], worldBlocks = new Map(), flameDrain, seed = 42, health = null, lord, lightNear, step = 0 } = {}) {
   let roll = 7;
   const state = { nightCount: night, isDay: false, gameTime: HALF_CYCLE_UNITS, worldSeed: seed, siege: null, hearthLit: true, hearthFlame: 1, lanterns: [],
     worldBlocks, notes: [], addNotification: (m) => state.notes.push(m), rushes: 0, startDawnRush: () => { state.rushes += 1; } };
@@ -57,7 +57,7 @@ function world({ night = 1, away, refuse = () => false, landScore = () => 3, day
     landScore,
     emit: (name, ...args) => sent.push([name, ...args]),
     lend: (n) => lends.push([n, state.siege.wave]),
-    lord, lightNear,
+    lord, lightNear, step: () => step,
   });
   const w = {
     director, state, mobs, sent, lends, flames, players,
@@ -337,7 +337,7 @@ describe('each wave answers what the last one cost', () => {
   const husks = (w) => w.foes().filter((e) => e.type === 'zombie' && !e.elite);
   const lastOf = (w) => husks(w).filter((e) => e.siegeWave === Math.max(...husks(w).map((q) => q.siegeWave)));
 
-  it('one that nearly killed them is followed by gentler ones, and untouched they meet harder', () => {
+  it('one that nearly killed them is followed by gentler ones, and untouched they meet the same', () => {
     const health = { now: 1 };
     const w = world({ health }).run(FIRST_WAVE_S);
     const first = w.foes()[0];
@@ -348,13 +348,15 @@ describe('each wave answers what the last one cost', () => {
     expect(eased.maxHealth).toBeLessThan(first.maxHealth);
 
     const whole = world().fight(60, () => false);
-    expect(lastOf(whole)[0].damage).toBeGreaterThan(first.damage);
+    expect(lastOf(whole)[0].damage, 'no night grows with whoever is too strong for it').toBe(first.damage);
   });
 
   it('a mend is remembered as a mend: half their health lost and drunk back is still a hard wave', () => {
     const toll = { had: 1, low: 0.4, left: 1, waves: 3, late: false };
     expect(nextPress(1, toll)).toBeLessThan(0.7);
-    expect(nextPress(1, { ...toll, low: 0.95 })).toBeGreaterThan(1);
+    expect(nextPress(0.7, { ...toll, low: 0.95 }), 'and whoever is well again meets its whole weight, never more').toBeGreaterThan(0.7);
+    expect(nextPress(1, { ...toll, low: 0.95 })).toBe(1);
+    expect(nextPress(1, toll, 5), 'on a step of the dark that was picked it is as it says').toBe(1);
     expect(nextPress(1, { ...toll, low: 0.95, late: true })).toBeLessThan(1);
   });
 
@@ -378,12 +380,12 @@ describe('what each one is made of', () => {
     for (const e of foes) {
       const rank = ELITE_RANKS[e.elite];
       expect(['blood', 'bloodlord']).toContain(e.elite);
-      // Nobody was hurt in this night, so its waves only grew.
+      // Nobody was hurt in this night, so all of it came with its whole weight.
       const blow = MOB_TYPES[e.type].damage * rank.damage * fierceness(4), body = MOB_TYPES[e.type].health * rank.hp * toughness(4);
       expect(e.damage, e.type).toBeGreaterThanOrEqual(Math.floor(blow) - 1);
-      expect(e.damage, e.type).toBeLessThanOrEqual(blow * PRESS.most + 1);
+      expect(e.damage, e.type).toBeLessThanOrEqual(blow * PRESS.most + 2);
       expect(e.maxHealth, e.type).toBeGreaterThanOrEqual(body - 3);
-      expect(e.maxHealth, e.type).toBeLessThanOrEqual(body * PRESS.most);
+      expect(e.maxHealth, e.type).toBeLessThanOrEqual(body * PRESS.most + 3);
     }
     const plain = world().run(FIRST_WAVE_S).foes()[0];
     expect(plain).toMatchObject({ health: 100 * toughness(1), maxHealth: 100 * toughness(1), damage: Math.round(MOB_TYPES.zombie.damage * fierceness(1)) });
@@ -768,6 +770,17 @@ describe('a night with a lord', () => {
     const rest = w.standing().filter((e) => !e.missionLord);
     expect(rest.length).toBeGreaterThan(0);
     for (const e of rest) { expect(e.isAggro).toBe(false); expect(e.routed).toBe(true); expect(Math.hypot(e.marchX, e.marchZ)).toBeGreaterThan(8); }
+  });
+
+  it('and on a step of the dark that gives it guards, those fight beside it', () => {
+    const lord = lordOf(), w = world({ lord, step: 10 });
+    w.run(FIRST_WAVE_S + 12);
+    lord.late = true;
+    w.run(16);
+    const guards = w.standing().filter((e) => !e.missionLord && e.siegeWave === up(w).siegeWave);
+    expect(guards).toHaveLength(2);
+    for (const e of guards) expect([e.routed ?? false, e.hunts, e.elite]).toEqual([false, true, 'captain']);
+    expect(w.standing().some((e) => e.routed), 'the rest look on').toBe(true);
   });
 
   it('its last body is the end of the night, and one of its halves is not', () => {

@@ -27,6 +27,7 @@ export interface PanelsTakes {
   setShowInventory: Flag;
   setShowQuestLog: Flag;
   setShowCrates: [show: boolean];
+  setShowDark: [show: boolean];
   setShowForge: Flag;
   setShowSettings: Flag;
   setShowBuildingTools: Flag;
@@ -53,6 +54,9 @@ export const panels = (set: SetState) => ({
   setShowQuestLog: (show) => set((state) => ({ showQuestLog: typeof show === 'function' ? show(state.showQuestLog) : show })),
   showCrates: false,
   setShowCrates: (show) => set({ showCrates: !!show }),
+  // How deep the night goes (ui/DarkPage.tsx).
+  showDark: false,
+  setShowDark: (show) => set({ showDark: !!show }),
   // Mara's Forge (ui/panels/ForgePanel.tsx), opened by talking to her.
   showForge: false,
   setShowForge: (show) => set((state) => ({ showForge: typeof show === 'function' ? show(state.showForge) : show })),

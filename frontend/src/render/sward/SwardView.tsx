@@ -6,7 +6,7 @@ import { crowns } from './crowns.ts';
 import { PROVED_MS, firstTime } from './firstTime.ts';
 import { FIRST, SWARD_TIERS, Sward } from './sward.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
-import { shown as pictured, turn } from '../../utils/turns.ts';
+import { curtainUp, shown as pictured, turn } from '../../utils/turns.ts';
 import { SwardMaterial } from './swardMaterial.ts';
 import { onGraphicsBack } from '../graphicsBack.ts';
 
@@ -45,7 +45,7 @@ export function SwardView({ bodies, shown, onStands }: { bodies: THREE.Vector4[]
     // Its own light is held back until its shader is built (stagedDraws.ts), and three says nothing of that.
     mesh.onAfterRender = () => { if (!mesh.userData.stands && calls() > drawn && sward.clean === FIRST) { mesh.userData.stands = true; onStands(true); proved = setTimeout(() => firstTime.proved(), PROVED_MS); } };
     sward.broke = () => { firstTime.lost(); if (gone) return; mesh.userData.stands = false; onStands(false); setHere(false); setRefused(true); };
-    pictured().then(() => turn()).then(async () => {
+    pictured().then(curtainUp).then(() => turn()).then(async () => {
       if (gone) return;
       crowns.due = true;
       await sward.load((gl.backend as unknown as { device: GPUDevice }).device);

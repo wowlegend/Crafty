@@ -13,14 +13,16 @@ import { litLights } from '../game/lights.ts';
 import { applyGravity } from '../game/locomotion.ts';
 import { endString } from '../game/meleeString.ts';
 import { RESUME_PROBE_MAX_SEC, SPAWN_FREEZE_Y, SPAWN_PROBE_MAX_SEC, anchorGround, followBlindDrop, isVoidFall, resolveResumeSpawn, resolveSpawnGround, respawnAnchor, resumeBesideEmptyColumn, resumeColumnProbe, returnToSpawn, riseGround, spawnHold, spawnSpot } from '../game/spawnPlacement.ts';
+import { ringOf } from '../game/vigil.ts';
 import { deeds } from '../game/playerDeeds.ts';
 import { stuckInRock } from '../game/stuckInRock.ts';
 import { sceneAbout } from '../missions/solid.ts';
 import { net } from '../net/company.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { resetTravel } from '../travel/travel.ts';
-import type { Point, SavedSpot } from '../types/place.ts';
+import type { Flat, Point, SavedSpot } from '../types/place.ts';
 import { surfaceBlockAt } from '../world/climate.ts';
+import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
 import { endDodge } from './dodge.ts';
 import { unindexed, waterAt } from './probe.ts';
 import { STOPPED, type Frame, type Self } from './self.ts';
@@ -76,11 +78,14 @@ export function lieDead(p: Self, f: Frame) {
   eye.z = THREE.MathUtils.lerp(eye.z, at.z, 0.85);
 }
 
+/** Where the night is held nobody rises in the dark: a lamp lit when the fire was greater may stand far outside its light now. */
+const inTheLight = (at: Flat) => { const { vigil } = useGameStore.getState(); return !vigil || Math.hypot(at.x - HEARTH_BRAZIER.x, at.z - HEARTH_BRAZIER.z) < ringOf(vigil.step); };
+
 /** Where one who fell at `fell` rises: the door of the mission they fell in, or the lit light nearest there, or, where that is the Hearth and they have the pup to bring to it, a little way back. Null is home, and so it always is among
  *  strangers: a page does not know whose a lantern is, and one may stand at the foot of a pit. */
 export const risesAt = (fell: Point) => {
   const { mission } = GameMethods;
-  return net.common ? null : mission?.riseAt(fell) ?? respawnAnchor(fell.x, fell.z, litLights(useGameStore.getState())) ?? mission?.riseLate?.(fell) ?? null;
+  return net.common ? null : mission?.riseAt(fell) ?? respawnAnchor(fell.x, fell.z, litLights(useGameStore.getState()).filter(inTheLight)) ?? mission?.riseLate?.(fell) ?? null;
 };
 
 /** The same place as a spot a save can hold, for whoever closes the page while they lie there: half a metre over its floor, since a load

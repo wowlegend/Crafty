@@ -5,6 +5,7 @@ import { makeSeededRandom } from '../game/seededRandom.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { getClimateSeed, surfaceBlockUnderfoot } from '../world/climate.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
+import { underIce } from '../world/bayHere.ts';
 import { byRock } from '../world/grottoHere.ts';
 import { type Pod, type PodName, PODS, POD_SQUARE_M, podIn, roundX, roundZ } from '../world/pods.ts';
 import { burstShape, createBurstMaterial, createPodMaterial, type Led, POD_STRIDE } from './podMaterial.ts';
@@ -58,7 +59,7 @@ export function Pods() {
   /** Writes who is near. */
   function stock(name: PodName) {
     const { own, meshes } = kits[name], to = own.array as Float32Array, { many } = PODS[name];
-    const near = ORDER.map(([di, dj]) => seen.known.get(`${seen.i + di} ${seen.j + dj}`)).filter((k) => k?.pod.name === name && !byRock(k.pod.x, k.pod.z, k.pod.wide * 1.1)).slice(0, MOST) as Known[];
+    const near = ORDER.map(([di, dj]) => seen.known.get(`${seen.i + di} ${seen.j + dj}`)).filter((k) => k?.pod.name === name && !byRock(k.pod.x, k.pod.z, k.pod.wide * 1.1) && !underIce(k.pod.x, k.pod.z, k.pod.wide * 1.1)).slice(0, MOST) as Known[];
     near.forEach(({ pod, all }, p) => all.forEach((m, k) => to.set([pod.x, pod.z, pod.wide, pod.turn, m.behind, m.beside, m.dice, m.size], (p * many + k) * POD_STRIDE)));
     for (const m of meshes) (m.geometry as THREE.InstancedBufferGeometry).instanceCount = near.length * many;
     own.needsUpdate = true;
@@ -67,7 +68,7 @@ export function Pods() {
   /** One hears them come down, near by. */
   function listen(x: number, z: number) {
     for (const [key, known] of seen.known) {
-      if (!known || byRock(known.pod.x, known.pod.z, known.pod.wide * 1.1)) continue;
+      if (!known || byRock(known.pod.x, known.pod.z, known.pod.wide * 1.1) || underIce(known.pod.x, known.pod.z, known.pod.wide * 1.1)) continue;
       const { pod, all } = known;
       if (Math.hypot(pod.x - x, pod.z - z) > pod.wide * 1.3 + 60) continue;
       const { mps, stride, air } = PODS[pod.name];

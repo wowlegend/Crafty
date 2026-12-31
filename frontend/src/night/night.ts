@@ -6,7 +6,9 @@ import { NIGHT_VOICES, BLOOD_VOICES, installNightVoices } from './voices.ts';
 import { emit, on, EVENTS } from '../game/eventBus.ts';
 import { startSiegeDirector } from './siegeRun.ts';
 import { lordsOn } from './lords/on.ts';
-import { installLords } from './lords/run.ts';
+import { installLords, lastAt } from './lords/run.ts';
+import { DEEP_STRINGS } from './deepWords.ts';
+import { watchDeep } from './deep.ts';
 import { LORD_STRINGS } from './lords/words.ts';
 import { LORD_VOICES } from './lords/voices.ts';
 import { LordWorld } from './lords/views.tsx';
@@ -39,6 +41,7 @@ import { CrateDropRender } from './spoilsViews.tsx';
 import { spillCoins, dropCrate } from './spoils.ts';
 import { installBloodSky } from '../render/bloodSky.ts';
 import { fetchCrate } from '../render/CrateModel.tsx';
+import { firstBlow } from '../store/firstBlow.ts';
 import { makeDungeonGuardians } from './dungeonGuardians.ts';
 import { makeRoomPrize } from './roomPrize.ts';
 import { pickRelic } from '../arms/relicPowers.ts';
@@ -78,9 +81,16 @@ export function installNight() {
   // Each night ends with a lord of the dark (night/lords).
   if (lordsOn) {
     mergeStrings(LORD_STRINGS);
+    mergeStrings(DEEP_STRINGS);
     for (const [name, make] of Object.entries(LORD_VOICES)) idle(() => registerVoices({ [name]: make }));
   }
   startSiegeDirector({ lord: lordsOn ? installLords() : undefined });
+  // Where friends hold the night round one fire, its own part comes too (vigil/run.ts).
+  let held = false;
+  const holds = ({ vigil }: { vigil: object | null }) => { if (vigil && !held) { held = true; void import('../vigil/run.ts').then(({ installVigil }) => installVigil()); } };
+  holds(useGameStore.getState());
+  useGameStore.subscribe(holds);
+  if (lordsOn) watchDeep(useGameStore, { fellAt: () => lastAt });
   if (lordsOn) useGameStore.setState({ lordViews: { World: LordWorld, Bar: LordBar, Tonight: TonightCard, called, Send: SendNight } });
   if (lordsOn) watchNights();
   // After the siege's own dawn handler, so the marchers it releases are free for the payoff's rout.
@@ -161,7 +171,7 @@ export function installNight() {
   });
   if (first.stage() !== 'done') {
     if (leadsWorld()) opening.due();
-    setTimeout(fetchCrate, 8000); // the brute's is a minute away
+    void firstBlow().then(fetchCrate); // the brute's comes at the end of the fight
     const offKill = on(EVENTS.mobKill, (_type, at, _source, entity) => { if (at && entity) first.fell(entity, at); });
     let quarter = 0;
     const timer = setInterval(() => {

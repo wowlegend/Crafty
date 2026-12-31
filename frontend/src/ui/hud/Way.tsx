@@ -38,11 +38,18 @@ export const ObjectiveLine = React.memo(() => {
   );
 });
 
+/** How many nights friends have held, where they hold one fire (vigil/hud.tsx). */
+function HeldSlot() {
+  const Held = useGameStore((s) => s.vigilViews?.Held ?? null);
+  return Held && <Held />;
+}
+
 /** `children` hang under it in the same column (the fight: HUD.jsx), so a long line moves them down instead of meeting them. */
 export const Way = ({ treasureChests, bossSystem, children }: CompassSources & { children?: ReactNode }) => {
   return <div className="way" data-testid="hud-way">
     <Compass treasureChests={treasureChests} bossSystem={bossSystem} />
     <i className="compass-needle" />
+    <HeldSlot />
     <ObjectiveLine />
     <FireLeft />
     {children}

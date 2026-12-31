@@ -309,6 +309,78 @@ const covered = later(async ({ use, store }, H) => {
 const fresh = (where) => `async (o) => { window.__film.L.clear(); o.store.setState({ missionShot: null }); window.__cover = null; return (${where})(o); }`;
 const both2 = (a, b) => `async (o) => { await (${a})(o); await (${b})(o); }`;
 
+/** Friends round one fire in the dark (src/vigil/): `H.vigil` sets how far the fire has grown and what lies about, and stands three friends there, each at a
+ *  thing of their own; `H.friends` moves them and lets them strike. */
+const together = `async (o, H) => {
+  const { S, store, use, clock } = o;
+  await H.load({ v: '/src/game/vigil.ts', session: '/src/net/session.ts', eyes: '/src/net/ui/Friends.tsx' });
+  while (!H.M.methods.GameMethods.vigil) await clock.step(50);
+  H.clear();
+  store.setState({ hearthLit: true, hearthFlame: 1, withFriends: true, missionCard: null });
+  if (!H.M.session.currentPlay()) await H.M.session.openWorld();
+  H.vigil = (more, loads = []) => { let v = { ...H.M.v.FRESH, ...more }; for (const [kind, x, z, by = null] of loads) { v = H.M.v.lays(v, kind, { x, y: (S().getMobGroundLevel(x, z) ?? 52) + 0.35, z }); if (by !== null) v = H.M.v.takes(v, v.next - 1, by); } store.setState({ vigil: v }); };
+  const height = (x, z) => S().getMobGroundLevel(x, z) + H.M.eyes.EYE_OVER_FEET_M;
+  H.mates = (list) => {
+    H.crew = list.map(([hero, x, z, weapon, load], i) => ({ id: 1 + i, self: false, name: ['', ''], colour: [2, 5, 4][i], x, y: height(x, z), z, yaw: 0, pitch: 0, alive: true, grounded: true, dodging: false, gliding: false, held: false, away: false, beast: null, hero, weapon, level: 7,
+      health: 1, spell: null, swingAt: 0, swingStep: 0, heavy: false, castAt: 0, hurtAt: 0, emote: null, deck: null, seen: true, track: [], slip: { x: 0, y: 0, z: 0 }, ahead: Infinity, behind: 0, swings: null, casts: null, hurts: null, emoteAt: -Infinity, pointAt: -Infinity, load, next: 0 }));
+    H.M.session.currentPlay().friends.splice(0, 9, ...H.crew);
+    H.M.session.useCoop.setState((c) => ({ version: c.version + 1 }));
+  };
+  /** Toward \`p\` at a run, no nearer than \`near\`. */
+  H.goes = (f, p, dt, near = 2) => {
+    const dx = p.x - f.x, dz = p.z - f.z, d = Math.hypot(dx, dz);
+    f.yaw = Math.atan2(-dx, -dz);
+    if (d > near) { const m = Math.min(d - near, 5.4 * dt); f.x += dx / d * m; f.z += dz / d * m; }
+    f.y = height(f.x, f.z);
+    return d;
+  };
+  H.fights = (dt) => { for (const f of H.crew) { const m = H.alive().sort((a, b) => Math.hypot(a.position.x - f.x, a.position.z - f.z) - Math.hypot(b.position.x - f.x, b.position.z - f.z))[0]; if (!m) continue; const d = H.goes(f, m.position, dt, 2.1), t = performance.now();
+    if (d < 3 && t > f.next) { f.next = t + 520; f.swingAt = t; f.swingStep = f.swingStep % 3 + 1; H.M.methods.GameMethods.damageMob(m.id, 60, 'physical', 'player'); } } };
+}`;
+const joined = (fn) => later(`async (o, H) => { await (${together})(o, H); await (${String(fn)})(o, H); }`);
+/** By day: logs come in from three sides, the hero's is thrown, and at that the fire grows and the dark goes back. */
+const feeding = joined(async (o, H) => {
+  H.hero({ weapon: 'Iron Sword', level: 6 });
+  await H.stand(5.5, 21, 54, 60);
+  H.turn(0.2, -0.02);
+  H.vigil({ held: 2, step: 1, fed: 1 }, [['log', 5.5, 21, 0], ['horn', -9, 9, 1], ['log', 12, 12]]);
+  H.mates([[1, -12, 13, 'Galewing Knives'], [2, 13, 14, null], [0, -4, -14, 'Iron Sword']]);
+  H.script(H.keysFor([[200, 2500, 'KeyW']]), H.blows([[2700, 2780]]));
+});
+const fed = now(({ ms, S }, H) => {
+  const dt = H.dt(ms);
+  if (ms < 1) return;
+  H.play(ms);
+  H.look({ x: 0.5, y: ms > 3600 ? 60 : 53.6, z: -3.9 }, dt, ms > 3600 ? 1.4 : 5, 0.02);
+  const [a, b, c] = H.crew;
+  if (H.goes(a, { x: 0.5, z: -3.9 }, dt, 2.7) < 2.8 && !H.gave) { H.gave = true; H.vigil({ ...S().vigil, fed: 3 }, S().vigil.loads.filter((l) => l.by === 0).map((l) => [l.kind, l.x, l.z, 0])); }
+  H.goes(b, { x: 12, z: 12 }, dt, 1.4); H.goes(c, { x: -2, z: -7 }, dt, 1.6);
+});
+/** By night: they come out of the dark, and the four stand before the fire. */
+const holding = joined(async ({ store }, H) => {
+  H.hero({ weapon: 'Worldbreaker', level: 9, health: 2600 });
+  await H.stand(-2.5, 11, 54, 60);
+  H.turn(Math.PI + 0.1, 0.03);
+  H.vigil({ held: 6, step: 0 }, [['log', -2.5, 11, 0]]);
+  H.mates([[1, -7, 9, 'Galewing Knives'], [2, 3.5, 9, null], [0, 1.2, 12, 'Iron Sword']]);
+  for (const [type, x, z, health] of [['zombie', -3, 25, 160], ['zombie', -5.4, 26, 160], ['skeleton', -0.6, 27, 160], ['duskhound', 3, 26, 200], ['moss_brute', -8, 30, 700], ['zombie', 2, 31, 200], ['duskhound', -11, 28, 200], ['skeleton', 5, 33, 200], ['zombie', -4, 34, 200], ['emberhusk', 0, 37, 420], ['zombie', -7, 38, 200], ['spider', 7, 30, 200]]) H.come(type, x, z, { health });
+  H.script(H.blows([[1500, 1580], [2700, 2780], [3150, 3230], [3600, 4350], [5200, 5280], [5650, 5730], [6100, 6850], [7600, 7680], [8000, 8750]]), H.keysFor([[2100, 2600, 'KeyW'], [4600, 5200, 'KeyW'], [7000, 7100, 'ShiftLeft']]));
+});
+const held = now(({ ms }, H) => {
+  const dt = H.dt(ms);
+  if (ms < 1) { H.hold(); return; }
+  H.play(ms);
+  const n = H.near();
+  if (n) H.look({ x: n.e.position.x, y: n.e.position.y + 1, z: n.e.position.z }, dt, 5);
+  H.fights(dt);
+});
+/** From over the village: what the fire has eaten, ring by ring, is the land that is theirs. */
+const ringed = joined(async (o, H) => { H.vigil({ held: 0, step: 0 }); H.mates([]); });
+const opens = now(({ ms, store, S }, H) => {
+  const step = ms < 1200 ? 0 : ms < 3000 ? 2 : ms < 4800 ? 4 : ms < 6600 ? 5 : 6;
+  if (S().vigil.step !== step) store.setState({ vigil: { ...S().vigil, step } });
+});
+
 const wakesWings = later(async (o, H) => { H.M.methods.GameMethods.powers.wake('dragon', 60000); });
 const DAWN = (x, o = {}) => ({ eye: [-12, 68, 70], look: [x, 65, -20], fov: 58, ...o });
 const COVERS = {
@@ -343,6 +415,9 @@ export const TRAILER = {
   ...both('t-crown', { at: 0.43, weather: 'fair', seconds: 10.8, keep: [[1.4, 10.8]], ready: crown, each: crowning, wait: 12000, camera: (t) => ({ eye: [4 - ease(t) * 2.4, 2.5 + ease(t) * 0.6, -22], look: [-8, 61, -60], fov: 45 - ease(t) * 6 }) }, { keep: [[4.8, 10.8]], camera: (t) => ({ eye: [3 - ease(t) * 2, 2.5 + ease(t) * 0.6, -22], look: [-8.6, 62, -60], fov: 68 - ease(t) * 8 }) }),
   ...both('t-climb', { at: 0.27, weather: 'fair', seconds: 3.6, keep: [[0.8, 3.6]], ready: lane, each: homeward, wait: 6000 }),
   ...both('t-tower', { at: 0.2, weather: 'clear', seconds: 3, keep: [[0.6, 3]], where: attic, ready: inside, each: turned, wait: 5000 }, { keep: [[0.6, 2.7]] }),
+  ...both('t-hold-feed', { query: '&hold', at: 0.44, weather: 'fair', seconds: 8, keep: [[0.2, 8]], ready: feeding, each: fed, wait: 5000 }),
+  ...both('t-hold-night', { query: '&hold', at: 0.7, weather: 'clear', seconds: 10, keep: [[0.3, 10]], ready: holding, each: held, wait: 5000 }),
+  ...both('t-hold-open', { query: '&hold', at: 0.47, weather: 'fair', seconds: 9, ready: ringed, each: opens, wait: 5000, camera: (t) => ({ eye: [-30 + t * 26, 62 + ease(t) * 40, 96 + ease(t) * 50], look: [0, 50, -10], fov: 58 }) }),
   // For a cover: pictures, not films (`--scale 2 --fps 30`); an angle is held 1.4 s, and its still is best at 0.45 or 0.94 of that.
   'cover-valley': { size: [1280, 720], at: 0.02, weather: 'fair', ...angles(COVERS.valley), where: fresh(setAir(AIR.home)), ready: both2(asDragon, covered), begin: wakesWings, each: posing(COVERS.valley), wait: 5000 },
   'cover-giant': { size: [1280, 720], at: 0.1, weather: 'fair', ...angles(COVERS.giant), where: fresh(beach), ready: both2(ashore, covered), begin: wakes, each: posing(COVERS.giant), wait: 3000 },
