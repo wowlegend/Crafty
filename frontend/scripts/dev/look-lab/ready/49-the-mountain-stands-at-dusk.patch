@@ -1,0 +1,26 @@
+diff --git a/docs/superpowers/decisions.d/2026-12-31-the-mountain-stands-at-dusk.md b/docs/superpowers/decisions.d/2026-12-31-the-mountain-stands-at-dusk.md
+new file mode 100644
+index 000000000..13f83187a
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2026-12-31-the-mountain-stands-at-dusk.md
+@@ -0,0 +1,5 @@
++# The great mountain is not seen through at dusk (31 December 2026)
++
++Rain takes the far range away altogether, by how thick the air is. The mist of a fair dawn or dusk over water is as thick by that number, so from any shore the great
++mountain was a ghost at the two finest hours of the day, with the clouds behind it shining through. `render/heightFogNode.ts` `fromAfarNode` thins that mist for the
++range already (`veiled`); what hides it goes by the same number now, and it stands rose and whole in the evening. Rain and storm hide it as before.
+diff --git a/frontend/src/render/heightFogNode.ts b/frontend/src/render/heightFogNode.ts
+index b9ad50ab9..fbfa71147 100644
+--- a/frontend/src/render/heightFogNode.ts
++++ b/frontend/src/render/heightFogNode.ts
+@@ -102,8 +102,8 @@ export const fromAfarNode = Fn(([rgb, dir, clean, low]: [Vec3, Vec3, Float, Floa
+   const veiled = thick.sub(max(thick.sub(1), 0).mul(0.55).mul(u.open));
+   const through = pow(vec3(clean), vec3(...AIR_BETA).mul(veiled.add(0.7).add(low.mul(3)))).toVar();
+   const air = mix(airAlong(dir).air, horizonAirNode(dir), low.mul(0.75).add(0.25).mul(u.open)).mul(mix(vec3(1), vec3(0.42, 0.5, 0.62), gap.mul(low.mul(0.6).oneMinus())));
+-  // Rain takes all of it away: its air is paler than a storm's clouds behind it, and it would stand there cut out of paper.
+-  const out = smoothstep(5, 14, thick).oneMinus();
++  // Rain takes all of it away: its air is paler than a storm's clouds behind it, and it would stand there cut out of paper. The mist of a fair dusk does not, or the clouds shine through it.
++  const out = smoothstep(5, 14, veiled).oneMinus();
+   const seen = rgb.mul(through).add(air.mul(vec3(1).sub(through))) as unknown as Vec3;
+   return vec4(isDarkWorld() ? farInDark(seen) : seen, smoothstep(0.004, 0.05, pow(clean, veiled)).mul(out));
+ });

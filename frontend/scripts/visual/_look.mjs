@@ -124,6 +124,10 @@ export const LOOK = {
     return { eye: on([-66, 58, 24], [-150, 42, 4], [-228, 38, -6]), look: on([-200, 44, 14], [-250, 46, -8], [-190, 66, -170]), fov: 68 }; } },
   // The day ends over the village, an hour and a half in a quarter of a minute: the last sun climbs the great mountain (render/afterglow.ts).
   'day-ends': { size: [1280, 720], at: 0.483, weather: 'fair', seconds: 16, each: ({ t, S, L }) => { L.clearHostiles({ radius: 400 }); S().setTimeOfDay((17.6 + t * 1.5) / 24); }, wait: 12000, camera: (t) => ({ eye: [6 - ease(t) * 4, 53.4 + ease(t) * 3.5, 40 - ease(t) * 4], look: [-10, 58 + ease(t) * 3, -13], fov: 58 }) },
+  // Under the great mushrooms of a swamp by night (render/trees/growTree.ts mushroom), up to their gills.
+  mushrooms: { size: [1280, 720], at: 0.67, weather: 'fair', seconds: 15, each: calm, wait: 14000, camera: (t) => ({ eye: [584 + ease(t) * 9, 1.7, -331 + ease(t) * 9], look: [594 + ease(t) * 8, 36 + ease(t) * 5, -311], fov: 70 }) },
+  // The day ends over still water, with the great mountain in it (render/waterMaterial.ts).
+  'lake-dusk': { size: [1280, 720], at: 0.49, weather: 'fair', seconds: 14, each: ({ t, S, L }) => { L.clearHostiles({ radius: 400 }); S().setTimeOfDay((17.75 + t * 0.75) / 24); }, wait: 14000, camera: (t) => ({ eye: [-270 - ease(t) * 2, 1.7 + ease(t) * 0.8, -450 - ease(t) * 4], look: [-289, 33.5 + ease(t) * 3, -507], fov: 68 }) },
   // The same bay by night, its waves shining, from the sand up to the northern lights.
   'bay-night': { size: [1280, 720], at: 0.69, weather: 'fair', seconds: 12, each: calm, wait: 14000, camera: (t) => ({ eye: [-92 - ease(t) * 26, 41.5 + ease(t) * 4, 14], look: [-190, 40 + ease(t) * 26, 20 - ease(t) * 60], fov: 68 }) },
   // Up behind the crest of a snow peak and over it, till the whole land lies below (render/air.ts HAZE_RISE).

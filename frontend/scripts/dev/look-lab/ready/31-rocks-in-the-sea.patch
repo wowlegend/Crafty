@@ -481,15 +481,15 @@ index 79b463333..388797e9e 100644
      expect(mintWorldSeed(() => rolls[i++], (s) => s === third)).toBe(third);
      expect(mintWorldSeed(() => 0.5, () => false)).toBe(FIRST_WORLD_SEED);
 diff --git a/frontend/src/world/worldMint.ts b/frontend/src/world/worldMint.ts
-index 21b658029..109d406f3 100644
+index 17eeaa0ea..3be655250 100644
 --- a/frontend/src/world/worldMint.ts
 +++ b/frontend/src/world/worldMint.ts
 @@ -11,7 +11,7 @@ import { blightHeartSite } from './blightHeart.js';
  import { WATCHTOWER } from './hubLayout.ts';
  import { landBeforeMissions } from './heightAt.js';
  import { OCEAN_CONTINENT_THRESHOLD } from './oceanProfile.js';
--import { CARVED, FIRST_WORLD_SEED, resolveWorldSeed, says, SPRINGS } from './worldSeed.ts';
-+import { CARVED, FIRST_WORLD_SEED, resolveWorldSeed, says, SPRINGS, STACKED } from './worldSeed.ts';
+-import { CARVED, FIRST_WORLD_SEED, resolveWorldSeed, says, SPRINGS, SPRINGS_CAME } from './worldSeed.ts';
++import { CARVED, FIRST_WORLD_SEED, resolveWorldSeed, says, SPRINGS, SPRINGS_CAME, STACKED } from './worldSeed.ts';
  import { columnSurface } from './columnSurface.ts';
  import { missionSites } from '../missions/sites.ts';
  import { seaPlace } from '../sea/seaColumn.js';
@@ -502,15 +502,15 @@ index 21b658029..109d406f3 100644
      if (seed !== FIRST_WORLD_SEED && playable(seed)) return seed;
    }
    return FIRST_WORLD_SEED;
-@@ -106,6 +106,7 @@ const CARVED_SINCE = Date.parse('2026-12-24T23:00:00Z');
- /** Every world had the warm springs for some hours, and those made in them keep theirs, which their seeds do not say. Asked once, too (`springsAsked`). */
- const SPRINGS_CAME = Date.parse('2026-12-31T02:40:00Z');
+@@ -104,6 +104,7 @@ export function mintWorldSeed(rng: () => number = Math.random, playable: (seed:
+ /** From here on every new world was a carved one: the first game that carved had been live for some hours. */
+ const CARVED_SINCE = Date.parse('2026-12-24T23:00:00Z');
  type Cells = Iterable<readonly [cell: string, block: number]>;
 +type Saved = { worldSeed?: unknown; landKept?: unknown; landAsked?: unknown; springsAsked?: unknown; ship?: unknown } | null | undefined;
  
  /** Whether what was built and dug in a world was done on its old ground rather than on the new. Of a column where the two differ, a floor lies on the
   *  ground or in its top cell, a pit begins at that cell, and a felled tree stood on it; anything else speaks against that ground. */
-@@ -130,8 +131,27 @@ function builtOnOld(blocks: Cells, was: Noise, now: Noise): boolean {
+@@ -128,8 +129,27 @@ function builtOnOld(blocks: Cells, was: Noise, now: Noise): boolean {
   *  ground under something built or dug, under whoever was left standing there, or under a mission; then it keeps the land it has for good, and
   *  its save says so (`landKept`), so that a friend who comes in stands on the same. `begun`: when the world was made. For a week from 24 December 2026
   *  such worlds were carved though the land near home moves too, where another landmark levels it, and houses there were buried. Those get their own land
@@ -573,7 +573,7 @@ index b7cc001dc..26ff4f5c4 100644
    return { noise2D, noise3D };
  }
 diff --git a/frontend/src/world/worldSeed.ts b/frontend/src/world/worldSeed.ts
-index ada743135..4c90a0a80 100644
+index 6b985c3f9..06b986da6 100644
 --- a/frontend/src/world/worldSeed.ts
 +++ b/frontend/src/world/worldSeed.ts
 @@ -4,7 +4,7 @@
@@ -585,7 +585,7 @@ index ada743135..4c90a0a80 100644
   * And over all its words, by steps of 2^40, stands the law it is under, a winter that never ends for one: a later game's too. Under a law it does not know this one shows the land as it is without.
   */
  export const DEFAULT_WORLD_SEED = 12345;
-@@ -14,9 +14,9 @@ export const STACKED = 4 * CARVED;
+@@ -16,9 +16,9 @@ export const SPRINGS_CAME = Date.parse('2026-12-31T02:40:00Z');
  /** What one law more adds to a seed, and how many there may be. */
  export const LAW_STEP = 2 ** 40, LAWS_MOST = 1000;
  /** The world a first visit plays: the one the opening was tuned on. */
@@ -629,10 +629,10 @@ index db0dc6ec2..283db7c8e 100644
      useGameStore.getState().setTerrainWorker(next);
      expect(next.postMessage).not.toHaveBeenCalled();
 diff --git a/frontend/tests/gates/world-seed-gates.test.js b/frontend/tests/gates/world-seed-gates.test.js
-index de9be22f7..c814ff836 100644
+index b5b39baaf..e3d61f8ad 100644
 --- a/frontend/tests/gates/world-seed-gates.test.js
 +++ b/frontend/tests/gates/world-seed-gates.test.js
-@@ -28,6 +28,8 @@ const HEIGHTS_12345 = [
+@@ -29,6 +29,8 @@ const HEIGHTS_12345 = [
  const CAVES_12345 = [[0, 10, 0, -0.5572589052839505], [13, 5, -7, -0.2699902144148247], [-40, 18, 90, -0.896486407036945]];
  // [x, z, salt, vegRandom]
  const VEG_12345 = [[0, 0, 1, 0.6457411211449653], [17, -9, 2, 0.7205204910133034], [-250, 413, 5, 0.021442909026518464]];
@@ -641,7 +641,7 @@ index de9be22f7..c814ff836 100644
  const FIELDS = ['continent', 'moisture', 'temperature', 'n', 'baseHeight'];
  
  const OPENED_ON = getClimateSeed(); // before any world is loaded or seeded here
-@@ -38,7 +40,7 @@ it('the page opens on one world: the store, the worker and what the main thread
+@@ -39,7 +41,7 @@ it('the page opens on one world: the store, the worker and what the main thread
  describe("seed 12345 builds today's terrain", () => {
    it('the default seed is 12345, and an absent or corrupt seed resolves to it', () => {
      expect(DEFAULT_WORLD_SEED).toBe(12345);
@@ -650,7 +650,7 @@ index de9be22f7..c814ff836 100644
        expect(resolveWorldSeed(bad), `seed ${String(bad)}`).toBe(12345);
      }
      expect(resolveWorldSeed(777), 'control: a valid seed is kept').toBe(777);
-@@ -51,14 +53,18 @@ describe("seed 12345 builds today's terrain", () => {
+@@ -52,14 +54,18 @@ describe("seed 12345 builds today's terrain", () => {
      expect(resolveWorldSeed(777 + 3 * CARVED), 'a later game\'s word on the same land').toBe(777 + 3 * CARVED);
    });
  
@@ -671,7 +671,7 @@ index de9be22f7..c814ff836 100644
  
    it('heights, climate fields, caves and the vegetation hash match the values at 80238889', () => {
      const { noise2D, noise3D } = makeWorldNoise(DEFAULT_WORLD_SEED);
-@@ -126,9 +132,9 @@ describe('the seed in the save', () => {
+@@ -127,9 +133,9 @@ describe('the seed in the save', () => {
    it('a save written before the field loads at 12345, whatever world was open, and tells the worker so', () => {
      useGameStore.setState({ worldSeed: 777, terrainWorker: fakeWorker() });
      useGameStore.getState().loadWorldData(save(undefined));
@@ -683,7 +683,7 @@ index de9be22f7..c814ff836 100644
    });
  
    it('a save that holds a seed loads it, to the store, the worker and the climate sampler', () => {
-@@ -136,11 +142,11 @@ describe('the seed in the save', () => {
+@@ -137,11 +143,11 @@ describe('the seed in the save', () => {
      const ys = () => HEIGHTS_12345.slice(1, 6).map(([x, z]) => surfaceBlockAt(x, z).surfaceY);
      const before = ys();
      useGameStore.getState().loadWorldData(save(777));
@@ -698,7 +698,7 @@ index de9be22f7..c814ff836 100644
    });
  
    it('a load before the world mounts hands the seed over with the pending edits', () => {
-@@ -148,7 +154,7 @@ describe('the seed in the save', () => {
+@@ -149,7 +155,7 @@ describe('the seed in the save', () => {
      expect(posted, 'SETUP: a message went out with no worker').toHaveLength(0);
      useGameStore.getState().setTerrainWorker(fakeWorker());
      expect(loads()).toHaveLength(1);
@@ -707,7 +707,7 @@ index de9be22f7..c814ff836 100644
    });
  
    // A column of 12345's ranges, and how far carving moves its ground.
-@@ -159,12 +165,12 @@ describe('the seed in the save', () => {
+@@ -160,12 +166,12 @@ describe('the seed in the save', () => {
    };
    it('a world from before keeps its mountains where something was built on them or its player stands there, for good', () => {
      const { x, y, z } = peak(), built = [[`${x}_${y}_${z}`, 3]], home = [['12_53_-20', 3], ['300_50_200', 0]];
@@ -722,7 +722,7 @@ index de9be22f7..c814ff836 100644
    });
    // Of 777's land round home, the column that carving moves most: a great landmark near by is another's place there, and levels other ground.
    const nearHome = () => {
-@@ -184,12 +190,12 @@ describe('the seed in the save', () => {
+@@ -185,12 +191,12 @@ describe('the seed in the save', () => {
      expect(savedSeed({ worldSeed: 777 }, old, null, begun)).toEqual({ worldSeed: 777, landKept: true });
      expect(savedSeed({ worldSeed: 777 + CARVED }, old, null, begun)).toEqual({ worldSeed: 777, landKept: true });
      // Built since on the ground it has now, or a world that was carved from its first day: left as it is.
@@ -739,7 +739,7 @@ index de9be22f7..c814ff836 100644
      delete turned.game_state.landAsked;
      expect(load(joinedSave(turned, worldPart(turned), { x: 0, y: 60, z: 0 }, 'slot'))).toBe(777 + CARVED);
      expect(load(turned)).toBe(777);
-@@ -198,11 +204,11 @@ describe('the seed in the save', () => {
+@@ -199,11 +205,11 @@ describe('the seed in the save', () => {
    it('a world from before the warm springs has none, one made in the hours when every world had them keeps them, and a friend stands in the host\'s', () => {
      const seed = 777 + CARVED, load = (s) => { useGameStore.getState().loadWorldData(s); return useGameStore.getState().worldSeed; };
      const made = (created_at) => { const s = { ...save(seed), created_at }; delete s.game_state.springsAsked; return s; };
