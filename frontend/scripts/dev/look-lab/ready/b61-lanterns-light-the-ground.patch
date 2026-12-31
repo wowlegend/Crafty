@@ -1,0 +1,441 @@
+diff --git a/docs/superpowers/decisions.d/2026-12-31-lanterns-light-the-ground.md b/docs/superpowers/decisions.d/2026-12-31-lanterns-light-the-ground.md
+new file mode 100644
+index 000000000..ba62ad2f9
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2026-12-31-lanterns-light-the-ground.md
+@@ -0,0 +1,13 @@
++# The village's lanterns light the ground, the grass and the flowers, and its ways are the land's own earth
++
++2026-12-31. By night the houses, the flags and the timber by a lantern were warm, and the ground and the grass right under it blue: the lamps' light is painted
++on the village's own models (`villageLaid.ts`), and nothing else knew of it. And the ways between the doors were ribbons of gravel laid over the land, orange, with
++a knife's edge, though the land under them already is trodden earth with pebbles (`world/groundLook.ts`); its stepping stones were flat plates with the
++photograph wound round them in chevrons.
++
++- `render/lampLight.ts` has the lamplight in one place. What the lamps give level ground is one small picture of the village from above (128 texels a side, painted once when
++  the village comes); the land, the grass, the flowers and the leaves read it at one point each, and only within forty metres of the fire.
++- The ribbons are gone. The pebbles stay, and the ways are the land's.
++- The stepping stones are made in `villageGround.ts`: worn slates, no two alike, half sunk in the earth.
++
++The lanterns still go out one by one with the fire, on the ground as on the walls.
+diff --git a/frontend/src/render/HubModels.tsx b/frontend/src/render/HubModels.tsx
+index 674e5f20f..92bf13d13 100644
+--- a/frontend/src/render/HubModels.tsx
++++ b/frontend/src/render/HubModels.tsx
+@@ -21,6 +21,7 @@ import type { createGroundIndex } from '../world/groundIndex.ts';
+ import { createPlaceNodeMaterial } from './placeNodeMaterial.ts';
+ import { hearthFireNodes } from './hearthFireNode.ts';
+ import { hearthGlowRef, villageLamps } from './hearthGlow.ts';
++import { paintLampGround } from './lampLight.ts';
+ import { fireLight, villageLights } from './villageLaid.ts';
+ import { streetLamps, type StreetLamp } from './wetStreet.ts';
+ import { drawFor, landDrawn as ground, PAD_TOP, villageColumns, villageSmoke, villageSolids, villageThings, type Thing } from './villageGeometry.ts';
+@@ -110,7 +111,9 @@ export default function HubModels({ index }: { index?: Pick<ReturnType<typeof cr
+     const things = villageThings(ground, PAD_TOP);
+     void villageModels()(things, PAD_TOP).then((laid) => {
+       if (!live) return;
+-      setVillage({ ...laid, things, smoke: villageSmoke(things), lights: [...villageLights(things), fireLight(PAD_TOP)] });
++      const lamps = villageLights(things), fire = fireLight(PAD_TOP);
++      paintLampGround(lamps, fire, ground, PAD_TOP);
++      setVillage({ ...laid, things, smoke: villageSmoke(things), lights: [...lamps, fire] });
+       markShadowWorldChanged();
+     });
+     return () => { live = false; };
+diff --git a/frontend/src/render/coverNodes.ts b/frontend/src/render/coverNodes.ts
+index ae8d7ad5c..0e63877f8 100644
+--- a/frontend/src/render/coverNodes.ts
++++ b/frontend/src/render/coverNodes.ts
+@@ -10,6 +10,7 @@ import { COVER_SIZE, type CoverMap } from './coverMap.ts';
+ import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
+ import { moodRef, sunDirRef } from './mood.ts';
+ import { looksBack } from './windNode.ts';
++import { lampOnGround } from './lampLight.ts';
+ 
+ // What grass, flowers, leaves and stones share: how they read the ground they stand on, and how light falls on them.
+ 
+@@ -117,7 +118,7 @@ export class CoverNodeMaterial extends MeshLambertNodeMaterial {
+     this.colorNode = vec4(landGradeNode(paint(albedo), mood), 1);
+     this.normalNode = normalize(cameraViewMatrix.mul(vec4(normalize(normal), 0)).xyz);
+     this.aoNode = fx.z;
+-    this.emissiveNode = albedo.mul(fx.w);
++    this.emissiveNode = albedo.mul(lampOnGround(world).mul(fx.z).mul(1.8).add(fx.w));
+     const shade = cloudShadeNode(world, sun);
+     this.receivedShadowNode = Fn(([shadow]: [Vec3]) => shadow.mul(shade)) as unknown as () => Node; // called with the shadow
+   }
+diff --git a/frontend/src/render/lampFall.ts b/frontend/src/render/lampFall.ts
+new file mode 100644
+index 000000000..ee7be0307
+--- /dev/null
++++ b/frontend/src/render/lampFall.ts
+@@ -0,0 +1,16 @@
++// lampFall.ts: how the light of a lantern, a window or the fire falls off (render/villageLaid.ts paints it on the houses, render/lampLight.ts on the ground).
++import type { Vector3 } from 'three';
++
++export interface Lamp { p: Vector3; reach: number; power: number }
++
++/** A light's fall on a point with normal n: soft at the lamp, gone at its reach, wrapped a little round a form. */
++export function fall(l: Lamp, x: number, y: number, z: number, nx: number, ny: number, nz: number) {
++  const dx = l.p.x - x, dy = l.p.y - y, dz = l.p.z - z;
++  const d2 = dx * dx + dy * dy + dz * dz;
++  if (d2 > l.reach * l.reach) return 0;
++  const d = Math.sqrt(d2) || 1e-3;
++  const facing = ((dx * nx + dy * ny + dz * nz) / d + 0.3) / 1.3;
++  if (facing <= 0) return 0;
++  const edge = 1 - d2 / (l.reach * l.reach);
++  return l.power * facing * edge * edge / (1 + d2 * 0.22);
++}
+diff --git a/frontend/src/render/lampLight.test.ts b/frontend/src/render/lampLight.test.ts
+new file mode 100644
+index 000000000..4eca1bb35
+--- /dev/null
++++ b/frontend/src/render/lampLight.test.ts
+@@ -0,0 +1,19 @@
++import { expect, it } from 'vitest';
++import { DataUtils, Vector3 } from 'three';
++import { groundPicture, paintLampGround } from './lampLight.ts';
++
++const at = (x: number, z: number, k: 0 | 1) => { const { data, texels, wide } = groundPicture, i = Math.floor((x / wide + 0.5) * texels), j = Math.floor((z / wide + 0.5) * texels); return DataUtils.fromHalfFloat(data[(i + j * texels) * 2 + k]!); };
++
++it('lights the ground under a lantern and by the fire, each apart, as far as they reach and as low as it lies', () => {
++  const lamp = { p: new Vector3(10, 63, -6), reach: 7, power: 1.5 }, fire = { p: new Vector3(0, 62, 0), reach: 15, power: 1.7 };
++  paintLampGround([lamp], fire, () => 60, 60);
++  expect(at(10, -6, 0)).toBeGreaterThan(0.2);
++  expect(at(10, -6, 0)).toBeGreaterThan(at(13, -6, 0) * 1.5);
++  expect(at(18, -6, 0)).toBe(0);
++  expect(at(0, 0, 0)).toBe(0);
++  expect(at(0, 2, 1)).toBeGreaterThan(at(0, 9, 1));
++  const level = at(10, -6, 0);
++  paintLampGround([lamp], null, (x) => (x > 5 ? 57 : 60), 60);
++  expect(at(10, -6, 0), 'a hollow under it').toBeLessThan(level);
++  expect(at(0, 2, 1), 'the fire is out of it').toBe(0);
++});
+diff --git a/frontend/src/render/lampLight.ts b/frontend/src/render/lampLight.ts
+new file mode 100644
+index 000000000..eb069a9ac
+--- /dev/null
++++ b/frontend/src/render/lampLight.ts
+@@ -0,0 +1,76 @@
++// THE VILLAGE'S LAMPLIGHT: how its lanterns, windows and fire light what stands by them. On the houses and the flags it is painted (render/villageLaid.ts
++// works out how much of it each corner has); on what grows or lies there of itself, the land, the grass, the flowers, the leaves, it is read from one small
++// picture of the village seen from above, `lampOnGround`. Before that a lantern hung over blue grass, and only the stones under it were warm.
++import { Color, DataTexture, DataUtils, HalfFloatType, LinearFilter, RGFormat, Vector3 } from 'three';
++import { Fn, If, abs, float, length, max, mix, sin, smoothstep, step, texture, time, uniform, vec2, vec3 } from 'three/tsl';
++import type { Float, Tint, Vec2, Vec3 } from '../types/nodes.ts';
++import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
++import { noonDark } from './eclipse.ts';
++import { hearthGlowRef, hearthLight, villageLamps } from './hearthGlow.ts';
++import { sunDirRef } from './mood.ts';
++import { fall, type Lamp } from './lampFall.ts';
++
++const LAMP = new Color('#FFB052');
++const fireColour = uniform(hearthLight) as unknown as Tint;
++const sunDir = uniform(new Vector3(0, 1, 0)).onFrameUpdate((_, n) => { n.value.copy(sunDirRef.current); });
++/** How dark it is, 0 by day to 1 once the sun is down or the moon stands before it: what turns the night lights on. */
++export const lampsNight = max(float(1).sub(smoothstep(-0.06, 0.16, sunDir.y)), noonDark);
++/** The Hearth's flame, 0 cold to 1 full: how far its light lies on the village. */
++export const hearthGlow = uniform(1).onFrameUpdate(() => hearthGlowRef.current);
++
++const lampFront = uniform(999).onFrameUpdate(() => villageLamps.front), lampTo = uniform(1).onFrameUpdate(() => villageLamps.to);
++/** How a village light burns at `at`, 0 to 1 (hearthGlow.ts); those of other places have nothing to do with the fire. */
++export const burnsAt = (at: Vec2) => {
++  const d = length(at.sub(vec2(HEARTH_BRAZIER.x, HEARTH_BRAZIER.z)));
++  return max(mix(lampTo, float(1).sub(lampTo), smoothstep(-1.2, 1.2, d.sub(lampFront))), step(90, d));
++};
++/** The light that falls where the lanterns give `lamp.x` and the fire `lamp.y`: times a thing's colour it is what one sees. */
++export const lampLight = (lamp: Vec2, burns: Float) => {
++  const flick = sin(time.mul(7.1)).mul(0.05).add(sin(time.mul(11.7)).mul(0.04)).add(1);
++  return vec3(LAMP.r, LAMP.g, LAMP.b).mul(lamp.x).mul(lampsNight.mul(0.94).add(0.06)).mul(burns).add(fireColour.mul(lamp.y).mul(flick).mul(hearthGlow).mul(lampsNight.mul(0.8).add(0.2))) as unknown as Vec3;
++};
++
++/** The picture: this many texels a side, over this many metres about the middle of the world. */
++const TEXELS = 128, WIDE_M = 80;
++const fallen = new Uint16Array(TEXELS * TEXELS * 2);
++const picture = new DataTexture(fallen, TEXELS, TEXELS, RGFormat, HalfFloatType);
++picture.minFilter = picture.magFilter = LinearFilter;
++picture.needsUpdate = true;
++const top = uniform(0);
++/** @internal What the picture holds, for its test. */
++export const groundPicture = { data: fallen, texels: TEXELS, wide: WIDE_M };
++/** The land's height is asked for this many metres apart. */
++const COARSE_M = 4;
++
++/** Paints it: what `lamps` and the fire give level ground that is as high as `ground` says; `up` is the village's own floor. With no lamps it is dark. */
++export function paintLampGround(lamps: readonly Lamp[], fire: Lamp | null, ground: (x: number, z: number) => number, up: number) {
++  const half = WIDE_M / 2, cell = WIDE_M / TEXELS, n = WIDE_M / COARSE_M + 1, given = new Float32Array(fallen.length);
++  const high = lamps.length || fire ? Float32Array.from({ length: n * n }, (_, i) => ground((i % n) * COARSE_M - half, Math.floor(i / n) * COARSE_M - half)) : null;
++  const level = (x: number, z: number) => {
++    const u = (x + half) / COARSE_M, v = (z + half) / COARSE_M, i = Math.min(n - 2, Math.floor(u)), j = Math.min(n - 2, Math.floor(v)), a = u - i, b = v - j, at = i + j * n;
++    return (high![at]! * (1 - a) + high![at + 1]! * a) * (1 - b) + (high![at + n]! * (1 - a) + high![at + n + 1]! * a) * b;
++  };
++  const lay = (l: Lamp, k: 0 | 1) => {
++    const to = (v: number) => Math.min(TEXELS - 2, Math.max(1, Math.round((v + half) / cell - 0.5))); // its edge stays dark, and so all that lies past it
++    for (let j = to(l.p.z - l.reach); j <= to(l.p.z + l.reach); j++) for (let i = to(l.p.x - l.reach); i <= to(l.p.x + l.reach); i++) {
++      const x = (i + 0.5) * cell - half, z = (j + 0.5) * cell - half;
++      given[(i + j * TEXELS) * 2 + k] += fall(l, x, level(x, z), z, 0, 1, 0);
++    }
++  };
++  for (const l of lamps) lay(l, 0);
++  if (fire) lay(fire, 1);
++  for (let i = 0; i < given.length; i++) fallen[i] = DataUtils.toHalfFloat(given[i]!);
++  top.value = up;
++  picture.needsUpdate = true;
++}
++
++/** The lamplight on what stands at `p` of the world and is no part of a house, a little paler than on timber: on brown earth and green blades it was all
++ *  rust. Nothing is read for it outside the village. */
++export const lampOnGround = Fn(([p]: [Vec3]) => {
++  const light = vec3(0).toVar();
++  If(max(abs(p.x), abs(p.z)).lessThan(WIDE_M / 2), () => {
++    // A crown over the lamps has them under it, and none in its top.
++    light.assign(lampLight(texture(picture, p.xz.div(WIDE_M).add(0.5)).level(0).rg as unknown as Vec2, burnsAt(p.xz as unknown as Vec2) as unknown as Float).mul(vec3(0.95, 1.15, 1.8)).mul(smoothstep(8, 3, p.y.sub(top))));
++  });
++  return light;
++});
+diff --git a/frontend/src/render/placeNodeMaterial.ts b/frontend/src/render/placeNodeMaterial.ts
+index c52dc7255..d1ee04c4a 100644
+--- a/frontend/src/render/placeNodeMaterial.ts
++++ b/frontend/src/render/placeNodeMaterial.ts
+@@ -7,10 +7,8 @@ import {
+ import * as THREE from 'three';
+ import { landGradeNode, cloudShadeNode } from './landNodes.ts';
+ import { skyFrameRef, sunDirRef, moodRef } from './mood.ts';
+-import { noonDark } from './eclipse.ts';
+ import { windAt } from './windNode.ts';
+-import { hearthGlowRef, hearthLight, villageLamps } from './hearthGlow.ts';
+-import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
++import { burnsAt, hearthGlow, lampLight, lampsNight as night } from './lampLight.ts';
+ import { opens } from './seeThroughNode.ts';
+ import { wearGold } from './mendedGoldNode.ts';
+ import { placeSurfaces, onPlaceSurfaces } from './placeSurfaces.ts';
+@@ -45,26 +43,11 @@ const runs = (p: Vec3) => texture(cloths.cloth, vec2(p.x.add(p.z.mul(0.83)).div(
+ const COLD = new THREE.Color('#A9C4E4');
+ const SNOW = new THREE.Color('#E9EFF7');
+ const SAND = new THREE.Color('#E2C48C');
+-const LAMP = new THREE.Color('#FFB052');
+-const fireLight = uniform(hearthLight);
+ 
+ const sunDir = uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, n) => { n.value.copy(sunDirRef.current); });
+ const keyColour = uniform(new THREE.Color()).onFrameUpdate((_, n) => { const f = skyFrameRef.current; n.value.copy(f.keyColor).multiplyScalar(f.keyIntensity); });
+ const keyDir = uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, n) => { n.value.fromArray(skyFrameRef.current.keyDir).normalize(); });
+ const mood = uniform(0).onFrameUpdate(() => moodRef.current);
+-/** How dark it is, 0 by day to 1 once the sun is down or the moon stands before it: what turns the night lights on. */
+-const night = max(float(1).sub(smoothstep(-0.06, 0.16, sunDir.y)), noonDark);
+-
+-/** The Hearth's flame, 0 cold to 1 full: how far its light lies on the village. */
+-const hearthGlow = uniform(1).onFrameUpdate(() => hearthGlowRef.current);
+-
+-/** How a village light burns at `at`, 0 to 1 (hearthGlow.ts); those of other places have nothing to do with the fire. */
+-const lampFront = uniform(999).onFrameUpdate(() => villageLamps.front), lampTo = uniform(1).onFrameUpdate(() => villageLamps.to);
+-const burnsAt = (at: Vec3) => {
+-  const d = length(at.xz.sub(vec2(HEARTH_BRAZIER.x, HEARTH_BRAZIER.z)));
+-  return max(mix(lampTo, float(1).sub(lampTo), smoothstep(-1.2, 1.2, d.sub(lampFront))), step(90, d));
+-};
+-
+ const own = (name: string, fallback: number) => uniform(fallback).onObjectUpdate(({ object }) => object?.userData[name] ?? fallback);
+ const ownFour = (name: string) => uniform(new THREE.Vector4()).onObjectUpdate(({ object }, n) => { n.value.fromArray(object?.userData[name] ?? NONE); }) as unknown as Vec4;
+ const NONE = [0, 0, 0, 0];
+@@ -268,7 +251,7 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
+     const whenLit = clamp(fx.w.sub(0.75).mul(8), 0, 1);
+     const always = float(1).sub(clamp(fx.w.mul(8), 0, 1)).add(float(1).sub(clamp(abs(fx.w.sub(0.25)).mul(8), 0, 1)).mul(hearthGlow));
+     const breath = sin(time.mul(1.3).add(rest.x.mul(0.2))).mul(0.12).add(1);
+-    const burns = lamps ? varying(burnsAt(worldRest), 'vBurns') : float(1);
++    const burns = lamps ? varying(burnsAt(worldRest.xz), 'vBurns') : float(1);
+     const inlaid = lamps ? own.mul(mix(float(0.16), float(3.0), night.mul(burns))) : mix(own.mul(night.mul(1.6)), vec3(0.95, 0.6, 0.23), lit);
+     const e = own.mul(always.mul(burns).mul(3.4)).add(inlaid.mul(whenNight)).toVar();
+     // The heart of a shrine is a cut stone: deep where one looks along a facet, clear where one looks into it, and no two facets alike.
+@@ -284,9 +267,7 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
+     if (lamps) If(wet.greaterThan(0.01), () => { e.addAssign(lampsInWet(rest, cameraWorldMatrix.mul(vec4(wetted.xyz, 0)).xyz, wetted.w, paint.a).mul(min(wet.mul(1.6), 1)).mul(smoothstep(0.55, 0.9, up)).mul(wetted.w.mul(0.75).add(0.25))); });
+     if (lamps) {
+       const lamp = varying(attribute('lamp', 'vec2'), 'vLamp');
+-      const flick = sin(time.mul(7.1)).mul(0.05).add(sin(time.mul(11.7)).mul(0.04)).add(1);
+-      const dark = night.mul(0.94).add(0.06);
+-      e.addAssign(surface.mul(vec3(LAMP.r, LAMP.g, LAMP.b).mul(lamp.x).mul(dark).mul(burns).add(fireLight.mul(lamp.y).mul(flick).mul(hearthGlow).mul(night.mul(0.8).add(0.2)))));
++      e.addAssign(surface.mul(lampLight(lamp, burns)));
+     }
+     return e;
+   })();
+diff --git a/frontend/src/render/sward/swardMaterial.ts b/frontend/src/render/sward/swardMaterial.ts
+index e40d47d73..46e99f4a9 100644
+--- a/frontend/src/render/sward/swardMaterial.ts
++++ b/frontend/src/render/sward/swardMaterial.ts
+@@ -10,6 +10,7 @@ import { CoverNodeMaterial, coverVaryings, nightShare } from '../coverNodes.ts';
+ import { skyFrameRef } from '../mood.ts';
+ import type { Sward } from './sward.ts';
+ import { FASTEST, PETAL } from './swardShaders.ts';
++import { lampOnGround } from '../lampLight.ts';
+ import { PETAL_LIGHT, grassByNight, petalHue, petalNight } from '../petalLight.ts';
+ 
+ export class SwardMaterial extends CoverNodeMaterial {
+@@ -43,6 +44,7 @@ export class SwardMaterial extends CoverNodeMaterial {
+     this.depthNode = far;
+     this.maskNode = far.lessThan(1);
+     this.normalNode = normalize(cameraViewMatrix.mul(vec4(n, 0)).xyz);
++    this.emissiveNode = coverVaryings.albedo.mul(coverVaryings.fx.w).add(day.mul(lampOnGround(world)).mul(select(leaf, sees, high.mul(2.6).add(0.9)))); // by a lantern it has its own green back
+     const shaded = this.receivedShadowNode as unknown as (q: Vec3) => Vec3;
+     this.receivedShadowPositionNode = world.add(sun.mul(select(leaf, float(0.75), float(0)))); // a crown's front never speckles itself
+     this.receivedShadowNode = Fn(([shadow]: [Vec3]) => shaded(shadow).mul(sunny)) as never;
+diff --git a/frontend/src/render/villageGround.ts b/frontend/src/render/villageGround.ts
+index 65036c168..43aea1607 100644
+--- a/frontend/src/render/villageGround.ts
++++ b/frontend/src/render/villageGround.ts
+@@ -1,5 +1,6 @@
+-// villageGround.ts: the trodden ways between the village's doors (world/hubDressing.ts HUB_LANES), as ribbons of earth and
+-// gravel lying on the land, and the pebbles feet have kicked to their sides. Pure but for three's math.
++// villageGround.ts: what lies on the trodden ways between the village's doors (world/hubDressing.ts HUB_LANES): the pebbles feet have kicked to their
++// sides and the stones one steps on. The ways themselves are the land's own trodden earth (world/coverTile.ts, world/groundLook.ts): a ribbon of gravel
++// laid over it had a knife's edge and a light of its own. Pure but for three's math.
+ import * as THREE from 'three';
+ import { HUB_LANES } from '../world/hubDressing.ts';
+ import { roll } from '../utils/maths.ts';
+@@ -7,10 +8,9 @@ import { roll } from '../utils/maths.ts';
+ export type Ground = (x: number, z: number) => number;
+ export type Part = { geometry: THREE.BufferGeometry; matrix: THREE.Matrix4 };
+ 
+-const GRAVEL = 8, ROCK = 2; // scripts/art/placekit.py LAYER
++const ROCK = 2, FLAG = 34; // scripts/art/placekit.py LAYER, and with it how much of a stone's weather it wears
+ /** A painted colour as the models carry it: the square root of its linear light. */
+ const paint = (hex: string) => new THREE.Color(hex).toArray().map((c) => Math.sqrt(c) * 255);
+-const EARTH = paint('#A48562'), WORN = paint('#C6AA84');
+ const STONES = ['#A9A296', '#8D8A86', '#C2B59C', '#9C8C7A', '#77787C'].map(paint);
+ 
+ function part(p: number[], n: number[] | null, c: number[], fx: number[], loc: number[], index: number[]): Part {
+@@ -25,31 +25,32 @@ function part(p: number[], n: number[] | null, c: number[], fx: number[], loc: n
+   return { geometry: g, matrix: new THREE.Matrix4() };
+ }
+ 
+-const ACROSS = 8, STEP = 0.4;
+-
+-function lane(points: readonly (readonly [x: number, z: number])[], wide: number, ground: Ground): Part {
+-  const curve = new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
+-  const rows = Math.max(3, Math.round(curve.getLength() / STEP));
++/** How a stepping stone stands over its middle's height at a share of its half width: worn to a dish where feet fall, rounded off at the rim, and down into the earth. */
++const STONE_RINGS = [[0, 0.03], [0.34, 0.033], [0.66, 0.043], [0.88, 0.041], [0.97, 0.024], [1.02, -0.02], [1.05, -0.24]] as const;
++const ROUND = 20;
++/** The `k`th stepping stone, about its own middle: no two have one outline, one tilt or one colour. */
++export function steppingStone(k: number): THREE.BufferGeometry {
+   const p: number[] = [], c: number[] = [], fx: number[] = [], loc: number[] = [], index: number[] = [];
+-  for (let i = 0; i <= rows; i++) {
+-    const at = curve.getPointAt(i / rows), t = curve.getTangentAt(i / rows);
+-    const end = Math.min(1, (Math.min(i, rows - i) + 0.4) * STEP / 0.9);
+-    for (let j = 0; j <= ACROSS; j++) {
+-      const u = (j / ACROSS) * 2 - 1;
+-      const ragged = 1 + 0.2 * Math.sin(at.x * 2.1 + at.z * 1.7 + u * 3) + 0.12 * Math.sin(at.z * 5.3 + u * 9);
+-      const off = u * wide * 0.5 * ragged * (0.35 + 0.65 * end);
+-      const x = at.x - t.z * off, z = at.z + t.x * off;
+-      // Its edge dives under the turf, so the line where it meets the grass is the land's own.
+-      p.push(x, ground(x, z) + 0.045 - 0.11 * Math.abs(u) ** 5, z);
+-      const w = (1 - Math.abs(u)) * 0.8 + 0.2 * roll(i, j);
+-      for (let k = 0; k < 3; k++) c.push(EARTH[k] + (WORN[k] - EARTH[k]) * w);
+-      c.push(255);
+-      fx.push(GRAVEL, 0, 0, 0);
+-      loc.push(x, z, 0);
+-      if (i < rows && j < ACROSS) { const a = i * (ACROSS + 1) + j, b = a + ACROSS + 1; index.push(a, a + 1, b, b, a + 1, b + 1); }
++  const tone = STONES[Math.floor(roll(k, 21) * 4)]!, light = 0.98 + 0.16 * roll(k, 22), long = 1 + 0.28 * roll(k, 23), wide = 0.44 + 0.09 * roll(k, 24), tilt = (roll(k, 25) - 0.5) * 0.05;
++  // Broken from a bed, not turned: a few straight sides with their corners worn off.
++  const sides = 5 + Math.floor(roll(k, 26) * 3), far = Array.from({ length: sides }, (_, s) => ({ a: (s + 0.5 * roll(k, 30 + s)) / sides * Math.PI * 2, d: 0.86 + 0.2 * roll(k, 40 + s) }));
++  const out = (a: number) => -Math.log(far.reduce((sum, f) => sum + Math.exp(-9 * f.d / Math.max(0.12, Math.cos(a - f.a))), 0)) / 9 + 0.1;
++  STONE_RINGS.forEach(([r, y], ring) => {
++    for (let i = 0; i < (ring ? ROUND : 1); i++) {
++      const a = (i / ROUND) * Math.PI * 2, off = r * wide * out(a), x = Math.cos(a) * off * long, z = Math.sin(a) * off;
++      const lump = ring > 4 ? 0 : 0.009 * Math.sin(x * 9 + k) * Math.cos(z * 11 - k) + 0.005 * Math.sin(x * 23 - z * 19 + k);
++      p.push(x, y + lump + x * tilt, z);
++      c.push(...tone.map((q) => Math.min(255, q * light * (1 + 0.09 * Math.sin(x * 7 + z * 5 + k * 2)))), ring > 5 ? 90 : ring > 4 ? 170 : 255);
++      fx.push(FLAG, 0, 0, 0);
++      loc.push(x + k * 1.7, y, z + k * 0.9);
+     }
++  });
++  const at = (ring: number, i: number) => ring ? 1 + (ring - 1) * ROUND + (i % ROUND) : 0;
++  for (let ring = 0; ring + 1 < STONE_RINGS.length; ring++) for (let i = 0; i < ROUND; i++) {
++    if (ring) index.push(at(ring, i), at(ring, i + 1), at(ring + 1, i));
++    index.push(at(ring, i + 1), at(ring + 1, i + 1), at(ring + 1, i));
+   }
+-  return part(p, null, c, fx, loc, index);
++  return part(p, null, c, fx, loc, index).geometry;
+ }
+ 
+ /** A ball's corners, each once, and its faces but for those that lie in the ground. */
+@@ -92,7 +93,7 @@ function pebbles(spots: { x: number; z: number; r: number }[], ground: Ground):
+   return part(p, n, c, fx, loc, index);
+ }
+ 
+-/** Everything that lies on the village's ground, ready to be merged with its paving. */
++/** Everything loose that lies on the village's ways. */
+ export function villageGround(ground: Ground): Part[] {
+   const spots: { x: number; z: number; r: number }[] = [];
+   HUB_LANES.forEach(({ way, wide }, l) => {
+@@ -106,5 +107,5 @@ export function villageGround(ground: Ground): Part[] {
+       }
+     }
+   });
+-  return [...HUB_LANES.map(({ way, wide }) => lane(way, wide, ground)), pebbles(spots, ground)];
++  return [pebbles(spots, ground)];
+ }
+diff --git a/frontend/src/render/villageLaid.ts b/frontend/src/render/villageLaid.ts
+index c2faf7970..b15781518 100644
+--- a/frontend/src/render/villageLaid.ts
++++ b/frontend/src/render/villageLaid.ts
+@@ -4,12 +4,12 @@
+ import * as THREE from 'three';
+ import { HUB_FIRE } from '../world/hubLayout.ts';
+ import { HUB_LIGHTS, HUB_WALLS } from '../world/hubDressing.ts';
+-import type { Part } from './villageGround.ts';
++import { steppingStone, type Part } from './villageGround.ts';
+ import type { Place } from './placeFile.ts';
+ import type { Thing, ThingKind } from './villageGeometry.ts';
++import { fall, type Lamp } from './lampFall.ts';
+ import { grow } from './villageGreen.ts';
+ 
+-interface Lamp { p: THREE.Vector3; reach: number; power: number }
+ /** A kind's meshes: as it is seen close by, a simple one for far off, and what the player bumps into. */
+ export type Models = Partial<Record<string, { near?: THREE.BufferGeometry; far?: THREE.BufferGeometry; solid?: THREE.BufferGeometry }>>;
+ 
+@@ -27,18 +27,6 @@ export function villageLights(things: readonly Thing[]) {
+   return out;
+ }
+ 
+-/** A light's fall on a point with normal n: soft at the lamp, gone at its reach, wrapped a little round a form. */
+-function fall(l: Lamp, x: number, y: number, z: number, nx: number, ny: number, nz: number) {
+-  const dx = l.p.x - x, dy = l.p.y - y, dz = l.p.z - z;
+-  const d2 = dx * dx + dy * dy + dz * dz;
+-  if (d2 > l.reach * l.reach) return 0;
+-  const d = Math.sqrt(d2) || 1e-3;
+-  const facing = ((dx * nx + dy * ny + dz * nz) / d + 0.3) / 1.3;
+-  if (facing <= 0) return 0;
+-  const edge = 1 - d2 / (l.reach * l.reach);
+-  return l.power * facing * edge * edge / (1 + d2 * 0.22);
+-}
+-
+ /** `parts` merged into one geometry in the world's own space, with the lights painted on. */
+ export function mergeVillage(parts: readonly Part[], lights: readonly Lamp[], fire: Lamp) {
+   let n = 0, m = 0;
+@@ -94,8 +82,8 @@ export function mergeVillage(parts: readonly Part[], lights: readonly Lamp[], fi
+  */
+ export function layVillage(models: Models, things: readonly Thing[], top: number) {
+   const lights = villageLights(things), fire = fireLight(top);
+-  const pick = (detail: 'near' | 'far', want: (kind: ThingKind) => boolean = () => true) => things.flatMap(({ kind, matrix }): Part[] => {
+-    const geometry = models[kind]?.[detail];
++  const pick = (detail: 'near' | 'far', want: (kind: ThingKind) => boolean = () => true) => things.flatMap(({ kind, matrix }, k): Part[] => {
++    const geometry = detail === 'near' && (kind === 'step' || kind === 'step2') ? steppingStone(k) : models[kind]?.[detail];
+     return geometry && want(kind) ? [{ geometry, matrix }] : [];
+   });
+   const isHouse = (kind: ThingKind) => kind in HUB_WALLS, laid = (parts: readonly Part[]) => mergeVillage(parts, lights, fire);
+diff --git a/frontend/src/world/terrainNodeMaterial.ts b/frontend/src/world/terrainNodeMaterial.ts
+index 87ddf9c8f..127b4774a 100644
+--- a/frontend/src/world/terrainNodeMaterial.ts
++++ b/frontend/src/world/terrainNodeMaterial.ts
+@@ -17,6 +17,7 @@ import { FACE_ROLE, BLOCK_LAYER_COUNT, TEXTURE_LAYER_COUNT, faceLayerTable, type
+ import { coverMap, COVER_SIZE } from '../render/coverMap.ts';
+ import { coverReader, landUnderGrass } from '../render/coverNodes.ts';
+ import { shoreReach, wetByShore } from '../render/waterNodes.ts';
++import { lampOnGround } from '../render/lampLight.ts';
+ import { lampsInWet, rings, wetness } from '../render/wetStreet.ts';
+ import { cloudLive } from '../render/cloudShape.ts';
+ import { SEA_LEVEL } from './oceanProfile.ts';
+@@ -208,6 +209,8 @@ export function createTerrainNodeMaterial() {
+   const emissive = Fn(() => {
+     const e = vec3(materialEmissive).toVar();
+     e.addAssign(shine);
++    // The lanterns' light on the ground they hang over (render/lampLight.ts), with its own grain and stones standing in it.
++    e.addAssign(found.albedo.mul(lampOnGround(worldPos)).mul(found.normal.y.max(0).pow(2).mul(1.1)).mul(found.ao));
+     // In the rain the lamps of the village lie in the bare ground between its flags, as in the flags (render/wetStreet.ts).
+     If(wetness.greaterThan(0.01).and(found.rough.lessThan(0.5)), () => {
+       const ring = rings(worldPos.xz as unknown as Vec2).mul(smoothstep(22, 7, distance(worldPos, cameraPosition))), still = smoothstep(0.45, 0.12, found.rough).toVar();

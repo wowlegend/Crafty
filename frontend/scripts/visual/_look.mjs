@@ -102,6 +102,26 @@ export const LOOK = {
   herds: { size: [1280, 720], at: 0.11, weather: 'fair', seconds: 16, ready: meet, each: meeting, begin: () => {}, wait: 12000 },
   'herds-dusk': { size: [1280, 720], at: 0.465, weather: 'fair', seconds: 16, ready: meet, each: meeting, begin: () => {}, wait: 12000 },
   climb: { size: [1280, 720], at: 0.27, weather: 'fair', seconds: 17, ready: climb, each: climbing, begin: () => {}, wait: 12000 },
+  // The same first steps by night, home by lantern light (render/lampLight.ts), and in the rain, with every lamp lying in the wet stone (render/wetStreet.ts).
+  'climb-night': { size: [1280, 720], at: 0.66, weather: 'fair', seconds: 17, ready: climb, each: climbing, begin: () => {}, wait: 14000 },
+  'climb-rain': { size: [1280, 720], at: 0.64, weather: 'rain', seconds: 17, ready: climb, each: climbing, begin: () => {}, wait: 14000 },
+  // The moon walks before the sun (render/eclipse.ts), over the village and the broken mountain: the bite goes by fast, the dark as it is, and the bead of the sun after it.
+  eclipse: { size: [1280, 720], at: 0.2, weather: 'fair', seconds: 22, wait: 14000, begin: () => {},
+    each: ({ t, S, L }) => {
+      if (!/eclipse/.test(location.search)) history.replaceState(null, '', location.pathname + (location.search ? location.search + '&' : '?') + 'eclipse');
+      L.clearHostiles({ radius: 400 });
+      const at = [[0, -36], [0.36, -14], [0.86, 12.6], [1, 20]], i = at.findIndex(([u], k) => k && t <= u), [[a, from], [b, to]] = [at[Math.max(0, i - 1)], at[Math.max(1, i)]];
+      S().setTimeOfDay((12 + (from + (to - from) * Math.min(1, Math.max(0, (t - a) / (b - a)))) * 0.0462) / 24);
+    },
+    camera: (t) => ({ eye: [12.4 - ease(t) * 1.6, 54.3, 34.4 - ease(t) * 2], look: [-24, 73 + ease(Math.min(1, t * 1.8)) * 5, -14], fov: 64 }) },
+  // The night they all fall (render/starfall.ts), over the village and the broken mountain. The clock goes on as it does in play: held, they would stand still.
+  'stars-fall': { size: [1280, 720], at: 0.7, weather: 'fair', seconds: 15, wait: 14000, begin: () => {},
+    each: ({ t, S, L }) => {
+      if (!/starfall/.test(location.search)) history.replaceState(null, '', location.pathname + (location.search ? location.search + '&' : '?') + 'starfall');
+      L.clearHostiles({ radius: 400 });
+      S().setTimeOfDay((22.6 + t * 15 * 0.0462) / 24);
+    },
+    camera: (t) => ({ eye: [12.4 - ease(t) * 1.6, 54.3, 34.4 - ease(t) * 2], look: [-24, 74 + ease(t) * 9, -14], fov: 66 }) },
   wade: { size: [1280, 720], at: 0.71, weather: 'fair', seconds: 13, ready: wade, each: wading, begin: () => {}, wait: 12000 },
   // A storm (render/stormBreak.ts): the same first steps in it by day and by night, and a look round from the hill, out of the dark of it and to where it ends.
   storm: { size: [1280, 720], at: 0.17, weather: 'storm', seconds: 15, ready: climb, each: climbing, begin: () => {}, wait: 14000 },

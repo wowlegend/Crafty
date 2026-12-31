@@ -1,6 +1,6 @@
 diff --git a/docs/superpowers/decisions.d/2026-12-31-snow-lies-on-the-boughs.md b/docs/superpowers/decisions.d/2026-12-31-snow-lies-on-the-boughs.md
 new file mode 100644
-index 000000000..27ff059c8
+index 000000000..5b766f99d
 --- /dev/null
 +++ b/docs/superpowers/decisions.d/2026-12-31-snow-lies-on-the-boughs.md
 @@ -0,0 +1,6 @@
@@ -8,7 +8,7 @@ index 000000000..27ff059c8
 +
 +Close by, a fir in the snow was a haze of white specks: the snow was a stain on its needles, more or less of it on each spray, and no bough could be told
 +from the next. Now each bough of shoots carries a pillow of its own (`render/trees/growTree.ts` `pillow`): thick, lumpy, round at its ends, hanging over to
-+both sides, 84 triangles near and 24 further off. The needles under it are darker than they were and hold only a little rime (`render/sward/leafShaders.ts`).
++both sides, 72 triangles near and 24 further off. The needles under it are darker than they were and hold only a little rime (`render/sward/leafShaders.ts`).
 +Far trees are as before: there the shelves were always drawn.
 diff --git a/frontend/src/render/sward/leafShaders.ts b/frontend/src/render/sward/leafShaders.ts
 index 9b11ed8f3..64e8e36f6 100644

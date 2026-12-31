@@ -1,0 +1,193 @@
+diff --git a/docs/superpowers/decisions.d/2026-12-31-the-night-the-stars-fall.md b/docs/superpowers/decisions.d/2026-12-31-the-night-the-stars-fall.md
+new file mode 100644
+index 000000000..abc1324bb
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2026-12-31-the-night-the-stars-fall.md
+@@ -0,0 +1,10 @@
++# On the second night of a world the stars fall
++
++2026-12-31. The first night has the northern lights and the flowers, the first dawn its sea of cloud, the third noon the moon before the sun; the second night had
++nothing of its own. Now, on that night and every seventh from there, shooting stars run out over the whole land from one place high over the broken mountain: fine
++ones all the time, brighter ones, and every few seconds one that burns green and leaves its way glowing. They fall in the lakes and the sea too, as in a mirror.
++
++- `render/starfall.ts` works each out where it is seen, from the clock alone: the sky about the place they come from is cut into ways, and each way has its own time, its
++  own reach and its own chance. No picture, no list, and friends see the same one fall.
++- On any other night it is one comparison a point of sky. Under a closed sky, a red moon or a boss it does not come.
++- `?starfall` on the page's address gives every night one.
+diff --git a/frontend/src/i18n/strings.ts b/frontend/src/i18n/strings.ts
+index 039fc4c18..8ab3b4f86 100644
+--- a/frontend/src/i18n/strings.ts
++++ b/frontend/src/i18n/strings.ts
+@@ -61,6 +61,7 @@ const EN = {
+     // The siege notice by night tier (game/dayNight.js siegeWarning), the dawn notice (world/dawnSurvival.js), the
+     // dragon's calls (dragon/encounter.ts) and what a level brings (powers/lessons.ts): every one is a toast in the
+     // notification stack (ui/notifications.js). {boss} and {item} are themselves keys, translated when shown.
++    'notice.starfall': 'The stars are falling tonight. Look up.',
+     'notice.eclipse': 'The moon is walking over the sun. Look up.',
+     'notice.feast.new': 'Happy New Year! There are fireworks over the village tonight.', 'notice.feast.lunar': 'Happy Lunar New Year! There are fireworks over the village tonight.', 'notice.feast.tenth': 'Ten more nights lived through: the village lights fireworks.',
+     'notice.siege.first': 'Night {n}. Hold until dawn!',
+diff --git a/frontend/src/i18n/zhStrings.ts b/frontend/src/i18n/zhStrings.ts
+index 3925ae54e..e06fe5a11 100644
+--- a/frontend/src/i18n/zhStrings.ts
++++ b/frontend/src/i18n/zhStrings.ts
+@@ -33,6 +33,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
+   'notice.dragonLoadGaveUp': '巨龙加载失败。请刷新页面（尤其是游戏刚刚更新的时候），或者离开巢穴再回来重试。它的生命值会保留。',
+   'notice.dusk': '黄昏将至。火焰积满即可唤醒你的心{how}。',
+   'notice.keyHint': '（{key}）',
++  'notice.starfall': '今夜满天流星，抬头看！',
+   'notice.eclipse': '月亮正走到太阳前面，抬头看！',
+   'notice.feast.new': '新年快乐！今晚村子上空有烟花。', 'notice.feast.lunar': '新春快乐！今晚村子上空有烟花。', 'notice.feast.tenth': '又平安度过十个夜晚，村民们放起了烟花。',
+   'notice.siege.first': '第 {n} 夜。坚守到黎明！',
+diff --git a/frontend/src/render/Atmosphere.tsx b/frontend/src/render/Atmosphere.tsx
+index bbc3f9492..0083911b0 100644
+--- a/frontend/src/render/Atmosphere.tsx
++++ b/frontend/src/render/Atmosphere.tsx
+@@ -21,6 +21,8 @@ import { advanceWind } from './wind.ts';
+ import { SKY_LAST, createSkyDomeNodeMaterial } from './skyDomeNodeMaterial.ts';
+ import { inCountry } from './countryAir.ts';
+ import { eclipseSky } from './eclipse.ts';
++import { starsFall } from './starfall.ts';
++import { skyWeather } from './skyWeather.ts';
+ import { lawSky } from './lawSky.ts';
+ import { bloodSky } from './colourScript.ts';
+ import { makeSkyClock, followSkyClock } from './skyClock.ts';
+@@ -163,6 +165,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
+     const m = sampleMood(moodRef.current, cycle, skyFrameRef.current, bloodSky.at?.(st, cycle)); // what every other reader reads (Sun, MoodGradeDriver, Terrain, FarField)
+     lawSky(inCountry(m, Math.min(1, Math.max(0, moodRef.current - 1))));
+     if (eclipseSky(m, now, Math.min(1, Math.max(0, moodRef.current - 1))) && st.gameStarted) st.addNotification?.('notice.eclipse', 'info');
++    if (starsFall(now, (1 - skyWeather.deck) * (1 - m.blood) * (1 - Math.min(1, Math.max(0, moodRef.current - 1)))) && st.gameStarted) st.addNotification?.('notice.starfall', 'info');
+     // Under the ground the sky's light is what comes in there, and the frame stays the sky's own: the lights ask it of each point (skyLightNode.ts).
+     const open = followEyeLight(delta);
+     // The land under the player throws the light back up in its own colour.
+diff --git a/frontend/src/render/skyDomeNodeMaterial.ts b/frontend/src/render/skyDomeNodeMaterial.ts
+index b7138743b..013cca0e5 100644
+--- a/frontend/src/render/skyDomeNodeMaterial.ts
++++ b/frontend/src/render/skyDomeNodeMaterial.ts
+@@ -5,6 +5,7 @@ import {
+ } from 'three/tsl';
+ import * as THREE from 'three';
+ import { eclipsedSun, sunWhole } from './eclipse.ts';
++import { starfall } from './starfall.ts';
+ import { nearMoon, withNearMoon } from './nearMoon.ts';
+ import { aurora, auroraNow } from './aurora.ts';
+ import { billowNode } from './cloudFieldNode.ts';
+@@ -210,6 +211,8 @@ export function createSkyDomeNodeMaterial() {
+       const tail = smoothstep(u.meteor.x.sub(0.42), u.meteor.x, along).mul(float(1).sub(smoothstep(u.meteor.x, u.meteor.x.add(0.012), along)));
+       col.addAssign(vec3(0.8, 0.95, 1.2).mul(exp(wide.mul(wide).negate())).mul(tail.mul(tail)).mul(u.meteor.y).mul(up));
+ 
++      col.addAssign(starfall(dir, px).mul(u.uStar)); // the night they all fall
++
+       // The northern lights (aurora.ts).
+       If(auroraNow.greaterThan(0.004).and(h.greaterThan(0.02)), () => {
+         col.addAssign(aurora.node(dir).mul(auroraNow).mul(smoothstep(0.03, 0.2, h)).mul(u.uStar));
+diff --git a/frontend/src/render/starfall.test.ts b/frontend/src/render/starfall.test.ts
+new file mode 100644
+index 000000000..757af4a8d
+--- /dev/null
++++ b/frontend/src/render/starfall.test.ts
+@@ -0,0 +1,12 @@
++import { expect, it } from 'vitest';
++import { CYCLE_UNITS } from '../game/dayNight.ts';
++import { starfallAt } from './starfall.ts';
++
++it('comes on the second night of a world and every seventh from there, by night alone', () => {
++  const nights = Array.from({ length: 10 }, (_, day) => starfallAt((day + 0.75) * CYCLE_UNITS, false));
++  expect(nights).toEqual([0, 1, 0, 0, 0, 0, 0, 0, 1, 0]);
++  expect(starfallAt(1.25 * CYCLE_UNITS, false)).toBe(0);
++  expect(starfallAt(1.52 * CYCLE_UNITS, false)).toBe(0);
++  expect(starfallAt(1.97 * CYCLE_UNITS, false)).toBe(0);
++  expect(starfallAt(NaN, true)).toBe(0);
++});
+diff --git a/frontend/src/render/starfall.ts b/frontend/src/render/starfall.ts
+new file mode 100644
+index 000000000..6663a899a
+--- /dev/null
++++ b/frontend/src/render/starfall.ts
+@@ -0,0 +1,66 @@
++// starfall.ts: THE NIGHT THE STARS FALL. On the second night of a world, and every seventh from there, hundreds of shooting stars run out over the land from one
++// place in the sky, high over the broken mountain: fine ones all the time, bright ones now and then, and every few seconds one that burns green and leaves its
++// way glowing behind it. Each is a share of the sky about that place, its own time and its own reach, worked out where it is seen from the clock alone: no picture,
++// no list, nothing for a frame to do, and friends see the same one fall. `?starfall` on the page's address gives every night one.
++import { Vector3 } from 'three';
++import { If, acos, atan, clamp, dot, exp, floor, fract, max, sin, smoothstep, step, uniform, vec2, vec3 } from 'three/tsl';
++import type { Float, Vec3 } from '../types/nodes.ts';
++import { CYCLE_UNITS, GAME_UNITS_PER_SECOND } from '../game/dayNight.ts';
++import { smoothstep as ease } from '../utils/maths.ts';
++
++const FIRST_NIGHT = 1, EVERY = 7;
++const forced = () => typeof location !== 'undefined' && /[?&]starfall\b/.test(location.search ?? '');
++
++/** How thick they fall at `gameTime`, 0 to 1: from an hour after dusk till the first grey. */
++export function starfallAt(gameTime: number, always = forced()): number {
++  const day = Math.floor(gameTime / CYCLE_UNITS), share = gameTime / CYCLE_UNITS - day;
++  if (!(gameTime >= 0) || !(always || (day >= FIRST_NIGHT && (day - FIRST_NIGHT) % EVERY === 0))) return 0;
++  return ease(0.57, 0.62, share) * (1 - ease(0.9, 0.95, share));
++}
++
++const much = uniform(0), clock = uniform(0);
++let falling = false;
++/** One frame of it: `clear` 0 to 1 says how much of the sky one sees. Returns whether it has just begun. */
++export function starsFall(gameTime: number, clear: number): boolean {
++  const now = starfallAt(gameTime), was = falling;
++  much.value = now * clear;
++  clock.value = (gameTime / GAME_UNITS_PER_SECOND) % 4096;
++  falling = now > 0.02;
++  return falling && !was && now < 0.5;
++}
++
++/** Where they come from, and two ways across it. */
++const FROM = new Vector3(-0.44, 0.72, -0.64).normalize(), ACROSS = new Vector3(0, 1, 0).cross(FROM).normalize(), UPWARD = FROM.clone().cross(ACROSS);
++/** The kinds: how many ways round, how long from one to the next on each, how many of them do come, how wide it is, how bright, how long it runs. */
++const KINDS = [[89, 2.6, 0.55, 0.0016, 0.7, 0.55], [47, 3.4, 0.5, 0.0021, 1.5, 0.8], [23, 6.1, 0.5, 0.003, 2.6, 1.2]] as const;
++const chance = (a: Float, b: Float | number, k: number) => fract(sin(a.mul(127.1).add(typeof b === 'number' ? b * 311.7 : b.mul(311.7)).add(k * 74.7)).mul(43758.5453)) as unknown as Float;
++
++/** Their light from `dir`; `soft` times as wide, as in water that is never still; never thinner than `px`, a point of the picture as one sees it: under that
++ *  they were there and nobody saw them. */
++export function starfall(dir: Vec3, px: Float, soft = 1): Vec3 {
++  const light = vec3(0).toVar();
++  If(much.greaterThan(0.004).and(dir.y.greaterThan(0)), () => {
++    const away = acos(clamp(dot(dir, vec3(...FROM.toArray())), -1, 1)).toVar(), round = (atan(dot(dir, vec3(...ACROSS.toArray())), dot(dir, vec3(...UPWARD.toArray()))) as unknown as Float).div(Math.PI * 2).add(0.5).toVar(), aside = sin(away).toVar();
++    for (const [i, [ways, wait, share, wide, bright, runs]] of KINDS.entries()) {
++      const at = round.mul(ways).add(i * 0.37).toVar(), way = floor(at).toVar(), t = clock.div(wait).add(chance(way, 0, i + 1)).toVar(), turn = floor(t).mod(977).toVar(), s = fract(t).mul(wait / runs).toVar();
++      const lot = vec2(chance(way, turn, i + 11), chance(way, turn, i + 23)).toVar(), comes = step(chance(way, turn, i + 37), much.mul(share));
++      If(comes.greaterThan(0.5).and(s.lessThan(i === 2 ? 4 : 1.3)), () => {
++        // The nearer to where they come from, the more it runs at one's eye and the shorter it looks.
++        const from = lot.x.mul(1.3).add(0.1).toVar(), long = from.mul(0.55).add(0.16).mul(lot.y.mul(0.8).add(0.6)).toVar(), head = from.add(long.mul(s.min(1))).toVar(), behind = head.sub(away).toVar();
++        const side = fract(at).sub(0.5).add(lot.y.sub(0.5).mul(0.7)).mul(aside.mul(Math.PI * 2 / ways)).toVar();
++        const tail = smoothstep(long.mul(0.7), 0, behind).mul(smoothstep(-0.0025 * soft, 0.001, behind)).toVar(), w = tail.mul(0.7).add(0.3).mul(max(px.mul(1.3), wide * soft));
++        const burns = smoothstep(0, 0.25, s).mul(smoothstep(1.25, 0.85, s)).mul(s.mul(0.7).add(0.5));
++        const seen = exp(side.mul(side).div(w.mul(w)).negate()).mul(tail.mul(tail)).mul(burns).mul(bright / soft).toVar();
++        light.addAssign((i === 2 ? vec3(0.62, 1.12, 1.02) : vec3(0.8, 0.95, 1.2)).mul(seen));
++        // The brightest burns green about its head and its way glows on, wider and fainter.
++        if (i === 2) {
++          light.addAssign(vec3(0.3, 1.2, 0.8).mul(exp(side.mul(side).add(behind.mul(behind)).div(-0.00009 * soft)).mul(burns).mul(1.1 / soft)));
++          const way2 = smoothstep(from, from.add(long.mul(0.3)), away).mul(smoothstep(from.add(long), from.add(long.mul(0.8)), away)).mul(step(away, head)), w2 = s.mul(0.0011).add(0.0014).mul(soft);
++          light.addAssign(vec3(0.42, 0.75, 1.05).mul(exp(side.mul(side).div(w2.mul(w2)).negate())).mul(way2).mul(exp(max(s.sub(0.4), 0).mul(-1.1))).mul(smoothstep(4, 3, s)).mul(0.45 / soft));
++        }
++      });
++    }
++    light.mulAssign(smoothstep(0.01, 0.12, dir.y));
++  });
++  return light as unknown as Vec3;
++}
+diff --git a/frontend/src/render/waterMaterial.ts b/frontend/src/render/waterMaterial.ts
+index 23098bd1f..37029c5b1 100644
+--- a/frontend/src/render/waterMaterial.ts
++++ b/frontend/src/render/waterMaterial.ts
+@@ -13,6 +13,7 @@ import {
+ import { SEA_LEVEL } from '../world/oceanProfile.ts';
+ import { windAt, windTime } from './windNode.ts';
+ import { aurora } from './aurora.ts';
++import { starfall } from './starfall.ts';
+ import { WAKE_SIZE, WAKE_STEP, type createWakes } from './waterWakes.ts';
+ import type { Tier } from './tierGovernor.ts';
+ import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
+@@ -232,7 +233,7 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
+     const den = smoothstep(water.den.z, water.den.z.sub(0.9), length(p.sub(water.den.xy))).toVar(), open = den.oneMinus();
+     const sky = mix(skyAlong(R), vec3(0.004, 0.045, 0.07), den).toVar();
+     body.addAssign(vec3(0.004, 0.42, 0.66).mul(den.mul(water.den.w)).mul(smoothstep(0.1, 3.2, depth)).mul(a.a.mul(0.5).add(b.b.mul(0.6)).add(0.35)));
+-    sky.addAssign((aurora.inWater(R) as Vec3).mul(open));
++    sky.addAssign((aurora.inWater(R) as Vec3).add(starfall(R, float(0), 2.6)).mul(open));
+     const along = cameraViewMatrix.mul(vec4(R, 0)).xyz, got = (plain ? glimpsed(positionView, along) : mirrored(steps)(positionView, along, clamp(dist.mul(3), 24, 900))).toVar();
+     sky.assign(mix(sky, got.rgb, got.a));
+     const lit = mix(body, sky, fresnel).toVar();
