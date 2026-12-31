@@ -1,0 +1,558 @@
+diff --git a/docs/superpowers/decisions.d/2026-12-31-a-storm-has-an-end.md b/docs/superpowers/decisions.d/2026-12-31-a-storm-has-an-end.md
+new file mode 100644
+index 000000000..96b1c75b5
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2026-12-31-a-storm-has-an-end.md
+@@ -0,0 +1,15 @@
++# A storm has an end, and its light comes in there (2026-12-31)
++
++A storm was one grey sheet from side to side: no weight, no direction, and rain as white scratches over a land lit as evenly as on a dull day. What makes
++people look up at a real one is that it stops somewhere.
++
++- **Its deck ends 4.3 km off, on the side the sun or the moon stands** (`render/stormBreak.ts`), in a lip that hangs lower than the rest. Under it lies
++  a band of clear sky, gold low down and pale green above. Everything reads that one number: the dome and all that mirrors it, the air, the mountains, which
++  stand dark before it, and the clouds.
++- **The deck is lit from there, level, along its underside** (`cloudMapNode.ts`): the same three samples toward the light as before, turned. So its heaps
++  hang gold on one side and slate on the other. It costs nothing more: the clouds are marched into a picture as before.
++- **Where the deck is thin a patch of sun goes over the land** (`cloudFieldNode.ts`), from the texture read that was there already.
++- **Rain falls in sheets** that come with the wind, and further off hangs in veils (`airNode.ts`): 26 of them on a laptop, 8 on a phone.
++- **Bare ground runs with water** and the band lies in it (`groundLook.ts`).
++
++Plain rain has a little of it, a blizzard and a dust storm hardly any, a boss's sky none.
+diff --git a/frontend/src/render/air.ts b/frontend/src/render/air.ts
+index 3ecfd4acd..6915495b6 100644
+--- a/frontend/src/render/air.ts
++++ b/frontend/src/render/air.ts
+@@ -6,6 +6,7 @@ import * as THREE from 'three';
+ import type { SkyFrame } from './mood.ts';
+ import { hazeOf, skyWeather } from './skyWeather.ts';
+ import { countryNow } from './countryAir.ts';
++import { makeBreak, stormBreak } from './stormBreak.ts';
+ 
+ /** One number for each of HOURS. */
+ type ByHour = readonly [night: number, horizon: number, golden: number, day: number];
+@@ -24,7 +25,7 @@ export const MIST_RISE = 10;
+ /** The channels' share of the clear air's extinction: blue scatters first. */
+ export const AIR_BETA: readonly [r: number, g: number, b: number] = [0.78, 1, 1.3];
+ /** Metres of visibility a storm and a boss's sky leave of the clear air. */
+-const STORM_CLEAR = 420;
++const STORM_CLEAR = 1100;
+ const BOSS_CLEAR = 48;
+ 
+ const pick = (values: ByHour, s: number) => {
+@@ -45,7 +46,7 @@ export const gale = { much: 0, tint: new THREE.Color() };
+ const GALE_CLEAR = 17;
+ 
+ /** The air for sky frame `f` under `mood` (0 fair, 1 a full storm, 2 a boss's sky) and the weather, into `out`. */
+-export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'storm' | 'skyHorizon' | 'fog' | 'glowColor' | 'glowStrength' | 'skyMid'>, mood: number, out: Air, weather = skyWeather, country = countryNow) {
++export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'moonDir' | 'sunColor' | 'storm' | 'skyHorizon' | 'fog' | 'glowColor' | 'glowStrength' | 'skyMid'>, mood: number, out: Air, weather = skyWeather, country = countryNow) {
+   const s = f.sunDir[1] / 0.53; // the sun stands about 32 degrees up at noon (render/sunArc.js)
+   const boss = Math.min(1, Math.max(0, mood - 1)), storm = f.storm;
+   const rising = f.sunDir[0] * RISE[0] + f.sunDir[2] * RISE[1] > 0;
+@@ -62,6 +63,9 @@ export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'storm' | 'skyHo
+   // In a fog, a blizzard or a dust storm milk is what it is: no blue reaches the ground through it.
+   const closed = Math.min(1, hazeOf(weather) / 0.006) * (1 - storm);
+   out.color.copy(f.skyHorizon).lerp(f.skyMid, (0.62 - 0.2 * f.daylight * (1 - storm)) * (1 - closed)).lerp(f.fog, boss);
++  // A storm's rain hangs dark before the light at its end.
++  const gap = stormBreak(f, weather, boss, _gap);
++  out.color.multiplyScalar(1 - 0.42 * gap.much);
+   if (gale.much) out.color.lerp(_gale.copy(gale.tint).multiplyScalar(lum(out.color)), gale.much);
+   // The glow round the sun is the sky's own (render/colourScript.js glow), laid over the horizon's colour.
+   out.warmth = Math.min(1, f.glowStrength * 1.5) * (1 - storm * 0.8);
+@@ -72,8 +76,14 @@ export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'storm' | 'skyHo
+   const y = lum(out.color);
+   out.mistColor.setRGB(y, y, y).lerp(out.color, 0.72).multiplyScalar(0.96);
+   out.sunDir.set(f.sunDir[0], Math.max(0, f.sunDir[1]), f.sunDir[2]).normalize();
++  // And is lit from there.
++  if (gap.much > 0) {
++    out.sunDir.lerp(_way.set(gap.x, 0.05, gap.z), gap.much).normalize();
++    out.warmth += (0.8 - out.warmth) * gap.much;
++    out.sunward.lerp(_dim.copy(gap.color).multiplyScalar(0.32), gap.much);
++  }
+   return out;
+ }
+-const _gale = new THREE.Color();
++const _gale = new THREE.Color(), _way = new THREE.Vector3(), _dim = new THREE.Color(), _gap = makeBreak();
+ /** The compass side the sun rises on, as (x, z): a quarter turn from its noon bearing (render/mood.js sunPos). */
+ const RISE: readonly [x: number, z: number] = [-52, 55];
+diff --git a/frontend/src/render/airNode.ts b/frontend/src/render/airNode.ts
+index dd9489d53..cad79fe1e 100644
+--- a/frontend/src/render/airNode.ts
++++ b/frontend/src/render/airNode.ts
+@@ -75,6 +75,12 @@ const seed2 = attribute('seed2', 'vec4');
+ const dirXZ = vec2(...WIND_DIR);
+ 
+ // ---- rain ----
++/** Rain comes over the land in sheets, thick and thin, and one sees them come with the wind: how thick it falls at (x, z), about 1. */
++const sheets = (xz: Vec2) => {
++  const along = dot(xz, dirXZ), across = xz.x.mul(dirXZ.y).sub(xz.y.mul(dirXZ.x));
++  const s = sin(along.mul(0.17).sub(u.time.mul(2.3)).add(sin(across.mul(0.09)).mul(1.9))).mul(sin(along.mul(0.053).sub(u.time.mul(0.9)).add(across.mul(0.031)))).mul(0.5).add(0.5);
++  return mix(float(0.6), float(1.8), s.mul(s));
++};
+ function rain(count: number): Fall {
+   const amount = uniform(0);
+   // Three depths: a few long drops close by, most in the middle, a fine grey fall beyond.
+@@ -94,7 +100,7 @@ function rain(count: number): Fall {
+   // A drop under a roof, or past the ground, is not there.
+   const open = step(groundNode(at.xz), at.y);
+   const near = smoothstep(0.6, 2.2, far).mul(edge);
+-  const vA = varying(near.mul(open).mul(float(0.0075).div(wide).mul(0.72).add(0.28)).mul(amount), 'vRain');
++  const vA = varying(near.mul(open).mul(float(0.0075).div(wide).mul(0.72).add(0.28)).mul(amount).mul(sheets(at.xz)).mul(smoothstep(2, 9, far).mul(0.4).add(0.6)), 'vRain');
+   const m = see();
+   m.vertexNode = project(p);
+   const x = uv().x.sub(0.5).mul(2);
+@@ -103,6 +109,29 @@ function rain(count: number): Fall {
+   return { mesh: mesh(quads('rain', count), m), count, amount, wants: () => skyWeather.rain, floor: 0.35 };
+ }
+ 
++/** The rain further off, too fine to see a drop of: grey veils that hang from the cloud, lean with the wind and drift by, one behind the other. */
++function veils(count: number): Fall {
++  const amount = uniform(0);
++  const box = vec3(96, 1, 96);
++  const { at, edge } = inBox(vec3(seed.x, 0, seed.z), box, vec3(u.swept.x.mul(0.6), 0, u.swept.y.mul(0.6)));
++  const away = vec3(at.x.sub(cameraPosition.x), 0, at.z.sub(cameraPosition.z)), far = length(away);
++  const side = normalize(vec3(away.z, 0, away.x.negate()));
++  const wide = seed2.x.mul(9).add(12), tall = seed2.y.mul(8).add(20);
++  const foot = groundEasedNode(at.xz);
++  const up = positionGeometry.y.add(0.5);
++  const p = vec3(at.x, foot.add(up.mul(tall)), at.z).add(side.mul(positionGeometry.x.mul(wide))).sub(vec3(dirXZ.x, 0, dirXZ.y).mul(up.mul(tall).mul(u.gust.mul(0.42))));
++  const vA = varying(smoothstep(9, 24, far).mul(edge).mul(step(-60, foot)).mul(amount).mul(sheets(at.xz)), 'vVeil');
++  const vAt = varying(vec3(positionGeometry.x.mul(wide), up.mul(tall), seed.w.mul(90)), 'vVeilAt');
++  const m = see();
++  m.vertexNode = project(p);
++  const q = uv().sub(0.5).mul(2);
++  // Combed by the fall: threads of it, that run down.
++  const thread = (k: number, v: number) => sin(vAt.x.mul(k).add(vAt.z).add(sin(vAt.y.mul(0.21).add(u.time.mul(v)).add(vAt.x.mul(k * 0.31))).mul(1.7))).mul(0.5).add(0.5);
++  const comb = thread(2.3, 5).mul(thread(5.9, 9)).mul(0.9).add(0.35);
++  m.colorNode = vec4(u.air.mul(vec3(0.94, 1, 1.06)), float(1).sub(q.x.mul(q.x)).max(0).pow(1.5).mul(smoothstep(-1, -0.7, q.y)).mul(float(1).sub(smoothstep(0.1, 1, q.y))).mul(comb).mul(vA).mul(0.17));
++  return { mesh: mesh(quads('veil', count), m, 2), count, amount, wants: () => smooth(0.3, 1, skyWeather.rain), floor: 0.4 };
++}
++
+ function splashes(count: number): Fall {
+   const amount = uniform(0);
+   const beat = u.time.mul(seed.w.mul(0.9).add(1.9)).add(seed.z.mul(7));
+@@ -432,7 +461,7 @@ const smooth = (a: number, b: number, x: number) => THREE.MathUtils.smoothstep(x
+ export class AirLife {
+   group = new THREE.Group();
+   falls = [
+-    rain(12000), splashes(700), snow(9000), blizzard(4200), sand(4200), dustRolls(44), pollen(420), dandelions(40), leaves(90), petals(1100), embers(520), wings(44), wisps(22, false), wisps(22, true), glints(900), skims(700),
++    rain(12000), veils(26), splashes(700), snow(9000), blizzard(4200), sand(4200), dustRolls(44), pollen(420), dandelions(40), leaves(90), petals(1100), embers(520), wings(44), wisps(22, false), wisps(22, true), glints(900), skims(700),
+   ];
+   birds = birds();
+   bolt = bolt();
+diff --git a/frontend/src/render/cloudFieldNode.ts b/frontend/src/render/cloudFieldNode.ts
+index f1d354944..4e28d8023 100644
+--- a/frontend/src/render/cloudFieldNode.ts
++++ b/frontend/src/render/cloudFieldNode.ts
+@@ -167,6 +167,7 @@ const live = (key: keyof typeof cloudLive) => uniform(0).onRenderUpdate(() => cl
+ const cloudCover = live('cover');
+ const cloudDeck = live('deck');
+ const cloudShadeOn = live('shade');
++const cloudGap = live('gap');
+ const drift = uniform(new THREE.Vector2()).onRenderUpdate((_, self) => { self.value.set(cloudLive.x, cloudLive.z); });
+ 
+ /** The billows at `p` (in repeats): x the big heaps, y the fine cauliflower. One texture read. */
+@@ -198,9 +199,11 @@ export const cloudShadowNode = Fn(([worldPos, sunDir, strength]: [Vec3, Vec3, Fl
+   const sun = normalize(sunDir);
+   const up = max(sun.y, 0.08);
+   const at = worldPos.xz.add(sun.xz.mul(float(CLOUD_BASE + 180).sub(worldPos.y).div(up))).sub(drift);
+-  const s = fieldNode(at).x.add(cloudCover).sub(thinShade(distance(at.add(drift), cameraPosition.xz)).mul(float(1).sub(cloudDeck)));
++  const f = fieldNode(at).toVar();
++  const s = f.x.add(cloudCover).sub(thinShade(distance(at.add(drift), cameraPosition.xz)).mul(float(1).sub(cloudDeck)));
+   const b = billowNode(vec3(at.div(2048), 0.3)).x;
+   const heap = smoothstep(0.06, 0.34, s.add(b.sub(0.62).mul(0.7)));
+-  const veil = max(heap, cloudDeck.mul(0.8));
+-  return float(1).sub(veil.mul(strength).mul(cloudShadeOn).mul(smoothstep(0.1, 0.36, sun.y)));
++  // Where a storm's deck is thin a patch of sun goes over the land.
++  const veil = max(heap, cloudDeck.mul(0.8)).mul(float(1).sub(cloudGap.mul(smoothstep(0.42, 0.3, f.z))));
++  return float(1).sub(veil.mul(min(strength.add(cloudGap.mul(0.3)), 1)).mul(cloudShadeOn).mul(smoothstep(0.1, 0.36, sun.y)));
+ });
+diff --git a/frontend/src/render/cloudMapNode.ts b/frontend/src/render/cloudMapNode.ts
+index 6bd5741c1..5ec707978 100644
+--- a/frontend/src/render/cloudMapNode.ts
++++ b/frontend/src/render/cloudMapNode.ts
+@@ -58,22 +58,25 @@ const uvToDir = (p: Vec2) => {
+   return vec3(cos(az).mul(cos(el)), sin(el), sin(az).mul(cos(el)));
+ };
+ 
++/** How far off a storm's deck ends, metres. */
++const ENDS = 4300;
++
+ /** The weather a picture is drawn with. */
+-type Weathered = 'cover' | 'deck' | 'anvil' | 'rain' | 'cirrus' | 'boss' | 'spin';
++type Weathered = 'cover' | 'deck' | 'anvil' | 'rain' | 'cirrus' | 'boss' | 'spin' | 'gap';
+ /** The sky as the driver resolved it (render/skyDriver.ts). */
+-export interface CloudState extends Record<Weathered, number> { eye: THREE.Vector3; sun: THREE.Vector3; lair: THREE.Vector2 }
++export interface CloudState extends Record<Weathered, number> { eye: THREE.Vector3; sun: THREE.Vector3; lair: THREE.Vector2; /** The level way to where a storm's deck ends (stormBreak.ts), `gap` how much. */ way: THREE.Vector2 }
+ /** What a picture was drawn with. */
+ interface Picture { target: THREE.RenderTarget; shot: ReturnType<typeof makeShot> }
+ const makeShot = () => ({
+   eye: new THREE.Vector3(), drift: new THREE.Vector2(), boil: 0, sun: new THREE.Vector3(0, 1, 0), cover: 0, deck: 0,
+-  anvil: 0, rain: 0, cirrus: 0.5, boss: 0, spin: 0,
++  anvil: 0, rain: 0, cirrus: 0.5, boss: 0, spin: 0, gap: 0,
+ });
+ 
+ function marchMaterial(steps: number) {
+   const u = {
+     eye: uniform(new THREE.Vector3()), drift: uniform(new THREE.Vector2()), boil: uniform(0), sun: uniform(new THREE.Vector3(0, 1, 0)),
+     cover: uniform(0), deck: uniform(0), anvil: uniform(0), rain: uniform(0), cirrus: uniform(0.5), boss: uniform(0), spin: uniform(0),
+-    lair: uniform(new THREE.Vector2()),
++    lair: uniform(new THREE.Vector2()), gap: uniform(0), way: uniform(new THREE.Vector2(1, 0)),
+   };
+ 
+   /** The cloud's edge at a point: above 0 inside it. `h` is the height over the bases in towers. x the edge with its
+@@ -82,11 +85,18 @@ function marchMaterial(steps: number) {
+     const p = at.sub(u.drift).toVar();
+     const lift = float(0).toVar();
+     const f = fieldNode(p);
+-    const s = f.x.add(u.cover).sub(nearThinNode(dist).mul(float(1).sub(u.deck))).toVar();
++    // Where a storm ends: past it the deck is gone, and only towers stand in the light.
++    const along = dot(at.sub(u.eye.xz), u.way).add(f.z.sub(0.5).mul(2600)).add(f.y.mul(500)).toVar();
++    const past = u.gap.mul(smoothstep(ENDS - 900, ENDS + 700, along)).toVar();
++    const deck = u.deck.mul(float(1).sub(past)).toVar();
++    const s = f.x.add(u.cover.sub(past.mul(0.62))).sub(nearThinNode(dist).mul(float(1).sub(u.deck))).toVar();
+     // A closed deck fills the gaps with a low rolling layer.
+     const fold = f.z.sub(0.5).toVar(); // its floor heaves in long slow rolls, thin here and heavy there
+-    s.assign(mix(s, max(s, f.y.mul(0.12).add(fold.mul(0.55)).add(0.22)), u.deck));
+-    lift.assign(u.deck.mul(fold.mul(0.3)));
++    s.assign(mix(s, max(s, f.y.mul(0.12).add(fold.mul(0.55)).add(0.22)), deck));
++    lift.assign(deck.mul(fold.mul(0.3)));
++    // Its lip hangs lower than the rest, rolled along the whole of the edge.
++    const lip = along.sub(ENDS - 900).div(1000);
++    lift.addAssign(u.gap.mul(exp(lip.mul(lip).negate())).mul(0.12));
+     // A thunderhead's crown spreads into an anvil where it meets the ceiling.
+     const crown = smoothstep(0.74, 0.86, h).mul(float(1).sub(smoothstep(0.98, 1.08, h)));
+     s.assign(mix(s, max(s, f.y.mul(1.6).add(0.95)), u.anvil.mul(crown).mul(smoothstep(-0.25, 0, f.y.sub(0.1)))));
+@@ -122,7 +132,7 @@ function marchMaterial(steps: number) {
+       // Creases cut deep; heaps swell out by less, or a tower's top breaks into floating shreds.
+       const heave = n.x.sub(0.64);
+       rough.addAssign(min(heave.mul(0.9), heave.mul(0.58)).add(n.y.sub(0.66).mul(0.28)).mul(grow));
+-      rough.assign(min(rough, hh.add(n.x.sub(0.6).mul(mix(float(0.08), float(0.14), max(u.deck, u.boss)))).mul(4)));
++      rough.assign(min(rough, hh.add(n.x.sub(0.6).mul(mix(float(0.08), float(0.14), max(deck, u.boss)).add(u.gap.mul(deck).mul(0.16)))).mul(4)));
+     });
+     return vec4(rough, s, n);
+   }).setLayout({
+@@ -135,13 +145,14 @@ function marchMaterial(steps: number) {
+     const d = uvToDir(at).toVar();
+     const eyeY = u.eye.y;
+     const reach = (s: Float) => mix(float(1), float(2.3), smoothstep(5000, 15000, s)); // giants stand on the horizon
+-    const s0 = shellAt(d.y, eyeY, CLOUD_BASE - 60).toVar();
++    const s0 = shellAt(d.y, eyeY, u.gap.mul(-260).add(CLOUD_BASE - 60)).toVar();
+     const s1 = shellAt(d.y, eyeY, float(CLOUD_THICK).mul(1.12).mul(reach(shellAt(d.y, eyeY, CLOUD_BASE + CLOUD_THICK))).add(CLOUD_BASE)).toVar();
+     const jitter = fract(sin(dot(floor(at.mul(4096)), vec2(12.9898, 78.233))).mul(43758.5453));
+     const s = s0.add(jitter.mul(30)).toVar();
+     const lit = vec3(0).toVar();
+     const clear = float(1).toVar();
+-    const sunUp = normalize(vec3(u.sun.x, max(u.sun.y, 0.06), u.sun.z)).toVar();
++    // Under a storm's deck it comes in from where the deck ends, level, along its underside.
++    const sunUp = normalize(mix(normalize(vec3(u.sun.x, max(u.sun.y, 0.06), u.sun.z)), vec3(u.way.x, -0.14, u.way.y), u.gap)).toVar();
+     // How far toward the sun each light sample stands.
+     const shadeAt = (p: Vec3, h: Float, alt: Float, tall: Float, far: Float, len: Float) => {
+       const q = p.add(sunUp.mul(far));
+@@ -170,7 +181,8 @@ function marchMaterial(steps: number) {
+         // Light goes round inside a cloud, so its far side is never black; a face turned to the sun is brightest.
+         const through = exp(depth.mul(-0.0085)).mul(0.78).add(exp(depth.mul(-0.0016)).mul(0.22));
+         const face = smoothstep(-0.16, 0.16, e.x.sub(near));
+-        const sunLit = through.mul(mix(float(0.5), float(1), face));
++        const inside = float(ENDS).sub(dot(p.xz.sub(u.eye.xz), u.way)).max(0);
++        const sunLit = through.mul(mix(float(0.5), float(1), face)).mul(mix(float(1), exp(inside.div(-3000)), u.gap));
+         const up = clamp(h.div(max(e.y, 0.18)), 0, 1);
+         const crease = mix(float(0.76), float(1.05), smoothstep(0.42, 0.8, e.z));
+         // Under a deck the light comes down through it: pale where it is thin, dark under its heavy folds.
+@@ -303,12 +315,13 @@ export class CloudMap {
+     shot.sun.copy(state.sun);
+     shot.drift.set(cloudLive.x, cloudLive.z);
+     shot.boil = cloudLive.boil;
+-    for (const k of ['cover', 'deck', 'anvil', 'rain', 'cirrus', 'boss', 'spin'] as const) shot[k] = state[k];
+-    for (const k of ['boil', 'cover', 'deck', 'anvil', 'rain', 'cirrus', 'boss', 'spin'] as const) u[k].value = shot[k];
++    for (const k of ['cover', 'deck', 'anvil', 'rain', 'cirrus', 'boss', 'spin', 'gap'] as const) shot[k] = state[k];
++    for (const k of ['boil', 'cover', 'deck', 'anvil', 'rain', 'cirrus', 'boss', 'spin', 'gap'] as const) u[k].value = shot[k];
+     u.eye.value.copy(shot.eye);
+     u.sun.value.copy(shot.sun);
+     u.drift.value.copy(shot.drift);
+     u.lair.value.copy(state.lair);
++    u.way.value.copy(state.way);
+   }
+ 
+   private paint(renderer: WebGPURenderer, from: number, to: number) {
+diff --git a/frontend/src/render/cloudShape.ts b/frontend/src/render/cloudShape.ts
+index 6b52b5ad8..a2d52a2b1 100644
+--- a/frontend/src/render/cloudShape.ts
++++ b/frontend/src/render/cloudShape.ts
+@@ -18,6 +18,7 @@ export const cloudLive = {
+   boil: 0, // how far the billows have risen, metres
+   cover: 0, // grows (+) or shrinks (-) every cloud
+   deck: 0, // 0 separate clouds .. 1 a closed grey layer
++  gap: 0, // how far a storm's deck lets the sun through in places (stormBreak.ts)
+   shade: 1, // how much of the shadow they cast (0 where the sky draws no cloud)
+ };
+ 
+diff --git a/frontend/src/render/heightFogNode.ts b/frontend/src/render/heightFogNode.ts
+index e14ae360b..454186b23 100644
+--- a/frontend/src/render/heightFogNode.ts
++++ b/frontend/src/render/heightFogNode.ts
+@@ -5,7 +5,7 @@ import type { Color, Vector3 } from 'three';
+ import type { Float, UniformOf, Vec3 } from '../types/nodes.ts';
+ import { airOf, makeAir, AIR_BETA, CLEAR, MIST_FLOOR, MIST_RISE } from './air.ts';
+ import { skyFrameRef, moodRef } from './mood.ts';
+-import { horizonAirNode } from './skyDomeNodeMaterial.ts';
++import { horizonAirNode, throughGap } from './skyDomeNodeMaterial.ts';
+ 
+ // render/air.ts drawn: the scene's fog, so every fogged material (land, trees, water, buildings) stands in
+ // the same air.
+@@ -76,11 +76,13 @@ export const throughAirNode = Fn(([rgb, point, eye]: [Vec3, Vec3, Vec3]) => {
+  *  `low` how deep it stands in the haze that lies along the ground, 0..1. Its alpha is how much of it there is to see:
+  *  behind a storm, a fog or a boss's sky it is gone. */
+ export const fromAfarNode = Fn(([rgb, dir, clean, low]: [Vec3, Vec3, Float, Float]) => {
+-  const thick = pow(float(FAIR).div(u.clear), 1.5).toVar();
++  // Where a storm ends they stand beyond it, dark before the light.
++  const gap = throughGap(dir).toVar();
++  const thick = pow(float(FAIR).div(u.clear), 1.5).mul(gap.mul(0.72).oneMinus()).toVar();
+   // A fair dawn or night veils it by half as much as it does the land, or the great mountain is gone at the hour a new world opens in.
+   const veiled = thick.sub(max(thick.sub(1), 0).mul(0.55).mul(u.open));
+   const through = pow(vec3(clean), vec3(...AIR_BETA).mul(veiled.add(0.7).add(low.mul(3)))).toVar();
+-  const air = mix(airAlong(dir).air, horizonAirNode(dir), low.mul(0.75).add(0.25).mul(u.open));
++  const air = mix(airAlong(dir).air, horizonAirNode(dir), low.mul(0.75).add(0.25).mul(u.open)).mul(mix(vec3(1), vec3(0.42, 0.5, 0.62), gap.mul(low.mul(0.6).oneMinus())));
+   // Rain takes all of it away: its air is paler than a storm's clouds behind it, and it would stand there cut out of paper.
+   const out = smoothstep(5, 14, thick).oneMinus();
+   return vec4(rgb.mul(through).add(air.mul(vec3(1).sub(through))), smoothstep(0.004, 0.05, pow(clean, veiled)).mul(out));
+diff --git a/frontend/src/render/skyDomeNodeMaterial.ts b/frontend/src/render/skyDomeNodeMaterial.ts
+index 8dc912e73..dd4f251a5 100644
+--- a/frontend/src/render/skyDomeNodeMaterial.ts
++++ b/frontend/src/render/skyDomeNodeMaterial.ts
+@@ -94,6 +94,8 @@ export const skyUniforms = {
+   meteor: uniform(new THREE.Vector2(0, 0)), // how far along, how bright
+   strike: uniform(new THREE.Vector4(0, 1, 0, 0)), // where lightning is, and how bright
+   sheet: uniform(new THREE.Vector4(0, 1, 0, 0)),
++  gap: uniform(new THREE.Vector4(1, 0, 0, 0)), // the level way to where a storm ends, how much light comes in there (stormBreak.ts), and how closed the sky is
++  gapColor: uniform(new THREE.Color(1, 1, 1)) as unknown as Tint,
+ };
+ 
+ /** The band low in the sky that a view direction meets, warmer on the sun's side: 1 toward the sun, 0 away. */
+@@ -103,9 +105,19 @@ const sunward = (dir: Vec3) => {
+   const around = dot(flat(dir), flat(sun)).mul(0.5).add(0.5);
+   return smoothstep(0.35, 1, around).mul(float(1).sub(smoothstep(0.3, 0.75, sun.y).mul(0.7)));
+ };
++/** How much of the clear band where a storm ends is seen along `dir`. */
++export const throughGap = (dir: Vec3) => {
++  const side = dot(normalize(dir.xz.add(vec2(1e-5, 0))), skyUniforms.gap.xy).mul(0.5).add(0.5);
++  return smoothstep(0.45, 0.97, side).mul(skyUniforms.gap.z);
++};
++/** `col` of the sky along `dir` with that band in it: gold on the land, and higher up the pale green of clear sky after rain. */
++const broken = (col: Vec3, dir: Vec3) => {
++  const h = dir.y;
++  return mix(col, skyUniforms.gapColor.mul(mix(vec3(1.18, 1.08, 0.94), vec3(0.62, 0.86, 0.94), smoothstep(0.03, 0.2, h))), throughGap(dir).mul(float(1).sub(smoothstep(0.16, 0.42, h))));
++};
+ /** The colour of the air at the horizon along a view direction: what the farthest land should fade to, so that a ridge
+  *  under a sunset glows as the sky behind it does. No texture read. */
+-export const horizonAirNode = (dir: Vec3) => mix(skyUniforms.horizonColor, skyUniforms.near0, sunward(dir).mul(0.85));
++export const horizonAirNode = (dir: Vec3) => mix(mix(skyUniforms.horizonColor, skyUniforms.near0, sunward(dir).mul(0.85)), skyUniforms.gapColor, throughGap(dir).mul(0.8));
+ 
+ /** The hour's own colours in the direction `dir`, no sun, no stars, no cloud: the sun's side and the far side each have
+  *  their own bands low down, and overhead they meet. What the sky is as a light too (render/skyLightNode.ts). */
+@@ -116,7 +128,7 @@ export const skyGradientNode = Fn(([dir]: [Vec3]) => {
+   const col = mix(horizonAirNode(dir), mix(u.far1, u.near1, near), smoothstep(0, 0.12, h)).toVar();
+   col.assign(mix(col, mix(u.far2, u.near2, near), smoothstep(0.07, 0.3, h)));
+   col.assign(mix(col, u.midColor, smoothstep(0.2, 0.52, h)));
+-  return mix(col, u.topColor, smoothstep(0.34, 0.95, h));
++  return broken(mix(col, u.topColor, smoothstep(0.34, 0.95, h)), dir);
+ });
+ 
+ const speck = (p: Vec2) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
+@@ -142,7 +154,7 @@ export function createSkyDomeNodeMaterial() {
+     // THE HOUR.
+     const near = sunward(dir).toVar();
+     const b0 = horizonAirNode(dir);
+-    const air = mix(b0, mix(u.far1, u.near1, near), smoothstep(0, 0.12, h)).toVar(); // what far cloud fades to
++    const air = broken(mix(b0, mix(u.far1, u.near1, near), smoothstep(0, 0.12, h)), dir).toVar(); // what far cloud fades to
+     // Under the horizon the dome is the colour the farthest land fades to along the same line, so no seam shows past its edge.
+     // Looking well down it is land seen through that air: where ground is still on its way, its place is green and not a
+     // white hole.
+@@ -152,7 +164,7 @@ export function createSkyDomeNodeMaterial() {
+     // The sun: a wide warmth, a halo, and the disc.
+     const glare = u.halo.mul(pow(s, 5).mul(0.2).add(pow(s, 28).mul(0.5)).add(pow(s, 260).mul(0.7))).toVar();
+     col.addAssign(glare);
+-    const disc = smoothstep(Math.cos(SUN_R * 1.06), Math.cos(SUN_R * 0.9), s).mul(smoothstep(-0.012, 0.004, h));
++    const disc = float(1).sub(u.gap.w).max(0).mul(smoothstep(Math.cos(SUN_R * 1.06), Math.cos(SUN_R * 0.9), s)).mul(smoothstep(-0.012, 0.004, h));
+     col.assign(mix(col, u.sunFace, disc));
+ 
+     If(u.uStar.greaterThan(0.004), () => {
+diff --git a/frontend/src/render/skyDriver.ts b/frontend/src/render/skyDriver.ts
+index a7ff32548..175c4edbf 100644
+--- a/frontend/src/render/skyDriver.ts
++++ b/frontend/src/render/skyDriver.ts
+@@ -10,6 +10,7 @@ import { solarPhase } from './colourScript.ts';
+ import { countryNow, hazed, litBy, shownAt } from './countryAir.ts';
+ import { skyWeather, strikeNow } from './skyWeather.ts';
+ import { noSky } from './country.ts';
++import { makeBreak, MOON_TAKES, stormBreak } from './stormBreak.ts';
+ import { useGameStore } from '../store/useGameStore.tsx';
+ import { LAIR_SITE } from '../world/heightAt.ts';
+ 
+@@ -25,14 +26,13 @@ interface Frame {
+ 
+ const smooth = (a: number, b: number, x: number) => THREE.MathUtils.smoothstep(x, a, b);
+ const LAIR = new THREE.Vector2(LAIR_SITE.x, LAIR_SITE.z);
+-/** The clouds are lit by the sun until it is well under the horizon (its light still climbs the sky), then by the moon. */
+-const MOON_TAKES = -0.13;
+ 
+ export class SkyDriver {
+   palette: SkyPalette | undefined = undefined;
+   state: CloudState = {
+-    eye: new THREE.Vector3(), sun: new THREE.Vector3(0, 1, 0), lair: LAIR, cover: 0, deck: 0, anvil: 0, rain: 0, cirrus: 0.5, boss: 0, spin: 0,
++    eye: new THREE.Vector3(), sun: new THREE.Vector3(0, 1, 0), lair: LAIR, cover: 0, deck: 0, anvil: 0, rain: 0, cirrus: 0.5, boss: 0, spin: 0, gap: 0, way: new THREE.Vector2(1, 0),
+   };
++  gap = makeBreak();
+   lastCycle: number | null = null;
+   lastEye = new THREE.Vector3(Infinity, 0, 0);
+   lastLeap = -1;
+@@ -54,6 +54,10 @@ export class SkyDriver {
+     st.cirrus = w.cirrus; st.boss = boss;
+     st.spin = (st.spin + delta * 0.05) % (Math.PI * 2);
+     cloudLive.cover = st.cover; cloudLive.deck = st.deck; cloudLive.shade = (1 - boss) * cloudMap.rise.value;
++    const gap = stormBreak(sky, w, boss, this.gap);
++    st.gap = cloudLive.gap = gap.much; st.way.set(gap.x, gap.z);
++    u.gap.value.set(gap.x, gap.z, gap.much, w.deck); u.gapColor.value.copy(gap.color);
++    // The clouds are lit by the sun until it is well under the horizon (its light still climbs the sky), then by the moon.
+     const moonlit = s < MOON_TAKES;
+     st.sun.fromArray(moonlit ? sky.moonDir : sky.sunDir);
+ 
+@@ -86,6 +90,9 @@ export class SkyDriver {
+     const dark = Math.max(w.storm - 0.1, 0) * (1 - boss);
+     u.sunlit.value.multiplyScalar(1 - dark * 0.55);
+     u.shade.value.multiplyScalar(1 - dark * 0.52);
++    u.sunlit.value.lerp(gap.color, gap.much * 0.85).multiplyScalar(1 - gap.much * 0.22);
++    // What of it lies in the shade is slate, over against the gold.
++    u.shade.value.multiply(_c.setRGB(1 - 0.3 * gap.much, 1 - 0.1 * gap.much, 1 + 0.08 * gap.much));
+     if (w.dust > 0.01) for (const k of ['near0', 'near1', 'near2', 'far1', 'far2', 'sunlit', 'shade'] as const) u[k].value.lerp(sky.skyHorizon, w.dust * 0.85);
+     if (w.fog > 0.01) for (const k of ['near0', 'near1', 'far1'] as const) u[k].value.lerp(sky.skyHorizon, w.fog * 0.6);
+     u.halo.value.multiplyScalar(1 - 0.8 * grey);
+@@ -128,7 +135,7 @@ export class SkyDriver {
+   }
+ }
+ 
+-const _v = new THREE.Vector3();
++const _v = new THREE.Vector3(), _c = new THREE.Color();
+ const WHITE = new THREE.Color(1, 1, 1);
+ /** The moon's age by the day, as the angle its light comes round from: the first nights near full, then a crescent. */
+ const MOON_AGE = [0.35, 0.1, -0.35, -0.8, -1.35, -1.9, 1.95, 1.4, 0.85] as const;
+diff --git a/frontend/src/render/stormBreak.test.ts b/frontend/src/render/stormBreak.test.ts
+new file mode 100644
+index 000000000..383c35bb5
+--- /dev/null
++++ b/frontend/src/render/stormBreak.test.ts
+@@ -0,0 +1,20 @@
++import { expect, test } from 'vitest';
++import { WEATHER } from '../game/weather.ts';
++import { makeSkyFrame, sampleMood } from './mood.ts';
++import { makeBreak, stormBreak } from './stormBreak.ts';
++
++const over = (kind: keyof typeof WEATHER, cycle: number, boss = 0, more = {}) =>
++  stormBreak(sampleMood(0.9, cycle, makeSkyFrame()), { ...WEATHER[kind], snow: 0, dust: 0, ...more }, boss, makeBreak());
++
++test('a storm ends on the side its light comes from, by day and by night, and a fair sky has no end', () => {
++  const day = over('storm', 0.25), night = over('storm', 0.75), sun = sampleMood(0.9, 0.25).sunDir;
++  expect(day.much).toBeGreaterThan(0.9);
++  expect(day.x * sun[0] + day.z * sun[2]).toBeGreaterThan(0);
++  expect(Math.hypot(day.x, day.z)).toBeCloseTo(1);
++  expect(night.much).toBeGreaterThan(0.9);
++  expect(night.color.g).toBeLessThan(day.color.g * 0.3);
++  expect(over('fair', 0.25).much).toBe(0);
++  expect(over('rain', 0.25).much).toBeLessThan(0.5);
++  expect(over('storm', 0.25, 1).much).toBe(0);
++  expect(over('storm', 0.25, 0, { snow: 1 }).much).toBeLessThan(0.3);
++});
+diff --git a/frontend/src/render/stormBreak.ts b/frontend/src/render/stormBreak.ts
+new file mode 100644
+index 000000000..463512e2a
+--- /dev/null
++++ b/frontend/src/render/stormBreak.ts
+@@ -0,0 +1,26 @@
++// A storm has an end: some kilometres off, on the side the light comes from, its deck of cloud stops in a dark lip, and under it lies a band of
++// clear bright sky. All of a storm's light comes in there: along the deck's underside, onto wet ground, into the rain. This says how much of it
++// there is, which way and in what colour; the dome, the clouds, the air and the shadows of the clouds each read it.
++import * as THREE from 'three';
++import type { SkyFrame } from './mood.ts';
++import type { skyWeather } from './skyWeather.ts';
++
++/** `much` 0 to 1; `x`, `z` the level way to it; `color` linear light, as bright as the sky there. */
++export const makeBreak = () => ({ much: 0, x: 1, z: 0, color: new THREE.Color() });
++export type StormBreak = ReturnType<typeof makeBreak>;
++
++/** The sun's height at which the moon takes over as what lights the clouds (skyDriver.ts). */
++export const MOON_TAKES = -0.13;
++const MOONLIT = new THREE.Color(0.1, 0.15, 0.27), GOLD = new THREE.Color(1.12, 0.97, 0.74), WHITE = new THREE.Color(1, 1, 1);
++const smooth = (a: number, b: number, x: number) => THREE.MathUtils.smoothstep(x, a, b);
++
++export function stormBreak(f: Pick<SkyFrame, 'sunDir' | 'moonDir' | 'sunColor' | 'glowColor' | 'daylight'>, w: Pick<typeof skyWeather, 'anvil' | 'storm' | 'deck' | 'dust' | 'snow' | 'fog'>, boss: number, out: StormBreak) {
++  const s = f.sunDir[1], moonlit = s < MOON_TAKES, [x, , z] = moonlit ? f.moonDir : f.sunDir, long = Math.hypot(x, z) || 1;
++  out.x = x / long; out.z = z / long;
++  // It goes out while the light changes hands, for it would leap across the sky.
++  out.much = Math.max(w.anvil, w.storm * 0.6) * Math.min(1, w.deck * 1.4) * (1 - boss) * (1 - w.dust) * (1 - 0.75 * w.snow) * (1 - Math.min(1, w.fog) * 0.8) * smooth(0.01, 0.07, Math.abs(s - MOON_TAKES));
++  const low = 1 - smooth(0.05, 0.4, s);
++  out.color.copy(f.sunColor).lerp(WHITE, 0.3 * (1 - low)).lerp(f.glowColor, low * 0.5).multiply(GOLD).multiplyScalar(0.25 + 0.85 * f.daylight);
++  if (moonlit) out.color.copy(MOONLIT);
++  return out;
++}
+diff --git a/frontend/src/world/groundLook.ts b/frontend/src/world/groundLook.ts
+index 951a5b64c..7ed04da1b 100644
+--- a/frontend/src/world/groundLook.ts
++++ b/frontend/src/world/groundLook.ts
+@@ -330,9 +330,11 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
+   // sees there is blades, and a mirror among them throws the low sun back as a white sheet.
+   const bladed = kept.mul(float(1).sub(bare)).mul(turf.a).toVar();
+   const pool = smoothstep(0.62, 0.78, wetland.mul(0.75).add(small.r.sub(0.5).mul(0.6)).sub(high.sub(0.5).mul(0.5))).mul(smoothstep(0.03, 0.008, slope)).mul(float(1).sub(max(snow, sand))).mul(smoothstep(0.7, 0.2, bladed)).toVar();
++  // And a film of it runs over what is bare, on a slope as well: the sky lies in it.
++  const film = wetland.mul(smoothstep(0.62, 0.4, high.mul(0.55).add(small.r.mul(0.45)))).mul(float(1).sub(max(snow, sand))).mul(bladed.oneMinus()).mul(smoothstep(0.35, 0.12, slope)).toVar();
+   const soaked = max(wetland, pool).mul(float(1).sub(snow.mul(0.8))).toVar();
+   albedo.mulAssign(mix(float(1), float(0.6), soaked));
+-  lean.mulAssign(float(1).sub(pool.mul(0.95)));
++  lean.mulAssign(float(1).sub(max(pool.mul(0.95), film.mul(0.6))));
+ 
+   // Snow glitters: here and there a crystal faces the sun.
+   const grain: N = floor(p.xz.mul(90)).toVar();
+@@ -344,7 +346,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
+   // A leaning texel never turns its back on the eye: seen from behind, its highlight has no bound and sparks white.
+   const toEye = normalize(cameraPosition.sub(p)).toVar(), leant = normalize(n.add(lean.mul(laid).mul(lying)).add(sward.bend).add(crystal.mul(glint))).toVar();
+   out.normal.assign(normalize(leant.add(toEye.mul(max(float(0.14).sub(dot(leant, toEye) as N), 0)))));
+-  out.rough.assign(clamp(mix(mix(rough.mul(0.55).add(0.42), 0.32, soaked.mul(bladed.oneMinus())), 0.06, pool), 0.05, 1).mul(float(1).sub(glint.mul(0.75))));
++  out.rough.assign(clamp(mix(mix(rough.mul(0.55).add(0.42), mix(float(0.32), float(0.14), film), soaked.mul(bladed.oneMinus())), 0.06, pool), 0.05, 1).mul(float(1).sub(glint.mul(0.75))));
+   out.ao.assign(mix(float(1), ao, laid));
+   out.glow.assign(sward.glow);
+ }
+diff --git a/frontend/src/world/terrainNodeMaterial.ts b/frontend/src/world/terrainNodeMaterial.ts
+index 3089db462..770e741d3 100644
+--- a/frontend/src/world/terrainNodeMaterial.ts
++++ b/frontend/src/world/terrainNodeMaterial.ts
+@@ -17,6 +17,7 @@ import { FACE_ROLE, BLOCK_LAYER_COUNT, TEXTURE_LAYER_COUNT, faceLayerTable, type
+ import { coverMap, COVER_SIZE } from '../render/coverMap.ts';
+ import { coverReader, landUnderGrass } from '../render/coverNodes.ts';
+ import { shoreReach, wetByShore } from '../render/waterNodes.ts';
++import { cloudLive } from '../render/cloudShape.ts';
+ import { SEA_LEVEL } from './oceanProfile.ts';
+ import { landGradeNode, cloudShadeNode } from '../render/landNodes.ts';
+ import { countryNow } from '../render/countryAir.ts';
+@@ -53,8 +54,8 @@ export function createTerrainNodeMaterial() {
+     uSunDir: uniform(sunDirRef.current.clone()),
+   };
+   const wetness = uniform(0).onFrameUpdate(() => Math.max(skyWeather.wetness, countryNow.wet));
+-  // Under a closed sky the light comes from all of it, and nothing wet shows a sun that is not there.
+-  const veil = uniform(0).onFrameUpdate(() => skyWeather.deck);
++  // Under a closed sky the light comes from all of it, and nothing wet shows a sun that is not there. Where a storm ends there is light to show (render/stormBreak.ts).
++  const veil = uniform(0).onFrameUpdate(() => skyWeather.deck * (1 - 0.8 * cloudLive.gap));
+   const biomeCount = BIOME_TINT.length / 3;
+   const biomeTint = array(Array.from({ length: biomeCount }, (_, i: number) => vec3(...BIOME_TINT.slice(i * 3, i * 3 + 3))));
+   const tintMask = array(Array.from(biomeTintMask(TEXTURE_LAYER_COUNT), (v) => float(v)));
+diff --git a/frontend/tests/render/cloud-steps.test.ts b/frontend/tests/render/cloud-steps.test.ts
+index 9ccc4bd55..9aafbba15 100644
+--- a/frontend/tests/render/cloud-steps.test.ts
++++ b/frontend/tests/render/cloud-steps.test.ts
+@@ -14,7 +14,7 @@ async function sky(tier: Tier) {
+   const map = new CloudMap(), painted = vi.fn();
+   const step = async (answers = true) => {
+     if (map.quad) map.quad.render = painted;
+-    map.update(renderer as never, { eye: new THREE.Vector3(), sun: new THREE.Vector3(0, 1, 0), lair: new THREE.Vector3(), cover: 0.5, deck: 0, anvil: 0, rain: 0, cirrus: 0, boss: 0, spin: 0 } as never);
++    map.update(renderer as never, { eye: new THREE.Vector3(), sun: new THREE.Vector3(0, 1, 0), lair: new THREE.Vector2(), way: new THREE.Vector2(1, 0), cover: 0.5, deck: 0, anvil: 0, rain: 0, cirrus: 0, boss: 0, spin: 0, gap: 0 } as never);
+     if (answers) for (const go of seen.splice(0)) go();
+     await Promise.resolve(); await Promise.resolve();
+   };

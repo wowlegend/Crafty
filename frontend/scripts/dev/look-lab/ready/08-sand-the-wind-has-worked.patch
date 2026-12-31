@@ -79,7 +79,7 @@ index 0b0b303f9..34abf7400 100644
  };
  
 diff --git a/frontend/src/world/groundLook.ts b/frontend/src/world/groundLook.ts
-index 18c09d1a2..144ce3d0b 100644
+index e721918f4..835fd120d 100644
 --- a/frontend/src/world/groundLook.ts
 +++ b/frontend/src/world/groundLook.ts
 @@ -11,7 +11,7 @@
@@ -90,8 +90,8 @@ index 18c09d1a2..144ce3d0b 100644
 +  If, Loop, abs, array, cameraPosition, clamp, cos, dot, float, floor, fract, int, length, max, min, mix, normalize, pow, select, sin, smoothstep, texture, uniform, vec2, vec3, vec4,
  } from 'three/tsl';
  import * as THREE from 'three';
- import SheetWorker from './groundSheets.worker.ts?worker';
-@@ -23,6 +23,7 @@ import { hexLinear } from './farPalette.js';
+ import { helper } from '../utils/helpers.ts';
+@@ -22,6 +22,7 @@ import { hexLinear } from './farPalette.js';
  import type { Photographed } from './materialGrammar.ts';
  import { cloths } from './farLandMaps.js';
  import { bedAt, painted } from './paintedHills.ts';
@@ -99,7 +99,7 @@ index 18c09d1a2..144ce3d0b 100644
  import { useGameStore } from '../store/useGameStore';
  
  // three's node types cannot follow a graph this size.
-@@ -118,9 +119,9 @@ const layFlat = (xz: N, dx: N, dy: N, layer: N, away: N, c: N, d: N) => {
+@@ -117,9 +118,9 @@ const layFlat = (xz: N, dx: N, dy: N, layer: N, away: N, c: N, d: N) => {
  };
  
  export const SURFACE = {
@@ -111,7 +111,7 @@ index 18c09d1a2..144ce3d0b 100644
  };
  /** Bare rock's own colour: grey, or sandstone where the land is arid; `bed` 0 to 1 the bed it is cut from. */
  export const rockColour = (bed: N, arid: N): N => mix(mix(SURFACE.grey[0], SURFACE.grey[1], bed), mix(SURFACE.rust[0], SURFACE.rust[1], bed), arid);
-@@ -150,9 +151,28 @@ export interface GroundIn {
+@@ -149,9 +150,28 @@ export interface GroundIn {
    /** 1 where the sky's light does not come: rock there is water's work, laid in soft beds and wet, and none of it is split by frost. */ cave: N;
  }
  
@@ -140,7 +140,7 @@ index 18c09d1a2..144ce3d0b 100644
    const wander = broad.a.sub(0.5).mul(1.5).add(small.r.sub(0.5).mul(1.1)).toVar();
    // A border wanders, and breaks into patches, only where there is one.
    const ragged = (w: N) => clamp(w.add(wander.mul(w).mul(float(1).sub(w)).mul(2.6)), 0, 1);
-@@ -162,11 +182,13 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
+@@ -161,11 +181,13 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
    const snow = ragged(mat.x).mul(float(1).sub(trail.mul(0.75))).toVar(), sand = ragged(mat.y).mul(float(1).sub(trail.mul(0.45))).toVar(), stone = ragged(mat.z).toVar(), soil = ragged(mat.w).toVar();
    const arid = wild.y, red = wild.z;
    const strata = vec3(0).toVar();
@@ -157,7 +157,7 @@ index 18c09d1a2..144ce3d0b 100644
    const bare = max(steep, stone.mul(mix(float(0.55), float(1), smoothstep(0.03, 0.16, slope.add(wander.mul(0.05)))))).toVar();
  
    const grown = max(float(1).sub(snow).sub(sand).sub(stone).sub(soil), 0).toVar();
-@@ -272,7 +294,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
+@@ -271,7 +293,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
      const up = normalize(n.add(bent.mul(1.2))).y;
      const over = smoothstep(0.34, 0.66, bare.add(h.sub(high).mul(0.7).mul(laid).mul(bare).mul(float(1).sub(bare)).mul(4)).sub(smoothstep(0.62, 0.9, up).mul(0.28).mul(float(1).sub(stone))));
      const stained = mix(vec3(1), mix(vec3(0.93, 0.98, 0.86), vec3(1.05, 1, 0.94), broad.r), float(1).sub(arid));
@@ -166,7 +166,7 @@ index 18c09d1a2..144ce3d0b 100644
      // Moss on the kinder faces, lichen high on the bare ones.
      const damp = smoothstep(0.5, 0.72, broad.r.mul(0.6).add(small.r.mul(0.4))).mul(smoothstep(0.1, 0.6, n.y)).mul(float(1).sub(arid)).mul(float(1).sub(max(snow, stone)));
      rock.assign(mix(rock, SURFACE.moss.mul(mix(vec3(1), rel, 0.7)), damp.mul(smoothstep(0.75, 0.35, h)).mul(0.7)));
-@@ -286,7 +308,6 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
+@@ -285,7 +307,6 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
  
    // A PATH's loose stones: kicked aside from its middle, lying in drifts along its sides.
    const strewn = max(trail.mul(grown), soil.mul(0.8)).mul(float(1).sub(bare)).mul(smoothstep(0.36, 0.62, small.a.mul(0.6).add(small.r.mul(0.4)))).mul(mix(float(1), float(0.4), smoothstep(0.75, 1, wild.w))).toVar();
@@ -174,7 +174,7 @@ index 18c09d1a2..144ce3d0b 100644
    If(strewn.greaterThan(0.02).and(far.lessThan(45)), () => {
      const s = pebbles(p.xz, strewn, point).toVar(), on = smoothstep(0.02, 0.3, s.z).toVar();
      const own = mix(mix(c3('#8F8B88'), c3('#CDBFAE'), fract(s.w.mul(7.3))), c3('#B98E72'), smoothstep(0.7, 0.95, s.w)).mul(mix(float(0.6), float(1.1), s.z));
-@@ -298,6 +319,14 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
+@@ -297,6 +318,14 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
    albedo.mulAssign(sward.tint);
    // Slow light and dark over all of it, and the large rise and fall of dunes and drifts.
    albedo.mulAssign(mix(mix(float(0.88), float(1.1), broad.r).mul(mix(float(0.95), float(1.05), small.a)), 1, snow.mul(0.75)));

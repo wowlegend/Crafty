@@ -71,6 +71,10 @@ export const LOOK = {
     camera: (t, p) => ({ eye: inPlace(p, [-3 - ease(t) * 4, 5 + ease(t) * 2.4, 1 + ease(t) * 2]), look: inPlace(p, [-64, 10 + ease(t) * 26, 50]), fov: 62 - ease(t) * 6 }) },
   climb: { size: [1280, 720], at: 0.27, weather: 'fair', seconds: 17, ready: climb, each: climbing, begin: () => {}, wait: 12000 },
   wade: { size: [1280, 720], at: 0.71, weather: 'fair', seconds: 13, ready: wade, each: wading, begin: () => {}, wait: 12000 },
+  // A storm (render/stormBreak.ts): the same first steps in it by day and by night, and a look round from the hill, out of the dark of it and to where it ends.
+  storm: { size: [1280, 720], at: 0.17, weather: 'storm', seconds: 15, ready: climb, each: climbing, begin: () => {}, wait: 14000 },
+  'night-storm': { size: [1280, 720], at: 0.72, weather: 'storm', seconds: 13, ready: climb, each: climbing, begin: () => {}, wait: 14000 },
+  'storm-round': { size: [1280, 720], at: 0.17, weather: 'storm', seconds: 14, each: calm, wait: 14000, camera: (t) => { const a = 0.55 - ease(t) * 1.75; return { eye: [0, 12, 75], look: [Math.sin(a) * 80, 48, 75 - Math.cos(a) * 80], fov: 62 }; } },
   // The wind goes over the meadow and the hills behind it (world/farSward.ts).
   gusts: { size: [1280, 720], at: 0.13, weather: 'fair', seconds: 10, each: calm, wait: 9000, camera: (t) => ({ eye: [2 + ease(t) * 3, 9 - ease(t) * 2, 74 - ease(t) * 6], look: [-6, 48, 10], fov: 60 }) },
   // The great flock of dusk (world/birds.ts) over the village.

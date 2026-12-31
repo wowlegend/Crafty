@@ -281,10 +281,10 @@ index 66b3258b7..367fe83dd 100644
 +  return { tint, bend, glow };
  }
 diff --git a/frontend/src/world/groundLook.ts b/frontend/src/world/groundLook.ts
-index 144ce3d0b..c12d3b25e 100644
+index 835fd120d..951a5b64c 100644
 --- a/frontend/src/world/groundLook.ts
 +++ b/frontend/src/world/groundLook.ts
-@@ -169,8 +169,8 @@ function windCarves(p: N, n: N, broad: N, small: N, size: N, snowy: N) {
+@@ -168,8 +168,8 @@ function windCarves(p: N, n: N, broad: N, small: N, size: N, snowy: N) {
    return { lean: vec3(turn.mul(wx), 0, turn.mul(wz)), crest: mix(float(0.5), a.high, near.mul(0.45)).add(b.high.sub(0.5).mul(wide).mul(0.8)), lee };
  }
  
@@ -295,7 +295,7 @@ index 144ce3d0b..c12d3b25e 100644
    const broad: N = texture(cloths.cloth, p.xz.div(31)).toVar('groundDrift');
    const point = max(max(abs(dx.x).add(abs(dx.z)), abs(dy.x).add(abs(dy.z))), 1e-4).toVar();
    const wander = broad.a.sub(0.5).mul(1.5).add(small.r.sub(0.5).mul(1.1)).toVar();
-@@ -347,6 +347,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
+@@ -346,6 +346,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
    out.normal.assign(normalize(leant.add(toEye.mul(max(float(0.14).sub(dot(leant, toEye) as N), 0)))));
    out.rough.assign(clamp(mix(mix(rough.mul(0.55).add(0.42), 0.32, soaked.mul(bladed.oneMinus())), 0.06, pool), 0.05, 1).mul(float(1).sub(glint.mul(0.75))));
    out.ao.assign(mix(float(1), ao, laid));
@@ -304,7 +304,7 @@ index 144ce3d0b..c12d3b25e 100644
  
  /** Which photograph a block's face wears, by block id: [top, sides]; -1 keeps the block's own painted tile. */
 diff --git a/frontend/src/world/terrainNodeMaterial.ts b/frontend/src/world/terrainNodeMaterial.ts
-index d81a23837..b51b568a9 100644
+index e019d09fc..3089db462 100644
 --- a/frontend/src/world/terrainNodeMaterial.ts
 +++ b/frontend/src/world/terrainNodeMaterial.ts
 @@ -160,7 +160,7 @@ export function createTerrainNodeMaterial() {
@@ -314,8 +314,8 @@ index d81a23837..b51b568a9 100644
 -      layGround({ p: worldPos, n, dx, dy, far, small: patches, mat: vMat, wild: vWild, turf: vTurf, bed: vNormal.w, open: vLand.x, wet: max(rain, wet), cave: smoothstep(0.6, 0.2, vCave.w).toVar() }, found);
 +      layGround({ p: worldPos, n, dx, dy, far, small: patches, mat: vMat, wild: vWild, turf: vTurf, bed: vNormal.w, open: vLand.x, wet: max(rain, wet), cave: smoothstep(0.6, 0.2, vCave.w).toVar() }, { ...found, glow: shine });
        // Only a skin of water over a thing shines: under the sea itself nothing does.
-       found.rough.assign(max(found.rough, wet.mul(smoothstep(0.05, 0.5, float(SEA_LEVEL).sub(worldPos.y))).mul(0.95)));
-       found.albedo.mulAssign(mix(u.uAoFloor.mul(1.2), vec3(1), shade));
+       const sunk = float(SEA_LEVEL).sub(worldPos.y).toVar();
+       found.rough.assign(max(found.rough, wet.mul(smoothstep(0.05, 0.5, sunk)).mul(0.95)));
 diff --git a/frontend/tests/gates/blood-moon-look-gates.test.ts b/frontend/tests/gates/blood-moon-look-gates.test.ts
 index 9aca19970..99684c1e3 100644
 --- a/frontend/tests/gates/blood-moon-look-gates.test.ts
