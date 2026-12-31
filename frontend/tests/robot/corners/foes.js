@@ -122,8 +122,6 @@ export const foes = [
       const e = t.foe('zombie', { still: true, hp: 1, d: 2.4 });
       t.lookAt(t.chest(e)); await t.strike();
       t.ok(await t.soon(() => flying() > 0, 4), 'no light came out of it');
-      await t.seconds(0.7);
-      await t.picture?.('light-goes-home');
       t.ok(await t.soon(() => flying() === 0, 8), 'its light never came home');
     },
   },
