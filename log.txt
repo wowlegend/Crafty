@@ -1,0 +1,19 @@
+ok   title (8 s played in 17 s) {} {"steps":253,"films":1}
+ok   first fight (33 s played in 14 s) {"weapon":"Galewing Knives","dug":0} {"steps":986,"swings":25,"casts":11,"dodges":4,"roars":1,"metres":193}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.88 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (79 s played in 13 s) {"level":4,"coins":66,"at":"12","left":16} {"steps":574,"metres":38}
+       128s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 5 s) {"stone":15,"bought":"goods:chest","weapon":"Galewing Knives"} {"steps":302,"metres":31}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  ... powers, 45 s: 7857 steps, {"at":[-0.3,52.9,1],"health":"229/265","alive":true,"level":4,"coins":72,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1.8 m","zombie 2.5 m","zombie 2.8 m","zombie 10.4 m"],"panel":[]}
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1370 s played in 51 s) {"casts":1,"lit":1,"blows":0,"grown":1,"greats":1,"burst":4,"felled":0} {"steps":5151,"casts":1,"metres":36}
+       1531s put away for 20 minutes in a fight, and all stood as it was left
+  the line cut 421 files, and 4 never came: /first-programs.bin, /fonts/alegreya-sans-500.woff2, /assets/block-texels-BKXaw9XF.bin, /fonts/alegreya-sans-700.woff2
+
+robot (phone, dice 1709, land 7309445662): 5 of 5 legs, 25 min of play in 1.7 min
