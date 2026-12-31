@@ -58,6 +58,47 @@ async function takeWheel(t) {
 }
 
 export const world = [
+  {
+    id: 'world-wanderer', proves: ['world-wanderer'], from: { at: 'home', time: 60 }, limit: 420,
+    does: 'the walking giant keeps off the village; asleep it is walked against, slept under and climbed, and nobody is stuck in it; awake it carries whoever is on its back',
+    async play(player, _s, t) {
+      const giant = () => eyes().giant(), b = () => S().playerRigidBodyRef.current, from = (p, a, r) => ({ x: p.x + Math.sin(a) * r, z: p.z + Math.cos(a) * r });
+      if (!t.ok(await t.soon(() => giant()?.walk, 30), 'it has no way to walk')) return;
+      const { walk } = giant(), near = Math.min(...Array.from({ length: walk.long }, (_, m) => Math.hypot(walk.path[m * 4], walk.path[m * 4 + 1])));
+      t.ok(near > 150, `it comes within ${near.toFixed(0)} m of the fire`);
+      const asleep = walk.rests[0].at / (walk.long / 1800) + 80, { live } = giant();
+      // Before it lies down somebody stands in the middle of its bed, and is there as it does.
+      live.clock = asleep; await t.seconds(0.2); const bed = { x: giant().x, z: giant().z }, heads = giant().heads;
+      live.clock = asleep - 78; await t.put(bed); await t.seconds(0.5);
+      live.clock = asleep; await t.seconds(1.5); await t.picture?.('giant-over-one');
+      const free = async (what, s = 16) => { // whoever runs one way, and then another, gets out
+        for (let k = 0; k < 8; k++) {
+          const a = (k * 5 * Math.PI) / 4;
+          const at = { ...body() }; t.look(a + heads, 0); t.hands.move({ f: 1 }); t.hands.run?.(true);
+          const out = await t.soon(() => { t.hands.jump(Math.floor(performance.now() / 400) % 3 === 0); return far(body(), at) > 14; }, s / 2); t.hands.jump(false); t.hands.move();
+          if (out) return true;
+        }
+        t.ok(false, `${what}: stuck at ${JSON.stringify(body())}, the giant at ${JSON.stringify(bed)}`); return false;
+      };
+      await free('under it as it lay down');
+      // Against it from all round, and away again.
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI * 2, s = from(bed, a, 62); await t.put(s); t.lookAt({ x: bed.x, y: body().y + 1, z: bed.z }); t.hands.move({ f: 1 }); await t.soon(() => far(body(), bed) < 8, 11); t.hands.move();
+        const at = far(body(), bed); if (i === 0) await t.picture?.('giant-before-one'); await free(`from the side ${i}, ${at.toFixed(0)} m from its middle`, 12);
+      }
+      // Up the ladder, and off with it.
+      const r = giant().rungs; await t.put({ x: r.x + r.ox * 3, z: r.z + r.oz * 3 }); await t.seconds(0.3);
+      t.lookAt({ x: r.x, y: body().y + 0.6, z: r.z }); await t.seconds(0.2); await t.picture?.('giant-ladder'); t.hands.move({ f: 1 });
+      const up = await t.soon(() => { if (body().y < giant().y + 8 && far(body(), r) > 0.8) t.lookAt({ x: r.x, y: body().y + 0.6, z: r.z }); return giant().on(body()) && t.hero()?.grounded && body().y > r.y + r.top - 1; }, 60); t.hands.move(); await t.picture?.('giant-topped');
+      if (!t.ok(up, `nobody came up: ${JSON.stringify([body(), r.y, r.top])}`)) return;
+      t.look(Math.atan2(r.ox, r.oz), 0); t.hands.move({ f: 1 }); await t.seconds(1.6); t.hands.move(); await t.seconds(0.6);
+      const was = { ...body() }, health = S().playerHealth; live.clock = asleep + 250;
+      for (let k = 0; k < 160; k++) { live.clock += 0.55; await t.seconds(0.25); if (k === 90) await t.picture?.('giant-rides'); if (!giant().on(body())) break; }
+      t.ok(giant().on(body()) && far(body(), was) > 5 && body().y > was.y + 20, `it left them ${far(body(), was).toFixed(0)} m from where it lay: ${JSON.stringify([body(), giant().x, giant().z, giant().doing])}`);
+      t.ok(S().playerHealth >= health - 1, 'the ride hurt');
+      live.clock = null;
+    },
+  },
   ...['iron', 'gold', 'diamond', 'cactus', 'glass', 'lantern', 'snow'].map((block) => ({
     id: `world-block-${block}`, proves: [{ cactus: 'world-build-block-cactus' }[block] ?? 'world-build-block-iron'], from: { at: 'floor', half: 8, block, bag: { [block]: 3 } },
     does: `${block} is laid as itself, costs one, and comes back when it is broken`,
