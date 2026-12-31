@@ -1,0 +1,52 @@
+ok   foes-husk-slam (10 s in 20) a Husk has two blows: a swing, and a slam that costs far more and that a step back escapes {"falls":[17,12,10],"acts":["slam","lunge","close","swing"]}
+       6s fell: {"at":[10.5,53,10.5],"health":"309/315","alive":false,"level":8,"coins":596,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   foes-bind-says-healthy (4 s in 6) Bind on a monster that is too healthy says why nothing comes of it {"said":[": Too strong still: strike it until its bar turns green"]}
+       15s fell: {"at":[133.7,48.3,84.6],"health":"371/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 2 m"],"panel":[]}
+ok   foes-fuse-unasked (4 s in 5) a tap of Bind at a Husk that is too healthy leaves the two who follow the hero as they are
+       19s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 3 m"],"panel":[]}
+ok   foes-skill-frostkit (1 s in 3) a frostkit in the squad goes at who is near and slows whom it bites
+       23s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 3 m"],"panel":[]}
+ok   foes-squad-spares-the-catch (7 s in 11) a wild creature struck once is still there to be bound a few seconds later, whoever is in the squad
+       24s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 3 m","zombie 3.7 m"],"panel":[]}
+ok   foes-settler-trade (3 s in 5) a settler met in the wild trades
+       31s fell: {"at":[131.4,47.7,82.9],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["frostkit 2.2 m"],"panel":[]}
+ok   foes-pup-swims (15 s in 37) the pup is ridden into the sea and out again without losing its rider
+       34s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   foes-dragon-one-ball (25 s in 51) the dragon wakes for who comes to the lair, and a fireball hurts it once, as an ice spear does {"fire":[[2.3700000000000045],[2.3700000000000045],[2.3700000000000045],[2.3700000000000045],[2.3700000000000045]],"frost":[[2.0599999999999454],[2.060000000000059],[2.0599999999999454],[2.060000000000059],[2.0599999999999454]]}
+       49s fell: {"at":[-339,37.6,-158.1],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"maps","goal":"mission.maps.go.captain","record":{"heard":false,"seen":false,"wreck":false,"m1":false,"m2":false,"m3":false,"island":false,"dig":false,"done":false,"crews":0,"eyes":0,"ghost":0,"bottle":null,"digs":0,"hoards":0,"sail":0},"foes":[],"panel":[]}
+BAD  foes-dragon-behind-stone (45 s in 93) an old stone between them stops the great blow of every kind of weapon, and in the open each hurts the dragon {"Militia Sword":{"open":15,"behind":0},"Hunting Spear":{"open":7,"behind":6},"Wood Axe":{"open":5,"behind":5},"Mason's Maul":{"open":8,"behind":0},"Sunsplitter":{"open":12,"behind":0},"Everfrost":{"open":5,"behind":0}}
+::error title=foes-dragon-behind-stone (touch)::SETUP: the blow took the hero 1.7 m, round the stone
+::error title=foes-dragon-behind-stone (touch)::what Hunting Spear took off it through the stone: 6, not 0
+::error title=foes-dragon-behind-stone (touch)::SETUP: the blow took the hero 2.0 m, round the stone
+::error title=foes-dragon-behind-stone (touch)::what Wood Axe took off it through the stone: 5, not 0
+BAD  foes-dragon-behind-stone-stream (8 s in 24) an old stone between them stops a stream of fire, and in the open it hurts the dragon {"open":5,"behind":2}
+::error title=foes-dragon-behind-stone-stream (touch)::what it took off the dragon through the stone: 2, not 0
+ok   foes-dragon-behind-stone-golem (12 s in 28) an old stone between them stops what a golem's blow sends out, and in the open it hurts the dragon {"open":21,"behind":0}
+       20s fell: {"at":[690.5,42.2,718.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":["dragon 4.7 m"],"panel":[]}
+ok   foes-dusk (10 s in 31) dusk falls, the night comes with its monsters, and one of them that is weak can be bound {"came":4}
+       32s fell: {"at":[690.5,42.2,718.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":["dragon 4.7 m"],"panel":[]}
+ok   foes-boxed-in (21 s in 28) a closed box of blocks keeps monsters and arrows out
+       43s fell: {"at":[-14.8,45,31.6],"health":"409/410","alive":false,"level":12,"coins":0,"day":false,"night":2,"story":{"index":3},"missionHere":null,"foes":["zombie 7.1 m","duskhound 11.1 m"],"panel":[]}
+ok   foes-two-made-one (5 s in 8) the Squad page says that a Husk and a Spider can become one, asks once more, and then one creature follows in place of two
+       63s fell: {"at":[131.5,102,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["spider 1.1 m","zombie 2.6 m","zombie 2.7 m","skeleton 2.7 m"],"panel":[]}
+ok   foes-first-fight-reload (10 s in 23) a page closed in the middle of the first fight opens on the rest of it: the pack comes, and the crate is still to be won
+ok   foes-dragon-left (19 s in 37) the dragon that is left alone goes home with its wounds, and fights on from there with whoever comes back, seen through the hero's own eyes
+       14s fell: {"at":[2.1,53,1.4],"health":"190/190","alive":false,"level":1,"coins":3,"day":true,"night":0,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+ok   foes-night-in-the-rift (18 s in 16) while the hero is up on the Ember Rift's island the night sends nobody there, nor under it
+       33s fell: {"at":[712,42.2,713.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":["dragon 8.7 m"],"panel":[]}
+ok   foes-light-carried-home (23 s in 17) when the last fire goes out by night the screen says so and leads to a shrine that burns; its light is taken there, lost by a fall, and carried to the brazier makes the fire whole and burns what stands round it
+       50s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":false,"night":3,"story":{"index":3},"missionHere":null,"foes":["zombie 19.2 m"],"panel":[]}
+       53s fell: {"at":[40.5,47.2,-96.5],"health":"0/410","alive":false,"level":12,"coins":0,"day":false,"night":3,"story":{"index":3},"missionHere":"rift","goal":null,"record":{"heard":false,"seen":false,"best":0,"run":null},"foes":[],"panel":[]}
+ok   foes-lockjaw-caught (5 s in 5) a blow at a chest that is none finds it asleep: it reels, and has lost a part of itself
+       74s fell: {"at":[0.5,53,0.3],"health":"410/410","alive":false,"level":12,"coins":25,"day":false,"night":3,"story":{"index":3},"missionHere":null,"foes":["zombie 1.9 m","moss_brute 10 m"],"panel":[]}
+ODD  foes-dark-deeper (9 s in 15) by day at the fire a page asks how deep the night goes: a step that is open is taken at once, one that is not can be read and is not, and the night can be called from it
+::warning title=foes-dark-deeper (touch)::the fire offers the choice: null, not true
+::warning title=foes-dark-deeper (touch)::no act-prompt on the screen%0A    at reach (<anonymous>:3308:18)%0A    at tap (<anonymous>:3573:26)%0A    at Object.talk (<anonymous>:3670:5)%0A    at async Object.talk (<anonymous>:5610:4)%0A    at async Object.play (<anonymous>:21412:5)
+ok   foes-falls-to-the-keeper (17 s in 18) a hero who falls with the shrine's keeper before them has not lit it; it waits for them, and they are told
+       15s fell: {"at":[0.5,53,-0.9],"health":"410/410","alive":false,"level":12,"coins":0,"day":false,"night":4,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+       20s fell: {"at":[40.5,47.2,-96.5],"health":"0/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"rift","goal":null,"record":{"heard":false,"seen":false,"best":0,"run":null},"foes":["zombie 13.7 m","skitterling 18.5 m"],"panel":[]}
+ok   foes-blood-moon-reload (12 s in 18) a page closed under the blood moon opens under it: the same night goes on, and who has fallen in it does not come again
+ok   foes-ride-to-sea-at-night (20 s in 20) the grown pup is ridden into the sea away from the night's monsters: it swims with its rider, and none of them stands on the bed {"came":3}
+       8s fell: {"at":[131.4,47.6,84.2],"health":"410/410","alive":false,"level":12,"coins":14,"day":false,"night":4,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+
+corners of foes (touch): 20 of 23 as they should be, 2 bad, 0 known, 1 wrong once, in 12.6 min
