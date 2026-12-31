@@ -62,13 +62,13 @@ export function raycastTop(rapier, world) {
   };
 }
 
-/** (x, z, feet, clearance?, reach?) -> the floor under a mover, as world/groundIndex.js floorAt answers it. `whose(collider)`: its kind of solid, a bit. */
+/** (x, z, feet, clearance?, reach?) -> the floor under a mover, as world/groundIndex.js floorAt answers it. `whose(collider, triangle)`: its kind of solid, a bit. */
 export function raycastFloor(rapier, world, whose = () => 1) {
   const ray = new rapier.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
   const castDown = (y) => {
     ray.origin.y = y;
     const hit = world.castRayAndGetNormal(ray, y + 512, false, fixedOnly(rapier));
-    return hit && { y: y - hit.timeOfImpact, entering: enteringSolid(rapier, hit.collider, hit.featureId, ray.origin), of: whose(hit.collider) };
+    return hit && { y: y - hit.timeOfImpact, entering: enteringSolid(rapier, hit.collider, hit.featureId, ray.origin), of: whose(hit.collider, hit.featureId) };
   };
   return (x, z, feet, clearance, reach) => {
     ray.origin.x = x + 0.1;
