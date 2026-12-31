@@ -219,6 +219,7 @@ export function WaterSurface() {
     // As the body and the sound have it (player/footing.ts): a cave, a room on the sea bed and a storm's trough are dry.
     const under = y < SEA_LEVEL - 0.05 && useGameStore.getState().submerged;
     if (depthsRef.current) depthsRef.current.visible = under;
+    water.under.value = under ? 1 : 0;
     // Once it is hidden it is left out a moment later, so that a view that sways by the edge of a hill does not have it come and go. Its program is built first.
     dry.current = warming() || sight.seen(camera as THREE.PerspectiveCamera, SEA_LEVEL) ? 0 : dry.current + delta;
     for (const [ref, on] of [[topRef, !under && dry.current < DRY_S], [belowRef, y < SEA_LEVEL + 0.6]] as const) {

@@ -50,6 +50,7 @@ export const water = {
   calm: uniform(new THREE.Vector4(1e6, 1e6, 0, 1)), // the harbour (x, z) that lies calm, `near` metres to `far`
   rain: uniform(0),
   night: uniform(0),
+  under: uniform(0), // 1 while the eye is under it
   // The hour's light on a flat sheet, as a diffuse surface of albedo 1 returns it.
   sunLight: uniform(new THREE.Color(1, 1, 1)) as unknown as Tint,
   skyLight: uniform(new THREE.Color(0.4, 0.45, 0.5)) as unknown as Tint,

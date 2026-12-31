@@ -83,7 +83,7 @@ export class LandMesh extends Batch {
   /** Every range lies where its corners say (render/fewLookUps.ts). */
   readonly standsStill = true;
   readonly chunks = new Map<string, Chunk>();
-  /** The glass of the chunks that have any: seen through, so drawn after all the rest, each a mesh of its own. */
+  /** The glass of the chunks that have any: seen through, so drawn after what lies behind it, the water too, each a mesh of its own. */
   readonly panes = new Map<string, THREE.Mesh>();
   private seen: Chunk[] = [];
   private under = false;
@@ -196,6 +196,7 @@ export class LandMesh extends Batch {
     const pane = new THREE.Mesh(geometry, paneMaterial());
     pane.position.set(x0, 0, z0);
     pane.name = 'panes';
+    pane.renderOrder = 1.1; // the water is laid at 1 out of a picture of what is solid (render/WaterSurface.tsx), and took every pane before it away
     pane.raycast = () => {};
     this.panes.set(key, pane);
     this.add(pane);
