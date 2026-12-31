@@ -1,0 +1,20 @@
+ok   title (7 s played in 16 s) {} {"steps":220,"films":1}
+ok   first fight (29 s played in 17 s) {"weapon":"Gravecleaver","dug":0} {"steps":870,"swings":19,"casts":9,"dodges":2,"heavies":1,"roars":2,"jumps":1,"metres":196}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.88 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (82 s played in 14 s) {"level":4,"coins":71,"at":"13","left":16} {"steps":665,"jumps":1,"metres":82}
+       124s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (15 s played in 7 s) {"stone":15,"bought":"goods:chest","weapon":"Gravecleaver"} {"steps":457,"casts":2,"metres":48}
+  ... powers, 45 s: 7472 steps, {"at":[3.8,53,0.7],"health":"265/265","alive":true,"level":4,"coins":81,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 13 m","zombie 13.4 m","zombie 14.1 m","zombie 17.7 m"],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1370 s played in 59 s) {"casts":2,"lit":2,"blows":1,"grown":1,"greats":0,"burst":1,"felled":1} {"steps":5143,"casts":2,"falls":1,"metres":44}
+       1525s put away for 20 minutes in a fight, and all stood as it was left
+       1533s fell: {"at":[-0.5,52.9,-1],"health":"0/265","alive":false,"level":4,"coins":97,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1.2 m","zombie 2.7 m","zombie 3 m","zombie 3.6 m"],"panel":[]}
+  the line cut 449 files, and 4 never came: /first-programs.bin, /fonts/alegreya-sans-500.woff2, /assets/block-texels-BKXaw9XF.bin, /fonts/alegreya-sans-700.woff2
+
+robot (phone, dice 2168, land 30075558633): 5 of 5 legs, 25 min of play in 1.9 min
