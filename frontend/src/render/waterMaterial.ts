@@ -291,7 +291,9 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
       const close = cold.mul(raft.mul(1.5).add(smoothstep(26, 2, shore).mul(0.5)).sub(0.32)).sub(smoothstep(0.2, 1.1, speed).add(wakeFoam.mul(1.6)).add(ringed.mul(0.35)).add(storm.mul(0.25))).toVar();
       const ice = float(0).toVar(), tone = float(0.8).toVar();
       const lay = (across: number, share: Float) => {
-        const it = plates(on.add(b.ag.sub(0.5).mul(0.22)).div(across)).toVar(), px = dist.div(across * 700), lies = smoothstep(-0.05, 0.05, share.sub(it.y));
+        const it = plates(on.add(b.ag.sub(0.5).mul(0.22)).div(across)).toVar(), px = dist.div(across * 700);
+        // Whether it lies there is asked at its middle: asked point by point, half of a plate went out like breath on a window.
+        const there = texture(water.webs, on.add(it.zw.mul(across)).div(61).add(0.43)).level(0).a, lies = smoothstep(-0.05, 0.05, share.add(there.sub(raft).mul(1.5).mul(cold)).sub(it.y));
         const inside = smoothstep(float(0.018).sub(px), px.add(0.03), it.x).mul(lies).mul(ice.oneMinus()).toVar(), rim = smoothstep(0.13, 0.03, it.x);
         const lean = dot(normalize(it.zw.add(1e-4)), water.keyDir.xz).negate(); // the side of the rim that faces the light
         tone.assign(mix(tone, it.y.mul(0.14).add(0.74).add(lace.sub(0.4).mul(0.13)).add(rim.mul(lean.mul(0.3).add(0.2))), inside)); ice.assign(max(ice, inside));
