@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import * as RAPIER from '@dimforge/rapier3d-compat';
 import { Vector3 } from 'three';
-import { expect, it, vi } from 'vitest';
+import { beforeAll, expect, it, vi } from 'vitest';
 import { deeds } from '../../src/game/playerDeeds.ts';
 import { useGameStore } from '../../src/store/useGameStore.tsx';
 import { seedClimate } from '../../src/world/climate.ts';
@@ -12,14 +12,19 @@ import { shapeOf } from '../../src/world/islebackShape.ts';
 import { visitAt } from '../../src/world/islebackWay.ts';
 import type { Shared } from '../../src/missions/secrets/kind.ts';
 import { makeIsle } from '../../src/missions/secrets/isle.ts';
+import { makeCarp } from '../../src/missions/secrets/carp.ts';
+import { HUB_FOOT_Y } from '../../src/world/hubLayout.ts';
 
 const at = vi.hoisted(() => ({ id: 0, x: 0, y: 0, z: 0, alive: true }));
 vi.mock('../../src/net/players.ts', async (load) => ({ ...await load<object>(), me: () => at }));
 
-it('gives its gold and its lesson once a visit, also when the page is opened again up there, and keeps its rider in one place for a friend', async () => {
+beforeAll(async () => {
   await RAPIER.init(); seedClimate(12345);
   const raw = gunzipSync(readFileSync(new URL('../../src/world/range/isleback-body.bin', import.meta.url)));
   shapeIsle(shapeOf(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength)));
+});
+
+it('gives its gold and its lesson once a visit, also when the page is opened again up there, and keeps its rider in one place for a friend', () => {
   const body = attachIsle(new RAPIER.World({ x: 0, y: 0, z: 0 }), RAPIER), { at: over } = visitAt(1775)!, S = () => useGameStore.getState();
   body.want();
   let frame = 0;
@@ -42,5 +47,24 @@ it('gives its gold and its lesson once a visit, also when the page is opened aga
   back = opened();
   back.tick();
   expect([back.on(), back.offer(), S().travelGear.isle, S().coins - coins]).toEqual([true, null, 1, 60]);
+  body.remove(); islebackLive.clock = null;
+});
+
+it('takes nobody from beside the fire while a siege marches on it, and does once that is broken', () => {
+  const body = attachIsle(new RAPIER.World({ x: 0, y: 0, z: 0 }), RAPIER), { at: over } = visitAt(2 * 1200 + 910)!, said: string[] = [];
+  body.want();
+  const shared = { say: (key: string) => { said.push(key); }, sound() {}, once: () => true, away: (a: typeof at, b: typeof at) => Math.hypot(a.x - b.x, a.z - b.z), boards: () => true, later() {} } as unknown as Shared;
+  Object.assign(at, { x: 0.5, y: HUB_FOOT_Y + 1.6, z: -1 });
+  let frame = 1000;
+  const taken = (broken: boolean) => {
+    useGameStore.setState({ questSpine: { index: 3 } as never, siege: { night: 3, broken } as never });
+    const carp = makeCarp(shared), back = makeIsle(shared, []);
+    said.length = 0;
+    for (let t = -12; t < 4 && !carp.leaping(); t += 0.25) { islebackLive.clock = over + t; stepIsle(++frame, 1 / 60); carp.tick(); back.tick(); }
+    return [!!carp.leaping(), said.includes('secret.isle.seen')];
+  };
+  expect(taken(false)).toEqual([false, false]);
+  expect(taken(true)).toEqual([true, true]);
+  useGameStore.setState({ siege: null });
   body.remove(); islebackLive.clock = null;
 });
