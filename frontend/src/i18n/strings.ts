@@ -40,7 +40,10 @@ const EN = {
     'ui.contextLost': 'Your device reset the graphics. Resume saves your world and brings it back.',
     // No graphics card to draw the world with (ui/NoCard.tsx): `now` where the browser has WebGPU and gives none.
     'noCard.title': 'Crafty needs a newer browser',
-    'noCard.text': 'It is drawn with WebGPU, and this browser offers none here. The newest Chrome, Edge, Safari or Firefox has it, on phones, tablets and computers of the last few years.',
+    'noCard.what': 'Explore by day. Keep one fire alive through the night. Free, and nothing to install.',
+    'noCard.text': 'The newest Chrome, Edge, Safari or Firefox plays it, on a phone, tablet or computer of the last few years.',
+    'noCard.ios': 'It plays on iOS 26 and later. Look in Settings, General, Software Update, or send it to a device that has it.',
+    'noCard.inChrome': 'Chrome on this phone most likely plays it.', 'noCard.chrome': 'Open in Chrome', 'noCard.send': 'Send it to another device', 'noCard.copied': 'Link copied',
     'noCard.nowTitle': 'The graphics did not start',
     'noCard.nowText': 'This browser can draw Crafty, but it has no graphics card for it right now. Give it a moment and try again. If that does not help, close the browser and open it once more. On a computer, check that hardware acceleration is on in the browser\'s settings.',
     'noCard.again': 'Try again',
