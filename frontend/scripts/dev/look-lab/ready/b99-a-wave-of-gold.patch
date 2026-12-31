@@ -1,0 +1,175 @@
+diff --git a/docs/superpowers/decisions.d/2027-01-01-a-wave-of-light-from-a-fire.md b/docs/superpowers/decisions.d/2027-01-01-a-wave-of-light-from-a-fire.md
+new file mode 100644
+index 000000000..c0089165e
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2027-01-01-a-wave-of-light-from-a-fire.md
+@@ -0,0 +1,10 @@
++# A wave of light runs out from a fire that takes (2027-01-01)
++
++The game is about the last fire, and when that took there were sparks and a sound. Now light runs out from it over the land, two hundred metres in nine seconds: a line of gold on all that it passes, gold
++cracks in the ground behind it that go out one by one, grass that bows to it, motes and petals that rise round whoever it reaches. It comes from the Hearth when it is first lit, and again when it had gone
++out; and from a shrine that is won.
++
++- **It is laid over the finished frame** (`render/goldWave.ts`), by where each point of it lies in the world, as the lands of ash and embers are: grass, trees and rock all have it, and nothing is worked
++  out but while it runs.
++- **It sees for itself what took**: a fire that was out for two seconds before one's eyes and burns now, a shrine that is new among the lit. A world that is loaded brings its own fires, and no wave.
++- A friend's page has the same fires, so it sends its own.
+diff --git a/frontend/src/render/goldWave.test.ts b/frontend/src/render/goldWave.test.ts
+new file mode 100644
+index 000000000..a2a950bd8
+--- /dev/null
++++ b/frontend/src/render/goldWave.test.ts
+@@ -0,0 +1,21 @@
++import * as THREE from 'three';
++import { expect, it, vi } from 'vitest';
++import { driveWave, frontAt } from './goldWave.ts';
++import { wind } from './wind.ts';
++
++vi.mock('three/tsl', async (all) => ({ ...(await all<object>()), Fn: () => () => null }));
++
++it('a wave runs out from the fire that takes before one\'s eyes, and from a shrine that is lit, and none from those a world brings', () => {
++  const camera = new THREE.PerspectiveCamera(), passes = vi.fn(), me = { x: 0, z: 30 }, strongest = () => Math.max(...wind.blasts.map((b) => b[3]));
++  const go = (seconds: number, fire: boolean | null, lit: readonly string[]) => { let most = 0; for (let t = 0; t < seconds; t += 0.05) { driveWave(camera, 0.05, fire, lit, me, passes); most = Math.max(most, strongest()); wind.blasts.forEach((b) => { b[3] = 0; }); } return most; };
++  const none: string[] = [], one = ['4_4'], two = ['4_4', '0_2'];
++  expect(go(3, null, none)).toBe(0);
++  expect(go(3, true, one), 'a world that is loaded').toBe(0);
++  expect(go(3, true, two), 'a shrine is lit').toBeGreaterThan(1);
++  expect(passes).toHaveBeenCalledTimes(1);
++  go(9, true, two);
++  expect(go(3, true, two), 'it has gone by').toBe(0);
++  expect(go(3, false, two)).toBe(0);
++  expect(go(3, true, two), 'the Hearth takes again').toBeGreaterThan(1);
++  expect(frontAt(9)).toBeGreaterThan(150);
++});
+diff --git a/frontend/src/render/goldWave.ts b/frontend/src/render/goldWave.ts
+new file mode 100644
+index 000000000..15f51f79c
+--- /dev/null
++++ b/frontend/src/render/goldWave.ts
+@@ -0,0 +1,60 @@
++// goldWave.ts: when a fire takes, the first one by the Hearth, one that had gone out, a shrine's, a wave of light runs out from it over the land. Its front is a line of gold on all that it passes, grass and trees and rock; behind it gold
++// veins stand in the ground for a breath, as they do in whatever is mended here, and go out one by one. The grass bows to it (render/wind.ts `sweep`), and it is told to whoever it passes.
++// Nothing of it is worked out but in the seconds it runs.
++import * as THREE from 'three';
++import { Fn, If, dot, exp, getViewPosition, length, max, sin, smoothstep, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
++import type { Node } from 'three/webgpu';
++import { shrinePoint } from '../game/frontier.ts';
++import type { Float, Vec3 } from '../types/nodes.ts';
++import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
++import { seams } from './seams.ts';
++import { sweep } from './wind.ts';
++
++/** How long it runs, seconds; how fast it begins, and how much faster it gets, metres a second; and how far off it is seen to its end. */
++const RUNS_S = 9, STARTS = 9, GAINS = 3.2;
++const from = uniform(new THREE.Vector4(0, 0, -1, 0)), lens = uniform(new THREE.Matrix4()), eye = uniform(new THREE.Matrix4());
++/** For a film or a picture: how long it has run, in place of the clock. */
++export const waveLive: { age: number | null } = { age: null };
++/** So long, seconds, one has to have seen a world, and its fire out, for a light in it to be news: one that is loaded brings its own. */
++const SEEN_S = 2;
++let age = RUNS_S, told: readonly string[] | undefined, passed = true, dark = 0, seen = 0;
++
++/** How far out its front is, `t` seconds after it began. */
++export const frontAt = (t: number) => STARTS * t + (GAINS * t * t) / 2;
++/** Sends one out from (x, z). */
++export function sendWave(x: number, z: number) { from.value.set(x, z, 0, 0); age = 0; passed = false; }
++
++/** Once a frame. `fire`: whether the Hearth burns, null while there is no world to see; `lit`: the shrines that do. What takes sends a wave; `passes` is called once, as it reaches `me`. */
++export function driveWave(camera: THREE.Camera, dt: number, fire: boolean | null, lit: readonly string[], me: { x: number; z: number } | null, passes: () => void) {
++  if (fire && dark > SEEN_S) sendWave(HEARTH_BRAZIER.x, HEARTH_BRAZIER.z);
++  dark = fire === false ? dark + dt : 0; seen = fire === null ? 0 : seen + dt;
++  if (lit !== told) {
++    const key = told && seen > SEEN_S ? lit.find((k) => !told!.includes(k)) : undefined, at = key ? shrinePoint(key) : null;
++    told = lit;
++    if (at) sendWave(at.x, at.z);
++  }
++  if (age >= RUNS_S) return;
++  age = waveLive.age ?? Math.min(RUNS_S, age + dt);
++  const { value } = from, front = frontAt(age);
++  value.z = front; value.w = age >= RUNS_S ? 0 : Math.min(1, age * 3) * (1 - THREE.MathUtils.smoothstep(age, RUNS_S * 0.6, RUNS_S));
++  lens.value.copy(camera.projectionMatrixInverse); eye.value.copy(camera.matrixWorld);
++  if (value.w > 0) sweep(value.x, value.y, front, 1.7 * value.w);
++  if (!passed && me && Math.hypot(me.x - value.x, me.z - value.y) < front) { passed = true; passes(); }
++}
++
++/** `col`, the frame before its grade, with the wave on it. */
++export const waved = Fn(([col, depth]: [Vec3, Float]) => {
++  const out = vec3(col).toVar();
++  If(from.w.greaterThan(0), () => {
++    const p = eye.mul(vec4(getViewPosition(uv(), depth, lens), 1)).xyz.toVar(), off = p.xz.sub(from.xy), r = length(off).add(p.y.mul(0.05)).toVar(), behind = from.z.sub(r).toVar();
++    If(behind.greaterThan(-4).and(behind.lessThan(34)), () => {
++      const wide = r.mul(0.012).add(0.35), edge = exp(behind.div(wide).pow(2).negate()), glow = exp(max(behind, 0).div(-2.6)).mul(smoothstep(-0.4, 0.2, behind));
++      // The cracks of what is mended here, plates a few steps across; each piece of them goes out in its own time.
++      const at = p.xz.add(vec2(sin(p.z.mul(0.7)), sin(p.x.mul(0.61))).mul(0.35)).add(p.y.mul(0.23)), plate = seams(at.div(3.4)).toVar(), split = plate.x.mul(3.4), own = plate.y.mul(15).add(12);
++      const thin = r.mul(0.0011).add(0.035), veins = smoothstep(thin.mul(2.2), thin, split).add(exp(split.div(-0.3)).mul(0.3)).mul(smoothstep(0, 1.2, behind)).mul(smoothstep(own, own.mul(0.35), behind));
++      const light = dot(out, vec3(0.24, 0.66, 0.1)).add(0.05);
++      out.addAssign(vec3(1, 0.62, 0.18).mul(light.mul(glow.mul(1.5).add(veins.mul(3.2)))).add(vec3(1, 0.66, 0.24).mul(edge).mul(light.mul(6.5).div(light.mul(3.2).add(1)).add(0.12))).mul(from.w));
++    });
++  });
++  return out;
++}) as unknown as (col: Vec3, depth: Node<'float'>) => Vec3;
+diff --git a/frontend/src/render/nodePostFx.tsx b/frontend/src/render/nodePostFx.tsx
+index d42c9673f..cd48b45fd 100644
+--- a/frontend/src/render/nodePostFx.tsx
++++ b/frontend/src/render/nodePostFx.tsx
+@@ -24,6 +24,8 @@ import { SEA_LEVEL } from '../world/oceanProfile.ts';
+ import { TIERS, type Tier } from './quality.ts';
+ import { colourless, driveColourless } from './colourless.ts';
+ import { burnt, driveEmber } from './emberLand.ts';
++import { driveWave, waved } from './goldWave.ts';
++import { GameMethods } from '../GameMethods.ts';
+ import { gradeNode, toneCurveNode } from './toneCurve.ts';
+ import { indirectShare } from './skyLightNode.ts';
+ import { renderScaleFor, shadedShare } from './pixelBudget.ts';
+@@ -485,7 +487,7 @@ export function buildNodePostChain(
+   const frame = vec4(mix(resolved.getTextureNode().rgb, beauty.rgb, reactive), 1);
+   const drawn: Vec3 = mix(crisp(resolved.getTextureNode(), crispness), beauty.rgb, reactive), clear: Vec3 = ambient ? drawn : air.pass.on(drawn, air.colour);
+   const shafts = sun ? buildSunShafts(world, sun, camera) : null;
+-  const lit = burnt(colourless(shafts ? screenBlendNode(clear, shafts.rays.rgb, shafts.uniforms.on) : clear, world.getTextureNode('depth').r), world.getTextureNode('depth').r);
++  const deep = world.getTextureNode('depth').r, lit = waved(burnt(colourless(shafts ? screenBlendNode(clear, shafts.rays.rgb, shafts.uniforms.on) : clear, deep), deep), deep);
+   const graded = gradeNode(lit, u.saturation, u.contrast);
+   // The bloom reads the world as it was drawn, the frame before the grade, and its composite adds onto the graded colour.
+   const glow = new GlowNode(frame, BLOOM_BASE, BLOOM_THRESHOLD);
+@@ -714,6 +716,7 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
+     driveNodePost(chain, skyFrameRef.current.grade, bloomIntensityNow);
+     const st = useGameStore.getState();
+     driveColourless(!st.atTitle && lawHere() === 'ash' ? 1 : 0, state.camera, st.playerRigidBodyRef?.current?.translation() ?? null, worldDelta(delta), st.litShrines);
++    driveWave(state.camera, worldDelta(delta), st.atTitle || !st.worldDrawn ? null : st.hearthLit !== false && (st.hearthFlame ?? 1) > 0, st.litShrines, st.playerPosition, () => { const at = st.playerPosition; if (at) GameMethods.scatter?.gilds(at.x, at.y, at.z); });
+     driveEmber(!st.atTitle && lawHere() === 'ember' ? 1 : 0, state.camera, worldDelta(delta), skyFrameRef.current.keyColor);
+     const off = window.__craftyPasses; // scripts/perf/play-perf.mjs and the speed test, to price one pass
+     const tier = TIERS[st.qualityTier];
+diff --git a/frontend/src/render/wind.ts b/frontend/src/render/wind.ts
+index 005df1cca..98ab2072e 100644
+--- a/frontend/src/render/wind.ts
++++ b/frontend/src/render/wind.ts
+@@ -32,6 +32,13 @@ export function press(x: number, z: number, how: number, flutters = 1) {
+   b.at[3] = (0.5 + 1.5 * how) * (1 + 0.22 * flutters * Math.sin(wind.time * 31 + 1));
+ }
+ 
++/** A front that somebody else drives (render/goldWave.ts) goes by, `front` metres out from (x, z) now, `push` hard. */
++export function sweep(x: number, z: number, front: number, push: number) {
++  const b = going.find((g) => g.held && g.at[0] === x && g.at[1] === z) ?? (going[0].age > going[1].age ? going[0] : going[1]);
++  b.held = 2; b.age = BLAST_S;
++  b.at[0] = x; b.at[1] = z; b.at[2] = front; b.at[3] = push;
++}
++
+ /** One frame of wind: `storm` 0 fair to 1 full storm; `least`, what it never falls under (a land under the great wind, world/law.ts). */
+ export function advanceWind(delta: number, storm = 0, least = 0) {
+   windBefore.time = wind.time; windBefore.strength = wind.strength;
+diff --git a/frontend/src/scatter/scatter.ts b/frontend/src/scatter/scatter.ts
+index 2e63e643c..5bbb2ffb0 100644
+--- a/frontend/src/scatter/scatter.ts
++++ b/frontend/src/scatter/scatter.ts
+@@ -157,6 +157,13 @@ export class Scatter {
+     this.bit(EMBER, x, y, z, 0, up, 0, life, size, 0, 0, [_c.r, _c.g, _c.b]);
+   }
+ 
++  /** The wave of light goes by whoever stands at (x, y, z) (render/goldWave.ts): motes of gold get up out of the grass round them, and the petals with them. */
++  gilds(x: number, y: number, z: number) {
++    const R = this.random;
++    for (let i = 0; i < Math.ceil(46 * this.much); i++) { const a = R() * TAU, r = 0.6 + 6.5 * Math.sqrt(R()); this.glint(x + Math.cos(a) * r, y + R() * 0.5 - 0.7, z + Math.sin(a) * r, 0xffb84d, 0.03 + R() * 0.05, 1.6 + R() * 2.2, 0.5 + R() * 1.3); }
++    this.petals.raise(x, y, z, 0, 0, 2.6, 60, 0, 5);
++  }
++
+   /** A wave runs out over the water from (x, z) to `wide` metres off: a wall of foam that thins as it goes. */
+   surge(x: number, y: number, z: number, wide: number) {
+     const R = this.random, n = Math.ceil(54 * this.much), T = 1.35;

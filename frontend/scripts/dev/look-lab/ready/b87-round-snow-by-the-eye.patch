@@ -1,28 +1,30 @@
 diff --git a/docs/superpowers/decisions.d/2026-12-31-snow-in-heaps.md b/docs/superpowers/decisions.d/2026-12-31-snow-in-heaps.md
-index d9f5e8df1..d21c2a336 100644
+index d9f5e8df1..ed954afe0 100644
 --- a/docs/superpowers/decisions.d/2026-12-31-snow-in-heaps.md
 +++ b/docs/superpowers/decisions.d/2026-12-31-snow-in-heaps.md
-@@ -5,3 +5,7 @@ From close by the snow on a fir's boughs was hard plates with straight edges, li
+@@ -5,3 +5,8 @@ From close by the snow on a fir's boughs was hard plates with straight edges, li
  - A bough now carries two or three round heaps, one behind the other, with an edge that turns in under it (`render/trees/growTree.ts` `pillow`). It is closed below.
  - Limbs and the snow on them melt away before the lens in place of being cut (`render/trees/treeNodeMaterial.ts`).
  - A fir close by has half as many triangles again (13,000 to 19,000), one in the middle distance a third more (2,500 to 3,300), one far off none.
-+- From three steps the heaps still looked like folded cloth: each was the end of a sheet, with two corners. By the eye a bough now carries one to three round clumps, each closed all round (`puffs`), that
-+  take the light as round things (`treeNodeMaterial.ts`) and go out grain by grain at their rims. A fir close by has a few hundred triangles fewer for it.
++- By the eye that was still wrong: first folded cloth, then, as round clumps, crumpled paper with corners. Now a bough within 23 metres carries one long soft load (`render/trees/snowLoad.ts`): it lies along
++  the bough from near the trunk to over its tip, thick in the middle, its edge in lobes where the shoots under it hold it up, rolled in under itself, and on every third bough a piece of it has slid off.
++  Boughs high over the eye have half its corners. A fir close by has 14,000 to 19,000 triangles, as before.
 +- A trunk on a slope goes on into the ground: on its low side it stood on the air. (A drift against every foot was tried: on a slope it was a white cone in the grass.)
 +- What a tree's corners are packed into is a file of its own (`treeMesh.ts`).
 diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
-index 62723c921..84c97be3e 100644
+index 62723c921..d4867b517 100644
 --- a/frontend/src/render/trees/growTree.ts
 +++ b/frontend/src/render/trees/growTree.ts
-@@ -11,6 +11,7 @@
+@@ -11,6 +11,8 @@
  import { LAYER, rng } from './leafLayers.ts';
  import { CAPS } from '../../world/caps.ts';
  import { LEAFY, STRANDS, twigWords } from '../sward/twigs.ts';
++import { snowLoad } from './snowLoad.ts';
 +import { Mesh } from './treeMesh.ts';
  
  const TAU = Math.PI * 2;
  /** A place, a direction or a colour in linear light. */
-@@ -46,39 +47,6 @@ const CARD_FAR = [[0, 0.5], [1, 0.5]];
+@@ -46,39 +48,6 @@ const CARD_FAR = [[0, 0.5], [1, 0.5]];
  /** Snow that lies on a bough. */
  const SNOW_ON: V3 = hex('#DAE4F1');
  
@@ -62,7 +64,7 @@ index 62723c921..84c97be3e 100644
  /** A point along a list of points, `t` 0 to 1, with a soft curve through them (Catmull-Rom). */
  export function along(pts: readonly V3[], t: number) {
    const n = pts.length - 1, f = clamp01(t) * n, i = Math.min(n - 1, Math.floor(f)), k = f - i;
-@@ -86,6 +54,8 @@ export function along(pts: readonly V3[], t: number) {
+@@ -86,6 +55,8 @@ export function along(pts: readonly V3[], t: number) {
    return [0, 1, 2].map((x) => 0.5 * (2 * b[x] + (c[x] - a[x]) * k + (2 * a[x] - 5 * b[x] + 4 * c[x] - d[x]) * k * k + (3 * b[x] - a[x] - 3 * c[x] + d[x]) * k * k * k));
  }
  
@@ -71,7 +73,7 @@ index 62723c921..84c97be3e 100644
  export class Tree {
    m = new Mesh();
    masses: Mass[] = [];
-@@ -120,7 +90,8 @@ export class Tree {
+@@ -120,7 +91,8 @@ export class Tree {
      const first = m.count;
      const girth = Math.max(1, Math.round(TAU * rad(0.3) / bark.tile));
      for (let i = 0; i <= R; i++) {
@@ -81,7 +83,7 @@ index 62723c921..84c97be3e 100644
        const d = norm(sub(ahead, back));
        side = side ? norm(sub(side, [d[0] * dot(side, d), d[1] * dot(side, d), d[2] * dot(side, d)])) : norm(Math.abs(d[1]) > 0.9 ? cross(d, [0, 0, 1]) : cross(d, [0, 1, 0]));
        const other = cross(d, side);
-@@ -145,6 +116,12 @@ export class Tree {
+@@ -145,6 +117,12 @@ export class Tree {
        const a = first + i * (S + 1) + s, b = a + S + 1;
        m.i.push(a, a + 1, b, a + 1, b + 1, b);
      }
@@ -94,17 +96,21 @@ index 62723c921..84c97be3e 100644
      if (cap) {
        const top = first + R * (S + 1), c = along(pts, 1), k = m.vert(add(c, [0, rad(1) * 0.1, 0]), [0, 1, 0], 0.5, 0.5, bark.heart || bark.colour, 0.8, [this.bend(c[1]), swing, 0, phase], bark.layer, 0, bark.moss);
        for (let s = 0; s < S; s++) m.i.push(top + s, top + s + 1, k);
-@@ -335,7 +312,8 @@ export class Tree {
+@@ -335,7 +313,12 @@ export class Tree {
     * the bough's tip. White stains on the shoots alone left a tree speckled, with no boughs one could tell apart.
     */
    private pillow(pts: readonly V3[], wide: V3, width: (t: number) => number, swing: number, phase: number) {
 -    const { m, r } = this, long = len(sub(pts[pts.length - 1], pts[0])), near = this.level === 0, R = near ? 9 : 4, C = near ? 5 : 3, first = m.count, from = 0.2 + 0.16 * r(), to = 0.9 + 0.1 * r(), lump = r() * TAU, deep = 0.12 + 0.24 * Math.min(1, long / 2), heaps = long > 1 ? 2 + Math.floor(r() * 1.99) : 1; // it lies in heaps, one behind the other
-+    if (this.level === 0) { this.puffs(pts, wide, width, swing, phase); return; }
++    if (this.level === 0) {
++      snowLoad(this.m, (p, n, light, t) => { this.m.vert(p, n, p[0] * 0.05, p[2] * 0.05, SNOW_ON, light * lerp(0.75, 1, Math.min(1, t)), [this.bend(p[1]), swing * (0.3 + 0.7 * Math.min(1, t)), 0, phase], LAYER.barkSmooth, IS_SNOW, 0); },
++        { at: (t) => along(pts, t), long: len(sub(pts[pts.length - 1], pts[0])), wide, width }, pts[0]![1]! > 4.6, this.r);
++      return;
++    }
 +    const { m, r } = this, long = len(sub(pts[pts.length - 1], pts[0])), R = 4, C = 3, first = m.count, from = 0.2 + 0.16 * r(), to = 0.9 + 0.1 * r(), lump = r() * TAU, deep = 0.12 + 0.24 * Math.min(1, long / 2), heaps = long > 1 ? 2 + Math.floor(r() * 1.99) : 1; // it lies in heaps, one behind the other
      for (let i = 0; i <= R; i++) {
        const u = lerp(i / R, 0.5 - 0.5 * Math.cos((Math.PI * i) / R), 0.75), t = lerp(from, to, u), c = along(pts, t), d = norm(sub(along(pts, Math.min(1, t + 0.04)), along(pts, t - 0.04))), w = norm(sub(wide, [d[0] * dot(wide, d), d[1] * dot(wide, d), d[2] * dot(wide, d)])), f = norm(cross(w, d)), up = f[1] < 0 ? [-f[0], -f[1], -f[2]] : f;
        // Round at both its ends, and never as wide twice.
-@@ -345,7 +323,7 @@ export class Tree {
+@@ -345,7 +328,7 @@ export class Tree {
          const high = 0.06 + deep * round * heap * dome * (0.8 + 0.3 * Math.sin(lump * 3 + u * 9 + q * 3)) - Math.abs(q) ** 1.6 * half * 0.42 - rim * deep * 0.55 * round, p = add(add(c, w, side), up, high);
          // (Of its picture it sees a finger's breadth, which is one grey: snow has no bark. Drawn very small instead, it was a weave to whoever stood close.)
          const n = norm(add(add([0, 0.25 + dome * 0.6, 0], up, 0.35 + dome), add([0, 0, 0], w, q * 1.1).map((v, k) => v + d[k] * (u - 0.5) * 1.5 * (1 - round * 0.5)) as V3, 1));
@@ -113,36 +119,7 @@ index 62723c921..84c97be3e 100644
        }
      }
      for (let i = 0; i < R; i++) for (let s = 0; s < C; s++) { const a = first + i * (C + 1) + s, b = a + C + 1; m.i.push(a, a + 1, b, a + 1, b + 1, b); }
-@@ -353,6 +331,28 @@ export class Tree {
-     for (let i = 0; i < R; i++) { const a = first + i * (C + 1), b = a + C + 1; m.i.push(a + C, a, b + C, a, b, b + C); }
-   }
- 
-+  /** The same by the eye: one to three round clumps, each closed all round, that run into each other. As one sheet it had an end one looked at, with two corners, like a cloth. */
-+  private puffs(pts: readonly V3[], wide: V3, width: (t: number) => number, swing: number, phase: number) {
-+    const { m, r } = this, long = len(sub(pts[pts.length - 1], pts[0])), from = 0.16 + 0.12 * r(), to = 0.94 + 0.06 * r(), n = long > 1.3 ? 3 : long > 0.65 ? 2 : 1, S = 8;
-+    for (let k = 0; k < n; k++) {
-+      const t = lerp(from, to, (k + 0.5 + (r() - 0.5) * 0.4) / n), d = norm(sub(along(pts, Math.min(1, t + 0.04)), along(pts, t - 0.04))), w = norm(sub(wide, times(d, dot(wide, d)))), f = norm(cross(w, d)), up = norm(add(f[1] < 0 ? times(f, -1) : f, [0, 1, 0], 0.8));
-+      const by = ((to - from) * long / n) * 0.66 * (0.8 + 0.45 * r()), side = 0.56 * Math.tanh(width(t) * (this.sits ? 0.54 : 0.76)) * (0.8 + 0.45 * r()) + 0.03, high = (0.09 + 0.2 * Math.min(1, long / 2)) * (0.7 + 0.7 * r()), l1 = r() * TAU, l2 = r() * TAU, first = m.count;
-+      const put = (a: number, b: number, ao: number) => {
-+        const x = Math.cos(b) * Math.sin(a), z = Math.sin(b) * Math.sin(a), y = Math.cos(a), lump = 1 + 0.15 * Math.sin(b * 2 + l1 + a * 2) + 0.1 * Math.sin(b * 3 + l2);
-+        const c = along(pts, Math.min(1.04, Math.max(0, t + (x * by * lump) / long))), p = add(add(c, w, z * side * lump), up, high * (0.5 + y * (y > 0 ? lump : 0.55)));
-+        p[1]! -= 0.4 * side * z * z;
-+        m.vert(p, norm(add(add(times(d, x * 0.8), w, z * 0.9), add(times(up, Math.max(0.1, y)), [0, 0.3, 0]))), p[0] * 0.05, p[2] * 0.05, SNOW_ON, ao * lerp(0.75, 1, t), [this.bend(p[1]), swing * (0.3 + 0.7 * t), 0, phase], LAYER.barkSmooth, IS_SNOW, 0);
-+      };
-+      put(0, 0, 1);
-+      for (const [a, ao] of [[0.6, 1], [1.15, 0.9], [1.7, 0.66], [2.3, 0.34]] as const) for (let s = 0; s < S; s++) put(a, ((s + (a > 1 && a < 2 ? 0.5 : 0)) / S) * TAU, ao);
-+      for (let s = 0; s < S; s++) {
-+        const q = (s + 1) % S;
-+        m.i.push(first, first + 1 + s, first + 1 + q);
-+        for (let i = 0; i < 3; i++) { const a = first + 1 + i * S, b = a + S; m.i.push(a + s, b + s, a + q, a + q, b + s, b + q); }
-+      }
-+    }
-+  }
-+
-   /** A trunk from the ground to `top`, wandering by `wander`, its foot spread into `roots` roots. Returns its line. */
-   trunk({ height, r0, r1, wander = 0.3, roots = 5, flare = 1.1, flareH = 0.09, sides = 10, rings = 9, lean = [0, 0], power = 0.8, colour = null, cap = false }: {
-     height: number; r0: number; r1: number; wander?: number; roots?: number; flare?: number; flareH?: number; sides?: number; rings?: number; lean?: V3;
-@@ -701,7 +701,7 @@ function conifer(level: number, v: number, snow: boolean) {
+@@ -701,7 +684,7 @@ function conifer(level: number, v: number, snow: boolean) {
    // one's eyes were lines, and there the tree was a bare spike.
    const sag = [0.34, 0.65, 0.34][level], leans = level === 2 ? 0.8 : 0;
    const lean = [(r() - 0.5) * 0.5, (r() - 0.5) * 0.5];
@@ -151,6 +128,68 @@ index 62723c921..84c97be3e 100644
    // The dark heart of the boughs: far off, where needles are finer than a pixel, it is what keeps the tree whole. Close by it was a mast painted green from a man's height up.
    const heart = t.sits ? 0.15 : [0.1, 0.27, 0.44][level]!;
    if (!wantsTwigs) t.tube([[lean[0] * 0.2, skirt + 0.5, lean[1] * 0.2], [lean[0] * 0.5, H * 0.55, lean[1] * 0.5], [lean[0] * 0.95, H * 0.97, lean[1] * 0.95]],
+diff --git a/frontend/src/render/trees/snowLoad.ts b/frontend/src/render/trees/snowLoad.ts
+new file mode 100644
+index 000000000..c8a613a00
+--- /dev/null
++++ b/frontend/src/render/trees/snowLoad.ts
+@@ -0,0 +1,56 @@
++// snowLoad.ts: the snow that a fir's bough carries, by the eye: one long soft load that lies along it from near the trunk to over its tip, thick in the middle, with an edge in lobes
++// where the shoots under it hold it up, and rolled in under itself all round. PURE.
++import type { Mesh } from './treeMesh.ts';
++
++type V3 = readonly number[];
++type V = [number, number, number];
++const TAU = Math.PI * 2;
++const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
++const cross = (a: V3, b: V3): V => [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!];
++const norm = (a: V3): V => { const l = Math.hypot(a[0]!, a[1]!, a[2]!) || 1; return [a[0]! / l, a[1]! / l, a[2]! / l]; };
++
++export interface Bough {
++  /** A point of it, 0 at the trunk to 1 at its tip; metres. */
++  at(t: number): V3;
++  long: number;
++  /** Across it, and how wide its shoots reach there. */
++  wide: V3; width(t: number): number;
++}
++/** Where a corner of it goes: place, facing, the light it gets, how far out on the bough. */
++export type Put = (p: V, n: V, light: number, t: number) => void;
++
++/** Round the load from its left edge over its top to its right one, and home beneath: across (-1 to 1), and how high (1 the top, below 0 under its edge). */
++type Round = readonly (readonly [q: number, y: number])[];
++const ROUND: Round = [[-0.86, -0.16], [-1, 0.1], [-0.84, 0.5], [-0.48, 0.86], [0, 1], [0.48, 0.86], [0.84, 0.5], [1, 0.1], [0.86, -0.16], [0, -0.1]];
++/** The same for a bough high over the eye. */
++const FEW: Round = [[-1, 0], [-0.7, 0.68], [0, 1], [0.7, 0.68], [1, 0], [0, -0.16]];
++
++function load(m: Mesh, put: Put, { at, long, wide, width }: Bough, from: number, to: number, round: Round, r: () => number) {
++  const l = (to - from) * long, few = round === FEW, rows = Math.max(3, Math.min(few ? 6 : 12, Math.round(l / (few ? 0.34 : 0.2)))), S = round.length, first = m.count, l1 = r() * TAU, l2 = r() * TAU, l3 = r() * TAU, much = 0.8 + 0.4 * r(), lobes = TAU / (0.42 + 0.16 * r());
++  const point = (u: number, s: number): V => {
++    const t = lerp(from, to, u), ahead = Math.min(1, t + 0.05), a = at(Math.min(1, t)), b = at(ahead), c = at(ahead - 0.1), d = norm([b[0]! - c[0]!, b[1]! - c[1]!, b[2]! - c[2]!]);
++    const w = norm(wide), k = w[0] * d[0] + w[1] * d[1] + w[2] * d[2], side = norm([w[0] - d[0] * k, w[1] - d[1] * k, w[2] - d[2] * k]), f = cross(side, d), y = f[1] < 0 ? -1 : 1, up = norm([f[0] * y * 0.6, f[1] * y * 0.6 + 0.7, f[2] * y * 0.6]);
++    const end = Math.sqrt(Math.max(0, 1 - Math.abs(u * 2 - 1) ** (u < 0.5 ? 2.2 : 3.4))), x = t * long, [q, h] = round[s]!, own = q < 0 ? l1 : l2;
++    const lobe = 0.77 + 0.23 * Math.abs(Math.sin(x * lobes * 0.5 + own)) ** 0.7, half = 0.78 * Math.tanh(width(Math.min(1, t)) * 0.8) * lerp(0.72, 1, Math.min(1, u * 2.4)) * end * lerp(1, lobe, q * q) * much + 0.012;
++    const deep = (0.09 + 0.2 * Math.min(1, long / 2)) * much * (0.86 + 0.15 * Math.sin(x * 4.3 + l3) + 0.05 * Math.sin(x * 9.1 + l1 + q * 2)) * end ** 0.8 + 0.008;
++    const over = Math.max(0, t - 1) * long, high = 0.03 + h * deep, off = q * half, hangs = 0.34 * half * q * q + over * 0.7; // it bends down over both sides of the bough, and off its tip
++    return [a[0]! + d[0] * over + side[0] * off + up[0] * high, a[1]! + d[1] * over + side[1] * off + up[1] * high - hangs, a[2]! + d[2] * over + side[2] * off + up[2] * high];
++  };
++  const E = 0.012;
++  for (let i = 0; i <= rows; i++) {
++    // Closer together where it turns, at both of its ends.
++    const u = lerp(i / rows, 0.5 - 0.5 * Math.cos((Math.PI * i) / rows), 0.7);
++    for (let s = 0; s < S; s++) {
++      const p = point(u, s), a = point(Math.min(1, u + E), s), b = point(Math.max(0, u - E), s), c = point(u, (s + 1) % S), e = point(u, (s + S - 1) % S), n = cross([c[0] - e[0], c[1] - e[1], c[2] - e[2]], [a[0] - b[0], a[1] - b[1], a[2] - b[2]]), h = round[s]![1];
++      put(p, i === 0 || i === rows ? norm([p[0] - point(0.5, 4)[0], 0.2, p[2] - point(0.5, 4)[2]]) : norm(n), h < 0 ? 0.66 : lerp(0.82, 1, Math.min(1, h * 1.4)), lerp(from, to, u));
++    }
++  }
++  for (let i = 0; i < rows; i++) for (let s = 0; s < S; s++) { const a = first + i * S + s, b = first + i * S + ((s + 1) % S); m.i.push(a, b, a + S, b, b + S, a + S); }
++}
++
++/** One load, or two where a piece of it has slid off. `few`: with half its corners. */
++export function snowLoad(m: Mesh, put: Put, bough: Bough, few: boolean, r: () => number) {
++  const round = few ? FEW : ROUND;
++  const from = 0.1 + 0.1 * r(), to = 1 + 0.06 * r(), broke = bough.long > 1 && r() < 0.35 ? lerp(0.35, 0.62, r()) : 0;
++  if (broke) { load(m, put, bough, from, broke - 0.03, round, r); load(m, put, bough, broke + 0.05, to, round, r); } else load(m, put, bough, from, to, round, r);
++}
 diff --git a/frontend/src/render/trees/treeMesh.ts b/frontend/src/render/trees/treeMesh.ts
 new file mode 100644
 index 000000000..a5d403762

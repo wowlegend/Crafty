@@ -23,7 +23,7 @@ index 000000000..f4dd714cb
 +- **Its shadow** is worked out for the whole land (`render/wandererShade.ts`): the sun's maps hold only what is near.
 +- **Far off** (over 230 metres, where it is most of the time) it is drawn with half its stones and a third of its leaves; the whole of it is made once somebody comes near.
 diff --git a/frontend/src/GameScene.tsx b/frontend/src/GameScene.tsx
-index 6dce47f89..75b19a6dc 100644
+index 8a9e067b1..7a3d5064a 100644
 --- a/frontend/src/GameScene.tsx
 +++ b/frontend/src/GameScene.tsx
 @@ -69,6 +69,7 @@ const DanceFloor = lazySlot(() => import('./dance/DanceFloor.tsx'));
@@ -31,17 +31,17 @@ index 6dce47f89..75b19a6dc 100644
  // The village's fireworks go up nine seconds into a night that is a feast.
  const Feast = lazySlot(() => import('./render/Feast.tsx').then((m) => ({ default: m.Feast })));
 +const WandererGround = lazySlot(() => import('./render/Wanderer.tsx').then((m) => ({ default: m.WandererGround })));
+ const IcefallsGround = lazySlot(() => import('./render/IcefallsView.tsx').then((m) => ({ default: m.IcefallsGround })));
  const DiaryKeeper = lazySlot(() => import('./render/DiaryKeeper.tsx').then((m) => ({ default: m.DiaryKeeper })));
  const CoopScene = lazySlot(() => import('./net/ui/CoopScene.tsx').then((m) => ({ default: m.CoopScene })));
- 
-@@ -351,6 +352,7 @@ export const GameScene = React.memo(function GameSceneRender({
+@@ -352,6 +353,7 @@ export const GameScene = React.memo(function GameSceneRender({
            <Physics gravity={gravity}>
              <SpatialAudioController />
              <MinecraftWorld />
 +            <WandererGround />
+             <IcefallsGround />
  
              <Player isWorldBuilt={isWorldBuilt} />
- 
 diff --git a/frontend/src/audio/giantStep.ts b/frontend/src/audio/giantStep.ts
 new file mode 100644
 index 000000000..5854ea3ae
@@ -986,10 +986,10 @@ index 960a7b3bc..1e710ff28 100644
 +/** Its own way added. */
 +const along = ({ goes }: Ladder, v: Point) => { if (goes) { v.x += goes.x; v.y += goes.y; v.z += goes.z; } return v; };
 diff --git a/frontend/src/utils/helper.worker.ts b/frontend/src/utils/helper.worker.ts
-index 08e1c2d1c..747c74636 100644
+index 2d98e0fd5..517a491e1 100644
 --- a/frontend/src/utils/helper.worker.ts
 +++ b/frontend/src/utils/helper.worker.ts
-@@ -23,13 +23,15 @@ const JOBS = {
+@@ -24,13 +24,15 @@ const JOBS = {
    tune: () => import('../dance/tune.job.ts'),
    trees: () => import('../render/trees/treeModels.job.ts'),
    voice: () => import('../audio/voice.job.ts'),
@@ -1001,16 +1001,16 @@ index 08e1c2d1c..747c74636 100644
  
  /** Those whose answer hangs on nothing but the ask, and takes longer to work out than to read: what a visit asks for as it begins is kept for the next one
   *  (utils/kept.ts), which asks the same. */
--const ONCE: ReadonlySet<JobName> = new Set(['ahead', 'clay', 'cracks', 'halls', 'lair', 'seek', 'torrents', 'trees', 'waterMap']);
-+const ONCE: ReadonlySet<JobName> = new Set(['ahead', 'clay', 'cracks', 'halls', 'lair', 'seek', 'torrents', 'trees', 'walk', 'wanderer', 'waterMap']);
+-const ONCE: ReadonlySet<JobName> = new Set(['ahead', 'clay', 'cracks', 'halls', 'icefalls', 'lair', 'seek', 'torrents', 'trees', 'waterMap']);
++const ONCE: ReadonlySet<JobName> = new Set(['ahead', 'clay', 'cracks', 'halls', 'icefalls', 'lair', 'seek', 'torrents', 'trees', 'walk', 'wanderer', 'waterMap']);
  const BEGINS_MS = 120000;
  const works = shelf('works', madeBy(self.location.href), 'all', 300);
  async function once(name: string, ask: unknown, job: (ask: unknown, tell: Tell) => unknown, tell: Tell) {
 diff --git a/frontend/src/world/FarLand.tsx b/frontend/src/world/FarLand.tsx
-index 89619a6ae..93edb78a2 100644
+index d10d60eff..14e5c7ed9 100644
 --- a/frontend/src/world/FarLand.tsx
 +++ b/frontend/src/world/FarLand.tsx
-@@ -35,6 +35,7 @@ import { BirdsView } from './BirdsView.tsx';
+@@ -36,6 +36,7 @@ import { BirdsView } from './BirdsView.tsx';
  import { HerdsView } from './HerdsView.tsx';
  import { FireflyWood } from '../render/FireflyWood.tsx';
  import { LightStag } from '../render/LightStag.tsx';
@@ -1018,7 +1018,7 @@ index 89619a6ae..93edb78a2 100644
  import { realDelta } from '../game/worldClock.ts';
  
  type Tier = 'low' | 'med' | 'high';
-@@ -258,6 +259,7 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
+@@ -260,6 +261,7 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
        <HerdsView />
        <FireflyWood />
        <LightStag />
@@ -1609,7 +1609,7 @@ index 000000000..90e8ef8f9
 +  tell({ seed, long, path, rests }, [path.buffer]);
 +};
 diff --git a/frontend/tests/robot/corners/world.js b/frontend/tests/robot/corners/world.js
-index c5188a3a4..f51e74d5c 100644
+index e02d969e0..274bbf83a 100644
 --- a/frontend/tests/robot/corners/world.js
 +++ b/frontend/tests/robot/corners/world.js
 @@ -58,6 +58,47 @@ async function takeWheel(t) {

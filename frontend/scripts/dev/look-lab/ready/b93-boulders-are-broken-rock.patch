@@ -44,14 +44,14 @@ index dbf88ac2e..c7cf0553d 100644
  const boulderA = () => both((m, near) => stone(m, near ? 3 : 2, 81, { size: [1.02, 0.8, 0.86], cuts: 17 }));
  const boulderB = () => both((m, near) => stone(m, near ? 3 : 2, 100, { size: [0.84, 0.94, 0.76], cuts: 14, depth: [0.5, 0.84], sink: 0.27 }));
 diff --git a/frontend/src/render/coverPropNodeMaterial.ts b/frontend/src/render/coverPropNodeMaterial.ts
-index 5325c436e..8e43668ea 100644
+index 5325c436e..d61d7d46e 100644
 --- a/frontend/src/render/coverPropNodeMaterial.ts
 +++ b/frontend/src/render/coverPropNodeMaterial.ts
 @@ -1,13 +1,13 @@
  import * as THREE from 'three';
  import {
 -  Fn, If, mx_noise_float, uniformArray, attribute, vec2, vec3, vec4, float, sin, cos, fract, dot, length, normalize, min, mix, select, max, smoothstep, sqrt, cross, positionGeometry, step, cameraPosition, positionPrevious, normalLocal, varying, texture, int, abs, pow, cameraViewMatrix,
-+  Fn, If, mx_noise_float, mx_noise_vec3, clamp, uniformArray, attribute, vec2, vec3, vec4, float, sin, cos, fract, dot, length, normalize, min, mix, select, max, smoothstep, sqrt, cross, positionGeometry, step, cameraPosition, positionPrevious, normalLocal, varying, texture, int, abs, pow, cameraViewMatrix,
++  Fn, If, mx_noise_float, clamp, uniformArray, attribute, vec2, vec3, vec4, float, sin, cos, fract, dot, length, normalize, min, mix, select, max, smoothstep, sqrt, cross, positionGeometry, step, cameraPosition, positionPrevious, normalLocal, varying, texture, int, abs, pow, cameraViewMatrix,
  } from 'three/tsl';
  import { COVER_KINDS } from '../world/coverKinds.ts';
  import { SEA_LEVEL } from '../world/oceanProfile.ts';
@@ -59,7 +59,7 @@ index 5325c436e..8e43668ea 100644
  import { FIRST_BARK } from './trees/leafLayers.ts';
  import { photograph } from './surface.ts';
 -import { cutLeaf, weave } from './cutLeaf.ts';
-+import { cutLeaf, tufts, weave } from './cutLeaf.ts';
++import { cutLeaf, tufts, weave, weaves } from './cutLeaf.ts';
  import { looksBack, stirredAt, stirredWas, windTime, windTimeWas } from './windNode.ts';
  import { coverReader, coverVaryings, CoverNodeMaterial, eye, nightShare, redByNight, wader } from './coverNodes.ts';
  import { grassByNight, petalsGive } from './petalLight.ts';
@@ -86,10 +86,10 @@ index 5325c436e..8e43668ea 100644
 -      n.assign(normalize(vec3(up.x, slope[0].y.add(up.y), slope[0].x.add(up.z)).mul(facing.x).add(vec3(slope[1].x.add(up.x), up.y, slope[1].y.add(up.z)).mul(facing.y)).add(vec3(slope[2].x.add(up.x), slope[2].y.add(up.y), up.z).mul(facing.z))));
 +      // The faces that broke it are not planes: they swell and sink by a hand's breadth, and the photograph's beds stand out of them.
 +      const slope = relief.map((t, i) => t.xy.mul(2).sub(1).mul(2.4).add(chips[i].xy.mul(2).sub(1).mul(close.mul(1.5))));
-+      const swell = mx_noise_vec3(world.mul(2.6)).mul(0.42).add(mx_noise_vec3(world.mul(7.3)).mul(0.2));
++      const swell = weaves(world.mul(3.4) as Vec3).mul(0.3).add(weaves(world.mul(9.7) as Vec3).mul(0.15));
 +      const s = normalize(vec3(up.x, slope[0].y.add(up.y), slope[0].x.add(up.z)).mul(facing.x).add(vec3(slope[1].x.add(up.x), up.y, slope[1].y.add(up.z)).mul(facing.y)).add(vec3(slope[2].x.add(up.x), slope[2].y.add(up.y), up.z).mul(facing.z)).add(swell)).toVar();
 +      // It grows thick on what faces up, in the hollows first, and it has an edge. It was a tint that ran out over a metre, and close by the stone looked like glass.
-+      grown.assign(mix(up.y, s.y, 0.45).add(mx_noise_float(world.mul(1.9).add(5)).mul(0.3)).sub(mix(float(1.3), 0.52, fx.y.negate())));
++      grown.assign(mix(up.y, s.y, 0.45).add(weave(world.mul(2.3).add(5) as Vec3).mul(0.17)).sub(mix(float(1.3), 0.52, fx.y.negate())));
 +      const soft = vec3(0).toVar(), e = 0.004;
 +      If(close.greaterThan(0.02).and(grown.greaterThan(0)), () => { soft.assign(vec3(tufts(world.add(vec3(e, 0, 0))), tufts(world.add(vec3(0, e, 0))), tufts(world.add(vec3(0, 0, e)))).sub(tufts(world)).mul(close).mul(0.6)); });
 +      n.assign(normalize(mix(s, up.mul(1.6).add(s.mul(0.3)).sub(soft), smoothstep(0, 0.08, grown))));
@@ -128,13 +128,16 @@ index 5325c436e..8e43668ea 100644
    Object.assign(material.userData, { eye, kinds, leafy: true });
    return material;
 diff --git a/frontend/src/render/cutLeaf.ts b/frontend/src/render/cutLeaf.ts
-index 1566aff5c..b477b3eb2 100644
+index 1566aff5c..40fa3ce2b 100644
 --- a/frontend/src/render/cutLeaf.ts
 +++ b/frontend/src/render/cutLeaf.ts
-@@ -23,6 +23,9 @@ export type Cut = keyof typeof CUTS;
+@@ -23,6 +23,12 @@ export type Cut = keyof typeof CUTS;
  /** A surface that winds through space with a channel on either side of it, -1.5 to 1.5: where a skin cuts it, the folds of a coral or of a weed. */
  export const weave = (at: Vec3) => { const p = at.add(sin(at.yzx.mul(0.53).add(1.7)).mul(1.3)).add(sin(at.zxy.mul(1.31)).mul(0.6)); return dot(sin(p), cos(p.yzx)) as Float; };
  
++/** Three of them at once for the price of one, which is a tenth of a true noise's: for a slope. */
++export const weaves = (at: Vec3) => { const p = at.add(sin(at.yzx.mul(0.53).add(1.7)).mul(1.3)).add(sin(at.zxy.mul(1.31)).mul(0.6)).toVar(); return sin(p).mul(cos(p.yzx)) as unknown as Vec3; };
++
 +/** Moss by arm's reach: tufts of three sizes, about nought. */
 +export const tufts = (at: Vec3) => weave(at.mul(43)).mul(0.45).add(weave(at.mul(118)).mul(0.5)).add(weave(at.mul(260)).mul(0.45)) as Float;
 +
