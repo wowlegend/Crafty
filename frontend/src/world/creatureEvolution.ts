@@ -9,7 +9,10 @@ import { subscribeMobKill } from '../game/mobKillBus.ts';
 import { mobEntity } from '../game/mobTypes.ts';
 import { rosterOf } from '../game/squadRoster.ts';
 import { CREATURES, isCreature, evolutionAfter } from '../game/creatures.ts';
-import { t } from '../i18n/i18n.ts';
+import { EVENTS, emit } from '../game/eventBus.ts';
+import { getStance } from '../game/combatStance.ts';
+import { isCalm } from '../game/vitality.ts';
+import { worldNow } from '../game/worldClock.ts';
 
 // The burst an evolution goes off in, by the creature's element (the beast forms' glows, render/beastForms.ts).
 export const ELEMENT_SPARK: Readonly<Record<Element, string>> = { fire: '#FF6A2C', ice: '#6FC8FF', lightning: '#FFE066', arcane: '#B36BFF' };
@@ -29,36 +32,50 @@ function evolvedAlly(ally: Ally, next: CreatureId): Ally {
   return e;
 }
 
+/** So small it comes out of its light, and grows into its size in a breath (render/MobModel.tsx). */
+const NEWBORN = 0.35, LOOK_MS = 400;
+
 /**
- * Squad creatures earn their evolutions: every kill the player or the squad makes is a victory for each creature in the
- * squad, and a creature with enough (game/creatures.ts EVOLVE_WINS) evolves on the spot, in a burst of its element. The
- * count rides on the roster (game/squadRoster.ts), so a save keeps it. Every creature that joins the squad, by a bind or
- * an evolution, is marked bound in the Field Guide (game/fieldGuide.ts). Returns the uninstall.
+ * Squad creatures earn their evolutions: every kill the player or the squad makes is a victory for each creature in the squad. One with enough
+ * (game/creatures.ts EVOLVE_WINS) waits until nobody is left to fight and then becomes the next in front of the player, in a burst of its element: in the
+ * middle of a fight nobody saw it, and a line of text was all that was left (playtest, 31 Dec 2026). The count rides on the roster
+ * (game/squadRoster.ts), so a save keeps it. Every creature that joins the squad, by a bind or an evolution, is marked bound in the Field Guide
+ * (game/fieldGuide.ts). Returns the uninstall.
  */
-export function installCreatureEvolution(store: Pick<StoreApi<GameState>, 'getState' | 'setState'>) {
+export function installCreatureEvolution(store: Pick<StoreApi<GameState>, 'getState' | 'setState'>, calm: () => boolean = () => isCalm(getStance(), store.getState().lastHurtAt, worldNow())) {
   const offBound = alliesQuery.onEntityAdded.subscribe((e) => {
     if (isCreature(e.type) && !e.riseFor) store.getState().noteCreatures?.([], [e.type]);
   });
+  const own = () => alliesQuery.entities.filter((a) => a && a.health > 0 && !a.riseFor && isCreature(a.type));
   const offKill = subscribeMobKill((_type, _position, source) => {
     if (source !== 'player' && source !== 'ally') return;
-    const squad = alliesQuery.entities.filter((a) => a && a.health > 0 && !a.riseFor && isCreature(a.type));
+    const squad = own();
     if (!squad.length) return;
-    for (const a of squad) {
-      a.creatureWins = (a.creatureWins || 0) + 1;
-      const next = evolutionAfter(a.type, a.creatureWins);
-      if (!next) continue;
-      const from = t(`mob.${a.type as CreatureId}.one`);
-      const evolved = evolvedAlly(a, next);
-      ecs.remove(a);
-      ecs.add(evolved);
-      const s = store.getState();
-      s.addNotification?.('notice.creatureEvolved', 'reward', { vars: { from, to: t(`mob.${next}.one`) } });
-      const el = CREATURES[next].element;
-      fireBindCeremony(evolved.position);
-      s.playSpatialSound?.('motifSoulbind', [evolved.position.x, evolved.position.y, evolved.position.z], 1.1, 40);
-      s.triggerGPUSparks?.({ x: evolved.position.x, y: evolved.position.y + 0.8, z: evolved.position.z }, ELEMENT_SPARK[el], 60, HIT_TYPE[el]);
-    }
+    for (const a of squad) a.creatureWins = (a.creatureWins || 0) + 1;
     store.setState({ squad: rosterOf(alliesQuery.entities) });
   });
-  return () => { offBound(); offKill(); };
+  let young: Ally | null = null;
+  const look = () => {
+    if (young) { delete young.missionSize; young = null; }
+    const s = store.getState();
+    if (!s.gameStarted || s.atTitle || s.isAlive === false || s.missionShot || !calm()) return;
+    for (const a of own()) {
+      const next = evolutionAfter(a.type, a.creatureWins || 0);
+      if (!next) continue;
+      const from = a.type, evolved = evolvedAlly(a, next), { x, y, z } = evolved.position, el = CREATURES[next].element;
+      evolved.missionSize = NEWBORN;
+      young = evolved;
+      ecs.remove(a);
+      ecs.add(evolved);
+      fireBindCeremony(evolved.position);
+      s.playSpatialSound?.('motifSoulbind', [x, y, z], 1.1, 40);
+      s.playSpatialSound?.('fanfare', [x, y, z], 1.05, 40);
+      s.triggerGPUSparks?.({ x, y: y + 0.8, z }, ELEMENT_SPARK[el], 110, HIT_TYPE[el]);
+      store.setState({ squad: rosterOf(alliesQuery.entities) });
+      emit(EVENTS.friendNews, { kind: 'grown', type: next, from, first: true });
+      return; // one at a time, each its own moment
+    }
+  };
+  const every = setInterval(look, LOOK_MS);
+  return () => { offBound(); offKill(); clearInterval(every); };
 }

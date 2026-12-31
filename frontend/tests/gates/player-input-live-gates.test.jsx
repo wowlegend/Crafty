@@ -67,7 +67,10 @@ const { _resetShake } = await import('../../src/game/cameraShakeChannel.js');
 const { EMBER_MAX } = await import('../../src/game/ember.js');
 const { PANEL_FLAGS } = await import('../../src/ui/panelState.js');
 const { readSnareState, clearSnareState } = await import('../../src/game/snareChannel.js');
-const { ecs, alliesQuery } = await import('../../src/ecs/world.js');
+const { ecs, alliesQuery, mobsQuery } = await import('../../src/ecs/world.js');
+const { HOME_MOST } = await import('../../src/game/homeRoster.ts');
+const { isSpared } = await import('../../src/game/spare.ts');
+const { worldNow } = await import('../../src/game/worldClock.js');
 const { GameMethods } = await import('../../src/GameMethods.js');
 
 beforeAll(async () => {
@@ -145,7 +148,7 @@ const VERBS = {
     run: () => {
       // A weakened hostile in the aim: under the snare's health share, so it is a target (the player's snare arbiter).
       const p = at();
-      GameMethods.checkMobsInMeleeCone = () => [{ id: 'gate-weak', type: 'zombie', health: 1, maxHealth: 100, position: { x: p.x, y: p.y, z: p.z - 3 } }];
+      allies.push(ecs.add({ id: 'gate-weak', isMob: true, type: 'zombie', health: 1, maxHealth: 100, position: new THREE.Vector3(p.x, p.y, p.z - 3) }));
       setIntent('snare', true);
       frames(2);
       return readSnareState().channeling;
@@ -210,7 +213,7 @@ describe('INVARIANT: the Player loop takes no input while a surface covers the g
 
 describe('a press of Bind is always answered', () => {
   const press = () => { setIntent('snare', true); frames(2); setIntent('snare', false); frames(2); };
-  const stands = (over) => { const p = at(), e = { id: 'gate-foe', type: 'zombie', health: 100, maxHealth: 100, position: { x: p.x, y: p.y, z: p.z - 3 }, ...over }; GameMethods.checkMobsInMeleeCone = () => [e]; };
+  const stands = (over) => { const p = at(); for (const e of [...mobsQuery.entities]) ecs.remove(e); allies.push(ecs.add({ id: 'gate-foe', isMob: true, type: 'zombie', health: 100, maxHealth: 100, position: new THREE.Vector3(p.x, p.y, p.z - 3), ...over })); };
   let opened;
   beforeEach(() => {
     opened = 0;
@@ -228,7 +231,16 @@ describe('a press of Bind is always answered', () => {
     expect([h.denied, opened]).toEqual([['bind-strong', 'bind-never'], 0]);
   });
 
-  it('a full squad says so, and a second press opens the page to let one go; with two that could fuse beside them nothing is fused', () => {
+  it('one too healthy is left to the player by the squad, and it says so', () => {
+    allies.push(ecs.add({ isAlly: true, id: 'gate-ally', type: 'spider', baseType: 'spider', health: 20, maxHealth: 20, position: new THREE.Vector3(1, 51, 0) }));
+    stands({});
+    press();
+    expect(h.denied).toEqual(['bind-leave']);
+    expect(isSpared(mobsQuery.entities[0], worldNow(), null)).toBe(true);
+  });
+
+  it('with the squad and the village full it says so, and a second press opens the page to let one go; with two that could fuse beside them nothing is fused', () => {
+    act(() => { useGameStore.setState({ home: Array.from({ length: HOME_MOST }, () => ({ type: 'zombie' })) }); });
     for (const type of ['spider', 'zombie']) allies.push(ecs.add({ isAlly: true, id: `gate-ally-${type}`, type, baseType: type, health: 20, maxHealth: 20, position: new THREE.Vector3(1, 51, 0) }));
     stands({ health: 1 });
     press();
@@ -236,7 +248,8 @@ describe('a press of Bind is always answered', () => {
     press();
     frames(200);
     expect([h.denied, opened]).toEqual([['bind-full'], 1]);
-    expect(allies.every((a) => alliesQuery.has(a)), 'a press of Bind took two of the squad').toBe(true);
+    expect(alliesQuery.entities.length, 'a press of Bind took two of the squad').toBe(2);
+    act(() => { useGameStore.setState({ home: [] }); });
   });
 });
 
