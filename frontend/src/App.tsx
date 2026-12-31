@@ -35,6 +35,7 @@ import { tellOfSafari } from './ui/keepWorlds.ts';
 import { requestGameLock } from './input/pointerLock.ts';
 import { startPads } from './input/gamepad.ts';
 import { startSecondHands } from './input/secondHands.ts';
+import { forgetInPlay, noteInPlay } from './net/dropped.ts';
 import { leadsWorld } from './net/role.ts';
 
 const CoopLayer = lazySlot(() => import('./net/ui/CoopLayer.tsx').then((m) => ({ default: m.CoopLayer })));
@@ -143,6 +144,7 @@ function GameApp() {
   useEffect(() => installAutosave(useGameStore, {
     save: () => { if (saveWorldInPlay(useGameStore.getState)) tellOfSafari(useGameStore.getState()); },
     onLeave: () => leaveTabNote(useGameStore.getState(), sessionStore()),
+    inPlay: (on) => (on ? noteInPlay(useGameStore.getState, sessionStore()) : forgetInPlay(sessionStore())),
     delayMs: 5000,
   }), []);
 

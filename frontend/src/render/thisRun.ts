@@ -37,3 +37,16 @@ function doing() {
 }
 
 export const diary = createDiary({ storage: own, facts, losses: contextLossCount, doing });
+
+function onError(e: ErrorEvent) {
+  const file = e.filename?.split(/[?#]/)[0].split('/').pop();
+  diary.trouble(file ? `${e.message} (${file}:${e.lineno}:${e.colno})` : e.message);
+}
+function onRejection({ reason }: PromiseRejectionEvent) {
+  let what = 'a promise failed';
+  try { what = String(reason); } catch { /* an object with no words of its own */ }
+  diary.trouble(what);
+}
+// From here on and not from the first frame: what breaks as the world loads is what one most wants to read.
+globalThis.addEventListener?.('error', onError);
+globalThis.addEventListener?.('unhandledrejection', onRejection);

@@ -17,6 +17,7 @@ import { light, patch, roll } from '../glows.ts';
 import { workOf } from '../halls/quarry.ts';
 import type { Baked } from '../halls/bake.ts';
 import type { Grottos } from './grotto.ts';
+import type { grottoRock } from './grottoRock.ts';
 import { once } from '../mend/Seal.tsx';
 
 /** How near what is in it is drawn, metres. */
@@ -56,14 +57,27 @@ export function BlueGrottos({ grotto }: { grotto: Grottos }) {
   return near && <BlueGrotto key={near.key} at={near} solid={close} since={grotto.since} />;
 }
 
+type Rock = ReturnType<typeof grottoRock>;
+/** What one cannot swim through, a piece of it more each frame, and its shell. */
+function Solid({ pieces }: { pieces: Rock['solid'] }) {
+  const [n, setN] = useState(1);
+  useFrame(() => { if (n < pieces.length) setN(n + 1); });
+  return (
+    <RigidBody type="fixed" colliders={false}>
+      {pieces.slice(0, n).map(({ points, faces }, i) => <TrimeshCollider key={i} args={[points, faces]} />)}
+      <CuboidCollider args={[0.75, 0.4, 0.85]} position={[PEARL_AT.x + 0.55, PEARL_AT.y + 0.35, PEARL_AT.z]} />
+    </RigidBody>
+  );
+}
+
 /** One of them. `since` says how long ago its pearl was taken, seconds: Infinity for before this visit, -1 for still there. */
 export function BlueGrotto({ at, solid, since = () => -1 }: { at: Grotto; solid: boolean; since?: (g: Grotto) => number }) {
-  const [rock, setRock] = useState<{ g: THREE.BufferGeometry; b: Baked } | null>(null), pool = useMemo<Pool>(() => ({ woken: 0, night: 1 }), []), shine = useMemo<Shine>(() => ({ pearl: 1 }), []);
+  const [rock, setRock] = useState<{ g: THREE.BufferGeometry; solid: Rock['solid'] } | null>(null), pool = useMemo<Pool>(() => ({ woken: 0, night: 1 }), []), shine = useMemo<Shine>(() => ({ pearl: 1 }), []);
   const stone = useMemo(() => grottoStone(pool), [pool]), shell = useMemo(() => pearlShell(shine), [shine]), inside = useRef<THREE.Group>(null), motes = useRef<THREE.InstancedMesh>(null), glow = useRef<THREE.Mesh>(null), gap = useRef<THREE.Mesh>(null);
   const m = useMemo(() => ({ shaft: fallingLight(), mote: light('#8FF3FF', 0.8), pearl: light('#9FE6FF', 0.6), gap: light('#3FC8FF', 0.5) }), []);
   useEffect(() => {
     let on = true, mine: THREE.BufferGeometry | null = null;
-    void Promise.all([workOf('grotto'), surfacesHere(['rock'])]).then(([b]) => { if (on) setRock({ g: mine = shape(b), b }); });
+    void Promise.all([workOf('grotto'), surfacesHere(['rock'])]).then(([b]) => { if (on) setRock({ g: mine = shape(b), solid: b.solid }); });
     return () => { on = false; mine?.dispose(); };
   }, []);
   useEffect(() => {
@@ -106,7 +120,7 @@ export function BlueGrotto({ at, solid, since = () => -1 }: { at: Grotto; solid:
         <PooledLight position={[PEARL_AT.x + 1.9, PEARL_AT.y + 1.7, PEARL_AT.z]} color="#8fdcff" intensity={5} distance={9} decay={1.6} />
         <PooledLight position={[1.5, 1.2, 0]} color="#22b4ff" intensity={16} distance={15} decay={1.4} />
       </group>
-      {solid && rock && <RigidBody type="fixed" colliders={false}><TrimeshCollider args={[rock.b.position, rock.b.index]} /><CuboidCollider args={[0.75, 0.4, 0.85]} position={[PEARL_AT.x + 0.55, PEARL_AT.y + 0.35, PEARL_AT.z]} /></RigidBody>}
+      {solid && rock && <Solid pieces={rock.solid} />}
     </group>
   );
 }

@@ -285,14 +285,11 @@ export const GameScene = React.memo(function GameSceneRender({
             if (window.__e2eLean) holdLean(scene, gl, () => get().camera, { blind: window.__e2eLean === 'blind' });
           }
           if (import.meta.env.DEV) {
-            // DEV-only: loses the graphics as the browser would (tests/e2e/graphics-lost.spec.js). The page's own destroy() really takes a card's
-            // device away, but three leaves that one unsaid.
+            // DEV-only: loses the graphics as Safari does (tests/e2e/graphics-lost.spec.js), by the same word.
             registerTestHook('loseGraphics', () => {
               const { device } = (gl.backend ?? {}) as { device?: GPUDevice };
-              if (!device) return false;
-              device.destroy();
-              gl.onDeviceLost?.({ api: 'WebGPU', message: 'e2e', reason: 'unknown', originalEvent: null });
-              return true;
+              device?.destroy();
+              return !!device;
             });
           }
           // The renderer the readout and the lookbook seam (render/lookbookSeam.js) report: GL renderer, dpr in force.

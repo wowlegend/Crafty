@@ -19,7 +19,8 @@ import { openLink, openToAll, rememberWorld } from './openLink.ts';
 import { buildsIn, openWho } from './openSelf.ts';
 import { relayLink } from './relay.ts';
 import { keepBeforeVisit, keptBeforeVisit } from './beforeVisit.ts';
-import { answerForDoor, dropDoor, dropWait, heldElsewhere, keepDoor, keepWait, takeDoor, type Left } from './leftOpen.ts';
+import { answerForNote, heldElsewhere } from './copiedTab.ts';
+import { dropDoor, dropWait, keepDoor, keepWait, takeDoor, type Left } from './leftOpen.ts';
 import { readWorldPart, SLOT_MOST, worldPart } from './guestSave.ts';
 import type { WorldPart } from './guestSave.ts';
 import { SHARED_STATE } from './shared.ts';
@@ -238,7 +239,7 @@ function holdOpen(r: Room) {
   count('link');
   keepGoing(play);
   window.addEventListener('pagehide', pageGoes);
-  unanswer = answerForDoor(() => room?.code ?? null);
+  unanswer = answerForNote(() => room?.code ?? null);
   answerDoor(r);
 }
 

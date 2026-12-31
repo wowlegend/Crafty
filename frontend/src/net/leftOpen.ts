@@ -7,7 +7,7 @@ import type { SavedSpot } from '../types/place.ts';
 import { isInt, isObject, isPlace } from './messages.ts';
 import type { Room } from './signal.ts';
 
-const WAIT_KEY = 'crafty.hostGone', DOORS = 'crafty.doors';
+const WAIT_KEY = 'crafty.hostGone';
 /** A door left longer ago than this is nobody's to wait at: the service keeps a room for ten minutes after it was last asked to, which the
  *  host's page does every four. */
 const DOOR_MS = 5 * 60_000;
@@ -54,21 +54,4 @@ export function readWait(code: string): { asked: boolean; at: Left | null; by: s
   if (!note || note.code !== code || !CODE_SHAPE.test(code)) { dropWait(); return null; }
   const { x, y, z, stood, aboard } = isObject(note.spot) ? note.spot : {}, at = [x, y, z];
   return { asked: note.asked === true, by: typeof note.by === 'string' && CODE_SHAPE.test(note.by) ? note.by : code, at: isPlace(at) ? { x: at[0], y: at[1], z: at[2], ...(stood === true && { stood }), ...(aboard === true && { aboard }) } : null };
-}
-
-/** A tab that was copied carries the note of the one it was copied from, whose door is still its own. */
-export function answerForDoor(code: () => string | null): () => void {
-  if (typeof BroadcastChannel !== 'function') return () => {};
-  const bell = new BroadcastChannel(DOORS);
-  bell.onmessage = ({ data }) => { const mine = code(); if (mine && data === `whose ${mine}`) bell.postMessage(`mine ${mine}`); };
-  return () => bell.close();
-}
-export async function heldElsewhere(code: string): Promise<boolean> {
-  if (typeof BroadcastChannel !== 'function') return false;
-  const bell = new BroadcastChannel(DOORS);
-  const said = new Promise<boolean>((done) => { bell.onmessage = ({ data }) => { if (data === `mine ${code}`) done(true); }; });
-  bell.postMessage(`whose ${code}`);
-  const held = await Promise.race([said, new Promise<boolean>((done) => { setTimeout(() => done(false), 300); })]);
-  bell.close();
-  return held;
 }

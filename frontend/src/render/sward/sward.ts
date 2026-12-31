@@ -70,7 +70,7 @@ export class Sward {
   async load(device: GPUDevice) {
     const turn = ++this.turn;
     firstTime.begins(); // the lists and programs are the most that is asked of the card at once
-    void device.lost.then(({ reason }) => { if (reason !== 'destroyed') firstTime.lost(); });
+    void device.lost.then(() => firstTime.lost()); // whatever the reason given: Safari says `destroyed` of one it took back
     const table = new Uint32Array(await askAgain(async () => {
       const answer = await fetch(tuftsUrl);
       if (!answer.ok) throw new Error(`the tufts: ${answer.status}`);
