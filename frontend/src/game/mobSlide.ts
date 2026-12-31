@@ -11,10 +11,13 @@ import { MOB_TYPES } from './mobTypes.ts';
 
 /** A mob's body, `[wide, high, deep]` in metres: its own (a hybrid's), else its kind's. */
 const MAN: Triple = [0.8, 1.5, 0.6];
-type Sized = Pick<Mob, 'bodySize' | 'type' | 'missionSize'>;
+type Sized = Pick<Mob, 'bodySize' | 'type' | 'missionSize' | 'smallUntil'>;
+/** What one a wonder has made small is of itself: its size, and how hard it hits. */
+const SMALL = { size: 0.42, hurts: 0.3 };
+export const smallness = (e: Pick<Mob, 'smallUntil'>, of: keyof typeof SMALL) => (e.smallUntil ? SMALL[of] : 1);
 export const bodySizeOf = (e: Sized): Readonly<Triple> => {
-  const own = e.bodySize || MOB_TYPES[e.type]?.bodySize || MAN, k = e.missionSize;
-  return k ? [own[0] * k, own[1] * k, own[2] * k] : own;
+  const own = e.bodySize || MOB_TYPES[e.type]?.bodySize || MAN, k = (e.missionSize || 1) * smallness(e, 'size');
+  return k !== 1 ? [own[0] * k, own[1] * k, own[2] * k] : own;
 };
 /** How far its sides stand from its middle, metres. */
 export const bodyRadius = (e: Sized) => { const [w, , d] = bodySizeOf(e); return Math.max(w, d) / 2; };

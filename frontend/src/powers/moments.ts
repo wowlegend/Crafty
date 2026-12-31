@@ -31,6 +31,7 @@ import { HEARTS_DO, becomesBeast } from './hearts.ts';
 import { teach } from './lessons.ts';
 import { clearForm, stepForm } from './titan.ts';
 import { dropWard, stepWard } from './ward.ts';
+import { WONDER_DEEDS, clearLeft, stepLeft, stepSmall } from './wonders.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { AWAKENS } from '../motion/casts.ts';
@@ -46,6 +47,7 @@ function each<K extends keyof Deed>(k: K, call: (f: NonNullable<Deed[K]>, n: num
   // The relic's rune answers too; over the same rune worn, it makes that one greater (build.ts wears).
   const r = build.relic;
   if (r && build.worn[placeOf(r[0])] !== familyOf(r[0])) { const f = DEEDS[familyOf(r[0])][placeOf(r[0])][k]; if (f) call(f as NonNullable<Deed[K]>, r[1]); }
+  for (const [w, n] of build.wonders) { const f = WONDER_DEEDS[w][k]; if (f) call(f as NonNullable<Deed[K]>, n); }
   for (const b of build.bonds) { const f = BOND_DEEDS[b][k]; if (f) call(f as NonNullable<Deed[K]>, 1); }
   for (const c of build.curses) { const f = CURSE_DEEDS[c]?.[k]; if (f) call(f as NonNullable<Deed[K]>, 1); }
   const h = woken() ? HEARTS_DO[awake.heart!]?.[k] : undefined;
@@ -55,10 +57,11 @@ function each<K extends keyof Deed>(k: K, call: (f: NonNullable<Deed[K]>, n: num
 const answers = (r: Rune) => build.worn[placeOf(r)] === familyOf(r) || build.relic?.[0] === r;
 /** `change` what is worn: a rune taken off ends what it has under way, the Riser's flight or the orbs, for nothing else will. */
 export function dress(change: () => void) {
-  const was = FAMILIES.flatMap((f) => PLACES.map((p) => runeOf(f, p))).filter(answers), { bonds, curses } = build;
+  const was = FAMILIES.flatMap((f) => PLACES.map((p) => runeOf(f, p))).filter(answers), { bonds, curses, wonders } = build;
   change();
   for (const b of bonds) if (!build.bonds.includes(b)) BOND_DEEDS[b].clear?.();
   for (const c of curses) if (!build.curses.includes(c)) CURSE_DEEDS[c]?.clear?.();
+  for (const [w] of wonders) if (!build.wonders.some(([o]) => o === w)) WONDER_DEEDS[w].clear?.();
   for (const r of was) if (!answers(r)) DEEDS[familyOf(r)][placeOf(r)].clear?.();
 }
 
@@ -185,6 +188,8 @@ export function stepMoments(dt: number) {
   stepForm(dt);
   stepWard();
   stepSeeds();
+  stepLeft(dt);
+  stepSmall();
   if (awake.heart && worldNow() >= awake.until) rest();
 }
 export function clearMoments() {
@@ -192,6 +197,7 @@ export function clearMoments() {
   for (const d of [...Object.values(BOND_DEEDS), ...Object.values(CURSE_DEEDS)]) d.clear?.();
   if (awake.heart) HEARTS_DO[awake.heart]?.clear?.();
   clearFields();
+  clearLeft();
   dropCarry();
   dropBodies();
   clearForm();

@@ -39,7 +39,7 @@ import { CombatSystem } from '../../src/systems/CombatSystem.jsx';
 import { XPOrbSystem } from '../../src/systems/XPOrbSystem.jsx';
 import { LootSystem } from '../../src/systems/LootSystem.jsx';
 import { spawnLootDrop } from '../../src/systems/_npcShared.js';
-import { spillCoins, dropCrate } from '../../src/night/spoils.ts';
+import { spillCoins, dropCrate, layOut } from '../../src/night/spoils.ts';
 import { ecs, lootDropsQuery, mobsQuery } from '../../src/ecs/world.ts';
 import { GameMethods } from '../../src/GameMethods.js';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
@@ -50,7 +50,11 @@ import { useSurvivalMode } from '../../src/world/survivalSystem.js';
 import { killCoins } from '../../src/game/killCoins.js';
 import { tallyOf } from '../../src/night/tally.ts';
 import { startDawnPayoff } from '../../src/night/dawnPayoff.js';
-import { CRATE } from '../../src/game/crates.js';
+import { BREAKS_AT, CRATE, EMPTY_CRATES, shownAfter } from '../../src/game/crates.js';
+import { CRATE_RARITIES, CRATE_WEAPONS, weaponByName } from '../../src/game/weapons.ts';
+import { asides } from '../../src/powers/stage.ts';
+import { NOTE } from '../../src/powers/notes.ts';
+import { crateNear, friendCrate, strikeCrates } from '../../src/night/crateBreak.ts';
 import { FIRST_BLOOD_NIGHT } from '../../src/game/bloodMoon.js';
 import { PICKUP_CULL_RANGE, PICKUP_LIFETIME_S } from '../../src/game/xpOrbStepper.js';
 import { buildSaveData } from '../../src/game/saveSchema.js';
@@ -105,7 +109,7 @@ describe('beating the blood moon\'s monsters', () => {
     expect(bagged() + lying().length, 'a follower dropped a crate').toBe(0);
   });
 
-  it('a lord is announced, then drops one crate that lands with a thud, waits, and goes in the bag when walked over', () => {
+  it('a lord is announced, then drops one crate that lands with a thud and waits for the player\'s own blows', () => {
     const lord = monster('bloodlord', [6, 0], 'moss_brute');
     expect([keys(), voices]).toEqual([['notice.blood.lord'], ['lordRoar']]);
     strike(lord);
@@ -118,8 +122,7 @@ describe('beating the blood moon\'s monsters', () => {
     expect(at.y).toBe(GROUND);
     stand(at.x, at.z);
     run(0.2);
-    expect([lying().length, bagged(), S().cratesOut]).toEqual([0, 1, 0]);
-    expect(keys().at(-1)).toBe('notice.blood.crate');
+    expect([lying().length, bagged(), S().cratesOut], 'it was picked up by walking over it').toEqual([1, 0, 1]);
     expect(tallyOf(S())).toMatchObject({ felled: 1, crates: 1, coins: killCoins('moss_brute', 'bloodlord') });
   });
 
@@ -143,6 +146,89 @@ describe('beating the blood moon\'s monsters', () => {
     expect(S().coins, 'paid before they were picked up').toBe(0);
     run(4);
     expect([S().coins, coinsQuery.entities.length, tallyOf(S()).felled]).toEqual([killCoins('zombie'), 0, 0]);
+  });
+});
+
+describe('a crate is broken open by blows', () => {
+  /** A crate that lies before the player and holds a weapon of `rarity`; and one blow at it. */
+  const lies = (rarity) => { useGameStore.setState({ crates: { ...EMPTY_CRATES, gift: false, owed: rarity === 'mythic' || rarity === 'legendary' ? [rarity] : [] } }); dice = vi.spyOn(Math, 'random').mockReturnValue({ common: 0.1, uncommon: 0.6, rare: 0.85 }[rarity] ?? 0.1); act(() => dropCrate([1.5, GROUND, 0])); run(2.2); const [c] = lying(); stand(c.position.x - 1, c.position.z); return c; };
+  const blow = () => { act(() => strikeCrates(camera.position.x, camera.position.z, Math.PI / 2)); run(0.3); };
+  const owned = () => Object.entries(S().inventory.blocks).filter(([k, n]) => n > 0 && weaponByName(k)).map(([k]) => k);
+  let dice;
+  afterEach(() => dice?.mockRestore());
+
+  it.each(CRATE_RARITIES)('one that holds a %s thing gives at its own blow, never shows more than is in it, and tells once', (rarity) => {
+    const told = [], off = on(EVENTS.crateBroke, (h) => { told.push(h); }), c = lies(rarity);
+    for (let n = 1; n < BREAKS_AT[rarity]; n++) {
+      blow();
+      expect(c.strike.burstAt).toBeUndefined();
+      expect(CRATE_RARITIES.indexOf(shownAfter(n)), 'its light promised more').toBeLessThanOrEqual(CRATE_RARITIES.indexOf(rarity));
+      expect([owned().length, S().cratesOut], 'it is theirs from the first blow').toEqual([1, 0]);
+    }
+    expect(told).toEqual([]);
+    blow();
+    expect(c.strike.burstAt).toBeGreaterThan(0);
+    run(4);
+    expect([told.length, told[0].weapon.rarity, lying().length, bagged()]).toEqual([1, rarity, 0, 0]);
+    expect(owned()).toEqual([told[0].weapon.name]);
+    off();
+  });
+
+  it('it waits while somebody is after the player, and for a blade that looks the other way', () => {
+    lies('common');
+    const foe = monster(null, [6, 0], 'zombie', { isAggro: true }); blow();
+    expect([crateNear(true), crateNear() === lying()[0]], 'the prompt holds its tongue, and a press there digs no hole').toEqual([null, true]);
+    act(() => { foe.health = 0; useGameStore.setState({ fightSize: 1 }); }); // the music's fight goes on for seconds
+    act(() => { strikeCrates(camera.position.x, camera.position.z, -Math.PI / 2); });
+    expect([lying()[0].strike, S().cratesOut]).toEqual([undefined, 1]);
+    blow();
+    expect(lying()[0].strike?.n, 'the last one has fallen').toBe(1);
+  });
+
+  it('one friend\'s are three at the most, and what is too much light of theirs goes without', () => {
+    for (let i = 0; i < 9; i++) { act(() => friendCrate(7, { x: i * 3, y: GROUND, z: 9 }, 0, 5, CRATE_WEAPONS[0])); run(0.1); }
+    act(() => friendCrate(8, { x: 0, y: GROUND, z: 5 }, 0, 1, CRATE_WEAPONS[0]));
+    expect([7, 8].map((of) => lying().filter((e) => e.of === of).length)).toEqual([3, 1]);
+    expect(lying().filter((e) => e.of === 7 && !e.strike.dim).length, 'three flashes in a fifth of a second').toBe(1);
+  });
+
+  it('left half broken it holds nothing any more, and what was in it is told', () => {
+    const told = [], off = on(EVENTS.crateBroke, (h) => { told.push(h.weapon.name); });
+    lies('mythic'); blow(); blow();
+    stand(400, 0); run(0.2);
+    expect([lying().length, bagged(), S().cratesOut, told]).toEqual([0, 0, 0, owned()]);
+    off();
+  });
+
+  it('a friend sees it break, with what was in it, and can neither strike nor win it', () => {
+    asides.open = true; asides.list.length = 0;
+    const c = lies('rare');
+    for (let n = 0; n < BREAKS_AT.rare; n++) blow();
+    const notes = asides.list.filter((a) => a[0] === NOTE.crate), name = c.strike.won.weapon.name;
+    asides.open = false; asides.list.length = 0;
+    expect(notes.map((a) => a[5])).toEqual([1, 2, 3]);
+    run(4);
+    // The same on the friend's page.
+    const had = owned().length;
+    for (const a of notes) { act(() => friendCrate(7, { x: a[1], y: a[2], z: a[3] }, a[4], a[5], CRATE_WEAPONS[a[6]])); run(0.3); }
+    expect([lying().length, lying()[0].strike.won.weapon.name, lying()[0].strike.burstAt > 0]).toEqual([1, name, true]);
+    act(() => friendCrate(8, { x: 1.4, y: GROUND, z: 0.5 }, 0, 1, CRATE_WEAPONS[0]));
+    blow();
+    expect(lying().find((e) => e.of === 8).strike.n, 'somebody struck a friend\'s crate').toBe(1);
+    run(5);
+    expect([lying().length, bagged(), owned().length]).toEqual([1, 0, had]);
+    run(30);
+    expect(lying()).toEqual([]);
+  });
+
+  it('the bag\'s come down before the player, no more than ten at once, and one sweep has all it reaches', () => {
+    useGameStore.setState((s) => ({ inventory: { ...s.inventory, blocks: { ...s.inventory.blocks, [CRATE]: 12 } }, gameCamera: Object.assign(camera, { matrixWorld: new THREE.Matrix4() }) }));
+    act(() => { expect(layOut()).toBe(10); });
+    expect([bagged(), S().cratesOut, lying().length]).toEqual([2, 10, 10]);
+    run(1.6);
+    act(() => strikeCrates(0, 0, Math.PI));
+    expect(lying().filter((c) => c.strike).length).toBeGreaterThan(2);
+    expect(new Set(lying().map((c) => `${c.position.x.toFixed(1)} ${c.position.z.toFixed(1)}`)).size, 'two in one place').toBe(10);
   });
 });
 

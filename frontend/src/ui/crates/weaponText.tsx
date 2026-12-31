@@ -1,7 +1,16 @@
 // How a crate weapon is told: how its kind fights, and what only it does.
 import { useT } from '../../i18n/i18n.ts';
 import { weaponByName, TEMPER_MAX, TEMPER_STEP } from '../../game/weapons.ts';
+import { useGameStore } from '../../store/useGameStore.jsx';
+import { greatIn } from '../../game/wonders.ts';
+import { WonderCard } from './WonderCard.tsx';
 import './armsStrings.js';
+
+/** The wonders in the player's own `name`. */
+export function WeaponWonders({ name }: { name: string | null | undefined }) {
+  const wonders = useGameStore((s) => s.wonders);
+  return <>{greatIn(wonders, name).map(([id, tier]) => <WonderCard key={id} id={id} tier={tier} />)}</>;
+}
 
 /** What `name` does in a fight, in two or three lines; nothing for a weapon no crate holds. */
 export function WeaponLines({ name, temper = 0, className = 'text-sm' }: { name: string | null | undefined; temper?: number; className?: string }) {

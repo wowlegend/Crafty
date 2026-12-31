@@ -3,8 +3,11 @@
 // is out counts from the next one, and one that throws does not silence the rest.
 import type { DamageSource } from '../GameMethods.ts';
 import type { Mob } from '../ecs/entity.ts';
-import type { Triple } from '../types/place.ts';
+import type { ChestKind } from '../render/chestShape.ts';
+import type { Point, Triple } from '../types/place.ts';
 import type { Verb } from './feats.ts';
+import type { CrateHeld } from './crates.ts';
+import type { WonderNews } from './wonders.ts';
 import { reportIsolatedFailure } from './isolatedEffects.js';
 
 export interface FriendNews { kind: 'joined' | 'grown' | 'fused'; type: string; from?: string; home?: boolean; first?: boolean }
@@ -52,6 +55,12 @@ export interface Events {
   struck: [what: number, cell: Triple, by: number];
   /** A treasure chest lies at (x, z) by player `by` (drops/useTreasureChests.ts): friends beside them have one there too. */
   chestLies: [x: number, z: number, by: number];
+  /** A chest of `kind` was opened by this player, or beaten out of what had swallowed one (drops/pour.ts). */
+  chestOpen: [kind: ChestKind, at: Point];
+  /** The player broke a crate open, and has seen what was in it (night/crateBreak.ts). */
+  crateBroke: [held: CrateHeld];
+  /** A wonder came to this player with a deed (powers/finds.ts). */
+  wonderWon: [won: WonderNews];
   /** What looked like a chest at (x, z) was a Lockjaw, somebody woke it, and it is up: the mob `id`. */
   lockjawUp: [x: number, z: number, id: number];
   /** The dragon of that tier fell (dragon/encounter.ts); every player there is paid for it. */
@@ -70,7 +79,7 @@ export type EventName = keyof Events;
 
 export const EVENTS: Readonly<{ [K in EventName]: K }> = Object.freeze({
   mobKill: 'mobKill', mobBound: 'mobBound', levelUp: 'levelUp', reward: 'reward', victory: 'victory', nightfall: 'nightfall', dawn: 'dawn',
-  windupStart: 'windupStart', siegeWave: 'siegeWave', siegeBroken: 'siegeBroken', caveWon: 'caveWon', hearthLends: 'hearthLends', struck: 'struck', chestLies: 'chestLies', lockjawUp: 'lockjawUp', kindle: 'kindle', dragonSlain: 'dragonSlain', catStroked: 'catStroked', hensTurn: 'hensTurn', lifted: 'lifted', hurled: 'hurled', lightHome: 'lightHome',
+  windupStart: 'windupStart', siegeWave: 'siegeWave', siegeBroken: 'siegeBroken', caveWon: 'caveWon', hearthLends: 'hearthLends', struck: 'struck', chestLies: 'chestLies', chestOpen: 'chestOpen', wonderWon: 'wonderWon', crateBroke: 'crateBroke', lockjawUp: 'lockjawUp', kindle: 'kindle', dragonSlain: 'dragonSlain', catStroked: 'catStroked', hensTurn: 'hensTurn', lifted: 'lifted', hurled: 'hurled', lightHome: 'lightHome',
   risen: 'risen', verbUsed: 'verbUsed', friendNews: 'friendNews', frostNova: 'frostNova', playerHurt: 'playerHurt',
 });
 

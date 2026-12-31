@@ -36,8 +36,10 @@ import { WornDragon, type Flown } from './fx/WornDragon.tsx';
 import { bears } from './ward.ts';
 import { claim, win } from './won.ts';
 import { wornRune } from '../game/relics.ts';
+import { greatIn } from '../game/wonders.ts';
 import type { GameState } from '../store/gameState.ts';
 import { giveLessons } from './lessons.ts';
+import { watchFinds } from './finds.ts';
 import { powersAsked } from './on.ts';
 import { makeSolids } from './fx/solids.ts';
 import { Shades } from './fx/Shades.tsx';
@@ -156,6 +158,7 @@ export function PowersRig({ looks }: { looks: Looks }) {
     const burnMob = GameMethods.burnMob = (e: Mob, amount = 1) => { lightUp(e, 'fire', 'player', amount); };
     const offs = [
       giveLessons(),
+      watchFinds(),
       // A friend's kill near by is paid as this player's own; for a rune to answer it, they had a hand in it.
       on(EVENTS.mobKill, (_type, _at, source, e) => { if (e?.fought && (source === 'player' || source === 'player-dot')) killed(e); }),
       on(EVENTS.playerHurt, (from, amount) => { hurt(whoStruck(String(from)), amount); }),
@@ -176,7 +179,7 @@ export function PowersRig({ looks }: { looks: Looks }) {
     const change = (s: GameState, p?: GameState) => {
       if (!powersAsked && s.runeBook !== p?.runeBook) dress(() => putOn(s.runeBook));
       if (s.bossTier !== p?.bossTier || s.missions !== p?.missions || s.runeBook !== p?.runeBook) claim(s);
-      if (s.equipment !== p?.equipment || s.relicTiers !== p?.relicTiers) dress(() => { build.relic = wornRune(s); });
+      if (s.equipment !== p?.equipment || s.relicTiers !== p?.relicTiers || s.wonders !== p?.wonders) dress(() => { build.relic = wornRune(s); build.wonders = greatIn(s.wonders, s.equipment.weapon); });
     };
     change(useGameStore.getState());
     return useGameStore.subscribe(change);

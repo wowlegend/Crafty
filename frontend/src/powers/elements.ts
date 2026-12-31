@@ -6,10 +6,12 @@ import { MOB_TYPES } from '../game/mobTypes.ts';
 import type { Art } from '../game/weapons.ts';
 
 export type Element = 'fire' | 'frost' | 'storm' | 'void' | 'water';
-/** What a blow is drawn and counted as: an element, or plain steel. */
-export type Tint = Element | 'steel' | 'dust';
+/** What a blow is drawn and counted as: an element, plain steel, or the gold light of a wonder in a weapon (wonders.ts). */
+export type Tint = Element | 'steel' | 'dust' | 'gold';
 /** In the order friends' browsers name them by (mirror.ts). */
-export const TINTS = ['fire', 'frost', 'storm', 'void', 'water', 'steel', 'dust'] as const satisfies readonly Tint[];
+export const TINTS = ['fire', 'frost', 'storm', 'void', 'water', 'steel', 'dust', 'gold'] as const satisfies readonly Tint[];
+/** The element in it, if there is one. */
+export const elementOf = (t: Tint): Element | null => (t === 'steel' || t === 'dust' || t === 'gold' ? null : t);
 export const CAST = ['fire', 'frost', 'storm', 'void'] as const;
 export type Cast = (typeof CAST)[number];
 /** What each costs to cast, in mana. A stream's is a second of it; a great one's is on top of the quick one that began it. */
@@ -18,7 +20,7 @@ export const COST: Readonly<Record<Cast, { quick: number; great: number }>> = Ob
 });
 
 /** What damageMob calls a blow of it (GameMethods DAMAGE_KINDS). */
-export const KIND: Readonly<Record<Tint, DamageKind>> = Object.freeze({ steel: 'physical', dust: 'physical', fire: 'fireball', frost: 'iceball', storm: 'lightning', void: 'arcane', water: 'physical' });
+export const KIND: Readonly<Record<Tint, DamageKind>> = Object.freeze({ steel: 'physical', dust: 'physical', gold: 'physical', fire: 'fireball', frost: 'iceball', storm: 'lightning', void: 'arcane', water: 'physical' });
 /** The spell an old save, a friend's browser of before, or a quest means by it. */
 export const SPELL: Readonly<Record<Cast, 'fireball' | 'iceball' | 'lightning' | 'arcane'>> = Object.freeze({ fire: 'fireball', frost: 'iceball', storm: 'lightning', void: 'arcane' });
 const OF_SPELL: Readonly<Record<string, Cast>> = Object.freeze({ fireball: 'fire', iceball: 'frost', lightning: 'storm', arcane: 'void' });
@@ -31,6 +33,7 @@ export const QUICK_SHARE: Readonly<Record<Cast, number>> = Object.freeze({ fire:
 export const LIGHT: Readonly<Record<Tint, { core: string; glow: string; deep: string }>> = Object.freeze({
   steel: { core: '#FFFFFF', glow: '#C9D6E6', deep: '#7C8CA3' },
   dust: { core: '#D8CBB4', glow: '#A89A86', deep: '#6E6252' },
+  gold: { core: '#FFF6D8', glow: '#FFC65A', deep: '#C47A12' },
   fire: { core: '#FFF0C2', glow: '#FF8A2E', deep: '#D8320A' },
   frost: { core: '#EAFBFF', glow: '#4FC3F2', deep: '#1F66C8' },
   storm: { core: '#EEF4FF', glow: '#5C8CFF', deep: '#4A34E8' },

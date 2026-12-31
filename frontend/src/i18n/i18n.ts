@@ -24,6 +24,7 @@ import type { CoopLine } from '../net/ui/coopStrings.ts';
 import type { NIGHT_STRINGS } from '../night/nightStrings.js';
 import type { ShipLine } from '../ship/words.ts';
 import type { ArmsLine } from '../ui/crates/armsStrings.ts';
+import type { WonderLine } from '../ui/crates/wonderWords.ts';
 import type { EndingLine } from '../ui/ending/words.ts';
 import type { StoryLine } from '../night/storyWords.ts';
 import type { LordLine } from '../night/lords/words.ts';
@@ -32,7 +33,7 @@ import type { DeepLine } from '../night/deepWords.ts';
 import type { SpeedLine } from '../speedTest/words.ts';
 
 /** Every line there is, the boot's and each chunk's: a key no table holds does not compile. A new table joins here. */
-export type Line = BootLine | MenuLine | PowerLine | CounterLine | CreatureLine | ArmsLine | FishingLine | ShipLine | CoopLine
+export type Line = BootLine | MenuLine | PowerLine | CounterLine | CreatureLine | ArmsLine | WonderLine | FishingLine | ShipLine | CoopLine
   | LinesOf<typeof NIGHT_STRINGS> | MissionLine | BellLine | MirrorLine | PupLine | RiftLine | LanternLine | TowerLine | MapsLine | GiantLine | SecretLine | CaveLine | EndingLine | SpeedLine | StoryLine | BondLine | LordLine | DeepLine | VigilLine;
 
 /** What stands in a line's `{braces}`. A name that is null would be read out as "null". */

@@ -2,6 +2,8 @@
 // Heart) puts it where it always does (stage.ts, fields.ts, arms/), and here it is read off, told, and stood up again as a friend's: seen
 // and heard, and harming nothing, since the blow and what a body holds are told by the page that dealt it (net/mobSync.ts, net/holdSync.ts).
 // A record is a list of whole numbers, its places in tenths of a metre from the message's own origin, so that a fight stays small.
+import { GameMethods } from '../GameMethods.ts';
+import { CRATE_WEAPONS } from '../game/weapons.ts';
 import * as THREE from 'three';
 import { mobsQuery } from '../ecs/world.ts';
 import type { Mob } from '../ecs/entity.ts';
@@ -21,7 +23,7 @@ import { mayFlash, mayShake, maySound } from '../net/gentle.ts';
 import { me, players } from '../net/players.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { bladeHolds, bladeLit, BORN } from './caster.ts';
-import { CAST, TINTS, type Cast, type Element, type Tint } from './elements.ts';
+import { CAST, TINTS, elementOf, type Cast, type Element, type Tint } from './elements.ts';
 import { holes, idols, mantle, orbs, pillars, shades, shade, twisters, type Shade } from './fields.ts';
 import { BONDS, type Bond } from './bonds.ts';
 import { coat } from './bondDeeds.ts';
@@ -31,6 +33,7 @@ import { NOTE, VOICES } from './notes.ts';
 import { hand, held, spikes } from './spells.ts';
 import { asides, flights, later, lay, patches, pictures, show, stage, stand, STANDS_MS, WAKING, type Flight, type Mirrored, type Picture } from './stage.ts';
 import { goesOff, pounds, sound } from './weight.ts';
+import { left, LEFTS, makeSmall } from './wonders.ts';
 
 export type Note = readonly number[];
 /** What one page tells of a moment: the notes, and the place theirs are counted from, in whole metres. */
@@ -109,6 +112,7 @@ export function tells(): Told | null {
   each(holes, (h) => [90, [NOTE.hole, ...p(h), ten(h.r), ten((h.until - now) / 1000), h.end ? 1 : 0]]);
   each(twisters, (w) => [90, [NOTE.twister, CAST.indexOf(w.el), ...p(w), ten((w.until - now) / 1000)]]);
   each(idols, (d) => [90, [NOTE.idol, tint(d.el), ...p(d), ten((d.until - now) / 1000), d.n]]);
+  each(left, (l) => [60, [NOTE.left, LEFTS.indexOf(l.kind), ...p(l), Math.round((l.until - now) / 10), ten(l.size), Number(l.on?.id) || 0, hundred(l.dx ?? 0), hundred(l.dz ?? 0)]]);
   each(shades, (s) => [60, [NOTE.shade, ACTS.indexOf(s.act), tint(s.el), ...p(s), hundred(s.yaw), hundred((s.until - now) / 1000)]]);
   each(sky, (c) => [90, [NOTE.sky, SKIES.indexOf(c.kind), ...p(c)]]);
   each(thrown, (f) => [80, [NOTE.thrown, f.kind === 'axe' ? 0 : 1, ...p(f), hundred(f.dx), hundred(f.dz), ten(f.reach), ten(f.speed), ten(f.width), f.giant ? 1 : 0]]);
@@ -152,6 +156,8 @@ function asideOf(a: Note, p: (at: Point) => number[]): [number, number[]] {
     case NOTE.sound: return [12, [NOTE.sound, a[1], ...at(2), ten(a[5]), Math.round(a[6])]];
     case NOTE.toll: return [85, [NOTE.toll, ...at(1)]];
     case NOTE.flash: return [85, [NOTE.flash, ...at(1), hundred(a[4]), hundred(a[5]), hundred(a[6])]];
+    case NOTE.small: return [85, [...a]];
+    case NOTE.crate: return [85, [NOTE.crate, ...at(1), hundred(a[4]), a[5], a[6]]];
     case NOTE.goesOff: return [45, [NOTE.goesOff, a[1], ...at(2), ten(a[5])]];
     default: return [35, [NOTE.pounds, a[1], ...at(2)]];
   }
@@ -169,11 +175,11 @@ export function tellAgain() {
 
 const within = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const pick = <T>(list: readonly T[], i: number): T => { const it = list[i]; if (it === undefined) throw RangeError(); return it; };
-const isElement = (el: Tint): el is Element => el !== 'steel' && el !== 'dust';
+const isElement = (el: Tint): el is Element => elementOf(el) !== null;
 /** The most of one thing a note may ask for, so that a page of another build, or a wrong one, fills nobody's sky. */
 const REACH_M = 16, LASTS_MS = 20000, THRONG = 70, FAR_M = 250;
 /** What is over in a moment: with nobody looking at this page it would all be kept for the moment they are back. */
-const PASSES: ReadonlySet<number> = new Set([NOTE.picture, NOTE.flight, NOTE.shade, NOTE.sky, NOTE.arms, NOTE.thrown, NOTE.sound, NOTE.goesOff, NOTE.pounds, NOTE.toll, NOTE.flash]);
+const PASSES: ReadonlySet<number> = new Set([NOTE.picture, NOTE.flight, NOTE.shade, NOTE.left, NOTE.sky, NOTE.arms, NOTE.thrown, NOTE.sound, NOTE.goesOff, NOTE.pounds, NOTE.toll, NOTE.flash, NOTE.crate]);
 /** As `stand`, but one that stands there already only lasts on: it was told again for somebody new. */
 function standOnce<T extends Mirrored & Point & { until: number }>(list: T[], most: number, it: T) {
   const old = list.find((s) => s.theirs === it.theirs && Math.hypot(s.x - it.x, s.y - it.y, s.z - it.z) < 0.15);
@@ -238,6 +244,18 @@ function showOne(id: PlayerId, o: Triple, n: Note) {
     case NOTE.hole: standOnce(holes, 4, { ...p(1), r: num(4, 10, 0.5, REACH_M), from: now, until: stands(5), power: 0, end: n[6] ? 1 : 0, seed: Math.random(), ...mark }); return;
     case NOTE.shade: Object.assign(shade({ act: pick(ACTS, n[1]), el: pick(TINTS, n[2]), ...p(3), yaw: num(6, 100, -7, 7), ms: num(7, 0.1, 300, 5000), theirs: id }), mark); return;
     case NOTE.idol: { const el = pick(CAST, n[1]); standOnce(idols, 1, { el, ...p(2), from: now, until: stands(5), next: Infinity, n: num(6, 1, 1, 3), ...mark }); return; }
+    case NOTE.left: {
+      const on = n[7] ? mobsQuery.entities.find((e) => e.id === n[7]) : undefined, kind = pick(LEFTS, n[1]);
+      if ((kind === 'bubble' || kind === 'bomb') && !on) return; // whoever it is on is not here
+      stand(left, 40, { kind, ...p(2), from: now, until: now + num(5, 0.1, 100, 6000), size: num(6, 10, 0.3, 4), seed: Math.random(), on, dx: num(8, 100, -1, 1), dz: num(9, 100, -1, 1), ...mark });
+      return;
+    }
+    case NOTE.small: {
+      const e = mobsQuery.entities.find((m) => m.id === n[1]), by = bearer(id)?.body;
+      if (e && by && Math.hypot(e.position.x - by.x, e.position.z - by.z) < REACH_M) makeSmall(e, num(2, 0.01, 0, 12000));
+      return;
+    }
+    case NOTE.crate: GameMethods.friendCrate?.(id, p(1), num(4, 100, -7, 7), num(5, 1, 1, 5), pick(CRATE_WEAPONS, n[6])); return;
     case NOTE.twister: standOnce(twisters, 2, { el: pick(CAST, n[1]), ...p(2), from: now, until: stands(5), next: Infinity, vx: 0, vz: 0, seed: Math.random(), ...mark }); return;
     case NOTE.spike: standOnce(spikes, 26, { ...p(1), yaw: num(4, 100, -7, 7), h: num(5, 10, 0.3, 4), from: now, until: stands(6), seed: Math.random(), ...mark }); return;
     case NOTE.sea: { const at = p(1); freezeSea(at.x, at.z, num(4, 10, 1, REACH_M)); return; }
@@ -313,7 +331,7 @@ export const inHandOf = (w: Worn): Mob | undefined => (w.held?.mob ? mobsQuery.e
 
 /** Friend `id` left, or with none named every friend did: what they stood up goes with them. */
 export function forget(id?: PlayerId) {
-  for (const list of [flights, patches, spikes, pillars, holes, idols, twisters, shades, sky, thrown] as Mirrored[][]) {
+  for (const list of [flights, patches, spikes, pillars, holes, idols, twisters, shades, left, sky, thrown] as Mirrored[][]) {
     for (let i = list.length - 1; i >= 0; i--) if (list[i].theirs !== undefined && (id === undefined || list[i].theirs === id)) list.splice(i, 1);
   }
   if (id === undefined) { theirs.clear(); circling.theirs.clear(); asides.open = false; asides.list.length = 0; said.held = said.worn = ''; said.lit = said.blades = 0; said.bonds = '0'; ROOM.left = AT_ONCE; ROOM.at = Infinity; } else { theirs.delete(id); circling.theirs.delete(id); }

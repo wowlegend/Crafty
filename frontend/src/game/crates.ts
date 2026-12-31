@@ -4,6 +4,7 @@
 import type { GameState } from '../store/gameState.ts';
 import { CRATE_RARITIES, CRATE_WEAPONS, TEMPER_MAX, giantOf, weaponByName, type GiantName, type Rarity, type Weapon, type WeaponName } from './weapons.ts';
 import type { BagKey } from '../data/items.ts';
+import type { WonderWon } from './wonders.ts';
 
 type Inventory = GameState['inventory'];
 type Equipment = GameState['equipment'];
@@ -21,7 +22,7 @@ export interface Crates {
   mythic: number;
   /** Weapons won outright (the Ember Rift's prizes) and not had yet: each raises one crate, whatever the counts come to. */
   owed?: readonly Prize[];
-  /** The first fight's own crate is not won yet: a page opened again takes that fight up (night/firstFight.ts). */
+  /** The first fight's own crate is not won yet: a page opened again takes that fight up (night/firstFight.ts), and it holds a rare weapon or better. */
   first?: true;
 }
 export type Prize = 'legendary' | 'mythic';
@@ -39,6 +40,19 @@ const KEPT = Object.keys(GUARANTEE) as Kept[];
 
 /** Nothing opened yet. */
 export const EMPTY_CRATES: Readonly<Crates> = Object.freeze({ opened: 0, gift: true, rare: 0, legendary: 0, mythic: 0 });
+
+/** What an opened crate held, how many of it the player has now, and the wonder that came with it. */
+export interface CrateHeld { weapon: Weapon; isNew: boolean; copies: number; wonder: WonderWon | null }
+
+/** The blow that breaks a crate open, by what it holds (night/crateBreak.ts): each one it stands says that something rarer is in it. */
+export const BREAKS_AT: Readonly<Record<Rarity, number>> = Object.freeze({ common: 2, uncommon: 2, rare: 3, legendary: 4, mythic: 5 });
+/** The least it can be, once it has stood `blows` of them. */
+export const shownAfter = (blows: number): Rarity => CRATE_RARITIES.find((r) => BREAKS_AT[r] > blows) ?? 'mythic';
+
+/** What comes after, seconds since it broke, and how high the weapon rises, metres: it is told of once it has been seen, goes to the player, and the crate is gone a little after. */
+export const BREAKING = Object.freeze({ toldS: 0.7, goneS: 0.65, risesM: 2.35 });
+/** The rarer it is, the longer it hangs there to be looked at, seconds. */
+export const goesAfter = (rarity: Rarity) => 1.6 + 0.3 * CRATE_RARITIES.indexOf(rarity);
 
 const whole = (v: unknown) => { const n = Math.floor(Number(v)); return Number.isFinite(n) && n > 0 ? n : 0; };
 /** A saved record, or a fresh one: counts floored and never negative. */
@@ -67,7 +81,7 @@ const nextOwed = ({ owed }: Crates): Prize | null => (owed?.includes('mythic') ?
 /** How many more crates until one at least this good is certain, at least 1. */
 export const cratesUntil = (crates: Crates) => {
   const prize = nextOwed(crates);
-  return Object.fromEntries(KEPT.map((k) => [k, prize && rank(prize) >= rank(k) ? 1 : Math.max(1, GUARANTEE[k] - crates[k])])) as Record<Kept, number>;
+  return Object.fromEntries(KEPT.map((k) => [k, (prize && rank(prize) >= rank(k)) || (crates.first && k === 'rare') ? 1 : Math.max(1, GUARANTEE[k] - crates[k])])) as Record<Kept, number>;
 };
 
 /** The rarity a roll of `u` (0 to 1) gives this record: the odds', raised to any guarantee that is due. */
@@ -76,7 +90,7 @@ function rollRarity(crates: Crates, u: number): Rarity {
   let got: Rarity = CRATE_RARITIES[0];
   for (const r of CRATE_RARITIES) { got = r; at -= ODDS[r]; if (at < 0) break; }
   for (const k of KEPT) if (crates[k] + 1 >= GUARANTEE[k] && rank(k) > rank(got)) got = k;
-  return got;
+  return crates.first && rank(got) < rank('rare') ? 'rare' : got; // the very first one stands the blow that would open a plain one
 }
 
 /** Open one crate: `rarityU` and `pickU` are two rolls. Returns the weapon and the record after it. */
@@ -85,7 +99,7 @@ export function rollCrate(crates: Crates, rarityU: number, pickU: number): { wea
   const rolled = rollRarity(crates, rarityU), prize = nextOwed(crates), spent = !!prize && rank(prize) > rank(rolled), rarity = spent ? prize : rolled;
   const pool = CRATE_WEAPONS.filter((w) => w.rarity === rarity);
   const weapon = pool[Math.min(pool.length - 1, Math.floor(pickU * pool.length))];
-  const { owed = [], ...counts } = crates, left = spent ? owed.filter((_, i) => i !== owed.indexOf(prize)) : owed;
+  const { owed = [], first: _won, ...counts } = crates, left = spent ? owed.filter((_, i) => i !== owed.indexOf(prize)) : owed;
   const next: Crates = { ...counts, opened: crates.opened + 1, ...(left.length && { owed: left }) };
   for (const k of KEPT) next[k] = rank(rarity) >= rank(k) ? 0 : crates[k] + 1;
   return { weapon, crates: next };

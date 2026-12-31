@@ -31,7 +31,7 @@ const BRUTE_BY_MS = 30000;
 const BRUTE_AFTER_MS = 1200;
 /** How long the line says what has come before it says what to do about it. */
 const NAMED_MS = 3000;
-/** The crate opens by itself once it is picked up and nothing stands this near. */
+/** A crate left behind went in the bag: its page comes up by itself once nothing stands this near. */
 const QUIET_M = 14;
 /** No further from the player than this does the brute leave its crate. */
 const LANDS_M = 5;
@@ -53,6 +53,8 @@ interface FirstFightDeps {
   /** Leaves its crate in the world, and says where that lies now. */
   drop: (at: Triple) => void;
   crate: () => Flat | null;
+  /** The player stands at it, and it takes no blow, since somebody is still after them. */
+  waits: () => boolean;
   /** Writes in the save that the fight's crate is still to be won, or that it is had. */
   owe: (crate: boolean) => void;
   /** What to do now, for the line under the compass (ui/hud/Way.jsx); null once the fight has no more to teach. */
@@ -61,7 +63,7 @@ interface FirstFightDeps {
   reveal: (foe: Mob) => void;
 }
 
-export function makeFirstFight({ getState, playing, now, player, mobs, kindle, drop, crate, owe, coach, reveal }: FirstFightDeps) {
+export function makeFirstFight({ getState, playing, now, player, mobs, kindle, drop, crate, waits, owe, coach, reveal }: FirstFightDeps) {
   const met = getState();
   let stage: Stage = met.hearthLit === false ? 'husk' : !met.crates?.first ? 'done' : (met.inventory?.blocks?.[CRATE] ?? 0) > 0 ? 'crate' : 'pack';
   let at: number | null = null; // when this stage began, set at its first step
@@ -155,7 +157,7 @@ export function makeFirstFight({ getState, playing, now, player, mobs, kindle, d
     if (s.beastFormActive) roared = true;
     if (stage === 'pack') return s.beastFormActive ? 'coach.beast' : !roared && (s.ember ?? 0) >= ROAR_COST ? 'coach.roar' : 'coach.pack';
     if (stage === 'brute') return !bodies.length || now() - cameAt < NAMED_MS ? 'coach.brute.name' : 'coach.brute';
-    return stage === 'crate' && !s.inventory?.blocks?.[CRATE] ? 'coach.crate' : null;
+    return stage === 'crate' && !s.inventory?.blocks?.[CRATE] ? waits() ? 'coach.pack' : 'coach.crate' : null;
   };
 
   const shown = { x: 0, z: 0, foe: true };

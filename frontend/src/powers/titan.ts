@@ -169,7 +169,8 @@ export const dragon: Deed & { wakes?(): void } = {
 /** The attack key, while the player is a dragon: a press breathes, for as long as it is held, and what was held long is let go as one great ball. */
 export function strikes(heavy: boolean): boolean {
   if (!woken('dragon')) return false;
-  const now = worldNow();
+  const now = worldNow(), p = me();
+  if (p) GameMethods.strikeCrates?.(p.x, p.z, Math.atan2(eye.dir.x, eye.dir.z), 6);
   if (!heavy) { form.breathesUntil = now + BREATH.forMs; sound('dragonBreath', eye.at, 1.15, 45); return true; }
   form.threwAt = now;
   form.breathesUntil = 0;
