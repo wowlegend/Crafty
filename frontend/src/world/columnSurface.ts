@@ -9,6 +9,7 @@ import { HOME_RING } from './hubLayout.ts';
 import { inMissionBowl, underSeal } from '../missions/sites.ts';
 import { BLOCK_ID, type BlockId } from './blockIds.ts';
 import { smoothstep } from '../utils/maths.ts';
+import { onStack } from './seaStacks.ts';
 import { isCarved, type Noise } from './worldNoise.ts';
 
 // THE ALTITUDE LINES (World W1). The wild lands' ranges climb to about y 200; a peak of grass and broadleaf trees reads
@@ -80,6 +81,10 @@ export function columnSurface(noise2D: Noise, worldX: number, worldZ: number): C
     secondaryBlock = STONE;
   } else if (surfaceY >= wanderedLine(ROCK_LINE, n)) {
     surfaceBlock = STONE;
+    secondaryBlock = STONE;
+  }
+  if (onStack(continent)) { // rock to the top: a wood holds its earth there, but no sand lies on ledges that steep
+    if (surfaceBlock === SAND) surfaceBlock = STONE;
     secondaryBlock = STONE;
   }
   return { surfaceY, groundY, surfaceBlock, secondaryBlock, biome, n, continent, moisture, temperature, river };

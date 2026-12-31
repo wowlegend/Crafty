@@ -3,6 +3,7 @@
 // a quest, is told of; what is bought, forged or drawn from a crate comes with a page up, which shows it itself.
 import { useEffect, useRef, useState } from 'react';
 import type { BagKey, ItemName } from '../../data/items.ts';
+import { opening } from '../../game/crateNews.ts';
 import { getItemSlot } from '../../game/equipment.ts';
 import { playerPoint } from '../../game/playerPoint.ts';
 import { prizeOf, type Prize } from '../../game/prize.ts';
@@ -24,6 +25,8 @@ import { inTrouble } from '../../store/words.ts';
 import { useShownNotices } from '../useNotices.ts';
 import { useWonGear } from '../wonGear.ts';
 import { useFriendNews } from '../friendNews.ts';
+import { useWonderNews } from '../wonderNews.ts';
+import { useCratesWon } from '../crateWon.ts';
 
 /** So long the place of one that has gone stays empty: the second press of a double tap on Wear put on the next, which nobody had read. */
 const REST_MS = 600;
@@ -41,7 +44,7 @@ function won(s: GameState, was: GameState): ItemName[] {
 export function PrizeKeeper() {
   useEffect(() => useGameStore.subscribe((s, was) => {
     if (s.worldLoadedAt !== was.worldLoadedAt) { useWonGear.setState({ waiting: [], up: null }); return; }
-    if (s.inventory === was.inventory || !s.gameStarted || s.atTitle || isAnyPanelOpen(s) || isAnyPanelOpen(was)) return;
+    if (s.inventory === was.inventory || !s.gameStarted || s.atTitle || opening.quiet || isAnyPanelOpen(s) || isAnyPanelOpen(was)) return;
     const more = won(s, was);
     if (more.length) useWonGear.setState((w) => ({ waiting: [...w.waiting, ...more].slice(-MOST) }));
   }), []);
@@ -61,7 +64,7 @@ export function wearPrize(): boolean {
 }
 
 /** Whether there is room for it now: nobody to fight, no words up, nothing else in the middle of the screen, no news but what was picked up. */
-const calm = (s: GameState) => !inTrouble() && !useFriendNews.getState().up && !useFriendNews.getState().waiting.length && useShownNotices.getState().notices.every((n) => n.type === 'loot') && !s.missionCard && !s.spineCard && !s.missionShot && !s.coach && !s.fishing;
+const calm = (s: GameState) => !inTrouble() && !useFriendNews.getState().up && !useFriendNews.getState().waiting.length && !useCratesWon.getState().all.length && !useWonderNews.getState().up && !useWonderNews.getState().waiting.length && useShownNotices.getState().notices.every((n) => n.type === 'loot') && !s.missionCard && !s.spineCard && !s.missionShot && !s.coach && !s.fishing;
 
 export function PrizeCard() {
   const t = useT(), keys = useHudMode() === 'keys';

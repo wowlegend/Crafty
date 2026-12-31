@@ -15,6 +15,7 @@ import { twigWords } from './sward/twigs.ts';
 import { CUTS } from './cutLeaf.ts';
 import { clamp01, mix, smoothstep } from '../utils/maths.ts';
 import * as sea from './seaModels.ts';
+import * as cliff from './cliffModels.ts';
 import {
   TAU, lin, mix3, add, sub, mul, dot, cross, len, unit, STONE, UP, dice, Mesh, leaf, tube, sphere, blob, PETAL_WHITE, GREEN, both, stem, head, posy, tuftLeaves, DEEP, PALE, type V3, type Dice,
 } from './coverShapes.ts';
@@ -211,11 +212,11 @@ function shrubbery(m: Mesh, near: boolean, seed: number, lumps: readonly { at: V
   const r = dice(seed);
   const whole = lumps.reduce<V3>((a, l) => add(a, l.at, 1 / lumps.length), [0, 0, 0]);
   const top = Math.max(...lumps.map((l) => l.at[1] + l.r));
-  // Afar the heart shows between fewer twigs, so it takes some of their light, or the bush is a black dot on the sand.
-  const heart = near ? mul(dark, 0.62) : mix3(dark, light, 0.1), over = near ? dark : mix3(dark, light, 0.45), lit = near ? 0 : 0.14;
+  // The heart shows between the twigs, more of it afar, so it takes some of their colour and lets some light through, or it is a black hole in the bush.
+  const heart = mix3(dark, light, near ? 0.5 : 0.1), over = mix3(dark, light, near ? 0.95 : 0.45), lit = near ? 0 : 0.14;
   // A thin young tree has none by the eye: its hearts were dark balls on its shoots.
   if (solid || !near) for (const l of lumps) {
-    blob(m, near ? 1 : 0, (d: V3) => add(l.at, d, l.r * (near ? 0.5 : solid ? 0.62 : 0.45)), (v: V3) => mix3(heart, over, smoothstep(0, top, v[1])), { tint: 1, fx: (v: V3) => [Math.max(0, v[1] - lift) * 0.12, 0.35, 0, 0], keepNormals: true });
+    blob(m, near ? 1 : 0, (d: V3) => add(l.at, d, l.r * (near ? 0.44 : solid ? 0.62 : 0.45)), (v: V3) => mix3(heart, over, smoothstep(0, top, v[1])), { tint: 1, fx: (v: V3) => [Math.max(0, v[1] - lift) * 0.12, near ? 0.7 : 0.35, 0, 0], keepNormals: true });
   }
   const area = lumps.reduce((a, l) => a + l.r * l.r, 0);
   for (const l of lumps) {
@@ -423,7 +424,7 @@ function stone(m: Mesh, detail: number, seed: number, { at = [0, 0, 0], size = [
   faces.forEach((d, i) => { if (d) for (let k = 0, o = (first + i) * 3, u = unit(add([m.n[o], m.n[o + 1], m.n[o + 2]], d, 2.5)); k < 3; k++) m.n[o + k] = u[k]; });
 }
 const boulderA = () => both((m, near) => stone(m, near ? 3 : 2, 81, { size: [1.02, 0.8, 0.86], cuts: 17 }));
-const boulderB = () => both((m, near) => stone(m, near ? 3 : 2, 97, { size: [0.84, 0.94, 0.76], cuts: 14, depth: [0.5, 0.84], sink: 0.27 }));
+const boulderB = () => both((m, near) => stone(m, near ? 3 : 2, 100, { size: [0.84, 0.94, 0.76], cuts: 14, depth: [0.5, 0.84], sink: 0.27 }));
 const slab = () => both((m, near) => {
   stone(m, near ? 3 : 1, 113, { size: [1.15, 0.3, 0.8], cuts: 12, sink: 0.1, depth: [0.62, 0.9], strata: 1 });
   stone(m, near ? 2 : 1, 127, { at: [-0.25, 0.32, 0.08], size: [0.66, 0.22, 0.5], cuts: 11, sink: 0.12, strata: 1 });
@@ -602,7 +603,7 @@ const lilypads = () => both((m, near) => {
 
 const BUILDERS: Record<CoverName, () => CoverModel> = {
   daisy, poppy, bluebell, buttercup, lupin, crocus, moonbell, fern, broadleaf, bush, rosebush, sapling, clover, litter, toadstool, browncap, log, stump,
-  boulderA, boulderB, slab, pebbles, saguaro, barrel, pricklypear, dryshrub, bones, driftwood, shells, reeds, lilypads, plume, campion, banana, treefern, ...sea,
+  boulderA, boulderB, slab, pebbles, saguaro, barrel, pricklypear, dryshrub, bones, driftwood, shells, reeds, lilypads, plume, campion, banana, treefern, ...sea, ...cliff,
 };
 export type CoverModel = ReturnType<typeof both>;
 /** The kind's model: { near, far }, each { position, normal, color, fx, index, triangles }. */

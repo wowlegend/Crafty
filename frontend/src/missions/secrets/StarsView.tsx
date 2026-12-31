@@ -33,7 +33,7 @@ const pool = once(() => patch(1.8).rotateX(-Math.PI / 2)), halo = once(() => pat
 const stone = once(() => new MeshStandardNodeMaterial({ name: 'fallen star', color: '#FFD98C', emissive: new THREE.Color('#FFC75E'), emissiveIntensity: 1.5, roughness: 0.35, metalness: 0 }));
 const _way = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
 
-function OneStar({ s, stars }: { s: Star; stars: Stars }) {
+export function OneStar({ s, stars }: { s: Star; stars: Pick<Stars, 'age' | 'gone'> }) {
   const root = useRef<THREE.Group>(null), body = useRef<THREE.Mesh>(null), glow = useRef<THREE.Mesh>(null), beam = useRef<THREE.Mesh>(null), ground = useRef<THREE.Mesh>(null), trail = useRef<THREE.Mesh>(null);
   const m = useMemo(() => ({ glow: light(PALE), beam: light(PALE), ground: light(PALE), trail: light('#BFE4FF') }), []);
   useEffect(() => () => { for (const x of Object.values(m)) x.dispose(); }, [m]);

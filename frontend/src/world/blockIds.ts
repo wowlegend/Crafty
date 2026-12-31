@@ -1,5 +1,5 @@
 // blockIds.ts: every block the engine draws, by name and by number: the one table, for what is placed and for what is mined.
-// A block's number is also its layer in the ground's textures (proceduralTextures.ts).
+// A block's number is also its layer in the ground's textures (blockTextures.ts).
 
 /** Every block needs its colour in terrain.worker.ts BLOCK_COLORS and its texture layer too, or it is drawn blank. */
 export const BLOCK_ID = {
@@ -48,8 +48,9 @@ export const BLOCK_ALIAS: Readonly<Record<string, BlockName>> = {
   flower_yellow: 'leaves',
 };
 
-/** What nobody can place: the missions' stone, which has a number and is stamped by the worker alone. */
+/** What nobody can place: the missions' stone, which has a number and is stamped by the worker alone, and the sea, which nothing draws or meets in a cell. */
 export const UNPLACEABLE: readonly string[] = [
+  'water',
   'tidestone',
   'crackstone',
 ];
@@ -63,7 +64,7 @@ export function idForBlock(name: string | null | undefined): BlockId | null {
   return Number.isInteger(id) && id > 0 ? id : null;
 }
 
-/** What the player gets who mines this number. */
+/** What the player gets who mines this number: of the water that a cell held, nothing. */
 export function blockForId(id: number): BlockName | null {
-  return BLOCK_NAME[id] || null;
+  return id === BLOCK_ID.water ? null : BLOCK_NAME[id] || null;
 }

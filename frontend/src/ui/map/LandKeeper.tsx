@@ -7,6 +7,8 @@ import { leadsWorld } from '../../net/company.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import type { Flat } from '../../types/place.ts';
 import { surfaceBlockAt } from '../../world/climate.ts';
+import { SEA_LEVEL } from '../../world/oceanProfile.ts';
+import { SPRINGS } from '../../world/worldSeed.ts';
 
 const EVERY_MS = 500, THERE_M = 7, THERE_UP_M = 12;
 /** The body's middle over the feet, near enough. */
@@ -23,7 +25,7 @@ function abroad(): Abroad {
   try { const v: unknown = JSON.parse(localStorage.getItem(ABROAD) ?? '[]'); return Array.isArray(v) ? v.filter((e) => Array.isArray(e) && typeof e[1] === 'string') : []; } catch { return []; }
 }
 function keepAbroad(seed: number, seen: string, mark: Flat | null) {
-  try { localStorage.setItem(ABROAD, JSON.stringify([[seed, seen, mark], ...abroad().filter(([s]) => s !== seed)].slice(0, LANDS))); } catch { /* full or shut: this visit only */ }
+  try { localStorage.setItem(ABROAD, JSON.stringify([[seed, seen, mark], ...abroad().filter(([s]) => s % SPRINGS !== seed % SPRINGS)].slice(0, LANDS))); } catch { /* full or shut: this visit only */ }
 }
 
 export function LandKeeper() {
@@ -35,16 +37,17 @@ export function LandKeeper() {
       if (Math.abs(p.y - SPAWN_FREEZE_Y) < 1.5) return; // held in the sky till the ground is there
       if (!leadsWorld() && of !== s.worldLoadedAt) {
         of = s.worldLoadedAt;
-        const was = abroad().find(([seed]) => seed === s.worldSeed);
+        const was = abroad().find(([seed]) => seed % SPRINGS === s.worldSeed % SPRINGS);
         if (was) {
           const mine = readSeen(was[1]).map((b, i) => b | seenNow(s.landSeen)[i]);
           useGameStore.setState({ landSeen: writeSeen(mine), landMark: s.landMark ?? liveMark(was[2]) });
           return;
         }
       }
-      const was = seenNow(s.landSeen), over = p.y - MIDDLE_M - surfaceBlockAt(p.x, p.z).groundY, seen = look(was, p, over);
+      const was = seenNow(s.landSeen), { groundY, isWater } = surfaceBlockAt(p.x, p.z), over = p.y - MIDDLE_M - groundY, seen = look(was, p, over);
+      const up = isWater ? Math.min(over, p.y - MIDDLE_M - SEA_LEVEL) : over; // on the deep the bed lies far under whoever is there
       if (seen !== was) { const saved = writeSeen(seen); read = { saved, seen }; useGameStore.setState({ landSeen: saved }); }
-      if (s.landMark && Math.hypot(p.x - s.landMark.x, p.z - s.landMark.z) < THERE_M && Math.abs(over) < THERE_UP_M) {
+      if (s.landMark && Math.hypot(p.x - s.landMark.x, p.z - s.landMark.z) < THERE_M && Math.abs(up) < THERE_UP_M) {
         useGameStore.setState({ landMark: null });
         s.playSpatialSound?.('rune', [p.x, p.y, p.z], 1.2, 12);
       }

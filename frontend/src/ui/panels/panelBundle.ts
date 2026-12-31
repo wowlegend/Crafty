@@ -3,6 +3,7 @@
 import { mergeStrings } from '../../night/nightStrings.js';
 import { MENU_STRINGS } from '../../i18n/menuStrings.ts';
 import { COUNTER_STRINGS } from '../../i18n/counterStrings.ts';
+import '../primitives/moreGlyphs.ts';
 
 mergeStrings(MENU_STRINGS);
 mergeStrings(COUNTER_STRINGS);
@@ -26,6 +27,7 @@ export { FieldGuidePanel } from '../FieldGuidePanel.tsx';
 export { PupNamePanel } from '../PupNamePanel.tsx';
 export { LandMapPage } from '../map/LandMapPage.tsx';
 export { SeaMapPanel } from '../SeaMapPanel.tsx';
+export { DarkPage } from '../DarkPage.tsx';
 export { HomeScreenPage, HomeScreenOffer } from '../HomeScreenPage.tsx';
 export { PicturePage } from '../PicturePage.tsx';
 export { InsideAppOffer } from '../InsideAppOffer.tsx';

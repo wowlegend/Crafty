@@ -8,7 +8,8 @@ import { landBeforeMissions } from '../world/heightAt.ts';
 import { plantCacti } from '../world/cactusSpots.ts';
 import { CUT, isSolid, treeScale, trunkLeft, trunkRadius } from '../world/treeCut.ts';
 import { plantChunk, treeCells, type TreeKind } from '../world/treePlanting.ts';
-import { makeWorldNoise, vegRandom } from '../world/worldNoise.ts';
+import { holeAt, openWater } from '../world/seaStacks.ts';
+import { isStacked, makeWorldNoise, vegRandom } from '../world/worldNoise.ts';
 import { floorInColumn, type FloorAt, type TopAt } from '../game/mobFloor.ts';
 import { madeAt, madeBetween, wardAt } from '../missions/stamp.ts';
 import { hollowIn } from '../missions/maps/cave.ts';
@@ -32,7 +33,7 @@ const GIRTH = 2;
 const EIGHT_SIDED = Math.cos(Math.PI / 8);
 
 export function makeLand(seed: number) {
-  const { noise2D } = makeWorldNoise(seed);
+  const { noise2D } = makeWorldNoise(seed), stacked = isStacked(noise2D);
   const landAt = landBeforeMissions(noise2D), sea = seaPlace(noise2D, landAt), walled = wallsIn(...villageColumns());
   const hash = (x: number, z: number, salt: number) => vegRandom(seed, x, z, salt);
   const chunks = new Map<string, Chunk>();
@@ -103,16 +104,18 @@ export function makeLand(seed: number) {
     const surface = Math.floor(lattice(x, z)), caves = cavesNear(noise2D, x + 0.5, z + 0.5, 0);
     /** The cave whose air is there: what world/caves/carve.ts takes out of the rock on every page. */
     const hollow = (y: number) => (y <= surface ? caves.find((c) => insideOf(c, x + 0.5, y + 0.5, z + 0.5) >= 0) : undefined);
+    /** Where a rock in the sea is worn right through, by the page worker's own measure (world/terrain.worker.ts). */
+    const worn = stacked && openWater(noise2D, (cx + 0.5) * CHUNK_SIZE, (cz + 0.5) * CHUNK_SIZE) ? holeAt(noise2D, x, z) : null, wornFrom = worn ? worn.from : Infinity, wornTo = worn ? Math.min(worn.to, surface - 6) : -1;
     const made = madeBetween(noise2D, landAt, x, z), skull = hollowIn(sea, x, z);
-    const bottom = Math.max(0, Math.floor(Math.min(surface - DEEP, made?.[0] ?? surface, ...caves.map((c) => c.y0 - 1))));
+    const bottom = Math.max(0, Math.floor(Math.min(surface - DEEP, made?.[0] ?? surface, wornFrom - 2, ...caves.map((c) => c.y0 - 1))));
     let out: number[] = [];
-    if (put || trunk || made || skull || caves.length) {
+    if (put || trunk || made || skull || worn || caves.length) {
       const top = Math.min(CHUNK_HEIGHT - 1, Math.max(surface, stem, made?.[1] ?? 0, ...(put?.keys() ?? [])) + 1);
       let above = false, airOf: Cave | undefined;
       for (let y = top; y >= bottom; y--) {
         const m0 = made && y >= made[0] && y <= made[1] ? madeAt(noise2D, landAt, x, y, z) : null, own = m0 === 'stone' ? undefined : put?.get(y), m = own === undefined ? m0 : null; // a mission's stone wins, as on every page
         const cave = own === undefined && m === null ? hollow(y) : undefined;
-        const solid = own !== undefined ? own > 0 : m !== null ? m !== 'air' : (y <= surface || y <= stem) && !cave && !skull?.(y);
+        const solid = own !== undefined ? own > 0 : m !== null ? m !== 'air' : (y <= surface || y <= stem) && !cave && !skull?.(y) && !(y >= wornFrom && y <= wornTo);
         const bare = own === undefined && m === null;
         if (solid !== above) out.push(solid && bare && y === Math.max(surface, stem) && (y === surface || stump !== null) ? Math.max(lattice(x, z) + 0.5, stump ?? 0) : solid && airOf && bare ? floorAt(airOf, x + 0.5, y + 1.5, z + 0.5) : y + 1);
         above = solid;

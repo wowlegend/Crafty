@@ -17,7 +17,7 @@ declare module 'crafty-game' {
   export interface Deeds { nights: number; felled: number; fallen: number; built: number; places: number; found: string[] }
   /** Who comes in. `played`: how long they have played here before, ms; `home`: a mark of the household they come from, '' for a program; `keeper`: who
    *  keeps the site, whose hand takes down what anybody built. */
-  export interface Who { key: string; card: unknown; agent?: boolean; /** Of an agent: the mark of its owner's home, `~` before it. */ owner?: string; deeds?: Deeds; at?: { x: number; y: number; z: number } | null; world?: string; played?: number; home?: string; keeper?: boolean }
+  export interface Who { key: string; card: unknown; agent?: boolean; /** Of an agent: the mark of its owner's home, `~` before it. */ owner?: string; deeds?: Deeds; at?: { x: number; y: number; z: number } | null; world?: string; played?: number; home?: string; keeper?: boolean; /** They started this village: the hours of its copies. */ copies?: number[] }
   export interface World {
     people(): number;
     agents(): number;
@@ -37,16 +37,20 @@ declare module 'crafty-game' {
     stowed(): boolean;
     /** Who was reported by whom since it was last asked, by their keys. */
     reported(): { by: string; of: string }[];
+    /** What whoever started a village asked for: that `of` goes and stays away, a new link, to go back to the copy of the hour `n`, or that all of it goes. */
+    wished(): { by: string; y: 'out' | 'link' | 'back' | 'end'; of?: string; n?: number }[];
+    renamed(name: string): void;
+    say(key: string, line: string, tone?: 'info' | 'warn'): void;
     remove(key: string, why?: 'removed' | 'used'): void;
     /** All that they built is gone. */
     raze(key: string, among?: ReadonlySet<string>): void;
-    stop(why: 'spent' | 'closed'): void;
+    stop(why: 'spent' | 'closed' | 'gone'): void;
   }
   export interface Game {
     makeLink(pipes: { safe: Pipe; fast: Pipe; end?: () => void; wired?: () => boolean; longest?: number }): Link;
     /** The seed of a new world (src/world/worldMint.ts), some 50 ms of work. */
     mintWorldSeed(): number;
-    openWorld(kept: ({ seed: number; cells: Placed[]; chests: KeptChest[]; /** Whose agents they were, by their keys. */ owners?: [key: string, home: string][] } & State) | null, seed: number): World;
+    openWorld(kept: ({ seed: number; cells: Placed[]; chests: KeptChest[]; /** Whose agents they were, by their keys. */ owners?: [key: string, home: string][] } & State) | null, seed: number, /** Friends' own: what one built, all may change. */ own?: boolean): World;
   }
   export default function newGame(): Game;
 }

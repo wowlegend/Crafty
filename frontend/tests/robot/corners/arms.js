@@ -1,5 +1,6 @@
 // arms.js: what each weapon and relic is said to do, done; and the bag, the shops and the forge pressed as an impatient hand presses them.
 import { tossHeight } from '../../../src/game/mobSlide.ts';
+import { weaponByName } from '../../../src/game/weapons.ts';
 import { S, body, count, far, mobs } from '../page/see.js';
 import { fair } from './tools.js';
 
@@ -21,7 +22,40 @@ async function wear(t, name) {
 }
 const slotOf = (name) => Object.keys(S().equipment).find((k) => S().equipment[k] === name);
 
+/** What each wonder of a weapon (game/wonders.ts) does that a blow without it does not: who stands where, what the hero does, and what came of it. Those of a parry and
+ *  of the night are the unit tests' (powers/wonders.test.ts). */
+const LAST = 'last', GREAT = 'great', KILL = 'kill';
+const WONDERS = [
+  ['moonfall', LAST, { at: { d: 3.4, side: 2.4 } }], ['longarm', LAST, { at: { d: 6 } }], ['shackle', LAST, { at: { d: 3.6, side: 2.6 }, again: true }], ['thunderhead', LAST, { on: true, s: 3 }], ['skyhook', LAST, { up: true }],
+  ['riptide', GREAT, { at: { d: 7 } }], ['bellringer', GREAT, { at: { d: 0.8, side: 4.6 } }], ['dragonbreath', GREAT, { at: { d: 5.6 } }], ['broadside', GREAT, { at: { d: 8 }, s: 2.4 }], ['tickingbomb', GREAT, { on: true, s: 2.6 }], ['smallwonder', GREAT, { small: true }],
+  ['irongarden', KILL, { at: { d: 3.2 }, s: 1.6 }], ['firework', KILL, { at: { d: 8 }, s: 2 }],
+];
+/** Whether wonder `id` was seen to do what it says. */
+async function wonder(t, id, how, { at, on, up, small, again, s = 1.4 }) {
+  t.alone(); t.set({ wonders: { known: { [id]: 1 }, on: { [S().equipment.weapon]: [id] } }, playerHealth: S().maxHealth });
+  await t.put(t.spot); t.look(0); await t.seconds(0.6); // the last string is over, so that a held press is a great blow
+  const e = post(t, how === KILL ? { hp: 6, d: 2.4 } : {}), other = at && t.foe('zombie', { still: true, hp: 9000, ...at });
+  let high = 0, least = 9;
+  const watch = () => { high = Math.max(high, e.position.y - (S().getMobFloor?.(e.position.x, e.position.z, e.position.y) ?? e.position.y)); least = Math.min(least, e.missionSize ?? 1); };
+  if (how === GREAT) { t.lookAt(t.chest(e)); await t.strike(0.75); await t.seconds(0.3); } else for (let i = 0; i < (how === KILL ? 1 : 3); i++) { if (e.health > 0) { back(t, e, 2.2); t.lookAt(t.chest(e)); } await t.strike(); await t.seconds(0.42); watch(); }
+  const had = e.health;
+  if (again) { back(t, e, 2.2); await t.strike(); }
+  await t.watch(watch, s);
+  return other ? lost(other) > 0 : on ? had > e.health : small ? least < 0.6 : up ? high > 1.2 || e.liftedUntil > 0 : false;
+}
+
 export const arms = [
+  {
+    id: 'arms-wonders', proves: ['arms-wonders'], from: { weapon: 'Everfrost', at: 'floor', half: 24 }, limit: 170,
+    does: 'each wonder in a weapon does what it says, and does it to whom the blade did not reach',
+    async play(_p, _s, t) {
+      const not = [];
+      // Twice: a blow that lands on the hero as they gather a great one breaks it off.
+      for (const [id, how, more] of WONDERS) if (!(await wonder(t, id, how, more)) && !(await wonder(t, id, how, more))) not.push(id);
+      t.is(not, [], 'wonders that did nothing');
+      return { n: WONDERS.length };
+    },
+  },
   {
     id: 'arms-bramble', proves: ['arms-bramble'], from: { weapon: 'Bramble Blade' },
     does: 'Bramble Blade: the last cut of the string roots whom it hits',
@@ -375,6 +409,28 @@ export const arms = [
       t.ok(S().showCrates === false, 'the page is still open');
       t.ok(own() >= had, `things owned went from ${had} to ${own()}: the crate is gone and nothing came of it`);
       t.is(t.hero().ready, true, 'ready to fight after it');
+    },
+  },
+  {
+    id: 'arms-crate-blows', proves: ['arms-crate-blows'], from: { save: (d) => { d.progression.crates = { ...d.progression.crates, gift: false }; }, bag: { 'Weapon Crate': 3 }, at: 'floor', half: 24 }, limit: 90,
+    does: 'the bag\'s crates laid out before the player are broken open by blows, and each gives a weapon that is told',
+    async play(player, see, t) {
+      const lie = () => [...see.eyes().loot.entities].filter((l) => l.crate), won = () => Object.entries(S().inventory.blocks).filter(([k]) => weaponByName(k)).reduce((n, [, v]) => n + (v || 0), 0), had = won();
+      await t.page('crates');
+      await player.tap('crate-lay'); await t.seconds(2);
+      t.is([lie().length, S().inventory.blocks['Weapon Crate'] ?? 0, S().showCrates], [3, 0, false], 'crates that lie there, left in the bag, page open');
+      let blows = 0, told = false;
+      while (lie().some((c) => c.strike?.burstAt === undefined) && blows < 24) {
+        const c = lie().find((o) => o.strike?.burstAt === undefined);
+        t.lookAt({ x: c.position.x, y: c.position.y + 0.4, z: c.position.z });
+        await t.strike(); await t.seconds(0.5); blows += 1;
+        told ||= !!t.byId('crate-card');
+      }
+      await t.seconds(1.2);
+      told ||= !!t.byId('crate-card');
+      t.is(won() - had, 3, 'weapons they gave');
+      t.ok(told, 'no card told what was in them');
+      return { blows };
     },
   },
   {

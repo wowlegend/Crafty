@@ -80,7 +80,7 @@ export const Inventory = ({ onClose }: { onClose: () => void }) => {
   const build = (name: BlockKey) => { useGameStore.getState().setSelectedBlock(name); onClose(); };
   // What a press on a thing in the bag does. Anything else (a forge part) has nothing to do but be looked at.
   const actOn = (name: BagKey): Act | null => {
-    if (name === CRATE) return { label: t('crate.open'), run: openCrates };
+    if (name === CRATE) return { label: t('crate.look'), run: openCrates };
     const slot = getItemSlot(name);
     if (slot) return { label: t('gear.wear'), run: () => { useGameStore.getState().equipItem?.(slot, name as ItemName); const suit = wearSound(name); atTheEar(suit ? `wear:${suit}` : 'grab'); } };
     // The refusal is the button's own words: a notice would wait under the menu until it closed.

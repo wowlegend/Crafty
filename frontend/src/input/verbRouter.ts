@@ -8,6 +8,8 @@ export interface ClickAim {
   meleeHit: boolean;
   /** The nearest monster under the sight. They have no colliders, so the build ray goes through them. */
   aimedMobDist: number;
+  /** The nearest neighbour before the hand, whom no blow hurts: struck only where nothing to dig or to open is nearer, and a block still goes where it was meant to. */
+  folkDist?: number;
   /** How far the build ray got, 8 m at most; Infinity where it met nothing. */
   terrainDist: number;
   /** It met a chest. */
@@ -37,10 +39,10 @@ export function routeUse({ terrainDist, chestTargeted }: Readonly<ClickAim>): Ve
 // With nothing in sight both distances are Infinity, and the tie is a swing or a cast at the air. The last return of each button is for a distance
 // that is not a number: a click must still do something.
 export function routeMouseVerb(button: number, ctx: Readonly<ClickAim>): Verb | 'none' {
-  const { meleeHit, aimedMobDist, terrainDist, chestTargeted, chestHasItems, forcePlace, building, fighting, ore } = ctx;
+  const { meleeHit, aimedMobDist, terrainDist, chestTargeted, chestHasItems, folkDist = Infinity, forcePlace, building, fighting, ore } = ctx;
   if (button === 0) {
     if (meleeHit) return 'attack';
-    if (aimedMobDist <= terrainDist) return 'attack'; // through-mob guard; tie -> combat; ALSO the whiff
+    if (Math.min(aimedMobDist, folkDist) <= terrainDist) return 'attack'; // through-mob guard; tie -> combat; ALSO the whiff
     // A LOADED CHEST IS NOT TERRAIN. `button === 0` had no chest branch, so a left-click on a chest fell
     // straight through to 'mine' — and Terrain.jsx's mine() does not drop the contents, it calls
     // `newChests.delete(targetCoords)`. One misclick permanently destroyed the chest and everything in it.

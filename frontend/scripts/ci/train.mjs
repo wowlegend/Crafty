@@ -6,7 +6,7 @@
  *
  *   green   main moves to that car, and with it every car ahead: this commit holds them all and passed whole.
  *   red     at the head of the line: a PR red on its own is stopped; with none to blame the failed jobs run once more;
- *           (not lint or logic, which no machine makes red); then a lone PR is stopped, and several ride again in
+ *           (not lint, build or logic, which no machine makes red); then a lone PR is stopped, and several ride again in
  *           smaller cars side by side, behind the others. The cars behind held the red one's commits, so their PRs
  *           board new cars at once. A red car further back waits: the one ahead may be the cause.
  *
@@ -23,7 +23,8 @@
 import { writeFileSync } from 'node:fs';
 import { mergeRegistry, REGISTRY } from './registry-merge.mjs';
 import { goesLive, ledger, mirror, owes, pair, publish, room, watch } from './live.mjs';
-import { REPO, api, dispatch, failedItself, git, setStatus, sh, sleep, tryGit } from './_gh.mjs';
+import { REPO, api, ciRuns, cleared, dispatch, failedItself, git, played, setStatus, sh, sleep, tryGit } from './_gh.mjs';
+import { takesOut } from './undone.mjs';
 import { DRAWN } from '../perf/_speed.mjs';
 import { marked, putRight } from '../dev/names.mjs';
 
@@ -71,7 +72,7 @@ const status = (sha, state, description) => setStatus(sha, state, 'landing', des
 const unlabel = (n, name) => { try { sh('gh', ['api', '-X', 'DELETE', `repos/${REPO}/issues/${n}/labels/${encodeURIComponent(name)}`]); } catch { /* already gone */ } };
 const rerun = (run) => api(`repos/${REPO}/actions/runs/${run.id}/rerun-failed-jobs`, '-X', 'POST');
 
-function stop(pr, why) {
+function stop(pr, why, more = 'Merge `origin/main` into the branch, fix it, push') {
   log(`#${pr.number} stopped: ${why}`);
   status(pr.sha, 'failure', why);
   unlabel(pr.number, LAND);
@@ -80,7 +81,7 @@ function stop(pr, why) {
   const second = why.startsWith('red') && firsts.has(pr.number);
   if (second) { unlabel(pr.number, FIRST); firsts.delete(pr.number); }
   // A comment wakes the session that watches the PR; a label or a status does not.
-  api(`repos/${REPO}/issues/${pr.number}/comments`, '-X', 'POST', '-f', `body=This did not land: ${why}.\n\nMerge \`origin/main\` into the branch, fix it, push, then \`node scripts/dev/land.mjs go${second ? ' --first' : ''}\`.${second ? ' Until then it no longer goes first, so the PRs that waited for it land.' : ''} Posted by the landing train (\`frontend/scripts/ci/train.mjs\`).`);
+  api(`repos/${REPO}/issues/${pr.number}/comments`, '-X', 'POST', '-f', `body=This did not land: ${why}.\n\n${more.replace(/\.$/, '')}, then \`node scripts/dev/land.mjs go${second ? ' --first' : ''}\`.${second ? ' Until then it no longer goes first, so the PRs that waited for it land.' : ''} Posted by the landing train (\`frontend/scripts/ci/train.mjs\`).`);
 }
 
 const CAR = 'workflow_dispatch';
@@ -103,14 +104,19 @@ function jobsOf(run) {
   seen.set(key, { at: Date.now(), jobs });
   return jobs;
 }
-const wordOf = (sha, event) => word(runOf(sha, event), jobsOf(runOf(sha, event)));
-const HARD = /lint|logic/; // a red here is the commit's own; a play spec can also draw a bad machine
-const redJobs = (sha, event) => jobsOf(runOf(sha, event)).filter((j) => failedItself(j) && !/ ok$/.test(j.name)).map((j) => j.name).join(', ');
+const reds = (sha, event) => jobsOf(runOf(sha, event)).filter((j) => failedItself(j) && !/ ok$/.test(j.name));
+const redJobs = (sha, event) => reds(sha, event).map((j) => j.name).join(', ');
+/** A PR whose own push is red only where the shipped build is started may ride: its car asks that again on another machine, and once more. */
+const wordOf = (sha, event) => {
+  const said = word(runOf(sha, event), jobsOf(runOf(sha, event)));
+  return said === 'red' && event !== CAR && reds(sha, event).every(played) ? 'slow' : said;
+};
 
 let line = []; // the cars, the head first: { n, branch, sha, riders, at, again }
 let firsts = new Map(); // PR number: its head, of the open ones that carry `land:first`
 const seats = new Map(); // PR number: how many may share its car, after a red one
 const asked = new Set(); // heads whose whole check this run started
+const checked = new Set(); // and commits of main that it looked for a check of
 const since = new Map(); // what a PR that lands by hand is waited for: since when
 let departed = 0;
 let refused = 0;
@@ -159,11 +165,24 @@ function named(pr) {
   return null;
 }
 
-/** Merge one PR into the checked-out car. Returns null, or { stop: why }, or { wait: why } for a later car. */
+const whole = new Map(); // where a PR left main, and its head: what undone.mjs said
+/** Why this PR would take out what others have just landed, or null. When that cannot be told, no landing waits for it. */
+function older(pr) {
+  const key = `${git('merge-base', 'origin/main', pr.sha)} ${pr.sha}`;
+  if (!whole.has(key)) try { whole.set(key, takesOut('origin/main', pr.sha)); } catch (e) {
+    log(`whether #${pr.number} takes out newer work cannot be told: ${String(e.stderr || e.message).trim().split('\n').pop()}`);
+    whole.set(key, null);
+  }
+  return whole.get(key);
+}
+
+/** Merge one PR into the checked-out car. Returns null, or { stop: why, more: what to do }, or { wait: why } for a later car. */
 function board(pr) {
   const no = named(pr); // first: until then a branch from main's old history seems to edit all that main ever changed
   if (no) return { stop: no };
   if (git('diff', '--name-only', `origin/main...${pr.sha}`, '--', '.github/workflows')) return { stop: 'edits a workflow: land it from its session with land.mjs go --wait' };
+  const old = older(pr);
+  if (old) return { stop: old.why, more: old.more };
   const ours = git('rev-parse', 'HEAD');
   try {
     git('merge', '--no-ff', '--no-commit', pr.sha);
@@ -202,7 +221,7 @@ function depart(ready) {
     if (riders.length >= Math.min(room, seats.get(pr.number) || SEATS)) continue;
     const no = board(pr);
     if (!no) { riders.push(pr); room = Math.min(room, seats.get(pr.number) || SEATS); }
-    else if (no.stop) stop(pr, no.stop);
+    else if (no.stop) stop(pr, no.stop, no.more);
     else tell(pr, no.wait);
   }
   if (!riders.length || git('rev-parse', 'HEAD') === git('rev-parse', tail)) return false;
@@ -253,6 +272,16 @@ function send(on, sha) {
     return false;
   }
 }
+/** Somebody pushed this to main past the train, so nothing has checked it and nothing else will: it is checked now. Its end wakes the train again. */
+function check(sha) {
+  if (checked.has(sha)) return;
+  checked.add(sha);
+  try {
+    const run = ciRuns(sha)[0];
+    if (!run) dispatch('ci.yml', 'main');
+    log(`${sha.slice(0, 10)} came to main past the train. ${run ? `Its check ${run.status === 'completed' ? `ended ${run.conclusion}` : 'runs'}` : 'Its check is started'}: it goes live once that is green`);
+  } catch (e) { log(`${sha.slice(0, 10)} came to main past the train, and its check did not start: ${e.message.split('\n')[0]}`); }
+}
 let looked = 0, later = false; // whether crafty.neondrop.gg still waited when the ledger was last read
 /** With no car on the line, main goes live as it stands, when it is time: no landing is coming that would take it along. Vercel
  *  and crafty.neondrop.gg each have a clock. True when it went, or with `idle` when it is still to go: this
@@ -261,7 +290,7 @@ function rest(idle = false) {
   const sha = git('rev-parse', 'origin/main');
   const now = due(sha), nothing = books && !owes(books.last, sha);
   if (looked === read && !now) return idle && (later || !!(books && !nothing));
-  if (api(`repos/${REPO}/commits/${sha}/status`).statuses.find((s) => s.context === 'ci ok')?.state !== 'success') return false;
+  if (!cleared(sha)) { check(sha); return false; }
   if (books && looked !== read) { looked = read; later = mirror(sha, log, { good: books.good }); }
   if (nothing) return idle && later;
   if (!now && !(idle && books)) return false;
@@ -296,8 +325,9 @@ function arrive(i, labelled) {
   // A push made with the workflow token starts no workflow, so what runs after a landing is started by hand, before anything
   // that can fail.
   for (const w of ['full.yml', 'robot.yml', 'pictures.yml']) try { dispatch(w, 'main'); } catch (e) { log(`${w} did not start: ${e.message.split('\n')[0]}`); }
-  // The iPhone's Safari and the other browsers, now and then. A clock (`schedule`) does not do it: GitHub started not one of them in nine hours.
-  for (const [w, hours] of [['phone.yml', 3], ['browsers.yml', 24]]) try { if (isDue(api(`repos/${REPO}/actions/workflows/${w}/runs?branch=main&per_page=1`).workflow_runs[0], hours)) dispatch(w, 'main'); } catch (e) { log(`${w} did not start: ${e.message.split('\n')[0]}`); }
+  // The iPhone's Safari and the other browsers now and then, and the pictures nobody reads any more go. A clock (`schedule`) does not do it: GitHub
+  // started not one of them in nine hours.
+  for (const [w, hours] of [['phone.yml', 3], ['browsers.yml', 24], ['look-prune.yml', 24]]) try { if (isDue(api(`repos/${REPO}/actions/workflows/${w}/runs?branch=main&per_page=1`).workflow_runs[0], hours)) dispatch(w, 'main'); } catch (e) { log(`${w} did not start: ${e.message.split('\n')[0]}`); }
   // Whether it made the game slower (perf/speed.mjs), when it changed what a frame draws or does.
   try { if (!was || tryGit('diff', '--quiet', was, sha, '--', ...DRAWN) === null) dispatch('speed.yml', 'main'); } catch (e) { log(`speed.yml did not start: ${e.message.split('\n')[0]}`); }
   for (const car of line.splice(0, i + 1)) {
@@ -321,15 +351,15 @@ function judge(labelled) {
   for (const [k, car] of line.entries()) {
     const run = runOf(car.sha, CAR);
     if (!run && Date.now() - car.at > 9 * TICK) { dispatch('ci.yml', car.branch); car.at = Date.now(); }
-    const reds = car.riders.filter((p) => wordOf(p.sha) === 'red');
-    if (reds.length) {
-      drop(k, `${names(reds)} red`);
-      for (const p of reds.filter(same)) stop(p, `red: ${redJobs(p.sha)}`);
+    const own = car.riders.filter((p) => wordOf(p.sha) === 'red');
+    if (own.length) {
+      drop(k, `${names(own)} red`);
+      for (const p of own.filter(same)) stop(p, `red: ${redJobs(p.sha)}`);
       return true;
     }
     if (words[k] !== 'red' && words[k] !== 'slow') continue;
     if (k) continue; // the one ahead may be the cause
-    const hard = HARD.test(redJobs(car.sha, CAR));
+    const hard = !reds(car.sha, CAR).every(played);
     // Several PRs and a red play spec: they ride again apart, which answers sooner than the same machine lottery twice.
     // A lone PR's gets a second try, unless a car behind it, which holds it, is red in the same job on another machine.
     const failed = redJobs(car.sha, CAR);
@@ -456,6 +486,12 @@ async function round() {
       if (putRight(hand.head.sha) !== hand.head.sha) {
         unlabel(hand.number, BY_HAND);
         stop({ number: hand.number, sha: hand.head.sha }, 'a commit is not by wowlegend: `land.mjs go` puts it right, in the copy main has');
+        return true;
+      }
+      const old = older({ number: hand.number, sha: hand.head.sha }); // its session may run a land.mjs that does not ask
+      if (old) {
+        unlabel(hand.number, BY_HAND);
+        stop({ number: hand.number, sha: hand.head.sha }, old.why, old.more);
         return true;
       }
       const tail = line.at(-1)?.sha || 'origin/main';

@@ -15,7 +15,7 @@ import { isStaggered, staggerPose } from '../game/perfectDodge.js';
 import { BEATEN_MS, isBeaten } from '../game/spare.ts';
 import { isFrozen } from '../game/frost.js';
 import { heldByIce } from '../game/freeze.js';
-import { tossHeight } from '../game/mobSlide.js';
+import { smallness, tossHeight } from '../game/mobSlide.js';
 import { dissolvePose, DEATH_DISSOLVE_MS } from '../game/deathFx';
 import { realDelta, worldDelta, worldNow } from '../game/worldClock.js';
 import { Panel, Icon } from '../ui/primitives/index.js';
@@ -146,7 +146,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
     const wnow = worldNow();
     if (!groupRef.current) return;
     // One that grows, or shrinks back (powers/hearts.ts), does it in a breath.
-    const size = entity.missionSize || own.size;
+    const size = (entity.missionSize || own.size) * smallness(entity, 'size');
     if (sizeRef.current) sizeRef.current.visible = !entity.missionHidden; // under the ground, or nowhere the light is (night/lords)
     if (sizeRef.current && sized.current !== size) {
       sized.current += (size - sized.current) * (1 - Math.exp(-delta * 9));

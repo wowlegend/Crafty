@@ -6,7 +6,8 @@ import { useGameStore } from './store/useGameStore.jsx';
 import { bootBroke, bootWorld, bootNoteWaits } from './game/worldBoot.js';
 import { sessionStore } from './game/worldSwitch.ts';
 import { listWorlds, readWorld, pruneEmptySlots, emptyPlaceholder } from './game/worldSaves.js';
-import { invitedTo, toOpenWorld } from './net/invited.ts';
+import { invitedTo, nightSent, toOpenWorld } from './net/invited.ts';
+import { askedToHold, startHolding } from './vigil/start.ts';
 
 /**
  * The page's start: load the world this tab plays into the store, then render (game/worldBoot.ts says why the load comes
@@ -20,10 +21,18 @@ export function startGame(root: { render(el: ReactElement): void }) {
     </ErrorBoundary>
   );
   const own = () => {
-    if (invitedTo !== null || toOpenWorld) history.replaceState(null, '', location.pathname); // a refresh stays with it
-    loadOwn();
+    if (invitedTo !== null || toOpenWorld || nightSent !== null) history.replaceState(null, '', location.pathname); // a refresh stays with it
+    if (askedToHold) startHolding(loadOwn); else loadOwn();
     play();
   };
+  if (nightSent !== null && !bootNoteWaits(sessionStore())) {
+    import('./night/openNight.ts').then(({ openNight }) => openNight(nightSent!), () => 'later' as const).then((how) => {
+      own();
+      if (how === 'later') history.replaceState(null, '', `?night=${nightSent}`); // a refresh asks again only for what did not come
+      if (how !== 'here') useGameStore.setState({ titleNotice: how === 'bad' ? 'boot.nightLost' : how === 'full' ? 'boot.nightFull' : 'boot.nightLater' });
+    });
+    return;
+  }
   const code = invitedTo;
   if ((code !== null || toOpenWorld) && !bootNoteWaits(sessionStore())) {
     import('./net/boot.tsx').then(({ joinFromInvite }) => joinFromInvite(root, code, { play, home: own }), own);

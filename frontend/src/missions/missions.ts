@@ -47,7 +47,7 @@ import { STAR_VOICES, VOICES as secretVoices } from './secrets/voices.ts';
 import { hasPower } from './powers.ts';
 import { Journey, MissionCard, MissionObjective, SeaMapButton, ToldLine } from './hud.tsx';
 import { overdue } from './shot.ts';
-import { goalOf } from '../game/road.ts';
+import { goalOf, story } from '../game/road.ts';
 import { mended } from '../game/story.ts';
 import { opening } from '../night/opening.ts';
 import { makeVoicesNear } from './voicesNear.ts';
@@ -78,7 +78,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
   let told = getState().missions; // the records as they last were
   let goalWas = goalOf(getState());
   /** Strangers' worlds have the places and none of their stories (net/shared.ts LED_ACTS), and say so once. */
-  const awake = () => worldHears('missions');
+  const awake = () => worldHears('missions') && !story.vigil;
   let sleeps = false;
 
   const here = () => {
@@ -92,7 +92,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     for (const run of all) {
       const c = run.middle(), wake = run.wake ?? WAKE_M, d = c ? Math.hypot(p.x - c.x, p.z - c.z) : Infinity;
       if (d >= (run.id === was ? wake + REST_M - WAKE_M : wake)) continue;
-      if (holds && (run.id === 'rift' || run.record?.().done) && !(run.inside ? run.inside(p) : d < ROOMS_M) && !run.goal?.()) continue;
+      if (holds && (run.aside || run.record?.().done) && !(run.inside ? run.inside(p) : d < ROOMS_M) && !run.goal?.()) continue;
       return run.id;
     }
     return holds?.id ?? null;
@@ -150,17 +150,17 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     softCells,
     /** Whether a block set down at a cell would not stay there (world/placeAtHit.ts). */
     sheds: (x, y, z) => { for (const run of all) { const why = run.sheds?.(x, y, z); if (why) return why === true ? 'tower-sheds' : why; } return null; },
-    use: () => !awake() ? touchPet() || strokeCat() || callFromHome() || talkToFamily() : all.some((run) => run.use?.()) || again.use() || secrets.use() || (ring.onWay() && ring.use()) || touchPet() || strokeCat() || callFromHome() || talkToFamily() || ring.use(),
+    use: () => !awake() ? secrets.own.use() || touchPet() || strokeCat() || callFromHome() || talkToFamily() : all.some((run) => run.use?.()) || again.use() || secrets.use() || (ring.onWay() && ring.use()) || touchPet() || strokeCat() || callFromHome() || talkToFamily() || ring.use(),
     /** What `use` would do, in its order. At a call stone nothing: its words name the boss, and input/talk.ts says them. */
-    offer: () => { if (!awake()) return petOffer() ?? catOffer() ?? homeOffer() ?? familyOffer(); for (const run of all) { const line = run.offer?.(); if (line) return line; } if (getState().callStone) return null; return secrets.offer() ?? (ring.onWay() ? ring.offer() : null) ?? petOffer() ?? catOffer() ?? homeOffer() ?? familyOffer() ?? ring.offer(); },
+    offer: () => { if (!awake()) return secrets.own.offer() ?? petOffer() ?? catOffer() ?? homeOffer() ?? familyOffer(); for (const run of all) { const line = run.offer?.(); if (line) return line; } if (getState().callStone) return null; return secrets.offer() ?? (ring.onWay() ? ring.offer() : null) ?? petOffer() ?? catOffer() ?? homeOffer() ?? familyOffer() ?? ring.offer(); },
     stones: again.stones,
     cast: (el, at, dir) => { for (const run of all) run.cast?.(at, dir); secrets.cast(el, at, dir); },
-    air: secrets.air, lift: secrets.lift, soft: secrets.soft, carry: secrets.carry, leave: secrets.leave,
+    air: secrets.air, lift: secrets.lift, soft: secrets.soft, carry: secrets.carry, leave: secrets.leave, slings: () => missionRuns().lanterns?.slings?.() ?? false,
     tell: (role, brief) => awake() && secrets.tales.talk(role, brief),
-    tale: secrets.tales.leads, untold: secrets.tales.untold,
+    tale: () => secrets.tales.leads() ?? secrets.rumours.leads(), untold: secrets.tales.untold,
     mend, ring, secrets, caves,
     deck: (on) => (on === 'isle' ? secrets.isle.deck() : missionRuns().giant?.deck) ?? null,
-    stepsAt: (x, z, feet) => ring.stepsAt(x, z) ?? secrets.stands.stepsAt(x, z) ?? mend.stepsAt(x, z) ?? missionRuns().giant?.stepsAt?.(x, z, feet) ?? null,
+    stepsAt: (x, z, feet) => ring.stepsAt(x, z) ?? secrets.stands.stepsAt(x, z) ?? mend.stepsAt(x, z) ?? missionRuns().giant?.stepsAt?.(x, z, feet) ?? missionRuns().lanterns?.stepsAt?.(x, z, feet) ?? null,
     catches: (key) => all.some((run) => run.catches?.(key)) || (secrets.stands.catches() && (risen(me()), true)),
     riseAt(fell) {
       for (const run of all) { const a = run.riseAt?.(fell); if (a) return a; }
@@ -172,8 +172,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
      *  Nothing else calls while they are in the middle of one. */
     mark() {
       const here = hereRun(), r = here?.record?.();
-      // The Rift is never done, and hangs over ground that leads to every other place.
-      if (r?.seen && !r.done && (here!.id !== 'rift' || here!.inside?.(me()))) return here!.mark?.() ?? null;
+      if (r?.seen && !r.done && (!here!.aside || here!.inside?.(me()))) return here!.mark?.() ?? null;
       for (const run of hereFirst()) { const m = known(run) ? run.mark?.() : null; if (m) return m; }
       return null;
     },
@@ -184,7 +183,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
      *  have heard of and not done. `at` is null while it means the player to find their own way. */
     road() {
       for (const run of hereFirst()) {
-        if (run.id !== 'rift' && known(run) && !run.record?.().done) return { id: run.id as MissionId, at: run.mark?.() ?? null };
+        if (!run.aside && known(run) && !run.record?.().done) return { id: run.id as MissionId, at: run.mark?.() ?? null };
       }
       return null;
     },
@@ -222,7 +221,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
   const look = () => {
     const id = here();
     const was = getState().missionHere;
-    if (id !== was) { if (was) missionRuns()[was]?.away?.(); setState({ missionHere: id }); if (id && !awake() && !sleeps) { sleeps = true; getState().addNotification?.('mission.sleeps', 'info'); } }
+    if (id !== was) { if (was) missionRuns()[was]?.away?.(); setState({ missionHere: id }); if (id && !worldHears('missions') && !sleeps) { sleeps = true; getState().addNotification?.('mission.sleeps', 'info'); } }
   };
   const tick = () => {
     look();

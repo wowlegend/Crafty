@@ -36,7 +36,7 @@ const SAND = lin('#D9C08C'), GROWN = lin('#3F5F58'); // a bed nobody can see: ba
 const depthAt = (uv: Vec2) => perspectiveDepthToViewZ(depthBehind(uv).r, cameraNear, cameraFar).negate();
 
 /** What a ray from `from` along `dir` (view space) meets on screen: vec4(colour, how sure). `steps` 0 looks only at the sky. */
-const mirrored = (steps: number) => Fn(([from, dir, reach]: [Vec3, Vec3, Float]) => {
+export const mirrored = (steps: number) => Fn(([from, dir, reach]: [Vec3, Vec3, Float]) => {
   const hit = vec4(0).toVar();
   if (steps > 0) {
     const jitter = fract(interleavedGradientNoise(screenCoordinate.xy).add(water.dither));
@@ -213,7 +213,10 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
     const fresnel = float(0.02).add(pow(float(1).sub(nv0), 4).mul(0.98)).mul(mix(0.9, 0.72, smoothstep(0.4, 1.2, rough))).toVar();
     const R = reflect(V.negate(), calmN).toVar();
     R.assign(normalize(vec3(R.x, max(R.y, 0.012), R.z)));
-    const sky = skyAlong(R).toVar();
+    // In a blue grotto (missions/secrets/GrottoView.tsx) there is no sky to mirror, and the water shines from below.
+    const den = smoothstep(water.den.z, water.den.z.sub(0.9), length(p.sub(water.den.xy))).toVar(), open = den.oneMinus();
+    const sky = mix(skyAlong(R), vec3(0.004, 0.045, 0.07), den).toVar();
+    body.addAssign(vec3(0.004, 0.42, 0.66).mul(den.mul(water.den.w)).mul(smoothstep(0.1, 3.2, depth)).mul(a.a.mul(0.5).add(b.b.mul(0.6)).add(0.35)));
     if (!plain) {
       const got = mirrored(steps)(positionView, cameraViewMatrix.mul(vec4(R, 0)).xyz, clamp(dist.mul(3), 24, 900)).toVar();
       sky.assign(mix(sky, got.rgb, got.a));
@@ -237,7 +240,7 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
     const spark = smoothstep(mix(0.9965, 0.984, low), mix(0.9992, 0.994, low), dot(glintN, H)).toVar();
     const sheen = pow(max(dot(normalize(vec3(slope.x.mul(-0.8), 1, slope.y.mul(-0.8))), H), 0), mix(220, 70, low));
     const sunUp = smoothstep(-0.02, 0.08, water.keyDir.y);
-    lit.addAssign(water.keyColor.mul(spark.mul(low.mul(1.1).add(1.5)).add(sheen.mul(low.mul(0.25).add(0.35)))).mul(sunUp).mul(smoothstep(0.02, 0.4, depth)));
+    lit.addAssign(water.keyColor.mul(spark.mul(low.mul(1.1).add(1.5)).add(sheen.mul(low.mul(0.25).add(0.35)))).mul(sunUp).mul(open).mul(smoothstep(0.02, 0.4, depth)));
 
     // FOAM. One lace at two sizes; each kind of foam only says how much of it shows.
     const drift = fromWind(vec2(t.mul(0.05), 0));
@@ -261,12 +264,12 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
     // White horses in a blow, streaks and boils where a river hurries.
     const caps = smoothstep(0.5, 1.25, sw.lift.add(b.b.sub(0.5).mul(1.1)).add(w1.a.sub(0.5).mul(0.9)).add(wind.mul(0.3))).mul(sea).mul(smoothstep(0.25, 1, storm)).mul(0.85);
     const speed = length(flow);
-    const streaks = smoothstep(0.56, 0.8, run.b).mul(smoothstep(0.5, 1.7, speed)).mul(0.75)
+    const streaks = smoothstep(0.5, 0.8, run.b).mul(smoothstep(0.5, 1.7, speed)).mul(0.5)
       .add(smoothstep(0.9, 2.2, speed).mul(float(1).sub(smoothstep(0.3, 3.2, shore))).mul(0.55));
     const still = smoothstep(0, 0.6, kind.z).mul(0.94).oneMinus().toVar(); // no wave ever breaks in a swamp
     const want = max(max(max(roll.mul(0.92), old), rim).mul(still), max(caps, max(streaks, wakeFoam))).toVar();
     const laced = smoothstep(float(1).sub(want), float(1.34).sub(want.mul(0.86)), lace);
-    const foam = clamp(max(laced.mul(smoothstep(0, 0.12, want)), smoothstep(0.8, 0.97, rim).mul(still)), 0, 1).mul(mix(0.92, 0.55, smoothstep(120, 420, dist))).toVar();
+    const foam = clamp(max(laced.mul(smoothstep(0, 0.12, want)), smoothstep(0.8, 0.97, rim).mul(still)), 0, 1).mul(mix(0.92, 0.55, smoothstep(120, 420, dist))).mul(open).toVar();
     const white = water.sunLight.add(water.skyLight).toVar();
     // Foam is the brightest thing on the shore and nearly white at any hour but night.
     const foamLit = FOAM.mul(mix(white, vec3(luminance(white)), 0.55)).mul(1.25).mul(lace.mul(0.25).add(0.82));
@@ -299,11 +302,15 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
       foam.mulAssign(ice.oneMinus());
     });
     lit.assign(mix(lit, foamLit, foam));
-    // By night what lives in it shines where it is stirred: round whoever wades, along the rings they send out, and faintly where a wave turns over.
+    // By night what lives in it shines where it is stirred: round whoever wades, along the rings they send out, and where a wave turns over: a blue line along the
+    // whole of a warm shore and round every rock, faint in cold water.
     If(water.night.mul(still).greaterThan(0.02), () => {
       const cell = p.mul(9), own = hash(floor(cell.x).add(floor(cell.y).mul(911))), at = fract(cell).sub(vec2(own.mul(7), own.mul(13)).fract().mul(0.6).add(0.2));
       const speck = plain ? float(0) : smoothstep(0.86, 0.9, own).mul(float(1).sub(smoothstep(0.03, 0.16, length(at)))).mul(sin(t.mul(own.mul(5).add(2)).add(own.mul(400))).mul(0.5).add(0.5));
-      const alive = wakeFoam.mul(lace.mul(0.9).add(0.35)).add(ringed.mul(lace.mul(0.5).add(0.12))).add(speck.mul(max(wakeFoam, ringed)).mul(2.2)).add(roll.mul(lace).mul(0.16)).toVar();
+      const swash = float(1).sub(smoothstep(0.05, 0.95, behind)).mul(inShore); // and dies down in the water it leaves behind
+      const alive = wakeFoam.mul(lace.mul(0.9).add(0.35)).add(ringed.mul(lace.mul(0.5).add(0.12))).add(speck.mul(max(wakeFoam, ringed)).mul(2.2)).add(roll.mul(lace.mul(0.75).add(0.25)).add(swash.mul(lace).mul(0.3)).mul(mix(1.15, 0.16, cold)))
+        .toVar();
+      lit.mulAssign(alive.mul(water.night).mul(still).clamp(0, 1).mul(0.65).oneMinus()); // blue, and not white with some blue on it
       lit.addAssign(mix(vec3(0, 0.16, 0.8), vec3(0.14, 0.95, 0.95), smoothstep(0.2, 1.2, alive)).mul(alive).mul(water.night).mul(still).mul(1.1));
     });
 

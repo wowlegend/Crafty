@@ -4,10 +4,11 @@ import { useT, type Line } from '../../i18n/i18n.ts';
 import { Button, Icon, Key, Panel } from '../../ui/primitives/index.ts';
 import { Counter } from '../../ui/menu/Counter.jsx';
 import { nameText, whoText } from '../names.ts';
-import { closeWorld, goHome, hide, hideBuilds, letIn, newCode, openWorld, removeFriend, report, showBuilds, toHearth, turnAway, useCoop, type Problem as Why } from '../session.ts';
+import { closeWorld, endVillage, goBackTo, goHome, hide, hideBuilds, letIn, newCode, newLink, openWorld, putOutFor, removeFriend, report, showBuilds, toHearth, turnAway, useCoop, type Problem as Why } from '../session.ts';
 import { normalizeCode } from '../signal.ts';
 import { CODE_LENGTH } from '../../../api/_coop/rooms.js';
-import { openToAll } from '../openLink.ts';
+import { openHere } from '../openLink.ts';
+import { isVillage, NEW_VILLAGE, villages } from '../village.ts';
 import { usePad } from '../../input/pad.ts';
 import { isTouchDevice } from '../../input/touchDevice';
 import { mergeStrings } from '../../night/nightStrings.js';
@@ -72,15 +73,25 @@ function JoinByCode() {
 /** The way into a world open to all, where this site has them. */
 function OpenWorldWay() {
   const t = useT();
-  const [there, setThere] = useState(false);
-  useEffect(() => { openToAll().then(setThere, () => {}); }, []);
-  return there && (
+  const [there, setThere] = useState({ all: false, villages: false }), [mine, ...more] = villages();
+  useEffect(() => { openHere().then(setThere, () => {}); }, []);
+  const go = (to: string) => { location.search = `open=${to}`; };
+  return there.all && (<>
+    {there.villages && (
+      <section className="friends-side">
+        <h3 className="menu-h">{t('coop.village.title')}</h3>
+        <p>{t('coop.village.about')}</p>
+        {mine && <Button size="lg" onClick={() => go(mine)} data-testid="coop-village">{t('coop.village.back')}</Button>}
+        {more.map((v) => <Button key={v} size="sm" variant="ghost" onClick={() => go(v)}>{t('coop.village.other', { n: v.slice(-4) })}</Button>)}
+        <Button size={mine ? 'sm' : 'lg'} variant={mine ? 'ghost' : 'primary'} onClick={() => go(NEW_VILLAGE)} data-testid="coop-village-new">{t('coop.village.new')}</Button>
+      </section>
+    )}
     <section className="friends-side">
       <h3 className="menu-h">{t('coop.world.title')}</h3>
       <p>{t('coop.world.about')} <a className="hero-link" href="/privacy.html" target="_blank" rel="noreferrer">{t('hero.privacy')}</a></p>
       <Button size="lg" onClick={() => { location.search = 'open'; }} data-testid="coop-world">{t('coop.world.go')}</Button>
     </section>
-  );
+  </>);
 }
 
 const Problem = ({ problem }: { problem: Why | null }) => {
@@ -88,18 +99,46 @@ const Problem = ({ problem }: { problem: Why | null }) => {
   return problem ? <p className="friends-problem" role="alert">{sayWhy(t, problem, open)}</p> : null;
 };
 
+const ENDS = -1;
+/** What whoever started a village may do about it, beside asking somebody to leave. */
+function YourVillage({ copies, onClose }: { copies: number[]; onClose: () => void }) {
+  const t = useT(), locale = useGameStore((s) => s.locale), [ask, setAsk] = useState<number | null>(null);
+  const when = (at: number) => new Date(at).toLocaleString(locale, { weekday: 'long', hour: 'numeric', minute: '2-digit' });
+  return (
+    <div className="friends-new" data-testid="coop-village-yours">
+      <b>{t('coop.village.yours')}</b>
+      <Button variant="secondary" onClick={newLink} data-testid="coop-village-link">{t('coop.village.link')}</Button>{t('coop.village.linkAbout')}
+      {copies.map((at, i) => (ask === i ? (
+        <React.Fragment key={at}>
+          <p>{t('coop.village.backAsk')}</p>
+          <Button variant="danger" onClick={() => { goBackTo(at); onClose(); }} data-testid="coop-village-back-yes">{t('coop.village.backYes')}</Button>
+          <Button variant="ghost" onClick={() => setAsk(null)}>{t('coop.notNow')}</Button>
+        </React.Fragment>
+      ) : <Button key={at} variant="ghost" onClick={() => setAsk(i)} data-testid="coop-village-back">{t('coop.village.backTo', { when: when(at) })}</Button>))}
+      {ask === ENDS ? (
+        <>
+          <p>{t('coop.village.endAsk')}</p>
+          <Button variant="danger" onClick={() => { endVillage(); onClose(); }} data-testid="coop-village-end-yes">{t('coop.village.end')}</Button>
+          <Button variant="ghost" onClick={() => setAsk(null)}>{t('coop.notNow')}</Button>
+        </>
+      ) : <Button variant="ghost" onClick={() => setAsk(ENDS)} data-testid="coop-village-end">{t('coop.village.end')}</Button>}
+    </div>
+  );
+}
+
 /** The friends page: open the world, see who knocks and who is here; for a guest, the way home. */
 export function CoopPanel({ onClose }: { onClose: () => void }) {
   const t = useT(), pad = usePad();
-  const { role, status, problem, code, link, requests, friends, open, hidden, lessBuilt } = useCoop();
+  const { role, status, problem, code, link, requests, friends, open, hidden, lessBuilt, started: starter } = useCoop();
   const [about, setAbout] = useState<{ id: number; told: boolean } | null>(null);
   const locale = useGameStore((s) => s.locale);
   const started = useGameStore((s) => s.gameStarted);
-  const solo = role === 'solo';
-  const host = friends.find((f) => f.id === 0);
+  const solo = role === 'solo', Night = useGameStore((s) => s.lordViews?.Send);
+  const host = friends.find((f) => f.id === 0), village = open && isVillage(link?.split('=').pop());
   return (
-    <Counter testId="coop-panel" icon="heart" label={t('coop.title')} title={t(open ? 'coop.world.title' : 'coop.title')} who={t(open ? 'coop.world.about' : 'coop.about')} onClose={onClose} className="friends">
+    <Counter testId="coop-panel" icon="heart" label={t('coop.title')} title={t(village ? 'coop.village.title' : open ? 'coop.world.title' : 'coop.title')} who={t(village ? 'coop.village.about' : open ? 'coop.world.about' : 'coop.about')} onClose={onClose} className="friends">
       <div className="friends-main">
+        {Night && <Night />}
         {solo && status !== 'ended' && (
           <>
             <div className="menu-key">{t('coop.you')}</div>
@@ -112,16 +151,17 @@ export function CoopPanel({ onClose }: { onClose: () => void }) {
         {role === 'guest' && (
           <>
             {host && <Gem colour={host.colour} className="me-gem" />}
-            <div className="me-name">{open ? (link ? t('coop.world.name', { n: /\d+$/.exec(link)?.[0] ?? '' }) : t('coop.world.in')) : t('coop.visiting', { name: nameText(host?.name, locale) })}</div>
+            <div className="me-name">{village ? t('coop.village.in') : open ? (link ? t('coop.world.name', { n: /\d+$/.exec(link)?.[0] ?? '' }) : t('coop.world.in')) : t('coop.visiting', { name: nameText(host?.name, locale) })}</div>
             {open && link && <Send link={link} says="coop.world.bring" />}
             {open && <Button variant="secondary" size="lg" onClick={() => { toHearth(); onClose(); }} data-testid="coop-hearth">{t('coop.hearth')}</Button>}
             <Button variant="secondary" size="lg" onClick={goHome} data-testid="coop-leave">{t('coop.leave')}</Button>
             {open && (
               <div className="friends-new">
-                <Button variant="secondary" onClick={() => { hideBuilds(); onClose(); }} data-testid="coop-builds">{t('coop.builds.hide')}</Button>{t('coop.builds.about')}
+                <Button variant="secondary" onClick={() => { hideBuilds(); onClose(); }} data-testid="coop-builds">{t(village ? 'coop.village.hide' : 'coop.builds.hide')}</Button>{t('coop.builds.about')}
                 {lessBuilt && <Button variant="ghost" onClick={() => { showBuilds(); onClose(); }} data-testid="coop-builds-show">{t('coop.builds.show')}</Button>}
               </div>
             )}
+            {village && starter && <YourVillage copies={starter.copies} onClose={onClose} />}
           </>
         )}
       </div>
@@ -137,23 +177,23 @@ export function CoopPanel({ onClose }: { onClose: () => void }) {
             </Panel>
           ))}
           <h3 className="menu-h">{t('coop.here')}</h3>
-          {friends.length === 0 && <p className="menu-key">{t(open ? 'coop.world.nobody' : 'coop.nobody')}</p>}
+          {friends.length === 0 && <p className="menu-key">{t(village ? 'coop.village.nobody' : open ? 'coop.world.nobody' : 'coop.nobody')}</p>}
           {friends.map((f) => (
             <Panel key={f.id} variant="base" className="friend-row" data-testid="coop-friend">
               <Gem colour={f.colour} />
               <b>{whoText(f, locale)}</b>
               <small>{f.here ? t('coop.level', { n: f.level }) : t('coop.arriving')}</small>
               {role === 'host' && <Button size="sm" variant="ghost" onClick={() => removeFriend(f.id)}>{t('coop.remove')}</Button>}
-              {open && (about?.id === f.id ? (about.told ? <small className="friend-said" role="status">{t('coop.reported')}</small> : (
+              {open && (about?.id === f.id ? (about.told ? !village && <small className="friend-said" role="status">{t('coop.reported')}</small> : (
                 <>
-                  <small className="friend-said">{t('coop.reportAsk')}</small>
+                  <small className="friend-said">{t(village ? 'coop.village.outAsk' : 'coop.reportAsk')}</small>
                   <Button size="sm" variant="secondary" onClick={() => setAbout(null)}>{t('coop.notNow')}</Button>
-                  <Button size="sm" variant="danger" onClick={() => { report(f.id); setAbout({ id: f.id, told: true }); }} data-testid="coop-report-yes">{t('coop.report')}</Button>
+                  <Button size="sm" variant="danger" onClick={() => { if (village) putOutFor(f.id); else report(f.id); setAbout({ id: f.id, told: true }); }} data-testid="coop-report-yes">{t(village ? 'coop.remove' : 'coop.report')}</Button>
                 </>
               )) : (
                 <>
                   <Button size="sm" variant="ghost" onClick={() => hide(f.id, !hidden.has(f.id))} data-testid="coop-hide">{t(hidden.has(f.id) ? 'coop.show' : 'coop.hide')}</Button>
-                  <Button size="sm" variant="ghost" onClick={() => setAbout({ id: f.id, told: false })} data-testid="coop-report">{t('coop.report')}</Button>
+                  {(!village || starter) && <Button size="sm" variant="ghost" onClick={() => setAbout({ id: f.id, told: false })} data-testid="coop-report">{t(village ? 'coop.remove' : 'coop.report')}</Button>}
                 </>
               ))}
             </Panel>

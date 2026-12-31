@@ -24,7 +24,7 @@ let held: ReturnType<typeof setTimeout> | undefined; // set while Start is press
 let overdue = false; // and it was not drawn for so long that nothing waits for it any more: they take their turns as if it were
 let served = 0, rest: ReturnType<typeof setTimeout> | undefined;
 let peopleLast = false, laid = 0; // when the last piece that is no body's had its turn
-const firsts: (() => void)[] = [], bodies: (() => void)[] = [], things: (() => void)[] = [], idle: (() => void)[] = [], later: (() => void)[] = [];
+const firsts: (() => void)[] = [], bodies: (() => void)[] = [], things: (() => void)[] = [], idle: (() => void)[] = [], later: (() => void)[] = [], filmed: (() => void)[] = [];
 
 const waits = () => firsts.length + bodies.length + things.length;
 const thing = () => { const go = things.shift(); if (go) laid = performance.now(); return go; };
@@ -76,7 +76,7 @@ export function worldSeen(yes: boolean | null, pressed = false) {
   if (yes === null) all(later);
   // The frame that shows the world comes first.
   else if (yes) { const go = () => { cancelAnimationFrame(frame); clearTimeout(undrawn); if (seen) all(later); }, undrawn = setTimeout(go, UNDRAWN_MS), frame = requestAnimationFrame(() => setTimeout(go, 0)); }
-  if (yes === null) { clearTimeout(rest); rest = undefined; all(idle); }
+  if (yes === null) { clearTimeout(rest); rest = undefined; all(idle); all(filmed); }
   next();
 }
 /** Whether a player still looks at the title or waits behind it: what the first picture can do without need not be made yet. */
@@ -111,7 +111,14 @@ export const atRest = (off: AbortSignal) => new Promise<void>((go) => {
 /** Milliseconds since the last wanted piece had its turn; nought while any waits. */
 export const quietFor = () => (waits() ? 0 : performance.now() - served);
 /** While the curtain is down (night/opening.ts) nobody misses the people, and the houses, the trees and the ground's pictures go before them. */
-export const letPeopleWait = (yes: boolean) => { peopleLast = yes; };
+export const letPeopleWait = (yes: boolean) => { peopleLast = yes; if (!yes) all(filmed); };
+/** Once the curtain is up, or before, when all else is done. For what only makes good better: the thick grass's programs, a dozen at once, kept every core of a small Mac for
+ *  five seconds of a very first visit, and the hero whom the film waits for stood in line behind them. */
+export const curtainUp = () => (peopleLast ? new Promise<void>((go) => {
+  const early = new AbortController();
+  filmed.push(() => { early.abort(); go(); });
+  void atRest(early.signal).then(go);
+}) : Promise.resolve());
 /** Whether nobody sees the world yet: the title is up, or the curtain down. Then a long frame costs nobody anything, and a short one only time. */
 export const outOfSight = () => seen === false || (!!seen && peopleLast);
 const LAID_MS = 400;

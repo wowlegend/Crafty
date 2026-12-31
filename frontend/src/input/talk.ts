@@ -40,15 +40,20 @@ const level = (p: Readonly<Point>, y: number) => Math.abs(p.y - y) < LEVEL_M;
 const byFire = (p: Readonly<Point>, within: number) => level(p, HEARTH_Y) && Math.hypot(p.x - HEARTH_BRAZIER.x, p.z - HEARTH_BRAZIER.z) <= within;
 /** What is ahead has to be this near the middle of the view, as the cosine of an angle on the ground plane; what is underfoot is ahead anyway. */
 const AHEAD = 0.72, UNDERFOOT_M = 1.4;
-/** Whether the player stands at the fire with nothing left to do but wait for the first night (game/road.ts). The village sits on the benches round
- *  that fire by day, an arm's length from whoever comes to it as they were told: only a neighbour they turn to is who they mean. */
-function waitsForNight(store: GameState, p: Point | null | undefined): boolean {
-  if (!p || !byFire(p, KINDLE_RANGE + 1) || !nightAwaits(store)) return false;
+/** Whether the fire is what the player at it means. The village sits on the benches round it by day, an arm's length from whoever comes to it as they were
+ *  told: only a neighbour they turn to is who they mean. */
+function meansFire(store: GameState, p: Point): boolean {
+  if (!byFire(p, KINDLE_RANGE + 1)) return false;
   const by = villagerMeant(store)?.position, camera = store.gameCamera;
   if (!by || !camera?.updateWorldMatrix) return true;
   const way = looks(camera), dx = by.x - p.x, dz = by.z - p.z, d = Math.hypot(dx, dz);
   return d > Math.min(Math.hypot(p.x - HEARTH_BRAZIER.x, p.z - HEARTH_BRAZIER.z), BESIDE_M) || dx * way.x + dz * way.z < d * AHEAD;
 }
+/** Whether they stand at the fire with nothing left to do but wait for the first night (game/road.ts). */
+const waitsForNight = (store: GameState, p: Point | null | undefined): boolean => !!p && nightAwaits(store) && meansFire(store, p);
+/** Whether they stand at it by day, once there has been a night: what a night asks is theirs to say (ui/DarkPage.tsx). */
+const asksHowDeep = (store: GameState, p: Point | null | undefined): boolean => !!p && store.isDay && !store.dawnRush && !store.vigil && !!store.lordViews && store.nightCount > 0 && !fought(store)
+  && store.hearthLit === true && store.hearthFlame > 0 && worldHears('night.dark') && meansFire(store, p);
 /** Whether the player stands at a Hearth that has gone out. */
 function atDoused(store: GameState): boolean {
   const p = playerPoint(store.gameCamera?.position);
@@ -153,16 +158,25 @@ export function villagerMeant(store: GameState): Mob | null {
 }
 
 /** Whether somebody is after them now. Nobody but the healer has a word for them then: a hand that looks for the talk key in a fight once opened Mara's shop
- *  in the middle of a siege, and in a lord's face (players who saw only the screen, 31 Dec 2026). */
-const fought = (store: GameState): boolean => (store.fightSize ?? 0) > 0 || store.bossActive || !!store.giantFight || !isCalm(getStance(), store.lastHurtAt, worldNow());
+ *  in the middle of a siege, and in a lord's face (players who saw only the screen, 31 Dec 2026). `fightSize` is no word for it: that goes on for seconds
+ *  after the last one has fallen, for the music. */
+const fought = (store: GameState): boolean => store.bossActive || !!store.giantFight || !isCalm(getStance(), store.lastHurtAt, worldNow());
 /** Whom a press would talk to now. */
 const listens = (store: GameState): Mob | null => { const v = villagerMeant(store); return v && v.role !== 'healer' && fought(store) ? null : v; };
 
-type Told = 'lift' | 'kindle' | 'night' | 'forge' | 'trade' | 'heal' | 'busy' | 'mission' | 'ship' | 'hint' | 'chest' | 'hold' | 'spine' | 'fish' | 'rune' | 'light';
+type Told = 'lift' | 'kindle' | 'night' | 'deep' | 'forge' | 'trade' | 'heal' | 'busy' | 'mission' | 'ship' | 'hint' | 'chest' | 'hold' | 'spine' | 'fish' | 'rune' | 'light' | 'vigil' | 'carry' | 'crate';
+/** The talk key beside a weapon crate is a blow on it, like the attack key's own (night/crateBreak.ts). With a block in hand the attack key digs, and the crate has it straight. */
+function strikesCrate(store: GameState): 'crate' {
+  const c = GameMethods.crateNear?.(), { x, z } = store.playerPosition, way = store.gameCamera && looks(store.gameCamera);
+  const dx = (c?.position.x ?? x) - x, dz = (c?.position.z ?? z) - z, far = Math.hypot(dx, dz);
+  // Beside them or behind, the attack key would dig what they look at (input/aimContext.ts): the crate has it straight then too.
+  if (!store.building && store.pressPrimary && way && far < 2.6 && dx * way.x + dz * way.z > far * 0.82) { store.pressPrimary(0, 'key'); setTimeout(() => store.releasePrimary?.('key'), 60); } else if (c) GameMethods.strikeCrates?.(x, z, Math.atan2(c.position.x - x, c.position.z - z));
+  return 'crate';
+}
 /**
  * Talk to the villager who is looked at, or the nearest, routed by role: the smith opens Mara's Forge, the healer heals on the spot, the warden
  * says what to do next, as the screen does, and the merchant (and any role-less villager) opens trading. With nobody in range it opens a chest
- * beside the player instead. Returns what happened: 'lift' (a friend who fell) | 'kindle' (the cold or doused Hearth, W3-A D2 and H1) | 'forge' | 'trade' (a panel opened) | 'heal' |
+ * beside the player instead. Returns what happened: 'lift' (a friend who fell) | 'kindle' (the cold or doused Hearth, W3-A D2 and H1) | 'deep' | 'forge' | 'trade' (a panel opened) | 'heal' |
  * 'busy' (the healer, mid-fight) | 'mission' (a mission's chest) | 'ship' (her wheel, taken or let go, or aboard) | 'hint' | 'chest' | 'hold' (an unlit shrine, its chest taken first) | 'spine' (the quest spine's
  * beat, night/questSpineRun.js) | 'fish' (water in reach, or a line already in it) | null (nothing near).
  */
@@ -170,6 +184,8 @@ export function talkToNearest(store: GameState): Told | null {
   if (GameMethods.fishing?.out()) return GameMethods.fishing.use() ? 'fish' : null; // a line in the water has the hands
   const down = fallenHere(store); // before all else: they lie there and wait
   if (down) return act('coop.lift', { id: down.id }) ? 'lift' : null;
+  if (GameMethods.shoulders?.full()) return GameMethods.shoulders.use() ? 'carry' : null;
+  if (GameMethods.vigil?.use()) return 'vigil';
   if (kindleIfNear(store)) return 'kindle';
   if (takesLight(store, playerPoint(store.gameCamera?.position)) && store.takeLight?.()) return 'light';
   if (waitsForNight(store, playerPoint(store.gameCamera?.position))) { store.startDuskRush?.(); return 'night'; }
@@ -179,12 +195,15 @@ export function talkToNearest(store: GameState): Told | null {
   if (GameMethods.stones?.here()) return GameMethods.stones.take() ? 'rune' : null;
   if (GameMethods.mission?.use()) return 'mission';
   if (shipFirst(store) && GameMethods.ship?.use()) return 'ship';
+  if (GameMethods.crateNear?.(true)) return strikesCrate(store);
   if (store.coach) return store.openNearbyChest?.() ? 'chest' : null; // a new player's first fight: nobody stops to chat
+  if (asksHowDeep(store, playerPoint(store.gameCamera?.position))) { store.setShowDark(true); return 'deep'; }
   const villager = listens(store);
   if (!villager) {
     if (store.openNearbyChest?.()) return 'chest';
     if (holdIfNear(store)) return 'hold';
-    return GameMethods.fishing?.use() ? 'fish' : null;
+    if (GameMethods.fishing?.use()) return 'fish';
+    return GameMethods.shoulders?.use() ? 'carry' : null;
   }
   villager.speaksUntil = worldNow() + 2800;
   const p = villager.position;
@@ -227,6 +246,9 @@ export function actNear(store: GameState): Offer | null {
   const p = playerPoint(store.gameCamera?.position);
   if (!p || store.fishing) return null; // a line in the water has the hands, and its own words
   if (fallenHere(store)) return { act: 'lift', line: 'coop.lift' };
+  if (GameMethods.shoulders?.full()) return { act: 'carry', ...GameMethods.shoulders.offer()! };
+  const load = GameMethods.vigil?.offer();
+  if (load) return { act: 'vigil', line: load };
   const out = (store.hearthLit === false && !huskFirst(store)) || (store.hearthLit === true && !(store.hearthFlame > 0) && isCalm(getStance(), store.lastHurtAt, worldNow()));
   if (out && byFire(p, KINDLE_RANGE)) return { act: 'kindle' };
   if (takesLight(store, p)) return { act: 'light', line: 'act.light' };
@@ -237,20 +259,28 @@ export function actNear(store: GameState): Offer | null {
   if (line) return { act: line.slice('act.'.length), line };
   if (store.callStone) return { act: 'stone', line: 'rematch.ask', vars: { boss: store.callStone.name, n: store.callStone.tier } };
   if (store.shipState && shipFirst(store)) return { act: 'ship', line: `ship.word.${store.shipState}` };
+  if (GameMethods.crateNear?.(true)) return { act: 'crate' };
   if (store.coach) return chestInReach(store.treasureChestsList, store.playerPosition) ? { act: 'chest' } : null;
+  if (asksHowDeep(store, p)) return { act: 'deep' };
   const v = listens(store);
   if (v) return { act: 'talk', role: v.role, who: v.npcName };
   if (chestInReach(store.treasureChestsList, store.playerPosition)) return { act: 'chest' };
   if (!store.shrineHold && unlitShrineNear(p, store.litShrines)) return { act: 'hold' };
   if (store.fishPrompt) return { act: 'fish' };
+  const mate = GameMethods.shoulders?.offer();
+  if (mate) return { act: 'carry', ...mate };
   return atDoused(store) ? { act: 'kindle' } : null; // mid-fight, where a press says why not yet (talk below)
 }
 
 /** Whether a press here is somebody's already, before the water's (fishing/fishing.ts). */
-export const talkIsTaken = (store: GameState): boolean => !playerPoint(store.gameCamera?.position) || (actNear(store)?.act ?? 'fish') !== 'fish';
+export const talkIsTaken = (store: GameState): boolean => {
+  if (!playerPoint(store.gameCamera?.position)) return true;
+  const a = actNear(store)?.act ?? 'fish';
+  return a === 'carry' ? !!GameMethods.shoulders?.full() : a !== 'fish'; // a friend beside them waits for the water as for a chest
+};
 
 /** Whether talking opened a panel, which then has the input. */
-export const talkOpenedPanel = (result: Told | null): boolean => result === 'forge' || result === 'trade';
+export const talkOpenedPanel = (result: Told | null): boolean => result === 'forge' || result === 'trade' || result === 'deep';
 
 /** The talk verb as a player presses it: talkToNearest, and why nothing came of it when nothing did. */
 export function talk(store: GameState): Told | null {

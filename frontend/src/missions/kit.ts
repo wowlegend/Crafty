@@ -13,7 +13,7 @@ import { act as request, inSession, leadsWorld, onAct, worldHears, type Actor } 
 import { me } from '../net/players.js';
 import { withPrizes } from '../travel/gear.ts';
 import { dueIn, pieceWaits, type Step } from '../game/story.ts';
-import { begun } from '../game/road.ts';
+import { begun, story } from '../game/road.ts';
 import { missionRuns, rematches } from './live.ts';
 import { announce, makeEar } from './calls.ts';
 import { FIRST_STUCK_MS, makeGuide, STUCK_MS } from './guide.ts';
@@ -84,7 +84,7 @@ export function missionKit<Story extends object, Site extends Placed, Event exte
      *  comes before them all, and the piece just won is seen rising first, or left waiting LONG_MS. */
     hearOfIt(ms = 7000, due?: () => boolean): void {
       const s = getState();
-      if (told().heard || !leadsWorld() || !begun(s) || s.missionCard || s.spineCard) return; // one thing told at a time
+      if (told().heard || !leadsWorld() || story.vigil || !begun(s) || s.missionCard || s.spineCard) return; // one thing told at a time
       if (!pieceWaits(getState().missions)) unseen = null; else if (kit.due() && now() - (unseen ??= now()) < LONG_MS) return;
       if (ear.ready((due ?? kit.due)(), ms)) kit.ask('heard' as Event);
     },
@@ -162,7 +162,7 @@ export function missionKit<Story extends object, Site extends Placed, Event exte
     sound(name: VoiceName, p: Local, rate = 1, reach = 40) { const w = kit.world(p); getState().playSpatialSound?.(name, [w.x, w.y, w.z], rate, reach); },
     /** Each tick: its place calls from `p`, for whoever is near and at no mission yet, until its story is over. */
     calls(name: VoiceName, p: Local, rate: number) {
-      if (now() < callAt || getState().missionHere || told().done || !kit.near(me(), CALLS_M) || !worldHears('missions')) return;
+      if (now() < callAt || getState().missionHere || told().done || !kit.near(me(), CALLS_M) || story.vigil || !worldHears('missions')) return;
       callAt = now() + SILENT_MS[0] + (SILENT_MS[1] - SILENT_MS[0]) * Math.random();
       kit.sound(name, p, rate, CALL_WHOLE_M);
     },

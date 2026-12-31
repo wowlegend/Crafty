@@ -5,6 +5,7 @@
 // by one thing, in its own colour, that pays well. Pure.
 import type { Mob } from '../ecs/entity.ts';
 import { KINDS, kindOf, type Kind, type Move } from './mobMoves.ts';
+import { GIFTS } from './dark.ts';
 
 export const TRAITS = ['ward', 'pounce', 'plate', 'mend'] as const;
 export type Trait = (typeof TRAITS)[number];
@@ -73,12 +74,10 @@ export const facesBlow = (e: Pick<Mob, 'position' | 'rotation'>, from: { x: numb
 
 /** Which traits there are on the `day`th day (0 the first): one more each. */
 export const traitsOn = (day: number): readonly Trait[] => TRAITS.slice(0, Math.max(0, day));
-/** The share of those who could have one that do. */
-const SHARE = 0.24;
-/** The trait of one of `type` on `day`, by two rolls in 0..1: the newest is met most. Null for most. */
-export function rollTrait(type: string, day: number, roll: number, which: number): Trait | null {
+/** The trait of one of `type` on `day`, by two rolls in 0..1: the newest is met most. Null for most: `share` of those who could have one do. */
+export function rollTrait(type: string, day: number, roll: number, which: number, share = GIFTS): Trait | null {
   const fit = traitsOn(day).filter((t) => TRAIT_ON[t].includes(type));
-  if (!fit.length || roll >= SHARE) return null;
+  if (!fit.length || roll >= share) return null;
   return fit[which < 0.6 ? fit.length - 1 : Math.floor(((which - 0.6) / 0.4) * fit.length)] ?? null;
 }
 export const MARKED_FROM_LEVEL = 5;

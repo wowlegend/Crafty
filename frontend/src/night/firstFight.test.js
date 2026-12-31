@@ -18,7 +18,7 @@ const start = (over = {}) => {
   };
   fight = makeFirstFight({
     getState: () => state, playing: () => true, now: () => t, player: () => player, mobs: () => mobs,
-    kindle: () => { state.hearthLit = true; }, drop: (at) => drops.push(at), crate: () => (drops[0] ? { x: drops[0][0], z: drops[0][2] } : null), owe: (first) => { state.crates = { ...state.crates, first: first || undefined }; }, coach: (line, at) => { state.coach = line; state.at = at && { ...at }; }, reveal: (e) => revealed.push(e.type),
+    kindle: () => { state.hearthLit = true; }, drop: (at) => drops.push(at), crate: () => (drops[0] ? { x: drops[0][0], z: drops[0][2] } : null), waits: () => !!state.waits, owe: (first) => { state.crates = { ...state.crates, first: first || undefined }; }, coach: (line, at) => { state.coach = line; state.at = at && { ...at }; }, reveal: (e) => revealed.push(e.type),
   });
 };
 beforeEach(() => start());
@@ -45,6 +45,9 @@ describe('the first fight', () => {
     kill(mobs.find((e) => e.type === 'moss_brute'));
     run(500);
     expect(state.coach).toBe('coach.crate');
+    state.waits = true; run(100);
+    expect(state.coach, 'it says to strike what takes no blow').toBe('coach.pack');
+    state.waits = false;
     state.inventory.blocks[CRATE] = 1;
     run(4000);
     state.showCrates = false;

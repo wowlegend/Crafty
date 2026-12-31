@@ -30,6 +30,7 @@ import { worldNow } from '../game/worldClock.js';
 import { createMobSync } from './mobSync.ts';
 import { createPartySync, type Pass } from './partySync.ts';
 import { createDuelRun } from './duelRun.ts';
+import { createCarry } from './carry.ts';
 import { createLift } from './lift.ts';
 import { createWorldSync, type Hands } from './worldSync.ts';
 import type { Ways } from './ways.ts';
@@ -42,7 +43,7 @@ import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
 import { heroIndex, useOwnHero } from '../game/heroes.ts';
 import { armourLook, armourTold, BARE } from '../game/armour.ts';
 
-export const MAX_PLAYERS = 4;
+export const MAX_PLAYERS = 5;
 /** The most a world that leads itself has seats for (src/open/leader.ts; cloud/budget.ts SEATS sends no more there). */
 export const MOST_SEATS = 24;
 const SEND_MS = 50;
@@ -182,7 +183,7 @@ interface Deps {
   /** This browser leads. A guest is given its id and the others by the host's welcome. */
   host: boolean;
   /** The world leads itself: a server is its host, with no player of its own, and runs every monster (src/open/leader.ts). */
-  led?: { /** So many blocks that this player put there stand. */ built?: (n: number) => void; /** How hard somebody's light blow is there (mobSync.ts). */ blowOf?: (p: Pick<Player, 'level' | 'weapon'>) => number; hands?: Hands; /** What a player may show: here a program is told of it. */ signs?: readonly string[]; /** Which of what a player's powers show the others see. */ shows?: Pass; about?: (from: PlayerId, of: PlayerId, what: Messages['about']['y']) => void };
+  led?: { /** So many blocks that this player put there stand. */ built?: (n: number) => void; /** How hard somebody's light blow is there (mobSync.ts). */ blowOf?: (p: Pick<Player, 'level' | 'weapon'>) => number; hands?: Hands; /** What a player may show: here a program is told of it. */ signs?: readonly string[]; /** Which of what a player's powers show the others see. */ shows?: Pass; about?: (from: PlayerId, of: PlayerId, what: Messages['about']['y']) => void; /** The village has another link now. */ renamed?: (name: string) => void };
   id?: PlayerId;
   /** This player's own. */
   card: Card;
@@ -192,7 +193,7 @@ interface Deps {
   /** The host's: a friend's line broke or their page went, before they were seen here too, and they may be back in a moment. */
   went?: (f: Friend) => void;
   /** The host said goodbye; 'back': for a moment, and may be at the door `code` again. */
-  ended?: (why: 'closed' | 'removed' | 'spent' | 'used' | 'back', code?: unknown) => void;
+  ended?: (why: 'closed' | 'removed' | 'spent' | 'used' | 'back' | 'gone', code?: unknown) => void;
   /** The host's door has a new code. */
   moved?: (code: unknown) => void;
 }
@@ -258,7 +259,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     tell: (msg, but) => { if (!host) { if (!led || (msg.t !== 'pack' && msg.t !== 'way')) send(0, msg); } else for (const f of friends) if (f.id !== but && f.here && !veiled(f.id, but)) send(f.id, msg); },
     goes: (who, k, a) => { const f = friend(who); if (!f) return; if (a) f.ways[k] = a; else delete f.ways[k]; },
   });
-  const duel = createDuelRun(), lift = createLift();
+  const duel = createDuelRun(), lift = createLift(), carry = createCarry();
   const vessels = createVesselSync({ host, self: () => id, peers: () => [...links].filter(([k]) => !host || friend(k)?.seen).map(([k, { link }]) => ({ id: k, link })) });
   let tickedAt = 0, glidedAt = 0;
   /** Whom this player does not want to see, in a world open to strangers. */
@@ -535,8 +536,9 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     },
     about(from, { i, y }) {
       const by = friend(from);
-      if (led && by && (y === 'builds' || y === 'allBuilds')) { led.about?.(from, 0, y); return; }
-      if (!led || !by || !isInt(i) || i === from || !friend(i) || (y !== 'hide' && y !== 'show' && y !== 'report')) return;
+      if (led && by && (y === 'builds' || y === 'allBuilds' || y === 'link' || y === 'end')) { led.about?.(from, 0, y); return; }
+      if (led && by && y === 'back' && isInt(i)) { led.about?.(from, i, y); return; }
+      if (!led || !by || !isInt(i) || i === from || !friend(i) || (y !== 'hide' && y !== 'show' && y !== 'report' && y !== 'out')) return;
       led.about?.(from, i, y);
       if (y === 'hide') veil(i, by);
       else if (y === 'show') { const v = veils.get(i)?.get(from); if (v) v.ends = true; }
@@ -546,7 +548,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
   const forGuest: Handlers = {
     away: wentAway,
     // Somebody hidden before is here again. Said back, for the server to keep this player from them too.
-    about(from, { i, y }) { if (!isInt(i) || y !== 'hide') return; if (!hides(i)) send(0, { t: 'about', i, y }); hidden.add(i); party.left(i); publish(); },
+    about(from, { i, y, n }) { if (y === 'link' && typeof n === 'string') { led?.renamed?.(n); return; } if (!isInt(i) || y !== 'hide') return; if (!hides(i)) send(0, { t: 'about', i, y }); hidden.add(i); party.left(i); publish(); },
     join(from, { f }) { if (isCard(f) && f.id > 0 && !friend(f.id)) { friends.push(Object.assign(newFriend(f), { coming: true })); publish(); } },
     left(from, { i, l, p }) { drop(i, l === true ? 'lost' : p === true ? 'page' : 'left'); },
     look(from, msg) { dress(friend(msg.i), msg); },
@@ -556,7 +558,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     // Known here only by name: the dragon's code may not have loaded, and it checks the name when it takes the move up.
     dragon(from, { m, a, w }) { if (isWord(m) && isPlace(a) && typeof w === 'number' && w >= 0 && w < 5000 && dragonFeed.moves.length < 8) dragonFeed.moves.push({ m, a, w, at: performance.now() }); },
     door(from, { c }) { moved(c); },
-    bye(from, { r, c }) { ended(r === 'removed' || r === 'spent' || r === 'used' || r === 'back' ? r : 'closed', c); },
+    bye(from, { r, c }) { ended(r === 'removed' || r === 'spent' || r === 'used' || r === 'back' || r === 'gone' ? r : 'closed', c); },
   };
 
   function hear(from: PlayerId, msg: { t: string }) {
@@ -645,6 +647,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     tick(now = performance.now()) {
       if (over) return;
       glide(now);
+      carry.tick();
       vessels.tick(now);
       if (!this.shown) return;
       duel.tick(now);
@@ -668,7 +671,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     /** What this player does about another, in a world open to strangers. */
     about(i: PlayerId, y: Messages['about']['y']) {
       send(0, { t: 'about', i, y });
-      if (y === 'builds' || y === 'allBuilds') return;
+      if (y !== 'hide' && y !== 'show' && y !== 'report') return;
       if (y === 'show') hidden.delete(i); else { hidden.add(i); party.left(i); }
       publish();
     },
@@ -697,6 +700,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
       party.stop();
       duel.stop();
       lift.stop();
+      carry.stop();
       world.stop();
       net.dragonMove = null;
       dragonFeed.reset();

@@ -16,10 +16,12 @@ import { dayPhase } from '../game/dayPhase.ts';
 import { bloodMoonUp } from '../game/bloodMoon.ts';
 import { mobsQuery, alliesQuery } from '../ecs/world.ts';
 import { Icon } from './primitives/index.ts';
-import { GLYPHS } from './primitives/glyphs.ts';
+import { GLYPHS, type Glyph } from './primitives/glyphs.ts';
+import { MORE } from './primitives/moreGlyphs.ts';
 import { useT } from '../i18n/i18n.ts';
 import { UI, GOLD } from '../theme/tokens.ts';
 import { GameMethods } from '../GameMethods.ts';
+import { setActive } from '../input/inputState.ts';
 import { isTouchDevice } from '../input/touchDevice.ts';
 import { onTap } from '../input/touchTap.ts';
 import { mates } from '../net/players.ts';
@@ -36,7 +38,7 @@ type Tile = ReturnType<typeof makeTile>;
 type Place = 'home' | 'cave' | 'shrine' | 'lit' | 'mended' | 'blight' | 'chest' | 'goal' | 'mark';
 // What has the old magic back in it is gold: a shrine lit, a mission's place mended.
 const COLOUR = { home: UI.color.accentRaise, cave: '#E9A06B', shrine: UI.color.magic, lit: GOLD.glow, mended: GOLD.glow, blight: '#C89BFF', chest: '#C99B52', goal: UI.color.magic, mark: UI.color.text, foe: '#FF6A5C', calm: '#F6F0E2', friend: '#93DB7A' } as const;
-const PLACE_GLYPH: Readonly<Record<Place, keyof typeof GLYPHS>> = { home: 'hearth', cave: 'pickaxe', shrine: 'shrine', lit: 'shrine', mended: 'landmark', blight: 'dragon', chest: 'chest-closed', goal: 'scroll', mark: 'star' };
+const PLACE_GLYPH: Readonly<Record<Place, Glyph>> = { home: MORE.hearth, cave: MORE.pickaxe, shrine: MORE.shrine, lit: MORE.shrine, mended: MORE.landmark, blight: MORE.dragon, chest: MORE['chest-closed'], goal: GLYPHS.scroll, mark: MORE.star };
 
 /** The sun or the moon on the rim. A clock: once a second is smooth at a degree a second. */
 const DayRim = React.memo(() => {
@@ -106,7 +108,7 @@ export const RadialMinimap = React.memo(() => {
     const scale = c / RANGE;
     const SEAMS = new Path2D('M0 0-9-5-14-13-23-16M-14-13-13-21M0 0 4-11 1-17 6-25M0 0 11-3 16-9 25-8M16-9 20-16M0 0 9 8 17 9 22 16M0 0-2 11 3 17 1 25M-2 11-9 17-10 23M0 0-12 5-17 3-25 7');
     const paths: Partial<Record<Place, [Path2D, number][]>> = {};
-    const glyphOf = (kind: Place) => (paths[kind] ??= GLYPHS[PLACE_GLYPH[kind]].map(([d, tone]) => [new Path2D(d), [0, 1, 0.56, 0.3][tone]]));
+    const glyphOf = (kind: Place) => (paths[kind] ??= PLACE_GLYPH[kind].map(([d, tone]) => [new Path2D(d), [0, 1, 0.56, 0.3][tone]]));
     const land = (pp: Flat) => {
       const { tile, sheet } = landRound(pp);
       ctx.fillStyle = '#16252F';
@@ -199,7 +201,7 @@ export const RadialMinimap = React.memo(() => {
   return (
     <div data-testid="radial-minimap" className="minimap">
       <canvas ref={canvasRef} width={SIZE} height={SIZE} />
-      {touch && <button type="button" data-touch-btn data-testid="map-open" className="minimap-open" aria-label={t('panel.tab.map')} {...onTap(() => useGameStore.getState().setShowLandMap(true))} />}
+      {touch && <button type="button" data-touch-btn data-testid="map-open" className="minimap-open" aria-label={t('panel.tab.map')} {...onTap(() => { useGameStore.getState().setShowLandMap(true); setActive(false); })} />}
       <DayRim />
     </div>
   );

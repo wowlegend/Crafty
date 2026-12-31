@@ -6,14 +6,15 @@
  * The address before it, crafty-game.vercel.app, stays up and sends players on with their worlds (src/game/newHome.ts). Vercel's free plan
  * holds 10 GB of versions (vercel.com/docs/deployment-storage), 88 MB each, and that was full on 24 Dec 2026: over it Vercel deletes the old
  * ones, all but the last three, and may refuse new ones. So it gets a version, one in three hours at most, only when what it does for players changed (`owes`):
- * how it sends them on, or the whole game while that is paused (public/home.json). The guard sends one when the one it has is broken. A push to main deploys there only when vercel.json says so in the very commit
+ * how it sends them on, or the whole game while that is paused (public/home.json), and once a day the game for who opens it by an icon. The guard sends one when the one it has is broken. A push to main deploys there only when vercel.json says so in the very commit
  * it ends on. Every car of the train (train.mjs) ends in two commits, one that deploys and one that does not: main is moved to the first and
  * then to the second when Vercel is to have it, and straight to the second when not.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { REPO, api, git, replaced, tryGit } from './_gh.mjs';
+import { gunzipSync } from 'node:zlib';
+import { REPO, api, git, replaced, sh, tryGit } from './_gh.mjs';
 import { marked, today } from '../dev/names.mjs';
 
 /** Which address is Crafty's main one, so what "live" means (Kevin, 24 Dec 2026: "Yes, move it"). With `vercel` it is the old one again. */
@@ -42,6 +43,9 @@ export const liveCommit = async (home = HOME) => (await serves(SITES[home])) ?? 
  *  of main, one with other workflows than main's now. */
 const noted = () => (tryGit('fetch', '--quiet', 'origin', `+${SERVED}:${SERVED}`) === null ? null : tryGit('log', '-1', '--format=%s', SERVED));
 
+/** PURE. The tiers for which a build's first-programs.bin says nothing of what the card is to build first: on a first visit there the world comes seconds
+ *  later. The game is played for that list while it is built (scripts/assets/first-programs.mjs), and a build whose play fell over is one all the same. */
+export const unlisted = (bytes) => Object.entries(JSON.parse(gunzipSync(bytes)).at).filter(([, programs]) => !programs.length).map(([tier]) => tier);
 
 /** PURE. May a version go live now? `made` are the deployments' times, `refused` when Vercel last said no, `good` whether the
  *  game can be played by the last full suite: a version known not to waits for its repair, two hours at most. `urgent`: this one repairs
@@ -130,8 +134,10 @@ const differ = (a, b, files) => tryGit('diff', '--quiet', a, b, '--', ...files, 
 const HANDS_OVER = [':/frontend/src/game/newHome.ts'];
 /** Whether players stay at the old address: it is the main one, or the hand-over is paused (public/home.json, src/game/newHome.ts). */
 const stay = (sha, home) => home === 'vercel' || !/"open":\s*true/.test(tryGit('show', `${sha}:frontend/public/home.json`) || '');
+/** An icon on a home screen is not sent on (newHome.ts moveHome): its game is no more than a day behind. */
+const DAY = 24 * 3600, made = (sha) => Number(tryGit('log', '-1', '--format=%ct', sha));
 /** Whether Vercel is to have `sha` after `last`: when a player there would get anything new from it, or get it in another way (vercel.json's headers). */
-export const owes = (last, sha, home = HOME) => !last || served(last) !== served(sha) || differ(last, sha, stay(sha, home) ? GAME : HANDS_OVER);
+export const owes = (last, sha, home = HOME) => !last || served(last) !== served(sha) || differ(last, sha, stay(sha, home) || made(sha) - made(last) > DAY ? GAME : HANDS_OVER);
 
 /** PURE. The landing that a commit of the guard's takes back, in its own words, or undefined. */
 export const takesBack = (subject) => /^Revert (\S+): it broke the game on main$/.exec(subject)?.[1];
@@ -150,8 +156,7 @@ function moved(was, now) {
 }
 /** What crafty.neondrop.gg was last asked for and when, and when its next turn comes. */
 export function turn() {
-  tryGit('fetch', '--quiet', 'origin', `+${MIRROR}:refs/live/mirror`);
-  const asked = tryGit('rev-parse', '-q', '--verify', 'refs/live/mirror');
+  const asked = given();
   if (!asked) return { asked: null, at: 0, next: 0 };
   let at = Number(tryGit('log', '-1', '--format=%ct', asked)) * 1000;
   try { at = Date.parse(api(`repos/${REPO}/activity?ref=${MIRROR}&per_page=1`)[0].timestamp) || at; } catch { /* the commit's own time, then */ }
@@ -184,36 +189,82 @@ export async function watch(log) {
 function judging() {
   try { return ['full.yml', 'guard.yml'].some((w) => api(`repos/${REPO}/actions/workflows/${w}/runs?branch=main&per_page=5`).workflow_runs.some((r) => r.status !== 'completed')); } catch { return false; }
 }
-/** Whether what comes with `range` takes back a broken landing that was there before it. */
-function mends(range) {
-  const words = (tryGit('log', '--format=%s', range) || '').split('\n');
-  return words.map(takesBack).some((pr) => pr && !words.some((w) => w.startsWith(`Land ${pr}:`)));
+/** Whether what comes after `was` up to `sha` takes back a broken landing that `was` has. One without a pull request goes by its commit. */
+function mends(was, sha) {
+  const words = (tryGit('log', '--format=%s', `${was}..${sha}`) || '').split('\n');
+  return words.map(takesBack).some((it) => it && (it.startsWith('#') ? !words.some((w) => w.startsWith(`Land ${it}:`)) : tryGit('merge-base', '--is-ancestor', it, was) !== null));
+}
+/** Point the branch, which stood at `was`, at a commit. True when it went; never throws: what did not go after so many tries is said. */
+function give(sha, was, log, tries = 3) {
+  for (let i = 1; ; i++) try {
+    // By force, since what comes does not always go on from what is there: a main whose history was written anew, the game of before. And only
+    // over what was seen there, so that when the train and the guard push at once the later version is not lost.
+    git('push', '--quiet', `--force-with-lease=${MIRROR}:${was}`, 'origin', `${sha}:${MIRROR}`);
+    log(`${sha.slice(0, 10)} goes to crafty.neondrop.gg`);
+    return true;
+  } catch (e) {
+    const said = String(e.stderr || e.message).trim().split('\n').map((l) => l.trim());
+    if (i < tries && !said.some((l) => l.includes('stale info'))) { execFileSync('sleep', [String((2 ** i * MIN) / 60_000)]); continue; }
+    log(`${sha.slice(0, 10)} DID NOT GO to crafty.neondrop.gg: ${said.find((l) => /^(!|fatal|error)/.test(l)) ?? said[0]}`);
+    return false;
+  }
+}
+const tell = (input, ...args) => sh('git', args, { input, stdio: ['pipe', 'pipe', 'pipe'] });
+/** A tree with `entry` ("100644 blob <id>", "040000 tree <id>") at a path, in place of what it has there; without one, with nothing there. */
+function withEntry(tree, path, entry) {
+  const [name, ...below] = path.split('/'), all = tree ? git('ls-tree', '-z', '--full-tree', tree).split('\0').filter(Boolean) : [];
+  const old = all.find((l) => l.endsWith(`\t${name}`)), now = below.length ? `040000 tree ${withEntry(old?.split(/[ \t]/)[2], below.join('/'), entry)}` : entry;
+  return tell([...all.filter((l) => l !== old), ...(now ? [`${now}\t${name}`] : [])].map((l) => `${l}\0`).join(''), 'mktree', '-z');
+}
+/** The commit crafty.neondrop.gg was last given, or null. */
+export const given = () => {
+  tryGit('fetch', '--quiet', 'origin', `+${MIRROR}:refs/live/mirror`); // GitHub would not say: what this clone saw last, and give() writes over nothing else
+  return tryGit('rev-parse', '-q', '--verify', 'refs/live/mirror');
+};
+/** What a commit says of itself that gave players an earlier game again (stepBack), or undefined. */
+export const steppedBack = (sha) => /^The game of \w+ again/.exec(tryGit('log', '-1', '--format=%s', sha) || '')?.[0];
+const SERVER = 'wrangler.jsonc', SWITCHES = /"vars":\s*\{[^}]*\}/;
+const server = (sha) => tryGit('show', `${sha}:${SERVER}`) || '';
+/** Give players the game of `good`, an earlier commit of main, in place of `was`, which cannot be played and which nobody could mend on main. Null when
+ *  it went, or why it did not. Main goes out again by its hour, once a suite or the guard calls it good.
+ *  - It says the date that game had (vite.config.js buildMark): by a new one it would pass for the newest, open the worlds that the broken one saved and
+ *    lose what it does not know of them (src/game/newerSave.ts). The commit itself is of now, since moved() and turn() go by that.
+ *  - Its server lets nobody into the open worlds: the leader of a world is built from src/ too, and an older one drops what it does not know of a world
+ *    that a newer one saved. What else somebody switched since stays switched, the old address sending players here with it.
+ *  - A server that is another one by now is not taken back by a machine: what it keeps can have another shape, and Cloudflare takes no older set of its stores. */
+export function stepBack(good, was, log) {
+  try {
+    git('fetch', '--quiet', 'origin', 'main');
+    if (server(good).replace(SWITCHES, '') !== server(was).replace(SWITCHES, '') || differ(good, was, WORKER.slice(1))) return 'its server has changed since the last good one, which only a person may take back';
+    if (!(tryGit('show', `${good}:frontend/vite.config.js`) || '').includes('key=Dated')) return 'the last good one would pass for the newest, and lose what the broken one saved';
+    const on = (path) => git('ls-tree', '--full-tree', 'origin/main', path).split('\t')[0];
+    const [now] = SWITCHES.exec(server('origin/main')) ?? [];
+    let tree = git('rev-parse', `${good}^{tree}`);
+    // A workflow's token may give a ref no files with other workflows than main has now.
+    for (const path of ['.github/workflows', 'frontend/public/home.json']) tree = withEntry(tree, path, on(path));
+    if (now) tree = withEntry(tree, SERVER, `100644 blob ${tell(`${server(good).replace(SWITCHES, () => now.replace(/("(?:OPEN_WORLDS|AGENTS)":\s*)"[^"]*"/g, '$1"no"'))}\n`, 'hash-object', '-w', '--stdin')}`);
+    const words = marked(`The game of ${good.slice(0, 10)} again, until main's can be played\n\nDated: ${git('log', '-1', '--format=%cI', good)}`);
+    // Nobody asks for it again before the next full suite ends (guard.mjs), so a bad moment is given four minutes to pass.
+    return give(git('commit-tree', tree, '-p', good, '-m', words), was, log, 8) ? null : 'GitHub did not take the one before it';
+  } catch (e) {
+    const why = String(e.stderr || e.message).trim().split('\n').pop();
+    log(`crafty.neondrop.gg keeps a game that cannot be played: ${why}`);
+    return why;
+  }
 }
 /** Bring crafty.neondrop.gg to `sha`, a commit of main, when it is its turn. True while it still waits: for its hour, or with `good` false,
  *  when the game there is known to be broken, for a full suite or the guard, who may call it good. What takes a landing back waits for neither, nor does one
- *  that is `urgent`.
- *  Never throws: what did not go after three tries is said, and the next time asks again. */
+ *  that is `urgent`. What did not go is asked for again the next time. */
 export function mirror(sha, log, { good = true, now = Date.now(), urgent = false } = {}) {
-  tryGit('fetch', '--quiet', 'origin', `+${MIRROR}:refs/live/mirror`);
-  const was = tryGit('rev-parse', '-q', '--verify', 'refs/live/mirror') || '';
+  const was = given() || '';
   if (was) {
     // It can have a later one: the guard's, while the train still had the main of before.
     if (tryGit('merge-base', '--is-ancestor', sha, was) !== null || !differ(was, sha, [...GAME, ...WORKER])) return false;
-    if (!urgent && !mends(`${was}..${sha}`)) {
+    if (!urgent && !mends(was, sha)) {
       if (now - moved(was, now) < MIRROR_GAP) return true;
       if (!good) return judging();
     }
   }
-  for (let left = 2; ; left--) try {
-    // By force, since a main whose history was written anew does not go on from what is there; and only over what was seen there, so
-    // that when the train and the guard push at once the later version is not lost.
-    git('push', '--quiet', `--force-with-lease=${MIRROR}:${was}`, 'origin', `${sha}:${MIRROR}`);
-    log(`${sha.slice(0, 10)} goes to crafty.neondrop.gg`);
-    return false;
-  } catch (e) {
-    const said = String(e.stderr || e.message).trim().split('\n').map((l) => l.trim());
-    if (left && !said.some((l) => l.includes('stale info'))) { execFileSync('sleep', ['2']); continue; }
-    log(`${sha.slice(0, 10)} DID NOT GO to crafty.neondrop.gg: ${said.find((l) => /^(!|fatal|error)/.test(l)) ?? said[0]}`);
-    return false;
-  }
+  give(sha, was, log);
+  return false;
 }

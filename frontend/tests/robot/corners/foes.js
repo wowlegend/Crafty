@@ -701,6 +701,52 @@ export const foes = [
     },
   },
   {
+    id: 'foes-dark-deeper', proves: ['foes-dark-pick'], limit: 120,
+    from: () => ({ night: 3, save: (d) => { d.game_state.dark = { step: 0, open: 2, held: [0, 1] }; }, at: { x: HEARTH_BRAZIER.x, y: HEARTH_Y + 0.4, z: HEARTH_BRAZIER.z + 3, yaw: 0 } }),
+    does: 'by day at the fire a page asks how deep the night goes: a step that is open is taken at once, one that is not can be read and is not, and the night can be called from it',
+    async play(_p, _s, t) {
+      t.is(await t.soon(() => t.byId('act-prompt')?.dataset.act === 'deep', 6), true, 'the fire offers the choice');
+      await t.talk();
+      if (!t.ok(await t.soon(() => t.byId('dark-page') && t.byId('dark-down'), 8), 'no page at the fire')) return;
+      const down = '[data-testid="dark-down"]', at = () => Number(t.byId('dark-step').dataset.step);
+      for (const n of [1, 2]) { await t.tap(down, 'one step deeper'); await t.seconds(0.4); t.is([at(), S().dark.step], [n, n], 'the step shown and the step picked'); }
+      await t.tap(down, 'one step deeper'); await t.seconds(0.4);
+      t.is([at(), S().dark.step, !!t.byId('dark-shut'), t.byId('dark-call').disabled], [3, 2, true, true], 'the step shown, the one picked, that it is shut, that no night can be called there');
+      await t.tap('[data-testid="dark-up"]', 'one step up'); await t.seconds(0.4);
+      await t.tap('[data-testid="dark-call"]', 'call the night');
+      t.ok(await t.soon(() => !S().showDark && S().dawnRush, 5), 'the night was not called');
+      t.ok(await t.soon(() => !S().isDay && S().siege, 25), 'it did not come');
+      t.is([S().dark.step, S().siege.waves > 0], [2, true], 'the step it came on, and that it has waves');
+    },
+  },
+  {
+    id: 'foes-dark-held', proves: ['foes-dark-opens'], limit: 200,
+    from: () => ({ time: 'night', night: 3, level: 9, save: (d) => { d.game_state.dark = { step: 5, open: 5, held: [4] }; }, at: { x: HEARTH_BRAZIER.x, y: HEARTH_Y + 0.4, z: HEARTH_BRAZIER.z + 5, yaw: 0 } }),
+    does: 'a lord beaten while the fire burns opens the next step, and the fifth one held leaves a weapon crate and a new flame',
+    async play(_p, _s, t) {
+      besiege(t, 99);
+      const lord = () => mobs().find((m) => m.missionLord && m.health > 0), crates = S().cratesOut;
+      if (!t.ok(await t.soon(() => { whole(t); return lord(); }, 40), 'no lord came')) return;
+      t.ok(lord().missionLord.split(',').length >= 2, `from the third step on it has one nature more: ${lord().missionLord}`);
+      await t.seconds(4);
+      for (const end = t.now() + 70_000; S().dark.open === 5 && t.now() < end;) {
+        whole(t);
+        const l = lord();
+        if (!l) { await t.seconds(0.3); continue; }
+        l.health = 1; // its own answers stand: it is struck down by hand, however often it rises
+        await t.put({ x: l.position.x, z: l.position.z + 3.4 });
+        t.lookAt({ x: l.position.x, y: body().feet + 1, z: l.position.z });
+        await t.strike(); await t.seconds(0.5);
+      }
+      t.ok(!lord(), 'the lord does not fall');
+      t.is(S().dark, { step: 5, open: 6, held: [4, 5] }, 'how deep the dark may go now');
+      t.is([S().cratesOut > crates, S().crates.owed], [true, ['legendary']], 'a crate in the world, and what the next one holds');
+      const said = await t.heard(() => t.seconds(7), 1);
+      t.ok(said.some((w) => /new flame|新的火焰/.test(w)), `nothing says that the fire burns otherwise: ${said.join(' | ')}`);
+      t.ok(await t.soon(() => { whole(t); return S().isDay; }, 30), 'no morning came');
+    },
+  },
+  {
     id: 'foes-falls-to-the-keeper', proves: ['foes-hold-fell', 'world-shrine-hold-fall'], from: () => byShrine(), limit: 180,
     does: 'a hero who falls with the shrine\'s keeper before them has not lit it; it waits for them, and they are told',
     async play(player, _s, t) {

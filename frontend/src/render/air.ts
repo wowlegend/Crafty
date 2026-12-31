@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import type { SkyFrame } from './mood.ts';
 import { hazeOf, skyWeather } from './skyWeather.ts';
 import { countryNow } from './countryAir.ts';
+import { seaNow } from './seaOfMist.ts';
 import { makeBreak, stormBreak } from './stormBreak.ts';
 
 /** One number for each of HOURS. */
@@ -22,6 +23,8 @@ const HOURS: ByHour = [-0.3, 0.02, 0.2, 0.5];
 export const MIST_FULL = 0.0075;
 export const MIST_FLOOR = 29;
 export const MIST_RISE = 10;
+/** Metres up over which the clear air's haze thins by two thirds: it lies on the low land, and a peak stands out of it. */
+export const HAZE_RISE = 90;
 /** The channels' share of the clear air's extinction: blue scatters first. */
 export const AIR_BETA: readonly [r: number, g: number, b: number] = [0.78, 1, 1.3];
 /** Metres of visibility a storm and a boss's sky leave of the clear air. */
@@ -35,7 +38,7 @@ const pick = (values: ByHour, s: number) => {
   return values[i] + (values[i + 1] - values[i]) * t * t * (3 - 2 * t);
 };
 
-export const makeAir = () => ({ clear: CLEAR[3], mist: 0, color: new THREE.Color(), leeward: new THREE.Color(), sunward: new THREE.Color(), mistColor: new THREE.Color(), warmth: 0, floor: MIST_FLOOR, sunDir: new THREE.Vector3(0, 1, 0) });
+export const makeAir = () => ({ clear: CLEAR[3], low: 1, shut: 0, mist: 0, color: new THREE.Color(), leeward: new THREE.Color(), sunward: new THREE.Color(), mistColor: new THREE.Color(), warmth: 0, floor: MIST_FLOOR, sunDir: new THREE.Vector3(0, 1, 0) });
 
 export type Air = ReturnType<typeof makeAir>;
 
@@ -46,18 +49,28 @@ export const gale = { much: 0, tint: new THREE.Color() };
 const GALE_CLEAR = 17;
 
 /** The air for sky frame `f` under `mood` (0 fair, 1 a full storm, 2 a boss's sky) and the weather, into `out`. */
-export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'moonDir' | 'sunColor' | 'storm' | 'skyHorizon' | 'fog' | 'glowColor' | 'glowStrength' | 'skyMid'>, mood: number, out: Air, weather = skyWeather, country = countryNow) {
+export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'moonDir' | 'sunColor' | 'storm' | 'skyHorizon' | 'fog' | 'glowColor' | 'glowStrength' | 'skyMid'>, mood: number, out: Air, weather = skyWeather, country = countryNow, sea = seaNow) {
   const s = f.sunDir[1] / 0.53; // the sun stands about 32 degrees up at noon (render/sunArc.js)
   const boss = Math.min(1, Math.max(0, mood - 1)), storm = f.storm;
   const rising = f.sunDir[0] * RISE[0] + f.sunDir[2] * RISE[1] > 0;
   const thin = 1 / pick(CLEAR, s);
+  // A wet country's breath hangs under its crowns: whoever stands high over it looks at its roof through clear air.
+  const over = Math.min(1, Math.max(0, (sea.eye - country.floor - 8) / 40));
+  // It goes up a slope with the walker and stays behind under a summit, or all the land below would lie in it.
+  const valley = Math.max(MIST_FLOOR, country.valley), slope = Math.max(0, country.floor - valley), left = THREE.MathUtils.smoothstep(slope, 20, 75);
+  const breath = country.thick * (1 - Math.max(0.75 * over, 0.9 * left));
   // A storm's reach already holds its rain; fog, a blizzard and a dust storm close in further than that.
-  out.clear = 1 / (thin + country.thick * (1 - boss) + Math.max(storm / STORM_CLEAR, hazeOf(weather)) * (1 - boss) + (1 / BOSS_CLEAR) * boss + gale.much / GALE_CLEAR);
+  out.shut = Math.max(storm / STORM_CLEAR, hazeOf(weather)) * (1 - boss) + (1 / BOSS_CLEAR) * boss + gale.much / GALE_CLEAR;
+  out.clear = 1 / (thin + breath * (1 - boss) + out.shut);
+  out.low = thin * out.clear;
   const hour = pick(rising ? MIST_DAWN : MIST_DUSK, s);
-  out.mist = MIST_FULL * (hour + country.mist * (0.5 + 0.5 * hour)) * (1 - boss) * (1 + storm * 0.5);
+  const damp = country.mist * (1 - left);
+  out.mist = MIST_FULL * (hour + damp * (0.5 + 0.5 * hour)) * (1 - boss) * (1 + storm * 0.5);
   // The hour's mist lies in the valley round the eye; what a wet country breathes out hangs where one stands, up a slope as well.
-  const valley = Math.max(MIST_FLOOR, country.valley), slope = Math.max(0, country.floor - valley);
-  out.floor = valley + slope * Math.min(1, country.mist / (country.mist + hour + 0.001));
+  out.floor = valley + slope * Math.min(1, damp / (damp + hour + 0.001));
+  // Under a sea of cloud one stands in the thick of it, and it thins toward the light.
+  const sunk = sea.under * (1 - boss);
+  if (sunk > 0) { out.mist += MIST_FULL * 2.2 * sunk; out.floor += (sea.eye - out.floor) * sunk; }
   // By day the sky's palest band lies along the horizon; the air over the land is lit by the blue above it, or hills go to milk;
   // by night still more of it, or they stand paler than the sky behind them.
   // In a fog, a blizzard or a dust storm milk is what it is: no blue reaches the ground through it.

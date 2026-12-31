@@ -15,8 +15,9 @@ export type Beat = (typeof BEATS)[number];
  *  of yet; `free` the story is told. */
 export type Goal = 'fight' | Beat | 'home' | 'ring' | Step | 'free';
 
-/** Whether the world the player is in tells the story: strangers' worlds do not (net/role.ts setNetRole says so), and their own waits at home. */
-export const story = { told: true };
+/** Whether the world the player is in tells the story: strangers' worlds do not (net/role.ts setNetRole says so), nor does one where the night is held
+ *  (vigil/run.ts), and their own waits at home. */
+export const story = { strangers: false, vigil: false, get told() { return !this.strangers && !this.vigil; } };
 
 export type Traveller = Partial<Pick<GameState, 'questSpine' | 'missions' | 'bossTier' | 'bossDefeated' | 'hearthLit' | 'coach' | 'missionHere'>>;
 

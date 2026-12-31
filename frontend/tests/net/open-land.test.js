@@ -17,14 +17,15 @@ import { TREE_KINDS, TREE_STRIDE } from '../../src/world/treeKinds.ts';
 import { greatTreesNear } from '../../src/world/treePlanting.ts';
 import { SEA_LEVEL } from '../../src/world/oceanProfile.ts';
 import { vegRandom } from '../../src/world/worldNoise.ts';
-import { CARVED } from '../../src/world/worldSeed.ts';
+import { CARVED, SPRINGS, STACKED } from '../../src/world/worldSeed.ts';
+import { holeAt } from '../../src/world/seaStacks.ts';
 
 beforeAll(loadTerrainWorker);
 
 /** The chunks round (x, z), `r` each way. */
 const round = ({ x, z }, r) => Array.from({ length: (2 * r + 1) ** 2 }, (_, i) => [chunkOf(x) + (i % (2 * r + 1)) - r, chunkOf(z) + Math.floor(i / (2 * r + 1)) - r]);
 
-describe.each([20260 + CARVED, 777 + CARVED])('in the world of seed %i', (seed) => {
+describe.each([20260 + CARVED, 777 + CARVED + SPRINGS + STACKED])('in the world of seed %i', (seed) => {
   let land, page, at, io;
   /** The chunks that the worker made or made anew since, as the page has them. */
   const chunks = new Map();
@@ -112,7 +113,9 @@ describe.each([20260 + CARVED, 777 + CARVED])('in the world of seed %i', (seed) 
       land.heard(cells.map((c) => [...c, blockType]));
       drawn();
     };
-    const cacti = at.desert.flatMap(([cx, cz]) => Array.from({ length: 256 }, (_, i) => [cx * 16 + (i & 15), cz * 16 + (i >> 4)])).filter(([x, z]) => page.topAt(x + 0.5, z + 0.5) - page.topAt(x + 0.5, z + 0.5, true) > 1.9);
+    // One that stands at a boulder has that under it, a step that only the page knows of.
+    const over = (x, z) => page.topAt(x + 0.5, z + 0.5) - page.topAt(x + 0.5, z + 0.5, true), rock = (x, z) => over(x, z) > 0.2 && over(x, z) < 1.9;
+    const cacti = at.desert.flatMap(([cx, cz]) => Array.from({ length: 256 }, (_, i) => [cx * 16 + (i & 15), cz * 16 + (i >> 4)])).filter(([x, z]) => over(x, z) > 1.9 && !Array.from({ length: 9 }, (_, i) => [x + (i % 3) - 1, z + Math.floor(i / 3) - 1]).some(([a, b]) => rock(a, b)));
     expect(cacti.length).toBeGreaterThan(5);
     off.push(...floors('cactus', cacti));
     for (const [n, [x, z]] of cacti.entries()) dig(0, [x, Math.floor(page.topAt(x + 0.5, z + 0.5, true)) + (n % 3 ? 1 : 2) - 1 + (page.topAt(x + 0.5, z + 0.5) % 1 > 0.001 ? 1 : 0), z]);
@@ -127,4 +130,27 @@ describe.each([20260 + CARVED, 777 + CARVED])('in the world of seed %i', (seed) 
     off.push(...floors('own, woken', own, woken), ...floors('cut cactus, woken', cacti, woken));
     expect(off).toEqual([]);
   });
+});
+
+describe('a rock in the sea that is worn right through', () => {
+  const seed = 20260 + CARVED + SPRINGS + STACKED;
+  it('is open to a server too, from its sill to its arch, as every page has it', () => {
+    seedClimate(seed);
+    const land = makeLand(seed), page = createGroundIndex(), noise = climateNoise(), io = workerVerbIo({}), worn = new Set(), off = [];
+    for (let x = -900; x < 900; x += 6) for (let z = -900; z < 900; z += 6) { columnSurface(noise, x, z); if (holeAt(noise, x, z)) worn.add(`${chunkOf(x)}_${chunkOf(z)}`); }
+    io.post({ type: 'init', payload: { seed, ground: 'smooth' } });
+    const some = [...worn].slice(0, 12).map((k) => k.split('_').map(Number));
+    for (const [cx, cz] of some) for (let i = 0; i < 9; i++) io.post({ type: 'generate', payload: { cx: cx + (i % 3) - 1, cz: cz + Math.floor(i / 3) - 1 } });
+    for (const m of io.received) if (m.type === 'chunk_mesh') page.setChunk(m.payload.cx, m.payload.cz, m.payload);
+    let through = 0;
+    for (const [cx, cz] of some) for (let i = 0; i < 256; i++) {
+      const x = cx * 16 + (i & 15), z = cz * 16 + (i >> 4), hole = holeAt(noise, x, z);
+      if (!hole || hole.to - hole.from < 4) continue;
+      const feet = hole.from + 1.5, [ours, theirs] = [land.floor(x + 0.5, z + 0.5, feet, 1.8), page.floorAt(x + 0.4, z + 0.4, feet, 1.8)];
+      through += 1;
+      if (!(Math.abs(ours - theirs) < 1.2)) off.push(`${x}, ${z} from ${feet}: ${ours} for the page's ${theirs}`);
+    }
+    expect(through).toBeGreaterThan(100);
+    expect(off.length, `${off.length} of ${through}\n${off.slice(0, 20).join('\n')}`).toBeLessThan(through / 20);
+  }, 60_000);
 });

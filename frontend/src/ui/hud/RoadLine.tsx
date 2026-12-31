@@ -40,7 +40,7 @@ export function useRoadLine(): Line | null {
 /** The Hearth's fire while the dark is at it, a coal for each quarter it still has (night/hearthFlame.ts). */
 export function FireLeft() {
   const t = useT();
-  const left = useGameStore((s) => (s.siege && s.hearthLit !== false ? Math.round((s.hearthFlame ?? 1) * 4) : null));
+  const left = useGameStore((s) => ((s.siege || (s.vigil && !s.isDay)) && s.hearthLit !== false ? Math.round((s.hearthFlame ?? 1) * 4) : null));
   return left === null ? null : (
     <div className="fire-left" data-testid="fire-left" data-left={left} role="img" aria-label={t('road.fire', { n: left })}>
       <Icon name="fire" size={16} />{[0, 1, 2, 3].map((i) => <i key={i} data-on={i < left || undefined} />)}
@@ -50,6 +50,6 @@ export function FireLeft() {
 
 export function RoadLine({ line }: { line: Line }) {
   const t = useT();
-  const rings = useGameStore(begun);
+  const rings = useGameStore((s) => !s.vigil && begun(s));
   return <>{rings && <RingGlyph />}<span data-testid="road-line" data-road={line}>{t(line)}</span></>;
 }

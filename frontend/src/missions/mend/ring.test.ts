@@ -9,7 +9,8 @@ import { useWords } from '../../store/words.ts';
 import { JOIN, makeRing } from './ring.ts';
 import { PARTS, wayAt } from './ringShapes.ts';
 
-vi.mock('../../net/role.ts', () => { const does: Record<string, (args: object) => void> = {}; return { leadsWorld: () => true, act: (name: string, args: object) => does[name](args), onAct: (name: string, fn: () => void) => { does[name] = fn; } }; });
+vi.mock('../../net/role.ts', () => { const does: Record<string, (args: object) => void> = {}; return { leadsWorld: () => !guest.is, act: (name: string, args: object) => does[name](args), onAct: (name: string, fn: () => void) => { does[name] = fn; } }; });
+const guest = vi.hoisted(() => ({ is: false }));
 const at = vi.hoisted(() => ({ x: 0, y: 0, z: 0 }));
 vi.mock('../../net/players.ts', async (load) => ({ ...await load<object>(), me: () => at }));
 
@@ -71,6 +72,26 @@ it('owes the ending to whoever shut the page on it, and not before the dragon ha
   expect(ended).toHaveBeenCalledTimes(1);
 });
 
+it('shows the ending to a friend who was far off or fought as the ring closed in the leader\'s world, once they are home, and to nobody who joins it later', () => {
+  guest.is = true;
+  const visit = (how: { x?: number; fightSize?: number; answered?: boolean }) => {
+    clock = 9000;
+    const ring = ringOf({ ...FIVE, giant: { done: true, owed: true }, mend: { ring: STAND } }), ended = vi.fn(() => { state.endingPending = true; });
+    state.bossTier = 1; state.fightSize = how.fightSize; ring.onWhole(ended);
+    stand(how.x ?? 0, 12);
+    const before = state.missions.mend;
+    state.missions = { ...state.missions, giant: { done: true, owed: !how.answered }, mend: { ring: { ...STAND, giant: true } } };
+    ring.changed(before); run(ring, 3000);
+    state.missions = { ...state.missions, giant: { done: true } }; // the leader has answered theirs
+    expect(ended).not.toHaveBeenCalled();
+    state.fightSize = 0; stand(0, 12); run(ring, 9000);
+    state.endingPending = false; run(ring, 20000);
+    return ended.mock.calls.length;
+  };
+  expect([visit({ x: 900 }), visit({ fightSize: 1 }), visit({ x: 900, answered: true })]).toEqual([1, 1, 0]);
+  guest.is = false;
+});
+
 it('waits for a night\'s fight to be won, and not for the sun', () => {
   const ring = ringOf({ bell: { done: true } });
   state.siege = { night: 3 }; run(ring, 8000);
@@ -101,6 +122,13 @@ it('leads to a place whose mission is done, and home again from it', () => {
   Object.assign(at, { x: 200, y: 61, z: 44 }); state.resumeSpawn = null; run(ring, 500);
   expect([state.journey, ring.offer()]).toEqual([null, 'act.go.home']);
   expect(ring.onWay()).toBe(false);
+});
+
+it('leads home from there by day though the fire went out in the night, and at any hour whoever the ending is owed to', () => {
+  const ring = ringOf({ bell: { done: true } });
+  Object.assign(at, { x: 200, y: 61, z: 44 });
+  const offers = (more: object) => { Object.assign(state, { hearthLit: true, hearthFlame: 0 }, more); return ring.offer(); };
+  expect([offers({ isDay: true }), offers({ isDay: false }), offers({ missions: { bell: { done: true }, giant: { done: true, owed: true } } })]).toEqual(['act.go.home', null, 'act.go.home']);
 });
 
 it('calls the places by the names the rest of the game has for them', () => {

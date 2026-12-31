@@ -42,8 +42,8 @@ export const COUNTRY_AIR: Readonly<Record<Country, CountryAir>> = {
   jungle: air({ light: [1.04, 1.02, 0.86], fill: [0.86, 1.06, 0.92], haze: [0.78, 1.08, 0.86], much: 0.8, sky: 0.6, thick: 0.0045, mist: 1.4, wet: 0.35, wings: 0.8 }),
   swamp: air({ light: [0.92, 0.84, 0.56], fill: [0.8, 0.94, 0.68], haze: [1.02, 1.05, 0.52], much: 0.92, sky: 1, thick: 0.02, mist: 4, deck: 0.62, wet: 0.8, colour: -0.04, wisps: 1 }),
   savanna: air({ light: [1.09, 0.99, 0.78], fill: [1.05, 0.99, 0.9], haze: [1.3, 0.98, 0.58], much: 0.8, sky: 0.5, thick: 0.0016 }),
-  desert: air({ light: [1.1, 1.02, 0.86], fill: [1.06, 1, 0.9], haze: [1.24, 1, 0.68], much: 0.7, sky: 0.35, thick: 0.0009, skim: 1 }),
-  mesa: air({ light: [1.12, 0.97, 0.8], fill: [1.1, 0.97, 0.92], haze: [1.42, 0.93, 0.62], much: 0.85, sky: 0.5, thick: 0.0014, skim: 0.6 }),
+  desert: air({ light: [1.1, 1.02, 0.86], fill: [1.24, 1, 0.78], haze: [1.24, 1, 0.68], much: 0.7, sky: 0.35, thick: 0.0009, skim: 1 }),
+  mesa: air({ light: [1.12, 0.97, 0.8], fill: [1.32, 0.98, 0.78], haze: [1.42, 0.93, 0.62], much: 0.85, sky: 0.5, thick: 0.0014, skim: 0.6 }),
 };
 
 /** The air where the player stands, live. `floor` is the height of the land there, and `valley` of the lowest round about. */

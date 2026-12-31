@@ -4,6 +4,7 @@ import type { ItemName } from '../data/items.ts';
 import type { Triple } from '../types/place.ts';
 import { CRATE } from '../game/crates.ts';
 import type { Rng } from '../game/simRandom.ts';
+import { EVENTS, emit } from '../game/eventBus.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { zoneTier } from '../world/zoneTier.ts';
@@ -26,5 +27,6 @@ export function pour(kind: ChestKind, at: Triple, roll: Rng, wait: number, banke
     for (const item of items) if (item !== relic || !GameMethods.takeRelic?.(item)) s.addToInventory(item, 1);
     s.grantXP(items.length * PICKUP_XP, 'Looted');
   } else for (const [i, item] of items.entries()) GameMethods.spawnLootDrop?.(item, PICKUP_XP, at, wait * (1.5 + 0.5 * i));
+  emit(EVENTS.chestOpen, kind, { x: at[0], y: at[1], z: at[2] });
   return items;
 }

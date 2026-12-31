@@ -16,6 +16,8 @@ import { Way } from './hud/Way.tsx';
 import { News } from './hud/News.tsx';
 import { PrizeCard, PrizeKeeper } from './hud/Prize.tsx';
 import { FriendCard, FriendKeeper } from './hud/Friend.tsx';
+import { CrateKeeper, CrateWon } from './hud/CrateWon.tsx';
+import { WonderFound, WonderKeeper } from './hud/WonderFound.tsx';
 import { ActPrompt } from './hud/ActPrompt.tsx';
 import { DeathScreen } from './hud/Over.tsx';
 import { Curtain } from './Curtain.tsx';
@@ -194,6 +196,8 @@ export function HUD({ isPointerLocked, isWorldBuilt, treasureChests, bossSystem 
             <JourneySlot />
             <PrizeCard />
             <FriendCard />
+            <WonderFound />
+            <CrateWon />
             <TravelHint live={playing} />
             <FishingHudSlot live={playing} />
             <ShipHudSlot />
@@ -206,6 +210,8 @@ export function HUD({ isPointerLocked, isWorldBuilt, treasureChests, bossSystem 
 
       <PrizeKeeper />
       <FriendKeeper />
+      <WonderKeeper />
+      <CrateKeeper />
       <LandKeeper />
       <DamageFlash />
       <LowHealthVignette />

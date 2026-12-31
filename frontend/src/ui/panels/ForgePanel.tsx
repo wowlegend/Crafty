@@ -18,7 +18,10 @@ import { forgeable, type Forging } from '../../game/crates.ts';
 import { TEMPER_MAX, weaponByName } from '../../game/weapons.ts';
 import { GiantForging } from '../crates/GiantForging.tsx';
 import { WeaponLines } from '../crates/weaponText.tsx';
+import { WonderSign } from '../crates/WonderCard.tsx';
+import { WONDERS, holds, inWeapon } from '../../game/wonders.ts';
 import { ItemIcon } from './itemUi.tsx';
+import { WonderLook, knownCount } from './WonderLook.tsx';
 
 // Mara's Forge (DECISIONS 2026-10-28 W1-H item 7; 2026-10-29 items 60-65): what she can make now down the left, and at the
 // right the one looked at: what it changes, what it costs beside what the player holds, and the hammer. A thing the player
@@ -124,6 +127,21 @@ function GiantLook({ offer, onForge }: { offer: Forging; onForge: (offer: Forgin
   );
 }
 
+const WONDER_ROW = 'wonders';
+/** The weapon in hand, and what is in it. */
+function WonderRow({ on, onLook }: { on: boolean; onLook: (row: string) => void }) {
+  const t = useT();
+  const { weapon, wonders } = useGameStore(useShallow((s) => ({ weapon: s.equipment.weapon, wonders: s.wonders })));
+  const here = inWeapon(wonders, weapon);
+  return (
+    <button type="button" className="cut lit-row offer" aria-pressed={on} data-testid="forge-wonders" onMouseDown={keepFocus} onClick={() => onLook(WONDER_ROW)}>
+      <Slot rarity={weapon ? getItemRarity(weapon) : 'common'} className="w-14">{weapon && <ItemIcon itemName={weapon} size={36} />}</Slot>
+      <span className="offer-name"><b>{weapon && itemName(t, weapon)}</b><span className="wonder-note">{t('wonder.known', { n: knownCount(wonders.known), of: WONDERS.length })}</span></span>
+      <span className="offer-price wonder-row">{Array.from({ length: weapon ? holds(weapon) : 0 }, (_, i) => <WonderSign key={i} id={here[i] ?? null} size={26} />)}</span>
+    </button>
+  );
+}
+
 const Note = ({ testId, children }: { testId: string; children: ReactNode }) => <p className="counter-note" data-testid={testId}>{children}</p>;
 
 export const ForgePanel = React.memo(({ onClose }: { onClose: () => void }) => {
@@ -143,7 +161,7 @@ export const ForgePanel = React.memo(({ onClose }: { onClose: () => void }) => {
   // The row looked at stays through a purchase and shows the line's next offer; a line that ran out gives way to the first.
   const giants = forgeable(state);
   const giant = giants.find((o) => giantRow(o) === look);
-  const shown = giant ? null : offers.find((o) => rowOf(o) === look) ?? offers[0];
+  const wondering = look === WONDER_ROW, shown = giant || wondering ? null : offers.find((o) => rowOf(o) === look) ?? offers[0];
 
   const onBuy = (offer: Offer) => {
     const r = state.buyForgeOffer(offer);
@@ -178,6 +196,8 @@ export const ForgePanel = React.memo(({ onClose }: { onClose: () => void }) => {
       <div className="menu-scroll counter-list">
         <Heading>{t('forge.weapon')}</Heading>
         {of('weapon').length ? rows('weapon') : <Note testId="forge-weapon-max">{t('forge.weaponMax', { blade: itemName(t, bestBlade(state) || WEAPON_LINE[WEAPON_LINE.length - 1]) })}</Note>}
+        <Heading>{t('wonder.title')}</Heading>
+        <WonderRow on={wondering} onLook={setLook} />
         <Heading>{t('forge.giants')}</Heading>
         {giants.length ? giants.map((o) => <GiantRow key={o.name} offer={o} on={o === giant} onLook={setLook} />) : <Note testId="forge-giant-none">{t('forge.giantNone')}</Note>}
         <Heading>{t('forge.armour')}</Heading>
@@ -190,7 +210,8 @@ export const ForgePanel = React.memo(({ onClose }: { onClose: () => void }) => {
         {rows('goods')}
       </div>
       <div className="menu-scroll counter-look" data-testid="forge-look">
-        {giant ? <GiantLook key={`${giant.name}${giant.kind}${giant.temper}`} offer={giant} onForge={onForge} />
+        {wondering ? <WonderLook key={state.equipment.weapon} onSaid={(ok, text) => { if (ok) playCraft?.(); setSaid((s) => ({ n: (s?.n ?? 0) + 1, ok, text })); }} />
+          : giant ? <GiantLook key={`${giant.name}${giant.kind}${giant.temper}`} offer={giant} onForge={onForge} />
           : shown && <OfferLook key={shown.id} offer={shown} state={state} onBuy={onBuy} />}
       </div>
     </Counter>

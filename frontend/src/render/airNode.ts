@@ -156,7 +156,7 @@ function splashes(count: number): Fall {
   const ring = exp(r.sub(0.82).div(0.11).mul(r.sub(0.82).div(0.11)).negate()).mul(float(1).sub(vLife.x)).mul(0.6);
   // The crown: three beads thrown up and falling back.
   const t = vLife.x.mul(2.2).min(1);
-  const bead = (x: number, h: number) => { const d = vec2(q.x.sub(x * 0.8).div(0.16), uv().y.sub(t.mul(float(1).sub(t)).mul(4 * h)).div(0.1)); return exp(dot(d, d).negate()); };
+  const bead = (x: number, h: number) => { const d = vec2(q.x.sub(x * 0.8).div(0.09), uv().y.sub(t.mul(float(1).sub(t)).mul(4 * h)).div(0.055)); return exp(dot(d, d).negate()); };
   const drop = bead(-1, 0.6).add(bead(0.1, 0.92)).add(bead(0.9, 0.7)).mul(float(1).sub(step(0.98, t))).mul(0.8);
   m.colorNode = vec4(mix(u.air, vec3(1), 0.5), mix(ring, drop, vLife.y).mul(vLife.z));
   return { mesh: mesh(quads('splash', count), m), count, amount, wants: () => skyWeather.rain, floor: 0.4 };
@@ -233,10 +233,12 @@ function drifters(name: string, count: number, { box, size, drop, drift, sway = 
   const spin = flap ? sin(u.time.mul(1.3).add(seed.x.mul(60))).mul(0.35).add(seed2.y.sub(0.5)) : u.time.mul(tumble).mul(seed2.x.sub(0.5)).mul(2).add(seed.y.mul(6.28));
   const c = cos(spin);
   const n = sin(spin);
-  const q = tumble || flap ? vec2(positionGeometry.x.mul(c).sub(positionGeometry.y.mul(n)), positionGeometry.x.mul(n).add(positionGeometry.y.mul(c))) : positionGeometry.xy;
   const flip = tumble ? cos(spin.mul(1.7).add(seed.x.mul(9))).mul(0.8).add(0.25) : flap ? abs(sin(u.time.mul(flap).mul(seed2.x.mul(0.5).add(0.75)).add(seed.x.mul(50)))).mul(0.9).add(0.1) : float(1);
+  // A leaf turns over about its own length and thins to a line with a point at either end, and wings fold about the body: never about the screen's height.
+  const lie = tumble ? vec2(positionGeometry.x, positionGeometry.y.mul(flip)) : flap ? vec2(positionGeometry.x.mul(flip), positionGeometry.y) : positionGeometry.xy;
+  const q = tumble || flap ? vec2(lie.x.mul(c).sub(lie.y.mul(n)), lie.x.mul(n).add(lie.y.mul(c))) : lie;
   const m = see(params);
-  m.vertexNode = project((gleam ? vec3(image.x, SEA_LEVEL + 0.06, image.y) : at).add(right.mul(q.x).mul(s).mul(flip)).add(up.mul(q.y).mul(s)));
+  m.vertexNode = project((gleam ? vec3(image.x, SEA_LEVEL + 0.06, image.y) : at).add(right.mul(q.x).mul(s)).add(up.mul(q.y).mul(s)));
   const vThere = varying(there.mul(amount), `v${name}`);
   const vSeed = varying(vec4(seed2.x, seed2.y, dot(toEye, normalize(u.sun)), flip), `s${name}`);
   m.colorNode = paint(uv().sub(0.5).mul(2), vThere, vSeed);
@@ -263,7 +265,7 @@ const dustRolls = (count: number) => drifters('rolls', count, {
 // Motes that show where the sun comes through them: bright toward it, nearly nothing away.
 const lit = (s: Vec4) => smoothstep(-0.2, 0.95, s.z).mul(1.5).add(0.25);
 const pollen = (count: number) => drifters('pollen', count, {
-  box: [26, 10, 26], size: [0.012, 0.022], drop: -0.06, drift: 0.25, sway: [0.5, 0.5], above: [2, 9], params: { blending: THREE.AdditiveBlending },
+  box: [26, 10, 26], clear: [1.6, 4], size: [0.012, 0.022], drop: -0.06, drift: 0.25, sway: [0.5, 0.5], above: [2, 9], params: { blending: THREE.AdditiveBlending },
   wants: (s) => s.sunny, paint: (q, a, s) => vec4(u.sunlight.mul(vec3(1.1, 1, 0.66)), soft(q, 2).mul(a).mul(lit(s)).mul(0.6)),
 });
 const dandelions = (count: number) => drifters('seeds', count, {
@@ -275,7 +277,7 @@ const dandelions = (count: number) => drifters('seeds', count, {
   },
 });
 const leaves = (count: number) => drifters('leaves', count, {
-  box: [34, 14, 34], size: [0.07, 0.06], drop: 0.75, drift: 0.7, sway: [0.9, 1.1], tumble: 2.4, wants: (s) => s.leafy,
+  box: [34, 14, 34], clear: [1.4, 3.6], size: [0.07, 0.06], drop: 0.75, drift: 0.7, sway: [0.9, 1.1], tumble: 2.4, wants: (s) => s.leafy,
   paint: (q, a, s) => {
     const shape = smoothstep(0.06, 0, abs(q.y).sub(float(1).sub(q.x.mul(q.x)).mul(0.46)));
     const hue = mix(vec3(0.5, 0.56, 0.12), vec3(0.86, 0.42, 0.1), smoothstep(0.3, 0.8, s.x));
@@ -284,7 +286,7 @@ const leaves = (count: number) => drifters('leaves', count, {
 });
 // Petals, or crimson leaves, out of the crown of a great ruin's tree.
 const petals = (count: number) => drifters('petals', count, {
-  box: [44, 26, 44], size: [0.075, 0.07], drop: 0.85, drift: 0.8, sway: [1.1, 0.9], tumble: 1.9, wants: (s) => s.shed,
+  box: [44, 26, 44], clear: [1.4, 3.6], size: [0.075, 0.07], drop: 0.85, drift: 0.8, sway: [1.1, 0.9], tumble: 1.9, wants: (s) => s.shed,
   paint: (q, a, s) => {
     const shape = smoothstep(0.08, 0, abs(q.y).sub(float(1).sub(q.x.mul(q.x)).mul(0.62)));
     return vec4(mix(u.shed, vec3(1), s.x.mul(0.35)).mul(u.air.mul(0.45).add(u.sunlight.mul(0.8))).mul(abs(s.w).mul(0.35).add(0.65)), shape.mul(a));
@@ -296,16 +298,24 @@ const embers = (count: number) => drifters('embers', count, {
   paint: (q, a, s) => vec4(mix(vec3(1.5, 0.22, 0.03), vec3(1.9, 0.62, 0.08), s.x).mul(sin(u.time.mul(s.y.mul(5).add(3)).add(s.x.mul(40))).mul(0.4).add(0.7)), soft(q, 3).mul(a)),
 });
 
-// Butterflies: two pairs of wings that open and shut.
+// Butterflies: two pairs of wings that open and shut. Each wing is a lobe that grows from the body: how far along it `u` is and how far to its side `v`.
+const lobe = (x: Float, y: Float, turn: number, long: number, wide: number, narrow: number) => {
+  const u = x.mul(Math.cos(turn)).add(y.mul(Math.sin(turn))).div(long), v = y.mul(Math.cos(turn)).sub(x.mul(Math.sin(turn)));
+  const half = u.max(0).pow(narrow).mul(float(1).sub(u.clamp(0, 1).pow(5)).max(0).sqrt()).mul(wide);
+  return { u, v: v.div(half.max(0.02)), there: smoothstep(1.06, 0.92, abs(v).div(half.max(0.02))).mul(step(0, u)).mul(step(u, 1)) };
+};
 const wings = (count: number) => drifters('wings', count, {
-  box: [20, 20, 20], size: [0.15, 0.09], drop: 0, drift: 0.12, sway: [1.5, 0.8], flap: 13, hug: [0.7, 2.2], wants: (s) => s.sunny * countryNow.wings,
+  box: [20, 20, 20], clear: [1, 2.4], size: [0.13, 0.08], drop: 0, drift: 0.12, sway: [1.5, 0.8], flap: 13, hug: [0.7, 2.2], wants: (s) => s.sunny * countryNow.wings,
   paint: (q, a, s) => {
-    const x = abs(q.x), fore = length(vec2(x.sub(0.5).div(0.46), q.y.sub(0.3).sub(x.mul(0.35)).div(0.4))), hind = length(vec2(x.sub(0.36).div(0.34), q.y.add(0.42).div(0.34))), body = length(vec2(q.x.div(0.07), q.y.div(0.55)));
-    const wing = fore.min(hind), hue = mix(mix(vec3(0.95, 0.9, 0.72), vec3(1, 0.62, 0.08), step(0.3, s.x)), mix(vec3(0.16, 0.42, 1), vec3(0.95, 0.24, 0.34), step(0.8, s.x)), step(0.55, s.x));
-    const light = u.air.mul(0.5).add(u.sunlight.mul(0.75));
-    // Paler by the body, dusky toward the tips of the fore wings: no line round them.
-    const dusk = smoothstep(0.35, 1.15, x.add(q.y.mul(0.35))).mul(0.8), tone = mix(mix(hue, vec3(1, 0.96, 0.86), smoothstep(0.5, 0, x).mul(0.35)), hue.mul(0.16), dusk);
-    return vec4(mix(tone, vec3(0.06, 0.045, 0.035), smoothstep(1, 0.6, body)).mul(light), smoothstep(1, 0.8, wing).max(smoothstep(1, 0.7, body)).mul(a));
+    const x = abs(q.x).toVar(), y = q.y, fore = lobe(x, y.sub(0.06), 0.66, 1.16, 0.5, 0.75), hind = lobe(x, y.add(0.02), -0.74, 0.9, 0.52, 0.6), body = length(vec2(q.x.div(0.055), y.sub(0.02).div(0.4)));
+    const on = fore.there, out = mix(hind.u, fore.u, on), v = mix(hind.v, fore.v, on);
+    // White, orange, blue and red ones.
+    const orange = step(0.3, s.x), blue = step(0.55, s.x), red = step(0.8, s.x), hue = mix(mix(vec3(0.96, 0.94, 0.8), vec3(1, 0.42, 0.03), orange), mix(vec3(0.05, 0.36, 1), vec3(0.9, 0.12, 0.1), red), blue);
+    // Dark along the edge and thinly down the veins, with a row of pale dots in the dark; a white one has only its tips dipped in grey.
+    const rim = smoothstep(0.7, 0.9, out.max(abs(v).mul(0.86))), veins = smoothstep(0.2, 0.04, abs(fract(v.mul(1.9).add(0.5)).sub(0.5))).mul(smoothstep(0.25, 0.6, out)).mul(0.5), dots = smoothstep(0.2, 0.08, length(vec2(out.sub(0.87).mul(4), fract(v.mul(2.4)).sub(0.5))));
+    const dark = mix(smoothstep(0.72, 1, out).mul(on).mul(0.7), rim.max(veins), orange), bright = mix(hue.mul(0.62), hue, smoothstep(0, 0.5, out));
+    const tone = mix(mix(bright, vec3(0.035, 0.028, 0.03), dark), vec3(1, 0.96, 0.88), dots.mul(orange).mul(0.85));
+    return vec4(mix(tone, vec3(0.05, 0.04, 0.03), smoothstep(1, 0.7, body)).mul(u.air.mul(0.5).add(u.sunlight.mul(0.75))), fore.there.max(hind.there).max(smoothstep(1, 0.75, body)).mul(a));
   },
 });
 // Lights over a swamp, that go out as one comes near. There by day too, hardly seen.

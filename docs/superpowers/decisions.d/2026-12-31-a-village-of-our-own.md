@@ -1,0 +1,34 @@
+# A village that friends keep together (Dec 31): the smallest proof, not open
+
+A friend's world lives in the host's browser, so it stands still when the host is away. A village is a world as those open to strangers are,
+with the same server and the same nights, that nobody is sent to: only its link opens it (`?open=own-` and twelve letters nobody guesses).
+Whoever has the link builds on while the others are away.
+
+- **What is new:** `Hall.own` gives out the names and knows them, so that a guess wakes nothing. In a village all of it is everybody's
+  (`makeRules` with `ours`): friends change each other's walls and open each other's chests. Holes do not close again, and nothing goes
+  because its builder has been away. The middle of the village is still nobody's to build on, and no mission runs there.
+- **The clock stops while nobody is there**, so no night is lost asleep, and an empty village costs only the room it takes.
+- **Money:** a purse of its own, half a dollar a day (kept heroes give it up: a day is still eight dollars at most) and at most ten in a month, inside the fifty for all: a friend's door, which opens by code
+  today, pays nothing for it, and the open worlds shut so much sooner at most. A household has ten cents a day and makes three villages a day. Measured with
+  `village.mjs --minutes 6`: four friends who walk and build cost $0.0106 an hour, so an hour a day is 32 cents a month for the four, and
+  ten dollars in a month are some 940 such hours: about thirty villages that play an hour a day. More needs more money.
+- **Switch:** `VILLAGES` in `wrangler.jsonc`, "no". Until it is "yes" no page shows it and the server answers 404.
+- **Tried by** `scripts/cloud/village.mjs` against a real server at every change to the server.
+
+What it has so that it can be opened, all of it still switched off:
+
+- **Whoever started it** is the first who came in (`starter`, a row of its people: the browser's own number, so another browser of theirs is a
+  friend as any other). They may ask somebody to leave for good, change the link, go back to a copy, and end the village; one wish in two and a half seconds, for
+  each costs the day.
+- **To put somebody out** changes the link too, and whoever was there before still comes in by an old one: friends who are away are not locked out, and he does not
+  come back by another name. **A new link by itself** is stricter: who is not there at that moment needs it, for one who took something down and
+  left is in nobody's sight. The old link is shut before the new one is asked for, twelve a day; when there is none to be had nobody new comes in till the next day.
+- **Three copies**, each packed into one row (`cloud/copies.ts`): one is taken when 20 hours have gone since the last and something changed since, before
+  anybody changes anything more, so that visits to a wreck do not push out how it stood before. To go back keeps a copy of what stood until then first; four times
+  a day, for it writes a row for each block that differs.
+- **After a year and a half with nobody there** it goes, with its links and copies; one that nobody ever got into, after a day.
+- **Switched off again**, its link says that the villages are closed.
+- No report counts there: friends' own has somebody who looks after it.
+
+Left: whoever loses the browser they started it in can look after it no longer. A village that is full stays full until somebody takes something down.
+With the switch the privacy page loses its "Villages are not open yet".

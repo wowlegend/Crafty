@@ -46,6 +46,15 @@ describe('the crate', () => {
     expect([open(0.9999), open(0), open(0), open(0)], 'one that luck gave first').toEqual(['mythic', 'mythic', 'legendary', 'common']);
   });
 
+  it('the first fight\'s own holds a rare weapon at the least, and the next is any crate again', () => {
+    const its = { ...EMPTY_CRATES, first: true };
+    expect(cratesUntil(its).rare).toBe(1);
+    const one = rollCrate(its, 0, 0);
+    expect(one.weapon.rarity).toBe('rare');
+    expect(rollCrate(one.crates, 0, 0).weapon.rarity).toBe('common');
+    expect(rollCrate(its, 0.999999, 0).weapon.rarity, 'luck is kept').toBe('mythic');
+  });
+
   it('spins the winner to the stop', () => {
     const w = CRATE_WEAPONS[15];
     const strip = reelStrip(w, makeSeededRandom('reel'));

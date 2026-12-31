@@ -9,6 +9,7 @@ import type { Flat, Triple } from '../types/place.ts';
 import { EVENTS, type Events, type on } from '../game/eventBus.ts';
 import { isBloodRank } from '../game/eliteRank.js';
 import { killCoins } from '../game/killCoins.js';
+import { nightPays } from '../game/dark.ts';
 import { tallied } from './tally.ts';
 
 interface Deps {
@@ -39,7 +40,7 @@ function makeBloodPay({ getState, setState, spill, dropCrate, crateComing, play 
     felled(...[type, at, source, mob]: Events['mobKill']) {
       if (!mob || !isBloodRank(mob.elite) || !(source === 'player' || mob.fought)) return false;
       const lord = mob.elite === 'bloodlord';
-      const coins = killCoins(type, mob.elite);
+      const coins = Math.round(killCoins(type, mob.elite) * nightPays(getState(), mob));
       setState({ bloodTally: tallied(getState(), coins, lord ? 1 : 0) });
       spill(coins, at);
       if (lord) {

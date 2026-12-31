@@ -10,13 +10,14 @@ import { goalOf, ground, story, type Traveller } from '../game/road.ts';
 import type { GameState } from '../store/gameState.ts';
 import { calledToFire } from '../world/roadLine.ts';
 import { worldHears } from '../net/role.ts';
+import { vigilRoad } from '../world/vigilRoad.ts';
 import type { NeighbourRole } from '../world/hubLayout.ts';
 import type { Flat } from '../types/place.ts';
 
 export interface Followed extends Flat { kind: 'foe' | 'npc' | 'mission' | 'tale' | 'shrine' | 'blight' | 'home' | 'chest' }
 /** The nearest shrine still dark, when it was looked for and what was lit then: the caller's, kept between calls, empty at first. */
 export interface ShrineCache { at?: number; shrine?: ReturnType<typeof nearestShrine>; lit?: GameState['litShrines'] }
-type State = Pick<GameState, 'litShrines' | 'coachAt' | 'isDay' | 'gameTime' | 'hearthLit' | 'hearthFlame' | 'lightCarried' | 'dawnRush'> & Traveller;
+type State = Pick<GameState, 'litShrines' | 'coachAt' | 'isDay' | 'gameTime' | 'hearthLit' | 'hearthFlame' | 'lightCarried' | 'dawnRush'> & Partial<Pick<GameState, 'vigil'>> & Traveller;
 
 const SCAN_MS = 750; // nearestShrine scans a chunk grid; nobody outruns a shrine in under a second
 
@@ -36,6 +37,7 @@ const HOME: Followed = Object.freeze({ kind: 'home', x: 0, z: 0 });
 /** The place followed now, or null: on a trail the eyes are for the prints. `cache` is the caller's, kept between calls (start it empty). */
 export function followed(state: State, pp: Flat, cache: ShrineCache): Followed | null {
   if (state.coach) return state.coachAt && { kind: state.coachAt.foe ? 'foe' : 'chest', x: state.coachAt.x, z: state.coachAt.z };
+  if (state.vigil) { const { to, kind } = vigilRoad(state, pp); return to && { kind, x: to.x, z: to.z }; }
   if (!story.told && calledToFire(state)) return HOME;
   const goal = goalOf(state), fire = story.told && goal && goal !== 'fight' ? fireRoad(state, pp) : null;
   if (ground(state)) return missionMark();

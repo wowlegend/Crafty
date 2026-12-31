@@ -19,16 +19,17 @@ export class Follow {
   private pitch = NaN;
   private still = 0;
   private speed = 0;
-  /** The player means to have them in the picture; and how long they have walked on without. */
+  /** The player means to have the great one in the picture, and which one that is; and how long they have walked on without. */
   private keeps = false;
+  private whom: unknown = null;
   private left = 0;
 
   /**
    * One frame. `view` is the look, as the camera has it (yaw 0 to -z, left +); `foe` where they stand from the hero, or null; `thumb`: the
-   * player looks with a thumb; `ahead`: they walk the way they look; `afar`: `foe` is a great one that is about, not one they trade blows
-   * with. It answers how far the look turns now.
+   * player looks with a thumb; `ahead`: they walk the way they look; `afar`: the great one that `foe` is, where it is only about and
+   * not one they trade blows with. It answers how far the look turns now.
    */
-  step(view: { x: number; y: number }, foe: { x: number; z: number } | null, thumb: boolean, dt: number, ahead = false, afar = false): number {
+  step(view: { x: number; y: number }, foe: { x: number; z: number } | null, thumb: boolean, dt: number, ahead = false, afar: unknown = null): number {
     const k = thumb ? THUMB : MOUSE;
     // Whatever turned it since the last frame but this was the player.
     const theirs = Math.abs(wrap(view.y - this.yaw)) > 1e-4 || Math.abs(view.x - this.pitch) > 1e-4;
@@ -36,7 +37,8 @@ export class Follow {
     let want = 0;
     const off = foe ? wrap(Math.atan2(-foe.x, -foe.z) - view.y) : 0, out = !foe || Math.abs(off) > OUT;
     this.left = foe && out && ahead ? this.left + dt : 0;
-    if (!out) this.keeps = true; else if (theirs || this.left > LEFT_S) this.keeps = false;
+    if (afar && afar !== this.whom) { this.whom = afar; this.keeps = false; } // seeing one great one, or a husk, is no wish to see another
+    if (afar && !out) this.keeps = true; else if (theirs || this.left > LEFT_S) this.keeps = false;
     const lets = afar ? ahead || !this.keeps : ahead && Math.abs(off) > BEHIND;
     if (foe && !lets && this.still >= k.waits) {
       // The great one may walk about in the picture as it likes; once out of it, it is brought back to the middle.

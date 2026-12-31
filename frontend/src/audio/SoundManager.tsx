@@ -9,6 +9,8 @@ import { weaponMoves } from '../game/weapons.ts';
 import { BEAST_FORMS } from '../game/beasts.ts';
 import { BEAST_ARM } from './bodies.ts';
 import { setAudioBridge } from './audioBridge.ts';
+import { firstBlow } from '../store/firstBlow.ts';
+import { askAgain } from '../utils/askAgain.ts';
 import { audioGain } from '../game/audioSettings.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { ambienceAt, gustAt } from './biomeAmbience.ts';
@@ -231,7 +233,8 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
     else if (ctx) synthLoad.then(() => { if (liveBank === bank) holdSynth(); });
     // W4-T9b: publish the shared ctx + master-bus input so the WeatherSystem can route its storm bed
     // through the same limiter (null-safe: getMasterBus() returns null if the ctx failed to init).
-    setAudioBridge(audioContext.current, getMasterBus());
+    const world = getMasterBus(), bus = masterBusRef.current;
+    setAudioBridge(audioContext.current, world, bus ? [bus.limiter, bus.music] : []);
     // B8: re-provide the context value now that audioContext.current + sounds.current are populated (refs
     // don't re-render) — so consumers get the real context immediately, not after the first hostile spawn.
     setAudioReady(true);
@@ -328,7 +331,11 @@ export const SoundProvider = ({ children, openAfterMs = 0 }: { children?: ReactN
     if (!ctx || recordedFor.current === ctx || !wantsRecorded()) return;
     recordedFor.current = ctx;
     shown().then(() => import('./recordedVoices.ts'))
-      .then((m) => m.loadRecordedVoices(ctx, sounds.current))
+      .then(async ({ loadRecordedVoices: load }) => {
+        const takes = await load(ctx, sounds.current);
+        if (takes > 0) void firstBlow().then(() => askAgain(async () => { if (!await load(ctx, sounds.current, { rest: true })) throw new Error('bankLater.bin did not come'); })).catch((e) => console.warn(e));
+        return takes;
+      })
       .catch(() => 0)
       .then((takes) => {
         if (takes > 0 || recordedFor.current !== ctx) return;

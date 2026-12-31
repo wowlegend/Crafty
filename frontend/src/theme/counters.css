@@ -79,6 +79,15 @@
 .standstill h2 { font: 600 44px/1 theme('fontFamily.display'); } .standstill p { max-width: 25em; font-size: 19px; line-height: 1.4; text-wrap: balance; } .standstill .btn { min-width: 220px; margin-top: 12px; }
 .standstill-fire { width: 58px; height: 87px; margin-bottom: 6px; }
 
+/* No graphics card here: the game's opening behind the word */
+.no-card { position: fixed; inset: 0; display: flex; flex-direction: column; color: rgb(var(--ui-text)); font-family: theme('fontFamily.body'); background: radial-gradient(60% 46% at 50% 40%, rgb(var(--ui-ember) / 0.3), transparent), rgb(var(--ui-ink)); }
+.no-card-film { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.no-card-word { position: relative; display: grid; gap: 10px; justify-items: start; margin-top: auto; padding: 120px max(24px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(24px, 5vw, env(safe-area-inset-left)); background: linear-gradient(transparent, rgb(var(--ui-ink) / 0.82) 34%, rgb(var(--ui-ink) / 0.94)); }
+.no-card-name { width: min(420px, 74vw); margin-bottom: 4px; }
+.no-card-word h2 { font: 600 27px/1.1 theme('fontFamily.display'); } .no-card-word p { max-width: 34em; font-size: 18px; line-height: 1.4; text-wrap: pretty; } .no-card-what { font-weight: 700; }
+.no-card-do { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 10px; } .no-card-do .btn { min-height: 48px; }
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) { .no-card-word { gap: 6px; padding-top: 60px; padding-bottom: max(14px, env(safe-area-inset-bottom)); } .no-card-name { width: 190px; } .no-card-word h2 { font-size: 22px; } .no-card-word p { max-width: 44em; font-size: 16px; line-height: 1.3; } .no-card-do { margin-top: 4px; } }
+
 /* The crate */
 .crate { grid-template: minmax(0, 1fr) auto auto / minmax(0, 1fr); gap: 18px; justify-items: center; }
 .crate-stage { display: grid; place-items: center; align-self: stretch; width: 100%; min-height: 0; container-type: size; }

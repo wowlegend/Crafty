@@ -7,6 +7,7 @@ import { Sparks } from '../ui/title/Flame.jsx';
 import { useT, type Line } from '../i18n/i18n.ts';
 import { Icon, Key } from '../ui/primitives/index.ts';
 import { useHudMode } from '../ui/hudLayout.ts';
+import { setActive } from '../input/inputState.ts';
 import { onTap } from '../input/touchTap.ts';
 import { measured, useWords } from '../store/words.ts';
 import type { GameState } from '../store/gameState.ts';
@@ -64,8 +65,8 @@ function GrandCard({ card }: { card: NonNullable<GameState['missionCard']> }) {
       <Sparks n={16} rise={150} spread={260} className="absolute inset-x-0 bottom-2 top-0" />
       <div className="relative py-3" style={{ background: 'linear-gradient(90deg, transparent, rgb(var(--ui-ink) / 0.74) 24%, rgb(var(--ui-ink) / 0.74) 76%, transparent)' }}>
         <div className="mx-auto h-px w-3/5" style={{ background: 'linear-gradient(90deg, transparent, rgb(var(--ui-accent)), transparent)' }} />
-        <div className="px-4 pt-2 font-display font-bold text-accent-raise" style={{ fontSize: 'clamp(29px, 4.6vw, 60px)', lineHeight: 1.05, textShadow: '0 2px 0 rgb(66 26 8 / 0.7), 0 0 34px rgb(var(--ui-ember) / 0.6)' }}>{t(id)}</div>
-        <div className="mx-auto max-w-[36em] px-4 pb-2 pt-1 text-md text-text" style={{ textWrap: 'balance' }}>{t(`${id}.text`)}</div>
+        <div className="px-4 pt-2 font-display font-bold text-accent-raise" style={{ fontSize: 'clamp(29px, 4.6vw, 60px)', lineHeight: 1.05, textShadow: '0 2px 0 rgb(66 26 8 / 0.7), 0 0 34px rgb(var(--ui-ember) / 0.6)' }}>{t(id, card.vars)}</div>
+        <div className="mx-auto max-w-[36em] px-4 pb-2 pt-1 text-md text-text" style={{ textWrap: 'balance' }}>{t(`${id}.text`, card.vars)}</div>
         {prize && <div data-testid="card-prize" className="mx-auto flex max-w-[36em] items-center justify-center gap-3 px-4 pb-2 text-lg font-bold text-rarity-legendary" style={{ textWrap: 'balance' }}><Icon name="crown" size={44} className="shrink-0" />{t(prize)}</div>}
         <div className="mx-auto h-px w-3/5" style={{ background: 'linear-gradient(90deg, transparent, rgb(var(--ui-accent)), transparent)' }} />
       </div>
@@ -93,7 +94,7 @@ export function SeaMapButton() {
   const t = useT();
   if (useHudMode() === 'keys') return <div data-testid="sea-map-open" className="sea-map halo"><Key>M</Key>{t('maps.chart.open')}</div>;
   return (
-    <button type="button" data-touch-btn data-testid="sea-map-open" className="sea-map cut" aria-label={t('maps.chart.title')} {...onTap(() => useGameStore.getState().setShowSeaMap(true))}>
+    <button type="button" data-touch-btn data-testid="sea-map-open" className="sea-map cut" aria-label={t('maps.chart.title')} {...onTap(() => { useGameStore.getState().setShowSeaMap(true); setActive(false); })}>
       <Icon name="map" size={22} />{t('maps.chart.open')}
     </button>
   );

@@ -67,6 +67,7 @@ function worker({ version = 'v2', precache = ['/'], models = [], files = {}, hea
     online.fetched.push(path);
     online.modes[path] = init?.cache;
     if (online.drops > 0) { online.drops -= 1; throw new TypeError('Failed to fetch'); }
+    if (online.early > 0) { online.early -= 1; return new Response('', { status: 404 }); }
     if (!online.up) throw new TypeError('Failed to fetch');
     if (online.answers) await new Promise((go) => { setTimeout(go, online.answers); });
     if (online.status !== 200) return new Response('come back tomorrow', { status: online.status });
@@ -283,6 +284,23 @@ describe('service worker — serving', () => {
       } finally { files['/'] = 'page v2'; }
     });
 
+    // scripts/ci/live.mjs stepBack: a new commit with the date of the game it brings back.
+    it('brings the good game back to who has a later, broken one here, whatever its date: at once where it answers in time, and at the next opening where not', async () => {
+      const page = (build) => `<meta name="build" content="${build}">`, broken = page('b 2026-12-25T10:00:00.000Z'), good = page('c 2026-12-25T09:00:00.000Z');
+      const player = async () => { const net = { ...files, '/': broken }, w = await installed({ files: net }); net['/'] = good; return { w, net }; };
+      const { w, net } = await player();
+      expect(await text(await w.request('/', { mode: 'navigate' }))).toBe(good);
+      const slow = (await player()).w;
+      vi.useFakeTimers();
+      for (const it of [w, slow]) it.online.answers = 3500;
+      expect([await after(slow, 3.1), await after(slow, 3.6), await after(w, 3.6)], 'nothing here knows yet that it was taken off').toEqual([broken, good, good]);
+      const next = worker({ version: 'v3', precache, files: net, caches: w.caches });
+      await next.lifecycle('install');
+      await next.lifecycle('activate');
+      next.online.up = false;
+      expect([await after(next, 1), [...w.caches.stores.keys()].filter((name) => name.includes('precache'))]).toEqual([good, ['crafty-precache-v3']]);
+    });
+
     it.each([['cannot be opened', () => Promise.reject(new Error('UnknownError'))], ['never answers', () => new Promise(() => {})]])('is not lost where the store of the kept files %s', async (_, open) => {
       const w = await installed();
       w.caches.open = open;
@@ -340,6 +358,12 @@ describe('service worker — serving', () => {
     w.online.up = false;
     expect(await text(await w.request('/assets/shared.js')), 'what came was not kept').toBe('both parts');
     await expect(w.request('/assets/other.js')).rejects.toThrow('Failed to fetch');
+  });
+
+  it('a page that was there before its files, as a new version went out, gets them once they are', async () => {
+    const w = worker({ files: { '/assets/shared.js': 'both parts' } });
+    w.online.early = 2;
+    expect(await text(await w.request('/assets/shared.js'))).toBe('both parts');
   });
 
   it('a host that varies its answers by Origin does not hide the kept copies from the page', async () => {
@@ -429,6 +453,15 @@ describe('service worker — what a build precaches', () => {
     const { precache, models } = emit([...BUILT, ...new Set(heavy)]);
     for (const kind of [/husk.*\.glb$/, /opening.*\.mp4$/, /colour.*\.avif$/]) expect(models.some((f) => kind.test(f)), `control: ${kind}`).toBe(true);
     expect(precache.filter((f) => heavy.includes(f.slice(1))).sort()).toEqual(['/assets/meadow-tall-D8Ty.avif', '/assets/meadow-wide-D8Ty.avif']);
+    expect(precache.filter((f) => models.includes(f))).toEqual([]);
+  });
+
+  it('lists what the last giant is made of apart from what an install fetches', () => {
+    // The giant's are packed, and its pictures are nobody else's.
+    const met = ['assets/giant.glb-CKKZ0KIx.gz', 'assets/gold.bin-D9bTYY4U.gz', 'assets/grain-nSXhfMWH.webp', 'assets/husk-k.glb', 'assets/land.color-s8zPureE.webp'];
+    const { precache, models } = emit([...BUILT, ...met, 'assets/grain-1xjC4kKm.js', 'assets/golden-crown-BWwW2tOn.webp']);
+    expect(models).toEqual(met.map((f) => `/${f}`));
+    expect(precache).toEqual(expect.arrayContaining(['/assets/grain-1xjC4kKm.js', '/assets/golden-crown-BWwW2tOn.webp']));
     expect(precache.filter((f) => models.includes(f))).toEqual([]);
   });
 

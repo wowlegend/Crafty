@@ -121,7 +121,16 @@ async function page({ webgpu, sharp, paper }, width, height) {
       const pen = paper.createCanvas(this.width, this.height).getContext('2d');
       let copied = false;
       const own = {
-        drawImage: (from, x, y, w = from.width, h = from.height) => { copied = true; for (let j = 0; j < h; j++) this.data.set(from.data.subarray(((y + j) * from.width + x) * 4, ((y + j) * from.width + x + w) * 4), j * this.width * 4); },
+        drawImage: (from, x, y, w = from.width, h = from.height, tx = 0, ty = 0, tw = w, th = h) => {
+          copied = true;
+          if (tw === w && th === h) { for (let j = 0; j < h; j++) this.data.set(from.data.subarray(((y + j) * from.width + x) * 4, ((y + j) * from.width + x + w) * 4), ((ty + j) * this.width + tx) * 4); return; }
+          const within = (v, n) => Math.min(n - 1, Math.max(0, v));
+          for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) {
+            const u = within((i + 0.5) * w / tw - 0.5, w), v = within((j + 0.5) * h / th - 0.5, h), i0 = Math.floor(u), j0 = Math.floor(v), fu = u - i0, fv = v - j0;
+            const at = (a, b) => ((y + within(b, h)) * from.width + x + within(a, w)) * 4, o = ((ty + j) * this.width + tx + i) * 4, d = from.data;
+            for (let c = 0; c < 4; c++) this.data[o + c] = (d[at(i0, j0) + c] * (1 - fu) + d[at(i0 + 1, j0) + c] * fu) * (1 - fv) + (d[at(i0, j0 + 1) + c] * (1 - fu) + d[at(i0 + 1, j0 + 1) + c] * fu) * fv;
+          }
+        },
         getImageData: (...at) => (copied ? { data: this.data } : pen.getImageData(...at)),
       };
       // What is drawn by hand there (missions/giant/giantSheet.ts) is drawn on paper.
@@ -222,6 +231,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn = 
       }).catch((e) => { console.error(e.message); failed?.(e); });
       return img;
     };
+    await (await load('/src/world/blockTexels')).loadBlockTexels();
     const { createWebGPURenderer } = await load('/src/render/webgpuRenderer');
     const renderer = await createWebGPURenderer({ canvas, antialias: !finish, depth: !finish });
     // The models' pictures stay plain unless asked: a processor takes seconds to pack one model's, and the picture is the same.

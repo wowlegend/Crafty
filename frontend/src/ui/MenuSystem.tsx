@@ -3,7 +3,7 @@ import { Suspense, useEffect, useState, useSyncExternalStore, type ReactNode } f
 import { AnimatePresence } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
 import {
-  AchievementsPanel, BuildingTools, ChestInventoryPanel, ControlsPanel, CoopPanel, CratePanel, CreditsScreen, FieldGuidePanel, ForgePanel, HomeScreenPage,
+  AchievementsPanel, BuildingTools, ChestInventoryPanel, ControlsPanel, CoopPanel, CratePanel, CreditsScreen, DarkPage, FieldGuidePanel, ForgePanel, HomeScreenPage,
   Inventory, LandMapPage, PicturePage, PowersPanel, PupNamePanel, QuestLog, SeaMapPanel, SettingsPanel, TradingInterface, WorldManager,
 } from './panels/lazyPanels.ts';
 import { Standstill } from './Standstill.tsx';
@@ -11,7 +11,6 @@ import { PanelTabs } from './PanelTabs.tsx';
 import { FullScreenButton } from './FullScreenButton.tsx';
 import { openOnly, shutPanel } from './panelGroups.ts';
 import { shouldShowTitleMenu, shouldShowResumeOverlay, isAnyPanelOpen, PANEL_FLAGS, type PanelFlag } from './panelState.ts';
-import { ACHIEVEMENTS, statsOr } from '../quests/journal.ts';
 import { isTouchDevice } from '../input/touchDevice.ts';
 import { requestGameLock } from '../input/pointerLock.ts';
 import { onCompany } from '../net/players.ts';
@@ -36,11 +35,7 @@ function onceDrawn(go: () => void) {
 }
 
 interface Closes { onClose: () => void }
-// The quest log's two pages read it themselves: it counts every block and every spell, and the menus need not hear of each.
-const Feats = ({ onClose }: Closes) => {
-  const log = useGameStore((s) => s.questState);
-  return <AchievementsPanel achievements={ACHIEVEMENTS} unlockedAchievements={new Set(log?.unlockedAchievements)} stats={statsOr(log?.stats)} onClose={onClose} />;
-};
+// The quest log's page reads it itself: it counts every block and every spell, and the menus need not hear of each.
 const Quests = ({ onClose }: Closes) => <QuestLog quests={useGameStore((s) => s.questState?.quests) ?? []} onClose={onClose} />;
 /** What a panel was opened on, to its end: the store lets go of it as it closes, and to an open chest that is a chest broken under its reader. */
 function useOpenedOn<T>(now: T | null) {
@@ -85,6 +80,15 @@ export function MenuSystem({ showStats, setShowStats }: { showStats: boolean; se
   useEffect(() => { useGameStore.setState({ atTitle }); }, [atTitle]);
   useEffect(() => { useGameStore.setState({ panelCovering }); }, [panelCovering]);
 
+  // Whoever asked for a night with friends (title/TitleScreen.tsx) finds the invite made, once.
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get('hold') !== 'friends') return;
+    history.replaceState(null, '', '?hold');
+    openFromTitle('friends');
+    void import('../net/session.ts').then(({ openWorld }) => openWorld());
+  }, []);
+
+  const Send = useGameStore((s) => s.lordViews?.Send);
   const goesOn = useSyncExternalStore(onCompany, inSession); // friends come and go while it is up
 
   // Whether play was ever live. Until then the way back is the last step of a Start pressed early, not a pause.
@@ -105,7 +109,7 @@ export function MenuSystem({ showStats, setShowStats }: { showStats: boolean; se
       <PanelTabs onClose={() => { openOnly(null); leavePanel(); }} />
       <AnimatePresence>
         {panel('showControls', (onClose) => <ControlsPanel onClose={onClose} />)}
-        {panel('showAchievements', (onClose) => <Feats onClose={onClose} />)}
+        {panel('showAchievements', (onClose) => <AchievementsPanel onClose={onClose} />)}
         {panel('showPowers', (onClose) => <PowersPanel onClose={onClose} />)}
         {panel('showChestInterface', (onClose) => <Chest onClose={onClose} />)}
         {panel('showInventory', (onClose) => <Inventory onClose={onClose} />)}
@@ -117,6 +121,7 @@ export function MenuSystem({ showStats, setShowStats }: { showStats: boolean; se
         {panel('showQuestLog', (onClose) => <Quests onClose={onClose} />)}
         {panel('showForge', (onClose) => <ForgePanel onClose={onClose} />)}
         {panel('showCrates', (onClose) => <CratePanel onClose={onClose} />)}
+        {panel('showDark', (onClose) => <DarkPage onClose={onClose} />)}
         {panel('showBuildingTools', (onClose) => <BuildingTools onClose={onClose} />)}
         {panel('showSettings', (onClose) => <SettingsPanel onClose={onClose} showStats={showStats} setShowStats={setShowStats} />)}
         {panel('showWorldManager', (onClose) => <WorldManager onClose={onClose} onOpenHomeScreen={() => openOnly('showHomeScreen')} onPlay={() => { shutPanel('showWorldManager'); enterPlay(); }} />)}
@@ -136,6 +141,7 @@ export function MenuSystem({ showStats, setShowStats }: { showStats: boolean; se
       {stopped && <Standstill late={!played} testId="resume-overlay" actionTestId="resume-button" title={t(played ? (goesOn ? 'ui.goes_on' : 'ui.paused') : 'ui.awake')}
         text={t(played ? (goesOn ? 'ui.goes_on_hint' : 'ui.resume_hint') : 'ui.awake_hint')} action={t(played ? 'ui.resume' : 'ui.play')} onPress={enterPlay} />}
       {stopped && played && <FullScreenButton className="pause-fill" />}
+      {stopped && played && Send && <Send />}
     </>
   );
 }

@@ -2,29 +2,36 @@
 // holds). The masthead of each stands out of the water with a lamp on it that never went out: it is what somebody on the shore sees, and asks about. She
 // is the pirates' wreck (wreckShape.ts), so where her planks are is known, and what the sea grows on them is worked out here. Where
 // one lies comes from the world's hashes and the bed alone. Pure.
+import { onStack } from './seaStacks.ts';
 import { hash01 } from '../game/grassVariation.ts';
 import type { BiomeName } from './biomeTable.ts';
 import { COVER_KIND as K } from './coverKinds.ts';
 import { SEA_LEVEL } from './oceanProfile.ts';
-import type { Bed } from './shoals.ts';
+import { columnSurface } from './columnSurface.ts';
+import { landBeforeMissions } from './heightAt.ts';
+import { isSeaColumn } from './oceanProfile.ts';
+import { seaAt } from '../sea/seaColumn.ts';
+import type { Noise } from './worldNoise.ts';
 import { BOW_X, BREACH, deckB, hullAt, KEEL_Z, lie, railB, STERN_X, SUNK } from './wreckShape.ts';
 
 type P3 = [number, number, number];
-export interface Wreck { key: string; x: number; z: number; /** The bed at her middle. */ y: number; /** Her own frame's turn about y. */ yaw: number }
+export interface Wreck { key: string; x: number; z: number; /** The sand at her middle, as it is drawn: half a cell over its column's height (smoothChunk.ts). */ y: number; /** Her own frame's turn about y. */ yaw: number }
 export const WRECK_SQUARE_M = 420;
 /** How far down her middle may lie, metres, and how far the bed about her may rise or fall. */
 const SHALLOW = 10, DEEP = 21.8, UNEVEN = 2.2;
 /** How far from her middle she reaches, and what grows about her. */
 export const WRECK_REACH_M = 24;
 
-/** The wreck of square (i, j), or null: of its deep level places the one with a shore nearest, so that her mast is seen from it. */
-export function wreckIn(i: number, j: number, bed: (x: number, z: number) => Bed): Wreck | null {
-  const roll = (salt: number) => hash01(i, j, 6200 + salt);
+/** The wreck of square (i, j), or null: of its deep level places the one with a shore nearest, so that her mast is seen from it. None
+ *  in the pirates' sea: ships sail there, and her mast would come up through their decks. */
+export function wreckIn(i: number, j: number, noise2D: Noise): Wreck | null {
+  const roll = (salt: number) => hash01(i, j, 6200 + salt), landAt = landBeforeMissions(noise2D);
+  const bed = (x: number, z: number) => { const c = columnSurface(noise2D, Math.floor(x), Math.floor(z)); return { groundY: c.groundY, isWater: isSeaColumn(c.surfaceY), rock: onStack(c.continent), biome: c.biome.name }; };
   if (roll(0) > 0.8) return null;
   let best: Wreck | null = null, least = Infinity;
   for (let k = 0; k < 26; k++) {
     const x = Math.floor((i + 0.08 + 0.84 * roll(10 + k * 2)) * WRECK_SQUARE_M) + 0.5, z = Math.floor((j + 0.08 + 0.84 * roll(11 + k * 2)) * WRECK_SQUARE_M) + 0.5, here = bed(x, z), down = SEA_LEVEL - here.groundY;
-    if (!here.isWater || here.biome === 'swamp' || down < SHALLOW || down > DEEP) continue;
+    if (!here.isWater || here.biome === 'swamp' || down < SHALLOW || down > DEEP || seaAt(noise2D, Math.floor(x), Math.floor(z), landAt)) continue;
     let level = true;
     for (let q = 0; q < 14 && level; q++) {
       const a = q * 2.4, r = q < 6 ? 8 : 15, at = bed(x + Math.sin(a) * r, z + Math.cos(a) * r);
@@ -32,8 +39,12 @@ export function wreckIn(i: number, j: number, bed: (x: number, z: number) => Bed
     }
     if (!level) continue;
     let shore = 400;
-    for (let q = 0; q < 12; q++) for (const r of [35, 60, 95, 140]) if (r < shore && !bed(x + Math.sin(q * 0.5236) * r, z + Math.cos(q * 0.5236) * r).isWater) { shore = r; break; }
-    if (shore < least) { least = shore; best = { key: `${i} ${j}`, x, z, y: here.groundY, yaw: roll(1) * 6.2832 }; }
+    for (let q = 0; q < 12; q++) for (const r of [35, 60, 95, 140]) {
+      if (r >= shore) break;
+      const at = bed(x + Math.sin(q * 0.5236) * r, z + Math.cos(q * 0.5236) * r);
+      if (!at.isWater && !at.rock) shore = r;
+    }
+    if (shore < least) { least = shore; best = { key: `${i} ${j}`, x, z, y: here.groundY + 0.5, yaw: roll(1) * 6.2832 }; }
   }
   return best;
 }

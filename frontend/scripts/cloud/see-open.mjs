@@ -71,6 +71,20 @@ try {
     for (const it of [way, app.locator('.title-play')]) { const box = await it.boundingBox(); if (!box || box.y < 0 || box.y + box.height > height) throw new Error(`something of the title is off the screen inside an app, ${width} by ${height}`); }
   }
   await app.close();
+  // A browser that has no graphics card for it: the game as it looks, and the one step that helps there.
+  for (const [name, width, height, userAgent] of [['no-card-upright', 390, 844, 'Mozilla/5.0 (Android 16; Mobile; rv:147.0) Gecko/147.0 Firefox/147.0'], ['no-card-sideways', 844, 390, 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.6 Mobile/15E148 Safari/604.1'], ['no-card', 1280, 720]]) {
+    const bare = await browser.newPage({ viewport: { width, height }, userAgent });
+    await bare.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'gpu', { get: () => undefined }); });
+    await bare.goto(AT);
+    const step = bare.locator('.no-card-do .btn').first();
+    await step.waitFor({ timeout: 90_000 });
+    await sleep(4000);
+    await bare.screenshot({ path: `${OUT}/${name}.png`, timeout: 60_000 });
+    const box = await step.boundingBox(), film = await bare.locator('.no-card-film').evaluate((v) => v.currentTime);
+    if (!box || box.y < 0 || box.y + box.height > height) throw new Error(`what helps a browser with no card is off the screen of ${width} by ${height}`);
+    console.log(`no card at ${width} by ${height}: the film is at ${film.toFixed(1)} s`);
+    await bare.close();
+  }
   await page.getByTestId('title-friends').click({ timeout: 90_000 });
   await page.getByTestId('coop-world').waitFor({ timeout: 30_000 });
   await shot('0-way');

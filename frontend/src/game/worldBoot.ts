@@ -175,23 +175,29 @@ export function settleBoot(session: Pick<Storage, 'getItem' | 'removeItem'> | nu
 /** An index entry of a world this player owns: the World Manager's own "My Worlds" rule. */
 const ownedEntry = (w: WorldEntry) => !!w && typeof w.id === 'string' && (w.is_owner || w.id.startsWith('local_'));
 
+/** A world made from a night that somebody sent (night/openNight.ts), till it was played on into the dusk after: from there it is the player's own as any other. */
+const onLoan = (data: WorldSave) => !!data.game_state?.sentNight && !(Number(data.progression?.nightCount) > Number(String(data.game_state.sentNight).split('.')[3]));
+
 /**
  * The world a plain visit continues: the first entry of the index whose save reads. writeWorld puts the world it wrote
  * first, so that is the most recently written world the player owns. A world nobody named and nothing was earned in
  * (saves.emptyPlaceholder) is passed over for an older one that holds something: until lane L2 every visit minted one,
  * so a player's newest world can be a fresh Start they abandoned before finding their own. With none earned or named,
- * the newest.
+ * the newest. A world where the night is held is found by its own line of the title (vigil/start.ts), and stands behind every story;
+ * so does one made from a night that a friend sent, whose hero is no more than lent (onLoan): `lent` false leaves those out.
  */
-export function latestOwnedWorld(saves: Pick<Saves, 'listWorlds' | 'readWorld' | 'emptyPlaceholder'>): Found | null {
-  let newest: Found | null = null;
+export function latestOwnedWorld(saves: Pick<Saves, 'listWorlds' | 'readWorld' | 'emptyPlaceholder'>, lent = true): Found | null {
+  let newest: Found | null = null, vigil: Found | null = null, sent: Found | null = null;
   for (const entry of saves.listWorlds()) {
     if (!ownedEntry(entry)) continue;
     const data = saves.readWorld(entry.id);
     if (!data) continue;
-    if (!saves.emptyPlaceholder?.(entry, data)) return { entry, data };
-    newest = newest || { entry, data };
+    if (saves.emptyPlaceholder?.(entry, data)) newest = newest || { entry, data };
+    else if (data.game_state?.vigil) vigil = vigil || { entry, data };
+    else if (onLoan(data)) sent = sent || (lent ? { entry, data } : null);
+    else return { entry, data };
   }
-  return newest;
+  return vigil ?? sent ?? newest;
 }
 
 /**
@@ -202,7 +208,7 @@ export function latestOwnedWorld(saves: Pick<Saves, 'listWorlds' | 'readWorld' |
 export function visitorsWorld(saves: Saves, session: Pick<Storage, 'getItem'> | null): Found | null {
   const note = session ? readBootNote(session) : null;
   const noted = note?.world ? notedWorld(saves, note.world) : null;
-  return noted && !saves.emptyPlaceholder?.(noted.entry, noted.data) ? noted : latestOwnedWorld(saves);
+  return noted && !onLoan(noted.data) && !saves.emptyPlaceholder?.(noted.entry, noted.data) ? noted : latestOwnedWorld(saves, false);
 }
 
 function notedWorld(saves: Saves, id: string): Found | null {

@@ -2,10 +2,10 @@
 // drawn under it. Pressing the first line plays: the picture lets go and the camera comes down from render/titleView.js's
 // arc over their world to the player's eyes.
 import { Suspense, useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
-import { m, useIsPresent } from 'framer-motion';
+import { usePresence } from 'framer-motion';
 import { hasOpenWorlds } from '../../net/invited.ts';
 import { Button, Icon } from '../primitives/index.ts';
-import type { IconName } from '../primitives/Icon.tsx';
+import type { TitleIcon } from '../primitives/Icon.tsx';
 import { LocaleToggle } from '../LocaleToggle.tsx';
 import { useT } from '../../i18n/i18n.ts';
 import type { GameState } from '../../store/gameState.ts';
@@ -26,6 +26,9 @@ import { homeSaid, homeWord } from '../keepWorlds.ts';
 import { HomeScreenOffer, InsideAppOffer } from '../panels/lazyPanels.ts';
 import { insideApp } from '../../input/insideApp.ts';
 
+/** How long it takes to go (theme/firelight.css title-out). */
+const GOES_MS = 450;
+
 /** The line under Continue: the world's name, its level, and when it was last saved in play. */
 function continueCaption(world: NonNullable<GameState['continueWorld']>, t: ReturnType<typeof useT>, locale: string) {
   const parts = [worldName(world, locale), t('menu.level', { n: world.level })];
@@ -42,7 +45,7 @@ const HELD = { stopped: 'menu.heldStopped', unreadable: 'menu.heldUnreadable', n
 /** The page shows a friend's world. */
 const visiting = () => !!net.save;
 
-const Line = ({ icon, children, ...props }: ComponentProps<'button'> & { icon: IconName }) => (
+const Line = ({ icon, children, ...props }: ComponentProps<'button'> & { icon: TitleIcon }) => (
   <button type="button" className="title-line" {...props}><Icon name={icon} size={22} className="flex-none" /><span>{children}</span></button>
 );
 
@@ -55,7 +58,7 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
   const t = useT();
   const locale = useGameStore((s) => s.locale);
   const world = useGameStore((s) => s.continueWorld);
-  const held = useGameStore((s) => s.bootHeld);
+  const held = useGameStore((s) => s.bootHeld), vigil = useGameStore((s) => s.vigil);
   const notice = useGameStore((s) => s.titleNotice), way = useGameStore((s) => s.titleWay);
   const built = useGameStore((s) => s.isSpawnChunkLoaded), drawn = useGameStore((s) => s.worldDrawn);
   // Graphics lost behind the title (a phone short of memory): there is no game to lose, so the page recovers by itself when
@@ -95,22 +98,27 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
   }, [onKeyDown]);
 
   // Going, it takes no press: a thumb put down on it to walk as it fades was held by the line under it, and the lift opened that line's page.
-  const here = useIsPresent();
+  const [here, gone] = usePresence();
+  useEffect(() => {
+    if (here) return undefined;
+    const id = setTimeout(gone, GOES_MS);
+    return () => clearTimeout(id);
+  }, [here, gone]);
   return (
-    <m.div className={rests ? 'title title-rests' : 'title'} style={here ? undefined : { pointerEvents: 'none' }} data-testid="title-screen" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.45 }}>
+    <div className={rests ? 'title title-rests' : 'title'} data-goes={!here || undefined} data-testid="title-screen">
       <TitleBackdrop alive={built && drawn} />
       <div className="title-shade" />
       <div className="title-stage">
-        <m.div className="title-mark" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.2, 0, 0, 1] }}>
+        <div className="title-mark">
           <Wordmark className="w-full" />
           <p data-testid="title-tagline" className="title-tagline">{t('menu.tagline')}</p>
-        </m.div>
-        <m.nav ref={list} aria-label={t('a11y.titleMenu')} className="title-list" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.25 }}>
+        </div>
+        <nav ref={list} aria-label={t('a11y.titleMenu')} className="title-list">
           <div>
             <Button variant="primary" size={null} onClick={lost ? recover : play} className="title-play" data-testid={world ? 'title-continue' : 'title-start'}>
-              {world ? t('menu.continue') : t('menu.start')}
+              {vigil ? t('menu.hold') : world ? t('menu.continue') : t('menu.start')}
             </Button>
-            {world && <p data-testid="title-continue-meta" className="title-note">{continueCaption(world, t, locale)}</p>}
+            {world && <p data-testid="title-continue-meta" className="title-note">{vigil ? t('menu.hold.meta', { n: vigil.held, best: vigil.best }) : continueCaption(world, t, locale)}</p>}
             {/* The boot did not open the newest world (game/worldBoot.js bootHeld): the title says why. */}
             {!world && held && (
               <p data-testid="title-held" className="title-note">{t(HELD[held.reason], { name: worldName(held, locale) })}</p>
@@ -118,6 +126,7 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
           </div>
           {!world && held && held.reason !== 'unreadable' && <Line icon="replay" onClick={() => go({ world: held.id })} data-testid="title-held-retry">{t(held.reason === 'newer' ? 'noCard.again' : 'menu.openAnyway')}</Line>}
           {world && <Line icon="seed" onClick={() => go({ fresh: true })} data-testid="title-new-world">{t('menu.newWorld')}</Line>}
+          {!vigil && !visiting() && <Line icon="moon" onClick={() => { location.search = 'hold=friends'; }} data-testid="title-hold">{t('menu.hold.friends')}</Line>}
           {!visiting() && <Line icon="heart" onClick={() => onOpen('friends')} data-testid="title-friends">{t('menu.friends')}</Line>}
           {hasOpenWorlds && !visiting() && <Line icon="fire" onClick={() => { location.search = 'open'; }} data-testid="title-everyone">{t('menu.everyone')}</Line>}
           <Line icon="globe" onClick={() => onOpen('worlds')} data-testid="title-worlds">{t('menu.worlds')}</Line>
@@ -125,7 +134,7 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
           {!world && fromIcon() && <Line icon="to-home" onClick={() => onOpen('worlds')} data-testid="title-bring">{t('menu.bring')}</Line>}
           {way && !visiting() && <Line icon="to-home" onClick={() => location.assign(way.href)} data-testid="title-move">{t(way.say, { to: way.to })}</Line>}
           {notice && <p role="alert" data-testid="title-notice" className="title-note">{t(notice)}</p>}
-        </m.nav>
+        </nav>
         {inside && !visiting() && <Suspense fallback={null}><InsideAppOffer inside={inside} /></Suspense>}
         {offers && <Suspense fallback={null}><HomeScreenOffer onOpen={() => onOpen('homeScreen')} /></Suspense>}
       </div>
@@ -134,6 +143,6 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
         <LocaleToggle />
         <FullScreenButton className="title-fill" />
       </div>
-    </m.div>
+    </div>
   );
 }

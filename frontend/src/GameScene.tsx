@@ -6,7 +6,6 @@ import { useGameStore } from './store/useGameStore.jsx';
 import { PerformanceMonitor } from '@react-three/drei/core/PerformanceMonitor.js';
 import { PointerLook } from './render/PointerLook.ts';
 import { SpatialAudioController } from './render/SpatialAudioController.ts';
-import { Feast } from './render/Feast.tsx';
 import { LightningDriver } from './render/LightningDriver.ts';
 import { Physics } from '@react-three/rapier';
 import './game/goneBodies.ts'; // before the first body is made
@@ -36,9 +35,8 @@ import { createStill, hearNews, worldStands } from './render/stillPicture.ts';
 import { startTerrain } from './world/terrainStream.ts';
 import { inCompany, onCompany } from './net/players.ts';
 import { beat } from './render/browserBeat.ts';
-import { DiaryKeeper } from './render/DiaryKeeper.tsx';
 import { FrameStats } from './ui/panels/lazyPanels.js';
-import { lazySlot } from './utils/late.ts';
+import { Later, lazySlot } from './utils/late.ts';
 import { WeatherSystem } from './render/WeatherSystem.tsx';
 import { watchDeviceLoss, trackRenderer, trackedRenderer } from './render/glDiagnostics.js';
 import { configureCreatedRenderer } from './render/createdRenderer.js';
@@ -48,7 +46,7 @@ import { Shutter } from './render/Shutter.tsx';
 import { paceFor, TITLE_IDLE_MS } from './render/canvasPace.js';
 import { useIdle } from './render/useIdle.ts';
 import { usePixelBudgetDpr, upscaledDpr } from './render/pixelBudget.js';
-import { leftTier } from './render/deviceTier.ts';
+import { easedTo, leftTier } from './render/deviceTier.ts';
 import { CHUNK_SIZE } from './world/chunkLayout.ts';
 import { createGovernor, governorDecline, governorEases, governorSamples, governorWarm, renderDistanceFor, settledAfter } from './render/tierGovernor.js';
 import { quietFor } from './utils/turns.ts';
@@ -57,7 +55,7 @@ import { fetchAhead, heroAhead } from './render/fetchAhead.ts';
 import { DRAGON_MODEL_URL } from './dragon/model.ts';
 import { registerTestHook } from './devtest/testBridge.ts';
 import { holdLean } from './devtest/leanScene.ts';
-import { sharedVoxelTextures, fitFilteringToRenderer } from './world/proceduralTextures.js';
+import { sharedVoxelTextures, fitFilteringToRenderer } from './world/blockTextures.ts';
 import { FrameStall } from './devtest/FrameStall.tsx';
 import { PointLightPool } from './render/lightPool.jsx';
 import { LanternLights } from './render/LanternLights.jsx';
@@ -67,6 +65,9 @@ import type { Triple } from './types/place.ts';
 
 // What flies about waits for the world, as the arms' pictures do.
 const ScatterView = lazySlot(() => import('./scatter/ScatterView.tsx'));
+// The village's fireworks go up nine seconds into a night that is a feast.
+const Feast = lazySlot(() => import('./render/Feast.tsx').then((m) => ({ default: m.Feast })));
+const DiaryKeeper = lazySlot(() => import('./render/DiaryKeeper.tsx').then((m) => ({ default: m.DiaryKeeper })));
 const CoopScene = lazySlot(() => import('./net/ui/CoopScene.tsx').then((m) => ({ default: m.CoopScene })));
 
 // The renderer's construction options. Built once: R3F reads `gl` only when it creates the renderer.
@@ -157,15 +158,22 @@ export const GameScene = React.memo(function GameSceneRender({
   const renderDistance = renderDistanceFor(qualityTier, renderDistancePin);
   // THE TIER GOVERNOR (render/tierGovernor.js): one per canvas, for the session. The one path from a PerformanceMonitor
   // decision (or the DEV signal hook below) to the store.
-  const [governor] = useState(createGovernor);
+  const [governor] = useState(() => createGovernor(useGameStore.getState().pointsEased, performance.now()));
   const settled = useSettled(drawn && !atTitle);
   const governorStep = useRef((kind: 'decline' | 'incline', monitor?: { index: number }) => {
     // A monitor's first window is warm-up (render/tierGovernor.js governorWarm). The DEV signal hook passes no monitor.
     if (monitor && !governorWarm(monitor.index)) return null;
     const st = useGameStore.getState();
     if (st.pictureHeld) return null;
-    const eased = monitor ? governorEases(governor, kind, performance.now()) : null;
-    if (eased !== null) { if (eased !== st.pointsEased) useGameStore.setState({ pointsEased: eased }); return null; }
+    const eased = monitor ? governorEases(governor, kind, performance.now(), st.qualityTier) : null;
+    if (eased !== null) {
+      if (kind === 'decline' && eased < 0.65) leftTier(st.qualityTier); // the next visit opens with the cheapest there is
+      if (eased !== st.pointsEased) {
+        useGameStore.setState({ pointsEased: eased });
+        if (st.qualityTier === 'low') easedTo(eased);
+      }
+      return null;
+    }
     const next = governorDecline(governor, st.qualityTier);
     if (next || st.qualityTier === 'low') leftTier(st.qualityTier);
     if (!next) return null;
@@ -305,7 +313,7 @@ export const GameScene = React.memo(function GameSceneRender({
         )}
         <ChainDrawsAlone />
         {import.meta.env.DEV && <FrameStall />}
-        <DiaryKeeper playing={pace.governor && governorSamples(pace, frameCap)} />
+        <Later soon><DiaryKeeper playing={pace.governor && governorSamples(pace, frameCap)} /></Later>
         {/* FRAME CAP (render/FrameCap.jsx): paces the 'demand' loop the Canvas prop above switches on. */}
         <FrameCap fps={pace.fps} active={pace.loop === 'demand'} testHooks drivesHud asksBeat still={still} />
 
@@ -330,7 +338,7 @@ export const GameScene = React.memo(function GameSceneRender({
         <WeatherSystem />
         {/* Storm lightning (EXTERNAL-BASELINE-R2 #4): flash + thunder while a storm is on. */}
         <LightningDriver />
-        <Feast />
+        <Later><Feast /></Later>
 
         <PointerLook />
 

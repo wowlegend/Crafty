@@ -36,25 +36,29 @@ export const firstFight = {
     await p.fight({ m: 30, limit: 60, done: () => S().hearthLit === true });
     await p.until(() => S().hearthLit === true, 10, 'the Hearth to light when the husk falls');
     // The pack, then the brute, then the crate it leaves. With some of the pack lost over the ridge the brute comes half a minute later.
+    const lies = () => [...eyes().loot.entities].find((e) => e.item === CRATE), whole = (box) => [...eyes().loot.entities].includes(box) && box.strike?.burstAt === undefined;
     for (let i = 0; i < 45 && S().crates.opened === 0; i++) {
-      await p.fight({ m: 40, limit: 40, home: HEARTH, leash: 40, done: () => S().showCrates || [...eyes().loot.entities].some((e) => e.item === CRATE) });
-      if (S().showCrates) { // the game brings it up itself, between two presses of a fight's buttons
+      await p.fight({ m: 40, limit: 40, home: HEARTH, leash: 40, done: () => S().showCrates || !!lies() });
+      if (S().showCrates) { // it went in the bag, so the game brings its page up, between two presses of a fight's buttons
         await p.tap('crate-open', 15);
-        const won = (await p.show('crate-won', 15)).dataset.weapon;
+        await p.show('crate-won', 15);
         await p.seconds(1);
-        if (byId('crate-equip')) {
-          await p.tap('crate-equip');
-          if (S().equipment.weapon !== won) p.fail(`"Equip it" left ${S().equipment.weapon} in hand, not ${won}`);
-        }
         await p.close();
         break;
       }
-      const box = [...eyes().loot.entities].find((e) => e.item === CRATE);
-      // It opens by itself on the way too, and then there is nowhere left to go.
-      const unless = (at) => () => (S().showCrates ? body() : at());
+      const box = lies();
       // On a cottage's roof, with the crate at the foot of its wall: down again, as anyone would.
-      if (box && body().feet > box.position.y + 2) await p.walk(unless(() => HEARTH), { within: 5, limit: 30, what: 'the way down from the roof' });
-      if (box) await p.walk(unless(() => ([...eyes().loot.entities].includes(box) ? box.position : body())), { within: 0.5, limit: 40, what: 'the crate' });
+      if (box && body().feet > box.position.y + 2) await p.walk(() => HEARTH, { within: 5, limit: 30, what: 'the way down from the roof' });
+      if (box) await p.walk(() => (whole(box) ? box.position : body()), { within: 1.7, limit: 40, what: 'the crate' });
+      // Broken open: it gives at the second blow, or it is a better one.
+      for (let n = 0; box && whole(box) && n < 8; n++) { await p.hit({ x: box.position.x, y: box.position.y + 0.4, z: box.position.z }); await p.seconds(0.3); }
+      if (S().crates.opened > 0) {
+        const won = (await p.show('crate-card', 15)).dataset.weapon;
+        if (S().equipment.weapon !== won) {
+          if (p.hands.kind === 'touch') await p.tap('crate-take'); else { if (p.hands.kind === 'pad') p.hands.press('l2', 'up'); else p.hands.key('KeyU'); await p.step(4); }
+          if (S().equipment.weapon !== won) p.fail(`"Equip it" left ${S().equipment.weapon} in hand, not ${won}`);
+        }
+      }
       await p.seconds(1);
     }
     if (S().crates.opened < 1) p.fail('the first fight ended with no crate opened');

@@ -1,0 +1,33 @@
+/* wonders.css: a wonder in a weapon (WonderCard.tsx), and Mara's page of them (ui/panels/WonderLook.tsx). Gold, as all magic is. */
+.wonder { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; padding: 10px 14px 11px 10px; text-align: start; border-radius: 10px;
+  background: linear-gradient(100deg, rgb(255 198 90 / 0.2), rgb(255 198 90 / 0.05) 70%, transparent); box-shadow: inset 0 0 0 1px rgb(255 206 120 / 0.34); }
+.wonder-sign { display: grid; place-items: center; width: 50px; height: 50px; flex: none; border-radius: 50%; color: #FFE3A6; background: radial-gradient(circle at 50% 45%, rgb(255 190 80 / 0.55), rgb(120 66 8 / 0.5) 60%, rgb(40 22 4 / 0.55)); box-shadow: 0 0 18px rgb(255 184 74 / 0.42), inset 0 0 0 1.5px rgb(255 220 150 / 0.65); }
+.wonder-text { display: grid; gap: 2px; min-width: 0; } .wonder-text > b { display: flex; align-items: center; gap: 9px; font: 600 20px/1.15 theme('fontFamily.display'); color: #FFE0A0; } .wonder-text > span { font-size: 16px; line-height: 1.32; color: rgb(var(--ui-text) / 0.94); text-wrap: pretty; }
+.wonder-pips { display: inline-flex; gap: 4px; } .wonder-pips > i { width: 7px; height: 7px; rotate: 45deg; background: rgb(255 224 160 / 0.2); box-shadow: inset 0 0 0 1px rgb(255 224 160 / 0.5); } .wonder-pips > i[data-on] { background: #FFD27A; box-shadow: 0 0 6px rgb(255 190 80 / 0.9); }
+/* In what a crate held it comes last, once the weapon has been seen. */
+.crate-told > .wonder { animation: wonder-in 520ms 900ms cubic-bezier(.2, 1.5, .4, 1) both; } .crate-told > .wonder .wonder-sign { animation: wonder-lit 900ms 1000ms ease-out both; }
+.wonder-note { font-size: 15px; line-height: 1.3; color: rgb(var(--ui-text) / 0.7); } .wonder-note[data-new] { color: #FFD27A; font-weight: 600; }
+@keyframes wonder-in { from { opacity: 0; transform: translateX(-14px) scale(0.94); } }
+@keyframes wonder-lit { 0% { box-shadow: 0 0 0 rgb(255 214 130 / 0); filter: brightness(1); } 35% { box-shadow: 0 0 60px 14px rgb(255 214 130 / 0.95); filter: brightness(2.2); } }
+.look > .wonder { grid-column: 1 / -1; width: 100%; }
+/* A small screen sets what is looked at beside its picture; here is none, and all of it goes across. */
+.wonder-look { grid-template-columns: minmax(0, 1fr); } .wonder-look > .look-name, .wonder-look > .look-text { justify-self: center; text-align: center; }
+/* What was in the crates that were broken open (ui/hud/CrateWon.tsx): the wonder under the weapon, and the others in a row. */
+.crate-card { flex-wrap: wrap; width: 350px; row-gap: 8px; } .crate-card > .prize-told { flex: 1; } .crate-card > .wonder { flex: 1 0 100%; padding: 7px 10px 8px 8px; animation: wonder-in 480ms 260ms cubic-bezier(.2, 1.5, .4, 1) both; } .crate-card .wonder-sign { width: 42px; height: 42px; } .crate-card .wonder-text > b { font-size: 18px; } .crate-card .wonder-text > span { font-size: 15px; }
+.crate-others { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 5px; } .crate-others > span { position: relative; display: grid; place-items: center; width: 40px; height: 40px; background: rgb(0 0 0 / 0.3); box-shadow: inset 0 0 0 1.5px currentColor; animation: page-in 260ms ease-out both; } .crate-others > span[data-wonder]::after { content: ''; position: absolute; inset: auto 3px 3px auto; width: 8px; height: 8px; rotate: 45deg; background: #FFD27A; box-shadow: 0 0 6px #FFC65A; }
+[data-calm] .crate-card > .wonder, [data-calm] .crate-others > span { animation: none; }
+/* Come with a deed, on the HUD (ui/hud/WonderFound.tsx). */
+.wonder-found { color: #FFC65A; } .wonder-found .prize-name { color: #FFE3A6; } .wonder-found .prize-kind { margin: 0 0 3px; font-weight: 700; } .wonder-found .wonder-pips { margin-top: 7px; } .wonder-found svg { color: #FFE9BC; }
+
+/* At the forge: a row of signs, */ .wonder-row { display: flex; gap: 4px; color: #FFD27A; }
+/* and the places of the weapon in hand, and every wonder there is. */
+.wonder-places { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; width: 100%; }
+.wonder-place { display: grid; justify-items: center; gap: 4px; padding: 10px 6px; min-height: 86px; border-radius: 10px; color: #FFE3A6; background: rgb(255 198 90 / 0.08); box-shadow: inset 0 0 0 1px rgb(255 206 120 / 0.3); font-size: 14px; line-height: 1.15; }
+.wonder-place[aria-pressed='true'] { background: rgb(255 198 90 / 0.24); box-shadow: inset 0 0 0 2px #FFD27A; } .wonder-place[data-empty] { color: rgb(var(--ui-text) / 0.55); }
+.wonder-all { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 7px; width: 100%; }
+.wonder-one { position: relative; display: grid; place-items: center; aspect-ratio: 1; min-width: 44px; border-radius: 10px; color: #FFE3A6; background: rgb(255 198 90 / 0.1); box-shadow: inset 0 0 0 1px rgb(255 206 120 / 0.28); }
+.wonder-one[aria-pressed='true'] { background: rgb(255 198 90 / 0.32); box-shadow: inset 0 0 0 2px #FFD27A; } .wonder-one[data-unknown] { color: rgb(var(--ui-text) / 0.3); background: rgb(0 0 0 / 0.18); box-shadow: inset 0 0 0 1px rgb(var(--ui-text) / 0.14); }
+.wonder-one[data-in]::after { content: ''; position: absolute; inset-block-end: 5px; width: 16px; height: 3px; border-radius: 2px; background: #FFD27A; }
+[data-calm] .crate-told > .wonder, [data-calm] .crate-told > .wonder .wonder-sign { animation: none; }
+@media (max-height: 480px) { .crate-told > .wonder { padding: 5px 10px; gap: 10px; } .crate-told .wonder-sign { width: 38px; height: 38px; } .crate-told .wonder-text > b { font-size: 17px; } .crate-told .wonder-text > span { font-size: 14px; line-height: 1.22; } }
+@media (max-width: 760px) { .wonder-all { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; } }

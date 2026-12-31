@@ -34,11 +34,9 @@ import { createGroundIndex } from './groundIndex.ts';
 import { floorWithSteps } from '../game/mobFloor.ts';
 import { stance } from '../game/stanceState.ts';
 import { travelLead } from '../travel/travel.ts';
-import { lazySlot } from '../utils/late.ts';
+import { Later, lazySlot } from '../utils/late.ts';
 import { askEyeLight } from './caves/eyeLight.ts';
 import { CapLights } from '../render/CapLight.tsx';
-import { Pods } from '../render/Pods.tsx';
-import { Shoals } from '../render/Shoals.tsx';
 import { MinersLight } from '../render/MinersLight.tsx';
 import { pictureAsked } from '../render/snapshot.ts';
 import type { ToLand } from './landMessages.ts';
@@ -50,6 +48,7 @@ const TreeField = lazySlot(() => import('../render/TreeField.tsx'));
 // What grows on the ground too: its shaders and geometry come in one lazy chunk, and the land draws bare until it lands.
 const GroundCover = lazySlot(() => import('../render/GroundCover.tsx'));
 const OreField = lazySlot(() => import('../render/ore/OreField.tsx'));
+const SeaLife = lazySlot(() => import('../render/SeaLife.tsx'));
 
 /** How many chunks each way the player sees now. */
 const viewRadius = () => { const { qualityTier, renderDistancePin } = useGameStore.getState(); return renderDistanceFor(qualityTier, renderDistancePin); };
@@ -167,6 +166,11 @@ const HoldRingSlot = () => {
 // The lords of the dark (night/lords): tonight's in the fire, the one that fights, and the stones of those that fell.
 const LordSlot = () => {
     const World = useGameStore((s) => s.lordViews?.World ?? null);
+    return World ? <World /> : null;
+};
+// What burns, and the dark's edge, where friends hold the night (vigil/scene.tsx).
+const VigilSlot = () => {
+    const World = useGameStore((s) => s.vigilViews?.World ?? null);
     return World ? <World /> : null;
 };
 // A mission's place while the player is near it: its water, bells, doors and lights (missions/scene.jsx), and the pup a
@@ -351,8 +355,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             <TreeField />
             <OreField />
             <CapLights />
-            <Shoals />
-            <Pods />
+            <Later><SeaLife /></Later>
             <MinersLight />
             <TargetOutline />
             <Chests />
@@ -361,6 +364,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
             <LookoutSlot />
             <HoldRingSlot />
             <LordSlot />
+            <VigilSlot />
             <MissionSlot />
             <ShipSlot />
         </group>

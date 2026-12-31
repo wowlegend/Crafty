@@ -1,6 +1,6 @@
 // hotspring.ts: warm springs on a hill in the snow. Their water closes wounds, slowly, for whoever stands in it; and every three quarters of a minute the
 // vent on top throws whatever stands on it into the sky, by a clock that friends share, so that they go up together. Who climbs there and waits has found it.
-import { BODY_OVER_FEET_M as FEET_M } from '../../combat/swingOrigin.ts';
+import { BODY_OVER_FEET_M as FEET_M, EYE_HEIGHT_M } from '../../combat/swingOrigin.ts';
 import { me } from '../../net/players.ts';
 import { sharedSeconds } from '../../net/sharedClock.ts';
 import { riding } from '../../pets/ride.ts';
@@ -10,7 +10,7 @@ import { worldNow } from '../../game/worldClock.ts';
 import type { Point } from '../../types/place.ts';
 import { OUT_M, poolAt, VENT } from '../../world/hotspring.ts';
 import { ERUPTS, JET_M, roundOf, throwsUp } from '../../world/hotspringClock.ts';
-import { film } from '../shot.ts';
+import { busy, film } from '../shot.ts';
 import { eyeAt, fromStatue, OPEN, toStatue, type Kind, type Shared } from './kind.ts';
 import type { Statue } from './statues.ts';
 
@@ -20,6 +20,7 @@ const HEALS = 0.03;
 /** The fastest anything falls about it, m/s: the steam bears it up. */
 const SOFT = 8;
 
+/** The feet of a body whose middle is at `p`, in the spring's own frame. */
 const feet = (s: Statue, p: Readonly<Point>) => ({ ...toStatue(s, p), y: p.y - FEET_M - s.y });
 /** How fast the vent carries a body at `p` up, m/s; 0 where it doesn't. */
 export function blows(s: Statue, p: Readonly<Point>): number {
@@ -37,11 +38,13 @@ export function makeHotspring({ found, ask, last, say, sound, once, away, sees, 
     prize: { rune: 'secret.hotspring.rune', coins: 'secret.hotspring.coins' },
     tick(s, d) {
       if (d > HEAR_M) return;
-      const p = me(), now = worldNow(), into = roundOf(sharedSeconds(), s.x, s.z), q = feet(s, p);
+      const eye = me(), p = { x: eye.x, y: eye.y - EYE_HEIGHT_M, z: eye.z }, now = worldNow(), into = roundOf(sharedSeconds(), s.x, s.z), q = feet(s, p);
       if (found(s.key) < OPEN && once(`${s.key} spring`)) {
         say('secret.hotspring.hint');
+      }
+      if (found(s.key) < OPEN && !busy(useGameStore.getState()) && once('spring seen')) {
         const v = vent(s), from = eyeAt(s, 12, 5, 27);
-        if (once('spring seen')) film([{ from, to: { ...from, y: from.y + 5 }, look: { x: s.x, y: s.y + 3, z: s.z }, lookTo: { ...v, y: v.y + 3 }, ms: 3600 }]);
+        film([{ from, to: { ...from, y: from.y + 5 }, look: { x: s.x, y: s.y + 3, z: s.z }, lookTo: { ...v, y: v.y + 3 }, ms: 3600 }]);
       }
       // It growls before it goes, and the ground shakes.
       if (into > ERUPTS.every - ERUPTS.growls && now - growled > 1000 * ERUPTS.growls * 2) { growled = now; sound('stoneRise', vent(s), 0.55, 70); }

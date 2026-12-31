@@ -77,7 +77,7 @@ export function buildWaterMap(noise2D: Noise, originX: number, originZ: number, 
       const k = j * size + i;
       const c = columnSurface(noise2D, originX + i * step, originZ + j * step);
       depth[k] = SEA_LEVEL - groundTop(c);
-      const r = c.river, sea = seanessAt(noise2D, originX + i * step, originZ + j * step, c.continent);
+      const r = c.river, sea = seanessAt(noise2D, originX + i * step, originZ + j * step); // as what floats asks it: a rock in the sea (seaStacks.ts) makes no pond about it
       if (r.strength > 0 && r.dist < r.halfWidth * 1.6 + step) {
         const wide = smooth01(4, 14, r.halfWidth);
         const across = Math.min(1, r.dist / Math.max(1, r.halfWidth * 1.6));

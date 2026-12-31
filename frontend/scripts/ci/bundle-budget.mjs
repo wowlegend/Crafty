@@ -17,6 +17,8 @@ const BUDGETS = [
   { name: 'r3f', max: 227_000, actualAtWrite: 210_390 },
   // The app code a page loads unasked: every app chunk of the title set and the scene set (both below).
   { name: 'index', max: 1_160_000, actualAtWrite: 1_093_900 },
+  // The bars and who keeps count, over what is above.
+  { name: 'in play', max: 256_000, actualAtWrite: 237_466 },
   // three's core alone (vite.config.js threeCore), without its WebGLRenderer.
   { name: 'three', max: 440_000, actualAtWrite: 406_939 },
 ];
@@ -47,7 +49,8 @@ const textOf = (c) => {
 // WHAT A PAGE LOADS UNASKED, in two sets. THE TITLE SET is the entry chunk and every chunk it imports statically, followed
 // transitively: nothing draws before it has arrived and run. THE SCENE SET is the same walk from the scene's chunk
 // (src/ui/lazyScene.js), which index.html asks for beside it at low priority: a player waits for both before playing. A
-// dynamic `import(` is not followed (a paren comes between the keyword and the path).
+// dynamic `import(` is not followed (a paren comes between the keyword and the path). WHAT PLAY WAITS FOR BESIDE THEM is a third, the same walk from
+// src/ui/InPlay.tsx, the bars and who keeps count: told apart (`in play`), so that nothing leaves the first two sets for it unseen.
 const VENDOR_CHUNKS = ['three', 'three.webgpu', 'rapier', 'r3f'];
 // terrain.worker.js and the AI worker, each bundled to `<name>.worker-<hash>.js`.
 const MIN_WORKER_CHUNKS = 2;
@@ -71,6 +74,7 @@ const entry = /<script\b[^>]*\ssrc="[^"]*\/([\w.-]+\.js)"/.exec(existsSync(html)
 const titleSet = staticSet(chunks.find((c) => c.file === entry));
 const bootSet = new Set([...titleSet, ...staticSet(findChunk('GameScene'))]);
 const bootApp = [...bootSet].filter((c) => !isVendor(c) && !c.file.startsWith('react-'));
+const inPlay = [...staticSet(findChunk('InPlay'))].filter((c) => !bootSet.has(c) && !isVendor(c));
 const inTitle = (holders) => holders.filter((c) => titleSet.has(c));
 
 let failed = false;
@@ -100,7 +104,7 @@ const kb = (n) => `${(n / 1024).toFixed(1)}KB`;
 console.log(`bundle-budget: ${chunks.length} chunks in build/assets\n`);
 
 for (const { name, max, actualAtWrite } of BUDGETS) {
-  const chunk = findChunk(name);
+  const chunk = findChunk(name === 'in play' ? 'InPlay' : name);
   // A lazy module named like a budgeted chunk (a dynamically imported `index.js` names its chunk `index-<hash>.js`) would
   // let the prefix match read the wrong chunk's bytes, and every check below that reads the boot chunk with it.
   const named = chunks.filter((c) => c.file.startsWith(`${name}-`));
@@ -114,8 +118,9 @@ for (const { name, max, actualAtWrite } of BUDGETS) {
     failed = true;
     continue;
   }
-  const bytes = name === 'index' ? bootApp.reduce((n, c) => n + c.bytes, 0) : chunk.bytes;
-  const label = name === 'index' ? `index (app code at boot, ${bootApp.length} chunks)` : name;
+  const set = { index: bootApp, 'in play': inPlay }[name];
+  const bytes = set ? set.reduce((n, c) => n + c.bytes, 0) : chunk.bytes;
+  const label = name === 'index' ? `index (app code at boot, ${set.length} chunks)` : set ? `${name} (what the bars bring beside it, ${set.length} chunks)` : name;
   const drift = bytes - actualAtWrite;
   const sign = drift >= 0 ? '+' : '';
   if (bytes > max) {

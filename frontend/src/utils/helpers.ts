@@ -15,7 +15,8 @@ export interface Helper {
   terminate(): void;
 }
 interface Ask { n: number; name: JobName; ask: unknown; of: Helper & { over?: boolean }; /** A helper was lost over it. */ again?: boolean }
-interface Hand { worker: Worker; busy: Map<number, Ask>; keeps: boolean; /** It has said something. */ spoke: boolean }
+interface Hand { worker: Worker; busy: Map<number, Ask>; keeps: boolean; /** It has said something. */ spoke: boolean;
+  /** A script never came to it. A browser may hold that against it for as long as it lives, though the line is back: only one made anew asks for it again. */ maimed: boolean }
 
 /** The land has a worker of its own, and the far land, and the monsters' minds: a phone has six cores. */
 const HANDS = () => Math.min(3, Math.max(2, (globalThis.navigator?.hardwareConcurrency ?? 4) - 4));
@@ -51,13 +52,24 @@ function askLater(name: JobName, message: string) {
   for (const one of told) { waiting.splice(waiting.indexOf(one), 1); if (!one.of.over) one.of.onerror!({ message }); }
 }
 
+/** One that is maimed is given nothing more, but by what it keeps, and goes once its hands are empty. */
+function putAway(hand: Hand) {
+  if (!hand.maimed || hand.keeps || hand.busy.size) return;
+  hands.splice(hands.indexOf(hand), 1);
+  hand.worker.terminate();
+}
+
 function hire() {
-  const hand: Hand = { worker: sureWorker(() => new HelperWorker()), busy: new Map(), keeps: false, spoke: false };
+  const hand: Hand = { worker: sureWorker(() => new HelperWorker()), busy: new Map(), keeps: false, spoke: false, maimed: false };
   hand.worker.onmessage = ({ data }: MessageEvent<{ n: number; answer?: unknown; over?: boolean; failed?: string; /** Why its script did not come. */ lost?: string }>) => {
     const one = hand.busy.get(data.n);
     hand.spoke = true;
-    if (one && data.lost !== undefined) { queue(one); askLater(one.name, data.lost); } else if (one) lost.delete(one.name);
-    if (data.over) { hand.busy.delete(data.n); deal(); }
+    if (one && data.lost !== undefined) {
+      hand.maimed = true;
+      if (KEEPS.includes(one.name)) hand.keeps = false; // it holds nothing: what would have kept it never came
+      queue(one); askLater(one.name, data.lost);
+    } else if (one) lost.delete(one.name);
+    if (data.over) { hand.busy.delete(data.n); putAway(hand); deal(); }
     if (!one || one.of.over || data.lost !== undefined) return;
     if (data.failed !== undefined) one.of.onerror?.({ message: data.failed });
     else if (!data.over) one.of.onmessage?.(new MessageEvent('message', { data: data.answer }));
@@ -76,9 +88,9 @@ function hire() {
 }
 /** Whose turn it is to do a `name`, or null while they have their hands full. */
 function handFor(name: JobName): Hand | null {
-  const keeps = KEEPS.includes(name), its = keeps ? hands.find((h) => h.keeps) : undefined;
-  let hand = its ?? hands.reduce<Hand | undefined>((a, b) => (a && a.busy.size <= b.busy.size ? a : b), undefined);
-  if (!its && (!hand || hand.busy.size) && hands.length < HANDS()) hand = hire();
+  const keeps = KEEPS.includes(name), its = keeps ? hands.find((h) => h.keeps) : undefined, whole = hands.filter((h) => !h.maimed);
+  let hand = its ?? whole.reduce<Hand | undefined>((a, b) => (a && a.busy.size <= b.busy.size ? a : b), undefined);
+  if (!its && (!hand || hand.busy.size) && whole.length < HANDS()) hand = hire();
   if (!hand || hand.busy.size >= HELD) return null;
   hand.keeps ||= keeps;
   return hand;

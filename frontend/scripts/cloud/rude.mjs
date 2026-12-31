@@ -17,7 +17,10 @@ const next = await player(AT, 2);
 first.ws.close();
 await sleep(300);
 const ann = await next.enter();
-const X = 120 + Math.floor(Math.random() * 400); // where no run before this one built
+// Where no run before this one built, and the ground is near level: up a cliff nobody stands beside what they build.
+const level = (x) => { const tops = [[2, 41], [1, 44], [3, 48], [3, 50], [20, 60], [22, 60], [21, 63]].map(([dx, z]) => ann.land.top(x + dx + 0.5, z + 0.5)); return Math.max(...tops) - Math.min(...tops) < 3; };
+let X = 0;
+for (let tries = 0; tries < 200 && !(X && level(X)); tries++) X = 120 + Math.floor(Math.random() * 400);
 ann.stand(X, 40);
 const turn = async (who, n) => { for (let k = 0; k < n; k++) { for (const p of who) p.tick(); await sleep(50); } };
 await turn([ann], 10);
@@ -76,7 +79,8 @@ expect('by three, is out', eve.ws.readyState > 1 && !ann.friends().some((f) => f
 expect('and does not come in again', await player(AT, N).then((p) => p.enter()).then(() => false, () => true));
 
 /* What somebody wrote in blocks, who has left. */
-const poet = await player(AT, N + 2), poets = await poet.enter(), Y = Math.round(ann.land.top(X + 21.5, 63)) + 1, word = [0, 1, 2].map((k) => `${X + 20 + k}_${Y}_60`), reads = (p) => word.filter((k) => p.S().worldBlocks.get(k) === 4).length;
+const poet = await player(AT, N + 2), poets = await poet.enter(), Y = Math.ceil(Math.max(...[20.5, 21.5, 22.5].flatMap((x) => [ann.land.top(X + x, 60.5), ann.land.top(X + x, 63)]))) + 1, // over all of the ground there, which may be a slope
+  word = [0, 1, 2].map((k) => `${X + 20 + k}_${Y}_60`), reads = (p) => word.filter((k) => p.S().worldBlocks.get(k) === 4).length;
 for (const p of [poets, ann, cat]) p.stand(X + 21, 63);
 await turn([ann, cat, poets], 30);
 for (const k of word) poets.set(k, 4);
@@ -86,7 +90,7 @@ poet.ws.close();
 await turn([ann, cat], 10);
 ann.play.about(0, 'builds');
 await turn([ann, cat], 30);
-expect('a word in blocks goes from the page of one who asks, and stands on another\'s', `${both}` === '3,3' && reads(ann) === 0 && reads(cat) === 3);
+expect(`a word in blocks goes from the page of one who asks, and stands on another's (${both}, then ${reads(ann)},${reads(cat)})`, `${both}` === '3,3' && reads(ann) === 0 && reads(cat) === 3);
 const used = await (await fetch(`${AT}/api/world?used`)).json();
 expect(`the hall says what the day has cost: ${JSON.stringify(used)}`, used.worlds > 0 && used.worlds < 0.05 && used.stop === 4.5);
 process.exit(said.every(Boolean) ? 0 : 1);

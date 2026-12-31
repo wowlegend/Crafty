@@ -57,6 +57,7 @@ const PANELS = {
   trade: { showTradingInterface: true, selectedVillager: { id: 'bram', name: 'Bram', type: 'merchant', profession: 'merchant' } },
   worlds: { showWorldManager: true }, credits: { showCredits: true },
   crates: { showCrates: true },
+  dark: { showDark: true },
   chest: { showChestInterface: true, activeChestCoords: '0,0,0' },
 };
 const CLOSED = { showFriends: false, ...Object.fromEntries(Object.values(PANELS).flatMap((p) => Object.keys(p)).map((k) => [k, k.startsWith('show') ? false : null])) };
@@ -143,6 +144,20 @@ const SCREENS = {
     await page.getByTestId('world-create-new').click();
     await page.waitForTimeout(400);
     await shot(page, 'worlds-new');
+    return true;
+  },
+  dark: async (page) => {
+    await store(page, { ...CLOSED, showDark: true, gameStarted: true, dark: { step: 7, open: 9, held: [0, 1, 2, 3, 4, 5, 6, 7, 8] } });
+    await page.waitForTimeout(900);
+    await shot(page, 'dark');
+    for (let i = 0; i < 3; i++) await page.getByTestId('dark-down').click();
+    await page.waitForTimeout(500);
+    await shot(page, 'dark-shut');
+    await store(page, { showDark: false });
+    await page.waitForTimeout(400);
+    await store(page, { showDark: true, dark: { step: 0, open: 1, held: [0] } });
+    await page.waitForTimeout(700);
+    await shot(page, 'dark-first');
     return true;
   },
   // The pages that tell how far a player has come, part of the way: a build begun, the story and two missions under way,
@@ -237,6 +252,35 @@ const SCREENS = {
     await page.getByTestId('keys-back').click();
     return true;
   },
+  // A wonder that came with a deed, on the HUD; the weapon that holds some, looked at; and Mara's page of them, one known and one not (game/wonders.ts).
+  wonders: async (page) => {
+    const known = { moonfall: 2, riptide: 1, skyhook: 1, comet: 3, dragonbreath: 1, bubble: 1 }, on = { Everfrost: ['moonfall', 'riptide'] };
+    const equipment = await page.evaluate(() => window.useGameStore.getState().equipment);
+    await store(page, { ...CLOSED, gameStarted: true, coins: 320, wonders: { known, on }, equipment: { ...equipment, weapon: 'Everfrost' } });
+    await page.evaluate(async () => { (await import('/src/ui/wonderNews.ts')).useWonderNews.setState({ waiting: [{ id: 'dragonbreath', tier: 1, isNew: true, inIt: true, weapon: 'Everfrost', from: 'dragon' }], up: null }); });
+    await page.waitForSelector('[data-testid=wonder-found]', { timeout: 15000 });
+    await page.waitForTimeout(700); await shot(page, 'wonder-found');
+    await page.evaluate(async () => { (await import('/src/ui/wonderNews.ts')).useWonderNews.setState({ waiting: [], up: null }); });
+    // Three crates broken open one after another: the best of them is told, the others stand small beside it.
+    await page.evaluate(async () => {
+      const [{ emit }, { weaponByName }] = await Promise.all([import('/src/game/eventBus.ts'), import('/src/game/weapons.ts')]);
+      for (const [name, wonder] of [['Militia Sword', null], ['Sunsplitter', { id: 'moonfall', tier: 1, isNew: true, inIt: true }], ['Reaver', null]]) emit('crateBroke', { weapon: weaponByName(name), isNew: name !== 'Militia Sword', copies: 1, wonder });
+    });
+    await page.waitForSelector('[data-testid=crate-card]', { timeout: 15000 });
+    await page.waitForTimeout(700); await shot(page, 'crate-card');
+    await page.evaluate(async () => { (await import('/src/ui/crateWon.ts')).useCratesWon.setState((await import('/src/ui/crateWon.ts')).useCratesWon.getInitialState()); });
+    await store(page, { ...CLOSED, ...PANELS.forge });
+    await page.getByTestId('forge-wonders').click();
+    await page.waitForTimeout(500); await shot(page, 'wonder-forge');
+    await page.getByTestId('wonder-one-longarm').click();
+    await page.waitForTimeout(300); await shot(page, 'wonder-hint');
+    await page.getByTestId('wonder-one-comet').click();
+    await page.waitForTimeout(300); await shot(page, 'wonder-put');
+    await store(page, { ...CLOSED, showInventory: true });
+    await page.waitForTimeout(900); await shot(page, 'wonder-gear');
+    await store(page, { ...CLOSED });
+    return true;
+  },
   // The crate shut, its lid up, the reel, then what stops under the needle: a mythic one, then a common one.
   crate: async (page) => {
     for (const [name, weapon] of [['crate-prize', 'Everfrost'], ['crate-common', 'Hunting Spear']]) {
@@ -244,7 +288,7 @@ const SCREENS = {
       await page.evaluate(async (won) => {
         const { weaponByName } = await import('/src/game/weapons.ts');
         const s = window.useGameStore.getState();
-        window.useGameStore.setState({ showCrates: true, coins: 900, crates: { ...s.crates, opened: 1, gift: false }, buyCrate: () => true, openCrate: () => ({ weapon: weaponByName(won), isNew: won === 'Everfrost', copies: 1 }) });
+        window.useGameStore.setState({ showCrates: true, coins: 900, crates: { ...s.crates, opened: 1, gift: false }, buyCrate: () => true, openCrate: () => ({ weapon: weaponByName(won), isNew: won === 'Everfrost', copies: 1, wonder: won === 'Everfrost' ? { id: 'moonfall', tier: 1, isNew: true, inIt: true } : { id: 'riptide', tier: 2, isNew: false, inIt: false } }) });
       }, weapon);
       await page.waitForTimeout(700);
       if (name === 'crate-prize') await shot(page, 'crate');

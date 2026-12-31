@@ -7,7 +7,7 @@ import type { EntityId, Mob } from '../ecs/entity.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { GameMethods, type DamageKind, type DamageSource, type Judged } from '../GameMethods.ts';
 import { bound, canBind, convertMobToAlly } from '../game/allegiance.ts';
-import { isCreature } from '../game/creatures.ts';
+import { isCreatureType } from '../game/creatureIds.ts';
 import { REACH_MS, isAskedFor, isBeaten, onBeaten, reached, spared } from '../game/spare.ts';
 import { roomAtHome } from '../world/squadChoices.ts';
 import { canPlayerDamage, damageableInCone, nearestDamageable } from '../combat/targeting.ts';
@@ -17,6 +17,7 @@ import { EVENTS, emit } from '../game/eventBus.ts';
 import { emitMobKill } from '../game/mobKillBus.ts';
 import { killXP } from '../game/killReward.ts';
 import { killCoins } from '../game/killCoins.ts';
+import { nightPays } from '../game/dark.ts';
 import { isFrozen, shatter } from '../game/frost.ts';
 import { throwShards } from '../arms/armsWorld.ts';
 import { feetOf } from '../combat/blowPath.ts';
@@ -55,8 +56,8 @@ function wantsIt(entity: Mob): boolean {
   const s = useGameStore.getState(), now = worldNow();
   if (!s.binds || (bound(alliesQuery.entities).length >= s.binds && !roomAtHome(s))) return false;
   if (isAskedFor(entity, now)) return true;
-  if ((isCreature(entity.type) || !!entity.passive) && now - reached.at < REACH_MS) return true;
-  return isCreature(entity.type) ? !s.fieldGuide.bound.includes(entity.type) : entity.type === 'duskhound' && ![...s.squad, ...s.home].some((m) => m.type === 'duskhound' || m.type === 'grimhound');
+  if ((isCreatureType(entity.type) || !!entity.passive) && now - reached.at < REACH_MS) return true;
+  return isCreatureType(entity.type) ? !s.fieldGuide.bound.includes(entity.type) : entity.type === 'duskhound' && ![...s.squad, ...s.home].some((m) => m.type === 'duskhound' || m.type === 'grimhound');
 }
 
 /** Every blow on a monster lands here, and every death is paid here: it installs damageMob, killMob, captureMob and the two
@@ -72,12 +73,12 @@ export const CombatSystem = () => {
       // Its experience is drawn out of it as wisps, few enough to follow with the eye, its purse is thrown out as coins, and gold motes rise
       // off it as it falls (drops/). Only for the player's own kills, a burn's too: an ally's would farm them. A blood monster's coins
       // are its own (night/bloodPay.ts, off the kill event), so its wisps are fewer and larger.
-      const mine = isPlayerSource(source), blood = isBloodRank(entity.elite), totalXP = mine ? killXP(entity.type, entity.elite) : 0;
+      const mine = isPlayerSource(source), blood = isBloodRank(entity.elite), pays = nightPays(useGameStore.getState(), entity), totalXP = mine ? Math.round(killXP(entity.type, entity.elite) * pays) : 0;
       const wisps = totalXP > 0 ? Math.min(blood ? 3 : 6, Math.max(1, Math.round(totalXP / 8))) : 0;
       if (wisps) spillWisps(totalXP, wisps, entity);
       GameMethods.spawnDeathFx?.(entity);
       if (entity.affix && !entity.remote) splits(entity);
-      const purse = mine && !blood ? Math.round(killCoins(entity.type, entity.elite, !entity.passive) * (entity.mission === 'rift' ? 0.25 : 1)) : 0; // up there they come by the dozen
+      const purse = mine && !blood ? Math.round(killCoins(entity.type, entity.elite, !entity.passive) * (entity.mission === 'rift' ? 0.25 : pays)) : 0; // up there they come by the dozen
       if (purse > 0) spillPurse(purse, 3, [entity.position.x, entity.position.y, entity.position.z]);
       emitMobKill(entity.type, [entity.position.x, entity.position.y, entity.position.z], attributionSource(source), entity);
       entity.dyingUntil = performance.now() + DEATH_DISSOLVE_MS; // gone once it has dissolved (corpseSweep.ts)

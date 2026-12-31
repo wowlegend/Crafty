@@ -38,7 +38,7 @@ const { toWorld } = await import('../../src/missions/sites.ts');
 const { BEAM } = await import('../../src/missions/rift/site.ts');
 const { Inventory } = await import('../../src/ui/panels/panelBundle.js');
 const { PERSISTED_KEYS, SAVE_VERSION, buildSaveData } = await import('../../src/game/saveSchema.js');
-const { idForBlock } = await import('../../src/world/blockIds.js');
+const { BLOCK_ID } = await import('../../src/world/blockIds.js');
 const { deriveMaxStats } = await import('../../src/game/progression.js');
 const { litLights } = await import('../../src/game/lights.js');
 const { fromOld, newBook } = await import('../../src/powers/book.ts');
@@ -48,7 +48,7 @@ const { savedSeed } = await import('../../src/world/worldMint.ts');
 const SAVES = Object.entries(import.meta.glob('./*.json', { eager: true, import: 'default' })).map(([path, save]) => [path.slice(2, -5), save]);
 
 /** Things that left the game: no bag and no chest shows one. */
-const GONE = ['crystals', 'wand', 'pickaxe', 'Raw Porkchop', 'Raw Beef', 'Cooked Porkchop', 'Cooked Beef', 'Rotten Flesh', 'Damage Scroll', 'Shield Scroll'];
+const GONE = ['crystals', 'wand', 'pickaxe', 'Raw Porkchop', 'Raw Beef', 'Cooked Porkchop', 'Cooked Beef', 'Rotten Flesh', 'Damage Scroll', 'Shield Scroll', 'water'];
 /** Quests that left it: one done and never claimed is paid as the save opens. */
 const GONE_QUESTS = ['builder', 'architect', 'world_builder', 'first_blood', 'miner'];
 
@@ -64,9 +64,10 @@ function asItWas(save) {
   // The current format carries what this version no longer reads, for the version before to find; an older one leaves it.
   const over = (now, was = {}) => ({ ...now, ...Object.fromEntries(Object.entries(was).filter(([k]) => k in now || save.version === SAVE_VERSION)) });
   const { blocks, tools, magic } = save.player_data.inventory;
+  // How deep a night may go begins, for a save from before one could choose, at half the nights it had lived through (game/dark.ts).
   // What they have seen of the land begins, for a save from before the map, at every shrine they had walked to.
   const seen = seenAtFirst([...(save.game_state?.shrines?.reached ?? []), ...(save.game_state?.shrines?.lit ?? [])]);
-  const game = { ...over(fresh.game, save.game_state), landSeen: (save.game_state?.landSeen ?? seen) || undefined, ...savedSeed(save.game_state, save.world_data.blocks, save.player_data.position) };
+  const game = { ...over(fresh.game, save.game_state), landSeen: (save.game_state?.landSeen ?? seen) || undefined, dark: save.game_state?.dark ?? { step: 0, open: Math.min(10, Math.max(0, Math.floor(((save.progression?.nightCount ?? save.game_state?.nightCount ?? 0) - 1) / 2))), held: [] }, ...savedSeed(save.game_state, save.world_data.blocks, save.player_data.position) };
   return {
     blocks: save.world_data.blocks, chests: save.chests ?? [], bag: { blocks, tools, magic }, health: save.player_data.health, mana: save.player_data.mana,
     // The chest a new world begins with was opened long ago in any that was played before a save said so.
@@ -142,8 +143,10 @@ const DAYS_LATER = {
   bossActive: true, bossHealth: 800, bossDefeated: false, bossTier: 1, bossKillNight: 2, dragonCalled: true, playerHealth: 55, mana: 31,
   pup: { name: 'Gale', stage: 2, wins: 14 }, travelGear: { glider: true, flown: true }, fishBook: { perch: { n: 3, best: 31 } }, ship: { x: 140, z: -310, yaw: 1.2 }, ringAt: [29, 55.05, 0], cavesShut: ['home1', '3,-2'], landKept: true, landSeen: seenAtFirst(['9_9']), landMark: { x: 210, z: -96 },
   runeBook: { ...newBook(), open: ['fire', 'void'], owned: { 'steel-blow': 2 }, worn: { blow: 'steel-blow' }, owed: ['any'] },
-  cratesOut: 2, bloodTally: { night: 7, felled: 9, coins: 60, crates: 1 }, sevenHeld: 6, skinHeld: 5, flasks: 1, fellTo: { dragon: 2 },
+  cratesOut: 2, bloodTally: { night: 7, felled: 9, coins: 60, crates: 1 }, sevenHeld: 6, skinHeld: 5, roadPaid: { day: 20818, lit: 3 }, wonders: { known: { riptide: 2, moonfall: 1 }, on: { 'Iron Sword': ['riptide'] } }, flasks: 1, dark: { step: 4, open: 7, held: [3, 6] }, fellTo: { dragon: 2 },
   lords: { coming: { night: 7, type: 'pyrehorn', name: [8, 3], natures: ['veiled', 'stone'], saw: null, beat: 1, how: 'fell' }, marks: [{ name: [1, 5], natures: ['twice'], night: 4, beat: 0 }], tally: { blade: 12 } },
+  vigil: { held: 6, best: 8, step: 2, fed: 1, mark: { held: 5, step: 2 }, loads: [{ id: 4, kind: 'horn', x: 3, y: 51.8, z: 1, by: null, n: 1 }], next: 5, out: null, star: 7, beast: 0, dawns: 6 },
+  sentNight: '1.39u.1.7.3.14.4.19.0.1.9.2.Iron_Sword',
 };
 /** What the visit itself moved on, the world it stands in, and the two maxima a load works out again. */
 const PLAYED = ['_tombstone', 'worldBlocks', 'chests', 'inventory', 'questState', 'worldSeed', 'maxHealth', 'maxMana'];
@@ -178,7 +181,7 @@ const numbersIn = (v, path = '') => (typeof v === 'number' ? [[path, v]]
   : v && typeof v === 'object' ? Object.entries(v).flatMap(([k, x]) => numbersIn(x, `${path}.${k}`)) : []);
 
 it('a block in a save is still the block it was', () => {
-  expect(BLOCKS.map(idForBlock)).toEqual(BLOCKS.map((_, i) => i + 1));
+  expect(BLOCKS.map((name) => BLOCK_ID[name])).toEqual(BLOCKS.map((_, i) => i + 1));
 });
 
 it('every part of a save is moved on before it is saved again', () => {

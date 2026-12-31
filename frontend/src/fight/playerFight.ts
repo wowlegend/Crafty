@@ -1,6 +1,7 @@
 // playerFight.ts: the player in a fight. The hero (hero.ts), who is near (foes.ts), what the hand asks for (hand.ts), the edge on its way (edge.ts), and
 // the blows either side lands (ourBlows.ts, theirBlows.ts), put together and stepped. The controller (player/stride.ts) steps it once a frame
 // and walks where it says; the body, the eye and the lights (FightHero.tsx) only look at it.
+import { GameMethods } from '../GameMethods.ts';
 import { fightLine } from '../audio/fightLine.ts';
 import { reshaped } from '../powers/form.ts';
 import type { Vec3 } from './types.ts';
@@ -21,6 +22,8 @@ const REACH_M = 7.5, RUNS_M = 14;
 const RUNS_MPS = 4.6;
 /** A dodge's own length is the game's (game/dodge.js); its clip is played to match. */
 const DODGE_MS = 400;
+/** So far from a crate's middle a blow at it stops the body, m. */
+const BY_CRATE_M = 1.25;
 
 export class PlayerFight extends Hero {
   readonly foes = new Foes(this);
@@ -88,7 +91,9 @@ export class PlayerFight extends Hero {
     this.going = Math.hypot(vx, vz) > 0.5 ? Math.atan2(vx, vz) : null;
     // With nobody near, to whose shot comes.
     const near = this.guardHeld && foes.comer() || foes.target, t = near && Math.hypot(near.x - at.x, near.z - at.z) < 5 ? near : this.behind && this.guardHeld ? foes.shooter(true)?.position : null;
-    const faced = this.behind && t ? Math.atan2(t.x - at.x, t.z - at.z) : yaw;
+    // A crate that waits to be broken open is struck like one who stands there: the body turns to it, and no step goes through it.
+    const crate = near ? null : GameMethods.crateNear?.()?.position, struck = crate && Math.abs(wrap(Math.atan2(crate.x - at.x, crate.z - at.z) - yaw)) < 1.2 ? crate : null, aim = t ?? struck;
+    const faced = this.behind && aim ? Math.atan2(aim.x - at.x, aim.z - at.z) : yaw;
     if (!me.move?.live.length || me.ms >= me.move.next) me.yaw = faced;
     const m = me.move, x0 = me.x, z0 = me.z, dodge = this.dodging > 0;
     if (dodge) this.dodging = Math.max(0, this.dodging - dt * 1000);
@@ -99,6 +104,7 @@ export class PlayerFight extends Hero {
     if (m) edge.comes(m, dt, slow);
     const wasMs = me.ms;
     stepFighter(me, dt, foes.near, this.ours.landed, slow);
+    if (struck && Math.hypot(struck.x - me.x, struck.z - me.z) < Math.min(BY_CRATE_M, Math.hypot(struck.x - x0, struck.z - z0))) { me.x = x0; me.z = z0; }
     const { stage } = this;
     if (stage > this.reached) this.shake.gathers(stage);
     this.reached = stage;

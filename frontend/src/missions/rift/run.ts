@@ -4,6 +4,8 @@
 //
 // Nobody is held here. Stepping off the edge, into the beam, or closing the page ends a player's run with everything they won
 // already in their bag: each wave pays as it falls.
+import type { RelicName } from '../../game/relics.ts';
+import { missionRuns } from '../live.ts';
 import type { Camera, Vector3 } from 'three';
 import { EVENTS, on } from '../../game/eventBus.ts';
 import { CRATE, owePrize, type Prize } from '../../game/crates.ts';
@@ -25,7 +27,7 @@ import { surfaceBlockAt } from '../../world/climate.js';
 import { leaveTravel } from '../../travel/travel.ts';
 import { missionKit } from '../kit.ts';
 import { mended } from '../../game/story.ts';
-import { mightOf } from '../../night/might.ts';
+import { metAs } from '../../night/might.ts';
 import { strikerOf } from '../../fight/greatFoes.ts';
 import { entityName } from '../../game/creatureName.ts';
 import { t as say } from '../../i18n/i18n.ts';
@@ -41,7 +43,7 @@ interface Body { translation(): Xyz }
 /** What the frame hands over (scene.tsx). */
 export interface Stage { camera: Camera; world: object; body: Body | null; dt: number }
 /** One of the three stones a player picks from. */
-export interface Offer extends Xyz { id: BoonId; /** How far they are in it, 0 to 1 when it is theirs. */ taking: number }
+export interface Offer extends Xyz { id: BoonId; /** On the Lantern Road's last island: the relic it gives for good. */ relic?: RelicName; /** How far they are in it, 0 to 1 when it is theirs. */ taking: number }
 /** Where the ground is about to split. */
 interface Vent extends Xyz { at: number; blown: boolean }
 /** One player's part in a run. */
@@ -248,7 +250,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
       const near = Math.min(...here.map((q) => Math.hypot(q.x - w.x, q.z - w.z)), 12);
       if (near > best) { best = near; at = p; }
     }
-    const s = strengthOf(wave, mightOf(getState(), inside())), rank = foe.elite ? ELITE_RANKS[foe.elite] : { hp: 1, damage: 1 };
+    const s = strengthOf(wave, metAs(getState(), inside())), rank = foe.elite ? ELITE_RANKS[foe.elite] : { hp: 1, damage: 1 };
     const g = foe.boss, health = Math.min(60000, Math.round((g ? g.health : kind.health * rank.hp * 0.7) * s.health));
     kit.place(type, at, {
       health, maxHealth: health, damage: Math.min(500, Math.round(kind.damage * rank.damage * s.damage * (g ? 0.85 : 1))), speed: kind.speed * s.speed * (g?.speed ?? 1),
@@ -284,7 +286,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
       v.blown = true;
       show('flash', 460, { x: v.x, y: v.y + 1, z: v.z, r: 4.2, color: '#FF7A2A' });
       getState().playSpatialSound?.('magicExplosion', [v.x, v.y, v.z], 0.9, 50);
-      const s = strengthOf(run?.wave ?? 1, mightOf(getState(), [{ self: true }]));
+      const s = strengthOf(run?.wave ?? 1, metAs(getState(), [{ self: true }]));
       if (Math.hypot(p.x - v.x, p.z - v.z) < VENT.r && p.y - FEET_M - v.y < 1.1) getState().damagePlayer?.(Math.round(VENT.damage * s.damage), 'rift', v as never, 'rift:vent');
       for (const e of mine()) {
         if (e.remote || Math.hypot(e.position.x - v.x, e.position.z - v.z) > VENT.r + 0.4) continue;
@@ -336,6 +338,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
 
   return {
     id, site, record, ask, changed: kit.changed,
+    aside: true as const,
     wake: WAKE_M,
     /** On the island nothing else has the player, however near another mission's ground comes under it. */
     claims: () => upThere(me()),
@@ -344,6 +347,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
     near: (m: number) => !!site() && kit.near(me(), m),
     ground: footY,
     offers: () => offers as readonly Offer[],
+    boons: () => part?.boons ?? null,
     vents: () => vents as readonly Vent[],
     ride: () => ride,
     flashAt: () => flashAt,
@@ -433,7 +437,8 @@ export function makeRift(deps: MissionDeps<GameState>) {
 
     /** Every drawn frame, before anything else in it has looked at where the player is. */
     frame(stage: Stage) {
-      if (!!getState().riftChoosing !== offers.length > 0) setState({ riftChoosing: offers.length > 0 });
+      const choosing = offers.length > 0 || !!missionRuns().lanterns?.offers?.().length; // its powers are chosen the same way on the Lantern Road
+      if (!!getState().riftChoosing !== choosing) setState({ riftChoosing: choosing });
       if (!site()) return;
       if (record().run) dropThrown(); // also for a friend who is up there while the host is not
       if (!kit.near(me(), 90)) return;
