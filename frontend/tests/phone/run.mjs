@@ -5,11 +5,12 @@
  *   the bars      upright and on its side, with a second tab open so the row of tabs is there too: the picture ends where the
  *                 page does, every button and word of the game's screen is whole, and nothing scrolls;
  *   turned        in play, both ways;
- *   dropped       another app comes to the front, and the page's own process is ended under it, as a phone does that wants the memory: back in
- *                 Safari the game goes on by itself, in the same world, where the hero stood, held still until a tap;
+ *   dropped       the page's own process is ended, as a phone does with one that holds too much, and Safari loads it again: the game goes on by itself,
+ *                 in the same world, where the hero stood, held still until a tap;
  *   away          another app comes to the front for a while, as a call does or the lock: the same world is there after, the
  *                 hero has not walked off or been struck, and the picture moves. Then the page gets over the loss of its card, told in Safari's own
- *                 words. Left for half a minute, the simulator's Safari is ended with all its tabs, whatever is on them, so it is left for less.
+ *                 words. A page that went meanwhile
+ *                 the simulator's Safari does not load again, as a phone's does: it shows its own start page, and no more can be asked of it.
  * A simulator's Safari has WebGPU and no card for it, so the page is lent a card that draws nothing (tests/_support/fakeCard.js): the world, how fast a phone is and
  * what its card can hold are not told here. Its Safari, its bars and its pages coming and going are the phone's own.
  *   CRAFTY_SAYS=1 npm run build && node tests/phone/run.mjs [--out phone-out] [--away 20]
@@ -148,37 +149,32 @@ async function main() {
     await delay(3000);
 
     const metres = (a, b) => (a.body && b.body ? Math.hypot(a.body.x - b.body.x, a.body.z - b.body.z) : Infinity);
-    const safari = async () => (await processes()).find(([name]) => name === 'MobileSafari')?.[1];
-    /** Safari in front again: how the game is once it answers. Asked for afresh every twelve seconds: what is said to a page that is just coming back can go down with its old line. */
+    /** The page's own process is by far the largest. */
+    const its = async () => (await processes()).find(([name, , , simulated]) => name === 'WebContent' && simulated)?.[1];
+    /** How the game is once it answers again. Asked for afresh every twelve seconds: what is said to a page that is just coming back can go down with its old line. */
     const again = async (what, ready, seconds) => {
       const from = Date.now();
-      await phone.launch('com.apple.mobilesafari');
       const s = await until(async () => { const it = await ask(inPage.state, undefined, 12000); return ready(it) && it; }, what, seconds).catch(async (e) => {
         say(`no answer; it last asked for something to do ${Math.round(page.silent / 1000)} s ago; ${told(await processes())}`);
         await picture('no-answer');
         throw e;
       });
-      say(`it answers ${Math.round((Date.now() - from) / 1000)} s after the return: ${told(await processes())}`);
+      say(`it answers ${Math.round((Date.now() - from) / 1000)} s later: ${told(await processes())}`);
       return s;
     };
     const moves = () => ask('() => new Promise((ok) => { let n = 0; const go = () => { if (++n > 4) ok(n); else requestAnimationFrame(go); }; requestAnimationFrame(go); })', undefined, 60000).catch(() => 0);
 
-    // Dropped: the page's process is by far the largest.
-    let loads = page.loads, was = await ask(inPage.state);
-    const all = await processes();
-    const its = all.find(([name, , , simulated]) => name === 'WebContent' && simulated);
-    say(`before: ${told(all)}`);
-    if (!its) throw new Error("the page's process is not among them");
+    // Dropped.
+    let loads = page.loads, was = await ask(inPage.state), pid = await its();
+    say(`before: ${told(await processes())}`);
+    if (!pid) throw new Error("the page's process is not among them");
     for (const e of await ask(inPage.errorsSoFar)) fault(`went wrong in the page: ${e}`);
-    await phone.launch('com.apple.Preferences');
-    await delay(3000);
-    process.kill(its[1], 'SIGKILL');
-    say(`another app is in front, and the page's process, ${its[1]}, is ended`);
-    await delay(3000);
+    process.kill(pid, 'SIGKILL');
+    say(`the page's process, ${pid}, is ended`);
     let back = await again('the page that Safari loads again to show something', (s) => page.loads > loads && (s.title || (s.land && s.paused)), 300);
-    if (back.title || !back.started) fault('Safari dropped the page behind another app, and the player finds the title');
+    if (back.title || !back.started) fault('Safari dropped the page, and the player finds the title');
     else {
-      if (metres(back, was) > 3) fault(`Safari dropped the page behind another app, and the hero stands ${metres(back, was).toFixed(1)} m from where they did`);
+      if (metres(back, was) > 3) fault(`Safari dropped the page, and the hero stands ${metres(back, was).toFixed(1)} m from where they did`);
       await picture('dropped-and-back');
       await ask(inPage.press, { kind: 'touch', ...await ask(inPage.where, 'resume-button') });
       await until(async () => { const s = await ask(inPage.state, undefined, 12000); return s.started && !s.paused; }, 'the tap to go on with the game', 60);
@@ -188,12 +184,16 @@ async function main() {
       await look('dropped-and-on', PLAY);
 
       // Away, for as long as a call takes to be turned down.
-      loads = page.loads; was = await ask(inPage.state);
-      const app = await safari();
+      loads = page.loads; was = await ask(inPage.state); pid = await its();
       await phone.launch('com.apple.Preferences');
       say(`another app is in front for ${AWAY_S} s`);
       await delay(AWAY_S * 1000);
-      back = await again('the game to answer after the phone was away', (s) => s.game, 90).catch(async (e) => { if (await safari() === app) throw e; say("the simulator ended Safari itself, with its tabs: no more can be asked of it"); return null; });
+      await phone.launch('com.apple.mobilesafari');
+      back = await again('the game to answer after the phone was away', (s) => s.game, 90).catch(async (e) => {
+        if ((await processes()).some(([, one]) => one === pid)) throw e;
+        say('Safari let the page go meanwhile and shows its own start page');
+        return null;
+      });
       if (back) {
         if (page.loads > loads) fault(`${AWAY_S} s with another app in front, and the page had to load again`);
         if (metres(back, was) > 2) fault(`the hero walked ${metres(back, was).toFixed(1)} m while another app was in front`);
