@@ -22,6 +22,7 @@ import sys
 import bpy
 import numpy as np
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 _spec = importlib.util.spec_from_file_location('placekit', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'placekit.py'))
 pk = importlib.util.module_from_spec(_spec)
@@ -34,6 +35,7 @@ PALE = Mat('#DDD7C9', '#9F988B', '#E2D3B4', drift=0.45, patch=(2.6, 0.7), stone=
 PALE_DARK = Mat('#B9B3A7', '#827B72', '#C4B596', drift=0.5, patch=(2.0, 0.7), stone=1.0, skin='cliff')
 RUBBLE = Mat('#CBC5B8', '#8C857A', '#CFC0A2', drift=0.7, patch=(1.0, 0.6), stone=1.0, skin='cliff')
 EMBER = Mat('#FFB45A', '#FF9A3C', drift=0.1, glow=0.75, when=pk.NIGHT)
+VEIN = Mat('#FFB45A', '#FF9A3C', drift=0.1, glow=0.6, when=pk.RELIT)
 SOUL = Mat('#FFB347', '#FF9A36', drift=0.0, glow=1.0, when=pk.RELIT)
 BARK = Mat('#D3CABB', '#8F867A', '#CDBEA4', drift=0.3, patch=(1.6, 0.9), grain=2, stone=0.8, skin='bark')
 LEAF = Mat('#8FB24A', '#4C7A3C', '#B4C95C', drift=0.6, patch=(1.6, 0.9), wind=0.2)
@@ -70,7 +72,7 @@ def spiral(k, at, r, turns=2.4, w=0.3, facing=(0, -1, 0), depth=0.18, mat=EMBER)
     x = Vector((0, 0, 1)).cross(f)
     x = x.normalized() if x.length > 1e-3 else Vector((1, 0, 0))
     y = f.cross(x)
-    n = int(turns * 14)
+    n = int(turns * 26)
     path = []
     rad = []
     for i in range(n + 1):
@@ -121,6 +123,40 @@ def dais(k, r=5.2, steps=3, h=0.26, blocks=22, mark=True):
     return top
 
 
+def wound(k, part, way, turns, start, w, mat, lip=PALE, a=0.02, b=0.97, seg=22):
+    """A channel cut round a horn from its foot to its tip with light laid in it: `part` the stone, `way(t)` its axis, `start` the angle it sets
+    out at, `w` its half width at the foot. It lies on the stone itself, with a worn lip on either side."""
+    tree = BVHTree.FromPolygons([tuple(p) for p in part.V], [tuple(f) for f in part.F])
+    n = int(abs(turns) * seg)
+    on = []
+    for i in range(n + 1):
+        t = a + (b - a) * i / n
+        c, d = Vector(way(t)), (Vector(way(min(1, t + 0.01))) - Vector(way(max(0, t - 0.01)))).normalized()
+        u = d.cross(Vector((0, 1, 0))).normalized()
+        q = start + turns * 2 * math.pi * i / n
+        out = u * math.cos(q) + d.cross(u) * math.sin(q)
+        hit, normal, _, _ = tree.ray_cast(c, out)
+        on.append((hit or c + out, normal or out, t))
+    # Across: the outer foot of a lip, its crown, its inner edge, and the bed of the channel.
+    rows = [(-1.9, -0.3), (-1.4, 0.66), (-0.98, 0.62), (-0.85, 0.36), (0.85, 0.36), (0.98, 0.62), (1.4, 0.66), (1.9, -0.3)]
+    V = []
+    for i, (p, m, t) in enumerate(on):
+        m = (on[max(0, i - 1)][1] + m * 2 + on[min(n, i + 1)][1]).normalized()
+        along = (on[min(n, i + 1)][0] - on[max(0, i - 1)][0]).normalized()
+        across = along.cross(m).normalized()
+        q = w * (1 - 0.62 * t) * min(1, 0.25 + 6 * (i / n), 0.25 + 6 * (1 - i / n))
+        V += [p + across * (x * q) + m * (z * q) for x, z in rows]
+    stone, light, r = [], [], len(rows)
+    for i in range(n):
+        for j in range(r - 1):
+            f = (i * r + j, i * r + j + 1, (i + 1) * r + j + 1, (i + 1) * r + j)
+            (light if j == 3 else stone).append(f)
+    for F, m in ((stone, lip), (light, mat)):
+        used = sorted({v for f in F for v in f})
+        new = {v: i for i, v in enumerate(used)}
+        k.add([tuple(V[v]) for v in used], [tuple(new[v] for v in f) for f in F], m, 0.5, crease=60, solid=False)
+
+
 def altar(k, z, mat=PALE):
     """The low stone in the middle: a drum with a rim, 0.45 m over the floor."""
     k.lathe([(1.0, z - 0.2), (0.92, z + 0.1), (1.12, z + 0.26), (1.12, z + 0.42), (0.86, z + 0.44), (0.8, z + 0.36), (0.1, z + 0.36)], mat, seg=14)
@@ -156,6 +192,12 @@ def horn(k, base, tip, bulge, r0, r1, seg=10, n=12, flat=0.62, out=None):
     k.tube(path, rad, PALE, profile=BLADE)
 
 
+def bowed(base, tip, bulge):
+    """The axis of a horn (`horn`), by its share of the way up."""
+    base, tip, bulge = Vector(base), Vector(tip), Vector(bulge)
+    return lambda t: base.lerp(tip, t) + bulge * math.sin(math.pi * t ** 0.9)
+
+
 def shrine(k):
     """A frontier shrine: horns that cup a sleeping light over an open floor, and a carved round door in a mossed mound."""
     top = dais(k, 5.6)
@@ -165,8 +207,7 @@ def shrine(k):
         for s in (-1, 1):
             horn(k, (s * 5.1, 1.6, -2), (s * 1.7, 1.0, 21.5), (s * 3.6, 0.6, 0), 1.75, 0.34)
         horn(k, (0, 7.2, -2), (0, 3.2, 26.5), (0, 3.6, 0), 2.3, 0.4, flat=1.35)
-    k.sculpt(horns, 0.2, 2300, PALE, wear=0.13, wear_size=1.8, soften=1)
-
+    stone = k.sculpt(horns, 0.2, 2300, PALE, wear=0.13, wear_size=1.8, soften=1)
     def mound():
         k.ball((0, 9.0, -0.6), 6.3, PALE, sub=3, squash=(1.12, 0.95, 1.0))
         k.box((0, 4.3, 2.3), (6.6, 2.4, 8.6), PALE, bevel=0.5)
@@ -192,6 +233,10 @@ def shrine(k):
     for i in range(3):
         a = i * 2.1
         k.ball((math.cos(a) * 2.5, 1.4 + math.sin(a) * 2.5, 12.2 + 0.7 * math.sin(i * 2.4)), 0.32, SOUL, sub=1, crease=20)
+    # And light climbs the horns, once the shrine is awake, to the star that they hold. (Last, so that the dice of all before it fall as they did.)
+    for s in (-1, 1):
+        wound(k, stone, bowed((s * 5.1, 1.6, -2), (s * 1.7, 1.0, 21.5), (s * 3.6, 0.6, 0)), 2.6 * s, 0.4 if s > 0 else math.pi - 0.4, 0.23, VEIN, a=0.1)
+    wound(k, stone, bowed((0, 7.2, -2), (0, 3.2, 26.5), (0, 3.6, 0)), 2.4, 2.4, 0.27, VEIN, a=0.36)
 
 
 def spire(k):
