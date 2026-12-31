@@ -1,6 +1,5 @@
 """The Ember Husk (mob type emberhusk): a man burnt to charcoal with the fire still in him. His skin has split into plates over it, wide open
-down the breastbone, and slabs of slag have cooled on him wherever the fire comes through: most on his right arm. What stands on his head is
-splinters, and what sticks in his back is two beams of the roof that came down on him."""
+down the breastbone, and what stands on his head and shoulders is what the fire left of a burning roof."""
 import numpy as np
 
 from _made import V
@@ -9,7 +8,7 @@ from _village import LOOK, Folk, gauss, matter
 from husk import FACE, mouth, skull
 from human import Skin
 from matter import cells, smooth
-from sdf import Prim, ball, bezier, box, cone, ell, noise, rot, shift, srgb
+from sdf import Prim, ball, bezier, cone, ell, noise, rot, shift, srgb
 
 CHAR, ASH, SOOT, SPLINT, RAG = '#54463F', '#A89A8C', '#2B221F', '#3C302B', '#4A3630'
 EMBER, FLAME, WHITE = '#FF4A12', '#FF9A2A', '#FFE7A0'
@@ -21,124 +20,6 @@ HOT = [srgb(c) for c in ('#A81E04', EMBER, FLAME, WHITE)]
 
 def unit(a):
     return V(a) / max(np.linalg.norm(a), 1e-9)
-
-
-def slabs(m, f, heat, hot):
-    """Slag that has run out of the cracks and gone hard: a paving of thick stones over him, each on one bone, so that they part where he bends
-    and the fire shows between them. None on the breastbone, the throat, the face or inside a joint."""
-    A, rng = m.at, np.random.default_rng(4)
-    W = m.weights(m.v, m.bones, 4)
-    hold = W.max(1)
-    d_arm, d_leg = m.down(m.v), m.down(m.v, 'leg')
-    x, y, z = m.v.T
-    nx, ny, nz = m.n.T
-    side = np.sign(x)
-    neck, chest, hips = A['neck'][1], A['chest'][1], A['hips'][1]
-    R, H = np.zeros(len(x)), np.zeros(len(x))
-
-    def where(on, r, h):
-        R[on], H[on] = r, h
-    trunk = (d_arm < 0) & (d_leg < 0) & (y < neck - 0.005) & (y > hips + 0.05)
-    where(trunk & (nz < 0.2), 0.084, 0.036)
-    where(trunk & (nz >= 0.2) & (y > chest - 0.04) & (np.abs(x) > 0.050), 0.066, 0.030)
-    where(trunk & (nz >= 0.2) & (y <= chest - 0.04) & (np.abs(x) > 0.030), 0.050, 0.020)
-    out = nx * side > -0.15
-    where((d_arm >= 0) & (d_arm < 0.35) & out & (ny > -0.4), 0.078, 0.046)                    # a pile on each shoulder
-    where((d_arm >= 0.35) & (d_arm < 0.85) & out, 0.060, 0.028)
-    where((d_arm > 1.12) & (d_arm < 1.93) & (side > 0) & out, 0.050, 0.019)
-    where((d_arm > 1.10) & (d_arm < 1.98) & (side < 0), 0.066, 0.050)                         # the arm he hits with
-    where((d_leg > 0.30) & (d_leg < 0.86) & (nx * side > -0.25), 0.070, 0.024)
-    where((d_leg > 1.10) & (d_leg < 1.92), 0.062, 0.028)
-    ok = np.flatnonzero((R > 0) & (hold > 0.62))
-    ok = rng.permutation(ok)
-    ok = ok[np.argsort(-R[ok], kind='stable')]
-    seeds = []
-    for i in ok:
-        if all(np.linalg.norm(m.v[i] - m.v[j]) > 0.98 * (R[i] + R[j]) / 2 * 1.28 or m.n[i] @ m.n[j] < -0.2 for j in seeds):
-            seeds.append(i)
-    c = Worn(m, 'slabs', 0.0062, 8200, edge=0.0015, soft=0.003, ao=0.9)
-    for i in seeds:
-        if rng.random() < 0.10:                                                              # fallen off
-            continue
-        at, n, r = m.v[i], m.n[i], R[i]
-        h = H[i] * rng.uniform(0.62, 1.35)
-        t = unit(np.cross(n, rng.normal(0, 1, 3)))
-        u = np.cross(n, t)
-        cuts = []
-        for j in seeds:
-            to = m.v[j] - at
-            L = np.linalg.norm(to)
-            if j != i and L < 2.2 * (r + R[j]) / 2 * 1.3 and m.n[i] @ m.n[j] > -0.2:
-                cuts.append((to / L, L * r / (r + R[j]) - 0.0055))
-        for a in rng.uniform(0, 6.28) + np.arange(6) * 1.047 + rng.normal(0, 0.16, 6):       # where nobody is beside it, it breaks off by itself
-            cuts.append((t * np.cos(a) + u * np.sin(a), r * rng.uniform(0.72, 0.98)))
-        ways, far = np.array([w for w, _ in cuts]), np.array([k for _, k in cuts])
-        lean = (t * rng.normal(0, 0.20) + u * rng.normal(0, 0.20))
-        tops = [(unit(n + t * np.cos(a) * 0.55 + u * np.sin(a) * 0.55), h * rng.uniform(0.85, 1.05) + r * 0.32) for a in rng.uniform(0, 6.28, 3)]
-
-        def rock(p, at=at, ways=ways, far=far, h=h, lean=lean, tops=tops, s=i % 97):
-            d = m.cloud.near(p)[0]
-            q = p - at
-            e = (q @ ways.T - far).max(1) + 0.0045 * noise(p, 0.022, s)                      # beside it: how far over its edge
-            up = d - h - q @ lean
-            facets = np.max([q @ w - k for w, k in tops], 0)
-            return np.maximum.reduce([up, e, (up + e + 0.011) * 0.7071, facets, -d - 0.006]) - 0.0022 * noise(p, 0.013, s + 1)
-        w = dict(sorted(zip(m.bones, W[i]), key=lambda k: -k[1])[:3])
-        c.add(Prim(rock, at + n * h * 0.4, r * 1.15 + h * 0.6), CHAR, {b: float(v) for b, v in w.items() if v > 0.03}, 0.0)
-    c.paint(Prim(lambda p: 0.02 * (noise(p, 0.05, 51) + 0.6 * noise(p, 0.014, 52) - 0.25), (0, 1, 0), 1.6), ASH, 0.02, 0.62)
-    c.paint(Prim(lambda p: m.cloud.near(p)[0] - 0.007, (0, 1, 0), 1.6), SOOT, 0.010, 0.9)
-    c.paint(Prim(lambda p: 0.02 * (noise(p, 0.07, 53) - 0.35), (0, 1, 0), 1.6), SOOT, 0.02, 0.7)
-
-    def under(p):
-        """Red from below, where it sits on the fire, and a hair crack here and there that goes right through."""
-        d = m.cloud.near(p)[0]
-        h = np.clip(heat(p) * 1.05, 0, 0.9)
-        t = smooth(0.0065, 0.000, d) * h
-        thin = 1 - smooth(0.0, 0.055, cells(p + 0.006 * noise(p, 0.03, 5)[:, None], 0.052, 17)[1])
-        t = np.maximum(t, thin * smooth(0.25, 0.75, h) * smooth(0.1, 0.6, noise(p, 0.09, 55)) * 0.55)
-        return np.stack([np.interp(t, (0, 0.2, 0.5, 0.8, 1.0), (0, hot[0][i] * 0.6, hot[1][i], hot[2][i], hot[2][i])) for i in range(3)], 1)
-    c.burn = under
-    f.add(c)
-
-
-def beams(m, f, A, on, hot):
-    """Two timbers of the roof that fell on him, burnt square by square as wood burns, still red at the broken end."""
-    b = Worn(m, 'beams', 0.0062, 2600, edge=0.002)
-    ends = []
-    for (x, y, z), way, L, wide, deep, seed in (((0.095, A['chest'][1] + 0.06, -0.13), (0.62, 1.0, -0.42), 0.66, 0.050, 0.036, 3),
-                                                 ((-0.070, A['chest'][1] + 0.02, -0.14), (-0.62, 0.80, -0.70), 0.52, 0.038, 0.030, 8)):
-        root, n = on((x, y, z))
-        d = unit(way)
-        side = unit(np.cross(d, V(0.2, 0.1, 1)))
-        M = np.stack([side, d, np.cross(side, d)], 1)
-        mid = root + d * (L / 2 - 0.10)
-
-        def burnt(p, M=M, mid=mid, L=L, seed=seed):
-            q = (p - mid) @ M
-            v = q[:, 1] / 0.034 + 0.5 * noise(q * [1, 0.2, 1], 0.03, seed)
-            row = np.abs(v - np.round(v)) * 0.034
-            col = np.abs(q[:, 0] + 0.006 * noise(q, 0.05, seed + 1)) * 0.9
-            col2 = np.abs(q[:, 2] + 0.006 * noise(q, 0.05, seed + 2)) * 0.9
-            g = np.maximum.reduce([1 - row / 0.0045, 0.8 * (1 - col / 0.004), 0.8 * (1 - col2 / 0.004)]).clip(0, 1)
-            return -0.0075 * g + 0.0020 * noise(p, 0.012, seed)
-        half = box(mid, (wide, L / 2, deep), 0.006, R=M)
-        snap = lambda p, M=M, mid=mid, L=L, seed=seed: ((p - mid) @ M)[:, 1] - L / 2 + 0.05 + 0.085 * noise(((p - mid) @ M) * [1, 0.05, 1], 0.026, seed + 5)  # noqa: E731
-        whole = shift(half, burnt)
-        b.add(Prim(lambda p, whole=whole, snap=snap: np.maximum(whole(p), snap(p)), whole.centre, whole.radius), SPLINT, {'chest': 1.0}, 0.004)
-        ends.append((mid, M, L, burnt))
-    b.paint(Prim(lambda p: 0.02 * (noise(p, 0.03, 12) - 0.1), (0, 1.5, 0), 1.4), ASH, 0.02, 0.5)
-
-    def lit(p):
-        out = np.zeros(len(p))
-        for mid, M, L, burnt in ends:
-            q = (p - mid) @ M
-            near = np.linalg.norm(q[:, [0, 2]], axis=1) < 0.085
-            tip = smooth(L / 2 - 0.26, L / 2 - 0.04, q[:, 1])
-            out = np.maximum(out, near * tip * np.clip(0.18 + 0.95 * (-burnt(p) / 0.0075) + 0.65 * smooth(L / 2 - 0.10, L / 2 - 0.03, q[:, 1]), 0, 1))
-        t = out * (0.75 + 0.4 * noise(p, 0.02, 9))
-        return np.stack([np.interp(t, (0, 0.3, 0.6, 1.0), (0, hot[0][i] * 0.6, hot[1][i], hot[2][i])) for i in range(3)], 1)
-    b.burn = lit
-    f.add(b)
 
 
 def make():
@@ -205,7 +86,7 @@ def make():
         return c * (0.75 + 0.35 * noise(p, 0.03, 31))[:, None].clip(0.4, 1.1)
 
     bare = lambda p: (p[:, 1] > hips - 0.07) | (m.down(p) > 0) | (m.down(p, 'leg') > 0.10)  # noqa: E731
-    skin = Skin(m, 'head', bare, CHAR, relief=relief, tris=9000, edge=0.004, ao=0.8)
+    skin = Skin(m, 'head', bare, CHAR, relief=relief, tris=11000, edge=0.004, ao=0.8)
     skin.burn = burn
     dust = Prim(lambda p: 0.02 * (cracks(p) * 1.6 - 0.45 - 0.7 * noise(p, 0.05, 41) - 0.35 * noise(p, 0.015, 42)), (0, 1, 0), 1.6)
     skin.paint(dust, ASH, 0.018, 0.75)
@@ -273,6 +154,9 @@ def make():
         p, n = on((0.085 * np.sin(t), top - 0.045 + 0.03 * np.cos(t), z))
         splinter(p, w, L, r_, 'head')
     for sg in (1, -1):
+        for x, z, L, r_, w in ((0.140, -0.060, 0.22, 0.026, (0.45, 1, -0.75)), (0.200, -0.035, 0.30, 0.031, (0.95, 0.95, -0.50)), (0.215, 0.015, 0.14, 0.022, (1.0, 0.6, 0.05))):
+            p, n = on((sg * x, A['arm_L'][1] + 0.05, z))
+            splinter(p, V(w) * [sg, 1, 1] + rng.normal(0, 0.08, 3), L * rng.uniform(0.85, 1.2), r_, {'clav_L' if sg > 0 else 'clav_R': 0.6, 'chest': 0.4})
         el = A['fore_L'] * [sg, 1, 1]
         p, n = on(el + V(sg * 0.03, 0, -0.06))
         splinter(p, n + V(0, 0.5, 0), 0.10, 0.013, 'fore_L' if sg > 0 else 'fore_R')
@@ -286,9 +170,6 @@ def make():
     s.paint(Prim(lambda p: 0.02 * noise(p, 0.02, 12) + 0.004, (0, 1.5, 0), 1), ASH, 0.02, 0.45)
     f.add(s)
 
-    slabs(m, f, heat, HOT)
-    beams(m, f, A, on, HOT)
-
     # Claws: the ends of the fingers have burnt to points.
     c = Worn(m, 'claws', 0.0030, 700, edge=0.001, follow=4)
     for sd in ('_L', '_R'):
@@ -297,8 +178,7 @@ def make():
         for i, x in enumerate((0.5, 0.17, -0.17, -0.5)):
             t_ = b + across * x + d * (0.036, 0.045, 0.040, 0.026)[i]
             p, n = on(t_)
-            big = 1.7 if sd == '_R' else 1
-            c.add(cone(p - d * 0.012, p + d * 0.050 * big - n * 0.004, 0.0085 * big ** 0.7, 0.0015), SPLINT, 'fing1' + sd, 0.002)
+            c.add(cone(p - d * 0.012, p + d * 0.050 - n * 0.004, 0.0085, 0.0015), SPLINT, 'fing1' + sd, 0.002)
     f.add(c)
     return f.done(scale=SCALE)
 
