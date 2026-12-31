@@ -29,7 +29,7 @@ export const CREATURE_DEFS: readonly CreatureDef[] = [
 {id:'scorchnewt',size:[0.69,0.3,1],colour:'#E8452A',name:'Scorchnewt',el:'fire',line:'Ember line',stage:1,starter:true,
  blurb:'A small newt whose stony back still glows from the lava field it hatched in. It naps on warm rocks and squeaks sparks when startled.',
  role:'Skirmisher: quick bites that leave a burn'},
-{id:'slagrunner',size:[0.66,0.3,1.55],colour:'#E8452A',name:'Slagrunner',el:'fire',line:'Ember line',stage:2,
+{id:'slagrunner',size:[0.66,0.36,1.61],colour:'#E8452A',name:'Slagrunner',el:'fire',line:'Ember line',stage:2,
  blurb:'Its back plates crack open as it runs, venting heat in a shimmering trail. Packs of them sprint across cooling lava flows at dusk.',
  role:'Runner: dashes through enemies, leaving a burning trail'},
 {id:'calderox',size:[1.48,1.14,2.65],colour:'#E8452A',name:'Calderox',el:'fire',line:'Ember line',stage:3,

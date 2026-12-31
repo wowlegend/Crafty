@@ -31,6 +31,8 @@ export const BURNS: Readonly<Record<string, Fire>> = {
   'creature-coalkid': { light: 1.2, from: [0, 0.9, 0.4], flames: [{ on: 'head', at: [0.11, 0.29, 0.335], wide: 0.13, high: 0.24, bright: 0.8 }, { on: 'head', at: [-0.12, 0.29, 0.33], wide: 0.13, high: 0.24, bright: 0.8 }] },
   'creature-braziram': { light: 2.5, from: [0, 1.4, 0.6], flames: both({ on: 'fireL1', at: [0.35, 0.47, 0.62], wide: 0.24, high: 0.42, bright: 0.8 }) },
   'creature-pyrehorn': { light: 6, from: [0, 2.6, 0.9], flames: both({ on: 'fireL1', at: [0.6, 1.2, 0.93], wide: 0.46, high: 0.95, bright: 0.85 }) },
+  // The heat that its young one lets out between the plates of its back.
+  'creature-slagrunner': { light: 2, from: [0, 1.1, 0], flames: [{ on: 'spine', at: [0, 0.05, 0], wide: 0.17, high: 0.36, bright: 0.7 }, { on: 'hips', at: [0, 0.02, -0.22], wide: 0.15, high: 0.30, bright: 0.65 }] },
   // The newt that has become a furnace, out of the chimneys on its back.
   'creature-calderox': { light: 6, from: [0, 2.4, -0.2], flames: both({ on: 'smokeL1', at: [0.32, 0.92, -0.26], wide: 0.36, high: 0.66, bright: 0.75 }) },
 };
