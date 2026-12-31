@@ -7,7 +7,7 @@
  *   a picture gone black, white or one flat colour;
  *   a mission that has no picture here.
  * Whether it is beautiful is for an eye: the pictures are left in `--out` to be looked at.
- *   node tests/pictures/run.mjs [name ...] [--out dir] [--measure]
+ *   node tests/pictures/run.mjs [name ...] [--out dir] [--measure] [--third 1|2|3]
  */
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
@@ -76,6 +76,7 @@ function judge({ px, seen, broken }, { holds, night }) {
 const args = process.argv.slice(2);
 const at = args.indexOf('--out');
 const out = at < 0 ? 'pictures' : args.splice(at, 2)[1];
+const share = args.indexOf('--third'), third = share < 0 ? 0 : +args.splice(share, 2)[1];
 const measure = args.includes('--measure') && !!args.splice(args.indexOf('--measure'), 1);
 
 if (args[0] === '--one') {
@@ -88,7 +89,7 @@ if (args[0] === '--one') {
 } else {
   mkdirSync(out, { recursive: true });
   (await import('../../scripts/dev/draw.mjs')).fetchTools(); // once, and not by each of the drawings below at the same time
-  const waiting = args.length ? args : Object.keys(PICTURES);
+  const waiting = (args.length ? args : Object.keys(PICTURES)).filter((_, i) => !third || i % 3 === third - 1);
   let bad = 0;
   for (const id of missions().filter((m) => !PICTURES[m])) { bad += 1; console.log(`BROKEN the mission ${id} has no picture`); }
   await Promise.all(Array.from({ length: availableParallelism() }, async () => {
