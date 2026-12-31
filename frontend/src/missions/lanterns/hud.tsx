@@ -14,13 +14,13 @@ export function RoadLine() {
   useEffect(() => {
     let was = '';
     const id = setInterval(() => {
-      const v = run()?.view() ?? null, text = JSON.stringify(v && { ...v, boss: v.boss !== null && Math.round(v.boss * 200), told: v.told && { ...v.told, share: Math.round((v.told.share ?? 0) * 60) } });
+      const v = run()?.view() ?? null, text = JSON.stringify(v && { ...v, told: v.told && { ...v.told, share: Math.round((v.told.share ?? 0) * 60) } });
       if (text !== was) { was = text; setView(v); }
     }, 120);
     return () => clearInterval(id);
   }, []);
   if (!view) return null;
-  const { told, phase } = view, share = view.boss ?? told?.share;
+  const { told, phase } = view, share = told?.share;
   return (
     <div data-testid="road-hud" data-at={view.at} data-phase={phase} data-trial={view.isle.trial} className="halo w-full flex flex-col items-center text-center">
       <div className="mt-1 font-display text-text text-2xl leading-none">{t('lanterns.at', { n: view.at + 1 })}</div>
@@ -32,9 +32,9 @@ export function RoadLine() {
           <b style={{ color: BOONS[view.seen].color }}>{t(`rift.boon.${view.seen}`)}</b> <span className="text-text">{t(...boonWords(view.seen, held(view.boons, view.seen) + 1))}</span>
         </div>
       )}
-      {phase === 'trial' && share !== undefined && share !== null && (
+      {phase === 'trial' && share !== undefined && (
         <div className="mt-1.5 h-2 w-full rounded-full overflow-hidden" style={{ background: 'rgba(20,10,8,0.75)', border: '1px solid rgba(255,200,120,0.55)' }}>
-          <div className="h-full" style={{ width: `${Math.round(share * 100)}%`, background: view.boss !== null ? 'linear-gradient(90deg,#B5311C,#FF8A3C)' : 'linear-gradient(90deg,#E89A2B,#FFE08A)' }} />
+          <div className="h-full" style={{ width: `${Math.round(share * 100)}%`, background: 'linear-gradient(90deg,#E89A2B,#FFE08A)' }} />
         </div>
       )}
       <div className="mt-1.5 flex flex-wrap justify-center gap-1"><Held boons={view.boons} /></div>

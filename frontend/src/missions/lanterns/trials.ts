@@ -178,7 +178,7 @@ function song(w: IsleWorld): Going {
   return {
     tick: () => won,
     frame() { const i = Math.floor((w.now() - sings) / SONG.noteMs); if (!won && i > played && i < notes.length && i >= 0) { played = i; ring(notes[i]!); } },
-    view: () => ({ line: listens() ? 'lanterns.song.answer' : 'lanterns.song.listen', n: notes.length - got, share: round / SONG.rounds.length }),
+    view: () => ({ line: listens() ? 'lanterns.song.answer' : 'lanterns.song.listen', n: won ? 0 : notes.length - got, share: round / SONG.rounds.length }),
     singers: () => lit.map((at, i) => ({ ...w.spot(place(i)), i, lit: Math.max(0, 1 - (w.now() - at) / 650) })),
     struck: (at, dir) => { const i = near(at, BLADE_M + 0.6, dir); return i >= 0 && strike(i); },
     ahead: (at, dir) => near(at, BLADE_M + 0.6, dir) >= 0,

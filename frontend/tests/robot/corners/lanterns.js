@@ -52,8 +52,8 @@ export const lanterns = [
       for (let at = 0; at < to; at++) {
         run().ask('lit', at); await t.seconds(0.2); run().ask('open', at); await t.seconds(0.2);
         run().ask('go', Math.max(0, steps[at + 1].findIndex((o) => o.trial === trial)));
-        await t.soon(() => run().ride(), 3);
-        if (!await there(at + 1)) return null;
+        const saw = []; for (let i = 0; i < 40 && !(told().run?.at === at + 1 && !run().ride() && run().view() && i > 3); i++) { await t.seconds(0.4); saw.push([Math.round(t.now()), told().run?.at, told().run?.phase, !!run().ride(), !!run().view(), S().missionCard?.id, S().missionShot, Math.round(S().hitstopUntil - performance.now()), Math.round(performance.now() - S().slowMoStart), Math.round(performance.now()), Math.round(body().x)].join(' ')); }
+        if (!t.ok(told().run?.at === at + 1 && !run().ride(), saw.join('\n'))) return null;
       }
       await t.seconds(1.5); await t.picture?.(`${trial}-a`); await t.seconds(3); await t.picture?.(`${trial}-b`);
       if (!t.ok(await plays(t, player), `${run().view()?.isle.trial}: no end; ${mine().length} left, ${JSON.stringify(run().trial()?.view())}`)) { await t.picture?.(`${trial}-x`); return null; }

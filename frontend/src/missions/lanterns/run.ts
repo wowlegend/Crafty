@@ -24,7 +24,7 @@ import { t as say, type Line } from '../../i18n/i18n.ts';
 import { me, players } from '../../net/players.ts';
 import { act as request, leadsWorld, onAct } from '../../net/role.ts';
 import { BODIES, strengthOf as lordStrength } from '../../night/lords/rules.ts';
-import { nameNow } from '../../night/lords/words.ts';
+import { aloft } from '../../night/lords/fight.ts';
 import { mightOf } from '../../night/might.ts';
 import { dismount, riding } from '../../pets/ride.ts';
 import type { GameState } from '../../store/gameState.ts';
@@ -250,7 +250,7 @@ export function makeRoad(deps: MissionDeps<GameState>) {
       /** The lord at the road's end: one of the nights' own (night/lords). */
       lord() {
         const { lord } = roadOf(run.day), b = BODIES[lord.type], s = lordStrength(lord, might());
-        nameNow(lord);
+        aloft.lord = lord;
         return this.send(b.type, {
           missionLord: lord.natures.join(','), missionBoss: true, missionSize: b.size, missionStandoff: b.stands, missionReach: b.stands + 0.5, nameKey: 'mission.lord', missionPart: 1, missionOpen: false, missionBrittle: false, missionStolen: '', missionFed: 0,
           missionGone: '', missionHidden: false, missionSleeps: false, missionLamps: 0, missionDrinks: false, missionThirst: false, missionUp: false, missionSips: 0, missionTossed: 0, missionHalves: 0, missionBumped: false, missionLost: false,
@@ -276,16 +276,21 @@ export function makeRoad(deps: MissionDeps<GameState>) {
     }
     if (run.phase === 'gift') { trial = null; if (all.length && all.every((p) => ready.has(p.id))) { if (!endedAt) endedAt = t; else if (t - endedAt > 900) { endedAt = 0; ask('open', run.at); } } return; }
   }
-  /** Who is over nothing falls, and whoever threw them there has the kill. */
+  /** Who is over nothing falls, and whoever threw them there has the kill. A great one climbs back up; and what is left from an island before is gone. */
   function dropThrown() {
     const h = here();
     if (!h) return;
     for (const e of mine()) {
       const l = localOf(e.position)!;
-      if (e.isStatic || (groundAt(h.isle, l.x, l.z) !== null && l.h > -3)) continue;
-      if (!e.remote) GameMethods.damageMob?.(e.id, Math.ceil(e.health) + 1, 'physical', 'player');
+      if (e.remote || e.isStatic || (groundAt(h.isle, l.x, l.z) !== null && l.h > -3)) continue;
+      if (Math.hypot(l.x, l.z) > REACH_M + 14) { deps.remove(e); continue; }
+      if (!e.missionBoss) { GameMethods.damageMob?.(e.id, Math.ceil(e.health) + 1, 'physical', 'player-dot'); continue; }
+      const back = onIsle(h.mid, h.isle, { x: l.x * 0.4, z: l.z * 0.4 }, 0.5);
+      e.position.set(back.x, back.y, back.z); e.snapSync = true; e.staggerUntil = now() + 1200;
+      sound('riftLand', back, 0.8);
     }
   }
+
 
   on(EVENTS.mobKill, (_type, _at, source, e) => {
     if (e?.mission !== id || !walking() || (source !== 'player' && source !== 'player-dot')) return;
@@ -338,8 +343,7 @@ export function makeRoad(deps: MissionDeps<GameState>) {
       const h = here();
       if (!h || !part || part.over || !upThere(me())) return null;
       const e = getState().gameCamera?.matrixWorld.elements, seen = e && offers.length ? aimed(offers, me(), { x: -e[8]!, y: 0, z: -e[10]! }, 14)?.id ?? null : null;
-      const boss = mine().find((m) => m.missionBoss);
-      return { at: h.run.at, phase: h.run.phase, isle: h.isle, boons: part.boons, offers: offers.map((o) => o.id), keeps, seen, told: (trial?.view() ?? null) as TrialView | null, boss: boss ? boss.health / Math.max(1, boss.maxHealth) : null };
+      return { at: h.run.at, phase: h.run.phase, isle: h.isle, boons: part.boons, offers: offers.map((o) => o.id), keeps, seen, told: (trial?.view() ?? null) as TrialView | null };
     },
     goal(): Line | null { return atPost() ? 'mission.lanterns.go.post' : null; },
     stepsAt(x: number, z: number, feet: number): number | null {
