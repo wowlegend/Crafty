@@ -9,7 +9,7 @@ import type { GameState } from '../store/gameState.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Flat } from '../types/place.ts';
 import { atHand } from './atHand.ts';
-import { grainAt, hasCalled, makeParents, stepFamily, type Parent } from './familyLife.ts';
+import { familyDeed, grainAt, hasCalled, makeParents, stepFamily, type Parent } from './familyLife.ts';
 import { forgetTansy, stand, talkToTansy, tansy, tansyOffer, watched } from './villageChild.ts';
 
 export const parents = makeParents();
@@ -41,10 +41,11 @@ export function stepParents(dt: number): void {
 
 /** What each has to say, the newest thing first; each press says the next. */
 function lines(who: Parent['id'], s: GameState): Line[] {
+  const { does, to } = familyDeed(who, leaderNow() / 1000);
   const won = treasureTaken(s.missions), nights = s.nightCount > 1;
   return who === 'mother'
-    ? [...(won ? ['fern.won'] as const : []), ...(nights ? ['fern.night', 'fern.mend'] as const : ['fern.new'] as const), 'fern.sword', 'fern.odo']
-    : [...(won ? ['odo.won'] as const : []), ...(nights ? ['odo.night'] as const : ['odo.new'] as const), 'odo.hens', ...(s.pup ? ['odo.pup'] as const : []), 'odo.fern'];
+    ? [...(won ? ['fern.won'] as const : []), ...(nights ? ['fern.night', 'fern.mend'] as const : ['fern.new'] as const), ...(does === 'work' ? [to.x < 10 ? 'fern.cart' : 'fern.fence'] as const : does === 'watch' ? ['fern.watch'] as const : []), 'fern.sword', 'fern.odo']
+    : [...(won ? ['odo.won'] as const : []), ...(nights ? ['odo.night'] as const : ['odo.new'] as const), 'odo.hens', ...(does === 'work' ? ['odo.washing'] as const : []), ...(s.pup ? ['odo.pup'] as const : []), 'odo.fern'];
 }
 
 const offers = { mother: 'act.fern', father: 'act.odo' } as const;
