@@ -195,7 +195,7 @@ async function modules() {
     constructor(at) {
       // One written on the spot (the models' decoder) is a blob, gone as soon as it has started.
       const spot = /^blob:/.test(String(at)) && resolveObjectURL(String(at)), n = workers.size, hears = this.hears = new Set();
-      const own = { onmessage: null, postMessage: (data) => setImmediate(() => { this.onmessage?.({ data }); for (const fn of hears) fn({ data }); }), addEventListener: (_, fn) => { own.onmessage = fn; } };
+      const own = { location: { href: String(at) }, onmessage: null, postMessage: (data) => setImmediate(() => { this.onmessage?.({ data }); for (const fn of hears) fn({ data }); }), addEventListener: (_, fn) => { own.onmessage = fn; } };
       workers.set(n, this.own = own);
       this.done = spot ? spot.text().then((code) => { new Function('self', code)(own); }) : load(`${new URL(at, 'http://localhost/').pathname.replace(/^\/@fs/, '')}?w=${n}`);
     }
