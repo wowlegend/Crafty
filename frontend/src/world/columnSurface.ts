@@ -71,7 +71,7 @@ export function columnSurface(noise2D: Noise, worldX: number, worldZ: number): C
   if (block !== 0) {
     surfaceBlock = block; // the pirate sea's sand, rock and paths (sea/seaLand.ts)
     secondaryBlock = block;
-  } else if ((surfaceY < BEACH_BAND_TOP && !(biome.name === 'swamp' && isCarved(noise2D))) || inMissionBowl(noise2D, worldX, worldZ, landBeforeMissions(noise2D))) {
+  } else if ((surfaceY < BEACH_BAND_TOP && !(biome.name === 'swamp' && isCarved(noise2D) && lawAt(noise2D) !== 'mirror')) || inMissionBowl(noise2D, worldX, worldZ, landBeforeMissions(noise2D))) {
     surfaceBlock = SAND;
     secondaryBlock = SAND;
   } else if (Math.hypot(worldX + 0.5 - HOME_RING.x, worldZ + 0.5 - HOME_RING.z) < HOME_RING.bare || underSeal(noise2D, worldX, worldZ, landBeforeMissions(noise2D))) {

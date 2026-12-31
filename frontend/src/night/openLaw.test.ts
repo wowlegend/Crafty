@@ -23,6 +23,13 @@ it('opens the first valley under a law for whoever has none, and that same world
   expect(listWorlds()).toHaveLength(1);
 });
 
+it('gives whoever comes to the great wind a kite to fly on it, and nobody else one', () => {
+  openLaw('winter');
+  expect(boot().travelGear?.glider).toBeFalsy();
+  openLaw('wind');
+  expect(boot().travelGear?.glider).toBe(true);
+});
+
 it('opens a player\'s own valley under it, though the last they played was under another', () => {
   openLaw('winter');
   boot();

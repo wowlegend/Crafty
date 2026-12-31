@@ -4,10 +4,12 @@
 // any chunk order.
 // PURE: the caller passes the world's `noise2D`, its `hash(x, z, salt)` (world/worldNoise.ts) and the climate.
 import { computeHeight } from './heightAt.ts';
+import { capOf } from './caps.ts';
 import { columnSurface, aboveTreeLine } from './columnSurface.ts';
-import { sunkBy, WADES_M } from './law.ts';
+import { lawAt, sunkBy, WADES_M } from './law.ts';
 import { BEACH_BAND_TOP, SEA_LEVEL } from './oceanProfile.ts';
 import { hearthDistance } from './homeAnchor.ts';
+import { isTitan } from './treeCut.ts';
 import { treelessAt } from './treeless.ts';
 import { CHUNK_SIZE, chunkOf } from './chunkLayout.ts';
 import { onStack } from './seaStacks.ts';
@@ -155,6 +157,7 @@ function homeGreatTree(noise2D: Noise, hash: ColumnHash) {
 
 /** Every great tree within `reach` metres of (x, z). */
 export function greatTreesNear(noise2D: Noise, hash: ColumnHash, x: number, z: number, reach: number): Flat[] {
+  if (lawAt(noise2D) === 'caps') return []; // no oak under the great caps
   const near = (t: Flat | null | undefined): t is Flat => !!t && Math.hypot(t.x - x, t.z - z) <= reach;
   const home = homeGreatTree(noise2D, hash);
   const out = near(home) ? [home] : [];
@@ -167,9 +170,26 @@ export function greatTreesNear(noise2D: Noise, hash: ColumnHash, x: number, z: n
   return out;
 }
 
+/** Whether a titan stands at its place: on grass, and not on a cliff. */
+export const titanStands = (noise2D: Noise, t: Flat, block: number) => block === GRASS && groundRise(noise2D, t.x, t.z) < STEEP;
+/** THE GREAT CAPS (law.ts): in most squares of the land a mushroom as tall as a tower. Its seed is one more than a common one's (treeCut.ts TITAN). */
+const TITAN_CELL = 92, TITAN_ROOM = 13;
+export function titansNear(hash: ColumnHash, x: number, z: number, reach: number): Flat[] {
+  const out: Flat[] = [];
+  for (let gz = Math.floor((z - reach) / TITAN_CELL); gz <= Math.floor((z + reach) / TITAN_CELL); gz++) for (let gx = Math.floor((x - reach) / TITAN_CELL); gx <= Math.floor((x + reach) / TITAN_CELL); gx++) {
+    if (hash(gx, gz, 95) > 0.8) continue;
+    const at = (g: number, salt: number) => Math.floor((g + 0.12 + 0.76 * hash(gx, gz, salt)) * TITAN_CELL), t = { x: at(gx, 96), z: at(gz, 97) };
+    if (Math.hypot(t.x - x, t.z - z) <= reach && hearthDistance(t.x, t.z) > 44) out.push(t);
+  }
+  return out;
+}
+
 /** What a tree is, size and shape and heading, is what its seed's last digits say (world/treeCut.ts drawOf), and a loaded tree's seed comes in
  *  32 bits: every tree has it so from the start, or it is another tree from afar. */
 export const treeSeed = (hash: ColumnHash, x: number, z: number) => Math.fround(hash(x, z, 6));
+
+/** A titan's is over 1 (world/treeCut.ts), and in 32 bits too. */
+export const titanSeed = (hash: ColumnHash, x: number, z: number) => Math.fround(1 + hash(x, z, 6));
 
 /** A tree at a world column. */
 export interface PlantedTree extends Flat { kind: TreeKind; seed: number }
@@ -179,8 +199,9 @@ export function plantChunk({ noise2D, hash, cx, cz, surfaceAt, clear = treelessA
 }) {
   const out: PlantedTree[] = [];
   const x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE;
-  const greats = greatTreesNear(noise2D, hash, x0 + 8, z0 + 8, 40);
+  const giant = lawAt(noise2D) === 'caps', greats = greatTreesNear(noise2D, hash, x0 + 8, z0 + 8, 40), titans = giant ? titansNear(hash, x0 + 8, z0 + 8, 30) : [];
   for (const g of greats) if (chunkOf(g.x) === cx && chunkOf(g.z) === cz && surfaceAt(g.x, g.z).block === GRASS && !clear(noise2D, g.x, g.z)) out.push({ kind: 'great', x: g.x, z: g.z, seed: treeSeed(hash, g.x, g.z) });
+  for (const t of titans) if (chunkOf(t.x) === cx && chunkOf(t.z) === cz && titanStands(noise2D, t, surfaceAt(t.x, t.z).block) && !clear(noise2D, t.x, t.z)) out.push({ kind: 'bigcap', x: t.x, z: t.z, seed: titanSeed(hash, t.x, t.z) });
   for (let z = z0; z < z0 + CHUNK_SIZE; z++) for (let x = x0; x < x0 + CHUNK_SIZE; x++) {
     const h = hash(x, z, 1);
     if (h >= DENSEST) continue;
@@ -188,6 +209,7 @@ export function plantChunk({ noise2D, hash, cx, cz, surfaceAt, clear = treelessA
     // A swamp's trees stand in the shallows too.
     const drowned = block === SAND && y > SEA_LEVEL - WADES_M && y <= SEA_LEVEL && sunkBy(noise2D, x, z) > 0;
     if (y <= (drowned ? 0 : block === DIRT ? SEA_LEVEL - 2 : SEA_LEVEL) || (block !== GRASS && block !== SNOW && block !== DIRT && block !== SAND)) continue;
+    if (titans.some((t) => Math.hypot(t.x - x, t.z - z) < TITAN_ROOM)) continue;
     if (greats.some((g) => Math.hypot(g.x - x, g.z - z) < ROOM.great)) continue;
     const s = columnSurface(noise2D, x, z);
     if (aboveTreeLine(y, s.n)) continue; // nothing grows above the tree line (world/columnSurface.ts)
@@ -196,6 +218,7 @@ export function plantChunk({ noise2D, hash, cx, cz, surfaceAt, clear = treelessA
     const lofty = onStack(s.continent), w = lofty ? HEART : woodland(noise2D, x, z);
     if (!lofty && h >= wood.density(w)) continue;
     let kind = wood.kind(hash(x, z, 7), w, noise2D(x * 0.0085 + 77.1, z * 0.0085 + 12.4));
+    if (giant) kind = hash(x, z, 13) < 0.6 ? 'bigcap' : 'stool';
     if (drowned && (kind === 'sapling' || kind === 'stool')) continue; // all of it is under the water
     if (kind === 'stool' && y <= SEA_LEVEL + 1) kind = 'bigcap'; // a low one would lie under water: there stands a tall one
     // Of two too close together, the one with the lower draw stands: each column decides alone, so chunks agree.
@@ -222,11 +245,11 @@ export type TreeKind = keyof typeof TRUNK;
 const HEAD: Readonly<Record<TreeKind, readonly [reach: number, layers: number]>> = { oak: [1, 3], birch: [1, 2], maple: [2, 1], pine: [1, 3], snowpine: [1, 3], jungle: [2, 2], acacia: [2, 1], willow: [2, 2], palm: [1, 1], snag: [0, 0], sapling: [1, 1], bigcap: [0, 0], stool: [0, 0], great: [0, 0] };
 
 type Offset = [dx: number, dy: number, dz: number];
-/** The cells of a tree of `kind`, offsets from the cell its trunk stands on. */
-export function treeCells(kind: TreeKind, roll: number) {
-  const [least, span] = TRUNK[kind], height = least + Math.floor(roll * span);
+/** The cells of a tree of `kind`, offsets from the cell its trunk stands on. A titan's stem is as thick as a great tree's, up to under its cap. */
+export function treeCells(kind: TreeKind, roll: number, seed = 0) {
+  const [least, span] = TRUNK[kind], titan = isTitan(seed) ? capOf('bigcap', seed) : null, height = titan ? Math.min(20, Math.floor(titan.top - titan.deep * 0.6)) : least + Math.floor(roll * span);
   const [r, layers] = HEAD[kind];
-  const trunk: Offset[] = [], leaves: Offset[] = [], girth = kind === 'great' ? 2 : 0;
+  const trunk: Offset[] = [], leaves: Offset[] = [], girth = kind === 'great' || titan ? 2 : 0;
   for (let dy = 1; dy <= height; dy++) for (let dz = -girth; dz <= girth; dz++) for (let dx = -girth; dx <= girth; dx++) trunk.push([dx, dy, dz]);
   for (let l = 0; l < layers; l++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
     if (Math.abs(dx) + Math.abs(dz) <= r + (r === 1 ? 1 : 0) - (l === layers - 1 && r > 1 ? 1 : 0)) leaves.push([dx, height + l + (r ? 0 : 1), dz]);

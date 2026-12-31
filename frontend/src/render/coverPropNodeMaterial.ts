@@ -12,6 +12,7 @@ import { looksBack, stirredAt, stirredWas, windTime, windTimeWas } from './windN
 import { coverReader, coverVaryings, CoverNodeMaterial, eye, nightShare, wader } from './coverNodes.ts';
 import { grassByNight, petalsGive } from './petalLight.ts';
 import { gone, sight } from './seeThroughNode.ts';
+import { lawLook } from './lawLook.ts';
 import type { CoverMap } from './coverMap.ts';
 import type { FoliageTextures } from './trees/foliage.ts';
 import type { NodeBuilder } from 'three/webgpu';
@@ -73,6 +74,9 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
     const tip = read.tip(at.xz).rgb, land = read.root(at.xz).rgb.toVar();
     const varied = float(0.9).add(fract(seed.mul(13.7)).mul(0.2));
     const own = paint.rgb.mul(mix(vec3(1), dye.rgb, paint.w)).mul(varied).toVar();
+    // In the great wind (world/law.ts) what is green on the land has turned too: a bush here is red, there amber.
+    const green = smoothstep(0.08, 0.35, own.y.sub(max(own.x, own.z)).div(max(own.y, 0.001))).mul(lawLook.gold).mul(select(under, 0, 1));
+    own.assign(mix(own, mix(vec3(1.5, 0.42, 0.1), vec3(1.6, 0.86, 0.16), fract(seed.mul(7.3))).mul(dot(own, vec3(0.3, 0.6, 0.1))).mul(1.5), green));
     // Moss, snow or blown sand on what faces up, and the foot of a stone or a log sunk in the land's own colour.
     const lies = fx.w.mul(dye.w);
     const sunk = float(1).sub(smoothstep(-0.02, 0.2, local.y)).mul(dye.w).mul(0.55);

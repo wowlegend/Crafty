@@ -1,5 +1,6 @@
 // waterSwell.ts — the swell of the drawn water (render/waterNodes.ts), as data and as sums on the page, so what floats
 // (world/seaFace.ts) rides the very waves the shader draws.
+import { lawAt } from './law.ts';
 import { WIND_DIR } from '../render/wind.js';
 import { landBeforeMissions } from './heightAt.js';
 import { seaAt } from '../sea/seaColumn.js';
@@ -30,5 +31,5 @@ export function seanessAt(noise2D: Noise, x: number, z: number, continent = nois
 
 /** How high the swell runs over (x, z) in `depth` metres of water, as render/waterNodes.ts swellHeight has it. */
 export function swellShare(noise2D: Noise, x: number, z: number, depth: number, storm: number) {
-  return (POND_SWELL + (1 - POND_SWELL) * seanessAt(noise2D, x, z)) * smoothstep(SWELL_DEPTH[0], SWELL_DEPTH[1], depth) * (1 + STORM_SWELL * storm);
+  return lawAt(noise2D) === 'mirror' ? 0 : (POND_SWELL + (1 - POND_SWELL) * seanessAt(noise2D, x, z)) * smoothstep(SWELL_DEPTH[0], SWELL_DEPTH[1], depth) * (1 + STORM_SWELL * storm);
 }

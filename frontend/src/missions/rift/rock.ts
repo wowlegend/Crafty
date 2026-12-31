@@ -84,8 +84,6 @@ function sheet(turns: number, rings: number, at: (i: number, k: number) => reado
 
 /** The great spires that hang from the island: where each has its root, how far it reaches and how wide it is there. */
 const SPIRES = [[1.5, -1, 23, 8.5], [-7.5, 4, 17.5, 5.6], [7, 7.5, 16, 5.2], [9.5, -6, 17, 5.4], [-4.5, -9.5, 18.5, 5.8], [-13, -4.5, 12.5, 4.2], [2.5, 14, 11.5, 3.8], [14.5, 2, 11.5, 3.6], [4.5, -15, 11.5, 3.8], [-11, 11.5, 10.5, 3.4]] as const;
-/** The cone the root fills under the blocks, from `y` down to a point: what a glider flies into (scene.tsx). */
-export const ROOT = Object.freeze({ y: -6, deep: 17, wide: 13 });
 const COLUMNS = 48, TURNS_UNDER = COLUMNS * 3, SIDE_RINGS = 5, UNDER_RINGS = 24;
 /** How far down the terrain worker's blocks go `r` metres out (site.ts), and a little over: never less rock than that. */
 const held = (r: number) => Math.max(3.1, 1 + 10.2 * Math.sqrt(Math.max(0, 1 - (Math.max(0, r - 0.9) / RADIUS) ** 2)));
@@ -135,6 +133,15 @@ export function islandUnder() {
   // Darker toward its root, and warm where its own light falls on it.
   const cut = toCreasedNormals(under, 0.55);
   return mossy(shaded(cut, (_x, y) => Math.max(0.55, 1 + y * 0.03), (y) => Math.min(0.3, Math.max(0, -y - 3) * 0.03)), (x, y, z) => 0.8 + y * 0.36 + 0.5 * lump(x, z));
+}
+
+/** The same rock to a body, a side of two metres to a corner: what a glider and a swimmer meet from below, or they are inside it and see its far walls from within. */
+export function underSolid() {
+  const turns = 60, rings = 14;
+  return sheet(turns, rings, (i, k) => {
+    const a = (i / turns) * Math.PI * 2, s = Math.sin(a), c = Math.cos(a), R = rim(a) - 0.4, body = edgeAt(s, c), into = Math.max(0, k - 1) / (rings - 1), r = Math.max(0.02, R * (1 - into)), x = s * r, z = c * r;
+    return [x, k ? -hangs(x, z, r, body) - 2 * (1 - into) : -1, z];
+  });
 }
 
 const DARK = new THREE.Color('#41631F'), FRESH = new THREE.Color('#9CCB3E'), DRY = new THREE.Color('#B9B45A'), WOOD = new THREE.Color('#8A7153'), LEAF = new THREE.Color('#6FA634');
