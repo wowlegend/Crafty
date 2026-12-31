@@ -7,6 +7,8 @@ import { skyFrameRef } from './mood.ts';
 
 /** Where its middle is, and how much of its shadow there is (0 while it is not here). */
 export const islebackAt = uniform(new THREE.Vector4(0, 0, 0, 0));
+/** How much of its shadow it is let have: none for whoever stands on an island close under it (missions/lanterns/), where it would be dark for minutes. */
+export const islebackDark = { share: 1 };
 /** Which way it swims, on the ground plane. */
 export const islebackHeads = uniform(new THREE.Vector2(0, -1));
 /** Metres from its middle to the farthest it reaches, and the share of the sun it takes. */

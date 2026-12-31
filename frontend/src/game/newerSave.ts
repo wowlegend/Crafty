@@ -1,6 +1,6 @@
 // newerSave.ts: a world saved by a newer game than the one this page runs. The copy kept on the device can be older than the game its player last
 // had over the line (src/pwa/sw.js), and what it does not know it drops as it loads: the next save would then be without a creature, a rune or a relic's
-// tier the player had won. So each save says when its game was built, and an older game opens a newer one's world only where it gives back all that was
+// tier the player had won. So each save says when its game was made, and an older game opens a newer one's world only where it gives back all that was
 // in it. By its date alone every other world would stay shut on a train: several versions a day go out, and hardly one has something new to save.
 import { builtAt } from '../utils/builtAt.ts';
 

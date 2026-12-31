@@ -3,6 +3,6 @@
 import { story } from './road.ts';
 
 /** How much of a blow reaches a hero of `level`. */
-export const spares = (level: number) => (story.told ? 1 : Math.min(1, 0.3 + 0.1 * Math.max(0, level - 1)));
+export const spares = (level: number) => (!story.strangers ? 1 : Math.min(1, 0.3 + 0.1 * Math.max(0, level - 1)));
 /** Nothing hurts whoever rose or came in for so long, ms. */
-export const safeMs = () => (story.told ? 5000 : 12_000);
+export const safeMs = () => (!story.strangers ? 5000 : 12_000);

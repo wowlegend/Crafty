@@ -27,8 +27,14 @@ export function rehearsal(files) {
   for (const [key, value] of [['user.name', 't'], ['user.email', 't@example.com'], ['remote.origin.url', join(top, 'origin.git')], ['remote.origin.fetch', '+refs/heads/*:refs/remotes/origin/*']]) git('config', key, value);
   const env = isolatedGitEnv({ PATH: `${bin}${delimiter}${process.env.PATH}`, GITHUB_ACTIONS: 'true', GITHUB_REPOSITORY: 'a/b', TMPDIR: top, ...PLAIN });
   writeFileSync(join(top, 'nofetch.mjs'), 'globalThis.fetch = async () => { throw new Error("no network"); };');
-  const run = (args, more) => spawnSync(process.execPath, ['--import', join(top, 'nofetch.mjs'), ...args], { cwd: app, encoding: 'utf8', env: { ...env, ...more } });
+  const run = (args, more, timeout) => spawnSync(process.execPath, ['--import', join(top, 'nofetch.mjs'), ...args], { cwd: app, encoding: 'utf8', timeout, env: { ...env, ...more } });
 
+  const put = (change) => {
+    for (const [file, words] of Object.entries(change)) {
+      const at = join(app, file);
+      if (words === null) rmSync(at); else { mkdirSync(dirname(at), { recursive: true }); writeFileSync(at, words); }
+    }
+  };
   const main = {
     git,
     close: () => rmSync(top, { recursive: true, force: true }),
@@ -38,10 +44,7 @@ export function rehearsal(files) {
     land(n, change) {
       if (n) main.checkout();
       const commit = (words) => { git('add', '-A'); git('commit', '-q', '-m', words); };
-      for (const [file, words] of Object.entries(change)) {
-        const at = join(app, file);
-        if (words === null) rmSync(at); else { mkdirSync(dirname(at), { recursive: true }); writeFileSync(at, words); }
-      }
+      put(change);
       commit(`Land #${n}: x`);
       for (const [on, words] of [[true, 'Goes live from here, when a version is due'], [false, 'Not a live version']]) { writeFileSync(join(app, 'vercel.json'), `{ "main": ${on} }`); commit(words); }
       git('push', '-q', 'origin', 'HEAD:refs/heads/main');
@@ -56,22 +59,37 @@ export function rehearsal(files) {
     },
     /** A ref of origin is main as it stands: what Vercel was asked for, or what crafty.neondrop.gg has. */
     has(ref) { main.checkout(); git('push', '-q', '--force', 'origin', `HEAD:${ref}`); },
-    /** Origin refuses the next push to `ref`, once: a bad moment of the network. */
-    refuseOnce: (ref) => writeFileSync(join(top, 'origin.git/hooks/update'), `#!/bin/sh\n[ "$1" = ${ref} ] && [ ! -e '${top}/blip' ] && { touch '${top}/blip'; exit 1; }\nexit 0\n`, { mode: 0o755 }),
-    /** A pull request stands open that is to land by hand, and nobody comes for it. `change`: the files it writes. */
-    byHand(n, change = {}) {
-      main.checkout();
-      for (const [file, words] of Object.entries(change)) writeFileSync(join(app, file), words);
-      if (Object.keys(change).length) { git('add', '-A'); git('-c', `user.name=${NAME}`, '-c', `user.email=${EMAIL}`, 'commit', '-q', '-m', 'x'); }
-      git('push', '-q', 'origin', `HEAD:refs/heads/by-hand-${n}`);
-      const repo = { full_name: 'a/b' };
-      appendFileSync(join(top, 'pulls'), `${JSON.stringify({ number: n, title: 'x', labels: [{ name: 'land:by-hand' }], head: { sha: git('rev-parse', 'HEAD'), ref: `by-hand-${n}`, repo }, base: { repo } })}\n`);
+    /** Origin refuses the next so many pushes to `ref`: a bad moment of the network. */
+    refuse(ref, times) {
+      writeFileSync(join(top, 'blips'), 'x'.repeat(times));
+      writeFileSync(join(top, 'origin.git/hooks/update'), `#!/bin/sh\n[ "$1" = ${ref} ] && [ -s '${top}/blips' ] && { printf %s "$(cut -c2- '${top}/blips')" > '${top}/blips'; exit 1; }\nexit 0\n`, { mode: 0o755 });
     },
+    /** A pull request stands open that is to land by hand, and nobody comes for it. */
+    byHand(n, change = {}) { main.pull(n, change, 'land:by-hand'); },
+    /** One is ready for the train. */
+    ready(n, change) { main.pull(n, change, 'land'); },
+    pull(n, change, label) {
+      main.checkout();
+      put(change);
+      if (Object.keys(change).length) { git('add', '-A'); git('-c', `user.name=${NAME}`, '-c', `user.email=${EMAIL}`, 'commit', '-q', '-m', 'x'); }
+      git('push', '-q', 'origin', `HEAD:refs/heads/pr-${n}`);
+      const repo = { full_name: 'a/b' };
+      appendFileSync(join(top, 'pulls'), `${JSON.stringify({ number: n, title: 'x', labels: [{ name: label }], head: { ref: `pr-${n}`, repo }, base: { repo } })}\n`);
+    },
+    /** The next so many tries of ci.yml, the shipped build does not start in time: a machine that is short of it. */
+    smokeFalls: (times) => writeFileSync(join(top, 'falls'), String(times)),
+    /** The commit checked out here has been through ci.yml twice, and the shipped build came up neither time. */
+    redTwice: () => appendFileSync(join(top, 'ci'), `${JSON.stringify({ id: 1000, sha: git('rev-parse', 'HEAD'), tries: 2, ok: false })}\n`),
+    /** land.mjs as a session calls it, on the branch checked out here. It would wait nine minutes for what does not come. */
+    session: (...args) => run([join(APP, 'scripts/dev/land.mjs'), ...args], {}, 60_000),
+    /** Somebody pushes to main from their own machine, past the train. */
+    past(change) { main.checkout(); put(change); git('commit', '-q', '-am', 'x'); git('push', '-q', 'origin', 'HEAD:refs/heads/main'); },
     /** Every commit crafty.neondrop.gg was given, the first one first. */
     second: () => moves(top, 'refs/heads/live').map((m) => m.after),
     /** The full suite plays main as it is and the guard judges it: { says: the verdict, asked: how often it played }. `once` as in played();
-     *  `cut`: a machine ran into its time limit, so that not all was played; `meanwhile`: what happens before the guard's machine is up. */
-    suite({ once, cut, meanwhile } = {}) {
+     *  `cut`: a machine ran into its time limit, so that not all was played; `meanwhile`: what happens before the guard's machine is up; `minute` as
+     *  the train's. */
+    suite({ once, cut, meanwhile, minute } = {}) {
       main.checkout();
       const sha = git('rev-parse', 'HEAD'), id = lines(join(top, 'runs')).length + 1, left = join(top, `run-${id}`), of = join(left, 'results-mac 1');
       const report = played(app, readdirSync(join(app, 'tests/e2e')), once), whole = !cut && report.suites.every((s) => s.specs[0].ok);
@@ -84,15 +102,17 @@ export function rehearsal(files) {
         git('push', '-q', '--force', 'origin', `${git('commit-tree', git('hash-object', '-t', 'tree', '/dev/null'), '-m', sha)}:refs/full/green`);
       } else {
         if (meanwhile) { meanwhile(); git('checkout', '-q', '--force', '--detach', sha); }
-        const ended = run([join(APP, 'scripts/ci/guard.mjs'), left]);
+        const ended = run([join(APP, 'scripts/ci/guard.mjs'), left], minute && { LIVE_MINUTE: String(minute) });
         if (ended.status !== 0) throw new Error(`the guard died: ${ended.stderr}`);
       }
       // As GitHub calls it: _gh.mjs cutOff.
       appendFileSync(join(top, 'runs'), `${JSON.stringify({ id, head_sha: sha, status: 'completed', conclusion: cut ? 'cancelled' : whole ? 'success' : 'failure', run_started_at: '2026-12-24T01:00:00Z', updated_at: '2026-12-24T01:31:00Z' })}\n`);
       return { says: lines(join(top, 'statuses')).findLast((s) => s.sha === sha && s.context === 'full suite').description, asked: lines(join(top, 'asked')).length - before };
     },
-    /** What a pull request was told, one entry a comment. */
-    told: (n) => lines(join(top, 'told')).filter((t) => t.pr === n && t.body).map((t) => t.body),
+    /** What a pull request was told by the machines, one entry a comment. */
+    told: (n) => lines(join(top, 'told')).filter((t) => t.pr === n && t.body && !t.by).map((t) => t.body),
+    /** Somebody writes a comment on it. */
+    writes: (by, n, body) => appendFileSync(join(top, 'told'), `${JSON.stringify({ pr: n, by, body })}\n`),
   };
   // As main's was until 24 Dec 2026: on a commit of before, it turns the hooks on.
   main.land(0, { 'package.json': JSON.stringify({ scripts: { prepare: 'git config core.hooksPath || git config core.hooksPath .githooks' } }), ...files });

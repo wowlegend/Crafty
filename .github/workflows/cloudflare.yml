@@ -45,7 +45,7 @@ jobs:
       - name: Serve it, built as Cloudflare builds it
         env: { OPEN_WORLDS: 'yes' } # the title's door to them
         run: |
-          npx --yes wrangler@4.177.0 dev --port 8787 --host localhost:8787 --var OPEN_WORLDS:yes --var HEROES_KEPT:yes --var AGENTS:yes --var CROWD:yes > "$RUNNER_TEMP/served.txt" 2>&1 &
+          npx --yes wrangler@4.177.0 dev --port 8787 --host localhost:8787 --var OPEN_WORLDS:yes --var HEROES_KEPT:yes --var AGENTS:yes --var VILLAGES:yes --var CROWD:yes > "$RUNNER_TEMP/served.txt" 2>&1 &
           for _ in $(seq 60); do curl -sf -o /dev/null http://localhost:8787/ && exit 0; sleep 3; done
           tail -50 "$RUNNER_TEMP/served.txt"; exit 1
       - name: An open world, with a crowd in it and with those who do not behave
@@ -54,6 +54,8 @@ jobs:
         run: cd frontend && node scripts/cloud/keep.mjs --at http://localhost:8787
       - name: An AI agent comes in by its own door, plays by the rules, is seen for what it is, and is stopped
         run: cd frontend && node scripts/cloud/agent.mjs --at http://localhost:8787
+      - name: A village that friends keep together is there while its maker is away
+        run: cd frontend && node scripts/cloud/village.mjs --at http://localhost:8787
       - run: cd frontend && npx playwright install chromium
       - name: Two friends meet at the door and talk by the relay
         run: cd frontend && COOP_SITE=http://localhost:8787 node scripts/dev/coop-relay.mjs

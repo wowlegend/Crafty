@@ -14,7 +14,7 @@ import { HEARTH_Y } from '../../world/homeAnchor.ts';
 import type { Mob } from '../../ecs/entity.ts';
 import { emberBody, glowOf, haloPicture, signPicture } from './looks.ts';
 import { SIGNS } from './signs.ts';
-import { book, comingIn } from './run.ts';
+import { comingIn, theirs } from './run.ts';
 import type { Lord, Nature } from './rules.ts';
 
 /** Its feet over the pad, how tall it stands and how long it may be, and from how far off it shows, metres. */
@@ -121,8 +121,8 @@ function Round({ natures }: { natures: readonly Nature[] }) {
 
 const NONE: readonly Nature[] = [];
 export function Vision() {
-  const isDay = useGameStore((s) => s.isDay), lords = useGameStore((s) => s.lords), night = useGameStore((s) => s.nightCount);
-  const lord = useMemo<Lord | null>(() => (isDay && lords ? book({ lords }).coming : null), [isDay, lords]);
+  const isDay = useGameStore((s) => s.isDay), lords = useGameStore((s) => s.lords), dark = useGameStore((s) => s.dark), worldSeed = useGameStore((s) => s.worldSeed), night = useGameStore((s) => s.nightCount);
+  const lord = useMemo<Lord | null>(() => (isDay && lords ? theirs({ lords, dark, worldSeed }) : null), [isDay, lords, dark, worldSeed]);
   void night;
   const model = useBody(lord?.type ?? null), first = !!lord && !comingIn(useGameStore.getState());
   if (!lord || !model) return null;

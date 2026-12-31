@@ -149,6 +149,8 @@ export interface Trip {
   climb?: ClimbWord | null;
   /** The air itself carries them: they float in it. */
   borne?: true;
+  /** They hang by their hands from what carries them, which moves them itself (missions/lanterns/). */
+  slung?: true;
   /** For this one frame, and then they fly as after any leap: it takes nothing out of their hands. */
   thrown?: true;
 }
@@ -426,8 +428,13 @@ export function leftBehind(tr: Travel) {
   if (!elsewhere) return;
   elsewhere = false;
   foldTravel(tr);
+  letGo(tr);
+}
+
+/** The line of a hook still on its way as well: nothing else would take it out of their hand. */
+export function letGo(tr: Travel) {
   tr.next = null;
-  clearPose(); // the line of a hook still on its way as well: nothing else would take it out of their hand
+  clearPose();
 }
 
 /** Death, a respawn, a load: nothing is carried through. */

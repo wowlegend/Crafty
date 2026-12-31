@@ -41,6 +41,28 @@ describe('the view in a fight', () => {
   });
 });
 
+describe('the great one and whom else they fight', () => {
+  const look = (f: Follow, view: { x: number; y: number }, foe: { x: number; z: number }, s: number, great: string | null, hand = 0) => { for (let t = 0; t < s; t += 1 / 60) { view.y += hand / 60; view.y += f.step(view, foe, true, 1 / 60, false, great); } return view.y; };
+  it('a husk that falls before them does not bring back the lord they had turned from', () => {
+    const f = new Follow(), view = { x: 0, y: Math.PI }, lord = { x: 0, z: 30 };
+    look(f, view, lord, 0.5, 'lord'); look(f, view, lord, 1, 'lord', -Math.PI);
+    look(f, view, { x: 0.2, z: -2.5 }, 3, null);
+    const y = view.y;
+    expect(look(f, view, lord, 2, 'lord')).toBe(y);
+  });
+  it('one great one in the picture is no wish to see another behind them', () => {
+    const f = new Follow(), view = { x: 0, y: 0 };
+    look(f, view, { x: 0, z: -20 }, 1, 'one');
+    expect(look(f, view, { x: 0, z: 19 }, 2, 'other')).toBe(0);
+  });
+  it('the lord they were looking at when a husk came is found again after it', () => {
+    const f = new Follow(), view = { x: 0, y: 0 };
+    look(f, view, { x: 0, z: -20 }, 1, 'lord'); look(f, view, { x: -3, z: 0.5 }, 2, null);
+    expect(view.y).toBeGreaterThan(1);
+    expect(Math.abs(look(f, view, { x: 0, z: -20 }, 2, 'lord'))).toBeLessThan(0.4);
+  });
+});
+
 // The player's own frame of the fight, on a street with a lord of the night in it, walking the way they look as stride.ts has it.
 describe('with a thumb or a stick, and a great one about', () => {
   let lord: Mob;

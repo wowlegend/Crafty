@@ -26,7 +26,8 @@ import type { Rng } from '../game/simRandom.ts';
 import { MOB_TYPES, mobEntity } from '../game/mobTypes.ts';
 import { siegeParams } from '../game/dayNight.ts';
 import { zoneTier } from '../world/zoneTier.ts';
-import { weightedPick } from '../game/spawnWeights.ts';
+import { FIRST_KINDS, weightedPick } from '../game/spawnWeights.ts';
+import { nightsSurvived } from '../game/bloodMoon.ts';
 import { whaleCalm } from '../missions/secrets/whaleHere.ts';
 import { seaCalm } from '../sea/seaCalm.ts';
 import { onGiantsIsle } from '../sea/seaHere.js';
@@ -107,7 +108,7 @@ export function makeSpawnMob({ getState, add, liveCount, player, now = () => per
   // rolls a creature (their weight is 0). The pick is on the store once the creature chunk is in
   // (creatures/creatureChunk.js); before then only the generic pick runs.
   const pickCreature = (store: GameState, x: number, z: number): string | null => store.creatureSpawn?.({
-    biome: surfaceBlockAt(x, z).biome, isDay: store.isDay, rolls: [rng(), rng()],
+    biome: surfaceBlockAt(x, z).biome, isDay: store.isDay, first: nightsSurvived(store) < 1, rolls: [rng(), rng()],
   }) ?? null;
 
   const pickType = (store: GameState, x: number, z: number): string | null => {
@@ -118,7 +119,7 @@ export function makeSpawnMob({ getState, add, liveCount, player, now = () => per
     // Until the night chunk's encounter table is in, the refill picks alone; it keeps the table's tier floor, so the
     // first seconds of a game cannot stand a brute beside the Hearth.
     const tier = zoneTier(x, z);
-    const keys = Object.keys(MOB_TYPES).filter((k) => (MOB_TYPES[k].minTier ?? 0) <= tier);
+    const keys = Object.keys(MOB_TYPES).filter((k) => (MOB_TYPES[k].minTier ?? 0) <= tier && (nightsSurvived(store) >= 1 || FIRST_KINDS.has(k)));
     const entriesFor = (ks: string[]) => ks.map((k) => [k, MOB_TYPES[k].weight ?? 1] as const);
     if (!store.isDay && rng() < siegeParams(store.nightCount, tier).hostileChance) {
       return weightedPick(entriesFor(keys.filter((k) => !MOB_TYPES[k].passive)), rng());

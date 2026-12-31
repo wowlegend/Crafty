@@ -13,8 +13,9 @@
 import { HOLD_MS } from '../fight/holds.ts';
 import type { Answer, BlowKind, Force, Material } from '../fight/types.ts';
 import type manifest from './fightManifest.json';
+import type later from './fightManifestLater.json';
 
-export type Grain = keyof typeof manifest.voices;
+export type Grain = keyof typeof manifest.voices | keyof typeof later.voices;
 /** What strikes. A beast of the player's has no steel: its `claws`, or its `bulk`, horns and fists of stone. */
 export type Weapon = 'sword' | 'knives' | 'spear' | 'axe' | 'great' | 'hammer' | 'fists' | 'claws' | 'bulk';
 export type Weight = 'light' | 'heavy' | 'charged' | 'full';

@@ -52,6 +52,7 @@ const PANELS = {
   trade: { showTradingInterface: true, selectedVillager: { id: 'bram', name: 'Bram', type: 'merchant', profession: 'merchant' } },
   worlds: { showWorldManager: true }, credits: { showCredits: true },
   crates: { showCrates: true },
+  dark: { showDark: true },
   chest: { showChestInterface: true, activeChestCoords: '0,0,0' },
 };
 const CLOSED = { showFriends: false, ...Object.fromEntries(Object.values(PANELS).flatMap((p) => Object.keys(p)).map((k) => [k, k.startsWith('show') ? false : null])) };
@@ -138,6 +139,20 @@ const SCREENS = {
     await page.getByTestId('world-create-new').click();
     await page.waitForTimeout(400);
     await shot(page, 'worlds-new');
+    return true;
+  },
+  dark: async (page) => {
+    await store(page, { ...CLOSED, showDark: true, gameStarted: true, dark: { step: 7, open: 9, held: [0, 1, 2, 3, 4, 5, 6, 7, 8] } });
+    await page.waitForTimeout(900);
+    await shot(page, 'dark');
+    for (let i = 0; i < 3; i++) await page.getByTestId('dark-down').click();
+    await page.waitForTimeout(500);
+    await shot(page, 'dark-shut');
+    await store(page, { showDark: false });
+    await page.waitForTimeout(400);
+    await store(page, { showDark: true, dark: { step: 0, open: 1, held: [0] } });
+    await page.waitForTimeout(700);
+    await shot(page, 'dark-first');
     return true;
   },
   // The pages that tell how far a player has come, part of the way: a build begun, the story and two missions under way,

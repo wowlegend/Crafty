@@ -65,29 +65,42 @@ it('says so where a job fails', async () => {
 describe('what is lost on the way', () => {
   beforeEach(() => { vi.useFakeTimers(); return () => { vi.useRealTimers(); }; });
 
-  it('a job whose script did not come is asked for again, in its order, and the hands do other work meanwhile', async () => {
+  it('a job whose script did not come is asked for again, in its order, of a helper made anew, and other work goes on meanwhile', async () => {
     const { helper } = await import('./helpers.ts'), place = helper('place'), seek = helper('seek'), came: unknown[] = [];
     place.onmessage = ({ data }) => { came.push(data); };
     for (const ask of ['the models', 'lay them', 'one more']) place.postMessage(ask);
-    says(0, 0, LOST); says(0, 1, LOST);
+    says(0, 0, LOST);
+    expect(all[0]!.gone, 'not while it has something in hand').toBe(false);
+    says(0, 1, LOST);
+    expect(all[0]!.gone, 'a browser may keep a loss as long as a worker lives').toBe(true);
     seek.postMessage('home');
-    expect(asks(0), 'the third waits for the script too').toEqual(['the models', 'lay them', 'home']);
-    done(0, 2);
+    expect(asks(1), 'the third waits for the script too').toEqual(['home']);
+    done(1, 0);
     await vi.advanceTimersByTimeAsync(1000);
-    for (let at = 3; at < 6; at++) done(0, at, asks(0)[at]);
+    for (let at = 1; at < 4; at++) done(1, at, asks(1)[at]);
     expect(came).toEqual(['the models', 'lay them', 'one more']);
   });
 
+  it('the hand that has read the village keeps it, whatever else is lost on it, and is asked for nothing but that', async () => {
+    const { helper } = await import('./helpers.ts'), place = helper('place'), trees = helper('trees');
+    place.postMessage('the models'); trees.postMessage(0); trees.postMessage(1);
+    done(0, 0); says(0, 1, LOST);
+    place.postMessage('lay them');
+    await vi.advanceTimersByTimeAsync(1000);
+    expect([all[0]!.gone, asks(0), asks(1), asks(2)]).toEqual([false, ['the models', 1, 'lay them'], [0], [1]]);
+  });
+
   it('who listens for a failure is told after half a minute, and who does not is served once the line is back', async () => {
-    const { helper } = await import('./helpers.ts'), clay = helper('clay'), falls = helper('torrents'), told = vi.fn(), came = vi.fn(), met = [0, 0];
+    const { helper } = await import('./helpers.ts'), clay = helper('clay'), falls = helper('torrents'), told = vi.fn(), came = vi.fn(), met: number[] = [];
     clay.onerror = told; falls.onmessage = came;
     clay.postMessage('tortoise'); falls.postMessage('here');
     for (let s = 0; s < 200; s++) {
       if (s === 30) expect(told).not.toHaveBeenCalled();
-      for (const hand of [0, 1]) while (met[hand]! < all[hand]!.heard.length) { const at = met[hand]!++; if (s > 150) done(hand, at, 'a fall'); else says(hand, at, LOST); }
+      for (let hand = 0; hand < all.length; hand++) while ((met[hand] ??= 0) < all[hand]!.heard.length) { const at = met[hand]!++; if (s > 150) done(hand, at, 'a fall'); else says(hand, at, LOST); }
       await vi.advanceTimersByTimeAsync(1000);
     }
     expect([told.mock.calls.length, came.mock.calls.length]).toEqual([1, 1]);
+    expect(all.filter((w) => !w.gone).length, 'and none is left over').toBeLessThanOrEqual(2);
   });
 
   it('what a lost helper held is done by another, but not what has cost two of them', async () => {

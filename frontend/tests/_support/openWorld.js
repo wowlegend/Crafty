@@ -10,7 +10,7 @@ const TICK_MS = 50, MOST_A_SECOND = 90, LONGEST = 64_000;
 
 export async function openWorld(names, { seed = 7, delay = 30, night = false, land = false } = {}) {
   const space = makeSpace({ seed: 3, delay });
-  space.fetch = async (url) => (String(url).startsWith('/api/world') ? { status: 426 } : { status: 404, ok: false, json: async () => ({}) });
+  space.fetch = async (url) => (String(url).startsWith('/api/world') ? new Response(null, { status: 426 }) : { status: 404, ok: false, json: async () => ({}) });
   const page = await openPage(space), game = {};
   // In the order a player's page loads them: another makes a second copy of some.
   for (const [k, file] of Object.entries({ ...FILES, ...SYSTEMS, leader: '/src/open/leader.ts' })) game[k] = await space.hold(page.load(file));

@@ -8,7 +8,6 @@ import { resolveChestHeights } from './chestHeights.ts';
 import { CHEST_BOARD_MAX, CHEST_CAP, countNearChests, nearestChest, retireFarChests } from '../game/chestBoard.ts';
 import { simStream } from '../game/simRandom.ts';
 import { isWorldFrozenNow, worldNow } from '../game/worldClock.ts';
-import { mobsQuery } from '../ecs/world.ts';
 import { GameMethods } from '../GameMethods.ts';
 import type { GameState, ShrineKey } from '../store/gameState.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
@@ -23,7 +22,7 @@ import { FIRST_CHEST } from '../world/hubLayout.ts';
 import { nearestLandmark } from '../world/shrines.ts';
 import { bitesAt, kindAt, landmarkKind } from './chestFind.ts';
 import { LID_UP_S } from './chestsSeen.ts';
-import { wokeAt } from './swallowed.ts';
+import { woke } from './swallowed.ts';
 
 /** Which chests are told of, and heard of, m. */
 const TOLD_M = 90;
@@ -53,17 +52,18 @@ onAct('drops.wake', (a, by) => {
     const { spawnMob, worldSeed } = useGameStore.getState(), who = bitesAt(x, z, worldSeed);
     if (!who) return;
     woken.set(key, worldNow());
-    spawnMob?.(x, z, who, null, { source: 'mission', onAdd: (mob) => {
+    const id = spawnMob?.(x, z, who, null, { source: 'mission', onAdd: (mob) => {
         mob.passive = false;
         mob.isAggro = true;
         mob.rotation = Math.atan2(by.x - x, by.z - z);
         if (struck) { mob.health = Math.round(mob.maxHealth * (1 - CAUGHT)); mob.staggerUntil = worldNow() + REELS_MS; }
     } });
+    if (id) emit(EVENTS.lockjawUp, x, z, id);
 });
 
-/** What lies at (x, z): a chest of its kind, or from the second night on what looks like a gold one. */
+/** What lies at (x, z): a chest of its kind, or from the second night on what looks like a gold one, where whoever leads the world can stand it up. */
 function lies(x: number, z: number): Pick<Chest, 'kind' | 'bites'> {
-    const { worldSeed, nightCount } = useGameStore.getState(), bites = nightCount > 1 && bitesAt(x, z, worldSeed);
+    const { worldSeed, nightCount } = useGameStore.getState(), bites = nightCount > 1 && worldHears('drops.wake') && bitesAt(x, z, worldSeed);
     return bites ? { kind: 'gold', bites } : { kind: kindAt(x, z, worldSeed) };
 }
 
@@ -224,9 +224,14 @@ export const useTreasureChests = () => {
         const { scatter, spawnDeathFx } = GameMethods;
         scatter?.dust(x, y - 0.6, z, '#8a7a55', 0.8, 10);
         spawnDeathFx?.({ position: { x, y: y - 0.4, z }, bodyTop: 1 });
-        wokeAt(x, z);
         act('drops.wake', { x, y, z, struck });
     }, [addNotification]);
+    // Whoever woke it, it is no chest on anybody's board from then on, and it owes each who sees it fall.
+    useEffect(() => on(EVENTS.lockjawUp, (x, z, id) => {
+        const it = (c: Chest) => !!c.bites && c.position[0] === x && c.position[2] === z;
+        setChests(prev => (prev.some(it) ? prev.filter((c) => !it(c)) : prev));
+        woke(id);
+    }), []);
 
     // Open a chest
     const openChest = useCallback((chestIdToOpen: number) => {
@@ -276,10 +281,7 @@ export const useTreasureChests = () => {
         const interval = setInterval(() => {
             const playerPos = useGameStore.getState().playerPosition;
             if (!playerPos) return;
-            // One a friend has woken is no chest here either.
-            const up = mobsQuery.entities.filter((e) => (e.type === 'lockjaw' || e.type === 'vaultmaw') && e.isAggro);
-            const gone = (c: Chest) => !!c.bites && up.some((e) => Math.hypot(e.position.x - c.position[0], e.position.z - c.position[2]) < 7) && (wokeAt(c.position[0], c.position[2]), true);
-            setChests(prev => { const kept = retireFarChests(prev, openedRef.current, playerPos); return up.length && kept.some(gone) ? kept.filter((c) => !gone(c)) : kept; });
+            setChests(prev => retireFarChests(prev, openedRef.current, playerPos));
         }, 3000);
         return () => clearInterval(interval);
     }, []);

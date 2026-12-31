@@ -29,6 +29,7 @@ import { LED_ACTS } from '../net/shared.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Chest } from '../store/gameState.ts';
 import { seedClimate, surfaceBlockAt } from '../world/climate.ts';
+import { CARVED, SPRINGS } from '../world/worldSeed.ts';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.ts';
 import { mintWorldSeed } from '../world/worldMint.ts';
 import { byTheFire, makeBody, newManners, type Manners, type AgentBody, type Deeds, type Order } from './body.ts';
@@ -90,16 +91,19 @@ const flat = (a: Flat, b: Flat) => Math.hypot(a.x - b.x, a.z - b.z);
 /** What a stranger's page may say here. A friend's may do more: walk a monster, throw one about in the hand, answer for one. */
 const HEARD = new Set(['here', 'look', 'emote', 'ping', 'bye', 'dig', 'stow', 'hit', 'holds', 'blows', 'bound', 'fx', 'act', 'about']);
 
-export function openWorld(kept: Kept | null, seed: number) {
+/** `own`: friends' own village, where what one built all may change. */
+export function openWorld(kept: Kept | null, seed: number, own = false) {
   const store = useGameStore, S = store.getState;
   const gameTime = kept?.gameTime ?? gameTimeForTimeOfDay(0.35);
-  seedClimate(kept?.seed ?? seed);
-  const land = makeLand(kept?.seed ?? seed);
+  // Every world that was ever open had the warm springs, also those whose seeds were drawn before seeds said so.
+  const worldSeed = kept ? (kept.seed >= CARVED && kept.seed < SPRINGS ? kept.seed + SPRINGS : kept.seed) : seed;
+  seedClimate(worldSeed);
+  const land = makeLand(worldSeed);
   const here = new Map<PlayerId, Here>();
   const keyOf = (id: PlayerId) => here.get(id)?.key ?? null;
-  const rules = makeRules(kept?.cells ?? [], kept?.chests.map(([k, , whose]) => [k, whose]) ?? [], undefined, { book: kept?.book, owners: kept?.owners, grew: land.grew });
+  const rules = makeRules(kept?.cells ?? [], kept?.chests.map(([k, , whose]) => [k, whose]) ?? [], undefined, { book: kept?.book, owners: kept?.owners, grew: land.grew, ours: own });
   store.setState({
-    worldSeed: kept?.seed ?? seed, gameTime, isDay: isDayAtUnit(gameTime), nightCount: kept?.nightCount ?? 0,
+    worldSeed, gameTime, isDay: isDayAtUnit(gameTime), nightCount: kept?.nightCount ?? 0,
     worldBlocks: new Map(liveBlocks(kept?.cells.map(([k, v]) => [k, v]) ?? [])), chests: new Map(liveChests(kept?.chests.map(([k, c]) => [k, c]) ?? [])),
     hearthLit: true, hearthFlame: kept?.hearthFlame ?? 1, nightsHeld: kept?.held ?? 0, gameStarted: true,
     // Where a page keeps the worker that cuts its ground, this world keeps its own.
@@ -216,7 +220,8 @@ export function openWorld(kept: Kept | null, seed: number) {
         if (y === 'show') mine.delete(mask); else if (mine.size < 200) mine.add(mask);
         hides.delete(by.key); // who hid somebody last stands last
         if (mine.size) hides.set(by.key, mine);
-        for (const k of hides.keys()) if (hides.size > 2000) hides.delete(k); else break;
+        let names = [...hides.values()].reduce((sum, of) => sum + of.size, 0);
+        for (const [k, of] of hides) if (hides.size > 2000 || names > UNSEEN) { names -= of.size; hides.delete(k); } else break;
         for (const h of all) { h.body?.shun(from, y === 'hide'); if (h !== them && y === 'hide') by.link.send({ t: 'about', i: h.f.id, y }); }
       },
       hands: {
@@ -282,7 +287,7 @@ export function openWorld(kept: Kept | null, seed: number) {
       manners.delete(by);
       manners.set(by, its);
       for (const k of manners.keys()) if (manners.size > 500) manners.delete(k); else break;
-      const body = makeBody({ manners: its, keyOf: (id) => keyOf(id) ?? String(id), deeds: who.deeds, land, friends: play.friends, blocks: play.world, whose: (k) => { const w = rules.whose(k); return !w ? '' : w === who.key ? 'mine' : 'another'; }, loose: (k) => rules.loose(who.key, k), maySearch: () => searches > 0 && (searches -= 1) === 0 });
+      const body = makeBody({ manners: its, keyOf: (id) => keyOf(id) ?? String(id), deeds: who.deeds, land, friends: play.friends, blocks: play.world, whose: (k) => { const w = rules.whose(k); return !w ? '' : rules.handOf(w) === rules.handOf(who.key) ? 'mine' : 'another'; }, why: (k) => rules.why(who.key, k), loose: (k) => rules.loose(who.key, k), maySearch: () => searches > 0 && (searches -= 1) === 0 });
       const h = enter(body.link, { ...who, agent: true });
       h.body = body;
       body.enter(h.f.id, h.to);
@@ -293,8 +298,9 @@ export function openWorld(kept: Kept | null, seed: number) {
       const now = performance.now(), dt = Math.min(0.25, (now - at) / 1000);
       at = now;
       tickWorldClock(now);
-      if (now - clockAt >= 1000) { const step = clockStep(S(), (now - clockAt) / 1000); clockAt = now; S().setGameTime((t: number) => t + step); if (S().nightCount >= NIGHTS && S().isDay && S().gameTime % HALF_CYCLE_UNITS > HALF_CYCLE_UNITS / 2) store.setState({ nightCount: 0 }); }
-      if (S().isDay !== day) { day = S().isDay; if (day) { store.setState({ nightsHeld: S().hearthFlame > 0 ? S().nightsHeld + 1 : 0 }); rout(now); } }
+      if (now - clockAt >= 1000) { const step = clockStep(S(), (now - clockAt) / 1000); clockAt = now; S().setGameTime((t: number) => t + step); if (S().nightCount >= NIGHTS && S().isDay && S().gameTime % HALF_CYCLE_UNITS > HALF_CYCLE_UNITS / 2) store.setState({ nightCount: 0, fireOutOn: 0 }); }
+      if (S().isDay !== day) { day = S().isDay; if (day) { store.setState({ nightsHeld: S().hearthFlame > 0 && S().fireOutOn !== S().nightCount ? S().nightsHeld + 1 : 0 }); rout(now); } }
+      if (!day && !(S().hearthFlame > 0) && S().fireOutOn !== S().nightCount) store.setState({ fireOutOn: S().nightCount }); // on a page that leads, night/fireWatch.ts says it
       if (flees.size) flee(now);
       for (const h of here.values()) turn(h, now);
       wild.step(dt, now);

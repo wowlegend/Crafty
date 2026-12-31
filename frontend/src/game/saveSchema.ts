@@ -19,6 +19,7 @@ import type { SavedSpot } from '../types/place.ts';
 import type { BagKey } from '../data/items.ts';
 import { cellKeyParts } from '../utils/cellKey.ts';
 import { builtAt } from '../utils/builtAt.ts';
+import { kept } from './vigil.ts';
 
 type Items = Record<string, number>;
 /** What a save may hold and nobody has looked at yet. */
@@ -247,6 +248,8 @@ export const RETIRED_INVENTORY_KEYS: readonly string[] = Object.freeze([
   'Raw Porkchop', 'Raw Beef', 'Cooked Porkchop', 'Cooked Beef', 'Rotten Flesh',
   // No path gave either scroll and no effect read one (TRIAGE:item-economy-after-the-cut).
   'Damage Scroll', 'Shield Scroll',
+  // The first worlds' bags had some, and for two days a boulder of a reef paid one beside its stone. Set down it was never seen.
+  'water',
 ]);
 
 /**
@@ -273,10 +276,11 @@ export function liveInventory(inventory: GameState['inventory']): GameState['inv
  * The block edits of a save that name a cell: its [key, block] pairs whose key is `x_y_z`. A save comes from
  * localStorage and may hold anything, and a key the terrain worker's message cannot split (store
  * loadModificationsMessage) throws when Terrain mounts, outside the boot's guard, so every reload of the tab would boot
- * into the same throw. What each cell holds is taken as it was saved, but for a hole dug through the world's last layer: it closes.
+ * into the same throw. What each cell holds is taken as it was saved, but for a hole dug through the world's last layer, which closes,
+ * and water set down as a block (9), which nobody saw and nothing else could be put in the place of.
  */
 export function liveBlocks(blocks: unknown): [string, number][] {
-  return Array.isArray(blocks) ? blocks.filter((e) => Array.isArray(e) && e.length === 2 && cellKeyParts(e[0]) !== null && !(e[1] === 0 && e[0].includes('_0_'))) : [];
+  return Array.isArray(blocks) ? blocks.filter((e) => Array.isArray(e) && e.length === 2 && cellKeyParts(e[0]) !== null && e[1] !== 9 && !(e[1] === 0 && e[0].includes('_0_'))) : [];
 }
 
 // A shrine's key: its chunk's integer cx_cz (world/shrines.js landmarkAt, the same place in every world).
@@ -365,7 +369,7 @@ export const PERSISTED_KEYS = Object.freeze([
   '_tombstone', 'worldBlocks', 'chests', 'inventory', 'questState',
   'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'crates', 'weaponTemper', 'cratesOut', 'bloodTally', 'sevenHeld', 'skinHeld', 'binds', 'runeBook', 'coins', 'flasks', 'fellTo',
   'nightCount', 'lastRewardedNight', 'ember', 'emberBuildDay', 'squad', 'home', 'fieldGuide', 'pup',
-  'worldSeed', 'landKept', 'ringAt', 'cavesShut', 'landSeen', 'landMark', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'hearthFlame', 'fireOutOn', 'siege', 'lords', 'reachedShrines', 'rewardedShrines', 'firstChestOpened', 'litShrines',
+  'worldSeed', 'landKept', 'ringAt', 'cavesShut', 'landSeen', 'landMark', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'hearthFlame', 'fireOutOn', 'siege', 'lords', 'dark', 'vigil', 'reachedShrines', 'rewardedShrines', 'firstChestOpened', 'litShrines',
   'questSpine', 'missions', 'travelGear', 'fishBook', 'ship',
   'bossActive', 'bossHealth', 'bossDefeated', 'bossTier', 'bossKillNight', 'dragonCalled',
   'playerHealth', 'maxHealth', 'mana', 'maxMana',
@@ -494,6 +498,7 @@ export function buildSaveData(state: Persisted, { position, lying }: { position?
       worldSeed: resolveWorldSeed(state.worldSeed),
       landKept: state.landKept,
       landAsked: true, // whether an old world was carved rightly was settled as it was loaded (world/worldMint.ts)
+      springsAsked: true, // and whether it has warm springs
       ringAt: state.ringAt,
       cavesShut: state.cavesShut,
       // What of it the player has seen, and their mark on its map (game/seenLand.ts).
@@ -515,6 +520,10 @@ export function buildSaveData(state: Persisted, { position, lying }: { position?
       siege: keptSiege(state.siege),
       // The lords of the dark (night/lords/rules.ts Book): who comes tonight, and whose stones stand by the fire. The night's chunk checks it.
       lords: state.lords ?? undefined,
+      // The night is held here by friends round one fire (game/vigil.ts); absent in a world that tells the story.
+      vigil: kept(state.vigil),
+      // How deep the dark goes, and how deep it may (game/dark.ts).
+      dark: state.dark,
       // The frontier shrines this world has reached, and those whose reward chest has been opened (drops/useTreasureChests.ts).
       shrines: { reached: state.reachedShrines, rewarded: state.rewardedShrines, lit: state.litShrines },
       firstChestOpened: state.firstChestOpened,

@@ -36,8 +36,10 @@ let film: HTMLVideoElement | null = null, files: string[] = [];
 export function keepFilm(el: HTMLVideoElement | null) {
   if (!el) leaveFilm();
   film = el;
-  files = el ? KINDS.filter(([, type]) => el.canPlayType(type)).flatMap(([kind]) => FILES[`./opening-${innerHeight > innerWidth ? 'tall' : 'wide'}.${kind}.mp4`] ?? []) : [];
+  files = el ? filmFiles(el) : [];
 }
+/** The film as this browser can play it, the smaller first, upright or wide as the page is. */
+export const filmFiles = (el: HTMLVideoElement) => KINDS.filter(([, type]) => el.canPlayType(type)).flatMap(([kind]) => FILES[`./opening-${innerHeight > innerWidth ? 'tall' : 'wide'}.${kind}.mp4`] ?? []);
 /** Asked for once the page has all of its own, or at the press. */
 export function fetchFilm() { if (film && !film.src && files[0]) film.src = files[0]; }
 

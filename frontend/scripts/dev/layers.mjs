@@ -12,7 +12,7 @@ const LAYERS = [
   'game combat ecs',
   'store',
   'input audio motion world sea render net ui/primitives',
-  'player fight dragon arms powers missions night creatures quests drops scatter ship travel fishing pets systems speedTest',
+  'player fight dragon arms powers missions night creatures quests drops scatter ship travel fishing pets systems speedTest vigil',
   'ui net/ui',
   'open App GameScene index startGame robotEyes',
 ].map((folders) => folders.split(' '));

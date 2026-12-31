@@ -19,11 +19,13 @@ import { dataCopy, letGo, together } from '../render/letGo.ts';
 import { keptArray, packArray } from '../render/packPictures.ts';
 import colourSheet from './ground/colour.avif?url';
 import detailSheet from './ground/detail.avif?url';
+import slopeSheet from './ground/slope.small.avif?url';
 import { GROUND_LAYERS, GROUND_TEXELS, LAYER, LAYER_ROWS } from './groundLayers.ts';
 import { hexLinear } from './farPalette.js';
 import type { Photographed } from './materialGrammar.ts';
 import { cloths } from './farLandMaps.js';
 import { bedAt, painted } from './paintedHills.ts';
+import { SMALL } from '../render/small.ts';
 import { WIND_DIR } from '../render/wind.ts';
 import { useGameStore } from '../store/useGameStore';
 
@@ -53,10 +55,10 @@ const readSheets = together(() => new Promise<Sheets>((done, failed) => {
   const worker = helper('sheets');
   worker.onmessage = ({ data }: MessageEvent<Sheets>) => { done(data); };
   worker.onerror = ({ message }) => { failed(message); };
-  worker.postMessage(null);
+  worker.postMessage({ small: SMALL });
 }));
 /** Both are cut from both files (groundSheets.job.ts). */
-const nameOf = (name: keyof Sheets) => `${name} ${colourSheet} ${detailSheet}`;
+const nameOf = (name: keyof Sheets) => `${name} ${colourSheet} ${SMALL ? slopeSheet : detailSheet}`;
 /** Its own function, so that what reads it again holds on to nothing of what was read. */
 const sheet = async (name: keyof Sheets, data: Uint8Array<ArrayBuffer>) => {
   const t = arrayOf(data, GROUND_TEXELS, name === 'colour'), packed = await packArray(t, nameOf(name));

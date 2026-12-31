@@ -11,7 +11,7 @@ import { blightHeartSite } from './blightHeart.js';
 import { WATCHTOWER } from './hubLayout.ts';
 import { landBeforeMissions } from './heightAt.js';
 import { OCEAN_CONTINENT_THRESHOLD } from './oceanProfile.js';
-import { CARVED, FIRST_WORLD_SEED, resolveWorldSeed } from './worldSeed.ts';
+import { CARVED, FIRST_WORLD_SEED, resolveWorldSeed, says, SPRINGS } from './worldSeed.ts';
 import { columnSurface } from './columnSurface.ts';
 import { missionSites } from '../missions/sites.ts';
 import { seaPlace } from '../sea/seaColumn.js';
@@ -95,7 +95,7 @@ export function isPlayableSeed(seed: number): boolean {
 /** A playable seed from `rng` ([0, 1)). Bounded, so a broken rng still starts a world. */
 export function mintWorldSeed(rng: () => number = Math.random, playable: (seed: number) => boolean = isPlayableSeed): number {
   for (let i = 0; i < 64; i++) {
-    const seed = CARVED + (Math.floor(rng() * CARVED) >>> 0);
+    const seed = SPRINGS + CARVED + (Math.floor(rng() * CARVED) >>> 0);
     if (seed !== FIRST_WORLD_SEED && playable(seed)) return seed;
   }
   return FIRST_WORLD_SEED;
@@ -103,6 +103,8 @@ export function mintWorldSeed(rng: () => number = Math.random, playable: (seed: 
 
 /** From here on every new world was a carved one: the first game that carved had been live for some hours. */
 const CARVED_SINCE = Date.parse('2026-12-24T23:00:00Z');
+/** Every world had the warm springs for some hours, and those made in them keep theirs, which their seeds do not say. Asked once, too (`springsAsked`). */
+const SPRINGS_CAME = Date.parse('2026-12-31T02:40:00Z');
 type Cells = Iterable<readonly [cell: string, block: number]>;
 
 /** Whether what was built and dug in a world was done on its old ground rather than on the new. Of a column where the two differ, a floor lies on the
@@ -129,11 +131,12 @@ function builtOnOld(blocks: Cells, was: Noise, now: Noise): boolean {
  *  its save says so (`landKept`), so that a friend who comes in stands on the same. `begun`: when the world was made. For a week from 24 December 2026
  *  such worlds were carved though the land near home moves too, where another landmark levels it, and houses there were buried. Those get their own land
  *  back, asked once: every save written since says `landAsked` (game/saveSchema.ts). */
-export function savedSeed(saved: { worldSeed?: unknown; landKept?: unknown; landAsked?: unknown } | null | undefined, blocks: Cells, stood: Spot | null = null, begun?: string): { worldSeed: number; landKept: boolean } {
+export function savedSeed(saved: { worldSeed?: unknown; landKept?: unknown; landAsked?: unknown; springsAsked?: unknown } | null | undefined, blocks: Cells, stood: Spot | null = null, begun?: string): { worldSeed: number; landKept: boolean } {
   const seed = resolveWorldSeed(saved?.worldSeed);
-  if (seed >= CARVED) {
-    const carved = { worldSeed: seed, landKept: saved?.landKept === true };
-    if (carved.landKept || saved?.landAsked === true || !(Date.parse(begun ?? '') < CARVED_SINCE)) return carved;
+  if (says(seed, CARVED)) {
+    const made = Date.parse(begun ?? ''), springs = !says(seed, SPRINGS) && made >= SPRINGS_CAME && saved?.springsAsked !== true ? SPRINGS : 0;
+    const carved = { worldSeed: seed + springs, landKept: saved?.landKept === true };
+    if (says(seed, SPRINGS) || carved.landKept || saved?.landAsked === true || !(made < CARVED_SINCE)) return carved;
     return builtOnOld(blocks, makeWorldNoise(seed - CARVED).noise2D, makeWorldNoise(seed).noise2D) ? { worldSeed: seed - CARVED, landKept: true } : carved;
   }
   const kept = { worldSeed: seed, landKept: true };

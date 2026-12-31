@@ -2,6 +2,7 @@
 // last wave (night/siegeRun.ts NightLord), with its lamps and its halves, and says when it has won or fallen; every browser counts how its own
 // player fights, steps the fight (fight.ts), and pays its own player. What a world has of them is the store's `lords`, shared and saved.
 import { darkHour } from '../../game/fireOut.ts';
+import { depthOf, heldNow, paysAt } from '../../game/dark.ts';
 import { Color } from 'three';
 import type { Ally, Mob } from '../../ecs/entity.ts';
 import type { GameState } from '../../store/gameState.ts';
@@ -20,16 +21,17 @@ import { isWorldFrozenNow, playNow, worldNow } from '../../game/worldClock.ts';
 import { isPlayerSource } from '../../combat/damageSource.ts';
 import { playerBlow } from '../../combat/damage.js';
 import { isHostile } from '../../combat/targeting.ts';
-import { leadsWorld } from '../../net/role.ts';
+import { leadsWorld, net } from '../../net/role.ts';
 import { me, players } from '../../net/players.ts';
 import { t } from '../../i18n/i18n.ts';
+import { landOf } from '../../world/worldSeed.ts';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../../world/homeAnchor.ts';
 import { film } from '../../missions/shot.ts';
 import { show } from '../../powers/stage.ts';
 import type { MobLook } from '../../render/feedbackGrammar.ts';
 import type { NightLord } from '../siegeRun.ts';
-import { BODIES, FRESH, isGreat, lordOf, MOST_MARKS, NATURES, returned, sanitize, strengthOf, type Book, type Lean, type Lord, type Mark, type Nature } from './rules.ts';
-import { forgetFight, isLord, lampsUp, lordsUp, naturesOf, stepFight, strikes } from './fight.ts';
+import { BODIES, FRESH, deeper, isGreat, lordOf, MOST_MARKS, NATURES, returned, sanitize, strengthOf, type Book, type Lean, type Lord, type Mark, type Nature } from './rules.ts';
+import { aloft, forgetFight, isLord, lampsUp, lordsUp, naturesOf, nightLords, stepFight, strikes } from './fight.ts';
 import { calledOf, hintOf, nameNow, nameOf } from './words.ts';
 import { SIGNS } from './signs.ts';
 
@@ -69,11 +71,19 @@ export function book(s: Pick<GameState, 'lords'> = useGameStore.getState()): Boo
   if (s.lords !== rawRead) { rawRead = s.lords; bookRead = sanitize(s.lords); }
   return bookRead;
 }
+/** Whoever is coming, as the step of the dark that is picked makes them (game/dark.ts). */
+export function theirs(s: Pick<GameState, 'lords' | 'dark' | 'worldSeed'>): Lord | null {
+  const { coming } = book(s), { natures } = depthOf(s.dark);
+  return coming && natures ? deeper(coming, natures, s.worldSeed ?? 0) : coming;
+}
 /** Who comes tonight, or stands now; null on a world's first day, when the fire shows nobody yet, unless `whoever`. */
 export function comingIn(s: GameState, whoever = false): Lord | null {
-  const { coming } = book(s);
+  const coming = theirs(s);
   return coming && coming.night === tonight(s) && (whoever || coming.night > 1 || !s.isDay) ? coming : null;
 }
+
+/** Where the last one stood last. */
+export const lastAt = { x: 0, z: 0 };
 
 export function installLords(): NightLord {
   const store = useGameStore, get = store.getState;
@@ -84,7 +94,6 @@ export function installLords(): NightLord {
   let known = lastNight(book()), seen = 0, dusk = 0;
   const fought = new Set<number>(), halves = new Map<number, number>(), sipped = new Map<number, number>(), lamped = new Set<number>(), entered = new Set<number>();
   let lampsLeft = 0, beats = 0, struckAt = -Infinity, life = 0, loss: { how: 'fell' | 'fire' | 'left'; name: readonly [number, number]; back: boolean } | null = null;
-  const lastAt = { x: 0, z: 0 };
   const add = (k: Lean, n: number) => { count[k] = (count[k] ?? 0) + n; counted = true; };
   const tally = () => { const out: Partial<Record<Lean, number>> = { ...book().tally }; for (const [k, n] of Object.entries(count)) out[k as Lean] = (out[k as Lean] ?? 0) + n!; return out; };
   const seed = () => get().worldSeed ?? 0;
@@ -112,7 +121,7 @@ export function installLords(): NightLord {
     },
     holdsDawn() {
       const s = get();
-      return darkHour(s) || !s.isDay && !s.dawnRush && !!s.siege && !s.siege.broken && nightShare(s) > HOLDS_AT && worldNow() - struckAt < WAITS_MS && lordsUp().length > 0;
+      return darkHour(s) || !s.isDay && !s.dawnRush && !!s.siege && !s.siege.broken && nightShare(s) > HOLDS_AT && worldNow() - struckAt < WAITS_MS && nightLords().length > 0;
     },
     edge(e, look) {
       const n = naturesOf(e)[0];
@@ -125,7 +134,7 @@ export function installLords(): NightLord {
   on(EVENTS.verbUsed, (verb) => { if (verb === 'dodge' || verb === 'perfectDodge') add('dodge', 1); });
   on(EVENTS.dawn, () => {
     fought.clear();
-    for (const e of [...lordsUp(), ...lampsUp()]) if (leadsWorld()) retireMob(e);
+    for (const e of [...nightLords(), ...lampsUp()]) if (leadsWorld()) retireMob(e);
     if (leadsWorld()) settle();
   });
 
@@ -136,7 +145,7 @@ export function installLords(): NightLord {
     const back = returned(lord, how, { seed: seed(), tally: tally() });
     write({ coming: back ?? lordOf({ seed: seed(), night: lord.night + 1, tally: tally(), before: [...book().marks, lord] }), tally: {} });
     for (const k of Object.keys(count)) delete count[k as Lean];
-    for (const e of [...lordsUp(), ...lampsUp()]) { e.missionLost = true; retireMob(e); }
+    for (const e of [...nightLords(), ...lampsUp()]) { e.missionLost = true; retireMob(e); }
     fought.clear();
     door?.lose(how === 'fire');
   };
@@ -146,9 +155,9 @@ export function installLords(): NightLord {
     moment.end = 'won'; moment.endAt = playNow(); moment.gifts = [];
     const s = get(), p = me(), here = Math.hypot(p.x - lastAt.x, p.z - lastAt.z) < PAID_M;
     if (!here) return;
-    const twice = mark.beat > 0 ? 2 : 1, n = mark.night;
-    s.addCoins?.(twice * Math.min(PAY.most, PAY.coins + PAY.aNight * n));
-    s.grantXP?.(twice * Math.min(PAY.xpMost, PAY.xp + PAY.xpANight * n), 'Quest');
+    const twice = mark.beat > 0 ? 2 : 1, n = mark.night, pays = twice * paysAt(s.dark.step);
+    s.addCoins?.(Math.round(pays * Math.min(PAY.most, PAY.coins + PAY.aNight * n)));
+    s.grantXP?.(Math.round(pays * Math.min(PAY.xpMost, PAY.xp + PAY.xpANight * n)), 'Quest');
     // Its gift is of its nature: one they have not got first, else one that can still grow. Double for the one that came back.
     const has = (g: GiftName) => s.equipment?.relic === g || (s.inventory?.blocks?.[g] ?? 0) > 0;
     const all = mark.natures.map(giftOf), order = [...all.filter((g) => !has(g)), ...all.filter((g) => has(g) && relicTier(s.relicTiers, g) < RELIC_MAX_TIER), ...all];
@@ -160,10 +169,11 @@ export function installLords(): NightLord {
 
   /** It is here: its name on every screen, and a look at it. */
   const enters = (e: Mob) => {
-    const lord = book().coming;
+    const up = e.mission === 'lanterns', lord = up ? aloft.lord : theirs(get());
     if (!lord) return;
     nameNow(lord);
-    Object.assign(moment, { lord, at: playNow(), end: '', gifts: [], full: Number(e.missionFull) || e.maxHealth });
+    if (up) Object.assign(aloft, { at: playNow(), full: Number(e.missionFull) || e.maxHealth });
+    else Object.assign(moment, { lord, at: playNow(), end: '', gifts: [], full: Number(e.missionFull) || e.maxHealth });
     const p = e.position, k = Number(e.missionSize) || 1, s = get();
     s.playSpatialSound?.('lordRises', [p.x, p.y + 1, p.z], 1, 120);
     s.triggerCameraShake?.(1.2);
@@ -194,8 +204,14 @@ export function installLords(): NightLord {
   /** The leader's part, four times a second while one stands: its lamps, its other halves, and whether it has won. */
   const leads = (up: Mob[]) => {
     const s = get(), first = up[0];
+    // On the last step of the dark a fall is the end of the night, whoever of it stands.
+    if (s.siege && !s.siege.broken && depthOf(s.dark).fall && players().some((p) => !p.alive && Math.hypot(p.x - HEARTH_BRAZIER.x, p.z - HEARTH_BRAZIER.z) < FOUGHT_M)) {
+      s.addNotification?.('dark.fell', 'danger'); net.tell?.('dark.fell', 'danger');
+      loses('fell');
+      return;
+    }
     if (first && naturesOf(first).includes('tethered') && lampsLeft > 0 && !lamped.has(first.id)) {
-      const i = LAMP.most - lampsLeft, turn = (i / LAMP.most) * Math.PI * 2 + (seed() % 7), out = LAMP.out + (i % 2) * 2;
+      const i = LAMP.most - lampsLeft, turn = (i / LAMP.most) * Math.PI * 2 + (landOf(seed()) % 7), out = LAMP.out + (i % 2) * 2;
       for (let k = 0; k < 6 && lampsLeft === LAMP.most - i; k++) {
         const a = turn + k * 0.35, x = first.position.x + Math.sin(a) * out, z = first.position.z + Math.cos(a) * out, health = Math.round(playerBlow(s) * LAMP.blows);
         s.spawnMob?.(x, z, 'skitterling', null, { source: 'mission', group: 'lords', tag: { mission: 'lords', missionLamp: i + 1, missionBody: true, isStatic: true, passive: false, nameKey: 'mission.lamp', health, maxHealth: health, damage: 0, speed: 0 }, onAdd: () => { lampsLeft -= 1; } });
@@ -250,9 +266,9 @@ export function installLords(): NightLord {
     const now = worldNow();
     stepFight(now);
     if (++beats % 5) return;
-    const s = get(), up = lordsUp(), leader = leadsWorld();
-    for (const e of up) {
-      lastAt.x = e.position.x; lastAt.z = e.position.z;
+    const s = get(), up = nightLords(), leader = leadsWorld();
+    for (const e of lordsUp()) {
+      if (e.mission !== 'lanterns') { lastAt.x = e.position.x; lastAt.z = e.position.z; }
       if (!entered.has(e.id)) { entered.add(e.id); if (!Number(e.missionPart)) enters(e); }
     }
     if (leader) leads(up);
@@ -292,7 +308,7 @@ export function installLords(): NightLord {
     },
     where: (prey) => roomFor(prey),
     tag() {
-      const lord = book().coming!, body = BODIES[lord.type];
+      const lord = theirs(get())!, body = BODIES[lord.type];
       lampsLeft = lord.natures.includes('tethered') ? LAMP.most : 0;
       return {
         missionLord: lord.natures.join(','), missionBoss: true, missionSize: body.size, missionStandoff: body.stands, missionReach: body.stands + 0.5, nameKey: 'mission.lord',
@@ -301,7 +317,7 @@ export function installLords(): NightLord {
       };
     },
     stand(mob, night, might) {
-      const lord = book().coming!, { health, damage } = strengthOf(lord, might);
+      const lord = theirs(get())!, { health, damage } = strengthOf(lord, might, depthOf(get().dark));
       for (const l of lampsUp()) retireMob(l); // of one that was lost with no fall (night/siegeRun.ts keepCaptain)
       forgetFight(); halves.clear(); lamped.clear(); fought.clear(); sipped.clear(); flameWas = get().hearthFlame ?? 1; struckAt = worldNow(); life = 0;
       mob.health = mob.maxHealth = health;
@@ -314,17 +330,19 @@ export function installLords(): NightLord {
       mob.readyAt = worldNow() + 3200;
     },
     hurries: () => nightShare(get()) > HURRIES_AT,
-    stands: () => lordsUp().length > 0,
+    stands: () => nightLords().length > 0,
     fell(mob) {
       const e = mobsQuery.entities.find((m) => m.id === mob.id);
-      if (lordsUp().some((o) => o.id !== mob.id) || (e && (Number(e.missionHalves) || 0) > (halves.get(e.id) ?? 0))) return false;
-      const lord = book().coming;
+      if (nightLords().some((o) => o.id !== mob.id) || (e && (Number(e.missionHalves) || 0) > (halves.get(e.id) ?? 0))) return false;
+      const lord = theirs(get());
       if (lord) {
         const mark: Mark = { name: lord.name, natures: lord.natures, night: lord.night, beat: lord.beat };
         write({ marks: [...book().marks, mark].slice(-MOST_MARKS), coming: null });
         // The next is settled at once, so that no page is without one, against how this one was beaten.
         write({ coming: lordOf({ seed: seed(), night: lord.night + 1, tally: tally(), before: book().marks }), tally: {} });
         for (const k of Object.keys(count)) delete count[k as Lean];
+        const s = get();
+        if (!s.vigil && s.hearthLit !== false && s.hearthFlame > 0) store.setState({ dark: heldNow(s.dark) }); // the night is held (night/deep.ts says so)
       }
       for (const l of lampsUp()) retireMob(l);
       if (e) get().playSpatialSound?.('lordFalls', [e.position.x, e.position.y + 1, e.position.z], 1, 160);

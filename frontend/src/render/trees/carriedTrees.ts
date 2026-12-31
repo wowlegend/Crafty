@@ -16,6 +16,9 @@ export const carriedTrees = {
   step: null as ((now: number, dt: number) => void) | null,
 };
 
+/** Trees that stand on rock in the sky (missions/lanterns/), each in the world, and still. */
+export const aloftTrees = { list: [] as readonly CarriedTree[], version: 0 };
+
 /** A tree that is carried has this much added to its lot: whoever asks where it was a picture ago adds its bearer's way. */
 export const CARRIED = 1;
 const went = uniform(new Vector4()).onFrameUpdate((_, u) => { const { x, y, z } = carriedTrees.went; u.value.set(x, y, z, 0); });

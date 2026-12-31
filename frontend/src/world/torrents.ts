@@ -3,6 +3,7 @@
 // cut into the land for it and nothing touches it, so a world has the falls its own cliffs make, the same for everybody in it. Pure.
 import { Box3, CatmullRomCurve3, MathUtils, Sphere, Vector3 } from 'three';
 import { SEA_LEVEL } from './oceanProfile.ts';
+import { landOf } from './worldSeed.ts';
 
 type GroundAt = (x: number, z: number) => number;
 /** A point of a strand, about a metre after the one before: `wide` metres across; `air` 1 where it falls free; `strikes` 1 where it hits; `along` metres of water so far. */
@@ -117,7 +118,7 @@ function strandsOf(at: GroundAt, { way: whole, sheer }: Way, own: number): Torre
 export function torrentIn(cx: number, cz: number, at: GroundAt, seed: number): Torrent | null {
   let best: (Way & { score: number; own: number }) | null = null;
   for (let i = 0; i < TRIES; i++) {
-    const own = cx * 71.3 + cz * 137.9 + i * 17.17 + (seed % 9973) * 0.731, x = (cx + dice(own)) * CELL, z = (cz + dice(own + 0.5)) * CELL, y = at(x, z);
+    const own = cx * 71.3 + cz * 137.9 + i * 17.17 + (landOf(seed) % 9973) * 0.731, x = (cx + dice(own)) * CELL, z = (cz + dice(own + 0.5)) * CELL, y = at(x, z);
     if (y < HIGH) continue;
     const found = descend(at, x, z);
     if (!found || found.sheer < DROP) continue;

@@ -10,15 +10,15 @@ const { default: newGuest } = await import(file);
 export const sleep = (ms) => new Promise((done) => { setTimeout(done, ms); });
 
 /** A socket at the door; `shut` is how long the server let it, ms, once it did not. */
-export const socket = (AT) => new Promise((done, no) => {
-  const ws = Object.assign(new WebSocket(`${AT.replace(/^http/, 'ws')}/api/world`, { headers: { origin: AT } }), { binaryType: 'arraybuffer', shut: 0 }), at = Date.now();
+export const socket = (AT, world = '') => new Promise((done, no) => {
+  const ws = Object.assign(new WebSocket(`${AT.replace(/^http/, 'ws')}/api/world${world && `?world=${world}`}`, { headers: { origin: AT } }), { binaryType: 'arraybuffer', shut: 0 }), at = Date.now();
   const look = setInterval(() => { if (ws.readyState > 1) { ws.shut = Date.now() - at; clearInterval(look); } }, 50); // the server has said goodbye: the line itself may take longer
   ws.addEventListener('open', () => done(ws));
   ws.addEventListener('error', () => no(new Error(`no socket at ${AT}`)));
 });
-/** Player `n`, or whoever `who` is, whose socket is open; `enter` lets them stand in the world. */
-export async function player(AT, n, who = `player-${String(n).padStart(16, '0')}`) {
-  const g = newGuest(), ws = await socket(AT);
+/** Player `n`, or whoever `who` is, at the door of `world` or of whichever has room, whose socket is open; `enter` lets them stand in the world. */
+export async function player(AT, n, who = `player-${String(n).padStart(16, '0')}`, world = '') {
+  const g = newGuest(), ws = await socket(AT, world);
   const end = () => ({ readyState: 'open', bufferedAmount: 0, binaryType: 'arraybuffer', onmessage: null, onclose: null, onopen: null, send: (data) => { if (ws.readyState === 1) ws.send(data); } });
   const safe = end(), fast = end();
   ws.addEventListener('message', ({ data }) => (typeof data === 'string' ? safe : fast).onmessage?.({ data }));

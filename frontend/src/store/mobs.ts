@@ -21,7 +21,7 @@ export interface MobsFields {
   /** Whether an arrow from there would get to there. */
   arrowFlies: Published<(from: Triple, at: Triple) => boolean>;
   /** The creature that turns up here now, or null; the roster's chunk brings these four. */
-  creatureSpawn: Published<(at: { biome: string; isDay: boolean; rolls: [number, number] }) => string | null>;
+  creatureSpawn: Published<(at: { biome: string; isDay: boolean; first?: boolean; rolls: [number, number] }) => string | null>;
   creatureSkillStep: Published<() => void>;
   /** Once a second, with the player at this browser: brings a legendary by (creatures/legendWalk.ts). */
   legendWalk: Published<(here: Flat) => void>;

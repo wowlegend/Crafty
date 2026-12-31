@@ -55,7 +55,7 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
   const t = useT();
   const locale = useGameStore((s) => s.locale);
   const world = useGameStore((s) => s.continueWorld);
-  const held = useGameStore((s) => s.bootHeld);
+  const held = useGameStore((s) => s.bootHeld), vigil = useGameStore((s) => s.vigil);
   const notice = useGameStore((s) => s.titleNotice), way = useGameStore((s) => s.titleWay);
   const built = useGameStore((s) => s.isSpawnChunkLoaded), drawn = useGameStore((s) => s.worldDrawn);
   // Graphics lost behind the title (a phone short of memory): there is no game to lose, so the page recovers by itself when
@@ -108,9 +108,9 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
         <m.nav ref={list} aria-label={t('a11y.titleMenu')} className="title-list" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.25 }}>
           <div>
             <Button variant="primary" size={null} onClick={lost ? recover : play} className="title-play" data-testid={world ? 'title-continue' : 'title-start'}>
-              {world ? t('menu.continue') : t('menu.start')}
+              {vigil ? t('menu.hold') : world ? t('menu.continue') : t('menu.start')}
             </Button>
-            {world && <p data-testid="title-continue-meta" className="title-note">{continueCaption(world, t, locale)}</p>}
+            {world && <p data-testid="title-continue-meta" className="title-note">{vigil ? t('menu.hold.meta', { n: vigil.held, best: vigil.best }) : continueCaption(world, t, locale)}</p>}
             {/* The boot did not open the newest world (game/worldBoot.js bootHeld): the title says why. */}
             {!world && held && (
               <p data-testid="title-held" className="title-note">{t(HELD[held.reason], { name: worldName(held, locale) })}</p>
@@ -118,6 +118,7 @@ export function TitleScreen({ onPlay, onOpen }: { onPlay: () => void; onOpen: (p
           </div>
           {!world && held && held.reason !== 'unreadable' && <Line icon="replay" onClick={() => go({ world: held.id })} data-testid="title-held-retry">{t(held.reason === 'newer' ? 'noCard.again' : 'menu.openAnyway')}</Line>}
           {world && <Line icon="seed" onClick={() => go({ fresh: true })} data-testid="title-new-world">{t('menu.newWorld')}</Line>}
+          {!vigil && !visiting() && <Line icon="moon" onClick={() => { location.search = 'hold=friends'; }} data-testid="title-hold">{t('menu.hold.friends')}</Line>}
           {!visiting() && <Line icon="heart" onClick={() => onOpen('friends')} data-testid="title-friends">{t('menu.friends')}</Line>}
           {hasOpenWorlds && !visiting() && <Line icon="fire" onClick={() => { location.search = 'open'; }} data-testid="title-everyone">{t('menu.everyone')}</Line>}
           <Line icon="globe" onClick={() => onOpen('worlds')} data-testid="title-worlds">{t('menu.worlds')}</Line>
