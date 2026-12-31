@@ -19,6 +19,7 @@ import { trodden as troddenTrail } from './trails.ts';
 import { biomeShares, blendGrass, driftGrass, newGrass } from './coverBiomes.ts';
 import { smoothstep } from '../utils/maths.ts';
 import { bloomAt, newBloom } from './blooms.ts';
+import { bedColour, growthOf, newGrowth } from './seaBed.ts';
 
 /** 0 on the bare round of a mission's great stone to 1 clear of it: its steps stand there, and grass grew up through them. */
 const sealClear = (noise2D: Noise, x: number, z: number, landAt: LandAt = landBeforeMissions(noise2D)) => smoothstep(SEAL_M - 0.4, SEAL_M + 2.2, Math.min(sealDistance(noise2D, x, z, landAt), pupSealDistance(noise2D, x + 0.5, z + 0.5), coveStoneDistance(noise2D, x, z, landAt)));
@@ -90,6 +91,7 @@ function fromCave(columns: Columns, cave: Hollowed | undefined, x: number, z: nu
  *   `site` is what world/coverProps.ts places by, and stays in the worker: biome shares, the normal's y, how clear of
  *   stonework a column is, how dry, and whether all of it is as generation left it.
  */
+const growth = newGrowth(), bedRgb = [0, 0, 0];
 export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
   cx: number; cz: number; noise2D: Noise; columns: Columns; blocks: Uint8Array; ground: Uint8Array; cave?: Hollowed;
 }) {
@@ -151,6 +153,12 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
       site.ny[i] = ny;
       site.clear[i] = clear;
       site.dry[i] = g.dry;
+      // Under the sea what grows there gives the bed its colour, and mats the sand.
+      if (SEA_LEVEL - h > 1.2 && columns.top[c] === SAND) {
+        for (let k = 0; k < 3; k++) bedRgb[k] = Math.pow(root[o + k] / 255, 2.2);
+        const much = bedColour(growthOf(noise2D, shares, wx, wz, SEA_LEVEL - h, growth), bedRgb);
+        if (much > 0) { for (let k = 0; k < 3; k++) root[o + k] = byte(Math.pow(bedRgb[k], 1 / 2.2)); mat[o + 1] = byte(mat[o + 1] / 255 * (1 - 0.8 * much)); }
+      }
       const { share, rgb } = bloomAt(noise2D, shares, wx, wz, flowers), blooms = share * (1 - shore) * (1 - frost) * smoothstep(0.7, 0.86, ny);
       for (let k = 0; k < 3; k++) {
         const c = Math.pow(rgb[k], 1 / 2.2);
