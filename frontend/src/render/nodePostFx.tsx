@@ -192,6 +192,17 @@ export class DepthWriterNode extends Node<'float'> {
   }
 }
 
+/** 0 for an overlay that hardly moves and says so (`userData.still`: the sea of mist), and 1 for every other: what is seen through one keeps its history. */
+export class LivelyNode extends Node<'float'> {
+  constructor() {
+    super('float');
+  }
+
+  override setup(builder: NodeBuilder) {
+    return float(builder.material?.userData.still ? 0 : 1);
+  }
+}
+
 /** How much of what lies under it a transparent surface hides: all of it where it writes depth, its own alpha where it is laid over (dust, smoke, mist),
  *  nothing where it only adds light. The ground's crevices are not seen through what covers them: a cloud of dust over grass looked like hay. */
 export class CoverNode extends Node<'float'> {
@@ -225,7 +236,7 @@ export function transparentTargets() {
     output: colourOutput,
     diffuseColor: vec4(diffuseColor.rgb, new CoverNode()),
     normal: vec4(packNormalToRGB(normalViewGeometry), geo),
-    velocity: vec4(0, 0, 0, colourOutput.a.mul(float(1).sub(geo))),
+    velocity: vec4(0, 0, 0, colourOutput.a.mul(float(1).sub(geo)).mul(new LivelyNode())),
   });
   targets.setBlendMode('normal', new BlendMode(THREE.NormalBlending));
   // The albedo's alpha is the ground's share of sky light, which the sea over it takes away: open water has no crevices.
