@@ -29,7 +29,7 @@ export const RELIT_NOTICE = 'notice.hearthRelit';
 export const AWAY_SHARE = 1 / 14;
 /** To whoever leads the world, with how much is left; and to their friends, for a notice that crosses has no number in it. */
 export const FAR_NOTICE = 'notice.hearthFar', FAR_NOTICE_ALL = 'notice.hearthFarAll';
-/** How near the fire a block or a beast is of any use to it, metres. */
+/** How near the fire a block is of any use to it, metres. */
 export const GUARDS_M = 14;
 /** The village's own four hold one marcher between them; walls hold one for every so many blocks, up to a few; and each beast left at home one. */
 export const heldOff = ({ walls, guards }: { walls: number; guards: number }) => 1 + Math.min(4, Math.floor(walls / 14)) + guards;

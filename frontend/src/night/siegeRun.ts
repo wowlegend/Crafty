@@ -9,7 +9,7 @@ import type { GameState, Siege } from '../store/gameState.ts';
 import type { Rng } from '../game/simRandom.ts';
 import type { Flat, Point } from '../types/place.ts';
 import { useGameStore } from '../store/useGameStore';
-import { alliesQuery, mobsQuery } from '../ecs/world.ts';
+import { mobsQuery } from '../ecs/world.ts';
 import { dress, rollTrait } from '../game/traits.ts';
 import { EVENTS, on, emit } from '../game/eventBus.ts';
 import { siegeParams } from '../game/dayNight.ts';
@@ -28,7 +28,8 @@ import { type Asks, type Might, NEAR_M, NOVICE, mightOf, strangersMight, strange
 import { asByDay, scaledStats } from './encounters.ts';
 import { LEND_WAVE, LEND_NOTICE, lendsRoar, lendPatch } from './hearthLend.ts';
 import { buildAnchor } from './buildMemory.ts';
-import { AWAY_SHARE, FAR_NOTICE, FAR_NOTICE_ALL, FLAME_REACH_M, DOUSED_NOTICE, flameStep, flameShown, GUARDS_M, heldOff, wallsAt } from './hearthFlame.ts';
+import { OUT_MOST } from '../game/homeRoster.ts';
+import { AWAY_SHARE, FAR_NOTICE, FAR_NOTICE_ALL, FLAME_REACH_M, DOUSED_NOTICE, flameStep, flameShown, heldOff, wallsAt } from './hearthFlame.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
 import { wayToFire } from '../world/villageWays.js';
 import { simStream } from '../game/simRandom.ts';
@@ -559,7 +560,7 @@ export function startSiegeDirector({ strangers = false, lord }: { strangers?: bo
     now: worldNow,
     rng: simStream('siege'),
     dice: simStream('siege-traits'),
-    guards: () => { let n = 0; for (const a of alliesQuery.entities) if (a.health > 0 && far(a.position, HOME) < GUARDS_M) n++; return n; },
+    guards: () => Math.min(OUT_MOST, store.getState().home.length),
     landScore: landScoreFrom(surfaceBlockAt, HOME.x, HOME.z),
     emit,
     lord,

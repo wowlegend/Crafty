@@ -6,7 +6,7 @@ import { GameMethods } from '../GameMethods.ts';
 import { playerBlow } from '../combat/damage.ts';
 import type { Ally } from '../ecs/entity.ts';
 import { ecs, mobsQuery, residentsQuery } from '../ecs/world.ts';
-import { outside } from '../game/homeRoster.ts';
+import { OUT_MOST, outside } from '../game/homeRoster.ts';
 import { floorUnderPoint } from '../game/mobFloor.ts';
 import { MOB_TYPES, mobEntity } from '../game/mobTypes.ts';
 import { HYBRIDS, hybridAlly } from '../game/hybrids.ts';
@@ -23,8 +23,6 @@ import { comesAlong, named, wentHome } from '../world/squadChoices.ts';
 import { atHand } from './atHand.ts';
 import { settle, stepResident, type Resident } from './homeLife.ts';
 
-/** So many are out at once; the rest are indoors. */
-const MOST = 9;
 const NEAR_M = 62, GONE_M = 75, REACH_M = 2.8;
 /** How near the fire a monster is what they stand there for, and what a blow of theirs is, of what it would be at the player's side. */
 const FIRE_M = 9, GUARDS = 0.5;
@@ -57,7 +55,7 @@ function gather(home: readonly Member[]) {
   from = home;
   knewAll = home.every((m) => known(m.type));
   placeOf.clear();
-  const n = new Map<string, number>(), list = outside(home, MOST).filter((i) => known(home[i].type)).sort((a, b) => a - b).map((i) => {
+  const n = new Map<string, number>(), list = outside(home, OUT_MOST).filter((i) => known(home[i].type)).sort((a, b) => a - b).map((i) => {
     const { type } = home[i], k = n.get(type) ?? 0;
     n.set(type, k + 1);
     placeOf.set(`${type}#${k}`, i);

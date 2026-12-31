@@ -313,6 +313,25 @@ describe('a night that can come for nobody', () => {
   });
 });
 
+describe('a fire that nobody is near', () => {
+  afterEach(() => { vi.useRealTimers(); useGameStore.setState(useGameStore.getInitialState(), true); });
+  /** What is left of it late in the third night, with its keeper far away and so many creatures at home. */
+  const left = (n) => {
+    vi.useFakeTimers();
+    useGameStore.setState({ ...useGameStore.getInitialState(), isDay: false, nightCount: 3, lastNightfall: { night: 3 }, worldSeed: 42, isAlive: true, hearthLit: true, playerPosition: { x: 300, y: 60, z: 0 }, home: Array.from({ length: n }, () => ({ type: 'cow' })) }, true);
+    const stop = startSiegeDirector();
+    vi.advanceTimersByTime(250_000);
+    stop();
+    return useGameStore.getState().hearthFlame;
+  };
+  it('is held by the creatures that live there, each against one of those who come for it', () => {
+    const [none, three, nine] = [left(0), left(3), left(9)];
+    expect(none).toBe(0);
+    expect(three).toBeGreaterThan(0);
+    expect(nine).toBeGreaterThan(three);
+  });
+});
+
 describe('each wave answers what the last one cost', () => {
   const husks = (w) => w.foes().filter((e) => e.type === 'zombie' && !e.elite);
   const lastOf = (w) => husks(w).filter((e) => e.siegeWave === Math.max(...husks(w).map((q) => q.siegeWave)));
