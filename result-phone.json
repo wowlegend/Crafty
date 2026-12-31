@@ -1,0 +1,119 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.468,
+   "real": 16.246399999999994,
+   "did": {
+    "steps": 196,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Gravecleaver",
+    "dug": 0
+   },
+   "game": 24.024,
+   "real": 38.823499999999974,
+   "did": {
+    "steps": 728,
+    "swings": 19,
+    "casts": 5,
+    "dodges": 2,
+    "roars": 1,
+    "metres": 127
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 6,
+      "crowd": 6,
+      "run": {
+       "page": 322,
+       "card": 415,
+       "cardMost": 425,
+       "models": 56
+      },
+      "dawn": {
+       "page": 322,
+       "card": 423,
+       "cardMost": 425,
+       "models": 58
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 9,
+      "run": {
+       "page": 358,
+       "card": 480,
+       "cardMost": 485,
+       "models": 76
+      },
+      "dawn": {
+       "page": 353,
+       "card": 497,
+       "cardMost": 500,
+       "models": 80
+      }
+     },
+     {
+      "minutes": 12,
+      "crowd": 6,
+      "run": {
+       "page": 369,
+       "card": 507,
+       "cardMost": 511,
+       "models": 83
+      },
+      "dawn": {
+       "page": 366,
+       "card": 518,
+       "cardMost": 518,
+       "models": 85
+      }
+     }
+    ],
+    "most": 518,
+    "mobs": 16
+   },
+   "game": 1461.405,
+   "real": 933.9522,
+   "did": {
+    "steps": 44285,
+    "swings": 811,
+    "casts": 197,
+    "dodges": 156,
+    "heavies": 19,
+    "roars": 10,
+    "jumps": 132,
+    "drinks": 1,
+    "films": 5,
+    "metres": 8130
+   },
+   "said": [
+    "979s walking to corner 1 (232, 2) took over 150 s | {\"at\":[84,35.9,13.8],\"health\":\"340/340\",\"alive\":true,\"level\":8,\"coins\":65"
+   ]
+  }
+ ],
+ "turned": []
+}
