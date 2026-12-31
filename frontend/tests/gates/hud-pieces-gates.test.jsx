@@ -193,9 +193,11 @@ describe('the fight', () => {
       const foe = Object.assign(mobEntity(type, 1, { x: 0, y: 0, z: 0 }, 0, 0), more);
       foe.health = foe.maxHealth * (more.share ?? 0.2);
       GameMethods.checkMobsInMeleeCone = () => [foe];
+      ecs.add(foe);
       mirror({ mirroredAt: -1, soulbind: { cooldownUntil: 0 }, camera: new THREE.PerspectiveCamera() }, { state: { clock: { elapsedTime: 1 } }, verbNow: 0, at: { x: 0, y: 0, z: 0 } });
       const { getByTestId, unmount } = render(<TargetFrame />), on = getByTestId('target-frame').dataset.ally;
       unmount();
+      ecs.remove(foe);
       expect(nametagFor(foe, 3, '', binds > 0).color === '#3DFFB0', `${type}: its nametag says otherwise`).toBe(on === 'true');
       return on;
     };

@@ -30,6 +30,10 @@ const EN = {
   'squad.place': 'At level {level} one more can follow you.',
   'squad.wins': '{n} of {all} victories until it becomes {name}',
   'squad.half': 'With {other} it can become {name}',
+  'squad.atHome': 'At home in the village',
+  'squad.along': 'Take along',
+  'squad.along.for': '{name} stays at home for it',
+  'squad.stay': 'Leave at home',
   'squad.letGo': 'Let go',
   'squad.letGo.ask': 'Let {name} go? It walks back into the wild for good.',
   'squad.keep': 'Keep',
@@ -75,7 +79,6 @@ const EN = {
   'element.ice': 'Ice',
   'element.lightning': 'Lightning',
   'element.arcane': 'Arcane',
-  'notice.creatureEvolved': '{from} evolved into {to}!',
 };
 
 const ZH = {
@@ -169,6 +172,10 @@ const ZH = {
   'squad.place': '{level} 级时可以多带一个伙伴。',
   'squad.wins': '胜利 {n} / {all} 次，就会进化成{name}',
   'squad.half': '和{other}在一起，能变成{name}',
+  'squad.atHome': '住在村子里',
+  'squad.along': '带上它',
+  'squad.along.for': '{name}会替它留在家里',
+  'squad.stay': '留在家里',
   'squad.letGo': '放走',
   'squad.letGo.ask': '放走{name}吗？它会回到野外，不再回来。',
   'squad.keep': '留下',
@@ -214,7 +221,6 @@ const ZH = {
   'element.ice': '冰',
   'element.lightning': '雷',
   'element.arcane': '奥术',
-  'notice.creatureEvolved': '{from}进化成了{to}！',
 };
 
 /** The roster's lines, en and zh-CN together, for night/nightStrings.js mergeStrings. */

@@ -83,7 +83,7 @@ function holdsNothing(data: WorldSave | null) {
   const g = data.game_state;
   return !((p.level ?? 0) > 1) && !((p.totalXP ?? 0) > 0) && !((p.coins ?? 0) > 0) && !count(data.world_data?.blocks) && !count(data.chests)
     && !g?.gameWon && !((g?.bossState?.tier ?? 0) > 0) && !count(data.questState?.completedQuestIds) && !count(g?.shrines?.reached)
-    && !count(p.fishBook) && !(p.crates && p.crates.opened > 0) && !gathered(data.player_data?.inventory?.blocks) && !count(p.squad) && !p.pup
+    && !count(p.fishBook) && !(p.crates && p.crates.opened > 0) && !gathered(data.player_data?.inventory?.blocks) && !count(p.squad) && !count(p.home) && !p.pup
     && !count(g?.missions) && !g?.ship && !Object.values(p.travelGear ?? {}).some(Boolean);
 }
 

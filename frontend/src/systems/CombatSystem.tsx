@@ -8,7 +8,8 @@ import type { Point, Triple } from '../types/place.ts';
 import { GameMethods, type DamageKind, type DamageSource, type Judged } from '../GameMethods.ts';
 import { bound, canBind, convertMobToAlly } from '../game/allegiance.ts';
 import { isCreature } from '../game/creatures.ts';
-import { isBeaten, onBeaten, REACH_MS, reached, spared } from '../game/spare.ts';
+import { REACH_MS, isAskedFor, isBeaten, onBeaten, reached, spared } from '../game/spare.ts';
+import { roomAtHome } from '../world/squadChoices.ts';
 import { canPlayerDamage, damageableInCone, nearestDamageable } from '../combat/targeting.ts';
 import { isPlayerSource, isDirectPlayerHit, isPlayersBlow, attributionSource } from '../combat/damageSource.ts';
 import { sparkFor, hitKnockback } from '../game/mobHitFx.ts';
@@ -46,12 +47,14 @@ const _from = { x: 0, y: 0, z: 0 };
 /** The light blows, one after another, that bring a great one to its knee when none of them is an answer to a blow of its own. */
 const BLOWS_TO_TIP = 24;
 
-/** Whether the player would have this one: they can bind, somebody more can follow them, and it is of a kind they never had, or they have just reached
- *  for one, a calm beast too (game/spare.ts). */
+/** Whether the player would have this one: they can bind, one more has a place with them or at home, and they have just reached for it, or it is a
+ *  creature or a hound of a kind they never had (game/spare.ts). A calm beast is wanted when they reach for any. */
 function wantsIt(entity: Mob): boolean {
-  const { binds, fieldGuide } = useGameStore.getState();
-  if (bound(alliesQuery.entities).length >= binds) return false;
-  return isCreature(entity.type) && !fieldGuide.bound.includes(entity.type) || (isCreature(entity.type) || !!entity.passive) && worldNow() - reached.at < REACH_MS;
+  const s = useGameStore.getState(), now = worldNow();
+  if (!s.binds || (bound(alliesQuery.entities).length >= s.binds && !roomAtHome(s))) return false;
+  if (isAskedFor(entity, now)) return true;
+  if ((isCreature(entity.type) || !!entity.passive) && now - reached.at < REACH_MS) return true;
+  return isCreature(entity.type) ? !s.fieldGuide.bound.includes(entity.type) : entity.type === 'duskhound' && ![...s.squad, ...s.home].some((m) => m.type === 'duskhound' || m.type === 'grimhound');
 }
 
 /** Every blow on a monster lands here, and every death is paid here: it installs damageMob, killMob, captureMob and the two

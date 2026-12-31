@@ -391,40 +391,43 @@ it('with motion turned off the view keeps still at the eye: no bob, no dip, no k
   expect(worst[1].wide).toBeLessThan(0.05);
 });
 
-it('the snare binds the creature it is on, though another weakened one steps nearer', () => {
+/** So far ahead of the player, and to their right, metres. */
+const before = (ahead, right = 0, y = STAND) => { const b = h.body.translation(), d = h.camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize(); return new THREE.Vector3(b.x + d.x * ahead - d.z * right, y, b.z + d.z * ahead + d.x * right); };
+
+it('the snare binds the creature it is on, though another weakened one steps nearer', async () => {
+  const { ecs } = await import('../../src/ecs/world.ts');
   standPlayer();
   useGameStore.setState({ binds: 2, ember: 100 });
-  const mob = (id, x) => ({ id, type: 'zombie', health: 2, maxHealth: 20, position: new THREE.Vector3(x, STAND, 0), color: '#557755' });
-  const first = mob('first', -4), other = mob('other', -8);
-  GameMethods.checkMobsInMeleeCone = () => [first, other];
+  const mob = (id, far) => ecs.add({ id, isMob: true, type: 'zombie', health: 2, maxHealth: 20, position: before(far), color: '#557755' });
+  const first = mob('first', 4), other = mob('other', 8);
   const taken = [];
   GameMethods.captureMob = (id) => { taken.push(id); return null; };
   setIntent('snare', true);
   for (let i = 0; i < 200 && !taken.length; i++) {
-    if (i === 10) other.position.x = -2;
+    if (i === 10) other.position.copy(before(2));
     frame(STEP);
   }
   setIntent('snare', false);
+  ecs.remove(first); ecs.remove(other);
   expect(taken).toEqual(['first']);
 });
 
 it('a creature that lies beaten beside the player is bound without an aim, and one that still stands is not', async () => {
-  const { beaten } = await import('../../src/game/spare.ts'), { worldNow } = await import('../../src/game/worldClock.ts');
+  const { worldNow } = await import('../../src/game/worldClock.ts'), { ecs } = await import('../../src/ecs/world.ts');
   standPlayer();
   useGameStore.setState({ binds: 2, ember: 100 });
-  const mob = (id, more) => ({ id, type: 'rimelet', health: 1, maxHealth: 45, position: new THREE.Vector3(-1.5, STAND - 0.8, 1.5), color: '#88BBFF', ...more });
+  const mob = (id, more) => ecs.add({ id, isMob: true, type: 'rimelet', health: 1, maxHealth: 45, position: before(0.3, -2.2, STAND - 0.8), color: '#88BBFF', ...more });
   const hold = (e) => {
     const taken = [];
     useGameStore.setState({ showFieldGuide: false }); // a press that takes nobody opens the squad's page
-    GameMethods.checkMobsInMeleeCone = (_from, _way, _far, arc) => (arc > 1.5 ? [e] : []); // beside them: out of the snare's own narrow aim
     GameMethods.captureMob = (id) => { taken.push(id); return null; };
     setIntent('snare', true);
     for (let i = 0; i < 120 && !taken.length; i++) frame(STEP);
     setIntent('snare', false);
     frame(STEP);
+    ecs.remove(e);
     return taken;
   };
-  beaten.at = worldNow();
   expect(hold(mob('stands'))).toEqual([]);
   expect(hold(mob('lies', { beatenUntil: worldNow() + 6000 }))).toEqual(['lies']);
 });

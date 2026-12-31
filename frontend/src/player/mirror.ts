@@ -5,7 +5,6 @@ import { GameMethods } from '../GameMethods.ts';
 import { swingOrigin } from '../combat/swingOrigin.ts';
 import type { Mob } from '../ecs/entity.ts';
 import { playerFight } from '../fight/playerFight.ts';
-import { snareTakes } from '../game/allegiance.ts';
 import { snareRest } from '../game/soulbind.ts';
 import { stance } from '../game/stanceState.ts';
 import { aimContext, aimedMobs } from '../input/aimContext.ts';
@@ -16,6 +15,7 @@ import { reticleState, setReticle } from '../input/reticle.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { beastLeft } from './roar.ts';
 import type { Frame, Self } from './self.ts';
+import { takeable } from './snare.ts';
 
 const EVERY_S = 0.15;
 
@@ -40,9 +40,11 @@ export function mirror(p: Self, f: Frame) {
   // A new player's first fight has one foe to look for, and a boar in the grass is not it.
   if (aimed?.passive && useGameStore.getState().coach) aimed = null;
   // A blow goes at whom it is for, under the sight or beside it: with nobody there the bar is of the one who is fought.
-  const { foes } = playerFight, fought = !aimed && playerFight.ready && foes.opponent() ? foes.focus() : null, shown = aimed ?? (fought && foes.all.get(fought.id as number)?.e) ?? null;
+  const { foes } = playerFight, fought = !aimed && playerFight.ready && foes.opponent() ? foes.focus() : null, taken = takeable(p, f);
+  // Whoever the binding would take now comes before anybody: it lies there for seconds only.
+  const shown = taken ?? aimed ?? (fought && foes.all.get(fought.id as number)?.e) ?? null;
   useGameStore.getState().setTargetEntity(shown
-    ? { id: shown.id, type: shown.type, npcName: shown.npcName, nameKey: shown.nameKey, role: shown.role, health: shown.health, maxHealth: shown.maxHealth, isAlly: !!shown.isAlly, binds: shown === aimed && useGameStore.getState().binds > 0 && snareTakes(shown), great: !!shown.great, trait: shown.trait ?? null, affix: shown.affix }
+    ? { id: shown.id, type: shown.type, npcName: shown.npcName, nameKey: shown.nameKey, role: shown.role, health: shown.health, maxHealth: shown.maxHealth, isAlly: !!shown.isAlly, binds: !!taken, great: !!shown.great, trait: shown.trait ?? null, affix: shown.affix }
     : null);
 
   minHand(f.at, stance.engaged);

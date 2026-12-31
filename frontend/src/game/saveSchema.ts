@@ -364,7 +364,7 @@ export function splitTombstone(saveData: Stored, paidQuestIds: string[] = []): T
 export const PERSISTED_KEYS = Object.freeze([
   '_tombstone', 'worldBlocks', 'chests', 'inventory', 'questState',
   'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'crates', 'weaponTemper', 'cratesOut', 'bloodTally', 'sevenHeld', 'skinHeld', 'binds', 'runeBook', 'coins', 'flasks', 'fellTo',
-  'nightCount', 'lastRewardedNight', 'ember', 'emberBuildDay', 'squad', 'fieldGuide', 'pup',
+  'nightCount', 'lastRewardedNight', 'ember', 'emberBuildDay', 'squad', 'home', 'fieldGuide', 'pup',
   'worldSeed', 'landKept', 'ringAt', 'cavesShut', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'hearthFlame', 'siege', 'lords', 'reachedShrines', 'rewardedShrines', 'firstChestOpened', 'litShrines',
   'questSpine', 'missions', 'travelGear', 'fishBook', 'ship',
   'bossActive', 'bossHealth', 'bossDefeated', 'bossTier', 'bossKillNight', 'dragonCalled',
@@ -481,6 +481,8 @@ export function buildSaveData(state: Persisted, { position, lying }: { position?
       emberBuildDay: state.emberBuildDay,
       // The bound squad's roster (game/squadRoster.js): the types, never the positions; it comes back at the player.
       squad: state.squad,
+      // And those who stay in the village (game/homeRoster.ts).
+      home: state.home,
       // The creatures this world has seen and bound (game/fieldGuide.js).
       fieldGuide: state.fieldGuide,
       // The storm pup and what the player called it (pets/pup.ts).
