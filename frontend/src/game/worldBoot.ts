@@ -180,18 +180,19 @@ const ownedEntry = (w: WorldEntry) => !!w && typeof w.id === 'string' && (w.is_o
  * first, so that is the most recently written world the player owns. A world nobody named and nothing was earned in
  * (saves.emptyPlaceholder) is passed over for an older one that holds something: until lane L2 every visit minted one,
  * so a player's newest world can be a fresh Start they abandoned before finding their own. With none earned or named,
- * the newest.
+ * the newest. A world where the night is held is found by its own line of the title (vigil/start.ts), and stands behind every story.
  */
 export function latestOwnedWorld(saves: Pick<Saves, 'listWorlds' | 'readWorld' | 'emptyPlaceholder'>): Found | null {
-  let newest: Found | null = null;
+  let newest: Found | null = null, vigil: Found | null = null;
   for (const entry of saves.listWorlds()) {
     if (!ownedEntry(entry)) continue;
     const data = saves.readWorld(entry.id);
     if (!data) continue;
-    if (!saves.emptyPlaceholder?.(entry, data)) return { entry, data };
-    newest = newest || { entry, data };
+    if (saves.emptyPlaceholder?.(entry, data)) newest = newest || { entry, data };
+    else if (data.game_state?.vigil) vigil = vigil || { entry, data };
+    else return { entry, data };
   }
-  return newest;
+  return vigil ?? newest;
 }
 
 /**

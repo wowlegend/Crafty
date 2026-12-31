@@ -159,7 +159,7 @@ const fought = (store: GameState): boolean => store.bossActive || !!store.giantF
 /** Whom a press would talk to now. */
 const listens = (store: GameState): Mob | null => { const v = villagerMeant(store); return v && v.role !== 'healer' && fought(store) ? null : v; };
 
-type Told = 'lift' | 'kindle' | 'night' | 'forge' | 'trade' | 'heal' | 'busy' | 'mission' | 'ship' | 'hint' | 'chest' | 'hold' | 'spine' | 'fish' | 'rune' | 'light';
+type Told = 'lift' | 'kindle' | 'night' | 'forge' | 'trade' | 'heal' | 'busy' | 'mission' | 'ship' | 'hint' | 'chest' | 'hold' | 'spine' | 'fish' | 'rune' | 'light' | 'vigil';
 /**
  * Talk to the villager who is looked at, or the nearest, routed by role: the smith opens Mara's Forge, the healer heals on the spot, the warden
  * says what to do next, as the screen does, and the merchant (and any role-less villager) opens trading. With nobody in range it opens a chest
@@ -171,6 +171,7 @@ export function talkToNearest(store: GameState): Told | null {
   if (GameMethods.fishing?.out()) return GameMethods.fishing.use() ? 'fish' : null; // a line in the water has the hands
   const down = fallenHere(store); // before all else: they lie there and wait
   if (down) return act('coop.lift', { id: down.id }) ? 'lift' : null;
+  if (GameMethods.vigil?.use()) return 'vigil';
   if (kindleIfNear(store)) return 'kindle';
   if (takesLight(store, playerPoint(store.gameCamera?.position)) && store.takeLight?.()) return 'light';
   if (waitsForNight(store, playerPoint(store.gameCamera?.position))) { store.startDuskRush?.(); return 'night'; }
@@ -228,6 +229,8 @@ export function actNear(store: GameState): Offer | null {
   const p = playerPoint(store.gameCamera?.position);
   if (!p || store.fishing) return null; // a line in the water has the hands, and its own words
   if (fallenHere(store)) return { act: 'lift', line: 'coop.lift' };
+  const load = GameMethods.vigil?.offer();
+  if (load) return { act: 'vigil', line: load };
   const out = (store.hearthLit === false && !huskFirst(store)) || (store.hearthLit === true && !(store.hearthFlame > 0) && isCalm(getStance(), store.lastHurtAt, worldNow()));
   if (out && byFire(p, KINDLE_RANGE)) return { act: 'kindle' };
   if (takesLight(store, p)) return { act: 'light', line: 'act.light' };

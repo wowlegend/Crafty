@@ -11,6 +11,7 @@ import { computeEffective } from '../game/progression.ts';
 import { STARTING_BLADE } from '../game/startingBag.ts';
 import { playerBlow } from '../combat/damage.js';
 import { eased } from '../game/greatOnes.ts';
+import { shareOf } from '../game/vigil.ts';
 
 /** Times what a player has at level 1 with the sword they wake with: the blow they give, and the damage they stand up to. */
 export interface Might { hit: number; hold: number }
@@ -55,6 +56,8 @@ const GROWN = 8;
 /** What a night at home asks of those whose fire went out in the last `lost` nights running: fewer monsters, and a fire that goes slower. Each night asks
  *  more than the one before, so without this whoever lost one met a harder one next. It is what a great one does for whom it has beaten (game/greatOnes.ts). */
 export const homeNight = (night: number, lost: number | undefined): Asks => ({ night, share: eased(lost), drains: eased(lost) });
+/** What a night asks where friends hold it round one fire (game/vigil.ts): sized by how many they are. */
+export const vigilNight = (night: number, lost: number | undefined, people: number): Asks => ({ night, share: shareOf(people) * eased(lost), drains: eased(lost) });
 /** What those nights are counted under, among the player's other falls (store fellTo). */
 export const FIRE_LOST = 'fire';
 

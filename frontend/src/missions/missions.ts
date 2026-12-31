@@ -47,7 +47,7 @@ import { STAR_VOICES, VOICES as secretVoices } from './secrets/voices.ts';
 import { hasPower } from './powers.ts';
 import { Journey, MissionCard, MissionObjective, SeaMapButton, ToldLine } from './hud.tsx';
 import { overdue } from './shot.ts';
-import { goalOf } from '../game/road.ts';
+import { goalOf, story } from '../game/road.ts';
 import { mended } from '../game/story.ts';
 import { opening } from '../night/opening.ts';
 import { makeVoicesNear } from './voicesNear.ts';
@@ -78,7 +78,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
   let told = getState().missions; // the records as they last were
   let goalWas = goalOf(getState());
   /** Strangers' worlds have the places and none of their stories (net/shared.ts LED_ACTS), and say so once. */
-  const awake = () => worldHears('missions');
+  const awake = () => worldHears('missions') && !story.vigil;
   let sleeps = false;
 
   const here = () => {
@@ -222,7 +222,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
   const look = () => {
     const id = here();
     const was = getState().missionHere;
-    if (id !== was) { if (was) missionRuns()[was]?.away?.(); setState({ missionHere: id }); if (id && !awake() && !sleeps) { sleeps = true; getState().addNotification?.('mission.sleeps', 'info'); } }
+    if (id !== was) { if (was) missionRuns()[was]?.away?.(); setState({ missionHere: id }); if (id && !worldHears('missions') && !sleeps) { sleeps = true; getState().addNotification?.('mission.sleeps', 'info'); } }
   };
   const tick = () => {
     look();

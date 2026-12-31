@@ -85,6 +85,14 @@ export function MenuSystem({ showStats, setShowStats }: { showStats: boolean; se
   useEffect(() => { useGameStore.setState({ atTitle }); }, [atTitle]);
   useEffect(() => { useGameStore.setState({ panelCovering }); }, [panelCovering]);
 
+  // Whoever asked for a night with friends (title/TitleScreen.tsx) finds the invite made, once.
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get('hold') !== 'friends') return;
+    history.replaceState(null, '', '?hold');
+    openFromTitle('friends');
+    void import('../net/session.ts').then(({ openWorld }) => openWorld());
+  }, []);
+
   const Send = useGameStore((s) => s.lordViews?.Send);
   const goesOn = useSyncExternalStore(onCompany, inSession); // friends come and go while it is up
 
