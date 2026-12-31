@@ -1,0 +1,70 @@
+diff --git a/frontend/src/render/air.ts b/frontend/src/render/air.ts
+index 6a25cd6d8c..d9713913e8 100644
+--- a/frontend/src/render/air.ts
++++ b/frontend/src/render/air.ts
+@@ -20,6 +20,8 @@ export const MIST_DAWN: ByHour = [0.42, 1, 0.55, 0.015];
+ export const MIST_DUSK: ByHour = [0.42, 0.7, 0.22, 0.015];
+ /** The sine of the sun's height at those hours, as a share of its noon height. */
+ const HOURS: ByHour = [-0.3, 0.02, 0.2, 0.5];
++/** How many times the mist of a dawn lies in the low ground in a fog. */
++const FOG_LIES = 2;
+ /** The mist's extinction a metre at its floor, the floor's height, and the metres over which it thins by two thirds. */
+ export const MIST_FULL = 0.0075;
+ export const MIST_FLOOR = 29;
+@@ -72,6 +74,7 @@ export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'moonDir' | 'sun
+   const hour = pick(rising ? MIST_DAWN : MIST_DUSK, s);
+   const damp = country.mist * (1 - left);
+   out.mist = MIST_FULL * (hour + damp * (0.5 + 0.5 * hour)) * (1 - boss) * (1 + storm * 0.5) * (lawHere() === 'mirror' || lawHere() === 'wind' || lawHere() === 'deep' ? 0.12 : 1); // nothing hides the half of the sky that lies below, and no mist lies in a great wind
++  out.mist += MIST_FULL * FOG_LIES * weather.fog * (1 - boss) * (1 - storm); // and a fog is thickest in the low ground: crowns and hilltops stand out of it
+   // The hour's mist lies in the valley round the eye; what a wet country breathes out hangs where one stands, up a slope as well.
+   out.floor = valley + slope * Math.min(1, damp / (damp + hour + 0.001));
+   // Under a sea of cloud one stands in the thick of it, and it thins toward the light.
+diff --git a/frontend/src/render/skyDomeNodeMaterial.ts b/frontend/src/render/skyDomeNodeMaterial.ts
+index 82d8a4dd15..2c7805837a 100644
+--- a/frontend/src/render/skyDomeNodeMaterial.ts
++++ b/frontend/src/render/skyDomeNodeMaterial.ts
+@@ -102,6 +102,7 @@ export const skyUniforms = {
+   sheet: uniform(new THREE.Vector4(0, 1, 0, 0)),
+   gap: uniform(new THREE.Vector4(1, 0, 0, 0)), // the level way to where a storm ends, how much light comes in there (stormBreak.ts), and how closed the sky is
+   gapColor: uniform(new THREE.Color(1, 1, 1)) as unknown as Tint,
++  fogged: uniform(0), // how thick a fog lies (skyWeather.ts)
+   ring: uniform(0), // the ring that ice in the air draws round the sun (lawSky.ts)
+ };
+ 
+@@ -301,6 +302,11 @@ export function createSkyDomeNodeMaterial() {
+     // So near the sun the eye is dazzled: its glare lies over the clouds round it too.
+     col.addAssign(u.halo.mul(pow(s, 14).mul(0.1).add(pow(s, 90).mul(0.42)).add(pow(s, 600).mul(0.5))).mul(cover.mul(over)));
+     col.mulAssign(darkMoon.mul(0.82).oneMinus());
++    // In a fog one sees up through it: white along the land, thin overhead, and bright where the sun stands behind it.
++    If(u.fogged.greaterThan(0.01), () => {
++      const up = max(h, 0), veil = u.fogged.mul(exp(up.mul(up).mul(-7).sub(up.mul(0.9))));
++      col.assign(mix(col, b0.mul(mix(float(1), float(1.12), up.mul(3).min(1))).add(u.halo.mul(pow(s, 9).mul(0.16).add(pow(s, 160).mul(0.6)))), veil));
++    });
+     If(lawLook.deep.greaterThan(0.01), () => { col.assign(faceFromBelow(col, dir, sun, smoothstep(-0.1, 0.25, sun.y).mul(0.94).add(0.06))); });
+     return vec4(skyInDark(col, dir), 1);
+   });
+diff --git a/frontend/src/render/skyDriver.ts b/frontend/src/render/skyDriver.ts
+index f01369fa98..3c0bed4e77 100644
+--- a/frontend/src/render/skyDriver.ts
++++ b/frontend/src/render/skyDriver.ts
+@@ -98,6 +98,7 @@ export class SkyDriver {
+     // What of it lies in the shade is slate, over against the gold.
+     u.shade.value.multiply(_c.setRGB(1 - 0.3 * gap.much, 1 - 0.1 * gap.much, 1 + 0.08 * gap.much));
+     if (w.dust > 0.01) for (const k of ['near0', 'near1', 'near2', 'far1', 'far2', 'sunlit', 'shade'] as const) u[k].value.lerp(sky.skyHorizon, w.dust * 0.85);
++    u.fogged.value = Math.min(1, w.fog) * (1 - boss) * (1 - w.storm * 0.6);
+     if (w.fog > 0.01) for (const k of ['near0', 'near1', 'far1'] as const) u[k].value.lerp(sky.skyHorizon, w.fog * 0.6);
+     lawPalette(u, sky.daylight);
+     u.halo.value.multiplyScalar(1 - 0.8 * grey);
+diff --git a/frontend/src/render/skyWeather.ts b/frontend/src/render/skyWeather.ts
+index b88634a53b..d4735fa7ee 100644
+--- a/frontend/src/render/skyWeather.ts
++++ b/frontend/src/render/skyWeather.ts
+@@ -32,7 +32,7 @@ export const thunders = (w = skyWeather) => w.lightning > 0.45;
+ export const strikeNow = { id: 0, bolt: false, x: 0, z: 0, ground: 0, dist: 0, flash: 0, sheet: { x: 0, y: 0.1, z: 1, flash: 0 } };
+ 
+ /** The share of the light lost in each metre of fog, blown snow, blown sand and rain. */
+-export const hazeOf = (w: SkyWeather) => w.fog * 0.0085 + Math.max(0, w.snow - 0.35) * 0.0195 + w.dust * 0.013 + w.rain * 0.0006;
++export const hazeOf = (w: SkyWeather) => w.fog * 0.0062 + Math.max(0, w.snow - 0.35) * 0.0195 + w.dust * 0.013 + w.rain * 0.0006;
+ 
+ /** Fog, blown snow and blown sand on the hour's own air: `out` is render/colourScript.ts's frame. Nothing changes in fair weather. */
+ export function weatherTheAir(out: ScriptFrame, w = skyWeather) {
