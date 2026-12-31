@@ -1,5 +1,5 @@
 // isleGate.ts: the way up to the Isleback. While it hangs over the square (world/islebackWay.ts) the pond on its back runs over and falls on the stones, and where
-// water falls, gold carp leap at it (carp.ts): whoever leaps with these is set down by the pond. It moves with the beast, so it is laid anew each frame.
+// water falls, gold carp leap at it (carp.ts): whoever leaps with these is set down by the pond. At its last stop they do not: from there it goes home. It moves with the beast, so it is laid anew each frame.
 import { Vector3 } from 'three';
 import { GAME_UNITS_PER_SECOND } from '../../game/dayNight.ts';
 import { HUB_FOOT_Y } from '../../world/hubLayout.ts';
@@ -29,7 +29,7 @@ let laid = NaN;
 /** It as it is this frame, or null while there is no way up. */
 export function isleGate(): Gate | null {
   const { pose, way } = isle, over = overBank(), mps = pose.pace * GAME_UNITS_PER_SECOND;
-  if (!isle.solid || !way || !over || mps > STILL || pose.here < 0.9) return null;
+  if (!isle.solid || !way || !over || mps > STILL || pose.here < 0.9 || isle.t > (way.visit.back + way.visit.lets) / 2) return null; // from its last stop it goes home
   layIsle(over, mps);
   return g;
 }
