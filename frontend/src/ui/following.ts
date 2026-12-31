@@ -14,7 +14,7 @@ import { vigilRoad } from '../world/vigilRoad.ts';
 import type { NeighbourRole } from '../world/hubLayout.ts';
 import type { Flat } from '../types/place.ts';
 
-export interface Followed extends Flat { kind: 'foe' | 'npc' | 'mission' | 'tale' | 'shrine' | 'blight' | 'home' | 'chest' }
+export interface Followed extends Flat { kind: 'foe' | 'npc' | 'mission' | 'tale' | 'shrine' | 'blight' | 'home' | 'chest' | 'road' }
 /** The nearest shrine still dark, when it was looked for and what was lit then: the caller's, kept between calls, empty at first. */
 export interface ShrineCache { at?: number; shrine?: ReturnType<typeof nearestShrine>; lit?: GameState['litShrines'] }
 type State = Pick<GameState, 'litShrines' | 'coachAt' | 'isDay' | 'gameTime' | 'hearthLit' | 'hearthFlame' | 'lightCarried' | 'dawnRush'> & Partial<Pick<GameState, 'vigil'>> & Traveller;
@@ -55,7 +55,7 @@ export function followed(state: State, pp: Flat, cache: ShrineCache): Followed |
   const untold = GameMethods.mission?.untold();
   if (untold) return villager(untold);
   const up = GameMethods.mission?.lantern?.(); // five islands more, every day
-  if (up?.fresh) return { kind: 'mission', x: up.x, z: up.z };
+  if (up?.fresh) return { kind: 'road', x: up.x, z: up.z };
   const s = darkShrine(state, pp, cache);
   return s ? { kind: 'shrine', x: s.worldX, z: s.worldZ } : null;
 }

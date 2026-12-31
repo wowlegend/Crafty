@@ -3,10 +3,10 @@
 // the pinned kinds are never dropped: behind the player they wait at the nearer edge, and a pinned one's label slides to the nearest clear place.
 
 /** Marker kinds, most important first: a later kind's label yields to an earlier one's. */
-export const COMPASS_PRIORITY = ['siege', 'foe', 'hearth', 'boss', 'home', 'mission', 'mark', 'tale', 'mate', 'star', 'shrine', 'legend', 'cave', 'blight', 'npc', 'chest', 'cardinal'] as const;
+export const COMPASS_PRIORITY = ['siege', 'foe', 'hearth', 'boss', 'home', 'mission', 'mark', 'tale', 'road', 'mate', 'star', 'shrine', 'legend', 'cave', 'blight', 'npc', 'chest', 'cardinal'] as const;
 export type MarkerKind = (typeof COMPASS_PRIORITY)[number];
 /** Kinds kept on the strip when out of view, pinned to the nearer edge. */
-export const PINNED_KINDS: ReadonlySet<MarkerKind> = new Set(['siege', 'foe', 'hearth', 'mission', 'mark', 'tale', 'mate']);
+export const PINNED_KINDS: ReadonlySet<MarkerKind> = new Set(['siege', 'foe', 'hearth', 'mission', 'mark', 'tale', 'road', 'mate']);
 /** How far in from the edge a pinned pip's centre sits, px: the pip is 6 px wide, so it stays whole on the strip. */
 export const PIN_INSET_PX = 4;
 /** The least clear space between two shown labels, px. */

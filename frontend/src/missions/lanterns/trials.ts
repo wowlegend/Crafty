@@ -7,6 +7,7 @@ import type { Line } from '../../i18n/i18n.ts';
 import type { GameState } from '../../store/gameState.ts';
 import type { Point } from '../../types/place.ts';
 import { show } from '../../arms/armsWorld.ts';
+import { playerBlow } from '../../combat/damage.js';
 import { crowdOf, DUELS, LIGHT, RAIDERS, SONG, songOf, THIEF, type Isle, type Trial } from './rules.ts';
 import { singerAt } from './shape.ts';
 
@@ -110,13 +111,15 @@ function light(w: IsleWorld): Going {
 
 /** A little chest on legs that has eaten the lantern's flame, and runs. */
 function thief(w: IsleWorld): Going {
+  /** What a blow takes off it, however hard it was: its own bar goes down by a fifth. A blow of three times three ends it there and then. */
+  const each = Math.max(60, Math.round(playerBlow(w.getState()) * 3));
   let one: number | null = null, hits = 0, last = 0, hurtAt = 0, angle = 0, way = 1, rests = 0, over = false, leaps = 0;
   const from = w.now(), ends = from + THIEF.secs * 1000, me = () => (one === null ? null : w.up().find((e) => e.id === one) ?? null);
   return {
     tick() {
       if (one === null) {
         one = w.send('coffret', { isStatic: true, isAggro: false, passive: false, elite: undefined } as Partial<Mob>, 1);
-        const e = me(); if (e) { e.health = e.maxHealth = last = 100000; e.damage = 0; angle = Math.atan2(w.local(e.position).x, w.local(e.position).z); }
+        const e = me(); if (e) { e.health = e.maxHealth = last = each * THIEF.blows; e.damage = 0; angle = Math.atan2(w.local(e.position).x, w.local(e.position).z); }
         for (let i = 0; i < w.at; i++) w.send(RAIDERS[w.isle.land], {}, 0.7);
         return false;
       }
@@ -131,7 +134,7 @@ function thief(w: IsleWorld): Going {
         GameMethods.pour?.('oak', [e.position.x, e.position.y + 0.4, e.position.z], Math.random, 0);
         if (hits >= THIEF.blows) { over = true; GameMethods.damageMob?.(e.id, Math.ceil(e.health) + 1, 'physical', 'player'); return; }
       }
-      last = e.health = Math.min(e.health, e.maxHealth);
+      last = e.health = each * (THIEF.blows - hits);
       if (t > ends && !leaps) { leaps = t; w.sound('chestSnap', e.position, 1.3); }
       const l = w.local(e.position), all = w.players(), near = all.map((p) => ({ p, d: Math.hypot(p.x - l.x, p.z - l.z) })).sort((a, b) => a.d - b.d)[0];
       let r = Math.hypot(l.x, l.z);
@@ -166,12 +169,14 @@ export function stoneNear(at: Local, reach: number, dir?: Local) {
   for (let i = 0; i < SONG.stones; i++) { const p = singerAt(i, SONG.stones), dx = p.x - at.x, dz = p.z - at.z, d = Math.hypot(dx, dz); if (d < off && (!dir || (dx * dir.x + dz * dir.z) / ((d || 1) * (Math.hypot(dir.x, dir.z) || 1)) > 0.55)) { off = d; best = i; } }
   return best;
 }
+/** Who has just landed looks round before the stones begin: the first song played to two players' backs. */
+const FIRST_SONG_MS = 3400;
 /** So many wrong answers, and the stones sing slower and the one that is next glows: nobody is kept here by a bad ear. */
 const HELPED = 3;
 
 /** Four stones sing a short tune, and want it back in the same order. A wrong one only makes them sing it again. */
 function song(w: IsleWorld): Going {
-  let round = 0, notes = songOf(w.isle, 0), got = 0, sings = w.now() + 1400, played = -1, won = false, wrong = 0, last = 0, count = 0;
+  let round = 0, notes = songOf(w.isle, 0), got = 0, sings = w.now() + FIRST_SONG_MS, played = -1, won = false, wrong = 0, last = 0, count = 0;
   const lit = [-Infinity, -Infinity, -Infinity, -Infinity];
   const place = (i: number) => singerAt(i, SONG.stones), noteMs = () => (wrong >= HELPED ? 1.5 : 1) * SONG.noteMs;
   const ring = (i: number) => { lit[i] = w.now(); last = i; count += 1; w.sound('lanternNote', w.spot(place(i), 1.4), RATES[i]!, 60); };
@@ -179,7 +184,7 @@ function song(w: IsleWorld): Going {
   const strike = (i: number) => {
     if (won || !listens()) return true;
     ring(i);
-    if (notes[got] !== i) { got = 0; wrong += 1; w.sound('riftFall', w.spot(place(i)), 1.6, 40); sings = w.now() + 1300; played = -1; return true; }
+    if (notes[got] !== i) { got = 0; wrong += 1; w.sound('riftFall', w.spot(place(i)), 1.6, 40); sings = w.now() + 2100; played = -1; return true; }
     got += 1;
     if (got < notes.length) return true;
     round += 1; got = 0; played = -1;

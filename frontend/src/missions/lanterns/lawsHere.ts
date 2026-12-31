@@ -6,10 +6,10 @@ import type { VoiceName } from '../../audio/voiceNames.ts';
 import type { Mob } from '../../ecs/entity.ts';
 import { castHazard } from '../../game/mobHazards.ts';
 import { GameMethods } from '../../GameMethods.ts';
-import { fling } from '../../powers/bodies.ts';
+import { fling, hang, isLoose } from '../../powers/bodies.ts';
 import type { GameState } from '../../store/gameState.ts';
 import type { Point } from '../../types/place.ts';
-import { BOLT, BURST, FLING_MPS, GOLD, THIRST_HEALS, TWICE, type RoadLaw, type Strike } from './laws.ts';
+import { BOLT, BURST, FELT, FLING_MPS, GOLD, LIFT, THIRST_HEALS, TWICE, type RoadLaw, type Strike } from './laws.ts';
 
 interface Deps {
   now(): number;
@@ -23,11 +23,12 @@ interface Deps {
   rises(e: Pick<Mob, 'type'>, at: Point, health: number): number | null;
   sound(name: VoiceName, p: Point, rate?: number, reach?: number): void;
 }
+const far = (a: { x: number; z: number }, b: { x: number; z: number }) => Math.hypot(a.x - b.x, a.z - b.z);
 interface Due extends Point { readonly at: number; readonly s: Strike; readonly bolt: boolean }
 
 export function makeLawsHere({ now, getState, foes, feet, ground, rises, sound }: Deps) {
   let struck: Due[] = [], fallen: { type: string; at: Point; due: number; health: number }[] = [], boltAt = 0, turn = 0, hurtAt: number | null = null, lost = 0;
-  const again = new Set<Mob['id']>();
+  const again = new Set<Mob['id']>(), felt = new Map<Mob['id'], { health: number; at: number }>();
   /** A ring on the ground, and what stands in it when it closes is hurt: a player by the hazard (game/mobHazards.ts), a monster by this. */
   function marks(p: Point, s: Strike, bolt: boolean) {
     if (!castHazard({ kind: 'slam', x: p.x, y: p.y, z: p.z, r: s.r, warnMs: s.ms, damage: Math.round(getState().maxHealth * s.player) })) return;
@@ -42,7 +43,7 @@ export function makeLawsHere({ now, getState, foes, feet, ground, rises, sound }
     }
   }
   return {
-    clear() { struck = []; fallen = []; boltAt = 0; again.clear(); },
+    clear() { struck = []; fallen = []; boltAt = 0; again.clear(); felt.clear(); },
     /** The leader's, four times a second; `trial`: while one goes on. */
     tick(laws: readonly RoadLaw[], trial: boolean) {
       const t = now();
@@ -65,11 +66,21 @@ export function makeLawsHere({ now, getState, foes, feet, ground, rises, sound }
       if (laws.includes('burst')) marks(at, BURST, false);
       if (laws.includes('twice') && !again.has(e.id) && !e.missionBoss && !e.isStatic) fallen.push({ type: e.type, at, due: now() + TWICE.ms, health: Math.max(1, Math.round(e.maxHealth * TWICE.health)) });
     },
-    /** A blow of this player's own landed on `e`. */
-    blow(laws: readonly RoadLaw[], e: Mob) {
-      if (!laws.includes('fling') || e.health <= 0) return;
-      const p = getState().playerPosition;
-      fling(e, { x: e.position.x - p.x, y: 0.1, z: e.position.z - p.z }, 'player', 1, FLING_MPS);
+    /** Every frame, the leader's: whatever has just been hurt, by a blade, a spell or a sword of light, flies off, or floats up where nothing weighs anything. */
+    hurt(laws: readonly RoadLaw[]) {
+      const flies = laws.includes('fling'), floats = laws.includes('moon');
+      if (!flies && !floats) return;
+      const t = now(), all = feet();
+      for (const e of foes()) {
+        const was = felt.get(e.id);
+        if (!was) { felt.set(e.id, { health: e.health, at: -Infinity }); continue; }
+        const lost = was.health - e.health;
+        was.health = e.health;
+        if (lost < e.maxHealth * FELT.share || e.health <= 0 || t - was.at < FELT.everyMs || isLoose(e)) continue;
+        const from = [...all].sort((a, b) => far(a, e.position) - far(b, e.position))[0];
+        was.at = t;
+        if (flies && from) fling(e, { x: e.position.x - from.x, y: floats ? 0.35 : 0.12, z: e.position.z - from.z }, 'player', 1, FLING_MPS); else if (floats) hang(e, LIFT.ms, 'player', true, LIFT.high);
+      }
     },
     /** This player felled one: the coins that brings. */
     killed(laws: readonly RoadLaw[], paid: boolean) {

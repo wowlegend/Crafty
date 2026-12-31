@@ -2,6 +2,7 @@
 // An island is new for as long as nobody has seen it; a law makes all five new again, and two of them together make a road nobody has walked. Pure.
 import { seeded } from '../../utils/maths.ts';
 import type { RiftPowers } from '../../game/relics.ts';
+import { dayOf, legsOf, roadNo } from './rules.ts';
 
 export const ALL_LAWS = ['moon', 'glass', 'burst', 'giants', 'tiny', 'storm', 'fling', 'magic', 'thirst', 'twice', 'swift', 'gifts', 'gold'] as const;
 export type RoadLaw = (typeof ALL_LAWS)[number];
@@ -11,6 +12,8 @@ export const LAW_COLOR: Readonly<Record<RoadLaw, string>> = Object.freeze({
 });
 /** Not on one road: they undo each other, or make more monsters than an island holds. */
 const APART: readonly (readonly [RoadLaw, RoadLaw])[] = [['giants', 'tiny'], ['tiny', 'twice'], ['moon', 'swift']];
+/** No more of them than one can keep in mind. */
+const MOST = 5;
 const agree = (a: RoadLaw, b: RoadLaw) => a !== b && !APART.some((p) => p.includes(a) && p.includes(b));
 
 const shuffled = (roll: () => number): RoadLaw[] => {
@@ -26,13 +29,20 @@ function leads(day: number): RoadLaw {
 }
 
 const known = new Map<number, readonly RoadLaw[]>();
-export function lawsOf(day: number): readonly RoadLaw[] {
-  let out = known.get(day);
+/** `road`: the day, or a road further on that day (rules.ts roadNo): it keeps the laws of the one before it and has one more. */
+export function lawsOf(road: number): readonly RoadLaw[] {
+  let out = known.get(road);
   if (out) return out;
+  const day = dayOf(road), legs = legsOf(road);
+  if (legs > 0) {
+    const was = lawsOf(roadNo(day, legs - 1)), more = was.length < MOST ? Array.from({ length: ALL_LAWS.length }, (_, k) => leads(day + 20 + legs * 3 + k)).find((l) => was.every((m) => agree(m, l))) : undefined;
+    known.set(road, out = more ? Object.freeze([...was, more]) : was);
+    return out;
+  }
   const u = seeded(day * 104729 + 71)(), many = u < 0.15 ? 1 : u < 0.75 ? 2 : 3, mine = [leads(day)];
   // With it goes whoever leads some days on: so each comes up as often as any other, and none on two days running.
   for (let on = 4; mine.length < many; on += 4) for (let k = 0; k < 4; k++) { const next = leads(day + on + k); if (mine.every((m) => agree(m, next))) { mine.push(next); break; } }
-  known.set(day, out = Object.freeze(mine));
+  known.set(road, out = Object.freeze(mine));
   return out;
 }
 
@@ -41,7 +51,7 @@ export interface Foes { many: number; size: number; health: number; damage: numb
 export function foesUnder(laws: readonly RoadLaw[]): Foes {
   const f: Foes = { many: 1, size: 1, health: 1, damage: 1, speed: 1 };
   for (const l of laws) {
-    if (l === 'giants') { f.many *= 0.5; f.size *= 1.75; f.health *= 2; f.damage *= 1.25; f.speed *= 0.9; }
+    if (l === 'giants') { f.many *= 0.6; f.size *= 2.1; f.health *= 2.6; f.damage *= 1.3; f.speed *= 0.95; }
     if (l === 'tiny') { f.many *= 2; f.size *= 0.55; f.health *= 0.5; f.damage *= 0.65; f.speed *= 1.1; }
     if (l === 'swift') f.speed *= 1.35;
     if (l === 'gifts') { f.health *= 1.3; f.damage *= 1.16; }
@@ -54,13 +64,14 @@ export function foesUnder(laws: readonly RoadLaw[]): Foes {
 /** How large one of that height is under them: none so small that the grass hides it. */
 export const sizeOf = (size: number, tall: number) => (size < 1 ? Math.max(size, Math.min(1, 0.7 / tall)) : size);
 
-/** And to the player, over the powers they hold (game/relics.ts): `might` and `hide` are shares in a hundred, more dealt and less taken. */
-export function lawful(laws: readonly RoadLaw[], own: RiftPowers): RiftPowers {
+/** And to the player, over the powers they hold (game/relics.ts): `might` and `hide` are shares in a hundred, more dealt and less taken. `trial`: while one goes on, and they are not
+ *  walking among things to choose from. */
+export function lawful(laws: readonly RoadLaw[], own: RiftPowers, trial = true): RiftPowers {
   const out = { ...own };
   for (const l of laws) {
     if (l === 'glass') { out.might = 100 + 2 * (out.might ?? 0); out.hide = 2 * (out.hide ?? 0) - 100; }
     if (l === 'moon') out.pull = 0.34;
-    if (l === 'swift') out.pace = 1.35;
+    if (l === 'swift' && trial) out.pace = 1.28;
     if (l === 'magic') out.free = 1;
     if (l === 'thirst') out.dry = 1;
   }
@@ -71,8 +82,8 @@ export function lawful(laws: readonly RoadLaw[], own: RiftPowers): RiftPowers {
 export interface Strike { readonly r: number; readonly ms: number; readonly player: number; readonly foe: number }
 export const BURST: Strike = Object.freeze({ r: 2.9, ms: 900, player: 0.12, foe: 0.4 });
 export const BOLT: Strike & { everyMs: number } = Object.freeze({ r: 2.7, ms: 1150, player: 0.16, foe: 0.5, everyMs: 3600 });
-/** How fast one that is struck flies, m/s. */
-export const FLING_MPS = 13;
+/** A wound that sends one flying or floating takes this much of all it has at the least, and does it so often at the most; how fast it flies, m/s, and how high it floats, for how long. */
+export const FELT = Object.freeze({ share: 0.04, everyMs: 700 }), FLING_MPS = 17, LIFT = Object.freeze({ ms: 1300, high: 2.2 });
 /** What a kill gives back where no flask works, a share of the most health there is. */
 export const THIRST_HEALS = 0.09;
 /** Whoever gets up once more does it so long after, with this share of what it had. */

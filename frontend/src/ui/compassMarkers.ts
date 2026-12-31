@@ -68,6 +68,9 @@ export function markersNow(state: GameState, pp: Flat, props: CompassProps, cach
   if (tale?.kind === 'tale') dest('tale', tale.x, tale.z, HIDE_WITHIN_M.tale, true);
   // What the player has marked on their map (ui/map/LandMapPage.tsx).
   if (state.landMark) dest('mark', state.landMark.x, state.landMark.z, 5, true);
+  // The lantern by the gate, for whoever is about the village while today's islands still have something for them: two ran past it.
+  const up = GameMethods.mission?.lantern?.();
+  if (up?.fresh && (goal?.kind === 'road' || Math.hypot(up.x - pp.x, up.z - pp.z) < 130)) dest('road', up.x, up.z, 2);
   const star = GameMethods.mission?.secrets.stars.lying(pp);
   if (star) dest('star', star.x, star.z, HIDE_WITHIN_M.star, true);
   const fire = fireRoad(state, pp), shrine = far && !fire ? darkShrine(state, pp, cache) : null; // with the fire out, the lit one that has a light for it

@@ -37,7 +37,7 @@ export function useHush(live: boolean, touch: boolean): boolean {
     const told = useShownNotices.subscribe((s, was) => { if (s.notices.length > was.notices.length && hudModeNow() === 'phone') wake(); });
     const id = setInterval(() => {
       const s = useGameStore.getState();
-      const calm = atEase(s, stance.engaged || (!!s.giantFight && s.missionHere === 'giant'), touch, !settled(s));
+      const calm = atEase(s, stance.engaged || (!!s.giantFight && s.missionHere === 'giant') || !!s.riftPowers, touch, !settled(s));
       if (!calm || getInput().stick) wake(); // a stick held out sends no event
       else if (!down.size && performance.now() - since >= HUSH_MS) setHush(true);
     }, LOOK_EVERY_MS);
