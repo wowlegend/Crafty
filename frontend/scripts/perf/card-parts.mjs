@@ -43,6 +43,8 @@ const POSES = {
   boulder: { position: [10.4, 52.6, 33.6], lookAt: [8.2, 51.7, 32.5] },
   // Before the frozen waterfall of the first world's south bay (world/icefalls.ts), with the sun through it.
   icefall: { far: true, cycle: 0.4, position: [404, 30.3, 495], lookAt: [432, 36, 491] },
+  // Up to the warm springs over their shallow pools (world/hotspring.ts), before the knight that kneels near home, and the lanterns of the village gate from close by.
+  springs: { far: true, cycle: 0.2, position: [1099, 65.6, 473.5], lookAt: [1111, 66.2, 486.6] }, knight: { far: true, cycle: 0.25, position: [-613, 69, -75.5], lookAt: [-648, 83, -56] }, gate: { position: [2.75, 52.4, 12.9], lookAt: [0.5, 52.2, 0] },
   stag: { asks: 'stag', cycle: 0.72, position: [190, 54, -50], lookAt: [214, 54, -21] },
   // New Year's night at its height: every shell of the great end, and the river of lanterns behind them (render/Feast.tsx).
   feast: { asks: 'feast', cycle: 0.733, position: [3, 53.6, 24], lookAt: [-5, 66, -20] },

@@ -12,7 +12,7 @@ index d9f5e8df1..ed954afe0 100644
 +- A trunk on a slope goes on into the ground: on its low side it stood on the air. (A drift against every foot was tried: on a slope it was a white cone in the grass.)
 +- What a tree's corners are packed into is a file of its own (`treeMesh.ts`).
 diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
-index 62723c921..d4867b517 100644
+index f77771a1b..10823733e 100644
 --- a/frontend/src/render/trees/growTree.ts
 +++ b/frontend/src/render/trees/growTree.ts
 @@ -11,6 +11,8 @@
@@ -96,22 +96,26 @@ index 62723c921..d4867b517 100644
      if (cap) {
        const top = first + R * (S + 1), c = along(pts, 1), k = m.vert(add(c, [0, rad(1) * 0.1, 0]), [0, 1, 0], 0.5, 0.5, bark.heart || bark.colour, 0.8, [this.bend(c[1]), swing, 0, phase], bark.layer, 0, bark.moss);
        for (let s = 0; s < S; s++) m.i.push(top + s, top + s + 1, k);
-@@ -335,7 +313,12 @@ export class Tree {
+@@ -335,17 +313,22 @@ export class Tree {
     * the bough's tip. White stains on the shoots alone left a tree speckled, with no boughs one could tell apart.
     */
    private pillow(pts: readonly V3[], wide: V3, width: (t: number) => number, swing: number, phase: number) {
--    const { m, r } = this, long = len(sub(pts[pts.length - 1], pts[0])), near = this.level === 0, R = near ? 9 : 4, C = near ? 5 : 3, first = m.count, from = 0.2 + 0.16 * r(), to = 0.9 + 0.1 * r(), lump = r() * TAU, deep = 0.12 + 0.24 * Math.min(1, long / 2), heaps = long > 1 ? 2 + Math.floor(r() * 1.99) : 1; // it lies in heaps, one behind the other
+-    const { m, r } = this, long = len(sub(pts[pts.length - 1], pts[0])), near = this.level === 0, R = near ? 9 : 4, C = near ? 5 : 3, first = m.count, from = 0.2 + 0.16 * r(), to = 0.9 + 0.1 * r(), lump = r() * TAU, deep = 0.12 + 0.24 * Math.min(1, long / 2), heaps = long > 1 ? 2 + Math.floor(r() * 1.99) : 1, own = near || this.sits; // by the eye in heaps, one behind the other; from ten steps off in one, and over the needles, or they leave scraps of it to be seen
 +    if (this.level === 0) {
 +      snowLoad(this.m, (p, n, light, t) => { this.m.vert(p, n, p[0] * 0.05, p[2] * 0.05, SNOW_ON, light * lerp(0.75, 1, Math.min(1, t)), [this.bend(p[1]), swing * (0.3 + 0.7 * Math.min(1, t)), 0, phase], LAYER.barkSmooth, IS_SNOW, 0); },
 +        { at: (t) => along(pts, t), long: len(sub(pts[pts.length - 1], pts[0])), wide, width }, pts[0]![1]! > 4.6, this.r);
 +      return;
 +    }
-+    const { m, r } = this, long = len(sub(pts[pts.length - 1], pts[0])), R = 4, C = 3, first = m.count, from = 0.2 + 0.16 * r(), to = 0.9 + 0.1 * r(), lump = r() * TAU, deep = 0.12 + 0.24 * Math.min(1, long / 2), heaps = long > 1 ? 2 + Math.floor(r() * 1.99) : 1; // it lies in heaps, one behind the other
++    const { m, r } = this, long = len(sub(pts[pts.length - 1], pts[0])), R = 4, C = 3, first = m.count, from = 0.2 + 0.16 * r(), to = 0.9 + 0.1 * r(), lump = r() * TAU, deep = 0.12 + 0.24 * Math.min(1, long / 2), heaps = long > 1 ? 2 + Math.floor(r() * 1.99) : 1; // on one who sits in heaps, one behind the other; from ten steps off in one, and over the needles, or they leave scraps of it to be seen
      for (let i = 0; i <= R; i++) {
        const u = lerp(i / R, 0.5 - 0.5 * Math.cos((Math.PI * i) / R), 0.75), t = lerp(from, to, u), c = along(pts, t), d = norm(sub(along(pts, Math.min(1, t + 0.04)), along(pts, t - 0.04))), w = norm(sub(wide, [d[0] * dot(wide, d), d[1] * dot(wide, d), d[2] * dot(wide, d)])), f = norm(cross(w, d)), up = f[1] < 0 ? [-f[0], -f[1], -f[2]] : f;
        // Round at both its ends, and never as wide twice.
-@@ -345,7 +328,7 @@ export class Tree {
-         const high = 0.06 + deep * round * heap * dome * (0.8 + 0.3 * Math.sin(lump * 3 + u * 9 + q * 3)) - Math.abs(q) ** 1.6 * half * 0.42 - rim * deep * 0.55 * round, p = add(add(c, w, side), up, high);
+-      const round = Math.sqrt(Math.max(0, 1 - Math.abs(u * 2 - 1) ** 2.2)), heap = own ? 0.42 + 0.58 * Math.abs(Math.sin(Math.PI * heaps * u ** 0.85)) ** 0.7 : 1, half = (own ? 0.56 : 0.76) * Math.tanh(width(t) * (this.sits ? 0.54 : near ? 0.76 : 0.8)) * Math.min(1, round * 1.15) * heap * (1 + 0.2 * Math.sin(lump + u * 7.3)) + 0.004;
++      const round = Math.sqrt(Math.max(0, 1 - Math.abs(u * 2 - 1) ** 2.2)), heap = this.sits ? 0.42 + 0.58 * Math.abs(Math.sin(Math.PI * heaps * u ** 0.85)) ** 0.7 : 1, half = (this.sits ? 0.56 : 0.76) * Math.tanh(width(t) * (this.sits ? 0.54 : 0.8)) * Math.min(1, round * 1.15) * heap * (1 + 0.2 * Math.sin(lump + u * 7.3)) + 0.004;
+       for (let s = 0; s <= C; s++) {
+         const q = (s / C) * 2 - 1, dome = Math.sqrt(Math.max(0, 1 - q * q)), rim = Math.abs(q) ** 3, side = q * half * (1 + 0.2 * Math.sin(lump * 2 + u * 11 + q * 5) - 0.16 * rim); // its edge turns in under it
+-        const high = (own ? 0.06 : 0.13) + deep * round * heap * dome * (0.8 + 0.3 * Math.sin(lump * 3 + u * 9 + q * 3)) - Math.abs(q) ** 1.6 * half * 0.42 - rim * deep * 0.55 * round, p = add(add(c, w, side), up, high);
++        const high = (this.sits ? 0.06 : 0.13) + deep * round * heap * dome * (0.8 + 0.3 * Math.sin(lump * 3 + u * 9 + q * 3)) - Math.abs(q) ** 1.6 * half * 0.42 - rim * deep * 0.55 * round, p = add(add(c, w, side), up, high);
          // (Of its picture it sees a finger's breadth, which is one grey: snow has no bark. Drawn very small instead, it was a weave to whoever stood close.)
          const n = norm(add(add([0, 0.25 + dome * 0.6, 0], up, 0.35 + dome), add([0, 0, 0], w, q * 1.1).map((v, k) => v + d[k] * (u - 0.5) * 1.5 * (1 - round * 0.5)) as V3, 1));
 -        m.vert(p, n, p[0] * 0.05, p[2] * 0.05, SNOW_ON, lerp(0.3, 1, dome ** 0.8) * lerp(0.7, 1, u) * lerp(0.8, 1, heap), [this.bend(p[1]), swing * (0.3 + 0.7 * t), 0, phase], LAYER.barkSmooth, 0, 0);

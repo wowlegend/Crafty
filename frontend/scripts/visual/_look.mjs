@@ -207,6 +207,12 @@ const byJungleFalls = async ({ use }) => { const { surfaceBlockAt } = await use(
 /** On a snowy hill among the firs, with the broken mountain in the north. */
 /** Before the frozen waterfall of the first world's south bay (world/icefalls.ts). */
 const onIce = async ({ use }) => { const { surfaceBlockAt } = await use('/src/world/climate.ts'), [x, z] = [404, 495]; return { x, y: surfaceBlockAt(x, z).groundY + 1, z, yaw: -1.44 }; };
+/** Before the warm springs of the first world (world/hotspring.ts), where one walks up to them. */
+const bySpring = async ({ use }) => { const { surfaceBlockAt } = await use('/src/world/climate.ts'), [x, z] = [1099.8, 474.7]; return { x, y: surfaceBlockAt(x, z).groundY + 1, z, yaw: -2.4 }; };
+const springs = async ({ use }) => { window.__spring = (await use('/src/render/hotspringShape.ts')).springHere; };
+/** Quiet over the pools at first; and as the camera comes up, the hill throws. */
+const throwing = ({ L, S, t, ms }) => { L.clearHostiles({ radius: 400 }); window.__spring.into = ms < 7500 ? 30 + ms / 1000 : (ms - 7500) / 1000; };
+const throwingAtDusk = ({ L, S, t, ms }) => { L.clearHostiles({ radius: 400 }); S().setTimeOfDay((17.6 + t * 0.7) / 24); window.__spring.into = ms < 9000 ? 30 + ms / 1000 : (ms - 9000) / 1000; };
 const onSnow = async ({ use }) => { const { surfaceBlockAt } = await use('/src/world/climate.ts'), [x, z] = [20, 330]; return { x, y: surfaceBlockAt(x, z).groundY + 1, z, yaw: 0 }; };
 
 export const LOOK = {
@@ -301,6 +307,11 @@ export const LOOK = {
     camera: (t, p) => { const k = ease(t); return { eye: inPlace(p, [-7 + k * 13, 1.6 + k * 4.5, 4 - k * 11]), look: inPlace(p, [2 - k * 1.5, 7 + k * 6, -28]), fov: 62 }; } },
   'icefall-day': { size: [1280, 720], at: 0.4, weather: 'fair', seconds: 15, where: onIce, each: calm, wait: 14000,
     camera: (t, p) => { const k = ease(t); return { eye: inPlace(p, [8 - k * 12, 1.8 + k * 5, 2 - k * 10]), look: inPlace(p, [-1 + k * 2, 8 + k * 5, -28]), fov: 60 }; } },
+  // Low over the shallow pools before the warm springs, then up over the great ones as the hill throws.
+  springs: { size: [1280, 720], at: 0.36, weather: 'fair', seconds: 15, where: bySpring, ready: springs, each: throwing, wait: 14000,
+    camera: (t, p) => { const k = ease(t); return { eye: inPlace(p, [-6 + k * 9, 0.9 + k * k * 9, 2 - k * 12]), look: inPlace(p, [1 - k * 2, 3 + k * 5 + Math.max(0, t - 0.55) * 14, -34]), fov: 66 }; } },
+  'springs-dusk': { size: [1280, 720], at: 0.485, weather: 'fair', seconds: 17, where: bySpring, ready: springs, each: throwingAtDusk, wait: 14000,
+    camera: (t, p) => { const k = ease(t); return { eye: inPlace(p, [7 - k * 11, 1 + k * 2.2, 1 - k * 13]), look: inPlace(p, [-3 + k * 4, 3.4 + k * 2 + Math.max(0, t - 0.55) * 18, -34]), fov: 66 }; } },
   'fire-takes': { size: [1280, 720], at: 0.68, weather: 'fair', seconds: 13, ready: goneOut, each: takes, begin: () => {}, wait: 14000,
     camera: (t) => { const k = ease((t * 13 - 2.4) / 10), on = (a, b, c) => a.map((_, i) => (1 - k) * (1 - k) * a[i] + 2 * k * (1 - k) * b[i] + k * k * c[i]); return { eye: on([2.2, 2.3, 8.5], [2, 1.5, 34], [10, 30, 66]), look: on([0, 49.2, -4], [0, 50, -10], [-6, 47, -60]), fov: 62 }; } }, // (a look's height is the world's own, an eye's is over the Hearth's ground, which lies at about 47)
   'northern-lights': { size: [1280, 720], at: 0.7, weather: 'fair', seconds: 16, where: onSnow, each: calm, wait: 12000,
