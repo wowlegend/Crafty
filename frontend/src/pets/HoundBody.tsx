@@ -3,6 +3,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { realDelta } from '../game/worldClock.ts';
+import { dancesAlong } from '../render/dancesAlong.ts';
 import type { OwnLook } from '../render/ownLook.ts';
 import { characterModel, loadCharacterModel, STORM_MODEL_URLS, type CharacterModel } from '../render/characterModels.js';
 
@@ -28,7 +30,8 @@ export function PetBody({ name, url, read, mind = null, look }: { name: string; 
     loadCharacterModel(url).then((m) => { if (on && m) setModel(m); });
     return () => { on = false; };
   }, [url]);
-  useFrame(() => {
+  const along = useRef({ up: 0, lean: 0, turn: 0, w: 0 });
+  useFrame((_, delta) => {
     if (!root.current) return;
     const at = read();
     root.current.visible = !!at;
@@ -36,6 +39,8 @@ export function PetBody({ name, url, read, mind = null, look }: { name: string; 
     root.current.position.set(at.x, at.y, at.z);
     root.current.quaternion.setFromAxisAngle(UP, at.yaw);
     if (at.on) root.current.quaternion.premultiply(at.on);
+    // One without a mind of its own has a rider.
+    if (mind && !mind.plays) dancesAlong(root.current, along.current, at, realDelta(delta));
   });
   return <group ref={root} name={name} scale={look?.size ?? 1}>{model && <model.Body gltf={model.gltf} motion={model.motion} entity={mind} look={look} />}</group>;
 }

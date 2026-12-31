@@ -112,21 +112,25 @@ export function loadMotion(url: string): Promise<Motion> {
 
 /** Several packs of one body as one: a weapon's own moves over what every weapon shares. A later pack's clip wins. */
 export function joinMotion(...parts: readonly Motion[]): Motion {
-  const joints = [...new Set(parts.flatMap((p) => p.joints))], clips = new Map<string, Clip>();
-  for (const p of parts) {
-    const same = p.joints.length === joints.length && p.joints.every((j, i) => j === joints[i]);
-    const from = joints.map((j) => p.joints.indexOf(j)), J = joints.length, W = p.joints.length;
-    for (const [name, c] of p.clips) {
-      if (same) { clips.set(name, c); continue; }
-      clips.set(name, whenPlayed(c, () => {
-        const turns = new Float32Array(c.frames * J * 4), own = c.turns;
-        for (let i = 0; i < c.frames; i++) for (let j = 0; j < J; j++) {
-          const to = (i * J + j) * 4, at = (i * W + from[j]) * 4;
-          if (from[j] < 0) turns[to + 3] = 1; else turns.set(own.subarray(at, at + 4), to);
-        }
-        return { turns, place: c.place };
-      }));
-    }
+  const all: Motion = { joints: [...new Set(parts.flatMap((p) => p.joints))], clips: new Map() };
+  for (const p of parts) addMotion(all, p);
+  return all;
+}
+
+/** The moves of `p`, for all who move by `to` already: a joint they have not, they are not moved by. */
+export function addMotion({ joints, clips: known }: Motion, p: Motion) {
+  const clips = known as Map<string, Clip>;
+  const same = p.joints.length === joints.length && p.joints.every((j, i) => j === joints[i]);
+  const from = joints.map((j) => p.joints.indexOf(j)), J = joints.length, W = p.joints.length;
+  for (const [name, c] of p.clips) {
+    if (same) { clips.set(name, c); continue; }
+    clips.set(name, whenPlayed(c, () => {
+      const turns = new Float32Array(c.frames * J * 4), own = c.turns;
+      for (let i = 0; i < c.frames; i++) for (let j = 0; j < J; j++) {
+        const to = (i * J + j) * 4, at = (i * W + from[j]) * 4;
+        if (from[j] < 0) turns[to + 3] = 1; else turns.set(own.subarray(at, at + 4), to);
+      }
+      return { turns, place: c.place };
+    }));
   }
-  return { joints, clips };
 }

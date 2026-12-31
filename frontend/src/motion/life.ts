@@ -20,6 +20,8 @@ export interface Told {
   fight?: boolean;
   /** The loop its life is in while it is neither afoot nor in the air: 'swim', 'hang', 'climb', 'ride', or any other its clips have. */
   doing?: string;
+  /** How long the tune it dances to has played, ms: everybody who dances to it is in step. */
+  beat?: number;
   /** It rides on somebody's shoulders: its hips on the back of their neck, its legs down over their chest. */
   perched?: boolean;
   /** How far up it looks, radians. */
@@ -228,7 +230,7 @@ export class LivingBody extends BodyMotion {
 
   /** One frame of `dt` seconds of its own time. */
   go(dt: number, now: Told): void {
-    const t = Object.assign(this.told, { fight: false, doing: '', perched: false, look: 0, heeds: null, floor: undefined, face: undefined }, now);
+    const t = Object.assign(this.told, { fight: false, doing: '', beat: undefined, perched: false, look: 0, heeds: null, floor: undefined, face: undefined }, now);
     if (!this.placed) { this.placed = true; this.yaw = t.yaw; this.wasX = t.vx; this.wasZ = t.vz; }
     const v = Math.hypot(t.vx, t.vz);
     this.gaining = v > this.v + dt * 5;
@@ -262,6 +264,7 @@ export class LivingBody extends BodyMotion {
       if (own && want === 'swim') this.rate = 0.62 + v * 0.07;
       if (own && want === 'dive') this.rate = 0.7 + Math.hypot(v, t.vy) * 0.13;
       if (own && want === 'climb') this.rate = t.vy * 0.7;
+      if (own && t.beat !== undefined && this.clip?.name === want) this.ms = (t.beat - dt * 1000 + this.clip.ms) % this.clip.ms;
       return;
     }
     if (this.kept) { if (own && name === this.kept) this.take(null, { blend: 200 }); this.kept = ''; }

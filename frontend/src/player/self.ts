@@ -47,6 +47,8 @@ export function makeSelf(rapier: typeof Rapier, world: Rapier.World, camera: Per
 
     // How it moves
     velocityY: 0,
+    /** It danced in the frame before (game/dances.ts). */
+    danced: false,
     /** Smoothed: the walk's own speed over the ground. */
     planar: STOPPED as Flat,
     /** A shove, running down. */
