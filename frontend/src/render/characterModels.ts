@@ -11,6 +11,7 @@ import smithUrl from './models/hub-smith.glb?url';
 import merchantUrl from './models/hub-merchant.glb?url';
 import guideUrl from './models/hub-guide.glb?url';
 import healerUrl from './models/hub-healer.glb?url';
+import childUrl from './models/hub-kid.glb?url';
 import bonepickerUrl from './models/mob-bonepicker.glb?url';
 import emberhuskUrl from './models/mob-emberhusk.glb?url';
 import oxUrl from './models/mob-ox.glb?url';
@@ -68,6 +69,9 @@ export const GLOAM_MODEL_URL = gloamUrl;
 
 /** The storm hounds (pets/HoundBody.tsx): the pup at its three ages, and its mother. */
 export const STORM_MODEL_URLS = { pup: stormPupUrl, youth: stormYouthUrl, grown: stormGrownUrl, mother: stormMotherUrl } as const;
+
+/** Tansy of the family's house (pets/villageChild.ts). */
+export const CHILD_MODEL_URL = childUrl;
 
 /** The village's small animals (pets/VillageAnimalsView.tsx). */
 export const ANIMAL_MODEL_URLS = { cat: catUrl, hen: henUrl } as const;

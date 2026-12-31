@@ -49,6 +49,15 @@ beforeEach(() => {
 afterEach(() => { cleanup(); resetInput(); h.touch = false; for (const e of [...ecs.with('isMob')]) ecs.remove(e); delete document.exitPointerLock; delete document.pointerLockElement; });
 const play = () => act(() => { if (h.touch) setActive(true); else S().requestPointerLock(); });
 
+it('the Esc that ends a word half written in Chinese ends that, and leaves the page open', () => {
+  render(<Keys />);
+  set({ showPupName: true });
+  press('Escape', { isComposing: true });
+  expect(open()).toEqual(['showPupName']);
+  press('Escape');
+  expect(open()).toEqual([]);
+});
+
 it('I puts the picture just taken away', () => {
   render(<Keys />);
   set({ showPicture: true });

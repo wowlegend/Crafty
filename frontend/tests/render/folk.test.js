@@ -1,4 +1,4 @@
-// The six people of the Hearth and the road, by the files that ship: real bodies at a person's height, standing on the ground, with recorded
+// The people of the Hearth and the road, by the files that ship: real bodies at a person's height, standing on the ground, with recorded
 // moves; and Mara's hammer comes down on her anvil.
 import { readFileSync, statSync } from 'node:fs';
 import * as THREE from 'three';
@@ -11,7 +11,7 @@ import { makeRecorded, stepRecorded } from '../../src/render/recorded.ts';
 import { movesOf, skeleton } from './_bodies.js';
 import { withoutPictures } from './_modelsFromDisk.js';
 
-const FOLK = { 'hub-smith': 'work', 'hub-merchant': 'work', 'hub-guide': 'fidget', 'hub-healer': 'work', 'hub-captain': 'fidget', 'mob-settler-a': 'fidget', 'mob-settler-b': 'fidget' };
+const FOLK = { 'hub-smith': 'work', 'hub-merchant': 'work', 'hub-guide': 'fidget', 'hub-healer': 'work', 'hub-captain': 'fidget', 'hub-kid': 'fidget', 'mob-settler-a': 'fidget', 'mob-settler-b': 'fidget' };
 const DT = 1 / 60, at = (name) => new URL(`../../src/render/models/${name}.glb`, import.meta.url);
 
 // Everyone on a person's skeleton whose moves are all recorded, the dead ones too.
@@ -42,7 +42,7 @@ describe.each(Object.keys(FOLK))('%s', (name) => {
         expect(Math.min(y('foot_L'), y('foot_R')), clip ?? 'standing').toBeGreaterThan(0.03);
         expect(Math.min(y('foot_L'), y('foot_R')), clip ?? 'standing').toBeLessThan(0.13);
       }
-      if (!clip) { expect(y('head')).toBeGreaterThan(1.1); expect(y('head')).toBeLessThan(1.7); }  // Wren is old, small and bent
+      if (!clip) { expect(y('head')).toBeGreaterThan(name === 'hub-kid' ? 0.85 : 1.1); expect(y('head')).toBeLessThan(1.7); }  // Wren is old, small and bent
     }
   });
 
@@ -157,4 +157,17 @@ it('Mara strikes the anvil, and not the air beside it', () => {
   expect(Math.abs(struck.z - 0.88)).toBeLessThan(0.16);
   expect(struck.y + 0.5 - 0.885).toBeGreaterThan(0);
   expect(struck.y + 0.5 - 0.885).toBeLessThan(0.08);
+});
+
+it('Tansy does what she is given once, and stays down where she squats', () => {
+  const root = skeleton('render/models/hub-kid.glb'), body = new BodyMotion(root, movesOf('hub-kid')), mind = makeFolkMind(), seen = [];
+  let now = 1000;
+  const go = (s, asks) => { for (let i = 0; i < s * 60; i++) { now += DT * 1000; stepFolk(mind, body, { met: false, stops: true, standing: true, ...asks }, now); body.step(DT); if (seen.at(-1) !== (body.clip?.name ?? '')) seen.push(body.clip?.name ?? ''); } };
+  go(3, { plays: 'slash', playsFrom: 1000 });
+  go(3, { plays: 'leap', playsFrom: 4000 });
+  go(3, { plays: 'leap', playsFrom: 4000, doing: 'sit' });
+  root.updateMatrixWorld(true);
+  expect(root.getObjectByName('head').getWorldPosition(new THREE.Vector3()).y + 0.5).toBeLessThan(0.8);
+  go(2, { plays: 'leap', playsFrom: 4000 });
+  expect(seen.filter((x) => x)).toEqual(['slash', 'leap', 'sitDown', 'sit', 'rise']);
 });

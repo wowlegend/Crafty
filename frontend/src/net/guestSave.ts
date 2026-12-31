@@ -81,6 +81,7 @@ export function joinedSave(home: Obj, world: WorldPart, position: Point, slot: s
   return {
     ...home,
     id: undefined,
+    created_at: undefined, // the host's page has settled the host's land; when this player's own world was made says nothing of it (world/worldMint.ts)
     world_data: world.world_data,
     chests: world.chests,
     game_state: { ...world.game_state, shrines: { reached: undefined, lit: undefined, ...obj(world.game_state.shrines), rewarded }, ...pick(obj(home.game_state), IN_HAND) },

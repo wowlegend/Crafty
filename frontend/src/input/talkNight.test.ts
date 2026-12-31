@@ -1,0 +1,70 @@
+// @vitest-environment jsdom
+// What a press starts at the fire and at a shrine. Both begin in the night's own download, which may still be on its way: a press before it is here
+// waits for it, and is not lost.
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { PerspectiveCamera } from 'three';
+import { ecs } from '../ecs/world.ts';
+import { SHRINE_START_M } from '../game/frontier.ts';
+import { CALM_REGEN_MS } from '../game/vitality.ts';
+import { worldNow } from '../game/worldClock.ts';
+import { useGameStore } from '../store/useGameStore.tsx';
+import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
+import { HUB_NPCS, makeNpcEntity } from '../world/npcSpawn.ts';
+import { landmarkAt } from '../world/shrines.ts';
+
+let arrive = () => {};
+const loadNight = vi.fn(() => new Promise<void>((resolve) => { arrive = resolve; }));
+vi.mock('../night/nightLoader.ts', () => ({ loadNight: () => loadNight() }));
+const { KINDLE_RANGE, talkToNearest, unlitShrineNear } = await import('./talk.ts');
+
+const S = () => useGameStore.getState();
+const stand = (x: number, z: number, chest = false, y = 52) => { const gameCamera = new PerspectiveCamera(); gameCamera.position.set(x, y, z); useGameStore.setState({ gameCamera, openNearbyChest: () => chest }); };
+const here = async () => { arrive(); await new Promise((r) => { setTimeout(r, 0); }); };
+const landmark = (type: number) => {
+  for (let r = 0; r <= 48; r++) for (let z = -r; z <= r; z++) for (let x = -r; x <= r; x++) {
+    const at = Math.max(Math.abs(x), Math.abs(z)) === r ? landmarkAt(x, z) : null;
+    if (at?.type === type) return at;
+  }
+  throw new Error(`no landmark of type ${type} near the start`);
+};
+const reset = () => { ecs.clear(); loadNight.mockClear(); useGameStore.setState(useGameStore.getInitialState(), true); };
+beforeEach(reset);
+afterEach(reset);
+
+it('at the cold fire it lights the Hearth once, however often it comes, before anybody who stands there is talked to', async () => {
+  const kindleHearth = vi.fn();
+  useGameStore.setState({ hearthLit: false, kindleHearth });
+  const healer = makeNpcEntity(HUB_NPCS.find((n) => n.role === 'healer')!, 1, 51);
+  healer.position.set(HEARTH_BRAZIER.x + 1, 51, HEARTH_BRAZIER.z);
+  ecs.add(healer);
+  stand(HEARTH_BRAZIER.x, HEARTH_BRAZIER.z + KINDLE_RANGE - 0.2);
+  expect([talkToNearest(S()), talkToNearest(S())]).toEqual(['kindle', 'kindle']);
+  await here();
+  expect(kindleHearth).toHaveBeenCalledTimes(1);
+  expect(S().selectedVillager).toBeNull();
+});
+
+it('at a fire that has gone out it lights it again, once the fight is over', async () => {
+  const relightHearth = vi.fn(), hurt = (ago: number) => useGameStore.setState({ lastHurtAt: worldNow() - ago });
+  useGameStore.setState({ hearthLit: true, hearthFlame: 0, relightHearth });
+  stand(HEARTH_BRAZIER.x, HEARTH_BRAZIER.z + 1);
+  hurt(CALM_REGEN_MS - 500);
+  expect(talkToNearest(S())).not.toBe('kindle');
+  hurt(CALM_REGEN_MS + 500);
+  expect(talkToNearest(S())).toBe('kindle');
+  await here();
+  expect(relightHearth).toHaveBeenCalledTimes(1);
+});
+
+it('at an unlit shrine it starts the hold; a chest beside them comes first, and a lit shrine or an arch starts none', async () => {
+  const shrine = landmark(0), arch = landmark(1), holdShrine = vi.fn();
+  useGameStore.setState({ holdShrine });
+  stand(shrine.worldX + 1, shrine.worldZ, true, shrine.surfaceY + 2);
+  expect(talkToNearest(S())).toBe('chest');
+  stand(shrine.worldX + SHRINE_START_M - 0.3, shrine.worldZ, false, shrine.surfaceY + 2);
+  expect(talkToNearest(S())).toBe('hold');
+  await here();
+  expect(holdShrine).toHaveBeenCalledTimes(1);
+  expect(unlitShrineNear({ x: shrine.worldX, y: shrine.surfaceY + 1, z: shrine.worldZ }, [`${shrine.cx}_${shrine.cz}`])).toBeNull();
+  expect(unlitShrineNear({ x: arch.worldX, y: arch.surfaceY + 1, z: arch.worldZ })).toBeNull();
+});

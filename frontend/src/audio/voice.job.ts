@@ -1,6 +1,7 @@
-// voice.worker.ts: makes the synth voices off the page: a long bell is a third of a second of sines, and made on the page
+// voice.job.ts: makes the synth voices off the page: a long bell is a third of a second of sines, and made on the page
 // it was a frozen frame in the middle of play. `{ name, sampleRate }` in; `{ name, channels }` out, or `channels: null` for
 // a voice this bundle does not know, which the page then makes itself (audio/voiceBank.ts).
+import type { Tell } from '../utils/helper.worker.ts';
 import { VOICES } from './synthVoices.ts';
 
 type Make = (ctx: BaseAudioContext) => AudioBuffer | null;
@@ -22,11 +23,11 @@ const context = (sampleRate: number) => ({
   },
 }) as unknown as BaseAudioContext;
 
-self.onmessage = ({ data: { name, sampleRate } }: MessageEvent<{ name: string; sampleRate: number }>) => {
+export const job = ({ name, sampleRate }: { name: string; sampleRate: number }, tell: Tell) => {
   let channels: Channels | null = null;
   try {
     const voice = makers[name]?.(context(sampleRate));
     if (voice) channels = Array.from({ length: voice.numberOfChannels }, (_, i) => voice.getChannelData(i));
   } catch { /* the page makes it, or finds the same fault */ }
-  self.postMessage({ name, channels } satisfies MadeVoice, { transfer: channels ? channels.map((c) => c.buffer) : [] });
+  tell({ name, channels } satisfies MadeVoice, channels ? channels.map((c) => c.buffer) : []);
 };

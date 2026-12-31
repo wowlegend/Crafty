@@ -234,7 +234,7 @@ export function talk(store: GameState): Told | null {
 }
 
 /** A mission's things that the button takes too. Not a mirror: the spell it throws turns whichever mirror is aimed at. */
-const HANDS = new Set(['hoard', 'glass', 'captain', 'hand', 'stroke']);
+const HANDS = new Set(['hoard', 'glass', 'captain', 'hand', 'stroke', 'tansy']);
 /** What is ahead has to be this near the middle of the view, as the cosine of an angle on the ground plane; what is underfoot is ahead anyway. */
 const AHEAD = 0.72, UNDERFOOT_M = 1.4;
 /**

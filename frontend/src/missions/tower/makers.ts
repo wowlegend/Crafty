@@ -1,4 +1,4 @@
-// makers.ts — the makers of the tower's big shapes, by name: what clay.worker.ts runs, and models.ts where there is no worker.
+// makers.ts — the makers of the tower's big shapes, by name: what clay.job.ts runs, and models.ts where there is no worker.
 import { glassClay } from './glass.ts';
 import { thornsClay } from './hazards.ts';
 import { insideClay } from './inside.ts';

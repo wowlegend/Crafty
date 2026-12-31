@@ -53,6 +53,10 @@ describe('holding the light', () => {
 });
 
 describe('the waves', () => {
+  it('a farther shrine sends a harder wave', () => {
+    expect([shrineWaves(0), shrineWaves(2)].map((w) => w[1].includes('moss_brute'))).toEqual([false, true]);
+  });
+
   it('every tier 0..4 sends three waves of at most 4 hostile registry types, and a keeper of a hostile one', () => {
     for (let t = 0; t <= 4; t++) {
       const w = shrineWaves(t);

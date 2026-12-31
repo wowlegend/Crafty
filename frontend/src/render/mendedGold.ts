@@ -13,7 +13,7 @@
 // The cracks are one small block of numbers, how far each point is from the nearest crack, repeated through space: one read a pixel.
 import * as THREE from 'three';
 import { SIDE, crackBlock } from './crackBlock.ts';
-import { sureWorker } from '../utils/sureWorker.ts';
+import { helper } from '../utils/helpers.ts';
 
 /** Metres before the cracks repeat, and the furthest distance the block tells. */
 export const CRACK_TILE = 1.9;
@@ -32,8 +32,8 @@ export function crackField(): THREE.Data3DTexture {
   t.needsUpdate = true;
   const here = (data: Uint8Array) => { t.image.data = data as typeof t.image.data; t.needsUpdate = true; };
   if (typeof Worker === 'undefined') { here(crackBlock(CRACK_TILE, CRACK_REACH)); return t; }
-  const worker = sureWorker(() => new Worker(new URL('./crackWorker.ts', import.meta.url), { type: 'module' }));
-  worker.onmessage = ({ data }: MessageEvent<Uint8Array>) => { here(data); worker.terminate(); };
+  const worker = helper('cracks');
+  worker.onmessage = ({ data }: MessageEvent<Uint8Array>) => { here(data); };
   worker.postMessage([CRACK_TILE, CRACK_REACH]);
   return t;
 }

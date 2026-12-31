@@ -77,6 +77,15 @@ describe('the one directional light', () => {
   });
 });
 
+it('in calm weather the sky and the sun are the hour\'s own, though it is the moon that gives the light', () => {
+  for (const f of [0.25, 0.52, 0.9]) {
+    const m = at(f), { sky, sun } = sampleScript(f), share = m.skyTop.b / sky.top.b;
+    for (const [own, script] of [[m.skyTop, sky.top], [m.skyMid, sky.mid], [m.skyHorizon, sky.horizon]]) for (const k of 'rgb') expect(own[k], `${k} at ${f}`).toBeCloseTo(script[k] * share, 5);
+    expect(m.sunColor.getHex()).toBe(sun.color.getHex());
+  }
+  expect(at(0.52).keyIsMoon).toBe(true);
+});
+
 describe('the balance of light', () => {
   it('by day the sun is warm and several times the blue of the sky; the moon is silver, well under the sun and over the night\'s own fill', () => {
     const day = at(0.25), night = at(0.75), sun = light(day.keyColor, day.keyIntensity), moon = light(night.keyColor, night.keyIntensity);

@@ -50,7 +50,7 @@ export function mantaBody(): SeaBody {
     const first = p.length / 3;
     for (let i = 0; i <= ACROSS; i++) for (let j = 0; j <= LONG; j++) {
       const x = i / ACROSS - 0.5, out = Math.abs(x) * 2, t = j / LONG;
-      const front = -0.26 + 0.05 * smooth(0.16, 0, out) + 0.3 * out ** 1.7, back = 0.17 - 0.09 * smooth(0, 0.35, out) + 0.2 * out ** 3, z = front + (back - front) * t;
+      const front = -0.26 + 0.05 * smooth(0.16, 0, out) + 0.36 * out ** 1.8, chord = (0.43 - 0.08 * smooth(0, 0.3, out)) * (1 - out ** 1.35) + 0.012, z = front + chord * t;
       const thick = 0.075 * (1 - out) ** 1.35 * Math.sin(Math.PI * Math.min(1, 0.06 + t * 0.94)) ** 0.7 + 0.003, y = top ? thick : -thick * 0.6;
       // Two pale patches on its shoulders, and grey along the edge of what is white below.
       const patch = smooth(0.09, 0.03, Math.hypot(out * 0.5 - 0.13, (z + 0.12) * 0.8)), edge = smooth(0.7, 1, out) * 0.55 + smooth(0.8, 1, t) * 0.3;

@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import type { Camera, Group } from 'three';
 import { useFrame, useThree } from '@react-three/fiber';
-import TreeModelsWorker from './trees/treeModels.worker.ts?worker';
+import { helper, type Helper } from '../utils/helpers.ts';
 import { createForest, LEVEL_AT, type Draw, type TreeKind } from './trees/forest.ts';
 import { treePainter, type TreePainter } from './trees/treePainter.ts';
 import { LEAFLESS, type Grown } from './trees/treeGeometry.ts';
@@ -205,7 +205,7 @@ export default function TreeField({ loaded = loadedTrees }: { loaded?: Loaded })
   const group = useRef<Group>(null);
   const invalidate = useThree((s) => s.invalidate);
   const stage = useRef<ReturnType<typeof createTreeStage>>(null);
-  const worker = useMemo<{ current: Worker | null }>(() => ({ current: null }), []);
+  const worker = useMemo<{ current: Helper | null }>(() => ({ current: null }), []);
   useEffect(() => {
     // Its script is one file that can fail to come (flaky Wi-Fi, a tab from before a deploy), and the trees are solid
     // whether or not they are drawn: it is started again until it comes. An error in one that has answered is one shape's,
@@ -215,7 +215,7 @@ export default function TreeField({ loaded = loadedTrees }: { loaded?: Loaded })
     const hear = (data: TreeNews) => { if (stage.current !== s) return; s.told(data); invalidate(); };
     const start = () => {
       let came = false;
-      const w = (worker.current = new TreeModelsWorker());
+      const w = (worker.current = helper('trees'));
       w.onmessage = ({ data }: MessageEvent<TreeNews>) => { came = true; hear(data); };
       w.onerror = () => {
         if (came) return;
