@@ -204,6 +204,16 @@ button.lit-row:hover, button.lit-row:focus-visible, .lit-row[aria-pressed='true'
   .title-note { margin-inline: auto; }
   .title-corner { left: 0; right: 0; justify-content: center; }
 }
+/* A low window, a small laptop's browser with its bars: the wordmark went out at the top and the last lines at the bottom. */
+@media (max-height: 640px) and (min-aspect-ratio: 1/1) {
+  .title-stage { gap: 1.6vh; padding-top: 0; padding-bottom: 0; }
+  .title-mark { width: min(32vw, 44vh); }
+  .title-tagline { white-space: nowrap; font-size: 16px; }
+  .title-list { gap: 0; }
+  .title-play { font-size: 24px; padding: 9px 26px 10px; margin-bottom: 2px; }
+  .title-note { margin: 0 0 4px; }
+  .title-line { font-size: clamp(17px, 3.6vh, 21px); min-height: 6.4vh; padding-block: 2px; }
+}
 @media (max-height: 460px) and (min-aspect-ratio: 1/1) {
   .title-stage { gap: 10px; padding-top: 0; padding-bottom: 0; }
   .title-mark { width: min(19vw, 170px); }

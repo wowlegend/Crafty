@@ -362,7 +362,7 @@ export function installLords(): NightLord {
         write({ coming: lordOf({ seed: seed(), night: lord.night + 1, tally: tally(), before: book().marks }), tally: {} });
         for (const k of Object.keys(count)) delete count[k as Lean];
         const s = get();
-        if (!s.vigil && s.hearthLit !== false && s.hearthFlame > 0) store.setState({ dark: heldNow(s.dark) }); // the night is held (night/deep.ts says so)
+        if (!s.vigil && s.hearthLit !== false && s.hearthFlame > 0) store.setState({ dark: heldNow(s.dark, s.hearthFlame) }); // the night is held (night/deep.ts says so)
       }
       for (const l of lampsUp()) retireMob(l);
       if (e) get().playSpatialSound?.('lordFalls', [e.position.x, e.position.y + 1, e.position.z], 1, 160);

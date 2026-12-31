@@ -52,6 +52,8 @@ export interface Going {
   /** The act key, for one who has no blade out; and the line for it. */
   used?(at: Local): boolean;
   usable?(at: Local): Line | null;
+  /** One of the island's monsters fell there, whoever felled it. */
+  fell?(at: Local): void;
 }
 
 /** Two goes of monsters out of the ground. */
@@ -87,17 +89,20 @@ function lord(w: IsleWorld): Going {
   };
 }
 
-/** A light walks about the island, and leaps. It fills while somebody stands in it, and what hates light comes for them. */
+/** How high over it one is still in it, metres: the light is a tall one, and a player may be a dragon. */
+const LIT_M = 14;
+/** A light walks about the island, and leaps. It fills while somebody stands in it, what hates light comes for them, and whoever falls in it feeds it: it is kept by fighting where
+ *  it goes, and nothing of it is ever lost again. */
 function light(w: IsleWorld): Going {
-  let full = 0, was = w.now(), next = was + 2500, on = false, said = 0;
+  let full = 0, was = w.now(), next = was + 1500, on = false, said = 0;
   const born = was, where = () => lightAt(w.isle.seed, w.now() - born);
   return {
     tick() {
       const t = w.now(), dt = Math.min(0.6, (t - was) / 1000), p = where();
       was = t;
-      on = w.players().some((q) => Math.hypot(q.x - p.x, q.z - p.z) < LIGHT.r && q.h < 5);
-      full = Math.min(1, full + (on ? dt : -dt * 0.15) / LIGHT.secs); if (full < 0) full = 0;
-      if (t > next && w.up().length < Math.ceil((3 + w.at * 2) * w.many)) { next = t + 2600 - w.at * 200; w.send(RAIDERS[w.isle.land], {}, 0.7); }
+      on = w.players().some((q) => Math.hypot(q.x - p.x, q.z - p.z) < LIGHT.r && q.h < LIT_M);
+      if (on) full = Math.min(1, full + dt / LIGHT.secs);
+      if (t > next && w.up().length < Math.ceil((3 + w.at * 2) * w.many)) { next = t + 1700 - w.at * 120; w.send(RAIDERS[w.isle.land], {}, 0.7); }
       if (full < 1) {
         const now = p.leaps ? 2 : p.trembles > 0 ? 1 : 0;
         if (now !== said) { said = now; if (now) w.sound(now === 1 ? 'lanternNote' : 'riftRise', w.spot(p, 1), now === 1 ? 1.5 : 1.7, 50); }
@@ -105,6 +110,12 @@ function light(w: IsleWorld): Going {
       }
       for (const e of w.up()) { show('nova', 500, { x: e.position.x, y: e.position.y, z: e.position.z, r: 2.4 }); w.remove(e); }
       return true;
+    },
+    fell(at) {
+      const p = where();
+      if (full >= 1 || Math.hypot(at.x - p.x, at.z - p.z) > LIGHT.r + 1) return;
+      full = Math.min(1, full + LIGHT.feeds);
+      w.sound('lanternNote', w.spot(p, 1), 1 + full, 40);
     },
     view: () => ({ line: 'lanterns.light', share: full }),
     rings: () => { const p = where(); return [{ ...w.spot(p, 0.1), r: LIGHT.r, full, on, trembles: p.trembles }]; },
@@ -175,18 +186,18 @@ export function stoneNear(at: Local, reach: number, dir?: Local) {
 /** Who has just landed looks round before the stones begin: the first song played to two players' backs. */
 const FIRST_SONG_MS = 3400;
 /** So many wrong answers, and the stones sing slower and the one that is next glows: nobody is kept here by a bad ear. */
-const HELPED = 3;
+const HELPED = 2;
 
-/** Four stones sing a short tune, and want it back in the same order. A wrong one only makes them sing it again. */
+/** Four stones sing a short tune, and want it back in the same order. A wrong one only makes them sing it again, and so does a long silence. */
 function song(w: IsleWorld): Going {
-  let round = 0, notes = songOf(w.isle, 0), got = 0, sings = w.now() + FIRST_SONG_MS, played = -1, won = false, wrong = 0, last = 0, count = 0;
+  let round = 0, notes = songOf(w.isle, 0), got = 0, sings = w.now() + FIRST_SONG_MS, played = -1, won = false, wrong = 0, last = 0, count = 0, answered = 0;
   const lit = [-Infinity, -Infinity, -Infinity, -Infinity];
   const place = (i: number) => singerAt(i, SONG.stones), noteMs = () => (wrong >= HELPED ? 1.5 : 1) * SONG.noteMs;
   const ring = (i: number) => { lit[i] = w.now(); last = i; count += 1; w.sound('lanternNote', w.spot(place(i), 1.4), RATES[i]!, 60); };
   const listens = () => w.now() > sings + notes.length * noteMs() + 150;
   const strike = (i: number) => {
     if (won || !listens()) return true;
-    ring(i);
+    ring(i); answered = w.now();
     if (notes[got] !== i) { got = 0; wrong += 1; w.sound('riftFall', w.spot(place(i)), 1.6, 40); sings = w.now() + 2100; played = -1; return true; }
     got += 1;
     if (got < notes.length) return true;
@@ -197,7 +208,11 @@ function song(w: IsleWorld): Going {
   };
   const glow = (i: number) => (wrong >= HELPED && !won && listens() && notes[got] === i ? 0.45 + 0.25 * Math.sin(w.now() / 160) : 0);
   return {
-    tick: () => won,
+    tick() {
+      const t = w.now();
+      if (!won && listens() && t - Math.max(answered, sings + notes.length * noteMs()) > SONG.waitsMs) { sings = t + 400; got = 0; played = -1; }
+      return won;
+    },
     frame() { const i = Math.floor((w.now() - sings) / noteMs()); if (!won && i > played && i < notes.length && i >= 0) { played = i; ring(notes[i]!); } },
     view: () => ({ line: listens() ? 'lanterns.song.answer' : 'lanterns.song.listen', n: won ? 0 : notes.length - got, share: round / SONG.rounds.length }),
     singers: () => lit.map((at, i) => ({ ...w.spot(place(i)), i, lit: Math.max(glow(i), 1 - (w.now() - at) / 650, 0) })),

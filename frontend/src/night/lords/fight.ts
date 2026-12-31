@@ -3,12 +3,13 @@
 // browser shows. Nothing here ends a night: run.ts does.
 import type { Ally, EntityId, Mob } from '../../ecs/entity.ts';
 import type { Flat, Point } from '../../types/place.ts';
-import type { DamageKind, DamageSource, Judged } from '../../GameMethods.ts';
+import { GameMethods, type DamageKind, type DamageSource, type Judged } from '../../GameMethods.ts';
 import { mobsQuery } from '../../ecs/world.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { playerBlow } from '../../combat/damage.js';
 import { isPlayerSource } from '../../combat/damageSource.ts';
 import { playNow } from '../../game/clock.ts';
+import { LORD_MOMENT_MS, throughPlate } from '../../game/greatOnes.ts';
 import { litLights } from '../../game/lights.ts';
 import { castHazard } from '../../game/mobHazards.ts';
 import { slideMob } from '../../game/mobSlide.ts';
@@ -43,8 +44,6 @@ const BRITTLE_MS = 6500;
 /** Great blows on its face that bring the stone down. */
 const STONE_WEARS = 3;
 const FED_MOST = 6;
-/** The most of a whole lord that one blow takes. */
-const MOST_AT_ONCE = 0.08;
 /** How often a spell comes back, at most, and how a thrown one flies. */
 const THROW = Object.freeze({ everyMs: 420, mps: 15, lifeMs: 2600, reach: 0.95, share: 0.75 });
 /** Dives: the first, then between two; how long it goes under, how fast, the tell and how far it strikes as it comes up. */
@@ -178,8 +177,14 @@ export function strikes(e: Mob, damage: number, type: DamageKind, source: Damage
   const great = how.great ?? isGreat({ damage, type, light, seeps }); // a page of before does not say
   const front = (source === 'friend' || isPlayerSource(source)) && natures.includes('stone') && atItsFace(e.position, e.rotation, by.x, by.z);
   const { damage: judged, deeds } = judge(natures, mood, { damage, type, light, front, seeps, great });
-  // Nor is it cut down in a breath by a player whose Heart is awake: no one blow has more of it than this, till little is left.
-  const left = e.health > e.maxHealth * MOST_AT_ONCE * 2 ? Math.min(judged, e.maxHealth * MOST_AT_ONCE) : judged;
+  // Nor is it cut down in a breath, however strong the player: its hide is in plates, as a great one's is, and one moment of blows breaks one of them.
+  let left = judged;
+  if (judged > 0 && !told) {
+    const open = mood.open || mood.brittle || (e.staggerUntil ?? 0) > now, part = Math.min(1, e.maxHealth / (Number(e.missionFull) || e.maxHealth)); // a half of one that is Many lasts half as long
+    const { through, cracked } = throughPlate(e, judged / e.maxHealth, e.health / e.maxHealth, now, LORD_MOMENT_MS[open ? 'open' : 'whole'] * part);
+    if (through * e.maxHealth < judged - 0.01) left = Math.max(1, Math.round(through * e.maxHealth));
+    if (cracked) GameMethods.plateCracks?.(e, now);
+  }
   const at = chest(e);
   for (const d of deeds) {
     if (source === 'ally' && (d === 'feeds' || d === 'throws')) continue; // a pet that breathes fire does no harm to anyone

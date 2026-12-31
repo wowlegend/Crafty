@@ -55,8 +55,9 @@ interface Methods {
   burnMob(e: Mob, amount?: number): void;
   /** A great one's balance is gone (game/greatOnes.ts): it is heard and felt. */
   toppled(mob: Mob): void;
-  /** A plate of the dragon's hide goes (dragon/encounter.ts, which comes with the title and so knows no three). */
+  /** A plate of the dragon's hide goes (dragon/encounter.ts, which comes with the title and so knows no three), or of a lord's. */
   dragonPlate(now: number): void;
+  plateCracks(mob: Mob, now: number): void;
   /** Puts a relic just picked up where it does the most (arms/relicPowers.ts): false when it is not up yet. */
   takeRelic(name: string): boolean;
   /** Lets a beast form's own power go (arms/beastPower.ts): false while the last one rests. */

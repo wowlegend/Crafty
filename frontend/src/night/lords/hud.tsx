@@ -10,6 +10,7 @@ import { me } from '../../net/players.ts';
 import type { Mob } from '../../ecs/entity.ts';
 import { tonight } from '../../game/bloodMoon.ts';
 import { fireIsOut, fireRoad } from '../../game/fireOut.ts';
+import { PLATES } from '../../game/greatOnes.ts';
 import { worldHears } from '../../net/company.ts';
 import { FIRE_WORDS_MS, fireSays } from '../fireWatch.ts';
 import { playNow } from '../../game/clock.ts';
@@ -87,12 +88,14 @@ function shown(): Shown {
 
 const Row = ({ natures, off = [], size }: { natures: readonly Nature[]; off?: readonly Nature[]; size?: number }) => <div className="lord-signs">{natures.map((n) => <Sign key={n} nature={n} size={size} off={off.includes(n)} />)}</div>;
 
+/** The plates of its hide, on its bar. One that is Many has two hides: no line would be true of both. */
+const NOTCHES = Array.from({ length: PLATES - 1 }, (_, i) => (i + 1) / PLATES);
 function Fight({ t, seen: { lord, share, off, word, el, fresh } }: { t: Say; seen: Seen }) {
   return (
     <div data-testid="lord-bar" className="boss lord" role="meter" aria-label={titleOf(t, lord)} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)}>
       <div className="boss-name halo">{calledOf(t, lord)}</div>
       <Row natures={lord.natures} off={off} />
-      <div className="boss-line"><i className="boss-lost" style={{ transform: `scaleX(${share})` }} /><i data-fill style={{ transform: `scaleX(${share})` }} /></div>
+      <div className="boss-line"><i className="boss-lost" style={{ transform: `scaleX(${share})` }} /><i data-fill style={{ transform: `scaleX(${share})` }} />{!lord.natures.includes('many') && NOTCHES.map((at) => <span key={at} className="boss-notch great-notch" style={{ left: `${at * 100}%` }} />)}</div>
       {word ? <div key={word} className="lord-word halo">{t(`lord.did.${word}` as Line, el ? { el: t(`lord.el.${el}` as Line) } : undefined)}</div>
         : fresh && <div className="lord-is halo">{t(`lord.${lord.natures[0]}.is`)}</div>}
     </div>
@@ -146,6 +149,12 @@ export function LordBar() {
   if (now.is === 'end') return <End t={t} won={now.won} lord={now.lord} />;
   if (now.is === 'stone') return <div className="lord-told" data-testid="lord-stone"><b className="halo">{titleOf(t, now.mark)}</b><p className="halo">{now.mark.beat ? t('lord.stands.again', { k: now.mark.beat, n: now.mark.night }) : t('lord.stands.fell', { n: now.mark.night })}</p></div>;
   return <div className="lord-told halo" data-testid="lord-told"><small>{tonightIs(t)}</small><Told t={t} lord={now.lord} brief /></div>;
+}
+
+/** On the title, under the world it goes on with: who comes there tonight and what it leaves. A page that is opened to see what is new should say it. */
+export function AtTitle() {
+  const t = useT(), s = useGameStore(), lord = comingIn(s); // made anew each time it is asked, so it can't be what is watched
+  return lord && <div className="title-tonight" data-testid="title-tonight"><b>{t('lord.tonight.title', { who: calledOf(t, lord) })}</b><Leaves t={t} lord={lord} /></div>;
 }
 
 /** Who comes tonight, for the line that says what to do. */

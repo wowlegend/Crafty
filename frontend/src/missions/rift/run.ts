@@ -57,8 +57,8 @@ const UP_Z = 21.5, DOWN_Z = BEAM.z + 5;
 const BODY_M = 0.97; // the body's middle over the ground it stands on
 const FEET_M = BODY_M + EYE_HEIGHT_M;
 const HEART_M = 1.9, BLADE_M = 2.4, STONE_M = 1.15, STONE_REACH_M = 3.4;
-/** A runner is through a stone in a sixth of a second (game/locomotion.ts), and it is theirs. None is taken before the last of them has risen
- *  (scene.tsx Stone), so whoever runs on as the wave falls takes none unread. */
+/** A runner is through a stone in a sixth of a second (game/locomotion.ts), and it is theirs if it is the one they look at: whoever only brushed one, or was thrown into it, had a power
+ *  they never chose. None is taken before the last of them has risen (scene.tsx Stone), so whoever runs on as the wave falls takes none unread. */
 const TAKE_S = 0.09, RISEN_MS = 700;
 const REST_MOST_MS = 30000, BREATH_MS = 1900, EMPTY_MS = 1600;
 const WAKE_M = 48; // the beam's foot and a little round it
@@ -346,7 +346,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
     middle: () => { const s = site(); return s && { x: s.x, z: s.z }; },
     near: (m: number) => !!site() && kit.near(me(), m),
     ground: footY,
-    offers: () => offers as readonly Offer[],
+    offers: () => offers as readonly Offer[], looked: seenStone,
     boons: () => part?.boons ?? null,
     vents: () => vents as readonly Vent[],
     ride: () => ride,
@@ -357,7 +357,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
       const run = record().run;
       if (!run || !part || part.over || !upThere(me())) return null;
       const all = mine(), boss = all.find((e) => e.missionBoss);
-      return { wave: run.wave, phase: run.phase, left: all.length + getState().riftToCome, boons: part.boons, offers: offers.map((o) => o.id), seen: seenStone(), prize: nextPrize(record().best), boss: boss ? { type: boss.type, health: boss.health / boss.maxHealth } : null };
+      return { wave: run.wave, phase: run.phase, left: all.length + getState().riftToCome, boons: part.boons, offers: offers.map((o) => o.id), seen: seenStone()?.id ?? null, prize: nextPrize(record().best), boss: boss ? { type: boss.type, health: boss.health / boss.maxHealth } : null };
     },
     goal() {
       if (!site()) return null;
@@ -447,8 +447,9 @@ export function makeRift(deps: MissionDeps<GameState>) {
       stepVents(p);
       const b = boons();
       if (b && record().run?.phase === 'fight' && upThere(p)) powers.step(b, p);
+      const seen = seenStone();
       if (now() - offeredAt > RISEN_MS) for (const o of offers) {
-        const inIt = Math.hypot(o.x - p.x, o.z - p.z) < STONE_M;
+        const inIt = Math.hypot(o.x - p.x, o.z - p.z) < STONE_M && (o.taking > 0 || o === seen);
         o.taking = inIt ? Math.min(1, o.taking + stage.dt / TAKE_S) : Math.max(0, o.taking - stage.dt * 3);
         if (o.taking >= 1) { take(o); break; }
       }
@@ -473,9 +474,9 @@ export function makeRift(deps: MissionDeps<GameState>) {
     return o && o.d < STONE_REACH_M + 1 ? o.q : null;
   }
   /** The one in the middle of the player's view, whose words the screen repeats large. */
-  function seenStone(): BoonId | null {
+  function seenStone(): Offer | null {
     const e = getState().gameCamera?.matrixWorld.elements;
-    return e && offers.length ? aimedAt(me(), { x: -e[8], y: 0, z: -e[10] }, 14)?.id ?? null : null;
+    return e && offers.length ? aimedAt(me(), { x: -e[8], y: 0, z: -e[10] }, 14) : null;
   }
   /** The power's stone the player looks at from close by. */
   function aimedAt(at: Xyz, dir: Xyz, reach = STONE_REACH_M): Offer | null {

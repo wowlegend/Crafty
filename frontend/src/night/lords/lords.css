@@ -30,3 +30,10 @@
 .lord-fallen { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; opacity: 0.85; }
 .lord-fallen span { display: inline-flex; align-items: center; gap: 5px; font-size: 15px; }
 [data-calm] :is(.lord-word, .lord-end b, .lord-sign) { animation: none; transition: none; }
+/* Under Continue on the title. */
+.title-tonight { margin: -4px 0 12px; max-width: 25em; font-size: 16px; line-height: 1.3; color: rgb(var(--ui-text)); text-shadow: 0 1px 6px rgb(5 14 20 / 0.95); text-wrap: balance; animation: lord-in 700ms ease-out; }
+.title-tonight b { font-weight: 600; }
+@keyframes lord-in { from { opacity: 0; } }
+[data-calm] .title-tonight { animation: none; }
+@media (max-aspect-ratio: 1/1) { .title-tonight { margin-inline: auto; } }
+@media (max-height: 640px) and (min-aspect-ratio: 1/1) { .title-tonight { margin: -2px 0 3px; font-size: 15px; } .title-tonight .lord-leaves { display: none; } }

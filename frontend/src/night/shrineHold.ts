@@ -20,6 +20,8 @@ export const HOLD = Object.freeze({
   startRadius: SHRINE_START_M,
   /** The ring the player holds, metres from the crystal. */
   defendRadius: 14,
+  /** And once its keeper has come, which walks in from outside the ring and is followed wherever the blows throw it. */
+  huntRadius: 32,
   graceMs: 5000,
   waves: 3,
   /** The next wave comes a breath after no more than this many of the last still stand, or this long after it whoever does. */
@@ -110,7 +112,7 @@ export function createHold(site: ShrineSite, now: number): Hold {
  */
 export function stepHold(ev: Hold, { now, x, z, alive, standing, keeper }: { now: number; x: number; z: number; alive: boolean; standing: number; keeper: boolean }): HoldStep {
   if (!alive) return { ev, waves: [], outcome: 'failed', reason: 'fell' };
-  const inside = Math.hypot(x - ev.x, z - ev.z) <= HOLD.defendRadius;
+  const inside = Math.hypot(x - ev.x, z - ev.z) <= (ev.wave === HOLD.waves ? HOLD.huntRadius : HOLD.defendRadius);
   const outsideSince = inside ? null : (ev.outsideSince ?? now);
   if (ev.wave === HOLD.waves && !keeper) return { ev: { ...ev, outsideSince, left: 0 }, waves: [], outcome: 'lit', reason: null };
   if (outsideSince !== null && now - outsideSince >= HOLD.graceMs) return { ev, waves: [], outcome: 'failed', reason: 'left' };

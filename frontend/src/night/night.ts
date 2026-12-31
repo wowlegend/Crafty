@@ -17,7 +17,7 @@ import { t } from '../i18n/i18n.ts';
 import { watchNights } from './lastNight.ts';
 import { watchFilm } from './film/nightFilm.ts';
 import { SendNight } from './SendNight.tsx';
-import { called, LordBar, TonightCard } from './lords/hud.tsx';
+import { AtTitle, called, LordBar, TonightCard } from './lords/hud.tsx';
 import { makeGroupPlacer } from './groupPlacement.ts';
 import { runKindle } from './kindle.ts';
 import { makeFirstFight, PACK } from './firstFight.ts';
@@ -99,7 +99,7 @@ export function installNight() {
   holds(useGameStore.getState());
   useGameStore.subscribe(holds);
   if (lordsOn) watchDeep(useGameStore, { fellAt: () => lastAt });
-  if (lordsOn) useGameStore.setState({ lordViews: { World: LordWorld, Bar: LordBar, Tonight: TonightCard, called, Send: SendNight } });
+  if (lordsOn) useGameStore.setState({ lordViews: { World: LordWorld, Bar: LordBar, Tonight: TonightCard, AtTitle, called, Send: SendNight } });
   if (lordsOn) { watchNights(); watchFilm(t, filmAsked); }
   // After the siege's own dawn handler, so the marchers it releases are free for the payoff's rout.
   startDawnPayoff({ store: useGameStore, mobs: () => mobsQuery.entities, later: (fn, ms) => setTimeout(fn, ms) });
