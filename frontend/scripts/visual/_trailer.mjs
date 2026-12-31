@@ -396,7 +396,7 @@ const lifted = joined(async ({ store }, H) => {
   H.mates([[1, -2.5, 8, 'Galewing Knives'], [2, 3.5, 9, null]]);
   store.setState({ carries: { 0: 1 } });
   for (const [type, x, z] of [['zombie', -3, 27], ['zombie', -5, 28], ['skeleton', -1, 28], ['zombie', -2, 30], ['duskhound', -4, 31], ['skeleton', 0, 31]]) H.come(type, x, z, { health: 160 });
-  H.script(H.keysFor([[200, 1900, 'KeyW'], [4400, 5600, 'KeyW']]), H.blows([[5700, 5780], [6200, 6280], [6700, 7400]]));
+  H.script(H.keysFor([[1200, 1900, 'KeyW'], [4400, 5600, 'KeyW']]), H.blows([[5700, 5780], [6200, 6280], [6700, 7400]]));
 });
 const thrownIn = now(({ ms, S, store }, H) => {
   const dt = H.dt(ms), [a, b] = H.crew;
@@ -417,7 +417,9 @@ const thrownIn = now(({ ms, S, store }, H) => {
     H.fights(dt);
   }
   const near = H.near();
-  if (near) H.look({ x: near.e.position.x, y: near.e.position.y + 1.2, z: near.e.position.z }, dt, 4);
+  // Whom the hero looks at is what the picture shows: them all, then the friend in the air, then the nearest.
+  const eye = u < 0 ? { ...mid, y: a.y - 1.2 } : u < 1.4 ? a : near && { x: near.e.position.x, y: near.e.position.y + 1.2, z: near.e.position.z };
+  if (eye) H.look(eye, dt, u >= 0 && u < 1.4 ? 9 : 4);
   if (u < 1) H.goes(b, { x: -8, z: 14 }, dt, 1);
 });
 
