@@ -16,6 +16,8 @@ export const LAW_STEP = 2 ** 40, LAWS_MOST = 1000;
 /** The world a first visit plays: the one the opening was tuned on. */
 export const FIRST_WORLD_SEED = DEFAULT_WORLD_SEED + CARVED + SPRINGS;
 
+/** The seed with only the words that today's land is made by: what is drawn by lot from a seed is drawn from this, or a word more would move it. */
+export const landOf = (seed: number) => seed % STACKED;
 /** Whether a seed says that word. */
 export const says = (seed: number, word: number) => Math.floor(seed / word) % 2 === 1;
 

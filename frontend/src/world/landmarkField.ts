@@ -40,7 +40,7 @@ export function greatLandmarkOf(gx: number, gz: number): Landmark | null {
     for (let cx = cx0; cx < cx0 + GREAT_CELL; cx++) {
       if (!isLandmarkChunk(cx, cz)) continue;
       const site = landmarkAt(cx, cz);
-      if (site && (!best || greater(site, best, seed >= CARVED))) best = site;
+      if (site && (!best || greater(site, best, says(seed, CARVED)))) best = site;
     }
   }
   greatCache.set(key, best);
