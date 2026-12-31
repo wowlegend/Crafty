@@ -1,0 +1,5 @@
+ok   title (6 s played in 14 s) {} {"steps":195,"films":1}
+ok   first fight (34 s played in 29 s) {"weapon":"Tidepiercer","dug":0} {"steps":1022,"swings":22,"casts":12,"dodges":4,"roars":2,"metres":207}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
