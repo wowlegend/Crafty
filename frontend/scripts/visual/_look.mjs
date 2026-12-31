@@ -143,6 +143,8 @@ const overSnow = ({ S, L, ms }) => {
   C.ms = ms; cam.rotation.y += dt * (back ? Math.PI / 4 : ms < 9200 ? 0.16 * Math.sin(ms / 1500) : 0);
   C.setStick(0, ms > 3600 && ms < 8600 ? 1 : ms > 400 && ms <= 3600 ? 0.45 : 0);
 };
+/** What a shot does goes to the page as its own words, so what it was made with goes along: `filled(make, 1, 2)` reads as `(make)(1, 2)`. */
+const filled = (make, ...given) => ({ toString: () => `(${make})(${given.map((v) => (typeof v === 'function' ? `(${v})` : JSON.stringify(v))).join(', ')})` });
 /** The Wanderer (render/Wanderer.tsx) comes over the meadow, goes by over whoever films, and on; `clock` is where on its way it is met, `by` how far to its right one stands, `far` how far before it. */
 const metBy = (clock0, far, by) => async ({ S, store, use, clock }) => {
   const [{ mobsQuery, ecs }, { setView }, { surfaceBlockAt }, { wandererLive, wanderer }, { islebackLive }, { visitAt }] = await Promise.all(['/src/ecs/world.ts', '/src/fight/viewPick.ts', '/src/world/climate.ts', '/src/world/wandererHere.ts', '/src/world/islebackHere.ts', '/src/world/islebackWay.ts'].map(use));
@@ -170,7 +172,7 @@ const passingBy = ({ S, L, ms }) => {
   cam.rotation.x += (Math.min(0.62, Math.atan2(at.y - 10 - me.y, off) * 0.8) - cam.rotation.x) * Math.min(1, dt * 1.4);
 };
 /** On its back while it lies, as it wakes, gets up and walks off with whoever is there. The clock runs `before` its waking on. */
-const onIt = (bed, before) => async (o) => {
+const onIt = (bed, before, metBy) => async (o) => {
   const { S, use, clock } = o, [{ wanderer, wandererLive, seat, LANDING }, W] = await Promise.all(['/src/world/wandererHere.ts', '/src/world/wanderer.ts'].map(use));
   await metBy(230, 20, 20)(o); // its walk is laid by then
   const { walk } = wanderer, from = walk.rests[bed].at / (walk.long / W.WALKS) + bed * W.REST + W.REST - 46 - before, at = seat.at.clone().set(LANDING.x + 5, LANDING.y + 2.6, LANDING.z + 5);
@@ -208,11 +210,11 @@ export const LOOK = {
     camera: (t, p) => ({ eye: inPlace(p, [-3 - ease(t) * 4, 5 + ease(t) * 2.4, 1 + ease(t) * 2]), look: inPlace(p, [-64, 10 + ease(t) * 26, 50]), fov: 62 - ease(t) * 6 }) },
   stag: { size: [1280, 720], at: 0.7, weather: 'fair', seconds: 19, ready: stalk, each: stalking, begin: () => {}, wait: 14000 },
   fireflies: { size: [1280, 720], at: 0.665, weather: 'fair', seconds: 22, ready: inWood, each: amongFlies, begin: () => {}, wait: 14000 },
-  wanderer: { size: [1280, 720], at: 0.17, weather: 'fair', seconds: 26, ready: metBy(236, 110, 42), each: passingBy, begin: () => {}, wait: 16000 },
-  'wanderer-night': { size: [1280, 720], at: 0.7, weather: 'fair', seconds: 16, ready: metBy(215, 105, 80), each: passingBy, begin: () => {}, wait: 16000 },
-  'wanderer-ride': { size: [1280, 720], at: 0.3, weather: 'fair', seconds: 34, ready: onIt(0, 6), each: ridden, begin: () => {}, wait: 16000 },
-  'wanderer-ride-dusk': { size: [1280, 720], at: 0.485, weather: 'fair', seconds: 30, ready: onIt(1, 4), each: ridden, begin: () => {}, wait: 16000 },
-  'wanderer-bay': { size: [1280, 720], at: 0.46, weather: 'fair', seconds: 16, ready: metBy(2440, 95, 75), each: passingBy, begin: () => {}, wait: 16000 },
+  wanderer: { size: [1280, 720], at: 0.17, weather: 'fair', seconds: 26, ready: filled(metBy, 236, 110, 42), each: passingBy, begin: () => {}, wait: 16000 },
+  'wanderer-night': { size: [1280, 720], at: 0.7, weather: 'fair', seconds: 16, ready: filled(metBy, 215, 105, 80), each: passingBy, begin: () => {}, wait: 16000 },
+  'wanderer-ride': { size: [1280, 720], at: 0.3, weather: 'fair', seconds: 34, ready: filled(onIt, 0, 6, metBy), each: ridden, begin: () => {}, wait: 16000 },
+  'wanderer-ride-dusk': { size: [1280, 720], at: 0.485, weather: 'fair', seconds: 30, ready: filled(onIt, 1, 4, metBy), each: ridden, begin: () => {}, wait: 16000 },
+  'wanderer-bay': { size: [1280, 720], at: 0.46, weather: 'fair', seconds: 16, ready: filled(metBy, 2440, 95, 75), each: passingBy, begin: () => {}, wait: 16000 },
   tracks: { size: [1280, 720], at: 0.435, weather: 'fair', seconds: 15, ready: onFreshSnow, each: overSnow, begin: () => {}, wait: 14000 },
   herds: { size: [1280, 720], at: 0.11, weather: 'fair', seconds: 16, ready: meet, each: meeting, begin: () => {}, wait: 12000 },
   'herds-dusk': { size: [1280, 720], at: 0.465, weather: 'fair', seconds: 16, ready: meet, each: meeting, begin: () => {}, wait: 12000 },
