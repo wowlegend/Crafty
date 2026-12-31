@@ -16,11 +16,12 @@ import { alliesQuery, ecs, mobsQuery } from '../ecs/world.ts';
 import type { Mob } from '../ecs/entity.ts';
 import { MOB_TYPES, mobEntity } from '../game/mobTypes.ts';
 import { canBind, snareTakes } from '../game/allegiance.ts';
-import { BEATEN_MS, beaten, isBeaten } from '../game/spare.ts';
+import { BEATEN_MS } from '../game/spare.ts';
 import { ELITE_RANKS } from '../game/eliteRank.js';
 import { DAMAGE_KINDS, GameMethods, type DamageKind } from '../GameMethods.ts';
 import type { DamageSource, Judged } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
+import { leavesHome } from '../world/squadChoices.ts';
 import type { Flat, Point, Triple } from '../types/place.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { damageArgsForAttack } from '../game/mobDamage.ts';
@@ -554,9 +555,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
       const r = record(m.id, owner, host ? vetted(m, was) : m, had ? [had.x, had.y, had.z] : p);
       const e = drawn(r);
       if (!e) return;
-      const lay = e.beatenUntil;
       applyFacts(e, r.m.f, was, host ? isRunners : null);
-      if (e.beatenUntil !== lay && isBeaten(e, worldNow())) beaten.at = worldNow(); // it is there for this player's taking too
     },
     gone(from, { id }) {
       if (isInt(id)) bound.delete(id);
@@ -732,8 +731,7 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
       const by = host && isInt(b) ? b : self();
       if (by !== self()) { if (boundBy.get(id) === by) send(by, { t: 'lost', id }); boundBy.set(id, from); return; }
       const ally = alliesQuery.entities.find((e) => e.id === id);
-      if (!ally) return;
-      ecs.remove(ally);
+      if (ally) ecs.remove(ally); else if (!leavesHome(useGameStore, id)) return;
       useGameStore.getState().addNotification?.('coop.bindLost', 'info');
     },
     // Only what a hand can lift is given: no guardian, and none in another's (powers/bodies.ts grip lifts it for a minute).

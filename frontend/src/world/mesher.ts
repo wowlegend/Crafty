@@ -19,6 +19,8 @@ export interface LandMesh {
   surfaceIndexCount?: number;
   /** And the indices from here on are solid and not drawn: blocks a model stands over (the Rift's island). */
   drawnIndexCount?: number;
+  /** And from here on it is glass, solid and drawn see-through (panes.ts). */
+  glassFrom?: number;
 }
 
 // 32-bit: the key needs 26 bits (8 type + 2 dir + 8 AO + 8 biome). It was 16-bit while the key was only

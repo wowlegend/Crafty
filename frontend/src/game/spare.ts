@@ -9,16 +9,15 @@ import { canBind } from './allegiance.ts';
 /** How long it lies there, ms; and how long nothing hurts it, so that the end of a flurry does not finish it. */
 export const BEATEN_MS = 7000, SAFE_MS = 1300;
 
-/** When the player last reached for a creature, world ms: one they have had before is spared too while they mean to have another. */
-export const reached = { at: -Infinity };
-export const REACH_MS = 10_000;
-
-/** When one was last beaten, world ms. */
-export const beaten = { at: -Infinity };
+/** When the player last reached for a creature, world ms, and which stood in their aim: their pets leave that one to them, however strong it still
+ *  is, and it is beaten before it is dead whatever it is ("there needs to be a STOP button for pets", playtest, 31 Dec 2026). */
+export const reached: { at: number; id: EntityId | null } = { at: -Infinity, id: null };
+export const REACH_MS = 15_000;
+export const isAskedFor = (e: Pick<Mob, 'id'>, now: number): boolean => e.id === reached.id && now - reached.at < REACH_MS;
 
 export const isBeaten = (e: Pick<Mob, 'beatenUntil'>, now: number): boolean => now < (e.beatenUntil ?? 0);
-/** Whether the squad and what flies by itself leave `e` alone: the thread is on it (`held`), or it lies there for the taking. */
-export const isSpared = (e: Pick<Mob, 'id' | 'beatenUntil'>, now: number, held: EntityId | null): boolean => e.id === held || isBeaten(e, now);
+/** Whether the squad and what flies by itself leave `e` alone: the thread is on it (`held`), it was asked for, or it lies there for the taking. */
+export const isSpared = (e: Pick<Mob, 'id' | 'beatenUntil'>, now: number, held: EntityId | null): boolean => e.id === held || isAskedFor(e, now) || isBeaten(e, now);
 
 /** What of `damage` one that lies beaten takes: a blow that is meant for it, once the flurry is over. A friend's is meant unless it only `seeps`. */
 export const onBeaten = (e: Mob, damage: number, source: DamageSource, now: number, seeps = false): number =>
@@ -28,7 +27,6 @@ export const onBeaten = (e: Mob, damage: number, source: DamageSource, now: numb
 export function spared(e: Mob, damage: number, source: DamageSource, now: number, wanted: () => boolean, seeps = false): number {
   if (isBeaten(e, now)) return onBeaten(e, damage, source, now, seeps);
   if (e.beatenUntil !== undefined || e.health - damage > 0 || !canBind(e) || !(isPlayerSource(source) || source === 'ally' || source === 'friend') || !wanted()) return damage;
-  beaten.at = now;
   e.beatenUntil = now + BEATEN_MS;
   e.staggerUntil = Math.max(e.staggerUntil ?? 0, e.beatenUntil);
   e.burnUntil = 0;

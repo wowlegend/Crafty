@@ -5,7 +5,7 @@ import type { Line } from '../i18n/i18n.ts';
 import type { IconName } from '../ui/primitives/Icon.tsx';
 
 /** The verbs the frame loop reports through EVENTS.verbUsed. */
-export const VERBS = ['dodge', 'heavy', 'perfectDodge', 'grab', 'snare', 'roar', 'break'] as const;
+export const VERBS = ['dodge', 'heavy', 'perfectDodge', 'grab', 'snare', 'roar', 'break', 'ambush'] as const;
 export type Verb = (typeof VERBS)[number];
 
 /** A mark with its two lines in the Journal: one without words does not compile. */
@@ -47,6 +47,7 @@ const FEAT_ROWS: readonly Mark[] = [
   { id: 'feat_snare', title: 'Soulbound', icon: 'magic', verb: 'snare', target: 1 },
   { id: 'feat_roar', title: 'Wildheart', icon: 'strength', verb: 'roar', target: 1 },
   { id: 'feat_imbue', title: 'Elemancer', icon: 'fire', verb: 'break', target: 1 },
+  { id: 'feat_ambush', title: 'Soft Tread', icon: 'footprints', verb: 'ambush', target: 1 },
   { id: 'feat_siege', title: 'Held the Hearth', icon: 'shield', stat: 'sieges', target: 1 },
 ];
 /** The feats, in the Journal's order. */

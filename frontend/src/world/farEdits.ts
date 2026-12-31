@@ -63,6 +63,19 @@ export function createFarEdits(surfaceY: (x: number, z: number) => number) {
       }
       return [...touched.values()];
     },
+    /** What each changed chunk holds, as a number: the same for the same cells. */
+    marks() {
+      const out = new Map<string, number>();
+      for (const [key, columns] of chunks) {
+        let sum = 0;
+        for (const [column, cells] of columns) {
+          const [x, z] = column.split('_').map(Number);
+          for (const [y, block] of cells) { let h = Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791) ^ Math.imul(block + 1, 40503); h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d); sum = (sum + (h ^ (h >>> 13))) >>> 0; }
+        }
+        out.set(key, sum);
+      }
+      return out;
+    },
     /** Every column dug down between two corners, metres. */
     digs(x0: number, z0: number, x1: number, z1: number) {
       const out: Dug[] = [];

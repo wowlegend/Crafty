@@ -466,6 +466,38 @@ const rider = ({ S, ms }) => {
   key('Space', on > 17000 && on < 17400);
 };
 
+/** The village with the player's own creatures in it: a walk among them, one that comes along, a hound that is won, and a newt that has grown. */
+const pals = async ({ S, store, use }) => {
+  const [{ mobsQuery, alliesQuery, ecs }, { loadCreatures }, { residents }] = await Promise.all(['/src/ecs/world.ts', '/src/creatures/creatureLoader.ts', '/src/pets/homeCreatures.ts'].map(use));
+  await loadCreatures();
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
+  store.setState({ level: 8, binds: 3, controlsSeen: true, controlsCardDone: true, fieldGuide: { seen: ['scorchnewt'], bound: ['scorchnewt'] }, home: ['aurorel', 'calderox', 'cow', 'runekit', 'geodolith', 'frostkit', 'stormbell', 'pig', 'coalkid'].map((type) => ({ type })), squad: [{ type: 'scorchnewt', wins: 9 }], worldLoadedAt: Date.now() });
+  const rb = S().playerRigidBodyRef.current, cam = S().gameCamera, x = -1, z = 19;
+  rb.setTranslation({ x, y: S().getMobGroundLevel(x, z) + 1.2, z }, true); rb.setLinvel?.({ x: 0, y: 0, z: 0 }, true);
+  cam.rotation.order = 'YXZ'; cam.rotation.set(-0.05, 0, 0);
+  window.__pals = { residents, mobs: mobsQuery, allies: alliesQuery, keys: new Set() };
+  window.__film.told = () => JSON.stringify({ at: rb.translation(), home: S().home, squad: S().squad, out: residents().map((r) => [r.type, +r.x.toFixed(1), +r.y.toFixed(1), +r.z.toFixed(1)]) });
+};
+const palling = ({ S, store, ms }) => {
+  const C = window.__pals, cam = S().gameCamera, rb = S().playerRigidBodyRef.current, p = rb.translation();
+  const key = (code, on) => { if (on === C.keys.has(code)) return; if (on) C.keys.add(code); else C.keys.delete(code); document.body.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code, bubbles: true })); };
+  const dt = Math.min(0.1, Math.max(0, ms - (C.ms ?? 0)) / 1000); C.ms = ms;
+  if (ms < 1) return;
+  const look = (to, k = 2, pitch = -0.08) => { const off = Math.atan2(-(to.x - p.x), -(to.z - p.z)) - cam.rotation.y; cam.rotation.y += Math.atan2(Math.sin(off), Math.cos(off)) * Math.min(1, dt * k); cam.rotation.x += (pitch - cam.rotation.x) * Math.min(1, dt * k); };
+  const friend = C.residents().find((r) => r.type === 'aurorel'), far = friend ? Math.hypot(friend.x - p.x, friend.z - p.z) : 0;
+  if (ms < 5500) { look({ x: 0, z: -4 }); key('KeyW', ms > 700 && p.z > 9); return; }
+  if (ms < 12000) { if (friend) { look(friend); key('KeyW', far > 3.4); if (far < 3.7 && ms > 7500) key('KeyG', true); } else { key('KeyW', false); key('KeyG', false); } return; }
+  key('KeyG', false); key('KeyW', false);
+  if (ms < 24000) {
+    look({ x: 0, z: 40 }, 3);
+    if (!C.hound && ms > 13000) { const x = p.x + 0.5, z = p.z + 6.5, id = S().spawnMob(x, z, 'duskhound'); C.hound = [...C.mobs.entities].find((e) => e.id === id); if (C.hound) { C.hound.health = C.hound.maxHealth * 0.2; C.hound.staggerUntil = Infinity; } }
+    key('KeyX', ms > 15200 && ms < 17000);
+    return;
+  }
+  const newt = [...C.allies.entities].find((a) => a.type === 'scorchnewt');
+  if (newt && ms > 25000) { look(newt.position, 3); newt.creatureWins = 10; }
+};
+
 export const SHOTS = {
   ...TRAILER,
   ...Object.fromEntries(['t-horde', 't-horde-tall'].map((k) => [k, { ...TRAILER[k], ready: horde, each: nearing }])),
@@ -486,6 +518,7 @@ export const SHOTS = {
   'carp-tall': { size: [720, 1280], at: 0.1, weather: 'fair', seconds: 14.2, keep: [[1.9, 14.2]], ready: carp, each: leaper, begin: () => {}, wait: 6000 },
   carp: { size: [1280, 720], at: 0.1, weather: 'fair', seconds: 14.2, keep: [[3.2, 6.6], [7.1, 9.2], [9.7, 14.2]], ready: carp, each: leaper, begin: () => {}, wait: 6000 },
   isle: { size: [1280, 720], at: 0.42, weather: 'fair', seconds: 34, ready: isle, each: rider, begin: () => {}, wait: 4000 },
+  pals: { size: [1280, 720], at: 0.1, weather: 'fair', seconds: 34, ready: pals, each: palling, begin: () => {}, wait: 4000 },
   mine: { size: [1280, 720], at: 0.17, weather: 'clear', seconds: 60, ready: mine, each: mining, begin: () => {}, wait: 12000 },
   giant: { size: [1280, 640], at: 0.1, weather: 'fair', seconds: 7.2, loop: 0.8, where: island, begin: wake, wait: 1500,
     camera: (t, p) => ({ eye: inPlace(p, [13 - ease(t) * 3, 2.4 + ease(t) * 0.6, 72 - ease(t) * 5]), look: inPlace(p, [0, 9 + ease(t * 1.4) * 7.5, 0]), fov: 63 }) },

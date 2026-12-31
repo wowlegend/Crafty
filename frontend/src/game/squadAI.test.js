@@ -91,3 +91,44 @@ describe('an ally strikes a big body from its edge', () => {
     expect(r.moves).toHaveLength(1);
   });
 });
+
+describe('nobody stands before the lens', () => {
+  const NORTH = { x: 0, z: -1 };
+  /** The squad for `s` seconds, with the player at `hero(t)`, looking north. */
+  function play(allies, s, hero, foes = [], more = {}) {
+    for (let t = 0; t < s; t += 1 / 15) {
+      const { moves, teleports } = stepSquad(allies, foes, hero(t), t, true, { look: NORTH, ...more });
+      for (const m of [...teleports, ...moves]) { const a = allies.find((x) => x.id === m.id); a.position.x = m.x; a.position.z = m.z; }
+    }
+    return allies;
+  }
+  const three = () => ['cow', 'duskhound', 'zombie'].map((type, i) => ally({ id: i + 1, type, position: { x: i - 1, y: 10, z: 3 + i } }));
+  const before = (a, hero) => Math.abs(a.position.x - hero.x) < 1.4 && a.position.z - hero.z < 5.5 && a.position.z - hero.z > -5;
+
+  it('after a walk they stand at both sides of the player, near, and in the picture', () => {
+    const all = play(three(), 16, (t) => ({ x: 0, z: -4 * Math.min(t, 8) })), end = { x: 0, z: -32 };
+    expect(all.filter((a) => before(a, end))).toEqual([]);
+    expect(all.every((a) => Math.hypot(a.position.x - end.x, a.position.z - end.z) < 7)).toBe(true);
+    expect(new Set(all.map((a) => Math.sign(a.position.x))).size).toBe(2);
+  });
+
+  it('they fight at a foe\'s sides, not between it and the player', () => {
+    const foe = hostile({ position: { x: 0.2, y: 10, z: -3.4 }, health: 5000, maxHealth: 5000 });
+    expect(play(three(), 8, () => P, [foe]).filter((a) => before(a, P))).toEqual([]);
+  });
+
+  it('a wide one strikes from the foe\'s side and stands still there, not in and out of reach', () => {
+    const foe = hostile({ position: { x: 0, y: 10, z: -4 }, health: 5000, maxHealth: 5000 }), a = ally({ type: 'mossbrute', bodySize: [2, 2, 2], position: { x: 0.3, y: 10, z: 0 } });
+    play([a], 6, () => P, [foe]);
+    const { x, z } = a.position;
+    play([a], 3, () => P, [foe]);
+    expect(Math.hypot(a.position.x - x, a.position.z - z)).toBeLessThan(0.05);
+    expect(Math.hypot(x, z + 4)).toBeLessThanOrEqual(2.2);
+    expect(Math.abs(x)).toBeGreaterThan(1.4);
+  });
+
+  it('in a passage with no room at the sides they come after the player still', () => {
+    const [a] = play([ally({ position: { x: 0, y: 10, z: 14 } })], 8, () => P, [], { clear: () => false });
+    expect(Math.hypot(a.position.x, a.position.z)).toBeLessThan(5.5);
+  });
+});

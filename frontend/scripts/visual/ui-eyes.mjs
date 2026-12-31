@@ -66,6 +66,26 @@ const SCREENS = {
     await store(page, { ...CLOSED, ...patch, gameStarted: true });
     await page.waitForTimeout(900);
   }])),
+  // A creature that came and lives at home for want of a place, and one that has grown; then the squad's page with some at home (ui/hud/Friend.tsx, ui/SquadPage.tsx).
+  friend: async (page) => {
+    await page.evaluate(() => import('/src/creatures/creatureLoader.ts').then((m) => m.loadCreatures()));
+    const tells = async (up, home, name) => {
+      await store(page, { ...CLOSED, gameStarted: true, binds: 2, level: 6, squad: [{ type: 'scorchnewt' }, { type: 'duskhound' }], home });
+      await page.evaluate(async (n) => { (await import('/src/ui/friendNews.ts')).useFriendNews.setState({ waiting: [n], up: null }); }, up);
+      await page.waitForSelector('[data-testid=friend-card]', { timeout: 15000 });
+      await page.waitForTimeout(2200);
+      await shot(page, name);
+      await page.evaluate(async () => { (await import('/src/ui/friendNews.ts')).useFriendNews.setState({ waiting: [], up: null }); });
+    };
+    await tells({ kind: 'joined', type: 'aurorel', home: true, first: true }, [{ type: 'aurorel' }], 'friend-legend');
+    await tells({ kind: 'grown', type: 'slagrunner', from: 'scorchnewt', first: true }, [], 'friend-grown');
+    await store(page, { ...CLOSED, showFieldGuide: true, home: ['aurorel', 'cow', 'frostkit', 'calderox', 'pig'].map((type) => ({ type })) });
+    await page.waitForTimeout(1200);
+    await page.getByTestId('squad-card-home 0').click();
+    await page.waitForTimeout(600);
+    await shot(page, 'friend-page');
+    return true;
+  },
   // With three more worlds kept, so the list is judged with something in it.
   worlds: async (page) => {
     await page.evaluate(() => {

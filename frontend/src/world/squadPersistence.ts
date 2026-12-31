@@ -6,11 +6,13 @@ import { ecs, alliesQuery } from '../ecs/world.ts';
 import { squadCap } from '../game/soulbind.ts';
 import { bound } from '../game/allegiance.ts';
 import { rosterOf } from '../game/squadRoster.ts';
+import { HOME_MOST } from '../game/homeRoster.ts';
 import { HYBRIDS, hybridAlly, type Hybrid } from '../game/hybrids.ts';
 import { MOB_TYPES, mobEntity } from '../game/mobTypes.ts';
 import { FOLLOW_RING } from '../game/squadAI.ts';
 import { groundForMover } from '../game/mobFloor.ts';
 import { BASE_CAPSULE } from '../game/beasts.ts';
+import type { Line } from '../i18n/i18n.ts';
 
 /** Where a rebuilt creature stands: just outside the squad's follow ring round the player, spread by its place in the roster, so that its first steps walk
  *  it in, and half a block over the floor there; where no floor is known yet, over the player's feet. */
@@ -53,10 +55,19 @@ function standing(state: GameState, turn: number) {
   return new Vector3(x, (floor !== null && Number.isFinite(floor) ? floor : feet) + 0.5, z);
 }
 
-/** A creature of `type` joins the squad at the player, as a bind would leave it (the starter a new world offers). Null for a type not known yet. */
-export function adoptCreature(store: Pick<StoreApi<GameState>, 'getState'>, type: string) {
-  if (!buildable({ type })) return null;
-  return ecs.add(allyFor({ type }, `ally_${++minted}`, standing(store.getState(), 0)));
+/** Those there was no more room for at the player's side, whose bodies are gone already, live in the village from now on, as far as there is room. */
+export function housed(store: Pick<StoreApi<GameState>, 'getState' | 'setState'>, gone: readonly Ally[]): void {
+  if (!gone.length) return;
+  const s = store.getState(), all = [...s.home, ...rosterOf(gone)];
+  store.setState({ home: all.slice(0, HOME_MOST) });
+  for (const { type } of all.slice(HOME_MOST)) s.addNotification?.('notice.squad.gone', 'info', { vars: { name: { key: `mob.${type}.one` as Line } }, each: true });
+}
+
+/** A creature joins the squad, as a bind would leave it: `at` a place, or at the player (the starter a new world offers, or one called from home).
+ *  Null for a type not known yet. */
+export function adoptCreature(store: Pick<StoreApi<GameState>, 'getState'>, entry: Member, at?: { x: number; y: number; z: number } | null) {
+  if (!buildable(entry)) return null;
+  return ecs.add(allyFor(entry, `ally_${++minted}`, at ? new Vector3(at.x, at.y, at.z) : standing(store.getState(), 0)));
 }
 
 /** What has fallen stands up again on the player's side until `until`, on the world's clock (the rune Rise). It is not bound: no save
@@ -107,14 +118,18 @@ export function installSquadPersistence(store: StoreApi<GameState>, { onWaiting 
   };
   // The cap (the snare gate, player/snare.ts, and the release, game/allegiance.ts releaseOverCap) counts bodies, so a
   // bind made while saved creatures waited could fill their slots, and the release would then take the weakest, often
-  // the saved creatures. The saved squad comes first: the binds made since, newest first, give their slots back.
+  // the saved creatures. The saved squad comes first: the binds made since, newest first, go home.
   const joinWaiting = () => {
     const ready = waiting.filter(buildable);
     if (!ready.length) return;
     waiting = waiting.filter((e) => !buildable(e));
     const mine = bound(alliesQuery.entities), since = mine.filter((e) => !rebuilt.has(e));
     const over = mine.length + ready.length - squadCap(store.getState().binds);
-    if (over > 0) for (const e of since.slice(-over).reverse()) ecs.remove(e);
+    if (over > 0) {
+      const back = since.slice(-over);
+      for (const e of back) ecs.remove(e);
+      housed(store, back);
+    }
     place(ready);
     sync();
   };

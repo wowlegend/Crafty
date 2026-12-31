@@ -8,7 +8,8 @@ import type { Point, Triple } from '../types/place.ts';
 import { GameMethods, type DamageKind, type DamageSource, type Judged } from '../GameMethods.ts';
 import { bound, canBind, convertMobToAlly } from '../game/allegiance.ts';
 import { isCreature } from '../game/creatures.ts';
-import { isBeaten, onBeaten, REACH_MS, reached, spared } from '../game/spare.ts';
+import { REACH_MS, isAskedFor, isBeaten, onBeaten, reached, spared } from '../game/spare.ts';
+import { roomAtHome } from '../world/squadChoices.ts';
 import { canPlayerDamage, damageableInCone, nearestDamageable } from '../combat/targeting.ts';
 import { isPlayerSource, isDirectPlayerHit, isPlayersBlow, attributionSource } from '../combat/damageSource.ts';
 import { sparkFor, hitKnockback } from '../game/mobHitFx.ts';
@@ -25,7 +26,8 @@ import { DEATH_DISSOLVE_MS } from '../game/deathFx.ts';
 import { hitstopForHit } from '../game/hitstop.ts';
 import { riposteDamage } from '../game/perfectDodge.ts';
 import { glassDealt } from '../game/relics.ts';
-import { worldNow } from '../game/worldClock.ts';
+import { leaderNow, worldNow } from '../game/worldClock.ts';
+import { startle } from '../game/wildLife.ts';
 import { BALANCE, isDown, throughPlate, tips } from '../game/greatOnes.ts';
 import { spillPurse, spillWisps } from '../drops/spill.ts';
 import { playerSensePoint } from './playerSensePoint.ts';
@@ -43,15 +45,18 @@ import { countFalls } from '../fight/greatFoes.ts';
 import { showNumber, showWord } from '../fight/numbers.ts';
 
 const _from = { x: 0, y: 0, z: 0 };
+const HAND_TO_HAND_M = 5;
 /** The light blows, one after another, that bring a great one to its knee when none of them is an answer to a blow of its own. */
 const BLOWS_TO_TIP = 24;
 
-/** Whether the player would have this one: they can bind, somebody more can follow them, and it is of a kind they never had, or they have just reached
- *  for one, a calm beast too (game/spare.ts). */
+/** Whether the player would have this one: they can bind, one more has a place with them or at home, and they have just reached for it, or it is a
+ *  creature or a hound of a kind they never had (game/spare.ts). A calm beast is wanted when they reach for any. */
 function wantsIt(entity: Mob): boolean {
-  const { binds, fieldGuide } = useGameStore.getState();
-  if (bound(alliesQuery.entities).length >= binds) return false;
-  return isCreature(entity.type) && !fieldGuide.bound.includes(entity.type) || (isCreature(entity.type) || !!entity.passive) && worldNow() - reached.at < REACH_MS;
+  const s = useGameStore.getState(), now = worldNow();
+  if (!s.binds || (bound(alliesQuery.entities).length >= s.binds && !roomAtHome(s))) return false;
+  if (isAskedFor(entity, now)) return true;
+  if ((isCreature(entity.type) || !!entity.passive) && now - reached.at < REACH_MS) return true;
+  return isCreature(entity.type) ? !s.fieldGuide.bound.includes(entity.type) : entity.type === 'duskhound' && ![...s.squad, ...s.home].some((m) => m.type === 'duskhound' || m.type === 'grimhound');
 }
 
 /** Every blow on a monster lands here, and every death is paid here: it installs damageMob, killMob, captureMob and the two
@@ -100,6 +105,15 @@ export const CombatSystem = () => {
       // A frozen monster breaks at the next direct blow instead (game/frost.js), and its shards fly on.
       const broken = isPlayersBlow(source) && isFrozen(entity, worldNow()), made = type;
       if (!broken && isPlayerSource(source)) damage = riposteDamage(damage, entity, worldNow());
+      // Asleep by day, or only just up (game/wildLife.ts): the first blow counts for far more, and it is a while before it can answer.
+      const caught = entity.crusted ? 1 : startle(entity, leaderNow() / 1000, worldNow(), useGameStore.getState().isDay === false);
+      if (caught > 1 && isPlayersBlow(source)) {
+        if (!broken) damage = Math.round(damage * caught);
+        fightLine.hear?.stagger([entity.position.x, entity.position.y + 0.3, entity.position.z]);
+        // From afar it is a good shot, and no soft tread.
+        const eye = useGameStore.getState().gameCamera, from = eye && playerSensePoint(eye, _from);
+        if (from && Math.hypot(entity.position.x - from.x, entity.position.z - from.z) < HAND_TO_HAND_M) emit(EVENTS.verbUsed, 'ambush');
+      }
       const judged: Judged = told ?? {};
       // The blow itself meets what it wears, and the ice breaks of what got through: whoever is frozen reels, and a plate stands open.
       if (entity.trait || entity.affix) {

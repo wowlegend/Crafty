@@ -18,6 +18,7 @@ export const DENIED = {
   'bind-shut': 'deny.bindShut',
   // Bind, where no thread starts (player/snare.ts): too healthy, a calm one nobody has struck, one that never binds, a full squad, nobody there.
   'bind-strong': 'deny.bindStrong',
+  'bind-leave': 'deny.bindLeave', // too healthy, and from now on the squad leaves it to the player
   'bind-calm': 'deny.bindCalm',
   'bind-never': 'deny.bindNever',
   'bind-full': 'deny.bindFull',
@@ -67,7 +68,6 @@ export type DenyKind = keyof typeof DENIED;
 export function deniedReason(kind: DenyKind, ctx: string | number = ''): string {
   if (kind === 'element-shut' || kind === 'bind-shut') return t(DENIED[kind], { level: ctx });
   if (kind === 'beast-back') return t(DENIED[kind], { key: ctx });
-  if (kind === 'bind-full') return t(DENIED[kind], { n: ctx });
   if (kind === 'no-block' || kind === 'no-block-forge') return t(DENIED[kind], { item: ctx || t('deny.block') });
   if (kind === 'village' || kind === 'village-way' || kind === 'village-both') return t(DENIED[kind], { m: ctx });
   return t(DENIED[kind]);

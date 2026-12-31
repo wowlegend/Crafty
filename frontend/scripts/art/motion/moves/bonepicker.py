@@ -1,5 +1,5 @@
 """The Bonepicker: a thief's gait, all knees and neck, and a pick that comes down like a woodpecker's beak."""
-from _monster import always, gape, reactions
+from _monster import always, gape, reactions, sleeps
 from cut import Cut
 
 BODY, PACK, BLADE = 'mob-bonepicker', 'mob-bonepicker', 0.55
@@ -19,6 +19,7 @@ CUTS = [
     Cut('shoot', 'Throwing', [(0, 18), (380, 41), (600, 51), (690, 58), (770, 64), (980, 78), (1400, 100)], mirror=True, live=[[670, 730]], next=950, out=1000, hand='L', then=(1000, 'idle')),
     # Away from a blade in one bound, its eyes still on it.
     Cut('hop', 'Jump_Backward', [(0, 1), (130, 4), (330, 10), (530, 17), (800, 26)], live=[[130, 140]], then=(560, 'idle')),
+    *sleeps(26, JAW),
     *reactions(26, JAW, STOOP),
     Cut('kneel', 'Zombie_Dying', [(0, 40), (900, 48), (1800, 40)], loop=True, fps=30, lean=always(1800, {'jaw': (14, 0, 0)})),
     Cut('die', 'Sword_And_Shield_Death', [(0, 8), (250, 26), (600, 40), (850, 50), (1200, 66)], lean=gape(1200, 30, 12)),
