@@ -101,7 +101,9 @@ export function lanterns(ground: number) {
   const turn = fract(float(instanceIndex).add(0.5).mul(0.61803399)).add(d.x.mul(0.002)).toVar(), age = into.sub(pow(turn, 0.72).mul(LET_GO_S)).toVar(), a = d.y.mul(6.283), out = mix(float(4), mix(float(7), float(40), d.z), smoothstep(0.02, 0.4, turn)), t = max(age, 0).toVar();
   const rise = t.mul(d.w.mul(0.45).add(1)).sub(float(1).sub(exp(t.mul(-0.5))).mul(1.4)), sway = vec3(sin(t.mul(0.31).add(d.x.mul(40))), 0, cos(t.mul(0.27).add(d.y.mul(40)))).mul(min(t.mul(0.12), 2.6));
   const gone = t.mul(t).mul(d.x.mul(0.012).add(0.03)).toVar(), aside = d.z.sub(0.5).mul(gone).mul(0.17).add(sin(gone.div(88).add(0.5)).mul(min(gone.mul(0.16), 42)));
-  const at = vec3(cos(a).mul(out), rise.add(ground + 1.5).add(sin(gone.div(61)).mul(min(gone.mul(0.05), 8))), sin(a).mul(out)).add(sway).add(vec3(NORTH[0], 0, NORTH[1]).mul(gone)).add(vec3(-NORTH[1], 0, NORTH[0]).mul(aside)).toVar();
+  const drifts = vec3(cos(a).mul(out), rise.add(ground + 1.5).add(sin(gone.div(61)).mul(min(gone.mul(0.05), 8))), sin(a).mul(out)).add(sway).add(vec3(NORTH[0], 0, NORTH[1]).mul(gone)).add(vec3(-NORTH[1], 0, NORTH[0]).mul(aside)).toVar();
+  // None drifts into the lens: it goes round whoever looks, three metres off.
+  const off = drifts.sub(cameraPosition), at = drifts.add(off.mul(max(float(3.2).div(max(length(off), 0.05)).sub(1), 0))).toVar();
   const away = length(at.sub(cameraPosition)), size = max(away.mul(0.0042), 1).mul(smoothstep(0, 1.2, age)).mul(smoothstep(LANTERN_S, LANTERN_S * 0.86, age)).mul(smoothstep(0, 1, left)), tilt = sin(t.mul(0.9).add(d.x.mul(9))).mul(0.09);
   m.positionNode = at.add(vec3(positionGeometry.x.add(positionGeometry.y.mul(tilt)), positionGeometry.y, positionGeometry.z).mul(size));
   // The flame hangs in its open foot: the paper is brightest there and red at its crown. Ribs of split cane stand dark in it, and on one side the ember spiral is painted.
