@@ -1,6 +1,7 @@
 // index.js: the robot in the page (tests/robot/run.mjs bundles this and adds it before the game's own scripts).
 import { installSteppedClock } from '../../../scripts/play/_steppedClock.js';
 import { noPicture } from '../../_support/noPicture.js';
+import { GAME_UNITS_PER_SECOND, HALF_CYCLE_UNITS } from '../../../src/game/dayNight.ts';
 import { lendPointerLock, makeHands } from './hands.js';
 import { makePlayer } from './player.js';
 import { makeByHand } from './byHand.js';
@@ -52,6 +53,16 @@ window.__robot = {
   byHand: (line) => (byHand ??= makeByHand(player))(line),
   /** Stand here for `s` seconds, and answer what comes. */
   wait: (s) => { player.limit(120_000); return player.fight({ home: see.body(), m: 12, limit: s }); },
+  /** Wait, and on past a dawn or a dusk that is near: a dawn pays coins and a prize and a dusk counts a night, so a page closed just before one would
+   *  come back with more than it was left with. */
+  async waitToLeave(s) {
+    await this.wait(s);
+    for (let i = 0; i < 12; i++) {
+      const { dawnRush, gameTime } = see.S();
+      if (!dawnRush && HALF_CYCLE_UNITS - (gameTime % HALF_CYCLE_UNITS) > 30 * GAME_UNITS_PER_SECOND) return;
+      await this.wait(5);
+    }
+  },
   state: () => see.state(),
   pulse: () => `${player.tally.steps} steps, ${JSON.stringify(see.state())}`,
   step: (n) => player.step(n),
