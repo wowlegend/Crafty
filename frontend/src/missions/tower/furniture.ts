@@ -24,14 +24,14 @@ export const flame = (put: Put, x: number, y: number, z: number, s = 1) => put('
 export function windowArch(put: Put, w: number, h: number): void {
   const n = w > 1 ? 5 : 3, xs = steps(-w / 2, w / 2, w / n), ys = steps(0, h, Math.max(0.4, h / 9)), out = arch(w, h, 10), r = put.rand;
   const pane = Array.from({ length: 400 }, () => r()), m = ys.length - 1;
-  put('glow', pave(out, xs, ys, null, (x, y, i, j) => {
+  put('pane', pave(out, xs, ys, null, (x, y, i, j) => {
     const rim = i === 1 || i === n || j === 1 || y > h - 0.02, near = Math.max(0, 1 - Math.hypot(x / w, (y / h - 0.5) * 0.9) * 1.5);
     return mix(AMBER, HOT, rim ? near * 0.3 : 0.25 + near * 0.75, (rim ? 0.8 : 0.92) + pane[(i * 17 + j) % 400] * 0.16);
   }), [0, 0, 0.02]);
   const a = w / n, gem = Array.from({ length: Math.floor((m - 1) / 2) }, (_, k) => ys[2 + 2 * k]).filter((y) => y < h - w * 0.4);
   for (const y of gem) {
     put('iron', slab([[0, -a * 0.72], [a * 0.62, 0], [0, a * 0.72], [-a * 0.62, 0]], 0.001), [0, y, 0.037], IRON);
-    put('glow', slab([[0, -a * 0.6], [a * 0.5, 0], [0, a * 0.6], [-a * 0.5, 0]], 0.001), [0, y, 0.041], BLUE);
+    put('pane', slab([[0, -a * 0.6], [a * 0.5, 0], [0, a * 0.6], [-a * 0.5, 0]], 0.001), [0, y, 0.041], BLUE);
   }
   for (const x of xs.slice(1, -1)) put('iron', pave(out, [x - 0.014, x + 0.014], [0, h]), [0, 0, 0.035], IRON);
   for (const y of ys.slice(1, -1)) put('iron', pave(out, [-w / 2, w / 2], [y - 0.014, y + 0.014]), [0, 0, 0.034], IRON);
@@ -42,7 +42,7 @@ export function windowArch(put: Put, w: number, h: number): void {
 /** A small round window of leaded amber glass. */
 export function windowRound(put: Put, r: number): void {
   const out = circle(r, 20), xs = steps(-r, r, r / 1.5);
-  put('glow', pave(out, xs, xs, null, (x, y, i, j) => mix(AMBER, HOT, 1 - Math.hypot(x, y) / r, 0.85 + ((i * 7 + j * 3) % 4) * 0.08)), [0, 0, 0.02]);
+  put('pane', pave(out, xs, xs, null, (x, y, i, j) => mix(AMBER, HOT, 1 - Math.hypot(x, y) / r, 0.85 + ((i * 7 + j * 3) % 4) * 0.08)), [0, 0, 0.02]);
   for (const x of xs.slice(1, -1)) { put('iron', pave(out, [x - 0.014, x + 0.014], [-r, r]), [0, 0, 0.034], IRON); put('iron', pave(out, [-r, r], [x - 0.014, x + 0.014]), [0, 0, 0.035], IRON); }
   put('trim', sweep(FRAME, along(roundPath(r, 20), true)));
 }
@@ -60,7 +60,7 @@ export function windowRose(put: Put, r: number, n = 12): void {
       g.quad(ids[0], ids[1], ids[4], ids[5]); g.quad(ids[1], ids[2], ids[3], ids[4]);
     }
   }
-  put('glow', g, [0, 0, 0.02]);
+  put('pane', g, [0, 0, 0.02]);
   const seg = r > 1 ? 28 : 20, bar = (w: number, h: number) => [[w, 0.02], [w * 0.7, h], [-w * 0.7, h], [-w, 0.02]];
   for (let j = 0; j < n; j++) {
     const a = ((j + 0.5) / n) * TAU, c = Math.cos(a) * r, q = Math.sin(a) * r;

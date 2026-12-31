@@ -4,6 +4,10 @@
 import * as THREE from 'three';
 import { clamp01 } from '../../utils/maths.ts';
 
+/** How what is drawn takes the light (roomLight.ts, outsideLook.ts). models.ts puts them here: the worker that cuts the shapes takes this file along, and would take
+ *  the whole of three's shading language with it. */
+export const looks = {} as typeof import('./roomLight.ts') & typeof import('./outsideLook.ts');
+
 const files = import.meta.glob<string>('./textures/*.webp', { query: '?url', import: 'default', eager: true });
 
 type Look = readonly [picture: string, tile: number, tint: string, roughness: number, metalness: number, bump: number];
@@ -26,7 +30,7 @@ export type SurfaceName = keyof typeof SURFACES;
 
 const pictures = new Map<string, THREE.Texture>();
 /** One of a surface's two pictures, at its own size: every material of that surface shows this one, for WebGPU sends each texture up by itself. */
-function picture(name: SurfaceName, kind: 'color' | 'normal'): THREE.Texture {
+export function picture(name: SurfaceName, kind: 'color' | 'normal'): THREE.Texture {
   const key = `${name}.${kind}`, had = pictures.get(key);
   if (had) return had;
   const [file, tile] = SURFACES[name], t = new THREE.TextureLoader().load(files[`./textures/${file}.${kind}.webp`]);
@@ -64,6 +68,8 @@ export function surroundings(): THREE.DataTexture {
 const made = new Map<string, THREE.MeshStandardMaterial>();
 /** Metal is only as bright as what it mirrors, and the game sets no scene.environment. */
 const shine = () => ({ envMap: surroundings(), envMapIntensity: 1.2 });
+/** How well each mirrors the windows. */
+const GLOSS: Partial<Record<SurfaceName, number>> = { floor: 0.9, trim: 0.8, gold: 0.5 };
 /**
  * The one material of a surface, shared by everything made of it. `more` (side, vertexColors, a tint) makes another,
  * kept under its own key.
@@ -73,10 +79,11 @@ export function surface(name: SurfaceName, more: THREE.MeshStandardMaterialParam
   const had = made.get(key);
   if (had) return had;
   const [, , tint, roughness, metalness, bump] = SURFACES[name];
-  const m = new THREE.MeshStandardMaterial({ color: tint, roughness, metalness, ...(name === 'gold' ? shine() : null), ...more });
+  const m = looks.sunned({ color: tint, roughness, metalness, ...(name === 'gold' ? shine() : null), ...more }, GLOSS[name] ?? 0);
   m.map = picture(name, 'color');
   m.normalMap = picture(name, 'normal');
   m.normalScale.set(bump, bump);
+  if (name === 'trim') looks.bleach(m);
   m.userData.surface = name;
   made.set(key, m);
   return m;
@@ -89,7 +96,7 @@ export function plain(key: string, make: () => THREE.Material): THREE.Material {
   return m;
 }
 
-const shownBy = (m: THREE.Material) => Object.values(m).filter((v): v is THREE.Texture => v instanceof THREE.Texture);
+const shownBy = (m: THREE.Material) => [...Object.values(m), ...((m.userData.pictures ?? []) as unknown[])].filter((v): v is THREE.Texture => v instanceof THREE.Texture);
 /** Takes every material of the tower's off the card but those `kept` (`more`: ones made for a single part), and each picture that none of the kept
  *  shows. Whoever asks for one again has it made anew. */
 export function giveBack(kept: ReadonlySet<THREE.Material>, more: Iterable<THREE.Material>) {

@@ -18,6 +18,7 @@ import { STANDING, movingSolids } from './solids.ts';
 import type { Solid } from './shapes.ts';
 import { ShutDoor } from '../ShutDoor.tsx';
 import { makeVeil } from './turn.ts';
+import { ownFrame } from './roomLight.ts';
 import {
   COPIES, DOOR_Z, DOWN_H, FRONT, GATE, GLASSES, GREAT_GLASS, HATCHES, PLATE, ROOMS, TOP_N, TREASURE, roomAt, type Copy, type RoomName,
 } from './plan.ts';
@@ -190,6 +191,7 @@ export function TowerScene({ run }: RunProps) {
     if (stood.current !== builtSoFar()) { stood.current = builtSoFar(); stand(root.current, m); if (shown.current) show(shown.current); }
     const me = run.mine(), room = roomAt(me.at);
     if (me.copy !== shown.current) show(me.copy);
+    ownFrame.value.copy(root.current.matrixWorld).invert();
     run.frame();
     LAMPS.forEach((l, i) => { const req = lamps.current[i]; if (req) req.intensity = l.room === room || (!room && l.room === 'attic') ? l.intensity : 0; });
 
