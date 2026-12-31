@@ -1,0 +1,26 @@
+diff --git a/docs/superpowers/decisions.d/2026-12-31-gold-where-the-moon-falls.md b/docs/superpowers/decisions.d/2026-12-31-gold-where-the-moon-falls.md
+new file mode 100644
+index 000000000..f4c3ab86d
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2026-12-31-gold-where-the-moon-falls.md
+@@ -0,0 +1,6 @@
++# By night an autumn wood is gold only where the moon falls (31 December 2026)
++
++This morning a yellow crown was given its gold by moonlight (`render/toneCurve.ts` `moonlit`), since it had turned to white paper. It kept it in the shade as well, and
++of two leaves side by side the yellower one stayed brown while the greener went blue: from under the trees a maple looked like a soldier's coat, and so did the lichen
++on the painted hills. The gold goes with the light now: dusky gold where the moon falls, blue in the shade with all the other trees, and no hard step between a leaf
++that counts as yellow and one that does not.
+diff --git a/frontend/src/render/toneCurve.ts b/frontend/src/render/toneCurve.ts
+index 9a3c77be2..30eb04c19 100644
+--- a/frontend/src/render/toneCurve.ts
++++ b/frontend/src/render/toneCurve.ts
+@@ -68,7 +68,8 @@ const moonlit = (c: N, seen: N): N => {
+   // What is green keeps a breath of it: by the moon alone a meadow looked frosted.
+   const green = smoothstep(1.25, 1.7, c.g.div(max(c.r, 1e-4))).mul(smoothstep(1.15, 0.8, c.b.div(max(c.g, 1e-4)))); // and no stone in blue shade
+   // And an autumn tree its gold, dusky and no brighter than the green ones about it: without it a yellow crown was a heap of white paper.
+-  const rg = c.r.div(max(c.g, 1e-4)), gold = smoothstep(0.7, 0.86, rg).mul(smoothstep(1.45, 1.2, rg)).mul(smoothstep(1.05, 1.6, c.r.div(max(c.b, 1e-4))));
++  // Only where the moon falls: in the shade its leaves go blue with all the others, or a maple is half brown and half blue, like a soldier's coat.
++  const rg = c.r.div(max(c.g, 1e-4)), gold = smoothstep(0.64, 0.94, rg).mul(smoothstep(1.45, 1.2, rg)).mul(smoothstep(1.05, 1.6, c.r.div(max(c.b, 1e-4)))).mul(smoothstep(0.015, 0.16, light));
+   return mix(c, silver, cold.mul(mix(float(0.8), 0.62, lit)).mul(float(1).sub(blue.max(gold).mul(0.75)))).mul(mix(float(1), deep, cold.mul(float(1).sub(blue.mul(0.5))))).mul(mix(vec3(1), nightGreen, green.mul(cold))).mul(mix(vec3(1), NIGHT_GOLD, gold.mul(cold)));
+ };
+ 
