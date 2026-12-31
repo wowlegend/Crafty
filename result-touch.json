@@ -1,0 +1,211 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1660,
+ "land": null,
+ "reached": 8,
+ "of": 9,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 3.8692999999999884,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     273,
+     -115
+    ],
+    "roseAt": [
+     43,
+     -78
+    ],
+    "coinsLost": 0,
+    "mobs": 4
+   },
+   "game": 8.085,
+   "real": 13.256299999999989,
+   "did": {
+    "steps": 245,
+    "falls": 1,
+    "metres": 4
+   },
+   "said": [
+    "16s fell: {\"at\":[272.5,95,-114.5],\"health\":\"0/325\",\"alive\":false,\"level\":7,\"coins\":1470,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":\"mirror\",\"goal\":\"mission.mirror.go.climb\",\"local\":[-3.5,8.1,-4.5],\"record\":{\"turns\":{\"a\":2,\"b\":0,\"c\":1,\"d\":2},\"heard\":false,\"seen\":false,\"first\":false,\"hand\":false,\"power\":false,\"court\":false,\"keeper\":false,\"done\":false},\"foes\":[],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "shrine",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 26,
+    "level": 7
+   },
+   "game": 41.58,
+   "real": 32.77440000000002,
+   "did": {
+    "steps": 1260,
+    "swings": 60,
+    "casts": 11,
+    "dodges": 9,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 301
+   },
+   "said": []
+  },
+  {
+   "name": "bell",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 176,
+    "level": 8,
+    "picks": 2,
+    "falls": 1
+   },
+   "game": 1376.847,
+   "real": 105.61989999999997,
+   "did": {
+    "steps": 5359,
+    "swings": 94,
+    "casts": 14,
+    "dodges": 10,
+    "heavies": 2,
+    "jumps": 12,
+    "drinks": 2,
+    "films": 4,
+    "metres": 631
+   },
+   "said": [
+    "97s walked 176 m to the bell",
+    "1334s put away for 20 minutes in the Sunken Bell, and all stood as it was left",
+    "1367s a spider stands in a wall at 138.0, 57.8: came from 137.8, 61.8, close "
+   ]
+  },
+  {
+   "name": "mirror",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 169,
+    "level": 8,
+    "falls": 1
+   },
+   "game": 139.161,
+   "real": 99.66029999999999,
+   "did": {
+    "steps": 4217,
+    "swings": 87,
+    "casts": 16,
+    "dodges": 11,
+    "heavies": 2,
+    "roars": 1,
+    "jumps": 3,
+    "drinks": 1,
+    "films": 6,
+    "metres": 637
+   },
+   "said": [
+    "1488s walked 169 m to the mirror"
+   ]
+  },
+  {
+   "name": "pup",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 513,
+    "rode": 457,
+    "rodeFor": 23
+   },
+   "game": 189.981,
+   "real": 171.69569999999996,
+   "did": {
+    "steps": 5757,
+    "swings": 155,
+    "casts": 29,
+    "dodges": 29,
+    "heavies": 2,
+    "roars": 1,
+    "jumps": 5,
+    "films": 6,
+    "metres": 1662
+   },
+   "said": []
+  },
+  {
+   "name": "tower",
+   "ok": false,
+   "error": "a blow on the glass h3 did not turn the tower | {\"at\":[-158.7,6.9,386.8],\"health\":\"289/385\",\"alive\":true,\"level\":10,\"coins\":2385,\"day\":true,\"night\":4,\"story\":{\"index\":3},\"missionHere\":\"tower\",\"goal\":\"mission.tower.go.treasure\",\"local\":[-2.3,-52,1.2],\"record\":{\"heard\":true,\"seen\":true,\"turned\":true,\"library\":true,\"works\":true,\"hall\":true,\"keeper\":true,\"done\":false,\"stone\":{\"ix\":4,\"iz\":4},\"turns\":11,\"from\":\"up\"},\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 145.662,
+   "real": 117.30609999999997,
+   "did": {
+    "steps": 4414,
+    "swings": 56,
+    "casts": 9,
+    "dodges": 2,
+    "roars": 1,
+    "jumps": 2,
+    "films": 5,
+    "metres": 685
+   },
+   "said": [
+    "42s walked 401 m to the tower"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/frontend/robot-out/save/tower-touch.jpg",
+   "first": "a blow on the glass h3 did not turn the tower | {\"at\":[-159.3,6.9,386.8],\"health\":\"273/385\",\"alive\":true,\"level\":10,\"coins\":2351,\"day\":true,\"night\":4,\"story\":{\"index\":3},\"missionHere\":\"tower\",\"goal\":\"mission.tower.go.treasure\",\"local\":[-1.7,-52,1.2],\"record\":{\"heard\":true,\"seen\":true,\"turned\":true,\"library\":true,\"works\":true,\"hall\":true,\"keeper\":true,\"done\":false,\"stone\":{\"ix\":4,\"iz\":4},\"turns\":11,\"from\":\"up\"},\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "dragon",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tries": 1,
+    "level": 10,
+    "weapon": "Iron Sword"
+   },
+   "game": 168.564,
+   "real": 152.9731000000001,
+   "did": {
+    "steps": 5108,
+    "swings": 158,
+    "casts": 19,
+    "dodges": 11,
+    "heavies": 8,
+    "roars": 2,
+    "jumps": 6,
+    "films": 1,
+    "metres": 1453
+   },
+   "said": [
+    "136s a blow dug the ground, at a undefined 2.7 m off, 1.2 m up, with 282 left"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 22.372,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
