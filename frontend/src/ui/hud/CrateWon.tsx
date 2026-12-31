@@ -10,6 +10,7 @@ import { keyOf } from '../../input/bindings.ts';
 import { isInputLive } from '../../input/inputLive.ts';
 import { getInput } from '../../input/inputState.ts';
 import { onTap } from '../../input/touchTap.ts';
+import { isTouchDevice } from '../../input/touchDevice.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { inTrouble } from '../../store/words.ts';
 import { useFriendNews } from '../friendNews.ts';
@@ -22,7 +23,8 @@ import { itemName } from '../menu/names.ts';
 import { ItemIcon } from '../panels/itemUi.tsx';
 import { Icon, Key, RarityPips } from '../primitives/index.ts';
 
-const SHOWN_S = 11, LOOK_MS = 200, MOST = 10;
+/** So long it is up, seconds: on a phone it lies over the middle of the picture. */
+const SHOWN_S = 11, SHOWN_TOUCH_S = 6.5, LOOK_MS = 200, MOST = 10;
 /** The one to be shown large: the rarest, then one that is new, then one whose wonder is. */
 const worth = (h: CrateHeld) => CRATE_RARITIES.indexOf(h.weapon.rarity) * 10 + (h.isNew ? 4 : 0) + (h.wonder?.isNew ? 2 : 0);
 let left = 0;
@@ -32,7 +34,7 @@ const waits = () => inTrouble() || !!useWonGear.getState().up || !!useFriendNews
 /** Mounted for as long as the game is, pages and all: draws nothing. */
 export function CrateKeeper() {
   useEffect(() => {
-    const off = on(EVENTS.crateBroke, (held) => { left = SHOWN_S; useCratesWon.setState((w) => ({ all: [...w.all, held].slice(-MOST) })); });
+    const off = on(EVENTS.crateBroke, (held) => { left = isTouchDevice() ? SHOWN_TOUCH_S : SHOWN_S; useCratesWon.setState((w) => ({ all: [...w.all, held].slice(-MOST) })); });
     const load = useGameStore.subscribe((s, was) => { if (s.worldLoadedAt !== was.worldLoadedAt) useCratesWon.setState({ all: [] }); });
     return () => { off(); load(); };
   }, []);
