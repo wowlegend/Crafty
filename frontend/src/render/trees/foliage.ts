@@ -52,7 +52,10 @@ export function foliageTextures(layers: FoliageLayers, tier: string): FoliageTex
   const from = tier === 'high' || layers.detail[0].width < 512 ? 0 : 1;
   const worn = (name: 'detail' | 'relief', anisotropy?: number) => {
     // What the graphics chip packed is kept outside the page: another card may not pack it alike.
-    const all = layers[name], levels = all.slice(from), copy = layers.format ? parkedCopy(levels) : dataCopy(levels, async () => (await readBoth())[name].slice(from).map((l) => l.data));
+    const all = layers[name], levels = all.slice(from);
+    // What stands in is small, and what comes when it is asked for again is another picture.
+    if (layers.lost) return leafTexture(levels, anisotropy);
+    const copy = layers.format ? parkedCopy(levels) : dataCopy(levels, async () => (await readBoth())[name].slice(from).map((l) => l.data));
     return letGo(leafTexture(levels, anisotropy, layers.format), { ...copy, drop: dataCopy(all, () => Promise.resolve([])).drop }); // the finest too, where this tier has no use for it
   };
   const textures = { detail: worn('detail'), relief: worn('relief', 1) };

@@ -3,7 +3,8 @@
 import { shelf } from './kept.ts';
 import { buffersIn } from './serveWorks.ts';
 
-export type Tell = (answer: unknown, over?: Transferable[]) => void;
+/** `keep` false: a stand-in, which the next visit is not to have for the real thing. */
+export type Tell = (answer: unknown, over?: Transferable[], keep?: boolean) => void;
 type Job = (ask: never, tell: Tell) => unknown;
 const JOBS = {
   ahead: () => import('../render/ahead/ahead.job.ts'),
@@ -35,7 +36,7 @@ async function once(name: string, ask: unknown, job: (ask: unknown, tell: Tell) 
   if (was) { for (const answer of was) tell(answer, buffersIn(answer)); return; }
   const answers: Parameters<Tell>[] = [];
   await job(ask, (...answer) => { answers.push(answer); });
-  if (performance.now() < BEGINS_MS && answers.length) await works.put([[key, answers.map(([answer]) => answer)]]);
+  if (performance.now() < BEGINS_MS && answers.length && answers.every(([,, keep]) => keep !== false)) await works.put([[key, answers.map(([answer]) => answer)]]);
   for (const answer of answers) tell(...answer);
 }
 
