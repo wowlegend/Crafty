@@ -47,6 +47,8 @@ export interface ChildNow {
   indoors: boolean; watched: boolean;
   people: readonly Around[];
   hens: readonly Flat[]; cat: Flat | null;
+  /** At hide and seek (pets/hideSeek.ts): where she is off to, or null to stand where she is, seen. */
+  hides?: Flat | null | undefined;
   /** Hears her rail on the barrel. */
   heard?: () => void;
 }
@@ -113,11 +115,16 @@ export function stepChild(c: Child, n: ChildNow): void {
     Object.assign(c, { ...nearestRoom(DOOR.x, DOOR.z), y: NaN, out: true, v: 0, toward: DOOR.yaw, way: [], goal: null, busy: 0.6, doing: undefined, plays: null, with: null, next: null, own: 0 });
   }
   c.busy = Math.max(0, c.busy - dt);
-  const p = n.indoors ? null : company(c, n);
+  const plays = n.hides !== undefined && !n.indoors;
+  if (plays) { c.with = null; c.next = null; c.own = 0; }
+  const p = n.indoors || plays ? null : company(c, n);
   let wish: Wish;
   if (n.indoors) {
     wish = { at: DOOR, yaw: DOOR.yaw + Math.PI, run: true };
     if (off(c, DOOR) < 0.7 && !n.watched) { c.out = false; c.met = false; c.with = null; return; }
+  } else if (plays) {
+    const at = n.hides ?? c, by = n.people[0];
+    wish = { at, yaw: n.hides ? Math.atan2(-at.x, -at.z) : by ? Math.atan2(by.x - c.x, by.z - c.z) : null, run: true, sits: !!n.hides };
   } else if (p) {
     const dx = c.x - p.x, dz = c.z - p.z, d = Math.hypot(dx, dz) || 1, squats = c.doing === 'sit' && c.stays > STAYS_S - 6;
     // She stops where she is once she is beside them, and stays down by the cat for a moment.
