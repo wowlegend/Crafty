@@ -153,7 +153,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     cast: (el, at, dir) => { for (const run of all) run.cast?.(at, dir); secrets.cast(el, at, dir); },
     air: secrets.air, lift: secrets.lift, soft: secrets.soft, carry: secrets.carry, leave: secrets.leave,
     tell: (role, brief) => awake() && secrets.tales.talk(role, brief),
-    tale: secrets.tales.leads,
+    tale: secrets.tales.leads, untold: secrets.tales.untold,
     mend, ring, secrets, caves,
     deck: (on) => (on === 'isle' ? secrets.isle.deck() : missionRuns().giant?.deck) ?? null,
     stepsAt: (x, z, feet) => ring.stepsAt(x, z) ?? secrets.stands.stepsAt(x, z) ?? mend.stepsAt(x, z) ?? missionRuns().giant?.stepsAt?.(x, z, feet) ?? null,

@@ -34,6 +34,32 @@ it('joins the pieces of what is done, one after another, when the player is home
   expect(ring.age('pup')).toBe(-1);
 });
 
+const FIVE = Object.fromEntries(['bell', 'mirror', 'pup', 'tower', 'maps'].map((id) => [id, { done: true }])), STAND = Object.fromEntries(Object.keys(FIVE).map((id) => [id, true]));
+it('closes the story with its last piece: the ending comes as the film ends, once, and never on the way home', () => {
+  const ring = ringOf({ ...FIVE, giant: { done: true, owed: true }, mend: { ring: STAND } }), ended = vi.fn(() => { state.endingPending = true; });
+  state.bossTier = 1;
+  ring.onWhole(ended);
+  Object.assign(at, { x: 900, z: 400 }); run(ring, 20000);
+  expect(ended, 'far from home').not.toHaveBeenCalled();
+  stand(0, 12); run(ring, 3000);
+  expect(state.missions.mend.ring.giant).toBe(true);
+  expect(ended, 'over its film').not.toHaveBeenCalled();
+  state.missionShot = null; run(ring, 3000);
+  expect(ended).toHaveBeenCalledTimes(1);
+  state.endingPending = false; state.missions.giant.owed = false; run(ring, 20000);
+  expect(ended, 'it is answered').toHaveBeenCalledTimes(1);
+});
+it('owes the ending to whoever shut the page on it, and not before the dragon has fallen', () => {
+  const ring = ringOf({ ...FIVE, giant: { done: true, owed: true }, mend: { ring: { ...STAND, giant: true } } }), ended = vi.fn(() => { state.endingPending = true; });
+  ring.onWhole(ended);
+  run(ring, 9000);
+  expect(ended).not.toHaveBeenCalled();
+  state.bossTier = 1; state.gameStarted = false; run(ring, 9000);
+  expect(ended, 'behind the title, where it would be answered unseen').not.toHaveBeenCalled();
+  state.gameStarted = true; run(ring, 9000);
+  expect(ended).toHaveBeenCalledTimes(1);
+});
+
 it('waits for a night\'s fight to be won, and not for the sun', () => {
   const ring = ringOf({ bell: { done: true } });
   state.siege = { night: 3 }; run(ring, 8000);
