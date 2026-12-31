@@ -13,6 +13,7 @@ import {
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { windAt, windTime } from './windNode.ts';
 import { aurora, auroraNow } from './aurora.ts';
+import { starfall } from './starfall.ts';
 import { WAKE_SIZE, WAKE_STEP, type createWakes } from './waterWakes.ts';
 import type { Tier } from './tierGovernor.ts';
 import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
@@ -235,7 +236,7 @@ export function createWaterMaterial({ wakes, tier = 'high', mirror = false }: { 
     const den = smoothstep(water.den.z, water.den.z.sub(0.9), length(p.sub(water.den.xy))).toVar(), open = den.oneMinus();
     const sky = mix(skyAlong(R), vec3(0.004, 0.045, 0.07), den).toVar();
     body.addAssign(vec3(0.004, 0.42, 0.66).mul(den.mul(water.den.w)).mul(smoothstep(0.1, 3.2, depth)).mul(a.a.mul(0.5).add(b.b.mul(0.6)).add(0.35)));
-    sky.addAssign(((mirror ? aurora.node(R).mul(auroraNow) : aurora.inWater(R)) as Vec3).mul(open));
+    sky.addAssign(((mirror ? aurora.node(R).mul(auroraNow) : aurora.inWater(R)) as Vec3).add(starfall(R, float(0), 2.6)).mul(open));
     const along = cameraViewMatrix.mul(vec4(R, 0)).xyz, got = (plain && !mirror ? glimpsed(positionView, along) : mirrored(steps)(positionView, along, clamp(dist.mul(3), mirror ? 300 : 24, 900))).toVar();
     sky.assign(mix(sky, got.rgb, got.a));
     const lit = mix(body, sky, fresnel).toVar();

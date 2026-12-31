@@ -5,6 +5,7 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three';
 import { eclipsedSun, sunWhole } from './eclipse.ts';
+import { starfall } from './starfall.ts';
 import { nearMoon, withNearMoon } from './nearMoon.ts';
 import { aurora, auroraNow } from './aurora.ts';
 import { billowNode } from './cloudFieldNode.ts';
@@ -211,6 +212,8 @@ export function createSkyDomeNodeMaterial() {
       const wide = dot(dir, normalize(cross(u.meteorFrom, u.meteorTo))).div(0.0016);
       const tail = smoothstep(u.meteor.x.sub(0.42), u.meteor.x, along).mul(float(1).sub(smoothstep(u.meteor.x, u.meteor.x.add(0.012), along)));
       col.addAssign(vec3(0.8, 0.95, 1.2).mul(exp(wide.mul(wide).negate())).mul(tail.mul(tail)).mul(u.meteor.y).mul(up));
+
+      col.addAssign(starfall(dir, px).mul(u.uStar)); // the night they all fall
 
       // The northern lights (aurora.ts).
       If(auroraNow.greaterThan(0.004).and(h.greaterThan(0.02)), () => {
