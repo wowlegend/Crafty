@@ -69,7 +69,7 @@ pack its pictures: `../repack-models.py`. `poses.ts` says how to ask for a portr
 ## Moves you need not key
 
 A body on two legs or four moves by recordings (`../motion/`): a line in `../motion/moves/<body>.py` cuts a move out of one, and `make.py` fits it to the
-baked model's joints and packs it into `src/motion/packs/<model>.bin`, which the game plays in place of the model's own clips.
+baked model's joints and packs it into `src/motion/packs/<model>.bin`. Such a body brings no clips of its own: what a player never sees played is only fetched for nothing.
 
 ## How to work
 

@@ -10,7 +10,7 @@ import numpy as np
 from _beast import Beast
 from build import Character
 from matter import cells
-from rig import Pose, bake, ease, ease_in, ease_out, frame, keys, wave
+from rig import Pose, frame
 from sdf import Prim, Shell, V, ball, bezier, both, cone, curve, ell, noise, plane, rot, shift, srgb, without
 
 # --- The line's colours.
@@ -265,7 +265,7 @@ def newt(n):
     {1: crust, 2: bands, 3: slabs}[n](S, s, sh, top)
     if n == 3:
         furnace(S, s, sh, r)
-    return Character(f'creature-{("scorchnewt", "slagrunner", "calderox")[n - 1]}', r, sh, moves(b, S), scale=S.scale, lift=-.6, size=S.size,
+    return Character(f'creature-{("scorchnewt", "slagrunner", "calderox")[n - 1]}', r, sh, scale=S.scale, lift=-.6, size=S.size,
                      extras={'walkMps': S.walk[0] * S.scale, 'runMps': S.run[0] * S.scale})
 
 
@@ -555,157 +555,3 @@ def furnace(S, body, sh, r):
             sd = F @ V(1 if x <= 0 else -1, 0, .4)
             tongue(lick, [f, f + up * R * l * .36 * k + sd * R * .05, f + up * R * l * .70 * k - sd * R * .05, f + up * R * l * k + sd * R * .03], (R * w * k, R * w * 1.05 * k, R * w * .55 * k, R * .012), J, 9, cols=(LAVA, FIRE, GOLD, HOT), k=R * .02)
     sh += [vent, lava, lick]
-
-
-# ---------------------------------------------------------------- how it moves
-def moves(b, S):
-    r, h, n = b.rig, b.h, S.n
-    q = {1: 1.25, 2: 1.0, 3: .55}[n]     # how much it wriggles
-    slow = {1: 1, 2: 1, 3: .6}[n]
-
-    def trail(s, up=0.0, amp=0.0, t=0.0, curl=0.0, lag=.13):
-        for i in range(4):
-            b.nod(s, f'tail{i}', x=up if i == 0 else curl, y=amp * np.sin(2 * np.pi * (t - lag * i)))
-        return s
-
-    def show(s, jaw=0.0, shut=0.0, gill=0.0, meta=(0, 0, 0, 0), fl=(0, 0, 0)):
-        p = b.pose(s, meta).rot('jaw', jaw)
-        if n == 3:  # the vents' fire never stands still
-            for i, x in enumerate(('smokeL', 'smokeR')):
-                p.rot(x + '0', 7 * np.sin(6.28 * (fl[0] + .3 * i)) + fl[1], 0, 6 * np.sin(6.28 * (fl[0] + .35 + .4 * i)))
-                p.rot(x + '1', 15 * np.sin(6.28 * (fl[0] - .2 + .3 * i)) + fl[1], 0, 13 * np.sin(6.28 * (fl[0] + .15 + .4 * i)))
-                p.move(x + '0', y=S.rc * (.05 * np.sin(6.28 * (2 * fl[0] + .2 * i)) + fl[2]))
-        for i, g in enumerate('abc'):
-            p.sym(f'gill{g}0', 0, gill * (1 - .2 * i), gill * (.5 - .5 * i))
-        return blink(p, shut)
-
-    def idle(t):
-        s = b.rest()
-        br = wave(t, 2)
-        s.hips = V(.02 * h * wave(t, 1), .020 * h * br, 0)
-        tilt = keys(t, (.42, 0), (.48, 1, ease), (.70, 1), (.76, 0, ease))
-        b.nod(s, 'chest', x=-1.5 * br - 3 * tilt)
-        b.nod(s, 'neck', x=-2 * br, y=8 * q * wave(t, 1, .1))
-        b.nod(s, 'head', x=1.5 * br, y=7 * q * wave(t, 1, .02), z=15 * slow * tilt)
-        trail(s, 4, 15 * q, 2 * t, 3)
-        return show(s, 2 + 2 * br, blinks(t, .15, .19, .62), 5 * wave(t, 3) + 14 * keys(t, (.44, 0), (.50, 1, ease_out), (.62, 0)), fl=(5 * t, -4, 0))
-
-    def swim(s, t, amp, bob):
-        """A newt's walk: the spine bends to each step, and the tail carries the bend on."""
-        a = amp * wave(t, 1, .06)
-        b.nod(s, 'hips', y=a, z=.3 * a)
-        b.nod(s, 'spine', y=-.4 * a)
-        b.nod(s, 'chest', y=-1.5 * a, z=-.35 * a)
-        b.nod(s, 'neck', y=.5 * a)
-        b.nod(s, 'head', y=.45 * a, z=-.25 * a, x=2 * wave(t, 2, .2))
-        for i in range(4):
-            b.nod(s, f'tail{i}', y=amp * (1.0 + .2 * i) * wave(t, 1, .56 - .13 * i))
-        s.hips = s.hips + V(0, bob * h * wave(t, 2, .1), 0)
-
-    def walked(s, t):
-        swim(s, t, 11 * q, .030)
-        trail(s, 5, 0, 0, 3)
-
-    def ran(s, t):
-        k = wave(t, 1, .20)
-        b.nod(s, 'hips', x=9 * k)
-        b.nod(s, 'chest', x=-12 * k)
-        b.nod(s, 'neck', x=5 * k - 4)
-        b.nod(s, 'head', x=5 * k)
-        s.hips = s.hips + V(0, h * (.06 + .10 * wave(t, 1, .02)), 0)
-        trail(s, 12 + 8 * wave(t, 1, .1), 6 * q, t, 5 * wave(t, 1, -.15))
-
-    def lids(fn, at, lean):
-        def g(t):
-            p = blink(fn(t), blinks(t, at, w=.05) if at else 0)
-            if n == 3:
-                for i, x in enumerate(('smokeL', 'smokeR')):
-                    p.rot(x + '0', lean * .5 + 6 * wave(t, 2, .3 * i), 0, 6 * wave(t, 1, .4 * i)).rot(x + '1', lean * .6 + 12 * wave(t, 2, .3 * i - .2), 0, 11 * wave(t, 1, .4 * i - .2))
-            return p
-        return g
-    trot = [.02, .52, .56, .06]
-    w, ws, wd = S.walk
-    v, vs, vd = S.run
-    walk = b.gait('Walk', w, ws, wd, .30 * h if n < 3 else .16 * h, 0.0, trot, (.02 * h, 0), walked)
-    run = b.gait('Gallop', v, vs, vd, .42 * h if n < 3 else .26 * h, 0.0, [.02, .10, .50, .58], (.12 * h, 0), ran)
-
-    coil = b.rest()
-    coil.hips = V(0, -.16 * h, -.34 * h)
-    b.nod(coil, 'hips', x=-4)
-    b.nod(coil, 'chest', x=8)
-    b.nod(coil, 'neck', x=-14)
-    b.nod(coil, 'head', x=-10)
-    trail(coil, 20, 0, 0, 10)
-
-    def windup(t):
-        k = ease_out(t)
-        s = b.blend(b.rest(), coil, k)
-        b.nod(s, 'hips', y=6 * np.sin(20 * t) * k * q)
-        trail(s, 0, 16 * k, 3 * t)
-        return show(s, 26 * k, 0, 34 * k, fl=(2 * t, 0, .12 * k))
-
-    def strike(t):
-        """A lunge and a bite, all in the first tenth of a second; then back on its heels."""
-        out = keys(t, (0, 0), (.16, 1, ease_out), (.36, .9), (1, 0, ease))
-        s = b.blend(coil, b.rest(), keys(t, (0, 0), (.12, 1), (1, 1)))
-        s.hips = s.hips + V(0, .12 * h * np.sin(np.pi * min(1, t / .34)), .85 * h * out)
-        b.nod(s, 'hips', x=-8 * out)
-        b.nod(s, 'neck', x=12 * out)
-        b.nod(s, 'head', x=keys(t, (0, 0), (.10, -14), (.18, 14, ease_in), (.5, 4), (1, 0)), z=14 * keys(t, (.18, 0), (.27, 1), (.38, -1), (.52, 0)))
-        for k in (0, 1):
-            s.feet[k] = V(0, .5 * h * np.sin(np.pi * min(1, t / .22)), .75 * h * out)
-        for k in (2, 3):
-            s.feet[k] = V(0, .2 * h * np.sin(np.pi * np.clip((t - .10) / .3, 0, 1)), .35 * h * keys(t, (.1, 0), (.38, 1), (1, 0)))
-        trail(s, -8 * out, 10 * out, 2 * t)
-        return show(s, keys(t, (0, 26), (.10, 40), (.18, 0, ease_in), (.5, 5), (1, 2)), 0, keys(t, (0, 34), (.18, -20), (1, 0)), fl=(2 * t, -30 * out, .12 * (1 - t)))
-
-    def hit(t):
-        e = keys(t, (0, 0), (.17, 1, ease_out), (.45, .5), (1, 0))
-        s = b.rest()
-        s.hips = h * V(.10, -.10, -.34) * e
-        b.nod(s, 'neck', x=-12 * e, y=18 * e)
-        b.nod(s, 'head', x=-10 * e, y=8 * e, z=-14 * e)
-        trail(s, 16 * e, 14 * e, 2 * t)
-        return show(s, 22 * e, e, -26 * e, fl=(t, 24 * e, -.1 * e))
-
-    def faint(t):
-        """It sways, its legs go out from under it, and it lies on its chin with its eyes shut."""
-        sway = keys(t, (0, 0), (.16, 1, ease_out), (.34, -1), (.52, 0))
-        k = keys(t, (.24, 0), (.58, 1, ease_in), (1, 1))
-        j = keys(t, (.58, 0), (.68, 1, ease_out), (.80, 0))
-        s = b.rest()
-        s.hips = h * V(.10 * sway, -(1 - .82 * S.rb / h) * k + .05 * j, -.05 * k)
-        b.nod(s, 'hips', z=9 * sway + 5 * k)
-        b.nod(s, 'neck', x=10 * k, y=8 * k - 10 * sway)
-        b.nod(s, 'head', x=2 * k, z=12 * sway + 7 * k)
-        for i, (x, z) in enumerate(((.42, .30), (-.42, .10), (.36, -.30), (-.36, -.12))):
-            s.feet[i] = h * V(x, 0, z) * k
-            s.paws[i] = rot(0, np.sign(x) * 34 * k, 0)
-        trail(s, -6 * k, 10 * (1 - k), t, 2 * k)
-        for i in range(4):
-            b.nod(s, f'tail{i}', y=7 * k)
-        return show(s, 6 * k, min(1, k * 1.3 + .5 * abs(sway) * (t < .5)), -34 * k, fl=(2 * t, 0, -.75 * k))
-
-    def joy(t):
-        """Petted: eyes shut, chin up, dancing from one forefoot to the other while the whole tail end wags."""
-        wag = wave(t, 3)
-        up = .5 - .5 * np.cos(4 * np.pi * t)
-        s = b.rest()
-        s.hips = V(.07 * h * wag * q, .10 * h * up * slow, 0)
-        b.nod(s, 'hips', y=11 * wag * q, z=4 * wag)
-        b.nod(s, 'chest', x=-9 - 5 * up, y=-9 * wag * q)
-        b.nod(s, 'neck', x=-12, y=-5 * wag)
-        b.nod(s, 'head', x=-4 + 6 * up, z=13 * wave(t, 1))
-        for i in (0, 1):
-            s.feet[i] = V(0, .42 * h * max(0, wave(t, 2, .5 * i)) * slow, 0)
-            s.paws[i] = rot(24 * max(0, wave(t, 2, .5 * i)))
-        trail(s, 16, 26 * q, 3 * t, 6)
-        return show(s, 14 + 6 * wave(t, 4), 1.0, 18 + 14 * wave(t, 4), fl=(2 * t, 0, .08 + .05 * wave(t, 4)))
-
-    soles = [(b.rig.at(x) * [1, 0, 1], x) for x in ('hand_L', 'hand_R', 'foot_L', 'foot_R')]
-    soles += [(V(x * S.H * .6, S.C[1] - S.H * .62, S.C[2] + z * S.H), 'head') for x in (-1, 0, 1) for z in (0, .7)]
-    soles += [(V(0, V(p)[1] - q_, V(p)[2]), f'tail{i}') for i, (p, q_) in enumerate(zip(S.tail, S.tr))] + [(V(S.tip) - V(0, S.fin * .6, 0), 'tail3')]
-    soles += [(V(x * S.rb * .5, V(p)[1] - S.rb * .82, V(p)[2]), j) for x in (-1, 1) for p, j in ((S.hips, 'hips'), (S.spine, 'spine'), (S.chest, 'chest'))]
-    ground = b.grounded(faint, (np.array([p for p, _ in soles]), [j for _, j in soles]))
-    return [bake(r, 'idle', 4.0, idle, True), bake(r, 'walk', ws, lids(walk, .3, -14), True), bake(r, 'run', vs, lids(run, None, -46), True), bake(r, 'windup', .5, windup), bake(r, 'strike', .55, strike),
-            bake(r, 'hit', .4, hit), bake(r, 'death', 1.0, ground), bake(r, 'joy', 1.2, joy, True)]
