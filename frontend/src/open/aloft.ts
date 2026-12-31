@@ -5,6 +5,7 @@ import { mobsQuery } from '../ecs/world.ts';
 import { playerBlow } from '../combat/damage.ts';
 import { feetOf } from '../combat/blowPath.ts';
 import { isHostile } from '../combat/targeting.ts';
+import { isMighty } from '../game/eliteRank.ts';
 import { slideMob } from '../game/mobSlide.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { GameMethods } from '../GameMethods.ts';
@@ -38,6 +39,18 @@ const air: World = {
   show: nothing,
 };
 
+/** How long a wonder may make one small at most, ms, and from how far (powers/mirror.ts). */
+const SMALL_MS = 12_000, SMALL_FROM_M = 16;
+const small = new Set<Mob>();
+/** A page told that its player made a monster small (powers/wonders.ts makeSmall): it hits as hard as it is large, and that is said where it is run. */
+export function shrink([, id, tenths]: readonly number[], by: { x: number; z: number }) {
+  const e = mobsQuery.entities.find((m) => m.id === id);
+  if (!e || !(e.health > 0) || isMighty(e) || e.missionBoss || e.elite || e.missionSize || e.smallUntil || !(Math.hypot(e.position.x - by.x, e.position.z - by.z) < SMALL_FROM_M)) return;
+  small.add(e);
+  e.smallUntil = worldNow() + Math.min(SMALL_MS, Math.max(0, (tenths ?? 0) * 100));
+}
+const growBack = () => { const now = worldNow(); for (const e of small) if (now > (e.smallUntil ?? 0) || !(e.health > 0)) { small.delete(e); delete e.smallUntil; } };
+
 /** What of the powers' door a server has an answer for (powers/PowersRig.tsx). */
 export function openAir() {
   GameMethods.powers = {
@@ -45,5 +58,5 @@ export function openAir() {
     flung(e: Mob, way: { x: number; z: number }, size: number) { fling(e, { ...way, y: 0.12 }, 'friend', size); },
     body: () => null, tells: () => null, tellAgain: nothing, shows: nothing, forget: nothing,
   } as unknown as NonNullable<typeof GameMethods.powers>;
-  return (dt: number) => stepBodies(dt, air);
+  return (dt: number) => { stepBodies(dt, air); growBack(); };
 }

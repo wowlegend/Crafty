@@ -57,19 +57,18 @@ expect('and is not told the new one as they go', again.linked() === byNew && dan
 // A copy is made after a minute; what is taken down after that comes back with it.
 let ann2 = await come(1, village);
 cat.go();
-for (let k = 0; k < 90 && !ann2.copies?.length; k++) {
+for (let k = 0; k < 90 && !ann2.copies()?.length; k++) {
   await turn([ann2], 20);
-  if (k % 10 === 9) { const next = await come(1, village); ann2.go(); ann2 = next; }
 }
 ann2.stand(X + 2, Z + 6);
 await turn([ann2], 20);
 ann2.set(hut[0], 0);
 await turn([ann2], 40);
 const wrecked = ann2.S().worldBlocks.get(hut[0]);
-ann2.play.about(ann2.copies?.[0] ?? 0, 'back');
+ann2.play.about(ann2.copies()?.[0]?.[0] ?? 0, 'back');
 for (let k = 0; k < 10 && ann2.open(); k++) await turn([ann2], 20);
 const back = await come(1, village);
-expect(`it goes back to how it stood (${wrecked}, then ${back.S().worldBlocks.get(hut[0])}; ${back.copies?.length} copies)`, wrecked === 0 && back.S().worldBlocks.get(hut[0]) === 3 && back.copies.length === 2);
+expect(`it goes back to how it stood (${wrecked}, then ${back.S().worldBlocks.get(hut[0])}; ${back.copies()?.length} copies)`, wrecked === 0 && back.S().worldBlocks.get(hut[0]) === 3 && back.copies()?.length === 2);
 if (!MINUTES) {
   back.play.about(0, 'end');
   await turn([back], 60);

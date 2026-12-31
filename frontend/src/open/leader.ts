@@ -36,6 +36,8 @@ import { byTheFire, makeBody, newManners, type Manners, type AgentBody, type Dee
 import { cellKeyParts } from '../utils/cellKey.ts';
 import { makeLand } from './land.ts';
 import { makeRules, type Book, type Placed } from './rules.ts';
+import { NOTE } from '../powers/notes.ts';
+import { shrink } from './aloft.ts';
 import { makeShows } from './shows.ts';
 import { runWild } from './wild.ts';
 
@@ -65,7 +67,7 @@ export interface Kept {
 }
 /** Who comes in: `key` is theirs alone and told to nobody. `played`: how long they have played here before, ms; `home`: a mark of the household they
  *  come from, '' for a program. */
-export interface Comer { key: string; played?: number; home?: string; card: Card; agent?: boolean; /** Of an agent: the mark of its owner's home, `~` before it. */ owner?: string; /** Who keeps the site: their hand takes down what anybody built. */ keeper?: boolean; /** What an agent did before. */ deeds?: Deeds; at?: { x: number; y: number; z: number } | null; /** The name of this world, by which they may ask for it again. */ world?: string; /** They started this village: the hours of its copies. */ copies?: number[] }
+export interface Comer { key: string; played?: number; home?: string; card: Card; agent?: boolean; /** Of an agent: the mark of its owner's home, `~` before it. */ owner?: string; /** Who keeps the site: their hand takes down what anybody built. */ keeper?: boolean; /** What an agent did before. */ deeds?: Deeds; at?: { x: number; y: number; z: number } | null; /** The name of this world, by which they may ask for it again. */ world?: string; /** They started this village: the hours of its copies, and how many blocks stood. */ copies?: [at: number, blocks: number][] }
 /** Of whoever started a village: `of` goes and stays away; a new link; back to the copy of the hour `n`; all of it goes. */
 export interface Wish { by: string; y: 'out' | 'link' | 'back' | 'end'; of?: string; n?: number }
 /** One wish in so long, ms: each costs the villages' day. */
@@ -213,7 +215,7 @@ export function openWorld(kept: Kept | null, seed: number, own = false) {
     led: {
       blowOf: toldBlow,
       signs: EMOTE_KINDS,
-      shows: (from, o, notes) => { const by = here.get(from)?.f; return by?.seen ? shows.pass(from, by, o, notes) : []; },
+      shows: (from, o, notes) => { const by = here.get(from)?.f; if (!by?.seen) return []; const seen = shows.pass(from, by, o, notes); for (const n of seen) if (n[0] === NOTE.small) shrink(n, by); return seen; },
       about: (from, of, y) => {
         const by = here.get(from), them = here.get(of);
         if (!by) return;
@@ -351,6 +353,7 @@ export function openWorld(kept: Kept | null, seed: number, own = false) {
     wished() { const all = wishes; wishes = []; return all; },
     /** The village's new link, to all in it; and a line to one of them. */
     renamed(name: string) { for (const h of here.values()) if (!h.gone) h.link.send({ t: 'about', i: 0, y: 'link', n: name }); },
+    copied(key: string, copies: [at: number, blocks: number][]) { for (const h of here.values()) if (h.key === key && !h.gone) h.link.send({ t: 'about', i: 0, y: 'copies', c: copies }); },
     say(key: string, line: string, tone: 'info' | 'warn' = 'info') { for (const h of here.values()) if (h.key === key) h.link.send({ t: 'notice', k: line, y: tone }); },
     /** What `changes` last answered is kept. */
     kept() { rules.kept(); chestsSaid = S().chests; },

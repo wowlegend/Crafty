@@ -13,7 +13,7 @@ import { offerLink, answerLink } from './link.ts';
 import type { Link } from './link.ts';
 import type { GameState } from '../store/gameState.ts';
 import { openWorldOf, toVillage } from './invited.ts';
-import { inVillage, isVillage } from './village.ts';
+import { copiesOf, forgetVillage, inVillage, isVillage } from './village.ts';
 import { count } from '../utils/counts.ts';
 import { openLink, openToAll, rememberWorld } from './openLink.ts';
 import { buildsIn, openWho } from './openSelf.ts';
@@ -109,8 +109,8 @@ export interface Coop {
   hidden: ReadonlySet<PlayerId>;
   /** There, some of what others built is not shown to this player, who asked for that. */
   lessBuilt: boolean;
-  /** They started this village: they may put somebody out, change its link, and go back to a copy of it, of which these are the hours. */
-  started: { copies: number[] } | null;
+  /** They started this village: they may put somebody out, change its link, and go back to a copy of it, of which these are the hours and how many blocks stood. */
+  started: { copies: [at: number, blocks: number][] } | null;
   /** Whose line is broken, and being mended. */
   mending: readonly PlayerId[];
   /** Grows whenever that list changes. */
@@ -594,12 +594,12 @@ async function moveIn(link: Link, hello: Message, still: () => boolean, fail: (p
     link.close();
     return fail(w.t === 'no' ? (w.why === 'full' || w.why === 'gone' || w.why === 'removed' ? w.why : 'version') : 'version', w.name);
   }
-  set({ lessBuilt: w.less === true, started: Array.isArray(w.copies) ? { copies: w.copies.filter(isInt) } : null });
+  set({ lessBuilt: w.less === true, started: Array.isArray(w.copies) ? { copies: copiesOf(w.copies) } : null });
   if (isInt(w.colour) && COLOURS[w.colour]) set({ card: { ...get().card, colour: w.colour } });
   set({ status: 'loading', role: 'guest', open, link: name ? `${location.origin}/?open=${name}` : null });
   if (isVillage(name)) inVillage(name, openWorldOf);
   const enter = () => {
-    const p = play = createPlay({ host: false, led: open ? { built: (n) => buildsIn(name, laid += n), renamed: (now) => { if (!isVillage(now)) return; inVillage(now, get().link?.split('=').pop()); set({ link: `${location.origin}/?open=${now}` }); useGameStore.getState().addNotification?.('coop.village.linkNew', 'info'); } } : undefined, card: get().card, changed, said: say, ended: end, moved: open ? undefined : doorMoved });
+    const p = play = createPlay({ host: false, led: open ? { built: (n) => buildsIn(name, laid += n), renamed: (now) => { if (!isVillage(now)) return; inVillage(now, get().link?.split('=').pop()); set({ link: `${location.origin}/?open=${now}` }); useGameStore.getState().addNotification?.('coop.village.linkNew', 'info'); }, copied: (copies) => { set({ started: { copies } }); } } : undefined, card: get().card, changed, said: say, ended: end, moved: open ? undefined : doorMoved });
     p.enter(link, { id, players, state });
     if (open) welcomeAmong(name, elsewhere);
     const since = Date.now();
@@ -649,9 +649,10 @@ export async function joinOpenWorld(): Promise<Visit | null> {
     const not: string[] = [];
     for (;;) {
       const link = await openLink(not, not.length ? null : openWorldOf), tries = not.length;
-      if (typeof link === 'string') return fail(link);
+      if (typeof link === 'string') { if (link === 'gone' && openWorldOf) forgetVillage(openWorldOf); return fail(link); }
       if (!still()) { link.close(); return null; }
       const visit = await moveIn(link, { t: 'hello', v: SPEAKS, g: ourGame(), who: openWho(), card: get().card }, still, (problem, world) => {
+        if ((problem === 'gone' || problem === 'removed') && openWorldOf) forgetVillage(openWorldOf);
         if (problem !== 'full' || typeof world !== 'string' || !/^open-\d{1,4}$/.test(world) || not.includes(world) || tries === 3) return fail(problem);
         not.push(world);
         return null;
@@ -734,6 +735,8 @@ function end(why: Problem, moved?: unknown, tell: string = why) {
   // The world on the page is nobody's now: it stops, the pointer is given back, and every save still goes home.
   setNetRole('solo');
   useGameStore.setState({ visitOver: true });
+  const here = get().link?.split('=').pop();
+  if ((why === 'gone' || why === 'removed') && isVillage(here)) forgetVillage(here);
   set({ status: 'ended', problem: why === 'gone' && endsIt ? 'ended' : why });
   // The host's page may be a newer game when it is back, so this one loads again too, and waits at the door.
   const code = why === 'back' ? normalizeCode(moved) ?? get().code : null;
