@@ -69,7 +69,7 @@ const SCREEN = '.hud, [data-touch-layer], .hud-edge', OVER = '[role="dialog"], [
 /** The build as a static host serves it. With `drops`, over a line that cuts each file off halfway once, but for the page and its
  *  title's own scripts (a page that lost those did not open); `lost` is what was never asked for again. */
 export function serve(dir, { drops = false } = {}) {
-  const cut = new Set(), came = new Set(), first = drops ? readFileSync(join(dir, 'index.html'), 'utf8').replace(/<link[^>]*fetchpriority="low"[^>]*>/g, '') : '';
+  const cut = new Set(), pictures = new Set(), came = new Set(), first = drops ? readFileSync(join(dir, 'index.html'), 'utf8').replace(/<link[^>]*fetchpriority="low"[^>]*>/g, '') : '';
   const server = createServer((req, res) => {
     const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     let file = join(dir, path);
@@ -77,6 +77,7 @@ export function serve(dir, { drops = false } = {}) {
     const bytes = readFileSync(file), type = { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' };
     if (drops && extname(path) && !first.includes(path) && !cut.has(path)) {
       cut.add(path);
+      if (req.headers['sec-fetch-dest'] === 'image') pictures.add(path);
       res.writeHead(200, { ...type, 'content-length': bytes.length, 'cache-control': 'no-store' });
       res.write(bytes.subarray(0, bytes.length >> 1), () => setTimeout(() => res.destroy(), 20));
       return;
@@ -84,7 +85,7 @@ export function serve(dir, { drops = false } = {}) {
     came.add(path);
     res.writeHead(200, type).end(bytes);
   });
-  return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok({ url: `http://127.0.0.1:${server.address().port}`, lost: () => [...cut].filter((p) => !came.has(p)), cut, close: () => server.close() })));
+  return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok({ url: `http://127.0.0.1:${server.address().port}`, lost: () => [...cut].filter((p) => !came.has(p)), cut, pictures, close: () => server.close() })));
 }
 
 /** Another maker's browser with everything at its defaults: what it blocks and what it makes up, a player there gets too. */
@@ -158,7 +159,7 @@ async function main() {
   if (!existsSync(join(dir, 'index.html'))) await build({ root: ROOT, logLevel: 'error', build: { outDir: dir } });
   const code = await bundleRobot(), land = await landOf(arg('land'), seed);
   const drops = arg('line') === 'drops';
-  const server = arg('site') ? { url: arg('site'), lost: () => [], cut: new Set(), close() {} } : await serve(dir, { drops });
+  const server = arg('site') ? { url: arg('site'), lost: () => [], cut: new Set(), pictures: new Set(), close() {} } : await serve(dir, { drops });
   const results = [], turned = [], pageErrors = [];
   let browser, reached = 0, names = [];
   const theirs = arg('browser'); // somebody else's, on the machine's own card, as it comes
@@ -362,7 +363,12 @@ async function main() {
       // What clay.job shapes, place.job lays out, seek.job finds (the pup's trail and the caves round home: missions/pup/seek.ts) and block-texels holds, the page then makes itself, and what first-programs and next-programs ask the card for it asks for later. The .bin are the moves and the sounds, the .gz a giant.
       const needing = () => server.lost().filter((p) => /\.(js|glb|css|wasm|bin|gz|avif|webp|png|jpg)$/.test(p) && !/\/(clay\.job|place\.job|seek\.job|seek\.worker|block-texels|(first|next)-programs)/.test(p));
       for (let i = 0; i < 6 && needing().length; i++) await page.evaluate(() => window.__robot.wait(5)); // what was cut a moment ago is asked for in some seconds
-      const lost = server.lost(), needed = needing();
+      // A picture whose panel was shut before it was asked for again is asked for as the panel opens, and nobody misses it until then.
+      const gone = await page.evaluate((all) => {
+        const shown = [...document.images].map((i) => i.src).join(' '), sheets = [...document.styleSheets].flatMap((s) => { try { return [...s.cssRules].map((r) => r.cssText); } catch { return []; } }).join(' ');
+        return all.filter((p) => !shown.includes(p) && !sheets.includes(p.split('/').at(-1)));
+      }, [...server.pictures]);
+      const lost = server.lost(), needed = needing().filter((p) => !gone.includes(p));
       console.log(`  the line cut ${server.cut.size} files, and ${lost.length} never came: ${lost.join(', ')}`);
       if (needed.length) { console.log(`STOP the game never asked again for ${needed.join(', ')}`); process.exitCode = 1; }
     }

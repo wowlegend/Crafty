@@ -17,6 +17,8 @@ const LINKS_A_DAY = 12;
 /** What a world used since it last said so, and dollars of it that were `byAgents`; how many seats each household has there; and what each payer used. */
 export interface Told { people: number; agents: number; /** Not there: it has not counted since it woke. */ crowded?: boolean; /** Since then only agents were there. */ alone?: boolean; use: Use; byAgents: number; seats: Record<string, number>; paid: Record<string, number> }
 /** An agent pays by its owner's home (cloud/agents.ts), everybody else by their net's. */
+/** So long after it was given out nobody is on the way into a village any more (world.ts HELLO_MS). */
+const UNCLAIMED_MS = 15_000;
 const purseOf = (payer: string): Purse => (payer.startsWith('agent ') ? 'agents' : 'worlds');
 
 export class Hall extends DurableObject<Env> {
@@ -105,11 +107,15 @@ export class Hall extends DurableObject<Env> {
     const up = this.#up(now);
     if (up.length >= MOST_OWN && !up.some(([n]) => n === its)) return no('full');
     if (its) return { world: its };
+    // One that they asked for and never got into, for the line broke or the page went: that one, and not another of their day's few. Not while somebody may still be on the way into it.
+    const idle = sql.exec<{ name: string }>("SELECT name FROM houses JOIN villages ON name = substr(purse, 2) WHERE house = ? AND purse LIKE '+own-%' AND made < ?", payer, now - UNCLAIMED_MS).toArray()[0]?.name;
+    if (idle) { sql.exec('UPDATE villages SET made = ? WHERE name = ?', now, idle); return { world: idle }; }
     const made = sql.exec<{ all: number | null; its: number | null }>("SELECT sum(usd) AS 'all', sum(CASE WHEN house = ? THEN usd END) AS its FROM houses WHERE purse = 'made'", payer).one();
     if ((made.all ?? 0) >= OWN_A_DAY || (made.its ?? 0) >= OWN_A_HOUSE) return no('full');
     sql.exec("INSERT INTO houses VALUES (?, 'made', 1) ON CONFLICT DO UPDATE SET usd = usd + 1", payer);
     const world = `own-${drawCode()}${drawCode()}`;
     sql.exec('INSERT INTO villages VALUES (?, ?)', world, now);
+    sql.exec('INSERT INTO houses VALUES (?, ?, 0)', payer, `+${world}`);
     kv.put('up', [...up, [world, now]]);
     return { world };
   }
@@ -150,6 +156,7 @@ export class Hall extends DurableObject<Env> {
     if (isOwn(name)) {
       const used = this.#count('villages', cost(use) + lines, now), up = this.#up(now).filter(([n]) => n !== name);
       this.#lines('villages', paid);
+      if (people) this.ctx.storage.sql.exec("DELETE FROM houses WHERE purse = ?", `+${name}`); // somebody is in it now: it is theirs
       this.ctx.storage.kv.put('up', people ? [...up, [name, now]] : up);
       return { on: !spent(used, 'villages', now), over: Object.keys(paid).filter((p) => this.#over('villages', p)), out: [] };
     }

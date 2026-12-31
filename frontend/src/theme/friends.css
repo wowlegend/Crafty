@@ -8,6 +8,7 @@
 .friends-main .btn { min-width: 270px; }
 .friends-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; min-width: 0; }
 .friends-problem { font-weight: 700; color: rgb(var(--ui-warn)) !important; }
+.friends-new p { margin-top: 10px; }
 .friends-new { display: grid; justify-items: center; gap: 2px; font-size: 16px; color: rgb(var(--ui-text-muted)); text-wrap: balance; }
 .friends-code { padding: 8px 30px 10px; user-select: text; -webkit-user-select: text; font: 700 clamp(48px, 8vw, 88px)/1 theme('fontFamily.display'); letter-spacing: 0.09em; margin-right: -0.09em; color: rgb(var(--ui-accent-raise)); text-shadow: 0 0 44px rgb(var(--ui-ember) / 0.9); font-variant-numeric: tabular-nums; }
 .friend-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; min-height: 58px; padding: 8px 12px 8px 18px; }

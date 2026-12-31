@@ -1,4 +1,5 @@
 // A friend on another's shoulders (src/net/carry.ts, src/player/borne.ts), over the real link: taken up, walked with, set down, thrown at a monster, and never held.
+import { UP_M } from '../../src/net/carry.ts';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { twoPlayers } from '../_support/twoPlayers.js';
 import { makeTravel } from '../../src/travel/travel.ts';
@@ -30,7 +31,7 @@ describe('two who carry each other', async () => {
       await w.seconds(0.1);
       const seen = up.friends().find((f) => f.id === down.at().id), eyes = up.page.camera.position;
       expect(Math.hypot(seen.x - 6, seen.z - 3), 'they come along at once').toBeLessThan(0.3);
-      expect(seen.y - eyes.y).toBeGreaterThan(0.8);
+      expect(seen.y - eyes.y).toBeCloseTo(UP_M, 1);
       // Their own page takes them there.
       const { x, y, z } = borne[down.name].borneTrip(down.page.body.nextTranslation(), 1 / 60, () => false, travel(), false, open).vel;
       expect(Number.isFinite(x + y + z)).toBe(true);
@@ -90,8 +91,8 @@ describe('two who carry each other', async () => {
     hands(host).use();
     expect(await w.until(() => has(friend)?.[0] === friend.at().id)).toBe(true);
     const at = { ...friend.page.body.nextTranslation() }, y = (room) => borne.friend.borneTrip(at, 1, () => false, travel(), false, room).vel.y;
-    expect(y(open) - y(() => 1.1)).toBeCloseTo(1.07, 1);
-    expect(y(open) - y(() => 0.2), 'and never below').toBeCloseTo(1.12, 1);
+    expect(y(open) - y(() => 1.1)).toBeCloseTo(UP_M - 0.05, 1);
+    expect(y(open) - y(() => 0.2), 'and never below').toBeCloseTo(UP_M, 1);
   });
 
   it('the jump key is asked for only while somebody has them up: it is the kite\'s else', () => {

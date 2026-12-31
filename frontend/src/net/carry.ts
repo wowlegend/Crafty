@@ -16,7 +16,9 @@ export type Carries = Readonly<Record<PlayerId, PlayerId>>;
 /** How near a friend stands to be taken up, how much farther off the leader still believes it, and how far apart the two may come before the hold is lost, metres. */
 const REACH_M = 2.1, LATE_M = 2.2, APART_M = 14;
 /** How high over the bearer's eyes the other's are: they sit on the shoulders. */
-export const UP_M = 1.12;
+export const UP_M = 0.78;
+/** Which way each player's body stands as this page draws it, as a camera's yaw: whoever sits on its shoulders turns with it. */
+export const bodyYaw = new Map<PlayerId, number>();
 /** Who was let go is left alone for so long, ms; and who got off by themselves by the one who had them up. */
 const FREE_MS = 3000, NO_MS = 25_000;
 /** The hardest anybody is thrown, m/s. */

@@ -74,7 +74,7 @@ function covered(cells, part, x, y, z, nx, ny, nz, shallow = false, ways = WAYS)
   return false;
 }
 
-/** Each vertex's lock of hair or fur, or -1: a strip of a few triangles whose place on the sheet hundreds of others share. */
+/** Each vertex's lock of hair or fur, or -1: a strip of a few triangles, or a rope of twice as many, whose place on the sheet hundreds of others share. */
 function locks({ p, uv, near }) {
   const count = p.length / 3, of = Int32Array.from({ length: count }, (_, i) => i), top = (i) => { while (of[i] !== i) i = of[i] = of[of[i]]; return i; };
   for (let t = 0; t < near.length; t += 3) { of[top(near[t + 1])] = top(near[t]); of[top(near[t + 2])] = top(near[t]); }
@@ -82,7 +82,7 @@ function locks({ p, uv, near }) {
   for (let i = 0; i < count; i++) { shared.set(at(i), (shared.get(at(i)) ?? 0) + 1); size.set(top(i), (size.get(top(i)) ?? 0) + 1); }
   const twins = new Map();
   for (let i = 0; i < count; i++) if (shared.get(at(i)) > 12) twins.set(top(i), (twins.get(top(i)) ?? 0) + 1);
-  return Int32Array.from({ length: count }, (_, i) => { const k = top(i); return size.get(k) < 40 && (twins.get(k) ?? 0) > size.get(k) * 0.6 ? k : -1; });
+  return Int32Array.from({ length: count }, (_, i) => { const k = top(i); return size.get(k) < 80 && (twins.get(k) ?? 0) > size.get(k) * 0.6 ? k : -1; });
 }
 
 /** The warden's cloak goes over the armour, and the cord on it. */
@@ -90,12 +90,23 @@ const cloaked = (who, hero, i) => who === 'warden' && (hero.colour?.[i * 4 + 3] 
 
 /** How far over a hat's brim a place on a head is, metres (sculpt/cast/_hats.py): what is over it is in the crown. */
 const overBrim = (y, z) => 0.990 * (y - 1.655) - 0.139 * (z + 0.006);
-/** What a hat hides is in its crown: hair hangs from under the brim as it did. */
-function inHat({ p, near, far }, lock) {
-  const runs = [0];
+/** Which vertices are of a ring on a lock that is gone: it would hang there by itself. */
+function ringsOf({ p, joints, names }, lock, gone) {
+  const near = new Set(), out = new Uint8Array(lock.length), at = (i, dx = 0, dy = 0, dz = 0) => key(cell(p[i * 3]) + dx, cell(p[i * 3 + 1]) + dy, cell(p[i * 3 + 2]) + dz), on = (i) => /^hair/.test(names[joints[i * 4]]);
+  lock.forEach((k, i) => { if (k >= 0 && on(i) && gone(i)) for (let x = -3; x < 4; x++) for (let y = -3; y < 4; y++) for (let z = -3; z < 4; z++) near.add(at(i, x, y, z)); });
+  lock.forEach((k, i) => { if (k < 0 && on(i) && near.has(at(i))) out[i] = 1; });
+  return out;
+}
+
+/** What a hat hides is in its crown: hair hangs from under the brim as it did. But what is tied up high and comes down outside the crown would hang there cut off: that is put up under it, whole. */
+function inHat(hero, lock) {
+  const { p, near, far } = hero;
+  const runs = [0], up = new Set();
+  lock.forEach((k, i) => { if (k >= 0 && overBrim(p[i * 3 + 1], p[i * 3 + 2]) > 0.008 && Math.hypot(p[i * 3], p[i * 3 + 2] + 0.02) > 0.135) up.add(k); });
+  const rings = ringsOf(hero, lock, (i) => up.has(lock[i]));
   let on = 0, hid = 0;
   for (const list of [near, far]) for (let t = 0; t < list.length; t += 3) {
-    const over = [0, 1, 2].filter((k) => overBrim(p[list[t + k] * 3 + 1], p[list[t + k] * 3 + 2]) > 0.008).length, h = +(over > (lock[list[t]] >= 0 ? 0 : 2));
+    const over = [0, 1, 2].filter((k) => overBrim(p[list[t + k] * 3 + 1], p[list[t + k] * 3 + 2]) > 0.008).length, h = +(up.has(lock[list[t]]) || rings[list[t]] || over > (lock[list[t]] >= 0 ? 0 : 2));
     if (h !== on) { runs.push(0); on = h; }
     runs[runs.length - 1]++; hid += h;
   }
@@ -125,6 +136,7 @@ function hides(file, who, hero, lock, cells, part, helm, child) {
     if (helm && !(roots.get(k)?.r <= r)) roots.set(k, { r, tucked: child || hero.p[i * 3 + 1] > 1.62 - 0.6 * Math.max(0, -hero.p[i * 3 + 2]) && (hero.p[i * 3 + 2] < 0.075 || hero.p[i * 3 + 1] > 1.655) });
   });
   for (let i = 0; i < count; i++) if (lock[i] >= 0) under[i] = roots.get(lock[i])?.tucked || (some.get(lock[i]) ?? 0) > (part === 'head' ? 0 : long.get(lock[i]) * 0.34) ? 1 : 0;
+  if (part === 'head') ringsOf(hero, lock, (i) => under[i]).forEach((ring, i) => { if (ring) under[i] = 1; });
   // A fringe cut by herself stands out further than any helm is deep.
   if (child && helm) for (let i = 0; i < count; i++) if (Math.abs((hero.colour?.[i * 4 + 3] ?? 1) - HAIR) < 0.05 && hero.p[i * 3 + 1] > 1.52) under[i] = 1;
   const runs = [0];

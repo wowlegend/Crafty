@@ -20,6 +20,8 @@ export interface Told {
   fight?: boolean;
   /** The loop its life is in while it is neither afoot nor in the air: 'swim', 'hang', 'climb', 'ride', or any other its clips have. */
   doing?: string;
+  /** It rides on somebody's shoulders: its hips on the back of their neck, its legs down over their chest. */
+  perched?: boolean;
   /** How far up it looks, radians. */
   look?: number;
   /** The way its head alone is turned, to something it has seen; null for nothing. */
@@ -119,6 +121,8 @@ export class LivingBody extends BodyMotion {
   private wet = 0;
   private hipsUp = 0;
   private pitch = 0;
+  /** How far it has sat down on somebody's shoulders, 0 to 1. */
+  private perch = 0;
   private deed: Clip | null = null;
   private deedMs = 0;
   private deedRate = 1;
@@ -224,7 +228,7 @@ export class LivingBody extends BodyMotion {
 
   /** One frame of `dt` seconds of its own time. */
   go(dt: number, now: Told): void {
-    const t = Object.assign(this.told, { fight: false, doing: '', look: 0, heeds: null, floor: undefined, face: undefined }, now);
+    const t = Object.assign(this.told, { fight: false, doing: '', perched: false, look: 0, heeds: null, floor: undefined, face: undefined }, now);
     if (!this.placed) { this.placed = true; this.yaw = t.yaw; this.wasX = t.vx; this.wasZ = t.vz; }
     const v = Math.hypot(t.vx, t.vz);
     this.gaining = v > this.v + dt * 5;
@@ -330,7 +334,24 @@ export class LivingBody extends BodyMotion {
 
   protected override finish(q: Float32Array, dt: number): void {
     this.stance(q, dt);
+    this.sit(q, dt);
     this.clasp(q, dt);
+  }
+
+  /** On somebody's shoulders: a saddle's pose has the legs round a beast, and these are brought together over a chest. */
+  private sit(q: Float32Array, dt: number): void {
+    this.perch += ((this.told.perched ? 1 : 0) - this.perch) * (1 - Math.exp(-dt * 12));
+    const w = this.perch, P = this.J * 4;
+    if (w < 0.01) { this.perch = 0; return; }
+    q[P] *= 1 - w; q[P + 1] += (PERCH.hips - q[P + 1]) * w; q[P + 2] += (PERCH.back - q[P + 2]) * w;
+    for (const l of this.legs) {
+      const side = Math.sign(l.at[0]) || 1;
+      this.lay(q, l.thigh, 0, -side * PERCH.knees * w, 0);
+      this.reach(q, l, l.p, l.q);
+      const { to } = l;
+      to[0] = l.p[0] + (side * PERCH.apart - l.p[0]) * w; to[1] = l.p[1] + (PERCH.hips - PERCH.down - l.p[1]) * w; to[2] = l.p[2] + (PERCH.back + PERCH.ahead - l.p[2]) * w;
+      this.plant(q, l, to);
+    }
   }
 
   /** In the water: the hips so far under its face, the body along its slope, or along the way it dives. */
@@ -533,6 +554,9 @@ function onTheEdge(a: Leg, b: Leg, at: number, floor: NonNullable<Told['floor']>
 }
 /** A rise over a sole's length as a slope; a step's edge, or no ground there, is none. */
 const slope = (up: number): number => (Math.abs(up) < STEEP * TOE_M ? up / TOE_M : 0);
+/** Where somebody's hips and feet are on another's shoulders, metres of the model: the hips over where its soles would be and behind the middle, the feet
+ *  under and before the hips and to the side; and how far the knees turn in from round a saddle, radians. */
+const PERCH = { hips: 0.93, back: -0.17, down: 0.44, ahead: 0.42, apart: 0.2, knees: 0.6 };
 const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 const angle = (cos: number): number => Math.acos(Math.max(-1, Math.min(1, cos)));
 

@@ -18,6 +18,7 @@ import type { BossState, DeckPlace, PlayerState } from './codec.ts';
 import type { Link } from './link.ts';
 import { cleanName, COLOURS } from './names.ts';
 import { dispatch, isInt, isObject, isPlace } from './messages.ts';
+import { copiesOf } from './village.ts';
 import type { Card, Handlers, Heard, Message, Messages, Named, PlayerId } from './messages.ts';
 import { me, setAway, setFriends } from './players.ts';
 import type { Player } from './players.ts';
@@ -186,7 +187,7 @@ interface Deps {
   /** This browser leads. A guest is given its id and the others by the host's welcome. */
   host: boolean;
   /** The world leads itself: a server is its host, with no player of its own, and runs every monster (src/open/leader.ts). */
-  led?: { /** So many blocks that this player put there stand. */ built?: (n: number) => void; /** How hard somebody's light blow is there (mobSync.ts). */ blowOf?: (p: Pick<Player, 'level' | 'weapon'>) => number; hands?: Hands; /** What a player may show: here a program is told of it. */ signs?: readonly string[]; /** Which of what a player's powers show the others see. */ shows?: Pass; about?: (from: PlayerId, of: PlayerId, what: Messages['about']['y']) => void; /** The village has another link now. */ renamed?: (name: string) => void };
+  led?: { /** So many blocks that this player put there stand. */ built?: (n: number) => void; /** How hard somebody's light blow is there (mobSync.ts). */ blowOf?: (p: Pick<Player, 'level' | 'weapon'>) => number; hands?: Hands; /** What a player may show: here a program is told of it. */ signs?: readonly string[]; /** Which of what a player's powers show the others see. */ shows?: Pass; about?: (from: PlayerId, of: PlayerId, what: Messages['about']['y']) => void; /** The village has another link now. */ renamed?: (name: string) => void; /** It has another copy: said to whoever started it. */ copied?: (copies: [at: number, blocks: number][]) => void };
   id?: PlayerId;
   /** This player's own. */
   card: Card;
@@ -552,7 +553,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
   const forGuest: Handlers = {
     away: wentAway,
     // Somebody hidden before is here again. Said back, for the server to keep this player from them too.
-    about(from, { i, y, n }) { if (y === 'link' && typeof n === 'string') { led?.renamed?.(n); return; } if (!isInt(i) || y !== 'hide') return; if (!hides(i)) send(0, { t: 'about', i, y }); hidden.add(i); party.left(i); publish(); },
+    about(from, { i, y, n, c }) { if (y === 'copies') { led?.copied?.(copiesOf(c)); return; } if (y === 'link' && typeof n === 'string') { led?.renamed?.(n); return; } if (!isInt(i) || y !== 'hide') return; if (!hides(i)) send(0, { t: 'about', i, y }); hidden.add(i); party.left(i); publish(); },
     join(from, { f }) { if (isCard(f) && f.id > 0 && !friend(f.id)) { friends.push(Object.assign(newFriend(f), { coming: true })); publish(); } },
     left(from, { i, l, p }) { drop(i, l === true ? 'lost' : p === true ? 'page' : 'left'); },
     look(from, msg) { dress(friend(msg.i), msg); },

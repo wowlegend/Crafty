@@ -52,7 +52,7 @@ for (let k = 0; k < 4; k++) {
   for (let i = 0; i < 5 && more.you.doing === 'go'; i++) more = await play('go', { x: X, z: Z });
   if (!JSON.stringify(more).includes('you found no way there')) break;
 }
-expect('it walks where it says', Math.hypot(more.you.x - X, more.you.z - Z) < 3, more.you);
+expect('it walks where it says', Math.hypot(more.you.x - X, more.you.z - Z) < 3, more);
 let at, built;
 for (let k = 0; k < 4 && built?.result?.done !== 3; k++) { // others may have built there before: a little farther, then
   const { you, ground } = k ? await play('go', { x: X, z: Z + k * 9 * Math.sign(Z) }) : more;

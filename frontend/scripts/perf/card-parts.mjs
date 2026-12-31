@@ -3,6 +3,7 @@
 // without it, in turn, a few times over. The card alone, as card.mjs has it: frames are written with nothing sent, sent at once,
 // and the clock runs until the card is done, so a machine that is busy with something else hardly shows.
 //   node scripts/perf/card-parts.mjs [--build build] [--tiers high,med] [--screens laptop,phone] [--places field,village,walk,fight,night] [--software]
+//   --land 1112396542009   in another land than the first, or in it under a law (src/world/law.ts)
 //   --by-pass   instead: every pass of the frame left out in turn, by its size and kind, the world's also with its corners and without its points, and what is
 //               left when none is drawn
 //   --shots <dir> [--cases 'all points']   no timing: the same moments drawn each way, in motion, as pictures
@@ -239,7 +240,7 @@ let browser;
 try {
   browser = await launch({ custom: software ? (await import('../visual/local-eyes.mjs')).localChromium() : null });
   for (const screen of list('--screens', 'laptop,phone')) for (const tier of list('--tiers', 'high,med')) {
-    const [width, height, dpr] = SCREENS[screen], p = await openPlay(browser, server.url, { viewport: { width, height }, dpr, tier, before: leavePasses, search: arg('--search', '&grass=thick') });
+    const [width, height, dpr] = SCREENS[screen], p = await openPlay(browser, server.url, { viewport: { width, height }, dpr, tier, before: arg('--land') ? [leavePasses, `localStorage.setItem('crafty_world_save_local_card', JSON.stringify({ game_state: { worldSeed: ${Number(arg('--land'))} } })); sessionStorage.setItem('crafty.boot', JSON.stringify({ fresh: true, world: 'local_card' }));`] : leavePasses, search: arg('--search', '&grass=thick') });
     for (const place of list('--places', 'field,night')) try {
       if (POSES[place]) { await p.page.evaluate((at) => { window.__craftyLookbook.weather(at.weather ?? null); window.__craftyLookbook.setCycle(at.hour ?? 0.2); window.__craftyLookbook.pose(at); }, POSES[place].lair ? await intoLair(p, POSES[place]) : POSES[place].by ? await toRuin(p, POSES[place]) : POSES[place].towers ? await withTowers(p, POSES[place]) : POSES[place].cave ? await intoCave(p, POSES[place]) : POSES[place].site ? await p.page.evaluate(within, POSES[place]) : POSES[place]); await delay(4000); await settle(p, 30000); if (!POSES[place].lair && !POSES[place].by && !POSES[place].cave) await here(p, POSES[place].site); } else { await p.page.evaluate(() => window.__craftyLookbook.clear()); try { await SCENES[place].enter(p); } catch { await delay(3000); await SCENES[place].enter(p); } } // a slow machine may miss the first press
       if (shots) {

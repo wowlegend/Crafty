@@ -382,11 +382,16 @@ describe('an agent', () => {
     ann.go({ x: X + 20, z: Z }); agent(X + 30, Z); await w.seconds(1); server.clear();
     const { player } = body.look().players.find((p) => !p.agent);
     expect(body.take({ do: 'follow', player }).error).toMatch(/asked for company/);
-    // Straight through where the child stands.
+    // Past where the child stands, who is right in its way: it goes round them, and comes to the other side.
     let least = Infinity;
     body.take({ do: 'go', x: child().x - 9, z: child().z });
-    for (let i = 0; i < 40 && !body.idle(); i++) { await w.seconds(0.25); least = Math.min(least, away()); }
-    expect(least).toBeGreaterThan(3.3);
+    for (let i = 0; i < 60 && !body.idle(); i++) { await w.seconds(0.25); least = Math.min(least, away()); }
+    expect(least).toBeGreaterThan(4.5);
+    expect([Math.round(child().x - body.at().x), Math.abs(Math.round(child().z - body.at().z)) < 3], words()).toEqual([expect.toSatisfy((m) => m > 6 && m < 12), true]);
+    // To the very place where the child stands: it is there soon, as near as is kind.
+    body.take({ do: 'go', x: child().x, z: child().z });
+    for (let i = 0; i < 16 && !body.idle(); i++) await w.seconds(0.25);
+    expect(words()).toMatch(/as near as is kind/);
     // It goes along, by one short walk after the other, as the child walks away.
     let near = 0, no = '', let_ = 0;
     for (let i = 0; i < 60 && !no; i++) { server.clear(); const on = Math.floor(i / 12) % 2 ? -3 : 3; ann.go({ x: child().x + on, z: child().z }); no = body.take({ do: 'go', x: child().x - on * 1.7, z: child().z }).error ?? ''; await w.seconds(1); if (away() < 12) near += 1; }

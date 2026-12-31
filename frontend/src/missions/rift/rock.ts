@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { send, type Sent } from '../../render/placeFile.ts';
+import { weld } from '../../render/weld.ts';
 import { LIP, RADIUS, edgeAt } from './site.ts';
 import { shapeOf } from '../../utils/shapes.ts';
 
@@ -307,6 +308,6 @@ export function drift(tier: number) {
 /** All of it as a message carries it: a third of a second's work, which is a worker's (missions/halls/quarry.ts). */
 export type RiftShapes = Record<'top' | 'under' | 'green' | 'stones', Sent> & { drift: { stone: Sent; green: Sent }[] };
 export const riftShapes = (): RiftShapes => ({
-  top: send(islandTop()), under: send(islandUnder()), green: send(islandGreen()), stones: send(stones()),
-  drift: [0, 1].map((tier) => { const { stone, green } = drift(tier); return { stone: send(stone), green: send(green) }; }),
+  top: send(weld(islandTop())), under: send(weld(islandUnder())), green: send(weld(islandGreen())), stones: send(weld(stones())),
+  drift: [0, 1].map((tier) => { const { stone, green } = drift(tier); return { stone: send(weld(stone)), green: send(weld(green)) }; }),
 });

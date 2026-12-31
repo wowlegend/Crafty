@@ -4,6 +4,7 @@ import {
 import * as THREE from 'three';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { WATER_MAP_SIZE, WATER_NEAR_STEP, WATER_FAR_STEP } from '../world/waterMap.ts';
+import { nearMoonIn } from './nearMoon.ts';
 import { WATER_TILE } from './waterTextures.ts';
 import { SWELL, SWELL_DEPTH, POND_SWELL, STORM_SWELL } from '../world/waterSwell.ts';
 import { CALM_WAVES } from '../world/seaFace.ts';
@@ -145,7 +146,7 @@ export const skyAlong = (dir: Vec3) => {
   const h = max(dir.y, 0);
   const g = mix(mix(water.skyHorizon, water.skyMid, smoothstep(0, 0.22, h)), water.skyTop, smoothstep(0.28, 0.85, h));
   const s = max(dot(dir, water.keyDir), 0);
-  return g.add(water.glow.mul(s.pow(8)));
+  return g.add(water.glow.mul(s.pow(8))).add(nearMoonIn(dir));
 };
 
 const hash2 = (p: Vec2) => fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))).mul(43758.5453));
