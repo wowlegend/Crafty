@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { grottoRock, stoneAt } from '../missions/secrets/grottoRock.ts';
-import { seedClimate, surfaceBlockUnderfoot } from './climate.ts';
+import { climateNoise, seedClimate, surfaceBlockUnderfoot } from './climate.ts';
 import { FIRST_WORLD_SEED } from './worldSeed.ts';
 import { grottoIn, PEARL_AT, SKYLIGHT, WAY_IN } from './grottos.ts';
 import { SEA_LEVEL } from './oceanProfile.ts';
@@ -8,7 +8,7 @@ import { SEA_LEVEL } from './oceanProfile.ts';
 it('one stands within a swim of the shore near the first village, in water deep enough for its way in', () => {
   seedClimate(FIRST_WORLD_SEED);
   const all = [];
-  for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { const g = grottoIn(i, j, surfaceBlockUnderfoot); if (g) all.push(g); }
+  for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { const g = grottoIn(i, j, surfaceBlockUnderfoot, climateNoise()); if (g) all.push(g); }
   expect(all.length).toBeGreaterThan(2);
   expect(Math.min(...all.map((g) => Math.hypot(g.x, g.z)))).toBeLessThan(600);
   for (const g of all) expect(SEA_LEVEL - g.y).toBeGreaterThan(-WAY_IN.y + WAY_IN.high);

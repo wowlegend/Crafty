@@ -31,8 +31,8 @@ export function onLandmarkGround(x: number, z: number) {
 export function landmarkFloors(cx: number, cz: number) {
   const out: { x: number; z: number; r: number }[] = [];
   if (Math.hypot(cx * CHUNK_SIZE + CHUNK_SIZE / 2 - LAIR.x, cz * CHUNK_SIZE + CHUNK_SIZE / 2 - LAIR.z) < LANDMARK_DESIGNS.lair.floor + CHUNK_SIZE * 2) out.push({ ...LAIR, r: LANDMARK_DESIGNS.lair.floor });
-  for (let dz = -1; dz <= 1; dz++) {
-    for (let dx = -1; dx <= 1; dx++) {
+  for (let dz = -2; dz <= 2; dz++) { // the widest is a warm spring's, 26 m from the middle of its chunk
+    for (let dx = -2; dx <= 2; dx++) {
       const s = isLandmarkChunk(cx + dx, cz + dz) ? landmarkAt(cx + dx, cz + dz) : null;
       if (s) out.push({ x: s.worldX, z: s.worldZ, r: LANDMARK_DESIGNS[landmarkStanding(s).kind].floor });
     }

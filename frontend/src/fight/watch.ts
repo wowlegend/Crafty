@@ -15,14 +15,14 @@ const LOST_S = 2.2, OFF = 1;
 const GONE_S = 5;
 const wrap = (a: number) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 
-const rel: Point = { x: 0, y: 0, z: 0 };
-/** Where the great one they fight is from the player's eye, or null: the dragon before any other. */
-export function greatFrom(eye: Readonly<Point>): Point | null {
+const rel: Point & { who: unknown } = { x: 0, y: 0, z: 0, who: null };
+/** Where the great one they fight is from the player's eye, and which one, or null: the dragon before any other. */
+export function greatFrom(eye: Readonly<Point>): typeof rel | null {
   const p = me(), b = bossCombat.position;
-  if (bossCombat.active && Math.hypot(b.x - p.x, b.z - p.z) < DRAGON_M) { rel.x = b.x - eye.x; rel.y = b.y + 0.6 - eye.y; rel.z = b.z - eye.z; return rel; }
+  if (bossCombat.active && Math.hypot(b.x - p.x, b.z - p.z) < DRAGON_M) { rel.x = b.x - eye.x; rel.y = b.y + 0.6 - eye.y; rel.z = b.z - eye.z; rel.who = bossCombat; return rel; }
   const e = greatNear(GREAT_M, true);
   if (!e || e.missionHidden) return null; // one the dark hides is to be looked for
-  rel.x = e.position.x - eye.x; rel.y = e.position.y + 0.5 - eye.y; rel.z = e.position.z - eye.z;
+  rel.x = e.position.x - eye.x; rel.y = e.position.y + 0.5 - eye.y; rel.z = e.position.z - eye.z; rel.who = e;
   return rel;
 }
 

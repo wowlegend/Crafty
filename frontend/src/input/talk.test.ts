@@ -6,6 +6,7 @@ import { clearPlayerPoint, setPlayerPoint } from '../game/playerPoint.ts';
 import { HUB_NPCS, makeNpcEntity } from '../world/npcSpawn.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
+import { stance } from '../game/stanceState.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { actNear, takeAhead, talk, talkToNearest } from './talk.ts';
 
@@ -32,7 +33,8 @@ it('a beast talks to who stands before it, not to who stands behind its back', (
 
 it('nobody but the healer has a word for whoever is fought, and no shop opens in their face', () => {
   const who = (role: string) => { ecs.clear(); const e = makeNpcEntity(HUB_NPCS.find((n) => n.role === role)!, 1, 51); ecs.add(e); setPlayerPoint({ x: e.position.x, y: 52, z: e.position.z + 1.5 }); useGameStore.setState({ gameCamera: new PerspectiveCamera() }); };
-  for (const [now, talks] of [[{ fightSize: 1 }, false], [{ fightSize: 0, bossActive: true }, false], [{ bossActive: false }, true]] as const) {
+  for (const [near, now, talks] of [[true, {}, false], [false, { fightSize: 1 }, true], [false, { bossActive: true }, false], [false, { bossActive: false }, true]] as const) {
+    stance.engaged = near;
     useGameStore.setState(now);
     who('smith');
     expect([actNear(S())?.act === 'talk', talkToNearest(S())]).toEqual([talks, talks ? 'forge' : null]);

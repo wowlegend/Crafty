@@ -6,7 +6,7 @@ import { shrinePoint } from '../../game/frontier.ts';
 import { getStance } from '../../game/combatStance.ts';
 import { lairTold, settled } from '../../game/road.ts';
 import { CELL_M, HALF_M, nearlySeen, placeSeen, type Seen } from '../../game/seenLand.ts';
-import { fireIsOut } from '../../game/fireOut.ts';
+import { lightRunsHome } from '../../game/fireOut.ts';
 import { isCalm } from '../../game/vitality.ts';
 import { worldNow } from '../../game/worldClock.ts';
 import type { Line } from '../../i18n/i18n.ts';
@@ -82,7 +82,7 @@ const flat = ({ x, z }: Flat): Flat => ({ x, z });
 export function heldBack(s: GameState, way: string): Line | null {
   if (way !== 'home' && !worldHears('missions')) return 'map.no.now'; // in a world of strangers one may stand at the foot of a pit
   if (s.lightCarried) return 'map.no.light';
-  if (way === 'home' && fireIsOut(s)) return 'map.no.out';
+  if (way === 'home' && !lightRunsHome(s)) return 'map.no.out';
   if (s.missions?.pup?.pet && !s.missions.pup.done) return 'map.no.pup'; // its story ends with the ride
   if (s.coach || s.journey || s.isAlive === false || !GameMethods.mission) return 'map.no.now';
   if (riding() || s.shipState === 'wheel') return 'map.no.riding';
