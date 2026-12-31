@@ -2,10 +2,9 @@ import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { biomeShares } from '../../src/world/coverBiomes.js';
 import { pickBiome, BIOME_NAMES } from '../../src/world/biomeTable.js';
-import { COVER_KIND, COVER_KINDS, PROP_STRIDE } from '../../src/world/coverKinds.js';
+import { COVER_KINDS, PROP_STRIDE } from '../../src/world/coverKinds.js';
 import { CHUNK_SIZE, voxelIndex } from '../../src/world/chunkLayout.js';
 import { APRON, SPAN } from '../../src/world/smoothMesher.js';
-import { coverProps } from '../../src/world/coverProps.js';
 import { coverTile } from '../../src/world/coverTile.js';
 import { SOLIDS, withSolids } from '../../src/world/coverSolids.js';
 import { coverModel } from '../../src/render/coverModels.js';
@@ -75,28 +74,6 @@ describe('a chunk of grass', () => {
       else expect(after(x, z), `${x},${z}`).toBe(before(x, z));
     }
   });
-});
-
-it('the way into a cave is bare to the earth where no blade may stand, and no lawn', () => {
-  const top = 70, columns = { surface: new Float32Array(SPAN * SPAN).fill(top + 1), topY: new Int32Array(SPAN * SPAN).fill(top), top: new Uint8Array(SPAN * SPAN).fill(1) };
-  const ground = new Uint8Array(CHUNK_SIZE * CHUNK_SIZE * 32).fill(255), blocks = new Uint8Array(CHUNK_SIZE * CHUNK_SIZE * 256);
-  const inside = Float32Array.from({ length: CHUNK_SIZE * CHUNK_SIZE }, (_, i) => (i % CHUNK_SIZE < 8 ? -0.6 : -9)); // the west half lies just over its air
-  const { shape, wild } = coverTile({ cx: 200, cz: 300, noise2D: () => 0.1, columns, blocks, ground, cave: { y0: top, y1: top + 1, inside } });
-  const at = (x) => { const o = (8 * CHUNK_SIZE + x) * 4; return { grass: shape[o + 3] > 20, earth: wild[o + 3] > 180 }; };
-  expect([at(3), at(12)]).toEqual([{ grass: false, earth: true }, { grass: true, earth: false }]);
-});
-
-it('no lily lies on the ice: a swamp\'s still water has its pads, and none where it freezes', () => {
-  const cells = CHUNK_SIZE * CHUNK_SIZE, flat = (v) => new Float32Array(cells).fill(v), blocks = new Uint8Array(cells * 256).fill(9);
-  const columns = { surface: new Float32Array(SPAN * SPAN).fill(26.4), topY: new Int16Array(SPAN * SPAN).fill(26) };
-  const pads = (beside) => {
-    const shares = new Float32Array(cells * BIOME_NAMES.length);
-    for (let i = 0; i < cells; i++) for (const name of ['swamp', beside]) shares[i * BIOME_NAMES.length + BIOME_NAMES.indexOf(name)] = 0.5;
-    const { starts } = coverProps({ cx: 0, cz: 0, noise2D: () => 0.9, columns, blocks, tile: { height: flat(26.4), shape: new Uint8Array(cells * 4), site: { shares, ny: flat(1), clear: flat(1), whole: flat(1), dry: flat(0) } }, trees: [], cacti: [] });
-    return starts[COVER_KIND.lilypads + 1] - starts[COVER_KIND.lilypads];
-  };
-  expect(pads('jungle')).toBeGreaterThan(3);
-  expect(pads('snow')).toBe(0);
 });
 
 describe('the cover map', () => {

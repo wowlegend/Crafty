@@ -4,7 +4,7 @@
 // that was made up or brought in twice takes nothing from another player.
 import { generateAuthenticationOptions, generateRegistrationOptions, verifyAuthenticationResponse, verifyRegistrationResponse, type AuthenticationResponseJSON, type RegistrationResponseJSON } from '@simplewebauthn/server';
 import { LONGEST_SAVE, SIGNED_IN_S } from './hero.ts';
-import { AGENT_KEY, type Pass } from './agents.ts';
+import { AGENT_KEY, UNUSED_MS, type Pass } from './agents.ts';
 import type { Env } from './env.ts';
 import { PRICE } from './budget.ts';
 import { pay } from './purse.ts';
@@ -51,9 +51,9 @@ function seal(env: Env) {
   return async (text: string) => hex(await crypto.subtle.sign('HMAC', await salted!, new TextEncoder().encode(text)));
 }
 
-/** The body as text, or null when it is longer than any save. */
-async function read(request: Request): Promise<string | null> {
-  const most = LONGEST_SAVE + 1000, chunks: Uint8Array[] = [];
+/** The body as text, or null when it is longer than `most`: any save. */
+export async function read(request: Request, most = LONGEST_SAVE + 1000): Promise<string | null> {
+  const chunks: Uint8Array[] = [];
   if (Number(request.headers.get('content-length') ?? 0) > most) return null;
   let size = 0;
   for await (const chunk of request.body ?? []) {
@@ -71,11 +71,50 @@ export async function passName(env: Env, key: string): Promise<string | null> {
   return `agent ${await seal(env)(key)}`;
 }
 
+/** A key for an agent of whoever asks from `payer`, with the slip that it plays by; null when so many were made there today. */
+async function newAgent(env: Env, payer: string, asked: Record<string, unknown>, pass: Partial<Pass>, ms?: number): Promise<{ key: string; name: string } | null> {
+  const sign = seal(env), slip = (name: string) => env.SLIPS.get(env.SLIPS.idFromName(name)), day = new Date().toISOString().slice(0, 10);
+  if (!await slip(`agents ${await sign(`${day} ${payer}`)}`).count(AGENTS_AN_ADDRESS, DAY_MS) || !await slip(`agents ${day}`).count(NEW_A_DAY, DAY_MS)) return null;
+  const front = `crafty_${draw(24)}`, key = `${front}${endOf(await sign(`agent ${front}`))}`, name = `agent ${await sign(key)}`, c = asked.card as { name?: unknown; colour?: unknown } | undefined;
+  const card = { name: Array.isArray(c?.name) ? c.name.slice(0, 2).map((n: unknown) => (typeof n === 'number' ? n : 0)) : [0, 0], colour: typeof c?.colour === 'number' ? c.colour : 0 }; // the world knows which there are
+  await slip(name).put(JSON.stringify({ hero: (await sign(`body ${key}`)).slice(0, 32), card, home: `~${(await sign(`owner ${payer}`)).slice(0, 16)}`, ...pass } satisfies Pass), ms);
+  return { key, name };
+}
+
+/** Homes that were told they made their keys for today, by this server: to say it again costs nothing. */
+let busy = new Set<string>(), busyOn = 0;
+
+/** What the page asks of an agent's key that no kept hero owns: to make one, or, with the key itself, to end it. Whoever holds the key is its owner. */
+export async function agentKey(request: Request, env: Env, limit: (who: string, cost: number) => boolean, caller: string): Promise<Response> {
+  const reply = (body: object, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
+  if (!limit(caller, 5)) return reply({ error: 'slow' }, 429);
+  const raw = await read(request, 2000);
+  let asked: Record<string, unknown> | null = null;
+  try { asked = JSON.parse(raw ?? '') as Record<string, unknown>; } catch { /* said below */ }
+  if (!asked || (asked.make !== true && !isText(asked.stop, 60))) return reply({ error: 'shape' }, 400);
+  const { payer } = await houseOf(env, caller);
+  if (asked.make === true) {
+    const day = Math.floor(Date.now() / DAY_MS);
+    if (day !== busyOn || busy.size > 20_000) { busy = new Set(); busyOn = day; }
+    if (busy.has(payer)) return reply({ error: 'busy' }, 429);
+    // The questions first, and the rows once a key is made: a refusal writes none.
+    if (!await pay(env, 'agents', 5 * PRICE.asks, payer)) return reply({ error: 'spent' }, 429);
+    const made = await newAgent(env, payer, asked, { lasts: Date.now() + UNUSED_MS }, UNUSED_MS);
+    if (!made) { busy.add(payer); return reply({ error: 'busy' }, 429); }
+    await pay(env, 'agents', ROWS.agent * PRICE.rows, payer);
+    return reply({ key: made.key });
+  }
+  await pay(env, 'agents', ROWS.agent * PRICE.rows + 5 * PRICE.asks, payer);
+  const name = await passName(env, String(asked.stop));
+  if (name) await endAgent(env, name);
+  return reply({ agent: false });
+}
+
 /** The agent whose slip that was plays no more; answers what goes with the hero to its next key. */
 async function endAgent(env: Env, slip: string, stays = false, forget = false): Promise<Pick<Pass, 'world' | 'deeds' | 'note'>> {
-  const kept = env.SLIPS.get(env.SLIPS.idFromName(slip)), text = await kept.read(), { hero, card, world, deeds, note } = (text ? JSON.parse(text) : {}) as Partial<Pass>;
+  const kept = env.SLIPS.get(env.SLIPS.idFromName(slip)), text = await kept.read(), { hero, card, world, there, deeds, note } = (text ? JSON.parse(text) : {}) as Partial<Pass>;
   await kept.drop();
-  if (world && !stays) await env.WORLDS.get(env.WORLDS.idFromName(world)).agent(world, { key: hero!, card, slip }, { do: 'leave', forget }, 0);
+  if (!stays) await Promise.all([...new Set([world, there])].map((w) => w && env.WORLDS.get(env.WORLDS.idFromName(w)).agent(w, { key: hero!, card, slip }, { do: 'leave', owner: true, forget }, 0)));
   return { world, deeds, note };
 }
 
@@ -239,14 +278,13 @@ export async function keepHero(request: Request, env: Env, limit: (who: string, 
   if (!await hero(me).proved(session)) return no('prove', 403);
   if (op !== 'forget' && !await pays()) return no('spent', 429);
   if (op === 'agent') { // a key for the one agent that plays for this hero; without `make`, none does from now
-    if (asked.make === true && !await slip(`agents ${await sign(`${new Date().toISOString().slice(0, 10)} ${payer}`)}`).count(AGENTS_AN_ADDRESS, DAY_MS)) return no('busy', 429);
-    const front = `crafty_${draw(24)}`, key = `${front}${endOf(await sign(`agent ${front}`))}`, name = `agent ${await sign(key)}`, make = asked.make === true, c = asked.card as { name?: unknown; colour?: unknown } | undefined;
-    const card = { name: Array.isArray(c?.name) ? c.name.slice(0, 2).map(Number) : [0, 0], colour: Number(c?.colour) || 0 }; // the world knows which there are
+    const make = asked.make === true;
     // The new slip is there before the hero is told its name: of two keys asked for at once the one that is forgotten is ended too.
-    if (make) await slip(name).put(JSON.stringify({ hero: (await sign(`body ${me}`)).slice(0, 32), card } satisfies Pass));
-    const was = await hero(me).agent(make ? name : null), goes = was ? await endAgent(env, was, make) : {};
-    if (make && was) await slip(name).mend(goes); // the same hero, where it stands
-    return reply(make ? { key } : { agent: false });
+    const made = make ? await newAgent(env, payer, asked, { hero: (await sign(`body ${me}`)).slice(0, 32) }) : null;
+    if (make && !made) return no('busy', 429);
+    const was = await hero(me).agent(made?.name ?? null), goes = was ? await endAgent(env, was, make) : {};
+    if (made && was) await slip(made.name).mend(goes); // the same hero, where it stands
+    return reply(made ? { key: made.key } : { agent: false });
   }
   if (op === 'forget') {
     const agent = await hero(me).agent(null);

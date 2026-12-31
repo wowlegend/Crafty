@@ -38,7 +38,9 @@ async function install() {
   const one = async (url) => {
     const held = hashed(url) ? await caches.match(url, ANYONE) : undefined;
     if (held) return cache.put(url, held);
-    const res = await fetch(url, { cache: hashed(url) ? 'default' : 'no-cache', priority: 'low' });
+    // The host would have the page ask about each again (public/_headers); under its name a chunk is the same for good. What it was told while the chunk was not there yet it asks again.
+    let res = await fetch(url, { cache: hashed(url) ? 'force-cache' : 'no-cache', priority: 'low' });
+    if (!res.ok && hashed(url)) res = await fetch(url, { cache: 'reload', priority: 'low' });
     if (!res.ok) throw new Error(`precache ${url}: ${res.status}`);
     return cache.put(url, res);
   };

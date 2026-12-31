@@ -1,18 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Vector3 } from 'three';
-import { loadTerrainWorker, sendToWorker, workerVerbIo } from '../_support/terrainWorker.js';
-import { GameMethods } from '../../src/GameMethods.ts';
-import { liveBlocks, liveInventory } from '../../src/game/saveSchema.ts';
 import { useGameStore } from '../../src/store/useGameStore.tsx';
 import { breakThing, grownAt, thingAt } from '../../src/world/breakThings.ts';
 import { BIOME_NAMES } from '../../src/world/biomeTable.ts';
-import { BLOCK_ID } from '../../src/world/blockIds.ts';
-import { breakUp } from '../../src/world/breakUp.ts';
-import { surfaceBlockAt } from '../../src/world/climate.ts';
-import { creditBrokenBlock } from '../../src/world/mineAtHit.ts';
-import { SEA_LEVEL } from '../../src/world/oceanProfile.ts';
-import { placeAtHit } from '../../src/world/placeAtHit.ts';
-import { CHUNK_SIZE, chunkOf, voxelIndex } from '../../src/world/chunkLayout.ts';
+import { CHUNK_SIZE, voxelIndex } from '../../src/world/chunkLayout.ts';
 import { brokenAt, COVER_KIND, COVER_KINDS, PROP_STRIDE } from '../../src/world/coverKinds.ts';
 import { coverProps } from '../../src/world/coverProps.ts';
 import { loadedCover, type Cover } from '../../src/world/loadedCover.ts';
@@ -66,31 +56,6 @@ describe('a pick on what lies on the land', () => {
     expect([...S().worldBlocks]).toEqual([['20_41_-4', 0]]);
     expect(post.mock.calls).toEqual([[{ type: 'update_block', payload: { cx: 1, cz: -1, x: 4, y: 41, z: 12, blockType: 0, source: 'player', take: expect.any(Number) } }]]);
   });
-});
-
-it('a boulder of the sea bed pays its stone and no water, and water that a bag already has is no block to set down', async () => {
-  await loadTerrainWorker();
-  sendToWorker('init', { seed: 12345, ground: 'smooth' });
-  let x = 60, sea = surfaceBlockAt(x, 700);
-  while (!sea.isWater || SEA_LEVEL - sea.groundY < 4) sea = surfaceBlockAt(x += 16, 700);
-  const fallsApart = vi.fn(), was = GameMethods.scatter, io = workerVerbIo({ onBroken: (b: never) => creditBrokenBlock(b) }), cx = chunkOf(x), cz = chunkOf(700);
-  io.post({ type: 'generate', payload: { cx, cz } });
-  const { tile } = io.received.find((m: { type: string }) => m.type === 'chunk_mesh').payload.cover, bed = tile.height[(700 - cz * CHUNK_SIZE) * CHUNK_SIZE + x - cx * CHUNK_SIZE];
-  const at = { x: x + 0.5, y: bed + 0.4, z: 700.5 }, cover = { ...lying(COVER_KIND.boulderA, at.x, at.z, 1), tile } as Cover, before = { ...S().inventory.blocks };
-  cover.props.data[1] = bed - 0.1;
-  GameMethods.scatter = { breakUp: fallsApart } as never;
-  const it = thingAt(at, new Map([[`${cx}_${cz}`, cover]]))!;
-  for (let i = 0; i < 3; i++) breakThing(it, at, { post: io.post });
-  const own = fallsApart.mock.calls.length, [said] = io.received.filter((m: { type: string }) => m.type === 'block_broken');
-  expect(said?.payload.blockType, 'SETUP: it stood in no water').toBe(BLOCK_ID.water);
-  breakUp(said);
-  expect(fallsApart, 'a splash of blue cubes').toHaveBeenCalledTimes(own);
-  GameMethods.scatter = was;
-  expect(S().inventory.blocks).toEqual({ ...before, stone: (before.stone ?? 0) + 5 });
-  useGameStore.setState({ selectedBlock: 'water', inventory: { ...S().inventory, blocks: { water: 1 } } });
-  expect(await placeAtHit({ hitPoint: new Vector3(0.5, 90, 0.5), normal: { x: 0, y: 1, z: 0 }, direction: new Vector3(0, -1, 0) }, { editCells: io.editCells })).toBe(0);
-  expect(liveBlocks([['0_90_0', BLOCK_ID.water], ['1_90_0', BLOCK_ID.stone]])).toEqual([['1_90_0', BLOCK_ID.stone]]);
-  expect(liveInventory({ blocks: { water: 1, stone: 2 }, tools: {}, magic: {} }).blocks).toEqual({ stone: 2 });
 });
 
 describe('an axe on a sapling, which a body goes through', () => {

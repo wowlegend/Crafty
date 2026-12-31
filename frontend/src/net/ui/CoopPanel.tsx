@@ -13,6 +13,7 @@ import { isTouchDevice } from '../../input/touchDevice';
 import { mergeStrings } from '../../night/nightStrings.js';
 import { BRAND } from '../../theme/brand.ts';
 import { CardPicker, Gem } from './CardPicker.tsx';
+import { SendAgent } from './SendAgent.tsx';
 import { sayWhy } from './whyLine.ts';
 import { COOP_STRINGS } from './coopStrings.ts';
 
@@ -76,7 +77,7 @@ function OpenWorldWay() {
   return there && (
     <section className="friends-side">
       <h3 className="menu-h">{t('coop.world.title')}</h3>
-      <p>{t('coop.world.about')}</p>
+      <p>{t('coop.world.about')} <a className="hero-link" href="/privacy.html" target="_blank" rel="noreferrer">{t('hero.privacy')}</a></p>
       <Button size="lg" onClick={() => { location.search = 'open'; }} data-testid="coop-world">{t('coop.world.go')}</Button>
     </section>
   );
@@ -124,11 +125,11 @@ export function CoopPanel({ onClose }: { onClose: () => void }) {
           </>
         )}
       </div>
-      {solo && !started && <div className="friends-side"><OpenWorldWay /><JoinByCode /></div>}
+      {solo && !started && <div className="friends-side"><OpenWorldWay /><SendAgent /><JoinByCode /></div>}
       {!solo && (
         <section className="friends-side">
           {requests.map((r) => (
-            <Panel key={r.id} variant="raise" className="friend friend-knock" data-testid="coop-request">
+            <Panel key={r.id} variant="raise" className="friend-row friend-knock" data-testid="coop-request">
               <Gem colour={r.colour} />
               <b>{t('coop.wants', { name: nameText(r.name, locale) })}</b>
               <Button onClick={() => letIn(r.id)} data-testid="coop-let-in">{t('coop.letIn')}</Button>
@@ -138,7 +139,7 @@ export function CoopPanel({ onClose }: { onClose: () => void }) {
           <h3 className="menu-h">{t('coop.here')}</h3>
           {friends.length === 0 && <p className="menu-key">{t(open ? 'coop.world.nobody' : 'coop.nobody')}</p>}
           {friends.map((f) => (
-            <Panel key={f.id} variant="base" className="friend" data-testid="coop-friend">
+            <Panel key={f.id} variant="base" className="friend-row" data-testid="coop-friend">
               <Gem colour={f.colour} />
               <b>{whoText(f, locale)}</b>
               <small>{f.here ? t('coop.level', { n: f.level }) : t('coop.arriving')}</small>

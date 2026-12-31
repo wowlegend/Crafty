@@ -89,6 +89,8 @@ export interface Now {
   heard?: (what: 'cluck' | 'squawk' | 'mew' | 'peck', a: Animal) => void;
   /** Whom the hens have had enough of, while they have (pets/villageAnimals.ts vex). */
   after?: Person['id'] | null;
+  /** Where Odo scatters their grain now (pets/familyLife.ts). */
+  grain?: Flat | null;
 }
 
 /** What each player does, by where they were: how fast they go, and how long they have stood. */
@@ -103,7 +105,7 @@ function watch(people: readonly Person[], dt: number) {
   }
 }
 
-interface Wish { at: Flat; yaw: number | null; does: Clip | null; run?: boolean }
+interface Wish { at: Flat; yaw: number | null; does: Clip | null; run?: boolean; trot?: boolean }
 
 /** One hen after somebody: at their heels, on a side of her own. */
 function hunt(a: Animal, p: Person): Wish {
@@ -113,6 +115,10 @@ function hunt(a: Animal, p: Person): Wish {
 
 function henWish(a: Animal, n: Now): Wish {
   if (!n.isDay) { const r = ROOSTS[a.id % ROOSTS.length]; return { at: r, yaw: r.yaw, does: 'roost' }; }
+  if (n.grain) { // all of them, and each on her own side of him
+    const turn = (a.id / HENS) * Math.PI * 2 + 0.4 + 0.5 * draw(a.id, Math.floor(n.t / 14), 1), r = 0.95 + 0.4 * draw(a.id, Math.floor(n.t / 14), 2), at = { x: n.grain.x + Math.sin(turn) * r, z: n.grain.z + Math.cos(turn) * r };
+    return { at, yaw: Math.atan2(n.grain.x - at.x, n.grain.z - at.z), does: 'peck', trot: true };
+  }
   const own = n.t + a.id * 31.7, slot = Math.floor(own / HEN_SLOT_S), ground = Math.floor((n.t + a.id * 5.3) / GROUND_S);
   const g = GROUNDS[(ground + Math.floor(draw(Math.floor(ground / GROUNDS.length), 0, 7) * GROUNDS.length)) % GROUNDS.length];
   // Each keeps to a side of the ground of its own, so two seldom peck at one grain. One place serves two slots or so.
@@ -251,7 +257,7 @@ function stepOne(a: Animal, n: Now) {
       const to = a.way[0];
       face = Math.atan2(to.x - a.x, to.z - a.z);
       const off = Math.abs(wrap(face - a.yaw)), last = a.way.length === 1 ? left : Infinity;
-      const pace = hen ? (a.scared > 0 ? 2.6 : wish.run ? HUNT_MPS : 0.46) : wish.run ? 2.5 : 0.86;
+      const pace = hen ? (a.scared > 0 ? 2.6 : wish.run ? HUNT_MPS : wish.trot ? 1.5 : 0.46) : wish.run ? 2.5 : 0.86;
       if ((!rising || a.scared > 0) && off < (a.v > 0.3 ? 2 : 0.7)) want = Math.min(pace * (1 - 0.45 * Math.min(1, off)), 0.12 + last * 2.2);
       // It never swings past the point it goes to.
       const step = Math.min(left, a.v * dt);

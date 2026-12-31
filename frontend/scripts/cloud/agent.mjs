@@ -29,9 +29,9 @@ const meta = { 'io.modelcontextprotocol/protocolVersion': '2026-07-28', 'io.mode
 const tools = await post({ jsonrpc: '2.0', id: 2, method: 'tools/list', params: { _meta: meta } }, now('tools/list'));
 expect('a client of today lists the tools', ['look', 'go', 'build', 'survey', 'point', 'leave'].every((name) => tools.result?.tools.some((t) => t.name === name)) && tools.result.resultType === 'complete' && tools.result.ttlMs > 0, tools);
 expect('one whose headers say something else is refused', (await post({ jsonrpc: '2.0', id: 3, method: 'tools/list', params: { _meta: meta } }, now('tools/call'))).error?.code === -32020);
-expect('and one from a time that has not come is told what there is', (await post({ jsonrpc: '2.0', id: 4, method: 'tools/list', params: { _meta: { ...meta, 'io.modelcontextprotocol/protocolVersion': '2030-01-01' } } })).error?.data?.supported.length === 4);
+expect('and one from a time that has not come is told what there is', (await post({ jsonrpc: '2.0', id: 4, method: 'tools/list', params: { _meta: { ...meta, 'io.modelcontextprotocol/protocolVersion': '2030-01-01' } } })).error?.data?.supported.length === 3);
 const call = (name, args = {}, k = key) => post({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name, arguments: args } }, { authorization: `Bearer ${k}` });
-expect('without a key nothing is played', (await call('look', {}, 'crafty_')).status === 401 && (await call('look', {}, `crafty_${'A'.repeat(40)}`)).status === 401);
+expect('without a key nothing is played', (await call('look', {}, 'crafty_')).result?.isError && (await call('look', {}, `crafty_${'A'.repeat(40)}`)).result?.isError);
 expect('another site\'s page plays nothing', (await post({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, { origin: 'https://crafty.example' })).status === 403);
 
 /* Playing. */
@@ -82,9 +82,16 @@ await sleep(300);
 expect('a person who wants none of it is not seen or followed by it', !(await play('look')).players.some((p) => p.player === ann.id) && (await play('follow', { player: ann.id })).result?.error);
 
 const { key: next } = await owner.say('agent', { make: true, card: { name: [3, 4], colour: 2 } });
-expect('a new key ends the old one, and the same hero goes on', (await call('look')).status === 401 && await call('look', {}, next).then(({ result }) => JSON.parse(result.content[0].text)).then((r) => r.you?.player === more.you.player && r.note?.startsWith('My tower') && r.deeds.built >= 3));
+expect('a new key ends the old one, and the same hero goes on', (await call('look')).result?.isError && await call('look', {}, next).then(({ result }) => JSON.parse(result.content[0].text)).then((r) => r.you?.player === more.you.player && r.note?.startsWith('My tower') && r.deeds.built >= 3));
 await owner.say('agent', { make: false });
 await sleep(300);
-expect('and its owner stops it, and it is gone', (await call('look', {}, next)).status === 401 && !ann.friends().some((f) => f.agent));
+expect('and its owner stops it, and it is gone', (await call('look', {}, next)).result?.isError && !ann.friends().some((f) => f.agent));
+
+/* A key that no kept hero owns, as the page makes one; in the address, where a program takes nothing else. */
+const own = async (body) => (await fetch(`${AT}/api/agent?own`, { method: 'POST', headers: { 'content-type': 'application/json', origin: AT }, body: JSON.stringify(body) })).json();
+const { key: free } = await own({ make: true, card: { name: [5, 6], colour: 3 } }), byAddress = async () => JSON.parse((await (await fetch(`${AT}/api/agent?key=${free}`, { method: 'POST', body: '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"look"}}' })).json()).result.content[0].text);
+expect('anybody makes a key without an account, and it plays from the address alone', (await byAddress()).you?.alive, free);
+await own({ stop: free });
+expect('and ends it by the key itself', /not good/.test((await byAddress()).error));
 clearInterval(walk);
 process.exit(said.every(Boolean) ? 0 : 1);

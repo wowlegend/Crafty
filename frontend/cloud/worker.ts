@@ -6,7 +6,7 @@ import type { Op } from './door.ts';
 import type { Env } from './env.ts';
 import { agentCall } from './agents.ts';
 import { DAY_USD, fullAgain, PRICE } from './budget.ts';
-import { houseOf, isKeeper, keepHero } from './keep.ts';
+import { agentKey, houseOf, isKeeper, keepHero } from './keep.ts';
 import { isShut, pay, shut } from './purse.ts';
 
 export { Door } from './door.ts';
@@ -122,6 +122,7 @@ export default {
       const origin = request.headers.get('origin');
       if (env.AGENTS !== 'yes' || env.OPEN_WORLDS !== 'yes') return new Response(null, { status: 404, headers: { 'cache-control': 'no-store' } });
       if (origin !== null && !sameOrigin(request)) return new Response(null, { status: 403 }); // a program has none: this is somebody's page
+      if (origin !== null && request.method === 'POST' && searchParams.has('own')) return agentKey(request, env, limit, callerOf(request));
       return agentCall(request, env, env.CROWD === 'yes' ? () => true : limit, callerOf(request));
     }
     if (pathname === '/api/hero') {

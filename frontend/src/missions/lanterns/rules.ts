@@ -1,0 +1,121 @@
+// rules.ts: the Lantern Road, pure. Every day the wind strings five islands into a road over the village, the same for everybody. Each holds a
+// trial and an unlit lantern; when the trial is over the lantern burns, a power is chosen, and two smaller lanterns wait to carry the player on,
+// each to another island. On the fifth waits a lord. Whoever lights the last takes one power home for good.
+//
+// The world's record is { heard, seen, best, day, lit, run }: `best` the most lanterns ever lit in one go, `lit` the most today. A run is
+// { id, day, at, side, phase }: `trial` until it is over, `gift` while powers are chosen, `ways` while the lanterns wait, `home` on the last once all is won.
+import { seeded } from '../../utils/maths.ts';
+import { readable, set, whole } from '../record.ts';
+import { NATURES, lordOf, type Lord } from '../../night/lords/rules.ts';
+
+export const LAST = 4;
+export const LANDS = ['meadow', 'snow', 'ember', 'autumn', 'crystal'] as const;
+export type Land = (typeof LANDS)[number];
+/** crowd: beat who comes. duel: beat one great one. light: stay in a light that walks. thief: catch what runs. song: play back what the stones sing. */
+export const TRIALS = ['crowd', 'duel', 'light', 'thief', 'song'] as const;
+export type Trial = (typeof TRIALS)[number] | 'lord';
+/** What an island gives past its power: a second power, health, coins, a crate. */
+export const PRIZES = ['power', 'heart', 'coins', 'crate'] as const;
+export type Prize = (typeof PRIZES)[number] | 'home';
+export interface Isle { readonly land: Land; readonly trial: Trial; readonly prize: Prize; /** Its own number, for its shape and who is on it. */ readonly seed: number }
+/** The ways on at each step: one island on the first and the last, two between them. */
+export interface Road { readonly day: number; readonly steps: readonly (readonly Isle[])[]; readonly lord: Lord }
+
+const roads = new Map<number, Road>();
+const drawn = <T,>(from: readonly T[], roll: () => number, not: readonly T[] = []): T => { const open = from.filter((v) => !not.includes(v)); return open[Math.floor(roll() * open.length)]!; };
+/** The natures of a lord that need no village round them. */
+const ALOFT = NATURES.filter((n) => !['thirsting', 'tethered', 'many', 'digging'].includes(n));
+
+export function roadOf(day: number): Road {
+  const known = roads.get(day);
+  if (known) return known;
+  const roll = seeded(day * 7919 + 13), steps: Isle[][] = [];
+  for (let i = 0; i < 3; i++) roll();
+  const isle = (trial: Trial, prize: Prize, land: Land): Isle => ({ land, trial, prize, seed: 1 + Math.floor(roll() * 1e6) });
+  steps.push([isle('crowd', drawn(['coins', 'power'], roll), drawn(LANDS, roll))]);
+  let was: readonly Trial[] = ['crowd'], lands: readonly Land[] = [steps[0]![0]!.land];
+  for (let i = 1; i < LAST; i++) {
+    // The two ways differ in all three, and neither is what was just done.
+    const a = drawn(TRIALS, roll, was as never), b = drawn(TRIALS, roll, [...was, a] as never), p = drawn(PRIZES, roll), q = drawn(PRIZES, roll, [p]), l = drawn(LANDS, roll, lands), m = drawn(LANDS, roll, [...lands, l]);
+    steps.push([isle(a, p, l), isle(b, q, m)]);
+    was = [a, b]; lands = [l, m];
+  }
+  steps.push([isle('lord', 'home', drawn(LANDS, roll, lands))]);
+  // A lord of the nights, of natures that a rock in the sky has room for.
+  let lord = lordOf({ seed: day, night: 5 });
+  for (let k = 1; k < 60 && !lord.natures.every((n) => ALOFT.includes(n)); k++) lord = lordOf({ seed: day + k * 997, night: 5 });
+  const road = Object.freeze({ day, steps, lord });
+  roads.set(day, road);
+  return road;
+}
+
+export type Phase = 'trial' | 'gift' | 'ways' | 'home';
+export interface Run { readonly id: number; readonly day: number; readonly at: number; readonly side: number; readonly phase: Phase }
+export interface RoadStory { readonly heard: boolean; readonly seen: boolean; readonly best: number; readonly day: number; readonly lit: number; readonly run: Run | null }
+export const FRESH: RoadStory = Object.freeze({ heard: false, seen: false, best: 0, day: 0, lit: 0, run: null });
+const DAYS = 1e6;
+
+/** A record from a save or a friend: anything may stand in it. */
+export function sanitize(raw: { readonly [K in keyof RoadStory]?: unknown } | null | undefined): RoadStory {
+  if (!readable(raw)) return FRESH;
+  const r = raw.run as { [K in keyof Run]?: unknown } | null | undefined, id = whole(r?.id, Number.MAX_SAFE_INTEGER), day = whole(r?.day, DAYS);
+  const phase = (['trial', 'gift', 'ways', 'home'] as const).find((p) => p === r?.phase), best = whole(raw.best, LAST + 1);
+  return {
+    heard: raw.heard === true || best > 0, seen: raw.seen === true || best > 0, best, day: whole(raw.day, DAYS), lit: whole(raw.lit, LAST + 1),
+    run: id && day && phase ? { id, day, at: whole(r?.at, LAST), side: r?.side === 1 ? 1 : 0, phase } : null,
+  };
+}
+
+export function step(s: RoadStory, event: string, arg?: unknown): RoadStory {
+  const r = s.run, a = (readable(arg) ? arg : {}) as { id?: unknown; day?: unknown };
+  switch (event) {
+    case 'heard': return set(s, 'heard');
+    case 'seen': return s.seen ? s : { ...s, heard: true, seen: true };
+    case 'begin': {
+      const id = whole(a.id, Number.MAX_SAFE_INTEGER), day = whole(a.day, DAYS);
+      return r || !id || !day ? s : { ...s, heard: true, seen: true, day, lit: s.day === day ? s.lit : 0, run: { id, day, at: 0, side: 0, phase: 'trial' } };
+    }
+    case 'lit': return r?.phase === 'trial' && r.at === arg ? { ...s, best: Math.max(s.best, r.at + 1), lit: Math.max(s.lit, r.at + 1), run: { ...r, phase: 'gift' } } : s;
+    case 'open': return r?.phase === 'gift' && r.at === arg ? { ...s, run: { ...r, phase: r.at === LAST ? 'home' : 'ways' } } : s;
+    case 'go': return r?.phase === 'ways' && (arg === 0 || arg === 1) && roadOf(r.day).steps[r.at + 1]?.[arg] ? { ...s, run: { ...r, at: r.at + 1, side: arg, phase: 'trial' } } : s;
+    case 'end': return r ? { ...s, run: null } : s;
+    default: return s;
+  }
+}
+
+/** Where the player is on the road of `run`. */
+export const isleOf = (run: Pick<Run, 'day' | 'at' | 'side'>): Isle => roadOf(run.day).steps[run.at]![run.side] ?? roadOf(run.day).steps[run.at]![0]!;
+
+/** What a lantern pays each player who stood under it. */
+export const payOf = (at: number) => ({ coins: 6 + 4 * at, xp: 30 + 22 * at });
+/** An island's monsters against the ones outside, by how far along it is: the powers picked on the way are what carries a player past it. */
+export const strengthOf = (at: number, hit: number, hold: number) => ({ health: hit ** 0.85 * 1.3 ** at, damage: 1.2 * hold ** 0.8 * 1.16 ** at });
+
+/** Who comes on a crowd's island in two goes, by its land. */
+const CROWDS: Readonly<Record<Land, readonly (readonly [type: string, n: number])[]>> = {
+  meadow: [['zombie', 4], ['spider', 3]], snow: [['duskhound', 5], ['skeleton', 2]], ember: [['emberhusk', 4], ['skitterling', 5]],
+  autumn: [['skeleton', 3], ['moss_brute', 1], ['zombie', 2]], crystal: [['skitterling', 9], ['spider', 2]],
+};
+export interface Foe { readonly type: string; readonly elite?: 'ember' | 'captain'; readonly great?: true }
+export function crowdOf(land: Land, at: number, players = 1): Foe[] {
+  const k = (1 + 0.22 * at) * (1 + 0.6 * (players - 1)), out: Foe[] = CROWDS[land].flatMap(([type, n]) => Array.from({ length: Math.round(n * k) }, () => ({ type })));
+  if (at >= 2) out.push({ type: CROWDS[land][0]![0], elite: 'ember' });
+  return out;
+}
+/** Who waits alone on a duel's island. */
+export const DUELS: Readonly<Record<Land, string>> = { meadow: 'moss_brute', snow: 'duskhound', ember: 'emberhusk', autumn: 'skeleton', crystal: 'spider' };
+/** Who comes to put out a light. */
+export const RAIDERS: Readonly<Record<Land, string>> = { meadow: 'zombie', snow: 'duskhound', ember: 'skitterling', autumn: 'skeleton', crystal: 'skitterling' };
+
+/** How long a light asks to be stood in, seconds; how wide it is. */
+export const LIGHT = Object.freeze({ secs: 26, r: 3.6, mps: 1.15 });
+/** The stones that sing: how many, and how long each of their songs is. */
+export const SONG = Object.freeze({ stones: 4, rounds: [2, 3, 4] as const, noteMs: 620 });
+export const songOf = (isle: Pick<Isle, 'seed'>, round: number): number[] => {
+  const roll = seeded(isle.seed * 31 + round * 7), out: number[] = [];
+  for (let i = 0; i < 4; i++) roll();
+  while (out.length < SONG.rounds[round]!) { const n = Math.floor(roll() * SONG.stones); if (n !== out.at(-1)) out.push(n); }
+  return out;
+};
+/** The one that runs: the blows it takes to stop it, and how long it stays. */
+export const THIEF = Object.freeze({ blows: 5, secs: 42, mps: 5.6 });

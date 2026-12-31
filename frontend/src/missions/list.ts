@@ -35,6 +35,11 @@ import { makeRift } from './rift/run.ts';
 import { RiftFar, RiftScene } from './rift/scene.tsx';
 import { WORDS as riftWords } from './rift/words.ts';
 import { VOICES as riftVoices } from './rift/voices.ts';
+import { roadOn } from './lanterns/on.ts';
+import { makeRoad } from './lanterns/run.ts';
+import { RoadFar, RoadScene } from './lanterns/scene.tsx';
+import { WORDS as roadWords } from './lanterns/words.ts';
+import { VOICES as roadVoices } from './lanterns/voices.ts';
 
 export const MISSIONS: readonly Mission[] = [
   { id: 'bell', make: makeBell, Scene: BellScene, Far: BellFar, words: bellWords, voices: bellVoices },
@@ -44,5 +49,6 @@ export const MISSIONS: readonly Mission[] = [
   { id: 'maps', make: makeMaps, Scene: MapsScene, words: mapsWords, voices: mapsVoices },
   // No part of the story: it is there from the start and never done.
   { id: 'rift', make: makeRift, Scene: RiftScene, Far: RiftFar, words: riftWords, voices: riftVoices },
+  ...(roadOn ? [{ id: 'lanterns', make: makeRoad, Scene: RoadScene, Far: RoadFar, words: roadWords, voices: roadVoices } satisfies Mission] : []),
   { id: 'giant', make: makeGiant, Scene: GiantScene, Far: GiantFar, within: 'maps', words: giantWords },
 ];

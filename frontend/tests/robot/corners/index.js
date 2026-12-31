@@ -12,5 +12,6 @@ import { world } from './world.js';
 import { missions } from './missions.js';
 import { screens } from './screens.js';
 import { saves } from './saves.js';
+import { lanterns } from './lanterns.js';
 
-export const AREAS = { powers, arms, fight, foes, world, missions, screens, saves };
+export const AREAS = { powers, arms, fight, foes, world, missions, screens, saves, lanterns };

@@ -4,7 +4,7 @@ import { useGameStore } from '../store/useGameStore';
 import { PetScene } from '../pets/PetScene.tsx';
 import { VillageAnimals } from '../pets/VillageAnimalsView.tsx';
 import { HomeCreatures } from '../pets/HomeCreaturesView.tsx';
-import { VillageChild } from '../pets/VillageChildView.tsx';
+import { VillageFamily } from '../pets/VillageFamilyView.tsx';
 import { GameMethods } from '../GameMethods';
 import { Later } from '../utils/late.ts';
 import { SunFlash, TheirFlash } from './SunFlash.tsx';
@@ -49,7 +49,7 @@ export function MissionScene() {
       <PetScene />
       <Later><VillageAnimals /></Later>
       <HomeCreatures />
-      <Later><VillageChild /></Later>
+      <Later><VillageFamily /></Later>
       <Shot />
       <Later soon="first"><OpeningView /></Later>
       <group name="mission-stones">

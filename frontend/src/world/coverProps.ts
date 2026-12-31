@@ -10,10 +10,12 @@ import { brokenAt, COVER_KIND as K, COVER_KINDS, PROP_STRIDE } from './coverKind
 import { smoothstep } from '../utils/maths.ts';
 import { columnHeight, GRASS_MAX, type WholeTile } from './coverTile.ts';
 import type { CactusSpot } from './cactusSpots.ts';
+import { GROTTO_REACH_M, GROTTO_SQUARE_M, grottoIn, underGrotto, type Grotto } from './grottos.ts';
 import { coralHue, seaBed } from './seaBed.ts';
 import { growsOn, underWreck, wreckIn, WRECK_REACH_M, WRECK_SQUARE_M, type Wreck } from './wrecks.ts';
 import { columnSurface } from './columnSurface.ts';
 import { isSeaColumn } from './oceanProfile.ts';
+import { CLIFF_NY, cliffSide } from './cliffSide.ts';
 import type { Columns } from './smoothChunk.ts';
 import type { Noise } from './worldNoise.ts';
 import { computeHeight } from './heightAt.ts';
@@ -136,7 +138,7 @@ export function coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cact
     const x0 = Math.floor(lx - 0.5), z0 = Math.floor(lz - 0.5), u = lx - 0.5 - x0, v = lz - 0.5 - z0;
     return (1 - v) * ((1 - u) * columnHeight(columns, x0, z0) + u * columnHeight(columns, x0 + 1, z0)) + v * ((1 - u) * columnHeight(columns, x0, z0 + 1) + u * columnHeight(columns, x0 + 1, z0 + 1));
   };
-  const sunk = wrecksBy(noise2D, cx, cz);
+  const sunk = wrecksBy(noise2D, cx, cz), hollow = grottosBy(noise2D, cx, cz);
   for (const w of sunk) growsOn(w, w.biome, (k, x, y, z, ...how) => {
     if (Math.floor(x / CHUNK_SIZE) !== cx || Math.floor(z / CHUNK_SIZE) !== cz) return;
     const [scale, yaw, nx, nz, seed, hue] = how;
@@ -164,11 +166,21 @@ export function coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cact
         put(k, cx * CHUNK_SIZE + u, groundAt(u, v) - r.sink, cz * CHUNK_SIZE + v, size, next() * 6.2831853, nx * r.lean, nz * r.lean, next(), tint, r.frost ? 0.95 * site.shares[i * biomes + SNOW] : r.cap);
       };
       const broken = edits?.get(voxelIndex(x, brokenAt(h), z)) === 0;
-      if (wet && sunk.some((w) => underWreck(w, wx + 0.5, wz + 0.5))) continue;
+      if (wet && (sunk.some((w) => underWreck(w, wx + 0.5, wz + 0.5)) || hollow.some((g) => underGrotto(g, wx + 0.5, wz + 0.5)))) continue;
       if (wet) { waterside(wx, wz, h, cx, cz, x, z, noise2D, groundAt, site, i, blocks, broken); continue; }
       const beach = (1 - smoothstep(SEA_LEVEL + 1.6, SEA_LEVEL + 3, h)) * (1 - site.shares[i * biomes + SWAMP]);
       if (beach > 0) shore(wx, wz, beach, cx, cz, x, z, groundAt);
       if (beach > 0.5) continue;
+      if (ny < CLIFF_NY) {
+        const flat = Math.hypot(nx, nz) || 1;
+        cliffSide({
+          wx, wz, nx, ny, nz, noise2D, shares: site.shares, from: i * biomes, fall: (m) => h - groundAt(x + 0.5 + (nx / flat) * m, z + 0.5 + (nz / flat) * m),
+          put: (k, { u, v, scale, yaw, lean, sink, tint }) => {
+            if (COVER_KINDS[k].casts && (outpostDistance(wx + 0.5, wz + 0.5) < 14 || !clearRound(site, x, z) || (trees && nearTree(trees, x, z, k)))) return;
+            put(k, wx + u, groundAt(x + u, z + v) - sink, wz + v, scale, yaw, nx * lean, nz * lean, hash01(wx, wz, 970 + k), tint, 0);
+          },
+        });
+      }
       for (let r = 0; r < RULES.length; r++) {
         const rule = RULES[r];
         if (ny < rule.flat) { roll += 8; continue; }
@@ -217,20 +229,30 @@ function nearTree(trees: readonly TreeRecord[], x: number, z: number, k: number)
   return trees.some((t) => Math.abs(t.x - x) < room && Math.abs(t.z - z) < room);
 }
 
-/** The wrecks that a chunk may hold a piece of, each square's looked for once a world. */
-const _wrecks = new WeakMap<Noise, Map<string, (Wreck & { biome: BiomeName }) | null>>();
-function wrecksBy(noise2D: Noise, cx: number, cz: number) {
-  let known = _wrecks.get(noise2D);
-  if (!known) _wrecks.set(noise2D, known = new Map());
-  const x = (cx + 0.5) * CHUNK_SIZE, z = (cz + 0.5) * CHUNK_SIZE, r = WRECK_REACH_M + CHUNK_SIZE / 2, all: (Wreck & { biome: BiomeName })[] = [];
-  const bed = (bx: number, bz: number) => { const c = columnSurface(noise2D, Math.floor(bx), Math.floor(bz)); return { groundY: c.groundY, isWater: isSeaColumn(c.surfaceY), biome: c.biome.name }; };
-  for (let j = Math.floor((z - r) / WRECK_SQUARE_M); j <= Math.floor((z + r) / WRECK_SQUARE_M); j++) for (let i = Math.floor((x - r) / WRECK_SQUARE_M); i <= Math.floor((x + r) / WRECK_SQUARE_M); i++) {
-    const key = `${i} ${j}`;
-    let w = known.get(key);
-    if (w === undefined) { const it = wreckIn(i, j, bed); known.set(key, w = it && { ...it, biome: bed(it.x, it.z).biome }); }
-    if (w && Math.abs(w.x - x) < r && Math.abs(w.z - z) < r) all.push(w);
-  }
-  return all;
+const bedOf = (noise2D: Noise) => (bx: number, bz: number) => { const c = columnSurface(noise2D, Math.floor(bx), Math.floor(bz)); return { groundY: c.groundY, isWater: isSeaColumn(c.surfaceY), biome: c.biome.name }; };
+/** What stands in the sea, one to a square of `side` metres at the most, that a chunk may hold a piece of: each square is looked through once a world. */
+function standing<T extends { x: number; z: number }>(side: number, reach: number, find: (i: number, j: number, noise2D: Noise) => T | null) {
+  const worlds = new WeakMap<Noise, Map<string, T | null>>();
+  return (noise2D: Noise, cx: number, cz: number) => {
+    let known = worlds.get(noise2D);
+    if (!known) worlds.set(noise2D, known = new Map());
+    const x = (cx + 0.5) * CHUNK_SIZE, z = (cz + 0.5) * CHUNK_SIZE, r = reach + CHUNK_SIZE / 2, all: T[] = [];
+    for (let j = Math.floor((z - r) / side); j <= Math.floor((z + r) / side); j++) for (let i = Math.floor((x - r) / side); i <= Math.floor((x + r) / side); i++) {
+      const key = `${i} ${j}`;
+      let it = known.get(key);
+      if (it === undefined) known.set(key, it = find(i, j, noise2D));
+      if (it && Math.abs(it.x - x) < r && Math.abs(it.z - z) < r) all.push(it);
+    }
+    return all;
+  };
+}
+const wrecksBy = standing<Wreck & { biome: BiomeName }>(WRECK_SQUARE_M, WRECK_REACH_M, (i, j, noise2D) => { const bed = bedOf(noise2D), it = wreckIn(i, j, bed); return it && { ...it, biome: bed(it.x, it.z).biome }; });
+const grottosBy = standing<Grotto>(GROTTO_SQUARE_M, GROTTO_REACH_M, (i, j, noise2D) => grottoIn(i, j, bedOf(noise2D)));
+
+/** Whether all the land within two columns is as it was made: a pine reaches as far, and would stand in a house or over a hole. */
+function clearRound({ whole, clear }: WholeTile['site'], x: number, z: number) {
+  for (let j = Math.max(0, z - 2); j <= Math.min(CHUNK_SIZE - 1, z + 2); j++) for (let i = Math.max(0, x - 2); i <= Math.min(CHUNK_SIZE - 1, x + 2); i++) if (!whole[j * CHUNK_SIZE + i] || clear[j * CHUNK_SIZE + i]! <= 0.6) return false;
+  return true;
 }
 
 const SWAMP = BIOME_NAMES.indexOf('swamp'), SNOW = BIOME_NAMES.indexOf('snow');
@@ -263,8 +285,8 @@ function waterside(wx: number, wz: number, h: number, cx: number, cz: number, x:
     const bed = smoothstep(0.05, 0.4, noise2D(wx / 21 + 9.1, wz / 21 - 4.4));
     if (hash01(wx, wz, 843) < 0.5 * bed * lush) put(K.reeds, cx * CHUNK_SIZE + u, groundAt(u, v), cz * CHUNK_SIZE + v, 0.8 + 0.6 * s, s * 40, 0, 0, s, REED[s < 0.5 ? 0 : 1], 0);
   } else if (depth > 0.8 && depth < 3.2 && blocks[voxelIndex(x, SEA_LEVEL, z)] === 9) {
-    // Still water: a river's, or a swamp's own shore; and none that freezes, or they lie on the ice.
-    const calm = Math.max(computeHeight(noise2D, wx, wz).river.strength, site.shares[i * BIOME_NAMES.length + SWAMP]) * smoothstep(0.2, 0.5, noise2D(wx / 17 - 3.7, wz / 17 + 8.8)) * Math.max(0, 1 - 2 * site.shares[i * BIOME_NAMES.length + SNOW]);
+    // Still water: a river's, or a swamp's own shore.
+    const calm = Math.max(computeHeight(noise2D, wx, wz).river.strength, site.shares[i * BIOME_NAMES.length + SWAMP]) * smoothstep(0.2, 0.5, noise2D(wx / 17 - 3.7, wz / 17 + 8.8));
     if (hash01(wx, wz, 844) < 0.16 * calm * lush) put(K.lilypads, cx * CHUNK_SIZE + u, SEA_LEVEL, cz * CHUNK_SIZE + v, 0.8 + 0.7 * s, s * 40, 0, 0, s, WHITE, 0);
   }
 }

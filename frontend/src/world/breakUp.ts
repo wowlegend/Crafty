@@ -6,7 +6,6 @@ import { GameMethods } from '../GameMethods.ts';
 import { breakVoice, placeVoice } from '../audio/voicePick.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { VoiceName } from '../audio/voiceNames.ts';
-import { BLOCK_ID } from './blockIds.ts';
 import type { BrokenBlock, FromLand } from './landMessages.ts';
 
 const MOST = 12, HEARD = 3;
@@ -18,7 +17,6 @@ let since = -Infinity, broken = 0;
 export function breakUp({ type, payload }: FromLand) {
     const { scatter } = GameMethods;
     if (type === 'block_broken') {
-        if (payload.blockType === BLOCK_ID.water) return; // a boulder of the sea bed that is gone leaves its cell empty, and water is no block that falls apart
         const now = performance.now();
         if (now - since > 250) { since = now; broken = 0; }
         if (++broken <= MOST) scatter?.breakUp(payload.blockType, payload.color, payload.x, payload.y, payload.z, broken > 3 ? 0.5 : 1);

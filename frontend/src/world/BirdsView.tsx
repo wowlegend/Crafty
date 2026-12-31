@@ -18,15 +18,13 @@ import { getClimateSeed, surfaceBlockAt } from './climate.ts';
 const SKY = { low: 520, med: 900, high: 1500 } as const, SAILS = 7;
 /** Birds that never take wing are told so by a moment that never comes. */
 const NEVER = 1e8;
-/** Whoever goes by this much higher or lower scares none, metres: in a cave under them, on the sky whale over them. */
-const OVER = 8;
 const SAND = BIOMES.desert.surfaceBlock;
 const biomeAt = (x: number, z: number) => { const { biome, isWater, surfaceBlock } = surfaceBlockAt(Math.floor(x), Math.floor(z)); return { biome, isWater, sand: surfaceBlock === SAND }; };
 const colour = new THREE.Color(), tone = (hex: string) => { colour.set(hex); return [colour.r, colour.g, colour.b] as const; };
 
-interface Seat { flock: Flock | null; went: number; /** The ground it feeds on. */ y: number }
+interface Seat { flock: Flock | null; went: number }
 
-export function makeBirds() {
+function makeBirds() {
   const body = birdGeometry(), many = birdGeometry(4), flock = flockMaterial(), sky = skyFlockMaterial(), all = FLOCKS * IN_FLOCK;
   const lists = Object.fromEntries((['home', 'off', 'look', 'tip'] as const).map((name) => {
     const list = new THREE.InstancedBufferAttribute(new Float32Array(all * 4), 4);
@@ -44,7 +42,7 @@ export function makeBirds() {
   const group = new THREE.Group(), near = new THREE.Mesh(body, flock.material), far = new THREE.Mesh(many, sky.material);
   near.name = 'birds'; far.name = 'sky-birds'; group.name = 'birds';
   for (const m of [near, far]) { m.frustumCulled = false; group.add(m); }
-  const seats: Seat[] = Array.from({ length: FLOCKS }, () => ({ flock: null, went: NEVER, y: 0 })), gone = new Map<string, number>();
+  const seats: Seat[] = Array.from({ length: FLOCKS }, () => ({ flock: null, went: NEVER })), gone = new Map<string, number>();
   let time = 0, looks = 0, wx = 0, wz = 0, seed: unknown, gather = 0, square = '', white = false;
   /** Where the great flock swirls, and where those that sail do: over the land about the player, asked for when they come to another part of it. */
   const swirl = new THREE.Vector3(), round = new THREE.Vector3();
@@ -58,7 +56,7 @@ export function makeBirds() {
     swirl.y = Math.max(surfaceBlockAt(swirl.x, swirl.z).groundY, 30) + 50; round.y = Math.max(under.groundY, 30) + (white ? 22 : 44);
   };
 
-  const empty = (i: number) => { seats[i] = { flock: null, went: NEVER, y: 0 }; for (let b = 0; b < IN_FLOCK; b++) lists.look.setW(i * IN_FLOCK + b, 0); lists.look.needsUpdate = true; };
+  const empty = (i: number) => { seats[i] = { flock: null, went: NEVER }; for (let b = 0; b < IN_FLOCK; b++) lists.look.setW(i * IN_FLOCK + b, 0); lists.look.needsUpdate = true; };
   /** The flock of a square sits down, each bird on the ground where it is; not while that ground is not there yet. */
   const settle = (i: number, f: Flock, ground: (x: number, z: number) => number | null | undefined) => {
     const kind = KINDS[f.kind], draw = makeSeededRandom(`${f.key} ${Math.floor(time)}`), middle = ground(f.x, f.z);
@@ -73,7 +71,7 @@ export function makeBirds() {
       lists.tip.setXYZW(at, tip[0], tip[1], tip[2], turn);
     }
     for (const list of Object.values(lists)) list.needsUpdate = true;
-    seats[i] = { flock: f, went: NEVER, y: middle };
+    seats[i] = { flock: f, went: NEVER };
   };
   /** All of them go up, those nearest to who scared them first, and away from there. */
   const scare = (i: number, x: number, z: number) => {
@@ -99,11 +97,11 @@ export function makeBirds() {
       const speed = delta > 0 ? Math.hypot(p.x - wx, p.z - wz) / delta : 0, day = cycleFraction(st.gameTime);
       wx = p.x; wz = p.z;
       for (let i = 0; i < FLOCKS; i++) {
-        const { flock: f, went, y } = seats[i]!;
+        const { flock: f, went } = seats[i]!;
         if (!f) continue;
         const far = Math.hypot(f.x - p.x, f.z - p.z);
         if (went < NEVER ? time - went > FLIES : far > SEEN * 1.25) empty(i);
-        else if (went === NEVER && group.visible && Math.abs(p.y - y) < OVER && scares(far, speed, f.kind)) { scare(i, p.x, p.z); playWings(f.kind, far, camera, f); }
+        else if (went === NEVER && scares(far, speed, f.kind)) { scare(i, p.x, p.z); playWings(f.kind, far, camera, f); }
       }
       // By night they sleep in the trees. Else the nearest square whose flock is not here yet, one a look.
       if ((looks += delta) > 0.4 && group.visible) {

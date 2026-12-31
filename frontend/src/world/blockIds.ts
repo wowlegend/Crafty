@@ -48,9 +48,8 @@ export const BLOCK_ALIAS: Readonly<Record<string, BlockName>> = {
   flower_yellow: 'leaves',
 };
 
-/** What nobody can place: the missions' stone, which has a number and is stamped by the worker alone, and the sea, which nothing draws or meets in a cell. */
+/** What nobody can place: the missions' stone, which has a number and is stamped by the worker alone. */
 export const UNPLACEABLE: readonly string[] = [
-  'water',
   'tidestone',
   'crackstone',
 ];
@@ -64,7 +63,7 @@ export function idForBlock(name: string | null | undefined): BlockId | null {
   return Number.isInteger(id) && id > 0 ? id : null;
 }
 
-/** What the player gets who mines this number: of the water that a cell held, nothing. */
+/** What the player gets who mines this number. */
 export function blockForId(id: number): BlockName | null {
-  return id === BLOCK_ID.water ? null : BLOCK_NAME[id] || null;
+  return BLOCK_NAME[id] || null;
 }

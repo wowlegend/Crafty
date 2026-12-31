@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import type { Flat } from '../types/place.ts';
 
 /** What a point is: 0 the beast and the land on it, 1 leaves, 2 wall and stone, 3 a lit window, 4 a weed; and what goes when the game's own comes to stand there
- *  (islebackWood.ts): a trunk, the house and its windows. They are kept as floats, which hold quarters and eighths and no tenth, and asked for by `===`. */
-export const PART = { leaves: 1, wall: 2, house: 2.125, trunk: 2.25, window: 3, pane: 3.25, weed: 4 } as const;
+ *  (islebackWood.ts): a trunk, the house and its windows. */
+export const PART = { leaves: 1, wall: 2, house: 2.15, trunk: 2.25, window: 3, pane: 3.25, weed: 4 } as const;
 /** The two browns the script paints a trunk. */
 const BARK = [[82, 63, 49], [97, 72, 58]] as const;
 /** The house: its middle, the floor it stands on, how far that is level, and which way its door looks. */

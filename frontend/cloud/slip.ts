@@ -12,8 +12,8 @@ export class Slip extends DurableObject<Env> {
     return true;
   }
   async read(): Promise<string | null> { return this.ctx.storage.kv.get<string>('text') ?? null; }
-  /** Change these fields of what is kept, and no other: two calls may be under way at once. */
-  async mend(part: object) { const was = await this.read(); if (was !== null) this.ctx.storage.kv.put('text', JSON.stringify({ ...JSON.parse(was) as object, ...part })); }
+  /** Change these fields of what is kept, and no other: two calls may be under way at once. With `ms` it is kept so long from now. */
+  async mend(part: object, ms?: number) { const was = await this.read(); if (was !== null) this.ctx.storage.kv.put('text', JSON.stringify({ ...JSON.parse(was) as object, ...part })); if (was !== null && ms) await this.ctx.storage.setAlarm(Date.now() + ms); }
   async drop() { await this.ctx.storage.deleteAll(); }
   /** What is kept here, or `made` from now on when nothing was. */
   async once(made: string): Promise<string> { await this.put(made); return await this.read() ?? made; }

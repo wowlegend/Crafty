@@ -28,6 +28,7 @@ import { rankStature } from '../night/eliteLook.ts';
 import { featureColor, mobFeatures, type FeatureBox } from '../game/mobFeatures.ts';
 import { useT, type Line } from '../i18n/i18n.ts';
 import { characterModelUrl, characterModel, loadCharacterModel, type CharacterModel } from './characterModels.ts';
+import { answerOf } from '../game/folkAnswer.ts';
 import { settlerLine } from '../game/road.ts';
 
 // MobModel.tsx: one mob as it is drawn: its body (CharacterBody.tsx, or boxes for a kind that has none), its look this frame, its words.
@@ -127,7 +128,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
       const near = dist < 3.5;
       if (!entity.isNPC) entity.met = near; // a settler waves with its greeting; a neighbour's is the systems' to say (AIWorkerSystem)
       const s = useGameStore.getState();
-      const line = near && !entity.isNPC && !s.spineCard && !s.missionCard && !s.missionShot ? settlerLine(s) : null; // a neighbour has their Talk, and nobody speaks over the story
+      const line: Line | null = answerOf(entity, worldNow()) ?? (near && !entity.isNPC && !s.spineCard && !s.missionCard && !s.missionShot ? settlerLine(s) : null); // a neighbour has their Talk, and nobody speaks over the story
       setDialogue(line);
       if (line !== said) { said = line; if (line) entity.speaksUntil = worldNow() + 2200; }
     }, 250);

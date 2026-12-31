@@ -133,7 +133,7 @@ export function createForest() {
     sync(loaded: { chunks: ReadonlyMap<string, Float32Array>; version: number }) {
       if (seen === loaded.version) return false;
       seen = loaded.version;
-      for (const key of [...chunks.keys()]) if (!loaded.chunks.has(key) && key !== GREATS && key !== RUINS && key !== BEYOND && key !== CARRIED_TREES) chunks.delete(key);
+      for (const key of [...chunks.keys()]) if (!loaded.chunks.has(key) && key !== GREATS && key !== RUINS && key !== BEYOND && key !== CARRIED_TREES && key !== ALOFT) chunks.delete(key);
       for (const [key, from] of loaded.chunks) {
         if (chunks.get(key)?.from === from) continue;
         const old = chunks.get(key), trees: Tree[] = [];
@@ -189,6 +189,16 @@ export function createForest() {
         kind: 'great', shape, x, y, z, scale: size, tall: RUIN_SPAN[kind][0] * size, wide: RUIN_SPAN[kind][1] * size, born: 0, grown: true,
         data: [x, y, z, size, Math.cos(yaw), Math.sin(yaw), 0, 0, 0, 1, draw(Math.abs(x * 0.137 + z * 0.071) % 1, 8), 1],
       })) });
+      all = [...chunks.values()].flatMap((c) => c.trees);
+      version += 1;
+    },
+
+    /** What stands on rock in the sky (carriedTrees.ts aloftTrees). */
+    setAloft(list: readonly CarriedTree[]) {
+      chunks.set(ALOFT, { from: null, trees: list.map(({ x, y, z, tall, yaw, shape, lot }) => {
+        const kind = shape.split('-')[0] as TreeKind, scale = tall / SPAN[kind][0];
+        return { kind, shape, x, y, z, scale, tall, wide: SPAN[kind][1] * scale, born: 0, grown: true, data: [x, y, z, scale, Math.cos(yaw), Math.sin(yaw), 0, 0, (lot - 0.5) * 0.9, 0.92 + 0.16 * lot, lot, 1] };
+      }) });
       all = [...chunks.values()].flatMap((c) => c.trees);
       version += 1;
     },
@@ -268,3 +278,4 @@ const GREATS = 'greats';
 const RUINS = 'ruins';
 const BEYOND = 'beyond';
 const CARRIED_TREES = 'carried';
+const ALOFT = 'aloft';

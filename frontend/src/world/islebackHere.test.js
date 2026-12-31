@@ -32,15 +32,6 @@ it('holds the water of its pond all round, and has a level floor for the house',
   expect(round.filter((a) => Math.abs(lie.height(HOME.x + Math.cos(a) * 3.8, HOME.z + Math.sin(a) * 3.8) - HOME.y) > 0.35)).toEqual([]);
 });
 
-it('has nothing solid round the house but the house: the small one of its picture is gone where the real one stands', () => {
-  const back = backOf(shape), c = Math.cos(HOME.turn), s = Math.sin(HOME.turn), solid = [];
-  for (let a = 0; a < 64; a++) for (const r of [2.6, 3, 3.4, 3.8, 4.2]) {
-    const x = Math.cos(a / 64 * Math.PI * 2) * r, z = Math.sin(a / 64 * Math.PI * 2) * r, across = x * c - z * s, out = x * s + z * c;
-    if ((Math.abs(across) > 3.3 || Math.abs(out) > 2.4) && heightOf(back, { x: HOME.x + x, z: HOME.z + z }) - HOME.y > 0.4) solid.push(`${across.toFixed(1)} ${out.toFixed(1)}`);
-  }
-  expect(solid).toEqual([]);
-});
-
 it('carries whoever stands on it all the way round, and lets them through once it is in the haze', () => {
   const physics = new RAPIER.World({ x: 0, y: 0, z: 0 }), mine = attachIsle(physics, RAPIER), visit = visitAt(1775), dt = 1 / 30;
   const kcc = physics.createCharacterController(0.02), ride = makeRide(), at = new THREE.Vector3(), here = new THREE.Vector3();

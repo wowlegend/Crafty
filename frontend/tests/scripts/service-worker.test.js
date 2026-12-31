@@ -133,7 +133,7 @@ describe('service worker — install and activate', () => {
   it('lets a built chunk come from the HTTP cache, and revalidates the files that keep their names', async () => {
     const w = worker({ precache, files });
     await w.lifecycle('install');
-    expect(w.online.modes).toEqual({ '/': 'no-cache', '/assets/index-a.js': 'default', '/assets/three-b.js': 'default', '/icon-192.png': 'no-cache' });
+    expect(w.online.modes).toEqual({ '/': 'no-cache', '/assets/index-a.js': 'force-cache', '/assets/three-b.js': 'force-cache', '/icon-192.png': 'no-cache' });
   });
 
   it('fails the install when a listed file is missing, so no half precache is used', async () => {

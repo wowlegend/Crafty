@@ -148,9 +148,7 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
       wild[o] = byte((shares[BIOME_ID.forest] + shares[BIOME_ID.taiga] * 0.85 + shares[BIOME_ID.jungle] + shares[BIOME_ID.swamp] * 0.7) * (1 - shore));
       wild[o + 1] = byte(shares[BIOME_ID.savanna] * 0.35 + shares[BIOME_ID.desert] * 0.8 + shares[BIOME_ID.mesa] * (1 - shore));
       wild[o + 2] = byte(shares[BIOME_ID.mesa] * (1 - shore)); // no beach is rust
-      // The way into a cave is worn to the earth: turf that no blade may stand on lay before it like a lawn.
-      const lip = fromCave(columns, cave, x, z), turf = Math.max(0, 1 - mix4[0] - mix4[1] - mix4[2] - mix4[3]);
-      wild[o + 3] = byte(Math.max(trail, 0.85 * (1 - smoothstep(0.1, 1.5, outpostDistance(wx + 0.5, wz + 0.5))), 0.85 * turf * (1 - smoothstep(LIP.middle, LIP.middle + 1.4, lip))));
+      wild[o + 3] = byte(Math.max(trail, 0.85 * (1 - smoothstep(0.1, 1.5, outpostDistance(wx + 0.5, wz + 0.5)))));
       site.shares.set(shares, i * biomes);
       site.ny[i] = ny;
       site.clear[i] = clear;
@@ -167,7 +165,7 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
         bloom[o + k] = byte(c);
         root[o + k] = byte(root[o + k] / 255 + (c - root[o + k] / 255) * Math.min(1, blooms * 1.6) * stand);
       }
-      const stands = untouched(columns, blocks, ground, x, z, bog > 0.5);
+      const stands = untouched(columns, blocks, ground, x, z, bog > 0.5), lip = fromCave(columns, cave, x, z);
       site.whole[i] = stands && lip > LIP.all ? 1 : 0;
       if (h < SEA_LEVEL + 0.9 - Math.min(1, bog * 1.6) * 0.85 || !stands || lip <= LIP.middle) continue;
       const steep = 1 - smoothstep(0.55, 0.8, ny);

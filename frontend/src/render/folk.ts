@@ -17,6 +17,8 @@ export const makeFolkMind = (): FolkMind => ({ did: 0, met: false, greets: false
 const SEATED: ReadonlySet<string> = new Set(['sitDown', 'sit', 'rise']);
 /** What it lets go of the moment you come, or it walks. */
 const IDLE: ReadonlySet<string> = new Set(['work', 'fidget', 'talk', 'nod', 'tend']);
+/** What it goes on with though you come, its eyes on you: down on a knee among the hens. */
+const GOES_ON = 'feed';
 
 /**
  * One frame, before the body steps. `stops`: it is a neighbour, who stands and turns to you; a settler goes on as they were.
@@ -40,6 +42,11 @@ export function stepFolk(me: FolkMind, body: BodyMotion, { met, stops, standing,
   }
   if (SEATED.has(now)) {
     if (now !== 'rise') body.play('rise', { blend: 240 });
+    me.alone = me.fidget = wnow;
+    return;
+  }
+  if (now === GOES_ON) {
+    if (!standing || doing !== GOES_ON) body.play(null, { blend: 480 });
     me.alone = me.fidget = wnow;
     return;
   }

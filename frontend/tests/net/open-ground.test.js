@@ -3,11 +3,16 @@
 import { expect, it } from 'vitest';
 import { openWorld } from '../_support/openWorld.js';
 
+/** What the land of each comes to, metres, all its heights in one sum. */
+const LAND = { 20260: 165250181, [20260 + 2 ** 32]: 909160926 };
 it.each([['made before mountains were carved', 20260], ['made since', 20260 + 2 ** 32]])('a page stands on the ground that the server walks its monsters on, in a world %s', async (_, seed) => {
   const v = await openWorld(['cy'], { seed }), S = v.cy.S(), { surfaceBlockAt } = v.cy.page.game.climate;
   const off = [];
-  for (let x = -1500; x <= 1500; x += 50) for (let z = -1500; z <= 1500; z += 50) { const d = Math.abs(surfaceBlockAt(x, z).groundY - v.server.ground(x, z)); if (d > 0.01) off.push([x, z, d]); }
+  let sum = 0;
+  for (let x = -1500; x <= 1500; x += 50) for (let z = -1500; z <= 1500; z += 50) { const y = v.server.ground(x, z), d = Math.abs(surfaceBlockAt(x, z).groundY - y); sum = (sum * 31 + Math.round(y * 100)) % 1_000_000_007; if (d > 0.01) off.push([x, z, d]); }
   expect(off.slice(0, 5), `${off.length} places of 3721 are not the server's`).toEqual([]);
+  // An open world keeps its seed and what was built, and no word of which land that was. Strangers' houses stand in it: a new land is for worlds that say they have it.
+  expect(sum, 'the land of every open world would change under what people built there').toBe(LAND[seed]);
   expect([S.worldSeed, S.ringAt, S.cavesShut]).toEqual([seed, v.server.S().ringAt, v.server.S().cavesShut]);
   v.end();
 }, 120_000);
