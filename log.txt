@@ -1,0 +1,9 @@
+ok   title (0 s played in 4 s) {} {"steps":15}
+  ... anything goes, 45 s: 730 steps, {"at":[90.8,48.5,356.5],"health":"320/320","alive":true,"level":7,"coins":1422,"day":true,"night":3,"story":{"index":1,"held":true},"missionHere":"pup","goal":"mission.pup.go.plain","record":{"heard":false,"seen":true,"found":false,"pack":false,"pet":false,"done":false,"way":0,"calm":0},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 3394 steps, {"at":[100.9,45.2,391.4],"health":"259/280","alive":true,"level":7,"coins":1425,"day":true,"night":3,"story":{"index":1,"held":true},"missionHere":"pup","goal":"mission.pup.go.plain","record":{"heard":false,"seen":true,"found":false,"pack":false,"pet":false,"done":false,"way":1,"calm":0},"foes":["duskhound 2.6 m"],"panel":["showInventory"]}
+ok   anything goes (231 s played in 131 s) {"where":"pup","acts":393,"buttons":145,"panels":"QuestLog BuildingTools LandMap FieldGuide Inventory PupName Powers Controls Settings Achievements WorldManager Credits Picture","falls":0} {"steps":7006,"jumps":1,"films":1,"metres":960}
+       37s presses anything at pup
+ok   save and reload (20 s played in 15 s) {"moved":0} {}
+ok   new world (21 s played in 42 s) {"land":31893555056} {}
+
+robot (keys, dice 2252): 4 of 4 legs, 5 min of play in 3.2 min
