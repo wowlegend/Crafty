@@ -18,7 +18,7 @@ index 000000000..2bbdcd795
 +does: from under a tree or a floating rock the sunny land beyond burned out to white (the jungle's falls, a lake at dusk). Now it lays the light's colour over at
 +most half of what is behind, and past its reach it thins, since far land has haze of its own.
 diff --git a/frontend/scripts/perf/play-perf.mjs b/frontend/scripts/perf/play-perf.mjs
-index 25e89f5b3..4c08f4712 100644
+index 8f1bca414..ee0ab19b8 100644
 --- a/frontend/scripts/perf/play-perf.mjs
 +++ b/frontend/scripts/perf/play-perf.mjs
 @@ -61,7 +61,7 @@ const PLACES = {
@@ -223,7 +223,7 @@ index 000000000..b67849cef
 +  return (0.36 * woods + 0.08 * low * (1 - woods)) * MathUtils.lerp(0.6, 1, daylight) * (1 - storm) * (1 - under);
 +}
 diff --git a/frontend/src/render/nodePostFx.tsx b/frontend/src/render/nodePostFx.tsx
-index 71f734a20..428c34564 100644
+index f762add2a..95edea1b0 100644
 --- a/frontend/src/render/nodePostFx.tsx
 +++ b/frontend/src/render/nodePostFx.tsx
 @@ -28,6 +28,8 @@ import { Crowd } from './crowd.ts';

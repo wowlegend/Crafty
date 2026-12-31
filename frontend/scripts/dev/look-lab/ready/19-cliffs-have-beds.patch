@@ -1,0 +1,581 @@
+diff --git a/.claude/rules/voxel-mesher.md b/.claude/rules/voxel-mesher.md
+index 042f17e24..4b02e5a90 100644
+--- a/.claude/rules/voxel-mesher.md
++++ b/.claude/rules/voxel-mesher.md
+@@ -14,6 +14,8 @@ into one geometry. `?ground=cubes` draws every cell as a cube.
+ 
+ - **The mesh is also the collider** (`Terrain.tsx`). Moving a vertex moves what players and mobs stand on: run the
+   `smooth-ground-*`, `cell-solid-smooth` and `hearth-ground` gates.
++- **A cliff is drawn as `relief.ts` cuts it** out of the chunk's steep triangles, which stay as they are in the mesh and in the collider. It is cut inward only:
++  stone that stood out of the surface would swallow hands, falling water and the eye.
+ - **A height or a hit on smooth ground is not a cell.** The surface runs up to half a cell either side of a block's top.
+   Ask `smoothHitCell` or `groundCellUnder` (`smoothHit.ts`), never `floor(y)` (`smooth-ground-physics-gates`).
+ - **The look** is `terrainNodeMaterial.ts` and what it lays over the ground, `groundLook.ts`. It has no room for another picture: we ask the
+diff --git a/docs/superpowers/decisions.d/2026-12-31-cliffs-have-beds.md b/docs/superpowers/decisions.d/2026-12-31-cliffs-have-beds.md
+new file mode 100644
+index 000000000..90f319f6a
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2026-12-31-cliffs-have-beds.md
+@@ -0,0 +1,17 @@
++# Cliffs are cut from beds
++
++The land's surface has a corner each metre. A steep hill close by was good stone on a smooth potato: no ledge, no crack, nothing that threw a shadow. Models set
++on the slope (boulders, ledges) looked like potatoes and roof tiles stuck on it.
++
++Now the steep part of a chunk's surface is cut again as stone lies (`world/relief.ts`, in the land's worker): hard beds stand out, soft ones between them are worn
++back to dark slots and give out here and there, joints part the hard ones into blocks, and on a slope each bed ends in a ledge that holds what lies on it.
++
++- **Nothing moved that anyone touches.** All of it is cut INTO the surface, never out of it, and begins past 45 degrees, where feet no longer hold. The collider,
++  the ground's height, the hook and the water that falls down a cliff are where they were.
++- **Exact edges.** A triangle is parted along the beds, so a ledge is a straight, sharp edge at any angle. That is why a metre's grid is enough: twice as fine cost
++  2.3 times the corners and could not be told apart from ten metres off, and looked busier close by.
++- **It goes back.** Each corner carries the way back to the surface it was cut from, in its uv. From 0.62 of the way to the last chunk it goes back to it, and there the
++  plain triangles and the far land take over with no step. The sun sees it cut everywhere, or stone on its way back would stand in its own old shadow.
++- The far land's painted beds do the rest beyond.
++- Of 80 chunks in the lakes' mountains 57 have cliffs: 2,300 corners and 2,500 triangles a chunk on average, 14,000 corners at most, 2.4 ms of the worker's time.
++- Grass no longer grows on a wall steeper than 57 degrees: its tufts hung there like darts.
+diff --git a/frontend/src/world/Terrain.tsx b/frontend/src/world/Terrain.tsx
+index 5904a64e2..4929668e3 100644
+--- a/frontend/src/world/Terrain.tsx
++++ b/frontend/src/world/Terrain.tsx
+@@ -250,6 +250,8 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
+         const { x, y, z } = camera.position;
+         const top = ground.topAt(x, z, true); // rock: a crown over the eye is no cave's roof
+         land.mesh.look(chunkOf(x), chunkOf(z), top != null && top > y);
++        const rings = land.mesh.cliffRings = viewRadius();
++        landMaterial().userData.shader.uniforms.uCliffs.value.set(rings * CHUNK_SIZE * 0.62, rings * CHUNK_SIZE);
+         const p = useGameStore.getState().playerRigidBodyRef?.current?.translation() ?? camera.position;
+         land.firm(chunkOf(p.x), chunkOf(p.z));
+         askEyeLight(post, performance.now(), ground.rev());
+diff --git a/frontend/src/world/coverTile.ts b/frontend/src/world/coverTile.ts
+index e1b3f6e65..3c889af93 100644
+--- a/frontend/src/world/coverTile.ts
++++ b/frontend/src/world/coverTile.ts
+@@ -175,7 +175,7 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
+       // A hollow holds water and grows tall; a crest is grazed short.
+       const hollow = (columnHeight(columns, x + 2, z) + columnHeight(columns, x - 2, z) + columnHeight(columns, x, z + 2) + columnHeight(columns, x, z - 2)) / 4 - h;
+       const tall = g.height * (1 + Math.max(-0.35, Math.min(0.5, hollow * 1.6))) * (0.45 + 0.55 * stand) * (1 - 0.6 * steep);
+-      const density = g.density * (1 - 0.7 * frost) * stone * (1 - 0.85 * steep) * Math.min(1, stand * 1.6);
++      const density = g.density * (1 - 0.7 * frost) * stone * Math.max(0, 1 - 1.1 * steep) * Math.min(1, stand * 1.6); // none on a wall of rock
+       shape[o + 2] = byte(tall / GRASS_MAX);
+       shape[o + 3] = byte(density);
+       bloom[o + 3] = byte(blooms * Math.min(1, stand * 1.6));
+diff --git a/frontend/src/world/land.ts b/frontend/src/world/land.ts
+index 6a7206013..eddfad4fd 100644
+--- a/frontend/src/world/land.ts
++++ b/frontend/src/world/land.ts
+@@ -30,7 +30,7 @@ interface Triangles { positions: Float32Array; indices: Uint16Array | Uint32Arra
+ const NONE = new Float32Array(0);
+ /** The page keeps a standing chunk's light and its tiles' places once: in the buffers they are drawn from. Here they go from the mesh as it was sent,
+  *  80 KB a chunk; the streamer holds that mesh for as long as the chunk stands, for its shape. */
+-function written(meshData: ChunkMesh) { meshData.normals = meshData.uvs = meshData.ao = meshData.colors = NONE; }
++function written(meshData: ChunkMesh) { meshData.normals = meshData.uvs = meshData.ao = meshData.colors = NONE; meshData.cliffs = null; }
+ 
+ export function createLand({ world, rapier, material, placedCells, ground, radius = 2, from = null }: {
+   world: RAPIER.World;
+diff --git a/frontend/src/world/landMesh.ts b/frontend/src/world/landMesh.ts
+index 8daed27b8..b65ef99c2 100644
+--- a/frontend/src/world/landMesh.ts
++++ b/frontend/src/world/landMesh.ts
+@@ -11,6 +11,7 @@ import * as THREE from 'three';
+ import { CHUNK_SIZE } from './chunkLayout.ts';
+ import type { packMesh } from './chunkPayload.ts';
+ import { paneMaterial } from '../render/paneMaterial.ts';
++import type { Cliffs } from './relief.ts';
+ 
+ const MAX_RANGES = 512;
+ /** Whether the models that stand over blocks are here (missions/rift/scene.tsx). Until then the blocks are drawn for an eye `from` this height up, for a
+@@ -20,7 +21,7 @@ export const clothes = { on: false, from: 90 };
+ export const CAVE_RINGS = 3;
+ const LAYOUT = [['position', 3, 'positions'], ['normal', 3, 'normals'], ['uv', 2, 'uvs'], ['color', 3, 'colors'], ['aAO', 1, 'ao']] as const;
+ /** A chunk's mesh as the worker sent it (world/chunkPayload.js). */
+-type ChunkMesh = Pick<ReturnType<typeof packMesh>, (typeof LAYOUT)[number][2] | 'indices' | 'surfaceIndexCount' | 'drawnIndexCount' | 'glassFrom' | 'sphere'>;
++type ChunkMesh = Pick<ReturnType<typeof packMesh>, (typeof LAYOUT)[number][2] | 'indices' | 'surfaceIndexCount' | 'drawnIndexCount' | 'glassFrom' | 'sphere'> & { cliffs?: Cliffs | null };
+ 
+ type Space = ReturnType<typeof createSpace>;
+ /** Space in a buffer of `capacity` items, handed out first fit and joined up again as it comes back. */
+@@ -67,6 +68,8 @@ const nearer = (a: Chunk, b: Chunk) => a.order - b.order;
+  *  the model over its blocks is not here. */
+ interface Chunk {
+   cx: number; cz: number; vertex: number; vertexRoom: number; index: number; indexRoom: number; count: number; drawn: number; surface: number;
++  /** Its cliffs lie after its own corners and its own indices: `own` corners and `cliff` indices on, `cliffs` of them. `plain` of the surface is drawn beside them. */
++  own: number; plain: number; cliff: number; cliffs: number;
+   sphere: THREE.Sphere; order: number;
+ }
+ /** What both renderers read the ranges from, which three's types leave out. */
+@@ -85,6 +88,8 @@ export class LandMesh extends Batch {
+   readonly chunks = new Map<string, Chunk>();
+   /** The glass of the chunks that have any: seen through, so drawn after all the rest, each a mesh of its own. */
+   readonly panes = new Map<string, THREE.Mesh>();
++  /** Rings of chunks round the eye whose cliffs are drawn as they are cut (relief.ts). */
++  cliffRings = 4;
+   private seen: Chunk[] = [];
+   private under = false;
+   private eyeCx = 0;
+@@ -151,14 +156,15 @@ export class LandMesh extends Batch {
+   /** Chunk (cx, cz)'s mesh as the worker sent it (world/chunkPayload.js), in place of the one it had. */
+   setChunk(cx: number, cz: number, mesh: ChunkMesh) {
+     const key = `${cx}_${cz}`;
+-    const vertices = mesh.positions.length / 3;
+-    const indices = mesh.indices.length;
++    const { cliffs } = mesh, own = mesh.positions.length / 3, first = mesh.indices.length;
++    const vertices = own + (cliffs ? cliffs.positions.length / 3 : 0);
++    const indices = first + (cliffs?.indices.length ?? 0);
+     let c = this.chunks.get(key);
+     if (c && (vertices > c.vertexRoom || indices > c.indexRoom)) { this.dropChunk(key); c = undefined; }
+     if (!c) {
+       const vertexRoom = roomFor(vertices), indexRoom = roomFor(indices);
+       const vertex = this.room(this.vertexSpace, vertexRoom, false), index = this.room(this.indexSpace, indexRoom, true);
+-      c = { cx, cz, vertex, vertexRoom, index, indexRoom, count: 0, drawn: 0, surface: 0, sphere: new THREE.Sphere(), order: 0 };
++      c = { cx, cz, vertex, vertexRoom, index, indexRoom, count: 0, drawn: 0, surface: 0, own: 0, plain: 0, cliff: 0, cliffs: 0, sphere: new THREE.Sphere(), order: 0 };
+       this.chunks.set(key, c);
+     }
+     const x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE;
+@@ -166,17 +172,23 @@ export class LandMesh extends Batch {
+       const attribute = this.geometry.getAttribute(name) as THREE.BufferAttribute;
+       const at = c.vertex * size;
+       attribute.array.set(mesh[from], at);
++      if (cliffs) attribute.array.set(cliffs[from], at + own * size);
+       if (name === 'position') for (let i = at, end = at + vertices * 3; i < end; i += 3) { attribute.array[i] += x0; attribute.array[i + 2] += z0; }
+       attribute.addUpdateRange(at, vertices * size);
+       attribute.needsUpdate = true;
+     }
+     const index = this.geometry.index as THREE.BufferAttribute; // build() gives every geometry one
+-    for (let i = 0; i < indices; i++) index.array[c.index + i] = mesh.indices[i] + c.vertex;
++    for (let i = 0; i < first; i++) index.array[c.index + i] = mesh.indices[i] + c.vertex;
++    if (cliffs) {
++      for (let i = 0; i < cliffs.surface.length; i++) index.array[c.index + i] = cliffs.surface[i] + c.vertex;
++      for (let i = first; i < indices; i++) index.array[c.index + i] = cliffs.indices[i - first] + c.vertex + own;
++    }
+     index.addUpdateRange(c.index, indices);
+     index.needsUpdate = true;
+     c.count = mesh.glassFrom;
+     c.surface = mesh.surfaceIndexCount;
+     c.drawn = mesh.drawnIndexCount;
++    c.own = own; c.plain = cliffs?.plain ?? 0; c.cliff = first; c.cliffs = indices - first;
+     const [x, y, z, r] = mesh.sphere;
+     c.sphere.center.set(x + x0, y, z + z0);
+     c.sphere.radius = r;
+@@ -209,7 +221,7 @@ export class LandMesh extends Batch {
+   }
+ 
+   /** The same chunk in another light: ore was struck or a lantern hung near it. */
+-  relight(key: string, mesh: Pick<ChunkMesh, 'normals' | 'ao' | 'colors'>) {
++  relight(key: string, mesh: Pick<ChunkMesh, 'normals' | 'ao' | 'colors' | 'cliffs'>) {
+     const c = this.chunks.get(key);
+     if (!c) return;
+     for (const [name, size, from] of LAYOUT) {
+@@ -217,17 +229,25 @@ export class LandMesh extends Batch {
+       const attribute = this.geometry.getAttribute(name) as THREE.BufferAttribute;
+       attribute.array.set(mesh[from], c.vertex * size);
+       attribute.addUpdateRange(c.vertex * size, mesh[from].length);
++      if (c.cliffs && mesh.cliffs) { const at = (c.vertex + c.own) * size; attribute.array.set(mesh.cliffs[from], at); attribute.addUpdateRange(at, mesh.cliffs[from].length); }
+       attribute.needsUpdate = true;
+     }
+   }
+ 
+   /** Puts back in `mesh`, a standing chunk's, what setChunk and relight wrote of it: whoever draws it next needs it, and it is held nowhere else (land.ts). */
+-  handBack(key: string, mesh: Pick<ChunkMesh, 'positions' | 'normals' | 'uvs' | 'ao' | 'colors'>) {
++  handBack(key: string, mesh: Pick<ChunkMesh, 'positions' | 'normals' | 'uvs' | 'ao' | 'colors' | 'cliffs'>) {
+     const c = this.chunks.get(key), vertices = mesh.positions.length / 3;
+     if (!c) return;
++    const index = (this.geometry.index as THREE.BufferAttribute).array, least = (from: number, count: number, over: number) => Uint32Array.from(index.subarray(from, from + count), (v) => v - over);
++    const corners = c.cliffs ? least(c.index + c.cliff, c.cliffs, c.vertex + c.own) : null, last = corners ? c.own + corners.reduce((a, b) => Math.max(a, b)) + 1 : 0, cliffs = {} as Cliffs;
+     for (const [name, size, from] of LAYOUT) {
+-      if (from !== 'positions') mesh[from] = (this.geometry.getAttribute(name) as THREE.BufferAttribute).array.slice(c.vertex * size, (c.vertex + vertices) * size) as Float32Array;
++      const { array } = this.geometry.getAttribute(name) as THREE.BufferAttribute;
++      if (from !== 'positions') mesh[from] = array.slice(c.vertex * size, (c.vertex + vertices) * size) as Float32Array;
++      if (corners) cliffs[from] = array.slice((c.vertex + c.own) * size, (c.vertex + last) * size) as Float32Array;
+     }
++    if (!corners) return;
++    for (let i = 0, p = cliffs.positions; i < p.length; i += 3) { p[i] -= c.cx * CHUNK_SIZE; p[i + 2] -= c.cz * CHUNK_SIZE; }
++    mesh.cliffs = { ...cliffs, indices: corners, surface: least(c.index, c.surface, c.vertex), plain: c.plain };
+   }
+ 
+   dropChunk(key: string) {
+@@ -264,14 +284,18 @@ export class LandMesh extends Batch {
+     if (!sun) seen.sort(nearer);
+     const bytes = Uint32Array.BYTES_PER_ELEMENT;
+     let n = 0;
+-    for (const c of seen) {
+-      const close = !sun && (this.under || Math.max(Math.abs(c.cx - this.eyeCx), Math.abs(c.cz - this.eyeCz)) <= CAVE_RINGS);
+-      const count = close ? (clothes.on || _eye.y < clothes.from ? c.drawn : c.count) : c.surface;
+-      if (!count || n === MAX_RANGES) continue;
+-      this._multiDrawStarts[n] = this._mergedDrawStarts[n] = c.index * bytes;
++    const draw = (from: number, count: number) => {
++      if (count <= 0 || n === MAX_RANGES) return;
++      this._multiDrawStarts[n] = this._mergedDrawStarts[n] = from * bytes;
+       this._multiDrawCounts[n] = this._mergedDrawCounts[n] = count;
+       this._mergedDrawInstanceCounts[n] = 1;
+       n += 1;
++    };
++    for (const c of seen) {
++      const away = Math.max(Math.abs(c.cx - this.eyeCx), Math.abs(c.cz - this.eyeCz)), close = !sun && (this.under || away <= CAVE_RINGS);
++      const to = close ? (clothes.on || _eye.y < clothes.from ? c.drawn : c.count) : c.surface;
++      if (!c.cliffs || away > this.cliffRings) { draw(c.index, to); continue; }
++      draw(c.index, c.plain); draw(c.index + c.cliff, c.cliffs); draw(c.index + c.surface, to - c.surface);
+     }
+     this._multiDrawCount = this._mergedDrawCount = n;
+     this._multiDrawBytesPerElement = bytes;
+diff --git a/frontend/src/world/landMessages.ts b/frontend/src/world/landMessages.ts
+index 3591fd5c0..305831ecd 100644
+--- a/frontend/src/world/landMessages.ts
++++ b/frontend/src/world/landMessages.ts
+@@ -6,6 +6,7 @@ import type { groundMode } from './groundMode.ts';
+ import type { Cover } from './loadedCover.ts';
+ import type { RingSpot } from './ringSpot.ts';
+ import type { TakeId } from './handPay.ts';
++import type { Cliffs } from './relief.ts';
+ import type { TreeLeft } from './treeCut.ts';
+ 
+ interface Cell { x: number; y: number; z: number }
+@@ -71,9 +72,11 @@ export interface ChunkMesh extends ChunkAt, ReturnType<typeof packMesh> {
+   ores?: Float32Array;
+   /** What of its trees and stones a body meets. */
+   treeShape?: { positions: Float32Array; indices: ReturnType<typeof packIndices> } | null;
++  /** Its cliffs as they are drawn close by. */
++  cliffs?: Cliffs | null;
+ }
+ /** What a re-mesh may leave out: what grows, the shape of the land, and the light on it. */
+-export type ChunkPart = 'cover' | 'trees' | 'treeShape' | 'ores' | 'positions' | 'uvs' | 'indices' | 'normals' | 'ao' | 'colors';
++export type ChunkPart = 'cover' | 'trees' | 'treeShape' | 'ores' | 'positions' | 'uvs' | 'indices' | 'normals' | 'ao' | 'colors' | 'cliffs';
+ /** A chunk as the worker sends it, without what it names in `kept`. */
+ export interface ChunkNews extends Omit<ChunkMesh, ChunkPart>, Partial<Pick<ChunkMesh, ChunkPart>> {}
+ 
+diff --git a/frontend/src/world/relief.test.ts b/frontend/src/world/relief.test.ts
+new file mode 100644
+index 000000000..fdb7988b8
+--- /dev/null
++++ b/frontend/src/world/relief.test.ts
+@@ -0,0 +1,44 @@
++import { describe, expect, it } from 'vitest';
++import { carveCliffs } from './relief.ts';
++import type { LandMesh } from './mesher.ts';
++import { SMOOTH_CUT, SMOOTH_WHOLE } from './smoothSurface.ts';
++
++/** A hillside of one slope over a chunk, `up` metres a metre, its corners a metre apart, facing +x. */
++function hill(up: number, cx = 0, cz = 0, mark = SMOOTH_WHOLE): LandMesh {
++  const P: number[] = [], N: number[] = [], C: number[] = [], I: number[] = [], l = Math.hypot(up, 1);
++  for (let z = 0; z <= 16; z++) for (let x = 0; x <= 16; x++) { P.push(x, 300 - up * (x + cx * 16), z); N.push(up / l, 1 / l, 0); C.push(3, 0, mark); }
++  for (let z = 0; z < 16; z++) for (let x = 0; x < 16; x++) { const a = z * 17 + x; I.push(a, a + 17, a + 1, a + 1, a + 17, a + 18); }
++  return { positions: Float32Array.from(P), normals: Float32Array.from(N), colors: Float32Array.from(C), uvs: new Float32Array(P.length / 3 * 2), ao: new Float32Array(P.length / 3).fill(3), indices: Uint32Array.from(I) };
++}
++const corners = (c: { positions: Float32Array }) => Array.from({ length: c.positions.length / 3 }, (_, i) => Array.from(c.positions.subarray(i * 3, i * 3 + 3)));
++
++describe('a cliff cut from beds', () => {
++  it('leaves alone what feet can stand on, and what was dug', () => {
++    expect(carveCliffs(hill(0.98), 0, 0)).toBeNull();
++    expect(carveCliffs(hill(4, 0, 0, SMOOTH_CUT), 0, 0)).toBeNull();
++  });
++  it('is cut into the hill and never stands out of it, and each corner knows its way back', () => {
++    const c = carveCliffs(hill(4), 0, 0)!;
++    expect(c.indices.length / 3).toBeGreaterThan(512);
++    let deepest = 0;
++    corners(c).forEach(([x, y], i) => {
++      const back = c.uvs[i * 2]!;
++      expect(back).toBeGreaterThanOrEqual(0);
++      expect(300 - 4 * (x! + back)).toBeCloseTo(y!, 1);
++      deepest = Math.max(deepest, back);
++    });
++    expect(deepest).toBeGreaterThan(0.6);
++    expect(deepest).toBeLessThanOrEqual(1.25);
++  });
++  it('meets the chunk beside it, corner for corner', () => {
++    const seam = (of: number[][], z: number, to: number) => of.filter((p) => Math.abs(p[2]! - z) < 1e-4).map((p) => [p[0]!.toFixed(2), p[1]!.toFixed(2), to].join()).sort();
++    const a = seam(corners(carveCliffs(hill(4, 0, 0), 0, 0)!), 16, 0), b = seam(corners(carveCliffs(hill(4, 0, 1), 0, 1)!), 0, 0);
++    expect(new Set(a)).toEqual(new Set(b));
++    expect(a.length).toBeGreaterThan(20);
++  });
++  it('takes the place of the steep triangles alone', () => {
++    const land = hill(4), c = carveCliffs(land, 0, 0)!;
++    expect(c.plain).toBe(0);
++    expect([...c.surface].sort((p, q) => p - q)).toEqual([...land.indices].sort((p, q) => p - q));
++  });
++});
+diff --git a/frontend/src/world/relief.ts b/frontend/src/world/relief.ts
+new file mode 100644
+index 000000000..2d9a49609
+--- /dev/null
++++ b/frontend/src/world/relief.ts
+@@ -0,0 +1,139 @@
++// relief.ts: a cliff is cut from beds. The land's surface has a corner each metre, so a steep hill was a smooth potato with a picture of rock on it. Here
++// the steep part of a chunk's surface is cut again, finer: every bed of stone ends in a ledge, some beds stand out and others have worn back, and joints
++// run down through them. All of it lies INSIDE the surface it is cut from (what is stood on, climbed and hooked onto has not moved), and the way back
++// to that surface goes with each corner (`uvs`), so that far off, where the plain surface is drawn, the two are one (terrainNodeMaterial.ts).
++import { CHUNK_SIZE } from './chunkLayout.ts';
++import { packIndices, packUvs } from './chunkPayload.ts';
++import type { LandMesh } from './mesher.ts';
++import { SMOOTH_WHOLE, SMOOTH_WORN } from './smoothSurface.ts';
++
++/** The surface's upward lean at which the cutting begins, just past what feet can stand on (game/grounding.ts), and at which it is all cut. */
++const EASY = 0.7, STEEP = 0.58;
++/** The furthest in that stone is worn, metres. */
++const DEEPEST = 1.25;
++
++const hash = (a: number, b = 0, c = 0) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul(c | 0, 1274126177); h = Math.imul(h ^ (h >>> 13), 1103515245); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
++const ease = (t: number) => t * t * (3 - 2 * t), ramp = (a: number, b: number, v: number) => ease(Math.min(1, Math.max(0, (v - a) / (b - a))));
++/** Soft noise in the plane, 0 to 1, a layer of its own for each `k`. */
++function soft(x: number, z: number, k: number) {
++  const i = Math.floor(x), j = Math.floor(z), u = ease(x - i), v = ease(z - j), a = hash(i, j, k), b = hash(i + 1, j, k), c = hash(i, j + 1, k), d = hash(i + 1, j + 1, k);
++  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
++}
++/** The blocks the joints part a bed into: how near the joint is, 0 on it, and the block's own number, 0 to 1. */
++const _block = { edge: 0, own: 0 };
++function blocks(x: number, z: number, k: number) {
++  const i = Math.floor(x), j = Math.floor(z);
++  let f1 = 9, f2 = 9, own = 0;
++  for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) {
++    const dx = a + 0.15 + 0.7 * hash(a, b, k) - x, dz = b + 0.15 + 0.7 * hash(a, b, k + 917) - z, d = Math.sqrt(dx * dx + dz * dz);
++    if (d < f1) { f2 = f1; f1 = d; own = hash(a, b, k + 4111); } else if (d < f2) f2 = d;
++  }
++  _block.edge = f2 - f1; _block.own = own;
++  return _block;
++}
++
++/** Where each bed begins, metres up, from under the sea to over the peaks: thick hard ones that stand out, and between them thin soft ones the weather has eaten back. */
++const BEDS = (() => {
++  const all = [-40];
++  for (let k = 0; all[all.length - 1] < 420; k++) all.push(all[all.length - 1] + (k % 2 ? 0.18 + 0.5 * hash(k, 13) ** 1.5 : 0.5 + 3 * hash(k, 12) ** 1.9));
++  return Float64Array.from(all);
++})();
++const bedAt = (y: number) => { let a = 0, b = BEDS.length - 2; while (a < b) { const m = (a + b + 1) >> 1; if (BEDS[m] <= y) a = m; else b = m - 1; } return a; };
++/** Beds dip and roll: a point's height among them. */
++const among = (x: number, y: number, z: number) => y + (soft(x / 23, z / 23, 5) - 0.5) * 6 + (soft(x / 7, z / 7, 6) - 0.5) * 1.1 + 0.07 * x;
++
++/** How far the stone of bed `k` is worn back at a point, `t` of the way up it: metres in from the land's surface. */
++function wear(k: number, t: number, x: number, y: number, z: number, slope: number) {
++  const thick = BEDS[k + 1] - BEDS[k], own = hash(k, 21), broad = 0.36 * ramp(0.4, 0.66, soft(x / 9.5 + y / 40, z / 9.5, 91));
++  const step = (1 - t) * Math.min(0.5, thick * slope);
++  // A soft bed is a dark slot under a brow, and gives out here and there.
++  if (k % 2) return broad + 0.12 + (0.6 + 0.4 * own) * ramp(0.24, 0.5, soft(x / 6.5, z / 6.5, k * 31 + 7));
++  const b = blocks(x / 3.1 + own * 9, z / 3.1 + y / 13, k), joint = ramp(0.22, 0.02, b.edge), brow = Math.abs(2 * t - 1) ** 5;
++  return broad + step * 0.7 + 0.42 * b.own * b.own + 0.5 * joint + 0.1 * brow + 0.1 * soft(x / 1.1, z / 1.1 + y / 1.3, 77);
++}
++
++/** A corner of what is being cut: where it lies on the surface, that surface's way out, how much of it is cut, its height among the beds, and whose light it has. */
++interface Corner { x: number; y: number; z: number; nx: number; ny: number; nz: number; w: number; h: number; from: number }
++const between = (a: Corner, b: Corner, t: number, h: number | null): Corner => {
++  const l = (p: number, q: number) => p + (q - p) * t;
++  return { x: l(a.x, b.x), y: l(a.y, b.y), z: l(a.z, b.z), nx: l(a.nx, b.nx), ny: l(a.ny, b.ny), nz: l(a.nz, b.nz), w: l(a.w, b.w), h: h ?? l(a.h, b.h), from: t < 0.5 ? a.from : b.from };
++};
++
++/** A chunk's cliffs as the page draws them, in place of the triangles of its surface they were cut from. */
++export interface Cliffs {
++  positions: Float32Array; normals: Float32Array; colors: Float32Array; ao: Float32Array;
++  /** From each corner back to the surface it was cut from, metres along x and z. */
++  uvs: ReturnType<typeof packUvs>;
++  indices: ReturnType<typeof packIndices>;
++  /** The chunk's surface (its first `surfaceIndexCount` indices) with the triangles the cliffs take the place of last: the first `plain` are drawn beside them. */
++  surface: ReturnType<typeof packIndices>; plain: number;
++}
++
++/** Chunk (cx, cz)'s cliffs. Null where nothing is steep. */
++export function carveCliffs({ positions: p, normals: n, colors: c, ao, indices, surfaceIndexCount: ends = indices.length }: LandMesh, cx: number, cz: number): Cliffs | null {
++  const count = p.length / 3, wide = new Float32Array(count), x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE;
++  let any = false;
++  for (let v = 0; v < count; v++) if (c[v * 3 + 2] === SMOOTH_WHOLE) { const k = ramp(EASY, STEEP, n[v * 3 + 1]); wide[v] = k; any ||= k > 0; }
++  if (!any) return null;
++  // What a cave or a hole in the ground shares stays where it is.
++  for (let i = 0; i < indices.length; i += 3) if (i >= ends || c[indices[i] * 3 + 2] !== SMOOTH_WHOLE || c[indices[i + 1] * 3 + 2] !== SMOOTH_WHOLE || c[indices[i + 2] * 3 + 2] !== SMOOTH_WHOLE) for (let k = 0; k < 3; k++) wide[indices[i + k]] = 0;
++
++  const plain: number[] = [], cut: number[] = [];
++  const P: number[] = [], N: number[] = [], C: number[] = [], A: number[] = [], U: number[] = [], I: number[] = [], known = new Map<number, number>();
++  /** The corner `q` as part of bed `k`: `part` 0 its face, 1 the back of the ledge at its foot, 2 the lip of the ledge on it. */
++  const put = (q: Corner, k: number, part: 0 | 1 | 2) => {
++    const key = (((Math.round(q.x * 256) + 32) * 8192 + Math.round(q.z * 256) + 32) * 131072 + Math.round((q.y + 64) * 256)) * 8 + part * 2 + (k & 1), had = known.get(key);
++    if (had !== undefined) return had;
++    const level = Math.hypot(q.nx, q.nz) || 1, hx = q.nx / level, hz = q.nz / level, t = Math.min(1, Math.max(0, (q.h - BEDS[k]) / (BEDS[k + 1] - BEDS[k])));
++    const deep = wear(k, t, q.x + x0, q.y, q.z + z0, Math.min(1, q.ny / level)), d = q.w * Math.min(DEEPEST, deep), own = ao[q.from], bits = Math.floor(own / 4) * 4;
++    const light = part === 1 ? 0.12 : part === 2 ? 1 : k % 2 ? 0.1 : 1 - 0.4 * ramp(0.4, 0, t) - 0.55 * ramp(0.24, 0.02, _block.edge);
++    P.push(q.x - hx * d, q.y, q.z - hz * d); N.push(0, 0, 0); C.push(c[q.from * 3], c[q.from * 3 + 1], SMOOTH_WORN); U.push(hx * d, hz * d); A.push(bits + (own - bits) * (1 - q.w * (1 - light)));
++    known.set(key, P.length / 3 - 1);
++    return P.length / 3 - 1;
++  };
++  const face = (a: number, b: number, d: number) => {
++    if (a === b || b === d || a === d) return;
++    const ux = P[b * 3] - P[a * 3], uy = P[b * 3 + 1] - P[a * 3 + 1], uz = P[b * 3 + 2] - P[a * 3 + 2], vx = P[d * 3] - P[a * 3], vy = P[d * 3 + 1] - P[a * 3 + 1], vz = P[d * 3 + 2] - P[a * 3 + 2];
++    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
++    if (nx * nx + ny * ny + nz * nz < 1e-10) return;
++    I.push(a, b, d);
++    for (const q of [a, b, d]) { N[q * 3] += nx; N[q * 3 + 1] += ny; N[q * 3 + 2] += nz; }
++  };
++  const lay = (a: Corner, b: Corner, d: Corner) => {
++    let poly = [a, b, d];
++    const most = Math.max(a.h, b.h, d.h), fan = (of: Corner[], k: number) => { const v = of.map((q) => put(q, k, 0)); for (let i = 2; i < v.length; i++) face(v[0], v[i - 1], v[i]); };
++    for (let k = bedAt(Math.min(a.h, b.h, d.h)); poly.length > 2; k++) {
++      const top = BEDS[k + 1];
++      if (most <= top) { fan(poly, k); return; }
++      const under: Corner[] = [], over: Corner[] = [];
++      let out: Corner | null = null, back: Corner | null = null;
++      for (let i = 0; i < poly.length; i++) {
++        const q = poly[i], r = poly[(i + 1) % poly.length], low = q.h < top;
++        (low ? under : over).push(q);
++        if (low === r.h < top) continue;
++        const m = low ? between(q, r, (top - q.h) / (r.h - q.h), top) : between(r, q, (top - r.h) / (q.h - r.h), top);
++        under.push(m); over.push(m);
++        if (low) out = m; else back = m;
++      }
++      if (under.length > 2) fan(under, k);
++      // The ledge, from this bed's lip to the foot of the next.
++      if (out && back) { const s = put(out, k, 2), e = put(back, k, 2), s1 = put(out, k + 1, 1), e1 = put(back, k + 1, 1); face(e, s, s1); face(e, s1, e1); }
++      poly = over;
++    }
++  };
++  const corner = (v: number): Corner => { const x = p[v * 3], y = p[v * 3 + 1], z = p[v * 3 + 2]; return { x, y, z, nx: n[v * 3], ny: n[v * 3 + 1], nz: n[v * 3 + 2], w: wide[v], h: among(x + x0, y, z + z0), from: v }; };
++  for (let i = 0; i < ends; i += 3) {
++    const ia = indices[i], ib = indices[i + 1], id = indices[i + 2];
++    if (wide[ia] + wide[ib] + wide[id] <= 0) { plain.push(ia, ib, id); continue; }
++    cut.push(ia, ib, id);
++    lay(corner(ia), corner(ib), corner(id));
++  }
++  if (!cut.length) return null;
++  for (let i = 0; i < N.length; i += 3) { const l = Math.hypot(N[i], N[i + 1], N[i + 2]) || 1; N[i] /= l; N[i + 1] /= l; N[i + 2] /= l; }
++  const surface = new Uint32Array(ends);
++  surface.set(plain); surface.set(cut, plain.length);
++  return {
++    positions: Float32Array.from(P), normals: Float32Array.from(N), colors: Float32Array.from(C), ao: Float32Array.from(A), uvs: packUvs(Float32Array.from(U)),
++    indices: packIndices(Uint32Array.from(I), P.length / 3), surface: packIndices(surface, count), plain: plain.length,
++  };
++}
+diff --git a/frontend/src/world/sentChunks.ts b/frontend/src/world/sentChunks.ts
+index 28d54c388..293ee4a32 100644
+--- a/frontend/src/world/sentChunks.ts
++++ b/frontend/src/world/sentChunks.ts
+@@ -28,7 +28,7 @@ export function leaveOut(news: ChunkNews, key: string, mesh: Pick<ChunkMesh, 'po
+   const leave = (...parts: ChunkPart[]) => { for (const part of parts) { delete news[part]; news.kept.push(part); } };
+   if (held?.form === form) {
+     leave('positions', 'uvs', 'indices');
+-    if (held.light === light) leave('normals', 'ao', 'colors');
++    if (held.light === light) leave('normals', 'ao', 'colors', 'cliffs');
+   }
+   if (ores && held?.ore === ore) leave('ores');
+   sent.set(key, { ...cover, form, light, ore });
+diff --git a/frontend/src/world/smoothSurface.ts b/frontend/src/world/smoothSurface.ts
+index 79fe8c70c..a2abf09ce 100644
+--- a/frontend/src/world/smoothSurface.ts
++++ b/frontend/src/world/smoothSurface.ts
+@@ -6,6 +6,8 @@ export const SMOOTH_MARK = 0.5;
+ /** On the land as generation left it, and beside a cell that was dug or raised, whose walls are earth however steep (a hole in a meadow showed
+  *  torn edges of grey cliff). */
+ export const SMOOTH_WHOLE = 1, SMOOTH_CUT = 0.75;
++/** On stone cut back from the land's surface (world/relief.ts), whose uv is the way back to it. */
++export const SMOOTH_WORN = 0.875;
+ /** On a block's face: a lantern whose pane gives no light yet. The greedy mesher writes it for a block that carries PANE_DARK over its id. */
+ export const UNLIT = 0.25;
+ export const PANE_DARK = 128;
+diff --git a/frontend/src/world/terrain.worker.ts b/frontend/src/world/terrain.worker.ts
+index 1f5303b3d..e6a733d67 100644
+--- a/frontend/src/world/terrain.worker.ts
++++ b/frontend/src/world/terrain.worker.ts
+@@ -31,6 +31,7 @@ import { coverTile } from './coverTile.ts';
+ import { coverProps } from './coverProps.ts';
+ import type { Cover } from './loadedCover.ts';
+ import type { Breaker, BrokenBlock, ChunkNews, FromLand, ToLand } from './landMessages.ts';
++import { carveCliffs } from './relief.ts';
+ import { digest, forgetAllSent, forgetSent, forgetTrees, heldOf, holdsTrees, leaveOut } from './sentChunks.ts';
+ import { withSolids } from './coverSolids.ts';
+ import { cactusRecord, standingCacti, settleCactus, type CactusRecord, type CactusSpot } from './cactusSpots.ts';
+@@ -452,7 +453,7 @@ function postChunkMesh(cx: number, cz: number, key: string) {
+   const meshData = ground ? smoothChunkMesh(cx, cz, key, blocks, ground) : generateMesh(cx, cz, blocks, biomeChunks.get(key));
+   const cover = chunkCover(cx, cz, key, blocks, cacti);
+   const mesh = packMesh(meshData), { ores } = meshData as { ores?: Float32Array };
+-  const payload: ChunkNews = { cx, cz, ...mesh, editSeq: lastEditSeq, kept: [], ores };
++  const payload: ChunkNews = { cx, cz, ...mesh, editSeq: lastEditSeq, kept: [], ores, cliffs: ground ? carveCliffs(meshData, cx, cz) : null };
+   const held = heldOf(key);
+   // What of the cover is solid (a boulder, a log) stands in the trees' trimesh, so a dug tuft alone rebuilds no collider.
+   const props = cover ? digest([cover.props.data]) : 0;
+diff --git a/frontend/src/world/terrainNodeMaterial.ts b/frontend/src/world/terrainNodeMaterial.ts
+index 770e741d3..b99f79a41 100644
+--- a/frontend/src/world/terrainNodeMaterial.ts
++++ b/frontend/src/world/terrainNodeMaterial.ts
+@@ -22,7 +22,7 @@ import { SEA_LEVEL } from './oceanProfile.ts';
+ import { landGradeNode, cloudShadeNode } from '../render/landNodes.ts';
+ import { countryNow } from '../render/countryAir.ts';
+ import { skyWeather } from '../render/skyWeather.ts';
+-import { SMOOTH_CUT, SMOOTH_MARK, UNLIT } from './smoothSurface.ts';
++import { SMOOTH_CUT, SMOOTH_MARK, SMOOTH_WORN, UNLIT } from './smoothSurface.ts';
+ import { cloths, farColour, landShadowNode } from './farLandMaps.ts';
+ import { turfDrift, rockBed } from './farGround.ts';
+ import { CAVE_DARK, CAVE_GLOW, CAVE_SUN } from './caves/look.ts';
+@@ -52,6 +52,8 @@ export function createTerrainNodeMaterial() {
+     uAoFloor: uniform(new THREE.Color(AO_FLOOR, AO_FLOOR, AO_FLOOR)),
+     uTime: uniform(0),
+     uSunDir: uniform(sunDirRef.current.clone()),
++    /** Over these metres from the eye a cliff's cut face goes back into the plain surface (world/relief.ts): Terrain.tsx ends them where the chunks end. */
++    uCliffs: uniform(new THREE.Vector2(40, 64)),
+   };
+   const wetness = uniform(0).onFrameUpdate(() => Math.max(skyWeather.wetness, countryNow.wet));
+   // Under a closed sky the light comes from all of it, and nothing wet shows a sun that is not there. Where a storm ends there is light to show (render/stormBreak.ts).
+@@ -76,10 +78,13 @@ export function createTerrainNodeMaterial() {
+   const vKind = varying(vec4(vColor, faceLayer.element(blockIndex.mul(3).add(faceRole))), 'vKind').setInterpolation('flat');
+   const blockType = vKind.x, biome = vKind.y, smoothV = vKind.z, texLayerV = vKind.w;
+   // The world position at rest: the cloud field keys on it, so the leaf sway must not move it.
+-  const worldRest = modelWorldMatrix.mul(vec4(positionGeometry, 1)).xyz;
++  const corner = modelWorldMatrix.mul(vec4(positionGeometry, 1)).xyz;
++  // A cliff's stone is cut back from the land's surface (world/relief.ts), and its uv is the way back there: the ground is read at the surface, and far off the stone goes back to it.
++  const worn = select(abs(rawColor.z.sub(SMOOTH_WORN)).lessThan(0.05), float(1), float(0)), back = vec3(uv().x, 0, uv().y).mul(worn), worldRest = corner.add(back);
++  const filled = back.mul(smoothstep(u.uCliffs.x, u.uCliffs.y, distance(worldRest.xz, cameraPosition.xz)));
+   const packed = attribute('aAO', 'float'), bits = floor(packed.div(4)), root = floor(bits.div(64)).div(GLOW_STEPS), hue = floor(rawColor.y.div(BIOMES_ROOM));
+   const red = hue.mod(HUE_STEPS + 1).div(HUE_STEPS), green = floor(hue.div(HUE_STEPS + 1)).div(HUE_STEPS);
+-  const vAt = varying(vec4(worldRest, packed.sub(bits.mul(4))), 'vAt');
++  const vAt = varying(vec4(corner.add(filled), packed.sub(bits.mul(4))), 'vAt');
+   const worldPos = vAt.xyz, ao = vAt.w;
+   /** What shines on it, and how much of the sky's light comes there. */
+   const vCave = varying(vec4(vec3(red, green, max(float(1).sub(red).sub(green), 0)).mul(root).mul(root).mul(GLOW_MOST), float(1).sub(bits.mod(64).div(DARK_STEPS))), 'vCave');
+@@ -96,7 +101,7 @@ export function createTerrainNodeMaterial() {
+     const level = max(float(1).sub(nx.mul(nx)).sub(nz.mul(nz)), 0.05).sqrt();
+     // Under the natural ground, or a wall cut where the land lay level: dug.
+     const deep = rd.height(at).sub(worldRest.y), cut = select(abs(vColor.z.sub(SMOOTH_CUT)).lessThan(0.1), float(1), float(0));
+-    const under = select(here, max(smoothstep(0.7, 1.7, deep.mul(level)), smoothstep(0.3, 0.5, level.sub(normalLocal.y))).max(cut.mul(smoothstep(0.15, 0.6, deep))), float(1));
++    const under = select(here, max(smoothstep(0.7, 1.7, deep.mul(level)), smoothstep(0.3, 0.5, level.sub(normalLocal.y)).mul(worn.oneMinus())).max(cut.mul(smoothstep(0.15, 0.6, deep))), float(1));
+     const mat = mix(texture(coverMap.textures.mat, at.div(COVER_SIZE)).level(0), own, under);
+     const tint = biomeTint.element(int(clamp(vColor.y, 0, biomeCount - 1)));
+     const root = select(here, rd.root(at).rgb, vec3(0.24, 0.4, 0.1).mul(tint));
+@@ -167,7 +172,8 @@ export function createTerrainNodeMaterial() {
+       found.rough.assign(max(found.rough, wet.mul(smoothstep(0.05, 0.5, sunk)).mul(0.95)));
+       // Nor is it darker there for being wet: the bed of a warm sea is as pale as its beach.
+       found.albedo.mulAssign(mix(vec3(1), vec3(1.72, 1.7, 1.62), wet.mul(smoothstep(0.1, 1.4, sunk))));
+-      found.albedo.mulAssign(mix(u.uAoFloor.mul(1.2), vec3(1), shade));
++      // In the slots and cracks of a cliff lies what no sun has dried.
++      found.albedo.mulAssign(mix(u.uAoFloor.mul(1.2).mul(select(abs(smoothV.sub(SMOOTH_WORN)).lessThan(0.05), float(0.42), float(1))), vec3(1), shade));
+     }).Else(() => {
+       const pair = wears.element(int(clamp(blockType.add(0.5), 0, BLOCK_LAYER_COUNT - 1)));
+       const top = n.y.greaterThan(0.5), layer = select(top, pair.x, pair.y).toVar();
+@@ -216,7 +222,10 @@ export function createTerrainNodeMaterial() {
+ 
+   const material = new MeshStandardNodeMaterial({ ...TERRAIN_SURFACE, side: THREE.FrontSide });
+   material.vertexColors = false;
+-  material.positionNode = positionLocal.add(select(isLeafV, sway, vec3(0)));
++  const swayed = select(isLeafV, sway, vec3(0));
++  material.positionNode = positionLocal.add(filled).add(swayed);
++  // The sun has an eye of its own. To it a cliff is cut however far it stands: stone that goes back out is never behind its own shadow.
++  material.castShadowPositionNode = positionLocal.add(swayed);
+   material.colorNode = albedo(); // first of these to run: the rest read what it found
+   material.normalNode = normalize(cameraViewMatrix.mul(vec4(found.normal, 0)).xyz);
+   material.roughnessNode = max(found.rough, veil.mul(0.45));
+diff --git a/frontend/tests/world/landMesh.test.js b/frontend/tests/world/landMesh.test.js
+index bbbbc358d..739de9af4 100644
+--- a/frontend/tests/world/landMesh.test.js
++++ b/frontend/tests/world/landMesh.test.js
+@@ -50,6 +50,21 @@ describe('the land as one object', () => {
+     expect(land.geometry).toBe(geometry);
+   });
+ 
++  it('draws a cliff as it is cut close by and as plain land far off, and gives it back whole', () => {
++    const land = new LandMesh(new THREE.MeshBasicMaterial(), 5000, 5000), plain = chunk(4, 3), cut = chunk(5);
++    const cliffs = { ...Object.fromEntries(['positions', 'normals', 'colors', 'uvs', 'ao'].map((k) => [k, cut[k]])), indices: cut.indices, surface: plain.indices.slice(0, 18), plain: 6 };
++    land.setChunk(0, 0, { ...plain, cliffs });
++    const from = eye(8, 60, 60, 8, 50, 0), counts = () => { land._updateDrawParameters(from); return drawn(land).map(([, count]) => count); };
++    land.look(0, 3, false);
++    expect(counts(), 'the land beside it, the cliff, the cave').toEqual([6, 30, 6]);
++    land.look(0, land.cliffRings + 1, false);
++    expect(counts()).toEqual([18]);
++    const back = { positions: plain.positions };
++    land.handBack('0_0', back);
++    for (const k of ['positions', 'colors', 'ao']) expect([...back.cliffs[k]], k).toEqual([...cut[k]]);
++    expect([...back.cliffs.indices]).toEqual([...cut.indices]);
++  });
++
+   it('draws only what the camera sees, nearest first', () => {
+     const land = new LandMesh(new THREE.MeshBasicMaterial(), 5000, 5000);
+     land.setChunk(0, -6, chunk(3));

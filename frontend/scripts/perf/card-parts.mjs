@@ -18,6 +18,7 @@ const SCREENS = { laptop: [1728, 1117, 2], phone: [956, 440, 3], tablet: [1376, 
 /** Places by the eye: a glade under trees, open grass with trees far off, a wood of the jungle, a lane into the village, a wood of firs in the snow, the deep jungle, willows by a lake, dunes with cacti. */
 const POSES = {
   field: { position: [52, 50.02, 88], lookAt: [70, 49, 60] }, open: { position: [0, 53.2, -22], lookAt: [0, 51.6, -60] },
+  cliff: { far: true, position: [150, 42, 1250], lookAt: [175, 52, 1290] }, mesa: { far: true, position: [-575, 62, -1000], lookAt: [-520, 55.7, -1060] },
   dunes: { far: true, position: [-534, 42.5, -426], lookAt: [-500, 50, -475] },
   jungle: { position: [60, 55.4, 0], lookAt: [80, 56, 10] }, lane: { position: [14, 52.1, 30], lookAt: [0, 52.5, 0] }, hills: { position: [0, 62, 75], lookAt: [0, 50, 0] },
   rift: { position: [0, 53.6, -22], lookAt: [14, 76, -60] }, snow: { position: [20, 52, 300], lookAt: [60, 46, 350] }, rainforest: { position: [88, 48.4, -250], lookAt: [76, 49, -275] }, swamp: { position: [616, 30.4, -324], lookAt: [632, 30, -308] }, isle: { position: [30, 34, -1010], lookAt: [24, 44, -1175] }, falls: { position: [-955, 42.5, 511], lookAt: [-1018, 76, 561] }, painted: { position: [-575, 80, -1000], lookAt: [-520, 55.7, -1140] }, desert: { position: [-453, 54, -452], lookAt: [-430, 53, -470] },
