@@ -150,7 +150,7 @@ export function stepRise(p: Self, f: Frame) {
   } else if (f.grounded) {
     p.velocityY = GLUE_VELOCITY;
   } else {
-    p.velocityY = applyGravity(p.velocityY, f.loco.gravityMult * (GameMethods.powers?.floats() ? 0.42 : 1) * PULL[lawHere()], bodyDt);
+    p.velocityY = applyGravity(p.velocityY, f.loco.gravityMult * (GameMethods.powers?.floats() ? 0.42 : 1) * PULL[lawHere()] * (useGameStore.getState().riftPowers?.pull ?? 1), bodyDt);
     if (playerFight.drop) p.velocityY = Math.min(p.velocityY, -19); // a leap's blow drags its owner down
   }
 }

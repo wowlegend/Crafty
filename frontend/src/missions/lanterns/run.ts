@@ -14,7 +14,6 @@ import type { Mob } from '../../ecs/entity.ts';
 import { lootDropsQuery, xpOrbsQuery } from '../../ecs/world.ts';
 import { strikerOf } from '../../fight/greatFoes.ts';
 import { GameMethods } from '../../GameMethods.ts';
-import { CRATE } from '../../game/crates.ts';
 import { entityName } from '../../game/creatureName.ts';
 import { ELITE_RANKS } from '../../game/eliteRank.ts';
 import { EVENTS, on } from '../../game/eventBus.ts';
@@ -39,6 +38,9 @@ import { ownsRelic, RELIC_OF, tiersOf } from '../rift/forGood.ts';
 import { makeRiftPowers, powersOf } from '../rift/powers.ts';
 import type { Offer, Stage } from '../rift/run.ts';
 import type { Local, MissionDeps } from '../types.ts';
+import { depthOf, paysAt } from '../../game/dark.ts';
+import { foesUnder, lawful, lawsOf, sizeOf } from './laws.ts';
+import { makeLawsHere } from './lawsHere.ts';
 import { hoursLeft, roadOn, today } from './on.ts';
 import { AGAIN, clockOf, FRESH, isleOf, LAST, payOf, roadOf, sanitize, SONG, step, strengthOf, type Isle, type RoadStory, type Run } from './rules.ts';
 import { FLAT_M, groundAt, homeward, homewardAt, LANDS_AT, placeOf, REACH_M, singerAt, wayAt, type Homeward } from './shape.ts';
@@ -58,6 +60,8 @@ const STANDS_M = 4;
 const EMPTY_MS = 2500, COMING_MS = 9000;
 /** How long after the last blow of a trial the powers rise, and after they are chosen the lanterns come. */
 const BREATH_MS = 1400;
+/** Till so long after they come to the first island the laws are written out in full: after that there is somebody to look at. */
+const LAWS_READ_MS = 2600;
 const RISEN_MS = 700, TAKE_S = 0.09, STONE_M = 1.15, STONE_REACH_M = 3.4;
 /** Whoever falls this far under an island is brought back to it, and this is what it costs of their health. */
 const CATCH_M = 11, CATCH_COSTS = 0.12;
@@ -67,7 +71,7 @@ export interface Way extends Point { readonly side: number; readonly isle: Isle 
 /** An island as it hangs: which, where, and whether its lantern burns. */
 export interface Hung { readonly isle: Isle; readonly at: number; readonly side: number; readonly key: string; readonly mid: Local; readonly here: boolean; readonly next: boolean; readonly lit: boolean }
 interface Ride { readonly from: Point; readonly to: Point; readonly at: number; readonly ms: number; readonly lands: 'isle' | 'home'; readonly over?: Homeward }
-interface Part { id: number; at: number; lit: number; coins: number; crates: number; kills: number; boons: Boons; risen: number; over: boolean; since: number; gifts: number }
+interface Part { id: number; day: number; at: number; lit: number; coins: number; crates: number; kills: number; boons: Boons; risen: number; over: boolean; since: number; gifts: number }
 
 export type RoadRun = ReturnType<typeof makeRoad>;
 
@@ -106,13 +110,21 @@ export function makeRoad(deps: MissionDeps<GameState>) {
   const sound = (name: VoiceName, p: Point, rate = 1, reach = 60) => getState().playSpatialSound?.(name, [p.x, p.y, p.z], rate, reach);
 
   // A PLAYER'S PART
-  const setPowers = () => setState({ riftPowers: part && !part.over ? powersOf(part.boons) : null });
+  const setPowers = () => setState({ riftPowers: part && !part.over ? lawful(lawsOf(part.day), powersOf(part.boons)) : null });
+  const laws = makeLawsHere({
+    now, getState, foes: mine, sound,
+    feet: () => inside().map((p) => ({ x: p.x, y: p.y - FEET_M, z: p.z })),
+    ground: (p) => { const h = here(), l = localOf(p); return !!h && !!l && groundAt(h.isle, l.x, l.z) !== null; },
+    rises: (e, p, health) => { const h = here(); return h && world(h.run).raise(e.type, p, health); },
+  });
+  /** The laws of the road the player is on. */
+  const under = () => lawsOf(record().run?.day ?? today());
   /** Whether this player has lit that lantern of the day before: then it pays a little, and nothing that comes once (rules.ts AGAIN). */
   const again = (run: Pick<Run, 'day' | 'at'>) => { const p = getState().roadPaid; return p?.day === run.day && p.lit > run.at; };
   function join(run: Run) {
     request('missions.lanterns.here', { id: run.id });
     if (again(run)) { const best = getState().roadPaid?.best; getState().addNotification?.(best ? 'mission.lanterns.said.again.best' : 'mission.lanterns.said.again', 'info', { vars: { h: hoursLeft(), best: clockOf(best ?? 0) } }); }
-    part = { id: run.id, at: run.at, lit: 0, coins: 0, crates: 0, kills: 0, boons: {}, risen: 0, over: false, since: now(), gifts: 0 };
+    part = { id: run.id, day: run.day, at: run.at, lit: 0, coins: 0, crates: 0, kills: 0, boons: {}, risen: 0, over: false, since: now(), gifts: 0 };
     powers.reset();
     setPowers();
   }
@@ -128,7 +140,7 @@ export function makeRoad(deps: MissionDeps<GameState>) {
   function settle() { if (part && !part.over && part.gifts > 0 && offers.length) { part.gifts = 1; take(offers[0]!); } }
   /** The trial is over: its lantern burns, and it pays. */
   function won(run: Run) {
-    const p = part!, isle = isleOf(run), s = getState(), before = again(run), full = payOf(run.at), pay = before ? { coins: Math.ceil(full.coins * AGAIN), xp: Math.ceil(full.xp * AGAIN) } : full;
+    const p = part!, isle = isleOf(run), s = getState(), before = again(run), full = payOf(run.at), k = paysAt(s.dark?.step ?? 0) * (before ? AGAIN : 1), pay = { coins: Math.ceil(full.coins * k), xp: Math.ceil(full.xp * k) };
     if (p.lit > run.at) return;
     p.lit = run.at + 1;
     if (!before) setState({ roadPaid: { ...s.roadPaid?.day === run.day && s.roadPaid, day: run.day, lit: run.at + 1 } });
@@ -136,10 +148,11 @@ export function makeRoad(deps: MissionDeps<GameState>) {
     kit.pay(pay);
     const lamp = onIsle(hereOf(run), isle, { x: 0, z: -10 });
     if (isle.prize === 'coins' && !before) { const more = 20 + 12 * run.at; p.coins += more; kit.pay({ coins: more }); }
-    if (isle.prize === 'crate' && !before) { p.crates += 1; s.addToInventory(CRATE, 1); s.addNotification?.('mission.lanterns.said.crate', 'reward'); }
+    // A crate comes down by the lantern, to be broken open there and then; whoever leaves it standing finds it in the bag (night/spoils.ts).
+    if ((isle.prize === 'crate' || run.at === LAST) && !before) { const c = onIsle(hereOf(run), isle, { x: 2.6, z: -5.5 }, 3); p.crates += 1; GameMethods.dropCrate?.([c.x, c.y, c.z], 1.2, run.at === LAST ? 'lord' : 'oak'); s.addNotification?.('mission.lanterns.said.crate', 'reward'); }
     s.healPlayer(isle.prize === 'heart' ? s.maxHealth : Math.round(s.maxHealth * (0.2 + 0.15 * held(p.boons, 'feast'))));
     if (isle.prize === 'heart' && held(p.boons, 'hide') < BOONS.hide.max) { p.boons = { ...p.boons, hide: held(p.boons, 'hide') + 1 }; setPowers(); } // so that it is worth something to whoever was not hurt
-    p.gifts = run.at === LAST && before ? 0 : isle.prize === 'power' ? 2 : 1;
+    p.gifts = run.at === LAST ? (before ? 0 : 1) : (isle.prize === 'power' ? 2 : 1) + (under().includes('gifts') ? 1 : 0);
     if (!p.gifts) request('missions.lanterns.ready');
     sound('missionWon', lamp, run.at === LAST ? 0.9 : 1.2);
     for (const e of [...lootDropsQuery.entities, ...xpOrbsQuery.entities]) if (upThere(e.position)) e.called = true;
@@ -255,13 +268,13 @@ export function makeRoad(deps: MissionDeps<GameState>) {
   onAct('missions.lanterns.ready', (_a, by) => { if (record().run?.phase === 'gift') ready.add(by.id); });
   onAct('missions.lanterns.wake', () => { if (!record().run && site()) { clearAway(); ask('begin', { id: Math.max(1, Math.round(Date.now() / 1000)), day: today() }); } });
   onAct('missions.lanterns.go', (a, by) => { if (record().run?.phase === 'ways' && upThere(by)) ask('go', a?.side === 1 ? 1 : 0); });
-  function clearAway() { trial?.stop?.(); trial = null; trialOf = ''; endedAt = emptyAt = giftAt = 0; joined.clear(); ready.clear(); told.say(null); }
+  function clearAway() { trial?.stop?.(); trial = null; laws.clear(); trialOf = ''; endedAt = emptyAt = giftAt = 0; joined.clear(); ready.clear(); told.say(null); }
   const might = () => metAs(getState(), inside());
   /** What a trial may do to its island (trials.ts). */
   function world(run: Run) {
-    const mid = hereOf(run), isle = isleOf(run), at = run.at;
+    const mid = hereOf(run), isle = isleOf(run), at = run.at, ruled = foesUnder(lawsOf(run.day)), deep = depthOf(getState().dark);
     return {
-      isle, at, day: run.day, now, getState,
+      isle, at, many: ruled.many, day: run.day, now, getState,
       players: () => inside().map((p) => { const l = localOf(p)!; return { ...l, self: p.id === me().id }; }),
       spot: (p: { x: number; z: number }, h = 0) => onIsle(mid, isle, p, h),
       local: (p: Point) => localOf(p)!,
@@ -275,24 +288,29 @@ export function makeRoad(deps: MissionDeps<GameState>) {
           const a = Math.random() * Math.PI * 2, d = 6 + Math.random() * 8, q = { x: Math.sin(a) * d, z: Math.cos(a) * d }, off = Math.min(12, ...all.map((p) => Math.hypot(p.x - q.x, p.z - q.z)));
           if (off > best) { best = off; spot = q; }
         }
-        const rank = more.elite ? ELITE_RANKS[more.elite] : { hp: 1, damage: 1 }, health = Math.min(60000, Math.round(kind.health * rank.hp * 0.7 * s.health * k));
+        const rank = more.elite ? ELITE_RANKS[more.elite] : { hp: 1, damage: 1 }, health = Math.min(60000, Math.round(kind.health * rank.hp * 0.7 * s.health * k * ruled.health * deep.tough));
         const w = onIsle(mid, isle, spot);
         return kit.place(MOB_TYPES[type] ? type : 'zombie', { x: mid.x + spot.x, z: mid.z + spot.z, h: mid.h + (groundAt(isle, spot.x, spot.z) ?? 0) }, {
-          health, maxHealth: health, damage: Math.min(500, Math.round(kind.damage * rank.damage * s.damage)), speed: kind.speed, passive: false, isAggro: true, missionFloor: w.y, ...more,
+          health, maxHealth: health, damage: Math.min(500, Math.round(kind.damage * rank.damage * s.damage * ruled.damage * deep.fierce)), speed: kind.speed * ruled.speed, ...(ruled.size !== 1 && { missionSize: sizeOf(ruled.size, kind.bodySize?.[1] ?? 1.8) }), passive: false, isAggro: true, missionFloor: w.y, ...more,
         } as Partial<Mob>);
+      },
+      /** One that fell gets up again where it lay. */
+      raise(type: string, p: Point, health: number) {
+        const l = kit.local(p.x, p.y, p.z), kind = MOB_TYPES[type] ?? MOB_TYPES.zombie!, s = strengthOf(at, might().hit, might().hold);
+        return kit.place(type, l, { health, maxHealth: health, damage: Math.round(kind.damage * s.damage * ruled.damage * deep.fierce), speed: kind.speed * ruled.speed, passive: false, isAggro: true, missionFloor: p.y, missionSize: sizeOf(ruled.size * 0.85, kind.bodySize?.[1] ?? 1.8), staggerUntil: now() + 700 } as Partial<Mob>);
       },
       /** The great one of a duel. */
       great(type: string) {
         const b = Object.values(BODIES).find((o) => o.type === type) ?? BODIES.moss_brute;
-        return this.send(b.type, { great: 'rift', missionBoss: true, missionSize: b.size * 0.92, missionStandoff: b.stands, missionReach: b.stands + 0.4 } as Partial<Mob>, 6.5 * b.heft * (MOB_TYPES.zombie!.health / MOB_TYPES[b.type]!.health));
+        return this.send(b.type, { great: 'rift', missionBoss: true, missionSize: b.size * 0.92 * Math.sqrt(ruled.size), missionStandoff: b.stands, missionReach: b.stands + 0.4 } as Partial<Mob>, 6.5 * b.heft * (MOB_TYPES.zombie!.health / MOB_TYPES[b.type]!.health));
       },
       /** The lord at the road's end: one of the nights' own (night/lords). */
       lord() {
-        const { lord } = roadOf(run.day), b = BODIES[lord.type], s = lordStrength(lord, might());
+        const { lord } = roadOf(run.day), b = BODIES[lord.type], s = lordStrength(lord, might()), full = Math.round(s.health * 0.85 * deep.lordTough);
         return this.send(b.type, {
-          missionLord: lord.natures.join(','), missionBoss: true, missionSize: b.size, missionStandoff: b.stands, missionReach: b.stands + 0.5, nameKey: 'mission.lord', missionPart: 1, missionOpen: false, missionBrittle: false, missionStolen: '', missionFed: 0,
+          missionLord: lord.natures.join(','), missionBoss: true, missionSize: b.size * Math.sqrt(ruled.size), missionStandoff: b.stands, missionReach: b.stands + 0.5, nameKey: 'mission.lord', missionPart: 1, missionOpen: false, missionBrittle: false, missionStolen: '', missionFed: 0,
           missionGone: '', missionHidden: false, missionSleeps: false, missionLamps: 0, missionDrinks: false, missionThirst: false, missionUp: false, missionSips: 0, missionTossed: 0, missionHalves: 0, missionBumped: false, missionLost: false,
-          health: Math.round(s.health * 0.85), maxHealth: Math.round(s.health * 0.85), missionFull: Math.round(s.health * 0.85), damage: s.damage, staggerUntil: now() + 1600,
+          health: full, maxHealth: full, missionFull: full, damage: Math.round(s.damage * Math.sqrt(ruled.damage) * deep.lordFierce), staggerUntil: now() + 1600,
         } as Partial<Mob>);
       },
     };
@@ -308,7 +326,9 @@ export function makeRoad(deps: MissionDeps<GameState>) {
       const key = `${run.id} ${run.at}`;
       if (trialOf !== key && !all.some((p) => { const l = localOf(p)!; return l.h < STANDS_M && !(ride && p.id === me().id); })) return; // still on their way: nothing begins before somebody stands there
       if (trialOf !== key) { trialOf = key; endedAt = giftAt = 0; ready.clear(); trial = TRIALS[isleOf(run).trial](world(run)); }
-      if (!endedAt && trial!.tick()) { endedAt = t; trial!.stop?.(); }
+      laws.tick(lawsOf(run.day), !endedAt);
+      const kind = isleOf(run).trial, waits = laws.owed() && (kind === 'crowd' || kind === 'duel');
+      if (!endedAt && trial!.tick() && !waits) { endedAt = t; trial!.stop?.(); laws.clear(); }
       if (inSession()) told.say(trial, key);
       if (endedAt && t - endedAt > 700) { endedAt = 0; kit.sweep(() => true); ask('lit', run.at); }
       return;
@@ -333,12 +353,16 @@ export function makeRoad(deps: MissionDeps<GameState>) {
 
 
   on(EVENTS.mobKill, (_type, _at, source, e) => {
-    if (e?.mission !== id || !walking() || (source !== 'player' && source !== 'player-dot')) return;
+    if (e?.mission !== id) return;
+    if (leadsWorld() && record().run?.phase === 'trial') laws.fell(under(), e);
+    if (!walking() || (source !== 'player' && source !== 'player-dot')) return;
     part!.kills += 1;
+    const coins = laws.killed(under(), again(record().run!));
+    if (coins) { part!.coins += coins; getState().addCoins(coins); sound('coin', e.position, 1.2, 20); }
     powers.killed(part!.boons, e);
   });
   const blowLanded = GameMethods.blowLanded;
-  GameMethods.blowLanded = (e: Mob) => { blowLanded?.(e); if (walking()) powers.blow(part!.boons, e); };
+  GameMethods.blowLanded = (e: Mob) => { blowLanded?.(e); if (walking()) { powers.blow(part!.boons, e); if (e.mission === id) laws.blow(under(), e); } };
 
   const nearest = <T extends Point>(list: readonly T[], reach: number): T | null => {
     const p = me(); let best: T | null = null, off = reach;
@@ -392,8 +416,16 @@ export function makeRoad(deps: MissionDeps<GameState>) {
       const h = here();
       if (!h || !part || part.over || !upThere(me())) return null;
       const e = getState().gameCamera?.matrixWorld.elements, seen = e && offers.length ? aimed(offers, me(), { x: -e[8]!, y: 0, z: -e[10]! }, 14) : null;
-      return { at: h.run.at, phase: h.run.phase, isle: h.isle, boons: part.boons, offers: offers.map((o) => o.id), keeps, seen: seen && { id: seen.id, relic: seen.relic ?? null }, told: (shown()?.view() ?? null) as TrialView | null };
+      return { laws: under(), fresh: h.run.at === 0 && h.run.phase === 'trial' && (!!ride || now() - landedAt < LAWS_READ_MS), at: h.run.at, phase: h.run.phase, isle: h.isle, boons: part.boons, offers: offers.map((o) => o.id), keeps, seen: seen && { id: seen.id, relic: seen.relic ?? null }, told: (shown()?.view() ?? null) as TrialView | null };
     },
+    /** What the screen says by the lantern at the gate. */
+    gate() {
+      if (!atPost()) return null;
+      const { roadPaid, dark } = getState(), step = dark?.step ?? 0;
+      return { laws: under(), step, more: Math.round((paysAt(step) - 1) * 100), best: roadPaid?.day === today() && roadPaid.best ? clockOf(roadPaid.best) : null, hours: hoursLeft() };
+    },
+    /** Where the lantern waits, while it would take somebody up; `fresh`: today's islands still have something for this player. */
+    waits() { const p = site()?.post, r = record(), { roadPaid } = getState(); return p && r.heard && !r.run && open() ? { x: p.x, z: p.z, fresh: !(roadPaid?.day === today() && roadPaid.lit > LAST) } : null; },
     goal(): Line | null { return atPost() ? 'mission.lanterns.go.post' : null; },
     stepsAt(x: number, z: number, feet: number): number | null {
       const h = here();
@@ -490,6 +522,8 @@ export function makeRoad(deps: MissionDeps<GameState>) {
         return;
       }
       if (h.run.phase === 'trial' && !part.over) powers.step(part.boons, p);
+      const lost = laws.wounds(under(), part.over ? 0 : part.coins);
+      if (lost) { part.coins -= lost; getState().spendCoins(lost); getState().triggerGPUSparks?.({ x: p.x, y: p.y - 0.4, z: p.z }, '#FFD24A', 14); sound('coin', p, 0.8, 20); }
       if (part.gifts > 0 && !offers.length && h.run.phase !== 'trial' && !part.over && now() > offeredAt) offer();
       if (now() - offeredAt > RISEN_MS) for (const o of offers) {
         const inIt = Math.hypot(o.x - p.x, o.z - p.z) < STONE_M;

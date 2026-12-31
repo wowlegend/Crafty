@@ -71,7 +71,7 @@ export const relicByName = (name: unknown): AnyRelic | null => (isRelic(name) ? 
 type Wearer = { equipment?: { relic?: string | null } | null; relicTiers?: unknown; riftPowers?: RiftPowers | null };
 /** What the Ember Rift's boons add for as long as a run lasts (missions/rift/run.ts): to a battle power, to every blow dealt,
  *  and off every blow taken, in percent. */
-export type RiftPowers = Partial<Record<BattlePower | 'might' | 'hide' | 'blizzard' | 'bladestorm' | 'bloodthorn', number>>;
+export type RiftPowers = Partial<Record<BattlePower | 'might' | 'hide' | 'blizzard' | 'bladestorm' | 'bloodthorn' | 'pull' | 'pace' | 'free' | 'dry', number>>;
 /** How strong the battle power `power` is on the player of store state `s`: its number at the relic's tier and the Rift's, or 0. */
 export function wornPower(s: Wearer, power: BattlePower | GiftPower) {
   const relic = relicByName(s?.equipment?.relic);

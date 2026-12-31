@@ -9,6 +9,7 @@ export const DENIED = {
   'no-ember': 'deny.noEmber',
   // A drink (game/flasks.ts) with none left, and one nobody needs.
   'no-flask': 'deny.noFlask',
+  'dry-flask': 'deny.dryFlask',
   'not-hurt': 'deny.notHurt',
   'beast-drink': 'deny.beastDrink',
   // The beast's button, pressed in the beast's body (player/roar.ts askRoar).

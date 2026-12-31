@@ -18,11 +18,13 @@ export const SETTING = Object.freeze({ x: -0.41, up: 9.04, z: -5 });
 export const HANG = Object.freeze({ x: 0, up: 3.3, z: 0 });
 export const FLY = Object.freeze({ from: 900, to: 2500 });
 
-/** How near he speaks and is answered; how far off his face a spell may be aimed; how often he says a riddle again. */
-const HEAR_M = 15, AIM_M = 4, AGAIN_MS = 24000;
+/** How near he speaks; how much further off he is answered, from behind his head too; how far off it a spell may be aimed; how often he says a riddle again. */
+const HEAR_M = 15, FURTHER_M = 10, AIM_M = 4, AGAIN_MS = 24000;
+/** His head is a rock ten metres high: whoever throws at any of it has answered him, and one who threw at his brow five times was told nothing at all. */
+const HEAD_UP = [2.4, FACE.up, 8] as const;
 
-/** Whether a cast from `from` along `dir` is said to his face. */
-const saidTo = (s: Statue, from: Point, dir: Point) => aimedAt({ ...fromStatue(s, FACE), y: s.y + FACE.up }, from, dir, HEAR_M + 12, AIM_M);
+/** Whether a cast from `from` along `dir` is said to him. */
+const saidTo = (s: Statue, from: Point, dir: Point) => HEAD_UP.some((up) => aimedAt({ ...fromStatue(s, FACE), y: s.y + up }, from, dir, HEAR_M + 12 + FURTHER_M, AIM_M));
 
 export function makeKing({ found, ask, last, away, sees, say, sound, once, later }: Shared) {
   let spoke = -1e9, saying = ''; // when he last asked this player, and what
@@ -58,12 +60,12 @@ export function makeKing({ found, ask, last, away, sees, say, sound, once, later
       film([{ from: eyeAt(s, 2.6, 3.4, 5.4), to: eyeAt(s, 1, 5.6, 2.6), look: at(s, HANG), lookTo: at(s, { ...SETTING, up: SETTING.up - 1.4 }), ms: FLY.to + 900, title: 'secret.king.won' }]);
     },
     asked: (s, n, by, said) => {
-      if (n >= ANSWERS.length || away(by, s) > HEAR_M + 5 || said !== ANSWERS[n]) return null;
+      if (n >= ANSWERS.length || away(by, s) > HEAR_M + FURTHER_M + 5 || said !== ANSWERS[n]) return null;
       return n + 1 === ANSWERS.length ? last('king') : n + 1;
     },
     cast(s, el, from, dir) {
       const n = found(s.key);
-      if (n >= ANSWERS.length || saying !== `${s.key} ${n}` || away(me(), s) > HEAR_M || !saidTo(s, from, dir)) return;
+      if (n >= ANSWERS.length || saying !== `${s.key} ${n}` || away(me(), s) > HEAR_M + FURTHER_M || !saidTo(s, from, dir)) return;
       if (el === ANSWERS[n]) { ask(s, el); return; }
       say('secret.king.no');
       sound('stoneVoice', at(s, FACE), 0.72, 40);

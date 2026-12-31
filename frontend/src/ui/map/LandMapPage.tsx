@@ -23,7 +23,7 @@ import { carriedTo, darkShrines, heldBack, placesNow, type Place } from './place
 
 /** Metres to a point of the page: the nearest and the furthest it is drawn; and how wide a stretch of land it opens on, metres. */
 const NEAREST = 0.3, FURTHEST = 4.2, HERE_M = 900, HERE_PHONE_M = 520;
-const ICON: Readonly<Record<Place['kind'], IconName>> = { home: 'hearth', goal: 'scroll', mended: 'landmark', lit: 'shrine', dark: 'shrine', cave: 'pickaxe', lair: 'dragon', ship: 'compass', whale: 'paw' };
+const ICON: Readonly<Record<Place['kind'], IconName>> = { home: 'hearth', goal: 'scroll', mended: 'landmark', lit: 'shrine', dark: 'shrine', cave: 'pickaxe', lair: 'dragon', ship: 'compass', whale: 'paw', road: 'star' };
 /** How far round home "the land about the village" goes, metres. */
 const ROUND_M = 700;
 

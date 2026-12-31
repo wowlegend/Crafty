@@ -316,8 +316,11 @@ export function makeBell(deps: MissionDeps<Game>) {
     inside: inHall,
     middle: () => { const s = site(); return s ? world({ x: 0, h: 0, z: -18 }) : null; },
     /** What to do next, as a line key, or null when the mission is over. */
+    /** Its work is done and they still stand in it: the well is the way up, and a hole in a ceiling is no well to whoever has not swum in one. */
+    leaving: () => record().done && inHall(),
     goal(): Line | null {
       if (chestNear()) return 'mission.open';
+      if (this.leaving()) return 'mission.bell.go.out';
       const at = me(), p = near(at, 60) ? local(at.x, at.y, at.z) : null;
       return objective(record(), dug(), !!p && (inBox(WATER.shaft, p) || inBox(WATER.shelf, p)));
     },
@@ -397,6 +400,7 @@ export function makeBell(deps: MissionDeps<Game>) {
 
     mark() {
       const s = site();
+      if (s && record().done) { const { x, z } = WATER.well, w = world({ x: (x[0] + x[1]) / 2, h: 0, z: (z[0] + z[1]) / 2 }); return inHall() ? kit.mark({ x: w.x, z: w.z, key: 'compass.bell', hideWithin: 1 }, this.goal(), whereOf) : null; }
       return !s || record().done ? null : kit.mark({ x: s.x, z: s.z, key: 'compass.bell', hideWithin: 10 }, this.goal(), whereOf);
     },
 
