@@ -11,6 +11,7 @@ import { CHUNK_AREA, CHUNK_VOLUME, chunkOf } from '../world/chunkLayout.js';
 import { columnSurface } from '../world/columnSurface.js';
 import { landBeforeMissions } from '../world/heightAt.js';
 import { stampHomeAnchor, stampHub } from '../world/homeAnchor.js';
+import { withRingAhead } from '../world/ringSpot.ts';
 import { makeWorldNoise } from '../world/worldNoise.js';
 import { FIRST_WORLD_SEED } from '../world/worldSeed.ts';
 import { missionSites } from '../missions/sites.js';
@@ -74,5 +75,5 @@ function markOf(seed: number, lists: string): string {
 
 let mark: string | null = null;
 /** This page's game, as a friend's must also be. Worked out once, in some tens of milliseconds, so ask early (net/session.ts).
- *  `lists`: the names that cross as numbers. */
-export const gameMark = (lists = '') => (mark ??= markOf(FIRST_WORLD_SEED, lists));
+ *  `lists`: the names that cross as numbers. The ring stands elsewhere in a world that had built where it comes: that is the world's, and is told with it. */
+export const gameMark = (lists = '') => (mark ??= withRingAhead(() => markOf(FIRST_WORLD_SEED, lists)));

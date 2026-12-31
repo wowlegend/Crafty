@@ -32,6 +32,18 @@ it('a world that does without a cave holds the same game', async () => {
   expect((await import('./sameGame.ts')).gameMark()).toBe(here);
 });
 
+it('a world whose ring had to stand elsewhere holds the same game, and its ring stays there', async () => {
+  const here = await mark();
+  vi.resetModules();
+  const { settleLand } = await import('../world/settleLand.ts'), { ringSpot } = await import('../world/ringSpot.ts');
+  const { columnSurface } = await import('../world/columnSurface.ts'), { climateNoise } = await import('../world/climate.ts');
+  settleLand([-30, 49.05, -12], []);
+  const land = () => { const at = []; for (let x = -48; x <= 48; x += 6) for (let z = -48; z <= 48; z += 6) at.push(columnSurface(climateNoise(), x, z).groundY); return at; }, was = land();
+  expect((await import('./sameGame.ts')).gameMark()).toBe(here);
+  expect(ringSpot()).toEqual([-30, 49.05, -12]);
+  expect(land()).toEqual(was);
+});
+
 it('two browsers whose sines differ in the last digit hold the same game', async () => {
   const here = await mark();
   const f = new Float64Array(1), bits = new BigInt64Array(f.buffer);
