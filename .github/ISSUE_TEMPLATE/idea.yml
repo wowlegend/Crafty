@@ -1,5 +1,5 @@
 name: An idea
-description: A creature, a place, a power, or a small thing that would make a day in Crafty better.
+description: A creature, a place, a power, or a small thing that would make a day in The Last Fire better.
 labels: [idea]
 body:
   - type: textarea

@@ -114,7 +114,7 @@ const GAME = [
   ['a word in one arm', "export const X = ({ on }) => <b>{on ? 'Ready' : null}</b>;", "export const X = ({ on }) => <b>{on === 'Ready' ? t('a') : 5}</b>;"],
   ['a word in a template', 'export const X = ({ n }) => <b>{`${n} left`}</b>;', 'export const X = ({ n }) => <b className={`w-${n} grid`}>{`${n}%`}</b>;'],
   ['a spoken label', 'export const X = () => <Modal label="Settings" />;', "export const X = () => <Modal label={t('ui.settings')} testId=\"settings\" />;"],
-  ['a name, which is the same in both languages', 'export const X = () => <b>Crafty</b>;', "export const X = () => <b>{'Crafty'}</b>;"],
+  ['a name, which is the same in both languages', 'export const X = () => <b>Safari</b>;', "export const X = () => <b>{'Safari'}</b>;"],
 ].map(([label, wrong, right]) => [label, ...['src/world/x.jsx', 'src/world/x.tsx'].flatMap((f) => [fixture(wrong, f), fixture(right, f)])]);
 const unknown = fixture('export const X = () => <Missing size={gone} />;', 'src/ui/x.jsx');
 

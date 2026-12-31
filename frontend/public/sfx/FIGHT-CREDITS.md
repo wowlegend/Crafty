@@ -1,4 +1,4 @@
-# The recordings in Crafty's fights
+# The recordings in The Last Fire's fights
 
 `src/audio/fight.bin` is mixed by `frontend/scripts/audio/bake-fight.py` from these. They are in the public domain (CC0) and ask for no
 credit, but for earshot's, which are MIT (its text is in CREDITS.md), and the husk's voices, which Woosh made (for non-commercial use). It is given anyway, with thanks.
