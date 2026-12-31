@@ -49,6 +49,9 @@ export function placesFor(at: Point, look: Flat, g: Ground, anywhere = true, ahe
   return null;
 }
 
+/** Where `n` stones stand of three places in a row: one in the middle, two on either side of it. */
+export const standAt = <P,>(three: readonly P[], n: number): readonly P[] => (n === 1 ? [three[1]] : n === 2 ? [three[0], three[2]] : three);
+
 /** How near a stone is taken from, and how wide of the look it may stand. */
 export const TAKE_M = 7.5;
 const WIDE = 0.34, BESIDE_M = 1.9;
