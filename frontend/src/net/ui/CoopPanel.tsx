@@ -7,7 +7,8 @@ import { nameText, whoText } from '../names.ts';
 import { closeWorld, goHome, hide, hideBuilds, letIn, newCode, openWorld, removeFriend, report, showBuilds, toHearth, turnAway, useCoop, type Problem as Why } from '../session.ts';
 import { normalizeCode } from '../signal.ts';
 import { CODE_LENGTH } from '../../../api/_coop/rooms.js';
-import { openToAll } from '../openLink.ts';
+import { openHere } from '../openLink.ts';
+import { isVillage, lastVillage, NEW_VILLAGE } from '../village.ts';
 import { usePad } from '../../input/pad.ts';
 import { isTouchDevice } from '../../input/touchDevice';
 import { mergeStrings } from '../../night/nightStrings.js';
@@ -72,15 +73,24 @@ function JoinByCode() {
 /** The way into a world open to all, where this site has them. */
 function OpenWorldWay() {
   const t = useT();
-  const [there, setThere] = useState(false);
-  useEffect(() => { openToAll().then(setThere, () => {}); }, []);
-  return there && (
+  const [there, setThere] = useState({ all: false, villages: false }), mine = lastVillage();
+  useEffect(() => { openHere().then(setThere, () => {}); }, []);
+  const go = (to: string) => { location.search = `open=${to}`; };
+  return there.all && (<>
+    {there.villages && (
+      <section className="friends-side">
+        <h3 className="menu-h">{t('coop.village.title')}</h3>
+        <p>{t('coop.village.about')}</p>
+        {mine && <Button size="lg" onClick={() => go(mine)} data-testid="coop-village">{t('coop.village.back')}</Button>}
+        <Button size={mine ? 'sm' : 'lg'} variant={mine ? 'ghost' : 'primary'} onClick={() => go(NEW_VILLAGE)} data-testid="coop-village-new">{t('coop.village.new')}</Button>
+      </section>
+    )}
     <section className="friends-side">
       <h3 className="menu-h">{t('coop.world.title')}</h3>
       <p>{t('coop.world.about')} <a className="hero-link" href="/privacy.html" target="_blank" rel="noreferrer">{t('hero.privacy')}</a></p>
       <Button size="lg" onClick={() => { location.search = 'open'; }} data-testid="coop-world">{t('coop.world.go')}</Button>
     </section>
-  );
+  </>);
 }
 
 const Problem = ({ problem }: { problem: Why | null }) => {
@@ -96,9 +106,9 @@ export function CoopPanel({ onClose }: { onClose: () => void }) {
   const locale = useGameStore((s) => s.locale);
   const started = useGameStore((s) => s.gameStarted);
   const solo = role === 'solo', Night = useGameStore((s) => s.lordViews?.Send);
-  const host = friends.find((f) => f.id === 0);
+  const host = friends.find((f) => f.id === 0), village = open && isVillage(link?.split('=').pop());
   return (
-    <Counter testId="coop-panel" icon="heart" label={t('coop.title')} title={t(open ? 'coop.world.title' : 'coop.title')} who={t(open ? 'coop.world.about' : 'coop.about')} onClose={onClose} className="friends">
+    <Counter testId="coop-panel" icon="heart" label={t('coop.title')} title={t(village ? 'coop.village.title' : open ? 'coop.world.title' : 'coop.title')} who={t(village ? 'coop.village.about' : open ? 'coop.world.about' : 'coop.about')} onClose={onClose} className="friends">
       <div className="friends-main">
         {Night && <Night />}
         {solo && status !== 'ended' && (
@@ -113,7 +123,7 @@ export function CoopPanel({ onClose }: { onClose: () => void }) {
         {role === 'guest' && (
           <>
             {host && <Gem colour={host.colour} className="me-gem" />}
-            <div className="me-name">{open ? (link ? t('coop.world.name', { n: /\d+$/.exec(link)?.[0] ?? '' }) : t('coop.world.in')) : t('coop.visiting', { name: nameText(host?.name, locale) })}</div>
+            <div className="me-name">{village ? t('coop.village.in') : open ? (link ? t('coop.world.name', { n: /\d+$/.exec(link)?.[0] ?? '' }) : t('coop.world.in')) : t('coop.visiting', { name: nameText(host?.name, locale) })}</div>
             {open && link && <Send link={link} says="coop.world.bring" />}
             {open && <Button variant="secondary" size="lg" onClick={() => { toHearth(); onClose(); }} data-testid="coop-hearth">{t('coop.hearth')}</Button>}
             <Button variant="secondary" size="lg" onClick={goHome} data-testid="coop-leave">{t('coop.leave')}</Button>

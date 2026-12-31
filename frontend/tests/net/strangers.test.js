@@ -304,3 +304,12 @@ it('an agent\'s hand is its owner\'s: the next key goes on where the last one st
   woken.came('child', 0, 'x');
   expect(put(woken, 'child', 200, 4000)).toBe(200);
 });
+
+it('in friends\' own village what one built all may change, and there is room for all they build', () => {
+  const rules = makeRules([], [['5_40_300', 'a']], () => 0, { ours: true });
+  let done = 0;
+  for (let i = 0; i < 500; i++) { const k = `${i % 25}_40_${300 + Math.floor(i / 25)}`; if (rules.mayDig('a', k, 3, undefined)) { rules.dug('a', [[k, 3]]); done += 1; } }
+  expect(done).toBe(500);
+  expect([rules.mayDig('b', '1_40_300', 0, 3), rules.mayDig('b', '1_41_300', 3, undefined), rules.mayStand('b', 1, 42, 300)]).toEqual([true, true, true]);
+  expect(makeRules([['5_40_300', 3, 'a']], [['5_40_300', 'a']], () => 0, { ours: true }).mayOpen('b', '5_40_300'), 'her chest').toBe(true);
+});

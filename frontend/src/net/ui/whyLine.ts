@@ -1,10 +1,12 @@
 import type { Say } from '../../i18n/i18n.ts';
+import { toVillage } from '../invited.ts';
 import type { Problem } from '../session.ts';
 
 /** What is said otherwise of a world open to all than of a friend's. */
-const OF_WORLDS = ['offline', 'version', 'full', 'lost', 'closed', 'removed'] as const;
+const OF_WORLDS = ['offline', 'version', 'full', 'lost', 'closed', 'removed', 'gone'] as const;
 /** Why it did not work or is over, in a friend's world or in one open to all. */
 export function sayWhy(t: Say, problem: Problem, open: boolean): string {
+  if (open && toVillage && problem === 'spent') return t('coop.village.spent');
   if (problem === 'spent' || problem === 'used') return t(`coop.world.why.${problem}`); // only the open worlds have a day's end
   const own = OF_WORLDS.find((p) => open && p === problem);
   return own ? t(`coop.world.why.${own}`) : t(`coop.why.${problem}`);

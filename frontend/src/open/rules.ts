@@ -43,7 +43,7 @@ const AT_ONCE = 600, A_SECOND = 5;
 const AGENT_EACH = 400, AGENT_AT_ONCE = 64, AGENT_A_SECOND = 1;
 
 /** `grew`: whether a tree of the land's own stands or stood in that column. */
-export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string, whose: string]>, now = () => performance.now(), { book, owners: homes = [], today = () => Math.floor(Date.now() / DAY_MS), grew = () => false }: { book?: Book; /** Whose agents some of them are. */ owners?: Iterable<[whose: string, owner: string]>; today?: () => number; grew?: (x: number, z: number) => boolean } = {}) {
+export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string, whose: string]>, now = () => performance.now(), { book, owners: homes = [], today = () => Math.floor(Date.now() / DAY_MS), grew = () => false, ours = false }: { book?: Book; /** Friends' own village: what one of them built, or put in a chest, all may change. */ ours?: boolean; /** Whose agents some of them are. */ owners?: Iterable<[whose: string, owner: string]>; today?: () => number; grew?: (x: number, z: number) => boolean } = {}) {
   /** `bare`: nothing was there before somebody built in it, as far as is known. */
   const hand = new Map<string, { whose: string; built: boolean; bare: boolean }>();
   const count = new Map<string, number>();
@@ -77,6 +77,7 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
   }
   /** Whether there is room for one more cell of theirs. */
   function room(whose: string) {
+    if (ours) return hand.size < ALL;
     const free = ALL - hand.size, had = tookBy(known(whose).home), hours = age(whose) / 3_600_000;
     return free > 0 && had < (free + had) * PART && stood(whose) < (isAgent(whose) ? AGENT_EACH : hours < 1 ? NEW_EACH : Math.min(MOST_EACH, EACH + hours * AN_HOUR));
   }
@@ -115,6 +116,7 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
 
   /** Whether a cell is what somebody else built, or within KEEP_M of a house of theirs. */
   function anothers(whose: string, key: string, x: number, y: number, z: number) {
+    if (ours) return false;
     const here = hand.get(key), at = plotOf(x, z);
     const me = handOf(whose); // what an owner's last agent built is this one's too
     if (here?.built && handOf(here.whose) !== me && has(here.whose, at)) return true;
@@ -133,7 +135,7 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
       if (!c || block === was) return false;
       const [x, y, z] = c;
       if (isCommon(x, z) || (was === undefined && isWhole(x, y, z))) return false;
-      if ((owners.get(key) ?? whose) !== whose) return false;
+      if (!ours && (owners.get(key) ?? whose) !== whose) return false;
       if (!hand.has(key) && !room(whose)) return false;
       // Asked of the hand first: to look round a cell is dear, and who asks without end is to pay for it.
       return spend(whose) && !anothers(whose, key, x, y, z);
@@ -180,14 +182,15 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
     },
     mayOpen(whose: string, key: string) {
       const of = owners.get(key);
-      if (of !== undefined) return of === whose;
+      if (of !== undefined) return ours || of === whose;
       const h = hand.get(key);
-      if (!h?.built || h.whose !== whose || owners.size >= CHESTS || [...owners.values()].filter((w) => w === whose).length >= CHESTS_EACH) return false;
+      if (!h?.built || (!ours && h.whose !== whose) || owners.size >= CHESTS || [...owners.values()].filter((w) => w === whose).length >= CHESTS_EACH) return false;
       owners.set(key, whose);
       return true;
     },
     /** Whether somebody who comes back may stand where they stood, their feet about `y`. */
     mayStand(whose: string, x: number, y: number, z: number) {
+      if (ours) return ![0, 1].some((up) => hand.get(`${Math.floor(x)}_${Math.floor(y) + up}_${Math.floor(z)}`)?.built); // on a floor or in a room of a friend's
       const cx = Math.floor(x), cy = Math.floor(y), cz = Math.floor(z), home = plotOf(cx, cz), r = has(whose, home) && solid(whose, home) ? AT_HOME_M : BUILT_M;
       for (let dy = -4; dy <= 6; dy++) for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
         const h = hand.get(`${cx + dx}_${cy + dy}_${cz + dz}`);
@@ -197,7 +200,7 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
     },
     /** Whether what `whose` put there is theirs to keep; and whether it is a house's worth by now and is not. */
     keeps(whose: string, key: string) { const [x, , z] = cellKeyParts(key)!; return has(whose, plotOf(x, z)); },
-    loose(whose: string, key: string) { const [x, , z] = cellKeyParts(key)!, plot = plotOf(x, z); return solid(whose, plot) && !has(whose, plot); },
+    loose(whose: string, key: string) { const [x, , z] = cellKeyParts(key)!, plot = plotOf(x, z); return !ours && solid(whose, plot) && !has(whose, plot); },
     /** How much of theirs stands on their ground here, when there is a house among it. */
     stands(whose: string) { const its = [...plots.get(whose) ?? []]; return its.some((p) => solid(whose, p)) ? its.reduce((n, p) => n + (stands.get(p)?.get(whose) ?? 0), 0) : 0; },
     /** Who built the block nearest to a place, of those `counts` says yes to, and no farther than `m`; or null. */

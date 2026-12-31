@@ -33,6 +33,11 @@ export const BLOCK = 65_536, A_HERO = 2, BLOCKS = Math.floor(50e9 / BLOCK);
 export const FILLED = 18;
 /** Everybody a world has room for (src/open/leader.ts). */
 export const SEATS = 24;
+/** Friends' own villages: worlds that nobody is sent to, and only who has the name finds. It is as long as two codes, so nobody guesses one.
+ *  A household makes so many in a day, all together so many; and so many are awake at once. */
+export const OWN = /^own-[CDFHJKMNPQRTVWXY2346789]{12}$/;
+export const isOwn = (name: string) => name.startsWith('own-');
+export const OWN_A_HOUSE = 3, OWN_A_DAY = 1000, MOST_OWN = 150;
 /** The most worlds awake at once: about 700 people. */
 export const MOST_WORLDS = 40;
 /** How many may come from one address into one world, and into all of them; and from one net, which phones of strangers may share, into all:

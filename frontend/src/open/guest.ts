@@ -43,7 +43,7 @@ export async function enter(link: Link, card: Card, who: string) {
   play.enter(link, { id: w.id, players: w.players, state: w.state });
   play.here();
   return {
-    id: w.id as number, at, S, land, play,
+    id: w.id as number, world: w.name as string, at, S, land, play,
     /** What the server said its land is made of, as it said it: { worldSeed, ringAt, cavesShut }. */
     said: w.world.game_state as { worldSeed: number; ringAt: unknown; cavesShut: unknown },
     /** Where the ground this player stands on is not the server's, or null: looked for as far out as the land has room for mountains. */
