@@ -17,6 +17,7 @@ import { FACE_ROLE, BLOCK_LAYER_COUNT, TEXTURE_LAYER_COUNT, faceLayerTable, type
 import { coverMap, COVER_SIZE } from '../render/coverMap.ts';
 import { coverReader, landUnderGrass } from '../render/coverNodes.ts';
 import { shoreReach, wetByShore } from '../render/waterNodes.ts';
+import { lampOnGround } from '../render/lampLight.ts';
 import { lampsInWet, rings, veiled, wetness } from '../render/wetStreet.ts';
 import { cloudLive } from '../render/cloudShape.ts';
 import { SEA_LEVEL } from './oceanProfile.ts';
@@ -208,6 +209,8 @@ export function createTerrainNodeMaterial() {
   const emissive = Fn(() => {
     const e = vec3(materialEmissive).toVar();
     e.addAssign(shine);
+    // The lanterns' light on the ground they hang over (render/lampLight.ts), with its own grain and stones standing in it.
+    e.addAssign(found.albedo.mul(lampOnGround(worldPos)).mul(found.normal.y.max(0).pow(2).mul(1.1)).mul(found.ao));
     // In the rain the lamps of the village lie in the bare ground between its flags, as in the flags (render/wetStreet.ts).
     If(wetness.greaterThan(0.01).and(found.rough.lessThan(0.5)), () => {
       const ring = rings(worldPos.xz as unknown as Vec2).mul(smoothstep(22, 7, distance(worldPos, cameraPosition))), still = smoothstep(0.45, 0.12, found.rough).toVar();

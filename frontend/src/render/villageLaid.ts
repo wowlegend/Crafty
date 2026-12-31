@@ -4,12 +4,12 @@
 import * as THREE from 'three';
 import { HUB_FIRE } from '../world/hubLayout.ts';
 import { HUB_LIGHTS, HUB_WALLS } from '../world/hubDressing.ts';
-import type { Part } from './villageGround.ts';
+import { steppingStone, type Part } from './villageGround.ts';
 import type { Place } from './placeFile.ts';
 import type { Thing, ThingKind } from './villageGeometry.ts';
+import { fall, type Lamp } from './lampFall.ts';
 import { grow } from './villageGreen.ts';
 
-interface Lamp { p: THREE.Vector3; reach: number; power: number }
 /** A kind's meshes: as it is seen close by, a simple one for far off, and what the player bumps into. */
 export type Models = Partial<Record<string, { near?: THREE.BufferGeometry; far?: THREE.BufferGeometry; solid?: THREE.BufferGeometry }>>;
 
@@ -25,18 +25,6 @@ export function villageLights(things: readonly Thing[]) {
     for (const l of HUB_LIGHTS[kind as keyof typeof HUB_LIGHTS] ?? []) out.push({ p: new THREE.Vector3(...l.at).applyMatrix4(matrix), reach: l.reach, power: l.power });
   }
   return out;
-}
-
-/** A light's fall on a point with normal n: soft at the lamp, gone at its reach, wrapped a little round a form. */
-function fall(l: Lamp, x: number, y: number, z: number, nx: number, ny: number, nz: number) {
-  const dx = l.p.x - x, dy = l.p.y - y, dz = l.p.z - z;
-  const d2 = dx * dx + dy * dy + dz * dz;
-  if (d2 > l.reach * l.reach) return 0;
-  const d = Math.sqrt(d2) || 1e-3;
-  const facing = ((dx * nx + dy * ny + dz * nz) / d + 0.3) / 1.3;
-  if (facing <= 0) return 0;
-  const edge = 1 - d2 / (l.reach * l.reach);
-  return l.power * facing * edge * edge / (1 + d2 * 0.22);
 }
 
 /** `parts` merged into one geometry in the world's own space, with the lights painted on. */
@@ -94,8 +82,8 @@ export function mergeVillage(parts: readonly Part[], lights: readonly Lamp[], fi
  */
 export function layVillage(models: Models, things: readonly Thing[], top: number) {
   const lights = villageLights(things), fire = fireLight(top);
-  const pick = (detail: 'near' | 'far', want: (kind: ThingKind) => boolean = () => true) => things.flatMap(({ kind, matrix }): Part[] => {
-    const geometry = models[kind]?.[detail];
+  const pick = (detail: 'near' | 'far', want: (kind: ThingKind) => boolean = () => true) => things.flatMap(({ kind, matrix }, k): Part[] => {
+    const geometry = detail === 'near' && (kind === 'step' || kind === 'step2') ? steppingStone(k) : models[kind]?.[detail];
     return geometry && want(kind) ? [{ geometry, matrix }] : [];
   });
   const isHouse = (kind: ThingKind) => kind in HUB_WALLS, laid = (parts: readonly Part[]) => mergeVillage(parts, lights, fire);
