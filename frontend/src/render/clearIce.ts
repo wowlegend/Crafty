@@ -94,7 +94,7 @@ export function clearIce(bay: FrozenBay | null, ice: Ice, tier: Tier) {
     const N = normalize(mix(vec3(slope.x.mul(-0.035), 1, slope.y.mul(-0.035)), normalWorld, side)).toVar(), facing = max(dot(N, V), 0), fresnel = float(0.025).add(pow(facing.oneMinus(), 4.2).mul(0.9)).toVar(), R = reflect(V.negate(), N).toVar();
     R.assign(normalize(vec3(R.x, max(R.y, 0.012), R.z)));
     const sky = skyAlong(R).toVar();
-    if (!plain) { const got = mirrored(tier === 'high' ? 14 : 7)(positionView, cameraViewMatrix.mul(vec4(R, 0)).xyz, clamp(dist.mul(3), 10, 400)).toVar(); sky.assign(mix(sky, got.rgb, got.a)); }
+    if (!plain) { const got = mirrored(tier === 'high' ? 14 : 7)(positionView, cameraViewMatrix.mul(vec4(R, 0)).xyz, clamp(dist.mul(3), 10, 400)).toVar(); sky.assign(mix(sky, got.rgb, got.a.abs())); }
     const lit = mix(body, sky, fresnel).toVar();
     lit.addAssign(water.keyColor.mul(pow(max(dot(N, normalize(V.add(water.keyDir))), 0), 1400)).mul(1.6));
 
