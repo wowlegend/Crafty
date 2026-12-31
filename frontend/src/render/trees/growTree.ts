@@ -333,9 +333,9 @@ export class Tree {
       for (let s = 0; s <= C; s++) {
         const q = (s / C) * 2 - 1, dome = Math.sqrt(Math.max(0, 1 - q * q)), side = q * half * (1 + 0.16 * Math.sin(lump * 2 + u * 11 + q * 5));
         const high = 0.06 + deep * round * dome * (0.8 + 0.3 * Math.sin(lump * 3 + u * 9 + q * 3)) - Math.abs(q) ** 1.6 * half * 0.42, p = add(add(c, w, side), up, high);
-        // (Its picture is read so small that it is one grey: snow has no bark.)
+        // (Of its picture it sees a finger's breadth, which is one grey: snow has no bark. Drawn very small instead, it was a weave to whoever stood close.)
         const n = norm(add(add([0, 0.25 + dome * 0.6, 0], up, 0.35 + dome), add([0, 0, 0], w, q * 1.1).map((v, k) => v + d[k] * (u - 0.5) * 1.5 * (1 - round * 0.5)) as V3, 1));
-        m.vert(p, n, p[0] * 400, p[2] * 400, SNOW_ON, lerp(0.62, 1, dome) * lerp(0.8, 1, u), [this.bend(p[1]), swing * (0.3 + 0.7 * t), 0, phase], LAYER.barkSmooth, 0, 0);
+        m.vert(p, n, p[0] * 0.05, p[2] * 0.05, SNOW_ON, lerp(0.62, 1, dome) * lerp(0.8, 1, u), [this.bend(p[1]), swing * (0.3 + 0.7 * t), 0, phase], LAYER.barkSmooth, 0, 0);
       }
     }
     for (let i = 0; i < R; i++) for (let s = 0; s < C; s++) { const a = first + i * (C + 1) + s, b = a + C + 1; m.i.push(a, a + 1, b, a + 1, b + 1, b); }
