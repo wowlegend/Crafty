@@ -316,6 +316,7 @@ export function openWorld(kept: Kept | null, seed: number) {
     reported() { const all = told; told = []; return all; },
     /** What `changes` last answered is kept. */
     kept() { rules.kept(); chestsSaid = S().chests; },
+    stowed: () => S().chests !== chestsSaid,
     /** Goodbye to everybody, who go on alone, and an end to what runs by itself. */
     stop(why: 'spent' | 'closed') { stopSiege(); play.stop(why); },
     remove(key: string, why: 'removed' | 'used' = 'removed') { for (const h of [...here.values()]) if (h.key === key) { if (h.body) { h.link.close(); continue; } h.link.onMessage = null; /* nothing more they say counts */ h.link.send({ t: 'bye', r: why }); setTimeout(h.link.close, 200); } },

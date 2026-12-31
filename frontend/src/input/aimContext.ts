@@ -35,11 +35,14 @@ export function aimedMobs(methods: Pick<typeof GameMethods, 'checkMobsInMeleeCon
   return [...methods.checkMobsInMeleeCone?.(from, dir, AIM_CONE_RANGE, AIM_CONE_ARC) ?? [], ...mobsQuery.entities.filter((e) => canPlayerDamage(e) && offLevel(from, dir, e.position))];
 }
 
+/** A blade meets a chest from this far, metres to its middle. */
+const CHEST_M = 2.7;
+
 interface Aim {
   camera: THREE.Camera;
   body: { translation(): Point };
   /** The game store's state. */
-  store: Pick<GameState, 'beastFormActive' | 'equipment' | 'bossActive' | 'getBossPosition' | 'worldBlocks' | 'getMobFloor' | 'building'>;
+  store: Pick<GameState, 'beastFormActive' | 'equipment' | 'bossActive' | 'getBossPosition' | 'worldBlocks' | 'getMobFloor' | 'building'> & Partial<Pick<GameState, 'treasureChestsList'>>;
   methods: Pick<typeof GameMethods, 'checkMobsInMeleeCone' | 'castBuildRay' | 'mission'>;
   /** performance.now(), the string's clock. */
   now: number;
@@ -71,6 +74,9 @@ export function aimContext({ camera, body, store, methods, now, forcePlace, figh
         : isPointInCone(playerPos, lookDir, { x: bp[0], y: bp[1], z: bp[2] }, reach, meleeArc);
     }
   }
+
+  // A chest that lies about is nothing the build ray meets: a blow at one opens it (drops/useTreasureChests.ts strikeChest), and is no dig at the grass it stands on.
+  meleeHit ||= !!store.treasureChestsList?.some(({ position: [x, y, z] }) => Math.abs(y - playerPos.y) < 2.5 && isPointInCone(playerPos, lookDir, { x, y: playerPos.y, z }, CHEST_M, Math.PI / 2.4));
 
   let aimedMobDist = Infinity;
   for (const m of aimedMobs(methods, playerPos, aimDir)) aimedMobDist = Math.min(aimedMobDist, playerPos.distanceTo(m.position));

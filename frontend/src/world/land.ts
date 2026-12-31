@@ -30,7 +30,7 @@ interface Triangles { positions: Float32Array; indices: Uint16Array | Uint32Arra
 const NONE = new Float32Array(0);
 /** The page keeps a standing chunk's light and its tiles' places once: in the buffers they are drawn from. Here they go from the mesh as it was sent,
  *  80 KB a chunk; the streamer holds that mesh for as long as the chunk stands, for its shape. */
-function written(meshData: ChunkMesh) { meshData.normals = meshData.uvs = meshData.ao = meshData.colors = NONE; }
+function written(meshData: ChunkMesh) { meshData.normals = meshData.uvs = meshData.ao = meshData.colors = NONE; meshData.cliffs = null; }
 
 export function createLand({ world, rapier, material, placedCells, ground, radius = 2, from = null }: {
   world: RAPIER.World;

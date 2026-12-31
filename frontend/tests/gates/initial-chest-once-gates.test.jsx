@@ -8,7 +8,9 @@ import { buildSaveData } from '../../src/game/saveSchema.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { EVENTS, emit, on } from '../../src/game/eventBus.ts';
 import { net, setNetRole } from '../../src/net/role.ts';
-import { setFriends } from '../../src/net/players.ts';
+import { me, setFriends } from '../../src/net/players.ts';
+import { GameMethods } from '../../src/GameMethods.ts';
+import { bitesAt } from '../../src/drops/chestFind.ts';
 
 describe('the initial chest spawns ONCE per world, not once per empty board', () => {
   beforeEach(() => {
@@ -105,4 +107,31 @@ describe('with a friend beside the player', () => {
     hear();
     expect(useGameStore.getState().treasureChestsList).toHaveLength(1);
   });
+});
+
+describe('a chest that is none', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { cleanup(); vi.useRealTimers(); });
+  const at = () => { for (let x = 100; ; x++) if (bitesAt(x, 0, 42)) return x; };
+  const asleep = (nightCount) => {
+    const x = at(), spawnMob = vi.fn();
+    useGameStore.setState({ worldSeed: 42, nightCount, firstChestOpened: true, playerPosition: { x: x - 2, y: 52, z: 0 }, getMobGroundLevel: () => 51, addNotification: () => {}, spawnMob, fightSize: 0 });
+    Object.assign(me(), { x: x - 2, y: 65, z: 0 });
+    const { result } = renderHook(() => useTreasureChests());
+    act(() => { emit(EVENTS.chestLies, x, 0, -1); });
+    return { x, result, spawnMob, one: () => useGameStore.getState().treasureChestsList.find((c) => c.position[0] === x) };
+  };
+  it('wakes at the hand that opens it, once, and pays nothing; and at a blade that comes its way, not at one that goes the other', () => {
+    const { x, one, spawnMob } = asleep(3);
+    expect(one()).toMatchObject({ kind: 'gold', bites: 'lockjaw' });
+    GameMethods.pour = vi.fn();
+    act(() => { GameMethods.strikeChest(x - 2, 0, -Math.PI / 2); });
+    expect(one(), 'struck by a blow at something behind the player').toBeDefined();
+    act(() => { GameMethods.strikeChest(x - 2, 0, Math.PI / 2); });
+    expect(one()).toBeUndefined();
+    expect(spawnMob).toHaveBeenCalledTimes(1);
+    expect(spawnMob.mock.calls[0][2]).toBe('lockjaw');
+    expect(GameMethods.pour).not.toHaveBeenCalled();
+  });
+  it('is a chest like any other in a world\'s first night', () => { expect(asleep(1).one().bites).toBeUndefined(); });
 });

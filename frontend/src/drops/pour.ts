@@ -1,5 +1,5 @@
-// pour.ts: what was found (chestFind.ts) let go into the world: out of a chest as its lid goes up. The scene's (DropsView.tsx puts it in GameMethods),
-// since the coins need the three that the title does without.
+// pour.ts: what was found (chestFind.ts) let go into the world: out of a chest as its lid goes up, or out of the mouth of a
+// Lockjaw (swallowed.ts). The scene's (DropsView.tsx puts it in GameMethods), since the coins need the three that the title does without.
 import type { ItemName } from '../data/items.ts';
 import type { Triple } from '../types/place.ts';
 import { CRATE } from '../game/crates.ts';

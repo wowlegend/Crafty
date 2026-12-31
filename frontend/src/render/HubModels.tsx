@@ -13,14 +13,14 @@ import * as THREE from 'three';
 import { HUB_FIRE, HUB_BUILDINGS } from '../world/hubLayout.ts';
 import { HUB_LANES } from '../world/hubDressing.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
-import { readyVillage } from './placeModels.ts';
+import { laidWays, readyVillage } from './placeModels.ts';
 import { SMALL } from './small.ts';
 import type RAPIER from '@dimforge/rapier3d-compat';
 import type { createGroundIndex } from '../world/groundIndex.ts';
 import { createPlaceNodeMaterial } from './placeNodeMaterial.ts';
 import { hearthFireNodes } from './hearthFireNode.ts';
 import { hearthGlowRef } from './hearthGlow.ts';
-import { drawFor, landDrawn as ground, PAD_TOP, villageColumns, villageSmoke, villageSolids, villageThings, villageWays, type Thing } from './villageGeometry.ts';
+import { drawFor, landDrawn as ground, PAD_TOP, villageColumns, villageSmoke, villageSolids, villageThings, type Thing } from './villageGeometry.ts';
 import { setRoofs } from './groundMapNode.ts';
 import { me } from '../net/players.ts';
 import { meetVillage, wakesHere } from './firstVillage.ts';
@@ -134,17 +134,16 @@ export default function HubModels({ index }: { index?: Pick<ReturnType<typeof cr
   // The ways lie on the land as it is drawn, so they wait for its chunks.
   useEffect(() => {
     if (!village) return undefined;
-    let made: THREE.BufferGeometry | null = null;
+    let made: THREE.BufferGeometry | null = null, live = true;
     const lay = () => {
       const level = useGameStore.getState().getMobGroundLevel;
       if (!level || !HUB_LANES.every(({ way }) => way.every(([x, z]) => Number.isFinite(level(x, z))))) return;
       clearInterval(timer);
-      made = villageWays(village.things, (x, z) => { const y = level(x, z); return y !== null && Number.isFinite(y) ? y : ground(x, z); }, PAD_TOP);
-      setWays(made);
+      void laidWays(village.things, (x, z) => { const y = level(x, z); return y !== null && Number.isFinite(y) ? y : ground(x, z); }, PAD_TOP).then((laid) => { if (live) setWays(made = laid); else laid.dispose(); });
     };
     const timer = setInterval(lay, 400);
     lay();
-    return () => { clearInterval(timer); setWays(null); made?.dispose(); };
+    return () => { live = false; clearInterval(timer); setWays(null); made?.dispose(); };
   }, [village]);
   useEffect(() => () => { paint.dispose(); stands.dispose(); }, [paint, stands]);
   useFrame(({ camera }) => {

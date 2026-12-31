@@ -44,7 +44,7 @@ export const STILL_MS = 10_000;
 export const AGENTS_A_WORLD = 6, MOST_AGENTS = 60;
 
 /** `people`: every seat that is taken; `agents`: those of them that a program has; `houses`: how many of them each address has. */
-export interface Known { people: number; at: number; agents?: number; houses?: Record<string, number> }
+export interface Known { people: number; at: number; agents?: number; houses?: Record<string, number>; /** So much was dug and built there that somebody new could do little more of either. */ crowded?: boolean }
 export interface Used {
   day: string;
   /** Dollars today, by purse, and what is left of `day` in them. */
@@ -109,11 +109,12 @@ export function pick(worlds: Worlds, now: number, { agent, house = '', wants, no
   const more = awake(worlds, now) < MOST_WORLDS, roomFor = (w: Known) => ofHouse(w, house, now) < A_HOUSE;
   const was = wants === undefined ? undefined : worlds.get(wants);
   if (was && !not.includes(wants!) && people(was, now) < SEATS && roomFor(was) && (more || people(was, now) > 0)) return wants!;
+  // Whoever built something in a crowded one asks for it by name, and is there already.
   const fits = (w: Known) => people(w, now) < FILLED && roomFor(w) && (!agent || agents(w, now) < AGENTS_A_WORLD);
-  const open = [...worlds].filter(([name, w]) => people(w, now) > 0 && fits(w) && !not.includes(name)).sort((a, b) => b[1].people - a[1].people)[0];
-  if (open) return open[0];
-  if (!more) return null;
-  return [...worlds].find(([name, w]) => people(w, now) === 0 && !not.includes(name))?.[0] ?? `open-${worlds.size + 1}`; // an old world wakes before a new one is made
+  const open = [...worlds].filter(([name, w]) => people(w, now) > 0 && fits(w) && !not.includes(name)).sort((a, b) => b[1].people - a[1].people), quiet = open.find(([, w]) => !w.crowded);
+  if (quiet) return quiet[0];
+  if (!more) return open[0]?.[0] ?? null; // a crowded one is better than none
+  return [...worlds].find(([name, w]) => people(w, now) === 0 && !w.crowded && !not.includes(name))?.[0] ?? `open-${worlds.size + 1}`; // an old world wakes before a new one is made
 }
 /** Whether an agent may go back into `name`. The one it asks for may count it already. */
 export const takesAgent = (worlds: Worlds, name: string, now: number) => !tooMany(worlds, now) && (people(worlds.get(name), now) > 0 || awake(worlds, now) < MOST_WORLDS);

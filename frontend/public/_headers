@@ -1,8 +1,7 @@
 # Read by Cloudflare (wrangler.jsonc); vercel.json says the same for Vercel.
-/assets/*
-  Cache-Control: public, max-age=31536000, immutable
-/fonts/*
-  Cache-Control: public, max-age=2592000
+# Nothing is said of /assets/ and /fonts/, so a browser asks each time whether its copy is still good, at no cost. What were said of them would be said of a file
+# that is not there too: a page that was new a second before its files were looks for them again half a second later, and must not be told what it was told.
+# The offline copy (src/pwa/sw.js) keeps them for good.
 /music/*
   Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
 # The game's old address asks here whether to send its players on (src/game/newHome.ts).

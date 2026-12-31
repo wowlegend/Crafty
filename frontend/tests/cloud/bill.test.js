@@ -66,7 +66,7 @@ it('a crowded world that somebody wakes again and again is paid for by them, and
   db.exec('COMMIT');
   await pass(86_400_000); // the once a day is due
   const reads = s.bill.reads, before = s.used().usd.worlds ?? 0, was = truth();
-  for (let i = 0; i < 20; i++) { const c = await s.come('203.0.113.7', who(2)); await pass(1500); c.leave?.(); await pass(1500); }
+  for (let i = 0; i < 20; i++) { const c = await s.come('203.0.113.7', who(2), { world: 'open-1' }); await pass(1500); c.leave?.(); await pass(1500); }
   expect((s.bill.reads - reads) / 20, 'rows read a wake').toBeLessThan(48_000 * 1.6);
   expect((s.used().usd.worlds ?? 0) - before).toBeGreaterThan(truth() - was);
   expect(s.used().houses[Object.keys(s.used().houses)[0]]).toBeGreaterThan(20 * 48_000 * B.PRICE.reads);

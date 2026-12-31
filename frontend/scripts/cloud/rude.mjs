@@ -76,7 +76,7 @@ expect('by three, is out', eve.ws.readyState > 1 && !ann.friends().some((f) => f
 expect('and does not come in again', await player(AT, N).then((p) => p.enter()).then(() => false, () => true));
 
 /* What somebody wrote in blocks, who has left. */
-const poet = await player(AT, N + 2), poets = await poet.enter(), Y = Math.round(ann.land.top(X + 2.5, 60.5)) + 1, word = [0, 1, 2].map((k) => `${X + 20 + k}_${Y}_60`), reads = (p) => word.filter((k) => p.S().worldBlocks.get(k) === 4).length;
+const poet = await player(AT, N + 2), poets = await poet.enter(), Y = Math.round(ann.land.top(X + 21.5, 63)) + 1, word = [0, 1, 2].map((k) => `${X + 20 + k}_${Y}_60`), reads = (p) => word.filter((k) => p.S().worldBlocks.get(k) === 4).length;
 for (const p of [poets, ann, cat]) p.stand(X + 21, 63);
 await turn([ann, cat, poets], 30);
 for (const k of word) poets.set(k, 4);

@@ -12,7 +12,7 @@ const A_KNOCK = 2e-5;
 const NAMED = 8;
 
 /** What a world used since it last said so, and dollars of it that were `byAgents`; how many seats each household has there; and what each payer used. */
-export interface Told { people: number; agents: number; /** Since then only agents were there. */ alone?: boolean; use: Use; byAgents: number; seats: Record<string, number>; paid: Record<string, number> }
+export interface Told { people: number; agents: number; /** Not there: it has not counted since it woke. */ crowded?: boolean; /** Since then only agents were there. */ alone?: boolean; use: Use; byAgents: number; seats: Record<string, number>; paid: Record<string, number> }
 /** An agent pays by its key's name (cloud/keep.ts passName), everybody else by their net's. */
 const purseOf = (payer: string): Purse => (payer.startsWith('agent ') ? 'agents' : 'worlds');
 
@@ -62,7 +62,7 @@ export class Hall extends DurableObject<Env> {
     if (name) {
       const w = worlds.get(name), fresh: Omit<Known, 'at'> = w && now - w.at < AWAKE_MS * 2.5 ? w : { people: 0 };
       // On their way, until the world says how many it has.
-      worlds.set(name, { people: fresh.people + 1, at: now, agents: (fresh.agents ?? 0) + Number(agent), houses: { ...fresh.houses, ...(house && { [house]: Math.min(A_HOUSE, (fresh.houses?.[house] ?? 0) + 1) }) } });
+      worlds.set(name, { ...(w?.crowded && { crowded: true }), people: fresh.people + 1, at: now, agents: (fresh.agents ?? 0) + Number(agent), houses: { ...fresh.houses, ...(house && { [house]: Math.min(A_HOUSE, (fresh.houses?.[house] ?? 0) + 1) }) } });
     }
     if (name || kept) kv.put('worlds', [...worlds]);
     return name ? { world: name } : { none: 'full', until: 0, all: false };
@@ -90,15 +90,23 @@ export class Hall extends DurableObject<Env> {
   }
 
   /** A world says who is in it and what it used. Whether it may stay awake ('people': only for them), and which payers had their part. */
-  async heard(name: string, { people, agents, alone, use, byAgents, seats, paid }: Told): Promise<{ on: boolean | 'people'; over: string[] }> {
+  async heard(name: string, { people, agents, crowded, alone, use, byAgents, seats, paid }: Told): Promise<{ on: boolean | 'people'; over: string[] }> {
     // To write this down costs too, which is the agents' where they alone were there.
     const now = Date.now(), worlds = this.#worlds(), lines = (1 + 2 * Object.keys(paid).length) * PRICE.rows;
     let used = this.#count(alone ? 'agents' : 'worlds', Math.max(0, cost(use) - byAgents) + lines, now);
     if (byAgents) this.ctx.storage.kv.put('used', used = count(used, 'agents', byAgents + PRICE.rows, now));
     this.#lines(null, paid);
-    worlds.set(name, { people, at: now, agents, houses: seats });
+    worlds.set(name, { people, at: now, agents, houses: seats, ...((crowded ?? worlds.get(name)?.crowded) && { crowded: true }) });
     this.ctx.storage.kv.put('worlds', [...worlds]);
     return { on: spent(used, 'worlds', now) ? false : spent(used, 'agents', now) ? 'people' : true, over: Object.keys(paid).filter((p) => this.#over(purseOf(p), p)) };
+  }
+
+  /** The open worlds are shut: whoever is still in one goes home. How many were awake. */
+  async shut(): Promise<number> {
+    const now = Date.now(), worlds = this.#worlds(), up = [...worlds].filter(([, w]) => w.people + (w.agents ?? 0) > 0 && now - w.at < AWAKE_MS * 2.5);
+    this.#count('worlds', up.length * PRICE.asks, now);
+    await Promise.allSettled(up.map(([name]) => this.env.WORLDS.get(this.env.WORLDS.idFromName(name)).close()));
+    return up.length;
   }
 
   /** A share of a purse, for a server to spend; not when the purse is empty. `houses`: who used what of the ones before; `asks`: who asks there now; `over`, who of

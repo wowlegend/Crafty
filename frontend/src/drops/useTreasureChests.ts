@@ -7,7 +7,8 @@ import { landmarkStanding } from '../world/landmarkField.ts';
 import { resolveChestHeights } from './chestHeights.ts';
 import { CHEST_BOARD_MAX, CHEST_CAP, countNearChests, nearestChest, retireFarChests } from '../game/chestBoard.ts';
 import { simStream } from '../game/simRandom.ts';
-import { isWorldFrozenNow } from '../game/worldClock.ts';
+import { isWorldFrozenNow, worldNow } from '../game/worldClock.ts';
+import { mobsQuery } from '../ecs/world.ts';
 import { GameMethods } from '../GameMethods.ts';
 import type { GameState, ShrineKey } from '../store/gameState.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
@@ -20,8 +21,9 @@ import { outpostDistance } from '../world/homeAnchor.ts';
 import { altarOf, chestFloor, outOfReach } from '../world/chestSpot.ts';
 import { FIRST_CHEST } from '../world/hubLayout.ts';
 import { nearestLandmark } from '../world/shrines.ts';
-import { kindAt, landmarkKind } from './chestFind.ts';
+import { bitesAt, kindAt, landmarkKind } from './chestFind.ts';
 import { LID_UP_S } from './chestsSeen.ts';
+import { wokeAt } from './swallowed.ts';
 
 /** Which chests are told of, and heard of, m. */
 const TOLD_M = 90;
@@ -41,8 +43,32 @@ onAct('drops.chest', (a, by) => {
 
 type Chest = GameState['treasureChestsList'][number];
 
-const kindHere = (x: number, z: number) => kindAt(x, z, useGameStore.getState().worldSeed);
+/** The ones that were woken, by their place, and when, world ms: a friend who presses beside the same one a moment later wakes no second. */
+const woken = new Map<string, number>(), ONCE_MS = 20_000;
+/** One struck in its sleep has lost so much of itself, and reels for so long, ms. */
+const CAUGHT = 0.3, REELS_MS = 2600;
+onAct('drops.wake', (a, by) => {
+    const { x, y, z, struck } = a ?? {}, key = `${x}_${z}`;
+    if (!isNumber(x) || !isNumber(y) || !isNumber(z) || Math.hypot(x - by.x, z - by.z) > 9 || worldNow() - (woken.get(key) ?? -Infinity) < ONCE_MS) return;
+    const { spawnMob, worldSeed } = useGameStore.getState(), who = bitesAt(x, z, worldSeed);
+    if (!who) return;
+    woken.set(key, worldNow());
+    spawnMob?.(x, z, who, null, { source: 'mission', onAdd: (mob) => {
+        mob.passive = false;
+        mob.isAggro = true;
+        mob.rotation = Math.atan2(by.x - x, by.z - z);
+        if (struck) { mob.health = Math.round(mob.maxHealth * (1 - CAUGHT)); mob.staggerUntil = worldNow() + REELS_MS; }
+    } });
+});
 
+/** What lies at (x, z): a chest of its kind, or from the second night on what looks like a gold one. */
+function lies(x: number, z: number): Pick<Chest, 'kind' | 'bites'> {
+    const { worldSeed, nightCount } = useGameStore.getState(), bites = nightCount > 1 && bitesAt(x, z, worldSeed);
+    return bites ? { kind: 'gold', bites } : { kind: kindAt(x, z, worldSeed) };
+}
+
+/** How far off a blade meets one, metres to its middle. */
+const STRIKES_M = 2.7;
 const LOOT = simStream('loot');
 const CHEST_PLACE = simStream('chest-place');
 
@@ -79,7 +105,7 @@ export const useTreasureChests = () => {
         if (by === me().id || known.current.has(key) || Math.hypot(x - p.x, z - p.z) > TOLD_M * 2 || countNearChests(chestsRef.current, openedRef.current, p) >= CHEST_BOARD_MAX || lost(x, z)) return;
         known.current.add(key);
         const { y, resolved } = standsAt(x, z);
-        setChests(prev => [...prev, { id: chestId.current++, position: [x, y, z], resolved, kind: kindHere(x, z) }]);
+        setChests(prev => [...prev, { id: chestId.current++, position: [x, y, z], resolved, ...lies(x, z) }]);
     }), []);
 
     // Generate chest near player periodically
@@ -109,7 +135,7 @@ export const useTreasureChests = () => {
                 id: chestId.current++,
                 position: [x, y, z],
                 resolved,
-                kind: kindHere(x, z),
+                ...lies(x, z),
             };
 
             known.current.add(`${x}_${z}`);
@@ -188,13 +214,27 @@ export const useTreasureChests = () => {
         return nearestChest(chests.filter((c) => !openedChestIds.has(c.id)), playerPos);
     }, [chests, openedChestIds]);
 
+    // What only looked like one wakes: it is gone from the board, and stands there with its mouth open (net/role.ts: the leader's to put down).
+    const wake = useCallback((chest: Chest, struck: boolean) => {
+        const [x, y, z] = chest.position, s = useGameStore.getState();
+        setChests(prev => prev.filter(c => c.id !== chest.id));
+        s.playSpatialSound?.('chestSnap', chest.position, 1, 30);
+        s.triggerCameraShake?.(struck ? 0.3 : 0.8);
+        addNotification?.(struck ? 'notice.lockjaw.seen' : 'notice.lockjaw.bit', struck ? 'success' : 'warning');
+        const { scatter, spawnDeathFx } = GameMethods;
+        scatter?.dust(x, y - 0.6, z, '#8a7a55', 0.8, 10);
+        spawnDeathFx?.({ position: { x, y: y - 0.4, z }, bodyTop: 1 });
+        wokeAt(x, z);
+        act('drops.wake', { x, y, z, struck });
+    }, [addNotification]);
+
     // Open a chest
     const openChest = useCallback((chestIdToOpen: number) => {
-        setOpenedChestIds(prev => new Set([...prev, chestIdToOpen]));
-        if (chestIdToOpen === first.current) useGameStore.setState({ firstChestOpened: true });
-
         const chest = chests.find(c => c.id === chestIdToOpen);
         if (!chest) return null;
+        if (chest.bites) { wake(chest, false); return []; }
+        setOpenedChestIds(prev => new Set([...prev, chestIdToOpen]));
+        if (chestIdToOpen === first.current) useGameStore.setState({ firstChestOpened: true });
         const { position, kind, shrineKey: paid } = chest, s = useGameStore.getState();
         // A shrine's loot is banked into the bag, as a drop the player is not there for is (systems/LootSystem.jsx),
         // before the record that the shrine has paid: a drop lives in the ECS alone until it is picked up, and a save
@@ -214,7 +254,7 @@ export const useTreasureChests = () => {
         useGameStore.getState().onChestOpen?.();
 
         return items;
-    }, [chests, addNotification]);
+    }, [chests, addNotification, wake]);
 
     // Periodically update un-opened chests Y coordinates if they were spawned with default Y <= 16
     useEffect(() => {
@@ -236,10 +276,26 @@ export const useTreasureChests = () => {
         const interval = setInterval(() => {
             const playerPos = useGameStore.getState().playerPosition;
             if (!playerPos) return;
-            setChests(prev => retireFarChests(prev, openedRef.current, playerPos));
+            // One a friend has woken is no chest here either.
+            const up = mobsQuery.entities.filter((e) => (e.type === 'lockjaw' || e.type === 'vaultmaw') && e.isAggro);
+            const gone = (c: Chest) => !!c.bites && up.some((e) => Math.hypot(e.position.x - c.position[0], e.position.z - c.position[2]) < 7) && (wokeAt(c.position[0], c.position[2]), true);
+            setChests(prev => { const kept = retireFarChests(prev, openedRef.current, playerPos); return up.length && kept.some(gone) ? kept.filter((c) => !gone(c)) : kept; });
         }, 3000);
         return () => clearInterval(interval);
     }, []);
+
+    // A blade opens what a hand would. In a fight it is meant for somebody else, and only what sleeps in its way is struck.
+    useEffect(() => {
+        GameMethods.strikeChest = (x, z, yaw) => {
+            const s = useGameStore.getState(), near = chests.find(c => {
+                const dx = c.position[0] - x, dz = c.position[2] - z, far = Math.hypot(dx, dz);
+                return !openedChestIds.has(c.id) && far < STRIKES_M && Math.abs(c.position[1] - s.playerPosition.y) < 2.5 && (far < 0.8 || (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / far > 0.6);
+            });
+            if (near?.bites) wake(near, true);
+            else if (near && !(s.fightSize > 0)) openChest(near.id);
+        };
+        return () => { delete GameMethods.strikeChest; };
+    }, [chests, openedChestIds, openChest, wake]);
 
     // Expose open for the game, as well as the active treasure chests list
     useEffect(() => {
