@@ -2,7 +2,10 @@
 // of the far trees, the bushes and the fallen leaves.
 import type { CompressedArrayTexture } from 'three';
 import { LAYERS, type LeafLayers } from './leafLayers.ts';
-import { packLevels } from '../packPictures.ts';
+import { arraysOnce, packLevels } from '../packPictures.ts';
+import { keepPictures } from '../keptPictures.ts';
+import detailFile from './leaves/detail.avif?url';
+import reliefFile from './leaves/relief.avif?url';
 import { helper } from '../../utils/helpers.ts';
 import { leafTexture } from './treeGeometry.ts';
 import { dataCopy, letGo, parkedCopy, together } from '../letGo.ts';
@@ -29,11 +32,15 @@ const readPlain = () => new Promise<FoliageLayers>((resolve, reject) => {
   };
   ask(0);
 });
+const KEPT = `leaves ${detailFile} ${reliefFile}`;
 /** Packed by the graphics chip where it can: 14 MB of its memory in place of 56 at the finest. */
 async function readLayers(): Promise<FoliageLayers> {
+  const [leaves, theirRelief] = await arraysOnce(KEPT, ['detail', 'relief']) ?? [];
+  if (leaves && theirRelief) return { detail: leaves.levels, relief: theirRelief.levels, format: leaves.format };
   const plain = await readPlain();
   try {
     const [detail, relief] = await Promise.all([plain.detail, plain.relief].map((levels) => packLevels(levels, LAYERS.length, false)));
+    if (detail && relief && !plain.lost) keepPictures(KEPT, detail.format, { detail: detail.levels, relief: relief.levels });
     return detail && relief ? { detail: detail.levels, relief: relief.levels, format: detail.format } : plain;
   } catch (error) { console.error('The leaves stay plain:', error); return plain; }
 }
