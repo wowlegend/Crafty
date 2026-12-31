@@ -246,8 +246,8 @@ function standing<T extends { x: number; z: number }>(side: number, reach: numbe
     return all;
   };
 }
-const wrecksBy = standing<Wreck & { biome: BiomeName }>(WRECK_SQUARE_M, WRECK_REACH_M, (i, j, noise2D) => { const bed = bedOf(noise2D), it = wreckIn(i, j, bed); return it && { ...it, biome: bed(it.x, it.z).biome }; });
-const grottosBy = standing<Grotto>(GROTTO_SQUARE_M, GROTTO_REACH_M, (i, j, noise2D) => grottoIn(i, j, bedOf(noise2D)));
+const wrecksBy = standing<Wreck & { biome: BiomeName }>(WRECK_SQUARE_M, WRECK_REACH_M, (i, j, noise2D) => { const it = wreckIn(i, j, noise2D); return it && { ...it, biome: bedOf(noise2D)(it.x, it.z).biome }; });
+const grottosBy = standing<Grotto>(GROTTO_SQUARE_M, GROTTO_REACH_M, (i, j, noise2D) => grottoIn(i, j, bedOf(noise2D), noise2D));
 
 /** Whether all the land within two columns is as it was made: a pine reaches as far, and would stand in a house or over a hole. */
 function clearRound({ whole, clear }: WholeTile['site'], x: number, z: number) {

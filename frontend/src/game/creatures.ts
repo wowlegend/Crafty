@@ -128,8 +128,10 @@ export const CREATURE_DAY_SHARE = 0.4;
 
 /**
  * The creature a spawn at a column of `biome` makes, or null for the ordinary pick; none by night, when only a legendary walks
- * (creatures/legendWalk.ts). `rolls` are two numbers in [0, 1): whether it is a creature, then which.
+ * (creatures/legendWalk.ts), and until a land's `first` dawn only the one a new player could start with. `rolls` are two numbers in [0, 1): whether it is a creature, then which.
  */
-export function creatureForSpawn({ biome, isDay, rolls }: { biome: string; isDay: boolean; rolls: readonly [number, number] }): CreatureId | null {
-  return isDay && rolls[0] < CREATURE_DAY_SHARE ? pickCreature(elementForBiome(biome), rolls[1]) : null;
+export function creatureForSpawn({ biome, isDay, first = false, rolls }: { biome: string; isDay: boolean; first?: boolean; rolls: readonly [number, number] }): CreatureId | null {
+  if (!isDay || rolls[0] >= CREATURE_DAY_SHARE) return null;
+  const element = elementForBiome(biome);
+  return first ? CREATURE_IDS.find((id) => CREATURES[id].element === element && CREATURES[id].starter) ?? null : pickCreature(element, rolls[1]);
 }

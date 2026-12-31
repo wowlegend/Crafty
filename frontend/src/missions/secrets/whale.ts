@@ -8,7 +8,7 @@ import { surfaceBlockAt } from '../../world/climate.ts';
 import type { Point } from '../../types/place.ts';
 import { isHostile } from '../../combat/targeting.js';
 import { isSliding, slideMob } from '../../game/mobSlide.ts';
-import { film } from '../shot.ts';
+import { busy, film } from '../shot.ts';
 import { eyeAt, OPEN, toStatue, type Kind, type Shared } from './kind.ts';
 import { carried, LAP_S, lapOf, letsGo, makeWay, takes, type Way } from './whaleWay.ts';
 import type { Statue } from './statues.ts';
@@ -46,7 +46,7 @@ export function makeWhale({ found, ask, last, say, sound, once, away, sees, nigh
       const t = swimsBy(), dark = night(), p = me();
       if (d < HEAR_M && !ride && found(s.key) < OPEN && p.y > surfaceBlockAt(p.x, p.z).groundY - UNDER_M) {
         if (once(`${s.key} whale ${dark}`)) say(dark ? 'secret.whale.night' : 'secret.whale.hint');
-        if (d > 30 && once('whale seen')) film([{ from: eyeAt(s, 34, 5, 58), to: eyeAt(s, 30, 9, 44), look: { x: s.x, y: s.y + 8, z: s.z }, lookTo: { x: s.x, y: s.y + 9, z: s.z }, ms: 3600 }]);
+        if (d > 30 && !busy(useGameStore.getState()) && once('whale seen')) film([{ from: eyeAt(s, 34, 5, 58), to: eyeAt(s, 30, 9, 44), look: { x: s.x, y: s.y + 8, z: s.z }, lookTo: { x: s.x, y: s.y + 9, z: s.z }, ms: 3600 }]);
       }
       if (dark && Math.floor(t / SONG_S) !== sung) { sung = Math.floor(t / SONG_S); sound('whaleSong', wayOf(s).at(t), 0.94 + 0.05 * (sung % 3), 260); }
       if (ride?.s.key === s.key && (!dark || letsGo(t, t - (clock() - ride.since)))) leave();

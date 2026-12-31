@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 // The small map is taken down with the HUD by every pause, page and shut chest, and comes back with the land on it.
 import { beforeAll, expect, it, vi } from 'vitest';
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { getInput, setActive } from '../input/inputState.ts';
 import { RadialMinimap } from './RadialMinimap.tsx';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { getClimateSeed } from '../world/climate.ts';
 
+const thumb = vi.hoisted(() => ({ is: false }));
+vi.mock('../input/touchDevice.ts', async (load) => ({ ...await load<object>(), isTouchDevice: () => thumb.is }));
 /** How often land that lies round the player was drawn. */
 let land = 0;
 beforeAll(() => {
@@ -40,4 +43,12 @@ it('what the land\'s worker was asked before a pause is on it after, though it a
   land = 0;
   render(<RadialMinimap />);
   expect([worker.postMessage.mock.calls.length, land > 0]).toEqual([1, true]);
+});
+
+it('a thumb that opens the map stops play as every page does, so nothing runs out unseen behind it', () => {
+  cleanup(); thumb.is = true;
+  setActive(true);
+  render(<RadialMinimap />);
+  fireEvent.click(screen.getByTestId('map-open'));
+  expect([useGameStore.getState().showLandMap, getInput().active]).toEqual([true, false]);
 });

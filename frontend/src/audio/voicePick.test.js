@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import manifest from './sfxManifest.json';
+import first from './sfxManifest.json';
+import later from './sfxManifestLater.json';
 import { MOB_TYPES } from '../game/mobTypes.js';
 import { pickVoice, roomFor, hitVoice, noticeVoice, painVoice, breakVoice, placeVoice } from './voicePick.ts';
 import { BLOCK_ID } from '../world/blockIds.ts';
@@ -38,7 +39,7 @@ it('what hands and feet do is heard before the recordings have come, and at the 
 });
 
 describe('the recorded bank answers for what the game asks', () => {
-  const has = (name) => expect(manifest.voices[name], name).toBeTruthy();
+  const has = (name) => expect(first.voices[name] ?? later.voices[name], name).toBeTruthy();
   it('every ground underfoot, every mob struck, every block broken and placed', () => {
     for (const ground of ['grass', 'dirt', 'stone', 'sand', 'snow', 'wood']) { has(`footstep:${ground}`); has(`land:${ground}`); }
     for (const type of Object.keys(MOB_TYPES)) has(hitVoice(type));
@@ -50,7 +51,7 @@ describe('the recorded bank answers for what the game asks', () => {
       if (!passive) has(noticeVoice(type));
       has(`hurt:${type}`);
     }
-    const bank = Object.fromEntries(Object.keys(manifest.voices).map((name) => [name, { takes: [name] }]));
+    const bank = Object.fromEntries(Object.keys({ ...first.voices, ...later.voices }).map((name) => [name, { takes: [name] }]));
     const last = (type) => pickVoice(bank, painVoice({ type, health: 0 }, 0));
     for (const type of Object.keys(MOB_TYPES)) expect(last(type), `${type} falls without a sound`).toBeTruthy();
     expect(last('zombie')).toEqual({ buffer: 'death:zombie', rate: 1 });

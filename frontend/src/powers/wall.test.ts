@@ -172,9 +172,9 @@ describe('on the steps of an old place', () => {
     GameMethods.wallBetween = makeStructureProbe(physics.world, RAPIER);
   });
   afterEach(() => { dropBodies(); delete GameMethods.wallBetween; });
-  const pack = () => [0, 1.6, -1.6].map((x, i) => { const e = ecs.add({ ...mobEntity('zombie', i + 1, new THREE.Vector3(x, 0.5, 1)), health: 5000, maxHealth: 5000 } as Mob) as Mob; mobs.push(e); return e; });
+  const pack = (kind: 'zombie' | 'duskhound' | 'skitterling' = 'zombie') => [0, 1.6, -1.6].map((x, i) => { const e = ecs.add({ ...mobEntity(kind, i + 1, new THREE.Vector3(x, 0.5, 1)), health: 5000, maxHealth: 5000 } as Mob) as Mob; mobs.push(e); return e; });
 
-  it('what goes off in one of a pack is felt by those beside it', () => {
+  it.each(['zombie', 'duskhound', 'skitterling'] as const)('what goes off in one of a pack is felt by those beside it, low as they may be: %s', (kind) => {
     const sets: [string, (all: Mob[]) => void][] = [
       ['fire and storm', ([e]) => { touch(e!, 'fire', deeds); touch(e!, 'storm', deeds); }],
       ['storm through the wet', (all) => { for (const e of all) touch(e, 'water', deeds); touch(all[0]!, 'storm', deeds); }],
@@ -183,7 +183,7 @@ describe('on the steps of an old place', () => {
     for (const [what, set] of sets) {
       const hurt = new Set<number>();
       GameMethods.damageMob = ((id: number) => { hurt.add(id); return mobs.find((e) => e.id === id); }) as never;
-      set(pack()); pass(600);
+      set(pack(kind)); pass(600);
       expect([...hurt].sort(), what).toEqual([1, 2, 3]);
       for (const e of mobs.splice(0)) ecs.remove(e);
     }

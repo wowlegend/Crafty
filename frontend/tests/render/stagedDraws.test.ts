@@ -91,6 +91,15 @@ describe('things seen for the first time', () => {
     expect(three.frame(world, [...land, thing('site')])).toEqual(['hill', 'trees', 'sky']);
   });
 
+  it('wait in a scene that only a later chain has too: the sun, for a picture that gets its beams in the middle of play', () => {
+    const world = {}, sky = {}, three = fake(BUILD_MS * 2), sun = thing('sun');
+    stageDraws(three.renderer, [world], three.now);
+    const { play, waiting } = stageDraws(three.renderer, [world, sky], three.now);
+    play();
+    expect(three.frame(sky, [sun])).toEqual([]);
+    expect([...waiting()]).toContain(sun);
+  });
+
   it('have no shader written for them when they go before their turn: three would write it for whatever is drawn into then, and keep it for all of their kind', () => {
     const three = fake(0);
     stageDraws(three.renderer, [{}], three.now);

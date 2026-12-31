@@ -27,8 +27,8 @@ const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8'
 const MOST = 4500, LEAST = 700;
 /** Folders that are read together, because what goes wrong in one shows in the other. The first that fits a path has it. */
 const AREAS = [
-  ['saves-and-start', /^src\/(store|pwa|utils|workers|data|types|ui\/title|ui\/menu\/WorldManager)|^src\/game\/(save|autosave|world|new|starting|settings|boss|clock|context|day)|^src\/[^/]+$|^(vite\.config|index\.html|public)/],
-  ['friends', /^(src\/(net|open)|api|cloud)\//],
+  ['saves-and-start', /^src\/(store|pwa|utils|workers|data|types|ui\/title|ui\/menu\/WorldManager)|^src\/game\/(save|autosave|world|new|starting|settings|boss|clock|context|day)|^src\/[^/]+$|^(vite\.config|index\.html|public(?!\/agents))/],
+  ['friends', /^(src\/(net|open)|api|cloud|scripts\/cloud|public\/agents)\b|^(wrangler\.jsonc|vercel\.json)$/],
   ['player-and-input', /^src\/(player|input|travel|fishing|ui\/touch|ui\/Touch)/],
   ['fight', /^src\/(fight|combat|arms)\//],
   ['powers', /^src\/(powers|ui\/powers)\//],
@@ -40,8 +40,9 @@ const AREAS = [
   ['screens', /^src\//],
   ['landing', /./],
 ];
-const COUNTS = ['frontend/src', 'frontend/api', 'frontend/cloud', 'frontend/vite.config.js', 'frontend/index.html', 'frontend/scripts/ci', 'frontend/scripts/dev', '.github/workflows', '.githooks'];
-const CODE = /\.(tsx?|jsx?|mjs|cjs|css|html|ya?ml|sh)$|^\.githooks\//;
+/** All that a player, a stranger's agent or the bill can feel, and how it gets there: also who may come in and what may be spent (wrangler.jsonc). */
+const COUNTS = ['src', 'api', 'cloud', 'public', 'index.html', 'package.json', 'vercel.json', 'vite.config.js', 'tailwind.config.cjs', 'postcss.config.cjs', 'scripts/assets', 'scripts/ci', 'scripts/cloud', 'scripts/dev'].map((f) => `frontend/${f}`).concat('wrangler.jsonc', '.github/workflows', '.githooks');
+const CODE = /\.(tsx?|jsx?|mjs|cjs|css|html|ya?ml|sh|jsonc?|webmanifest)$|^\.githooks\/|^frontend\/public\/(_headers|agents\.md)$/;
 
 /** PURE. git's `--numstat` as [{ added, path, was }], tests and pictures left out. */
 export function changed(numstat) {

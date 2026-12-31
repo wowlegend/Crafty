@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
+import { FIRST_DAY_WAITS_AT } from '../game/dayNight.ts';
 import { FIGHT_LINGER_MS, MUSIC, countHunters, fightSize, musicAhead, musicScene } from './musicScene.js';
 
 describe('which music plays', () => {
@@ -17,10 +18,14 @@ describe('which music plays', () => {
   // 600 KB that began to come when they were wanted: the entrance played over nothing.
   it('is on its way before the player is there', () => {
     const lair = { x: 725, z: 725 }, from = (x, over = {}, nearing = []) => musicAhead({ playerPosition: { x, y: 60, z: x }, ...over }, nearing, lair);
-    expect(from(0)).toEqual([]);
-    expect(from(600)).toEqual(['boss']);
-    expect(from(0, {}, ['bell'])).toEqual(['temple', 'boss']);
-    expect(from(0, { shipState: 'board' })).toEqual(['pirate']);
+    expect(from(0)).toEqual(['day']);
+    expect(from(600)).toEqual(['day', 'boss']);
+    expect(from(0, {}, ['bell'])).toEqual(['day', 'temple', 'boss']);
+    expect(from(0, { hearthLit: false }, ['bell']), 'before a first fight').toEqual(['day']);
+    expect(from(0, { shipState: 'board' })).toEqual(['day', 'pirate']);
+    expect(from(0, { gameTime: FIRST_DAY_WAITS_AT }), 'a first day waits for its fire').toEqual(['day']);
+    expect(from(0, { gameTime: FIRST_DAY_WAITS_AT + 20 })).toEqual(['night']);
+    expect(from(0, { gameTime: 1150 })).toEqual(['day']);
   });
 
   it('has a file for every scene', () => {

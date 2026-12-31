@@ -10,6 +10,8 @@ import { registerCreatureTypes } from '../../game/creatures.ts';
 import { mobEntity } from '../../game/mobTypes.ts';
 import { clockStep, HALF_CYCLE_UNITS } from '../../game/dayNight.ts';
 import { keptSiege, liveSiege } from '../../game/cutSiege.ts';
+import { darkHour, fireRoad } from '../../game/fireOut.ts';
+import { buildSaveData } from '../../game/saveSchema.ts';
 import { setActive } from '../../input/inputState.ts';
 import { startSiegeDirector } from '../siegeRun.ts';
 import { book, installLords } from './run.ts';
@@ -77,6 +79,22 @@ it.each<[string, () => void, ((second: number) => void)?]>([
   expect(stands()).toBe(false);
   expect(GameMethods.takeRelic).not.toHaveBeenCalled();
   expect(book().coming).toMatchObject({ night: 2 });
+});
+
+it.each([['that comes', true], ['but not for ever', false]])('the page is opened anew in the dark hour, and the night still waits for a light, %s', (_how, brought) => {
+  set({ litShrines: ['11_3'] });
+  runs(240, stands);
+  set({ hearthFlame: 1 }); runs(2, () => false); // nobody kept it till now
+  set({ hearthFlame: 0 }); runs(20, () => false);
+  expect(darkHour(s()), 'SETUP').toBe(true);
+  stop(); vi.clearAllTimers(); for (const e of [...mobsQuery.entities]) ecs.remove(e);
+  s().loadWorldData(JSON.parse(JSON.stringify(buildSaveData(s()))));
+  set({ atTitle: false });
+  stop = startSiegeDirector({ lord: installLords() });
+  expect(runs(60, () => !darkHour(s())), 'the night was over with the reload').toBe(Infinity);
+  expect(fireRoad(s(), null)?.line).toBe('road.light.fetch');
+  if (brought) set({ hearthFlame: 1 });
+  expect(runs(400, dawn)).toBeLessThan(brought ? 60 : 240);
 });
 
 it('waits for whoever is still at it, however long it takes them, and one that was never fought out comes back no wiser and says so', () => {
