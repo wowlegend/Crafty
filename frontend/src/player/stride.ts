@@ -105,9 +105,9 @@ export function stepFight(p: Self, f: Frame) {
   if (live) playerFight.resumes(); else playerFight.hand.forget();
   const cap = f.body.collider(0), soles = at.y - (cap ? cap.halfHeight() + cap.radius() : 0.9) - 0.05;
   if (live && dt > 0) {
-    const great = greatFrom(camera.position), eased = padHeld() !== null || byFinger();
+    const great = greatFrom(camera.position), eased = padHeld() !== null || byFinger(), foe = playerFight.foes.opponent();
     if (watch.on) watch.step(camera.rotation, great, dt);
-    else camera.rotation.y += p.follow.step(camera.rotation, playerFight.foes.opponent() ?? (eased ? great : null), eased, dt);
+    else camera.rotation.y += p.follow.step(camera.rotation, foe ?? (eased ? great : null), eased, dt, f.input.moveF && !f.input.moveB, !foe);
     if (watch.asks(camera.rotation, byFinger() ? null : great, dt)) useGameStore.getState().addNotification?.('notice.watch', 'quest', { vars: { key: 'L' } });
   }
   const step = playerFight.step(isWorldPaused() ? 0 : dt, { x: at.x, y: soles, z: at.z }, camera.rotation.y + Math.PI, camera.rotation.x, f.vx, f.vz,
