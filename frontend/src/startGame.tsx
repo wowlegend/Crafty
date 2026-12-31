@@ -6,7 +6,7 @@ import { useGameStore } from './store/useGameStore.jsx';
 import { bootBroke, bootWorld, bootNoteWaits } from './game/worldBoot.js';
 import { sessionStore } from './game/worldSwitch.ts';
 import { listWorlds, readWorld, pruneEmptySlots, emptyPlaceholder } from './game/worldSaves.js';
-import { invitedTo, nightSent, toOpenWorld } from './net/invited.ts';
+import { invitedTo, lawAsked, nightSent, toOpenWorld } from './net/invited.ts';
 import { askedToHold, startHolding } from './vigil/start.ts';
 
 /**
@@ -31,6 +31,11 @@ export function startGame(root: { render(el: ReactElement): void }) {
       if (how === 'later') history.replaceState(null, '', `?night=${nightSent}`); // a refresh asks again only for what did not come
       if (how !== 'here') useGameStore.setState({ titleNotice: how === 'bad' ? 'boot.nightLost' : how === 'full' ? 'boot.nightFull' : 'boot.nightLater' });
     });
+    return;
+  }
+  if (lawAsked !== null) {
+    history.replaceState(null, '', location.pathname);
+    import('./night/openLaw.ts').then(({ openLaw }) => openLaw(lawAsked!), () => false).then(own);
     return;
   }
   const code = invitedTo;
