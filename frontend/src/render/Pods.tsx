@@ -6,7 +6,7 @@ import { useGameStore } from '../store/useGameStore.tsx';
 import { getClimateSeed, surfaceBlockUnderfoot } from '../world/climate.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { type Pod, type PodName, PODS, POD_SQUARE_M, podIn, roundX, roundZ } from '../world/pods.ts';
-import { burstShape, createBurstMaterial, createPodMaterial, POD_STRIDE } from './podMaterial.ts';
+import { burstShape, createBurstMaterial, createPodMaterial, type Led, POD_STRIDE } from './podMaterial.ts';
 import { podBody } from './seaBodies.ts';
 import { wind } from './wind.ts';
 
@@ -14,8 +14,9 @@ interface Known { pod: Pod; all: ReturnType<typeof members> }
 /** Pods of a kind drawn at once. */
 const MOST = 3, REACH = 3;
 
-function kitOf(name: PodName) {
-  const own = new THREE.InstancedInterleavedBuffer(new Float32Array(MOST * PODS[name].many * POD_STRIDE), POD_STRIDE), body = podBody(name === 'orca'), burst = burstShape();
+/** The animals of a kind and the water they break, `most` of them at once; `led` when they keep by a ship. */
+export function kitOf(name: PodName, most = MOST * PODS[name].many, ...led: [now?: Led, was?: Led]) {
+  const own = new THREE.InstancedInterleavedBuffer(new Float32Array(most * POD_STRIDE), POD_STRIDE), body = podBody(name === 'orca'), burst = burstShape();
   own.setUsage(THREE.StaticDrawUsage);
   const shape = (index: number[], floats: Record<string, [number[], number]>) => {
     const g = new THREE.InstancedBufferGeometry();
@@ -25,17 +26,17 @@ function kitOf(name: PodName) {
     return g;
   };
   const corners = burst.p.filter((_, k) => k % 3 < 2).map((v) => v / 2 + 0.5);
-  const beasts = new THREE.Mesh(shape(body.index, { position: [body.p, 3], normal: [body.n, 3], color: [body.c, 4] }), createPodMaterial(name));
-  const bursts = new THREE.Mesh(shape(burst.index, { position: [burst.p, 3], normal: [burst.p.map((_, k) => (k % 3 === 1 ? 1 : 0)), 3], uv: [corners, 2], drop: [burst.own, 4] }), createBurstMaterial(name));
+  const beasts = new THREE.Mesh(shape(body.index, { position: [body.p, 3], normal: [body.n, 3], color: [body.c, 4] }), createPodMaterial(name, ...led));
+  const bursts = new THREE.Mesh(shape(burst.index, { position: [burst.p, 3], normal: [burst.p.map((_, k) => (k % 3 === 1 ? 1 : 0)), 3], uv: [corners, 2], drop: [burst.own, 4] }), createBurstMaterial(name, led[0]));
   beasts.receiveShadow = true; bursts.renderOrder = 1.2;
   for (const m of [beasts, bursts]) { m.frustumCulled = false; m.visible = false; m.name = 'pods'; }
-  return { own, meshes: [beasts, bursts] as const };
+  return { own, meshes: [beasts, bursts] as const, drop() { for (const m of [beasts, bursts]) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } } };
 }
 
 /** The dolphins and orcas about the player. */
 export function Pods() {
   const kits = useMemo(() => ({ dolphin: kitOf('dolphin'), orca: kitOf('orca') }), []);
-  useEffect(() => () => { for (const k of Object.values(kits)) for (const m of k.meshes) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } }, [kits]);
+  useEffect(() => () => { for (const k of Object.values(kits)) k.drop(); }, [kits]);
   const seen = useMemo(() => ({ seed: NaN as number | string, i: NaN, j: NaN, known: new Map<string, Known | null>(), due: 0, rises: new Map<string, number>() }), []);
 
   useFrame(({ camera }) => {

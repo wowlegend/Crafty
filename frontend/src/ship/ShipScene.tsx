@@ -11,6 +11,7 @@ import { ShipBody } from './ShipBody.jsx';
 import { NEST } from './deck.ts';
 import { MAST } from './shipShape.js';
 import { look, shipHull, turn } from './ship.ts';
+import { Escort } from './Escort.tsx';
 import { Wake } from './Wake.tsx';
 
 /** Further off than this she is not drawn. */
@@ -54,6 +55,7 @@ export function ShipScene() {
         <CylinderCollider args={[0.1, NEST.r]} position={[MAST.x, NEST.y - 0.1, MAST.z]} />
       </RigidBody>
       <Wake />
+      <Escort />
     </>
   );
 }
