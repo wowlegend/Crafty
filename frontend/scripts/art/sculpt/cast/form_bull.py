@@ -90,11 +90,17 @@ def make():
     EYE_AT = V(.185, 1.235, 1.375)
     d = Shell('head', .013, 1700, soft=.03, edge=.012)
     d.add(ell((0, 1.30, 1.24), (.265, .245, .26)), HIDE, 'head', .06)
-    d.add(cone((0, 1.26, 1.32), (0, 1.06, 1.66), .205, .160), HIDE, 'head', .07)
-    d.add(ell((0, 1.03, 1.70), (.185, .125, .135), rot(20)), DEEP, 'head', .05)
+    d.add(cone((0, 1.26, 1.32), (0, 1.07, 1.64), .195, .122), HIDE, 'head', .06)
+    d.add(ell((.135, 1.150, 1.40), (.075, .095, .16), rot(24, 14, 0)), HIDE, 'head', .05, sym=True)       # the cheekbones
+    d.add(ell((0, 1.215, 1.50), (.055, .040, .19), rot(28)), HIDE, 'head', .04)                             # the bridge of the nose
+    d.add(ell((0, 1.045, 1.705), (.142, .098, .112), rot(20)), DEEP, 'head', .05)
+    d.add(ell((.088, 1.055, 1.765), (.062, .055, .062)), DEEP, 'head', .025, sym=True)                     # the wings of the nostrils
+    d.paint(ell((0, .97, 1.66), (.20, .09, .22)), SNOW3, .05, .75)                                          # rimed where it breathes
     d.add(cone((.05, 1.335, 1.45), (.23, 1.375, 1.33), .060, .066), DEEP, 'head', .035, sym=True)       # the brow, drawn down to the nose
-    d.add(ell((0, 1.065, 1.815), (.120, .068, .045), rot(-14)), NOSE, 'head', .02)
-    d.cut(ell((.070, 1.062, 1.860), (.030, .022, .034), rot(0, 20, 30)), .012, '#0E1526', sym=True)
+    d.add(ell((0, 1.070, 1.795), (.098, .066, .040), rot(-14)), NOSE, 'head', .014)
+    d.cut(ell((.082, 1.066, 1.830), (.036, .023, .040), rot(0, 34, 34)), .010, '#0A0F1C', sym=True)
+    d.cut(cone((0, 1.050, 1.845), (0, .985, 1.815), .007, .007), .006, '#0E1526')                           # the cleft under it
+    d.cut(cone((0, .985, 1.812), (.118, .985, 1.655), .010, .008), .008, '#0E1526', sym=True)               # the mouth, back along the cheek
     d.cut(ball(EYE_AT, .060), .014, '#0E1526', sym=True)
     for s in (1, -1):
         ear = 'ear_L' if s > 0 else 'ear_R'
@@ -103,7 +109,9 @@ def make():
         d.cut(ell((s * .46, 1.297, 1.150), (.125, .050, .026), rot(0, 0, s * -14)), .012, SNOW2)
     sh.append(d)
     j = Shell('jaw', .014, 260, soft=.03)
-    j.add(cone((0, 1.06, 1.33), (0, .945, 1.64), .150, .118, flat=((0, 1, 0), .72)), DEEP, 'jaw', .02)
+    j.add(cone((0, 1.06, 1.33), (0, .945, 1.62), .145, .098, flat=((0, 1, 0), .66)), DEEP, 'jaw', .02)
+    j.add(ell((0, .945, 1.715), (.078, .036, .052)), DEEP, 'jaw', .02)                                     # the lower lip
+    j.paint(ell((0, .92, 1.66), (.20, .06, .2)), SNOW3, .04, .8)
     sh.append(j)
     hair = Shell('forelock', .012, 700, soft=.04, edge=.008)
     hair.add(ell((0, 1.52, 1.17), (.19, .085, .15)), SNOW2, 'head', .03)
@@ -146,5 +154,5 @@ def make():
     e.add(ell(EYE_AT + V(.014, .002, .016), (.019, .015, .034), rot(-14, 35, -16)), ICE2, 'head', 0, sym=True)
     sh.append(e)
 
-    sh += fur.over(sh, {'hide': (1500, .060), 'mantle': (2300, .15), 'forelock': (260, .08)}, grain, width=.30, lift=18, droop=16)
+    sh += fur.over(sh, {'hide': (1500, .075), 'head': (260, .042), 'mantle': (2300, .15), 'forelock': (260, .08)}, grain, width=.30, lift=18, droop=16)
     return Character('form-bull', r, sh, scale=.92, lift=0, size=1.7, extras={'walkMps': WALK_MPS * .92, 'runMps': RUN_MPS * .92})
