@@ -31,14 +31,15 @@ export interface StagedRenderer {
   _currentSourceMaterial: object | null;
   _objects: { get(object: object, material: object, scene: object, camera: object, lights: object, context: object, clipping: object, pass?: string): RenderObject };
   _nodes: Nodes<RenderObject> & { updateBefore(o: RenderObject): void; updateForRender(o: RenderObject): void };
-  _geometries: { updateForRender(o: RenderObject): void; deleteNodeAttributes(o: RenderObject): void };
+  _geometries: { updateForRender(o: RenderObject): void; deleteNodeAttributes(o: Pick<RenderObject, 'geometry' | 'getAttributes'>): void };
   _bindings: { updateForRender(o: RenderObject): void; deleteForRender(o: RenderObject): void; has(o: RenderObject): boolean };
   _pipelines: {
     programs: { vertex: Map<string, object>; fragment: Map<string, object> }; caches: Map<string, object>; _getRenderCacheKey(o: RenderObject, vertex: object, fragment: object): string;
     get(o: RenderObject): { pipeline?: object }; getForRender(o: RenderObject, promises: Promise<unknown>[]): void;
   };
 }
-interface RenderObject { initialCacheKey: unknown; material?: unknown; drawRange?: object; group?: object | null; _nodeBuilderState: object | null }
+interface RenderObject { initialCacheKey: unknown; material?: unknown; drawRange?: object; group?: object | null; geometry: object; object: object; getAttributes(): object[];
+  _nodeBuilderState: { nodeAttributes: { node?: { attribute?: object | null; getObjectAttribute(of: object): object } | null }[] } | null }
 type Draw = [object: { geometry: { drawRange: object }; castsOnly?: boolean }, material: object, scene: object, camera: object, lights: object, group: object | null, clipping: object, pass?: string];
 
 /** A material that stands in for `material` until the card has built that one's own program, which it is asked for once nothing else waits: it must look the same
@@ -192,7 +193,12 @@ export function stageDraws(renderer: StagedRenderer, scenes: object[], now = () 
     _bindings.deleteForRender = (o) => { if (_bindings.has(o)) forget.call(_bindings, o); };
     // Nor has it anything of its shape on the card. Asked for that, three wrote its shader there and then, between two pictures, for a target of one colour,
     // and kept it for all of its kind: a tuft of grass let go while it stood in line took the meadow with it, whose four targets that shader can't draw into.
-    _geometries.deleteNodeAttributes = (o) => { if (o._nodeBuilderState) free.call(_geometries, o); };
+    // And what a shape no longer has when it goes was taken off it first, because others draw with it too (armour.ts, heroBody.tsx): three took it for its shader's own and freed
+    // that as well. The arms the hero sees were drawn from it, and for one thing gone the card drops the pass: whoever had changed their armour saw no world through their own eyes.
+    _geometries.deleteNodeAttributes = (o) => {
+      const its = (o as RenderObject)._nodeBuilderState?.nodeAttributes.flatMap(({ node }) => (node?.attribute ? [node.getObjectAttribute((o as RenderObject).object)] : []));
+      if (its?.length) free.call(_geometries, { geometry: o.geometry, getAttributes: () => its });
+    };
   };
   over();
   const begin = (ms: number, quads: Passes, unseen = false, first?: typeof only) => { only = first; left = ms; ready = ms === Infinity ? ms : READY_MS; warming = unseen; passes = quads; told = true; };
