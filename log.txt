@@ -1,0 +1,10 @@
+ok   title (8 s played in 22 s) {} {"steps":245,"films":1}
+ok   first fight (29 s played in 32 s) {"weapon":"Everfrost","dug":0} {"steps":875,"swings":26,"casts":11,"dodges":4,"heavies":1,"roars":2,"metres":176}
+  ... anything goes, 45 s: 2960 steps, {"at":[33.5,54.2,23.3],"health":"275/275","alive":true,"level":3,"coins":60,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 4222 steps, {"at":[-16,49.1,40.9],"health":"295/295","alive":true,"level":4,"coins":69,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 135 s: 6118 steps, {"at":[-30.3,51.6,50.2],"health":"163/295","alive":true,"level":4,"coins":75,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["zombie 3.5 m"],"panel":[]}
+ok   anything goes (241 s played in 169 s) {"where":"home","acts":395,"buttons":86,"panels":"Settings Inventory LandMap QuestLog Credits BuildingTools Achievements WorldManager Powers FieldGuide Controls","falls":0} {"steps":7304,"metres":1449}
+       60s presses anything at home
+ok   save and reload (20 s played in 15 s) {"moved":0} {}
+
+robot (touch, dice 2131, land 30717380645): 4 of 4 legs, 5 min of play in 4.0 min
