@@ -60,7 +60,7 @@ export default function ScatterView() {
     scatter.much = useGameStore.getState().qualityTier === 'low' ? 0.55 : 1;
     scatter.step(dt, sight);
     trails.step(dt, camera);
-    if (warming()) trails.tracks.mesh.visible = scatter.chips.mesh.visible = scatter.light.mesh.visible = scatter.clouds.mesh.visible = true; // their programs are built before the first spark
+    if (warming()) trails.tracks.mesh.visible = scatter.chips.mesh.visible = scatter.light.mesh.visible = scatter.clouds.mesh.visible = scatter.petals.mesh.visible = true; // their programs are built before the first spark
   });
   return <><primitive object={scatter.group} /><primitive object={trails.tracks.mesh} /></>;
 }

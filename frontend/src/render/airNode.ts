@@ -30,7 +30,7 @@ const seeds = (name: string, count: number, n = 4) => {
   const r = makeSeededRandom(name);
   return new THREE.InstancedBufferAttribute(Float32Array.from({ length: count * n }, () => r()), n);
 };
-const quads = (name: string, count: number) => {
+export const quads = (name: string, count: number) => {
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0]), 3));
   g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), 2));
@@ -40,7 +40,7 @@ const quads = (name: string, count: number) => {
   g.instanceCount = 0;
   return g;
 };
-const mesh = (geometry: THREE.InstancedBufferGeometry, material: MeshBasicNodeMaterial, order = 3) => {
+export const mesh = (geometry: THREE.InstancedBufferGeometry, material: MeshBasicNodeMaterial, order = 3) => {
   const m = new THREE.Mesh(geometry, material);
   m.name = 'in-the-air';
   m.frustumCulled = false;
@@ -48,11 +48,11 @@ const mesh = (geometry: THREE.InstancedBufferGeometry, material: MeshBasicNodeMa
   m.visible = false;
   return m;
 };
-const see = (params?: ConstructorParameters<typeof MeshBasicNodeMaterial>[0]) => new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, ...params });
-const project = (world: Vec3) => cameraProjectionMatrix.mul(cameraViewMatrix.mul(vec4(world, 1)));
+export const see = (params?: ConstructorParameters<typeof MeshBasicNodeMaterial>[0]) => new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, ...params });
+export const project = (world: Vec3) => cameraProjectionMatrix.mul(cameraViewMatrix.mul(vec4(world, 1)));
 /** How wide `n` pixels of the picture are, metres, at `far` metres: a small screen's pixel is a wide one, and a drop of
  *  rain thinner than it is drawn as a row of dots. */
-const pixels = (n: number, far: Float) => far.mul(float(2 * n).div(cameraProjectionMatrix.element(1).y.mul(screenSize.y))) as Float;
+export const pixels = (n: number, far: Float) => far.mul(float(2 * n).div(cameraProjectionMatrix.element(1).y.mul(screenSize.y))) as Float;
 /** The floored remainder: WGSL's own keeps the sign of a negative number. */
 const wrap = ((v: Vec3, b: Vec3) => v.sub(floor(v.div(b)).mul(b))) as unknown as PerChannel;
 /** A seed's place in a box that stands before the camera, carried along by `moved` metres: it leaves one side and enters

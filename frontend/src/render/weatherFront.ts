@@ -8,6 +8,11 @@ export function holdWeather(kind: WeatherKind | null) {
   skyWeather.held = kind;
 }
 
+/** The snowstorm that a story brings over the player, 0 to 1 (missions/pup/scene.tsx): the sky closes for it, whatever the plan says. */
+export const brought = { snow: 0 };
+/** So much of it falls in flakes: the rest is driven, and the story's own to draw. */
+const FLAKES = 0.45;
+
 const _plan = {} as Weather;
 let _held: WeatherKind | null = null;
 const toward = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -24,11 +29,11 @@ export function advanceWeather({ gameTime, seed, delta, country, snap = false }:
   w.dry = toward(w.dry, country.dry, k);
   // The plan is already smooth in time; the ease here is for a held kind and for a clock that jumped.
   const e = snap ? 1 : Math.min(1, delta * 0.8);
-  for (const f of WEATHER_FIELDS) if (f !== 'rain') w[f] = toward(w[f], plan[f], e);
+  for (const f of WEATHER_FIELDS) if (f !== 'rain') w[f] = toward(w[f], toward(plan[f], WEATHER.storm[f], brought.snow), e);
   const falls = plan.rain;
   w.rain = toward(w.rain, falls * (1 - w.cold) * (1 - w.dry), e);
   // Snow comes softly long before a front would bring rain.
-  w.snow = toward(w.snow, Math.min(1, falls + (plan.deck > 0.5 ? 0.22 : 0)) * w.cold, e);
+  w.snow = toward(w.snow, Math.max(Math.min(1, falls + (plan.deck > 0.5 ? 0.22 : 0)) * w.cold, brought.snow * FLAKES), e);
   w.dust = toward(w.dust, Math.max(0, plan.storm - 0.35) / 0.55 * w.dry, e);
   w.kind = plan.kind;
   if (snap) w.wetness = Math.max(w.wetness, w.rain);

@@ -12,6 +12,7 @@ import { FLAME as TONGUE, GLOW, HEART, Light, PUFF as LUMP, RING, STAR, TAIL, ty
 import { Dust } from '../fight/dust.ts';
 import { makeLightRequest } from '../render/lightPool.tsx';
 import { Chips } from './chips.ts';
+import { Petals } from './petals.ts';
 import { stuffOf } from './stuff.ts';
 
 /** What something at (x, z) and height `y` would come down on: null inside something solid, or where no ground is known. */
@@ -43,6 +44,7 @@ export class Scatter {
   readonly light = new Light(1500);
   readonly chips: Chips;
   readonly clouds = new Dust();
+  readonly petals: Petals;
   /** One wish to the game's pool of lights, for fire and storm. */
   readonly lamp = makeLightRequest();
   private readonly bits: Bit[] = [];
@@ -58,11 +60,12 @@ export class Scatter {
     this.floor = floor;
     this.random = random;
     this.chips = new Chips(floor, random);
+    this.petals = new Petals(random);
     this.lamp.anchor = new THREE.Object3D();
     Object.assign(this.lamp, { distance: 6, decay: 1.7 });
     this.group.name = 'scatter';
     this.light.mesh.name = 'scatter-light';
-    this.group.add(this.chips.mesh, this.clouds.mesh, this.light.mesh);
+    this.group.add(this.chips.mesh, this.clouds.mesh, this.light.mesh, this.petals.mesh);
   }
 
   /** How many are in the air: quads and pieces. */
@@ -248,6 +251,7 @@ export class Scatter {
   step(dt: number, { camera, day, out }: Sight) {
     this.chips.step(dt, camera);
     this.clouds.step(dt);
+    this.petals.step(dt, this.much);
     sinks(this.lamp, Math.exp(-dt * (7 + day * 9))); // by day it is over in a blink
     const { light, bits } = this;
     light.clear();
@@ -405,5 +409,5 @@ export class Scatter {
     }
     this.facing(GLOW, to.x, to.y, to.z, 0.34 + 0.3 * done, JADE, k * 0.6);
   }
-  dispose() { this.light.dispose(); this.chips.dispose(); this.clouds.dispose(); }
+  dispose() { this.light.dispose(); this.chips.dispose(); this.clouds.dispose(); this.petals.dispose(); }
 }
