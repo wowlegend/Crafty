@@ -1,0 +1,9 @@
+ok   screens-every-page-lets-go (30 s in 85) each of twelve pages can be closed, and then the hero walks; while one is up no press moves them
+       20s fell: {"at":[10.5,53,10.5],"health":"315/315","alive":false,"level":8,"coins":596,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   screens-pause-by-thumb (4 s in 16) the pause button stops the world and brings the settings, and Resume gives the game back
+       50s fell: {"at":[130.1,47.5,82.7],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   screens-title-by-hand (6 s in 30) on the title Friends, Worlds and Settings open and lead back to it, nobody's game begins meanwhile, and Continue goes into the same world
+ok   screens-map-light (7 s in 49) from the map of the land the old light carries whoever asks home, out of the air too, and out again to a shrine they lit; what they walked past is on it
+       21s fell: {"at":[137.2,48.9,81.4],"health":"450/450","alive":false,"level":14,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   screens-treasure-map (5 s in 78) the map of the land opens by a key, by the controller and by a press on the small map, and from it the treasure map, which is sharp and whole however the glass is turned, and folds up again
+       27s fell: {"at":[40,46.3,-89.7],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":"rift","goal":null,"record":{"heard":false,"seen":false,"best":0,"run":null},"foes":[],"panel":[]}
