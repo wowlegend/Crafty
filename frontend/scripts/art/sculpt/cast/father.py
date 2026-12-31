@@ -17,7 +17,7 @@ def make():
              {'head/head-round': 0.5, 'head/head-fat-incr': 0.5, 'nose/nose-scale-horiz-incr': 0.5, 'nose/nose-volume-incr': 0.6, 'nose/nose-hump-incr': 0.4, 'stomach/stomach-pregnant-incr': 1.1, 'torso/torso-scale-depth-incr': 0.4,
               'cheek/*-cheek-volume-incr': 0.6, PUPPET + 'mouth-corner-puller': 0.70, 'eyes/*-eye-scale-incr': 1.1, 'eyes/*-eye-corner2-down': 0.6, PUPPET + 'eyebrows-left-up': 0.6, PUPPET + 'eyebrows-right-up': 0.6}, 1.82, head=1.05, hands=1.10)
     m, A, k = f.m, f.A, f.k
-    f.head(SKIN, BLUSH, LIP, SHADE, '#5A3A1E', BROW, 1.9, low=0.08, arms=0.80, years=0.7)
+    f.head(SKIN, BLUSH, LIP, SHADE, '#5A3A1E', BROW, 1.35, low=0.08, arms=0.80, thin=0.7, years=0.7)
     legs = trousers(m, hem=1.44, ease=0.030, belt=True, key='father')
     top = shirt(m, sleeve=0.84, ease=0.020, open_=0.055, cuff=0.08, wear=[legs], key='father')
     f.wear('trousers', legs, TROUSER, tris=1500, follow=6)
@@ -54,9 +54,9 @@ def make():
     mid = k['mid']
     scalp = f.scalp(line=0.068, back=-0.062)
     f.cap(scalp, HAIR)
-    edge_ = lambda p: scalp(p) * (p[:, 1] < mid[1] + 0.034 - 0.45 * np.maximum(0, 0.040 - p[:, 2]))  # noqa: E731
+    edge_ = lambda p: scalp(p) * (p[:, 1] > mid[1] - 0.036) * (p[:, 1] < mid[1] + 0.034 - 0.45 * np.maximum(0, 0.040 - p[:, 2]))  # noqa: E731
     f.add(Hair('hair', m, edge_, 230, 0.036, lambda p, t, root: np.stack([root[:, 0] * 7 + np.sin(root[:, 1] * 300 + 4 * t), 0.25 - 1.2 * t, np.where(root[:, 2] > 0.03, 0.2, -0.8) + 0 * t], 1), (HAIR, HAIR2, HAIR3), width=0.015, steps=5, lift=0.28, stiff=0.6, weight=0.2, off=0.005, layers=3, wave=0.004, curl=0.0015, seed=3))
-    f.beard((HAIR, HAIR2, HAIR3), lambda p: 0.020 + 0.022 * np.exp(-(p[:, 0] / 0.034) ** 2), count=760, width=0.0092, wave=0.0010)
+    f.beard((HAIR, HAIR2, HAIR3), lambda p: 0.020 + 0.022 * np.exp(-(p[:, 0] / 0.034) ** 2), count=760, width=0.0092, wave=0.0010, low=0.046)
     f.moustache((HAIR, HAIR2, HAIR3), 0.046, droop=0.75, count=190, width=0.0070)
     ker = Worn(m, 'kerchief', 0.0048, 1700, edge=0.002)
     skull = m.plain(30)

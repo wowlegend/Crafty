@@ -80,12 +80,12 @@ class Folk:
         self.sh += [s for s in shells if s is not None]
         return shells[0]
 
-    def head(self, skin, blush, lip, shade, iris, brow, thick=1.0, low=0.12, arms=1.84, **k):
+    def head(self, skin, blush, lip, shade, iris, brow, thick=1.0, low=0.12, arms=1.84, thin=0.0, **k):
         """The face, and what else of the skin shows: down to `low` under the neck, and the arms from `arms` on (1 the elbow, 2 the wrist)."""
         m = self.m
         bare = lambda p: (p[:, 1] > self.neck - low) & (m.down(p) < 0) | (m.down(p) > arms)  # noqa: E731
         self.add(face(m, skin, blush, lip, shade, bare, **({'tris': 5200} | k)))
-        browed(self.sh[-1], m, brow, thick)     # painted hair by hair: strips this small are black teeth
+        browed(self.sh[-1], m, brow, thick, thin=thin)     # painted hair by hair: strips this small are black teeth
         self.add(eyes(m, iris, gaze=True)[0])      # no lashes: on a sheet this size they are black specks, and the line they stand on is painted
         self.add(given(m, 'teeth', ['helper-upper-teeth'], '#E4DCCB', 'head', tris=160))
 
@@ -159,8 +159,8 @@ class Folk:
     def cap(self, scalp, colour, by=None):
         return self.add(rooted(self.sh[0], self.m, scalp, colour, by))
 
-    def beard(self, colours, length, full=1.0, count=420, width=0.016, flow=None, wave=0.0015, seed=11, wide=0.080, **k):
-        """From the sideburns under the lip to the chin, as `wide` each side as that; length(p) in metres."""
+    def beard(self, colours, length, full=1.0, count=420, width=0.016, flow=None, wave=0.0015, seed=11, wide=0.080, low=0.022, **k):
+        """From the sideburns under the lip to the chin, as `wide` each side as that, and down to `low` over where the neck begins; length(p) in metres."""
         m, q = self.m, self.k
         mo, no, mid = q['mouth'], q['nose'], q['mid']
 
@@ -169,7 +169,7 @@ class Folk:
             jaw = mo[1] + 0.006 + 1.35 * np.maximum(0, x - 0.026) * full
             lip = ell(mo + V(0, 0.001, -0.006), (0.031, 0.0125, 0.03))(p) < 0
             soul = (x < 0.009) | (y < mo[1] - 0.020) | (x > 0.024)
-            return ((y < np.minimum(jaw, mid[1] + 0.004)) & (y > self.neck + 0.022) & (z > 0.012 - 0.10 * (y > mo[1] + 0.02)) & (z > 0.004) & (x < wide) & ~lip & soul & (m.down(p) < 0)).astype(float)
+            return ((y < np.minimum(jaw, mid[1] + 0.004)) & (y > self.neck + low) & (z > 0.012 - 0.10 * (y > mo[1] + 0.02)) & (z > 0.004) & (x < wide) & ~lip & soul & (m.down(p) < 0)).astype(float)
         go = flow or (lambda p, t, root: np.stack([root[:, 0] * 2.0 * (1 - 1.6 * t), -1.0 - 0.6 * t, 0.55 - 0.9 * t], 1))
         self.sh[0].paint(Prim(lambda p: 0.004 - 0.008 * where(p), mo, 0.14), colours[0], 0.006, 0.55)
         return self.add(Hair('beard', m, where, count, length, go, colours, width=width, steps=6, lift=0.30, stiff=0.55, weight=0.30, off=0.004, layers=3, wave=wave, seed=seed, over=self.clear(0.012), **k))
