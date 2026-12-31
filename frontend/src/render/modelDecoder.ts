@@ -17,3 +17,5 @@ export const MeshoptDecoder = {
     return decoder.decodeGltfBufferAsync(...args);
   }),
 } as unknown as Real;
+/** Has it start while the first model's file is still on its way. */
+export const unpackerAhead = () => { void real().catch(() => {}); };

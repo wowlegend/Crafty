@@ -1,5 +1,5 @@
 // villageLaid.ts: the village's models laid where they stand (render/villageGeometry.ts says where) as a few merged geometries, with the light of its
-// lanterns and its fire painted onto them. Pure but for three's math: a worker does it (render/place.worker.ts). On the page its half a second of small
+// lanterns and its fire painted onto them. Pure but for three's math: a worker does it (render/place.job.ts). On the page its half a second of small
 // steps stood behind all else a first visit gets ready, and on a slow Mac the people stood on bare ground for twenty-five.
 import * as THREE from 'three';
 import { HUB_FIRE } from '../world/hubLayout.ts';

@@ -6,7 +6,7 @@ import { atlasLeaves } from '../../src/world/farTreeAtlas.ts';
 import { whenDrawn } from '../_support/whenLoaded.js';
 
 const reads = vi.hoisted(() => ({ leaves: 0 }));
-vi.mock('../../src/render/trees/treeModels.worker.ts?worker', () => ({ default: class {
+vi.mock('../../src/utils/helpers.ts', () => ({ helper: () => new (class {
   onmessage: ((e: unknown) => void) | null = null;
   postMessage() {
     reads.leaves += 1;
@@ -14,7 +14,7 @@ vi.mock('../../src/render/trees/treeModels.worker.ts?worker', () => ({ default: 
     setImmediate(() => this.onmessage?.({ data: { layers: { detail: levels(), relief: levels() } } }));
   }
   terminate() {}
-} }));
+})() }));
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
 /** A card that keeps the bytes it was given, and asks for what it has not got, as three's does by `version`. */

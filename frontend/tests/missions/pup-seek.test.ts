@@ -6,18 +6,16 @@ import { seekPupSite } from '../../src/missions/pup/seek.ts';
 import { pupSite, pupSiteKnown } from '../../src/missions/pup/where.ts';
 
 const line = vi.hoisted(() => ({ up: true }));
-vi.mock('../../src/missions/pup/seek.worker.ts?worker', () => ({ default: class {
+vi.mock('../../src/utils/helpers.ts', () => ({ helper: () => new (class {
   onmessage: ((e: unknown) => void) | null = null; onerror: ((e: unknown) => void) | null = null;
   async postMessage(seed: number) {
     if (!line.up) { this.onerror?.({}); return; }
-    const page = { postMessage: (data: unknown) => { this.onmessage?.({ data: structuredClone(data) }); } } as { onmessage?(e: unknown): void; postMessage(m: unknown): void };
-    vi.stubGlobal('self', page);
-    vi.resetModules(); // the worker's own copy of the world
-    await import('../../src/missions/pup/seek.worker.ts');
-    page.onmessage!({ data: seed });
+    vi.resetModules(); // the helper's own copy of the world
+    const { job } = await import('../../src/missions/pup/seek.job.ts');
+    job(seed, (data) => { this.onmessage?.({ data: structuredClone(data) }); });
   }
   terminate() {}
-} }));
+})() }));
 afterEach(() => { vi.unstubAllGlobals(); });
 
 it.each([[true, 4711], [false, 4712]])('the trail and the home caves are the same by a worker (%s) as found here', async (up, seed) => {

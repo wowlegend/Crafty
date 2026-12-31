@@ -1,4 +1,4 @@
-// clay.ts — a shape as plain arrays, so that the tower's big ones can be made in a worker (clay.worker.ts) and handed over
+// clay.ts — a shape as plain arrays, so that the tower's big ones can be made in a worker (clay.job.ts) and handed over
 // without a copy. Made on the page, the outside alone stopped the game for a third of a second just after it began.
 import { BufferAttribute, BufferGeometry } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
