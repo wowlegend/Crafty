@@ -52,6 +52,15 @@ it('from the far end of the land home is two presses away', () => {
   expect(go).toHaveBeenCalledWith('home');
 });
 
+it('the second of two quick taps on a place does not press the button that came up under it', () => {
+  openAt(20, 30);
+  const tap = (id: string) => fireEvent.click(screen.getByTestId(id), { clientX: 200, clientY: 800 });
+  tap('land-home'); act(() => { vi.advanceTimersByTime(120); }); tap('land-go');
+  expect(go).not.toHaveBeenCalled();
+  act(() => { vi.advanceTimersByTime(700); }); tap('land-go');
+  expect(go).toHaveBeenCalledTimes(1);
+});
+
 it('a mark on the deep sea goes when they swim or sail over it', () => {
   let deep = { x: 0, z: 0 };
   for (let x = -1500; x <= 1500; x += 50) for (let z = -1500; z <= 1500; z += 50) if (surfaceBlockAt(x, z).groundY < 12) deep = { x, z };

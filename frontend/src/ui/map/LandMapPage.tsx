@@ -9,6 +9,7 @@ import { useT, type Line } from '../../i18n/i18n.ts';
 import { colourHex, shortText } from '../../net/names.ts';
 import { mates } from '../../net/players.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
+import { ownPress } from '../../input/ownPress.ts';
 import { usePad } from '../../input/pad.ts';
 import type { Flat } from '../../types/place.ts';
 import { getClimateSeed } from '../../world/climate.ts';
@@ -251,9 +252,9 @@ export function LandMapPage({ onClose }: { onClose: () => void }) {
           <div className="land-card-name"><Icon name={up.id === 'mark' ? 'star' : ICON[up.kind]} size={24} />{t(up.name)}<small>{far(up)}</small></div>
           <p>{t(up.id === 'mark' ? 'map.mark.what' : up.what ?? `map.${up.kind}.what` as Line)}</p>
           <div className="land-card-do">
-            {up.way && <Button data-testid="land-go" variant={held ? 'secondary' : 'primary'} aria-disabled={!!held} onClick={() => { if (!held && carriedTo(up.way!)) onClose(); }}>{t('map.go')}</Button>}
-            {up.id === 'mark' ? <Button variant="secondary" data-testid="land-unmark" onClick={() => { useGameStore.setState({ landMark: null }); setPicked(null); }}>{t('map.unmark')}</Button>
-              : up.kind !== 'whale' && <Button variant="secondary" data-testid="land-follow" onClick={() => put(up)}>{t('map.follow')}</Button>}
+            {up.way && <Button data-testid="land-go" {...ownPress(`go ${up.way}`)} variant={held ? 'secondary' : 'primary'} aria-disabled={!!held} onClick={() => { if (!held && carriedTo(up.way!)) onClose(); }}>{t('map.go')}</Button>}
+            {up.id === 'mark' ? <Button variant="secondary" data-testid="land-unmark" {...ownPress('unmark')} onClick={() => { useGameStore.setState({ landMark: null }); setPicked(null); }}>{t('map.unmark')}</Button>
+              : up.kind !== 'whale' && <Button variant="secondary" data-testid="land-follow" {...ownPress(`follow ${up.id}`)} onClick={() => put(up)}>{t('map.follow')}</Button>}
           </div>
           {held && <p className="text-warn" data-testid="land-held">{t(held)}</p>}
         </div>
