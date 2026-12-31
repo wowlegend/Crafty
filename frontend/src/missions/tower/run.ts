@@ -69,6 +69,8 @@ const THORN_REST_MS = 800, THORN_DAMAGE = 9, CRUSH_DAMAGE = 16;
 
 const BODY_M = 0.45; // half the width a player needs to stand: their capsule and the gap the controller keeps (game/kinematicMove.ts)
 
+/** Whoever is no further over a hole than this still stands on its edge. */
+const LIP_M = 0.25;
 /** How far from its middle the works' stone leaves a body room to stand. */
 const BESIDE_M = STONE_SIZE / 2 + BODY_M;
 /** Nearer than this they are in it: whoever leans on it stands further off. */
@@ -495,6 +497,15 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
       const m = mine();
       if (chestNear(m)) return 'act.chest';
       return roomAt(m.at) && glassBy(m.at, USE_M - 0.6) ? 'act.glass' : null;
+    },
+    /** The holes are 3 m wide, and at a run nobody falls far in that. */
+    dropsAt(p: Xyz) {
+      if (!near(p, REACH_M)) return false;
+      const { copy, at } = ownOf(p);
+      return copy === 'down' && (Object.keys(HATCHES) as (keyof typeof HATCHES)[]).some((h) => {
+        const v = HATCHES[h];
+        return between(at.x, v.x, -LIP_M) && between(at.z, v.z, -LIP_M) && between(at.n, v.n, 1) && (h === 'attic' || !shut(h));
+      });
     },
     /** Nothing a player sets down stays put in a tower that turns (world/placeAtHit.js). */
     sheds(x: number, y: number, z: number) {
