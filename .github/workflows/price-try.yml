@@ -1,0 +1,31 @@
+name: price, a try
+# For one measurement on this branch; it never lands. What a view of the sea costs, thing by thing.
+on:
+  push:
+    branches: ['claude/project-thread-rrnlo8']
+    paths: ['.github/workflows/price-try.yml']
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: frontend
+jobs:
+  price:
+    name: price
+    runs-on: macos-26
+    timeout-minutes: 60
+    concurrency: { group: mac-split, queue: max }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium chromium-headless-shell
+      - run: npm run -s build | tail -1
+      - shell: bash --noprofile --norc {0}
+        run: |
+          sleep 15; c=scripts/perf/card-parts.mjs
+          for tier in med low; do echo "== phone $tier"
+            node $c --build build --screens phone --tiers $tier --places pods,reef-above --rounds 5 --cases "mirror always,no shadow on it,no fog,no light,no paint,no ambient,no sky in the shine,without cover,without water,without far land,without land,without sky,without what drifts,without what is seen through"
+            node $c --build build --screens phone --tiers $tier --places pods,reef-above --rounds 5 --by-pass
+          done

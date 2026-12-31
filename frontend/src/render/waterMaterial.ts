@@ -219,7 +219,7 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
     const sky = skyAlong(R).toVar();
     if (!plain) {
       // Seen from steeply over it, it shows a thirtieth of what it mirrors: the open sky does for that, and nothing is looked for.
-      If(fresnel.greaterThan(GLANCE), () => {
+      If(fresnel.greaterThan(uniform(1).onRenderUpdate(() => (window as unknown as { __craftyGlance?: number }).__craftyGlance ?? 1).mul(GLANCE)), () => {
         const got = mirrored(steps)(positionView, cameraViewMatrix.mul(vec4(R, 0)).xyz, clamp(dist.mul(3), 24, 900)).toVar();
         sky.assign(mix(sky, got.rgb, got.a.mul(smoothstep(GLANCE, GLANCE * 1.6, fresnel))));
       });
