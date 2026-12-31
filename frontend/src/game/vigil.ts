@@ -1,6 +1,6 @@
 // vigil.ts: "Hold the night", pure: friends, one fire, and one number. The land, the nights and the lords are the story's own; what is different is that the
 // fire is hungry. By day the players bring it what burns, and each time it has had enough it grows and pushes the dark further off; by night
-// the dark comes for it. A fire that still burns at dawn is a night held. One that goes out falls back to the last mark, each fifth night held,
+// the dark comes for it. A fire that still burns at dawn is a night held. One that goes out falls back to the last mark, each third night held,
 // and nobody loses anything that is theirs.
 //
 // A world's `Vigil` is plain JSON, shared with friends and saved. A world without one tells the story.
@@ -45,7 +45,7 @@ export const lightOf = (step: number, flame: number, isDay: boolean): number => 
 export const needOf = (step: number, people: number): number => (step >= NEEDS.length ? 0 : Math.ceil(NEEDS[step] * (1 + EACH_MORE * Math.max(0, people - 1))));
 
 /** Each so many nights are a mark. */
-export const MARK_EVERY = 5;
+export const MARK_EVERY = 3;
 /** The most that lies about: a log nobody fetched goes before one that has just fallen. */
 export const MOST_LOADS = 14;
 

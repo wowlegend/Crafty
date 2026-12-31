@@ -14,13 +14,13 @@ it('the fire grows by what it eats, carries over what was too much, asks more of
   expect([v.step, v.fed, ringOf(v.step), needOf(v.step, 1)]).toEqual([RINGS.length, 0, Infinity, 0]);
 });
 
-it('a night the fire lives through counts, each fifth is a mark, and a fire that goes out falls back to the last mark and no further', () => {
+it('a night the fire lives through counts, each third is a mark, and a fire that goes out falls back to the last mark and no further', () => {
   let v: Vigil = { ...FRESH, step: 1 };
   for (let i = 0; i < MARK_EVERY + 2; i++) v = dawn(v);
-  expect([v.held, v.best, v.mark]).toEqual([7, 7, { held: 5, step: 1 }]);
-  v = dawn({ ...lays(v, 'log', at), step: 4, fed: 3, out: 7 });
-  expect(v).toMatchObject({ held: 5, best: 7, step: 1, fed: 0, loads: [], out: null });
-  expect(dawn({ ...FRESH, held: 3, best: 9, out: 3 })).toMatchObject({ held: 0, best: 9 });
+  expect([v.held, v.best, v.mark]).toEqual([5, 5, { held: 3, step: 1 }]);
+  v = dawn({ ...lays(v, 'log', at), step: 4, fed: 3, out: 5 });
+  expect(v).toMatchObject({ held: 3, best: 5, step: 1, fed: 0, loads: [], out: null });
+  expect(dawn({ ...FRESH, held: 2, best: 9, out: 2 })).toMatchObject({ held: 0, best: 9 });
 });
 
 it('a thing is in one hand at a time, a hand holds one, and what is thrown lies where it came down', () => {
