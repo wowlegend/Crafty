@@ -724,5 +724,6 @@ export function clearSpells() {
   callOff();
   step.on = false;
   clearOwn(spikes);
+  clearOwn(patches);
   nextQuick = streamed = rangAt = 0;
 }
