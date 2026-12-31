@@ -6,7 +6,7 @@
 import { CHUNK_SIZE } from './chunkLayout.ts';
 import { landmarkAt, type Landmark } from './shrines.ts';
 import { greater, isLandmarkChunk } from './landmarks.ts';
-import { CARVED } from './worldSeed.ts';
+import { CARVED, SPRINGS } from './worldSeed.ts';
 import { getClimateSeed, surfaceBlockAt } from './climate.ts';
 import { blightHeartSite } from './blightHeart.ts';
 import type { BiomeName } from './biomeTable.ts';
@@ -85,7 +85,7 @@ export function landmarkStanding(site: Landmark): Standing {
     const great = isGreatLandmark(site);
     const { biome } = surfaceBlockAt(site.worldX, site.worldZ);
     const shrine = site.type === 0 ? null : shrineBeside(site);
-    const kind = landmarkKind(site, great, biome, !!shrine, Math.hypot(site.worldX - LAIR.x, site.worldZ - LAIR.z) < BONES_M, great && site.type !== 0 ? nearHome(site) : null);
+    const kind = landmarkKind(site, great, biome, !!shrine, Math.hypot(site.worldX - LAIR.x, site.worldZ - LAIR.z) < BONES_M, great && site.type !== 0 ? nearHome(site) : null, seed >= SPRINGS);
     s = { kind, biome, y: groundUnder(site.worldX, site.worldZ), yaw: kind === 'gate' && shrine ? Math.atan2(site.worldX - shrine.worldX, site.worldZ - shrine.worldZ) : landmarkYaw(site.worldX, site.worldZ, great ? siteHash(site.cx, site.cz, 53) : 0.5) };
     standing.set(key, s);
   }

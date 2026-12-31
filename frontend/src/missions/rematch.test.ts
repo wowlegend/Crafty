@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { blightHeartSite } from '../world/blightHeart.js';
+import { climateNoise } from '../world/climate.ts';
+import { wreckIn, type Wreck } from '../world/wrecks.ts';
+import { chestOf } from '../world/wreckHere.ts';
+import { setNetRole } from '../net/role.ts';
+import { LED_ACTS } from '../net/shared.ts';
+import { clearPlayerPoint, setPlayerPoint } from '../game/playerPoint.ts';
 import { makeMissions } from './missions.ts';
 import { sitesHere } from './ward.ts';
 import { actNear, talkToNearest } from '../input/talk.ts';
@@ -11,8 +17,9 @@ import { riding } from '../pets/ride.ts';
 const { getState, setState } = useGameStore;
 const told = () => (getState().missions?.rematch as { told?: boolean } | undefined)?.told === true;
 
+const missions = makeMissions({ getState, setState, methods: GameMethods, deny() {}, sites: sitesHere, mobs: () => [], remove() {}, now: () => 0 });
+
 describe('the slain dragon\'s stone', () => {
-  const missions = makeMissions({ getState, setState, methods: GameMethods, deny() {}, sites: sitesHere, mobs: () => [], remove() {}, now: () => 0 });
   beforeEach(() => {
     const lair = blightHeartSite();
     setState({ missions: {}, gameWon: true, bossDefeated: true, bossTier: 1, bossActive: false, dragonCalled: false, dragonDying: true,
@@ -54,4 +61,17 @@ describe('the slain dragon\'s stone', () => {
     resetPet();
     delete GameMethods.mission;
   });
+});
+
+it('in a world of strangers, whose leader hears nothing of missions, a sunken ship\'s chest is opened all the same: it is each player\'s own', () => {
+  let w: Wreck | null = null;
+  for (let i = -4; i < 4 && !w; i++) for (let j = -4; j < 4 && !w; j++) w = wreckIn(i, j, climateNoise());
+  const c = chestOf(w!), was = getState().coins;
+  setState({ missions: {}, travelGear: {}, isAlive: true, gameCamera: null, playerPosition: { x: c.x, y: c.y + 1, z: c.z } });
+  setPlayerPoint({ x: c.x, y: c.y + 0.5, z: c.z });
+  setNetRole('guest', () => true, new Set(LED_ACTS));
+  try {
+    for (let k = 0; k < 60; k++) missions.tick();
+    expect([missions.door.offer(), missions.door.use(), missions.door.offer(), getState().coins > was]).toEqual(['act.deeps', true, null, true]);
+  } finally { setNetRole('solo'); clearPlayerPoint(); setState(useGameStore.getInitialState(), true); }
 });

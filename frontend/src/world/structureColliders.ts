@@ -17,25 +17,30 @@ export const LAND_ONLY = ((ALL << 16) | (ALL & ~STRUCTURE_BIT)) >>> 0;
 export const TIMBER = { made: 'wood' } as const, FLESH = { made: 'flesh' } as const;
 const timbered = new WeakSet<RAPIER.Collider>();
 /** The village and the old stones: what is drawn of them opens before the lens behind the hero (render/seeThroughNode.ts opens), so the lens may go through. */
-export const opensForLens = (c: RAPIER.Collider) => structures.has(c);
+export const opensForLens = (c: RAPIER.Collider) => structures.has(c) && !hills.has(c);
+/** Whether it is one of those, opening or not. */
+export const isBuilt = (c: RAPIER.Collider) => structures.has(c);
+/** What is as thick as a hill and hollow within, a warm spring's terraces: the lens keeps out of it, as out of the land. */
+const hills = new WeakSet<RAPIER.Collider>();
 export const madeOf = (c: RAPIER.Collider) => (timbered.has(c) ? 'wood' : (c.parent()?.userData as { made?: 'wood' | 'flesh' } | undefined)?.made ?? null);
 
 const turned = (rot: number) => ({ x: 0, y: Math.sin(rot / 2), z: 0, w: Math.cos(rot / 2) });
 
-/** A model's own shape as a collider, standing at `pos` (its foot) turned by `rot` about the vertical. */
-export function modelCollider(world: RAPIER.World, rapier: typeof RAPIER, geometry: BufferGeometry, pos: Triple, rot: number, timber = false) {
+/** A model's own shape as a collider, standing at `pos` (its foot) turned by `rot` about the vertical. `made`: 'hill', what the lens stays out of. */
+export function modelCollider(world: RAPIER.World, rapier: typeof RAPIER, geometry: BufferGeometry, pos: Triple, rot: number, made: 'stone' | 'wood' | 'hill' = 'stone') {
   const p = geometry.getAttribute('position');
   const index = geometry.index ? Uint32Array.from(geometry.index.array) : Uint32Array.from({ length: p.count }, (_, i) => i);
   const c = world.createCollider(rapier.ColliderDesc.trimesh(new Float32Array(p.array), index)
     .setTranslation(pos[0], pos[1], pos[2]).setRotation(turned(rot)).setCollisionGroups(STRUCTURE_GROUPS));
   structures.add(c);
-  if (timber) timbered.add(c);
+  if (made === 'wood') timbered.add(c);
+  if (made === 'hill') hills.add(c);
   return c;
 }
 
 /** The village's roofs (render/villageGeometry.ts villageRoofs), in the world's own metres. */
 export function roofCollider(world: RAPIER.World, rapier: typeof RAPIER, geometry: BufferGeometry) {
-  const c = modelCollider(world, rapier, geometry, [0, 0, 0], 0, true);
+  const c = modelCollider(world, rapier, geometry, [0, 0, 0], 0, 'wood');
   geometry.computeBoundingBox();
   shells.set(c, geometry.boundingBox!.min.y);
   return c;

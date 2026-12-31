@@ -13,7 +13,6 @@ import type { CactusSpot } from './cactusSpots.ts';
 import { coralHue, seaBed } from './seaBed.ts';
 import { growsOn, underWreck, wreckIn, WRECK_REACH_M, WRECK_SQUARE_M, type Wreck } from './wrecks.ts';
 import { columnSurface } from './columnSurface.ts';
-import { isSeaColumn } from './oceanProfile.ts';
 import { CLIFF_NY, cliffSide } from './cliffSide.ts';
 import type { Columns } from './smoothChunk.ts';
 import type { Noise } from './worldNoise.ts';
@@ -234,11 +233,10 @@ function wrecksBy(noise2D: Noise, cx: number, cz: number) {
   let known = _wrecks.get(noise2D);
   if (!known) _wrecks.set(noise2D, known = new Map());
   const x = (cx + 0.5) * CHUNK_SIZE, z = (cz + 0.5) * CHUNK_SIZE, r = WRECK_REACH_M + CHUNK_SIZE / 2, all: (Wreck & { biome: BiomeName })[] = [];
-  const bed = (bx: number, bz: number) => { const c = columnSurface(noise2D, Math.floor(bx), Math.floor(bz)); return { groundY: c.groundY, isWater: isSeaColumn(c.surfaceY), biome: c.biome.name }; };
   for (let j = Math.floor((z - r) / WRECK_SQUARE_M); j <= Math.floor((z + r) / WRECK_SQUARE_M); j++) for (let i = Math.floor((x - r) / WRECK_SQUARE_M); i <= Math.floor((x + r) / WRECK_SQUARE_M); i++) {
     const key = `${i} ${j}`;
     let w = known.get(key);
-    if (w === undefined) { const it = wreckIn(i, j, bed); known.set(key, w = it && { ...it, biome: bed(it.x, it.z).biome }); }
+    if (w === undefined) { const it = wreckIn(i, j, noise2D); known.set(key, w = it && { ...it, biome: columnSurface(noise2D, Math.floor(it.x), Math.floor(it.z)).biome.name }); }
     if (w && Math.abs(w.x - x) < r && Math.abs(w.z - z) < r) all.push(w);
   }
   return all;

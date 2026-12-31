@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll } from 'vitest';
 import { brokenAt, COVER_KIND, COVER_KINDS, PROP_STRIDE } from '../../src/world/coverKinds.js';
+import { BLOCK_ID } from '../../src/world/blockIds.ts';
 import { CHUNK_SIZE } from '../../src/world/chunkLayout.js';
 import { parseGroundParam } from '../../src/world/groundMode.js';
 import { makeWorldNoise } from '../../src/world/worldNoise.js';
@@ -269,6 +270,17 @@ describe('switch on: natural ground is one smooth surface', () => {
     expect(cubes.length, 'the placed cube is drawn').toBeGreaterThanOrEqual(20);
     expect(Math.min(...cubes), 'its foot: the sides start at the top cell, not at the cube').toBe(TOP);
     expect(Math.max(...cubes)).toBe(TOP + 2);
+  });
+
+  it('a window is as much of a wall as stone is to whatever asks the ground, with a block over the glass or none', () => {
+    fresh();
+    for (let cz = -4; cz <= -2; cz++) for (let cx = 1; cx <= 3; cx++) generate(cx, cz);
+    const GLASS = BLOCK_ID.glass, STONE = 3, index = createGroundIndex(), walls = [[STONE, STONE, STONE], [GLASS, GLASS, STONE], [STONE, GLASS, STONE], [STONE, 0, 0], [GLASS, GLASS, GLASS], [0, GLASS, STONE]];
+    const [m] = meshesOf(() => walls.forEach((wall, i) => wall.forEach((blockType, k) => { if (blockType) send('update_block', { cx: 2, cz: -3, x: 2 * i + 2, y: TOP + 1 + k, z: 7, blockType }); }))).slice(-1);
+    index.setChunk(2, -3, m);
+    const floors = walls.map((_, i) => index.floorAt(2 * CHUNK_SIZE + 2 * i + 2.5, -3 * CHUNK_SIZE + 7.5, TOP + 1)), over = TOP + 4;
+    expect(floors.slice(0, 5)).toEqual([over, over, over, TOP + 2, over]);
+    expect(floors[5], 'and under it is no more room than there was').toBe(over);
   });
 
   it.each([[2, -3, 'land'], [-375, -375, 'sea floor']])('the ground passes through each column height, not the floor of its top cell: chunk (%i, %i), %s', (cx, cz) => {
