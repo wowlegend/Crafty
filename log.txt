@@ -1,0 +1,6 @@
+ok   title (8 s played in 20 s) {} {"steps":243,"films":1}
+ok   first fight (33 s played in 34 s) {"weapon":"Sunsplitter","dug":0} {"steps":995,"swings":19,"casts":12,"dodges":5,"roars":1,"metres":204}
+ok   death (3 s played in 3 s) {"fellAt":[-14,-2],"roseAt":[2,2],"coinsLost":0,"mobs":16} {"steps":94,"falls":1,"metres":3}
+       60s fell: {"at":[-13.6,52.8,-2.3],"health":"0/255","alive":false,"level":3,"coins":55,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+
+robot (phone, dice 1840): 3 of 3 legs, 1 min of play in 0.9 min
