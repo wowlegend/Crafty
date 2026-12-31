@@ -15,6 +15,11 @@ defaults:
   run:
     working-directory: frontend
 
+# A newer ask for times takes the place of an older one (the Macs that time things are two, for everybody). Pictures and films go in a push of their own.
+concurrency:
+  group: vista-${{ github.ref }}-${{ (contains(github.event.head_commit.message, '[price]') || contains(github.event.head_commit.message, '[pair]') || contains(github.event.head_commit.message, '[game]')) && 'asked' || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   times:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[mac]')
@@ -98,7 +103,8 @@ jobs:
     if: contains(github.event.head_commit.message, '[pair]')
     concurrency: { group: mac-split, queue: max }
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 35
+    strategy: { fail-fast: false, matrix: { how: [phone low, laptop high] } }
     steps:
       - uses: actions/checkout@v7
       # A push that says `[instead]` times what those before it asked for: they give up their turn at the Mac.
@@ -123,9 +129,9 @@ jobs:
         run: |
           case "$SAID" in *'[at '*) at=${SAID#*[at }; at=${at%%]*} ;; *) at=first,night ;; esac
           sleep 30; uptime
-          echo '== main against itself'; node scripts/perf/card-parts.mjs --build ../b/twin --against ../b/was --screens phone --tiers low --places first --rounds 12
-          echo '== a phone'; node scripts/perf/card-parts.mjs --build ../b/now --against ../b/was --screens phone --tiers low --places "$at"
-          echo '== a laptop'; node scripts/perf/card-parts.mjs --build ../b/now --against ../b/was --screens laptop --tiers high --places "$at"
+          read -r screen tier <<< '${{ matrix.how }}'
+          echo '== main against itself'; node scripts/perf/card-parts.mjs --build ../b/twin --against ../b/was --screens "$screen" --tiers "$tier" --places first --rounds 12
+          echo "== a $screen"; node scripts/perf/card-parts.mjs --build ../b/now --against ../b/was --screens "$screen" --tiers "$tier" --places "$at"
           uptime
 
   # The price of the grass's parts on the card alone, in minutes: play-perf.mjs priceOf.
@@ -133,7 +139,7 @@ jobs:
     if: contains(github.event.head_commit.message, '[price]')
     concurrency: { group: mac-measure, queue: max }
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:

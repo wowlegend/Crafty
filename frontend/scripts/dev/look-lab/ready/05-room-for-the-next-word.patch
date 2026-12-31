@@ -1,0 +1,83 @@
+diff --git a/docs/superpowers/decisions.d/2026-12-31-room-for-the-next-word.md b/docs/superpowers/decisions.d/2026-12-31-room-for-the-next-word.md
+new file mode 100644
+index 000000000..a0eebea05
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2026-12-31-room-for-the-next-word.md
+@@ -0,0 +1,5 @@
++# A seed has room for the next word (Dec 31)
++
++A world's seed says by words over 2^32 what a later game made of its land: carved mountains, warm springs. A game that does not know a word takes such a seed for
++the old first world, and when a landing is taken back, everybody who built since stands on other land. So a word is known one live version before anything says it.
++This one is `STACKED`, 2^34, for rocks that stand in the sea. The game reads the land under it as it always was. `says(seed, word)` asks for a word; `>=` no longer can.
+diff --git a/frontend/src/world/landmarkField.ts b/frontend/src/world/landmarkField.ts
+index af6f3a4f0..3fc12a981 100644
+--- a/frontend/src/world/landmarkField.ts
++++ b/frontend/src/world/landmarkField.ts
+@@ -6,7 +6,7 @@
+ import { CHUNK_SIZE } from './chunkLayout.ts';
+ import { landmarkAt, type Landmark } from './shrines.ts';
+ import { greater, isLandmarkChunk } from './landmarks.ts';
+-import { CARVED, SPRINGS } from './worldSeed.ts';
++import { CARVED, says, SPRINGS } from './worldSeed.ts';
+ import { getClimateSeed, surfaceBlockAt } from './climate.ts';
+ import { blightHeartSite } from './blightHeart.ts';
+ import type { BiomeName } from './biomeTable.ts';
+@@ -85,7 +85,7 @@ export function landmarkStanding(site: Landmark): Standing {
+     const great = isGreatLandmark(site);
+     const { biome } = surfaceBlockAt(site.worldX, site.worldZ);
+     const shrine = site.type === 0 ? null : shrineBeside(site);
+-    const kind = landmarkKind(site, great, biome, !!shrine, Math.hypot(site.worldX - LAIR.x, site.worldZ - LAIR.z) < BONES_M, great && site.type !== 0 ? nearHome(site) : null, seed >= SPRINGS);
++    const kind = landmarkKind(site, great, biome, !!shrine, Math.hypot(site.worldX - LAIR.x, site.worldZ - LAIR.z) < BONES_M, great && site.type !== 0 ? nearHome(site) : null, says(seed, SPRINGS));
+     s = { kind, biome, y: groundUnder(site.worldX, site.worldZ), yaw: kind === 'gate' && shrine ? Math.atan2(site.worldX - shrine.worldX, site.worldZ - shrine.worldZ) : landmarkYaw(site.worldX, site.worldZ, great ? siteHash(site.cx, site.cz, 53) : 0.5) };
+     standing.set(key, s);
+   }
+diff --git a/frontend/src/world/worldSeed.ts b/frontend/src/world/worldSeed.ts
+index 073b6d1a7..9a2681daa 100644
+--- a/frontend/src/world/worldSeed.ts
++++ b/frontend/src/world/worldSeed.ts
+@@ -1,15 +1,21 @@
+ /**
+  * A world's terrain seed. Every save before the field existed was played on 12345, so an absent or unusable seed is
+  * 12345: a seed is a whole number in the 32-bit unsigned range, the domain the terrain's LCG and vegetation hash take.
+- * One of 2^32 more is the same world with its mountains carved (carve.ts): a world made before that keeps its ground.
+- * And one of 2^33 more again has warm springs among its great ruins: in a world from before, what stood there stays, with all that was built round it.
++ * Over that stand its words, each twice the one before, for what a later game made of the same land:
++ * CARVED, its mountains are carved (carve.ts): a world made before that keeps its ground;
++ * SPRINGS, warm springs are among its great ruins: in a world from before, what stood there stays, with all that was built round it;
++ * STACKED, a later game's word, for rocks in its seas: this one knows it, so that a game that is taken back gives nobody's houses another land.
+  */
+ export const DEFAULT_WORLD_SEED = 12345;
+ export const CARVED = 0x100000000;
+ export const SPRINGS = 2 * CARVED;
++export const STACKED = 4 * CARVED;
+ /** The world a first visit plays: the one the opening was tuned on. */
+ export const FIRST_WORLD_SEED = DEFAULT_WORLD_SEED + CARVED + SPRINGS;
+ 
++/** Whether a seed says that word. */
++export const says = (seed: number, word: number) => Math.floor(seed / word) % 2 === 1;
++
+ export function resolveWorldSeed(seed: unknown): number {
+-  return typeof seed === 'number' && Number.isInteger(seed) && seed >= 0 && (seed < SPRINGS || (seed >= SPRINGS + CARVED && seed < 2 * SPRINGS)) ? seed : DEFAULT_WORLD_SEED;
++  return typeof seed === 'number' && Number.isInteger(seed) && seed >= 0 && seed < 2 * STACKED && (seed < CARVED || says(seed, CARVED)) ? seed : DEFAULT_WORLD_SEED;
+ }
+diff --git a/frontend/tests/gates/world-seed-gates.test.js b/frontend/tests/gates/world-seed-gates.test.js
+index a4046cb8d..202100c90 100644
+--- a/frontend/tests/gates/world-seed-gates.test.js
++++ b/frontend/tests/gates/world-seed-gates.test.js
+@@ -1,6 +1,6 @@
+ import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
+ import { computeHeight } from '../../src/world/heightAt.js';
+-import { CARVED, DEFAULT_WORLD_SEED, FIRST_WORLD_SEED, resolveWorldSeed, SPRINGS } from '../../src/world/worldSeed.js';
++import { CARVED, DEFAULT_WORLD_SEED, FIRST_WORLD_SEED, resolveWorldSeed, SPRINGS, STACKED } from '../../src/world/worldSeed.js';
+ import { makeWorldNoise, vegRandom } from '../../src/world/worldNoise.js';
+ import { surfaceBlockAt, getClimateSeed, seedClimate } from '../../src/world/climate.js';
+ import { isPlayableSeed, savedSeed } from '../../src/world/worldMint.ts';
+@@ -40,6 +40,8 @@ describe("seed 12345 builds today's terrain", () => {
+       expect(resolveWorldSeed(bad), `seed ${String(bad)}`).toBe(12345);
+     }
+     expect(resolveWorldSeed(777), 'control: a valid seed is kept').toBe(777);
++    for (const word of [CARVED, CARVED + SPRINGS, CARVED + STACKED, CARVED + SPRINGS + STACKED]) expect(resolveWorldSeed(777 + word)).toBe(777 + word);
++    expect(resolveWorldSeed(777 + SPRINGS), 'no land has springs and no carved mountains').toBe(12345);
+     expect(resolveWorldSeed(0), 'control: 0 is a valid seed').toBe(0);
+     expect(resolveWorldSeed(777 + 3 * CARVED), 'a later game\'s word on the same land').toBe(777 + 3 * CARVED);
+   });

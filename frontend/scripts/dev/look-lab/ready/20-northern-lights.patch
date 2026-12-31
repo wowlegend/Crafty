@@ -317,7 +317,7 @@ index 175c4edbf..5c18f7515 100644
      const k = strikeNow;
      const reach = Math.hypot(k.x - eye.x, k.z - eye.z) || 1;
 diff --git a/frontend/src/render/waterMaterial.ts b/frontend/src/render/waterMaterial.ts
-index b1816ad84..9fbcf869f 100644
+index afe63ea5c..0b2fea083 100644
 --- a/frontend/src/render/waterMaterial.ts
 +++ b/frontend/src/render/waterMaterial.ts
 @@ -12,6 +12,7 @@ import {
@@ -328,11 +328,11 @@ index b1816ad84..9fbcf869f 100644
  import { WAKE_SIZE, WAKE_STEP, type createWakes } from './waterWakes.ts';
  import type { Tier } from './tierGovernor.ts';
  import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
-@@ -214,6 +215,7 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
-     const R = reflect(V.negate(), calmN).toVar();
-     R.assign(normalize(vec3(R.x, max(R.y, 0.012), R.z)));
-     const sky = skyAlong(R).toVar();
-+    sky.addAssign(aurora.inWater(R) as Vec3);
+@@ -217,6 +218,7 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
+     const den = smoothstep(water.den.z, water.den.z.sub(0.9), length(p.sub(water.den.xy))).toVar(), open = den.oneMinus();
+     const sky = mix(skyAlong(R), vec3(0.004, 0.045, 0.07), den).toVar();
+     body.addAssign(vec3(0.004, 0.42, 0.66).mul(den.mul(water.den.w)).mul(smoothstep(0.1, 3.2, depth)).mul(a.a.mul(0.5).add(b.b.mul(0.6)).add(0.35)));
++    sky.addAssign((aurora.inWater(R) as Vec3).mul(open));
      if (!plain) {
        const got = mirrored(steps)(positionView, cameraViewMatrix.mul(vec4(R, 0)).xyz, clamp(dist.mul(3), 24, 900)).toVar();
        sky.assign(mix(sky, got.rgb, got.a));

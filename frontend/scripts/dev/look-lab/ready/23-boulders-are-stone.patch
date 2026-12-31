@@ -1,8 +1,8 @@
 diff --git a/frontend/src/render/coverModels.ts b/frontend/src/render/coverModels.ts
-index 8c9019cb7..c97ef16ab 100644
+index fc87ac738..b88ab51d6 100644
 --- a/frontend/src/render/coverModels.ts
 +++ b/frontend/src/render/coverModels.ts
-@@ -423,7 +423,7 @@ function stone(m: Mesh, detail: number, seed: number, { at = [0, 0, 0], size = [
+@@ -424,7 +424,7 @@ function stone(m: Mesh, detail: number, seed: number, { at = [0, 0, 0], size = [
    faces.forEach((d, i) => { if (d) for (let k = 0, o = (first + i) * 3, u = unit(add([m.n[o], m.n[o + 1], m.n[o + 2]], d, 2.5)); k < 3; k++) m.n[o + k] = u[k]; });
  }
  const boulderA = () => both((m, near) => stone(m, near ? 3 : 2, 81, { size: [1.02, 0.8, 0.86], cuts: 17 }));
@@ -29,10 +29,10 @@ index 24d558653..174b9ff09 100644
        const blot = smoothstep(0.22, 0.34, mx_noise_float(world.mul(5.3).add(11)).add(broad.mul(0.35)));
        c.mulAssign(broad.mul(0.2).add(streak.mul(0.24)).add(1));
 diff --git a/frontend/src/world/coverProps.ts b/frontend/src/world/coverProps.ts
-index cc1774a98..3b35146dd 100644
+index d8fe749d3..c652c69db 100644
 --- a/frontend/src/world/coverProps.ts
 +++ b/frontend/src/world/coverProps.ts
-@@ -73,7 +73,7 @@ const RULES = ([
+@@ -75,7 +75,7 @@ const RULES = ([
    [K.treefern, { in: { jungle: 0.014, swamp: 0.002 }, graze: [1, 0.3], drift: [33, -0.2], size: [0.8, 1.5], tint: tints('#FFFFFF', '#E4FFD0') }],
  ] as [number, Rule][]).map(([k, r]) => ({ k, size: [1, 1] as [number, number], tint: tints('#FFFFFF') as Tint[], lean: 0, sink: 0, cap: 0, flat: 0.72, rocky: 0, ...r, in: BIOME_NAMES.map((n) => r.in[n] ?? 0) }));
  

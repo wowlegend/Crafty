@@ -1,0 +1,854 @@
+diff --git a/docs/superpowers/decisions.d/2026-12-31-great-herds.md b/docs/superpowers/decisions.d/2026-12-31-great-herds.md
+new file mode 100644
+index 000000000..1ac6b4aac
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2026-12-31-great-herds.md
+@@ -0,0 +1,13 @@
++# Great herds on the open land (Dec 31)
++
++The open land was still: birds rose from the grass and a cow or two stood about. Now a herd grazes there: wild horses on the plains and meadows, antelopes with
++horns like a lyre on the savanna, oryx in the dry lands, caribou in the snow. They lift their heads at whoever comes, run as one, part round who stands in their
++way, and now and then run past for the joy of it. Every world has one within 230 m of the village, so that whoever sets out for the first time meets it.
++
++- `world/herds.ts` is their mind: one leader who keeps off water, steep ground and the village, and a place behind it for each. PURE and tested. A page has its
++  own, as it has its own birds (`world/birds.ts`): nothing of it is worth anything, so friends need not agree on it, and no blow finds them.
++- `render/herdShape.ts` models a breed from some rings along its back, neck and legs, twice: 1,300 to 1,700 triangles near by and a third of that from 26 m (a
++  phone) or 60 m (a strong card).
++- `render/herdMaterial.ts` turns the joints on the card by the stride each beast is in. A foot that is down goes back as fast as the beast goes on, so none slides.
++  A page writes 24 numbers a beast a frame, 34 of them on a phone and 72 on a strong card, and asks for the ground under a third of them.
++- One herd is there at a time. Two draws, one program, and the same again for their shadows.
+diff --git a/frontend/src/audio/hooves.ts b/frontend/src/audio/hooves.ts
+new file mode 100644
+index 000000000..80243ac51
+--- /dev/null
++++ b/frontend/src/audio/hooves.ts
+@@ -0,0 +1,49 @@
++// The thunder of a herd that runs (world/HerdsView.tsx): four seconds of hooves by the hundred, made once and gone round and round, louder and brighter the nearer they come.
++import type { Camera } from 'three';
++import { getAudioBridge } from './audioBridge.ts';
++
++const LONG_S = 4;
++/** Hooves on turf: each a low knock that falls in pitch, with a little earth thrown up after it; in threes and a rest, as a gallop has them. */
++function thunder(ctx: BaseAudioContext) {
++  const rate = ctx.sampleRate, n = Math.floor(rate * LONG_S), buffer = ctx.createBuffer(2, n, rate), sides = [buffer.getChannelData(0), buffer.getChannelData(1)] as const;
++  const knock = (at: number, pitch: number, loud: number, pan: number) => {
++    const from = Math.floor(at * rate), last = Math.floor(rate * 0.13);
++    let turn = 0, earth = 0;
++    for (let i = 0; i < last; i++) {
++      const t = i / rate, fall = Math.exp(-t * 34);
++      turn += (pitch * (1 + 1.4 * Math.exp(-t * 70)) * Math.PI * 2) / rate;
++      earth += (Math.random() * 2 - 1 - earth) * 0.16;
++      const v = (Math.sin(turn) * fall + earth * Math.exp(-t * 52) * 1.1) * loud * Math.min(1, i / 40), k = (from + i) % n;
++      sides[0][k]! += v * (1 - pan); sides[1][k]! += v * pan;
++    }
++  };
++  // Eleven that one can make out, each at a stride of its own that fits the round, so nothing stops where it begins again.
++  for (let beast = 0; beast < 11; beast++) {
++    const strides = 9 + (beast % 3), first = Math.random() * 0.4, pitch = 58 + Math.random() * 42, loud = 0.1 + Math.random() * 0.16, pan = 0.15 + Math.random() * 0.7;
++    for (let s = 0; s < strides; s++) for (const [i, foot] of [0, 0.11, 0.24, 0.36].entries()) knock(first + ((s + foot) / strides) * LONG_S + Math.random() * 0.012, pitch * (1 + i * 0.05), loud * (0.7 + Math.random() * 0.5), pan);
++  }
++  return buffer;
++}
++
++/** Says each frame how many run, how far off and where; the sound starts with the first and is let go once they stand. */
++export function hooves() {
++  let kept: AudioBuffer | null = null, plays: { from: AudioBufferSourceNode; dull: BiquadFilterNode; loud: GainNode; side: StereoPannerNode } | null = null;
++  return (runs: number, far: number, camera: Camera | null, x: number, z: number) => {
++    const { ctx, busInput } = getAudioBridge(), much = Math.min(1, runs / 14) / (1 + far / 16);
++    if (!ctx || !busInput || ctx.state !== 'running') return;
++    if (!plays) {
++      if (much < 0.03) return;
++      kept ??= thunder(ctx);
++      const from = ctx.createBufferSource(), dull = ctx.createBiquadFilter(), loud = ctx.createGain(), side = ctx.createStereoPanner();
++      from.buffer = kept; from.loop = true; dull.type = 'lowpass'; dull.frequency.value = 400; loud.gain.value = 0;
++      from.connect(dull).connect(loud).connect(side).connect(busInput);
++      from.start();
++      plays = { from, dull, loud, side };
++    }
++    const { from, dull, loud, side } = plays, now = ctx.currentTime;
++    loud.gain.setTargetAtTime(much * 0.85, now, 0.25);
++    dull.frequency.setTargetAtTime(260 + 2600 / (1 + far / 14), now, 0.25);
++    if (camera) { const e = camera.matrixWorld.elements; side.pan.setTargetAtTime(Math.max(-0.7, Math.min(0.7, ((x - e[12]!) * e[0]! + (z - e[14]!) * e[2]!) / Math.max(6, far))), now, 0.2); }
++    if (much === 0 && loud.gain.value < 0.004) { from.stop(); side.disconnect(); plays = null; }
++  };
++}
+diff --git a/frontend/src/render/herdMaterial.ts b/frontend/src/render/herdMaterial.ts
+new file mode 100644
+index 000000000..869423e0a
+--- /dev/null
++++ b/frontend/src/render/herdMaterial.ts
+@@ -0,0 +1,114 @@
++// herdMaterial.ts: how a beast of a herd moves its body (world/herds.ts says where it is and how fast it goes): the card turns its legs, its neck and its tail by
++// the stride it is in, so forty that gallop cost the page four numbers each. A foot that is down goes back as fast as the beast goes on, so none of them slides.
++import {
++  abs, attribute, cos, cross, float, Fn, fract, max, min, mix, modelWorldMatrix, mx_noise_float, normalize, positionGeometry, positionPrevious, select, sin, smoothstep, step, vec3, vec4, varying,
++} from 'three/tsl';
++import { DynamicDrawUsage, InstancedInterleavedBuffer, InterleavedBufferAttribute, type InstancedBufferGeometry } from 'three';
++import type { NodeBuilder } from 'three/webgpu';
++import type { Float, Vec3, Vec4 } from '../types/nodes.ts';
++import { CoverNodeMaterial, coverVaryings } from './coverNodes.ts';
++import { looksBack } from './windNode.ts';
++import { PART, STUFF } from './herdShape.ts';
++
++/** Metres a beast of a metre and some goes in one stride, at a walk and at a gallop: world/herds.ts counts its strides by them. */
++export const STRIDE = { walk: 1.25, gallop: 4.3 } as const;
++/** Floats of a beast: where it is and its heading; its stride, its gait, its head and its dice; the slope, the lean, where it looks and its size; the first two as they were a frame ago; its coat. */
++export const BEAST_STRIDE = 24;
++const WORDS = ['iAt', 'iGait', 'iLie', 'iWas', 'iGaitWas', 'iCoat'] as const;
++/** Gives `shape` room for `most` beasts, all in one buffer: a card takes no more than eight. */
++export function beastBuffer(shape: InstancedBufferGeometry, most: number) {
++  const all = new InstancedInterleavedBuffer(new Float32Array(most * BEAST_STRIDE), BEAST_STRIDE, 1);
++  all.setUsage(DynamicDrawUsage);
++  WORDS.forEach((name, i) => shape.setAttribute(name, new InterleavedBufferAttribute(all, 4, i * 4)));
++  shape.instanceCount = 0;
++  return all;
++}
++/** How its hide is marked. */
++export const COAT = { lyrehorn: 0, oryx: 1, caribou: 2, horse: 3 } as const;
++
++const TAU = Math.PI * 2;
++const is = (part: Float, n: number) => step(n - 0.5, part).mul(step(part, n + 0.5));
++/** (y, z) turned about `at` by `a`: what hangs goes back, what stands goes forward. */
++const turned = (p: Vec3, at: { y: Float; z: Float }, a: Float) => {
++  const dy = p.y.sub(at.y), dz = p.z.sub(at.z), c = cos(a), s = sin(a);
++  return vec3(p.x, at.y.add(dy.mul(c)).sub(dz.mul(s)), at.z.add(dy.mul(s)).add(dz.mul(c)));
++};
++
++export function createHerdMaterial() {
++  const vRest = varying(positionGeometry, 'vHerdRest'), vPart = varying(vec4(attribute('aPart', 'vec4').x, attribute('aLook', 'vec4').z, attribute('aLook', 'vec4').w, attribute('iCoat', 'vec4').w), 'vHerdPart');
++  const vSeed = varying(fract(attribute('iGait', 'vec4').w), 'vHerdSeed');
++  return new CoverNodeMaterial('herds', Fn((_: unknown, builder: NodeBuilder) => {
++    const part = attribute('aPart', 'vec4'), hinge = attribute('aHinge', 'vec4'), look = attribute('aLook', 'vec4'), coat = attribute('iCoat', 'vec4');
++    const fore = is(part.x, PART.fore), hind = is(part.x, PART.hind), leg = fore.add(hind), neck = is(part.x, PART.neck).add(is(part.x, PART.mane)), tail = is(part.x, PART.tail), mane = is(part.x, PART.mane);
++    /** `at`: where its feet are, and its heading; `gait`: where in its stride it is, how much of a gallop that is (under 0 it stands), how far its head is down, its dice; `lie`: up the slope, into the turn, how it is turned its head, its size. */
++    const posed = (at: Vec4, gait: Vec4, lie: Vec4) => {
++      const phase = gait.x, run = max(gait.y, 0).toVar(), goes = smoothstep(-1, -0.6, gait.y).toVar(), dice = fract(gait.w), slow = gait.x.mul(0.37).add(dice.mul(40));
++      // A leg: down, and going back under the body, for so much of the stride; then folded, forward and down again.
++      const c = fract(phase.add(mix(look.x, part.w, run))), duty = mix(float(0.62), 0.27, run), down = min(c.div(duty), 1), up = max(c.sub(duty), 0).div(duty.oneMinus()), swung = smoothstep(0, 1, up), lifts = sin(up.mul(Math.PI)).toVar();
++      const ahead = mix(float(0.4), 0.68, run), behind = mix(float(0.42), 0.78, run), swing = mix(mix(ahead.negate(), behind, down), ahead.negate(), swung).mul(goes);
++      const early = sin(min(up.mul(1.7), 1).mul(Math.PI)), fold = select(fore.greaterThan(0.5), lifts.mul(mix(float(0.85), 1.75, run)), early.mul(mix(float(0.5), 1.05, run)).sub(lifts.mul(mix(float(0.2), 0.7, run)))).mul(goes);
++      // The back: it gathers and stretches once a stride at a gallop, and nods twice at a walk.
++      const beat = phase.mul(TAU), pitch = sin(beat.add(0.7)).mul(0.1).mul(run), rise = sin(beat.sub(1.1)).mul(0.085).mul(run).add(sin(beat.mul(2)).mul(0.012).mul(goes));
++      const graze = gait.z, bow = graze.mul(2.32).add(run.mul(sin(beat.add(0.2)).mul(0.13).add(0.3))).add(sin(beat.mul(2)).mul(0.05).mul(goes).mul(run.oneMinus())), nod = graze.mul(-1.5).sub(run.mul(0.42)).add(sin(slow.mul(3)).mul(0.05).mul(graze));
++      const a = swing.mul(leg).add(bow.mul(neck)).add(run.mul(0.95).add(sin(slow.mul(2.3)).mul(0.12)).mul(tail)), b = fold.mul(leg).add(nod.mul(neck));
++      const p = positionGeometry.toVar();
++      // Its own hair flies: a mane and a long tail, further out the faster it goes.
++      const flies = is(look.z, STUFF.hair), wave = sin(beat.mul(1).add(look.w.mul(5)).add(p.x.mul(9)));
++      p.addAssign(vec3(wave.mul(0.035).add(sin(slow.mul(1.7).add(look.w.mul(3))).mul(0.02)), run.mul(mane).mul(step(0.03, abs(p.x))).mul(sin(beat.sub(look.w.mul(7))).mul(0.024).add(0.018)), run.mul(mane).mul(-0.09).mul(step(0.03, abs(p.x)))).mul(flies).mul(mix(look.w, float(1), mane)));
++      p.assign(turned(p, { y: hinge.z, z: hinge.w }, b.mul(part.z)));
++      // The haunch folds up under it as the leg comes forward: a thigh and a shin, where the model has one bone.
++      const short = lifts.mul(hind.mul(mix(float(0.1), 0.24, run)).add(fore.mul(mix(float(0.03), 0.1, run)))).mul(goes).mul(part.y);
++      p.assign(vec3(p.x, mix(p.y, hinge.x, short), p.z));
++      p.assign(turned(p, { y: hinge.x, z: hinge.y }, a.mul(part.y)));
++      // The head goes round to whoever comes near.
++      const round = lie.z.mul(neck).mul(part.y.mul(part.y)), hx = p.x, hz = p.z.sub(0.34), rc = cos(round), rs = sin(round);
++      p.assign(vec3(mix(hx, hx.mul(rc).add(hz.mul(rs)), neck), p.y, mix(p.z, hz.mul(rc).sub(hx.mul(rs)).add(0.34), neck)));
++      p.assign(turned(p, { y: float(0.9), z: float(-0.05) }, pitch.negate()));
++      p.y.addAssign(rise);
++      p.mulAssign(lie.w);
++      // On the slope, into the turn, and round to its heading.
++      const fwd = vec3(sin(at.w).mul(cos(lie.x)), sin(lie.x), cos(at.w).mul(cos(lie.x))), flat = vec3(cos(at.w), 0, sin(at.w).negate()), side = normalize(flat.add(vec3(0, lie.y, 0))), above = cross(fwd, side);
++      return { p: at.xyz.add(side.mul(p.x)).add(above.mul(p.y)).add(fwd.mul(p.z)), fwd, side, above, a: a.mul(part.y).add(b.mul(part.z)), pitch };
++    };
++    if (looksBack(builder)) positionPrevious.assign(posed(attribute('iWas', 'vec4'), attribute('iGaitWas', 'vec4'), attribute('iLie', 'vec4')).p);
++    const { p, fwd, side, above, a } = posed(attribute('iAt', 'vec4'), attribute('iGait', 'vec4'), attribute('iLie', 'vec4'));
++    const { albedo, normal, world, fx } = coverVaryings, n = turned(attribute('normal', 'vec3'), { y: float(0), z: float(0) }, a);
++    albedo.assign(coat.rgb);
++    normal.assign(normalize(side.mul(n.x).add(above.mul(n.y)).add(fwd.mul(n.z))));
++    world.assign(modelWorldMatrix.mul(vec4(p, 1)).xyz);
++    // Its belly and the insides of its legs see less of the sky.
++    const low = smoothstep(0.35, 1.05, positionGeometry.y);
++    fx.assign(vec4(is(look.z, STUFF.hair).mul(0.25), 0.55, look.y.mul(mix(float(0.72), 1, low)), 0));
++    return p;
++  }), Fn(([base]: [Vec3]) => {
++    const y = vRest.y, z = vRest.z, x = abs(vRest.x), part = vPart.x, stuff = vPart.y, breed = vPart.w;
++    const lyre = is(breed, COAT.lyrehorn), oryx = is(breed, COAT.oryx), caribou = is(breed, COAT.caribou), horse = is(breed, COAT.horse);
++    const body = is(part, PART.body), fore = is(part, PART.fore), hind = is(part, PART.hind), leg = fore.add(hind), neck = is(part, PART.neck);
++    const rough = mx_noise_float(vRest.mul(vec3(9, 9, 5)).add(vSeed.mul(31))), hairs = mx_noise_float(vRest.mul(vec3(70, 46, 24)));
++    const at = y.add(rough.mul(0.018)), pale = base.mul(0.35).add(vec3(0.5, 0.46, 0.4)), dark = base.mul(0.16);
++    const c = base.mul(mix(float(0.8), 1.12, smoothstep(0.7, 1.2, y))).toVar();
++    // The one with the lyre: white under, a dark band along the flank, a white rump, and a face with a blaze down it.
++    const under = smoothstep(0.83, 0.79, at), band = smoothstep(0.785, 0.81, at).mul(smoothstep(0.885, 0.86, at)).mul(smoothstep(0.42, 0.3, z)).mul(smoothstep(-0.5, -0.34, z));
++    const rump = smoothstep(-0.55, -0.61, z).mul(smoothstep(0.5, 0.7, y)), face = neck.mul(smoothstep(0.72, 0.76, z));
++    c.assign(mix(c, pale, lyre.mul(max(max(under.mul(body), rump), max(face.mul(smoothstep(0.03, 0.02, x)), leg.mul(smoothstep(0.5, 0.35, y)).mul(0.5))))));
++    c.assign(mix(c, dark, lyre.mul(max(band.mul(body), face.mul(smoothstep(0.025, 0.035, x)).mul(smoothstep(0.06, 0.05, x)).mul(0.6)))));
++    // The oryx: pale as sand, with black from knee to shoulder, along the flank, on the tail and across the face.
++    const thigh = leg.mul(smoothstep(0.44, 0.5, at)).mul(smoothstep(0.76, 0.66, at)), mask = face.mul(max(smoothstep(0.86, 0.88, z).mul(smoothstep(0.96, 0.93, z)), smoothstep(0.03, 0.04, x)));
++    c.assign(mix(c, dark.mul(0.6), oryx.mul(min(max(max(band.mul(body), thigh), max(mask, max(is(part, PART.tail).mul(smoothstep(0.75, 0.68, y)), body.mul(smoothstep(0.02, 0.012, x)).mul(smoothstep(1, 1.1, y))))), 1))));
++    c.assign(mix(c, vec3(0.8, 0.77, 0.7), oryx.mul(max(under.mul(body), leg.mul(smoothstep(0.42, 0.36, y))))));
++    // The caribou: dark legs and back, a mane of pale long hair down its throat.
++    const throat = max(neck.mul(smoothstep(0.8, 0.7, z)), body.mul(smoothstep(0.26, 0.42, z)));
++    c.assign(mix(c, vec3(0.78, 0.74, 0.67), caribou.mul(min(throat.mul(0.85).add(rump).add(under.mul(body).mul(0.6)), 1))));
++    c.assign(mix(c, dark.mul(1.5), caribou.mul(max(leg.mul(smoothstep(0.62, 0.4, y)).mul(0.75), face.mul(0.6)))));
++    // A horse: its points are dark, and some wear white on the feet and down the face.
++    const points = max(leg.mul(smoothstep(0.6, 0.36, y)), neck.mul(smoothstep(0.98, 1.08, z)).mul(0.7)), socks = step(0.55, fract(vSeed.mul(7.3).add(fore.mul(0.37)).add(step(0, vRest.x).mul(0.21))));
++    c.assign(mix(c, dark.mul(0.8), horse.mul(points)));
++    c.assign(mix(c, vec3(0.85, 0.82, 0.77), horse.mul(max(leg.mul(smoothstep(0.3, 0.27, at)).mul(socks), face.mul(smoothstep(0.022, 0.012, x)).mul(step(0.5, fract(vSeed.mul(3.7))))))));
++    // Horn, hoof, eye and long hair.
++    c.assign(mix(c, mix(vec3(0.1, 0.085, 0.07), vec3(0.42, 0.35, 0.26), caribou.add(smoothstep(1.9, 2.3, y).mul(0.3))), is(stuff, STUFF.horn)));
++    c.assign(mix(c, vec3(0.055, 0.048, 0.042), is(stuff, STUFF.hoof)));
++    c.assign(mix(c, vec3(0.008), is(stuff, STUFF.eye)));
++    c.assign(mix(c, mix(base.mul(0.12), base.mul(1.5).add(0.12), step(0.62, fract(vSeed.mul(5.1)))), is(stuff, STUFF.hair)));
++    return c.mul(rough.mul(0.1).add(hairs.mul(0.16)).add(1));
++  }) as unknown as (c: Vec3) => Vec3, true);
++}
+diff --git a/frontend/src/render/herdShape.ts b/frontend/src/render/herdShape.ts
+new file mode 100644
+index 000000000..c2f4f2643
+--- /dev/null
++++ b/frontend/src/render/herdShape.ts
+@@ -0,0 +1,170 @@
++// herdShape.ts: the beasts of a herd (world/herds.ts), modelled from a few rings along their backs, necks and legs. A limb is a chain of two joints that the card
++// turns (herdMaterial.ts), so one model stands, grazes, walks and gallops. It looks along +z, a metre and some at the withers.
++import * as THREE from 'three';
++import type { Breed } from '../world/herds.ts';
++
++/** What a part is, for the card: which angles its two joints take. */
++export const PART = { body: 0, neck: 1, fore: 2, hind: 3, tail: 4, mane: 5, horn: 6 } as const;
++type V3 = readonly [number, number, number];
++/** A ring: its middle, how wide it is to each side, how far it reaches up and down from there, and how far it turns with each joint, where that goes by the ring. */
++type Ring = readonly [y: number, z: number, wide: number, up: number, down?: number, turns?: readonly [number, number]];
++
++interface Limb { part: number; /** Its upper joint and its lower, (y, z). */ a: readonly [number, number]; b: readonly [number, number]; /** How far it has turned with each, by how far along it is. */ turns: (y: number, z: number, u: number) => readonly [number, number]; /** Where in the gallop, and in the walk, its foot comes down. */ gallop: number; walk: number }
++const STILL: Limb = { part: PART.body, a: [0, 0], b: [0, 0], turns: () => [0, 0], gallop: 0, walk: 0 };
++const smooth = (a: number, b: number, v: number) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
++const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
++
++/** What sets one breed apart from another. */
++interface Build {
++  /** Over the ground: how long its legs are beside the common ones. */ legs: number;
++  /** How deep and wide its barrel is. */ barrel: number;
++  /** The neck: how thick, how far its throat hangs, and how much further up its head is. */ neck: number; ruff: number; tall: number;
++  /** Its head's length. */ head: number;
++  /** How deep its jaw is, how blunt its muzzle, and how far its nose points down beyond the common, radians. */ jowl: number; muzzle: number; nods: number; horns: 'lyre' | 'spears' | 'antlers' | null; mane: boolean; tail: number;
++}
++export const BUILDS: Readonly<Record<Breed, Build>> = {
++  lyrehorn: { legs: 1, barrel: 1, neck: 1, ruff: 0, tall: 0, head: 0.96, jowl: 1.05, muzzle: 1.05, nods: 0.16, horns: 'lyre', mane: false, tail: 0.34 },
++  oryx: { legs: 1, barrel: 1.12, neck: 1.25, ruff: 0.02, tall: -0.04, head: 1.06, jowl: 1.15, muzzle: 1.15, nods: 0.2, horns: 'spears', mane: false, tail: 0.62 },
++  caribou: { legs: 0.92, barrel: 1.2, neck: 1.35, ruff: 0.13, tall: -0.12, head: 1.06, jowl: 1.2, muzzle: 1.35, nods: 0.16, horns: 'antlers', mane: false, tail: 0.16 },
++  horse: { legs: 1.12, barrel: 1.34, neck: 2.3, ruff: 0.03, tall: 0.05, head: 1.32, jowl: 1.7, muzzle: 1.4, nods: 0.44, horns: null, mane: true, tail: 0.95 },
++};
++
++class Shape {
++  at: number[] = []; hinge: number[] = []; part: number[] = []; look: number[] = []; index: number[] = [];
++  put(p: V3, limb: Limb, u: number, shade = 1, k = 0, turns = limb.turns(p[1], p[2], u)) {
++    const [w0, w1] = turns;
++    this.at.push(...p); this.hinge.push(...limb.a, ...limb.b); this.part.push(limb.part, w0, w1, limb.gallop); this.look.push(limb.walk, shade, k, u);
++    return this.at.length / 3 - 1;
++  }
++  /** A face, turned away from (x, y, z). */
++  face([a, b, c]: readonly [number, number, number], x: number, y: number, z: number) {
++    const p = (i: number, k: number) => this.at[i * 3 + k]!, ux = p(b, 0) - p(a, 0), uy = p(b, 1) - p(a, 1), uz = p(b, 2) - p(a, 2), vx = p(c, 0) - p(a, 0), vy = p(c, 1) - p(a, 1), vz = p(c, 2) - p(a, 2);
++    const out = (uy * vz - uz * vy) * (p(a, 0) + p(b, 0) + p(c, 0) - 3 * x) + (uz * vx - ux * vz) * (p(a, 1) + p(b, 1) + p(c, 1) - 3 * y) + (ux * vy - uy * vx) * (p(a, 2) + p(b, 2) + p(c, 2) - 3 * z);
++    if (out >= 0) this.index.push(a, b, c); else this.index.push(a, c, b);
++  }
++  /** A skin over `rings`, each square to the way to the next, `x` to one side of the middle. */
++  loft(rings: readonly Ring[], sides: number, limb: Limb, { x = 0, k = 0, square = 1 }: { x?: number; k?: number; square?: number } = {}) {
++    const rows = rings.map(([y, z, wide, up, down = up, turns], i) => {
++      const a = rings[Math.max(0, i - 1)]!, b = rings[Math.min(rings.length - 1, i + 1)]!, dy = b[0] - a[0], dz = b[1] - a[1], n = (Math.hypot(dy, dz) || 1) * (dz < -Math.abs(dy) ? -1 : 1), uy = dz / n, uz = -dy / n, u = i / (rings.length - 1);
++      return Array.from({ length: sides }, (_, s) => {
++        const t = (s + 0.5) / sides * Math.PI * 2, c = Math.cos(t), q = Math.sin(t), out = q > 0 ? up : down, flat = Math.abs(c) ** square * Math.sign(c);
++        return this.put([x + flat * wide, y + uy * q * out, z + uz * q * out], limb, u, lerp(0.62, 1, smooth(-0.9, 0.5, q)), k, turns);
++      });
++    });
++    for (let i = 1; i < rows.length; i++) for (let s = 0; s < sides; s++) {
++      const n = (s + 1) % sides, a = rows[i - 1]![s]!, b = rows[i - 1]![n]!, c = rows[i]![s]!, d = rows[i]![n]!;
++      const [y, z] = rings[i]!; this.face([a, b, c], x, y, z); this.face([b, d, c], x, y, z);
++    }
++    for (const [row, [y, z], [oy, oz]] of [[rows[0]!, rings[0]!, rings[1]!], [rows.at(-1)!, rings.at(-1)!, rings.at(-2)!]] as const) for (let s = 1; s < sides - 1; s++) this.face([row[0]!, row[s]!, row[s + 1]!], x, y + (oy - y) * 0.01, z + (oz - z) * 0.01);
++  }
++  /** A round stick along `pts`, from `r0` to `r1`. */
++  stick(pts: readonly V3[], r0: number, r1: number, sides: number, limb: Limb, k: number) {
++    const up = new THREE.Vector3(0.3, 0.2, 1).normalize(), d = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3();
++    const rows = pts.map((p, i) => {
++      const f = pts[Math.max(0, i - 1)]!, t = pts[Math.min(pts.length - 1, i + 1)]!, u = i / (pts.length - 1), r = lerp(r0, r1, u);
++      d.set(t[0] - f[0], t[1] - f[1], t[2] - f[2]).normalize(); a.crossVectors(d, up).normalize(); b.crossVectors(a, d);
++      return Array.from({ length: sides }, (_, s) => { const q = s / sides * Math.PI * 2, c = Math.cos(q) * r, e = Math.sin(q) * r; return this.put([p[0] + a.x * c + b.x * e, p[1] + a.y * c + b.y * e, p[2] + a.z * c + b.z * e], limb, 1, 1, k); });
++    });
++    for (let i = 1; i < rows.length; i++) for (let s = 0; s < sides; s++) { const n = (s + 1) % sides, [x, y, z] = pts[i]!; this.face([rows[i - 1]![s]!, rows[i - 1]![n]!, rows[i]![s]!], x, y, z); this.face([rows[i - 1]![n]!, rows[i]![n]!, rows[i]![s]!], x, y, z); }
++  }
++  /** A thin sheet: rows of two. */
++  sheet(rows: readonly (readonly [V3, V3])[], limb: Limb, k: number, [x, y, z]: V3) {
++    let last: readonly number[] | null = null;
++    rows.forEach(([p, q], i) => { const u = i / (rows.length - 1), row = [this.put(p, limb, u, 0.9, k), this.put(q, limb, u, 1, k)]; if (last) { this.face([last[0]!, last[1]!, row[0]!], x, y, z); this.face([last[1]!, row[1]!, row[0]!], x, y, z); } last = row; });
++  }
++}
++
++/** What a point is besides its part, `look.z`: hide, horn, hoof, eye, the inside of an ear, long hair. */
++export const STUFF = { hide: 0, horn: 1, hoof: 2, eye: 3, hair: 4 } as const;
++
++/** `fine` for those near by; the rest are a third of it. */
++export function herdGeometry(breed: Breed, fine: boolean): THREE.InstancedBufferGeometry {
++  const g = new Shape(), { legs, barrel: B, neck: N, ruff, tall, head: H, jowl, muzzle, nods, horns, mane, tail } = BUILDS[breed];
++  const L = (y: number) => y * legs, up = 0.86 * (legs - 1), few = <T>(all: readonly T[]) => (fine ? all : all.filter((_, i) => i % 2 === 0 || i === all.length - 1));
++  // The barrel: chest, shoulder, ribs, the tuck before the thighs, the croup.
++  const Y = (y: number) => y + up;
++  g.loft(few<Ring>([
++    [Y(0.93), 0.56, 0.03, 0.05], [Y(0.93), 0.53, 0.09, 0.11, 0.11], [Y(0.94), 0.44, 0.145 * B, 0.185, 0.2 * B], [Y(0.95), 0.31, 0.175 * B, 0.25, 0.262 * B], [Y(0.95), 0.12, 0.195 * B, 0.215, 0.275 * B], [Y(0.95), -0.08, 0.205 * B, 0.198, 0.255 * B],
++    [Y(0.96), -0.26, 0.188 * B, 0.2, 0.2 * B], [Y(0.97), -0.4, 0.178 * B, 0.215, 0.165 * B], [Y(0.97), -0.52, 0.15 * B, 0.19, 0.15], [Y(0.96), -0.61, 0.1, 0.13, 0.11], [Y(0.95), -0.655, 0.03, 0.05],
++  ]), fine ? 12 : 7, STILL);
++  // The neck and the head: the neck bows from the withers, and the head turns on it.
++  const poll: readonly [number, number] = [Y(1.56) + tall, 0.66], root: readonly [number, number] = [Y(1.02), 0.34];
++  const long = Math.hypot(poll[0] - root[0], poll[1] - root[1]), neck: Limb = {
++    ...STILL, part: PART.neck, a: root, b: poll,
++    turns: (y, z) => { const along = ((y - root[0]) * (poll[0] - root[0]) + (z - root[1]) * (poll[1] - root[1])) / (long * long); return [smooth(-0.1, 1, along) * 0.55 + 0.45 * Math.min(1, Math.max(0, along + 0.05)), smooth(0.9, 1.12, along)]; },
++  };
++  const on = (u: number, wide: number, above: number, below: number): Ring => [lerp(root[0], poll[0], u) - 0.03 * Math.sin(u * Math.PI), lerp(root[1], poll[1], u) + 0.02 * Math.sin(u * Math.PI), wide, above, below, [smooth(-0.15, 1, u) * 0.5 + 0.5 * Math.max(0, u), smooth(0.7, 1.1, u)]];
++  const snout = Math.sqrt(H), cn = Math.cos(nods), sn = Math.sin(nods), to = (f: number, d: number, wide: number, above: number, below: number): Ring => { const blunt = snout * lerp(1, muzzle, smooth(0.2, 0.34, f)); return [poll[0] + 0.012 - (d * cn + f * sn) * H, poll[1] + (f * cn - d * sn) * H, wide * blunt, above * blunt, below * blunt, [1, smooth(-0.04, 0.12, f)]]; };
++  g.loft(few<Ring>([
++    on(-0.28, 0.1 * N, 0.13, 0.16), on(0, 0.105 * N, 0.17 * Math.sqrt(N), 0.17 + ruff), on(0.25, 0.082 * N, 0.125 * Math.sqrt(N), 0.13 + ruff * 1.35), on(0.5, 0.068 * N, 0.098 * Math.sqrt(N), 0.105 + ruff * 1.2), on(0.76, 0.06 * Math.sqrt(N), 0.084 * Math.sqrt(N), 0.09 + ruff * 0.7), on(0.98, 0.062, 0.078, 0.086),
++    to(0.05, 0.004, 0.066, 0.06, 0.085 * jowl), to(0.115, 0.034, 0.064, 0.06, 0.084 * jowl), to(0.19, 0.082, 0.052, 0.052, 0.066 * jowl), to(0.265, 0.132, 0.04, 0.043, 0.047 * jowl), to(0.33, 0.172, 0.038, 0.039, 0.041 * jowl), to(0.368, 0.196, 0.033, 0.034, 0.036), to(0.39, 0.21, 0.018, 0.018, 0.02),
++  ]), fine ? 10 : 6, neck);
++  const headed: Limb = { ...neck, turns: () => [1, 1] }, P = (x: number, y: number, z: number): V3 => [x, poll[0] + y, poll[1] + z];
++  for (const s of [-1, 1]) {
++    // Ears, turned out, and an eye.
++    const e = breed === 'horse' ? 0.6 : 1;
++    g.sheet([[P(s * 0.045, 0.05, -0.012), P(s * 0.055, 0.03, 0.02)], [P(s * (0.045 + 0.07 * e), 0.115, -0.05), P(s * (0.055 + 0.075 * e), 0.075, 0.01)], [P(s * (0.045 + 0.13 * e), 0.175, -0.06), P(s * (0.045 + 0.135 * e), 0.17, -0.05)]], headed, STUFF.hide, P(0, 0, -0.4));
++    if (fine) { const f = 0.125, d = 0.018; g.stick([P(s * 0.05 * snout, -(d * cn + f * sn) * H, (f * cn - d * sn) * H), P(s * 0.069 * snout, -(d * cn + f * sn) * H, (f * cn - d * sn) * H)], 0.018, 0.007, 5, headed, STUFF.eye); }
++    const n = fine ? 6 : 4;
++    if (horns === 'lyre') g.stick(few([P(s * 0.032, 0.05, 0.03), P(s * 0.06, 0.16, -0.01), P(s * 0.12, 0.29, -0.085), P(s * 0.155, 0.42, -0.14), P(s * 0.13, 0.54, -0.13), P(s * 0.1, 0.63, -0.075)]), 0.023, 0.005, n, headed, STUFF.horn);
++    if (horns === 'spears') g.stick(few([P(s * 0.03, 0.05, 0.02), P(s * 0.05, 0.3, -0.12), P(s * 0.075, 0.56, -0.29), P(s * 0.1, 0.82, -0.49)]), 0.021, 0.004, n, headed, STUFF.horn);
++    if (horns === 'antlers') {
++      const beam: V3[] = [P(s * 0.035, 0.05, 0.01), P(s * 0.12, 0.19, -0.13), P(s * 0.27, 0.36, -0.24), P(s * 0.37, 0.57, -0.2), P(s * 0.36, 0.76, -0.06), P(s * 0.29, 0.86, 0.06)];
++      g.stick(few(beam), 0.021, 0.009, n, headed, STUFF.horn);
++      for (const [i, dy, dz, dx] of [[0, 0.06, 0.24, 0.02], [1, 0.12, 0.19, 0.03], [3, 0.13, -0.1, 0.07], [4, 0.14, -0.07, 0.05], [4, 0.09, 0.13, -0.04]] as const) {
++        const p = beam[i]!; if (fine || i !== 1) g.stick([p, [p[0] + s * dx * 0.6, p[1] + dy * 0.45, p[2] + dz * 0.65], [p[0] + s * dx, p[1] + dy, p[2] + dz]], 0.013, 0.004, n - 1, headed, STUFF.horn);
++      }
++    }
++  }
++  // Four legs. A knee bends forward and a hock back.
++  const thick = Math.sqrt(B) * (breed === 'horse' ? 1.12 : breed === 'caribou' ? 1.16 : 1);
++  for (const s of [-1, 1]) {
++    const fore: Limb = { part: PART.fore, a: [L(0.86), 0.33], b: [L(0.47), 0.335], gallop: s < 0 ? 0.5 : 0.62, walk: s < 0 ? 0.25 : 0.75, turns: (y) => [smooth(L(0.98), L(0.72), y), smooth(L(0.52), L(0.43), y)] };
++    g.loft(few<Ring>([
++      [L(1.0), 0.3, 0.045, 0.1], [L(0.86), 0.32, 0.07 * thick, 0.115], [L(0.72), 0.335, 0.058 * thick, 0.085], [L(0.6), 0.335, 0.041 * thick, 0.055], [L(0.51), 0.335, 0.034 * thick, 0.042], [L(0.45), 0.34, 0.034 * thick, 0.04],
++      [L(0.38), 0.332, 0.023 * thick, 0.028], [L(0.2), 0.332, 0.021 * thick, 0.026], [L(0.115), 0.334, 0.027 * thick, 0.032], [L(0.07), 0.35, 0.024 * thick, 0.028],
++    ]), fine ? 7 : 4, fore, { x: s * 0.105 * B });
++    g.loft([[0.066, 0.352, 0.028 * thick, 0.032], [-0.005, 0.372, 0.037 * thick, 0.046]], fine ? 7 : 4, fore, { x: s * 0.105 * B, k: STUFF.hoof });
++    const hind: Limb = { part: PART.hind, a: [L(0.93), -0.42], b: [L(0.5), -0.565], gallop: s < 0 ? 0 : 0.11, walk: s < 0 ? 0 : 0.5, turns: (y) => [smooth(L(1.05), L(0.76), y), smooth(L(0.55), L(0.44), y)] };
++    g.loft(few<Ring>([
++      [L(1.06), -0.44, 0.05, 0.13], [L(0.94), -0.43, 0.088 * thick, 0.165], [L(0.8), -0.42, 0.082 * thick, 0.15], [L(0.68), -0.44, 0.06 * thick, 0.105], [L(0.58), -0.5, 0.041 * thick, 0.062], [L(0.5), -0.55, 0.033 * thick, 0.048],
++      [L(0.41), -0.552, 0.024 * thick, 0.031], [L(0.21), -0.54, 0.022 * thick, 0.027], [L(0.115), -0.535, 0.027 * thick, 0.032], [L(0.07), -0.52, 0.024 * thick, 0.028],
++    ]), fine ? 7 : 4, hind, { x: s * 0.1 * B });
++    g.loft([[0.066, -0.518, 0.028 * thick, 0.032], [-0.005, -0.498, 0.037 * thick, 0.046]], fine ? 7 : 4, hind, { x: s * 0.1 * B, k: STUFF.hoof });
++  }
++  // The tail, and a horse's mane down the crest of its neck.
++  const dock: readonly [number, number] = [Y(1.05), -0.62], hangs: Limb = { ...STILL, part: PART.tail, a: dock, b: dock, turns: (y) => [smooth(dock[0] + 0.05, dock[0] - tail * 0.5, y) * 0.5 + 0.5 * Math.min(1, Math.max(0, (dock[0] - y) / tail)), 0] };
++  const T = (d: number, w: number): Ring => [dock[0] - d * tail, dock[1] - 0.05 * Math.sin(Math.min(1, d * 2.2) * Math.PI * 0.5) - (mane ? 0.07 * d : 0), w, w * 0.8];
++  g.loft(few<Ring>(mane ? [T(-0.03, 0.028), T(0.08, 0.036), T(0.28, 0.062), T(0.55, 0.075), T(0.82, 0.055), T(1, 0.012)] : breed === 'oryx' ? [T(-0.05, 0.024), T(0.15, 0.018), T(0.45, 0.014), T(0.66, 0.036), T(0.86, 0.04), T(1, 0.01)] : [T(-0.06, 0.034), T(0.3, 0.04), T(0.65, 0.036), T(1, 0.008)]), fine ? 6 : 4, hangs, { k: mane ? STUFF.hair : STUFF.hide });
++  if (mane) {
++    // It lies over the neck to both sides in locks, the longest in the middle.
++    const rows = fine ? 13 : 5, crest: Limb = { ...neck, part: PART.mane }, slant = Math.atan2(poll[1] - root[1], poll[0] - root[0]);
++    const over = (u: number, side: number, round: number, out: number): V3 => {
++      const [y, z] = on(u, 0, 0, 0), w = lerp(0.1, 0.066, smooth(0, 0.7, u)) * N * out, h = lerp(0.17, 0.082, smooth(0, 0.8, u)) * Math.sqrt(N) * out, c = Math.cos(round) * h;
++      return [side * (Math.sin(round) * w + 0.006), y + c * Math.sin(slant), z - c * Math.cos(slant)];
++    };
++    for (const s of [-1, 1]) for (const [from, to] of [[0, 0.75], [0.75, 1.5]] as const) g.sheet(Array.from({ length: rows }, (_, i) => {
++      const u = lerp(0.04, 1.08, i / (rows - 1)), long = (0.62 + 0.38 * Math.sin(Math.PI * lerp(0.15, 0.85, i / (rows - 1)))) * (i % 2 ? 1 : 0.8);
++      return [over(u, s, from * long, 1.07), over(u - (to > 1 && i % 2 ? 0.05 : 0), s, to * long, to > 1 ? 1.12 : 1.1)] as const;
++    }), crest, STUFF.hair, [0, root[0], root[1]]);
++    g.sheet([[P(-0.022, 0.085, -0.02), P(0.022, 0.085, -0.02)], [P(-0.026, 0.06, 0.06), P(0.024, 0.058, 0.06)], [P(-0.012, -0.075, 0.135), P(0.02, -0.08, 0.135)]], headed, STUFF.hair, P(0, -0.5, -0.3)); // the forelock
++  }
++
++  const flat = new THREE.BufferGeometry();
++  flat.setAttribute('position', new THREE.Float32BufferAttribute(g.at, 3)); flat.setIndex(g.index); flat.computeVertexNormals();
++  // Where a leg leaves the body its skin turns as the body's does, or a seam shows there.
++  const seam = flat.attributes.normal!;
++  for (let i = 0; i < seam.count; i++) {
++    const part = g.part[i * 4], y = g.at[i * 3 + 1]!, x = g.at[i * 3]!, k = part === PART.fore ? smooth(L(0.66), L(0.9), y) : part === PART.hind ? smooth(L(0.62), L(0.92), y) : 0;
++    if (!k) continue;
++    const nx = lerp(seam.getX(i), Math.sign(x) * 0.94, k), ny = lerp(seam.getY(i), (y - Y(0.95)) * 1.6, k), nz = seam.getZ(i) * (1 - k * 0.8), n = Math.hypot(nx, ny, nz) || 1;
++    seam.setXYZ(i, nx / n, ny / n, nz / n);
++  }
++  // One buffer for all that a point is, since a card takes no more than eight.
++  const n = g.at.length / 3, all = new Float32Array(n * 18), normals = flat.attributes.normal!.array;
++  for (let i = 0; i < n; i++) { all.set(g.at.slice(i * 3, i * 3 + 3), i * 18); all.set(normals.subarray(i * 3, i * 3 + 3), i * 18 + 3); all.set(g.hinge.slice(i * 4, i * 4 + 4), i * 18 + 6); all.set(g.part.slice(i * 4, i * 4 + 4), i * 18 + 10); all.set(g.look.slice(i * 4, i * 4 + 4), i * 18 + 14); }
++  const out = new THREE.InstancedBufferGeometry(), points = new THREE.InterleavedBuffer(all, 18);
++  for (const [name, size, at] of [['position', 3, 0], ['normal', 3, 3], ['aHinge', 4, 6], ['aPart', 4, 10], ['aLook', 4, 14]] as const) out.setAttribute(name, new THREE.InterleavedBufferAttribute(points, size, at));
++  out.setIndex(g.index);
++  return out;
++}
+diff --git a/frontend/src/world/FarLand.tsx b/frontend/src/world/FarLand.tsx
+index 6a56f0576..dfe6e4c16 100644
+--- a/frontend/src/world/FarLand.tsx
++++ b/frontend/src/world/FarLand.tsx
+@@ -32,6 +32,7 @@ import { thunderOf } from './crownFall.ts';
+ import { IslebackView } from './IslebackView.tsx';
+ import { TorrentsView } from '../render/TorrentsView.tsx';
+ import { BirdsView } from './BirdsView.tsx';
++import { HerdsView } from './HerdsView.tsx';
+ import { realDelta } from '../game/worldClock.ts';
+ 
+ type Tier = 'low' | 'med' | 'high';
+@@ -252,6 +253,7 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
+       <IslebackView />
+       <TorrentsView />
+       <BirdsView />
++      <HerdsView />
+       <primitive object={draws.open.mesh} />
+       <primitive object={draws.edge.mesh} />
+       <FarTrees source={source} reach={trees} cut={cut} />
+diff --git a/frontend/src/world/HerdsView.tsx b/frontend/src/world/HerdsView.tsx
+new file mode 100644
+index 000000000..a8fc06ba0
+--- /dev/null
++++ b/frontend/src/world/HerdsView.tsx
+@@ -0,0 +1,153 @@
++// HerdsView.tsx: the herds round the player (world/herds.ts), a draw for those near by and one for the rest, each beast four words a frame.
++import { useEffect, useState } from 'react';
++import { useFrame } from '@react-three/fiber';
++import * as THREE from 'three';
++import { hooves } from '../audio/hooves.ts';
++import { makeSeededRandom } from '../game/seededRandom.ts';
++import { worldDelta } from '../game/worldClock.ts';
++import { GameMethods } from '../GameMethods.ts';
++import { players, type Player } from '../net/players.ts';
++import { herdGeometry } from '../render/herdShape.ts';
++import { BEAST_STRIDE, beastBuffer, COAT, createHerdMaterial } from '../render/herdMaterial.ts';
++import { useGameStore } from '../store/useGameStore.tsx';
++import { shown } from '../utils/turns.ts';
++import { BREEDS, CELL, herdIn, homeHerd, Roaming, SEEN, type Breed, type Ground, type Herd } from './herds.ts';
++import { inTheDark } from './caves/eyeLight.ts';
++import { getClimateSeed, surfaceBlockAt } from './climate.ts';
++
++/** How many beasts a full herd has, by how strong the card is, and how near one is drawn as it was modelled. */
++const MANY = { low: 34, med: 48, high: 72 } as const, FINE_M = { low: 26, med: 40, high: 60 } as const;
++/** None comes into being nearer than this, metres, but for the first look at the world. */
++const UNSEEN = 150;
++const DUST: Readonly<Record<Breed, string>> = { lyrehorn: '#c9a26a', oryx: '#e0c090', caribou: '#f2f6fc', horse: '#b09868' };
++const colour = new THREE.Color();
++const landAt = (x: number, z: number) => surfaceBlockAt(Math.floor(x), Math.floor(z));
++
++/** The herd that is there now, for a film's director and whoever else has to find it. */
++export const herdsLive: { herd: Roaming | null } = { herd: null };
++
++interface Drawn { breed: Breed; meshes: THREE.Mesh[]; lists: THREE.InstancedInterleavedBuffer[] }
++
++function makeHerds() {
++  const group = new THREE.Group(), material = createHerdMaterial(), drawn = new Map<Breed, Drawn>();
++  group.name = 'herds';
++  let herd: Roaming | null = null, seed: unknown, looks = 9, time = 0, dust = 0, coats: Float32Array = new Float32Array(0), was: Float32Array = new Float32Array(0), wx = 0, wz = 0;
++  const cells = new Map<string, Herd | null>(), sound = hooves(), feet = new Map<Player['id'], { x: number; z: number; speed: number }>();
++  const ground: Ground = {
++    height: (x, z) => useGameStore.getState().getMobGroundLevel?.(x, z) ?? landAt(x, z).groundY + 0.5,
++    open: (x, z) => !landAt(x, z).isWater && Math.hypot(x, z) > 70,
++  };
++  const drawnOf = (breed: Breed): Drawn => {
++    let it = drawn.get(breed);
++    if (it) return it;
++    const lists: THREE.InstancedInterleavedBuffer[] = [], meshes = [true, false].map((fine) => {
++      const shape = herdGeometry(breed, fine), mesh = new THREE.Mesh(shape, material);
++      lists.push(beastBuffer(shape, MANY.high));
++      shape.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 60);
++      mesh.name = `herd ${breed}`; mesh.castShadow = mesh.receiveShadow = true; mesh.visible = false;
++      group.add(mesh);
++      return mesh;
++    });
++    drawn.set(breed, it = { breed, meshes, lists });
++    return it;
++  };
++  const hide = () => { for (const { meshes } of drawn.values()) for (const m of meshes) m.visible = false; };
++  const leave = () => { herd = herdsLive.herd = null; hide(); };
++
++  /** The nearest herd that is not here yet. */
++  const look = (x: number, z: number, many: number) => {
++    const cx = Math.floor(x / CELL), cz = Math.floor(z / CELL), n = Number(getClimateSeed()) || 0;
++    const best: { herd: Herd | null } = { herd: null };
++    let near = SEEN;
++    const ask = (key: string, make: () => Herd | null) => {
++      if (!cells.has(key)) { cells.set(key, make()); if (cells.size > 90) cells.delete(cells.keys().next().value!); }
++      const h = cells.get(key), d = h ? Math.hypot(h.x - x, h.z - z) : SEEN;
++      if (h && d < near && (d > UNSEEN || time < 20)) { near = d; best.herd = h; } // nobody sees them come out of the air
++    };
++    if (Math.hypot(x, z) < 500) ask('home', () => homeHerd(n, landAt));
++    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) ask(`${cx + i}_${cz + j}`, () => herdIn(cx + i, cz + j, n, landAt));
++    const of = best.herd;
++    if (!of) return;
++    herd = herdsLive.herd = new Roaming(of, many, makeSeededRandom(`herd ${of.key} ${n}`), ground);
++    const { coats: all } = BREEDS[of.breed];
++    coats = new Float32Array(herd.beasts.length * 4); was = new Float32Array(herd.beasts.length * 8).fill(NaN);
++    herd.beasts.forEach((b, i) => { colour.set(all[Math.floor(b.dice * all.length)]!).multiplyScalar(0.88 + ((b.dice * 7) % 0.24)); coats.set([colour.r, colour.g, colour.b, COAT[of.breed]], i * 4); });
++  };
++
++  /** Writes each beast into the list of the near or the far, about the herd's own middle: a float has no room for a place ten thousand metres out. */
++  const write = (h: Roaming, eye: THREE.Vector3, fineM: number) => {
++    const { meshes, lists } = drawnOf(h.of.breed), n = [0, 0], first = Number.isNaN(was[0]!), mx = h.x, mz = h.z, my = h.beasts[0]!.floor;
++    for (let i = 0; i < h.beasts.length; i++) {
++      const b = h.beasts[i]!, k = Math.hypot(b.x - eye.x, b.y - eye.y, b.z - eye.z) < fineM ? 0 : 1, to = lists[k]!.array as Float32Array, o = n[k]! * BEAST_STRIDE, w = i * 8, far = Math.hypot(b.x - eye.x, b.z - eye.z), size = b.size * Math.min(1, Math.max(0, (SEEN + 40 - far) / 40));
++      n[k]!++;
++      to[o] = b.x - mx; to[o + 1] = b.y - my; to[o + 2] = b.z - mz; to[o + 3] = b.yaw; to[o + 4] = b.phase; to[o + 5] = b.gait; to[o + 6] = b.graze; to[o + 7] = b.dice;
++      to[o + 8] = b.slope; to[o + 9] = b.bank; to[o + 10] = b.look; to[o + 11] = size;
++      for (let q = 0; q < 8; q++) to[o + 12 + q] = first ? to[o + q]! : was[w + q]!;
++      // Where it stood a frame ago is told from where the mesh was then, and a stride that began anew goes on from below nought.
++      if (!first && to[o + 16]! > b.phase + 0.5) to[o + 16]! -= 1;
++      for (let q = 0; q < 4; q++) to[o + 20 + q] = coats[i * 4 + q]!;
++      for (let q = 0; q < 8; q++) was[w + q] = to[o + q]!;
++    }
++    meshes.forEach((m, k) => {
++      m.visible = n[k]! > 0;
++      m.position.set(mx, my, mz);
++      (m.geometry as THREE.InstancedBufferGeometry).instanceCount = n[k]!;
++      const l = lists[k]!;
++      l.clearUpdateRanges(); l.addUpdateRange(0, n[k]! * BEAST_STRIDE); l.needsUpdate = true;
++    });
++  };
++
++  return {
++    group,
++    step(delta: number, camera: THREE.Camera) {
++      const st = useGameStore.getState(), p = st.playerPosition, here = getClimateSeed();
++      time += delta;
++      if (!p) return;
++      if (seed !== here) { seed = here; cells.clear(); leave(); }
++      if (Math.hypot(p.x - wx, p.z - wz) > 40) { time = 0; looks = 9; } // carried to another place, they find its herd at home
++      wx = p.x; wz = p.z;
++      const under = inTheDark() > 0.5;
++      if ((looks += delta) > 0.7) {
++        looks = 0;
++        if (herd && Math.hypot(herd.x - p.x, herd.z - p.z) > SEEN + 45) leave();
++        if (!herd && !under) look(p.x, p.z, MANY[st.qualityTier]);
++      }
++      if (!herd) { sound(0, 0, camera, 0, 0); return; }
++      // How fast each player goes is told from where they were.
++      const who = players().map(({ id, x, z }) => {
++        const f = feet.get(id) ?? { x, z, speed: 0 };
++        if (delta > 0) f.speed += (Math.min(30, Math.hypot(x - f.x, z - f.z) / delta) - f.speed) * Math.min(1, delta * 6);
++        f.x = x; f.z = z; feet.set(id, f);
++        return f;
++      });
++      herd.step(delta, who);
++      group.visible = !under;
++      if (under) return;
++      write(herd, camera.position, FINE_M[st.qualityTier]);
++      // The ground they tear up, behind those in the rear, and the thunder of it.
++      let runs = 0;
++      for (const b of herd.beasts) runs += Math.max(0, b.gait);
++      const far = Math.hypot(herd.x - p.x, herd.z - p.z);
++      dust += delta * Math.min(14, runs * 0.4);
++      while (dust > 1) {
++        dust -= 1;
++        const b = herd.beasts[Math.floor(Math.random() * herd.beasts.length)]!;
++        if (b.gait > 0.5 && b.leapt < 0 && far < 120) GameMethods.scatter?.dust(b.x - Math.sin(b.yaw) * 0.5, b.floor + 0.1, b.z - Math.cos(b.yaw) * 0.5, DUST[herd.of.breed], 0.75, 1, 0.2, 0.3);
++      }
++      sound(runs, far, camera, herd.x, herd.z);
++    },
++    dispose() { leave(); for (const { meshes } of drawn.values()) for (const m of meshes) m.geometry.dispose(); material.dispose(); sound(0, 0, null, 0, 0); },
++  };
++}
++
++/** They come once the first picture of the world is there. */
++export function HerdsView() {
++  const [herds, setHerds] = useState<ReturnType<typeof makeHerds> | null>(null);
++  useEffect(() => {
++    let gone = false, mine: ReturnType<typeof makeHerds> | null = null;
++    void shown().then(() => { if (!gone) setHerds(mine = makeHerds()); });
++    return () => { gone = true; mine?.dispose(); };
++  }, []);
++  useFrame(({ camera }, delta) => herds?.step(Math.min(worldDelta(delta), 0.1), camera));
++  return herds && <primitive object={herds.group} />;
++}
+diff --git a/frontend/src/world/herds.test.ts b/frontend/src/world/herds.test.ts
+new file mode 100644
+index 000000000..0f5e914ac
+--- /dev/null
++++ b/frontend/src/world/herds.test.ts
+@@ -0,0 +1,62 @@
++import { describe, expect, it } from 'vitest';
++import { makeSeededRandom } from '../game/seededRandom.ts';
++import { herdIn, homeHerd, Roaming, type Ground, type Herd } from './herds.ts';
++
++const home: Herd = { key: '0_0', x: 0, z: 0, breed: 'lyrehorn' };
++const flat: Ground = { height: () => 40, open: () => true };
++const far = [{ x: 900, z: 900, speed: 0 }];
++const made = (ground = flat) => new Roaming(home, 40, makeSeededRandom('a herd'), ground);
++const run = (h: Roaming, seconds: number, who: { x: number; z: number; speed: number }[] = far, each?: () => void) => { for (let i = 0; i < seconds * 30; i++) { h.step(1 / 30, who); each?.(); } };
++
++describe('a herd', () => {
++  it('feeds together, most of them with their heads down, and nobody slides over the ground', () => {
++    const h = made();
++    run(h, 12, far, () => { for (const b of h.beasts) if (b.gait === -1) expect(b.v).toBeLessThan(0.01); });
++    expect(h.mode).toBe('graze');
++    expect(h.beasts.filter((b) => b.graze > 0.5).length).toBeGreaterThan(h.beasts.length / 2);
++    expect(Math.max(...h.beasts.map((b) => Math.hypot(b.x - h.x, b.z - h.z)))).toBeLessThan(30);
++  });
++  it('lets one who walks come nearer than one who runs, and lifts its heads first', () => {
++    const h = made(), edge = Math.max(...h.beasts.map((b) => b.z));
++    run(h, 2, [{ x: h.x, z: edge + 19, speed: 1.5 }]);
++    expect(h.mode).toBe('graze');
++    expect(h.beasts.filter((b) => b.graze > 0.5).length).toBeLessThan(4);
++    run(h, 0.1, [{ x: h.x, z: edge + 19, speed: 6 }]);
++    expect(h.mode).toBe('run');
++  });
++  it('runs from whoever scared it, all of it, and comes to rest again', () => {
++    const h = made();
++    run(h, 0.1, [{ x: 0, z: 30, speed: 7 }]);
++    run(h, 5);
++    expect(h.z).toBeLessThan(-20);
++    expect(h.beasts.every((b) => b.v > 7 && b.gait > 0.9)).toBe(true);
++    run(h, 30);
++    expect(h.mode).toBe('graze');
++    expect(h.beasts.every((b) => b.v < 1.2)).toBe(true);
++  });
++  it('parts round one who stands in its way', () => {
++    const h = made(), at = { x: 0, z: -70, speed: 0 };
++    h.run(Math.PI, 0, 40, 12);
++    let nearest = 1e9;
++    run(h, 9, [at], () => { for (const b of h.beasts) nearest = Math.min(nearest, Math.hypot(b.x - at.x, b.z - at.z)); });
++    expect(nearest).toBeGreaterThan(1.1);
++  });
++  it('does not run into the water', () => {
++    const shore: Ground = { height: () => 40, open: (_x, z) => z > -60 }, h = made(shore);
++    h.run(Math.PI, 0, 30, 16);
++    let furthest = 0;
++    run(h, 16, far, () => { furthest = Math.min(furthest, ...h.beasts.map((b) => b.z)); });
++    expect(furthest).toBeGreaterThan(-68);
++  });
++  it('is found where there is room, on dry open land away from the village, and the same on every page', () => {
++    const plain = () => ({ biome: 'savanna' as const, isWater: false, groundY: 40 }), all = [];
++    for (let i = -5; i <= 5; i++) for (let j = -5; j <= 5; j++) { const h = herdIn(i, j, 7, plain); if (h) all.push(h); expect(herdIn(i, j, 7, plain)).toEqual(h); }
++    expect(all.length).toBeGreaterThan(45);
++    expect(all.every((h) => Math.hypot(h.x, h.z) >= 130)).toBe(true);
++    const first = homeHerd(7, (x) => ({ biome: x > 0 ? 'plains' : 'forest', isWater: x > 160, groundY: 40 }))!;
++    expect(first.breed).toBe('horse');
++    expect(Math.hypot(first.x, first.z)).toBeLessThan(240);
++    expect(herdIn(1, 1, 7, () => ({ biome: 'forest', isWater: false, groundY: 40 }))).toBeNull();
++    expect(herdIn(1, 1, 7, () => ({ biome: 'savanna', isWater: true, groundY: 27 }))).toBeNull();
++  });
++});
+diff --git a/frontend/src/world/herds.ts b/frontend/src/world/herds.ts
+new file mode 100644
+index 000000000..e4ef330ae
+--- /dev/null
++++ b/frontend/src/world/herds.ts
+@@ -0,0 +1,231 @@
++// herds.ts: the great herds of the open land. They graze, lift their heads when somebody comes, and run as one: the alarm goes through them like a wind through
++// grass, they keep off water, rock and houses, and part round whoever stands in their way. Now and then they run for the joy of it, past whoever is there
++// to see. How they look and move their legs is render/herdMaterial.ts. Each page has its own, as it has its own birds.
++import { hash01 } from '../game/grassVariation.ts';
++import type { BiomeName } from './biomeTable.ts';
++
++export type Breed = 'lyrehorn' | 'oryx' | 'caribou' | 'horse';
++/** Which land each lives on. In a wood there is no room for one. */
++const LIVES: Partial<Readonly<Record<BiomeName, Breed>>> = { savanna: 'lyrehorn', plains: 'horse', meadow: 'horse', desert: 'oryx', mesa: 'oryx', snow: 'caribou' };
++/** How big one is beside its model, how many of a full herd there are, what it runs at, metres a second, how high it leaps for joy, and the colours of its coat. */
++export const BREEDS: Readonly<Record<Breed, { size: number; share: number; speed: number; leap: number; coats: readonly string[] }>> = {
++  lyrehorn: { size: 0.98, share: 1, speed: 13, leap: 1.25, coats: ['#c0925f', '#cb9e6a', '#b3834f', '#c69a6c'] },
++  oryx: { size: 1.12, share: 0.55, speed: 12, leap: 0.3, coats: ['#cdbfa6', '#d6c9b4', '#c0b29a'] },
++  caribou: { size: 1.1, share: 0.9, speed: 11.5, leap: 0.35, coats: ['#8a705b', '#9a826b', '#775f4d', '#a58d76'] },
++  horse: { size: 1.2, share: 0.5, speed: 14, leap: 0.4, coats: ['#8e4722', '#a85f2e', '#c4a472', '#6a6764', '#3a2e29', '#d6c096', '#b3aea7', '#7a3d20'] },
++};
++
++/** A square of land that may hold a herd, metres, and how far off one is still there. */
++export const CELL = 330, SEEN = 250;
++/** Nearer the village than this none comes, metres. */
++const VILLAGE = 95;
++/** One who runs scares them from here, one who walks from nearer, and one who stands still from nearer yet, metres from the nearest of them. */
++const RUNS_M = 27, WALKS_M = 12, STANDS_M = 4;
++
++export interface Herd { key: string; x: number; z: number; breed: Breed }
++export interface Land { biome: BiomeName; isWater: boolean; groundY: number }
++/** The herd whose place is about (x, z), if they have the room there: dry, open and even enough. */
++function roomAt(x: number, z: number, key: string, landAt: (x: number, z: number) => Land): Herd | null {
++  const here = landAt(x, z), breed = LIVES[here.biome];
++  if (!breed || here.isWater || Math.hypot(x, z) < VILLAGE + 35) return null;
++  let room = 0;
++  for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2, r = k % 2 ? 34 : 18, l = landAt(x + Math.cos(a) * r, z + Math.sin(a) * r); if (!l.isWater && LIVES[l.biome] && Math.abs(l.groundY - here.groundY) < r * 0.3) room++; }
++  return room >= 7 ? { key, x, z, breed } : null;
++}
++/** Every world has one within sight of the village, on the first good land round it, so that whoever sets out meets it. */
++export function homeHerd(seed: number, landAt: (x: number, z: number) => Land): Herd | null {
++  const from = hash01(seed | 0, 77, 5) * Math.PI * 2;
++  for (const r of [140, 165, 195, 230]) for (let i = 0; i < 16; i++) {
++    const a = from + (i / 16) * Math.PI * 2, h = roomAt(Math.sin(a) * r, Math.cos(a) * r, 'home', landAt);
++    if (h) return h;
++  }
++  return null;
++}
++/** The herd of a square of land, or null: about six in ten that have the room hold one. */
++export function herdIn(cx: number, cz: number, seed: number, landAt: (x: number, z: number) => Land): Herd | null {
++  const of = (n: number) => hash01(cx * 5113 + n * 97, cz * 8513 + n * 29, seed | 0);
++  if (of(1) > 0.62) return null;
++  // Three places in it are looked at: the first with room for them all is theirs.
++  for (let i = 0; i < 3; i++) {
++    const h = roomAt((cx + 0.12 + of(2 + i * 2) * 0.76) * CELL, (cz + 0.12 + of(3 + i * 2) * 0.76) * CELL, `${cx}_${cz}`, landAt);
++    if (h) return h;
++  }
++  return null;
++}
++
++export interface Beast {
++  x: number; y: number; z: number; yaw: number; /** Metres a second. */ v: number;
++  /** Where in its stride it is; how much of a gallop that is, under 0 where it stands; how far down its head is; how far round it looks, radians. */
++  phase: number; gait: number; graze: number; look: number;
++  slope: number; bank: number; size: number; dice: number;
++  /** Where it means to feed, and till when it stays there. */ spotX: number; spotZ: number; stays: number;
++  /** Its place in the herd that runs, 0 in front to 1 behind and -1 to 1 across; when the alarm reaches it. */ back: number; across: number; starts: number;
++  /** Seconds into a leap, or -1; how high it goes; and what it goes round a tree by. */ leapt: number; high: number; round: number; floor: number;
++}
++export interface Who { x: number; z: number; /** Metres a second. */ speed: number }
++/** The ground at a place, or null where none is known; `open` where a herd may run. */
++export interface Ground { height: (x: number, z: number) => number | null; open: (x: number, z: number) => boolean }
++
++const TAU = Math.PI * 2, LEAP_S = 0.78;
++const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
++const smooth = (a: number, b: number, v: number) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
++/** The shorter way round from `a` to `b`. */
++const way = (a: number, b: number) => { const d = (((b - a) % TAU) + TAU) % TAU; return d > Math.PI ? d - TAU : d; };
++const WAYS = [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2, Math.PI] as const;
++
++/** One herd, as it lives while somebody is near. */
++export class Roaming {
++  readonly beasts: Beast[]; readonly of: Herd;
++  mode: 'graze' | 'run' = 'graze';
++  /** Its middle. */ x: number; z: number;
++  /** How much they mind somebody, 0 to 1. */ wary = 0;
++  private time = 0; private until = 0; private next: number; private turn = 0;
++  /** Who leads: where, which way and how fast. */ private lx: number; private lz: number; private heading = 0; private speed = 0; private bend = 0; private calm = 0; private asked = 0; private aim: { x: number; z: number } | null = null;
++  private readonly draw: () => number; private readonly ground: Ground;
++
++  constructor(of: Herd, many: number, draw: () => number, ground: Ground) {
++    this.of = of; this.draw = draw; this.ground = ground; this.x = this.lx = of.x; this.z = this.lz = of.z;
++    const { size } = BREEDS[of.breed], n = Math.max(8, Math.round(many * BREEDS[of.breed].share)), wide = 3.5 + Math.sqrt(n) * 2.3;
++    this.next = 14 + draw() * 22;
++    this.beasts = Array.from({ length: n }, (_, i) => {
++      const a = draw() * TAU, r = Math.sqrt(draw()) * wide, x = of.x + Math.cos(a) * r, z = of.z + Math.sin(a) * r, y = ground.height(x, z) ?? 0;
++      return {
++        x, y, z, yaw: draw() * TAU, v: 0, phase: draw(), gait: -1, graze: draw() < 0.7 ? 1 : 0, look: 0, slope: 0, bank: 0, dice: draw() * 0.999, floor: y,
++        size: size * (i % 7 === 3 ? 0.62 + 0.1 * draw() : 0.9 + 0.17 * draw()), // one in seven is a young one
++        spotX: x, spotZ: z, stays: draw() * 9, back: i / n, across: draw() * 2 - 1, starts: 0, leapt: -1, high: 0, round: 0,
++      };
++    });
++  }
++
++  /** They go: along `heading`, the nearest to (x, z) first. */
++  run(heading: number, x: number, z: number, seconds: number) {
++    if (this.mode === 'graze') { this.lx = this.x; this.lz = this.z; this.speed = 0; this.heading = heading; }
++    this.mode = 'run'; this.until = this.time + seconds; this.calm = this.time + 2.6; this.bend = (this.draw() < 0.5 ? -1 : 1) * (0.05 + 0.13 * this.draw());
++    // Those in front are in front from the first: each takes the place in the herd that it stands nearest to.
++    const s = Math.sin(heading), c = Math.cos(heading), order = [...this.beasts].sort((a, b) => b.x * s + b.z * c - (a.x * s + a.z * c)), wide = 4 + this.beasts.length * 0.14;
++    order.forEach((b, i) => { b.back = i / order.length; b.across = clamp(((b.x - this.x) * c - (b.z - this.z) * s) / wide, -1, 1); b.starts = this.time + Math.hypot(b.x - x, b.z - z) * 0.022 + b.dice * 0.25; });
++  }
++
++  /** Whether they can go that way for the next while. */
++  private free(heading: number) {
++    const s = Math.sin(heading), c = Math.cos(heading);
++    let last = this.ground.height(this.lx, this.lz);
++    for (const d of [9, 19, 31]) {
++      const x = this.lx + s * d, z = this.lz + c * d;
++      if (!this.ground.open(x, z)) return false;
++      const y = this.ground.height(x, z);
++      if (y !== null && last !== null && Math.abs(y - last) > 6.5) return false;
++      last = y;
++    }
++    return true;
++  }
++
++  step(dt: number, who: readonly Who[]) {
++    this.time += dt; this.turn++;
++    const { beasts } = this, n = beasts.length, { speed, leap } = BREEDS[this.of.breed];
++    let mx = 0, mz = 0;
++    for (const b of beasts) { mx += b.x; mz += b.z; }
++    this.x = mx / n; this.z = mz / n;
++    // Who is nearest to any of them, and how near.
++    let near = 1e9, by: Who | null = null;
++    for (const w of who) if (Math.hypot(w.x - this.x, w.z - this.z) < near + 60) for (const b of beasts) { const d = Math.hypot(w.x - b.x, w.z - b.z); if (d < near) { near = d; by = w; } }
++    const scares = by ? (by.speed > 3.2 ? RUNS_M : by.speed > 0.4 ? WALKS_M : STANDS_M) : 0;
++    this.wary += clamp((by && near < Math.max(scares * 2, 14) ? 1 : 0) - this.wary, -dt * 0.35, dt * 2.2);
++    if (by && this.mode === 'graze' && near < scares) this.run(Math.atan2(this.x - by.x, this.z - by.z) + (this.draw() - 0.5) * 0.7, by.x, by.z, 11 + this.draw() * 6);
++    else if (by && this.mode === 'graze' && this.time > this.next) {
++      const far = Math.hypot(by.x - this.x, by.z - this.z);
++      if (far > 34 && far < 175) {
++        // For the joy of it, and by whoever is there: past them, at twenty paces.
++        const to = Math.atan2(by.x - this.x, by.z - this.z), side = this.draw() < 0.5 ? -1 : 1;
++        this.aim = { x: by.x + Math.cos(to) * 19 * side, z: by.z - Math.sin(to) * 19 * side };
++        this.run(Math.atan2(this.aim.x - this.x, this.aim.z - this.z), this.x, this.z, far / speed + 7 + this.draw() * 4);
++        this.calm = this.time + far / speed + 1;
++      }
++      this.next = this.time + 42 + this.draw() * 40;
++    }
++    if (this.mode === 'run') this.lead(dt, speed);
++    const s = Math.sin(this.heading), c = Math.cos(this.heading), runs = this.mode === 'run', long = 4 + n * 0.42, wide = 4 + n * 0.14;
++    for (let i = 0; i < n; i++) {
++      const b = beasts[i]!, off = runs && this.time > b.starts;
++      let vx = 0, vz = 0;
++      if (off) {
++        const back = b.back * long, across = b.across * wide * (0.75 + 0.35 * Math.sin(this.time * 0.6 + b.dice * 40)), px = this.lx - s * back + c * across - b.x, pz = this.lz - c * back - s * across - b.z, d = Math.hypot(px, pz) || 1, pull = Math.min(5, d * 0.5) / d;
++        vx = s * this.speed + px * pull; vz = c * this.speed + pz * pull;
++      } else if (this.time > b.stays) {
++        const dx = b.spotX - b.x, dz = b.spotZ - b.z, d = Math.hypot(dx, dz);
++        if (d < 0.7 || this.time > b.stays + 9) {
++          // It stays and feeds, and then sees a better tuft near its own, never far from the others.
++          b.stays = this.time + 3 + this.draw() * 11;
++          const a = this.draw() * TAU, r = 1.5 + this.draw() * 4.5, k = Math.hypot(b.x - this.x, b.z - this.z) > 4 + Math.sqrt(n) * 2.4 ? 0.35 : 0;
++          b.spotX = b.x + Math.cos(a) * r + (this.x - b.x) * k; b.spotZ = b.z + Math.sin(a) * r + (this.z - b.z) * k;
++          if (!this.ground.open(b.spotX, b.spotZ)) { b.spotX = this.x; b.spotZ = this.z; }
++        } else if (this.wary < 0.5) { vx = (dx / d) * 0.95; vz = (dz / d) * 0.95; }
++      }
++      // Each keeps clear of the next, and at a run of whoever stands in the way.
++      const room = off ? 2.7 : 1.7, push = off ? 5 : 1.1;
++      for (let j = 0; j < n; j++) {
++        if (j === i) continue;
++        const o = beasts[j]!, dx = b.x - o.x, dz = b.z - o.z, d2 = dx * dx + dz * dz;
++        if (d2 < room * room && d2 > 1e-6) { const d = Math.sqrt(d2), k = ((1 - d / room) * push) / d; vx += dx * k; vz += dz * k; }
++      }
++      if (off) {
++        for (const w of who) { const dx = b.x - w.x, dz = b.z - w.z, d = Math.hypot(dx, dz) || 1; if (d < 8) { const k = ((1 - d / 8) * 15) / d; vx += dx * k; vz += dz * k; } }
++        if (b.round) { vx += Math.cos(b.yaw) * b.round; vz -= Math.sin(b.yaw) * b.round; }
++      }
++      this.move(b, i, dt, vx, vz, off, leap, by);
++    }
++  }
++
++  private lead(dt: number, speed: number) {
++    let want = this.heading;
++    if (this.aim) {
++      const dx = this.aim.x - this.lx, dz = this.aim.z - this.lz;
++      if (Math.hypot(dx, dz) < 14 || this.time > this.calm) this.aim = null; else want = Math.atan2(dx, dz);
++    } else if (this.time > this.calm) {
++      const hx = this.of.x - this.lx, hz = this.of.z - this.lz;
++      want = Math.hypot(hx, hz) > 150 ? Math.atan2(hx, hz) : this.heading + this.bend;
++    }
++    if ((this.asked += dt) > 0.15) {
++      this.asked = 0;
++      const free = WAYS.find((w) => this.free(want + w));
++      if (free === undefined) this.until = 0; else if (free) { want += free; this.bend = Math.sign(free) * Math.abs(this.bend); this.heading += clamp(way(this.heading, want), -0.3, 0.3); }
++    }
++    this.heading += clamp(way(this.heading, want), -dt * 0.9, dt * 0.9);
++    const over = this.time > this.until;
++    this.speed += clamp((over ? 0 : speed) - this.speed, -dt * 4.2, dt * 5.5);
++    this.lx += Math.sin(this.heading) * this.speed * dt; this.lz += Math.cos(this.heading) * this.speed * dt;
++    if (over && this.speed < 1.5) {
++      this.mode = 'graze'; this.next = this.time + 42 + this.draw() * 40; this.aim = null;
++      for (const b of this.beasts) { b.spotX = b.x + (this.draw() - 0.5) * 5; b.spotZ = b.z + (this.draw() - 0.5) * 5; b.stays = this.time + this.draw() * 5; b.round = 0; }
++    }
++  }
++
++  private move(b: Beast, i: number, dt: number, vx: number, vz: number, off: boolean, leap: number, by: Who | null) {
++    const want = Math.hypot(vx, vz), goes = want > 0.25, turns = goes ? clamp(way(b.yaw, Math.atan2(vx, vz)), -dt * (off ? 3.4 : 1.5), dt * (off ? 3.4 : 1.5)) : 0;
++    b.yaw += turns;
++    // It slows for a turn it cannot make at that pace.
++    const to = goes ? want * (0.35 + 0.65 * smooth(1.6, 0.4, Math.abs(way(b.yaw, Math.atan2(vx, vz))))) : 0;
++    b.v = Math.max(0, b.v + clamp(to - b.v, -dt * (off ? 7 : 5), dt * (off ? 8.5 : 1.6)));
++    const s = Math.sin(b.yaw), c = Math.cos(b.yaw);
++    b.x += s * b.v * dt; b.z += c * b.v * dt;
++    const run = smooth(2.6, 7.5, b.v), air = b.leapt >= 0;
++    b.gait = b.v < 0.5 ? -1 + 0.8 * b.v : run;
++    b.phase = (b.phase + ((b.v * dt) / (b.size * (1.25 + (4.3 - 1.25) * run))) * (air ? 0.45 : 1)) % 1;
++    b.bank += (clamp((-turns / Math.max(dt, 1e-3)) * b.v * 0.02, -0.28, 0.28) - b.bank) * Math.min(1, dt * 5);
++    // Head down to feed, up to look, and round to whoever comes.
++    const feeds = b.v < 1.1 && this.wary < 0.3 + b.dice * 0.4 && Math.sin(this.time * (0.13 + b.dice * 0.1) + b.dice * 60) > -0.45;
++    b.graze += clamp((feeds ? 1 : 0) - b.graze, -dt * 2.6, dt * 1.1);
++    const round = by && this.wary > 0.3 && !off ? clamp(way(b.yaw, Math.atan2(by.x - b.x, by.z - b.z)), -1.1, 1.1) : 0;
++    b.look += clamp(round - b.look, -dt * 2.4, dt * 2.4);
++    // The ground under it and a step ahead: a few of them ask each frame.
++    if ((i + this.turn) % (off ? 3 : 9) === 0) {
++      const g0 = this.ground.height(b.x, b.z), g1 = this.ground.height(b.x + s * 1.3, b.z + c * 1.3), g2 = off ? this.ground.height(b.x + s * 5, b.z + c * 5) : null;
++      if (g0 !== null && Math.abs(g0 - b.floor) < 1.6 + b.v * 0.2) { b.floor = g0; if (g1 !== null && Math.abs(g1 - g0) < 1.6) b.slope += (clamp(Math.atan((g1 - g0) / 1.3), -0.6, 0.6) - b.slope) * 0.5; }
++      // A tree or a rock ahead: round it, to the side it is on its way to.
++      b.round = g2 !== null && g2 - b.floor > 2.6 ? (b.round || (b.dice < 0.5 ? -9 : 9)) : 0;
++    } else b.floor += Math.tan(b.slope) * b.v * dt;
++    if (air) { b.leapt += dt; if (b.leapt > LEAP_S) b.leapt = -1; } else if (run > 0.9 && this.draw() < dt * 0.16) { b.leapt = 0; b.high = leap * (0.45 + 0.55 * this.draw()); }
++    const u = b.leapt / LEAP_S, y = b.floor + (b.leapt >= 0 ? b.high * 4 * u * (1 - u) : 0);
++    b.y += (y - b.y) * Math.min(1, dt * 16);
++  }
++}

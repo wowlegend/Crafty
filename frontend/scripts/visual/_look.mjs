@@ -56,6 +56,28 @@ const wading = ({ S, L, ms }) => {
   cam.rotation.x += ((on ? 0.04 : 0.2) - cam.rotation.x) * k * 0.6; // and there they stop, and look up at the mountain and the stars
   C.setStick(0, on && ms > 500 ? 1 : 0);
 };
+/** A newcomer meets the wild horses near the village (world/herds.ts): they look up, and then whoever films runs at them, among them and after them. */
+const meet = async ({ S, store, use, clock }) => {
+  const [{ setStick }, { mobsQuery, ecs }, { setView }, { herdsLive }, { surfaceBlockAt, getClimateSeed }, { homeHerd }] = await Promise.all(['/src/input/inputState.ts', '/src/ecs/world.ts', '/src/fight/viewPick.ts', '/src/world/HerdsView.tsx', '/src/world/climate.ts', '/src/world/herds.ts'].map(use));
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
+  store.setState({ ambientGroups: { place: () => null }, _spawnTime: 0, hearthLit: true, hearthFlame: 1 });
+  setView('behind');
+  const home = homeHerd(Number(getClimateSeed()) || 0, (x, z) => surfaceBlockAt(Math.floor(x), Math.floor(z))), n = Math.hypot(home.x, home.z), k = (n - 44) / n, x = home.x * k, z = home.z * k, cam = S().gameCamera;
+  S().playerRigidBodyRef.current.setTranslation({ x, y: (S().getMobGroundLevel(x, z) ?? surfaceBlockAt(x, z).groundY + 1) + 1.6, z }, true);
+  cam.rotation.order = 'YXZ'; cam.rotation.set(0.02, Math.atan2(x - home.x, z - home.z), 0);
+  for (let i = 0; i < 600 && !herdsLive.herd; i++) await clock.step(33);
+  if (!herdsLive.herd) throw new Error('no herd came');
+  window.__meet = { setStick, live: herdsLive, ms: 0 };
+  for (let i = 0; i < 40; i++) await clock.step(33);
+};
+const meeting = ({ S, L, ms }) => {
+  L.clearHostiles({ radius: 400 });
+  const C = window.__meet, s = S(), cam = s.gameCamera, dt = Math.max(0, ms - C.ms) / 1000, at = s.playerRigidBodyRef.current.translation(), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a)), h = C.live.herd;
+  C.ms = ms;
+  if (h) cam.rotation.y += wrap(Math.atan2(at.x - h.x, at.z - h.z) - cam.rotation.y) * Math.min(1, dt * 2.2);
+  cam.rotation.x += (0.03 - cam.rotation.x) * Math.min(1, dt * 2);
+  C.setStick(0, ms > 3200 ? 1 : ms > 700 ? 0.5 : 0);
+};
 /** The mountain's crown comes home, a piece for each of the six places (world/crown.ts), as the gold climbs. */
 const crown = async ({ use }) => {
   const [{ crownLive }, { islebackLive }, { visitAt }] = await Promise.all(['/src/world/crown.ts', '/src/world/islebackHere.ts', '/src/world/islebackWay.ts'].map(use));
@@ -77,6 +99,8 @@ export const LOOK = {
     camera: (t, p) => ({ eye: inPlace(p, [2.5 + ease(t) * 5.5, 4.4 + ease(t) * 1.6, 1.6 + ease(t) * 3.4]), look: inPlace(p, [22, 8 + ease(t) * 30, 100]), fov: 62 - ease(t) * 6 }) },
   'jungle-falls': { size: [1280, 720], at: 0.16, weather: 'fair', seconds: 9, where: byJungleFalls, wait: 12000,
     camera: (t, p) => ({ eye: inPlace(p, [-3 - ease(t) * 4, 5 + ease(t) * 2.4, 1 + ease(t) * 2]), look: inPlace(p, [-64, 10 + ease(t) * 26, 50]), fov: 62 - ease(t) * 6 }) },
+  herds: { size: [1280, 720], at: 0.11, weather: 'fair', seconds: 16, ready: meet, each: meeting, begin: () => {}, wait: 12000 },
+  'herds-dusk': { size: [1280, 720], at: 0.465, weather: 'fair', seconds: 16, ready: meet, each: meeting, begin: () => {}, wait: 12000 },
   climb: { size: [1280, 720], at: 0.27, weather: 'fair', seconds: 17, ready: climb, each: climbing, begin: () => {}, wait: 12000 },
   wade: { size: [1280, 720], at: 0.71, weather: 'fair', seconds: 13, ready: wade, each: wading, begin: () => {}, wait: 12000 },
   // A storm (render/stormBreak.ts): the same first steps in it by day and by night, and a look round from the hill, out of the dark of it and to where it ends.
