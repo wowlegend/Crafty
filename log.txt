@@ -1,0 +1,10 @@
+ok   title (9 s played in 19 s) {} {"steps":263,"films":1}
+ok   first fight (34 s played in 18 s) {"weapon":"Militia Sword","dug":0} {"steps":1028,"swings":28,"casts":10,"dodges":4,"roars":1,"metres":163}
+  ... anything goes, 45 s: 5431 steps, {"at":[2.4,98.9,-92.4],"health":"230/230","alive":true,"level":4,"coins":68,"day":true,"night":0,"story":{"index":0},"missionHere":"rift","goal":null,"record":{"heard":true,"seen":true,"best":0,"run":{"id":1798682534,"wave":1,"phase":"fight"}},"foes":["skitterling 3 m"],"panel":[]}
+  ... anything goes, 90 s: 7603 steps, {"at":[9.1,53.5,17.4],"health":"196/230","alive":true,"level":4,"coins":84,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":["showSettings"]}
+ok   anything goes (364 s played in 131 s) {"where":"mirror","acts":397,"buttons":77,"panels":"Settings Picture QuestLog Inventory BuildingTools FieldGuide Controls Powers Achievements Credits WorldManager","falls":0} {"steps":11017,"swings":7,"dodges":1,"roars":1,"jumps":59,"metres":1886}
+       178s on the way to the mirror: walking to mirror (1, -273), no nearer than 150.2 m for 100 s and 7 ways round
+       178s presses anything at mirror
+ok   save and reload (20 s played in 10 s) {"moved":0} {}
+
+robot (touch, dice 1684, land 5586902043): 4 of 4 legs, 7 min of play in 3.0 min

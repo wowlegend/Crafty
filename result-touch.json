@@ -1,0 +1,81 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1684,
+ "land": 5586902043,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 8.679,
+   "real": 18.715599999999977,
+   "did": {
+    "steps": 263,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Militia Sword",
+    "dug": 0
+   },
+   "game": 33.924,
+   "real": 18.292400000000022,
+   "did": {
+    "steps": 1028,
+    "swings": 28,
+    "casts": 10,
+    "dodges": 4,
+    "roars": 1,
+    "metres": 163
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "mirror",
+    "acts": 397,
+    "buttons": 77,
+    "panels": "Settings Picture QuestLog Inventory BuildingTools FieldGuide Controls Powers Achievements Credits WorldManager",
+    "falls": 0
+   },
+   "game": 363.561,
+   "real": 131.21659999999997,
+   "did": {
+    "steps": 11017,
+    "swings": 7,
+    "dodges": 1,
+    "roars": 1,
+    "jumps": 59,
+    "metres": 1886
+   },
+   "said": [
+    "178s on the way to the mirror: walking to mirror (1, -273), no nearer than 150.2 m for 100 s and 7 ways round",
+    "178s presses anything at mirror"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 9.753,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
