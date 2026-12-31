@@ -1,8 +1,8 @@
 diff --git a/frontend/src/render/coverPropNodeMaterial.ts b/frontend/src/render/coverPropNodeMaterial.ts
-index 8a857cffc..f34d987dc 100644
+index e09ecffb2..7290b0d1b 100644
 --- a/frontend/src/render/coverPropNodeMaterial.ts
 +++ b/frontend/src/render/coverPropNodeMaterial.ts
-@@ -115,7 +115,7 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
+@@ -116,7 +116,7 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
      return n;
    });
    const paint = Fn(([albedo]: [Vec3]) => {

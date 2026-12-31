@@ -1,6 +1,11 @@
 // _look.mjs: this branch's own shots, laid over whatever shots main has at the moment (film.yml).
 const ease = (t) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
 const inPlace = (p, [x, h, z]) => [p.x + Math.cos(p.yaw) * x + Math.sin(p.yaw) * z, p.y + h, p.z - Math.sin(p.yaw) * x + Math.cos(p.yaw) * z];
+/** Where the Upside-Down Tower stands, and a point of its own frame (missions/tower/plan.ts) in the world, in either copy of it. */
+const spire = async () => { const s = window.__craftyEyes.missions().tower.site(); return { x: s.x, y: s.floor, z: s.z, yaw: ((s.turn ?? 0) * Math.PI) / 2 }; };
+const inTower = (p, copy, [x, n, z]) => inPlace(p, copy === 'up' ? [-x, 43 - n, z] : [x, n - 52, z]);
+/** Through three points, slow at both ends. */
+const along = ([a, b, c], t) => { const k = ease(t); return a.map((v, i) => (1 - k) * (1 - k) * v + 2 * k * (1 - k) * b[i] + k * k * c[i]); };
 const calm = ({ L }) => { L.clearHostiles({ radius: 400 }); };
 
 /** A newcomer's first steps, seen from behind them: up the lane, through the gate, and to the fire, where they stop and look up at the broken mountain. */
@@ -75,6 +80,9 @@ export const LOOK = {
   storm: { size: [1280, 720], at: 0.17, weather: 'storm', seconds: 15, ready: climb, each: climbing, begin: () => {}, wait: 14000 },
   'night-storm': { size: [1280, 720], at: 0.72, weather: 'storm', seconds: 13, ready: climb, each: climbing, begin: () => {}, wait: 14000 },
   'storm-round': { size: [1280, 720], at: 0.17, weather: 'storm', seconds: 14, each: calm, wait: 14000, camera: (t) => { const a = 0.55 - ease(t) * 1.75; return { eye: [0, 12, 75], look: [Math.sin(a) * 80, 48, 75 - Math.cos(a) * 80], fov: 62 }; } },
+  // The Upside-Down Tower's hall the right way up, from the pools of its windows to its painted sky; and its library on its head.
+  spire: { size: [1280, 720], at: 0.2, weather: 'fair', seconds: 13, where: spire, each: calm, wait: 9000, camera: (t, p) => ({ eye: inTower(p, 'down', along([[4.6, 1.7, 7.6], [5.4, 2, 4.4], [2.6, 2.3, 3]], t)), look: inTower(p, 'down', along([[1.5, 0.6, -3], [-3, 4, -5], [-2.4, 9.6, -3.5]], t)), fov: 66 }) },
+  'spire-books': { size: [1280, 720], at: 0.2, weather: 'fair', seconds: 12, where: spire, each: calm, wait: 9000, camera: (t, p) => ({ eye: inTower(p, 'up', along([[4.4, 33.4, -4.2], [3.2, 32, -0.6], [1.4, 30.6, 3.4]], t)), look: inTower(p, 'up', along([[-4, 27, 3], [-5, 28, 1], [-5, 29.4, -3]], t)), fov: 70 }) },
   // The wind goes over the meadow and the hills behind it (world/farSward.ts).
   gusts: { size: [1280, 720], at: 0.13, weather: 'fair', seconds: 10, each: calm, wait: 9000, camera: (t) => ({ eye: [2 + ease(t) * 3, 9 - ease(t) * 2, 74 - ease(t) * 6], look: [-6, 48, 10], fov: 60 }) },
   // The great flock of dusk (world/birds.ts) over the village.

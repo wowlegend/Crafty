@@ -14,7 +14,7 @@ index 000000000..c48ddf582
 +It is worked out at half the size the soft light has, by day and night, only where it shows: under trees, and in the open while the light is low. Elsewhere
 +the pass does not run. `window.__craftyPasses` has it as `air`.
 diff --git a/frontend/scripts/perf/play-perf.mjs b/frontend/scripts/perf/play-perf.mjs
-index 9e27f819f..1e928c133 100644
+index 25e89f5b3..4c08f4712 100644
 --- a/frontend/scripts/perf/play-perf.mjs
 +++ b/frontend/scripts/perf/play-perf.mjs
 @@ -61,7 +61,7 @@ const PLACES = {

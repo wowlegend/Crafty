@@ -31,18 +31,18 @@ index ae631c38a..bc432d02f 100644
    });
  
 diff --git a/frontend/src/render/coverPropNodeMaterial.ts b/frontend/src/render/coverPropNodeMaterial.ts
-index 554326528..8a857cffc 100644
+index b9f15b2a8..e09ecffb2 100644
 --- a/frontend/src/render/coverPropNodeMaterial.ts
 +++ b/frontend/src/render/coverPropNodeMaterial.ts
-@@ -9,6 +9,7 @@ import { FIRST_BARK } from './trees/leafLayers.ts';
- import { photograph } from './surface.ts';
+@@ -10,6 +10,7 @@ import { photograph } from './surface.ts';
  import { cutLeaf } from './cutLeaf.ts';
  import { looksBack, stirredAt, stirredWas, windTime, windTimeWas } from './windNode.ts';
+ import { coverReader, coverVaryings, CoverNodeMaterial, eye, nightShare, wader } from './coverNodes.ts';
 +import { grassByNight, petalsGive } from './petalLight.ts';
- import { coverReader, coverVaryings, CoverNodeMaterial, eye, nightShare } from './coverNodes.ts';
  import { gone, sight } from './seeThroughNode.ts';
  import type { CoverMap } from './coverMap.ts';
-@@ -79,7 +80,10 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
+ import type { FoliageTextures } from './trees/foliage.ts';
+@@ -80,7 +81,10 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
      normalLocal.assign(normal);
      world.assign(p);
      const sap = max(fx.y, 0);

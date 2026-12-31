@@ -109,11 +109,11 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      # `[of main]`: main at this moment, timed by this branch's own places; the patches that wait (look-lab/ready) lie beside it.
+      # `[of main]`: main as the patches were made on it, timed by this branch's own places; the patches that wait (look-lab/ready) lie beside it.
       - if: contains(github.event.head_commit.message, '[of main]')
         run: |
           mkdir -p "$RUNNER_TEMP/own"; cp scripts/perf/card-parts.mjs "$RUNNER_TEMP/own/"; cp scripts/dev/look-lab/ready/*.patch "$RUNNER_TEMP/own/"
-          git fetch -q --depth 1 origin main; git checkout -q -f FETCH_HEAD; git log -1 --format='%h %s'
+          git fetch -q --depth 1 origin "$(cat scripts/dev/look-lab/ready/MADE-ON)"; git checkout -q -f FETCH_HEAD; git log -1 --format='%h %s'
           cp "$RUNNER_TEMP/own"/*.mjs scripts/perf/
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium chromium-headless-shell
@@ -166,8 +166,8 @@ jobs:
               for p in "$RUNNER_TEMP"/own/*.patch; do (cd .. && { git apply "$p" || git apply -R --check "$p"; } && echo "with $(basename "$p")") || exit 1; done
               npm run -s build | tail -1; mv build ../b/now
               for b in was now twin now was; do echo "== $b"
-                node scripts/perf/card-parts.mjs --build ../b/$b --screens phone --tiers low --places first,storm,night --rounds 6 --cases 'without the birds'
-                node scripts/perf/card-parts.mjs --build ../b/$b --screens laptop --tiers high --places first,storm,rainforest,night --rounds 4 --cases 'without the birds'; done ;;
+                node scripts/perf/card-parts.mjs --build ../b/$b --screens phone --tiers low --places first,storm,night,spire --rounds 6 --cases 'without the birds'
+                node scripts/perf/card-parts.mjs --build ../b/$b --screens laptop --tiers high --places first,storm,rainforest,night,spire --rounds 4 --cases 'without the birds'; done ;;
             # The birds (world/birds.ts): the doves on the square, a flock in the meadow and those that sail in circles.
             birds) for p in "$RUNNER_TEMP"/own/*.patch; do (cd .. && { git apply "$p" || git apply -R --check "$p"; } && echo "with $(basename "$p")") || exit 1; done
               npm run -s build | tail -1
@@ -202,7 +202,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: |
           mkdir -p "$RUNNER_TEMP/own"; cp scripts/visual/arrivals.mjs scripts/dev/look-lab/ready/*.patch "$RUNNER_TEMP/own/"
-          git fetch -q --depth 1 origin main; git checkout -q -f FETCH_HEAD; git log -1 --format='%h %s'
+          on=main; case "$SAID" in *'[with ready]'*) on=$(cat scripts/dev/look-lab/ready/MADE-ON) ;; esac; git fetch -q --depth 1 origin "$on"; git checkout -q -f FETCH_HEAD; git log -1 --format='%h %s'
           cp "$RUNNER_TEMP/own"/*.mjs scripts/visual/
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium chromium-headless-shell
@@ -240,9 +240,10 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       # `[of main]`: the game as main has it at this moment, seen by this branch's own places and shots.
       - if: contains(github.event.head_commit.message, '[of main]')
+        env: { SAID: '${{ github.event.head_commit.message }}' }
         run: |
           mkdir -p "$RUNNER_TEMP/own"; cp scripts/visual/tour.mjs scripts/visual/_shots.mjs scripts/visual/_look.mjs scripts/dev/look-lab/ready/*.patch "$RUNNER_TEMP/own/"; cp scripts/dev/look-lab/door/*.patch "$RUNNER_TEMP/"
-          git fetch -q --depth 1 origin main; git checkout -q -f FETCH_HEAD; git log -1 --format='%h %s'
+          on=main; case "$SAID" in *'[with ready]'*) on=$(cat scripts/dev/look-lab/ready/MADE-ON) ;; esac; git fetch -q --depth 1 origin "$on"; git checkout -q -f FETCH_HEAD; git log -1 --format='%h %s'
           cp "$RUNNER_TEMP/own"/*.mjs scripts/visual/
           (cd .. && git apply "$RUNNER_TEMP"/*.patch) # the tour asks whether the sky's clouds are whole, and main has no use for that
       # `[with ready]`: and with the patches that wait to land.
