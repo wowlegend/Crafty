@@ -13,11 +13,13 @@ test.use({ e2eDprCap: SHOTS ? null : 0.5, lean: SHOTS ? false : 'blind' });
 const store = (page, fn, arg) => page.evaluate(`(${fn})(window.useGameStore, ${JSON.stringify(arg ?? null)})`);
 const hook = (page, name, ...args) => page.evaluate(([n, a]) => window.__craftyTest.call(n, ...a), [name, args]);
 const friends = (page) => hook(page, 'readFriends');
-/** Put the player's body somewhere, looking along `yaw`. */
+/** Put the player's body somewhere, looking along `yaw`, and wait until two frames were drawn so: what is cast goes the way the
+ *  hero looked in the last frame (powers/eye.ts), and a machine that draws two games is slow to the next. */
 const stand = (page, at, yaw) => page.evaluate(([p, y]) => {
   const s = window.useGameStore.getState();
   s.playerRigidBodyRef.current.setTranslation(p, true);
   s.gameCamera.rotation.set(0, y, 0);
+  return new Promise((done) => { requestAnimationFrame(() => requestAnimationFrame(() => done())); });
 }, [at, yaw]);
 const body = (page) => page.evaluate(() => { const t = window.useGameStore.getState().playerRigidBodyRef.current.translation(); return { x: t.x, y: t.y, z: t.z }; });
 const enter = async (page) => { await startPlay(page); if (SHOTS) await page.evaluate(() => window.__craftyTest.call('setQualityTier', 'high')); await store(page, (s) => { s.getState().markGameStarted(); }); };
