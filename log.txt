@@ -1,0 +1,8 @@
+ok   title (7 s played in 14 s) {} {"steps":198,"films":1}
+ok   first fight (27 s played in 30 s) {"weapon":"Gravecleaver","dug":1} {"steps":806,"swings":19,"casts":8,"dodges":5,"roars":1,"metres":152}
+       12s a blow dug the ground, at a zombie 4.1 m off, -1.0 m up, with 80 left
+ok   first errand (67 s played in 4 s) {"level":3,"coins":62,"at":"12","left":17} {"steps":211,"metres":54}
+       109s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 4 s) {"stone":15,"bought":"goods:chest","weapon":"Gravecleaver"} {"steps":199,"metres":32}
+STOP works (25 s played in 13 s) {} {"steps":752,"metres":37}
+::warning title=The robot stopped at "works" the first time (keys)::5 blocks set and 3 of them broken again | {"at":[24.3,55.3,-6.6],"health":"245/245","alive":true,"level":3,"coins":62,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
