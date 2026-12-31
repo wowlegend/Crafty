@@ -89,7 +89,7 @@ interface Methods {
   // drops/DropsView.tsx: a thing is in the bag, a wisp is in, a monster gives up its light as it falls
   spawnLootPop(position: Point, color: Tint): void;
   spawnWispPop(position: Point): void;
-  spawnDeathFx(body: { position: Point; bodyTop?: number }): void;
+  spawnDeathFx(body: { position: Point; bodyTop?: number; type?: string; isAlly?: boolean; passive?: boolean; mission?: unknown }): void;
   /** Lets what a chest of `kind` holds out at `at` (drops/pour.ts), and says which things. */
   pour(kind: ChestKind, at: Triple, roll: Rng, wait: number, banked?: boolean): ItemName[];
 

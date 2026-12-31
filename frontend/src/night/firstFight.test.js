@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { makeFirstFight, PACK, SPARK_MS } from './firstFight.js';
+import { makeFirstFight, PACK } from './firstFight.js';
 import { CRATE, liveCrates } from '../game/crates.js';
 import { hushed, toNotification, waits } from '../ui/notifications.js';
 
+/** As long as the light of one who falls beside the fire is on its way to it. */
+const LIGHTS_MS = 2100;
 let t, state, mobs, fight, drops, revealed, id;
 const player = { x: 0, y: 51, z: 0, dx: 0.7, dz: 0.7 };
 const run = (ms) => { for (let u = 0; u < ms; u += 250) { t += 250; fight.tick(); } };
@@ -29,7 +31,7 @@ describe('the first fight', () => {
     expect(state.coach).toBe('coach.husk');
     kill(mobs[0]);
     state.ember = 100;
-    run(SPARK_MS + 500);
+    run(LIGHTS_MS + 500);
     expect(state.coach).toBe('coach.roar');
     state.beastFormActive = true;
     run(250);
@@ -80,12 +82,10 @@ describe('the first fight', () => {
     run(2000);
     kill(mobs[0]);
     expect(state.hearthLit).toBe(false);
-    const from = fight.sparkAt();
-    t += SPARK_MS / 2;
-    expect(fight.sparkAt()).not.toEqual(from);
-    run(SPARK_MS);
+    run(1000);
+    expect(state.hearthLit, 'lit before its light is there').toBe(false);
+    run(LIGHTS_MS);
     expect(state.hearthLit).toBe(true);
-    expect(fight.sparkAt()).toBeNull();
   });
 
   it('then a pack, then a brute, whose crate is there to pick up and opens by itself once it is quiet', () => {
@@ -164,7 +164,7 @@ describe('the first fight', () => {
     run(20000);
     expect(mobs, 'one, and no more').toHaveLength(1);
     kill(mobs[0]);
-    run(2000);
+    run(LIGHTS_MS);
     expect(fight.stage()).toBe(stage === 'brute' ? 'crate' : 'pack');
   });
 

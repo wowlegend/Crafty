@@ -71,7 +71,6 @@ import { simStream } from '../game/simRandom.ts';
 import { surely } from '../utils/late.ts';
 
 const _look = new Vector3();
-const _spark = new Vector3();
 
 /** Called once a page, by nightLoader.ts. */
 export function installNight() {
@@ -183,14 +182,11 @@ export function installNight() {
     // The pack comes over the ridge some seconds after the blow that lights the fire, and the brute's crate at the end of the fight.
     void firstBlow().then(() => { for (const kind of new Set(PACK)) void loadCharacterModel(MOB_MODEL_URLS[kind]!); fetchCrate(); });
     const offKill = on(EVENTS.mobKill, (_type, at, _source, entity) => { if (at && entity) first.fell(entity, at); });
-    let quarter = 0;
     const timer = setInterval(() => {
       if (first.stage() === 'done') { clearInterval(timer); offKill?.(); return; }
       if (isWorldFrozenNow() || !leadsWorld()) return;
-      const at = first.sparkAt();
-      if (at) useGameStore.getState().triggerGPUSparks?.(_spark.set(...at), '#FFB050', 6, 'fireball');
-      if ((quarter = (quarter + 1) % 5) === 0) first.tick();
-    }, 50);
+      first.tick();
+    }, 250);
   }
   // The worker makes no room under the pirate sea, nor over a deep bed.
   const roomBuilt = (x: number, z: number) => !seaWholeHere(x, z) && roomCovered(x, z, (px, pz) => surfaceBlockAt(px, pz).surfaceY);

@@ -12,6 +12,7 @@ import { playerPoint } from '../game/playerPoint.ts';
 import { CRATE_RARITIES, type Rarity } from '../game/weapons.ts';
 import { makeLightRequest } from '../render/lightPool.tsx';
 import { skyLevel } from '../render/skyLight.ts';
+import { HOME, chillOf, freedFrom, seenOf, stepFreed, type Fallen, type Freed } from './freed.ts';
 import { Goods } from './goods.ts';
 import { BEAM, GLOW, HAZE, HEART, Light, RING, STAR, TAIL, type Tint } from './light.ts';
 import { lookOf, lookOfItem, type DropLook } from './look.ts';
@@ -20,6 +21,9 @@ import { TAU, clamp01, roll, smoothstep } from '../utils/maths.ts';
 
 // The old light the world was mended with: white at its heart, gold, and red gold where it thins out.
 const GOLD: Tint = [1.5, 0.82, 0.2], PALE: Tint = [2, 1.5, 0.75], RED: Tint = [1, 0.34, 0.05], WHITE: Tint = [1.2, 1.16, 1.05];
+/** A fire that the dark has had (freed.ts), and the most of them in the air at once. */
+const COLD: Tint = [0.5, 1.7, 1.35], COLD_HEART: Tint = [1.3, 2, 1.8], MOST_FREED = 12;
+const between = (a: Tint, b: Tint, k: number): Tint => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
 /** A lord's crate (night/spoils.ts) stands under the light of its own fire. */
 const CRATE_LOOK: DropLook = { colour: '#FF7A2B', light: [1.4, 0.36, 0.06], beam: 9, lamp: 2.6, float: 0 };
 
@@ -64,12 +68,14 @@ const _r = new THREE.Vector3(), _u = new THREE.Vector3(), _f = new THREE.Vector3
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _t = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
 const EAST = new THREE.Vector3(1, 0, 0), NORTH = new THREE.Vector3(0, 0, 1);
 
-export function makeDropsView() {
+/** `tell`: a light has come out of somebody, or is home, for the ear. `unlit`: the last fire is still out. */
+export function makeDropsView(tell?: (what: 'freed' | 'home', at: Point) => void, unlit = () => false) {
   const group = new THREE.Group(), light = new Light(2000), goods = new Goods();
   group.name = 'drops';
   group.add(light.mesh, goods.group);
   const tails = new WeakMap<object, Tail>();
-  const bits: Bit[] = [], flashes: Flash[] = [];
+  const bits: Bit[] = [], flashes: Flash[] = [], freed: Freed[] = [];
+  group.userData.freed = freed; // the robot counts them (tests/robot/corners/foes.js)
   // Two wishes to the game's pool of lights (render/lightPool.tsx): the wisps and what has just been taken, and the rarest thing that lies near.
   const glow = makeLightRequest(), lamp = makeLightRequest();
   for (const l of [glow, lamp]) l.anchor = new THREE.Object3D();
@@ -125,6 +131,27 @@ export function makeDropsView() {
     const wink = Math.max(0, Math.sin(o.age * 5.2 + seed * 9)) ** 6;
     facing(STAR, p.x, y, p.z, (0.16 + 0.22 * wink) * size * far, GOLD, k * (0.35 + 0.65 * wink), 0, seed + o.age * 0.6);
     return clear * size;
+  }
+
+  /** A light on its way home. From afar it keeps the size of a star, so that the eye can follow it to the fire. */
+  function goesHome(f: Freed, dt: number) {
+    const over = stepFreed(f, dt), p = f.at, d = near(p.x, p.y, p.z);
+    if (over) {
+      if (!f.flies) return true;
+      tell?.('home', HOME);
+      flash({ ...HOME, age: 0, life: 0.55, size: 1.7, c: GOLD, held: false });
+      for (let i = 0; i < 9; i++) { const a = Math.random() * TAU; speck(HOME.x + Math.cos(a) * 0.2, HOME.y - 0.4, HOME.z + Math.sin(a) * 0.2, Math.cos(a) * 0.8, 1.6 + Math.random() * 2, Math.sin(a) * 0.8, 0.7 + Math.random() * 0.6, 0.03, GOLD); }
+      return true;
+    }
+    let t = tails.get(f);
+    if (!t) tails.set(f, t = new Tail(p));
+    t.follow(p, dt);
+    const chill = chillOf(f), k = seenOf(f) * (0.5 + 0.5 * day) * smoothstep(0.4, 1.4, d) * (1 + 0.14 * Math.sin(f.age * 9 + f.turn)), far = Math.max(1, d / 14), c = between(GOLD, COLD, chill), heart = between(PALE, COLD_HEART, chill);
+    facing(GLOW, p.x, p.y, p.z, 0.62 * far, between(RED, COLD, chill), k * 0.75);
+    tail(t, p, 0.085 * far, c, between(RED, COLD, chill), k * 1.3, 0.4, d);
+    facing(HEART, p.x, p.y, p.z, 0.17 * far, heart, k * 1.3, 0.75);
+    facing(STAR, p.x, p.y, p.z, 0.42 * far, c, k * 0.7, 0, f.turn + f.age * 0.8);
+    return false;
   }
 
   /** A star on the edge of a thing, once in a while: metal and glass catch the light as they turn. */
@@ -281,7 +308,9 @@ export function makeDropsView() {
       for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + Math.random() * 0.5, v = 1.1 + Math.random(); speck(x, -0.6, z, Math.cos(a) * v, 0.7 + Math.random() * 1.4, Math.sin(a) * v, 0.35 + Math.random() * 0.25, 0.03, tint, 0, 2.4, 2, true); }
     },
     /** What it was leaves a body as it falls: a breath of motes off it, wherever it has been thrown to by then. */
-    leaves({ position, bodyTop = 1.1 }: { position: Point; bodyTop?: number }) {
+    leaves(body: Fallen) {
+      const { position, bodyTop = 1.1 } = body, light = freedFrom(body, unlit());
+      if (light) { if (freed.length >= MOST_FREED) freed.shift(); freed.push(light); tell?.('freed', light.from); }
       for (let i = 0; i < 16; i++) {
         const a = Math.random() * TAU, q = 0.08 + Math.random() * 0.28;
         speck(Math.cos(a) * q, bodyTop * (0.9 * Math.random() - 0.1), Math.sin(a) * q, Math.cos(a) * 0.35, 0.35 + Math.random() * 0.9, Math.sin(a) * 0.35, 0.7 + Math.random() * 0.7, 0.02 + Math.random() * 0.018, Math.random() < 0.4 ? PALE : GOLD, 0.1 + Math.random() * 0.75, 0.9, -0.5, false, position);
@@ -292,7 +321,7 @@ export function makeDropsView() {
       const orbs = xpOrbsQuery.entities, drops = lootDropsQuery.entities;
       let chests = false;
       for (const c of chestsSeen.values()) if (c.open < 0 ? c.kind !== 'oak' : c.open < OPENS_S) { chests = true; break; }
-      if (!orbs.length && !drops.length && !bits.length && !flashes.length && !chests && flare < 0.02) {
+      if (!orbs.length && !drops.length && !bits.length && !flashes.length && !freed.length && !chests && flare < 0.02) {
         if (laid) { laid = false; light.clear(); light.send(); goods.clear(); goods.send(); }
         glow.intensity = lamp.intensity = flare = 0;
         return;
@@ -317,6 +346,11 @@ export function makeDropsView() {
           continue;
         }
         const w = wisp(o, dt);
+        sum += w; gx += p.x * w; gy += p.y * w; gz += p.z * w;
+      }
+      for (let i = freed.length - 1; i >= 0; i--) {
+        const f = freed[i], p = f.at, w = seenOf(f) * 1.5 * smoothstep(40, 8, near(p.x, p.y, p.z));
+        if (goesHome(f, dt)) { freed.splice(i, 1); continue; }
         sum += w; gx += p.x * w; gy += p.y * w; gz += p.z * w;
       }
       const me = playerPoint(_eye);

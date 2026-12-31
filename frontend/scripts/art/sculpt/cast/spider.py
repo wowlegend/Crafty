@@ -1,5 +1,5 @@
 """The Frontier Spider: a hunting spider the size of a pony. Umber velvet, a paler ring at every joint, a cream blaze down a great soft
-abdomen, and a low head that is all black eyes and fangs."""
+abdomen, and a low head that is all black eyes and fangs, with venom standing green in them."""
 import numpy as np
 
 from _crawler import Leg, unit
@@ -7,10 +7,10 @@ from build import Character
 from fur import Fur, LOCKS
 from matter import smooth
 from rig import Rig
-from sdf import Prim, Shell, V, ball, bezier, cone, ell, noise, rot, shift
+from sdf import Prim, Shell, V, ball, bezier, cone, ell, noise, rot, shift, srgb
 
 UMBER, DARK, RING, PALE, SHIELD, FANG, EYE = '#6A4C39', '#33261F', '#D09A58', '#E4CDA2', '#6E523C', '#1D1513', '#120D10'
-WALK_MPS, RUN_MPS = 1.4, 3.2
+WALK_MPS, RUN_MPS, SHINE = 1.4, 3.2, 3.0
 BELLY, BELLY_R = V(0, 0.71, -0.50), V(0.40, 0.355, 0.47)
 TILT = rot(10)
 STRANDS, COAT_EVEN = LOCKS, True
@@ -131,6 +131,9 @@ def make(name='mob-spider', dress=None):
         rr = np.interp(np.linspace(0, 1, 9), (0, 0.25, 1), (0.034, 0.033, 0.004))
         for i in range(8):
             f.add(cone(P[i], P[i + 1], rr[i], rr[i + 1]), FANG, 'fang_L' if sg > 0 else 'fang_R', 0.003)
+    # Venom, seen through the horn: brightest at the point.
+    if not dress:
+        f.burn = lambda p: smooth(0.27, 0.10, p[:, 1])[:, None] ** 1.6 * (srgb('#4FB81E') * 0.6 + smooth(0.16, 0.085, p[:, 1])[:, None] * srgb('#C8FF7A'))
     sh.append(f)
     q = Shell('palps', 0.0080, 760, soft=0.012, edge=0.003)
     for sg in (1, -1):
