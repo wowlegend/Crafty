@@ -79,13 +79,13 @@ export function makeDeeps({ say, sound, once, away, boards, later }: Shared) {
         by.x = by.z = 0; by.y = v;
         return by;
       }
+      if (t - up.out > (up.leg === 2 ? 2 * OUT_S : OUT_S)) { up = null; return null; } // held fast by something: they swim
       const to = fromStood(up.w, up.leg === 0 ? HOLE_AT : MOUTH_AT), dx = to.x - p.x, dy = to.y - p.y, dz = to.z - p.z, off = Math.hypot(dx, dz);
       if (up.leg === 2) {
         by.x = dx * 0.6; by.z = dz * 0.6; by.y = LIFTS;
         if (p.y > SEA_LEVEL + 0.2) { up.leg = 3; up.broke = t; sound('splash', p, 0.9, 80); by.x = by.z = 0; by.y = LEAPS; }
         return by;
       }
-      if (t - up.out > OUT_S) { up = null; return null; } // held fast by something: they swim
       const d = Math.hypot(off, dy) || 1;
       if (d < 0.9) up.leg = up.leg === 0 ? 1 : 2;
       const k = 7 / d;

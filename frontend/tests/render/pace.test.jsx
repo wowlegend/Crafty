@@ -14,7 +14,7 @@ import { frameReadout } from '../../src/render/FrameStats.tsx';
 import { UPSCALE, UPSCALE_DPR_CAP, pixelBudgetDpr, renderScaleFor, shadedShare, upscaledDpr, usePixelBudgetDpr } from '../../src/render/pixelBudget.ts';
 import { TIERS, selectTier } from '../../src/render/quality.ts';
 import {
-  createGovernor, governorDecline, governorEases, governorSamples, governorWarm, renderDistanceFor, settledAfter,
+  createGovernor, governorDecline, governorEases, governorSamples, governorStands, governorWarm, renderDistanceFor, settledAfter,
 } from '../../src/render/tierGovernor.ts';
 import { sanitizeSettings } from '../../src/game/settingsPersist.ts';
 import { useGameStore } from '../../src/store/useGameStore.tsx';
@@ -191,6 +191,13 @@ describe('the tier', () => {
     expect([29, 30].map((s) => governorEases(h, 'incline', s * S, 'med'))).toEqual([0.8, 1]);
     governorEases(h, 'decline', 40 * S, 'med');
     expect([99, 100].map((s) => governorEases(h, 'incline', s * S, 'med'))).toEqual([0.8, 1]);
+  });
+  it('goes on from what a card that answered late has set, and never sharper than that at a slow window', () => {
+    const g = createGovernor(1, 0);
+    governorStands(g, 0.5, 5 * S);
+    expect(governorEases(g, 'decline', 6 * S, 'low')).toBe(0.4);
+    governorStands(g, 0.4, 7 * S);
+    expect(governorEases(g, 'incline', 8 * S, 'low'), 'it keeps its own time where nothing else has set it').toBe(0.4);
   });
   it('judges nothing behind the title or while the game is still getting ready, and not for ever', () => {
     const samples = (o) => governorSamples(paceFor(o), o.frameCap);

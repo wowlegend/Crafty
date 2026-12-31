@@ -12,7 +12,7 @@ import { cloneSkinned } from '../../render/cloneSkinned.ts';
 import { PooledLight } from '../../render/lightPool.jsx';
 import { paleHide, type Shines } from '../../render/paleHide.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
-import { edgeAt, HOLE_R, ICE_FACE, ICE_THICK, type FrozenBay } from '../../world/frozenBays.ts';
+import { FLOOR_M, floorOf, HOLE_R, ICE_FACE, type FrozenBay } from '../../world/frozenBays.ts';
 import { SEA_LEVEL } from '../../world/oceanProfile.ts';
 import { roll } from '../glows.ts';
 import { alongTrail, aside, over, swim } from './listenerWay.ts';
@@ -42,16 +42,11 @@ export function FrozenBays({ listener }: { listener: Listener }) {
 
 /** The floor one stands on: a ring about the hole, once there is one. */
 function Floor({ bay, open }: { bay: FrozenBay; open: boolean }) {
-  const { points, index } = useMemo(() => {
-    const p: number[] = [], index: number[] = [], N = 48;
-    for (let i = 0; i < N; i++) { const a = (i / N) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), r = edgeAt(bay, a); for (const [k, y] of [[HOLE_R + 0.4, 0], [r, 0], [r, -ICE_THICK], [HOLE_R + 0.4, -ICE_THICK]] as const) p.push(c * k, y, s * k); }
-    for (let i = 0; i < N; i++) for (let k = 0; k < 4; k++) { const a = i * 4 + k, b = i * 4 + ((k + 1) % 4), c = ((i + 1) % N) * 4 + k, d = ((i + 1) % N) * 4 + ((k + 1) % 4); index.push(a, c, b, b, c, d); }
-    return { points: new Float32Array(p), index: new Uint32Array(index) };
-  }, [bay]);
+  const { points, index } = useMemo(() => floorOf(bay), [bay]);
   return (
     <RigidBody type="fixed" colliders={false}>
       <TrimeshCollider args={[points, index]} />
-      {!open && <CuboidCollider args={[HOLE_R + 0.6, ICE_THICK / 2, HOLE_R + 0.6]} position={[0, -ICE_THICK / 2, 0]} />}
+      {!open && <CuboidCollider args={[HOLE_R + 0.6, FLOOR_M / 2, HOLE_R + 0.6]} position={[0, -FLOOR_M / 2, 0]} />}
     </RigidBody>
   );
 }

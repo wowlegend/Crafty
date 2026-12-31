@@ -2,7 +2,7 @@
 /**
  * village-there.mjs: one step of a village's life against the site as it is live, each step on another machine: one starts it and builds and goes, a friend comes by the
  * link and builds on while nobody is there, and whoever started it comes back to all of it and ends it.
- *   node scripts/cloud/village-there.mjs --at https://crafty.neondrop.gg --step start|friend|back [--link own-… --who … --y …]
+ *   node scripts/cloud/village-there.mjs --at https://crafty.neondrop.gg --step start|friend|back|end [--link own-… --who … --y …]
  * What the next step needs goes to $GITHUB_OUTPUT.
  */
 import { appendFileSync } from 'node:fs';
@@ -35,9 +35,11 @@ if (step === 'friend') {
   await turn(p, 12_000);
   expect(`and builds on (${stands(roof)})`, stands(roof) === 5);
 }
-if (step === 'back') {
-  expect(`whoever started it finds both (${stands(hut)} and ${stands(roof)})`, stands(hut) === 10 && stands(roof) === 5);
-  expect(`and has copies of it to go back to (${JSON.stringify(p.copies())})`, Array.isArray(p.copies()));
+if (step === 'back' || step === 'end') {
+  if (step === 'back') {
+    expect(`whoever started it finds both (${stands(hut)} and ${stands(roof)})`, stands(hut) === 10 && stands(roof) === 5);
+    expect(`and has copies of it to go back to (${JSON.stringify(p.copies())})`, Array.isArray(p.copies()));
+  }
   await sleep(2500);
   p.play.about(0, 'end');
   await turn(p, 5000);

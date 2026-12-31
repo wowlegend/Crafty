@@ -400,7 +400,7 @@ export function makeBell(deps: MissionDeps<Game>) {
 
     mark() {
       const s = site();
-      if (s && record().done) { const { x, z } = WATER.well, w = world({ x: (x[0] + x[1]) / 2, h: 0, z: (z[0] + z[1]) / 2 }); return inHall() ? kit.mark({ x: w.x, z: w.z, key: 'compass.bell', hideWithin: 1 }, this.goal(), whereOf) : null; }
+      if (s && record().done) { const { x, z } = WATER.well, w = world({ x: (x[0] + x[1]) / 2, h: 0, z: (z[0] + z[1]) / 2 }); return inHall() ? { x: w.x, z: w.z, key: 'compass.next' as const, hideWithin: 1 } : null; }
       return !s || record().done ? null : kit.mark({ x: s.x, z: s.z, key: 'compass.bell', hideWithin: 10 }, this.goal(), whereOf);
     },
 

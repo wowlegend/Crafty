@@ -1,6 +1,6 @@
 // WonderFound.tsx: a wonder that came with a deed (powers/finds.ts) comes up as itself, once nobody is left to fight: its sign, its name, what it does, and
 // that it is in the hand already. It is news before anything else that was won: what it says to do can be done at once.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { EVENTS, on } from '../../game/eventBus.ts';
 import { playerPoint } from '../../game/playerPoint.ts';
 import { useT } from '../../i18n/i18n.ts';
@@ -18,10 +18,12 @@ import { Icon } from '../primitives/index.ts';
 import { TIER_NUMERAL } from '../relicText.ts';
 import { useShownNotices } from '../useNotices.ts';
 import { useWonderNews } from '../wonderNews.ts';
-import { useCratesWon } from '../crateWon.ts';
+import { standsBack, useCratesWon } from '../crateWon.ts';
 import { useWonGear } from '../wonGear.ts';
 
 const SHOWN_S = 9, LOOK_MS = 200;
+/** Of its seconds, for the one that is up: a page opened over it takes the card down, and not its time. */
+let left = 0;
 const calm = (s: GameState) => !inTrouble() && !useWonGear.getState().up && !useCratesWon.getState().all.length && !useFriendNews.getState().up && useShownNotices.getState().notices.every((n) => n.type === 'loot') && !s.missionCard && !s.spineCard && !s.missionShot && !s.coach && !s.fishing;
 
 /** Mounted for as long as the game is, pages and all: draws nothing. */
@@ -35,20 +37,20 @@ export function WonderKeeper() {
 }
 
 export function WonderFound() {
-  const t = useT(), keys = useHudMode() === 'keys', { up } = useWonderNews(), left = useRef(0), [hidden, setHidden] = useState(inTrouble);
+  const t = useT(), keys = useHudMode() === 'keys', { up } = useWonderNews(), [hidden, setHidden] = useState(standsBack);
   useEffect(() => {
     const id = setInterval(() => {
-      const w = useWonderNews.getState(), s = useGameStore.getState(), trouble = inTrouble();
-      setHidden(trouble);
+      const w = useWonderNews.getState(), s = useGameStore.getState(), back = standsBack();
+      setHidden(back);
       if (w.up) {
-        if (trouble) return; // told again once the fight is over
-        left.current -= LOOK_MS / 1000;
-        if (left.current <= 0) useWonderNews.setState({ up: null });
+        if (back) return; // told again once the fight is over, or what the crates held has been seen
+        left -= LOOK_MS / 1000;
+        if (left <= 0) useWonderNews.setState({ up: null });
         return;
       }
       const [next, ...waiting] = w.waiting;
       if (!next || !calm(s)) return;
-      left.current = SHOWN_S;
+      left = SHOWN_S;
       useWonderNews.setState({ waiting, up: next });
       const { x, y, z } = playerPoint(s.playerPosition);
       show('ring', 'gold', { x, y: y - 0.8, z }, 900, 3.4);

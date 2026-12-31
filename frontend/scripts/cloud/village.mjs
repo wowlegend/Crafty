@@ -44,15 +44,15 @@ const cat = await come(4, village), has = cat.S().worldBlocks;
 await turn([cat], 10);
 // What was taken down over the ground is as the land was made again: nothing is kept of it.
 expect(`a third, after it slept, finds all of it (${[roof, ...hut].map((k) => has.get(k) ?? '-')})`, has.get(roof) === 3 && !has.get(hut[9]) && hut.slice(0, 9).every((k) => has.get(k) === 3));
-// Whoever started it puts him out and has a new link; a friend who was here comes by the old one still.
+// Whoever started it puts him out and has a new link; the old one is still good for her, and for nobody who was hardly there (tests/cloud/village.test.js has the friend who was).
 const again = await come(1, village), dan = await come(6, village);
 await turn([again, dan], 40);
 const his = again.friends().find((f) => f.id === dan.id);
 again.play.about(his.id, 'out');
 await turn([again, dan], 60);
-const [byOld, byNew, him, other] = await Promise.all([come(2, village), come(1, village)].map((p) => p.then((q) => q.world, (e) => e.message)).concat([come(6, village), come(7, village)].map((p) => p.then(() => 'in', (e) => e.message))));
-expect(`a friend comes in by the old link and is told the new one (${byOld === village ? 'the same' : 'another'})`, /^own-/.test(byOld) && byOld !== village && byNew === byOld);
-expect(`who was put out does not (${him}), nor does anybody new by the old link (${other})`, him.endsWith('removed') && other.endsWith('gone'));
+const [brief, byNew, him, other] = await Promise.all([come(2, village), come(1, village)].map((p) => p.then((q) => q.world, (e) => e.message)).concat([come(6, village), come(7, village)].map((p) => p.then(() => 'in', (e) => e.message))));
+expect(`whoever started it comes in by the old link and is told the new one (${byNew === village ? 'the same' : 'another'})`, /^own-/.test(byNew) && byNew !== village);
+expect(`who was put out does not (${him}), nor by the old link who was hardly there (${brief}), nor anybody new (${other})`, him.endsWith('removed') && brief.endsWith('gone') && other.endsWith('gone'));
 expect('and is not told the new one as they go', again.linked() === byNew && dan.linked() === null);
 // A copy is made after a minute; what is taken down after that comes back with it.
 let ann2 = await come(1, village);

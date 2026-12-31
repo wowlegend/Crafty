@@ -197,7 +197,7 @@ export function CoopLayer() {
 
   if (status === 'ended') {
     // A phone that slept or changed networks: the host's world may be open still, and the address holds its code.
-    const again = problem === 'lost';
+    const again = problem === 'lost' || problem === 'idle';
     return (
       <Standstill solid role="alertdialog" testId="coop-ended" title={t(problem === 'back' ? 'coop.holdOn' : 'coop.ended')} text={`${problem ? sayWhy(t, problem, open) : ''} ${t('coop.ended.body')}`}
         action={t(again ? (open ? 'coop.world.again' : 'coop.again') : 'coop.leave')} onAction={again ? knockAgain : goHome} actionTestId={again ? 'coop-again' : 'coop-home'}>

@@ -28,6 +28,8 @@ export interface Gear {
   isle?: number;
   /** What of the land has paid them, the last few: a rainbow's end or a storm's light pays once, also when the page is opened again. */
   paid?: readonly string[];
+  /** The wonders that somebody in the village told of and they have stood before, solved or not, the last few. */
+  stood?: readonly string[];
 }
 type Missions = GameState['missions'] | null | undefined;
 
@@ -61,10 +63,13 @@ const paidFor = (seed: number, what: string) => `${seed % SPRINGS} ${what}`;
 export const wasPaid = ({ paid }: Gear, seed: number, what: string) => !!paid?.includes(paidFor(seed, what));
 export const withPaid = ({ paid = [] }: Gear, seed: number, what: string) => [...paid, paidFor(seed, what)].slice(-PAID_MOST);
 
+export const hasStood = ({ stood }: Gear, seed: number, what: string) => !!stood?.includes(paidFor(seed, what));
+export const withStood = (gear: Gear, seed: number, what: string): Gear => (hasStood(gear, seed, what) ? gear : { ...gear, stood: [...gear.stood ?? [], paidFor(seed, what)].slice(-PAID_MOST) });
+
 /** A saved record made safe. */
 export function liveGear(raw: unknown): Gear {
   const saved = (raw ?? {}) as { readonly [K in keyof Gear]?: unknown }, had = saved.won, count = (k: 'stars' | 'bows' | 'gyres' | 'leaps' | 'wrecks' | 'pearls' | 'bays' | 'isle') => { const n = Number(saved[k]); return Number.isInteger(n) && n > 0 && { [k]: n }; };
-  const paid = Array.isArray(saved.paid) ? saved.paid.filter((k): k is string => typeof k === 'string' && k.length < 60).slice(-PAID_MOST) : [];
+  const names = (v: unknown) => (Array.isArray(v) ? v.filter((k): k is string => typeof k === 'string' && k.length < 60).slice(-PAID_MOST) : []), paid = names(saved.paid), stood = names(saved.stood);
   const won = Array.isArray(had) ? POWERS.filter((name) => had.includes(name)) : [];
-  return { ...Object.fromEntries(GEAR.filter((k) => saved[k] === true).map((k) => [k, true])), ...(won.length && { won }), ...(paid.length && { paid }), ...count('stars'), ...count('bows'), ...count('gyres'), ...count('leaps'), ...count('wrecks'), ...count('pearls'), ...count('bays'), ...count('isle') };
+  return { ...Object.fromEntries(GEAR.filter((k) => saved[k] === true).map((k) => [k, true])), ...(won.length && { won }), ...(paid.length && { paid }), ...(stood.length && { stood }), ...count('stars'), ...count('bows'), ...count('gyres'), ...count('leaps'), ...count('wrecks'), ...count('pearls'), ...count('bays'), ...count('isle') };
 }

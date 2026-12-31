@@ -6,9 +6,10 @@ import { spillPurse } from '../drops/spill.ts';
 import { deeds as feet } from '../game/playerDeeds.ts';
 import { bodyRadius, slideMob } from '../game/mobSlide.ts';
 import { isMighty } from '../game/eliteRank.ts';
-import type { Wonder } from '../game/wonders.ts';
+import { WONDER_MOST, type Wonder } from '../game/wonders.ts';
 import { worldNow } from '../game/worldClock.ts';
-import { leadsWorld } from '../net/role.ts';
+import { act, onAct, worldHears } from '../net/role.ts';
+import { isInt } from '../net/messages.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import type { Point } from '../types/place.ts';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.ts';
@@ -374,16 +375,23 @@ const piggybank: Deed = {
 };
 
 const KEEPS_M = 30, FIRE = { ...HEARTH_BRAZIER, y: HEARTH_Y + 1.1 };
+/** The fire is the leader's: a friend's page asks. One blow may fell several there, but nobody fells more than so many in a second. */
+const A_SECOND = 8, fed = new Map<number, number[]>();
+onAct('wonders.feeds', (a, by) => {
+  const { hearthFlame, isDay } = S(), n = a?.n, now = worldNow(), lately = (fed.get(by.id) ?? []).filter((t) => Math.abs(now - t) < 1000);
+  if (!isInt(n) || n < 1 || n > WONDER_MOST || isDay || !(hearthFlame > 0) || lately.length >= A_SECOND || Math.hypot(by.x - HEARTH_BRAZIER.x, by.z - HEARTH_BRAZIER.z) > 2 * KEEPS_M) return;
+  fed.set(by.id, [...lately, now]);
+  useGameStore.setState({ hearthFlame: Math.min(1, hearthFlame + 0.015 + 0.01 * n) });
+});
 const keeper: Deed = {
   killed(e, n) {
     const s = S(), far = Math.hypot(e.position.x - HEARTH_BRAZIER.x, e.position.z - HEARTH_BRAZIER.z);
-    if (far > KEEPS_M || s.isDay || !leadsWorld() || !(s.hearthFlame > 0)) return;
+    if (far > KEEPS_M || s.isDay || !worldHears('wonders.feeds') || !(s.hearthFlame > 0)) return;
     const from = mid(e), ms = 260 + far * 22;
     flights.push({ kind: 'spear', el: 'gold', x: from.x, y: from.y + 0.5, z: from.z, vx: (HEARTH_BRAZIER.x - from.x) * 1000 / ms, vy: (FIRE.y - from.y) * 1000 / ms, vz: (HEARTH_BRAZIER.z - from.z) * 1000 / ms, born: worldNow(), life: ms, r: 0.2, hit: new Set(), worth: 0, by: 'player', size: 0.8 });
     later(ms, () => {
-      const { hearthFlame } = S();
-      if (!(hearthFlame > 0)) return;
-      useGameStore.setState({ hearthFlame: Math.min(1, hearthFlame + 0.015 + 0.01 * n) });
+      if (!(S().hearthFlame > 0)) return;
+      act('wonders.feeds', { n });
       show('burst', 'gold', FIRE, 320, 1);
       sound('ignite', FIRE, 1.5, 24);
     });
@@ -438,12 +446,13 @@ const heavyboots: Deed = {
 };
 
 const RUN_MPS = 5.2, RUN_S = 1.3;
-const run: { was: { x: number; z: number } | null; for: number; puffs: number } = { was: null, for: 0, puffs: 0 };
+const run: { was: { x: number; z: number } | null; for: number; puffs: number; mps: number } = { was: null, for: 0, puffs: 0, mps: 0 };
 const runup: Deed = {
   step(dt) {
     const p = me(), now = worldNow();
     if (!p || !(dt > 0)) return;
-    const mps = run.was ? Math.hypot(p.x - run.was.x, p.z - run.was.z) / dt : 0;
+    // Evened out: the body goes in steps of its own, and past sixty frames a second some have none in them.
+    const mps = run.mps += ((run.was ? Math.hypot(p.x - run.was.x, p.z - run.was.z) / dt : 0) - run.mps) * (1 - Math.exp(-dt * 12));
     run.was = { x: p.x, z: p.z };
     run.for = mps > RUN_MPS ? Math.min(RUN_S + 0.45, run.for + dt) : Math.max(0, run.for - dt * 3);
     if (run.for >= RUN_S && now > run.puffs) { run.puffs = now + 160; show('motes', 'gold', { x: p.x, y: p.y - 0.8, z: p.z }, 320, 0.5); }
@@ -459,7 +468,7 @@ const runup: Deed = {
       wave(at, r, 0.9 + 0.35 * n, null, { force: 6, toss: 1.8, stagger: 900 });
     });
   },
-  clear() { run.for = 0; run.was = null; },
+  clear() { run.for = run.mps = 0; run.was = null; },
 };
 
 const porcupine: Deed = {
