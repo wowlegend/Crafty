@@ -73,7 +73,7 @@ export function RoadGate() {
       {gate.opens && <div className="mt-1 text-base leading-tight text-accent-raise">{t(`lanterns.gate.${gate.opens}`)}</div>}
       {gate.most > 0 && !gate.opens && <div className="mt-1 text-base leading-tight text-text">{t('lanterns.gate.far', { most: gate.most })}</div>}
       {gate.best && <div className="mt-1 text-base leading-tight text-text">{t('lanterns.gate.best', { best: gate.best })}</div>}
-      {(!gate.others || gate.relic) && <div className="mt-1 text-base leading-tight text-text">{t(gate.others ? 'lanterns.gate.tomorrow' : 'lanterns.gate.same', { h: gate.hours })}</div>}
+      {(!gate.others || gate.relic) && <div className="mt-1 text-base leading-tight text-text">{t(gate.others ? `lanterns.gate.${gate.relic!}` : 'lanterns.gate.same', { h: gate.hours })}</div>}
     </div>
   );
 }

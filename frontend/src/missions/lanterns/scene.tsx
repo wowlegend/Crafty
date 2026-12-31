@@ -19,7 +19,7 @@ import { Powers } from '../rift/scene.tsx';
 import { DRESS, grassOf, groundOf, lanternShapes, rockOf, shardsOf, solidOf, treesOf } from './look.ts';
 import type { RoadRun, Way } from './run.ts';
 import type { Singer } from './trials.ts';
-import { ONCE, SONG, type Isle } from './rules.ts';
+import { legsOf, ONCE, SONG, type Isle } from './rules.ts';
 import { groundAt, LAMP_AT, singerAt } from './shape.ts';
 
 interface RunProps { run: RoadRun }
@@ -311,7 +311,7 @@ export function RoadFar({ run }: RunProps) {
   const [stood, setStood] = useState(0);
   // Others in their place while somebody looks: the old ones go up into the sky. Whoever flies on from a lord is over them, and only finds the new ones there.
   const [last, setLast] = useState<{ list: readonly Told[]; gone: readonly Told[]; comes: boolean }>({ list: isles, gone: [], comes: false });
-  if (last.list[0]?.key !== isles[0]?.key) { const seen = !!last.list.length && !run.ride()?.over; setStood(0); setLast({ list: isles, gone: seen ? last.list : [], comes: seen }); }
+  if (last.list[0]?.key !== isles[0]?.key) { const seen = !!last.list.length && !legsOf(run.record().run?.day ?? 0); setStood(0); setLast({ list: isles, gone: seen ? last.list : [], comes: seen }); }
   useEffect(() => {
     if (!last.gone.length) return undefined;
     const id = setTimeout(() => setLast((l) => ({ ...l, gone: [] })), GOES_MS + 200);

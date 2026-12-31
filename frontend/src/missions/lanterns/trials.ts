@@ -42,7 +42,7 @@ export interface Going {
   rings?(): readonly Ring[];
   singers?(): readonly Singer[];
   /** For the other pages (told.ts): where the light walks, on the island; and the stone that sang last, with how many have. */
-  walks?(): { x: number; z: number; r: number; full: number; on: boolean };
+  walks?(): { x: number; z: number; r: number; full: number; on: boolean; trembles: number };
   rung?(): readonly [i: number, count: number];
   /** A friend struck that stone. */
   ring?(i: number): void;
@@ -108,7 +108,7 @@ function light(w: IsleWorld): Going {
     },
     view: () => ({ line: 'lanterns.light', share: full }),
     rings: () => { const p = where(); return [{ ...w.spot(p, 0.1), r: LIGHT.r, full, on, trembles: p.trembles }]; },
-    walks: () => { const { x, z } = where(); return { x, z, r: LIGHT.r, full, on }; },
+    walks: () => { const { x, z, trembles } = where(); return { x, z, r: LIGHT.r, full, on, trembles }; },
   };
 }
 

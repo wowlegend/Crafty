@@ -108,7 +108,7 @@ describe('an island', () => {
 
   it('once all five burn, others hang there: they pay in full every time, a crate too, and no second relic that day', () => {
     const drop = vi.fn(); GameMethods.dropCrate = drop;
-    setState({ missions: { lanterns: { heard: true, seen: true, best: 5, day: 20818, lit: 5, run: null } } as never, roadPaid: { day: 20818, lit: 5, best: 900, most: 5 } });
+    setState({ missions: { lanterns: { heard: true, seen: true, best: 5, day: 20818, lit: 5, run: null } } as never, roadPaid: { day: 20818, lit: 5, best: 900, most: 5, relic: 20818 } });
     live(1);
     expect(road.isles().every((o) => (o.isle === roadOf(20818).steps[o.at]![o.side])), 'the lit ones are still in the sky').toBe(true);
     atGate(); expect([road.offer(), road.gate()?.others]).toEqual(['act.lanterns.others', true]);
@@ -128,6 +128,32 @@ describe('an island', () => {
       expect(run()).toBe(null);
       expect(flightOf(road.isles()[0]!.isle.seed ? getState().missions.lanterns!.day as number : 0)).toBe(flight);
     }
+  });
+
+  it('gives today\'s relic on another flight to one who was not there when the lord of the day fell, and then no more', () => {
+    GameMethods.dropCrate = vi.fn();
+    setState({ missions: { lanterns: { heard: true, seen: true, best: 5, day: 20818, lit: 5, run: null } } as never, roadPaid: { day: 20818, lit: 4, most: 4 } });
+    live(1); atGate();
+    expect([road.gate()?.relic, road.waits()]).toEqual(['still', expect.objectContaining({ others: true, fresh: true })]);
+    goUp(); put(LAST, 0); road.changed(); live(22); clears();
+    road.ask('lit', LAST); live(5);
+    expect(road.offers().every((o) => !!o.relic) && road.offers().length).toBe(3);
+    expect(getState().roadPaid).toMatchObject({ lit: 4, relic: 20818 });
+    road.reset(); live(1); atGate();
+    expect([road.gate()?.relic, road.waits()?.fresh]).toEqual(['tomorrow', false]);
+  });
+
+  it('tells no time of another day, and says that the road is still there only when it is', () => {
+    const said = vi.fn();
+    setState({ addNotification: said, missions: { lanterns: { heard: true, seen: true, best: 5, day: 20818, lit: 5, run: null } } as never, roadPaid: { day: 20817, lit: 5, best: 9, most: 5 } });
+    goUp(); put(LAST, 0); road.changed(); live(22); clears();
+    GameMethods.dropCrate = vi.fn(); GameMethods.takeRelic = vi.fn();
+    road.ask('lit', LAST); live(5); const [o] = road.offers(); setPlayerPoint({ x: o!.x, y: o!.y + 1.6, z: o!.z }); live(4); const w = road.ways()[0]!; setPlayerPoint({ x: w.x, y: w.y + 1.6, z: w.z }); road.use(); live(25);
+    expect(getState().missionCard?.id).toBe('mission.lanterns.card.whole');
+    expect(getState().missionCard?.vars?.best).not.toBe('0:09');
+    said.mockClear(); goUp(); const at = me();
+    setState({ resumeSpawn: { x: at.x, y: at.y - 1.5, z: at.z } as never }); road.reset();
+    expect(said.mock.calls.map(([line]) => line)).not.toContain('mission.lanterns.said.back');
   });
 
   it('takes nobody up who comes by when the others fly on: they are paid for no lantern they did not light', () => {

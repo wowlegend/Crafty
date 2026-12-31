@@ -140,7 +140,7 @@ export interface MissionRun {
   stepsAt?(x: number, z: number, feet: number): number | null;
   /** Whether it has the player by their hands, and moves them (missions/lanterns/). */
   slings?(): boolean;
-  waits?(): (Flat & { fresh: boolean }) | null;
+  waits?(): (Flat & { fresh: boolean; others: boolean }) | null;
   /** Itself, where it is something that moves with players on its back. */
   deck?: Deck;
   /** Its boss can be called back once the game is won (missions/rematch.ts). It calls the kit's beaten() when it falls again. */
@@ -212,7 +212,7 @@ export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'dr
   /** The way out of a place that is done, while the player is still in it. */
   out?(): Flat | null;
   /** Where the lantern of the Lantern Road waits by the village, and whether today's islands still have something for this player. */
-  lantern(): (Flat & { fresh: boolean }) | null;
+  lantern(): (Flat & { fresh: boolean; others: boolean }) | null;
   /** How high the steps under a great stone, or the sleeping giant, stand over a point: Infinity for the stone itself and for what
    *  is too high to step up from `feet`, null off them. */
   stepsAt(x: number, z: number, feet: number): number | null;
