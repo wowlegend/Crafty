@@ -1,0 +1,36 @@
+name: price, a try
+# For one measurement on this branch; it never lands.
+on:
+  push:
+    branches: ['claude/project-thread-rrnlo8']
+    paths: ['.github/workflows/price-try.yml']
+permissions:
+  contents: write
+defaults:
+  run:
+    working-directory: frontend
+jobs:
+  price:
+    name: price (${{ matrix.how }})
+    runs-on: macos-26
+    timeout-minutes: 60
+    concurrency: { group: mac-measure, queue: max }
+    strategy:
+      fail-fast: false
+      matrix:
+        how: ['phone low', 'phone med']
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 400 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install chromium chromium-headless-shell
+      - run: npm run -s build | tail -1
+      - shell: bash --noprofile --norc {0}
+        env: { HOW: '${{ matrix.how }}' }
+        run: |
+          set -- $HOW; sleep 20; c=scripts/perf/card-parts.mjs
+          for k in 1 2; do node $c --build build --screens $1 --tiers $2 --places night --rounds 3 --cases 'without the crowd,without what glows,no light,no fog,no shadow on it,no paint,no glow,no grass,without trees,without cover,without land,without far land,without sky,without what drifts'; done
+          node $c --build build --screens $1 --tiers $2 --places field --rounds 3 --cases 'no light,no fog,no grass,without trees'
+          node $c --build build --screens $1 --tiers $2 --places night --by-pass --rounds 3
