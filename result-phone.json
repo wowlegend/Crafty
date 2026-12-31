@@ -1,0 +1,70 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 2357,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.897,
+   "real": 16.159399999999994,
+   "did": {
+    "steps": 209,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Galewing Knives",
+    "dug": 6
+   },
+   "game": 37.455,
+   "real": 32.82420000000001,
+   "did": {
+    "steps": 1135,
+    "swings": 21,
+    "casts": 9,
+    "dodges": 7,
+    "roars": 1,
+    "metres": 210
+   },
+   "said": []
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     -1,
+     -6
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": 0,
+    "mobs": 16
+   },
+   "game": 3.168,
+   "real": 1.9215,
+   "did": {
+    "steps": 96,
+    "falls": 1,
+    "metres": 3
+   },
+   "said": [
+    "62s fell: {\"at\":[-0.9,53,-6.4],\"health\":\"0/240\",\"alive\":false,\"level\":3,\"coins\":53,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
