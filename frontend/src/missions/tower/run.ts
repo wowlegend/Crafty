@@ -529,6 +529,7 @@ export function makeTower(deps: MissionDeps<TowerGame>) {
 
     tick() {
       if (!site()) return;
+      kit.calls('towerCalls', { x: 0, h: 30, z: RISE_Z }, 0.6);
       const r = record(), t = now(), leads = leadsWorld();
       if (leads) kit.hearOfIt();
       const film = roll || carry ? null : films.find((f) => t >= f.at);
