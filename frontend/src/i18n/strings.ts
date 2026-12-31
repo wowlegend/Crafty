@@ -73,6 +73,7 @@ const EN = {
     'notice.tip.dodge': 'Dodge ({Shift}) just as a foe lunges: it staggers, and your next hits land harder.',
     'notice.dawn': 'Dawn breaks! You survived the night!',
     'notice.dawnReward': 'Dawn! +{xp} XP, +{coins} coins, {item}!',
+    'notice.dawnReward.out': 'Dawn. +{xp} XP, +{coins} coins. A fire that burns till morning pays double.',
     // The quest, loot and weather news. A list var (rewards, items) is joined with notice.listSep; an item keeps the name
     // it was authored with in every language, as the inventory shows it.
     'notice.listSep': ', ',
@@ -285,6 +286,7 @@ const EN = {
     'act.talk': 'Talk to {who}',
     'act.chest': 'Open the chest',
     'act.hold': 'Wake the shrine',
+    'act.light': 'Take its light home',
     'act.mirror': 'Turn the mirror',
     'act.glass': 'Turn the hourglass',
     'act.hand': 'Hold out a hand',

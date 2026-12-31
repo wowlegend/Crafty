@@ -14,7 +14,7 @@ export interface StoryFields {
   /** The Journal as it is saved (quests/journal.ts). */
   questState: Partial<Journal> | null;
   questSpine: QuestSpine | null;
-  spineCard: { mode: 'offer' | 'done' | 'wait' | 'whole'; index: number; who?: string; at: number; /** A village story's teller, in place of a beat (missions/secrets/tales.ts). */ tale?: Teller } | null;
+  spineCard: { mode: 'offer' | 'done' | 'wait' | 'whole' | 'dark'; index: number; who?: string; at: number; /** A village story's teller, in place of a beat (missions/secrets/tales.ts). */ tale?: Teller } | null;
   /** What the story has to say when the player talks to `who`: it took the talk, or it has nothing. */
   spineTalk: Published<(role: NeighbourRole | undefined, who: string) => 'took' | null>;
   spineViews: { Card: ComponentType } | null;

@@ -9,6 +9,7 @@ import type { LandmarkKind } from '../../world/landmarkDesigns.ts';
 import type { Flat } from '../../types/place.ts';
 import type { MissionDeps } from '../types.ts';
 import { hasPower } from '../../travel/powers.ts';
+import { darkBefore } from '../../game/fireOut.ts';
 import { mended, PIECES } from '../../game/story.ts';
 import { OPEN, type Shared } from './kind.ts';
 import { statueAt, statuesNear, type Statue } from './statues.ts';
@@ -48,12 +49,14 @@ export function makeTales({ getState, setState, now }: Pick<MissionDeps<GameStat
     const { mend, giant, tales } = (getState().missions ?? {}) as Record<string, Record<string, unknown> | undefined>;
     return PIECES.every((id) => (mend?.ring as Record<string, unknown> | undefined)?.[id] === true) && giant?.owed !== true && !(tales?.whole as Record<string, unknown> | undefined)?.[who];
   };
-  const card = (who: Teller, mode: 'offer' | 'wait' | 'done' | 'whole') => setState({ spineCard: { mode, index: -1, at: now(), tale: who } });
+  /** The morning after the fire went out and was brought back, the first time it does: once each. */
+  const speaksOfDark = (who: Teller) => { const s = getState(); return darkBefore(s) && !(record().dark as Record<string, unknown> | undefined)?.[who]; };
+  const card = (who: Teller, mode: 'offer' | 'wait' | 'done' | 'whole' | 'dark') => setState({ spineCard: { mode, index: -1, at: now(), tale: who } });
 
   onAct('missions.tales', (args, by) => {
     const who = TELLERS.find((x) => x === args?.who);
     if (!who || Math.hypot(by.x, by.z) > HOME_M * 2) return;
-    if (args?.step === 'whole') { setState({ missions: { ...getState().missions, tales: { ...record(), whole: { ...record().whole as object, [who]: true } } } }); return; }
+    if (args?.step === 'whole' || args?.step === 'dark') { setState({ missions: { ...getState().missions, tales: { ...record(), [args.step]: { ...record()[args.step] as object, [who]: true } } } }); return; }
     const t = tale(who), to = !t && args?.step === 'begin' ? statueFor(who) : null;
     if (to) keep(who, { to: to.key, n: 1 });
     else if (t?.n === 2 && args?.step === 'end') keep(who, { ...t, n: 3 });
@@ -67,6 +70,7 @@ export function makeTales({ getState, setState, now }: Pick<MissionDeps<GameStat
       const who = TELLERS.find((x) => x === role);
       if (!who) return false;
       if (!brief && speaksOfRing(who) && !getState().siege) { card(who, 'whole'); act('missions.tales', { who, step: 'whole' }); return true; }
+      if (!brief && speaksOfDark(who)) { card(who, 'dark'); act('missions.tales', { who, step: 'dark' }); return true; }
       const t = tale(who);
       if (t?.n === 3) return false;
       if (t?.n === 2) { card(who, 'done'); act('missions.tales', { who, step: 'end' }); return true; }

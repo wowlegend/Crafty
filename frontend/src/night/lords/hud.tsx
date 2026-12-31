@@ -9,6 +9,9 @@ import { HEARTH_BRAZIER, HEARTH_Y } from '../../world/homeAnchor.ts';
 import { me } from '../../net/players.ts';
 import type { Mob } from '../../ecs/entity.ts';
 import { tonight } from '../../game/bloodMoon.ts';
+import { fireIsOut, fireRoad } from '../../game/fireOut.ts';
+import { worldHears } from '../../net/company.ts';
+import { FIRE_WORDS_MS, fireSays } from '../fireWatch.ts';
 import { playNow } from '../../game/clock.ts';
 import { useWords } from '../../store/words.ts';
 import { lordsUp, naturesOf, said } from './fight.ts';
@@ -54,7 +57,7 @@ function wordOf(a: Was, b: Was, up: readonly Mob[]): [string, string] | null {
 }
 
 interface Seen { lord: Lord; share: number; off: readonly Nature[]; word: string; el: string; fresh: boolean }
-type Shown = { is: 'fight'; seen: Seen } | { is: 'end'; won: boolean; lord: Lord } | { is: 'fire'; lord: Lord } | { is: 'stone'; mark: Mark } | null;
+type Shown = { is: 'fight'; seen: Seen } | { is: 'end'; won: boolean; lord: Lord } | { is: 'hearth'; out: boolean; fetch: boolean; lord: Lord | null } | { is: 'fire'; lord: Lord } | { is: 'stone'; mark: Mark } | null;
 const WORD_MS = 2600, END_MS = 9000, LOST_MS = 5200, LOOK_MS = 120;
 let was: Was | null = null;
 
@@ -69,6 +72,7 @@ function shown(): Shown {
       off: moment.lord.natures.filter((n) => answered(n, up)), word: talks ? said.deed : '', el: talks ? said.el : '', fresh: now - moment.at < 6500 } };
   }
   was = null;
+  if (fireSays.is && now >= fireSays.at && now - fireSays.at < FIRE_WORDS_MS && !(fireSays.is === 'out' && (s.lightCarried || !fireIsOut(s)))) return { is: 'hearth', out: fireSays.is === 'out', fetch: worldHears('night.bringLight') && fireRoad(s, me())?.line === 'road.light.fetch', lord: moment.lord && moment.end === 'lost' && Math.abs(moment.endAt - fireSays.at) < 1500 ? moment.lord : null };
   if (moment.lord && moment.end && now - moment.endAt < (moment.end === 'won' ? END_MS : LOST_MS)) return { is: 'end', won: moment.end === 'won', lord: moment.lord };
   const p = me();
   if (Math.abs(p.y - HEARTH_Y) > 5) return null;
@@ -108,6 +112,12 @@ function End({ t, won, lord }: { t: Say; won: boolean; lord: Lord }) {
   );
 }
 
+/** The last fire went out, or a shrine's light came home to it (night/fireWatch.ts). */
+function OurFire({ t, out, fetch, lord }: { t: Say; out: boolean; fetch: boolean; lord: Lord | null }) {
+  useEffect(() => { useWords.setState({ taken: true }); return () => useWords.setState({ taken: false }); }, []);
+  return <div key={String(out)} className="lord-end halo" data-testid="fire-says" data-out={out}><b>{out && lord ? t('fire.out.lord', { name: nameOf(t, lord.name) }) : t(out ? 'fire.out' : 'fire.home')}</b><p>{t(!out ? 'fire.home.is' : fetch ? 'fire.out.fetch' : 'fire.out.strike')}</p></div>;
+}
+
 /** By the fire a word is enough, for it stands between the player and what the fire shows; the Journal has it all. */
 const Told = ({ t, lord, brief = false }: { t: Say; lord: Lord | null; brief?: boolean }) => (lord ? (
   <><b>{calledOf(t, lord)}</b><Row natures={lord.natures} size={26} />{(brief ? [hintOf(t, lord)] : linesOf(t, lord)).map((l) => <p key={l}>{l}</p>)}</>
@@ -123,6 +133,7 @@ export function LordBar() {
   }, []);
   if (!now) return null;
   if (now.is === 'fight') return <Fight t={t} seen={now.seen} />;
+  if (now.is === 'hearth') return <OurFire t={t} out={now.out} fetch={now.fetch} lord={now.lord} />;
   if (now.is === 'end') return <End t={t} won={now.won} lord={now.lord} />;
   if (now.is === 'stone') return <div className="lord-told" data-testid="lord-stone"><b className="halo">{titleOf(t, now.mark)}</b><p className="halo">{now.mark.beat ? t('lord.stands.again', { k: now.mark.beat, n: now.mark.night }) : t('lord.stands.fell', { n: now.mark.night })}</p></div>;
   return <div className="lord-told halo" data-testid="lord-told"><small>{t('lord.tonight')}</small><Told t={t} lord={now.lord} brief /></div>;

@@ -8,6 +8,7 @@ import type { CallStone } from '../missions/rematch.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { notifyDenied } from '../store/denyToast.ts';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.ts';
+import { lightHere } from '../game/fireOut.ts';
 import { loadNight } from '../night/nightLoader.ts';
 import { useGameStore } from '../store/useGameStore';
 import { isCalm } from '../game/vitality.ts';
@@ -58,6 +59,13 @@ const huskFirst = (store: GameState): boolean => store.coach === 'coach.husk' ||
 
 /** The friend who fell and lies in reach, where this world lets one be helped up (net/lift.ts). */
 const fallenHere = (store: GameState) => { const p = playerPoint(store.gameCamera?.position); return p && worldHears('coop.lift') ? fallenBy(p) : null; };
+
+/** Whether the lit shrine they stand at has a light for a fire that is out. */
+function takesLight(store: GameState, p: Point | null | undefined): boolean {
+  const from = p && store.takeLight && worldHears('night.bringLight') && !chestInReach(store.treasureChestsList, store.playerPosition) ? lightHere(store, p) : null;
+  const site = from && landmarkAt(chunkOf(from.x), chunkOf(from.z));
+  return !!site && level(p!, site.surfaceY);
+}
 
 let kindling = false;
 
@@ -144,7 +152,7 @@ export function villagerMeant(store: GameState): Mob | null {
   return meant;
 }
 
-type Told = 'lift' | 'kindle' | 'night' | 'forge' | 'trade' | 'heal' | 'busy' | 'mission' | 'ship' | 'hint' | 'chest' | 'hold' | 'spine' | 'fish' | 'rune';
+type Told = 'lift' | 'kindle' | 'night' | 'forge' | 'trade' | 'heal' | 'busy' | 'mission' | 'ship' | 'hint' | 'chest' | 'hold' | 'spine' | 'fish' | 'rune' | 'light';
 /**
  * Talk to the villager who is looked at, or the nearest, routed by role: the smith opens Mara's Forge, the healer heals on the spot, the warden
  * says what to do next, as the screen does, and the merchant (and any role-less villager) opens trading. With nobody in range it opens a chest
@@ -157,6 +165,7 @@ export function talkToNearest(store: GameState): Told | null {
   const down = fallenHere(store); // before all else: they lie there and wait
   if (down) return act('coop.lift', { id: down.id }) ? 'lift' : null;
   if (kindleIfNear(store)) return 'kindle';
+  if (takesLight(store, playerPoint(store.gameCamera?.position)) && store.takeLight?.()) return 'light';
   if (waitsForNight(store, playerPoint(store.gameCamera?.position))) { store.startDuskRush?.(); return 'night'; }
   // The wheel in hand is let go before anything else is reached for; what stands on the shore comes before boarding.
   if (GameMethods.ship?.steering() && GameMethods.ship.use()) return 'ship';
@@ -214,6 +223,7 @@ export function actNear(store: GameState): Offer | null {
   if (fallenHere(store)) return { act: 'lift', line: 'coop.lift' };
   const out = (store.hearthLit === false && !huskFirst(store)) || (store.hearthLit === true && !(store.hearthFlame > 0) && isCalm(getStance(), store.lastHurtAt, worldNow()));
   if (out && byFire(p, KINDLE_RANGE)) return { act: 'kindle' };
+  if (takesLight(store, p)) return { act: 'light', line: 'act.light' };
   if (waitsForNight(store, p)) return { act: 'night' };
   if (GameMethods.stones?.here()) return { act: 'rune', line: 'act.rune' };
   // A mission's chest, mirror or beast (missions/types.ts offer): on a thumb screen this prompt is the only way to press it.

@@ -592,6 +592,57 @@ export const foes = [
     },
   },
   {
+    id: 'foes-light-carried-home', proves: ['foes-hearth-light-home'], limit: 180,
+    from: () => byShrine({ time: 'night', night: 3, lit: [shrineOf(42).key] }),
+    does: 'when the last fire goes out by night the screen says so and leads to a shrine that burns; its light is taken there, lost by a fall, and carried to the brazier makes the fire whole and burns what stands round it',
+    async play(player, _s, t) {
+      t.set({ hearthFlame: 0 });
+      t.ok(await t.soon(() => t.byId('fire-says')?.dataset.out === 'true', 3), 'nothing on the screen says that the fire is out');
+      t.is(S().fireOutOn, 3, 'the night it went out in');
+      t.ok(await t.soon(() => t.byId('road-line')?.dataset.road === 'road.light.fetch', 3), `the line says ${t.byId('road-line')?.dataset.road ?? 'nothing'}`);
+      const take = async () => {
+        t.is(await t.soon(() => t.byId('act-prompt')?.dataset.act, 4), 'light', 'what Talk would do at the shrine');
+        await t.talk();
+        return t.ok(await t.soon(() => S().lightCarried, 3), 'Talk at the shrine gave no light');
+      };
+      if (!await take()) return;
+      await t.seconds(1); 
+      S().damagePlayer(99999, 'corner'); await t.seconds(2);
+      t.is(S().lightCarried, false, 'whoever fell still carries it');
+      await player.rise(); await t.put(t.spot); await t.seconds(1);
+      if (!await take()) return;
+      await t.put({ x: HEARTH_BRAZIER.x, y: HEARTH_Y + 0.4, z: HEARTH_BRAZIER.z + 15 }); t.lookAt({ x: HEARTH_BRAZIER.x, y: HEARTH_Y + 1.5, z: HEARTH_BRAZIER.z }); await t.seconds(0.6);
+      const e = t.foe('zombie', { still: true, hp: 1000, d: 9 });
+      await t.seconds(2.5);
+      t.is(S().hearthFlame, 0, 'the flame before the light is there');
+      for (let i = 0; i < 30 && S().hearthFlame === 0; i++) { whole(t); t.lookAt({ x: HEARTH_BRAZIER.x, y: body().y, z: HEARTH_BRAZIER.z }); await t.run({ f: 1 }, 0.3); }
+      await t.soon(() => !S().lightCarried, 2);
+      t.is([S().hearthFlame, S().lightCarried], [1, false], 'the flame, and whether the light is still in the hand, at the brazier');
+      t.ok(lost(e) >= 500, `what stood by the fire lost ${lost(e)} of 1000`);
+      t.ok(t.byId('fire-says')?.dataset.out === 'false', 'nothing says that the fire is home');
+    },
+  },
+  {
+    id: 'foes-dark-hour', proves: ['foes-hearth-dark-hour'], limit: 150,
+    from: () => ({ time: 'night', night: 3, lit: [shrineOf(42).key], at: { x: HEARTH_BRAZIER.x, y: HEARTH_Y + 0.4, z: HEARTH_BRAZIER.z + 4, yaw: 0 } }),
+    does: 'when a lord of the dark has drunk the last of the fire, the night waits: the brazier cannot be struck, and a light from a shrine brings the fire and the morning',
+    async play(player, _s, t) {
+      besiege(t, 99);
+      const lord = () => mobs().find((m) => m.missionLord && m.health > 0);
+      if (!t.ok(await t.soon(() => { whole(t); return lord(); }, 40), 'no lord came')) return;
+      t.set({ hearthFlame: 0 });
+      t.ok(await t.soon(() => !lord() && S().siege?.broken, 4), 'the lord that put the fire out is still there');
+      await t.watch(() => whole(t), 12);
+      t.is([S().isDay, S().dawnRush], [false, null], 'whether it is day, or about to be');
+      await t.put({ x: HEARTH_BRAZIER.x, y: HEARTH_Y + 0.4, z: HEARTH_BRAZIER.z + 2.4 }); // a fight pushes
+      await t.talk(); await t.seconds(1);
+      t.is(S().hearthFlame, 0, 'the flame after a press at the brazier');
+      t.set({ lightCarried: true });
+      t.ok(await t.soon(() => { whole(t); return S().hearthFlame === 1; }, 5), 'the light in hand at the brazier did not light it');
+      t.ok(await t.soon(() => { whole(t); return S().isDay; }, 25), 'the morning did not come with the light');
+    },
+  },
+  {
     id: 'foes-falls-to-the-keeper', proves: ['foes-hold-fell', 'world-shrine-hold-fall'], from: () => byShrine(), limit: 180,
     does: 'a hero who falls with the shrine\'s keeper before them has not lit it; it waits for them, and they are told',
     async play(player, _s, t) {

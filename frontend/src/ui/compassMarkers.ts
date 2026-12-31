@@ -4,6 +4,7 @@
 // (store.siege.bearings, directions from the Hearth, so they read the same wherever the player stands), every friend further off than a few
 // steps, by name and in their own colour, and the one place followed (ui/following.js), which alone of the places carries its distance.
 // compassLayout.js decides where each sits. Not React: ui/Compass.jsx calls it on the HUD ticker.
+import { fireRoad } from '../game/fireOut.ts';
 import { blightHeartSite } from '../world/blightHeart.ts';
 import { t, type Line } from '../i18n/i18n.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.ts';
@@ -69,8 +70,8 @@ export function markersNow(state: GameState, pp: Flat, props: CompassProps, cach
   if (state.landMark) dest('mark', state.landMark.x, state.landMark.z, 5, true);
   const star = GameMethods.mission?.secrets.stars.lying(pp);
   if (star) dest('star', star.x, star.z, HIDE_WITHIN_M.star, true);
-  const shrine = far ? darkShrine(state, pp, cache) : null;
-  if (shrine) dest('shrine', shrine.worldX, shrine.worldZ);
+  const fire = fireRoad(state, pp), shrine = far && !fire ? darkShrine(state, pp, cache) : null; // with the fire out, the lit one that has a light for it
+  if (fire?.line === 'road.light.fetch') dest('shrine', fire.to.x, fire.to.z); else if (shrine) dest('shrine', shrine.worldX, shrine.worldZ);
   const legend = mobsQuery.entities.find((e) => isLegend(e.type) && e.health > 0);
   if (legend) dest('legend', legend.position.x, legend.position.z);
   const cave = far ? GameMethods.mission?.caves.mouth(pp) : null;
