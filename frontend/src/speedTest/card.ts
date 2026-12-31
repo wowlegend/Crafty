@@ -19,9 +19,9 @@ export const PARTS = {
   clouds: ['clouds'],
   land: /^(land$|far-(land|range|plain|crown|dust)|isleback$|mouth-rock|cave-|ore-|tracks$)/,
   grass: /^(grass-|sward$|cover)/,
-  trees: /^(forest|trees|tree-|far-trees|felled-)/,
-  water: /^(water|depths|torrent|far-falls|isleback-water|gyre|hot-springs$)/,
-  buildings: /^(village(?!-(child|cat|hen)$)|hearth-|landmark-|far-builds|mission-|small-|lord-stones|ship$|chests)/,
+  trees: /^(forest|palms$|trees|tree-|far-trees|felled-)/,
+  water: /^(water|depths|torrent|far-falls|isleback-water|gyre|hot-springs$|ship-wake$)/,
+  buildings: /^(village(?!-(child|cat|hen)$)|hearth-|landmark-|far-builds|mission-|small-|lord-stones|ship$|dock$|chests)/,
   creatures: /^(mob$|crowd |village-(child|cat|hen)$|birds$|shoals$|pods$|lord-(gear|vision)|fight-hero|friend-body|sworn-body|beast|storm-hound|dragon|worn-dragon|tidewyrm|ghost-whale)/,
   rest: /^(sky$|in-the-air$|lookout-kite$|aimed-block$|wonders$|flashes$)/,
 } as const satisfies Record<string, null | readonly string[] | RegExp>;
