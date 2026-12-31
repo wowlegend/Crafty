@@ -1,6 +1,7 @@
 // rocks.ts: the rough stones and the knuckles of coral that the missions' places are furnished with (pieces.tsx).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { weld } from '../render/weld.ts';
 import { stocked } from './stock.ts';
 
 /** Noise from three waves: the same lumps on every screen. */
@@ -31,7 +32,7 @@ export const rock = (seed: number, rough = 0.16) => stocked(`rock ${seed} ${roug
     for (let k = 0; k < 3; k++) { const s = sum.get(key(i + k)); if (s) s.add(b); else sum.set(key(i + k), b.clone()); }
   }
   for (let i = 0; i < p.count; i++) { const s = sum.get(key(i)) as THREE.Vector3; a.copy(s).normalize(); n.setXYZ(i, a.x, a.y, a.z); }
-  return g;
+  return weld(g);
 });
 
 const FINGERS = [[0.3, 0.85, 0.2, 0.62], [-0.45, 0.72, 0.3, 0.5], [0.1, 0.7, -0.55, 0.46], [0.75, 0.35, -0.2, 0.42], [-0.7, 0.2, -0.3, 0.44]];

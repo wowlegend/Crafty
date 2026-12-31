@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { BufferGeometry } from 'three';
+import { weld } from '../render/weld.ts';
 import { LOADS } from './shapes.ts';
 import { pack, stocked, unpack } from './stock.ts';
 import { arcs } from './mend/ringShapes.ts';
@@ -10,10 +11,11 @@ it('what a worker made is what the page would have made', () => {
     const mine = one(), his = unpack(structuredClone(pack(mine))), same = (a: unknown, b: unknown, at: string): void => {
       if (a instanceof BufferGeometry) {
         const g = b as BufferGeometry;
-        expect(Object.keys(g.attributes), at).toEqual(Object.keys(a.attributes));
-        for (const [name, { array }] of Object.entries(a.attributes as BufferGeometry['attributes'] & Record<string, { array: unknown }>)) expect(g.attributes[name]!.array, `${at} ${name}`).toEqual(array);
-        expect(g.index?.array, at).toEqual(a.index?.array);
-        expect(g.boundingSphere, at).toEqual(a.boundingSphere);
+        const w = weld(a); // corners alike are sent once
+        expect(Object.keys(g.attributes), at).toEqual(Object.keys(w.attributes));
+        for (const [name, { array }] of Object.entries(w.attributes as BufferGeometry['attributes'] & Record<string, { array: unknown }>)) expect(g.attributes[name]!.array, `${at} ${name}`).toEqual(array);
+        expect(g.index?.array, at).toEqual(w.index?.array);
+        expect(g.boundingSphere, at).toEqual(w.boundingSphere);
       } else if (Array.isArray(a) || (a && Object.getPrototypeOf(a) === Object.prototype)) for (const [k, v] of Object.entries(a)) same(v, (b as Record<string, unknown>)[k], `${at} ${k}`);
       else expect(b, at).toEqual(a);
     };
