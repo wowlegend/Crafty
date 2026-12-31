@@ -7,6 +7,7 @@ import { ecs } from '../../src/ecs/world.ts';
 import { Follow } from '../../src/fight/follow.ts';
 import type { Kit } from '../../src/fight/heroKit.ts';
 import { playerFight } from '../../src/fight/playerFight.ts';
+import { watch } from '../../src/fight/watch.ts';
 import { clearPlayerPoint, setPlayerPoint } from '../../src/game/playerPoint.ts';
 import { setPadHeld } from '../../src/input/pad.ts';
 import { makeSelf, type Frame } from '../../src/player/self.ts';
@@ -52,11 +53,11 @@ describe('with a thumb or a stick, and a great one about', () => {
     playerFight.kit = { style: 'sword', moves: {} } as unknown as Kit;
     const camera = new PerspectiveCamera(), p = makeSelf(RAPIER, new RAPIER.World({ x: 0, y: 0, z: 0 }), camera), at = { x: 0, y: 1, z: 0 }, view = camera.rotation;
     const off = () => { const a = Math.atan2(at.x - lord.position.x, at.z - lord.position.z) - view.y; return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); };
-    const run = (s: number, ahead: boolean, hand = 0) => {
+    const run = (s: number, ahead: boolean, hand = 0, asBeast = false) => {
       for (let t = 0; t < s; t += 1 / 60) {
         view.y += hand / 60;
         setPlayerPoint(at); camera.position.set(at.x, at.y + 0.7, at.z);
-        const f = { at, dt: 1 / 60, bodyDt: 1 / 60, live: true, input: { moveF: ahead, moveB: false }, body: { collider: () => null }, vx: ahead ? -Math.sin(view.y) * 6 : 0, vz: ahead ? -Math.cos(view.y) * 6 : 0, trip: null, grounded: true } as unknown as Frame;
+        const f = { at, dt: 1 / 60, bodyDt: 1 / 60, live: true, asBeast, input: { moveF: ahead, moveB: false }, body: { collider: () => null }, vx: ahead ? -Math.sin(view.y) * 6 : 0, vz: ahead ? -Math.cos(view.y) * 6 : 0, trip: null, grounded: true } as unknown as Frame;
         stepFight(p, f);
         at.x += f.vx / 60; at.z += f.vz / 60;
       }
@@ -91,5 +92,12 @@ describe('with a thumb or a stick, and a great one about', () => {
       run(2.5, false);
       expect(off()).toBeLessThan(0.3);
     }
+  });
+  it('the key that keeps the eyes on it does so for the beast as well', () => {
+    const { run, off } = street(2, 12);
+    watch.toggle(true);
+    run(2, false, 0, true);
+    watch.toggle(true);
+    expect(off()).toBeLessThan(0.1);
   });
 });

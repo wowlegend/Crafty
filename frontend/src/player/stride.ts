@@ -100,14 +100,16 @@ export function stepFight(p: Self, f: Frame) {
   playerFight.pool = f.swimming ? f.roomFace : null;
   playerFight.afloat = f.swimming; // a rider in the sea keeps the saddle: the mount swims
   playerFight.doing = mounted && !trip?.on ? 'ride' : f.swimming || (trip?.on && 'borne' in trip && trip.borne) ? 'swim' : trip?.on ? (travel.mode && travel.mode !== 'climb' ? 'hang' : 'climb') : ''; // with no mode, a ladder
+  // Eyes on the great one are asked for by a key, and stay on it as the beast, in the saddle, on the wing and at the wheel too.
+  const looks = live && dt > 0, great = looks ? greatFrom(camera.position) : null;
+  if (looks && watch.on) watch.step(camera.rotation, great, dt);
   if (!fights) return;
   playerFight.hand.charge(live && isHeavyHeld() && performance.now() - p.lastAttackTime > 240);
   if (live) playerFight.resumes(); else playerFight.hand.forget();
   const cap = f.body.collider(0), soles = at.y - (cap ? cap.halfHeight() + cap.radius() : 0.9) - 0.05;
-  if (live && dt > 0) {
-    const great = greatFrom(camera.position), eased = padHeld() !== null || byFinger(), foe = playerFight.foes.opponent();
-    if (watch.on) watch.step(camera.rotation, great, dt);
-    else camera.rotation.y += p.follow.step(camera.rotation, foe ?? (eased ? great : null), eased, dt, f.input.moveF && !f.input.moveB, !foe);
+  if (looks) {
+    const eased = padHeld() !== null || byFinger(), foe = playerFight.foes.opponent();
+    if (!watch.on) camera.rotation.y += p.follow.step(camera.rotation, foe ?? (eased ? great : null), eased, dt, f.input.moveF && !f.input.moveB, !foe);
     if (watch.asks(camera.rotation, byFinger() ? null : great, dt)) useGameStore.getState().addNotification?.('notice.watch', 'quest', { vars: { key: 'L' } });
   }
   const step = playerFight.step(isWorldPaused() ? 0 : dt, { x: at.x, y: soles, z: at.z }, camera.rotation.y + Math.PI, camera.rotation.x, f.vx, f.vz,
