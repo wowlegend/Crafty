@@ -239,7 +239,7 @@ export function talk(store: GameState): Told | null {
 }
 
 /** A mission's things that the button takes too. Not a mirror: the spell it throws turns whichever mirror is aimed at. */
-const HANDS = new Set(['hoard', 'glass', 'captain', 'hand', 'stroke', 'tansy']);
+const HANDS = new Set(['hoard', 'glass', 'captain', 'hand', 'stroke', 'tansy', 'fern', 'odo']);
 /**
  * The second button on what the talk key would open or greet, where the player looks at it: a chest, a neighbour, a mission's own chest. A
  * press meant for a chest once put blocks of grass on it, eight in a row, and the chest never said why (playtest, 24 Dec 2026). True when it was that.

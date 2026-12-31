@@ -7,6 +7,7 @@ import type { Line } from '../i18n/i18n.ts';
 import { me, players } from '../net/players.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { GameState } from '../store/gameState.ts';
+import type { Flat } from '../types/place.ts';
 import { atHand } from './atHand.ts';
 import { deedAt, makeChild, sees, stepChild } from './childLife.ts';
 import { playerFeet } from './petBrain.ts';
@@ -22,11 +23,11 @@ const LEAPS_MPS = 3.5;
 
 let here = false, waited = 0, high = NaN, said = -1;
 
-/** Whether this page's player would see her at her door. */
-function watched(s: GameState): boolean {
+/** Whether this page's player would see somebody of the house where they stand, at their door. */
+export function watched(s: GameState, who: Flat): boolean {
   const c = s.gameCamera, p = me();
-  if (!c || Math.hypot(p.x - tansy.x, p.z - tansy.z) > SEEN_M) return false;
-  const m = c.matrixWorld.elements, dx = tansy.x - m[12], dz = tansy.z - m[14];
+  if (!c || Math.hypot(p.x - who.x, p.z - who.z) > SEEN_M) return false;
+  const m = c.matrixWorld.elements, dx = who.x - m[12], dz = who.z - m[14];
   return -m[8] * dx - m[10] * dz > 0.35 * Math.hypot(dx, dz) * (Math.hypot(m[8], m[10]) || 1);
 }
 
@@ -35,24 +36,29 @@ function heard() {
   if (Math.hypot(p.x - tansy.x, p.z - tansy.z) < HEARD_M) useGameStore.getState().playSpatialSound?.('railKnock', [tansy.x, tansy.y + 0.7, tansy.z], 0.94 + Math.random() * 0.12, HEARD_M * 0.7);
 }
 
-/** One frame of her, `dt` world seconds on; `animals` are those she runs after. */
-export function stepTansy(dt: number, animals: readonly Animal[]): void {
+/** The ground under one of them, eased as they go over a step. */
+export function stand(s: GameState, who: Flat & { y: number }, dt: number): void {
+  if (!s.getMobGroundLevel) return;
+  const floor = floorUnderPoint(s.getMobFloor, s.getMobGroundLevel, who.x, who.z, Number.isFinite(who.y) ? who.y + 0.6 : 80);
+  if (floor === null || !Number.isFinite(floor)) return;
+  const y = floor + flagsAt(who.x, who.z);
+  who.y = Number.isFinite(who.y) ? who.y + (y - who.y) * (1 - Math.exp(-12 * dt)) : y;
+}
+
+/** One frame of her, `dt` world seconds on; `animals` are those she runs after, and `called` is whether her father has called her in. */
+export function stepTansy(dt: number, animals: readonly Animal[], called = false): void {
   const p = me(), far = Math.hypot(p.x, p.z), s = useGameStore.getState();
   here = far < (here ? GONE_M : NEAR_M);
   if (!here) { tansy.out = false; high = NaN; return; }
-  const indoors = s.isDay === false || !!s.siege || !!s.coach, feet = playerFeet().y;
+  const indoors = called || s.isDay === false || !!s.siege || !!s.coach, feet = playerFeet().y;
   if (dt > 0) {
     if (Number.isFinite(high) && (feet - high) / dt > LEAPS_MPS && (feet - high) / dt < 30 && tansy.with === p.id) sees(tansy, 'leap');
     high = feet;
   }
   waited = tansy.out && indoors && tansy.way.length === 0 ? waited + dt : 0;
   const abroad = animals.filter((a) => a.placed);
-  stepChild(tansy, { t: leaderNow() / 1000, wnow: worldNow(), dt, indoors, watched: waited < WAITS_S && watched(s), people: players(), hens: abroad.filter((a) => a.kind === 'hen'), cat: abroad.find((a) => a.kind === 'cat') ?? null, heard });
-  if (!tansy.out || !s.getMobGroundLevel) return;
-  const floor = floorUnderPoint(s.getMobFloor, s.getMobGroundLevel, tansy.x, tansy.z, Number.isFinite(tansy.y) ? tansy.y + 0.6 : 80);
-  if (floor === null || !Number.isFinite(floor)) return;
-  const y = floor + flagsAt(tansy.x, tansy.z);
-  tansy.y = Number.isFinite(tansy.y) ? tansy.y + (y - tansy.y) * (1 - Math.exp(-12 * dt)) : y;
+  stepChild(tansy, { t: leaderNow() / 1000, wnow: worldNow(), dt, indoors, watched: waited < WAITS_S && watched(s, tansy), people: players(), hens: abroad.filter((a) => a.kind === 'hen'), cat: abroad.find((a) => a.kind === 'cat') ?? null, heard });
+  if (tansy.out) stand(s, tansy, dt);
 }
 
 /** Whether she is there to be drawn. */

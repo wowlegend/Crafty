@@ -3,21 +3,17 @@
 // with her rail what you do with your sword. She goes in at dusk and whenever there is a fight. A plain record moved each frame, no mob: nothing
 // hunts her and no blade meets her.
 import type { Flat } from '../types/place.ts';
-import { nearestRoom, wayBetween } from '../world/villageGround.ts';
+import { nearestRoom } from '../world/villageGround.ts';
+import { off, stroll, type Walker } from './stroll.ts';
 
 export type ChildMove = 'slash' | 'backhand' | 'leap' | 'talk';
-export interface Child {
+export interface Child extends Walker {
   readonly isNPC: true;
   /** Out of doors, and so there to be seen. */
   out: boolean;
-  x: number; y: number; z: number;
-  /** Her pace, metres a second, and the way her body is to face. */
-  v: number; toward: number;
+  y: number;
   /** Read by her body (render/folk.ts): somebody is with her; she squats; a move and since when; until when she is saying something. */
   met: boolean; doing: 'sit' | undefined; plays: ChildMove | null; playsFrom: number; speaksUntil: number;
-  way: Flat[]; goal: Flat | null;
-  /** Seconds until her feet are free of what she does. */
-  busy: number;
   /** Whom she goes along with, for how long yet, and how long she has things of her own to do after. */
   with: number | string | null; stays: number; own: number;
   /** What she has seen done and will do next, and in how long. */
@@ -60,9 +56,7 @@ const NEAR_M = 3.6, LOSES_M = 9, BESIDE_M = 2.1;
 const STAYS_S = 45, OWN_S = 40;
 /** How long each of her moves has her feet, seconds. */
 const TAKES: Readonly<Record<ChildMove, number>> = { slash: 0.95, backhand: 0.95, leap: 1.75, talk: 0 };
-const RISE_S = 0.6, DRILL_S = 1.7;
-const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-const off = (a: Flat, b: Flat) => Math.hypot(a.x - b.x, a.z - b.z);
+const DRILL_S = 1.7;
 
 function does(c: Child, move: ChildMove, wnow: number) {
   c.plays = move;
@@ -131,28 +125,7 @@ export function stepChild(c: Child, n: ChildNow): void {
   } else wish = wishOf(c, n);
   c.met = !!p;
 
-  if (!c.goal || off(wish.at, c.goal) > 0.35) {
-    c.goal = { x: wish.at.x, z: wish.at.z };
-    c.way = off(c, wish.at) > 0.35 ? wayBetween(c, wish.at) : [];
-  }
-  if (c.way.length && c.doing === 'sit') { c.doing = undefined; c.busy = RISE_S; }
-  let want = 0, face = wish.yaw;
-  if (c.way.length) {
-    if (off(c, c.way[0]) < 0.14) c.way.shift();
-    const to = c.way[0];
-    if (to) {
-      const left = off(c, to);
-      face = Math.atan2(to.x - c.x, to.z - c.z);
-      const turn = Math.abs(wrap(face - c.toward)), last = c.way.length === 1 ? left : Infinity;
-      if (c.busy === 0) want = Math.min((wish.run ? RUN : WALK) * (1 - 0.4 * Math.min(1, turn)), 0.2 + last * 2.4);
-      const step = Math.min(left, c.v * dt);
-      c.x += ((to.x - c.x) / (left || 1)) * step;
-      c.z += ((to.z - c.z) / (left || 1)) * step;
-    }
-  }
-  c.v = c.way.length ? c.v + Math.max(-9 * dt, Math.min(6 * dt, want - c.v)) : 0;
-  if (face !== null) c.toward += Math.max(-7 * dt, Math.min(7 * dt, wrap(face - c.toward)));
-  if (c.way.length || c.busy > 0) return;
+  if (!stroll(c, wish.at, wish.yaw, wish.run ? RUN : WALK, dt)) return;
 
   c.doing = wish.sits ? 'sit' : undefined;
   if (c.next) {

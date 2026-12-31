@@ -28,6 +28,7 @@ import { useGameStore } from '../store/useGameStore.tsx';
 import { players } from '../net/players.ts';
 import { recordingOf } from '../motion/recordings.ts';
 import { makeFolkMind, stepFolk } from './folk.ts';
+import { soundOfWork } from './workSounds.ts';
 import { RankWear, drawnTop, rankWear } from './RankWear.tsx';
 import { LordMist } from './LordMist.tsx';
 import { BLOOD_COAT, bloodGlow } from './rankPieces.ts';
@@ -47,7 +48,7 @@ import type { Rank } from '../utils/turns.ts';
 // `entity`, turn the head to whoever it watches, and swing its loose parts (render/springBones.ts). This module is a lazy
 // chunk with three's GLTFLoader: render/characterModels.ts fetches it with the first model (loadCharacter).
 /** Whose body it is: a creature's live record, or the stamps of a hound, which is no creature. */
-type Owner = Fighter & HoundMind & { readonly id?: EntityId };
+type Owner = Fighter & HoundMind & { readonly id?: EntityId; /** Of two who talk, the one who begins. */ first?: boolean };
 /** What a body remembers between frames. */
 interface Memory { x: number; z: number; mps: number; vx: number; vz: number; skipped: number; frame: number; crusted: boolean }
 
@@ -219,8 +220,10 @@ export const CharacterBody = React.memo(({ gltf, motion = null, entity = null, l
     }
     if (inst.crawling) dying = stepCrawlingCharacter(inst, inst.crawling, entity, dt, performance.now(), wnow, far < DETAIL_M ? groundAt : null);
     else if (inst.recorded) {
-      if (entity && (entity.isNPC || entity.type === 'villager')) stepFolk(mind, inst.recorded.body, { met: !!entity.met, stops: !!entity.isNPC, standing: me.mps < 0.1, doing: entity.doing, tells: (entity.speaksUntil ?? 0) > wnow, turning: !!person && Math.abs(wrap(person.stands.yaw - person.life!.yaw)) > 0.32, first: entity.role === 'smith', clock: leaderNow(), plays: entity.plays, playsFrom: entity.playsFrom }, wnow);
+      if (entity && (entity.isNPC || entity.type === 'villager')) stepFolk(mind, inst.recorded.body, { met: !!entity.met, stops: !!entity.isNPC, standing: me.mps < 0.1, doing: entity.doing, tells: (entity.speaksUntil ?? 0) > wnow, turning: !!person && Math.abs(wrap(person.stands.yaw - person.life!.yaw)) > 0.32, first: entity.first ?? entity.role === 'smith', clock: leaderNow(), plays: entity.plays, playsFrom: entity.playsFrom }, wnow);
+      const { body } = inst.recorded, was = body.clip?.name === 'work' ? body.ms : -1;
       dying = stepRecordedCharacter(inst, inst.recorded, entity, dt, me.mps, performance.now(), wnow);
+      if (entity?.isNPC) soundOfWork(entity.role ?? entity.id, body, was, _at);
     } else {
       pose = combatPose(entity, performance.now(), wnow, inst.strikeMs, inst.pose, inst.hitMs);
       if (!pose && (entity?.happyUntil || entity?.plays || entity?.does)) pose = petPose(inst, entity, wnow);

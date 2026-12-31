@@ -1,4 +1,4 @@
-// voices.ts: the village's small animals, synth, added to the bank with the missions' chunk. Each is short: they are heard often.
+// voices.ts: the village's small animals and its people's work, synth, added to the bank with the missions' chunk. Each is short: they are heard often.
 import { limitPeak } from '../audio/headroom.ts';
 
 const TAU = 2 * Math.PI;
@@ -19,6 +19,35 @@ function voice(ctx: BaseAudioContext, seconds: number, at: (t: number) => { f: n
   limitPeak(d, peak);
   return buffer;
 }
+/** Struck metal: each partial [pitch, share, how fast it dies]. */
+function rings(ctx: BaseAudioContext, seconds: number, partials: readonly (readonly [f: number, a: number, dies: number])[], peak: number) {
+  if (!ctx) return null;
+  const rate = ctx.sampleRate, n = Math.floor(rate * seconds), buffer = ctx.createBuffer(1, n, rate), d = buffer.getChannelData(0);
+  for (let i = 0; i < n; i++) {
+    const t = i / rate;
+    let v = (Math.random() * 2 - 1) * 0.8 * Math.exp(-t * 420);
+    for (const [f, a, dies] of partials) v += a * Math.sin(TAU * f * t) * Math.exp(-t * dies);
+    d[i] = v * Math.min(1, (seconds - t) * 30);
+  }
+  limitPeak(d, peak);
+  return buffer;
+}
+/** A whistle through (seconds, pitch, loudness) points, with some breath in it. */
+function whistle(ctx: BaseAudioContext, seconds: number, keys: readonly (readonly [t: number, f: number, a: number])[], peak: number) {
+  if (!ctx) return null;
+  const rate = ctx.sampleRate, n = Math.floor(rate * seconds), buffer = ctx.createBuffer(1, n, rate), d = buffer.getChannelData(0);
+  let ph = 0, k = 0, breath = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / rate;
+    while (k < keys.length - 2 && keys[k + 1][0] < t) k++;
+    const [t0, f0, a0] = keys[k], [t1, f1, a1] = keys[k + 1], x = Math.min(1, (t - t0) / (t1 - t0)), u = x * x * (3 - 2 * x), a = a0 + (a1 - a0) * u;
+    ph += (TAU * (f0 + (f1 - f0) * u)) / rate;
+    breath += 0.35 * ((Math.random() * 2 - 1) - breath);
+    d[i] = a * (Math.sin(ph) + 0.12 * Math.sin(2 * ph) + 0.16 * breath);
+  }
+  limitPeak(d, peak);
+  return buffer;
+}
 const bump = (t: number, at: number, w: number) => Math.exp(-(((t - at) / w) ** 2));
 /** One "bok" of a hen from `t0`: it jumps up and falls shut. */
 const bok = (t: number, t0: number, long: number) => { const k = (t - t0) / long; return k < 0 || k > 1 ? 0 : Math.min(1, k * 9) * (1 - k) ** 1.3; };
@@ -32,6 +61,12 @@ export const ANIMAL_VOICES = {
     [[1250, 300, 1], [2700, 500, 0.8]], 0.6),
   // A fence rail on a barrel: a short dry note of two staves, and the hollow under it.
   railKnock: (ctx: BaseAudioContext) => voice(ctx, 0.2, (t) => ({ f: 118 - 40 * t, a: Math.exp(-t * 34), rough: 0.55 }), [[410, 70, 1], [980, 140, 0.5], [165, 40, 0.9]], 0.5),
+  // Mara's hammer: the ring of an anvil, whose partials lie nowhere near a chord, and the dull blow itself.
+  anvilRing: (ctx: BaseAudioContext) => rings(ctx, 1.1, [[1870, 1, 5.5], [2790, 0.7, 7], [4310, 0.45, 10], [5930, 0.25, 15], [640, 0.5, 26]], 0.3),
+  // Fern's mallet: wood on wood, with no ring in it.
+  malletKnock: (ctx: BaseAudioContext) => voice(ctx, 0.16, (t) => ({ f: 170 - 90 * t, a: Math.exp(-t * 46), rough: 0.35 }), [[560, 90, 1], [1240, 180, 0.4], [230, 60, 0.8]], 0.42),
+  // Odo calls them in: two notes through his fingers, the second held and let fall.
+  whistleHome: (ctx: BaseAudioContext) => whistle(ctx, 1.35, [[0, 1500, 0], [0.05, 1720, 1], [0.24, 2260, 1], [0.3, 2300, 0], [0.42, 2050, 0], [0.48, 2330, 1], [0.9, 2280, 0.9], [1.2, 1650, 0.35], [1.35, 1500, 0]], 0.34),
   catMew: (ctx: BaseAudioContext) => voice(ctx, 0.62, (t) => { const k = t / 0.62; return { f: 520 + 260 * Math.sin(Math.PI * Math.min(1, k * 1.25)) - 90 * k, a: Math.sin(Math.PI * k) ** 0.7, rough: 0.03 }; },
     [[1100, 180, 1], [2300, 300, 0.4]], 0.42),
   // In and out on a breath, some twenty-five beats a second.
