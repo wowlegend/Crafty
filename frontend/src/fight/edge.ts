@@ -59,6 +59,7 @@ export class Edge {
     const { hero, foes } = this, { me, books } = hero;
     if (this.swung || !m.live.length || me.held >= dt * 1000 || me.ms + dt * 1400 * slow < m.live[0][0]) return;
     this.swung = true;
+    GameMethods.strikeChest?.(me.x, me.z, me.yaw);
     if (m.held) hero.shake.unleash(m.held);
     this.foresee(m);
     if (m.clip === 'fall' && hero.grounded) this.ours.quake(m, this.from - me.y);

@@ -8,7 +8,7 @@ import type { ComponentType } from 'react';
 import type { ChestKind } from '../drops/chestFind.ts';
 import type { AddNotification, Published, QuestSpine, SetState, ShrineKey, Slice } from './gameState.ts';
 
-export interface TreasureChest { id: number; position: Triple; kind: ChestKind; resolved?: boolean; shrine?: boolean; shrineKey?: ShrineKey }
+export interface TreasureChest { id: number; position: Triple; kind: ChestKind; /** It is none, but one of these, asleep. */ bites?: 'lockjaw' | 'vaultmaw'; resolved?: boolean; shrine?: boolean; shrineKey?: ShrineKey }
 export interface StoryFields {
   /** The treasure in the wild, shut (drops/useTreasureChests.ts); `resolved` once the ground under it was known. */
   treasureChestsList: TreasureChest[];

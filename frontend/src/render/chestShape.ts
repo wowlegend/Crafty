@@ -1,16 +1,18 @@
 // chestShape.ts: the oak chest's model as a box and a lid that opens, and its three looks: plain oak, iron on blue, gold on red (drops/chestFind.ts says which one a chest is).
 import { BufferAttribute, type BufferGeometry } from 'three';
-import type { ChestKind } from './chestFind.ts';
+
+/** Oak holds supplies, iron something worth having, gold something to run home with. */
+export type ChestKind = 'oak' | 'iron' | 'gold';
 
 /** What the lid turns about, in the model's own metres: along the top of its back. */
 export const HINGE = { y: 0.47, z: -0.35 } as const;
 /** From this height up it is lid; and the lock goes with the lid. */
 const RIM = 0.478, LOCK_Z = 0.372;
 /** A surface's layer that is its bands and nails (placeNodeMaterial.ts). */
-const BANDS = 6;
+const BANDS = 6, INSIDE = 9;
 type Paint = readonly [wood: readonly [number, number, number], bands: readonly [number, number, number]];
 /** The paint of each, as the vertex colours hold it; oak keeps its own. */
-const PAINTS: Readonly<Record<Exclude<ChestKind, 'oak'>, Paint>> = { iron: [[0.2, 0.42, 0.52], [0.9, 0.95, 1]], gold: [[0.56, 0.13, 0.13], [1, 0.76, 0.27]] };
+const PAINTS: Readonly<Record<Exclude<ChestKind, 'oak'>, Paint>> = { iron: [[0.2, 0.42, 0.52], [0.9, 0.95, 1]], gold: [[0.46, 0.115, 0.075], [1, 0.76, 0.27]] };
 
 export interface ChestShape { /** Shut, in one piece. */ shut: BufferGeometry; box: BufferGeometry; lid: BufferGeometry }
 
@@ -39,6 +41,20 @@ function bandsOut(g: BufferGeometry): BufferGeometry {
   return out;
 }
 
+/** The two ends of the lid are painted as the dark inside of it, and looked like holes: they are boards, like the rest. */
+function endsOf(g: BufferGeometry): BufferGeometry {
+  const p = g.getAttribute('position'), n = g.getAttribute('normal'), from = g.getAttribute('color'), was = g.getAttribute('fx'), size = from.itemSize;
+  const colour = new Float32Array(from.count * size), fx = new Float32Array(was.count * was.itemSize), sort = (i: number) => Math.round(was.getX(i) * 255) % 16, mean = [0, 0, 0];
+  let boards = 0;
+  for (let i = 0; i < from.count; i++) if (sort(i) === 0) { boards++; for (let a = 0; a < 3; a++) mean[a] += from.getComponent(i, a); }
+  for (let i = 0; i < from.count; i++) {
+    const end = sort(i) === INSIDE && p.getY(i) > HINGE.y && Math.abs(p.getX(i)) > 0.465 && n.getX(i) * p.getX(i) > 0.3;
+    for (let a = 0; a < size; a++) colour[i * size + a] = end && a < 3 ? (mean[a] / Math.max(1, boards)) * 0.82 : from.getComponent(i, a);
+    for (let a = 0; a < was.itemSize; a++) fx[i * was.itemSize + a] = was.getComponent(i, a) - (end && a === 0 ? INSIDE / 255 : 0);
+  }
+  return g.clone().setAttribute('color', new BufferAttribute(colour, size)).setAttribute('fx', new BufferAttribute(fx, was.itemSize));
+}
+
 /** `whole` in two: which of its triangles are the lid's. They share their corners. */
 function parted(whole: BufferGeometry): ChestShape {
   const p = whole.getAttribute('position'), index = whole.getIndex()!, box: number[] = [], lid: number[] = [];
@@ -52,7 +68,7 @@ function parted(whole: BufferGeometry): ChestShape {
 
 /** The three of them. */
 export function chestShapes(model: BufferGeometry): Record<ChestKind, ChestShape> {
-  const whole = bandsOut(model);
+  const whole = endsOf(bandsOut(model));
   return { oak: parted(whole), iron: parted(painted(whole, PAINTS.iron)), gold: parted(painted(whole, PAINTS.gold)) };
 }
 

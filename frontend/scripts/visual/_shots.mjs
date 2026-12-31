@@ -536,18 +536,18 @@ const darkening = ({ S, store, ms }) => {
   look(C.fire); key('ShiftLeft', ms > 20600); key('KeyW', ms > 20600 && S().lightCarried && Math.hypot(p.x - C.fire.x, p.z - C.fire.z) > 3);
 };
 
-/** A gold chest on open grass: walked up to, and opened. */
-const chest = async ({ S, store, use }) => {
-  const [{ mobsQuery, ecs }, { kindAt }, { surfaceBlockAt }, { emit }] = await Promise.all(['/src/ecs/world.ts', '/src/drops/chestFind.ts', '/src/world/climate.ts', '/src/game/eventBus.ts'].map(use));
+/** A gold chest on open grass: walked up to, and opened; or, `wakes`, one that is none. */
+const chest = async ({ S, store, use }, wakes = false) => {
+  const [{ mobsQuery, ecs }, { kindAt, bitesAt }, { surfaceBlockAt }, { emit }] = await Promise.all(['/src/ecs/world.ts', '/src/drops/chestFind.ts', '/src/world/climate.ts', '/src/game/eventBus.ts'].map(use));
   for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
   const high = (x, z) => surfaceBlockAt(x, z).surfaceY;
   let at = null, best = 9;
   for (let x = -110; x <= 110; x++) for (let z = 40; z <= 120; z++) {
-    if (kindAt(x, z, S().worldSeed) !== 'gold') continue;
+    if (wakes ? bitesAt(x, z, S().worldSeed) !== 'lockjaw' : kindAt(x, z, S().worldSeed) !== 'gold' || bitesAt(x, z, S().worldSeed)) continue;
     const y = high(x, z), rough = Math.max(...[[0, 3], [0, 6], [0, 9], [0, 12], [3, 3], [-3, 3], [0, -4], [4, 0], [-4, 0]].map(([a, b]) => Math.abs(high(x + a, z + b) - y)));
     if (y > 40 && rough < best) { best = rough; at = { x, y, z }; }
   }
-  store.setState({ level: 14, controlsSeen: true, controlsCardDone: true, hearthLit: true, hearthFlame: 1, firstChestOpened: true });
+  store.setState({ level: 14, nightCount: 3, controlsSeen: true, controlsCardDone: true, hearthLit: true, hearthFlame: 1, firstChestOpened: true });
   window.__chest = { at, mobs: mobsQuery, ecs };
   const rb = S().playerRigidBodyRef.current; rb.setTranslation({ x: at.x + 0.8, y: at.y + 2.4, z: at.z + 11 }, true); rb.setLinvel?.({ x: 0, y: 0, z: 0 }, true);
   const cam = S().gameCamera; cam.rotation.order = 'YXZ'; cam.rotation.set(-0.06, 0.05, 0);
@@ -563,6 +563,22 @@ const opening = ({ S, ms }) => {
   cam.rotation.y += Math.atan2(Math.sin(off), Math.cos(off)) * Math.min(1, dt * 2); cam.rotation.x += (-0.1 - cam.rotation.x) * Math.min(1, dt * 2);
   key('KeyW', ms > 700 && Math.hypot(p.x - C.at.x, p.z - C.at.z) > 3.4);
   key('KeyG', ms > 4200 && ms < 4500);
+};
+
+/** It snores; it is opened; it opens the hero back, and gives up what it ate. */
+const waking = ({ S, store, ms }) => {
+  const C = window.__chest, cam = S().gameCamera, p = S().playerRigidBodyRef.current.translation(), dt = Math.min(0.1, Math.max(0, ms - (C.ms ?? 0)) / 1000); C.ms = ms;
+  const it = [...C.mobs.entities].find((e) => e.type === 'lockjaw' && e.isAggro);
+  for (const e of [...C.mobs.entities]) if (!e.isNPC && e !== it) C.ecs.remove(e);
+  if (ms < 1) return;
+  store.setState({ playerHealth: Math.max(S().playerHealth, S().maxHealth * 0.6) });
+  const key = (code, on) => { if (on === !!C[code]) return; C[code] = on; document.body.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code, bubbles: true })); };
+  const to = it?.position ?? C.at, far = Math.hypot(p.x - to.x, p.z - to.z), off = Math.atan2(-(to.x - p.x), -(to.z - p.z)) + (far < 5.6 ? 0.36 : 0) - cam.rotation.y;
+  cam.rotation.y += Math.atan2(Math.sin(off), Math.cos(off)) * Math.min(1, dt * 3); cam.rotation.x += (-0.12 - cam.rotation.x) * Math.min(1, dt * 2);
+  key('KeyW', !it && far > (ms < 7000 ? 3.5 : 2.2)); key('KeyG', ms > 8600 && ms < 8800);
+  // It bites twice before the hero has had enough of it.
+  if (it && !C.woke) C.woke = ms;
+  if (it && ms > C.woke + 3600) { if (it.health > 40) it.health = 40; const swing = Math.floor((ms - C.woke) / 420) % 2 === 0; if (swing !== !!C.swing) { C.swing = swing; if (swing) S().pressPrimary(0, 'mouse'); else S().releasePrimary('mouse'); } }
 };
 
 export const SHOTS = {
@@ -588,6 +604,7 @@ export const SHOTS = {
   pals: { size: [1280, 720], at: 0.1, weather: 'fair', seconds: 34, ready: pals, each: palling, begin: () => {}, wait: 4000 },
   dark: { size: [1280, 720], at: 0.72, weather: 'clear', seconds: 33, keep: [[1, 9.4], [13, 18.4], [20.4, 32]], ready: dark, each: darkening, begin: () => {}, wait: 6000 },
   chest: { size: [1280, 720], at: 0.1, weather: 'clear', seconds: 9, ready: chest, each: opening, begin: () => {}, wait: 7000 },
+  lockjaw: { size: [1280, 720], at: 0.1, weather: 'clear', seconds: 19, ready: String(chest).replace('wakes = false', 'wakes = true'), each: waking, begin: () => {}, wait: 7000 },
   mine: { size: [1280, 720], at: 0.17, weather: 'clear', seconds: 60, ready: mine, each: mining, begin: () => {}, wait: 12000 },
   giant: { size: [1280, 640], at: 0.1, weather: 'fair', seconds: 7.2, loop: 0.8, where: island, begin: wake, wait: 1500,
     camera: (t, p) => ({ eye: inPlace(p, [13 - ease(t) * 3, 2.4 + ease(t) * 0.6, 72 - ease(t) * 5]), look: inPlace(p, [0, 9 + ease(t * 1.4) * 7.5, 0]), fov: 63 }) },

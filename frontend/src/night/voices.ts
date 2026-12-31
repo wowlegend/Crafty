@@ -22,11 +22,13 @@ const WINDUP_VOICE_OF_TYPE: Readonly<Record<string, NightVoice>> = {
   spider: 'windupSpider',
   moss_brute: 'windupMossBrute',
   skeleton: 'windupBowDraw',
+  lockjaw: 'windupLid',
+  vaultmaw: 'windupLid',
 };
 
 // Each voice's length in seconds: the makers read it, and the cap counts a voice as sounding for this long.
 const SECONDS = Object.freeze({
-  windupHusk: 0.42, windupSkitterling: 0.3, windupDuskhound: 0.4, windupSpider: 0.36, windupMossBrute: 0.5,
+  windupHusk: 0.42, windupSkitterling: 0.3, windupDuskhound: 0.4, windupSpider: 0.36, windupMossBrute: 0.5, windupLid: 0.46,
   windupBowDraw: 0.4, kindleFlare: 1.2, fireDies: 2.6, waveCall: 1.1, dawnSwell: 2.4,
   bloodHorn: 4.4, lordRoar: 1.9, crateThud: 0.7, coin: 0.34,
 });
@@ -43,6 +45,15 @@ export const NIGHT_VOICES: Readonly<Record<NightVoice, Maker>> = {
     const env = Math.min(t * 14, 1) * (1 - k * k);
     return (saw(ph) * 0.6 + saw(ph * 1.5) * 0.2 + noise() * 0.25) * env * 0.5;
   }),
+  // A dry hinge that is drawn open: it catches and lets go faster and faster, over a breath let in.
+  windupLid: (ctx) => {
+    let air = 0;
+    return synth(ctx, SECONDS.windupLid, (t, k, turn) => {
+      const ph = (turn(46 + 90 * k * k) / TAU) % 1, creak = Math.exp(-ph * 9) * Math.sin(TAU * (420 + 380 * k) * t);
+      air += (noise() - air) * 0.2;
+      return (creak * 0.7 + air * k * 0.9) * Math.min(1, t * 30) * Math.min(1, (1 - k) * 12) * 0.5;
+    });
+  },
   // A dry chitter: high clicks at 28 a second, quickening.
   windupSkitterling: (ctx) => synth(ctx, SECONDS.windupSkitterling, (t, k, turn) => {
     const ph = (turn(28 + 20 * k) / TAU) % 1;
