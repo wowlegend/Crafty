@@ -16,7 +16,7 @@ export const DAY_USD: Record<Purse, number> = { worlds: 4.5, agents: 1, heroes: 
 export const MONTH_USD = 50;
 /** Of a month, what all others leave to those who play with friends or keep a hero: strangers' play closes nothing of theirs. */
 export const KEPT_USD: Partial<Record<Purse, number>> = { friends: 10, heroes: 12 };
-/** And of the month, the most that agents take: what they spend counts against the people's worlds too. */
+/** And of the month, the most that agents take, a day's part of it each day; less of it when people will want the rest (agentsMonth below). */
 export const AGENTS_MONTH_USD = 8;
 /** The most of a purse's day that goes to one household, and of the agents' to all of one home's: of the worlds', some thirty hours of play for eight. */
 export const HOUSE_USD: Record<Purse, number> = { worlds: 0.2, agents: 0.1, heroes: 0.3, friends: 0.1 };
@@ -63,6 +63,14 @@ const PURSES = Object.keys(DAY_USD) as Purse[];
 const inMonth = (u: Used, p: Purse) => (u.past[p] ?? 0) + (u.usd[p] ?? 0), total = (u: Used) => PURSES.reduce((sum, p) => sum + inMonth(u, p), 0);
 /** Whether the month is over for a purse: each leaves the others what is kept for them. */
 const monthIsSpent = (u: Used, purse: Purse) => total(u) + PURSES.reduce((sum, p) => sum + (p === purse ? 0 : Math.max(0, (KEPT_USD[p] ?? 0) - inMonth(u, p))), 0) >= MONTH_USD;
+const DAY_MS = 86_400_000;
+/** What agents may have spent of this month by now: what people leave over at the rate they play, so that no agent brings forward the day on which people's worlds
+ *  shut; and a day's part of it each day, for people may come later in the month. */
+export function agentsMonth(u: Used, now: number) {
+  const d = new Date(now), from = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1), days = (Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) - from) / DAY_MS, gone = Math.max(0.25, (now - from) / DAY_MS);
+  const theirs = PURSES.reduce((sum, p) => sum + (p === 'worlds' || p === 'agents' ? 0 : Math.max(KEPT_USD[p] ?? 0, inMonth(u, p))), 0);
+  return Math.min(AGENTS_MONTH_USD, MONTH_USD - theirs - inMonth(u, 'worlds') / gone * days) * Math.ceil(gone) / days;
+}
 export function today(kept: Used | undefined, now: number): Used {
   const day = dayOf(now), used = kept?.past ? kept : undefined; // one from before it was counted by purse says nothing: only friends had met by then
   if (used?.day === day) return used;
@@ -75,7 +83,7 @@ export function count(used: Used | undefined, purse: Purse, usd: number, now: nu
 }
 export function spent(used: Used | undefined, purse: Purse, now: number) {
   const u = today(used, now);
-  return (u.usd[purse] ?? 0) >= DAY_USD[purse] || monthIsSpent(u, purse) || (purse === 'agents' && inMonth(u, purse) >= AGENTS_MONTH_USD);
+  return (u.usd[purse] ?? 0) >= DAY_USD[purse] || monthIsSpent(u, purse) || (purse === 'agents' && inMonth(u, purse) >= agentsMonth(u, now));
 }
 /** When a purse that is empty now is filled again. */
 export function fullAgain(used: Used | undefined, now: number, purse: Purse = 'worlds') {

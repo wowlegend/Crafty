@@ -116,8 +116,9 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
   /** Whether a cell is what somebody else built, or within KEEP_M of a house of theirs. */
   function anothers(whose: string, key: string, x: number, y: number, z: number) {
     const here = hand.get(key), at = plotOf(x, z);
-    if (here?.built && here.whose !== whose && has(here.whose, at)) return true;
-    const kept = (who: string, plot: string) => who !== whose && solid(who, plot) && has(who, plot);
+    const me = handOf(whose); // what an owner's last agent built is this one's too
+    if (here?.built && handOf(here.whose) !== me && has(here.whose, at)) return true;
+    const kept = (who: string, plot: string) => handOf(who) !== me && solid(who, plot) && has(who, plot);
     if (![-KEEP_M, KEEP_M].some((dx) => [-KEEP_M, KEEP_M].some((dz) => { const plot = plotOf(x + dx, z + dz); return [...stands.get(plot)?.keys() ?? []].some((who) => kept(who, plot)); }))) return false;
     for (let dy = -KEEP_M; dy <= KEEP_M; dy++) for (let dz = -KEEP_M; dz <= KEEP_M; dz++) for (let dx = -KEEP_M; dx <= KEEP_M; dx++) {
       const h = hand.get(`${x + dx}_${y + dy}_${z + dz}`);
@@ -136,6 +137,13 @@ export function makeRules(cells: Iterable<Placed>, chests: Iterable<[key: string
       if (!hand.has(key) && !room(whose)) return false;
       // Asked of the hand first: to look round a cell is dear, and who asks without end is to pay for it.
       return spend(whose) && !anothers(whose, key, x, y, z);
+    },
+    /** Why `whose` hand was refused at `key`, for who asks in words. */
+    why(whose: string, key: string) {
+      const [x, y, z] = cellKeyParts(key)!;
+      if (anothers(whose, key, x, y, z)) return `it is within ${KEEP_M} m of what somebody else built`;
+      if (!hand.has(key) && !room(whose)) return `so much of yours stands here, or so much was built today, that there is no more room: ${AGENT_EACH} of yours may stand, so take something down`;
+      return (left.get(handOf(whose))?.n ?? 1) < 1 ? `your hand is empty: it holds ${AGENT_AT_ONCE} and gets one back each second` : 'the land would not take it';
     },
     dug(whose: string, cells: readonly (readonly [key: string, block: number | null])[]) {
       for (const [k, v] of cells) {
