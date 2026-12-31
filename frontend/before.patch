@@ -1,0 +1,1676 @@
+diff --git a/frontend/src/i18n/lawStrings.ts b/frontend/src/i18n/lawStrings.ts
+index ce751646ff..0ea4c8a542 100644
+--- a/frontend/src/i18n/lawStrings.ts
++++ b/frontend/src/i18n/lawStrings.ts
+@@ -2,7 +2,7 @@
+ import type { LinesOf } from './strings.ts';
+ 
+ export const LAW_STRINGS = {
+-  en: { 'law.winter': 'The Long Winter', 'law.moon': 'The Near Moon', 'law.bloom': 'The Great Bloom', 'law.ash': 'The Land Without Colour', 'law.ember': 'The Ember Sky', 'law.flood': 'The Drowned Year', 'law.mirror': 'The Mirror Land', 'law.night': 'The Night Without End', 'law.wind': 'The Great Wind', 'law.caps': 'The Great Caps', 'law.deep': 'The Sea Overhead', 'law.above': 'The Valley Above' },
+-  'zh-CN': { 'law.winter': '漫长的冬天', 'law.moon': '近月之地', 'law.bloom': '繁花之年', 'law.ash': '失色之地', 'law.ember': '余烬天空', 'law.flood': '沉没之年', 'law.mirror': '镜之地', 'law.night': '永夜之地', 'law.wind': '大风之地', 'law.caps': '巨菇之地', 'law.deep': '头顶之海', 'law.above': '天上山谷' },
++  en: { 'law.winter': 'The Long Winter', 'law.moon': 'The Near Moon', 'law.bloom': 'The Great Bloom', 'law.ash': 'The Land Without Colour', 'law.ember': 'The Ember Sky', 'law.flood': 'The Drowned Year' },
++  'zh-CN': { 'law.winter': '漫长的冬天', 'law.moon': '近月之地', 'law.bloom': '繁花之年', 'law.ash': '失色之地', 'law.ember': '余烬天空', 'law.flood': '沉没之年' },
+ } as const;
+ export type LawLine = LinesOf<typeof LAW_STRINGS>;
+diff --git a/frontend/src/night/openLaw.test.ts b/frontend/src/night/openLaw.test.ts
+index bba7b79f29..198a661333 100644
+--- a/frontend/src/night/openLaw.test.ts
++++ b/frontend/src/night/openLaw.test.ts
+@@ -23,13 +23,6 @@ it('opens the first valley under a law for whoever has none, and that same world
+   expect(listWorlds()).toHaveLength(1);
+ });
+ 
+-it('gives whoever comes to the great wind a kite to fly on it, and nobody else one', () => {
+-  openLaw('winter');
+-  expect(boot().travelGear?.glider).toBeFalsy();
+-  openLaw('wind');
+-  expect(boot().travelGear?.glider).toBe(true);
+-});
+-
+ it('opens a player\'s own valley under it, though the last they played was under another', () => {
+   openLaw('winter');
+   boot();
+diff --git a/frontend/src/night/openLaw.ts b/frontend/src/night/openLaw.ts
+index ab73eed3f5..9bc0ccfbc1 100644
+--- a/frontend/src/night/openLaw.ts
++++ b/frontend/src/night/openLaw.ts
+@@ -17,7 +17,7 @@ import { emptyPlaceholder, listWorlds, mintWorldId, readWorld, writeWorld } from
+ import { sessionStore } from '../game/worldSwitch.ts';
+ 
+ /** How much of the day has gone as one comes: a near moon wants the evening before it. */
+-const HOUR: Partial<Record<Law, number>> = { winter: 0.14, moon: 0.84, mirror: 0.42, wind: 0.36 };
++const HOUR: Partial<Record<Law, number>> = { winter: 0.14, moon: 0.84 };
+ 
+ const landIn = (id: string) => readWorld(id)?.game_state as { worldSeed?: number; landKept?: boolean } | undefined;
+ 
+@@ -33,8 +33,7 @@ export function openLaw(said: string): boolean {
+   mergeStrings(LAW_STRINGS);
+   const fresh = useGameStore.getInitialState(), id = mintWorldId(), name = nextName(t(`law.${law}`), listWorlds().map((w) => w.name ?? ''));
+   const save = buildSaveData({
+-    ...fresh, travelGear: law === 'wind' ? { ...fresh.travelGear, glider: true } : fresh.travelGear, // a wind that bears a kite, and a kite
+-    worldSeed: seed, landKept: mine?.landKept === true, inventory: { ...fresh.inventory, blocks: { ...STARTING_BAG } },
++    ...fresh, worldSeed: seed, landKept: mine?.landKept === true, inventory: { ...fresh.inventory, blocks: { ...STARTING_BAG } },
+     isDay: true, gameTime: HALF_CYCLE_UNITS * (HOUR[law] ?? 0.3), hearthLit: true, hearthFlame: 1, questSpine: spineAt(BEATS.length),
+   }, { position: { x: 0, y: 18, z: 0 } });
+   return writeWorld(id, { name, created_at: new Date().toISOString(), is_owner: true }, save) && writeBootNote(tab, { world: id });
+diff --git a/frontend/src/player/footing.ts b/frontend/src/player/footing.ts
+index debe9f6260..e83a84ac22 100644
+--- a/frontend/src/player/footing.ts
++++ b/frontend/src/player/footing.ts
+@@ -14,7 +14,7 @@ import { setIntent } from '../input/inputState.ts';
+ import { useGameStore } from '../store/useGameStore.tsx';
+ import { foldTravel } from '../travel/travel.ts';
+ import { lawHere } from '../world/climate.ts';
+-import { PULL, SINKS, strokeAt } from '../world/law.ts';
++import { PULL } from '../world/law.ts';
+ import { SEA_LEVEL } from '../world/oceanProfile.ts';
+ import { sayHowToSwim } from '../world/openWater.ts';
+ import { openWaterAt } from './probe.ts';
+@@ -151,12 +151,6 @@ export function stepRise(p: Self, f: Frame) {
+     p.velocityY = GLUE_VELOCITY;
+   } else {
+     p.velocityY = applyGravity(p.velocityY, f.loco.gravityMult * (GameMethods.powers?.floats() ? 0.42 : 1) * PULL[lawHere()], bodyDt);
+-    p.swimsOver = 0;
+-    if (lawHere() === 'deep') {
+-      const { x, z } = f.at, over = p.swimsOver = Math.max(0, feetY - (useGameStore.getState().getMobGroundLevel?.(x, z) ?? feetY)), up = live && !rolls && input.jump ? strokeAt(over, p.velocityY) : 0;
+-      if (up > 0.5) { p.velocityY = up; setIntent('jump', false); p.lastJumpPress = null; useGameStore.getState().playSpatialSound?.('splash', [x, f.at.y, z], 1.5, 0.35); }
+-      p.velocityY = Math.max(p.velocityY, SINKS);
+-    }
+     if (playerFight.drop) p.velocityY = Math.min(p.velocityY, -19); // a leap's blow drags its owner down
+   }
+ }
+diff --git a/frontend/src/player/self.ts b/frontend/src/player/self.ts
+index 675ee8ea45..da5235fd98 100644
+--- a/frontend/src/player/self.ts
++++ b/frontend/src/player/self.ts
+@@ -53,8 +53,6 @@ export function makeSelf(rapier: typeof Rapier, world: Rapier.World, camera: Per
+     knockback: new Vector3(),
+     /** A speed up or down that a power asked for, taken by the next frame's fall. */
+     loft: null as number | null,
+-    /** Off the ground under the sea overhead (world/law.ts): how high over it they swim, metres. */
+-    swimsOver: 0,
+     /** The kite and the hook: what replaces the walk while it is on. */
+     travel: makeTravel(),
+     dodge: { isActive: false, /** Seconds. */ duration: 0.4, /** The part of it nothing hurts in. */ iframeDuration: 0.2, timeElapsed: 0, direction: new Vector3(), cooldown: 0.8, lastDodgeTime: 0 },
+diff --git a/frontend/src/player/stride.ts b/frontend/src/player/stride.ts
+index 8544316ff9..883876ae75 100644
+--- a/frontend/src/player/stride.ts
++++ b/frontend/src/player/stride.ts
+@@ -111,7 +111,7 @@ export function stepFight(p: Self, f: Frame) {
+   playerFight.grounded = f.grounded; playerFight.shell = travel.ride.on; playerFight.rises = p.velocityY;
+   playerFight.pool = f.swimming ? f.roomFace : null;
+   playerFight.afloat = f.swimming; // a rider in the sea keeps the saddle: the mount swims
+-  playerFight.doing = (mounted && !trip?.on) || (trip && 'seated' in trip) ? 'ride' : f.swimming || (trip?.on && 'borne' in trip && trip.borne) || (p.swimsOver > 1.2 && !f.grounded && !playerFight.me.move) ? 'swim' : trip?.on ? (('slung' in trip && trip.slung) || (travel.mode && travel.mode !== 'climb') ? 'hang' : 'climb') : ''; // with no mode, a ladder
++  playerFight.doing = (mounted && !trip?.on) || (trip && 'seated' in trip) ? 'ride' : f.swimming || (trip?.on && 'borne' in trip && trip.borne) ? 'swim' : trip?.on ? (('slung' in trip && trip.slung) || (travel.mode && travel.mode !== 'climb') ? 'hang' : 'climb') : ''; // with no mode, a ladder
+   // Eyes on the great one are asked for by a key, and stay on it as the beast, in the saddle, on the wing and at the wheel too.
+   const looks = live && dt > 0, great = looks ? greatFrom(camera.position) : null;
+   if (looks && watch.on) watch.step(camera.rotation, great, dt);
+diff --git a/frontend/src/render/Atmosphere.tsx b/frontend/src/render/Atmosphere.tsx
+index 01c0740f04..31834f109c 100644
+--- a/frontend/src/render/Atmosphere.tsx
++++ b/frontend/src/render/Atmosphere.tsx
+@@ -35,7 +35,6 @@ import { islebackShadeNode } from './islebackShade.ts';
+ import { aimShadow, makeShadowAim } from './shadowAim.ts';
+ import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.ts';
+ import { createHeightFogNode } from './heightFogNode.ts';
+-import { lawHere } from '../world/climate.ts';
+ 
+ // The lightning flash's colour in the working (linear) space, parsed once.
+ const _flashColor = new THREE.Color(FLASH_COLOR);
+@@ -158,7 +157,7 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
+     // During the dawn rush (the captain's kill, W3-A N6a) the clock steps 60 units a tick: the sky follows at that rate.
+     const rate = st.dawnRush ? DAWN_RUSH_UNITS_PER_SECOND : GAME_UNITS_PER_SECOND;
+     const cycle = liveCycle(followSkyClock(skyClock, st.gameTime, delta, rate));
+-    advanceWind(delta, st.weatherMoodBoost, lawHere() === 'wind' ? 1.25 : 0);
++    advanceWind(delta, st.weatherMoodBoost);
+     const m = sampleMood(moodRef.current, cycle, skyFrameRef.current, bloodSky.at?.(st, cycle)); // what every other reader reads (Sun, MoodGradeDriver, Terrain, FarField)
+     lawSky(inCountry(m, Math.min(1, Math.max(0, moodRef.current - 1))));
+     // Under the ground the sky's light is what comes in there, and the frame stays the sky's own: the lights ask it of each point (skyLightNode.ts).
+diff --git a/frontend/src/render/Shoals.tsx b/frontend/src/render/Shoals.tsx
+index 4f56cf56db..8055a50ec0 100644
+--- a/frontend/src/render/Shoals.tsx
++++ b/frontend/src/render/Shoals.tsx
+@@ -4,18 +4,15 @@ import * as THREE from 'three';
+ import { makeSeededRandom } from '../game/seededRandom.ts';
+ import { playerPoint } from '../game/playerPoint.ts';
+ import { useGameStore } from '../store/useGameStore.tsx';
+-import { lawHere, surfaceBlockUnderfoot } from '../world/climate.ts';
++import { surfaceBlockUnderfoot } from '../world/climate.ts';
+ import { SEA_LEVEL } from '../world/oceanProfile.ts';
+ import { rockInTheWay } from '../world/grottoHere.ts';
+-import { type Asks, type Bed, BIG_SQUARE_M, bigIn, JELLY_SQUARE_M, jellyIn, SHOAL_MOST, shoalIn, SQUARE_M, type Shoal } from '../world/shoals.ts';
++import { type Asks, BIG_SQUARE_M, bigIn, JELLY_SQUARE_M, jellyIn, SHOAL_MOST, shoalIn, SQUARE_M, type Shoal } from '../world/shoals.ts';
+ import { fishBody, jellyBody, mantaBody, turtleBody, type SeaBody } from './seaBodies.ts';
+-import { createShoalMaterial, FISH_STRIDE, seen as reach, SEEN_M, who, whoWas } from './shoalMaterial.ts';
++import { createShoalMaterial, FISH_STRIDE, SEEN_M, who, whoWas } from './shoalMaterial.ts';
+ 
+ /** Shoals drawn at once, by quality, and the share of each. */
+ const SHOALS = { low: 3, med: 5, high: 8 } as const, SHARE = { low: 0.6, med: 0.85, high: 1 } as const;
+-/** Where the sea stands over the land (world/law.ts) they swim everywhere, over the hills and between the trees, warm-water fish all, and are seen from further off. */
+-const overLand = (x: number, z: number): Bed => { const { groundY } = surfaceBlockUnderfoot(x, z); return { groundY, isWater: true, biome: 'jungle', top: Math.max(groundY, SEA_LEVEL) + 19 }; };
+-const FURTHER = 1.6;
+ /** From higher over the water than this nobody makes out a fish in it. */
+ const HIGH_M = 26;
+ 
+@@ -47,10 +44,10 @@ interface Squares<T extends Shoal> { side: number; at: (i: number, j: number, ..
+ const now = (x: number, z: number) => useGameStore.getState().getMobGroundLevel?.(x, z);
+ /** The companies in the squares round `p`, nearest first. */
+ function companies<T extends Shoal>(p: Readonly<{ x: number; z: number }>, { side, at, most }: Squares<T>) {
+-  const i0 = Math.floor(p.x / side), j0 = Math.floor(p.z / side), found: { one: T; off: number }[] = [], far = SEEN_M * reach.value, squares = Math.ceil(far / side), bed = lawHere() === 'deep' ? overLand : surfaceBlockUnderfoot;
+-  for (let i = i0 - squares; i <= i0 + squares; i++) for (let j = j0 - squares; j <= j0 + squares; j++) {
+-    if (Math.hypot((i + 0.5) * side - p.x, (j + 0.5) * side - p.z) > far + side / 2) continue;
+-    const one = at(i, j, bed, now);
++  const i0 = Math.floor(p.x / side), j0 = Math.floor(p.z / side), found: { one: T; off: number }[] = [], reach = Math.ceil(SEEN_M / side);
++  for (let i = i0 - reach; i <= i0 + reach; i++) for (let j = j0 - reach; j <= j0 + reach; j++) {
++    if (Math.hypot((i + 0.5) * side - p.x, (j + 0.5) * side - p.z) > SEEN_M + side / 2) continue;
++    const one = at(i, j, surfaceBlockUnderfoot, now);
+     if (one && !rockInTheWay(one.x, one.z, one.wide)) found.push({ one, off: Math.hypot(one.x - p.x, one.z - p.z) });
+   }
+   return found.sort((a, b) => a.off - b.off).slice(0, most).map((f) => f.one);
+@@ -70,11 +67,10 @@ export function Shoals() {
+   useEffect(() => { seen.x = Infinity; }, [seen, tier]);
+ 
+   useFrame(({ camera }) => {
+-    const p = camera.position, { fish, manta, turtle, jelly } = kit.swims, deep = lawHere() === 'deep', high = p.y > SEA_LEVEL + HIGH_M && !deep;
+-    reach.value = deep ? FURTHER : 1;
++    const p = camera.position, { fish, manta, turtle, jelly } = kit.swims;
+     whoWas.value.copy(who.value); who.value.copy(playerPoint(p));
+-    for (const m of kit.meshes) m.visible = m.geometry.instanceCount > 0 && !high;
+-    if (high || (Math.hypot(p.x - seen.x, p.z - seen.z) < 5 && --seen.due > 0)) return;
++    for (const m of kit.meshes) m.visible = m.geometry.instanceCount > 0 && p.y < SEA_LEVEL + HIGH_M;
++    if (p.y > SEA_LEVEL + HIGH_M || (Math.hypot(p.x - seen.x, p.z - seen.z) < 5 && --seen.due > 0)) return;
+     Object.assign(seen, { x: p.x, z: p.z, due: 240 }); // looked at again now and then: what is built moves, and the land comes in late
+     const count = { fish: 0, manta: 0, turtle: 0, jelly: 0 };
+     for (const shoal of companies(p, { side: SQUARE_M, at: shoalIn, most: SHOALS[tier] })) count.fish = stock(fish.own.array as Float32Array, count.fish, shoal, SHARE[tier]);
+diff --git a/frontend/src/render/SkyLife.tsx b/frontend/src/render/SkyLife.tsx
+index f2725051f4..ca4f0b154c 100644
+--- a/frontend/src/render/SkyLife.tsx
++++ b/frontend/src/render/SkyLife.tsx
+@@ -57,7 +57,7 @@ export function SkyLife() {
+     });
+     const shut = noSky();
+     bow.update(camera.position, sky, shut ? 0 : bowAt(w, sky.sunDir[1], moodRef.current - 1));
+-    sea.update(camera.position, sky, shut || lawHere() === 'mirror' || lawHere() === 'wind' ? 0 : mistSeaAt(liveCycle(t), day, Math.max(w.deck, w.storm, w.dust, w.snow, moodRef.current - 1, sky.blood)), delta);
++    sea.update(camera.position, sky, shut ? 0 : mistSeaAt(liveCycle(t), day, Math.max(w.deck, w.storm, w.dust, w.snow, moodRef.current - 1, sky.blood)), delta);
+     place.due -= delta;
+     if (place.due <= 0) {
+       place.due = 1.2;
+@@ -70,9 +70,6 @@ export function SkyLife() {
+         if (much > place.shed.much) place.shed = { much, colour: leaf };
+       }
+       if (lawLook.bloom.value) place.shed = { much: 1, colour: '#FFC2DA' };
+-      if (lawHere() === 'caps') place.shed = { much: 0.6, colour: '#F0E2FF' }; // their spores
+-      if (lawHere() === 'deep') place.shed = { much: 0.35, colour: '#DDFBF4' }; // what sinks through a sea
+-      if (lawHere() === 'wind') place.shed = { much: 0.8, colour: '#E9C24A' };
+       // And a river of flowers (world/blooms.ts) lets the wind have some of its own, a little way out from it too.
+       for (const [dx, dz] of ROUND) {
+         const { share, rgb } = bloomOver(climateNoise(), camera.position.x + dx, camera.position.z + dz, petals);
+diff --git a/frontend/src/render/TreeField.tsx b/frontend/src/render/TreeField.tsx
+index ce8e01fe36..830ea05c11 100644
+--- a/frontend/src/render/TreeField.tsx
++++ b/frontend/src/render/TreeField.tsx
+@@ -19,7 +19,7 @@ import { TREE_KIND } from '../world/treeKinds.ts';
+ import { loadedTrees } from '../world/loadedTrees.ts';
+ import { landStands, loadedChunksVersion } from '../world/loadedChunks.ts';
+ import { beyondTrees } from '../world/beyondTrees.ts';
+-import { getClimateSeed, lawHere } from '../world/climate.ts';
++import { getClimateSeed } from '../world/climate.ts';
+ import { ruinsHere, type RuinKind } from './trees/ruinsHere.ts';
+ import { aloftTrees, carriedTrees } from './trees/carriedTrees.ts';
+ import { greatTreesAround, greatTreesKnown } from './trees/greatTrees.ts';
+@@ -159,7 +159,7 @@ export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'r
+       const { x, z } = camera.position, seed = getClimateSeed();
+       if ((!looked || looked.seed !== seed || Math.hypot(looked.x - x, looked.z - z) > GREAT_STEP) && greatTreesKnown(seed, x, z, GREAT_SIGHT)) {
+         looked = { x, z, seed };
+-        forest.setGreats(greatTreesAround(seed, x, z, GREAT_SIGHT, useGameStore.getState().worldBlocks), lawHere() === 'caps' ? TREE_KIND.bigcap : TREE_KIND.great);
++        forest.setGreats(greatTreesAround(seed, x, z, GREAT_SIGHT, useGameStore.getState().worldBlocks), TREE_KIND.great);
+       }
+       if (ruins !== ruinsHere.version) { ruins = ruinsHere.version; forest.setRuins(ruinsHere.list); }
+       if (aloft !== aloftTrees.version) { aloft = aloftTrees.version; forest.setAloft(aloftTrees.list); }
+diff --git a/frontend/src/render/WaterSurface.tsx b/frontend/src/render/WaterSurface.tsx
+index 9403f7d883..5ab29dff37 100644
+--- a/frontend/src/render/WaterSurface.tsx
++++ b/frontend/src/render/WaterSurface.tsx
+@@ -196,8 +196,8 @@ export function WaterSurface() {
+   const screen = useMemo(() => new THREE.PlaneGeometry(2, 2), []);
+   const wakes = useMemo(() => createWakes(), []);
+   // Under a winter that never ends there is no open water: what lies on it is ice (world/law.ts).
+-  const law = useGameStore((s) => lawOf(s.worldSeed)), frozen = law === 'winter', mirror = law === 'mirror';
+-  const top = useMemo(() => (frozen ? clearIce(null, { under: new THREE.Vector4(0, 0, 9, 0), cracks: new THREE.Vector4(), hole: 0 }, tier) : createWaterMaterial({ wakes, tier, mirror })), [wakes, tier, frozen, mirror]);
++  const frozen = useGameStore((s) => lawOf(s.worldSeed) === 'winter');
++  const top = useMemo(() => (frozen ? clearIce(null, { under: new THREE.Vector4(0, 0, 9, 0), cracks: new THREE.Vector4(), hole: 0 }, tier) : createWaterMaterial({ wakes, tier })), [wakes, tier, frozen]);
+   const below = useMemo(() => createUndersideMaterial(), []);
+   const depths = useMemo(() => createDepthsMaterial(), []);
+   const maps = useRef<ReturnType<typeof createMaps> | null>(null);
+diff --git a/frontend/src/render/air.ts b/frontend/src/render/air.ts
+index aa950610a3..fce06ab3b0 100644
+--- a/frontend/src/render/air.ts
++++ b/frontend/src/render/air.ts
+@@ -2,7 +2,6 @@
+ // distance, blue first, so each range of hills stands lighter and bluer than the one before it; toward the sun the air is
+ // warm; and mist lies in the low ground round dawn, dusk and night. render/heightFogNode.js draws it over everything the world
+ // pass fogs. Pure: one sky frame (render/mood.js) and the weather in, numbers out.
+-import { lawHere } from '../world/climate.ts';
+ import * as THREE from 'three';
+ import type { SkyFrame } from './mood.ts';
+ import { hazeOf, skyWeather } from './skyWeather.ts';
+@@ -31,8 +30,6 @@ export const AIR_BETA: readonly [r: number, g: number, b: number] = [0.78, 1, 1.
+ /** Metres of visibility a storm and a boss's sky leave of the clear air. */
+ const STORM_CLEAR = 620;
+ const BOSS_CLEAR = 48;
+-/** And the sea that stands over the land (world/law.ts). */
+-const SEA_CLEAR = 125;
+ 
+ const pick = (values: ByHour, s: number) => {
+   let i = 0;
+@@ -66,12 +63,11 @@ export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'moonDir' | 'sun
+   const breath = country.thick * (1 - Math.max(0.75 * over, 0.9 * left));
+   // A storm's reach already holds its rain; fog, a blizzard and a dust storm close in further than that.
+   out.shut = Math.max(storm / STORM_CLEAR, hazeOf(weather)) * (1 - boss) + (1 / BOSS_CLEAR) * boss + blown.much / GALE_CLEAR;
+-  if (lawHere() === 'deep') out.shut += 1 / SEA_CLEAR; // it is water one looks through
+   out.clear = 1 / (thin + breath * (1 - boss) + out.shut);
+   out.low = thin * out.clear;
+   const hour = pick(rising ? MIST_DAWN : MIST_DUSK, s);
+   const damp = country.mist * (1 - left);
+-  out.mist = MIST_FULL * (hour + damp * (0.5 + 0.5 * hour)) * (1 - boss) * (1 + storm * 0.5) * (lawHere() === 'mirror' || lawHere() === 'wind' || lawHere() === 'deep' ? 0.12 : 1); // nothing hides the half of the sky that lies below, and no mist lies in a great wind
++  out.mist = MIST_FULL * (hour + damp * (0.5 + 0.5 * hour)) * (1 - boss) * (1 + storm * 0.5);
+   // The hour's mist lies in the valley round the eye; what a wet country breathes out hangs where one stands, up a slope as well.
+   out.floor = valley + slope * Math.min(1, damp / (damp + hour + 0.001));
+   // Under a sea of cloud one stands in the thick of it, and it thins toward the light.
+diff --git a/frontend/src/render/cloudFieldNode.ts b/frontend/src/render/cloudFieldNode.ts
+index e8baded7d9..45ee109e5f 100644
+--- a/frontend/src/render/cloudFieldNode.ts
++++ b/frontend/src/render/cloudFieldNode.ts
+@@ -1,5 +1,5 @@
+ import {
+-  Fn, If, Loop, uniform, texture, vec2, vec3, vec4, float, floor, fract, mix, max, min, dot, smoothstep,
++  Fn, Loop, uniform, texture, vec2, vec3, vec4, float, floor, fract, mix, max, min, dot, smoothstep,
+   uv, normalize, select, abs, length, distance, cameraPosition,
+ } from 'three/tsl';
+ import * as THREE from 'three';
+@@ -7,8 +7,6 @@ import { NodeMaterial, QuadMesh, type Node, type WebGPURenderer } from 'three/we
+ import type { Float, PerChannel, Vec2, Vec3 } from '../types/nodes.ts';
+ import { buildAhead } from './buildAhead.ts';
+ import { onGraphicsBack } from './graphicsBack.ts';
+-import { lawLook } from './lawLook.ts';
+-import { webOnLand } from './seaOver.ts';
+ import { CLOUD_BASE, FIELD_PERIOD, cloudLive } from './cloudShape.ts';
+ 
+ // The field of clouds: where they stand and how tall (a tiling map of heaped blobs), and the billows that roughen them (a
+@@ -208,8 +206,5 @@ export const cloudShadowNode = Fn(([worldPos, sunDir, strength]: [Vec3, Vec3, Fl
+   const heap = smoothstep(0.06, 0.34, s.add(b.sub(0.62).mul(0.7)));
+   // Where a storm's deck is thin a patch of sun goes over the land.
+   const veil = max(heap, cloudDeck.mul(0.8)).mul(float(1).sub(cloudGap.mul(smoothstep(0.42, 0.3, f.z))));
+-  const lit = float(1).sub(veil.mul(min(strength.add(cloudGap.mul(0.3)), 1)).mul(cloudShadeOn).mul(smoothstep(0.1, 0.36, sun.y))).toVar();
+-  // Where the sea stands over the land (law.ts) its waves gather the light into a web that runs over everything.
+-  If(lawLook.deep.greaterThan(0.01), () => { lit.assign(webOnLand(worldPos, sun, up)); });
+-  return lit;
++  return float(1).sub(veil.mul(min(strength.add(cloudGap.mul(0.3)), 1)).mul(cloudShadeOn).mul(smoothstep(0.1, 0.36, sun.y)));
+ });
+diff --git a/frontend/src/render/landOver.ts b/frontend/src/render/landOver.ts
+deleted file mode 100644
+index c1b400d0e4..0000000000
+--- a/frontend/src/render/landOver.ts
++++ /dev/null
+@@ -1,70 +0,0 @@
+-// landOver.ts: the law of the valley above (world/law.ts): where the sky would be another land hangs, upside down, over this one: its hills and its lakes are
+-// this land's own, read from the far land's maps (world/farLandMaps.ts) along each line of sight. One mesh, drawn over the sky and behind all else, in no other land.
+-import * as THREE from 'three';
+-import { MeshBasicNodeMaterial, type Node } from 'three/webgpu';
+-import { Break, cameraPosition, dot, exp, float, Fn, If, int, length, Loop, max, mix, modelViewProjection, normalize, positionLocal, pow, smoothstep, texture, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
+-import type { Float, Vec3 } from '../types/nodes.ts';
+-import { cloths, FAR_LEVELS_IN, heightAtTexel, holding, levelFor, readLand, TOPS } from '../world/farLandMaps.ts';
+-import { FAR_SEA_Y } from '../world/farLevels.ts';
+-import { ROOF_SPAN } from '../world/farTextures.ts';
+-import { cloudMap } from './cloudMapNode.ts';
+-import type { SkyFrame } from './mood.ts';
+-import { windTime } from './windNode.ts';
+-
+-/** How high its sea's face hangs over ours, metres, how much steeper its hills are, and as far down as the highest of them comes. */
+-const HIGH = 560, STEEPER = 1.7, REACHES = 250;
+-const STEPS = 11;
+-
+-export function landOver() {
+-  const u = { sun: uniform(new THREE.Vector3(0, 1, 0)), key: uniform(new THREE.Color()), sky: uniform(new THREE.Color()), night: uniform(0) };
+-  const from = varying(normalize(positionLocal), 'vOver');
+-  const seen = Fn(() => {
+-    const dir = normalize(from).toVar(), out = vec4(0).toVar(), eye = cameraPosition;
+-    If(dir.y.greaterThan(0.1).and(FAR_LEVELS_IN), () => {
+-      const at = (y: Float) => y.sub(eye.y).div(dir.y), first = at(float(FAR_SEA_Y + HIGH - REACHES)), last = at(float(FAR_SEA_Y + HIGH + 14)), step = last.sub(first).div(STEPS);
+-      const level = holding(eye.xz.add(dir.xz.mul(last)), levelFor(last as unknown as Node<'float'>)).toVar();
+-      // How far over it the ray still is: over nought in the open, under it in the hill.
+-      const clear = (t: Float) => { const p = eye.add(dir.mul(t)); return float(FAR_SEA_Y + HIGH).sub(max(heightAtTexel(p.xz as Node<'vec2'>, level, int(-1)).sub(FAR_SEA_Y), -0.5).mul(STEEPER)).sub(p.y); };
+-      const t = first.toVar(), was = clear(first as unknown as Float).toVar();
+-      Loop(STEPS, () => {
+-        const next = clear(t.add(step) as unknown as Float).toVar();
+-        If(next.lessThanEqual(0), () => { t.addAssign(step.mul(was.div(max(was.sub(next), 1e-3)))); Break(); });
+-        t.addAssign(step); was.assign(next);
+-      });
+-      const p = eye.add(dir.mul(t)).toVar(), xz = p.xz as Node<'vec2'>, land = readLand(xz, level, float(0)), nxz = land.a.xy;
+-      const n = vec3(nxz.x, float(1).sub(dot(nxz, nxz)).max(0.02).sqrt(), nxz.y), high = heightAtTexel(xz, level, int(-1)).sub(FAR_SEA_Y).toVar();
+-      // Its light is its own noon: it falls on it as ours does on us.
+-      const falls = pow(max(dot(n, u.sun).div(max(u.sun.y, 0.25)), 0), 1.7).min(1.8).mul(0.62), crowns = texture(cloths.tops, xz.div(ROOF_SPAN)).depth(int(TOPS.crowns)).level(float(1));
+-      const wood = land.c.z.mul(smoothstep(0.02, 0.3, crowns.b.add(land.c.z).sub(0.35))), rock = smoothstep(0.16, 0.36, n.y.oneMinus());
+-      const ground = mix(mix(mix(land.b.rgb, vec3(0.27, 0.25, 0.23), rock), vec3(0.035, 0.1, 0.03).mul(crowns.b.mul(1.3).add(0.5)), wood), vec3(0.8, 0.86, 0.94), land.c.x.mul(rock.mul(0.6).oneMinus()));
+-      const sand = mix(ground, vec3(0.72, 0.58, 0.36), smoothstep(2.4, 1.2, high));
+-      // A lake up there is lit as ours are, darker over its deeps, with the wind in bands on it.
+-      const wet = smoothstep(0.35, -0.1, high), broad = texture(cloths.cloth, xz.div(610)), wind = texture(cloths.cloth, xz.div(vec2(420, 170)).add(vec2(windTime.mul(0.004), 0))).r, close = texture(cloths.cloth, xz.div(97)).r;
+-      const lit = u.key.mul(falls).add(u.sky.mul(land.c.y.mul(0.6).add(0.4)));
+-      const colour = mix(sand.mul(lit).mul(broad.g.mul(0.5).add(close.mul(0.9)).add(0.3)), mix(vec3(0.05, 0.22, 0.34), vec3(0.16, 0.5, 0.5), smoothstep(-6, 0, high)).mul(lit).mul(smoothstep(0.35, 0.7, wind).mul(0.5).add(0.85)), wet).toVar();
+-      // By night a fire burns there where ours does, and what stands about it has its windows lit.
+-      const home = length(xz);
+-      colour.addAssign(vec3(1, 0.42, 0.1).mul(exp(home.mul(home).div(-620)).mul(1.5).add(exp(home.div(-70)).mul(0.12))).mul(u.night));
+-      const cloud = cloudMap.node(dir).w, sun = smoothstep(0.985, 0.9985, dot(dir, u.sun)); // our own clouds go before it, and the sun has a gap to shine through
+-      out.assign(vec4(colour, exp(t.mul(-0.00052)).mul(smoothstep(0.1, 0.34, dir.y)).mul(cloud.mul(0.9).oneMinus()).mul(sun.oneMinus())));
+-    });
+-    return out;
+-  })().toVar();
+-  const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.BackSide, fog: false });
+-  m.colorNode = seen.rgb as unknown as Vec3; m.opacityNode = seen.a as unknown as Float;
+-  const at = vec4(modelViewProjection as never);
+-  m.vertexNode = vec4(at.xy, at.w, at.w);
+-  m.name = 'valley above';
+-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(1000, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), m);
+-  mesh.name = 'valley-above'; mesh.frustumCulled = false; mesh.renderOrder = -1000;
+-  return {
+-    mesh,
+-    update(eye: Readonly<THREE.Vector3>, f: Readonly<SkyFrame>) {
+-      mesh.position.copy(eye);
+-      u.sun.value.set(...(f.keyDir as [number, number, number])).normalize();
+-      u.key.value.copy(f.keyColor).multiplyScalar(f.keyIntensity / Math.PI); u.sky.value.copy(f.hemiSky).multiplyScalar(f.hemiIntensity * 0.32);
+-      u.night.value = 1 - f.daylight;
+-    },
+-    dispose() { mesh.geometry.dispose(); m.dispose(); },
+-  };
+-}
+diff --git a/frontend/src/render/lawLook.ts b/frontend/src/render/lawLook.ts
+index dc33edc588..b10405c574 100644
+--- a/frontend/src/render/lawLook.ts
++++ b/frontend/src/render/lawLook.ts
+@@ -1,40 +1,29 @@
+ // lawLook.ts: what a law (world/law.ts) does to what grows, for the shaders that draw it: near leaves (sward/leafShaders.ts), trees, far trees and the far woods' roof.
+ import { Color } from 'three';
+-import { clamp, dot, fract, max, min, mix, select, smoothstep, step, uniform, vec3 } from 'three/tsl';
++import { clamp, dot, fract, mix, select, uniform, vec3 } from 'three/tsl';
+ import type { Float, Vec3 } from '../types/nodes.ts';
+ 
+-/** `bloom` 1: every tree is in blossom; `gold` 1: the year is at its end, every tree in autumn and the grass ripe; `caps` 1: every tree is a mushroom; `deep` 1: the sea stands over the land, and the woods have its colours. lawSky.ts says so, once a frame. */
+-export const lawLook = { bloom: uniform(0), gold: uniform(0), caps: uniform(0), deep: uniform(0) };
++/** `bloom` 1: every tree is in blossom. lawSky.ts says so, once a frame. */
++export const lawLook = { bloom: uniform(0) };
+ 
+-/** The blossoms there are, one kind to a tree, each in the share of trees up to its number; and the same tree's leaves in autumn and in the sea. */
+-const KINDS = [[0.4, '#FFBCD8', '#FFB02E', '#35B79A'], [0.66, '#FF7FB0', '#F2701D', '#FF7F6A'], [0.88, '#FFF0F4', '#FFD65A', '#D9B848'], [1.1, '#D3A8FF', '#C93A22', '#A97CFF']] as const;
+-const linear = (hex: string) => new Color(hex).toArray(), wgsl = (hex: string) => linear(hex).map((v) => v.toFixed(4)).join(', ');
++/** The blossoms there are, one kind to a tree, each in the share of trees up to its number. */
++const KINDS = [[0.4, '#FFBCD8'], [0.66, '#FF7FB0'], [0.88, '#FFF0F4'], [1.1, '#D3A8FF']] as const;
++const linear = (hex: string) => new Color(hex).toArray();
+ /** A leaf's own colour `c` as it is under the law. `own` is what sets a tree apart from the next: its hue, -1 to 1. */
+ export const inBlossom = (c: Vec3, own: Float): Vec3 => {
+-  const lot = fract(own.mul(3.7).add(8)), light = dot(c, vec3(0.3, 0.6, 0.1)).mul(6.5), kind = KINDS.reduceRight<Vec3>((rest, [upTo, hex, ripe, sunk]) => select(lot.lessThan(upTo), mix(mix(vec3(...linear(hex)), vec3(...linear(ripe)), lawLook.gold), vec3(...linear(sunk)), lawLook.deep).mul(clamp(light, 0.22, 1.05)), rest), c);
+-  return mix(c, kind, max(max(lawLook.bloom, lawLook.deep.mul(0.9)), lawLook.gold.mul(0.92))) as unknown as Vec3;
+-};
+-/** In the sea a tree is all of one colour, as a coral is: what sets it apart is then how light it is, which its twigs share. */
+-export const sunkOwn = (hue: Float, light: Float) => mix(hue, light.mul(3), lawLook.deep) as unknown as Float;
+-/** And what grass is multiplied by there. */
+-export const SEAGRASS = vec3(0.5, 0.94, 1.9);
+-const COATS = ['#FF6FA0', '#3CCFC0', '#6E9BFF'].map((hex) => vec3(...(new Color(hex).toArray() as [number, number, number]))) as unknown as [Vec3, Vec3, Vec3];
+-/** Where every tree is a mushroom they come in more colours than the swamp's: some are rose, turquoise or sky blue. What is pale on them stays so. */
+-export const capCoat = (c: Vec3, own: Float): Vec3 => {
+-  const lot = fract(own.mul(5.3).add(8)), top = max(c.r, max(c.g, c.b)), pale = min(c.r, min(c.g, c.b)).div(max(top, 0.01)), coat = select(lot.lessThan(0.7), COATS[0], select(lot.lessThan(0.86), COATS[1], COATS[2]));
+-  return mix(c, mix(coat.mul(top.mul(0.95)), c, smoothstep(0.16, 0.5, pale)), step(0.46, lot).mul(lawLook.caps)) as unknown as Vec3;
++  const lot = fract(own.mul(3.7).add(8)), light = dot(c, vec3(0.3, 0.6, 0.1)).mul(6.5), kind = KINDS.reduceRight<Vec3>((rest, [upTo, hex]) => select(lot.lessThan(upTo), vec3(...linear(hex)).mul(clamp(light, 0.22, 1.05)), rest), c);
++  return mix(c, kind, lawLook.bloom) as unknown as Vec3;
+ };
+ /** The same for a wood seen from afar, where kinds stand side by side: `lot` 0 to 1 over the land. */
+ export const woodInBlossom = (c: Vec3, lot: Float): Vec3 => {
+   const light = clamp(dot(c, vec3(0.3, 0.6, 0.1)).mul(6), 0.2, 1);
+-  const other = mix(mix(vec3(...linear('#D8442E')), vec3(...linear('#7E5AD6')), smoothstep(0.35, 0.65, lot)), mix(vec3(...linear('#2FA88E')), vec3(...linear('#E8806A')), smoothstep(0.4, 0.8, lot)), lawLook.deep), is = max(lawLook.caps, lawLook.deep);
+-  return mix(c, mix(mix(mix(vec3(...linear('#FF8AB8')), vec3(...linear('#FFDDEA')), lot), mix(vec3(...linear('#E8641C')), vec3(...linear('#FFC040')), lot), lawLook.gold), other, is).mul(light), max(max(lawLook.bloom, lawLook.gold), is).mul(0.88)) as unknown as Vec3;
++  return mix(c, mix(vec3(...linear('#FF8AB8')), vec3(...linear('#FFDDEA')), lot).mul(light), lawLook.bloom.mul(0.88)) as unknown as Vec3;
+ };
+-/** And in the leaves' own language: `blossom(c, own, much)`; over 1 it is autumn that has come so far, over 2 the sea. */
++/** And in the leaves' own language: `blossom(c, own, much)`. */
+ export const BLOSSOM_WGSL = /* wgsl */ `
+ fn blossom(c: vec3f, own: f32, much: f32) -> vec3f {
+   if (much <= 0.) { return c; }
+   let lot = fract(own * 3.7 + 8.); let light = clamp(dot(c, vec3f(.3, .6, .1)) * 6.5, .22, 1.05); var kind = c;
+-${[...KINDS].reverse().map(([upTo, hex, ripe, sunk]) => `  if (lot < ${upTo}) { kind = select(select(vec3f(${wgsl(hex)}), vec3f(${wgsl(ripe)}), much > 1.), vec3f(${wgsl(sunk)}), much > 2.) * light; }`).join('\n')}
+-  return mix(c, kind, select(select(much, much - 1., much > 1.), much - 2., much > 2.));
++${[...KINDS].reverse().map(([upTo, hex]) => `  if (lot < ${upTo}) { kind = vec3f(${linear(hex).map((v) => v.toFixed(4)).join(', ')}) * light; }`).join('\n')}
++  return mix(c, kind, much);
+ }`;
+diff --git a/frontend/src/render/lawSky.ts b/frontend/src/render/lawSky.ts
+index 2bd466cf9d..1012c28f62 100644
+--- a/frontend/src/render/lawSky.ts
++++ b/frontend/src/render/lawSky.ts
+@@ -5,10 +5,8 @@ import type { SkyFrame } from './mood.ts';
+ import { lawLook } from './lawLook.ts';
+ import { nearMoon, setNearMoon } from './nearMoon.ts';
+ import { skyUniforms } from './skyDomeNodeMaterial.ts';
+-import { water } from './waterNodes.ts';
+ 
+-const PEARL = new Color('#FFE9DC'), PALE = new Color('#FFF3E2'), ICE = new Color('#CFE6FF'), SILVER = new Color('#D6E4FF'), ROSE = new Color('#FFD2E2'), LILAC = new Color('#A9B4FF'), SMOKE = new Color('#5A3230'), RUST = new Color('#B0523A'), FLAME = new Color('#FF8A3C'), COAL = new Color('#FF4A1E'), HAZED = new Color('#C8714E'), _c = new Color();
+-const SHALLOW = new Color('#7FF0E4'), BAY = new Color('#2BB3C9'), DEEP = new Color('#1B7FA6'), AQUA = new Color('#C6FFF2'), UNDER = new Color('#8FF3E2');
++const PALE = new Color('#FFF3E2'), ICE = new Color('#CFE6FF'), SILVER = new Color('#D6E4FF'), ROSE = new Color('#FFD2E2'), SMOKE = new Color('#5A3230'), RUST = new Color('#B0523A'), FLAME = new Color('#FF8A3C'), COAL = new Color('#FF4A1E'), HAZED = new Color('#C8714E'), _c = new Color();
+ const toward = (c: Color, to: Color, k: number) => { const y = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b, t = 0.2126 * to.r + 0.7152 * to.g + 0.0722 * to.b; c.r += ((to.r * y) / t - c.r) * k; c.g += ((to.g * y) / t - c.g) * k; c.b += ((to.b * y) / t - c.b) * k; };
+ 
+ export function lawSky(m: SkyFrame): SkyFrame {
+@@ -45,40 +43,12 @@ export function lawSky(m: SkyFrame): SkyFrame {
+     toward(m.keyColor, FLAME, 0.62); toward(m.sunColor, COAL, 0.95); toward(m.hemiSky, HAZED, 0.7); toward(m.hemiGround, COAL, 0.6); toward(m.ambient, HAZED, 0.6);
+     m.keyIntensity *= 0.8; m.stars *= 0.25;
+   }
+-  // THE MIRROR LAND: no wind, and a sky deep enough to be worth seeing twice.
+-  const mirror = lawHere() === 'mirror';
+-  water.still.value = mirror ? 1 : 0;
+-  if (mirror) {
+-    const d = m.daylight;
+-    m.skyTop.multiplyScalar(1 - 0.22 * d); m.skyMid.multiplyScalar(1 - 0.08 * d); toward(m.skyHorizon, PEARL, 0.4 * d); toward(m.fog, PEARL, 0.4 * d);
+-    m.stars *= 1.5; m.grade.saturation += 0.06;
+-  }
+-  // THE NIGHT WITHOUT END: the sun's hour is never reached (mood.ts); the stars are near, and what grows gives the light (livingLight.ts).
+-  if (lawHere() === 'night') { m.stars *= 1.7; m.keyIntensity *= 0.62; m.grade.saturation += 0.08; }
+-  // THE GREAT WIND: a washed sky, deep over one's head and bright along the land.
+-  lawLook.gold.value = lawHere() === 'wind' ? 1 : 0;
+-  if (lawLook.gold.value) { const d = m.daylight; m.skyTop.multiplyScalar(1 - 0.18 * d); toward(m.skyHorizon, PALE, 0.35 * d); m.grade.saturation += 0.05; }
+-  // THE GREAT CAPS: a sky out of a picture book, rose along the land and violet over that.
+-  lawLook.caps.value = lawHere() === 'caps' ? 1 : 0;
+-  if (lawLook.caps.value) { const d = m.daylight; toward(m.skyHorizon, ROSE, 0.4 * d); toward(m.fog, ROSE, 0.35 * d); toward(m.skyMid, LILAC, 0.3 * d); m.grade.saturation += 0.04; }
+-  // THE SEA OVERHEAD: the light of a bay, turquoise under its bright face and blue as far as one sees; the sun is a shimmer on that face.
+-  lawLook.deep.value = lawHere() === 'deep' ? 1 : 0;
+-  if (lawLook.deep.value) {
+-    const d = m.daylight, lit = 0.09 + 0.91 * d;
+-    m.skyTop.copy(SHALLOW).multiplyScalar(lit); m.skyMid.copy(BAY).multiplyScalar(lit); m.skyHorizon.copy(DEEP).multiplyScalar(lit); m.fog.copy(DEEP).multiplyScalar(lit);
+-    toward(m.keyColor, UNDER, 0.8); toward(m.hemiSky, SHALLOW, 0.9); toward(m.hemiGround, BAY, 0.5); toward(m.ambient, BAY, 0.6); toward(m.sunColor, AQUA, 0.4);
+-    toward(m.glowColor, AQUA, 0.8); m.glowStrength *= 0.3; m.stars = 0; m.grade.saturation += 0.05;
+-  }
+   return m;
+ }
+ 
+ const LOW = { near0: '#FF7A2E', near1: '#D9512A', near2: '#8A3A30', far1: '#A8442C', far2: '#5E2C2A', sunlit: '#FF9A5C', shade: '#6A3230' } as const, low = Object.fromEntries(Object.entries(LOW).map(([k, c]) => [k, new Color(c)])) as Record<keyof typeof LOW, Color>;
+ /** The sky's own bands and its clouds, which skyDriver.ts has just set for the hour. */
+ export function lawPalette(u: Readonly<Record<keyof typeof LOW, { value: Color }>>, daylight: number) {
+-  if (lawHere() === 'deep') {
+-    const lit = 0.09 + 0.91 * daylight;
+-    for (const [at, c] of [['near0', DEEP], ['near1', DEEP], ['near2', BAY], ['far1', DEEP], ['far2', BAY]] as const) u[at].value.copy(c).multiplyScalar(lit);
+-  }
+   if (lawHere() !== 'ember') return;
+   const lit = 0.16 + 0.84 * daylight;
+   for (const k in low) { const at = k as keyof typeof LOW; u[at].value.lerp(_c.copy(low[at]).multiplyScalar(at === 'near0' ? 0.3 + 0.7 * daylight : lit), 0.9); }
+diff --git a/frontend/src/render/livingLight.ts b/frontend/src/render/livingLight.ts
+deleted file mode 100644
+index 5ff7d1011f..0000000000
+--- a/frontend/src/render/livingLight.ts
++++ /dev/null
+@@ -1,44 +0,0 @@
+-// livingLight.ts: THE NIGHT WITHOUT END (world/law.ts, 'night'). Where the sun never comes up, what grows gives the light: grass at its tips, every crown, the far hills'
+-// woods. It breathes along the land in slow waves, its colour wanders from one valley to the next, it runs from crown to crown, and round the hero it wakes: rings of it run out over
+-// the grass from where they walk.
+-import { Color } from 'three';
+-import { exp, Fn, fract, If, length, mix, sin, smoothstep, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
+-import type { Node } from 'three/webgpu';
+-import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
+-import { useGameStore } from '../store/useGameStore.tsx';
+-import { lawHere } from '../world/climate.ts';
+-import { skyFrameRef } from './mood.ts';
+-import { windTime } from './windNode.ts';
+-
+-/** 1 under that law; and once the sun is down some of it on the bed of the sea overhead. */
+-export const living = uniform(0).onRenderUpdate(() => { const law = lawHere(); return law === 'night' ? 1 : law === 'deep' ? 1 - skyFrameRef.current.daylight : 0; });
+-const heroX = uniform(0).onRenderUpdate(() => { const p = useGameStore.getState().playerRigidBodyRef?.current?.translation(); if (p) { heroZ.value = p.z; return p.x; } return undefined; });
+-const heroZ = uniform(0);
+-
+-const lin = (hex: string) => vec3(...new Color(hex).toArray());
+-const TEAL = lin('#00E0B0'), AZURE = lin('#1668FF'), VIOLET = lin('#8A24FF'), ROSE = lin('#FF2C9C'), LIME = lin('#9CFF2E');
+-
+-/** The colour of what grows on the ground at a world (x, z). */
+-export const landHue = (xz: Vec2): Vec3 => {
+-  const w = sin(xz.x.mul(0.0061).add(sin(xz.y.mul(0.0043)).mul(2.1))), v = sin(xz.y.mul(0.0083).sub(xz.x.mul(0.0031)).sub(0.7));
+-  return mix(mix(TEAL, AZURE, smoothstep(-0.3, 0.6, w)), VIOLET, smoothstep(0.45, 0.95, v)) as unknown as Vec3;
+-};
+-/** A crown's: it runs from one to the next over the wood, so that a tree keeps it whoever draws it, near or far. */
+-export const crownHue = (xz: Vec2): Vec3 => {
+-  const lot = fract(sin(xz.x.mul(0.19).add(sin(xz.y.mul(0.083)).mul(2.3))).mul(0.31).add(sin(xz.y.mul(0.23).sub(xz.x.mul(0.071))).mul(0.29)).add(0.55));
+-  return mix(mix(mix(TEAL, AZURE, smoothstep(0.26, 0.38, lot)), VIOLET, smoothstep(0.5, 0.62, lot)), mix(ROSE, LIME, smoothstep(0.9, 0.96, lot)), smoothstep(0.76, 0.86, lot)) as unknown as Vec3;
+-};
+-/** How far it is up at a world (x, z), 0 to 1. */
+-export const breathes = (xz: Vec2): Float => {
+-  const t = windTime, slow = sin(xz.x.mul(0.043).add(xz.y.mul(0.031)).sub(t.mul(0.5)).add(sin(xz.y.mul(0.021).add(t.mul(0.17))).mul(2.4))).mul(0.5).add(0.5);
+-  return slow.mul(slow).mul(0.7).add(0.18) as unknown as Float;
+-};
+-/** And round the hero: a pool of it, and the rings that leave it. */
+-export const wakes = (xz: Vec2): Float => {
+-  const d = length(xz.sub(vec2(heroX, heroZ))), ring = sin(d.mul(1.35).sub(windTime.mul(3.2))).mul(0.5).add(0.5);
+-  return exp(d.mul(d).div(-14)).mul(0.9).add(ring.mul(ring).mul(ring).mul(exp(d.div(-7))).mul(1.1)) as unknown as Float;
+-};
+-/** What a tree that stands at `xz` gives, worked out once for each of its corners and not for each point of the picture. */
+-export const treeGives = (xz: Vec2): Vec3 => varying(crownHue(xz).mul(breathes(xz)).mul(living), 'vLiving').setInterpolation('flat') as unknown as Vec3;
+-/** `of`, a colour and how far it is up, for a point of the picture, where there is this law and nothing where there is none: a land without it pays nothing. */
+-export const livingAt = (of: () => Node<'vec4'>): Node<'vec4'> => Fn(() => { const out = vec4(0).toVar(); If(living.greaterThan(0.01), () => { out.assign(of()); }); return out; })() as unknown as Node<'vec4'>;
+diff --git a/frontend/src/render/mood.ts b/frontend/src/render/mood.ts
+index f199ebe377..184456619c 100644
+--- a/frontend/src/render/mood.ts
++++ b/frontend/src/render/mood.ts
+@@ -6,7 +6,6 @@ import * as THREE from 'three';
+ import { PALETTE } from '../theme/tokens.js';
+ import { cycleFraction } from '../game/dayPhase.ts';
+ import { aoFloorColor } from '../world/biomeTable.ts';
+-import { lawHere } from '../world/climate.ts';
+ import { sampleScript, makeScriptFrame, type Grade } from './colourScript.ts';
+ import { resolveKeyLight, makeKeyLight } from './keyLight.ts';
+ import type { Dir } from './sunArc.ts';
+@@ -47,11 +46,8 @@ const NOON = 0.25;
+ 
+ /** The cycle fraction of a game time. One that is no number, from a broken save, is noon: at 0, dawn, the world has no light. */
+ export function liveCycle(gameTime: unknown) {
+-  const c = typeof gameTime === 'number' && Number.isFinite(gameTime) ? cycleFraction(gameTime) : NOON;
+-  return lawHere() === 'night' ? neverDay(c) : c;
++  return typeof gameTime === 'number' && Number.isFinite(gameTime) ? cycleFraction(gameTime) : NOON;
+ }
+-/** In the night without end (world/law.ts) noon is the blue before a dawn that does not come, and midnight is midnight. */
+-export const neverDay = (c: number) => 0.765 + 0.175 * Math.cos((c - NOON) * 2 * Math.PI);
+ 
+ // What a full storm does: the sky's colours so far toward their own grey, the key light
+ // and the colour down by so much, and the stars gone.
+diff --git a/frontend/src/render/seaOver.ts b/frontend/src/render/seaOver.ts
+deleted file mode 100644
+index 510b461133..0000000000
+--- a/frontend/src/render/seaOver.ts
++++ /dev/null
+@@ -1,31 +0,0 @@
+-// seaOver.ts: the law of the sea overhead (world/law.ts): its face seen from below, for the sky (skyDomeNodeMaterial.ts), and the web of light its waves
+-// throw over all that stands under them, for the land (cloudFieldNode.ts).
+-import { cameraPosition, clamp, cos, exp, float, length, max, mix, pow, sin, smoothstep, vec2, vec3 } from 'three/tsl';
+-import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
+-import { windTime } from './windNode.ts';
+-
+-/** How high its face stands, metres. */
+-const FACE = 150;
+-
+-/** Light through waves at `at`, metres: bright threads that close and open, 0 to about 1. */
+-export function lightWeb(at: Vec2, turns = 3): Float {
+-  const p = at.toVar(), q = p.toVar(), web = float(0).toVar(), t = windTime.mul(0.5);
+-  for (let k = 1; k <= turns; k++) {
+-    const a = t.mul(1 + 0.31 * k), b = t.mul(1.1 - 0.17 * k);
+-    q.assign(p.add(vec2(cos(a.sub(q.x)).add(sin(b.add(q.y))), sin(b.sub(q.y)).add(cos(a.add(q.x))))));
+-    web.addAssign(float(1).div(max(length(vec2(sin(q.x.add(a)), cos(q.y.add(b)))), 0.035)));
+-  }
+-  return clamp(web.div(turns).sub(0.72).mul(0.3), 0, 1).pow(1.3) as unknown as Float;
+-}
+-
+-/** How bright that web lies on `at`, of the sun's own light. */
+-export const webOnLand = (at: Vec3, sun: Vec3, up: Float) => mix(0.55, 2.6, lightWeb(at.xz.add(sun.xz.mul(float(FACE).sub(at.y).div(up))).mul(0.42))) as unknown as Float;
+-
+-/** The sky's colour `col` along `dir` with the sea for a sky. */
+-export function faceFromBelow(col: Vec3, dir: Vec3, sun: Vec3, day: Float): Vec3 {
+-  const h = max(dir.y, 0.04), off = float(FACE).sub(cameraPosition.y.mul(0.5)).div(h), at = cameraPosition.xz.add(dir.xz.mul(off)).mul(0.055);
+-  const near = exp(off.sub(FACE).mul(-0.0042)), web = lightWeb(at).mul(0.75).add(lightWeb(at.mul(2.7).add(9), 2).mul(0.4));
+-  const s = max(dir.dot(sun), 0), shine = pow(s, 6).mul(0.5).add(pow(s, 40).mul(1.3)).mul(web.mul(1.3).add(0.5));
+-  // Shafts come down from the brightest of it.
+-  return col.add(vec3(0.62, 1, 0.94).mul(web.mul(0.55).add(shine)).mul(near).mul(smoothstep(0.02, 0.4, h)).mul(day)) as unknown as Vec3;
+-}
+diff --git a/frontend/src/render/shoalMaterial.ts b/frontend/src/render/shoalMaterial.ts
+index 74d8023493..a1da9e618e 100644
+--- a/frontend/src/render/shoalMaterial.ts
++++ b/frontend/src/render/shoalMaterial.ts
+@@ -11,8 +11,6 @@ import { looksBack, windTime, windTimeWas } from './windNode.ts';
+ export const FISH_STRIDE = 24;
+ /** No fish is seen from further off, metres: they come up out of the blue. */
+ export const SEEN_M = 44;
+-/** How far this land lets one see them, of that: further where there is sea over the hills (world/law.ts). */
+-export const seen = uniform(1);
+ export const who = uniform(new THREE.Vector3(0, -1e3, 0)), whoWas = uniform(new THREE.Vector3(0, -1e3, 0));
+ 
+ /** How a body moves itself: a fish by its tail, a manta and a turtle flying on their fins, a jellyfish upright, by closing its bell. */
+@@ -34,7 +32,7 @@ export function createShoalMaterial(by: Stroke) {
+       const off = at.sub(from), near = float(1).sub(smoothstep(0.4, 3, length(off))).toVar();
+       at.addAssign(normalize(off.mul(vec3(1, 0.5, 1)).add(right.mul(0.01))).mul(near.mul(1.7)));
+       const g = positionGeometry, beat = t.mul(float(7).add(dice.mul(3))).add(dice.mul(60)), swing = sin(beat.sub(g.z.mul(5))).mul(smoothstep(-0.35, 0.55, g.z)).mul(0.11);
+-      const grow = float(1).sub(smoothstep(seen.mul(SEEN_M * 0.72), seen.mul(SEEN_M), length(at.sub(eye)))).mul(long);
++      const grow = float(1).sub(smoothstep(SEEN_M * 0.72, SEEN_M, length(at.sub(eye)))).mul(long);
+       const out = abs(g.x), flap = sin(t.mul(float(1.7).add(dice.mul(0.4))).add(dice.mul(60)).sub(out.mul(2.6))).mul(smoothstep(0.08, 0.5, out)).mul(out).mul(0.62);
+       // It closes fast and opens slowly, rises as it does, and what hangs from it trails after.
+       const beats = t.mul(1.5).add(dice.mul(60)), closed = sin(beats.add(sin(beats).mul(0.5))).mul(0.5).add(0.5), hang = max(g.y.negate(), 0), held = float(1).sub(closed.mul(0.26).mul(paint.x.mul(paint.w)));
+diff --git a/frontend/src/render/skyDomeNodeMaterial.ts b/frontend/src/render/skyDomeNodeMaterial.ts
+index a0c4f87643..324e7ba1d7 100644
+--- a/frontend/src/render/skyDomeNodeMaterial.ts
++++ b/frontend/src/render/skyDomeNodeMaterial.ts
+@@ -8,8 +8,6 @@ import { nearMoon, withNearMoon } from './nearMoon.ts';
+ import { aurora, auroraNow } from './aurora.ts';
+ import { billowNode } from './cloudFieldNode.ts';
+ import { cloudMap } from './cloudMapNode.ts';
+-import { lawLook } from './lawLook.ts';
+-import { faceFromBelow } from './seaOver.ts';
+ import { makeSkyPalette, type SkyPalette } from './skyPalette.ts';
+ import { MOON_NOON } from './keyLight.ts';
+ import { skyInDark } from './theDark.ts';
+@@ -180,7 +178,7 @@ export function createSkyDomeNodeMaterial() {
+       col.addAssign(u.sunlit.mul(band.mul(0.3).add(mix(vec3(1.25, 0.72, 0.42), vec3(0.8, 0.95, 1.15), smoothstep(0, 0.05, at)).mul(beside).mul(1.15)).add(bar)).mul(u.ring).mul(up));
+       col.assign(mix(col, col.mul(0.94), smoothstep(0.38, 0.3, away).mul(u.ring).mul(smoothstep(0.05, 0.12, away)))); // and within it the sky is a little darker
+     });
+-    const disc = float(1).sub(u.gap.w).max(0).mul(lawLook.deep.oneMinus()).mul(smoothstep(Math.cos(SUN_R * 1.06), Math.cos(SUN_R * 0.9), s)).mul(smoothstep(-0.012, 0.004, h));
++    const disc = float(1).sub(u.gap.w).max(0).mul(smoothstep(Math.cos(SUN_R * 1.06), Math.cos(SUN_R * 0.9), s)).mul(smoothstep(-0.012, 0.004, h));
+     col.assign(mix(col, u.sunFace, disc));
+ 
+     If(u.uStar.greaterThan(0.004), () => {
+@@ -269,7 +267,7 @@ export function createSkyDomeNodeMaterial() {
+     });
+ 
+     // THE CLOUDS, lit by the hour: the sun on them, the sky in their shade, a bright rim where it stands behind them.
+-    const cloud = cloudMap.node(dir).mul(lawLook.deep.oneMinus()).toVar(); // and none in the sea
++    const cloud = cloudMap.node(dir).toVar();
+     If(cloud.w.greaterThan(0.01).and(h.greaterThan(0.2)), () => { cloud.mulAssign(cloudMap.threads(dir, cloud.w)); });
+     const cover = cloud.w;
+     const p = max(dot(dir, normalize(u.lightDir)), 0);
+@@ -293,7 +291,6 @@ export function createSkyDomeNodeMaterial() {
+     col.assign(col.mul(float(1).sub(hides)).add(seen.mul(over).mul(float(1).sub(moonClear.mul(BLOOD_MOON.clear)))));
+     // So near the sun the eye is dazzled: its glare lies over the clouds round it too.
+     col.addAssign(u.halo.mul(pow(s, 14).mul(0.1).add(pow(s, 90).mul(0.42)).add(pow(s, 600).mul(0.5))).mul(cover.mul(over)));
+-    If(lawLook.deep.greaterThan(0.01), () => { col.assign(faceFromBelow(col, dir, sun, smoothstep(-0.1, 0.25, sun.y).mul(0.94).add(0.06))); });
+     return vec4(skyInDark(col, dir), 1);
+   });
+ 
+diff --git a/frontend/src/render/skyDriver.ts b/frontend/src/render/skyDriver.ts
+index 6584183166..ab58ba94da 100644
+--- a/frontend/src/render/skyDriver.ts
++++ b/frontend/src/render/skyDriver.ts
+@@ -15,7 +15,6 @@ import { noSky } from './country.ts';
+ import { makeBreak, MOON_TAKES, stormBreak } from './stormBreak.ts';
+ import { useGameStore } from '../store/useGameStore.tsx';
+ import { LAIR_SITE } from '../world/heightAt.ts';
+-import { lawHere } from '../world/climate.ts';
+ 
+ // skyDriver.ts: what the sky does each frame: it moves the clouds, gives the dome its colours for the hour and the weather, turns the
+ // stars, looses a shooting star now and then, and has the cloud map draw its next columns. The game (SkyLife.tsx) and the workbench page
+@@ -106,8 +105,8 @@ export class SkyDriver {
+     // The night.
+     u.starTurn.value = cycle * Math.PI * 0.5; // a quarter turn a night: any faster and the stars are seen to crawl
+     u.moonPhase.value = MOON_AGE[day % MOON_AGE.length];
+-    const great = day % 3 === 0, lights = lawHere() === 'night' ? 0.8 * (1 - smooth(-0.12, 0.02, s)) : Math.max(w.cold * (great ? 1 : 0.65), great ? 0.5 : 0) * (1 - smooth(-0.5, -0.2, s));
+-    auroraNow.value = lights * (1 - grey) * (1 - boss) * (1 - sky.blood);
++    const great = day % 3 === 0;
++    auroraNow.value = Math.max(w.cold * (great ? 1 : 0.65), great ? 0.5 : 0) * (1 - smooth(-0.5, -0.2, s)) * (1 - grey) * (1 - boss) * (1 - sky.blood);
+     if (!noSky()) aurora.update(renderer, tier, u.uTime.value, !!atOnce);
+     // Lightning lights the cloud it came from.
+     const k = strikeNow;
+diff --git a/frontend/src/render/sward/leafShaders.ts b/frontend/src/render/sward/leafShaders.ts
+index 377aa08c93..9b11ed8f3a 100644
+--- a/frontend/src/render/sward/leafShaders.ts
++++ b/frontend/src/render/sward/leafShaders.ts
+@@ -127,7 +127,7 @@ ${lod > 1 ? '' : '  if (sort != NEEDLES) { L *= WHOLE[sort]; }\n'}  L *= smooths
+   let w = select(max(L * kind.y * ${wide} * ${lod > 1 ? '' : 'select('}OUTLINE[sort * ${rows + 1}u + select(row, ${rows}u, tip)]${lod > 1 ? '' : ', select(1., SPRAY, fir(sort)), sort != NEEDLES)'}, step(1e-3, L) * distance(bunch, F.eye.xyz) / F.eye.w), 0., tip); /* a needle is a point wide at least */ let curl = (.2 + .35 * h2.z) * select(1., .5, fir(sort)); let wind = windAt(me.at.xz); let loose = (wind.z * .05 + .006) * t * L * 2.;
+   let P = bunch + dir * L * (.06 + t) + N * L * (-curl * t * t + abs(side) * kind.w * .5 * w / max(L, 1e-4)) + S * side * w * .5 + shiver(F.how.z, vec2f(h.x, h2.w)) * loose; let before = P - me.at + me.was + (shiver(F.was.x, vec2f(h.x, h2.w)) - shiver(F.how.z, vec2f(h.x, h2.w))) * loose;
+   N = normalize(N + dir * curl * 1.4 * t - S * side * kind.w * .8); N = select(N, -N, dot(N, P - F.eye.xyz) > 0.);
+-  let tone = paint.rgb; var c = tone * tone * (1. + vec3f(.2, .02, -.2) * look.x) * (1. + vec3f(.36, .07, -.3) * (h.w - .5) * 1.3) * mix(.74, 1.26, h2.x) * me.value; c = blossom(c, select(look.x, me.value * 3., F.wine.w > 2.), F.wine.w) * F.wine.xyz; c *= mix(1.16, .97, abs(side)) * mix(.92, 1.06, t);
++  let tone = paint.rgb; var c = tone * tone * (1. + vec3f(.2, .02, -.2) * look.x) * (1. + vec3f(.36, .07, -.3) * (h.w - .5) * 1.3) * mix(.74, 1.26, h2.x) * me.value; c = blossom(c, look.x, F.wine.w) * F.wine.xyz; c *= mix(1.16, .97, abs(side)) * mix(.92, 1.06, t);
+   // snow lies on a spray as a whole, the more the opener it is above, and is seen from over it: from beneath a fir is dark
+   let snow = select(0., smoothstep(-.05, .35, N.y) * smoothstep(-.1, .35, face.y) * smoothstep(.34, .6, dice(vec3u(me.seed, 77u, 3u)).x * .26 + paint.w * .66), sort == ${LADEN}u);${lod > 1 ? ' c = mix(c, SNOW, snow * .75);' : ''}
+   let sky = clamp(paint.w * (1. + deep * .7) * mix(.8, 1.08, abs(out) + .3), 0., 1.);
+diff --git a/frontend/src/render/sward/sward.ts b/frontend/src/render/sward/sward.ts
+index 968e871057..4c720da1a8 100644
+--- a/frontend/src/render/sward/sward.ts
++++ b/frontend/src/render/sward/sward.ts
+@@ -135,7 +135,7 @@ export class Sward {
+     carriedTrees.went.toArray(data, CARRIED_WENT);
+     // what blew and trod then, so that the picture knows how far each blade has gone since
+     data.copyWithin(WAS + 4, TREAD, PAST - 4); data[WAS] = this.ready ? data[38] : wind.time; data[WAS + 1] = this.ready ? data[39] : wind.strength;
+-    data.set([set.least * Math.max(1, h / 1000), set.reach, wind.time, wind.strength, w, h, set.end, sightline.value.w], 36); whole.set([Math.floor(eye[12] / CELL) - SIDE / 2, Math.floor(eye[14] / CELL) - SIDE / 2, ++this.frame, set.all ? 1 : 0], 44); this.bodies.forEach((q, i) => q.toArray(data, 52 + i * 4)); const { leaf } = skyFrameRef.current; data.set([leaf.r, leaf.g, leaf.b, lawLook.bloom.value || lawLook.deep.value * 2.9 || lawLook.gold.value * 1.92], 48); wind.blasts.forEach((b, i) => data.set(b, BLAST + i * 4)); { const { x, y, z, w: off } = sightline.value; _hero.set(x, y, z).applyMatrix4(camera.matrixWorld).toArray(data, HERO); data[HERO + 3] = off; } device.queue.writeBuffer(kit.frame, 0, data);
++    data.set([set.least * Math.max(1, h / 1000), set.reach, wind.time, wind.strength, w, h, set.end, sightline.value.w], 36); whole.set([Math.floor(eye[12] / CELL) - SIDE / 2, Math.floor(eye[14] / CELL) - SIDE / 2, ++this.frame, set.all ? 1 : 0], 44); this.bodies.forEach((q, i) => q.toArray(data, 52 + i * 4)); const { leaf } = skyFrameRef.current; data.set([leaf.r, leaf.g, leaf.b, lawLook.bloom.value], 48); wind.blasts.forEach((b, i) => data.set(b, BLAST + i * 4)); { const { x, y, z, w: off } = sightline.value; _hero.set(x, y, z).applyMatrix4(camera.matrixWorld).toArray(data, HERO); data[HERO + 3] = off; } device.queue.writeBuffer(kit.frame, 0, data);
+     crowns.least = data[36] / data[19];
+     if (!this.told) crowns.forget(); this.told = true; crowns.send((at, words, from, n) => device.queue.writeBuffer(kit.twigs, at * 4, words as Uint32Array<ArrayBuffer>, from, n)); const fresh = crowns.count && crowns.fresh(); if (fresh) device.queue.writeBuffer(kit.trees, 0, crowns.data, 0, fresh);
+     const watched = this.watched < FIRST; if (watched) { this.watched++; device.pushErrorScope('validation'); }
+diff --git a/frontend/src/render/sward/swardMaterial.ts b/frontend/src/render/sward/swardMaterial.ts
+index c40837b8d2..e40d47d73b 100644
+--- a/frontend/src/render/sward/swardMaterial.ts
++++ b/frontend/src/render/sward/swardMaterial.ts
+@@ -11,8 +11,6 @@ import { skyFrameRef } from '../mood.ts';
+ import type { Sward } from './sward.ts';
+ import { FASTEST, PETAL } from './swardShaders.ts';
+ import { PETAL_LIGHT, grassByNight, petalHue, petalNight } from '../petalLight.ts';
+-import { lawLook, SEAGRASS } from '../lawLook.ts';
+-import { breathes, crownHue, landHue, living, livingAt, wakes } from '../livingLight.ts';
+ 
+ export class SwardMaterial extends CoverNodeMaterial {
+   constructor(sward: Sward) {
+@@ -31,21 +29,13 @@ export class SwardMaterial extends CoverNodeMaterial {
+     const flower = leaf.not().and(paint.a.lessThan(PETAL + 0.07)), sap = select(flower, float(0.18), paint.a);
+     // by the moon the eye sees little colour: a yellow tuft stands out by day and not at night
+     const petals = select(flower, smoothstep(0.02, 0.2, max(day.r, day.b).sub(day.g)), float(0)); // and none of the stalk between them
+-    const plain = mix(day, select(petals.greaterThan(0), petalHue(day), vec3(0.62, 1, 0.66).mul(dot(day, vec3(0.3, 0.6, 0.1)))), nightShare.mul(max(petals, 0.4))).mul(select(leaf, float(1), mix(grassByNight, float(1), petals))); // a leaf's own shader has seen to it
+-    // in the night without end every blade shines at its tip, and every leaf (livingLight.ts)
+-    const own2 = livingAt(() => {
+-      const breath = breathes(world.xz), top = clamp(lie.z, 0, 1);
+-      return vec4(select(leaf, crownHue(world.xz), landHue(world.xz)), select(leaf, breath.mul(top.pow(2).mul(0.7).add(top.pow(8).mul(0.9)).add(0.12)), breath.add(wakes(world.xz)).mul(high.pow(3).mul(0.5).add(high.pow(9).mul(1.5))).mul(select(flower, float(0.05), float(1))))); // a flower has a light of its own
+-    }).toVar('living'), up = own2.w.mul(select(leaf, float(1), mix(float(1), float(0.4), lawLook.deep)));
+-    // and under the great wind it is ripe
+-    const ripe = mix(plain, mix(vec3(0.86, 0.5, 0.13), vec3(1, 0.7, 0.27), high.pow(3)).mul(dot(plain, vec3(0.3, 0.6, 0.1)).mul(2.6).add(0.03)), lawLook.gold.mul(select(leaf, float(0), float(0.9).sub(petals)))).mul(mix(vec3(1), mix(SEAGRASS, vec3(2.6, 1.5, 1.7), petals), lawLook.deep.mul(select(leaf, float(0), float(1))))); // in the sea it is seagrass, and its flowers keep the red that water takes
+-    const albedo = mix(ripe, own2.rgb.mul(0.2), living.mul(select(leaf, float(0.8), high.mul(high).mul(0.9).mul(petals.oneMinus()))));
+-    const shine = up.mul(7.5).add(petals.mul(paint.a.div(PETAL)).mul(petalNight).mul(PETAL_LIGHT).mul(high.mul(high).mul(1.1).add(0.3)));
++    const albedo = mix(day, select(petals.greaterThan(0), petalHue(day), vec3(0.62, 1, 0.66).mul(dot(day, vec3(0.3, 0.6, 0.1)))), nightShare.mul(max(petals, 0.4))).mul(select(leaf, float(1), mix(grassByNight, float(1), petals))); // a leaf's own shader has seen to it
++    const shine = petals.mul(paint.a.div(PETAL)).mul(petalNight).mul(PETAL_LIGHT).mul(high.mul(high).mul(1.1).add(0.3));
+     // over it stand the others: the sun comes down through them, and the sky, and in short turf there is little over anything
+     // Afar it is one lawn with the ground it stands on, which has no such shade.
+     const near = smoothstep(8, 40, view.z.negate()).oneMinus(), thick = high.oneMinus().mul(smoothstep(0.05, 0.5, tall)).mul(near), sunny = mix(exp(thick.mul(-1.2).div(max(sun.y, 0.3))), float(1), 0.28), open = mix(mix(float(1.25), float(1.45), near), float(0.72), pow(thick, 0.7)); // in the shade the sky alone draws the blades, so their tips take more of it
+     const sees = clamp(lie.z, 0, 1); // a leaf: how much sky it sees through the crown
+-    const fx = select(leaf, vec4(sap.mul(1.5), sees.mul(0.5), mix(float(0.62), float(1.3), sees), key.mul(sees.mul(0.7).add(0.3)).mul(0.06).add(shine.mul(living))), vec4(sap.mul(high.mul(0.9).add(0.35)), high.mul(high).mul(0.55), open, shine));
++    const fx = select(leaf, vec4(sap.mul(1.5), sees.mul(0.5), mix(float(0.62), float(1.3), sees), key.mul(sees.mul(0.7).add(0.3)).mul(0.06)), vec4(sap.mul(high.mul(0.9).add(0.35)), high.mul(high).mul(0.55), open, shine));
+     // where this point of the blade was a picture ago: the filter over time looks for it there, and a meadow in the wind stays as sharp as one that stands still
+     const e2 = went.xy.mul(255).sub(128).div(127), step = e2.mul(abs(e2)).mul(FASTEST * 2).div(vec2(textureSize(went)) as never).mul(view.z.negate());
+     const was = world.sub(cameraWorldMatrix.mul(vec4(step.x.mul(cameraProjectionMatrixInverse.element(0).x), step.y.mul(cameraProjectionMatrixInverse.element(1).y), 0, 0)).xyz);
+diff --git a/frontend/src/render/trees/forest.ts b/frontend/src/render/trees/forest.ts
+index 998c333af6..cb2501eef8 100644
+--- a/frontend/src/render/trees/forest.ts
++++ b/frontend/src/render/trees/forest.ts
+@@ -38,8 +38,6 @@ export interface Tree extends Point {
+   /** It stands on something that moves (carriedTrees.ts), and there. */
+   on?: CarriedTree;
+ }
+-/** A great tree, or a mushroom as tall as one (world/treeCut.ts TITAN): drawn as itself however far off. */
+-const isGreat = (t: Tree) => t.kind === 'great' || t.scale > 2;
+ /** One draw of a shape at a level, and the trees dealt to it this frame: the first `count`, each with the share of it that is drawn here. */
+ export interface Draw { key: string; shape: string; level: number; shadow: boolean; trees: Tree[]; shares: number[]; count: number }
+ 
+@@ -143,7 +141,7 @@ export function createForest() {
+           const t = makeTree(from[i], from[i + 1], from[i + 2], from[i + 3], from[i + 4]);
+           if (!t) continue;
+           // A chunk meshed again keeps the trees it had, and one seen from afar stands already: only a new one comes in.
+-          const was = (old ?? chunks.get(isGreat(t) ? GREATS : BEYOND))?.trees.find((o) => o.x === t.x && o.z === t.z);
++          const was = (old ?? chunks.get(t.kind === 'great' ? GREATS : BEYOND))?.trees.find((o) => o.x === t.x && o.z === t.z);
+           if (was) { t.born = was.born; t.grown = was.grown; t.data[3] = was.data[3]; }
+           trees.push(t);
+         }
+@@ -164,7 +162,7 @@ export function createForest() {
+ 
+     /** The great trees in sight, for those whose chunks are not loaded. */
+     setGreats(list: readonly (Point & { seed: number })[], kindNo: number) {
+-      const at = new Set([...chunks].filter(([k]) => k !== GREATS).flatMap(([, c]) => c.trees.filter(isGreat).map((t) => `${t.x},${t.z}`)));
++      const at = new Set([...chunks].filter(([k]) => k !== GREATS).flatMap(([, c]) => c.trees.filter((t) => t.kind === 'great').map((t) => `${t.x},${t.z}`)));
+       const trees = list.filter((g) => !at.has(`${g.x},${g.z}`)).map((g) => { const t = makeTree(g.x, g.y, g.z, kindNo, g.seed)!; t.grown = true; return t; });
+       chunks.set(GREATS, { from: null, trees });
+       all = [...chunks.values()].flatMap((c) => c.trees);
+diff --git a/frontend/src/render/trees/greatTrees.ts b/frontend/src/render/trees/greatTrees.ts
+index 1325d807f9..189a1d9d04 100644
+--- a/frontend/src/render/trees/greatTrees.ts
++++ b/frontend/src/render/trees/greatTrees.ts
+@@ -1,11 +1,10 @@
+ // The great trees in sight, loaded or not. Here and not in world/climate.ts, which is boot code: planting is the lazy
+ // tree chunk's and the terrain worker's.
+-import { greatTreesNear, titansNear, titanStands, treeSeed } from '../../world/treePlanting.js';
++import { greatTreesNear, treeSeed } from '../../world/treePlanting.js';
+ import { columnSurface } from '../../world/columnSurface.js';
+ import { treeFelled } from '../../world/farEdits.ts';
+ import { pupSiteKnown, seekPupSite } from '../../missions/pup/seek.ts';
+ import { cavesKnown } from '../../world/caves/where.ts';
+-import { lawAt } from '../../world/law.ts';
+ import { climateNoise, getClimateSeed } from '../../world/climate.ts';
+ import { treelessAt } from '../../world/treeless.js';
+ import { makeWorldNoise, vegRandom } from '../../world/worldNoise.js';
+@@ -30,19 +29,6 @@ export function greatTreesKnown(seed: number, x: number, z: number, reach: numbe
+ /** Those within `reach` metres of (x, z) in the world seeded `seed`, as the forest takes them. */
+ export function greatTreesAround(seed: number, x: number, z: number, reach: number, edits: ReadonlyMap<string, number> | null = null) {
+   const { noise2D, hash, greats } = worldOf(seed), out: Great[] = [];
+-  if (lawAt(noise2D) === 'caps') {
+-    // Under the great caps they are the tallest of the mushrooms (TREE_KIND.bigcap).
+-    for (const t of titansNear(hash, x, z, reach)) {
+-      const key = `${t.x}_${t.z}`;
+-      let titan = greats.get(key);
+-      if (titan === undefined) {
+-        const { groundY, surfaceY, surfaceBlock } = columnSurface(noise2D, t.x, t.z);
+-        greats.set(key, titan = titanStands(noise2D, t, surfaceBlock) && !treelessAt(noise2D, t.x, t.z) ? { x: t.x + 0.5, y: groundY + 0.35, z: t.z + 0.5, seed: 1 + treeSeed(hash, t.x, t.z), surfaceY } : null);
+-      }
+-      if (titan && !(edits?.size && treeFelled((ex, ey, ez) => edits.get(`${ex}_${ey}_${ez}`), 'bigcap', hash(t.x, t.z, 2), t.x, titan.surfaceY, t.z))) out.push(titan);
+-    }
+-    return out;
+-  }
+   for (const t of greatTreesNear(noise2D, hash, x, z, reach)) {
+     const key = `${t.x}_${t.z}`;
+     let great = greats.get(key);
+diff --git a/frontend/src/render/trees/treeNodeMaterial.ts b/frontend/src/render/trees/treeNodeMaterial.ts
+index 19e6c56a05..585127d62c 100644
+--- a/frontend/src/render/trees/treeNodeMaterial.ts
++++ b/frontend/src/render/trees/treeNodeMaterial.ts
+@@ -6,14 +6,13 @@ import {
+ } from 'three/tsl';
+ import * as THREE from 'three';
+ import type { FoliageTextures } from './foliage.ts';
+-import { capCoat, inBlossom, sunkOwn } from '../lawLook.ts';
+-import type { Float, Tint, Vec2, Vec3 } from '../../types/nodes.ts';
++import { inBlossom } from '../lawLook.ts';
++import type { Float, Tint, Vec3 } from '../../types/nodes.ts';
+ import { carriedBy } from './carriedTrees.ts';
+ import { gone, sight } from '../seeThroughNode.ts';
+ import { looksBack, windAt, windTime, windTimeWas, windWas } from '../windNode.ts';
+ import { cloudShadeNode } from '../landNodes.js';
+ import { skyFrameRef, sunDirRef } from '../mood.js';
+-import { treeGives } from '../livingLight.ts';
+ 
+ // The trees: bark and leaves in one draw a kind, a variant and a level (render/TreeField.jsx). Everything a
+ // tree is comes in three instanced vectors: `treeAt` its foot and size, `treeTurn` its heading and lean, `treeLook` its
+@@ -188,9 +187,9 @@ export class TreeNodeMaterial extends NodeMaterial {
+     });
+ 
+     this.colorNode = Fn(() => {
+-      const c = capCoat(paint.rgb.mul(paint.rgb) as unknown as Vec3, look2.x as unknown as Float).toVar();
++      const c = paint.rgb.mul(paint.rgb).toVar();
+       // One tree from the next.
+-      const own = leafPaint(inBlossom(c.mul(vec3(1).add(vec3(0.2, 0.02, -0.2).mul(look2.x))), sunkOwn(look2.x, look2.y)), texel).mul(look2.y).mul(u.wine);
++      const own = leafPaint(inBlossom(c.mul(vec3(1).add(vec3(0.2, 0.02, -0.2).mul(look2.x))), look2.x), texel).mul(look2.y).mul(u.wine);
+       const wood = barkPaint(c, texel).mul(mix(1, look2.y, 0.6));
+       const green = mix(MOSS_DEEP, MOSS_TIP, texel.b).mul(lightOf(texel).mul(0.7).add(0.4));
+       return vec4(mix(mix(wood, green, mossed().mul(0.88)), own, leaf), 1);
+@@ -204,7 +203,6 @@ export class TreeNodeMaterial extends NodeMaterial {
+         const own = paint.rgb.mul(paint.rgb), wave = sin(windTime.mul(1.05).sub(uv().y.mul(2.4)).add(look2.z.mul(6.283))).mul(0.5).add(0.5);
+         light.assign(capLight(own, u.sunDir as unknown as Node<'vec3'>).mul(given.y.mul(given.y)).mul(wave.mul(wave).mul(wave).mul(1.2).add(0.95)));
+       });
+-      light.addAssign(treeGives(at.xz as unknown as Vec2).mul(leaf).mul(lightOf(texel)).mul(clamp(paint.a, 0, 1)).mul(0.7)); // in the night without end every crown shines
+       return light;
+     })();
+ 
+diff --git a/frontend/src/render/waterMaterial.ts b/frontend/src/render/waterMaterial.ts
+index a355724503..40a689d8ab 100644
+--- a/frontend/src/render/waterMaterial.ts
++++ b/frontend/src/render/waterMaterial.ts
+@@ -12,7 +12,7 @@ import {
+ } from './waterNodes.ts';
+ import { SEA_LEVEL } from '../world/oceanProfile.ts';
+ import { windAt, windTime } from './windNode.ts';
+-import { aurora, auroraNow } from './aurora.ts';
++import { aurora } from './aurora.ts';
+ import { WAKE_SIZE, WAKE_STEP, type createWakes } from './waterWakes.ts';
+ import type { Tier } from './tierGovernor.ts';
+ import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
+@@ -103,15 +103,14 @@ export function waterVertex() {
+     const near = float(1).sub(smoothstep(160, 420, length(positionGeometry.xz)));
+     const s = swell(flat, swellHeight(flat, shape.x, kind.x).mul(near));
+     // On the shore only the lift counts: a sheet that also slid sideways would tear off the sand.
+-    return vec3(positionGeometry.x.add(s.disp.x), s.disp.y.add(wash(flat, shape.y, kind.x).mul(near).mul(water.still.oneMinus())), positionGeometry.z.add(s.disp.z));
++    return vec3(positionGeometry.x.add(s.disp.x), s.disp.y.add(wash(flat, shape.y, kind.x).mul(near)), positionGeometry.z.add(s.disp.z));
+   })();
+   return { centre, position, xz: varying(flat, 'vSheet') };
+ }
+ 
+ /** The surface's material at a tier: the lower, the fewer steps the reflection's march takes; at the lowest it shows the sky alone. */
+-export function createWaterMaterial({ wakes, tier = 'high', mirror = false }: { wakes: ReturnType<typeof createWakes>; tier?: Tier; mirror?: boolean }) {
+-  // In the mirror land (world/law.ts) it is all there is to see: no ripple, foam, ice or web of light, and what stands on it is looked for more finely, at the lowest tier too.
+-  const steps = mirror ? { high: 28, med: 14, low: 9 }[tier] : { high: 14, med: 7, low: 0 }[tier], stirred = mirror ? 0 : 1;
++export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnType<typeof createWakes>; tier?: Tier }) {
++  const steps = { high: 14, med: 7, low: 0 }[tier];
+   const plain = tier === 'low';
+   const { centre, position, xz } = waterVertex();
+ 
+@@ -131,7 +130,7 @@ export function createWaterMaterial({ wakes, tier = 'high', mirror = false }: {
+     // THE SURFACE. Two wind-driven layers and one the current carries; a gust darkens and roughens the patch it crosses.
+     const wp = toWind(p).toVar();
+     const wind = windAt(p).z.toVar();
+-    const rough = mix(mix(float(0.3), float(0.62), sea), float(0.45), river).mul(wind.mul(0.75).add(0.7)).mul(storm.mul(0.9).add(1)).mul(mirror ? 0.035 : 1).toVar();
++    const rough = mix(mix(float(0.3), float(0.62), sea), float(0.45), river).mul(wind.mul(0.75).add(0.7)).mul(storm.mul(0.9).add(1)).toVar();
+     const slopeOf = (texel: Vec4) => texel.rg.sub(0.5).mul(2);
+     const a = texture(water.ripples, wp.div(vec2(13, 17)).sub(vec2(t.mul(0.05), 0)));
+     const turned = vec2(wp.x.mul(0.92).add(wp.y.mul(0.39)), wp.y.mul(0.92).sub(wp.x.mul(0.39)));
+@@ -190,14 +189,13 @@ export function createWaterMaterial({ wakes, tier = 'high', mirror = false }: {
+     const path = depth.div(cosT).add(depth.mul(0.45)).add(channel.mul(3.2));
+     const through = exp(loss.mul(path).negate()).toVar();
+     const light = water.sunLight.mul(0.8).add(water.skyLight).toVar();
+-    const web = caustics(bed).mul(mirror ? 0.1 : 1).mul(float(1).sub(smoothstep(0.5, 7, seen))).mul(smoothstep(0.02, 0.35, seen)).mul(float(1).sub(far));
++    const web = caustics(bed).mul(float(1).sub(smoothstep(0.5, 7, seen))).mul(smoothstep(0.02, 0.35, seen)).mul(float(1).sub(far));
+     const sunShare = water.sunLight.div(max(water.sunLight.add(water.skyLight), vec3(0.001)));
+     // The map's texel is wider than a coral head: a still web frays the reef's edge.
+     const frayed = plain ? kind.w : smoothstep(0.3, 0.72, kind.w.mul(0.9).add(texture(water.webs, bed.xz.div(53)).a.sub(0.5).mul(0.7)));
+     const sand = mix(SAND, GROWN, frayed.mul(0.85)).mul(water.sunLight.add(water.skyLight)).mul(run.a.mul(0.3).add(0.85));
+     const real = colourBehind(uvB).rgb.mul(sunShare.mul(web.mul(1.5).sub(0.12)).add(1));
+     const ground = mix(real, sand, standIn).toVar();
+-    if (mirror) ground.assign(mix(ground, vec3(luminance(ground)).mul(vec3(1.3, 1.26, 1.24)), 0.8)); // salt
+     // A metre or two of water takes the yellow out of the sand, which would turn the shallows green.
+     const under = mix(ground, vec3(luminance(ground)).mul(vec3(0.92, 1.03, 1.05)), smoothstep(0, 1.3, depth).mul(0.78))
+       .mul(mix(vec3(1), vec3(0.8, 1.05, 1.08), smoothstep(0.05, 0.9, depth)));
+@@ -214,16 +212,15 @@ export function createWaterMaterial({ wakes, tier = 'high', mirror = false }: {
+     const calmN = normalize(vec3(slope.x.mul(-0.55), 1, slope.y.mul(-0.55))).toVar();
+     const nv0 = max(dot(calmN, V), 0.0);
+     const fresnel = float(0.02).add(pow(float(1).sub(nv0), 4).mul(0.98)).mul(mix(0.9, 0.72, smoothstep(0.4, 1.2, rough))).toVar();
+-    if (mirror) fresnel.assign(fresnel.mul(0.4).add(0.6)); // over white salt the sky is brighter than what lies under it
+     const R = reflect(V.negate(), calmN).toVar();
+     R.assign(normalize(vec3(R.x, max(R.y, 0.012), R.z)));
+     // In a blue grotto (missions/secrets/GrottoView.tsx) there is no sky to mirror, and the water shines from below.
+     const den = smoothstep(water.den.z, water.den.z.sub(0.9), length(p.sub(water.den.xy))).toVar(), open = den.oneMinus();
+     const sky = mix(skyAlong(R), vec3(0.004, 0.045, 0.07), den).toVar();
+     body.addAssign(vec3(0.004, 0.42, 0.66).mul(den.mul(water.den.w)).mul(smoothstep(0.1, 3.2, depth)).mul(a.a.mul(0.5).add(b.b.mul(0.6)).add(0.35)));
+-    sky.addAssign(((mirror ? aurora.node(R).mul(auroraNow) : aurora.inWater(R)) as Vec3).mul(open));
+-    if (steps) {
+-      const got = mirrored(steps)(positionView, cameraViewMatrix.mul(vec4(R, 0)).xyz, clamp(dist.mul(3), mirror ? 300 : 24, 900)).toVar();
++    sky.addAssign((aurora.inWater(R) as Vec3).mul(open));
++    if (!plain) {
++      const got = mirrored(steps)(positionView, cameraViewMatrix.mul(vec4(R, 0)).xyz, clamp(dist.mul(3), 24, 900)).toVar();
+       sky.assign(mix(sky, got.rgb, got.a));
+     }
+     const lit = mix(body, sky, fresnel).toVar();
+@@ -239,7 +236,7 @@ export function createWaterMaterial({ wakes, tier = 'high', mirror = false }: {
+     const flecks = plain ? slopeOf(b) : mix(fleck(o0, 0.13), fleck(o0.add(1), 0.61), of);
+     // A low sun or moon is caught by every steeper ripple between it and the eye, so its path runs in to your feet.
+     const low = float(1).sub(smoothstep(0.06, 0.42, water.keyDir.y)).toVar();
+-    const churn = fromWind(flecks.mul(rough.mul(0.5).add(mirror ? 0.01 : 0.14)).mul(low.mul(0.5).add(1)));
++    const churn = fromWind(flecks.mul(rough.mul(0.5).add(0.14)).mul(low.mul(0.5).add(1)));
+     const glintN = normalize(vec3(slope.x.add(churn.x).negate(), 1, slope.y.add(churn.y).negate()));
+     const H = normalize(V.add(water.keyDir));
+     const spark = smoothstep(mix(0.9965, 0.984, low), mix(0.9992, 0.994, low), dot(glintN, H)).toVar();
+@@ -259,13 +256,13 @@ export function createWaterMaterial({ wakes, tier = 'high', mirror = false }: {
+     const phase = washPhase(p, shore).add(w1.a.mul(0.1)).toVar();
+     const behind = fract(phase);
+     const reach = mix(float(2.4), float(20), sea).mul(storm.mul(0.5).add(1)).toVar();
+-    const inShore = smoothstep(-1.5, 0.3, shore).mul(float(1).sub(smoothstep(reach.mul(0.35), reach, shore))).mul(stirred);
++    const inShore = smoothstep(-1.5, 0.3, shore).mul(float(1).sub(smoothstep(reach.mul(0.35), reach, shore)));
+     const torn = smoothstep(0.3, 0.62, run.a.mul(0.5).add(w1.a.mul(0.5)));
+     const roll = float(1).sub(smoothstep(0, 0.42, behind)).mul(smoothstep(0, 0.035, behind)).mul(inShore).mul(mix(0.55, 1, torn));
+     // The rim where water touches sand, rock or a leg.
+     const rimW = mix(float(0.07), float(0.16), sea).mul(storm.add(1)).mul(w1.a.mul(0.9).add(0.55));
+-    const rim = float(1).sub(smoothstep(0, rimW, touch)).mul(float(1).sub(smoothstep(60, 140, dist))).mul(stirred).toVar();
+-    const old = float(1).sub(smoothstep(0, rimW.mul(4), touch)).mul(0.36).mul(float(1).sub(smoothstep(40, 90, dist))).mul(stirred);
++    const rim = float(1).sub(smoothstep(0, rimW, touch)).mul(float(1).sub(smoothstep(60, 140, dist))).toVar();
++    const old = float(1).sub(smoothstep(0, rimW.mul(4), touch)).mul(0.36).mul(float(1).sub(smoothstep(40, 90, dist)));
+     // White horses in a blow, streaks and boils where a river hurries.
+     const caps = smoothstep(0.5, 1.25, sw.lift.add(b.b.sub(0.5).mul(1.1)).add(w1.a.sub(0.5).mul(0.9)).add(wind.mul(0.3))).mul(sea).mul(smoothstep(0.25, 1, storm)).mul(0.85);
+     const speed = length(flow);
+@@ -289,7 +286,7 @@ export function createWaterMaterial({ wakes, tier = 'high', mirror = false }: {
+     });
+     // Cold water is freezing over: plates of young ice, their rims turned up where they rub, close along the shore and scattered out on the open water. They part
+     // round whoever wades.
+-    const cold = smoothstep(0.45, 0.9, kind.y).mul(stirred).toVar();
++    const cold = smoothstep(0.45, 0.9, kind.y).toVar();
+     If(cold.greaterThan(0.02), () => {
+       const on = p.sub(drift.mul(0.6)).toVar(), raft = texture(water.webs, on.div(61).add(0.43)).a, far = smoothstep(60, 190, dist).toVar();
+       const close = cold.mul(raft.mul(1.5).add(smoothstep(26, 2, shore).mul(0.5)).sub(0.32)).sub(smoothstep(0.2, 1.1, speed).add(wakeFoam.mul(1.6)).add(ringed.mul(0.35)).add(storm.mul(0.25))).toVar();
+diff --git a/frontend/src/render/waterNodes.ts b/frontend/src/render/waterNodes.ts
+index d7b53541d3..860fd71126 100644
+--- a/frontend/src/render/waterNodes.ts
++++ b/frontend/src/render/waterNodes.ts
+@@ -48,7 +48,6 @@ export const water = {
+   ripples: tile([128, 128, 128, 128]),
+   webs: tile([0, 60, 60, 128]),
+   storm: uniform(0),
+-  still: uniform(0), // 1 where no wind ever stirs it: a mirror from end to end (world/law.ts, 'mirror')
+   calm: uniform(new THREE.Vector4(1e6, 1e6, 0, 1)), // the harbour (x, z) that lies calm, `near` metres to `far`
+   den: uniform(new THREE.Vector4(1e6, 1e6, 1, 0)), // a hollow rock (x, z) whose pool, `radius` metres of it, sees no sky; and how strongly it shines by itself
+   rain: uniform(0),
+@@ -95,7 +94,7 @@ export const waterKind = Fn(([xz]: [Vec2]) => {
+ 
+ /** How high the swell runs here: the open sea's in deep water, hardly any on a pond, gone where the bed comes up, and
+  *  little in the harbour the ship keeps calm. world/waterSwell.ts swellShare is this sum on the page. */
+-export const swellHeight = (xz: Vec2, depth: Float, sea: Float) => mix(float(POND_SWELL), float(1), sea).mul(smoothstep(...SWELL_DEPTH, depth)).mul(water.storm.mul(STORM_SWELL).add(1)).mul(water.still.oneMinus())
++export const swellHeight = (xz: Vec2, depth: Float, sea: Float) => mix(float(POND_SWELL), float(1), sea).mul(smoothstep(...SWELL_DEPTH, depth)).mul(water.storm.mul(STORM_SWELL).add(1))
+   .mul(mix(float(CALM_WAVES), float(1), smoothstep(water.calm.z, water.calm.w, length(xz.sub(water.calm.xy)))));
+ 
+ /** The swell at a world (x, z), `amp` from swellHeight: { disp (metres, x y z), slope (dh/dx, dh/dz), lift (-1..1) }. */
+diff --git a/frontend/src/render/wind.ts b/frontend/src/render/wind.ts
+index 005df1cca6..6516dd49cd 100644
+--- a/frontend/src/render/wind.ts
++++ b/frontend/src/render/wind.ts
+@@ -32,11 +32,11 @@ export function press(x: number, z: number, how: number, flutters = 1) {
+   b.at[3] = (0.5 + 1.5 * how) * (1 + 0.22 * flutters * Math.sin(wind.time * 31 + 1));
+ }
+ 
+-/** One frame of wind: `storm` 0 fair to 1 full storm; `least`, what it never falls under (a land under the great wind, world/law.ts). */
+-export function advanceWind(delta: number, storm = 0, least = 0) {
++/** One frame of wind: `storm` 0 fair to 1 full storm. */
++export function advanceWind(delta: number, storm = 0) {
+   windBefore.time = wind.time; windBefore.strength = wind.strength;
+   wind.blasts.forEach((at, i) => at.forEach((v, j) => { windBefore.blasts[i][j] = v; }));
+-  const target = Math.max(least, WIND_CALM + (WIND_STORM - WIND_CALM) * Math.min(1, Math.max(0, storm)));
++  const target = WIND_CALM + (WIND_STORM - WIND_CALM) * Math.min(1, Math.max(0, storm));
+   wind.strength += (target - wind.strength) * Math.min(1, delta * 0.5);
+   wind.time += delta * (0.6 + wind.strength);
+   for (const b of going) {
+diff --git a/frontend/src/systems/spawnMob.ts b/frontend/src/systems/spawnMob.ts
+index 12a3e92d51..0eb6f9353c 100644
+--- a/frontend/src/systems/spawnMob.ts
++++ b/frontend/src/systems/spawnMob.ts
+@@ -33,8 +33,7 @@ import { whaleCalm } from '../missions/secrets/whaleHere.ts';
+ import { seaCalm } from '../sea/seaCalm.ts';
+ import { onGiantsIsle } from '../sea/seaHere.js';
+ import { landTop, riftCalmHere } from '../missions/rift/here.ts';
+-import { lawHere, surfaceBlockAt } from '../world/climate.js';
+-import { SEA_LEVEL } from '../world/oceanProfile.ts';
++import { surfaceBlockAt } from '../world/climate.js';
+ import { net } from '../net/role.ts';
+ import { spawnGroundAt } from '../game/mobFloor.ts';
+ import { litLights, isWarded } from '../game/lights.ts';
+@@ -59,8 +58,6 @@ const NATURAL: ReadonlySet<SpawnSource | null> = new Set<SpawnSource>(['ambient'
+ const UNBUDGETED: ReadonlySet<SpawnSource> = new Set<SpawnSource>(['boot', 'mission', 'kindle', 'legend']);
+ /** Who is placed where a mission or a sealed room has made a floor, whatever the land over it is. */
+ const INDOORS: ReadonlySet<SpawnSource> = new Set<SpawnSource>(['mission', 'dungeon']);
+-/** Whether a beast put down here would stand in more water than it wades. The mirror land (world/law.ts) is all a hand deep, and lived in. */
+-const drowns = (x: number, z: number) => { const s = surfaceBlockAt(x, z); return s.isWater && !(lawHere() === 'mirror' && s.surfaceY >= SEA_LEVEL - 1); };
+ /** How far past the cap a room's guardians may stand: one room's largest group (night/dungeonGuardians.js SPOTS). */
+ export const ROOM_HEADROOM = 8;
+ 
+@@ -149,7 +146,7 @@ export function makeSpawnMob({ getState, add, liveCount, player, now = () => per
+     const source = opts?.source ?? null;
+     if (source && refusedUpFront(source, store, opts?.tag)) return null;
+     if (source && source !== 'mission' && onGiantsIsle(x, z)) return null;
+-    if (NATURAL.has(source) && (riftCalmHere(x, z) || whaleCalm(x, z)) || source && !INDOORS.has(source) && drowns(x, z)) return null;
++    if (NATURAL.has(source) && (riftCalmHere(x, z) || whaleCalm(x, z)) || source && !INDOORS.has(source) && surfaceBlockAt(x, z).isWater) return null;
+     const creature = opts?.creatureOnly ? pickCreature(store, x, z) : null;
+     if (opts?.creatureOnly && !creature) return null;
+     let y = explicitY;
+diff --git a/frontend/src/travel/springs.ts b/frontend/src/travel/springs.ts
+index 30bd953af4..037cafd519 100644
+--- a/frontend/src/travel/springs.ts
++++ b/frontend/src/travel/springs.ts
+@@ -4,13 +4,10 @@ import { BODY_OVER_FEET_M } from '../combat/swingOrigin.ts';
+ import { GameMethods } from '../GameMethods.ts';
+ import { useGameStore } from '../store/useGameStore.tsx';
+ import type { Point } from '../types/place.ts';
+-import { lawHere } from '../world/climate.ts';
+ import { capsNear, type StandingCap } from '../world/capsNear.ts';
+ 
+ /** m/s off a low one and off a tall one, the most of all, and how much of a fall comes back. */
+ const LOW = 20, TALL = 24, MOST = 30, BACK = 0.95;
+-/** Under the law of the great caps (world/law.ts) each throws so much harder, and one goes from crown to crown to the tops of the towers. */
+-const HARDER = 1.35;
+ /** So far under a tall one's skin the soles may have come, metres. A runner's foot meets the rim of a low one at any height. */
+ const INTO_M = 0.7;
+ 
+@@ -35,10 +32,9 @@ const feet = { x: 0, y: 0, z: 0 };
+ export function sprung(pos: Readonly<Point>, vy: number, dt: number): number {
+   const caps = capsNear(pos.x, pos.z);
+   if (!caps.length) return 0;
+-  const k = lawHere() === 'caps' ? HARDER : 1;
+   if (caps !== from) { from = caps; near = caps.map(springOf); }
+   feet.x = pos.x; feet.y = pos.y - BODY_OVER_FEET_M; feet.z = pos.z;
+-  const up = thrownBy(near, feet, vy / k, dt * k) * k; // no fall counts for more than it was
++  const up = thrownBy(near, feet, vy, dt);
+   if (up) {
+     useGameStore.getState().playSpatialSound?.('capSpring', [feet.x, feet.y, feet.z], 1.25 - (up - LOW) * 0.025, 30);
+     GameMethods.spawnLootPop?.({ x: feet.x, y: feet.y, z: feet.z }, '#FFE7B0');
+diff --git a/frontend/src/travel/updrafts.ts b/frontend/src/travel/updrafts.ts
+index bd19ecaeb8..89515f428c 100644
+--- a/frontend/src/travel/updrafts.ts
++++ b/frontend/src/travel/updrafts.ts
+@@ -6,7 +6,6 @@ import type { ShrineKey } from '../store/gameState.ts';
+ import { landmarkAt } from '../world/shrines.js';
+ import { WATCHTOWER } from '../world/hubLayout.js';
+ import { smooth } from '../utils/maths.ts';
+-import { lawHere } from '../world/climate.ts';
+ 
+ export const UPDRAFT = { radius: 13, climb: 11, over: 16 } as const; // metres, m/s, metres past the crown
+ /** The height a relit shrine's air is good for, over ground at `surfaceY`: past its crown, and clear of the valley's mist. */
+@@ -34,12 +33,9 @@ export function hillWindAt(x: number, y: number, z: number) {
+   return w.climb * Math.max(column, slope) * smooth((w.top - y) / 16);
+ }
+ 
+-/** Under the great wind (world/law.ts) the air bears a kite everywhere: it lifts one off the ground where one stands, and high up carries one on, no higher and no lower. */
+-const greatLift = (y: number) => (lawHere() === 'wind' ? 2.2 + 5.3 * (1 - smooth((y - 100) / 60)) - 2.2 * smooth((y - 170) / 40) : 0);
+-
+ /** The air's own climb at a point, m/s, over the relit shrines (`${cx}_${cz}` keys) and before the watchtower. */
+ export function updraftAt(x: number, y: number, z: number, litShrines?: readonly ShrineKey[]) {
+-  let best = Math.max(greatLift(y), hillWindAt(x, y, z));
++  let best = hillWindAt(x, y, z);
+   if (!litShrines || litShrines.length === 0) return best;
+   // The column is narrower than a chunk and a shrine stands at its chunk's middle: only the chunks about the point matter.
+   const cx = Math.floor(x / 16), cz = Math.floor(z / 16);
+diff --git a/frontend/src/world/LawView.tsx b/frontend/src/world/LawView.tsx
+deleted file mode 100644
+index 7e0ccf48fb..0000000000
+--- a/frontend/src/world/LawView.tsx
++++ /dev/null
+@@ -1,79 +0,0 @@
+-// LawView.tsx: what a law (law.ts) lets one see in the air. Under the great wind it is the wind itself: long white threads that run over the land, rise with it and now and
+-// then turn once in a loop, as a painter would draw it.
+-import { useEffect, useMemo, useRef } from 'react';
+-import { useFrame } from '@react-three/fiber';
+-import * as THREE from 'three';
+-import { MeshBasicNodeMaterial } from 'three/webgpu';
+-import { attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, cos, cross, float, length, mix, normalize, positionGeometry, sin, smoothstep, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
+-import type { Float, Vec3, Vec4 } from '../types/nodes.ts';
+-import { realDelta } from '../game/worldClock.ts';
+-import { landOver } from '../render/landOver.ts';
+-import { skyFrameRef } from '../render/mood.ts';
+-import { WIND_DIR } from '../render/wind.ts';
+-import { useGameStore } from '../store/useGameStore.tsx';
+-import { surfaceBlockUnderfoot } from './climate.ts';
+-import { lawOf } from './law.ts';
+-import { SEA_LEVEL } from './oceanProfile.ts';
+-
+-const MANY = 44, ALONG = 64, ROUND_M = 90, LIFE_S = 5, RUNS_M = 84, LONG_M = 30;
+-
+-/** A thread's way, `s` metres along it: over the ground it began on, swaying, up as the land goes up, and once round in a loop of `r` metres. */
+-const way = (from: Vec3, own: Vec4, s: Float): Vec3 => {
+-  const r = own.y, round = r.mul(Math.PI * 2), before = float(RUNS_M * 0.42), turn = clamp(s.sub(before), 0, round).toVar(), on = s.sub(turn).toVar(), a = turn.div(r.max(0.01)).toVar();
+-  const dir = vec2(...WIND_DIR), across = vec2(-WIND_DIR[1], WIND_DIR[0]), sway = sin(on.mul(0.085).add(own.x.mul(40))).mul(2.6), out = on.add(sin(a).mul(r));
+-  const flat = from.xz.add(dir.mul(out)).add(across.mul(sway.add(a.mul(r).mul(0.16))));
+-  return vec3(flat.x, from.y.add(own.z.mul(smoothstep(0, RUNS_M, on))).add(sin(on.mul(0.13).add(own.x.mul(17))).mul(0.9)).add(cos(a).oneMinus().mul(r)), flat.y) as unknown as Vec3;
+-};
+-
+-function threads() {
+-  const strip = new THREE.PlaneGeometry(1, 1, ALONG, 1), g = new THREE.InstancedBufferGeometry();
+-  g.index = strip.index; g.setAttribute('position', strip.getAttribute('position'));
+-  const from = new THREE.InstancedBufferAttribute(new Float32Array(MANY * 4), 4), own = new THREE.InstancedBufferAttribute(new Float32Array(MANY * 4), 4);
+-  g.setAttribute('starts', from); g.setAttribute('its', own); g.instanceCount = MANY;
+-  const now = uniform(0), lit = uniform(new THREE.Color());
+-  const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false });
+-  const f = attribute<'vec4'>('starts', 'vec4') as unknown as Vec4, o = attribute<'vec4'>('its', 'vec4') as unknown as Vec4;
+-  const age = clamp((now as unknown as Float).sub(f.w).div(LIFE_S), 0, 1).toVar(), t = positionGeometry.x.add(0.5), head = age.mul(RUNS_M + LONG_M);
+-  const s = clamp(head.sub(t.oneMinus().mul(LONG_M)), 0, RUNS_M), here = way(f.xyz as unknown as Vec3, o, s).toVar(), ahead = way(f.xyz as unknown as Vec3, o, s.add(0.35));
+-  const toEye = cameraPosition.sub(here), far = length(toEye).toVar(), side = normalize(cross(ahead.sub(here), toEye));
+-  const thin = sin(t.mul(Math.PI)), wide = thin.mul(far.mul(0.0019).max(0.06)).mul(o.w);
+-  const world = here.add(side.mul(positionGeometry.y.mul(2)).mul(wide));
+-  m.vertexNode = cameraProjectionMatrix.mul(cameraViewMatrix.mul(vec4(world, 1)));
+-  m.colorNode = lit as unknown as Vec3;
+-  m.opacityNode = varying(thin.mul(smoothstep(0, 0.1, age)).mul(smoothstep(1, 0.86, age)).mul(smoothstep(3, 9, far)).mul(mix(float(0.85), float(0.35), smoothstep(30, 130, far)))).mul(smoothstep(1, 0.5, positionGeometry.y.abs().mul(2)));
+-  const mesh = new THREE.Mesh(g, m);
+-  mesh.name = 'wind-threads'; mesh.frustumCulled = false; mesh.renderOrder = 3;
+-  return { mesh, now, lit, from, own, dispose() { strip.dispose(); g.dispose(); m.dispose(); } };
+-}
+-
+-const heightAt = (x: number, z: number) => Math.max(SEA_LEVEL, surfaceBlockUnderfoot(x, z).groundY);
+-
+-function WindThreads() {
+-  const it = useMemo(threads, []), due = useRef(0);
+-  useEffect(() => () => it.dispose(), [it]);
+-  useFrame(({ camera }, frameDelta) => {
+-    const now = (it.now.value += realDelta(frameDelta)), { x: ex, z: ez } = camera.position, f = skyFrameRef.current;
+-    it.lit.value.copy(f.hemiSky).multiplyScalar(f.hemiIntensity * 0.35).lerp(f.keyColor, 0.5).multiplyScalar(0.75 + 0.5 * f.daylight);
+-    // One of them at most begins in a frame: each asks the land for two heights.
+-    const i = due.current; due.current = (i + 1) % MANY;
+-    if (now < it.from.getW(i) + LIFE_S && it.from.getW(i) !== 0) return;
+-    const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * ROUND_M, x = ex + Math.cos(a) * r - WIND_DIR[0] * RUNS_M * 0.5, z = ez + Math.sin(a) * r - WIND_DIR[1] * RUNS_M * 0.5, high = 1.6 + Math.random() ** 2 * 22;
+-    const y = heightAt(x, z), rise = Math.max(heightAt(x + WIND_DIR[0] * RUNS_M, z + WIND_DIR[1] * RUNS_M), heightAt(x + WIND_DIR[0] * RUNS_M * 0.5, z + WIND_DIR[1] * RUNS_M * 0.5)) - y;
+-    it.from.setXYZW(i, x, y + high, z, now + (it.from.getW(i) === 0 ? -Math.random() * LIFE_S : Math.random() * 1.5));
+-    it.own.setXYZW(i, Math.random(), Math.random() < 0.4 ? 1.1 + Math.random() * 1.5 : 0.001, Math.max(-6, rise), 0.7 + Math.random() * 0.9);
+-    it.from.needsUpdate = it.own.needsUpdate = true;
+-  });
+-  return <primitive object={it.mesh} />;
+-}
+-
+-function ValleyAbove() {
+-  const it = useMemo(landOver, []);
+-  useEffect(() => () => it.dispose(), [it]);
+-  useFrame(({ camera }) => it.update(camera.position, skyFrameRef.current));
+-  return <primitive object={it.mesh} dispose={null} />;
+-}
+-
+-export function LawView() {
+-  const law = useGameStore((s) => lawOf(s.worldSeed));
+-  return law === 'wind' ? <WindThreads /> : law === 'above' ? <ValleyAbove /> : null;
+-}
+diff --git a/frontend/src/world/Terrain.tsx b/frontend/src/world/Terrain.tsx
+index 6b657b5569..b86a2d4883 100644
+--- a/frontend/src/world/Terrain.tsx
++++ b/frontend/src/world/Terrain.tsx
+@@ -1,6 +1,5 @@
+ import { DriftStones } from './DriftStones.tsx';
+ import { LawFloor } from './LawFloor.tsx';
+-import { LawView } from './LawView.tsx';
+ import React, { useRef, useEffect } from 'react';
+ import { useFrame, useThree } from '@react-three/fiber';
+ import * as THREE from 'three';
+@@ -354,7 +353,7 @@ export const MinecraftWorld = React.memo(function MinecraftWorldRender() {
+     return (
+         <group matrixAutoUpdate={false}>
+             <primitive object={land.mesh} dispose={null} />
+-            <LawFloor /><LawView /><DriftStones />
++            <LawFloor /><DriftStones />
+             <GroundCover />
+             <TreeField />
+             <OreField />
+diff --git a/frontend/src/world/coverProps.ts b/frontend/src/world/coverProps.ts
+index 25b2a501c6..c652c69db4 100644
+--- a/frontend/src/world/coverProps.ts
++++ b/frontend/src/world/coverProps.ts
+@@ -21,7 +21,6 @@ import type { Noise } from './worldNoise.ts';
+ import { computeHeight } from './heightAt.ts';
+ import type { TreeRecord } from './treeSpots.ts';
+ import { outpostDistance } from './homeAnchor.ts';
+-import { lawAt } from './law.ts';
+ 
+ const linear = (h: string) => [1, 3, 5].map((i: number) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+ const tints = (...list: string[]) => list.map(linear);
+@@ -284,7 +283,7 @@ function waterside(wx: number, wz: number, h: number, cx: number, cz: number, x:
+   const lush = 1 - Math.min(1, site.dry[i] * 1.2);
+   if (depth < 0.75 && site.ny[i] > 0.75) {
+     const bed = smoothstep(0.05, 0.4, noise2D(wx / 21 + 9.1, wz / 21 - 4.4));
+-    if (hash01(wx, wz, 843) < 0.5 * bed * lush * (lawAt(noise2D) === 'mirror' ? 0.07 : 1)) put(K.reeds, cx * CHUNK_SIZE + u, groundAt(u, v), cz * CHUNK_SIZE + v, 0.8 + 0.6 * s, s * 40, 0, 0, s, REED[s < 0.5 ? 0 : 1], 0);
++    if (hash01(wx, wz, 843) < 0.5 * bed * lush) put(K.reeds, cx * CHUNK_SIZE + u, groundAt(u, v), cz * CHUNK_SIZE + v, 0.8 + 0.6 * s, s * 40, 0, 0, s, REED[s < 0.5 ? 0 : 1], 0);
+   } else if (depth > 0.8 && depth < 3.2 && blocks[voxelIndex(x, SEA_LEVEL, z)] === 9) {
+     // Still water: a river's, or a swamp's own shore.
+     const calm = Math.max(computeHeight(noise2D, wx, wz).river.strength, site.shares[i * BIOME_NAMES.length + SWAMP]) * smoothstep(0.2, 0.5, noise2D(wx / 17 - 3.7, wz / 17 + 8.8));
+diff --git a/frontend/src/world/farGround.ts b/frontend/src/world/farGround.ts
+index fd26783be9..83859871db 100644
+--- a/frontend/src/world/farGround.ts
++++ b/frontend/src/world/farGround.ts
+@@ -12,7 +12,7 @@ import { FAR_SEA_Y } from './farLevels.js';
+ import { hexLinear, FAR_BIOME } from './farPalette.js';
+ import * as THREE from 'three';
+ import type { Node, UniformNode } from 'three/webgpu';
+-import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
++import type { Float, Vec3 } from '../types/nodes.ts';
+ import type { Rgb } from './biomeTable.ts';
+ import type { TreeKind } from './treeKinds.ts';
+ import { woodInBlossom } from '../render/lawLook.ts';
+@@ -20,7 +20,6 @@ import { skyFrameRef } from '../render/mood.js';
+ import { waterKind } from '../render/waterNodes.ts';
+ import { climateNoise, lawHere } from './climate.ts';
+ import { isCarved } from './worldNoise.ts';
+-import { breathes, landHue, livingAt } from '../render/livingLight.ts';
+ 
+ // The far land's paint: a point's biome colour, slope and height in, a painted surface out. Biomes lie in broad brush
+ // patches; steep ground is rock, laid in ledges and combed by water; loose stone gathers under it; snow keeps to what
+@@ -213,7 +212,6 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
+     albedo, normal, white, stony, glow: sward.glow,
+     roofed: {
+       wood,
+-      glow: livingAt(() => vec4(landHue(p.xz.mul(1.7) as unknown as Vec2).mul(breathes(p.xz as unknown as Vec2)), 0)).rgb.mul(shown).mul(smoothstep(0.2, 0.95, top)), // in the night without end the woods shine
+       albedo: mix(albedo.mul(floorShade), leaves, shown),
+       normal: normalize(mix(normal, normalize(n.add(vec3(crown.x, 0.25, crown.y).mul(1.25))), shown)),
+     },
+diff --git a/frontend/src/world/farLandMaps.ts b/frontend/src/world/farLandMaps.ts
+index 8df2c14976..5ad0159c20 100644
+--- a/frontend/src/world/farLandMaps.ts
++++ b/frontend/src/world/farLandMaps.ts
+@@ -84,8 +84,6 @@ const placeNodes = uniformArray(places, 'vec4');
+ const placeOf = (level: Node<'int'>) => placeNodes.element(level) as Node as Node<'vec4'>; // its types say only that it is a node
+ /** The finest map in place: a ring inside it is drawn by none. */
+ export const finest = uniform(FAR_LEVELS, 'int');
+-/** Whether any map is in. */
+-export const FAR_LEVELS_IN = finest.lessThan(FAR_LEVELS);
+ export function setPlace(level: number, ox: number, oz: number, layer: number) { places[level].set(ox, oz, layer, farCell(level)); }
+ 
+ // The key light's bearing as weights on the two of HORIZON_DIRS either side of it, and its height's sine.
+diff --git a/frontend/src/world/farLandNodeMaterial.ts b/frontend/src/world/farLandNodeMaterial.ts
+index 3ae66f29d8..e3ee67d8fa 100644
+--- a/frontend/src/world/farLandNodeMaterial.ts
++++ b/frontend/src/world/farLandNodeMaterial.ts
+@@ -104,7 +104,7 @@ export function createFarLandNodeMaterial({ step = 1, forest = uniform(new THREE
+   })();
+   const dry = mix(paint.albedo.mul(mix(1, 0.72, under.mul(float(1).sub(roofed)))), paint.roofed.albedo, roofed);
+   material.colorNode = vec4(landGradeNode(dry, live.mood), 1);
+-  material.emissiveNode = paint.glow.mul(under.mul(0.7).oneMinus()).mul(roofed.mul(paint.roofed.wood).oneMinus()).add(paint.roofed.glow.mul(roofed)); // flowers shine by night
++  material.emissiveNode = paint.glow.mul(under.mul(0.7).oneMinus()).mul(roofed.mul(paint.roofed.wood).oneMinus()); // flowers shine by night
+   const lit = mix(paint.normal, paint.roofed.normal, roofed);
+   material.normalNode = normalize(cameraViewMatrix.mul(vec4(lit, 0)).xyz);
+   // In shade the only light is the sky's. More of it comes from the side away from the hill, so the shape still turns.
+diff --git a/frontend/src/world/farSward.ts b/frontend/src/world/farSward.ts
+index b0516e7388..2b7fea42db 100644
+--- a/frontend/src/world/farSward.ts
++++ b/frontend/src/world/farSward.ts
+@@ -8,8 +8,6 @@ import { skyFrameRef } from '../render/mood.ts';
+ import { grassByNight, petalHue, petalNight, petalsGive } from '../render/petalLight.ts';
+ import { paleAt } from '../render/windNode.ts';
+ import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
+-import { lawLook, SEAGRASS } from '../render/lawLook.ts';
+-import { breathes, landHue, living, wakes } from '../render/livingLight.ts';
+ 
+ // Grass from afar. Past the blades that are drawn one by one (render/sward), a meadow is still tufts with dark between them,
+ // tips the sun shines through, and a slope that never goes as dark as bare ground would: its blades stand every way, and some
+@@ -92,13 +90,12 @@ export function farSward({ p, n, dx, dy, far, grown, land }: { p: Vec3; n: Vec3;
+   // Flowers stand on the tallest tufts, in green.
+   const petals = mix(LEAVES.div(max(land, vec3(0.02))), vec3(1.4), smoothstep(0.1, 0.36, t.z)).mul(mix(vec3(1), petalHue(land).div(max(land, vec3(0.02))).mul(0.6), petalNight));
+   const gust = mix(vec3(0.93), vec3(1.55, 1.5, 1.7), paleAt(p.xz as unknown as Vec2)); // no far hill lies still
+-  const tint = mix(vec3(1), mix(root, tip, smoothstep(0.12, 0.95, t.z)).mul(gust).mul(mix(vec3(1), petals, flowering(land))), on).mul(mix(float(1), grassByNight, grown)).mul(mix(vec3(1), vec3(0.86, 0.52, 0.15).mul(dot(land, vec3(0.3, 0.6, 0.1)).mul(3)).div(max(land, vec3(0.015))), lawLook.gold.mul(grown).mul(flowering(land).oneMinus()).mul(0.85))).mul(mix(vec3(1), SEAGRASS, lawLook.deep.mul(grown).mul(flowering(land).oneMinus()))) as unknown as Vec3;
++  const tint = mix(vec3(1), mix(root, tip, smoothstep(0.12, 0.95, t.z)).mul(gust).mul(mix(vec3(1), petals, flowering(land))), on).mul(mix(float(1), grassByNight, grown)) as unknown as Vec3;
+   const bend = vec3(t.x.mul(0.8), 0, t.y.mul(0.8)).add(normalize(keyDir).mul(0.32)).mul(on) as unknown as Vec3;
+   // By night the petals shine (render/petalLight.ts), and the leaves between them stay dark.
+   const glow = Fn(() => {
+     const g = vec3(0).toVar();
+     If(petalNight.greaterThan(0.01), () => { g.assign(petalHue(land).mul(flowering(land)).mul(smoothstep(0.3, 0.85, t.z)).mul(on).mul(petalsGive(p.xz as unknown as Vec2))); });
+-    If(living.greaterThan(0.01), () => { const xz = p.xz as unknown as Vec2; g.addAssign(landHue(xz).mul(smoothstep(0.2, 0.9, t.z)).mul(on).mul(breathes(xz).add(wakes(xz))).mul(mix(0.95, 0.4, lawLook.deep))); }); // in the night without end all grass does
+     return g;
+   })().toVar('petalGlow') as unknown as Vec3;
+   return { tint, bend, glow };
+diff --git a/frontend/src/world/farTreeNodeMaterial.ts b/frontend/src/world/farTreeNodeMaterial.ts
+index ff31e072e8..6fbfe1dab9 100644
+--- a/frontend/src/world/farTreeNodeMaterial.ts
++++ b/frontend/src/world/farTreeNodeMaterial.ts
+@@ -10,13 +10,11 @@ import { LOADED_MASK_SIZE, CHUNK_SIZE } from './loadedChunks.ts';
+ import { ATLAS_SIDES, ATLAS_LIFTS, ATLAS_COLUMNS, ATLAS_KINDS, type TreeAtlas } from './farTreeAtlas.ts';
+ import type { ChunkCut } from './farLandNodeMaterial.ts';
+ import { crownsOver, landShadowNode, levelFor } from './farLandMaps.ts';
+-import { capCoat, inBlossom, sunkOwn } from '../render/lawLook.ts';
++import { inBlossom } from '../render/lawLook.ts';
+ import { wine } from './farGround.ts';
+ import { TreeLighting, capLight, type TreeSurface } from '../render/trees/treeNodeMaterial.ts';
+ import { cloudShadeNode } from '../render/landNodes.js';
+ import { sunDirRef, skyFrameRef } from '../render/mood.js';
+-import { treeGives } from '../render/livingLight.ts';
+-import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
+ 
+ // One far tree: a square that faces the eye, showing the picture of its own shape (world/farTreeAtlas.js) taken from the side
+ // and height nearest to where the eye stands, under the near trees' own light.
+@@ -85,8 +83,7 @@ export function createFarTreeNodeMaterial({ atlas, reach, cut, beyond }: { atlas
+   // Needles, and boughs under snow, let little light through; a dead tree none.
+   const dead = step(0.5, kind.sub(TREE_KIND.snag).abs()).oneMinus();
+   const leafy = float(1).sub(step(0.5, kind.sub(TREE_KIND.pine).mul(kind.sub(TREE_KIND.snowpine)).abs()).oneMinus().mul(0.75)).sub(dead);
+-  const isCap = step(1, kind.sub(TREE_KIND.bigcap).mul(kind.sub(TREE_KIND.stool)).abs()).oneMinus(); // flesh lets none through
+-  const through = varying(leafy.mul(0.7).mul(isCap.oneMinus()), 'vTreeThrough').setInterpolation('flat');
++  const through = varying(leafy.mul(0.7), 'vTreeThrough').setInterpolation('flat');
+   const hue = varying(mix(wine, vec3(1), dead), 'vTreeHue').setInterpolation('flat');
+   // The light a tree gets is its own middle's: the hills', the clouds' and the trees' between it and the key light.
+   const between = crownsOver(at.xz.add(keyDir.xz.div(max(keyDir.y, 0.2)).mul(5)), levelFor(away));
+@@ -99,11 +96,10 @@ export function createFarTreeNodeMaterial({ atlas, reach, cut, beyond }: { atlas
+ 
+   const material = new FarTreeMaterial();
+   material.positionNode = Fn(() => { positionPrevious.assign(world); return world; })();
+-  material.colorNode = vec4(inBlossom((capCoat(paint.rgb.mul(paint.rgb) as unknown as Vec3, own2.x as unknown as Float) as unknown as Node<'vec3'>).mul(vec3(1).add(vec3(0.2, 0.02, -0.2).mul(own2.x))), sunkOwn(own2.x, own2.y)).mul(own2.y).mul(hue), 1);
++  material.colorNode = vec4(inBlossom(paint.rgb.mul(paint.rgb).mul(vec3(1).add(vec3(0.2, 0.02, -0.2).mul(own2.x))), own2.x).mul(own2.y).mul(hue), 1);
+   // By night the mushrooms' gills, which look down, shine across the water.
+-  const caps = varying(isCap, 'vTreeCap').setInterpolation('flat');
+-  material.emissiveNode = capLight(paint.rgb.mul(paint.rgb), sunDir as unknown as Node<'vec3'>).mul(smoothstep(0.3, -0.4, n.y)).mul(caps).mul(0.6)
+-    .add(treeGives(at.xz as unknown as Vec2).mul(smoothstep(-0.2, 0.9, n.y).mul(0.8).add(0.2)).mul(shape.a).mul(paint.g.add(paint.r).add(0.3)).mul(dead.oneMinus()).mul(0.62)); // in the night without end every crown shines
++  const caps = varying(step(1, kind.sub(TREE_KIND.bigcap).mul(kind.sub(TREE_KIND.stool)).abs()).oneMinus(), 'vTreeCap').setInterpolation('flat');
++  material.emissiveNode = capLight(paint.rgb.mul(paint.rgb), sunDir as unknown as Node<'vec3'>).mul(smoothstep(0.3, -0.4, n.y)).mul(caps).mul(0.6);
+   // A crown's fringe is thinner than a coarse mip can hold: the cut eases as the picture shrinks, so a wood keeps its mass.
+   material.maskNode = paint.a.greaterThan(varying(mix(0.42, 0.26, smoothstep(80, 500, away)), 'vTreeCut'));
+   material.normalNode = normalize(cameraViewMatrix.mul(vec4(n, 0)).xyz);
+diff --git a/frontend/src/world/farTrees.ts b/frontend/src/world/farTrees.ts
+index 6dc921760f..ae7bc79142 100644
+--- a/frontend/src/world/farTrees.ts
++++ b/frontend/src/world/farTrees.ts
+@@ -35,7 +35,7 @@ export function chunkTrees(noise2D: Noise, seed: number, cx: number, cz: number,
+     return top;
+   };
+   for (const t of plantChunk({ noise2D, hash: (x: number, z: number, salt: number) => vegRandom(seed, x, z, salt), cx, cz, surfaceAt })) {
+-    if (t.kind === 'great' || t.seed >= 1) continue;
++    if (t.kind === 'great') continue;
+     const top = surfaceAt(t.x, t.z);
+     rooted += 1;
+     if (edits && touched && treeFelled(edits.at, t.kind, vegRandom(seed, t.x, t.z, 2), t.x, top.y, t.z)) { felled += 1; continue; }
+diff --git a/frontend/src/world/heightAt.ts b/frontend/src/world/heightAt.ts
+index 5a0537e838..f2fd07fdae 100644
+--- a/frontend/src/world/heightAt.ts
++++ b/frontend/src/world/heightAt.ts
+@@ -10,7 +10,7 @@ import { climateFields, REGION_FREQ, wildness, LAIR_SITE, type Way } from './wil
+ import { smoothstep } from '../utils/maths.ts';
+ import { SEA_APART, seaAt, seaColumn, seaKeepsClear, seaPlace, coastColumn, coastContinent, type SeaColumn } from '../sea/seaColumn.ts';
+ import type { BlockId } from './blockIds.ts';
+-import { bend, lawAt, sunkBy, wornTo } from './law.ts';
++import { bend, lawAt, sunkBy } from './law.ts';
+ import { bedded, carvedRelief, riverWall } from './carve.ts';
+ import { stackAt, stackHere } from './seaStacks.ts';
+ import { isCarved, isStacked, type LandAt, type Noise } from './worldNoise.ts';
+@@ -109,10 +109,10 @@ function naturalHeight(noise2D: Noise, worldX: number, worldZ: number, landAt: L
+   const n = heightNoise(noise2D, worldX, worldZ);
+ 
+   const highland = Math.max(0, noise2D(worldX * 0.0018, worldZ * 0.0018) - HIGHLAND_THRESHOLD);
+-  const wild = wornTo(noise2D, worldX, worldZ, sunkMarsh(noise2D, worldX, worldZ, continent, 40 - sunkBy(noise2D, worldX, worldZ) + n * 18 + highland * highland * HIGHLAND_AMP + wildRelief(noise2D, worldX, worldZ, continent)));
++  const wild = sunkMarsh(noise2D, worldX, worldZ, continent, 40 - sunkBy(noise2D, worldX, worldZ) + n * 18 + highland * highland * HIGHLAND_AMP + wildRelief(noise2D, worldX, worldZ, continent));
+   const land = missionGrade(noise2D, hearthGrade(wild, worldX, worldZ), worldX, worldZ, landAt);
+   const river = riverAt(noise2D, worldX, worldZ, continent);
+-  const share = river.strength > 0 && land > RIVER_BED_Y && lawAt(noise2D) !== 'mirror' ? riverCut(river, land) : 0, cut = land - (land - RIVER_BED_Y) * share;
++  const share = river.strength > 0 && land > RIVER_BED_Y ? riverCut(river, land) : 0, cut = land - (land - RIVER_BED_Y) * share;
+   let baseHeight = cut;
+   if (isCarved(noise2D)) {
+     const far = wildness(worldX, worldZ), side = 4 * share * (1 - share);
+diff --git a/frontend/src/world/law.test.ts b/frontend/src/world/law.test.ts
+index 88ea8bbd99..c17a8007d9 100644
+--- a/frontend/src/world/law.test.ts
++++ b/frontend/src/world/law.test.ts
+@@ -1,19 +1,12 @@
+ import { afterEach, describe, expect, it } from 'vitest';
+-import { bend, lawOf, strokeAt, underLaw, WADES_M } from './law.ts';
+-import { shoalIn } from './shoals.ts';
+-import { climateNoise, lawHere, seedClimate, surfaceBlockUnderfoot } from './climate.ts';
++import { bend, lawOf, underLaw, WADES_M } from './law.ts';
++import { lawHere, seedClimate, surfaceBlockUnderfoot } from './climate.ts';
+ import { columnSurface } from './columnSurface.ts';
+ import { SEA_LEVEL } from './oceanProfile.ts';
+ import { plantChunk } from './treePlanting.ts';
+-import { capOf } from './caps.ts';
+-import { greatTreesAround } from '../render/trees/greatTrees.ts';
+ import { makeWorldNoise, vegRandom } from './worldNoise.ts';
+ import { BIOMES } from './biomeTable.ts';
+ import { FIRST_WORLD_SEED, LAW_STEP, resolveWorldSeed } from './worldSeed.ts';
+-import { solarPhase } from '../render/colourScript.ts';
+-import { neverDay } from '../render/mood.ts';
+-import { swellShare } from './waterSwell.ts';
+-import { updraftAt } from '../travel/updrafts.ts';
+ 
+ afterEach(() => seedClimate(FIRST_WORLD_SEED));
+ 
+@@ -56,60 +49,6 @@ describe('a land under a law', () => {
+     expect(Math.max(...depths)).toBeLessThan(WADES_M);
+   });
+ 
+-  it('is one floor of salt a hand under still water in the mirror land, round the village and the peaks', () => {
+-    seedClimate(underLaw(FIRST_WORLD_SEED, 'mirror'));
+-    const all = []; for (let x = -900; x <= 900; x += 45) for (let z = -900; z <= 900; z += 45) if (Math.hypot(x, z) > 200) all.push(surfaceBlockUnderfoot(x, z));
+-    const pan = all.filter((s) => s.isWater && SEA_LEVEL - s.groundY < 1), peaks = all.filter((s) => s.groundY > SEA_LEVEL + 3);
+-    expect(pan.length / all.length).toBeGreaterThan(0.5);
+-    expect(peaks.length).toBeGreaterThan(5);
+-    expect(surfaceBlockUnderfoot(0, 12).isWater).toBe(false);
+-    expect(swellShare(climateNoise(), 300, 300, 12, 1), 'and nothing stirs it').toBe(0);
+-  });
+-
+-  it('never lets the sun up in the night without end, and comes near it at noon', () => {
+-    const highest = Array.from({ length: 200 }, (_, i) => solarPhase(neverDay(i / 200)).s);
+-    expect(Math.max(...highest)).toBeLessThan(-0.1);
+-    expect(highest.indexOf(Math.max(...highest))).toBe(50);
+-  });
+-
+-  it('bears a kite from anywhere up over the land in the great wind, and no higher', () => {
+-    const sinks = 2.2, at = (y: number) => updraftAt(321, y, -654);
+-    seedClimate(underLaw(FIRST_WORLD_SEED, 'wind'));
+-    expect(at(40)).toBeGreaterThan(sinks + 3);
+-    expect(at(162)).toBeCloseTo(sinks, 0);
+-    expect(at(215)).toBeLessThan(sinks - 1);
+-    seedClimate(FIRST_WORLD_SEED);
+-    expect(at(40)).toBe(0);
+-  });
+-
+-  it('has mushrooms for trees under the great caps, some as tall as towers, and as far off as near', () => {
+-    const seed = underLaw(FIRST_WORLD_SEED, 'caps'), { noise2D } = makeWorldNoise(seed), hash = (x: number, z: number, salt: number) => vegRandom(seed, x, z, salt), tops: number[] = [], towers: string[] = [];
+-    for (let cx = -12; cx < 12; cx++) for (let cz = -12; cz < 12; cz++) for (const t of plantChunk({ noise2D, hash, cx, cz, surfaceAt: (x, z) => { const c = columnSurface(noise2D, x, z); return { y: c.surfaceY, block: c.surfaceBlock }; } })) {
+-      expect(['bigcap', 'stool']).toContain(t.kind);
+-      const { top } = capOf(t.kind as 'bigcap', t.seed);
+-      tops.push(top); if (t.seed >= 1) towers.push(`${t.x + 0.5}_${t.z + 0.5}`);
+-    }
+-    expect(tops.length).toBeGreaterThan(300);
+-    expect(towers.length).toBeGreaterThan(5);
+-    expect(Math.max(...tops)).toBeGreaterThan(30);
+-    seedClimate(seed);
+-    const seen = new Set(greatTreesAround(seed, 0, 0, 290).map((g) => `${g.x}_${g.z}`));
+-    expect(towers.filter((k) => !seen.has(k))).toEqual([]);
+-  });
+-
+-  it('lets one swim up over the land where the sea stands over it, not out of it, and sink again', () => {
+-    expect(strokeAt(0, 0)).toBeGreaterThan(5);
+-    expect(strokeAt(10, 5)).toBe(0);
+-    expect(strokeAt(46, 0)).toBe(0);
+-  });
+-  it('has fish over the hills there, each clear of the ground', () => {
+-    const land = (x: number, z: number) => ({ groundY: 30 + 8 * Math.sin(x / 30) + 6 * Math.cos(z / 40), isWater: true, biome: 'jungle' as const, top: 60 }), fish = [];
+-    for (let i = -8; i < 8; i++) for (let j = -8; j < 8; j++) { const s = shoalIn(i, j, land, () => null); if (s) fish.push(s.y - s.rise - land(s.x, s.z).groundY); }
+-    expect(fish.length).toBeGreaterThan(80);
+-    expect(Math.min(...fish)).toBeGreaterThan(0);
+-    expect(Math.max(...fish)).toBeGreaterThan(6);
+-  });
+-
+   it('leaves the weather of every other land alone', () => {
+     const c = { temperature: 0.8, moisture: 0.1 };
+     expect(bend('none', c)).toEqual(c);
+diff --git a/frontend/src/world/law.ts b/frontend/src/world/law.ts
+index 8395337fd2..a45c57086e 100644
+--- a/frontend/src/world/law.ts
++++ b/frontend/src/world/law.ts
+@@ -2,14 +2,13 @@
+ // the seed knows it: the threads that make the ground, every friend's page, the far hills and the map. What a law does to the ground is asked here by the land's own
+ // noise; what it does to the sky and the water, by `lawHere` (climate.ts). A land without one is as it always was. Pure.
+ import { smoothstep } from '../utils/maths.ts';
+-import { SEA_LEVEL } from './oceanProfile.ts';
+ import type { Noise } from './worldNoise.ts';
+ import { LAW_STEP } from './worldSeed.ts';
+ 
+-export const LAWS = ['none', 'winter', 'moon', 'bloom', 'ash', 'ember', 'flood', 'mirror', 'night', 'wind', 'caps', 'deep', 'above'] as const;
++export const LAWS = ['none', 'winter', 'moon', 'bloom', 'ash', 'ember', 'flood'] as const;
+ export type Law = (typeof LAWS)[number];
+-/** How hard the ground pulls under each, of 1: under a moon that has come near one leaps three times as high, and comes down softly; so in the sea that stands over the land, and where another land overhead pulls too. */
+-export const PULL: Readonly<Record<Law, number>> = { none: 1, winter: 1, moon: 0.34, bloom: 1, ash: 1, ember: 1, flood: 1, mirror: 1, night: 1, wind: 1, caps: 1, deep: 0.4, above: 0.6 };
++/** How hard the ground pulls under each, of 1: under a moon that has come near one leaps three times as high, and comes down softly. */
++export const PULL: Readonly<Record<Law, number>> = { none: 1, winter: 1, moon: 0.34, bloom: 1, ash: 1, ember: 1, flood: 1 };
+ 
+ export const lawOf = (seed: number): Law => LAWS[Math.floor(seed / LAW_STEP)] ?? 'none';
+ /** The same land under another law. */
+@@ -23,22 +22,9 @@ export const lawAt = (noise2D: Noise): Law => laws.get(noise2D) ?? 'none';
+ /** THE DROWNED YEAR: how far the land has gone down into the sea at a column, metres. The village's own hill stands where it stood, an island now. */
+ export const sunkBy = (noise2D: Noise, x: number, z: number) => (lawAt(noise2D) === 'flood' ? SUNK_M * smoothstep(36, 120, Math.hypot(x, z)) : 0);
+ const SUNK_M = 27;
+-/** In the sea that stands over the land each press of the jump is a stroke that carries a swimmer up, weaker the higher they are over the ground, m/s; none to one who rises already.
+- *  They sink no faster than `SINKS`. */
+-export const strokeAt = (over: number, vy: number) => (vy > 2.4 ? 0 : 6.4 * Math.min(1, Math.max(0, (46 - over) / 14)));
+-export const SINKS = -4.2;
+ /** A drowned wood still stands where its water is no deeper than this. */
+ export const WADES_M = 8;
+ 
+-/** THE MIRROR LAND: all but the village's hill has worn down to one level floor of salt a hand under the water, as far as one sees; what stood high stands out of it still.
+- *  `y` is a column's own height. */
+-export const wornTo = (noise2D: Noise, x: number, z: number, y: number) => {
+-  if (lawAt(noise2D) !== 'mirror') return y;
+-  const k = smoothstep(52, 190, Math.hypot(x, z));
+-  return y + (PAN_Y + Math.max(0, y - PEAKS_Y) * 1.25 - y) * k;
+-};
+-const PAN_Y = SEA_LEVEL - 0.8, PEAKS_Y = 62;
+-
+ /** What a land's climate comes to under its law, `out` in place. */
+ export function bend<T extends { temperature: number; moisture: number }>(law: Law, out: T): T {
+   // Snow over nearly all of it; only what was hottest keeps firs with green on them.
+diff --git a/frontend/src/world/shoals.ts b/frontend/src/world/shoals.ts
+index 37d941e482..5b93cd890e 100644
+--- a/frontend/src/world/shoals.ts
++++ b/frontend/src/world/shoals.ts
+@@ -32,8 +32,7 @@ const JELLIES = [bell('#FF8AC8', '#FF3FA0', '#FFE0F2'), bell('#6FC8FF', '#2F7BFF
+ /** `wide` how far its round goes from its middle, `rise` how far up and down, `turn` where in it they are. */
+ export interface Shoal { x: number; y: number; z: number; wide: number; rise: number; turn: number; kind: ShoalKind }
+ export const SQUARE_M = 26;
+-/** `top`: how high they swim over it, where that is not the sea's own face: under the law of the sea overhead (law.ts) they go over hills and through the woods. */
+-export interface Bed { groundY: number; isWater: boolean; biome: BiomeName; top?: number }
++export interface Bed { groundY: number; isWater: boolean; biome: BiomeName }
+ 
+ export type Asks = [bed: (x: number, z: number) => Bed, now: (x: number, z: number) => number | null | undefined];
+ /** As high as they swim, and as low over the bed. */
+@@ -55,9 +54,9 @@ export function shoalIn(i: number, j: number, ...[bed, now]: Asks): Shoal | null
+   if (roll(0) > 0.62) return null;
+   const x = (i + 0.3 + 0.4 * roll(1)) * SQUARE_M, z = (j + 0.3 + 0.4 * roll(2)) * SQUARE_M, wide = 3.5 + 3.5 * roll(3), middle = bed(x, z);
+   if (!middle.isWater || middle.biome === 'swamp') return null;
+-  const floor = floorOf(x, z, wide + 1.5, bed, now), room = (middle.top ?? TOP) - floor;
++  const floor = floorOf(x, z, wide + 1.5, bed, now), room = TOP - floor;
+   if (room < 0.9) return null;
+-  const kinds = HOT.has(middle.biome) ? WARM : COOL, rise = Math.min(1.1, room * 0.22), up = Math.min(room - rise, 0.8 + rise + (middle.top ? 9 : 3) * roll(4));
++  const kinds = HOT.has(middle.biome) ? WARM : COOL, rise = Math.min(1.1, room * 0.22), up = Math.min(room - rise, 0.8 + rise + 3 * roll(4));
+   return { x, y: floor + Math.max(rise, up), z, wide, rise, turn: roll(5) * 100, kind: kinds[Math.floor(roll(6) * kinds.length)]! };
+ }
+ 
+@@ -68,7 +67,7 @@ export function bigIn(i: number, j: number, ...[bed, now]: Asks): (Shoal & { nam
+   if (roll(0) > 0.7) return null;
+   const x = (i + 0.35 + 0.3 * roll(1)) * BIG_SQUARE_M, z = (j + 0.35 + 0.3 * roll(2)) * BIG_SQUARE_M, wide = 6 + 7 * roll(3), middle = bed(x, z);
+   if (!middle.isWater || !HOT.has(middle.biome)) return null;
+-  const floor = floorOf(x, z, wide + 2, bed, now), room = (middle.top ?? TOP) - 0.5 - floor;
++  const floor = floorOf(x, z, wide + 2, bed, now), room = TOP - 0.5 - floor;
+   if (room < 1.6) return null;
+   const name: BigName = room > 4.5 && roll(4) < 0.75 ? 'manta' : 'turtle', rise = Math.min(1.8, room * 0.25);
+   return { name, x, y: floor + rise + (room - 2 * rise) * (0.25 + 0.5 * roll(5)), z, wide, rise, turn: roll(6) * 100, kind: BIG[name] };
+@@ -82,7 +81,7 @@ export function jellyIn(i: number, j: number, ...[bed, now]: Asks): Shoal | null
+   const x = (i + 0.3 + 0.4 * roll(1)) * JELLY_SQUARE_M, z = (j + 0.3 + 0.4 * roll(2)) * JELLY_SQUARE_M, wide = 5 + 3 * roll(3), middle = bed(x, z);
+   if (!middle.isWater || middle.biome === 'swamp') return null;
+   // What hangs from them is twice as long as they are wide.
+-  const floor = floorOf(x, z, wide + 4, bed, now) + 1.6, room = (middle.top ?? TOP) - 0.6 - floor;
++  const floor = floorOf(x, z, wide + 4, bed, now) + 1.6, room = TOP - 0.6 - floor;
+   if (room < 2.4) return null;
+   const rise = room * 0.42;
+   return { x, y: floor + room / 2, z, wide, rise, turn: roll(4) * 100, kind: JELLIES[Math.floor(roll(5) * JELLIES.length)]! };
+diff --git a/frontend/src/world/treeCut.ts b/frontend/src/world/treeCut.ts
+index 449837b513..6e1a1c0e92 100644
+--- a/frontend/src/world/treeCut.ts
++++ b/frontend/src/world/treeCut.ts
+@@ -51,7 +51,5 @@ export const isSolid = (kind: TreeKind) => CUT[kind][1] >= ARM_M;
+ /** How far a trunk or a stump keeps a body off, metres: as thick as it is drawn. Each was once a whole cell wide, a birch with a third of a metre of
+  *  bark too, with a slab of leaves at head height: whoever ran through a wood ran into one invisible box after another. */
+ export const trunkRadius = (kind: TreeKind, seed: number) => CUT[kind][1] * treeScale(kind, seed);
+-/** A tree whose seed is over 1 is so many times as big as another: the towers among the mushrooms of the great caps (treePlanting.ts). */
+-const TITAN = 3.6;
+ /** How big the tree of a seed stands. */
+-export const treeScale = (kind: TreeKind, seed: number) => { const [lo, hi] = SCALE[kind]; return (lo + (hi - lo) * drawOf(seed, 4)) * (seed >= 1 ? TITAN : 1); };
++export const treeScale = (kind: TreeKind, seed: number) => { const [lo, hi] = SCALE[kind]; return lo + (hi - lo) * drawOf(seed, 4); };
+diff --git a/frontend/src/world/treePlanting.ts b/frontend/src/world/treePlanting.ts
+index fd9d151772..1b8253b3c9 100644
+--- a/frontend/src/world/treePlanting.ts
++++ b/frontend/src/world/treePlanting.ts
+@@ -5,7 +5,7 @@
+ // PURE: the caller passes the world's `noise2D`, its `hash(x, z, salt)` (world/worldNoise.ts) and the climate.
+ import { computeHeight } from './heightAt.ts';
+ import { columnSurface, aboveTreeLine } from './columnSurface.ts';
+-import { lawAt, sunkBy, WADES_M } from './law.ts';
++import { sunkBy, WADES_M } from './law.ts';
+ import { BEACH_BAND_TOP, SEA_LEVEL } from './oceanProfile.ts';
+ import { hearthDistance } from './homeAnchor.ts';
+ import { treelessAt } from './treeless.ts';
+@@ -155,7 +155,6 @@ function homeGreatTree(noise2D: Noise, hash: ColumnHash) {
+ 
+ /** Every great tree within `reach` metres of (x, z). */
+ export function greatTreesNear(noise2D: Noise, hash: ColumnHash, x: number, z: number, reach: number): Flat[] {
+-  if (lawAt(noise2D) === 'caps') return []; // no oak under the great caps
+   const near = (t: Flat | null | undefined): t is Flat => !!t && Math.hypot(t.x - x, t.z - z) <= reach;
+   const home = homeGreatTree(noise2D, hash);
+   const out = near(home) ? [home] : [];
+@@ -168,20 +167,6 @@ export function greatTreesNear(noise2D: Noise, hash: ColumnHash, x: number, z: n
+   return out;
+ }
+ 
+-/** Whether a titan stands at its place: on grass, and not on a cliff. */
+-export const titanStands = (noise2D: Noise, t: Flat, block: number) => block === GRASS && groundRise(noise2D, t.x, t.z) < STEEP;
+-/** THE GREAT CAPS (law.ts): in most squares of the land a mushroom as tall as a tower. Its seed is one more than a common one's (treeCut.ts TITAN). */
+-const TITAN_CELL = 92, TITAN_ROOM = 13;
+-export function titansNear(hash: ColumnHash, x: number, z: number, reach: number): Flat[] {
+-  const out: Flat[] = [];
+-  for (let gz = Math.floor((z - reach) / TITAN_CELL); gz <= Math.floor((z + reach) / TITAN_CELL); gz++) for (let gx = Math.floor((x - reach) / TITAN_CELL); gx <= Math.floor((x + reach) / TITAN_CELL); gx++) {
+-    if (hash(gx, gz, 95) > 0.8) continue;
+-    const at = (g: number, salt: number) => Math.floor((g + 0.12 + 0.76 * hash(gx, gz, salt)) * TITAN_CELL), t = { x: at(gx, 96), z: at(gz, 97) };
+-    if (Math.hypot(t.x - x, t.z - z) <= reach && hearthDistance(t.x, t.z) > 44) out.push(t);
+-  }
+-  return out;
+-}
+-
+ /** What a tree is, size and shape and heading, is what its seed's last digits say (world/treeCut.ts drawOf), and a loaded tree's seed comes in
+  *  32 bits: every tree has it so from the start, or it is another tree from afar. */
+ export const treeSeed = (hash: ColumnHash, x: number, z: number) => Math.fround(hash(x, z, 6));
+@@ -194,9 +179,8 @@ export function plantChunk({ noise2D, hash, cx, cz, surfaceAt, clear = treelessA
+ }) {
+   const out: PlantedTree[] = [];
+   const x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE;
+-  const giant = lawAt(noise2D) === 'caps', greats = greatTreesNear(noise2D, hash, x0 + 8, z0 + 8, 40), titans = giant ? titansNear(hash, x0 + 8, z0 + 8, 30) : [];
++  const greats = greatTreesNear(noise2D, hash, x0 + 8, z0 + 8, 40);
+   for (const g of greats) if (chunkOf(g.x) === cx && chunkOf(g.z) === cz && surfaceAt(g.x, g.z).block === GRASS && !clear(noise2D, g.x, g.z)) out.push({ kind: 'great', x: g.x, z: g.z, seed: treeSeed(hash, g.x, g.z) });
+-  for (const t of titans) if (chunkOf(t.x) === cx && chunkOf(t.z) === cz && titanStands(noise2D, t, surfaceAt(t.x, t.z).block) && !clear(noise2D, t.x, t.z)) out.push({ kind: 'bigcap', x: t.x, z: t.z, seed: 1 + treeSeed(hash, t.x, t.z) });
+   for (let z = z0; z < z0 + CHUNK_SIZE; z++) for (let x = x0; x < x0 + CHUNK_SIZE; x++) {
+     const h = hash(x, z, 1);
+     if (h >= DENSEST) continue;
+@@ -204,7 +188,6 @@ export function plantChunk({ noise2D, hash, cx, cz, surfaceAt, clear = treelessA
+     // A swamp's trees stand in the shallows too.
+     const drowned = block === SAND && y > SEA_LEVEL - WADES_M && y <= SEA_LEVEL && sunkBy(noise2D, x, z) > 0;
+     if (y <= (drowned ? 0 : block === DIRT ? SEA_LEVEL - 2 : SEA_LEVEL) || (block !== GRASS && block !== SNOW && block !== DIRT && block !== SAND)) continue;
+-    if (titans.some((t) => Math.hypot(t.x - x, t.z - z) < TITAN_ROOM)) continue;
+     if (greats.some((g) => Math.hypot(g.x - x, g.z - z) < ROOM.great)) continue;
+     const s = columnSurface(noise2D, x, z);
+     if (aboveTreeLine(y, s.n)) continue; // nothing grows above the tree line (world/columnSurface.ts)
+@@ -213,7 +196,6 @@ export function plantChunk({ noise2D, hash, cx, cz, surfaceAt, clear = treelessA
+     const lofty = onStack(s.continent), w = lofty ? HEART : woodland(noise2D, x, z);
+     if (!lofty && h >= wood.density(w)) continue;
+     let kind = wood.kind(hash(x, z, 7), w, noise2D(x * 0.0085 + 77.1, z * 0.0085 + 12.4));
+-    if (giant) kind = hash(x, z, 13) < 0.6 ? 'bigcap' : 'stool';
+     if (drowned && (kind === 'sapling' || kind === 'stool')) continue; // all of it is under the water
+     if (kind === 'stool' && y <= SEA_LEVEL + 1) kind = 'bigcap'; // a low one would lie under water: there stands a tall one
+     // Of two too close together, the one with the lower draw stands: each column decides alone, so chunks agree.
+diff --git a/frontend/src/world/waterSwell.ts b/frontend/src/world/waterSwell.ts
+index 7e6cb0796f..b6c9baa44c 100644
+--- a/frontend/src/world/waterSwell.ts
++++ b/frontend/src/world/waterSwell.ts
+@@ -1,6 +1,5 @@
+ // waterSwell.ts — the swell of the drawn water (render/waterNodes.ts), as data and as sums on the page, so what floats
+ // (world/seaFace.ts) rides the very waves the shader draws.
+-import { lawAt } from './law.ts';
+ import { WIND_DIR } from '../render/wind.js';
+ import { landBeforeMissions } from './heightAt.js';
+ import { seaAt } from '../sea/seaColumn.js';
+@@ -31,5 +30,5 @@ export function seanessAt(noise2D: Noise, x: number, z: number, continent = nois
+ 
+ /** How high the swell runs over (x, z) in `depth` metres of water, as render/waterNodes.ts swellHeight has it. */
+ export function swellShare(noise2D: Noise, x: number, z: number, depth: number, storm: number) {
+-  return lawAt(noise2D) === 'mirror' ? 0 : (POND_SWELL + (1 - POND_SWELL) * seanessAt(noise2D, x, z)) * smoothstep(SWELL_DEPTH[0], SWELL_DEPTH[1], depth) * (1 + STORM_SWELL * storm);
++  return (POND_SWELL + (1 - POND_SWELL) * seanessAt(noise2D, x, z)) * smoothstep(SWELL_DEPTH[0], SWELL_DEPTH[1], depth) * (1 + STORM_SWELL * storm);
+ }
