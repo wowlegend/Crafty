@@ -16,7 +16,7 @@ index 000000000..32c883c81
 +- **They light the snow** (the sky's light on the land goes green) and lie in the water, as a soft band under each curtain with no ray in it.
 +- **When:** every clear night over the snow, and every third night, the first among them, over every land at half strength. Never in a red moon's night or the dragon's.
 diff --git a/frontend/src/render/Atmosphere.tsx b/frontend/src/render/Atmosphere.tsx
-index 1c50adfce..87820e615 100644
+index c7cc12bda..516c0f9a8 100644
 --- a/frontend/src/render/Atmosphere.tsx
 +++ b/frontend/src/render/Atmosphere.tsx
 @@ -3,6 +3,7 @@
@@ -141,7 +141,7 @@ index 000000000..f52f8f147
 +  return seen;
 +};
 diff --git a/frontend/src/render/skyDomeNodeMaterial.ts b/frontend/src/render/skyDomeNodeMaterial.ts
-index a63d28347..313a13000 100644
+index f74f202d9..c60c19199 100644
 --- a/frontend/src/render/skyDomeNodeMaterial.ts
 +++ b/frontend/src/render/skyDomeNodeMaterial.ts
 @@ -1,9 +1,10 @@

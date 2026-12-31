@@ -22,6 +22,8 @@ const STOPS = [
   { name: 'glade', at: 0.2, eye: [52, 50.02, 88], look: [70, 49, 60] }, { name: 'glade-late', at: 0.46, eye: [52, 50.02, 88], look: [70, 49, 60] }, { name: 'open', at: 0.1, eye: [0, 53.2, -22], look: [0, 51.6, -60] }, { name: 'hills', at: 0.45, eye: [0, 62, 75], look: [0, 50, 0] },
   { name: 'coast', at: 0.2, over: true, eye: [-84, 2.2, 10], look: [-140, 0, -20] }, { name: 'coast-dusk', at: 0.495, over: true, eye: [-84, 2.2, 10], look: [-140, 0, -20] }, { name: 'rainforest', at: 0.3, eye: [88, 48.4, -250], look: [76, 49, -275] },
   { name: 'snow', at: 0.12, eye: [20, 52, 300], look: [60, 46, 350] }, { name: 'snow-night', at: 0.7, eye: [20, 52, 300], look: [60, 46, 350] }, { name: 'northern-lights', at: 0.7, eye: [20, 60, 330], look: [-60, 85, 200] }, { name: 'swamp', at: 0.03, eye: [590, 56, -250], look: [604, 57, -268] }, { name: 'desert', at: 0.44, eye: [-453, 54, -452], look: [-430, 53, -470] },
+  // The sea of cloud that lies in the low land some mornings (render/seaOfMist.ts).
+  { name: 'dawn-hills', at: 0.012, eye: [0, 62, 75], look: [0, 50, 0] }, { name: 'dawn-lake', at: 0.012, eye: [530, 55, -880], look: [600, 48, -1078], wait: 12000 }, { name: 'dawn-desert', at: 0.02, eye: [-453, 60, -452], look: [-380, 50, -470], wait: 9000 }, { name: 'dawn-under', at: 0.02, eye: [560, 33, -905], look: [620, 40, -1000], wait: 9000 },
   // Weather.
   { name: 'rain', at: 0.2, sky: 'rain', stand: [8, 34, 340, 2] }, { name: 'storm', at: 0.4, sky: 'storm', eye: [0, 62, 75], look: [0, 50, 0] }, { name: 'fog', at: 0.04, sky: 'fog', eye: [52, 50.02, 88], look: [70, 49, 60] },
   // Water that falls, water that stands, and painted hills.

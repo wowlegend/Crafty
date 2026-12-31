@@ -92,6 +92,8 @@ export const LOOK = {
   swarm: { size: [1280, 720], at: 0.4875, weather: 'fair', seconds: 14, each: calm, wait: 9000, camera: (t) => ({ eye: [8 - ease(t) * 1.6, 2.4, 34 - ease(t) * 2], look: [-22 - ease(t) * 5, 80, -30], fov: 62 }) },
   // A walk through the jungle, its roof let through in shafts (render/airLight.ts).
   jungle: { size: [1280, 720], at: 0.146, weather: 'fair', seconds: 14, each: calm, wait: 14000, camera: (t) => ({ eye: [88 - ease(t) * 6, 1.9, -250 - ease(t) * 11], look: [78 + ease(t) * 14, 50.6 + ease(t) * 2, -275], fov: 70 }) },
+  // Out of the dell in the fog, up through the sea of cloud (render/seaOfMist.ts) and over it.
+  'dawn-sea': { size: [1280, 720], at: 0.01, weather: 'fair', seconds: 15, each: calm, wait: 12000, camera: (t) => ({ eye: [0, 1.8 + ease(t) * 19, 75 + ease(t) * 4], look: [-2 - ease(t) * 6, 47 + ease(Math.min(1, t * 1.5)) * 6, 0], fov: 66 }) },
   // Northern lights over the snow (render/aurora.ts), from the firs up to the sky.
   'northern-lights': { size: [1280, 720], at: 0.7, weather: 'fair', seconds: 16, where: onSnow, each: calm, wait: 12000,
     camera: (t, p) => { const a = -0.95 + ease(t) * 0.8; return { eye: inPlace(p, [ease(t) * 3, 7 + ease(t) * 3, 0]), look: inPlace(p, [Math.sin(a) * 100, 14 + ease(Math.min(1, t * 1.6)) * 34, -Math.cos(a) * 100]), fov: 70 }; } },

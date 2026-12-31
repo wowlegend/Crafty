@@ -30,7 +30,7 @@ index 000000000..0d0121d1c
 +four places, the same in every frame, and four reads take the four together: nothing swims. The mean of the picture, which a laptop reads from its last mip, is looked up
 +at two dozen places by the corners of the screen, for each mip is a pass and passes are what a phone's card pays for.
 diff --git a/frontend/src/render/Atmosphere.tsx b/frontend/src/render/Atmosphere.tsx
-index c6ebd2524..1c50adfce 100644
+index 604f0249f..c7cc12bda 100644
 --- a/frontend/src/render/Atmosphere.tsx
 +++ b/frontend/src/render/Atmosphere.tsx
 @@ -28,7 +28,7 @@ import { cascadesDue, createCascadeSchedule, createShadowSchedule, shadowDue, sh
