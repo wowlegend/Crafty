@@ -32,6 +32,9 @@ const PAD_WORD: Record<PadMaker, Partial<Record<PadButton, string>>> = {
   nintendo: { select: '\u2212', l3: 'L3', r3: 'R3' },
 };
 
+/** What a button is called on one maker's controller. */
+export const padName = (maker: PadMaker, b: PadButton): string => PAD_WORD[maker][b] ?? PAD_LABEL[maker][b] ?? b;
+
 export const padForKey = (key: string): PadPress | null => PAD_FOR_KEY[key] ?? null;
 
 /** `key` as a line of words names it: as it is printed where the player has laid it, or the controller's own buttons while one is in hand. */

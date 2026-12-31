@@ -3,8 +3,9 @@ import { Vector3 } from 'three';
 import { alliesQuery, ecs } from '../ecs/world.ts';
 import { registerCreatureTypes } from '../game/creatures.ts';
 import { HOME_MOST, outside, whoStays } from '../game/homeRoster.ts';
+import { liveSquad, rosterOf } from '../game/squadRoster.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
-import { comesAlong, goesHome, leavesHome, letGoFromHome, stayHome } from './squadChoices.ts';
+import { callIt, comesAlong, goesHome, leavesHome, letGoFromHome, stayHome } from './squadChoices.ts';
 import { adoptCreature, installSquadPersistence } from './squadPersistence.ts';
 
 registerCreatureTypes();
@@ -72,4 +73,19 @@ it('one that went home and was a friend\'s catch after all leaves the village, a
   expect(leavesHome(useGameStore, one.id)).toBe(true);
   expect(useGameStore.getState().home).toHaveLength(1);
   expect(leavesHome(useGameStore, one.id)).toBe(false);
+});
+
+it('a name goes with a creature: home, along again, and through a save', () => {
+  adoptCreature(useGameStore, { type: 'rimelet', wins: 3 });
+  const twin = adoptCreature(useGameStore, { type: 'rimelet' })!, squad = () => useGameStore.getState().squad;
+  callIt(useGameStore, { type: 'rimelet', at: 1 }, 'Button');
+  expect(twin.givenName).toBe('Button');
+  expect(squad()).toEqual([{ type: 'rimelet', wins: 3 }, { type: 'rimelet', name: 'Button' }]);
+  stayHome(useGameStore, 1, 'rimelet');
+  expect(useGameStore.getState().home).toEqual([{ type: 'rimelet', name: 'Button' }]);
+  callIt(useGameStore, { type: 'rimelet', at: 0, home: true }, 'Bean');
+  comesAlong(useGameStore, 0);
+  expect(squad()).toContainEqual({ type: 'rimelet', name: 'Bean' });
+  expect(rosterOf(liveSquad(JSON.parse(JSON.stringify(squad()))))).toEqual(squad());
+  expect(liveSquad([{ type: 'rimelet', name: 7 }, { type: 'rimelet', name: 'x'.repeat(400) }])).toEqual([{ type: 'rimelet' }, { type: 'rimelet' }]);
 });

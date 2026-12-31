@@ -1,6 +1,7 @@
 // tools.js: what a scene has in its hands (`t`), and the clean start before each: a world of its own, loaded by the game's own loading of a save, with the
 // hero where the scene wants them and holding what it needs. Setting a scene is done to the game; whatever the scene is about is done through the hands.
 import { buildSaveData } from '../../../src/game/saveSchema.ts';
+import { STUMP } from '../../../src/world/treeCut.ts';
 import { TREE_STRIDE } from '../../../src/world/treeKinds.ts';
 import { runeOf, familyOf, placeOf } from '../../../src/powers/runes.ts';
 import { STEP_MS } from '../page/player.js';
@@ -354,7 +355,7 @@ export function makeTools(player, see) {
     get was() { return mark; },
     get spot() { return spot; },
     /** The trees that stand, as [x, y, z]. */
-    trees: () => [...eyes().trees.values()].flatMap((c) => Array.from({ length: c.length / TREE_STRIDE }, (_, i) => [c[i * TREE_STRIDE], c[i * TREE_STRIDE + 1], c[i * TREE_STRIDE + 2]])),
+    trees: () => [...eyes().trees.values()].flatMap((c) => Array.from({ length: c.length / TREE_STRIDE }, (_, i) => [c[i * TREE_STRIDE], c[i * TREE_STRIDE + 1], c[i * TREE_STRIDE + 2], c[i * TREE_STRIDE + 3]])).filter((tree) => tree[3] < STUMP),
   };
 }
 

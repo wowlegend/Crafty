@@ -9,10 +9,10 @@ import { ALL_WEAPONS, weaponBase } from './weapons.ts';
 
 const SLOT_ITEMS: Record<Slot, readonly ItemName[]> = {
   weapon: ['sword', 'Stone Sword', 'Iron Sword', 'Diamond Sword', ...ALL_WEAPONS.map((w) => w.name)],
-  offhand: ['Wooden Shield', 'Iron Shield', 'Diamond Shield'],
-  head: ['Golden Crown', 'Leather Helmet', 'Iron Helmet', 'Diamond Helmet', 'Crown of the Dragon King'],
-  chest: ['Leather Chestplate', 'Iron Chestplate', 'Diamond Chestplate'],
-  boots: ['Leather Boots', 'Iron Boots', 'Diamond Boots'],
+  offhand: ['Wooden Shield', 'Iron Shield', 'Diamond Shield', 'Cinderhorn Shield', 'Duskpelt Shield', 'Palebone Shield'],
+  head: ['Golden Crown', 'Leather Helmet', 'Iron Helmet', 'Diamond Helmet', 'Crown of the Dragon King', 'Cinderhorn Helm', 'Duskpelt Hood', 'Palebone Helm'],
+  chest: ['Leather Chestplate', 'Iron Chestplate', 'Diamond Chestplate', 'Cinderhorn Plate', 'Duskpelt Coat', 'Palebone Cage'],
+  boots: ['Leather Boots', 'Iron Boots', 'Diamond Boots', 'Cinderhorn Boots', 'Duskpelt Boots', 'Palebone Boots'],
   relic: Object.keys(ALL_RELICS) as RelicName[], // the one relic slot: each relic changes how you fight (game/relics.js), no stat
 };
 
@@ -58,7 +58,11 @@ export const EQUIPMENT_STATS: Readonly<Partial<Record<ItemName, Stats>>> = {
   // Boots
   'Leather Boots': { armor: 2, agility: 5 },
   'Iron Boots': { armor: 5, agility: 2 },
-  'Diamond Boots': { armor: 12, agility: 6, strength: 3 }
+  'Diamond Boots': { armor: 12, agility: 6, strength: 3 },
+  // Off the lords (game/sets.ts): less plate than diamond, more of the one thing each kind lived by, and powers.
+  'Cinderhorn Shield': { armor: 24, strength: 9 }, 'Cinderhorn Boots': { armor: 9, strength: 6, agility: 2 }, 'Cinderhorn Helm': { armor: 12, strength: 7 }, 'Cinderhorn Plate': { armor: 28, strength: 14 },
+  'Duskpelt Shield': { armor: 21, agility: 9 }, 'Duskpelt Boots': { armor: 8, agility: 12 }, 'Duskpelt Hood': { armor: 10, agility: 8, strength: 2 }, 'Duskpelt Coat': { armor: 23, agility: 15, strength: 4 },
+  'Palebone Shield': { armor: 23, intellect: 10 }, 'Palebone Boots': { armor: 9, intellect: 8, agility: 2 }, 'Palebone Helm': { armor: 11, intellect: 10 }, 'Palebone Cage': { armor: 26, intellect: 16, strength: 2 }
 };
 
 /** How good a piece of gear is, for setting it beside another of its slot: a weapon's own blow, or all an armour piece adds; 0 for none. */

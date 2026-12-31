@@ -12,6 +12,7 @@ const KEYBOARD = /\b([Pp]ress|[Hh]over|([Rr]ight-|[Ll]eft-)?[Cc]lick|G|R|V|X|Z|B
 /** Lines a finger never reads, or that name no key: why each is here. */
 const NOT_FOR_TOUCH = {
   'ui.awake_hint': 'the click a desktop\'s browser wants before play; a finger is in play at once',
+  ...Object.fromEntries(['second.keys', 'second.how', 'controls.second'].map((k) => [k, 'the arrow keys of whoever sits beside a keyboard (input/secondHands.ts); a tablet is not shown them'])),
   'chest.move': 'its press is any press',
   'waking.heart.key': 'the stone\'s words show a finger their own line, stones.full (ui/powers/StoneWords.tsx)',
   'speed.copyBy.hand': 'its press is a finger\'s',

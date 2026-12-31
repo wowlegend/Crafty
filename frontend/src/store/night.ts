@@ -9,6 +9,7 @@ import { emit, EVENTS } from '../game/eventBus.ts';
 import type { ComponentType } from 'react';
 import type { Say } from '../i18n/i18n.ts';
 import type { Book } from '../night/lords/rules.ts';
+import type { Trophies } from '../game/sets.ts';
 import type { Vigil } from '../game/vigil.ts';
 import { FIRST_DARK, paysAt, type Dark } from '../game/dark.ts';
 import type { Amount, GetState, Published, SetState, ShrineHold, ShrineKey, Siege, Slice } from './gameState.ts';
@@ -41,6 +42,8 @@ export interface NightFields {
   sevenHeld: number | null;
   /** And the day the Second Skin did (arms/lordGifts.ts), or null. */
   skinHeld: number | null;
+  /** Whose each piece of the lords' suits was (game/sets.ts). */
+  trophies: Trophies;
   /** Its count on the HUD, and a lord's crate in the world (night/bloodViews.tsx, night/spoilsViews.tsx). */
   bloodViews: { Tally: ComponentType; Crate: ComponentType<{ entity: LootDrop }> } | null;
   /** The lords of the dark (night/lords): who comes tonight, who has fallen, and what the player leaned on since the last dawn. Null until the night's
@@ -151,6 +154,7 @@ export const night = (set: SetState, get: GetState) => ({
   bloodTally: NO_TALLY,
   sevenHeld: null,
   skinHeld: null,
+  trophies: {},
   bloodViews: null,
   lords: null,
   dark: FIRST_DARK,

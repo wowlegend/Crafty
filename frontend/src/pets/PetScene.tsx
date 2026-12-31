@@ -6,7 +6,8 @@ import { useGameStore } from '../store/useGameStore';
 import { worldDelta } from '../game/worldClock.js';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
 import { HoundBody, type HoundAt, type HoundKind } from './HoundBody.tsx';
-import { MOUNTS, dismount, onRide, rideNow, riding } from './ride.ts';
+import { MOUNTS, carries } from './mounts.ts';
+import { dismount, onRide, rideNow, riding } from './ride.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { deckPet } from './petAboard.ts';
 import { pet, stepPet } from './petBrain.ts';
@@ -39,7 +40,7 @@ export function PetScene() {
   }, []);
   // The body it grows into is drawn under the ground first, so it is ready the moment it is wanted.
   const readNext = useMemo(() => () => { const at = readPet(); return at && { ...at, y: at.y - 4 }; }, [readPet]);
-  return <>{own && next && <HoundBody key={next} kind={AGES[next]} read={readNext} />}{own && <HoundBody key="pet" kind={AGES[stage]} read={readPet} mind={pet} />}{own && <PupName read={readPet} pup={pet} />}{up && <Mount kind={up === 'pup' ? 'grown' : 'mother'} />}</>;
+  return <>{own && next && <HoundBody key={next} kind={AGES[next]} read={readNext} />}{own && <HoundBody key="pet" kind={AGES[stage]} read={readPet} mind={pet} />}{own && <PupName read={readPet} pup={pet} />}{up && !carries(up) && <Mount kind={up === 'pup' ? 'grown' : 'mother'} />}</>;
 }
 
 /** The mount under the player: placed off the eye, which the Player loop has already moved this frame. */

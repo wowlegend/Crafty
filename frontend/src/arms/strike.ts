@@ -32,6 +32,7 @@ import { EVENTS, emit } from '../game/eventBus.ts';
 import type { Blow } from '../powers/runes/kit.ts';
 import { leadsWorld, net } from '../net/role.ts';
 import { mobsQuery } from '../ecs/world.ts';
+import { CHILD, ownChild } from '../game/heroes.ts';
 import { reached, reachesMob, reachesDragon, dragonOnLine, launch, lightning, show, strikeLater } from './armsWorld.ts';
 import { bodyRadius, slideMob } from '../game/mobSlide.ts';
 
@@ -135,6 +136,7 @@ function chain(from: Mob, damage: number, hit: Set<number>) {
 /** The dragon takes `damage` from the player, and its number shows. A friend's count of its health is behind: they see what they dealt. */
 export function hurtDragon(damage: number, type: DamageKind, source: DamageSource = 'player') {
   const { bossActive, bossHealth, damageBoss } = useGameStore.getState(), own = isPlayersBlow(source);
+  if (ownChild()) damage = Math.max(1, Math.round(damage * CHILD.deals));
   damageBoss?.(damage, source);
   if (leadsWorld() ? useGameStore.getState().bossHealth < bossHealth : bossActive && bossHealth > 0) showNumber(bossCombat, damage, { type, big: own && damage >= 40, small: !own });
 }

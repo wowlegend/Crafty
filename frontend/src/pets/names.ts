@@ -56,6 +56,11 @@ export function checkName(raw: unknown): NameJudged {
   return { ok: true, name };
 }
 
+/** Names to offer for a creature of the squad. */
+export const FRIEND_IDEAS = Object.freeze({
+  en: Object.freeze(['Button', 'Mochi', 'Pickle', 'Ember', 'Noodle', 'Captain', 'Bean', 'Sparkle']),
+  'zh-CN': Object.freeze(['糯米', '小豆', '泡泡', '火花', '麻薯', '队长', '皮皮', '汤圆']),
+});
 /** Names to offer, by locale: things a small storm might be called. */
 export const NAME_IDEAS = Object.freeze({
   en: Object.freeze(['Biscuit', 'Nimbus', 'Pebble', 'Thunder', 'Maple', 'Drizzle', 'Socks', 'Comet']),

@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { renderHook, act, render, screen, cleanup } from '@testing-library/react';
 import { useQuestSystem } from '../../src/quests/useQuestSystem.js';
 import { NotificationStack } from '../../src/ui/hud/News.jsx';
+import { useCratesWon } from '../../src/ui/crateWon.ts';
 import { useShownNotices } from '../../src/ui/useNotices.ts';
 import { useGameStore } from '../../src/store/useGameStore.jsx';
 import { TOAST_MS } from '../../src/ui/notifications.js';
@@ -154,6 +155,19 @@ describe('the notification channel', () => {
       expect(said).toEqual(['save.failed']);
       seconds(10);
       expect(useShownNotices.getState().notices.map((n) => n.key)).toEqual(['save.failed']);
+    });
+
+    it('and told while a prize is up, which holds back everything else', () => {
+      page(true);
+      say('notice.questComplete', 'quest', { vars: { title: 'Hunter' }, each: true });
+      say('save.failed', 'warning');
+      act(() => { useCratesWon.setState({ all: [{}] }); });
+      page(false);
+      seconds(12);
+      expect(said).toEqual(['save.failed']);
+      act(() => { useCratesWon.setState({ all: [] }); });
+      seconds(12);
+      expect(said).toEqual(['save.failed', 'notice.questComplete']);
     });
 
     it('and told again, whole, to whoever opened a page a moment after it came up', () => {

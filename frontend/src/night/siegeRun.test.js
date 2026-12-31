@@ -13,6 +13,7 @@ import { siegeParams, HALF_CYCLE_UNITS } from '../game/dayNight.js';
 import { EVENTS, emit } from '../game/eventBus.js';
 import { keptSiege, liveSiege } from '../game/cutSiege.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
+import { HEROES } from '../game/heroes.ts';
 import { wayToFire } from '../world/villageWays.js';
 import { setActive } from '../input/inputState.ts';
 
@@ -215,6 +216,21 @@ describe('what each one is after', () => {
     w.players[1].x = 20;
     w.run(1);
     for (const e of hunters) expect(e.marchX, 'it did not follow').toBe(20);
+  });
+
+  it('nobody hunts a child: beside her they go for whoever else is there, and with her alone for the fire', () => {
+    const hero = HEROES.findIndex((h) => h.child);
+    const w = world({ players: [{ x: 8, z: 0, hero }, { x: -8, z: 2 }] }).run(FIRST_WAVE_S);
+    const hunters = w.foes().filter((e) => e.hunts);
+    expect(hunters).toHaveLength(3);
+    for (const e of hunters) expect([e.marchX, e.marchZ]).toEqual([-8, 2]);
+    w.players.pop();
+    w.run(1);
+    for (const e of hunters) expect([e.marchX, e.marchZ]).toEqual(onItsWay(e));
+    for (const e of hunters) Object.assign(e.position, { x: HEARTH_BRAZIER.x + 1, z: HEARTH_BRAZIER.z });
+    w.foes().filter((e) => !e.hunts).forEach((e) => w.kill(e));
+    w.run(20);
+    expect(w.state.hearthFlame, 'they stood about it and drank nothing').toBeLessThan(1);
   });
 
   it('nothing appears within 12 m of a player, and past the Hearth\'s ground they come round the player', () => {

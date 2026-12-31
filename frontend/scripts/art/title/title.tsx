@@ -54,7 +54,7 @@ export default async ({ world, camera }) => {
   const land = await world({ eye, look: [eye[0] + fwd[0] * 100, eye[1] + Math.tan(shot.pitch * R) * 100, eye[2] + fwd[1] * 100], hour: HOUR });
   camera.fov = shot.fov;
   camera.updateProjectionMatrix();
-  const heroes = await Promise.all(HEROES.map(async ({ id, cloth }) => ({ id, cloth, gltf: (await loadCharacterModel(`/src/render/models/hero-${id}.glb`)).gltf, moves: await heroMoves(styleOf(ARMS[id])) })));
+  const heroes = await Promise.all(HEROES.filter((h) => !h.child).map(async ({ id, cloth }) => ({ id, cloth, gltf: (await loadCharacterModel(`/src/render/models/hero-${id}.glb`)).gltf, moves: await heroMoves(styleOf(ARMS[id])) })));
   const pup = await loadCharacterModel('/src/render/models/pet-storm-pup.glb'), [px, pz] = at(shot.pup), stands = new THREE.Vector3(px, ground(px, pz) + 0.55, pz);
   return <>{land}
     {heroes.map((h, i) => <Hero key={h.id} {...h} weapon={ARMS[h.id]} stands={shot[h.id]} start={0.3 * i} watch={h.id === 'spellblade' ? new THREE.Vector3(...eye) : null} />)}
@@ -115,7 +115,7 @@ export const after = async ({ renderer, scene, camera, width, height, frame }) =
   const chest = (s, over, small) => { const [x, z] = at(s); return [...put(x - p.x, ground(x, z) + over - p.y, z - p.z), small]; };
   const how = {
     lens: +(0.5 / Math.tan((camera.fov / 2) * R) / camera.aspect).toFixed(5), right: put(e[0], e[1], e[2]), up: put(e[4], e[5], e[6]), on: put(-e[8], -e[9], -e[10]),
-    folk: [...HEROES.map(({ id }) => chest(shot[id], 1.25, 9)), chest(shot.pup, 0.42, 16)].flat(), hem: chest(shot.warden, 0.5, 0),
+    folk: [...HEROES.filter((h) => !h.child).map(({ id }) => chest(shot[id], 1.25, 9)), chest(shot.pup, 0.42, 16)].flat(), hem: chest(shot.warden, 0.5, 0),
   };
   return { far: all, alone, dry, sky: await again(), how };
 };

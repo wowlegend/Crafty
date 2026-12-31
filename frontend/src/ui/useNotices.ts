@@ -99,14 +99,15 @@ export function useNotices() {
                 waiting.current.push({ args: ['save.failed', up.type], at: Date.now() });
             }
         }
-        if (!inPlay || coached || prize) return undefined;
+        // Nothing that was won is worth more than to know that it is not kept.
+        if (!inPlay || ((coached || prize) && !waiting.current.some(({ args }) => grave(toNotification(...args))))) return undefined;
         // One after another: together they would share the one four seconds.
         const next = () => {
             const { runeBook, inventory, isDay } = useGameStore.getState(), now = Date.now();
             // A rune chosen in the meantime (the menu's page is open to anyone) is no longer one to choose, nor a crate one to open that was.
             waiting.current = waiting.current.filter(({ args, at }) => (args[0] !== 'notice.rune' || runeBook.owed.length) && (args[0] !== 'notice.blood.crate' || (inventory.blocks[CRATE] ?? 0) > 0) && stillNews(toNotification(...args), now - at, isDay));
             const first = (which: (n: Notification) => boolean) => waiting.current.findIndex(({ args }) => { const n = toNotification(...args); return which(n) && !tellLater(n); });
-            const worst = first(grave), i = worst < 0 ? first(() => true) : worst; // before a tip, for whoever closes the page now loses all of it
+            const worst = first(grave), i = worst < 0 && !coached && !prize ? first(() => true) : worst; // before a tip, for whoever closes the page now loses all of it
             if (i < 0) return false;
             addNotification(...waiting.current.splice(i, 1)[0]!.args);
             return true;

@@ -8,7 +8,7 @@ from _village import LOOK, Folk, gauss, matter
 from husk import FACE, mouth, skull
 from human import Skin
 from matter import cells, smooth
-from sdf import Prim, ball, bezier, cone, ell, noise, shift, srgb
+from sdf import Prim, ball, bezier, cone, ell, noise, rot, shift, srgb
 
 CHAR, ASH, SOOT, SPLINT, RAG = '#54463F', '#A89A8C', '#2B221F', '#3C302B', '#4A3630'
 EMBER, FLAME, WHITE = '#FF4A12', '#FF9A2A', '#FFE7A0'
@@ -24,7 +24,7 @@ def unit(a):
 
 def make():
     m = Human({'gender': 1, 'age': 0.62, 'muscle': 0.88, 'weight': 0.06, 'proportions': 0.6},
-              FACE | {'hands/*-hand-fingers-length-incr': 1.0, 'hands/*-hand-scale-incr': 0.6, 'neck/neck-scale-horiz-decr': 0.3, 'arms/*-lowerarm-scale-vert-incr': 0.7, 'torso/torso-vshape-incr': 0.5}, fingers=15, tall=1.86)
+              FACE | {'expression/units/caucasian/mouth-open': 1.0, 'expression/units/caucasian/mouth-retraction': 0.6, 'hands/*-hand-fingers-length-incr': 1.0, 'hands/*-hand-scale-incr': 0.6, 'neck/neck-scale-horiz-decr': 0.3, 'arms/*-lowerarm-scale-vert-incr': 0.7, 'torso/torso-vshape-incr': 0.5}, fingers=15, tall=1.86)
     m = reshape(m, lambda p: skull(p, m.eyes['_L'][1], mouth(m)))
     A, e, mo = m.at, m.eyes['_L'][1], mouth(m)
     neck, waist, hips, top = A['neck'][1], A['spine'][1], A['hips'][1], m.v[:, 1].max()
@@ -71,9 +71,17 @@ def make():
         k = cracks(p)
         return (1 - 0.68 * smooth(neck + 0.02, neck + 0.07, p[:, 1])) * (-0.0085 * k + 0.0022 * noise(p, 0.020, 14) + 0.0030 * (1 - k) * smooth(0.0, 0.6, noise(p, 0.055, 15)))
 
+    def maw(p):
+        """The fire in his throat, brighter the further in, and where it has eaten through at the corners of the mouth."""
+        x, y, z = (p - mo).T
+        inside = smooth(1.35, 0.75, np.hypot(x / 0.036, (y + 0.006) / 0.026)) * smooth(-0.004, -0.030, z) * (z > -0.10)
+        torn = smooth(1.0, 0.3, np.abs(y - 0.010 - 0.42 * (np.abs(x) - 0.03) + 0.004 * noise(p, 0.012, 61)) / 0.0042) * smooth(0.024, 0.032, np.abs(x)) * smooth(0.072, 0.050, np.abs(x)) * (z > -0.09)
+        return np.maximum(0.30 * inside + 0.75 * inside * smooth(-0.012, -0.055, z), 0.62 * torn)
+
     def burn(p):
         k = cracks(p)
         t = np.clip((k - 0.42) / 0.58, 0, 1) * heat(p)
+        t = np.maximum(t, maw(p))
         c = np.stack([np.interp(t, (0.0, 0.18, 0.45, 0.75, 1.0), (0.0, HOT[0][i] * 0.5, HOT[1][i], HOT[2][i], HOT[3][i])) for i in range(3)], 1)
         return c * (0.75 + 0.35 * noise(p, 0.03, 31))[:, None].clip(0.4, 1.1)
 
@@ -89,13 +97,34 @@ def make():
     f.add(skin)
 
     # --- Eyes, throat and teeth ---------------------------------------------------------------------------------------------
-    eyes = Worn(m, 'eyes', 0.0022, 260, kind='glow')
-    for s in ('_L', '_R'):
-        c = m.eyes[s][1]
-        eyes.add(ell(c + V(0, 0, -0.002), (0.0138, 0.0125, 0.0122)), FLAME, 'eyes', 0)
-        eyes.paint(ball(c + V(0, 0, 0.010), 0.0070), WHITE, 0.003)
-    eyes.add(ell(mo + V(0, -0.006, -0.056), (0.019, 0.012, 0.014)), '#D93A08', 'jaw', 0)
+    eyes = Worn(m, 'eyes', 0.0016, 1000, kind='glow')
+    for sg, sd in ((1, '_L'), (-1, '_R')):
+        c = m.eyes[sd][1]
+        eyes.add(ell(c + V(0, -0.0005, -0.001), (0.0150, 0.0105, 0.0125), rot(0, 0, 20 * sg)), FLAME, 'eyes', 0)
+        eyes.paint(ball(c + V(-0.002 * sg, 0, 0.011), 0.0062), WHITE, 0.003)
+    eyes.add(ell(mo + V(0, -0.008, -0.052), (0.028, 0.021, 0.012)), FLAME, 'jaw', 0)
+    eyes.paint(ell(mo + V(0, -0.008, -0.045), (0.014, 0.011, 0.02)), WHITE, 0.008)
     f.add(eyes)
+    # What is left of his teeth: splinters, black before the fire. And brows of slag, run down towards the nose.
+    teeth = Worn(m, 'teeth', 0.0016, 1100, edge=0.0006, follow=0)
+    tooth = np.random.default_rng(12)
+    for up, n_ in ((1, 9), (-1, 8)):
+        for x in np.linspace(-1, 1, n_):
+            if tooth.random() < 0.12:
+                continue
+            x_ = x * 0.030 + tooth.normal(0, 0.0012)
+            root = mo + V(x_, (0.0155 - 0.006 * x * x) if up > 0 else (-0.0290 + 0.009 * x * x), (-0.009 if up > 0 else -0.014) - 0.012 * x * x)
+            L = tooth.uniform(0.007, 0.021) * (1.15 if abs(abs(x) - 0.55) < 0.15 else 1)
+            teeth.add(cone(root + V(0, 0.004 * up, -0.002), root + V(tooth.normal(0, 0.0015), -L * up, 0.002), 0.0043, 0.0007), SOOT, 'head' if up > 0 else 'jaw', 0.0005)
+    f.add(teeth)
+    slag = Worn(m, 'slag', 0.0026, 700, edge=0.0008, follow=8)
+    for sg, sd in ((1, '_L'), (-1, '_R')):
+        c = m.eyes[sd][1]
+        P = bezier([c + V(-0.021 * sg, 0.001, 0.016), c + V(-0.003 * sg, 0.0145, 0.021), c + V(0.027 * sg, 0.025, 0.003)], 6)
+        for i in range(len(P) - 1):
+            slag.add(shift(cone(P[i], P[i + 1], (0.0085, 0.0095, 0.0095, 0.0085, 0.0065, 0.004)[i], (0.0095, 0.0095, 0.0085, 0.0065, 0.004, 0.003)[i]), lambda p: 0.0020 * noise(p, 0.009, 71)), CHAR, 'head', 0.003)
+    slag.paint(Prim(lambda p: 0.02 * noise(p, 0.012, 72), (0, 1.5, 0), 1), SOOT, 0.012, 0.6)
+    f.add(slag)
 
     # --- Charred splinters: a crown, and what fell across his shoulders -----------------------------------------------------
     s = Worn(m, 'splinters', 0.0048, 2300, edge=0.0015, follow=20)

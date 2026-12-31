@@ -37,20 +37,20 @@ async function rises(player, t, after) {
 }
 const rich = { 'Weapon Crate': 1 };
 const gained = (before) => Object.entries(S().inventory.blocks).filter(([k, n]) => n > (before[k] ?? 0) && k !== 'Weapon Crate').map(([k]) => k);
-const FLAGS = ['showInventory', 'showPowers', 'showQuestLog', 'showAchievements', 'showFieldGuide', 'showBuildingTools', 'showSettings'];
+const FLAGS = ['showInventory', 'showPowers', 'showQuestLog', 'showAchievements', 'showFieldGuide', 'showBuildingTools', 'showLandMap', 'showSettings'];
 
 export const screens = [
   // ---- in, round and out
   {
     id: 'screens-round-the-tabs', hands: ['keys', 'pad'], from: {}, limit: 120,
     proves: ['screens-tabs-qe', 'screens-tabs-l1r1', 'screens-bag-open-pad', 'screens-powers-open-pad', 'screens-journal-open-pad', 'screens-feats-open-pad', 'screens-creatures-open-pad', 'screens-build-open-pad', 'screens-settings-open-pad'],
-    does: 'from the bag the seven pages are gone round by one button and back by the other, each of them drawn, and Esc gives the game back',
+    does: 'from the bag every page is gone round by one button and back by the other, each of them drawn, and Esc gives the game back',
     async play(player, _s, t) {
       const on = () => (t.hands.kind === 'pad' ? t.hands.press('r1') : t.hands.key('KeyE')), before = () => (t.hands.kind === 'pad' ? t.hands.press('l1') : t.hands.key('KeyQ'));
       t.hands.key('Tab');
       if (!t.ok(await t.soon(() => S().showInventory, 5), 'the bag did not open')) return;
       const seen = [];
-      for (let i = 0; i < 7; i++) {
+      for (let i = 0; i < FLAGS.length; i++) {
         const [flag, more] = openPanel();
         t.ok(!more, `two pages at once: ${openPanel()}`);
         t.ok(await t.soon(() => document.querySelector('[role="dialog"]')?.textContent.trim().length > 20, 8), `${flag} is empty`);
@@ -58,7 +58,7 @@ export const screens = [
         on(); await t.soon(() => openPanel()[0] !== flag, 2); await t.seconds(0.3);
       }
       t.is([...seen].sort(), [...FLAGS].sort(), 'the pages on the way round');
-      t.is(openPanel(), ['showInventory'], 'after the seventh step');
+      t.is(openPanel(), ['showInventory'], 'once round');
       before(); await t.seconds(0.4);
       t.is(openPanel(), ['showSettings'], 'one step back from the bag');
       await player.close();

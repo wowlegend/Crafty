@@ -29,6 +29,7 @@ function evolvedAlly(ally: Ally, next: CreatureId): Ally {
   e.isAlly = true;
   e.baseType = next;
   e.snapSync = true;
+  e.givenName = ally.givenName;
   return e;
 }
 

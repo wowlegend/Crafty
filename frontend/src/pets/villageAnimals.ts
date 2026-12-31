@@ -4,6 +4,7 @@ import { registerVoices } from '../audio/SoundManager.tsx';
 import type { VoiceName } from '../audio/voiceNames.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { emit, EVENTS, on } from '../game/eventBus.ts';
+import { ownChild } from '../game/heroes.ts';
 import { floorUnderPoint } from '../game/mobFloor.ts';
 import { leaderNow, worldNow } from '../game/worldClock.ts';
 import type { Line } from '../i18n/i18n.ts';
@@ -77,7 +78,7 @@ function say(what: keyof typeof VOICE, a: Animal) {
   if (what === 'peck' && after === p.id) {
     if (Math.abs(playerFeet().y - a.y) > 1.4) return; // out of their reach, up on something
     // Not a blow: it breaks no guard, stops no swing and ends no friendly battle.
-    useGameStore.setState((s) => (s.isAlive && s.playerHealth > SPARES ? { playerHealth: Math.max(SPARES, s.playerHealth - PECK) } : s));
+    useGameStore.setState((s) => (s.isAlive && !ownChild() && s.playerHealth > SPARES ? { playerHealth: Math.max(SPARES, s.playerHealth - PECK) } : s));
     useGameStore.getState().triggerGPUSparks?.({ x: a.x, y: a.y + 0.4, z: a.z }, '#F3C98B', 6, 'physical');
   }
   if (Math.hypot(p.x - a.x, p.z - a.z) > HEARD_M) return;

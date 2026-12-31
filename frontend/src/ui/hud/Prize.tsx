@@ -17,6 +17,7 @@ import type { GameState } from '../../store/gameState.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { useHudMode } from '../hudLayout.ts';
 import { itemName } from '../menu/names.ts';
+import { SuitLines } from '../menu/SuitLines.tsx';
 import { isAnyPanelOpen } from '../panelState.ts';
 import { ItemIcon } from '../panels/itemUi.tsx';
 import { Icon, Key, RarityPips } from '../primitives/index.ts';
@@ -111,6 +112,7 @@ export function PrizeCard() {
             {gains.map(({ key, diff }) => <span key={key} className={diff > 0 ? 'stat-up' : 'stat-down'}>{diff > 0 ? `+${diff}` : `\u2212${-diff}`} {t((key === 'blow' ? 'stat.physicalHit' : `stat.${key}`) as Line)}</span>)}
           </p>
         )}
+        <SuitLines name={item} />
         {worn && worn !== item && <small>{t(relic ? 'prize.instead' : 'prize.over', { worn: itemName(t, worn) })}</small>}
         <button type="button" data-touch-btn data-testid="prize-wear" className="prize-wear" {...onTap(() => { wearPrize(); })}>{keys && <Key>U</Key>}{t('prize.wear')}</button>
       </div>

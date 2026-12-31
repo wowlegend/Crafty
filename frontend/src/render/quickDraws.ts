@@ -34,7 +34,7 @@ interface RenderObject {
   getNodeBuilderState(): BuilderState; getBindings(): BindGroup[]; getAttributes(): BufferAttribute[]; getVertexBuffers(): BufferAttribute[];
   getIndex(): BufferAttribute | null; getIndirect(): object | null; getDrawParameters(): Drawn | null;
 }
-type Mesh = Object3D & { geometry: BufferGeometry & { indirect?: object | null }; isBatchedMesh?: boolean; isInstancedMesh?: boolean; count?: number; instanceMatrix?: BufferAttribute; occlusionTest?: boolean; pieces?: Pieces; castsOnly?: boolean };
+type Mesh = Object3D & { geometry: BufferGeometry & { indirect?: object | null }; /** Told once the picture itself has it: its program may be seconds behind it. */ awaited?: (() => void) | null; material?: unknown; isBatchedMesh?: boolean; isInstancedMesh?: boolean; count?: number; instanceMatrix?: BufferAttribute; occlusionTest?: boolean; pieces?: Pieces; castsOnly?: boolean };
 interface Context { occlusionQueryCount: number; stencil: boolean }
 interface Backend {
   get(key: object): any; has(key: object): boolean; draw(o: RenderObject, info: object): void; updateBinding(b: Binding): void;
@@ -557,6 +557,8 @@ export function installQuickDraws(renderer: QuickRenderer) {
     bindings.updateForRender(o);
     pipelines.updateForRender(o);
     if (!pipelines.isReady(o)) return;
+    if (object.awaited && material === object.material) { // not in a shadow, which wears another
+      const tell = object.awaited; object.awaited = null; tell(); }
     backend.draw(o, renderer.info);
     nodes.updateAfter(o);
 

@@ -73,9 +73,10 @@ export function makeCreatureSkillRunner(store: Pick<StoreApi<GameState>, 'getSta
     tickBurns(now);
     const p = s.playerPosition;
     if (!p || !alliesQuery.entities.length) return;
-    const casts = creatureSkillCasts(alliesQuery.entities, mobsQuery.entities, {
+    const casts = creatureSkillCasts(alliesQuery.entities.filter((a) => !a.played || a.wantsSkill), mobsQuery.entities, {
       now, playerPos: p, playerAlive: s.isAlive !== false, hurt: s.playerHealth < s.maxHealth, drops: lootDropsQuery.entities, spares: leftAlone,
     });
+    for (const a of alliesQuery.entities) a.wantsSkill = false;
     for (const { ally, type, effects, readyAt } of casts) {
       ally.skillReadyAt = readyAt;
       const { element } = CREATURES[type];

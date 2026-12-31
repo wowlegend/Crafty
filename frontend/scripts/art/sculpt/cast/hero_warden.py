@@ -17,6 +17,7 @@ LEATHER, LEATHER2, STEEL, IRON = '#7A5238', '#5A3E2C', '#A9B0B5', '#5B5A5C'
 PELT = '#6B635C'
 CLOTH = DYE or '#E4E4E6'
 DYED = ('cape', 'sash')
+PARTS = {'skin': ('head',), 'hair': ('hair', 'scalp', 'down'), 'second': ('coat',), 'legs': ('trousers',), 'leather': ('belts', 'boots', 'gloves')}
 THREAD, BORDER = '#E6CD94', '#A6A7AE'
 
 

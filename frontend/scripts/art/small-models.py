@@ -18,7 +18,7 @@ import numpy as np
 from PIL import Image
 
 MODELS = Path(__file__).resolve().parents[2] / 'src/render/models'
-NAMES = ['hero-warden', 'hero-wayfinder', 'hero-spellblade', 'hub-smith', 'hub-merchant', 'hub-guide', 'hub-healer',
+NAMES = ['hero-warden', 'hero-wayfinder', 'hero-spellblade', 'hero-tansy', 'hub-smith', 'hub-merchant', 'hub-guide', 'hub-healer',
          'mob-husk', 'mob-emberhusk', 'mob-skitterling', 'mob-boar', 'mob-ox', 'mob-bonepicker', 'mob-duskhound',
          'mob-spider', 'mob-mossbrute', 'mob-settler-a', 'mob-settler-b', 'creature-scorchnewt', 'creature-rimelet', 'creature-coilet', 'creature-runekit',
          'creature-pyrehorn', 'creature-calderox', 'creature-geodolith', 'creature-glacimane', 'hub-hen', 'pet-cat']

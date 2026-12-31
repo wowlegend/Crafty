@@ -6,6 +6,7 @@ import { formHide } from '../game/beasts.ts';
 import { hitDirection } from '../game/damageDirection.ts';
 import { FRESH_CAPS, statsWith } from '../game/equipment.ts';
 import { emit, EVENTS } from '../game/eventBus.ts';
+import { ownChild } from '../game/heroes.ts';
 import { hurtStopMs } from '../game/hurtFeel.ts';
 import { playerPoint } from '../game/playerPoint.ts';
 import { deriveMaxStats, xpForLevel } from '../game/progression.ts';
@@ -133,6 +134,16 @@ export const hero = (set: SetState, get: GetState) => ({
     // A filmed moment costs nobody a heart, nor does a journey, the world runs on behind the title, and friends' behind the ending. A friendly
     // battle keeps nobody from a real blow: the first one breaks it off (net/duelRun.ts).
     if (!state.isAlive || state.atTitle || state.missionShot || state.journey || state.endingPending) return;
+    // Nothing hurts a child: it breaks on the light she carries, seen and heard no oftener than one striker's blows are.
+    if (ownChild()) {
+      const at = Date.now(), by = sourceKey || source;
+      if (at - (state.damageLockouts[by] || 0) < DAMAGE_LOCKOUT_MS) return;
+      set({ damageLockouts: { ...state.damageLockouts, [by]: at } });
+      const p = playerPoint(state.gameCamera?.position ?? state.playerPosition);
+      state.triggerGPUSparks?.({ x: p.x, y: p.y - 0.6, z: p.z }, '#FFD98A', 22, 'arcane');
+      state.playSpatialSound?.('rune', [p.x, p.y - 0.6, p.z], 1.5, 20);
+      return;
+    }
     if (state.isPlayerInvincible?.()) {
       if (import.meta.env.DEV) console.log(`[i-frames] Damage ignored (source: ${source})`);
       return;

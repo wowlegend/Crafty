@@ -3,10 +3,11 @@
 // to white, and the ground takes it up. So nobody knows until the blow after, and to be told "not yet" is the best of news.
 //
 // What it holds is rolled, and in the bag, at the first blow, as the page of crates does it (ui/crates/CratePanel.tsx): nobody loses it by walking off.
-import type { LootDrop } from '../ecs/entity.ts';
+import { shuts, wakes } from './crateBites.ts';
+import type { CrateMade, LootDrop } from '../ecs/entity.ts';
 import type { Point } from '../types/place.ts';
 import { cratesQuery, ecs, mobsQuery } from '../ecs/world.ts';
-import { BREAKING, BREAKS_AT, CRATE, goesAfter, shownAfter } from '../game/crates.ts';
+import { BREAKING, BREAKS_AT, CRATE, CRATES_MADE, goesAfter, shownAfter } from '../game/crates.ts';
 import { opening } from '../game/crateNews.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import { playerPoint } from '../game/playerPoint.ts';
@@ -41,26 +42,31 @@ const splinters = (at: Point, share: number) => GameMethods.scatter?.breakUp(BLO
 /** A crate lies there to be struck: down, whole, and nobody is after the player. */
 const waits = (c: LootDrop) => c.of === undefined && c.landedAt !== undefined && c.age - c.landedAt > REST_S && c.strike?.burstAt === undefined;
 
+/** The blow that opens it; and what it tells of itself by standing those it has had. One that bites stands one more, which says nothing. */
+const standsFor = (c: LootDrop) => BREAKS_AT[c.strike!.won.weapon.rarity] + (c.made === 'bite' ? 1 : 0);
+export const tells = (c: LootDrop) => shownAfter(c.strike!.n - (c.made === 'bite' ? 1 : 0));
+
 /** One blow on `c`, seen by the friends who stand about. */
 function hit(c: LootDrop) {
   if (!c.strike) {
     opening.quiet = true; // it is told when it is seen
-    try { const won = S().openCrate(true); if (!won) return; c.strike = { n: 0, at: 0, won }; } finally { opening.quiet = false; }
+    try { const won = S().openCrate(true, c.made === 'bite' ? 'rare' : undefined); if (!won) return; c.strike = { n: 0, at: 0, won }; } finally { opening.quiet = false; }
   }
   const it = c.strike, p = c.position;
   it.n += 1;
   it.at = c.age;
-  if (it.n >= BREAKS_AT[it.won.weapon.rarity]) it.burstAt = c.age;
-  aside(() => [NOTE.crate, p.x, p.y, p.z, c.spin ?? 0, it.n, CRATE_WEAPONS.findIndex((w) => w === it.won.weapon)]);
+  if (c.made === 'bite') { if (it.n > 1) shuts(c); else { wakes(c); S().addNotification?.('notice.crateBites', 'warning', { each: true }); } }
+  if (it.n >= standsFor(c)) it.burstAt = c.age;
+  aside(() => [NOTE.crate, p.x, p.y, p.z, c.spin ?? 0, it.n, CRATE_WEAPONS.findIndex((w) => w === it.won.weapon), CRATES_MADE.indexOf(c.made ?? 'oak')]);
   shows(c, true);
 }
 /** What that blow looks and sounds like. A friend's shakes nothing here, its rings and its flash come with their other powers (powers/mirror.ts), and its light and
  *  its sounds ask first, as all of theirs do (net/gentle.ts). */
 function shows(c: LootDrop, own: boolean) {
-  const it = c.strike!, p = c.position, { rarity } = it.won.weapon, at: [number, number, number] = [p.x, p.y + 0.4, p.z], k = CRATE_RARITIES.indexOf(it.burstAt === undefined ? shownAfter(it.n) : rarity);
+  const it = c.strike!, p = c.position, { rarity } = it.won.weapon, at: [number, number, number] = [p.x, p.y + 0.4, p.z], k = CRATE_RARITIES.indexOf(it.burstAt === undefined ? tells(c) : rarity);
   const sound = (name: Parameters<NonNullable<GameState['playSpatialSound']>>[0], pitch: number, far: number) => { if (own || maySound()) S().playSpatialSound?.(name, at, pitch, far); };
   if (it.burstAt === undefined) {
-    const now = shownAfter(it.n);
+    const now = tells(c);
     sound('crateThud', 1.25 + 0.12 * it.n, 30);
     splinters(p, 0.35);
     sparks(p, 0.5, now, 16 + 14 * it.n, own);
@@ -87,22 +93,23 @@ function shows(c: LootDrop, own: boolean) {
 }
 
 /** So many of friends' crates are shown at once, and one they left half broken for so long, seconds. */
-const THEIRS_MOST = 12, EACH_MOST = 3, THEIRS_S = 30;
+const THEIRS_MOST = 12, EACH_MOST = 3, THEIRS_S = 30, BITER_M = 12;
 /** Friend `of` has struck the crate at `at` for the `n`th time, and that is in it. */
-export function friendCrate(of: PlayerId, at: Point, spin: number, n: number, weapon: Weapon) {
+export function friendCrate(of: PlayerId, at: Point, spin: number, n: number, weapon: Weapon, made?: CrateMade) {
   const all = cratesQuery.entities.filter((c) => c.of !== undefined);
-  let c = all.find((o) => o.of === of && Math.hypot(o.position.x - at.x, o.position.z - at.z) < 0.5 && !o.strike?.burstAt);
+  let c = all.find((o) => o.of === of && Math.hypot(o.position.x - at.x, o.position.z - at.z) < (made === 'bite' && o.made === made ? BITER_M : 0.5) && !o.strike?.burstAt);
+  if (c && made === 'bite') { c.position.set(at.x, at.y, at.z); c.spin = spin; } // it hops about between two blows
   if (!c) {
     if (all.length >= THEIRS_MOST || all.filter((o) => o.of === of).length >= EACH_MOST) return;
     c = ecs.add({
-      id: nextSpawnId(), isLootDrop: true, crate: true, item: CRATE, xp: 0, of, spin, age: 1, landedAt: 0, position: new Vector3(at.x, at.y, at.z), velocity: new Vector3(), landed() {}, taken() {},
+      id: nextSpawnId(), isLootDrop: true, crate: true, item: CRATE, xp: 0, of, made, spin, age: 1, landedAt: 0, position: new Vector3(at.x, at.y, at.z), velocity: new Vector3(), landed() {}, taken() {},
       step(it, dt) { it.age += dt; const s = it.strike; return { collected: s?.burstAt === undefined ? it.age - (s?.at ?? 0) > THEIRS_S : it.age - s.burstAt > goesAfter(s.won.weapon.rarity) + BREAKING.goneS, expired: true }; },
     } as LootDrop) as LootDrop;
     c.strike = { n: 0, at: 1, won: { weapon, isNew: false, copies: 0, wonder: null }, told: true };
   }
   const it = c.strike!;
   it.n = n; it.at = c.age;
-  if (n >= BREAKS_AT[it.won.weapon.rarity]) it.burstAt = c.age;
+  if (n >= standsFor(c)) it.burstAt = c.age;
   it.dim = !mayFlash({ x: at.x, y: at.y + 1, z: at.z }, it.burstAt === undefined ? 1 : 3);
   shows(c, false);
 }
@@ -129,12 +136,11 @@ function hunted() {
 
 /** A blow from (x, z) the way `yaw`, `reach` metres long: every crate it comes by, once. */
 export function strikeCrates(x: number, z: number, yaw: number, reach = BLADE_M) {
-  if (hunted()) return;
-  const feet = S().playerPosition.y;
+  const calm = !hunted(), feet = S().playerPosition.y;
   for (const c of [...cratesQuery.entities]) {
     const dx = c.position.x - x, dz = c.position.z - z, far = Math.hypot(dx, dz);
     if (c.strike && c.age - c.strike.at < APART_S) continue;
-    if (waits(c) && far < reach && Math.abs(c.position.y - feet) < 2.6 && (far < 0.9 || (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / far > ASIDE)) hit(c);
+    if ((calm || c.bites) && waits(c) && far < reach && Math.abs(c.position.y - feet) < 2.6 && (far < 0.9 || (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / far > ASIDE)) hit(c);
   }
 }
 /** The one in reach from where the player stands, or null; `calm`: none while they wait. */

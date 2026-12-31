@@ -7,7 +7,7 @@ import { sellLoot } from '../game/merchant.ts';
 import { deriveMaxStats } from '../game/progression.ts';
 import type { RelicName } from '../game/relics.ts';
 import { STARTING_BAG, STARTING_BLADE } from '../game/startingBag.ts';
-import { giantOf, type GiantName, type WeaponName } from '../game/weapons.ts';
+import { giantOf, type GiantName, type WeaponName, type Rarity } from '../game/weapons.ts';
 import { NO_WONDERS, SETS_FOR, found, put, wonderFrom, type Source, type Wonder, type Wonders } from '../game/wonders.ts';
 import { resolvePlacement } from '../world/placementEconomy.ts';
 import type { Chest, Counts, GameState, GetState, SetState, Slice, Slot } from './gameState.ts';
@@ -178,11 +178,11 @@ export const bag = (set: SetState, get: GetState) => ({
   },
   // The weapon is in the bag before the reel turns, so nothing that stops the reel loses it. `copies` counts this one; null with no crate.
   // `lies`: one that lies in the world, and not in the bag.
-  openCrate: (lies = false) => {
+  openCrate: (lies = false, least?: Rarity) => {
     const s = get();
     const have = lies ? s.cratesOut : Math.floor(s.inventory.blocks[CRATE] || 0);
     if (have < 1) return null;
-    const { weapon, crates } = rollCrate(s.crates, Math.random(), Math.random());
+    const { weapon, crates } = rollCrate(s.crates, Math.random(), Math.random(), least);
     const had = copiesOf(s, weapon.name);
     const isNew = had === 0 && copiesOf(s, giantOf(weapon.name)) === 0;
     if (lies) set({ crates, cratesOut: have - 1 });

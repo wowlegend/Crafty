@@ -3,6 +3,9 @@
 // until it is here a drop is its light alone.
 import * as THREE from 'three';
 import type { ItemName } from '../data/items.ts';
+import type { ArmourSlot } from '../game/armour.ts';
+import { getItemSlot } from '../game/equipment.ts';
+import { isTrophy, type Trophy } from '../game/sets.ts';
 import { firstBlow } from '../store/firstBlow.ts';
 import { askAgain } from '../utils/askAgain.ts';
 import { heldSky } from '../render/heldLook.ts';
@@ -47,9 +50,29 @@ export class Goods {
     this.material = installValueFloor(m, 0.3);
   }
 
-  clear() { for (const k of this.kinds.values()) k.n = 0; }
+  clear() { for (const k of this.kinds.values()) k.n = 0; for (const p of this.pieces.values()) if (p) p.visible = false; }
+  /** A piece of a lord's suit is itself, plate for plate, and there is one of each at most. */
+  private readonly pieces = new Map<Trophy, THREE.Mesh | null>();
+  private piece(item: Trophy, at: THREE.Matrix4) {
+    const mesh = this.pieces.get(item);
+    if (mesh) { mesh.matrix.copy(at); mesh.visible = true; return true; }
+    if (mesh === undefined) {
+      this.pieces.set(item, null);
+      void import('../render/armour.ts').then(async ({ pieceAlone }) => {
+        const made = await pieceAlone(item, getItemSlot(item) as ArmourSlot);
+        if (!made || this.gone) { made?.geometry.dispose(); return; }
+        const m = made.material.clone();
+        Object.assign(m, { envMap: heldSky(), emissiveIntensity: made.glow, vertexColors: !!made.geometry.getAttribute('color'), name: 'drops' });
+        const own = new THREE.Mesh(made.geometry, installValueFloor(m, 0.3));
+        own.name = `drop-${slugOf(item)}`; own.matrixAutoUpdate = false; own.receiveShadow = true; own.frustumCulled = false; own.visible = false;
+        this.group.add(own); this.pieces.set(item, own);
+      }, () => {});
+    }
+    return false;
+  }
   /** Lays one out this frame. */
   put(item: ItemName | 'Coin', at: THREE.Matrix4) {
+    if (isTrophy(item) && this.piece(item, at)) return;
     if (!this.material) return;
     let slug = slugs.get(item);
     if (slug === undefined) { slug = slugOf(item); if (!this.shapes.has(slug)) slug = BUNDLE; slugs.set(item, slug); }
@@ -78,6 +101,7 @@ export class Goods {
   dispose() {
     this.gone = true;
     for (const { mesh } of this.kinds.values()) mesh.dispose();
+    for (const p of this.pieces.values()) if (p) { p.geometry.dispose(); (p.material as THREE.Material).dispose(); }
     for (const g of this.shapes.values()) g.dispose();
     const m = this.material;
     if (m) { for (const map of [m.map, m.roughnessMap, m.emissiveMap]) map?.dispose(); m.dispose(); }
