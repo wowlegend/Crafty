@@ -102,6 +102,10 @@ export const LOOK = {
   'day-ends': { size: [1280, 720], at: 0.483, weather: 'fair', seconds: 16, each: ({ t, S, L }) => { L.clearHostiles({ radius: 400 }); S().setTimeOfDay((17.6 + t * 1.5) / 24); }, wait: 12000, camera: (t) => ({ eye: [6 - ease(t) * 4, 53.4 + ease(t) * 3.5, 40 - ease(t) * 4], look: [-10, 58 + ease(t) * 3, -13], fov: 58 }) },
   // The same bay by night, its waves shining, from the sand up to the northern lights.
   'bay-night': { size: [1280, 720], at: 0.69, weather: 'fair', seconds: 12, each: calm, wait: 14000, camera: (t) => ({ eye: [-92 - ease(t) * 26, 41.5 + ease(t) * 4, 14], look: [-190, 40 + ease(t) * 26, 20 - ease(t) * 60], fov: 68 }) },
+  // Up behind the crest of a snow peak and over it, till the whole land lies below (render/air.ts HAZE_RISE).
+  summit: { size: [1280, 720], at: 0.3, weather: 'fair', seconds: 14, each: calm, wait: 14000, camera: (t) => {
+    const k = ease(t), on = (a, b, c) => a.map((_, i) => (1 - k) * (1 - k) * a[i] + 2 * k * (1 - k) * b[i] + k * k * c[i]);
+    return { eye: on([482, 146, 2118], [458, 196, 2066], [392, 198, 2004]), look: on([330, 176, 1890], [60, 176, 1500], [-568, 128, 712]), fov: 68 }; } },
   // Northern lights over the snow (render/aurora.ts), from the firs up to the sky.
   'northern-lights': { size: [1280, 720], at: 0.7, weather: 'fair', seconds: 16, where: onSnow, each: calm, wait: 12000,
     camera: (t, p) => { const a = -0.95 + ease(t) * 0.8; return { eye: inPlace(p, [ease(t) * 3, 7 + ease(t) * 3, 0]), look: inPlace(p, [Math.sin(a) * 100, 14 + ease(Math.min(1, t * 1.6)) * 34, -Math.cos(a) * 100]), fov: 70 }; } },

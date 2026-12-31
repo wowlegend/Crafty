@@ -1,0 +1,113 @@
+diff --git a/docs/superpowers/decisions.d/2026-12-31-kelp-is-a-wood.md b/docs/superpowers/decisions.d/2026-12-31-kelp-is-a-wood.md
+new file mode 100644
+index 000000000..897886bbf
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2026-12-31-kelp-is-a-wood.md
+@@ -0,0 +1,9 @@
++# Kelp is a wood to swim through (2026-12-31)
++
++**What a player sees.** In cool seas ropes of kelp rise from the bed to under the waves, each with long, golden, crinkled blades on floats, and the sun
++shines through them. They were flat blades of plastic near by and loose triangles from some way off.
++
++**How.** A blade is a strip of a few triangles, and its ruffled edge, its float, its puckers and its creases are cut in the picture (`render/cutLeaf.ts`, `kelp`),
++as a palm's frond is: so they lie on the blade and go with it in the swell. The far form has the same picture and twice the blades it had.
++
++**What it costs.** No more triangles near by than the gate allows any plant (2,200), and nothing where no kelp grows.
+diff --git a/frontend/src/render/coverPropNodeMaterial.ts b/frontend/src/render/coverPropNodeMaterial.ts
+index 977a42aaa..be7404a82 100644
+--- a/frontend/src/render/coverPropNodeMaterial.ts
++++ b/frontend/src/render/coverPropNodeMaterial.ts
+@@ -7,7 +7,7 @@ import { SEA_LEVEL } from '../world/oceanProfile.ts';
+ import { barkPaint, leafPaint } from './trees/treeNodeMaterial.ts';
+ import { FIRST_BARK } from './trees/leafLayers.ts';
+ import { photograph } from './surface.ts';
+-import { cutLeaf } from './cutLeaf.ts';
++import { cutLeaf, weave } from './cutLeaf.ts';
+ import { looksBack, stirredAt, stirredWas, windTime, windTimeWas } from './windNode.ts';
+ import { coverReader, coverVaryings, CoverNodeMaterial, eye, nightShare, wader } from './coverNodes.ts';
+ import { grassByNight, petalsGive } from './petalLight.ts';
+@@ -21,9 +21,6 @@ import type { Float, Vec3, Vec4 } from '../types/nodes.ts';
+ // leaned, tinted and swayed in the vertex stage from the twelve floats the terrain worker gave it (world/coverKinds.ts
+ // PROP_STRIDE), and shrinks away over the last of its kind's reach.
+ 
+-/** A surface that winds through space with a channel on either side of it, -1.5 to 1.5: where a skin cuts it, the folds of a coral. */
+-const weave = (at: Vec3) => { const p = at.add(sin(at.yzx.mul(0.53).add(1.7)).mul(1.3)).add(sin(at.zxy.mul(1.31)).mul(0.6)); return dot(sin(p), cos(p.yzx)) as Float; };
+-
+ /** `textures` the ground's (render/coverMap.ts), `leaves` the twigs' (render/trees/foliage.ts). */
+ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leaves: Pick<FoliageTextures, 'detail'>) {
+   const read = coverReader(textures);
+diff --git a/frontend/src/render/cutLeaf.ts b/frontend/src/render/cutLeaf.ts
+index 2b127be4c..755b89d13 100644
+--- a/frontend/src/render/cutLeaf.ts
++++ b/frontend/src/render/cutLeaf.ts
+@@ -1,4 +1,4 @@
+-import { Fn, If, atan, length, vec2, vec3, float, abs, floor, fract, sin, cos, fwidth, max, min, mix, pow, smoothstep, select, clamp } from 'three/tsl';
++import { Fn, If, atan, dot, length, vec2, vec3, float, abs, floor, fract, sin, cos, fwidth, max, min, mix, pow, smoothstep, select, clamp } from 'three/tsl';
+ import type { Float, Vec3 } from '../types/nodes.ts';
+ 
+ // Great leaves whose edge, slits and veins are cut in the picture and not in corners: a frond of thirty leaflets is a strip of a few triangles
+@@ -9,9 +9,14 @@ export const CUTS = Object.freeze({ frond: 2, banana: 3, monstera: 4,
+   /** A cactus's skin: across in ribs, a whole number on a crest, and along in metres; its dice are a rib's width in fifths of a metre. Spines and felt are painted on. */
+   cactus: 5,
+   /** The spines that stand off a crest: a ribbon along it, across from the skin outward, along in metres. */
+-  spines: 6 });
++  spines: 6,
++  /** A blade of kelp, its float at its foot, crinkled, with an edge in ruffles. */
++  kelp: 7 });
+ export type Cut = keyof typeof CUTS;
+ 
++/** A surface that winds through space with a channel on either side of it, -1.5 to 1.5: where a skin cuts it, the folds of a coral or of a weed. */
++export const weave = (at: Vec3) => { const p = at.add(sin(at.yzx.mul(0.53).add(1.7)).mul(1.3)).add(sin(at.zxy.mul(1.31)).mul(0.6)); return dot(sin(p), cos(p.yzx)) as Float; };
++
+ const chance = (n: Float) => fract(sin(n.mul(12.9898)).mul(43758.547));
+ 
+ /** x: above nought where there is leaf. y: how light its green is there. z: how much of a pale rib it is. All else is leaf, as light as it was. */
+@@ -40,6 +45,15 @@ export const cutLeaf = (at: Vec3) => Fn(() => {
+       const spine = float(1).sub(smoothstep(0.045, 0.085, x));
+       told.z.assign(spine);
+       told.y.assign(float(1).add(sin(s.mul(37.7)).mul(0.13).mul(near)).mul(mix(0.88, 1.1, smoothstep(0, 0.8, x))).mul(mix(1, 0.8, float(1).sub(smoothstep(0.085, 0.2, x)))));
++    }).ElseIf(which.greaterThan(6.5), () => {
++      const wave = own.mul(61).add(side.mul(2.3)), ruffle = sin(t.mul(41).add(wave)).mul(0.07).add(sin(t.mul(77).add(wave.mul(1.7))).mul(0.045)).mul(near);
++      const body = pow(max(sin(clamp(t.sub(0.09).mul(1.11), 0, 1).mul(3.1416)), 0), 0.62).mul(mix(0.92, 0.6, t.mul(t))), bulb = max(float(1).sub(pow(t.sub(0.055).div(0.05), 2)), 0).sqrt().mul(0.3);
++      told.x.assign(max(body.add(ruffle.mul(body)), bulb).sub(x));
++      // Puckered between its edge and its middle, with fine creases on that; both lie on the blade and go with it.
++      const at3 = vec3(x.mul(5), t.mul(46).sub(x.mul(4)), own.mul(50).add(side.mul(7))), pucker = weave(at3), crease = weave(vec3(x.mul(19), t.mul(118), own.mul(31)));
++      const rough = smoothstep(-1, 1.2, pucker).mul(0.75).add(0.6).mul(crease.mul(0.13).add(1));
++      told.y.assign(mix(float(1), rough, smoothstep(0.03, 0.16, x).mul(near)).mul(mix(1.15, 0.92, smoothstep(0.02, 0.2, x))).mul(select(t.lessThan(0.105), float(1.35), float(1))));
++      told.z.assign(float(1).sub(smoothstep(0.02, 0.07, x)).mul(0.16).mul(near));
+     }).ElseIf(which.greaterThan(5.5), () => {
+       const px = fwidth(at.y).toVar(), v = fract(t.div(0.034)).sub(0.5).mul(0.034), out = at.x.mul(0.036), n = floor(t.div(0.034)), lean = chance(n.add(own.mul(91))).sub(0.5).mul(0.5);
+       const ray = (slope: number, long: number) => max(abs(v.sub(out.mul(lean.add(slope)))), select(at.x.greaterThan(long), float(1), float(0)));
+diff --git a/frontend/src/render/seaModels.ts b/frontend/src/render/seaModels.ts
+index 941368256..95281a178 100644
+--- a/frontend/src/render/seaModels.ts
++++ b/frontend/src/render/seaModels.ts
+@@ -4,20 +4,21 @@ import { TAU, add, blob, both, cross, dice, leaf, lin, mix3, mul, tube, unit, UP
+ import { mix, smoothstep } from '../utils/maths.ts';
+ import { KELP_TALL } from '../world/coverKinds.ts';
+ 
+-const KELP = lin('#7C8F1E'), KELP_TIP = lin('#E3C93C'), HOLDFAST = lin('#6B5A2C');
+-/** A giant kelp: ropes that rise from one root, each with a blade to every hand's breadth, all of them streaming. */
++const KELP = lin('#56600E'), KELP_TIP = lin('#DE901C'), HOLDFAST = lin('#6B5A2C');
++/** A giant kelp: ropes that rise from one root, and to every hand's breadth of them a long crinkled blade on a float (cutLeaf.ts), all of them streaming. */
+ export const kelp = () => both((m, near) => {
+   const r = dice(211);
+   for (let k = 0; k < (near ? 3 : 2); k++) {
+     const a = k * 2.3, x = Math.cos(a) * 0.16, z = Math.sin(a) * 0.16, high = KELP_TALL * 0.8 * [1, 0.82, 0.66][k]!, turn = r() * TAU;
+     const at = (t: number): V3 => [x + Math.sin(t * 4.2 + turn) * 0.13 * t, high * t, z + Math.cos(t * 3.4 + turn) * 0.13 * t], bend = (t: number) => high * t ** 1.4 * 0.55;
+     const n = near ? 9 : 4;
+-    tube(m, Array.from({ length: n + 1 }, (_, i) => at(i / n)), (t) => 0.0085 * (1.25 - t * 0.7), (t) => mix3(HOLDFAST, KELP_TIP, t), { sides: 3, tint: 0.4, fx: (t) => [bend(t), 0.4, 0, 0] });
+-    const blades = near ? 34 : 18;
++    tube(m, Array.from({ length: n + 1 }, (_, i) => at(i / n)), (t) => 0.0065 * (1.25 - t * 0.7), (t) => mix3(HOLDFAST, KELP_TIP, t), { sides: 3, tint: 0.4, fx: (t) => [bend(t), 0.4, 0, 0] });
++    const blades = near ? 46 : 36;
+     for (let i = 0; i < blades; i++) {
+-      const t = 0.1 + 0.9 * (i / (blades - 1)), q = turn + i * 2.4, tip = i === blades - 1, long = mix(0.38, 0.66, Math.sin(Math.PI * Math.min(1, t * 1.1))) * r.in(0.75, 1.2);
+-      leaf(m, { at: at(t), way: unit([Math.cos(q), tip ? 1.6 : 0.75, Math.sin(q)]), side: [-Math.sin(q), 0.35, Math.cos(q)], long, wide: near ? 0.088 : 0.17, segs: near ? 5 : 2, belly: 0.3, droop: 0.5, fold: 0,
+-        from: mul(KELP, 0.8), to: KELP_TIP, tint: 0.5, sap: 0.95, bend: bend(t), bendTo: bend(t) + long * 0.75 });
++      // The lower ones have rotted away, and toward the light they stand closer.
++      const t = 0.08 + 0.92 * (i / (blades - 1)) ** 0.85, q = turn + i * 2.4 + r.in(-0.3, 0.3), tip = i > blades - 4, long = (tip ? 0.34 : mix(0.26, 0.44, Math.sin(Math.PI * Math.min(1, t * 1.05)))) * r.in(0.75, 1.25) * (near ? 1 : 1.15);
++      leaf(m, { at: at(t), way: unit([Math.cos(q), tip ? 1.5 : r.in(0.1, 0.75), Math.sin(q)]), side: [-Math.sin(q), r.in(-0.5, 0.5), Math.cos(q)], long, wide: near ? 0.07 : 0.085, segs: near ? 4 : 3, droop: tip ? 0.25 : r.in(0.45, 0.95), fold: near && i % 3 ? 0.35 : 0,
++        from: KELP, to: KELP_TIP, tint: 0.4, sap: 0.68, bend: bend(t), bendTo: bend(t) + long * 0.9, cut: 'kelp', own: r(), shape: (at) => Math.min(1, 0.45 + Math.sin(Math.PI * Math.min(1, at * 0.94)) ** 0.7 * 0.7) });
+     }
+   }
+   tube(m, [[0, -0.12, 0], [0, 0.05, 0], [0, 0.16, 0]], (t) => mix(0.2, 0.06, t), () => HOLDFAST, { sides: near ? 7 : 4 });

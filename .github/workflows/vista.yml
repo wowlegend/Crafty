@@ -104,6 +104,8 @@ jobs:
         what: [ready]
     steps:
       - uses: actions/checkout@v7
+      # A push that says `[instead]` times what those before it asked for: they give up their turn at the Mac.
+      - run: git fetch -q --depth 30 origin "$GITHUB_REF"; ! git log --format=%s "$GITHUB_SHA..FETCH_HEAD" | grep -F '[instead]'
       - uses: actions/setup-node@v7
         with:
           node-version: 24
