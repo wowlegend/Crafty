@@ -1,0 +1,76 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1868,
+ "land": 8457668828,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 9.009,
+   "real": 18.61460000000009,
+   "did": {
+    "steps": 273,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Watchman's Pike",
+    "dug": 0
+   },
+   "game": 32.373,
+   "real": 17.672899999999906,
+   "did": {
+    "steps": 981,
+    "swings": 18,
+    "casts": 12,
+    "dodges": 2,
+    "roars": 1,
+    "metres": 190
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "rift",
+    "acts": 375,
+    "buttons": 84,
+    "panels": "LandMap Powers Settings WorldManager Achievements QuestLog Inventory Controls BuildingTools FieldGuide Picture",
+    "falls": 0
+   },
+   "game": 246.807,
+   "real": 96.00459999999985,
+   "did": {
+    "steps": 7479,
+    "metres": 1606
+   },
+   "said": [
+    "66s presses anything at rift"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 10.004,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

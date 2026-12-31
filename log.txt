@@ -1,0 +1,9 @@
+ok   title (9 s played in 19 s) {} {"steps":273,"films":1}
+ok   first fight (32 s played in 18 s) {"weapon":"Watchman's Pike","dug":0} {"steps":981,"swings":18,"casts":12,"dodges":2,"roars":1,"metres":190}
+  ... anything goes, 45 s: 4667 steps, {"at":[126.5,56.7,-77.9],"health":"220/220","alive":true,"level":3,"coins":62,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 8291 steps, {"at":[109.2,57,-31.3],"health":"220/220","alive":true,"level":3,"coins":65,"day":false,"night":1,"story":{"index":0},"missionHere":"rift","goal":null,"record":{"heard":false,"seen":false,"best":0,"run":null},"foes":[],"panel":[]}
+ok   anything goes (247 s played in 96 s) {"where":"rift","acts":375,"buttons":84,"panels":"LandMap Powers Settings WorldManager Achievements QuestLog Inventory Controls BuildingTools FieldGuide Picture","falls":0} {"steps":7479,"metres":1606}
+       66s presses anything at rift
+ok   save and reload (20 s played in 10 s) {"moved":0} {}
+
+robot (touch, dice 1868, land 8457668828): 4 of 4 legs, 5 min of play in 2.4 min
