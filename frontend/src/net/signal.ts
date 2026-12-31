@@ -10,7 +10,7 @@ const TIMEOUT = 10000;
 /**
  * Why a call failed:
  *  - `gone`: no such room, or it closed, or it is no longer yours, or the knock ran out;
- *  - `busy`: three friends are already at the door, or this browser asked too often;
+ *  - `busy`: four friends are already at the door, or this browser asked too often;
  *  - `offline`: the service could not be reached or could not do it.
  */
 type Why = 'gone' | 'busy' | 'offline';

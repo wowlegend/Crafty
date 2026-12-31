@@ -192,15 +192,15 @@ it('a no that did not reach the service is said again, and costs the friend noth
 });
 
 it('a friend whose page died comes back into a full world and takes their own place, and nobody else can', async () => {
-  const [a, b, c, late] = [await browser([1, 1]), await browser([2, 2]), await browser([3, 3]), await browser([4, 4])];
-  for (const x of [a, b, c]) await comeIn(x);
+  const [a, b, c, d, late] = [await browser([1, 1]), await browser([2, 2]), await browser([3, 3]), await browser([5, 5]), await browser([4, 4])];
+  for (const x of [a, b, c, d]) await comeIn(x);
   const back = await browser([1, 1]); // the same browser, a new page: the old one said nothing, and its link still stands here
   late.join();
   await pass(5000);
   expect([atTheDoor(), late.coop().problem]).toEqual([[], 'full']);
   back.join();
   await pass(5000);
-  expect([atTheDoor(), names(host)], 'in again, with nobody asked').toEqual([[], [2, 3, 1]]);
+  expect([atTheDoor(), names(host)], 'in again, with nobody asked').toEqual([[], [2, 3, 5, 1]]);
   expect(back.coop().status).toBe('loading');
 });
 
@@ -240,9 +240,8 @@ it('a friend whose host has a new code since is known by the one they came in by
 });
 
 it('a full world says so to whoever knocks, and takes their card down', async () => {
-  const [a, b, c, late] = [await browser([1, 1]), await browser([2, 2]), await browser([3, 3]), await browser([4, 4])];
-  await comeIn(a);
-  await comeIn(b);
+  const [a, b, d, c, late] = [await browser([1, 1]), await browser([2, 2]), await browser([5, 5]), await browser([3, 3]), await browser([4, 4])];
+  for (const x of [a, b, d]) await comeIn(x);
   c.join();
   await pass(500);
   late.join();

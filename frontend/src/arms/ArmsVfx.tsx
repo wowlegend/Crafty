@@ -41,8 +41,8 @@ const frozen = new WeakMap<object, { until: number; at: number }>();
 const SHARDS = 220;
 const ROCKS = 90;
 const ICE = 48;
-/** The Ghost Blades at their best tier are 4, and the Rift's boon three times over is 6 more: as many for a player and three friends. */
-const BLADES = 40;
+/** The Ghost Blades at their best tier are 4, and the Rift's boon three times over is 6 more: as many for a player and four friends. */
+const BLADES = 50;
 
 /** Light: vertex colours added to what is behind. `gain` over 1 is what the bloom picks up. */
 const light = (color: string, gain = 1.6) => new THREE.MeshBasicMaterial({

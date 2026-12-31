@@ -24,7 +24,7 @@ const COOKIE = '__Host-hero';
 const COOKIE_OF = new RegExp(`(?:^|; )${COOKIE}=([0-9a-f]{48})\\.([0-9a-f]{64})(?:;|$)`);
 const SLOTS = ['now', 'hour', 'day', 'other'];
 
-/** What an op takes of the 60 its caller has, which refill at 2 a second (api/_coop/rooms.js createLimiter): the address, or, once
+/** What an op takes of the 60 its caller has, which refill at 3 a second (api/_coop/rooms.js createLimiter): the address, or, once
  * signed in, the hero, for a school has one address. A guess at a code is dear. */
 const COST: Record<string, number> = { about: 1, ask: 1, make: 5, open: 3, save: 4, load: 4, code: 5, written: 5, agent: 5, redeem: 12, out: 1, forget: 10 };
 /** What an op may write at most, rows, of which the day's purse pays (budget.ts). `out` and `forget` are never refused for want of money. */
