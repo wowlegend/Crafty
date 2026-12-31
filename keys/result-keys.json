@@ -1,0 +1,66 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 1.6072000000000117,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/play-out/keys/title-keys.jpg"
+  },
+  {
+   "name": "bell",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 127,
+    "level": 8,
+    "picks": 3,
+    "falls": 0
+   },
+   "game": 1405.029,
+   "real": 167.69969999999995,
+   "did": {
+    "steps": 6213,
+    "swings": 89,
+    "casts": 8,
+    "dodges": 9,
+    "heavies": 3,
+    "jumps": 24,
+    "drinks": 2,
+    "films": 5,
+    "metres": 532
+   },
+   "said": [
+    "57s walked 127 m to the bell",
+    "1288s put away for 20 minutes in the Sunken Bell, and all stood as it was left",
+    "1371s a moss_brute stands in a wall at 164.4, 58.9: came from 163.3, 57.4, no act "
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/play-out/keys/bell-keys.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 16.124,
+   "did": {},
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/play-out/keys/save-and-reload-keys.jpg"
+  }
+ ],
+ "turned": []
+}

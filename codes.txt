@@ -1,0 +1,6 @@
+tablet 1
+keys 0
+phone 0
+phone2 1
+phone3 1
+keys2 1

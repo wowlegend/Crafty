@@ -1,0 +1,11 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+  ... bell, 45 s: 1827 steps, {"at":[137.1,51.9,57.5],"health":"295/295","alive":true,"level":7,"coins":769,"day":true,"night":3,"story":{"index":3},"missionHere":"bell","goal":"mission.bell.go.plug","local":[0.5,21,1.9],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+  ... bell, 90 s: 3391 steps, {"at":[159.5,30.9,67.7],"health":"295/295","alive":true,"level":7,"coins":772,"day":true,"night":3,"story":{"index":3},"missionHere":"bell","goal":"mission.bell.go.rise","local":[10.7,0,-20.5],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+  ... bell, 135 s: 5310 steps, {"at":[163.1,31,65.1],"health":"203/315","alive":true,"level":8,"coins":772,"day":true,"night":3,"story":{"index":3},"missionHere":"bell","goal":"mission.bell.go.warden","local":[8.1,0.1,-24.1],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":true,"tolled":true,"warden":false,"done":false},"foes":["moss_brute 4.2 m"],"panel":[]}
+ok   bell (1405 s played in 168 s) {"walked":127,"level":8,"picks":3,"falls":0} {"steps":6213,"swings":89,"casts":8,"dodges":9,"heavies":3,"jumps":24,"drinks":2,"films":5,"metres":532}
+       57s walked 127 m to the bell
+       1288s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+       1371s a moss_brute stands in a wall at 164.4, 58.9: came from 163.3, 57.4, no act 
+ok   save and reload (20 s played in 16 s) {"moved":0} {}
+
+robot (keys, dice 1): 3 of 3 legs, 24 min of play in 3.1 min

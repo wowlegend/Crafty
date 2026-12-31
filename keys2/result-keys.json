@@ -1,0 +1,47 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 2,
+ "land": null,
+ "reached": 1,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 3.5469000000000235,
+   "did": {
+    "steps": 15
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/play-out/keys2/title-keys.jpg"
+  },
+  {
+   "name": "bell",
+   "ok": false,
+   "error": "waited 2 s for the Warden to fall | {\"at\":[152.6,31,59],\"health\":\"146/210\",\"alive\":true,\"level\":3,\"coins\":9,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":\"bell\",\"goal\":\"mission.bell.go.warden\",\"local\":[2,0.1,-13.6],\"record\":{\"tide\":0,\"heard\":true,\"seen\":true,\"low\":true,\"power\":true,\"tolled\":true,\"warden\":false,\"done\":false},\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 1397.736,
+   "real": 86.89480000000005,
+   "did": {
+    "steps": 5992,
+    "swings": 29,
+    "casts": 3,
+    "dodges": 3,
+    "heavies": 1,
+    "jumps": 8,
+    "films": 2,
+    "metres": 438
+   },
+   "said": [
+    "22s walked 141 m to the bell",
+    "1260s put away for 20 minutes in the Sunken Bell, and all stood as it was left",
+    "1274s a skeleton stands in a wall at 164.9, 56.9: came from 164.6, 54.9, no act , tossed"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/play-out/keys2/bell-keys.jpg"
+  }
+ ],
+ "turned": []
+}

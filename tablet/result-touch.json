@@ -1,0 +1,42 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 1,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.528,
+   "real": 2.5561999999999534,
+   "did": {
+    "steps": 16
+   },
+   "said": [],
+   "picture": "/home/runner/work/Crafty/Crafty/play-out/tablet/title-touch.jpg"
+  },
+  {
+   "name": "bell",
+   "ok": false,
+   "error": "the phone was put away for 20 minutes in the Sunken Bell: nothing was saved as the page went out of sight: the save has them 1.9 m from where they stood | {\"at\":[151.1,41,61.4],\"health\":\"325/325\",\"alive\":true,\"level\":7,\"coins\":1477,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":\"bell\",\"goal\":\"mission.bell.go.bars\",\"local\":[4.4,10.1,-12.1],\"record\":{\"tide\":1,\"heard\":true,\"seen\":true,\"low\":false,\"power\":false,\"tolled\":false,\"warden\":false,\"done\":false},\"foes\":[],\"panel\":[]}",
+   "out": null,
+   "game": 1263.426,
+   "real": 68.51660000000004,
+   "did": {
+    "steps": 1922,
+    "swings": 5,
+    "casts": 4,
+    "jumps": 6,
+    "metres": 333
+   },
+   "said": [
+    "39s walked 219 m to the bell"
+   ],
+   "picture": "/home/runner/work/Crafty/Crafty/play-out/tablet/bell-touch.jpg"
+  }
+ ],
+ "turned": []
+}

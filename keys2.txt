@@ -1,0 +1,9 @@
+ok   title (0 s played in 4 s) {} {"steps":15}
+  ... bell, 45 s: 1734 steps, {"at":[160,36,41.1],"health":"170/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.plug","local":[-15.9,5.1,-21],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":false,"tolled":false,"warden":false,"done":false},"foes":["zombie 16.1 m"],"panel":[]}
+STOP bell (1398 s played in 87 s) {} {"steps":5992,"swings":29,"casts":3,"dodges":3,"heavies":1,"jumps":8,"films":2,"metres":438}
+       22s walked 141 m to the bell
+       1260s put away for 20 minutes in the Sunken Bell, and all stood as it was left
+       1274s a skeleton stands in a wall at 164.9, 56.9: came from 164.6, 54.9, no act , tossed
+::error title=The robot stopped at "bell" (keys)::waited 2 s for the Warden to fall | {"at":[152.6,31,59],"health":"146/210","alive":true,"level":3,"coins":9,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.warden","local":[2,0.1,-13.6],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":true,"tolled":true,"warden":false,"done":false},"foes":[],"panel":[]}
+
+robot (keys, dice 2): 1 of 3 legs, 23 min of play in 1.5 min; stopped at "bell"
