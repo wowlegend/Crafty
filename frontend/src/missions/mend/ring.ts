@@ -7,7 +7,7 @@
 import { GameMethods } from '../../GameMethods.ts';
 import { act, leadsWorld, onAct } from '../../net/role.ts';
 import { me } from '../../net/players.ts';
-import { fireIsOut } from '../../game/fireOut.ts';
+import { lightRunsHome } from '../../game/fireOut.ts';
 import { STORY, stepDone } from '../../game/story.ts';
 import { SHRINE_RISE_M, shrinePoint } from '../../game/frontier.ts';
 import { surfaceBlockAt } from '../../world/climate.ts';
@@ -84,7 +84,7 @@ export function makeRing({ getState, setState, now, mobs, remove }: MissionDeps<
       return i >= 0 && done(PARTS[i]) && mend.places().some((k) => k.id === PARTS[i]) ? PARTS[i] as Stone : null;
     }
     const m = me();
-    return mend.places().some((at) => done(at.id as Part) && Math.hypot(m.x - at.x, m.z - at.z) < SEAL_M && Math.abs(m.y - at.y) < 5) && !fireIsOut(getState()) ? 'home' : null; // it runs under the fire, while there is one
+    return mend.places().some((at) => done(at.id as Part) && Math.hypot(m.x - at.x, m.z - at.z) < SEAL_M && Math.abs(m.y - at.y) < 5) && lightRunsHome(getState()) ? 'home' : null;
   };
 
   return {

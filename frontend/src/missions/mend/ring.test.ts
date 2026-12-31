@@ -103,6 +103,13 @@ it('leads to a place whose mission is done, and home again from it', () => {
   expect(ring.onWay()).toBe(false);
 });
 
+it('leads home from there by day though the fire went out in the night, and at any hour whoever the ending is owed to', () => {
+  const ring = ringOf({ bell: { done: true } });
+  Object.assign(at, { x: 200, y: 61, z: 44 });
+  const offers = (more: object) => { Object.assign(state, { hearthLit: true, hearthFlame: 0 }, more); return ring.offer(); };
+  expect([offers({ isDay: true }), offers({ isDay: false }), offers({ missions: { bell: { done: true }, giant: { done: true, owed: true } } })]).toEqual(['act.go.home', null, 'act.go.home']);
+});
+
 it('calls the places by the names the rest of the game has for them', () => {
   for (const at of ['en', 'zh-CN'] as const) {
     expect(MISSION_STRINGS[at]['act.go.mirror']).toContain(MIRROR[at]['mission.mirror.title'].replace('The ', ''));
