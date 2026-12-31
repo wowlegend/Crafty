@@ -57,6 +57,12 @@ export interface Cast<P extends Prey = Catch> {
   /** A missed bite comes back once. */
   second: boolean;
 }
+/** What the Tidewyrm on a line is about, as a number: friends are told it (net/ways.ts). It swims, runs, is still on its way out, stands over its angler,
+ *  comes down on them, or is beaten. */
+export const DOES = { swims: 0, runs: 1, goes: 2, stands: 3, falls: 4, beaten: 5 } as const;
+/** It is on its way down this long before it slams, seconds. */
+const FALLS_S = 0.22;
+export const doesOf = (c: Pick<Cast, 'phase' | 'rear' | 'pullOut' | 'running'>) => c.phase === 'land' ? DOES.beaten : c.rear > FALLS_S ? DOES.stands : c.rear > 0 ? DOES.falls : c.pullOut ? DOES.goes : c.running ? DOES.runs : DOES.swims;
 type Roll = () => number;
 
 /** A cast to a float `dist` metres off, with what will take it already on its way. `roll()` is 0 to 1. */

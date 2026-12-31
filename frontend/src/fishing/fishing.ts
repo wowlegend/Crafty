@@ -21,6 +21,7 @@ import { getStance } from '../game/combatStance.js';
 import { worldNow } from '../game/worldClock.js';
 import { getInput } from '../input/inputState.js';
 import { onAway } from '../input/letGo.ts';
+import { cm, tellsWay } from '../net/ways.ts';
 import { eyeOf, gazeOf } from '../render/playerEye.ts';
 import { thunders } from '../render/skyWeather.ts';
 import { riding } from '../pets/ride.ts';
@@ -32,7 +33,7 @@ import { surfaceBlockAt } from '../world/climate.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { takeBait, type Catch, type Water } from './fish.ts';
 import { writeCatch } from './book.ts';
-import { cast as castLine, pressLine, stepLine, type Cast, type LineWord } from './line.ts';
+import { cast as castLine, doesOf, pressLine, stepLine, type Cast, type LineWord } from './line.ts';
 import { fishPose } from './fishPose.ts';
 import { castSpot, type Spot } from './castSpot.ts';
 import { FISHING_STRINGS, type FishingLine } from './strings.ts';
@@ -197,6 +198,7 @@ function step(dt: number) {
 export function installFishing() {
   mergeStrings(FISHING_STRINGS);
   registerVoices(FISHING_VOICES);
+  tellsWay('wyrm', () => (line && at && state().fishMonster ? [cm(fishPose.fx), cm(fishPose.fz), cm(Math.atan2(at.dx, at.dz)), doesOf(line)] : null));
   GameMethods.fishing = {
     press: () => press(),
     release: () => { held = false; },
