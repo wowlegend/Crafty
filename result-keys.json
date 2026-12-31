@@ -1,0 +1,69 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1818,
+ "land": null,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 1.3935999999999913,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 372,
+    "buttons": 117,
+    "panels": "BuildingTools Picture QuestLog LandMap FieldGuide Powers Settings Controls WorldManager Inventory Achievements",
+    "falls": 1
+   },
+   "game": 204.237,
+   "real": 89.20509999999999,
+   "did": {
+    "steps": 6189,
+    "falls": 1,
+    "metres": 781
+   },
+   "said": [
+    "3s presses anything at home",
+    "51s fell: {\"at\":[765.9,47.8,726.1],\"health\":\"0/310\",\"alive\":false,\"level\":7,\"coins\":1462,\"day\":true,\"night\":3,\"story\":{\"index\":1,\"held\":true},\"missionHere\":null,\"foes\":[\"zombie 2.1 m\",\"emberhusk 6.2 m\",\"skeleton 12 m\",\"skeleton 12.2 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 11.907,
+   "did": {},
+   "said": []
+  },
+  {
+   "name": "new world",
+   "ok": true,
+   "error": null,
+   "out": {
+    "land": 6123751280
+   },
+   "game": 20.495,
+   "real": 25.619,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
