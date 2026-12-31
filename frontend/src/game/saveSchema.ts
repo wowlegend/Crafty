@@ -369,7 +369,7 @@ export const PERSISTED_KEYS = Object.freeze([
   '_tombstone', 'worldBlocks', 'chests', 'inventory', 'questState',
   'level', 'currentXP', 'totalXP', 'equipment', 'relicTiers', 'crates', 'weaponTemper', 'cratesOut', 'bloodTally', 'sevenHeld', 'skinHeld', 'binds', 'runeBook', 'coins', 'flasks', 'fellTo',
   'nightCount', 'lastRewardedNight', 'ember', 'emberBuildDay', 'squad', 'home', 'fieldGuide', 'pup',
-  'worldSeed', 'landKept', 'ringAt', 'cavesShut', 'landSeen', 'landMark', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'hearthFlame', 'fireOutOn', 'siege', 'lords', 'vigil', 'sentNight', 'reachedShrines', 'rewardedShrines', 'firstChestOpened', 'litShrines',
+  'worldSeed', 'landKept', 'ringAt', 'cavesShut', 'landSeen', 'landMark', 'selectedBlock', 'activeSpell', 'isDay', 'gameTime', 'gameWon', 'hearthLit', 'hearthFlame', 'fireOutOn', 'siege', 'lords', 'dark', 'vigil', 'sentNight', 'reachedShrines', 'rewardedShrines', 'firstChestOpened', 'litShrines',
   'questSpine', 'missions', 'travelGear', 'fishBook', 'ship',
   'bossActive', 'bossHealth', 'bossDefeated', 'bossTier', 'bossKillNight', 'dragonCalled',
   'playerHealth', 'maxHealth', 'mana', 'maxMana',
@@ -523,6 +523,8 @@ export function buildSaveData(state: Persisted, { position, lying }: { position?
       // The night is held here by friends round one fire (game/vigil.ts); absent in a world that tells the story.
       vigil: kept(state.vigil),
       sentNight: state.sentNight || undefined,
+      // How deep the dark goes, and how deep it may (game/dark.ts).
+      dark: state.dark,
       // The frontier shrines this world has reached, and those whose reward chest has been opened (drops/useTreasureChests.ts).
       shrines: { reached: state.reachedShrines, rewarded: state.rewardedShrines, lit: state.litShrines },
       firstChestOpened: state.firstChestOpened,

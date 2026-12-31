@@ -9,6 +9,7 @@ import type { Flat } from '../types/place.ts';
 import { MOB_TYPES } from '../game/mobTypes.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { WARD_RADIUS_M } from '../game/lights.ts';
+import { depthOf, type Depth } from '../game/dark.ts';
 
 /** Where a side comes from: a bearing on the compass, radians, and how far to each side of it a member may stand. */
 export interface Sector { bearing: number; halfAngle: number }
@@ -168,25 +169,22 @@ const CAPTAIN_GAP_S = 4;
  *  a few of whoever is there attack at a time (game/mobBrain.ts), so more of them is a ring to break and not a wall. */
 const THINNED = 1 / 2;
 /** The night's monsters stand this many times their type's health, and hurt this many times its damage: `first` on night 1
- *  and `aNight` more each night after, `most` at the end, whoever is there. Past that they meet the players' own strength
- *  (night/might.ts), a little more each night (`harder`): to the power `meets`, so a better sword still cuts faster and a
- *  level still stands longer. An elite's rank multiplies on top. */
-const TOUGH = Object.freeze({ first: 2, aNight: 0.45, most: 7, meets: 0.75, harder: 0.02 });
-const FIERCE = Object.freeze({ first: 1.35, aNight: 0.05, most: 2.2, meets: 0.3, harder: 0 });
-const grown = (by: typeof TOUGH | typeof FIERCE, night: number, might: number) => {
-  const past = Math.max(0, night - 1);
-  return Math.max(Math.min(by.most, by.first + by.aNight * past), by.first * might ** by.meets * (1 + by.harder * Math.min(past, 20)));
-};
+ *  and `aNight` more each night after, `most` at the end, whoever is there, and at least what meets the players' own strength as far as
+ *  anything meets it (night/might.ts MET), to the power `meets`. The first week teaches; from there on a night is what it is, and only a step
+ *  of the dark, which the player picks, makes it more (game/dark.ts). An elite's rank multiplies on top. */
+const TOUGH = Object.freeze({ first: 2, aNight: 0.45, most: 4.4, meets: 0.75 });
+const FIERCE = Object.freeze({ first: 1.35, aNight: 0.09, most: 1.9, meets: 0.3 });
+const grown = (by: typeof TOUGH | typeof FIERCE, night: number, might: number) => Math.max(Math.min(by.most, by.first + by.aNight * Math.max(0, night - 1)), by.first * might ** by.meets);
 /** What a member's health and damage are multiplied by on night `night`, before players this many times a beginner. */
 export const toughness = (night: number, hit = 1) => grown(TOUGH, night, hit);
 export const fierceness = (night: number, hold = 1) => grown(FIERCE, night, hold);
 /**
- * How hard a night leans on whoever is there, times all that: each wave answers what the last one cost them. What is left of
+ * How a night eases for whoever is hard put to it, times all that: each wave answers what the last one cost them. What is left of
  * their health, down to `end`, is shared out over the waves still to come; a wave that took more than its share is followed by
- * a gentler one, and one that hardly touched them by one a little fiercer. It is the same promise at every level, in any gear
- * and whatever a sword does: danger all night, and a way through it.
+ * a gentler one, down to `least`, and one that hardly touched them by one nearer to its whole weight. Never past that: whoever is too strong for a
+ * night has earned it, and picks a deeper one. On a step of the dark it eases less, `aStep` each, and from the fifth on not at all.
  */
-export const PRESS = Object.freeze({ least: 0.45, most: 1.8, end: 0.35, eases: 0.6, grows: 1.13, late: 0.88, kept: 0.6 });
+export const PRESS = Object.freeze({ least: 0.45, aStep: 0.11, most: 1, end: 0.35, eases: 0.6, grows: 1.13, late: 0.88, kept: 0.6 });
 export interface Toll {
   /** The health of whoever has least, 0 to 1: when the last wave came, at its worst since, and now. */
   had: number; low: number; left: number;
@@ -195,17 +193,21 @@ export interface Toll {
   /** It comes though the last still stands. */
   late: boolean;
 }
-export function nextPress(press: number, { had, low, left, waves, late }: Toll) {
+export function nextPress(press: number, { had, low, left, waves, late }: Toll, step = 0) {
   const share = (left - PRESS.end) / Math.max(1, waves), cost = Math.max(0.01, had - low);
   const by = Math.min(PRESS.grows, Math.max(PRESS.eases, share / cost));
-  return Math.min(PRESS.most, Math.max(PRESS.least, press * by * (late ? PRESS.late : 1)));
+  return Math.min(PRESS.most, Math.max(PRESS.least + PRESS.aStep * step, press * by * (late ? PRESS.late : 1)));
 }
 /** What later nights do to the pace, a night: seconds off the breath and off the longest wait, and the least of each. */
 const QUICKEN = Object.freeze({ breath: 0.2, wait: 1, leastBreath: 2.5, leastWait: 20 });
+/** From this night on none is more than the one before: what more there is, a step of the dark brings. */
+const SETTLED = 9;
 /** A new group joins every so many nights: an ordinary night's, and a blood moon's, which stays few. */
 const GROW_EVERY = Object.freeze({ round: 2, blood: 4 });
 /** Ember elites from night 5: one, and one more a night, no more than these. */
-const MOST_EMBERS = 6;
+const MOST_EMBERS = 4;
+/** A lord's guards come this long after it, seconds: it is seen alone first. */
+const GUARDS_S = 6;
 
 /** The horn clears room only among mobs farther than this from the player, metres. */
 export const CLEAR_BEYOND_M = 30;
@@ -302,18 +304,19 @@ export function chooseBearings({ night, seed = 0, landScore }: { night: number; 
  * Night `night` in the world of `seed`: { night, theme, blood, sectors, breath, wait, waves, total }, breath and wait in seconds.
  * A wave is { index, members }, a member { type, role: 'wave' | 'lord' | 'captain', hunts, elite, group, side, afterS }: `side` picks its sector, `group` whom it comes with, `afterS` how long after its wave's launch. The captain
  * is the last member of the last wave. With a `lord` (night/lords), its kind, it takes the captain's place and is a wave of its own: it comes
- * a breath after the last one is thinned out.
+ * a breath after the last one is thinned out. `deep` is what the step of the dark that was picked adds to it (game/dark.ts).
  */
-export function planNight({ night, seed = 0, blood = false, landScore = () => 0, lord = null }: { night: number; seed?: number; blood?: boolean; landScore?: (bearing: number) => number; lord?: string | null }): NightPlan {
+export function planNight({ night, seed = 0, blood = false, landScore = () => 0, lord = null, deep = depthOf(null) }: { night: number; seed?: number; blood?: boolean; landScore?: (bearing: number) => number; lord?: string | null; deep?: Pick<Depth, 'heads' | 'captains' | 'guards' | 'breath' | 'more'> }): NightPlan {
   const theme = themeFor({ night, seed, blood });
   const { captain, breath, wait, waves: rows, grow = [] } = NIGHTS[theme];
   const sectors = chooseBearings({ night, seed, landScore });
-  const past = Math.max(0, night - ROUND_FROM + 1); // 1 on the round's first night
+  const past = Math.max(0, Math.min(night, SETTLED) - ROUND_FROM + 1); // 1 on the round's first night
   const groups = rows.map((w) => [...w]);
   // What joins goes to the middle of the night first and never to its first wave: it still opens on its own idea.
-  const joins = Math.min(grow.length, Math.floor(past / (blood ? GROW_EVERY.blood : GROW_EVERY.round)));
+  const joins = Math.min(grow.length, Math.floor(past / (blood ? GROW_EVERY.blood : GROW_EVERY.round)) + deep.more);
   const n = groups.length - 1;
   for (let i = 0; i < joins; i++) groups[n - ((i + 1) % n)].push(grow[i]);
+  for (let i = 0; i < deep.captains; i++) groups[Math.max(1, n - 1 - i)].push([captain, 1, LORD]);
 
   const rank = (lord: boolean): EliteRank | null => (blood ? (lord ? 'bloodlord' : 'blood') : lord ? 'captain' : null);
   const arrives = (group: number) => Math.floor(group / 2) * GROUP_GAP_S;
@@ -338,12 +341,15 @@ export function planNight({ night, seed = 0, blood = false, landScore = () => 0,
     const m = waves[i].members.find((x) => x.role === 'wave' && !x.elite);
     if (m) m.elite = 'ember';
   }
-  if (lord) waves.push({ index: waves.length, members: [ends] });
-  const later = Math.max(0, night - ROUND_FROM);
+  if (deep.heads) for (const w of waves) w.members.unshift({ type: captain, role: 'wave', hunts: true, elite: blood ? 'blood' : 'ember', group: 90, side: w.index % sectors.length, afterS: 0 });
+  const guards = Array.from({ length: deep.guards }, (_, i): Member => ({ type: captain, role: 'lord', hunts: true, elite: blood ? 'blood' : 'captain', group: 91 + i, side: i % sectors.length, afterS: GUARDS_S }));
+  if (lord) waves.push({ index: waves.length, members: [...guards, ends] });
+  else last.members.splice(-1, 0, ...guards);
+  const later = Math.max(0, Math.min(night, SETTLED) - ROUND_FROM);
   return {
     night, theme, blood, sectors, waves,
-    breath: Math.max(Math.min(breath, QUICKEN.leastBreath), breath - later * QUICKEN.breath),
-    wait: Math.max(Math.min(wait, QUICKEN.leastWait), wait - later * QUICKEN.wait),
+    breath: deep.breath * Math.max(Math.min(breath, QUICKEN.leastBreath), breath - later * QUICKEN.breath),
+    wait: Math.sqrt(deep.breath) * Math.max(Math.min(wait, QUICKEN.leastWait), wait - later * QUICKEN.wait),
     total: waves.reduce((s, w) => s + w.members.length, 0),
   };
 }

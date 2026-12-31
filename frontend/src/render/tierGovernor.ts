@@ -13,12 +13,13 @@ export type Tier = keyof typeof TIERS;
 
 const down = (t: Tier): Tier => (t === 'high' ? 'med' : 'low');
 
-/** Of the points it would shade, how many the world does, step by step. */
-const SHARES = [1, 0.8, 0.65];
+/** Of the points it would shade, how many the world does, step by step. At the lowest tier there is no other to step to, and a soft picture that moves is better than a
+ *  sharp one that does not: it goes on to two fifths. */
+const SHARES = [1, 0.8, 0.65], LOWEST = [...SHARES, 0.5, 0.4];
 /** After a step down in points, how long until one up is tried; twice as long after each next one, to five minutes at most. */
 const RAISE_MS = 30000;
 
-interface Governor { /** How often the tier stepped down. */ declines: number; /** How far down SHARES. */ eased: number; raiseAt: number; raiseWait: number }
+interface Governor { /** How often the tier stepped down. */ declines: number; /** How far down its tier's shares. */ eased: number; raiseAt: number; raiseWait: number }
 /** One for each game canvas, for the session. */
 export const createGovernor = (): Governor => ({ declines: 0, eased: 0, raiseAt: 0, raiseWait: RAISE_MS });
 
@@ -30,14 +31,15 @@ export function governorDecline(g: Governor, cur: Tier): Tier | null {
 }
 
 /** The share of its points the world is shaded at from this decision on, or null when points have no more to give and the tier must. */
-export function governorEases(g: Governor, kind: 'decline' | 'incline', now: number): number | null {
+export function governorEases(g: Governor, kind: 'decline' | 'incline', now: number, tier: Tier): number | null {
+  const shares = tier === 'low' ? LOWEST : SHARES;
   if (kind === 'decline') {
-    if (g.eased === SHARES.length - 1) return null;
+    if (g.eased >= shares.length - 1) return null;
     g.eased += 1;
     g.raiseAt = now + g.raiseWait;
     g.raiseWait = Math.min(g.raiseWait * 2, 300000);
   } else if (g.eased > 0 && now >= g.raiseAt) g.eased -= 1;
-  return SHARES[g.eased]!;
+  return shares[g.eased]!;
 }
 
 /** What is judged once everything is in: `since` play began, and `quiet` since the last thing came, ms. */

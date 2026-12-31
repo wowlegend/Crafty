@@ -28,7 +28,7 @@ export function saveOfNight(n: SentNight, code: string) {
     ...fresh, worldSeed: n.seed, landKept: n.landKept, worldBlocks: new Map(n.walls), level: n.level,
     equipment: { ...fresh.equipment, weapon: n.blade as ItemName }, inventory: { ...fresh.inventory, blocks: { ...STARTING_BAG, wood: 48, stone: 48, lantern: 2, 'Health Potion': 3 } },
     isDay: true, nightCount: night - 1, lastRewardedNight: night - 1, gameTime: (night - 1) * CYCLE_UNITS + HALF_CYCLE_UNITS - BEFORE_S * GAME_UNITS_PER_SECOND,
-    hearthLit: true, hearthFlame: 1, sentNight: code, lords: { ...FRESH, coming: n.lord }, questSpine: spineAt(BEATS.length),
+    hearthLit: true, hearthFlame: 1, sentNight: code, lords: { ...FRESH, coming: n.lord }, dark: { step: n.step, open: n.step, held: [] }, questSpine: spineAt(BEATS.length),
   }, { position: { x: 0, y: 18, z: 0 } });
 }
 

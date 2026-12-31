@@ -16,6 +16,7 @@ import type { Events } from '../game/eventBus.ts';
 import { crossedHalfCycle } from '../game/dayNight.ts';
 import { MOST_LOADS } from '../game/vigil.ts';
 import { chestHasItems } from '../game/chestState.js';
+import { isDark } from '../game/dark.ts';
 import { isItemName } from '../data/items.js';
 import { STRINGS } from '../i18n/strings.js';
 import { NOTICE_KINDS, type Chest, type Counts, type GameState, type Siege } from '../store/gameState.ts';
@@ -72,10 +73,12 @@ const SHAPES: { [K in keyof SharedState]?: (v: Record<string, unknown>) => boole
   lords: (v) => Array.isArray(v.marks) && v.marks.length < 100,
   vigil: (v) => isInt(v.held) && isInt(v.step) && Array.isArray(v.loads) && v.loads.length <= MOST_LOADS && v.loads.every((o) => isObject(o) && isInt(o.id) && isNumber(o.x) && isNumber(o.y) && isNumber(o.z)),
   carries: (v) => Object.keys(v).length <= MAX_CARRIES && Object.values(v).every((x) => isInt(x)),
+  dark: isDark,
   duel: isDuel,
 };
 function fits(key: keyof SharedState, v: unknown, first: unknown) {
   if (first === null) return v === null || (isObject(v) && (SHAPES[key]?.(v) ?? true));
+  if (isObject(first) && SHAPES[key]) return isObject(v) && SHAPES[key](v);
   if (Array.isArray(first)) return Array.isArray(v) && v.length < 2000 && v.every((x) => typeof x === 'string' && x.length < 40);
   return typeof v === typeof first && (typeof v !== 'number' || Number.isFinite(v));
 }

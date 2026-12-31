@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { MOST_RUNS, packNight, readNight, type SentNight } from './sentNight.ts';
 
 const night: SentNight = {
-  seed: 1234567, landKept: true, flame: 1, level: 9, blade: 'Iron Sword', friends: 2,
+  seed: 1234567, landKept: true, flame: 1, level: 9, blade: 'Iron Sword', friends: 2, step: 0,
   lord: { night: 7, type: 'spider', name: [16, 8], natures: ['many', 'thirsting'], saw: null, beat: 1, how: null },
   walls: [['12_40_-9', 6], ['12_41_-9', 6], ['12_42_-9', 3], ['-30_52_20', 16]],
 };
@@ -12,6 +12,11 @@ it('comes back from its link as it went in, walls and all, and the link is short
   const { code, whole } = packNight(night), back = readNight(code, any)!;
   expect(back).toEqual({ ...night, walls: expect.arrayContaining(night.walls) });
   expect([whole, code.length < 80, /^[\w.-]+$/.test(code)]).toEqual([true, true, true]);
+});
+
+it('says how deep the dark was, with walls or without', () => {
+  for (const walls of [night.walls, []]) expect(readNight(packNight({ ...night, walls, step: 12 }).code, any)).toMatchObject({ step: 12, walls: expect.arrayContaining(walls) });
+  expect(readNight(`${packNight({ ...night, step: 12 }).code}9`, any)).toBeNull();
 });
 
 it('sends what stands nearest the fire of what is too much for a message, and says so', () => {

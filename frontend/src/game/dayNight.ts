@@ -94,6 +94,8 @@ export function siegeWarning(n: number): { key: Line; vars: { n: number } } {
 /** For each night lived through, times its number. */
 const DAWN_XP_PER_NIGHT = 50;
 const DAWN_COINS_PER_NIGHT = 10;
+/** From this night on each morning pays the same, as the nights ask the same (night/siegeDirector.ts). */
+const DAWN_PAYS_TO = 12;
 
 const DAWN_LOOT_BY_RARITY = {
   rare: 'Health Potion',
@@ -109,7 +111,8 @@ function dawnLootRarity(nightNumber: number): keyof typeof DAWN_LOOT_BY_RARITY {
 
 /** What living through a night pays. A blood moon's night pays no coins: its monsters carried them. With the fire out at dawn it pays half, and nothing for
  *  the bag: who hides till morning is not paid as who kept it. */
-export function dawnReward(n: number, blood = false, kept = true) {
+export function dawnReward(night: number, blood = false, kept = true) {
+  const n = Math.min(night, DAWN_PAYS_TO);
   const held = kept || blood;
   const lootRarity = dawnLootRarity(n);
   return {

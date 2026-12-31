@@ -10,6 +10,7 @@ import type { ComponentType } from 'react';
 import type { Say } from '../i18n/i18n.ts';
 import type { Book } from '../night/lords/rules.ts';
 import type { Vigil } from '../game/vigil.ts';
+import { FIRST_DARK, paysAt, type Dark } from '../game/dark.ts';
 import type { Amount, GetState, Published, SetState, ShrineHold, ShrineKey, Siege, Slice } from './gameState.ts';
 
 /** What a night among strangers pays at most: as this one at home. */
@@ -45,6 +46,8 @@ export interface NightFields {
   /** The lords of the dark (night/lords): who comes tonight, who has fallen, and what the player leaned on since the last dawn. Null until the night's
    *  chunk has read it, and in a world without them. */
   lords: Book | null;
+  /** How deep the dark goes, picked by day at the Hearth, and how deep it may (game/dark.ts). Saved. */
+  dark: Dark;
   /** Its vision, its fight and its stones in the world; its name and its life on the HUD; and tonight's in the Journal. */
   lordViews: { World: ComponentType; Bar: ComponentType; Tonight: ComponentType; /** Who comes tonight, by name and nature. */ called: (t: Say) => string | null; /** The night that just ended, to send. */ Send: ComponentType } | null;
   /** The night is held here, by friends round one fire (game/vigil.ts): null in a world that tells the story. And its things in the world and its number on the HUD. */
@@ -109,6 +112,9 @@ export const night = (set: SetState, get: GetState) => ({
     const state = get();
     if (amongStrangers ? nightNumber === state.lastRewardedNight : nightNumber <= state.lastRewardedNight) return null;
     const reward = dawnReward(amongStrangers ? Math.min(nightNumber, STRANGERS_NIGHT) : nightNumber, isBloodNight(state.worldSeed ?? 0, nightNumber), !fireIsOut(state));
+    // A deeper night pays more to who saw it through: its lord fell, and not they or the fire.
+    const pays = !amongStrangers && state.lords?.marks.at(-1)?.night === nightNumber ? paysAt(state.dark.step) : 1;
+    reward.xp = Math.round(reward.xp * pays); reward.coins = Math.round(reward.coins * pays);
     state.grantXP(reward.xp, 'Survived the night');
     state.addCoins(reward.coins);
     if (reward.lootItem) state.addToInventory(reward.lootItem, 1);
@@ -147,6 +153,7 @@ export const night = (set: SetState, get: GetState) => ({
   skinHeld: null,
   bloodViews: null,
   lords: null,
+  dark: FIRST_DARK,
   lordViews: null,
   vigil: null,
   sentNight: null,

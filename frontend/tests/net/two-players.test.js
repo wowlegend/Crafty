@@ -1576,6 +1576,17 @@ describe('a friend\'s browser that says anything', () => {
     expect(host.coop().friends).toHaveLength(1);
   });
 
+  it('nor can the one whose world it is say of the dark what no page may: a step that is none would pay less than nothing, or never end', async () => {
+    const { host, friend } = w, link = host.game.session.currentPlay().link(friend.at().id), dark = () => friend.store.getState().dark;
+    const good = { step: 3, open: 4, held: [0, 1, 2] };
+    link.send({ t: 'world', v: { dark: good } });
+    await w.seconds(0.5);
+    expect(dark()).toEqual(good);
+    for (const bad of [null, {}, { ...good, step: -100 }, { ...good, step: 1e9 }, { ...good, step: 3.5 }, { ...good, open: null }, { ...good, held: 'x' }]) link.send({ t: 'world', v: { dark: bad } });
+    await w.seconds(0.5);
+    expect(dark()).toEqual(good);
+  });
+
   it('cannot take out a mission\'s own stone, which no pick can', async () => {
     const { host, friend } = w;
     const at = friend.mission('bell').site(), y = at.floor + 12;

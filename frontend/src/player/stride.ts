@@ -30,7 +30,8 @@ import { slipRound } from './slip.ts';
 import { STOPPED, type Frame, type Self } from './self.ts';
 import { greatFrom, watch } from '../fight/watch.ts';
 
-let roof: Rapier.Ray | null = null;
+/** The ray that looks for a roof over who sits on a friend's shoulders, and whether they sat there in the last frame. */
+let roof: Rapier.Ray | null = null, sat = false;
 const NO_KEYS = Object.freeze({});
 /** How long a walker is stopped before they climb what stops them, seconds. */
 const BANK_S = 0.2;
@@ -45,11 +46,13 @@ export function stepTrip(p: Self, f: Frame) {
     o.origin.x = from.x; o.origin.y = from.y; o.origin.z = from.z;
     return p.world.castRay(o, up, true, p.rapier.QueryFilterFlags.EXCLUDE_DYNAMIC, undefined, undefined, f.body, p.others)?.timeOfImpact ?? up;
   });
+  if (sat && !borne) p.velocityY = 0; // set down, they fall from rest
+  sat = !!borne;
   f.trip = borne ?? (wings ? handsFull(travel, input) ?? { on: true, vel: wings } : aboard?.steering ? handsFull(travel, input) : travelPlayer(travel, {
     over: aboard?.over, dt: f.dt, grounded: f.grounded || f.swimming, face: f.waterFace, live, filmed: f.filmed, jumped: f.jumps, input, world: p.world, rapier: p.rapier, body: f.body, filter: p.others, camera, pos: f.at,
     vx: p.planar.x + knockback.x, vy: p.velocityY, vz: p.planar.z + knockback.z,
   }));
-  if (f.trip) p.velocityY = borne ? 0 : f.trip.vel.y; // set down, they fall from rest
+  if (f.trip) p.velocityY = f.trip.vel.y;
   if (f.trip?.on && aboard) { GameMethods.ship?.leave(); f.aboard = null; } // hauled or flown off her deck
 }
 
