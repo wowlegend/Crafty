@@ -1,0 +1,44 @@
+yes  one press and a passkey keep a hero
+yes  and a code opens it on a laptop: Foxholm
+yes  what was played on the laptop is on the phone, and once
+yes  it makes a key for an AI agent
+yes  and deletes all of it, while the worlds here stay
+yes  the laptop is out
+page: Failed to load resource: the server responded with a status of 426 (Upgrade Required)
+page: Failed to load resource: the server responded with a status of 426 (Upgrade Required)
+the page cuts its ground from {"worldSeed":4384076018,"ringAt":[0,52.05,-17],"cavesShut":[]}, the server has {"worldSeed":89108722,"ringAt":[0,52.05,-17],"cavesShut":[]} › Behind you
+17m
+›
+Hare 14m
+›
+Badger 16m
+Talk to Old Pike, by his tower
+You keep the last fire. The dark comes for it every night: be home, and hold it until dawn.
+1
+170
+Z
+120
+Lv 1
+32
+32
+16
+16
+8
+0
+16
+0
+0
+WASD
+Move
+Attack
+Cast
+Tab
+Character
+J
+Journal
+H
+All controls
+Merry Otter
+Lucky Owl
+Clever Robin
+2 more in this world
