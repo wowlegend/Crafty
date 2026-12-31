@@ -873,7 +873,7 @@ export const missions = [
     from: () => { const s = siteOf('giant'); return { ...WON, night: 6, at: { x: s.x, z: s.z + 1.4, y: s.floor + 15.2, yaw: 0 }, missions: { ...done(...FIVE), giant: giantTold({ open: true }) } }; },
     does: 'the treasure left in the giant\'s open crown is there nights later; taking it ends nothing, the light of the map carries the last piece home, the ring closes, the ending comes once, and whoever stays plays on',
     async play(player, _s, t) {
-      if (!t.ok(await t.soon(() => run('giant').goal() === 'mission.giant.go.treasure', 8), `in the crown the line says ${run('giant').goal()}`)) return;
+      if (!t.ok(await t.soon(() => run('giant')?.goal() === 'mission.giant.go.treasure', 8), `in the crown the line says ${run('giant')?.goal()}`)) return;
       await t.talk();
       if (!t.ok(await t.soon(() => told('giant').done, 3), `Talk by it ("${t.prompt()}") took nothing`)) return;
       await t.soon(() => !S().missionShot, 12); await t.seconds(6);

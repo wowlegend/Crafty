@@ -64,11 +64,12 @@ export const giant = {
     // It is the last of the story: where an earlier leg stopped, it rightly sleeps on, and the last spade found the pirates' own chest.
     const undone = STORY.filter((id) => id !== 'giant' && !stepDone(S(), id));
     if (undone.length) p.fail(`not played: the giant sleeps until ${undone.join(' and ')} is done, and the robot stopped there`);
+    await p.until(run, 20, 'the giant to be there');
     // The last spade wakes it. On from a save it lies as it was left, and the game says to open the chest on its crown.
-    for (let t = 0; t < 6 && !run()?.fight() && !(run() && rec().open); t += 0.033) await p.step();
-    if (!run()?.fight() && !rec().open) {
+    for (let t = 0; t < 6 && !run().fight() && !rec().open; t += 0.033) await p.step();
+    if (!run().fight() && !rec().open) {
       p.log(`it sleeps, and the game says ${run().goal()}`);
-      await climbUp(p, see, () => run().goal() === 'mission.giant.go.open', 'the chest on its crown');
+      await climbUp(p, see, () => run().goal() === 'mission.giant.go.open', 'the chest on its crown', { goal: { x: run().site().x + 3.1, z: run().site().z } }); // beside what stands in the middle (run.ts CHEST)
       await p.talk();
       await p.until(() => run().fight(), 6, 'the giant to wake under whoever opens its chest, every place being mended and the dragon slain');
     }
