@@ -1,0 +1,80 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 2272,
+ "land": 32078252559,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.996,
+   "real": 18.587899999999994,
+   "did": {
+    "steps": 212,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Worldbreaker",
+    "dug": 0
+   },
+   "game": 30.129,
+   "real": 28.479,
+   "did": {
+    "steps": 913,
+    "swings": 26,
+    "casts": 15,
+    "dodges": 4,
+    "roars": 1,
+    "metres": 195
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "pup",
+    "acts": 394,
+    "buttons": 113,
+    "panels": "Settings BuildingTools WorldManager FieldGuide Controls Powers Achievements Inventory QuestLog LandMap Credits",
+    "falls": 2
+   },
+   "game": 262.68,
+   "real": 147.4518,
+   "did": {
+    "steps": 7960,
+    "falls": 2,
+    "films": 1,
+    "metres": 1461
+   },
+   "said": [
+    "86s presses anything at pup",
+    "157s fell: {\"at\":[206.2,56.9,326.6],\"health\":\"0/275\",\"alive\":false,\"level\":4,\"coins\":77,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":\"pup\",\"goal\":\"mission.pup.go.plain\",\"record\":{\"heard\":false,\"seen\":true,\"found\":false,\"pack\":false,\"pet\":false,\"done\":false,\"way\":1,\"calm\":0},\"foes\":[\"emberhusk 1.7 m\",\"emberhusk 5.5 m\",\"emberhusk 5.8 m\"],\"panel\":[]}",
+    "186s fell: {\"at\":[206.1,54,313.5],\"health\":\"0/275\",\"alive\":false,\"level\":4,\"coins\":77,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":\"pup\",\"goal\":\"mission.pup.go.plain\",\"record\":{\"heard\":false,\"seen\":true,\"found\":false,\"pack\":false,\"pet\":false,\"done\":false,\"way\":1,\"calm\":0},\"foes\":[\"emberhusk 4.9 m\",\"emberhusk 7 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 9.923,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

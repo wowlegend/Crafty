@@ -1,0 +1,12 @@
+ok   title (7 s played in 19 s) {} {"steps":212,"films":1}
+ok   first fight (30 s played in 28 s) {"weapon":"Worldbreaker","dug":0} {"steps":913,"swings":26,"casts":15,"dodges":4,"roars":1,"metres":195}
+  ... anything goes, 45 s: 3449 steps, {"at":[224.2,50.1,318.1],"health":"261/275","alive":true,"level":4,"coins":77,"day":true,"night":0,"story":{"index":0},"missionHere":"pup","goal":"mission.pup.go.plain","record":{"heard":false,"seen":true,"found":false,"pack":false,"pet":false,"done":false,"way":0,"calm":0},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 5169 steps, {"at":[208.8,54.5,316.5],"health":"28/275","alive":true,"level":4,"coins":77,"day":true,"night":0,"story":{"index":0},"missionHere":"pup","goal":"mission.pup.go.plain","record":{"heard":false,"seen":true,"found":false,"pack":false,"pet":false,"done":false,"way":1,"calm":0},"foes":["emberhusk 4.2 m","emberhusk 5.4 m","emberhusk 7.1 m"],"panel":[]}
+  ... anything goes, 135 s: 8292 steps, {"at":[-14,53.4,-21.2],"health":"275/275","alive":true,"level":4,"coins":90,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (263 s played in 147 s) {"where":"pup","acts":394,"buttons":113,"panels":"Settings BuildingTools WorldManager FieldGuide Controls Powers Achievements Inventory QuestLog LandMap Credits","falls":2} {"steps":7960,"falls":2,"films":1,"metres":1461}
+       86s presses anything at pup
+       157s fell: {"at":[206.2,56.9,326.6],"health":"0/275","alive":false,"level":4,"coins":77,"day":true,"night":0,"story":{"index":0},"missionHere":"pup","goal":"mission.pup.go.plain","record":{"heard":false,"seen":true,"found":false,"pack":false,"pet":false,"done":false,"way":1,"calm":0},"foes":["emberhusk 1.7 m","emberhusk 5.5 m","emberhusk 5.8 m"],"panel":[]}
+       186s fell: {"at":[206.1,54,313.5],"health":"0/275","alive":false,"level":4,"coins":77,"day":true,"night":0,"story":{"index":0},"missionHere":"pup","goal":"mission.pup.go.plain","record":{"heard":false,"seen":true,"found":false,"pack":false,"pet":false,"done":false,"way":1,"calm":0},"foes":["emberhusk 4.9 m","emberhusk 7 m"],"panel":[]}
+ok   save and reload (20 s played in 10 s) {"moved":0} {}
+
+robot (touch, dice 2272, land 32078252559): 4 of 4 legs, 5 min of play in 3.4 min
