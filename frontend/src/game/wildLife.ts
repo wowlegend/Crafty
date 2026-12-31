@@ -41,8 +41,11 @@ type Dozer = Pick<Mob, 'id' | 'type'> & Partial<Pick<Mob, 'natural' | 'isAggro' 
 /** Whether one of them lies asleep at `t`, seconds on the leader's clock, and `wnow` on this browser's own. */
 export const dozes = (m: Dozer, t: number, wnow: number, night: boolean): boolean => !night && !!m.natural && !m.isAggro && !((m.rousedUntil ?? 0) > wnow) && !Number.isFinite(m.marchX) && !m.passive && !m.isAlly && !m.isCompanion && !m.mission && !m.siegeRole && !m.hunts
   && DARK.has(m.type) && draw(m.id, stretch(m.id, t, REST_S), 2) < DOZES;
+/** Faster than this is running feet, metres a second. Keys have one pace, the run, and what every hand can slow it with is a heavy blow held ready or the
+ *  guard: both are soft, and so is a stick pushed two thirds of its way. The giants of the caves hear by it too (missions/caves/caves.ts). */
+export const RUNS_MPS = 9;
 /** How near somebody gets who goes `mps` metres a second before it hears them, metres: softly almost to its side, and at a run nobody. */
-export const hearsAt = (mps: number): number => 2.4 + 0.95 * mps;
+export const hearsAt = (mps: number): number => 2.4 + (mps > RUNS_MPS ? 0.95 : 0.2) * mps;
 /** On its feet and fit to strike, ms after it woke; and among what it is `tired` of (ecs/entity.ts), until when it is not. */
 export const WAKING_MS = 1350, WAKES = 'wakes';
 export const isWaking = (m: Pick<Mob, 'tired'>, wnow: number): boolean => (m.tired?.[WAKES] ?? 0) > wnow;

@@ -10,6 +10,8 @@ import { registerSworn } from '../missions/secrets/knight.ts';
 import { registerCreatureTypes } from './creatures.ts';
 import { registerOreheart } from '../missions/caves/caves.ts';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
+import { moveSpeed } from './locomotion.ts';
+import { HEAVY_WALK_MULT } from './heavyAttack.ts';
 import { STANCE_CAPS, PURSUERS } from './combatStance.js';
 
 const DT = 1 / 15;
@@ -92,9 +94,10 @@ describe('the dark sleeps by day', () => {
   };
 
   it('who goes softly gets to one before it wakes, and who runs does not', () => {
-    const soft = heardAt(0.9), run = heardAt(8);
-    expect(soft).toBeLessThan(3.5);
-    expect(run).toBeGreaterThan(8);
+    const run = moveSpeed({ moveMult: 1 });
+    expect(heardAt(run)).toBeGreaterThan(8);
+    // Keys have one pace, the run: a heavy blow held ready slows it, or the guard (fight/playerFight.ts), as for the giant of a cave.
+    for (const soft of [0.9, run * HEAVY_WALK_MULT, run * 0.5]) expect(heardAt(soft * 1.08), `${soft} m/s`).toBeLessThan(4.2);
     expect(heardAt(0.9, true), 'at night it is up, and sees you').toBeGreaterThan(12);
     expect(heardAt(0.9, false, { natural: false }), 'a mission\'s own never sleep').toBeGreaterThan(12);
   });

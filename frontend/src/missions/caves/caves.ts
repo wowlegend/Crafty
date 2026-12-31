@@ -11,6 +11,7 @@ import { floorAt, insideOf } from '../../world/caves/shape.ts';
 import { struck } from '../../world/caves/strike.ts';
 import { t } from '../../i18n/i18n.ts';
 import type { HeartOre } from '../../render/heartUrl.ts';
+import { RUNS_MPS } from '../../game/wildLife.ts';
 import { emit, EVENTS } from '../../game/eventBus.ts';
 import { holdGreat, isDown } from '../../game/greatOnes.ts';
 import { madeFor, type Reads } from '../../night/might.ts';
@@ -28,9 +29,8 @@ const SIZE = 1.5;
 
 export const GUARD = Object.freeze({
   wakeMs: 3300, sizeOf: SIZE,
-  /** How near one may come on running feet, or softly, before it wakes; what running is, m/s; and how near its vein a blow is heard. Keys have one pace, the
-   *  run, and what every hand can slow it with is a heavy blow held ready or the guard: both are soft, and so is a stick pushed two thirds of its way. */
-  hearsM: 9, feelsM: 4.2, runMps: 9, veinM: 6,
+  /** How near one may come on running feet, or softly, before it wakes; what running is, m/s; and how near its vein a blow is heard. */
+  hearsM: 9, feelsM: 4.2, runMps: RUNS_MPS, veinM: 6,
   /** How far from its place it follows, and how near that it lies down again. */
   leashM: 23, homeM: 1.6,
   /** Nobody nearer to the cave than this, and those who live in it are gone until somebody comes again. */
