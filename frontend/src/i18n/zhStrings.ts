@@ -146,6 +146,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'mob.spider.one': '边境蜘蛛', 'mob.spider.other': '边境蜘蛛',
   'mob.villager.one': '定居者', 'mob.villager.other': '定居者',
   'mob.skitterling.one': '窜蛛', 'mob.skitterling.other': '窜蛛',
+  'notice.lockjaw.bit': '这不是宝箱！', 'notice.lockjaw.seen': '被你看穿了！它还没醒透。',
   'mob.duskhound.one': '暮犬', 'mob.duskhound.other': '暮犬',
   'mob.moss_brute.one': '苔藓蛮兽', 'mob.moss_brute.other': '苔藓蛮兽',
   'mob.emberhusk.one': '余烬尸傀', 'mob.emberhusk.other': '余烬尸傀',

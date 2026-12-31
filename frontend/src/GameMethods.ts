@@ -63,6 +63,9 @@ interface Methods {
   dropCrate(at: Triple, wait?: number): void;
   nextRelic(roll: number): RelicName;
 
+  // drops/useTreasureChests.ts: a blade comes round from (x, z) along `yaw`: a chest in its way is opened by it, and what only looks like one is struck
+  strikeChest(x: number, z: number, yaw: number): void;
+
   // SimplifiedNPCSystem.tsx: words and bursts over the world
   spawnPerfectText(position: Point): void;
 

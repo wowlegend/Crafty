@@ -7,6 +7,7 @@ import { worldDelta } from '../game/worldClock.ts';
 import { registerPooledLight } from '../render/lightPool.tsx';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { pour } from './pour.ts';
+import { watchFed } from './swallowed.ts';
 import { makeDropsView } from './view.ts';
 import { DROP_VOICES } from './voices.ts';
 
@@ -30,6 +31,7 @@ export default function DropsView() {
       view.dispose();
     };
   }, [view]);
+  useEffect(() => { const timer = setInterval(watchFed, 200); return () => clearInterval(timer); }, []);
   useEffect(() => {
     if (!playing || view.goods.ready) return undefined;
     const timer = setTimeout(() => { view.goods.fetch().catch((e: unknown) => console.warn('[drops] the models did not load', e)); }, FETCH_MS);
