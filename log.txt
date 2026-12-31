@@ -1,0 +1,20 @@
+ok   title (7 s played in 15 s) {} {"steps":216,"films":1}
+ok   first fight (34 s played in 25 s) {"weapon":"Galewing Knives","dug":0} {"steps":1037,"swings":14,"casts":9,"dodges":4,"roars":1,"metres":184}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (82 s played in 16 s) {"level":3,"coins":62,"at":"12","left":16} {"steps":665,"jumps":1,"metres":77}
+       127s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 7 s) {"stone":15,"bought":"goods:chest","weapon":"Galewing Knives"} {"steps":305,"metres":32}
+ok   works (22 s played in 11 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":4,"broken":4} {"steps":664,"metres":32}
+ok   watchtower (16 s played in 9 s) {"metres":176,"seconds":7.3,"health":245} {"steps":476,"jumps":4,"metres":223}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+  ... powers, 45 s: 7728 steps, {"at":[0.8,52.9,2.3],"health":"118/245","alive":true,"level":3,"coins":69,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1.9 m","zombie 1.9 m","zombie 3.8 m","zombie 7 m"],"panel":[]}
+ok   powers (1299 s played in 47 s) {"casts":1,"lit":1,"blows":1,"grown":2,"greats":1,"burst":3,"felled":0} {"steps":2989,"casts":1,"metres":223}
+       1521s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 24 min of play in 2.2 min
