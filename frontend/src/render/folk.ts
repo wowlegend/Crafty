@@ -1,5 +1,7 @@
 // folk.ts: what a neighbour's body does of its own accord, by recorded moves (scripts/art/motion/moves/folk.py): it waves as you come up,
 // does what its day has it do where it stands (world/villageDay.ts), and now and then some small thing of its own.
+import { inTune, roundMs, setRound } from '../game/dances.ts';
+import { SONG } from '../game/settlers.ts';
 import type { BodyMotion } from '../motion/body.ts';
 
 /** One who has gone unvisited this long, in world ms, waves when you come up. */
@@ -19,6 +21,8 @@ const SEATED: ReadonlySet<string> = new Set(['sitDown', 'sit', 'rise']);
 const IDLE: ReadonlySet<string> = new Set(['work', 'fidget', 'talk', 'nod', 'tend']);
 /** What it goes on with though you come, its eyes on you: down on a knee among the hens. */
 const GOES_ON = 'feed';
+/** And this: who sings on the road wants to be heard (game/settlers.ts). */
+const SINGS = 'sing';
 
 /**
  * One frame, before the body steps. `stops`: it is a neighbour, who stands and turns to you; a settler goes on as they were.
@@ -43,6 +47,18 @@ export function stepFolk(me: FolkMind, body: BodyMotion, { met, stops, standing,
   if (SEATED.has(now)) {
     if (now !== 'rise') body.play('rise', { blend: 240 });
     me.alone = me.fidget = wnow;
+    return;
+  }
+  if (now === SINGS) {
+    if (!standing || doing !== SINGS) body.play(null, { blend: 480 });
+    me.alone = me.fidget = wnow;
+    return;
+  }
+  if (doing === SINGS && standing && body.has(SINGS)) {
+    const { ms } = body.motion.clips.get(SINGS)!;
+    if (!roundMs(SONG)) setRound(SONG, ms); // the same round of the same dance as a hero's
+    body.play(SINGS, { blend: 420, at: inTune(SONG, performance.now()) % ms });
+    me.met = met;
     return;
   }
   if (now === GOES_ON) {

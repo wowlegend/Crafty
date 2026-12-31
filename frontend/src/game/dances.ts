@@ -23,6 +23,11 @@ export function learnDances(s: Parameters<typeof nightsSurvived>[0], guest: bool
   if (fresh.length) try { localStorage.setItem(LEARNT, now.join(',')); } catch { return []; }
   return fresh;
 }
+/** The next that this player has still to learn, or null; and learning it out of turn, from somebody who dances it. */
+export const nextDance = (): DanceId | null => { const had = kept(); return DANCES.find((d) => d.from && !had.includes(d.id))?.id ?? null; };
+export function takeDance(id: DanceId): boolean {
+  try { localStorage.setItem(LEARNT, DANCES.filter((d) => d.from && (d.id === id || kept().includes(d.id))).map((d) => d.id).join(',')); return true; } catch { return false; }
+}
 export const isDancing = (doing: string | undefined): doing is Dancing => !!doing?.startsWith('dance.');
 export const danceOf = (doing: Dancing): DanceId => doing.slice(6) as DanceId;
 
@@ -30,6 +35,8 @@ export const danceOf = (doing: Dancing): DanceId => doing.slice(6) as DanceId;
 const GONE_MS = 1500;
 interface Dancer { id: DanceId; x: number; z: number; seen: number }
 const floor = new Map<string | number, Dancer>(), since = new Map<DanceId, number>();
+/** Who sings on the road, among the dancers: this and an id (settlers.ts). */
+export const SINGER = 'singer ';
 /** This player among the dancers. */
 export const OWN = 'own';
 
@@ -50,21 +57,24 @@ export function dances(who: string | number, id: DanceId, at: { x: number; z: nu
   return now - since.get(id)!;
 }
 
+/** How long the tune of `id` has played by now, ms: for one who joins in. */
+export const inTune = (id: DanceId, now: number): number => now - (since.get(id) ?? now);
+
 /** Who dances where, as it is answered: the one object of every asker, good till the next asks. */
-export interface Danced { id: DanceId; far: number; ms: number }
-const found: Danced = { id: 'jig', far: 0, ms: 0 };
+export interface Danced { who: string | number; id: DanceId; far: number; ms: number }
+const found: Danced = { who: '', id: 'jig', far: 0, ms: 0 };
 /** The dancer nearest to (x, z), no further than `most` metres off: what they dance, how far they are, and how long their tune has played. `keeps`: what is danced
  *  there already stays the answer until another is nearer by three metres. `first`: who counts before anybody. */
 export function dancerBy(x: number, z: number, most: number, now: number, keeps: DanceId | null = null, first?: string): Danced | null {
   if (!floor.size) return null;
-  let best: Dancer | null = null, least = Infinity, far = 0;
+  let best: Dancer | null = null, whose: string | number = '', least = Infinity, far = 0;
   for (const [who, d] of floor) {
     if (now - d.seen > GONE_MS) { floor.delete(who); continue; }
     const m = Math.hypot(d.x - x, d.z - z), cost = who === first ? -Infinity : m - (d.id === keeps ? KEEPS_M : 0);
-    if (m < most && (cost < least || !best)) { least = cost; far = m; best = d; }
+    if (m < most && (cost < least || !best)) { least = cost; far = m; best = d; whose = who; }
   }
   if (!best) return null;
-  found.id = best.id; found.far = far; found.ms = now - since.get(best.id)!;
+  found.who = whose; found.id = best.id; found.far = far; found.ms = now - since.get(best.id)!;
   return found;
 }
 const KEEPS_M = 3;

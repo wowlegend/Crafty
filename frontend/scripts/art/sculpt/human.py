@@ -387,13 +387,19 @@ class Human:
     def short(self, upto):
         """The same body with its arms ending `upto` down them (see down): what a garment with sleeves that long is cut on. A hand that hangs
         at a hip is no part of the trousers there."""
-        key = round(upto, 2)
+        return self._part(round(upto, 2), lambda dn: dn.max(1) < upto)
+
+    def arms(self):
+        """Its arms alone."""
+        return self._part('arms', lambda dn: dn.min(1) > 0)
+
+    def _part(self, key, faces):
         if key not in self.__dict__.setdefault('_short', {}):
             b = self._short[key] = copy.copy(self)
             b._soft, b._plain, b._zones, b._short = {}, {}, {}, {}
             for v, q, *more in (('v0', 'q0'), ('v1', 'q1'), ('v', 'q', 'w', 'n')):
                 V, Q = getattr(self, v), getattr(self, q)
-                Q = Q[self.down(V)[Q].max(1) < upto]
+                Q = Q[faces(self.down(V)[Q])]
                 used, at = np.unique(Q, return_inverse=True)
                 setattr(b, v, V[used]), setattr(b, q, at.reshape(Q.shape))
                 for x in more:

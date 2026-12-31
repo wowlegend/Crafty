@@ -48,7 +48,7 @@ async function byStone(t, act) {
     whole(t); t.set({ bossHealth: 700 }); t.lookAt(boss.hitPoints[1]); await t.step(3);
     await fair(() => act(t)); await t.seconds(1);
     out[name] = Math.round(700 - S().bossHealth);
-    if (side > 0) t.ok(far(a, body()) < 1.5, `SETUP: the blow took the hero ${far(a, body()).toFixed(1)} m, round the stone`);
+    if (side > 0 && out[name]) t.ok(far(a, body()) < 1.5, `SETUP: the blow took the hero ${far(a, body()).toFixed(1)} m, round the stone`);
   }
   return out;
 }

@@ -63,7 +63,7 @@ export class Crowd {
     shape.setIndex(geometry.index);
     shape.instanceCount = 0; // three itself draws none of it (pieces.ts)
     const worn = new CrowdNodeMaterial();
-    for (const k of ['map', 'normalMap', 'aoMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'side', 'alphaTest', 'vertexColors', 'roughness', 'metalness'] as const) (worn as unknown as Record<string, unknown>)[k] = material[k];
+    for (const k of ['map', 'normalMap', 'aoMap', 'aoMapIntensity', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'side', 'alphaTest', 'vertexColors', 'roughness', 'metalness'] as const) (worn as unknown as Record<string, unknown>)[k] = material[k];
     worn.emissiveMap ??= WHITE;
     worn.vertexColors = true;
     worn.alphaTest ||= 0.01;

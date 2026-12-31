@@ -20,17 +20,19 @@ KEEP = os.environ.get('CRAFTY_DRAPES', os.path.expanduser('~/.cache/crafty-drape
 
 
 class Fall:
-    def __init__(self, v, q, h=0.0035, fine=1, even=0, on=None):
-        """even: how many times its edges are straightened once it has fallen (0: torn). on: the body it was cut on."""
-        self.on = on
+    def __init__(self, v, q, h=0.0035, fine=1, even=0, on=None, arm=None):
+        """arm: which of its points are a sleeve's (pattern's `slit`). even: how many times its edges are straightened once it has fallen (0: torn). on: the body it was cut on."""
+        self.on, self.arm = on, arm
         def fuller(v, q):
+            x = np.zeros((len(v), 0)) if arm is None else arm[:, None].astype(float)
             for _ in range(fine):
-                v, q, _x = catmull(v, q, np.zeros((len(v), 0)))
-            return v, q
-        self.fell = fuller(v, q)[0]  # as it came down: what lies over it is kept under this
+                v, q, x = catmull(v, q, x)
+            return v, q, x
+        self.fell, _q, x = fuller(v, q)  # as it came down: what lies over it is kept under this
         v = straight(v, q, even)
         self.v0, self.q0 = v, q
-        v, q = fuller(v, q)
+        v, q, _x = fuller(v, q)
+        self.sleeve = None if arm is None else x[:, 0]
         self.v, self.q, self.n = v, q, normals(v, q)
         self.cloud = Cloud(self.v, self.n, h)
         self.edge = cKDTree(self.v[np.unique(rim(q))])
@@ -65,16 +67,32 @@ def straight(v, q, times):
     return v
 
 
-def pattern(man, keep, ease, smooth=12, grid=0.011, neat=6, base=None, form=None):
+def slits(man, v, wide):
+    """(field, whose): what is cut out between a hanging arm and the body, `wide` metres, from the armpit down, and which points are the arm's.
+    A loose garment grown from a body whose arms hang is one bag from the elbow to the ribs, and tears as she lifts them."""
+    dn, pit = man.down(v), man.at['arm_L'][1] - 0.080
+    arm, body = cKDTree(v[dn > 0.12]), cKDTree(v[dn < 0])
+
+    def two(p):
+        return arm.query(p, workers=THREADS[0])[0], body.query(p, workers=THREADS[0])[0]
+
+    def field(p):
+        a, b = two(p)
+        return np.where(p[:, 1] < pit, wide * np.clip((pit - p[:, 1]) / 0.03, 0, 1) - np.abs(a - b), -1.0)
+    return field, lambda p: np.less(*two(p))
+
+
+def pattern(man, keep, ease, smooth=12, grid=0.011, neat=6, base=None, form=None, slit=0.0):
     """The part of the skin where keep(p) holds, its anatomy ironed out, grown by `ease` (metres, or fn(p)), in even squares of
-    `grid`. form: more than the body it is cut round (a cone for a skirt). neat: how many times its edges are straightened (0: torn)."""
+    `grid`. form: more than the body it is cut round (a cone for a skirt). neat: how many times its edges are straightened (0: torn). slit: see slits()."""
     v, q = base or (man.v1, man.q1)
     v = smooth_mesh(v, q, smooth)
     under = Cloud(v, normals(v, q), 0.009)
     g = ease if callable(ease) else (lambda p: ease)
     s = Shell('pattern', grid)
     mid, half = (v.min(0) + v.max(0)) / 2, np.ptp(v, axis=0) / 2 + 0.085  # an arm that ends open (Human.short) goes on for ever: it stops here
-    s.add(Prim(lambda p: np.maximum(under(p) - g(p), (np.abs(p - mid) - half).max(1)), mid, np.linalg.norm(half) + 0.1), '#888888', 'skin', 0)
+    apart = slits(man, v, slit)[0] if slit else (lambda p: np.full(len(p), -1.0))
+    s.add(Prim(lambda p: np.maximum(np.maximum(under(p) - g(p), apart(p)), (np.abs(p - mid) - half).max(1)), mid, np.linalg.norm(half) + 0.1), '#888888', 'skin', 0)
     if form:
         s.add(form, '#888888', 'skin', 0.02)
     lo, hi = v.min(0) - 0.12, v.max(0) + 0.12
@@ -118,12 +136,13 @@ def rim(faces):
     return e[c[at.ravel()] == 1] if k else e
 
 
-def drape(man, keep, ease=0.03, tight=None, pin=None, frames=60, stiff=1.0, grow=0.0, wear=(), cut=None, gravity=1.0, smooth=12, fine=1, grid=0.011, neat=6, form=None, key=''):
+def drape(man, keep, ease=0.03, tight=None, pin=None, frames=60, stiff=1.0, grow=0.0, wear=(), cut=None, gravity=1.0, smooth=12, fine=1, grid=0.011, neat=6, form=None, slit=0.0, key=''):
     """keep(p): the pattern, over the body. tight(p): how much each place is drawn in (0.2: a fifth shorter; below 0: that much
     extra cloth). pin(p): 0 to 1, how firmly it stays where it was cut. wear: Falls already on the body, to lie over."""
     if cut is None:
-        cut = pattern(man, keep, ease, smooth, grid, neat, form=form)
+        cut = pattern(man, keep, ease, smooth, grid, neat, form=form, slit=slit)
     v, q = cut
+    arm = slits(man, smooth_mesh(man.v1, man.q1, smooth), slit)[1](v) if slit else None
     shrink = tight(v) if tight else np.zeros(len(v))
     hold = pin(v) if pin else np.zeros(len(v))
     # Of the body, all but the head: a new face doesn't drop everybody's clothes again.
@@ -132,12 +151,12 @@ def drape(man, keep, ease=0.03, tight=None, pin=None, frames=60, stiff=1.0, grow
         h.update(np.ascontiguousarray(a).tobytes())
     path = f'{KEEP}/{h.hexdigest()[:20]}.npz'
     if os.path.exists(path):
-        return Fall(np.load(path)['v'], q, fine=fine, even=neat, on=man)
+        return Fall(np.load(path)['v'], q, fine=fine, even=neat, on=man, arm=arm)
     out = _fall(man, v, q, shrink - grow, hold, frames, stiff, wear, gravity)
     os.makedirs(KEEP, exist_ok=True)
     np.savez_compressed(path + '.tmp.npz', v=out)
     os.replace(path + '.tmp.npz', path)
-    return Fall(out, q, fine=fine, even=neat, on=man)
+    return Fall(out, q, fine=fine, even=neat, on=man, arm=arm)
 
 
 def _mesh(bpy, name, v, q):
@@ -208,6 +227,12 @@ class Cloth(Worn):
 
     def attributes(self, p, bones):
         colour, W = super().attributes(p, bones)
+        if self.fall.sleeve is not None:  # a sleeve goes with its arm, though it hangs against the ribs
+            m, y = self.man, p[:, 1]
+            low = np.clip((m.at['arm_L'][1] - 0.070 - y) / 0.04, 0, 1)[:, None] * (y > m.at['hips'][1] - 0.02)[:, None]
+            on = self.fall.sleeve[cKDTree(self.fall.v).query(p, workers=THREADS[0])[1]][:, None]
+            part = on * m.arms().weights(p, list(bones), self.follow) + (1 - on) * m.short(0.0).weights(p, list(bones), self.follow)
+            W = W + low * (part / part.sum(1, keepdims=True) - W)
         if self.both:  # what hangs before both legs is shared out across them: with each side its own leg's, one step tore the weave between
             s = np.clip(0.5 + p[:, 0] / (2 * self.both), 0, 1)
             for n in ('thigh', 'shin', 'foot', 'toe'):

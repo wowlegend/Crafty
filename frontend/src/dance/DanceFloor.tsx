@@ -1,7 +1,7 @@
 // DanceFloor.tsx: what a dance is besides the dancer: its tune, the player's own word of it to friends, and the mornings that teach one. Draws nothing.
 import { useEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { DANCES, type DanceId, OWN, dance, dancerBy, learnDances, ownDance, roundMs } from '../game/dances.ts';
+import { DANCES, type DanceId, OWN, SINGER, dance, dancerBy, learnDances, ownDance, roundMs } from '../game/dances.ts';
 import { useBand } from '../game/danceBand.ts';
 import { leadsWorld } from '../net/role.ts';
 import { tellsWay } from '../net/ways.ts';
@@ -39,8 +39,8 @@ export default function DanceFloor() {
   useFrame(({ camera }) => {
     const s = useGameStore.getState(), by = dancerBy(camera.position.x, camera.position.z, HEARD_M, performance.now(), ownDance() ?? heard.current, OWN), round = by && roundMs(by.id);
     heard.current = by && by.id;
-    // Neighbours who see it cheer, once it is going.
-    if (by && by.ms > 1800) cheer(900);
+    // Neighbours who see it cheer, once it is going. She who sings on the road is used to nobody.
+    if (by && by.ms > 1800 && !String(by.who).startsWith(SINGER)) cheer(900);
     const loud = by && round && !s.masterMuted ? LOUD * (s.musicVolume ?? 1) * (1 - by.far / HEARD_M) ** 1.6 : 0;
     let sounds = false;
     if (by && round) sounds = !!band.current?.play(by.id, by.ms, round, loud); else band.current?.stop();

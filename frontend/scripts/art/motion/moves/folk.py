@@ -100,6 +100,26 @@ B_SETTLER = [
     walk('Female_Walk', 36, 1100, free=True),
     *A_SETTLER[2:],
 ]
+# The tea pedlar, bent a little under his shop: he bows to whoever greets him.
+STOOPS = {'spine': (9, 0, 0), 'neck': (-7, 0, 0)}
+C_SETTLER = [
+    loop('idle', 'Old_Man_Idle', 0, 120, mirror=True, free=True),
+    walk('Standard_Walk', 36, 1120, free=True, lean=[(0, STOOPS), (1120, STOOPS)]),
+    A_SETTLER[2],
+    once('wave', 'Quick_Informal_Bow', 4, 78, rate=0.95, free=True, then=(2350, 'idle')),
+    once('fidget', 'Look_Around', 0, 134, rate=1.0, free=True, then=(4200, 'idle')),
+    *A_SETTLER[5:],
+]
+# The singer, who can't stand still: a stretch, and a skip in her walk.
+D_SETTLER = [
+    loop('idle', 'Happy_Idle', 0, 88, mirror=True, free=True),
+    walk('Happy_Walk', 34, 1000, free=True),
+    A_SETTLER[2],
+    once('wave', 'Waving', 20, 120, rate=1.5, mirror=True, free=True, then=(1850, 'idle')),
+    once('fidget', 'Arm_Stretching', 0, 230, rate=1.25, free=True, then=(5700, 'idle')),
+    loop('sing', 'Swing_Dancing_4', 0, 74, fps=30, free=True),  # the hero's jig (dances.py), of which hers is the tune
+    *A_SETTLER[5:],
+]
 # Tansy, seven: she skips where others walk, squats down to the cat, and has a rail for a sword.
 KID = [
     loop('idle', 'Happy_Idle', 0, 88),
@@ -148,5 +168,5 @@ FATHER = [
     *turns(free=True),
 ]
 BODIES = [('hub-smith', 'hub-smith', SMITH), ('hub-guide', 'hub-guide', GUIDE), ('hub-merchant', 'hub-merchant', MERCHANT), ('hub-healer', 'hub-healer', HEALER), ('hub-captain', 'hub-captain', CAPTAIN), ('hub-kid', 'hub-kid', KID), ('hub-mother', 'hub-mother', MOTHER), ('hub-father', 'hub-father', FATHER),
-          ('mob-settler-a', 'mob-settler-a', A_SETTLER), ('mob-settler-b', 'mob-settler-b', B_SETTLER)]
+          ('mob-settler-a', 'mob-settler-a', A_SETTLER), ('mob-settler-b', 'mob-settler-b', B_SETTLER), ('mob-settler-c', 'mob-settler-c', C_SETTLER), ('mob-settler-d', 'mob-settler-d', D_SETTLER)]
 BLADE = (0.12, 0.3)

@@ -123,7 +123,7 @@ class ShareLightsNode extends LightsNode {
         const { directDiffuse, directSpecular, indirectDiffuse, indirectSpecular } = b.context.reflectedLight;
         const sky: N = dot(indirectDiffuse.add(indirectSpecular), luma);
         const all: N = dot(directDiffuse.add(directSpecular), luma).add(sky);
-        indirectShare.assign(sky.div(max(all, 1e-4)).mul(float(1).sub(smoothstep(50, 170, positionView.z.negate()))));
+        indirectShare.assign(sky.div(max(all, 1e-4)).mul(float(1).sub(smoothstep(50, 170, positionView.z.negate()))).mul(model.shades ?? 1));
         finish(b);
       };
     }

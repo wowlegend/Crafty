@@ -209,7 +209,7 @@ export function talkToNearest(store: GameState): Told | null {
   const p = villager.position;
   // A snapshot, not the live entity: the selection is store state, and the entity's fields are the frame loop's.
   store.setSelectedVillager({ id: villager.id, type: villager.type, role: villager.role, npcName: villager.npcName, position: [p.x, p.y, p.z] });
-  const who = npcName(t, villager.role, villager.npcName);
+  const who = npcName(t, villager.role, villager.npcName, villager.id);
   // The story answers first where it stands at this villager's beat (night/questSpineRun.ts), and then a story of their own
   // that ends at a statue.
   if (store.spineTalk?.(villager.role, who) === 'took' || GameMethods.mission?.tell?.(villager.role)) return 'spine';
@@ -240,7 +240,7 @@ export function talkToNearest(store: GameState): Told | null {
 }
 
 /** `act` is what a press does, a mission's own word for it among them; `line` the words that say it, where it is no villager's. */
-interface Offer { act: string; line?: string; vars?: { boss: CallStone['name']; n: number }; role?: NeighbourRole; who?: string }
+interface Offer { act: string; line?: string; vars?: { boss: CallStone['name']; n: number }; role?: NeighbourRole; who?: string; id?: Mob['id'] }
 /** What a press would do from here, in talkToNearest's own order; null when it would do nothing. */
 export function actNear(store: GameState): Offer | null {
   const p = playerPoint(store.gameCamera?.position);
@@ -263,7 +263,7 @@ export function actNear(store: GameState): Offer | null {
   if (store.coach) return chestInReach(store.treasureChestsList, store.playerPosition) ? { act: 'chest' } : null;
   if (asksHowDeep(store, p)) return { act: 'deep' };
   const v = listens(store);
-  if (v) return { act: 'talk', role: v.role, who: v.npcName };
+  if (v) return { act: 'talk', role: v.role, who: v.npcName, id: v.id };
   if (chestInReach(store.treasureChestsList, store.playerPosition)) return { act: 'chest' };
   if (!store.shrineHold && unlitShrineNear(p, store.litShrines)) return { act: 'hold' };
   if (store.fishPrompt) return { act: 'fish' };
