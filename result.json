@@ -1,0 +1,75 @@
+[
+ {
+  "who": "host",
+  "name": "hold the night",
+  "ok": false,
+  "error": "81 blows in a row at a coilet 1.6 m off, -0.4 m up, and nobody was hurt | {\"at\":[33.4,53.3,-35.4],\"health\":\"243/290\",\"alive\":true,\"level\":7,\"coins\":438,\"day\":true,\"night\":2,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[\"coilet 1.6 m\"],\"panel\":[]}",
+  "out": null,
+  "game": 411.708,
+  "real": 434.366,
+  "did": {
+   "steps": 12476,
+   "swings": 348,
+   "casts": 60,
+   "dodges": 56,
+   "heavies": 14,
+   "roars": 3,
+   "jumps": 7,
+   "films": 2,
+   "metres": 1920
+  },
+  "said": [
+   "18s pressed for the log and it stayed where it was",
+   "36s night 1 comes: step 0, 0 things lie about",
+   "43s a blow dug the ground, at a zombie 0.6 m off, -5.0 m up, with 200 left",
+   "142s dawn: {\"night\":1,\"held\":1,\"best\":1,\"step\":0,\"low\":1,\"falls\":0,\"level\":6,\"health\":\"249/270\",\"grew\":0}",
+   "245s night 2 comes: step 2, 0 things lie about",
+   "387s dawn: {\"night\":2,\"held\":2,\"best\":2,\"step\":2,\"low\":1,\"falls\":0,\"level\":7,\"health\":\"190/290\",\"grew\":2}"
+  ]
+ },
+ {
+  "who": "second",
+  "name": "hold the night",
+  "ok": false,
+  "error": "no act-prompt on the screen\nError: no act-prompt on the screen\n    at reach (<anonymous>:3103:18)\n    at tap (<anonymous>:3367:26)\n    at Object.talk (<anonymous>:3464:5)\n    at async Object.talk (<anonymous>:5398:4)\n    at async take (<anonymous>:9843:5)\n    at async Object.play (<anonymous>:9936:6)\n    at async Object.play (<anonymous>:11366:11)\n    at async <anonymous>:381:23",
+  "out": null,
+  "game": 3.3,
+  "real": 20.467300000000048,
+  "did": {
+   "steps": 100,
+   "metres": 4
+  },
+  "said": []
+ },
+ {
+  "who": "third",
+  "name": "hold the night",
+  "ok": false,
+  "error": "walking to the star (102, -44) took over 90 s | {\"at\":[1.1,53.5,-4.6],\"health\":\"290/290\",\"alive\":true,\"level\":7,\"coins\":413,\"day\":true,\"night\":2,\"story\":{\"index\":0,\"held\":true},\"missionHere\":null,\"foes\":[],\"panel\":[\"showTradingInterface\"]}",
+  "out": null,
+  "game": 521.4,
+  "real": 555.9419999999999,
+  "did": {
+   "steps": 15800,
+   "swings": 174,
+   "casts": 79,
+   "dodges": 36,
+   "heavies": 4,
+   "roars": 3,
+   "jumps": 97,
+   "films": 1,
+   "metres": 1281
+  },
+  "said": [
+   "17s pressed for the log and it stayed where it was",
+   "34s night 1 comes: step 0, 1 things lie about",
+   "40s a blow dug the ground, at a zombie 3.5 m off, -0.4 m up, with 200 left",
+   "139s dawn: {\"night\":1,\"held\":0,\"best\":0,\"step\":0,\"low\":1,\"falls\":0,\"level\":6,\"health\":\"270/270\",\"grew\":0}",
+   "214s pressed for the log and it stayed where it was",
+   "274s walking to a tree (5, -45) took over 60 s | {\"at\":[1.1,53.5,-4.6],\"health\":\"270/270\",\"alive\":true,\"level\":6,\"coins\":314,\"day\":false,\"night\":",
+   "274s night 2 comes: step 2, 0 things lie about",
+   "384s dawn: {\"night\":2,\"held\":2,\"best\":2,\"step\":2,\"low\":1,\"falls\":0,\"level\":7,\"health\":\"290/290\",\"grew\":2}",
+   "445s walking to a tree (5, -49) took over 60 s | {\"at\":[1.1,53.5,-4.6],\"health\":\"290/290\",\"alive\":true,\"level\":7,\"coins\":413,\"day\":true,\"night\":2"
+  ]
+ }
+]

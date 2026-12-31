@@ -1,0 +1,64 @@
+  12s host   the world is open
+  22s host   lets second in
+  30s second is in: {"land":4294979641,"vigil":{"held":0,"best":0,"step":0,"fed":0,"mark":{"held":0,"step":0},"loads":[{"id":1,"kind":"log","x":2.5,"y":51.85,"z":-1.2999999999999998,"by":null,"n":0}],"next":2,"out":null,"star":0,"beast":0,"dawns":0}}
+  38s host   lets third in
+  44s third  is in: {"land":4294979641,"vigil":{"held":0,"best":0,"step":0,"fed":0,"mark":{"held":0,"step":0},"loads":[{"id":1,"kind":"log","x":2.5,"y":51.85,"z":-1.2999999999999998,"by":null,"n":0}],"next":2,"out":null,"star":0,"beast":0,"dawns":0}}
+  65s second STOP no act-prompt on the screen
+Error: no act-prompt on the screen
+    at reach (<anonymous>:3103:18)
+    at tap (<anonymous>:3367:26)
+    at Object.talk (<anonymous>:3464:5)
+    at async Object.talk (<anonymous>:5398:4)
+    at async take (<anonymous>:9843:5)
+    at async Object.play (<anonymous>:9936:6)
+    at async Object.play (<anonymous>:11366:11)
+    at async <anonymous>:381:23 null {"steps":100,"metres":4} (3 s played in 20 s)
+ 104s second ... 100 steps, {"at":[0.5,53.5,-4],"health":"170/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ 104s host   ... 483 steps, {"at":[17.9,53.4,-15.9],"health":"170/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ 112s third  ... 142 steps, {"at":[-3.5,53,0.9],"health":"170/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ 164s second ... 100 steps, {"at":[0.5,53.5,-4],"health":"170/170","alive":true,"level":1,"coins":0,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ 164s third  ... 896 steps, {"at":[9.2,53,-3.2],"health":"153/170","alive":true,"level":1,"coins":3,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["zombie 1.7 m","zombie 9.1 m"],"panel":[]}
+ 164s host   ... 1226 steps, {"at":[10.3,53,-4.1],"health":"170/170","alive":true,"level":1,"coins":3,"day":false,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 2 m","zombie 10.2 m"],"panel":[]}
+ 224s second ... 100 steps, {"at":[0.5,53.5,-4],"health":"170/170","alive":true,"level":1,"coins":0,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ 224s third  ... 2834 steps, {"at":[-2.7,52.6,10.2],"health":"270/270","alive":true,"level":6,"coins":200,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["pyrehorn 2.2 m"],"panel":[]}
+ 224s host   ... 3162 steps, {"at":[0.6,53,7],"health":"259/270","alive":true,"level":6,"coins":195,"day":false,"night":1,"story":{"index":3},"missionHere":null,"foes":["pyrehorn 2.3 m"],"panel":[]}
+ 284s second ... 100 steps, {"at":[0.5,53.5,-4],"health":"170/170","alive":true,"level":1,"coins":0,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ 284s third  ... 4808 steps, {"at":[-8.4,53,-4.8],"health":"270/270","alive":true,"level":6,"coins":280,"day":true,"night":1,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+ 284s host   ... 5146 steps, {"at":[19.5,53.7,-29.2],"health":"270/270","alive":true,"level":6,"coins":303,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ 344s host   ... 7139 steps, {"at":[14.9,51.8,27.9],"health":"290/290","alive":true,"level":7,"coins":337,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ 344s second ... 100 steps, {"at":[0.5,53.5,-4],"health":"170/170","alive":true,"level":1,"coins":0,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ 344s third  ... 6810 steps, {"at":[1.1,53.5,-4.6],"health":"270/270","alive":true,"level":6,"coins":314,"day":true,"night":1,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":["showTradingInterface"]}
+ 404s second ... 100 steps, {"at":[0.5,53.5,-4],"health":"170/170","alive":true,"level":1,"coins":0,"day":false,"night":2,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ 404s third  ... 9606 steps, {"at":[1.1,53.5,-4.6],"health":"270/270","alive":true,"level":6,"coins":314,"day":false,"night":2,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":["showTradingInterface"]}
+ 404s host   ... 9930 steps, {"at":[0.8,53,-2.1],"health":"290/290","alive":true,"level":7,"coins":337,"day":false,"night":2,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ 464s third  ... 11909 steps, {"at":[1.1,53.5,-4.6],"health":"290/290","alive":true,"level":7,"coins":413,"day":true,"night":2,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":["showTradingInterface"]}
+ 464s second ... 100 steps, {"at":[0.5,53.5,-4],"health":"170/170","alive":true,"level":1,"coins":0,"day":false,"night":2,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ 464s host   ... 12235 steps, {"at":[34.4,53.1,-33.2],"health":"243/290","alive":true,"level":7,"coins":438,"day":true,"night":2,"story":{"index":3},"missionHere":null,"foes":["coilet 1.5 m"],"panel":[]}
+ 479s host     18s pressed for the log and it stayed where it was
+ 479s host     36s night 1 comes: step 0, 0 things lie about
+ 479s host     43s a blow dug the ground, at a zombie 0.6 m off, -5.0 m up, with 200 left
+ 479s host     142s dawn: {"night":1,"held":1,"best":1,"step":0,"low":1,"falls":0,"level":6,"health":"249/270","grew":0}
+ 479s host     245s night 2 comes: step 2, 0 things lie about
+ 479s host     387s dawn: {"night":2,"held":2,"best":2,"step":2,"low":1,"falls":0,"level":7,"health":"190/290","grew":2}
+ 479s host   STOP 81 blows in a row at a coilet 1.6 m off, -0.4 m up, and nobody was hurt | {"at":[33.4,53.3,-35.4],"health":"243/290","alive":true,"level":7,"coins":438,"day":true,"night":2,"story":{"index":3},"missionHere":null,"foes":["coilet 1.6 m"],"panel":[]} null {"steps":12476,"swings":348,"casts":60,"dodges":56,"heavies":14,"roars":3,"jumps":7,"films":2,"metres":1920} (412 s played in 434 s)
+ 524s host   ... 12808 steps, {"at":[33.3,53.3,-35.4],"health":"243/290","alive":true,"level":7,"coins":438,"day":true,"night":2,"story":{"index":3},"missionHere":null,"foes":["coilet 1.5 m"],"panel":[]}
+ 524s second ... 100 steps, {"at":[0.5,53.5,-4],"health":"170/170","alive":true,"level":1,"coins":0,"day":false,"night":2,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ 528s third  ... 12547 steps, {"at":[1.1,53.5,-4.6],"health":"290/290","alive":true,"level":7,"coins":413,"day":true,"night":2,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":["showTradingInterface"]}
+ 584s host   ... 12808 steps, {"at":[33.3,53.3,-35.4],"health":"243/290","alive":true,"level":7,"coins":438,"day":true,"night":2,"story":{"index":3},"missionHere":null,"foes":["coilet 1.5 m"],"panel":[]}
+ 584s second ... 100 steps, {"at":[0.5,53.5,-4],"health":"170/170","alive":true,"level":1,"coins":0,"day":false,"night":2,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ 584s third  ... 14608 steps, {"at":[1.1,53.5,-4.6],"health":"290/290","alive":true,"level":7,"coins":413,"day":true,"night":2,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":["showTradingInterface"]}
+ 600s third    17s pressed for the log and it stayed where it was
+ 600s third    34s night 1 comes: step 0, 1 things lie about
+ 600s third    40s a blow dug the ground, at a zombie 3.5 m off, -0.4 m up, with 200 left
+ 600s third    139s dawn: {"night":1,"held":0,"best":0,"step":0,"low":1,"falls":0,"level":6,"health":"270/270","grew":0}
+ 600s third    214s pressed for the log and it stayed where it was
+ 600s third    274s walking to a tree (5, -45) took over 60 s | {"at":[1.1,53.5,-4.6],"health":"270/270","alive":true,"level":6,"coins":314,"day":false,"night":
+ 600s third    274s night 2 comes: step 2, 0 things lie about
+ 600s third    384s dawn: {"night":2,"held":2,"best":2,"step":2,"low":1,"falls":0,"level":7,"health":"290/290","grew":2}
+ 600s third    445s walking to a tree (5, -49) took over 60 s | {"at":[1.1,53.5,-4.6],"health":"290/290","alive":true,"level":7,"coins":413,"day":true,"night":2
+ 600s third  STOP walking to the star (102, -44) took over 90 s | {"at":[1.1,53.5,-4.6],"health":"290/290","alive":true,"level":7,"coins":413,"day":true,"night":2,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":["showTradingInterface"]} null {"steps":15800,"swings":174,"casts":79,"dodges":36,"heavies":4,"roars":3,"jumps":97,"films":1,"metres":1281} (521 s played in 556 s)
+ 644s host   ... 12808 steps, {"at":[33.3,53.3,-35.4],"health":"243/290","alive":true,"level":7,"coins":438,"day":true,"night":2,"story":{"index":3},"missionHere":null,"foes":["coilet 1.5 m"],"panel":[]}
+ 644s third  ... 15800 steps, {"at":[1.1,53.5,-4.6],"health":"290/290","alive":true,"level":7,"coins":413,"day":true,"night":2,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":["showTradingInterface"]}
+ 644s second ... 100 steps, {"at":[0.5,53.5,-4],"health":"170/170","alive":true,"level":1,"coins":0,"day":false,"night":2,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+
+3 robots together: 0 went to the end; nights held, at best 2
