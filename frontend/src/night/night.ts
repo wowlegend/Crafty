@@ -67,6 +67,7 @@ import type { Flat, Triple } from '../types/place.ts';
 import { seaWholeHere } from '../sea/seaClear.ts';
 import { Vector3 } from 'three';
 import { simStream } from '../game/simRandom.ts';
+import { surely } from '../utils/late.ts';
 
 const _look = new Vector3();
 const _spark = new Vector3();
@@ -93,7 +94,7 @@ export function installNight() {
   startSiegeDirector({ lord: lordsOn ? installLords() : undefined });
   // Where friends hold the night round one fire, its own part comes too (vigil/run.ts).
   let held = false;
-  const holds = ({ vigil }: { vigil: object | null }) => { if (vigil && !held) { held = true; void import('../vigil/run.ts').then(({ installVigil }) => installVigil()); } };
+  const holds = ({ vigil }: { vigil: object | null }) => { if (vigil && !held) { held = true; void surely(() => import('../vigil/run.ts').then(({ installVigil }) => { installVigil(); }))(); } };
   holds(useGameStore.getState());
   useGameStore.subscribe(holds);
   if (lordsOn) watchDeep(useGameStore, { fellAt: () => lastAt });
