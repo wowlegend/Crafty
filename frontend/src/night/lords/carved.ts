@@ -3,8 +3,10 @@
 import * as THREE from 'three';
 import type { Mob } from '../../ecs/entity.ts';
 import { castOf, LIGHT } from '../../powers/elements.ts';
+import { HEARTH_BRAZIER, HEARTH_Y } from '../../world/homeAnchor.ts';
 import { heldParts, HELD_GLOW, heldSky, type HeldParts } from '../../render/heldLook.ts';
 import gearUrl from '../../render/models/lord-gear.glb?url';
+import moreUrl from '../../render/models/lord-mask.glb?url';
 import { glowOf, haloPicture, mirrorGlass, tetherLight } from './looks.ts';
 import { SIGNS } from './signs.ts';
 
@@ -15,20 +17,23 @@ export const ease = (v: number, to: number, k: number) => v + (to - v) * k;
 export interface Told { readonly e: Mob; size: number; tall: number; wide: number; front: number; now: number; dt: number; camera: THREE.Camera }
 export interface Worn { readonly root: THREE.Object3D; step(t: Told): void; dispose(): void }
 
-export { gearUrl };
+export { gearUrl, moreUrl };
 /** Fetch it while the lord is still a shape in the fire, so that it stands armed. */
-export const fetchGear = () => import('../../render/handModel.tsx').then((kit) => kit.loadHeldModel(gearUrl)).catch(() => {});
+export const fetchGear = () => import('../../render/handModel.tsx').then((kit) => Promise.all([gearUrl, moreUrl].map(kit.loadHeldModel))).catch(() => {});
 
-/** The forge's file as this lord wears it: its materials are its own, its shapes the file's. */
-export type Carved = HeldParts;
-export const carve = (gltf: Parameters<typeof heldParts>[0]): Carved => heldParts(gltf, { floor: 0.24, sky: heldSky() });
+/** The forge's files as this lord wears them: the materials are its own, the shapes the files'. */
+export type Carved = Pick<HeldParts, 'parts' | 'at'>;
+export function carve(...files: Parameters<typeof heldParts>[0][]): Carved {
+  const all = files.map((gltf) => heldParts(gltf, { floor: 0.24, sky: heldSky() }));
+  return { parts: all.flatMap((c) => c.parts), at: Object.assign({}, ...all.map((c) => c.at)) };
+}
 export const uncarve = (c: Carved) => { for (const p of c.parts) p.material.dispose(); };
 
 const partsOf = (c: Carved, node: string) => c.parts.filter((p) => p.node === node);
 /** One of the file's things as a mesh of its own. */
 function thing(c: Carved, node: string) {
   const g = new THREE.Group();
-  for (const p of partsOf(c, node)) { const m = new THREE.Mesh(p.geometry, p.material); m.castShadow = m.receiveShadow = p.kind === 'paint'; g.add(m); }
+  for (const p of partsOf(c, node)) { const m = new THREE.Mesh(p.geometry, p.material); m.castShadow = m.receiveShadow = p.kind === 'paint'; m.renderOrder = p.order; g.add(m); }
   return g;
 }
 /** `n` of one of the file's things, in one draw a part. */
@@ -165,6 +170,69 @@ export function spare(c: Carved): Worn {
       shaft.visible = rises > 0.02; shaft.position.y = 3.4 * rises; shaft.scale.set(wide * 0.9 * rises, 7 * rises, wide * 0.9 * rises);
     },
     dispose() { shaft.geometry.dispose(); (shaft.material as THREE.Material).dispose(); },
+  };
+}
+
+/** The two that stay longest go opposite each other. */
+const ROUND_AT = [0, 0.5, 0.25, 0.75];
+/** Laughing masks that go round it, as many as it will still come apart into: with each time it does, half of them go with the other half. */
+export function faces(c: Carved): Worn {
+  const N = 4, meshes = many(c, 'face', N), root = new THREE.Group(), whole = [1, 1, 1, 1];
+  root.add(...meshes);
+  return {
+    root,
+    step({ e, tall, wide, now, dt }) {
+      const left = 2 * (2 - (Number(e.missionPart) || 0)), k = tall * 0.80;
+      for (let i = 0; i < N; i++) {
+        const w = whole[i] = ease(whole[i], i < left ? 1 : 0, 1 - Math.exp(-dt * 5)), a = now / 1900 + ROUND_AT[i] * Math.PI * 2, r = wide * (1.12 + 0.8 * (1 - w)), laughs = Math.max(0, Math.sin(now / 1500 + i * 1.6)) ** 8;
+        _q.setFromEuler(_e.set(-0.10 + 0.22 * laughs * Math.sin(now / 55), -a + Math.PI / 2, 0.30 * Math.sin(now / 800 + i * 2.1), 'YXZ'));
+        _m.compose(_p.set(Math.cos(a) * r, tall * (0.60 + 0.10 * Math.sin(now / 900 + i * 1.7)) + 0.9 * (1 - w), Math.sin(a) * r), _q, _s.setScalar(Math.max(0.001, k * w)));
+        lay(meshes, i);
+      }
+      sent(meshes);
+    },
+    dispose() { for (const m of meshes) m.dispose(); },
+  };
+}
+
+const THIRST = new THREE.Color('#2F9BFF'), FED = new THREE.Color('#FF8A2A');
+/** The great jar on its back, cold and blue while it is empty. While it drinks, the Hearth's own fire is drawn over in drops and fills it. */
+export function jar(c: Carved): Worn {
+  const N = 18, root = new THREE.Group(), vessel = new THREE.Group(), fill = thing(c, 'fill'), light = partsOf(c, 'fill')[0];
+  const sip = glowOf(haloPicture(), '#FF9A3A', 2.4), drops = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), sip, N), halo = glowOf(haloPicture(), SIGNS.thirsting.colour, 1), shine = new THREE.Mesh(drops.geometry, halo);
+  drops.frustumCulled = false; drops.renderOrder = shine.renderOrder = 5;
+  fill.position.fromArray(c.at.fill);
+  vessel.add(thing(c, 'jar'), fill);
+  root.add(vessel, drops, shine);
+  let drinks = 0, full = 0;
+  const at = new THREE.Vector3(), from = new THREE.Vector3();
+  return {
+    root,
+    step({ e, tall, front, now, dt, camera }) {
+      drinks = ease(drinks, e.missionDrinks ? 1 : 0, 1 - Math.exp(-dt * 3));
+      full = ease(full, 1 - 0.7 ** (Number(e.missionSips) || 0), 1 - Math.exp(-dt * 1.6));
+      const k = Math.max(1.5, tall * 0.62) / 0.47, slosh = Math.sin(now / 380) * (0.03 + 0.05 * drinks);
+      vessel.scale.setScalar(k); vessel.position.set(0, tall * 0.42, -front * 0.6); vessel.rotation.set(-0.30 + slosh, 0, 0.5 * slosh);
+      fill.scale.y = 0.12 + 0.88 * full;
+      if (light?.kind === 'glow') light.material.color.copy(THIRST).lerp(FED, Math.min(1, full * 2.2)).multiplyScalar(1.1 + 0.5 * full + 0.15 * Math.sin(now / 160));
+      _q.setFromAxisAngle(UP, -e.rotation).multiply(camera.quaternion);
+      at.copy(vessel.position); at.y += 0.2 * k;
+      shine.position.copy(at); shine.quaternion.copy(_q); shine.scale.setScalar(k * (0.75 + 0.1 * Math.sin(now / (e.missionThirst ? 120 : 380))));
+      halo.color.copy(THIRST).lerp(FED, Math.min(1, full * 2.2)).multiplyScalar(0.5 + 0.4 * full);
+      drops.visible = drinks > 0.03;
+      if (!drops.visible) return;
+      // From the fire's top to the jar's mouth, in the body's own turn.
+      root.getWorldPosition(from);
+      from.set(HEARTH_BRAZIER.x - from.x, HEARTH_Y + 2.6 - from.y, HEARTH_BRAZIER.z - from.z).applyAxisAngle(UP, -e.rotation);
+      at.y += 0.24 * k;
+      for (let i = 0; i < N; i++) {
+        const u = (i / N + now / 1100) % 1, size = (0.62 - 0.34 * u) * drinks;
+        _p.lerpVectors(from, at, u); _p.y += Math.sin(u * Math.PI) * 1.2;
+        drops.setMatrixAt(i, _m.compose(_p, _q, _s.setScalar(size)));
+      }
+      drops.instanceMatrix.needsUpdate = true;
+    },
+    dispose() { halo.dispose(); sip.dispose(); drops.geometry.dispose(); drops.dispose(); },
   };
 }
 

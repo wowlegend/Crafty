@@ -1,6 +1,6 @@
-// Gear.tsx: what a lord's natures look like on it, so that a child sees at once what it is and what still protects it: a mirror of turning panes, a face of
-// stone, a mantle of fire, a seam it will come apart along, dark lamps on their tethers, eyes in the dark, a stolen spell held up, the light of a
-// second life. All of it follows the body (`missionSize`, its `mission...` fields) and is written by hand each frame: nothing here redraws React.
+// Gear.tsx: what a lord's natures look like on it, so that a child sees at once what it is and what still protects it: shards of a mirror, a king's face
+// in stone, a mantle of fire, the masks of those it will come apart into, dark lamps on their tethers, eyes in the dark, a stolen spell held up, the
+// jar it drinks the fire into, the sun of a second life. What is carved is in carved.ts, what is only light is here. All of it follows the body (`missionSize`, its `mission...` fields) and is written by hand each frame: nothing here redraws React.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
@@ -9,10 +9,9 @@ import { useHeldModel } from '../../render/playerRender.tsx';
 import { PooledLight } from '../../render/lightPool.jsx';
 import { realDelta, worldDelta, worldNow } from '../../game/worldClock.ts';
 import { castOf, LIGHT } from '../../powers/elements.ts';
-import { HEARTH_BRAZIER, HEARTH_Y } from '../../world/homeAnchor.ts';
 import { lampsUp, lordsUp, naturesOf, thrown } from './fight.ts';
-import { carve, ease, earth, gearUrl, lanterns, mirror, prize, spare, stoneFace, uncarve, type Carved, type Told, type Worn } from './carved.ts';
-import { flameSheets, glowOf, haloPicture, seamLight, tetherLight } from './looks.ts';
+import { carve, ease, earth, faces, gearUrl, jar, lanterns, mirror, moreUrl, prize, spare, stoneFace, uncarve, type Carved, type Told, type Worn } from './carved.ts';
+import { flameSheets, glowOf, haloPicture, tetherLight } from './looks.ts';
 import { SIGNS } from './signs.ts';
 import type { Nature } from './rules.ts';
 
@@ -44,52 +43,6 @@ function mantle(): Worn {
   };
 }
 
-/** Where it will come apart: a torn disc of light down its middle, till it is as small as it gets. */
-function seam(): Worn {
-  const material = seamLight(SIGNS.many.colour), mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material);
-  mesh.renderOrder = 4; mesh.rotation.y = Math.PI / 2;
-  return {
-    root: mesh,
-    step({ e, tall, wide, now }) {
-      const left = 2 - (Number(e.missionPart) || 0), beat = 1 + 0.06 * Math.sin(now / 210);
-      mesh.visible = left > 0;
-      mesh.position.y = tall * 0.5; mesh.scale.set(wide * 2.5 * beat, tall * 1.5 * beat, 1);
-    },
-    dispose() { mesh.geometry.dispose(); material.dispose(); },
-  };
-}
-
-/** The blue of its thirst in its chest, and the Hearth's own fire drawn into it while it drinks. */
-function gullet(): Worn {
-  const N = 18, halo = glowOf(haloPicture(), SIGNS.thirsting.colour, 1.7), heart = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), halo), root = new THREE.Group();
-  const sip = glowOf(haloPicture(), '#FF9A3A', 2.4), drops = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), sip, N);
-  drops.frustumCulled = false; heart.renderOrder = drops.renderOrder = 5;
-  root.add(heart, drops);
-  let drinks = 0;
-  return {
-    root,
-    step({ e, tall, wide, now, dt, camera }) {
-      drinks = ease(drinks, e.missionDrinks ? 1 : 0, 1 - Math.exp(-dt * 3));
-      root.getWorldPosition(_a);
-      _q.setFromAxisAngle(UP, -e.rotation).multiply(camera.quaternion);
-      heart.quaternion.copy(_q);
-      heart.position.set(0, tall * 0.55, wide * 0.5);
-      heart.scale.setScalar(tall * (0.62 + 0.1 * Math.sin(now / (e.missionThirst ? 120 : 380))));
-      drops.visible = drinks > 0.03;
-      if (!drops.visible) return;
-      // From the fire's top to its mouth, in the body's own turn.
-      _b.set(HEARTH_BRAZIER.x - _a.x, HEARTH_Y + 2.6 - _a.y, HEARTH_BRAZIER.z - _a.z).applyAxisAngle(UP, -e.rotation);
-      for (let i = 0; i < N; i++) {
-        const k = (i / N + now / 1100) % 1, size = (0.55 - 0.3 * k) * drinks;
-        _p.set(_b.x * (1 - k), _b.y + (tall * 0.6 - _b.y) * k + Math.sin(k * Math.PI) * 0.9, _b.z * (1 - k) + wide * 0.5 * k);
-        drops.setMatrixAt(i, _m.compose(_p, _q, _s.set(size, size, size)));
-      }
-      drops.instanceMatrix.needsUpdate = true;
-    },
-    dispose() { halo.dispose(); sip.dispose(); heart.geometry.dispose(); drops.geometry.dispose(); drops.dispose(); },
-  };
-}
-
 /** Two eyes, which is all the dark leaves of it; and a breath of its own colour at its feet. */
 function eyes(): Worn {
   const material = glowOf(haloPicture(), SIGNS.veiled.colour, 3.2), breath = glowOf(haloPicture(), SIGNS.veiled.colour, 0.5), root = new THREE.Group(), two = [0, 1].map(() => new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material));
@@ -110,7 +63,7 @@ function eyes(): Worn {
   };
 }
 
-const MAKE: Readonly<Partial<Record<Nature, (c: Carved) => Worn>>> = { mirrored: mirror, stone: stoneFace, unburnt: mantle, many: seam, thirsting: gullet, digging: earth, veiled: eyes, thieving: prize, twice: spare };
+const MAKE: Readonly<Partial<Record<Nature, (c: Carved) => Worn>>> = { mirrored: mirror, stone: stoneFace, unburnt: mantle, many: faces, thirsting: jar, digging: earth, veiled: eyes, thieving: prize, twice: spare };
 
 /** From a body's own point down to its foot, less the crest it wears, which `bodyTop` counts (render/CharacterBody.tsx). */
 const CROWN_M = 0.5 - 0.35;
@@ -118,8 +71,8 @@ const CROWN_M = 0.5 - 0.35;
 export function Gear({ e }: { e: Mob }) {
   const root = useRef<THREE.Group>(null), at = useRef({ x: e.position.x, y: e.position.y, z: e.position.z, size: 0.4, turn: e.rotation });
   const told = useMemo((): Told => ({ e, size: 1, tall: 1, wide: 1, front: 1, now: 0, dt: 0, camera: new THREE.Camera() }), [e]);
-  const natures = naturesOf(e), model = useHeldModel(gearUrl)?.gltf;
-  const carved = useMemo(() => (model ? carve(model) : null), [model]), worn = useMemo(() => (carved ? natures.map((n) => MAKE[n]?.(carved)).filter((w) => w !== undefined) : []), [natures, carved]);
+  const natures = naturesOf(e), model = useHeldModel(gearUrl)?.gltf, more = useHeldModel(moreUrl)?.gltf;
+  const carved = useMemo(() => (model && more ? carve(model, more) : null), [model, more]), worn = useMemo(() => (carved ? natures.map((n) => MAKE[n]?.(carved)).filter((w) => w !== undefined) : []), [natures, carved]);
   useEffect(() => () => { if (carved) uncarve(carved); }, [carved]);
   useEffect(() => () => { for (const w of worn) w.dispose(); }, [worn]);
   useFrame(({ camera }, frameDelta) => {
