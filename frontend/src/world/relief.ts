@@ -5,6 +5,7 @@
 import { CHUNK_SIZE } from './chunkLayout.ts';
 import { packIndices, packUvs } from './chunkPayload.ts';
 import type { LandMesh } from './mesher.ts';
+import type { Free } from './reliefRests.ts';
 import { SMOOTH_CUT, SMOOTH_WHOLE, SMOOTH_WORN } from './smoothSurface.ts';
 
 /** The surface's upward lean at which the cutting begins, just past what feet can stand on (game/grounding.ts), and at which it is all cut. */
@@ -75,13 +76,17 @@ export interface Cliffs {
   surface: ReturnType<typeof packIndices>; plain: number;
 }
 
-/** Chunk (cx, cz)'s cliffs. Null where nothing is steep. */
-export function carveCliffs({ positions: p, normals: n, colors: c, ao, indices, surfaceIndexCount: ends = indices.length }: LandMesh, cx: number, cz: number): Cliffs | null {
+/** Chunk (cx, cz)'s cliffs. Null where nothing is steep. `free` tells how much of the wear a place on the surface may have, 0 to 1 (reliefRests.ts). */
+export function carveCliffs({ positions: p, normals: n, colors: c, ao, indices, surfaceIndexCount: ends = indices.length }: LandMesh, cx: number, cz: number, free: Free | null = null): Cliffs | null {
   const count = p.length / 3, wide = new Float32Array(count), x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE;
   let any = false;
-  // A corner says for itself how much of it is cut, by what every chunk that has it knows: its lean, and whether a hole or a cave is beside it. Going by the
+  // A corner says for itself how much of it is cut, by what every chunk that has it knows: its lean, whether a hole or a cave is beside it, and what stands against it. Going by the
   // triangles round it left the corners of a seam worn back in one chunk and not in the other, and a slit a metre deep between the two.
-  for (let v = 0; v < count; v++) if (c[v * 3 + 2] === SMOOTH_WHOLE) { const k = ramp(EASY, STEEP, n[v * 3 + 1]); wide[v] = k; any ||= k > 0; }
+  for (let v = 0; v < count; v++) if (c[v * 3 + 2] === SMOOTH_WHOLE) {
+    let k = ramp(EASY, STEEP, n[v * 3 + 1]);
+    if (k > 0 && free) k *= free(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]);
+    wide[v] = k; any ||= k > 0;
+  }
   if (!any) return null;
   const plain: number[] = [], cut: number[] = [];
   const P: number[] = [], N: number[] = [], C: number[] = [], A: number[] = [], U: number[] = [], I: number[] = [], known = new Map<number, number>();

@@ -58,3 +58,29 @@ describe('a hole dug beside a cliff', () => {
     }
   });
 });
+
+describe('a block set against a cliff', () => {
+  it('has the stone at its back, whichever chunk that stone is in', () => {
+    let steep = 0;
+    // Column 15 is a chunk's last, so half the stone behind these is the next chunk's.
+    for (const [cx, cz] of [[62, -109], [65, -108], [66, -110], [68, -110]] as const) {
+      const m = chunk(cx, cz), { positions: p, normals: n } = m;
+      chunk(cx + 1, cz);
+      const v = [...m.indices.subarray(0, m.surfaceIndexCount)].find((i) => n[i * 3 + 1]! < 0.45 && p[i * 3]! > 14.8 && p[i * 3]! < 15.4 && p[i * 3 + 2]! > 3 && p[i * 3 + 2]! < 13 && Math.abs(n[i * 3 + 2]!) > 0.8);
+      if (v === undefined) continue;
+      const cell = [0, 1, 2].map((k) => Math.floor(p[v * 3 + k]! + n[v * 3 + k]! * 0.8));
+      if (cell[0]! > 15) continue;
+      edit(cx, cz, cell, 3);
+      steep += 1;
+      for (const [x, from] of [[cx, 0], [cx + 1, 16]] as const) {
+        const c = chunk(x, cz).cliffs!;
+        for (let i = 0; i < c.positions.length / 3; i++) {
+          const u = c.uvs[i * 2]!, w = c.uvs[i * 2 + 1]!, at = [c.positions[i * 3]! + u + from, c.positions[i * 3 + 1]!, c.positions[i * 3 + 2]! + w];
+          if (Math.hypot(...at.map((a, k) => Math.max(cell[k]! - a, 0, a - cell[k]! - 1))) < 0.95) expect(Math.hypot(u, w), `behind ${cell} of ${cx}, ${cz}`).toBeLessThan(0.35);
+        }
+      }
+      expect(slit(cx, cz)).toBeLessThan(0.2);
+    }
+    expect(steep, 'SETUP: no block was set').toBeGreaterThan(1);
+  });
+});
