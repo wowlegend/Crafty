@@ -5,7 +5,7 @@ import {
 } from 'three/tsl';
 import * as THREE from 'three';
 import { LOADED_MASK_SIZE, CHUNK_SIZE } from './loadedChunks.ts';
-import { FAR_LEVELS } from './farLevels.ts';
+import { FAR_LEVELS, FAR_STEP } from './farLevels.ts';
 import { RING_CELLS, MORPH_FROM, MORPH_TO } from './farPatches.ts';
 import { coarser, heightAtTexel, holding, readKey, readLand, crownsOver } from './farLandMaps.ts';
 import { paintLand } from './farGround.ts';
@@ -40,7 +40,8 @@ const SKIRT_M = 5.5, SKIRT_FROM = 1.92;
 export interface ChunkCut { tex: THREE.Texture; origin: THREE.Vector2 }
 /**
  * The far land's material. `step` is the grid's stride in cells (world/farPatches.js patchGrid), `forest` a uniform vec2:
- * metres from which the forest's roof takes over from single trees, and by which it has. `cut` is given for the patches that share ground with loaded chunks.
+ * metres from which the forest's roof takes over from single trees, and by which it has. `cut` is given for the patches that share ground with loaded
+ * chunks, whose own grid has every cell.
  */
 export function createFarLandNodeMaterial({ step = 1, forest = uniform(new THREE.Vector2(450, 640)), cut = null }: { step?: number; forest?: UniformNode<'vec2'>; cut?: ChunkCut | null } = {}) {
   const live = {
@@ -55,14 +56,20 @@ export function createFarLandNodeMaterial({ step = 1, forest = uniform(new THREE
   const own = int(patch.w);
   const g = positionGeometry.xz;
   const at = patch.xy.add(g.mul(patch.z));
-  const coarse = patch.xy.add(g.sub(mod(g, step * 2)).mul(patch.z));
-  const away = at.sub(cameraPosition.xz).length();
-  const ring = away.div(patch.z.mul(RING_CELLS));
+  const ring = at.sub(cameraPosition.xz).length().div(patch.z.mul(RING_CELLS));
   const level = holding(at, own).toVar();
   const slide = select(own.lessThan(FAR_LEVELS - 1), clamp(ring.sub(MORPH_FROM).div(MORPH_TO - MORPH_FROM), 0, 1), float(0)).toVar();
-  const ground = mix(heightAtTexel(at, level, own), heightAtTexel(coarse, holding(coarse, coarser(own)), coarser(own)), slide).toVar();
-  const stand = mix(at, coarse, slide);
-  const skirt = cut ? insideLoaded(stand, cut.tex, uniform(cut.origin)).sub(SKIRT_FROM).max(0).mul(step === 1 ? 3 : 1.2) : float(0);
+  /** Where the vertex at `v` stands: x, height, z. */
+  const placed = (v: Node<'vec2'>) => {
+    const here = patch.xy.add(v.mul(patch.z)), coarse = patch.xy.add(v.sub(mod(v, step * 2)).mul(patch.z)), flat = mix(here, coarse, slide);
+    return vec3(flat.x, mix(heightAtTexel(here, holding(here, own), own), heightAtTexel(coarse, holding(coarse, coarser(own)), coarser(own)), slide), flat.y);
+  };
+  // The patches at the chunks' edge have every cell of the map, or a cliff's gullies stand metres behind the chunk that ends in them. Where the
+  // others have every second one, a vertex between two of theirs stands on their line, so no crack opens.
+  const seam = select(g.y.equal(0).or(g.y.equal(FAR_STEP)), vec2(mod(g.x, step), 0), select(g.x.equal(0).or(g.x.equal(FAR_STEP)), vec2(0, mod(g.y, step)), vec2(0)));
+  const spot = (cut && step > 1 ? placed(g.sub(seam)).add(placed(g.add(seam))).mul(0.5) : placed(g)).toVar();
+  const stand = spot.xz, ground = spot.y;
+  const skirt = cut ? insideLoaded(stand, cut.tex, uniform(cut.origin)).sub(SKIRT_FROM).max(0).mul(3) : float(0);
   const world = vec3(stand.x, ground.sub(0.06).sub(skirt), stand.y);
   const vWorld = varying(world, 'vFarWorld');
   const vLevel = varying(float(level), 'vFarLevel').setInterpolation('flat');

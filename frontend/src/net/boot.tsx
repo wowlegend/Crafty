@@ -4,7 +4,7 @@ import React, { type ReactElement } from 'react';
 import { lyingAbout } from '../ecs/lying.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { buildSaveData, asRespawned, type Stored } from '../game/saveSchema.ts';
-import { listWorlds, readWorld, writeWorld, mintWorldId, emptyPlaceholder } from '../game/worldSaves.js';
+import { deletedByHand, listWorlds, readWorld, writeWorld, mintWorldId, emptyPlaceholder } from '../game/worldSaves.js';
 import { forgetLoad, takeBootNote, visitorsWorld } from '../game/worldBoot.js';
 import { sessionStore } from '../game/worldSwitch.js';
 import { readPrologueEligible } from '../game/prologueFlags.ts';
@@ -39,8 +39,8 @@ export function saveHome(home: Home, slot: string | null) {
     const live = st.isAlive === false ? asRespawned(built) : built;
     if (!home.id) home.id = mintWorldId();
     const entry = listWorlds().find((w) => w.id === home.id);
-    // Their own world was deleted, in the World Manager or another tab: nothing is left to save, or to keep them here.
-    if (savedAt && !entry) { useGameStore.setState({ _slotDeleted: true }); return false; }
+    // They deleted their own world in another tab: nothing is left to save, or to keep them here. One that is only gone from the list is saved again.
+    if (!entry && deletedByHand(home.id)) { useGameStore.setState({ _slotDeleted: true, slotConflict: { id: home.id, deleted: true } }); return false; }
     // The same character is being played in another tab, which saved since: this one stops, as a world's own save does.
     if (entry?.saved_at && savedAt && entry.saved_at > savedAt) {
       if (!st.slotConflict) useGameStore.setState({ slotConflict: { id: home.id } });

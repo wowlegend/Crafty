@@ -365,6 +365,20 @@ describe('one ship, two browsers', () => {
     expect(struck, 'here the host\'s ball tells the friend\'s page').toEqual({ host: 1, guest: 1 });
   });
 
+  it('a friend\'s shot is one blow to the giant, and it stops the ball on both pages', () => {
+    beside(host); beside(guest); run(0.4);
+    guest.ship.use();
+    const far = guest.ship.hull().z - 40, felt = { host: 0, guest: 0 }, stops = { host: 0, guest: 0 };
+    for (const [name, b] of [['host', host], ['guest', guest]]) b.GameMethods.mission = { deck: () => null, struckBySpell: (p, weight) => { if (p.z > far) return false; felt[name] += weight; stops[name]++; return true; } };
+    guest.camera.rotation.set(-0.1, 0, 0);
+    run(0.3);
+    guest.ship.verb();
+    run(3);
+    for (const b of [host, guest]) delete b.GameMethods.mission;
+    expect(stops).toEqual({ host: 1, guest: 1 });
+    expect(felt.host + felt.guest).toBeCloseTo(0.99);
+  });
+
   it('only whoever has the wheel may say where she is, and nonsense says nothing', () => {
     const was = { ...host.ship.hull() }, words = guest.encodeVessel('sloop', 0, 1e9, Array.from({ length: 17 }, () => 500));
     for (const buf of [words, words.slice(0, 40), guest.encodeVessel('sloop', 1, 1e9, [NaN]), guest.encodeVessel('raft', 1, 1e9, [1])]) { net.b.sendFast(buf); net.b.sendFast(buf); }

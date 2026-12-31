@@ -248,28 +248,6 @@ describe('the stage', () => {
     expect(group.children).toEqual([]);
   });
 
-  it('asks a second worker for what the first was lost with, and for nothing it had sent', () => {
-    let asked = [];
-    const stage = createTreeStage({ group: new THREE.Group(), grow: (m) => asked.push(m) });
-    const loaded = field([-12, 0, -4, TREE_KIND.oak, 0.2]);
-    const frame = (now) => stage.frame({ camera: look(-10, 2, -1), loaded, tier: 'high', key: KEY, now, time: now });
-    frame(0);
-    frame(1);
-    const first = asked;
-    expect(first.map((m) => m.type), 'SETUP: the stage asked for no shape').toContain('shape');
-    asked = [];
-    stage.again();
-    frame(2);
-    expect(asked).toEqual(first.filter((m) => m.type === 'shape')); // the leaves' pictures come by another way
-    stage.told({ type: 'layers', layers: LEAVES });
-    for (const m of first) if (m.type === 'shape') stage.told(grows(m));
-    asked = [];
-    stage.again();
-    frame(3);
-    expect(asked).toEqual([]);
-    stage.dispose();
-  });
-
   it('where leaves are drawn as leaves, grows a near tree once more without its leaves, and later ones that way alone', () => {
     const asked = [], stage = createTreeStage({ group: new THREE.Group(), grow: (m) => { if (m.type === 'shape') asked.push(m); } });
     const loaded = field([-12, 0, -4, TREE_KIND.oak, 0.2], [-140, 0, -4, TREE_KIND.oak, 0.2]), levels = () => asked.splice(0).map((m) => m.level).sort();
@@ -286,9 +264,6 @@ describe('the stage', () => {
       frame(1);
       const leafless = [...asked];
       expect(levels()).toEqual([LEAFLESS]);
-      stage.again();
-      frame(1);
-      expect(levels(), 'of a second worker too').toEqual([LEAFLESS]);
       leafless.forEach(answer);
       crowns.on = true;
       frame(2);

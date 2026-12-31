@@ -249,6 +249,13 @@ export function stepCrawlingCharacter(inst: CharacterInstance, crawling: Crawlin
   return dead;
 }
 
+/** It slept before anybody saw it, so it lies there from its first frame, each at another breath. */
+export function foundAsleep(inst: CharacterInstance) {
+  inst.recorded?.body.play('sleep', { at: inst.phase * 4000, blend: 0 });
+  if (inst.crawling) inst.crawling.lies = 1;
+  inst.takenWeight = 1;
+}
+
 const _q = new THREE.Quaternion();
 const _e = new THREE.Euler(0, 0, 0, 'YXZ');
 const LOOK_YAW = 1.05;

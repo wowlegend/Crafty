@@ -1,12 +1,13 @@
 // LionsView.tsx: the two lions awake (lions.ts): their eyes on whoever is between them, and the light that fills their ring for
 // the one who comes through it backwards.
-import { useMemo, useRef } from 'react';
+import { useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '../../store/useGameStore';
 import { worldDelta, worldNow } from '../../game/worldClock.ts';
 import { PooledLight } from '../../render/lightPool.jsx';
 import { film, light, patch } from '../glows.ts';
+import { useOwn } from '../ownStuff.ts';
 import { OPEN } from './kind.ts';
 import { RING } from './lions.ts';
 import type { Statue } from './statues.ts';
@@ -20,7 +21,7 @@ let kept: { halo: THREE.BufferGeometry; film: THREE.BufferGeometry; eye: THREE.B
 export function LionsSecret({ at: gate, secrets }: { at: Statue; secrets: Secrets }) {
   const open = useGameStore((s) => { void s.missions; return secrets.found(gate.key) >= OPEN; });
   const k = (kept ??= { halo: patch(2), film: film(RING.r), eye: new THREE.SphereGeometry(1, 14, 10) });
-  const own = useMemo(() => ({ look: light(), veil: light(), eye: new THREE.MeshBasicMaterial({ color: '#FFC24A', transparent: true, opacity: 0, toneMapped: false }) }), []);
+  const own = useOwn(() => ({ look: light(), veil: light(), eye: new THREE.MeshBasicMaterial({ color: '#FFC24A', transparent: true, opacity: 0, toneMapped: false }) }));
   const eyes = useRef<THREE.Group>(null), veil = useRef<THREE.Mesh>(null), v = useRef({ eyes: 0, veil: 0 }).current;
   useFrame(({ camera }, delta) => {
     if (!eyes.current || !veil.current) return;

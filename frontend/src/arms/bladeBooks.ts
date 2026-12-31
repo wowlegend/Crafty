@@ -45,9 +45,11 @@ export function damageBy(body: RefObject<RapierRigidBody | null>, wallAt: Stance
     hurt(e: Mob, share, blow, move) {
       const reeled = isStaggered(e, worldNow()), s = strikeOf(move);
       s.first = fresh;
-      if (!bladeMeets(s, e, Math.round(s.dealt * share * s.moves.might), great(move), blow.dir)) return e.crusted ? 'immune' : null;
+      const wounds = bladeMeets(s, e, Math.round(s.dealt * share * s.moves.might), great(move), blow.dir);
+      if (!wounds && !e.crusted) return null;
       if (fresh && !met) echoRings(s);
-      met = true;
+      met = true; // a blade that rings on a crust has met something, as a thrown axe has (strike.ts)
+      if (!wounds) return 'immune';
       if (fresh) { fresh = false; GameMethods.blowLanded?.(e); }
       if (spent(e)) return 'killed';
       return !reeled && isStaggered(e, worldNow()) ? 'broke' : null;

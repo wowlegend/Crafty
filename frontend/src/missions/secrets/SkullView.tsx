@@ -1,5 +1,5 @@
 // SkullView.tsx: the dragon's skull (skull.ts): the glint up its nose, the frost that gathers there, and the sneeze.
-import { useMemo, useRef } from 'react';
+import { useRef } from 'react';
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useGameStore } from '../../store/useGameStore';
@@ -7,6 +7,7 @@ import { worldNow } from '../../game/worldClock.ts';
 import { Burst } from '../Burst.tsx';
 import type { Look } from '../pieces.tsx';
 import { light, patch, roll } from '../glows.ts';
+import { useOwn } from '../ownStuff.ts';
 import { OPEN } from './kind.ts';
 import { NOSE, SNEEZE } from './skull.ts';
 import type { Statue } from './statues.ts';
@@ -21,7 +22,7 @@ const m = new THREE.Matrix4(), q = new THREE.Quaternion(), turn = new THREE.Quat
 export function SkullSecret({ at: skull, secrets }: { at: Statue; secrets: Secrets }) {
   const n = useGameStore((s) => { void s.missions; return secrets.found(skull.key); }), open = n >= OPEN;
   const k = (kept ??= { halo: patch(2), puff: patch(1.4), star: new THREE.OctahedronGeometry(1, 0).scale(0.55, 1, 0.55), gold: new THREE.MeshBasicMaterial({ color: '#FFB838', toneMapped: false }) });
-  const own = useMemo(() => ({ glint: light(undefined, 0.9), air: light('#DCEEFF', 0.6) }), []);
+  const own = useOwn(() => ({ glint: light(undefined, 0.9), air: light('#DCEEFF', 0.6) }));
   const root = useRef<THREE.Group>(null), glint = useRef<THREE.Group>(null), puffs = useRef<THREE.InstancedMesh>(null);
   /** When he sneezed, for whoever was there to see it. */
   const blew = () => { const ago = secrets.skull.sneezed(); return open && ago < 6000 ? worldNow() - ago : -1; };

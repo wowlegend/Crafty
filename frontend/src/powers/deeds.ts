@@ -14,7 +14,7 @@ import { offFace, spreadsTo } from '../world/onTheGround.ts';
 import { slideMob } from '../game/mobSlide.ts';
 import { bossCombat, BOSS_TARGET_ID, BOSS_BODY_RADIUS } from '../game/bossCombat.js';
 import { mindOf, playerBlow } from '../combat/damage.ts';
-import { bodyRadius } from '../game/mobSlide.ts';
+import { OVER_STEPS_M, bodyRadius } from '../game/mobSlide.ts';
 import { KIND, type Element, type Tint } from './elements.ts';
 import { fling, hang, heightOf } from './bodies.ts';
 import { woken } from './build.ts';
@@ -47,6 +47,8 @@ export function nearest(at: Point, r: number, but?: Mob, up = 4.5, may: (e: Mob)
  *  which is not ground. `feet` is where one who struck from there would stand. */
 export const opens = (from: Point, e: Mob, feet = from.y - 1.1) =>
   blowLands(useGameStore.getState().getMobFloor, from, feet, e.position, feetOf(e)) && (GameMethods.wallBetween?.(from, middle(e, heightOf(e))) ?? null) === null;
+/** The same between two monsters, from over the steps the first may stand in. */
+export const opensFrom = (e: { position: Point }, o: Mob) => opens({ x: e.position.x, y: e.position.y + OVER_STEPS_M, z: e.position.z }, o, feetOf(e));
 /** `nearest`, but for whoever a wall hides from that place. */
 export const inOpen = (at: Point, r: number, up?: number, may = mayHold) => nearest(at, r, undefined, up, may).filter((e) => opens(at, e));
 /** The same of a place on the ground. */
@@ -91,7 +93,7 @@ function lands(by: By) {
 export const world: World = {
   now: worldNow,
   blow: () => playerBlow(useGameStore.getState()),
-  near: (e, r) => nearest(e.position, r, e).filter((m) => opens(e.position, m, feetOf(e))),
+  near: (e, r) => nearest(e.position, r, e).filter((m) => opensFrom(e, m)),
   hurt(e: Mob, damage: number, h: Hurt) {
     const [blow, tick] = SOURCE[h.by];
     if (!(damage > 0)) return;

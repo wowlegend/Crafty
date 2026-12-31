@@ -16,6 +16,7 @@ import { getInput, resetInput, setActive } from '../../src/input/inputState.ts';
 import { EVENTS, emit } from '../../src/game/eventBus.ts';
 import { setFriends } from '../../src/net/players.ts';
 import { keepFilm, leaveFilm, useRecorded } from '../../src/night/recorded/recorded.ts';
+import { setNetRole } from '../../src/net/role.ts';
 import { useGameStore } from '../../src/store/useGameStore.tsx';
 import { HUD } from '../../src/ui/HUD.tsx';
 import { MenuSystem } from '../../src/ui/MenuSystem.tsx';
@@ -163,4 +164,18 @@ it('Respawn and Resume answer a finger while the other thumb holds the stick, wh
   act(() => { setActive(false); });
   lift('resume-button');
   expect(where()).toEqual({ live: true, paused: false, title: false });
+});
+
+it('a host who rests at Paused reads at once that the world goes on when a friend comes in, and that it stands again when the last has gone', () => {
+  setNetRole('host');
+  render(<Game />);
+  act(() => { setActive(true); });
+  act(() => { setActive(false); });
+  const says = (line) => expect(paused().textContent).toContain(STRINGS.en[line]);
+  says('ui.paused');
+  act(() => { setFriends([{ id: 1, x: 0, y: 0, z: 0, alive: true }]); });
+  says('ui.goes_on'); says('ui.goes_on_hint');
+  act(() => { setFriends([]); });
+  says('ui.paused');
+  setNetRole('solo');
 });

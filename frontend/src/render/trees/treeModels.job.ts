@@ -14,7 +14,7 @@ import { CUT } from '../../world/treeCut.ts';
 type Ask = { type: 'layers' } | { type: 'shape'; kind: TreeKind | RuinKind; variant: number; level: number; part?: undefined } | { type: 'shape'; kind: TreeKind; variant: number; part: TreePart };
 
 export const job = (data: Ask, tell: Tell): unknown => {
-  if (data.type === 'layers') return fetchLeafLayers().then((layers) => tell({ type: data.type, layers }, [...layers.detail, ...layers.relief].map((l) => l.data.buffer)));
+  if (data.type === 'layers') return fetchLeafLayers().then((layers) => tell({ type: data.type, layers }, [...layers.detail, ...layers.relief].map((l) => l.data.buffer), !layers.lost));
   const { kind, variant } = data;
   // `from`: the level of the first of what was grown.
   const send = (shape: string, from: number, grown: readonly Grown[], twigs?: Uint32Array) => tell({ type: 'shape', shape, from, grown, twigs }, grown.flatMap((g) => [g.place.buffer, g.look.buffer, g.index.buffer]) as ArrayBuffer[]);

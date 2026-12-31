@@ -1,7 +1,7 @@
 // placeModels.ts: the painted models of places, asked of the worker that reads them (render/place.job.ts).
 import type * as THREE from 'three';
 import { helper, type Helper } from '../utils/helpers.ts';
-import { askAgain } from '../utils/askAgain.ts';
+import { askAgain, untilItComes } from '../utils/askAgain.ts';
 import { turn } from '../utils/turns.ts';
 import { takeAhead } from './fetchAhead.ts';
 import { receive, type Place, type Sent } from './placeFile.ts';
@@ -19,7 +19,7 @@ let worker: Helper | null | undefined, last = 0;
 /** Where there is no worker, or it broke, the page does what was asked of it, in the order it was asked. */
 function doHere(id: number) {
   const one = asked.get(id);
-  if (one) void import('./placeWork.ts').then(({ work }) => work(one.ask)).then(one.go, one.no).finally(() => asked.delete(id));
+  if (one) void untilItComes(() => import('./placeWork.ts')).then(({ work }) => work(one.ask)).then(one.go, one.no).finally(() => asked.delete(id));
 }
 function theWorker() {
   if (worker !== undefined) return worker;
@@ -53,6 +53,16 @@ export async function loadPlace(url: string): Promise<Place> {
   return Object.fromEntries(Object.entries(made).map(([name, g]) => [name, receive(g!)]));
 }
 
+const sentThings = (things: readonly Thing[]) => things.map(({ kind, matrix }) => ({ kind, at: matrix.toArray() }));
+/** The village's trodden ways on the land as `ground` has it. On the page they stopped a picture for a sixth of a second. */
+export async function laidWays(things: readonly Thing[], ground: (x: number, z: number) => number, top: number) {
+  const at = await askFor({ type: 'waysAt' }) as Float32Array;
+  const heights = Float32Array.from({ length: at.length / 2 }, (_, i) => ground(at[i * 2]!, at[i * 2 + 1]!));
+  const made = await askFor({ type: 'ways', heights, things: sentThings(things), top }) as Sent;
+  await turn();
+  return receive(made);
+}
+
 /** Has the village's models made ready, `urls` by kind: the answer lays them where `things` stand. One that does not come leaves only its own place empty. */
 export function readyVillage(urls: Record<string, string>, small: boolean) {
   const read = Promise.all(Object.entries(urls).map(async ([kind, url]) => {
@@ -60,7 +70,7 @@ export function readyVillage(urls: Record<string, string>, small: boolean) {
   })).then((files) => { void askFor({ type: 'village', files: Object.fromEntries(files.flat()), small }); });
   return async (things: readonly Thing[], top: number): Promise<Laid<THREE.BufferGeometry>> => {
     await read;
-    const { houses, about, floor, far, tower, roofs } = await askFor({ type: 'lay', things: things.map(({ kind, matrix }) => ({ kind, at: matrix.toArray() })), top }) as Laid<Sent>;
+    const { houses, about, floor, far, tower, roofs } = await askFor({ type: 'lay', things: sentThings(things), top }) as Laid<Sent>;
     return { houses: houses.map(({ kind, geometry }) => ({ kind, geometry: receive(geometry) })), about: receive(about), floor: receive(floor), far: receive(far), tower: tower && receive(tower), roofs: roofs && receive(roofs) };
   };
 }

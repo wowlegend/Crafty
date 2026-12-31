@@ -22,7 +22,7 @@ import { SEA_LEVEL } from './oceanProfile.ts';
 import { landGradeNode, cloudShadeNode } from '../render/landNodes.ts';
 import { countryNow } from '../render/countryAir.ts';
 import { skyWeather } from '../render/skyWeather.ts';
-import { SMOOTH_CUT, SMOOTH_MARK, UNLIT } from './smoothSurface.ts';
+import { SMOOTH_CUT, SMOOTH_MARK, SMOOTH_WORN, UNLIT } from './smoothSurface.ts';
 import { cloths, farColour, landShadowNode } from './farLandMaps.ts';
 import { turfDrift, rockBed } from './farGround.ts';
 import { CAVE_DARK, CAVE_GLOW, CAVE_SUN } from './caves/look.ts';
@@ -52,6 +52,8 @@ export function createTerrainNodeMaterial() {
     uAoFloor: uniform(new THREE.Color(AO_FLOOR, AO_FLOOR, AO_FLOOR)),
     uTime: uniform(0),
     uSunDir: uniform(sunDirRef.current.clone()),
+    /** Over these metres from the eye a cliff's cut face goes back into the plain surface (world/relief.ts): Terrain.tsx ends them where the chunks end. */
+    uCliffs: uniform(new THREE.Vector2(40, 64)),
   };
   const wetness = uniform(0).onFrameUpdate(() => Math.max(skyWeather.wetness, countryNow.wet));
   // Under a closed sky the light comes from all of it, and nothing wet shows a sun that is not there. Where a storm ends there is light to show (render/stormBreak.ts).
@@ -76,10 +78,13 @@ export function createTerrainNodeMaterial() {
   const vKind = varying(vec4(vColor, faceLayer.element(blockIndex.mul(3).add(faceRole))), 'vKind').setInterpolation('flat');
   const blockType = vKind.x, biome = vKind.y, smoothV = vKind.z, texLayerV = vKind.w;
   // The world position at rest: the cloud field keys on it, so the leaf sway must not move it.
-  const worldRest = modelWorldMatrix.mul(vec4(positionGeometry, 1)).xyz;
+  const corner = modelWorldMatrix.mul(vec4(positionGeometry, 1)).xyz;
+  // A cliff's stone is cut back from the land's surface (world/relief.ts), and its uv is the way back there: the ground is read at the surface, and far off the stone goes back to it.
+  const worn = select(abs(rawColor.z.sub(SMOOTH_WORN)).lessThan(0.05), float(1), float(0)), back = vec3(uv().x, 0, uv().y).mul(worn), worldRest = corner.add(back);
+  const filled = back.mul(smoothstep(u.uCliffs.x, u.uCliffs.y, distance(worldRest.xz, cameraPosition.xz)));
   const packed = attribute('aAO', 'float'), bits = floor(packed.div(4)), root = floor(bits.div(64)).div(GLOW_STEPS), hue = floor(rawColor.y.div(BIOMES_ROOM));
   const red = hue.mod(HUE_STEPS + 1).div(HUE_STEPS), green = floor(hue.div(HUE_STEPS + 1)).div(HUE_STEPS);
-  const vAt = varying(vec4(worldRest, packed.sub(bits.mul(4))), 'vAt');
+  const vAt = varying(vec4(corner.add(filled), packed.sub(bits.mul(4))), 'vAt');
   const worldPos = vAt.xyz, ao = vAt.w;
   /** What shines on it, and how much of the sky's light comes there. */
   const vCave = varying(vec4(vec3(red, green, max(float(1).sub(red).sub(green), 0)).mul(root).mul(root).mul(GLOW_MOST), float(1).sub(bits.mod(64).div(DARK_STEPS))), 'vCave');
@@ -96,7 +101,7 @@ export function createTerrainNodeMaterial() {
     const level = max(float(1).sub(nx.mul(nx)).sub(nz.mul(nz)), 0.05).sqrt();
     // Under the natural ground, or a wall cut where the land lay level: dug.
     const deep = rd.height(at).sub(worldRest.y), cut = select(abs(vColor.z.sub(SMOOTH_CUT)).lessThan(0.1), float(1), float(0));
-    const under = select(here, max(smoothstep(0.7, 1.7, deep.mul(level)), smoothstep(0.3, 0.5, level.sub(normalLocal.y))).max(cut.mul(smoothstep(0.15, 0.6, deep))), float(1));
+    const under = select(here, max(smoothstep(0.7, 1.7, deep.mul(level)), smoothstep(0.3, 0.5, level.sub(normalLocal.y)).mul(worn.oneMinus())).max(cut.mul(smoothstep(0.15, 0.6, deep))), float(1));
     const mat = mix(texture(coverMap.textures.mat, at.div(COVER_SIZE)).level(0), own, under);
     const tint = biomeTint.element(int(clamp(vColor.y, 0, biomeCount - 1)));
     const root = select(here, rd.root(at).rgb, vec3(0.24, 0.4, 0.1).mul(tint));
@@ -167,7 +172,8 @@ export function createTerrainNodeMaterial() {
       found.rough.assign(max(found.rough, wet.mul(smoothstep(0.05, 0.5, sunk)).mul(0.95)));
       // Nor is it darker there for being wet: the bed of a warm sea is as pale as its beach.
       found.albedo.mulAssign(mix(vec3(1), vec3(1.72, 1.7, 1.62), wet.mul(smoothstep(0.1, 1.4, sunk))));
-      found.albedo.mulAssign(mix(u.uAoFloor.mul(1.2), vec3(1), shade));
+      // In the slots and cracks of a cliff lies what no sun has dried.
+      found.albedo.mulAssign(mix(u.uAoFloor.mul(1.2).mul(select(abs(smoothV.sub(SMOOTH_WORN)).lessThan(0.05), float(0.42), float(1))), vec3(1), shade));
     }).Else(() => {
       const pair = wears.element(int(clamp(blockType.add(0.5), 0, BLOCK_LAYER_COUNT - 1)));
       const top = n.y.greaterThan(0.5), layer = select(top, pair.x, pair.y).toVar();
@@ -216,7 +222,10 @@ export function createTerrainNodeMaterial() {
 
   const material = new MeshStandardNodeMaterial({ ...TERRAIN_SURFACE, side: THREE.FrontSide });
   material.vertexColors = false;
-  material.positionNode = positionLocal.add(select(isLeafV, sway, vec3(0)));
+  const swayed = select(isLeafV, sway, vec3(0));
+  material.positionNode = positionLocal.add(filled).add(swayed);
+  // The sun has an eye of its own. To it a cliff is cut however far it stands: stone that goes back out is never behind its own shadow.
+  material.castShadowPositionNode = positionLocal.add(swayed);
   material.colorNode = albedo(); // first of these to run: the rest read what it found
   material.normalNode = normalize(cameraViewMatrix.mul(vec4(found.normal, 0)).xyz);
   material.roughnessNode = max(found.rough, veil.mul(0.45));

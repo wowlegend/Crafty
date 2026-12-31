@@ -35,6 +35,8 @@ export const REWARD = Object.freeze({ pet: { xp: 200 }, home: { xp: 400, coins: 
 const GUST = Object.freeze({ everyMs: 6500, forMs: 3000, mps: 13, lee: 4.5 });
 const STORM_IN = 48, STORM_OUT = 80; // metres off the trail the storm is full at, and gone by
 const HOME_M = 24;
+/** Whoever is this far over the land goes over the trail and not along it, metres: on the Isleback, which swims round the land at a hundred and more. */
+const OVER_M = 25;
 const BACK_M = 22; // how far back down the way home a fall rises
 const CRY_MS = 4200, CALL_REST_MS = 900;
 const PACK = 3;
@@ -88,6 +90,7 @@ export function makePup(deps: MissionDeps<PupGame>) {
     }
     return best;
   };
+  const afoot = (p: Place) => p.y < site()!.ground(p.x, p.z) + OVER_M;
   const by = (p: Spot, q: Spot, m: number) => Math.hypot(p.x - q.x, p.z - q.z) < m;
 
   function changedTo(before: PupStory, after: PupStory) {
@@ -177,9 +180,9 @@ export function makePup(deps: MissionDeps<PupGame>) {
   /** The leg being walked, if the wind is on it. */
   const windyLeg = () => { const n = record().way + 1; return !record().found && LEGS[n] === 'wind' ? n : 0; };
 
-  const stepGust = (p: Spot & { alive: boolean }, dt: number) => {
+  const stepGust = (p: Place & { alive: boolean }, dt: number) => {
     const n = windyLeg(), g = n ? gustNow() : 0;
-    if (!g || !(dt > 0) || riding() || !p.alive || getState().shrineHold) return; // it would blow them out of a shrine's ring
+    if (!g || !(dt > 0) || riding() || !p.alive || !afoot(p) || getState().shrineHold) return; // it would blow them out of a shrine's ring
     const a = point(n - 1), b = point(n), w = windOver(a, b);
     if (!by(p, { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, 26)) return;
     // In a stone's lee: close behind it, down the wind from it.
@@ -273,7 +276,7 @@ export function makePup(deps: MissionDeps<PupGame>) {
         sound('stormHowl', p, 0.8, 60);
         return true;
       }
-      if (!r.seen && by(p, den(), 8)) return ask('seen');
+      if (!r.seen && by(p, den(), 8) && afoot(p)) return ask('seen');
       if (r.pack && !r.pet && by(p, cub, 4.5)) {
         if (now() - calledAt < CALL_REST_MS) return true;
         calledAt = now();
@@ -349,7 +352,7 @@ export function makePup(deps: MissionDeps<PupGame>) {
       if (!leadsWorld() || r.done) return;
       const near = all.filter((p) => p.alive && toTrail(p) < 90);
       if (r.pet) return;
-      const close = (q: Spot, m: number) => near.some((p) => by(p, q, m));
+      const close = (q: Spot, m: number) => near.some((p) => by(p, q, m) && afoot(p));
       if (!near.length) { if (guarded) kit.sweep(() => true); guarded = false; return; }
       if (!r.seen && (close(den(), 7) || close(mouth(), 5))) ask('seen');
       if (r.seen && !r.found) for (let n = LAST - 1; n > r.way; n--) if (close(point(n), 9)) { ask('way', n); break; }

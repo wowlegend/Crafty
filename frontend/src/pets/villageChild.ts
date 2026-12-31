@@ -8,7 +8,7 @@ import { me, players } from '../net/players.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { GameState } from '../store/gameState.ts';
 import { atHand } from './atHand.ts';
-import { deedAt, makeChild, sees, stepChild } from './childLife.ts';
+import { deedAt, DOOR, makeChild, sees, stepChild } from './childLife.ts';
 import { playerFeet } from './petBrain.ts';
 import { flagsAt } from './villageFloor.ts';
 import type { Animal } from './villageLife.ts';
@@ -22,11 +22,11 @@ const LEAPS_MPS = 3.5;
 
 let here = false, waited = 0, high = NaN, said = -1;
 
-/** Whether this page's player would see her at her door. */
+/** Whether this page's player would see her come or go: where she is, or at her door while she is behind it. */
 function watched(s: GameState): boolean {
-  const c = s.gameCamera, p = me();
-  if (!c || Math.hypot(p.x - tansy.x, p.z - tansy.z) > SEEN_M) return false;
-  const m = c.matrixWorld.elements, dx = tansy.x - m[12], dz = tansy.z - m[14];
+  const c = s.gameCamera, p = me(), at = tansy.out ? tansy : DOOR;
+  if (!c || Math.hypot(p.x - at.x, p.z - at.z) > SEEN_M) return false;
+  const m = c.matrixWorld.elements, dx = at.x - m[12], dz = at.z - m[14];
   return -m[8] * dx - m[10] * dz > 0.35 * Math.hypot(dx, dz) * (Math.hypot(m[8], m[10]) || 1);
 }
 
