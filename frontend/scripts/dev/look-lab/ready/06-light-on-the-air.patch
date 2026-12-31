@@ -60,10 +60,10 @@ index 604f0249f..c7cc12bda 100644
    const maps = useMemo(() => (tierSplits
 diff --git a/frontend/src/render/airLight.test.ts b/frontend/src/render/airLight.test.ts
 new file mode 100644
-index 000000000..568191d2e
+index 000000000..6b9d33215
 --- /dev/null
 +++ b/frontend/src/render/airLight.test.ts
-@@ -0,0 +1,23 @@
+@@ -0,0 +1,24 @@
 +import { describe, expect, it } from 'vitest';
 +import { airThick, roofed } from './airLight.ts';
 +
@@ -77,8 +77,9 @@ index 000000000..568191d2e
 +  });
 +  it('shows in a wood at any hour, and in the open while the light is low', () => {
 +    expect(airThick(noon, 20, 0)).toBeGreaterThan(0.2);
-+    expect(airThick(dawn, 0, 0)).toBeGreaterThan(0.05);
-+    expect(airThick(dawn, 0, 0)).toBeLessThan(airThick(dawn, 20, 0));
++    expect(airThick(dawn, 0, 0), 'no tree cuts it into beams').toBe(0);
++    expect(airThick(dawn, 4, 0)).toBeGreaterThan(0.05);
++    expect(airThick(dawn, 4, 0)).toBeLessThan(airThick(dawn, 20, 0));
 +  });
 +  it('falls in shafts only through a thick roof, from a light high enough to come through it', () => {
 +    expect(roofed(noon, 30, 0)).toBeGreaterThan(0.9);
@@ -89,7 +90,7 @@ index 000000000..568191d2e
 +});
 diff --git a/frontend/src/render/airLight.ts b/frontend/src/render/airLight.ts
 new file mode 100644
-index 000000000..fe5d54a61
+index 000000000..fbb808edc
 --- /dev/null
 +++ b/frontend/src/render/airLight.ts
 @@ -0,0 +1,221 @@
@@ -302,13 +303,13 @@ index 000000000..fe5d54a61
 +  override dispose() { super.dispose(); this._target.dispose(); this._walk.dispose(); }
 +}
 +
-+/** How thick the air is with what light shows on: under trees always, by how many stand near; in the open only while the light is low; not in a storm,
++/** How thick the air is with what light shows on: under trees always, by how many stand near; among a few only while the light is low, and where none stands to cut it into beams not at all; not in a storm,
 + *  whose clouds let no beam through, nor under the ground. At nought nothing is worked out. */
 +export function airThick({ keyDir, storm, daylight }: Pick<SkyFrame, 'keyDir' | 'storm' | 'daylight'>, trees: number, under: number): number {
 +  const held = (globalThis as { __craftyAir?: number }).__craftyAir;
 +  if (held !== undefined) return held;
 +  const low = 1 - MathUtils.smoothstep(keyDir[1]!, 0.12, 0.45), woods = MathUtils.smoothstep(trees, 4, 16);
-+  return (0.36 * woods + 0.08 * low * (1 - woods)) * MathUtils.lerp(0.6, 1, daylight) * (1 - storm) * (1 - under);
++  return (0.36 * woods + 0.08 * low * MathUtils.smoothstep(trees, 0, 4) * (1 - woods)) * MathUtils.lerp(0.6, 1, daylight) * (1 - storm) * (1 - under);
 +}
 +
 +/** How much of a wood's roof is over the eye: how many trees stand near, by a light high enough to come through it. */

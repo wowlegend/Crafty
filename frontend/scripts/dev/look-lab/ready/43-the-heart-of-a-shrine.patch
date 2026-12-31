@@ -9,7 +9,7 @@ index 000000000..a77e27714
 +The stone that hangs in a sleeping shrine gives cold light by night, so much of it that all its facets were one flat white spot on the sky. Its light now goes by how one
 +looks into each facet, deep blue to clear, and a woken one's from amber to gold.
 diff --git a/frontend/src/render/placeNodeMaterial.ts b/frontend/src/render/placeNodeMaterial.ts
-index 5d6fe257e..f0653a7e0 100644
+index ba7114125..430501c6e 100644
 --- a/frontend/src/render/placeNodeMaterial.ts
 +++ b/frontend/src/render/placeNodeMaterial.ts
 @@ -237,7 +237,7 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si

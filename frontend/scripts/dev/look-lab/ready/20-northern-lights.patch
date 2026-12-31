@@ -318,7 +318,7 @@ index 175c4edbf..5c18f7515 100644
      const k = strikeNow;
      const reach = Math.hypot(k.x - eye.x, k.z - eye.z) || 1;
 diff --git a/frontend/src/render/waterMaterial.ts b/frontend/src/render/waterMaterial.ts
-index afe63ea5c..0b2fea083 100644
+index 04df881fd..12f614a99 100644
 --- a/frontend/src/render/waterMaterial.ts
 +++ b/frontend/src/render/waterMaterial.ts
 @@ -12,6 +12,7 @@ import {

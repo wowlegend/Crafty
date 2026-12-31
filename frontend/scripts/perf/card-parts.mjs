@@ -35,6 +35,8 @@ const POSES = {
   peaks: { cycle: 0.508, position: [0, 62, 75], lookAt: [0, 50, 0] },
   // The great broken ring by the fire in its court, and a reef under the sea.
   'bay-night': { far: true, cycle: 0.69, position: [-88, 43.4, 14], lookAt: [-190, 54, 24] }, bay: { far: true, position: [-88, 43.4, 14], lookAt: [-190, 54, 24] }, ring: { position: [1.5, 54.4, -4.8], lookAt: [0, 52.6, -17] }, reef: { position: [-150, 22.5, -10], lookAt: [-200, 16, 10] },
+  // The wood of great mushrooms by night, a wood of kelp in the cold sea, and the glade by moonlight with nobody in it.
+  caps: { far: true, cycle: 0.66, position: [588, 31.5, -322], lookAt: [604, 36.3, -312] }, kelp: { far: true, position: [204, 20, 564], lookAt: [230, 21.5, 590] }, moon: { cycle: 0.69, position: [52, 50.02, 88], lookAt: [70, 49, 60] },
   // The river of flowers north of the village, and one that covers a slope.
   blooms: { position: [4, 53.7, -18], lookAt: [-6, 55.8, -60] }, slope: { position: [184, 55.2, -74], lookAt: [187, 54.3, -80] },
   // Close under the Isleback as it comes from the mountain, at the hour these pictures are taken.

@@ -14,7 +14,7 @@ index 000000000..897886bbf
 +
 +**What it costs.** No more triangles near by than the gate allows any plant (2,200), and nothing where no kelp grows.
 diff --git a/frontend/src/render/coverPropNodeMaterial.ts b/frontend/src/render/coverPropNodeMaterial.ts
-index 977a42aaa..be7404a82 100644
+index 339c7bb6f..31461afe6 100644
 --- a/frontend/src/render/coverPropNodeMaterial.ts
 +++ b/frontend/src/render/coverPropNodeMaterial.ts
 @@ -7,7 +7,7 @@ import { SEA_LEVEL } from '../world/oceanProfile.ts';
@@ -37,7 +37,7 @@ index 977a42aaa..be7404a82 100644
  export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leaves: Pick<FoliageTextures, 'detail'>) {
    const read = coverReader(textures);
 diff --git a/frontend/src/render/cutLeaf.ts b/frontend/src/render/cutLeaf.ts
-index 2b127be4c..755b89d13 100644
+index 2b127be4c..752dcc7d7 100644
 --- a/frontend/src/render/cutLeaf.ts
 +++ b/frontend/src/render/cutLeaf.ts
 @@ -1,4 +1,4 @@
@@ -62,7 +62,7 @@ index 2b127be4c..755b89d13 100644
  const chance = (n: Float) => fract(sin(n.mul(12.9898)).mul(43758.547));
  
  /** x: above nought where there is leaf. y: how light its green is there. z: how much of a pale rib it is. All else is leaf, as light as it was. */
-@@ -40,6 +45,15 @@ export const cutLeaf = (at: Vec3) => Fn(() => {
+@@ -40,6 +45,17 @@ export const cutLeaf = (at: Vec3) => Fn(() => {
        const spine = float(1).sub(smoothstep(0.045, 0.085, x));
        told.z.assign(spine);
        told.y.assign(float(1).add(sin(s.mul(37.7)).mul(0.13).mul(near)).mul(mix(0.88, 1.1, smoothstep(0, 0.8, x))).mul(mix(1, 0.8, float(1).sub(smoothstep(0.085, 0.2, x)))));
@@ -70,10 +70,12 @@ index 2b127be4c..755b89d13 100644
 +      const wave = own.mul(61).add(side.mul(2.3)), ruffle = sin(t.mul(41).add(wave)).mul(0.07).add(sin(t.mul(77).add(wave.mul(1.7))).mul(0.045)).mul(near);
 +      const body = pow(max(sin(clamp(t.sub(0.09).mul(1.11), 0, 1).mul(3.1416)), 0), 0.62).mul(mix(0.92, 0.6, t.mul(t))), bulb = max(float(1).sub(pow(t.sub(0.055).div(0.05), 2)), 0).sqrt().mul(0.3);
 +      told.x.assign(max(body.add(ruffle.mul(body)), bulb).sub(x));
-+      // Puckered between its edge and its middle, with fine creases on that; both lie on the blade and go with it.
-+      const at3 = vec3(x.mul(5), t.mul(46).sub(x.mul(4)), own.mul(50).add(side.mul(7))), pucker = weave(at3), crease = weave(vec3(x.mul(19), t.mul(118), own.mul(31)));
-+      const rough = smoothstep(-1, 1.2, pucker).mul(0.75).add(0.6).mul(crease.mul(0.13).add(1));
-+      told.y.assign(mix(float(1), rough, smoothstep(0.03, 0.16, x).mul(near)).mul(mix(1.15, 0.92, smoothstep(0.02, 0.2, x))).mul(select(t.lessThan(0.105), float(1.35), float(1))));
++      told.y.assign(mix(1.15, 0.92, smoothstep(0.02, 0.2, x)).mul(select(t.lessThan(0.105), float(1.35), float(1))));
++      // Puckered between its edge and its middle, with fine creases on that; both lie on the blade and go with it. Too fine to see from afar, and not worked out there.
++      If(near.greaterThan(0.02).and(told.x.greaterThan(0)), () => {
++        const pucker = weave(vec3(x.mul(5), t.mul(46).sub(x.mul(4)), own.mul(50).add(side.mul(7)))), crease = weave(vec3(x.mul(19), t.mul(118), own.mul(31)));
++        told.y.mulAssign(mix(float(1), smoothstep(-1, 1.2, pucker).mul(0.75).add(0.6).mul(crease.mul(0.13).add(1)), smoothstep(0.03, 0.16, x).mul(near)));
++      });
 +      told.z.assign(float(1).sub(smoothstep(0.02, 0.07, x)).mul(0.16).mul(near));
      }).ElseIf(which.greaterThan(5.5), () => {
        const px = fwidth(at.y).toVar(), v = fract(t.div(0.034)).sub(0.5).mul(0.034), out = at.x.mul(0.036), n = floor(t.div(0.034)), lean = chance(n.add(own.mul(91))).sub(0.5).mul(0.5);

@@ -481,14 +481,14 @@ index 79b463333..388797e9e 100644
      expect(mintWorldSeed(() => rolls[i++], (s) => s === third)).toBe(third);
      expect(mintWorldSeed(() => 0.5, () => false)).toBe(FIRST_WORLD_SEED);
 diff --git a/frontend/src/world/worldMint.ts b/frontend/src/world/worldMint.ts
-index 58c1c12e0..4f9ea602b 100644
+index 21b658029..109d406f3 100644
 --- a/frontend/src/world/worldMint.ts
 +++ b/frontend/src/world/worldMint.ts
 @@ -11,7 +11,7 @@ import { blightHeartSite } from './blightHeart.js';
  import { WATCHTOWER } from './hubLayout.ts';
  import { landBeforeMissions } from './heightAt.js';
  import { OCEAN_CONTINENT_THRESHOLD } from './oceanProfile.js';
--import { CARVED, FIRST_WORLD_SEED, resolveWorldSeed, SPRINGS } from './worldSeed.ts';
+-import { CARVED, FIRST_WORLD_SEED, resolveWorldSeed, says, SPRINGS } from './worldSeed.ts';
 +import { CARVED, FIRST_WORLD_SEED, resolveWorldSeed, says, SPRINGS, STACKED } from './worldSeed.ts';
  import { columnSurface } from './columnSurface.ts';
  import { missionSites } from '../missions/sites.ts';
@@ -520,7 +520,7 @@ index 58c1c12e0..4f9ea602b 100644
 + *  (seaStacks.ts) on the same terms, asked at every load: they wait until nobody's boat, house or feet are where one would stand. */
 +export function savedSeed(saved: Saved, blocks: Cells, stood: Spot | null = null, begun?: string): { worldSeed: number; landKept: boolean } {
 +  const whole = resolveWorldSeed(saved?.worldSeed), had = says(whole, STACKED), land = carvedSeed({ ...saved, worldSeed: had ? whole - STACKED : whole }, blocks, stood, begun);
-+  if (had && land.worldSeed >= CARVED) return { ...land, worldSeed: land.worldSeed + STACKED };
++  if (had && says(land.worldSeed, CARVED)) return { ...land, worldSeed: land.worldSeed + STACKED };
 +  if (had || land.landKept) return land;
 +  const seed = land.worldSeed + STACKED, was = makeWorldNoise(land.worldSeed).noise2D, now = makeWorldNoise(seed).noise2D, seen = new Set<string>();
 +  const same = (x: number, z: number) => columnSurface(was, x, z).groundY === columnSurface(now, x, z).groundY;
@@ -538,18 +538,18 @@ index 58c1c12e0..4f9ea602b 100644
 +
 +function carvedSeed(saved: Saved, blocks: Cells, stood: Spot | null, begun?: string): { worldSeed: number; landKept: boolean } {
    const seed = resolveWorldSeed(saved?.worldSeed);
-   if (seed >= CARVED) {
-     const made = Date.parse(begun ?? ''), springs = seed < SPRINGS && made >= SPRINGS_CAME && saved?.springsAsked !== true ? SPRINGS : 0;
+   if (says(seed, CARVED)) {
+     const made = Date.parse(begun ?? ''), springs = !says(seed, SPRINGS) && made >= SPRINGS_CAME && saved?.springsAsked !== true ? SPRINGS : 0;
 diff --git a/frontend/src/world/worldNoise.ts b/frontend/src/world/worldNoise.ts
-index 896728403..6a1e72283 100644
+index b7cc001dc..26ff4f5c4 100644
 --- a/frontend/src/world/worldNoise.ts
 +++ b/frontend/src/world/worldNoise.ts
 @@ -1,7 +1,7 @@
  // The seeded noise a world's terrain is built from: the terrain worker and the main-thread climate sampler both take it
  // from here, so the surface the player walks on and the one the sampler reports cannot be seeded apart.
  import { createNoise2D, createNoise3D } from 'simplex-noise';
--import { CARVED, resolveWorldSeed } from './worldSeed.ts';
-+import { CARVED, STACKED, resolveWorldSeed } from './worldSeed.ts';
+-import { CARVED, resolveWorldSeed, says } from './worldSeed.ts';
++import { CARVED, STACKED, resolveWorldSeed, says } from './worldSeed.ts';
  
  /** A world's own noise in the plane, which is what tells one world from another. */
  export type Noise = (x: number, z: number) => number;
@@ -567,30 +567,34 @@ index 896728403..6a1e72283 100644
  /** `{ noise2D, noise3D }` for a seed. Both draw from one LCG stream, 2D first: the order the terrain was built in. */
  export function makeWorldNoise(seed?: unknown): { noise2D: Noise; noise3D: Noise3 } {
    const from = resolveWorldSeed(seed), rng = lcg(from >>> 0), noise2D = createNoise2D(rng);
-   if (from >= CARVED) carved.add(noise2D);
-+  if (from >= STACKED) stacked.add(noise2D);
+   if (says(from, CARVED)) carved.add(noise2D);
++  if (says(from, STACKED)) stacked.add(noise2D);
    const noise3D = createNoise3D(rng);
    return { noise2D, noise3D };
  }
 diff --git a/frontend/src/world/worldSeed.ts b/frontend/src/world/worldSeed.ts
-index 9a2681daa..e0f7c4e71 100644
+index ada743135..4c90a0a80 100644
 --- a/frontend/src/world/worldSeed.ts
 +++ b/frontend/src/world/worldSeed.ts
-@@ -4,14 +4,14 @@
+@@ -4,7 +4,7 @@
   * Over that stand its words, each twice the one before, for what a later game made of the same land:
   * CARVED, its mountains are carved (carve.ts): a world made before that keeps its ground;
   * SPRINGS, warm springs are among its great ruins: in a world from before, what stood there stays, with all that was built round it;
 - * STACKED, a later game's word, for rocks in its seas: this one knows it, so that a game that is taken back gives nobody's houses another land.
-+ * STACKED, rocks stand in its seas (seaStacks.ts).
++ * STACKED, rocks stand in its seas (seaStacks.ts). The game before this one read the word already and showed the land without them.
+  * And over all its words, by steps of 2^40, stands the law it is under, a winter that never ends for one: a later game's too. Under a law it does not know this one shows the land as it is without.
   */
  export const DEFAULT_WORLD_SEED = 12345;
- export const CARVED = 0x100000000;
- export const SPRINGS = 2 * CARVED;
- export const STACKED = 4 * CARVED;
+@@ -14,9 +14,9 @@ export const STACKED = 4 * CARVED;
+ /** What one law more adds to a seed, and how many there may be. */
+ export const LAW_STEP = 2 ** 40, LAWS_MOST = 1000;
  /** The world a first visit plays: the one the opening was tuned on. */
 -export const FIRST_WORLD_SEED = DEFAULT_WORLD_SEED + CARVED + SPRINGS;
 +export const FIRST_WORLD_SEED = DEFAULT_WORLD_SEED + CARVED + SPRINGS + STACKED;
  
+-/** The seed with only the words that today's land is made by: what is drawn by lot from a seed is drawn from this, or a word more would move it. */
++/** The seed with only the words that lots were drawn by before there were more: what is drawn by lot from a seed is drawn from this, or a word more would move it. */
+ export const landOf = (seed: number) => seed % STACKED;
  /** Whether a seed says that word. */
  export const says = (seed: number, word: number) => Math.floor(seed / word) % 2 === 1;
 diff --git a/frontend/tests/gates/context-loss-gates.test.jsx b/frontend/tests/gates/context-loss-gates.test.jsx
@@ -625,10 +629,10 @@ index db0dc6ec2..283db7c8e 100644
      useGameStore.getState().setTerrainWorker(next);
      expect(next.postMessage).not.toHaveBeenCalled();
 diff --git a/frontend/tests/gates/world-seed-gates.test.js b/frontend/tests/gates/world-seed-gates.test.js
-index 202100c90..1b6d8dd99 100644
+index de9be22f7..c814ff836 100644
 --- a/frontend/tests/gates/world-seed-gates.test.js
 +++ b/frontend/tests/gates/world-seed-gates.test.js
-@@ -26,6 +26,8 @@ const HEIGHTS_12345 = [
+@@ -28,6 +28,8 @@ const HEIGHTS_12345 = [
  const CAVES_12345 = [[0, 10, 0, -0.5572589052839505], [13, 5, -7, -0.2699902144148247], [-40, 18, 90, -0.896486407036945]];
  // [x, z, salt, vegRandom]
  const VEG_12345 = [[0, 0, 1, 0.6457411211449653], [17, -9, 2, 0.7205204910133034], [-250, 413, 5, 0.021442909026518464]];
@@ -637,7 +641,7 @@ index 202100c90..1b6d8dd99 100644
  const FIELDS = ['continent', 'moisture', 'temperature', 'n', 'baseHeight'];
  
  const OPENED_ON = getClimateSeed(); // before any world is loaded or seeded here
-@@ -36,7 +38,7 @@ it('the page opens on one world: the store, the worker and what the main thread
+@@ -38,7 +40,7 @@ it('the page opens on one world: the store, the worker and what the main thread
  describe("seed 12345 builds today's terrain", () => {
    it('the default seed is 12345, and an absent or corrupt seed resolves to it', () => {
      expect(DEFAULT_WORLD_SEED).toBe(12345);
@@ -646,7 +650,28 @@ index 202100c90..1b6d8dd99 100644
        expect(resolveWorldSeed(bad), `seed ${String(bad)}`).toBe(12345);
      }
      expect(resolveWorldSeed(777), 'control: a valid seed is kept').toBe(777);
-@@ -112,9 +114,9 @@ describe('the seed in the save', () => {
+@@ -51,14 +53,18 @@ describe("seed 12345 builds today's terrain", () => {
+     expect(resolveWorldSeed(777 + 3 * CARVED), 'a later game\'s word on the same land').toBe(777 + 3 * CARVED);
+   });
+ 
+-  it('a word or a law that this game does not know changes nothing of the land', () => {
+-    for (const [plain, more] of [[FIRST_WORLD_SEED, STACKED + 7 * LAW_STEP], [777, 7 * LAW_STEP], [777 + CARVED, STACKED]]) {
++  it('a law that this game does not know changes nothing of the land', () => {
++    for (const [plain, more] of [[FIRST_WORLD_SEED, 7 * LAW_STEP], [777, 7 * LAW_STEP], [777 + CARVED, 7 * LAW_STEP]]) {
+     const later = plain + more, a = makeWorldNoise(plain), b = makeWorldNoise(later);
+     const cells = [-1, 0, 1], lies = (seed) => { seedClimate(seed); return cells.map((i) => cells.map((j) => [greatLandmarkOf(i, j), torrentIn(i, j, (x, z) => surfaceBlockAt(x, z).groundY, seed)])); };
+     for (const [x, z] of [[0, 0], [130, -420], [-911, 77], [1500, 1500]]) { expect(computeHeight(b.noise2D, x, z)).toEqual(computeHeight(a.noise2D, x, z)); expect(vegRandom(later, x, z, 3)).toBe(vegRandom(plain, x, z, 3)); expect(b.noise3D(x * 0.04, 1.3, z * 0.04)).toBe(a.noise3D(x * 0.04, 1.3, z * 0.04)); }
+     expect(lies(later)).toEqual(lies(plain));
+     }
+   });
++  it('rocks in the sea move none of the great ruins', () => {
++    const lies = (seed) => { seedClimate(seed); return [-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => greatLandmarkOf(i, j))); };
++    for (const plain of [777 + CARVED, 12345 + CARVED]) expect(lies(plain + STACKED)).toEqual(lies(plain));
++  });
+ 
+   it('heights, climate fields, caves and the vegetation hash match the values at 80238889', () => {
+     const { noise2D, noise3D } = makeWorldNoise(DEFAULT_WORLD_SEED);
+@@ -126,9 +132,9 @@ describe('the seed in the save', () => {
    it('a save written before the field loads at 12345, whatever world was open, and tells the worker so', () => {
      useGameStore.setState({ worldSeed: 777, terrainWorker: fakeWorker() });
      useGameStore.getState().loadWorldData(save(undefined));
@@ -658,7 +683,7 @@ index 202100c90..1b6d8dd99 100644
    });
  
    it('a save that holds a seed loads it, to the store, the worker and the climate sampler', () => {
-@@ -122,11 +124,11 @@ describe('the seed in the save', () => {
+@@ -136,11 +142,11 @@ describe('the seed in the save', () => {
      const ys = () => HEIGHTS_12345.slice(1, 6).map(([x, z]) => surfaceBlockAt(x, z).surfaceY);
      const before = ys();
      useGameStore.getState().loadWorldData(save(777));
@@ -673,7 +698,7 @@ index 202100c90..1b6d8dd99 100644
    });
  
    it('a load before the world mounts hands the seed over with the pending edits', () => {
-@@ -134,7 +136,7 @@ describe('the seed in the save', () => {
+@@ -148,7 +154,7 @@ describe('the seed in the save', () => {
      expect(posted, 'SETUP: a message went out with no worker').toHaveLength(0);
      useGameStore.getState().setTerrainWorker(fakeWorker());
      expect(loads()).toHaveLength(1);
@@ -682,7 +707,7 @@ index 202100c90..1b6d8dd99 100644
    });
  
    // A column of 12345's ranges, and how far carving moves its ground.
-@@ -145,12 +147,12 @@ describe('the seed in the save', () => {
+@@ -159,12 +165,12 @@ describe('the seed in the save', () => {
    };
    it('a world from before keeps its mountains where something was built on them or its player stands there, for good', () => {
      const { x, y, z } = peak(), built = [[`${x}_${y}_${z}`, 3]], home = [['12_53_-20', 3], ['300_50_200', 0]];
@@ -697,7 +722,7 @@ index 202100c90..1b6d8dd99 100644
    });
    // Of 777's land round home, the column that carving moves most: a great landmark near by is another's place there, and levels other ground.
    const nearHome = () => {
-@@ -170,12 +172,12 @@ describe('the seed in the save', () => {
+@@ -184,12 +190,12 @@ describe('the seed in the save', () => {
      expect(savedSeed({ worldSeed: 777 }, old, null, begun)).toEqual({ worldSeed: 777, landKept: true });
      expect(savedSeed({ worldSeed: 777 + CARVED }, old, null, begun)).toEqual({ worldSeed: 777, landKept: true });
      // Built since on the ground it has now, or a world that was carved from its first day: left as it is.
@@ -714,7 +739,7 @@ index 202100c90..1b6d8dd99 100644
      delete turned.game_state.landAsked;
      expect(load(joinedSave(turned, worldPart(turned), { x: 0, y: 60, z: 0 }, 'slot'))).toBe(777 + CARVED);
      expect(load(turned)).toBe(777);
-@@ -184,11 +186,11 @@ describe('the seed in the save', () => {
+@@ -198,11 +204,11 @@ describe('the seed in the save', () => {
    it('a world from before the warm springs has none, one made in the hours when every world had them keeps them, and a friend stands in the host\'s', () => {
      const seed = 777 + CARVED, load = (s) => { useGameStore.getState().loadWorldData(s); return useGameStore.getState().worldSeed; };
      const made = (created_at) => { const s = { ...save(seed), created_at }; delete s.game_state.springsAsked; return s; };

@@ -23,10 +23,10 @@ index 4c1ee54fb..d7e474496 100644
    // Worn earth shows where the turf thins on a slope.
    const soil = painted(mix(c3('#987B61'), c3('#BE8A5E'), arid), strata, red, slope) as Node<'vec3'>;
 diff --git a/frontend/src/world/groundLook.ts b/frontend/src/world/groundLook.ts
-index 3e32a9ce9..1f409a343 100644
+index 8a5f9981e..0efd5e971 100644
 --- a/frontend/src/world/groundLook.ts
 +++ b/frontend/src/world/groundLook.ts
-@@ -124,7 +124,7 @@ const layFlat = (xz: N, dx: N, dy: N, layer: N, away: N, c: N, d: N) => {
+@@ -126,7 +126,7 @@ const layFlat = (xz: N, dx: N, dy: N, layer: N, away: N, c: N, d: N) => {
  };
  
  export const SURFACE = {
@@ -35,7 +35,7 @@ index 3e32a9ce9..1f409a343 100644
    snow: c3('#EAF2FF'), gravel: c3('#AFA595'), redGravel: c3('#CF9A6A'),
    grey: [c3('#96918B'), c3('#CAC5BC')], rust: [c3('#DEA06E'), c3('#F3D2A2')],
  };
-@@ -189,7 +189,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
+@@ -191,7 +191,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
    const strata = vec3(0).toVar();
    // A country of dunes: sand lies on all but its cliffs, and those are cut in beds as a mesa is, paler.
    const dunes = sand.mul(smoothstep(0.5, 0.75, arid)).mul(red.oneMinus()).toVar();

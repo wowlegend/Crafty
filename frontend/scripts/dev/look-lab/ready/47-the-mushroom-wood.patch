@@ -1,0 +1,400 @@
+diff --git a/docs/superpowers/decisions.d/2026-12-31-the-mushroom-wood.md b/docs/superpowers/decisions.d/2026-12-31-the-mushroom-wood.md
+new file mode 100644
+index 000000000..6476a5343
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2026-12-31-the-mushroom-wood.md
+@@ -0,0 +1,12 @@
++# The wood of great mushrooms (31 December 2026)
++
++By night the house-high mushrooms of the swamps were one flat white-blue under their caps. They are a place to stop at now.
++
++- **The shape carries the light.** `growTree.ts` `mushroom` writes into every corner how much light it gives: gills long and short by turns, brightest by the
++  stem and dark between two; veins up the stem; the torn skirt; warts; a rim so thin that light comes through it; fifty threads that hang from it, each with a
++  drop at its end. Nothing new for the shader but one branch that only what glows goes into (`treeNodeMaterial.ts`).
++- **Its colour comes from its paint** (`capLight`): what is pale shines like the sea, or violet where it is lilac; what is not shows its own colour. So a new kind
++  needs a paint and no new rule, and the far picture of it (`farTreeNodeMaterial.ts`) goes by the same one.
++- **A pulse**: the run of the skin goes up the stem and on out along the gills, so one slow wave can.
++- **Lights sink from the gills** of the nearest four (`capSpores.ts`): one draw, 130 of them on a phone, worked out on the card.
++- What one stands on (`world/caps.ts`) is as it was. A tree near by stays under its 7,500 triangles.
+diff --git a/frontend/src/render/CapLight.tsx b/frontend/src/render/CapLight.tsx
+index a95b122f4..2229b13da 100644
+--- a/frontend/src/render/CapLight.tsx
++++ b/frontend/src/render/CapLight.tsx
+@@ -1,10 +1,11 @@
+-import { useEffect, useRef } from 'react';
++import { useEffect, useMemo, useRef } from 'react';
+ import { useFrame } from '@react-three/fiber';
+-import type { Group } from 'three';
++import { Color, type Group } from 'three';
+ import { realDelta } from '../game/worldClock.ts';
+ import { playerPoint } from '../game/playerPoint.ts';
+ import { useGameStore } from '../store/useGameStore.tsx';
+ import { capsNear, type StandingCap } from '../world/capsNear.ts';
++import { CapSpores, SHED } from './capSpores.ts';
+ import { makeLightRequest, registerPooledLight } from './lightPool.tsx';
+ import { sunDirRef } from './mood.js';
+ 
+@@ -21,22 +22,28 @@ export function capsToLight(caps: readonly StandingCap[], p: Readonly<{ x: numbe
+   return kept.map((c) => c ?? others.shift() ?? null);
+ }
+ 
++/** The second shape of the tall ones is the lilac one (trees/growTree.ts), and shines violet. */
++const VIOLET = 1, SEA = new Color('#3fe6ff'), LILAC = new Color('#a86bff');
++
+ /** What a great mushroom's gills throw by night on the ground, the water and whoever stands under them (trees/treeNodeMaterial.ts capLight is
+- *  their own shine): the nearest two ask the pool for a light, the nearest one at the lowest quality, where the pool holds two in all. */
++ *  their own shine): the nearest two ask the pool for a light, the nearest one at the lowest quality, where the pool holds two in all. And what sinks from
++ *  the gills of the nearest few (capSpores.ts). */
+ export function CapLights() {
+-  const n = useGameStore((s) => s.qualityTier) === 'low' ? 1 : 2;
++  const tier = useGameStore((s) => s.qualityTier), n = tier === 'low' ? 1 : 2;
+   const anchors = useRef<(Group | null)[]>([]), requests = useRef([makeLightRequest(), makeLightRequest()]), held = useRef<(StandingCap | null)[]>([]);
++  const spores = useMemo(() => new CapSpores(), []), shed = useRef<{ cap: StandingCap | null; much: number }[]>(Array.from({ length: SHED }, () => ({ cap: null, much: 0 })));
++  useEffect(() => () => spores.dispose(), [spores]);
+   useEffect(() => {
+-    const offs = requests.current.map((r) => { r.color.set('#3fe6ff'); return registerPooledLight(r); });
++    const offs = requests.current.map((r) => registerPooledLight(r));
+     return () => { for (const off of offs) off(); };
+   }, []);
+   useFrame(({ camera }, delta) => {
+     const dt = realDelta(delta);
+     const night = Math.min(1, Math.max(0, (0.08 - sunDirRef.current.y) / 0.24)), all = requests.current;
+-    if (!night && !all.some((r) => r.intensity)) return;
+-    const p = playerPoint(camera.position);
++    if (!night && !spores.mesh.visible && !all.some((r) => r.intensity)) return;
++    const p = playerPoint(camera.position), caps = night ? capsNear(p.x, p.z) : [];
+     held.current = Array.from({ length: n }, (_, i) => held.current[i] ?? null);
+-    const next = night ? capsToLight(capsNear(p.x, p.z), p, held.current) : [];
++    const next = capsToLight(caps, p, held.current);
+     all.forEach((r, i) => {
+       const c = held.current[i] ?? null, to = next[i] ?? null;
+       if (to && to.x === c?.x && to.z === c.z) r.intensity += (night * 7 - r.intensity) * Math.min(1, dt * EASE);
+@@ -45,9 +52,18 @@ export function CapLights() {
+       if (!c || !at) return;
+       // Between its stem and the player, so that the side they see is the lit one.
+       const out = (c.wide * 0.8) / Math.max(1, Math.hypot(c.x - p.x, c.z - p.z));
++      r.color.copy(c.shape === VIOLET ? LILAC : SEA);
+       r.anchor = at; r.distance = REACH_M; r.decay = 1.45;
+       at.position.set(c.x + (p.x - c.x) * out, c.y + c.top - c.deep - 1.1, c.z + (p.z - c.z) * out);
+     });
++    const sheds = capsToLight(caps, p, shed.current.map((s) => s.cap));
++    shed.current.forEach((s, i) => {
++      const to = sheds[i] ?? null;
++      if (to && to.x === s.cap?.x && to.z === s.cap.z) s.much += (night - s.much) * Math.min(1, dt * EASE);
++      else if ((s.much *= 1 - Math.min(1, dt * EASE * 2)) < 0.02) { s.much = 0; s.cap = to; }
++      if (s.cap) spores.set(i, s.cap.x, s.cap.y, s.cap.z, s.cap.top - s.cap.deep, s.cap.wide, s.much, s.cap.shape === VIOLET);
++    });
++    spores.show(shed.current.some((s) => s.much > 0), tier);
+   });
+-  return <>{[0, 1].map((i) => <group key={i} ref={(g) => { anchors.current[i] = g; }} />)}</>;
++  return <><primitive object={spores.mesh} />{[0, 1].map((i) => <group key={i} ref={(g) => { anchors.current[i] = g; }} />)}</>;
+ }
+diff --git a/frontend/src/render/capLight.test.ts b/frontend/src/render/capLight.test.ts
+index 8aed45b15..923697d34 100644
+--- a/frontend/src/render/capLight.test.ts
++++ b/frontend/src/render/capLight.test.ts
+@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
+ import { capsToLight } from './CapLight.tsx';
+ import type { StandingCap } from '../world/capsNear.ts';
+ 
+-const cap = (x: number, kind: StandingCap['kind'] = 'bigcap'): StandingCap => ({ kind, x, y: 0, z: 0, top: 8, wide: 3, deep: 2 });
++const cap = (x: number, kind: StandingCap['kind'] = 'bigcap'): StandingCap => ({ kind, shape: 0, x, y: 0, z: 0, top: 8, wide: 3, deep: 2 });
+ 
+ it('lights the two nearest tall mushrooms, each by the same light when they change places', () => {
+   const caps = [cap(-5), cap(4), cap(20), cap(1, 'stool'), cap(90)], [a, b, c] = caps as [StandingCap, StandingCap, StandingCap];
+diff --git a/frontend/src/render/capSpores.ts b/frontend/src/render/capSpores.ts
+new file mode 100644
+index 000000000..9bd77848c
+--- /dev/null
++++ b/frontend/src/render/capSpores.ts
+@@ -0,0 +1,50 @@
++// capSpores.ts: what sinks from the gills of the great mushrooms by night: small lights, each on a slow way down round the stem, dark at both ends of it.
++// One draw for the few mushrooms next to the player (render/CapLight.tsx), its motion worked out on the card from a seed and the time.
++import * as THREE from 'three';
++import { attribute, cameraViewMatrix, cos, distance, exp, floor, fract, int, length, max, mix, positionGeometry, sin, smoothstep, uniformArray, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
++import { mesh, pixels, project, quads, see } from './airNode.ts';
++import { windTime } from './windNode.ts';
++import type { Tier } from './tierGovernor.ts';
++import type { Float, Vec3 } from '../types/nodes.ts';
++
++/** How many mushrooms shed at once, and how many lights they have between them. */
++export const SHED = 4;
++const MOTES: Readonly<Record<Tier, number>> = { high: 340, med: 220, low: 130 };
++/** Seconds that the quickest takes from the gills to the ground. */
++const WAY_S = 13;
++
++export class CapSpores {
++  /** Two to a mushroom: the foot of its stem and the height of its gills over that; how wide it is, how much it sheds, and 1 where it is violet. */
++  private readonly told = Array.from({ length: SHED * 2 }, () => new THREE.Vector4());
++  readonly mesh: THREE.Mesh<THREE.InstancedBufferGeometry>;
++
++  constructor() {
++    const seed = attribute('seed', 'vec4'), seed2 = attribute('seed2', 'vec4'), told = uniformArray(this.told, 'vec4');
++    const which = int(floor(seed.w.mul(SHED)).min(SHED - 1)).mul(2), at = told.element(which) as unknown as ReturnType<typeof vec4>, look = told.element(which.add(1)) as unknown as ReturnType<typeof vec4>;
++    const down = fract(seed.x.add(windTime.div(seed2.x.mul(WAY_S).add(WAY_S)))).toVar(), turn = seed.y.mul(6.283).add(windTime.mul(seed2.y.sub(0.5)).mul(0.12)).add(down.mul(1.4));
++    // Out from the stem as it sinks, and to and fro.
++    const out = seed.z.sqrt().mul(look.x).mul(down.mul(0.35).add(0.85)), sway = vec2(sin(windTime.mul(0.5).add(seed.y.mul(40))), cos(windTime.mul(0.37).add(seed.x.mul(40)))).mul(0.3);
++    const place = vec3(at.x.add(cos(turn).mul(out)).add(sway.x), at.y.add(at.w.mul(down.oneMinus())).add(0.25), at.z.add(sin(turn).mul(out)).add(sway.y)) as Vec3, eye = cameraViewMatrix.mul(vec4(place, 1)).xyz, far = length(eye);
++    const size = max(seed2.z.mul(0.07).add(0.05), pixels(2.2, far as unknown as Float)), light = smoothstep(0, 0.12, down).mul(smoothstep(1, 0.7, down)).mul(sin(windTime.mul(1.3).add(seed.w.mul(300))).mul(0.3).add(0.7)).mul(look.y).mul(smoothstep(0.5, 1.6, far));
++    const m = see({ blending: THREE.AdditiveBlending });
++    const right = vec3(cameraViewMatrix.element(0).x, cameraViewMatrix.element(1).x, cameraViewMatrix.element(2).x), up = vec3(cameraViewMatrix.element(0).y, cameraViewMatrix.element(1).y, cameraViewMatrix.element(2).y);
++    m.vertexNode = project(place.add(right.mul(positionGeometry.x.mul(size))).add(up.mul(positionGeometry.y.mul(size))) as Vec3);
++    const d = distance(uv(), vec2(0.5)).mul(2), own = varying(vec4(mix(vec3(0.06, 0.95, 1.1), vec3(0.8, 0.36, 1.5), look.z), light));
++    m.colorNode = vec4(mix(own.rgb, vec3(1), smoothstep(0.4, 0, d).mul(0.5)).mul(1.8), exp(d.mul(d).mul(-5)).mul(smoothstep(1, 0.7, d)).mul(own.a));
++    this.mesh = mesh(quads('spores', MOTES.high), m, 3);
++  }
++
++  /** The `i`th mushroom that sheds, `much` of it, 0 to 1. */
++  set(i: number, x: number, y: number, z: number, gills: number, wide: number, much: number, violet: boolean) {
++    this.told[i * 2]!.set(x, y, z, gills);
++    this.told[i * 2 + 1]!.set(wide, much, violet ? 1 : 0, 0);
++  }
++
++  /** Whether any is to be seen. */
++  show(any: boolean, tier: Tier) {
++    this.mesh.visible = any;
++    this.mesh.geometry.instanceCount = MOTES[tier];
++  }
++
++  dispose() { this.mesh.geometry.dispose(); (this.mesh.material as THREE.Material).dispose(); }
++}
+diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
+index b9ca057eb..099fb1bac 100644
+--- a/frontend/src/render/trees/growTree.ts
++++ b/frontend/src/render/trees/growTree.ts
+@@ -28,6 +28,7 @@ const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+ const cross = (a: V3, b: V3) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+ const len = (a: V3) => Math.hypot(a[0], a[1], a[2]);
+ const norm = (a: V3) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
++const times = (a: V3, k: number) => [a[0] * k, a[1] * k, a[2] * k];
+ const mix3 = (a: V3, b: V3, t: number) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+ 
+ /** An sRGB hex as linear light. */
+@@ -718,22 +719,26 @@ function scots(level: number, v: number) {
+   return t;
+ }
+ 
+-// A mushroom as a tree: a stem with a torn skirt and a cap turned like a pot, its gills under it and pale warts on it (world/caps.ts says how big each is).
+-const STEM = { layer: LAYER.barkSmooth, moss: 0.35, open: 0.25, colour: hex('#E9DDC4'), tile: 1.7, stretch: 1.9 };
+-/** Its crown, its rim, its gills. */
++// A mushroom as a tree (world/caps.ts says how big each is): a fibrous stem with a torn skirt, a cap turned like a pot with pale warts on it, a sheet of
++// fine gills under that, and threads that hang from its rim, each with a drop at its end. `glow` is how much light a point gives by night, and the run of
++// the skin, `v`, goes up the stem and on out along the gills, so that a pulse of light can (treeNodeMaterial.ts).
++const STEM = { layer: LAYER.barkSmooth, moss: 0.2, open: 0.25, colour: hex('#E9DDC4'), tile: 1.7, stretch: 1.9 };
++/** Its crown, its rim, its gills. Lilac gills shine violet, cream ones like the sea. */
+ const SKINS: Readonly<Record<'bigcap' | 'stool', readonly (readonly [V3, V3, V3])[]>> = {
+-  bigcap: [[hex('#E2462F'), hex('#FF9A5C'), hex('#FFE9C9')], [hex('#7A52C8'), hex('#D9A2F0'), hex('#F3DEFF')], [hex('#F0A02E'), hex('#FFD98A'), hex('#FFF0CF')]],
++  bigcap: [[hex('#DC3A26'), hex('#FF9A5C'), hex('#FFE9C9')], [hex('#7A52C8'), hex('#D9A2F0'), hex('#EBD2FF')], [hex('#F0A02E'), hex('#FFD98A'), hex('#FFF0CF')]],
+   stool: [[hex('#F26A8B'), hex('#FFC0C6'), hex('#FFF0E8')], [hex('#36B7A8'), hex('#A9F0DC'), hex('#EFFFF2')]],
+ };
++/** Metres of a stem to one `v`, as its bark is laid; the gills go on by the same. */
++const RUN = STEM.tile * STEM.stretch;
+ 
+-/** A pot turned about the upright through (cx, cz): `at(t)` its radius and height from one end to the other, `look` a colour and the sky seen there. */
+-function turned(t: Tree, cx: number, cz: number, at: (u: number, a: number) => readonly [r: number, y: number], look: (u: number, s: number, a: number) => readonly [V3, number, number?], sides: number, rings: number, moss: number, inside = false) {
+-  const { m } = t, first = m.count, tile = 3.4;
++/** A pot turned about the upright through (cx, cz): `at(u)` its radius and height from one end to the other, `look` a colour, the sky seen there and its glow, `v` where the skin's run begins and ends. */
++function turned(t: Tree, cx: number, cz: number, at: (u: number, a: number, s: number) => readonly [r: number, y: number], look: (u: number, s: number, a: number) => readonly [V3, number, number?], sides: number, rings: number, { inside = false, tile = 3.4, v = null, moss = 0 }: { inside?: boolean; tile?: number; v?: readonly [number, number] | null; moss?: number }) {
++  const { m } = t, first = m.count, big = at(0.6, 0, 0)[0] + 0.4, round = Math.max(1, Math.round((TAU * big) / tile / 2));
+   for (let i = 0; i <= rings; i++) for (let s = 0; s <= sides; s++) {
+-    const u = i / rings, a = ((s % sides) / sides) * TAU, [r, y] = at(u, a), [r0, y0] = at(Math.max(0, u - 0.03), a), [r1, y1] = at(Math.min(1, u + 0.03), a);
++    const u = i / rings, k = s % sides, a = (k / sides) * TAU, [r, y] = at(u, a, k), [r0, y0] = at(Math.max(0, u - 0.03), a, k), [r1, y1] = at(Math.min(1, u + 0.03), a, k);
+     // The way the line of the pot runs, turned a quarter: out of it.
+-    const dr = r1 - r0, dy = y1 - y0, l = Math.hypot(dr, dy) || 1, out = (inside ? dy : -dy) / l, up = (inside ? -dr : dr) / l, [c, ao, glow] = look(u, s, a), big = at(0.6, 0)[0] + 0.4;
+-    m.vert([cx + Math.cos(a) * r, y, cz + Math.sin(a) * r], [Math.cos(a) * out, up, Math.sin(a) * out], (s / sides) * Math.max(1, Math.round((TAU * big) / tile / 2)), (u * big) / tile, c, ao, [t.bend(y) * 0.35, 0, 0, 0], LAYER.barkSmooth, 0, moss, glow);
++    const dr = r1 - r0, dy = y1 - y0, l = Math.hypot(dr, dy) || 1, out = (inside ? dy : -dy) / l, up = (inside ? -dr : dr) / l, [c, ao, glow] = look(u, k, a);
++    m.vert([cx + Math.cos(a) * r, y, cz + Math.sin(a) * r], [Math.cos(a) * out, up, Math.sin(a) * out], (s / sides) * round, v ? lerp(v[0], v[1], u) : (u * big) / tile, c, ao, [t.bend(y) * 0.35, 0, 0, 0], LAYER.barkSmooth, 0, moss, glow);
+   }
+   for (let i = 0; i < rings; i++) for (let s = 0; s < sides; s++) {
+     const a = first + i * (sides + 1) + s, b = a + sides + 1;
+@@ -742,37 +747,79 @@ function turned(t: Tree, cx: number, cz: number, at: (u: number, a: number) => r
+ }
+ 
+ function mushroom(kind: 'bigcap' | 'stool', level: number, v: number) {
+-  const { top, wide, deep } = CAPS[kind][v]!, [skin, rim, gill] = SKINS[kind][v]!, big = kind === 'bigcap', t = new Tree(level, 3301 + v * 67 + (big ? 0 : 500), STEM), { r } = t;
++  const { top, wide, deep } = CAPS[kind][v]!, [skin, rim, gill] = SKINS[kind][v]!, big = kind === 'bigcap', t = new Tree(level, 3301 + v * 67 + (big ? 0 : 500), STEM), { r, m } = t;
+   t.H = top * 1.3;
+   const girth = big ? 0.42 + wide * 0.06 : wide * 0.3, lean = [(r() - 0.5) * top * 0.09, (r() - 0.5) * top * 0.09], [cx, cz] = lean as [number, number], under = top - deep, off = r() * TAU, wave = r() * TAU;
+-  const S = [30, 18, 10][level]!, R = [9, 6, 4][level]!;
+-  t.tube([[0, -0.35, 0], [cx * 0.1 + 0.05, top * 0.3, cz * 0.1], [cx * 0.55, top * 0.62, cz * 0.55], [cx, top - deep * 0.42, cz]], (u) => girth * (1.5 - 0.75 * smooth(0, 1, u * 2.4) + 0.12 * smooth(0, 1, u * 3 - 2)), { sides: big ? 12 : 9, rings: 8, colour: (p) => mix3(hex('#C9B48C'), STEM.colour, smooth(0, 1, p[1]! / Math.max(1, top * 0.4))) });
+-  // Its gills light the stem under them.
+-  for (let i = 0; i < t.m.count; i++) t.m.glow[i] = 0.12 * smooth(0, 1, (t.m.p[i * 3 + 1]! / under - 0.35) / 0.65) ** 2;
++  const dark = times(skin, 0.42);
++  t.tube([[0, -0.35, 0], [cx * 0.1 + 0.05, top * 0.3, cz * 0.1], [cx * 0.55, top * 0.62, cz * 0.55], [cx, top - deep * 0.42, cz]], (u) => girth * (1.5 - 0.75 * smooth(0, 1, u * 2.4) + 0.12 * smooth(0, 1, u * 3 - 2)), { sides: big ? 22 : 9, rings: big ? 12 : 8, colour: (p) => mix3(mix3(hex('#A98F66'), STEM.colour, smooth(0, 1, p[1]! / Math.max(1, top * 0.4))), gill, smooth(0.02, 0.4, p[1]! / under)) });
++  // Its gills light the stem under them, and light runs up it in a few veins.
++  for (let i = 0; i < m.count; i++) {
++    const x = m.p[i * 3]!, y = m.p[i * 3 + 1]!, z = m.p[i * 3 + 2]!, h = clamp01(y / under), vein = Math.max(0, Math.sin(Math.atan2(z - cz * h, x - cx * h) * 4 + y * 0.9 + wave)) ** 3;
++    m.glow[i] = clamp01(0.5 * smooth(0.5, 1, h) ** 2 + vein * 0.55 * smooth(0, 0.4, h));
++  }
+   // The rim hangs in slow folds, and never level.
+   const fold = (a: number) => Math.sin(a * 3 + wave) * 0.05 + Math.sin(a * 5 - wave * 2) * 0.035, tip = (a: number) => Math.cos(a - off) * 0.045 * wide;
+   const dome = (u: number, a: number): readonly [number, number] => { const q = Math.min(1, u * 1.04), w = Math.sin(q * Math.PI * 0.5), k = u ** 4; return [wide * w * (1 + fold(a) * k), top - deep * (1 - Math.cos(q * Math.PI * 0.5)) * (1 + fold(a) * 1.6 * k) + tip(a) * u - k * 0.06 * deep]; };
+-  turned(t, cx, cz, dome, (u) => [mix3(skin, rim, smooth(0, 1, (u - 0.55) / 0.45)), lerp(1, 0.86, u), 0.05 + 0.25 * smooth(0, 1, (u - 0.7) / 0.3)], S, R, 0.12);
+-  // Gills: light and dark by turns, from the rim in to the stem.
+-  const n = [48, 24, 10][level]!, from = dome(1, 0);
+-  turned(t, cx, cz, (u, a) => { const [r0, y0] = dome(1, a); return [lerp(r0 * 0.985, girth * 0.8, u), y0 + smooth(0, 1, u * 1.6) * (under + deep * 0.62 - from[1] + 0.12 * deep) * 0.8]; }, (u, s) => [mix3(gill, rim, (s % 2) * 0.55 + u * 0.2), lerp(0.62, 0.3, u) * (s % 2 ? 0.72 : 1), s % 2 ? 0.4 : lerp(0.7, 1, u)], n, level === 2 ? 1 : 3, 0, true);
++  // Its skin: dark at the crown, drawn in fine streaks from there, and at the rim so thin that the gills show through it.
++  const S = [big ? 64 : 40, 24, 10][level]!, R = [12, 6, 4][level]!, streaks = Array.from({ length: S }, () => 0.84 + 0.24 * r());
++  turned(t, cx, cz, dome, (u, s) => {
++    const thin = smooth(0.62, 1, u), line = level ? 1 : lerp(1, streaks[s]!, smooth(0.08, 0.4, u)) * (s % 2 ? 1 - thin * 0.16 : 1);
++    return [times(mix3(mix3(dark, skin, smooth(0, 0.42, u)), rim, thin), line), lerp(1, 0.86, u), thin * thin * (s % 2 && !level ? 0.24 : 0.46)];
++  }, S, R, { tile: 0.8 });
++  // Its gills, from the rim in to the stem: every other one is short, and between two it is deep and dark.
++  const n = [big ? 176 : 104, big ? 72 : 40, 16][level]!, from = dome(1, 0), hang = level === 2 ? 0 : wide * 0.05, rise = (under + deep * 0.62 - from[1] + 0.12 * deep) * 0.8;
++  const edge = (u: number, s: number) => (level === 2 ? (s % 2 ? 0.25 : 0.75) : s % 2 ? 0 : s % 4 ? 1 - smooth(0.3, 0.55, u) : 1);
++  turned(t, cx, cz, (u, a, s) => { const [r0, y0] = dome(1, a); return [lerp(r0 * 0.985, girth * 0.78, u), y0 + smooth(0, 1, u * 1.6) * rise + hang * (0.45 - edge(u, s)) * smooth(0, 0.16, u)]; }, (u, s) => {
++    const e = edge(u, s);
++    return [mix3(times(gill, 0.42), gill, e), lerp(0.42, 0.92, e) * lerp(1, 0.7, u), lerp(0.3, lerp(0.66, 1, u * u), e)];
++  }, n, [6, 4, 1][level]!, { inside: true, v: [(under + wide) / RUN, under / RUN] });
+   if (big && level < 2) { // the torn skirt round its stem
+-    const y = top * 0.66 - deep * 0.3, x = cx * 0.6, z = cz * 0.6;
+-    turned(t, x, z, (u, a) => [girth * (0.8 + u * (1.15 + 0.22 * Math.sin(a * 7 + wave))), y - u * u * girth * (1.1 + 0.4 * Math.sin(a * 5))], (u, s) => [mix3(STEM.colour, gill, u), s % 2 ? 0.75 : 0.95, u * u * 0.6], [16, 10][level]!, 2, 0);
++    const y = top * 0.66 - deep * 0.3, x = cx * 0.6, z = cz * 0.6, rag = (a: number) => 0.24 * Math.sin(a * 5 + wave) + 0.16 * Math.sin(a * 11 - wave);
++    turned(t, x, z, (u, a, s) => [girth * (0.74 + u * (1.05 + 0.12 * Math.sin(a * 7 + wave))), y - u * u * girth * (1.35 + rag(a) + (s % 2 ? 0.14 : 0)) + 0.12 * girth * Math.sin(u * Math.PI)], (u, s) => [times(gill, 0.8 + 0.2 * u), s % 2 ? 0.7 : 0.95, 0.12 + u * u * 0.7], [44, 16][level]!, [4, 2][level]!, { v: [y / RUN, y / RUN] });
+   }
+-  // Warts: low pale buttons, close at the crown and few by the rim.
+-  const warts = [big ? 26 : 12, big ? 14 : 7, 0][level]!;
++  if (big && level < 2) threads(t, [54, 18][level]!, (a) => { const [rr, y] = dome(1, a); return [cx + Math.cos(a) * rr * 0.965, y + 0.02, cz + Math.sin(a) * rr * 0.965]; }, under * 0.36, gill, under / RUN);
++  // Warts: what is left of the skin it broke out of. Large at the crown, crumbs by the rim.
++  const warts = [big ? 44 : 20, big ? 18 : 8, 0][level]!, cream = mix3(hex('#FFF3DC'), gill, 0.35);
+   for (let i = 0; i < warts; i++) {
+-    const u = 0.1 + 0.8 * Math.sqrt((i + 0.4) / warts), a = off + i * 2.39996, [rr, y] = dome(u, a), size = (big ? 0.26 : 0.12) * (1.25 - u * 0.55) * (0.7 + 0.6 * r()), px = cx + Math.cos(a) * rr, pz = cz + Math.sin(a) * rr, steep = Math.min(0.9, u * u * (deep / wide) * 1.5), first = t.m.count, sides = level ? 5 : 8, cream = hex('#FFF3DC');
+-    const nx = Math.cos(a) * steep, nz = Math.sin(a) * steep, ny = Math.sqrt(1 - steep * steep), e1 = [ny * Math.cos(a), -steep, ny * Math.sin(a)], e2 = [-Math.sin(a), 0, Math.cos(a)];
+-    const put = (k: number, h: number, b: number, ao: number, lie: number) => t.m.vert([px + (e1[0]! * Math.cos(b) + e2[0]! * Math.sin(b)) * k + nx * h, y + e1[1]! * Math.cos(b) * k + ny * h, pz + (e1[2]! * Math.cos(b) + e2[2]! * Math.sin(b)) * k + nz * h], [nx + (e1[0]! * Math.cos(b) + e2[0]! * Math.sin(b)) * lie, ny + e1[1]! * Math.cos(b) * lie, nz + (e1[2]! * Math.cos(b) + e2[2]! * Math.sin(b)) * lie], b / TAU, k, cream, ao, [t.bend(y) * 0.35, 0, 0, 0], LAYER.barkSmooth, 0, 0, 0.35);
+-    for (let s = 0; s <= sides; s++) { const b = ((s % sides) / sides) * TAU, k = size * (0.85 + 0.3 * r()); put(k, -0.02, b, 0.72, 1.4); put(k * 0.62, size * 0.34, b, 1, 0.5); }
+-    const mid = put(0, size * 0.42, 0, 1, 0);
+-    for (let s = 0; s < sides; s++) { const o = first + s * 2; t.m.i.push(o, o + 1, o + 2, o + 2, o + 1, o + 3, o + 1, mid, o + 3); }
++    const u = 0.08 + 0.84 * Math.sqrt((i + 0.4) / warts), a = off + i * 2.39996 + (r() - 0.5) * 0.5, [rr, y] = dome(u, a), size = (big ? 0.24 : 0.1) * (1.3 - u * 0.8) * (0.45 + 0.75 * r()), long = 0.8 + 0.6 * r(), turn = r() * TAU;
++    const steep = Math.min(0.9, u * u * (deep / wide) * 1.5), sides = level ? 5 : 7, rings: readonly (readonly [number, number, number])[] = level ? [[1, -0.04, 0.6]] : [[1.08, -0.08, 0.5], [0.86, 0.3, 0.85], [0.42, 0.52, 1]], first = m.count;
++    const out: V3 = [Math.cos(a) * steep, Math.sqrt(1 - steep * steep), Math.sin(a) * steep], e1: V3 = [out[1] * Math.cos(a), -steep, out[1] * Math.sin(a)], e2: V3 = [-Math.sin(a), 0, Math.cos(a)], mid: V3 = [cx + Math.cos(a) * rr, y, cz + Math.sin(a) * rr];
++    const put = (k: number, h: number, b: number, ao: number, lie: number) => {
++      const c = Math.cos(b), q = Math.sin(b) * long, way = add(times(e1, c), e2, q);
++      return m.vert(add(add(mid, way, k), out, h), add(out, way, lie), b / TAU, k, times(cream, 0.6 + 0.4 * ao), ao, [t.bend(y) * 0.35, 0, 0, 0], LAYER.barkSmooth, 0, 0, 0.3 * ao);
++    };
++    const ragged = Array.from({ length: sides }, () => size * (0.78 + 0.44 * r()));
++    for (const [k, h, ao] of rings) for (let s = 0; s <= sides; s++) put(k * ragged[s % sides]!, h * size, turn + ((s % sides) / sides) * TAU, ao, 1.3 * k);
++    const crown = put(0, size * (level ? 0.4 : 0.58), 0, 1, 0), row = sides + 1;
++    for (let j = 0; j < rings.length; j++) for (let s = 0; s < sides; s++) {
++      const o = first + j * row + s;
++      if (j === rings.length - 1) m.i.push(o, crown, o + 1); else m.i.push(o, o + row, o + 1, o + 1, o + row, o + row + 1);
++    }
+   }
+   return t;
+ }
+ 
++/** Threads that hang from the rim of a cap at `from(angle)`, up to `longest` metres of them, each a strip that is seen from every side and a drop of light at its end. They go with the wind. */
++function threads(t: Tree, n: number, from: (a: number) => V3, longest: number, colour: V3, v: number) {
++  const { m, r, level } = t, wide = level ? 0.034 : 0.015, parts = level ? 2 : 4;
++  let a = r() * TAU;
++  for (let i = 0; i < n; i++) {
++    // They come in companies, long in their middle.
++    a += (TAU / n) * (0.35 + 1.3 * r());
++    const top = from(a), company = 0.5 + 0.5 * Math.sin(a * 4 + 1.7), long = longest * (0.12 + 0.88 * company ** 1.5 * (0.35 + 0.65 * r())), phase = r(), turn = r() * Math.PI, sway = (k: number) => [t.bend(top[1]) * 0.35, k * 0.8, 0, phase];
++    for (const q of [turn, turn + Math.PI / 2]) {
++      const side: V3 = [Math.cos(q) * wide, 0, Math.sin(q) * wide], out: V3 = [-Math.sin(q), 0, Math.cos(q)], first = m.count;
++      for (let k = 0; k <= parts; k++) { const u = k / parts, p: V3 = [top[0], top[1] - long * u, top[2]]; for (const d of [-1, 1]) m.vert(add(p, side, d), out, d, u * long, colour, 0.9, sway(u), LAYER.barkSmooth, 0, 0, lerp(0.25, 0.6, u)); }
++      for (let k = 0; k < parts; k++) { const o = first + k * 2; m.i.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
++    }
++    const size = (level ? 0.07 : 0.045) * (0.7 + 0.7 * r()), y = top[1] - long, first = m.count, ring = 4;
++    m.vert([top[0], y + size * 1.7, top[2]], [0, 1, 0], 0, v, colour, 1, sway(1), LAYER.barkSmooth, 0, 0, 1);
++    for (let s = 0; s < ring; s++) { const b = (s / ring) * TAU; m.vert([top[0] + Math.cos(b) * size, y, top[2] + Math.sin(b) * size], [Math.cos(b), 0, Math.sin(b)], 0, v, colour, 1, sway(1), LAYER.barkSmooth, 0, 0, 1); }
++    m.vert([top[0], y - size, top[2]], [0, -1, 0], 0, v, colour, 1, sway(1), LAYER.barkSmooth, 0, 0, 1);
++    for (let s = 0; s < ring; s++) { const o = first + 1 + s, e = first + 1 + ((s + 1) % ring); m.i.push(first, e, o, first + ring + 1, o, e); }
++  }
++}
++
+ /** Every kind that can be grown, and how many trees of each there are. */
+ export const VARIANTS = Object.freeze({ oak: 4, birch: 4, maple: 4, pine: 4, snowpine: 4, jungle: 3, acacia: 3, willow: 3, palm: 3, snag: 3, sapling: 3, bigcap: 3, stool: 2, great: 3, coral: 2, coralbare: 2 });
+ export type TreeKind = keyof typeof VARIANTS;
+diff --git a/frontend/src/render/trees/treeNodeMaterial.ts b/frontend/src/render/trees/treeNodeMaterial.ts
+index d00b2ecfd..61c11c77b 100644
+--- a/frontend/src/render/trees/treeNodeMaterial.ts
++++ b/frontend/src/render/trees/treeNodeMaterial.ts
+@@ -2,7 +2,7 @@ import { NodeMaterial, LightingModel, type Node, type NodeBuilder } from 'three/
+ import {
+   Fn, attribute, varying, uniform, texture, uv, vec3, vec4, int, sin, pow, fract, dot, cross, mix, clamp, max, abs, select, step, smoothstep,
+   normalize, length, sqrt, positionGeometry, normalLocal, positionPrevious, positionView, positionWorld, positionViewDirection, normalView,
+-  cameraViewMatrix, modelWorldMatrix, screenCoordinate, diffuseColor, dFdx, dFdy, interleavedGradientNoise,
++  cameraViewMatrix, modelWorldMatrix, screenCoordinate, diffuseColor, dFdx, dFdy, interleavedGradientNoise, If, min,
+ } from 'three/tsl';
+ import * as THREE from 'three';
+ import type { FoliageTextures } from './foliage.ts';
+@@ -78,8 +78,12 @@ export class TreeLighting extends LightingModel {
+ /** What sunlight becomes through a leaf: its blue gone, its green gold. */
+ const GLOW = vec3(1.22, 1.45, 0.62);
+ 
+-/** The light a great mushroom gives by night: its gills (`deep` 1) the sea's, its rim and warts its own colour (linear). */
+-export const capLight = (own: Node<'vec3'>, deep: Node<'float'>, sunDir: Node<'vec3'>) => mix(own.mul(own).mul(0.9), mix(own.mul(own).mul(0.5), vec3(0, 0.95, 1.1), 0.9), deep).mul(smoothstep(0.08, -0.16, sunDir.y)).mul(1.7);
++/** The light a great mushroom gives by night: what is pale of it, its gills, its threads, its warts and the veins in its stem, shines like the sea, or violet
++ *  where it is lilac; its skin, thin at the rim, shows its own colour lit from behind. `own` its paint, linear. */
++export const capLight = (own: Node<'vec3'>, sunDir: Node<'vec3'>) => {
++  const pale = smoothstep(0.3, 0.45, min(own.r, min(own.g, own.b)).div(max(own.r, max(own.g, own.b)))), hue = mix(vec3(0.02, 0.92, 1.12), vec3(0.72, 0.3, 1.5), smoothstep(0.02, 0.1, min(own.b.sub(own.r), own.r.sub(own.g)).div(max(own.r, own.b))));
++  return mix(own.mul(own).mul(1.6), hue, pale).mul(smoothstep(0.08, -0.16, sunDir.y));
++};
+ 
+ /** Moss, linear: in its hollows and on its cushions. */
+ const MOSS_DEEP = vec3(0.05, 0.1, 0.018), MOSS_TIP = vec3(0.2, 0.3, 0.045);
+@@ -190,9 +194,16 @@ export class TreeNodeMaterial extends NodeMaterial {
+       return vec4(mix(mix(wood, green, mossed().mul(0.88)), own, leaf), 1);
+     })();
+ 
+-    // A great mushroom gives its own light by night: its gills most, its warts and its rim, each breathing in its own time.
+-    const own = paint.rgb.mul(paint.rgb), breath = sin(windTime.mul(0.9).add(look2.z.mul(6.283))).mul(0.18).add(0.82);
+-    this.emissiveNode = capLight(own, smoothstep(0.31, 0.39, given.y), u.sunDir as unknown as Node<'vec3'>).mul(given.y).mul(breath);
++    // A great mushroom gives its own light by night (growTree.ts `mushroom`), and slowly, each in its own time, a brighter one climbs its stem and runs out
++    // along its gills. Nothing else in a wood pays for it.
++    this.emissiveNode = Fn(() => {
++      const light = vec3(0).toVar();
++      If(given.y.greaterThan(0.01), () => {
++        const own = paint.rgb.mul(paint.rgb), wave = sin(windTime.mul(1.05).sub(uv().y.mul(2.4)).add(look2.z.mul(6.283))).mul(0.5).add(0.5);
++        light.assign(capLight(own, u.sunDir as unknown as Node<'vec3'>).mul(given.y.mul(given.y)).mul(wave.mul(wave).mul(wave).mul(1.2).add(0.95)));
++      });
++      return light;
++    })();
+ 
+     const slopes = texture(layers.relief, uv()).depth(int(layer.add(0.5))).xy.mul(2).sub(1);
+     this.normalNode = Fn(() => {
+diff --git a/frontend/src/world/caps.ts b/frontend/src/world/caps.ts
+index 4058aef00..0a7d5d684 100644
+--- a/frontend/src/world/caps.ts
++++ b/frontend/src/world/caps.ts
+@@ -8,8 +8,8 @@ export const CAPS: Readonly<Record<'bigcap' | 'stool', readonly Cap[]>> = {
+   bigcap: [{ top: 7.4, wide: 3.5, deep: 2.1 }, { top: 10.6, wide: 2.9, deep: 3 }, { top: 5, wide: 3.9, deep: 1.2 }],
+   stool: [{ top: 1.05, wide: 1.55, deep: 0.55 }, { top: 1.5, wide: 1.2, deep: 0.75 }],
+ };
+-/** A cap's shape as grown: which of its kind's it is follows from its seed, as every tree's does (render/trees/forest.ts). */
++/** A cap as grown, `shape` which of its kind's it is: that follows from its seed, as every tree's does (render/trees/forest.ts). */
+ export function capOf(kind: 'bigcap' | 'stool', seed: number) {
+-  const all = CAPS[kind], shape = all[Math.floor(drawOf(seed, 5) * all.length)]!, scale = treeScale(kind, seed);
+-  return { top: shape.top * scale, wide: shape.wide * scale, deep: shape.deep * scale };
++  const all = CAPS[kind], shape = Math.floor(drawOf(seed, 5) * all.length), { top, wide, deep } = all[shape]!, scale = treeScale(kind, seed);
++  return { shape, top: top * scale, wide: wide * scale, deep: deep * scale };
+ }
+diff --git a/frontend/src/world/capsNear.ts b/frontend/src/world/capsNear.ts
+index cebbbc6f4..f84033e7b 100644
+--- a/frontend/src/world/capsNear.ts
++++ b/frontend/src/world/capsNear.ts
+@@ -4,8 +4,8 @@ import { CHUNK_SIZE } from './chunkLayout.ts';
+ import { loadedTrees } from './loadedTrees.ts';
+ import { TREE_KIND, TREE_STRIDE } from './treeKinds.ts';
+ 
+-/** A mushroom that stands, by the foot of its stem. */
+-export interface StandingCap extends Cap, Point { kind: 'bigcap' | 'stool' }
++/** A mushroom that stands, by the foot of its stem. `shape`: caps.ts. */
++export interface StandingCap extends Cap, Point { kind: 'bigcap' | 'stool'; shape: number }
+ let near: StandingCap[] = [], from = '', version = -1;
+ /** The mushrooms of the chunks round (x, z), read again (a new list) when that or the trees have moved on. */
+ export function capsNear(x: number, z: number): readonly StandingCap[] {
+diff --git a/frontend/src/world/farTreeNodeMaterial.ts b/frontend/src/world/farTreeNodeMaterial.ts
+index 8e6e05927..9ef77a8dd 100644
+--- a/frontend/src/world/farTreeNodeMaterial.ts
++++ b/frontend/src/world/farTreeNodeMaterial.ts
+@@ -98,7 +98,7 @@ export function createFarTreeNodeMaterial({ atlas, reach, cut, beyond }: { atlas
+   material.colorNode = vec4(paint.rgb.mul(paint.rgb).mul(vec3(1).add(vec3(0.2, 0.02, -0.2).mul(own2.x))).mul(own2.y).mul(hue), 1);
+   // By night the mushrooms' gills, which look down, shine across the water.
+   const caps = varying(step(1, kind.sub(TREE_KIND.bigcap).mul(kind.sub(TREE_KIND.stool)).abs()).oneMinus(), 'vTreeCap').setInterpolation('flat');
+-  material.emissiveNode = capLight(paint.rgb.mul(paint.rgb), smoothstep(-0.05, -0.4, n.y), sunDir as unknown as Node<'vec3'>).mul(smoothstep(0.3, -0.4, n.y)).mul(caps);
++  material.emissiveNode = capLight(paint.rgb.mul(paint.rgb), sunDir as unknown as Node<'vec3'>).mul(smoothstep(0.3, -0.4, n.y)).mul(caps).mul(0.6);
+   // A crown's fringe is thinner than a coarse mip can hold: the cut eases as the picture shrinks, so a wood keeps its mass.
+   material.maskNode = paint.a.greaterThan(varying(mix(0.42, 0.26, smoothstep(80, 500, away)), 'vTreeCut'));
+   material.normalNode = normalize(cameraViewMatrix.mul(vec4(n, 0)).xyz);

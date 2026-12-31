@@ -10,7 +10,7 @@ index 000000000..5fc80e3f8
 +along the whole beach and a ring round every rock that stands in the sea, with a wash of it dying down behind. In cold water it stays faint, so that
 +a warm coast by night is a place of its own. It is worked out from the foam that was there (`render/waterMaterial.ts`), and only by night.
 diff --git a/frontend/src/render/waterMaterial.ts b/frontend/src/render/waterMaterial.ts
-index 0b2fea083..d503ef471 100644
+index 12f614a99..a2467a139 100644
 --- a/frontend/src/render/waterMaterial.ts
 +++ b/frontend/src/render/waterMaterial.ts
 @@ -304,11 +304,15 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp

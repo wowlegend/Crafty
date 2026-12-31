@@ -12,7 +12,7 @@ index 1547628b5..69058b5ac 100644
    snow: { deep: hex('#1A3C35'), body: hex('#376854'), tip: hex('#779777') },
    jungle: { deep: hex('#184A26'), body: hex('#45892C'), tip: hex('#97BB3F') },
 diff --git a/frontend/src/render/waterMaterial.ts b/frontend/src/render/waterMaterial.ts
-index d503ef471..5cb098703 100644
+index a2467a139..9b22501d2 100644
 --- a/frontend/src/render/waterMaterial.ts
 +++ b/frontend/src/render/waterMaterial.ts
 @@ -266,7 +266,7 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
