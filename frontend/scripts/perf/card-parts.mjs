@@ -50,6 +50,8 @@ const POSES = {
   bay: { position: [-543.8, 30.7, 426.3], lookAt: [-549.5, 27, 412.5] },
   grotto: { position: [-218.5, 42, 83.5], lookAt: [-248.5, 32, 143.5] }, 'grotto-inside': { position: [-247, 30, 138.5], lookAt: [-249.1, 29.6, 151.5] },
   wreck: { position: [-99.4, 12.3, -635.7], lookAt: [-113, 11, -637] }, 'wreck-hold': { position: [-109.5, 9, -634.6], lookAt: [-115.2, 7.9, -637.5] },
+  // Before the lantern post by the road.
+  post: { position: [-135.4, 49.3, -254.2], lookAt: [-136, 51.9, -264] }, 'post-night': { hour: 0.8, position: [-135.4, 49.3, -254.2], lookAt: [-136, 51.9, -264] },
   // Before the pools of the nearest warm spring.
   spring: { by: 'hotspring', position: [1096.6, 70.4, 484.5], lookAt: [1112, 67, 488] },
   // Before a cliff over a river, dressed (world/cliffSide.ts).
