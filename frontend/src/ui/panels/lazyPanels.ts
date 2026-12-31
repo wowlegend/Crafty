@@ -62,6 +62,7 @@ export const FieldGuidePanel = lazyPanel('FieldGuidePanel');
 export const PupNamePanel = lazyPanel('PupNamePanel');
 export const SeaMapPanel = lazyPanel('SeaMapPanel');
 export const CratePanel = lazyPanel('CratePanel');
+export const DarkPage = lazyPanel('DarkPage');
 export const HomeScreenPage = lazyPanel('HomeScreenPage');
 export const PicturePage = lazyPanel('PicturePage');
 // Not panels, but wanted as late: the title's word about the icon on a phone that needs it, the dragon's bar and the readout of F3.

@@ -29,7 +29,7 @@ export function watchNights(store: Pick<StoreApi<GameState>, 'getState' | 'subsc
     on(EVENTS.nightfall, () => {
       const s = store.getState(), lord = book(s).coming;
       dusk = lord && lord.night === tonight(s) && leadsWorld()
-        ? { seed: s.worldSeed, landKept: !!s.landKept, lord, flame: 0, level: s.level, blade: s.equipment.weapon ?? 'Stone Sword', friends: Math.min(8, players().length - 1), walls: wallsOf(s.worldBlocks) } : null;
+        ? { seed: s.worldSeed, landKept: !!s.landKept, lord, flame: 0, level: s.level, blade: s.equipment.weapon ?? 'Stone Sword', friends: Math.min(8, players().length - 1), step: s.dark.step, walls: wallsOf(s.worldBlocks) } : null;
     }),
     // The dawn makes a fire that held whole again before it is told of, so what was left of it is read as the clock crosses.
     store.subscribe((s, was) => { if (!was.isDay) flame = was.hearthFlame; }),
@@ -48,5 +48,6 @@ export function watchNights(store: Pick<StoreApi<GameState>, 'getState' | 'subsc
 /** The night in a line to paste, with the link that opens it under it. */
 export function nightText(t: Say, n: SentNight, site = `${location.origin}/`): string {
   const how = t(n.flame ? `sent.flame${n.flame as 1 | 2 | 3 | 4}` : 'sent.out'), with_ = n.friends > 0 ? ` · ${t(n.friends === 1 ? 'sent.friend' : 'sent.friends', { n: n.friends })}` : '';
-  return `${t('sent.line', { n: n.lord.night, lord: titleOf(t, n.lord), how })}${with_}\n${t('sent.dare')} ${site}?night=${packNight(n).code}`;
+  const deep = n.step ? ` · ${t('sent.deep', { n: n.step })}` : '';
+  return `${t('sent.line', { n: n.lord.night, lord: titleOf(t, n.lord), how })}${deep}${with_}\n${t('sent.dare')} ${site}?night=${packNight(n).code}`;
 }

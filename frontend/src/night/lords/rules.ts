@@ -5,6 +5,7 @@
 //
 // What a world keeps of them is a `Book`: who is coming, who has fallen, and the count so far. It is plain JSON, shared with friends and saved.
 import type { DamageKind } from '../../GameMethods.ts';
+import type { Depth } from '../../game/dark.ts';
 import type { Might } from '../might.ts';
 
 export const NATURES = ['unburnt', 'mirrored', 'stone', 'many', 'thirsting', 'tethered', 'digging', 'veiled', 'thieving', 'twice'] as const;
@@ -84,8 +85,8 @@ export const FRESH: Book = Object.freeze({ coming: null, marks: Object.freeze([]
 export const NAMES = Object.freeze([18, 18] as const);
 /** The most a lord comes back, and stones that stand by the fire. */
 export const MOST_BEATS = 2, MOST_MARKS = 24;
-/** One nature until this night, and two until the other. */
-const TWO_FROM = 4, THREE_FROM = 9;
+/** One nature until this night, and two from it on; and the most one ever has, by a step of the dark or by coming back. */
+const TWO_FROM = 4, MOST_NATURES = 4;
 /** For a first night: what a sword, a step aside or a splash of cold answers. */
 const FIRST: readonly Nature[] = ['stone', 'digging', 'unburnt'];
 
@@ -104,7 +105,7 @@ const LEANT = 0.3;
 export function lordOf({ seed, night, tally = {}, before = [] }: { seed: number; night: number; tally?: Tally; before?: readonly Pick<Mark, 'natures'>[] }): Lord {
   const roll = dice(seed, night);
   for (let i = 0; i < 4; i++) roll();
-  const leans = answers(tally), late = before.slice(-3).flatMap((b) => b.natures), many = night < TWO_FROM ? 1 : night < THREE_FROM ? 2 : 3;
+  const leans = answers(tally), late = before.slice(-3).flatMap((b) => b.natures), many = night < TWO_FROM ? 1 : 2;
   const weigh = (n: Nature) => (0.3 + 3.2 * leans[n] ** 1.5) * (late.includes(n) ? 0.12 : 1);
   const natures: Nature[] = [];
   while (natures.length < many) {
@@ -115,6 +116,17 @@ export function lordOf({ seed, night, tally = {}, before = [] }: { seed: number;
   const bodies = WORN_BY[natures[0]], type = bodies[Math.min(bodies.length - 1, Math.floor(roll() ** 1.3 * bodies.length))];
   const name = [Math.floor(roll() * NAMES[0]), Math.floor(roll() * NAMES[1])] as const;
   return { night, type, name, natures, saw: natures.find((n) => leans[n] >= LEANT) ?? null, beat: 0, how: null };
+}
+/** `lord` as it comes on a night so deep that it has `more` natures: the same ones each time it is asked. */
+export function deeper(lord: Lord, more: number, seed: number): Lord {
+  const natures = [...lord.natures], roll = dice(seed, lord.night + 31_337);
+  roll();
+  for (let i = 0; i < more && natures.length < MOST_NATURES; i++) {
+    const open = NATURES.filter((n) => !natures.includes(n) && fits(n, natures));
+    if (!open.length) break;
+    natures.push(pick(open, () => 1, roll()));
+  }
+  return natures.length > lord.natures.length ? { ...lord, natures } : lord;
 }
 /** `lord` won, `how`: the same one the night after, with one nature more against `tally`; null once it has come back as often as it may. */
 export function returned(lord: Lord, how: 'fell' | 'fire', { seed, tally = {} }: { seed: number; tally?: Tally }): Lord | null {
@@ -128,17 +140,17 @@ export function returned(lord: Lord, how: 'fell' | 'fire', { seed, tally = {} }:
 
 /** How much of a body each nature leaves it: what takes the player time some other way needs less of it. */
 const LEAVES: Readonly<Record<Nature, number>> = { unburnt: 1, mirrored: 0.95, stone: 0.72, many: 0.82, thirsting: 0.95, tethered: 0.7, digging: 0.78, veiled: 0.85, thieving: 0.95, twice: 0.72 };
-const STANDS = Object.freeze({ health: 6800, damage: 20, firstHealth: 0.95, meetsHit: 0.92, meetsHold: 0.35, aNightHealth: 0.04, nights: 14 });
+const STANDS = Object.freeze({ health: 6800, damage: 20, firstHealth: 0.95, meetsHit: 0.92, meetsHold: 0.35, aNightHealth: 0.04, nights: 6 });
 /**
  * What a lord has of health, and what its blows cost, before players this many times a beginner. A world's first has less health, for
  * whoever has held a sword for ten minutes. A later one lasts longer and strikes no harder: its natures are what is hard about it. Nor does one that has won
- * come any stronger: it knows more.
+ * come any stronger: it knows more. What a step of the dark makes of it comes on top (game/dark.ts).
  */
-export function strengthOf({ type, night, natures }: Pick<Lord, 'type' | 'night' | 'natures'>, might: Might) {
+export function strengthOf({ type, night, natures }: Pick<Lord, 'type' | 'night' | 'natures'>, might: Might, { lordTough = 1, lordFierce = 1 }: Partial<Pick<Depth, 'lordTough' | 'lordFierce'>> = {}) {
   const past = Math.min(STANDS.nights, Math.max(0, night - 1)), first = night <= 1, { heft, arm } = BODIES[type];
   return {
-    health: Math.round(Math.min(60000, STANDS.health * (first ? STANDS.firstHealth : 1) * heft * might.hit ** STANDS.meetsHit * (1 + STANDS.aNightHealth * past) * natures.reduce((k, n) => k * LEAVES[n], 1))),
-    damage: Math.round(Math.min(250, STANDS.damage * arm * might.hold ** STANDS.meetsHold)),
+    health: Math.round(Math.min(60000, STANDS.health * (first ? STANDS.firstHealth : 1) * heft * might.hit ** STANDS.meetsHit * (1 + STANDS.aNightHealth * past) * natures.reduce((k, n) => k * LEAVES[n], 1) * lordTough)),
+    damage: Math.round(Math.min(250, STANDS.damage * arm * might.hold ** STANDS.meetsHold * lordFierce)),
   };
 }
 
@@ -208,7 +220,7 @@ const nameFrom = (v: unknown): [number, number] | null => {
   const a = whole(v[0], 0, NAMES[0] - 1), b = whole(v[1], 0, NAMES[1] - 1);
   return a === null || b === null ? null : [a, b];
 };
-const naturesFrom = (v: unknown): Nature[] => (Array.isArray(v) ? [...new Set(v.filter(isNature))].slice(0, 3) : []);
+const naturesFrom = (v: unknown): Nature[] => (Array.isArray(v) ? [...new Set(v.filter(isNature))].slice(0, MOST_NATURES) : []);
 type Raw = Readonly<Record<string, unknown>>;
 function lordFrom(v: unknown): Lord | null {
   if (!v || typeof v !== 'object') return null;

@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { biteOf, burnt, dawn, feed, FRESH, GRACE_S, heldBy, kept, lays, MARK_EVERY, MOST_LOADS, needOf, RINGS, ringOf, sanitize, takes, throws, type Vigil } from './vigil.ts';
+import { isDark } from './dark.ts';
+import { biteOf, burnt, dawn, deepAfter, feed, FRESH, GRACE_S, heldBy, kept, lays, MARK_EVERY, MOST_LOADS, needOf, RINGS, ringOf, sanitize, takes, throws, type Vigil } from './vigil.ts';
 
 const at = { x: 1, y: 51, z: 2 };
 
@@ -55,4 +56,9 @@ it('a record from a save or a friend is made safe, and a save keeps nothing in a
   expect(bad.loads.map((o) => o.id)).toEqual([8]);
   expect(kept(bad)!.loads[0].by).toBeNull();
   expect(sanitize(JSON.parse(JSON.stringify(kept(bad))))).toEqual(kept(bad));
+});
+
+it('where friends hold the night nobody picks how deep the dark goes: from the ninth on it goes one step deeper with each night held, and comes back with the mark', () => {
+  expect([0, 5, 8, 9, 14, 40].map((held) => deepAfter(held).step)).toEqual([0, 0, 0, 1, 6, 20]);
+  expect(isDark({ ...deepAfter(12) }), 'as a friend\u2019s page takes it').toBe(true);
 });

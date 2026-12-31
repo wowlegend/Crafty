@@ -1,0 +1,48 @@
+// deep.ts: the steps of the dark in the running game (game/dark.ts). A press on the page is a request, and the world's leader writes it, by day alone; a night
+// held for the first time on a step is told and paid on every page, each to its own player.
+import type { StoreApi } from 'zustand';
+import type { Flat } from '../types/place.ts';
+import type { GameState } from '../store/gameState.ts';
+import { picked, prizeOf, STEPS } from '../game/dark.ts';
+import { owePrize } from '../game/crates.ts';
+import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.ts';
+import { GameMethods } from '../GameMethods.ts';
+import { onAct } from '../net/role.ts';
+import { show } from '../powers/stage.ts';
+
+/** Whoever chooses stands by the fire: this near, metres, for one whose word came by a slow line. */
+const BY_FIRE_M = 14;
+let openedOn = -1;
+/** The morning's word on it, after a night that opened a deeper step or was the deepest there is; null when there is nothing new. */
+export function morningWord(s: Pick<GameState, 'dark' | 'nightCount'>): 'dark.first' | 'dark.next' | 'dark.last' | null {
+  if (openedOn !== s.nightCount) return null;
+  return s.dark.step >= STEPS ? 'dark.last' : s.dark.step === 0 ? 'dark.first' : 'dark.next';
+}
+
+/** Whether `now` is `was` after a night was held on a step for the first time: anything else that writes it is a load or a pick. */
+const opens = (was: GameState, now: GameState) => now.dark.held.length === was.dark.held.length + 1 && now.worldSeed === was.worldSeed && now.nightCount === was.nightCount && !now.isDay && !!now.siege && now.gameStarted;
+
+export function watchDeep(store: Pick<StoreApi<GameState>, 'getState' | 'setState' | 'subscribe'>, { fellAt }: { fellAt: () => Flat }) {
+  onAct('night.dark', (a, by) => {
+    const s = store.getState(), next = picked(s.dark, a?.step);
+    if (!next || !s.isDay || s.dawnRush || !by || Math.hypot(by.x - HEARTH_BRAZIER.x, by.z - HEARTH_BRAZIER.z) > BY_FIRE_M) return;
+    store.setState({ dark: next });
+  });
+  return store.subscribe((s, was) => {
+    if (s.dark === was.dark || !opens(was, s)) return;
+    const { step } = s.dark;
+    if (s.dark.open > was.dark.open || step >= STEPS) openedOn = s.nightCount;
+    if (step < 1) return; // the first night held opens the page and no more
+    const prize = prizeOf(step), at = fellAt();
+    // After the lord's own fall has been seen.
+    GameMethods.dropCrate?.([at.x, s.getMobFloor?.(at.x, at.z, HEARTH_Y + 20) ?? HEARTH_Y, at.z], 2.4);
+    if (prize !== 'crate') store.setState({ crates: owePrize(s.crates, prize) });
+    setTimeout(() => {
+      store.getState().addNotification?.(prize === 'crate' ? 'dark.opened' : 'dark.opened.mark', 'reward', { vars: { n: step } });
+      if (prize === 'crate') return;
+      const p = { x: HEARTH_BRAZIER.x, y: HEARTH_Y + 0.4, z: HEARTH_BRAZIER.z };
+      show('ring', 'void', p, 1400, 8); show('burst', 'fire', { ...p, y: p.y + 1.2 }, 900, 5);
+      store.getState().playSpatialSound?.('powerTaken', [p.x, p.y, p.z], 1, 90);
+    }, 5200);
+  });
+}

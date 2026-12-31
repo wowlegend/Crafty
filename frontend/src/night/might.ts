@@ -12,10 +12,14 @@ import { STARTING_BLADE } from '../game/startingBag.ts';
 import { playerBlow } from '../combat/damage.js';
 import { eased } from '../game/greatOnes.ts';
 import { shareOf } from '../game/vigil.ts';
+import { depthOf } from '../game/dark.ts';
 
 /** Times what a player has at level 1 with the sword they wake with: the blow they give, and the damage they stand up to. */
 export interface Might { hit: number; hold: number }
 export const NOVICE: Might = Object.freeze({ hit: 1, hold: 1 });
+/** The most that anything out there meets: about what level ten with a plain sword of that time gives and stands. Up to it the land grows with whoever is new to it;
+ *  past it a monster is what it is, and every better sword, rune and level is felt. How hard a night is from there on is the player's to pick (game/dark.ts). */
+export const MET: Might = Object.freeze({ hit: 2.2, hold: 1.9 });
 
 const FIRST = computeEffective(levelAttributes(1), { weapon: STARTING_BLADE }, EQUIPMENT_STATS);
 const FIRST_BLOW = getWeaponBaseDamage(STARTING_BLADE) + FIRST.strength * 1.5;
@@ -36,7 +40,7 @@ export function strangersMight(here: readonly Pick<Player, 'level' | 'weapon' | 
   const near = here.filter((p) => Math.hypot(p.x - from.x, p.z - from.z) < NEAR_M), all = near.length ? near : here;
   if (!all.length) return NOVICE;
   const blows = all.map(toldBlow).sort((a, b) => a - b), level = Math.min(HIGHEST, ...all.map((p) => p.level ?? 1));
-  return { hit: Math.max(1, blows[(blows.length - 1) >> 1] / FIRST_BLOW), hold: Math.max(1, deriveMaxStats(level, levelAttributes(level)).maxHealth / FIRST_HEALTH) };
+  return { hit: Math.min(MET.hit, Math.max(1, blows[(blows.length - 1) >> 1] / FIRST_BLOW)), hold: Math.min(MET.hold, Math.max(1, deriveMaxStats(level, levelAttributes(level)).maxHealth / FIRST_HEALTH)) };
 }
 
 /** What a night asks: as hard as which, the share of its monsters that comes, and how fast the fire goes, times what it does at home. */
@@ -53,9 +57,10 @@ export function folk(all: readonly Player[]): readonly Player[] { const people =
 /** From this level on they are asked what anybody is. */
 const GROWN = 8;
 
-/** What a night at home asks of those whose fire went out in the last `lost` nights running: fewer monsters, and a fire that goes slower. Each night asks
- *  more than the one before, so without this whoever lost one met a harder one next. It is what a great one does for whom it has beaten (game/greatOnes.ts). */
-export const homeNight = (night: number, lost: number | undefined): Asks => ({ night, share: eased(lost), drains: eased(lost) });
+/** What a night at home asks of those whose fire went out in the last `lost` nights running: fewer monsters, and a fire that goes slower. The first nights ask
+ *  more each than the one before, so without this whoever lost one met a harder one next. It is what a great one does for whom it has beaten
+ *  (game/greatOnes.ts), and not on a `step` of the dark, which is what its player picked and is as it says. */
+export const homeNight = (night: number, lost: number | undefined, step = 0): Asks => (step > 0 ? { night, share: 1, drains: 1 } : { night, share: eased(lost), drains: eased(lost) });
 /** What a night asks where friends hold it round one fire (game/vigil.ts): sized by how many they are. */
 export const vigilNight = (night: number, lost: number | undefined, people: number): Asks => ({ night, share: shareOf(people) * eased(lost), drains: eased(lost) });
 /** What those nights are counted under, among the player's other falls (store fellTo). */
@@ -74,22 +79,30 @@ export function mightOf(s: GameState, here: readonly Partial<Pick<Player, 'self'
   return here.length ? { hit: Math.max(1, blows / here.length / FIRST_BLOW), hold: Math.max(1, hold / FIRST_HEALTH) } : NOVICE;
 }
 
+/** The same, as what is out there meets it. */
+export function metAs(s: GameState, here: Parameters<typeof mightOf>[1]): Might {
+  const { hit, hold } = mightOf(s, here);
+  return { hit: Math.min(MET.hit, hit), hold: Math.min(MET.hold, hold) };
+}
+
 /** What of a store tells how strong its player is, and how often a great one has beaten them. */
-export type Reads = Partial<Pick<GameState, 'level' | 'equipment' | 'weaponTemper' | 'getEffectiveAttributes' | 'maxHealth' | 'fellTo'>>;
-/** How far a great one follows the people who wake it: a better sword still cuts it down sooner, and more health still stands longer. */
+export type Reads = Partial<Pick<GameState, 'level' | 'equipment' | 'weaponTemper' | 'getEffectiveAttributes' | 'maxHealth' | 'fellTo' | 'dark'>>;
+const metBySome = (s: Reads, here: readonly Player[]) => (s.getEffectiveAttributes && s.maxHealth ? metAs(s as GameState, here.length ? here : [{ self: true }]) : NOVICE);
+/** How far a great one follows the people who wake it, as far as anything does (MET): a better sword still cuts it down sooner, and more health still stands longer. */
 const FOLLOWS = Object.freeze({ hit: 0.88, hold: 0.88, eachMore: 0.6 });
 /**
  * A great one for whoever is here, met as it wakes: `blows` light blows of theirs long, and `share` of the health of the frailest is what
  * its plainest blow costs them. `key` is what their falls to it are counted under: it is a little gentler to one it has beaten more than once.
  */
 export function madeFor(s: Reads, here: readonly Player[], { blows, share }: { blows: number; share: number }, key: string) {
-  const { hit, hold } = s.getEffectiveAttributes && s.maxHealth ? mightOf(s as GameState, here.length ? here : [{ self: true }]) : NOVICE;
+  const { hit, hold } = metBySome(s, here);
   const more = 1 + FOLLOWS.eachMore * Math.max(0, here.length - 1), by = eased(s.fellTo?.[key]);
   return { health: Math.round(blows * FIRST_BLOW * hit ** FOLLOWS.hit * more * by), damage: Math.max(1, Math.round(share * FIRST_HEALTH * hold ** FOLLOWS.hold * by)) };
 }
 
-/** What a common monster's health and damage are multiplied by for whoever is here: less than they have grown, so that growing is felt. */
+/** What a common monster's health and damage are multiplied by for whoever is here: less than they have grown, so that growing is felt, and by how deep
+ *  they let the dark go, from the step on that lets it into the wild. */
 export function metBy(s: Reads, here: readonly Player[]) {
-  const { hit, hold } = s.getEffectiveAttributes && s.maxHealth ? mightOf(s as GameState, here.length ? here : [{ self: true }]) : NOVICE;
-  return { tough: hit ** 0.75, fierce: hold ** 0.65 };
+  const { hit, hold } = metBySome(s, here), { wild, tough, fierce } = depthOf(s.dark);
+  return { tough: hit ** 0.75 * (wild ? tough : 1), fierce: hold ** 0.65 * (wild ? fierce : 1) };
 }

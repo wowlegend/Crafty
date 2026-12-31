@@ -1,6 +1,7 @@
 // flasks.ts: three flasks at the belt, filled at any lit fire. A drink takes a moment in which nothing else is done, so when to
 // drink is a choice, and it is worth nearly half of all the health there is. Pure.
 import type { GameState } from '../store/gameState.ts';
+import { depthOf } from './dark.ts';
 
 export const FLASK = Object.freeze({
   most: 3,
@@ -20,9 +21,9 @@ export const liveFlasks = (v: unknown): number => (Number.isInteger(v) && (v as 
 
 /** What a drink would be now, or why there is none. */
 export type Drink = { from: 'flask' | 'potion'; heals: number } | { from: null; why: 'full' | 'none' };
-export function drinkNow(s: Pick<GameState, 'playerHealth' | 'maxHealth' | 'flasks' | 'inventory'>): Drink {
+export function drinkNow(s: Pick<GameState, 'playerHealth' | 'maxHealth' | 'flasks' | 'inventory'> & Partial<Pick<GameState, 'dark' | 'isDay'>>): Drink {
   if (s.playerHealth >= s.maxHealth - 0.5) return { from: null, why: 'full' };
-  if (s.flasks > 0) return { from: 'flask', heals: Math.round(s.maxHealth * FLASK.heals) };
+  if (s.flasks > 0) return { from: 'flask', heals: Math.round(s.maxHealth * FLASK.heals * (s.isDay === false ? depthOf(s.dark).flasks : 1)) };
   if ((s.inventory?.blocks?.[POTION] ?? 0) > 0) return { from: 'potion', heals: Math.round(s.maxHealth * FLASK.potion) };
   return { from: null, why: 'none' };
 }
