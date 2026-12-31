@@ -15,7 +15,7 @@ import { wine } from './farGround.ts';
 import { TreeLighting, capLight, type TreeSurface } from '../render/trees/treeNodeMaterial.ts';
 import { cloudShadeNode } from '../render/landNodes.js';
 import { sunDirRef, skyFrameRef } from '../render/mood.js';
-import { breathes, crownHue, living } from '../render/livingLight.ts';
+import { treeGives } from '../render/livingLight.ts';
 import type { Vec2 } from '../types/nodes.ts';
 
 // One far tree: a square that faces the eye, showing the picture of its own shape (world/farTreeAtlas.js) taken from the side
@@ -102,7 +102,7 @@ export function createFarTreeNodeMaterial({ atlas, reach, cut, beyond }: { atlas
   // By night the mushrooms' gills, which look down, shine across the water.
   const caps = varying(step(1, kind.sub(TREE_KIND.bigcap).mul(kind.sub(TREE_KIND.stool)).abs()).oneMinus(), 'vTreeCap').setInterpolation('flat');
   material.emissiveNode = capLight(paint.rgb.mul(paint.rgb), sunDir as unknown as Node<'vec3'>).mul(smoothstep(0.3, -0.4, n.y)).mul(caps).mul(0.6)
-    .add(crownHue(at.xz as unknown as Vec2).mul(smoothstep(-0.2, 0.9, n.y).mul(0.8).add(0.2)).mul(shape.a).mul(paint.g.add(paint.r).add(0.3)).mul(breathes(at.xz as unknown as Vec2)).mul(dead.oneMinus()).mul(living).mul(0.62)); // in the night without end every crown shines
+    .add(treeGives(at.xz as unknown as Vec2).mul(smoothstep(-0.2, 0.9, n.y).mul(0.8).add(0.2)).mul(shape.a).mul(paint.g.add(paint.r).add(0.3)).mul(dead.oneMinus()).mul(0.62)); // in the night without end every crown shines
   // A crown's fringe is thinner than a coarse mip can hold: the cut eases as the picture shrinks, so a wood keeps its mass.
   material.maskNode = paint.a.greaterThan(varying(mix(0.42, 0.26, smoothstep(80, 500, away)), 'vTreeCut'));
   material.normalNode = normalize(cameraViewMatrix.mul(vec4(n, 0)).xyz);
