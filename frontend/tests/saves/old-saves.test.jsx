@@ -64,7 +64,8 @@ function asItWas(save) {
   const fresh = asSaved(useGameStore.getInitialState());
   // The current format carries what this version no longer reads, for the version before to find; an older one leaves it.
   const over = (now, was = {}) => ({ ...now, ...Object.fromEntries(Object.entries(was).filter(([k]) => k in now || save.version === SAVE_VERSION)) });
-  const { blocks, tools, magic } = save.player_data.inventory;
+  const { blocks, tools, magic } = save.player_data.inventory, progression = over(fresh.progression, save.progression);
+  progression.fieldGuide = { ...progression.fieldGuide, starlit: progression.fieldGuide.starlit ?? [] }; // since 31 December
   // How deep a night may go begins, for a save from before one could choose, at half the nights it had lived through (game/dark.ts).
   // What they have seen of the land begins, for a save from before the map, at every shrine they had walked to.
   const seen = seenAtFirst([...(save.game_state?.shrines?.reached ?? []), ...(save.game_state?.shrines?.lit ?? [])]);
@@ -72,7 +73,7 @@ function asItWas(save) {
   return {
     blocks: save.world_data.blocks, chests: save.chests ?? [], bag: { blocks, tools, magic }, health: save.player_data.health, mana: save.player_data.mana,
     // The chest a new world begins with was opened long ago in any that was played before a save said so.
-    quests: save.questState ?? null, progression: over(fresh.progression, save.progression), game: { ...game, firstChestOpened: save.game_state?.firstChestOpened ?? true, bossState: { ...game.bossState, active: false } }, // however they left the fight, the dragon waits at its lair
+    quests: save.questState ?? null, progression, game: { ...game, firstChestOpened: save.game_state?.firstChestOpened ?? true, bossState: { ...game.bossState, active: false } }, // however they left the fight, the dragon waits at its lair
   };
 }
 
@@ -138,7 +139,7 @@ const DAYS_LATER = {
   level: 9, currentXP: 12, totalXP: 4321, binds: 4, coins: 77, nightCount: 7, lastRewardedNight: 6,
   equipment: { head: 'Iron Helmet', chest: null, boots: null, weapon: 'Giant Reaver', offhand: null, relic: 'Lodestone', relic2: 'Blood Cup' }, relicTiers: { Lodestone: 3 },
   crates: { opened: 20, gift: false, rare: 2, legendary: 3, mythic: 15, owed: ['mythic'] }, weaponTemper: { 'Giant Reaver': 2 }, ember: 41, emberBuildDay: { night: 7, built: 3 },
-  trophies: { 'Duskpelt Hood': [1, 5, 4] }, squad: [{ type: 'slagrunner', wins: 2, name: 'Button' }], home: [{ type: 'duskhound' }, { type: 'rimelet', wins: 3 }], fieldGuide: { seen: ['scorchnewt', 'slagrunner'], bound: ['slagrunner'] },
+  trophies: { 'Duskpelt Hood': [1, 5, 4] }, squad: [{ type: 'slagrunner', wins: 2, name: 'Button' }], home: [{ type: 'duskhound' }, { type: 'rimelet', wins: 3, starlit: true }], fieldGuide: { seen: ['scorchnewt', 'slagrunner', 'rimelet'], bound: ['slagrunner', 'rimelet'], starlit: ['rimelet'] },
   selectedBlock: 'stone', activeSpell: 'iceball', gameTime: 7900, isDay: false, siege: liveSiege({ night: 7, wave: 2, felled: [0, 3] }, { isDay: false, nightCount: 7, worldSeed: 1 }), hearthLit: false, fireOutOn: 6, hearthFlame: 0.5, gameWon: true,
   reachedShrines: ['2_-6', '9_9'], rewardedShrines: ['9_9'], firstChestOpened: false, litShrines: ['9_9'], questSpine: { index: 5, accepted: true, done: false }, missions: { bell: { tide: 1, seen: true }, giant: { done: true } },
   bossActive: true, bossHealth: 800, bossDefeated: false, bossTier: 1, bossKillNight: 2, dragonCalled: true, playerHealth: 55, mana: 31,
