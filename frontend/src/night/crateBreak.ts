@@ -7,7 +7,7 @@ import { shuts, wakes } from './crateBites.ts';
 import type { CrateMade, LootDrop } from '../ecs/entity.ts';
 import type { Point } from '../types/place.ts';
 import { cratesQuery, ecs, mobsQuery } from '../ecs/world.ts';
-import { BREAKING, BREAKS_AT, CRATE, CRATES_MADE, goesAfter, shownAfter } from '../game/crates.ts';
+import { AT_FEET_M, BREAKING, BREAKS_AT, CRATE, CRATES_MADE, goesAfter, shownAfter } from '../game/crates.ts';
 import { opening } from '../game/crateNews.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import { playerPoint } from '../game/playerPoint.ts';
@@ -38,6 +38,9 @@ const sparks = (at: Point, up: number, rarity: keyof typeof RARITY_FILL, n: numb
 
 const WOOD = '#9A6A3C';
 const splinters = (at: Point, share: number) => GameMethods.scatter?.breakUp(BLOCK_ID.wood, WOOD, at.x - 0.5, at.y, at.z - 0.5, share);
+
+/** In reach up and down from the middle of a body at `y`: one that lies in a hole at its feet too. */
+const level = (c: LootDrop, y: number) => c.position.y - y < 1.8 && c.position.y - y > -3.6;
 
 /** A crate lies there to be struck: down, whole, and nobody is after the player. */
 const waits = (c: LootDrop) => c.of === undefined && c.landedAt !== undefined && c.age - c.landedAt > REST_S && c.strike?.burstAt === undefined;
@@ -140,7 +143,7 @@ export function strikeCrates(x: number, z: number, yaw: number, reach = BLADE_M)
   for (const c of [...cratesQuery.entities]) {
     const dx = c.position.x - x, dz = c.position.z - z, far = Math.hypot(dx, dz);
     if (c.strike && c.age - c.strike.at < APART_S) continue;
-    if ((calm || c.bites) && waits(c) && far < reach && Math.abs(c.position.y - feet) < 2.6 && (far < 0.9 || (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / far > ASIDE)) hit(c);
+    if ((calm || c.bites) && waits(c) && far < reach && level(c, feet) && (far < AT_FEET_M || (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / far > ASIDE)) hit(c);
   }
 }
 /** The one in reach from where the player stands, or null; `calm`: none while they wait. */
@@ -148,7 +151,7 @@ export function crateNear(calm = false): LootDrop | null {
   if (calm && hunted()) return null;
   const p = playerPoint(S().playerPosition);
   let best: LootDrop | null = null, least = BLADE_M;
-  for (const c of cratesQuery.entities) { const d = Math.hypot(c.position.x - p.x, c.position.z - p.z); if (waits(c) && d < least && Math.abs(c.position.y - p.y) < 2.6) { best = c; least = d; } }
+  for (const c of cratesQuery.entities) { const d = Math.hypot(c.position.x - p.x, c.position.z - p.z); if (waits(c) && d < least && level(c, p.y)) { best = c; least = d; } }
   return best;
 }
 

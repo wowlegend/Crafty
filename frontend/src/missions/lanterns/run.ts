@@ -34,14 +34,14 @@ import { leaveTravel } from '../../travel/travel.ts';
 import type { Point } from '../../types/place.ts';
 import { surfaceBlockAt } from '../../world/climate.ts';
 import { missionKit } from '../kit.ts';
-import { held, offerThree, type BoonId, type Boons } from '../rift/boons.ts';
+import { BOONS, held, offerThree, type BoonId, type Boons } from '../rift/boons.ts';
 import { ownsRelic, RELIC_OF, tiersOf } from '../rift/forGood.ts';
 import { makeRiftPowers, powersOf } from '../rift/powers.ts';
 import type { Offer, Stage } from '../rift/run.ts';
 import type { Local, MissionDeps } from '../types.ts';
-import { roadOn, today } from './on.ts';
-import { AGAIN, FRESH, isleOf, LAST, payOf, roadOf, sanitize, SONG, step, strengthOf, type Isle, type RoadStory, type Run } from './rules.ts';
-import { FLAT_M, groundAt, LANDS_AT, placeOf, REACH_M, singerAt, wayAt } from './shape.ts';
+import { hoursLeft, roadOn, today } from './on.ts';
+import { AGAIN, clockOf, FRESH, isleOf, LAST, payOf, roadOf, sanitize, SONG, step, strengthOf, type Isle, type RoadStory, type Run } from './rules.ts';
+import { FLAT_M, groundAt, homeward, homewardAt, LANDS_AT, placeOf, REACH_M, singerAt, wayAt, type Homeward } from './shape.ts';
 import type { RoadSite } from './site.ts';
 import { TRIALS, type Going, type Ring, type TrialView } from './trials.ts';
 import { makeTold } from './told.ts';
@@ -49,9 +49,11 @@ import { makeTold } from './told.ts';
 const BODY_M = 0.97; // the body's middle over the ground it stands on
 const FEET_M = BODY_M + EYE_HEIGHT_M;
 /** How fast a lantern carries, how high over both ends, and how near its handle one must come. */
-const CARRIES_MPS = 15, OVER_M = 7, TAKES_M = 1.7;
+const CARRIES_MPS = 15, HOMEWARD_MPS = 21, OVER_M = 7, TAKES_M = 1.7;
 /** How long the island waits for whoever has not chosen a power: their stones stay, and the others may go on. */
 const CHOOSE_MOST_MS = 30000;
+/** Whose middle is no higher than this over the ground stands on it, and is not still carried there. */
+const STANDS_M = 4;
 /** How long nobody is on the island before the road ends; and while a lantern may still be carrying somebody there. */
 const EMPTY_MS = 2500, COMING_MS = 9000;
 /** How long after the last blow of a trial the powers rise, and after they are chosen the lanterns come. */
@@ -61,10 +63,10 @@ const RISEN_MS = 700, TAKE_S = 0.09, STONE_M = 1.15, STONE_REACH_M = 3.4;
 const CATCH_M = 11, CATCH_COSTS = 0.12;
 
 /** A way on: which of the two, where its lantern hangs, and what waits there. `home` is the one back to the village. */
-export interface Way extends Point { readonly side: number; readonly isle: Isle | null; readonly home: boolean }
+export interface Way extends Point { readonly side: number; readonly isle: Isle | null; readonly home: boolean; /** What it pays once a day is theirs already. */ readonly paid?: boolean }
 /** An island as it hangs: which, where, and whether its lantern burns. */
 export interface Hung { readonly isle: Isle; readonly at: number; readonly side: number; readonly key: string; readonly mid: Local; readonly here: boolean; readonly next: boolean; readonly lit: boolean }
-interface Ride { readonly from: Point; readonly to: Point; readonly at: number; readonly ms: number; readonly lands: 'isle' | 'home' }
+interface Ride { readonly from: Point; readonly to: Point; readonly at: number; readonly ms: number; readonly lands: 'isle' | 'home'; readonly over?: Homeward }
 interface Part { id: number; at: number; lit: number; coins: number; crates: number; kills: number; boons: Boons; risen: number; over: boolean; since: number; gifts: number }
 
 export type RoadRun = ReturnType<typeof makeRoad>;
@@ -106,10 +108,10 @@ export function makeRoad(deps: MissionDeps<GameState>) {
   // A PLAYER'S PART
   const setPowers = () => setState({ riftPowers: part && !part.over ? powersOf(part.boons) : null });
   /** Whether this player has lit that lantern of the day before: then it pays a little, and nothing that comes once (rules.ts AGAIN). */
-  const again = (run: Run) => { const p = getState().roadPaid; return p?.day === run.day && p.lit > run.at; };
+  const again = (run: Pick<Run, 'day' | 'at'>) => { const p = getState().roadPaid; return p?.day === run.day && p.lit > run.at; };
   function join(run: Run) {
     request('missions.lanterns.here', { id: run.id });
-    if (again(run)) getState().addNotification?.('mission.lanterns.said.again', 'info');
+    if (again(run)) { const best = getState().roadPaid?.best; getState().addNotification?.(best ? 'mission.lanterns.said.again.best' : 'mission.lanterns.said.again', 'info', { vars: { h: hoursLeft(), best: clockOf(best ?? 0) } }); }
     part = { id: run.id, at: run.at, lit: 0, coins: 0, crates: 0, kills: 0, boons: {}, risen: 0, over: false, since: now(), gifts: 0 };
     powers.reset();
     setPowers();
@@ -129,13 +131,14 @@ export function makeRoad(deps: MissionDeps<GameState>) {
     const p = part!, isle = isleOf(run), s = getState(), before = again(run), full = payOf(run.at), pay = before ? { coins: Math.ceil(full.coins * AGAIN), xp: Math.ceil(full.xp * AGAIN) } : full;
     if (p.lit > run.at) return;
     p.lit = run.at + 1;
-    if (!before) setState({ roadPaid: { day: run.day, lit: run.at + 1 } });
+    if (!before) setState({ roadPaid: { ...s.roadPaid?.day === run.day && s.roadPaid, day: run.day, lit: run.at + 1 } });
     p.coins += pay.coins;
     kit.pay(pay);
     const lamp = onIsle(hereOf(run), isle, { x: 0, z: -10 });
     if (isle.prize === 'coins' && !before) { const more = 20 + 12 * run.at; p.coins += more; kit.pay({ coins: more }); }
     if (isle.prize === 'crate' && !before) { p.crates += 1; s.addToInventory(CRATE, 1); s.addNotification?.('mission.lanterns.said.crate', 'reward'); }
     s.healPlayer(isle.prize === 'heart' ? s.maxHealth : Math.round(s.maxHealth * (0.2 + 0.15 * held(p.boons, 'feast'))));
+    if (isle.prize === 'heart' && held(p.boons, 'hide') < BOONS.hide.max) { p.boons = { ...p.boons, hide: held(p.boons, 'hide') + 1 }; setPowers(); } // so that it is worth something to whoever was not hurt
     p.gifts = run.at === LAST && before ? 0 : isle.prize === 'power' ? 2 : 1;
     if (!p.gifts) request('missions.lanterns.ready');
     sound('missionWon', lamp, run.at === LAST ? 0.9 : 1.2);
@@ -183,7 +186,7 @@ export function makeRoad(deps: MissionDeps<GameState>) {
   function opens(run: Run) {
     const mid = hereOf(run), isle = isleOf(run), on = roadOf(run.day).steps[run.at + 1] ?? [];
     ways = run.phase === 'home' ? [{ ...onIsle(mid, isle, wayAt(0, false)), side: 0, isle: null, home: true }]
-      : on.map((next, side) => ({ ...onIsle(mid, isle, wayAt(side, on.length > 1)), side, isle: next, home: false }));
+      : on.map((next, side) => ({ ...onIsle(mid, isle, wayAt(side, on.length > 1)), side, isle: next, home: false, paid: again({ day: run.day, at: run.at + 1 }) }));
     waysAt = now();
     if (ways[0]) sound('riftRise', ways[0], 1.3, 40);
     if (run.phase === 'home' && part && !part.over && !part.gifts) finish('whole');
@@ -198,8 +201,9 @@ export function makeRoad(deps: MissionDeps<GameState>) {
     p.over = true; p.gifts = 0;
     offers = [];
     setPowers();
-    const secs = Math.round((now() - p.since) / 1000);
-    if (p.lit || way !== 'left') setState({ missionCard: { id: `mission.lanterns.card.${way}`, at: now(), vars: { n: p.lit, coins: p.coins, crates: p.crates, kills: p.kills, time: `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` } } });
+    const secs = Math.max(1, Math.round((now() - p.since) / 1000)), paid = getState().roadPaid, day = record().run?.day ?? today(), best = Math.min(secs, paid?.day === day && paid.best || Infinity);
+    if (way === 'whole') setState({ roadPaid: { day, lit: LAST + 1, best } });
+    if (p.lit || way !== 'left') setState({ missionCard: { id: `mission.lanterns.card.${way}`, at: now(), vars: { n: p.lit, coins: p.coins, crates: p.crates, kills: p.kills, time: clockOf(secs), best: clockOf(best), h: hoursLeft() } } });
   }
 
   /** The lantern takes the player's hand, and off it goes. */
@@ -208,7 +212,8 @@ export function makeRoad(deps: MissionDeps<GameState>) {
     settle();
     if (riding()) dismount();
     getState().exitBeastForm?.();
-    ride = { from, to: { ...to, y: to.y + BODY_M + 0.05 }, at: now(), ms: Math.max(1800, (Math.hypot(to.x - from.x, to.z - from.z, (to.y - from.y) * 0.7) / CARRIES_MPS) * 1000), lands };
+    const end = { ...to, y: to.y + BODY_M + 0.05 }, home = lands === 'home', { run } = record(), first = run && frameOf(run.day, 0, 0);
+    ride = { from, to: end, at: now(), ms: Math.max(1800, (Math.hypot(to.x - from.x, to.z - from.z, (to.y - from.y) * 0.7) / (home ? HOMEWARD_MPS : CARRIES_MPS)) * 1000), lands, ...(home && first && { over: homeward(from, end, kit.world({ ...first })) }) };
     ways = []; offers = [];
     sound('riftRise', from, 1.15);
   }
@@ -226,7 +231,7 @@ export function makeRoad(deps: MissionDeps<GameState>) {
     const k = Math.min(1, (now() - ride.at) / ride.ms), e = k * k * (3 - 2 * k), { from, to } = ride;
     // Up first, then over, then down.
     const rise = Math.sin(Math.PI * Math.min(1, k)) * OVER_M;
-    place({ x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * Math.min(1, e * 1.25) + rise + Math.sin(k * 9) * 0.25, z: from.z + (to.z - from.z) * e });
+    place(ride.over ? homewardAt(from, to, ride.over, k) : { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * Math.min(1, e * 1.25) + rise + Math.sin(k * 9) * 0.25, z: from.z + (to.z - from.z) * e });
     // They are turned to where it goes, once, and may look about after that.
     if (k < 0.4 && camera.rotation.order === 'YXZ') {
       const by = Math.min(1, dt * 2.6), off = Math.atan2(-(to.x - from.x), -(to.z - from.z)) - camera.rotation.y;
@@ -301,7 +306,7 @@ export function makeRoad(deps: MissionDeps<GameState>) {
     else if (t - emptyAt > (run.phase === 'trial' && trialOf !== `${run.id} ${run.at}` ? COMING_MS : EMPTY_MS)) { clearAway(); kit.sweep(() => true); ask('end'); return; }
     if (run.phase === 'trial') {
       const key = `${run.id} ${run.at}`;
-      if (!all.length) return; // still on their way
+      if (trialOf !== key && !all.some((p) => { const l = localOf(p)!; return l.h < STANDS_M && !(ride && p.id === me().id); })) return; // still on their way: nothing begins before somebody stands there
       if (trialOf !== key) { trialOf = key; endedAt = giftAt = 0; ready.clear(); trial = TRIALS[isleOf(run).trial](world(run)); }
       if (!endedAt && trial!.tick()) { endedAt = t; trial!.stop?.(); }
       if (inSession()) told.say(trial, key);
@@ -419,7 +424,7 @@ export function makeRoad(deps: MissionDeps<GameState>) {
     },
     offer(): Line | null {
       if (ride) return null;
-      if (atPost()) return 'act.lanterns';
+      if (atPost()) return getState().roadPaid?.day === today() ? 'act.lanterns.again' : 'act.lanterns';
       if (nearest(offers, STONE_REACH_M + 1)) return 'act.riftPower';
       const w = nearest(ways, 4);
       if (w) return w.home ? 'act.lanterns.home' : 'act.lanterns.go';

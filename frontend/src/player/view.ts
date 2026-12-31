@@ -53,7 +53,7 @@ function tread(p: Self, f: Frame, walks: boolean, pace: number) {
   const mount = riding(), low = mount ? MOUNTS[mount].falls : (f.asBeast && BEAST_FALLS[useGameStore.getState().activeBeastForm ?? '']) || 1, gallops = !!mount && pace > GALLOP_MPS;
   if (!low) return; // it floats
   const wades = walks && f.waterFace !== null && f.waterFace > f.feetY + ANKLE_M;
-  const dust = (on: string, speed?: number) => { if (!wades) kickUp(f.at.x, f.feetY, f.at.z, on, speed); };
+  const dust = (on: string, speed?: number) => { if (!wades) kickUp(f.at.x, f.feetY, f.at.z, on, speed, f.vx, f.vz); };
   const splash = (rate: number, reach: number) => play?.('splash', [f.at.x, f.waterFace!, f.at.z], rate, reach);
   const wait = gallops ? (p.gathered ? 0.24 : GATHERED_S) : low < 1 ? 0.4 : Math.max(0.28, 0.42 - pace * 0.01);
   if (walks && pace > 1.2 && now - p.lastStep > wait) {

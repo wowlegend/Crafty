@@ -3,6 +3,7 @@ name: cloudflare
 # The game as Cloudflare serves it (wrangler.jsonc, frontend/cloud/), on this machine: Cloudflare's own server runs here as it does
 # there. Two ends meet at its door and talk by its relay, and the robot plays the title, the first fight and a reload from it.
 # With the label `there`, a Mac plays it at its own address, in Chrome, Firefox, Safari and an iPhone's Safari.
+# Three machines also try a village there, one after the other: started, built on by a friend, found again and ended (frontend/scripts/cloud/village-there.mjs).
 # With the label `move`, a Mac opens the game's old address with worlds kept there, in each browser, and looks for them at the new one.
 # With the label `cost`, a Mac also counts what one visit asks of whoever serves the game (frontend/scripts/perf/visit-cost.mjs).
 on:
@@ -139,7 +140,54 @@ jobs:
       - if: always()
         run: node scripts/cloud/see-open.mjs --at https://crafty.neondrop.gg --out "$RUNNER_TEMP/open"
       - if: always()
+        run: node scripts/cloud/see-village.mjs --at https://crafty.neondrop.gg --out "$RUNNER_TEMP/open"
+      - if: always()
         run: scripts/ci/publish-ref.sh "$RUNNER_TEMP/open" "refs/robot/$SHA-open-there"
+
+  village-start:
+    if: github.event.action == 'labeled' && github.event.label.name == 'there'
+    name: there, a village is started
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs: { link: '${{ steps.it.outputs.link }}', who: '${{ steps.it.outputs.who }}', y: '${{ steps.it.outputs.y }}' }
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm install --no-audit --no-fund
+      - id: it
+        run: node scripts/cloud/village-there.mjs --step start
+
+  village-friend:
+    if: github.event.action == 'labeled' && github.event.label.name == 'there'
+    name: there, a friend builds on
+    needs: village-start
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm install --no-audit --no-fund
+      - id: it
+        run: node scripts/cloud/village-there.mjs --step friend --link '${{ needs.village-start.outputs.link }}' --y '${{ needs.village-start.outputs.y }}'
+
+  village-back:
+    if: always() && needs.village-start.result == 'success' && github.event.action == 'labeled' && github.event.label.name == 'there'
+    name: there, whoever started it is back
+    needs: [village-start, village-friend]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npm install --no-audit --no-fund
+      - id: it
+        run: node scripts/cloud/village-there.mjs --step back --link '${{ needs.village-start.outputs.link }}' --y '${{ needs.village-start.outputs.y }}' --who '${{ needs.village-start.outputs.who }}'
 
   there-safari:
     if: github.event.action == 'labeled' && github.event.label.name == 'there'

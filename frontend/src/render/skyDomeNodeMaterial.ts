@@ -1,10 +1,11 @@
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import {
-  Fn, If, Loop, acos, uniform, varying, vec2, vec3, vec4, float, floor, fract, sin, cos, dot, max, min, pow, mix, smoothstep, length, exp, abs,
+  Fn, If, acos, uniform, varying, vec2, vec3, vec4, float, floor, fract, sin, cos, dot, max, min, pow, mix, smoothstep, length, exp, abs,
   normalize, cross, clamp, sqrt, sign, select, step, dFdx, dFdy, positionLocal, modelViewProjection,
 } from 'three/tsl';
 import * as THREE from 'three';
 import { nearMoon, withNearMoon } from './nearMoon.ts';
+import { aurora, auroraNow } from './aurora.ts';
 import { billowNode } from './cloudFieldNode.ts';
 import { cloudMap } from './cloudMapNode.ts';
 import { makeSkyPalette, type SkyPalette } from './skyPalette.ts';
@@ -90,7 +91,6 @@ export const skyUniforms = {
   sunFace: uniform(new THREE.Color(1, 1, 1)) as unknown as Tint,
   starTurn: uniform(0),
   moonPhase: uniform(0.4),
-  aurora: uniform(0),
   meteorFrom: uniform(new THREE.Vector3(0, 1, 0)),
   meteorTo: uniform(new THREE.Vector3(1, 1, 0)),
   meteor: uniform(new THREE.Vector2(0, 0)), // how far along, how bright
@@ -209,21 +209,9 @@ export function createSkyDomeNodeMaterial() {
       const tail = smoothstep(u.meteor.x.sub(0.42), u.meteor.x, along).mul(float(1).sub(smoothstep(u.meteor.x, u.meteor.x.add(0.012), along)));
       col.addAssign(vec3(0.8, 0.95, 1.2).mul(exp(wide.mul(wide).negate())).mul(tail.mul(tail)).mul(u.meteor.y).mul(up));
 
-      // Curtains of light over the snow country.
-      If(u.aurora.greaterThan(0.004).and(h.greaterThan(0.02)), () => {
-        const glow = vec3(0).toVar();
-        Loop(14, ({ i }) => {
-          const k = float(i).div(13);
-          const q = dir.xz.div(h.add(0.12)).mul(k.mul(0.55).add(1)).toVar();
-          const t = u.uTime;
-          const line = q.y.add(2.1).add(sin(q.x.mul(0.8).add(t.mul(0.05))).mul(0.9)).add(sin(q.x.mul(2.3).sub(t.mul(0.09))).mul(0.32));
-          const line2 = q.y.add(4.4).add(sin(q.x.mul(0.6).sub(t.mul(0.04)).add(2)).mul(1.2)).add(sin(q.x.mul(1.7).add(t.mul(0.07))).mul(0.4));
-          const rays = sin(q.x.mul(9).add(sin(q.x.mul(3.1).add(t.mul(0.21))).mul(3))).mul(0.3).add(0.7);
-          const lit = exp(abs(line).mul(-5.5)).add(exp(abs(line2).mul(-4)).mul(0.6)).mul(rays);
-          const fall = exp(k.mul(-2.6)).mul(smoothstep(0, 0.12, k));
-          glow.addAssign(mix(vec3(0.1, 0.95, 0.5), vec3(0.42, 0.22, 0.95), smoothstep(0.15, 0.85, k)).mul(lit).mul(fall));
-        });
-        col.addAssign(glow.mul(u.aurora).mul(0.5).mul(smoothstep(0.02, 0.2, h)).mul(u.uStar));
+      // The northern lights (aurora.ts).
+      If(auroraNow.greaterThan(0.004).and(h.greaterThan(0.02)), () => {
+        col.addAssign(aurora.node(dir).mul(auroraNow).mul(smoothstep(0.03, 0.2, h)).mul(u.uStar));
       });
 
       // THE MOON: a globe with its seas, its phase, and the light it spills into the air round it.

@@ -38,13 +38,13 @@ export interface Grade { saturation: number; contrast: number }
 const AUTHORED = {
   night: {
     sun: { color: '#FFB062', intensity: 0 },
-    moon: { color: '#AECBFF', intensity: 1.35 },
-    ambient: { color: '#5C6C9C', intensity: 0.2 },
-    hemi: { sky: '#7C9CE4', ground: '#3E5A78', intensity: 0.72 },
+    moon: { color: '#C2D4FF', intensity: 1.9 },
+    ambient: { color: '#5A669C', intensity: 0.17 },
+    hemi: { sky: '#7A92E0', ground: '#3C4E78', intensity: 0.64 },
     fog: { color: '#333B58' },
     sky: { top: '#0B1030', mid: '#14284E', horizon: '#354E7C' },
     glow: { color: '#000000', strength: 0 },
-    grade: { saturation: 0.04, contrast: 0.12 },
+    grade: { saturation: 0.1, contrast: 0.18 },
     stars: 1, motes: 1, exposure: 1.7,
   },
   preDawn: {

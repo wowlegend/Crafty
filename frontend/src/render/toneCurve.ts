@@ -55,7 +55,7 @@ const NIGHT_KNEE = 0.3;
 /** What a night leaves of green, no brighter or darker for it; a red moon's night nothing. */
 const nightGreen: N = byNight([0.64, 1.1, 1.01], [1, 1, 1]);
 /** And of gold. */
-const NIGHT_GOLD = vec3(0.62, 0.42, 0.26);
+const NIGHT_GOLD = vec3(1.12, 0.79, 0.36);
 /** By moonlight the eye loses colour, but not a flame's: greens and browns go most of the way to the moon's own silver,
  *  what is blue or violet hardly, and what burns not at all. A flame is redder than it is green (in `seen`, the light before the
  *  saturation): a leaf with the moon behind it has as little blue, and was let through as a burning green. */
@@ -68,8 +68,9 @@ const moonlit = (c: N, seen: N): N => {
   // What is green keeps a breath of it: by the moon alone a meadow looked frosted.
   const green = smoothstep(1.25, 1.7, c.g.div(max(c.r, 1e-4))).mul(smoothstep(1.15, 0.8, c.b.div(max(c.g, 1e-4)))); // and no stone in blue shade
   // And an autumn tree its gold, dusky and no brighter than the green ones about it: without it a yellow crown was a heap of white paper.
-  const rg = c.r.div(max(c.g, 1e-4)), gold = smoothstep(0.7, 0.86, rg).mul(smoothstep(1.45, 1.2, rg)).mul(smoothstep(1.05, 1.6, c.r.div(max(c.b, 1e-4))));
-  return mix(c, silver, cold.mul(mix(float(0.8), 0.62, lit)).mul(float(1).sub(blue.max(gold).mul(0.75)))).mul(mix(float(1), deep, cold.mul(float(1).sub(blue.mul(0.5))))).mul(mix(vec3(1), nightGreen, green.mul(cold))).mul(mix(vec3(1), NIGHT_GOLD, gold.mul(cold)));
+  // Only where the moon falls: in the shade its leaves go blue with all the others, or a maple is half brown and half blue, like a soldier's coat.
+  const rg = c.r.div(max(c.g, 1e-4)), gold = smoothstep(0.64, 0.94, rg).mul(smoothstep(1.45, 1.2, rg)).mul(smoothstep(1.05, 1.6, c.r.div(max(c.b, 1e-4)))).mul(smoothstep(0.015, 0.16, light));
+  return mix(c, silver, cold.mul(mix(float(0.8), 0.62, lit)).mul(float(1).sub(blue.mul(0.75)))).mul(mix(float(1), deep, cold.mul(float(1).sub(blue.mul(0.5))))).mul(mix(vec3(1), nightGreen, green.mul(cold))).mul(mix(vec3(1), NIGHT_GOLD, gold.mul(cold)));
 };
 
 /**

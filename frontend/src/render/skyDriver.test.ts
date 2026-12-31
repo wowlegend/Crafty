@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { Vector3 } from 'three';
 import type { WebGPURenderer } from 'three/webgpu';
 import { SkyDriver } from './skyDriver.ts';
+import { aurora } from './aurora.ts';
 import { cloudMap } from './cloudMapNode.ts';
 import { skyUniforms } from './skyDomeNodeMaterial.ts';
 import { makeSkyFrame, sampleMood } from './mood.ts';
@@ -15,6 +16,7 @@ it('draws no more clouds where no sky is seen, and the hour that has come by onc
   useGameStore.setState({ worldDrawn: true });
   const drawn = vi.spyOn(cloudMap, 'update').mockImplementation(() => {});
   vi.spyOn(cloudMap, 'show').mockImplementation(() => {});
+  vi.spyOn(aurora, 'update').mockImplementation(() => {});
   const driver = new SkyDriver(), eye = new Vector3(0, 50, 0);
   /** A second at the clock's `cycle`: how many frames drew some of the sky, and whether one began it anew. */
   const second = (cycle: number) => {

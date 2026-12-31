@@ -207,6 +207,11 @@ export const CratePanel = React.memo(({ onClose }: { onClose: () => void }) => {
     setLid(true);
     setTurning(true);
   };
+  /** Down before the player, to be broken open: the bag's, or one bought for it. */
+  const lay = () => {
+    if (s.have < 1 && !s.buyCrate()) return;
+    if (GameMethods.layCrates?.()) onClose(); else useGameStore.getState().addNotification?.('crate.noRoom', 'warning');
+  };
   const lidUp = useCallback(() => setLid(false), []);
   const landed = useCallback(() => {
     untold.current = null;
@@ -230,11 +235,11 @@ export const CratePanel = React.memo(({ onClose }: { onClose: () => void }) => {
       </div>
       {!first && <Odds crates={s.crates} lit={shown ? shown.weapon.rarity : null} />}
       <div className="crate-do">
-        {(!first || s.have > 0) && <Button size="lg" variant={(shown && !held) || (s.have > 0 && !first) ? 'secondary' : 'primary'} disabled={turning || (s.have < 1 && short > 0)} onClick={open} data-testid="crate-open" {...ownPress(`crate ${s.crates.opened}`)}>
+        {(!first || s.have > 0) && <Button size="lg" variant={(shown && !held) || !first ? 'secondary' : 'primary'} disabled={turning || (s.have < 1 && short > 0)} onClick={open} data-testid="crate-open" {...ownPress(`crate ${s.crates.opened}`)}>
           {s.have > 0 ? t(won ? 'crate.again' : 'crate.open') : price ? t('crate.buy', { price }) : t('crate.gift')}
         </Button>}
         {shown && !held && <Button size="lg" autoFocus onClick={() => { s.equipItem('weapon', shown.weapon.name); atTheEar('grab'); if (first) onClose(); }} data-testid="crate-equip">{t('crate.equip')}</Button>}
-        {s.have > 0 && !first && !turning && <Button size="lg" variant={shown ? 'secondary' : 'primary'} onClick={() => { if (GameMethods.layCrates?.()) onClose(); else useGameStore.getState().addNotification?.('crate.noRoom', 'warning'); }} data-testid="crate-lay">{t(s.have > 1 ? 'crate.lay.all' : 'crate.lay')}</Button>}
+        {!first && !turning && <Button size="lg" variant={shown ? 'secondary' : 'primary'} disabled={s.have < 1 && short > 0} onClick={lay} data-testid="crate-lay">{s.have > 0 ? t(s.have > 1 ? 'crate.lay.all' : 'crate.lay') : price ? t('crate.lay.buy', { price }) : t('crate.lay.gift')}</Button>}
         {s.have > 0 && <span className="crate-have" data-testid="crate-have">{t('crate.have', { n: s.have })}</span>}
         {!first && short > 0 && s.have < 1 && !turning && <p className="text-danger" data-testid="crate-short">{t('crate.short', { n: short })}</p>}
       </div>

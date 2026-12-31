@@ -21,6 +21,7 @@ import { BLADE, CLOD, DISC, GLOW, LEAF, LENS, Quads, RING, SHRED, STAR, STRAW, l
 import { Scars } from './scars.ts';
 import { groundAt } from '../motion/ground.ts';
 import { coverMap } from '../render/coverMap.ts';
+import { GameMethods } from '../GameMethods.ts';
 import { makeWarmUp } from '../render/warmUp.ts';
 import { blow } from '../render/wind.ts';
 
@@ -158,6 +159,7 @@ export class Effects {
       coverMap.mow(_a.x, _a.z, 0.75, Math.max(0.14, up * 0.6));
       coverMap.tipAt(_a.x, _a.z, _c);
       this.ground = floor;
+      GameMethods.scatter?.petals.raise(_a.x, floor + Math.max(0, up - 0.4), _a.z, _b.x * 0.7, _b.z * 0.7, 2, dt * 190, 0, 0.3);
       for (let n = dt * 240 * Math.min(1, tall * 1.4) + R(); n >= 1; n--) this.clipping(_a.x + (R() - 0.5) * 0.3, floor + Math.max(0.1, up) + R() * 0.2, _a.z + (R() - 0.5) * 0.3, _b.x + (R() - 0.5) * 2, 1.1 + R() * 2.2 + Math.max(0, _b.y) * 0.4, _b.z + (R() - 0.5) * 2);
     }
   }

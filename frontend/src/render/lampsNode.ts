@@ -11,6 +11,9 @@ type N = any;
 
 /** The most that are ever lit at once: the pool's, the hearth's, and what a mission hangs up. The nearest win. */
 export const LAMPS = 16;
+/** A lamp is as large as this: nothing is lit more by one that comes nearer. By a point's law a wall at its glass took a hundred times what a wall a metre off did, and
+ *  with the glow of that the whole picture went white, for as long as a lantern rose through a rock. */
+export const LAMP_BODY_M = 0.55;
 const _at = new Vector3();
 
 /** A light that may go in the array: no shadow and no look of its own. */
@@ -61,7 +64,7 @@ export class LampsNode extends Node {
       const way: N = place.xyz.sub(here).toVar(), far: N = way.length().toVar();
       If(reach.lessThanEqual(0).or(far.lessThan(reach)), () => {
         const lightDirection = way.div(far.max(1e-4)).toVar();
-        const lightColor = light.rgb.mul((getDistanceAttenuation as N)({ lightDistance: far, cutoffDistance: reach, decayExponent: light.w })).toVar();
+        const lightColor = light.rgb.mul((getDistanceAttenuation as N)({ lightDistance: far.mul(far).add(LAMP_BODY_M ** 2).sqrt(), cutoffDistance: reach, decayExponent: light.w })).toVar();
         lightingModel.direct({ lightDirection, lightColor, lightNode: { light: {}, shadowNode: null }, reflectedLight: { directDiffuse, directSpecular } }, builder);
       });
     });

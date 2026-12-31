@@ -1,3 +1,4 @@
+import { aurora, auroraNow } from './aurora.ts';
 import * as THREE from 'three';
 import type { WebGPURenderer } from 'three/webgpu';
 import { lawPalette } from './lawSky.ts';
@@ -104,7 +105,9 @@ export class SkyDriver {
     // The night.
     u.starTurn.value = cycle * Math.PI * 0.5; // a quarter turn a night: any faster and the stars are seen to crawl
     u.moonPhase.value = MOON_AGE[day % MOON_AGE.length];
-    u.aurora.value = w.cold * (1 - smooth(-0.5, -0.2, s)) * (1 - grey) * (day % 3 === 0 ? 1 : 0.35) * (1 - boss);
+    const great = day % 3 === 0;
+    auroraNow.value = Math.max(w.cold * (great ? 1 : 0.65), great ? 0.5 : 0) * (1 - smooth(-0.5, -0.2, s)) * (1 - grey) * (1 - boss) * (1 - sky.blood);
+    if (!noSky()) aurora.update(renderer, tier, u.uTime.value, !!atOnce);
     // Lightning lights the cloud it came from.
     const k = strikeNow;
     const reach = Math.hypot(k.x - eye.x, k.z - eye.z) || 1;

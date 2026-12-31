@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-vi.mock('./on.ts', () => ({ roadOn: true, today: () => 20818 }));
+vi.mock('./on.ts', () => ({ roadOn: true, today: () => 20818, hoursLeft: () => 5 }));
 vi.mock('../../game/kinematicMove.ts', async (real) => ({ ...await real<object>(), placeBody: (_w: unknown, _b: unknown, p: { x: number; y: number; z: number }) => setPlayerPoint({ x: p.x, y: p.y + 1.5, z: p.z }) }));
 
 import { Vector3 } from 'three';
@@ -32,7 +32,7 @@ const live = (secs: number, each?: () => void) => { for (let i = 0; i < secs * 2
 const atGate = () => { const p = road.post()!; setPlayerPoint({ x: p.x, y: p.y + 1.7, z: p.z + 1 }); };
 const clears = () => { for (const e of [...ecs.entities]) if ((e as { mission?: string }).mission === 'lanterns') ecs.remove(e); };
 /** Up from the gate and onto the first island. */
-const goUp = () => { atGate(); expect(road.offer()).toBe('act.lanterns'); road.use(); live(8); expect(me().y).toBeGreaterThan(90); };
+const goUp = () => { atGate(); expect(road.offer()).toMatch(/^act\.lanterns/); road.use(); live(8); expect(me().y).toBeGreaterThan(90); };
 /** The run put on step `at` by `side`, whatever stands there. */
 const put = (at: number, side: number, phase = 'trial') => setState((s) => ({ missions: { ...s.missions, lanterns: { ...s.missions.lanterns, run: { ...run(), at, side, phase } } } }));
 const where = (trial: string) => { for (let at = 1; at < LAST; at++) { const side = roadOf(20818).steps[at]!.findIndex((i) => i.trial === trial); if (side >= 0) return [at, side] as const; } throw new Error(`no ${trial} on the road of that day`); };
@@ -95,10 +95,14 @@ describe('an island', () => {
     setPlayerPoint({ ...road.back()!, y: road.back()!.y + 1.6 });
     road.use(); live(12);
     expect([run(), Math.hypot(me().x - road.post()!.x, me().z - road.post()!.z) < 5]).toEqual([null, true]);
+    atGate(); expect(road.offer(), 'it does not say that today has paid').toBe('act.lanterns.again');
     goUp();
     const c1 = coins();
     road.ask('lit', 0);
     expect(coins() - c1).toBe(Math.ceil(payOf(0).coins * AGAIN));
+    setState({ roadPaid: { day: 20818, lit: 2 } });
+    road.ask('open', 0); live(1);
+    expect(road.ways().map((w) => w.paid), 'the signs promise again what comes once').toEqual([true, true]);
   });
 
   it('whose stones sing helps one who cannot: after three wrong answers the next one glows', () => {
@@ -124,6 +128,7 @@ describe('an island', () => {
     road.reset(); live(1); goUp(); put(LAST, 0); live(22); clears();
     road.ask('lit', LAST); live(5);
     expect(take).toHaveBeenCalledTimes(1);
+    expect(getState().roadPaid, 'the time to beat').toMatchObject({ lit: LAST + 1, best: expect.any(Number) });
   });
 });
 

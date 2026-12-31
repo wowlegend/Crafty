@@ -2,7 +2,7 @@ import { NodeMaterial, LightingModel, type Node, type NodeBuilder } from 'three/
 import {
   Fn, attribute, varying, uniform, texture, uv, vec3, vec4, int, sin, pow, fract, dot, cross, mix, clamp, max, abs, select, step, smoothstep,
   normalize, length, sqrt, positionGeometry, normalLocal, positionPrevious, positionView, positionWorld, positionViewDirection, normalView,
-  cameraViewMatrix, modelWorldMatrix, screenCoordinate, diffuseColor, dFdx, dFdy, interleavedGradientNoise,
+  cameraViewMatrix, modelWorldMatrix, screenCoordinate, diffuseColor, dFdx, dFdy, interleavedGradientNoise, If, min,
 } from 'three/tsl';
 import * as THREE from 'three';
 import type { FoliageTextures } from './foliage.ts';
@@ -79,8 +79,12 @@ export class TreeLighting extends LightingModel {
 /** What sunlight becomes through a leaf: its blue gone, its green gold. */
 const GLOW = vec3(1.22, 1.45, 0.62);
 
-/** The light a great mushroom gives by night: its gills (`deep` 1) the sea's, its rim and warts its own colour (linear). */
-export const capLight = (own: Node<'vec3'>, deep: Node<'float'>, sunDir: Node<'vec3'>) => mix(own.mul(own).mul(0.9), mix(own.mul(own).mul(0.5), vec3(0, 0.95, 1.1), 0.9), deep).mul(smoothstep(0.08, -0.16, sunDir.y)).mul(1.7);
+/** The light a great mushroom gives by night: what is pale of it, its gills, its threads, its warts and the veins in its stem, shines like the sea, or violet
+ *  where it is lilac; its skin, thin at the rim, shows its own colour lit from behind. `own` its paint, linear. */
+export const capLight = (own: Node<'vec3'>, sunDir: Node<'vec3'>) => {
+  const pale = smoothstep(0.3, 0.45, min(own.r, min(own.g, own.b)).div(max(own.r, max(own.g, own.b)))), hue = mix(vec3(0.02, 0.92, 1.12), vec3(0.72, 0.3, 1.5), smoothstep(0.02, 0.1, min(own.b.sub(own.r), own.r.sub(own.g)).div(max(own.r, own.b))));
+  return mix(own.mul(own).mul(1.6), hue, pale).mul(smoothstep(0.08, -0.16, sunDir.y));
+};
 
 /** Moss, linear: in its hollows and on its cushions. */
 const MOSS_DEEP = vec3(0.05, 0.1, 0.018), MOSS_TIP = vec3(0.2, 0.3, 0.045);
@@ -191,9 +195,16 @@ export class TreeNodeMaterial extends NodeMaterial {
       return vec4(mix(mix(wood, green, mossed().mul(0.88)), own, leaf), 1);
     })();
 
-    // A great mushroom gives its own light by night: its gills most, its warts and its rim, each breathing in its own time.
-    const own = paint.rgb.mul(paint.rgb), breath = sin(windTime.mul(0.9).add(look2.z.mul(6.283))).mul(0.18).add(0.82);
-    this.emissiveNode = capLight(own, smoothstep(0.31, 0.39, given.y), u.sunDir as unknown as Node<'vec3'>).mul(given.y).mul(breath);
+    // A great mushroom gives its own light by night (growTree.ts `mushroom`), and slowly, each in its own time, a brighter one climbs its stem and runs out
+    // along its gills. Nothing else in a wood pays for it.
+    this.emissiveNode = Fn(() => {
+      const light = vec3(0).toVar();
+      If(given.y.greaterThan(0.01), () => {
+        const own = paint.rgb.mul(paint.rgb), wave = sin(windTime.mul(1.05).sub(uv().y.mul(2.4)).add(look2.z.mul(6.283))).mul(0.5).add(0.5);
+        light.assign(capLight(own, u.sunDir as unknown as Node<'vec3'>).mul(given.y.mul(given.y)).mul(wave.mul(wave).mul(wave).mul(1.2).add(0.95)));
+      });
+      return light;
+    })();
 
     const slopes = texture(layers.relief, uv()).depth(int(layer.add(0.5))).xy.mul(2).sub(1);
     this.normalNode = Fn(() => {
