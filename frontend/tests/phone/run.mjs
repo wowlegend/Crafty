@@ -5,8 +5,9 @@
  *   the bars      upright and on its side, with a second tab open so the row of tabs is there too: the picture ends where the
  *                 page does, every button and word of the game's screen is whole, and nothing scrolls;
  *   turned        in play, both ways;
- *   dropped       the page's own process is ended, as a phone does with one that holds too much, and Safari loads it again: the game goes on by itself,
- *                 in the same world, where the hero stood, held still until a tap;
+ *   dropped       the page is gone without a word and loaded again in its tab, as a phone does with one that holds too much: the game goes on by itself,
+ *                 in the same world, where the hero stood, held still until a tap. (The simulator's Safari whose page's process is ended by hand shows its own start
+ *                 page, before a player too, and nothing comes back to be looked at.)
  *   away          another app comes to the front for a while, as a call does or the lock: the same world is there after, the
  *                 hero has not walked off or been struck, and the picture moves. Then the page gets over the loss of its card, told in Safari's own
  *                 words. A page that went meanwhile
@@ -169,9 +170,10 @@ async function main() {
     say(`before: ${told(await processes())}`);
     if (!pid) throw new Error("the page's process is not among them");
     for (const e of await ask(inPage.errorsSoFar)) fault(`went wrong in the page: ${e}`);
-    process.kill(pid, 'SIGKILL');
-    say(`the page's process, ${pid}, is ended`);
-    let back = await again('the page that Safari loads again to show something', (s) => page.loads > loads && (s.title || (s.land && s.paused)), 300);
+    // Its goodbye is unsaid: what the tab knew of the page stays as it was in the middle of play.
+    await ask(`() => { const was = { ...sessionStorage }; window.addEventListener('pagehide', () => { sessionStorage.clear(); Object.assign(sessionStorage, was); }); setTimeout(() => location.reload(), 200); }`);
+    say('the page is dropped, and loaded again');
+    let back = await again('the page that Safari loads again to show something', (s) => page.loads > loads && (s.title || (s.land && s.paused)), 200);
     if (back.title || !back.started) fault('Safari dropped the page, and the player finds the title');
     else {
       if (metres(back, was) > 3) fault(`Safari dropped the page, and the hero stands ${metres(back, was).toFixed(1)} m from where they did`);

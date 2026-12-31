@@ -3,13 +3,15 @@
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import {
-  Fn, If, abs, attribute, cameraFar, cameraNear, cameraPosition, cameraProjectionMatrixInverse, cameraViewMatrix, cameraWorldMatrix, clamp, dot, exp, float, floor, fract, getViewPosition, hash, length, max, min, mix,
+  // oxlint-disable-next-line crafty/never -- the cracks' cells lie within 36 of the bay's middle, where 70001 keeps them over 0
+  Fn, If, abs, attribute, cameraFar, cameraNear, cameraPosition, cameraProjectionMatrixInverse, cameraViewMatrix, cameraWorldMatrix, clamp, dot, exp, float, floor, fract, getViewPosition, length, max, min, mix,
   normalWorld, normalize, perspectiveDepthToViewZ, positionGeometry, positionLocal, positionView, positionWorld, pow, reflect, screenUV, smoothstep, texture, uniform, vec2, vec3, vec4,
 } from 'three/tsl';
 import type { Vec3 } from '../types/nodes.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { edgeAt, HOLE_R, ICE_FACE, ICE_THICK, type FrozenBay } from '../world/frozenBays.ts';
 import { colourBehind, depthBehind } from './behindNodes.ts';
+import { cellHash } from './cellHash.ts';
 import { seams } from './seams.ts';
 import type { Tier } from './tierGovernor.ts';
 import { mirrored, sheetTargets } from './waterMaterial.ts';
@@ -78,7 +80,7 @@ export function clearIce(bay: FrozenBay | null, ice: Ice, tier: Tier) {
     // BUBBLES hang under one another in strings, wide and thin like coins.
     const beads = float(0).toVar();
     for (let k = 0; k < DEEP; k++) {
-      const q = own.sub(deepest.mul((k + 0.3) / DEEP)), cell = floor(q.div(0.8)), n = hash(cell.x.add(cell.y.mul(733)).add(4001)), r = fract(n.mul(311.3).add(k * 0.37)).mul(0.09).add(0.012);
+      const q = own.sub(deepest.mul((k + 0.3) / DEEP)), cell = floor(q.div(0.8)), n = cellHash(cell), r = fract(n.mul(311.3).add(k * 0.37)).mul(0.09).add(0.012);
       const off = length(fract(q.div(0.8)).sub(vec2(fract(n.mul(17.1)), fract(n.mul(91.7))).mul(0.5).add(0.25)));
       beads.assign(max(beads, smoothstep(r, r.mul(0.8), off).mul(smoothstep(r.mul(0.3), r, off).mul(0.6).add(0.4)).mul(smoothstep(0.66, 0.68, n)).mul(0.62 - 0.4 * k / DEEP)));
     }
