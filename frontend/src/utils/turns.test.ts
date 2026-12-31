@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { atRest, buildsWhile, landLaid, letPeopleWait, outOfSight, shown, spare, turn, worldSeen } from './turns.ts';
+import { atRest, buildsWhile, curtainUp, landLaid, letPeopleWait, outOfSight, shown, spare, turn, worldSeen } from './turns.ts';
 
 const frames = new Map<number, (at: number) => void>();
 let asked = 0, now = 0;
@@ -50,6 +50,20 @@ describe('getting ready while the game is played', () => {
     letPeopleWait(false);
     for (let i = 0; i < 8 && done.length < 7; i++) await frame();
     expect(done.slice(5)).toEqual(['healer', 'roof']);
+  });
+
+  it('keeps what only makes good better until the curtain is up', async () => {
+    worldSeen(true); letPeopleWait(true);
+    let grown = 0;
+    void curtainUp().then(() => { grown++; });
+    await vi.advanceTimersByTimeAsync(500);
+    expect(grown).toBe(0);
+    letPeopleWait(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(grown).toBe(1);
+    void curtainUp().then(() => { grown++; });
+    await vi.advanceTimersByTimeAsync(1);
+    expect(grown, 'no curtain, no wait').toBe(2);
   });
 
   it('goes a piece that takes long alone', async () => {
