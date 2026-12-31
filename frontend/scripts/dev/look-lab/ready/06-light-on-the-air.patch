@@ -1,9 +1,9 @@
 diff --git a/docs/superpowers/decisions.d/2026-12-25-light-on-the-air.md b/docs/superpowers/decisions.d/2026-12-25-light-on-the-air.md
 new file mode 100644
-index 000000000..c48ddf582
+index 000000000..2bbdcd795
 --- /dev/null
 +++ b/docs/superpowers/decisions.d/2026-12-25-light-on-the-air.md
-@@ -0,0 +1,9 @@
+@@ -0,0 +1,13 @@
 +# Light on the air
 +
 +The inside of a wood was green on green: the sun came down in spots on the ground and nothing showed the way it had come. On the finest tier the air
@@ -11,8 +11,12 @@ index 000000000..c48ddf582
 +on the way whether light is there. So the beams are true ones, of leaves, roofs, rocks and the moon, whichever way the eye looks. The older shafts (`nodePostFx.tsx`
 +buildSunShafts) stay for the sun's own face among clouds, which no shadow map knows.
 +
-+It is worked out at half the size the soft light has, by day and night, only where it shows: under trees, and in the open while the light is low. Elsewhere
++It is worked out at 0.6 of the soft light's own width and height (a beam is soft, and a third of the points hold it), by day and night, only where it shows: under trees, and in the open while the light is low. Elsewhere
 +the pass does not run. `window.__craftyPasses` has it as `air`.
++
++**Lit air covers, it does not add** (2026-12-31). The first one added its light to what lay behind, and a walk through the running game showed what that
++does: from under a tree or a floating rock the sunny land beyond burned out to white (the jungle's falls, a lake at dusk). Now it lays the light's colour over at
++most half of what is behind, and past its reach it thins, since far land has haze of its own.
 diff --git a/frontend/scripts/perf/play-perf.mjs b/frontend/scripts/perf/play-perf.mjs
 index 25e89f5b3..4c08f4712 100644
 --- a/frontend/scripts/perf/play-perf.mjs
@@ -73,17 +77,17 @@ index 000000000..d4409904b
 +});
 diff --git a/frontend/src/render/airLight.ts b/frontend/src/render/airLight.ts
 new file mode 100644
-index 000000000..0c5661a64
+index 000000000..b67849cef
 --- /dev/null
 +++ b/frontend/src/render/airLight.ts
-@@ -0,0 +1,137 @@
+@@ -0,0 +1,141 @@
 +// airLight.ts: the sun and the moon on the air itself. Where leaves, roofs and rocks stand in the light's way, the air behind them stays dark
 +// and the light comes through the gaps in shafts. Each point of a small picture walks from the eye to what it sees, asks the sun's own shadow maps at every
 +// step whether light is there, and adds up what the air throws back. The steps begin at a place of their own for each point and each
 +// frame, and the filter over time (nodePostFx.tsx) makes a smooth beam of them.
 +import { DepthTexture, GreaterEqualCompare, HalfFloatType, LessEqualCompare, LinearFilter, LinearMipmapNearestFilter, MathUtils, Matrix4, RGFormat, Vector2, Vector3, type PerspectiveCamera } from 'three';
 +import { Node, NodeMaterial, NodeUpdateType, QuadMesh, RenderTarget, RendererUtils, type NodeBuilder, type NodeFrame, type TextureNode, type UniformNode } from 'three/webgpu';
-+import { Fn, If, Loop, context, dot, exp, float, getViewPosition, interleavedGradientNoise, ivec2, length, max, min, mix, passTexture, pow, projectionDepth, screenCoordinate, step, texture, uniform, uv, vec2, vec4 } from 'three/tsl';
++import { Fn, If, Loop, context, dot, exp, float, getViewPosition, interleavedGradientNoise, ivec2, length, max, min, mix, passTexture, pow, projectionDepth, screenCoordinate, smoothstep, step, texture, uniform, uv, vec2, vec4 } from 'three/tsl';
 +import { CASCADE_COUNT } from './sunCascades.ts';
 +import { sunMaps } from './sunCascadesNode.ts';
 +import type { SkyFrame } from './mood.ts';
@@ -96,15 +100,18 @@ index 000000000..0c5661a64
 +const STEPS = 12, REACH = 64, NEARER = 1.5, THINS = 0.016;
 +/** How much brighter the air is toward the light than away from it, and how narrow that glow is. */
 +const TOWARD = 1.6, NARROW = 5;
-+/** What a shadow on the air leaves of what is behind it, at the least. */
-+const DARKEST = 0.72;
++/** What a shadow on the air leaves of what is behind it, at the least, and the most of it that lit air covers: air takes away as much as it adds, so a sunny land seen through
++ *  it pales a little and never burns out. */
++const DARKEST = 0.72, COVERS = 0.5, DENSE = 1.5;
++/** Past its reach a view has the land's own haze (countryAir.ts), so there it thins to this share, by so many metres. */
++const FAR_SHARE = 0.4, FAR_M = 260;
 +/** How much of it lies over the open sky, which has its own light on the air already. */
 +const SKY = 0.2;
 +
 +export class AirLightNode extends Node {
 +  /** The share of the canvas's size it is worked out at. */
 +  resolutionScale = 0.5;
-+  /** The light on it: what it adds, for a whole way of lit air. */
++  /** How thick the air is, 0 to 1. */
 +  readonly shows = uniform(0).setName('airLightOn');
 +  private _on: UniformNode<'float', number>;
 +  private _camera: PerspectiveCamera;
@@ -136,9 +143,10 @@ index 000000000..0c5661a64
 +
 +  /** The frame with the light on its air. The eye is used to the air it stands in, so where most of the view is lit only what is lighter or darker than most shows: a shadow
 +   *  through a bright morning, with a clear sky behind it. In a dark wood nearly all of a beam shows. */
-+  on(seen: N, colour: N): N {
++  on(seen: N, light: N): N {
 +    const here: N = this._seen.toConst(), all: N = this._seen.sample(vec2(0.5)).level(12).toConst(), open: N = all.r.div(max(all.g, 0.001)).toConst();
-+    return max(seen.mul(DARKEST), seen.add(colour.mul(here.r.sub(here.g.mul(open).mul(open)).mul(this.shows))));
++    const over: N = here.r.sub(here.g.mul(open).mul(open)).mul(this.shows).toConst(), covers: N = min(exp(max(over, 0).mul(-DENSE)).oneMinus(), COVERS).toConst();
++    return mix(seen.mul(max(over.mul(DENSE).add(1), DARKEST).min(1)), light, covers);
 +  }
 +
 +  /** `to` is the way to the light. R3F's default camera can change after the chain is made. */
@@ -194,7 +202,7 @@ index 000000000..0c5661a64
 +        sum.addAssign(vec2(lit, 1).mul(pow(k, NEARER - 1)).mul(exp(t.mul(-THINS))));
 +      });
 +      const glow: N = pow(max(dot(way, this._to as N), 0), NARROW).mul(TOWARD).add(1);
-+      return vec4(sum.mul(NEARER / STEPS).mul(reach.div(REACH)).mul(glow).mul(mix(1, SKY, step(this._far.mul(0.98) as N, there.z.negate() as N) as N) as N), 0, 1);
++      return vec4(sum.mul(NEARER / STEPS).mul(reach.div(REACH)).mul(mix(1, FAR_SHARE, smoothstep(REACH, FAR_M, far) as N) as N).mul(glow).mul(mix(1, SKY, step(this._far.mul(0.98) as N, there.z.negate() as N) as N) as N), 0, 1);
 +    })();
 +    this._walk.contextNode = context((builder as N).getSharedContext()) as N;
 +    // oxlint-disable-next-line crafty/never -- a full-screen pass into its own target, not a surface of the world
@@ -215,7 +223,7 @@ index 000000000..0c5661a64
 +  return (0.36 * woods + 0.08 * low * (1 - woods)) * MathUtils.lerp(0.6, 1, daylight) * (1 - storm) * (1 - under);
 +}
 diff --git a/frontend/src/render/nodePostFx.tsx b/frontend/src/render/nodePostFx.tsx
-index 71f734a20..ae609ae83 100644
+index 71f734a20..428c34564 100644
 --- a/frontend/src/render/nodePostFx.tsx
 +++ b/frontend/src/render/nodePostFx.tsx
 @@ -28,6 +28,8 @@ import { Crowd } from './crowd.ts';
@@ -227,10 +235,14 @@ index 71f734a20..ae609ae83 100644
  import { isHouse, villageToCome } from './firstVillage.ts';
  import { onGraphicsBack } from './graphicsBack.ts';
  import { stageDraws, untilBuilt, type Passes, type StagedRenderer } from './stagedDraws.ts';
-@@ -392,6 +394,19 @@ export function driveAmbient(ambient: { on: Gate; pass: Pick<AmbientLightNode, '
+@@ -392,6 +394,23 @@ export function driveAmbient(ambient: { on: Gate; pass: Pick<AmbientLightNode, '
    ambient.pass.follow(camera as THREE.PerspectiveCamera);
  }
  
++/** A beam is soft: a little over a third of the soft light's points hold it. */
++const AIR_SCALE = 0.6;
++/** How bright air with the light on it is, a share of that light. */
++const AIR_LIT = 0.3;
 +/** The light on the air (airLight.ts), its gate and its colour. */
 +function airOf(world: WorldAndHandsPassNode, camera: THREE.PerspectiveCamera) {
 +  const on = uniform(0).setName('airOn'), colour = uniform(new THREE.Color());
@@ -239,15 +251,15 @@ index 71f734a20..ae609ae83 100644
 +/** One frame of it: how thick the air is, by the hour and by what stands round the eye (airThick). */
 +export function driveAir({ on, colour, pass }: ReturnType<typeof airOf>, thick: number, camera: THREE.Camera) {
 +  const { keyColor, keyIntensity, keyDir } = skyFrameRef.current;
-+  on.value = thick > 0.02 ? 1 : 0;
-+  colour.value.copy(keyColor).multiplyScalar(keyIntensity * thick);
++  on.value = thick > 0.02 ? thick : 0;
++  colour.value.copy(keyColor).multiplyScalar(keyIntensity * AIR_LIT);
 +  pass.follow(camera as THREE.PerspectiveCamera, keyDir);
 +}
 +
  /** The chain's live values. */
  export function makeNodePostUniforms() {
    return {
-@@ -417,7 +432,7 @@ export function buildNodePostChain(
+@@ -417,7 +436,7 @@ export function buildNodePostChain(
    const u = makeNodePostUniforms();
    const world = new WorldAndHandsPassNode(scene, camera, viewmodel);
    let beauty: Vec4 = world.getTextureNode('output') as Node as Vec4;
@@ -256,7 +268,7 @@ index 71f734a20..ae609ae83 100644
    if (!withAmbient) world.setMRT(mrt({ output: colourOutput, velocity: velocityTarget() }));
    else {
      world.setMRT(mrt({ output: colourOutput, diffuseColor: vec4(diffuseColor.rgb, indirectShare), normal: packNormalToRGB(normalViewGeometry), velocity: velocityTarget() }));
-@@ -432,10 +447,11 @@ export function buildNodePostChain(
+@@ -432,10 +451,11 @@ export function buildNodePostChain(
      const surface = world.getTextureNode('diffuseColor');
      const open = mix(float(1), pow(pass.getAONode().r, u.occlusion), surface.a);
      const lit = beauty.rgb.mul(open).add(surface.rgb.mul(pass.getGINode().rgb).mul(u.bounce));
@@ -270,16 +282,15 @@ index 71f734a20..ae609ae83 100644
      lean(ambient.input.value); // nothing is blended into this one, as smoke and spells are into the world's
      beauty = texture(ambient.input.value) as Node as Vec4; // drawn by the time anything below reads it: TAAU asks for it
    }
-@@ -468,7 +484,7 @@ export function applyRenderScale({ world, ambient }: Pick<PostChain, 'world' | '
-   if (world.getResolutionScale() !== scale) world.setResolutionScale(scale);
+@@ -469,6 +489,7 @@ export function applyRenderScale({ world, ambient }: Pick<PostChain, 'world' | '
    if (!ambient) return;
    if (ambient.input.getResolutionScale() !== scale) ambient.input.setResolutionScale(scale);
--  ambient.pass.resolutionScale = AMBIENT_SCALE * scale;
-+  ambient.pass.resolutionScale = ambient.air.pass.resolutionScale = AMBIENT_SCALE * scale;
+   ambient.pass.resolutionScale = AMBIENT_SCALE * scale;
++  ambient.air.pass.resolutionScale = AMBIENT_SCALE * AIR_SCALE * scale;
  }
  
  /** PURE. One frame of the drivers: the grade from the published sky frame, and the bloom's intensity, which is given
-@@ -513,7 +529,7 @@ export function readNodeComposerSize(chain: PostChain | null, gl: Pick<THREE.Web
+@@ -513,7 +534,7 @@ export function readNodeComposerSize(chain: PostChain | null, gl: Pick<THREE.Web
  /** Frees a chain and all it draws into: three's RenderPipeline.dispose frees its own quad's material and no more, and the
   *  renderer keeps the last world's target alive for the page's life. The sun's mesh and the hands are not the chain's. */
  export function disposeChain({ pipeline, world, temporal, ambient, bloom: glow, shafts }: PostChain & { pipeline: RenderPipeline }) {
@@ -288,7 +299,7 @@ index 71f734a20..ae609ae83 100644
    for (const node of nodes) node?.dispose();
    // Of everything that stood in the world, and in the hands, three keeps a record for every chain that drew it, some 15 KB each, until the thing itself goes.
    const { _objects: { _renderObjects: records } = { _renderObjects: [] } } = (pipeline.renderer ?? {}) as { _objects?: { _renderObjects: Iterable<{ context: { mrt: object | null }; dispose(): void }> } }; // the tests' stand-ins have none
-@@ -547,7 +563,7 @@ const STANDS = 3;
+@@ -547,7 +568,7 @@ const STANDS = 3;
  /** The materials of the chain's own full-screen passes, some of them made as their pass is first drawn. TAAU's seed is left out: it is drawn once, when the size changes. */
  function quadMaterials({ temporal, ambient, bloom: glow, shafts, world, pipeline }: PostChain & { pipeline: RenderPipeline }) {
    const found = new Set<object>();
@@ -297,7 +308,7 @@ index 71f734a20..ae609ae83 100644
      for (const held of Object.values(node ?? {}).flat() as ({ isMaterial?: boolean; isQuadMesh?: boolean; material?: THREE.Material; name?: string } | null | undefined)[]) {
        const material = held?.isMaterial ? held : held?.isQuadMesh ? held.material : null;
        if (material && material.name !== 'TAAU.seed') found.add(material);
-@@ -677,7 +693,7 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
+@@ -677,7 +698,7 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
      const off = window.__craftyPasses; // scripts/perf/play-perf.mjs and the speed test, to price one pass
      const tier = TIERS[st.qualityTier];
      const q = off ? { ...tier, ambient: tier.ambient && !off.has('ambient'), godRays: tier.godRays && !off.has('shafts') } : tier;
