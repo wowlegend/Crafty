@@ -14,16 +14,25 @@ import { worldNow } from '../game/worldClock.ts';
 
 /** One flame: the bone it stands on, where its foot is on the body at rest, how wide and high it burns, metres, and how bright. */
 export interface Flame { on: string; at: Triple; wide: number; high: number; bright: number }
+/** How they burn, how bright a light it gives and where that hangs: near a body, it would wash it out. */
+interface Fire { flames: readonly Flame[]; light: number; from: Triple }
+/** The same on either side of the middle. */
+const both = ({ on, at: [x, y, z], ...f }: Flame): Flame[] => [{ on, at: [x, y, z], ...f }, { on: on.replace('L', 'R'), at: [-x, y, z], ...f }];
 /** Whoever burns, by the name of their model. */
-export const BURNS: Readonly<Record<string, readonly Flame[]>> = {
-  'mob-emberhusk': [
+export const BURNS: Readonly<Record<string, Fire>> = {
+  'mob-emberhusk': { light: 7, from: [0, 2.5, -0.3], flames: [
     { on: 'chest', at: [0.40, 1.60, -0.34], wide: 0.50, high: 0.78, bright: 0.9 }, { on: 'chest', at: [-0.295, 1.36, -0.42], wide: 0.38, high: 0.52, bright: 0.85 }, // the broken ends of his beams
     { on: 'head', at: [0.02, 1.62, -0.10], wide: 0.46, high: 0.56, bright: 0.8 }, { on: 'head', at: [0.09, 1.66, -0.13], wide: 0.28, high: 0.44, bright: 0.7 },
     { on: 'clav_R', at: [-0.27, 1.24, -0.05], wide: 0.32, high: 0.34, bright: 0.6 },
-  ],
+  ] },
+  // The ram that carries its fire in the bowls of its horns, from a kid with two coals on its brow.
+  'creature-coalkid': { light: 1.2, from: [0, 0.9, 0.4], flames: [{ on: 'head', at: [0.11, 0.29, 0.335], wide: 0.13, high: 0.24, bright: 0.8 }, { on: 'head', at: [-0.12, 0.29, 0.33], wide: 0.13, high: 0.24, bright: 0.8 }] },
+  'creature-braziram': { light: 2.5, from: [0, 1.4, 0.6], flames: both({ on: 'fireL1', at: [0.35, 0.47, 0.62], wide: 0.24, high: 0.42, bright: 0.8 }) },
+  'creature-pyrehorn': { light: 6, from: [0, 2.6, 0.9], flames: both({ on: 'fireL1', at: [0.6, 1.2, 0.93], wide: 0.46, high: 0.95, bright: 0.85 }) },
+  // The newt that has become a furnace, out of the chimneys on its back.
+  'creature-calderox': { light: 6, from: [0, 2.4, -0.2], flames: both({ on: 'smokeL1', at: [0.32, 0.92, -0.26], wide: 0.36, high: 0.66, bright: 0.75 }) },
 };
 
-const LIGHT = 7, HEART: Triple = [0, 2.5, -0.3]; // over his flames: nearer, it would wash him out
 const FEWER = 3; // on the lowest tier: each is a sheet the card blends over what is behind it, and the first ones make the outline
 const MOST = 96; // flames at once: some dozen husks, more than a night sends
 
@@ -49,7 +58,7 @@ let field: ReturnType<typeof makeField> | null = null;
 const _at = new THREE.Vector3(), _m = new THREE.Matrix4();
 
 /** The fire on `mesh`, a body's skinned mesh with its own bones. `lit`: how high it burns, 0 to 1 and over (it flares before a blow, and dies with it). */
-export function Burning({ mesh, flames: all, lit }: { mesh: THREE.SkinnedMesh; flames: readonly Flame[]; lit: { readonly current: number } }) {
+export function Burning({ mesh, fire: { flames: all, light, from }, lit }: { mesh: THREE.SkinnedMesh; fire: Fire; lit: { readonly current: number } }) {
   const scene = useThree((s) => s.scene), ref = useRef<THREE.Object3D>(null), low = useGameStore((s) => s.qualityTier === 'low');
   const flames = useMemo(() => (low ? all.slice(0, FEWER) : all), [all, low]);
   useEffect(() => {
@@ -83,7 +92,7 @@ export function Burning({ mesh, flames: all, lit }: { mesh: THREE.SkinnedMesh; f
     const away = _at.setFromMatrixPosition(o.parent!.matrixWorld).distanceToSquared(camera.position);
     if (f.light.anchor !== o && away >= f.away) return;
     f.light.anchor = o; f.away = away;
-    f.light.intensity = LIGHT * lit.current * (0.9 + 0.1 * Math.sin(worldNow() * 0.013) * Math.sin(worldNow() * 0.0071));
+    f.light.intensity = light * lit.current * (0.9 + 0.1 * Math.sin(worldNow() * 0.013) * Math.sin(worldNow() * 0.0071));
   });
-  return <object3D ref={ref} position={HEART} />;
+  return <object3D ref={ref} position={from} />;
 }

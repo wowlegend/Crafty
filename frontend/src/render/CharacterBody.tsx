@@ -253,7 +253,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, entity = null, l
     // name: what a test or the lookbook finds an authored body by
     <group ref={rootRef} name="character-body">
       <primitive object={inst.root} />
-      {BURNS[inst.body.name] && <Burning mesh={inst.body} flames={BURNS[inst.body.name]} lit={lit} />}
+      {BURNS[inst.body.name] && <Burning mesh={inst.body} fire={BURNS[inst.body.name]} lit={lit} />}
       {worn && <RankWear mesh={inst.body} worn={worn} />}
       {blood && entity?.elite === 'bloodlord' && <LordMist entity={entity} />}
       {inst.meshes.map(({ mesh, part, sphere, lift, glow, drawn, shaded }, i) => (part === 'glow' ? (
