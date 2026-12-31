@@ -30,10 +30,10 @@ index 000000000..0d0121d1c
 +four places, the same in every frame, and four reads take the four together: nothing swims. The mean of the picture, which a laptop reads from its last mip, is looked up
 +at two dozen places by the corners of the screen, for each mip is a pass and passes are what a phone's card pays for.
 diff --git a/frontend/src/render/Atmosphere.tsx b/frontend/src/render/Atmosphere.tsx
-index 604f0249f..c7cc12bda 100644
+index 31834f109..a5ae7b119 100644
 --- a/frontend/src/render/Atmosphere.tsx
 +++ b/frontend/src/render/Atmosphere.tsx
-@@ -28,7 +28,7 @@ import { cascadesDue, createCascadeSchedule, createShadowSchedule, shadowDue, sh
+@@ -30,7 +30,7 @@ import { cascadesDue, createCascadeSchedule, createShadowSchedule, shadowDue, sh
  import { shade, wayGone } from './shadowCasters.ts';
  import { CASCADE_COUNT, cascadeTexelsPerMetre, disposeCascades } from './sunCascades.ts';
  import { noSky } from './country.ts';
@@ -42,7 +42,7 @@ index 604f0249f..c7cc12bda 100644
  import { islebackShadeNode } from './islebackShade.ts';
  import { aimShadow, makeShadowAim } from './shadowAim.ts';
  import { FLASH_COLOR, hemiWithFlash } from '../game/lightning.ts';
-@@ -89,12 +89,13 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
+@@ -91,12 +91,13 @@ export function Atmosphere({ shadowConfig, cascadeSplits: tierSplits }: { shadow
    const shadowSched = useMemo(createShadowSchedule, []);
    useLayoutEffect(() => {
      const sun = sunRef.current;
@@ -316,10 +316,18 @@ index 000000000..fbb808edc
 +export const roofed = ({ keyDir, storm, daylight }: Pick<SkyFrame, 'keyDir' | 'storm' | 'daylight'>, trees: number, under: number): number =>
 +  MathUtils.smoothstep(trees, 8, 20) * MathUtils.smoothstep(keyDir[1]!, 0.18, 0.4) * MathUtils.lerp(0.5, 1, daylight) * (1 - storm) * (1 - under);
 diff --git a/frontend/src/render/nodePostFx.tsx b/frontend/src/render/nodePostFx.tsx
-index 0e2c43bf4..cc25eb6d2 100644
+index 0029756d1..9542bca4d 100644
 --- a/frontend/src/render/nodePostFx.tsx
 +++ b/frontend/src/render/nodePostFx.tsx
-@@ -28,6 +28,8 @@ import { Crowd } from './crowd.ts';
+@@ -20,6 +20,7 @@ import { BLOOM_THRESHOLD } from './hdrGain.ts';
+ import { BLOOM_BASE, bloomIntensityNow } from './bloomIntensity.ts';
+ import { SUN_SHAFTS, shaftStrength } from './sunShafts.ts';
+ import { inTheDark } from '../world/caves/eyeLight.ts';
++import { SEA_LEVEL } from '../world/oceanProfile.ts';
+ import { TIERS, type Tier } from './quality.ts';
+ import { colourless, driveColourless } from './colourless.ts';
+ import { burnt, driveEmber } from './emberLand.ts';
+@@ -30,6 +31,8 @@ import { Crowd } from './crowd.ts';
  import { pointsShare } from './points.ts';
  import { useGameStore } from '../store/useGameStore.tsx';
  import { AmbientLightNode } from './ambientLight.ts';
@@ -328,7 +336,7 @@ index 0e2c43bf4..cc25eb6d2 100644
  import { isHouse, villageToCome } from './firstVillage.ts';
  import { onGraphicsBack } from './graphicsBack.ts';
  import { stageDraws, untilBuilt, type Passes, type StagedRenderer } from './stagedDraws.ts';
-@@ -403,6 +405,25 @@ export function driveAmbient(ambient: { on: Gate; pass: Pick<AmbientLightNode, '
+@@ -406,6 +409,25 @@ export function driveAmbient(ambient: { on: Gate; pass: Pick<AmbientLightNode, '
    ambient.pass.follow(camera as THREE.PerspectiveCamera);
  }
  
@@ -354,7 +362,7 @@ index 0e2c43bf4..cc25eb6d2 100644
  /** The chain's live values. */
  export function makeNodePostUniforms() {
    return {
-@@ -429,6 +450,7 @@ export function buildNodePostChain(
+@@ -432,6 +454,7 @@ export function buildNodePostChain(
    const world = new WorldAndHandsPassNode(scene, camera, viewmodel);
    let beauty: Vec4 = world.getTextureNode('output') as Node as Vec4;
    let ambient: { pass: AmbientLightNode; on: Gate; frame: Vec4; input: RTTNode } | null = null;
@@ -362,7 +370,7 @@ index 0e2c43bf4..cc25eb6d2 100644
    if (!withAmbient) world.setMRT(mrt({ output: colourOutput, velocity: velocityTarget() }));
    else {
      world.setMRT(mrt({ output: colourOutput, diffuseColor: vec4(diffuseColor.rgb, indirectShare), normal: packNormalToRGB(normalViewGeometry), velocity: velocityTarget() }));
-@@ -443,7 +465,7 @@ export function buildNodePostChain(
+@@ -446,7 +469,7 @@ export function buildNodePostChain(
      const surface = world.getTextureNode('diffuseColor');
      const open = mix(float(1), pow(pass.getAONode().r, u.occlusion), surface.a);
      const lit = beauty.rgb.mul(open).add(surface.rgb.mul(pass.getGINode().rgb).mul(u.bounce));
@@ -371,16 +379,16 @@ index 0e2c43bf4..cc25eb6d2 100644
      // TAAU jitters the camera by a pixel of its input's render target, so the ambient-lit frame gets a target of its
      // own, scaled with the world pass (applyRenderScale), where convertToTexture's would follow the canvas.
      ambient = { pass, on, frame: beauty, input: rtt(vec4(scattered(beauty.rgb), 1), null, null, { depthBuffer: false }) };
-@@ -456,7 +478,7 @@ export function buildNodePostChain(
+@@ -459,7 +482,7 @@ export function buildNodePostChain(
    // Where an overlay was drawn, the current frame; elsewhere the resolved one.
    const reactive = min(world.getTextureNode('velocity').a.mul(REACTIVE_GAIN), 1);
    const frame = vec4(mix(resolved.getTextureNode().rgb, beauty.rgb, reactive), 1);
 -  const clear: Vec3 = mix(crisp(resolved.getTextureNode(), crispness), beauty.rgb, reactive);
 +  const drawn: Vec3 = mix(crisp(resolved.getTextureNode(), crispness), beauty.rgb, reactive), clear: Vec3 = ambient ? drawn : air.pass.on(drawn, air.colour);
    const shafts = sun ? buildSunShafts(world, sun, camera) : null;
-   const lit = shafts ? screenBlendNode(clear, shafts.rays.rgb, shafts.uniforms.on) : clear;
+   const lit = burnt(colourless(shafts ? screenBlendNode(clear, shafts.rays.rgb, shafts.uniforms.on) : clear, world.getTextureNode('depth').r), world.getTextureNode('depth').r);
    const graded = gradeNode(lit, u.saturation, u.contrast);
-@@ -465,7 +487,7 @@ export function buildNodePostChain(
+@@ -468,7 +491,7 @@ export function buildNodePostChain(
    const composed = vec4(graded.add((glow as unknown as Vec4).rgb.mul(glow.shown)), 1);
    const mapped = toneCurveNode(composed.rgb.mul(toneMappingExposure as Node as Float));
    const output = renderOutput(vec4(vignetteNode(mapped, u.vignetteOffset, u.vignetteDarkness), 1), THREE.NoToneMapping, THREE.SRGBColorSpace);
@@ -389,7 +397,7 @@ index 0e2c43bf4..cc25eb6d2 100644
  }
  
  export type PostChain = ReturnType<typeof buildNodePostChain>;
-@@ -475,8 +497,9 @@ const CRISP = 0.75;
+@@ -478,8 +501,9 @@ const CRISP = 0.75;
  
  /** The share of the canvas's size the world is shaded at (render/pixelBudget.js renderScaleFor), and with it the
   *  ambient-lit frame and the ambient pass, so TAAU rebuilds the frame at the canvas's size from fewer shaded pixels. */
@@ -400,7 +408,7 @@ index 0e2c43bf4..cc25eb6d2 100644
    if (!ambient) return;
    if (ambient.input.getResolutionScale() !== scale) ambient.input.setResolutionScale(scale);
    ambient.pass.resolutionScale = AMBIENT_SCALE * scale;
-@@ -523,8 +546,8 @@ export function readNodeComposerSize(chain: PostChain | null, gl: Pick<THREE.Web
+@@ -526,8 +550,8 @@ export function readNodeComposerSize(chain: PostChain | null, gl: Pick<THREE.Web
  
  /** Frees a chain and all it draws into: three's RenderPipeline.dispose frees its own quad's material and no more, and the
   *  renderer keeps the last world's target alive for the page's life. The sun's mesh and the hands are not the chain's. */
@@ -411,7 +419,7 @@ index 0e2c43bf4..cc25eb6d2 100644
    for (const node of nodes) node?.dispose();
    // Of everything that stood in the world, and in the hands, three keeps a record for every chain that drew it, some 15 KB each, until the thing itself goes.
    const { _objects: { _renderObjects: records } = { _renderObjects: [] } } = (pipeline.renderer ?? {}) as { _objects?: { _renderObjects: Iterable<{ context: { mrt: object | null }; dispose(): void }> } }; // the tests' stand-ins have none
-@@ -556,9 +579,9 @@ const WARM_MS = 10, UNSEEN_MS = 500;
+@@ -559,9 +583,9 @@ const WARM_MS = 10, UNSEEN_MS = 500;
  const STANDS = 3;
  
  /** The materials of the chain's own full-screen passes, some of them made as their pass is first drawn. TAAU's seed is left out: it is drawn once, when the size changes. */
@@ -423,11 +431,12 @@ index 0e2c43bf4..cc25eb6d2 100644
      for (const held of Object.values(node ?? {}).flat() as ({ isMaterial?: boolean; isQuadMesh?: boolean; material?: THREE.Material; name?: string } | null | undefined)[]) {
        const material = held?.isMaterial ? held : held?.isQuadMesh ? held.material : null;
        if (material && material.name !== 'TAAU.seed') found.add(material);
-@@ -689,6 +712,7 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
+@@ -694,6 +718,8 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
      const tier = TIERS[st.qualityTier];
      const q = off ? { ...tier, ambient: tier.ambient && !off.has('ambient'), godRays: tier.godRays && !off.has('shafts') } : tier;
      if (chain.ambient) driveAmbient(chain.ambient, q, state.camera);
-+    driveAir(chain.air, off?.has('air') ? 0 : airThick(skyFrameRef.current, crowns.count, inTheDark()), state.camera, roofed(skyFrameRef.current, crowns.count, inTheDark()), realDelta(delta));
++    const hidden = st.submerged && state.camera.position.y < SEA_LEVEL ? 1 : inTheDark(); // under water its own light hangs in it, and the shore's trees throw none down there
++    driveAir(chain.air, off?.has('air') ? 0 : airThick(skyFrameRef.current, crowns.count, hidden), state.camera, roofed(skyFrameRef.current, crowns.count, hidden), realDelta(delta));
      if (chain.shafts) {
        const { shafts } = chain;
        if (!chain.stage) shafts.shown = 1;

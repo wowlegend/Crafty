@@ -10,10 +10,10 @@ index 000000000..47ca4ed2f
 +Between the great beds there are thin ones now, ash and buried wood, that fade out where the ground is level, and every border is torn by a step or so at any slope.
 +It is two more reads of the painter's cloth, in mesa country alone. A trail through grass is a paler, drier earth.
 diff --git a/frontend/src/world/farGround.ts b/frontend/src/world/farGround.ts
-index 4c1ee54fb..d7e474496 100644
+index 83859871d..73a2a30db 100644
 --- a/frontend/src/world/farGround.ts
 +++ b/frontend/src/world/farGround.ts
-@@ -98,7 +98,7 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
+@@ -101,7 +101,7 @@ export function paintLand({ p, n, g, snow, arid, bare, trees, conifer, far, view
    // GRASS AND SOIL. Hue wanders between a yellower and a bluer green, and value a little, in patches.
    const warm = smoothstep(0.32, 0.68, broad.r.mul(0.6).add(mid.a.mul(0.4)));
    const red = mesaBy(arid).toVar('red') as Node<'float'>, ddx = dFdx(p).toVar('acrossX'), ddy = dFdy(p).toVar('acrossY');

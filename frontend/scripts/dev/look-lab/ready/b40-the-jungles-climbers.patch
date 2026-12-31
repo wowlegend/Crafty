@@ -11,10 +11,10 @@ index 000000000..34028a835
 +and a rosette has half its leaves; from afar there is neither. The trunk and all that a body can stand on is as it was: the new growth draws its dice after the
 +old. A small frond has a stalk and a comb of its own size, where every frond had a palm's.
 diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
-index 69058b5ac..b9ca057eb 100644
+index ace385dd3..099fb1bac 100644
 --- a/frontend/src/render/trees/growTree.ts
 +++ b/frontend/src/render/trees/growTree.ts
-@@ -260,11 +260,11 @@ export class Tree {
+@@ -261,11 +261,11 @@ export class Tree {
      if (this.twigs && layer === LAYER.snow) return; // it lies on the shoots themselves
      if (this.twigs && layer === LAYER.frond) {
        // A palm's: a bowed stalk, and lengths of its comb of long leaves along it, shorter at the foot and the tip.
@@ -29,7 +29,7 @@ index 69058b5ac..b9ca057eb 100644
        }
        return;
      }
-@@ -475,13 +475,19 @@ const GROW: Record<TreeKind, (level: number, v: number) => Tree> = {
+@@ -476,13 +476,19 @@ const GROW: Record<TreeKind, (level: number, v: number) => Tree> = {
      carry(t, line, { r: 0.17, from: [0.5, 0.99], rise: 0.4 });
      t.crown({ layers: [LAYER.jungle], ...LEAF.jungle, per: 1.6, size: 1.35, hang: 0.5, wood: 0.024 });
      hangVines(t, level === 2 ? 4 : 12, 2.2, 5.5);
@@ -56,7 +56,7 @@ index 69058b5ac..b9ca057eb 100644
      return t;
    },
    // The acacia: a forked trunk opening like a hand under flat plates of leaf.
-@@ -607,6 +613,34 @@ export function hang(t: Tree, at: V3, a: number, drop: number, width: number, la
+@@ -608,6 +614,34 @@ export function hang(t: Tree, at: V3, a: number, drop: number, width: number, la
    });
  }
  

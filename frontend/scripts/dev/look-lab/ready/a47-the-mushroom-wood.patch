@@ -159,7 +159,7 @@ index 000000000..9bd77848c
 +  dispose() { this.mesh.geometry.dispose(); (this.mesh.material as THREE.Material).dispose(); }
 +}
 diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
-index b9ca057eb..099fb1bac 100644
+index 69058b5ac..ace385dd3 100644
 --- a/frontend/src/render/trees/growTree.ts
 +++ b/frontend/src/render/trees/growTree.ts
 @@ -28,6 +28,7 @@ const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -170,7 +170,7 @@ index b9ca057eb..099fb1bac 100644
  const mix3 = (a: V3, b: V3, t: number) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
  
  /** An sRGB hex as linear light. */
-@@ -718,22 +719,26 @@ function scots(level: number, v: number) {
+@@ -684,22 +685,26 @@ function scots(level: number, v: number) {
    return t;
  }
  
@@ -207,7 +207,7 @@ index b9ca057eb..099fb1bac 100644
    }
    for (let i = 0; i < rings; i++) for (let s = 0; s < sides; s++) {
      const a = first + i * (sides + 1) + s, b = a + sides + 1;
-@@ -742,37 +747,79 @@ function turned(t: Tree, cx: number, cz: number, at: (u: number, a: number) => r
+@@ -708,37 +713,79 @@ function turned(t: Tree, cx: number, cz: number, at: (u: number, a: number) => r
  }
  
  function mushroom(kind: 'bigcap' | 'stool', level: number, v: number) {
@@ -307,7 +307,7 @@ index b9ca057eb..099fb1bac 100644
  export const VARIANTS = Object.freeze({ oak: 4, birch: 4, maple: 4, pine: 4, snowpine: 4, jungle: 3, acacia: 3, willow: 3, palm: 3, snag: 3, sapling: 3, bigcap: 3, stool: 2, great: 3, coral: 2, coralbare: 2 });
  export type TreeKind = keyof typeof VARIANTS;
 diff --git a/frontend/src/render/trees/treeNodeMaterial.ts b/frontend/src/render/trees/treeNodeMaterial.ts
-index d00b2ecfd..61c11c77b 100644
+index 2b95cf64a..585127d62 100644
 --- a/frontend/src/render/trees/treeNodeMaterial.ts
 +++ b/frontend/src/render/trees/treeNodeMaterial.ts
 @@ -2,7 +2,7 @@ import { NodeMaterial, LightingModel, type Node, type NodeBuilder } from 'three/
@@ -319,7 +319,7 @@ index d00b2ecfd..61c11c77b 100644
  } from 'three/tsl';
  import * as THREE from 'three';
  import type { FoliageTextures } from './foliage.ts';
-@@ -78,8 +78,12 @@ export class TreeLighting extends LightingModel {
+@@ -79,8 +79,12 @@ export class TreeLighting extends LightingModel {
  /** What sunlight becomes through a leaf: its blue gone, its green gold. */
  const GLOW = vec3(1.22, 1.45, 0.62);
  
@@ -334,7 +334,7 @@ index d00b2ecfd..61c11c77b 100644
  
  /** Moss, linear: in its hollows and on its cushions. */
  const MOSS_DEEP = vec3(0.05, 0.1, 0.018), MOSS_TIP = vec3(0.2, 0.3, 0.045);
-@@ -190,9 +194,16 @@ export class TreeNodeMaterial extends NodeMaterial {
+@@ -191,9 +195,16 @@ export class TreeNodeMaterial extends NodeMaterial {
        return vec4(mix(mix(wood, green, mossed().mul(0.88)), own, leaf), 1);
      })();
  
@@ -386,11 +386,11 @@ index cebbbc6f4..f84033e7b 100644
  /** The mushrooms of the chunks round (x, z), read again (a new list) when that or the trees have moved on. */
  export function capsNear(x: number, z: number): readonly StandingCap[] {
 diff --git a/frontend/src/world/farTreeNodeMaterial.ts b/frontend/src/world/farTreeNodeMaterial.ts
-index 8e6e05927..9ef77a8dd 100644
+index b43f7c57b..6fbfe1dab 100644
 --- a/frontend/src/world/farTreeNodeMaterial.ts
 +++ b/frontend/src/world/farTreeNodeMaterial.ts
-@@ -98,7 +98,7 @@ export function createFarTreeNodeMaterial({ atlas, reach, cut, beyond }: { atlas
-   material.colorNode = vec4(paint.rgb.mul(paint.rgb).mul(vec3(1).add(vec3(0.2, 0.02, -0.2).mul(own2.x))).mul(own2.y).mul(hue), 1);
+@@ -99,7 +99,7 @@ export function createFarTreeNodeMaterial({ atlas, reach, cut, beyond }: { atlas
+   material.colorNode = vec4(inBlossom(paint.rgb.mul(paint.rgb).mul(vec3(1).add(vec3(0.2, 0.02, -0.2).mul(own2.x))), own2.x).mul(own2.y).mul(hue), 1);
    // By night the mushrooms' gills, which look down, shine across the water.
    const caps = varying(step(1, kind.sub(TREE_KIND.bigcap).mul(kind.sub(TREE_KIND.stool)).abs()).oneMinus(), 'vTreeCap').setInterpolation('flat');
 -  material.emissiveNode = capLight(paint.rgb.mul(paint.rgb), smoothstep(-0.05, -0.4, n.y), sunDir as unknown as Node<'vec3'>).mul(smoothstep(0.3, -0.4, n.y)).mul(caps);

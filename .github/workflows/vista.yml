@@ -134,10 +134,16 @@ jobs:
           cp "$RUNNER_TEMP/own"/*.mjs scripts/perf/
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium chromium-headless-shell
-      - run: |
+      - env: { SAID: '${{ github.event.head_commit.message }}' }
+        run: |
+          # `[only 06,48|28]`: patches 06 and 48 without the others, then 28 without the others, each lot against the main they were made on.
+          only=$(printf '%s' "$SAID" | sed -n 's/.*\[only \([0-9a-z,|]*\)\].*/\1/p' | head -1)
           mkdir -p ../b; npm run -s build | tail -1; mv build ../b/was; cp -R ../b/was ../b/twin
-          for p in "$RUNNER_TEMP"/own/*.patch; do (cd .. && git apply "$p" && echo "with $(basename "$p")") || exit 1; done
-          npm run -s build | tail -1; mv build ../b/now
+          for lot in $(echo "${only:-all}" | tr '|' ' '); do
+            (cd .. && git checkout -q -- . && git clean -fdq docs memory frontend); cp "$RUNNER_TEMP/own"/*.mjs scripts/perf/
+            for p in "$RUNNER_TEMP"/own/*.patch; do n=$(basename "$p"); [ "$lot" = all ] || case ",$lot," in *",${n%%-*},"*) ;; *) continue ;; esac; (cd .. && git apply "$p" && echo "$lot: with $n") || exit 1; done
+            npm run -s build | tail -1; mv build "../b/now-$lot"
+          done
       - shell: bash --noprofile --norc {0}
         env: { SAID: '${{ github.event.head_commit.message }}' }
         run: |
@@ -145,7 +151,8 @@ jobs:
           sleep 30; uptime
           read -r screen tier <<< '${{ matrix.how }}'
           echo '== main against itself'; node scripts/perf/card-parts.mjs --build ../b/twin --against ../b/was --screens "$screen" --tiers "$tier" --places first --rounds 12
-          echo "== a $screen"; node scripts/perf/card-parts.mjs --build ../b/now --against ../b/was --screens "$screen" --tiers "$tier" --places "$at"
+          for now in ../b/now-*; do echo "== a $screen, ${now##*now-}"; node scripts/perf/card-parts.mjs --build "$now" --against ../b/was --screens "$screen" --tiers "$tier" --places "$at"; done
+          echo '== main against itself, once more'; node scripts/perf/card-parts.mjs --build ../b/twin --against ../b/was --screens "$screen" --tiers "$tier" --places snow,lane
           uptime
 
   # The price of the grass's parts on the card alone, in minutes: play-perf.mjs priceOf.

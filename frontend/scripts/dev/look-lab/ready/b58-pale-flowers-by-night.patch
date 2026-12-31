@@ -1,0 +1,36 @@
+diff --git a/docs/superpowers/decisions.d/2026-12-31-pale-flowers-keep-their-hue-by-night.md b/docs/superpowers/decisions.d/2026-12-31-pale-flowers-keep-their-hue-by-night.md
+new file mode 100644
+index 000000000..9882a163a
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2026-12-31-pale-flowers-keep-their-hue-by-night.md
+@@ -0,0 +1,4 @@
++# 2026-12-31: pale flowers keep their hue by night
++
++A bank of pale lilac by the great mushrooms burned out to white on the Mac's film: a petal's night light went by its colour, and a pale one gives in all three
++channels. `render/petalLight.ts` `petalHue` now takes most of the white out of a pale petal and gives it no more light than the deep ones.
+diff --git a/frontend/src/render/petalLight.ts b/frontend/src/render/petalLight.ts
+index 6d13b23e1..c51345fb9 100644
+--- a/frontend/src/render/petalLight.ts
++++ b/frontend/src/render/petalLight.ts
+@@ -1,4 +1,4 @@
+-import { uniform, sin, float, max, vec3 } from 'three/tsl';
++import { uniform, sin, float, max, min, mix, smoothstep, vec3 } from 'three/tsl';
+ import { LEAF_BY_NIGHT, nightAt, skyFrameRef, sunDirRef } from './mood.ts';
+ import { paleAt, windTime } from './windNode.ts';
+ import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
+@@ -14,8 +14,13 @@ export const grassByNight = uniform(1).onRenderUpdate(() => 1 - (1 - LEAF_BY_NIG
+ /** How much of its own colour a petal gives when all of it is up. */
+ export const PETAL_LIGHT = 1.7;
+ /** A petal's colour as light: deeper than it is by day, or by night a field of them is pink and lilac milk; and none of it plain red, which on blue land is
+- *  spilled paint: a crimson flower gives rose and violet. */
+-export const petalHue = (c: Vec3): Vec3 => { const d = c.mul(c.add(0.22)); return vec3(d.x.mul(0.85), d.y.add(d.x.mul(0.035)), max(d.z, d.x.mul(0.27).add(d.z.mul(0.5)))) as unknown as Vec3; };
++ *  spilled paint: a crimson flower gives rose and violet. A pale one gives what little hue it has, and no more light than the others: a bank of pale lilac burned
++ *  out to white. */
++export const petalHue = (c: Vec3): Vec3 => {
++  const d = c.mul(c.add(0.22)), hue = vec3(d.x.mul(0.85), d.y.add(d.x.mul(0.035)), max(d.z, d.x.mul(0.27).add(d.z.mul(0.5))));
++  const low = min(hue.x, min(hue.y, hue.z)), top = max(hue.x, max(hue.y, hue.z)), kept = hue.sub(low.mul(0.72)), most = max(kept.x, max(kept.y, kept.z));
++  return mix(hue, kept.mul(float(0.6).div(max(most, 0.05))), smoothstep(0.22, 0.6, low.div(max(top, 0.01))).mul(smoothstep(0.1, 0.4, top))) as unknown as Vec3;
++};
+ /** How far the light is up at a world (x, z), 0 to 1. The slow swell is the same sum in render/sward/swardShaders.ts. */
+ const upAt = (xz: Vec2): Float => {
+   const swell = sin(xz.x.mul(0.047).add(xz.y.mul(0.071)).sub(windTime.mul(0.42)).add(sin(xz.y.mul(0.029).add(windTime.mul(0.13))).mul(2))).mul(0.5).add(0.5);

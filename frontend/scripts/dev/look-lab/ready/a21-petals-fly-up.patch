@@ -34,10 +34,10 @@ index 0109874b7..d77d4a34f 100644
      }
    }
 diff --git a/frontend/src/player/view.ts b/frontend/src/player/view.ts
-index 1a393e7a7..9bfa5445f 100644
+index 5cdf7ca3e..3f9e40800 100644
 --- a/frontend/src/player/view.ts
 +++ b/frontend/src/player/view.ts
-@@ -50,7 +50,7 @@ function tread(p: Self, f: Frame, walks: boolean, pace: number) {
+@@ -51,7 +51,7 @@ function tread(p: Self, f: Frame, walks: boolean, pace: number) {
    const now = f.state.clock.elapsedTime, { x, y, z } = p.camera.position, play = isGiant() ? null : useGameStore.getState().playSpatialSound;
    const mount = riding(), low = mount ? MOUNT_FALLS[mount] : (f.asBeast && BEAST_FALLS[useGameStore.getState().activeBeastForm ?? '']) || 1, gallops = !!mount && pace > GALLOP_MPS;
    const wades = walks && f.waterFace !== null && f.waterFace > f.feetY + ANKLE_M;

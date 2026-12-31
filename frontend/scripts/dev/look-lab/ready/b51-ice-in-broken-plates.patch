@@ -11,7 +11,7 @@ index 000000000..3b85d14a7
 +bare blue ice, a lip that takes the light, and a ledge under the water that shines green about it. A phone draws the large ones, a laptop small ones between them too.
 +One picture more is read for each size, and only on cold water.
 diff --git a/frontend/src/render/waterMaterial.ts b/frontend/src/render/waterMaterial.ts
-index 40df7109d..819281c06 100644
+index 3fbd66e8c..23098bd1f 100644
 --- a/frontend/src/render/waterMaterial.ts
 +++ b/frontend/src/render/waterMaterial.ts
 @@ -93,15 +93,18 @@ export const sheetTargets = (up: number) => mrt({
@@ -40,7 +40,7 @@ index 40df7109d..819281c06 100644
  
  /** The sheet's position and what its fragments need of the undisplaced point, shared by both faces. */
 @@ -293,23 +296,30 @@ export function createWaterMaterial({ wakes, tier = 'high' }: { wakes: ReturnTyp
-       const weed = smoothstep(0.6, 0.7, leafy.add(own.sub(0.5).mul(0.12).mul(near))).mul(kind.z).mul(mix(0.94, leaf.mul(0.5).add(0.5), near));
+       const weed = smoothstep(0.6, 0.7, leafy.add(own.sub(0.5).mul(0.12).mul(near))).mul(kind.z).mul(smoothstep(5, 2.6, depth)).mul(mix(0.94, leaf.mul(0.5).add(0.5), near));
        lit.assign(mix(lit, mix(lin('#5F8420'), lin('#B2CC48'), mix(lace, own, near.mul(0.7))).mul(white).mul(0.62), weed));
      });
 -    // Cold water is freezing over: plates of young ice, their rims turned up where they rub, close along the shore and scattered out on the open water. They part

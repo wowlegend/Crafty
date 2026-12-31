@@ -17,7 +17,7 @@ index 000000000..cfbac900c
 +- **They light the snow** (the sky's light on the land goes green) and lie in the water, drawn out up and down.
 +- **When:** every clear night over the snow, and every third night, the first among them, over every land at half strength. Never in a red moon's night or the dragon's.
 diff --git a/frontend/src/render/Atmosphere.tsx b/frontend/src/render/Atmosphere.tsx
-index c7cc12bda..516c0f9a8 100644
+index 37195e422..31834f109 100644
 --- a/frontend/src/render/Atmosphere.tsx
 +++ b/frontend/src/render/Atmosphere.tsx
 @@ -3,6 +3,7 @@
@@ -229,22 +229,23 @@ index 000000000..7b3448fa8
 +}
 +export const aurora = new Aurora();
 diff --git a/frontend/src/render/skyDomeNodeMaterial.ts b/frontend/src/render/skyDomeNodeMaterial.ts
-index f74f202d9..6b9aed0ad 100644
+index 7ff0e162d..324e7ba1d 100644
 --- a/frontend/src/render/skyDomeNodeMaterial.ts
 +++ b/frontend/src/render/skyDomeNodeMaterial.ts
-@@ -1,9 +1,10 @@
+@@ -1,10 +1,11 @@
  import { MeshBasicNodeMaterial } from 'three/webgpu';
  import {
--  Fn, If, Loop, uniform, varying, vec2, vec3, vec4, float, floor, fract, sin, cos, dot, max, min, pow, mix, smoothstep, length, exp, abs,
-+  Fn, If, uniform, varying, vec2, vec3, vec4, float, floor, fract, sin, cos, dot, max, min, pow, mix, smoothstep, length, exp, abs,
+-  Fn, If, Loop, acos, uniform, varying, vec2, vec3, vec4, float, floor, fract, sin, cos, dot, max, min, pow, mix, smoothstep, length, exp, abs,
++  Fn, If, acos, uniform, varying, vec2, vec3, vec4, float, floor, fract, sin, cos, dot, max, min, pow, mix, smoothstep, length, exp, abs,
    normalize, cross, clamp, sqrt, sign, select, step, dFdx, dFdy, positionLocal, modelViewProjection,
  } from 'three/tsl';
  import * as THREE from 'three';
+ import { nearMoon, withNearMoon } from './nearMoon.ts';
 +import { aurora, auroraNow } from './aurora.ts';
  import { billowNode } from './cloudFieldNode.ts';
  import { cloudMap } from './cloudMapNode.ts';
  import { makeSkyPalette, type SkyPalette } from './skyPalette.ts';
-@@ -88,7 +89,6 @@ export const skyUniforms = {
+@@ -90,7 +91,6 @@ export const skyUniforms = {
    sunFace: uniform(new THREE.Color(1, 1, 1)) as unknown as Tint,
    starTurn: uniform(0),
    moonPhase: uniform(0.4),
@@ -252,7 +253,7 @@ index f74f202d9..6b9aed0ad 100644
    meteorFrom: uniform(new THREE.Vector3(0, 1, 0)),
    meteorTo: uniform(new THREE.Vector3(1, 1, 0)),
    meteor: uniform(new THREE.Vector2(0, 0)), // how far along, how bright
-@@ -197,21 +197,9 @@ export function createSkyDomeNodeMaterial() {
+@@ -209,21 +209,9 @@ export function createSkyDomeNodeMaterial() {
        const tail = smoothstep(u.meteor.x.sub(0.42), u.meteor.x, along).mul(float(1).sub(smoothstep(u.meteor.x, u.meteor.x.add(0.012), along)));
        col.addAssign(vec3(0.8, 0.95, 1.2).mul(exp(wide.mul(wide).negate())).mul(tail.mul(tail)).mul(u.meteor.y).mul(up));
  
@@ -298,15 +299,15 @@ index 114d93999..d1254adf8 100644
    /** A second at the clock's `cycle`: how many frames drew some of the sky, and whether one began it anew. */
    const second = (cycle: number) => {
 diff --git a/frontend/src/render/skyDriver.ts b/frontend/src/render/skyDriver.ts
-index 175c4edbf..5c18f7515 100644
+index e55f1a1c0..ab58ba94d 100644
 --- a/frontend/src/render/skyDriver.ts
 +++ b/frontend/src/render/skyDriver.ts
 @@ -1,3 +1,4 @@
 +import { aurora, auroraNow } from './aurora.ts';
  import * as THREE from 'three';
  import type { WebGPURenderer } from 'three/webgpu';
- import { cloudMap, type CloudState } from './cloudMapNode.ts';
-@@ -102,7 +103,9 @@ export class SkyDriver {
+ import { lawPalette } from './lawSky.ts';
+@@ -104,7 +105,9 @@ export class SkyDriver {
      // The night.
      u.starTurn.value = cycle * Math.PI * 0.5; // a quarter turn a night: any faster and the stars are seen to crawl
      u.moonPhase.value = MOON_AGE[day % MOON_AGE.length];
@@ -318,7 +319,7 @@ index 175c4edbf..5c18f7515 100644
      const k = strikeNow;
      const reach = Math.hypot(k.x - eye.x, k.z - eye.z) || 1;
 diff --git a/frontend/src/render/waterMaterial.ts b/frontend/src/render/waterMaterial.ts
-index eff26cf4c..9b22501d2 100644
+index b9f9150be..40a689d8a 100644
 --- a/frontend/src/render/waterMaterial.ts
 +++ b/frontend/src/render/waterMaterial.ts
 @@ -12,6 +12,7 @@ import {
