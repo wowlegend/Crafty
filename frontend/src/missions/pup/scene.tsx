@@ -1,14 +1,17 @@
 // scene.tsx — the Lost Pup's place: the storm round the player, the prints on the snow, the standing stones, the den and the
 // hollow log, the pup before it is anyone's and its mother. Drawn from the run (missions/pup/run.ts) each frame.
-import React, { useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame } from '@react-three/fiber';
 import { RigidBody, CuboidCollider, CylinderCollider, BallCollider } from '@react-three/rapier';
 import { useGameStore } from '../../store/useGameStore';
 import { GameMethods } from '../../GameMethods.ts';
 import { worldDelta, worldNow } from '../../game/worldClock.js';
 import { PooledLight } from '../../render/lightPool.jsx';
+import { whiteout } from '../../render/air.ts';
 import { lightningFlashRef } from '../../render/mood.js';
+import { brought } from '../../render/weatherFront.ts';
+import { DrivenSnow } from './drivenSnow.ts';
 import { TIMBER } from '../../world/structureColliders.ts';
 import { HoundBody, type HoundAt } from '../../pets/HoundBody.tsx';
 import { riding } from '../../pets/ride.ts';
@@ -21,65 +24,26 @@ import { shapeOf } from '../../utils/shapes.ts';
 type At = [number, number, number];
 type Disc = [x: number, z: number, rx: number, rz: number];
 interface Print { x: number; z: number; yaw: number; leg: number }
-type Shell = THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
 type Flecks = THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
 interface RunProps { run: PupRun }
 
-const DAY = new THREE.Color('#DCE8F4'), NIGHT = new THREE.Color('#33415E'), FLASH = new THREE.Color('#FFFFFF');
-const SHELLS: [number, number][] = [[11, 0.2], [17, 0.34], [26, 0.52], [38, 0.8]]; // metres from the eye, and how much of what is past it each hides
-const FLAKES = 900, BOX = 26;
-const FLAKES_AT = { low: 225, med: 540, high: FLAKES };
+const DAY = new THREE.Color('#FFFFFF'), NIGHT = new THREE.Color('#8FA6CC');
 
-/** The storm: the air whitening with distance, and snow driven across it. It rides on the camera. */
+/** The storm: the sky closes, the air whitens with distance, and snow is driven across it. */
 function Storm({ run }: RunProps) {
-  const camera = useThree((s) => s.camera);
-  const air = useRef<THREE.Group>(null), snow = useRef<Flecks>(null);
-  const tier = useGameStore((s) => s.qualityTier);
-  const count = FLAKES_AT[tier as keyof typeof FLAKES_AT] ?? FLAKES_AT.low;
-  const flakes = useMemo(() => Array.from({ length: FLAKES }, (_, i) => [((i * 0.754877) % 1) * BOX, ((i * 0.569840) % 1) * BOX, ((i * 0.431) % 1) * BOX, 0.7 + ((i * 0.317) % 1) * 0.6]), []);
-  const tmp = useMemo(() => ({ m: new THREE.Matrix4(), q: new THREE.Quaternion(), p: new THREE.Vector3(), s: new THREE.Vector3(), v: new THREE.Vector3(), x: new THREE.Vector3(1, 0, 0), c: new THREE.Color(), off: new THREE.Vector3() }), []);
-  useFrame((_, delta) => {
-    if (!air.current || !snow.current) return;
-    const k = run.storm(), dt = worldDelta(delta);
-    air.current.visible = snow.current.visible = k > 0.01;
-    if (k <= 0.01) return;
-    const g = run.gust();
-    air.current.position.copy(camera.position);
-    tmp.c.copy(useGameStore.getState().isDay ? DAY : NIGHT).lerp(FLASH, Math.min(0.8, (lightningFlashRef.current || 0) * 0.5));
-    (air.current.children as Shell[]).forEach((m, i) => { m.material.opacity = Math.min(0.97, SHELLS[i][1] * k * (1 + g * 0.35)); m.material.color.copy(tmp.c); });
+  const snow = useMemo(() => new DrivenSnow(), []), tint = useMemo(() => new THREE.Color(), []);
+  useEffect(() => () => { snow.dispose(); brought.snow = whiteout.much = 0; }, [snow]);
+  useFrame(({ camera }, delta) => {
+    const k = run.storm() > 0.01 ? run.storm() : 0, g = run.gust();
+    brought.snow = k;
+    whiteout.much = k * (0.7 + 0.3 * g);
     // The wind the snow rides: hard and level in a gust, falling between them.
-    const n = run.windyLeg(), pts = run.site()!.points;
-    const w = n ? windOver(pts[n - 1], pts[n]) : { x: 0.8, z: 0.6 };
-    const speed = 9 + 22 * g;
-    tmp.v.set(w.x * speed, -5 + 2 * g, w.z * speed);
-    tmp.off.addScaledVector(tmp.v, dt);
-    tmp.q.setFromUnitVectors(tmp.x, tmp.p.copy(tmp.v).normalize());
-    const wrap = (v: number) => ((v % BOX) + BOX) % BOX - BOX / 2;
-    const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
-    for (let i = 0; i < count; i++) {
-      const [x, y, z, s] = flakes[i];
-      tmp.p.set(cx + wrap(x + tmp.off.x * s - cx), cy + wrap(y + tmp.off.y * s - cy), cz + wrap(z + tmp.off.z * s - cz));
-      snow.current.setMatrixAt(i, tmp.m.compose(tmp.p, tmp.q, tmp.s.set(0.12 + speed * 0.014, 0.028 * s, 0.028 * s)));
-    }
-    snow.current.count = Math.round(count * Math.min(1, k * 1.2));
-    snow.current.instanceMatrix.needsUpdate = true;
+    const n = run.windyLeg(), pts = run.site()?.points, w = n && pts ? windOver(pts[n - 1], pts[n]) : { x: 0.8, z: 0.6 }, speed = 9 + 22 * g;
+    const { isDay, qualityTier } = useGameStore.getState();
+    tint.copy(isDay ? DAY : NIGHT).lerp(DAY, Math.min(0.8, (lightningFlashRef.current || 0) * 0.5));
+    snow.update(camera.position, k, k ? worldDelta(delta) : 0, w.x * speed, -5 + 2 * g, w.z * speed, tint, qualityTier);
   });
-  return (
-    <>
-      <group ref={air} visible={false}>
-        {SHELLS.map(([r], i) => (
-          <mesh key={r} renderOrder={40 - i} frustumCulled={false}>
-            <sphereGeometry args={[r, 24, 16]} />
-            <meshBasicMaterial side={THREE.BackSide} transparent opacity={0} depthWrite={false} fog={false} />
-          </mesh>
-        ))}
-      </group>
-      <instancedMesh ref={snow} args={[undefined, undefined, FLAKES]} frustumCulled={false} renderOrder={45} visible={false}>
-        <boxGeometry args={[1, 1, 1]} />
-        <meshBasicMaterial color="#FFFFFF" transparent opacity={0.85} depthWrite={false} fog={false} />
-      </instancedMesh>
-    </>
-  );
+  return <primitive object={snow.group} />;
 }
 
 /** Discs on the ground, as one geometry facing up: [x, z, radius x, radius z] each, the foot's front at +z. */
