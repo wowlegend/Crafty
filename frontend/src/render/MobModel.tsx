@@ -17,6 +17,7 @@ import { smallness, tossHeight } from '../game/mobSlide.js';
 import { swellOf } from '../game/growing.ts';
 import { dissolvePose, DEATH_DISSOLVE_MS } from '../game/deathFx';
 import { lightWithin, type Within } from './lightWithin.ts';
+import { justCame } from '../game/justCame.ts';
 import { burnAway, comesOut, COMES_MS } from './burnAway.ts';
 import { realDelta, worldDelta, worldNow } from '../game/worldClock.js';
 import { Panel, Icon } from '../ui/primitives/index.js';
@@ -86,7 +87,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
   const bodyReady = !!bodyModel;
   const unmade = !bodyReady && !entity.missionBody;
   const risen = useRef(unmade ? 0 : 1); // of the way up; one whose model was here when it came simply stands there
-  const comes = useRef(entity.cameAt !== undefined && worldNow() - entity.cameAt < 5000 ? 0 : -1); // since when it has been coming, world; 0: not begun, under 0: it is there
+  const comes = useRef(justCame(entity.cameAt) && !entity.isAlly ? 0 : -1); // since when it has been coming, world; 0: not begun, under 0: it is there
   if (bodyModel?.crawls || entity.passive || comes.current >= 0) risen.current = 1; // its feet hold the ground they were put on (motion/crawl.ts), or it is no monster: it is simply there
   const riseRef = useRef<THREE.Group>(null), wornRef = useRef<THREE.Group>(null);
   useLayoutEffect(() => {
@@ -153,7 +154,8 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
       if (wornRef.current) wornRef.current.position.y = riseRef.current.position.y;
     }
 
-    if (comes.current >= 0 && !unmade) {
+    const seen = !!sizeRef.current?.visible; // what is written on a body reaches only what is shown of it
+    if (comes.current >= 0 && !unmade && seen) {
       comes.current ||= wnow;
       const left = entity.dyingUntil ? 0 : 1 - (wnow - comes.current) / COMES_MS;
       comesOut(groupRef.current, left, delta, (bodyH + headH) * size * (rankStature(entity.elite).scale ?? 1));
@@ -208,8 +210,8 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
     mobLook(entity, performance.now(), wnow, useGameStore.getState().juiceIntensity ?? 1, look.seq, look);
     if (entity.missionLord) GameMethods.lords?.edge(entity, look);
     const was = look.within.hurt;
-    if (comes.current < 0) lightWithin(entity, performance.now(), useGameStore.getState().juiceIntensity ?? 1, look.within);
-    look.cracked = comes.current < 0 && look.within.hurt + was > 0;
+    if (comes.current < 0 && seen) lightWithin(entity, performance.now(), useGameStore.getState().juiceIntensity ?? 1, look.within);
+    look.cracked = comes.current < 0 && seen && look.within.hurt + was > 0;
     // Written into its materials before the pose: a dying mob's pose returns early, and the killing
     // blow is the one hit that must still show its contact. Uniforms only, never a colour or an emissive, so every part
     // keeps its authored tone.

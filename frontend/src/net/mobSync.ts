@@ -25,6 +25,7 @@ import { leavesHome } from '../world/squadChoices.ts';
 import type { Flat, Point, Triple } from '../types/place.ts';
 import { ownChild } from '../game/heroes.ts';
 import { worldNow } from '../game/worldClock.ts';
+import { justCame } from '../game/justCame.ts';
 import { damageArgsForAttack } from '../game/mobDamage.ts';
 import { hops } from '../game/mobMoves.ts';
 import { retireMob } from '../game/retireMob.js';
@@ -125,6 +126,7 @@ const shift = (f: Facts, by: number) => {
 export function packMob(e: Mob): PackedMob {
   const f: Facts = {};
   for (const [k, v] of Object.entries(e)) if (fact(k, v)) f[k] = v;
+  if (!justCame(e.cameAt)) delete f.cameAt; // or it would be told again whenever the two clocks slip
   shift(f, leaderAhead());
   return { id: e.id, y: e.type, f };
 }
