@@ -12,7 +12,7 @@ index 0000000000..e73e95762c
 +On such a slope the grass also stood in the naked stone, tuft by tuft, like hair out of a wall: blades are set until a slope is about 57 degrees (`world/coverTile.ts`), and the rock came through at 40. It comes
 +through at 46 now, and up to where the blades end moss and earth lie in the stone's hollows (`crept`). A few sums a point of steep ground, no read of a picture.
 diff --git a/frontend/src/world/groundLook.ts b/frontend/src/world/groundLook.ts
-index 54dddd84a9..aaef4ae9d9 100644
+index 1204fb4a7e..87d0e66592 100644
 --- a/frontend/src/world/groundLook.ts
 +++ b/frontend/src/world/groundLook.ts
 @@ -128,9 +128,9 @@ const layFlat = (xz: N, dx: N, dy: N, layer: N, away: N, c: N, d: N) => {
@@ -33,10 +33,10 @@ index 54dddd84a9..aaef4ae9d9 100644
    // ROCK breaks through where the ground is too steep to hold what lies on it: turf first, sand and snow later.
 -  const holds: N = mix(float(0.23), float(0.34), max(snow.mul(0.6), sand)).add(dunes.mul(0.14));
 +  const holds: N = mix(float(0.31), float(0.34), max(snow.mul(0.6), sand)).add(dunes.mul(0.14));
-   const steep: N = smoothstep(holds.sub(0.05), holds.add(0.06), slope.add(wander.mul(0.06)));
-   // On a cliff's ledges turf holds in clumps, thick where the ledge is broad, with the stone between them: whole, each ledge was a strip of green carpet with a cut edge.
-   const clumps: N = float(0).toVar();
-@@ -320,6 +320,9 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
+   // And where somebody has turfed it: grass stands as thick there as it can, and holds the bank of a terraced field (world/coverTile.ts).
+   const sod = smoothstep(0.94, 0.995, turf.w).oneMinus().toVar();
+   const steep: N = smoothstep(holds.sub(0.05), holds.add(0.06), slope.add(wander.mul(0.06))).mul(sod);
+@@ -322,6 +322,9 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
      // Moss on the kinder faces, lichen high on the bare ones.
      const damp = smoothstep(0.5, 0.72, broad.r.mul(0.6).add(small.r.mul(0.4))).mul(smoothstep(0.1, 0.6, n.y)).mul(float(1).sub(arid)).mul(float(1).sub(max(snow, stone)));
      rock.assign(mix(rock, SURFACE.moss.mul(mix(vec3(1), rel, 0.7)), damp.mul(smoothstep(0.75, 0.35, h)).mul(0.7)));

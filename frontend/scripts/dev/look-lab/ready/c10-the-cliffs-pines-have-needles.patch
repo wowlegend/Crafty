@@ -42,13 +42,13 @@ index 8e26e42d4f..08ae6283eb 100644
        const broad = mx_noise_float(world.mul(2.1));
        const streak = mx_noise_float(world.mul(vec3(9, 2.6, 9)));
 diff --git a/frontend/src/world/groundLook.ts b/frontend/src/world/groundLook.ts
-index aaef4ae9d9..5ad9ebdd96 100644
+index 87d0e66592..554264a7cd 100644
 --- a/frontend/src/world/groundLook.ts
 +++ b/frontend/src/world/groundLook.ts
-@@ -200,11 +200,11 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
-   // ROCK breaks through where the ground is too steep to hold what lies on it: turf first, sand and snow later.
-   const holds: N = mix(float(0.31), float(0.34), max(snow.mul(0.6), sand)).add(dunes.mul(0.14));
-   const steep: N = smoothstep(holds.sub(0.05), holds.add(0.06), slope.add(wander.mul(0.06)));
+@@ -202,11 +202,11 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
+   // And where somebody has turfed it: grass stands as thick there as it can, and holds the bank of a terraced field (world/coverTile.ts).
+   const sod = smoothstep(0.94, 0.995, turf.w).oneMinus().toVar();
+   const steep: N = smoothstep(holds.sub(0.05), holds.add(0.06), slope.add(wander.mul(0.06))).mul(sod);
 -  // On a cliff's ledges turf holds in clumps, thick where the ledge is broad, with the stone between them: whole, each ledge was a strip of green carpet with a cut edge.
 +  // On a cliff's ledges turf holds in clumps, thick where the ledge is broad, with the stone between them: whole, each ledge was a strip of green carpet with a cut edge. Sand lies whole on them: in clumps it was lichen as wide as a cart.
    const clumps: N = float(0).toVar();

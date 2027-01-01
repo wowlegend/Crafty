@@ -319,7 +319,7 @@ index c51345fb98..429e7506d1 100644
  /** How many times its own colour a petal at a world (x, z) gives this moment: for flowers seen from so far off that they are the ground's colour. */
  export const petalsGive = (xz: Vec2): Float => upAt(xz).mul(petalNight).mul(PETAL_LIGHT) as unknown as Float;
 diff --git a/frontend/src/render/sward/leafShaders.ts b/frontend/src/render/sward/leafShaders.ts
-index c922a88a78..8cda2904f4 100644
+index c922a88a78..7b42ea397b 100644
 --- a/frontend/src/render/sward/leafShaders.ts
 +++ b/frontend/src/render/sward/leafShaders.ts
 @@ -1,4 +1,4 @@
@@ -396,7 +396,7 @@ index c922a88a78..8cda2904f4 100644
    let P = bunch + dir * L * (.06 + t) + N * L * (-curl * t * t + abs(side) * kind.w * .5 * w / max(L, 1e-4)) + S * side * w * .5 + shiver(F.how.z, vec2f(h.x, h2.w)) * loose; let before = P - me.at + me.was + (shiver(F.was.x, vec2f(h.x, h2.w)) - shiver(F.how.z, vec2f(h.x, h2.w))) * loose;
    N = normalize(N + dir * curl * 1.4 * t - S * side * kind.w * .8); N = select(N, -N, dot(N, P - F.eye.xyz) > 0.);
 -  let tone = paint.rgb; var c = tone * tone * (1. + vec3f(.2, .02, -.2) * look.x) * (1. + vec3f(.36, .07, -.3) * (h.w - .5) * 1.3) * mix(.74, 1.26, h2.x) * me.value; c = blossom(c, select(look.x, me.value * 3., F.wine.w > 2.), F.wine.w) * F.wine.xyz; c *= mix(1.16, .97, abs(side)) * mix(.92, 1.06, t);
-+  let flower = sort == ${BLOSSOM}u; /* of one tree they are all alike */ let tone = paint.rgb; var c = tone * tone * (1. + vec3f(.2, .02, -.2) * look.x) * (1. + vec3f(.36, .07, -.3) * (h.w - .5) * select(1.3, .2, flower)) * mix(.74, 1.26, select(h2.x, h2.x * .5 + .3, flower)) * me.value; if (flower) { c *= mix(vec3f(1.3, .74, .84), vec3f(1.), paint.w); } /* what light there is deep in the crown has been through others */ c = blossom(c, select(look.x, me.value * 3., F.wine.w > 2.), F.wine.w) * F.wine.xyz; c *= mix(1.16, .97, abs(side)) * mix(.92, 1.06, t);
++  let flower = sort == ${BLOSSOM}u; /* of one tree they are all alike */ let tone = paint.rgb; var c = tone * tone * (1. + vec3f(.2, .02, -.2) * look.x) * (1. + vec3f(.36, .07, -.3) * (h.w - .5) * select(1.3, .2, flower)) * mix(.74, 1.26, select(h2.x, h2.x * .5 + .3, flower)) * me.value; if (flower) { c *= mix(vec3f(1.3, .74, .84), vec3f(.9, .72, .79), paint.w); } /* what light there is deep in the crown has been through others */ c = blossom(c, select(look.x, me.value * 3., F.wine.w > 2.), F.wine.w) * F.wine.xyz; c *= mix(1.16, .97, abs(side)) * mix(.92, 1.06, t);
    // rime on a spray as a whole, the more the opener it is above, and seen from over it: the snow itself lies on the bough (growTree.ts pillow), and what sticks out from under that is dark
    let snow = select(0., smoothstep(-.05, .35, N.y) * smoothstep(-.1, .35, face.y) * smoothstep(.34, .6, dice(vec3u(me.seed, 77u, 3u)).x * .26 + paint.w * .66) * .22, sort == ${LADEN}u);${lod > 1 ? ' c = mix(c, SNOW, snow * .75);' : ''}
    let sky = clamp(paint.w * (1. + deep * .7) * mix(.8, 1.08, abs(out) + .3), 0., 1.);

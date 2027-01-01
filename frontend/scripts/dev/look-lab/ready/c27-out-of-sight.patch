@@ -1,0 +1,82 @@
+diff --git a/docs/superpowers/decisions.d/2027-01-01-birds-and-dolphins-out-of-sight.md b/docs/superpowers/decisions.d/2027-01-01-birds-and-dolphins-out-of-sight.md
+new file mode 100644
+index 0000000000..dec89c2090
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2027-01-01-birds-and-dolphins-out-of-sight.md
+@@ -0,0 +1,5 @@
++# Birds and dolphins out of sight are not drawn (2027-01-01)
++
++The five flocks that feed about the player (`world/BirdsView.tsx`) are 46,000 triangles, and a card worked through all of them in every picture of the day, wherever one looked. Now a flock on the ground is asked for only while it is in sight; one that has taken wing may be anywhere, and is.
++
++The pods of dolphins and orcas (`render/Pods.tsx`) are another 36,000 to 46,000, and were drawn from far inland, where their own fading leaves nothing of them. Now a kind is asked for while one of its pods is within the distance it can be seen from, and in sight.
+diff --git a/frontend/src/render/Pods.tsx b/frontend/src/render/Pods.tsx
+index 0bbb8f5315..a7c6642561 100644
+--- a/frontend/src/render/Pods.tsx
++++ b/frontend/src/render/Pods.tsx
+@@ -14,7 +14,8 @@ import { wind } from './wind.ts';
+ 
+ interface Known { pod: Pod; all: ReturnType<typeof members> }
+ /** Pods of a kind drawn at once. */
+-const MOST = 3, REACH = 3;
++const MOST = 3, REACH = 3, NAMES = ['dolphin', 'orca'] as const;
++const _view = new THREE.Matrix4(), _frustum = new THREE.Frustum(), _round = new THREE.Sphere(), _at = new THREE.Vector3();
+ 
+ /** The animals of a kind and the water they break, `most` of them at once; `led` when they keep by a ship. */
+ export function kitOf(name: PodName, most = MOST * PODS[name].many, ...led: [now?: Led, was?: Led]) {
+@@ -39,7 +40,7 @@ export function kitOf(name: PodName, most = MOST * PODS[name].many, ...led: [now
+ export function Pods() {
+   const kits = useMemo(() => ({ dolphin: kitOf('dolphin'), orca: kitOf('orca') }), []);
+   useEffect(() => () => { for (const k of Object.values(kits)) k.drop(); }, [kits]);
+-  const seen = useMemo(() => ({ seed: NaN as number | string, i: NaN, j: NaN, known: new Map<string, Known | null>(), due: 0, rises: new Map<string, number>() }), []);
++  const seen = useMemo(() => ({ seed: NaN as number | string, i: NaN, j: NaN, known: new Map<string, Known | null>(), due: 0, out: { dolphin: [] as Pod[], orca: [] as Pod[] }, rises: new Map<string, number>() }), []);
+ 
+   useFrame(({ camera }) => {
+     const { x, z } = camera.position, i0 = Math.round(x / POD_SQUARE_M - 0.5), j0 = Math.round(z / POD_SQUARE_M - 0.5), seed = getClimateSeed();
+@@ -50,9 +51,13 @@ export function Pods() {
+     if (seen.due < side * side) {
+       const [di, dj] = ORDER[seen.due++]!, key = `${i0 + di} ${j0 + dj}`;
+       if (!seen.known.has(key)) { const pod = podIn(i0 + di, j0 + dj, surfaceBlockUnderfoot); seen.known.set(key, pod && { pod, all: members(pod) }); }
+-      if (seen.due === side * side) for (const name of ['dolphin', 'orca'] as const) stock(name);
++      if (seen.due === side * side) for (const name of NAMES) stock(name);
++    }
++    _frustum.setFromProjectionMatrix(_view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
++    for (const name of NAMES) {
++      const inView = seen.out[name].some((pod) => Math.hypot(pod.x - x, pod.z - z) < PODS[name].seen + pod.wide * 1.1 && _frustum.intersectsSphere(_round.set(_at.set(pod.x, SEA_LEVEL, pod.z), pod.wide * 1.1 + 12)));
++      for (const m of kits[name].meshes) m.visible = inView;
+     }
+-    for (const { meshes } of Object.values(kits)) for (const m of meshes) m.visible = (m.geometry as THREE.InstancedBufferGeometry).instanceCount > 0;
+     listen(x, z);
+   });
+ 
+@@ -60,6 +65,7 @@ export function Pods() {
+   function stock(name: PodName) {
+     const { own, meshes } = kits[name], to = own.array as Float32Array, { many } = PODS[name];
+     const near = ORDER.map(([di, dj]) => seen.known.get(`${seen.i + di} ${seen.j + dj}`)).filter((k) => k?.pod.name === name && !byRock(k.pod.x, k.pod.z, k.pod.wide * 1.1) && !underIce(k.pod.x, k.pod.z, k.pod.wide * 1.1)).slice(0, MOST) as Known[];
++    seen.out[name] = near.map(({ pod }) => pod);
+     near.forEach(({ pod, all }, p) => all.forEach((m, k) => to.set([pod.x, pod.z, pod.wide, pod.turn, m.behind, m.beside, m.dice, m.size], (p * many + k) * POD_STRIDE)));
+     for (const m of meshes) (m.geometry as THREE.InstancedBufferGeometry).instanceCount = near.length * many;
+     own.needsUpdate = true;
+diff --git a/frontend/src/world/BirdsView.tsx b/frontend/src/world/BirdsView.tsx
+index d353d8b92f..8e2cbdb008 100644
+--- a/frontend/src/world/BirdsView.tsx
++++ b/frontend/src/world/BirdsView.tsx
+@@ -27,6 +27,8 @@ const colour = new THREE.Color(), tone = (hex: string) => { colour.set(hex); ret
+ 
+ interface Seat { flock: Flock | null; went: number; /** The ground it feeds on. */ y: number }
+ 
++const _view = new THREE.Matrix4(), _frustum = new THREE.Frustum(), _round = new THREE.Sphere(), _at = new THREE.Vector3();
++
+ export function makeBirds() {
+   const body = nearBird(), many = skyBird(), flock = flockMaterial(), sky = skyFlockMaterial(), all = FLOCKS * IN_FLOCK;
+   const lists = Object.fromEntries((['home', 'off', 'look', 'tip'] as const).map((name) => {
+@@ -123,6 +125,10 @@ export function makeBirds() {
+           if (best && st.getMobGroundLevel) settle(free, best, st.getMobGroundLevel);
+         }
+       }
++      // Birds that sit out of sight are not asked about: the five flocks are 46,000 triangles. One in the air may be anywhere.
++      _frustum.setFromProjectionMatrix(_view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
++      const last = seats.findLastIndex(({ flock: f, went, y }) => f !== null && (went < NEVER || _frustum.intersectsSphere(_round.set(_at.set(f.x, y + 1, f.z), KINDS[f.kind].round + 2))));
++      near.visible = last >= 0; body.instanceCount = (last + 1) * IN_FLOCK;
+       const { uMiddle, uGather, uRound, uTint, uTintTip, uSail } = sky.uniforms, want = dusk(day, skyWeather.storm);
+       gather = time < 3 ? want : gather + Math.sign(want - gather) * Math.min(Math.abs(want - gather), delta / 9);
+       uGather.value = gather;

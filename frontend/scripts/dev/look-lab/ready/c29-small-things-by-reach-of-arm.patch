@@ -1,0 +1,101 @@
+diff --git a/docs/superpowers/decisions.d/2027-01-01-small-things-by-reach-of-arm.md b/docs/superpowers/decisions.d/2027-01-01-small-things-by-reach-of-arm.md
+new file mode 100644
+index 0000000000..ab17295589
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2027-01-01-small-things-by-reach-of-arm.md
+@@ -0,0 +1,5 @@
++# Small things by reach of arm (2027-01-01)
++
++- Moss on a stone (`render/coverPropNodeMaterial.ts` `lush`) is darkened by its tufts, its cushions, its clumps and a broad stain, each taken off the same number. Where all four met it went below nought, and the stone had pitch-black holes with ragged edges. It keeps a quarter of its colour there now.
++- A head of clover (`render/coverModels.ts`) was a ball of twenty smooth faces: a white nut with six sides at one's feet. It is thirty small flowers with green between them now, on a stalk.
++- On a phone a daisy, a poppy, a buttercup and a campion were flat plates of five or six corners from three steps on. They keep their petals to five steps there (`world/coverKinds.ts` `plates`), which is some 6,000 triangles in a meadow.
+diff --git a/frontend/src/render/coverModels.ts b/frontend/src/render/coverModels.ts
+index 42b8031300..34ad519353 100644
+--- a/frontend/src/render/coverModels.ts
++++ b/frontend/src/render/coverModels.ts
+@@ -335,7 +335,14 @@ const clover = () => both((m, near) => {
+   for (let k = 0; k < (near ? 26 : 12); k++) {
+     const a = r() * TAU, d = 0.42 * Math.sqrt(r()), x = Math.cos(a) * d, z = Math.sin(a) * d, y = r.in(0.05, 0.12), turn = r() * TAU;
+     if (near && k % 7 === 0) {
+-      blob(m, 0, (q: V3) => add([x, y + 0.06, z], q, 0.022), (v, n: V3) => mix3(lin('#D7B4D6'), PETAL_WHITE, n[1] * 0.5 + 0.5), { fx: () => [0.03, 0.5, 0, 0] });
++      // Its head is a ball of small narrow flowers that stand out on all sides: a smooth one was a white nut with six sides, by reach of arm.
++      const at: V3 = [x, y + 0.06, z], fx = [0.03, 0.5, 0, 0];
++      blob(m, 0, (q: V3) => add(at, q, 0.0105), (_v: V3, n: V3) => mix3(lin('#8C9A5C'), lin('#DDE3B4'), n[1]! * 0.5 + 0.5), { fx: () => fx });
++      for (let q = 0; q < 26; q++) {
++        const high = 1 - q * 0.054, out = Math.sqrt(1 - high * high), turned = q * 2.39996, way: V3 = [Math.cos(turned) * out, high, Math.sin(turned) * out];
++        leaf(m, { at: add(at, way, 0.006), way, side: unit(cross(way, [Math.sin(turned), 0.3, -Math.cos(turned)])), long: 0.0195, wide: 0.0095, segs: 1, belly: 0.7, blunt: 0.5, from: lin('#C8CF9E'), to: mix3(lin('#E2B3D2'), PETAL_WHITE, smoothstep(-0.3, 0.45, high)), sap: 0.5, bend: 0.03, round: at });
++      }
++      stem(m, x, z, at[1]!, [0, 0, 0], { near, r: 0.0022, segs: 1 });
+       continue;
+     }
+     for (let j = 0; j < 3; j++) {
+diff --git a/frontend/src/render/coverPropNodeMaterial.ts b/frontend/src/render/coverPropNodeMaterial.ts
+index 08ae6283eb..7bd0bb4396 100644
+--- a/frontend/src/render/coverPropNodeMaterial.ts
++++ b/frontend/src/render/coverPropNodeMaterial.ts
+@@ -164,8 +164,8 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
+       // Only what is green has tufts: snow and sand lie smooth. It is thick enough to throw a little shade on the stone at its edge.
+       const grows = smoothstep(0.02, 0.12, here.g.sub(max(here.r, here.b))), clump = weave(world.mul(7.1).add(9)).toVar();
+       const lump = smoothstep(-1.05, 0.5, weave(world.mul(17) as Vec3)).sub(0.62).mul(smoothstep(34, 18, away)).mul(0.62);
+-      // From some steps off it is cushions, dark between them, and here and there gone old and golden: in one tone it was a cap of felt.
+-      const lush = here.mul(mix(float(1), tufts(world).mul(close).mul(0.34).add(0.72).add(smoothstep(0, 0.3, shaped.w).mul(0.16)).add(lump).add(clump.mul(0.14)).add(broad.mul(0.16)).add(rim.mul(0.45)), grows)).mul(mix(vec3(1), vec3(1.42, 1.06, 0.62), smoothstep(-0.02, 0.4, broad.add(clump.mul(0.3))).mul(0.5).mul(grows)));
++      // From some steps off it is cushions, dark between them, and here and there gone old and golden: in one tone it was a cap of felt. Where all that darkens it meets it is still moss, and no black hole in the stone.
++      const lush = here.mul(mix(float(1), max(tufts(world).mul(close).mul(0.34).add(0.72).add(smoothstep(0, 0.3, shaped.w).mul(0.16)).add(lump).add(clump.mul(0.14)).add(broad.mul(0.16)).add(rim.mul(0.45)), 0.26), grows)).mul(mix(vec3(1), vec3(1.42, 1.06, 0.62), smoothstep(-0.02, 0.4, broad.add(clump.mul(0.3))).mul(0.5).mul(grows)));
+       c.assign(mix(c.mul(smoothstep(-0.13, 0, shaped.w).mul(0.42).oneMinus()), lush.mul(redByNight(lush)), lies));
+     }).ElseIf(coral, () => {
+       const speck = grit[0].mul(facing.x).add(grit[1].mul(facing.y)).add(grit[2].mul(facing.z)), pores = speck.r.add(speck.g).add(speck.b).mul(0.95);
+diff --git a/frontend/src/render/propLists.ts b/frontend/src/render/propLists.ts
+index 048f2b666a..163f643b70 100644
+--- a/frontend/src/render/propLists.ts
++++ b/frontend/src/render/propLists.ts
+@@ -20,7 +20,7 @@ function add(list: PropList, data: Float32Array, from: number, n: number) {
+ }
+ 
+ /**
+- * Fill `lists` for an eye at (x, z). `fine` is the part of its distance within which a small flower is drawn petal by petal. A
++ * Fill `lists` for an eye at (x, z). `fine` is the part of its distance within which a small flower is drawn petal by petal, but for those that would be plates with corners. A
+  * kind that casts a shadow is listed all round within `castReach` metres, so turning round never drops a shadow in view.
+  */
+ export function listProps(lists: ReturnType<typeof propLists>, chunks: readonly PropChunk[], { x, z, scale, fine = 1, castReach = 40 }: { x: number; z: number; scale: number; fine?: number; castReach?: number }) {
+@@ -36,7 +36,7 @@ export function listProps(lists: ReturnType<typeof propLists>, chunks: readonly
+       const near = d < kind.lod * scale, [close, far] = lists[k];
+       if (!near || !kind.share) { add(near ? close : far, props.data, from, n); continue; }
+       // small and many: each by its own distance, or a whole chunk of flowers is drawn petal by petal for the nearest one's sake
+-      const r2 = (kind.lod * scale * fine) ** 2;
++      const r2 = (kind.lod * scale * (kind.plates ? 1 : fine)) ** 2;
+       for (let i = from; i < from + n; i++) add((props.data[i * PROP_STRIDE] - x) ** 2 + (props.data[i * PROP_STRIDE + 2] - z) ** 2 < r2 ? close : far, props.data, i, 1);
+     }
+   }
+diff --git a/frontend/src/world/coverKinds.ts b/frontend/src/world/coverKinds.ts
+index 7e98286855..3aaa69435f 100644
+--- a/frontend/src/world/coverKinds.ts
++++ b/frontend/src/world/coverKinds.ts
+@@ -4,14 +4,14 @@
+ //
+ // `lod` is where the light model takes over (small ones each by its own distance, the rest by the chunk, so up to a chunk further) and `reach` where the last one has shrunk away, metres at the high tier;
+ // `share` marks a kind a lower tier may thin (small and many); `casts` one whose shadow is worth drawing,
+-// `drape` one that lies on the ground and follows it corner by corner.
+-const kind = <const N extends string>(name: N, lod: number, reach: number, more: { share?: boolean; casts?: boolean; drape?: boolean } = {}) => Object.freeze({ name, lod, reach, share: false, casts: false, drape: false, ...more });
++// `drape` one that lies on the ground and follows it corner by corner, `plates` one whose flowers are flat plates of a few corners in the light model.
++const kind = <const N extends string>(name: N, lod: number, reach: number, more: { share?: boolean; casts?: boolean; drape?: boolean; plates?: boolean } = {}) => Object.freeze({ name, lod, reach, share: false, casts: false, drape: false, plates: false, ...more });
+ 
+ export const COVER_KINDS = Object.freeze([
+-  kind('daisy', 10, 46, { share: true }),
+-  kind('poppy', 12, 60, { share: true }),
++  kind('daisy', 10, 46, { share: true, plates: true }),
++  kind('poppy', 12, 60, { share: true, plates: true }),
+   kind('bluebell', 10, 46, { share: true }),
+-  kind('buttercup', 9, 42, { share: true }),
++  kind('buttercup', 9, 42, { share: true, plates: true }),
+   kind('lupin', 12, 76),
+   kind('crocus', 6, 40, { share: true }),
+   kind('moonbell', 16, 76),
+@@ -40,7 +40,7 @@ export const COVER_KINDS = Object.freeze([
+   kind('reeds', 12, 70),
+   kind('lilypads', 12, 60),
+   kind('plume', 12, 74, { share: true }),
+-  kind('campion', 10, 50, { share: true }),
++  kind('campion', 10, 50, { share: true, plates: true }),
+   kind('banana', 18, 90, { casts: true }),
+   kind('treefern', 20, 96, { casts: true }),
+   // Under the sea (world/seaBed.ts), where nothing is seen past some 40 m.
