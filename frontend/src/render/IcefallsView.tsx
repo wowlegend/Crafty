@@ -9,6 +9,7 @@ import { ICE_CELL as CELL } from '../world/icefalls.ts';
 import type { AskedIce, FoundIce } from '../world/icefalls.job.ts';
 import { bodyInStone, inStone, modelCollider } from '../world/structureColliders.ts';
 import { helper, type Helper } from '../utils/helpers.ts';
+import { me } from '../net/players.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Point } from '../types/place.ts';
 import { iceMaterial } from './iceLook.ts';
@@ -88,14 +89,15 @@ export function IcefallsGround() {
   const { world, rapier } = useRapier(), walls = useMemo(() => new Map<string, { of: Found; wall: ReturnType<typeof modelCollider> }>(), []), asked = useRef(0);
   const open = (key: string) => { const it = walls.get(key); if (it && world.getCollider(it.wall.handle)) world.removeCollider(it.wall, false); walls.delete(key); };
   useEffect(() => () => { for (const key of [...walls.keys()]) open(key); }, [world]);
-  useFrame(({ camera }) => {
+  useFrame(() => {
     if (asked.current++ % 15) return;
-    for (const [key, it] of walls) if (here.get(key) !== it.of || it.of.foot.distanceTo(camera.position) - it.of.reach > SOLID + 15) open(key);
+    const eye = me();
+    for (const [key, it] of walls) if (here.get(key) !== it.of || it.of.foot.distanceTo(eye) - it.of.reach > SOLID + 15) open(key);
     for (const [key, f] of here) {
-      if (walls.has(key) || f.foot.distanceTo(camera.position) - f.reach > SOLID) continue;
+      if (walls.has(key) || f.foot.distanceTo(eye) - f.reach > SOLID) continue;
       const at = f.foot.toArray();
       // Whoever a save put inside it walks out first.
-      if (!bodyInStone(f.solid, at, 0, camera.position)) walls.set(key, { of: f, wall: modelCollider(world, rapier, f.solid, at, 0) });
+      if (!bodyInStone(f.solid, at, 0, eye)) walls.set(key, { of: f, wall: modelCollider(world, rapier, f.solid, at, 0) });
     }
   });
   return null;
