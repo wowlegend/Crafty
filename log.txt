@@ -1,0 +1,2 @@
+ok   missions-giant-strikes-bell (3 s in 13) a giant's blow at the tide bell is a blow to it {"blows":1}
+       5s fell: {"at":[10.5,53,10.5],"health":"304/315","alive":false,"level":8,"coins":596,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
