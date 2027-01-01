@@ -20,8 +20,8 @@ export const PARTS = {
   land: /^(land$|far-(land|range|plain|crown|dust)|isleback$|mouth-rock|cave-|ore-|tracks$)/,
   grass: /^(grass-|sward$|cover)/,
   trees: /^(forest|palms$|trees|tree-|far-trees|felled-)/,
-  water: /^(water|depths|torrent|icefall|standing-wave|far-falls|isleback-water|gyre|hot-springs$|ship-wake$)/,
-  buildings: /^(village(?!-(child|cat|hen)$)|hearth-|landmark-|far-builds|mission-|small-|lord-stones|ship$|dock$|chests|pale-lantern$)/,
+  water: /^(water|field water$|depths|torrent|icefall|standing-wave|far-falls|isleback-water|gyre|hot-springs$|ship-wake$)/,
+  buildings: /^(field walls$|village(?!-(child|cat|hen)$)|hearth-|landmark-|far-builds|mission-|small-|lord-stones|ship$|dock$|chests|pale-lantern$)/,
   creatures: /^(mob$|crowd |village-(child|cat|hen)$|birds$|herds$|stag-of-light$|shoals$|pods$|lord-(gear|vision)|fight-hero|friend-body|sworn-body|beast|storm-hound|dragon|worn-dragon|tidewyrm|ghost-whale|the-wanderer)/,
   rest: /^(sky$|in-the-air$|mist-sea$|rainbow$|lookout-kite$|aimed-block$|wonders$|flashes$|fireflies-of-the-wood$)/,
 } as const satisfies Record<string, null | readonly string[] | RegExp>;

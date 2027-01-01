@@ -32,6 +32,8 @@ const glow: N = uniform(new THREE.Color()).onRenderUpdate((_: unknown, self: N) 
 /** The sun that is still, or already, on what stands high (render/afterglow.ts), and from how many metres up. */
 const peak: N = uniform(new THREE.Color(0, 0, 0)).onRenderUpdate((_: unknown, self: N) => self.value.copy(skyFrameRef.current.afterglow.peak));
 const peakLine: N = uniform(100).onRenderUpdate(() => skyFrameRef.current.afterglow.line);
+/** That light in something it goes into, from all sides, which takes it from lower down: the crest of the frozen wave (waveLook.ts). */
+export const peakThrough = (y: Float): Vec3 => peak.mul(smoothstep(peakLine.sub(34), peakLine.add(26), y)).mul(1 / Math.PI) as unknown as Vec3;
 
 // Once a picture for all that is drawn, as three keeps a light's own colour.
 const eye: N = uniform(1).setGroup(renderGroup).onRenderUpdate(() => eyeLight.open);
