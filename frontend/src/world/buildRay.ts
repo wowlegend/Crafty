@@ -54,6 +54,10 @@ export function castRayNearest(
 /** The ore a ray that meets the ground at `toi` meets first: it stands out of the wall, and has no collider of its own. */
 export const oreAhead = (from: Point, way: Point, toi: number) => oreOnRay(from, way, Math.min(BUILD_REACH, toi + 0.35));
 
+/** The ore an arm's length from `at`, where a look along `way` met bare rock: what a blow on `cell` lands on. A block that somebody set down, or what grows, is what they mean. */
+export const oreMeant = (cell: Point, at: Point, way: Point, met?: RAPIER.Collider) =>
+  (met && !grownColliders.has(met.handle) && !((useGameStore.getState().worldBlocks.get(`${cell.x}_${cell.y}_${cell.z}`) ?? 0) > 0) ? oreBeside(at, way) : null);
+
 /** The player's own body is never in the way of their ray. */
 function excludingPlayer(playerHandle: number | undefined) {
   return (collider: RAPIER.Collider) => {
@@ -121,8 +125,7 @@ export function castBuildRay(world: RAPIER.World, rapier: typeof RAPIER, camera:
 
   const store = useGameStore.getState();
   const dug = ore || sapling ? null : mineTarget(hitPoint, direction, store, normal);
-  // Bare rock with ore in it an arm's length from there; a block that somebody set down is what they mean.
-  const beside = dug && hit?.collider && !grownColliders.has(hit.collider.handle) && !((store.worldBlocks.get(`${dug.x}_${dug.y}_${dug.z}`) ?? 0) > 0) ? oreBeside(hitPoint, camera.getWorldDirection(_look)) : null;
+  const beside = dug && oreMeant(dug, hitPoint, camera.getWorldDirection(_look), hit?.collider);
   const { x: targetedX, y: targetedY, z: targetedZ } = ore?.ore.cell ?? beside?.cell ?? dug ?? mineTarget(hitPoint, direction, store, normal);
   const targetCoords = `${targetedX}_${targetedY}_${targetedZ}`;
   const placeCell = placeTarget(hitPoint, normal, direction, store.worldBlocks);

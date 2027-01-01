@@ -55,16 +55,18 @@ const BESIDE_M = 1.5;
 /** The ore nearest to `at`, a place on the rock, that looks the way the eye does not (`way` is the look): who stands before a wall of it and strikes the stone between two crystals
  *  wants them, and not a hole there. */
 export function oreBeside(at: Point, way: Point, chunks: ReadonlyMap<string, Float32Array> = loadedOre.chunks): OreSpot | null {
-  let best = BESIDE_M, found: OreSpot | null = null;
+  // The frame round a block asks it at every look: nothing is made for an ore that is not the one.
+  let best = BESIDE_M, of: Float32Array | null = null, n = 0, ox = 0, oz = 0;
   for (let cz = chunkOf(at.z - 2); cz <= chunkOf(at.z + 2); cz++) for (let cx = chunkOf(at.x - 2); cx <= chunkOf(at.x + 2); cx++) {
     const spots = chunks.get(`${cx}_${cz}`);
     if (!spots) continue;
     for (let o = 0; o < spots.length; o += SPOT) {
-      const ore = spotAt(spots, o, cx, cz), size = spots[o + 8]!, d = Math.hypot(ore.x + ore.nx * OUT * size - at.x, ore.y + ore.ny * OUT * size - at.y, ore.z + ore.nz * OUT * size - at.z) - WIDE * size * 0.5;
-      if (d < best && ore.nx * way.x + ore.ny * way.y + ore.nz * way.z < 0.2) { best = d; found = ore; }
+      const nx = spots[o + 3]!, ny = spots[o + 4]!, nz = spots[o + 5]!, size = spots[o + 8]!, out = OUT * size;
+      const d = Math.hypot(cx * CHUNK_SIZE + spots[o]! + nx * out - at.x, spots[o + 1]! + ny * out - at.y, cz * CHUNK_SIZE + spots[o + 2]! + nz * out - at.z) - WIDE * size * 0.5;
+      if (d < best && nx * way.x + ny * way.y + nz * way.z < 0.2) { best = d; of = spots; n = o; ox = cx; oz = cz; }
     }
   }
-  return found;
+  return of && spotAt(of, n, ox, oz);
 }
 
 /** The blows each takes, by its block: coal, iron, gold, diamond. */

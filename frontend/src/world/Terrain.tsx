@@ -28,7 +28,7 @@ import { createCellEdits } from './cellEdits.ts';
 import { mineTarget } from './buildTarget.ts';
 import { readReticle } from '../input/reticle.ts';
 import { eyeOf } from '../render/playerEye.ts';
-import { castBuildRay as castBuildRayFrom, castRayNearest, oreAhead } from './buildRay.ts';
+import { castBuildRay as castBuildRayFrom, castRayNearest, oreAhead, oreMeant } from './buildRay.ts';
 import { createPlacedCellColliders, createEditSeq } from './placedCellColliders.ts';
 import { loadedChunkSet, chunkOf, CHUNK_SIZE } from './loadedChunks.ts';
 import { createLand } from './land.ts';
@@ -88,7 +88,7 @@ const TargetOutline = () => {
 
     const boxGeometry = React.useMemo(() => new THREE.BoxGeometry(1.01, 1.01, 1.01), []);
     const camRotVec = React.useMemo(() => new THREE.Vector3(), []);
-    const direction = React.useMemo(() => new THREE.Vector3(), []);
+    const direction = React.useMemo(() => new THREE.Vector3(), []), reach = React.useMemo(() => new THREE.Vector3(), []);
 
     useFrame((state) => {
         if (!meshRef.current || !world || !getInput().active || useGameStore.getState().missionShot || pictureAsked()) {
@@ -139,10 +139,11 @@ const TargetOutline = () => {
         if (hit && !movesAbout(hit.collider)) { // a ship's deck or a giant's shell holds no block
             // #72 sweep fix: `timeOfImpact`, not the legacy `toi` (undefined -> NaN target ->
             // the block-target outline never resolved a real voxel).
-            // Ore is seen by its own light, and needs no frame.
+            // Ore is seen by its own light, and needs no frame; nor does the bare rock beside it, whose blow lands on the ore.
             if (oreAhead(rayStart, direction, hit.timeOfImpact) || saplingOnRay(rayStart, direction, hit.timeOfImpact)) { meshRef.current.visible = false; return; }
-            const hitPoint = rayStart.clone().add(direction.multiplyScalar(hit.timeOfImpact));
-            const cell = mineTarget(hitPoint, direction, useGameStore.getState(), hit.normal);
+            reach.copy(direction).multiplyScalar(hit.timeOfImpact);
+            const hitPoint = rayStart.clone().add(reach), cell = mineTarget(hitPoint, reach, useGameStore.getState(), hit.normal);
+            if (oreMeant(cell, hitPoint, direction, hit.collider)) { meshRef.current.visible = false; return; }
             meshRef.current.position.set(cell.x + 0.5, cell.y + 0.5, cell.z + 0.5);
             // A mission's own stone takes no blow and no block, so it is not framed (missions/ward.ts).
             // A tree or a boulder is one thing, not the cells under it.
