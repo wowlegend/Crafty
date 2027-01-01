@@ -24,7 +24,7 @@ import { hearthGlowRef, villageLamps } from './hearthGlow.ts';
 import { paintLampGround } from './lampLight.ts';
 import { fireLight, villageLights } from './villageLaid.ts';
 import { streetLamps, type StreetLamp } from './wetStreet.ts';
-import { drawFor, landDrawn as ground, PAD_TOP, villageColumns, villageSmoke, villageSolids, villageThings, type Thing } from './villageGeometry.ts';
+import { drawFor, landDrawn as ground, PAD_TOP, steppingStones, villageColumns, villageSmoke, villageSolids, villageThings, type Thing } from './villageGeometry.ts';
 import { setRoofs } from './groundMapNode.ts';
 import { me } from '../net/players.ts';
 import { meetVillage, wakesHere } from './firstVillage.ts';
@@ -139,6 +139,12 @@ export default function HubModels({ index }: { index?: Pick<ReturnType<typeof cr
       for (const g of villageParts(village)) g.dispose();
     };
   }, [village, world, rapier, index]);
+  useEffect(() => {
+    if (!village) return undefined;
+    const taken = steppingStones(village.things, village.floor);
+    taken(useGameStore.getState().worldBlocks);
+    return useGameStore.subscribe((s, was) => { if (s.worldBlocks !== was.worldBlocks) taken(s.worldBlocks); });
+  }, [village]);
   // The ways lie on the land as it is drawn, so they wait for its chunks.
   useEffect(() => {
     if (!village) return undefined;
