@@ -175,7 +175,7 @@ export const foes = [
       t.lookAt(t.chest(e, 0.2)); await t.seconds(0.4);
       await bind(t);
       if (!t.ok(S().squad.some((m) => m.type === 'frostkit' && m.starlit), `it did not join: ${JSON.stringify(S().squad)}`)) return;
-      t.ok(await t.soon(() => /starlit/i.test(t.byId('friend-card')?.textContent ?? ''), 12), 'no card of a starlit one');
+      t.ok(await t.soon(() => /starlit/i.test(t.byId('friend-card')?.textContent ?? ''), 30), 'no card of a starlit one'); // it waits until every other line has gone
       t.ok(S().fieldGuide.starlit.includes('frostkit'), 'not in the guide');
       await t.page('guide');
       t.ok(await t.soon(() => /starlit/i.test(t.byId('squad-card-0')?.textContent ?? ''), 8), 'the Squad page does not call it starlit');
