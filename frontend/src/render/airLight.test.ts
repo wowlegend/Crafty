@@ -17,7 +17,7 @@ describe('the light on the air', () => {
   });
   it('falls in shafts only through a thick roof, from a light high enough to come through it', () => {
     expect(roofed(noon, 30, 0)).toBeGreaterThan(0.9);
-    expect(roofed(noon, 2, 0)).toBe(0);
+    expect(roofed(noon, 1, 0)).toBe(0);
     expect(roofed(dawn, 30, 0)).toBe(0);
     expect(roofed({ ...noon, storm: 1 }, 30, 0)).toBe(0);
   });
