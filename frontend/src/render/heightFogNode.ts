@@ -112,6 +112,9 @@ export const throughAirNode = Fn(([rgb, point, eye]: [Vec3, Vec3, Vec3]) => {
   return throughDark(seen, eye, to.div(max(d, 0.001)), d);
 });
 
+/** `rgb` gone into the sky's own rim by `k`, where a fair hour leaves one to go into. */
+export const intoRim = (rgb: Vec3, dir: Vec3, k: Float) => mix(rgb, horizonAirNode(dir), k.mul(u.open)) as unknown as Vec3;
+
 /** How far a wet country's breath reaches round the eye, metres; a swamp's lies no higher for being thicker. */
 const BREATH_M = 90;
 /** What stands kilometres off, past the farthest land, by the same air. `clean` is what a fair noon lets through of it, and

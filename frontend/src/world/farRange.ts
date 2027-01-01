@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, type Node } from 'three/webgpu';
 import { attribute, cameraPosition, dot, float, max, min, mix, mrt, normalize, positionLocal, sin, smoothstep, step, texture, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
-import { fromAfarNode, throughAirNode } from '../render/heightFogNode.ts';
+import { fromAfarNode, intoRim, throughAirNode } from '../render/heightFogNode.ts';
 import { sendFrom } from '../render/goldWave.ts';
 import type { Float, Vec3 } from '../types/nodes.ts';
 import { cloths } from './farLandMaps.ts';
@@ -78,7 +78,8 @@ function plain(key: Node<'vec3'>, sky: Node<'vec3'>) {
   const wood = told(smoothstep(0.4, 0.6, broad.r.mul(0.6).add(mid.a.mul(0.4))), 0.6), lake = told(smoothstep(0.66, 0.7, broad.a.mul(0.75).add(mid.r.mul(0.25))), 0.08);
   const land = mix(mix(c('#8FB04E'), c('#4C6E34'), wood).mul(mix(float(0.75), float(1.1), told(mid.g, 0.5))).mul(key.mul(0.62).add(sky)), sky.mul(1.1), lake);
   const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
-  material.colorNode = vec4(throughAirNode(land, at, cameraPosition), smoothstep(-0.033, -0.008, dir.y.negate()));
+  // The feet of the mountains stand in the sky's rim, and the plain runs out into the same: from a height its own haze was another colour there, in a line.
+  material.colorNode = vec4(intoRim(throughAirNode(land, at, cameraPosition), dir as unknown as Vec3, smoothstep(-0.06, -0.002, dir.y).mul(0.8) as unknown as Float), smoothstep(-0.033, -0.008, dir.y.negate()));
   material.mrtNode = mrt({ velocity: vec4(0) });
   material.name = 'far plain';
   return Object.assign(new THREE.Mesh(g, material), { name: 'far-plain', renderOrder: -2, frustumCulled: false });
