@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderHook, act, cleanup } from '@testing-library/react';
 import { EVENTS, emit } from '../../src/game/eventBus.ts';
+import { resetInput, setActive } from '../../src/input/inputState.ts';
 import { FEATS } from '../../src/game/feats.js';
 import { emitMobKill } from '../../src/game/mobKillBus.js';
 import { MAX_ACTIVE_QUESTS } from '../../src/game/questClaim.js';
@@ -137,10 +138,17 @@ describe('the marks', () => {
   const use = (verb, n = 1) => act(() => { for (let i = 0; i < n; i++) emit(EVENTS.verbUsed, verb); });
 
   it('each is told once, however many kills one blow makes', () => {
-    const result = log();
-    kill('zombie', 25);
-    expect(result.current.stats.kills).toBe(25);
-    expect(told(result)).toEqual([expect.stringMatching(/Warrior/), expect.stringMatching(/Serial Slayer/)]);
+    vi.useFakeTimers();
+    useGameStore.setState({ isSpawnChunkLoaded: true, gameStarted: true, atTitle: false, isAlive: true });
+    setActive(true);
+    try {
+      const result = log(), all = [];
+      kill('zombie', 25);
+      expect(result.current.stats.kills).toBe(25);
+      // One after the other: no more than two lines are up at a time (ui/useNotices.ts).
+      for (let s = 0, was = []; s < 25; s++) { const now = told(result); all.push(...now.filter((x) => !was.includes(x))); was = now; act(() => { vi.advanceTimersByTime(1000); }); }
+      expect(all).toEqual([expect.stringMatching(/Warrior/), expect.stringMatching(/Serial Slayer/)]);
+    } finally { vi.useRealTimers(); resetInput(); }
   });
 
   it('a verb used so many times earns its own, a broken siege its own, and dying none', () => {

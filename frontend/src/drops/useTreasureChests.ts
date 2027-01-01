@@ -2,6 +2,7 @@
 //
 // With friends a chest lies in one place for everyone near it, and each opens it for themselves, as a shrine's: nobody kneels to nothing, and
 // nobody comes too late. The browser that fills the land with monsters (net/mobSync.ts spawnsHere) puts them down there.
+import { glanceAt } from '../player/glance.ts';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { landmarkStanding } from '../world/landmarkField.ts';
 import { resolveChestHeights } from './chestHeights.ts';
@@ -239,6 +240,7 @@ export const useTreasureChests = () => {
         if (!chest) return null;
         if (chest.bites) { wake(chest, false); return []; }
         setOpenedChestIds(prev => new Set([...prev, chestIdToOpen]));
+        glanceAt({ x: chest.position[0], z: chest.position[2] });
         if (chestIdToOpen === first.current) useGameStore.setState({ firstChestOpened: true });
         const { position, kind, shrineKey: paid } = chest, s = useGameStore.getState();
         // A shrine's loot is banked into the bag, as a drop the player is not there for is (systems/LootSystem.jsx),
@@ -291,7 +293,7 @@ export const useTreasureChests = () => {
         GameMethods.strikeChest = (x, z, yaw) => {
             const s = useGameStore.getState(), near = chests.find(c => {
                 const dx = c.position[0] - x, dz = c.position[2] - z, far = Math.hypot(dx, dz);
-                return !openedChestIds.has(c.id) && far < STRIKES_M && Math.abs(c.position[1] - s.playerPosition.y) < 2.5 && (far < 0.8 || (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / far > 0.6);
+                return !openedChestIds.has(c.id) && far < STRIKES_M && Math.abs(c.position[1] - s.playerPosition.y) < 2.5 && (far < 0.8 || (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / far > 0.2);
             });
             if (near?.bites) wake(near, true);
             else if (near && !(s.fightSize > 0)) openChest(near.id);

@@ -31,7 +31,7 @@ export const ObjectiveLine = React.memo(() => {
   const Gate = useGameStore((s) => (s.missionHere === 'lanterns' && !s.coach ? s.missionViews?.Gate : null));
   if (Rift) return <Rift />;
   if (Gate) return <Gate />;
-  if (coach) return <div data-testid="objective-line" data-coach={coach} className="objective halo">{BUTTON[coach] && (pad || !isTouchDevice()) && <Key>{BUTTON[coach]}</Key>}<span>{t(coach, { key: keyName('R') })}</span></div>;
+  if (coach) return <div data-testid="objective-line" data-coach={coach} className="objective halo">{BUTTON[coach] && (pad || !isTouchDevice()) && <Key>{BUTTON[coach]}</Key>}<span>{t(coach, { key: keyName('R'), jump: pad || !isTouchDevice() ? keyName('Space') : t('controls.jump') })}</span></div>;
   const idle = !Step && !road && !wish;
   if (idle && (story.told || !told)) return null;
   return (

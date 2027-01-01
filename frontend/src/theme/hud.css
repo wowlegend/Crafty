@@ -254,7 +254,7 @@
 /* A low window has no room between the one who is fought and the belt: there its name and its line are small, and stand just over the belt, between the vitals and the map. */
 @media (max-height: 680px) {
   .hud[data-hud='keys'] .way:has(.boss) > .fight { --over: 78px; width: min(400px, calc(100vw - 2 * 300px)); }
-  .hud[data-hud='keys'] .boss-name { font-size: 20px; white-space: nowrap; } .hud[data-hud='keys'] .boss-line { height: 8px; margin-top: 4px; }
+  .hud[data-hud='keys'] .boss-name { font-size: 20px; text-align: right; padding-left: 128px; } .hud[data-hud='keys'] .lord-head { justify-content: flex-end; flex-wrap: nowrap; } /* beside the flasks, which lie on the same line */ .hud[data-hud='keys'] .boss-line { height: 8px; margin-top: 4px; }
   .hud[data-hud='keys']:has(.boss) .act { bottom: calc(var(--b) + 150px); } .hud[data-hud='keys']:has(.boss) .says { margin-bottom: 96px; }
 }
 /* Whoever is great says so with its own name: what the road asks is not written over its head as well. */
@@ -430,7 +430,10 @@ button.sea-map.cut { position: absolute; }
 .friend p { max-width: 400px; margin-top: 5px; font-size: 18px; line-height: 1.3; color: rgb(var(--ui-text)); text-wrap: balance; }
 .hud:is([data-hud='phone'], [data-hud='short']) .friend { top: 7%; } .hud:is([data-hud='phone'], [data-hud='short']) .friend-name { font-size: 32px; } .hud:is([data-hud='phone'], [data-hud='short']) .friend p { font-size: 16px; }
 .hud[data-hud='phone'] .friend { top: calc(var(--t) + 118px); } .hud[data-hud='phone'] .friend-art { --size: min(190px, 24vh); } .hud[data-hud='short'] .friend { grid-template-columns: auto auto; align-items: center; text-align: left; } .hud[data-hud='short'] .friend-told { justify-items: start; }
-.hud:has(.friend) .objective { visibility: hidden; } :root:has(.friend) .sight { opacity: 0; }
+.hud .friend[data-aside] { left: auto; right: 24px; top: 88px; width: auto; max-width: 330px; transform: none; grid-template-columns: auto auto; align-items: center; text-align: left; animation: friend-aside 320ms ease-out; } .hud .friend[data-aside] .friend-art { --size: 84px; }
+.friend[data-aside] .friend-told { justify-items: start; padding: 8px 14px 10px; margin: 0; } .friend[data-aside] .friend-name { font-size: 26px; } .friend[data-aside] :is(.friend-kind, .friend-title, .friend-told > p) { display: none; } .hud[data-hud='phone'] .friend[data-aside] { right: 12px; top: calc(var(--t) + 118px); }
+@keyframes friend-aside { from { opacity: 0; transform: translateX(-60px) scale(1.25); } }
+.hud:has(.friend:not([data-aside])) .objective { visibility: hidden; } :root:has(.friend:not([data-aside])) .sight { opacity: 0; }
 [data-calm] :is(.friend, .friend-rays, .friend-is) { animation: none; } [data-calm] .friend-was { display: none; }
 
 /* ── First steps: the keys a new player needs, once ── */

@@ -13,6 +13,8 @@ const own = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion() 
 const a = new THREE.Vector3(), b = new THREE.Vector3(), target = new THREE.Vector3();
 const put = (v: THREE.Vector3, p: Spot) => v.set(p.x, p.y, p.z);
 let borrowed = false, opens = 0;
+/** The eye keeps this far off the ground, and what is higher than that over what it looks at is no bank but the roof of a cave, metres. */
+const LOW_M = 0.45, A_BANK_M = 6;
 
 export function shotBegin(camera: THREE.Camera) {
   if (!borrowed) return;
@@ -34,7 +36,11 @@ export function shotEnd(camera: THREE.Camera) {
   borrowed = true;
   opens = cut.opens ?? 0;
   camera.position.lerpVectors(put(a, cut.from), put(b, cut.to ?? cut.from), k);
-  camera.lookAt(target.lerpVectors(put(a, cut.look), put(b, cut.lookTo ?? cut.look), k));
+  target.lerpVectors(put(a, cut.look), put(b, cut.lookTo ?? cut.look), k);
+  // A hillside rises between a creature and the place its film is taken from: one grew up under the grass, seen from inside the earth.
+  const ground = s.getMobGroundLevel?.(camera.position.x, camera.position.z) ?? NaN;
+  if (shot.hero && ground - target.y < A_BANK_M) camera.position.y = Math.max(camera.position.y, ground + LOW_M);
+  camera.lookAt(target);
   camera.updateMatrixWorld();
 }
 

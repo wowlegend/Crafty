@@ -85,7 +85,7 @@ export function beastPose(el: Element, d: BeastDeed, now: number, wnow: number, 
 
   if (el === 'fire') {
     // It walks while there is time to, and is on the wing past that.
-    if (!grounded) go(vy < -5 ? 'glide' : 'flap', vy > 1 ? 1.5 : 1.1);
+    if (!grounded) go(vy < -0.8 ? 'glide' : 'flap', vy > 1 ? 1.5 : 1.1);
     else if (speed < 0.4) go('idle');
     else if (speed < 4.5) go('walk', back * clamp(speed / 1.44, 0.7, 2.4));
     else { go('flap', 1.35); out.lift = 0.5; out.pitch = 0.08; }
@@ -96,7 +96,7 @@ export function beastPose(el: Element, d: BeastDeed, now: number, wnow: number, 
     else if (speed < 2.6) go('walk', back * clamp(speed / 1.2, 0.7, 2));
     else go('run', back * clamp(speed / 5.5, 0.7, 1.9));
   } else if (el === 'lightning') {
-    if (!grounded && vy < -9) { go('dive'); out.pitch = 0; } else if (speed > 3.5) go(!grounded && vy < -0.5 ? 'glide' : 'run', 1.15);
+    if (!grounded && vy < -9) { go('dive'); out.pitch = 0; } else if (speed > 3.5 || !grounded) go(!grounded && vy < -0.5 ? 'glide' : 'run', vy > 2 ? 1.6 : 1.15);
     else go('idle');
     if (power < 430) go('run', 1.9);
     else if (power < 720) { go('dive'); out.pitch = 0; }

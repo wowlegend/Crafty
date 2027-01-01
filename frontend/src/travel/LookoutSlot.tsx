@@ -44,7 +44,7 @@ export function LookoutSlot() {
       let word = s.isAlive && !s.beastFormActive ? lookoutWord(feet, { has: hasPower('glider'), flown: g.flown, first, landed: landed > 0 }) : null;
       // Nobody is sent up before their first night, nor across a lord's name and his blood. Whoever climbed by themselves is told what they hold: one had it all
       // night, unsaid, and read on the page of keys that she could fly (playtest, 31 Dec 2026).
-      if (word === 'climb' && (!settled(s) || inTrouble())) word = null;
+      if (s.spineCard || word === 'climb' && (!settled(s) || inTrouble())) word = null; // what a neighbour says stands where this does
       if (word !== 'climb') told = 0;
       else if ((told += LOOK_MS / 1000) > CLIMB_WORD_S) word = null;
       if (word !== useGameStore.getState().travelHint) useGameStore.setState({ travelHint: word });

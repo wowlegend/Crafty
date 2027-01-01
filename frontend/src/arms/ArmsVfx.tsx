@@ -36,6 +36,8 @@ import { PuffFire } from '../render/puffFire.tsx';
 import { giveVerbs } from './verbGifts.ts';
 import { blades, resetRelics, startRelics, stepRelics, theirBlades } from './relicPowers.ts';
 import { padHeld } from '../input/pad.ts';
+import { getBeastForm } from '../game/beasts.ts';
+import { tellOnce } from '../utils/tellOnce.ts';
 import { isTouchDevice } from '../input/touchDevice.ts';
 import { skyLight } from '../render/skyLight.ts';
 
@@ -212,16 +214,24 @@ export function ArmsVfx() {
     return () => { off(); resetIce(physics); };
   }, [physics]);
   // A beast form's power, and what it is called the first two times each form is worn. The first fight has its own line up, and there it is not said:
-  // it would be told when the fight is over and the claws are gone.
+  // it would be told when the fight is over and the claws are gone. One with wings is told of those first.
   useEffect(() => {
     GameMethods.beastPower = startBeastPower;
     const told: Partial<Record<Element, number>> = {};
+    let before: Element | null = null;
     const stopRelics = startRelics();
     const stopGifts = giveVerbs();
     const stop = useGameStore.subscribe((s, was) => {
       const f = s.activeBeastForm;
-      if (!f || f === was.activeBeastForm || s.coach || (told[f] = (told[f] || 0) + 1) > 2) return;
-      s.addNotification?.(t('notice.beastPower', { power: t(`beast.power.${f}`), how: t(isTouchDevice() && !padHeld() ? 'beast.holdTouch' : 'beast.hold') }), 'info');
+      if (!f || f === was.activeBeastForm) return;
+      const other = before && before !== f;
+      before = f;
+      if (s.coach) return;
+      // Once a dragon and the next time a bird, and nobody had said why.
+      if (other && tellOnce('crafty_beast_which')) { s.addNotification?.('notice.beastWhich', 'info'); return; }
+      const n = told[f] = (told[f] || 0) + 1, touch = isTouchDevice() && !padHeld(), wings = !!getBeastForm(f)?.soars;
+      if (wings && n % 2 && n < 4) s.addNotification?.(touch ? 'notice.beastWingsTouch' : 'notice.beastWings', 'info');
+      else if (n <= 2) s.addNotification?.(t('notice.beastPower', { power: t(`beast.power.${f}`), how: t(touch ? 'beast.holdTouch' : 'beast.hold') }), 'info');
     });
     return () => { stop(); stopRelics(); stopGifts(); resetRelics(); resetCataclysms(); delete GameMethods.beastPower; resetBeastPower(); };
   }, []);

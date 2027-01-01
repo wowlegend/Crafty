@@ -560,6 +560,12 @@ describe('a press is a blow, and not a dig', () => {
     expect(at(3.4, -1.5, {}, { reaches: () => false, sees: () => true })).toBe(true);
     expect(at(2.4, 0.05, {}, { reaches: () => false, sees: () => true }, -0.3, 1.2)).toBe(true); // over the shoulder, at one beside the hero's feet
   });
+  it('at a small animal before the hero that is not quite in the middle of the view, and the blow is for it', () => {
+    const sheep = { passive: true, type: 'sheep' };
+    expect(at(2, 0.55, sheep, {}, -0.3, 0.7, true)).toBe(true);
+    expect(at(2, 0.55, sheep, {}, -1.1, 0, true), 'at their own feet').toBe(false);
+    expect(at(2, 0.55, { ...sheep, isNPC: true }, {}, -0.3, 0, true), 'a neighbour').toBe(false);
+  });
   it('and for a moment after the last one fell', () => {
     const e = husk(1.6), { f, run } = fighter();
     expect(f.foes.fights()).toBe(true);
@@ -571,7 +577,8 @@ describe('a press is a blow, and not a dig', () => {
   it('but digs with nobody about, behind the player, behind a wall, or at their own feet', () => {
     expect(at(9)).toBe(false);
     expect(at(-4)).toBe(false);
-    expect(at(4.2, 0.55, { passive: true, type: 'sheep' })).toBe(false);
+    expect(at(4.2, 0.55, { passive: true, type: 'sheep' }, {}, -0.3, 0, true)).toBe(false);
+    expect(at(2, 0.55, { passive: true, type: 'sheep' }), 'a wall beside a sheep').toBe(false);
     expect(at(4.2, 0.55, {}, { reaches: () => false, sees: () => false })).toBe(false);
     expect(at(4.2, 0.55, {}, {}, -1.2)).toBe(false);
     // Round the corner of a house from the hero: the wall between may be dug, the floor before their feet is a slip.
