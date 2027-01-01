@@ -8,9 +8,9 @@ const FRAME = 1000 / 60;
 
 async function browser() {
   vi.resetModules();
-  const [{ useGameStore }, play, { shipDoor, look }, role, players, { GameMethods }, THREE, clockOf, { setPlayerPoint }, inputs, { gun, onBlast }, { seen }, { seaHere }, { encodeVessel }, { ecs }, { mobEntity }, { sea }] = await Promise.all([
+  const [{ useGameStore }, play, { shipDoor, look }, role, players, { GameMethods }, THREE, clockOf, { setPlayerPoint }, inputs, { gun, onBlast }, { seen }, { seaHere }, { encodeVessel }, { ecs }, { mobEntity }, { sea }, { surfaceBlockAt }] = await Promise.all([
     import('../store/useGameStore'), import('../net/play.ts'), import('./ship.ts'), import('../net/role.ts'), import('../net/players.ts'), import('../GameMethods'), import('three'),
-    import('../game/worldClock.js'), import('../game/playerPoint.js'), import('../input/inputState.js'), import('./gun.ts'), import('./shots.ts'), import('../sea/seaHere.js'), import('../net/vesselSync.ts'), import('../ecs/world'), import('../game/mobTypes.js'), import('../world/seaFace.ts'),
+    import('../game/worldClock.js'), import('../game/playerPoint.js'), import('../input/inputState.js'), import('./gun.ts'), import('./shots.ts'), import('../sea/seaHere.js'), import('../net/vesselSync.ts'), import('../ecs/world'), import('../game/mobTypes.js'), import('../world/seaFace.ts'), import('../world/climate.js'),
   ]);
   const camera = new THREE.PerspectiveCamera(75, 1.6, 0.1, 900);
   camera.rotation.order = 'YXZ';
@@ -20,7 +20,8 @@ async function browser() {
   useGameStore.setState({ gameCamera: camera, gameStarted: true, inputActive: true, playerRigidBodyRef: { current: body }, worldLoadedAt: 1, isAlive: true });
   GameMethods.ship = shipDoor;
   inputs.setActive(true);
-  const b = { ecs, mobEntity, sea, store: useGameStore, ship: shipDoor, look, role, players, GameMethods, camera, body, at, gun, seen, onBlast, THREE, encodeVessel, keys: {}, walk: null, off: null, isle: (id) => seaHere().islands.find((i) => i.id === id).land };
+  const land = (x, z) => surfaceBlockAt(x, z).groundY;
+  const b = { ecs, mobEntity, sea, physics, land, store: useGameStore, ship: shipDoor, look, role, players, GameMethods, camera, body, at, gun, seen, onBlast, THREE, encodeVessel, keys: {}, walk: null, off: null, isle: (id) => seaHere().islands.find((i) => i.id === id).land };
   b.start = (host, card) => { b.play = play.createPlay({ host, card, changed: () => {} }); return b.play; };
   b.stand = (x, y, z) => { Object.assign(at, { x, y, z }); setPlayerPoint(at); };
   /** One frame as the game takes it: the session, the ship, the walk, the view. */
@@ -548,6 +549,34 @@ describe('one ship, two browsers', () => {
     beside(guest); run(0.3); guest.ship.use(); guest.keys = { moveF: true, jump: true, kite: true };
     run(4);
     expect([guest.ship.hull().sky, host.ship.hull().sky]).toEqual([0, 0]);
+  });
+
+  it('called by a friend who stands among houses the host is far from, she waits over the roofs and in their reach, and comes down onto one once the host is by', () => {
+    const at = { x: 40, z: 30 }, roofs = 8;
+    // What is solid on a page is what is round its own player.
+    for (const b of [host, guest]) b.physics.castRay = ({ origin: o, dir }, far) => {
+      const down = o.y - b.land(o.x, o.z) - roofs;
+      return dir.y < 0 && Math.hypot(o.x - b.at.x, o.z - b.at.z) < 48 && down >= 0 && down <= far ? { timeOfImpact: down } : null;
+    };
+    guest.store.setState({ travelGear: { skysail: true } });
+    const ground = guest.land(at.x, at.z), h = host.ship.hull();
+    host.stand(at.x - 300, 60, at.z); guest.stand(at.x, ground + 1, at.z);
+    run(4);
+    expect(guest.store.getState().shipState).toBe('sky');
+    expect(guest.ship.hail()).toBe(true);
+    let low = Infinity;
+    const over = () => { low = Math.min(low, h.y - Math.max(...[-8, 0, 8].map((d) => host.land(h.x + Math.sin(h.yaw) * d, h.z + Math.cos(h.yaw) * d)))); };
+    run(20, over);
+    expect(low, 'metres over the land').toBeGreaterThan(roofs);
+    let off = 0; run(8, () => { off = Math.max(off, Math.abs(guest.ship.hull().y - h.y)); });
+    expect(off, 'the friend, whose page knows the roofs, sees her hang where she hangs').toBeLessThan(0.3);
+    expect(guest.store.getState().shipState, 'SETUP: they look elsewhere').toBe('aloft');
+    guest.camera.lookAt(h.x, h.y + 3, h.z); run(0.1);
+    expect(guest.store.getState().shipState, 'in their reach').toBe('board');
+    host.stand(at.x - 20, ground + 1, at.z);
+    low = Infinity; run(12, over);
+    expect(low).toBeGreaterThan(roofs); expect(low).toBeLessThan(roofs + 5);
+    expect(guest.ship.use() && guest.ship.aboard()).toBe(true);
   });
 
   it('called from a hill far from any water she comes through the air to whoever has the sail', () => {
