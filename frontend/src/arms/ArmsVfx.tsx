@@ -39,7 +39,8 @@ import { padHeld } from '../input/pad.ts';
 import { getBeastForm } from '../game/beasts.ts';
 import { tellOnce } from '../utils/tellOnce.ts';
 import { isTouchDevice } from '../input/touchDevice.ts';
-import { skyLight } from '../render/skyLight.ts';
+import { spikeIce, tornStone } from '../powers/fx/matter.ts';
+import { h1, stone } from '../powers/fx/solids.ts';
 
 /** Since when each has been held in ice. */
 const frozen = new WeakMap<object, { until: number; at: number }>();
@@ -51,37 +52,28 @@ const ICE = 48;
 const BLADES = 50;
 
 const TAU = Math.PI * 2;
-/** Crystals of clear ice, each `[x, z, tall, wide, lean]`, leaning the way out of (0, 0). A facet is pale at its edges and deep in its middle, as ice
- *  is that light goes round in; the colours carry that, so one plain lit material does for both renderers. */
+/** Crystals of clear ice, each `[x, z, tall, wide, lean]`, leaning the way out of (0, 0): uv x goes round a crystal once and y up it, for the ice they are drawn in (powers/fx/matter.ts). */
 function crystals(list: readonly (readonly [x: number, z: number, tall: number, wide: number, lean: number])[]) {
-  const pos: number[] = [], col: number[] = [];
+  const pos: number[] = [], uv: number[] = [];
   const m = new THREE.Matrix4(), p = new THREE.Vector3();
   list.forEach(([x, z, tall, wide, lean], k) => {
     const way = Math.atan2(x, z), sides = 6, spin = k * 1.9;
     m.makeTranslation(x, 0, z).multiply(new THREE.Matrix4().makeRotationY(way)).multiply(new THREE.Matrix4().makeRotationX(lean)).multiply(new THREE.Matrix4().makeRotationY(spin));
-    const at = (a: number, r: number, y: number): Triple => [Math.sin(a) * r, y, Math.cos(a) * r];
-    const facet = (corners: Triple[], deep: number) => {
-      const mean = (c: 0 | 1 | 2) => corners.reduce((t, q) => t + q[c], 0) / corners.length, mid: Triple = [mean(0), mean(1), mean(2)];
-      corners.forEach((q, n) => {
-        const next = corners[(n + 1) % corners.length];
-        for (const [v, edge] of [[q, 1], [next, 1], [mid, 0]] as const) {
-          pos.push(...p.set(...v).applyMatrix4(m).toArray());
-          const up = Math.min(1, v[1] / tall), pale = edge ? 0.62 + 0.38 * up : 0;
-          col.push(0.1 + 0.85 * pale + deep * 0.5, 0.36 + 0.6 * pale + deep, 0.62 + 0.38 * pale + deep);
-        }
-      });
+    // No two sides are as wide, and no two end as high: it grew.
+    const at = (i: number, r: number, y: number): Triple => { const a = (i / sides) * TAU, w = r * (0.8 + 0.4 * h1((i % sides) * 1.7 + k * 5.3)); return [Math.sin(a) * w, y, Math.cos(a) * w]; };
+    const face = (corners: readonly Triple[], us: readonly number[]) => {
+      for (let n = 2; n < corners.length; n++) for (const c of [0, n - 1, n]) { pos.push(...p.set(...corners[c]).applyMatrix4(m).toArray()); uv.push(us[c] / sides, Math.max(0, corners[c][1] / tall)); }
     };
-    const tip: Triple = [wide * 0.12 * Math.sin(k), tall, wide * 0.12 * Math.cos(k * 2)];
+    const tip: Triple = [wide * 0.3 * Math.sin(k), tall, wide * 0.3 * Math.cos(k * 2)];
+    const neck = (i: number) => tall * (0.34 + 0.34 * h1((i % sides) * 2.9 + k));
     for (let i = 0; i < sides; i++) {
-      const a = (i / sides) * TAU, b = ((i + 1) / sides) * TAU, neck = (n: number) => tall * (0.7 + 0.08 * Math.sin(n * 2.4 + k));
-      const deep = 0.09 * Math.sin(i * 2.6 + k * 1.3);
-      facet([at(a, wide * 0.82, -0.1), at(b, wide * 0.82, -0.1), at(b, wide, neck((i + 1) % sides)), at(a, wide, neck(i))], deep);
-      facet([at(a, wide, neck(i)), at(b, wide, neck((i + 1) % sides)), tip], deep + 0.05);
+      face([at(i, wide, -0.1), at(i + 1, wide, -0.1), at(i + 1, wide * 0.78, neck(i + 1)), at(i, wide * 0.78, neck(i))], [i, i + 1, i + 1, i]);
+      face([at(i, wide * 0.78, neck(i)), at(i + 1, wide * 0.78, neck(i + 1)), tip], [i, i + 1, i + 0.5]);
     }
   });
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.computeVertexNormals();
   return g;
 }
@@ -151,10 +143,10 @@ function build() {
     root.add(m);
     return m;
   };
-  const iceMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#1C6FA0', emissiveIntensity: 0.35, roughness: 0.08, metalness: 0.1, envMap: skyLight(), transparent: true, opacity: 0.86 });
-  const ice = instanced(iceGeometry(), iceMaterial, ICE);
-  const shards = instanced(crystals([[0, 0, 2, 0.8, 0]]).translate(0, -1, 0), new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#1C6FA0', emissiveIntensity: 0.4, roughness: 0.08, metalness: 0.1, envMap: skyLight() }), SHARDS);
-  const rocks = instanced(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: '#8a7350', roughness: 0.95, flatShading: true }), ROCKS);
+  const grown = (g: THREE.BufferGeometry, n: number) => g.setAttribute('aOwn', new THREE.InstancedBufferAttribute(Float32Array.from({ length: n }, (_, i) => h1(i + 0.5)), 1));
+  const ice = instanced(grown(iceGeometry(), ICE), spikeIce(true), ICE);
+  const shards = instanced(grown(crystals([[0, 0, 2, 0.8, 0]]).translate(0, -1, 0), SHARDS), spikeIce(true), SHARDS);
+  const rocks = instanced(stone(2).scale(2, 2, 2), tornStone(), ROCKS);
   const axes = Array.from({ length: 4 }, () => {
     const g = new THREE.Group();
     const model = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true }));
