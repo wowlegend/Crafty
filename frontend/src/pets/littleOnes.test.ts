@@ -5,6 +5,7 @@ import { alliesQuery, ecs } from '../ecs/world.ts';
 import { advance } from '../game/clock.ts';
 import { registerCreatureTypes } from '../game/creatures.ts';
 import { EMPTY_GUIDE } from '../game/fieldGuide.ts';
+import { forgetInvites, invited } from '../store/invites.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { HUB_FIRE } from '../world/hubLayout.ts';
 import { makeMissions } from '../missions/missions.ts';
@@ -27,6 +28,8 @@ const joins = vi.fn(), says = vi.fn();
 
 beforeEach(() => {
   forgetLittle();
+  forgetInvites();
+  says.mockClear();
   for (const e of [...ecs.entities]) ecs.remove(e);
   registerCreatureTypes();
   useGameStore.setState({
@@ -45,7 +48,18 @@ it('three come by a way with no wall in it, sit before the fire and say so', () 
   expect(phase).toBe('sit');
   expect(new Set(all.map((l) => l.type)).size).toBe(3);
   for (const l of all) { expect(Math.hypot(l.r.x - HUB_FIRE.x, l.r.z - HUB_FIRE.z)).toBeLessThan(4); expect(l.body?.isResident).toBe(true); }
-  expect(says).toHaveBeenCalledWith('little.come', 'success');
+  expect(says.mock.calls.map(([line]) => line)).toContain('little.come');
+});
+
+it('they come once whatever else was asked of a newcomer has had its time, and a line of theirs that waited is for as long as they sit there', () => {
+  invited(); run(16);
+  expect(littleOnes().phase).toBe('none');
+  forgetInvites(); run(16);
+  const [, , more] = says.mock.calls.find(([line]) => line === 'little.come') as [string, string, { holds(): boolean }], { r } = littleOnes().all[1]!;
+  expect(more.holds()).toBe(true);
+  stand(r.x + (r.x - HUB_FIRE.x) * 0.4, r.z + (r.z - HUB_FIRE.z) * 0.4, r.x, r.z);
+  talk.use!();
+  expect(more.holds(), 'one of them was stroked').toBe(false);
 });
 
 it('the one that is stroked stays and is filmed with the hero; the others go home', () => {

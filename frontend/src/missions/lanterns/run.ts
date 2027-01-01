@@ -150,7 +150,7 @@ export function makeRoad(deps: MissionDeps<GameState>) {
   }
   function changedTo(before: RoadStory, after: RoadStory) {
     const a = after.run, b = before.run;
-    if (after.heard && !before.heard && !after.seen) getState().addNotification?.('mission.lanterns.heard', 'quest');
+    if (after.heard && !before.heard && !after.seen) getState().addNotification?.('mission.lanterns.heard', 'quest', { holds: () => !record().seen });
     if (a && (!b || b.id !== a.id || b.at !== a.at)) { settle(); offers = []; ways = []; }
     if (a && b && a.id === b.id && b.day !== a.day && part) part.day = a.day;
     if (a && b && a.id === b.id && b.phase === 'trial' && a.phase === 'gift' && walking() && upThere(me())) won(a);

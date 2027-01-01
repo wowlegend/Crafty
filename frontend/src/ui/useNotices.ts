@@ -60,8 +60,12 @@ export function useNotices() {
         const n = toNotification(message, type, opts);
         const state = useGameStore.getState(), { coach, atTitle, gameStarted } = state;
         if (hushed(n, coach, early(state))) return;
-        // One new thing to do at a time, for whoever is new.
-        if (isInvite(n.key)) { const wait = inviteIn(state); if (wait) { setTimeout(() => useGameStore.getState().addNotification?.(message, type, opts), wait); return; } }
+        // One new thing to do at a time, for whoever is new; and by its turn it may be done, gone, or in another world.
+        const wait = isInvite(n.key) ? inviteIn(state) : 0;
+        if (wait) {
+            setTimeout(() => { const s = useGameStore.getState(); if (s.worldLoadedAt === state.worldLoadedAt && opts.holds?.() !== false) s.addNotification?.(message, type, opts); }, wait);
+            return;
+        }
         const now = Date.now();
         if (tellLater(n) || ((atTitle || gameStarted) && !(begun.current && tabUp() && inSight(state, getInput().active)))) {
             // The same news twice in the wait is one line, in its latest words, and so is all that was picked up.
@@ -115,7 +119,7 @@ export function useNotices() {
         const next = () => {
             const { runeBook, inventory, isDay } = useGameStore.getState(), now = Date.now();
             // A rune chosen in the meantime (the menu's page is open to anyone) is no longer one to choose, nor a crate one to open that was.
-            waiting.current = waiting.current.filter(({ args, at }) => (args[0] !== 'notice.rune' || runeBook.owed.length) && (args[0] !== 'notice.blood.crate' || (inventory.blocks[CRATE] ?? 0) > 0) && stillNews(toNotification(...args), now - at, isDay));
+            waiting.current = waiting.current.filter(({ args, at }) => args[2]?.holds?.() !== false && (args[0] !== 'notice.rune' || runeBook.owed.length) && (args[0] !== 'notice.blood.crate' || (inventory.blocks[CRATE] ?? 0) > 0) && stillNews(toNotification(...args), now - at, isDay));
             const first = (which: (n: Notification) => boolean) => waiting.current.findIndex(({ args }) => { const n = toNotification(...args); return which(n) && !tellLater(n); });
             const worst = first(grave), soon = first(forNow), i = worst >= 0 || coached || prize ? worst : soon >= 0 ? soon : first(() => true); // before a tip, for whoever closes the page now loses all of it
             if (i < 0) return false;

@@ -17,6 +17,7 @@ import { giveLessons } from '../../src/powers/lessons.ts';
 import { useWonGear } from '../../src/ui/wonGear.ts';
 import { GameMethods } from '../../src/GameMethods.ts';
 import { CRATE } from '../../src/game/crates.ts';
+import { forgetInvites } from '../../src/store/invites.ts';
 
 // What the notices say and when, through the hook that takes them (quests/useQuestSystem.ts).
 describe('the notification channel', () => {
@@ -35,6 +36,23 @@ describe('the notification channel', () => {
     expect(dusk(), 'the first toast did not expire with its life').toHaveLength(0);
     add();
     expect(dusk().map((n) => n.id), 'the same news after the window was dropped').toEqual([first + 1]);
+  });
+
+  it('an invitation that had to wait its turn is said while what it asks for is there, and never once that is gone, or in another world', () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'performance'] });
+    forgetInvites();
+    const { result } = renderHook(() => useQuestSystem()), keys = () => result.current.notifications.map((n) => n.key);
+    const ask = (key, more) => act(() => useGameStore.getState().addNotification(key, 'quest', more)), wait = (ms) => act(() => { vi.advanceTimersByTime(ms); });
+    let there = true;
+    const asked = () => { ask('little.found'); wait(8000); ask('little.come', { holds: () => there }); expect(keys(), 'one at a time').toEqual([]); };
+    asked(); wait(28_000);
+    expect(keys()).toEqual(['little.come']);
+    wait(60_000); asked(); there = false; wait(28_000);
+    expect(keys()).toEqual([]);
+    there = true;
+    wait(60_000); asked(); act(() => useGameStore.setState((s) => ({ worldLoadedAt: s.worldLoadedAt + 1 }))); wait(28_000);
+    expect(keys()).toEqual([]);
+    forgetInvites();
   });
 
   it('different news inside the window both show, and a plain-text denial repeated at once shows twice', () => {
