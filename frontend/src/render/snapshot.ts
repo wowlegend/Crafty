@@ -14,7 +14,9 @@ const QUALITY = 0.95;
 /** A slow machine draws one frame a second; a card that has gone draws none. */
 const NO_FRAME_MS = 6000;
 
-let waiting: PromiseWithResolvers<ImageData> | null = null;
+/** A frame as the card had it: rows of `row` pixels, blue before red where the card keeps it so. */
+export interface Frame { bytes: ArrayBuffer; width: number; height: number; row: number; blueFirst: boolean }
+let waiting: PromiseWithResolvers<Frame> | null = null;
 let busy = false;
 
 /** Whether the frame about to be drawn is the one to keep. */
@@ -27,7 +29,7 @@ export function expose(canvas: HTMLCanvasElement, device: GPUDevice) {
   if (asked) copyOff(canvas, device).then(asked.resolve, asked.reject);
 }
 
-async function copyOff(canvas: HTMLCanvasElement, device: GPUDevice) {
+async function copyOff(canvas: HTMLCanvasElement, device: GPUDevice): Promise<Frame> {
   const frame = canvas.getContext('webgpu')!.getCurrentTexture(), { width, height } = frame;
   const wide = Math.ceil(width / 64) * 256; // a row starts on a multiple of 256 bytes
   const buffer = device.createBuffer({ size: wide * height, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
@@ -36,7 +38,7 @@ async function copyOff(canvas: HTMLCanvasElement, device: GPUDevice) {
     commands.copyTextureToBuffer({ texture: frame }, { buffer, bytesPerRow: wide }, [width, height]);
     device.queue.submit([commands.finish()]);
     await buffer.mapAsync(GPUMapMode.READ);
-    return unpacked(new Uint32Array(buffer.getMappedRange()), width, height, wide / 4, frame.format.startsWith('bgra'));
+    return { bytes: buffer.getMappedRange().slice(0), width, height, row: wide / 4, blueFirst: frame.format.startsWith('bgra') };
   } finally { buffer.destroy(); }
 }
 
@@ -81,15 +83,26 @@ function canTake() {
   return isInputLive(s, getInput().active) || (s.showSettings && s.gameStarted && s.isAlive);
 }
 
+/** The next frame. One at a time: null while another is asked for. */
+export async function nextFrame(): Promise<Frame | null> {
+  if (waiting) return null;
+  const asked = waiting = Promise.withResolvers<Frame>(), late = setTimeout(() => asked.reject(new Error('no frame was drawn')), NO_FRAME_MS);
+  try { return await asked.promise; } finally {
+    clearTimeout(late);
+    if (waiting === asked) waiting = null;
+  }
+}
+
 /** The next frame, kept and shown on its own page (ui/PicturePage.tsx). */
 export async function takePicture() {
   if (busy || !canTake()) return;
   busy = true;
-  const asked = waiting = Promise.withResolvers<ImageData>();
-  const late = setTimeout(() => asked.reject(new Error('no frame was drawn')), NO_FRAME_MS);
+  const coming = nextFrame();
   atTheEar('shutter');
   try {
-    const picture = await developed(await asked.promise);
+    const frame = await coming;
+    if (!frame) return; // the storybook takes one this very moment (book/moments.ts): a second press does it
+    const picture = await developed(unpacked(new Uint32Array(frame.bytes), frame.width, frame.height, frame.row, frame.blueFirst));
     // Fallen, or another page came up, while it was being made: that has the player now.
     if (!canTake()) return;
     useGameStore.setState({ picture, showPicture: true, showSettings: false });
@@ -97,9 +110,5 @@ export async function takePicture() {
   } catch (error) {
     console.warn('[picture]', error);
     useGameStore.getState().addNotification?.('picture.failed', 'warn');
-  } finally {
-    clearTimeout(late);
-    if (waiting === asked) waiting = null;
-    busy = false;
-  }
+  } finally { busy = false; }
 }

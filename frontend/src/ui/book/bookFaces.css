@@ -1,0 +1,4 @@
+/* The faces of the storybook's pages (book/page.ts), which only they are set in: Alegreya, by Juan Pablo del Peral, whose sans the interface has. Under names of their own, so that an upright
+   and a slanted one are never taken for each other on a canvas. */
+@font-face { font-family: 'Alegreya Book'; src: url('/fonts/alegreya-500.woff2') format('woff2'); font-weight: 400 700; font-display: block; }
+@font-face { font-family: 'Alegreya Book Italic'; src: url('/fonts/alegreya-500-italic.woff2') format('woff2'); font-weight: 400 700; font-display: block; }

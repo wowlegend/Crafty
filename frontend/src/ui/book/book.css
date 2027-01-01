@@ -1,0 +1,30 @@
+/* The storybook (ui/book/Book.tsx): a leaf turns about the spine, and the light goes over it as it does. */
+.book-room { position: relative; display: grid; place-items: center; width: 100%; height: 100%; min-width: 0; min-height: 0; touch-action: pan-y; perspective: 2600px; user-select: none; -webkit-user-select: none; }
+.book { position: relative; display: flex; transition: transform 720ms cubic-bezier(0.4, 0, 0.2, 1); filter: drop-shadow(0 26px 34px rgb(0 0 0 / 0.55)); transform-style: preserve-3d; cursor: pointer; }
+.book[data-shut] { transform: translateX(-25%); }
+.book-half { position: relative; flex: 1; min-width: 0; }
+.book-page, .book-canvas, .book-canvas > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.book-page { overflow: hidden; border-radius: 3px; background: #efe2c5; }
+.book-page[data-n='0'] { background: #18213b; border-radius: 3px 8px 8px 3px; }
+.book-page[data-side='left'] { border-radius: 7px 0 0 7px; } .book-page[data-side='right']:not([data-n='0']) { border-radius: 0 7px 7px 0; }
+.book-leaf { position: absolute; top: 0; bottom: 0; right: 0; width: 50%; transform-origin: 0 50%; transform-style: preserve-3d; animation: leaf-on 720ms cubic-bezier(0.45, 0.05, 0.3, 1) both; }
+.book-leaf > div { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.book-leaf > div:nth-child(2) { transform: rotateY(180deg); }
+.book-leaf > div::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, rgb(40 20 0 / 0.5), transparent 45%, rgb(40 20 0 / 0.18)); animation: leaf-light 720ms ease-in-out both; }
+.book-leaf[data-back] { animation-name: leaf-back; }
+@keyframes leaf-on { to { transform: rotateY(-180deg); } } @keyframes leaf-back { from { transform: rotateY(-180deg); } }
+@keyframes leaf-light { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+/* One page at a time: the leaf lifts away to the left and is gone. */
+.book-room:not([data-spread]) .book-leaf { width: 100%; animation-name: leaf-off; }
+.book-room:not([data-spread]) .book-leaf[data-back] { animation-direction: reverse; animation-timing-function: cubic-bezier(0.7, 0, 0.55, 0.95); }
+@keyframes leaf-off { 70% { opacity: 1; } to { transform: rotateY(-104deg); opacity: 0; } }
+.book-turn { position: absolute; z-index: 3; top: 50%; display: grid; place-items: center; width: 48px; height: 72px; margin-top: -36px; color: rgb(var(--ui-text)); cursor: pointer; opacity: 0.85; filter: drop-shadow(0 2px 5px rgb(0 0 0 / 0.8)); -webkit-tap-highlight-color: transparent; }
+/* On a phone it lies on the paper itself. */
+.book-turn { background: radial-gradient(closest-side, rgb(var(--ui-ink) / 0.5), transparent); }
+.book-turn[data-way='back'] { left: 0; } .book-turn[data-way='on'] { right: 0; }
+.book-turn:hover, .book-turn:focus-visible { color: rgb(var(--ui-accent-raise)); opacity: 1; } .book-turn:focus-visible { outline: 2px solid rgb(var(--ui-accent-raise)); } .book-turn:disabled { visibility: hidden; }
+.book-page[data-veiled] .book-canvas { filter: blur(9px) saturate(0.85); transform: scale(1.04); }
+.book-seal { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 10%; text-align: center; color: #3A2616; font: 600 clamp(19px, 2.6vmin, 27px)/1.2 theme('fontFamily.display'); text-wrap: balance;
+  background: radial-gradient(72% 46% at 50% 50%, rgb(246 234 206 / 0.94), rgb(246 234 206 / 0.5) 62%, transparent); }
+.book-seal svg { color: #B14A1E; }
+[data-calm] :is(.book, .book-leaf, .book-leaf > div::after) { transition: none; animation: none; }
