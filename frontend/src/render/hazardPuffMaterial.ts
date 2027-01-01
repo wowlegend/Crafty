@@ -115,7 +115,7 @@ export function makeHazardPuffMaterial(): HazardMaterial<PuffUniforms> {
       // An ember is a dot where it hangs, and a thin stroke along its way while it flies.
       const on = cameraViewMatrix.mul(vec4(aMove.xyz.mul(exp(t.mul(-0.7))).add(vec3(0, aMove.w.mul(t), 0)), 0)).xy.toVar(), fast = length(on).toVar();
       const dir = select(fast.greaterThan(0.2), on.div(max(fast, 0.001)), vec2(0, 1)).toVar(), flies = smoothstep(0.6, 3, fast);
-      mv.addAssign(vec3(vec2(dir.y, dir.x.negate()).mul(p.x).mul(size).mul(mix(float(0.62), float(0.26), flies)).add(dir.mul(p.y).mul(size.mul(0.62).add(fast.mul(0.085).mul(flies)))), 0));
+      mv.addAssign(vec3(vec2(dir.y, dir.x.negate()).mul(p.x).mul(size).mul(mix(float(0.62), float(0.3), flies)).add(dir.mul(p.y).mul(size.mul(0.62).add(min(fast.mul(0.085), 0.5).mul(flies)))), 0));
     }).Else(() => {
       mv.addAssign(vec3(p.x.mul(cos(turn)).sub(p.y.mul(sin(turn))), p.x.mul(sin(turn)).add(p.y.mul(cos(turn))), 0).mul(size));
     });
@@ -172,8 +172,10 @@ export function makeHazardPuffMaterial(): HazardMaterial<PuffUniforms> {
       a.assign(smoothstep(0.02, 0.3, body).mul(out).mul(smoothstep(0, 0.06, kk).mul(0.5).add(0.5)).mul(smoothstep(0, 0.22, min(float(1).sub(abs(vAt.x)), float(1).sub(abs(vAt.y))))));
       const fire = blaze(heat).mul(0.8).add(vec3(0.5, 0.36, 0.16).mul(smoothstep(0.85, 1, heat)).mul(float(1).sub(kk))).toVar();
       const tinted = vTone.xyz.mul(heat.mul(heat).mul(2.1).add(0.16)).add(vec3(0.9).mul(smoothstep(0.6, 1, heat)).mul(float(1).sub(kk.mul(0.7))));
-      color.assign(mix(vec3(0.045, 0.036, 0.034).mul(uLight.add(0.12)), select(vTone.y.add(vTone.z).greaterThan(0), tinted, fire), smoothstep(0.05, 0.22, heat.add(clamp(float(0.62).sub(kk), 0, 0.3)))));
-      cover.assign(0.86);
+      // Its thin edge lets what burns behind it through: with an edge that hid it, a breath of two hundred was a coat of scales.
+      const smoky = smoothstep(0.5, 0.85, kk).mul(float(1).sub(smoothstep(0.05, 0.3, heat))).toVar();
+      color.assign(mix(select(vTone.y.add(vTone.z).greaterThan(0), tinted, fire).mul(heat.mul(0.62).add(0.38)), vec3(0.045, 0.036, 0.034).mul(uLight.add(0.12)), smoky));
+      cover.assign(mix(heat.mul(0.72).add(0.06), float(0.7), smoky));
     }).Else(() => {
       const spot = max(0, float(1).sub(length(vec2(vAt.x.mul(float(1.7).sub(vAt.y.mul(0.7))), vAt.y)))).toVar(); // thinner behind than before
       a.assign(smoothstep(0, 0.5, spot).mul(float(1).sub(kk)));
