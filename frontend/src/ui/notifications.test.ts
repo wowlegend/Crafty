@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { joined, joins, notificationText, toNotification } from './notifications.js';
+import { forNow, joined, joins, notificationText, toNotification } from './notifications.js';
 import { t } from '../i18n/i18n.js';
+
+it('what is of use this moment does not stand in line, and what can wait does', () => {
+  expect((['mission.maps.said.fuse', 'notice.starlit', 'crate.left', 'dark.opened.mark'] as const).map((key) => forNow({ key }))).toEqual([true, true, true, true]);
+  expect((['dance.learnt', 'notice.achievementUnlocked', 'mission.lanterns.heard', 'notice.questReward'] as const).map((key) => forNow({ key }))).toEqual([false, false, false, false]);
+});
 
 const drop = (...items: string[]) => toNotification('notice.mobDropped', 'loot', { vars: { items }, each: true } as object);
 

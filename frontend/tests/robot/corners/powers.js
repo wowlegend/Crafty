@@ -810,7 +810,7 @@ export const powers = [
       if (!t.ok(stone.gripped, 'SETUP: nobody was taken up')) return null;
       t.look(-Math.PI / 2, 0); await t.step(2);
       // It is thrown from wherever it circles just then, so along the wall somebody is near where it ends.
-      const row = (d) => [-3, -1, 1, 3].map((side) => post(t, { d, side })), open = row(4.7), behind = row(7.3), was = places(open, behind);
+      const row = (d) => [-6, -4.5, -3, -1.5, 0, 1.5, 3, 4.5, 6].map((side) => post(t, { d, side })), open = row(4.7), behind = row(7.3), was = places(open, behind);
       await t.strike(); await t.seconds(1.2);
       return hidden(t, open.filter((e) => lost(e) > 0).concat(open.every((e) => !lost(e)) ? open : []), behind, was);
     },

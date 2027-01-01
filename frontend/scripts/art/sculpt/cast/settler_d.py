@@ -1,7 +1,7 @@
 """A settler met on the road (a villager by its rules): a wandering singer of twenty-two, quick on her feet and always a tune ahead of you, with a crop of
 dark curls under a plum cap with a pheasant's feather, a mustard tunic over wine red leggings, a short teal cape, and her lute on her back."""
 from _village import *  # noqa: F401,F403
-from _village import LOOK, Folk, matter
+from _village import LOOK, Folk, matter, worn_in
 
 SKIN, BLUSH, LIP, SHADE = '#A66A44', '#B8513E', '#A0484A', '#6A3C24'
 HAIR, HAIR2, HAIR3, BROW = '#241814', '#3E2A22', '#5E4030', '#20140F'
@@ -35,7 +35,7 @@ def make():
         inner = (y < A['hips'][1] - 0.02) & (form(p) > 0.003)
         return (y > low) & (m.down(p) < 0.36) & neckline & ~keyhole & ~(inner & (m.down(p) < 0)) & (y < f.neck - 0.005)
     tunic = drape(trunk, cut, ease=0.030, tight=lambda p: 0.30 * gauss(p[:, 1] - f.waist - 0.005, 0.035) * (m.down(p) < 0) - 0.02, pin=lambda p: 0.85 * np.clip((p[:, 1] - f.neck + 0.075) / 0.03, 0, 1), frames=44, stiff=1.6, form=form, neat=14, wear=[linen, legs], key='settd1')
-    f.wear('hose', legs, HOSE, tris=1300, follow=8, hide=covered(tunic, above=A['hips'][1] - 0.02))
+    f.wear('hose', legs, HOSE, relief=worn_in(m, legs, tucked=1.30, deep=0.0040), tris=1700, follow=8, hide=covered(tunic, above=A['hips'][1] - 0.02))
     f.wear('linen', linen, LINEN, tris=1700, hide=covered(tunic, margin=0.03), folds=1.70)
     t = f.wear('tunic', tunic, TUNIC, tris=2900, thick=0.007, follow=40, deep=9.0, both=0.30)
     f.trim(t, 0.022, 0.012, TUNIC2, THREAD, 'leaf', radius=0.22, where=lambda p: p[:, 1] < f.waist)
@@ -106,7 +106,7 @@ def make():
     scalp = f.scalp(line=0.070, back=-0.075)
     f.cap(scalp, HAIR)
     puff = lambda p: scalp(p) * (p[:, 1] < mid[1] + 0.085)  # noqa: E731
-    f.add(Hair('hair', m, puff, 330, 0.105, lambda p, t, root: np.stack([root[:, 0] * 11 + 0.5 * np.sin(root[:, 1] * 300 + t * 9), 0.3 - 1.5 * t + 0.4 * np.cos(root[:, 0] * 260 + t * 9), np.where(root[:, 2] > 0.03, 0.75, -0.8) - 0.1 * t], 1), (HAIR, HAIR2, HAIR3), width=0.018, steps=8, lift=0.75, stiff=0.35, weight=0.35, off=0.010, layers=4, wave=0.012, seed=6))
+    f.add(Hair('hair', m, puff, 520, 0.105, lambda p, t, root: np.stack([root[:, 0] * 11 + 0.5 * np.sin(root[:, 1] * 300 + t * 9), 0.3 - 1.5 * t + 0.4 * np.cos(root[:, 0] * 260 + t * 9), np.where(root[:, 2] > 0.03, 0.75, -0.8) - 0.1 * t], 1), (HAIR, HAIR2, HAIR3), width=0.0135, steps=8, lift=0.75, stiff=0.35, weight=0.35, off=0.010, layers=4, wave=0.012, curl=0.004, seed=6))
     # The cap: a soft crown that falls to one side, a band, and the feather swept back over it.
     cap = Worn(m, 'cap', 0.0046, 1500, edge=0.0025)
     R, at = rot(-16, 0, -9), mid + V(0.004, 0.088, -0.028)

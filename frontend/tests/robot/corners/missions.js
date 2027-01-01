@@ -635,6 +635,7 @@ export const missions = [
     does: 'a blade in the kegs lights a fuse, the wreck goes up, and whoever stood by is thrown clear and unhurt',
     async play(_p, _s, t) {
       const k = placesOf(siteOf('maps')).kegs;
+      if (!t.ok(await t.soon(() => run('maps'), 10), 'the wreck never came')) return null;
       let health = 0;
       const lit = await t.heard(async () => { await blows(t, () => ({ ...k, y: k.y + 0.7 }), () => run('maps').times().fuse > 0); health = S().playerHealth; }, 0.3);
       if (!t.ok(run('maps').times().fuse > 0 || told('maps').wreck, 'four blows into the powder, and no fuse hisses')) return null;
