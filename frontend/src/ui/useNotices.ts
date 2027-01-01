@@ -34,7 +34,10 @@ const inSight = (s: GameState, active: boolean) => s.isSpawnChunkLoaded && gameI
 
 /** What was just won is shown by itself (ui/hud/Prize.tsx), but in a fight it goes, and what is said of the fight does not wait for it. */
 const prizeUp = () => (!!useWonGear.getState().up || !!useFriendNews.getState().up || !!useWonderNews.getState().up || !!useCratesWon.getState().all.length) && !inTrouble();
-const tellLater = (n: Notification) => { const s = useGameStore.getState(); return waits(n, s.coach || s.missionCard || prizeUp(), !settled(s)) || spokenOver(n, s.spineCard); };
+/** Two lines are read, and a third sends the eye away from all of them: what is good news waits for its turn. What answers a press, or warns, is for now. */
+const MOST_SAID = 2, GOOD_NEWS: ReadonlySet<NoticeKind> = new Set(['quest', 'reward', 'achievement', 'success']);
+const full = (notices: readonly Notification[]) => notices.reduce((k, x) => k + Number(x.type !== 'loot'), 0) >= MOST_SAID;
+const tellLater = (n: Notification) => { const s = useGameStore.getState(); return waits(n, s.coach || s.missionCard || prizeUp(), !settled(s)) || spokenOver(n, s.spineCard) || (GOOD_NEWS.has(n.type) && !grave(n) && full(useShownNotices.getState().notices)); };
 
 /** One a page: the quest log mounts it and publishes `addNotification` to the store, which is how everything else speaks. */
 export function useNotices() {
@@ -81,7 +84,7 @@ export function useNotices() {
     const phone = useHudMode() === 'phone';
     const coached = useGameStore((s) => !!s.coach || !!s.missionCard || s.showCrates || (phone && !!s.spineCard));
     const won = useWonGear((s) => !!s.up), friend = useFriendNews((s) => !!s.up), wonder = useWonderNews((s) => !!s.up), crate = useCratesWon((s) => s.all.length > 0), prize = won || friend || wonder || crate;
-    const calm = useGameStore(settled);
+    const calm = useGameStore(settled), crowded = useShownNotices((s) => full(s.notices));
     useEffect(() => {
         GameMethods.telling = () => useShownNotices.getState().notices.some((n) => n.type !== 'loot') || !!useWonGear.getState().up || !!useFriendNews.getState().up || !!useWonderNews.getState().up || !!useCratesWon.getState().all.length;
         return () => { delete GameMethods.telling; };
@@ -116,6 +119,6 @@ export function useNotices() {
         // Nor more than two of them at a time: what waited for a world to load came as a wall of words over the hero.
         const id = setInterval(() => { if (useShownNotices.getState().notices.length < 2 && !next()) clearInterval(id); }, WAIT_MS);
         return () => clearInterval(id);
-    }, [inPlay, coached, prize, calm, addNotification]);
+    }, [inPlay, coached, prize, calm, crowded, addNotification]);
     return { notifications, addNotification };
 }

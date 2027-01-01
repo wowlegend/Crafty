@@ -18,6 +18,9 @@ import type { Vec3 } from './types.ts';
 const THROW_M = 12;
 /** At arm's length a press is a blow; and so it is with one in plain sight this near. */
 const ARM_M = 3.4, NEAR_M = 7;
+/** With nobody to fight about, a blow goes for the animal this near before the hero, radians wide: snails and small clouds ran round a boy of ten, who
+ *  dug a hole at every miss (playtest, 1 Jan 2027). */
+const PREY_M = 3, PREY_WIDE = 0.9;
 /** And for so long after: the hand that felled the last one has often begun another. */
 const AFTER_S = 1.2;
 
@@ -103,7 +106,7 @@ export class Foes {
   /** A press is a blow now, wherever the ground is: a sword that dug at each step a monster was out of its reach made a pit where neither could strike the other. */
   fights(floor = false): boolean {
     if (!this.hero.ready) return false;
-    if (this.faces(ARM_M) || this.throws() || this.meets(floor)) this.metAt = this.hero.clock;
+    if (this.faces(ARM_M) || this.throws() || this.meets(floor) || floor && this.prey()) this.metAt = this.hero.clock;
     return this.hero.clock - this.metAt < AFTER_S;
   }
 
@@ -224,16 +227,29 @@ export class Foes {
   best(): Fighter | null {
     const { me, behind, going, look } = this.hero, way = behind ? going ?? look : me.yaw, wide = behind ? going === null ? 3.2 : 1.7 : 0.95;
     const most = 4.2 + (this.hero.kit?.more ?? 0);
+    const prey = this.prey();
     let best: Fighter | null = null, least = Infinity;
     for (const f of this.near) {
       if (f.dead) continue;
       const dx = f.x - me.x, dz = f.z - me.z, d = Math.hypot(dx, dz) - f.shape[0].r, off = Math.abs(wrap(Math.atan2(dx, dz) - way));
-      // Nobody who means no harm is struck for standing near: only where the player looks right at them, and no foe is to be had.
+      // Nobody who means no harm is struck for standing near while a foe is: only where the player looks right at them, and none is to be had.
       const k = this.all.get(f.id as number), harm = k?.harm ?? !!this.great(f);
       if (k?.harm && !this.within(k)) continue;
-      if (d > most || off > wide || !harm && (d > 2.2 || Math.abs(wrap(Math.atan2(dx, dz) - look)) > 0.35)) continue;
+      if (d > most || off > wide || !harm && f !== prey && (d > 2.2 || Math.abs(wrap(Math.atan2(dx, dz) - look)) > 0.35)) continue;
       const cost = d + off * (behind ? 1.5 : 2.6) + (harm ? 0 : 100);
       if (cost < least && (!k || this.reaches(k.e))) { least = cost; best = f; }
+    }
+    return best;
+  }
+
+  /** The animal a blow would be for, where nobody who means harm is near. Who looks down at their feet digs. */
+  private prey(): Fighter | null {
+    const { me, look, behind, pitch } = this.hero;
+    let best: Fighter | null = null, least = PREY_M;
+    if (this.target || !behind || pitch < -0.9) return null;
+    for (const { f, e, harm } of this.all.values()) {
+      const dx = f.x - me.x, dz = f.z - me.z, d = Math.hypot(dx, dz) - f.shape[0].r;
+      if (!harm && !f.dead && canPlayerDamage(e) && d < least && Math.abs(f.y - me.y) < 1.8 && Math.abs(wrap(Math.atan2(dx, dz) - look)) < PREY_WIDE && this.reaches(e)) { least = d; best = f; }
     }
     return best;
   }

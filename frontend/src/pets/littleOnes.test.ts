@@ -70,6 +70,34 @@ it('the one that is stroked stays and is filmed with the hero; the others go hom
   off();
 });
 
+it('they come to who is off in the land, run after them and sit down before them, and say so once; and give up on who flies away', () => {
+  forgetLittle();
+  stand(300, 300, 300, 200);
+  run(5);
+  expect(littleOnes().phase).toBe('none');
+  run(10);
+  const sits = () => { const { phase, all } = littleOnes(); expect(phase).toBe('sit'); for (const l of all) expect(Math.hypot(l.r.x - useGameStore.getState().playerPosition!.x, l.r.z - useGameStore.getState().playerPosition!.z)).toBeLessThan(3.2); };
+  sits();
+  expect(littleOnes().all.every((l) => l.r.z < 300), 'before them').toBe(true);
+  stand(320, 300, 400, 300); run(8);
+  sits();
+  expect(says.mock.calls.filter(([line]) => line === 'little.found')).toHaveLength(1);
+  stand(400, 300, 500, 300); run(12);
+  expect(littleOnes()).toEqual({ phase: 'none', all: [] });
+  run(20);
+  expect(littleOnes().phase, 'not again at once').toBe('none');
+});
+it('nor to one in the sea, in a cave or on a flying island', () => {
+  forgetLittle();
+  for (const [floor, top] of [[20, 20], [FLOOR, FLOOR + 14], [FLOOR, FLOOR - 40]]) {
+    useGameStore.setState({ getMobFloor: () => floor, getMobGroundLevel: () => top });
+    stand(300, 300, 300, 200);
+    if (floor !== FLOOR) useGameStore.setState({ playerPosition: { x: 300, y: floor + 0.9 + EYE_HEIGHT_M, z: 300 } });
+    run(20);
+    expect(littleOnes().phase).toBe('none');
+  }
+});
+
 it('nobody comes to one who has a creature, in a fight or by night; and night sends them off', () => {
   useGameStore.setState({ squad: [{ type: 'cow' }] } as never); run(8);
   expect(littleOnes().phase).toBe('none');

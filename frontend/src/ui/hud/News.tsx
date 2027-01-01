@@ -21,7 +21,7 @@ export const NotificationStack = React.memo(({ notifications, max = 4 }: { notif
         {notifications.slice(-max).map((n) => {
           const won = typeof n.vars?.item === 'string' ? n.vars.item : null; // one thing of its own: its sign, in its rarity's colour
           return <m.div key={n.id} layout="position" data-testid="notification" data-notification-key={n.key || ''} data-notification-id={n.id}
-            initial={{ opacity: 0, x: -40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}>
+            initial={{ opacity: 0, x: -40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24, transition: { duration: 0.1 } }} transition={{ duration: 0.2, delay: 0.1, ease: [0.2, 0, 0, 1] }}>
             <Toast status={STATUS[n.type] || 'info'}>
               <Icon name={(won && getItemIcon(won)) || ICON[n.type] || 'sparkles'} size={won ? 26 : 20} className={won ? `text-rarity-${getItemRarity(won)}` : undefined} />
               <span>{notificationText(n, t)}</span>

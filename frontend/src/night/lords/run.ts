@@ -56,6 +56,8 @@ export const giftOf = (n: Nature) => GIFT_OF[n];
 const HURRIES_AT = 0.68, HOLDS_AT = 0.965;
 /** Nobody has struck it for this long, ms of the world's clock: whoever hides from it, or cannot come to it, has their dawn, and it goes unbeaten. */
 export const WAITS_MS = 75000;
+/** And the fire being out, for so long since the last blow at it. */
+const FINISH_MS = 12_000;
 /** Dark lamps stand this far from where it came up, and take this many light blows. */
 const LAMP = Object.freeze({ out: 7.5, blows: 2.6, most: 3 });
 /** Whoever was this near while it stood has fought it; and whoever was this near as it fell is paid. */
@@ -101,6 +103,8 @@ export function installLords(): NightLord {
   let known = lastNight(book()), seen = 0, dusk = 0;
   const fought = new Set<number>(), halves = new Map<number, number>(), sipped = new Map<number, number>(), lamped = new Set<number>(), entered = new Set<number>();
   let lampsLeft = 0, beats = 0, struckAt = -Infinity, life = 0, loss: { how: 'fell' | 'fire' | 'left'; name: readonly [number, number]; back: boolean } | null = null;
+  let out = false;
+  const fights = () => worldNow() - struckAt < FINISH_MS;
   const add = (k: Lean, n: number) => { count[k] = (count[k] ?? 0) + n; counted = true; };
   const tally = () => { const out: Partial<Record<Lean, number>> = { ...book().tally }; for (const [k, n] of Object.entries(count)) out[k as Lean] = (out[k as Lean] ?? 0) + n!; return out; };
   const seed = () => get().worldSeed ?? 0;
@@ -257,9 +261,12 @@ export function installLords(): NightLord {
       sipped.set(e.id, n);
       if (s.hearthLit !== false) store.setState({ hearthFlame: Math.max(0, Math.round(((get().hearthFlame ?? 1) - 0.25) * 4) / 4) });
     }
+    // The fire is out, and so the night is its own: but not before whoever is at blows with it is done. One had it down to a fifth, far from home, when it was gone.
     const flame = get().hearthFlame ?? 1;
-    if (flameWas > 0 && flame === 0 && s.hearthLit !== false) { flameWas = 0; loses('fire'); return; }
+    if (flameWas > 0 && flame === 0 && s.hearthLit !== false) { out = true; if (fights()) { s.addNotification?.('lord.finish', 'danger'); net.tell?.('lord.finish', 'danger'); } }
     flameWas = flame;
+    if (flame > 0) out = false; // lit again
+    if (out && !fights()) { out = false; loses('fire'); return; }
     const all = players();
     for (const p of all) if (p.alive && up.some((e) => Math.hypot(p.x - e.position.x, p.z - e.position.z) < FOUGHT_M)) fought.add(p.id);
     if (fought.size && ![...fought].some((id) => all.some((p) => p.id === id && p.alive))) loses('fell');
@@ -339,7 +346,7 @@ export function installLords(): NightLord {
     stand(mob, night, might) {
       const lord = theirs(get())!, { health, damage } = strengthOf(lord, might, depthOf(get().dark));
       for (const l of lampsUp()) retireMob(l); // of one that was lost with no fall (night/siegeRun.ts keepCaptain)
-      forgetFight(); halves.clear(); lamped.clear(); fought.clear(); sipped.clear(); flameWas = get().hearthFlame ?? 1; struckAt = worldNow(); life = 0;
+      forgetFight(); halves.clear(); lamped.clear(); fought.clear(); sipped.clear(); out = false; flameWas = get().hearthFlame ?? 1; struckAt = worldNow(); life = 0;
       mob.health = mob.maxHealth = health;
       mob.damage = damage;
       mob.missionFull = health;
