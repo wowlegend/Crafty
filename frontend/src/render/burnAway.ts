@@ -31,7 +31,7 @@ function somewhereOn(skin: THREE.SkinnedMesh, out: THREE.Vector3) {
   return out.fromBufferAttribute(place, i).applyMatrix4(skin.bindMatrix).applyMatrix4(skeleton.boneInverses[bone]).applyMatrix4(flat.worldOf(skeleton, bone, skin.matrixWorld, _m));
 }
 
-/** One frame of it: `k` of the way gone, `dt` world seconds. */
+/** One frame of it: `k` of the way gone, `dt` in the seconds of the world. */
 export function burnAway(body: THREE.Object3D, k: number, kind: keyof typeof COLOURS, dt: number) {
   if (!(k > 0)) return;
   const ash = ASH[kind], ember = COLOURS[kind][1];
