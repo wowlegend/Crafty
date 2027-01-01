@@ -1,0 +1,10 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+  ... anything goes, 45 s: 927 steps, {"at":[-106.8,42.3,246.5],"health":"295/295","alive":true,"level":7,"coins":772,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":["skitterling 4.7 m"],"panel":[]}
+  ... anything goes, 90 s: 4723 steps, {"at":[-229,50.1,379.5],"health":"345/345","alive":true,"level":8,"coins":776,"day":true,"night":3,"story":{"index":3},"missionHere":"tower","goal":"mission.tower.go.turn","local":[68,-8.8,8.5],"record":{"heard":false,"seen":true,"turned":false,"library":false,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":0,"from":"up"},"foes":[],"panel":["showBuildingTools"]}
+ok   anything goes (248 s played in 114 s) {"where":"tower","acts":371,"buttons":141,"panels":"BuildingTools Powers FieldGuide QuestLog Inventory Settings Credits WorldManager Picture LandMap Achievements Controls Crates","falls":0} {"steps":7519,"swings":6,"casts":5,"dodges":2,"heavies":2,"jumps":1,"films":2,"metres":1188}
+       48s presses anything at tower
+       165s taken out of rock at -228.8, 48.0, 379.5
+ok   save and reload (20 s played in 16 s) {"moved":0.3} {}
+ok   new world (20 s played in 33 s) {"land":31893555056} {}
+
+robot (keys, dice 2527): 4 of 4 legs, 5 min of play in 2.8 min

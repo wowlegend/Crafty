@@ -1,0 +1,74 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 2527,
+ "land": null,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 1.9804000000000233,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "tower",
+    "acts": 371,
+    "buttons": 141,
+    "panels": "BuildingTools Powers FieldGuide QuestLog Inventory Settings Credits WorldManager Picture LandMap Achievements Controls Crates",
+    "falls": 0
+   },
+   "game": 248.127,
+   "real": 114.10520000000007,
+   "did": {
+    "steps": 7519,
+    "swings": 6,
+    "casts": 5,
+    "dodges": 2,
+    "heavies": 2,
+    "jumps": 1,
+    "films": 2,
+    "metres": 1188
+   },
+   "said": [
+    "48s presses anything at tower",
+    "165s taken out of rock at -228.8, 48.0, 379.5"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0.3
+   },
+   "game": 20.495,
+   "real": 16.308,
+   "did": {},
+   "said": []
+  },
+  {
+   "name": "new world",
+   "ok": true,
+   "error": null,
+   "out": {
+    "land": 31893555056
+   },
+   "game": 20.495,
+   "real": 33.197,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
