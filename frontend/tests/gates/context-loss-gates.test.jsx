@@ -273,4 +273,17 @@ describe('a lost WebGPU device comes back without a press', () => {
     expect(await onDeviceLost({ gl, raf: () => {}, doc: doc(), now: () => 20e6 + 900, getState, reopen: vi.fn() })).toBe(false);
     expect(getState(), 'the panel waits for good, with nothing to press').toMatchObject({ graphicsLost: true, graphicsReturning: false });
   });
+
+  it('counts the minute from when the picture was there, on a machine that takes long to bring it, and a device that goes while it comes does not go round', async () => {
+    const { gl } = drawing(); let at = 40e6;
+    const slow = (fn) => { gl.info.render.calls += 1; at += 300; queueMicrotask(fn); }, lose = (how = {}) => onDeviceLost({ gl, raf: slow, doc: doc(), now: () => at, getState, reopen: async () => { at += 50_000; return true; }, ...how });
+    const from = at; expect(await lose()).toBe(true);
+    at = from + 50_000 + 61_000; // a minute since it opened, and less since it was seen
+    expect(await lose()).toBe(false);
+    at += 1e6;
+    const first = lose({ raf: () => {} }); // it opens, and is gone before a frame of it was drawn
+    await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+    expect(await lose()).toBe(false);
+    void first;
+  });
 });

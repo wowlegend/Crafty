@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { depthOf, FIRST_DARK, heldNow, heldTo, isDark, liveDark, marksOf, picked, paysAt, prizeOf, RULES, STEPS } from './dark.ts';
+import { depthOf, FIRST_DARK, heldNow, heldTo, isDark, leavesAt, liveDark, marksOf, picked, paysAt, prizeOf, RULES, STEPS } from './dark.ts';
 import { evened, xpForLevel } from './progression.ts';
 
 describe('how deep the dark goes', () => {
@@ -26,9 +26,10 @@ describe('how deep the dark goes', () => {
     expect(marksOf({ step: 0, open: 6, held: [5] })).toBe(1);
   });
 
-  it('pays more the deeper it is, and a weapon at every mark', () => {
+  it('pays more the deeper it is, and its lords leave better weapons', () => {
     expect([paysAt(0), paysAt(20)]).toEqual([1, 3]);
-    expect([1, 5, 10, 15, 20].map(prizeOf)).toEqual(['crate', 'legendary', 'legendary', 'mythic', 'mythic']);
+    expect([1, 4, 5, 6, 10, 11, 15, 20].map(prizeOf)).toEqual(['rare', 'rare', 'legendary', 'legendary', 'mythic', 'legendary', 'mythic', 'mythic']);
+    expect([0, 1, 2, 5, 20].map(leavesAt)).toEqual([{ plus: 0 }, { plus: 1 }, { least: 'uncommon', plus: 2 }, { least: 'rare', plus: 5 }, { least: 'rare', plus: 20 }]);
   });
 
   it('an old save is asked for nothing, may begin as deep as its nights went, and has every prize still to win', () => {

@@ -50,13 +50,16 @@ const waits = (c: LootDrop) => c.of === undefined && c.landedAt !== undefined &&
 const standsFor = (c: LootDrop) => BREAKS_AT[c.strike!.won.weapon.rarity] + (c.made === 'bite' ? 1 : 0);
 export const tells = (c: LootDrop) => shownAfter(c.strike!.n - (c.made === 'bite' ? 1 : 0));
 
+/** What `c` holds is rolled, and theirs: false when it holds nothing. */
+export function rolls(c: LootDrop): boolean {
+  if (c.strike) return true;
+  opening.quiet = true; // it is told when it is seen
+  try { const won = S().openCrate(true, c.least ?? (c.made === 'bite' ? 'rare' : undefined), c.plus); if (won) c.strike = { n: 0, at: 0, won }; return !!won; } finally { opening.quiet = false; }
+}
 /** One blow on `c`, seen by the friends who stand about. */
 function hit(c: LootDrop) {
-  if (!c.strike) {
-    opening.quiet = true; // it is told when it is seen
-    try { const won = S().openCrate(true, c.least ?? (c.made === 'bite' ? 'rare' : undefined)); if (!won) return; c.strike = { n: 0, at: 0, won }; } finally { opening.quiet = false; }
-  }
-  const it = c.strike, p = c.position;
+  if (!rolls(c)) return;
+  const it = c.strike!, p = c.position;
   it.n += 1;
   it.at = c.age;
   if (c.made === 'bite') { if (it.n > 1) shuts(c); else { wakes(c); S().addNotification?.('notice.crateBites', 'warning', { each: true }); } }

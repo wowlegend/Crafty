@@ -126,7 +126,7 @@ describe('two of a kind', () => {
   });
 
   it('a third tempers the giant, up to its limit, and a spare sells', () => {
-    let s = bag({ Reaver: 9 }, 'Giant Reaver');
+    let s = bag({ Reaver: TEMPER_MAX + 4 }, 'Giant Reaver');
     for (let i = 1; i <= TEMPER_MAX; i++) {
       const r = forgeCopies(s, 'Reaver');
       s = { ...s, ...r };
@@ -134,7 +134,7 @@ describe('two of a kind', () => {
       expect(weaponBase('Giant Reaver', i)).toBeGreaterThan(weaponBase('Giant Reaver', i - 1));
     }
     expect(forgeCopies(s, 'Reaver')).toBeNull();
-    expect(copiesOf(s, 'Reaver')).toBe(9 - TEMPER_MAX);
+    expect(copiesOf(s, 'Reaver')).toBe(4);
     expect(sellSpare(s, 'Reaver').coins).toBeGreaterThan(0);
     expect(sellSpare(bag({}, 'Reaver'), 'Reaver')).toBeNull();
   });

@@ -12,7 +12,7 @@ import { installValueFloor } from './valueFloor.ts';
 import { WAND } from './heldItems.ts';
 import { heldParts, stirHeld } from './heldLook.ts';
 import { worldDelta } from '../game/worldClock.ts';
-export { BladeLife, LIVES } from './BladeLife.tsx';
+export { BladeLife, lives } from './BladeLife.tsx';
 
 // How fast the fingers take a new grip, a second.
 const GRIP_RATE = 14;

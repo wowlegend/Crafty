@@ -18,6 +18,7 @@ import { dismount, rideNow, riding } from './ride.ts';
 registerCreatureTypes();
 /** The talk key and what its button says, as the game asks for them. */
 const talk = makeMissions({ getState: useGameStore.getState, setState: useGameStore.setState, methods: {}, sites: sitesHere, mobs: () => [], remove() {}, now: () => 0, deny() {} } as never).door;
+advance(1, 1, false, 1); // the clock stands still: on a slow machine they have stood by it long enough to pat it first
 const eye = { x: 0, y: 52 + 0.9 + EYE_HEIGHT_M, z: 0 }, camera = { position: eye, matrixWorld: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] } };
 useGameStore.setState({ isAlive: true, playerPosition: eye, gameCamera: camera, fightSize: 0, coach: null, shipState: null, playSpatialSound: vi.fn(), addNotification: vi.fn(), treasureChestsList: [] } as never);
 const beside = (type: string) => adoptCreature(useGameStore, { type }, { x: 0, y: 52.5, z: -1.8 })!;

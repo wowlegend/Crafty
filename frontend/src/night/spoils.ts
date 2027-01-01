@@ -15,7 +15,7 @@ import { simStream } from '../game/simRandom.js';
 import { PICKUP_LIFETIME_S, PICKUP_CULL_RANGE } from '../game/xpOrbStepper.js';
 import { nextSpawnId } from '../systems/_npcShared.js';
 import { spillPurse } from '../drops/spill.ts';
-import { hunted, layCrates, stepBroken, tellCrate } from './crateBreak.ts';
+import { hunted, layCrates, rolls, stepBroken, tellCrate } from './crateBreak.ts';
 import { EAGER, ROOM_M, STANDS_M, stepHops } from './crateHops.ts';
 import { players } from '../net/players.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
@@ -110,7 +110,8 @@ function landed({ position: p }: LootDrop, playerPos: Flat) {
 
 /** Left behind, it goes in the bag; and one whose blows had begun holds nothing any more, but what was in it is told. */
 function taken(crate: LootDrop) {
-  if (crate.strike) { tellCrate(crate); return; }
+  // One out of the dark is no crate like those in the bag: it is opened for them.
+  if (crate.strike || ((crate.least || crate.plus) && rolls(crate))) { tellCrate(crate); return; }
   const s = useGameStore.getState();
   s.addToInventory(CRATE, 1);
   useGameStore.setState({ cratesOut: Math.max(0, s.cratesOut - 1) });
@@ -124,10 +125,10 @@ const BY_SEA_M = 2.5;
 
 /** Drop a weapon crate out of what fell at `pos` ([x, y, z]), thrown along `away` (the blow's own way) so it lands in front of
  *  whoever struck it, `wait` seconds from now. It is the player's from now on, wherever it lies (store cratesOut). */
-export function dropCrate(pos: Triple, away: Flat | null = null, wait = 0, made: CrateMade = madeAt(pos), least?: Rarity) {
-  const heading = away && (away.x || away.z) ? Math.atan2(away.x, away.z) + (least ? 0 : DROP_POP() - 0.5) : DROP_POP() * Math.PI * 2;
+export function dropCrate(pos: Triple, away: Flat | null = null, wait = 0, made: CrateMade = madeAt(pos), { least, plus }: { least?: Rarity; plus?: number } = {}) {
+  const heading = away && (away.x || away.z) ? Math.atan2(away.x, away.z) + (least && !plus ? 0 : DROP_POP() - 0.5) : DROP_POP() * Math.PI * 2;
   ecs.add({
-    id: nextSpawnId(), isLootDrop: true, crate: true, made, least, item: CRATE, xp: 0, step: stepCrate, landed, taken,
+    id: nextSpawnId(), isLootDrop: true, crate: true, made, least, plus, item: CRATE, xp: 0, step: stepCrate, landed, taken,
     position: new THREE.Vector3(pos[0], pos[1] + 0.6, pos[2]),
     velocity: new THREE.Vector3(Math.sin(heading) * 1.7, 6.6, Math.cos(heading) * 1.7),
     spin: heading, age: -wait,

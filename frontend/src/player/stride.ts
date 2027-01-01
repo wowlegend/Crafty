@@ -133,7 +133,7 @@ export function stepFight(p: Self, f: Frame) {
   if (looks) {
     const eased = padHeld() !== null || byFinger(), foe = playerFight.foes.opponent();
     if (!watch.on) camera.rotation.y += p.follow.step(camera.rotation, foe ?? (eased ? great : null), eased, dt, f.input.moveF && !f.input.moveB, foe ? null : great?.who);
-    if (watch.asks(camera.rotation, byFinger() ? null : great, dt)) useGameStore.getState().addNotification?.('notice.watch', 'quest', { vars: { key: 'L' } });
+    if (watch.asks(camera.rotation, byFinger() ? null : great, dt)) useGameStore.getState().addNotification?.('notice.watch', 'info', { vars: { key: 'L' } });
   }
   const step = playerFight.step(isWorldPaused() ? 0 : dt, { x: at.x, y: soles, z: at.z }, camera.rotation.y + Math.PI, camera.rotation.x, f.vx, f.vz,
     dt > 0 ? f.bodyDt / dt : 1); // what freezes the world, the dragon struck, holds the swing with it

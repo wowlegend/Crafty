@@ -13,7 +13,7 @@ import anvilUrl from '../arms/anvil.webp?url';
 import { itemName } from '../menu/names.ts';
 import { itemPicture } from '../panels/itemPictures.ts';
 import { Button, RarityPips } from '../primitives/index.ts';
-import { WeaponLines } from './weaponText.tsx';
+import { Plus, WeaponLines } from './weaponText.tsx';
 
 /** From the press to the blow, between two blows, and how long Mara waits for the player, ms; then how long the steel stands white before it is shown. */
 const FALLS_MS = 110, REST_MS = 330, WAITS_MS = 2600, WHITE_MS = 760;
@@ -106,9 +106,9 @@ function GiantShown({ made, onDone }: { made: Forging; onDone: () => void }) {
           </div>
           <div className="crate-told">
             <div className="crate-rarity"><RarityPips rarity={rarity} />{t(`rarity.${rarity}`)}</div>
-            <h3>{itemName(t, made.giant)}</h3>
+            <h3>{itemName(t, made.giant)} <Plus name={made.giant} /></h3>
             <p className="prize-gains">{gains.map(({ key, more }) => <span key={key} className="stat-up">+{more}% {t(`giant.${key}` as Line)}</span>)}</p>
-            <WeaponLines name={made.giant} temper={made.kind === 'temper' ? made.temper : 0} className="crate-lines" />
+            <WeaponLines name={made.giant} temper={made.temper} className="crate-lines" />
           </div>
         </div>
       </div>

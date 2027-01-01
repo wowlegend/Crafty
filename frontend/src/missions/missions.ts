@@ -28,15 +28,13 @@ import { MISSIONS } from './list.ts';
 import type { MissionDeps, MissionDoor, MissionId, MissionRun } from './types.ts';
 import { MISSION_CHESTS, missionChests } from './sites.ts';
 import { leadsWorld, worldHears } from '../net/role.ts';
-import { growPet, resetPet, petOffer, touchPet } from '../pets/petBrain.ts';
-import { climbOffer, climbOn } from '../pets/creatureRide.ts';
+import { growPet, resetPet } from '../pets/petBrain.ts';
+import { idle } from './idle.ts';
 import { installFriendFilm } from '../pets/friendFilm.ts';
-import { callFromHome, homeOffer } from '../pets/homeCreatures.ts';
-import { littleOffer, strokeLittle } from '../pets/littleOnes.ts';
 import { comesToHand, patMate, patOffer } from '../pets/creaturePat.ts';
-import { catOffer, forgetHens, installAnimals, strokeCat, swingAtHens } from '../pets/villageAnimals.ts';
+import { forgetHens, installAnimals, swingAtHens } from '../pets/villageAnimals.ts';
 import { tansySees } from '../pets/villageChild.ts';
-import { familyOffer, forgetFamily, talkToFamily } from '../pets/villageFamily.ts';
+import { forgetFamily } from '../pets/villageFamily.ts';
 import { missionRuns, rematches, setMissionRuns } from './live.ts';
 import { makeRematches } from './rematch.ts';
 import { makeSunstone } from './sunstone.ts';
@@ -160,9 +158,9 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     softCells,
     /** Whether a block set down at a cell would not stay there (world/placeAtHit.ts). */
     sheds: (x, y, z) => { for (const run of all) { const why = run.sheds?.(x, y, z); if (why) return why === true ? 'tower-sheds' : why; } return null; },
-    use: () => !awake() ? pale.use() || secrets.own.use() || touchPet() || strokeLittle() || strokeCat() || callFromHome() || talkToFamily() || climbOn() : all.some((run) => run.use?.()) || pale.use() || again.use() || secrets.use() || (ring.onWay() && ring.use()) || touchPet() || strokeLittle() || strokeCat() || callFromHome() || talkToFamily() || climbOn() || ring.use(),
+    use: () => !awake() ? pale.use() || secrets.own.use() || idle.use() : all.some((run) => run.use?.()) || pale.use() || again.use() || secrets.use() || (ring.onWay() && ring.use()) || idle.use() || ring.use(),
     /** What `use` would do, in its order. At a call stone nothing: its words name the boss, and input/talk.ts says them. */
-    offer: () => { if (!awake()) return pale.offer() ?? secrets.own.offer() ?? petOffer() ?? littleOffer() ?? catOffer() ?? homeOffer() ?? familyOffer() ?? climbOffer(); for (const run of all) { const line = run.offer?.(); if (line) return line; } if (getState().callStone) return null; return pale.offer() ?? secrets.offer() ?? (ring.onWay() ? ring.offer() : null) ?? petOffer() ?? littleOffer() ?? catOffer() ?? homeOffer() ?? familyOffer() ?? climbOffer() ?? ring.offer(); },
+    offer: () => { if (!awake()) return pale.offer() ?? secrets.own.offer() ?? idle.offer(); for (const run of all) { const line = run.offer?.(); if (line) return line; } if (getState().callStone) return null; return pale.offer() ?? secrets.offer() ?? (ring.onWay() ? ring.offer() : null) ?? idle.offer() ?? ring.offer(); },
     pat: { offer: patOffer, use: patMate, comes: comesToHand },
     stones: again.stones,
     cast: (el, at, dir) => { if (!story.away) for (const run of all) run.cast?.(at, dir); secrets.cast(el, at, dir); },

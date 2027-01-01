@@ -18,6 +18,15 @@ const mod = (v: number) => ((v % CHUNK_SIZE) + CHUNK_SIZE) % CHUNK_SIZE;
 /** How wide ore of size 1 is to a pick, round a point this far out of the wall. */
 const WIDE = 0.62, OUT = 0.32;
 
+/** The ore at `o` of a chunk's list. */
+function spotAt(spots: Float32Array, o: number, cx: number, cz: number): OreSpot {
+  const cell = spots[o + 7]!;
+  return {
+    x: cx * CHUNK_SIZE + spots[o]!, y: spots[o + 1]!, z: cz * CHUNK_SIZE + spots[o + 2]!, nx: spots[o + 3]!, ny: spots[o + 4]!, nz: spots[o + 5]!, block: spots[o + 6]!,
+    cell: { x: cx * CHUNK_SIZE + (cell % CHUNK_SIZE), y: Math.floor(cell / (CHUNK_SIZE * CHUNK_SIZE)), z: cz * CHUNK_SIZE + (Math.floor(cell / CHUNK_SIZE) % CHUNK_SIZE) },
+  };
+}
+
 /** The nearest ore a ray from `from` along `way` (a unit vector) meets within `reach`, and how far off, or null. */
 export function oreOnRay(from: Point, way: Point, reach: number, chunks: ReadonlyMap<string, Float32Array> = loadedOre.chunks): { ore: OreSpot; toi: number } | null {
   let toi = reach, found: { ore: OreSpot; toi: number } | null = null;
@@ -35,11 +44,24 @@ export function oreOnRay(from: Point, way: Point, reach: number, chunks: Readonl
       const at = Math.max(0, along - Math.sqrt(wide * wide - off) * 0.6);
       if (at >= toi) continue;
       toi = at;
-      const cell = spots[o + 7];
-      found = { toi, ore: {
-        x: cx * CHUNK_SIZE + spots[o], y: spots[o + 1], z: cz * CHUNK_SIZE + spots[o + 2], nx, ny, nz, block: spots[o + 6],
-        cell: { x: cx * CHUNK_SIZE + (cell % CHUNK_SIZE), y: Math.floor(cell / (CHUNK_SIZE * CHUNK_SIZE)), z: cz * CHUNK_SIZE + (Math.floor(cell / CHUNK_SIZE) % CHUNK_SIZE) },
-      } };
+      found = { toi, ore: spotAt(spots, o, cx, cz) };
+    }
+  }
+  return found;
+}
+
+/** How far from where a look met bare rock ore is still what is meant, metres. */
+const BESIDE_M = 1.5;
+/** The ore nearest to `at`, a place on the rock, that looks the way the eye does not (`way` is the look): who stands before a wall of it and strikes the stone between two crystals
+ *  wants them, and not a hole there. */
+export function oreBeside(at: Point, way: Point, chunks: ReadonlyMap<string, Float32Array> = loadedOre.chunks): OreSpot | null {
+  let best = BESIDE_M, found: OreSpot | null = null;
+  for (let cz = chunkOf(at.z - 2); cz <= chunkOf(at.z + 2); cz++) for (let cx = chunkOf(at.x - 2); cx <= chunkOf(at.x + 2); cx++) {
+    const spots = chunks.get(`${cx}_${cz}`);
+    if (!spots) continue;
+    for (let o = 0; o < spots.length; o += SPOT) {
+      const ore = spotAt(spots, o, cx, cz), size = spots[o + 8]!, d = Math.hypot(ore.x + ore.nx * OUT * size - at.x, ore.y + ore.ny * OUT * size - at.y, ore.z + ore.nz * OUT * size - at.z) - WIDE * size * 0.5;
+      if (d < best && ore.nx * way.x + ore.ny * way.y + ore.nz * way.z < 0.2) { best = d; found = ore; }
     }
   }
   return found;

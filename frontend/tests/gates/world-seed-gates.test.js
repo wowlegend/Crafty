@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import { computeHeight } from '../../src/world/heightAt.js';
 import { homeIn } from '../../src/world/caves/where.ts';
-import { CARVED, DEFAULT_WORLD_SEED, FIRST_WORLD_SEED, LAW_STEP, resolveWorldSeed, SPRINGS, STACKED } from '../../src/world/worldSeed.js';
+import { CARVED, DEFAULT_WORLD_SEED, FIRST_WORLD_SEED, FROZEN, GROVED, HOLLOWED, LAW_STEP, resolveWorldSeed, SPRINGS, STACKED, TERRACED } from '../../src/world/worldSeed.js';
 import { makeWorldNoise, vegRandom } from '../../src/world/worldNoise.js';
 import { surfaceBlockAt, getClimateSeed, seedClimate } from '../../src/world/climate.js';
 import { LAWS } from '../../src/world/law.ts';
@@ -46,7 +46,8 @@ describe("seed 12345 builds today's terrain", () => {
       expect(resolveWorldSeed(bad), `seed ${String(bad)}`).toBe(12345);
     }
     expect(resolveWorldSeed(777), 'control: a valid seed is kept').toBe(777);
-    for (const word of [CARVED, CARVED + SPRINGS, CARVED + STACKED, CARVED + SPRINGS + STACKED]) expect(resolveWorldSeed(777 + word)).toBe(777 + word);
+    for (const word of [CARVED, CARVED + SPRINGS, CARVED + STACKED, CARVED + SPRINGS + STACKED, CARVED + STACKED + TERRACED, CARVED + SPRINGS + STACKED + FROZEN + GROVED + TERRACED + HOLLOWED]) expect(resolveWorldSeed(777 + word)).toBe(777 + word);
+    expect(resolveWorldSeed(777 + CARVED + 2 * HOLLOWED), 'a word nobody has said').toBe(12345);
     expect(resolveWorldSeed(777 + SPRINGS), 'no land has springs and no carved mountains').toBe(12345);
     for (const law of [1, 2, 999]) expect(resolveWorldSeed(777 + CARVED + SPRINGS + law * LAW_STEP), `under law ${law}`).toBe(777 + CARVED + SPRINGS + law * LAW_STEP);
     expect(resolveWorldSeed(777 + SPRINGS + LAW_STEP), 'a law over no land').toBe(12345);

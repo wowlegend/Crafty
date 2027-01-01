@@ -116,7 +116,7 @@ export function installNight() {
     play: (voice, at) => useGameStore.getState().playSpatialSound?.(voice, at, 1, 60, false),
   });
   useGameStore.setState({ bloodViews: { Tally: BloodTally, Crate: CrateDropRender } });
-  Object.assign(GameMethods, { strikeCrates, crateNear, friendCrate, layCrates: layOut, dropCrate: (at: Triple, wait?: number, made?: CrateMade, how: { away?: Flat; least?: Rarity } = {}) => dropCrate(at, how.away ?? null, wait, made, how.least), nextRelic: (roll: number) => pickRelic(useGameStore.getState(), roll) });
+  Object.assign(GameMethods, { strikeCrates, crateNear, friendCrate, layCrates: layOut, dropCrate: (at: Triple, wait?: number, made?: CrateMade, how: { away?: Flat; least?: Rarity; plus?: number } = {}) => dropCrate(at, how.away ?? null, wait, made, how), nextRelic: (roll: number) => pickRelic(useGameStore.getState(), roll) });
   // The world's mobs arrive in groups from here on: the spawner hands its anchors to this placer.
   useGameStore.setState({
     // One Hearth for everyone: whoever presses, its leader lights it (net/role.ts act).

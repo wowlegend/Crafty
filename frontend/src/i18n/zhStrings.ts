@@ -428,6 +428,7 @@ export const ZH_STRINGS: Readonly<Record<BootLine, string>> = {
   'deny.towerSheds': '塔会翻转，放在这里的东西都待不住。',
   'deny.riftSheds': '裂隙的石头上放不住东西。',
   'deny.roadSheds': '这上面放什么都会被风吹走。',
+  'deny.iceSheds': '这片冰太滑，放什么都留不住。',
   'credits.title': '鸣谢',
   'credits.button': '鸣谢',
   'credits.fonts_heading': '字体',

@@ -374,6 +374,8 @@ describe('each wave answers what the last one cost', () => {
     expect(nextPress(1, { ...toll, low: 0.95 })).toBe(1);
     expect(nextPress(1, toll, 5), 'on a step of the dark that was picked it is as it says').toBe(1);
     expect(nextPress(1, { ...toll, low: 0.95, late: true })).toBeLessThan(1);
+    expect(nextPress(1, { ...toll, low: 0.95 }, 9), 'deep down a wave that hardly touched them is followed by a heavier one').toBeGreaterThan(1.2);
+    expect(nextPress(9, { ...toll, low: 0.95 }, 9)).toBeCloseTo(PRESS.most + 9 * PRESS.deep);
   });
 
   it('stays within bounds, however long it goes one way', () => {
