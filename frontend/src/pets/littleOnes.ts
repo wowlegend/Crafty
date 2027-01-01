@@ -164,7 +164,7 @@ export function stepLittle(dt: number): void {
 function atTheHand(): Little | null {
   if (phase !== 'sit' && phase !== 'come') return null;
   const p = me();
-  return all.filter((l) => l.body && atHand(l.r, REACH_M)).sort((a, b) => Math.hypot(p.x - a.r.x, p.z - a.r.z) - Math.hypot(p.x - b.r.x, p.z - b.r.z))[0] ?? null;
+  return all.filter((l) => l.body && atHand(l.r, REACH_M, true)).sort((a, b) => Math.hypot(p.x - a.r.x, p.z - a.r.z) - Math.hypot(p.x - b.r.x, p.z - b.r.z))[0] ?? null;
 }
 /** The line for what strokeLittle would do from here, or null. */
 export const littleOffer = (): Line | null => { const l = atTheHand(); return l && `act.little.${l.type}`; };

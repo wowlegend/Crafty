@@ -14,6 +14,7 @@ import { MissionCard } from '../missions/hud.tsx';
 import { tIn } from '../i18n/i18n.ts';
 import { setFriends } from '../net/players.ts';
 import { setNetRole } from '../net/role.ts';
+import { story } from '../game/road.ts';
 
 vi.mock('./loader.ts', () => ({ preloadDragon: () => {}, shouldPreloadAtMount: () => false }));
 
@@ -80,6 +81,16 @@ describe('the first dragon falls, with the giant still to come', () => {
     slay({ gameWon: true, missions: { giant: { done: true } } });
     expect(S().bossTier).toBe(1);
   });
+});
+
+it('sleeps in a land under a law, whoever comes, and says so: it is home\'s, and so is the ring it broke', () => {
+  story.away = 'winter';
+  try {
+    useGameStore.setState({ addNotification: vi.fn(), playerPosition: { x: lair.x, y: 40, z: lair.z } });
+    renderHook(() => useBossSystem(BOSS_BASE_LEVEL + 20));
+    act(() => { vi.advanceTimersByTime(6400); });
+    expect([S().bossActive, S().addNotification.mock.calls.map(([key]) => key)]).toEqual([false, ['mission.sleeps']]);
+  } finally { story.away = null; }
 });
 
 describe('with friends in the world', () => {

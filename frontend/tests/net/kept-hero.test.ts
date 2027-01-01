@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGameStore } from '../../src/store/useGameStore.tsx';
 import { useOwnHero, chooseHero } from '../../src/game/heroes.ts';
-import { deleteWorld, listWorlds, readWorld, writeWorld, type WorldSave } from '../../src/game/worldSaves.ts';
+import { deleteWorld, listWorlds, readLand, readWorld, writeLand, writeWorld, type WorldSave } from '../../src/game/worldSaves.ts';
 import { landWorlds, openParcel, packWorlds } from '../../src/game/worldCode.ts';
 import { net } from '../../src/net/role.ts';
 import { builtIn, openHome, openWho } from '../../src/net/openSelf.ts';
@@ -13,8 +13,8 @@ class Store {
   get length() { return this.m.size; }
   key(i: number) { return [...this.m.keys()][i] ?? null; }
   getItem(k: string) { return this.m.get(k) ?? null; }
-  setItem(k: string, v: string) { this.m.set(k, v); }
-  removeItem(k: string) { this.m.delete(k); }
+  setItem(k: string, v: string) { this.m.set(k, v); Object.assign(this, { [k]: v }); } // its keys are its own, as in a page
+  removeItem(k: string) { this.m.delete(k); delete (this as Record<string, unknown>)[k]; }
   clear() { this.m.clear(); }
 }
 let phone: Store, tablet: Store, server: { rev: number; at: number; body: string }, lost: '' | 'answer' | 'load', clock = 0, asked: string[], out = false, mark = 'one';
@@ -125,6 +125,19 @@ describe('a kept hero', () => {
     await ownPasskey('Fox');
     await arriveWithHero();
     expect(useKeptHero.getState().byCode).toBe(false);
+  });
+  it('leaves the lands a world has here with the world they were built in', async () => {
+    const land = (n: number) => ({ world_data: { blocks: [['1_2_3', n]] }, chests: [], game_state: { worldSeed: 5 }, nightCount: 1 }), stands = () => listWorlds().map((w) => [levelOf(readWorld(w.id)), readLand(w.id, 'moon')]).sort();
+    // Played on here and there, from one that a link brought: theirs takes the name, and the one of here goes beside it with its land.
+    on(phone); play('a', 3); const link = (await packWorlds(['a']))!;
+    on(tablet); await landWorlds(link); play('a', 4); writeLand('a', 'moon', land(7));
+    on(phone); play('a', 9); await meetAt(phone); await meetAt(tablet);
+    expect(stands()).toEqual([[4, land(7)], [9, null]]);
+    // The same world under a name of this device: it goes, and its land stays with the one of the server's name.
+    const other = new Store(); on(phone); writeLand('a', 'moon', land(8)); const whole = (await packWorlds(['a']))!;
+    on(other); play('a', 1); await landWorlds(whole, { asItWas: true }); deleteWorld('a');
+    await meetAt(other);
+    expect(stands().filter(([level]) => level === 9)).toEqual([[9, land(8)]]);
   });
   it('unpacks no world only to send it on', async () => {
     on(phone);

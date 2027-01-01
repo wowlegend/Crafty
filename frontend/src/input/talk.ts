@@ -20,7 +20,7 @@ import { t } from '../i18n/i18n.ts';
 import { landmarkAt } from '../world/shrines.js';
 import { SHRINE_START_M } from '../game/frontier.ts';
 import { pikeSays } from '../game/hearsay.ts';
-import { goalOf } from '../game/road.ts';
+import { goalOf, story } from '../game/road.ts';
 import { nightAwaits, roadLine } from '../world/roadLine.ts';
 import { act, worldHears } from '../net/role.ts';
 import { fallenBy } from '../net/players.ts';
@@ -235,8 +235,8 @@ export function talkToNearest(store: GameState): Told | null {
   }
   if (villager.role === 'guide') {
     const goal = goalOf(store);
-    if (goal === 'free') store.addNotification?.('notice.guideThanks', 'quest', { vars: { who }, each: true });
-    else store.addNotification?.('notice.guideHint', 'quest', { vars: { who, line: { key: pikeSays(store, roadLine(store) ?? (goal ? 'path.fire' : 'notice.tip.goal')) } }, each: true });
+    if (goal === 'free' && story.told) store.addNotification?.('notice.guideThanks', 'quest', { vars: { who }, each: true });
+    else store.addNotification?.('notice.guideHint', 'quest', { vars: { who, line: { key: pikeSays(store, roadLine(store) ?? (goal === 'free' ? 'mission.sleeps' : goal ? 'path.fire' : 'notice.tip.goal')) } }, each: true });
     return 'hint';
   }
   store.setShowTradingInterface(true);
@@ -259,14 +259,14 @@ export function actNear(store: GameState): Offer | null {
   if (waitsForNight(store, p)) return { act: 'night' };
   if (GameMethods.stones?.here()) return { act: 'rune', line: 'act.rune' };
   // A mission's chest, mirror or beast (missions/types.ts offer): on a thumb screen this prompt is the only way to press it.
-  const line = GameMethods.ship?.steering() ? null : GameMethods.mission?.offer();
-  if (line) return { act: line.slice('act.'.length), line };
+  const line = GameMethods.ship?.steering() ? null : GameMethods.mission?.offer(), called = GameMethods.mission?.pat?.offer();
+  if (line) return { act: line.slice('act.'.length), line, ...(line === 'act.mate' && called && { called }) };
   if (store.callStone) return { act: 'stone', line: 'rematch.ask', vars: { boss: store.callStone.name, n: store.callStone.tier } };
   if (store.shipState && shipFirst(store)) return { act: 'ship', line: `ship.word.${store.shipState}` };
   if (GameMethods.crateNear?.(true)) return { act: 'crate' };
   if (store.coach) return chestInReach(store.treasureChestsList, store.playerPosition) ? { act: 'chest' } : null;
   if (asksHowDeep(store, p)) return { act: 'deep' };
-  const v = listens(store), called = GameMethods.mission?.pat?.offer(), pat: Offer | null = called ? { act: 'mate', line: 'act.mate', called } : null;
+  const v = listens(store), pat: Offer | null = called ? { act: 'mate', line: 'act.mate', called } : null;
   if (v) return pat ?? { act: 'talk', role: v.role, who: v.npcName, id: v.id };
   if (chestInReach(store.treasureChestsList, store.playerPosition)) return { act: 'chest' };
   if (!store.shrineHold && unlitShrineNear(p, store.litShrines)) return { act: 'hold' };

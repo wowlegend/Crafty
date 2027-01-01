@@ -305,7 +305,7 @@ function step(g: Stage, ms: number, sink: HazardSink) {
   g.clock += ms / 1000;
   stepHazards(ms, world, sink);
   for (const h of hazards) {
-    if (h.age === 0) continue; // born since the step: it has no ground yet
+    if (!h.laid) continue; // born since the step: it has no ground yet
     if (h.slot < 0) take(g, h, world.floorAt);
     if (h.slot >= 0) breathe(g, h);
   }

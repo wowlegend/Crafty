@@ -62,11 +62,15 @@ function makeField() {
 let field: ReturnType<typeof makeField> | null = null;
 
 const _at = new THREE.Vector3(), _m = new THREE.Matrix4();
+/** Whether the body that carries `o`, or anything that is in, is hidden. */
+function isHidden(o: THREE.Object3D) { let over = o.parent; while (over?.visible) over = over.parent; return !!over; }
 
 /** The fire on `mesh`, a body's skinned mesh with its own bones. `lit`: how high it burns, 0 to 1 and over (it flares before a blow, and dies with it). `turn`: how far its colours
- *  are turned, radians (game/starlit.ts). */
-export function Burning({ mesh, fire: { flames: all, light, from }, lit, turn = 0 }: { mesh: THREE.SkinnedMesh; fire: Fire; lit: { readonly current: number }; turn?: number }) {
+ *  are turned, radians (game/starlit.ts). `me`: how much of the body is left out before the lens, 0 to 1. */
+export function Burning({ mesh, fire: { flames: all, light, from }, lit, turn = 0, me }: { mesh: THREE.SkinnedMesh; fire: Fire; lit: { readonly current: number }; turn?: number; me?: { readonly thin: number } }) {
   const scene = useThree((s) => s.scene), ref = useRef<THREE.Object3D>(null), low = useGameStore((s) => s.qualityTier === 'low');
+  /** How much of the body is to be seen: its fire hangs at the scene's root, and a body that is hidden, by whomever, hides only what is under it. */
+  const seen = useRef(1), goesOut = useRef(() => {});
   const flames = useMemo(() => (low ? all.slice(0, FEWER) : all), [all, low]);
   useEffect(() => {
     const f = (field ??= makeField()), o = ref.current!, { skeleton } = mesh, flat = flatBonesOf(skeleton);
@@ -78,31 +82,35 @@ export function Burning({ mesh, fire: { flames: all, light, from }, lit, turn = 
     o.updateMatrixWorld = () => {
       const body = o.parent!.matrixWorld, tall = body.getMaxScaleOnAxis();
       // It burns as far as there is a body for it to burn on (burnAway.ts).
-      const there = 1 - Math.max(0, o.parent!.children.find((c) => c instanceof THREE.SkinnedMesh)?.userData.burnt ?? 0);
+      const there = 1 - Math.min(1, Math.max(0, o.parent!.children.find((c) => c instanceof THREE.SkinnedMesh)?.userData.burnt ?? 0));
+      seen.current = isHidden(o) ? 0 : (1 - (me?.thin ?? 0)) * there;
       mine.forEach((slot, i) => {
         const { wide, high, bright } = flames[i], { bone, at } = foot[i];
         _at.copy(at).applyMatrix4(flat ? flat.worldOf(skeleton, bone, body, _m) : skeleton.bones[bone].matrixWorld).toArray(f.base.array, slot * 3);
-        const up = Math.min(1.5, lit.current) * there;
-        f.puff.array.set([(slot * 0.37) % 1 + Math.round((turn / (Math.PI * 2)) * 64), wide * tall * Math.min(1, 0.4 + up * 0.6), high * tall * up, bright * Math.min(1, up * 2)], slot * 4);
+        const up = seen.current && Math.min(1.5, lit.current) * there;
+        f.puff.array.set([(slot * 0.37) % 1 + Math.round((turn / (Math.PI * 2)) * 64), wide * tall * Math.min(1, 0.4 + up * 0.6), high * tall * up, bright * Math.min(1, up * 2) * seen.current], slot * 4);
       });
       f.base.needsUpdate = f.puff.needsUpdate = true;
     };
+    const out = () => { for (const slot of mine) f.puff.array.fill(0, slot * 4, slot * 4 + 4); f.puff.needsUpdate = true; seen.current = 0; };
+    goesOut.current = out;
     return () => {
-      for (const slot of mine) f.puff.array.fill(0, slot * 4, slot * 4 + 4);
-      f.puff.needsUpdate = true;
+      out();
       f.free.push(...mine);
       if (f.light.anchor === o) { f.light.anchor = null; f.away = Infinity; }
       if (!--f.bodies) { f.mesh.removeFromParent(); f.off(); }
     };
-  }, [mesh, flames, lit, scene, turn]);
+  }, [mesh, flames, lit, scene, turn, me]);
   useFrame(({ camera }) => {
     const f = field, o = ref.current;
     if (!f || !o) return;
+    if (seen.current && isHidden(o)) goesOut.current(); // the walk that writes its flames goes round what is in something hidden (oneWalk.ts)
+    if (!seen.current) { if (f.light.anchor === o) { f.light.anchor = null; f.away = Infinity; } return; }
     const away = _at.setFromMatrixPosition(o.parent!.matrixWorld).distanceToSquared(camera.position);
     if (f.light.anchor !== o && away >= f.away) return;
     if (f.light.anchor !== o) f.light.color.setRGB(...turned([WARM.r, WARM.g, WARM.b], turn));
     f.light.anchor = o; f.away = away;
-    f.light.intensity = light * lit.current * (0.9 + 0.1 * Math.sin(worldNow() * 0.013) * Math.sin(worldNow() * 0.0071));
+    f.light.intensity = light * lit.current * seen.current * (0.9 + 0.1 * Math.sin(worldNow() * 0.013) * Math.sin(worldNow() * 0.0071));
   });
   return <object3D ref={ref} position={from} />;
 }

@@ -14,7 +14,7 @@ const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quatern
 export const ease = (v: number, to: number, k: number) => v + (to - v) * k;
 
 /** What a worn thing is told each frame: the body, its size as drawn, how tall it stands over its foot, how far its sides and its front are from its middle, and the time. */
-export interface Told { readonly e: Mob; size: number; tall: number; wide: number; front: number; now: number; dt: number; camera: THREE.Camera }
+export interface Told { readonly e: Mob; size: number; tall: number; wide: number; front: number; /** How high it is off the ground, which all of this goes up with. */ lift: number; now: number; dt: number; camera: THREE.Camera }
 export interface Worn { readonly root: THREE.Object3D; step(t: Told): void; dispose(): void }
 
 export { gearUrl, moreUrl };
@@ -54,11 +54,11 @@ export function mirror(c: Carved): Worn {
   let open = 0;
   return {
     root,
-    step({ e, tall, wide, now, dt }) {
+    step({ e, tall, wide, lift, now, dt }) {
       open = ease(open, e.missionOpen ? 1 : 0, 1 - Math.exp(-dt * (e.missionOpen ? 7 : 2.4)));
       cracked.value = open;
       for (let i = 0; i < N; i++) {
-        const a = now / 1700 + (i / N) * Math.PI * 2, r = wide * (1.08 + 0.9 * open), y = tall * 0.52 * (1 - open) + 0.12 * open + Math.sin(now / 700 + i * 1.9) * 0.12 * (1 - open);
+        const a = now / 1700 + (i / N) * Math.PI * 2, r = wide * (1.08 + 0.9 * open), y = tall * 0.52 * (1 - open) + (0.12 - lift) * open + Math.sin(now / 700 + i * 1.9) * 0.12 * (1 - open);
         _q.setFromEuler(_e.set((Math.PI / 2 - 0.1) * open - 0.12 * (1 - open), -a + Math.PI / 2 + 0.22 * Math.sin(now / 1100 + i * 2.3) * (1 - open), 0.14 * Math.sin(now / 900 + i) * (1 - open), 'YXZ'));
         const k = tall * (1.42 - 0.2 * open) * (1 + 0.1 * Math.sin(i * 2.6)), at = a * (1 - open * 0.7) + i * open;
         _m.compose(_p.set(Math.cos(at) * r, y, Math.sin(at) * r), _q, _s.setScalar(k));
@@ -78,13 +78,13 @@ export function stoneFace(c: Carved): Worn {
   let open = 0, at0 = 0;
   return {
     root,
-    step({ e, tall, front, now, dt }) {
+    step({ e, tall, front, lift, now, dt }) {
       if (e.missionOpen && !open) at0 = now - 1; // no nought: it would begin again every frame
       open = e.missionOpen ? Math.min(1, (now - at0) / 640) : Math.max(0, open - dt * 1.6);
       const down = open * open, k = Math.max(1.7, tall * 0.94) / 0.80, breath = 1 + 0.02 * Math.sin(now / 900), z = front * 1.02 + 0.30, low = 0.372 * k + 0.05;
       pieces.forEach(({ mesh, at: [x, y, own], turn }, i) => {
         const bob = Math.sin(now / 760 + i * 1.3) * 0.02 * k * 0.3 * (1 - down);
-        mesh.position.set(x * k * (breath + 0.35 * down), ease(low + y * k * breath + bob, 0.05 * k, down), z + own * k + (0.35 + 0.5 * ((i * 0.37) % 1)) * down * k * 0.4);
+        mesh.position.set(x * k * (breath + 0.35 * down), ease(low + y * k * breath + bob, 0.05 * k - lift, down), z + own * k + (0.35 + 0.5 * ((i * 0.37) % 1)) * down * k * 0.4);
         mesh.rotation.set(-down * (1.35 + 0.3 * turn[0]), down * turn[1] * 0.9 + 0.02 * turn[1] * Math.sin(now / 1100 + i), down * turn[2] * 0.7);
         mesh.scale.setScalar(k);
       });
@@ -133,8 +133,9 @@ export function earth(c: Carved): Worn {
   let under = 0;
   return {
     root,
-    step({ e, wide, now, dt }) {
+    step({ e, wide, lift, now, dt }) {
       const dug = e.missionGone === 'dug';
+      root.position.y = -lift; // the earth it came out of stays where it is
       under = ease(under, dug ? 1 : 0, 1 - Math.exp(-dt * 9));
       for (let i = 0; i < N; i++) {
         if (i < ROUND) {

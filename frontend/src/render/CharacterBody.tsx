@@ -264,7 +264,7 @@ export const CharacterBody = React.memo(({ gltf, motion = null, entity = null, l
     // name: what a test or the lookbook finds an authored body by
     <group ref={rootRef} name="character-body">
       <primitive object={inst.root} />
-      {BURNS[inst.body.name] && <Burning mesh={inst.body} fire={BURNS[inst.body.name]} lit={lit} turn={turn} />}
+      {BURNS[inst.body.name] && <Burning mesh={inst.body} fire={BURNS[inst.body.name]} lit={lit} turn={turn} me={me} />}
       {turn > 0 && <Starlight size={MOB_TYPES[entity!.type!]?.bodySize ?? [1, 1, 1]} />}
       {worn && <RankWear mesh={inst.body} worn={worn} gear={gear!} />}
       {blood && entity?.elite === 'bloodlord' && <LordMist entity={entity} />}

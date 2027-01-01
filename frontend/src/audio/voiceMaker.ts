@@ -31,3 +31,12 @@ export function createVoiceMaker(ctx: BaseAudioContext): VoiceMaker {
     stop() { worker?.terminate(); worker = null; giveUp(); },
   };
 }
+
+/** A voice whoever asks plays through a chain of their own: the first ask has the helper make it, and until it is there the answer is null. */
+export function ownVoice(name: string): (ctx: BaseAudioContext) => AudioBuffer | null {
+  let made: AudioBuffer | null = null, asked = false;
+  return (ctx) => {
+    if (!asked && typeof Worker !== 'undefined') { asked = true; void createVoiceMaker(ctx).make(name).then((voice) => { made = voice; asked = voice !== null; }); }
+    return made;
+  };
+}

@@ -52,11 +52,12 @@ export function createSpace(capacity: number) {
 /** Room for each chunk of a view where the land is steepest. A view of plains takes 3,400 corners and 16,000 indices a chunk; of the four steepest of 1,600 places in the first world,
  *  cliffs (relief.ts) and all, 10,000 and 41,000; and a sixth more lies in gaps too small for the next. 44 bytes a corner and 4 an index, here and again on the card. */
 const CHUNK_VERTICES = 12_000, CHUNK_INDICES = 49_000;
-/** A phone, which sees two chunks each way, starts with what most mountains take, 24 MB and not 36, and grows once in the steepest. */
+/** A phone or a tablet, whose page is ended for what it holds, starts with what most mountains take, and grows once in the steepest: 24 MB and not 36 where it sees two chunks each
+ *  way, 40 and not 59 for three, 60 and not 88 for four. So does whatever else sees no more than two. */
 const LEAN_RADIUS = 2, LEAN_VERTICES = 8_000, LEAN_INDICES = 35_000;
 /** Buffers for a view of `radius` chunks each way and the ring it keeps behind the player: growing them later copies and
  *  sends all of the land again, a tenth of a second in the middle of a walk. */
-export const roomForView = (radius: number) => { const n = (2 * radius + 3) ** 2, lean = radius <= LEAN_RADIUS; return { vertices: n * (lean ? LEAN_VERTICES : CHUNK_VERTICES), indices: n * (lean ? LEAN_INDICES : CHUNK_INDICES) }; };
+export const roomForView = (radius: number, touch = false) => { const n = (2 * radius + 3) ** 2, lean = touch || radius <= LEAN_RADIUS; return { vertices: n * (lean ? LEAN_VERTICES : CHUNK_VERTICES), indices: n * (lean ? LEAN_INDICES : CHUNK_INDICES) }; };
 
 /** Room for an edit to add a few faces without moving the chunk. */
 const roomFor = (n: number) => Math.ceil((n + 96) / 64) * 64;

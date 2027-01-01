@@ -4,6 +4,7 @@ import { useFrame } from '@react-three/fiber';
 import { Object3D } from 'three';
 import { CYCLE_UNITS, GAME_UNITS_PER_SECOND } from '../game/dayNight.ts';
 import { worldDelta } from '../game/worldClock.ts';
+import { GameMethods } from '../GameMethods.ts';
 import { players, type Player } from '../net/players.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { shown } from '../utils/turns.ts';
@@ -35,7 +36,7 @@ function makeStag() {
       const st = useGameStore.getState(), p = st.playerPosition, here = getClimateSeed(), day = Math.floor(st.gameTime / CYCLE_UNITS), always = forced(), share = st.gameTime / CYCLE_UNITS - day;
       const late = always ? 1 : lateEnough(share);
       if (seed !== here) { seed = here; cells.clear(); leave(); }
-      if (!p || !(late > 0) || inTheDark() > 0.5 || st.missionHere) { if (round) leave(); return; }
+      if (!p || !(late > 0) || inTheDark() > 0.5 || GameMethods.mission?.apart()) { if (round) leave(); return; }
       if ((looks += delta) > 0.8) {
         looks = 0;
         const cx = Math.floor(p.x / CELL), cz = Math.floor(p.z / CELL), n = Number(here) || 0;

@@ -6,6 +6,7 @@ import { feetUnderEye } from '../combat/blowPath.ts';
 import { alliesQuery } from '../ecs/world.ts';
 import { getStance } from '../game/combatStance.ts';
 import { entityName } from '../game/creatureName.ts';
+import { bodyRadius, bodySizeOf } from '../game/mobSlide.ts';
 import { isCalm } from '../game/vitality.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { t } from '../i18n/i18n.ts';
@@ -13,14 +14,17 @@ import { me } from '../net/players.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Flat } from '../types/place.ts';
 import { atHand } from './atHand.ts';
+import { carries } from './mounts.ts';
 import { riding } from './ride.ts';
 
 /** From its skin to the hand. */
 const REACH_M = 1.5;
 /** They are always about their player: it is asked for only once they stand, and one that was patted is content for this long. One that came for nothing goes its way again. */
 const STILL_MS = 450, STILL_M = 0.12, CONTENT_MS = 40_000, WAITS_MS = 7000;
-/** Seen from behind, one right before the hero is hidden by them: it stops to one side, SIDE radians off. It is meant so near the middle of the view, as a cosine on the ground, and no farther off than this; and it stops this far from them, metres to its own edge. */
-const MEANT = 0.88, CALLS_M = 7, STOPS_M = 0.95, SIDE = 0.5, GLAD_MS = 2600;
+/** One that carries its player is patted before it is first climbed on, and then not again for so long: whoever comes back to it means to ride. */
+const RIDDEN_MS = 600_000;
+/** Seen from behind, one right before the hero is hidden by them: it stops to one side, SIDE radians off, and the wider it is the farther, up to ASIDE. It is meant so near the middle of the view, as a cosine on the ground, and no farther off than this; and it stops this far from them, metres to its own edge. */
+const MEANT = 0.88, CALLS_M = 7, STOPS_M = 0.95, SIDE = 0.5, ASIDE = 0.62, GLAD_MS = 2600;
 const content = new WeakMap<Ally, number>();
 const stood = { x: NaN, z: NaN, since: 0 };
 
@@ -29,12 +33,15 @@ function stands(): boolean {
   if (!(Math.hypot(p.x - stood.x, p.z - stood.z) < STILL_M)) Object.assign(stood, { x: p.x, z: p.z, since: now });
   return now - stood.since >= STILL_MS;
 }
-function atTheHand(): Ally | null {
+/** It wants no pat for now. */
+export const contents = (a: Ally) => { content.set(a, worldNow() + (carries(a.type) ? RIDDEN_MS : CONTENT_MS)); };
+/** The one that patMate would pat from here. */
+export function patting(): Ally | null {
   const s = useGameStore.getState(), now = worldNow();
-  if (riding() || s.beastFormActive || !isCalm(getStance(), s.lastHurtAt, now)) return null;
+  if (!stands() || riding() || s.beastFormActive || !isCalm(getStance(), s.lastHurtAt, now)) return null;
   for (const a of alliesQuery.entities) {
     const { x, y, z } = a.position;
-    if (a.health > 0 && !a.riseFor && !a.carries && !a.played && !((content.get(a) ?? 0) > now) && atHand({ x, y: y - 0.5, z }, REACH_M + (a.bodySize?.[0] ?? 1) / 2, true)) return a;
+    if (a.health > 0 && !a.riseFor && !a.carries && !a.played && !((content.get(a) ?? 0) > now) && atHand({ x, y: y - 0.5, z }, REACH_M + bodyRadius(a))) return a;
   }
   return null;
 }
@@ -55,22 +62,23 @@ export function comesToHand(look: Flat | null): (Flat & { id: Ally['id'] }) | nu
     }
     since = now;
   }
-  const off = STOPS_M + (comer?.bodySize?.[2] ?? 1) / 2;
-  const c = Math.cos(SIDE), aside = Math.sin(SIDE) * side;
-  return comer && { id: comer.id, x: p.x + (look.x * c - look.z * aside) * off, z: p.z + (look.z * c + look.x * aside) * off };
+  if (!comer) return null;
+  const off = STOPS_M + bodyRadius(comer), turn = Math.min(ASIDE, Math.max(SIDE, Math.asin(Math.min(1, (bodySizeOf(comer)[0] / 2 + 0.3) / off))));
+  const c = Math.cos(turn), aside = Math.sin(turn) * side;
+  return { id: comer.id, x: p.x + (look.x * c - look.z * aside) * off, z: p.z + (look.z * c + look.x * aside) * off };
 }
 /** What the one that patMate would pat from here is called, or null. */
-export const patOffer = (): string | null => { const a = stands() ? atTheHand() : null; return a && entityName(t, a); };
+export const patOffer = (): string | null => { const a = patting(); return a && entityName(t, a); };
 
 /** The talk verb by it. True when the press was its. */
 export function patMate(): boolean {
-  const a = atTheHand();
+  const a = patting();
   if (!a) return false;
-  const s = useGameStore.getState(), now = worldNow(), { x, y, z } = a.position, tall = a.bodySize?.[1] ?? 1;
-  content.set(a, now + CONTENT_MS);
+  const s = useGameStore.getState(), now = worldNow(), { x, y, z } = a.position, tall = bodySizeOf(a)[1];
+  contents(a);
   a.happyUntil = now + GLAD_MS;
   a.toss = { at: now, h: Math.max(0.15, 0.5 / Math.max(1, tall)), ms: 420 };
-  s.playSpatialSound?.('littleGlad', [x, y + 0.3, z], 1.1 / Math.max(0.7, tall), 26);
+  s.playSpatialSound?.('littleGlad', [x, y + 0.3, z], 1.1 / Math.min(2, Math.max(0.7, tall)), 26);
   s.triggerGPUSparks?.({ x, y: y + tall * 0.6, z }, '#FF9BC2', 18, 'arcane');
   return true;
 }

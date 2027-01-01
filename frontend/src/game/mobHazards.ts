@@ -65,6 +65,8 @@ export interface Hazard {
   /** A fire's burns so far, and the age it spares the player until. */
   ticks: number;
   spared: number;
+  /** It has found its ground: at its first step. */
+  laid?: boolean;
   /** Its mob was on this screen once. */
   seen: boolean;
   /** The drawing's own: its sheet, and how far along its age it has given off smoke. */
@@ -130,7 +132,7 @@ export function spawnHazard(spec: HazardSpec): Hazard | null {
     fx: start ? start[0] : x, fy: start ? start[1] : level, fz: start ? start[2] : z,
     ttlMs: num(spec.ttlMs, 0, 60000, LIMITS.ttlMs[kind]), tickMs: num(spec.tickMs, 100, 10000, 500),
     height: num(spec.height, 0, 30, 1.5 + way * 0.22), burn: num(spec.burn, 0, 500, Math.max(1, Math.round(damage * BURN_SHARE))),
-    age: 0, ticks: 0, spared: 0, seen: false, slot: -1, trail: 0, px: 0, py: 0, pz: 0,
+    age: 0, ticks: 0, spared: 0, laid: false, seen: false, slot: -1, trail: 0, px: 0, py: 0, pz: 0,
   };
   hazards.push(h);
   return h;
@@ -221,6 +223,7 @@ function settle(h: Hazard, world: HazardWorld) {
   if (typeof floor === 'number' && Number.isFinite(floor)) h.y = floor;
   lobAt(h, 0, _at);
   h.px = _at.x; h.py = _at.y; h.pz = _at.z;
+  h.laid = true;
 }
 
 const _at = { x: 0, y: 0, z: 0 };
@@ -254,13 +257,25 @@ export function stepHazards(ms: number, world: HazardWorld, sink: HazardSink) {
   let kept = 0;
   for (let i = 0; i < n; i++) {
     const h = hazards[i];
-    if (h.age === 0) settle(h, world);
+    if (!h.laid) settle(h, world);
     const lives = advance(h, ms, world, sink);
     if (hazards.length < n) return; // the hit ended the world it was in
     if (lives) hazards[kept++] = h;
   }
   if (kept === n) return;
   for (let i = n; i < hazards.length; i++) hazards[kept++] = hazards[i];
+  hazards.length = kept;
+}
+
+/** They go on for `ms` with nobody at the screen (net/session.ts): what strikes, lands or burns out meanwhile is gone, and no one here is judged by it. */
+export function passUnseen(ms: number) {
+  let kept = 0;
+  for (const h of hazards) {
+    h.age += ms;
+    if (h.age >= (h.kind === 'fire' ? h.ttlMs : h.warnMs)) continue;
+    if (h.kind === 'lob' && h.laid) { lobAt(h, h.age / h.warnMs, _at); h.px = _at.x; h.py = _at.y; h.pz = _at.z; } // or the way it came meanwhile is taken for one straight through a hill
+    hazards[kept++] = h;
+  }
   hazards.length = kept;
 }
 

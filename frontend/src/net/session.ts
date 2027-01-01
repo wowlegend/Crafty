@@ -7,6 +7,7 @@ import { buildSaveData, savePosition } from '../game/saveSchema.js';
 import { story } from '../game/road.ts';
 import { deeds } from '../game/playerDeeds.js';
 import { tickWorldClock } from '../game/worldClock.js';
+import { passUnseen } from '../game/mobHazards.ts';
 import type { Point, SavedSpot, Triple } from '../types/place.ts';
 import { openRoom, renewRoom, pollRoom, answerKnock, closeRoom, knock, leaveDoor, waitAnswer, STRAIGHT, inviteLink, normalizeCode, reaches, SignalError } from './signal.ts';
 import type { Knock, Room, Ticket } from './signal.ts';
@@ -185,6 +186,7 @@ function keepGoing(p: Play) {
     if (play !== p) { stop?.(); stop = null; return; }
     if (inSession()) {
       tickWorldClock();
+      passUnseen(dt * 1000); // a friend's page too: the ground holds only so many marks, and those of an hour would all strike at once when its player is back
       if (leadsWorld()) for (const f of whileAway) try { f(dt); } catch (err) { console.warn('coop: a step out of sight failed', err); }
     }
     p.tick();

@@ -7,6 +7,8 @@ import { clearPlayerPoint, setPlayerPoint } from '../../game/playerPoint.ts';
 import { ALL_RELICS, relicPlaces } from '../../game/relics.ts';
 import { livePaid } from '../../game/roadPaid.ts';
 import { GameMethods } from '../../GameMethods.ts';
+import { clearHazards, hazards } from '../../game/mobHazards.ts';
+import { whileAway } from '../../net/heartbeat.ts';
 import { act, setNetRole, type Actor } from '../../net/role.ts';
 import { me, setFriends, type Player } from '../../net/players.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
@@ -15,6 +17,7 @@ import { makeMissions } from '../missions.ts';
 import { missionRuns } from '../live.ts';
 import { sitesHere } from '../ward.ts';
 import { followed } from '../../ui/following.ts';
+import { bellAt } from './bells.ts';
 import { AGAIN, dayOf, flightOf, isleOf, LAST, payOf, roadOf, SONG, songOf } from './rules.ts';
 import { groundAt, LANDS_AT, singerAt } from './shape.ts';
 import type { RoadRun } from './run.ts';
@@ -170,6 +173,18 @@ describe('an island', () => {
     expect(livePaid({ day: 20818, lit: 5, far: 8 })?.most, 'a save from before').toBe(8);
   });
 
+  it('answers the key as the button says, by the lantern home with a star in the air too, and gives nobody a power before its stone has risen', () => {
+    const [at, side] = where('volley');
+    goUp(); put(at, side); live(11);
+    const b = road.back()!, stand = () => setPlayerPoint({ x: b.x, y: b.y + 1.6, z: b.z }), flies = () => { const star = road.trial()!.king!().star; return !!star && !star.goes && star.grows === undefined; };
+    stand(); for (let i = 0; i < 400 && !(flies() && road.offer() === 'act.lanterns.home'); i++) live(0.05, stand);
+    expect([flies(), road.use(), road.ride()?.lands]).toEqual([true, true, 'home']);
+    setState({ missions: {} }); road.reset(); live(1); goUp(); clears(); road.ask('lit', 0);
+    let rose = 0, took = 0;
+    live(6, () => { const o = road.offers()[1]; if (!o || took) return; rose ||= clock; setPlayerPoint({ x: o.x, y: o.y + 1.6, z: o.z + 3 }); road.use(); if (!road.offers().length) took = clock; });
+    expect(took - rose).toBeGreaterThan(650);
+  });
+
   it('whose stones sing helps one who cannot: after two wrong answers the next one glows', () => {
     const [at, side] = where('song');
     goUp(); put(at, side); live(8); clears();
@@ -247,6 +262,31 @@ describe('friends on the road', () => {
       }
       setNetRole('solo'); friend(null); clears(); setState({ missions: {}, roadTold: null });
     }
+  });
+
+  /** The host has gone home from the road, and a friend of level 1 stands alone at `x`, `z` of the island with that trial. */
+  const friendAlone = (trial: string, x: number, z: number) => {
+    const [at, side] = where(trial), stands = () => friend({ ...spot(x, z), self: false, level: 1 });
+    road.reset(); setNetRole('solo'); setState({ missions: {} }); friend(null); clears(); live(1);
+    goUp(); setNetRole('host' as never); stands(); road.catches('zombie'); live(1); setPlayerPoint({ x: 0, y: 21.7, z: 6 });
+    put(at, side); stands(); live(1);
+    expect(me().y).toBeLessThan(30);
+  };
+  it('have the sky strike on while the host looks at another tab, which draws no frame', () => {
+    const b = bellAt(0);
+    friendAlone('bells', b.x + 1.5, b.z);
+    for (let i = 0; i < 20 * 20; i++) { clock += 50; for (const beat of whileAway) beat(0.05); if (i % 20 === 0) missions.tick(); }
+    expect(road.trial()!.view().n).toBe(3);
+  });
+  it('are hurt by a share of their own health and not of a strong host\'s, who feels none of it at home', () => {
+    const stops = vi.fn();
+    for (const trial of ['bells', 'volley']) {
+      friendAlone(trial, 0, 6); setState({ maxHealth: 490, triggerHitstop: stops as never }); clearHazards(); live(12);
+      expect(hazards.length && Math.max(...hazards.map((h) => h.damage)), trial).toBeLessThan(25);
+      expect(hazards.length, trial).toBeGreaterThan(0);
+    }
+    live(40, () => { const { king, more, ring } = road.trial() ?? {}, star = king?.().star, f = spot(0, 6); if (star && !star.goes && star.grows === undefined && Math.hypot(star.x - f.x, star.z - f.z) < 3) ring!(more!()[0]!); });
+    expect(run().phase, 'the king is down').not.toBe('trial'); expect(stops).not.toHaveBeenCalled();
   });
 
   it('see the star of the stone king fly', () => {

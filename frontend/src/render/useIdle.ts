@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 
-const TOUCHES = ['pointerdown', 'pointermove', 'keydown', 'wheel'] as const;
+const TOUCHES = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'visibilitychange'] as const;
 
-/** True once `ms` have passed with no pointer, wheel or key, while `on`; any of them makes it false again. */
+/** True once `ms` have passed with no pointer, wheel or key, while `on`; any of them makes it false again, and so does a look at the page again. */
 export function useIdle(on: boolean, ms: number): boolean {
   const [idle, setIdle] = useState(false);
   useEffect(() => {

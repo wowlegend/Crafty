@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { hazards, spawnHazard, castHazard, clearHazards, stepHazards, hazardKey, lobAt, MARK_CAP, LOB_CAP, FIRE_CAP } from './mobHazards.ts';
+import { hazards, spawnHazard, castHazard, clearHazards, stepHazards, passUnseen, hazardKey, lobAt, MARK_CAP, LOB_CAP, FIRE_CAP } from './mobHazards.ts';
 import type { HazardSink, HazardSpec, HazardWorld } from './mobHazards.ts';
 import type { Mob } from '../ecs/entity.ts';
 import { net } from '../net/role.ts';
@@ -222,5 +222,31 @@ describe('the list', () => {
     castHazard({ kind: 'slam', x: 0, y: 40, z: 0 });
     castHazard({ kind: 'slam', x: NaN, y: 40, z: 0 });
     expect(sent).toEqual(['slam']);
+  });
+});
+
+describe('with nobody at the screen', () => {
+  it('marks go by and strike nobody, and there is room for the next', () => {
+    for (let i = 0; i < MARK_CAP; i++) slam();
+    expect(slam(), 'the ground holds no more').toBeNull();
+    for (let t = 0; t < 1000; t += 50) passUnseen(50);
+    expect([hazards.length, hurts, told]).toEqual([0, [], []]);
+    expect(slam()).not.toBeNull();
+  });
+  it('what is still to come when the player is back comes in its time', () => {
+    slam(); play(100); passUnseen(700);
+    play(60);
+    expect(hurts).toEqual([]);
+    play(60);
+    expect(hurts).toHaveLength(1);
+  });
+  it('a stone that flew over a hill meanwhile is not stopped by it', () => {
+    world.blocked = (a, b) => a.x > 5 && b.x < 5 && Math.min(a.y, b.y) < 42; // a hill at x 5, lower than its arc
+    for (const before of [0, 50]) {
+      told = [];
+      spawnHazard({ kind: 'lob', x: 0, z: 0, from: [10, 40, 0], warnMs: 1000, height: 8, ttlMs: 0, owner: 7 });
+      play(before); passUnseen(900 - before); play(200);
+      expect(told).toEqual(['landed']);
+    }
   });
 });

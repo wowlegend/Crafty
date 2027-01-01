@@ -25,8 +25,8 @@ export interface Walk { /** Once round, metres. */ long: number; /** x, z, the w
 /** How much of the land within `reach` metres of a place players changed, in cells they dug; one they built counts for ten. */
 type Made = (x: number, z: number, reach: number) => number;
 
-/** Lays its way: round the Hearth, by the gentlest ground there is. */
-export function layWalk(groundAt: GroundAt): Walk {
+/** Lays its way: round the Hearth, by the gentlest ground there is. `taken`: whether something of the world's own stands at a place, which it does not lie down on. */
+export function layWalk(groundAt: GroundAt, taken: (x: number, z: number) => boolean = () => false): Walk {
   const N = 96, lie = Array.from({ length: N }, (_, i) => Array.from({ length: LANES }, (_, j) => {
     const a = BEGINS + (i / N) * Math.PI * 2, r = NEAR + j * LANE, at = (da: number, dr: number) => groundAt(Math.sin(a + da) * (r + dr), -Math.cos(a + da) * (r + dr)), all = [at(0, 0), at(0.045, 0), at(-0.045, 0), at(0, 25), at(0, -25), at(0, 12), at(0, -12)];
     return { mean: all.reduce((p, q) => p + q, 0) / 7, cost: Math.max(0, Math.max(...all) - Math.min(...all) - 7) * 0.3 + Math.max(0, DEEP - Math.min(...all)) * 4 + Math.abs(r - KEEPS(a)) * 0.03 };
@@ -61,12 +61,12 @@ export function layWalk(groundAt: GroundAt): Walk {
     high.push((sides[0]! + sides[1]! + sides[2]!) / 6 + Math.max(...sides) / 2); // over the higher of its two sides, or it would walk with that arm folded
   }
   for (let m = 0; m < long; m++) { let sum = 0; for (let k = -24; k <= 24; k += 3) sum += high[(m + k + long) % long]!; path[m * 4 + 3] = sum / 17; }
-  return { long, path, groundAt, rests: BEDS.map(([from, to]) => bedOf(path, long, groundAt, from, to)) };
+  return { long, path, groundAt, rests: BEDS.map(([from, to]) => bedOf(path, long, groundAt, taken, from, to)) };
 }
 /** For what shares of its round a bed is looked for. */
 const BEDS = [[0.12, 0.46], [0.56, 0.92]] as const;
-/** The most level dry land on its way between two shares of it. */
-function bedOf(path: Float32Array, long: number, groundAt: GroundAt, from: number, to: number) {
+/** The most level dry land on its way between two shares of it that nothing stands on. */
+function bedOf(path: Float32Array, long: number, groundAt: GroundAt, taken: (x: number, z: number) => boolean, from: number, to: number) {
   let best = { at: 0, y: 0, cost: Infinity };
   for (let m = Math.round(from * long); m < to * long; m += 9) {
     const [x, z, way] = [path[m * 4]!, path[m * 4 + 1]!, path[m * 4 + 2]!], high: number[] = [], under: number[] = [];
@@ -74,7 +74,9 @@ function bedOf(path: Float32Array, long: number, groundAt: GroundAt, from: numbe
       const y = groundAt(x + Math.sin(way) * f + Math.cos(way) * l, z + Math.cos(way) * f - Math.sin(way) * l);
       high.push(y); if (Math.abs(l) < 20 && Math.abs(f) < 20) under.push(y);
     }
-    const low = Math.min(...high), cost = Math.max(...high) - low + Math.max(0, SEA_LEVEL + 1 - low) * 6;
+    const low = Math.min(...high);
+    let cost = Math.max(...high) - low + Math.max(0, SEA_LEVEL + 1 - low) * 6;
+    for (let f = -42; f <= 54 && cost < best.cost; f += 6) for (let l = -30; l <= 30; l += 6) if (taken(x + Math.sin(way) * f + Math.cos(way) * l, z + Math.cos(way) * f - Math.sin(way) * l)) cost += 5;
     if (cost < best.cost) best = { at: m, y: under.reduce((p, q) => p + q, 0) / under.length, cost };
   }
   return { at: best.at, y: best.y };

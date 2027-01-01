@@ -2,21 +2,20 @@
 //
 // Only the seed and the edits cross to a friend: each page makes the ground from its own code. The game is deployed many times
 // a day, so a build's number would keep out friends whose games agree. This says what must agree instead: the ground a seed
-// gives, what grows on it and the caves in it, the blocks' numbers, the state packet's layout and what is told by its place in a list. Two pages whose marks differ would
-// each stand in the other's hills.
+// gives, what grows on it and the caves in it, the missions' places and the islands of the Lantern Road, the blocks' numbers,
+// the state packet's layout and what is told by its place in a list. Two pages whose marks differ would each stand in the
+// other's hills.
 import { BLOCK_ID } from '../world/blockIds.js';
 import { carveCaves, pocketVeins } from '../world/caves/carve.ts';
 import { FIELD_M, cavesNear, homeCaves } from '../world/caves/where.ts';
 import { CHUNK_AREA, CHUNK_VOLUME, chunkOf } from '../world/chunkLayout.js';
 import { columnSurface } from '../world/columnSurface.js';
-import { landBeforeMissions } from '../world/heightAt.js';
 import { stampHomeAnchor, stampHub } from '../world/homeAnchor.js';
 import { withRingAhead } from '../world/ringSpot.ts';
 import { makeWorldNoise, vegRandom } from '../world/worldNoise.js';
 import { LAWS } from '../world/law.ts';
 import { CARVED, FIRST_WORLD_SEED } from '../world/worldSeed.ts';
-import { missionSites } from '../missions/sites.js';
-import { missionRooms, otherRooms } from '../missions/stamp.ts';
+import { markMissions } from '../missions/mark.ts';
 import { plantCacti } from '../world/cactusSpots.ts';
 import { TREE_KIND } from '../world/treeKinds.ts';
 import { CUT, SCALE } from '../world/treeCut.ts';
@@ -45,16 +44,11 @@ function markOf(seed: number, lists: string): string {
     }
   }
 
-  // What is built into it: the Hearth and the outpost, and each mission's rooms where they stand.
+  // What is built into it: the Hearth and the outpost, and what the missions stand there and hang over it.
   const cells = (data: Uint8Array) => { for (let i = 0; i < data.length; i++) if (data[i]) { add(i); add(data[i]); } };
   const blocks = new Uint8Array(CHUNK_VOLUME);
   for (const cx of [-1, 0]) for (const cz of [-1, 0]) { blocks.fill(0); stampHomeAnchor(blocks, cx, cz); stampHub(blocks, cx, cz); cells(blocks); }
-  const sites = missionSites(noise2D, landBeforeMissions(noise2D)) as Record<string, { x: number; z: number; turn: number; floor: number }>;
-  for (const [id, { x, z, turn, floor }] of Object.entries(sites)) {
-    for (const v of [x, z, turn, floor]) add(v);
-    const rooms = missionRooms(id);
-    if (rooms) cells(rooms.data);
-  }
+  markMissions(add, noise2D);
 
   // And what is hollowed out of it: where each cave runs, those round home and one of the country's, and one hall as it is carved, with the ore in
   // its walls and in the rock about it. All of them, also those that the world this page stands in does without.
@@ -68,7 +62,7 @@ function markOf(seed: number, lists: string): string {
     cells(blocks);
   }
 
-  // What grows on it, in some chunks a good way apart and as great trees, the island in the air, and what is hollow in Skull Rock. What is kept bare is left out: old places
+  // What grows on it, in some chunks a good way apart and as great trees. What is kept bare is left out: old places
   // and caves are those of the world this page stands in.
   const hash = (x: number, z: number, salt: number) => vegRandom(seed, x, z, salt), surfaceAt = (x: number, z: number) => { const c = columnSurface(noise2D, x, z); return { y: c.surfaceY, block: c.surfaceBlock }; };
   for (let i = 0; i < 90; i++) {
@@ -78,7 +72,6 @@ function markOf(seed: number, lists: string): string {
   }
   for (const t of greatTreesNear(noise2D, hash, 0, 0, 900)) { add(t.x); add(t.z); }
   for (const of of [CUT, SCALE]) for (const pair of Object.values(of)) for (const v of pair) add(Math.round(v * 100));
-  for (const v of otherRooms(noise2D, landBeforeMissions(noise2D))) add(v);
 
   const at = { x: 1, y: 2, z: 3 };
   const packet = encodeState({

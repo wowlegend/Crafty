@@ -2,7 +2,7 @@
 // account and no server: the link holds the world itself.
 import { useEffect, useRef, useState } from 'react';
 import { useT, type Line } from '../../i18n/i18n.ts';
-import { LINK_HOLDS, keepAsFile, landWorlds, linkOf, packWorlds, toClipboard, type Landed } from '../../game/worldCode.ts';
+import { LINK_HOLDS, keepAsFile, landsAllHere, landWorlds, linkOf, packWorlds, toClipboard, type Landed } from '../../game/worldCode.ts';
 import { isTouchDevice } from '../../input/touchDevice.ts';
 import { Button, Icon } from '../primitives/index.ts';
 
@@ -11,18 +11,23 @@ type Say = (ok: boolean, key: Line) => void;
 /** What a world's row says when it is to be taken along: the link is made before the press, since a clipboard is given only inside one. */
 export function TakeWorld({ id, name, say, onDone }: { id: string; name: string; say: Say; onDone: () => void }) {
   const t = useT();
-  const [code, setCode] = useState<string | null>(null);
-  useEffect(() => { void packWorlds([id]).then((made) => { if (made) setCode(made); else say(false, 'worlds.gone'); }); }, [id, say]);
-  const copy = () => { if (code) void toClipboard(linkOf(code)).then((ok) => { say(ok, ok ? 'worlds.linkCopied' : 'worlds.noClipboard'); if (ok) onDone(); }); };
-  // Past what every browser opens, a link would be copied and lead nowhere: the file holds any of them.
+  const [code, setCode] = useState<string | null>(null), [link, setLink] = useState<string | null>(null);
+  useEffect(() => { void (async () => {
+    const made = await packWorlds([id]), short = made && made.length > LINK_HOLDS ? await packWorlds([id], false, LINK_HOLDS) : made;
+    if (!made) { say(false, 'worlds.gone'); return; }
+    setLink(short && short.length <= LINK_HOLDS ? short : null);
+    setCode(made);
+  })(); }, [id, say]);
+  const copy = () => { if (link) void toClipboard(linkOf(link)).then((ok) => { say(ok, ok ? 'worlds.linkCopied' : 'worlds.noClipboard'); if (ok) onDone(); }); };
+  // Past what every browser opens, a link would be copied and lead nowhere: the file holds any of them, and a link may still hold one without its lands.
   const tooLong = !!code && code.length > LINK_HOLDS;
   const keep = () => { if (code) void keepAsFile(code, isTouchDevice()).then((ok) => { if (ok) onDone(); }); };
   return (
     <div className="world-ask" role="group" aria-label={t('worlds.take')}>
-      <p>{t(tooLong ? 'worlds.takeFile' : 'worlds.takeWhat', { name })}</p>
+      <p>{t(!tooLong ? 'worlds.takeWhat' : link ? 'worlds.takeLands' : 'worlds.takeFile', { name })}</p>
       <Button variant="secondary" onClick={onDone}>{t('worlds.cancel')}</Button>
       <Button variant={tooLong ? 'primary' : 'secondary'} disabled={!code} onClick={keep} data-testid="world-keep-file">{t('worlds.asFile')}</Button>
-      {!tooLong && <Button variant="primary" disabled={!code} onClick={copy} data-testid="world-copy-link">{t('worlds.copyLink')}</Button>}
+      {(!tooLong || link) && <Button variant={tooLong ? 'secondary' : 'primary'} disabled={!code} onClick={copy} data-testid="world-copy-link">{t('worlds.copyLink')}</Button>}
     </div>
   );
 }
@@ -35,7 +40,7 @@ export function BringWorlds({ say, onLanded, onDone }: { say: Say; onLanded: (la
   const land = async (text: string) => {
     const landed = await landWorlds(text, { asItWas: true });
     if (!landed) { say(false, 'worlds.notOne'); return false; }
-    say(landed.full === 0, landed.full ? 'worlds.noRoom' : landed.had === landed.ids.length ? 'worlds.hadIt' : 'worlds.brought');
+    say(landed.full === 0 && landsAllHere(landed), landed.full ? 'worlds.noRoom' : !landsAllHere(landed) ? 'worlds.landsStay' : landed.had === landed.ids.length ? 'worlds.hadIt' : 'worlds.brought');
     onLanded(landed);
     return true;
   };

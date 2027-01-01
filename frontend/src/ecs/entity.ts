@@ -83,6 +83,8 @@ interface Body extends Marks {
   windupUntil?: number;
   /** It neither moves nor strikes until then, world. */
   staggerUntil?: number;
+  /** A parry turned its blow then, world. */
+  parriedAt?: number;
   /** Beaten, and spared: it lies there until then, world, for whoever would bind it (game/spare.ts); set once in its life. */
   beatenUntil?: number;
   /** Held or thrown (powers/bodies.ts): the main thread owns where it is. */
@@ -351,7 +353,7 @@ export type LootDrop = Pickup & {
   strike?: { n: number; at: number; readonly won: CrateHeld; burstAt?: number; told?: boolean; dim?: boolean };
   /** One that bites, awake (night/crateBites.ts): its age at its next bite, and whether it is coming after somebody. */
   bites?: { next: number; hops?: boolean };
-  /** One on its way to its player (night/crateHops.ts): this hop, and its age as it came down from the last one. */
+  /** One on its way to its player (night/crateHops.ts): this hop, and its age as it came down from the last one, without end for one that was laid where it is. */
   hop?: { from: Point; to: Point; at: number } | undefined; hoppedAt?: number;
   /** A friend's crate, whose blows are theirs: this page only shows them. */
   of?: PlayerId;

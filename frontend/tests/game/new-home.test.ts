@@ -4,11 +4,14 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { HOME, inLinks, leftBehind, moveHome, nextTrip, titleWay } from '../../src/game/newHome.ts';
 import { arriveWithWorlds } from '../../src/game/worldArrival.ts';
 import { packWorlds, worldsWorthTaking } from '../../src/game/worldCode.ts';
-import { deleteWorld, keepWorldCopy, listWorlds, readWorld, worldCopy, writeWorld } from '../../src/game/worldSaves.ts';
+import { deleteWorld, keepWorldCopy, landsOf, listWorlds, readLand, readWorld, worldCopy, writeLand, writeWorld } from '../../src/game/worldSaves.ts';
 
+/** A browser's storage, whose keys are its own as in a page. */
 function browser(room = 5e6) {
-  const held = new Map<string, string>(), used = () => [...held].reduce((n, [k, v]) => n + k.length + v.length, 0);
-  return { getItem: (k: string) => held.get(k) ?? null, removeItem: (k: string) => { held.delete(k); }, setItem: (k: string, v: string) => { if (used() - (held.get(k)?.length ?? 0) + v.length > room) throw new DOMException('full', 'QuotaExceededError'); held.set(k, String(v)); }, all: () => Object.fromEntries(held) };
+  const used = () => Object.entries(held).reduce((n, [k, v]) => n + k.length + v.length, 0);
+  const does = { getItem: (k: string) => (Object.hasOwn(held, k) ? held[k] : null), removeItem: (k: string) => { delete held[k]; }, setItem: (k: string, v: string) => { if (used() - (does.getItem(k)?.length ?? 0) + v.length > room) throw new DOMException('full', 'QuotaExceededError'); held[k] = String(v); }, all: (): Record<string, string> => ({ ...held }) };
+  const held = Object.create(does) as Record<string, string>;
+  return held as unknown as typeof does;
 }
 const G = globalThis as unknown as { localStorage: unknown; location: unknown; history: unknown; window: { sessionStorage: unknown; __home?: Promise<{ open?: unknown } | null> } };
 /** A world as the game saves it, and with what no version knows yet. */
@@ -158,4 +161,54 @@ it('settings come along where there is no world, and a world as it was before a 
   old = browser(); home = browser(); old.setItem('crafty_settings', '{"volume":0.3}');
   await follow('https://crafty-game.vercel.app/');
   expect(home.getItem('crafty_settings')).toBe('{"volume":0.3}');
+});
+
+/** A land under a law as its world keeps it, with so many blocks set there. */
+const land = (blocks: number) => ({ world_data: { blocks: Array.from({ length: blocks }, (_, i) => [`${(i * 7919) % 9973}_20_${i}`, (i * 31) % 97]) }, chests: [], game_state: { worldSeed: 5 }, nightCount: 1 });
+
+it('a land that the hero flew to goes on with its world as it was left at the old address; where that has no room, what is here stays whole, and the way back is shown', async () => {
+  const at = 'https://crafty-game.vercel.app/', back = { say: 'menu.leftBehind', to: 'crafty-game.vercel.app', href: 'https://crafty-game.vercel.app/?stay' };
+  writeLand('local_2', 'moon', land(40));
+  const first = (await follow(at))[1].at;
+  expect(readLand('local_2', 'moon')).toEqual(land(40));
+  home = Object.assign(browser(700_000), home.all());
+  const day = async (n: number, moon: object) => { G.localStorage = old; put('local_2', n, `2026-12-${n + 14}T10:00:00Z`); writeLand('local_2', 'moon', moon); return (await follow(at)).at(-1)?.said; };
+  expect([await day(10, land(60)), readLand('local_2', 'moon')]).toEqual(['menu.moved', land(60)]);
+  await visit(first);
+  expect(readLand('local_2', 'moon'), 'the page of the day before, opened again').toEqual(land(60));
+  G.localStorage = home; put('local_9', 5, '2026-12-01T10:00:00Z', 0, 400_000);
+  expect([await day(11, land(20_000)), readLand('local_2', 'moon'), readWorld('local_2')?.progression?.level, await titleWay()]).toEqual([null, land(60), 11, back]);
+  deleteWorld('local_9');
+  expect([(await follow(at)).at(-1)?.said, readLand('local_2', 'moon'), await titleWay()]).toEqual(['menu.moved', land(20_000), null]);
+  expect(listWorlds().map((w) => w.id).sort()).toEqual(['local_1', 'local_2']);
+  put('local_2', 20, '2027-01-02T10:00:00Z'); writeLand('local_2', 'moon', land(7)); // played on here: the next from there comes in beside it
+  await day(12, land(90));
+  expect(listWorlds().map((w) => [readWorld(w.id)?.progression?.level, readLand(w.id, 'moon')]).sort()).toEqual([[12, land(90)], [20, land(7)], [3, null]]);
+});
+
+it('a world that fits a link only without its lands goes without them, and the title says where they are', async () => {
+  const at = 'https://crafty-game.vercel.app/', most = 40_000;
+  writeLand('local_2', 'moon', land(20_000));
+  const links = (await inLinks(worldsWorthTaking(), most))!;
+  expect(links.every((l) => l.length <= most)).toBe(true);
+  for (const [i, link] of links.entries()) await visit(`${HOME}/?moved=${i + 1}.${links.length}.0#${link}`);
+  expect([listWorlds().length, landsOf('local_2'), (await titleWay())?.say]).toEqual([2, [], 'menu.leftBehind']);
+  await follow(at);
+  expect([readLand('local_2', 'moon'), await titleWay()]).toEqual([land(20_000), null]);
+});
+
+/** A land that no packing makes smaller, so many letters long. */
+const long = (letters: number) => ({ ...land(3), chests: [['1_1_1', { inventory: {}, name: Array.from({ length: letters / 8 }, (_, i) => String(Math.imul(i + 3, 2654435761) >>> 0).slice(0, 8).padStart(8, '0')).join('') }]] });
+
+it('the way back to lands that fit no link is shown each time, not only the first', async () => {
+  writeLand('local_2', 'moon', long(1_700_000));
+  for (let day = 0; day < 2; day++) { await follow('https://crafty-game.vercel.app/'); expect([listWorlds().length, landsOf('local_2'), (await titleWay())?.say]).toEqual([2, [], 'menu.leftBehind']); }
+});
+
+it('where there is not room for all, every world comes before any land', async () => {
+  for (const i of [3, 4]) put(`local_${i}`, i, `2026-12-2${i}T12:00:00Z`, 0, 800_000);
+  for (const law of ['moon', 'ash']) writeLand('local_4', law, long(600_000));
+  home = browser(2_750_000);
+  await follow('https://crafty-game.vercel.app/');
+  expect([listWorlds().map((w) => w.id).sort(), (await titleWay())?.say]).toEqual([['local_1', 'local_2', 'local_3', 'local_4'], 'menu.leftBehind']);
 });
