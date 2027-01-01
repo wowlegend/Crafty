@@ -330,10 +330,10 @@ export const LOOK = {
   // Over the lake to the wave that never fell, under its lip and through its hall; from the hill by the village as the sun goes down behind it; and by night.
   wave: { size: [1280, 720], at: 0.17, weather: 'fair', seconds: 24, where: onWave, each: calm, wait: 16000,
     camera: (t, p) => ({ eye: inWorld(p, byWave(along([[-62, 5, 92], [-30, 2.2, 62], [8, 2, 34], [34, 2.4, 17], [60, 3, 20]], t))), look: inWorld(p, byWave(along([[-8, 20, 0], [-10, 24, 0], [14, 26, 2], [66, 14, 16], [90, 12, 24]], t))), fov: 66 }) },
-  'wave-hall': { size: [1280, 720], at: 0.078, weather: 'fair', seconds: 18, where: onWave, each: calm, wait: 16000,
+  'wave-hall': { size: [1280, 720], at: 0.135, weather: 'fair', seconds: 18, where: onWave, each: calm, wait: 16000,
     camera: (t, p) => ({ eye: inWorld(p, byWave(along([[66, 3, 30], [46, 2.6, 22], [22, 2.6, 19]], t))), look: inWorld(p, byWave(along([[10, 14, 12], [-18, 20, 6], [-34, 22, 2]], t))), fov: 70 }) },
   'wave-dusk': { size: [1280, 720], at: 0.474, weather: 'fair', seconds: 18, where: onWave, each: calm, wait: 16000,
-    camera: (t, p) => ({ eye: inWorld(p, byWave(along([[-14, 21, 150], [-10, 16, 120], [-4, 4, 84]], t))), look: inWorld(p, byWave(along([[0, 22, 0], [0, 24, 0], [-4, 26, 0]], t))), fov: 60 }) },
+    camera: (t, p) => ({ eye: inWorld(p, byWave(along([[-14, 24, 150], [-11, 25, 122], [-7, 22, 98], [-4, 13, 74]], t))), look: inWorld(p, byWave(along([[0, 22, 0], [0, 24, 0], [-4, 26, 0]], t))), fov: 60 }) },
   'wave-night': { size: [1280, 720], at: 0.7, weather: 'fair', seconds: 18, where: onWave, each: calm, wait: 16000,
     camera: (t, p) => ({ eye: inWorld(p, byWave(along([[-22, 2.2, 66], [4, 2.4, 38], [19, 3, 23]], t))), look: inWorld(p, byWave(along([[0, 26, 0], [-8, 30, 0], [-20, 32, -2]], t))), fov: 66 }) },
   // Low along a bank of the terraced fields (world/terraces.ts) in the morning, and from the top of them as the day ends.

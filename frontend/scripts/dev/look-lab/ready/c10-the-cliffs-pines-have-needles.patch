@@ -29,10 +29,10 @@ index c8f87e886e..c146754a7c 100644
    }
  });
 diff --git a/frontend/src/render/coverPropNodeMaterial.ts b/frontend/src/render/coverPropNodeMaterial.ts
-index 9d8d8285a6..a573e2ee27 100644
+index 8e26e42d4f..08ae6283eb 100644
 --- a/frontend/src/render/coverPropNodeMaterial.ts
 +++ b/frontend/src/render/coverPropNodeMaterial.ts
-@@ -140,6 +140,8 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
+@@ -144,6 +144,8 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
      gone({ stands: true, short: 0, size: 0.45, cuts: true }).discard(); // a boulder between the lens and the hero opens, one they lie against too; one beside them stays stone
      const rib = select(leaf.z.lessThan(-4.5), vec3(0.66, 0.56, 0.36), albedo.mul(1.25).add(vec3(0.05, 0.07, 0.02))), dry = mix(vec3(1), vec3(0.95, 0.5, 0.28), max(cut.z.negate(), 0));
      const c = select(barked, barkPaint(albedo.mul(1.5), texel), select(worn, leafPaint(albedo, texel), mix(albedo.mul(cut.y), rib, max(cut.z, 0)).mul(dry))).toVar();

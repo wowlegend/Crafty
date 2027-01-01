@@ -61,7 +61,7 @@ index 6c9ca749ea..e90e5d7d8c 100644
  
  /** The way the wind blows over a leg: against whoever walks it, a little across. */
 diff --git a/frontend/src/render/TorrentsView.tsx b/frontend/src/render/TorrentsView.tsx
-index 209e1e2a24..95573e13ad 100644
+index 209e1e2a24..73291e6011 100644
 --- a/frontend/src/render/TorrentsView.tsx
 +++ b/frontend/src/render/TorrentsView.tsx
 @@ -13,9 +13,14 @@ import { createFallsBed, HEARD } from '../audio/fallsBed.ts';
@@ -79,7 +79,7 @@ index 209e1e2a24..95573e13ad 100644
  const geometryOf = ({ data, index, ball: [x, y, z, radius] }: Shape) => {
    const g = new THREE.BufferGeometry();
    for (const [name, numbers, size] of data) g.setAttribute(name, new THREE.BufferAttribute(numbers, size));
-@@ -24,47 +29,49 @@ const geometryOf = ({ data, index, ball: [x, y, z, radius] }: Shape) => {
+@@ -24,47 +29,50 @@ const geometryOf = ({ data, index, ball: [x, y, z, radius] }: Shape) => {
    return g;
  };
  
@@ -90,12 +90,12 @@ index 209e1e2a24..95573e13ad 100644
    const group = useRef<THREE.Group>(null);
 -  const kit = useMemo(() => ({ bed: createFallsBed(), heard: 0, water: torrentMaterial(), spray: sprayMaterial(), stone: surface('rock', { color: '#BDBBB2', shaded: true, rough: 0.55, tile: 1.7 }), seed: NaN, /** What stands on the chunks that have been looked at for a brook, and at which version of them all. */ seen: new WeakSet<Cover>(), land: -1, cells: new Map<string, Found | null>(), worker: null as Helper | null, looking: false, /** The square all of whose neighbours are known. */ cx: NaN, cz: NaN }), []);
 -  const drop = (found: Found | null | undefined) => { if (found) { found.group.removeFromParent(); for (const m of found.group.children) (m as THREE.Mesh).geometry.dispose(); } };
-+  const kit = useMemo(() => ({ bed: createFallsBed(), heard: 0, water: torrentMaterial(), spray: sprayMaterial(), stone: surface('rock', { color: '#BDBBB2', shaded: true, rough: 0.55, tile: 1.7 }), seed: NaN, /** What stands on the chunks that have been looked at for a brook, and at which version of them all. */ seen: new WeakSet<Cover>(), land: -1, cells: new Map<string, Found[]>(), worker: null as Helper | null, looking: false, /** The square all of whose neighbours are known. */ cx: NaN, cz: NaN }), []);
++  const kit = useMemo(() => ({ bed: createFallsBed(), heard: 0, water: torrentMaterial(), sheet: torrentMaterial(true), spray: sprayMaterial(), stone: surface('rock', { color: '#BDBBB2', shaded: true, rough: 0.55, tile: 1.7 }), seed: NaN, /** What stands on the chunks that have been looked at for a brook, and at which version of them all. */ seen: new WeakSet<Cover>(), land: -1, cells: new Map<string, Found[]>(), worker: null as Helper | null, looking: false, /** The square all of whose neighbours are known. */ cx: NaN, cz: NaN }), []);
 +  const all = () => [...kit.cells.values()].flat();
 +  const drop = (found: Found) => { found.group.removeFromParent(); for (const m of found.group.children) (m as THREE.Mesh).geometry.dispose(); falls.delete(found.key); };
    const rest = () => { kit.worker?.terminate(); kit.worker = null; kit.looking = false; kit.cx = NaN; };
 -  useEffect(() => () => { rest(); for (const f of kit.cells.values()) drop(f); kit.cells.clear(); falls.clear(); kit.bed.stop(); kit.water.dispose(); kit.spray.dispose(); }, [kit]);
-+  useEffect(() => () => { rest(); for (const f of all()) drop(f); kit.cells.clear(); falls.clear(); ruinsHere.tell([], 'falls'); kit.bed.stop(); kit.water.dispose(); kit.spray.dispose(); }, [kit]);
++  useEffect(() => () => { rest(); for (const f of all()) drop(f); kit.cells.clear(); falls.clear(); ruinsHere.tell([], 'falls'); kit.bed.stop(); kit.water.dispose(); kit.sheet.dispose(); kit.spray.dispose(); }, [kit]);
  
 +  const gardens = () => ruinsHere.tell(all().flatMap((f) => (f.near ? f.hung : [])), 'falls');
    const stand = (key: string, cover: Cover) => { kit.seen.add(cover); loadedCover.set(key, cover); };
@@ -119,7 +119,8 @@ index 209e1e2a24..95573e13ad 100644
 -      }
 -      kit.cells.set(`${cx}_${cz}`, found);
 +      kit.cells.set(`${cx}_${cz}`, made.map(({ key, torrent, biome, ...m }): Found => {
-+        const water = new THREE.Mesh(geometryOf(m.water), kit.water), spray = new THREE.Mesh(geometryOf(m.spray), kit.spray), stones = new THREE.Mesh(geometryOf(m.stones), kit.stone), foot = torrent.strands[0]!.at(-1)!;
++        const water = new THREE.Mesh(geometryOf(m.water), [kit.sheet, kit.water]), runs = m.water.runs ?? 0, spray = new THREE.Mesh(geometryOf(m.spray), kit.spray), stones = new THREE.Mesh(geometryOf(m.stones), kit.stone), foot = torrent.strands[0]!.at(-1)!;
++        water.geometry.addGroup(0, runs, 0); water.geometry.addGroup(runs, Infinity, 1);
 +        water.name = 'torrent'; spray.name = 'torrent-spray'; water.renderOrder = 1; spray.renderOrder = 3; water.receiveShadow = !torrent.ring; stones.receiveShadow = true; stones.name = 'torrent-stones';
 +        const beds = bedsOf(torrent);
 +        for (const [chunk, bed] of beds) { const cover = loadedCover.chunks.get(chunk); if (cover && kit.seen.has(cover)) stand(chunk, washed(chunk, cover, bed)); }
@@ -150,7 +151,7 @@ index 209e1e2a24..95573e13ad 100644
          const p = way[i]!, dx = p.x - camera.position.x, dz = p.z - camera.position.z, d = Math.hypot(dx, p.y - camera.position.y, dz), e = camera.matrixWorld.elements;
          if (d < near) { near = d; right = (dx * e[0]! + dz * e[2]!) / Math.max(1, d); }
        }
-@@ -77,22 +84,25 @@ export function TorrentsView() {
+@@ -77,22 +85,25 @@ export function TorrentsView() {
          const d = Math.hypot((cx + i + 0.5) * CELL - x, (cz + j + 0.5) * CELL - z), k = `${cx + i}_${cz + j}`;
          if (d < best && !kit.cells.has(k)) { best = d; key = k; bx = cx + i; bz = cz + j; }
        }
@@ -183,7 +184,7 @@ index 209e1e2a24..95573e13ad 100644
    return <group ref={group} name="torrents" />;
  }
 diff --git a/frontend/src/render/torrentLook.ts b/frontend/src/render/torrentLook.ts
-index 9dbd34d394..9062940016 100644
+index 9dbd34d394..6bf9aebd39 100644
 --- a/frontend/src/render/torrentLook.ts
 +++ b/frontend/src/render/torrentLook.ts
 @@ -2,7 +2,7 @@
@@ -204,7 +205,7 @@ index 9dbd34d394..9062940016 100644
  
  /** The hour's light and the water's own time, once a frame. */
  export function lightTorrents(delta: number) {
-@@ -22,9 +22,11 @@ export function lightTorrents(delta: number) {
+@@ -22,15 +22,18 @@ export function lightTorrents(delta: number) {
    u.key.value.copy(f.keyColor).multiplyScalar(f.keyIntensity / Math.PI);
    u.sky.value.copy(f.hemiSky).multiplyScalar(f.hemiIntensity / Math.PI);
    u.sky.value.r += f.ambient.r * f.ambientIntensity / Math.PI; u.sky.value.g += f.ambient.g * f.ambientIntensity / Math.PI; u.sky.value.b += f.ambient.b * f.ambientIntensity / Math.PI;
@@ -219,7 +220,62 @@ index 9dbd34d394..9062940016 100644
  }
  const time = u.time as unknown as Float;
  /** `world` on the picture, drawn a little nearer than it is: the far land is coarser than the rock the water was laid on. */
-@@ -67,20 +69,27 @@ export function torrentMaterial() {
+ const project = (world: Vec3) => { const v = cameraViewMatrix.mul(vec4(world, 1)).xyz, far = length(v).max(1); return cameraProjectionMatrix.mul(vec4(v.mul(float(0.985).sub(float(0.7).div(far))), 1)); };
+ 
+-export function torrentMaterial() {
++/** `falls`: of what falls alone (world/torrents.ts RUNS), without what a brook has: it is the same to the eye, and the greatest falls fill a third of the picture. */
++export function torrentMaterial(falls = false) {
+   const flow = varying(attribute<'vec4'>('flow', 'vec4')) as unknown as Vec4, at = uv(), calm = max(flow.x.negate(), 0).toVar(), strikes = flow.y, down = flow.z, side = abs(flow.w).toVar();
+   const sheet = (across: number, along: number, pace: number, slip: number) => texture(cloths.cloth, vec2(at.x.div(across).add(slip), at.y.div(along).sub(fract(time.mul(pace / along)))));
+   const broad = sheet(11, 46, 10, 0.13), mid = sheet(4.2, 19, 13, 0.57), fine = sheet(1.5, 6, 16, 0.31);
+@@ -43,44 +46,58 @@ export function torrentMaterial() {
+   const body = threads.add(float(0.09).mul(side.mul(side).oneMinus())).add(strikes.mul(0.2)), holds = mix(smoothstep(0.4, 0.6, body), float(0.86), afar), pale = mix(smoothstep(0.42, 0.74, body), float(0.7), afar.mul(0.7));
+   const fallen = mix(mix(c3('#7FA6B8'), c3('#F4FAFB'), pale), c3('#6F97AC'), behind.mul(pale.oneMinus().mul(0.5).add(0.35))).toVar();
+   const m = new MeshLambertNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
+-  // Where it runs over ground it is CLEAR: one sees the gravel it has washed out (world/brookBeds.ts) through it, darker and greener the deeper it is, with the sky on the backs of its ripples for
+-  // whoever looks along it, and foam in braids where it drops and behind the stones. (Its bed was painted on it before: stones without a height, as on a tiled floor.)
+-  const grounded = smoothstep(0.2, 0.65, calm).mul(strikes.oneMinus()).toVar(), look = abs(dot(normalView, positionViewDirection)), along = pow(look.oneMinus(), 3);
+-  const ripples = sheet(2.1, 5.2, 2.2, 0.71).toVar(), small = sheet(0.7, 1.7, 2.9, 0.23).toVar(), chop = ripples.a.mul(0.55).add(small.r.mul(0.45)).toVar(), middle = side.mul(side).oneMinus();
+-  const braids = smoothstep(0.54, 0.7, threads.mul(0.6).add(chop.mul(0.4)).add(side.pow(3).mul(0.05)).add(calm.oneMinus().mul(0.1)));
+-  const foam = clamp(mix(braids, smoothstep(0.6, 0.78, chop.add(broad.r.sub(0.5).mul(0.35))).mul(0.8), smoothstep(0.7, 1, calm)), 0, 1).toVar();
+-  const backs = smoothstep(0.38, 0.66, chop), shines = along.mul(backs.mul(1.2).add(0.3)).add(backs.mul(0.05)).mul(foam.oneMinus()).toVar(), deep = middle.mul(0.34).add(0.2);
+-  const clear = clamp(foam.add(foam.oneMinus().mul(deep.add(shines.mul(0.8)))), 0.02, 1).toVar();
+-  const run = mix(c3('#17403A'), vec3(0.96, 0.98, 0.98), foam.div(clear).min(1));
+-  // Its rim is no line: it ends among the gravel, a hand's breadth here and there.
+-  const rim = smoothstep(1, 0.78, side.add(ripples.g.sub(0.5).mul(0.3)));
+-  m.colorNode = vec4(mix(fallen, run, grounded), 1);
+-  m.opacityNode = mix(clamp(edge.mul(holds), 0, 1), clear.mul(rim), grounded).mul(smoothstep(0, 0.03, down)).mul(smoothstep(1, 0.93, down)).mul(mix(float(0.97), float(0.62), afar));
++  const torn = clamp(edge.mul(holds), 0, 1), ends = smoothstep(0, 0.03, down).mul(smoothstep(1, 0.93, down)).mul(mix(float(0.97), float(0.62), afar));
+   // Light goes through falling water from every side: it is never as dark as rock that faces away. (With more of its own it was one white glare, and no thread in it could be told.)
+-  const sky = u.sky as unknown as Vec3;
+-  m.emissiveNode = mix(fallen.mul(sky.mul(0.4).add((u.key as unknown as Vec3).mul(0.1))), sky.mul(shines.mul(0.9).add(foam.mul(0.35))).div(clear), grounded);
++  const sky = u.sky as unknown as Vec3, through = fallen.mul(sky.mul(0.4).add((u.key as unknown as Vec3).mul(0.1)));
++  if (falls) {
++    m.colorNode = vec4(fallen, 1);
++    m.opacityNode = torn.mul(ends);
++    m.emissiveNode = through;
++  } else {
++    // Where it runs over ground it is CLEAR: one sees the gravel it has washed out (world/brookBeds.ts) through it, darker and greener the deeper it is, with the sky on the backs of its ripples for
++    // whoever looks along it, and foam in braids where it drops and behind the stones. (Its bed was painted on it before: stones without a height, as on a tiled floor.)
++    const grounded = smoothstep(0.2, 0.65, calm).mul(strikes.oneMinus()).toVar(), look = abs(dot(normalView, positionViewDirection)), along = pow(look.oneMinus(), 3);
++    const ripples = sheet(2.1, 5.2, 2.2, 0.71).toVar(), small = sheet(0.7, 1.7, 2.9, 0.23).toVar(), chop = ripples.a.mul(0.55).add(small.r.mul(0.45)).toVar(), middle = side.mul(side).oneMinus();
++    const braids = smoothstep(0.54, 0.7, threads.mul(0.6).add(chop.mul(0.4)).add(side.pow(3).mul(0.05)).add(calm.oneMinus().mul(0.1)));
++    const foam = clamp(mix(braids, smoothstep(0.6, 0.78, chop.add(broad.r.sub(0.5).mul(0.35))).mul(0.8), smoothstep(0.7, 1, calm)), 0, 1).toVar();
++    const backs = smoothstep(0.38, 0.66, chop), shines = along.mul(backs.mul(1.2).add(0.3)).add(backs.mul(0.05)).mul(foam.oneMinus()).toVar(), deep = middle.mul(0.34).add(0.2);
++    const clear = clamp(foam.add(foam.oneMinus().mul(deep.add(shines.mul(0.8)))), 0.02, 1).toVar();
++    const run = mix(c3('#17403A'), vec3(0.96, 0.98, 0.98), foam.div(clear).min(1));
++    // Its rim is no line: it ends among the gravel, a hand's breadth here and there.
++    const rim = smoothstep(1, 0.78, side.add(ripples.g.sub(0.5).mul(0.3)));
++    m.colorNode = vec4(mix(fallen, run, grounded), 1);
++    m.opacityNode = mix(torn, clear.mul(rim), grounded).mul(ends);
++    m.emissiveNode = mix(through, sky.mul(shines.mul(0.9).add(foam.mul(0.35))).div(clear), grounded);
++  }
+   // (As it is given, whichever face one sees: turned about for the other, a sheet that lay over a ledge had a black hem.)
+   m.normalNode = normalize(varying(cameraViewMatrix.mul(vec4(normalLocal, 0)).xyz)) as unknown as Vec3;
+   m.vertexNode = project(positionLocal);
+-  m.name = 'torrent';
++  m.name = falls ? 'torrent that falls' : 'torrent';
+   return m;
  }
  
  export function sprayMaterial() {
@@ -751,7 +807,7 @@ index 2156cb1af2..de18dc7ba4 100644
 +  tell({ ...data, made } satisfies FoundThere, made.flatMap(({ water, spray, stones }) => [water, spray, stones].flatMap((s) => [s.index.buffer, ...s.data.map(([, numbers]) => numbers.buffer)])) as ArrayBuffer[]);
  };
 diff --git a/frontend/src/world/torrents.ts b/frontend/src/world/torrents.ts
-index 3380638dc0..21f541e26a 100644
+index 3380638dc0..564ea537f1 100644
 --- a/frontend/src/world/torrents.ts
 +++ b/frontend/src/world/torrents.ts
 @@ -4,12 +4,13 @@
@@ -792,40 +848,52 @@ index 3380638dc0..21f541e26a 100644
  /** The one waterfall of the square of land (cx, cz), if its ground has the cliff for it. */
  export function torrentIn(cx: number, cz: number, at: GroundAt, seed: number): Torrent | null {
    let best: (Way & { score: number; own: number }) | null = null;
-@@ -143,7 +159,7 @@ export function torrentIn(cx: number, cz: number, at: GroundAt, seed: number): T
+@@ -143,13 +159,15 @@ export function torrentIn(cx: number, cz: number, at: GroundAt, seed: number): T
  }
  
  /** What is drawn of one, ready for the card: by name, its numbers and how many of them a corner has; and the ball round it all. */
 -export interface Shape { data: [name: string, numbers: Float32Array, size: number][]; index: Uint32Array; ball: [x: number, y: number, z: number, radius: number] }
-+export interface Shape { data: [name: string, numbers: Float32Array, size: number][]; index: Uint32Array; ball: [x: number, y: number, z: number, radius: number]; /** Of water: where in the index the sheets in front begin. */ front?: number }
++export interface Shape { data: [name: string, numbers: Float32Array, size: number][]; index: Uint32Array; ball: [x: number, y: number, z: number, radius: number]; /** Of water: where in the index the sheets in front begin, and after them what runs over ground. */ front?: number; runs?: number }
  const shape = (data: readonly (readonly [string, number[], number])[], index: number[], box: Box3): Shape => {
    const { center: { x, y, z }, radius } = box.getBoundingSphere(new Sphere());
    return { data: data.map(([name, numbers, size]) => [name, new Float32Array(numbers), size]), index: new Uint32Array(index), ball: [x, y, z, radius] };
-@@ -182,7 +198,7 @@ function rowsOf(way: readonly WayPoint[]): Row[] {
+ };
+ 
+ const ACROSS = 10;
++/** From this calm on it is water that runs over ground, and has a bed, ripples and a rim (render/torrentLook.ts). */
++export const RUNS = 0.2;
+ /** How much of a brook water is that has come down `drop` metres in one along the ground: 1 where the ground is nearly level, 0 where it is steep. */
+ export const brook = (drop: number) => 1 - smooth(drop, 0.45, 1.15);
+ /** How sharply a way turns at its point `i`, as the radius of the turn, metres. */
+@@ -182,9 +200,9 @@ function rowsOf(way: readonly WayPoint[]): Row[] {
  /** Its sheets of water as one shape: `uv` metres across from a strand's middle and metres along (over 500 across: the sheet that falls behind the first), `flow` how free it falls (under 0, how much of a brook it is),
   *  how hard it strikes, how far down it is (0 to 1), and -1 to 1 across it. */
  export function sheetOf({ strands }: Torrent, at: GroundAt): Shape {
 -  const place: number[] = [], out: number[] = [], uv: number[] = [], flow: number[] = [], index: number[] = [];
-+  const place: number[] = [], out: number[] = [], uv: number[] = [], flow: number[] = [], back: number[] = [], front: number[] = [];
++  const place: number[] = [], out: number[] = [], uv: number[] = [], flow: number[] = [], back: number[] = [], front: number[] = [], runs: number[] = [];
    strands.forEach((way, s) => {
-     const total = way.at(-1)!.along, rows = rowsOf(way);
+-    const total = way.at(-1)!.along, rows = rowsOf(way);
++    const total = way.at(-1)!.along, rows = rowsOf(way), calm = (i: number) => (rows[i]!.air > 0.5 ? 0 : rows[i]!.calm);
      for (const behind of [1, 0]) {
-@@ -196,12 +212,12 @@ export function sheetOf({ strands }: Torrent, at: GroundAt): Shape {
+       const first = place.length / 3;
+       rows.forEach(({ dx, dz, ...p }, i) => {
+@@ -196,12 +214,13 @@ export function sheetOf({ strands }: Torrent, at: GroundAt): Shape {
            // Falling it is round, thick in its middle, and there is more of it behind.
            const thick = falls * ((1 - q * q) * wide * 0.16 - behind * (0.5 + wide * 0.05)), n = new Vector3(up.x - dz * q * falls * 0.9, up.y, up.z + dx * q * falls * 0.9).normalize();
            place.push(x + up.x * thick, y + up.y * thick * 0.3, z + up.z * thick); out.push(n.x, n.y, n.z); uv.push(u + s * 37 + behind * 600, p.along + s * 11 + behind * 5.3); flow.push(p.air > 0.5 ? p.air : -p.calm, p.strikes, p.along / total, q);
 -          if (i && j && !(behind && falls < 0.3)) { const v = first + i * (ACROSS + 1) + j, w = v - ACROSS - 1; index.push(w - 1, v - 1, w, w, v - 1, v); }
-+          if (i && j && !(behind && falls < 0.3)) { const v = first + i * (ACROSS + 1) + j, w = v - ACROSS - 1; (behind ? back : front).push(w - 1, v - 1, w, w, v - 1, v); }
++          const ground = i > 0 && Math.max(calm(i - 1), calm(i)) > RUNS;
++          if (i && j && !(behind && (ground || falls < 0.3))) { const v = first + i * (ACROSS + 1) + j, w = v - ACROSS - 1; (ground ? runs : behind ? back : front).push(w - 1, v - 1, w, w, v - 1, v); }
          }
        });
      }
    });
 -  return shape([['position', place, 3], ['normal', out, 3], ['uv', uv, 2], ['flow', flow, 4]], index, new Box3().setFromArray(place));
-+  return { ...shape([['position', place, 3], ['normal', out, 3], ['uv', uv, 2], ['flow', flow, 4]], [...back, ...front], new Box3().setFromArray(place)), front: back.length };
++  return { ...shape([['position', place, 3], ['normal', out, 3], ['uv', uv, 2], ['flow', flow, 4]], [...back, ...front, ...runs], new Box3().setFromArray(place)), front: back.length, runs: back.length + front.length };
  }
  
  /** A round stone of forty-two corners. */
-@@ -215,7 +231,7 @@ const cobble = (() => {
+@@ -215,7 +234,7 @@ const cobble = (() => {
  })();
  /** The stones it has brought down with it, as one shape: along both banks where it runs over the ground, some in the middle, and the greater ones where it strikes. Dark where they are wet, and moss on some.
   *  None is higher than a knee: one walks among them. */
@@ -834,7 +902,7 @@ index 3380638dc0..21f541e26a 100644
    const place: number[] = [], out: number[] = [], colour: number[] = [], index: number[] = [];
    const lay = (x: number, z: number, size: number, own: number, wet: number) => {
      const ground = at(x, z), r = (n: number) => dice(own * 13.7 + n);
-@@ -245,23 +261,23 @@ export function stonesOf({ strands }: Torrent, at: GroundAt): Shape {
+@@ -245,23 +264,23 @@ export function stonesOf({ strands }: Torrent, at: GroundAt): Shape {
      const own = i * 7.31 + s * 91.7 + way[0]!.x, struck = p.strikes > 0.7;
      if ((p.air > 0.01 && !struck) || (p.drop > 0.95 && !struck)) return;
      for (const side of [-1, 1]) for (let k = 0; k < (struck ? 3 : 2); k++) {
