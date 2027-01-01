@@ -10,12 +10,15 @@
  * Beside each it tells where the wait went: when the land stood, what the card built and what the line carried.
  * On a pull request, what is over a limit twice is held against the game without the change, built and visited on the same Mac: the change is to blame where that
  * one is quicker by a tenth. An hour with a busy neighbour had a Mac draw a blank page half as fast as the hour before, and the change was called slow for it.
+ * On main nobody asks for a second Mac's word: what counts there is what the middle one of the last five runs took (scripts/ci/lately.mjs),
+ * and this one's own word while there are fewer than three.
  * Exit 0 within the limits, 1 over one of them (each said), 3 this machine has no card to try it on.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { cardOf, delay, launch, serveBuild } from '../../scripts/perf/_page.mjs';
+import { lately, middle } from '../../scripts/ci/lately.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(`--${k}`); return i > 0 && process.argv[i + 1] ? process.argv[i + 1] : d; };
 const OUT = resolve(arg('out', 'phone-out')), MEASURE = process.argv.includes('--measure');
@@ -262,7 +265,8 @@ async function withoutTheChange() {
 const SAID = { start: 'Start could be pressed after', film: 'the opening was on the screen, after the press, in', own: 'the player\'s own part began, after the press, in', stop: 'the picture stood still for', lost: 'the picture stood still, in all, for', people: 'the first body came, after the press, in' };
 
 const server = await serveBuild(resolve(arg('build', 'build')), 0, { many: true });
-let bad = 0, slower = false, cleared = false;
+const ON_MAIN = process.env.GITHUB_REF === 'refs/heads/main' && !MEASURE, share = {};
+let bad = 0, slower = false;
 try {
   const probe = await launch({ free: false });
   try {
@@ -292,10 +296,16 @@ try {
       for (const k of Object.keys(most)) its[k] = Math.min(its[k] ?? Infinity, r[k]);
       console.log(`Start pressed ${who}, in the game without this change: the world showed ${r.world} ms after the press, the film began after ${r.film} and their own cut after ${r.own}; the picture stood still for ${r.stop} ms at the longest and ${r.lost} ms in all`);
     }
-    for (const k of over) {
-      const what = `${SAID[k]} ${slow[k]} ms at best, and ${most[k]} is as long as it may`;
-      if (slow[k] <= its[k] * 1.1) { cleared = true; console.log(`    not this change: ${what}, and in the game without it, on this Mac, ${its[k]} ms at best`); }
-      else wrong.push(what + (other ? `; without this change ${its[k]} ms at best` : ''));
+    share[who] = Object.fromEntries(Object.keys(most).map((k) => [k, +(slow[k] / most[k]).toFixed(2)]));
+    const said = (k, more) => `${SAID[k]} ${slow[k]} ms at best, and ${most[k]} is as long as it may${more}`;
+    const last = ON_MAIN && !wrong.length ? middle([share[who], ...lately(who)]) : null;
+    if (last?.share) {
+      console.log(`    of its limits, in the middle one of the last ${last.of} runs: ${Object.entries(last.share).map(([k, v]) => `${k} ${Math.round(v * 100)}%`).join(', ')}`);
+      for (const k of over) console.log(`    on this Mac alone: ${said(k, '')}`);
+      for (const k of Object.keys(last.share)) if (last.share[k] > 1) wrong.push(said(k, `; the middle one of the last ${last.of} runs took ${last.share[k]} of that`));
+    } else for (const k of over) {
+      if (slow[k] <= its[k] * 1.1) console.log(`    not this change: ${said(k, `, and in the game without it, on this Mac, ${its[k]} ms at best`)}`);
+      else wrong.push(said(k, other ? `; without this change ${its[k]} ms at best` : ''));
     }
     for (const what of wrong) { console.log(process.env.GITHUB_ACTIONS && !MEASURE ? `::error title=A first visit, Start pressed ${who}::${what}` : `OVER ${what}`); bad += 1; }
   }
@@ -303,9 +313,9 @@ try {
     const r = results[`medium, ${grass} grass`] = await visit(server.url + page, 0, (p, name) => p.screenshot({ path: join(OUT, `first-visit-${name}-${grass}.jpg`), type: 'jpeg', quality: 70 }).catch(() => {}), false, MEDIUM).catch((e) => ({ missed: e.message }));
     console.log(r.missed ? `At medium with ${grass} grass: ${r.missed}` : `At medium with ${grass} grass, Start pressed at once: the world showed ${r.world} ms after the press, the film began after ${r.film} and their own cut after ${r.own}; the picture stood still for ${r.stop} ms at the longest and ${r.lost} ms in all; at the end it was at ${r.quality}, drawn by ${r.renderer}\n    ${r.stops.join('; ')}\n${r.how}`);
   }
-  writeFileSync(join(OUT, 'first-visit.json'), JSON.stringify(results, null, 1));
-  // Once more with Chrome's own trace running, which slows it: judged by nobody, it says who was busy meanwhile. Not where the comparison took its time and cleared the change: the iPhone waits.
-  const traced = !process.argv.includes('--untraced') && (bad || !cleared);
+  writeFileSync(join(OUT, 'first-visit.json'), JSON.stringify({ main: ON_MAIN, share, ...results }, null, 1));
+  // Once more with Chrome's own trace running, which slows it: judged by nobody, it says who was busy meanwhile, where that is asked.
+  const traced = !process.argv.includes('--untraced') && (bad || process.argv.includes('--looked'));
   if (traced) console.log(`Start pressed at once, looked at thread by thread until the world showed:\n${await visit(server.url, 0, undefined, true).catch((e) => `    not this time: ${e.message}`)}`);
   if (traced) console.log(`Start pressed at once, what stopped the page in the twelve seconds after the world showed:\n${await visit(server.url, 0, undefined, 'after').catch((e) => `    not this time: ${e.message}`)}`);
   if (traced) console.log(`Start pressed after ten seconds, what stopped the page after it:\n${await visit(server.url, 10000, undefined, true).catch((e) => `    not this time: ${e.message}`)}`);

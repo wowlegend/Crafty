@@ -11,6 +11,7 @@ const JOBS = {
   caves: () => import('../render/caves/caves.job.ts'),
   clay: () => import('../missions/tower/clay.job.ts'),
   cracks: () => import('../render/cracks.job.ts'),
+  fields: () => import('../world/fields.job.ts'),
   halls: () => import('../missions/halls/halls.job.ts'),
   herds: () => import('../render/herds.job.ts'),
   hotspring: () => import('../render/hotspring.job.ts'),
@@ -34,7 +35,7 @@ export type JobName = keyof typeof JOBS;
 
 /** Those whose answer hangs on nothing but the ask, and takes longer to work out than to read: what a visit asks for as it begins is kept for the next one
  *  (utils/kept.ts), which asks the same. */
-const ONCE: ReadonlySet<JobName> = new Set(['ahead', 'clay', 'cracks', 'halls', 'icefalls', 'lair', 'seek', 'torrents', 'trees', 'walk', 'wanderer', 'waterMap', 'wave']);
+const ONCE: ReadonlySet<JobName> = new Set(['ahead', 'clay', 'cracks', 'fields', 'halls', 'icefalls', 'lair', 'seek', 'torrents', 'trees', 'walk', 'wanderer', 'waterMap', 'wave']);
 const BEGINS_MS = 120000;
 const works = shelf('works', madeBy(self.location.href), 'all', 300);
 async function once(name: string, ask: unknown, job: (ask: unknown, tell: Tell) => unknown, tell: Tell) {

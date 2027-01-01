@@ -225,6 +225,8 @@ export function coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cact
         if (COVER_KINDS[rule.k].casts && outpostDistance(wx + 0.5, wz + 0.5) < (SOLID.has(rule.k) ? 14 : 4)) continue;
         if (trees && nearTree(trees, x, z, rule.k)) continue;
         if (broken && SOLID.has(rule.k)) continue;
+        // Nobody leaves a stump in a field, nor lets a bush grow on its banks.
+        if (site.kept[i] && COVER_KINDS[rule.k].casts) continue;
         while (n-- > 0) {
           const stone = rule.rocky > 0;
           const tint = stone ? stoneTint(site.shares, i) : rule.tint[Math.floor(next() * rule.tint.length) % rule.tint.length];

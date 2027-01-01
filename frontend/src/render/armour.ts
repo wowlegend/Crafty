@@ -8,7 +8,6 @@ import { STYLES } from '../game/looks.ts';
 import { CHILD, HEROES, type HeroId } from '../game/heroes.ts';
 import { plainNumbers } from '../utils/plainNumbers.ts';
 import { loadCharacterModel } from './characterModels.ts';
-import { widenJoints } from './cloneSkinned.ts';
 import cinder from './models/armour-cinder.glb?url';
 import crown from './models/armour-crown.glb?url';
 import crystal from './models/armour-crystal.glb?url';
@@ -62,7 +61,6 @@ const skinOf = (gltf: GLTF) => { let s: THREE.SkinnedMesh | null = null; gltf.sc
 
 /** Those plates of a suit that are worn at `slots`. */
 function plates(skin: THREE.SkinnedMesh<THREE.BufferGeometry>, slots: readonly ArmourSlot[]): THREE.BufferGeometry {
-  widenJoints(skin.geometry);
   const parts = skin.skeleton.bones.map((b) => slots.includes(partOf(b.name))), { numbers, from, step } = plainNumbers(skin.geometry.getAttribute('skinIndex'));
   return some(skin.geometry, (t, index) => parts[numbers[from + index[t * 3] * step]]);
 }
@@ -149,7 +147,6 @@ export async function dress(hero: Pick<Wearer, 'root' | 'geometry' | 'id'>, look
   }
   if (hair) {
     const skin = skinOf(hair.gltf), goes = (hair.gltf.scene.userData.hides as Hides | undefined)?.[hero.id]?.head;
-    widenJoints(skin.geometry);
     out.push({ geometry: some(skin.geometry, () => true), skeleton: new THREE.Skeleton(skin.skeleton.bones.map((b) => (hero.root.getObjectByName(b.name) ?? hero.root) as THREE.Bone), skin.skeleton.boneInverses), like: skin.material, glow: 0, hair: true, of: hair.gltf, held: false });
     if (goes) covered.push(goes);
   }

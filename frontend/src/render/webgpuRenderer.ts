@@ -11,6 +11,7 @@ import { inSight } from './pageSight.ts';
 import { restage, type StagedRenderer } from './stagedDraws.ts';
 import { installLetGo } from './letGo.ts';
 import { installHandOver } from './handOver.ts';
+import { installSmallNumbers } from './smallNumbers.ts';
 import { installPictureLoader } from './pictureLoader.ts';
 import { shareSkyLight } from './skyLightNode.ts';
 import { installSamePrograms } from './samePrograms.ts';
@@ -64,6 +65,7 @@ function quicken(renderer: WebGPURenderer) {
   const { device } = renderer.backend as unknown as { device: GPUDevice };
   hearTaken(renderer, device);
   installHandOver(device.queue, 'userAgentData' in navigator ? device : null); // Chrome's kind alone has that word, and that line
+  installSmallNumbers(renderer.backend as unknown as Parameters<typeof installSmallNumbers>[0]);
   installUniformArena(renderer.backend as unknown as Parameters<typeof installUniformArena>[0]);
   installLetGo(renderer.backend as unknown as Parameters<typeof installLetGo>[0]);
   installQuickDraws(renderer as unknown as Parameters<typeof installQuickDraws>[0]);

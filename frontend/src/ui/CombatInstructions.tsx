@@ -40,7 +40,8 @@ export const CARD_ON_SCREEN_MS = 20000;
 export const ControlsCardUntilSeen = React.memo(() => {
   const seen = useGameStore((s) => s.controlsSeen);
   const done = useGameStore((s) => s.controlsCardDone);
-  const showing = !seen && !done;
+  const atSea = useGameStore((s) => s.shipState === 'wheel' || s.shipState === 'gun'); // the ship says her own keys there, in the same place
+  const showing = !seen && !done && !atSea;
   useEffect(() => {
     if (!showing) return undefined;
     const since = Date.now();

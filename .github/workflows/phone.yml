@@ -6,7 +6,9 @@ name: phone
 #   an iPhone's own Safari in a simulator, with its bars showing: the screen upright and on its side, turned in play, and with
 #   another app in front for a while (frontend/tests/phone/run.mjs).
 # The Macs are few, so it runs on main with a landing when three hours have passed and on a pull request that asks by the label `phone`.
-# The pictures and the log: git fetch origin refs/phone/<sha> && git archive FETCH_HEAD | tar x -C <dir>
+# A Mac each: one after the other on a slow one, they were cut off by the limit with nothing wrong in Safari (459879673a), and every slow first
+# visit was told as a fault of the iPhone's. The game is built on a Linux machine, of which there are many.
+# The pictures and the log: git fetch origin refs/phone/<sha> (Safari) or refs/phone/<sha>-visit && git archive FETCH_HEAD | tar x -C <dir>
 on:
   pull_request:
     types: [labeled] # once each time: a push leaves the run that waits for a Mac in its place
@@ -24,14 +26,10 @@ defaults:
     working-directory: frontend
 
 jobs:
-  safari:
+  build:
     if: github.event_name != 'pull_request' || github.event.label.name == 'phone'
-    name: an iPhone's Safari
-    concurrency: { group: mac-other, queue: max } # look.yml says why
-    runs-on: macos-26
-    timeout-minutes: 35
-    permissions:
-      contents: write # pushes the pictures to refs/phone/<sha>, outside refs/heads
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -42,21 +40,44 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm run --silent build
         env: { CRAFTY_SAYS: '1' } # the shipped code, with what it would say to the console
-      - run: npx playwright install chromium
+      - uses: actions/upload-artifact@v7
+        with: { name: the-game, path: frontend/build, retention-days: 1 }
+
+  play:
+    needs: build
+    name: ${{ matrix.what }}
+    concurrency: { group: mac-other, queue: max } # look.yml says why
+    runs-on: macos-26
+    timeout-minutes: 35
+    permissions:
+      contents: write # pushes the pictures to refs/phone/<sha>, outside refs/heads
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { what: a first visit, play: first-visit, ref: -visit }
+          - { what: "an iPhone's Safari", play: run, ref: '' }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm install --no-audit --no-fund
+      - uses: actions/download-artifact@v7
+        with: { name: the-game, path: frontend/build }
+      - if: matrix.play == 'first-visit'
+        run: npx playwright install chromium
       - name: Play, and publish the log and the pictures
-        env: { REF: "refs/phone/${{ github.event.pull_request.head.sha || github.sha }}" }
+        env: { REF: "refs/phone/${{ github.event.pull_request.head.sha || github.sha }}${{ matrix.ref }}" }
         run: |
           mkdir -p phone-out
           publish() {
             cp "$RUNNER_TEMP/log.txt" phone-out/ # a file still being written cannot be added
             scripts/ci/publish-ref.sh phone-out "$REF"
           }
-          (
-            ok=0
-            node tests/phone/first-visit.mjs --out phone-out || ok=$?
-            node tests/phone/run.mjs --out phone-out || ok=$?
-            exit $ok
-          ) > "$RUNNER_TEMP/log.txt" 2>&1 & play=$!
+          node tests/phone/${{ matrix.play }}.mjs --out phone-out > "$RUNNER_TEMP/log.txt" 2>&1 & play=$!
           tail -n +1 -F "$RUNNER_TEMP/log.txt" & tail=$!
           # What it has seen is out before the job's own limit ends it.
           for _ in $(seq 60); do kill -0 $play 2>/dev/null || break; sleep 25; publish || true; done

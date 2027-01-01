@@ -246,3 +246,17 @@ it('a pasted invite link becomes its code, and what is no code is told why', asy
   expect(document.querySelector('[role="alert"]').textContent).toBe(t('coop.badCode'));
   vi.unstubAllGlobals();
 });
+
+it('who has come is said large to the host, by name, and goes by itself', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    const said = vi.fn();
+    useGameStore.setState({ addNotification: said });
+    await mount();
+    await act(async () => { useCoop.setState({ news: { id: 901, kind: 'join', name: [3, 4], agent: false, colour: '#3BA7FF', at: null, emote: null } }); });
+    expect(at('coop-came').textContent).toContain(nameText([3, 4]));
+    expect(said, 'and not a second time in small').not.toHaveBeenCalled();
+    await act(async () => { vi.advanceTimersByTime(7000); });
+    expect(at('coop-came')).toBe(null);
+  } finally { vi.useRealTimers(); useCoop.setState({ news: null }); }
+});

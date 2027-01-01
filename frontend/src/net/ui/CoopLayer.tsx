@@ -18,7 +18,8 @@ import { padPlay } from '../../input/gamepad.ts';
 import { usePad } from '../../input/pad.ts';
 import { GameMethods } from '../../GameMethods.ts';
 import { useGameSounds } from '../../audio/SoundManager.jsx';
-import { colourHex, nameText, whoText } from '../names.ts';
+import { colourHex, COLOURS, nameText, whoText } from '../names.ts';
+import { company } from '../company.ts';
 import { arrive, comeBack, currentPlay, emote, goHome, knockAgain, letIn, ping, toHearth, turnAway, useCoop, type NewsKind } from '../session.ts';
 import { EMOTES, EMOTE_KINDS, type EmoteKind } from './emotes.ts';
 import { COOP_STRINGS, type CoopLine } from './coopStrings.ts';
@@ -43,6 +44,19 @@ import { MENDING_AT } from '../../ui/touch/fightPad.ts';
 mergeStrings(COOP_STRINGS); mergeStrings(DANCE_STRINGS);
 
 const NEWS: Partial<Record<NewsKind, CoopLine>> = { join: 'coop.news.join', left: 'coop.news.left', page: 'coop.news.page', lost: 'coop.news.lost', spent: 'coop.news.spent', missed: 'coop.news.missed', wentAway: 'coop.news.wentAway', noRoom: 'coop.news.noRoom', shut: 'coop.news.shut', version: 'coop.news.version' };
+
+/** Who has come, large, for a while: whoever plays is looking elsewhere, and two friends didn't know each other's names here (playtest, 1 Jan 2027). */
+const CAME_MS = 6500;
+interface Came { title: string; colour: number; id: number }
+function CameIn({ came, keys }: { came: Came; keys: boolean }) {
+  const t = useT();
+  return (
+    <div key={came.id} className="came halo" role="status" data-testid="coop-came">
+      <div className="came-who"><Gem colour={came.colour} /><b>{came.title}</b></div>
+      <small>{t(keys ? 'coop.came.keys' : 'coop.came.touch')}</small>
+    </div>
+  );
+}
 
 const isEmote = (k: string | null): k is EmoteKind => k !== null && Object.hasOwn(EMOTES, k);
 const EmoteIcon = ({ kind, size = 40 }: { kind: EmoteKind; size?: number }) => (
@@ -157,6 +171,9 @@ export function CoopLayer() {
   const mode = useHudMode();
   const [picking, setPicking] = useState(false);
   const [own, setOwn] = useState<EmoteKind | null>(null);
+  const [came, setCame] = useState<Came | null>(null);
+  // Of one who came while the title or a page was up, it is said once the world is seen.
+  useEffect(() => { if (!came || !started || !active) return undefined; const id = setTimeout(() => setCame(null), CAME_MS); return () => clearTimeout(id); }, [came, started, active]);
   const askedNow = useGameStore((s) => askedToDuel(s.duel)), shutIn = useShutIn((s) => s.asks);
   // One question at a time, since both are answered by the same two keys: the battle's first, which nobody waits long for.
   const knock = askedNow ? null : requests[0] ?? null;
@@ -166,7 +183,8 @@ export function CoopLayer() {
   useEffect(() => { comeBack(); }, []);
   useEffect(() => {
     if (!started || !built || !arrive()) return;
-    const s = useGameStore.getState(), gifts = lent(s);
+    const s = useGameStore.getState(), gifts = lent(s), to = company.visit?.to, { card } = useCoop.getState();
+    if (to && !company.cameBack) { setCame({ title: t('coop.came.you', { me: nameText(card.name, s.locale), name: to }), colour: card.colour, id: Date.now() }); playUIOpen(); }
     if (gifts.length) s.addNotification?.('coop.lent', 'info', { vars: { gifts: gifts.map((name) => t(`coop.gift.${name}`)).join(t('notice.listSep')) } });
   }, [started, built, status, t]);
   useEffect(() => { if (status === 'ended') { setPicking(false); } }, [status]);
@@ -178,8 +196,11 @@ export function CoopLayer() {
     if (!news) return undefined;
     const vars = { name: whoText(news, useGameStore.getState().locale) };
     const line = NEWS[news.kind];
-    if (line) useGameStore.getState().addNotification?.(line, 'info', { vars, each: true });
-    if (news.kind === 'join' || news.kind === 'knock') playUIOpen();
+    if (news.kind === 'join' && !useCoop.getState().open) setCame({ title: t('coop.news.join', vars), colour: COLOURS.findIndex((_, i) => colourHex(i) === news.colour), id: news.id });
+    else if (line) useGameStore.getState().addNotification?.(line, 'info', { vars, each: true });
+    const { card, open: strangers } = useCoop.getState(), points = news.kind === 'ping' && !strangers && String(news.name) !== String(card.name);
+    if (points) useGameStore.getState().addNotification?.('coop.news.ping', 'info', { vars });
+    if (news.kind === 'join' || news.kind === 'knock' || points) playUIOpen();
     if (news.kind !== 'self') return undefined;
     setOwn(isEmote(news.emote) ? news.emote : null);
     const timer = setTimeout(() => setOwn(null), 1800);
@@ -226,6 +247,7 @@ export function CoopLayer() {
     <div className="hud coop" data-hud={mode}>
       <Party keys={keys} />
       <Mending />
+      {came && !knock && <CameIn came={came} keys={keys} />}
       <DuelHud keys={keys} />
       {shutIn && <Asks testId="coop-shut-in" keys={keys} icon="home" line={t('coop.shutIn')} yes={t('coop.hearth')} no={t('coop.notNow')} onYes={() => leaveHouse(true)} onNo={() => leaveHouse(false)} />}
       {knock && (

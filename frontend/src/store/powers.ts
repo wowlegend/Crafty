@@ -55,7 +55,7 @@ export const powers = (set: SetState, get: GetState) => ({
   powers: [],
   activeSpell: 'fireball',
   setActiveSpell: (spell) => set({ activeSpell: spell }),
-  // How many creatures may be bound at once: a gift of level 4 (arms/verbGifts.ts), 0 before it.
+  // How many creatures may be bound at once: a gift of the first morning and of the levels (arms/verbGifts.ts), 0 before it.
   binds: 0,
   // The snare's rest, written a few times a second (player/mirror.ts), for the touch button's sweep.
   abilityCooldowns: { snare: null },

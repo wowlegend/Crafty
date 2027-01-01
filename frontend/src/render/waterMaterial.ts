@@ -1,6 +1,6 @@
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import {
-  Fn, If, Loop, Break, uniform, varying, texture, mrt, vec2, vec3, vec4, float, int, mix, clamp, min, max, abs, exp, sqrt, pow, dot, floor, fract, log2, exp2,
+  Fn, If, dFdx, dFdy, Loop, Break, uniform, varying, texture, mrt, vec2, vec3, vec4, float, int, mix, clamp, min, max, abs, exp, sqrt, pow, dot, floor, fract, log2, exp2,
   smoothstep, sin, normalize, reflect, luminance, step as stepNode, length, positionGeometry, positionWorld, positionView, cameraPosition, cameraViewMatrix,
   cameraWorldMatrix, cameraProjectionMatrix, cameraProjectionMatrixInverse, cameraNear, cameraFar, perspectiveDepthToViewZ, getViewPosition,
   getScreenPosition, screenUV, screenCoordinate, interleavedGradientNoise, packNormalToRGB,
@@ -130,15 +130,19 @@ export function waterVertex() {
   return { centre, position, xz: varying(flat, 'vSheet') };
 }
 
+/** Metres over the water past which a ray looks for nothing: higher than a great tree, a cliff by the sea or the giant stands. */
+const HIGHEST = 75;
+
 /** The surface's material at a tier: the lower, the fewer steps the reflection's march takes; at the lowest it is two looks at what stands far off. */
 export function createWaterMaterial({ wakes, tier = 'high', mirror = false }: { wakes: ReturnType<typeof createWakes>; tier?: Tier; mirror?: boolean }) {
   // In the mirror land (world/law.ts) it is all there is to see: no ripple, foam, ice or web of light, and what stands on it is looked for more finely, at the lowest tier too.
-  const steps = mirror ? { high: 28, med: 14, low: 9 }[tier] : { high: 14, med: 7, low: 0 }[tier], stirred = mirror ? 0 : 1;
+  const steps = mirror ? { high: 28, med: 14, low: 9 }[tier] : { high: 12, med: 7, low: 0 }[tier], stirred = mirror ? 0 : 1;
   const plain = tier === 'low';
   const { centre, position, xz } = waterVertex();
 
   const shade = Fn(() => {
     const p = xz;
+    const across = { x: dFdx(p).toVar(), y: dFdy(p).toVar() }; // how far apart two points of the picture lie on it: what is read for some of them only asks it
     const toEye = cameraPosition.sub(positionWorld).toVar();
     const dist = length(toEye).toVar();
     const V = toEye.div(dist).toVar();
@@ -185,7 +189,7 @@ export function createWaterMaterial({ wakes, tier = 'high', mirror = false }: { 
       slope.addAssign(vec2(dx, dz).mul(2.2).mul(inPatch));
       ringed.assign(smoothstep(0.004, 0.09, length(vec2(dx, dz))).mul(inPatch));
     });
-    if (!plain) slope.addAssign(rainRings(p).mul(water.rain).mul(float(1).sub(smoothstep(10, 34, dist))).mul(0.55));
+    if (!plain) If(water.rain.greaterThan(0.01).and(dist.lessThan(34)), () => { slope.addAssign(rainRings(p).mul(water.rain).mul(float(1).sub(smoothstep(10, 34, dist))).mul(0.55)); });
 
     // THE BED. Bent by the ripples, never by something standing nearer than the water.
     const surfZ = positionView.z.negate().toVar();
@@ -215,17 +219,21 @@ export function createWaterMaterial({ wakes, tier = 'high', mirror = false }: { 
     const path = depth.div(cosT).add(depth.mul(0.45)).add(channel.mul(3.2));
     const through = exp(loss.mul(path).negate()).toVar();
     const light = water.sunLight.mul(0.8).add(water.skyLight).toVar();
-    const web = caustics(bed).mul(mirror ? 0.1 : 1).mul(float(1).sub(smoothstep(0.5, 7, seen))).mul(smoothstep(0.02, 0.35, seen)).mul(float(1).sub(far));
-    const sunShare = water.sunLight.div(max(water.sunLight.add(water.skyLight), vec3(0.001)));
-    // The map's texel is wider than a coral head: a still web frays the reef's edge.
-    const frayed = smoothstep(0.3, 0.72, plain ? kind.w.mul(0.9) : kind.w.mul(0.9).add(texture(water.webs, bed.xz.div(53)).a.sub(0.5).mul(0.7)));
-    const sand = mix(SAND, GROWN, frayed.mul(0.85)).mul(water.sunLight.add(water.skyLight)).mul(run.a.mul(0.3).add(0.85));
-    const real = colourBehind(uvB).rgb.mul(sunShare.mul(web.mul(1.5).sub(0.12)).add(1));
-    const ground = mix(real, sand, standIn).toVar();
-    if (mirror) ground.assign(mix(ground, vec3(luminance(ground)).mul(vec3(1.3, 1.26, 1.24)), 0.8)); // salt
-    // A metre or two of water takes the yellow out of the sand, which would turn the shallows green.
-    const under = mix(ground, vec3(luminance(ground)).mul(vec3(0.92, 1.03, 1.05)), smoothstep(0, 1.3, depth).mul(0.78))
-      .mul(mix(vec3(1), vec3(0.8, 1.05, 1.08), smoothstep(0.05, 0.9, depth)));
+    // Under deep water no bed is made out, so none is worked out.
+    const under = vec3(0).toVar();
+    If(max(through.x, through.y, through.z).greaterThan(0.004), () => {
+      const web = caustics(bed, across).mul(mirror ? 0.1 : 1).mul(float(1).sub(smoothstep(0.5, 7, seen))).mul(smoothstep(0.02, 0.35, seen)).mul(float(1).sub(far));
+      const sunShare = water.sunLight.div(max(water.sunLight.add(water.skyLight), vec3(0.001)));
+      // The map's texel is wider than a coral head: a still web frays the reef's edge.
+      const frayed = smoothstep(0.3, 0.72, plain ? kind.w.mul(0.9) : kind.w.mul(0.9).add(texture(water.webs, bed.xz.div(53)).grad(across.x.div(53), across.y.div(53)).a.sub(0.5).mul(0.7)));
+      const sand = mix(SAND, GROWN, frayed.mul(0.85)).mul(water.sunLight.add(water.skyLight)).mul(run.a.mul(0.3).add(0.85));
+      const real = colourBehind(uvB).rgb.mul(sunShare.mul(web.mul(1.5).sub(0.12)).add(1));
+      const ground = mix(real, sand, standIn).toVar();
+      if (mirror) ground.assign(mix(ground, vec3(luminance(ground)).mul(vec3(1.3, 1.26, 1.24)), 0.8)); // salt
+      // A metre or two of water takes the yellow out of the sand, which would turn the shallows green.
+      under.assign(mix(ground, vec3(luminance(ground)).mul(vec3(0.92, 1.03, 1.05)), smoothstep(0, 1.3, depth).mul(0.78))
+        .mul(mix(vec3(1), vec3(0.8, 1.05, 1.08), smoothstep(0.05, 0.9, depth))));
+    });
     const thin = lerpKind(kind.x, kind.y, kind.z, THIN), deep = lerpKind(kind.x, kind.y, kind.z, DEEP);
     const own = mix(mix(thin, deep, max(smoothstep(0.5, 13, depth), channel.mul(a.a.sub(0.5).mul(0.35).add(0.78)))), vec3(0.012, 0.03, 0.075), water.night.mul(0.84)).mul(a.a.mul(0.24).add(0.88)).mul(light).toVar();
     const body = under.mul(through).add(own.mul(float(1).sub(through))).toVar();
@@ -247,7 +255,7 @@ export function createWaterMaterial({ wakes, tier = 'high', mirror = false }: { 
     const sky = mix(skyAlong(R), vec3(0.004, 0.045, 0.07), den).toVar();
     body.addAssign(vec3(0.004, 0.42, 0.66).mul(den.mul(water.den.w)).mul(smoothstep(0.1, 3.2, depth)).mul(a.a.mul(0.5).add(b.b.mul(0.6)).add(0.35)));
     sky.addAssign(((mirror ? aurora.node(R).mul(auroraNow) : aurora.inWater(R)) as Vec3).add(starfall(R, float(0), 2.6)).mul(open));
-    const along = cameraViewMatrix.mul(vec4(R, 0)).xyz, got = (plain && !mirror ? glimpsed(positionView, along) : mirrored(steps)(positionView, along, clamp(dist.mul(3), mirror ? 300 : 24, 900))).toVar();
+    const along = cameraViewMatrix.mul(vec4(R, 0)).xyz, got = (plain && !mirror ? glimpsed(positionView, along) : mirrored(steps)(positionView, along, min(clamp(dist.mul(3), mirror ? 300 : 24, 900), float(HIGHEST).div(R.y)))).toVar();
     sky.assign(mix(sky, got.rgb, got.a.abs()));
     // The great range is painted on the sky after this picture of it was taken, so it is laid in the water from its own picture; and there the broken mountain stands whole.
     const peaks = rangeInWater(R).toVar();
@@ -276,11 +284,16 @@ export function createWaterMaterial({ wakes, tier = 'high', mirror = false }: { 
     // FOAM. One lace at two sizes; each kind of foam only says how much of it shows.
     const drift = fromWind(vec2(t.mul(0.05), 0));
     const laceUv = p.sub(drift).add(slope.mul(0.35)).toVar();
-    const w1 = texture(water.webs, laceUv.div(plain ? 3.6 : 8.7).add(0.31)); // where it is the only one it is the fine one: the broad web alone is a net of white ropes
-    // The broad web pushes the fine one about, or its cells sit like cobbles.
-    const w0 = plain ? w1 : texture(water.webs, laceUv.add(w1.ag.sub(0.5).mul(0.9)).div(2.6));
+    const shore = shape.y, speed = length(flow).toVar();
+    const broad = plain ? 3.6 : 8.7; // where it is the only one it is the fine one: the broad web alone is a net of white ropes
+    const w1 = vec4(0.5).toVar(), w0 = vec4(0.5).toVar();
+    // Out on calm deep water nothing foams, and nothing is read.
+    If(shore.lessThan(32).or(touch.lessThan(1.5)).or(storm.greaterThan(0.2)).or(speed.greaterThan(0.3)).or(max(wakeFoam, ringed).greaterThan(0)).or(max(kind.y.sub(0.4), kind.z).greaterThan(0.01)), () => {
+      w1.assign(texture(water.webs, laceUv.div(broad).add(0.31)).grad(across.x.div(broad), across.y.div(broad)));
+      // The broad web pushes the fine one about, or its cells sit like cobbles.
+      w0.assign(plain ? w1 : texture(water.webs, laceUv.add(w1.ag.sub(0.5).mul(0.9)).div(2.6)).grad(across.x.div(2.6), across.y.div(2.6)));
+    });
     const lace = w0.g.mul(0.55).add(w1.g.mul(0.3)).add(w0.b.mul(0.15)).toVar();
-    const shore = shape.y;
     // Lines that roll in along the shore's own shape: sharp at the front, torn to lace behind.
     const phase = washPhase(p, shore).add(w1.a.mul(0.1)).toVar();
     const behind = fract(phase);
@@ -294,7 +307,6 @@ export function createWaterMaterial({ wakes, tier = 'high', mirror = false }: { 
     const old = float(1).sub(smoothstep(0, rimW.mul(4), touch)).mul(0.36).mul(float(1).sub(smoothstep(40, 90, dist))).mul(stirred);
     // White horses in a blow, streaks and boils where a river hurries.
     const caps = smoothstep(0.5, 1.25, sw.lift.add(b.b.sub(0.5).mul(1.1)).add(w1.a.sub(0.5).mul(0.9)).add(wind.mul(0.3))).mul(sea).mul(smoothstep(0.25, 1, storm)).mul(0.85);
-    const speed = length(flow);
     const streaks = smoothstep(0.5, 0.8, run.b).mul(smoothstep(0.5, 1.7, speed)).mul(0.5)
       .add(smoothstep(0.9, 2.2, speed).mul(float(1).sub(smoothstep(0.3, 3.2, shore))).mul(0.55));
     const still = smoothstep(0, 0.6, kind.z).mul(0.94).oneMinus().toVar(); // no wave ever breaks in a swamp
@@ -312,7 +324,7 @@ export function createWaterMaterial({ wakes, tier = 'high', mirror = false }: { 
       const near = float(1).sub(smoothstep(5, 14, dist)).toVar(), leaf = float(0).toVar(), own = float(0.5).toVar();
       If(near.greaterThan(0), () => {
         for (const cell of [p.mul(26), vec2(p.x.mul(0.8).sub(p.y.mul(0.6)), p.x.mul(0.6).add(p.y.mul(0.8))).mul(19)]) {
-          const at = cell.toVar(), a = cellHash(at).toVar(), off = vec2(a, cellHash(at.add(31.7))).sub(0.5).mul(0.42), wide = a.mul(7.3).fract().mul(0.14).add(0.3);
+          const at = cell.toVar(), a = cellHash(at).toVar(), off = vec2(a, cellHash(at.add(31))).sub(0.5).mul(0.42), wide = a.mul(7.3).fract().mul(0.14).add(0.3);
           const one = float(1).sub(smoothstep(wide.mul(0.72), wide, length(fract(at).sub(0.5).sub(off)))).toVar();
           If(one.greaterThan(leaf), () => { leaf.assign(one); own.assign(a); });
         }
@@ -362,7 +374,7 @@ export function createWaterMaterial({ wakes, tier = 'high', mirror = false }: { 
     // Nothing at all at the very edge, so the sheet never ends in a line. Far off the coarse land can lie lower than it
     // should: where the map says dry, that land shows.
     const edge = mix(smoothstep(0, 0.035, touch), smoothstep(-0.3, 0.5, shape.x), far);
-    lit.assign(mix(colourBehind(screenUV).rgb, lit, edge));
+    If(edge.lessThan(1), () => { lit.assign(mix(colourBehind(screenUV).rgb, lit, edge)); });
 
     // Out to sea it takes the air's colour as the land does, and is one with the sky where they meet.
     return vec4(gradable(mix(lit, water.skyHorizon, smoothstep(900, 2700, dist))), 1);

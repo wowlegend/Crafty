@@ -19,6 +19,8 @@ const NOT_FOR_TOUCH = {
   'speed.copyBy.hand': 'its press is a finger\'s',
   'set.invert.mouse': 'names the mouse whose switch it is, which only a device with one shows (ui/menu/SettingsPage.tsx)',
   'ship.keys': 'the ship shows a finger its own line, ship.keys.touch',
+  'ship.gun': 'the ship shows a finger its own line, ship.gun.touch',
+  'coop.came.keys': 'the word of who has come shows a finger its own line, coop.came.touch',
   'controls.forcePlace': 'the list of keys is a desktop player\'s (ui/CombatInstructions.tsx)',
   'maps.chart.key': 'the map shows a finger its own line, maps.chart.tap',
   ...Object.fromEntries(['keys.press', 'keys.shut', 'keys.now', 'keys.swapped', 'keys.change'].map((k) => [k, 'a key is changed on a keyboard\'s own list (ui/ControlsPanel.tsx)'])),

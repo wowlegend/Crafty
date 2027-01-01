@@ -75,5 +75,5 @@ export function stepFilmed(p: Self, f: Frame, state: RootState, frameDelta: numb
   const { submerged, missionShot, beastFormActive } = useGameStore.getState(), staged = !!missionShot || titleViewOn();
   if (submerged !== (p.under && !staged)) useGameStore.setState({ submerged: !submerged });
   const hands = p.hands.group.current;
-  if (hands) hands.visible = !(playerFight.ready || fightLook.out > 0.35 || faceView.on) && !beastFormActive && !staged && !ship?.seenFromOutside();
+  if (hands) hands.visible = !(playerFight.ready || fightLook.out > 0.35 || faceView.on) && !beastFormActive && !staged && !ship?.seenFromOutside() && !ship?.steering();
 }

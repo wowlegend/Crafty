@@ -37,7 +37,9 @@ export const firstFight = {
     await p.until(() => S().hearthLit === true, 10, 'the Hearth to light when the husk falls');
     // The pack, then the brute, then the crate it leaves. With some of the pack lost over the ridge the brute comes half a minute later.
     const lies = () => [...eyes().loot.entities].find((e) => e.item === CRATE), whole = (box) => [...eyes().loot.entities].includes(box) && box.strike?.burstAt === undefined;
-    for (let i = 0; i < 45 && S().crates.opened === 0; i++) {
+    // What is in it is rolled at the first blow, and counts as opened from then on: it is open once it is no longer whole.
+    const begun = () => { const box = lies(); return !!box?.strike && whole(box); };
+    for (let i = 0; i < 45 && (S().crates.opened === 0 || begun()); i++) {
       await p.fight({ m: 40, limit: 40, home: HEARTH, leash: 40, done: () => S().showCrates || !!lies() });
       if (S().showCrates) { // it went in the bag, so the game brings its page up, between two presses of a fight's buttons
         await p.tap('crate-open', 15);
@@ -52,7 +54,7 @@ export const firstFight = {
       if (box) await p.walk(() => (whole(box) ? box.position : body()), { within: 1.7, limit: 40, what: 'the crate' });
       // Broken open: it gives at the second blow, or it is a better one.
       for (let n = 0; box && whole(box) && n < 8; n++) { await p.hit({ x: box.position.x, y: box.position.y + 0.4, z: box.position.z }); await p.seconds(0.3); }
-      if (S().crates.opened > 0) {
+      if (S().crates.opened > 0 && !begun()) {
         const won = (await p.show('crate-card', 15)).dataset.weapon;
         if (S().equipment.weapon !== won) {
           if (p.hands.kind === 'touch') await p.tap('crate-take'); else { if (p.hands.kind === 'pad') p.hands.press('l2', 'up'); else p.hands.key('KeyU'); await p.step(4); }
@@ -62,6 +64,7 @@ export const firstFight = {
       await p.seconds(1);
     }
     if (S().crates.opened < 1) p.fail('the first fight ended with no crate opened');
+    if (begun()) p.fail(`the crate stands after ${lies().strike.n} blows that it felt, of many`);
     const dug = S().worldBlocks.size;
     await p.play();
     if (S().worldBlocks.size > dug) p.fail('the press that went back to play dug the ground');

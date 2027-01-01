@@ -134,12 +134,14 @@ export const wetByShore = (reach: Vec2, y: Float, ragged: Float) => float(1).sub
  * Sunlight gathered by the ripples on the bed at a world position: 0 between the threads, about 1 on them. Two webs that
  * slide over each other, kept where both are bright, so threads join and part as they do in clear water.
  */
-export const caustics = (at: Vec3, level: number | null = null) => {
+export const caustics = (at: Vec3, level: number | { x: Vec2; y: Vec2 } | null = null) => {
   const slant = at.xz.sub(water.keyDir.xz.div(max(water.keyDir.y, 0.35)).mul(at.y.sub(SEA_LEVEL)));
   const t = windTime;
   const a = texture(water.webs, slant.div(6.4).add(vec2(t.mul(0.021), t.mul(0.013))));
   const b = texture(water.webs, vec2(slant.y, slant.x.negate()).div(8.3).add(vec2(t.mul(-0.017), t.mul(0.019))));
-  const x = level === null ? a.r : a.level(level).r, y = level === null ? b.r : b.level(level).r;
+  const turned = (v: Vec2) => vec2(v.y, v.x.negate()).div(8.3);
+  const x = level === null ? a.r : typeof level === 'number' ? a.level(level).r : a.grad(level.x.div(6.4), level.y.div(6.4)).r;
+  const y = level === null ? b.r : typeof level === 'number' ? b.level(level).r : b.grad(turned(level.x), turned(level.y)).r;
   return x.mul(y).mul(3).add(x.add(y).mul(0.16));
 };
 

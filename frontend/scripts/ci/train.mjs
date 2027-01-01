@@ -55,8 +55,10 @@ export function word(run, jobs = []) {
   return run?.status === 'completed' ? 'slow' : null;
 }
 
+/** One that failed is asked again sooner, hours: what was mended in the morning read red on main until the night. */
+const AGAIN_H = 6;
 /** PURE. Whether a check that needs a Mac for long is due on main: its last run there is over and began `hours` ago or more. */
-export const isDue = (run, hours, now = Date.now()) => !run || (run.status === 'completed' && now - Date.parse(run.created_at) >= hours * 3600_000);
+export const isDue = (run, hours, now = Date.now()) => !run || (run.status === 'completed' && now - Date.parse(run.created_at) >= (run.conclusion === 'success' ? hours : Math.min(hours, AGAIN_H)) * 3600_000);
 
 /** PURE. The car main can move to: the furthest one that is green. -1 when none is. */
 export const reach = (words) => words.lastIndexOf('green');

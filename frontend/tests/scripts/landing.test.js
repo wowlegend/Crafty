@@ -22,11 +22,15 @@ const file = (...rows) => `${rows.join('\n')}\n`;
 describe('the train', () => {
   const job = (name, conclusion) => ({ name, conclusion });
   it('starts a long check on main when its last run is over and old enough, and never a second one beside it', () => {
-    const at = Date.parse('2026-12-24T03:00:00Z'), run = (status, time) => ({ status, created_at: `2026-12-24T${time}:00Z` });
+    const at = Date.parse('2026-12-24T03:00:00Z'), run = (status, time, conclusion = 'success') => ({ status, conclusion, created_at: `2026-12-24T${time}:00Z` });
     expect(isDue(undefined, 3, at)).toBe(true);
     expect(isDue(run('completed', '00:00'), 3, at)).toBe(true);
     expect(isDue(run('completed', '00:01'), 3, at)).toBe(false);
     expect(isDue(run('queued', '00:00'), 1, at)).toBe(false);
+    // One that failed is asked again within the day, so what was mended does not read red until the night.
+    const later = Date.parse('2026-12-24T09:00:00Z');
+    expect(['success', 'failure'].map((c) => isDue(run('completed', '03:00', c), 24, later))).toEqual([false, true]);
+    expect(isDue(run('completed', '03:01', 'failure'), 24, later)).toBe(false);
   });
   it('calls a car red at its first failed job, slow when only time limits were hit, and green only whole', () => {
     expect(word({ status: 'completed', conclusion: 'success' })).toBe('green');

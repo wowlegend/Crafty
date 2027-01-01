@@ -42,8 +42,9 @@ export function FriendKeeper() {
   useEffect(() => {
     const off = on(EVENTS.friendNews, (news) => {
       const s = useGameStore.getState();
-      if (!news.first) { s.addNotification?.(news.home ? 'notice.squad.home' : 'notice.squad.joined', 'success', { vars: { name: named(news.type) }, each: true }); return; }
-      useFriendNews.setState((w) => ({ waiting: [...w.waiting, news].slice(-MOST) }));
+      // Its card waits for the end of a fight, and a word does not: one caught in the thick of it was thought lost.
+      if (!news.first || (news.kind === 'joined' && inTrouble())) s.addNotification?.(news.home ? 'notice.squad.home' : 'notice.squad.joined', 'success', { vars: { name: named(news.type) }, each: true });
+      if (news.first) useFriendNews.setState((w) => ({ waiting: [...w.waiting, news].slice(-MOST) }));
     });
     const load = useGameStore.subscribe((s, was) => { if (s.worldLoadedAt !== was.worldLoadedAt) useFriendNews.setState({ waiting: [], up: null }); });
     return () => { off(); load(); };

@@ -9,12 +9,14 @@ import { keepOffSea, missionGrade, missionHold } from '../missions/sites.ts';
 import { climateFields, REGION_FREQ, wildness, LAIR_SITE, type Way } from './wilds.ts';
 import { smoothstep } from '../utils/maths.ts';
 import { SEA_APART, seaAt, seaColumn, seaKeepsClear, seaPlace, coastColumn, coastContinent, type SeaColumn } from '../sea/seaColumn.ts';
-import type { BlockId } from './blockIds.ts';
+import { BLOCK_ID, type BlockId } from './blockIds.ts';
 import { bend, lawAt, sunkBy, wornTo } from './law.ts';
 import { bedded, carvedRelief, riverWall } from './carve.ts';
 import { stackAt, stackHere } from './seaStacks.ts';
-import { waveClears, waveIn, type Wave } from './standingWave.ts';
-import { isCarved, isFrozen, isStacked, type LandAt, type Noise } from './worldNoise.ts';
+import { WAVE_REACH, waveClears, waveIn, type Wave } from './standingWave.ts';
+import { fieldAt, RICE, terraceNear, terracesWithin, type Asked as FieldsAsk } from './terraces.ts';
+import { pickBiome } from './biomeTable.ts';
+import { isCarved, isFrozen, isStacked, isTerraced, type LandAt, type Noise } from './worldNoise.ts';
 
 export { wildness, HOME_CALM_INNER, LAIR_CALM_INNER, LAIR_SITE } from './wilds.ts';
 
@@ -60,15 +62,17 @@ export interface LandColumn {
 }
 
 const warmWays = new WeakMap<Noise, Way>();
-/** A column's moisture and temperature, each about 0 to 1. The warm country lies toward the pirate cove, whose palms want it. */
-export function climateAt(noise2D: Noise, worldX: number, worldZ: number) {
+/** The warm country lies toward the pirate cove, whose palms want it. */
+function warmWay(noise2D: Noise) {
   let warm = warmWays.get(noise2D);
   if (!warm) {
     const { x, z } = seaPlace(noise2D, landBeforeMissions(noise2D)), far = Math.hypot(x, z);
     warmWays.set(noise2D, warm = { x: x / far, z: z / far });
   }
-  return bend(lawAt(noise2D), climateFields(noise2D, worldX, worldZ, warm));
+  return warm;
 }
+/** A column's moisture and temperature, each about 0 to 1. */
+export const climateAt = (noise2D: Noise, worldX: number, worldZ: number) => bend(lawAt(noise2D), climateFields(noise2D, worldX, worldZ, warmWay(noise2D)));
 
 /** The climate fields and the base surface height of a world column. */
 export function computeHeight(noise2D: Noise, worldX: number, worldZ: number): LandColumn {
@@ -89,7 +93,7 @@ function naturalsOf(noise2D: Noise): Asker {
     const landAt = landBeforeMissions(noise2D);
     a = {
       raw: (x, z) => naturalHeight(noise2D, x, z, landAt, seaAt(noise2D, x, z, landAt)),
-      sea: (x, z) => seaKeepsClear(noise2D, Math.floor(x), Math.floor(z), landAt),
+      sea: (x, z) => seaKeepsClear(noise2D, Math.floor(x), Math.floor(z), landAt) || fieldsAbout(noise2D, x, z) !== null,
       held: (x, z) => missionHold(noise2D, x, z, landAt),
     };
     askers.set(noise2D, a);
@@ -97,7 +101,7 @@ function naturalsOf(noise2D: Noise): Asker {
   return a;
 }
 
-/** Whether something else has a place, for what comes after all that (standingWave.ts): the pirates' sea, a mission, the lair, a river. */
+/** Whether something else has a place, for what comes after all that (standingWave.ts, terraces.ts): the pirates' sea, a mission, the lair, a river. */
 const taken = (noise2D: Noise, land: LandAt) => (x: number, z: number) => seaAt(noise2D, Math.round(x), Math.round(z), land) !== null || missionHold(noise2D, x, z, land) > 0 || Math.hypot(x - LAIR_SITE.x, z - LAIR_SITE.z) < 260
   || riverAt(noise2D, x, z, noise2D(x * 0.0011, z * 0.0011)).strength > 0;
 /** Where the wave that never fell (standingWave.ts) has its place in a land, whatever law the land is under, if there is one. In a world that was made since there was one the rocks of the sea give way to it. */
@@ -122,6 +126,27 @@ function seaOf(noise2D: Noise): Asker['sea'] {
   }
   return keeps;
 }
+
+// And what a hillside of fields asks of the land (terraces.ts): the same in every season the world is under.
+const slopes = new WeakMap<Noise, FieldsAsk>(), GREEN: ReadonlySet<string> = new Set(['forest', 'plains', 'meadow', 'jungle']);
+function slopesOf(noise2D: Noise): FieldsAsk {
+  let a = slopes.get(noise2D);
+  if (!a) {
+    const land = landBeforeMissions(noise2D), held = taken(noise2D, land), wave = isFrozen(noise2D) ? waveSpot(noise2D) : null; // in a world from before the wave looks for room among what stands, the fields too
+    slopes.set(noise2D, a = {
+      land,
+      keeps: (x, z) => (wave !== null && Math.hypot(x - wave.x, z - wave.z) < WAVE_REACH) || held(x, z),
+      mild: (x, z) => { const { moisture, temperature } = climateFields(noise2D, x, z, warmWay(noise2D)); return GREEN.has(pickBiome(temperature, moisture, 0.2).name); },
+    });
+  }
+  return a;
+}
+/** Whether a world has such fields: none where the sea has come up over them or the land is a floor of salt (law.ts). */
+const sown = (noise2D: Noise) => isTerraced(noise2D) && lawAt(noise2D) !== 'flood' && lawAt(noise2D) !== 'mirror';
+/** The fields whose slope (x, z) lies on, or null. */
+export const fieldsAbout = (noise2D: Noise, x: number, z: number) => (sown(noise2D) ? terraceNear(noise2D, x, z, slopesOf(noise2D)) : null);
+/** All of them within `m` metres. */
+export const fieldsWithin = (noise2D: Noise, x: number, z: number, m: number) => (sown(noise2D) ? terracesWithin(noise2D, x, z, m, slopesOf(noise2D)) : []);
 
 /** The same column before the land is eased level under a landmark (world/landmarkGrade.js). */
 function naturalHeight(noise2D: Noise, worldX: number, worldZ: number, landAt: LandAt, sea: SeaColumn | null): LandColumn {
@@ -151,7 +176,15 @@ function naturalHeight(noise2D: Noise, worldX: number, worldZ: number, landAt: L
     if (stackHere.rock) baseHeight = stackHere.ground;
   }
 
-  const own: LandColumn = { continent, moisture, temperature, n, baseHeight, river, block: 0 };
+  let block: BlockId = 0;
+  const fields = sea === null ? fieldsAbout(noise2D, worldX, worldZ) : null;
+  if (fields) {
+    const { y, water, way, kind } = fieldAt(noise2D, fields, worldX, worldZ, baseHeight);
+    baseHeight = y;
+    if (way > 0.5 || (water && kind !== RICE)) block = BLOCK_ID.dirt;
+  }
+
+  const own: LandColumn = { continent, moisture, temperature, n, baseHeight, river, block };
   return sea !== null ? bend(lawAt(noise2D), coastColumn(sea, noise2D, worldX, worldZ, own)) : own;
 }
 

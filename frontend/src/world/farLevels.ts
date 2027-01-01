@@ -4,7 +4,8 @@
 // in eight directions, which is what lets a mountain shade the valley behind it at any hour. The far-land worker
 // (world/farLand.worker.js) fills and moves the maps; render/FarLand.jsx draws them. Pure.
 import * as THREE from 'three';
-import { computeHeight, landBeforeMissions } from './heightAt.ts';
+import { computeHeight, fieldsAbout, landBeforeMissions } from './heightAt.ts';
+import { fieldAt, fieldHere } from './terraces.ts';
 import { BLOCK_ID } from './blockIds.ts';
 import { seaTreeless } from '../sea/seaColumn.ts';
 import { lawAt, sunkBy, WADES_M } from './law.ts';
@@ -86,6 +87,7 @@ const growth = newGrowth(), bed = [0, 0, 0];
 const FLOWERY = 1;
 const climate = new Float32Array(CLIMATE_CHANNELS);
 
+const ABOUT = [[1, 0], [-1, 0], [0, 1], [0, -1], [0.7, 0.7], [0.7, -0.7], [-0.7, 0.7], [-0.7, -0.7]] as const;
 /** A column as the far land keeps it: its height, linear ground colour, and what grows and lies there, 0 to 1. */
 export interface FarPoint { h: number; r: number; g: number; b: number; snow: number; arid: number; bare: number; conifer: number; wood: number; trees: number }
 const point: FarPoint = { h: 0, r: 0, g: 0, b: 0, snow: 0, arid: 0, bare: 0, conifer: 0, wood: 0, trees: 0 };
@@ -99,6 +101,9 @@ export function farPoint(noise2D: Noise, x: number, z: number, cell: number, out
   const { continent, moisture, temperature, n, baseHeight, river, block } = computeHeight(noise2D, x, z);
   let h = (continent < OCEAN_CONTINENT_THRESHOLD ? oceanGroundY(baseHeight, n, continent) : baseHeight) + 0.5;
   if (river.strength >= RIVER_WATER_STRENGTH && river.dist <= Math.max(river.halfWidth, cell * 0.55)) h = Math.min(h, RIVER_BED_Y + 1);
+  // Terraced fields are drawn whole, water and walls (render/FieldsView.tsx): between two texels no slope may stand out of a wall, so it stays as low as the lowest field about.
+  const fields = fieldsAbout(noise2D, x, z);
+  if (fields && fieldAt(noise2D, fields, x, z, baseHeight).much > 0.97 && fieldHere.way < 0.3) for (const [a, b] of ABOUT) h = Math.min(h, fieldAt(noise2D, fields, x + a * cell, z + b * cell, baseHeight).y + 0.4);
   table.sample(temperature, moisture, continent, climate);
   out.h = h;
   out.r = climate[0]; out.g = climate[1]; out.b = climate[2];

@@ -22,7 +22,7 @@ export interface TravelFields {
   ship: { x: number; z: number; yaw: number } | null;
   /** Who has her wheel: a player's id (net/players.ts), -1 for nobody. */
   helm: number;
-  shipState: 'wheel' | 'near' | 'board' | 'join' | 'bell' | 'call' | null;
+  shipState: 'wheel' | 'near' | 'gun' | 'man' | 'board' | 'join' | 'bell' | 'call' | null;
   shipViews: { Hud: ComponentType; Scene: ComponentType } | null;
 }
 

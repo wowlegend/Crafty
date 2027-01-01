@@ -12,7 +12,7 @@ import { REACH_MS, isAskedFor, isBeaten, onBeaten, reached, spared } from '../ga
 import { roomAtHome } from '../world/squadChoices.ts';
 import { hasLightWithin } from '../render/lightWithin.ts';
 import { canPlayerDamage, damageableInCone, nearestDamageable } from '../combat/targeting.ts';
-import { isPlayerSource, isDirectPlayerHit, isPlayersBlow, attributionSource } from '../combat/damageSource.ts';
+import { byHand, isPlayerSource, isDirectPlayerHit, isPlayersBlow, attributionSource } from '../combat/damageSource.ts';
 import { sparkFor, hitKnockback } from '../game/mobHitFx.ts';
 import { EVENTS, emit } from '../game/eventBus.ts';
 import { emitMobKill } from '../game/mobKillBus.ts';
@@ -36,6 +36,7 @@ import { playerSensePoint } from './playerSensePoint.ts';
 import { isBloodRank, isMighty } from '../game/eliteRank.ts';
 import { bossCombat, BOSS_TARGET_ID } from '../game/bossCombat.js';
 import { leadsWorld, net } from '../net/role.ts';
+import { me } from '../net/players.ts';
 import { fightLine } from '../audio/fightLine.ts';
 import { showsBlow } from '../fight/friendFight.ts';
 import { hitVoice, painVoice } from '../audio/voicePick.ts';
@@ -64,6 +65,9 @@ function wantsIt(entity: Mob): boolean {
   if ((isCreatureType(entity.type) || !!entity.passive) && now - reached.at < REACH_MS) return true;
   return isCreatureType(entity.type) ? !!entity.starlit || !s.fieldGuide.bound.includes(entity.type) : entity.type === 'duskhound' && ![...s.squad, ...s.home].some((m) => m.type === 'duskhound' || m.type === 'grimhound');
 }
+
+/** What a pet leaves of a mighty foe for the player to end, as a share of its health, and how near they have to be, metres. */
+const LEFT_TO_THEM = 0.12, LEFT_WITHIN_M = 50;
 
 /** Every blow on a monster lands here, and every death is paid here: it installs damageMob, killMob, captureMob and the two
  *  hit tests on GameMethods. */
@@ -139,6 +143,13 @@ export const CombatSystem = () => {
       if (GameMethods.lords) {
         damage = Math.round(GameMethods.lords.takes(entity, damage, made, source, seeps, judged, !!told || source === 'friend'));
         if (!(damage > 0)) return null;
+      }
+
+      // The last blow on whoever leads a night or guards a place is the player's, where they are near enough to strike it: their pets felled one blood lord after
+      // another behind a house, unseen (playtest, 1 Jan 2027). A child's own blows are their creatures', and those of whoever plays one beside them are theirs.
+      if (source === 'ally' && !told && !byHand.on && isMighty(entity) && !ownChild() && useGameStore.getState().isAlive !== false && Math.hypot(entity.position.x - me().x, entity.position.z - me().z) < LEFT_WITHIN_M) {
+        damage = Math.min(damage, Math.floor(entity.health - entity.maxHealth * LEFT_TO_THEM));
+        if (damage <= 0) return entity;
       }
 
       // A creature the player could bind and never has is beaten before it is dead, once: it lies there to be taken (game/spare.ts).

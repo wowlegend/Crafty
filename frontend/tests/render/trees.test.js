@@ -1,5 +1,5 @@
 // The grown trees (render/trees): the arrays the renderer is handed, and which trees each frame deals to which draw.
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, onTestFinished, vi } from 'vitest';
 import * as THREE from 'three';
 import { growTree, VARIANTS } from '../../src/render/trees/growTree.js';
 import { plainLayers, LAYERS, FIRST_BARK } from '../../src/render/trees/leafLayers.js';
@@ -10,6 +10,7 @@ import { plantChunk, greatTreesNear } from '../../src/world/treePlanting.js';
 import { isLandmarkChunk } from '../../src/world/landmarks.js';
 import { makeWorldNoise, vegRandom } from '../../src/world/worldNoise.js';
 import { columnSurface } from '../../src/world/columnSurface.js';
+import { getClimateSeed, seedClimate } from '../../src/world/climate.js';
 import { createTreeStage } from '../../src/render/TreeField.jsx';
 import { LEAFLESS } from '../../src/render/trees/treeGeometry.ts';
 import { crowns } from '../../src/render/sward/crowns.ts';
@@ -201,7 +202,9 @@ it('a great tree seen from afar stands exactly where its chunk will plant it', (
 });
 
 it('a great tree a shrine or an arch stands in is no more seen from afar than planted, and no other takes its place', () => {
-  const seed = 12345, { noise2D } = makeWorldNoise(seed), hash = (x, z, salt) => vegRandom(seed, x, z, salt);
+  const seed = 12345, was = getClimateSeed(), { noise2D } = makeWorldNoise(seed), hash = (x, z, salt) => vegRandom(seed, x, z, salt);
+  onTestFinished(() => seedClimate(was));
+  seedClimate(seed); // where a landmark stands is asked of the world one is in
   const all = greatTreesNear(noise2D, hash, 0, 0, 6000);
   const inStone = all.filter((t) => isLandmarkChunk(Math.floor(t.x / 16), Math.floor(t.z / 16)));
   expect(inStone.length, 'SETUP: no great tree falls on a landmark').toBeGreaterThan(0);

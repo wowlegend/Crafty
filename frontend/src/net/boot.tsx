@@ -50,6 +50,7 @@ export function joinFromInvite(root: { render(el: ReactElement): void }, code: s
     }
     const name = found.host ? nameText(found.host.name, store.getState().locale) : t('coop.world.title');
     store.setState({ continueWorld: { id: null, name, level: store.getState().level, savedAt: null } });
+    company.visit = { to: found.host ? name : null, as: nameText(useCoop.getState().card.name, store.getState().locale) };
     setNetRole('guest');
     company.cameBack = back?.at ? (back.at.aboard ? 'aboard' : 'ashore') : null;
     company.firstGame = home.data.game_state?.hearthLit === false && store.getState().level === 1;
@@ -63,6 +64,6 @@ export function joinFromInvite(root: { render(el: ReactElement): void }, code: s
     go.play();
     if (back) store.getState().markGameStarted();
   };
-  root.render(<JoinScreen open={code === null} onJoin={enter} onHome={() => { dropWait(); useCoop.setState({ problem: null, open: false }); go.home(); }} />);
+  root.render(<JoinScreen open={code === null} fresh={homeWorld().id === null} onJoin={enter} onHome={() => { dropWait(); useCoop.setState({ problem: null, open: false }); go.home(); }} />);
   if (back) enter();
 }

@@ -34,7 +34,8 @@ machine: a new thing that friends meet gets a case in `tests/net/two-players.tes
    layout, a map piece's spot, which door is real.
 8. **Terrain changes go where the pick's do:** the terrain worker's edit and `setWorldBlocks`. Friends receive the record.
 9. **Rewards are paid on each browser to its own player,** from the event (`mobKill`, or a mission's stage changing), so everyone who took part is
-   paid. The leader never writes a friend's bag.
+   paid. The leader never writes a friend's bag. A creature too: whoever struck what a friend caught has its twin (`net/twins.ts`).
+   Two who came to play do the same thing together, so for each thing worth having or doing ask what the second of them gets: a place, a part, a share.
 10. **Nothing stops the world for one player.** With friends in, a panel, a cutscene or a held view does not pause it: keep
     them short, safe to be hit in, and local to the player who sees them.
 11. **A giant is flown by the leader and dodged on every screen.** Each browser is told of the windup and judges the strike against its own player

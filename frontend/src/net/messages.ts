@@ -110,6 +110,8 @@ export interface Messages {
   blows: { a: ({ t: 'hit' } & Messages['hit'] | { t: 'holds' } & Messages['holds'])[] };
   /** It was bound into the squad of whoever says so, or of `b` when the leader passes it on. */
   bound: { id: number; b?: PlayerId };
+  /** The leader's word to the others that player `b` bound it: whoever fought it too has its twin (net/twins.ts). */
+  twin: { id: number; b: PlayerId };
   /** Not so: somebody else had bound it first. To its runner's leader, `b` is whose word that answers. */
   lost: { id: number; b?: PlayerId };
   /** A player's hand is to carry it, so give it to them: `b` whose, when the leader passes it on. */

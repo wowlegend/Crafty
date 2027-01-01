@@ -5,6 +5,9 @@
 // to the leader and back, a turn of the wheel would be felt a tenth of a second late or more, and she is a thing of small
 // corrections; seen from the deck, that tenth is nothing. The leader still decides who has the wheel, takes her back the
 // moment that player lets go, falls, or is not heard from, and keeps where she lies. Alone, all of this is one comparison.
+//
+// WHOEVER STANDS AT THE GUN FIRES IT. Two at sea had one who steered and one who had nothing to do (playtest, 1 Jan 2027). Who that is, every
+// browser sees for itself by who stands there; where the gun looks and what it fired goes round as a second vessel, with the gunner its pilot.
 import { useGameStore } from '../store/useGameStore';
 import { act, inSession, isNumber, leadsWorld, onAct, type Actor } from '../net/role.ts';
 import { me, players } from '../net/players.ts';
@@ -33,6 +36,11 @@ export const sailsHere = () => pilot() === me().id;
 /** What each of her moments has come to: they only grow, so a lost packet loses none of them. */
 export const count = { leaps: 0, bumps: 0, shots: 0 };
 export const lastShot = { x: 0, y: 0, z: 0 };
+
+/** What the gun has fired by the hand of whoever stands at it, and where the last of it was meant for. */
+export const guns = { shots: 0, x: 0, y: 0, z: 0 };
+/** The same as the gunner tells it, and when that came. */
+export const gunTold = { at: -Infinity, yaw: 0, pitch: 0, shots: 0, x: 0, y: 0, z: 0 };
 
 const WAY = ['x', 'z', 'yaw', 'vx', 'vz', 'spin', 'rudder', 'gust', 'set'] as const satisfies readonly (keyof Way)[];
 const COUNTS = ['leaps', 'bumps', 'shots'] as const;
@@ -81,12 +89,15 @@ interface Yard {
   fly(at: number[], v: number[], left: number): void;
   /** `dt` seconds of the shots in the air. */
   flies(dt: number): void;
+  /** Who stands at the gun and has it in hand, or NOBODY; and whether `by` may fire it for standing there. */
+  gunner(): number;
+  atGun(by: Actor): boolean;
   call(by: Actor): void;
   /** Writes down where she lies, if that is news. */
   keep(): void;
 }
 /** Join her to the session. */
-export function shareShip({ hull, gun, fly, flies, call, keep }: Yard) {
+export function shareShip({ hull, gun, fly, flies, gunner, atGun, call, keep }: Yard) {
   let shotAt = -Infinity, tendedAt = 0, heardAt = 0, slack = SLACK_M;
   let keptAt = 0, owed = false;
   const heard = { x: 0, z: 0 };
@@ -134,13 +145,22 @@ export function shareShip({ hull, gun, fly, flies, call, keep }: Yard) {
       flies(dt);
     },
   });
+  shareVessel('sloop gun', {
+    read: (): VesselPose => (gunner() === me().id ? [gun.yaw, gun.pitch, ...[guns.x, guns.y, guns.z].map((v) => Math.round(v * DM)), guns.shots % 65536, Math.floor(performance.now() / 700) % 65536] : null), // the last only says that they are still at it
+    put(pose, age) {
+      if (!pose || pose.length !== 7 || age > LOST_S) return;
+      const [yaw, pitch, x, y, z, shots] = pose;
+      Object.assign(gunTold, { at: performance.now(), yaw, pitch, x: x / DM, y: y / DM, z: z / DM, shots });
+    },
+    pilot: () => Math.max(0, gunner()),
+  });
   onAct('ship.helm', (args, by) => {
     if (args?.take !== true) { if (helm() === by.id) setHelm(NOBODY); return; }
     if (helm() === NOBODY && Math.hypot(by.x - hull.x, by.z - hull.z) < REACH_M) setHelm(by.id);
   });
   onAct('ship.fire', (args, by) => {
     const { at, v, left } = args ?? {}, now = performance.now();
-    if (helm() !== by.id || !isTriple(at) || !isTriple(v) || !isNumber(left) || now - shotAt < 450) return;
+    if ((helm() !== by.id && !atGun(by)) || !isTriple(at) || !isTriple(v) || !isNumber(left) || now - shotAt < 450) return;
     if (Math.hypot(at[0] - hull.x, at[2] - hull.z) > REACH_M || Math.hypot(...v) > 140) return;
     shotAt = now;
     fly(at, v, Math.min(5, Math.max(0, left)));

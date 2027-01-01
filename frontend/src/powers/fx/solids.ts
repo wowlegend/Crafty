@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { worldNow } from '../../game/worldClock.ts';
+import { opens } from '../../render/seeThroughNode.ts';
 import { makeWarmUp } from '../../render/warmUp.ts';
 import { breakingWater, bubbleSkin, spikeIce, tornStone } from './matter.ts';
 import { idols, orbit, orbs, pillars } from '../fields.ts';
@@ -99,9 +100,10 @@ const CIRCLES_M = 0.42;
 export function makeSolids() {
   const group = new THREE.Group();
   group.name = 'powers-solids';
-  const ice = new THREE.InstancedMesh(crystal(), spikeIce(), ICE);
+  // What stands up out of the ground opens before the lens: the hero's own pillar hid whom they struck.
+  const ice = new THREE.InstancedMesh(crystal(), opens(spikeIce()), ICE);
   ice.geometry.setAttribute('aOwn', new THREE.InstancedBufferAttribute(Float32Array.from({ length: ICE }, (_, i) => h1(i + 0.5)), 1));
-  const rock = new THREE.InstancedMesh(stone(), tornStone(), STONES);
+  const rock = new THREE.InstancedMesh(stone(), opens(tornStone()), STONES);
   const blade = new THREE.InstancedMesh(steel(), new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#5A3208', emissiveIntensity: 0.16, roughness: 0.34, metalness: 0.45, side: THREE.DoubleSide }), BLADES);
   const ball = new THREE.InstancedMesh(bomb(), new THREE.MeshStandardMaterial({ color: '#23262E', emissive: '#20242E', emissiveIntensity: 0.3, roughness: 0.28, metalness: 0.2 }), FEW);
   const film = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 28, 20), bubbleSkin(), FEW);

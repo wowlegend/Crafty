@@ -3,8 +3,8 @@ import { EVENTS, on } from '../game/eventBus.ts';
 import type { GameState } from '../store/gameState.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { settled } from '../game/road.ts';
-import { BIND_LEVEL, PLACES_AT, placesAt } from '../game/soulbind.ts';
 import { ELEMENT_AT } from './book.ts';
+import { leadsWorld } from '../net/company.ts';
 import { bonds } from './on.ts';
 import { CAST, type Cast } from './elements.ts';
 import type { Heart } from './runes.ts';
@@ -21,29 +21,32 @@ export function teach(h: Heart) {
 }
 
 export function giveLessons() {
-  let { level: taught, worldLoadedAt: loaded } = useGameStore.getState(), again = true;
+  let { level: taught, worldLoadedAt: loaded, binds: places } = useGameStore.getState(), again = true;
+  // Whoever has just come into a friend's world has enough to read: who they are, and who is here.
+  const tellBind = (from: number, to: number) => { if (from || leadsWorld()) sayBind(from, to); else later = window.setTimeout(() => sayBind(from, to), 40_000); };
+  let later = 0;
+  const sayBind = (from: number, to: number) => useGameStore.getState().addNotification?.(from ? 'notice.bind.more' : 'notice.bind', 'success', { vars: from ? { n: String(to) } : { key: 'X' } });
   /** What the levels past `from` brought, up to `level`. */
   const tell = (from: number, level: number) => {
     const s = useGameStore.getState();
     // A big reward is worth two levels at once, and is told as one.
     const came = (at: number) => at > from && at <= level;
     for (const el of CAST) if (SAID[el] && came(ELEMENT_AT[el])) s.addNotification?.(SAID[el], 'success', { vars: { key: String(CAST.indexOf(el) + 1) } });
-    if (came(BIND_LEVEL)) s.addNotification?.('notice.bind', 'success', { vars: { key: 'X' } });
-    else if (PLACES_AT.some(came)) s.addNotification?.('notice.bind.more', 'success', { vars: { n: String(placesAt(level)) } });
     // The stones say it themselves (stones/stones.ts).
     if (s.runeBook.owed.length && !bonds.on) s.addNotification?.('notice.rune', 'reward', { vars: { key: 'K' } });
   };
   const look = (s: GameState) => {
     // Another save's levels were learnt when it was played.
-    if (s.worldLoadedAt !== loaded || s.level < taught) { again ||= s.worldLoadedAt !== loaded; loaded = s.worldLoadedAt; taught = s.level; }
+    if (s.worldLoadedAt !== loaded || s.level < taught) { again ||= s.worldLoadedAt !== loaded; loaded = s.worldLoadedAt; taught = s.level; places = s.binds; }
+    if (s.binds > places) { const from = places; places = s.binds; tellBind(from, places); }
     // Not so what came before the first dawn: it waits for that in the page alone (ui/notifications.ts), and a page closed in the night
     // took it along. Once a save, when the night's chunk has said how far they are.
-    if (again && s.spineTalk && s.addNotification) { again = false; if (!settled(s)) tell(ELEMENT_AT.frost, s.level); }
+    if (again && s.spineTalk && s.addNotification) { again = false; if (!settled(s)) { tell(ELEMENT_AT.frost, s.level); if (s.binds) tellBind(0, s.binds); } }
   };
   look(useGameStore.getState());
   const offs = [
     useGameStore.subscribe(look),
     on(EVENTS.levelUp, (level) => { const from = taught; taught = level; tell(from, level); }),
   ];
-  return () => { for (const off of offs) off(); };
+  return () => { clearTimeout(later); for (const off of offs) off(); };
 }

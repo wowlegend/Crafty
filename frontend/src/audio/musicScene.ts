@@ -21,7 +21,7 @@ export function musicScene({ endingPending, dragonHere, giantFight = null, fight
   if (endingPending) return { track: 'day', level: 1 }; // it is morning in the ending's picture, whatever the hour was
   if (dragonHere || fightSize > 3 || (giantFight && missionHere === 'giant')) return { track: 'boss', level: 1 };
   if (fightSize > 0) return { track: 'fight', level: FIGHT_LEVEL[Math.min(3, fightSize)] };
-  const track = PLACE[missionHere as Step] ?? (shipState === 'wheel' ? 'pirate' : isDay ? 'day' : 'night');
+  const track = PLACE[missionHere as Step] ?? (shipState === 'wheel' || shipState === 'gun' ? 'pirate' : isDay ? 'day' : 'night');
   return { track, level: track === 'night' && hearthFlame === 0 ? 0.12 : 1 }; // with the last fire out the night has nothing to say
 }
 
