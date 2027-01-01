@@ -2,7 +2,7 @@
 // of it is skin, cloth and hair. Light goes in through skin and comes out red a little further round, so a cheek turns into its shade
 // through a blush and not at a line; cloth has a nap that catches it at the edges; and a lock of hair shines in a streak across its strands.
 import { PhysicalLightingModel, type NodeBuilder } from 'three/webgpu';
-import { attribute, dFdx, dFdy, diffuseColor, float, max, mix, normalView, normalViewGeometry, normalWorld, normalWorldGeometry, positionView, positionViewDirection, positionWorld, renderGroup, smoothstep, uniform, uv, vec3 } from 'three/tsl';
+import { attribute, cameraWorldMatrix, dFdx, dFdy, diffuseColor, float, max, mix, normalView, normalViewGeometry, normalWorld, positionView, positionViewDirection, positionWorld, renderGroup, smoothstep, uniform, uv, vec3, vec4 } from 'three/tsl';
 import { Color } from 'three';
 import { skyFrameRef } from './mood.ts';
 import { skyShareNode } from './skyLightNode.ts';
@@ -70,7 +70,8 @@ export class BodyLight extends PhysicalLightingModel {
   override indirect(builder: NodeBuilder) {
     const { irradiance } = (builder as unknown as { context: { irradiance: Vec3 } }).context;
     // A whole meadow is a wide soft lamp: it lights an arm from below, not each fold of its sleeve, which was striped with yellow.
-    const under = mix(normalWorld.y, normalWorldGeometry.y, 0.75);
+    // Worked out here: three would hand it over from the corners, and a card takes no more from those (crowdNodeMaterial.ts).
+    const under = mix(normalWorld.y, (cameraWorldMatrix.mul(vec4(normalViewGeometry, 0)) as unknown as Vec3).y, 0.75);
     irradiance.addAssign(thrown.mul(smoothstep(0.9, -0.7, under)).mul(skyShareNode(positionWorld as unknown as Vec3)));
     if (alive(builder)) irradiance.mulAssign(mix(vec3(1), ON_SKIN, smoothstep(0.5, -0.8, normalWorld.y).mul(matter().x.add(matter().y.mul(0.6)).min(1))));
     super.indirect(builder);
