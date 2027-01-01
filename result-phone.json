@@ -1,0 +1,119 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.138,
+   "real": 14.59190000000014,
+   "did": {
+    "steps": 186,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Galewing Knives",
+    "dug": 0
+   },
+   "game": 26.433,
+   "real": 58.98460000000009,
+   "did": {
+    "steps": 801,
+    "swings": 17,
+    "casts": 11,
+    "dodges": 2,
+    "roars": 1,
+    "metres": 199
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 6,
+      "crowd": 7,
+      "run": {
+       "page": 352,
+       "card": 431,
+       "cardMost": 435,
+       "models": 58
+      },
+      "dawn": {
+       "page": 353,
+       "card": 480,
+       "cardMost": 480,
+       "models": 64
+      }
+     },
+     {
+      "minutes": 7,
+      "crowd": 10,
+      "run": {
+       "page": 370,
+       "card": 515,
+       "cardMost": 517,
+       "models": 78
+      },
+      "dawn": {
+       "page": 375,
+       "card": 544,
+       "cardMost": 547,
+       "models": 82
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 10,
+      "run": {
+       "page": 377,
+       "card": 553,
+       "cardMost": 556,
+       "models": 85
+      },
+      "dawn": {
+       "page": 387,
+       "card": 554,
+       "cardMost": 557,
+       "models": 85
+      }
+     }
+    ],
+    "most": 557,
+    "mobs": 16
+   },
+   "game": 1124.112,
+   "real": 826.4189000000001,
+   "did": {
+    "steps": 34064,
+    "swings": 810,
+    "casts": 170,
+    "dodges": 170,
+    "heavies": 12,
+    "roars": 9,
+    "jumps": 17,
+    "drinks": 3,
+    "films": 3,
+    "metres": 8089
+   },
+   "said": [
+    "177s a blow dug the ground, at a emberhusk 2.1 m off, 0.1 m up, with 171 left"
+   ]
+  }
+ ],
+ "turned": []
+}
