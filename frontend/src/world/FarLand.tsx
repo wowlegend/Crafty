@@ -32,6 +32,7 @@ import { thunderOf } from './crownFall.ts';
 import { IslebackView } from './IslebackView.tsx';
 import { TorrentsView } from '../render/TorrentsView.tsx';
 import { IcefallsView } from '../render/IcefallsView.tsx';
+import { StandingWave } from '../render/StandingWave.tsx';
 import { BirdsView } from './BirdsView.tsx';
 import { HerdsView } from './HerdsView.tsx';
 import { FireflyWood } from '../render/FireflyWood.tsx';
@@ -257,6 +258,7 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
       <IslebackView />
       <TorrentsView />
       <IcefallsView />
+      <StandingWave tier={tierOf(renderDistance)} />
       <BirdsView />
       <HerdsView />
       <FireflyWood />

@@ -36,6 +36,7 @@ import { NOBODY, SAVE_MS, askWheel, count, helm, lastShot, leaderAway, mindTheWh
 import { showShot, stepSeen } from './shots.ts';
 import { BELL, plankAt, planks } from '../sea/dock.ts';
 import { anchorage } from './anchorage.ts';
+import { onWave, waveHere } from '../world/standingWaveHere.ts';
 import { buildsInWater } from './builds.ts';
 import { seaToWorld, worldToSea } from '../sea/pirateSea.js';
 import { DECK, GUN, HELM, MAST } from './shipShape.js';
@@ -95,7 +96,7 @@ function stoodOn(x: number, z: number) {
 const groundUnder = buildsInWater(() => useGameStore.getState().worldBlocks, () => performance.now(), () => anyPlayerWithin(hull.x, hull.z, 90));
 const waters = {
   face: (x: number, z: number) => seaFaceAt(x, z),
-  depth: (x: number, z: number) => (stoodOn(x, z) ? -1 : SEA_LEVEL - groundUnder(x, z, surfaceBlockAt(x, z))),
+  depth: (x: number, z: number) => (stoodOn(x, z) || onWave(x, z) ? -1 : SEA_LEVEL - groundUnder(x, z, surfaceBlockAt(x, z))),
 };
 
 const berth = (): Berth => seaHere().cove.berth;
@@ -119,6 +120,16 @@ function settle() {
   if (fresh && leadsWorld()) setHelm(NOBODY);
   const cove = seaHere().cove as { x: number; z: number };
   sea.calm = { x: cove.x, z: cove.z, near: 70, far: 210 };
+}
+/** The wave that never fell may stand where she was moored before there was one: she waits at her berth again. */
+let iced: unknown = null;
+function offTheIce() {
+  const wave = waveHere();
+  if (wave === iced || (wave && rider.on)) return; // with somebody aboard she goes once they have stepped off
+  iced = wave;
+  if (!wave || !leadsWorld() || !onWave(hull.x, hull.z)) return;
+  put(berth());
+  save();
 }
 function save() {
   if (!leadsWorld()) return;
@@ -277,6 +288,7 @@ function begin({ camera, dt, world: physics, body, ready }: Frame) {
     filmed = false;
   }
   settle();
+  offTheIce();
   const s = useGameStore.getState();
   const input = getInput();
   const live = isInputLive(s, input.active);

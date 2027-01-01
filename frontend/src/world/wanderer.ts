@@ -17,7 +17,7 @@ const STOPS = 24, DOWN = 34, UP = 34;
 /** Where on its round a new world finds it: a bearing from the Hearth, 0 in the north and a quarter turn in the east. */
 const BEGINS = -0.62;
 /** How near to the Hearth it comes and how far off it goes, metres; in the north it keeps nearer, where whoever comes into the world looks first. */
-const NEAR = 200, LANES = 13, LANE = 12, KEEPS = (a: number) => 272 - 40 * Math.max(0, Math.cos(a + 0.6));
+const LANE = 12, USUAL = { near: 200, lanes: 13 }, ROUNDABOUT = { near: 128, lanes: 25 }, KEEPS = (a: number) => 272 - 40 * Math.max(0, Math.cos(a + 0.6));
 /** No deeper than this under the land's usual height does it care to wade. */
 const DEEP = 9;
 
@@ -25,11 +25,13 @@ export interface Walk { /** Once round, metres. */ long: number; /** x, z, the w
 /** How much of the land within `reach` metres of a place players changed, in cells they dug; one they built counts for ten. */
 type Made = (x: number, z: number, reach: number) => number;
 
-/** Lays its way: round the Hearth, by the gentlest ground there is. `taken`: whether something of the world's own stands at a place, which it does not lie down on. */
-export function layWalk(groundAt: GroundAt, taken: (x: number, z: number) => boolean = () => false): Walk {
+/** Lays its way: round the Hearth, by the gentlest ground there is. `taken`: whether something of the world's own stands at a place, which it does not lie down on.
+ *  What is `barred` it goes round, nearer to the village or farther off than else. */
+export function layWalk(groundAt: GroundAt, taken: (x: number, z: number) => boolean = () => false, barred?: (x: number, z: number) => boolean): Walk {
+  const { near: NEAR, lanes: LANES } = barred ? ROUNDABOUT : USUAL, FAR = USUAL.near + (USUAL.lanes - 1) * LANE;
   const N = 96, lie = Array.from({ length: N }, (_, i) => Array.from({ length: LANES }, (_, j) => {
     const a = BEGINS + (i / N) * Math.PI * 2, r = NEAR + j * LANE, at = (da: number, dr: number) => groundAt(Math.sin(a + da) * (r + dr), -Math.cos(a + da) * (r + dr)), all = [at(0, 0), at(0.045, 0), at(-0.045, 0), at(0, 25), at(0, -25), at(0, 12), at(0, -12)];
-    return { mean: all.reduce((p, q) => p + q, 0) / 7, cost: Math.max(0, Math.max(...all) - Math.min(...all) - 7) * 0.3 + Math.max(0, DEEP - Math.min(...all)) * 4 + Math.abs(r - KEEPS(a)) * 0.03 };
+    return { mean: all.reduce((p, q) => p + q, 0) / 7, cost: Math.max(0, Math.max(...all) - Math.min(...all) - 7) * 0.3 + Math.max(0, DEEP - Math.min(...all)) * 4 + Math.abs(r - KEEPS(a)) * 0.03 + (barred?.(Math.sin(a) * r, -Math.cos(a) * r) ? 400 : 0) + Math.max(0, USUAL.near - r, r - FAR) * 0.1 };
   }));
   // The cheapest way round that ends in the lane it began in.
   let best = { cost: Infinity, lanes: [] as number[] };

@@ -95,7 +95,7 @@ export function isPlayableSeed(seed: number): boolean {
 /** A playable seed from `rng` ([0, 1)). Bounded, so a broken rng still starts a world. */
 export function mintWorldSeed(rng: () => number = Math.random, playable: (seed: number) => boolean = isPlayableSeed): number {
   for (let i = 0; i < 64; i++) {
-    const seed = STACKED + SPRINGS + CARVED + (Math.floor(rng() * CARVED) >>> 0);
+    const seed = FROZEN + STACKED + SPRINGS + CARVED + (Math.floor(rng() * CARVED) >>> 0);
     if (seed !== FIRST_WORLD_SEED && playable(seed)) return seed;
   }
   return FIRST_WORLD_SEED;
