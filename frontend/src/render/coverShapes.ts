@@ -203,8 +203,8 @@ export const GREEN = lin('#7FA850'), DEEP = lin('#4E7F43'), PALE = lin('#BFD98A'
 export const both = (build: (m: Mesh, near: boolean) => void) => { const near = new Mesh(), far = new Mesh(); build(near, true); build(far, false); return { near: near.done(), far: far.done() }; };
 
 /** A stem from (x, z), leaning, `high` tall: a three-sided tube; answers its top and which way it points there. */
-export function stem(m: Mesh, x: number, z: number, high: number, lean: V3, { near = true, r = 0.008, colour = GREEN, segs = near ? 3 : 1, curl = 0, sides = 3 }: {
-  near?: boolean; r?: number; colour?: V3; segs?: number; curl?: number; sides?: number;
+export function stem(m: Mesh, x: number, z: number, high: number, lean: V3, { near = true, r = 0.008, colour = GREEN, segs = near ? 3 : 1, curl = 0, sides = 3, gives = 1.4 }: {
+  near?: boolean; r?: number; colour?: V3; segs?: number; curl?: number; sides?: number; /** How far the wind takes its top, for each metre of it. */ gives?: number;
 } = {}) {
   const path: V3[] = [];
   for (let k = 0; k <= segs; k++) {
@@ -213,8 +213,8 @@ export function stem(m: Mesh, x: number, z: number, high: number, lean: V3, { ne
   }
   const first = m.count, sideways: V3 = [Math.cos(x * 91 + z * 57), 0, Math.sin(x * 91 + z * 57)];
   // afar, where it is a point wide or less, a sliver
-  if (!near && r < 0.005) leaf(m, { at: path[0], way: sub(path[segs], path[0]), side: sideways, long: len(sub(path[segs], path[0])), wide: r * 3, segs: 1, from: mul(colour, 0.7), to: colour, sap: 0.6, bend: 0, bendTo: high * 1.4 });
-  else tube(m, path, () => r, (t: number) => mix3(mul(colour, 0.7), colour, t), { sides, fx: (t: number) => [t * t * high * 1.4, 0.6, 0, 0] });
+  if (!near && r < 0.005) leaf(m, { at: path[0], way: sub(path[segs], path[0]), side: sideways, long: len(sub(path[segs], path[0])), wide: r * 3, segs: 1, from: mul(colour, 0.7), to: colour, sap: 0.6, bend: 0, bendTo: high * gives });
+  else tube(m, path, () => r, (t: number) => mix3(mul(colour, 0.7), colour, t), { sides, fx: (t: number) => [t * t * high * gives, 0.6, 0, 0] });
   // a thing as thin as a blade is lit as the blades round it are, by the sky over them: by its own round side it was a black wire against the sun
   for (let k = first * 3; k < m.n.length; k += 3) { const n = unit([m.n[k] * 0.45, m.n[k + 1] * 0.45 + 0.8, m.n[k + 2] * 0.45]); m.n[k] = n[0]; m.n[k + 1] = n[1]; m.n[k + 2] = n[2]; }
   const top = path[segs], before = path[segs - 1];

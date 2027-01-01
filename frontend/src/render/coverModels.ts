@@ -660,15 +660,18 @@ const reeds = () => both((m, near) => {
     const a = r() * TAU, d = 0.24 * Math.sqrt(r()), t = r() * TAU, bent = near && k % 5 === 4, lean = bent ? r.in(0.35, 0.5) : r.in(0.08, 0.34), long = r.in(0.9, 1.6);
     leaf(m, { at: [Math.cos(a) * d, -0.1, Math.sin(a) * d], way: unit([Math.cos(t) * lean, 1, Math.sin(t) * lean]), side: [-Math.sin(t), 0, Math.cos(t)], long, wide: near ? 0.03 : 0.06, segs: near ? (bent ? 7 : 5) : 2, belly: 0.3, droop: bent ? 1.15 : lean * 0.8, from: mul(dark, 0.8), to: green, tint: 1, sap: 0.8, bend: 0, bendTo: 0.5 });
   }
+  // Its stalks are stiff, and what stands on one goes with it: a head that gave less than its stalk hung in the air beside it in a wind.
+  const GIVES = 0.6;
   for (let k = 0; k < (near ? 4 : 3); k++) {
     const a = k * 2.2, x = Math.cos(a) * 0.13, z = Math.sin(a) * 0.13, h = r.in(1.25, 1.7), lean = [r.in(-0.12, 0.12), r.in(-0.12, 0.12)];
-    stem(m, x, z, h, lean, { near, r: 0.009, colour: lin('#9DAE66') });
+    stem(m, x, z, h, lean, { near, r: 0.009, colour: lin('#9DAE66'), segs: near ? 5 : 1, gives: GIVES });
     const at = (t: number) => [x + lean[0] * t * t, h * t, z + lean[1] * t * t];
-    if (!near) { tube(m, [at(0.79), at(0.95)], () => 0.022, () => lin('#6E5542'), { sides: 4, fx: () => [h * 0.55, 0.1, 0, 0] }); continue; }
+    const blown = (t: number) => (near ? t * t : t) * h * GIVES;
+    if (!near) { tube(m, [at(0.79), at(0.95)], () => 0.022, () => lin('#6E5542'), { sides: 4, fx: (t: number) => [blown(0.79 + 0.16 * t), 0.1, 0, 0] }); continue; }
     // A head of brown velvet, round at both ends, darker in streaks where it is wet; and the stalk goes on over it, dry and thin.
     const ROUND = [0.3, 0.74, 0.95, 1, 1.03, 1, 0.88, 0.6, 0.22], UPS = [0.772, 0.779, 0.795, 0.83, 0.87, 0.91, 0.938, 0.952, 0.958], fat = r.in(0.02, 0.026);
-    tube(m, UPS.map(at), (t: number) => fat * ROUND[Math.round(t * 8)]!, (t: number, j: number) => mix3(lin('#4B3323'), lin('#8E6B45'), clamp01(0.5 + 0.34 * Math.sin(j * 2.4 + k * 3) + 0.2 * Math.sin(t * 11 + j))), { sides: 9, fx: () => [h * 0.55, 0.1, 0, 0] });
-    tube(m, [at(0.955), at(1.01), at(1.07)], (t: number) => 0.007 * (1 - t * 0.8), () => lin('#B79A62'), { sides: 4, fx: () => [h * 0.6, 0.2, 0, 0] });
+    tube(m, UPS.map(at), (t: number) => fat * ROUND[Math.round(t * 8)]!, (t: number, j: number) => mix3(lin('#4B3323'), lin('#8E6B45'), clamp01(0.5 + 0.34 * Math.sin(j * 2.4 + k * 3) + 0.2 * Math.sin(t * 11 + j))), { sides: 9, fx: (t: number) => [blown(UPS[Math.round(t * 8)]!), 0.1, 0, 0] });
+    tube(m, [at(0.955), at(1.01), at(1.07)], (t: number) => 0.007 * (1 - t * 0.8), () => lin('#B79A62'), { sides: 4, fx: (t: number) => [blown(0.955 + 0.115 * t), 0.2, 0, 0] });
   }
 });
 
