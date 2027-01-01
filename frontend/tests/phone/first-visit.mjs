@@ -10,7 +10,8 @@
  * Beside each it tells where the wait went: when the land stood, what the card built and what the line carried.
  * On a pull request, what is over a limit twice is held against the game without the change, built and visited on the same Mac: the change is to blame where that
  * one is quicker by a tenth. An hour with a busy neighbour had a Mac draw a blank page half as fast as the hour before, and the change was called slow for it.
- * On main nobody asks for a second Mac's word: what counts there is what the middle one of the last five runs took (scripts/ci/lately.mjs).
+ * On main nobody asks for a second Mac's word: what counts there is what the middle one of the last five runs took (scripts/ci/lately.mjs),
+ * and this one's own word while there are fewer than three.
  * Exit 0 within the limits, 1 over one of them (each said), 3 this machine has no card to try it on.
  */
 import { execFileSync } from 'node:child_process';
@@ -297,9 +298,9 @@ try {
     }
     share[who] = Object.fromEntries(Object.keys(most).map((k) => [k, +(slow[k] / most[k]).toFixed(2)]));
     const said = (k, more) => `${SAID[k]} ${slow[k]} ms at best, and ${most[k]} is as long as it may${more}`;
-    if (ON_MAIN && !wrong.length) {
-      const last = middle([share[who], ...lately(who)]);
-      console.log(`    of its limits, in the middle one of the last ${last.of} runs: ${Object.entries(last.share).map(([k, v]) => `${k} ${Math.round(v * 100)}%`).join(', ') || 'too few to say'}`);
+    const last = ON_MAIN && !wrong.length ? middle([share[who], ...lately(who)]) : null;
+    if (last?.share) {
+      console.log(`    of its limits, in the middle one of the last ${last.of} runs: ${Object.entries(last.share).map(([k, v]) => `${k} ${Math.round(v * 100)}%`).join(', ')}`);
       for (const k of over) console.log(`    on this Mac alone: ${said(k, '')}`);
       for (const k of Object.keys(last.share)) if (last.share[k] > 1) wrong.push(said(k, `; the middle one of the last ${last.of} runs took ${last.share[k]} of that`));
     } else for (const k of over) {

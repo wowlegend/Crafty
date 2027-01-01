@@ -45,7 +45,7 @@ export const haul = {
       const peak = Math.max(...weights.map((w) => w[part === 'card' ? 'cardMost' : 'page']));
       if (peak > bound) wrong.push(`${what} held ${peak} MB, and ${bound} is as much as it may`);
     }
-    if (wrong.some((w) => w.startsWith('the page'))) await window.__robotMakeup?.();
+    if (wrong.some((w) => w.startsWith('the page'))) await window.__robotMakeup?.().catch((e) => p.log(`what fills it was not to be had: ${e.message}`));
     if (wrong.length) p.fail(wrong.join('; '));
     return { ...out, mobs: eyes().mobs.size };
   },
