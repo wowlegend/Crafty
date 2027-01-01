@@ -10,6 +10,7 @@ import { bound, canBind, convertMobToAlly } from '../game/allegiance.ts';
 import { isCreatureType } from '../game/creatureIds.ts';
 import { REACH_MS, isAskedFor, isBeaten, onBeaten, reached, spared } from '../game/spare.ts';
 import { roomAtHome } from '../world/squadChoices.ts';
+import { hasLightWithin } from '../render/lightWithin.ts';
 import { canPlayerDamage, damageableInCone, nearestDamageable } from '../combat/targeting.ts';
 import { isPlayerSource, isDirectPlayerHit, isPlayersBlow, attributionSource } from '../combat/damageSource.ts';
 import { sparkFor, hitKnockback } from '../game/mobHitFx.ts';
@@ -51,6 +52,8 @@ const _from = { x: 0, y: 0, z: 0 };
 const HAND_TO_HAND_M = 5;
 /** The light blows, one after another, that bring a great one to its knee when none of them is an answer to a blow of its own. */
 const BLOWS_TO_TIP = 24;
+/** The share of its whole health that the last blow takes of one that bursts. */
+const GREAT_BLOW = 0.34;
 
 /** Whether the player would have this one: they can bind, one more has a place with them or at home, and they have just reached for it, or it is a
  *  creature or a hound of a kind they never had, or a starlit one (game/spare.ts). A calm beast is wanted when they reach for any. */
@@ -221,7 +224,10 @@ export const CombatSystem = () => {
       showNumber(entity, damage, { type, big: isCrit && isPlayersBlow(source), small: !isPlayersBlow(source) });
 
       if (broken && entity.health <= (entity.remote ? 1 : 0)) entity.inPieces = true; // the shards are the body
-      if (!entity.dyingUntil && entity.health <= (entity.remote ? 1 : 0)) entity.endedBy = type;
+      if (!entity.dyingUntil && entity.health <= (entity.remote ? 1 : 0)) {
+        entity.endedBy = type;
+        entity.bursts = isPlayersBlow(source) && damage > entity.maxHealth * GREAT_BLOW && hasLightWithin(entity);
+      }
       if (entity.health <= 0 && !entity.dyingUntil) killMob(entity, net.killed ? net.killed(entity, source) : source, !!told);
       return entity;
     };

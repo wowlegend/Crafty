@@ -2,7 +2,7 @@
 shoulder, a quilted coat, dark hair thrown back off the brow."""
 import os
 
-from _village import creased
+from _village import creased, worn_in
 from _wear import *  # noqa: F403
 from build import Character
 from hair import COMBED, LOOSE, Hair
@@ -51,7 +51,7 @@ def make():
         legs_ = (p[:, 1] < A['hips'][1] - 0.05) & (skirt(p) > 0.003)
         return (p[:, 1] > hem) & (m.down(p) < 1.42) & neckline & ~slit & ~legs_ & (p[:, 1] < neck + 0.045)
     coat = drape(m, cut, ease=0.020, tight=lambda p: 0.20 * gauss(p[:, 1] - waist, 0.022) - 0.01, frames=40, stiff=2.6, form=skirt, wear=[legs], neat=16, key='ward2')
-    sh.append(Cloth(m, 'trousers', legs, TROUSER, relief=stitches, tris=1600, follow=4, hide=covered(coat, above=A['hips'][1] - 0.03)))
+    sh.append(Cloth(m, 'trousers', legs, TROUSER, relief=worn_in(m, legs), tris=2200, follow=4, hide=covered(coat, above=A['hips'][1] - 0.03)))
 
     def quilt(p, hem_):
         a = np.arctan2(p[:, 0], p[:, 2] - 0.01) * 0.16

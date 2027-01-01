@@ -2,7 +2,7 @@
 // of it is skin, cloth and hair. Light goes in through skin and comes out red a little further round, so a cheek turns into its shade
 // through a blush and not at a line; cloth has a nap that catches it at the edges; and a lock of hair shines in a streak across its strands.
 import { PhysicalLightingModel, type NodeBuilder } from 'three/webgpu';
-import { attribute, dFdx, dFdy, diffuseColor, float, max, normalView, normalWorld, positionView, positionViewDirection, positionWorld, renderGroup, smoothstep, uniform, uv, vec3 } from 'three/tsl';
+import { attribute, dFdx, dFdy, diffuseColor, float, max, mix, normalView, normalWorld, positionView, positionViewDirection, positionWorld, renderGroup, smoothstep, uniform, uv, vec3 } from 'three/tsl';
 import { Color } from 'three';
 import { skyFrameRef } from './mood.ts';
 import { skyShareNode } from './skyLightNode.ts';
@@ -10,11 +10,13 @@ import type { Float, Vec3 } from '../types/nodes.ts';
 
 const LAMBERT = 1 / Math.PI;
 /** How far round light bleeds under skin: red goes three times as far as green. */
-const BLEED = vec3(0.42, 0.13, 0.06);
+const BLEED = vec3(0.26, 0.11, 0.07);
 /** How much of the shine three gives any surface skin throws back: it bends light less than what most things are made of. */
 const SKIN_SHINE = 0.7;
 /** What a meadow in the sun throws back up of the light that falls on it. */
 const MEADOW = new Color(0.32, 0.34, 0.20);
+/** What skin takes of the light from below: lit by it as grass and earth throw it, a face in the shade was yellow under its brows. */
+const ON_SKIN = vec3(0.62, 0.54, 0.95);
 /** That light now, on whatever faces the ground. Whoever stands between the eye and the sun is seen by it: by the sky's alone their legs were black. */
 const thrown = uniform(new Color()).setGroup(renderGroup).onRenderUpdate((_, self) => {
   const f = skyFrameRef.current;
@@ -67,6 +69,7 @@ export class BodyLight extends PhysicalLightingModel {
   override indirect(builder: NodeBuilder) {
     const { irradiance } = (builder as unknown as { context: { irradiance: Vec3 } }).context;
     irradiance.addAssign(thrown.mul(smoothstep(0.9, -0.7, normalWorld.y)).mul(skyShareNode(positionWorld as unknown as Vec3)));
+    if (alive(builder)) irradiance.mulAssign(mix(vec3(1), ON_SKIN, smoothstep(0.5, -0.8, normalWorld.y).mul(matter().x)));
     super.indirect(builder);
     if (!alive(builder)) return;
     const { reflectedLight } = (builder as unknown as { context: { reflectedLight: Lit } }).context, m = matter();

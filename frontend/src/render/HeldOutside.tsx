@@ -26,7 +26,7 @@ type Model = NonNullable<ReturnType<typeof useHeldModel>>;
 type Blade = NonNullable<ReturnType<typeof heldBlade>>;
 
 function Fists({ model, blade, mark, right, left, size, away }: { model: Model; blade: Blade | null; mark: number; right: Fist; left: Fist; size: number; away?: () => boolean }) {
-  const gem = useMemo(() => new THREE.MeshBasicMaterial({ color: new THREE.Color(MAGIC.arcane).multiplyScalar(1.8) }), []);
+  const gem = useMemo(() => new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(MAGIC.arcane).multiplyScalar(1.8) }), []);
   useEffect(() => () => gem.dispose(), [gem]);
   const { Held, WandGem, BladeLife, lives } = model.kit, edge = useMemo(() => (blade ? edgeOf(blade) : null), [blade]);
   const k = size * (blade?.scale ?? 1);

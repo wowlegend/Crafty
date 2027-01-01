@@ -2,7 +2,7 @@
 fly when she turns, a wrapped sash, bare arms in bands, and a great knot of dark curls."""
 import os
 
-from _village import creased
+from _village import creased, worn_in
 from _wear import *  # noqa: F403
 from build import Character
 from hair import LOOSE, Hair, Locs
@@ -56,7 +56,7 @@ def make():
         return (y > low) & (m.down(p) < 0.20) & neckline & ~behind & ~front & (y < neck + 0.040)
     coat = drape(m, cut, ease=0.020, tight=lambda p: 0.24 * gauss(p[:, 1] - waist, 0.03) - 0.01, pin=lambda p: 0.6 * (gauss(p[:, 1] - waist, 0.02) > 0.5), frames=50, stiff=1.3, form=skirt, neat=14, wear=[vest, legs], key='call2')
 
-    sh.append(Cloth(m, 'trousers', legs, TROUSER, relief=stitches, tris=2000, follow=6))
+    sh.append(Cloth(m, 'trousers', legs, TROUSER, relief=worn_in(m, legs, tucked=1.42, deep=0.007), tris=2400, follow=6))
     sh.append(Cloth(m, 'vest', vest, LINEN, relief=creased(m, vest, 0.10), tris=1500, follow=30, hide=covered(coat)))
 
     class Coat(Cloth):

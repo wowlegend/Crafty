@@ -13,6 +13,9 @@ import { pictureAsked } from '../../render/snapshot.ts';
 import { titleViewOn } from '../../render/titleView.ts';
 import { BEASTS, ELEMENT_COLOR, FEET_OFFSET, formLift, isBeast, type Element } from '../../render/beastForms.ts';
 import { BeastBody, type BeastRead } from '../../render/BeastBody.tsx';
+import { letGo, madeAgain, RISES_SEC, tintOf } from '../../render/changeFire.ts';
+import { embers } from '../../render/burnAway.ts';
+import { bornLight, morphEntrance } from '../../game/beastMorph.ts';
 import { EYE_HEIGHT_M } from '../../combat/swingOrigin.ts';
 import { BASE_CAPSULE } from '../../game/beasts.ts';
 import { CONTROLLER_OFFSET } from '../../game/kinematicMove.ts';
@@ -29,7 +32,7 @@ import { HEROES } from '../../game/heroes.ts';
 import { MARK_EVERY } from '../../game/dark.ts';
 import { inStyle } from '../../game/armour.ts';
 import { lookTold, stepOf, swatchOf } from '../../game/looks.ts';
-import { realDelta } from '../../game/worldClock.ts';
+import { realDelta, worldDelta } from '../../game/worldClock.ts';
 import { heroMoves, styleOf, teachDances } from '../../motion/heroMoves.ts';
 import { danceOf, dances, isDancing, rests } from '../../game/dances.ts';
 import { groundAt } from '../../motion/ground.ts';
@@ -349,7 +352,7 @@ export function stepMotion(m: Motion, f: Aboard, dt: number, now: number) {
 
 const FAR_FROM_M = 34, FAR_AT_M = 42; // the tag hands over to the marker between these
 const MARKER_REACH_M = 60; // the marker is drawn no further off than this, at the size of its true distance
-const DRAW_BODY_M = 170;
+const DRAW_BODY_M = 170, FIRE_SEEN_M = 70;
 const UP = { x: 0, y: 1, z: 0 };
 const FEET_M = 30; // nearer than this their feet stand on the ground's own slope
 const DETAIL_M = 16, LOOSE_M = 24; // past the first the far copy is drawn, past the second hair and cloth hold still
@@ -493,10 +496,11 @@ function Friend({ f }: { f: Known }) {
   const rod = useRef<{ asked: boolean; now: FriendRod | null }>({ asked: false, now: null });
   const world = useRef<THREE.Group>(null!);
   const beast = useMemo((): BeastRead => ({ deed: { speed: 0, ahead: 1, vy: 0, grounded: true, bornAt: 0, strikeAt: 0, hurtAt: 0, powerAt: 0 }, side: 0, flash: 0 }), []);
+  const grows = useRef<THREE.Group>(null);
   const root = useRef<THREE.Group>(null!), body = useRef<THREE.Group>(null!), glow = useRef<Quad>(null!);
   const tag = useRef<THREE.Group>(null!), plate = useRef<Quad>(null!), bar = useRef<Quad>(null!), bubble = useRef<Quad>(null!), marker = useRef<Quad>(null!);
   const label = useMemo(() => canvasTexture(TAG_W, TAG_H, drawTag), []);
-  const shown = useRef({ a: -1, b: -1, level: -1, locale: '', colour: '', emote: '', element: '' as string | null, spell: '' as string | null, size: 1, wings: 0 });
+  const shown = useRef({ a: -1, b: -1, level: -1, locale: '', colour: '', emote: '', element: '' as string | null, spell: '' as string | null, size: 1, wings: 0, rises: RISES_SEC as number });
   const [winged, setWinged] = useState(false); // once seen as a dragon, its body stays at hand
   const flown = useMemo((): Flown => ({ on: 0, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, vx: 0, vy: 0, vz: 0, breathes: false, threwAt: -Infinity }), []);
   const own = useMemo(() => new THREE.Color(colour), [colour]);
@@ -560,7 +564,23 @@ function Friend({ f }: { f: Known }) {
     if (f.hero !== undefined && f.hero !== who) setWho(f.hero);
     if (f.armour !== armour) setArmour(f.armour);
     if (f.dyes !== dyes) setDyes(f.dyes);
-    if (el !== s.element) { s.element = el; beast.deed.bornAt = now; setElement(el); }
+    if (el !== s.element) {
+      const was = el ?? s.element;
+      if (s.element !== '' && was && dist < FIRE_SEEN_M) letGo(embers, root.current.position, tintOf(was as Element), el ? 0.75 : 0.5);
+      s.element = el; beast.deed.bornAt = now; setElement(el);
+    }
+    if (el && grows.current) {
+      const age = (now - beast.deed.bornAt) / 1000;
+      grows.current.scale.setScalar(morphEntrance(age));
+      beast.light = bornLight(age); beast.colour = ELEMENT_COLOR[el].glow;
+    }
+    // One who fell stands up out of the fire's light, as you do.
+    if (!alive) s.rises = 0;
+    else if (s.rises < RISES_SEC) {
+      const step = worldDelta(delta);
+      if (step > 0 && dist < FIRE_SEEN_M) madeAgain(embers, root.current.position, x, z, step, 1 - s.rises / RISES_SEC);
+      s.rises += step;
+    }
     // Grown as tall as the trees, or a dragon (powers/form.ts).
     const giant = alive && f.beast === 'giant', dragon = alive && f.beast === 'dragon';
     s.size += ((giant ? TALL : 1) - s.size) * (1 - exp(-dt * 6));
@@ -735,7 +755,7 @@ function Friend({ f }: { f: Known }) {
           {hero && <HeroBody key={hero.root.uuid} hero={hero} armour={inStyle(armour, lookTold(dyes).style)} weapon={weapon} mark={mark} away={angles} />}
         </group>
         <FriendKite m={m} over={EYE_OVER_FEET_M} cloth={swatchOf(lookTold(dyes), 'cloth') ?? colour} />
-        {element && <group position={[0, beastLift(element), 0]}><BeastBody element={element} read={() => beast} /></group>}
+        {element && <group ref={grows} position={[0, beastLift(element), 0]}><BeastBody element={element} read={() => beast} /></group>}
       </group>
       {winged && <WornDragon read={() => flown} />}
       <FriendWays f={f} carried={carried} hero={hero} />
