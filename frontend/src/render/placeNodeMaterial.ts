@@ -71,7 +71,7 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
   const sand = own('sand', 0);
   const moss = ownColour('moss', '#7F9E45');
   const leaves = ownColour('leaves', '#8FB24A'), grown = own('grown', 0);
-  const mended = own('mended', 0);
+  const mended = own('mended', 0), torn = own('torn', 0);
   const laidUp = ownFour('laid'), axis = ownFour('axis'), star = ownFour('star');
 
   const paint = varying(attribute('color', 'vec4'), 'vPaint');
@@ -171,17 +171,29 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
         colour.mulAssign(mix(vec3(1), tone, close.mul(0.75)));
         bend.assign(before.add(bend.mul(close)));
       });
+      // THE BARK OF A TRUNK AS WIDE AS A HOUSE: ridges as thick as an arm, that part and join again as they go up, with deep furrows between.
+      // (A trunk's p is turned: its x goes up.)
+      const furrow = float(0).toVar();
+      If(bark.and(far.lessThan(260)), () => {
+        const deep = (h: Float) => { const c = texture(cloths.cloth, vec2(h.div(15).add(p.x.mul(0.11).add(h.mul(0.2)).sin().mul(0.012)), p.x.div(84).add(h.div(61)))); const wide = texture(cloths.cloth, vec2(h.div(37).add(p.x.mul(0.07).add(h.mul(0.13)).sin().mul(0.01)), p.x.div(175).add(h.div(97)))).b; return smoothstep(0.15, 0, abs(c.b.sub(0.5))).mul(0.55).max(smoothstep(0.17, 0, abs(wide.sub(0.5)))).add(smoothstep(0.16, 0.03, abs(c.r.sub(0.52))).mul(0.3)).min(1); };
+        const side = abs(facetUp.xz).pow(vec2(4)).add(1e-4).toVar();
+        furrow.assign(mix(deep(p.y), deep(p.z), side.x.div(side.x.add(side.y))).mul(smoothstep(0.95, 0.7, abs(facetUp.y))).mul(smoothstep(260, 110, far)));
+        colour.mulAssign(mix(vec3(1.16, 1.12, 1.04), vec3(0.22, 0.2, 0.19), furrow));
+        glint.assign(mix(glint, float(1), furrow));
+      });
       // WALLS LAID IN COURSES, each stone of its own tone, its edges worn round and the joint between two dark.
       const gap = float(0).toVar();
       // (A colossus is built of blocks as great as a cart, or it is a toy that stands near.)
-      const colossus = laidUp.x.lessThan(-1.5), course = select(colossus, float(2.5), float(COURSE)), block = select(colossus, float(4.1), float(2.1));
-      If(laidUp.x.notEqual(0).and(layer.equal(CLIFF).or(colossus.and(layer.equal(ROCK)))).and(p.y.greaterThan(laidUp.y)).and(abs(facetUp.y).lessThan(0.85)).and(far.lessThan(700)), () => {
-        const up58 = max(p.y.add(9).div(67), 0), mid = axis.xy.add(axis.zw.mul(up58.pow(1.15))), out = p.xz.sub(mid).toVar(), round = laidUp.x.greaterThan(0);
+      // What a round tower stands on, under its first course, is built as one is.
+      const legs = laidUp.x.greaterThan(0).and(p.y.lessThan(laidUp.y)).toVar(), from = select(legs, float(2.2), laidUp.y).toVar();
+      const colossus = laidUp.x.lessThan(-1.5).or(legs).toVar(), course = select(colossus, float(2.5), float(COURSE)), block = select(colossus, float(4.1), float(2.1));
+      If(laidUp.x.notEqual(0).and(layer.equal(CLIFF).or(colossus.and(layer.equal(ROCK)))).and(p.y.greaterThan(from)).and(abs(facetUp.y).lessThan(0.85)).and(far.lessThan(700)), () => {
+        const up58 = max(p.y.add(9).div(67), 0), mid = axis.xy.add(axis.zw.mul(up58.pow(1.15))), out = p.xz.sub(mid).toVar(), round = laidUp.x.greaterThan(0).and(legs.not());
         const v = p.y.add(sin(p.y.mul(0.9)).mul(0.22)).div(course).toVar(), row = v.floor().toVar();
         const flat = abs(facetUp.x).greaterThan(abs(facetUp.z)), run = select(round, atan(out.y, out.x).div(Math.PI * 2).mul(laidUp.x), select(flat, p.z, p.x).div(block)).add(row.mul(0.5)).add(hash3(vec3(row, 3, 7)).mul(0.34)).toVar();
         const stoneNo = run.floor().toVar(), wide = select(round, length(out).mul(Math.PI * 2).div(max(laidUp.x, 1)), block);
         const inU = float(0.5).sub(abs(run.sub(stoneNo).sub(0.5))).mul(wide), inV = float(0.5).sub(abs(v.sub(row).sub(0.5))).mul(course);
-        const wall = smoothstep(laidUp.y, laidUp.y.add(0.4), p.y).mul(smoothstep(0.85, 0.6, abs(facetUp.y))).toVar();
+        const wall = smoothstep(from, from.add(0.4), p.y).mul(smoothstep(0.85, 0.6, abs(facetUp.y))).toVar();
         gap.assign(smoothstep(select(colossus, float(0.13), float(0.15)), 0.015, min(inU, inV).add(colour.y.sub(1).mul(0.06))).mul(wall).mul(float(1).sub(smoothstep(70, select(colossus, float(330), float(190)), far))));
         // (Here and there rain has worn a colossus's stones into one: a net of joints all alike is a drawing of blocks.)
         const worn = sin(p.x.mul(0.43).add(p.y.mul(0.31)).add(sin(p.y.mul(0.53)))).mul(sin(p.z.mul(0.39).sub(p.y.mul(0.27))));
@@ -189,7 +201,7 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
         const no = hash3(vec3(select(round, stoneNo.add(laidUp.x.mul(4)).mod(max(laidUp.x, 1)), stoneNo), row, 1));
         colour.mulAssign(mix(vec3(1), mix(vec3(0.8, 0.81, 0.86), vec3(1.16, 1.12, 1.03), no), wall.mul(float(1).sub(smoothstep(300, 700, far)))).mul(gap.mul(gap).mul(0.62).oneMinus()));
       });
-      bend.addAssign(along(dFdx(gap), dFdy(gap)).mul(0.07));
+      bend.addAssign(along(dFdx(gap), dFdy(gap)).mul(0.07).add(along(dFdx(furrow), dFdy(furrow)).mul(mix(float(0.05), float(0.16), smoothstep(6, 30, far)))));
     }
     return mat3(colour, normalize(n.add(bend)), vec3(glint, 0, 0));
   })();
@@ -209,6 +221,8 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
     return vec4(n, pool);
   })();
 
+  /** The pits and the worn places of an inlay, about 0.9 in the middle. */
+  const pitted = (p: Vec3) => dot(photo.sample(vec2(p.x.add(p.z.mul(0.6)), p.y.add(p.z.mul(0.8))).div(1.9)).depth(int(ROCK)).rgb, vec3(0.6));
   const surface = Fn(() => {
     const p = rest;
     const near = float(1).sub(smoothstep(24, 70, far)).toVar();
@@ -217,6 +231,24 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
     const weather = blotches(p).toVar(), broad = weather.x, brush = weather.y.mul(mid).toVar();
     // The baked shade is half taken back: the sky's own light and the ambient pass find the corners too.
     const col = paint.rgb.mul(paint.rgb).mul(mix(vec3(1.55, 1.5, 1.32), vec3(1), paint.a)).mul(look.element(0)).toVar();
+    // GROUND TORN OUT OF THE GROUND (the hanging meadow): turf that hangs over its edge in rags, and under it earth in layers, with the stones and the roots that were in it.
+    if (!laidAt) If(torn.greaterThan(0).and(layer.equal(MOSS).or(layer.equal(CLIFF).and(paint.r.greaterThan(paint.b.mul(1.45))))), () => { // (the floor's stone is pale)
+      const strand = texture(cloths.cloth, vec2(p.x.add(p.z.mul(0.83)).div(3.1), p.y.div(19).add(p.z.div(7)))).toVar(), blades = texture(cloths.cloth, vec2(p.x.sub(p.z.mul(0.71)).div(0.83), p.y.div(4).add(p.x.add(p.z).div(2.3)))).toVar(), rag = up.add(strand.b.sub(0.5).mul(1.2)).add(blades.b.sub(0.5).mul(mix(float(0.3), float(1.1), near))).toVar();
+      const kept = smoothstep(0.3, 0.4, rag).mul(layer.equal(MOSS).select(1, 0)).toVar();
+      const bed = sin(p.y.mul(4.3).add(broad.mul(2.4)).add(strand.r.mul(3))).mul(0.5).mul(smoothstep(190, 60, far)).add(0.5), // (from afar a layer is thinner than a point of the picture, and all of them were grain)
+        soil = mix(vec3(0.15, 0.082, 0.042), vec3(0.52, 0.31, 0.155), bed.mul(0.55).add(brush.mul(0.25)).add(0.25).clamp(0, 1)).toVar();
+      const q = p.div(0.74).add(strand.r.mul(0.5)).toVar(), cell = q.floor().toVar(), one = hash3(cell).toVar(), other = hash3(cell.add(17)).toVar();
+      const off = q.sub(cell).sub(0.5).sub(vec3(other, one, other.mul(7).fract()).sub(0.5).mul(0.4)).toVar(), wide = one.mul(0.26).add(0.13), d = length(off.mul(vec3(1, 1.5, 1))).toVar();
+      const pebble = smoothstep(wide, wide.sub(0.07), d).mul(step(0.45, other)).mul(near).toVar();
+      soil.mulAssign(smoothstep(wide.add(0.12), wide, d).mul(step(0.45, other)).mul(near).mul(0.45).oneMinus());
+      soil.assign(mix(soil, mix(vec3(0.36, 0.3, 0.24), vec3(0.72, 0.65, 0.54), one.mul(9).fract()).mul(off.y.div(wide).mul(0.35).add(0.9)), pebble));
+      const root = smoothstep(0.03, 0.008, abs(strand.b.sub(0.47))).mul(near).mul(pebble.oneMinus()).mul(0.75);
+      soil.assign(mix(soil, vec3(0.62, 0.43, 0.24), root));
+      // (Dark where the turf hangs over it.)
+      soil.mulAssign(mix(float(0.5), float(1), smoothstep(0.3, 0.02, rag)));
+      col.assign(col.mul(mix(vec3(0.42, 0.5, 0.36), vec3(0.95, 0.98, 0.8), blades.r.mul(0.7).add(strand.r.mul(0.5)).sub(0.1).clamp(0, 1))));
+      col.assign(mix(soil.mul(mix(float(0.55), float(1), paint.a)).mul(look.element(0)), col, kept));
+    });
     // What grows on a landmark takes its land's colour, light where it was painted light.
     if (!laidAt) col.assign(mix(col, leaves.mul(dot(col, vec3(0.3, 0.6, 0.1)).mul(3.4)), step(0.01, fx.z).mul(step(14.5, layer)).mul(grown)));
     // Weather: broad patches lean warm or cool, and rain has drawn dark down the stone.
@@ -243,7 +275,13 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
     // An inlay by day is amber glass in its groove, not a painted line; in old stone it is dull bronze until the place is
     // woken, and then the gold of its seams.
     const inlay = paint.rgb.mul(paint.rgb);
-    const set = lamps ? inlay.mul(mix(vec3(0.62, 0.42, 0.3), vec3(1), night)) : mix(inlay.mul(0.16).add(vec3(0.05, 0.04, 0.03)), vec3(1, 0.66, 0.24), lit);
+    // The bronze is as old as the stone: rubbed bright where hands and weather reach it, green with age out of its pits, and darkest in them.
+    const aged = vec3(0.2, 0.105, 0.04).toVar();
+    if (!lamps) If(glow.greaterThan(0.05).and(lit.lessThan(1)), () => {
+      const pits = pitted(p).toVar();
+      aged.assign(mix(mix(vec3(0.2, 0.1, 0.036), vec3(0.86, 0.52, 0.2), smoothstep(0.55, 1.15, pits.add(brush.mul(0.3)))), vec3(0.12, 0.31, 0.2), smoothstep(0.08, 0.4, broad.mul(0.35).add(0.85).sub(pits).add(up.mul(0.1)))));
+    });
+    const set = lamps ? inlay.mul(mix(vec3(0.62, 0.42, 0.3), vec3(1), night)) : mix(aged, vec3(1, 0.66, 0.24), lit);
     col.assign(mix(col, set, smoothstep(0.05, 0.3, glow)));
     // A light that sleeps is cold glass; relit, it takes its own colour.
     const soul = clamp(fx.w.sub(0.75).mul(8), 0, 1).mul(step(0.05, glow));
@@ -264,8 +302,11 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
     const burns = lamps ? varying(burnsAt(worldRest.xz), 'vBurns') : float(1);
     // Laid in stone it is a hollow full of light: hottest where one looks into it, and it goes up the lines as slowly as one breathes.
     const hot = lamps ? float(1) : pow(abs(dot(normalize(normalViewGeometry), normalize(positionView))), 3).mul(2.2).add(0.8).mul(sin(time.mul(0.9).sub(height.mul(0.7))).mul(0.3).add(1));
+    // Its light comes out of the metal's worn places and hardly out of its pits: lit all alike it was a painted line.
+    const pits = float(1).toVar();
+    if (!lamps) If(glow.greaterThan(0.05).and(whenNight.greaterThan(0)).and(max(night, lit).greaterThan(0)), () => { pits.assign(smoothstep(0.5, 1.2, pitted(rest)).mul(0.95).add(0.38)); });
     const inlaid = lamps ? own.mul(mix(float(0.16), float(3.0), night.mul(burns))) : mix(own.mul(night.mul(hot)), vec3(0.95, 0.6, 0.23), lit);
-    const e = own.mul(always.mul(burns).mul(3.4)).add(inlaid.mul(whenNight)).toVar();
+    const e = own.mul(always.mul(burns).mul(3.4)).add(inlaid.mul(whenNight).mul(pits)).toVar();
     // The heart of a shrine is a cut stone: deep where one looks along a facet, clear where one looks into it, and no two facets alike. A star sleeps in it, and every
     // facet bends it to a place of its own; its rays reach the edges once it is woken.
     const facet = normalize(cross(dFdx(rest), dFdy(rest))).toVar(), eye = normalize(rest.sub(cameraPosition)).toVar(), into = abs(dot(facet, eye)), cut = sin(dot(facet, vec3(9.1, 14.3, 7.7))).mul(0.5).add(0.5);
@@ -307,8 +348,10 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
   material.colorNode = vec4(surface, 1);
   material.emissiveNode = glowing;
   material.normalNode = wetted.xyz;
-  material.roughnessNode = mix(look.element(2).x, mix(float(0.3), float(0.07), wetted.w).max(veiled), wet.mul(0.85));
-  material.metalnessNode = select(layer.equal(IRON), float(0.35), float(0));
+  /** How much of a point is bronze that sleeps in old stone. */
+  const bronze = lamps ? float(0) : smoothstep(0.05, 0.3, fx.y).mul(float(1).sub(clamp(abs(fx.w.sub(0.5)).mul(8), 0, 1))).mul(float(1).sub(lit));
+  material.roughnessNode = mix(mix(look.element(2).x, float(0.42), bronze), mix(float(0.3), float(0.07), wetted.w).max(veiled), wet.mul(0.85));
+  material.metalnessNode = max(select(layer.equal(IRON), float(0.35), float(0)), bronze.mul(0.5));
   material.aoNode = mix(float(0.7), float(1), paint.a);
   const shade = cloudShadeNode(rest, sunDir);
   material.receivedShadowNode = Fn(([shadow]: [Vec3]) => shadow.mul(shade)) as unknown as () => Node; // called with the shadow

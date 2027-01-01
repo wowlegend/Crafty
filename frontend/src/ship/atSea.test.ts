@@ -51,6 +51,33 @@ it('a world saved in full sail is loaded with her where she was, and its sailor 
   expect(at.y).toBeGreaterThan(shipDoor.hull().y + 1);
 });
 
+it('saved high in the air she is loaded there with her sailor on her, however far they have fallen by then, and alone she stays up', () => {
+  GameMethods.ship = shipDoor;
+  setActive(true); setIntent('moveF', false);
+  const load = (ship: object, y: number, x = 300) => {
+    useGameStore.setState({ isAlive: true, resumeSpawn: null, playerRigidBodyRef: { current: body } as never, gameCamera: camera, ship: ship as never, worldLoadedAt: Number(st().worldLoadedAt) + 1 });
+    Object.assign(at, { x, y, z: -200 }); camera.position.set(x, y, -200);
+    for (let i = 0; i < 3; i++) frame();
+  };
+  const sea = { x: 10, z: 20, yaw: 0 };
+  load({ ...sea, up: [300, 180, -200, 0.5, 1] }, 110);
+  expect([shipDoor.aboard(), shipDoor.hull().sky]).toEqual([true, 1]);
+  expect(at.y).toBeGreaterThan(180); expect(at.y).toBeLessThan(188);
+  // The save holds how high she is, though she goes nowhere.
+  expect(shipDoor.use(), 'SETUP: nobody has the wheel').toBe(true);
+  useGameStore.setState({ travelGear: { skysail: true } as never });
+  setIntent('kite', true); for (let i = 0; i < 20; i++) frame(); setIntent('kite', false);
+  st().saveActiveWorld({ ...at });
+  expect(st().ship!.up![1]).toBeCloseTo(shipDoor.hull().y, 0); expect(st().ship!.up![1]).toBeGreaterThan(185);
+  shipDoor.use(); shipDoor.leave();
+  // Whoever stood under her stands there still.
+  load({ ...sea, up: [300, 180, -200, 0.5, 0] }, 110);
+  expect([shipDoor.aboard(), at.y]).toEqual([false, 110]);
+  load({ ...sea, up: [300, 180, -200, 0.5, 0] }, 60, 900);
+  for (let i = 0; i < 400; i++) frame();
+  expect(shipDoor.hull().y, 'nobody is by, and what is under her may not be there yet').toBeGreaterThan(178);
+});
+
 it('run onto a shore under full sail, she says so, once, and never in open water', () => {
   GameMethods.ship = shipDoor;
   setActive(true);
@@ -232,7 +259,7 @@ it('a friend who comes in while she is at sea comes aboard; one who is back wher
   /** They come in 60 m from her, `back` or for the first time, with somebody `sailing` her or nobody. */
   const comesIn = (back: typeof company.cameBack, sailing: boolean) => {
     shipDoor.leave();
-    company.cameBack = back;
+    company.cameBack = back; company.toShip = false;
     setFriends([], 1);
     useGameStore.setState({ isAlive: true, resumeSpawn: null, ship: lies, worldLoadedAt: Number(st().worldLoadedAt) + 1 });
     Object.assign(at, { x: lies.x + 60, y: SEA_LEVEL, z: lies.z });
@@ -244,6 +271,19 @@ it('a friend who comes in while she is at sea comes aboard; one who is back wher
   };
   try {
     expect([comesIn(null, true), comesIn(null, false), comesIn('ashore', true), comesIn('aboard', false)]).toEqual([true, false, false, true]);
+    // Let in while the host flies her over land they are on her too, though she is far on by then.
+    const over = { x: 20, y: 150, z: 20 };
+    for (const first of [true, false]) {
+      shipDoor.leave(); company.cameBack = null; company.toShip = first; setFriends([], 1);
+      useGameStore.setState({ ship: { ...lies, up: [over.x, over.y, over.z, 0, 1] }, worldLoadedAt: Number(st().worldLoadedAt) + 1 });
+      Object.assign(at, { x: -40, y: 80, z: 30 });
+      frame();
+      const deck = shipDoor.onShip({ x: 0, y: DECK.quarter + 0.9, z: 4 }, new THREE.Vector3());
+      setFriends([{ id: 0, x: deck.x, y: deck.y + 1.6, z: deck.z, alive: true } as Player], 1);
+      for (let i = 0; i < 4; i++) frame();
+      expect(shipDoor.aboard()).toBe(first);
+    }
+    useGameStore.setState({ ship: lies, worldLoadedAt: Number(st().worldLoadedAt) + 1 }); frame();
     // Off her again they are off her: at the village, say, which they rose in.
     shipDoor.leave();
     Object.assign(at, { x: lies.x + 60, y: SEA_LEVEL, z: lies.z });

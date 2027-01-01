@@ -95,7 +95,7 @@ export function where(testid) {
   let seen = 1;
   for (let e = el.parentElement; e; e = e.parentElement) seen *= Number(getComputedStyle(e).opacity);
   const clear = !!top && el.contains(top) && seen > 0.9;
-  return { there: true, clear, x, y, over: clear ? null : top ? top.closest('[data-testid]')?.dataset.testid ?? top.tagName : 'off the screen' };
+  return { there: true, clear, x, y, over: clear ? null : top && el.contains(top) ? `nothing, and is seen by ${Math.round(seen * 100)} in a hundred` : top ? top.closest('[data-testid]')?.dataset.testid ?? top.tagName : 'off the screen' };
 }
 
 /** The touch controls on the screen, and those a thumb could not press, with what is in the way. */

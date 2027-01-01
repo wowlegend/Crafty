@@ -26,7 +26,8 @@ export interface Ball {
 }
 
 const REST_S = 0.85, RECOIL_S = 0.5;
-const NEAR_M = 22, FAR_M = 150;
+/** How far it carries: further from the air. */
+const NEAR_M = 22, AFLOAT_M = 150, ALOFT_M = 260;
 export const BALL_MPS = 74, DROP = 16;
 const BLAST_M = 5;
 const DAMAGE = 90;
@@ -50,7 +51,7 @@ export function comesDown({ x, y, z }: Vec, water: boolean) {
 }
 let rest = 0;
 const STRIDE_M = 1.5;
-let ship: { hull(): Readonly<{ x: number; y: number; z: number; yaw: number }>; onShip(p: Vec, out: THREE.Vector3): THREE.Vector3 };
+let ship: { hull(): Readonly<{ x: number; y: number; z: number; yaw: number; sky: number }>; onShip(p: Vec, out: THREE.Vector3): THREE.Vector3 };
 export const loadGun = (s: typeof ship) => { ship = s; };
 
 const heard = new Set<(at: Vec, r: number) => void>();
@@ -69,9 +70,9 @@ let held: Target | null = null;
 function aim(camera: THREE.PerspectiveCamera, astern: number) {
   camera.getWorldDirection(_f);
   // The view hangs behind and over her (ship.ts film); the line is the one through the middle of that picture.
-  const h = ship.hull();
+  const h = ship.hull(), FAR_M = h.sky ? ALOFT_M : AFLOAT_M;
   const flat = Math.hypot(_f.x, _f.z) || 1, sx = (-_f.z / flat) * gun.shoulder, sz = (_f.x / flat) * gun.shoulder;
-  if (astern) _q.set(h.x + Math.sin(h.yaw) * 1.6 - _f.x * astern + sx, SEA_LEVEL + 8.2 - _f.y * astern, h.z + Math.cos(h.yaw) * 1.6 - _f.z * astern + sz);
+  if (astern) _q.set(h.x + Math.sin(h.yaw) * 1.6 - _f.x * astern + sx, (h.sky ? h.y : SEA_LEVEL) + 8.2 - _f.y * astern, h.z + Math.cos(h.yaw) * 1.6 - _f.z * astern + sz);
   else ship.onShip(EYE, _q);
   const thumb = isTouchDevice();
   let best: Vec | null = null, off = thumb ? THUMB_PICK : PICK;
@@ -124,7 +125,7 @@ export function stepGun(dt: number, camera: THREE.PerspectiveCamera | null, mann
   gun.recoil = Math.max(0, gun.recoil - dt / RECOIL_S);
   gun.aimed = manned;
   if (manned && camera) {
-    aim(camera, at ? 0 : ASTERN_M);
+    aim(camera, at ? 0 : ASTERN_M + 5 * ship.hull().sky);
     ship.onShip(GUN, _g);
     const dx = gun.mark.x - _g.x, dz = gun.mark.z - _g.z;
     const yaw = Math.atan2(-dx, -dz) - ship.hull().yaw, k = 1 - Math.exp(-14 * dt);

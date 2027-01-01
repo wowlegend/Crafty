@@ -9,6 +9,7 @@ import { lazySlot } from '../utils/late.ts';
 import { ShipBody } from './ShipBody.jsx';
 import { NEST } from './deck.ts';
 import { MAST } from './shipShape.js';
+import { PooledLight } from '../render/lightPool.tsx';
 import { look, shipHull, turn } from './ship.ts';
 import { Escort } from './Escort.tsx';
 import { Wake } from './Wake.tsx';
@@ -43,6 +44,7 @@ export function ShipScene() {
     <>
       <group ref={root} name="ship">
         {wanted && <ShipBody look={look} />}
+        {wanted && <SkyLight />}
         <Helmsman />
       </group>
       <RigidBody ref={body} type="kinematicPosition" colliders={false}>
@@ -56,6 +58,13 @@ export function ShipScene() {
       <Escort />
     </>
   );
+}
+
+/** What bears her on the air is light: it is on whatever lies under her. */
+function SkyLight() {
+  const light = useRef<THREE.Object3D & { intensity: number }>(null);
+  useFrame(() => { if (light.current) light.current.intensity = look.sky * 60; });
+  return <PooledLight ref={light} position={[0, -2.6, 0]} color="#ffc868" intensity={0} distance={44} decay={1.5} />;
 }
 
 const Sailor = lazySlot(() => import('./Sailor.tsx'));

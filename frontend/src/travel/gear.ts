@@ -9,6 +9,8 @@ export interface Gear {
   /** The kite from the watchtower. */
   glider?: true;
   flown?: true;
+  /** The sail that catches light, from the ship in the frozen wave (missions/secrets/icebound.ts): their ship goes up into the air with it. */
+  skysail?: true;
   /** The powers they won, in any world. */
   won?: readonly Power[];
   /** How many fallen stars they have picked up (missions/secrets/stars.ts). */
@@ -36,7 +38,7 @@ export interface Gear {
 }
 type Missions = GameState['missions'] | null | undefined;
 
-const GEAR = Object.freeze(['glider', 'flown'] as const);
+const GEAR = Object.freeze(['glider', 'flown', 'skysail'] as const);
 
 /** The powers the missions give: the mission, and the flag of its record that says it was given. */
 const PRIZES = Object.freeze({

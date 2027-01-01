@@ -53,6 +53,7 @@ export function joinFromInvite(root: { render(el: ReactElement): void }, code: s
     company.visit = { to: found.host ? name : null, as: nameText(useCoop.getState().card.name, store.getState().locale) };
     setNetRole('guest');
     company.cameBack = back?.at ? (back.at.aboard ? 'aboard' : 'ashore') : null;
+    company.toShip = !back?.at && found.aboard;
     company.firstGame = home.data.game_state?.hearthLit === false && store.getState().level === 1;
     net.save = guestOfSelf ? () => true : saveHome(home, found.slot);
     net.home = () => home.id;

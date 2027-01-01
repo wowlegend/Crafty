@@ -69,7 +69,7 @@ export function placesNow(s: GameState, seen: Seen, dark: readonly Place[]): Pla
     out.push(...cavesSeen(s, seen));
   }
   if (lairTold(s)) out.push({ id: 'lair', kind: 'lair', name: 'map.lair', what: s.bossDefeated ? 'map.lair.won' : s.bossActive ? 'map.lair.up' : undefined, ...flat(blightHeartSite()) });
-  if (s.ship) out.push({ id: 'ship', kind: 'ship', name: 'map.ship', ...flat(s.ship) }); // once it has left its berth
+  if (s.ship) out.push({ id: 'ship', kind: 'ship', name: 'map.ship', ...(s.ship.up ? { x: s.ship.up[0]!, z: s.ship.up[2]! } : flat(s.ship)) }); // once it has left its berth
   if (isle.way && isle.pose.here > 0.2) out.push({ id: 'whale', kind: 'whale', name: 'secret.isle.won', x: isle.place.x, z: isle.place.z });
   const up = mission?.lantern?.();
   if (up) out.push({ id: 'road', kind: 'road', name: 'mission.lanterns.title', what: up.others ? 'map.road.lit' : 'map.road.new', x: up.x, z: up.z });
