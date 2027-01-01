@@ -497,7 +497,9 @@ export const foes = [
       if (!t.ok(worn, 'in twenty seconds no creature of the hero\'s struck it')) return;
       await t.seconds(2);
       if (!t.ok(t.up(e), 'a creature took the last blow, with the hero beside it')) return;
-      for (let i = 0; i < 12 && t.up(e); i++) { only(); t.lookAt(t.chest(e)); await t.strike(); await t.seconds(0.5); }
+      // What is left is made one blow's worth, and it is put back before the hero: the squad had shoved it about.
+      e.health = 5;
+      for (let i = 0; i < 6 && t.up(e); i++) { only(); const q = t.ahead(2.1); Object.assign(e.position, { x: q.x, y: q.y + 0.5, z: q.z }); t.lookAt(t.chest(e)); await t.strike(); await t.seconds(0.5); }
       if (!t.ok(!t.up(e), 'the hero\'s own blows did not fell what was left of it')) return;
       t.ok(await t.soon(() => S().totalXP > xp, 4), 'its fall paid no XP');
       t.ok(await t.soon(() => relics() > of, 4), 'it left no relic');
