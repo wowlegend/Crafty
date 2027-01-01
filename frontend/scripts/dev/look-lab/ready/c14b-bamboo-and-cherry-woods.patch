@@ -1,9 +1,9 @@
 diff --git a/docs/superpowers/decisions.d/2027-01-01-bamboo-woods.md b/docs/superpowers/decisions.d/2027-01-01-bamboo-woods.md
 new file mode 100644
-index 0000000000..073443b8cc
+index 0000000000..7b23b0d219
 --- /dev/null
 +++ b/docs/superpowers/decisions.d/2027-01-01-bamboo-woods.md
-@@ -0,0 +1,18 @@
+@@ -0,0 +1,19 @@
 +# Bamboo woods
 +
 +Every wood in the game was a wood of broad crowns or of firs. Here and there in the green lands there is now one of nothing but bamboo: canes as tall as an oak and no thicker than an arm, jade
@@ -11,7 +11,8 @@ index 0000000000..073443b8cc
 +broken mountain, 120 metres out, so nobody misses it.
 +
 +- **A kind of tree like the others** (`render/trees/bamboo.ts`, grown by `growTree.ts`): one tree is a stool of four to six canes, so the forest draws, culls, fells and remembers it as it does any other. Near by
-+  its leaves are real ones (`sward/twigs.ts` BAMBOO); from afar it wears the acacia's picture. No new picture is loaded.
++  its leaves are real ones (`sward/twigs.ts` BAMBOO); from afar its cards wear three strings of the willow's long leaves (`growTree.ts` `crown` `long`): with the acacia's its plumes were round pads, like
++  cut paper, from thirty steps. No new picture is loaded.
 +- **Where it stands** (`world/bambooWoods.ts`) is one slow noise over the green lands, some three in a hundred metres of them, and only in worlds whose seed says GROVED. A saved world gets the
 +  word when it is loaded, unless somebody built or dug where a wood or the island would stand (`worldMint.ts` `free`).
 +- Old leaves lie under it in place of tall grass, leaves come down in it, and the canes knock together when the wind blows (`audio/drips.ts` KNOCKS).
@@ -472,7 +473,7 @@ index 87c839a3de..af5a428a0e 100644
  }
 diff --git a/frontend/src/render/trees/bamboo.ts b/frontend/src/render/trees/bamboo.ts
 new file mode 100644
-index 0000000000..3e73c86703
+index 0000000000..e7e5e03cec
 --- /dev/null
 +++ b/frontend/src/render/trees/bamboo.ts
 @@ -0,0 +1,75 @@
@@ -548,7 +549,7 @@ index 0000000000..3e73c86703
 +  for (const c of canes) cane(t, c);
 +  // From afar more and smaller cards than another tree's: on its own they made round heads of its plumes.
 +  const far = t.level === 2;
-+  t.crown({ layers: [LAYER.acacia], leaf: BAMBOO, ...LEAVES, per: 2.5, size: far ? 0.58 : 0.78, lift: 0.05, hang: 0.85, flat: 0.3, inner: 0.15, bendTo: 0.3, through: 1.35, swing: 1.5, vary: 0.6, wood: 0, each: far ? 6 : 4 });
++  t.crown({ layers: [LAYER.acacia], leaf: BAMBOO, long: true, ...LEAVES, per: 2.5, size: far ? 0.58 : 0.78, lift: 0.05, hang: 0.85, flat: 0.3, inner: 0.15, bendTo: 0.3, through: 1.35, swing: 1.5, vary: 0.6, wood: 0, each: far ? 6 : 4 });
 +  return t;
 +}
 diff --git a/frontend/src/render/trees/cherry.ts b/frontend/src/render/trees/cherry.ts
@@ -635,7 +636,7 @@ index 998c333af6..ff37753b5d 100644
            sig = (sig * 33 + i * 2 + level) % 2147483647;
          }
 diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
-index f77771a1bc..e175c3b2a6 100644
+index f77771a1bc..b31f8fced8 100644
 --- a/frontend/src/render/trees/growTree.ts
 +++ b/frontend/src/render/trees/growTree.ts
 @@ -8,32 +8,18 @@
@@ -693,14 +694,30 @@ index f77771a1bc..e175c3b2a6 100644
     * held level.
     */
 -  crown({ layers, deep, body, tip, per, size, lift = 0.25, hang = 0.3, flat = 0.45, inner = 0.42, bendTo = 0.4, through = 1, swing = 1, vary = 0.5, wood = 0.02, each = 6 }: Leaf & {
-+  crown({ layers, deep, body, tip, per, size, lift = 0.25, hang = 0.3, flat = 0.45, inner = 0.42, bendTo = 0.4, through = 1, swing = 1, vary = 0.5, wood = 0.02, each = 6, leaf }: Leaf & {
++  crown({ layers, deep, body, tip, per, size, lift = 0.25, hang = 0.3, flat = 0.45, inner = 0.42, bendTo = 0.4, through = 1, swing = 1, vary = 0.5, wood = 0.02, each = 6, leaf, long = false }: Leaf & {
      layers: readonly number[]; per: number; size: number; lift?: number; hang?: number; flat?: number; inner?: number; bendTo?: number; through?: number;
 -    swing?: number; vary?: number; wood?: number; each?: number;
-+    swing?: number; vary?: number; wood?: number; each?: number; /** Which leaves its twigs have, where their picture doesn't say (sward/twigs.ts). */ leaf?: number;
++    swing?: number; vary?: number; wood?: number; each?: number; /** Which leaves its twigs have, where their picture doesn't say (sward/twigs.ts). */ leaf?: number; /** Where it is drawn on cards, a card is three strings of long leaves with air between them, tips out, and no cluster of round ones. */ long?: boolean;
    }) {
      const { r } = this;
      const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
-@@ -235,7 +215,7 @@ export class Tree {
+@@ -211,13 +191,13 @@ export class Tree {
+           const way = norm(sub(along(branch, Math.min(1, t + 0.08)), along(branch, t - 0.08)));
+           const across = norm(cross(way, [0.01, 1, 0])), side = j === each - 1 ? (r() - 0.5) * 0.4 : (j % 2 ? 1 : -1) * (0.7 + 0.6 * r());
+           const stem = norm(add(add(add(way, across, side), [0, 1, 0], lift + (r() - 0.5) * 0.5), [0, -1, 0], hang * 0.7));
+-          const long = size * (0.78 + 0.44 * r()), p = add(at, stem, long * 0.5), k = depth(p, b);
++          const tall = size * (0.78 + 0.44 * r()), p = add(at, stem, tall * 0.5), k = depth(p, b);
+           // A twig buried in a neighbouring mass is never seen.
+           if (k < inner || this.masses.some((o) => o !== b && depth(p, o) < 0.5)) continue;
+           const out = norm([(p[0] - b.c[0]) / rx ** 2, (p[1] - b.c[1]) / ry ** 2, (p[2] - b.c[2]) / rz ** 2]);
+           let face = add(add([0, flat, 0], out, 0.55), [r() - 0.5, r() - 0.5, r() - 0.5], 1.5);
+           face = norm(sub(face, [stem[0] * dot(face, stem), stem[1] * dot(face, stem), stem[2] * dot(face, stem)]));
+-          cards.push({ at, stem, face, out, b, k: Math.min(1, k), hue: hue + (r() - 0.5) * 0.5, size: long, bow: 0.12 + 0.3 * hang + 0.12 * r(), layer: layers[Math.floor(r() * layers.length)], phase: r() });
++          cards.push({ at, stem, face, out, b, k: Math.min(1, k), hue: hue + (r() - 0.5) * 0.5, size: tall, bow: 0.12 + 0.3 * hang + 0.12 * r(), layer: layers[Math.floor(r() * layers.length)], phase: r() });
+         }
+       }
+     }
+@@ -235,10 +215,10 @@ export class Tree {
        if (this.twigs && LEAFY.includes(c.layer)) {
          const p = add(c.at, c.stem, c.size * 0.55), nb = norm([(p[0] - c.b.c[0]) / c.b.r[0] ** 2, (p[1] - c.b.c[1]) / c.b.r[1] ** 2, (p[2] - c.b.c[2]) / c.b.r[2] ** 2]), n3 = norm(add(mix3(nb, norm(sub(p, heart)), bendTo), c.face, 0.14));
          const lit = clamp01(0.5 + 0.5 * n3[1]) * smooth(0.45, 1, c.k), ao = clamp01(sky);
@@ -708,7 +725,20 @@ index f77771a1bc..e175c3b2a6 100644
 +        twigWords(this.twigs, { ...c, leaf, crown: n3, ao, col: mix3(mix3(deep, body, smooth(0.02, 0.4, ao)), tip, clamp01(lit * lit * smooth(0.35, 0.9, ao) * 0.62 + c.hue * 0.22 + 0.06)), sway: [this.bend(p[1]), swing * (0.35 + 0.65 * c.k), 0, (c.b.phase + c.phase * 0.12) % 1], through: through * lerp(0.45, 1, sky) });
          continue;
        }
-       const first = this.m.count;
+-      const first = this.m.count;
++      const first = this.m.count, wide = long ? 0.42 : 1, mid = long ? 0.21 + 0.58 * c.phase : 0.5, layer = long ? LAYER.willow : c.layer;
+       for (const [v, half] of rows) for (const u of [-1, 1]) {
+         // The twig bows as it goes, and its two sides fall away from its rib.
+         const p = add(add(add(foot, c.stem, h * v), right, u * h * half), add([0, -1, 0], c.face, -0.35), h * (c.bow * v * v + 0.1 * half * 2));
+@@ -247,7 +227,7 @@ export class Tree {
+         const lit = clamp01(0.5 + 0.5 * n3[1]) * smooth(0.45, 1, c.k), ao = clamp01(sky * (0.86 + 0.14 * v));
+         let col = mix3(deep, body, smooth(0.02, 0.4, ao));
+         col = mix3(col, tip, clamp01(lit * lit * smooth(0.35, 0.9, ao) * 0.62 + c.hue * 0.22 + 0.12 * v));
+-        this.m.vert(p, n3, 0.5 + u * half * across, v * across, col, ao, [this.bend(p[1]), swing * (0.35 + 0.65 * c.k), 0.15 + 0.85 * v, (c.b.phase + c.phase * 0.12) % 1], c.layer, 1, through * lerp(0.45, 1, sky));
++        this.m.vert(p, n3, mid + u * half * across * wide, long ? 1 - v * across : v * across, col, ao, [this.bend(p[1]), swing * (0.35 + 0.65 * c.k), 0.15 + 0.85 * v, (c.b.phase + c.phase * 0.12) % 1], layer, 1, through * lerp(0.45, 1, sky));
+       }
+       for (let i = 0; i + 1 < rows.length; i++) { const o = first + i * 2; this.m.i.push(o, o + 1, o + 3, o, o + 3, o + 2); }
+     }
 @@ -390,6 +370,7 @@ export const BARK = {
    oak: { layer: LAYER.barkOak, moss: 0.9, colour: hex('#8C8075'), tile: 1.05, stretch: 1 },
    birch: { layer: LAYER.barkBirch, moss: 0.12, open: 0.5, colour: hex('#F5F2EA'), tile: 0.8, stretch: 1.1 },

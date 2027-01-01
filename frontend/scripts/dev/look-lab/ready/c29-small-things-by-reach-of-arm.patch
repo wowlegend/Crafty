@@ -45,7 +45,7 @@ index 8e26e42d4f..5b8dae57ac 100644
      }).ElseIf(coral, () => {
        const speck = grit[0].mul(facing.x).add(grit[1].mul(facing.y)).add(grit[2].mul(facing.z)), pores = speck.r.add(speck.g).add(speck.b).mul(0.95);
 diff --git a/frontend/src/render/propLists.ts b/frontend/src/render/propLists.ts
-index 048f2b666a..163f643b70 100644
+index 3e77022bd6..5afcd7095a 100644
 --- a/frontend/src/render/propLists.ts
 +++ b/frontend/src/render/propLists.ts
 @@ -20,7 +20,7 @@ function add(list: PropList, data: Float32Array, from: number, n: number) {
@@ -59,10 +59,10 @@ index 048f2b666a..163f643b70 100644
  export function listProps(lists: ReturnType<typeof propLists>, chunks: readonly PropChunk[], { x, z, scale, fine = 1, castReach = 40 }: { x: number; z: number; scale: number; fine?: number; castReach?: number }) {
 @@ -36,7 +36,7 @@ export function listProps(lists: ReturnType<typeof propLists>, chunks: readonly
        const near = d < kind.lod * scale, [close, far] = lists[k];
-       if (!near || !kind.share) { add(near ? close : far, props.data, from, n); continue; }
-       // small and many: each by its own distance, or a whole chunk of flowers is drawn petal by petal for the nearest one's sake
--      const r2 = (kind.lod * scale * fine) ** 2;
-+      const r2 = (kind.lod * scale * (kind.plates ? 1 : fine)) ** 2;
+       if (!near) { add(far, props.data, from, n); continue; }
+       // Each by its own distance, or a whole chunk of flowers and boulders is drawn petal by petal for the nearest one's sake.
+-      const r2 = (kind.lod * scale * (kind.share ? fine : 1)) ** 2;
++      const r2 = (kind.lod * scale * (kind.share && !kind.plates ? fine : 1)) ** 2;
        for (let i = from; i < from + n; i++) add((props.data[i * PROP_STRIDE] - x) ** 2 + (props.data[i * PROP_STRIDE + 2] - z) ** 2 < r2 ? close : far, props.data, i, 1);
      }
    }

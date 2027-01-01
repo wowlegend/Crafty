@@ -71,7 +71,7 @@ index 87c2805c0d..808f2ef460 100644
    let snow = select(0., smoothstep(-.05, .35, N.y) * smoothstep(-.1, .35, face.y) * smoothstep(.34, .6, dice(vec3u(me.seed, 77u, 3u)).x * .26 + paint.w * .66) * .22, sort == ${LADEN}u);${lod > 1 ? ' c = mix(c, SNOW, snow * .75);' : ''}
    let sky = clamp(paint.w * (1. + deep * .7) * mix(.8, 1.08, abs(out) + .3), 0., 1.);
 diff --git a/frontend/src/render/trees/bamboo.ts b/frontend/src/render/trees/bamboo.ts
-index 3e73c86703..918af5cf7d 100644
+index e7e5e03cec..3996403a3a 100644
 --- a/frontend/src/render/trees/bamboo.ts
 +++ b/frontend/src/render/trees/bamboo.ts
 @@ -69,7 +69,6 @@ export function bamboo(t: Tree, v: number) {
@@ -79,8 +79,8 @@ index 3e73c86703..918af5cf7d 100644
    for (const c of canes) cane(t, c);
    // From afar more and smaller cards than another tree's: on its own they made round heads of its plumes.
 -  const far = t.level === 2;
--  t.crown({ layers: [LAYER.acacia], leaf: BAMBOO, ...LEAVES, per: 2.5, size: far ? 0.58 : 0.78, lift: 0.05, hang: 0.85, flat: 0.3, inner: 0.15, bendTo: 0.3, through: 1.35, swing: 1.5, vary: 0.6, wood: 0, each: far ? 6 : 4 });
-+  t.crown({ layers: [LAYER.acacia], leaf: BAMBOO, ...LEAVES, per: 2.5, size: [0.78, 0.62, 0.58][t.level]!, lift: 0.05, hang: 0.85, flat: 0.3, inner: 0.15, bendTo: 0.3, through: 1.35, swing: 1.5, vary: 0.6, wood: 0, each: [4, 5, 6][t.level]! });
+-  t.crown({ layers: [LAYER.acacia], leaf: BAMBOO, long: true, ...LEAVES, per: 2.5, size: far ? 0.58 : 0.78, lift: 0.05, hang: 0.85, flat: 0.3, inner: 0.15, bendTo: 0.3, through: 1.35, swing: 1.5, vary: 0.6, wood: 0, each: far ? 6 : 4 });
++  t.crown({ layers: [LAYER.acacia], leaf: BAMBOO, long: true, ...LEAVES, per: 2.5, size: [0.78, 0.62, 0.58][t.level]!, lift: 0.05, hang: 0.85, flat: 0.3, inner: 0.15, bendTo: 0.3, through: 1.35, swing: 1.5, vary: 0.6, wood: 0, each: [4, 5, 6][t.level]! });
    return t;
  }
 diff --git a/frontend/src/render/trees/forest.ts b/frontend/src/render/trees/forest.ts
@@ -106,7 +106,7 @@ index ff37753b5d..bea787be64 100644
            if (share[2] >= 0) put(t, share[2], share[3], false);
          }
 diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
-index e175c3b2a6..f467cbf8de 100644
+index b31f8fced8..55d5dfd67c 100644
 --- a/frontend/src/render/trees/growTree.ts
 +++ b/frontend/src/render/trees/growTree.ts
 @@ -275,7 +275,7 @@ export class Tree {

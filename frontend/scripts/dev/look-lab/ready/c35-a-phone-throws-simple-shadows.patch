@@ -1,9 +1,9 @@
 diff --git a/docs/superpowers/decisions.d/2027-01-01-a-phone-throws-simple-shadows.md b/docs/superpowers/decisions.d/2027-01-01-a-phone-throws-simple-shadows.md
 new file mode 100644
-index 0000000000..ca87dd4fab
+index 0000000000..c5d6aedfd3
 --- /dev/null
 +++ b/docs/superpowers/decisions.d/2027-01-01-a-phone-throws-simple-shadows.md
-@@ -0,0 +1,7 @@
+@@ -0,0 +1,12 @@
 +# A phone throws simple shadows
 +
 +By the village's fire 284,000 of a phone's million triangles were there only for shadows: the village's models whole, every bevel
@@ -11,6 +11,11 @@ index 0000000000..ca87dd4fab
 +noon. Now the village throws its shadow with one shape, all of whose corners within twelve centimetres of one another are one
 +(`render/castShape.ts`, made in the worker that lays the village), and the wave is left out of the map, on
 +laptops too, when no point of its shadow falls where the map reaches (`render/waveShade.ts`). The shadows look the same.
++
++The wave itself had 42,000 triangles in a phone's picture from anywhere in the village. From forty metres off it is drawn on a phone as plain as it is to
++feet, with every second corner of its ice: 7,000 (`render/StandingWave.tsx` `PLAIN`); on laptops from 110 and 190 metres, and its plainest form begins farther out than it did.
++
++And each boulder, bush and stump is drawn finely by its own distance (`render/propLists.ts`), as flowers were: a whole sixteen metres' square of them was fine for the nearest one's sake.
 diff --git a/frontend/src/render/HubModels.tsx b/frontend/src/render/HubModels.tsx
 index 92bf13d13d..ff9a36ac64 100644
 --- a/frontend/src/render/HubModels.tsx
@@ -37,7 +42,7 @@ index 92bf13d13d..ff9a36ac64 100644
          {ways && <mesh name="village-ways" geometry={ways} material={paint} userData={trodden} receiveShadow />}
          <Fire smoke={village.smoke} />
 diff --git a/frontend/src/render/StandingWave.tsx b/frontend/src/render/StandingWave.tsx
-index 68c1fb2c71..48486da112 100644
+index 68c1fb2c71..ae105a7066 100644
 --- a/frontend/src/render/StandingWave.tsx
 +++ b/frontend/src/render/StandingWave.tsx
 @@ -14,13 +14,17 @@ import { underWave, WAVE_REACH, type Wave } from '../world/standingWave.ts';
@@ -49,30 +54,37 @@ index 68c1fb2c71..48486da112 100644
  import { waveIce } from './waveLook.ts';
 +import { pointsOver, shadesHere } from './waveShade.ts';
  
- /** Metres from its edge within which it is drawn whole, throws a shadow, and is solid. */
- const WHOLE = { low: 110, med: 190, high: 280 } as const, CASTS = 130, SOLID = 50;
+-/** Metres from its edge within which it is drawn whole, throws a shadow, and is solid. */
+-const WHOLE = { low: 110, med: 190, high: 280 } as const, CASTS = 130, SOLID = 50;
++/** Metres from its edge within which it is drawn whole, and as plain as it is to feet, throws a shadow, and is solid. On a phone it had 42,000 triangles from the village, where 7,000 look the same. */
++const WHOLE = { low: 40, med: 110, high: 190 } as const, PLAIN = { low: 130, med: 230, high: 320 } as const, CASTS = 130, SOLID = 50;
 +/** How far from the player the sun's map has anything (render/quality.ts, sunCascades.ts), metres. */
-+const SHADED = { low: 57, med: 80, high: 96 } as const;
++const SHADED = { low: 57, med: 80, high: 130 } as const;
  /** `old`: the world is from before there was one, and these are the blocks it was last looked through for. */
 -interface Stands { wave: Wave; old: boolean; seen: unknown; turn: number; near: THREE.BufferGeometry; far: THREE.BufferGeometry; solid: THREE.BufferGeometry }
 +interface Stands { wave: Wave; old: boolean; seen: unknown; turn: number; near: THREE.BufferGeometry; far: THREE.BufferGeometry; solid: THREE.BufferGeometry; /** Points all over it, in the world. */ over: number[] }
  let here: Stands | null = null;
  
  /** Whether players built where it would stand before there was any: what they built stays as it is, and the wave away. Asked again when a friend's world has told what stands in it; since there is a wave nothing can be set down there (world/placeAtHit.ts). */
-@@ -56,7 +60,7 @@ export function StandingWave({ tier }: { tier: Tier }) {
+@@ -54,9 +58,9 @@ export function StandingWave({ tier }: { tier: Tier }) {
+         kit.worker?.terminate(); kit.worker = null;
+         if (of !== kit.seed || !wave || !shape) return;
          const near = new THREE.BufferGeometry(), far = new THREE.BufferGeometry(), solid = new THREE.BufferGeometry();
-         for (const [name, numbers, size] of [['position', shape.position, 3], ['normal', shape.normal, 3], ['ice', shape.ice, 4]] as const) { const a = new THREE.BufferAttribute(numbers, size); near.setAttribute(name, a); far.setAttribute(name, a); if (name === 'position') solid.setAttribute(name, a); }
+-        for (const [name, numbers, size] of [['position', shape.position, 3], ['normal', shape.normal, 3], ['ice', shape.ice, 4]] as const) { const a = new THREE.BufferAttribute(numbers, size); near.setAttribute(name, a); far.setAttribute(name, a); if (name === 'position') solid.setAttribute(name, a); }
++        for (const [name, numbers, size] of [['position', shape.position, 3], ['normal', shape.normal, 3], ['ice', shape.ice, 4]] as const) { const a = new THREE.BufferAttribute(numbers, size); near.setAttribute(name, a); far.setAttribute(name, a); solid.setAttribute(name, a); }
          for (const [g, index] of [[near, shape.index], [far, shape.far], [solid, shape.solid]] as const) { g.setIndex(new THREE.BufferAttribute(index, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 30, 0), WAVE_REACH); }
 -        const stands: Stands = { wave, old, seen: null, turn: Math.atan2(wave.fx, wave.fz), near, far, solid };
 +        const turn = Math.atan2(wave.fx, wave.fz), stands: Stands = { wave, old, seen: null, turn, near, far, solid, over: pointsOver(shape.position, wave, turn) };
          if (builtIn(stands)) { for (const g of [near, far, solid]) g.dispose(); return; }
          here = stands; waveStands(wave);
        };
-@@ -68,7 +72,7 @@ export function StandingWave({ tier }: { tier: Tier }) {
+@@ -67,8 +71,8 @@ export function StandingWave({ tier }: { tier: Tier }) {
+     if (!here) return;
      const d = Math.hypot(camera.position.x - here.wave.x, camera.position.z - here.wave.z) - WAVE_REACH;
      m.position.set(here.wave.x, SEA_LEVEL, here.wave.z); m.rotation.y = here.turn;
-     m.geometry = d < WHOLE[tier] ? here.near : here.far;
+-    m.geometry = d < WHOLE[tier] ? here.near : here.far;
 -    m.castShadow = d < CASTS;
++    m.geometry = d < WHOLE[tier] ? here.near : d < PLAIN[tier] ? here.solid : here.far;
 +    m.castShadow = d < CASTS && shadesHere(here.over, camera.position, skyFrameRef.current.keyDir, SHADED[tier]);
      const e = camera.matrixWorld.elements, dx = here.wave.x - camera.position.x, dz = here.wave.z - camera.position.z;
      kit.sings(realDelta(delta), Math.max(0, d + WAVE_REACH / 2), (dx * e[0]! + dz * e[2]!) / Math.max(20, Math.hypot(dx, dz)));
@@ -203,6 +215,23 @@ index 31d50c2fb2..4592a4313c 100644
 +  const casts = ask.small ? send(castShape([...houses.map(({ geometry }) => geometry), about])) : null;
 +  return { houses: houses.map(({ kind, geometry }) => ({ kind, geometry: send(geometry) })), about: send(about), floor: send(floor), far: send(far), tower: tower && send(tower), roofs: roofs && send(roofs), casts };
  }
+diff --git a/frontend/src/render/propLists.ts b/frontend/src/render/propLists.ts
+index 048f2b666a..3e77022bd6 100644
+--- a/frontend/src/render/propLists.ts
++++ b/frontend/src/render/propLists.ts
+@@ -34,9 +34,9 @@ export function listProps(lists: ReturnType<typeof propLists>, chunks: readonly
+       const kind = COVER_KINDS[k];
+       if (d >= kind.reach * scale || !(seen || (kind.casts && d < castReach))) continue;
+       const near = d < kind.lod * scale, [close, far] = lists[k];
+-      if (!near || !kind.share) { add(near ? close : far, props.data, from, n); continue; }
+-      // small and many: each by its own distance, or a whole chunk of flowers is drawn petal by petal for the nearest one's sake
+-      const r2 = (kind.lod * scale * fine) ** 2;
++      if (!near) { add(far, props.data, from, n); continue; }
++      // Each by its own distance, or a whole chunk of flowers and boulders is drawn petal by petal for the nearest one's sake.
++      const r2 = (kind.lod * scale * (kind.share ? fine : 1)) ** 2;
+       for (let i = from; i < from + n; i++) add((props.data[i * PROP_STRIDE] - x) ** 2 + (props.data[i * PROP_STRIDE + 2] - z) ** 2 < r2 ? close : far, props.data, i, 1);
+     }
+   }
 diff --git a/frontend/src/render/waveShade.test.ts b/frontend/src/render/waveShade.test.ts
 new file mode 100644
 index 0000000000..5e16e85121

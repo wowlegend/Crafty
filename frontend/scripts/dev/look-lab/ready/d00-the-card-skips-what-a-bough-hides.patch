@@ -69,7 +69,7 @@ index 8534c4121e..6ce2a366c0 100644
          painter.uniforms.tick.value = (painter.uniforms.tick.value + 1) % 64;
        } else for (const d of dealt) if (d.count > 0) want(d.shape, d.level); // grown while the leaves are on their way
 diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
-index f467cbf8de..41dfc1b56b 100644
+index 55d5dfd67c..564ccaa658 100644
 --- a/frontend/src/render/trees/growTree.ts
 +++ b/frontend/src/render/trees/growTree.ts
 @@ -846,6 +846,20 @@ export function growTree(kind: TreeKind, variant: number, level: number, apart =

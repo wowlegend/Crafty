@@ -1,0 +1,57 @@
+diff --git a/docs/superpowers/decisions.d/2027-01-01-a-lamp-behind-you-costs-nothing.md b/docs/superpowers/decisions.d/2027-01-01-a-lamp-behind-you-costs-nothing.md
+new file mode 100644
+index 0000000000..0f21397f89
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2027-01-01-a-lamp-behind-you-costs-nothing.md
+@@ -0,0 +1,4 @@
++# A lamp behind you costs nothing
++
++Every lit point of the picture goes through the lamps that burn, up to sixteen, and asks of each how far off it is (`render/lampsNode.ts`). That list now leaves out a lamp whose whole light lies behind the eye or
++beside the picture: with one's back to the village at night every point of the land still asked after its lanterns and its fire.
+diff --git a/frontend/src/render/lampsNode.test.ts b/frontend/src/render/lampsNode.test.ts
+index 815b787360..a42c8dda84 100644
+--- a/frontend/src/render/lampsNode.test.ts
++++ b/frontend/src/render/lampsNode.test.ts
+@@ -16,6 +16,14 @@ describe('the lamps in one loop', () => {
+     expect(see(node)).toBe(0);
+   });
+ 
++  it('leaves out those whose light falls nowhere in the picture', () => {
++    const node = new LampsNode(), at = (x: number, y: number, z: number, reach: number) => { const l = lamp(0, 1, reach); l.position.set(x, y, z); l.updateMatrixWorld(); return l; };
++    node.lamps.push(at(0, 0, 12, 9), at(40, 0, -5, 9), at(0, -40, -5, 9)); // behind, beside, under
++    expect(see(node)).toBe(0);
++    node.lamps.push(at(0, 0, 8, 9), at(12, 0, -5, 9), at(0, 0, 90, 0)); // it reaches over one's shoulder, in from the side, everywhere
++    expect(see(node)).toBe(3);
++  });
++
+   it('keeps those that reach nearest when more are lit than it holds', () => {
+     const node = new LampsNode();
+     for (let i = 40; i > 0; i--) node.lamps.push(lamp(i, 1, i === 40 ? 39 : 0));
+diff --git a/frontend/src/render/lampsNode.ts b/frontend/src/render/lampsNode.ts
+index 6234a65d0a..8b046df03b 100644
+--- a/frontend/src/render/lampsNode.ts
++++ b/frontend/src/render/lampsNode.ts
+@@ -3,7 +3,7 @@
+ // of the picture through a day in which none of them shone, and one lamp more or fewer built every lit shader again. Here the
+ // shader knows an array and how many of it to read, and a lamp out of reach is left at its distance. (three's own way of this is
+ // examples/jsm/lighting/DynamicLighting.js, which gives each scene three arrays and keeps the dark ones in them.)
+-import { Node, NodeUpdateType, Vector3, Vector4, type Light, type NodeBuilder, type NodeFrame, type PointLight } from 'three/webgpu';
++import { Node, NodeUpdateType, Vector3, Vector4, type Light, type NodeBuilder, type NodeFrame, type PerspectiveCamera, type PointLight } from 'three/webgpu';
+ import { If, Loop, getDistanceAttenuation, positionView, renderGroup, uniform, uniformArray, vec3 } from 'three/tsl';
+ 
+ /* eslint-disable @typescript-eslint/no-explicit-any -- three's types stop short of a lighting model's arguments */
+@@ -41,10 +41,13 @@ export class LampsNode extends Node {
+   /** How many are lit, once a render. */
+   override update({ camera }: NodeFrame): undefined {
+     const { lit } = this;
++    const [wide, , , , , tall] = (camera as PerspectiveCamera).isPerspectiveCamera ? camera!.projectionMatrix.elements as unknown as number[] : [], sides = Math.hypot(wide ?? 0, 1), ends = Math.hypot(tall ?? 0, 1);
+     lit.length = 0;
+     for (const lamp of this.lamps) {
+       if (lamp.intensity <= 0) continue;
+-      const { x, y, z } = _at.setFromMatrixPosition(lamp.matrixWorld).applyMatrix4(camera!.matrixWorldInverse);
++      const { x, y, z } = _at.setFromMatrixPosition(lamp.matrixWorld).applyMatrix4(camera!.matrixWorldInverse), reach = lamp.distance + 0.5;
++      // All it lights lies behind the eye or beside the picture: every point of it asked how far off the village's lanterns are, with one's back to them.
++      if (wide && lamp.distance > 0 && Math.max(z, (Math.abs(x) * wide + z) / sides, (Math.abs(y) * tall! + z) / ends) > reach) continue;
+       lit.push({ lamp, x, y, z, away: Math.hypot(x, y, z) - lamp.distance });
+     }
+     if (lit.length > LAMPS) lit.sort((a, b) => a.away - b.away).length = LAMPS;

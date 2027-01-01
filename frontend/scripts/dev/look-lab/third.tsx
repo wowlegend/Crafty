@@ -5,7 +5,7 @@ export default async ({ world }: any) => {
   const [{ useGameStore }, { seedClimate, surfaceBlockAt }, { sightline }, { holdWeather }, { underLaw }] = await Promise.all(['/src/store/useGameStore.tsx', '/src/world/climate.ts', '/src/render/seeThrough.ts', '/src/render/weatherFront.ts', '/src/world/law.ts'].map(at)) as any;
   const { feastLight } = await at('/src/render/mood.ts'), { litPlaces } = await at('/src/render/lightPool.tsx');
   const { GAME_UNITS_PER_SECOND: GUPS } = await at('/src/game/dayNight.ts');
-  const seed = underLaw(12345 + +(E.LAND ?? 7) * 0x100000000, (E.LAW ?? 'none') as any); useGameStore.setState({ worldSeed: seed }); seedClimate(seed); holdWeather(E.HOLD ?? 'fair');
+  const seed = underLaw(12345 + +(E.LAND ?? 127) * 0x100000000, (E.LAW ?? 'none') as any); useGameStore.setState({ worldSeed: seed }); seedClimate(seed); holdWeather(E.HOLD ?? 'fair');
   let [x, z, a] = E.AT!.split(',').map(Number) as any, Stag: any = null;
   if (E.STAG) { // the stag of light: the hero STAG metres from it, to its side and a little before it, TURN more round it
     const S = await at('/src/world/lightStag.ts'), day = +(E.DAY ?? 1), share = (+(E.HOUR ?? 23) - 6) / 24, seen: any[] = [];

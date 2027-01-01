@@ -12,7 +12,7 @@ index d9f5e8df1f..ed954afe05 100644
 +- A trunk on a slope goes on into the ground: on its low side it stood on the air. (A drift against every foot was tried: on a slope it was a white cone in the grass.)
 +- What a tree's corners are packed into is a file of its own (`treeMesh.ts`).
 diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
-index 41dfc1b56b..1ef86f71b4 100644
+index 564ccaa658..32843cc16c 100644
 --- a/frontend/src/render/trees/growTree.ts
 +++ b/frontend/src/render/trees/growTree.ts
 @@ -14,6 +14,8 @@ import { carry, ringed } from './limbs.ts';

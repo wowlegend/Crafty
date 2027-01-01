@@ -1,0 +1,129 @@
+diff --git a/docs/superpowers/decisions.d/2027-01-01-each-land-has-its-own-shore-and-bushes.md b/docs/superpowers/decisions.d/2027-01-01-each-land-has-its-own-shore-and-bushes.md
+new file mode 100644
+index 0000000000..109a5b152b
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2027-01-01-each-land-has-its-own-shore-and-bushes.md
+@@ -0,0 +1,11 @@
++# Each land has its own shore and its own bushes
++
++Ten places picked by chance, in two worlds picked by chance, showed three things that belonged to another land than the one they stood in.
++
++- **A shore of the snow country lies under snow** (`world/coverTile.ts`), down to where the water licks it. The beach band is sand under any climate, so between white woods and blue ice lay
++  twenty steps of warm sand; the far land had snow there all along, and it turned to sand as one came near. Where snow gives out on a beach the bare places are sand
++  (`world/groundLook.ts`), and no turf shows between the two. The block is still sand.
++- **Bushes, ferns and saplings are olive where the grass is straw** (`world/coverProps.ts` `parched`).
++- **What grows on a stone among red and purple flowers is moss** (`render/coverPropNodeMaterial.ts`): it takes the land's own colour, which is the flowers' there, and the stone wore a lid of rust.
++- **A fern from ten steps off is still cut into leaflets** (`render/cutLeaf.ts`), notched between every third of them where they cannot be told apart, and darker for what shows through: whole, it was a heap
++  of green pads.
+diff --git a/frontend/src/render/coverModels.ts b/frontend/src/render/coverModels.ts
+index 34ad519353..5918e1b7bd 100644
+--- a/frontend/src/render/coverModels.ts
++++ b/frontend/src/render/coverModels.ts
+@@ -181,7 +181,7 @@ const fern = () => both((m, near) => {
+   const r = dice(29), n = near ? 14 : 8;
+   for (let k = 0; k < n; k++) {
+     const a = (k / n) * TAU + r.in(-0.25, 0.25), long = r.in(0.72, 1.05), rise = k % 2 ? r.in(2.4, 3.8) : r.in(0.9, 1.7), out = [Math.cos(a), 0, Math.sin(a)];
+-    leaf(m, { at: mul(out, 0.02), way: [out[0], rise, out[2]], side: [-out[2], 0, out[0]], long, wide: long * (near ? 0.42 : 0.5), segs: near ? 6 : 2, droop: k % 2 ? r.in(0.32, 0.5) : r.in(0.42, 0.62), fold: near ? 0.3 : 0, shape: frondWide,
++    leaf(m, { at: mul(out, 0.02), way: [out[0], rise, out[2]], side: [-out[2], 0, out[0]], long, wide: long * (near ? 0.42 : 0.47), segs: near ? 6 : 3, droop: k % 2 ? r.in(0.32, 0.5) : r.in(0.42, 0.62), fold: 0.3, shape: frondWide,
+       from: mul(DEEP, 0.6), to: mul(mix3(GREEN, PALE, 0.35), r.in(0.7, 0.98)), tint: 1, sap: 0.55, moss: 0.7, bend: 0.02, bendTo: 0.42, cut: 'frond', own: r() });
+   }
+ });
+diff --git a/frontend/src/render/coverPropNodeMaterial.ts b/frontend/src/render/coverPropNodeMaterial.ts
+index 7bd0bb4396..8da9af7bfc 100644
+--- a/frontend/src/render/coverPropNodeMaterial.ts
++++ b/frontend/src/render/coverPropNodeMaterial.ts
+@@ -160,7 +160,9 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
+       // Under each bed it is dark and over it light, in the shade too, where no lamp shows its relief; and a few cracks run through it.
+       const bare = shaped.y.sub(up.y), crack = smoothstep(0.004, 0.03, abs(mx_noise_float(world.mul(1.35).add(bare.mul(0.07)).add(3))).add(away.mul(-0.0006)));
+       c.mulAssign(clamp(bare.mul(0.95).add(1), 0.42, 1.5).mul(crack.mul(0.6).add(0.4)));
+-      const lies = smoothstep(0, 0.07, shaped.w), here = mix(read.root(world.xz).rgb, read.tip(world.xz).rgb, 0.45).toVar(), rim = pow(float(1).sub(abs(dot(up, normalize(eye.sub(world))))), 3);
++      const lies = smoothstep(0, 0.07, shaped.w), tips = read.tip(world.xz).toVar(), here = mix(read.root(world.xz).rgb, tips.rgb, 0.45).toVar(), rim = pow(float(1).sub(abs(dot(up, normalize(eye.sub(world))))), 3);
++      // Among red flowers and purple ones the land has their colour, and a stone there wore a lid of rust: what grows on it is moss.
++      here.assign(mix(here, vec3(0.137, 0.244, 0.034), smoothstep(0.66, 0.5, here.g.div(max(max(here.r, here.b), 0.001))).mul(smoothstep(0.6, 0.3, tips.a))));
+       // Only what is green has tufts: snow and sand lie smooth. It is thick enough to throw a little shade on the stone at its edge.
+       const grows = smoothstep(0.02, 0.12, here.g.sub(max(here.r, here.b))), clump = weave(world.mul(7.1).add(9)).toVar();
+       const lump = smoothstep(-1.05, 0.5, weave(world.mul(17) as Vec3)).sub(0.62).mul(smoothstep(34, 18, away)).mul(0.62);
+diff --git a/frontend/src/render/cutLeaf.ts b/frontend/src/render/cutLeaf.ts
+index 5db5cd1373..41b5accade 100644
+--- a/frontend/src/render/cutLeaf.ts
++++ b/frontend/src/render/cutLeaf.ts
+@@ -48,10 +48,12 @@ export const cutLeaf = (at: Vec3) => Fn(() => {
+       const apart = float(1).sub(smoothstep(0.02, 0.062, along)).toVar();
+       const s = t.sub(x.mul(0.085)).mul(17).add(side.mul(0.5)).toVar(), foot = clamp(floor(s).add(0.5).sub(side.mul(0.5)).div(17), 0, 1).toVar(), off = abs(fract(s).sub(0.5)).mul(2).toVar();
+       const long = pow(max(sin(min(foot.mul(0.84).add(0.17), 1).mul(3.1416)), 0), 0.75).mul(float(1).sub(foot.mul(0.25))).toVar(), out = x.div(max(long, 0.02)).toVar();
+-      const thick = mix(float(0.96), pow(max(float(1).sub(out), 0), 0.55).mul(float(0.84).add(cos(x.mul(62)).mul(0.2).mul(near))), apart);
+-      told.x.assign(max(min(thick.sub(off), float(1).sub(out)), float(0.05).sub(x)));
++      const thick = pow(max(float(1).sub(out), 0), 0.55).mul(float(0.84).add(cos(x.mul(62)).mul(0.2).mul(near)));
++      // Where they cannot be told apart it is notched as deep between every third of them, and darker for what shows through: whole, a fern ten steps off was a heap of green pads.
++      const notch = abs(fract(t.sub(x.mul(0.14)).mul(6).add(side.mul(0.5))).sub(0.5)).mul(2), coarse = float(1).sub(pow(min(out, 1), 1.3).mul(0.78).mul(float(1).sub(smoothstep(0.07, 0.19, along)))).sub(notch);
++      told.x.assign(max(min(mix(coarse, thick.sub(off), apart), float(1).sub(out)), float(0.05).sub(x)));
+       told.z.assign(max(float(1).sub(smoothstep(0.022, 0.045, x)).mul(0.5).mul(near), float(1).sub(smoothstep(0.05, 0.16, off)).mul(0.3).mul(apart)));
+-      told.y.assign(mix(float(0.86), float(1.12), off.mul(apart).oneMinus()).mul(mix(0.82, 1.12, x)));
++      told.y.assign(mix(float(0.86), float(1.12), off.mul(apart).oneMinus()).mul(mix(0.82, 1.12, x)).mul(mix(mix(float(0.92), float(0.58), notch), float(1), apart)));
+     }).ElseIf(which.lessThan(3.5), () => {
+       // A banana's: ribs side by side from its spine to its edge, and the wind has torn it along some of them.
+       const s = t.sub(x.mul(0.1)).mul(13).add(side.mul(0.37)).toVar(), seam = floor(s.add(0.5)).toVar(), h = chance(seam.add(side.mul(31)).add(own.mul(97))).toVar();
+diff --git a/frontend/src/world/coverProps.ts b/frontend/src/world/coverProps.ts
+index 58a9923e5a..cbd9b4873f 100644
+--- a/frontend/src/world/coverProps.ts
++++ b/frontend/src/world/coverProps.ts
+@@ -237,7 +237,7 @@ export function coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cact
+         if (site.kept[i] && COVER_KINDS[rule.k].casts) continue;
+         while (n-- > 0) {
+           const stone = rule.rocky > 0;
+-          const tint = stone ? stoneTint(site.shares, i) : rule.tint[Math.floor(next() * rule.tint.length) % rule.tint.length];
++          const tint = stone ? stoneTint(site.shares, i) : parched(rule.k, rule.tint[Math.floor(next() * rule.tint.length) % rule.tint.length]!, site.dry[i]!);
+           spot(rule.k, rule, tint, large);
+           // A boulder has its broken pieces about it.
+           if ((rule.k === K.boulderA || rule.k === K.boulderB) && next() < 0.7) spot(K.pebbles, { ...rule, size: [0.9, 1.6], sink: 0 }, tint);
+@@ -249,6 +249,14 @@ export function coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cact
+   return packed();
+ }
+ 
++const leaf = [0, 0, 0];
++/** What is green by wet ground is olive where the grass is straw: round and bright, the bushes of the golden land stood in it like lettuces. */
++function parched(k: number, tint: Tint, dry: number) {
++  if (k !== K.bush && k !== K.sapling && k !== K.fern && k !== K.broadleaf && k !== K.clover) return tint;
++  const much = smoothstep(0.35, 0.85, dry);
++  return much > 0 ? (leaf[0] = tint[0]!, leaf[1] = tint[1]! * (1 - 0.46 * much), leaf[2] = tint[2]! * (1 - 0.3 * much), leaf) : tint;
++}
++
+ const stone = [0, 0, 0];
+ function stoneTint(shares: Float32Array, i: number) {
+   stone[0] = stone[1] = stone[2] = 0;
+diff --git a/frontend/src/world/coverTile.ts b/frontend/src/world/coverTile.ts
+index 8ce304cdec..34a91031bf 100644
+--- a/frontend/src/world/coverTile.ts
++++ b/frontend/src/world/coverTile.ts
+@@ -180,7 +180,7 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
+       const bog = columns.top[c] === DIRT ? shares[BIOME_ID.swamp] : 0;
+       // The beach band is sand under any climate: marram stands on it, thinner toward the water.
+       // So is all the sand of the pirate sea's islands and its cove, however high it lies.
+-      const shore = columns.top[c] === SAND && seaKeepsWhole(noise2D, wx, wz, landAt) ? 1 : (1 - smoothstep(SEA_LEVEL + 1.8, SEA_LEVEL + 4.5, h)) * (1 - bog) * (lawAt(noise2D) === 'winter' && h > SEA_LEVEL ? 0 : 1);
++      const golden = columns.top[c] === SAND && seaKeepsWhole(noise2D, wx, wz, landAt), shore = golden ? 1 : (1 - smoothstep(SEA_LEVEL + 1.8, SEA_LEVEL + 4.5, h)) * (1 - bog) * (lawAt(noise2D) === 'winter' && h > SEA_LEVEL ? 0 : 1);
+       const g = driftGrass(blendGrass(shares, shore, grass), noise2D, wx, wz);
+       tip[o + 3] = byte(g.dry);
+       root[o + 3] = byte(g.clump);
+@@ -196,6 +196,8 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
+       // Snow thins into the grass over several metres where the climate turns, not where the grid does.
+       const cold = 1 - smoothstep(0.24, 0.36, temperature);
+       if (columns.top[c] === 5 ? temperature < 0.3 : columns.top[c] === 1) mix4[0] = Math.max(mix4[0] * 0.5, cold);
++      // A cold shore lies under snow too, down to where the water licks it: as the far land has had it, and a beach of warm sand lay between white woods and ice.
++      if (columns.top[c] === SAND && !golden) mix4[0] = Math.max(mix4[0], (1 - smoothstep(0.3, 0.37, temperature)) * smoothstep(SEA_LEVEL - 0.05, SEA_LEVEL + 0.35, h));
+       const room = Math.max(0, 1 - mix4[0]) / Math.max(1e-3, mix4[1] + mix4[2] + mix4[3]);
+       if (room < 1) for (let k = 1; k < 4; k++) mix4[k] *= room;
+       // Where a cave's way in is cut into the hill, rock looks out of its sides.
+diff --git a/frontend/src/world/groundLook.ts b/frontend/src/world/groundLook.ts
+index a63824d556..a2f66a0c6a 100644
+--- a/frontend/src/world/groundLook.ts
++++ b/frontend/src/world/groundLook.ts
+@@ -192,7 +192,8 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
+   // Feet wear a trail through snow and sand too, less.
+   const trail = wild.w.mul(smoothstep(0.3, 0.6, wild.w.add(wander.mul(0.4)))).toVar();
+   // Snow that gives out lies in patches with an edge, thick or not at all: half snow, half turf over ten steps, each blade of the one stood through the other like brushed fur.
+-  const snow = smoothstep(0.3, 0.7, ragged(mat.x)).mul(float(1).sub(trail.mul(0.75))).toVar(), sand = ragged(mat.y).mul(float(1).sub(trail.mul(0.45))).toVar(), stone = ragged(mat.z).toVar(), soil = ragged(mat.w).toVar();
++  // And where it gives out on a beach, what it leaves bare is sand: no turf lies between the two.
++  const snow = smoothstep(0.3, 0.7, ragged(mat.x)).mul(float(1).sub(trail.mul(0.75))).toVar(), sand = mix(ragged(mat.y), snow.oneMinus(), smoothstep(0.9, 1, mat.x.add(mat.y)).mul(smoothstep(0, 0.1, min(mat.x, mat.y)))).mul(float(1).sub(trail.mul(0.45))).toVar(), stone = ragged(mat.z).toVar(), soil = ragged(mat.w).toVar();
+   const arid = wild.y, red = wild.z;
+   const strata = vec3(0).toVar();
+   // A country of dunes: sand lies on all but its cliffs, and those are cut in beds as a mesa is, paler.
