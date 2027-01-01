@@ -1,0 +1,18 @@
+[6s] starting iPhone 17 Pro Max, iOS 26.5
+[319s] iPhone 17 Pro Max simulator, iOS 26.5
+[348s] title-upright: a page of 440,796, 440,796 seen of a screen of 440,956, edges 0,0,0,0; nothing wrong
+[477s] in the world
+[479s] play-upright: a page of 440,796, 440,796 seen of a screen of 440,956, edges 0,0,0,0; nothing wrong
+[526s] turned sideways
+[534s] play-sideways: a page of 956,330, 956,330 seen of a screen of 440,956, edges 0,62,20,62; nothing wrong
+[585s] bag-sideways: a page of 956,330, 956,330 seen of a screen of 440,956, edges 0,62,20,62; nothing wrong
+[622s] before: WebContent 5633 (582 MB), MobileSafari 3326 (106 MB), GPU 3337 (61 MB), WebContent 5411 (49 MB), WebContent 6045 (27 MB), WebContent 3334 (10 MB)
+[622s] the page is dropped, and loaded again
+[637s] it answers 15 s later: WebContent 5633 (971 MB), MobileSafari 3326 (175 MB), GPU 3337 (100 MB), WebContent 5411 (47 MB), WebContent 6045 (25 MB), WebContent 3334 (10 MB)
+[654s] Safari dropped the page, and the game went on 0.0 m from where the hero stood
+[661s] dropped-and-on: a page of 956,330, 956,330 seen of a screen of 440,956, edges 0,62,20,62; nothing wrong
+[1518s] another app is in front for 20 s
+[1652s] no answer; it last asked for something to do 121 s ago; MobileSafari 3326 (249 MB), GPU 3337 (48 MB), WebContent 5633 (47 MB), WebContent 3334 (15 MB)
+[1777s] Safari let the page go meanwhile and shows its own start page
+
+nothing wrong in an iPhone's Safari
