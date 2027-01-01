@@ -192,6 +192,8 @@ export function hurtSound(force: Force, guarded = false): Sound {
 }
 
 // ---- the ground, the walls, the last blow -------------------------------------------------------------------------------
+/** One of the night's comes out of its dark fire: the air drawn in, and something low under it. */
+export const darkSound = (): Sound => ({ layers: [layer('air:gust', -5, 0.55), layer('low', -9, 0.7, 40), layer('after:ember', -9, 0.6, 120)], room: -10 });
 /** A body that lies there takes light and goes up. */
 export const ashSound = (): Sound => ({ layers: [layer('after:ember', -3, 0.8), layer('air:gust', -12, 0.7, 30)], room: -14 });
 export function fallSound(force: Force, size = 1, ground: 'grass' | 'stone' | 'wood' = 'grass'): Sound {

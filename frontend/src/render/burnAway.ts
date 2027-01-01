@@ -67,15 +67,16 @@ export function burnAway(body: THREE.Object3D, k: number, kind: keyof typeof COL
 /** How long one of the night's takes to be all there, ms of the world. */
 export const COMES_MS = 950;
 const DARK = new THREE.Color('#5A12FF'), DARK_FIRE: Triple = [0.42, 0.12, 1];
-/** The same the other way: what the night sends comes together out of a dark fire where it stands. `left`, how much of it is still to come. */
-export function comesOut(body: THREE.Object3D, left: number, dt: number) {
+/** The same the other way: what the night sends comes together out of a dark fire where it stands. `left`, how much of it is still to come; `tall`, metres. */
+export function comesOut(body: THREE.Object3D, left: number, dt: number, tall: number) {
   const skin = burnt(body, Math.max(0, left), DARK, false), { x, y, z } = body.position;
   if (!(left > 0) || !(dt > 0)) return;
   if (!body.userData.came) {
     body.userData.came = true;
+    fightLine.hear?.dark([x, y, z]);
     for (let i = 0; i < 11; i++) {
-      const a = (i + Math.random()) / 11 * 6.283, c = Math.cos(a), s = Math.sin(a), size = 0.7 + Math.random() * 0.5;
-      embers.spark(x + c * 0.45, y - 0.5 + size * 0.36, z + s * 0.45, c * 0.5, 1.5 + Math.random() * 1.2, s * 0.5, size, 0.45 + Math.random() * 0.2, 'flame', 2, DARK_FIRE);
+      const a = (i + Math.random()) / 11 * 6.283, c = Math.cos(a), s = Math.sin(a), big = Math.min(3, Math.max(0.7, tall / 1.9)), size = (0.7 + Math.random() * 0.5) * big;
+      embers.spark(x + c * 0.45 * big, y - 0.5 + size * 0.36, z + s * 0.45 * big, c * 0.5, (1.5 + Math.random() * 1.2) * Math.sqrt(big), s * 0.5, size, 0.45 + Math.random() * 0.2, 'flame', 2, DARK_FIRE);
     }
   }
   if (skin) sheds(skin, RATE * left, dt, DARK_FIRE, DARK_FIRE);

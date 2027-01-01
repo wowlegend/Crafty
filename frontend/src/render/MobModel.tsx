@@ -155,7 +155,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
     if (comes.current >= 0 && !unmade) {
       comes.current ||= wnow;
       const left = entity.dyingUntil ? 0 : 1 - (wnow - comes.current) / COMES_MS;
-      comesOut(groupRef.current, left, delta);
+      comesOut(groupRef.current, left, delta, (bodyH + headH) * size * (rankStature(entity.elite).scale ?? 1));
       if (left <= 0) comes.current = -1;
     }
 
