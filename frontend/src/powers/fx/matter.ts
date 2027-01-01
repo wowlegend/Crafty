@@ -96,3 +96,16 @@ export function hotSteel() {
   m.name = 'powers blade';
   return m;
 }
+
+/** A bomb of cast iron that can hardly hold what is in it: the light of it stands in every crack, and beats. */
+export function ripeIron() {
+  const m = new MeshStandardNodeMaterial({ metalness: 0.5 });
+  const p = varying(positionGeometry, 'vBomb'), round = vec2(p.x.add(p.z.mul(0.6)).mul(5), p.y.sub(p.z.mul(0.5)).mul(5)), cast = fbm(round.mul(3)).toVar(), beat = sin(clock.mul(11)).mul(0.5).add(0.5);
+  const crack = cracks(fbm(round.add(cast.mul(0.3))), 16).toVar(), cord = smoothstep(0.36, 0.42, p.y), lit = smoothstep(0.48, 0.53, p.y);
+  m.colorNode = mix(mix(c3('#15171C'), c3('#3A3F49'), cast), c3('#8A6A42'), cord);
+  m.roughnessNode = mix(cast.mul(0.4).add(0.3), float(0.9), cord);
+  m.normalNode = bumpMap(cast.sub(crack.mul(0.6)), float(1.4));
+  m.emissiveNode = mix(c3('#FF4A0A'), c3('#FFD07A'), crack.mul(beat)).mul(crack.mul(cord.oneMinus()).mul(beat.mul(2.2).add(0.8)).add(lit.mul(4)));
+  m.name = 'powers bomb';
+  return m;
+}
