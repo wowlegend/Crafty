@@ -1,0 +1,70 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 2448,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.171,
+   "real": 14.096900000000023,
+   "did": {
+    "steps": 187,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Emberbrand",
+    "dug": 0
+   },
+   "game": 29.7,
+   "real": 34.367,
+   "did": {
+    "steps": 900,
+    "swings": 25,
+    "casts": 10,
+    "dodges": 4,
+    "roars": 1,
+    "metres": 180
+   },
+   "said": []
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     -6,
+     -5
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": -1,
+    "mobs": 16
+   },
+   "game": 3.399,
+   "real": 1.547,
+   "did": {
+    "steps": 103,
+    "falls": 1,
+    "metres": 3
+   },
+   "said": [
+    "54s fell: {\"at\":[-5.7,53,-5.1],\"health\":\"0/240\",\"alive\":false,\"level\":3,\"coins\":61,\"day\":true,\"night\":0,\"story\":{\"index\":0},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
