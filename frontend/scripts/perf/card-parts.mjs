@@ -50,7 +50,7 @@ const POSES = {
   // From the top of the terraced fields (world/terraces.ts) as the day ends, all their water and walls before one.
   terraces: { far: true, cycle: 0.4875, position: [604, 74.4, 14], lookAt: [490, 54, 0] },
   // Before the wave that never fell (world/standingWave.ts), all of it in view over its lake; and in the hall under its lip, ice on every side.
-  wave: { far: true, cycle: 0.2, position: [-133, 30.2, 0], lookAt: [-225, 59.5, -84] }, hall: { far: true, cycle: 0.2, position: [-157, 31, -113], lookAt: [-196, 48, -68] },
+  wave: { far: true, cycle: 0.2, position: [-133, 30.2, 0], lookAt: [-225, 59.5, -84] }, 'wave-hall': { far: true, cycle: 0.2, position: [-157, 31, -113], lookAt: [-196, 48, -68] },
   // In the pool of the island with the falls (world/fallsIsle.ts), all sixteen before one: the dearest look at it.
   horseshoe: { far: true, cycle: 0.35, position: [-14, 32.5, 862], lookAt: [-10, 52, 955] },
   // On the bank of a waterfall's brook (world/torrents.ts, brookBeds.ts), the first world's own fall in the west, with the fall behind it.
