@@ -1,0 +1,9 @@
+ok   title (6 s played in 17 s) {} {"steps":181,"films":1}
+ok   first fight (30 s played in 24 s) {"weapon":"Emberbrand","dug":0} {"steps":896,"swings":20,"casts":11,"dodges":4,"roars":1,"metres":187}
+  ... anything goes, 45 s: 3853 steps, {"at":[49.6,27.9,-142.4],"health":"240/240","alive":true,"level":3,"coins":64,"day":true,"night":0,"story":{"index":0},"missionHere":"rift","goal":null,"record":{"heard":false,"seen":false,"best":0,"run":null},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 6512 steps, {"at":[58.2,29.1,-166.7],"health":"240/240","alive":true,"level":3,"coins":64,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (239 s played in 105 s) {"where":"shrine","acts":382,"buttons":73,"panels":"Settings Powers Inventory QuestLog Achievements LandMap FieldGuide BuildingTools Controls Credits WorldManager","falls":0} {"steps":7250,"swings":2,"casts":1,"metres":1419}
+       68s presses anything at shrine
+ok   save and reload (21 s played in 18 s) {"moved":0} {}
+
+robot (touch, dice 2624, land 204618662503): 4 of 4 legs, 5 min of play in 2.7 min
