@@ -128,9 +128,9 @@ const layFlat = (xz: N, dx: N, dy: N, layer: N, away: N, c: N, d: N) => {
 };
 
 export const SURFACE = {
-  litter: c3('#8E775B'), dirt: c3('#AD876A'), path: c3('#C6A582'), moss: c3('#7C9A3C'), sand: c3('#F4D5A6'), redSand: c3('#D9A074'),
+  litter: c3('#8E775B'), dirt: c3('#AD876A'), path: c3('#E0C193'), moss: c3('#7C9A3C'), sand: c3('#F4D5A6'), redSand: c3('#D9A074'),
   snow: c3('#EAF2FF'), gravel: c3('#AFA595'), redGravel: c3('#CF9A6A'),
-  grey: [c3('#96918B'), c3('#CAC5BC')], rust: [c3('#DEA06E'), c3('#F3D2A2')],
+  grey: [c3('#87827A'), c3('#B4AFA4')], rust: [c3('#DEA06E'), c3('#F3D2A2')],
 };
 /** Bare rock's own colour: grey, or sandstone where the land is arid; `bed` 0 to 1 the bed it is cut from. */
 export const rockColour = (bed: N, arid: N): N => mix(mix(SURFACE.grey[0], SURFACE.grey[1], bed), mix(SURFACE.rust[0], SURFACE.rust[1], bed), arid);
@@ -200,7 +200,7 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
   If(red.add(dunes).greaterThan(0.01), () => { strata.assign(bedAt(p, n, dx, dy)); });
 
   // ROCK breaks through where the ground is too steep to hold what lies on it: turf first, sand and snow later.
-  const holds: N = mix(float(0.23), float(0.34), max(snow.mul(0.6), sand)).add(dunes.mul(0.14));
+  const holds: N = mix(float(0.31), float(0.34), max(snow.mul(0.6), sand)).add(dunes.mul(0.14));
   // And where somebody has turfed it: grass stands as thick there as it can, and holds the bank of a terraced field (world/coverTile.ts).
   const sod = smoothstep(0.94, 0.995, turf.w).oneMinus().toVar();
   const steep: N = smoothstep(holds.sub(0.05), holds.add(0.06), slope.add(wander.mul(0.06))).mul(sod);
@@ -329,6 +329,9 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
     // Moss on the kinder faces, lichen high on the bare ones.
     const damp = smoothstep(0.5, 0.72, broad.r.mul(0.6).add(small.r.mul(0.4))).mul(smoothstep(0.1, 0.6, n.y)).mul(float(1).sub(arid)).mul(float(1).sub(max(snow, stone)));
     rock.assign(mix(rock, SURFACE.moss.mul(mix(vec3(1), rel, 0.7)), damp.mul(smoothstep(0.75, 0.35, h)).mul(0.7)));
+    // Where it is just too steep for turf blades stand still, each tuft in what has gathered in the stone's hollows: out of bare rock they grew like hair out of a wall.
+    const crept = grown.mul(smoothstep(0.48, 0.32, slope)).mul(smoothstep(0.66, 0.42, h.mul(0.7).add(small.a.mul(0.45)))).mul(0.8);
+    rock.assign(mix(rock, mix(turf.rgb, SURFACE.moss, 0.5).mul(mix(vec3(0.85), rel, 0.6)), crept));
     // Snow keeps to every ledge.
     const cap = snow.mul(smoothstep(0.52, 0.7, up.add(h.sub(0.5).mul(0.25)))).toVar();
     rock.assign(mix(rock, SURFACE.snow, cap));
