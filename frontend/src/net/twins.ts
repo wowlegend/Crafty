@@ -54,13 +54,15 @@ export function createTwins({ host, led, self, send, friends }: Deps) {
       if (struck.size > MOST) struck.delete(struck.keys().next().value!);
     },
     /** Player `by` caught `id`, which `runs` ran: this player has its twin if they had a hand in it, and the leader tells everyone else, for each page
-     *  knows only its own player's blows. Whoever ran it was told already. */
-    went(id: Mob['id'], by: PlayerId, runs?: PlayerId) {
-      if (led || typeof id !== 'number') return;
+     *  knows only its own player's blows. Whoever ran it was told already. Answers whether this player was given one. */
+    went(id: Mob['id'], by: PlayerId, runs?: PlayerId): boolean {
+      if (led || typeof id !== 'number') return false;
       const was = struck.get(id);
       struck.delete(id);
       if (host) for (const f of friends()) if (f.id !== by && f.id !== runs) send(f.id, { t: 'twin', id, b: by });
-      if (by !== self() && was && performance.now() - was.when < LATELY_MS && gives(was)) say(by);
+      if (by === self() || !was || performance.now() - was.when >= LATELY_MS || !gives(was)) return false;
+      say(by);
+      return true;
     },
     /** Two had the thread on it in one moment, and `by` was the first: a creature is caught by both, at their side or sent home. */
     keeps(one: { type: string } | undefined, by: PlayerId): boolean {

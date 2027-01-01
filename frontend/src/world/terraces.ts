@@ -2,7 +2,7 @@
 // string of shallow fields that hold the sky like a glass; and a round one at its foot. The nearest lies a few minutes' walk from the Hearth, its open side
 // toward it, and there is one in each great square of the land that has the room.
 //
-// It is ground (heightAt.ts asks for it): so one walks its banks, wades its fields, digs them. Its water is drawn by render/TerraceWater.tsx. In worlds whose
+// It is ground (heightAt.ts asks for it): so one walks its banks, wades its fields, digs them. Its water and its walls are drawn by render/FieldsView.tsx, without what hangs over a hole. In worlds whose
 // seed has the word (worldSeed.ts TERRACED), and never in one from before: it would bury a house, and move the caves and the ruins about it. Pure: the page, the workers and the server each work out the same one.
 import { oceanBlend } from './oceanProfile.ts';
 import { isLandmarkChunk } from './landmarks.ts';

@@ -3,7 +3,7 @@
 // good, so a dry run ends at a number the player can see.
 import type { GameState } from '../store/gameState.ts';
 import { CRATE_RARITIES, CRATE_WEAPONS, TEMPER_MAX, giantOf, weaponByName, type GiantName, type Rarity, type Weapon, type WeaponName } from './weapons.ts';
-import { madeAtLeast, plusOf } from './plus.ts';
+import { madeAtLeast, plusOf, plusTold } from './plus.ts';
 import type { BagKey } from '../data/items.ts';
 import type { WonderWon } from './wonders.ts';
 
@@ -67,6 +67,16 @@ export function liveCrates(saved: unknown): Crates {
   const owed = Array.isArray(s.owed) ? s.owed.filter((r): r is Prize => r === 'legendary' || r === 'mythic').slice(0, 9) : [];
   return { opened: whole(s.opened), gift: s.gift !== false, rare: whole(s.rare), legendary: whole(s.legendary), mythic: whole(s.mythic), ...(owed.length && { owed }), ...(s.first === true && { first: true as const }) };
 }
+
+/** What a crate is sure to hold: nothing plainer than `least`, and so much stronger than another of its name (game/plus.ts). */
+export interface Sure { readonly least?: Rarity | undefined; readonly plus?: number | undefined }
+/** So many of them are kept. */
+export const SURE_MOST = 99;
+/** A saved list of them, or none: what says nothing of a crate is left out. */
+export const liveSure = (saved: unknown): Sure[] => (Array.isArray(saved) ? saved : []).slice(0, SURE_MOST).flatMap((v: { [K in keyof Sure]?: unknown } | null) => {
+  const least = CRATE_RARITIES.find((r) => r === v?.least), plus = plusTold(v?.plus);
+  return least || plus ? [{ ...(least && { least }), ...(plus && { plus }) }] : [];
+});
 
 const rank = (rarity: Rarity) => CRATE_RARITIES.indexOf(rarity);
 

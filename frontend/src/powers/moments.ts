@@ -144,8 +144,8 @@ export function killed(e: Mob) { each('killed', (f, n) => f(e, n)); }
 export function awaken(): boolean {
   const s = S(), heart = woken() ? awake.heart! : build.heart, { ship } = GameMethods, on = woken(), beast = !on && (becomesBeast(heart) || (s.beastFormActive && !!GameMethods.roar));
   if (beast && s.beastFormActive) return GameMethods.roar!(); // and out of it again
-  // Both hands are on her wheel: nothing a Heart gives could be used there.
-  if (ship?.steering()) { notifyDenied('at-wheel'); return false; }
+  // Both hands are on her wheel, or her gun: nothing a Heart gives could be used there.
+  if (ship?.steering()) { notifyDenied(s.shipState === 'gun' ? 'at-gun' : 'at-wheel'); return false; }
   if ((s.ember ?? 0) < 100) { notifyDenied('no-ember'); return false; }
   if (beast && ship?.aboard()) { notifyDenied('on-deck'); return false; }
   // None of the three is anybody's rider.

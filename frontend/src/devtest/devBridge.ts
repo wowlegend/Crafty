@@ -3,6 +3,7 @@ import { useGameStore } from '../store/useGameStore.jsx';
 import { setActive, getInput } from '../input/inputState.ts';
 import { mobsQuery } from '../ecs/world.ts';
 import { worldNow } from '../game/worldClock.ts';
+import { EVENTS, emit, type FriendNews } from '../game/eventBus.ts';
 import { registerTestHook, installTestBridge } from './testBridge.ts';
 import { loadedTrees } from '../world/loadedTrees.ts';
 import { loadedCover } from '../world/loadedCover.ts';
@@ -35,6 +36,8 @@ export function installDevBridge() {
   registerTestHook('readTrees', () => [...loadedTrees.chunks.values()].flatMap((t) => Array.from({ length: t.length / TREE_STRIDE }, (_, i) => [...t.slice(i * TREE_STRIDE, (i + 1) * TREE_STRIDE)])));
   // The boulders a pick can break (world/breakThings.ts): [x, y, z, scale].
   registerTestHook('readBoulders', () => [...loadedCover.chunks.values()].flatMap(({ props: { data, starts } }) => Array.from({ length: starts[COVER_KIND.boulderA + 1] - starts[COVER_KIND.boulderA] }, (_, i) => { const o = (starts[COVER_KIND.boulderA] + i) * PROP_STRIDE; return [...data.slice(o, o + 4)]; })).filter(([, , , scale]) => scale >= 0.7));
+  // A creature has come, as the hunt says it.
+  registerTestHook('friendNews', (news: FriendNews) => emit(EVENTS.friendNews, news));
   registerTestHook('setTimeOfDay', (t: number) => useGameStore.getState().setTimeOfDay(t));
   registerTestHook('setQualityTier', (tier: Tier) => useGameStore.getState().setQualityTier(tier));
   installTestBridge();

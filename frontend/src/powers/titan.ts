@@ -15,7 +15,7 @@ import { along, breakIt, grow, inOpen, lightUp, mayStrike, nearest, onOpenGround
 import { eye } from './eye.ts';
 import { ownHero } from '../game/heroes.ts';
 import { TALL, THIMBLE, flight, form } from './form.ts';
-import { soar } from './soar.ts';
+import { soar, wingsOff } from './soar.ts';
 import { S, ahead, me, onFloor, shake, wave, type Blow, type Deed } from './runes/kit.ts';
 import { GREAT_MS, great } from './runes/steel.ts';
 import { QUICK, aimed, floorAt } from './spells.ts';
@@ -183,6 +183,7 @@ export function strikes(heavy: boolean): boolean {
 /** Whether the dragon, or a beast with wings, has the player in the air, and the way it carries them this frame, m/s. */
 export function flies(yaw: number, pitch: number, live: boolean, wet: boolean, dt: number): Point | null {
   const s = S(), beast = s.beastFormActive && !wet ? s.activeBeastForm : null, p = beast || woken('dragon') ? me() : null;
+  if (!beast) wingsOff();
   if (!p) return null;
   const i = getInput(), on = live ? 1 : 0, keys = { ahead: on * (+i.moveF - +i.moveB), side: on * (+i.moveR - +i.moveL), up: live && i.kite };
   if (beast) return soar(keys, yaw, pitch, { element: beast, under: under(p), first: !!s.coach, beats: (rate) => sound('wingFlap', p, rate, 30) }, dt);

@@ -77,10 +77,10 @@ export function BeastAvatar() {
   const chargeEl = charging && !active ? elementForSpell(spell) : null;
   const here = useRef<THREE.Group>(null), group = useRef<THREE.Group>(null), grows = useRef<THREE.Group>(null);
   const clock = useRef({ born: -1, charged: -1, was: null as keyof typeof ELEMENT_COLOR | null }).current, fire = useMemo(() => makeFire(320), []);
-  const rises = useRef({ sec: RISES_SEC, x: 0, z: 0 }).current;
+  const rises = useRef({ sec: RISES_SEC, x: 0, z: 0, /** There is land under them, or there was all along. */ stood: true }).current;
   useEffect(() => {
-    const up = (x = _feet.x, z = _feet.z) => { rises.sec = 0; rises.x = x; rises.z = z; };
-    const offs = [on(EVENTS.risen, (_kind, x, z) => { up(x, z); }), on(EVENTS.lifted, (who) => { if (who === me().id) up(); })]; // at a light, or where they lie by a friend's hand
+    const up = (stood: boolean, x: number, z: number) => { Object.assign(rises, { sec: 0, stood, x, z }); };
+    const offs = [on(EVENTS.risen, (_kind, x, z) => { up(false, x, z); }), on(EVENTS.lifted, (who) => { if (who === me().id) up(true, _feet.x, _feet.z); })]; // at a light, where the land may be still to come, or where they lie by a friend's hand
     return () => { for (const off of offs) off(); };
   }, [rises]);
   useEffect(() => () => { changing.light = 0; }, []);
@@ -100,7 +100,8 @@ export function BeastAvatar() {
     // Whoever fell stands up out of the fire's own light.
     if (rises.sec < RISES_SEC) {
       const dt = worldDelta(delta), left = 1 - rises.sec / RISES_SEC;
-      if (deeds.grounded !== false) rises.sec += dt;
+      rises.stood ||= deeds.grounded;
+      if (rises.stood) rises.sec += dt;
       changing.colour = '#FFB648'; changing.light = Math.min(1, left ** 1.4 * 1.5);
       if (dt > 0) madeAgain(fire, _feet, rises.x, rises.z, dt, left);
     }

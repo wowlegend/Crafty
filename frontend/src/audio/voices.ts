@@ -1,7 +1,7 @@
-// voices.ts: two sounds that play through a chain of their own and not as the bank's do (giantStep.ts, hooves.ts). The helper makes them (voice.job.ts): written on the page, a
+// voices.ts: the sounds that play through a chain of their own and not as the bank's do (giantStep.ts, hooves.ts, iceSings.ts). The helper makes them (voice.job.ts): written on the page, a
 // herd's thunder was a seventh of a second in the frame it set off.
 
-const STEP_S = 2.2, THUNDER_S = 4;
+const STEP_S = 2.2, THUNDER_S = 4, CALL_S = 3.4;
 
 /** A foot of the Wanderer comes down: one low blow, the earth under it giving, and a few stones that settle. No two are of one pitch. */
 const giantStep = (k: number) => (ctx: BaseAudioContext) => {
@@ -44,5 +44,36 @@ function hooves(ctx: BaseAudioContext) {
   return buffer;
 }
 
+/** One call of the great wave's ice, or a groan: the sound at the ice itself, from -1 to 1. */
+export function iceCall(rate: number, k: number, random = Math.random): Float32Array {
+  const n = Math.floor(rate * CALL_S), dry = new Float32Array(n), groan = k === 3, top = 2600 + 1500 * random(), runs = 5 + 5 * random();
+  let turn = 0, second = 0, rough = 0, peak = 1e-6;
+  for (let i = 0; i < n; i++) {
+    const t = i / rate;
+    if (groan) {
+      rough += (random() * 2 - 1 - rough) * 0.02;
+      turn += ((64 + 20 * Math.sin(t * 1.9) + 90 * rough) * Math.PI * 2) / rate;
+      dry[i] = (Math.sin(turn) + 0.6 * Math.sin(turn * 2.01) + 0.45 * Math.sin(turn * 3.98) + 0.25 * Math.sin(turn * 7.03)) * Math.sin(Math.min(1, t / 2.6) * Math.PI) ** 2;
+    } else {
+      // How late a note comes goes by the root of its height: so the height falls with the square of the time.
+      const hz = 92 + top / (1 + t * runs) ** 2;
+      turn += (hz * Math.PI * 2) / rate; second += (hz * 1.52 * Math.PI * 2) / rate;
+      dry[i] = (Math.sin(turn) + 0.35 * Math.sin(second)) * Math.exp(-t * 3.1) * Math.min(1, t * 900) + (random() * 2 - 1) * Math.exp(-t * 190) * 0.5;
+    }
+  }
+  // The hall gives it back, each time duller and later.
+  const out = new Float32Array(dry);
+  for (const [late, much] of [[0.083, 0.5], [0.197, 0.38], [0.371, 0.27], [0.62, 0.17], [0.94, 0.1]] as const) {
+    let dull = 0;
+    for (let i = Math.floor(late * rate), j = 0; i < n; i++, j++) { dull += (dry[j]! - dull) * (0.5 - late * 0.4); out[i]! += dull * much * 1.6; }
+  }
+  for (const v of out) peak = Math.max(peak, Math.abs(v));
+  for (let i = 0; i < n; i++) out[i] = (out[i]! / peak) * Math.min(1, (n - i) / (rate * 0.4));
+  return out;
+}
+
+const ice = (k: number) => (ctx: BaseAudioContext) => { const call = iceCall(ctx.sampleRate, k), b = ctx.createBuffer(1, call.length, ctx.sampleRate); b.getChannelData(0).set(call); return b; };
+
 export const GIANT_STEPS = ['giantStep:0', 'giantStep:1', 'giantStep:2'] as const;
-export const CHAIN_VOICES = { [GIANT_STEPS[0]]: giantStep(0), [GIANT_STEPS[1]]: giantStep(1), [GIANT_STEPS[2]]: giantStep(2), hooves };
+export const ICE_CALLS = ['iceCall:0', 'iceCall:1', 'iceCall:2', 'iceCall:3'] as const;
+export const CHAIN_VOICES = { [GIANT_STEPS[0]]: giantStep(0), [GIANT_STEPS[1]]: giantStep(1), [GIANT_STEPS[2]]: giantStep(2), hooves, [ICE_CALLS[0]]: ice(0), [ICE_CALLS[1]]: ice(1), [ICE_CALLS[2]]: ice(2), [ICE_CALLS[3]]: ice(3) };

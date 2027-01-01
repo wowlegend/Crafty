@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { iceCall } from './iceSings.ts';
+import { iceCall } from './voices.ts';
 
 it('a call of the ice falls from high to low, is never louder than full, and ends in silence', () => {
   const rate = 8000, crossings = (s: Float32Array, from: number, to: number) => { let n = 0; for (let i = from + 1; i < to; i++) if ((s[i]! > 0) !== (s[i - 1]! > 0)) n++; return n; };

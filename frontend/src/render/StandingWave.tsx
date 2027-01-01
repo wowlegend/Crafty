@@ -6,40 +6,52 @@ import { useRapier } from '@react-three/rapier';
 import * as THREE from 'three';
 import { makeIceSings } from '../audio/iceSings.ts';
 import { realDelta } from '../game/worldClock.ts';
+import { me } from '../net/players.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { helper, type Helper } from '../utils/helpers.ts';
-import { getClimateSeed } from '../world/climate.ts';
+import { getClimateSeed, surfaceBlockAt } from '../world/climate.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
-import { underWave, WAVE_REACH, type Wave } from '../world/standingWave.ts';
+import { knowShape, WAVE_REACH, type Wave } from '../world/standingWave.ts';
 import type { AskedWave, FoundWave } from '../world/standingWave.job.ts';
-import { waveStands } from '../world/standingWaveHere.ts';
+import { iceHolds, waveStands } from '../world/standingWaveHere.ts';
 import { inStone, modelCollider } from '../world/structureColliders.ts';
 import type { Tier } from './tierGovernor.ts';
 import { waveIce } from './waveLook.ts';
 
 /** Metres from its edge within which it is drawn whole, throws a shadow, and is solid. */
 const WHOLE = { low: 110, med: 190, high: 280 } as const, CASTS = 130, SOLID = 50;
-/** `old`: the world is from before there was one, and these are the blocks it was last looked through for. */
-interface Stands { wave: Wave; old: boolean; seen: unknown; turn: number; near: THREE.BufferGeometry; far: THREE.BufferGeometry; solid: THREE.BufferGeometry }
-let here: Stands | null = null;
+/** `old`: the world is from before there was one. */
+interface Stands { wave: Wave; old: boolean; turn: number; near: THREE.BufferGeometry; far: THREE.BufferGeometry; solid: THREE.BufferGeometry }
+/** The one that has a place in this world, and the same where it does stand there. */
+let found: Stands | null = null, here: Stands | null = null;
 
-/** Whether players built where it would stand before there was any: what they built stays as it is, and the wave away. Asked again when a friend's world has told what stands in it; since there is a wave nothing can be set down there (world/placeAtHit.ts). */
-function builtIn(s: Stands) {
-  const { worldBlocks } = useGameStore.getState();
+/** Whether players built or dug where its ice would be before there was any, down to the bed: a chest is enough, or three of whatever it is. What is gone from over the ground was a tree. */
+function builtIn(w: Wave) {
+  const { worldBlocks, chests } = useGameStore.getState();
   let within = 0;
-  if (!s.old || s.seen === worldBlocks) return false;
-  s.seen = worldBlocks;
   for (const [key, block] of worldBlocks) {
-    if (block <= 0) continue;
     const [x, y, z] = key.split('_').map(Number) as [number, number, number];
-    if (y > SEA_LEVEL - 2 && underWave(s.wave, x + 0.5, z + 0.5) && ++within > 2) return true;
+    if (iceHolds(w, x, y, z) && (block > 0 || y <= surfaceBlockAt(x, z).surfaceY) && (++within > 2 || chests.has(key))) return true;
   }
   return false;
+}
+/** What `found` was last looked through for: the blocks, how many chests, and the world they are in, which may be a friend's that is of the same seed. */
+let looked: { blocks: unknown; chests: number; world: number } | null = null;
+/** It stands, unless what players made is in its place: that stays as it is, and the wave away. Asked again when a friend's world has told more of what is in it; of their own nothing comes
+ *  to be there once it stands (world/placeAtHit.ts, mineAtHit.ts). */
+function stand() {
+  const { worldBlocks: blocks, chests: { size: chests }, worldLoadedAt: world } = useGameStore.getState();
+  if (!found || (looked?.blocks === blocks && looked.chests === chests && looked.world === world)) return;
+  // While somebody takes down what they have there it does not come over them.
+  const may = here !== null || looked?.world !== world;
+  looked = { blocks, chests, world };
+  here = may && !(found.old && builtIn(found.wave)) ? found : null;
+  waveStands(here && here.wave);
 }
 
 export function StandingWave({ tier }: { tier: Tier }) {
   const mesh = useRef<THREE.Mesh>(null), ice = useMemo(() => waveIce(tier), [tier]), kit = useMemo(() => ({ seed: NaN, worker: null as Helper | null, asked: 0, sings: makeIceSings() }), []);
-  const clear = () => { kit.worker?.terminate(); kit.worker = null; for (const g of here ? [here.near, here.far, here.solid] : []) g.dispose(); here = null; waveStands(null); if (mesh.current) mesh.current.visible = false; };
+  const clear = () => { kit.worker?.terminate(); kit.worker = null; for (const g of found ? [found.near, found.far, found.solid] : []) g.dispose(); found = here = looked = null; waveStands(null); if (mesh.current) mesh.current.visible = false; };
   useEffect(() => () => { clear(); kit.seed = NaN; }, [kit]);
   useEffect(() => () => ice.dispose(), [ice]);
 
@@ -52,17 +64,18 @@ export function StandingWave({ tier }: { tier: Tier }) {
       kit.worker = helper('wave');
       kit.worker.onmessage = ({ data: { seed: of, wave, shape, old } }: MessageEvent<FoundWave>) => {
         kit.worker?.terminate(); kit.worker = null;
-        if (of !== kit.seed || !wave || !shape) return;
+        if (of !== kit.seed) return;
+        if (!wave || !shape) return;
         const near = new THREE.BufferGeometry(), far = new THREE.BufferGeometry(), solid = new THREE.BufferGeometry();
         for (const [name, numbers, size] of [['position', shape.position, 3], ['normal', shape.normal, 3], ['ice', shape.ice, 4]] as const) { const a = new THREE.BufferAttribute(numbers, size); near.setAttribute(name, a); far.setAttribute(name, a); if (name === 'position') solid.setAttribute(name, a); }
         for (const [g, index] of [[near, shape.index], [far, shape.far], [solid, shape.solid]] as const) { g.setIndex(new THREE.BufferAttribute(index, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 30, 0), WAVE_REACH); }
-        const stands: Stands = { wave, old, seen: null, turn: Math.atan2(wave.fx, wave.fz), near, far, solid };
-        if (builtIn(stands)) { for (const g of [near, far, solid]) g.dispose(); return; }
-        here = stands; waveStands(wave);
+        knowShape(shape);
+        found = { wave, old, turn: Math.atan2(wave.fx, wave.fz), near, far, solid };
+        stand();
       };
       kit.worker.postMessage({ seed: kit.seed } satisfies AskedWave);
     }
-    if (here?.old && kit.asked++ % 60 === 0 && builtIn(here)) clear();
+    if (kit.asked++ % 60 === 0) stand();
     m.visible = here !== null;
     if (!here) return;
     const d = Math.hypot(camera.position.x - here.wave.x, camera.position.z - here.wave.z) - WAVE_REACH;
@@ -80,14 +93,14 @@ export function StandingWaveGround() {
   const { world, rapier } = useRapier(), stood = useRef<{ of: Stands; wall: ReturnType<typeof modelCollider> } | null>(null), asked = useRef(0);
   const open = () => { const it = stood.current; if (it && world.getCollider(it.wall.handle)) world.removeCollider(it.wall, false); stood.current = null; };
   useEffect(() => open, [world]);
-  useFrame(({ camera }) => {
+  useFrame(() => {
     if (asked.current++ % 15) return;
-    const s = here, d = s ? Math.hypot(camera.position.x - s.wave.x, camera.position.z - s.wave.z) - WAVE_REACH : Infinity;
+    const s = here, eye = me(), d = s ? Math.hypot(eye.x - s.wave.x, eye.z - s.wave.z) - WAVE_REACH : Infinity;
     if (stood.current && (stood.current.of !== s || d > SOLID + 25)) open();
     if (!s || stood.current || d > SOLID) return;
     const at = [s.wave.x, SEA_LEVEL, s.wave.z] as [number, number, number];
-    // Whoever a save put inside it walks out first. (By the middle of the body alone: on its steep back one's knees are against the ice.)
-    if (![0, 0.9].some((down) => inStone(s.solid, at, s.turn, { x: camera.position.x, y: camera.position.y - down, z: camera.position.z }))) stood.current = { of: s, wall: modelCollider(world, rapier, s.solid, at, s.turn, 'hill') };
+    // Whoever a save put inside it walks out first, be it no deeper than their shins. (By the middle of the body alone: on its steep back one's knees are against the ice.)
+    if (![0, 0.9, 1.5].some((down) => inStone(s.solid, at, s.turn, { x: eye.x, y: eye.y - down, z: eye.z }))) stood.current = { of: s, wall: modelCollider(world, rapier, s.solid, at, s.turn, 'hill') };
   });
   return null;
 }

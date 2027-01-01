@@ -36,8 +36,9 @@ export const DENIED = {
   'delete-rule': 'deny.deleteRule',
   // A beast form with no room where the player stands (game/formFit.ts).
   'no-room': 'deny.noRoom',
-  // A Heart at the ship's wheel, and the beast anywhere on her deck (powers/moments.ts awaken).
+  // A Heart at the ship's wheel or her gun, and the beast anywhere on her deck (powers/moments.ts awaken).
   'at-wheel': 'deny.atWheel',
+  'at-gun': 'deny.atGun',
   'on-deck': 'deny.onDeck',
   // A mission's own stone, and the crust only the bell's toll breaks (world/mineAtHit.ts, missions/ward.ts).
   'old-stone': 'deny.oldStone',
@@ -49,8 +50,9 @@ export const DENIED = {
   'tower-sheds': 'deny.towerSheds',
   'rift-sheds': 'deny.riftSheds',
   'road-sheds': 'deny.roadSheds',
-  // On the wave that never fell (world/standingWaveHere.ts).
+  // On the wave that never fell, and under it (world/standingWaveHere.ts).
   'ice-sheds': 'deny.iceSheds',
+  'ice-holds': 'deny.iceHolds',
   // In another's world: the village of one open to strangers, and what its leader put back (net/worldSync.ts).
   village: 'deny.village',
   'village-way': 'deny.village.way',

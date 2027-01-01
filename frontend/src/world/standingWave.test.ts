@@ -1,17 +1,23 @@
+import { BufferAttribute, BufferGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
 import { missionHold } from '../missions/sites.ts';
 import { seaAt } from '../sea/seaColumn.ts';
 import { columnSurface } from './columnSurface.ts';
-import { climateNoise, seedClimate } from './climate.ts';
+import { climateNoise, seedClimate, surfaceBlockAt, surfaceBlockUnderfoot } from './climate.ts';
+import { chunkTrees } from './farTrees.ts';
+import { bayIn } from './frozenBays.ts';
+import { grottoIn } from './grottos.ts';
 import { landBeforeMissions, waveOf } from './heightAt.ts';
 import { underLaw } from './law.ts';
 import { SEA_LEVEL } from './oceanProfile.ts';
-import { curlAt, fromWave, HALF, HIGH, SIZE, TALL, toWave, underWave, waveShape } from './standingWave.ts';
+import { curlAt, fromWave, HALF, HIGH, inWave, SIZE, TALL, toWave, underWave, WAVE_REACH, waveShape, type Wave } from './standingWave.ts';
+import { job, type FoundWave } from './standingWave.job.ts';
 import { onWave, waveOver, waveStands } from './standingWaveHere.ts';
+import { inStone } from './structureColliders.ts';
 import { walkHere } from './wandererWalk.job.ts';
 import { makeWorldNoise } from './worldNoise.ts';
 import { WRECK_SQUARE_M, wreckIn } from './wrecks.ts';
-import { FIRST_WORLD_SEED, FROZEN } from './worldSeed.ts';
+import { FIRST_WORLD_SEED, FROZEN, TERRACED } from './worldSeed.ts';
 
 const SEEDS = [FIRST_WORLD_SEED, ...Array.from({ length: 14 }, (_, i) => FIRST_WORLD_SEED - 12345 + (Math.imul(i + 31, 2654435761) >>> 0))], shape = waveShape();
 
@@ -73,6 +79,43 @@ describe('the wave that never fell', () => {
     }
   });
 
+  it('knows what is in its ice: what is solid there, and not the air under its lip', () => {
+    const w: Wave = { x: 100, z: -50, fx: 0.6, fz: -0.8 }, solid = new BufferGeometry();
+    solid.setAttribute('position', new BufferAttribute(shape.position, 3)); solid.setIndex(new BufferAttribute(shape.solid, 1));
+    let inIt = 0, out = 0, wrong = 0;
+    for (let a = -92; a < 93; a += 5.3) for (let b = -70; b < 52; b += 4.7) for (let y = -10; y < 50; y += 5.1) {
+      const [x, h, z] = fromWave(w, [a, y, b]), is = inWave(w, x, h, z);
+      if (is !== (underWave(w, x, z) && inStone(solid, [w.x, SEA_LEVEL, w.z], Math.atan2(w.fx, w.fz), { x, y: h, z }))) wrong++; else if (is) inIt++; else out++;
+    }
+    expect(inIt).toBeGreaterThan(1500); expect(out).toBeGreaterThan(1500); expect(wrong / (inIt + out)).toBeLessThan(0.01);
+  });
+
+  it('has no grotto and no frozen bay shut in it', () => {
+    let some = 0;
+    for (const seed of [203467118785, 31337652686, 32846741074]) { // where each would stand in it
+      seedClimate(seed);
+      const w = waveOf(climateNoise())!;
+      for (let i = -2; i < 2; i++) for (let j = -2; j < 2; j++) for (const it of [grottoIn(i, j, surfaceBlockUnderfoot, climateNoise()), bayIn(i, j, surfaceBlockUnderfoot, w)]) if (it) { some++; expect(underWave(w, it.x, it.z, 10), `${seed}: ${it.x}, ${it.z}`).toBe(false); }
+    }
+    expect(some).toBeGreaterThan(2);
+  });
+
+  it('gives way to the trail of the lost pup', () => {
+    const found = (seed: number) => { let it: FoundWave | null = null; job({ seed }, (told) => { it = told as FoundWave; }); return it!.wave; };
+    expect(found(FIRST_WORLD_SEED)).not.toBeNull();
+    for (const seed of [32830257696, 204258155997, 203008044997]) expect(found(seed), `${seed}`).toBeNull();
+  });
+
+  it('has no tree in it in a world that was made since there is one, and moves none in one from before', () => {
+    const shut = (seed: number) => {
+      const { noise2D } = makeWorldNoise(seed), w = waveOf(noise2D)!, from = (v: number) => Math.floor((v - WAVE_REACH) / 16), to = (v: number) => Math.floor((v + WAVE_REACH) / 16);
+      let n = 0;
+      for (let cx = from(w.x); cx <= to(w.x); cx++) for (let cz = from(w.z); cz <= to(w.z); cz++) chunkTrees(noise2D, seed, cx, cz, (x, y, z) => { if (inWave(w, x, y + 0.15, z)) n++; });
+      return n;
+    };
+    expect(shut(FIRST_WORLD_SEED)).toBe(0); expect(shut(FIRST_WORLD_SEED - FROZEN - TERRACED)).toBeGreaterThan(0);
+  });
+
   it('has no wreck under it, and the giant goes round it', () => {
     for (const seed of SEEDS.slice(0, 5)) {
       seedClimate(seed);
@@ -88,9 +131,19 @@ describe('the wave that never fell', () => {
     const w = waveOf(makeWorldNoise(FIRST_WORLD_SEED).noise2D)!, at = (a: number, b: number) => { const [x, , z] = fromWave(w, [a, 0, b]); return onWave(x, z); };
     waveStands(w);
     expect([at(0, 0), at(60, -40), at(0, -74), at(0, -84), at(110, 0), at(0, 60)]).toEqual([true, true, true, false, false, false]);
-    expect(waveOver(...(([x, , z]) => [x, z] as const)(fromWave(w, [0, 0, 47]))), 'nothing is set down through its floor').toBe(true);
     expect(toWave(w, ...(([x, , z]) => [x, z] as const)(fromWave(w, [12, 0, -7]))).a).toBeCloseTo(12);
     waveStands(null);
     expect(at(0, 0)).toBe(false);
+  });
+
+  it('has nothing set down or dug in it or through it, and leaves the land that comes up beside it', () => {
+    seedClimate(FIRST_WORLD_SEED);
+    const w = waveOf(climateNoise())!, near = (b: number, dry: number) => { for (let a = -80; a <= 80; a++) { const [x, , z] = fromWave(w, [a, 0, b]).map(Math.floor) as [number, number, number], y = surfaceBlockAt(x, z).surfaceY; if (dry ? y > SEA_LEVEL + dry : y < SEA_LEVEL - 4) return { x, y, z }; } throw new Error('no such place'); };
+    waveStands(w);
+    const sea = near(0, 0), hill = near(44, 3);
+    expect([sea.y, sea.y + 1, SEA_LEVEL + 20, 120].map((y) => waveOver(sea.x, y, sea.z))).toEqual([true, true, true, true]);
+    expect([hill.y, hill.y + 1, SEA_LEVEL - 6].map((y) => waveOver(hill.x, y, hill.z)), 'but what is deeper in that hill than the ice is under it').toEqual([false, false, true]);
+    waveStands(null);
+    expect(waveOver(sea.x, sea.y, sea.z)).toBe(false);
   });
 });

@@ -180,7 +180,7 @@ function Odds({ crates, lit }: { crates: Crates; lit: Rarity | null }) {
 export const CratePanel = React.memo(({ onClose }: { onClose: () => void }) => {
   const t = useT();
   const s = useGameStore(useShallow((st) => ({
-    have: Math.floor(st.inventory.blocks[CRATE] || 0), coins: st.coins, crates: st.crates,
+    have: Math.floor(st.inventory.blocks[CRATE] || 0), coins: st.coins, crates: st.crates, sure: st.sureCrates[0]?.least,
     buyCrate: st.buyCrate, openCrate: st.openCrate, equipItem: st.equipItem, weapon: st.equipment.weapon,
   })));
   const [won, setWon] = useState<Won | null>(null); // what the last crate held
@@ -221,7 +221,7 @@ export const CratePanel = React.memo(({ onClose }: { onClose: () => void }) => {
     setTurning(false);
     if (won) cheer(won.weapon);
   }, [won]);
-  const price = s.crates.gift ? 0 : CRATE_PRICE;
+  const price = s.crates.gift ? 0 : CRATE_PRICE, next = s.crates.owed?.[0] ?? s.sure;
   const short = Math.max(0, price - s.coins);
   const held = won && s.weapon === won.weapon.name;
   const shown = turning ? null : won;
@@ -229,7 +229,7 @@ export const CratePanel = React.memo(({ onClose }: { onClose: () => void }) => {
   const [first] = useState(() => { const st = useGameStore.getState(); return !settled(st) && st.crates.opened === 0 && (st.inventory.blocks[CRATE] || 0) > 0; });
 
   return (
-    <Counter label={t('crate.title')} testId="crate-panel" icon="chest-closed" title={t('crate.title')} who={s.crates.owed?.length ? t('crate.owed', { rarity: t(`rarity.${s.crates.owed[0]}`) }) : t('crate.bramMore')} coins={Math.floor(s.coins)} coinsTestId="crate-coins" onClose={onClose} className="crate">
+    <Counter label={t('crate.title')} testId="crate-panel" icon="chest-closed" title={t('crate.title')} who={next ? t('crate.owed', { rarity: t(`rarity.${next}`) }) : t('crate.bramMore')} coins={Math.floor(s.coins)} coinsTestId="crate-coins" onClose={onClose} className="crate">
       <div className="crate-stage">
         {lid ? <LidUp key={s.crates.opened} quick={quick} onDone={lidUp} />
           : turning && won ? <Reel key={s.crates.opened} winner={won.weapon} quick={quick} onDone={landed} />

@@ -58,10 +58,10 @@ function world({ night = 1, away, refuse = () => false, landScore = () => 3, day
     landScore,
     emit: (name, ...args) => sent.push([name, ...args]),
     lend: (n) => lends.push([n, state.siege.wave]),
-    lord, lightNear, step: () => step,
+    lord, lightNear, step: () => w.step,
   });
   const w = {
-    director, state, mobs, sent, lends, flames, players,
+    director, state, mobs, sent, lends, flames, players, step,
     foes: () => mobs.filter((e) => e.siegeRole),
     standing: () => mobs.filter((e) => e.siegeRole && e.health > 0),
     captain: () => mobs.find((e) => e.id === state.siege?.captainId),
@@ -376,6 +376,11 @@ describe('each wave answers what the last one cost', () => {
     expect(nextPress(1, { ...toll, low: 0.95, late: true })).toBeLessThan(1);
     expect(nextPress(1, { ...toll, low: 0.95 }, 9), 'deep down a wave that hardly touched them is followed by a heavier one').toBeGreaterThan(1.2);
     expect(nextPress(9, { ...toll, low: 0.95 }, 9)).toBeCloseTo(PRESS.most + 9 * PRESS.deep);
+  });
+
+  it('a night with no step after a deep one that nobody was hurt in begins as it would after any other', () => {
+    const first = (step) => { const w = world({ night: 2, step }).fight(200); w.step = 0; w.state.nightCount = 3; w.director.nightfall(3); return w.run(FIRST_WAVE_S).standing()[0]; };
+    expect(first(20).damage).toBe(first(0).damage);
   });
 
   it('stays within bounds, however long it goes one way', () => {

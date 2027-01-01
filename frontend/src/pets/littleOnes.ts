@@ -15,6 +15,7 @@ import { blockingSurfaceUp } from '../input/inputLive.ts';
 import { me } from '../net/players.ts';
 import { leadsWorld } from '../net/role.ts';
 import type { GameState } from '../store/gameState.ts';
+import { inviteIn } from '../store/invites.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Flat } from '../types/place.ts';
 import { HUB_FIRE } from '../world/hubLayout.ts';
@@ -131,7 +132,8 @@ export function stepLittle(dt: number): void {
     const may = is && calm(s) && (near || inTheOpen(s));
     quiet = may || quiet < 0 ? quiet + dt : 0;
     wanted = is && (near || may);
-    if (may && quiet > (near ? QUIET_S : WILD.quietS) && !littleWait()) comeNow(s, !near);
+    // Somebody new who has just been asked to something else has that first.
+    if (may && quiet > (near ? QUIET_S : WILD.quietS) && !littleWait() && !inviteIn(s)) comeNow(s, !near);
     return;
   }
   // One is chosen from the Journal, night is near or a fight breaks out: they are off, and come again another time.
@@ -157,7 +159,7 @@ export function stepLittle(dt: number): void {
     l.body.rotation = r.yaw;
     if (phase === 'sit' && (l.asks -= dt) < 0) { l.asks = ASKS_S * (0.8 + 0.5 * Math.random()); says(l, 'littleChirp'); }
   }
-  if (phase === 'come' && sat === all.length) { phase = 'sit'; if (!told) s.addNotification?.(hub.wild ? 'little.found' : 'little.come', 'success'); told = true; }
+  if (phase === 'come' && sat === all.length) { phase = 'sit'; if (!told) s.addNotification?.(hub.wild ? 'little.found' : 'little.come', 'success', { holds: () => phase === 'sit' || phase === 'come' }); told = true; }
   if (phase === 'go' && all.every((l) => !l.body)) forgetLittle();
 }
 

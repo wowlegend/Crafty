@@ -6,6 +6,7 @@ import { chunkOf, CHUNK_SIZE } from '../world/loadedChunks.ts';
 import { recordingAtClick } from '../world/cellEdits.ts';
 import { groundCellUnder } from '../world/smoothHit.ts';
 import { simStream } from '../game/simRandom.ts';
+import { waveOver } from '../world/standingWaveHere.ts';
 
 const SMASH = simStream('boss-smash');
 
@@ -22,7 +23,8 @@ export const destroyVoxelsInRadius = (centerPos: Point, radius: number, maxCount
     const maxZ = Math.ceil(centerPos.z + radius);
 
     // The block each column stands on, inside the sphere (world/smoothHit.js groundCellUnder reads it off the ground
-    // probe on either ground). One block a column, a crater one deep. A chest is a player's, so the smash leaves it.
+    // probe on either ground). One block a column, a crater one deep. A chest is a player's, so the smash leaves it,
+    // and the land under the great wave's ice, which it does not reach.
     for (let x = minX; x <= maxX; x++) {
         for (let z = minZ; z <= maxZ; z++) {
             const dx = x + 0.5 - centerPos.x;
@@ -32,7 +34,7 @@ export const destroyVoxelsInRadius = (centerPos: Point, radius: number, maxCount
                 const blockY = groundY !== null && !isNaN(groundY) ? groundCellUnder(x, z, groundY, store.worldBlocks) : null;
                 if (blockY !== null) {
                     const dy = blockY + 0.5 - centerPos.y;
-                    if (dx * dx + dy * dy + dz * dz <= radius * radius && blockY > 1 && !store.chests?.has(`${x}_${blockY}_${z}`)) {
+                    if (dx * dx + dy * dy + dz * dz <= radius * radius && blockY > 1 && !store.chests?.has(`${x}_${blockY}_${z}`) && !waveOver(x, blockY, z)) {
                         blocksToBreak.push({ x, y: blockY, z });
                     }
                 }

@@ -222,6 +222,7 @@ export class LandMesh extends Batch {
     if (!pane) return;
     this.remove(pane);
     pane.geometry.dispose();
+    pane.dispose();
     this.panes.delete(key);
   }
 

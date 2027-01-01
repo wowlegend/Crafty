@@ -83,7 +83,7 @@ export function placeAtHit(h: Pick<BuildRayHit, 'hitPoint' | 'normal' | 'directi
     const placePos = h.hitPoint.clone().add(placeDirection.multiplyScalar(0.01));
     const { x: tx, y: ty, z: tz } = placeTarget(h.hitPoint, h.normal, h.direction, store.worldBlocks);
 
-    const shedsAt = (x: number, y: number, z: number) => GameMethods.mission?.sheds(x, y, z) ?? (waveOver(x, z) ? 'ice-sheds' : null);
+    const shedsAt = (x: number, y: number, z: number) => GameMethods.mission?.sheds(x, y, z) ?? (waveOver(x, y, z) ? 'ice-sheds' : null);
     const sheds = shedsAt(tx, ty, tz);
     if (sheds) { notifyDenied(sheds); return Promise.resolve(0); }
 

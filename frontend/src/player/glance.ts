@@ -11,15 +11,15 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 let asked = 0;
 /** What the player's own hand turns meanwhile is added to it. */
 export function glanceAt(at: Flat): void {
-  const { gameCamera: eye, missionShot } = useGameStore.getState(), p = me();
+  const { gameCamera: eye, missionShot, reducedMotion } = useGameStore.getState(), p = me();
   if (!eye?.rotation || missionShot) return;
   const off = wrap(Math.atan2(p.x - at.x, p.z - at.z) - eye.rotation.y);
   if (Math.abs(off) < SEEN) return;
-  const turn = off - Math.sign(off) * PAST, from = worldNow(), mine = ++asked;
+  const turn = off - Math.sign(off) * PAST, from = worldNow(), lasts = reducedMotion ? 1 : TURNS_MS, mine = ++asked; // one whom a moving view makes ill is given a cut
   let done = 0;
   const step = () => {
     if (mine !== asked) return;
-    const k = Math.min(1, (worldNow() - from) / TURNS_MS), e = k * k * (3 - 2 * k);
+    const k = Math.min(1, (worldNow() - from) / lasts), e = k * k * (3 - 2 * k);
     eye.rotation.y += turn * (e - done);
     done = e;
     if (k < 1) requestAnimationFrame(step);

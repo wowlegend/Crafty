@@ -13,6 +13,8 @@ const OFF_M = 0.7, LANDS_M = 0.3, TOP_M = 48, FIRST_TOP_M = 9;
 const EASES = 3, POWER_MS = 900, BEAT_S = 0.46;
 const air = { on: false, vx: 0, vy: 0, vz: 0, beat: 0 };
 export const aloft = () => air.on;
+/** The wings are gone, wherever they were: the next flight begins from the ground. */
+export const wingsOff = () => { air.on = false; };
 
 interface Sky { element: Parameters<typeof getBeastForm>[0]; /** How far down the ground is, or null where none is known. */ under: number | null; first: boolean; beats: (rate: number) => void }
 /** One frame of it, m/s, or null for one on their feet. */

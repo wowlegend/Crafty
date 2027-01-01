@@ -17,6 +17,14 @@ export function missionGround(noise2D: Noise, landAt: LandAt): (Flat & { r: numb
   ];
 }
 
+/** Whether the pup's trail, or the stone by its end, comes anywhere that `there` says. It is laid over the land as it lies, so what is stood on the land afterwards has to give way to it. */
+export function trailMeets(noise2D: Noise, there: (x: number, z: number) => boolean) {
+  const site = pupSite(noise2D);
+  if (!site) return false;
+  const { points, seal } = site;
+  return there(seal.x, seal.z) || points.some((p, i) => { const q = points[i + 1] ?? p; for (let k = 0; k < 9; k++) if (there(p.x + ((q.x - p.x) * k) / 9, p.z + ((q.z - p.z) * k) / 9)) return true; return false; });
+}
+
 /** Whether the pup's trail passes within `m` of (x, z). Finding it takes a fifth of a second, once a world, so nothing is asked where none ever runs. */
 export function trailWithin(noise2D: Noise, x: number, z: number, m: number) {
   const far = Math.hypot(x, z);

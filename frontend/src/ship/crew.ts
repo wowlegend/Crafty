@@ -12,6 +12,7 @@ import { useGameStore } from '../store/useGameStore';
 import { act, inSession, isNumber, leadsWorld, onAct, type Actor } from '../net/role.ts';
 import { me, players } from '../net/players.ts';
 import { shareVessel, type VesselPose } from '../net/vessels.ts';
+import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { SAIL, SKY, type Hull, type Way } from './sail.ts';
 
 export const NOBODY = -1;
@@ -43,6 +44,8 @@ export const guns = { shots: 0, x: 0, y: 0, z: 0 };
 export const gunTold = { at: -Infinity, yaw: 0, pitch: 0, shots: 0, x: 0, y: 0, z: 0 };
 
 const WAY = ['x', 'z', 'yaw', 'vx', 'vz', 'spin', 'rudder', 'gust', 'set', 'sky', 'y', 'vy'] as const satisfies readonly (keyof Way)[];
+/** In the water every page has her height from its own sea. Told with the swell in it, she would never have come to rest, and go out at the full rate for ever. (`air` is a page's own, and one out of sight has only heard of her `sky`.) */
+const AFLOAT: Partial<Way> = { y: SEA_LEVEL, vy: 0 };
 const COUNTS = ['leaps', 'bumps', 'shots'] as const;
 const LONG = WAY.length + 5 + COUNTS.length;
 /** Where whoever sails her has her, for a browser that does not; `fresh` until ship.ts has taken it up. */
@@ -102,7 +105,7 @@ export function shareShip({ hull, gun, fly, flies, gunner, atGun, call, keep }: 
   let keptAt = 0, owed = false;
   const heard = { x: 0, z: 0 };
   shareVessel('sloop', {
-    read: (): VesselPose => [...WAY.map((k) => hull[k]), gun.yaw, gun.pitch, ...[lastShot.x, lastShot.y, lastShot.z].map((v) => Math.round(v * DM)), ...COUNTS.map((k) => count[k] % 65536)],
+    read: (): VesselPose => [...WAY.map((k) => (hull.air || hull.sky ? hull[k] : AFLOAT[k] ?? hull[k])), gun.yaw, gun.pitch, ...[lastShot.x, lastShot.y, lastShot.z].map((v) => Math.round(v * DM)), ...COUNTS.map((k) => count[k] % 65536)],
     put(pose, age) {
       if (!pose || pose.length !== LONG) return;
       if (age > LOST_S) return;
