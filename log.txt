@@ -1,0 +1,16 @@
+ok   title (7 s played in 14 s) {} {"steps":207,"films":1}
+ok   first fight (37 s played in 30 s) {"weapon":"Galewing Knives","dug":1} {"steps":1114,"swings":18,"casts":8,"dodges":6,"roars":1,"metres":154}
+ok   first errand (66 s played in 3 s) {"level":3,"coins":62,"at":"12","left":16} {"steps":191,"metres":37}
+       119s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 4 s) {"stone":16,"bought":"goods:chest","weapon":"Galewing Knives"} {"steps":200,"metres":32}
+ok   works (22 s played in 11 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":5} {"steps":678,"jumps":1,"metres":32}
+ok   watchtower (12 s played in 7 s) {"metres":116,"seconds":4.7,"health":245} {"steps":359,"metres":162}
+  ... first night, 45 s: 6941 steps, {"at":[-1.5,52.9,4.4],"health":"238/285","alive":true,"level":5,"coins":201,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["pyrehorn 8.2 m","zombie 15.6 m"],"panel":[]}
+  ... first night, 90 s: 9720 steps, {"at":[-8.7,57.9,9],"health":"199/285","alive":true,"level":5,"coins":201,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+ok   first night (190 s played in 95 s) {"night":1,"level":6,"flameLow":1,"lit":true,"lost":0} {"steps":5760,"swings":268,"casts":66,"dodges":55,"heavies":4,"roars":3,"jumps":4,"drinks":2,"films":1,"metres":1318}
+  ... cave, 45 s: 12926 steps, {"at":[42.2,45.4,62.9],"health":"305/305","alive":true,"level":6,"coins":303,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   cave (173 s played in 89 s) {"won":15,"blows":39,"fought":117,"coal":4,"iron":17,"gold":0,"diamond":0,"health":305} {"steps":5253,"swings":209,"casts":27,"dodges":20,"heavies":5,"jumps":13,"drinks":2,"falls":1,"films":2,"metres":874}
+       450s a blow dug the ground, at a oreheart 1.5 m off, 2.4 m up, with 4955 left
+       478s fell: {"at":[83.8,35.7,30.8],"health":"0/305","alive":false,"level":6,"coins":303,"day":true,"night":1,"story":{"index":3},"missionHere":"bell","goal":"mission.bell.go.dig","local":[-26.2,4.8,55.2],"record":{"tide":2,"heard":true,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":["oreheart 2 m"],"panel":[]}
+       481s the guard of the hall won, 1 so far
+       521s a blow dug the ground, at a oreheart 4.0 m off, 2.7 m up, with 5133 left
