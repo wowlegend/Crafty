@@ -635,6 +635,30 @@ const wondering = ({ S, store, ms }) => {
   if (how === 'parry' && t > 500 && !A.did) { A.did = true; A.GameMethods.powers?.parried(A.foes[0]); }
 };
 
+/** Every element held, before four who stand still: the ridge of ice, the stone torn out of an empty field and thrown, the fire and the storm. */
+const spells = `async (o) => {
+  const P = await o.use('/src/powers/spells.ts');
+  await (${wonders})(o);
+  Object.assign(window.__act, { P, acts: [['frost', 'foes', 900], ['void', 'none', 2200], ['fire', 'foes', 900], ['storm', 'foes', 900], ['frost', 'foes', 900]] });
+}`;
+const spelling = ({ S, store, ms }) => {
+  const EACH_MS = 4600, A = window.__act, s = S(), i = Math.floor(ms / EACH_MS), t = ms - i * EACH_MS, act = A.acts[i];
+  if (ms < 1 || !act) return;
+  store.setState({ playerHealth: s.maxHealth, mana: s.maxMana });
+  if (i !== A.i) {
+    A.i = i; A.held = A.done = false;
+    for (const e of [...A.mobs.entities]) if (!e.isNPC) A.ecs.remove(e);
+    s.playerRigidBodyRef.current.setTranslation({ x: A.at.x, y: s.getMobGroundLevel(A.at.x, A.at.z) + 1.2, z: A.at.z }, true);
+    s.gameCamera.rotation.set(-0.14, -0.46, 0);
+    if (act[1] === 'foes') for (const [side, far] of [[0, 6], [-1.6, 7.4], [1.7, 7.2], [0.3, 9.5]]) {
+      const a = -0.46, id = s.spawnMob(A.at.x - Math.sin(a) * far + Math.cos(a) * side, A.at.z - Math.cos(a) * far - Math.sin(a) * side, side ? 'zombie' : 'skeleton'), e = [...A.mobs.entities].find((m) => m.id === id);
+      if (e) { e.health = e.maxHealth = 260; Object.assign(e, { speed: 0, damage: 0, readyAt: 1e15, againAt: 1e15 }); }
+    }
+  }
+  if (t > 600 && !A.held) { A.held = true; A.P.press(act[0]); }
+  if (t > 600 + act[2] && A.held && !A.done) { A.done = true; A.P.release(act[0]); }
+};
+
 /** Three crates of the bag before the hero, broken open: a common one, a legendary one and a mythic one (night/crateBreak.ts). */
 const crates = async ({ S, store, use, clock }) => {
   const [{ mobsQuery, ecs, cratesQuery }, { GameMethods }] = await Promise.all(['/src/ecs/world.ts', '/src/GameMethods.ts'].map(use));
@@ -899,6 +923,7 @@ export const SHOTS = {
   roofs: { size: [1280, 720], at: 0.1, weather: 'fair', seconds: 26, ready: overTheRoofs, each: roofing, begin: () => {}, wait: 9000 },
   marks: { size: [1280, 720], at: 0.52, weather: 'clear', seconds: 17, ready: marks, each: marking, begin: () => {}, wait: 7000 },
   crates: { size: [1280, 720], at: 0.12, weather: 'clear', seconds: 18, ready: crates, each: breaking, begin: () => {}, wait: 7000 },
+  spells: { size: [1280, 720], at: 0.12, weather: 'clear', seconds: 23, ready: spells, each: spelling, begin: () => {}, wait: 7000 },
   wonders: { size: [1280, 720], at: 0.12, weather: 'clear', seconds: 40.8, ready: wonders, each: wondering, begin: () => {}, wait: 7000 },
   road: { size: [1280, 720], query: '&road=20829', at: 0.1, weather: 'fair', seconds: 36, ready: road, each: flight, begin: () => {}, wait: 7000 },
   king: { size: [1280, 720], query: '&road=20940', at: 0.1, weather: 'fair', seconds: 27, ready: isleTrial, each: trialling, begin: () => {}, wait: 7000 },
