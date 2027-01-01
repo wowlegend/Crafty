@@ -21,7 +21,7 @@ const shape = (data: Record<string, readonly [Float32Array, number]>, index: Uin
 export function FieldsView({ tier }: { tier: Tier }) {
   const group = useRef<THREE.Group>(null), look = useMemo(() => fieldWater(tier), [tier]), stone = useMemo(() => fieldWall(tier), [tier]);
   const kit = useMemo(() => ({ seed: NaN, x: NaN, z: NaN, worker: null as Helper | null, here: new Map<string, { group: THREE.Group; water: THREE.Mesh; walls: THREE.Mesh }>() }), []);
-  const drop = (key: string) => { const f = kit.here.get(key)!; f.group.removeFromParent(); f.water.geometry.dispose(); f.walls.geometry.dispose(); kit.here.delete(key); };
+  const drop = (key: string) => { const f = kit.here.get(key)!; f.group.removeFromParent(); for (const m of [f.water, f.walls]) { m.geometry.dispose(); m.dispose(); } kit.here.delete(key); };
   useEffect(() => { for (const f of kit.here.values()) { f.water.material = look; f.walls.material = stone; } return () => { look.dispose(); stone.dispose(); }; }, [kit, look, stone]);
   useEffect(() => () => { kit.worker?.terminate(); kit.worker = null; kit.x = NaN; for (const key of [...kit.here.keys()]) drop(key); }, [kit]);
 
