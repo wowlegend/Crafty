@@ -1,0 +1,4 @@
+ok   arms-wonders (57 s in 61) each wonder in a weapon does what it says, and does it to whom the blade did not reach {"n":13}
+       10s fell: {"at":[10.5,53,10.5],"health":"315/315","alive":false,"level":8,"coins":596,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   arms-alive (3 s in 144) a rare weapon burns in the player's own hands {"alive":1}
+       67s fell: {"at":[131.5,101.9,83.1],"health":"455/455","alive":false,"level":12,"coins":9,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 7.7 m"],"panel":[]}
