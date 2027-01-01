@@ -426,10 +426,10 @@ function airOf(world: WorldAndHandsPassNode, camera: THREE.PerspectiveCamera, st
 }
 /** One frame of it: how thick the air is, by the hour and by what stands round the eye (airThick). */
 export function driveAir({ on, colour, pass }: ReturnType<typeof airOf>, thick: number, camera: THREE.Camera, shafts = 0, seconds = 1) {
-  const { keyColor, keyIntensity, keyDir } = skyFrameRef.current;
+  const { keyColor, keyIntensity, keyDir, keyIsMoon } = skyFrameRef.current;
   on.value = thick > 0.02 ? thick : 0;
   colour.value.copy(keyColor).multiplyScalar(keyIntensity * AIR_LIT);
-  pass.follow(camera as THREE.PerspectiveCamera, keyDir, shafts, seconds);
+  pass.follow(camera as THREE.PerspectiveCamera, keyDir, colour.value, keyIsMoon, shafts, seconds);
 }
 
 /** The chain's live values. */
