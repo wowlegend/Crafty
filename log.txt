@@ -1,0 +1,10 @@
+ok   title (7 s played in 16 s) {} {"steps":222,"films":1}
+ok   first fight (29 s played in 32 s) {"weapon":"Gravecleaver","dug":1} {"steps":886,"swings":25,"casts":10,"dodges":4,"heavies":1,"roars":2,"metres":184}
+  ... anything goes, 45 s: 3015 steps, {"at":[4.7,60.1,436.4],"health":"201/240","alive":true,"level":3,"coins":66,"day":true,"night":0,"story":{"index":0},"missionHere":"tower","goal":"mission.tower.go.find","local":[-4.7,1.2,-16.4],"record":{"heard":false,"seen":false,"turned":false,"library":false,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":0,"from":"up"},"foes":["emberhusk 4.2 m"],"panel":[]}
+  ... anything goes, 90 s: 4582 steps, {"at":[-46.8,46.2,388.6],"health":"260/260","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":0},"missionHere":"tower","goal":"mission.tower.go.find","local":[46.8,-12.7,31.4],"record":{"heard":false,"seen":false,"turned":false,"library":false,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":0,"from":"up"},"foes":[],"panel":[]}
+  ... anything goes, 135 s: 7744 steps, {"at":[6.5,60,432.4],"health":"260/260","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":0},"missionHere":"tower","goal":"mission.tower.go.find","local":[-6.5,1.1,-12.4],"record":{"heard":false,"seen":false,"turned":false,"library":false,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":0,"from":"up"},"foes":[],"panel":["showWorldManager"]}
+ok   anything goes (257 s played in 154 s) {"where":"tower","acts":378,"buttons":76,"panels":"Settings Inventory QuestLog LandMap FieldGuide Powers Achievements Controls WorldManager BuildingTools Credits","falls":0} {"steps":7778,"metres":1902}
+       88s presses anything at tower
+ok   save and reload (20 s played in 16 s) {"moved":0} {}
+
+robot (touch, dice 2563, land 66316751398): 4 of 4 legs, 5 min of play in 3.6 min
