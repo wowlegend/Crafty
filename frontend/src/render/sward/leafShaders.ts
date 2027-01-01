@@ -10,8 +10,10 @@ export const TREES = SMALL ? 320 : 512, TWIGS = 256;
 export const TREE_WORDS = 20;
 /** Rows along the leaf, points across it, and how much wider it is drawn for what fewer of them leave out.
  *  `room` is for the leaves of one level: the view down on the village from its path takes 151 thousand of the smallest, and the trees told last go bare past it. */
-export const LEAVES: Kind = { words: 4, most: SMALL ? 24576 : 49152, room: SMALL ? 3 << 16 : 1 << 18, slots: TREES * TWIGS, shift: 7, lods: [[6, 3, 1], [3, 3, 1], [2, 2, 1.1], [1, 2, 0.8]], get spots() { return SPOTS; } };
+export const LEAVES: Kind = { words: 4, most: SMALL ? 24576 : 49152, room: SMALL ? 3 << 16 : 1 << 18, slots: TREES * TWIGS, shift: 7, lods: [[SMALL ? 4 : 6, 3, 1], [3, 3, 1], [2, 2, 1.1], [1, 2, 0.8]], get spots() { return SPOTS; } };
 
+/** From this many points long a leaf has its own outline and a fold, and under it is three triangles. On a phone's glass a point is half as wide. */
+const WHOLE_PX = SMALL ? '11.' : '6.';
 /** By the picture its twigs wore: how long a leaf is, metres, how wide for that, how many a twig carries, how it is folded, and its outline. */
 const OAK = [0.08, 0.42, 0.36, 0.8, 0.64, 0.92, 0], OVAL = [0.1, 0.74, 1, 0.94, 0.7, 0.38, 0], DELTA = [0.12, 0.98, 1, 0.78, 0.5, 0.24, 0], LOBED = [0.12, 0.66, 0.46, 1, 0.5, 0.44, 0], LONG = [0.07, 0.56, 0.9, 1, 0.8, 0.42, 0], SHOOT = [0.3, 1, 0.42, 0.95, 0.36, 0.7, 0], NEEDLE = [0.7, 1, 1, 1, 0.9, 0.7, 0];
 const SORTS: readonly (readonly [long: number, wide: number, many: number, fold: number, outline: readonly number[]])[] = [ // twigs.ts LEAFY's order
@@ -65,7 +67,7 @@ fn swayed(w: vec3f, t: f32, phase: f32, limb: f32, sway: vec2f) -> vec3f { let b
   if (shut < .06) { return; } size *= shut;
   for (var k = 0; k < 4; k++) { if (dot(F.planes[k].xyz, middle) + F.planes[k].w < -size * .8) { return; } }
   let sort = u32(more.w * 255. + .5); let kind = SORT[sort]; let dist = max(length(middle - F.eye.xyz) - size * .4, .3); let px = kind.x * F.eye.w / dist * tree.at.w / sqrt(keep);
-  let lod = select(select(select(3u, 2u, px > 3.6), 1u, px > 6.), 0u, px > 45.); let n = atomicAdd(&near.n, 1u); if (n >= ${LEAVES.most - 1}u) { return; }
+  let lod = select(select(select(3u, 2u, px > 3.6), 1u, px > ${WHOLE_PX}), 0u, px > 45.); let n = atomicAdd(&near.n, 1u); if (n >= ${LEAVES.most - 1}u) { return; }
   let crown = turned * octed(more.xy * 2. - 1.); let off = select(0., smoothstep(5., 16., dist), sort == 2u); // a birch's leaves are the smallest: afar larger ones stand for them
   near.at[n] = Twig(p, size, pack2x16snorm(oct(stem)), pack2x16snorm(oct(face)), pack2x16snorm(oct(crown)), twigs[o + 6u], sort | (u32(sway.w * 255.) << 8u), tree.look.y, tree.slot * ${TWIGS}u + i, sb.y, max(kind.z * mix(1., .76, off) * keep / part, 3.) * tree.look.w * shut, lod, tree.first + i, pack2x16float(vec2f(tree.look.x + (more.z - .5) * 1.6, mix(1., 1.21, off) * sqrt(1. / keep))), was, 0.);
 }

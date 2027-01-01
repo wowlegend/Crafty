@@ -12,7 +12,7 @@ export const HILLS = 2.05;
 /** Blades a word of bits, words a tuft, blades an instance, the most blades one level of detail draws, the most tufts in sight. */
 export const WORDS = 25, GROUP = 256, ROOM = SMALL ? 1 << 16 : 1 << 17, MOST = SMALL ? 8192 : 16384;
 /** The levels of detail: rows up the blade, points across a row, and how much wider it is drawn for the area fewer rows leave out. */
-export const LODS = [[6, 3, 1], [4, 2, 1.04], [3, 2, 1.09], [2, 2, 1.22], [1, 2, 1.18]] as const;
+export const LODS = [[SMALL ? 4 : 6, 3, 1], [4, 2, 1.04], [3, 2, 1.09], [2, 2, 1.22], [1, 2, 1.18]] as const;
 export const trianglesOf = (rows: number, across: number) => (rows - 1) * (across - 1) * 2 + across - 1;
 export const TUFTS = 14;
 /** A flower's petals let no light through that is worth drawing; what is written for how much does says how far their own is up instead, from 0 to this. No blade says so little. */
@@ -100,7 +100,7 @@ const APART = array<f32, 4>(${CELL}, ${CELL}, ${FAR_CELL}, ${HILL_CELL}); const 
   let own = bitcast<f32>(tufts[kind * 4u + 2u]); let full = clamp(grows / own, .35, 2.2); let up = full * tall / grows; let wide = clamp(mix(full, 1.25, .55), .8, 1.7) * WIDER[g.z]; let at = vec3f(xz.x, y, xz.y); let reach = .4 * wide + tall;
   for (var i = 0; i < 4; i++) { if (dot(F.planes[i].xyz, at + vec3f(0., tall * .5, 0.)) + F.planes[i].w < -reach) { return; } }
   let dist = max(length(at - F.eye.xyz) - .3, .3); let px = tall * F.eye.w / dist; let count = f32(tufts[kind * 4u + 1u]); let keep = min(1., .0047 * wide * F.eye.w / dist / F.how.x); let many = max(6., count * keep);
-  let lod = select(select(select(select(4u, 3u, px > 10.), 2u, px > 34.), 1u, px > 100.), 0u, dist < 1.6); let n2 = shape.xy * 2. - 1.;
+  let lod = select(select(select(select(4u, 3u, px > 10.), 2u, px > 34.), 1u, px > 100.), 0u, dist < ${SMALL ? '1.2' : '1.6'}); let n2 = shape.xy * 2. - 1.;
   var pressed = 0u; for (var i = 0; i < ${BODIES}; i++) { let b = F.bodies[i]; if (length(at.xz - b.xz) < 1.5 * max(b.w, 1.) + wide && b.w > 0.) { pressed = 1u; } } let gust = stirred(at.xz, windAt(at.xz), F.blasts); let past = stirred(at.xz, windWhen(at.xz, F.was.x, F.was.y), F.blew);
   let i = atomicAdd(&near.n, 1u); if (i >= ${MOST - 1}u) { return; } near.at[i] = Tuft(at, pack2x16snorm(vec2f(cos(d.w * 6.2831853), sin(d.w * 6.2831853))), pack4x8unorm(vec4f(sqrt(tip.rgb), tip.w)), pack4x8unorm(vec4f(sqrt(root.rgb), e.y)), wide, up, n2 / sqrt(max(1. - dot(n2, n2), .05)), (g.z * ${SIDE}u + g.y) * ${SIDE}u + g.x, kind | (pressed << 8u), many, lod, pack2x16float(vec2f(tall, d.z)), pack2x16float(gust.xy * gust.z), pack2x16float(past.xy * past.z), pack4x8unorm(vec4f(sqrt(bloom.rgb), bloom.w)), 0u, 0u);
 }

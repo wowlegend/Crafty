@@ -81,6 +81,7 @@ function limbOf(bone: Bone, x: number, y: number, z: number): [number, number] {
 
 /** The whole body, its points `cell` metres apart. */
 export function sculpt(cell: number): Sculpted {
+  if (cell !== SCATTERED_AT && !scattered.size) sculpt(SCATTERED_AT);
   let lot = 77003; const r = () => (lot = (lot * 48271) % 2147483647) / 2147483647;
   const place: number[] = [], facing: number[] = [], near: number[] = [], told: number[] = [], stones: number[] = [];
   const cut = new Map<Piece, ReturnType<typeof carve>>();
@@ -99,6 +100,9 @@ export function sculpt(cell: number): Sculpted {
   return { place: Float32Array.from(place), facing: Int8Array.from(facing), near: Uint16Array.from(near), told: Uint8Array.from(told), stones: Float32Array.from(stones) };
 }
 
+interface Middle { x: number; y: number; z: number; claims: number; lot: number; boulder: number }
+/** Where each piece's stones lie, as they fell on a skin this fine, metres. */
+const scattered = new Map<Piece, Middle[]>(), SCATTERED_AT = 1.3;
 /** One piece: its skin found on a grid, parted into stones, and each stone domed. */
 function carve(piece: Piece, cell: number, r: () => number) {
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
@@ -128,14 +132,19 @@ function carve(piece: Piece, cell: number, r: () => number) {
     const up = out[v * 3 + 1]!;
     turf[v] = skin(piece, [x, y, z])[1] * Math.min(1, Math.max(0, (up + 0.5) / 0.35));
   }
-  // The stones' middles, scattered over the skin, none too near to another.
-  const middles = (piece.set ?? []).map(([x, y, z]) => ({ x, y, z, claims: 0.3, lot: r(), boulder: 0 })), order = Array.from({ length: count }, (_, i) => i);
-  for (let i = count - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j]!, order[i]!]; }
-  for (const v of order) { const [x, y, z] = p(v), apart = piece.stones * (0.62 + 0.62 * r() ** 1.5); if (middles.every((m) => (m.x - x) ** 2 + (m.y - y) ** 2 + (m.z - z) ** 2 > apart * apart)) middles.push({ x, y, z, claims: (r() ** 1.6 - 0.3) * piece.stones * 0.34, lot: r(), boulder: 0 }); }
-  // A few that lie together are one boulder that has cracked: small stones all over made it a cobbled egg from afar.
-  const heads: { x: number; y: number; z: number }[] = [], between = (a: { x: number; y: number; z: number }, b: typeof a) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
-  for (const m of middles) if (piece.loose || heads.every((h) => between(h, m) > piece.stones * 1.75)) heads.push(m);
-  for (const m of middles) m.boulder = heads.reduce((best, h, i) => (between(h, m) < between(heads[best]!, m) ? i : best), 0);
+  // The stones' middles, scattered over the skin, none too near to another. A finer or a coarser body has the same ones, or its seams would jump as it comes nearer.
+  const middles: Middle[] = scattered.get(piece) ?? [];
+  if (!middles.length) {
+    middles.push(...(piece.set ?? []).map(([x, y, z]) => ({ x, y, z, claims: 0.3, lot: r(), boulder: 0 })));
+    const order = Array.from({ length: count }, (_, i) => i);
+    for (let i = count - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [order[i], order[j]] = [order[j]!, order[i]!]; }
+    for (const v of order) { const [x, y, z] = p(v), apart = piece.stones * (0.62 + 0.62 * r() ** 1.5); if (middles.every((m) => (m.x - x) ** 2 + (m.y - y) ** 2 + (m.z - z) ** 2 > apart * apart)) middles.push({ x, y, z, claims: (r() ** 1.6 - 0.3) * piece.stones * 0.34, lot: r(), boulder: 0 }); }
+    // A few that lie together are one boulder that has cracked: small stones all over made it a cobbled egg from afar.
+    const heads: { x: number; y: number; z: number }[] = [], between = (a: { x: number; y: number; z: number }, b: typeof a) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+    for (const m of middles) if (piece.loose || heads.every((h) => between(h, m) > piece.stones * 1.75)) heads.push(m);
+    for (const m of middles) m.boulder = heads.reduce((best, h, i) => (between(h, m) < between(heads[best]!, m) ? i : best), 0);
+    scattered.set(piece, middles);
+  }
   const closest = (q: P) => { const w = warped(q, WARP); return middles.map((m, i) => [Math.hypot(m.x - w[0], m.y - w[1], m.z - w[2]) - m.claims, i] as const).sort((a, b) => a[0] - b[0]); };
   const four: number[] = [];
   for (let i = 0; i < corners.length; i += 3) { const [a, b, c] = [p(corners[i]!), p(corners[i + 1]!), p(corners[i + 2]!)], all = closest([(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3]); for (let q = 0; q < 4; q++) four.push(all[Math.min(q, all.length - 1)]![1]); }
