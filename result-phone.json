@@ -1,0 +1,166 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 2460,
+ "land": 31957534471,
+ "reached": 5,
+ "of": 5,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.369,
+   "real": 13.079199999999982,
+   "did": {
+    "steps": 193,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Tidepiercer",
+    "dug": 0
+   },
+   "game": 25.113,
+   "real": 26.095100000000006,
+   "did": {
+    "steps": 761,
+    "swings": 17,
+    "casts": 10,
+    "dodges": 4,
+    "roars": 1,
+    "metres": 156
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 4,
+    "coins": 69,
+    "at": "12",
+    "left": 16
+   },
+   "game": 81.021,
+   "real": 16.15370000000001,
+   "did": {
+    "steps": 637,
+    "jumps": 2,
+    "metres": 59
+   },
+   "said": [
+    "122s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Tidepiercer"
+   },
+   "game": 10.362,
+   "real": 6.579399999999965,
+   "did": {
+    "steps": 314,
+    "metres": 32
+   },
+   "said": []
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 2,
+    "lit": 2,
+    "blows": 0,
+    "grown": 1,
+    "greats": 1,
+    "burst": 3,
+    "felled": 1
+   },
+   "game": 1369.653,
+   "real": 83.359,
+   "did": {
+    "steps": 5141,
+    "casts": 2,
+    "metres": 38
+   },
+   "said": [
+    "1525s put away for 20 minutes in a fight, and all stood as it was left"
+   ]
+  }
+ ],
+ "turned": [
+  {
+   "name": "on open ground",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "on open ground",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "while Old Pike talks",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [
+    "crossed: \"You lit it! I kept this fire for forty years\" (spine-card) and the button \"Dance\" (dance-open)"
+   ],
+   "file": null
+  },
+  {
+   "name": "while Old Pike talks",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [
+    "crossed: \"You lit it! I kept this fire for forty years\" (spine-card) and the button \"Dance\" (dance-open)"
+   ],
+   "file": null
+  },
+  {
+   "name": "with the bag open",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "with the bag open",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "in a fight",
+   "way": "upright",
+   "dots": 1.875,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "in a fight",
+   "way": "sideways",
+   "dots": 1.8744769874476988,
+   "faults": [],
+   "file": null
+  }
+ ]
+}
