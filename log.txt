@@ -1,0 +1,3 @@
+ok   title (7 s played in 16 s) {} {"steps":202,"films":1}
+  ... first fight, 45 s: 801 steps, {"at":[6.5,52.8,-5.9],"health":"210/210","alive":true,"level":3,"coins":48,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   first fight (25 s played in 51 s) {"weapon":"Gravecleaver","dug":0} {"steps":766,"swings":15,"casts":8,"dodges":3,"roars":1,"metres":147}
