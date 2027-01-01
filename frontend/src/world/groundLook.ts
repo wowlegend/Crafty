@@ -293,8 +293,8 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
       If(on.greaterThan(0), () => {
         const uv: N = seen(p), ux: N = seen(dx), uy: N = seen(dy);
         const mrel = vec3(1).toVar(), mlean = vec2(0).toVar(), mrough = float(0.7).toVar(), mao = float(1).toVar(), mh = float(0.5).toVar();
-        // A roof is the underside of one bed: hollows that water has licked out, as wide as a shield. The beds of a wall, read from below, were combed hair.
-        const roof = alongY.and(n.y.lessThan(0)).toVar();
+        // A roof is the underside of one bed: hollows that water has licked out, as wide as a shield. The beds of a wall, read from below, were combed hair; and read from above, on a cave's floor, they were a smear.
+        const roof = alongY.and(n.y.lessThan(0).or(cave.greaterThan(0.5))).toVar();
         If(roof, () => {
           const f = (q: N) => vec2(q.x, q.y.negate()).mul(HOLLOW), m = read(f(uv).add(warp.mul(0.12)), f(ux), f(uy), float(LAYER.gravel));
           mrel.assign(mix(vec3(1), m.c.rgb.mul(4), 0.6)); mlean.assign(m.d.xy.mul(2).sub(1).mul(1.3)); mrough.assign(m.d.z); mao.assign(m.d.w); mh.assign(m.c.w);
@@ -306,7 +306,8 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
           const m = colours.sample(select(big, grandly(uv, broad), f(uv))).depth(LAYER.cliff).grad(f(ux), f(uy)).toVar();
           mrel.assign(mix(m.rgb.mul(4), vec3(1), earth.mul(0.8))); mh.assign(m.w);
         });
-        If(close.greaterThan(0.01), () => {
+        // On the lesser tiers a roof has its hollows alone: they are fine enough there, and a phone in a great cave is at its limit.
+        If(close.greaterThan(0.01).and(fine.greaterThan(0.5).or(roof.not())), () => {
           const f = (q: N) => vec2(q.x, q.y.negate()).mul(CRAG);
           const kind: N = select(roof, float(LAYER.dirt), grit).toVar(), s = read(f(uv).add(select(roof, warp.mul(0.3), warp)), f(ux), f(uy), kind);
           mrel.mulAssign(mix(vec3(1), s.c.rgb.mul(4), close));

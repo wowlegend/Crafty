@@ -33,7 +33,8 @@ export function hallNode({ map, relief, tile, bump, rough, metal, thin = false }
     shine = shine.mul(mix(float(1), 0.6, wet.mul(n.y.greaterThan(-0.5).select(1, 0))));
     // Bright under the face and just over it, on whatever looks down or sideways at the water, and gone some metres up.
     const lay = select(way.y.greaterThan(0.6), at.xz, vec2(at.x.add(at.z), at.y.mul(0.7)));
-    const near = select(over.greaterThan(0), exp(over.div(-4.2)).mul(clamp(float(0.75).sub(n.y.mul(0.75)), 0, 1)), float(0.85)).mul(uniform(0).onRenderUpdate(() => (water.dry ? 0.25 : 1)));
+    // Under it the web lies on the floor, and walls, which the light only grazes, have a breath of it: as bright there, it hid their stone like white lightning.
+    const near = select(over.greaterThan(0), exp(over.div(-4.2)).mul(clamp(float(0.75).sub(n.y.mul(0.75)), 0, 1)), mix(float(0.18), float(0.46), smoothstep(0.1, 0.8, n.y))).mul(uniform(0).onRenderUpdate(() => (water.dry ? 0.25 : 1)));
     glow = glow.add(photo.mul(own).mul(vec3(0.35, 1, 0.86)).mul(caustic(lay, time)).mul(near).mul(water.strength));
   }
   m.colorNode = colour;

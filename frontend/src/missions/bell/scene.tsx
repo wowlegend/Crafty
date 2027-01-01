@@ -3,7 +3,8 @@
 // it is drawn from the run (missions/bell/run.ts) and the plan's numbers; nothing here decides anything.
 import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { uniform } from 'three/tsl';
+import { attribute, uniform } from 'three/tsl';
+import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { useFrame } from '@react-three/fiber';
 import { RigidBody, CuboidCollider, CylinderCollider } from '@react-three/rapier';
 import { ShutDoor } from '../ShutDoor.tsx';
@@ -12,7 +13,7 @@ import { worldDelta, worldNow } from '../../game/worldClock.ts';
 import type { Mob } from '../../ecs/entity.ts';
 import { mobsQuery } from '../../ecs/world.ts';
 import { PooledLight } from '../../render/lightPool.jsx';
-import { BRONZE, Bell, Block, Coral, GILT, Glow, IRON, OAK, Post, Ring, Rock, glowing, type Look } from '../pieces.tsx';
+import { BRONZE, Bell, Block, GILT, Glow, IRON, OAK, Post, Ring, Rock, glowing, type Look } from '../pieces.tsx';
 import { loadCharacterModel, WARDEN_MODEL_URL } from '../../render/characterModels.ts';
 import { RoomWater } from '../water.tsx';
 import { Chest, GlowLamp, SEA_GLOW } from '../props.tsx';
@@ -25,6 +26,8 @@ import { BELL_SOLIDS } from './hall.ts';
 import { CHAIN_AT, MOUTH_SOLIDS } from './mouth.ts';
 import { Burst } from '../Burst.tsx';
 import { bellPlan, ARCH, BOWL_H, BARS, BELLS, CHAIN_M, GATE, GRATE, GREAT_BELL, HALL_Z, HIGH, MID, POWER_CHEST, TREASURE, WATER, WELL_FACE, type BellKey } from './plan.ts';
+import { MURAL, muralLook } from './mural.ts';
+import { reef } from './reef.ts';
 import { RISE, type BellRun } from './run.ts';
 import { WARDEN } from './warden.ts';
 import { wallLook, wallShape, washLook, washShape } from './wave.ts';
@@ -63,9 +66,15 @@ function TideBell({ run, name, back }: RunProps & { name: BellKey; back: number 
   );
 }
 
-/** Fixed knuckles of coral over a shape: [x, y, z, size], the same on every screen. */
-const CLUMPS = [[1.9, 0.5, 0.6, 0.5], [-1.4, 0.9, 1.5, 0.62], [0.3, 0.3, -2.1, 0.55], [-2.0, 1.4, -0.4, 0.44], [1.3, 2.0, -1.2, 0.5], [0.8, 1.6, 1.6, 0.4], [-0.9, 2.6, -1.1, 0.46], [1.2, 3.1, 0.5, 0.36]];
-
+let coral: MeshStandardNodeMaterial | null = null;
+/** The reef on the great bell: its tips hold a light of their own. */
+const reefLook = () => {
+  if (coral) return coral;
+  const own = attribute<'vec4'>('color', 'vec4');
+  coral = new MeshStandardNodeMaterial({ roughness: 0.72 });
+  coral.colorNode = own.rgb; coral.emissiveNode = own.rgb.mul(own.a.mul(0.9).add(0.12));
+  return coral;
+};
 
 /** The Toll, as it comes out of its chest: a bell's tongue, ringed with light. */
 const TONGUE = (
@@ -98,7 +107,7 @@ function GreatBell({ run, tolled }: RunProps & { tolled: boolean }) {
         <group position={[0, height - top + 0.1, 0]}><HallView name="bellChain" water={SEA_LIGHT} /></group>
         <group position={[0, -top, 0]}>
           <HallView name="greatBell" water={SEA_LIGHT} />
-          {!tolled && CLUMPS.map(([x, y, z, s], i) => <Coral key={i} seed={i % 4} position={[x * 0.86, y, z * 0.86]} scale={s} />)}
+          {!tolled && <mesh geometry={reef()} material={reefLook()} castShadow receiveShadow />}
           <Post r={0.1} h={3} look={IRON} position={[0, 1.6, 0]} />
           <Rock position={[0, 0.1, 0]} scale={0.5} look={IRON} />
         </group>
@@ -168,20 +177,15 @@ function TideMarks() {
   ));
 }
 
-/** The island on the sanctum's wall, as steps of a hill, and its foot under the water. */
-const HILL = [[3.7, 2.68], [3.0, 3.1], [2.3, 3.55], [1.5, 4.0], [0.8, 4.4]], FOOT = [[5.4, 2.1], [6.4, 1.6], [5.2, 1.1]];
-const PANEL: Look = { kind: 'marble', color: '#3FB4C8', glow: '#1B7F98', glowing: 0.35 }, SAND: Look = { kind: 'marble', color: '#FFE2A0', glow: '#C98F3E', glowing: 0.3 }, DEEP: Look = { kind: 'marble', color: '#1F6F86' };
+const DEEP: Look = { kind: 'marble', color: '#1F6F86' };
 
-/** The sanctum's wall: an island on the sea, over it a light for each piece of the great ring (mend/arcs.ts), and an eye under the water. */
+/** The sanctum's wall: an island on the sea (mural.ts), over it a light for each piece of the great ring (mend/arcs.ts), and an eye under the water. */
 function Mural({ lit }: { lit: boolean }) {
   return (
     <group position={[0.5, 0, HALL_Z - 22.9]}>
-      <Block position={[0, 3.1, -0.02]} size={[8.6, 5.4, 0.12]} look={PANEL} />
+      <mesh position={[0, MURAL.middle, 0.05]} material={muralLook()} receiveShadow><planeGeometry args={[MURAL.wide, MURAL.tall]} /></mesh>
       {[0.42, 5.78].map((y) => <Block key={y} position={[0, y, 0.02]} size={[8.9, 0.2, 0.24]} look={GILT} />)}
       {[-4.35, 4.35].map((x) => <Block key={x} position={[x, 3.1, 0.02]} size={[0.2, 5.5, 0.24]} look={GILT} />)}
-      <Block position={[0, 2.4, 0.09]} size={[8.4, 0.1, 0.12]} look={{ ...GILT, glow: SEA_GLOW, glowing: 0.8 }} />
-      {HILL.map(([w, y]) => <Block key={y} position={[0, y, 0.09]} size={[w, 0.5, 0.2]} look={SAND} round={0.09} />)}
-      {FOOT.map(([w, y]) => <Block key={y} position={[0, y, 0.07]} size={[w, 0.54, 0.16]} look={DEEP} round={0.07} />)}
       <group position={[1.5, 1.6, 0.17]} scale={[1, 0.42, 0.3]}><Glow size={0.62} color="#FFB347" intensity={lit ? 2.6 : 1.2} /></group>
       {[-3, -1.8, -0.6, 0.6, 1.8, 3].map((x, i) => (
         <group key={x} position={[x, 5.15 + 0.22 * Math.cos(x * 0.6), 0.08]} scale={[1, 1, 0.4]}>

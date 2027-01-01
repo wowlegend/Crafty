@@ -1,7 +1,7 @@
 // outsideLook.ts: how the outside of the tower is drawn: its honey stone in courses, the turf that hangs over it, and leaves that the sun comes through and the wind moves.
 import {
   Fn, abs, attribute, clamp, dot, float, length, mix, mx_noise_float, normalGeometry, normalView, normalize, positionGeometry, positionViewDirection, positionWorld, pow, sin, smoothstep, texture, transformNormalToView, uniform,
-  cameraViewMatrix, uv, vec3, vec4, max,
+  cameraViewMatrix, normalMap, uv, vec2, vec3, vec4, max,
 } from 'three/tsl';
 import * as THREE from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
@@ -19,13 +19,38 @@ const key = () => ({
   light: uniform(new THREE.Color()).onFrameUpdate((_, u) => u.value.copy(skyFrameRef.current.keyColor).multiplyScalar(skyFrameRef.current.keyIntensity)) as N,
 });
 
+const CRUST = vec3(0.25, 0.235, 0.215);
+/** How much of the grey crust a hundred years of rain have left at a place: in stains that run the way water ran before the turn, and after it, and in drips as thin as a hand. */
+const crusted = (p: N, bump: N): N => {
+  const stain: N = mx_noise_float(vec3(p.x.mul(0.55), p.y.mul(0.09), p.z.mul(0.55))).mul(0.5).add(mx_noise_float(p.mul(0.33)).mul(0.5)), drip: N = mx_noise_float(vec3(p.x.mul(2.3), p.y.mul(0.13), p.z.mul(2.3)));
+  return smoothstep(-0.05, 0.5, stain.negate().add(drip.mul(0.5)).add(bump.y.mul(0.25)));
+};
+/** Cut stone with no courses in it: columns, cornices, the frames of windows. */
+export function oldTrims(relief: THREE.Texture): Look {
+  const m = new MeshStandardNodeMaterial({ vertexColors: true, metalness: 0 }), cut: N = texture(relief, uv().div(1.7)), bump: N = cut.xyz.mul(2).sub(1).toVar();
+  m.colorNode = mix(vec3(0.72, 0.65, 0.53), CRUST, crusted(positionGeometry, bump).mul(0.7)).mul(bump.xy.length().mul(-0.5).add(1.08));
+  m.normalNode = normalMap(cut, vec2(0.55)) as N; m.roughnessNode = float(0.84);
+  m.userData.pictures = [relief];
+  return m as Look;
+}
+/** Split slate: every plate of it stands by itself (outside.ts), and is blue, violet or a little green, with lichen on the oldest. */
+export function slates(relief: THREE.Texture): Look {
+  const m = new MeshStandardNodeMaterial({ vertexColors: true, metalness: 0 }), cut: N = texture(relief, uv().div(1.3)), p: N = positionGeometry, bump: N = cut.xyz.mul(2).sub(1).toVar();
+  const kind: N = mx_noise_float(p.mul(1.1)), moss: N = smoothstep(0.25, 0.5, mx_noise_float(p.mul(2.9).add(7)).add(bump.y.mul(0.3)));
+  const stone: N = mix(mix(vec3(0.021, 0.036, 0.062), vec3(0.034, 0.033, 0.055), smoothstep(-0.1, 0.35, kind)), vec3(0.027, 0.042, 0.048), smoothstep(0.1, 0.45, kind.negate()));
+  m.colorNode = mix(stone, vec3(0.062, 0.068, 0.042), moss.mul(0.6)).mul(bump.xy.length().mul(-0.45).add(1.1));
+  m.normalNode = normalMap(cut, vec2(0.6)) as N; m.roughnessNode = bump.x.mul(0.2).add(0.5).add(moss.mul(0.3));
+  m.userData.pictures = [relief];
+  return m as Look;
+}
+
 /** Its walls. The colour laid on them (outside.ts honey) was made for a dark photograph. */
 export function oldWalls(map: THREE.Texture, relief: THREE.Texture): Look {
   const m = new MeshStandardNodeMaterial({ vertexColors: true, metalness: 0 }), p: N = positionGeometry;
-  const { colour, normal, rough } = laidStone({ map, relief, at: p, faces: normalize(normalGeometry), toEye: transformNormalToView as (n: N) => N, course: 0.95, rough: 0.22, worn: 0.085, mixed: 0.6 });
-  // A hundred years of rain: darker stains that run the way water ran before the turn, and after it.
-  const stain: N = mx_noise_float(vec3(p.x.mul(0.55), p.y.mul(0.09), p.z.mul(0.55))).mul(0.5).add(mx_noise_float(p.mul(0.33)).mul(0.5));
-  m.colorNode = colour.mul(vec3(0.52, 0.365, 0.2)).mul(mix(vec3(0.74, 0.74, 0.78), vec3(1.05, 1.02, 0.98), smoothstep(-0.5, 0.2, stain)));
+  const { colour, normal, rough, block, bump } = laidStone({ map, relief, at: p, faces: normalize(normalGeometry), toEye: transformNormalToView as (n: N) => N, course: 0.95, rough: 0.22, worn: 0.085, mixed: 0.6, cut: 1.1, chipped: 0.06 });
+  // No two blocks came from one bed: honey, cream, some with iron in them.
+  const bed: N = mix(mix(vec3(0.5, 0.37, 0.22), vec3(0.56, 0.47, 0.34), smoothstep(0.35, 0.7, block)), vec3(0.5, 0.29, 0.15), smoothstep(0.86, 0.9, block));
+  m.colorNode = colour.mul(mix(bed, CRUST, crusted(p, bump).mul(0.75))).mul(bump.xy.length().mul(-0.45).add(1.08));
   m.normalNode = normal; m.roughnessNode = rough.add(0.18);
   m.userData.pictures = [map, relief];
   return m as Look;
