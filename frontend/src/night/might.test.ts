@@ -22,6 +22,8 @@ describe('how strong whoever is here is', () => {
     expect(mightOf(host, alone).hold).toBeGreaterThan(2);
     expect(mightOf(host, [{ self: true }, { self: false, level: 1, weapon: null }]).hold).toBe(1);
     expect(mightOf(host, [{ self: true }, { self: false, level: 12, weapon: 'Diamond Sword' }]).hold).toBeGreaterThan(2);
+    const hit = (plus?: number) => mightOf(host, [{ self: false, level: 12, weapon: 'Diamond Sword', plus }]).hit;
+    expect(hit(10), 'and how much stronger theirs was made').toBeGreaterThan(hit() * 1.2);
   });
 });
 

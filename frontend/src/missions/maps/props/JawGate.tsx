@@ -8,7 +8,7 @@ import { useGoing } from './ease.ts';
 import { useParts } from './parts.ts';
 
 const DOWN_M = 5.9, SECONDS = 2.5;
-const STONE = { kind: 'rock', look: { color: '#ffffff', shaded: true, tile: 2.1, rough: 0.8 } } as const;
+const STONE = { kind: 'rock', look: { color: '#ffffff', shaded: true, tile: 2.1, rough: 0.8, weathered: true } } as const;
 
 /** `wide` metres from post to post (the posts stand outside that, a metre and a half each), 6.9 m to the brow's top, 4.4 m clear under the upper teeth. */
 export function JawGate({ open, wide = 6 }: { open: boolean; wide?: number }) {

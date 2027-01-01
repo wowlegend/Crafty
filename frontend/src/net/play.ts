@@ -11,6 +11,7 @@ import { Vector3 } from 'three';
 import { BASE_CAPSULE, BEAST_FORMS } from '../game/beasts.js';
 import { CONTROLLER_OFFSET } from '../game/kinematicMove.js';
 import { getItemSlot } from '../game/equipment.js';
+import { plusOf, plusTold } from '../game/plus.ts';
 import type { Point, Triple } from '../types/place.ts';
 import { allowance, WORDS_PER_S } from './allowance.ts';
 import { encodeState, decodeState, hold, mobRoom, newer, P } from './codec.ts';
@@ -124,6 +125,7 @@ export interface Friend extends Player, Acting {
   away: boolean;
   beast: string | null;
   weapon: string | null;
+  plus: number;
   level: number;
   /** 0 to 1. */
   health: number;
@@ -187,7 +189,7 @@ interface Deps {
   /** This browser leads. A guest is given its id and the others by the host's welcome. */
   host: boolean;
   /** The world leads itself: a server is its host, with no player of its own, and runs every monster (src/open/leader.ts). */
-  led?: { /** So many blocks that this player put there stand. */ built?: (n: number) => void; /** How hard somebody's light blow is there (mobSync.ts). */ blowOf?: (p: Pick<Player, 'level' | 'weapon'>) => number; hands?: Hands; /** What a player may show: here a program is told of it. */ signs?: readonly string[]; /** Which of what a player's powers show the others see. */ shows?: Pass; about?: (from: PlayerId, of: PlayerId, what: Messages['about']['y']) => void; /** The village has another link now. */ renamed?: (name: string) => void; /** It has another copy: said to whoever started it. */ copied?: (copies: [at: number, blocks: number][]) => void };
+  led?: { /** So many blocks that this player put there stand. */ built?: (n: number) => void; /** How hard somebody's light blow is there (mobSync.ts). */ blowOf?: (p: Pick<Player, 'level' | 'weapon' | 'plus'>) => number; hands?: Hands; /** What a player may show: here a program is told of it. */ signs?: readonly string[]; /** Which of what a player's powers show the others see. */ shows?: Pass; about?: (from: PlayerId, of: PlayerId, what: Messages['about']['y']) => void; /** The village has another link now. */ renamed?: (name: string) => void; /** It has another copy: said to whoever started it. */ copied?: (copies: [at: number, blocks: number][]) => void };
   id?: PlayerId;
   /** This player's own. */
   card: Card;
@@ -212,7 +214,7 @@ function newFriend({ id, name, colour, a }: { id: PlayerId; name?: unknown; colo
   return {
     id, agent: a === true, self: false, name: cleanName(name), colour: isColour(colour) ? colour : id % COLOURS.length,
     x: 0, y: 0, z: 0, yaw: 0, pitch: 0, alive: false, grounded: true, dodging: false, gliding: false, rod: 0, away: false,
-    beast: null, hero: 0, armour: BARE, dyes: '', weapon: null, level: 1, health: 1, spell: null, swingAt: 0, swingStep: 0, guard: 0, heavy: false, castAt: 0, hurtAt: 0, litAt: 0, whiteAt: 0, fireAt: 0, act: 0, acts: 0, actMs: 0,
+    beast: null, hero: 0, armour: BARE, dyes: '', weapon: null, plus: 0, level: 1, health: 1, spell: null, swingAt: 0, swingStep: 0, guard: 0, heavy: false, castAt: 0, hurtAt: 0, litAt: 0, whiteAt: 0, fireAt: 0, act: 0, acts: 0, actMs: 0,
     emote: null, deck: null, seen: false, ways: {},
     track: [], slip: { x: 0, y: 0, z: 0 }, ahead: Infinity, behind: BEHIND_MS, swings: null, casts: null, hurts: null, emoteAt: -Infinity, pointAt: -Infinity, jumpedAt: [-Infinity, -Infinity], dressedAt: -Infinity, grewAt: -Infinity, turned: {}, goes: false,
   };
@@ -313,17 +315,18 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
   /** What changes seldom goes over the sure channel, when it does. */
   function look() {
     const s = useGameStore.getState();
-    const l: Messages['look'] = { w: s.equipment?.weapon ?? null, l: s.level, b: s.beastFormActive ? s.activeBeastForm : GameMethods.powers?.body() ?? null, h: useOwnHero.getState().hero, a: inHat(armourLook(s.equipment), useOwnLook.getState().look.hat), c: lookCode(useOwnLook.getState().look) };
+    const l: Messages['look'] = { w: s.equipment?.weapon ?? null, p: plusOf(s.weaponTemper, s.equipment?.weapon) || undefined, l: s.level, b: s.beastFormActive ? s.activeBeastForm : GameMethods.powers?.body() ?? null, h: useOwnHero.getState().hero, a: inHat(armourLook(s.equipment), useOwnLook.getState().look.hat), c: lookCode(useOwnLook.getState().look) };
     const text = JSON.stringify(l);
     if (text === lastLook) return;
     lastLook = text;
     if (host) for (const f of friends) send(f.id, { t: 'look', ...l, i: 0 }); else send(0, { t: 'look', ...l });
   }
-  function wear(f: Friend, { w, l, b, h, a, c }: Heard<'look'>) {
+  function wear(f: Friend, { w, p, l, b, h, a, c }: Heard<'look'>) {
     f.hero = heroIndex(h);
     f.armour = armourTold(a);
     f.dyes = lookCode(lookTold(c));
     f.weapon = typeof w === 'string' && getItemSlot(w) === 'weapon' ? w : null;
+    f.plus = f.weapon ? plusTold(p) : 0;
     f.beast = typeof b === 'string' && (Object.hasOwn(BEAST_FORMS, b) || b === 'giant' || b === 'dragon') ? b : null;
     const level = levelOf(l), now = performance.now();
     if (level === f.level || (f.look && (level < f.level || now - f.grewAt < GROWS_MS))) return false;
@@ -340,7 +343,7 @@ export function createPlay({ host, led, id = 0, card, changed, said = () => {}, 
     if (now - f.dressedAt < DRESS_MS) return;
     const was = JSON.stringify(f.look), moved = wear(f, l);
     f.asked = levelOf(l.l) > f.level ? l : null;
-    f.look = { w: f.weapon, l: f.level, b: f.beast, h: f.hero, a: f.armour, c: f.dyes };
+    f.look = { w: f.weapon, p: f.plus || undefined, l: f.level, b: f.beast, h: f.hero, a: f.armour, c: f.dyes };
     if (JSON.stringify(f.look) === was) return;
     f.dressedAt = now;
     if (moved) publish();

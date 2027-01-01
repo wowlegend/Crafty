@@ -183,10 +183,11 @@ export const fierceness = (night: number, hold = 1) => grown(FIERCE, night, hold
 /**
  * How a night eases for whoever is hard put to it, times all that: each wave answers what the last one cost them. What is left of
  * their health, down to `end`, is shared out over the waves still to come; a wave that took more than its share is followed by
- * a gentler one, down to `least`, and one that hardly touched them by one nearer to its whole weight. Never past that: whoever is too strong for a
- * night has earned it, and picks a deeper one. On a step of the dark it eases less, `aStep` each, and from the fifth on not at all.
+ * a gentler one, down to `least`, and one that hardly touched them by one nearer to its whole weight. Never past that on a night nobody chose: whoever is too strong
+ * for it has earned it, and picks a deeper one. On a step of the dark it eases less, `aStep` each, and from the fifth on not at all; and there one that hardly touched
+ * them is followed by a heavier one, `deep` a step past its weight at the most: a hero with the best blade there is stood at four fifths of their health all night on the ninth.
  */
-export const PRESS = Object.freeze({ least: 0.45, aStep: 0.11, most: 1, end: 0.35, eases: 0.6, grows: 1.13, late: 0.88, kept: 0.6 });
+export const PRESS = Object.freeze({ least: 0.45, aStep: 0.11, most: 1, deep: 0.1, end: 0.35, eases: 0.6, grows: 1.13, deepGrows: 1.35, late: 0.88, kept: 0.6 });
 export interface Toll {
   /** The health of whoever has least, 0 to 1: when the last wave came, at its worst since, and now. */
   had: number; low: number; left: number;
@@ -197,8 +198,8 @@ export interface Toll {
 }
 export function nextPress(press: number, { had, low, left, waves, late }: Toll, step = 0) {
   const share = (left - PRESS.end) / Math.max(1, waves), cost = Math.max(0.01, had - low);
-  const by = Math.min(PRESS.grows, Math.max(PRESS.eases, share / cost));
-  return Math.min(PRESS.most, Math.max(PRESS.least + PRESS.aStep * step, press * by * (late ? PRESS.late : 1)));
+  const by = Math.min(step > 0 ? PRESS.deepGrows : PRESS.grows, Math.max(PRESS.eases, share / cost));
+  return Math.min(PRESS.most + PRESS.deep * step, Math.max(Math.min(PRESS.most, PRESS.least + PRESS.aStep * step), press * by * (late ? PRESS.late : 1)));
 }
 /** What later nights do to the pace, a night: seconds off the breath and off the longest wait, and the least of each. */
 const QUICKEN = Object.freeze({ breath: 0.2, wait: 1, leastBreath: 2.5, leastWait: 20 });

@@ -12,6 +12,7 @@ import { buildsInWater } from './builds.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.ts';
 import { dockSolids, planks } from '../sea/dock.ts';
 import { seaHere } from '../sea/seaHere.js';
+import { waveStands } from '../world/standingWaveHere.ts';
 import { seaToWorld } from '../sea/pirateSea.js';
 import { company } from '../net/company.ts';
 import { setFriends, type Player } from '../net/players.ts';
@@ -260,4 +261,25 @@ it('a friend who comes in while she is at sea comes aboard; one who is back wher
     for (let i = 0; i < 4; i++) frame();
     expect(shipDoor.aboard()).toBe(false);
   } finally { company.role = 'solo'; company.cameBack = null; setFriends([], 0); shipDoor.leave(); }
+});
+
+it('moored where the frozen wave has come to stand, she lies at her berth again: at once, or when whoever is aboard has stepped off', () => {
+  GameMethods.ship = shipDoor;
+  setActive(true);
+  useGameStore.setState({ isAlive: true, playerRigidBodyRef: { current: body } as never, gameCamera: camera });
+  const { berth } = seaHere().cove, bay = { x: -222, z: -92, yaw: 0 }, from = () => Math.hypot(shipDoor.hull().x - berth.x, shipDoor.hull().z - berth.z);
+  for (const aboard of [false, true]) {
+    waveStands(null);
+    Object.assign(at, { x: 0, y: 60, z: 0 });
+    frame(); frame();
+    shipDoor.moor(bay);
+    frame();
+    if (aboard) { Object.assign(at, shipDoor.onShip({ x: HELM.x, y: DECK.quarter + 1, z: HELM.z + 1 }, new THREE.Vector3())); camera.position.set(at.x, at.y, at.z); frame(); frame(); }
+    expect(shipDoor.aboard()).toBe(aboard);
+    waveStands({ x: bay.x, z: bay.z, fx: 0.924, fz: 0.383 });
+    frame(); frame();
+    if (aboard) { expect(from(), 'not from under their feet').toBeGreaterThan(50); Object.assign(at, { x: 0, y: 60, z: 0 }); camera.position.set(0, 60, 0); frame(); frame(); frame(); }
+    expect(from()).toBeLessThan(2);
+  }
+  waveStands(null);
 });

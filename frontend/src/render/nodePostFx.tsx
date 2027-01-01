@@ -6,7 +6,7 @@ import {
 } from 'three/webgpu';
 import type { Float, Vec2, Vec3, Vec4 } from '../types/nodes.ts';
 import {
-  Fn, Loop, uniform, vec2, vec3, vec4, float, int, uv, distance, smoothstep, min, mix, clamp, pow, step, select, nodeObject,
+  Fn, Loop, uniform, vec2, vec3, vec4, float, int, uv, distance, smoothstep, max, min, mix, clamp, pow, step, select, nodeObject,
   toneMappingExposure, renderOutput, mrt, output as colourOutput, velocity, diffuseColor, normalViewGeometry, packNormalToRGB,
   unpackRGBToNormal, sample, rtt, texture,
 } from 'three/tsl';
@@ -38,6 +38,7 @@ import { treesOver } from '../world/roofOver.ts';
 import { crowns } from './sward/crowns.ts';
 import { isHouse, villageToCome } from './firstVillage.ts';
 import { onGraphicsBack } from './graphicsBack.ts';
+import { allNew, isAllNew } from '../utils/turns.ts';
 import { drawWhole } from './afterThrow.ts';
 import { stageDraws, untilBuilt, type Passes, type StagedRenderer } from './stagedDraws.ts';
 import { realDelta, worldDelta } from '../game/worldClock.ts';
@@ -202,14 +203,20 @@ export class DepthWriterNode extends Node<'float'> {
   }
 }
 
-/** 0 for an overlay that hardly moves and says so (`userData.still`: the sea of mist), and 1 for every other: what is seen through one keeps its history. */
+/** From how much light a glow is all there, in the picture's own measure. */
+const GLOWS = 0.2;
+const addsLight = (m: { blending?: THREE.Blending; blendDst?: number } | null | undefined) => m?.blending === THREE.AdditiveBlending || (m?.blending === THREE.CustomBlending && m.blendDst === THREE.OneFactor);
+/** 0 for an overlay that hardly moves and says so (`userData.still`: the sea of mist), and 1 for every other: what is seen through one keeps its history.
+ *  One that only adds light is there as far as it adds any: the dark corners of a glow's square left a square of restless grass round it. */
 export class LivelyNode extends Node<'float'> {
   constructor() {
     super('float');
   }
 
   override setup(builder: NodeBuilder) {
-    return float(builder.material?.userData.still ? 0 : 1);
+    const { material } = builder;
+    if (material?.userData.still) return float(0);
+    return addsLight(material) ? clamp(max(max(colourOutput.r, colourOutput.g), colourOutput.b).div(GLOWS), 0, 1).pow(2) : float(1);
   }
 }
 
@@ -221,9 +228,8 @@ export class CoverNode extends Node<'float'> {
   }
 
   override setup(builder: NodeBuilder) {
-    const { depthWrite, blending, blendDst } = builder.material ?? {};
-    if (depthWrite !== false) return float(1);
-    return blending === THREE.AdditiveBlending || (blending === THREE.CustomBlending && blendDst === THREE.OneFactor) ? float(0) : clamp(colourOutput.a, 0, 1);
+    if (builder.material?.depthWrite !== false) return float(1);
+    return addsLight(builder.material) ? float(0) : clamp(colourOutput.a, 0, 1);
   }
 }
 
@@ -602,26 +608,30 @@ const scheduler = (globalThis as { scheduler?: { postTask?(run: () => void, how:
 const whenNothingWaits = (run: () => void) => { if (scheduler?.postTask) void scheduler.postTask(run, { priority: 'background' }); else setTimeout(run, 0); };
 
 type StagedChain = PostChain & { pipeline: RenderPipeline; stage: ReturnType<typeof stageDraws> | null; built: (() => boolean) | null; gone: boolean; again: boolean; warmed: boolean; stood: number; /** It has drawn a frame of play on this card. */ drew: boolean };
+/** A card that took a lost one's place builds all there is before the picture is shown again (game/contextRecovery.ts). */
+const comesBack = () => useGameStore.getState().graphicsReturning && isAllNew();
+const everything = () => true;
 /** Builds some of what the picture waits for, and goes on between frames until nothing does. */
 function warm(chain: StagedChain, gl: WebGPURenderer) {
   const { stage, built, pipeline } = chain;
-  if (chain.gone || !stage || !built) return;
+  if (chain.gone || !stage || !built || (gl as unknown as { _isDeviceLost?: boolean })._isDeviceLost) return;
   let quads = quadMaterials(chain);
   const first = !useGameStore.getState().worldDrawn;
   chain.bloom.held = first;
-  stage.warm(WARM_MS, { has: (m) => quads.has(m) || (quads = quadMaterials(chain)).has(m) }, first ? comesFirst : undefined);
+  stage.warm(WARM_MS, { has: (m) => quads.has(m) || (quads = quadMaterials(chain)).has(m) }, first ? comesFirst : comesBack() ? everything : undefined);
   drawWhole(pipeline, chain.world.scene);
   chain.warmed = true;
   const left = stage.waiting().size > 0;
   markShadowWorldChanged(); // a shadow map draws nothing it is not due to, and this frame's drew nothing at all
   if (!useGameStore.getState().worldDrawn && chain.stood > STANDS && built() && !villageToCome()) { useGameStore.setState({ worldDrawn: true }); stage.play(late(chain)); return; }
+  if (!left) allNew(false);
   if (!left || chain.again) return;
   chain.again = true;
   // Behind all else that waits for the page: what the picture is made of comes in many short steps, and each stood behind one of these.
   whenNothingWaits(() => {
     chain.again = false;
     const { worldDrawn, atTitle } = useGameStore.getState();
-    if (worldDrawn && !atTitle) return;
+    if (worldDrawn && !atTitle && !comesBack()) return;
     (gl as unknown as { _nodes: { nodeFrame: { update(): void } } })._nodes.nodeFrame.update(); // a pass draws once for each of these
     warm(chain, gl);
   });
@@ -725,15 +735,16 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     if (chain.ambient) driveAmbient(chain.ambient, q, state.camera);
     const hidden = st.submerged && state.camera.position.y < SEA_LEVEL ? 1 : inTheDark(); // under water its own light hangs in it, and the shore's trees throw none down there
     driveAir(chain.air, off?.has('air') ? 0 : airThick(skyFrameRef.current, crowns.count, hidden), state.camera, roofed(skyFrameRef.current, treesOver(state.camera.position.x, state.camera.position.y, state.camera.position.z), hidden), realDelta(delta));
+    const back = comesBack();
     if (chain.shafts) {
       const { shafts } = chain;
       if (!chain.stage) shafts.shown = 1;
       driveSunShafts(shafts, q, state.camera, shaftStrength(skyFrameRef.current.sunDir[1]) * (1 - inTheDark()) * Math.max(shafts.shown, SPECK), shafts.shown < 1);
-      if (shafts.shown === 0 && shafts.uniforms.on.value > 0 && !shaftsTurn(chain, st.atTitle)) shafts.uniforms.on.value = 0;
+      if (shafts.shown === 0 && shafts.uniforms.on.value > 0 && !shaftsTurn(chain, st.atTitle || back)) shafts.uniforms.on.value = 0;
     }
     chain.bloom.updateBeforeType = off?.has('glow') ? 'none' : 'frame';
-    if (!chain.stage) { chain.bloom.shown.value = 1; drawWhole(chain.pipeline, chain.world.scene); return; }
-    if (st.worldDrawn && !st.atTitle) {
+    if (!chain.stage) { allNew(false); chain.bloom.shown.value = 1; drawWhole(chain.pipeline, chain.world.scene); return; }
+    if (st.worldDrawn && !st.atTitle && !back) {
       if (chain.warmed) chain.stage.play(late(chain));
       chain.warmed = chain.bloom.held = false;
       drawWhole(chain.pipeline, chain.world.scene);
@@ -747,7 +758,7 @@ function NodePostChain({ sun, withAmbient, budgetDpr }: { sun: THREE.Mesh | null
     chain.stood = st.isSpawnChunkLoaded && !st.resumeSpawn ? chain.stood + 1 : 0;
     // Nobody sees this frame. One drawn whole now and then sends the card what has changed since, so the first of play need not.
     const now = performance.now();
-    if (st.worldDrawn && chain.stage.waiting().size === 0 && now - whole.current > UNSEEN_MS) { whole.current = now; chain.bloom.held = false; chain.stage.play(late(chain)); drawWhole(chain.pipeline, chain.world.scene); showGlow(chain, GLOW_IN); showShafts(chain, SHAFTS_IN); chain.warmed = false; }
+    if (!back && st.worldDrawn && chain.stage.waiting().size === 0 && now - whole.current > UNSEEN_MS) { whole.current = now; chain.bloom.held = false; chain.stage.play(late(chain)); drawWhole(chain.pipeline, chain.world.scene); showGlow(chain, GLOW_IN); showShafts(chain, SHAFTS_IN); chain.warmed = false; }
     else warm(chain, get().gl as unknown as WebGPURenderer);
   }, 1);
   return null;

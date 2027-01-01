@@ -348,6 +348,8 @@ export type LootDrop = Pickup & {
   made?: CrateMade;
   /** What it holds is no less than this. */
   least?: Rarity;
+  /** How strong the dark has made it (game/plus.ts). */
+  plus?: number;
   step?: DropStep;
   /** The player's blows on it: how many, its age at the last, what it holds, its age as it broke, whether that was told, and whether a friend's goes without its light (night/crateBreak.ts). */
   strike?: { n: number; at: number; readonly won: CrateHeld; burstAt?: number; told?: boolean; dim?: boolean };

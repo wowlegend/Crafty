@@ -9,7 +9,8 @@ import type { Flat, Triple } from '../types/place.ts';
 import { EVENTS, type Events, type on } from '../game/eventBus.ts';
 import { isBloodRank } from '../game/eliteRank.js';
 import { killCoins } from '../game/killCoins.js';
-import { nightPays } from '../game/dark.ts';
+import { leavesAt, nightPays } from '../game/dark.ts';
+import type { Rarity } from '../game/weapons.ts';
 import { tallied } from './tally.ts';
 
 interface Deps {
@@ -17,7 +18,7 @@ interface Deps {
   setState: (patch: Partial<GameState>) => void;
   /** Coins on the ground (night/spoils.ts). */
   spill: (coins: number, at: Triple) => void;
-  dropCrate: (at: Triple, away?: Flat | null, wait?: number, made?: CrateMade) => void;
+  dropCrate: (at: Triple, away?: Flat | null, wait?: number, made?: CrateMade, holds?: { least?: Rarity; plus?: number }) => void;
   /** A lord is here, so a crate may fall soon. */
   crateComing?: () => void;
   play?: (voice: VoiceName, at: Triple) => void;
@@ -44,7 +45,7 @@ function makeBloodPay({ getState, setState, spill, dropCrate, crateComing, play 
       setState({ bloodTally: tallied(getState(), coins, lord ? 1 : 0) });
       spill(coins, at);
       if (lord) {
-        dropCrate(at, mob.hitDirection, 0, 'lord');
+        dropCrate(at, mob.hitDirection, 0, 'lord', leavesAt(getState().dark?.step ?? 0));
         say('notice.blood.lordFell', 'reward', { each: true });
       }
       return true;

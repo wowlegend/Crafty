@@ -6,7 +6,7 @@ import { mergeStrings } from '../../night/nightStrings.js';
 import { BOND_STRINGS } from '../../i18n/bondStrings.ts';
 import { POWER_STRINGS } from '../../i18n/powerStrings.ts';
 import { Drawn, Key } from '../primitives/index.ts';
-import { usePad } from '../../input/pad.ts';
+import { keyName, usePad } from '../../input/pad.ts';
 import { isTouchDevice } from '../../input/touchDevice';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { TIERS, familyOf, placeOf, type Rune } from '../../powers/runes.ts';
@@ -39,11 +39,15 @@ export function changes(s: Stone, t: (key: Line, vars?: Record<string, string>) 
 
 function Looked({ s }: { s: Stone }) {
   const t = useT(), c = s.c, more = changes(s, t as never);
+  const place = isCurse(c) ? null : placeOf(c as Rune), fresh = useGameStore((g) => g.level < 9), pad = usePad();
+  // What a heavy blow is, and how a spell is held, for whoever is offered one before they have been told.
+  const how = !fresh || isTouchDevice() && !pad ? null : place === 'heavy' ? t('stones.how.heavy', { attack: pad ? keyName('LMB') : t('stones.how.mouse') }) : place === 'great' ? t('stones.how.great') : null;
   const families = useGameStore((g) => Object.keys(g.runeBook.owned).length > 0); // a family is nothing to know of before there are two runes to go together
   return (
     <div className="stone-say halo" data-testid="stone-say" data-rune={c} key={c} style={tone(isCurse(c) ? CURSE_TONE : FAMILY_TONE[familyOf(c)])}>
       <small>{isCurse(c) ? t('curse.title') : <><Drawn glyph={familyGlyph(familyOf(c))} size={15} />{t(`stones.for.${placeOf(c as Rune)}`)}{families && ` \u00B7 ${t(`family.${familyOf(c)}`)}`}</>}</small>
       <p>{t((isCurse(c) ? `curse.${c}.what` : `rune.${c}.what`) as Line)}</p>
+      {how && <b data-testid="stone-how">{how}</b>}
       {more && <b data-wakes={more.wakes || undefined}>{more.text}</b>}
       {more?.what && <p className="stone-wakes">{more.what}</p>}
       {s.stir.idle && <b data-testid="stone-idle">{t('stones.idle', { what: idleNames(s.stir.idle, t) })}</b>}

@@ -25,15 +25,17 @@ const FIRST = computeEffective(levelAttributes(1), { weapon: STARTING_BLADE }, E
 const FIRST_BLOW = getWeaponBaseDamage(STARTING_BLADE) + FIRST.strength * 1.5;
 const FIRST_HEALTH = deriveMaxStats(1, FIRST).maxHealth;
 
+/** What somebody's own weapon gives a blow, as their page says it. */
+const bladeOf = ({ weapon, plus }: Partial<Pick<Player, 'weapon' | 'plus'>>) => getWeaponBaseDamage(weapon, weapon && plus ? { [weapon]: plus } : null);
 /** The light blow of whoever is here, their mean, times a beginner's. */
-export const blowsOf = (s: GameState, here: readonly Partial<Pick<Player, 'self' | 'level' | 'weapon'>>[]) =>
-  here.reduce((n, p) => n + (p.self !== false ? playerBlow(s) : getWeaponBaseDamage(p.weapon) + levelAttributes(p.level ?? 1).strength * 1.5), 0) / Math.max(1, here.length) / FIRST_BLOW;
+export const blowsOf = (s: GameState, here: readonly Partial<Pick<Player, 'self' | 'level' | 'weapon' | 'plus'>>[]) =>
+  here.reduce((n, p) => n + (p.self !== false ? playerBlow(s) : bladeOf(p) + levelAttributes(p.level ?? 1).strength * 1.5), 0) / Math.max(1, here.length) / FIRST_BLOW;
 
 /** The highest level a person comes to, for one that nobody can check; and this near the Hearth somebody has to do with its night, metres. */
 const HIGHEST = 30;
 export const NEAR_M = 60;
 /** The light blow of somebody whose page only says what they are. */
-export const toldBlow = (p: Partial<Pick<Player, 'level' | 'weapon'>>) => getWeaponBaseDamage(p.weapon) + levelAttributes(Math.min(HIGHEST, p.level ?? 1)).strength * 1.5;
+export const toldBlow = (p: Partial<Pick<Player, 'level' | 'weapon' | 'plus'>>) => bladeOf(p) + levelAttributes(Math.min(HIGHEST, p.level ?? 1)).strength * 1.5;
 /** Strangers, met as one: the blow is the middle one of theirs who stand by the Hearth (`from` it), so that no one of them, who may say anything of themselves,
  *  makes the night what it is for the others. */
 export function strangersMight(here: readonly Pick<Player, 'level' | 'weapon' | 'x' | 'z'>[], from: Flat): Might {
@@ -73,12 +75,12 @@ export const leastHealth = (s: GameState, here: readonly Partial<Pick<Player, 's
 
 /** Whoever is here, met as one: the blow is their mean, and what they stand up to is the frailest one's, so a friend on their
  *  first day is not killed by what suits their host. A friend's armour is not known here. */
-export function mightOf(s: GameState, here: readonly Partial<Pick<Player, 'self' | 'level' | 'weapon'>>[]): Might {
+export function mightOf(s: GameState, here: readonly Partial<Pick<Player, 'self' | 'level' | 'weapon' | 'plus'>>[]): Might {
   let blows = 0, hold = Infinity;
   for (const p of here) {
     const own = p.self !== false;
     const stats = own ? s.getEffectiveAttributes() : levelAttributes(p.level ?? 1);
-    blows += own ? playerBlow(s) : getWeaponBaseDamage(p.weapon) + stats.strength * 1.5;
+    blows += own ? playerBlow(s) : bladeOf(p) + stats.strength * 1.5;
     hold = Math.min(hold, wholeOf(s, p) * (1 + (stats.armor || 0) / 100));
   }
   return here.length ? { hit: Math.max(1, blows / here.length / FIRST_BLOW), hold: Math.max(1, hold / FIRST_HEALTH) } : NOVICE;

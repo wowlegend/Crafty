@@ -47,10 +47,17 @@ function field(px: number, y: number, z: number) {
   return d + 0.16 * lump(px, y, z, 1) + 0.05 * lump(px * 3, y * 3, z * 3, 4) + 0.22 * seam;
 }
 
+/** The same as rain and wind have left it, for the drawn one alone: beds that stand out by a hand, channels down the forehead, and two cracks one could put an arm in. */
+function worn(x: number, y: number, z: number) {
+  const beds = 0.17 * sin(y * 2.3 + 0.8 * sin(x * 0.21 + z * 0.17)), run = max(0, abs(sin(x * 1.15 + 0.5 * sin(y * 0.45) + 0.3)) - 0.72) * 0.9 * min(1, max(0, (y - 22) / 5));
+  const crack = (at: number, from: number) => 0.55 * max(0, 1 - abs(x - at - 1.1 * sin(y * 0.62 + at) - 0.45 * sin(y * 1.7)) / 0.5) * min(1, max(0, (y - from) / 2));
+  return field(x, y, z) + beds * 0.8 + run - 0.1 + crack(4.2, 25.5) + crack(-6.6, 23.8);
+}
+
 const LO: P = [-17, 10.6, -1], HI: P = [17, 36, 17.5];
 
-/** The face as a mesh of cells `cell` metres wide, with `color` baked in: pale bone, dark where the light does not reach. */
-function build(cell: number): THREE.BufferGeometry {
+/** The face as a mesh of cells `cell` metres wide, with `color` baked in: weathered stone, dark where the light does not reach. */
+function build(cell: number, field: (x: number, y: number, z: number) => number): THREE.BufferGeometry {
   const n = [0, 1, 2].map((i) => Math.ceil((HI[i] - LO[i]) / cell) + 1), at = (i: number, j: number, k: number) => i + n[0] * (j + n[1] * k);
   const f = new Float32Array(n[0] * n[1] * n[2]);
   for (let k = 0; k < n[2]; k++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) f[at(i, j, k)] = field(LO[0] + i * cell, LO[1] + j * cell, LO[2] + k * cell);
@@ -80,7 +87,7 @@ function build(cell: number): THREE.BufferGeometry {
     if (s !== f[at(i, j, k + 1)] < 0) quad(slot[at(i - 1, j - 1, k)], slot[at(i, j - 1, k)], slot[at(i, j, k)], slot[at(i - 1, j, k)], !s);
   }
   const g = new THREE.BufferGeometry(), count = pos.length / 3, nor = new Float32Array(pos.length), col = new Float32Array(pos.length);
-  const bone = new THREE.Color('#F2E6C8'), deep = new THREE.Color('#3B2F2A'), stain = new THREE.Color('#A8946C'), moss = new THREE.Color('#7F9A54'), c = new THREE.Color();
+  const bone = new THREE.Color('#E4DDCF'), deep = new THREE.Color('#2B2320'), stain = new THREE.Color('#958A78'), moss = new THREE.Color('#6F8F3A'), c = new THREE.Color();
   const e = cell * 0.4, u = new THREE.Vector3();
   for (let i = 0; i < count; i++) {
     const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
@@ -91,7 +98,8 @@ function build(cell: number): THREE.BufferGeometry {
     const hole = max(0, min(1, 1.25 - hypot((abs(x) - SOCKET[0]) / SOCKET_R[0], (y - SOCKET[1]) / SOCKET_R[1]))) * max(0, min(1, (13.4 - z) / 4));
     c.copy(stain).lerp(bone, min(1, 0.2 + open));
     c.lerp(stain, 0.5 * max(0, 1 - abs(sin(x * 1.7 + sin(y * 0.3)) * 3)) * max(0, min(1, (19 - y) / 4)));
-    c.lerp(moss, max(0, min(1, (y - 32.2 + 0.8 * sin(x * 0.9)) / 1.8)) * 0.8);
+    // Moss lies on whatever looks up, thickest over the crown.
+    c.lerp(moss, max(0, min(1, (nor[i * 3 + 1]! - 0.5 + 0.18 * sin(x * 1.3 + z * 0.9) + max(0, y - 31) * 0.07) * 3)) * 0.85);
     c.lerp(deep, max(0, min(1, hole * 2.4 + nose)));
     c.toArray(col, i * 3);
   }
@@ -103,4 +111,4 @@ function build(cell: number): THREE.BufferGeometry {
 }
 
 /** The face as it is drawn, and as it is walked into. */
-export const face = stocked('skull', () => build(0.5)), solid = stocked('skull walked', () => build(1));
+export const face = stocked('skull', () => build(0.5, worn)), solid = stocked('skull walked', () => build(1, field));

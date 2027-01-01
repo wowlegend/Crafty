@@ -26,6 +26,7 @@ import { makeSway, stepSway } from './handSway.ts';
 import { GameMethods } from '../GameMethods';
 import { HERO_HANDS } from './heroHands.ts';
 import { useOwnHero } from '../game/heroes.ts';
+import { marksOn } from '../game/plus.ts';
 import { frameScale, swingPose, swingFit, chargePose, chargeFit, castPose, ELBOW, type HandPose } from './handPose.ts';
 
 /** The light at the wand's tip, by the spell in hand. */
@@ -475,7 +476,8 @@ export const StableMagicHands = ({ selectedBlock, attackType, attackStartTime, w
   const holdsBlock = shownAttack !== 'spell' && !!selectedBlock && !blade?.pair && !arena;
   leftHoldsRef.current = holdsBlock;
   const rest = blade ? HELD_REST.weapon : HELD_REST.wand;
-  const alive = heldModel && blade?.slug && heldModel.kit.LIVES[blade.slug] && <heldModel.kit.BladeLife slug={blade.slug} edge={edgeOf(blade)} inHand />;
+  const mark = useGameStore((s) => marksOn(s.weaponTemper, s.equipment.weapon));
+  const alive = heldModel && blade && heldModel.kit.lives(blade.slug, mark) && <heldModel.kit.BladeLife slug={blade.slug} mark={mark} edge={edgeOf(blade)} inHand />;
 
   return (
     <group ref={swayRef}>

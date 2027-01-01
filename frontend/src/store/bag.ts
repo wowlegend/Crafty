@@ -7,7 +7,8 @@ import { sellLoot } from '../game/merchant.ts';
 import { deriveMaxStats } from '../game/progression.ts';
 import { RELIC_PLACES, relicPlaces, type RelicName, type RelicPlace } from '../game/relics.ts';
 import { STARTING_BAG, STARTING_BLADE } from '../game/startingBag.ts';
-import { giantOf, type GiantName, type WeaponName, type Rarity } from '../game/weapons.ts';
+import { giantOf, type WeaponName, type Rarity } from '../game/weapons.ts';
+import { madeAtLeast, nextPlus, type Tempers } from '../game/plus.ts';
 import { NO_WONDERS, SETS_FOR, found, put, wonderFrom, type Source, type Wonder, type Wonders } from '../game/wonders.ts';
 import { resolvePlacement } from '../world/placementEconomy.ts';
 import type { Chest, Counts, GameState, GetState, SetState, Slice, Slot, WornPlace } from './gameState.ts';
@@ -28,8 +29,8 @@ export interface BagFields {
   equipment: Record<Slot, ItemName | null> & { [P in Exclude<RelicPlace, 'relic'>]?: ItemName | null };
   relicTiers: Partial<Record<RelicName, number>>;
   crates: Crates;
-  /** How far each giant weapon is tempered. */
-  weaponTemper: Partial<Record<GiantName, number>>;
+  /** How much stronger each weapon has been made (game/plus.ts). */
+  weaponTemper: Tempers;
   /** The wonders found, and those in each weapon (game/wonders.ts). */
   wonders: Wonders;
   inventory: { blocks: Counts; tools: Counts; magic: Counts };
@@ -41,7 +42,8 @@ export interface BagTakes {
   sellToMerchant: [item: ItemName];
   buyForgeOffer: [offer: { id: string }];
   setFrostCharge: [charge: number];
-  forgeGiant: [weapon: WeaponName];
+  forgeGiant: [weapon: WeaponName, away?: boolean];
+  strengthen: [weapon: ItemName, away?: boolean];
   findWonder: [from: Source, weapon: string, first?: Wonder];
   putWonder: [weapon: string, at: number, wonder: Wonder | null];
   /** `away`: in a friend's world, whose chests are not theirs. */
@@ -155,8 +157,8 @@ export const bag = (set: SetState, get: GetState) => ({
     const state = get();
     const r = forgeBuy({ inventory: state.inventory, coins: state.coins, equipment: state.equipment, relicTiers: state.relicTiers, weaponTemper: state.weaponTemper, chests: state.chests }, offer);
     if (!r.ok) return r;
-    const { inventory, coins, equipment, relicTiers } = r.state;
-    set({ inventory, coins, equipment, relicTiers, ...(equipment !== state.equipment ? worn(state, equipment) : null) });
+    const { inventory, coins, equipment, relicTiers, weaponTemper } = r.state;
+    set({ inventory, coins, equipment, relicTiers, weaponTemper, ...(equipment !== state.equipment ? worn(state, equipment) : null) });
     return r;
   },
   // One drop to the merchant (game/merchant.ts): it leaves the bag and is paid for, or nothing changes.
@@ -167,7 +169,7 @@ export const bag = (set: SetState, get: GetState) => ({
     return r.ok;
   },
 
-  // The weapon crates (game/crates.ts): what this player has opened, and how far each giant weapon is tempered.
+  // The weapon crates (game/crates.ts): what this player has opened, and how much stronger each weapon has been made.
   crates: EMPTY_CRATES,
   weaponTemper: {},
   wonders: NO_WONDERS,
@@ -181,8 +183,8 @@ export const bag = (set: SetState, get: GetState) => ({
     return true;
   },
   // The weapon is in the bag before the reel turns, so nothing that stops the reel loses it. `copies` counts this one; null with no crate.
-  // `lies`: one that lies in the world, and not in the bag.
-  openCrate: (lies = false, least?: Rarity) => {
+  // `lies`: one that lies in the world, and not in the bag; `plus`: how strong the dark has made what is in it.
+  openCrate: (lies = false, least?: Rarity, plus = 0) => {
     const s = get();
     const have = lies ? s.cratesOut : Math.floor(s.inventory.blocks[CRATE] || 0);
     if (have < 1) return null;
@@ -197,6 +199,7 @@ export const bag = (set: SetState, get: GetState) => ({
       set({ crates, inventory: { ...s.inventory, blocks } });
     }
     get().addToInventory(weapon.name);
+    if (plus) set((now) => ({ weaponTemper: madeAtLeast(now.weaponTemper, weapon.name, plus) }));
     return { weapon, isNew, copies: had + 1, wonder: get().findWonder('crate', weapon.name) };
   },
   // `weapon` was found at `from`, or took part in a deed there, with a wonder of that place in it (`first`, if nobody here has seen it): which, how great it is now, and whether that weapon had room. Null where the place has none left.
@@ -214,10 +217,17 @@ export const bag = (set: SetState, get: GetState) => ({
     set({ wonders: next, coins: coins - price });
     return true;
   },
+  // Mara makes a weapon one stronger, for coins (game/plus.ts). False, and nothing changed, where she goes no further or it cannot be paid.
+  strengthen: (name, away = false) => {
+    const { weaponTemper, dark, coins } = get(), next = nextPlus(weaponTemper, dark, name, away);
+    if (!next || coins < next.price) return false;
+    set({ weaponTemper: madeAtLeast(weaponTemper, name, next.to), coins: coins - next.price });
+    return true;
+  },
   // Two of `name` into its giant, or a spare into the giant already owned. Answers what was made, or null.
-  forgeGiant: (name) => {
+  forgeGiant: (name, away = false) => {
     const state = get();
-    const r = forgeCopies(state, name);
+    const r = forgeCopies(state, name, away);
     if (!r) return null;
     set({ inventory: r.inventory, equipment: r.equipment, weaponTemper: r.weaponTemper, ...(r.equipment !== state.equipment ? worn(state, r.equipment) : null) });
     return r.offer;

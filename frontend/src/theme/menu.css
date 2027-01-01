@@ -85,6 +85,10 @@
 .bag-item:hover .slot, .bag-item:focus-visible .slot, .bag-item[aria-current='true'] .slot { --w: 2px; --edge: rgb(var(--ui-accent-raise)) !important; }
 .bag-item:focus-visible { outline: none; }
 .bag-n { position: absolute; right: 7px; bottom: 4px; font: 600 16px/1 theme('fontFamily.display'); color: rgb(var(--ui-text)); text-shadow: 0 1px 2px rgb(var(--ui-ink)), 0 0 5px rgb(var(--ui-ink)); font-variant-numeric: tabular-nums; }
+/* How much stronger a weapon is than another of its name: gold, for the dark did it. */
+.plus { font-family: theme('fontFamily.display'); font-weight: 700; color: #FFD27A; font-variant-numeric: tabular-nums; }
+.plus-art { animation: plus-struck 420ms cubic-bezier(0.2, 1.5, 0.4, 1); } @keyframes plus-struck { from { transform: scale(0.82) rotate(-7deg); filter: brightness(2.2); } }
+.plus-on { position: absolute; left: 5px; top: 4px; font-size: 15px; line-height: 1; text-shadow: 0 1px 2px rgb(var(--ui-ink)), 0 0 5px rgb(var(--ui-ink)); }
 .pips { display: inline-flex; gap: 3px; }
 .pips i { width: 6px; height: 6px; background: currentColor; }
 /* What came in since the bag was last open: an ember on its corner. */

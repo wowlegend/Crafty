@@ -766,6 +766,28 @@ const winging = ({ S, store, ms }) => {
   C.turn = (C.turn ?? 0) + (turn - (C.turn ?? 0)) * Math.min(1, dt * 1.5); cam.rotation.y += C.turn * dt;
 };
 
+/** The sword a player wakes with, at dusk before the fire, as the dark makes it stronger: +4, and its four marks (game/plus.ts, render/BladeLife.tsx). */
+const marks = async ({ S, store, use, clock }) => {
+  const [{ mobsQuery, ecs }, { HEARTH_BRAZIER: fire }] = await Promise.all(['/src/ecs/world.ts', '/src/world/homeAnchor.ts'].map(use)), rb = S().playerRigidBodyRef.current, cam = S().gameCamera, x = fire.x + 1.5, z = fire.z + 7;
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC && !e.passive) ecs.remove(e);
+  store.setState((s) => ({
+    ambientGroups: { place: () => null }, _spawnTime: 0, level: 12, equipment: { ...s.equipment, weapon: 'Iron Sword' }, weaponTemper: { 'Iron Sword': 4 }, controlsSeen: true, controlsCardDone: true, coach: null,
+    hearthLit: true, hearthFlame: 1, questSpine: { ...s.questSpine, held: true },
+  }));
+  rb.setTranslation({ x, y: S().getMobGroundLevel(x, z) + 1.2, z }, true); rb.setLinvel?.({ x: 0, y: 0, z: 0 }, true);
+  cam.rotation.order = 'YXZ'; cam.rotation.set(-0.08, -0.35, 0);
+  for (let i = 0; i < 20; i++) await clock.step(33);
+  window.__marks = { ms: 0, next: 900, down: 0 };
+};
+const marking = ({ S, store, ms }) => {
+  const M = window.__marks, s = S(), cam = s.gameCamera, dt = Math.min(0.1, Math.max(0, ms - M.ms) / 1000), plus = ms < 2600 ? 4 : ms < 6000 ? 5 : ms < 9400 ? 10 : ms < 12800 ? 15 : 20; M.ms = ms;
+  if (s.weaponTemper['Iron Sword'] !== plus) store.setState({ weaponTemper: { 'Iron Sword': plus } });
+  cam.rotation.y += 0.07 * dt;
+  if (M.down && ms > M.down + 70) { s.releasePrimary('mouse'); M.down = 0; }
+  const since = ms - (plus === 4 ? 0 : plus === 5 ? 2600 : plus === 10 ? 6000 : plus === 15 ? 9400 : 12800);
+  if (ms > M.next && since > 900 && since < 2700) { s.pressPrimary(0, 'mouse'); M.down = ms; M.next = ms + 430; }
+};
+
 /** On the second island of a day's road (missions/lanterns): the stone king's, or with SIDE 0 the storm bells'. */
 const isleTrial = async ({ S, store, use, clock }) => {
   const SIDE = 1, [{ missionRuns }, { mobsQuery, ecs }] = await Promise.all(['/src/missions/live.ts', '/src/ecs/world.ts'].map(use));
@@ -841,6 +863,7 @@ export const SHOTS = {
   lockjaw: { size: [1280, 720], at: 0.1, weather: 'clear', seconds: 19, ready: String(chest).replace('wakes = false', 'wakes = true'), each: waking, begin: () => {}, wait: 7000 },
   evening: { size: [1280, 720], at: 0.12, weather: 'fair', seconds: 22, ready: evening, each: evenings, begin: () => {}, wait: 7000 },
   wings: { size: [1280, 720], at: 0.1, weather: 'fair', seconds: 31, ready: wings, each: winging, begin: () => {}, wait: 9000 },
+  marks: { size: [1280, 720], at: 0.52, weather: 'clear', seconds: 17, ready: marks, each: marking, begin: () => {}, wait: 7000 },
   crates: { size: [1280, 720], at: 0.12, weather: 'clear', seconds: 18, ready: crates, each: breaking, begin: () => {}, wait: 7000 },
   wonders: { size: [1280, 720], at: 0.12, weather: 'clear', seconds: 40.8, ready: wonders, each: wondering, begin: () => {}, wait: 7000 },
   road: { size: [1280, 720], query: '&road=20829', at: 0.1, weather: 'fair', seconds: 36, ready: road, each: flight, begin: () => {}, wait: 7000 },

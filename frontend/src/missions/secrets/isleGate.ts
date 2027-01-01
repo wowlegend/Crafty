@@ -27,8 +27,9 @@ function overBank() {
 
 const _v = new Vector3();
 const g: Gate = { key: 'isle', foot: { x: 0, y: HUB_FOOT_Y, z: 0 }, out: { x: 0, z: 1 }, up: Array.from({ length: DROPS + INLAND }, () => ({ x: 0, y: 0, z: 0 })), far: new Array<number>(DROPS + INLAND).fill(0), secs: SECS, goes: { x: 0, z: 0 } };
-/** Whether it takes anybody up: nobody who still has their first night before them, and nobody off the square while the dark marches on the fire there. */
-export const takesUp = (s: Pick<GameState, 'questSpine' | 'siege'>) => settled(s) && !(s.siege && !s.siege.broken);
+/** Whether it takes anybody up: nobody who still has their first night before them, and nobody off the square while the dark marches on the fire there, or has just been called: the day runs
+ *  out in seconds then, and it flies over at many times its pace. */
+export const takesUp = (s: Pick<GameState, 'questSpine' | 'siege' | 'dawnRush'>) => settled(s) && !s.dawnRush && !(s.siege && !s.siege.broken);
 let laid = NaN;
 /** It as it is this frame, or null while there is no way up. */
 export function isleGate(): Gate | null {

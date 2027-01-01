@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import type { StoreApi } from 'zustand';
 import { EVENTS, on } from '../game/eventBus.ts';
 import { tonight } from '../game/bloodMoon.ts';
+import { plusOf } from '../game/plus.ts';
 import { cellKeyParts } from '../utils/cellKey.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { GameState } from '../store/gameState.ts';
@@ -29,7 +30,7 @@ export function watchNights(store: Pick<StoreApi<GameState>, 'getState' | 'subsc
     on(EVENTS.nightfall, () => {
       const s = store.getState(), lord = book(s).coming;
       dusk = lord && !s.vigil && lord.night === tonight(s) && leadsWorld()
-        ? { seed: s.worldSeed, landKept: !!s.landKept, lord, flame: 0, level: s.level, blade: s.equipment.weapon ?? 'Stone Sword', friends: Math.min(8, players().length - 1), step: s.dark.step, walls: wallsOf(s.worldBlocks) } : null;
+        ? { seed: s.worldSeed, landKept: !!s.landKept, lord, flame: 0, level: s.level, blade: s.equipment.weapon ?? 'Stone Sword', friends: Math.min(8, players().length - 1), step: s.dark.step, plus: plusOf(s.weaponTemper, s.equipment.weapon), walls: wallsOf(s.worldBlocks) } : null;
     }),
     // The dawn makes a fire that held whole again before it is told of, so what was left of it is read as the clock crosses.
     store.subscribe((s, was) => { if (!was.isDay) flame = was.hearthFlame; }),

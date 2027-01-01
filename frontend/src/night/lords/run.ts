@@ -2,7 +2,7 @@
 // last wave (night/siegeRun.ts NightLord), with its lamps and its halves, and says when it has won or fallen; every browser counts how its own
 // player fights, steps the fight (fight.ts), and pays its own player. What a world has of them is the store's `lords`, shared and saved.
 import { darkHour } from '../../game/fireOut.ts';
-import { depthOf, heldNow, paysAt } from '../../game/dark.ts';
+import { depthOf, heldNow, leavesAt, paysAt } from '../../game/dark.ts';
 import { Color } from 'three';
 import type { Ally, Mob } from '../../ecs/entity.ts';
 import type { GameState } from '../../store/gameState.ts';
@@ -11,7 +11,7 @@ import { GameMethods, type DamageKind, type DamageSource, type Judged } from '..
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { mobsQuery } from '../../ecs/world.ts';
 import { emit, EVENTS, on } from '../../game/eventBus.ts';
-import { tonight } from '../../game/bloodMoon.ts';
+import { bloodTonight, tonight } from '../../game/bloodMoon.ts';
 import { isDuskApproaching } from '../../game/dayPhase.ts';
 import { HALF_CYCLE_UNITS } from '../../game/dayNight.ts';
 import { MOB_TYPES } from '../../game/mobTypes.ts';
@@ -34,7 +34,7 @@ import type { MobLook } from '../../render/feedbackGrammar.ts';
 import type { NightLord } from '../siegeRun.ts';
 import { BODIES, FRESH, deeper, isGreat, lordOf, MOST_MARKS, NATURES, returned, sanitize, strengthOf, type Book, type Lean, type Lord, type Mark, type Nature } from './rules.ts';
 import { aloft, forgetFight, isLord, lampsUp, lordsUp, naturesOf, nightLords, stepFight, strikes } from './fight.ts';
-import { calledOf, hintOf, nameNow, nameOf } from './words.ts';
+import { hintOf, nameNow, nameOf } from './words.ts';
 import { SIGNS } from './signs.ts';
 
 export interface LordDoor {
@@ -186,6 +186,8 @@ export function installLords(): NightLord {
       useGameStore.setState((now) => ({ trophies: { ...now.trophies, [piece]: [mark.name[0], mark.name[1], mark.night] } }));
       GameMethods.spawnLootDrop?.(piece, 0, [lastAt.x, lastAt.y + 0.6, lastAt.z], 0.6 + 0.5 * i);
     }
+    // On a step of the dark it leaves a weapon as well, as strong as the step; under a red moon its blood lords do (night/bloodPay.ts).
+    if (s.dark.step > 0 && !(s.bloodViews && bloodTonight(s))) GameMethods.dropCrate?.([lastAt.x, lastAt.y, lastAt.z], 1.4, 'lord', leavesAt(s.dark.step));
     // And its tread: what comes up where they set their feet, if they like.
     const step = earnStep(moment.lord?.type ?? '');
     if (step) setTimeout(() => get().addNotification?.('step.won', 'quest', { vars: { step: t(`step.${step}`) } }), 5200);
@@ -283,8 +285,9 @@ export function installLords(): NightLord {
     }
     if (isDuskApproaching(s.gameTime, s.isDay) && dusk !== night) {
       dusk = night;
+      if (s.bloodViews && bloodTonight(s)) return; // the red moon has the word at dusk, and again as the night falls
       const first = night <= 1;
-      s.addNotification?.(first ? 'lord.seen.first' : 'lord.near', 'warn', first ? {} : { vars: { who: calledOf(t, lord), what: hintOf(t, lord) } });
+      s.addNotification?.(first ? 'lord.seen.first' : 'lord.near', 'warn', first ? {} : { vars: { who: nameOf(t, lord.name), what: hintOf(t, lord) } });
     }
   };
 

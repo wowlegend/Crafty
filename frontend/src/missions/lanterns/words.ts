@@ -3,7 +3,7 @@ import type { LinesOf } from '../../i18n/strings.ts';
 export const WORDS = {
   en: {
     'mission.lanterns.title': 'The Lantern Road',
-    'mission.lanterns.heard': 'The wind has strung five islands over the village, and their lanterns are out. One hangs by the gate, and waits for a hand.',
+    'mission.lanterns.heard': 'The wind has strung five islands over the village. Light the lantern by the gate, and it carries you up to them.',
     'mission.lanterns.go.post': 'take the lantern’s handle and fly up to today’s islands',
     'act.lanterns': 'Fly up to today’s islands',
     'act.lanterns.again': 'Fly up again',
