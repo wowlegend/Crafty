@@ -1,0 +1,117 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.666,
+   "real": 14.509,
+   "did": {
+    "steps": 202,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Galewing Knives",
+    "dug": 0
+   },
+   "game": 27.126,
+   "real": 45.96579999999999,
+   "did": {
+    "steps": 822,
+    "swings": 16,
+    "casts": 11,
+    "dodges": 2,
+    "roars": 1,
+    "metres": 191
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 5,
+      "crowd": 5,
+      "run": {
+       "page": 351,
+       "card": 433,
+       "cardMost": 438,
+       "models": 58
+      },
+      "dawn": {
+       "page": 363,
+       "card": 484,
+       "cardMost": 484,
+       "models": 64
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 9,
+      "run": {
+       "page": 381,
+       "card": 534,
+       "cardMost": 534,
+       "models": 80
+      },
+      "dawn": {
+       "page": 391,
+       "card": 562,
+       "cardMost": 565,
+       "models": 84
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 10,
+      "run": {
+       "page": 399,
+       "card": 569,
+       "cardMost": 577,
+       "models": 87
+      },
+      "dawn": {
+       "page": 400,
+       "card": 571,
+       "cardMost": 579,
+       "models": 88
+      }
+     }
+    ],
+    "most": 579,
+    "mobs": 15
+   },
+   "game": 1032.999,
+   "real": 695.4346999999999,
+   "did": {
+    "steps": 31303,
+    "swings": 590,
+    "casts": 119,
+    "dodges": 109,
+    "heavies": 15,
+    "roars": 12,
+    "jumps": 15,
+    "drinks": 3,
+    "films": 3,
+    "metres": 7307
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}
