@@ -342,7 +342,9 @@ describe('switch on: natural ground is one smooth surface', () => {
       const stands = (what, x, y, z) => { looked++; const ground = index.topAt(x, z); if (ground !== null && y - ground > 0.35) over.push(`${id}: ${what} ${(y - ground).toFixed(1)} m over the ground at ${x}, ${z}`); };
       for (const { cx, cz, cover: { tile, props: { data, starts } } } of round) {
         for (let i = 0; i < 256; i++) if (tile.shape[i * 4 + 3] > 0) stands('grass', cx * 16 + (i % 16) + 0.5, tile.height[i], cz * 16 + (i >> 4) + 0.5);
-        for (let n = 0; n * PROP_STRIDE < data.length; n++) { const { name } = COVER_KINDS[starts.findIndex((_, k) => n < starts[k + 1])]; if (name !== 'lilypads') stands(name, ...data.subarray(n * PROP_STRIDE, n * PROP_STRIDE + 3)); }
+        for (let n = 0; n * PROP_STRIDE < data.length; n++) { const { name } = COVER_KINDS[starts.findIndex((_, k) => n < starts[k + 1])]; const [x, y, z, , , nx, nz] = data.subarray(n * PROP_STRIDE, (n + 1) * PROP_STRIDE);
+          // What hangs on the wall of the way in (world/caves/mouthGreen.ts) has the rock behind it, as high as it is itself.
+          if (Math.hypot(nx, nz) > 0.9) { looked++; const behind = Math.max(...[0.4, 0.9, 1.4].map((d) => index.topAt(x - nx * d, z - nz * d) ?? -99)); if (behind < y - 0.35) over.push(`${id}: ${name} with no rock behind it at ${x}, ${y}, ${z}: ${behind}`); } else if (name !== 'lilypads') stands(name, x, y, z); }
       }
     }
     expect(looked, 'SETUP: things that grow').toBeGreaterThan(1000);
