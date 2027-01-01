@@ -1,0 +1,20 @@
+ok   title (5 s played in 16 s) {} {"steps":154,"films":1}
+ok   first fight (28 s played in 39 s) {"weapon":"Emberbrand","dug":0} {"steps":853,"swings":21,"casts":7,"dodges":4,"roars":1,"metres":178}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: crossed: "A ship hangs in the face of that wave. Her l" (notification) and "You lit it! I kept this fire for forty years" (spine-card)
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (80 s played in 20 s) {"level":4,"coins":64,"at":"12","left":16} {"steps":619,"metres":66}
+       124s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 9 s) {"stone":15,"bought":"goods:chest","weapon":"Emberbrand"} {"steps":309,"metres":32}
+ok   works (22 s played in 15 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":5,"broken":5} {"steps":679,"jumps":1,"metres":31}
+ok   watchtower (12 s played in 9 s) {"metres":116,"seconds":4.7,"health":265} {"steps":362,"metres":162}
+  ... powers, 45 s: 6758 steps, {"at":[0.7,52.9,3.8],"health":"265/265","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1335 s played in 87 s) {"casts":9,"lit":5,"blows":1,"grown":3,"greats":0,"burst":1,"felled":4} {"steps":4106,"casts":9,"jumps":1,"metres":215}
+       1523s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 3.2 min
