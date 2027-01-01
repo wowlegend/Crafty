@@ -106,10 +106,8 @@ export class AirLightNode extends Node {
       return vec4(own.rg.mul(much), own.ba);
     };
     const four = (at: N): N[] => [one, one.negate(), dual, dual.negate()].map((d) => from(at.add(d)).toConst());
-    if (!this._still) return Fn(() => {
-      const at: N = uv();
-      return laid(fitted(this._seen.sample(at).toConst(), four(at), at).toConst(), this._seen.sample(vec2(0.5)).level(12).toConst());
-    })();
+    // A phone takes it as it is: five looks a point in place of one were some 2 ms of its sixteen, and its moonlit air is too thin to show the steps.
+    if (!this._still) return laid(this._seen.toConst(), this._seen.sample(vec2(0.5)).level(12).toConst());
     // The whole picture in one point is two dozen places in it, looked at once a corner of the screen and not once a point.
     const whole: N = vertexStage(Array.from({ length: 24 }, (_, i) => from(vec2((i % 6 + 0.5) / 6, (Math.floor(i / 6) + 0.5) / 4))).reduce((sum, one) => sum.add(one)).div(24) as N);
     return Fn(() => {
