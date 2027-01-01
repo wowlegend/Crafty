@@ -170,6 +170,10 @@ function leavePasses() {
 async function cardFrame({ share, grass = 'thick', times = {}, set = {}, less = [], hide = null, leave = [], pinch = [], frames = 3, rounds = 6, warm = 14, stay = false }) {
   const { scene, gl } = window.__craftyLookbook.three(), { advance } = scene.__r3f.root.getState(), { queue } = gl.backend.device, { submit } = queue;
   window.__craftyShare = share;
+  // All of the points the tier asks for: a slow card opens at half of them (render/deviceTier.ts openingShare), and a time taken so says nothing of a phone that does not.
+  const store = window.useGameStore, eased = store.getState().pointsEased;
+  window.__eased = Math.min(window.__eased ?? 1, eased);
+  if (eased !== 1) store.setState({ pointsEased: 1 });
   (window.__craftyPasses ??= new Set())[grass === 'thick' ? 'delete' : 'add']('sward');
   const sward = scene.getObjectByName('sward')?.userData.sward, usual = { ...sward?.times }, usualSet = { ...sward?.set };
   Object.assign(sward?.times ?? {}, times); Object.assign(sward?.set ?? {}, set);
@@ -293,6 +297,7 @@ async function sideBySide() {
 }
 /** Every place in turn, there and back again: the quickest frame that each visit saw, for the rented machine is now slower and now quicker by half. Dearest first. */
 async function tour(p, screen, tier) {
+  let told = false;
   const places = list('--places', 'first,night'), seen = new Map(places.map((place) => [place, []]));
   for (let visit = 0; visit < Number(arg('--visits', '2')); visit++) for (const place of visit % 2 ? places.toReversed() : places) try {
     await goTo(p, place);
@@ -300,6 +305,7 @@ async function tour(p, screen, tier) {
     for (let k = 0; k < 3; k++) quickest.push(await p.page.evaluate(cardFrame, { rounds: 6 }));
     seen.get(place).push(+Math.min(...quickest).toFixed(2));
     console.log('VISIT', screen, tier, place, quickest.map((v) => v.toFixed(1)).join(' '));
+    if (!told) { told = true; console.log('FOUND', JSON.stringify(await p.page.evaluate(() => ({ eased: window.__eased, thick: !!window.__craftyLookbook.three().scene.getObjectByName('sward'), card: Object.entries(localStorage).filter(([k]) => /device|eased|weak/.test(k)) })))); }
     if (!POSES[place]) await SCENES[place].leave?.(p);
   } catch (e) { console.log(`${screen} ${tier} ${place}:`, e.message); }
   const canvas = await p.page.evaluate(() => { const { gl } = window.__craftyLookbook.three(); return `${gl.domElement.width}x${gl.domElement.height}`; });
