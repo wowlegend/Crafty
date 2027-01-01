@@ -1,0 +1,72 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 2549,
+ "land": null,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 1.5709000000000233,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "shrine",
+    "acts": 387,
+    "buttons": 145,
+    "panels": "Inventory QuestLog Powers Controls LandMap Settings Picture FieldGuide Achievements BuildingTools Credits WorldManager PupName",
+    "falls": 0
+   },
+   "game": 216.051,
+   "real": 105.30540000000002,
+   "did": {
+    "steps": 6547,
+    "swings": 12,
+    "casts": 1,
+    "dodges": 3,
+    "heavies": 2,
+    "roars": 1,
+    "metres": 894
+   },
+   "said": [
+    "16s presses anything at shrine"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 13.464,
+   "did": {},
+   "said": []
+  },
+  {
+   "name": "new world",
+   "ok": true,
+   "error": null,
+   "out": {
+    "land": 66253293424
+   },
+   "game": 20.495,
+   "real": 27.445,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
