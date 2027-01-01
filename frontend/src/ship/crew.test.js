@@ -8,9 +8,9 @@ const FRAME = 1000 / 60;
 
 async function browser() {
   vi.resetModules();
-  const [{ useGameStore }, play, { shipDoor, look }, role, players, { GameMethods }, THREE, clockOf, { setPlayerPoint }, inputs, { gun, onBlast }, { seen }, { seaHere }, { encodeVessel }, { ecs }, { mobEntity }] = await Promise.all([
+  const [{ useGameStore }, play, { shipDoor, look }, role, players, { GameMethods }, THREE, clockOf, { setPlayerPoint }, inputs, { gun, onBlast }, { seen }, { seaHere }, { encodeVessel }, { ecs }, { mobEntity }, { sea }] = await Promise.all([
     import('../store/useGameStore'), import('../net/play.ts'), import('./ship.ts'), import('../net/role.ts'), import('../net/players.ts'), import('../GameMethods'), import('three'),
-    import('../game/worldClock.js'), import('../game/playerPoint.js'), import('../input/inputState.js'), import('./gun.ts'), import('./shots.ts'), import('../sea/seaHere.js'), import('../net/vesselSync.ts'), import('../ecs/world'), import('../game/mobTypes.js'),
+    import('../game/worldClock.js'), import('../game/playerPoint.js'), import('../input/inputState.js'), import('./gun.ts'), import('./shots.ts'), import('../sea/seaHere.js'), import('../net/vesselSync.ts'), import('../ecs/world'), import('../game/mobTypes.js'), import('../world/seaFace.ts'),
   ]);
   const camera = new THREE.PerspectiveCamera(75, 1.6, 0.1, 900);
   camera.rotation.order = 'YXZ';
@@ -20,7 +20,7 @@ async function browser() {
   useGameStore.setState({ gameCamera: camera, gameStarted: true, inputActive: true, playerRigidBodyRef: { current: body }, worldLoadedAt: 1, isAlive: true });
   GameMethods.ship = shipDoor;
   inputs.setActive(true);
-  const b = { ecs, mobEntity, store: useGameStore, ship: shipDoor, look, role, players, GameMethods, camera, body, at, gun, seen, onBlast, THREE, encodeVessel, keys: {}, walk: null, off: null, isle: (id) => seaHere().islands.find((i) => i.id === id).land };
+  const b = { ecs, mobEntity, sea, store: useGameStore, ship: shipDoor, look, role, players, GameMethods, camera, body, at, gun, seen, onBlast, THREE, encodeVessel, keys: {}, walk: null, off: null, isle: (id) => seaHere().islands.find((i) => i.id === id).land };
   b.start = (host, card) => { b.play = play.createPlay({ host, card, changed: () => {} }); return b.play; };
   b.stand = (x, y, z) => { Object.assign(at, { x, y, z }); setPlayerPoint(at); };
   /** One frame as the game takes it: the session, the ship, the walk, the view. */
@@ -80,6 +80,18 @@ describe('one ship, two browsers', () => {
 
   it('put somewhere else she is there on both screens at once', () => {
     expect(apart()).toBeLessThan(0.5);
+  });
+
+  it('lying still on the waves she is told of now and then, not at every one of them', () => {
+    let words = 0, waves = 0, was = host.ship.hull().y;
+    const say = net.a.sendFast, swell = () => { for (const b of [host, guest]) b.sea.time = clock / 1000; waves += Math.abs(host.ship.hull().y - was); was = host.ship.hull().y; };
+    run(6, swell);
+    net.a.sendFast = (buf) => { if (new DataView(buf).getUint8(0) === 0xc8) words += 1; say(buf); };
+    waves = 0;
+    run(20, swell);
+    expect(waves, 'SETUP: metres that the sea has lifted and let down').toBeGreaterThan(1);
+    expect(words, 'in twenty seconds').toBeLessThan(6);
+    expect(apart()).toBeLessThan(0.3);
   });
 
   it('the leader sails with a friend aboard: they stand where they stood on her, and may walk about and step off with her way', () => {
