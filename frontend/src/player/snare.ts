@@ -21,6 +21,7 @@ import { SNARE_CHANNEL_SEC, decideSoulbind } from '../game/soulbind.ts';
 import { notifyDenied } from '../store/denyToast.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { goesHome, named, roomAtHome, stepFusion } from '../world/squadChoices.ts';
+import { act } from '../net/role.ts';
 import type { Frame, Self } from './self.ts';
 
 /** With a full squad and a full village, a second press within this opens the page to let one go, seconds. */
@@ -39,6 +40,11 @@ export const takeable = (p: Self, f: Frame): Mob | null => (useGameStore.getStat
 /** Whether there is room for one more, at the player's side or at home. */
 const canTake = () => { const s = useGameStore.getState(); return s.binds > 0 && (bound(alliesQuery.entities).length < s.binds || roomAtHome(s)); };
 
+/** This one is theirs from now on, for their own pets, and for whoever fights beside them. */
+function asks({ id }: Mob) {
+  reached.id = id;
+  act('bind.ask', id);
+}
 /** The press started no thread, and here is why. */
 function answer(p: Self, f: Frame, near: Mob | undefined) {
   const s = useGameStore.getState(), page = () => { p.fullSaidAt = -Infinity; s.setShowFieldGuide?.(true); };
@@ -49,7 +55,7 @@ function answer(p: Self, f: Frame, near: Mob | undefined) {
     p.fullSaidAt = f.verbNow;
     notifyDenied('bind-full');
   } else {
-    if (near) reached.id = near.id; // theirs from now on: the pets keep off it
+    if (near) asks(near); // theirs from now on: the pets keep off it
     notifyDenied(!near ? 'bind-none' : near.passive && near.health >= near.maxHealth ? 'bind-calm' : bound(alliesQuery.entities).length ? 'bind-leave' : 'bind-strong');
   }
 }
@@ -73,6 +79,7 @@ export function stepSnare(p: Self, f: Frame) {
     targetId: target?.id ?? null,
   });
   p.soulbind = sm;
+  if (edge && sm.channeling && target) asks(target);
   if (action === 'bind') {
     const caught = sm.targetId ?? target?.id ?? null, full = bound(alliesQuery.entities).length >= st.binds;
     const ally = caught !== null && GameMethods.captureMob ? GameMethods.captureMob(caught) : null;

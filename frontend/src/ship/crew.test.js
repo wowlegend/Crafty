@@ -493,7 +493,7 @@ describe('one ship, two browsers', () => {
       const isle = b === guest ? 'skull' : 'wreck';
       const { shore } = b.isle(isle);
       b.stand(shore.x, shore.y + 1, shore.z);
-      run(0.5);
+      run(1.2); // a landing is looked for once they stand still
       expect(b.store.getState().shipState).toBe('call');
       expect(b.ship.use()).toBe(true);
       run(2);

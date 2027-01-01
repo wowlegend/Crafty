@@ -60,6 +60,25 @@ it('the ship in the air is the press\'s last word: for nobody beside a neighbour
   }
 });
 
+it('on a beach she is called with the eyes up, a line is cast with them down, and a chest that lies there comes before both', () => {
+  let down = false;
+  const use = vi.fn(() => true), cast = vi.fn(() => true);
+  GameMethods.ship = { use, steering: () => false } as never;
+  GameMethods.fishing = { use: cast, out: () => false, eyed: () => down } as never;
+  onTestFinished(() => { delete GameMethods.ship; delete GameMethods.fishing; });
+  setPlayerPoint({ x: 0, y: 52, z: 0 });
+  useGameStore.setState({ shipState: 'call', fishPrompt: false, playerPosition: { x: 0, y: 52, z: 0 } as never });
+  expect([actNear(S()), talkIsTaken(S()), talkToNearest(S())]).toEqual([{ act: 'ship', line: 'ship.word.call' }, true, 'ship']);
+  down = true;
+  expect(talkIsTaken(S()), 'the water is free to offer itself').toBe(false);
+  useGameStore.setState({ fishPrompt: true });
+  expect([actNear(S()), talkToNearest(S())]).toEqual([{ act: 'fish' }, 'fish']);
+  down = false;
+  useGameStore.setState({ treasureChestsList: [{ id: 'c', position: [0.8, 51, 0] }] as never, openNearbyChest: () => true as never });
+  expect([actNear(S()), talkToNearest(S())]).toEqual([{ act: 'chest' }, 'chest']);
+  expect([use.mock.calls.length, cast.mock.calls.length]).toEqual([1, 1]);
+});
+
 it('the talk key at a crate is the blade\'s where the view is on it, and never digs where it is not', () => {
   const crate = { position: { x: 0, y: 51, z: -2 } }, struck = vi.fn(), pressed = vi.fn(), camera = new PerspectiveCamera();
   Object.assign(GameMethods, { crateNear: () => crate, strikeCrates: struck });

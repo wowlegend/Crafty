@@ -13,6 +13,7 @@ import type { Line } from '../../i18n/i18n.ts';
 import { WON } from '../../missions/caves/record.ts';
 import { worldHears } from '../../net/company.ts';
 import { riding } from '../../pets/ride.ts';
+import { seaHere } from '../../sea/seaHere.ts';
 import type { GameState } from '../../store/gameState.ts';
 import type { Flat } from '../../types/place.ts';
 import { blightHeartSite } from '../../world/blightHeart.ts';
@@ -21,11 +22,12 @@ import { climateNoise } from '../../world/climate.ts';
 import { isle } from '../../world/islebackHere.ts';
 import { CHUNK_SIZE } from '../../world/chunkLayout.ts';
 import { landmarkAt } from '../../world/shrines.ts';
+import { waveHere } from '../../world/standingWaveHere.ts';
 import { followed } from '../following.ts';
 
 export interface Place extends Flat {
   id: string;
-  kind: 'home' | 'goal' | 'mended' | 'lit' | 'dark' | 'cave' | 'lair' | 'ship' | 'whale' | 'road';
+  kind: 'home' | 'goal' | 'mended' | 'lit' | 'dark' | 'cave' | 'lair' | 'ship' | 'wave' | 'whale' | 'road';
   name: Line;
   /** What the card says of it, where that is not its kind's own line. */
   what?: Line;
@@ -69,7 +71,13 @@ export function placesNow(s: GameState, seen: Seen, dark: readonly Place[]): Pla
     out.push(...cavesSeen(s, seen));
   }
   if (lairTold(s)) out.push({ id: 'lair', kind: 'lair', name: 'map.lair', what: s.bossDefeated ? 'map.lair.won' : s.bossActive ? 'map.lair.up' : undefined, ...flat(blightHeartSite()) });
-  if (s.ship) out.push({ id: 'ship', kind: 'ship', name: 'map.ship', ...(s.ship.up ? { x: s.ship.up[0]!, z: s.ship.up[2]! } : flat(s.ship)) }); // once it has left its berth
+  const berth = seaHere().cove.berth, sails = worldHears('ship'); // in strangers' worlds she only lies at her dock
+  // Until she has left her berth she is found there: by the dock, once that has been seen.
+  if (!sails) { if (placeSeen(seen, berth)) out.push({ id: 'ship', kind: 'ship', name: 'map.ship.old', what: 'map.ship.old.what', x: berth.x, z: berth.z }); }
+  else if (s.ship) out.push({ id: 'ship', kind: 'ship', name: 'map.ship', ...(s.ship.up ? { x: s.ship.up[0]!, z: s.ship.up[2]! } : flat(s.ship)) });
+  else if (placeSeen(seen, berth)) out.push({ id: 'ship', kind: 'ship', name: 'map.ship', what: 'map.ship.berth', x: berth.x, z: berth.z });
+  const wave = waveHere();
+  if (wave) out.push(placeSeen(seen, wave) ? { id: 'wave', kind: 'wave', name: 'map.wave', x: wave.x, z: wave.z } : { id: 'wave', kind: 'wave', name: 'map.unknown', what: 'map.unknown.what', hidden: true, x: wave.x, z: wave.z });
   if (isle.way && isle.pose.here > 0.2) out.push({ id: 'whale', kind: 'whale', name: 'secret.isle.won', x: isle.place.x, z: isle.place.z });
   const up = mission?.lantern?.();
   if (up) out.push({ id: 'road', kind: 'road', name: 'mission.lanterns.title', what: up.others ? 'map.road.lit' : 'map.road.new', x: up.x, z: up.z });

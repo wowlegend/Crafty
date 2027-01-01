@@ -125,7 +125,10 @@ const shipLast = (store: GameState): boolean => store.shipState === 'sky' || sto
 const takesShip = (store: GameState): boolean => { const p = playerPoint(store.gameCamera?.position); return shipLast(store) && !atDoused(store) && !(p && nearestVillager(p)); };
 /** Whether the ship's word is the press's: on a shore she can be called from nearly everywhere, and she lies by the dock, so to look
  *  down at the water in reach of a cast is to mean the water, and to look up, or at her, is to mean her. */
-const shipFirst = (store: GameState): boolean => !shipLast(store) && (['wheel', 'near', 'gun', 'man'].includes(store.shipState ?? '') || !GameMethods.fishing?.eyed());
+const shipFirst = (store: GameState): boolean => !shipLast(store) && store.shipState !== 'call' && (['wheel', 'near', 'gun', 'man'].includes(store.shipState ?? '') || !GameMethods.fishing?.eyed());
+
+/** From a beach she can be called, with the eyes up and not on the water: and since that is every shore there is, after whatever else lies, stands or waits on it. */
+const shipCalled = (store: GameState): boolean => store.shipState === 'call' && !GameMethods.fishing?.eyed();
 
 /** The nearest living villager within TALK_RANGE of `p`, read live from the ECS, or null. */
 function nearestVillager(p: Readonly<Point>): Mob | null {
@@ -209,6 +212,7 @@ export function talkToNearest(store: GameState): Told | null {
   if (!villager) {
     if (store.openNearbyChest?.()) return 'chest';
     if (holdIfNear(store)) return 'hold';
+    if (shipCalled(store) && GameMethods.ship?.use()) return 'ship';
     if (GameMethods.fishing?.use()) return 'fish';
     if (GameMethods.mission?.pat?.use()) return 'mission';
     return GameMethods.shoulders?.use() ? 'carry' : takesShip(store) && GameMethods.ship?.hail() ? 'ship' : null;
@@ -274,6 +278,7 @@ export function actNear(store: GameState): Offer | null {
   if (v) return pat ?? { act: 'talk', role: v.role, who: v.npcName, id: v.id };
   if (chestInReach(store.treasureChestsList, store.playerPosition)) return { act: 'chest' };
   if (!store.shrineHold && unlitShrineNear(p, store.litShrines)) return { act: 'hold' };
+  if (shipCalled(store)) return { act: 'ship', line: 'ship.word.call' };
   if (store.fishPrompt) return { act: 'fish' };
   if (pat) return pat;
   const mate = GameMethods.shoulders?.offer();
