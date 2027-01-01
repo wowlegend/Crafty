@@ -17,7 +17,7 @@ defaults:
 
 # A newer ask for times takes the place of an older one (the Macs that time things are two, for everybody). Pictures and films go in a push of their own.
 concurrency:
-  group: vista-${{ github.ref }}-${{ (contains(github.event.head_commit.message, '[price]') || contains(github.event.head_commit.message, '[pair]') || contains(github.event.head_commit.message, '[game]')) && 'asked' || github.run_id }}
+  group: vista-${{ github.ref }}-${{ contains(github.event.head_commit.message, '[price]') && 'price' || (contains(github.event.head_commit.message, '[pair]') || contains(github.event.head_commit.message, '[game]')) && 'asked' || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -241,10 +241,16 @@ jobs:
               for b in was now was now; do echo "== $b"
                 node scripts/perf/card-parts.mjs --build ../b/$b --screens phone --tiers low --places $at --rounds 6 --cases 'without the birds'
                 node scripts/perf/card-parts.mjs --build ../b/$b --screens laptop --tiers high --places $at --rounds 4 --cases 'without the birds'; done ;;
-            # What of the island of falls, the wave and its hall costs a laptop, part by part.
-            isle) for p in "$RUNNER_TEMP"/own/*.patch; do (cd .. && { git apply --exclude='*card-parts.mjs' "$p" || git apply -R --check "$p"; } && echo "with $(basename "$p")") || exit 1; done
-              npm run -s build | tail -1
-              node scripts/perf/card-parts.mjs --screens laptop --tiers high --places horseshoe,wave,hall --rounds 6 --cases 'without the waterfalls,without their sheets,without their spray,without their stones,without the wave,without land,without far land,without trees,without cover,without the clumps,without water,without shadows,no light on the air,no fog' ;;
+            # The island of falls by itself on main, beside the village's first view, and what of it costs; then what of the wave and its hall does, with all that waits.
+            isle) put() { for p in "$@"; do (cd .. && { git apply --exclude='*card-parts.mjs' "$p" || git apply -R --check "$p"; } && echo "with $(basename "$p")") || exit 1; done; npm run -s build | tail -1; }
+              put "$RUNNER_TEMP"/own/c12-*.patch
+              for turn in 1 2; do
+                node scripts/perf/card-parts.mjs --screens phone --tiers low --places horseshoe,first --rounds 5 --cases 'without the waterfalls'
+                node scripts/perf/card-parts.mjs --screens laptop --tiers high --places horseshoe,first --rounds 4 --cases 'without the waterfalls'; done
+              node scripts/perf/card-parts.mjs --screens laptop --tiers high --places horseshoe --rounds 4 --cases 'without their sheets,without their spray,without their stones,without land,without far land,without trees,without cover,without water,without shadows,no light on the air,no fog'
+              put $(ls "$RUNNER_TEMP"/own/*.patch | grep -v /c12-)
+              node scripts/perf/card-parts.mjs --screens laptop --tiers high --places first,wave,hall --rounds 4 --cases 'without the wave,without water,without shadows'
+              node scripts/perf/card-parts.mjs --screens phone --tiers low --places first,wave,hall --rounds 4 --cases 'without the wave' ;;
             # The birds (world/birds.ts): the doves on the square, a flock in the meadow and those that sail in circles.
             birds) for p in "$RUNNER_TEMP"/own/*.patch; do (cd .. && { git apply --exclude='*card-parts.mjs' "$p" || git apply -R --check "$p"; } && echo "with $(basename "$p")") || exit 1; done
               npm run -s build | tail -1
