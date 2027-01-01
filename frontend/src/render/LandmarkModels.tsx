@@ -7,6 +7,7 @@ import { useFrame } from '@react-three/fiber';
 import { useRapier } from '@react-three/rapier';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore.tsx';
+import { farWaits } from './farWaits.ts';
 import { getClimateSeed } from '../world/climate.ts';
 import { greatOnesFound, landmarksInSight, type Mark } from '../world/landmarkField.ts';
 import { nearestShrine } from '../world/shrines.ts';
@@ -34,6 +35,8 @@ import { markShadowWorldChanged } from './shadowSchedule.ts';
 const FILES = import.meta.glob<string>('./models/landmark-*.glb', { query: '?url', import: 'default', eager: true });
 
 const REBUILD_M = 8;
+/** Nearer than this one is fetched at once, and a dozen more on the skyline, over a megabyte, after a phone's first blow. */
+const AT_ONCE_M = 400;
 const GUIDE_CHUNKS = 16;
 /** Within this of a landmark's furthest wall it is solid: past the ground the player's own physics reads. */
 const SOLID_M = 60;
@@ -167,7 +170,7 @@ export default function LandmarkModels() {
     // It is lit at dusk, as those of the village are, and its flame is never quite still.
     const dark = state.hung ? 1 - THREE.MathUtils.smoothstep(skyFrameRef.current.sunDir[1], -0.06, 0.16) : 0, t = worldNow() / 1000;
     state.lantern.intensity = dark * 26 * (0.93 + 0.05 * Math.sin(t * 7.1) + 0.04 * Math.sin(t * 12.7 + 1));
-    const key = `${Math.floor(p.x / REBUILD_M)},${Math.floor(p.z / REBUILD_M)},${getClimateSeed()},${placedLandmarksVersion()}`;
+    const key = `${Math.floor(p.x / REBUILD_M)},${Math.floor(p.z / REBUILD_M)},${getClimateSeed()},${placedLandmarksVersion()},${farWaits()}`;
     if (!state.stale && state.key === key && state.lit === litShrines && state.green === ruinsHere.drawn.size) return;
     if (!greatOnesFound(p.x, p.z, 3)) return; // those found before stand meanwhile
     state.key = key; state.lit = litShrines; state.stale = false; state.green = ruinsHere.drawn.size;
@@ -183,10 +186,11 @@ export default function LandmarkModels() {
     state.hung = false;
     for (const m of landmarksInSight(p.x, p.z, lit, guide)) {
       m.guide = m.key === guide;
+      const dist = Math.hypot(m.x - p.x, m.z - p.z);
+      if (dist > AT_ONCE_M && !m.guide && farWaits()) continue;
       const parts = state.library.get(m.kind);
       if (!parts) continue;
       const design = LANDMARK_DESIGNS[m.kind];
-      const dist = Math.hypot(m.x - p.x, m.z - p.z);
       seen.add(m.key);
       if (m.kind === 'hotspring' && dist < springM) { spring = m; springM = dist; }
       stars = writeStar(state.stars, stars, m, star.fromArray(design.star).applyAxisAngle(UP, m.yaw).add({ x: m.x, y: m.y, z: m.z }));
