@@ -1,0 +1,20 @@
+ok   title (7 s played in 17 s) {} {"steps":208,"films":1}
+ok   first fight (24 s played in 32 s) {"weapon":"Gravecleaver","dug":0} {"steps":729,"swings":22,"casts":4,"dodges":3,"roars":1,"jumps":1,"metres":115}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (80 s played in 17 s) {"level":3,"coins":62,"at":"12","left":16} {"steps":607,"metres":60}
+       120s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 8 s) {"stone":15,"bought":"goods:chest","weapon":"Gravecleaver"} {"steps":309,"metres":32}
+ok   works (22 s played in 14 s) {"tree":"oak","chops":5,"wood":3,"dug":14,"built":3,"broken":3} {"steps":669,"metres":31}
+ok   watchtower (16 s played in 12 s) {"metres":179,"seconds":7.5,"health":245} {"steps":484,"jumps":4,"metres":226}
+  ... powers, 45 s: 6834 steps, {"at":[0.8,53,3.8],"health":"245/245","alive":true,"level":3,"coins":67,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1320 s played in 70 s) {"casts":2,"lit":2,"blows":1,"grown":2,"greats":0,"burst":1,"felled":2} {"steps":3646,"casts":2,"metres":231}
+       1528s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 2.8 min
