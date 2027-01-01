@@ -280,7 +280,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn = 
       const [{ createElement: h, Suspense }, { Physics }, { useFrame }] = await Promise.all([import('react'), import('@react-three/rapier'), import('@react-three/fiber')]);
       const Mirrored = () => { useFrame(() => { paintHeldSky(skyFrameRef.current); }); return null; }; // the hands paint it in the game (render/ViewmodelLayer.tsx)
       (await load('/src/world/groundLook')).fetchGround();
-      const from = eye ?? [x, surfaceBlockAt(x, z).groundY + 1.7, z], extent = 72;
+      const from = eye ?? [x, surfaceBlockAt(x, z).groundY + 1.7, z], e = (TIERS[tier].renderDistance + 0.5) * 16, size = TIERS[tier].shadowMapSize;
       useGameStore.setState({ playerPosition: { x: from[0], y: from[1], z: from[2] }, gameStarted: true, qualityTier: tier, ...store });
       useGameStore.getState().setTimeOfDay(hour / 24);
       Object.assign(camera, { fov: +(process.env.FOV ?? 70), far: 3000 });
@@ -288,7 +288,7 @@ export async function draw(file, { width = 960, height = 540, time = 0, drawn = 
       camera.position.set(...from);
       camera.lookAt(...look);
       return h(Suspense, { fallback: null },
-        h(Atmosphere, { cascadeSplits: CASCADE_SPLITS[tier] ?? null, shadowConfig: { mapSize: [2048, 2048], extent, camera: { left: -extent, right: extent, top: extent, bottom: -extent, near: 0.1, far: 400 } } }),
+        h(Atmosphere, { cascadeSplits: CASCADE_SPLITS[tier] ?? null, shadowConfig: { mapSize: [size, size], extent: e, camera: { left: -e, right: e, top: e, bottom: -e, near: 0.1, far: 400 } } }),
         h(PointLightPool), h(Mirrored), h(WeatherSystem), h(WaterSurface), h(FarFieldSlot, { renderDistance: TIERS[tier].renderDistance }),
         h(SoundProvider, null, h(Physics, { paused: true }, h(MinecraftWorld))));
     };
