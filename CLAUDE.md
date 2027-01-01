@@ -11,7 +11,9 @@ commit. **New here?** Read [docs/HANDOVER.md](docs/HANDOVER.md) next: the lines 
 **Nothing is locked.** The game, its architecture, its design, these rules and any past decision, Kevin's included, may
 be changed or deleted as you judge best (2026-12-23: "you have full autonomy to enhance anything and everything including
 any of my past decisions . You can rewrite the entire game if you want"). Ask him nothing unless only he can answer.
-The aim is a SOTA game: visuals first, then gameplay, performance, sound. Use the best tools there are today.
+The aim is a SOTA game: visuals first, then gameplay, performance, sound. Use the best tools there are today. A great game
+that nobody finds has failed: before new work, ask whether it brings players or keeps them, judged by the count in `cloud/tally.ts`, whether it
+is too early, and what it gives away. Plans, prices, partners and forecasts stay out of this repo: it is public.
 
 Judge work by what the player gets. Run it, look at it, play it. A test, a document or a rule that does not protect
 something a player would notice is a cost: delete it.
