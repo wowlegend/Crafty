@@ -48,6 +48,7 @@ import { buildMobPayload, applyMobUpdate, type MindReply, type MindTick, type Mo
 import { EVENTS, emit } from '../game/eventBus.ts';
 import { noticeCry } from '../audio/voicePick.ts';
 import { simSeed } from '../game/simRandom.ts';
+import { depthOf } from '../game/dark.ts';
 import { net } from '../net/role.ts';
 import { inCompany, players } from '../net/players.ts';
 import { blowLands, feetOf, feetUnderEye } from '../combat/blowPath.ts';
@@ -64,7 +65,7 @@ function turnsNow(s: GameState, mobs: readonly Mob[]) {
   let arena = 0;
   for (const e of mobs) if (e.missionFloor != null && e.health > 0) arena += 1;
   if (arena) return arena > 6 ? 4 : 3;
-  return !s.isDay && (bloodMoonUp(s) || s.nightCount >= 3) ? 3 : 2;
+  return !s.isDay && (bloodMoonUp(s) || s.nightCount >= 3) ? 3 + (s.siege ? depthOf(s.dark).turns : 0) : 2;
 }
 
 /** The ways to each player, and how each has moved since the last tick. */
