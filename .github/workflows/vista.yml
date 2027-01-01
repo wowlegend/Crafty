@@ -170,7 +170,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [isle]
+        what: [alone]
     steps:
       - uses: actions/checkout@v7
       # A push that says `[instead]` times what those before it asked for: they give up their turn at the Mac.
@@ -251,6 +251,19 @@ jobs:
               put $(ls "$RUNNER_TEMP"/own/*.patch | grep -v /c12-)
               node scripts/perf/card-parts.mjs --screens laptop --tiers high --places first,wave,wave-hall --rounds 4 --cases 'without the wave,without water,without shadows'
               node scripts/perf/card-parts.mjs --screens phone --tiers low --places first,wave,wave-hall --rounds 4 --cases 'without the wave' ;;
+            # The wave by itself on main; then what makes the bamboo wood dear; then a cave's mouth before and after its stones.
+            alone) put() { for p in "$@"; do (cd .. && { git apply --exclude='*card-parts.mjs' "$p" || git apply -R --check "$p"; } && echo "with $(basename "$p")") || exit 1; done; npm run -s build | tail -1; }; own="$RUNNER_TEMP/own"
+              put "$own"/c07-*.patch "$own"/c11-*.patch
+              for turn in 1 2; do
+                node scripts/perf/card-parts.mjs --screens phone --tiers low --places wave,wave-hall,first --rounds 5 --cases 'without the wave'
+                node scripts/perf/card-parts.mjs --screens laptop --tiers high --places wave,wave-hall,first --rounds 4 --cases 'without the wave'; done
+              put "$own"/c09-*.patch "$own"/c10-*.patch "$own"/c14-*.patch "$own"/c14b-*.patch
+              node scripts/perf/card-parts.mjs --screens laptop --tiers high --places bamboo --rounds 4 --cases 'without trees,without cover,without land,without far land,without shadows,no light on the air,no fog,half the points'
+              node scripts/perf/card-parts.mjs --screens phone --tiers low --places bamboo,cave-mouth --rounds 4 --cases 'without trees,without cover'
+              node scripts/perf/card-parts.mjs --screens laptop --tiers high --places cave-mouth --rounds 4 --cases 'without cover,without land'
+              put "$own"/c19-*.patch
+              node scripts/perf/card-parts.mjs --screens laptop --tiers high --places cave-mouth --rounds 4 --cases 'without cover,without land'
+              node scripts/perf/card-parts.mjs --screens phone --tiers low --places cave-mouth --rounds 4 --cases 'without trees,without cover' ;;
             # The birds (world/birds.ts): the doves on the square, a flock in the meadow and those that sail in circles.
             birds) for p in "$RUNNER_TEMP"/own/*.patch; do (cd .. && { git apply --exclude='*card-parts.mjs' "$p" || git apply -R --check "$p"; } && echo "with $(basename "$p")") || exit 1; done
               npm run -s build | tail -1
