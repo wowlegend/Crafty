@@ -41,7 +41,8 @@ export class SwardMaterial extends CoverNodeMaterial {
     // and under the great wind it is ripe
     const ripe = mix(plain, mix(vec3(0.86, 0.5, 0.13), vec3(1, 0.7, 0.27), high.pow(3)).mul(dot(plain, vec3(0.3, 0.6, 0.1)).mul(2.6).add(0.03)), lawLook.gold.mul(select(leaf, float(0), float(0.9).sub(petals)))).mul(mix(vec3(1), mix(SEAGRASS, vec3(2.6, 1.5, 1.7), petals), lawLook.deep.mul(select(leaf, float(0), float(1))))); // in the sea it is seagrass, and its flowers keep the red that water takes
     const albedo = mix(ripe, own2.rgb.mul(0.2), living.mul(select(leaf, float(0.8), high.mul(high).mul(0.9).mul(petals.oneMinus()))));
-    const shine = up.mul(7.5).add(petals.mul(paint.a.div(PETAL)).mul(petalNight).mul(PETAL_LIGHT).mul(high.mul(high).mul(1.1).add(0.3)));
+    // Close by a flower's light is at its tips and its foot is dark: laid on all the way down, a clump of them was cut from pink paper. From afar it is the river that shines.
+    const shine = up.mul(7.5).add(petals.mul(paint.a.div(PETAL)).mul(petalNight).mul(PETAL_LIGHT).mul(mix(high.mul(high).mul(1.1).add(0.3), high.pow(7).mul(0.6).add(0.02), smoothstep(34, 6, view.z.negate()))));
     // over it stand the others: the sun comes down through them, and the sky, and in short turf there is little over anything
     // Afar it is one lawn with the ground it stands on, which has no such shade.
     const near = smoothstep(8, 40, view.z.negate()).oneMinus(), thick = high.oneMinus().mul(smoothstep(0.05, 0.5, tall)).mul(near), sunny = mix(exp(thick.mul(-1.2).div(max(sun.y, 0.3))), float(1), 0.28), open = mix(mix(float(1.25), float(1.45), near), float(0.72), pow(thick, 0.7)); // in the shade the sky alone draws the blades, so their tips take more of it
