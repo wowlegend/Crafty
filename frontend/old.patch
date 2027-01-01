@@ -1,0 +1,98 @@
+diff --git a/frontend/src/missions/pup/drivenSnow.ts b/frontend/src/missions/pup/drivenSnow.ts
+index d1f926bd4d..a888207084 100644
+--- a/frontend/src/missions/pup/drivenSnow.ts
++++ b/frontend/src/missions/pup/drivenSnow.ts
+@@ -44,12 +44,12 @@ export class DrivenSnow {
+   private grain() {
+     const s = floor(seed.w.mul(PACES)).add(7).div(10);
+     const at = inside(seed.xyz.mul(BOX).add(this.gone.mul(s)).sub(cameraPosition) as Vec3, BOX).toVar(), far = length(at).toVar();
+-    const wide = max(seed2.x.mul(seed2.x).mul(0.05).add(0.016), pixels(1.3, far)).toVar(), long = this.pace.mul(0.02).add(0.05).mul(seed2.y.mul(0.8).add(0.6));
++    const wide = max(seed2.x.mul(seed2.x).mul(0.05).add(0.016), pixels(1.3, far)).toVar(), long = this.pace.mul(0.012).add(0.03).mul(seed2.y.mul(0.8).add(0.6));
+     const up = normalize(cross(this.way, at)), there = smoothstep(0.5, 2, far).mul(smoothstep(BOX / 2, BOX * 0.36, far)).mul(this.much);
+     const m = see();
+     m.vertexNode = project(at.add(cameraPosition).add(this.way.mul(positionGeometry.x).mul(max(long, wide.mul(1.4)))).add(up.mul(positionGeometry.y).mul(wide)) as Vec3);
+     // One that comes close is large, and out of focus.
+-    const a = varying(there.mul(mix(0.4, 0.9, smoothstep(1.5, 6, far)))), q = uv().sub(0.5).mul(2), ends = q.x.mul(q.x).oneMinus().max(0);
++    const a = varying(there.mul(mix(0.22, 0.62, smoothstep(1.5, 7, far)))), q = uv().sub(0.5).mul(2), ends = q.x.mul(q.x).oneMinus().max(0);
+     m.colorNode = vec4(this.tint, ends.mul(ends).mul(q.y.mul(q.y).oneMinus().max(0)).mul(a));
+     return m;
+   }
+diff --git a/frontend/src/missions/pup/scene.tsx b/frontend/src/missions/pup/scene.tsx
+index 36e422e141..704f0edf4b 100644
+--- a/frontend/src/missions/pup/scene.tsx
++++ b/frontend/src/missions/pup/scene.tsx
+@@ -12,6 +12,8 @@ import { whiteout } from '../../render/air.ts';
+ import { lightningFlashRef } from '../../render/mood.js';
+ import { brought } from '../../render/weatherFront.ts';
+ import { DrivenSnow } from './drivenSnow.ts';
++import { snowStone } from '../../render/snowStone.ts';
++import { rockShape } from '../rocks.ts';
+ import { TIMBER } from '../../world/structureColliders.ts';
+ import { HoundBody, type HoundAt } from '../../pets/HoundBody.tsx';
+ import { riding } from '../../pets/ride.ts';
+@@ -116,15 +118,14 @@ function Prints({ run, list, discs }: RunProps & { list: Print[]; discs: Disc[]
+   );
+ }
+ 
+-const STONE: Look = { kind: 'rock', color: '#8FA3BC' }, SNOW: Look = { kind: 'marble', color: '#F6FAFF', rough: 0.85, tile: 4 };
++const SNOW: Look = { kind: 'marble', color: '#F6FAFF', rough: 0.85, tile: 4 };
+ const BARK_LOOK: Look = { kind: 'bark', color: '#8A5B3C', hollow: true }, CUT: Look = { kind: 'wood', color: '#E8B57A', tile: 1.6 };
+ 
+ /** A boulder: a rough ball, squashed, half sunk. */
+ function Boulder({ at, r, squash = 0.8, turn = 0 }: { at: At; r: number; squash?: number; turn?: number }) {
+   return (
+     <group position={at} rotation={[0, turn, 0]}>
+-      <Rock seed={Math.round(r * 7) % 4} scale={[r * 1.08, r * squash * 1.08, r]} look={STONE} />
+-      <Rock seed={(Math.round(r * 7) + 1) % 4} position={[0, r * squash * 0.55, 0]} scale={[r * 0.9, r * squash * 0.5, r * 0.82]} look={SNOW} />
++      <mesh geometry={rockShape(Math.round(r * 7) % 4, 0.3)} material={snowStone()} scale={[r * 1.08, r * squash * 1.08, r]} castShadow receiveShadow />
+       <RigidBody type="fixed" colliders={false}><BallCollider args={[r * 0.86]} position={[0, r * (squash - 0.86) * 0.5, 0]} /></RigidBody>
+     </group>
+   );
+@@ -134,8 +135,7 @@ function Boulder({ at, r, squash = 0.8, turn = 0 }: { at: At; r: number; squash?
+ function StandingStone({ at, yaw }: { at: At; yaw: number }) {
+   return (
+     <group position={at} rotation={[0, yaw, 0]}>
+-      <Rock seed={3} position={[0, 1.1, 0]} rotation={[0.05, 0, 0.04]} scale={[1.12, 2.35, 0.95]} look={STONE} />
+-      <Rock seed={1} position={[-0.05, 3.0, 0.05]} rotation={[0.05, 0, 0.04]} scale={[0.66, 0.3, 0.6]} look={SNOW} />
++      <mesh geometry={rockShape(3, 0.3)} material={snowStone()} position={[0, 1.1, 0]} rotation={[0.05, 0, 0.04]} scale={[1.12, 2.35, 0.95]} castShadow receiveShadow />
+       <RigidBody type="fixed" colliders={false}><CylinderCollider args={[1.8, 0.95]} position={[0, 1.3, 0]} /></RigidBody>
+     </group>
+   );
+diff --git a/frontend/src/render/snowStone.ts b/frontend/src/render/snowStone.ts
+new file mode 100644
+index 0000000000..8bdf33f02f
+--- /dev/null
++++ b/frontend/src/render/snowStone.ts
+@@ -0,0 +1,32 @@
++// snowStone.ts: a grey stone that stands in a snowstorm (missions/pup/scene.tsx): broken faces with cracks in them, rime in the cracks and on the side the
++// wind comes from, and snow as thick as a hand on all that is level enough to hold it.
++import { abs, clamp, dot, float, materialColor, mix, modelScale, mx_noise_float, normalLocal, normalWorldGeometry, normalize, positionGeometry, positionWorld, pow, smoothstep, texture, transformNormalToView, varying, vec3 } from 'three/tsl';
++import { MeshStandardNodeMaterial, type Node } from 'three/webgpu';
++import { photograph } from './surface.ts';
++
++/** Metres to a repeat of the rock's photograph. */
++const TILE = 3.1;
++let made: MeshStandardNodeMaterial | null = null;
++/** The one material of them all. */
++export function snowStone(): MeshStandardNodeMaterial {
++  if (made) return made;
++  const m = made = new MeshStandardNodeMaterial({ color: '#8A97A8', metalness: 0 });
++  m.name = 'snow stone';
++  const at = varying(positionGeometry.mul(modelScale), 'vStone') as unknown as Node<'vec3'>, n = normalize(varying(normalLocal, 'vStoneWay')).toVar(), p = at.div(TILE);
++  const sharp = pow(abs(n), vec3(6)), w = sharp.div(dot(sharp, vec3(1))).toVar(), uv = [p.zy, p.xz.add(0.37), p.xy.add(0.71)];
++  const photo = uv.map((u, k) => texture(photograph('rock.color', true), u).rgb.mul([w.x, w.y, w.z][k]!)).reduce((a, b) => a.add(b) as never).mul(2).toVar();
++  // The same relief once more, three times as large, for the breaks of its faces.
++  const s = uv.map((u) => texture(photograph('rock.normal', false), u).xy.mul(2).sub(1).mul(1.2).add(texture(photograph('rock.normal', false), u.mul(0.31).add(0.2)).xy.mul(2).sub(1).mul(1.5)));
++  const bent = vec3(n.x, s[0]!.y.add(n.y), s[0]!.x.add(n.z)).mul(w.x).add(vec3(s[1]!.x.add(n.x), n.y, s[1]!.y.add(n.z)).mul(w.y)).add(vec3(s[2]!.x.add(n.x), s[2]!.y.add(n.y), n.z).mul(w.z)).toVar();
++  const broad = mx_noise_float(at.mul(0.9)), crack = smoothstep(0.045, 0.008, abs(mx_noise_float(at.mul(vec3(0.5, 0.33, 0.5)).add(broad.mul(0.16)).add(3)))).mul(smoothstep(-0.3, 0.1, broad));
++  // It lies where the stone holds it, thick or not at all, and a ledge of the photograph holds it too.
++  const up = varying(normalWorldGeometry.y, 'vStoneUp'), lies = smoothstep(0.5, 0.62, up.add(bent.y.sub(n.y).mul(0.28)).add(broad.mul(0.16))).toVar();
++  const rime = clamp(crack.mul(0.55).add(smoothstep(0.15, 0.6, broad.add(up.mul(0.5))).mul(0.3)), 0, 1).mul(lies.oneMinus());
++  const stone = (materialColor as unknown as Node<'vec3'>).mul(photo.mul(photo).mul(0.75).add(photo.mul(0.4))).mul(crack.mul(-0.6).add(1)).mul(smoothstep(1.1, 0, bent.sub(n).length()).mul(0.75).add(0.4)); // a storm's light has no side, and only what lies deep is darker
++  m.colorNode = mix(mix(stone, vec3(0.62, 0.7, 0.8), rime), vec3(0.86, 0.9, 0.96), lies);
++  m.normalNode = transformNormalToView(normalize(mix(bent, n.add(vec3(mx_noise_float(positionWorld.mul(2.1)), 0, mx_noise_float(positionWorld.zxy.mul(2.1))).mul(0.16)), lies)));
++  m.roughnessNode = mix(float(0.82), 0.66, lies);
++  // And it is as thick as a hand: the stone swells under it.
++  m.positionNode = positionGeometry.add(vec3(0, smoothstep(0.42, 0.8, normalWorldGeometry.y).mul(0.13), 0).div(modelScale));
++  return m;
++}
