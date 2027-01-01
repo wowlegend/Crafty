@@ -14,8 +14,8 @@ export const KEY = 'rk_test_pretend', SECRET = 'whsec_pretend';
 const id = (kind) => `${kind}_${randomBytes(12).toString('hex')}`;
 /** `a[b][0]=c` as Stripe reads it. */
 function fields(params) {
-  const out = {};
-  for (const [k, v] of params) { const path = k.replaceAll(']', '').split('['); let at = out; for (const p of path.slice(0, -1)) at = at[p] ??= {}; at[path.at(-1)] = v; }
+  const bare = () => Object.create(null), out = bare(); // whatever a field is called, it is only ever a field
+  for (const [k, v] of params) { const path = k.replaceAll(']', '').split('['); let at = out; for (const p of path.slice(0, -1)) at = at[p] ??= bare(); at[path.at(-1)] = v; }
   return out;
 }
 
