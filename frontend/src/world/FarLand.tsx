@@ -30,6 +30,7 @@ import { createFarRange } from './farRange.ts';
 import { wayToCrown } from './crown.ts';
 import { thunderOf } from './crownFall.ts';
 import { IslebackView } from './IslebackView.tsx';
+import { FieldsView } from '../render/FieldsView.tsx';
 import { TorrentsView } from '../render/TorrentsView.tsx';
 import { IcefallsView } from '../render/IcefallsView.tsx';
 import { StandingWave } from '../render/StandingWave.tsx';
@@ -257,6 +258,7 @@ export function FarLand({ renderDistance }: { renderDistance: number }) {
       <primitive object={range.mesh} />
       <IslebackView />
       <TorrentsView />
+      <FieldsView tier={tierOf(renderDistance)} />
       <IcefallsView />
       <StandingWave tier={tierOf(renderDistance)} />
       <BirdsView />

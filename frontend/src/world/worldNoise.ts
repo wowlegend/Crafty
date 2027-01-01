@@ -2,7 +2,7 @@
 // from here, so the surface the player walks on and the one the sampler reports cannot be seeded apart.
 import { createNoise2D, createNoise3D } from 'simplex-noise';
 import { tellLaw } from './law.ts';
-import { CARVED, FROZEN, STACKED, resolveWorldSeed, says } from './worldSeed.ts';
+import { CARVED, FROZEN, STACKED, TERRACED, resolveWorldSeed, says } from './worldSeed.ts';
 
 /** A world's own noise in the plane, which is what tells one world from another. */
 export type Noise = (x: number, z: number) => number;
@@ -14,13 +14,15 @@ export type ColumnHash = (x: number, z: number, salt: number) => number;
 
 const lcg = (seed: number) => () => (seed = Math.imul(1664525, seed) + 1013904223 | 0) / 4294967296 + 0.5;
 
-const carved = new WeakSet<Noise>(), stacked = new WeakSet<Noise>(), frozen = new WeakSet<Noise>();
+const carved = new WeakSet<Noise>(), stacked = new WeakSet<Noise>(), frozen = new WeakSet<Noise>(), terraced = new WeakSet<Noise>();
 /** Whether this world's mountains are carved (carve.ts). */
 export const isCarved = (noise2D: Noise) => carved.has(noise2D);
 /** Whether rocks stand in this world's seas (seaStacks.ts). */
 export const isStacked = (noise2D: Noise) => stacked.has(noise2D);
 /** Whether they leave room for the wave that never fell (standingWave.ts). */
 export const isFrozen = (noise2D: Noise) => frozen.has(noise2D);
+/** Whether hillsides in it are cut into fields (terraces.ts). */
+export const isTerraced = (noise2D: Noise) => terraced.has(noise2D);
 
 /** `{ noise2D, noise3D }` for a seed. Both draw from one LCG stream, 2D first: the order the terrain was built in. */
 export function makeWorldNoise(seed?: unknown): { noise2D: Noise; noise3D: Noise3 } {
@@ -28,6 +30,7 @@ export function makeWorldNoise(seed?: unknown): { noise2D: Noise; noise3D: Noise
   if (says(from, CARVED)) carved.add(noise2D);
   if (says(from, STACKED)) stacked.add(noise2D);
   if (says(from, FROZEN)) frozen.add(noise2D);
+  if (says(from, TERRACED)) terraced.add(noise2D);
   tellLaw(noise2D, from);
   const noise3D = createNoise3D(rng);
   return { noise2D, noise3D };

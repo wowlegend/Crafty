@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { continentAt, isPlayableSeed, mintWorldSeed } from './worldMint.ts';
 import { makeWorldNoise } from './worldNoise.js';
-import { CARVED, FIRST_WORLD_SEED, FROZEN, SPRINGS, STACKED } from './worldSeed.ts';
+import { CARVED, FIRST_WORLD_SEED, FROZEN, SPRINGS, STACKED, TERRACED } from './worldSeed.ts';
 import { computeHeight, landBeforeMissions } from './heightAt.js';
 import { columnSurface } from './columnSurface.js';
 import { isSeaColumn } from './oceanProfile.js';
@@ -10,7 +10,7 @@ import { missionSites } from '../missions/sites.ts';
 import { pupSite } from '../missions/pup/where.ts';
 import { seaAt } from '../sea/seaColumn.js';
 
-const NOW = CARVED + SPRINGS + STACKED + FROZEN, SEEDS = Array.from({ length: 160 }, (_, i) => NOW + (Math.imul(i + 31, 2654435761) >>> 0));
+const NOW = CARVED + SPRINGS + STACKED + FROZEN + TERRACED, SEEDS = Array.from({ length: 160 }, (_, i) => NOW + (Math.imul(i + 31, 2654435761) >>> 0));
 
 describe('the world a New World is', () => {
   it('the first world everyone plays is one it would accept', () => expect(isPlayableSeed(FIRST_WORLD_SEED)).toBe(true));

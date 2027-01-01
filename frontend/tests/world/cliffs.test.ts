@@ -49,7 +49,7 @@ describe('a hole dug beside a cliff', () => {
   });
 
   it('opens no slit in it along the seam', () => {
-    for (const [x, y, z] of [[990, 140, -1739], [1070, 131, -1733], [1118, 76, -1678]] as const) {
+    for (const [x, y, z] of [[990, 140, -1739], [1070, 131, -1733], [941, 92, -1743]] as const) {
       const cx = Math.floor(x / 16), cz = Math.floor(z / 16);
       const before = slit(cx, cz);
       expect(before, 'SETUP: it stood open').toBeLessThan(0.2);
