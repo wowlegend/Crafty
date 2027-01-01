@@ -1,0 +1,5 @@
+ok   screens-round-the-tabs (7 s in 39) from the bag every page is gone round by one button and back by the other, each of them drawn, and Esc gives the game back
+       14s fell: {"at":[10.5,53,10.5],"health":"315/315","alive":false,"level":8,"coins":596,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   screens-every-page-lets-go (33 s in 45) each of twelve pages can be closed, and then the hero walks; while one is up no press moves them
+       21s fell: {"at":[131.3,48.3,89.6],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   screens-title-by-hand (6 s in 32) on the title Friends, Worlds and Settings open and lead back to it, nobody's game begins meanwhile, and Continue goes into the same world
