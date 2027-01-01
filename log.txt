@@ -1,0 +1,11 @@
+ok   title (5 s played in 19 s) {} {"steps":159,"films":1}
+ok   first fight (32 s played in 44 s) {"weapon":"Galewing Knives","dug":0} {"steps":965,"swings":24,"casts":13,"dodges":4,"heavies":1,"roars":2,"jumps":5,"metres":135}
+  ... anything goes, 45 s: 2919 steps, {"at":[44.1,56,-10.5],"health":"240/240","alive":true,"level":3,"coins":61,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 4490 steps, {"at":[86.4,48.4,42.5],"health":"260/260","alive":true,"level":4,"coins":66,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[-63.5,17.5,19.6],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+  ... anything goes, 135 s: 5786 steps, {"at":[77.5,49.9,52.5],"health":"260/260","alive":true,"level":4,"coins":66,"day":true,"night":0,"story":{"index":0},"missionHere":"bell","goal":"mission.bell.go.dig","local":[-53.5,19,28.5],"record":{"tide":2,"heard":false,"seen":false,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+  ... anything goes, 180 s: 7460 steps, {"at":[32.1,52.6,83],"health":"260/260","alive":true,"level":4,"coins":66,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (257 s played in 205 s) {"where":"home","acts":389,"buttons":78,"panels":"Settings PupName QuestLog Achievements BuildingTools Powers FieldGuide Inventory LandMap WorldManager Credits","falls":0} {"steps":7784,"films":1,"metres":1600}
+       62s presses anything at home
+ok   save and reload (20 s played in 19 s) {"moved":0} {}
+
+robot (touch, dice 2508, land 31957534471): 4 of 4 legs, 5 min of play in 4.8 min
