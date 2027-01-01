@@ -134,11 +134,14 @@ export class LivingBody extends BodyMotion {
   private grip = '';
   private readonly arms: readonly [Arm, Arm] | null;
   private hold = 0;
+  /** How far its arms stand off, radians: the recordings are of slim people, and a stout one's hands would be inside them. */
+  private readonly stout: number;
 
   /** `size`: how much larger than its model the body is drawn. */
   constructor(root: Object3D, motion: Motion, size = 1) {
     super(root, motion, motion.clips.has('idle') ? 'idle' : 'ready');
     this.size = size;
+    this.stout = Number(root.userData.stout ?? 0);
     const stance = stanceOf(root), ix = (n: string) => motion.joints.indexOf(n), off = (n: string) => Float32Array.from(stance.get(n) ?? [0, 0, 0]);
     this.back = ['spine', 'spine2', 'chest'].map((n) => ix(n) * 4).filter((i) => i >= 0);
     this.at = { hips: ix('hips'), spine: ix('spine'), chest: ix('chest'), neck: ix('neck'), head: ix('head') };
@@ -339,6 +342,7 @@ export class LivingBody extends BodyMotion {
 
   protected override finish(q: Float32Array, dt: number): void {
     this.stance(q, dt);
+    if (this.stout && this.arms) { this.lay(q, this.arms[0].arm / 4, 0, 0, this.stout); this.lay(q, this.arms[1].arm / 4, 0, 0, -this.stout); }
     this.sit(q, dt);
     this.clasp(q, dt);
   }
