@@ -18,7 +18,7 @@ import { swellOf } from '../game/growing.ts';
 import { dissolvePose, DEATH_DISSOLVE_MS } from '../game/deathFx';
 import { lightWithin, type Within } from './lightWithin.ts';
 import { justCame } from '../game/justCame.ts';
-import { burnAway, comesOut, COMES_MS } from './burnAway.ts';
+import { burnAway, comesOut, COMES_MS, spills } from './burnAway.ts';
 import { realDelta, worldDelta, worldNow } from '../game/worldClock.js';
 import { Panel, Icon } from '../ui/primitives/index.js';
 import { mobLook, applyMobLook, type Contact, type MobLook } from './feedbackGrammar.ts';
@@ -41,6 +41,8 @@ interface Look extends MobLook { seq: Contact; within: Within; cracked: boolean;
 /** How long a mob whose body came after it takes to rise out of the ground, seconds. */
 const RISE_S = 0.45;
 /** How long till a body that did not come is asked for once more. */
+/** What burns or bleeds it in ticks throws light out of it no oftener than this. */
+const SPILLS_MS = 140;
 const AGAIN_MS = 4000;
 
 const _over = new THREE.Vector3();
@@ -89,6 +91,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
   const risen = useRef(unmade ? 0 : 1); // of the way up; one whose model was here when it came simply stands there
   const comes = useRef(justCame(entity.cameAt) && !entity.isAlly ? 0 : -1); // since when it has been coming, world; 0: not begun, under 0: it is there
   if (bodyModel?.crawls || entity.passive || comes.current >= 0) risen.current = 1; // its feet hold the ground they were put on (motion/crawl.ts), or it is no monster: it is simply there
+  const spilt = useRef(entity.lastHit ?? 0); // the last blow that threw light out of it
   const riseRef = useRef<THREE.Group>(null), wornRef = useRef<THREE.Group>(null);
   useLayoutEffect(() => {
     if (!unmade) return undefined;
@@ -211,6 +214,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
     if (entity.missionLord) GameMethods.lords?.edge(entity, look);
     const was = look.within.hurt;
     if (comes.current < 0 && seen) lightWithin(entity, performance.now(), useGameStore.getState().juiceIntensity ?? 1, look.within);
+    if (look.within.hurt > 0 && seen && entity.lastHit - spilt.current > SPILLS_MS) { spilt.current = entity.lastHit; spills(groupRef.current, look.within); }
     look.cracked = comes.current < 0 && seen && look.within.hurt + was > 0;
     // Written into its materials before the pose: a dying mob's pose returns early, and the killing
     // blow is the one hit that must still show its contact. Uniforms only, never a colour or an emissive, so every part
