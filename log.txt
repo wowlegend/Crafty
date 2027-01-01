@@ -1,0 +1,10 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+  ... anything goes, 45 s: 986 steps, {"at":[56.8,44.2,300.3],"health":"310/310","alive":true,"level":7,"coins":1482,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":["emberhusk 17.6 m","emberhusk 17.8 m"],"panel":[]}
+  ... anything goes, 90 s: 5427 steps, {"at":[59.3,48.9,398.5],"health":"270/270","alive":true,"level":7,"coins":1487,"day":true,"night":3,"story":{"index":3},"missionHere":"pup","goal":"mission.pup.go.plain","record":{"heard":false,"seen":true,"found":false,"pack":false,"pet":false,"done":false,"way":1,"calm":0},"foes":[],"panel":[]}
+ok   anything goes (239 s played in 103 s) {"where":"pup","acts":387,"buttons":135,"panels":"Controls LandMap Inventory QuestLog BuildingTools Powers FieldGuide Settings WorldManager Achievements Picture Credits PupName","falls":0} {"steps":7256,"swings":1,"casts":3,"dodges":1,"films":1,"metres":1143}
+       45s presses anything at pup
+       128s taken out of rock at 59.4, 48.3, 394.6
+ok   save and reload (21 s played in 9 s) {"moved":0} {}
+ok   new world (20 s played in 29 s) {"land":203692246896} {}
+
+robot (keys, dice 2681): 4 of 4 legs, 5 min of play in 2.4 min
