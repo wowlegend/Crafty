@@ -12,7 +12,7 @@ STEEL, THREAD = '#A9B0B5', '#C9AE86'
 # Each hero's own: skin, knuckle, glove, its rolled edge, bracer, its edge, sleeve and its cuff (none: a bare arm wound in linen).
 HEROES = {
     'warden': ('#C99570', '#B0744F', '#6B4A34', '#4A3224', '#7A5238', '#5A3E2C', '#55648A', '#414C6B'),
-    'wayfinder': ('#E3AE88', '#CC8560', '#6A4229', '#452A1A', '#7A4A2D', '#54331F', '#E2D4B8', '#CDBC9A'),
+    'wayfinder': ('#E3AE88', '#CC8560', '#6A4229', '#452A1A', '#7A4A2D', '#54331F', '#E5DED2', '#CFC6B6'),
     'spellblade': ('#8A5636', '#6E4028', '#6B4129', '#47291C', '#6B4129', '#47291C', None, '#D8CBB0'),
     'tansy': ('#E3B491', '#C58862', '#8A6442', '#6A4A34', '#7A5238', '#54331F', '#D9D0B4', '#BFB595'),
 }

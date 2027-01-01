@@ -17,7 +17,7 @@ import { useWonGear } from './wonGear.ts';
 import { useFriendNews } from './friendNews.ts';
 import { useWonderNews } from './wonderNews.ts';
 import { useCratesWon } from '../store/crateWon.ts';
-import { WAIT_MS, admits, grave, hushed, joined, joins, lifeOf, stillNews, toNotification, waits, type Notification } from './notifications.ts';
+import { WAIT_MS, admits, forNow, grave, hushed, joined, joins, lifeOf, stillNews, toNotification, waits, type Notification } from './notifications.ts';
 
 type Notice = ReturnType<typeof toNotification> & { id: number; timestamp: number };
 
@@ -41,7 +41,7 @@ const MOST_SAID = 2, GOOD_NEWS: ReadonlySet<NoticeKind> = new Set(['quest', 'rew
 const full = (notices: readonly Notification[]) => notices.reduce((k, x) => k + Number(x.type !== 'loot'), 0) >= MOST_SAID;
 /** Whether their own first night is still before them: in a friend's world nobody waits for it. */
 const early = (s: GameState) => !settled(s) && leadsWorld();
-const tellLater = (n: Notification) => { const s = useGameStore.getState(); return waits(n, s.coach || s.missionCard || prizeUp(), early(s)) || spokenOver(n, s.spineCard) || (GOOD_NEWS.has(n.type) && !grave(n) && full(useShownNotices.getState().notices)); };
+const tellLater = (n: Notification) => { const s = useGameStore.getState(); return waits(n, s.coach || s.missionCard || prizeUp(), early(s)) || spokenOver(n, s.spineCard) || (GOOD_NEWS.has(n.type) && !grave(n) && !forNow(n) && full(useShownNotices.getState().notices)); };
 
 /** One a page: the quest log mounts it and publishes `addNotification` to the store, which is how everything else speaks. */
 export function useNotices() {
@@ -117,7 +117,7 @@ export function useNotices() {
             // A rune chosen in the meantime (the menu's page is open to anyone) is no longer one to choose, nor a crate one to open that was.
             waiting.current = waiting.current.filter(({ args, at }) => (args[0] !== 'notice.rune' || runeBook.owed.length) && (args[0] !== 'notice.blood.crate' || (inventory.blocks[CRATE] ?? 0) > 0) && stillNews(toNotification(...args), now - at, isDay));
             const first = (which: (n: Notification) => boolean) => waiting.current.findIndex(({ args }) => { const n = toNotification(...args); return which(n) && !tellLater(n); });
-            const worst = first(grave), i = worst < 0 && !coached && !prize ? first(() => true) : worst; // before a tip, for whoever closes the page now loses all of it
+            const worst = first(grave), soon = first(forNow), i = worst >= 0 || coached || prize ? worst : soon >= 0 ? soon : first(() => true); // before a tip, for whoever closes the page now loses all of it
             if (i < 0) return false;
             addNotification(...waiting.current.splice(i, 1)[0]!.args);
             return true;

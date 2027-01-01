@@ -1,15 +1,15 @@
-"""The Dreadweaver (a spider braided with a Husk): the great spider gone to grave-green velvet, its legs still wound in burial cloth, and where
+"""The Dreadweaver (a spider braided with a Husk): the great spider gone the grey of the grave, its legs still wound in burial cloth, and where
 its feelers were a dead man's two arms, reaching. The bind's jade burns in its eyes and in the seam sewn up its back."""
 import numpy as np
 
 import spider
 from _braid import OLD, SOUL, SOUL_HOT, both_sides, curved, repaint, unit
-from sdf import Shell, V, ball, bezier, cone, ell, noise, rot, shift, torus
+from sdf import Prim, Shell, V, ball, bezier, cone, ell, noise, rot, shift, torus
 from spider import BELLY, BELLY_R, TILT, COAT_EVEN, COAT_SHARE, FAR_EVERY, STRANDS  # noqa: F401  (for bake.py)
 
-VELVET, DEEP, PALE = '#4A8A6C', '#27463C', '#C2D6A4'
-WORN = {spider.UMBER: VELVET, spider.DARK: DEEP, spider.RING: '#8CB87A', spider.PALE: PALE, spider.SHIELD: '#4F6F58', '#FF8A3C': SOUL, '#FFE3A8': SOUL_HOT}
-DEAD, DEAD2, NAIL, CLOTH, CLOTH2, ROPE = '#8FA27C', '#5E7058', '#2C2A24', '#C9B994', '#A8946C', '#8A7148'
+VELVET, DEEP, PALE = '#3E4A46', '#171D1C', '#B4BBA2'
+WORN = {spider.UMBER: VELVET, spider.DARK: DEEP, spider.RING: '#73867A', spider.PALE: PALE, spider.SHIELD: '#333D3A', '#FF8A3C': SOUL, '#FFE3A8': SOUL_HOT}
+DEAD, DEAD2, NAIL, CLOTH, CLOTH2, ROPE = '#8FA27C', '#5E7058', '#2C2A24', '#D2C8AE', '#A3977C', '#8A7148'
 
 
 def dress(r, L, sh):
@@ -47,7 +47,7 @@ def dress(r, L, sh):
     both_sides(arm)
     sh.append(a)
     # Burial cloth, wound about the thighs and the shins and coming loose.
-    b = Shell('wraps', .0120, 1900, soft=.012, edge=.002)
+    b = Shell('wraps', .0080, 2600, soft=.006, edge=.002)
     for n, leg in enumerate(L):
         f, t, _ = leg.bones
         side, w = np.cross(leg.out, V(0, 1, 0)), (1.12, 1.0, .95, 1.08)[n % 4]
@@ -61,11 +61,14 @@ def dress(r, L, sh):
 
             def wound(x, p=p, slant=slant, pitch=pitch, n=n):
                 u = ((x - p) @ slant + .004 * noise(x, .05, 20 + n)) / pitch
-                return .0060 * (u - np.floor(u)) - .003 + .0012 * noise(x, .030, 30 + n)
+                return .0090 * (u - np.floor(u)) - .0045 + .0012 * noise(x, .030, 30 + n)
             r_ = np.interp(np.linspace(0, 1, 21), np.linspace(0, 1, 4), radii) * w + .0215
             i0, i1 = round(off * 20), round(end_ * 20)
             for i in range(i0, i1):
                 b.add(shift(cone(along[i], along[i + 1], r_[i], r_[i + 1]), wound), CLOTH if (n + (i > (i0 + i1) / 2)) % 3 else CLOTH2, bone, .002)
+            # Grave dirt lies in the fold under each turn.
+            b.paint(Prim(lambda x, wound=wound, m=(along[i0] + along[i1]) / 2, far=np.linalg.norm(along[i1] - along[i0]) * .6 + .05: np.maximum(wound(x) + .0022, np.linalg.norm(x - m, axis=1) - far),
+                         (along[i0] + along[i1]) / 2, .6), '#4A4436', .0030, .8)
             end = along[i0 + 1] - up * r_[i0]
             curved(b, [end - V(0, .05, 0), end - V(.02 * (-1) ** n, .14, .01), end - V(-.015 * (-1) ** n, .23 + .03 * (n % 3), -.02)], [.022, .018, .010], CLOTH, bone, .004, 6, flat=((leg.out[0], 0, leg.out[2]), .30))
     sh.append(b)
@@ -74,7 +77,7 @@ def dress(r, L, sh):
         if f.name == 'down':
             f.count, f.wide, f.lift, f.droop, f.length = 1080, .50, 13, 6, lambda p, w: .046 + 0 * p[:, 0]
         elif f.name.startswith('bristles'):
-            f.count, f.length = 180, lambda p, w, long=f.length: long(p, w) * (b.field(p) > .012)  # and no hair comes through the cloth
+            f.count, f.length = 180, lambda p, w, long=f.length: long(p, w) * (b.field(p) > .020)  # and no hair comes through the cloth
     # The seam up its back: split once, sewn with rope, and lit from inside.
     back = [BELLY + TILT @ (V(.020 * np.sin(9 * z), np.sqrt(max(0, 1 - z * z)), z) * BELLY_R) for z in np.linspace(.62, -.86, 13)]
     g = Shell('seam', .0070, 620, 'glow', ao=0)
