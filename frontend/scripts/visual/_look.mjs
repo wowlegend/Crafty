@@ -217,6 +217,36 @@ const onWave = async () => ({ x: -140, y: 30, z: -8, yaw: 0 });
 /** In the frame of the wave that never fell (world/standingWave.ts) in the first world: along its crest, over the water, toward the village. */
 const byWave = ([a, y, b]) => { const fx = 0.92388, fz = 0.38268, k = 1.5; return [-222 + k * (fz * a + fx * b), 28 + k * y, -92 + k * (fz * b - fx * a)]; };
 const inWorld = (p, [x, y, z]) => inPlace(p, [x - p.x, y - p.y, z - p.z]);
+/** Up the steep back of the wave in the evening sun, over its crest, and there whoever climbed stands and looks round: the village far below, and the broken mountain. */
+const upWave = async ({ S, store, use, clock }) => {
+  const [{ setStick }, { mobsQuery, ecs }, { setView }] = await Promise.all(['/src/input/inputState.ts', '/src/ecs/world.ts', '/src/fight/viewPick.ts'].map(use));
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
+  store.setState({ ambientGroups: { place: () => null }, _spawnTime: 0, hearthLit: true, hearthFlame: 1 });
+  setView('behind');
+  const on = (a, b) => { const fx = 0.92388, fz = 0.38268, k = 1.5; return [-222 + k * (fz * a + fx * b), -92 + k * (fz * b - fx * a)]; }; // world/standingWave.ts fromWave
+  const body = S().playerRigidBodyRef.current, cam = S().gameCamera, [x, z] = on(50, -8);
+  cam.rotation.order = 'YXZ'; cam.rotation.set(0.12, -1.963, 0);
+  // Its ice is solid once it is shaped and somebody is near: until then they are held over it.
+  for (let i = 0; i < 260; i++) { body.setTranslation({ x, y: 86.4, z }, true); await clock.step(33); }
+  for (let i = 0; i < 45; i++) await clock.step(33);
+  const { y } = body.translation();
+  if (y < 78) throw new Error(`no ice under them: ${y}`);
+  window.__up = { setStick, way: [on(50.6, -3), on(50.8, 2), on(50.6, 7), on(50, 12), on(49.4, 17)], n: 0, ms: 0, there: 0 };
+};
+const climbsWave = ({ S, L, ms }) => {
+  L.clearHostiles({ radius: 400 });
+  const C = window.__up, s = S(), cam = s.gameCamera, dt = Math.max(0, ms - C.ms) / 1000, at = s.playerRigidBodyRef.current.translation(), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  C.ms = ms;
+  const past = (p) => (at.x - p[0]) * 0.92388 + (at.z - p[1]) * 0.38268 > -0.8;
+  while (C.n < C.way.length && past(C.way[C.n])) C.n++;
+  const on = C.way[C.n];
+  if (!on) C.there += dt;
+  // Once they stand there they look along the crest: the land opens from the village round to the mountain, with the sun on it.
+  const yaw = on ? Math.atan2(at.x - on[0], at.z - on[1]) : -0.42, k = on ? dt * 3 : dt * Math.min(0.85, C.there * 0.7);
+  cam.rotation.y += wrap(yaw - cam.rotation.y) * Math.min(1, k);
+  cam.rotation.x += ((on ? (at.y < 97 ? 0.2 : 0.02) : 0.03) - cam.rotation.x) * Math.min(1, dt * (on ? 1.6 : 0.9));
+  C.setStick(0, on && ms > 300 ? (C.n < 4 ? 0.5 : 0.36) : 0);
+};
 /** Before the warm springs of the first world (world/hotspring.ts), where one walks up to them. */
 const bySpring = async ({ use }) => { const { surfaceBlockAt } = await use('/src/world/climate.ts'), [x, z] = [1099.8, 474.7]; return { x, y: surfaceBlockAt(x, z).groundY + 1, z, yaw: -2.4 }; };
 const springs = async ({ use }) => { window.__spring = (await use('/src/render/hotspringShape.ts')).springHere; };
@@ -336,6 +366,12 @@ export const LOOK = {
     camera: (t, p) => ({ eye: inWorld(p, byWave(along([[-14, 24, 150], [-11, 25, 122], [-7, 22, 98], [-4, 13, 74]], t))), look: inWorld(p, byWave(along([[0, 22, 0], [0, 24, 0], [-4, 26, 0]], t))), fov: 60 }) },
   'wave-night': { size: [1280, 720], at: 0.7, weather: 'fair', seconds: 18, where: onWave, each: calm, wait: 16000,
     camera: (t, p) => ({ eye: inWorld(p, byWave(along([[-22, 2.2, 66], [4, 2.4, 38], [19, 3, 23]], t))), look: inWorld(p, byWave(along([[0, 26, 0], [-8, 30, 0], [-20, 32, -2]], t))), fov: 66 }) },
+  // For the evening it came live: as a newcomer first sees it, from the lane before the gate; the ship in its face; and up its back to the crest.
+  'wave-first': { size: [1280, 720], at: 0.4875, weather: 'fair', seconds: 9, each: calm, wait: 16000,
+    camera: (t) => ({ eye: [7 - ease(t) * 0.8, 1.1 + ease(t) * 3.5, 32.6 + ease(t) * 1.2], look: [-10 - ease(t) * 20, 60 + ease(t) * 1.5, 0], fov: 62 }) },
+  'wave-ship': { size: [1280, 720], at: 0.4875, weather: 'fair', seconds: 10, where: onWave, each: calm, wait: 16000,
+    camera: (t, p) => ({ eye: inWorld(p, byWave(along([[-36, 5, 52], [-33, 9, 36], [-29, 16, 23]], t))), look: inWorld(p, byWave(along([[-16, 25, -4], [-16, 26, -4], [-14, 30, -3]], t))), fov: 62 }) },
+  'wave-climb': { size: [1280, 720], at: 0.4875, weather: 'fair', seconds: 17, ready: upWave, each: climbsWave, begin: () => {}, wait: 16000 },
   // Low along a bank of the terraced fields (world/terraces.ts) in the morning, and from the top of them as the day ends.
   terraces: { size: [1280, 720], at: 0.05, weather: 'fair', seconds: 20, where: onFields, each: calm, wait: 14000,
     camera: (t, p) => ({ eye: inWorld(p, along([[556, 62.6, 34], [543, 61.4, 16], [528, 66, -8]], t)), look: inWorld(p, along([[520, 64, -40], [500, 66, -60], [470, 66, -80]], t)), fov: 66 }) },
