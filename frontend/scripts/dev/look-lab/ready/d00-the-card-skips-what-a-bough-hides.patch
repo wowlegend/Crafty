@@ -15,7 +15,7 @@ index 0000000000..6ff6713d05
 +- One that crosses from level to level, one near the lens and one between the lens and the hero stay with the first program (`TreeField.tsx` `clear`).
 +- The great trees, the great mushrooms and dead trees with their rags keep it too: one sees their backs.
 diff --git a/frontend/scripts/perf/card-parts.mjs b/frontend/scripts/perf/card-parts.mjs
-index 3c4f5e3d36..7bceac598a 100644
+index cba9eb8567..fc4a2fb5ae 100644
 --- a/frontend/scripts/perf/card-parts.mjs
 +++ b/frontend/scripts/perf/card-parts.mjs
 @@ -118,7 +118,7 @@ const CASES = {
@@ -28,7 +28,7 @@ index 3c4f5e3d36..7bceac598a 100644
  };
  
 diff --git a/frontend/src/render/TreeField.tsx b/frontend/src/render/TreeField.tsx
-index ce8e01fe36..12c1719c4f 100644
+index 8534c4121e..6ce2a366c0 100644
 --- a/frontend/src/render/TreeField.tsx
 +++ b/frontend/src/render/TreeField.tsx
 @@ -2,10 +2,11 @@
@@ -45,7 +45,7 @@ index ce8e01fe36..12c1719c4f 100644
  import { treePainter, type TreePainter } from './trees/treePainter.ts';
  import { LEAFLESS, type Grown } from './trees/treeGeometry.ts';
  import type { TreePart } from './trees/cutTree.ts';
-@@ -127,6 +128,12 @@ export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'r
+@@ -131,6 +132,12 @@ export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'r
      add: (mesh) => group.add(mesh), remove: (mesh) => group.remove(mesh),
    });
    let clock = 0;
@@ -58,7 +58,7 @@ index ce8e01fe36..12c1719c4f 100644
  
    return {
      forest, felling,
-@@ -178,7 +185,8 @@ export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'r
+@@ -182,7 +189,8 @@ export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'r
        if (dealt.length !== forest.draws.size) dealt = [...forest.draws.values()];
        if (painter) {
          crowns.begin(camera.position, crowns.on ? dealt : [], forest.planes);
@@ -69,7 +69,7 @@ index ce8e01fe36..12c1719c4f 100644
          painter.uniforms.tick.value = (painter.uniforms.tick.value + 1) % 64;
        } else for (const d of dealt) if (d.count > 0) want(d.shape, d.level); // grown while the leaves are on their way
 diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
-index 9a011aa6db..9d4d972fc2 100644
+index f467cbf8de..41dfc1b56b 100644
 --- a/frontend/src/render/trees/growTree.ts
 +++ b/frontend/src/render/trees/growTree.ts
 @@ -846,6 +846,20 @@ export function growTree(kind: TreeKind, variant: number, level: number, apart =

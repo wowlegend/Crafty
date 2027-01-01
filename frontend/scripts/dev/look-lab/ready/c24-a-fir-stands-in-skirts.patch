@@ -1,3 +1,51 @@
+diff --git a/docs/superpowers/decisions.d/2027-01-01-firs-in-skirts.md b/docs/superpowers/decisions.d/2027-01-01-firs-in-skirts.md
+new file mode 100644
+index 0000000000..b538816fe1
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2027-01-01-firs-in-skirts.md
+@@ -0,0 +1,9 @@
++# A fir stands in skirts of boughs (2027-01-01)
++
++From twenty steps a green fir was a pillar of fluff: every shoot of it drawn by itself, few and large, with the sky between them.
++
++- Its boughs stand in skirts, one over the other, widest at the hem and dark under the next one (`render/trees/growTree.ts` `conifer`). A leader makes its top a point, and its upper boughs lie level, so one sees them from above.
++- Only within a few steps, and under snow within some twenty, are its shoots drawn one by one (`TreeField.tsx` `FIRS_AT`). From there on its boughs are cards, which hold the tree's shape and ask less of the card than leaves do.
++- A fir under snow has rime on its needles there, the more the higher: from below one sees its top boughs from their dark side, and without rime a winter wood stood brown against the sky.
++- The farthest firs have the same tiers now, of half as many boughs, each folded down its middle. They were four flat cards a storey, leaning to and fro: torn paper.
++- Bamboo does the same from some ten metres (`FIRS_AT`): a wood of it asked 13 ms more of a laptop's card than the wood it stands in place of, and most of that was its leaves one by one, far up and far off. Its sprays are smaller there, and more, so that the sky still shows between them.
+diff --git a/frontend/src/render/TreeField.tsx b/frontend/src/render/TreeField.tsx
+index ce8e01fe36..8534c4121e 100644
+--- a/frontend/src/render/TreeField.tsx
++++ b/frontend/src/render/TreeField.tsx
+@@ -43,6 +43,10 @@ interface StageFrame { camera: Camera; loaded: Loaded; tier: keyof typeof LEVEL_
+ 
+ /** Where the levels cross while the near two's leaves are leaves: fewer and larger the further off, so they reach further than twigs on cards. */
+ const LEAFY_AT: typeof LEVEL_AT = { low: [9, 40], med: [16, 70], high: [23, 110] };
++/** A fir has its shoots one by one only close by: from a few steps its boughs are what one sees, and they stand on cards. Of few large shoots it was a pillar of fluff, and under snow a
++ *  white noise. Of a pine's shapes every other one is a fir (growTree.ts). Bamboo's leaves are far up and many, and look no worse. */
++const boughs = (green: readonly [number, number], laden: readonly [number, number], canes: readonly [number, number]) => ({ 'pine-0': green, 'pine-2': green, 'snowpine-0': laden, 'snowpine-1': laden, 'snowpine-2': laden, 'snowpine-3': laden, 'bamboo-0': canes, 'bamboo-1': canes, 'bamboo-2': canes, 'bamboo-3': canes });
++const FIRS_AT = { low: boughs([3.5, 30], [7, 30], [9, 40]), med: boughs([4, 46], [10, 46], [12, 60]), high: boughs([4.5, 64], [12, 64], [15, 80]) };
+ /** All the trees of a draw get leaves of their own, or none do. */
+ function dealCrown(d: Draw) {
+   if (!crowns.has(d.shape)) return false;
+@@ -113,7 +117,7 @@ export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'r
+   /** Which level a draw is drawn from. Where leaves are drawn as leaves that is its shape without them, and nothing else is grown for it; with its leaves on cards it stands
+    *  until they can be, and when it has no twigs or finds no place. */
+   function levelOf(d: Draw) {
+-    if (!leafy || d.shadow || d.level > 1 || d.shape.endsWith('-stump')) return d.level;
++    if (!leafy || d.shadow || d.level > 1 || d.shape.endsWith('-stump') || (d.level === 1 && d.shape in FIRS_AT.high)) return d.level;
+     if (!leafless.has(d.shape)) { leafless.set(d.shape, false); want(d.shape, LEAFLESS); }
+     if (!crowns.on) return d.level;
+     return !leafless.get(d.shape) || dealCrown(d) ? d.level + LEAFLESS : d.level;
+@@ -173,7 +177,7 @@ export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'r
+       // Real trees past the chunks, once there are leaves for them and until the tier asks for none.
+       const reach = painter ? beyondTrees.reach : 0, asked = `${beyondTrees.version} ${loadedChunksVersion()} ${reach}`;
+       if (beyond !== asked) { beyond = asked; forest.setBeyond(reach ? beyondTrees.list : NO_TREES, reach, landStands); beyondTrees.drawn = reach; }
+-      const cast = forest.deal(camera, key, (crowns.on ? LEAFY_AT : LEVEL_AT)[tier], now);
++      const cast = forest.deal(camera, key, (crowns.on ? LEAFY_AT : LEVEL_AT)[tier], now, crowns.on ? FIRS_AT[tier] : undefined);
+       let grew = false;
+       if (dealt.length !== forest.draws.size) dealt = [...forest.draws.values()];
+       if (painter) {
 diff --git a/frontend/src/render/sward/leafShaders.ts b/frontend/src/render/sward/leafShaders.ts
 index 8cda2904f4..aaf38f867a 100644
 --- a/frontend/src/render/sward/leafShaders.ts
@@ -22,8 +70,43 @@ index 8cda2904f4..aaf38f867a 100644
    // rime on a spray as a whole, the more the opener it is above, and seen from over it: the snow itself lies on the bough (growTree.ts pillow), and what sticks out from under that is dark
    let snow = select(0., smoothstep(-.05, .35, N.y) * smoothstep(-.1, .35, face.y) * smoothstep(.34, .6, dice(vec3u(me.seed, 77u, 3u)).x * .26 + paint.w * .66) * .22, sort == ${LADEN}u);${lod > 1 ? ' c = mix(c, SNOW, snow * .75);' : ''}
    let sky = clamp(paint.w * (1. + deep * .7) * mix(.8, 1.08, abs(out) + .3), 0., 1.);
+diff --git a/frontend/src/render/trees/bamboo.ts b/frontend/src/render/trees/bamboo.ts
+index 3e73c86703..918af5cf7d 100644
+--- a/frontend/src/render/trees/bamboo.ts
++++ b/frontend/src/render/trees/bamboo.ts
+@@ -69,7 +69,6 @@ export function bamboo(t: Tree, v: number) {
+   }
+   for (const c of canes) cane(t, c);
+   // From afar more and smaller cards than another tree's: on its own they made round heads of its plumes.
+-  const far = t.level === 2;
+-  t.crown({ layers: [LAYER.acacia], leaf: BAMBOO, ...LEAVES, per: 2.5, size: far ? 0.58 : 0.78, lift: 0.05, hang: 0.85, flat: 0.3, inner: 0.15, bendTo: 0.3, through: 1.35, swing: 1.5, vary: 0.6, wood: 0, each: far ? 6 : 4 });
++  t.crown({ layers: [LAYER.acacia], leaf: BAMBOO, ...LEAVES, per: 2.5, size: [0.78, 0.62, 0.58][t.level]!, lift: 0.05, hang: 0.85, flat: 0.3, inner: 0.15, bendTo: 0.3, through: 1.35, swing: 1.5, vary: 0.6, wood: 0, each: [4, 5, 6][t.level]! });
+   return t;
+ }
+diff --git a/frontend/src/render/trees/forest.ts b/frontend/src/render/trees/forest.ts
+index ff37753b5d..bea787be64 100644
+--- a/frontend/src/render/trees/forest.ts
++++ b/frontend/src/render/trees/forest.ts
+@@ -227,7 +227,7 @@ export function createForest() {
+      * Deal the trees to their draws for this view: `key` the direction to the light, `at` the tier's crossings, `now`
+      * seconds. Returns whether the trees that cast changed.
+      */
+-    deal(camera: THREE.Camera, key: readonly number[], at: Crossings, now: number) {
++    deal(camera: THREE.Camera, key: readonly number[], at: Crossings, now: number, own: Readonly<Partial<Record<string, Crossings>>> = {}) {
+       for (const d of draws.values()) d.count = 0;
+       const planes = frustum.setFromProjectionMatrix(m.copy(camera.matrixWorld).invert().premultiply(camera.projectionMatrix)).planes;
+       const e = camera.matrixWorld.elements, ex = e[12], ey = e[13], ez = e[14];
+@@ -255,7 +255,7 @@ export function createForest() {
+         const inView = meets(planes, t.x, cy, t.z, r);
+         if (inView) {
+           // A taller tree holds its near shape further out: what counts is how big it stands on screen. Not so a cane: it is thin, and the next ones hide it.
+-          levelShares(d / (t.kind === 'bamboo' ? 0.6 : Math.max(0.55, t.tall / 10)), at, share);
++          levelShares(d / (t.kind === 'bamboo' ? 0.6 : Math.max(0.55, t.tall / 10)), own[t.shape] ?? at, share);
+           put(t, share[0], share[1], false);
+           if (share[2] >= 0) put(t, share[2], share[3], false);
+         }
 diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
-index e175c3b2a6..9a011aa6db 100644
+index e175c3b2a6..f467cbf8de 100644
 --- a/frontend/src/render/trees/growTree.ts
 +++ b/frontend/src/render/trees/growTree.ts
 @@ -275,7 +275,7 @@ export class Tree {
@@ -35,18 +118,40 @@ index e175c3b2a6..9a011aa6db 100644
          // A fir's shoots hang to either side of their bough like a roof: as flat as it grows, those over one's head were lines.
          const face = fir ? norm(add(flatly, w, s * 0.42)) : flatly;
          const shoot = { laden, at, stem, face: norm(sub(face, [stem[0] * dot(face, stem), stem[1] * dot(face, stem), stem[2] * dot(face, stem)])), size, bow: 0.16, col: colour(Math.min(1, t + 0.2), s), ao: ao(p, Math.min(1, t + 0.15), s), crown: normal(p, t, s, face), hue: this.r() - 0.5, layer, sway: [this.bend(p[1]), swing * (0.3 + 0.7 * t), 0, phase], through };
-@@ -670,27 +670,28 @@ function conifer(level: number, v: number, snow: boolean) {
-   // one's eyes were lines, and there the tree was a bare spike.
-   const sag = [0.34, 0.65, 0.34][level], leans = level === 2 ? 0.8 : 0;
+@@ -284,7 +284,7 @@ export class Tree {
+       return;
+     }
+     const { m } = this, R = Math.max(1, Math.round(rows * [1, 0.67, 0.34][this.level]));
+-    const cols = fold && this.level < 2 ? [-1, 0, 1] : [-1, 1];
++    const cols = fold && (this.level < 2 || layer === LAYER.spray || layer === LAYER.snow) ? [-1, 0, 1] : [-1, 1];
+     const first = m.count;
+     for (let i = 0; i <= R; i++) {
+       const t = i / R, c = along(pts, t), d = norm(sub(along(pts, Math.min(1, t + 0.03)), along(pts, Math.max(0, t - 0.03))));
+@@ -664,49 +664,55 @@ function conifer(level: number, v: number, snow: boolean) {
+   const [H, W, skirt] = [[12.5, 2.7, 1.5], [15.5, 2.9, 2.6], [10.2, 2.9, 1.0], [8.4, 2.2, 0.9]][v];
+   t.H = H;
+   const leaf = snow ? LEAF.snow : LEAF.pine, S = hex('#DDE7F3'), SB = hex('#8FA8C9');
+-  // Farther off the shelves of snow would run together in white stripes: they shrink and take on the needles' colour.
+-  const lies = [0.8, 0.74, 0.6][level], dim = [0, 0.2, 0.42][level];
+-  // A bough's sides hang, afar lower than near by; and the farthest, a single flat card, leans to one side or the other in turn. As flat as they grow, all those at the height of
+-  // one's eyes were lines, and there the tree was a bare spike.
+-  const sag = [0.34, 0.65, 0.34][level], leans = level === 2 ? 0.8 : 0;
++  // Farther off the shelves of snow would run together in white stripes: they shrink a little, and there is rime on the needles round them, the more the higher: what one sees of a tree's top is its boughs from below.
++  const lies = [0.8, 0.8, 0.74][level], dim = [0, 0.05, 0.14][level], rime = snow && level ? 1 : 0;
++  // A bough's sides hang, afar lower than near by. As flat as they grow, all those at the height of one's eyes were lines, and there the tree was a bare spike.
++  const sag = level ? 0.65 : 0.34;
    const lean = [(r() - 0.5) * 0.5, (r() - 0.5) * 0.5];
 -  const line = t.trunk({ height: H * 0.97, r0: 0.3, r1: 0.03, lean, wander: 0.12, roots: 5, flare: 1.0, flareH: 0.045, sides: 9, rings: 9, colour: (p) => mix3(BARK.pine.colour, hex('#3B4438'), smooth(skirt, skirt + 2.5, p[1])) });
-+  const line = t.trunk({ height: H * 0.97, r0: 0.3, r1: 0.03, lean, wander: 0.12, roots: 5, flare: 1.0, flareH: 0.045, sides: 9, rings: 9, colour: (p) => mix3(BARK.pine.colour, hex('#1C251D'), smooth(skirt, skirt + 2, p[1])) });
++  const frost = snow && level ? 0.55 : 0; // on what shows of its mast between the boughs: as dark as a green one's it was a black spike in a white wood
++  const line = t.trunk({ height: H * 0.97, r0: 0.3, r1: 0.03, lean, wander: 0.12, roots: 5, flare: 1.0, flareH: 0.045, sides: 9, rings: 9, colour: (p) => mix3(mix3(BARK.pine.colour, hex('#1C251D'), smooth(skirt, skirt + 2, p[1])), S, frost * smooth(0.3, 0.9, p[1] / H)) });
    // The dark heart of the boughs: far off, where needles are finer than a pixel, it is what keeps the tree whole. Close by it was a mast painted green from a man's height up.
-   const heart = t.sits ? 0.15 : [0.1, 0.27, 0.44][level]!;
+-  const heart = t.sits ? 0.15 : [0.1, 0.27, 0.44][level]!;
++  const heart = t.sits ? 0.15 : [0.1, snow ? 0.22 : 0.15, snow ? 0.28 : 0.24][level]!;
    if (!wantsTwigs) t.tube([[lean[0] * 0.2, skirt + 0.5, lean[1] * 0.2], [lean[0] * 0.5, H * 0.55, lean[1] * 0.5], [lean[0] * 0.95, H * 0.97, lean[1] * 0.95]],
 -    (u: number) => W * heart * Math.pow(1 - u, 0.9) * smooth(-0.04, 0.16, u) + 0.02, { sides: 9, rings: 6, colour: (_p, u) => mix3(leaf.deep, leaf.body, 0.2 + 0.4 * u) });
-+    (u: number) => W * heart * Math.pow(1 - u, 0.9) * smooth(-0.04, 0.16, u) + 0.02, { sides: 9, rings: 6, colour: (_p, u) => mix3(mix3(leaf.deep, [0, 0, 0], 0.55), leaf.deep, u) });
-   const whorls = Math.round((H - skirt) / [0.44, 0.66, 0.92][level]);
+-  const whorls = Math.round((H - skirt) / [0.44, 0.66, 0.92][level]);
++    (u: number) => W * heart * Math.pow(1 - u, 0.9) * smooth(-0.04, 0.16, u) + 0.02, { sides: 9, rings: 6, colour: (_p, u) => mix3(mix3(leaf.deep, [0, 0, 0], 0.6), S, frost * smooth(0.25, 0.85, u)) });
++  const whorls = Math.round((H - skirt) / [0.44, snow ? 0.66 : 0.52, 0.72][level]);
 +  // Its boughs stand in skirts, one over the other, closer toward the top: each is widest at its hem, and under the next one's hem it lies in the dark. Without them it was a pillar of fluff from twenty steps.
 +  const skirts = (H - skirt) / 1.55, hem = (k: number) => { const at = Math.pow(k, 0.86) * skirts; return at - Math.floor(at); };
    for (let i = 0; i < whorls; i++) {
@@ -55,23 +160,37 @@ index e175c3b2a6..9a011aa6db 100644
 -    // Uneven tiers: every few whorls reach further, so the outline steps like layered skirts.
 -    const tier = 0.86 + 0.2 * Math.sin(i * 1.9 + v * 2) + 0.1 * (r() - 0.5);
 -    const L = (W * Math.pow(1 - k, 0.82) * tier + 0.34) * (level === 2 ? 1.06 : 1);
-+    const q = hem(k) * (level === 2 ? 0.4 : 1), tier = lerp(1.14, 0.66, Math.pow(q, 0.8)) + 0.1 * (r() - 0.5), dusk = lerp(1, 0.42, smooth(0.15, 0.95, q) * (1 - 0.5 * k));
++    const q = hem(k), tier = lerp(1.14, 0.66, Math.pow(q, 0.8)) + 0.1 * (r() - 0.5), dusk = lerp(1, 0.42, smooth(0.15, 0.95, q) * (1 - 0.5 * k));
 +    const L = (W * Math.pow(1 - k, 0.9) * tier + lerp(0.34, 0.16, k)) * (level === 2 ? 1.06 : 1);
      const n = Math.max(level === 2 ? 4 : 4, Math.round(lerp(9, 5, k) * [1, 0.85, 0.7][level])), off = i * 1.31 + r();
      for (let j = 0; j < n; j++) {
        const a = off + (j + (r() - 0.5) * 0.4) / n * TAU, o = [Math.cos(a), 0, Math.sin(a)], l = L * (0.84 + 0.3 * r());
 -      const drop = lerp(0.42, -0.35, smooth(0.35, 1, k)) * l + (snow ? 0.12 * l : 0), lift = l * 0.1;
-+      const drop = lerp(0.42, -0.35, smooth(0.35, 1, k)) * l + (snow ? 0.12 * l : 0) + 0.1 * (1 - q) * (1 - k) * l, lift = l * 0.1;
++      const drop = lerp(0.42, -0.16, smooth(0.35, 1, k)) * l + (snow ? 0.12 * l : 0) + 0.1 * (1 - q) * (1 - k) * l, lift = l * 0.1;
        const from = add(c, o, 0.05);
        const pts = [from, add(from, [o[0] * l * 0.35, lift * 0.5 - drop * 0.18, o[2] * l * 0.35]), add(from, [o[0] * l * 0.7, -drop * 0.62, o[2] * l * 0.7]), add(from, [o[0] * l, -drop + l * 0.05, o[2] * l])];
-       const wide = [-o[2], (r() - 0.5) * 0.7 + (j % 2 ? leans : -leans), o[0]], ph = r(), shade = 0.86 + 0.14 * r();
-       const width = l * lerp(0.7, 0.85, k) * [1, 1.2, 1.55][level] + 0.2;
+-      const wide = [-o[2], (r() - 0.5) * 0.7 + (j % 2 ? leans : -leans), o[0]], ph = r(), shade = 0.86 + 0.14 * r();
+-      const width = l * lerp(0.7, 0.85, k) * [1, 1.2, 1.55][level] + 0.2;
 -      const seen = (u: number) => clamp01((0.2 + 0.8 * Math.pow(u, 1.1)) * lerp(0.7, 1, k) * shade);
++      const wide = [-o[2], (r() - 0.5) * 0.7, o[0]], ph = r(), shade = 0.86 + 0.14 * r();
++      const width = l * lerp(0.7, 0.85, k) * [1, 1.2, 1.35][level] + 0.2;
 +      const seen = (u: number) => clamp01((0.2 + 0.8 * Math.pow(u, 1.1)) * lerp(0.78, 1, k) * shade * dusk);
        // Its needles run together afar: there it is itself drawn to a point, or it stands on the sky as a bar with a round end, and the tree as a comb.
-       const broad = (u: number) => width * lerp([1, 1.15, 1.35][level]!, [1, 0.62, 0.3][level]!, u);
+-      const broad = (u: number) => width * lerp([1, 1.15, 1.35][level]!, [1, 0.62, 0.3][level]!, u);
++      const broad = (u: number) => width * lerp([1, 1.15, 1.2][level]!, [1, 0.62, 0.5][level]!, u);
        t.strip(pts, wide, broad, {
-@@ -707,6 +708,11 @@ function conifer(level: number, v: number, snow: boolean) {
+         layer: LAYER.spray, laden: snow, rows: 3, fold: sag, phase: ph, swing: 0.7, flutter: 0.6, through: 0.25,
+-        colour: (u, s) => mix3(mix3(leaf.deep, leaf.body, smooth(0.05, 0.75, u)), leaf.tip, smooth(0.55, 1.05, u) * (s === 0 ? 0.5 : 0.75)),
++        colour: (u, s) => mix3(mix3(mix3(leaf.deep, leaf.body, smooth(0.05, 0.75, u)), leaf.tip, smooth(0.55, 1.05, u) * (s === 0 ? 0.5 : 0.75)), S, rime * lerp(0.5, 0.92, k) * smooth(lerp(0.2, -0.5, k), 0.95, u)),
+         ao: (_p, u) => seen(u), normal: (_p, _u, s) => norm([o[0] * 0.8 + wide[0] * s * 0.35, 0.62 + 0.2 * k, o[2] * 0.8 + wide[2] * s * 0.35]),
+       });
+       if (snow) {
+         const up = 0.05 + 0.03 * l;
+         t.strip(pts.map((p: V3, q: number) => add(p, [0, up + (q === 3 ? -0.03 : 0), 0])), wide, (u: number) => broad(u) * lies, {
+           layer: LAYER.snow, rows: 3, fold: sag * 0.9, phase: ph, swing: 0.7, flutter: 0, through: 0.04, v0: r() * 0.1, v1: 0.9 + r() * 0.12,
+-          colour: (u, s) => mix3(mix3(SB, S, s === 0 ? 1 : 0.5), leaf.body, dim), ao: (_p, u) => lerp(0.5, 1, u) * lerp(0.7, 1, k), normal: (_p, _u, s) => norm([o[0] * 0.42 + wide[0] * s * 0.5, 1, o[2] * 0.42 + wide[2] * s * 0.5]),
++          colour: (u, s) => mix3(mix3(SB, S, s === 0 ? 1 : 0.5), leaf.body, dim), ao: (_p, u) => lerp(level ? 0.7 : 0.5, 1, u) * lerp(level ? 0.85 : 0.7, 1, k), normal: (_p, _u, s) => norm([o[0] * 0.42 + wide[0] * s * 0.5, 1, o[2] * 0.42 + wide[2] * s * 0.5]),
+         });
        }
      }
    }

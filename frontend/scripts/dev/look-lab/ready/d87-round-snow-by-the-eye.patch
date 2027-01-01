@@ -12,7 +12,7 @@ index d9f5e8df1f..ed954afe05 100644
 +- A trunk on a slope goes on into the ground: on its low side it stood on the air. (A drift against every foot was tried: on a slope it was a white cone in the grass.)
 +- What a tree's corners are packed into is a file of its own (`treeMesh.ts`).
 diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
-index 9d4d972fc2..2045212e32 100644
+index 41dfc1b56b..1ef86f71b4 100644
 --- a/frontend/src/render/trees/growTree.ts
 +++ b/frontend/src/render/trees/growTree.ts
 @@ -14,6 +14,8 @@ import { carry, ringed } from './limbs.ts';
@@ -118,13 +118,13 @@ index 9d4d972fc2..2045212e32 100644
      }
      for (let i = 0; i < R; i++) for (let s = 0; s < C; s++) { const a = first + i * (C + 1) + s, b = a + C + 1; m.i.push(a, a + 1, b, a + 1, b + 1, b); }
 @@ -670,7 +652,7 @@ function conifer(level: number, v: number, snow: boolean) {
-   // one's eyes were lines, and there the tree was a bare spike.
-   const sag = [0.34, 0.65, 0.34][level], leans = level === 2 ? 0.8 : 0;
+   const sag = level ? 0.65 : 0.34;
    const lean = [(r() - 0.5) * 0.5, (r() - 0.5) * 0.5];
--  const line = t.trunk({ height: H * 0.97, r0: 0.3, r1: 0.03, lean, wander: 0.12, roots: 5, flare: 1.0, flareH: 0.045, sides: 9, rings: 9, colour: (p) => mix3(BARK.pine.colour, hex('#1C251D'), smooth(skirt, skirt + 2, p[1])) });
-+  const line = t.trunk({ height: H * 0.97, r0: 0.3, r1: 0.03, lean, wander: 0.12, roots: 5, flare: 1.0, flareH: 0.045, sides: 14, rings: 10, colour: (p) => mix3(BARK.pine.colour, hex('#1C251D'), smooth(skirt, skirt + 2, p[1])) });
+   const frost = snow && level ? 0.55 : 0; // on what shows of its mast between the boughs: as dark as a green one's it was a black spike in a white wood
+-  const line = t.trunk({ height: H * 0.97, r0: 0.3, r1: 0.03, lean, wander: 0.12, roots: 5, flare: 1.0, flareH: 0.045, sides: 9, rings: 9, colour: (p) => mix3(mix3(BARK.pine.colour, hex('#1C251D'), smooth(skirt, skirt + 2, p[1])), S, frost * smooth(0.3, 0.9, p[1] / H)) });
++  const line = t.trunk({ height: H * 0.97, r0: 0.3, r1: 0.03, lean, wander: 0.12, roots: 5, flare: 1.0, flareH: 0.045, sides: 14, rings: 10, colour: (p) => mix3(mix3(BARK.pine.colour, hex('#1C251D'), smooth(skirt, skirt + 2, p[1])), S, frost * smooth(0.3, 0.9, p[1] / H)) });
    // The dark heart of the boughs: far off, where needles are finer than a pixel, it is what keeps the tree whole. Close by it was a mast painted green from a man's height up.
-   const heart = t.sits ? 0.15 : [0.1, 0.27, 0.44][level]!;
+   const heart = t.sits ? 0.15 : [0.1, snow ? 0.22 : 0.15, snow ? 0.28 : 0.24][level]!;
    if (!wantsTwigs) t.tube([[lean[0] * 0.2, skirt + 0.5, lean[1] * 0.2], [lean[0] * 0.5, H * 0.55, lean[1] * 0.5], [lean[0] * 0.95, H * 0.97, lean[1] * 0.95]],
 diff --git a/frontend/src/render/trees/snowLoad.ts b/frontend/src/render/trees/snowLoad.ts
 new file mode 100644
