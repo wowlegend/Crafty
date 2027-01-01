@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import type { RigidBody, World } from '@dimforge/rapier3d-compat';
 import { DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND } from '../game/dayNight.ts';
 import { addCarrier, stepCarriers } from '../game/movingGround.ts';
+import { GameMethods } from '../GameMethods.ts';
 import { BONES, type Sculpted } from '../render/wanderer/sculpt.ts';
 import type { Solid } from '../render/wanderer/solid.ts';
 import { followSkyClock, makeSkyClock } from '../render/skyClock.ts';
@@ -22,7 +23,7 @@ import { groundUnder } from './wandererWalk.job.ts';
 
 /** For a film or a picture: the clock it goes by in place of the world's. */
 export const wandererLive: { clock: number | null } = { clock: null };
-/** Its walk (null until that is laid), how it stands, the clock it goes by, and whether it is out of the player's world: in a mission, in a cave. */
+/** Its walk (null until that is laid), how it stands, the clock it goes by, and whether it is out of the player's world: they are in a mission's own rooms or sky, or in a cave. */
 export const wanderer = { walk: null as Walk | null, gait: newGait(), clock: 0, out: true };
 
 /** Whoever is as near as this, metres, it looks at, if it can turn its head so far. */
@@ -60,7 +61,7 @@ function step(dt: number) {
   const st = useGameStore.getState(), { gait } = wanderer, seed = getClimateSeed();
   if (land !== seed || !wanderer.walk) laysWalk(seed);
   wanderer.clock = wandererLive.clock ?? followSkyClock(sky, st.gameTime, Math.min(dt, 0.25), st.dawnRush ? DAWN_RUSH_UNITS_PER_SECOND : GAME_UNITS_PER_SECOND);
-  wanderer.out = !wanderer.walk || !!st.missionHere || inTheDark() > 0.95;
+  wanderer.out = !wanderer.walk || !!GameMethods.mission?.apart() || inTheDark() > 0.95;
   if (!wanderer.walk) return;
   // It turns its head, slowly, after whoever is near, but not in its sleep.
   const p = st.playerPosition, head = _to.setFromMatrixPosition(gait.bones[2]!), dx = p ? p.x - head.x : 0, dz = p ? p.z - head.z : 0, off = Math.hypot(dx, dz), aside = Math.atan2(dx, dz) - gait.heads, turn = Math.atan2(Math.sin(aside), Math.cos(aside));

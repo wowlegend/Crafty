@@ -53,7 +53,7 @@ export class Tracks {
     if (on) {
       was.top = w.y;
       if (far > 0.2 && far < 2.5) this.press({ x: w.x - bx / 2, z: w.z - bz / 2, fx: bx / far, fz: bz / far, long: far * 0.62, wide: w.wide + w.size * 0.3, deep: on === 'snow' ? 0.34 : 0.16, foot: null });
-    }
+    } else if (was.top - w.y > 0.5 && Math.abs((this.height(w.x, w.z, w.y + 0.4) ?? Infinity) - w.y) < 0.45) was.top = w.y; // down a hill of grass or rock is no fall
     was.px = w.x; was.pz = w.z;
   }
 

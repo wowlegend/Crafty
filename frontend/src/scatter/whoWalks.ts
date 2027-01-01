@@ -6,9 +6,11 @@ import type { Ally, Mob } from '../ecs/entity.ts';
 import { feetOf } from '../combat/blowPath.ts';
 import { MOB_TYPES } from '../game/mobTypes.ts';
 import { groundUnder } from '../motion/ground.ts';
-import { players } from '../net/players.ts';
+import { players, type Player } from '../net/players.ts';
 import { EYE_OVER_SOLES_M } from '../net/play.ts';
+import { carries, RIDDEN } from '../pets/mounts.ts';
 import { riding } from '../pets/ride.ts';
+import { isBeast } from '../render/beastForms.ts';
 import { skyFrameRef } from '../render/mood.ts';
 import { trodden } from '../render/trodden.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
@@ -46,6 +48,13 @@ export function gaitOf(type: string): Gait | null {
   return g;
 }
 
+/** What a player walks on: their own feet, a beast's or their hound's. Null on a creature, which is one of the squad and leaves its own. */
+export function feetUnder(p: Pick<Player, 'self' | 'ways'> & { beast?: string | null }): Gait | null {
+  const mount = p.self ? riding() : RIDDEN[p.ways?.ride?.[0] ?? -1];
+  if (mount) return carries(mount) ? null : SADDLE;
+  return (p.self ? useGameStore.getState().beastFormActive : isBeast(p.beast)) ? BEAST : HERO;
+}
+
 /** One of a great herd, for each metre of its size. */
 const HERD: Gait = { foot: 'hoof', size: 0.3, wide: 0.2, long: 0.62 };
 
@@ -55,7 +64,10 @@ export function makeTrails() {
   const walk = (who: unknown, x: number, y: number, z: number, g: Gait, k = 1) => { one.x = x; one.y = y; one.z = z; one.foot = g.foot; one.size = g.size * k; one.wide = g.wide * k; one.long = g.long * k; tracks.walks(who, one); };
   return (dt: number, camera: Camera, renderer: WebGPURenderer) => {
     const e = camera.matrixWorld.elements, near = (p: { x: number; z: number }) => (p.x - e[12]) ** 2 + (p.z - e[14]) ** 2 < SEEN_M * SEEN_M, st = useGameStore.getState();
-    for (const p of players()) if (p.alive && near(p)) walk(p.id, p.x, p.y - EYE_OVER_SOLES_M, p.z, p.self && riding() ? SADDLE : p.self && st.beastFormActive ? BEAST : HERO);
+    for (const p of players()) {
+      const g = p.alive && near(p) ? feetUnder(p) : null;
+      if (g) walk(p.id, p.x, p.y - EYE_OVER_SOLES_M, p.z, g);
+    }
     for (const all of [mobsQuery, alliesQuery, companionsQuery] as const) for (const m of all.entities as readonly (Mob | Ally)[]) {
       const g = near(m.position) ? gaitOf(m.baseType ?? m.type) : null;
       if (g) walk(m, m.position.x, feetOf(m), m.position.z, g);

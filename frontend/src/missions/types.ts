@@ -88,6 +88,8 @@ export interface MissionRun {
   aside?: true;
   /** Whether the player is somewhere only it can have them, whatever other ground is near. */
   claims?(): boolean;
+  /** Whether the player is where nothing of the open land is to be seen, when that is not what `claims` and `inside` say. */
+  apart?(): boolean;
   /** Whether the ground it sleeps under is still another mission's to tell of. */
   mapped?(): boolean;
   /** The player left its ground. */
@@ -184,6 +186,8 @@ export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'dr
   pat: { offer(): string | null; use(): boolean; /** Whom it is that comes to the hand now, and where that is. */ comes(look: Flat | null): (Flat & { id: Ally['id'] }) | null };
   /** Whether its stone or sand stands at this point. */
   fills(x: number, y: number, z: number): boolean;
+  /** Whether the mission the player is at has them in a place of its own, in its rooms or up in the sky, and not only near it: what walks the land is not seen from there. */
+  apart(): boolean;
   /** Whether the day waits for the players. */
   holdsDay(): boolean;
   /** The player swung; `clearTo` is how far something may fly that way before it meets a wall. */

@@ -8,7 +8,7 @@ import type { Torrent } from './torrents.ts';
 /** Where water runs over the ground of a chunk, by the chunk's key: a point a metre, and how far to either side it reaches. */
 export type Beds = Map<string, { x: number; z: number; r: number }[]>;
 /** What keeps its place in a brook: a body meets it. */
-const STAYS = new Set<number>([K.boulderA, K.boulderB, K.log, K.stump]);
+const STAYS = new Set<number>([K.boulderA, K.boulderB, K.log, K.stump, K.saguaro, K.saguaroOld, K.saguaroYoung]);
 
 export function bedsOf({ strands }: Torrent): Beds {
   const beds: Beds = new Map();

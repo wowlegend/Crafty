@@ -32,7 +32,7 @@ const NONE = new Float32Array(0);
  *  80 KB a chunk; the streamer holds that mesh for as long as the chunk stands, for its shape. */
 function written(meshData: ChunkMesh) { meshData.normals = meshData.uvs = meshData.ao = meshData.colors = NONE; meshData.cliffs = null; }
 
-export function createLand({ world, rapier, material, placedCells, ground, radius = 2, from = null }: {
+export function createLand({ world, rapier, material, placedCells, ground, radius = 2, touch = false, from = null }: {
   world: RAPIER.World;
   rapier: typeof RAPIER;
   material: Material;
@@ -40,10 +40,12 @@ export function createLand({ world, rapier, material, placedCells, ground, radiu
   ground: ReturnType<typeof createGroundIndex>;
   /** How many chunks each way the player sees. */
   radius?: number;
+  /** A phone or a tablet, which has less to spare for it (landMesh.ts). */
+  touch?: boolean;
   /** The chunk they start in; without it every chunk is solid at once. */
   from?: At | null;
 }) {
-  const room = roomForView(radius);
+  const room = roomForView(radius, touch);
   const mesh = new LandMesh(material, room.vertices, room.indices);
   const held = new Map<string, { meshData: ChunkMesh; solid: RAPIER.Collider | null; trees: RAPIER.Collider | null }>();
   const soft = new Map<string, At & { grown?: boolean }>(); // the chunks that stand and are not solid yet, and whether their trees are

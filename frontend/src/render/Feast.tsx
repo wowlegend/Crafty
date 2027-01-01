@@ -8,6 +8,7 @@ import { tonight } from '../game/bloodMoon.ts';
 import { DAWN_RUSH_UNITS_PER_SECOND, GAME_UNITS_PER_SECOND } from '../game/dayNight.ts';
 import { isWorldPaused, realDelta } from '../game/worldClock.ts';
 import { PACE } from '../game/vigil.ts';
+import { GameMethods } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { BURNS_S, GOES_OUT_S, intoNight, KINDS, noFeast, SHOW, shellsOf, stepFeast, type Feast as Kind, type Shell } from '../world/feast.ts';
 import { HEARTH_Y } from '../world/homeAnchor.ts';
@@ -48,7 +49,7 @@ export function Feast() {
     kit.glare.intensity = feastLight.much > 0.01 ? feastLight.much * GLARE : 0;
     const n = night.current;
     if (n.of !== which) Object.assign(n, { shells: shellsOf(which), of: which, told: into > SHOW.from + 5, heardTill: into });
-    const { x, y, z } = camera.position, seen = Math.hypot(x, z) < SEEN_M && st.missionHere !== 'rift';
+    const { x, y, z } = camera.position, seen = Math.hypot(x, z) < SEEN_M && !(st.missionHere === 'rift' && GameMethods.mission?.apart());
     kit.sky.mesh.visible = seen && into > SHOW.from && into < SHOW.until;
     kit.paper.mesh.visible = seen && into > LET_GO && into < LET_GO + LET_GO_S + LANTERN_S;
     kit.paper.count(PAPER[st.qualityTier as keyof typeof PAPER] ?? PAPER.med, delta);
