@@ -1,21 +1,22 @@
-// burning.ts: what the dragon's fire is made of where it has a body: the burning rock it throws and the flame that rock drags behind it, and the ground it has
-// melted. Each is one shape and one material for as many as are up; what differs from one to the next is read off its mesh (`userData`).
+// molten.ts: what fire is made of where it has a body: a burning rock that falls and the flame it drags behind it, and ground that has melted. The Shadow Dragon
+// throws the one and leaves the other (dragon/), and a hero's meteor is the same (arms/skyPieces.ts). Each is one shape and one material for as many as are up; what
+// differs from one to the next is read off its mesh (`userData`).
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, type Node } from 'three/webgpu';
-import { Discard, Fn, If, abs, atan, clamp, exp, float, fract, fwidth, length, materialOpacity, max, min, mix, modelScale, normalView, normalize, positionGeometry, positionView, positionWorld, pow, sin, smoothstep, texture, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { Discard, Fn, If, abs, clamp, exp, float, fwidth, length, max, mix, normalView, normalize, positionGeometry, positionView, positionWorld, pow, sin, smoothstep, texture, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { worldNow } from '../game/worldClock.ts';
-import { grain, SPAN } from '../render/grain.ts';
-import { PREMULTIPLIED } from '../render/hazardMarkMaterial.ts';
-import { lightOnPuffs } from '../render/hazardPuffMaterial.ts';
-import { once } from '../missions/lanterns/glow.ts';
+import { grain, SPAN } from './grain.ts';
+import { PREMULTIPLIED } from './hazardMarkMaterial.ts';
+import { lightOnPuffs } from './hazardPuffMaterial.ts';
+import { once } from '../utils/once.ts';
 
-const own = (name: string, fallback: number) => uniform(fallback).onObjectUpdate(({ object }) => object?.userData[name] ?? fallback);
+export const own = (name: string, fallback: number) => uniform(fallback).onObjectUpdate(({ object }) => object?.userData[name] ?? fallback);
 /** World seconds, which a hitstop holds, wrapped so that they stay exact on the card. */
-const clock = uniform(0).onRenderUpdate(() => (worldNow() / 1000) % 3600);
+export const clock = uniform(0).onRenderUpdate(() => (worldNow() / 1000) % 3600);
 const sky = uniform(new THREE.Vector3(1, 1, 1)).onRenderUpdate((_, n) => { lightOnPuffs(n.value); });
-const fbm = (p: Node<'vec2'>) => texture(grain(), p.div(SPAN)).level(0).g;
+export const fbm = (p: Node<'vec2'>) => texture(grain(), p.div(SPAN)).level(0).g;
 /** Bright along the noise's middle height: a crack. `thin` sharpens it. */
-const cracks = (n: Node<'float'>, thin: number) => pow(float(1).sub(abs(n.mul(2).sub(1))), thin);
+export const cracks = (n: Node<'float'>, thin: number) => pow(float(1).sub(abs(n.mul(2).sub(1))), thin);
 /** Molten stone by its heat, 0 to 1: a dull red, orange, a white yellow. */
 const molten = (h: Node<'float'>) => mix(mix(vec3(0.5, 0.018, 0.003), vec3(1.5, 0.27, 0.03), smoothstep(0.1, 0.55, h)), vec3(2.3, 1.05, 0.24), smoothstep(0.62, 1, h));
 
@@ -72,7 +73,7 @@ export const trailLook = once(() => {
 });
 
 /** Ground that has melted, on a flat round sheet one wide from its middle to its rim. Its mesh says how far it has `spread` (0 to 1, while it only warns), how `hot`
- *  it is (1, then down to 0 as it goes), and its `roll`. The rim is there from the first moment: what is inside it is what burns. */
+ *  it is (1, then down to 0 as it goes), its `roll`, and with `rimmed` 0 that it has no rim, since it hurts nobody. The rim is there from the first moment: what is inside it is what burns. */
 export const lavaLook = once(() => {
   const m = new MeshBasicNodeMaterial({ ...PREMULTIPLIED, side: THREE.FrontSide });
   m.colorNode = Fn(() => {
@@ -89,7 +90,7 @@ export const lavaLook = once(() => {
     const crust = vec3(0.05, 0.035, 0.032).mul(sky.add(0.15)).mul(fine.add(0.5));
     const ground = mix(crust, molten(heat), smoothstep(0.12, 0.42, heat)).toVar();
     const skin = inside.mul(shore).mul(mix(smoothstep(0.1, 0.5, heat), float(1), full)).toVar();
-    const w = max(0.016, px.mul(1.3)), off = float(1).sub(far).toVar(), rim = max(float(1).sub(smoothstep(w.mul(0.6), w.mul(1.5), off)).mul(0.8), exp(off.mul(-16)).mul(fine.add(0.25)).mul(0.75)).mul(smoothstep(0, 0.25, hot)).toVar();
+    const w = max(0.016, px.mul(1.3)), off = float(1).sub(far).toVar(), rim = max(float(1).sub(smoothstep(w.mul(0.6), w.mul(1.5), off)).mul(0.8), exp(off.mul(-16)).mul(fine.add(0.25)).mul(0.75)).mul(smoothstep(0, 0.25, hot)).mul(own('rimmed', 1)).toVar();
     const out = smoothstep(0, 0.14, hot);
     const a = max(skin, rim).mul(out).toVar();
     If(a.lessThan(0.01), () => { Discard(); });
@@ -98,26 +99,3 @@ export const lavaLook = once(() => {
   m.name = 'dragon lava';
   return m;
 });
-
-/** What a mark on the ground is drawn as (marks.ts DECAL_GEOMETRY): the danger language of the monsters' own marks (render/hazardMarkMaterial.ts), a rim at the full reach
- *  from the first moment and a fill that meets it at the blow, with the ground cracking in it. `half` is how far a sector opens to either side, or half a lane's width.
- *  How far it has filled is read off the material's opacity, which climbs from a quarter to three quarters (marks.ts decalOpacity). */
-export function markLook(shape: 'ring' | 'disc' | 'sector' | 'lane', half = 0) {
-  const m = new MeshBasicNodeMaterial({ ...PREMULTIPLIED });
-  m.colorNode = Fn(() => {
-    const at = varying(positionGeometry.xy, 'vMark'), r = modelScale.x, fill = clamp(materialOpacity.sub(0.25).div(0.5), 0, 1), out = length(at).mul(r).toVar();
-    const on = varying(positionWorld.xz, 'vGround'), n = fbm(on.mul(1.5).add(vec2(clock.mul(0.22), clock.mul(-0.16)))).toVar(), split = cracks(fbm(on.mul(1.3)), 9).toVar();
-    const along = shape === 'lane' ? at.x.mul(r) : out, px = fwidth(along).add(fwidth(at.y.mul(r)).mul(shape === 'lane' ? 1 : 0)).toVar();
-    const off = shape === 'lane' ? min(float(half).sub(abs(at.y)).mul(r), min(at.x, float(1).sub(at.x)).mul(r))
-      : shape === 'sector' ? min(r.sub(out), float(half).sub(abs(atan(at.y, at.x))).mul(out)) : shape === 'ring' ? min(r.sub(out), out.sub(r.mul(0.9))) : r.sub(out);
-    const w = max(0.1, px.mul(1.6)), rim = float(1).sub(smoothstep(w.mul(0.6), w.mul(1.5), off)).toVar(), glow = exp(max(off, 0).mul(-2.6)).toVar();
-    const behind = (shape === 'ring' ? float(1) : r.mul(fill).sub(along)).toVar(), inside = smoothstep(px.negate(), px, behind).toVar(), edge = inside.mul(exp(max(behind, 0).mul(shape === 'ring' ? -1 : -2))).toVar();
-    const way = shape === 'lane' ? fract(at.x.mul(r).sub(abs(at.y).mul(r).mul(0.9)).div(2.4).sub(clock.mul(1.1))) : float(0);
-    const arrows = shape === 'lane' ? smoothstep(0.5, 0.62, way).mul(float(1).sub(smoothstep(0.86, 0.98, way))).mul(inside.mul(0.3).add(0.2)) : float(0);
-    const a = clamp(max(rim.mul(0.95), inside.mul(n.mul(0.28).add(0.1)).add(edge.mul(0.4)).add(glow.mul(n.mul(0.4).add(0.14))).add(split.mul(inside).mul(0.9)).add(arrows).add(0.07)), 0, 1).toVar();
-    const hot = clamp(edge.mul(0.8).add(rim.mul(0.35)).add(split.mul(inside)), 0, 1);
-    return vec4(mix(vec3(0.95, 0.03, 0.01), vec3(1.5, 0.36, 0.05), hot).mul(edge.mul(0.5).add(1)).mul(a), a.mul(rim.mul(0.4).add(0.5)));
-  })();
-  m.name = `dragon mark ${shape}`;
-  return m;
-}

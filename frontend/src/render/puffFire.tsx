@@ -10,11 +10,11 @@ import { useGameStore } from '../store/useGameStore.tsx';
 import type { Triple } from '../types/place.ts';
 import { lightOnPuffs, makeHazardPuffMaterial, PUFF, puffSheet, thick, writePuffAt } from './hazardPuffMaterial.ts';
 
-type Kind = 'flame' | 'breath' | 'violet' | 'dust' | 'smoke' | 'ember';
+type Kind = 'flame' | 'breath' | 'violet' | 'dust' | 'smoke' | 'cloud' | 'ember';
 /** What puff each kind is, how much faster it sets out than it is thrown (a cloud is held back more than a flame), how small it starts, and its tone. */
 const KINDS: Readonly<Record<Kind, readonly [puff: number, kick: number, from: number, r: number, g: number, b: number]>> = {
   flame: [PUFF.jet, 1, 0.4, 1, 0, 0], breath: [PUFF.jet, 1, 0.3, 1, 0, 0], violet: [PUFF.jet, 1, 0.4, 0.45, 0.13, 1],
-  dust: [thick(0.85), 1.7, 0.4, 0.3, 0.26, 0.23], smoke: [thick(0.5), 1.4, 0.35, 0.09, 0.08, 0.078], ember: [PUFF.ember, 1, 1, 1, 0.42, 0.1],
+  dust: [thick(0.85), 1.7, 0.4, 0.3, 0.26, 0.23], smoke: [thick(0.5), 1.4, 0.35, 0.09, 0.08, 0.078], cloud: [thick(0.97), 1, 0.85, 0.2, 0.21, 0.29], ember: [PUFF.ember, 1, 1, 1, 0.42, 0.1],
 };
 
 const THINNED: Readonly<Partial<Record<Kind, number>>> = { smoke: 0.5, dust: 0.5, breath: 0.35 };

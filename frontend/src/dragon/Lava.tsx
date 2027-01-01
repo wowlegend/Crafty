@@ -8,7 +8,7 @@ import { DRAGON_MOVES, lavaBurns } from '../game/dragonMoves.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { runsTo } from '../world/onTheGround.ts';
-import { lavaLook } from './burning.ts';
+import { lavaLook } from '../render/molten.ts';
 import { DECAL_GEOMETRY, DECAL_LIFT, placeDecal } from './marks.ts';
 import { PooledLight } from '../render/lightPool.tsx';
 import type { Frame, Pool, Self } from './self.ts';

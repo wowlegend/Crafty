@@ -51,7 +51,8 @@ describe('a flight to a land under a law, and home', () => {
     S().saveActiveWorld(AT);
     const after = stored();
     expect(worldOf(after)).toEqual(worldOf(before));
-    expect({ ...after, saved_at: 0 }).toEqual({ ...before, saved_at: 0 });
+    const timeless = { saved_at: 0, save_name: '' }; // the name holds the second it was saved in
+    expect({ ...after, ...timeless }).toEqual({ ...before, ...timeless });
     expect(saves.listWorlds().map((w) => [w.id, w.name])).toEqual([['local_a', 'Skyhold']]);
   });
 

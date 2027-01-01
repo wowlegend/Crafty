@@ -94,7 +94,8 @@ export function makeHazardPuffMaterial(): HazardMaterial<PuffUniforms> {
   const at = aFrom.xyz.add(aMove.xyz.mul(way)).add(vec3(0, aMove.w.mul(t).mul(t).mul(0.5), 0));
   const middle = modelViewMatrix.mul(vec4(at, 1)).xyz;
   const born = mix(aLook.z, aLook.w, float(1).sub(float(1).sub(k).mul(float(1).sub(k))));
-  const vClear = varying(smoothstep(0.4, sight.w.mul(1.4).add(1.2), length(middle)), 'vClear');
+  // A jet upon the lens is a screen of one colour, and the dearest thing a slow card can be asked for: it thins out from further off.
+  const vClear = varying(smoothstep(0.4, select(what.greaterThan(4.5), float(4.4), sight.w.mul(1.4).add(1.2)), length(middle)), 'vClear');
   // Where this corner stands from the hero's middle, brought to the hero's own distance; z, how far it is drawn before them.
   const vHero = varyingProperty('vec3', 'vHero');
   const clip = Fn(() => {
@@ -116,7 +117,7 @@ export function makeHazardPuffMaterial(): HazardMaterial<PuffUniforms> {
     const before = float(1).sub(smoothstep(0, 0.5, length(middle).sub(size.mul(0.4)).sub(length(sight.xyz))));
     vHero.assign(vec3(mv.xy.mul(sight.z.div(min(mv.z, -0.05))).sub(sight.xy), before));
     mv.mulAssign(float(1).sub(min(0.4, size.mul(0.4).div(max(0.5, length(mv))))));
-    return select(t.greaterThanEqual(0).and(t.lessThan(life)), cameraProjectionMatrix.mul(vec4(mv, 1)), vec4(0, 0, -99999, 1));
+    return select(t.greaterThanEqual(0).and(t.lessThan(life)).and(vClear.greaterThan(0.02)), cameraProjectionMatrix.mul(vec4(mv, 1)), vec4(0, 0, -99999, 1));
   })();
 
   const material = new PuffNodeMaterial(PREMULTIPLIED);
