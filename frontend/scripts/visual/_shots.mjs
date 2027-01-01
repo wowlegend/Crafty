@@ -181,7 +181,8 @@ const battle = async ({ S, store, use, clock }) => {
 /** By night, on an empty road: what comes, comes together out of its dark fire before the hero's eyes, cracks open blow by blow and burns away. */
 const unmade = `async (o) => {
   await (${battle})(o);
-  const F = window.__fight, { worldNow } = await o.use('/src/game/worldClock.ts'), { setView } = await o.use('/src/fight/viewPick.ts'), come = F.come;
+  const F = window.__fight; F.castAt = Infinity; // no fire before the lens
+  const { worldNow } = await o.use('/src/game/worldClock.ts'), { setView } = await o.use('/src/fight/viewPick.ts'), come = F.come;
   setView('behind');
   for (const [e] of F.foes.splice(0)) o.S().removeMob?.(e.id);
   const { mobsQuery, ecs } = await o.use('/src/ecs/world.ts');
