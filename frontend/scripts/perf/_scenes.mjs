@@ -189,7 +189,7 @@ export const SCENES = {
       await p.page.evaluate((o) => { window.__craftyLookbook.setCycle(0.2); window.__craftyLookbook.clearHostiles({ radius: 300 }); window.__craftyLookbook.stand({ position: [o.x, o.y, o.z] }); }, at);
       await settle(p);
       await keepUp(p);
-      await p.page.evaluate(() => { const { missions } = window.useGameStore.getState(); window.useGameStore.setState({ missions: { ...missions, lanterns: { heard: true, best: 0, run: { id: 1, day: 20816, at: 0, side: 0, phase: 'trial' } } } }); });
+      await p.page.evaluate(() => { const { missions } = window.useGameStore.getState(); window.useGameStore.setState({ missions: { ...missions, lanterns: { heard: true, best: 0, run: { id: 1, day: 21042, at: 0, side: 0, phase: 'trial' } } } }); });
       const crowd = () => p.page.evaluate(() => (window.__craftyEyes.mobs.entities ?? []).filter((e) => e.mission === 'lanterns' && e.health > 0).length);
       for (const until = Date.now() + 40000; Date.now() < until && (await crowd()) < 12;) await delay(250);
       const spawned = await crowd();

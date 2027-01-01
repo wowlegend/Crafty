@@ -11,6 +11,7 @@ import { worldNow } from '../../game/worldClock.ts';
 import { HEARTH_BRAZIER } from '../../world/homeAnchor.ts';
 import { surfaceBlockUnderfoot } from '../../world/climate.ts';
 import { BLOCK_ID } from '../../world/blockIds.ts';
+import { buildMobPayload } from '../../game/mobStateSync.ts';
 import { forgetFight, stepFight, strikes, thrown } from './fight.ts';
 
 let id = 900;
@@ -37,6 +38,18 @@ beforeEach(() => {
   stepFight(worldNow());
 });
 afterEach(() => { for (const e of [...mobsQuery.entities]) ecs.remove(e); clearHazards(); vi.useRealTimers(); });
+
+describe('held', () => {
+  it('no storm of blows, ice or holes holds a lord still for long, and its arm stays up through them; its own trick does', () => {
+    const e = lord('unburnt'); go(100);
+    Object.assign(e, { actPhase: 'windup', actAt: worldNow(), windupMs: 60000 });
+    let free = 0, told = 0;
+    for (let ms = 0; ms < 20000; ms += 50) { e.staggerUntil = worldNow() + 900; e.windupUntil = 0; go(50); if (!(e.staggerUntil > worldNow())) free += 50; if (buildMobPayload(e, { now: worldNow() }).windupUntil > worldNow()) told += 50; }
+    expect(free).toBeGreaterThan(20000 * 0.55); expect(told).toBe(free);
+    const stone = lord('stone'); go(7000); hit(stone, 2.5); hit(stone, 2.5); hit(stone, 2.5); go(1000);
+    expect(stone.staggerUntil, 'its face is down').toBeGreaterThan(worldNow());
+  });
+});
 
 describe('struck', () => {
   it('the Stone-faced turns nearly all of it from in front, none from behind, and three great blows break its face for a while', () => {

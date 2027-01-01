@@ -1,5 +1,5 @@
 // lanterns.js: the Lantern Road (src/missions/lanterns/), island by island. --query road=<day> walks the road of that day.
-import { roadOf, sanitize, SONG, songOf } from '../../../src/missions/lanterns/rules.ts';
+import { legsOf, roadOf, sanitize, SONG, songOf, songsOf } from '../../../src/missions/lanterns/rules.ts';
 import { singerAt } from '../../../src/missions/lanterns/shape.ts';
 import { S, body, eyes, mobs } from '../page/see.js';
 
@@ -33,7 +33,7 @@ async function plays(t, player) {
   if (trial === 'song') for (let i = 0; i < 60 && !over(); i++) {
     const v = run().view(), trialNow = run().trial?.(), says = trialNow?.view();
     if (!says?.n || says.line !== 'lanterns.song.answer') { await t.seconds(0.4); continue; }
-    const notes = songOf(v.isle, Math.round(says.share * SONG.rounds.length)), p = singerAt(notes[notes.length - says.n], SONG.stones), s = trialNow.singers()[notes[notes.length - says.n]];
+    const legs = legsOf(run().record().run.day), notes = songOf(v.isle, Math.round(says.share * songsOf(legs).length), legs), p = singerAt(notes[notes.length - says.n], SONG.stones), s = trialNow.singers()[notes[notes.length - says.n]];
     t.lookAt({ x: s.x, y: s.y + 1, z: s.z }); trialNow.used({ x: p.x, h: 0, z: p.z + 1 }); await t.seconds(0.5);
   }
   return over();

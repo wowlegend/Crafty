@@ -68,7 +68,7 @@ export function CrateWon() {
   const it = all.length ? all.reduce((a, b) => (worth(b) > worth(a) ? b : a)) : null;
   if (!it || hidden) return null;
   const { weapon, isNew, copies, wonder } = it, giant = giantOf(weapon.name), hasGiant = !!giant && (worn === giant || !!giants[giant]), others = all.filter((h) => h !== it);
-  const note = isNew ? t('crate.new') : hasGiant && giant && (tempers[giant] ?? 0) < TEMPER_MAX ? t('crate.temper') : copies === 2 && !hasGiant ? t('crate.pair') : t('crate.spare', { n: copies, price: weapon.resale });
+  const note = isNew ? t('crate.new') : hasGiant && giant && (tempers[giant] ?? 0) < TEMPER_MAX ? t('crate.temper') : giant && !hasGiant ? t(copies === 2 ? 'crate.pair' : 'crate.more', { n: copies }) : t('crate.spare', { n: copies, price: weapon.resale });
 
   return (
     <div data-testid="crate-card" data-weapon={weapon.name} data-rarity={weapon.rarity} data-n={all.length} className={`prize crate-card text-rarity-${weapon.rarity}`}>

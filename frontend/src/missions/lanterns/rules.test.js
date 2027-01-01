@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayOf, farOf, flightOf, FRESH, crowdOf, hangs, isleOf, LANDS, LAST, legsOf, LIGHT, lightAt, nextRoad, roadNo, roadOf, sanitize, SONG, songOf, step } from './rules.ts';
+import { dayOf, farOf, flightOf, FRESH, crowdOf, hangs, isleOf, LANDS, LAST, legsOf, LIGHT, lightAt, nextRoad, roadNo, roadOf, sanitize, SONG, songOf, songsOf, step, TRIALS } from './rules.ts';
 import { groundAt, homeward, homewardAt, LANDS_AT, placeOf, wayAt } from './shape.ts';
 
 describe('the Lantern Road', () => {
@@ -37,7 +37,17 @@ describe('the Lantern Road', () => {
   });
   it('asks more of whoever has come further, and more again of two', () => {
     for (const land of LANDS) { expect(crowdOf(land, 3).length).toBeGreaterThan(crowdOf(land, 0).length); expect(crowdOf(land, 0, 2).length).toBeGreaterThan(crowdOf(land, 0).length); }
-    SONG.rounds.forEach((n, i) => { const notes = songOf({ seed: 99 }, i); expect(notes).toHaveLength(n); notes.forEach((v, k) => expect(v !== notes[k - 1] && v < SONG.stones).toBe(true)); });
+    for (const legs of [0, 1, 5]) songsOf(legs).forEach((n, i) => { const notes = songOf({ seed: 99 }, i, legs); expect(notes).toHaveLength(n); notes.forEach((v, k) => expect(v !== notes[k - 1] && v < SONG.stones).toBe(true)); });
+  });
+  it('has every kind of trial once, never both of the quiet ones at one fork, and no lord in the body of the ones before', () => {
+    for (let day = 20800; day < 20900; day++) for (let legs = 0, worn = []; legs < 5; legs++) {
+      const { steps, lord } = roadOf(roadNo(day, legs, day % 3)), kinds = steps.slice(0, LAST).flat().map((i) => i.trial);
+      expect([...kinds].sort(), `${day} ${legs}`).toEqual([...TRIALS].sort());
+      expect(steps.some((s) => s.length > 1 && s.every((i) => ['light', 'song'].includes(i.trial)))).toBe(false);
+      expect(kinds[0]).not.toBe('song');
+      expect(worn, `${day} ${legs}`).not.toContain(lord.type); worn = [...worn, lord.type];
+    }
+    expect(roadOf(20818).steps[0][0].trial, 'the first road of a day begins as any fight does').toBe('crowd');
   });
   it('goes on past the lord as another road of the same day, and counts its lanterns on', () => {
     let s = { ...FRESH, run: { id: 1, day: 20818, at: LAST, side: 0, phase: 'trial' } };

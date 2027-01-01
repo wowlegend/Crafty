@@ -370,8 +370,12 @@ describe('in a fight', () => {
     expect([strides(), hide()]).toEqual([null, 1]);
     useGameStore.setState({ beastFormActive: false, activeBeastForm: null });
   });
-  it('Hungry Heart: it eats, and a kill keeps it awake', () => {
+  it('Hungry Heart: it eats while there is anybody to feed it with, and a kill keeps it awake', () => {
     bears('hungry');
+    Object.assign(awake, { heart: 'blade', from: worldNow(), until: worldNow() + 1500 });
+    pass(1);
+    expect(S().playerHealth).toBe(100); // alone with its cards, nobody is eaten
+    husk(6, -14);
     Object.assign(awake, { heart: 'blade', from: worldNow(), until: worldNow() + 1500 });
     pass(1);
     expect(S().playerHealth).toBeLessThan(100);
@@ -383,6 +387,7 @@ describe('in a fight', () => {
   });
   it('Hungry Heart: the beast is fed and eats as any other Heart', () => {
     bears('hungry');
+    husk(6, -14);
     const p = { roar: makeTransformState() } as Self, f = { input: {}, live: true } as Frame;
     const frame = () => { f.verbNow = playNow() / 1000; stepRoar(p, f); };
     GameMethods.feedForm = (sec) => feedForm(p, sec);
