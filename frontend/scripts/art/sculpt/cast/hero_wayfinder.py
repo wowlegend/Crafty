@@ -2,7 +2,7 @@
 player's own colour."""
 import os
 
-from _village import creased
+from _village import creased, worn_in
 from _wear import *  # noqa: F403
 from build import Character
 from hair import COMBED, LOOSE, Hair
@@ -55,7 +55,7 @@ def make():
         legs_ = (p[:, 1] < A['hips'][1] - 0.05) & (skirt(p) > 0.003)      # below the hips it is the skirt alone, no seat between the thighs
         return (p[:, 1] > hem) & (dn < 0.16) & neckline & ~slit & ~vee & ~legs_
     tunic = drape(m, cut, ease=0.022, tight=lambda p: 0.34 * gauss(p[:, 1] - waist, 0.026) - 0.01, frames=46, stiff=1.6, wear=[linen, legs], form=skirt, neat=14, key='way2')
-    sh.append(Cloth(m, 'trousers', legs, TROUSER, relief=stitches, tris=1600, follow=4, hide=covered(tunic, above=A['hips'][1] - 0.03)))
+    sh.append(Cloth(m, 'trousers', legs, TROUSER, relief=worn_in(m, legs, patch=0.0026), tris=2200, follow=4, hide=covered(tunic, above=A['hips'][1] - 0.03)))
     sh.append(Cloth(m, 'shirt', linen, LINEN, relief=creased(m, linen, 1.46), tris=2400, hide=covered(tunic, margin=0.022), follow=30))
     t = Cloth(m, 'tunic', tunic, CLOTH, relief=creased(m, tunic), tris=3600, thick=0.007, follow=30, both=0.10)
     t.paint(Prim(lambda p: tunic.cloud.near(p, tunic.hem)[2] - 0.026, (0, 1, 0), 1.2), BORDER, 0.002, 0.95)
