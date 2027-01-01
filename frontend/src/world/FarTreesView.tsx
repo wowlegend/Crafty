@@ -8,15 +8,13 @@ import * as THREE from 'three';
 import type { WebGPURenderer } from 'three/webgpu';
 import { helper } from '../utils/helpers.ts';
 import { foliageLayers, type FoliageLayers } from '../render/trees/foliage.ts';
-import { TREE_TILE, FAR_TREE_STRIDE, FAR_SHAPES, without, type TreeTile } from './farTrees.ts';
+import { TREE_TILE, FAR_TREE_STRIDE, FAR_SHAPES } from './farTrees.ts';
 import { ATLAS_KINDS, atlasLeaves, bakeTreeAtlas, type GrownTree, type TreeAtlas } from './farTreeAtlas.ts';
 import { createFarTreeNodeMaterial } from './farTreeNodeMaterial.ts';
 import { setCrownTones } from './farGround.ts';
 import { beyondReach, beyondTrees, farWoods, treesBeyond } from './beyondTrees.ts';
 import { onGraphicsBack } from '../render/graphicsBack.ts';
 import { canDraw } from '../render/letGo.ts';
-import { inWaveHere, waveHere } from './standingWaveHere.ts';
-import type { Wave } from './standingWave.ts';
 import type { FarSource } from './FarLand.tsx';
 import type { ChunkCut } from './farLandNodeMaterial.ts';
 
@@ -87,7 +85,7 @@ export function FarTrees({ source, reach, cut }: { source: FarSource; reach: rea
   const uReach = useMemo(() => uniform(new THREE.Vector2()), []), uBeyond = useMemo(() => uniform(0), []);
   const grown = useRef<Grown | null>(null);
   const baked = useRef<{ size: number; atlas: TreeAtlas; material: THREE.Material } | null>(null);
-  const field = useRef<{ x: number; z: number; thin: number; generation: number; version: number; tiles: TileAt[]; /** Nearly every tile has come. */ all: boolean; wait: number; /** The great wave as it was when they were written, and the tiles without the trees in its ice. */ ice: Wave | null; bare: WeakMap<TreeTile, TreeTile> }>({ x: NaN, z: NaN, thin, generation: -1, version: -1, tiles: [], all: false, wait: 0, ice: null, bare: new WeakMap() });
+  const field = useRef<{ x: number; z: number; thin: number; generation: number; version: number; tiles: TileAt[]; /** Nearly every tile has come. */ all: boolean; wait: number }>({ x: NaN, z: NaN, thin, generation: -1, version: -1, tiles: [], all: false, wait: 0 });
 
   useEffect(() => {
     const { done, stop } = growShapes();
@@ -134,28 +132,19 @@ export function FarTrees({ source, reach, cut }: { source: FarSource; reach: rea
     // Tiles come in by the dozen while the player walks: written together, a few times a second at most.
     f.wait -= 1;
     farWoods.stand = f.all && f.version >= 0 && !!baked.current;
-    if ((f.version === source.treesVersion && f.ice === waveHere()) || f.wait > 0) return;
+    if (f.version === source.treesVersion || f.wait > 0) return;
     f.version = source.treesVersion;
     f.wait = 12;
-    // In a world from before the great wave trees stand in its ice (render/TreeField.tsx).
-    if (f.ice !== waveHere()) { f.ice = waveHere(); f.bare = new WeakMap(); }
-    const tileAt = (tx: number, tz: number) => {
-      const t = source.trees.get(`${tx}_${tz}`);
-      if (!t || !f.ice) return t;
-      let bare = f.bare.get(t);
-      if (!bare) f.bare.set(t, bare = without(t, inWaveHere));
-      return bare;
-    };
     // Real trees stand nearer than a picture is good for: those the eye can come within reach of before it is asked again.
     beyondTrees.reach = beyondReach(full);
     if (beyondTrees.reach) {
-      beyondTrees.list = treesBeyond(f.tiles.flatMap(([tx, tz]) => { const t = tileAt(tx, tz); return t ? [[tx, tz, t] as const] : []; }), x, z, beyondTrees.reach + FOLLOW_M * 1.5, source.world.seed);
+      beyondTrees.list = treesBeyond(f.tiles.flatMap(([tx, tz]) => { const t = source.trees.get(`${tx}_${tz}`); return t ? [[tx, tz, t] as const] : []; }), x, z, beyondTrees.reach + FOLLOW_M * 1.5, source.world.seed);
       beyondTrees.version += 1;
     }
     let count = 0, here = 0;
     const show: [data: Float32Array, n: number][] = [];
     for (const [tx, tz, d] of f.tiles) {
-      const t = tileAt(tx, tz);
+      const t = source.trees.get(`${tx}_${tz}`);
       if (!t) continue;
       here += 1;
       // A tile wholly past the full ring draws only the share that is kept.

@@ -46,7 +46,7 @@ function stand() {
   const may = here !== null || looked?.world !== world;
   looked = { blocks, chests, world };
   here = may && !(found.old && builtIn(found.wave)) ? found : null;
-  waveStands(here && here.wave, true);
+  waveStands(here && here.wave);
 }
 
 export function StandingWave({ tier }: { tier: Tier }) {
@@ -65,7 +65,7 @@ export function StandingWave({ tier }: { tier: Tier }) {
       kit.worker.onmessage = ({ data: { seed: of, wave, shape, old } }: MessageEvent<FoundWave>) => {
         kit.worker?.terminate(); kit.worker = null;
         if (of !== kit.seed) return;
-        if (!wave || !shape) { waveStands(null, true); return; }
+        if (!wave || !shape) return;
         const near = new THREE.BufferGeometry(), far = new THREE.BufferGeometry(), solid = new THREE.BufferGeometry();
         for (const [name, numbers, size] of [['position', shape.position, 3], ['normal', shape.normal, 3], ['ice', shape.ice, 4]] as const) { const a = new THREE.BufferAttribute(numbers, size); near.setAttribute(name, a); far.setAttribute(name, a); if (name === 'position') solid.setAttribute(name, a); }
         for (const [g, index] of [[near, shape.index], [far, shape.far], [solid, shape.solid]] as const) { g.setIndex(new THREE.BufferAttribute(index, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 30, 0), WAVE_REACH); }

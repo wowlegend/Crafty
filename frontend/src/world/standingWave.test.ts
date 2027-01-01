@@ -4,7 +4,7 @@ import { missionHold } from '../missions/sites.ts';
 import { seaAt } from '../sea/seaColumn.ts';
 import { columnSurface } from './columnSurface.ts';
 import { climateNoise, seedClimate, surfaceBlockAt, surfaceBlockUnderfoot } from './climate.ts';
-import { chunkTrees, FAR_TREE_STRIDE, tileTrees, TREE_TILE, without } from './farTrees.ts';
+import { chunkTrees } from './farTrees.ts';
 import { bayIn } from './frozenBays.ts';
 import { grottoIn } from './grottos.ts';
 import { landBeforeMissions, waveOf } from './heightAt.ts';
@@ -114,18 +114,6 @@ describe('the wave that never fell', () => {
       return n;
     };
     expect(shut(FIRST_WORLD_SEED)).toBe(0); expect(shut(FIRST_WORLD_SEED - FROZEN - TERRACED)).toBeGreaterThan(0);
-  });
-
-  it('leaves those that stand in it in an old world out of the far woods', () => {
-    const seed = FIRST_WORLD_SEED - FROZEN - TERRACED, { noise2D } = makeWorldNoise(seed), w = waveOf(noise2D)!, inIt = (x: number, y: number, z: number) => inWave(w, x, y, z);
-    let gone = 0;
-    for (let tx = -4; tx < 0; tx++) for (let tz = -3; tz < 1; tz++) {
-      if (Math.hypot((tx + 0.5) * TREE_TILE - w.x, (tz + 0.5) * TREE_TILE - w.z) > WAVE_REACH) continue;
-      const all = tileTrees(noise2D, seed, tx, tz), left = without(all, inIt);
-      gone += all.count - left.count;
-      expect(left.data).toHaveLength(left.count * FAR_TREE_STRIDE); expect(all.kept - left.kept).toBeLessThanOrEqual(all.count - left.count); expect(without(left, inIt)).toBe(left);
-    }
-    expect(gone).toBeGreaterThan(0);
   });
 
   it('has no wreck under it, and the giant goes round it', () => {

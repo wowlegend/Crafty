@@ -29,10 +29,10 @@ it('a death ends it at once, or the charge that was leading to it', () => {
 });
 
 it('a save made as a beast is the save of a human, and a world loaded into it ends it', () => {
-  const human = buildSaveData(S());
+  const { save_name: at, ...human } = buildSaveData(S()); // the name is the second it was made in
   expect(Object.keys(human).length).toBeGreaterThan(3);
   S().enterBeastForm('ice');
-  expect(buildSaveData(S())).toEqual(human);
+  expect(buildSaveData(S())).toMatchObject(human);
   S().loadWorldData(human);
   expect(form()).toEqual([false, null]);
 });

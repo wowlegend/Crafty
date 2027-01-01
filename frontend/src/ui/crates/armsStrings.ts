@@ -46,7 +46,7 @@ const EN = {
   'crate.left': 'The crate held {item}! It is in your bag.',
   'crate.bram': 'Bram has weapon crates. The first one is free.',
   'crate.bramMore': 'Every crate holds one weapon, from common to mythic. You buy it with the coins you win by playing.',
-  'crate.owed': 'Your next crate holds a {rarity} weapon or better.',
+  'crate.owed': 'The weapon in your next crate is {rarity} or better.',
   'crate.see': 'See the crates',
   'forge.giants': 'Giant weapons',
   'forge.giantNone': 'Bring two of the same crate weapon and Mara will forge them into one giant one.',

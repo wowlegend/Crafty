@@ -33,9 +33,9 @@ export const PEARL_AT = { x: -6.3, y: 0.72, z: -0.6 } as const;
 /** From its own frame to the world. */
 export const fromGrotto = (g: Grotto, p: { x: number; y: number; z: number }) => { const c = Math.cos(g.yaw), s = Math.sin(g.yaw); return { x: g.x + p.x * c + p.z * s, y: SEA_LEVEL + p.y, z: g.z - p.x * s + p.z * c }; };
 
-/** The grotto of square (i, j), or null: of the places with room for it the one nearest a shore. None in the pirates' sea, where ships sail and fight, nor in the ice of the wave, `ice`. */
-export function grottoIn(i: number, j: number, bed: (x: number, z: number) => Bed, noise2D: Noise, ice = waveOf(noise2D)): Grotto | null {
-  const roll = (salt: number) => hash01(i, j, 6600 + salt), landAt = landBeforeMissions(noise2D);
+/** The grotto of square (i, j), or null: of the places with room for it the one nearest a shore. None in the pirates' sea, where ships sail and fight, nor in the ice of the wave. */
+export function grottoIn(i: number, j: number, bed: (x: number, z: number) => Bed, noise2D: Noise): Grotto | null {
+  const roll = (salt: number) => hash01(i, j, 6600 + salt), landAt = landBeforeMissions(noise2D), ice = waveOf(noise2D);
   let best: Grotto | null = null, least = Infinity;
   for (let k = 0; k < 90; k++) {
     const x = Math.floor((i + 0.04 + 0.92 * roll(10 + k * 2)) * GROTTO_SQUARE_M) + 0.5, z = Math.floor((j + 0.04 + 0.92 * roll(11 + k * 2)) * GROTTO_SQUARE_M) + 0.5, here = bed(x, z), down = SEA_LEVEL - here.groundY;
@@ -55,7 +55,7 @@ export function grottoIn(i: number, j: number, bed: (x: number, z: number) => Be
   }
   if (!best || least > 140) return null;
   const a = Math.floor(best.x / WRECK_SQUARE_M), b = Math.floor(best.z / WRECK_SQUARE_M);
-  for (let u = a - 1; u <= a + 1; u++) for (let v = b - 1; v <= b + 1; v++) { const w = wreckIn(u, v, noise2D, ice); if (w && Math.hypot(w.x - best.x, w.z - best.z) < 60) return null; }
+  for (let u = a - 1; u <= a + 1; u++) for (let v = b - 1; v <= b + 1; v++) { const w = wreckIn(u, v, noise2D); if (w && Math.hypot(w.x - best.x, w.z - best.z) < 60) return null; }
   return best;
 }
 

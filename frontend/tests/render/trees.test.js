@@ -13,7 +13,6 @@ import { columnSurface } from '../../src/world/columnSurface.js';
 import { getClimateSeed, seedClimate } from '../../src/world/climate.js';
 import { createTreeStage } from '../../src/render/TreeField.jsx';
 import { LEAFLESS } from '../../src/render/trees/treeGeometry.ts';
-import { waveStands } from '../../src/world/standingWaveHere.ts';
 import { crowns } from '../../src/render/sward/crowns.ts';
 import { createLoadedTrees } from '../../src/world/loadedTrees.js';
 import { TREE_KIND, TREE_KINDS } from '../../src/world/treeKinds.js';
@@ -250,17 +249,6 @@ describe('the stage', () => {
     expect([count, list[1]], 'one shape, placed twice').toEqual([1, 2]);
     stage.dispose();
     expect(group.children).toEqual([]);
-  });
-
-  it('leaves out a tree that stands in the great wave, for as long as the wave does', () => {
-    const stage = createTreeStage({ group: new THREE.Group(), grow: () => {} }), loaded = field([-12, 29, -4, TREE_KIND.oak, 0.2], [-34, 29, -12, TREE_KIND.oak, 0.4]);
-    const seen = () => { stage.frame({ camera: look(-10, 31, -3.5), loaded, tier: 'high', key: KEY, now: 5 }); return dealt(stage.forest, false).map((d) => d.x); };
-    expect(seen()).toEqual([-12, -34]);
-    waveStands({ x: 85, z: -12, fx: 1, fz: 0 }); // its heel is between the two
-    expect(seen()).toEqual([-34]);
-    waveStands(null);
-    expect(seen()).toEqual([-12, -34]);
-    stage.dispose();
   });
 
   it('where leaves are drawn as leaves, grows a near tree once more without its leaves, and later ones that way alone', () => {

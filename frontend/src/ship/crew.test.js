@@ -232,6 +232,22 @@ describe('one ship, two browsers', () => {
       expect(Math.hypot(kept.x - was.x, kept.z - was.z), 'and is kept where she lies').toBeLessThan(1);
     });
 
+    it('a friend who lets her go in the air has her hang there', () => {
+      guest.store.setState({ travelGear: { skysail: true } });
+      beside(guest); run(0.3);
+      guest.ship.use();
+      away(1);
+      guest.keys = { moveF: true, jump: true, kite: true }; away(5);
+      guest.keys = {}; away(4);
+      const up = guest.ship.hull().y;
+      expect(up, 'SETUP: she flies').toBeGreaterThan(55);
+      guest.ship.use();
+      let low = Infinity;
+      away(12, () => { low = Math.min(low, guest.ship.hull().y); });
+      expect(host.store.getState().helm, 'SETUP: she is the leader\'s again').toBe(-1);
+      expect(low).toBeGreaterThan(up - 3);
+    });
+
     it('where she lies is told once a second while she sails, and no more once she lies still', () => {
       beside(guest); run(0.3);
       guest.ship.use();

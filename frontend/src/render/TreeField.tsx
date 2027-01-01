@@ -19,9 +19,6 @@ import { TREE_KIND } from '../world/treeKinds.ts';
 import { loadedTrees } from '../world/loadedTrees.ts';
 import { landStands, loadedChunksVersion } from '../world/loadedChunks.ts';
 import { beyondTrees } from '../world/beyondTrees.ts';
-import { FOOT } from '../world/farTrees.ts';
-import type { Wave } from '../world/standingWave.ts';
-import { inWaveHere, waveHere } from '../world/standingWaveHere.ts';
 import { getClimateSeed, lawHere } from '../world/climate.ts';
 import { ruinsHere, type RuinKind } from './trees/ruinsHere.ts';
 import { aloftTrees, carriedTrees } from './trees/carriedTrees.ts';
@@ -95,7 +92,7 @@ export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'r
   const here = new Set<string>(), leafless = new Map<string, boolean>();
   /** Whether leaves are drawn as leaves on this tier. */
   let leafy = false;
-  let painter: TreePainter | null = null, looked: { x: number; z: number; seed: number } | null = null, ruins = -1, carried = -1, aloft = 0, beyond = '', ice: Wave | null = null, dealt: Draw[] = [];
+  let painter: TreePainter | null = null, looked: { x: number; z: number; seed: number } | null = null, ruins = -1, carried = -1, aloft = 0, beyond = '', dealt: Draw[] = [];
   grow({ type: 'layers' });
 
   /** Asks the worker for a level of a shape, once. A part of a felled tree comes with all the levels it has. */
@@ -159,8 +156,6 @@ export function createTreeStage({ group, grow }: { group: Pick<Group, 'add' | 'r
       clock = now;
       leafy = crowns.due && thickOn(tier);
       if (forest.sync(loaded)) looked = null;
-      // In a world from before the great wave trees grew on the shore where it stands now: they are there still, in the ice, and their crowns would stand out of it.
-      if (ice !== waveHere()) { ice = waveHere(); forest.hide(ice && ((t) => inWaveHere(t.x, t.y + FOOT, t.z))); }
       const { x, z } = camera.position, seed = getClimateSeed();
       if ((!looked || looked.seed !== seed || Math.hypot(looked.x - x, looked.z - z) > GREAT_STEP) && greatTreesKnown(seed, x, z, GREAT_SIGHT)) {
         looked = { x, z, seed };

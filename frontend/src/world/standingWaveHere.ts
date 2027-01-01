@@ -1,20 +1,12 @@
 // standingWaveHere.ts: where the wave that never fell stands in the world one is in, for the page (render/StandingWave.tsx says so once it is found and nobody built there).
-import { climateNoise, surfaceBlockAt } from './climate.ts';
-import { waveOf } from './heightAt.ts';
+import { surfaceBlockAt } from './climate.ts';
 import { inWave, underWave, type Wave } from './standingWave.ts';
-import type { Noise } from './worldNoise.ts';
 
-let here: Wave | null = null, none: Noise | null = null;
-/** `known`: none stands in this world, and it is not that nobody has looked yet. */
-export const waveStands = (w: Wave | null, known = false) => { here = w; none = !w && known ? climateNoise() : null; };
+let here: Wave | null = null;
+export const waveStands = (w: Wave | null) => { here = w; };
 export const waveHere = () => here;
-/** The one that what lies in this world's sea keeps out from under (wrecks.ts, grottos.ts): until it is known whether it stands, as if it did. */
-export const iceInSea = () => (none === climateNoise() ? null : waveOf(climateNoise()));
 /** Whether its ice stands out of the water there: no ship sails through it. */
 export const onWave = (x: number, z: number) => !!here && underWave(here, x, z, -4);
-
-/** Whether a place is in it, or anywhere under it. */
-export const inWaveHere = (x: number, y: number, z: number) => !!here && inWave(here, x, y, z);
 
 /** Whether the ground of a column lies under its ice, as far as that was asked. */
 const shut = new Map<string, boolean>();

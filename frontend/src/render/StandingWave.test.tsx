@@ -16,7 +16,7 @@ const { climateNoise, seedClimate, surfaceBlockAt } = await import('../world/cli
 const { waveOf } = await import('../world/heightAt.ts');
 const { SEA_LEVEL } = await import('../world/oceanProfile.ts');
 const { fromWave, inWave } = await import('../world/standingWave.ts');
-const { iceInSea, waveHere } = await import('../world/standingWaveHere.ts');
+const { waveHere } = await import('../world/standingWaveHere.ts');
 const { placeAtHit } = await import('../world/placeAtHit.ts');
 const { mineAtHit } = await import('../world/mineAtHit.ts');
 const { FIRST_WORLD_SEED, FROZEN, TERRACED } = await import('../world/worldSeed.ts');
@@ -60,9 +60,9 @@ it('keeps away from what players made in its place before there was one, and fro
 
 it('stands or not by the world one is in, be it a friend\'s with the same land, and comes over nobody who takes their house down', async () => {
   const house = bed.map((c): [string, number] => [`${c.x}_14_${c.z}`, 3]), { comes, stands } = await opens(house);
-  expect([await stands(), iceInSea()]).toEqual([false, null]);
+  expect(await stands()).toBe(false);
   comes([]);
-  expect([await stands(), iceInSea()]).toEqual([true, wave]);
+  expect(await stands()).toBe(true);
   useGameStore.setState({ worldBlocks: new Map(house) }); // the rest of a friend's world is told
   expect(await stands()).toBe(false);
   useGameStore.setState({ worldBlocks: new Map(house.slice(1)) });
