@@ -1,0 +1,127 @@
+ok   title (24 s played in 5 s) {} {"steps":737}
+       30s the opening film was not ready in time
+ok   first fight (27 s played in 10 s) {"weapon":"Militia Sword","dug":0} {"steps":826,"swings":18,"casts":5,"dodges":1,"roars":1,"metres":121}
+HEAP before
+  260.9 MB in 1506695 things, 0.0 of it held by nobody: native 193.3, code 31.1, string 11.0, object 10.6, array 8.5, object shape 2.5, number 2.0, closure 1.5, concatenated string 0.3, regexp 0.0, sliced string 0.0, symbol 0.0, synthetic 0.0
+  the large pieces, 176.1 MB:
+      47.8 MB     268 of global_object.__threeScene.# / part of key (Lr @#) -> value (Nt @#) pair in WeakMap (table @#).# / part of key (Nt @#) -> value (j# @#) pair in WeakMap (table @#).attributes.#.array.buffer.backing_store [system / JSArrayBufferData]
+      18.9 MB       1 of #.# / DevTools console.__proto__.constructor.context.d.buffer.backing_store [system / JSArrayBufferData]
+       9.8 MB      98 of #.context.u.takes.#.buffer.backing_store [system / JSArrayBufferData]
+       8.4 MB      30 of global_object.__threeScene.# / part of key (Lr @#) -> value (Nt @#) pair in WeakMap (table @#).# / part of key (Nt @#) -> value (j# @#) pair in WeakMap (table @#).geometry.index.array.buffer.backing_store [system / JSArrayBufferData]
+       8.1 MB      23 of global_object.__threeScene.# / part of key (Lr @#) -> value (Nt @#) pair in WeakMap (table @#).# / part of key (Nt @#) -> value (j# @#) pair in WeakMap (table @#).vertexBuffers.#.array.buffer.backing_store [system / JSArrayBufferData]
+       5.0 MB       1 of #.#.context.k#.source.data.data.buffer.backing_store [system / JSArrayBufferData]
+       4.3 MB      18 of # / part of key (Lr @#) -> value (Nt @#) pair in WeakMap (table @#).# / part of key (Nt @#) -> value (j# @#) pair in WeakMap (table @#).material.map.source.data.data.buffer.backing_store [system / JSArrayBufferData]
+       3.0 MB      37 of qr.table.#.context.r.#.buffer.backing_store [system / JSArrayBufferData]
+       2.7 MB      30 of context.e.table.#.bins.#.tri.buffer.backing_store [system / JSArrayBufferData]
+       2.6 MB       8 of # / DevTools console.colliderSet.map.data.# / part of key (On @#) -> value (Object @#) pair in WeakMap (table @#).corners.buffer.backing_store [system / JSArrayBufferData]
+       2.2 MB      16 of context.previous.t.context.previous.previous.r.buffer.backing_store [system / JSArrayBufferData]
+       1.9 MB       1 of #.# / DevTools console.__proto__.constructor.context.rt.__wbindgen_wasm_module.managed_native_module [system / CppGCManaged (WasmNativeModule)]
+       1.7 MB       1 of #.value.context.Z.source.data.data.buffer.backing_store [system / JSArrayBufferData]
+       1.6 MB       5 of # / part of key (Nt @#) -> value (Se @#) pair in WeakMap (table @#)(#,#,#,#,undefined,,depth#unor).__proto__.constructor.context.Z.#.share.buffer.backing_store [system / JSArrayBufferData]
+       1.5 MB      10 of #.#.value.context.L.table.#.reactions_or_result.backing_store [system / JSArrayBufferData]
+       1.5 MB      12 of global_object.__threeScene.children.#((concatenated string)).geometry.index.array.buffer.backing_store [system / JSArrayBufferData]
+       1.5 MB      27 of context.previous.a.kinds.#.near.points.buffer.backing_store [system / JSArrayBufferData]
+       1.4 MB      30 of context.e.table.#.bins.#.hi.buffer.backing_store [system / JSArrayBufferData]
+       1.4 MB       1 of __craftyEyes.stars.context.gi.sunFlash.shared.script.source.# / backing_store [system / ExternalStringData]
+       1.3 MB      10 of data.table.# / part of key (G @#) -> value (Object @#) pair in WeakMap (table @#).onDispose.context.e.array.buffer.backing_store [system / JSArrayBufferData]
+       1.2 MB       1 of qr.table.#.context.t.context.previous.r.backing_store [system / JSArrayBufferData]
+       1.1 MB       1 of qr.table.#.context.t.context.previous.l.backing_store [system / JSArrayBufferData]
+       1.1 MB      11 of table.#.parts.near.attributes.position.array.buffer.backing_store [system / JSArrayBufferData]
+       1.1 MB      11 of table.#.parts.near.attributes.normal.array.buffer.backing_store [system / JSArrayBufferData]
+       1.1 MB      32 of # / DevTools console.colliderSet.map.data.#._shape.vertices.buffer.backing_store [system / JSArrayBufferData]
+       1.1 MB      32 of context.K#.device.createShaderModule.context.previous.i.table.# [createShaderModule{code:"// Three.js r18]
+       0.9 MB      27 of #.# / V#PerContextData::context_.global_object.__threeScene.# / part of key (Lr @#) -> value (Nt @#) pair in WeakMap (table @#).# / part of key (Nt @#) -> value (j# @#) pair in WeakMap (table @#)._nodeBuilderState.fragmentShader [// Three.js r188 - Node System
+
+// globa]
+       0.9 MB       8 of __threeScene.# / part of key (Lr @#) -> value (Nt @#) pair in WeakMap (table @#).# / part of key (Nt @#) -> value (j# @#) pair in WeakMap (table @#).geometry.attributes.uv.array.buffer.backing_store [system / JSArrayBufferData]
+       0.9 MB      26 of GPUCommandEncoder.prototype.beginRenderPass.context.texts.table.# / part of key (Object @#) -> value ( @#) pair in WeakMap (table @#).context.code [// Three.js r188 - Node System
+
+// globa]
+       0.8 MB       8 of context.ze.table.#.attributes.position.array.buffer.backing_store [system / JSArrayBufferData]
+       0.8 MB       8 of context.ze.table.#.attributes.normal.array.buffer.backing_store [system / JSArrayBufferData]
+       0.8 MB      11 of t.table.#.parts.near.index.array.buffer.backing_store [system / JSArrayBufferData]
+       0.8 MB       5 of # / part of key (Nt @#) -> value (Se @#) pair in WeakMap (table @#)(#,#,#,#,undefined,,depth#unor).__proto__.constructor.context.Z.#.dots.buffer.backing_store [system / JSArrayBufferData]
+       0.8 MB       6 of context.ze.table.#.attributes.color.array.buffer.backing_store [system / JSArrayBufferData]
+       0.8 MB       1 of #.#.value.tops.source.data.data.buffer.backing_store [system / JSArrayBufferData]
+       0.7 MB       1 of __proto__.collider.context.ZD.__proto__.shared.script.source.# / backing_store [system / ExternalStringData]
+       0.7 MB      19 of children.# / part of key (ao @#) -> value (Array @#) pair in WeakMap (table @#).#.attributes.#.array.buffer.backing_store [system / JSArrayBufferData]
+       0.7 MB      24 of # / DevTools console.colliderSet.map.data.#._shape.indices.buffer.backing_store [system / JSArrayBufferData]
+       0.7 MB       1 of #.# / DevTools console.__proto__.collider.context.ME.array.buffer.backing_store [system / JSArrayBufferData]
+       0.6 MB       2 of data.table.# / part of key (Si @#) -> value (Object @#) pair in WeakMap (table @#).onDispose.context.e.array.buffer.backing_store [system / JSArrayBufferData]
+       0.6 MB       1 of #.# / V#PerContextData::context_.global_object.__craftyEyes.stars.shared.script.source.# / backing_store [system / ExternalStringData]
+       0.6 MB       1 of #.#.constructor.now.shared.script.source [(() => {
+      var CraftyRobot = (functi]
+       0.6 MB       1 of # / part of key (Lr @#) -> value (Nt @#) pair in WeakMap (table @#).# / part of key (Nt @#) -> value (j# @#) pair in WeakMap (table @#).material.emissiveMap.source.data.data.buffer.backing_store [system / JSArrayBufferData]
+       0.6 MB       1 of # / part of key (Lr @#) -> value (Nt @#) pair in WeakMap (table @#).# / part of key (Nt @#) -> value (j# @#) pair in WeakMap (table @#).material.normalMap.source.data.data.buffer.backing_store [system / JSArrayBufferData]
+       0.6 MB       2 of #.children.#.geometry.attributes.color.array.buffer.backing_store [system / JSArrayBufferData]
+       0.5 MB       1 of #.#.value.farShape.source.data.data.buffer.backing_store [system / JSArrayBufferData]
+       0.5 MB       2 of #(object).bindings.#((concatenated string))._texture.source.data.data.buffer.backing_store [system / JSArrayBufferData]
+       0.5 MB       1 of #.#.value.nearShape.source.data.data.buffer.backing_store [system / JSArrayBufferData]
+       0.4 MB       4 of #.children.#(in-the-air).geometry.attributes.seed.array.buffer.backing_store [system / JSArrayBufferData]
+       0.4 MB       4 of #.children.#(in-the-air).geometry.attributes.seed#.array.buffer.backing_store [system / JSArrayBufferData]
+       0.4 MB       4 of context.ze.table.#.attributes.uv.array.buffer.backing_store [system / JSArrayBufferData]
+       0.4 MB       1 of # / DevTools console.__proto__.collider.context.Ww.shared.script.source.# / backing_store [system / ExternalStringData]
+       0.4 MB       1 of _i.hold.context.t.rareDrop.#.buffer.backing_store [system / JSArrayBufferData]
+       0.4 MB       1 of context.a.#(hero-warden).geometry.attributes.color.array.buffer.backing_store [system / JSArrayBufferData]
+       0.3 MB       1 of #.blink::ThreadState::ThreadState(v#::Platform *, std::optional<cppgc::StackStartMarker>)@../../third_party/blink/renderer/platform/heap/thread_state.cc:#.#.buffer.backing_store [system / JSArrayBufferData]
+       0.3 MB       1 of /assets/panelBundle-ot#zZaE-.js.reactions_or_result.#.function.shared.script.source.# / backing_store [system / ExternalStringData]
+       0.3 MB       8 of table.#.parts.near.attributes.color.array.buffer.backing_store [system / JSArrayBufferData]
+       0.3 MB       8 of table.#.parts.near.attributes.fx.array.buffer.backing_store [system / JSArrayBufferData]
+       0.3 MB       1 of #.# / DevTools console.utils.asLocator.shared.script.source [
+        (() => {
+        
+        const]
+       0.3 MB       1 of #.# / DevTools console.applyImpulse.shared.script.source.# / backing_store [system / ExternalStringData]
+       0.3 MB       5 of K#.data.table.# / part of key ($# @#) -> value (Object @#) pair in WeakMap (table @#).buffer.page.bytes.buffer.backing_store [system / JSArrayBufferData]
+       0.3 MB       1 of #.# / V#PerContextData::context_.global_object.__craftyEyes.stars.context.N#.buffer.backing_store [system / JSArrayBufferData]
+       0.3 MB       1 of previous.i.warn.takes.#.buffer.backing_store [system / JSArrayBufferData]
+       0.3 MB       2 of t.play.context.T.#.buffer.backing_store [system / JSArrayBufferData]
+       0.3 MB       1 of global_object.__threeScene.children.#(isleback).geometry.index.array.buffer.backing_store [system / JSArrayBufferData]
+       0.3 MB       8 of body.rest(idle).get turns.context.previous.n.turns.buffer.backing_store [system / JSArrayBufferData]
+       0.3 MB       7 of reactions_or_result.#.value.shared.script.source.# / backing_store [system / ExternalStringData]
+       0.3 MB       1 of #.# / V#PerContextData::context_.global_object.__craftyEyes.lying.shared.script.source.# / backing_store [system / ExternalStringData]
+       0.3 MB       5 of trees.strike.context.r.table.#.place.buffer.backing_store [system / JSArrayBufferData]
+       0.3 MB       6 of # / part of key (Vg @#) -> value (Object @#) pair in WeakMap (table @#).buffer.# / part of key (GPUBuffer @#) -> value (Map @#) pair in WeakMap (table @#).table.#.bytes.buffer.backing_store [system / JSArrayBufferData]
+  the small ones:
+      15.0 MB   11203 of code system / InstructionStream
+      14.2 MB    6626 of native system / JSArrayBufferData
+       7.2 MB  338875 of string 
+       5.6 MB   66262 of array (object elements)
+       3.5 MB   25262 of code system / TrustedByteArray
+       2.9 MB  111075 of object Object
+       2.9 MB   13168 of code system / BytecodeArray
+       2.0 MB  176900 of number heap number
+       1.3 MB   35244 of object shape system / Map
+       1.3 MB   10150 of array 
+       1.3 MB   81999 of object Array
+       1.2 MB   24732 of object e
+       1.2 MB    8340 of code system / FeedbackVector
+       1.1 MB    2163 of native system / ExternalStringData
+       1.0 MB    9344 of object shape system / DescriptorArray
+       0.9 MB    2805 of code system / ProtectedFixedArray
+       0.8 MB   14134 of code system / ScopeInfo
+       0.8 MB   11231 of code system / Code
+       0.7 MB     251 of native blink::ScriptResource
+       0.7 MB   11889 of code (constant pool)
+       0.6 MB    6975 of native system / WeakArrayList
+       0.6 MB      46 of native blink::HeapHashTableBacking<blink::HashTable<std::pair<blink
+       0.5 MB   17860 of closure 
+       0.5 MB   12095 of code system / FeedbackMetadata
+       0.4 MB     977 of array (object properties)
+       0.4 MB   25731 of code system / FeedbackCell
+       0.4 MB    8077 of code system / ObjectBoilerplateDescription
+       0.4 MB    3987 of object pr
+       0.3 MB   12126 of native system / PropertyArray
+       0.3 MB    5340 of native system / FunctionTemplateInfo
+       0.3 MB    5470 of object Float32Array
+       0.3 MB   16046 of concatenated string 
+       0.3 MB   13057 of object z
+       0.3 MB    6041 of object ArrayBuffer
+       0.2 MB    5428 of code system / SharedFunctionInfo
+       0.2 MB    5005 of code system / WeakFixedArray
+       0.2 MB   12394 of code system / UncompiledDataWithoutPreparseData
+       0.2 MB    2735 of object cr
+       0.2 MB    2285 of object lo
+       0.2 MB    1662 of object Ka
+HEAP end
+  holds 243 MB and 626 MB on the card (626 at the most), with 47 models, before: 149.3 MB  28 of 1024x1024x1 rgba8unorm; 90.7 MB  17 of 1024x1024x1 rgba8unorm-srgb; 56.5 MB  987 of buffer  small; 24.0 MB  2 of 1536x1536x1 rgba8unorm; 18.3 MB  14 of 512x512x1 rgba8unorm; 17.3 MB  1 of 512x512x13 rgba8unorm-srgb; 17.3 MB  1 of 512x512x13 rgba8unorm; 16.9 MB  2 of 1792x618x1 rgba16float
