@@ -1,0 +1,20 @@
+ok   title (7 s played in 17 s) {} {"steps":222,"films":1}
+ok   first fight (23 s played in 27 s) {"weapon":"Gravecleaver","dug":0} {"steps":707,"swings":17,"casts":5,"roars":1,"metres":110}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: crossed: "You lit it! I kept this fire for forty years" (spine-card) and the button "Dance" (dance-open)
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (81 s played in 18 s) {"level":3,"coins":64,"at":"12","left":16} {"steps":624,"metres":72}
+       121s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (11 s played in 7 s) {"stone":15,"bought":"goods:chest","weapon":"Gravecleaver"} {"steps":323,"metres":32}
+  ... powers, 45 s: 5430 steps, {"at":[3.8,53,0.7],"health":"265/265","alive":true,"level":4,"coins":67,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+  ... powers, 90 s: 7942 steps, {"at":[-2.4,52.9,4],"health":"92/265","alive":true,"level":4,"coins":70,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 2.4 m","zombie 2.8 m","zombie 3.7 m"],"panel":[]}
+ok   powers (1387 s played in 101 s) {"casts":6,"lit":5,"blows":0,"grown":1,"greats":0,"burst":2,"felled":5} {"steps":5679,"casts":6,"jumps":1,"metres":58}
+       1528s put away for 20 minutes in a fight, and all stood as it was left
+  the line cut 499 files, and 4 never came: /first-programs.bin, /fonts/alegreya-sans-500.woff2, /assets/block-texels-BKXaw9XF.bin, /fonts/alegreya-sans-700.woff2
+
+robot (phone, dice 2566, land 67889466519): 5 of 5 legs, 25 min of play in 2.9 min
