@@ -13,7 +13,8 @@ import type { BlockId } from './blockIds.ts';
 import { bend, lawAt, sunkBy, wornTo } from './law.ts';
 import { bedded, carvedRelief, riverWall } from './carve.ts';
 import { stackAt, stackHere } from './seaStacks.ts';
-import { isCarved, isStacked, type LandAt, type Noise } from './worldNoise.ts';
+import { waveClears, waveIn, type Wave } from './standingWave.ts';
+import { isCarved, isFrozen, isStacked, type LandAt, type Noise } from './worldNoise.ts';
 
 export { wildness, HOME_CALM_INNER, LAIR_CALM_INNER, LAIR_SITE } from './wilds.ts';
 
@@ -96,6 +97,32 @@ function naturalsOf(noise2D: Noise): Asker {
   return a;
 }
 
+/** Whether something else has a place, for what comes after all that (standingWave.ts): the pirates' sea, a mission, the lair, a river. */
+const taken = (noise2D: Noise, land: LandAt) => (x: number, z: number) => seaAt(noise2D, Math.round(x), Math.round(z), land) !== null || missionHold(noise2D, x, z, land) > 0 || Math.hypot(x - LAIR_SITE.x, z - LAIR_SITE.z) < 260
+  || riverAt(noise2D, x, z, noise2D(x * 0.0011, z * 0.0011)).strength > 0;
+/** Where the wave that never fell (standingWave.ts) has its place in a land, whatever law the land is under, if there is one. In a world that was made since there was one the rocks of the sea give way to it. */
+const waves = new WeakMap<Noise, Wave | null>();
+function waveSpot(noise2D: Noise): Wave | null {
+  let w = waves.get(noise2D);
+  if (w === undefined) {
+    const land = landBeforeMissions(noise2D), rocks = !isFrozen(noise2D);
+    waves.set(noise2D, w = waveIn(noise2D, { land: rocks ? (x, z) => { const c = computeHeight(noise2D, x, z); return oceanGroundY(c.baseHeight, c.n, c.continent); } : land, keeps: taken(noise2D, land), rocks }));
+  }
+  return w;
+}
+/** It itself: at home alone, for it was this land's fire that it rose against. */
+export const waveOf = (noise2D: Noise): Wave | null => (lawAt(noise2D) === 'none' ? waveSpot(noise2D) : null);
+// And what the rocks in the sea keep clear of (seaStacks.ts).
+const seas = new WeakMap<Noise, Asker['sea']>();
+function seaOf(noise2D: Noise): Asker['sea'] {
+  let keeps = seas.get(noise2D);
+  if (!keeps) {
+    const { sea } = naturalsOf(noise2D);
+    seas.set(noise2D, keeps = isFrozen(noise2D) ? (x, z) => { const w = waveOf(noise2D); return sea(x, z) || (w !== null && waveClears(w, x, z)); } : sea);
+  }
+  return keeps;
+}
+
 /** The same column before the land is eased level under a landmark (world/landmarkGrade.js). */
 function naturalHeight(noise2D: Noise, worldX: number, worldZ: number, landAt: LandAt, sea: SeaColumn | null): LandColumn {
   // W2-T7 de-island (2026-06-17): continent frequency lowered 0.002 -> 0.0011 so landmasses are larger
@@ -119,7 +146,7 @@ function naturalHeight(noise2D: Noise, worldX: number, worldZ: number, landAt: L
     baseHeight = bedded(noise2D, worldX, worldZ, cut + riverWall(noise2D, worldX, worldZ, far, side, land - RIVER_BED_Y), far, side);
   }
 
-  if (sea === null && isStacked(noise2D) && stackAt(noise2D, worldX, worldZ, continent, naturalsOf(noise2D).sea)) {
+  if (sea === null && isStacked(noise2D) && stackAt(noise2D, worldX, worldZ, continent, seaOf(noise2D))) {
     ({ continent } = stackHere);
     if (stackHere.rock) baseHeight = stackHere.ground;
   }
