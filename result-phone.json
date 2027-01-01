@@ -1,0 +1,120 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 7.326,
+   "real": 16.913899999999906,
+   "did": {
+    "steps": 222,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Tidepiercer",
+    "dug": 0
+   },
+   "game": 27.192,
+   "real": 63.51860000000009,
+   "did": {
+    "steps": 824,
+    "swings": 17,
+    "casts": 9,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 158
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 6,
+      "crowd": 7,
+      "run": {
+       "page": 350,
+       "card": 424,
+       "cardMost": 434,
+       "models": 58
+      },
+      "dawn": {
+       "page": 356,
+       "card": 483,
+       "cardMost": 483,
+       "models": 65
+      }
+     },
+     {
+      "minutes": 7,
+      "crowd": 11,
+      "run": {
+       "page": 371,
+       "card": 514,
+       "cardMost": 523,
+       "models": 78
+      },
+      "dawn": {
+       "page": 379,
+       "card": 544,
+       "cardMost": 546,
+       "models": 84
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 10,
+      "run": {
+       "page": 390,
+       "card": 568,
+       "cardMost": 569,
+       "models": 87
+      },
+      "dawn": {
+       "page": 392,
+       "card": 566,
+       "cardMost": 570,
+       "models": 88
+      }
+     }
+    ],
+    "most": 570,
+    "mobs": 17
+   },
+   "game": 1150.281,
+   "real": 911.8135999999998,
+   "did": {
+    "steps": 34857,
+    "swings": 856,
+    "casts": 131,
+    "dodges": 138,
+    "heavies": 17,
+    "roars": 9,
+    "jumps": 29,
+    "drinks": 3,
+    "films": 3,
+    "metres": 7324
+   },
+   "said": [
+    "782s taken out of rock at 3.5, 52.0, 1.3",
+    "1097s a blow dug the ground, at a skitterling 1.0 m off, -4.7 m up, with 14 left"
+   ]
+  }
+ ],
+ "turned": []
+}
