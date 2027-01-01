@@ -86,7 +86,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
   let goalWas = goalOf(getState());
   /** Strangers' worlds have the places and none of their stories (net/shared.ts LED_ACTS), and say so once. */
   const awake = () => worldHears('missions') && story.told;
-  let sleeps = false;
+  let sleeps = false, apart = false;
 
   const here = () => {
     const p = getState().playerPosition;
@@ -138,6 +138,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     clang: (mob, source) => { all.forEach((run) => run.clang?.(mob, source)); secrets.clang(mob, source); },
     ward: wardHere,
     fills: builtAt,
+    apart: () => apart,
     /** The day waits for whoever is inside a mission: a first dusk comes four minutes into play, and the horde goes for the
      *  Hearth. Only while everyone is, never the night, and no longer than HOLD_DAY_MS at a time. */
     holdsDay() {
@@ -228,7 +229,8 @@ export function makeMissions(deps: MissionDeps<GameState>) {
 
   /** Whose ground the player is on, and so whose scene is up. */
   const look = () => {
-    const id = here();
+    const id = here(), run = id ? missionRuns()[id] : null;
+    apart = !!run && (run.apart?.() ?? (!!run.claims?.() || !!run.inside?.(me())));
     const was = getState().missionHere;
     if (id !== was) { if (was) missionRuns()[was]?.away?.(); setState({ missionHere: id }); if (id && id !== 'lanterns' && !awake() && !story.vigil && !sleeps) { sleeps = true; getState().addNotification?.('mission.sleeps', 'info'); } }
   };
