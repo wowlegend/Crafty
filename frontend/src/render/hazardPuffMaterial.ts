@@ -17,7 +17,7 @@ import { eyeLight } from '../world/caves/eyeLight.ts';
 // off the hazards' clock, which is the world's, so a hitstop holds the flames with everything else.
 
 /** What a puff is, the whole part of aLook.x; the part behind the point is how thick a puff of dust or smoke is, 0..0.9. A jet is a lick of flame drawn
- *  out along its own way, as out of a mouth; with more blue than red in its tone it burns violet. */
+ *  out along its own way, as out of a mouth: fire where its tone is red alone, and else the light of that tone. */
 export const PUFF = Object.freeze({ matter: 0, tongue: 1, ball: 2, burst: 3, ember: 4, jet: 5 });
 
 /** What the system writes each frame: the hazards' clock, and what falls on dust and smoke. */
@@ -165,7 +165,8 @@ export function makeHazardPuffMaterial(): HazardMaterial<PuffUniforms> {
       const out = float(1).sub(smoothstep(0.55, 1, kk));
       a.assign(smoothstep(0.02, 0.3, body).mul(out).mul(smoothstep(0, 0.06, kk).mul(0.5).add(0.5)).mul(smoothstep(0, 0.22, min(float(1).sub(abs(vAt.x)), float(1).sub(abs(vAt.y))))));
       const fire = blaze(heat).mul(0.8).add(vec3(0.5, 0.36, 0.16).mul(smoothstep(0.85, 1, heat)).mul(float(1).sub(kk))).toVar();
-      color.assign(mix(vec3(0.045, 0.036, 0.034).mul(uLight.add(0.12)), select(vTone.z.greaterThan(vTone.x), fire.bgr.mul(vec3(2.6, 0.55, 1.35)).add(fire.r.mul(vec3(0.3, 0.02, 0.1))), fire), smoothstep(0.05, 0.22, heat.add(clamp(float(0.62).sub(kk), 0, 0.3)))));
+      const tinted = vTone.xyz.mul(heat.mul(heat).mul(2.1).add(0.16)).add(vec3(0.9).mul(smoothstep(0.6, 1, heat)).mul(float(1).sub(kk.mul(0.7))));
+      color.assign(mix(vec3(0.045, 0.036, 0.034).mul(uLight.add(0.12)), select(vTone.y.add(vTone.z).greaterThan(0), tinted, fire), smoothstep(0.05, 0.22, heat.add(clamp(float(0.62).sub(kk), 0, 0.3)))));
       cover.assign(0.86);
     }).Else(() => {
       const spot = max(0, float(1).sub(d));

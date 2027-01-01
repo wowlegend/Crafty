@@ -1,11 +1,9 @@
 import { it, expect } from 'vitest';
-import { burstFlash, morphEntrance } from './beastMorph.js';
+import { bornLight, chargeLight, morphEntrance } from './beastMorph.ts';
 
-it('a beast comes out small and in a flash, and a second later both are over', () => {
-  const [born, grown] = [0, 1].map(morphEntrance), [lit, out] = [0.05, 1].map(burstFlash);
-  expect(born.scale).toBeCloseTo(0.5, 6);
-  expect(born.flash).toBe(1);
-  expect(grown).toEqual({ scale: 1, flash: 0 });
-  expect(lit.active && lit.scale > 0 && lit.opacity > 0).toBe(true);
-  expect(out.active).toBe(false);
+it('the hero is all light when the beast comes, and the beast, small and all light at first, is itself a second later', () => {
+  expect([0, 1].map(chargeLight)).toEqual([0, 1]);
+  expect([0, 1].map(bornLight)).toEqual([1, 0]);
+  expect(morphEntrance(0)).toBeCloseTo(0.5, 6);
+  expect(morphEntrance(1)).toBe(1);
 });
