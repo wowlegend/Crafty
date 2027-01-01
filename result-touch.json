@@ -1,0 +1,574 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 2568,
+ "land": null,
+ "reached": 20,
+ "of": 20,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.567,
+   "real": 15.463299999999931,
+   "did": {
+    "steps": 199,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Emberbrand",
+    "dug": 0
+   },
+   "game": 26.268,
+   "real": 44.587900000000026,
+   "did": {
+    "steps": 796,
+    "swings": 21,
+    "casts": 8,
+    "dodges": 4,
+    "roars": 1,
+    "metres": 168
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 63,
+    "at": "12",
+    "left": 16
+   },
+   "game": 81.582,
+   "real": 21.92279999999993,
+   "did": {
+    "steps": 654,
+    "metres": 79
+   },
+   "said": [
+    "116s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Emberbrand"
+   },
+   "game": 10.098,
+   "real": 8.794099999999977,
+   "did": {
+    "steps": 306,
+    "metres": 32
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 14,
+    "built": 5,
+    "broken": 5
+   },
+   "game": 21.912,
+   "real": 13.247300000000047,
+   "did": {
+    "steps": 664,
+    "metres": 29
+   },
+   "said": []
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 191,
+    "seconds": 7.5,
+    "health": 265
+   },
+   "game": 15.708,
+   "real": 11.026100000000094,
+   "did": {
+    "steps": 476,
+    "jumps": 4,
+    "metres": 237
+   },
+   "said": []
+  },
+  {
+   "name": "first night",
+   "ok": true,
+   "error": null,
+   "out": {
+    "night": 1,
+    "level": 6,
+    "flameLow": 1,
+    "lit": true,
+    "lost": 0
+   },
+   "game": 215.028,
+   "real": 140.17490000000004,
+   "did": {
+    "steps": 6516,
+    "swings": 308,
+    "casts": 65,
+    "dodges": 54,
+    "heavies": 5,
+    "roars": 3,
+    "jumps": 11,
+    "drinks": 2,
+    "films": 1,
+    "metres": 1338
+   },
+   "said": []
+  },
+  {
+   "name": "cave",
+   "ok": true,
+   "error": null,
+   "out": {
+    "won": 14,
+    "blows": 37,
+    "fought": 57,
+    "coal": 4,
+    "iron": 15,
+    "gold": 0,
+    "diamond": 0,
+    "health": 325
+   },
+   "game": 111.177,
+   "real": 52.8505,
+   "did": {
+    "steps": 3369,
+    "swings": 86,
+    "casts": 12,
+    "dodges": 9,
+    "heavies": 3,
+    "jumps": 4,
+    "drinks": 1,
+    "films": 1,
+    "metres": 419
+   },
+   "said": [
+    "495s a blow dug the ground, at a oreheart 2.2 m off, 1.6 m up, with 6391 left"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 15.309,
+   "did": {},
+   "said": []
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     57,
+     49
+    ],
+    "roseAt": [
+     2,
+     2
+    ],
+    "coinsLost": -4,
+    "mobs": 11
+   },
+   "game": 4.917,
+   "real": 3.5833000000000466,
+   "did": {
+    "steps": 149,
+    "falls": 1,
+    "metres": 4
+   },
+   "said": [
+    "10s a blow dug the ground, at a spider 2.8 m off, 3.9 m up, with 6 left",
+    "16s fell: {\"at\":[56.7,50.9,49.2],\"health\":\"0/325\",\"alive\":false,\"level\":7,\"coins\":408,\"day\":true,\"night\":1,\"story\":{\"index\":3},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 3,
+    "lit": 1,
+    "blows": 1,
+    "grown": 2,
+    "greats": 1,
+    "burst": 1,
+    "felled": 0
+   },
+   "game": 1289.232,
+   "real": 39.785,
+   "did": {
+    "steps": 2704,
+    "casts": 3,
+    "metres": 105
+   },
+   "said": [
+    "1310s put away for 20 minutes in a fight, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "shrine",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 116,
+    "level": 8
+   },
+   "game": 87.417,
+   "real": 49.06620000000007,
+   "did": {
+    "steps": 2649,
+    "swings": 172,
+    "casts": 23,
+    "dodges": 33,
+    "roars": 2,
+    "jumps": 2,
+    "films": 1,
+    "metres": 644
+   },
+   "said": []
+  },
+  {
+   "name": "bell",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 178,
+    "level": 8,
+    "picks": 2,
+    "falls": 1
+   },
+   "game": 1392.258,
+   "real": 83.35079999999994,
+   "did": {
+    "steps": 5826,
+    "swings": 108,
+    "casts": 12,
+    "dodges": 14,
+    "jumps": 13,
+    "drinks": 3,
+    "films": 4,
+    "metres": 736
+   },
+   "said": [
+    "1448s walked 178 m to the bell",
+    "2685s put away for 20 minutes in the Sunken Bell, and all stood as it was left",
+    "2698s a zombie stands in a wall at 164.5, 56.0: came from 164.8, 55.3, lunge rest"
+   ]
+  },
+  {
+   "name": "mirror",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 168,
+    "level": 9,
+    "falls": 2
+   },
+   "game": 163.515,
+   "real": 81.49830000000004,
+   "did": {
+    "steps": 4955,
+    "swings": 153,
+    "casts": 10,
+    "dodges": 15,
+    "heavies": 5,
+    "jumps": 5,
+    "drinks": 1,
+    "falls": 1,
+    "films": 6,
+    "metres": 760
+   },
+   "said": [
+    "2844s walked 168 m to the mirror",
+    "2923s fell: {\"at\":[285.8,87,-108.6],\"health\":\"0/365\",\"alive\":false,\"level\":9,\"coins\":871,\"day\":true,\"night\":2,\"story\":{\"index\":3},\"missionHere\":\"mirror\",\"goal\":\"mission.mirror.go.keeper\",\"local\":[2.4,0.1,-17.8],\"record\":{\"turns\":{\"a\":1,\"b\":3,\"c\":3,\"d\":1},\"heard\":false,\"seen\":true,\"first\":true,\"hand\":true,\"power\":true,\"court\":true,\"keeper\":false,\"done\":false},\"foes\":[\"duskhound 0.8 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "pup",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 505,
+    "rode": 457,
+    "rodeFor": 25
+   },
+   "game": 133.584,
+   "real": 76.48180000000005,
+   "did": {
+    "steps": 4048,
+    "swings": 32,
+    "casts": 12,
+    "dodges": 7,
+    "heavies": 1,
+    "roars": 1,
+    "jumps": 2,
+    "films": 5,
+    "metres": 1353
+   },
+   "said": []
+  },
+  {
+   "name": "tower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 402,
+    "level": 10,
+    "turns": 5,
+    "falls": 2
+   },
+   "game": 271.128,
+   "real": 133.98069999999996,
+   "did": {
+    "steps": 8216,
+    "swings": 218,
+    "casts": 27,
+    "dodges": 24,
+    "heavies": 3,
+    "roars": 4,
+    "jumps": 1,
+    "drinks": 1,
+    "films": 10,
+    "metres": 1285
+   },
+   "said": [
+    "3199s walked 402 m to the tower"
+   ]
+  },
+  {
+   "name": "another night",
+   "ok": true,
+   "error": null,
+   "out": {
+    "night": 4,
+    "level": 10,
+    "flameLow": 0.5,
+    "lit": true,
+    "lost": 0
+   },
+   "game": 330,
+   "real": 172.7678999999999,
+   "did": {
+    "steps": 10000,
+    "swings": 148,
+    "casts": 28,
+    "dodges": 20,
+    "heavies": 4,
+    "roars": 2,
+    "jumps": 2,
+    "films": 2,
+    "metres": 1069
+   },
+   "said": []
+  },
+  {
+   "name": "dragon",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tries": 1,
+    "level": 11,
+    "weapon": "Emberbrand"
+   },
+   "game": 317.823,
+   "real": 173.43279999999982,
+   "did": {
+    "steps": 9631,
+    "swings": 396,
+    "casts": 67,
+    "dodges": 49,
+    "heavies": 15,
+    "roars": 2,
+    "jumps": 17,
+    "drinks": 3,
+    "films": 1,
+    "metres": 2451
+   },
+   "said": [
+    "3910s a blow dug the ground, at a undefined 2.5 m off, 2.9 m up, with 563 left",
+    "4038s a blow dug the ground, at a undefined 2.0 m off, 2.1 m up, with 51 left",
+    "4045s a blow dug the ground, at a zombie 3.2 m off, -0.3 m up, with 322 left"
+   ]
+  },
+  {
+   "name": "maps",
+   "ok": true,
+   "error": null,
+   "out": {
+    "captain": 186,
+    "kegBalls": 1,
+    "wreck": 1439,
+    "eyeBalls": 2,
+    "skull": 1552,
+    "shown": 1,
+    "ghostBalls": 9,
+    "ghost ship": 1616,
+    "bottle": 1633,
+    "the X": 1670,
+    "level": 11
+   },
+   "game": 1669.6559999999995,
+   "real": 263.80740000000014,
+   "did": {
+    "steps": 14232,
+    "swings": 98,
+    "casts": 34,
+    "dodges": 24,
+    "roars": 1,
+    "jumps": 21,
+    "metres": 5223
+   },
+   "said": [
+    "5507s put away for 20 minutes at the ship's wheel, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "giant",
+   "ok": true,
+   "error": null,
+   "out": {
+    "acts": {
+     "stomp": 2,
+     "stand": 25,
+     "buck": 10,
+     "reel": 3,
+     "walk": 8,
+     "swat": 4
+    },
+    "falls": 0,
+    "thrown": 1,
+    "level": 12
+   },
+   "game": 128.271,
+   "real": 57.43630000000028,
+   "did": {
+    "steps": 3887,
+    "swings": 78,
+    "films": 3,
+    "metres": 800
+   },
+   "said": [
+    "5893s the giant lies down: {\"acts\":{\"stomp\":2,\"stand\":25,\"buck\":10,\"reel\":3,\"walk\":8,\"swat\":4},\"falls\":0,\"thrown\":1}"
+   ]
+  }
+ ],
+ "turned": [
+  {
+   "name": "on open ground",
+   "way": "upright",
+   "dots": 1.8741007194244603,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "on open ground",
+   "way": "sideways",
+   "dots": 1.8743801652892562,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "while Old Pike talks",
+   "way": "upright",
+   "dots": 1.8741007194244603,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "while Old Pike talks",
+   "way": "sideways",
+   "dots": 1.8743801652892562,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "with the bag open",
+   "way": "upright",
+   "dots": 1.8741007194244603,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "with the bag open",
+   "way": "sideways",
+   "dots": 1.8743801652892562,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "in a fight",
+   "way": "upright",
+   "dots": 1.8741007194244603,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "in a fight",
+   "way": "sideways",
+   "dots": 1.8743801652892562,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "while the captain talks",
+   "way": "upright",
+   "dots": 1.8741007194244603,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "while the captain talks",
+   "way": "sideways",
+   "dots": 1.8743801652892562,
+   "faults": [],
+   "file": null
+  },
+  {
+   "name": "at the ship's wheel",
+   "way": "upright",
+   "dots": 1.8741007194244603,
+   "faults": [
+    "crossed: \"Captain Crumb\" (mission-card) and \"Push the stick up to sail and sideways to st\" (ship-keys)",
+    "crossed: \"Arr! A ghost ship ripped my treasure map in \" (mission-card) and \"Push the stick up to sail and sideways to st\" (ship-keys)"
+   ],
+   "file": null
+  },
+  {
+   "name": "at the ship's wheel",
+   "way": "sideways",
+   "dots": 1.8743801652892562,
+   "faults": [],
+   "file": null
+  }
+ ]
+}
