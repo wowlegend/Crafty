@@ -111,6 +111,11 @@ export function makeHazardPuffMaterial(): HazardMaterial<PuffUniforms> {
       const on = cameraViewMatrix.mul(vec4(aMove.xyz.mul(exp(t.mul(-1.4))).add(vec3(0, aMove.w.mul(t), 0)), 0)).xy.toVar(), fast = length(on).toVar();
       const dir = select(fast.greaterThan(0.4), on.div(max(fast, 0.001)), vec2(sin(turn), cos(turn))).toVar();
       mv.addAssign(vec3(vec2(dir.y, dir.x.negate()).mul(p.x).add(dir.mul(p.y).mul(min(fast.mul(0.055), 1.5).add(1))), 0).mul(size));
+    }).ElseIf(what.greaterThan(3.5), () => {
+      // An ember is a dot where it hangs, and a thin stroke along its way while it flies.
+      const on = cameraViewMatrix.mul(vec4(aMove.xyz.mul(exp(t.mul(-0.7))).add(vec3(0, aMove.w.mul(t), 0)), 0)).xy.toVar(), fast = length(on).toVar();
+      const dir = select(fast.greaterThan(0.2), on.div(max(fast, 0.001)), vec2(0, 1)).toVar(), flies = smoothstep(0.6, 3, fast);
+      mv.addAssign(vec3(vec2(dir.y, dir.x.negate()).mul(p.x).mul(size).mul(mix(float(0.62), float(0.26), flies)).add(dir.mul(p.y).mul(size.mul(0.62).add(fast.mul(0.085).mul(flies)))), 0));
     }).Else(() => {
       mv.addAssign(vec3(p.x.mul(cos(turn)).sub(p.y.mul(sin(turn))), p.x.mul(sin(turn)).add(p.y.mul(cos(turn))), 0).mul(size));
     });
@@ -170,9 +175,9 @@ export function makeHazardPuffMaterial(): HazardMaterial<PuffUniforms> {
       color.assign(mix(vec3(0.045, 0.036, 0.034).mul(uLight.add(0.12)), select(vTone.y.add(vTone.z).greaterThan(0), tinted, fire), smoothstep(0.05, 0.22, heat.add(clamp(float(0.62).sub(kk), 0, 0.3)))));
       cover.assign(0.86);
     }).Else(() => {
-      const spot = max(0, float(1).sub(d));
-      a.assign(spot.mul(spot).mul(float(1).sub(kk)));
-      color.assign(vTone.xyz.mul(3));
+      const spot = max(0, float(1).sub(length(vec2(vAt.x.mul(float(1.7).sub(vAt.y.mul(0.7))), vAt.y)))).toVar(); // thinner behind than before
+      a.assign(smoothstep(0, 0.5, spot).mul(float(1).sub(kk)));
+      color.assign(mix(vTone.xyz.mul(2.4), vec3(3), smoothstep(0.5, 1, spot).mul(0.55).mul(float(1).sub(kk))));
       cover.assign(0.2);
     });
     const over = float(1).sub(smoothstep(0.42, 1, length(vec2(vHero.x, max(abs(vHero.y).sub(0.6), 0)))));

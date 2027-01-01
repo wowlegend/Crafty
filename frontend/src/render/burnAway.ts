@@ -71,7 +71,7 @@ export function spills(body: THREE.Object3D, { hurt, light }: { hurt: number; li
   body.traverseVisible((o) => { if (!skin && o instanceof THREE.SkinnedMesh) skin = o; });
   if (!skin) return;
   const most = Math.max(light.r, light.g, light.b, 1e-3), tint: Triple = [light.r / most, light.g / most, light.b / most], out = () => (Math.random() - 0.5) * 5;
-  for (let n = 7 + hurt * 13; n > 0; n--) {
+  for (let n = 11 + hurt * 19; n > 0; n--) {
     somewhereOn(skin, _at);
     embers.spark(_at.x, _at.y, _at.z, out(), 0.8 + Math.random() * 3, out(), 0.09 + Math.random() * 0.12, 0.45 + Math.random() * 0.55, 'ember', -7, tint);
   }
