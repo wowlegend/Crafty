@@ -1,0 +1,20 @@
+ok   title (7 s played in 16 s) {} {"steps":220,"films":1}
+ok   first fight (25 s played in 23 s) {"weapon":"Stormcaller","dug":0} {"steps":752,"swings":18,"casts":6,"dodges":3,"roars":1,"metres":125}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (81 s played in 16 s) {"level":3,"coins":63,"at":"12","left":16} {"steps":626,"metres":69}
+       118s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 7 s) {"stone":15,"bought":"goods:chest","weapon":"Stormcaller"} {"steps":307,"metres":32}
+ok   works (26 s played in 14 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":6,"broken":6} {"steps":775,"metres":37}
+ok   watchtower (13 s played in 7 s) {"metres":150,"seconds":5.8,"health":260} {"steps":385,"jumps":1,"metres":191}
+  ... powers, 45 s: 7339 steps, {"at":[0.8,52.9,4],"health":"260/260","alive":true,"level":3,"coins":67,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 15.1 m","zombie 15.9 m","zombie 17.2 m"],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1306 s played in 53 s) {"casts":1,"lit":1,"blows":1,"grown":1,"greats":0,"burst":1,"felled":1} {"steps":3218,"casts":1,"jumps":2,"metres":209}
+       1519s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 24 min of play in 2.3 min
