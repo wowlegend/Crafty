@@ -1,0 +1,215 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 2448,
+ "land": null,
+ "reached": 9,
+ "of": 9,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 3.0559000000000234,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "death",
+   "ok": true,
+   "error": null,
+   "out": {
+    "fellAt": [
+     273,
+     -115
+    ],
+    "roseAt": [
+     43,
+     -78
+    ],
+    "coinsLost": 0,
+    "mobs": 4
+   },
+   "game": 8.085,
+   "real": 15.012599999999976,
+   "did": {
+    "steps": 245,
+    "falls": 1,
+    "metres": 4
+   },
+   "said": [
+    "19s fell: {\"at\":[272.5,95,-114.5],\"health\":\"0/325\",\"alive\":false,\"level\":7,\"coins\":1470,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":\"mirror\",\"goal\":\"mission.mirror.go.climb\",\"local\":[-3.5,8.1,-4.5],\"record\":{\"turns\":{\"a\":2,\"b\":0,\"c\":1,\"d\":2},\"heard\":false,\"seen\":false,\"first\":false,\"hand\":false,\"power\":false,\"court\":false,\"keeper\":false,\"done\":false},\"foes\":[],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "shrine",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 26,
+    "level": 7
+   },
+   "game": 46.464,
+   "real": 34.9175,
+   "did": {
+    "steps": 1408,
+    "swings": 70,
+    "casts": 8,
+    "dodges": 6,
+    "heavies": 1,
+    "roars": 1,
+    "jumps": 5,
+    "metres": 321
+   },
+   "said": []
+  },
+  {
+   "name": "bell",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 183,
+    "level": 8,
+    "picks": 2,
+    "falls": 1
+   },
+   "game": 1391.664,
+   "real": 110.3345,
+   "did": {
+    "steps": 5808,
+    "swings": 102,
+    "casts": 15,
+    "dodges": 10,
+    "heavies": 2,
+    "jumps": 20,
+    "drinks": 3,
+    "films": 5,
+    "metres": 633
+   },
+   "said": [
+    "103s walked 183 m to the bell",
+    "1340s put away for 20 minutes in the Sunken Bell, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mirror",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 169,
+    "level": 8,
+    "falls": 2
+   },
+   "game": 220.605,
+   "real": 185.28160000000008,
+   "did": {
+    "steps": 6685,
+    "swings": 194,
+    "casts": 12,
+    "dodges": 18,
+    "heavies": 6,
+    "roars": 1,
+    "jumps": 9,
+    "drinks": 1,
+    "falls": 1,
+    "films": 6,
+    "metres": 956
+   },
+   "said": [
+    "1504s walked 169 m to the mirror",
+    "1596s fell: {\"at\":[287.9,87,-100.2],\"health\":\"0/345\",\"alive\":false,\"level\":8,\"coins\":1662,\"day\":true,\"night\":3,\"story\":{\"index\":3},\"missionHere\":\"mirror\",\"goal\":\"mission.mirror.go.keeper\",\"local\":[10.8,0.1,-19.9],\"record\":{\"turns\":{\"a\":1,\"b\":3,\"c\":3,\"d\":1},\"heard\":false,\"seen\":true,\"first\":true,\"hand\":true,\"power\":true,\"court\":true,\"keeper\":false,\"done\":false},\"foes\":[\"duskhound 1.1 m\"],\"panel\":[]}"
+   ]
+  },
+  {
+   "name": "pup",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 515,
+    "rode": 457,
+    "rodeFor": 23
+   },
+   "game": 209.121,
+   "real": 195.857,
+   "did": {
+    "steps": 6337,
+    "swings": 168,
+    "casts": 37,
+    "dodges": 30,
+    "heavies": 1,
+    "roars": 1,
+    "jumps": 7,
+    "drinks": 1,
+    "films": 6,
+    "metres": 1729
+   },
+   "said": []
+  },
+  {
+   "name": "tower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "walked": 406,
+    "level": 10,
+    "turns": 5,
+    "falls": 2
+   },
+   "game": 196.383,
+   "real": 138.02290000000013,
+   "did": {
+    "steps": 5951,
+    "swings": 41,
+    "casts": 2,
+    "heavies": 3,
+    "jumps": 4,
+    "films": 9,
+    "metres": 811
+   },
+   "said": [
+    "1992s walked 406 m to the tower"
+   ]
+  },
+  {
+   "name": "dragon",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tries": 1,
+    "level": 10,
+    "weapon": "Iron Sword"
+   },
+   "game": 247.071,
+   "real": 225.66079999999982,
+   "did": {
+    "steps": 7487,
+    "swings": 258,
+    "casts": 49,
+    "dodges": 57,
+    "heavies": 7,
+    "roars": 2,
+    "jumps": 15,
+    "drinks": 4,
+    "films": 2,
+    "metres": 2029
+   },
+   "said": []
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 20.089,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
