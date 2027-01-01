@@ -6,5 +6,5 @@ export const shaped = () => ({ near: stoneOf(0), far: stoneOf(1), solid: stoneOf
 export type SpringShapes = ReturnType<typeof shaped>;
 export const job = (_: unknown, tell: Tell) => {
   const all = shaped();
-  tell(all, [all.near, all.far, all.solid, all.water].flatMap((s) => [s.position.buffer, s.normal.buffer, s.own.buffer, s.index.buffer]) as ArrayBuffer[]);
+  tell(all, [all.near, all.far, all.solid, all.water].flatMap((s) => [s.position.buffer, s.normal.buffer, s.own.buffer, s.run.buffer, s.index.buffer]) as ArrayBuffer[]);
 };
