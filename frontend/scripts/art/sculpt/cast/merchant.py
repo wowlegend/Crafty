@@ -1,7 +1,7 @@
 """Bram the Trader (hub NPC, role merchant): from a long way south, as round as he is tall, cheeks and nose like three apples over a moustache he
 waxes every morning, light on his feet in a teal waistcoat and a very wide hat, under a pack that holds a little of everything he has ever bought."""
 from _village import *  # noqa: F401,F403
-from _village import LOOK, Folk, matter
+from _village import LOOK, Folk, matter, worn_in
 
 SKIN, BLUSH, LIP, SHADE = '#B47A50', '#B2533A', '#98493A', '#6A3C26'
 HAIR, HAIR2, HAIR3, BROW = '#241A16', '#3C2E28', '#8C8078', '#221814'
@@ -30,7 +30,7 @@ def make():
         part = (np.abs(p[:, 0]) < 0.030 + 0.30 * np.maximum(0, p[:, 1] - f.neck + 0.17) + 0.45 * np.maximum(0, f.waist - 0.06 - p[:, 1])) & (p[:, 2] > 0.02)
         return (p[:, 1] > A['hips'][1] - 0.05 + 0.06 * (p[:, 2] < 0)) & (trunk.down(p) < 0.02) & neckline & ~part & (p[:, 1] < f.neck + 0.01)
     vest = drape(trunk, cut, ease=0.040, tight=lambda p: 0.0 * p[:, 0] - 0.01, pin=lambda p: 0.8 * (p[:, 1] > f.neck - 0.055), frames=40, stiff=1.8, wear=[linen.only(lambda p: m.down(p) < 0.12), legs], neat=12, key='merchant2')
-    f.wear('trousers', legs, TROUSER, tris=1300, follow=6)
+    f.wear('trousers', legs, TROUSER, relief=worn_in(m, legs), tris=1900, follow=6)
     f.wear('shirt', linen, SHIRT, tris=2400, hide=covered(vest, margin=0.03), folds=1.48)
     v = f.wear('vest', vest, VEST, tris=2400, thick=0.007)
     v.paint(Prim(lambda p: vest.cloud.near(p, vest.hem)[2] - 0.013, (0, 1.1, 0), 1.0), VEST2, 0.002, 0.95)

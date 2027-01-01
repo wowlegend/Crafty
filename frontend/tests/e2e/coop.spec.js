@@ -289,6 +289,8 @@ test('a friend knocks, is let in, and the two play in one world', async ({ page:
     await expect.poll(async () => (await friends(host))[0].grounded, { timeout: 15000 }).toBe(true);
 
     // The dragon is one dragon: it comes for whoever is near, the friend sees it where it is, and their blows count.
+    // (What came before counted their lives anew; on a slow line the dragon has the time to end a young hero's, and who has fallen sees none.)
+    for (const p of [host, guest]) await store(p, (s) => { s.setState({ maxHealth: 1e5, playerHealth: 1e5 }); });
     const den = await body(host);
     await hook(host, 'spawnDragonAt', [den.x, den.y + 6, den.z - 14], { phase: 1 });
     await expect.poll(async () => !!(await hook(guest, 'readDragon'))?.active, { timeout: 60000 }).toBe(true);
