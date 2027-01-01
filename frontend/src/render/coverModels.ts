@@ -531,7 +531,8 @@ const PINK = lin('#FF6FA8'), CORAL = lin('#FF7F5A');
 /** An arm of a saguaro off a trunk `trunk` thick at `y`: out toward `a`, round an elbow and up to `top`, thinner at its joint. */
 function arm(m: Mesh, near: boolean, trunk: number, a: number, y: number, out: number, top: number, r: number, lean = 0, ribs = 9) {
   const d = [Math.cos(a), 0, Math.sin(a)], side = [-d[2]!, 0, d[0]!], at = (o: number, h: number, w = 0): V3 => [d[0]! * o + side[0]! * w, h, d[2]! * o + side[2]! * w];
-  const path = [at(trunk * 0.55, y), at(trunk + 0.06, y - 0.02), at(trunk + out * 0.5, y), at(trunk + out * 0.84, y + out * 0.22), at(trunk + out, y + out * 0.66, lean * 0.1), at(trunk + out * 1.02, mix(y + out, top, 0.5), lean * 0.6), at(trunk + out * 0.98, top, lean)].filter((_, k) => near || k === 0 || k % 2 === 0);
+  const turn = out * 0.86, elbow = (near ? [0.06, 0.28, 0.5, 0.72, 0.96] : [0.3, 0.85]).map((q) => at(trunk + out - turn + turn * Math.sin(q * Math.PI / 2), y + turn * (1 - Math.cos(q * Math.PI / 2))));
+  const path = [at(trunk * 0.55, y), ...elbow, ...(near ? [at(trunk + out * 1.02, mix(y + out, top, 0.5), lean * 0.6)] : []), at(trunk + out * 0.98, top, lean)];
   const end = ribbed(m, near, path, r, near ? ribs : 6, { bare: y > 1.5, girth: (t) => (t < 0.2 ? 0.66 + t * 1.2 : 0.9 + 0.12 * Math.sin(Math.PI * Math.min(1, t * 1.05))) });
   if (r > 0.1) blossom(m, near, end, UP, 0.085, PETAL_WHITE);
 }
@@ -547,7 +548,7 @@ const saguaro = () => both((m, near) => {
 });
 const saguaroOld = () => both((m, near) => {
   const top = trunkOf(m, near, 4.7, 0.31, 15, 2.6);
-  arm(m, near, 0.29, 0.2, 1.75, 0.5, 3.9, 0.17, 0.12, 8); arm(m, near, 0.29, 2.5, 2.05, 0.42, 3.55, 0.155, -0.1, 7); arm(m, near, 0.29, 4.1, 1.55, 0.6, 3.2, 0.165, 0.16, 7); arm(m, near, 0.29, 5.3, 2.7, 0.3, 3.5, 0.095, 0, 6);
+  arm(m, near, 0.29, 0.2, 1.75, 0.5, 3.9, 0.17, 0.12, 8); arm(m, near, 0.29, 2.5, 2.05, 0.42, 3.55, 0.155, -0.1, 6); arm(m, near, 0.29, 4.1, 1.55, 0.6, 3.2, 0.165, 0.16, 7); arm(m, near, 0.29, 5.3, 2.7, 0.3, 3.5, 0.095, 0, 6);
   for (let k = 0; k < 3; k++) blossom(m, near, add(top, [Math.cos(k * 1.7) * 0.13, -0.08, Math.sin(k * 1.7) * 0.13]), unit([Math.cos(k * 1.7), 1, Math.sin(k * 1.7)]), 0.09, PETAL_WHITE);
 });
 const saguaroYoung = () => both((m, near) => {
