@@ -20,3 +20,4 @@ def make():
 
 
 MATTER = {**HERS, '#E4E4E6': 'cloth'}
+COAT_SHARE, COAT_OPEN, COAT_ROUGH, STRANDS = 0.50, 0.42, 0.80, {'hairs': 70, 'wide': (0.008, 0.017), 'spread': 0.86, 'blunt': 0.55, 'tiles': 'ffll'}
