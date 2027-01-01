@@ -23,3 +23,15 @@ it('the view turns to a chest behind the player until it is seen beside them, an
   expect(seenAt(1, 3)).toBeLessThan(0.5);
   expect(seenAt(1, 3), 'the hero stands before it').toBeGreaterThan(0.25);
 });
+
+it('with Reduced Motion on the view is there at once and sweeps over nothing', () => {
+  const rotation = new Euler(0, 0, 0, 'YXZ');
+  useGameStore.setState({ gameCamera: { rotation } as never, reducedMotion: true });
+  glanceAt({ x: 1, z: 3 });
+  play(16);
+  const then = rotation.y;
+  expect(Math.abs(then)).toBeGreaterThan(1.5);
+  play(600);
+  expect(rotation.y).toBe(then);
+  useGameStore.setState({ reducedMotion: false });
+});
