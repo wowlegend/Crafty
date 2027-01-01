@@ -20,18 +20,20 @@ const KINDS: Readonly<Record<Kind, readonly [puff: number, kick: number, from: n
 const THINNED: Readonly<Partial<Record<Kind, number>>> = { smoke: 0.5, dust: 0.5, breath: 0.35 };
 
 /** A fresh pool of `count`, and the way to light a spark in it: at a place, with a velocity, `size` metres across at its widest,
- *  for `life` seconds. `rise` is what lifts it, metres a second squared. A flame or an ember with a `tint` burns in that colour. */
-export function makeFire(count: number) {
-  const { sheet, attr } = puffSheet(count);
-  let next = 0;
+ *  for `life` seconds. `rise` is what lifts it, metres a second squared. A flame or an ember with a `tint` burns in that colour.
+ *  `clouds`: so many places more that only clouds take, which hang longer than anything else and would be written over by what comes after them. */
+export function makeFire(count: number, clouds = 0) {
+  const { sheet, attr } = puffSheet(count + clouds);
+  let next = 0, cloud = 0;
   return {
-    sheet, attr, count, clock: 0, until: 0, dirty: false,
+    sheet, attr, count: count + clouds, clock: 0, until: 0, dirty: false,
     spark(x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number, life: number, kind: Kind = 'flame', rise = 1.5, tint?: Triple) {
       // What is wide and see-through is what a slow card pays for: on one, half the clouds and a third of the breath go unlit.
       if (kind in THINNED && useGameStore.getState().qualityTier === 'low' && Math.random() < THINNED[kind]!) return;
       const [puff, kick, from, ...own] = KINDS[kind], [r, g, b] = tint ?? own;
-      writePuffAt(attr, next, puff, Math.random(), x, y, z, vx * kick, vy * kick, vz * kick, rise, size * from, kind === 'ember' ? size * 0.4 : size, r, g, b, life, this.clock);
-      next = (next + 1) % count;
+      let i = next;
+      if (clouds && kind === 'cloud') { i = count + cloud; cloud = (cloud + 1) % clouds; } else next = (next + 1) % count;
+      writePuffAt(attr, i, puff, Math.random(), x, y, z, vx * kick, vy * kick, vz * kick, rise, size * from, kind === 'ember' ? size * 0.4 : size, r, g, b, life, this.clock);
       this.until = Math.max(this.until, this.clock + life);
       this.dirty = true;
     },
