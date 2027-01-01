@@ -2,8 +2,8 @@
 // hole in the world, with what it has torn up going round it ever faster and its light bent over it. One of each, hidden until it is called.
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { Discard, Fn, If, abs, clamp, cos, float, length, mix, normalView, normalize, positionGeometry, positionView, pow, sin, smoothstep, vec2, vec3, vec4 } from 'three/tsl';
-import { fbm, lavaLook, own, rockLook, rockShape, trailLook, trailShape } from '../render/molten.ts';
+import { Discard, Fn, If, abs, clamp, cos, float, length, materialColor, materialOpacity, mix, normalView, normalize, positionGeometry, positionView, pow, sin, smoothstep, vec2, vec3, vec4 } from 'three/tsl';
+import { clock, fbm, lavaLook, own, rockLook, rockShape, trailLook, trailShape } from '../render/molten.ts';
 import { PREMULTIPLIED } from '../render/hazardMarkMaterial.ts';
 import { makeFire } from '../render/puffFire.tsx';
 import { makeLightRequest } from '../render/lightPool.tsx';
@@ -51,6 +51,18 @@ function blackLook() {
   return m;
 }
 
+/** A burst of light: whole at its middle, its rim torn and thin, in the colour and as strong as its material says. */
+export function flashLook() {
+  const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  m.colorNode = Fn(() => {
+    const p = positionGeometry, face = abs(normalize(normalView).dot(normalize(positionView))).toVar(), n = fbm(vec2(p.x.add(p.z.mul(0.7)), p.y.sub(p.z.mul(0.6)).sub(clock.mul(0.8))).mul(2.4)).mul(0.6).add(fbm(vec2(p.y.add(p.x), p.z.sub(p.x)).mul(5.5)).mul(0.4));
+    const a = smoothstep(0.3, 1.15, face.mul(1.05).add(n.sub(0.5).mul(1.5))).toVar();
+    return vec4(materialColor.mul(a.mul(a).mul(1.3).add(a.mul(0.3))).add(vec3(1.6).mul(pow(a.mul(face), 4))), materialOpacity);
+  })();
+  m.name = 'flash';
+  return m;
+}
+
 export function makeSkyPieces() {
   const root = new THREE.Group(), fire = makeFire(300);
   const add = <T extends THREE.Object3D>(o: T, order = 0) => { o.visible = false; o.traverse((m) => { m.frustumCulled = false; }); o.renderOrder = order; root.add(o); return o; };
@@ -68,7 +80,7 @@ export function makeSkyPieces() {
   add(meteor); add(hole);
   // Each once too small to see, until their programs are built: the rock is down in half a second, and the first one fell unseen.
   const first = add(new THREE.Group()), warm = makeWarmUp();
-  for (const m of [rock, trail, pit, disc, bent, hole.children[0] as THREE.Mesh]) { const small = new THREE.Mesh(m.geometry, m.material); small.frustumCulled = false; first.add(small); }
+  for (const m of [rock, trail, pit, disc, bent, hole.children[0] as THREE.Mesh, new THREE.Mesh(rock.geometry, flashLook())]) { const small = new THREE.Mesh(m.geometry, m.material); small.frustumCulled = false; first.add(small); }
   first.scale.setScalar(1e-4);
   const rnd = (v: number) => (Math.random() - 0.5) * 2 * v;
   /** When each was called that is up, and where the rock comes down. */

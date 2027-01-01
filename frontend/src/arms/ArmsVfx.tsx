@@ -29,7 +29,7 @@ import { FROST_FILL_S } from './strike.ts';
 import { resetBeastPower, startBeastPower, stepBeastPower } from './beastPower.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { resetCataclysms, sky, stepCataclysms } from './cataclysm.ts';
-import { makeSkyPieces } from './skyPieces.ts';
+import { flashLook, makeSkyPieces } from './skyPieces.ts';
 import { registerPooledLight } from '../render/lightPool.tsx';
 import { PuffFire } from '../render/puffFire.tsx';
 import { giveVerbs } from './verbGifts.ts';
@@ -196,7 +196,7 @@ function build() {
   const ring = ringGeometry(0.34), thin = ringGeometry(0.16), wall = wallGeometry(), whirl = whirlGeometry();
   const white = light('#ffffff');
   const kinds = {
-    flash: mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), 3),
+    flash: mesh(new THREE.SphereGeometry(1, 32, 20), flashLook() as unknown as THREE.MeshBasicMaterial, 3),
     nova: mesh(ring, light('#8FE6FF', 2.2), 2), cold: mesh(wall, light('#8FE6FF', 1.3), 2),
     quake: mesh(thin, white, 3), whirl: mesh(whirl, white, 2), gust: mesh(thin, white, 2),
     thrust: mesh(lanceGeometry(), white, 3), wave: mesh(crescentGeometry(), light('#FFD9A0', 2.4), 3),
