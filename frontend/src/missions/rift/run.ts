@@ -356,6 +356,7 @@ export function makeRift(deps: MissionDeps<GameState>) {
     /** On the island nothing else has the player, however near another mission's ground comes under it. */
     claims: () => upThere(me()),
     inside: upThere,
+    apart: () => ride !== null || upThere(me()), // what walks the land goes as the beam takes them, and not before their eyes up there
     middle: () => { const s = site(); return s && { x: s.x, z: s.z }; },
     near: (m: number) => !!site() && kit.near(me(), m),
     ground: footY,
