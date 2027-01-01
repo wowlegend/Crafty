@@ -1,0 +1,15 @@
+ok   title (7 s played in 15 s) {} {"steps":203,"films":1}
+  ... first fight, 45 s: 858 steps, {"at":[-15.7,55,28.8],"health":"210/210","alive":true,"level":3,"coins":53,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   first fight (40 s played in 83 s) {"weapon":"Gravecleaver","dug":2} {"steps":1203,"swings":31,"casts":13,"dodges":5,"heavies":1,"roars":2,"metres":281}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: crossed: "You lit it! I kept this fire for forty years" (spine-card) and the button "Dance" (dance-open)
+  turned sideways while Old Pike talks: crossed: "You lit it! I kept this fire for forty years" (spine-card) and the button "Dance" (dance-open)
+ok   first errand (83 s played in 42 s) {"level":4,"coins":83,"at":"13","left":16} {"steps":702,"jumps":1,"metres":90}
+       131s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (12 s played in 9 s) {"stone":15,"bought":"goods:chest","weapon":"Gravecleaver"} {"steps":363,"metres":33}
+ok   works (22 s played in 16 s) {"tree":"maple","chops":3,"wood":4,"dug":14,"built":4,"broken":4} {"steps":669,"metres":36}
+       193s taken out of rock at 37.0, 44.0, 5.6
+ok   watchtower (11 s played in 10 s) {"metres":90,"seconds":3.9,"health":265} {"steps":347,"metres":141}
