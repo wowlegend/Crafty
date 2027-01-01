@@ -1,0 +1,140 @@
+diff --git a/frontend/src/missions/halls/hallNode.ts b/frontend/src/missions/halls/hallNode.ts
+index eb929c47a1..1c832012be 100644
+--- a/frontend/src/missions/halls/hallNode.ts
++++ b/frontend/src/missions/halls/hallNode.ts
+@@ -33,7 +33,8 @@ export function hallNode({ map, relief, tile, bump, rough, metal, thin = false }
+     shine = shine.mul(mix(float(1), 0.6, wet.mul(n.y.greaterThan(-0.5).select(1, 0))));
+     // Bright under the face and just over it, on whatever looks down or sideways at the water, and gone some metres up.
+     const lay = select(way.y.greaterThan(0.6), at.xz, vec2(at.x.add(at.z), at.y.mul(0.7)));
+-    const near = select(over.greaterThan(0), exp(over.div(-4.2)).mul(clamp(float(0.75).sub(n.y.mul(0.75)), 0, 1)), float(0.85)).mul(uniform(0).onRenderUpdate(() => (water.dry ? 0.25 : 1)));
++    // Under it the web lies on the floor, and walls, which the light only grazes, have a breath of it: as bright there, it hid their stone like white lightning.
++    const near = select(over.greaterThan(0), exp(over.div(-4.2)).mul(clamp(float(0.75).sub(n.y.mul(0.75)), 0, 1)), mix(float(0.2), float(0.6), smoothstep(0.1, 0.8, n.y))).mul(uniform(0).onRenderUpdate(() => (water.dry ? 0.25 : 1)));
+     glow = glow.add(photo.mul(own).mul(vec3(0.35, 1, 0.86)).mul(caustic(lay, time)).mul(near).mul(water.strength));
+   }
+   m.colorNode = colour;
+diff --git a/frontend/src/missions/tower/inside.ts b/frontend/src/missions/tower/inside.ts
+index 52dcbe1d09..520c266312 100644
+--- a/frontend/src/missions/tower/inside.ts
++++ b/frontend/src/missions/tower/inside.ts
+@@ -318,7 +318,7 @@ function dress(name: Stuff): THREE.Material {
+     case 'glow': return plain('tower-glow', () => new THREE.MeshBasicMaterial({ vertexColors: true }));
+     case 'pane': return plain('tower-pane', looks.paneMaterial);
+     case 'heaven': return plain('tower-heaven', looks.heavenly);
+-    case 'wall': return plain('tower-courses', () => looks.coursed(picture('trim', 'color'), picture('trim', 'normal')));
++    case 'wall': return plain('tower-courses', () => looks.coursed(picture('trim', 'color'), picture('rock', 'normal')));
+     default: return surface(name, { vertexColors: true });
+   }
+ }
+diff --git a/frontend/src/missions/tower/laidStone.ts b/frontend/src/missions/tower/laidStone.ts
+index f6950c4514..36697a24e3 100644
+--- a/frontend/src/missions/tower/laidStone.ts
++++ b/frontend/src/missions/tower/laidStone.ts
+@@ -18,18 +18,20 @@ interface Laid {
+   course?: number; rough?: number; worn?: number;
+   /** How unlike each other the blocks are. */
+   mixed?: number;
++  /** How deep the relief is cut, and how far it eats into the blocks' edges, in metres. */
++  cut?: number; chipped?: number;
+ }
+-export function laidStone({ map, relief, at: own, faces: n, toEye, course: H = 0.5, rough = 0.05, worn: W = 0.035, mixed = 0.22 }: Laid): { colour: N; normal: N; rough: N } {
++export function laidStone({ map, relief, at: own, faces: n, toEye, course: H = 0.5, rough = 0.05, worn: W = 0.035, mixed = 0.22, cut = 0.8, chipped = 0 }: Laid): { colour: N; normal: N; rough: N; block: N; bump: N } {
+   const hash = (v: N): N => fract(sin(v).mul(43758.5453)), side: N = normalize(cross(vec3(0, 1, 0), n).add(vec3(1e-5, 0, 0)));
+   const s: N = dot(own, side), row: N = floor(own.y.div(H).add(0.002)), long: N = mix(float(H * 1.6), float(H * 2.7), hash(row.mul(12.9898).add(3.1))), x: N = s.div(long).add(row.mul(0.5)).add(hash(row.mul(78.233)));
+   const block: N = hash(row.mul(17.13).add(floor(x).mul(131.7))), other: N = hash(block.mul(917.3)), fx: N = fract(x).mul(long), fy: N = fract(own.y.div(H).add(0.002)).mul(H);
+-  const edge: N = min(min(fx, long.sub(fx)), min(fy, float(H).sub(fy))), joint = smoothstep(W * 0.34, W * 0.11, edge);
+   const lean = (v: N, all: N): N => select(v.lessThan(all.mul(0.5)), smoothstep(W, W * 0.11, v).negate(), smoothstep(W, W * 0.11, all.sub(v)));
+   const base: N = vec2(s, own.y).div(2.1), at = base.add(vec2(block, other).mul(7)), dx = dFdx(base), dy = dFdy(base);
+   const photo: N = (texture(map, at) as N).grad(dx, dy).rgb, bump: N = (texture(relief, at) as N).grad(dx, dy).xyz.mul(2).sub(1);
+-  const tilt = side.mul(lean(fx, long).mul(0.7).add(bump.x.mul(0.8)).add(block.sub(0.5).mul(rough))).add(vec3(0, 1, 0).mul(lean(fy, float(H)).mul(0.7).add(bump.y.mul(0.8)).add(other.sub(0.5).mul(rough))));
++  const edge: N = min(min(fx, long.sub(fx)), min(fy, float(H).sub(fy))).sub(bump.y.abs().mul(chipped)), joint = smoothstep(W * 0.34, W * 0.11, edge);
++  const tilt = side.mul(lean(fx, long).mul(0.7).add(bump.x.mul(cut)).add(block.sub(0.5).mul(rough))).add(vec3(0, 1, 0).mul(lean(fy, float(H)).mul(0.7).add(bump.y.mul(cut)).add(other.sub(0.5).mul(rough))));
+   return {
+     colour: mix(photo, vec3(...PALE), 0.58).mul(mix(vec3(1.05, 0.99, 0.9), vec3(0.97, 0.98, 1), other)).mul(block.sub(0.5).mul(mixed).add(0.97)).mul(joint.mul(0.62).oneMinus()),
+-    normal: normalize(toEye(normalize(n.add(tilt)))), rough: block.mul(0.2).add(0.62),
++    normal: normalize(toEye(normalize(n.add(tilt)))), rough: block.mul(0.2).add(0.62), block, bump,
+   };
+ }
+diff --git a/frontend/src/missions/tower/outside.ts b/frontend/src/missions/tower/outside.ts
+index 66eb35cb61..5fb249fad7 100644
+--- a/frontend/src/missions/tower/outside.ts
++++ b/frontend/src/missions/tower/outside.ts
+@@ -471,7 +471,9 @@ function dress(name: Stuff): THREE.Material {
+   switch (name) {
+     case 'glow': return plain('outside-glow', () => new THREE.MeshBasicMaterial({ vertexColors: true }));
+     case 'leaf': return plain('outside-leaf', looks.leaves);
+-    case 'wall': return plain('outside-wall', () => looks.oldWalls(picture('trim', 'color'), picture('trim', 'normal')));
++    case 'wall': return plain('outside-wall', () => looks.oldWalls(picture('trim', 'color'), picture('rock', 'normal')));
++    case 'trim': return plain('outside-trim', () => looks.oldTrims(picture('rock', 'normal')));
++    case 'slate': return plain('outside-slate', () => looks.slates(picture('rock', 'normal')));
+     case 'grass': return plain('outside-turf', () => looks.turf(picture('grass', 'color'), picture('grass', 'normal')));
+     case 'spill': return plain('outside-spill', () => new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+     default: return surface(name, { vertexColors: true });
+diff --git a/frontend/src/missions/tower/outsideLook.ts b/frontend/src/missions/tower/outsideLook.ts
+index db8e66d42f..276f8fdb9a 100644
+--- a/frontend/src/missions/tower/outsideLook.ts
++++ b/frontend/src/missions/tower/outsideLook.ts
+@@ -1,7 +1,7 @@
+ // outsideLook.ts: how the outside of the tower is drawn: its honey stone in courses, the turf that hangs over it, and leaves that the sun comes through and the wind moves.
+ import {
+   Fn, abs, attribute, clamp, dot, float, length, mix, mx_noise_float, normalGeometry, normalView, normalize, positionGeometry, positionViewDirection, positionWorld, pow, sin, smoothstep, texture, transformNormalToView, uniform,
+-  cameraViewMatrix, uv, vec3, vec4, max,
++  cameraViewMatrix, normalMap, uv, vec2, vec3, vec4, max,
+ } from 'three/tsl';
+ import * as THREE from 'three';
+ import { MeshStandardNodeMaterial } from 'three/webgpu';
+@@ -19,13 +19,38 @@ const key = () => ({
+   light: uniform(new THREE.Color()).onFrameUpdate((_, u) => u.value.copy(skyFrameRef.current.keyColor).multiplyScalar(skyFrameRef.current.keyIntensity)) as N,
+ });
+ 
++const CRUST = vec3(0.25, 0.235, 0.215);
++/** How much of the grey crust a hundred years of rain have left at a place: in stains that run the way water ran before the turn, and after it, and in drips as thin as a hand. */
++const crusted = (p: N, bump: N): N => {
++  const stain: N = mx_noise_float(vec3(p.x.mul(0.55), p.y.mul(0.09), p.z.mul(0.55))).mul(0.5).add(mx_noise_float(p.mul(0.33)).mul(0.5)), drip: N = mx_noise_float(vec3(p.x.mul(2.3), p.y.mul(0.13), p.z.mul(2.3)));
++  return smoothstep(-0.05, 0.5, stain.negate().add(drip.mul(0.5)).add(bump.y.mul(0.25)));
++};
++/** Cut stone with no courses in it: columns, cornices, the frames of windows. */
++export function oldTrims(relief: THREE.Texture): Look {
++  const m = new MeshStandardNodeMaterial({ vertexColors: true, metalness: 0 }), cut: N = texture(relief, uv().div(1.7)), bump: N = cut.xyz.mul(2).sub(1).toVar();
++  m.colorNode = mix(vec3(0.72, 0.65, 0.53), CRUST, crusted(positionGeometry, bump).mul(0.7)).mul(bump.xy.length().mul(-0.5).add(1.08));
++  m.normalNode = normalMap(cut, vec2(0.55)) as N; m.roughnessNode = float(0.84);
++  m.userData.pictures = [relief];
++  return m as Look;
++}
++/** Split slate: every plate of it stands by itself (outside.ts), and is blue, violet or a little green, with lichen on the oldest. */
++export function slates(relief: THREE.Texture): Look {
++  const m = new MeshStandardNodeMaterial({ vertexColors: true, metalness: 0 }), cut: N = texture(relief, uv().div(1.3)), p: N = positionGeometry, bump: N = cut.xyz.mul(2).sub(1).toVar();
++  const kind: N = mx_noise_float(p.mul(1.1)), moss: N = smoothstep(0.25, 0.5, mx_noise_float(p.mul(2.9).add(7)).add(bump.y.mul(0.3)));
++  const stone: N = mix(mix(vec3(0.021, 0.036, 0.062), vec3(0.034, 0.033, 0.055), smoothstep(-0.1, 0.35, kind)), vec3(0.027, 0.042, 0.048), smoothstep(0.1, 0.45, kind.negate()));
++  m.colorNode = mix(stone, vec3(0.062, 0.068, 0.042), moss.mul(0.6)).mul(bump.xy.length().mul(-0.45).add(1.1));
++  m.normalNode = normalMap(cut, vec2(0.6)) as N; m.roughnessNode = bump.x.mul(0.2).add(0.5).add(moss.mul(0.3));
++  m.userData.pictures = [relief];
++  return m as Look;
++}
++
+ /** Its walls. The colour laid on them (outside.ts honey) was made for a dark photograph. */
+ export function oldWalls(map: THREE.Texture, relief: THREE.Texture): Look {
+   const m = new MeshStandardNodeMaterial({ vertexColors: true, metalness: 0 }), p: N = positionGeometry;
+-  const { colour, normal, rough } = laidStone({ map, relief, at: p, faces: normalize(normalGeometry), toEye: transformNormalToView as (n: N) => N, course: 0.95, rough: 0.22, worn: 0.085, mixed: 0.6 });
+-  // A hundred years of rain: darker stains that run the way water ran before the turn, and after it.
+-  const stain: N = mx_noise_float(vec3(p.x.mul(0.55), p.y.mul(0.09), p.z.mul(0.55))).mul(0.5).add(mx_noise_float(p.mul(0.33)).mul(0.5));
+-  m.colorNode = colour.mul(vec3(0.52, 0.365, 0.2)).mul(mix(vec3(0.74, 0.74, 0.78), vec3(1.05, 1.02, 0.98), smoothstep(-0.5, 0.2, stain)));
++  const { colour, normal, rough, block, bump } = laidStone({ map, relief, at: p, faces: normalize(normalGeometry), toEye: transformNormalToView as (n: N) => N, course: 0.95, rough: 0.22, worn: 0.085, mixed: 0.6, cut: 1.1, chipped: 0.06 });
++  // No two blocks came from one bed: honey, cream, some with iron in them.
++  const bed: N = mix(mix(vec3(0.5, 0.37, 0.22), vec3(0.56, 0.47, 0.34), smoothstep(0.35, 0.7, block)), vec3(0.5, 0.29, 0.15), smoothstep(0.86, 0.9, block));
++  m.colorNode = colour.mul(mix(bed, CRUST, crusted(p, bump).mul(0.75))).mul(bump.xy.length().mul(-0.45).add(1.08));
+   m.normalNode = normal; m.roughnessNode = rough.add(0.18);
+   m.userData.pictures = [map, relief];
+   return m as Look;
+diff --git a/frontend/src/missions/tower/roomLight.ts b/frontend/src/missions/tower/roomLight.ts
+index b3a51240d3..11fe34692a 100644
+--- a/frontend/src/missions/tower/roomLight.ts
++++ b/frontend/src/missions/tower/roomLight.ts
+@@ -106,7 +106,7 @@ function inRoomLight(gloss = 0): N {
+ const sign1 = (v: N): N => pick(v.greaterThan(0), 1, -1);
+ 
+ /** The rooms' walls: cut stone in courses (laidStone.ts). */
+-const courses = (map: THREE.Texture, relief: THREE.Texture) => laidStone({ map, relief, at: own, faces: normalize(turned(normalWorldGeometry)), toEye: (n) => cameraViewMatrix.mul(vec4(vec4(n, 0).mul(toOwn).xyz, 0)).xyz });
++const courses = (map: THREE.Texture, relief: THREE.Texture) => laidStone({ map, relief, at: own, faces: normalize(turned(normalWorldGeometry)), toEye: (n) => cameraViewMatrix.mul(vec4(vec4(n, 0).mul(toOwn).xyz, 0)).xyz, cut: 0.5, chipped: 0.02 });
+ 
+ /** A sky of blue stone, in the tower's own frame: drifts of paler and of violet stone, the pale way across it, two gold rings with their marks, and stars that glint one after another. */
+ function heaven(): { colour: N; shining: N } {
