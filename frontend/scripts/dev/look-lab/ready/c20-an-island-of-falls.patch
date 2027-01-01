@@ -968,10 +968,10 @@ index c9440b8654..5ac635adea 100644
  describe('the world a New World is', () => {
    it('the first world everyone plays is one it would accept', () => expect(isPlayableSeed(FIRST_WORLD_SEED)).toBe(true));
 diff --git a/frontend/src/world/worldMint.ts b/frontend/src/world/worldMint.ts
-index 9c2b4f3d46..b908ec58b9 100644
+index c449a1c9c0..0f1e615e15 100644
 --- a/frontend/src/world/worldMint.ts
 +++ b/frontend/src/world/worldMint.ts
-@@ -96,7 +96,7 @@ export function isPlayableSeed(seed: number): boolean {
+@@ -97,7 +97,7 @@ export function isPlayableSeed(seed: number): boolean {
  /** A playable seed from `rng` ([0, 1)). Bounded, so a broken rng still starts a world. */
  export function mintWorldSeed(rng: () => number = Math.random, playable: (seed: number) => boolean = isPlayableSeed): number {
    for (let i = 0; i < 64; i++) {
@@ -980,7 +980,7 @@ index 9c2b4f3d46..b908ec58b9 100644
      if (seed !== FIRST_WORLD_SEED && playable(seed)) return seed;
    }
    return FIRST_WORLD_SEED;
-@@ -131,13 +131,13 @@ function builtOnOld(blocks: Cells, was: Noise, now: Noise): boolean {
+@@ -132,13 +132,13 @@ function builtOnOld(blocks: Cells, was: Noise, now: Noise): boolean {
   *  its save says so (`landKept`), so that a friend who comes in stands on the same. `begun`: when the world was made. For a week from 24 December 2026
   *  such worlds were carved though the land near home moves too, where another landmark levels it, and houses there were buried. Those get their own land
   *  back, asked once: every save written since says `landAsked` (game/saveSchema.ts). Then, in whatever carved world it is, rocks rise out of the seas
@@ -995,7 +995,7 @@ index 9c2b4f3d46..b908ec58b9 100644
 +  for (const word of words) if (had.includes(word) || ((word === STACKED || word === GROVED || (word === HOLLOWED && says(worldSeed, STACKED))) && !land.landKept && free(worldSeed, word, saved, blocks, stood))) worldSeed += word;
    return { ...land, worldSeed };
  }
- /** Whether what `word` raises out of a world's seas, and the bamboo woods it plants (bambooWoods.ts), would stand where nobody's boat, house or feet are. */
+ /** Whether what `word` raises out of a world's seas, and the woods it plants (bambooWoods.ts, blossomWoods.ts), would stand where nobody's boat, house or feet are. */
 diff --git a/frontend/src/world/worldNoise.ts b/frontend/src/world/worldNoise.ts
 index 629967afd7..65e99f608e 100644
 --- a/frontend/src/world/worldNoise.ts
@@ -1058,7 +1058,7 @@ index 40da240c66..41f58f3146 100644
  /** The seed with only the words that lots were drawn by before there were more: what is drawn by lot from a seed is drawn from this, or a word more would move it. */
  export const landOf = (seed: number) => seed % STACKED;
 diff --git a/frontend/tests/gates/context-loss-gates.test.jsx b/frontend/tests/gates/context-loss-gates.test.jsx
-index 19c00603c5..6d061ef63f 100644
+index 48bf411e2e..9d762b9c31 100644
 --- a/frontend/tests/gates/context-loss-gates.test.jsx
 +++ b/frontend/tests/gates/context-loss-gates.test.jsx
 @@ -1,5 +1,5 @@

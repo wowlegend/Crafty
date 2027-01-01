@@ -12,10 +12,10 @@ index d9f5e8df1f..ed954afe05 100644
 +- A trunk on a slope goes on into the ground: on its low side it stood on the air. (A drift against every foot was tried: on a slope it was a white cone in the grass.)
 +- What a tree's corners are packed into is a file of its own (`treeMesh.ts`).
 diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
-index a58d16ccdd..fec0fbbb8a 100644
+index 1c6e3f957c..d84c4abe9a 100644
 --- a/frontend/src/render/trees/growTree.ts
 +++ b/frontend/src/render/trees/growTree.ts
-@@ -12,6 +12,8 @@ import { bamboo, STOOL_KINDS } from './bamboo.ts';
+@@ -14,6 +14,8 @@ import { carry, ringed } from './limbs.ts';
  import { LAYER, rng } from './leafLayers.ts';
  import { CAPS } from '../../world/caps.ts';
  import { LEAFY, STRANDS, twigWords } from '../sward/twigs.ts';
@@ -24,7 +24,7 @@ index a58d16ccdd..fec0fbbb8a 100644
  import { TAU, add, along, clamp01, cross, dot, hex, len, lerp, mix3, norm, smooth, sub, times, type V3 } from './vectors.ts';
  
  export type Leaf = { deep: V3; body: V3; tip: V3 };
-@@ -30,40 +32,8 @@ const CARD_FAR = [[0, 0.5], [1, 0.5]];
+@@ -32,40 +34,8 @@ const CARD_FAR = [[0, 0.5], [1, 0.5]];
  /** Snow that lies on a bough. */
  const SNOW_ON: V3 = hex('#DAE4F1');
  
@@ -67,7 +67,7 @@ index a58d16ccdd..fec0fbbb8a 100644
  export class Tree {
    m = new Mesh();
    masses: Mass[] = [];
-@@ -98,7 +68,8 @@ export class Tree {
+@@ -100,7 +70,8 @@ export class Tree {
      const first = m.count;
      const girth = Math.max(1, Math.round(TAU * rad(0.3) / bark.tile));
      for (let i = 0; i <= R; i++) {
@@ -77,7 +77,7 @@ index a58d16ccdd..fec0fbbb8a 100644
        const d = norm(sub(ahead, back));
        side = side ? norm(sub(side, [d[0] * dot(side, d), d[1] * dot(side, d), d[2] * dot(side, d)])) : norm(Math.abs(d[1]) > 0.9 ? cross(d, [0, 0, 1]) : cross(d, [0, 1, 0]));
        const other = cross(d, side);
-@@ -123,6 +94,12 @@ export class Tree {
+@@ -125,6 +96,12 @@ export class Tree {
        const a = first + i * (S + 1) + s, b = a + S + 1;
        m.i.push(a, a + 1, b, a + 1, b + 1, b);
      }
@@ -90,7 +90,7 @@ index a58d16ccdd..fec0fbbb8a 100644
      if (cap) {
        const top = first + R * (S + 1), c = along(pts, 1), k = m.vert(add(c, [0, rad(1) * 0.1, 0]), [0, 1, 0], 0.5, 0.5, bark.heart || bark.colour, 0.8, [this.bend(c[1]), swing, 0, phase], bark.layer, 0, bark.moss);
        for (let s = 0; s < S; s++) m.i.push(top + s, top + s + 1, k);
-@@ -313,17 +290,22 @@ export class Tree {
+@@ -315,17 +292,22 @@ export class Tree {
     * the bough's tip. White stains on the shoots alone left a tree speckled, with no boughs one could tell apart.
     */
    private pillow(pts: readonly V3[], wide: V3, width: (t: number) => number, swing: number, phase: number) {
@@ -117,7 +117,7 @@ index a58d16ccdd..fec0fbbb8a 100644
        }
      }
      for (let i = 0; i < R; i++) for (let s = 0; s < C; s++) { const a = first + i * (C + 1) + s, b = a + C + 1; m.i.push(a, a + 1, b, a + 1, b + 1, b); }
-@@ -680,7 +662,7 @@ function conifer(level: number, v: number, snow: boolean) {
+@@ -670,7 +652,7 @@ function conifer(level: number, v: number, snow: boolean) {
    // one's eyes were lines, and there the tree was a bare spike.
    const sag = [0.34, 0.65, 0.34][level], leans = level === 2 ? 0.8 : 0;
    const lean = [(r() - 0.5) * 0.5, (r() - 0.5) * 0.5];
@@ -236,18 +236,18 @@ index 0000000000..6bb10bad7c
 +  }
 +}
 diff --git a/frontend/src/render/trees/treeNodeMaterial.ts b/frontend/src/render/trees/treeNodeMaterial.ts
-index 7dd5edb14e..91be91e5ec 100644
+index 9ab53f31c3..4ef4f0629b 100644
 --- a/frontend/src/render/trees/treeNodeMaterial.ts
 +++ b/frontend/src/render/trees/treeNodeMaterial.ts
-@@ -15,6 +15,7 @@ import { cloudShadeNode } from '../landNodes.js';
- import { skyFrameRef, sunDirRef } from '../mood.js';
+@@ -16,6 +16,7 @@ import { skyFrameRef, sunDirRef } from '../mood.js';
  import { treeGives } from '../livingLight.ts';
+ import { blossomGives, petalNight } from '../petalLight.ts';
  import { redByNight } from '../coverNodes.ts';
 +import { weave } from '../cutLeaf.ts';
  
  // The trees: bark and leaves in one draw a kind, a variant and a level (render/TreeField.jsx). Everything a
  // tree is comes in three instanced vectors: `treeAt` its foot and size, `treeTurn` its heading and lean, `treeLook` its
-@@ -159,7 +160,8 @@ export class TreeNodeMaterial extends NodeMaterial {
+@@ -160,7 +161,8 @@ export class TreeNodeMaterial extends NodeMaterial {
  
      const leaf = this.solid ? float(0) : varying(step(0.5, skin.y), 'vLeaf').setInterpolation('flat');
      const layer = varying(skin.x.mul(255), 'vLayer').setInterpolation('flat');
@@ -257,7 +257,7 @@ index 7dd5edb14e..91be91e5ec 100644
      const paint = varying(tint, 'vPaint');
      const share = varying(look.w, 'vShare').setInterpolation('flat');
      // The field's own meshes stand unturned; a tree on its way down is a mesh of its own, turned about its cut (felling.ts).
-@@ -179,11 +181,18 @@ export class TreeNodeMaterial extends NodeMaterial {
+@@ -180,11 +182,18 @@ export class TreeNodeMaterial extends NodeMaterial {
        const n = fract(interleavedGradientNoise(screenCoordinate.xy).add(u.tick.mul(0.618034)));
        // A trunk opens round the hero as a wall does: the lens goes through it (player/probe.ts lensStops).
        // Its limbs go where their leaves have gone: left there, they were bare rods across the picture. They melt away: cut clean, the snow a bough carries
@@ -279,7 +279,7 @@ index 7dd5edb14e..91be91e5ec 100644
      })();
      this.maskShadowNode = texel.a.greaterThan(0.5).or(leaf.lessThan(0.5));
  
-@@ -203,7 +212,10 @@ export class TreeNodeMaterial extends NodeMaterial {
+@@ -204,7 +213,10 @@ export class TreeNodeMaterial extends NodeMaterial {
        const own = leafPaint(inBlossom(c.mul(vec3(1).add(vec3(0.2, 0.02, -0.2).mul(look2.x))), sunkOwn(look2.x, look2.y)), texel).mul(look2.y).mul(u.wine).mul(redByNight(c));
        const wood = barkPaint(c, texel).mul(mix(1, look2.y, 0.6));
        const green = mix(MOSS_DEEP, MOSS_TIP, texel.b).mul(lightOf(texel).mul(0.7).add(0.4));
@@ -291,7 +291,7 @@ index 7dd5edb14e..91be91e5ec 100644
      })();
  
      // A great mushroom gives its own light by night (growTree.ts `mushroom`), and slowly, each in its own time, a brighter one climbs its stem and runs out
-@@ -226,6 +238,12 @@ export class TreeNodeMaterial extends NodeMaterial {
+@@ -228,6 +240,12 @@ export class TreeNodeMaterial extends NodeMaterial {
        const flat = normalize(cross(dFdx(positionView), dFdy(positionView))).toVar();
        flat.assign(select(dot(flat, positionView).greaterThan(0), flat.negate(), flat));
        const own = sloped(mix(crown, flat, leaf), slopes, uv()).toVar();
@@ -334,15 +334,15 @@ index 2ec94f9f25..211d3850ee 100644
        const trees = { colour: new THREE.InstancedMesh(geometry, treePaint.colour, n), shape: new THREE.InstancedMesh(geometry, treePaint.shape, n) };
        for (let i = 0; i < n; i++) {
 diff --git a/frontend/tests/render/trees.test.js b/frontend/tests/render/trees.test.js
-index b92244494a..c9064eb374 100644
+index 33ea19330f..70b86d5eb5 100644
 --- a/frontend/tests/render/trees.test.js
 +++ b/frontend/tests/render/trees.test.js
 @@ -227,7 +227,7 @@ const LEAVES = Object.fromEntries(['detail', 'relief'].map((k) => [k, [{ data: n
  describe('a tree without its leaves', () => {
    it('is whole where all its wood faces outward, and then its back is never drawn', () => {
      const whole = Object.keys(VARIANTS).filter((kind) => [0, 1].every((level) => growTree(kind, 0, level, true).whole));
--    expect(whole).toEqual(['oak', 'birch', 'maple', 'pine', 'jungle', 'acacia', 'willow', 'palm', 'sapling', 'bamboo', 'coral', 'coralbare']);
-+    expect(whole).toEqual(['oak', 'birch', 'maple', 'pine', 'snowpine', 'jungle', 'acacia', 'willow', 'palm', 'sapling', 'bamboo', 'coral', 'coralbare']);
+-    expect(whole).toEqual(['oak', 'birch', 'maple', 'pine', 'jungle', 'acacia', 'willow', 'palm', 'sapling', 'bamboo', 'cherry', 'coral', 'coralbare']);
++    expect(whole).toEqual(['oak', 'birch', 'maple', 'pine', 'snowpine', 'jungle', 'acacia', 'willow', 'palm', 'sapling', 'bamboo', 'cherry', 'coral', 'coralbare']);
      expect(growTree('oak', 0, 0).whole, 'with its leaves on cards').toBe(false);
    });
  });

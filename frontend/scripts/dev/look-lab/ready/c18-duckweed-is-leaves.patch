@@ -1,8 +1,8 @@
 diff --git a/frontend/src/render/waterMaterial.ts b/frontend/src/render/waterMaterial.ts
-index 9aad3cecf9..9f2d67e477 100644
+index 289f56d782..cdacbbdbdf 100644
 --- a/frontend/src/render/waterMaterial.ts
 +++ b/frontend/src/render/waterMaterial.ts
-@@ -308,8 +308,15 @@ export function createWaterMaterial({ wakes, tier = 'high', mirror = false }: {
+@@ -321,8 +321,15 @@ export function createWaterMaterial({ wakes, tier = 'high', mirror = false }: {
      If(kind.z.greaterThan(0.05), () => {
        const raft = texture(water.webs, p.div(37).add(0.17)), leafy = raft.a.mul(0.75).add(w1.a.mul(0.35)).add(lace.mul(0.12)).sub(smoothstep(0.3, 1.6, speed).add(wakeFoam).mul(0.5));
        // Near by it is a crowd of round leaves, each its own green, with water black between them.

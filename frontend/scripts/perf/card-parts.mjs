@@ -47,6 +47,8 @@ const POSES = {
   springs: { far: true, cycle: 0.2, position: [1099, 65.6, 473.5], lookAt: [1111, 66.2, 486.6] }, knight: { far: true, cycle: 0.25, position: [-613, 69, -75.5], lookAt: [-648, 83, -56] }, gate: { position: [2.75, 52.4, 12.9], lookAt: [0.5, 52.2, 0] }, doves: { position: [3.4, 52.6, 7.4], lookAt: [0.7, 51.5, 2.5] },
   // On the trail in the bamboo wood (world/bambooWoods.ts), canes and leaves over all of the view.
   bamboo: { far: true, cycle: 0.375, position: [6.5, 46.4, -148], lookAt: [5, 50.5, -175] },
+  // On the beach below the village, under its cherry trees in flower (world/blossomWoods.ts), before the frozen wave.
+  blossom: { far: true, cycle: 0.1875, position: [-102, 31.7, 62], lookAt: [-92, 35, 10] },
   // From the top of the terraced fields (world/terraces.ts) as the day ends, all their water and walls before one.
   terraces: { far: true, cycle: 0.4875, position: [604, 74.4, 14], lookAt: [490, 54, 0] },
   // Before the wave that never fell (world/standingWave.ts), all of it in view over its lake; and in the hall under its lip, ice on every side.

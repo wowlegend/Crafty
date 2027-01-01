@@ -15,7 +15,7 @@ index 0000000000..6ff6713d05
 +- One that crosses from level to level, one near the lens and one between the lens and the hero stay with the first program (`TreeField.tsx` `clear`).
 +- The great trees, the great mushrooms and dead trees with their rags keep it too: one sees their backs.
 diff --git a/frontend/scripts/perf/card-parts.mjs b/frontend/scripts/perf/card-parts.mjs
-index f07ea732e0..428e87ee55 100644
+index 040d3c8a04..9f104146d4 100644
 --- a/frontend/scripts/perf/card-parts.mjs
 +++ b/frontend/scripts/perf/card-parts.mjs
 @@ -118,7 +118,7 @@ const CASES = {
@@ -69,10 +69,10 @@ index ce8e01fe36..12c1719c4f 100644
          painter.uniforms.tick.value = (painter.uniforms.tick.value + 1) % 64;
        } else for (const d of dealt) if (d.count > 0) want(d.shape, d.level); // grown while the leaves are on their way
 diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
-index f4fd2f58cc..a58d16ccdd 100644
+index e175c3b2a6..1c6e3f957c 100644
 --- a/frontend/src/render/trees/growTree.ts
 +++ b/frontend/src/render/trees/growTree.ts
-@@ -850,6 +850,20 @@ export function growTree(kind: TreeKind, variant: number, level: number, apart =
+@@ -840,6 +840,20 @@ export function growTree(kind: TreeKind, variant: number, level: number, apart =
    sitting = sits;
    try { return grown(() => grow(level, variant), apart); } finally { sitting = false; }
  }
@@ -93,7 +93,7 @@ index f4fd2f58cc..a58d16ccdd 100644
  /** What `grow` grows, as growTree gives it. */
  export function grown(grow: () => Tree, apart = false) {
    wantsTwigs = apart;
-@@ -857,5 +871,5 @@ export function grown(grow: () => Tree, apart = false) {
+@@ -847,5 +861,5 @@ export function grown(grow: () => Tree, apart = false) {
    wantsTwigs = false;
    let height = 0, reach = 0;
    for (let i = 0; i < a.place.length; i += 5) { height = Math.max(height, a.place[i + 1]); reach = Math.max(reach, Math.hypot(a.place[i], a.place[i + 2])); }
@@ -126,7 +126,7 @@ index 51cac4a9a2..d9d2f62fcb 100644
    return send(`${kind}-${variant}`, LEAFLESS, [near.grown, mid.grown], near.twigs ?? undefined);
  };
 diff --git a/frontend/src/render/trees/treeNodeMaterial.ts b/frontend/src/render/trees/treeNodeMaterial.ts
-index 91e1de865e..7dd5edb14e 100644
+index 00004464de..9ab53f31c3 100644
 --- a/frontend/src/render/trees/treeNodeMaterial.ts
 +++ b/frontend/src/render/trees/treeNodeMaterial.ts
 @@ -1,6 +1,6 @@
@@ -137,7 +137,7 @@ index 91e1de865e..7dd5edb14e 100644
    normalize, length, sqrt, positionGeometry, normalLocal, positionPrevious, positionView, positionWorld, positionViewDirection, normalView,
    cameraViewMatrix, modelWorldMatrix, screenCoordinate, diffuseColor, dFdx, dFdy, interleavedGradientNoise, If, min,
  } from 'three/tsl';
-@@ -99,6 +99,7 @@ const SHADED = vec3(0.62, 0.35, 0.7);
+@@ -100,6 +100,7 @@ const SHADED = vec3(0.62, 0.35, 0.7);
  /** `layers`: { detail, relief }, treeGeometry.js leafTexture's. */
  export class TreeNodeMaterial extends NodeMaterial {
    declare surface: TreeSurface;
@@ -145,7 +145,7 @@ index 91e1de865e..7dd5edb14e 100644
    declare emissiveNode: Node | null; // three's own (NodeMaterial.setupLighting), missing from its types
    uniforms = {
      keyDir: uniform(new THREE.Vector3(0, 1, 0)).onFrameUpdate((_, u) => u.value.fromArray(skyFrameRef.current.keyDir).normalize()),
-@@ -109,14 +110,17 @@ export class TreeNodeMaterial extends NodeMaterial {
+@@ -110,14 +111,17 @@ export class TreeNodeMaterial extends NodeMaterial {
      tick: uniform(0), // the frames drawn (render/TreeField.tsx)
    };
  
@@ -166,7 +166,7 @@ index 91e1de865e..7dd5edb14e 100644
      this.shadowSide = THREE.DoubleSide;
      this.compose(layers);
    }
-@@ -153,7 +157,7 @@ export class TreeNodeMaterial extends NodeMaterial {
+@@ -154,7 +158,7 @@ export class TreeNodeMaterial extends NodeMaterial {
        return p;
      })();
  
@@ -175,7 +175,7 @@ index 91e1de865e..7dd5edb14e 100644
      const layer = varying(skin.x.mul(255), 'vLayer').setInterpolation('flat');
      const given = varying(vec3(skin.zw, smoothstep(0.02, 0.1, sway.y)), 'vThrough'), through = given.x, limbs = given.z; // and whether it is a limb that swings, not the trunk
      const paint = varying(tint, 'vPaint');
-@@ -165,7 +169,7 @@ export class TreeNodeMaterial extends NodeMaterial {
+@@ -166,7 +170,7 @@ export class TreeNodeMaterial extends NodeMaterial {
  
      // A cut-out leaf, seen edge on, is a line: it gives way as it turns, before it can be one. Close to the eye it opens,
      // so a face in the leaves still sees.
@@ -321,7 +321,7 @@ index 044c21de88..f8acc45269 100644
    });
  });
 diff --git a/frontend/tests/render/trees.test.js b/frontend/tests/render/trees.test.js
-index 78fb3a64e2..b92244494a 100644
+index 78fb3a64e2..33ea19330f 100644
 --- a/frontend/tests/render/trees.test.js
 +++ b/frontend/tests/render/trees.test.js
 @@ -224,6 +224,14 @@ it('the great trees in sight are looked for once: whoever flies over the land as
@@ -331,7 +331,7 @@ index 78fb3a64e2..b92244494a 100644
 +describe('a tree without its leaves', () => {
 +  it('is whole where all its wood faces outward, and then its back is never drawn', () => {
 +    const whole = Object.keys(VARIANTS).filter((kind) => [0, 1].every((level) => growTree(kind, 0, level, true).whole));
-+    expect(whole).toEqual(['oak', 'birch', 'maple', 'pine', 'jungle', 'acacia', 'willow', 'palm', 'sapling', 'bamboo', 'coral', 'coralbare']);
++    expect(whole).toEqual(['oak', 'birch', 'maple', 'pine', 'jungle', 'acacia', 'willow', 'palm', 'sapling', 'bamboo', 'cherry', 'coral', 'coralbare']);
 +    expect(growTree('oak', 0, 0).whole, 'with its leaves on cards').toBe(false);
 +  });
 +});
