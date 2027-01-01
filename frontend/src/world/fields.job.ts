@@ -5,7 +5,8 @@ import { wallsOf, type Walls } from './fieldWalls.ts';
 import { fieldAt, REACH, SPILL, spillsOf, type Terrace } from './terraces.ts';
 import type { Tell } from '../utils/helper.worker.ts';
 
-export interface AskedFields { seed: number; x: number; z: number; m: number }
+/** `dug`: the cells of the one hillside that (x, z) is the middle of which players left as air, as the store names them. */
+export interface AskedFields { seed: number; x: number; z: number; m: number; dug?: readonly string[] }
 /** `own`: what stands in a strip's field, and its dice; of water that runs over a bank, `SPILL`, its dice, how far across it and how far along, metres. */
 export interface FieldWater { key: string; x: number; y: number; z: number; position: Float32Array; own: Float32Array; index: Uint32Array; walls: Walls }
 export type FieldsThere = AskedFields & { fields: FieldWater[] };
@@ -14,12 +15,15 @@ export type FieldsThere = AskedFields & { fields: FieldWater[] };
 const LONGEST = 24;
 /** Where the water is drawn over the number that the ground beneath it has (smoothChunk.ts draws that half a metre up). */
 const LIFT = 0.53;
-export function waterOf(t: Terrace): FieldWater {
+const NONE: ReadonlySet<string> = new Set();
+export function waterOf(t: Terrace, dug: ReadonlySet<string> = NONE): FieldWater {
   const noise = climateNoise(), N = REACH * 2, x0 = t.x - REACH, z0 = t.z - REACH, level = new Float32Array(N * N), field = new Uint16Array(N * N), kind = new Uint8Array(N * N);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const at = fieldAt(noise, t, x0 + i, z0 + j, 0), k = j * N + i;
     if (at.water) { level[k] = at.water; field[k] = at.field; kind[k] = at.kind; }
   }
+  /** Whether the ground under water that stands `high` lies so deep that the water would hang over it: a hole of one cell is a deeper pool. */
+  const hangs = (x: number, z: number, high: number) => dug.has(`${x}_${high - 1}_${z}`) && dug.has(`${x}_${high - 2}_${z}`);
   // It runs a metre into its banks all round, so that it is they that end it.
   const wide = new Int32Array(N * N).fill(-1);
   for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
@@ -27,6 +31,7 @@ export function waterOf(t: Terrace): FieldWater {
     if (level[k]) { wide[k] = k; continue; }
     for (const n of [k - 1, k + 1, k - N, k + N, k - N - 1, k - N + 1, k + N - 1, k + N + 1]) if (level[n]! && (wide[k]! < 0 || level[n]! > level[wide[k]!]!)) wide[k] = n;
   }
+  if (dug.size) for (let k = 0; k < N * N; k++) if (wide[k]! >= 0 && hangs(x0 + (k % N), z0 + Math.floor(k / N), level[wide[k]!]!)) wide[k] = -1;
   const position: number[] = [], own: number[] = [], index: number[] = [];
   for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) {
     const from = wide[j * N + i]!;
@@ -45,6 +50,7 @@ export function waterOf(t: Terrace): FieldWater {
     if (stands(s.x + s.ux * 2.9, s.z + s.uz * 2.9) !== s.top) continue;
     const low = stands(s.x - s.ux * 2.4, s.z - s.uz * 2.4);
     if (!low || low >= s.top) continue;
+    if (dug.size && [1.2, 0.1, -0.6].some((far) => [1, 2].some((down) => dug.has(`${Math.floor(s.x + 0.5 + s.ux * far)}_${s.top - down}_${Math.floor(s.z + 0.5 + s.uz * far)}`)))) continue;
     // Level with the field over the bank, down the face of its wall, and some way out over the water below.
     const top = s.top + LIFT + 0.03, down = low + LIFT + 0.03;
     const line: [far: number, y: number][] = [[2.5, top], [1.2, top], [0.1, top], [-0.42, top - 0.02], [-0.56, top - 0.16], [-0.66, top - 0.5], [-0.78, (top + down) / 2], [-0.98, down + 0.1], [-1.15, down], [-1.9, down], [-2.9, down]];
@@ -56,11 +62,11 @@ export function waterOf(t: Terrace): FieldWater {
       if (k) index.push(v - 2, v, v - 1, v - 1, v, v + 1);
     });
   }
-  return { key: `${t.x}_${t.z}`, x: t.x, y: t.y, z: t.z, position: new Float32Array(position), own: new Float32Array(own), index: new Uint32Array(index), walls: wallsOf(noise, t) };
+  return { key: `${t.x}_${t.z}`, x: t.x, y: t.y, z: t.z, position: new Float32Array(position), own: new Float32Array(own), index: new Uint32Array(index), walls: wallsOf(noise, t, dug) };
 }
 
 export const job = (data: AskedFields, tell: Tell) => {
   seedClimate(data.seed);
-  const fields = fieldsWithin(climateNoise(), data.x, data.z, data.m).map(waterOf);
+  const fields = fieldsWithin(climateNoise(), data.x, data.z, data.m).map((t) => waterOf(t, new Set(data.dug)));
   tell({ ...data, fields } satisfies FieldsThere, fields.flatMap(({ walls: w, ...f }) => [f.position, f.own, f.index, w.position, w.normal, w.own, w.index].map((a) => a.buffer)) as ArrayBuffer[]);
 };
