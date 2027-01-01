@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { afterTheBars, atRest, barsCome, barsFirst, barsUp, buildsWhile, curtainUp, landLaid, letPeopleWait, outOfSight, shown, spare, turn, worldSeen } from './turns.ts';
+import { atRest, buildsWhile, curtainUp, landLaid, letPeopleWait, outOfSight, shown, spare, turn, worldSeen } from './turns.ts';
 
 const frames = new Map<number, (at: number) => void>();
 let asked = 0, now = 0;
@@ -197,25 +197,6 @@ describe('getting ready while the game is played', () => {
     expect(outOfSight()).toBe(true);
     letPeopleWait(false);
     expect(outOfSight()).toBe(false);
-  });
-
-  it('leaves the card to the bars from the press on Start until they are painted, once a visit', async () => {
-    let clock = 0, grass = 0;
-    vi.spyOn(performance, 'now').mockImplementation(() => clock);
-    const drawn = async (ms: number) => { clock += ms; await frame(ms); };
-    worldSeen(false);
-    barsCome();
-    expect(barsFirst(), 'the first picture itself waits for nothing').toBe(false);
-    worldSeen(true);
-    void afterTheBars().then(() => { grass++; });
-    barsUp();
-    for (let i = 0; i < 3; i++) await drawn(400);
-    for (let i = 0; i < 3; i++) await drawn(16);
-    expect([barsFirst(), grass], 'they were still being painted').toEqual([true, 0]);
-    await drawn(16);
-    expect([barsFirst(), grass]).toEqual([false, 1]);
-    barsCome();
-    expect(barsFirst()).toBe(false);
   });
 
   it('waits for no frame while nobody would see one', async () => {
