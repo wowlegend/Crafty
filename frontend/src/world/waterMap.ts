@@ -4,6 +4,7 @@
 import { SEA_LEVEL } from './oceanProfile.ts';
 import { columnSurface } from './columnSurface.ts';
 import { seanessAt } from './waterSwell.ts';
+import { BIOME_ID } from './biomeTable.ts';
 import { biomeShares } from './coverBiomes.ts';
 import { growthOf, newGrowth } from './seaBed.ts';
 import type { Noise } from './worldNoise.ts';
@@ -86,9 +87,11 @@ export function buildWaterMap(noise2D: Noise, originX: number, originZ: number, 
       }
       kind[k * 4] = sea * 255;
       kind[k * 4 + 1] = (1 - smooth01(0.2, 0.36, c.temperature)) * 255;
-      kind[k * 4 + 2] = smooth01(0.62, 0.72, c.moisture) * smooth01(0.39, 0.47, c.temperature) * (1 - sea) * 255;
+      // Still brown water under duckweed is a swamp's: taken for it wherever the air was damp, it lay on every jungle's beach, where no wave broke.
+      biomeShares(c.temperature, c.moisture, c.continent, shares);
+      kind[k * 4 + 2] = smooth01(0.25, 0.75, shares[BIOME_ID.swamp]!) * (1 - sea) * 255;
       if (depth[k] > 1.2) {
-        const { reef, forest, meadow } = growthOf(noise2D, biomeShares(c.temperature, c.moisture, c.continent, shares), originX + i * step, originZ + j * step, depth[k], growth);
+        const { reef, forest, meadow } = growthOf(noise2D, shares, originX + i * step, originZ + j * step, depth[k], growth);
         kind[k * 4 + 3] = Math.min(1, reef + forest + meadow) * 255;
       }
     }
