@@ -1,0 +1,119 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 5.874,
+   "real": 14.965099999999977,
+   "did": {
+    "steps": 178,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Gravecleaver",
+    "dug": 0
+   },
+   "game": 24.123,
+   "real": 54.556299999999986,
+   "did": {
+    "steps": 731,
+    "swings": 21,
+    "casts": 6,
+    "dodges": 2,
+    "roars": 1,
+    "metres": 128
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 7,
+      "crowd": 6,
+      "run": {
+       "page": 361,
+       "card": 432,
+       "cardMost": 434,
+       "models": 58
+      },
+      "dawn": {
+       "page": 362,
+       "card": 479,
+       "cardMost": 479,
+       "models": 63
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 10,
+      "run": {
+       "page": 385,
+       "card": 522,
+       "cardMost": 524,
+       "models": 78
+      },
+      "dawn": {
+       "page": 385,
+       "card": 548,
+       "cardMost": 550,
+       "models": 83
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 11,
+      "run": {
+       "page": 389,
+       "card": 562,
+       "cardMost": 569,
+       "models": 85
+      },
+      "dawn": {
+       "page": 396,
+       "card": 568,
+       "cardMost": 572,
+       "models": 87
+      }
+     }
+    ],
+    "most": 572,
+    "mobs": 16
+   },
+   "game": 1177.836,
+   "real": 864.6195999999999,
+   "did": {
+    "steps": 35692,
+    "swings": 764,
+    "casts": 182,
+    "dodges": 152,
+    "heavies": 17,
+    "roars": 9,
+    "jumps": 32,
+    "drinks": 5,
+    "films": 3,
+    "metres": 7726
+   },
+   "said": [
+    "704s a blow dug the ground, at a duskhound 1.0 m off, -4.3 m up, with 253 left"
+   ]
+  }
+ ],
+ "turned": []
+}
