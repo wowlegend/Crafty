@@ -45,6 +45,8 @@ export interface Events {
   catStroked: [];
   /** The `n`th fire has met the ice that holds the ship in the great wave (missions/secrets/icebound.ts). */
   iceMelts: [n: number];
+  /** The player `by` reaches for the creature `id`, to bind it (game/spare.ts). */
+  asksFor: [id: number, by: number];
   /** The village's hens have had enough of player `by`. */
   hensTurn: [by: number];
   /** Player `who`, who had fallen, was helped up where they lay by `by` (net/lift.ts). */
@@ -85,7 +87,7 @@ export type EventName = keyof Events;
 
 export const EVENTS: Readonly<{ [K in EventName]: K }> = Object.freeze({
   mobKill: 'mobKill', mobBound: 'mobBound', levelUp: 'levelUp', reward: 'reward', victory: 'victory', nightfall: 'nightfall', dawn: 'dawn',
-  windupStart: 'windupStart', siegeWave: 'siegeWave', siegeBroken: 'siegeBroken', caveWon: 'caveWon', hearthLends: 'hearthLends', struck: 'struck', chestLies: 'chestLies', chestOpen: 'chestOpen', wonderWon: 'wonderWon', crateBroke: 'crateBroke', lockjawUp: 'lockjawUp', kindle: 'kindle', dragonSlain: 'dragonSlain', tookPart: 'tookPart', catStroked: 'catStroked', iceMelts: 'iceMelts', hensTurn: 'hensTurn', lifted: 'lifted', hurled: 'hurled', lightHome: 'lightHome',
+  windupStart: 'windupStart', siegeWave: 'siegeWave', siegeBroken: 'siegeBroken', caveWon: 'caveWon', hearthLends: 'hearthLends', struck: 'struck', chestLies: 'chestLies', chestOpen: 'chestOpen', wonderWon: 'wonderWon', crateBroke: 'crateBroke', lockjawUp: 'lockjawUp', kindle: 'kindle', dragonSlain: 'dragonSlain', tookPart: 'tookPart', catStroked: 'catStroked', iceMelts: 'iceMelts', asksFor: 'asksFor', hensTurn: 'hensTurn', lifted: 'lifted', hurled: 'hurled', lightHome: 'lightHome',
   risen: 'risen', verbUsed: 'verbUsed', friendNews: 'friendNews', friendTurns: 'friendTurns', frostNova: 'frostNova', playerHurt: 'playerHurt',
 });
 

@@ -824,6 +824,55 @@ const roofing = ({ S, ms }) => {
   cam.rotation.x += (up - cam.rotation.x) * Math.min(1, dt * 1.3);
 };
 
+/** The ship in the great wave is melted free (missions/secrets/icebound.ts): three fires from the ice under her, and then the game's own film of how she goes. */
+const unfreezing = async ({ S, store, use, clock }) => {
+  const [{ mobsQuery, ecs }, { waveHere }, { fromWave }, { berthIn }] = await Promise.all(['/src/ecs/world.ts', '/src/world/standingWaveHere.ts', '/src/world/standingWave.ts', '/src/ship/caught.ts'].map(use)), rb = S().playerRigidBodyRef.current, cam = S().gameCamera;
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC && !e.passive) ecs.remove(e);
+  store.setState((s) => ({ ambientGroups: { place: () => null }, _spawnTime: 0, level: 9, mana: s.maxMana, activeSpell: 'fireball', controlsSeen: true, controlsCardDone: true, coach: null, hearthLit: true, hearthFlame: 1, questSpine: { ...s.questSpine, held: true } }));
+  for (let i = 0; i < 1200 && !waveHere(); i++) await clock.step(50);
+  const w = waveHere(), her = berthIn(w).at, [x, y, z] = fromWave(w, [-7, 3, 16]), yaw = Math.atan2(-(her.x - x), -(her.z - z));
+  for (let i = 0; i < 60; i++) { rb.setTranslation({ x, y: y + 1, z }, true); rb.setLinvel?.({ x: 0, y: 0, z: 0 }, true); await clock.step(50); } // until its ice is solid
+  cam.rotation.order = 'YXZ'; cam.rotation.set(Math.atan2(her.y - y - 3, Math.hypot(her.x - x, her.z - z)), yaw, 0);
+  for (let i = 0; i < 40; i++) await clock.step(33);
+  window.__unfrozen = { said: [`wave ${JSON.stringify(w)}`], keys: new Set() };
+  window.__film.told = () => window.__unfrozen.said.join('\n');
+};
+const melting = ({ S, ms }) => {
+  const C = window.__unfrozen, s = S(), key = (code, on) => { if (on === C.keys.has(code)) return; if (on) C.keys.add(code); else C.keys.delete(code); document.body.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code, key: code.slice(-1), bubbles: true })); };
+  key('Digit1', [900, 2900, 4900].some((t) => ms > t && ms < t + 120));
+  if (Math.floor(ms / 1000) !== C.at) { C.at = Math.floor(ms / 1000); const p = s.playerRigidBodyRef.current.translation(); C.said.push(`${C.at} at ${p.x.toFixed(0)} ${p.y.toFixed(0)} ${p.z.toFixed(0)}, sail ${!!s.travelGear.skysail}, film ${!!s.missionShot}`); }
+};
+
+/** And what she leaves: the hero's own ship goes up from the village square, and out over the land to the wave. */
+const goesUp = async ({ S, store, use, clock }) => {
+  const [{ mobsQuery, ecs }, { GameMethods }, { waveHere }, { fromWave }] = await Promise.all(['/src/ecs/world.ts', '/src/GameMethods.ts', '/src/world/standingWaveHere.ts', '/src/world/standingWave.ts'].map(use)), cam = S().gameCamera;
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC && !e.passive) ecs.remove(e);
+  for (let i = 0; i < 1200 && !(waveHere() && GameMethods.ship); i++) await clock.step(50);
+  const w = waveHere(), yaw = Math.atan2(-w.x, -w.z), at = [Math.sin(yaw) * 6 + 7, 59, Math.cos(yaw) * 6 - 2, yaw];
+  store.setState((s) => ({
+    ambientGroups: { place: () => null }, _spawnTime: 0, level: 9, travelGear: { ...s.travelGear, skysail: true }, ship: { ...(s.ship ?? GameMethods.ship.hull()), up: [...at, 1] }, worldLoadedAt: Number(s.worldLoadedAt) + 1,
+    controlsSeen: true, controlsCardDone: true, coach: null, hearthLit: true, hearthFlame: 1, questSpine: { ...s.questSpine, held: true },
+  }));
+  cam.rotation.order = 'YXZ'; cam.rotation.set(-0.1, yaw, 0);
+  for (let i = 0; i < 60; i++) await clock.step(33);
+  window.__goesUp = { ms: 0, ship: GameMethods.ship, to: fromWave(w, [62, 0, -6]), keys: new Set(), said: [`aboard ${GameMethods.ship.aboard()}`] };
+  window.__film.told = () => window.__goesUp.said.join('\n');
+};
+const flying = ({ S, ms }) => {
+  const C = window.__goesUp, s = S(), cam = s.gameCamera, h = C.ship.hull(), dt = Math.min(0.1, Math.max(0, ms - C.ms) / 1000); C.ms = ms;
+  const key = (code, on) => { if (on === C.keys.has(code)) return; if (on) C.keys.add(code); else C.keys.delete(code); document.body.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code, key: code === 'Space' ? ' ' : code.slice(3).toLowerCase(), bubbles: true })); };
+  if (Math.floor(ms / 1000) !== C.at) { C.at = Math.floor(ms / 1000); C.said.push(`${C.at} ${s.shipState} at ${h.x.toFixed(0)} ${h.y.toFixed(0)} ${h.z.toFixed(0)}`); }
+  key('KeyG', ms > 300 && ms < 500);
+  key('Space', ms > 1300 && ms < 6200);
+  key('KeyW', ms > 3600);
+  const off = ((Math.atan2(-(C.to[0] - h.x), -(C.to[2] - h.z)) - h.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI, turns = ms > 5200 && ms < 15_000 ? off : ms >= 15_000 ? 1 : 0;
+  key('KeyA', turns > 0.06); key('KeyD', turns < -0.06);
+  // Round her side as she goes, and back behind her.
+  const round = ms < 7000 ? 0 : Math.sin(Math.min(1, (ms - 7000) / 9000) * Math.PI) * 1.25;
+  cam.rotation.y += (round - (C.round ?? 0)); C.round = round;
+  cam.rotation.x += (-0.16 - cam.rotation.x) * Math.min(1, dt * 1.2);
+};
+
 /** The sword a player wakes with, at dusk before the fire, as the dark makes it stronger: +4, and its four marks (game/plus.ts, render/BladeLife.tsx). */
 const marks = async ({ S, store, use, clock }) => {
   const [{ mobsQuery, ecs }, { HEARTH_BRAZIER: fire }] = await Promise.all(['/src/ecs/world.ts', '/src/world/homeAnchor.ts'].map(use)), rb = S().playerRigidBodyRef.current, cam = S().gameCamera, x = fire.x + 1.5, z = fire.z + 7;
@@ -922,6 +971,8 @@ export const SHOTS = {
   evening: { size: [1280, 720], at: 0.12, weather: 'fair', seconds: 22, ready: evening, each: evenings, begin: () => {}, wait: 7000 },
   wings: { size: [1280, 720], at: 0.1, weather: 'fair', seconds: 31, ready: wings, each: winging, begin: () => {}, wait: 9000 },
   roofs: { size: [1280, 720], at: 0.1, weather: 'fair', seconds: 26, ready: overTheRoofs, each: roofing, begin: () => {}, wait: 9000 },
+  unfrozen: { size: [1280, 720], at: 0.27, weather: 'fair', seconds: 31, ready: unfreezing, each: melting, begin: () => {}, wait: 9000 },
+  skyship: { size: [1280, 720], at: 0.4, weather: 'fair', seconds: 20, ready: goesUp, each: flying, begin: () => {}, wait: 9000 },
   marks: { size: [1280, 720], at: 0.52, weather: 'clear', seconds: 17, ready: marks, each: marking, begin: () => {}, wait: 7000 },
   crates: { size: [1280, 720], at: 0.12, weather: 'clear', seconds: 18, ready: crates, each: breaking, begin: () => {}, wait: 7000 },
   spells: { size: [1280, 720], at: 0.12, weather: 'clear', seconds: 23, ready: spells, each: spelling, begin: () => {}, wait: 7000 },

@@ -15,20 +15,28 @@ import type { Flat } from '../../types/place.ts';
 import { getClimateSeed } from '../../world/climate.ts';
 import { POINT_M, SQUARE_M, SQUARE_PX } from '../../world/landMap.ts';
 import type { FromLand } from '../../world/landMessages.ts';
+import type { Wave } from '../../world/standingWave.ts';
+import { waveHere } from '../../world/standingWaveHere.ts';
 import { openOnly } from '../panelGroups.ts';
 import { Button, Icon, Modal } from '../primitives/index.ts';
 import type { IconName } from '../primitives/Icon.tsx';
 import { seenNow } from './LandKeeper.tsx';
+import { SHEET_M, waveDrawn } from './waveDrawn.ts';
 import { carriedTo, darkShrines, heldBack, placesNow, type Place } from './places.ts';
 
 /** Metres to a point of the page: the nearest and the furthest it is drawn; and how wide a stretch of land it opens on, metres. */
 const NEAREST = 0.3, FURTHEST = 4.2, HERE_M = 900, HERE_PHONE_M = 520;
-const ICON: Readonly<Record<Place['kind'], IconName>> = { home: 'hearth', goal: 'scroll', mended: 'landmark', lit: 'shrine', dark: 'shrine', cave: 'pickaxe', lair: 'dragon', ship: 'compass', whale: 'paw', road: 'star' };
+const ICON: Readonly<Record<Place['kind'], IconName>> = { home: 'hearth', goal: 'scroll', mended: 'landmark', lit: 'shrine', dark: 'shrine', cave: 'pickaxe', lair: 'dragon', ship: 'ship', wave: 'wave', whale: 'paw', road: 'star' };
+/** What stays on the page however far off it is, at its edge: a father looked here for his own ship, and she lay past the top of it. */
+const KEPT: ReadonlySet<Place['kind']> = new Set(['home', 'ship', 'goal']);
+const isKept = (p: Place) => p.id !== 'mark' && KEPT.has(p.kind); // their own mark stands where they put it
+/** How far apart two of those are held that would lie on one another, points of the page. */
+const APART = 48;
 /** How far round home "the land about the village" goes, metres. */
 const ROUND_M = 700;
 
 /** The squares drawn so far, for the land they are of: they are kept while the page is shut. */
-const drawn: { land: string; squares: Map<string, HTMLCanvasElement> } = { land: '', squares: new Map() };
+const drawn: { land: string; squares: Map<string, HTMLCanvasElement>; of?: Wave | null; wave?: HTMLCanvasElement | null } = { land: '', squares: new Map() };
 
 const grain = (x: number, y: number) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
 /** Cloudy noise, 0 to 1. */
@@ -134,17 +142,28 @@ export function LandMapPage({ onClose }: { onClose: () => void }) {
         const [sx, sz] = key.split(',').map(Number), size = ((SQUARE_M + 2 * POINT_M) / m) * dots, a = px(sx * SQUARE_M - POINT_M, x, w), b = px(sz * SQUARE_M - POINT_M, z, h);
         if (a < land.width && b < land.height && a + size > 0 && b + size > 0) k.drawImage(square, a, b, size, size);
       }
+      const wave = waveHere();
+      if (wave !== drawn.of) { drawn.of = wave; drawn.wave = wave && waveDrawn(wave, drawn.wave ?? document.createElement('canvas')); }
+      if (wave && drawn.wave) { const wide = (2 * SHEET_M / m) * dots; k.drawImage(drawn.wave, px(wave.x - SHEET_M, x, w), px(wave.z - SHEET_M, z, h), wide, wide); }
       const side = (2 * HALF_M / m) * dots, vx = px(-HALF_M, x, w), vz = px(-HALF_M, z, h);
       k.globalCompositeOperation = 'destination-in'; k.drawImage(veil.hole, vx, vz, side, side);
       c.drawImage(land, 0, 0);
       c.drawImage(veil.rim, vx, vz, side, side);
       box.style.setProperty('--x', `${-x / m + w / 2}px`); box.style.setProperty('--z', `${-z / m + h / 2}px`); box.style.setProperty('--k', `${1 / m}`);
-      // Home is held at the edge of the page (map.css), and points to where it is.
-      const home = box.querySelector<HTMLElement>("[data-kind='home']"), at = home?.getBoundingClientRect(), page = box.getBoundingClientRect();
-      if (!home || !at) return;
-      const dx = w / 2 - x / m - (at.left + at.width / 2 - page.left), dz = h / 2 - z / m - (at.top + at.height / 2 - page.top);
-      home.toggleAttribute('data-off', Math.hypot(dx, dz) > 4);
-      home.style.setProperty('--turn', `${Math.atan2(dx, -dz)}rad`);
+      // Home, and what is theirs or what they are after, is held at the edge of the page (map.css), and points to where it is.
+      const page = box.getBoundingClientRect(), kept = [...box.querySelectorAll<HTMLElement>('[data-kept]')], lie = kept.map((e) => e.getBoundingClientRect());
+      const there: [number, number][] = [];
+      kept.forEach((e, i) => {
+        const at = lie[i], cz = at.top + at.height / 2 - page.top, moved = parseFloat(e.style.marginLeft) || 0;
+        let cx = at.left + at.width / 2 - page.left - moved;
+        const dx = (Number(e.style.getPropertyValue('--px')) - x) / m + w / 2 - cx, dz = (Number(e.style.getPropertyValue('--pz')) - z) / m + h / 2 - cz, off = Math.hypot(dx, dz) > 4, from = cx;
+        // Two that lie past the same corner stand side by side there.
+        if (off) while (there.some(([a, b]) => Math.hypot(a - cx, b - cz) < APART - 2)) cx += cx < w / 2 ? APART : -APART;
+        if (off) there.push([cx, cz]);
+        if (cx - from !== moved) e.style.marginLeft = `${cx - from}px`;
+        e.toggleAttribute('data-off', off);
+        e.style.setProperty('--turn', `${Math.atan2(dx, -dz)}rad`);
+      });
     });
   }, [veil]);
   const land_ = useRef<{ c?: HTMLCanvasElement; dark?: HTMLCanvasElement }>({}).current;
@@ -236,8 +255,8 @@ export function LandMapPage({ onClose }: { onClose: () => void }) {
       <div ref={board} data-pad-board className="land-board" data-testid="land-board" onPointerDown={down} onPointerMove={move} onPointerUp={lift} onPointerCancel={lift}>
         <canvas ref={canvas} aria-hidden />
         {all.map((p) => (
-          <button key={p.id} type="button" className="land-place" data-kind={p.id === 'mark' ? 'mark' : p.kind} data-hidden={p.hidden || undefined} data-testid={`land-${p.id}`} aria-label={`${t(p.name)}, ${far(p)}`} aria-pressed={p.id === picked}
-            style={spot(p)} onFocus={(e) => { if (p.kind !== 'home' && e.target.matches(':focus-visible')) bring(p); }} onClick={(e) => setPicked(!bring(p, e.currentTarget.hasAttribute('data-off')) && p.id === picked ? null : p.id)}><Icon name={p.id === 'mark' ? 'star' : p.hidden && p.kind === 'dark' ? 'sparkles' : ICON[p.kind]} size={24} /></button>
+          <button key={p.id} type="button" className="land-place" data-kind={p.id === 'mark' ? 'mark' : p.kind} data-hidden={p.hidden || undefined} data-kept={isKept(p) || undefined} data-testid={`land-${p.id}`} aria-label={`${t(p.name)}, ${far(p)}`} aria-pressed={p.id === picked}
+            style={spot(p)} onFocus={(e) => { if (!isKept(p) && e.target.matches(':focus-visible')) bring(p); }} onClick={(e) => setPicked(!bring(p, e.currentTarget.hasAttribute('data-off')) && p.id === picked ? null : p.id)}><Icon name={p.id === 'mark' ? 'star' : p.hidden && p.kind === 'dark' ? 'sparkles' : ICON[p.kind]} size={24} /></button>
         ))}
         {mates().map((f) => <span key={f.id} className="land-mate" style={{ ...spot(f), '--who': colourHex(f.colour) } as CSSProperties}><i className="gem" />{shortText(f, locale)}</span>)}
         {pad && !up && <i className="land-aim" aria-hidden />}

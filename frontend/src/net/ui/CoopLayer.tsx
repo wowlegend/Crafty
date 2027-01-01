@@ -47,12 +47,13 @@ const NEWS: Partial<Record<NewsKind, CoopLine>> = { join: 'coop.news.join', left
 
 /** Who has come, large, for a while: whoever plays is looking elsewhere, and two friends didn't know each other's names here (playtest, 1 Jan 2027). */
 const CAME_MS = 6500;
-interface Came { title: string; colour: number; id: number }
+interface Came { title: string; colour: number; id: number; /** What this player is called there: a host who was called by his name did not know that it was his. */ me?: string }
 function CameIn({ came, keys }: { came: Came; keys: boolean }) {
   const t = useT();
   return (
     <div key={came.id} className="came halo" role="status" data-testid="coop-came">
       <div className="came-who"><Gem colour={came.colour} /><b>{came.title}</b></div>
+      {came.me && <small>{t('coop.came.me', { me: came.me })}</small>}
       <small>{t(keys ? 'coop.came.keys' : 'coop.came.touch')}</small>
     </div>
   );
@@ -196,7 +197,7 @@ export function CoopLayer() {
     if (!news) return undefined;
     const vars = { name: whoText(news, useGameStore.getState().locale) };
     const line = NEWS[news.kind];
-    if (news.kind === 'join' && !useCoop.getState().open) setCame({ title: t('coop.news.join', vars), colour: COLOURS.findIndex((_, i) => colourHex(i) === news.colour), id: news.id });
+    if (news.kind === 'join' && !useCoop.getState().open) setCame({ title: t('coop.news.join', vars), colour: COLOURS.findIndex((_, i) => colourHex(i) === news.colour), id: news.id, me: nameText(useCoop.getState().card.name, useGameStore.getState().locale) });
     else if (line) useGameStore.getState().addNotification?.(line, 'info', { vars, each: true });
     const { card, open: strangers } = useCoop.getState(), points = news.kind === 'ping' && !strangers && String(news.name) !== String(card.name);
     if (points) useGameStore.getState().addNotification?.('coop.news.ping', 'info', { vars });

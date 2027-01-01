@@ -57,6 +57,9 @@ export const loadGun = (s: typeof ship) => { ship = s; };
 const heard = new Set<(at: Vec, r: number) => void>();
 /** Hear of every ball that lands: where, and how far it reaches. Answers the way to stop. */
 export const onBlast = (cb: (at: Vec, r: number) => void) => { heard.add(cb); return () => { heard.delete(cb); }; };
+/** Hear of every ball that this player fired, on their own page, as it lands. */
+const own = new Set<(at: Vec) => void>();
+export const onOwnBall = (cb: (at: Vec) => void) => { own.add(cb); return () => { own.delete(cb); }; };
 
 const _g = new THREE.Vector3(), _f = new THREE.Vector3(), _q = new THREE.Vector3();
 
@@ -172,6 +175,7 @@ function land(b: Ball, water: boolean) {
     if (d < BLAST_M) (GameMethods as { damageMob?: (...a: unknown[]) => void }).damageMob?.(e.id, Math.round(DAMAGE * (1 - 0.5 * (d / BLAST_M))), 'physical', 'player');
   }
   if (!b.told) heard.forEach((cb) => cb(at, BLAST_M));
+  if (!b.theirs) own.forEach((cb) => cb(at));
 }
 
 /** Fire, if it is loaded. */

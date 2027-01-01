@@ -15,7 +15,7 @@ import { placeBody, type PhysicsWorld } from '../game/kinematicMove.ts';
 import { deeds } from '../game/playerDeeds.js';
 import { EYE_HEIGHT_M } from '../combat/swingOrigin.js';
 import { BASE_CAPSULE } from '../game/beasts.js';
-import { surfaceBlockAt } from '../world/climate.js';
+import { surfaceBlockAt } from '../world/climate.ts';
 import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { sea, seaFaceAt } from '../world/seaFace.ts';
 import { seaHere } from '../sea/seaHere.js';
@@ -28,7 +28,6 @@ import type { TravelFields } from '../store/travel.ts';
 import { playerFight } from '../fight/playerFight.ts';
 import { eyeOf } from '../render/playerEye.ts';
 import type { DeckPlace } from '../net/codec.ts';
-import type { Flat } from '../types/place.ts';
 import { travelPose } from '../travel/travel.js';
 import { dismount, riding } from '../pets/ride.ts';
 import { newHull, stepSail, stepTold, headway, SAIL, SKY, type HelmKeys, type Hull, type News } from './sail.ts';
@@ -36,7 +35,7 @@ import { GUNNER, NEST, PLACES, aboard, atGun, atWheel, floorAt, walkDeck, type F
 import { NOBODY, SAVE_MS, askWheel, count, gunTold, guns, helm, lastShot, leaderAway, mindTheWheel, sailsHere, setHelm, shareShip, told } from './crew.ts';
 import { showShot, stepSeen } from './shots.ts';
 import { BELL, plankAt, planks } from '../sea/dock.ts';
-import { anchorage } from './anchorage.ts';
+import { makeLandings, type Berth } from './landing.ts';
 import { onWave, waveHere } from '../world/standingWaveHere.ts';
 import { buildsInWater } from './builds.ts';
 import { seaToWorld, worldToSea } from '../sea/pirateSea.js';
@@ -47,7 +46,6 @@ import { tellOnce } from '../utils/tellOnce.ts';
 
 interface Vec { x: number; y: number; z: number }
 interface Body { translation(): Vec; setTranslation(p: Vec, wake: boolean): void }
-interface Berth { x: number; z: number; yaw: number }
 
 /** Feet to the body's middle, m. */
 const FEET_M: number = BASE_CAPSULE.halfHeight + BASE_CAPSULE.radius + 0.05;
@@ -96,7 +94,7 @@ function stoodOn(x: number, z: number) {
   }
   return false;
 }
-const groundUnder = buildsInWater(() => useGameStore.getState().worldBlocks, () => performance.now(), () => anyPlayerWithin(hull.x, hull.z, 90));
+const groundUnder = buildsInWater(() => useGameStore.getState().worldBlocks, () => performance.now(), () => landings.looking() || anyPlayerWithin(hull.x, hull.z, 90)); // and wherever a landing is looked for
 const waters = {
   face: (x: number, z: number) => seaFaceAt(x, z),
   depth: (x: number, z: number) => (stoodOn(x, z) || onWave(x, z) ? -1 : SEA_LEVEL - groundUnder(x, z, surfaceBlockAt(x, z))),
@@ -125,6 +123,7 @@ function ray(x: number, y: number, z: number, dx: number, dy: number, dz: number
 const hasSkySail = () => !!useGameStore.getState().travelGear.skysail;
 
 const berth = (): Berth => seaHere().cove.berth;
+const landings = makeLandings(waters, berth, setStands);
 const isBerth = (v: unknown): v is Berth => !!v && typeof v === 'object' && ['x', 'z', 'yaw'].every((k) => Number.isFinite((v as Record<string, number>)[k]) && Math.abs((v as Record<string, number>)[k]) < 1e6);
 
 /** A world has been opened, and whether its player was aboard is still to be seen. */
@@ -355,13 +354,11 @@ function hangs(x: number, y: number, z: number, yaw: number) {
   put({ x, z, yaw });
   Object.assign(hull, { y, sky: 1, air: 1 });
 }
-/** How near the bell on the dock's end, and how near the sea on a beach, m. */
-const BELL_M = 4.5, EDGE_M = 6;
+/** How near the bell on the dock's end, and how near the sea on a beach, m: where the water begins, and where a wide beach still is one. */
+const BELL_M = 4.5, EDGE_M = [6, 14];
 let calledAt = -Infinity, askedAt = -Infinity, calls: 'bell' | 'call' | 'sky' | null = null;
 /** Where the player was when they last went somewhere, and when: whoever stands still is told that she would come. */
 const stays = { x: 0, z: 0, at: 0 }, STAYS_MS = 2500;
-/** Where she would come to for whoever calls her from `p`: her berth when that is at hand, else the nearest water she swims in, or null. */
-const landing = (p: Flat): Berth | null => { const home = berth(); return Math.hypot(home.x - p.x, home.z - p.z) < 80 ? home : anchorage(p, waters); };
 const isAboard = (q: Vec) => besideHer(q) === 0 && q.y > hull.y + 1 && q.y < hull.y + 22;
 /** When each friend last stood on her, for the one at the wheel, who looks ahead and sees nobody go. Whoever is in the sea so soon after fell from her. */
 const stood = new Map<number, number>();
@@ -383,10 +380,10 @@ function mayCall(p: Vec): 'bell' | 'call' | null {
   const here = seaHere();
   const b = seaToWorld(here, BELL.x, BELL.z);
   if (Math.hypot(p.x - b.x, p.z - b.z) < BELL_M) return 'bell';
-  if (p.y > SEA_LEVEL + 6.5 || p.y < SEA_LEVEL - 1.5 || Math.hypot(p.x - here.x, p.z - here.z) > here.r + here.edge + 60) return null;
+  if (p.y > SEA_LEVEL + 6.5 || p.y < SEA_LEVEL - 1.5) return null;
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
-    if (waters.depth(p.x + Math.sin(a) * EDGE_M, p.z + Math.cos(a) * EDGE_M) > 0.6) return 'call';
+    if (EDGE_M.some((m) => waters.depth(p.x + Math.sin(a) * m, p.z + Math.cos(a) * m) > 0.6)) return 'call';
   }
   return null;
 }
@@ -406,7 +403,7 @@ function comeTo(by: Actor, sky: boolean) {
     return;
   }
   if (!mayCall(by)) return;
-  const near = landing(by), home = berth();
+  const near = landings.forCaller(by), home = berth();
   if (!near) return;
   calledAt = now;
   put(near);
@@ -549,7 +546,9 @@ function begin({ camera, dt, world: physics, body, ready }: Frame) {
       const eye = { x: p.x, y: p.y + EYE_HEIGHT_M, z: p.z };
       if (Math.hypot(p.x - stays.x, p.z - stays.z) > 0.5) Object.assign(stays, { x: p.x, z: p.z, at: now });
       solid = physics;
-      calls = deeds.grounded || p.y < SEA_LEVEL + 1 ? mayCall(eye) ?? (now - stays.at > STAYS_MS && !(s.fightSize > 0) && !s.coach && mayHail(eye) ? 'sky' : null) : null;
+      // Any water that holds her will do, the village's own bay first of all: and a pond is none.
+      const may = deeds.grounded || p.y < SEA_LEVEL + 1 ? mayCall(eye) : null, here = may === 'call' && !landings.near(eye, now - stays.at) ? null : may;
+      calls = deeds.grounded || p.y < SEA_LEVEL + 1 ? here ?? (now - stays.at > STAYS_MS && !(s.fightSize > 0) && !s.coach && mayHail(eye) ? 'sky' : null) : null;
     }
     publish(near, calls, !near || !hull.sky || eyed(camera));
   } else publish();
@@ -755,7 +754,7 @@ function use() {
   if (shown === 'bell' || shown === 'call') {
     const p = me();
     if (performance.now() - rung.at < 1500) return true;
-    if (!landing(p)) { s.addNotification?.('ship.none', 'warning'); return true; }
+    if (!landings.at(p)) { s.addNotification?.('ship.none', 'warning'); return true; }
     rung.at = performance.now();
     rung.bell = shown === 'bell';
     sound(shown === 'bell' ? 'shipBell' : 'shipHorn', p, shown === 'bell' ? 0.62 : 1, 60);

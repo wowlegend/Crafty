@@ -31,15 +31,20 @@ beforeEach(() => {
 });
 
 it('is told of to whoever looks at her, then what holds her, and at last what would free her', () => {
-  run(8000); expect(said).toEqual([]);
+  stand(0, 120); run(60_000); expect(said).toEqual([]);
   look(aim()); run(1000); expect(said).toEqual(['secret.icebound.seen']);
-  run(6000); expect(said).toEqual(['secret.icebound.seen', 'secret.icebound.hint']);
-  run(30_000); expect(said.at(-1)).toBe('secret.icebound.slow');
+  stand(0, 16);
+  // And they need not look at her for it: whoever climbs about under her has her over their head.
+  look(null); run(7500); expect(said).toEqual(['secret.icebound.seen', 'secret.icebound.hint']);
+  run(18_000); expect(said.slice(2)).toEqual(['secret.icebound.slow']);
+  run(300_000); expect(said.slice(2)).toEqual(['secret.icebound.slow', 'secret.icebound.slow']);
 });
 
 it('takes fire alone, and only what meets her', () => {
-  ice.cast('frost', net.at, aim()); ice.cast('frost', net.at, aim()); ice.cast('storm', net.at, aim()); ice.cast('fire', net.at, aim(40)); run(2000);
+  ice.cast('frost', net.at, aim()); ice.cast('frost', net.at, aim()); ice.cast('storm', net.at, aim()); ice.cast('fire', net.at, { x: -1, y: 0, z: 0 }); run(2000);
   expect([caught.melt, said]).toEqual([0, ['secret.icebound.frost', 'secret.icebound.cold']]);
+  ice.cast('fire', net.at, aim(40)); ice.cast('fire', net.at, aim(40)); run(2000);
+  expect([caught.melt, said.slice(2)]).toEqual([0, ['secret.icebound.beside']]);
   stand(0, 70); ice.cast('fire', net.at, aim()); run(2000);
   expect([caught.melt, said.at(-1)]).toEqual([0, 'secret.icebound.far']);
 });

@@ -3,6 +3,7 @@
 // with it their own ship goes up into the air (ship/sail.ts). Whoever is there with them sees it and has it too.
 import { Vector3 } from 'three';
 import { busy, film } from '../shot.ts';
+import { GameMethods } from '../../GameMethods.ts';
 import { EVENTS, emit, on } from '../../game/eventBus.ts';
 import { leaderNow, worldNow } from '../../game/worldClock.ts';
 import { act, leadsWorld, onAct, worldHears } from '../../net/role.ts';
@@ -10,6 +11,7 @@ import { me } from '../../net/players.ts';
 import type { Cast } from '../../powers/elements.ts';
 import { show } from '../../powers/stage.ts';
 import { berthIn, caught, lasts, setsOff, type Flight } from '../../ship/caught.ts';
+import { onOwnBall } from '../../ship/gun.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
 import { wasPaid, withPaid } from '../../travel/gear.ts';
 import type { Point } from '../../types/place.ts';
@@ -20,17 +22,21 @@ import { aimedAt, type Shared } from './kind.ts';
 
 /** What it is called among what has paid a player (travel/gear.ts). */
 const NAME = 'icebound wave';
-/** From how far she is told of to whoever looks at her; heard; what holds her hinted at, and said outright to whoever has looked at her so long, seconds. */
-const SEEN_M = 260, HEARD_M = 170, HINT_M = 110, SLOW_S = 30, BELL_S = 13;
-/** How far a fire carries to her (powers/spells.ts) and how long it is on its way for each metre, ms; and how near to her middle that must pass: she is some twenty long. */
-const REACH_M = 62, MS_A_METRE = 33, WIDE_M = 13;
+/** From how far she is told of to whoever looks at her; heard; what holds her hinted at, and said outright, twice, to whoever has been about her so long, seconds. They need not
+ *  look at her for it: a father and his boy climbed the ice under her keel for a quarter of an hour, with her over their heads and out of the picture, and were told nothing. */
+const SEEN_M = 260, HEARD_M = 170, HINT_M = 110, HINT_S = 7, SLOW_S = 24, AGAIN_S = 90, BELL_S = 13;
+/** How far a fire carries to her (powers/spells.ts) and how long it is on its way for each metre, ms; and how near to her middle that must pass: she is some thirty long, and the ice
+ *  melts round whatever burns on it. */
+const REACH_M = 62, MS_A_METRE = 33, WIDE_M = 17;
+/** A fire that goes past her no further off than this was for the ice she hangs in, and whoever threw it is told that she is what it is for. */
+const BESIDE_M = 48;
 /** From how far whoever is with them has a hand in it. */
 const WITH_M = 190;
 const FIRES = 3, COINS = 150, XP = 200;
 const clock = () => worldNow() / 1000;
 
 export function makeIcebound({ say, sound, once, away, later }: Shared) {
-  let led = 0, rang = 0, looked = 0;
+  let led = 0, rang = 0, about = 0;
   let of: Wave | null = null, her: Vector3 | null = null;
   let way: Flight | null = null;
   const land = (x: number, z: number) => surfaceBlockAt(x, z).surfaceY;
@@ -70,8 +76,8 @@ export function makeIcebound({ say, sound, once, away, later }: Shared) {
     const eye = (a: number, y: number, b: number) => { const [x, h, z] = fromWave(w, [a, y, b]); return { x, y: h, z }; };
     if (!busy(useGameStore.getState())) film([
       { from: eye(-36, 5, 36), to: eye(-33, 4, 44), look: at, follow, ms: 5400 },
-      { from: f.watch, to: { ...f.watch, y: f.watch.y + 1.5 }, look: at, follow, ms: 5600 },
-      { from: eye(2, 70, -30), to: eye(-3, 71, -33), look: at, follow, ms: 11_500 },
+      { from: f.watch, to: { ...f.watch, y: f.watch.y + 1.5 }, look: at, follow, ms: 7600 },
+      { from: eye(2, 70, -30), to: eye(-3, 71, -33), look: at, follow, ms: 9700 },
     ]);
     for (const ms of [1500, 2150, 2800]) later(ms, () => sound('shipBell', at, 0.8, 260));
     later(1500, () => { sound('freezeShatter', at, 0.38, 260); sparks(at, '#FFC45A', 90); for (const z of [-12, -4, 4, 12]) { show('shards', 'frost', out(0, 2, z), 1500, 12); show('steam', 'water', out(0, 2, z), 4800, 7); } s.triggerCameraShake?.(0.8); });
@@ -87,14 +93,25 @@ export function makeIcebound({ say, sound, once, away, later }: Shared) {
     emit(EVENTS.iceMelts, led);
   });
   on(EVENTS.iceMelts, melts);
+  /** A ball of their own ship's gun, over her or past her to where it came down: the first thing a captain thinks of, and it does nothing. */
+  onOwnBall((down) => {
+    const at = lies(), from = GameMethods.ship?.hull();
+    if (!at || !from || caught.flight || caught.melt || away(from, at) > WITH_M) return;
+    const dx = down.x - from.x, dz = down.z - from.z, long = Math.hypot(dx, dz) || 1, t = ((at.x - from.x) * dx + (at.z - from.z) * dz) / long;
+    if (t > 0 && Math.abs((at.x - from.x) * dz - (at.z - from.z) * dx) / long < BESIDE_M / 2 && once('icebound gun')) say('secret.icebound.gun');
+  });
 
   return {
     lies,
     /** This player threw fire at her, or something else. */
     cast(el: Cast, from: Point, dir: Point) {
       const at = lies();
-      if (!at || caught.flight || !aimedAt(at, from, dir, SEEN_M, WIDE_M)) return;
+      if (!at || caught.flight) return;
       const far = Math.hypot(at.x - from.x, at.y - from.y, at.z - from.z);
+      if (!aimedAt(at, from, dir, SEEN_M, WIDE_M)) {
+        if (el === 'fire' && !caught.melt && aimedAt(at, from, dir, HINT_M, BESIDE_M) && once(far > REACH_M ? 'icebound far' : 'icebound beside')) say(far > REACH_M ? 'secret.icebound.far' : 'secret.icebound.beside');
+        return;
+      }
       if (far > REACH_M) { if (once('icebound far')) say('secret.icebound.far'); return; }
       if (el !== 'fire') { if (once(`icebound ${el}`)) say(el === 'frost' ? 'secret.icebound.frost' : 'secret.icebound.cold'); return; }
       later(Math.min(1650, Math.max(0, far - 5) * MS_A_METRE), () => {
@@ -109,14 +126,15 @@ export function makeIcebound({ say, sound, once, away, later }: Shared) {
       if (!at || caught.flight || useGameStore.getState().isAlive === false) return;
       const p = me(), d = Math.hypot(p.x - at.x, p.y - at.y, p.z - at.z), eye = useGameStore.getState().gameCamera?.matrixWorld.elements;
       if (d < HEARD_M && Math.floor(leaderNow() / 1000 / BELL_S) !== rang) { rang = Math.floor(leaderNow() / 1000 / BELL_S); sound('shipBell', at, 0.62, HEARD_M); }
-      if (d > SEEN_M || !eye || -(eye[8]! * (at.x - p.x) + eye[9]! * (at.y - p.y) + eye[10]! * (at.z - p.z)) / d < 0.9) return;
-      if (once('icebound seen')) { say('secret.icebound.seen'); return; }
+      const looks = d < SEEN_M && !!eye && -(eye[8]! * (at.x - p.x) + eye[9]! * (at.y - p.y) + eye[10]! * (at.z - p.z)) / d > 0.9;
+      if (d < HINT_M && !caught.melt) about += 0.25;
+      if ((looks || about > HINT_S) && once('icebound seen')) { about = 0; say('secret.icebound.seen'); return; }
       if (d > HINT_M || caught.melt) return;
-      looked += 0.25;
-      if (looked > 5 && once('icebound hint')) say('secret.icebound.hint');
-      if (looked > SLOW_S && once('icebound slow')) say('secret.icebound.slow');
+      if (about > HINT_S && once('icebound hint')) say('secret.icebound.hint');
+      if (about > SLOW_S && once('icebound slow')) say('secret.icebound.slow');
+      if (about > AGAIN_S && once('icebound slow again')) say('secret.icebound.slow');
     },
-    reset() { led = looked = 0; way = null; of = her = null; Object.assign(caught, { melt: 0, struckAt: -Infinity, flight: null, gone: false }); if (leadsWorld()) caught.gone = free(); },
+    reset() { led = about = 0; way = null; of = her = null; Object.assign(caught, { melt: 0, struckAt: -Infinity, flight: null, gone: false }); if (leadsWorld()) caught.gone = free(); },
   };
 }
 export type Icebound = ReturnType<typeof makeIcebound>;

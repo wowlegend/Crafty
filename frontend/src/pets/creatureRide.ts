@@ -22,7 +22,7 @@ let under: Ally | null = null;
 /** The one that would carry them from here. */
 function atTheHand(): (Ally & { type: MountKind }) | null {
   const s = useGameStore.getState();
-  if (riding() || s.beastFormActive || reshaped() || deckPet.on || (s.shipState && !['near', 'sky', 'aloft'].includes(s.shipState)) || (s.fightSize ?? 0) > 0) return null;
+  if (riding() || s.beastFormActive || reshaped() || deckPet.on || (s.shipState && !['near', 'call', 'sky', 'aloft'].includes(s.shipState)) || (s.fightSize ?? 0) > 0) return null;
   const first = patting();
   if (first && carries(first.type)) return first as Ally & { type: MountKind };
   for (const a of alliesQuery.entities) {
