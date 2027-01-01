@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useGameStore } from '../../store/useGameStore.tsx';
 import type { Counts, GameState } from '../../store/gameState.ts';
-import type { GiantName } from '../../game/weapons.ts';
+import { plusOf, type Tempers } from '../../game/plus.ts';
 import type { Rarity } from '../../theme/tokens.ts';
 import { useT, type Say } from '../../i18n/i18n.ts';
 import { Icon, Panel, RarityPips } from '../primitives/index.ts';
@@ -20,7 +20,7 @@ import { gearStatRows, type Stat, type Stats } from '../../game/gearCompare.ts';
 import { consumeEffect } from '../../game/consumables.ts';
 import { relicEffectText, TIER_NUMERAL } from '../relicText.ts';
 import { CRATE } from '../../game/crates.ts';
-import { WeaponLines, WeaponWonders } from '../crates/weaponText.tsx';
+import { Plus, WeaponLines, WeaponWonders } from '../crates/weaponText.tsx';
 import { itemName } from './names.ts';
 import { SuitLines } from './SuitLines.tsx';
 
@@ -45,10 +45,10 @@ function useOf(t: Say, name: BagKey) {
 }
 
 /** One thing looked at closely: what it is, how rare, what it does, and what wearing it would change. */
-export function ItemLook({ name, equipment, children }: { name: BagKey; equipment?: GameState['equipment']; children?: ReactNode }) {
+export function ItemLook({ name, equipment, tempers: made, children }: { name: BagKey; equipment?: GameState['equipment']; /** How strong each weapon would be then. */ tempers?: Tempers; children?: ReactNode }) {
   const t = useT();
   const tiers = useGameStore((s) => s.relicTiers);
-  const tempers = useGameStore((s) => s.weaponTemper), temper = tempers?.[name as GiantName] || 0;
+  const now = useGameStore((s) => s.weaponTemper), tempers = made ?? now, temper = plusOf(tempers, name);
   const blow = useGameStore(playerBlow);
   const rarity: Rarity = getItemRarity(name);
   const slot = getItemSlot(name);
@@ -59,14 +59,14 @@ export function ItemLook({ name, equipment, children }: { name: BagKey; equipmen
   const rows: Row[] = gearStatRows(stats, against ?? (worn === name ? stats : null)).map(({ key, ...r }) => ({ ...r, key, label: t(`stat.${key}`), icon: STAT_ICON[key] || 'sparkles', tone: STAT_TONE[key] }));
   // A weapon's first number is the blow it would make: most of that is the blade's own, which none of the stats says.
   if (slot === 'weapon') {
-    const gives = (weapon: string | null | undefined) => getWeaponBaseDamage(weapon, tempers) + (STATS[weapon ?? '']?.strength ?? 0) * 1.5;
+    const gives = (weapon: string | null | undefined) => getWeaponBaseDamage(weapon, weapon === name ? tempers : now) + (STATS[weapon ?? '']?.strength ?? 0) * 1.5;
     const value = Math.round(blow + gives(name) - gives(worn)), active = Math.round(blow);
     rows.unshift({ key: 'blow', label: t('stat.physicalHit'), icon: 'sword', tone: STAT_TONE.strength, value, active, diff: value - active });
   }
   return (
     <Panel variant="base" className="look" data-testid={relic ? 'relic-inspect' : 'item-look'}>
       <div className={`look-art text-rarity-${rarity}`}><ItemIcon itemName={name} size={86} /></div>
-      <div className="look-name">{itemName(t, name)}</div>
+      <div className="look-name">{itemName(t, name)} <Plus name={name} to={temper} /></div>
       <div className={`look-kind text-rarity-${rarity}`}><RarityPips rarity={rarity} />{t(`rarity.${rarity}`)}{slot && ` · ${t(`slot.${slot}`)}`}</div>
       {relic && <>
         <div className="look-text" data-testid="relic-effect">{relicEffectText(t, name, relicTier(tiers, name))}</div>

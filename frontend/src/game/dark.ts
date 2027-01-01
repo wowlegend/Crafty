@@ -4,6 +4,7 @@
 // grows past the nights they hold has steps opened by their strength alone (night/deep.ts); a step can be taken back on any day.
 //
 // The world has one: its leader writes it, its friends are told, and a save keeps it.
+import type { Rarity } from './weapons.ts';
 
 /** `step`: tonight's, 0 for the dark as it comes. `open`: the deepest one that may be picked. `held`: those a night was held on, each of which has paid its prize. */
 export interface Dark { readonly step: number; readonly open: number; readonly held: readonly number[] }
@@ -49,7 +50,7 @@ export const RULES = Object.freeze([
   ['captain', (d) => { d.captains += 1; }],
   ['lord', (d) => { d.lordTough *= 1.35; }],
   ['guards', (d) => { d.guards = 2; }],
-  ['hits2', (d) => { d.fierce *= 1.5; }],
+  ['hits2', (d) => { d.fierce *= 1.25; }],
   ['flasks', (d) => { d.flasks *= 2 / 3; }],
   ['fire2', (d) => { d.drains *= 1.5; }],
   ['wild', (d) => { d.wild = true; }],
@@ -62,9 +63,12 @@ export const RULES = Object.freeze([
 ] as const satisfies readonly (readonly [string, (d: Depth) => void])[]);
 export type Rule = (typeof RULES)[number][0];
 
-const CROWD_A_STEP = 0.12, TURN_EVERY = 6;
+const CROWD_A_STEP = 0.12, TURN_EVERY = 4, TURNS_MOST = 3;
+/** And each of them hits so much harder, and is so much harder to fell, for every step: for so much more does whoever is a match for it stand (night/might.ts suitsStep), and so much
+ *  stronger is their weapon (game/plus.ts). */
+const FIERCER_A_STEP = 0.077, TOUGHER_A_STEP = 0.03;
 const DEPTHS: readonly Depth[] = Array.from({ length: STEPS + 1 }, (_, n) => {
-  const d = { ...FLAT, crowd: 1 + CROWD_A_STEP * n, turns: Math.min(2, Math.floor(n / TURN_EVERY)) };
+  const d = { ...FLAT, fierce: 1 + FIERCER_A_STEP * n, tough: 1 + TOUGHER_A_STEP * n, crowd: 1 + CROWD_A_STEP * n, turns: Math.min(TURNS_MOST, Math.floor(n / TURN_EVERY)) };
   for (const [, does] of RULES.slice(0, n)) does(d);
   return Object.freeze(d);
 });
@@ -79,8 +83,11 @@ export const nightPays = (s: { readonly dark?: Dark }, mob: { readonly siegeRole
 export const heldTo = (dark: Dark) => Math.max(-1, ...dark.held);
 /** How many marks that is, 0 to 4. */
 export const marksOf = (dark: Dark) => Math.max(0, Math.floor(heldTo(dark) / MARK_EVERY));
-/** What holding a step for the first time brings: a weapon at every mark, a better one at the deeper two, and a crate at the rest. */
-export const prizeOf = (step: number): 'crate' | 'legendary' | 'mythic' => (step % MARK_EVERY ? 'crate' : step > STEPS / 2 ? 'mythic' : 'legendary');
+/** What holding a step for the first time brings, at the least: a crate with one this rare. The weapon it was held with is as strong as the step from then on (game/plus.ts). */
+export const prizeOf = (step: number): 'rare' | 'legendary' | 'mythic' => (step < MARK_EVERY ? 'rare' : step > MARK_EVERY && step % MARK_EVERY === 0 ? 'mythic' : 'legendary');
+/** What a lord of the night leaves on `step`: a crate that holds no less than this, and as strong as the step. */
+export const leavesAt = (step: number): { least?: Rarity; plus: number } => ({ ...(step >= LEAVES.uncommon && { least: step >= LEAVES.rare ? 'rare' as const : 'uncommon' as const }), plus: step });
+const LEAVES = Object.freeze({ uncommon: 2, rare: 5 });
 /** A night that hardly touched the fire, so much of it still standing at its end, opens so many steps: whoever has grown past the first ones was made to hold each of them. */
 export const EASILY = Object.freeze({ flame: 0.85, opens: 3 });
 /** A night was held on the step it is on, `flame` of its fire left. */

@@ -4,7 +4,7 @@ import { computeHeight } from '../heightAt.ts';
 import { cavesNear, clearOf, homeCaves, liveShut, shutCaves, type Cave } from './where.ts';
 import { floorAt, insideOf } from './shape.ts';
 import { oreHere } from './ore.ts';
-import { oreOnRay } from './strike.ts';
+import { oreBeside, oreOnRay } from './strike.ts';
 import { SPOT } from './ore.ts';
 
 const SEEDS = [12345, 33614, 940422544];
@@ -91,5 +91,11 @@ describe('a pick on ore', () => {
     expect(oreOnRay(from, way, 6, chunks)?.ore.block).toBe(11);
     expect(oreOnRay(from, way, 2, chunks)).toBeNull();
     expect(oreOnRay({ ...from, y: 42 }, way, 6, chunks)).toBeNull();
+  });
+  it('finds the one beside the bare rock that was struck, and none behind it or further off', () => {
+    const chunks = new Map([['0_0', Float32Array.from([8, 40, 8, 0, 0, 1, 11, 5, 1])]]), way = { x: 0, y: 0, z: -1 };
+    expect(oreBeside({ x: 9.2, y: 40.4, z: 8 }, way, chunks)?.block).toBe(11);
+    expect(oreBeside({ x: 11, y: 40, z: 8 }, way, chunks)).toBeNull();
+    expect(oreBeside({ x: 9.2, y: 40.4, z: 8 }, { x: 0, y: 0, z: 1 }, chunks), 'it looks the other way').toBeNull();
   });
 });

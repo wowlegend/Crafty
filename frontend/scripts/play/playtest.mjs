@@ -94,7 +94,7 @@ async function main() {
   if (arg('as-day')) opts.asDay = true;
   if (arg('still')) opts.still = true;
   for (const k of ['who', 'relic', 'heart']) if (arg(k)) opts[k] = arg(k);
-  for (const k of ['zone', 'fell', 'dark']) if (arg(k)) opts[k] = Number(arg(k));
+  for (const k of ['zone', 'fell', 'dark', 'plus']) if (arg(k)) opts[k] = Number(arg(k));
   if (arg('natures')) opts.natures = arg('natures').split(',');
   if (arg('body')) opts.form = arg('body');
   if (arg('group')) opts.group = arg('group').split('+');

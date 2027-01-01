@@ -11,6 +11,7 @@
  */
 import { RELIC_MAX_TIER, wornRelics, type RelicName, type RelicPlace } from './relics.ts';
 import { gearWorth } from './equipment.ts';
+import { madeAtLeast, plusOf, type Tempers } from './plus.ts';
 import { inSession } from '../net/company.ts';
 import type { BagKey, BlockKey, ItemName } from '../data/items.ts';
 import type { Counts } from '../store/gameState.ts';
@@ -24,7 +25,7 @@ export interface Buyer {
   coins?: number;
   equipment?: Partial<Record<ArmourSlot | 'weapon' | RelicPlace, ItemName | null>>;
   relicTiers?: Partial<Record<RelicName, number>>;
-  weaponTemper?: Counts;
+  weaponTemper?: Tempers;
   chests?: ReadonlyMap<string, { inventory?: Counts }>;
 }
 
@@ -188,10 +189,13 @@ function stow(inventory: Partial<Record<Bag, Counts>>, item: ItemName) {
 
 /** Which of the piece made and the one worn stays on, the better; the other goes to the bag. */
 function settle(state: Buyer, inventory: Partial<Record<Bag, Counts>>, made: ItemName, worn: ItemName | null | undefined): ItemName {
-  const keeps = !!worn && gearWorth(worn, state.weaponTemper as Record<string, number>) > gearWorth(made);
+  const tempers = state.weaponTemper, keeps = !!worn && gearWorth(worn, tempers) > gearWorth(made, tempers);
   if (worn) stow(inventory, keeps ? made : worn);
   return keeps ? worn : made;
 }
+
+/** The blade made of another is as strong as the one it was. */
+export const reforged = (tempers: Tempers | undefined, { give, price }: Pick<Listed<'weapon', Blade, Price & { readonly blade: Blade | null }>, 'give' | 'price'>): Tempers => madeAtLeast(tempers ?? {}, give, plusOf(tempers, price.blade));
 
 /**
  * Buy `offer`. The price charged is the one `forgeOffers(state)` lists under the offer's id, never one carried on the
@@ -223,7 +227,8 @@ export function buy<S extends Buyer>(state: S, offer: { id: string } | null | un
       const bag = BAGS.find((b) => count(inventory[b]?.[blade]) > 0);
       if (bag) inventory[bag] = { ...inventory[bag], [blade]: count(inventory[bag]?.[blade]) - 1 };
     }
-    equipment.weapon = settle(state, inventory, listed.give, inHand);
+    if (blade) next.weaponTemper = reforged(state.weaponTemper, listed);
+    equipment.weapon = settle(next, inventory, listed.give, inHand);
     next.equipment = equipment;
   } else if (listed.line === 'armour') {
     next.equipment = { ...state.equipment, [listed.slot]: settle(state, inventory, listed.give, state.equipment?.[listed.slot]) };

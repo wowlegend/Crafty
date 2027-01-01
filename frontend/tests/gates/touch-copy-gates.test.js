@@ -14,6 +14,7 @@ const NOT_FOR_TOUCH = {
   'ui.awake_hint': 'the click a desktop\'s browser wants before play; a finger is in play at once',
   ...Object.fromEntries(['second.keys', 'second.how', 'controls.second'].map((k) => [k, 'the arrow keys of whoever sits beside a keyboard (input/secondHands.ts); a tablet is not shown them'])),
   'chest.move': 'its press is any press',
+  'stones.how.mouse': 'a stone tells a finger nothing of how a heavy blow is struck (ui/powers/StoneWords.tsx)',
   'waking.heart.key': 'the stone\'s words show a finger their own line, stones.full (ui/powers/StoneWords.tsx)',
   'speed.copyBy.hand': 'its press is a finger\'s',
   'set.invert.mouse': 'names the mouse whose switch it is, which only a device with one shows (ui/menu/SettingsPage.tsx)',

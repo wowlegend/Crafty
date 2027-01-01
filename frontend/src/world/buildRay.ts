@@ -13,7 +13,7 @@
 // Cost: one pairwise ray cast per unindexed collider, on a frame that has any (a placement or a chunk landing makes one);
 // none otherwise.
 import { grownColliders, saplingOnRay, type Standing } from './chop.ts';
-import { oreOnRay, type OreSpot } from './caves/strike.ts';
+import { oreBeside, oreOnRay, type OreSpot } from './caves/strike.ts';
 import { LAND_ONLY } from './structureColliders.ts';
 import { movesAbout } from '../game/movingGround.ts';
 import * as THREE from 'three';
@@ -24,6 +24,7 @@ import { chestHasItems } from '../game/chestState.ts';
 import { mineTarget, placeTarget } from './buildTarget.ts';
 
 const BUILD_REACH = 8.0;
+const _look = new THREE.Vector3();
 
 /** What a ray met; `collider` when the world's query found it. */
 interface RayMet { timeOfImpact: number; normal: Point; collider?: RAPIER.Collider }
@@ -119,7 +120,10 @@ export function castBuildRay(world: RAPIER.World, rapier: typeof RAPIER, camera:
   const hitPoint = rayStart.clone().add(direction.multiplyScalar(toi));
 
   const store = useGameStore.getState();
-  const { x: targetedX, y: targetedY, z: targetedZ } = ore?.ore.cell ?? mineTarget(hitPoint, direction, store, normal);
+  const dug = ore || sapling ? null : mineTarget(hitPoint, direction, store, normal);
+  // Bare rock with ore in it an arm's length from there; a block that somebody set down is what they mean.
+  const beside = dug && hit?.collider && !grownColliders.has(hit.collider.handle) && !((store.worldBlocks.get(`${dug.x}_${dug.y}_${dug.z}`) ?? 0) > 0) ? oreBeside(hitPoint, camera.getWorldDirection(_look)) : null;
+  const { x: targetedX, y: targetedY, z: targetedZ } = ore?.ore.cell ?? beside?.cell ?? dug ?? mineTarget(hitPoint, direction, store, normal);
   const targetCoords = `${targetedX}_${targetedY}_${targetedZ}`;
   const placeCell = placeTarget(hitPoint, normal, direction, store.worldBlocks);
 
@@ -133,7 +137,7 @@ export function castBuildRay(world: RAPIER.World, rapier: typeof RAPIER, camera:
     targetedZ,
     targetCoords,
     onGrown: !ore && !sapling && !!hit?.collider && grownColliders.has(hit.collider.handle),
-    ore: ore?.ore ?? null,
+    ore: ore?.ore ?? beside,
     sapling: sapling?.tree ?? null,
     placeCell,
     chestTargeted: !!(store.chests && store.chests.has(targetCoords)),

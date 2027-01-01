@@ -12,6 +12,7 @@ import { placeTarget } from './buildTarget.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { newTake, pay, recordHand, undone, type TakeId } from './handPay.ts';
 import { net } from '../net/company.ts';
+import { waveOver } from './standingWaveHere.ts';
 import type { BuildRayHit } from './buildRay.ts';
 import type { EditCells } from './cellEdits.ts';
 import type { GameState } from '../store/gameState.ts';
@@ -82,7 +83,8 @@ export function placeAtHit(h: Pick<BuildRayHit, 'hitPoint' | 'normal' | 'directi
     const placePos = h.hitPoint.clone().add(placeDirection.multiplyScalar(0.01));
     const { x: tx, y: ty, z: tz } = placeTarget(h.hitPoint, h.normal, h.direction, store.worldBlocks);
 
-    const sheds = GameMethods.mission?.sheds(tx, ty, tz);
+    const shedsAt = (x: number, y: number, z: number) => GameMethods.mission?.sheds(x, y, z) ?? (waveOver(x, z) ? 'ice-sheds' : null);
+    const sheds = shedsAt(tx, ty, tz);
     if (sheds) { notifyDenied(sheds); return Promise.resolve(0); }
 
     // Transient getState reads, not a subscription, so Game-Loop-Isolation holds. buildFootprint caps the cell count;
@@ -96,7 +98,7 @@ export function placeAtHit(h: Pick<BuildRayHit, 'hitPoint' | 'normal' | 'directi
     // too), a cell where nothing stays put (missions' `sheds`), and a cell the body fills.
     const shared = footprint.find((c) => net.common?.(c.x, c.z, c.y));
     if (shared) { notifyCommon(shared.x, shared.z, false); return Promise.resolve(0); }
-    const shed = footprint.map((c) => GameMethods.mission?.sheds(c.x, c.y, c.z) ?? null), stays = footprint.filter((_, i) => !shed[i]);
+    const shed = footprint.map((c) => shedsAt(c.x, c.y, c.z)), stays = footprint.filter((_, i) => !shed[i]);
     const inWorld = stays.filter((c) => c.y >= 0 && c.y < CHUNK_HEIGHT);
     const open = inWorld.filter((c) => !((store.worldBlocks.get(`${c.x}_${c.y}_${c.z}`) ?? 0) > 0));
     const body = bodyCapsules(store);

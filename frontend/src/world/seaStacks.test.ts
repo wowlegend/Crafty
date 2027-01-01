@@ -23,7 +23,7 @@ describe('rocks that stand in the sea', () => {
       if (onStack(b.continent)) { rock++; high = Math.max(high, b.groundY - SEA_LEVEL); } else { shoal++; expect(b.groundY).toBeGreaterThanOrEqual(a.groundY - 1e-6); expect(b.groundY).toBeLessThan(SEA_LEVEL); }
     }
     expect(high).toBeGreaterThan(35);
-    expect(rock).toBeGreaterThan(300);
+    expect(rock).toBeGreaterThan(200); // some of the bay is the wave's (standingWave.ts), and none stand there
     expect(shoal).toBeGreaterThan(rock);
   });
 

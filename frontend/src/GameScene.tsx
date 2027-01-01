@@ -71,6 +71,8 @@ const ScatterView = lazySlot(() => import('./scatter/ScatterView.tsx'));
 const Feast = lazySlot(() => import('./render/Feast.tsx').then((m) => ({ default: m.Feast })));
 const WandererGround = lazySlot(() => import('./render/Wanderer.tsx').then((m) => ({ default: m.WandererGround })));
 const IcefallsGround = lazySlot(() => import('./render/IcefallsView.tsx').then((m) => ({ default: m.IcefallsGround })));
+const CaughtShip = lazySlot(() => import('./ship/CaughtShip.tsx').then((m) => ({ default: m.CaughtShip })));
+const StandingWaveGround = lazySlot(() => import('./render/StandingWave.tsx').then((m) => ({ default: m.StandingWaveGround })));
 const DiaryKeeper = lazySlot(() => import('./render/DiaryKeeper.tsx').then((m) => ({ default: m.DiaryKeeper })));
 const CoopScene = lazySlot(() => import('./net/ui/CoopScene.tsx').then((m) => ({ default: m.CoopScene })));
 
@@ -355,6 +357,8 @@ export const GameScene = React.memo(function GameSceneRender({
             <MinecraftWorld />
             <WandererGround />
             <IcefallsGround />
+            <StandingWaveGround />
+            <CaughtShip />
 
             <Player isWorldBuilt={isWorldBuilt} />
 

@@ -18,6 +18,7 @@ import type { Stance } from '../arms/strike.ts';
 import { getWeaponBaseDamage } from '../game/equipment.ts';
 import { HEROES, useOwnHero } from '../game/heroes.ts';
 import { weaponMoves, type Moves } from '../game/weapons.ts';
+import { marksOn } from '../game/plus.ts';
 import { realDelta, worldDelta, worldNow } from '../game/worldClock.ts';
 import { rideNow } from '../pets/ride.ts';
 import { travelPose } from '../travel/travel.ts';
@@ -106,6 +107,7 @@ const builds = () => {
 /** What is not in the hand now: an axe on its way, or anything while the hand holds a rod or a block. */
 const thrown = () => fishPose.rod > 0 || builds() || axeAway(weaponMoves(weaponNow()).name);
 const weaponNow = () => useGameStore.getState().equipment?.weapon as string | undefined;
+const markNow = () => { const s = useGameStore.getState(); return marksOn(s.weaponTemper, s.equipment?.weapon); };
 
 /** The block on `fist`, where the weapon would be: as large as reads from behind, and less of it before the hero's own eyes. Upright where `carry` holds it (rodArms.ts). */
 const BLOCK_M = 0.23, BLOCK_AT: Triple = [-0.02, 0.04, 0.146], UPRIGHT: Triple = [0.855, 0.41, 0.334];
@@ -377,7 +379,7 @@ function Traveller({ gltf, colour, body, wallAt, feel }: Props & { gltf: GLTF; c
         <group ref={plates}>{worn && <ArmourWorn worn={worn} hero={hero} own />}</group>
         <Skin of={hero} geometry={armGeometry} at={arms} />
         <FriendKite m={kite} over={EYE_M} cloth={swatchOf(dyes, 'cloth') ?? colour} />
-        <HeldOutside weapon={weaponNow} away={thrown} size={HELD_SIZE} right={{ bone: hero.fistR, position: [0, 0, 0] }} left={{ bone: hero.fistL, position: [0, 0, 0] }} />
+        <HeldOutside weapon={weaponNow} mark={markNow} away={thrown} size={HELD_SIZE} right={{ bone: hero.fistR, position: [0, 0, 0] }} left={{ bone: hero.fistL, position: [0, 0, 0] }} />
         <BlockInHand fist={hero.fistR} />
       </group>
       <primitive object={fx.group} />

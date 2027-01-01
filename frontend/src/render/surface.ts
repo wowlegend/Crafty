@@ -3,7 +3,7 @@
 // metres: a mesh scaled up shows more stone, not bigger stone.
 import * as THREE from 'three';
 import { MeshStandardNodeMaterial, type Node, type TextureNode } from 'three/webgpu';
-import { abs, clamp, dot, float, materialColor, materialReference, materialRoughness, mix, modelScale, normalLocal, normalize, positionGeometry, pow, select, texture, transformNormalToView, uniformTexture, varying, vec3 } from 'three/tsl';
+import { abs, clamp, dot, float, materialColor, materialReference, materialRoughness, mix, modelScale, mx_noise_float, normalLocal, normalize, positionGeometry, pow, select, smoothstep, texture, transformNormalToView, uniformTexture, varying, vec3 } from 'three/tsl';
 import { untilItComes } from '../utils/askAgain.ts';
 import { heldSky } from './heldLook.ts';
 import { packPhoto } from './packPictures.ts';
@@ -39,11 +39,13 @@ export interface SurfaceLook {
   square?: boolean;
   /** It opens before the lens behind the hero (seeThroughNode.ts). */
   opens?: boolean;
+  /** A great stone that has stood in the rain for ages: dark runs down it, lichen in blots, and cracks. */
+  weathered?: boolean;
   /** It can be mended in gold: `mesh.userData.mended` 0..1 (mendedGold.ts). */
   gold?: boolean;
 }
 /** What a material is made of: the two pictures and the numbers. */
-interface SurfaceRecipe { map: TextureNode; relief: TextureNode; tile: number; bump: number; rough: number; square: boolean; gold: boolean; params: THREE.MeshStandardMaterialParameters }
+interface SurfaceRecipe { map: TextureNode; relief: TextureNode; tile: number; bump: number; rough: number; square: boolean; gold: boolean; weathered: boolean; params: THREE.MeshStandardMaterialParameters }
 
 // The smallest too is a file of its own, and no text in the code that everything waits for.
 const FILES = import.meta.glob<string>('./surfaces/*.avif', { query: '?url&no-inline', import: 'default', eager: true });
@@ -83,7 +85,14 @@ export const mirroredSky = heldSky();
 // in what it reads off the material: a mission's twenty materials are a handful of programs. Nor does a number of one
 // photograph stand in the graph, so that a card builds the same program for stone, wood and metal once.
 const graphs = new Map<string, ReturnType<typeof graph>>();
-function graph({ map, relief, square }: SurfaceRecipe) {
+function weather(p: Node<'vec3'>, n: Node<'vec3'>) {
+  const broad = mx_noise_float(p.mul(0.31)), blots = mx_noise_float(p.mul(1.15).add(broad.mul(1.4))), runs = mx_noise_float(p.mul(vec3(1.5, 0.13, 1.5)).add(7)), upright = float(1).sub(abs(n.y));
+  const crack = smoothstep(0.05, 0.012, abs(mx_noise_float(p.mul(vec3(0.24, 0.17, 0.24)).add(blots.mul(0.13)).add(3)))).mul(smoothstep(-0.25, 0.15, blots));
+  const dark = smoothstep(0.02, 0.5, runs).mul(upright).mul(0.52).oneMinus().mul(crack.mul(0.7).oneMinus()).mul(broad.mul(0.35).add(1));
+  const grown = smoothstep(0.16, 0.34, blots.add(broad.mul(0.3)));
+  return mix(vec3(1), vec3(0.98, 1, 0.8), grown.mul(0.7)).mul(mix(float(1), 0.82, grown)).mul(dark);
+}
+function graph({ map, relief, square, weathered }: SurfaceRecipe) {
   const at = varying(vec3(positionGeometry.mul(modelScale))), own = (name: 'tile' | 'bump') => float(materialReference(`userData.${name}`, 'float') as never), tile = own('tile');
   const p = at.div(tile), n = normalize(varying(normalLocal)), way = abs(n);
   const uv = [p.zy, p.xz.add(0.37), p.xy.add(0.71)];
@@ -109,7 +118,7 @@ function graph({ map, relief, square }: SurfaceRecipe) {
     rough = ra.z.mul(w.x).add(rb.z.mul(w.y)).add(rc.z.mul(w.z));
   }
   return {
-    colorNode: materialColor.mul(photo).mul(2),
+    colorNode: weathered ? materialColor.mul(photo.mul(photo).mul(1.9).add(photo.mul(0.55)).mul(2)).mul(weather(at, n)) : materialColor.mul(photo).mul(2),
     normalNode: transformNormalToView(normalize(bent)),
     roughnessNode: clamp(mix(float(1), rough.mul(2), 0.6).mul(materialRoughness), 0.06, 1),
   };
@@ -118,7 +127,7 @@ function graph({ map, relief, square }: SurfaceRecipe) {
 function make(recipe: SurfaceRecipe) {
   const m = new MeshStandardNodeMaterial({ ...recipe.params, roughness: recipe.rough });
   Object.assign(m.userData, { tile: recipe.tile, bump: recipe.bump });
-  const key = `${recipe.map.uuid} ${recipe.square} ${recipe.gold}`;
+  const key = `${recipe.map.uuid} ${recipe.square} ${recipe.gold} ${recipe.weathered}`;
   let g = graphs.get(key);
   if (!g) {
     g = graph(recipe);
@@ -141,7 +150,7 @@ export function surface(kind: SurfaceKind, look: SurfaceLook) {
     const params: THREE.MeshStandardMaterialParameters = { color: look.color, metalness: metal, vertexColors: !!look.shaded, side: look.hollow ? THREE.DoubleSide : THREE.FrontSide };
     if (look.glow) Object.assign(params, { emissive: look.glow, emissiveIntensity: look.glowing ?? 1 });
     if (metal > 0.3) Object.assign(params, { envMap: mirroredSky, envMapIntensity: 1 });
-    m = make({ map: photograph(`${kind}.color`, true), relief: photograph(`${kind}.normal`, false), tile: look.tile ?? k.tile, bump: k.bump, rough: look.rough ?? k.rough, square: !!look.square, gold: !!look.gold, params });
+    m = make({ map: photograph(`${kind}.color`, true), relief: photograph(`${kind}.normal`, false), tile: look.tile ?? k.tile, bump: k.bump, rough: look.rough ?? k.rough, square: !!look.square, gold: !!look.gold, weathered: !!look.weathered, params });
     if (look.opens) opens(m);
     m.name = `surface-${kind}`;
     made.set(key, m);

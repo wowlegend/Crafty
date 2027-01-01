@@ -3,6 +3,7 @@
 // good, so a dry run ends at a number the player can see.
 import type { GameState } from '../store/gameState.ts';
 import { CRATE_RARITIES, CRATE_WEAPONS, TEMPER_MAX, giantOf, weaponByName, type GiantName, type Rarity, type Weapon, type WeaponName } from './weapons.ts';
+import { madeAtLeast, plusOf } from './plus.ts';
 import type { BagKey } from '../data/items.ts';
 import type { WonderWon } from './wonders.ts';
 
@@ -65,14 +66,6 @@ export function liveCrates(saved: unknown): Crates {
   const s: { [K in keyof Crates]?: unknown } = saved;
   const owed = Array.isArray(s.owed) ? s.owed.filter((r): r is Prize => r === 'legendary' || r === 'mythic').slice(0, 9) : [];
   return { opened: whole(s.opened), gift: s.gift !== false, rare: whole(s.rare), legendary: whole(s.legendary), mythic: whole(s.mythic), ...(owed.length && { owed }), ...(s.first === true && { first: true as const }) };
-}
-
-/** Saved tempers, each a giant's name and a whole number up to TEMPER_MAX; anything else is dropped. */
-export function liveTempers(saved: unknown): Record<string, number> {
-  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) return {};
-  return Object.fromEntries(Object.entries(saved)
-    .map(([name, n]) => [name, Math.min(TEMPER_MAX, whole(n))] as const)
-    .filter(([name, n]) => n > 0 && weaponByName(name)?.giant));
 }
 
 const rank = (rarity: Rarity) => CRATE_RARITIES.indexOf(rarity);
@@ -139,13 +132,14 @@ const give = (inventory: Inventory, item: BagKey, n = 1): Inventory => ({ ...inv
 export interface Forging {
   name: WeaponName;
   giant: GiantName;
-  /** Two of a weapon make its giant; with the giant already owned, one spare tempers it. */
+  /** Two of a weapon make its giant; with the giant already owned, one spare makes it stronger. */
   kind: 'giant' | 'temper';
   copies: number;
   /** The forging takes the one in hand, so the screen asks first. */
   usesHeld: boolean;
-  /** How far the giant is tempered after it. */
+  /** How much stronger than another of its name it is after it (game/plus.ts); and the giant was before it, or the one of the two that is asked. */
   temper: number;
+  was: number;
 }
 
 /** What Mara can make of the copies the player holds, best first. */
@@ -155,13 +149,14 @@ export function forgeable(state: Holder): Forging[] {
     const copies = copiesOf(state, w.name);
     const giant = giantOf(w.name);
     if (!giant) continue;
-    const inBag = bagged(state?.inventory, w.name);
+    const inBag = bagged(state?.inventory, w.name), own = plusOf(state?.weaponTemper, w.name);
     if (copiesOf(state, giant) > 0) {
-      const temper = whole(state?.weaponTemper?.[giant]);
-      if (copies > 0 && temper < TEMPER_MAX) out.push({ rank: rank(w.rarity), name: w.name, giant, kind: 'temper', copies, usesHeld: inBag < 1, temper: temper + 1 });
+      const temper = plusOf(state?.weaponTemper, giant);
+      // By one; or as strong as the spare, where that came from deeper in the dark.
+      if (copies > 0 && temper < TEMPER_MAX) out.push({ rank: rank(w.rarity), name: w.name, giant, kind: 'temper', copies, usesHeld: inBag < 1, temper: Math.max(temper + 1, own), was: temper });
     } else if (copies >= 2) {
-      // One kept in a chest has its temper in the same count, so this one comes out as far along.
-      out.push({ rank: rank(w.rarity), name: w.name, giant, kind: 'giant', copies, usesHeld: inBag < 2, temper: whole(state?.weaponTemper?.[giant]) });
+      // As strong as the two it is made of; and one kept in a chest has its strength in the same count, so this one comes out as far along.
+      out.push({ rank: rank(w.rarity), name: w.name, giant, kind: 'giant', copies, usesHeld: inBag < 2, temper: Math.max(plusOf(state?.weaponTemper, giant), own), was: own });
     }
   }
   return out.sort((a, b) => b.rank - a.rank).map(({ rank: _, ...f }) => f);
@@ -171,7 +166,7 @@ export function forgeable(state: Holder): Forging[] {
  * Forge `name`'s copies as forgeable lists them. A giant made goes to the hand when one of its two was there, else to the
  * bag. Null when there is nothing to forge.
  */
-export function forgeCopies(state: Pick<GameState, 'inventory' | 'equipment' | 'weaponTemper'>, name: WeaponName) {
+export function forgeCopies(state: Pick<GameState, 'inventory' | 'equipment' | 'weaponTemper'> & Partial<Pick<GameState, 'chests'>>, name: WeaponName, away = false) {
   const offer = forgeable(state).find((o) => o.name === name);
   if (!offer) return null;
   let inventory: Inventory = state.inventory;
@@ -181,9 +176,10 @@ export function forgeCopies(state: Pick<GameState, 'inventory' | 'equipment' | '
     if (less) inventory = less;
     else equipment = { ...equipment, weapon: null };
   }
-  let weaponTemper = state.weaponTemper;
-  if (offer.kind === 'temper') weaponTemper = { ...weaponTemper, [offer.giant]: offer.temper };
-  else if (offer.usesHeld) equipment = { ...equipment, weapon: offer.giant };
+  const made = madeAtLeast(state.weaponTemper, offer.giant, offer.temper);
+  // Both went into it, and their strength with them: the next of that name is a new one.
+  const weaponTemper = hasLeft({ ...state, inventory, equipment }, name, away) ? made : without(made, name);
+  if (offer.kind === 'temper') { /* it went into the giant */ } else if (offer.usesHeld) equipment = { ...equipment, weapon: offer.giant };
   else inventory = give(inventory, offer.giant);
   // The one in hand went into its giant's temper: the giant takes its place if it was in the bag.
   if (offer.kind === 'temper' && !equipment.weapon) {
@@ -194,21 +190,25 @@ export function forgeCopies(state: Pick<GameState, 'inventory' | 'equipment' | '
 }
 
 /** The spares the merchant buys: every weapon in the bag, `{ name, have, price, prized }`, dearest first. The one in hand is not
- *  listed. `prized`: one a player would miss, a legendary, a mythic or a giant, so the counter asks before it goes. */
-export function spares(state: Holder) {
+ *  listed. `prized`: one a player would miss, a legendary, a mythic, a giant or one that was made stronger, so the counter asks before it goes. */
+export function spares(state: Holder & Partial<Pick<GameState, 'weaponTemper'>>) {
   return (Object.keys(state?.inventory?.blocks || {}) as BagKey[])
-    .map((name) => { const w = weaponByName(name); return { name, have: bagged(state?.inventory, name), price: w?.resale || 0, prized: !!w && (w.giant || rank(w.rarity) >= rank('legendary')) }; })
+    .map((name) => { const w = weaponByName(name); return { name, have: bagged(state?.inventory, name), price: w?.resale || 0, prized: !!w && (w.giant || rank(w.rarity) >= rank('legendary') || plusOf(state.weaponTemper, name) > 0) }; })
     .filter((r) => r.have > 0 && r.price > 0)
     .sort((a, b) => b.price - a.price);
 }
 
-/** Sell one spare: the bag, the coins and the tempers after it, or null. A giant's temper goes with the last of it, so the next one Mara
- *  makes is new; one who is `away` from their own chests may have another there. */
+/** Whether there is another of it, in hand, in the bag or in a chest; who is `away` from their own chests may have one there. */
+const hasLeft = (state: Holder & Partial<Pick<GameState, 'chests'>>, name: BagKey, away: boolean) =>
+  away || copiesOf(state, name) > 0 || [...state.chests?.values() ?? []].some((c) => whole(c.inventory?.[name]) > 0);
+const without = (tempers: Record<string, number>, name: string): Record<string, number> => (name in tempers ? Object.fromEntries(Object.entries(tempers).filter(([n]) => n !== name)) : tempers);
+
+/** Sell one spare: the bag, the coins and the tempers after it, or null. A weapon's strength goes with the last of it, so the next one
+ *  is new; one who is `away` from their own chests may have another there. */
 export function sellSpare(state: Pick<GameState, 'inventory' | 'coins' | 'equipment' | 'weaponTemper'> & Partial<Pick<GameState, 'chests'>>, name: string, away = false): { inventory: Inventory; coins: number; weaponTemper: Record<string, number> } | null {
   const w = weaponByName(name);
   const inventory = w ? take(state.inventory, w.name) : null;
   if (!w || !inventory) return null;
-  const left = away || copiesOf({ inventory, equipment: state.equipment }, w.name) > 0 || [...state.chests?.values() ?? []].some((c) => whole(c.inventory?.[w.name]) > 0);
-  const weaponTemper = left ? state.weaponTemper : Object.fromEntries(Object.entries(state.weaponTemper).filter(([giant]) => giant !== w.name));
+  const weaponTemper = hasLeft({ ...state, inventory }, w.name, away) ? state.weaponTemper : without(state.weaponTemper, w.name);
   return { inventory, coins: whole(state.coins) + w.resale, weaponTemper };
 }

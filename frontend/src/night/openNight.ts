@@ -5,6 +5,7 @@ import { CYCLE_UNITS, GAME_UNITS_PER_SECOND, HALF_CYCLE_UNITS } from '../game/da
 import { BEATS } from '../game/road.ts';
 import { nextName } from '../game/newWorld.ts';
 import { buildSaveData } from '../game/saveSchema.ts';
+import { madeAtLeast } from '../game/plus.ts';
 import { weaponByName } from '../game/weapons.ts';
 import { writeBootNote } from '../game/worldBoot.ts';
 import { listWorlds, mintWorldId, readWorld, writeWorld } from '../game/worldSaves.ts';
@@ -26,7 +27,7 @@ export function saveOfNight(n: SentNight, code: string) {
   const fresh = useGameStore.getInitialState(), { night } = n.lord;
   return buildSaveData({
     ...fresh, worldSeed: n.seed, landKept: n.landKept, worldBlocks: new Map(n.walls), level: n.level,
-    equipment: { ...fresh.equipment, weapon: n.blade as ItemName }, inventory: { ...fresh.inventory, blocks: { ...STARTING_BAG, wood: 48, stone: 48, lantern: 2, 'Health Potion': 3 } },
+    equipment: { ...fresh.equipment, weapon: n.blade as ItemName }, weaponTemper: madeAtLeast({}, n.blade, n.plus), inventory: { ...fresh.inventory, blocks: { ...STARTING_BAG, wood: 48, stone: 48, lantern: 2, 'Health Potion': 3 } },
     isDay: true, nightCount: night - 1, lastRewardedNight: night - 1, gameTime: (night - 1) * CYCLE_UNITS + HALF_CYCLE_UNITS - BEFORE_S * GAME_UNITS_PER_SECOND,
     hearthLit: true, hearthFlame: 1, sentNight: code, lords: { ...FRESH, coming: n.lord }, dark: { step: n.step, open: n.step, held: [] }, questSpine: spineAt(BEATS.length),
   }, { position: { x: 0, y: 18, z: 0 } });

@@ -26,6 +26,7 @@ import { lanternLit } from '../../render/lantern.ts';
 import { BONES, HeroBody, HIP_M, makeHero, SHIN_M, stepLoose, THIGH_M, useHero } from '../../render/heroBody.tsx';
 import type { Style } from '../../game/weapons.ts';
 import { HEROES } from '../../game/heroes.ts';
+import { MARK_EVERY } from '../../game/dark.ts';
 import { inStyle } from '../../game/armour.ts';
 import { lookTold, stepOf, swatchOf } from '../../game/looks.ts';
 import { realDelta } from '../../game/worldClock.ts';
@@ -502,7 +503,7 @@ function Friend({ f }: { f: Known }) {
   const angles = useCallback(() => f.rod > 0 && f.alive !== false, [f]);
   const carried = useMemo(makeCarried, []), tread = useMemo(() => new FriendTread(), []);
   const top = useMemo(() => hero?.root.getObjectByName('head') ?? null, [hero]);
-  const weapon = useCallback(() => (axeAway(f.weapon ?? undefined, f.id) ? null : f.weapon), [f]);
+  const weapon = useCallback(() => (axeAway(f.weapon ?? undefined, f.id) ? null : f.weapon), [f]), mark = useCallback(() => Math.floor(f.plus / MARK_EVERY), [f]);
   // The friend as they stand on the ship: the same record but for the place, which is their place on her decks.
   const sailor = useMemo((): Aboard => Object.assign(Object.create(f), { x: 0, y: 0, z: 0, yaw: 0, steers: false, rudder: 0 }), [f]);
 
@@ -731,7 +732,7 @@ function Friend({ f }: { f: Known }) {
     <group ref={world} name="friend" userData={{ friend: f.id }}>
       <group ref={root}>
         <group ref={body}>
-          {hero && <HeroBody key={hero.root.uuid} hero={hero} armour={inStyle(armour, lookTold(dyes).style)} weapon={weapon} away={angles} />}
+          {hero && <HeroBody key={hero.root.uuid} hero={hero} armour={inStyle(armour, lookTold(dyes).style)} weapon={weapon} mark={mark} away={angles} />}
         </group>
         <FriendKite m={m} over={EYE_OVER_FEET_M} cloth={swatchOf(lookTold(dyes), 'cloth') ?? colour} />
         {element && <group position={[0, beastLift(element), 0]}><BeastBody element={element} read={() => beast} /></group>}

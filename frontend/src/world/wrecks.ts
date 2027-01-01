@@ -8,7 +8,8 @@ import type { BiomeName } from './biomeTable.ts';
 import { COVER_KIND as K } from './coverKinds.ts';
 import { SEA_LEVEL } from './oceanProfile.ts';
 import { columnSurface } from './columnSurface.ts';
-import { landBeforeMissions } from './heightAt.ts';
+import { landBeforeMissions, waveOf } from './heightAt.ts';
+import { underWave } from './standingWave.ts';
 import { isSeaColumn } from './oceanProfile.ts';
 import { seaAt } from '../sea/seaColumn.ts';
 import type { Noise } from './worldNoise.ts';
@@ -23,15 +24,15 @@ const SHALLOW = 10, DEEP = 21.8, UNEVEN = 2.2;
 export const WRECK_REACH_M = 24;
 
 /** The wreck of square (i, j), or null: of its deep level places the one with a shore nearest, so that her mast is seen from it. None
- *  in the pirates' sea: ships sail there, and her mast would come up through their decks. */
+ *  in the pirates' sea: ships sail there, and her mast would come up through their decks; nor under the ice of the wave. */
 export function wreckIn(i: number, j: number, noise2D: Noise): Wreck | null {
-  const roll = (salt: number) => hash01(i, j, 6200 + salt), landAt = landBeforeMissions(noise2D);
+  const roll = (salt: number) => hash01(i, j, 6200 + salt), landAt = landBeforeMissions(noise2D), ice = waveOf(noise2D);
   const bed = (x: number, z: number) => { const c = columnSurface(noise2D, Math.floor(x), Math.floor(z)); return { groundY: c.groundY, isWater: isSeaColumn(c.surfaceY), rock: onStack(c.continent), biome: c.biome.name }; };
   if (roll(0) > 0.8) return null;
   let best: Wreck | null = null, least = Infinity;
   for (let k = 0; k < 26; k++) {
     const x = Math.floor((i + 0.08 + 0.84 * roll(10 + k * 2)) * WRECK_SQUARE_M) + 0.5, z = Math.floor((j + 0.08 + 0.84 * roll(11 + k * 2)) * WRECK_SQUARE_M) + 0.5, here = bed(x, z), down = SEA_LEVEL - here.groundY;
-    if (!here.isWater || here.biome === 'swamp' || down < SHALLOW || down > DEEP || seaAt(noise2D, Math.floor(x), Math.floor(z), landAt)) continue;
+    if (!here.isWater || here.biome === 'swamp' || down < SHALLOW || down > DEEP || seaAt(noise2D, Math.floor(x), Math.floor(z), landAt) || (ice && underWave(ice, x, z, 12))) continue;
     let level = true;
     for (let q = 0; q < 14 && level; q++) {
       const a = q * 2.4, r = q < 6 ? 8 : 15, at = bed(x + Math.sin(a) * r, z + Math.cos(a) * r);

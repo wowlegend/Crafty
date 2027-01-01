@@ -149,9 +149,11 @@ export const FROST = Object.freeze({
 });
 
 export const GIANT_PREFIX = 'Giant ';
-/** How far tempering takes a giant: each spare copy forged in adds TEMPER_STEP to its blow. */
-export const TEMPER_MAX = 5;
-export const TEMPER_STEP = 0.06;
+/** How far any weapon can be made stronger, as far as the dark has steps (game/dark.ts), and what each of them adds to its blow. */
+export const TEMPER_MAX = 20;
+export const TEMPER_STEP = 0.1;
+/** A blow of `base` from a weapon that is `plus` stronger. */
+export const tempered = (base: number, plus = 0) => Math.round(base * (1 + TEMPER_STEP * Math.min(TEMPER_MAX, Math.max(0, Math.floor(plus) || 0))));
 
 const PLAIN: Record<string, Weapon & { readonly name: WeaponName }> = {};
 for (const [name, slug, style, rarity, art, trail] of ROWS) {
@@ -178,12 +180,10 @@ export const ALL_WEAPONS = Object.freeze(Object.values(WEAPONS));
 /** The giant two of `name` are forged into, or null for what does not double. */
 export const giantOf = (name: string): GiantName | null => (Object.hasOwn(PLAIN, name) ? `${GIANT_PREFIX}${PLAIN[name].name}` : null);
 
-/** The blow of `name` before strength, with `temper` spares forged in; 0 for a name that is not one of these. */
-export function weaponBase(name: string | null | undefined, temper = 0): number {
+/** The blow of `name` before strength, `plus` stronger; 0 for a name that is not one of these. */
+export function weaponBase(name: string | null | undefined, plus = 0): number {
   const w = weaponByName(name);
-  if (!w) return 0;
-  const t = w.giant ? Math.min(TEMPER_MAX, Math.max(0, Math.floor(temper) || 0)) : 0;
-  return Math.round(w.base * (1 + TEMPER_STEP * t));
+  return w ? tempered(w.base, plus) : 0;
 }
 
 function heavyOf(h: HeavyRow, reach: number, { on, hit }: { on: boolean; hit: number }): Heavy {
