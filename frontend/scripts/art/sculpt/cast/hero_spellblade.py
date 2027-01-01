@@ -181,7 +181,7 @@ def make():
     tie.within(knot - 0.07, knot + 0.07)
     sh.append(tie)
     wisps = lambda p: ((np.abs(np.abs(p[:, 0]) - 0.055) < 0.010) & (p[:, 2] > 0.030) & (p[:, 1] > mid[1] + 0.02) & (scalp(p) > 0)).astype(float)  # noqa: E731
-    sh.append(Hair('wisps', m, wisps, 24, 0.10, lambda p, t, root: np.stack([np.sign(root[:, 0]) * (0.8 - t), -0.5 - t, 0.3 - 0.5 * t], 1), (HAIR2, HAIR2, HAIR3), width=0.010, steps=8, lift=0.6, stiff=0.6, weight=0.4, off=0.008, layers=2, seed=5, wave=0.006, tiles=LOOSE))
+    sh.append(Hair('wisps', m, wisps, 16, 0.062, lambda p, t, root: np.stack([np.sign(root[:, 0]) * (0.35 - 0.7 * t), -1.0 - t, 0.1 - 0.4 * t], 1), (HAIR2, HAIR2, HAIR3), width=0.010, steps=6, lift=0.25, stiff=0.7, weight=0.4, off=0.005, layers=2, seed=5, wave=0.004, tiles=LOOSE))
     return Character('hero-spellblade', r, sh, [], scale=1.0, lift=0.0, extras={'fists': r.fists})
 
 
