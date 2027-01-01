@@ -1,5 +1,5 @@
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, type Node, type NodeBuilder } from 'three/webgpu';
-import { materialReference, vec3, vec4, float, pow, dot, clamp, mix, step, normalize, normalView, positionViewDirection, lightTargetDirection, diffuseColor, min, positionGeometry, texture, uniform, vec2 } from 'three/tsl';
+import { Fn, If, materialReference, vec3, vec4, float, pow, dot, clamp, mix, step, normalize, normalView, positionViewDirection, lightTargetDirection, diffuseColor, min, positionGeometry, texture, uniform, vec2 } from 'three/tsl';
 import * as THREE from 'three';
 import { gone } from './seeThroughNode.ts';
 import { grain, SPAN } from './grain.ts';
@@ -24,6 +24,31 @@ const thin = uniform(0).onObjectUpdate(({ object }) => object?.userData.thin ?? 
 /** The edge light and the flash as a shader reads them. */
 export interface Edge { color: Vec3; power: Float; strength: Float; own: Float; flash: Float }
 
+/** How far a body has burnt away, 0 to 1, and in what colour, on its mesh (burnAway.ts, dragon/fall.ts). What is left of it, over nought, by a grain that goes with the body. */
+const burnt = uniform(0).onObjectUpdate(({ object }) => object?.userData.burnt ?? 0);
+const EMBER = new THREE.Color(1.08, 0.13, 0.017);
+const ash = uniform(new THREE.Color()).onObjectUpdate(({ object }, self) => { self.value.copy(object?.userData.ash ?? EMBER); });
+/** What a body burns by: how far it is, in what colour, and how fine the grain is. */
+export interface Burn { k: Float; ash: Vec3; grit: number }
+const left = ({ k, grit }: Burn) => { const p = positionGeometry; return texture(grain(), vec2(p.x.add(p.y.mul(0.37)), p.z.mul(0.8).add(p.y.mul(0.9))).mul(grit).div(SPAN)).level(0).g.sub(0.14).div(0.72).sub(k.mul(1.25).sub(0.12)); };
+/** `open`, or burnt through. A body that does not burn never reads the grain. */
+const unburnt = (open: Node<'bool'>, of: Burn) => Fn(() => {
+  const off = open.toVar();
+  If(of.k.greaterThan(0), () => { off.assign(off.or(left(of).lessThan(0))); });
+  return off;
+})() as Node<'bool'>;
+/** The edge of what is left is white hot, and the whole of it glows redder as it goes. */
+const aglow = (out: Node<'vec4'>, of: Burn) => Fn(() => {
+  const lit = out.toVar(), { k, ash } = of;
+  If(k.greaterThan(0), () => {
+    const edge = clamp(left(of).div(0.16), 0, 1).oneMinus().toVar(), hot = mix(ash.mul(1.2), ash.mul(1.6).add(vec3(1.5, 1.5, 0.6)), edge.mul(edge)).mul(edge.mul(edge).add(k.mul(0.35))).mul(clamp(k.mul(12), 0, 1));
+    lit.assign(vec4(lit.rgb.mul(k.mul(0.8).oneMinus()).add(hot), lit.a));
+  });
+  return lit;
+})() as Node<'vec4'>;
+/** One of a common size, and a great one. */
+export const COMMON: Burn = { k: burnt, ash: ash as unknown as Vec3, grit: 6 }, GREAT: Burn = { ...COMMON, grit: 2.9 };
+
 /** The realistic body (render/MobRealMaterial.tsx). */
 export class MobRealNodeMaterial extends MeshStandardNodeMaterial {
   constructor() {
@@ -36,8 +61,13 @@ export class MobRealNodeMaterial extends MeshStandardNodeMaterial {
     return `${super.customProgramCacheKey()}|mobRealRim`;
   }
 
-  override setupDiffuseColor(builder: NodeBuilder) { this.opens().discard(); super.setupDiffuseColor(builder); }
+  override setupDiffuseColor(builder: NodeBuilder) { this.holes().discard(); super.setupDiffuseColor(builder); }
+  /** Null for one that never does. */
+  burns(): Burn | null { return COMMON; }
   opens() { return gone({ ...BODY, thin }); }
+
+  /** Where there is none of it: opened before the lens, or burnt through. */
+  private holes() { const of = this.burns(); return of ? unburnt(this.opens(), of) : this.opens(); }
 
   override setupLightingModel() { return new BodyLight(); }
 
@@ -45,47 +75,40 @@ export class MobRealNodeMaterial extends MeshStandardNodeMaterial {
   override setupEnvironment() { return null; }
 
   override setupOutput(builder: NodeBuilder, outputNode: Node) {
-    return withRim(builder, super.setupOutput(builder, outputNode) as Node<'vec4'>, this.edge());
+    const out = withRim(builder, super.setupOutput(builder, outputNode) as Node<'vec4'>, this.edge());
+    const of = this.burns();
+    return of ? aglow(out, of) : out;
   }
 
   edge(): Edge { return ownEdge(); }
 }
 
-/** How far a great body has burnt away from within, 0 to 1, on its mesh (dragon/fall.ts). What is left of it, over nought, by a grain that goes with the body. */
-const burnt = uniform(0).onObjectUpdate(({ object }) => object?.userData.burnt ?? 0);
-const left = () => { const p = positionGeometry; return texture(grain(), vec2(p.x.add(p.y.mul(0.37)), p.z.mul(0.8).add(p.y.mul(0.9))).mul(2.9).div(SPAN)).level(0).g.sub(0.14).div(0.72).sub(burnt.mul(1.25).sub(0.12)); };
-const unburnt = (open: Node<'bool'>) => open.or(burnt.greaterThan(0).and(left().lessThan(0))) as Node<'bool'>;
-
 /** A body great enough to stand over a hero opens wider, and so does what glows on it. Thrown away where it is drawn, not as a mask: its shadow stays whole. */
 export class GreatBodyNodeMaterial extends MobRealNodeMaterial {
   override customProgramCacheKey() { return `${super.customProgramCacheKey()}|great`; }
-  override opens() { return unburnt(gone({ thin })); }
-  /** The edge of what is left is white hot, and the whole of it glows redder as it goes. */
-  override setupOutput(builder: NodeBuilder, outputNode: Node) {
-    const out = super.setupOutput(builder, outputNode) as Node<'vec4'>, edge = clamp(left().div(0.16), 0, 1).oneMinus(), on = clamp(burnt.mul(12), 0, 1);
-    const hot = mix(vec3(1.3, 0.16, 0.02), vec3(3.4, 1.9, 0.6), edge.mul(edge)).mul(edge.mul(edge).add(burnt.mul(0.35))).mul(on);
-    return vec4(out.rgb.mul(burnt.mul(0.8).oneMinus()).add(hot), out.a);
-  }
+  override burns() { return GREAT; }
+  override opens() { return gone({ thin }); }
 }
 /** The body the player wears: the hero's, a beast's, a dragon's. */
 export class OwnBodyNodeMaterial extends MobRealNodeMaterial {
   override name = 'hero'; // whom the player waits for: its program is asked for before the houses' (scripts/assets/first-programs.mjs)
   override customProgramCacheKey() { return `${super.customProgramCacheKey()}|own`; }
+  override burns() { return null; }
   override opens() { return gone({ own: true }); }
 }
 /** What glows on a body of a common size: eyes, embers. */
 export class BodyGlowNodeMaterial extends MeshBasicNodeMaterial {
   override customProgramCacheKey() { return `${super.customProgramCacheKey()}|body`; }
-  override setupDiffuseColor(builder: NodeBuilder) { gone({ ...BODY, thin }).discard(); super.setupDiffuseColor(builder); }
+  override setupDiffuseColor(builder: NodeBuilder) { unburnt(gone({ ...BODY, thin }), COMMON).discard(); super.setupDiffuseColor(builder); }
 }
 /** What a rank wears on such a body (RankWear.tsx): a crown, a banner on its pole. */
 export class BodyWearNodeMaterial extends MeshStandardNodeMaterial {
   override customProgramCacheKey() { return `${super.customProgramCacheKey()}|body`; }
-  override setupDiffuseColor(builder: NodeBuilder) { gone(BODY).discard(); super.setupDiffuseColor(builder); }
+  override setupDiffuseColor(builder: NodeBuilder) { unburnt(gone(BODY), COMMON).discard(); super.setupDiffuseColor(builder); }
 }
 export class GreatGlowNodeMaterial extends MeshBasicNodeMaterial {
   override customProgramCacheKey() { return `${super.customProgramCacheKey()}|seeThrough`; }
-  override setupDiffuseColor(builder: NodeBuilder) { unburnt(gone()).discard(); super.setupDiffuseColor(builder); }
+  override setupDiffuseColor(builder: NodeBuilder) { unburnt(gone(), GREAT).discard(); super.setupDiffuseColor(builder); }
 }
 
 function ownEdge(): Edge {

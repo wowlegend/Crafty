@@ -16,6 +16,7 @@ import { heldByIce } from '../game/freeze.js';
 import { smallness, tossHeight } from '../game/mobSlide.js';
 import { swellOf } from '../game/growing.ts';
 import { dissolvePose, DEATH_DISSOLVE_MS } from '../game/deathFx';
+import { burnAway } from './burnAway.ts';
 import { realDelta, worldDelta, worldNow } from '../game/worldClock.js';
 import { Panel, Icon } from '../ui/primitives/index.js';
 import { mobLook, applyMobLook, type Contact, type MobLook } from './feedbackGrammar.ts';
@@ -208,10 +209,11 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
       const joins = gentle && !('carries' in entity && entity.carries) && !(wnow - (entity.lastAttackTime ?? -1e9) < 2500); // not under a rider, nor in a fight
       if (entity.dyingUntil) {
         if (entity.inPieces) { modelRef.current.scale.setScalar(0.001); return; }
-        // The corpse falls, lies a moment and fades into the ground (game/deathFx.js). An authored body falls in its own
+        // The corpse falls, lies a moment and burns away (game/deathFx.ts). An authored body falls in its own
         // clip; a box topples whole. Wins over flinch and windup.
         const dp = dissolvePose(windupRamp(performance.now(), entity.dyingUntil, DEATH_DISSOLVE_MS));
-        modelRef.current.scale.setScalar(Math.max(0.001, dp.scale));
+        modelRef.current.scale.setScalar(1);
+        burnAway(groupRef.current, dp.burnt, entity.endedBy && entity.endedBy !== 'physical' ? entity.endedBy : entity.passive ? 'beast' : 'physical', delta);
         modelRef.current.rotation.set(authored.current ? 0 : -dp.tip, 0, 0);
         return;
       }

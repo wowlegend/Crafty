@@ -3,6 +3,8 @@ import { mobsQuery, alliesQuery, companionsQuery, cratesQuery, residentsQuery } 
 import { useGameStore } from '../store/useGameStore.jsx';
 import { HitNumbers } from '../fight/NumbersView.tsx';
 import { MobModel } from '../render/MobModel.jsx';
+import { embers } from '../render/burnAway.ts';
+import { PuffFire } from '../render/puffFire.tsx';
 import { lazySlot } from '../utils/late.ts';
 import { SpawnerSystem } from './SpawnerSystem.tsx';
 import { isRenderableMob } from './corpseSweep.ts';
@@ -42,6 +44,7 @@ export const NPCSystem = React.memo(function NPCSystemRender() {
         <MobModel key={`ally-${entity.id}-${entity.type}`} entity={entity} />
       ))}
 
+      <PuffFire fire={embers} />
       <DropsView />
       {blood && crates.map((crate) => <blood.Crate key={crate.id} entity={crate} />)}
     </group>
