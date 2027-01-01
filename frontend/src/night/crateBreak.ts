@@ -4,6 +4,7 @@
 //
 // What it holds is rolled, and in the bag, at the first blow, as the page of crates does it (ui/crates/CratePanel.tsx): nobody loses it by walking off.
 import { shuts, wakes } from './crateBites.ts';
+import { ROOM_M } from './crateHops.ts';
 import type { CrateMade, LootDrop } from '../ecs/entity.ts';
 import type { Point } from '../types/place.ts';
 import { cratesQuery, ecs, mobsQuery } from '../ecs/world.ts';
@@ -167,13 +168,13 @@ export function layCrates(drop: (at: Point, wait: number, away: number) => void)
   const s = S(), have = Math.min(LAID_MOST, Math.floor(s.inventory.blocks[CRATE] ?? 0)), p = playerPoint(s.playerPosition), e = s.gameCamera?.matrixWorld?.elements;
   if (!(have > 0) || !e) return 0;
   const way = Math.atan2(-e[8], -e[10]);
-  /** Before them, or else the nearest way to it that has ground for most of them: a shop's wall or a slope before their eyes is no reason to get none. */
+  /** Before them, or else the nearest way to it that has ground for most of them: a shop's wall, a slope or those they laid before is no reason to get none. */
   let places: Point[] = [];
   for (const off of [0, 0.7, -0.7, 1.4, -1.4, 2.3, -2.3, Math.PI]) {
     const fx = Math.sin(way + off), fz = Math.cos(way + off);
     const here = Array.from({ length: have }, (_, i) => layPlace(i, have)).flatMap(({ side, ahead }) => {
       const x = p.x + fx * ahead - fz * side, z = p.z + fz * ahead + fx * side, y = s.getMobFloor?.(x, z, p.y + 0.6) ?? null;
-      return y !== null && Math.abs(y - (p.y - 0.9)) < 1.6 ? [{ x, y, z }] : [];
+      return y !== null && Math.abs(y - (p.y - 0.9)) < 1.6 && !cratesQuery.entities.some((c) => Math.hypot(c.position.x - x, c.position.z - z) < ROOM_M) ? [{ x, y, z }] : [];
     });
     if (here.length > places.length) places = here;
     if (places.length === have) break;

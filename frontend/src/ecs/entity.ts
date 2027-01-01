@@ -346,7 +346,7 @@ export type LootDrop = Pickup & {
   strike?: { n: number; at: number; readonly won: CrateHeld; burstAt?: number; told?: boolean; dim?: boolean };
   /** One that bites, awake (night/crateBites.ts): its age at its next bite, and whether it is coming after somebody. */
   bites?: { next: number; hops?: boolean };
-  /** One on its way to its player (night/crateHops.ts): this hop, and its age as it came down from the last one. */
+  /** One on its way to its player (night/crateHops.ts): this hop, and its age as it came down from the last one, without end for one that was laid where it is. */
   hop?: { from: Point; to: Point; at: number } | undefined; hoppedAt?: number;
   /** A friend's crate, whose blows are theirs: this page only shows them. */
   of?: PlayerId;
