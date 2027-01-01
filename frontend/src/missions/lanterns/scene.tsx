@@ -20,13 +20,15 @@ import { fetchGear } from '../../night/lords/carved.ts';
 import { King, StormBells } from './TrialViews.tsx';
 import { drawn, kit, light, once, pulse } from './glow.ts';
 import { bellAt, BELLS } from './bells.ts';
-import { DRESS, grassOf, groundOf, lampStrings, rockOf, shardsOf, solidOf, type Span, treesOf } from './look.ts';
+import { DRESS, grassOf, groundOf, hemOf, lampStrings, rockOf, shardsOf, solidOf, type Span, treesOf } from './look.ts';
 import type { RoadRun, Way } from './run.ts';
 import { USED_M, type Singer } from './trials.ts';
 import { legsOf, ONCE, SONG, type Isle } from './rules.ts';
 import { groundAt, LAMP_AT, singerAt } from './shape.ts';
 
 interface RunProps { run: RoadRun }
+/** The grass over an island's edge. */
+const HEM = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide, forceSinglePass: true });
 const GLOW = '#FFB84A', SINGS = ['#FF7A5A', '#FFD25A', '#7FE08A', '#7FB8FF'] as const;
 
 /** A paper lantern `size` metres tall; `burns` says how brightly, 0 to 1. */
@@ -64,8 +66,8 @@ const offOf = (way: 'comes' | 'goes', ms: number) => (way === 'goes' ? SKY_M * M
 export function Island({ told, run, way }: { told: Told; run: RoadRun; way?: 'comes' | 'goes' | undefined }) {
   const { isle, mid } = told, look = DRESS[isle.land], [near, setNear] = useState(false), beats = useRef(0), root = useRef<THREE.Group>(null), burn = useRef(told.lit ? 1 : 0), lamp = useRef<{ intensity: number } | null>(null), since = useRef(worldNow()), was = useRef(way);
   if (was.current !== way) { was.current = way; since.current = worldNow(); }
-  const [ground, rock, shards, shine] = useMemo(() => [groundOf(isle), rockOf(isle), look.shards ? shardsOf(isle) : null, look.shards ? new THREE.MeshStandardMaterial({ vertexColors: true, color: look.shards, emissive: look.shards, emissiveIntensity: 0.55, roughness: 0.25 }) : null] as const, [isle, look]);
-  useEffect(() => () => { ground.dispose(); rock.dispose(); shards?.dispose(); shine?.dispose(); }, [ground, rock, shards, shine]);
+  const [ground, rock, hem, shards, shine] = useMemo(() => [groundOf(isle), rockOf(isle), hemOf(isle), look.shards ? shardsOf(isle) : null, look.shards ? new THREE.MeshStandardMaterial({ vertexColors: true, color: look.shards, emissive: look.shards, emissiveIntensity: 0.55, roughness: 0.25 }) : null] as const, [isle, look]);
+  useEffect(() => () => { ground.dispose(); rock.dispose(); hem.dispose(); shards?.dispose(); shine?.dispose(); }, [ground, rock, hem, shards, shine]);
   const grass = useMemo(() => (near ? grassOf(isle, useGameStore.getState().qualityTier === 'low' ? 0.45 : useGameStore.getState().qualityTier === 'med' ? 0.75 : 1) : null), [near, isle]);
   useEffect(() => () => { grass?.dispose(); }, [grass]);
   useFrame((_, delta) => {
@@ -74,6 +76,7 @@ export function Island({ told, run, way }: { told: Told; run: RoadRun; way?: 'co
       const p = me(), d = root.current.getWorldPosition(_v).distanceTo(p as unknown as THREE.Vector3);
       root.current.visible = d < SEEN_M;
       if (near ? d > GRASS_GONE_M : d < GRASS_M) setNear(!near);
+      hem.setDrawRange(0, 18 * Math.round((hem.index!.count / 18) * (d < GRASS_GONE_M ? 1 : d < 260 ? 0.4 : 0.12) * (useGameStore.getState().qualityTier === 'low' ? 0.5 : 1)));
     }
     const lit = way === 'goes' ? told.lit : run.isles().find((o) => o.key === told.key)?.lit ?? false;
     burn.current += ((lit ? 1 : 0.02) - burn.current) * Math.min(1, worldDelta(delta) * 1.6);
@@ -83,7 +86,8 @@ export function Island({ told, run, way }: { told: Told; run: RoadRun; way?: 'co
   return (
     <group ref={root} position={[mid.x, mid.h, mid.z]}>
       <mesh geometry={ground} material={surface('worn', { color: '#FFFFFF', tile: 3.2, shaded: true, rough: 0.95 })} receiveShadow />
-      <mesh geometry={rock} material={surface('rock', { color: look.rock, tile: 6, shaded: true, rough: 0.88 })} castShadow receiveShadow />
+      <mesh geometry={rock} material={surface('rock', { color: look.rock, tile: 6, shaded: true, rough: 0.88, weathered: true })} castShadow receiveShadow />
+      <mesh geometry={hem} material={HEM} receiveShadow />
       {shards && shine && <mesh geometry={shards} material={shine} castShadow />}
       {grass && <primitive object={grass} />}
       <group position={[LAMP_AT.x, top, LAMP_AT.z]}>

@@ -25,7 +25,7 @@ interface Dress {
   readonly shards: string | null;
 }
 export const DRESS: Readonly<Record<Land, Dress>> = {
-  meadow: { bare: '#8A7A4C', green: '#4F8F2E', brim: '#6FA63A', rock: '#C9BEAC', grass: 1, tips: ['#9CCB3E', '#C8D96A'], trees: ['oak-0', 'birch-1', 'oak-2', 'birch-3'], tall: [6, 9], shards: null },
+  meadow: { bare: '#8A7A4C', green: '#4F8F2E', brim: '#6FA63A', rock: '#CDC6D2', grass: 1, tips: ['#9CCB3E', '#C8D96A'], trees: ['oak-0', 'birch-1', 'oak-2', 'birch-3'], tall: [6, 9], shards: null },
   snow: { bare: '#C9D6E2', green: '#EEF5FB', brim: '#FFFFFF', rock: '#B4BECC', grass: 0.16, tips: ['#B9CBB8', '#DDE8E4'], trees: ['snowpine-0', 'snowpine-2', 'snowpine-1', 'pine-1'], tall: [7, 11], shards: '#9FE3FF' },
   ember: { bare: '#8A6A5A', green: '#5E4A44', brim: '#A0674A', rock: '#8A7468', grass: 0.12, tips: ['#C98A3A', '#8A5A34'], trees: ['snag-0', 'snag-1', 'snag-2'], tall: [5, 8], shards: '#FF7A2A' },
   autumn: { bare: '#8C6A3A', green: '#A8882E', brim: '#C79B36', rock: '#C2A88C', grass: 0.85, tips: ['#E3B23C', '#D9772E'], trees: ['maple-0', 'maple-2', 'maple-1', 'birch-2'], tall: [6, 9], shards: null },
@@ -71,6 +71,26 @@ export function rockOf(isle: Isle) {
   const g = shapeOf({ position: at, color }, index).toNonIndexed();
   g.computeVertexNormals();
   return g;
+}
+/** What hangs over its edge: long grass in clumps, and roots. Without it an island was a green lid on a bowl. */
+export function hemOf(isle: Isle) {
+  const look = DRESS[isle.land], rnd = seeded(isle.seed * 7 + 5), at: number[] = [], normal: number[] = [], color: number[] = [], index: number[] = [], p = isle.seed % 53;
+  const top = new THREE.Color(look.brim), tips = look.tips.map((h) => new THREE.Color(h)), earth = new THREE.Color('#5A4230'), BLADES = 3200;
+  for (let i = 0; i < BLADES; i++) {
+    // By steps all round it, so that the first few hundred of them are the whole edge, thinner.
+    const a = ((((i * 1117) % BLADES) + rnd()) / BLADES) * Math.PI * 2, R = edgeOf(isle, a), root = i % 14 === 7, clump = smoothstep(0.1, 0.9, 0.5 + 0.35 * Math.sin(a * 23 + p) + 0.3 * Math.sin(a * 61 + p * 2));
+    const wide = root ? 0.02 + 0.035 * rnd() : 0.022 + 0.045 * rnd(), long = root ? 1 + 2.4 * rnd() ** 2 : (0.25 + 1.5 * clump) * (0.45 + 0.75 * rnd()), over = root ? 0.5 : 0.35 + 0.7 * rnd(), sway = (rnd() - 0.5) * 0.7;
+    const y = (groundAt(isle, Math.sin(a) * (R - 0.3), Math.cos(a) * (R - 0.3)) ?? -0.5) + (root ? -0.4 : 0.1), tone = 0.7 + 0.5 * rnd(), first = at.length / 3;
+    _d.copy(tips[0]!).lerp(tips[1]!, rnd() ** 2);
+    // Out over the brim in a bow, and down.
+    for (let k = 0; k <= 3; k++) {
+      const q = k / 3, out = -0.3 + (over + 0.3) * Math.sin(Math.min(1, q * 1.35) * 1.57), w = (wide * (1 - q ** 2 * 0.92)) / R, h = y + (root ? 0 : 0.16 * Math.sin(Math.min(1, q * 2) * 3.14)) - long * q * q;
+      _c.copy(root ? earth : top).lerp(root ? earth : _d, q * 0.8).multiplyScalar(tone * (0.62 + 0.38 * q));
+      for (const s of [-1, 1]) { const t = a + s * w + (sway * q * q) / R; at.push(Math.sin(t) * (R + out), h, Math.cos(t) * (R + out)); normal.push(Math.sin(t) * 0.6, 0.8, Math.cos(t) * 0.6); color.push(_c.r, _c.g, _c.b); }
+      if (k) { const o = first + k * 2; index.push(o - 2, o, o - 1, o - 1, o, o + 1); }
+    }
+  }
+  return shapeOf({ position: at, normal, color }, index); // its blades look to the sky, whichever way they hang
 }
 /** What is solid of an island: its ground, and its rock so far that nobody runs in under it. */
 export function solidOf(isle: Isle): [Float32Array, Uint32Array] {
