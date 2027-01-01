@@ -11,7 +11,7 @@
     "@react-three/fiber": "^9.8.2",
     "@react-three/rapier": "^2.2.0",
     "@simplewebauthn/server": "^14.2.1",
-    "@vercel/functions": "^4.0.7",
+    "@vercel/functions": "^4.0.8",
     "framer-motion": "^14.14.0",
     "mediabunny": "^1.66.8",
     "miniplex": "^2.0.0",
@@ -20,7 +20,7 @@
     "simplex-noise": "^4.0.3",
     "three": "^0.188.0",
     "ws": "^8.23.4",
-    "zustand": "^5.1.0"
+    "zustand": "^5.1.1"
   },
   "scripts": {
     "prepare": "[ -n \"$GITHUB_ACTIONS\" ] || git config core.hooksPath || git config core.hooksPath .githooks; node scripts/dev/names.mjs || true",
