@@ -1,0 +1,32 @@
+ok   foes-settler-answers (6 s in 41) nobody can hurt a settler: three blows get three answers, and the fourth a few coins
+       4s fell: {"at":[10.5,53,10.5],"health":"300/315","alive":false,"level":8,"coins":796,"day":true,"night":3,"story":{"index":3},"missionHere":"pup","goal":null,"record":{"heard":false,"seen":true,"found":true,"pack":true,"pet":true,"done":true,"way":7,"calm":3},"foes":[],"panel":[]}
+ok   foes-husk-slam (13 s in 13) a Husk has two blows: a swing, and a slam that costs far more and that a step back escapes {"falls":[10,12,10,12,17],"acts":["swing","lunge","close","slam"]}
+       10s fell: {"at":[131.5,47.7,83.6],"health":"410/410","alive":false,"level":12,"coins":5,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ODD  foes-bind-starlit (22 s in 39) a starlit creature is told of as it comes near, outlives the blow that would have felled it, and once bound its card, its name, the save and the Field Guide say that it is starlit
+::warning title=foes-bind-starlit (keys)::no card of a starlit one
+ok   foes-bind-says-full (4 s in 7) Bind with a full squad says so, and there is a way to let one go {"said":["notice.squad.home: Husk lives in your village now"]}
+       32s fell: {"at":[131.4,47.7,83.1],"health":"330/330","alive":false,"level":8,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   foes-skill-slagrunner (3 s in 6) a slagrunner in the squad goes at who is near and runs through both and leaves them burning
+       36s fell: {"at":[131.5,47.7,83.5],"health":"250/250","alive":false,"level":4,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   foes-skill-jackalumen (1 s in 3) a jackalumen in the squad goes at who is near and strikes one after the other in one leap
+       39s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 3.4 m","zombie 3.7 m"],"panel":[]}
+ok   foes-creature-at-home (2 s in 4) a wild creature struck near the fire by day fights back and does not walk off to be cut down
+       40s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 3.1 m","zombie 3.7 m"],"panel":[]}
+ok   foes-pup-howl (1 s in 2) a grown pup howls lightning down on those round it
+       41s fell: {"at":[2.4,52.9,4],"health":"404/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["frostkit 0.9 m"],"panel":[]}
+ok   foes-lair-early (11 s in 14) the lair says something to who comes there too early {"said":["notice.dragonSleeps: The dragon is fast asleep. Come back at level 5, and it will wake!","notice.achievementUnlocked: New feat: Soulbound"]}
+       42s fell: {"at":[131.5,47.7,83.5],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":["zombie 4.1 m","zombie 5.3 m","zombie 5.3 m","zombie 5.9 m"],"panel":[]}
+ok   foes-dragon-great-rune (8 s in 10) the great rune the hero wears comes against the dragon alone as well
+       53s fell: {"at":[711,42.2,711],"health":"250/250","alive":false,"level":4,"coins":0,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   foes-dragon-behind-stone-giant (11 s in 13) an old stone between them stops the great blow of a giant, and in the open it hurts the dragon {"open":12,"behind":0}
+       61s fell: {"at":[710.3,42.2,709.8],"health":"366/410","alive":false,"level":12,"coins":0,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":["dragon 7.1 m"],"panel":[]}
+ok   foes-dragon-behind-stone-meteor (9 s in 10) an old stone between them stops a meteor, and in the open it hurts the dragon {"open":9,"behind":0}
+       72s fell: {"at":[691.4,42.2,717.8],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":["dragon 3.2 m"],"panel":[]}
+ok   foes-dragon-strikes-stone (46 s in 37) an old stone between them stops the dragon's bite, tail, breath, roar and fireballs, and in the open each hurts the hero {"bite":{"open":38,"behind":0},"tailSweep":{"open":27,"behind":0},"breath":{"open":28,"behind":0},"roar":{"open":29,"behind":0},"fireball":{"open":44,"behind":0}}
+       81s fell: {"at":[690.9,42.2,719.3],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":["dragon 4.7 m"],"panel":[]}
+ok   foes-relight (9 s in 11) with a Husk at the hero the press beside a fire that is out says why it stays out, and lights it once the Husk is gone
+       127s fell: {"at":[690.9,42.2,719.3],"health":"410/410","alive":false,"level":12,"coins":0,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":["dragon 2.6 m"],"panel":[]}
+ok   foes-captain-by-ally (12 s in 16) the night's captain, struck by the hero and felled by the hero's own creature, pays its XP and its relic, and the sun rises
+       136s fell: {"at":[-0.9,52.9,-1.8],"health":"399/410","alive":false,"level":12,"coins":0,"day":false,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   foes-creature-grows (9 s in 9) the victory that makes a creature grow is followed, once nobody is left to fight, by its change: filmed, all of it light for a moment, and then the next of its line walks there
+       148s fell: {"at":[131.4,47.6,83.7],"health":"410/410","alive":false,"level":12,"coins":67,"day":true,"night":2,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
