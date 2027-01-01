@@ -3,8 +3,9 @@
 
 The letters are polygons below. Each pixel's height is a chisel cut that rises from the letter's edge, its normal comes
 from that height, and it is lit twice: by the night sky (cool, from above) and by the fire that burns on the I, which is a
-brazier (warm, a point light, falling off with distance). Two pictures come out, stone.webp (the letters under the sky) and
-fire.webp (what the fire adds), so the page can let the fire breathe by changing one opacity.
+brazier (warm, a point light, falling off with distance). Two pictures come out, last-fire-stone.webp (the letters under the sky) and
+last-fire-glow.webp (what the fire adds), so the page can let the fire breathe by changing one opacity. Other letters or another shape get other
+names: the service worker shows a returning player the file they have under the old one (src/pwa/sw.js).
 
     python3 scripts/assets/wordmark.py [out-dir] [width-px]     needs numpy, scipy and Pillow
 """
@@ -129,7 +130,7 @@ import os
 os.makedirs(OUT, exist_ok=True)
 rgb = np.where(face[..., None], base, sidec)
 alpha = (face | side).astype(float)
-a = out(rgb, alpha, 'wordmark-stone', 76)
+a = out(rgb, alpha, 'last-fire-stone', 76)
 # Its soft shadow, a fifth wider and three fifths taller than the letters' picture (ui/title/Wordmark.tsx): a small picture, for a blur of the browser's own takes it eight programs.
 wide, tall, k = a.width * 1.2, a.height * 1.6, a.width / 500
 under = Image.new('L', (int(wide), int(tall)), 0)
@@ -140,5 +141,5 @@ dark[..., 3] = np.asarray(under.filter(ImageFilter.GaussianBlur(18 * k)).resize(
 Image.fromarray(dark, 'RGBA').save('src/ui/title/wordmark-shade.webp', quality=50, method=6, alpha_quality=80)
 glow = np.where(face, warm, np.where(side, side_n * 0.9, 0))
 hot = firec + (srgb('#FFE3A6') - firec) * np.clip(glow - 0.75, 0, 1)[..., None]
-b = out(np.where(alpha[..., None] > 0, hot, firec), np.clip(glow, 0, 1) * 0.92, 'wordmark-fire', 45, 0.5)
+b = out(np.where(alpha[..., None] > 0, hot, firec), np.clip(glow, 0, 1) * 0.92, 'last-fire-glow', 45, 0.5)
 print(f'{w // SS}x{h // SS} flame at {fx / W:.4f},{fy / H:.4f} of the picture; letters {PAD / W:.4f}..{1 - PAD / W:.4f}')

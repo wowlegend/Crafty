@@ -219,7 +219,7 @@ const isNodeAddon = (id) => {
 const THREE_GLTF_LOADER = /node_modules[\\/]three[\\/]examples[\\/]jsm[\\/](loaders[\\/]GLTFLoader|libs[\\/]meshopt_decoder\.module)\.js$/;
 const fontsCss = readFileSync(new URL('./src/theme/fonts.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 const BOOT_FONTS = [...new Set([...fontsCss.matchAll(/url\(\s*(?:'(\/fonts\/[^']+)'|"(\/fonts\/[^"]+)"|(\/fonts\/[^)\s]+))\s*\)/g)].map((m) => m[1] ?? m[2] ?? m[3]))];
-const PRECACHE_PUBLIC = [...BOOT_FONTS, '/brand/wordmark-stone.webp', '/brand/wordmark-fire.webp', '/manifest.webmanifest', '/face-16.png', '/face-32.png', '/face-96.png', '/apple-touch-icon.jpg', '/warden-192.webp', '/warden-512.webp', '/warden-round-512.webp'];
+const PRECACHE_PUBLIC = [...BOOT_FONTS, '/brand/last-fire-stone.webp', '/brand/last-fire-glow.webp', '/manifest.webmanifest', '/face-16.png', '/face-32.png', '/face-96.png', '/apple-touch-icon.jpg', '/warden-192.webp', '/warden-512.webp', '/warden-round-512.webp'];
 export function serviceWorker({ publicDir = PUBLIC, publicFiles = PRECACHE_PUBLIC, workerSource = new URL('./src/pwa/sw.js', import.meta.url) } = {}) {
     const inPublic = (f) => new URL(`.${f}`, `${publicDir.href.replace(/\/?$/, '/')}`);
     const onDisk = (p) => (p instanceof URL ? fileURLToPath(p) : p);
