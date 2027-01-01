@@ -14,8 +14,9 @@ import { WIND_DIR } from './wind.ts';
 
 // render/seaOfMist.ts drawn: one sheet of rings round the eye, from the farthest in, so that crest lies over crest with soft edges.
 
-const much = uniform(0), under = uniform(0), eyeXZ = uniform(new THREE.Vector2()), run = uniform(new THREE.Vector3()), sunDir = uniform(new THREE.Vector3(0, 1, 0)), glow = uniform(new THREE.Color());
+const much = uniform(0), under = uniform(0), level = uniform(0), eyeXZ = uniform(new THREE.Vector2()), run = uniform(new THREE.Vector3()), sunDir = uniform(new THREE.Vector3(0, 1, 0)), glow = uniform(new THREE.Color());
 
+/** `level`: how near the eye is to its top, 1 to 0 from half a metre off to five. */
 /** Its height over the mean at a place, metres: the long swell, and the heads that stand on it; and the curls of those, seen close by. */
 const swell = (xz: Vec2) => billowNode(vec3(xz.add(run.xy).div(370), run.z)).x.sub(0.6).mul(13);
 const heads = (xz: Vec2) => { const b = billowNode(vec3(xz.add(run.xy.mul(1.7)).div(118), run.z.mul(2.3))); return b.x.sub(0.6).mul(11).add(b.y.sub(0.6).mul(2.2)); };
@@ -82,9 +83,11 @@ function look() {
     const thick = float(1).sub(mix(exp(down.negate()), exp(up.negate()), smoothstep(under.mul(-0.03), under.oneMinus().mul(0.02).add(0.0005), dir.y)));
     // From beneath it is a roof that the light comes through, brightest where it is thin.
     rgb.assign(mix(rgb, pale(sky.shade.add(sky.sunlit.mul(0.45)) as unknown as Vec3, 0.35).mul(lift.oneMinus().mul(0.5).add(0.72)), under));
+    // Its top is no floor but metres of thinning air: level with the eye it is a veil close by, or it lies between the trunks in white bars with ruled edges.
+    const veil = mix(float(1), smoothstep(30, 260, d).mul(0.75).add(0.25).mul(edge.mul(0.6).add(0.4)), level).toVar();
     // It thins in holes and does not fade as one sheet.
     const whole = smoothstep(much.oneMinus().mul(1.2).sub(0.25), much.oneMinus().mul(1.2).add(0.1), lift);
-    return vec4(throughAirNode(rgb, p, cameraPosition), thick.mul(edge.mul(0.4).add(0.6)).mul(whole).mul(smoothstep(0.8, 5, d)).mul(smoothstep(3300, 2500, d)).mul(clamp(much.mul(4), 0, 1)).mul(under.mul(0.12).oneMinus()));
+    return vec4(throughAirNode(rgb, p, cameraPosition), thick.mul(veil).mul(edge.mul(0.4).add(0.6)).mul(whole).mul(smoothstep(0.8, 5, d)).mul(smoothstep(3300, 2500, d)).mul(clamp(much.mul(4), 0, 1)).mul(under.mul(0.12).oneMinus()));
   })();
   return m;
 }
@@ -99,7 +102,7 @@ export class MistSea {
     const now = driveSea(share, eye.y);
     this.mesh.visible = now.much > 0.01;
     if (!this.mesh.visible) return;
-    much.value = now.much; under.value = now.under;
+    much.value = now.much; under.value = now.under; level.value = 1 - THREE.MathUtils.smoothstep(Math.abs(eye.y - now.top), 0.5, 5);
     this.mesh.position.set(eye.x, now.top, eye.z); eyeXZ.value.set(eye.x, eye.z);
     run.value.x -= WIND_DIR[0] * delta * 0.9; run.value.y -= WIND_DIR[1] * delta * 0.9; run.value.z = (run.value.z + delta * 0.0035) % 10;
     sunDir.value.set(f.sunDir[0], Math.max(f.sunDir[1], 0.06), f.sunDir[2]).normalize();
