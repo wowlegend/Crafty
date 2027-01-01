@@ -3,8 +3,8 @@
 import { DoubleSide } from 'three';
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
 import { Fn, abs, clamp, cos, attribute, bumpMap, cameraWorldMatrix, dot, float, fract, max, min, mix, normalView, normalize, positionGeometry, positionViewDirection, pow, reflect, sin, smoothstep, texture, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
-import { grain, SPAN } from '../../render/grain.ts';
-import { clock, cracks, fbm } from '../../render/molten.ts';
+import { grain, SPAN, cracks, fbm } from '../../render/grain.ts';
+import { clock } from '../../render/molten.ts';
 import { PREMULTIPLIED } from '../../render/hazardMarkMaterial.ts';
 import { photograph } from '../../render/surface.ts';
 import { skyAlong } from '../../render/waterNodes.ts';

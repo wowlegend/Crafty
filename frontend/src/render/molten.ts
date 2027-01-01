@@ -3,9 +3,9 @@
 // differs from one to the next is read off its mesh (`userData`).
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, type Node } from 'three/webgpu';
-import { Discard, Fn, If, abs, clamp, exp, float, fwidth, length, max, mix, normalView, normalize, positionGeometry, positionView, positionWorld, pow, sin, smoothstep, texture, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { Discard, Fn, If, abs, clamp, exp, float, fwidth, length, max, mix, normalView, normalize, positionGeometry, positionView, positionWorld, sin, smoothstep, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { worldNow } from '../game/worldClock.ts';
-import { grain, SPAN } from './grain.ts';
+import { cracks, fbm } from './grain.ts';
 import { PREMULTIPLIED } from './hazardMarkMaterial.ts';
 import { lightOnPuffs } from './hazardPuffMaterial.ts';
 import { once } from '../utils/once.ts';
@@ -14,9 +14,6 @@ export const own = (name: string, fallback: number) => uniform(fallback).onObjec
 /** World seconds, which a hitstop holds, wrapped so that they stay exact on the card. */
 export const clock = uniform(0).onRenderUpdate(() => (worldNow() / 1000) % 3600);
 const sky = uniform(new THREE.Vector3(1, 1, 1)).onRenderUpdate((_, n) => { lightOnPuffs(n.value); });
-export const fbm = (p: Node<'vec2'>) => texture(grain(), p.div(SPAN)).level(0).g;
-/** Bright along the noise's middle height: a crack. `thin` sharpens it. */
-export const cracks = (n: Node<'float'>, thin: number) => pow(float(1).sub(abs(n.mul(2).sub(1))), thin);
 /** Molten stone by its heat, 0 to 1: a dull red, orange, a white yellow. */
 const molten = (h: Node<'float'>) => mix(mix(vec3(0.5, 0.018, 0.003), vec3(1.5, 0.27, 0.03), smoothstep(0.1, 0.55, h)), vec3(2.3, 1.05, 0.24), smoothstep(0.62, 1, h));
 

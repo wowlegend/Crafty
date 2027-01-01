@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { Fn, abs, attribute, cameraViewMatrix, clamp, float, mix, normalView, normalize, positionView, positionWorld, pow, smoothstep, sqrt, varying, vec2, vec3, vec4 } from 'three/tsl';
-import { clock, fbm } from '../../render/molten.ts';
+import { clock } from '../../render/molten.ts';
+import { fbm } from '../../render/grain.ts';
 
 /** How far the soft of it reaches from its middle, and the burst at a glass, m. */
 export const BEAM_M = 0.3, FLARE_M = 0.5;

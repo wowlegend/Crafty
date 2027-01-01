@@ -5,11 +5,12 @@ import {
   cameraWorldMatrix, modelViewMatrix, positionGeometry, pow, select, sin, smoothstep, uniform, uniformArray, varying, vec2, vec3, vec4,
 } from 'three/tsl';
 import * as THREE from 'three';
+import { cracks, fbm } from './grain.ts';
 import { sight } from './seeThroughNode.ts';
 
 // hazardMarkMaterial.ts: the monsters' marks on the ground (systems/MobHazardSystem.tsx): every ring, lane and burning patch is one
 // sheet of one mesh (groundDrape.ts lays them), drawn from its cell and its slot's numbers. Danger is one language: hot red-orange,
-// an outline at the full reach from the first moment, a fill that meets it at the strike, and a low wall of light on the rim, which
+// an outline at the full reach from the first moment, ground that cracks open with fire under it until it meets that outline at the strike, and a low wall of light on the rim, which
 // is what an eye near the ground sees of a ring ten metres off. Colours leave here multiplied by their own opacity, so a mark both
 // covers bright grass by day and glows by night.
 
@@ -105,31 +106,35 @@ export function makeHazardMarkMaterial(): HazardMaterial<MarkUniforms> {
       a.assign(1);
       cover.assign(max(charred.mul(0.78), rim.mul(0.85)));
     }).Else(() => {
-      const rim = float(0).toVar();
-      const inside = float(0).toVar();
-      const behind = float(0).toVar();
-      const mark = float(0).toVar();
+      const off = float(0).toVar(), behind = float(0).toVar(), step = float(0).toVar(), run = float(0).toVar();
       If(vMark.x.greaterThan(1.5), () => {
-        const w = max(0.09, max(pa, pb).mul(1.5));
-        rim.assign(float(1).sub(smoothstep(w.mul(0.6), w.mul(1.4), min(reach.sub(abs(vCell.y)), min(vCell.x, vMore.x.sub(vCell.x))))));
+        step.assign(max(pa, pb));
+        off.assign(min(reach.sub(abs(vCell.y)), min(vCell.x, vMore.x.sub(vCell.x))));
         behind.assign(vMore.x.mul(fill).sub(vCell.x));
-        inside.assign(smoothstep(pa.negate(), pa, behind));
-        const c = fract(vCell.x.add(abs(vCell.y).mul(0.9)).div(1.7).sub(uTime.mul(0.9)));
-        mark.assign(smoothstep(0.5, 0.62, c).mul(float(1).sub(smoothstep(0.86, 0.98, c))).mul(inside.mul(0.3).add(0.16)));
+        // Heat runs along the cracks the way the blow will go.
+        run.assign(pow(fract(uTime.mul(1.1).sub(vCell.x.div(3.4))), 3));
       }).Else(() => {
-        const w = max(0.1, px.mul(1.6));
-        rim.assign(float(1).sub(smoothstep(w.mul(0.6), w.mul(1.4), reach.sub(out1))));
+        step.assign(px);
+        off.assign(reach.sub(out1));
         behind.assign(reach.mul(fill).sub(out1));
-        inside.assign(smoothstep(px.negate(), px, behind));
+        run.assign(pow(fract(uTime.mul(0.8).sub(out1.div(3.4))), 3));
       });
-      cover.assign(rim.mul(0.4).add(0.55));
-      const edge = inside.mul(exp(max(behind, 0).mul(-2.4))).toVar();
-      a.assign(max(rim.mul(0.95), mark.add(0.07).add(inside.mul(n.mul(0.2).add(0.05))).add(edge.mul(0.42))));
+      // The ground breaks where the blow will land: cracks with fire under them as far as it has filled, a first glow in them ahead of that, scorched earth between.
+      behind.addAssign(n.sub(0.5).mul(0.9).mul(smoothstep(0, 0.6, off)));
+      const inside = smoothstep(step.negate().sub(0.06), step.add(0.06), behind).toVar(), edge = inside.mul(exp(max(behind, 0).mul(-2.2))).toVar();
+      const w = max(0.085, step.mul(1.5)).toVar(), rim = float(1).sub(smoothstep(w.mul(0.6), w.mul(n.mul(1.3).add(1)), off)).toVar(), near = exp(max(off, 0).mul(-2.8)).toVar();
+      const at = vCell.xy.add(vMore.z.mul(23)).toVar(), broad = cracks(fbm(at.mul(0.85)), 15).toVar(), fine = cracks(fbm(at.mul(2.3).add(5)), 9);
+      const open = broad.add(fine.mul(0.45)).min(1.2).mul(inside.mul(0.85).add(run.mul(0.35)).add(near.mul(0.3)).add(0.14)).toVar();
+      const light = mix(vec3(0.95, 0.045, 0.01), vec3(1.25, 0.42, 0.08), clamp(open.add(edge.mul(0.5)), 0, 1)).mul(open.mul(1.35).add(edge.mul(0.34)).add(near.mul(n.mul(0.3).add(0.12))).add(inside.mul(0.05)))
+        .add(vec3(1.15, 0.13, 0.025).mul(rim));
+      color.assign(light);
+      a.assign(1);
+      cover.assign(clamp(rim.mul(0.85).add(inside.mul(n.mul(0.3).add(0.34))).add(open.mul(0.5)).add(0.05), 0, 0.9));
       If(flash.greaterThan(0), () => {
         a.assign(smoothstep(0, 0.35, n.mul(0.8).add(flash.mul(1.1)).sub(0.72)).mul(flash.mul(0.65).add(0.35)));
+        color.assign(mix(vec3(1, 0.1, 0.02), vec3(1.2, 0.42, 0.08), flash).mul(flash.mul(1.4).add(0.95)));
+        cover.assign(0.6);
       });
-      const hot = clamp(edge.mul(0.9).add(rim.mul(0.3)).add(flash), 0, 1);
-      color.assign(mix(vec3(0.95, 0.028, 0.008), vec3(1, 0.2, 0.03), hot).mul(edge.mul(0.6).add(flash.mul(1.4)).add(0.95)));
     });
     a.assign(min(a, 1).mul(vMark.w).mul(mix(1, smoothstep(0.32, 0.74, length(vStep)), sight.w)));
     // A lens low in the grass is under the sheet, and from there it stood across the picture as a wall. (A lane's corners run the other way about.)

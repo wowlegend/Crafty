@@ -1,7 +1,8 @@
 // markLook.ts: how the dragon's marks on the ground look.
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { Fn, abs, atan, clamp, exp, float, fract, fwidth, length, materialOpacity, max, min, mix, modelScale, positionGeometry, positionWorld, smoothstep, varying, vec2, vec3, vec4 } from 'three/tsl';
-import { clock, cracks, fbm } from '../render/molten.ts';
+import { clock } from '../render/molten.ts';
+import { cracks, fbm } from '../render/grain.ts';
 import { PREMULTIPLIED } from '../render/hazardMarkMaterial.ts';
 
 /** What a mark on the ground is drawn as (marks.ts DECAL_GEOMETRY): the danger language of the monsters' own marks (render/hazardMarkMaterial.ts), a rim at the full reach
