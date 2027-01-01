@@ -29,7 +29,8 @@ import { useWonGear } from '../wonGear.ts';
 import { useWonderNews } from '../wonderNews.ts';
 import { useCratesWon } from '../../store/crateWon.ts';
 
-const SHOWN_S = 6, WITH_A_CHOICE_S = 10, LOOK_MS = 200, MOST = 6;
+/** With a choice on it the card stands aside after its moment: for ten seconds it covered what a boy walked through (playtest, 1 Jan 2027). */
+const SHOWN_S = 5, WITH_A_CHOICE_S = 11, ASIDE_S = 7, LOOK_MS = 200, MOST = 6;
 /** What a line of the creatures' own words says, or nothing while they have not come (creatures/creatureChunk.ts). */
 const said = (t: Say, key: string, vars?: Record<string, string | number>) => { const line = t(key as Line, vars); return line === key ? '' : line; };
 
@@ -65,7 +66,7 @@ const calm = (s: GameState) => !inTrouble() && !useWonGear.getState().up && !use
 export function FriendCard() {
   const t = useT(), keys = useHudMode() === 'keys', { up } = useFriendNews();
   const home = useGameStore((s) => s.home), squad = useGameStore((s) => s.squad), binds = useGameStore((s) => s.binds);
-  const [hidden, setHidden] = useState(inTrouble);
+  const [hidden, setHidden] = useState(inTrouble), [aside, setAside] = useState(false);
   useEffect(() => {
     const id = setInterval(() => {
       const w = useFriendNews.getState(), trouble = inTrouble();
@@ -73,12 +74,14 @@ export function FriendCard() {
       if (w.up) {
         if (trouble) return; // it is told again once the fight is over: it is news once in a life
         left -= LOOK_MS / 1000;
+        setAside(!!w.up.home && left < ASIDE_S);
         if (left <= 0) useFriendNews.setState({ up: null });
         return;
       }
       const [next, ...waiting] = w.waiting;
       if (!next || !calm(useGameStore.getState())) return;
       left = next.home ? WITH_A_CHOICE_S : SHOWN_S;
+      setAside(false);
       useFriendNews.setState({ waiting, up: next });
       const { x, y, z } = playerPoint(useGameStore.getState().playerPosition), play = useGameStore.getState().playSpatialSound;
       play?.('rareDrop', [x, y, z], isCreature(next.type) && CREATURES[next.type].legend ? 0.8 : 1, 10);
@@ -98,7 +101,7 @@ export function FriendCard() {
   const stays = up.home && squad.length >= squadCap(binds) ? squad[whoStays(squad)] : null;
   const kind = up.kind === 'grown' ? t('friend.grown', { from: t(`mob.${up.from}.one` as Line) }) : up.kind === 'fused' ? t('friend.fused') : c?.legend ? t('friend.legend') : up.starlit ? t('friend.starlit', { n: ONE_IN }) : t(up.home ? 'friend.home' : 'friend.joined');
   return (
-    <div data-testid="friend-card" data-friend={up.type} data-kind={up.kind} data-legend={c?.legend || up.starlit || undefined} className={`friend ${c ? `text-spell-${c.element}` : 'text-[rgb(var(--ui-magic))]'}`}>
+    <div data-testid="friend-card" data-friend={up.type} data-kind={up.kind} data-legend={c?.legend || up.starlit || undefined} data-aside={aside || undefined} className={`friend ${c ? `text-spell-${c.element}` : 'text-[rgb(var(--ui-magic))]'}`}>
       <div className="friend-art">
         <i className="friend-rays" />
         {up.from && <div className="friend-was"><Portrait id={up.from} starlit={up.starlit} size={240} /></div>}
@@ -113,7 +116,7 @@ export function FriendCard() {
         {!up.home && carries(up.type) && <p>{t('friend.rides')}</p>}
         {up.home && atHome({ home }, up) >= 0 && (
           <button type="button" data-touch-btn data-testid="friend-along" className="prize-wear" {...onTap(() => { along(); })}>
-            {keys && <Key>U</Key>}{stays ? t('friend.along', { name: t(`mob.${stays.type}.one` as Line) }) : t('friend.along.free')}
+            {keys && <Key>U</Key>}{stays ? t('friend.along', { name: stays.name ?? t(`mob.${stays.type}.one` as Line) }) : t('friend.along.free')}
           </button>
         )}
       </div>

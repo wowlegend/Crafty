@@ -1,14 +1,17 @@
 // deep.ts: the steps of the dark in the running game (game/dark.ts). A press on the page is a request, and the world's leader writes it, by day alone; a night
-// held for the first time on a step is told and paid on every page, each to its own player.
+// held for the first time on a step is told and paid on every page, each to its own player. Strength opens steps as a held night does: whoever has outgrown the
+// nights they hold need not wait for one a day.
 import type { StoreApi } from 'zustand';
 import type { Flat } from '../types/place.ts';
 import type { GameState } from '../store/gameState.ts';
 import { picked, prizeOf, STEPS } from '../game/dark.ts';
 import { owePrize } from '../game/crates.ts';
 import { HEARTH_BRAZIER, HEARTH_Y } from '../world/homeAnchor.ts';
+import { players as everyone } from '../net/players.ts';
 import { GameMethods } from '../GameMethods.ts';
-import { onAct } from '../net/role.ts';
+import { leadsWorld, onAct } from '../net/role.ts';
 import { show } from '../powers/stage.ts';
+import { suitsStep } from './might.ts';
 
 /** Whoever chooses stands by the fire: this near, metres, for one whose word came by a slow line. */
 const BY_FIRE_M = 14;
@@ -22,6 +25,15 @@ export function morningWord(s: Pick<GameState, 'dark' | 'nightCount'>): 'dark.fi
 /** Whether `now` is `was` after a night was held on a step for the first time: anything else that writes it is a load or a pick. */
 const opens = (was: GameState, now: GameState) => now.dark.held.length === was.dark.held.length + 1 && now.worldSeed === was.worldSeed && now.nightCount === was.nightCount && !now.isDay && !!now.siege && now.gameStarted;
 
+/** So many steps at once are worth a word. */
+const WORTH_A_WORD = 2;
+/** The dark as the strength of whoever is here opens it, or null: once they have held a night, by day, where nobody else's world it is. */
+function outgrown(s: GameState): GameState['dark'] | null {
+  if (!s.dark.held.length && s.dark.open < 1 || !s.isDay || s.siege || s.dawnRush || s.vigil || !s.gameStarted || !s.worldDrawn || !leadsWorld()) return null;
+  const open = suitsStep(s, everyone());
+  return open > s.dark.open ? { ...s.dark, open } : null;
+}
+
 export function watchDeep(store: Pick<StoreApi<GameState>, 'getState' | 'setState' | 'subscribe'>, { fellAt }: { fellAt: () => Flat }) {
   onAct('night.dark', (a, by) => {
     const s = store.getState(), next = picked(s.dark, a?.step);
@@ -29,6 +41,14 @@ export function watchDeep(store: Pick<StoreApi<GameState>, 'getState' | 'setStat
     store.setState({ dark: next });
   });
   return store.subscribe((s, was) => {
+    if (s.level !== was.level || s.equipment !== was.equipment || s.weaponTemper !== was.weaponTemper || s.maxHealth !== was.maxHealth || s.isDay !== was.isDay || s.worldDrawn !== was.worldDrawn) {
+      const dark = outgrown(s);
+      if (dark) {
+        store.setState({ dark });
+        if (dark.open >= s.dark.open + WORTH_A_WORD) s.addNotification?.('dark.outgrown', 'reward', { vars: { n: dark.open } });
+        return;
+      }
+    }
     if (s.dark === was.dark || !opens(was, s)) return;
     const { step } = s.dark;
     if (s.dark.open > was.dark.open || step >= STEPS) { openedOn = s.nightCount; far = s.dark.open > Math.max(was.dark.open, step + 1); }

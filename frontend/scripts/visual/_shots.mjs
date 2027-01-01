@@ -725,6 +725,33 @@ const flight = `(o) => {
   if (offer) { R.rose ??= o.ms; look(offer, -0.12, 4); if (o.ms > R.rose + 1900) { R.rose = undefined; R.run.use(); } } else if (way) { R.came ??= o.ms; look(way, 0.06, 3); key('KeyW', o.ms > R.came + 1500); }
 }`;
 
+/** Two of the beasts have wings (powers/soar.ts): a dragon up from the village gate and round over the valley, down again, and up once more as the hawk. */
+const wings = async ({ S, store, use, clock }) => {
+  const { mobsQuery, ecs } = await use('/src/ecs/world.ts'), rb = S().playerRigidBodyRef.current, cam = S().gameCamera, x = -4, z = 30;
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC && !e.passive) ecs.remove(e);
+  store.setState((s) => ({ ambientGroups: { place: () => null }, _spawnTime: 0, level: 5, ember: 100, activeSpell: 'fireball', controlsSeen: true, controlsCardDone: true, coach: null, hearthLit: true, hearthFlame: 1, questSpine: { ...s.questSpine, held: true } }));
+  rb.setTranslation({ x, y: S().getMobGroundLevel(x, z) + 1.2, z }, true); rb.setLinvel?.({ x: 0, y: 0, z: 0 }, true);
+  cam.rotation.order = 'YXZ'; cam.rotation.set(-0.05, 0, 0);
+  for (let i = 0; i < 20; i++) await clock.step(33);
+  window.__wings = { keys: new Set(), ms: 0, said: [] };
+  window.__film.told = () => window.__wings.said.join('\n');
+};
+const winging = ({ S, store, ms }) => {
+  const C = window.__wings, s = S(), cam = s.gameCamera, p = s.playerRigidBodyRef.current.translation(), dt = Math.min(0.1, Math.max(0, ms - C.ms) / 1000); C.ms = ms;
+  if (ms < 1) return;
+  const key = (code, on) => { if (on === C.keys.has(code)) return; if (on) C.keys.add(code); else C.keys.delete(code); document.body.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code, key: code === 'Space' ? ' ' : code.slice(-1), bubbles: true })); };
+  const within = (a, b) => ms > a * 1000 && ms < b * 1000, high = p.y - s.getMobGroundLevel(p.x, p.z);
+  if (Math.floor(ms / 1000) !== C.at) { C.at = Math.floor(ms / 1000); C.said.push(`${C.at} ${s.activeBeastForm} high ${high.toFixed(1)} at ${p.x.toFixed(0)} ${p.z.toFixed(0)}`); }
+  if (ms > 16800 && !C.bird) { C.bird = true; s.exitBeastForm(); store.setState({ ember: 100, activeSpell: 'lightning' }); }
+  key('KeyR', within(0.5, 0.7) || within(17.2, 17.4));
+  key('KeyW', within(2.4, 16.4) || within(19.2, 40));
+  key('Space', within(2.6, 6.4) || within(8.6, 10) || within(19.3, 24) || within(27, 28.2));
+  const dives = within(12.6, 16.4), up = dives ? -0.62 : within(3, 7) || within(19.6, 24) ? -0.2 : within(24.5, 27) ? -0.34 : -0.14;
+  cam.rotation.x += (up - cam.rotation.x) * Math.min(1, dt * 1.6);
+  const turn = within(6, 12.4) ? 0.24 : within(22, 31) ? -0.22 : 0;
+  C.turn = (C.turn ?? 0) + (turn - (C.turn ?? 0)) * Math.min(1, dt * 1.5); cam.rotation.y += C.turn * dt;
+};
+
 /** On the second island of a day's road (missions/lanterns): the stone king's, or with SIDE 0 the storm bells'. */
 const isleTrial = async ({ S, store, use, clock }) => {
   const SIDE = 1, [{ missionRuns }, { mobsQuery, ecs }] = await Promise.all(['/src/missions/live.ts', '/src/ecs/world.ts'].map(use));
@@ -798,6 +825,7 @@ export const SHOTS = {
   chest: { size: [1280, 720], at: 0.1, weather: 'clear', seconds: 9, ready: chest, each: opening, begin: () => {}, wait: 7000 },
   lockjaw: { size: [1280, 720], at: 0.1, weather: 'clear', seconds: 19, ready: String(chest).replace('wakes = false', 'wakes = true'), each: waking, begin: () => {}, wait: 7000 },
   evening: { size: [1280, 720], at: 0.12, weather: 'fair', seconds: 22, ready: evening, each: evenings, begin: () => {}, wait: 7000 },
+  wings: { size: [1280, 720], at: 0.1, weather: 'fair', seconds: 31, ready: wings, each: winging, begin: () => {}, wait: 9000 },
   crates: { size: [1280, 720], at: 0.12, weather: 'clear', seconds: 18, ready: crates, each: breaking, begin: () => {}, wait: 7000 },
   wonders: { size: [1280, 720], at: 0.12, weather: 'clear', seconds: 40.8, ready: wonders, each: wondering, begin: () => {}, wait: 7000 },
   road: { size: [1280, 720], query: '&road=20829', at: 0.1, weather: 'fair', seconds: 36, ready: road, each: flight, begin: () => {}, wait: 7000 },

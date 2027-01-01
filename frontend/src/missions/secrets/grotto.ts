@@ -13,7 +13,9 @@ import { worldNow } from '../../game/worldClock.ts';
 import type { Line } from '../../i18n/i18n.ts';
 import type { Shared } from './kind.ts';
 
-const TOLD_M = 110, HINT_M = 24, REACH_M = 2.9;
+/** It is told of from so near, with the eye over the water on the side its gap is, and the rock before it: a boy who was told under water, beside another rock, looked for the light
+ *  for a quarter of an hour (playtest, 1 Jan 2027). */
+const TOLD_M = 95, HINT_M = 24, REACH_M = 2.9;
 const COINS = 120, XP = 120;
 const clock = () => worldNow() / 1000;
 /** Where its pearl lies. */
@@ -48,8 +50,11 @@ export function makeGrotto({ say, sound, once, away, later }: Shared) {
       if (near !== was) setStands(near ? [{ x: near.x, z: near.z, half: [14.5, 14.5] }] : [], 'grotto');
       if (taken && taken.key !== near?.key) taken = null;
       if (!near || paid(near) || useGameStore.getState().isAlive === false) return;
-      const d = away(p, near);
-      if (d < TOLD_M && once('grotto seen')) say('secret.grotto.seen');
+      const d = away(p, near), eye = useGameStore.getState().gameCamera?.matrixWorld.elements, gap = fromGrotto(near, { x: -12, y: 3.4, z: 1.2 });
+      if (d < TOLD_M && eye && eye[13] > SEA_LEVEL + 0.4) {
+        const dx = gap.x - eye[12], dz = gap.z - eye[14], l = Math.hypot(dx, dz) || 1, out = { x: (gap.x - near.x) / 12, z: (gap.z - near.z) / 12 };
+        if ((-eye[8] * dx - eye[10] * dz) / l > 0.86 && -(out.x * dx + out.z * dz) / l > 0.3 && once('grotto seen')) say('secret.grotto.seen');
+      }
       if (d < HINT_M && p.y < SEA_LEVEL && once(name(near))) say('secret.grotto.hint');
     },
     reset() { near = taken = null; setStands([], 'grotto'); },

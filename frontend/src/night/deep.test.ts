@@ -55,6 +55,23 @@ it('the first night held opens the choice and brings nothing else', () => {
   expect([crate.mock.calls.length, S().crates.owed, morningWord(S())]).toEqual([0, undefined, 'dark.first']);
 });
 
+it('whoever has outgrown the nights they hold has deeper steps opened by their strength, and is told', () => {
+  const told = vi.fn(), strong: Partial<GameState> = { level: 12, maxHealth: 485, equipment: { ...S().equipment, weapon: 'Giant Everfrost' } };
+  set({ isDay: true, gameStarted: true, worldDrawn: true, nightCount: 2, siege: null, addNotification: told, dark: { step: 0, open: 1, held: [0] } });
+  set({ level: 6, maxHealth: 345 });
+  expect(S().dark.open, 'a sixth level is no stronger than a second night').toBe(1);
+  set(strong);
+  expect(S().dark.open).toBeGreaterThan(2);
+  expect(S().dark.step, 'nobody is taken down there').toBe(0);
+  expect(told).toHaveBeenCalledWith('dark.outgrown', 'reward', { vars: { n: S().dark.open } });
+  const { open } = S().dark;
+  set({ level: 1, maxHealth: 170, equipment: { ...S().equipment, weapon: null } });
+  expect(S().dark.open, 'and it stays open').toBe(open);
+  useGameStore.setState(useGameStore.getInitialState(), true);
+  set({ isDay: true, gameStarted: true, worldDrawn: true, ...strong });
+  expect(S().dark.open, 'not before the first night was held').toBe(0);
+});
+
 it('a save that comes in is no night held', () => {
   set({ isDay: false, nightCount: 3, siege: { night: 3 } as Siege, gameStarted: true, worldSeed: 1, dark: { step: 5, open: 5, held: [4] } });
   set({ worldSeed: 2, nightCount: 12, dark: { step: 5, open: 6, held: [4, 5] } });

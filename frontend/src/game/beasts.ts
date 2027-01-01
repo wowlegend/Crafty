@@ -17,6 +17,8 @@ export interface BeastForm extends CapsuleSize {
   readonly moveMult: number;
   readonly gravityMult: number;
   readonly jumpMult: number;
+  /** What its wings do, for one that has them (powers/soar.ts): how fast it sails and climbs, and how slowly it sinks, m/s. */
+  readonly soars?: { readonly mps: number; readonly climb: number; readonly sinks: number };
 }
 /** The form a player wears, or none. */
 type Worn = Element | null | undefined;
@@ -26,9 +28,9 @@ export type SpellName = Exclude<DamageKind, 'physical'>;
 export const BASE_CAPSULE: CapsuleSize = { halfHeight: 0.5, radius: 0.4 };
 
 export const BEAST_FORMS: Readonly<Record<Element, BeastForm>> = {
-  fire:      { id: 'comet', halfHeight: 0.42, radius: 0.30, damageMult: 1.30, cooldownMult: 0.55, landMs: 0, hide: 0.75, moveMult: 1.40, gravityMult: 1.00, jumpMult: 1.05 },
+  fire:      { id: 'comet', halfHeight: 0.42, radius: 0.30, damageMult: 1.30, cooldownMult: 0.55, landMs: 0, hide: 0.75, moveMult: 1.40, gravityMult: 1.00, jumpMult: 1.05, soars: { mps: 13, climb: 7, sinks: 2.2 } },
   ice:       { id: 'bull',  halfHeight: 0.45, radius: 0.62, damageMult: 2.20, cooldownMult: 1.30, landMs: 130, hide: 0.50, moveMult: 0.70, gravityMult: 1.10, jumpMult: 0.80 },
-  lightning: { id: 'hawk',  halfHeight: 0.62, radius: 0.30, damageMult: 1.25, cooldownMult: 0.70, landMs: 0, hide: 0.75, moveMult: 1.25, gravityMult: 0.55, jumpMult: 1.50 },
+  lightning: { id: 'hawk',  halfHeight: 0.62, radius: 0.30, damageMult: 1.25, cooldownMult: 0.70, landMs: 0, hide: 0.75, moveMult: 1.25, gravityMult: 0.55, jumpMult: 1.50, soars: { mps: 16, climb: 9, sinks: 1.4 } },
   arcane:    { id: 'golem', halfHeight: 0.70, radius: 0.50, damageMult: 2.40, cooldownMult: 1.40, landMs: 130, hide: 0.40, moveMult: 0.60, gravityMult: 1.20, jumpMult: 0.70 },
 };
 

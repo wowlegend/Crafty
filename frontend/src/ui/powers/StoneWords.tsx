@@ -28,8 +28,9 @@ const tone = (c: string) => ({ '--tone': c }) as CSSProperties;
 export function changes(s: Stone, t: (key: Line, vars?: Record<string, string>) => string): { text: string; wakes: boolean; what?: string } | null {
   const { c, stir, had } = s;
   if (isCurse(c)) return { text: t('stones.price'), wakes: false };
-  if (stir.heart) return { text: t('stones.heart', { heart: t(`heart.${stir.heart}`) }), wakes: true, what: t(`heart.${stir.heart}.what`) };
-  if (stir.wakes.length) { const [a, b] = familiesOf(stir.wakes[0]); return { text: t('stones.wakes', { a: t(`family.${a}`), b: t(`family.${b}`), name: t(`bond.${stir.wakes[0]}`) }), wakes: true, what: t(`bond.${stir.wakes[0]}.what`) }; }
+  const sleeps = stir.sleeps.length ? ` \u00B7 ${t('stones.sleeps', { name: t(`bond.${stir.sleeps[0]}`) })}` : ''; // also beside what wakes: a pair that was chosen was broken without a word
+  if (stir.heart) return { text: t('stones.heart', { heart: t(`heart.${stir.heart}`) }) + sleeps, wakes: true, what: t(`heart.${stir.heart}.what`) };
+  if (stir.wakes.length) { const [a, b] = familiesOf(stir.wakes[0]); return { text: t('stones.wakes', { a: t(`family.${a}`), b: t(`family.${b}`), name: t(`bond.${stir.wakes[0]}`) }) + sleeps, wakes: true, what: t(`bond.${stir.wakes[0]}.what`) }; }
   if (had) return { text: had + 1 >= TIERS ? t('stones.whole', { family: t(`family.${familyOf(c)}`) }) : t('stones.greater'), wakes: false };
   const instead = stir.instead ? t('stones.instead', { rune: t(`rune.${stir.instead}`) }) : '';
   if (stir.sleeps.length) return { text: [instead, t('stones.sleeps', { name: t(`bond.${stir.sleeps[0]}`) })].filter(Boolean).join(' \u00B7 '), wakes: false };

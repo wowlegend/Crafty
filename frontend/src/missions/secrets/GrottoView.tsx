@@ -12,7 +12,7 @@ import { water } from '../../render/waterNodes.ts';
 import { worldDelta, worldNow } from '../../game/worldClock.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
 import { SEA_LEVEL } from '../../world/oceanProfile.ts';
-import { INNER, PEARL_AT, SKYLIGHT, type Grotto } from '../../world/grottos.ts';
+import { INNER, PEARL_AT, SKYLIGHT, WAY_IN, type Grotto } from '../../world/grottos.ts';
 import { light, patch, roll } from '../glows.ts';
 import { workOf } from '../halls/quarry.ts';
 import type { Baked } from '../halls/bake.ts';
@@ -24,6 +24,10 @@ import { once } from '../mend/Seal.tsx';
 /** Its rock is solid from this near and stays so for longer: making it takes forty milliseconds, and one sails to and fro there. */
 const NEAR_M = 70, SOLID_M = 110, LET_GO_M = 150;
 const MOTES = 60;
+/** Where the way in opens on the sea, on its own +x. */
+const WAY_FAR = 14;
+/** What rises out of its crown, and is seen from every side; and how far up. */
+const PLUME = 34, RISES_M = 15;
 const halo = once(() => patch(2.4));
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
 
@@ -74,7 +78,7 @@ function Solid({ pieces }: { pieces: Rock['solid'] }) {
 export function BlueGrotto({ at, solid, since = () => -1 }: { at: Grotto; solid: boolean; since?: (g: Grotto) => number }) {
   const [rock, setRock] = useState<{ g: THREE.BufferGeometry; solid: Rock['solid'] } | null>(null), pool = useMemo<Pool>(() => ({ woken: 0, night: 1 }), []), shine = useMemo<Shine>(() => ({ pearl: 1 }), []);
   const stone = useMemo(() => grottoStone(pool), [pool]), shell = useMemo(() => pearlShell(shine), [shine]), inside = useRef<THREE.Group>(null), motes = useRef<THREE.InstancedMesh>(null), glow = useRef<THREE.Mesh>(null), gap = useRef<THREE.Mesh>(null);
-  const m = useMemo(() => ({ shaft: fallingLight(), mote: light('#8FF3FF', 0.8), pearl: light('#9FE6FF', 0.6), gap: light('#3FC8FF', 0.5) }), []);
+  const m = useMemo(() => ({ shaft: fallingLight(), mote: light('#8FF3FF', 0.8), pearl: light('#9FE6FF', 0.6), gap: light('#3FC8FF', 0.5), door: light('#37C4FF', 0.4) }), []), door = useRef<THREE.Mesh>(null), plume = useRef<THREE.InstancedMesh>(null);
   useEffect(() => {
     let on = true, mine: THREE.BufferGeometry | null = null;
     void Promise.all([workOf('grotto'), surfacesHere(['rock'])]).then(([b]) => { if (on) setRock({ g: mine = shape(b), solid: b.solid }); });
@@ -91,7 +95,17 @@ export function BlueGrotto({ at, solid, since = () => -1 }: { at: Grotto; solid:
     // The pearl taken, all the pool wakes: a wave of light that stays.
     pool.woken += ((taken ? 1 : 0) + (taken && ago < 5 ? Math.sin((ago / 5) * Math.PI) * 1.6 : 0) - pool.woken) * ease;
     (water.den.value as THREE.Vector4).w = (0.55 + 0.75 * pool.woken + 0.08 * Math.sin(t * 0.7)) * (dark ? 0.8 : 1);
-    if (gap.current) { gap.current.visible = far > 12; gap.current.quaternion.copy(at_(at)).invert().multiply(camera.quaternion); gap.current.scale.set(0.5 + far * (dark ? 0.012 : 0.003), 1 + far * (dark ? 0.02 : 0.004), 1); m.gap.opacity = dark ? 0.7 : 0.12; }
+    if (gap.current) { gap.current.visible = far > 12; gap.current.quaternion.copy(at_(at)).invert().multiply(camera.quaternion); gap.current.scale.set(0.8 + far * 0.013, 1.7 + far * 0.023, 1); m.gap.opacity = dark ? 0.7 : 0.55; }
+    if (door.current) { door.current.visible = far < NEAR_M; m.door.opacity = 0.42 + 0.1 * Math.sin(t * 1.3); }
+    const up = plume.current;
+    if (up) {
+      _q.copy(at_(at)).invert().multiply(camera.quaternion);
+      for (let i = 0; i < PLUME; i++) {
+        const k = (t * (0.035 + 0.03 * roll(i, 21)) + roll(i, 22)) % 1, a = roll(i, 23) * 6.283 + k * 2.2, r = 0.5 + 1.1 * roll(i, 24) + k * 1.8;
+        up.setMatrixAt(i, _m.compose(_p.set(SKYLIGHT.x + Math.cos(a) * r, 11.5 + k * RISES_M, SKYLIGHT.z + Math.sin(a) * r), _q, _s.setScalar((0.09 + 0.0042 * far) * Math.sin(Math.PI * Math.min(1, k * 1.15)) * (0.5 + roll(i, 25)) * (dark ? 1.2 : 1))));
+      }
+      up.instanceMatrix.needsUpdate = true;
+    }
     if (inside.current) inside.current.visible = far < NEAR_M;
     if (far > NEAR_M) return;
     m.shaft.color.set(dark ? '#8FB4FF' : '#FFF0C8').multiplyScalar(dark ? 0.14 : 0.42);
@@ -112,6 +126,8 @@ export function BlueGrotto({ at, solid, since = () => -1 }: { at: Grotto; solid:
     <group name="blue-grotto" position={[at.x, SEA_LEVEL, at.z]} rotation={[0, at.yaw, 0]}>
       {rock && <mesh geometry={rock.g} material={stone} castShadow receiveShadow />}
       <mesh ref={gap} geometry={halo()} material={m.gap} position={[-12.2, 3.4, 1.2]} renderOrder={4} />
+      <mesh ref={door} geometry={halo()} material={m.door} position={[WAY_FAR, WAY_IN.y, WAY_IN.z]} rotation={[0, Math.PI / 2, 0]} scale={[WAY_IN.wide * 1.7, WAY_IN.high * 1.8, 1]} renderOrder={4} />
+      <instancedMesh ref={plume} args={[halo(), m.mote, PLUME]} frustumCulled={false} renderOrder={4} />
       <group ref={inside}>
         <mesh geometry={shaft()} material={m.shaft} renderOrder={4} />
         <primitive object={shell.group} position={[PEARL_AT.x, PEARL_AT.y - 0.05, PEARL_AT.z]} rotation={[0, -Math.PI / 2 - 0.2, 0]} scale={1.5} />

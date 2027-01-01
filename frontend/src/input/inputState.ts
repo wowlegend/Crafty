@@ -53,6 +53,8 @@ export function setStick(x: number, y: number) {
 
 /** Whether `key` was pressed since the last call for it. */
 export const takePress = (key: Intent) => _pressed.delete(key);
+/** A press that the game makes for the hand: the kite opens under who loses their wings in the air (player/roar.ts). */
+export const givePress = (key: Intent) => { _pressed.add(key); };
 
 /** The verbs a tap is enough for. The kite and the hook take their own presses (travel/playerTravel). */
 const TAPPED: readonly Intent[] = ['jump', 'dodge', 'roar', 'snare'];
