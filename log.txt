@@ -1,0 +1,9 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+  ... anything goes, 45 s: 1668 steps, {"at":[790.8,48.3,676.1],"health":"310/310","alive":true,"level":9,"coins":0,"day":true,"night":5,"story":{"index":3},"missionHere":null,"foes":["duskhound 2.8 m","emberhusk 3 m","emberhusk 7 m"],"panel":[]}
+  ... anything goes, 91 s: 6776 steps, {"at":[758,48.1,694.6],"health":"290/330","alive":true,"level":9,"coins":87,"day":true,"night":5,"story":{"index":3},"missionHere":null,"foes":["zombie 5.3 m"],"panel":[]}
+ok   anything goes (231 s played in 91 s) {"where":"shrine","acts":390,"buttons":113,"panels":"Settings FieldGuide Picture Inventory Powers QuestLog LandMap Achievements BuildingTools Credits Controls","falls":0} {"steps":6993,"metres":757}
+       9s presses anything at shrine
+ok   save and reload (20 s played in 8 s) {"moved":0} {}
+ok   new world (20 s played in 27 s) {"land":31893555056} {}
+
+robot (keys, dice 2499): 4 of 4 legs, 5 min of play in 2.1 min
