@@ -32,6 +32,7 @@ const SMOKE: RGB = rgb('#6d625b'), STEAM: RGB = rgb('#dfeaf0'), CLOUD: RGB = rgb
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const TAU = Math.PI * 2;
 /** Repeatable noise, 0 to 1. */
+const _ax = new THREE.Vector3(), _to = new THREE.Vector3();
 const h1 = (n: number) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 
 const BURNS = ['foot_L', 'hips', 'fore_R', 'shin_R', 'chest', 'arm_L', 'foot_R', 'head', 'fore_L', 'shin_L', 'arm_R'];
@@ -556,24 +557,42 @@ export function makeFx(looks: Looks) {
         const s = Math.sin(a) * side, c = Math.cos(a);
         return [at.x + (dir.x * c + dir.z * s) * r, at.y + y - a * side * 0.12, at.z + (dir.z * c - dir.x * s) * r];
       };
-      // What it leaves: three bands, the outermost hard and bright.
-      for (const [r0, r1, k] of [[reach, reach * 0.72, 1.3], [reach * 0.78, reach * 0.42, 0.55], [reach * 0.5, reach * 0.2, 0.3]]) {
+      // What it leaves: three bands of torn light, the outermost the brightest.
+      for (const [r0, r1, k] of [[reach, reach * 0.66, 1.7], [reach * 0.84, reach * 0.42, 1], [reach * 0.56, reach * 0.2, 0.5]]) {
         if (nV + (n + 1) * 2 > STRIP) return;
         const base = nV;
         for (let i = 0; i <= n; i++) {
-          const v = i / n, a = aNow - back * v, l = lit * k * (1 - v) ** 1.6;
-          const p = spot(a, r0, 0.1), q = spot(a, r1, 0);
+          const v = i / n, a = aNow - back * v, l = lit * k * (1 - v) ** 1.6 * (0.45 + 0.55 * h1(i * 1.7 + r0 * 9));
+          const p = spot(a, r0, 0.1 + 0.3 * (1 - v)), q = spot(a, r1, -0.2); // leaning, or from behind the hero it is seen on its edge
           sPos.setXYZ(base + i * 2, ...p); sPos.setXYZ(base + i * 2 + 1, ...q);
-          sUv.setXY(base + i * 2, 0, v * 6); sUv.setXY(base + i * 2 + 1, 1, v * 6);
+          sUv.setXY(base + i * 2, 0.1, v * 6); sUv.setXY(base + i * 2 + 1, 1, v * 6);
           sTint.setXYZW(base + i * 2, glow[0], glow[1], glow[2], l); sTint.setXYZW(base + i * 2 + 1, glow[0], glow[1], glow[2], l);
           if (i < n) for (const j of [0, 1, 2, 2, 1, 3]) sIndex.setX(nI++, base + i * 2 + j);
         }
         nV += (n + 1) * 2;
       }
-      // The blade itself.
+      // The blade itself: steel made of light, a hand's breadth of guard, a fuller down its middle and a point. It is one flat sheet with its face to the eye, and not a beam: a beam this
+      // long and this near the eye was a white road across the view.
+      const N = 20, hilt = 0.75, a0 = spot(aNow, hilt, 0.05), a1 = spot(aNow, reach, 0.05);
+      _ax.set(a1[0] - a0[0], a1[1] - a0[1], a1[2] - a0[2]).normalize();
+      const { x: tx, y: ty, z: tz } = _to.set(eye.x - (a0[0] + a1[0]) / 2, eye.y - (a0[1] + a1[1]) / 2, eye.z - (a0[2] + a1[2]) / 2).cross(_ax).normalize();
+      const wide = (v: number) => (v < 0.05 ? 0.04 : v < 0.065 ? 0.42 : (0.2 + 0.1 * v) * Math.min(1, (1 - v) * 3.4) ** 0.9);
+      for (const h of [-1, 1]) {
+        if (nV + (N + 1) * 2 > STRIP) return;
+        const base = nV;
+        for (let i = 0; i <= N; i++) {
+          const v = i < 6 ? [0, 0.045, 0.051, 0.062, 0.067, 0.13][i] : 0.13 + 0.87 * (i - 5) / (N - 5), r = hilt + (reach - hilt) * v, m = spot(aNow, r, 0.05), w = wide(v) * h;
+          const near = Math.min(1, Math.max(0.06, (Math.hypot(eye.x - m[0], eye.y - m[1], eye.z - m[2]) - 0.8) / 3));
+          sPos.setXYZ(base + i * 2, m[0] + tx * w, m[1] + ty * w, m[2] + tz * w); sPos.setXYZ(base + i * 2 + 1, ...m);
+          sUv.setXY(base + i * 2, 0.1, v * 5); sUv.setXY(base + i * 2 + 1, 0.56, v * 5);
+          sTint.setXYZW(base + i * 2, glow[0], glow[1], glow[2], 1.15 * lit * near); sTint.setXYZW(base + i * 2 + 1, core[0], core[1], core[2], 0.9 * lit * near);
+          if (i < N) for (const j of [0, 1, 2, 2, 1, 3]) sIndex.setX(nI++, base + i * 2 + j);
+        }
+        nV += (N + 1) * 2;
+      }
       pts.length = 0;
-      for (let i = 0; i <= 8; i++) pts.push(...spot(aNow, 0.7 + (reach - 0.7) * i / 8, 0.05));
-      ribbon((v) => (v < 0.1 ? 0.12 + v * 3.6 : 0.5 * (1 - v) ** 0.5 + 0.02), () => 1.4 * lit, glow);
+      for (let i = 0; i <= 12; i++) pts.push(...spot(aNow, hilt + (reach - hilt) * 0.86 * i / 12, 0.05));
+      ribbon((v) => 0.05 * (1 - 0.6 * v), () => 0.9 * lit, glow, 0.012);
       if (el === 'storm') { const p = spot(aNow, 1, 0), q = spot(aNow, reach, 0); lightning(p[0], p[1], p[2], q[0], q[1], q[2], 0.16, lit, 0.37, glow, 3, 0.09); }
       for (let k = dt * 260 * lit; k > 0; k -= 1) if (k >= 1 || Math.random() < k) {
         const r = reach * (0.35 + 0.65 * Math.random()), p = spot(aNow, r, rand(-0.2, 0.3)), q = spot(aNow + 0.1, r, 0);
