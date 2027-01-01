@@ -1,0 +1,21 @@
+ok   title (7 s played in 15 s) {} {"steps":210,"films":1}
+ok   first fight (25 s played in 26 s) {"weapon":"Emberbrand","dug":0} {"steps":770,"swings":23,"casts":4,"dodges":4,"roars":1,"metres":144}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (81 s played in 17 s) {"level":4,"coins":65,"at":"12","left":16} {"steps":643,"jumps":1,"metres":70}
+       118s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 7 s) {"stone":15,"bought":"goods:chest","weapon":"Emberbrand"} {"steps":309,"metres":31}
+ok   works (22 s played in 13 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":6,"broken":6} {"steps":681,"metres":30}
+ok   watchtower (16 s played in 10 s) {"metres":192,"seconds":7.5,"health":265} {"steps":481,"jumps":4,"metres":238}
+  ... powers, 45 s: 7188 steps, {"at":[0.9,53,3.9],"health":"265/265","alive":true,"level":4,"coins":70,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1327 s played in 64 s) {"casts":7,"lit":6,"blows":1,"grown":1,"greats":1,"burst":1,"felled":3} {"steps":3852,"casts":7,"jumps":2,"falls":1,"metres":279}
+       1523s put away for 20 minutes in a fight, and all stood as it was left
+       1546s fell: {"at":[-1.2,52.9,-2.5],"health":"0/265","alive":false,"level":4,"coins":91,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1.1 m","zombie 1.6 m","emberhusk 5.7 m","zombie 15.4 m"],"panel":[]}
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 2.5 min
