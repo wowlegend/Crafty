@@ -189,9 +189,11 @@ async function main() {
 
       // Away, for as long as a call takes to be turned down.
       loads = page.loads; pid = await its();
-      // Where the hero stands as the page goes out of sight, and some pictures after it is back: the simulator takes half a minute to bring the other app, and a monster that long to push.
+      // Where the hero stands as the page goes out of sight, and some pictures after it is back. Nothing is drawn until the other app is there: beside a game that
+      // draws, a slow Mac took seven minutes to bring it, and eleven, and the job's time was over.
       await ask(`() => { const at = () => { const b = window.useGameStore.getState().playerRigidBodyRef?.current?.translation?.(); return b ? { x: b.x, z: b.z } : null; }, went = window.__went = {};
-        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { went.gone = at(); return; } let n = 0; const go = () => { if (++n > 10) went.back = at(); else requestAnimationFrame(go); }; requestAnimationFrame(go); }); }`);
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { went.gone = at(); window.__safari.hold = false; return; } let n = 0; const go = () => { if (++n > 10) went.back = at(); else requestAnimationFrame(go); }; requestAnimationFrame(go); });
+        window.__safari.hold = true; }`);
       await phone.launch('com.apple.Preferences');
       say(`another app is in front for ${AWAY_S} s`);
       await delay(AWAY_S * 1000);
