@@ -124,9 +124,10 @@ function settle() {
 /** The wave that never fell may stand where she was moored before there was one: she waits at her berth again. */
 let iced: unknown = null;
 function offTheIce() {
-  if (waveHere() === iced) return;
-  iced = waveHere();
-  if (!iced || rider.on || !leadsWorld() || !onWave(hull.x, hull.z)) return;
+  const wave = waveHere();
+  if (wave === iced || (wave && rider.on)) return; // with somebody aboard she goes once they have stepped off
+  iced = wave;
+  if (!wave || !leadsWorld() || !onWave(hull.x, hull.z)) return;
   put(berth());
   save();
 }
