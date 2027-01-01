@@ -3,6 +3,7 @@
 import { hash01 } from '../game/grassVariation.ts';
 import { SEA_LEVEL } from './oceanProfile.ts';
 import type { Bed } from './shoals.ts';
+import { SIZE, underWave, type Wave } from './standingWave.ts';
 
 export interface FrozenBay { key: string; x: number; z: number; /** How far its ice reaches from its middle, metres. */ r: number; /** The way its shore lies, along the ground. */ dx: number; dz: number }
 export const BAY_SQUARE_M = 900;
@@ -26,15 +27,15 @@ export function floorOf(bay: FrozenBay) {
 /** How the places looked at lie, metres apart: four about each cold deep that a first look finds. And the shores a floor may run to. */
 const APART = 30, LOOK = 2 * APART, SHORES = [20, 24, 28, 32, 36, 40, 44] as const;
 const isShore = (at: Bed) => !at.isWater && !at.stack;
-/** The bay of square (i, j), or null: the one with the nearest shore. */
-export function bayIn(i: number, j: number, bed: (x: number, z: number) => Bed): FrozenBay | null {
+/** The bay of square (i, j), or null: the one with the nearest shore, and clear of the ice of the wave, `ice`. */
+export function bayIn(i: number, j: number, bed: (x: number, z: number) => Bed, ice: Wave | null = null): FrozenBay | null {
   let best: FrozenBay | null = null, least = 999;
   const n = Math.floor(BAY_SQUARE_M / LOOK), colds: boolean[] = [];
   for (let v = 0; v < n; v++) for (let u = 0; u < n; u++) { const at = bed((i * n + u + 0.5) * LOOK, (j * n + v + 0.5) * LOOK); colds.push(at.isWater && at.biome === 'snow' && SEA_LEVEL - at.groundY > 4); }
   for (let v = 1; v < n * 2; v++) for (let u = 1; u < n * 2; u++) {
     if (!colds[(v >> 1) * n + (u >> 1)]) continue;
     const x = Math.floor(i * BAY_SQUARE_M + (u + 0.8 * hash01(u, v, 6701 + i)) * APART) + 0.5, z = Math.floor(j * BAY_SQUARE_M + (v + 0.8 * hash01(u, v, 6702 + j)) * APART) + 0.5, here = bed(x, z);
-    if (!here.isWater || here.biome !== 'snow' || SEA_LEVEL - here.groundY < 8.5) continue;
+    if (!here.isWater || here.biome !== 'snow' || SEA_LEVEL - here.groundY < 8.5 || (ice && underWave(ice, x, z, WIDEST_M / SIZE))) continue;
     let land = false;
     for (let q = 0; q < 8 && !land; q++) land = isShore(bed(x + Math.sin(q * 0.7854) * 44, z + Math.cos(q * 0.7854) * 44));
     if (!land) continue; // far out at sea

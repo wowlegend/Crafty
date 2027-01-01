@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { missionHold } from '../missions/sites.ts';
 import { seaAt } from '../sea/seaColumn.ts';
 import { columnSurface } from './columnSurface.ts';
-import { climateNoise, seedClimate, surfaceBlockAt } from './climate.ts';
+import { climateNoise, seedClimate, surfaceBlockAt, surfaceBlockUnderfoot } from './climate.ts';
+import { bayIn } from './frozenBays.ts';
+import { grottoIn } from './grottos.ts';
 import { landBeforeMissions, waveOf } from './heightAt.ts';
 import { underLaw } from './law.ts';
 import { SEA_LEVEL } from './oceanProfile.ts';
@@ -84,6 +86,16 @@ describe('the wave that never fell', () => {
       if (is !== (underWave(w, x, z) && inStone(solid, [w.x, SEA_LEVEL, w.z], Math.atan2(w.fx, w.fz), { x, y: h, z }))) wrong++; else if (is) inIt++; else out++;
     }
     expect(inIt).toBeGreaterThan(1500); expect(out).toBeGreaterThan(1500); expect(wrong / (inIt + out)).toBeLessThan(0.01);
+  });
+
+  it('has no grotto and no frozen bay shut in it', () => {
+    let some = 0;
+    for (const seed of [203467118785, 31337652686, 32846741074]) { // where each would stand in it
+      seedClimate(seed);
+      const w = waveOf(climateNoise())!;
+      for (let i = -2; i < 2; i++) for (let j = -2; j < 2; j++) for (const it of [grottoIn(i, j, surfaceBlockUnderfoot, climateNoise()), bayIn(i, j, surfaceBlockUnderfoot, w)]) if (it) { some++; expect(underWave(w, it.x, it.z, 10), `${seed}: ${it.x}, ${it.z}`).toBe(false); }
+    }
+    expect(some).toBeGreaterThan(2);
   });
 
   it('has no wreck under it, and the giant goes round it', () => {

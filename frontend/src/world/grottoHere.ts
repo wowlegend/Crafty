@@ -3,10 +3,11 @@ import { SEA_LEVEL } from './oceanProfile.ts';
 import { GROTTO_SQUARE_M, grottoIn, type Grotto } from './grottos.ts';
 import { climateNoise, lawHere } from './climate.ts';
 import { nearest } from './nearest.ts';
+import { iceInSea } from './standingWaveHere.ts';
 
 /** How far off its rock is drawn, metres. */
 export const GROTTO_SEEN_M = 520;
-const it = nearest<Grotto>(GROTTO_SQUARE_M, GROTTO_SEEN_M, (i, j, bed) => grottoIn(i, j, bed, climateNoise()), () => 16);
+const it = nearest<Grotto>(GROTTO_SQUARE_M, GROTTO_SEEN_M, (i, j, bed) => grottoIn(i, j, bed, climateNoise(), iceInSea()), () => 16);
 /** None under a winter whose ice shuts the way in (law.ts). */
 export const grottoNear = (x: number, z: number) => (lawHere() === 'winter' ? null : it.near(x, z));
 /** How far (x, z) is from its middle; Infinity with none in sight. */

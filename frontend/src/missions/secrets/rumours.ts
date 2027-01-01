@@ -9,7 +9,7 @@ import { bayOf } from '../../world/bayHere.ts';
 import { BAY_SQUARE_M } from '../../world/frozenBays.ts';
 import { GROTTO_SQUARE_M, grottoIn } from '../../world/grottos.ts';
 import type { LandmarkKind } from '../../world/landmarkDesigns.ts';
-import { waveHere } from '../../world/standingWaveHere.ts';
+import { iceInSea, waveHere } from '../../world/standingWaveHere.ts';
 import { WRECK_SQUARE_M, wreckIn } from '../../world/wrecks.ts';
 import { OPEN, type Shared } from './kind.ts';
 import { statuesNear } from './statues.ts';
@@ -21,8 +21,8 @@ export type Rumour = keyof typeof HEARD;
 interface Wonder extends Flat { kind: Rumour; key: string }
 /** In the water: how large its squares are, and what lies in one. What it is called in what was paid (travel/gear.ts) is its kind and its key. */
 const WET = {
-  bay: [BAY_SQUARE_M, bayOf], grotto: [GROTTO_SQUARE_M, (i: number, j: number) => grottoIn(i, j, surfaceBlockUnderfoot, climateNoise())],
-  wreck: [WRECK_SQUARE_M, (i: number, j: number) => wreckIn(i, j, climateNoise())],
+  bay: [BAY_SQUARE_M, bayOf], grotto: [GROTTO_SQUARE_M, (i: number, j: number) => grottoIn(i, j, surfaceBlockUnderfoot, climateNoise(), iceInSea())],
+  wreck: [WRECK_SQUARE_M, (i: number, j: number) => wreckIn(i, j, climateNoise(), iceInSea())],
 } as const;
 const STONE = ['loft', 'whale', 'hotspring', 'spirit', 'skull', 'gate'] as const satisfies readonly (Rumour & LandmarkKind)[];
 const FAR_M = 1500, HOME_M = 45, THERE_M = 75;

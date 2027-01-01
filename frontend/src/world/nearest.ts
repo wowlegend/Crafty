@@ -2,6 +2,8 @@
 import { getClimateSeed, surfaceBlockUnderfoot } from './climate.ts';
 import { SEA_LEVEL } from './oceanProfile.ts';
 import type { Bed } from './shoals.ts';
+import type { Wave } from './standingWave.ts';
+import { iceInSea } from './standingWaveHere.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 
 type Find<T> = (i: number, j: number, bed: (x: number, z: number) => Bed) => T | null;
@@ -18,11 +20,11 @@ function builtOver(x: number, z: number, r: number, under: number) {
  *  somebody has built, `wide` metres round and lower than `under`, is not there. */
 export function nearest<T extends { x: number; z: number }>(side: number, seen: number, find: Find<T>, wide: (it: T) => number, under = SEA_LEVEL + 5) {
   const known = new Map<string, T | null>();
-  let seed: number | string = NaN, here: T | null = null, last: T | null = null;
+  let seed: number | string = NaN, ice: Wave | null = null, here: T | null = null, last: T | null = null;
   return {
     here: () => here,
     near(x: number, z: number): T | null {
-      if (seed !== getClimateSeed()) { seed = getClimateSeed(); known.clear(); }
+      if (seed !== getClimateSeed() || ice !== iceInSea()) { seed = getClimateSeed(); ice = iceInSea(); known.clear(); } // of the sea's, none is under the great wave's ice, if that stands
       let best: T | null = null, least = seen, asked = false;
       const from = (v: number) => Math.floor((v - seen) / side), to = (v: number) => Math.floor((v + seen) / side);
       for (let j = from(z); j <= to(z); j++) for (let i = from(x); i <= to(x); i++) {
