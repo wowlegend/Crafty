@@ -1,0 +1,9 @@
+yes  phone: what the third morning shows, and one tap takes it away
+phone: Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently
+yes  phone: the pack, its price and the first pages of the player's own book
+yes  phone: given up, nothing is owned, and the address is clean: yes
+yes  phone: paid once in two tabs, thanked, and the cape and the lantern are on
+yes  phone: the whole book is open, and its PDF has 14 pages, 7311 kB, called The Tale of Brave Fox.pdf
+yes  phone: given back by one press: the money, the cape and the book; the hero and the world stay
+yes  laptop: what the third morning shows, and one tap takes it away
+NO   the veiled page is not the last
