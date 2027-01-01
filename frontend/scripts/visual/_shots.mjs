@@ -178,6 +178,19 @@ const battle = async ({ S, store, use, clock }) => {
   window.__film.told = () => said.join('\n');
   for (const [x, z] of [[-24.2, 38.2], [-22.6, 36.2], [-25.8, 35]]) window.__fight.come('zombie', x, z);
 };
+/** By night, on an empty road: what comes, comes together out of its dark fire before the hero's eyes, cracks open blow by blow and burns away. */
+const unmade = `async (o) => {
+  await (${battle})(o);
+  const F = window.__fight, { worldNow } = await o.use('/src/game/worldClock.ts'), { setView } = await o.use('/src/fight/viewPick.ts'), come = F.come;
+  setView('behind');
+  for (const [e] of F.foes.splice(0)) o.S().removeMob?.(e.id);
+  const { mobsQuery, ecs } = await o.use('/src/ecs/world.ts');
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
+  o.store.setState({ hearthLit: true, hearthFlame: 1, maxHealth: 900, playerHealth: 900, level: 7 });
+  F.come = (type, x, z) => { come(type, x, z); const e = F.foes.at(-1)?.[0]; if (e) { e.cameAt = worldNow(); e.health = e.maxHealth *= type === 'moss_brute' ? 1 : 1.7; } };
+  F.waves = [[['zombie', 5.2, 0.08]]];
+  F.more = [[['skeleton', 6, 0.3], ['zombie', 6.6, -0.28]], [['moss_brute', 8, 0.1]]];
+}`;
 /** The player: turns blows aside, cuts in strings, breaks a guard with the great blow, leaps in, throws fire at whoever is still far. */
 const dueller = ({ S, ms }) => {
   const F = window.__fight, dt = Math.max(0, ms - F.ms) / 1000, s = S();
@@ -816,6 +829,7 @@ export const SHOTS = {
   fight: { size: [1280, 640], query: '&powers=weave', at: 0.07, weather: 'clear', seconds: 5.4, ready: duel, each: fighting, begin: () => {}, wait: 2500 },
   rounds: { size: [480, 960], at: 0.12, weather: 'clear', seconds: 15.5, ready: rounds, each: rounding, begin: () => {}, wait: 20000 },
   battle: { size: [1280, 720], at: 0.07, weather: 'clear', seconds: 17, ready: battle, each: dueller, begin: () => {}, wait: 2500 },
+  unmade: { size: [1280, 720], at: 0.7, weather: 'clear', seconds: 19, ready: unmade, each: `(o) => { const F = window.__fight; if (o.ms > 5600 && F.more) { F.waves.push(...F.more); F.more = null; } if (o.ms < 1 || o.ms > 600) (${dueller})(o); }`, begin: () => {}, wait: 3000 },
   lord: { size: [1280, 720], at: null, weather: 'clear', seconds: 34, ready: lord, each: lordling, begin: () => window.__fight.late(), wait: 6000 },
   'carp-tall': { size: [720, 1280], at: 0.1, weather: 'fair', seconds: 14.2, keep: [[1.9, 14.2]], ready: carp, each: leaper, begin: () => {}, wait: 6000 },
   carp: { size: [1280, 720], at: 0.1, weather: 'fair', seconds: 14.2, keep: [[3.2, 6.6], [7.1, 9.2], [9.7, 14.2]], ready: carp, each: leaper, begin: () => {}, wait: 6000 },
