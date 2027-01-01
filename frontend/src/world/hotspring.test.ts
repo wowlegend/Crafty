@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { COURT_M, hillAt, poolAt, pools, stoneOf, VENT, WADE_M, waterOf } from './hotspring.ts';
+import { COURT_M, crustAt, gours, hillAt, poolAt, pools, SIDES, stoneOf, VENT, WADE_M, waterOf } from './hotspring.ts';
 import { ERUPTS, JET_M, roundOf, throwsUp } from './hotspringClock.ts';
 
 /** What a hero's jump gets them up, metres, with a little to spare, and across. */
@@ -19,6 +19,16 @@ it('knows who stands in its water', () => {
   for (const p of pools().slice(0, 40)) expect(poolAt(p.x, p.y - WADE_M, p.z), `${p.x} ${p.z}`).toBeTruthy();
   expect(poolAt(0, 0, 0)).toBe(null);
   expect(poolAt(VENT.x, VENT.y + 5, VENT.z)).toBe(null);
+});
+
+it('lays a floor of shallow pools before it, each on the crust and none over a step high', () => {
+  const all = gours();
+  expect(all.length).toBeGreaterThan(80);
+  for (const p of all) {
+    expect(p.y).toBeLessThan(0.3);
+    for (let k = 0; k < SIDES; k += 4) { const a = (k / SIDES) * Math.PI * 2; expect(crustAt(p.x + Math.cos(a) * p.out[k]!, p.z + Math.sin(a) * p.out[k]!)).toBeGreaterThan(0.1); }
+  }
+  expect(crustAt(0, 40), 'the grass begins').toBe(0);
 });
 
 it('is light enough to draw, and every number of it is one', () => {
