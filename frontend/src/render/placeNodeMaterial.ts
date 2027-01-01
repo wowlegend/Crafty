@@ -235,7 +235,8 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
     if (!laidAt) If(torn.greaterThan(0).and(layer.equal(MOSS).or(layer.equal(CLIFF).and(paint.r.greaterThan(paint.b.mul(1.45))))), () => { // (the floor's stone is pale)
       const strand = texture(cloths.cloth, vec2(p.x.add(p.z.mul(0.83)).div(3.1), p.y.div(19).add(p.z.div(7)))).toVar(), blades = texture(cloths.cloth, vec2(p.x.sub(p.z.mul(0.71)).div(0.83), p.y.div(4).add(p.x.add(p.z).div(2.3)))).toVar(), rag = up.add(strand.b.sub(0.5).mul(1.2)).add(blades.b.sub(0.5).mul(mix(float(0.3), float(1.1), near))).toVar();
       const kept = smoothstep(0.3, 0.4, rag).mul(layer.equal(MOSS).select(1, 0)).toVar();
-      const bed = sin(p.y.mul(4.3).add(broad.mul(2.4)).add(strand.r.mul(3))).mul(0.5).add(0.5), soil = mix(vec3(0.15, 0.082, 0.042), vec3(0.52, 0.31, 0.155), bed.mul(0.55).add(brush.mul(0.25)).add(0.25).clamp(0, 1)).toVar();
+      const bed = sin(p.y.mul(4.3).add(broad.mul(2.4)).add(strand.r.mul(3))).mul(0.5).mul(smoothstep(190, 60, far)).add(0.5), // (from afar a layer is thinner than a point of the picture, and all of them were grain)
+        soil = mix(vec3(0.15, 0.082, 0.042), vec3(0.52, 0.31, 0.155), bed.mul(0.55).add(brush.mul(0.25)).add(0.25).clamp(0, 1)).toVar();
       const q = p.div(0.74).add(strand.r.mul(0.5)).toVar(), cell = q.floor().toVar(), one = hash3(cell).toVar(), other = hash3(cell.add(17)).toVar();
       const off = q.sub(cell).sub(0.5).sub(vec3(other, one, other.mul(7).fract()).sub(0.5).mul(0.4)).toVar(), wide = one.mul(0.26).add(0.13), d = length(off.mul(vec3(1, 1.5, 1))).toVar();
       const pebble = smoothstep(wide, wide.sub(0.07), d).mul(step(0.45, other)).mul(near).toVar();
