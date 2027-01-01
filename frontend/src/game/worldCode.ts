@@ -1,12 +1,13 @@
 // worldCode.ts: worlds as one piece of text, to carry from one browser's storage to another's with no account and no server:
 // from Safari to the home screen icon, which iOS gives a storage of its own, from one address of the game to the other, from
 // a phone to a computer. It fits behind the `#` of the game's own address, which no browser sends anywhere: whoever opens
-// that link has the worlds (game/worldArrival.ts). Or it is kept as a file. The worlds it was made from are never touched.
+// that link has the worlds (game/worldArrival.ts). Or it is kept as a file. The worlds it was made from are never touched. Each takes along the
+// lands that its hero flew to (worldSaves.ts landsOf); not yet to a hero kept on the server, whose save may be no longer than a row there (packKept).
 //
 // `CRAFTY1.` and then the worlds as JSON, deflated, in base64url. A build that writes another shape writes another number.
 import { saveFile, shareFile, sharesFile } from './keepFile.ts';
 import type { WorldCopy, WorldEntry, WorldSave } from './worldSaves.ts';
-import { dropWorldCopy, emptyPlaceholder, keepWorldCopy, listWorlds, worldCopy, mintWorldId, readWorld, worldText, writeWorld, deleteWorld } from './worldSaves.ts';
+import { deleteWorld, dropLand, dropWorldCopy, emptyPlaceholder, isLand, keepWorldCopy, landsOf, landText, listWorlds, mintWorldId, readLand, readWorld, untouched, worldCopy, worldText, writeLandText, writeWorld } from './worldSaves.ts';
 import { SETTINGS_KEY } from './settingsPersist.ts';
 
 const HEAD = 'CRAFTY1.';
@@ -32,9 +33,15 @@ function remember(worlds: readonly (readonly [was: string, id: string])[]) {
 export const roomBeside = (save: WorldSave) => roomFor(ROOM + JSON.stringify(save).length * ROOM_SHARE);
 const roomFor = (n: number) => { try { localStorage.setItem('crafty_room', 'x'.repeat(n)); return true; } catch { return false; } finally { try { localStorage.removeItem('crafty_room'); } catch { /* blocked */ } } };
 
+/** The lands that a world's hero flew to (worldSaves.ts landsOf), each by its name. A page from before they went along passes over them. */
+type Lands = Record<string, unknown>;
+/** More of them than there are laws (world/law.ts): what a link somebody made up may bring. */
+const LANDS_MOST = 40, LAND_NAME = /^[a-z]{1,20}$/;
+/** A world that travels. `stay`: its lands that the link was too short for, which are only where it came from, each with the length it has there. */
+interface Packed { entry: WorldEntry; save: WorldSave; lands?: Lands; stay?: Record<string, number> }
 /** `gone`: worlds deleted on some device, each with when it was last saved before that. Only a hero kept on the server says so (net/keptHero.ts).
  *  `copy`: one of the worlds as it was before friends came (net/beforeVisit.ts), when the game moves to another address. */
-export interface Parcel { worlds: { entry: WorldEntry; save: WorldSave }[]; habits: Record<string, string>; gone?: Record<string, string>; /** Of a kept hero's worlds: what each was played on from, the last first. */ was?: Record<string, string[]>; /** And who its player is in the open worlds (net/openSelf.ts). */ self?: unknown; copy?: WorldCopy | null }
+export interface Parcel { worlds: Packed[]; habits: Record<string, string>; gone?: Record<string, string>; /** Of a kept hero's worlds: what each was played on from, the last first. */ was?: Record<string, string[]>; /** And who its player is in the open worlds (net/openSelf.ts). */ self?: unknown; copy?: WorldCopy | null }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const kept = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -63,14 +70,19 @@ export function packKept(ids: readonly string[], { more, ...rest }: Required<Pic
   return pack(`{"worlds":[${[...mine, ...more.map((w) => JSON.stringify(w))].join()}],${JSON.stringify({ habits: habitsHere(), ...rest }).slice(1)}`);
 }
 
-/** The worlds `ids` as a code, or null when none of them reads. `moving`: all else that is kept here too, and that alone where there is no world. */
-export async function packWorlds(ids: readonly string[], moving = false): Promise<string | null> {
-  const worlds = listWorlds().filter((w) => ids.includes(w.id)).flatMap((entry) => { const save = readWorld(entry.id); return save ? [{ entry, save }] : []; });
+const landsHere = (id: string): Lands => Object.fromEntries(landsOf(id).map((name) => [name, readLand(id, name)] as const).filter(([, land]) => isLand(land)));
+
+/** The worlds `ids` as a code, or null when none of them reads. `moving`: all else that is kept here too, and that alone where there is no world.
+ *  Where the code would be longer than `most`, the worlds go without their lands, and the code says which those are: no world stays behind for its lands. */
+export async function packWorlds(ids: readonly string[], moving = false, most = Infinity): Promise<string | null> {
+  const worlds = listWorlds().filter((w) => ids.includes(w.id)).flatMap((entry): Packed[] => { const save = readWorld(entry.id), lands = landsHere(entry.id); return save ? [{ entry, save, ...(Object.keys(lands).length > 0 && { lands }) }] : []; });
   const habits = habitsHere(), copy = moving ? worldCopy() : null;
   if (!worlds.length && !(moving && Object.keys(habits).length)) return null;
   remember(worlds.map(({ entry, save }) => [asIt(entry.id, save.saved_at), entry.id]));
   const parcel: Parcel = { worlds, habits, ...(copy && ids.includes(copy.id) && { copy }) };
-  return pack(JSON.stringify(parcel));
+  const code = await pack(JSON.stringify(parcel));
+  if (code.length <= most || !worlds.some((w) => w.lands)) return code;
+  return pack(JSON.stringify({ ...parcel, worlds: worlds.map(({ lands, ...w }) => (lands ? { ...w, stay: Object.fromEntries(Object.entries(lands).map(([name, land]) => [name, JSON.stringify(land).length])) } : w)) }));
 }
 
 const line = (v: unknown, most: number) => (typeof v === 'string' ? v.slice(0, most) : undefined);
@@ -97,21 +109,41 @@ async function unfold(code: string): Promise<Parcel | null> {
     const worlds = json.worlds.flatMap((w: unknown) => {
       if (!isRecord(w) || !isRecord(w.entry) || !isRecord(w.save) || typeof w.entry.id !== 'string' || !/^[\w-]{1,80}$/.test(w.entry.id)) return [];
       const saved_at = line(w.save.saved_at, 40) ?? line(w.entry.saved_at, 40), name = line(w.entry.name, 80) ?? null, created_at = line(w.entry.created_at, 40) ?? saved_at;
-      return [{ entry: { id: w.entry.id, name, created_at, saved_at, is_owner: true }, save: { ...w.save, name, created_at, saved_at } as WorldSave }];
+      const named = (v: unknown) => (isRecord(v) ? Object.entries(v).filter(([land]) => LAND_NAME.test(land)).slice(0, LANDS_MOST) : []);
+      const lands = named(w.lands).filter(([, land]) => isLand(land)), stay = named(w.stay).filter((e): e is [string, number] => typeof e[1] === 'number');
+      return [{ entry: { id: w.entry.id, name, created_at, saved_at, is_owner: true }, save: { ...w.save, name, created_at, saved_at } as WorldSave, ...(lands.length > 0 && { lands: Object.fromEntries(lands) }), ...(stay.length > 0 && { stay: Object.fromEntries(stay) }) }];
     });
     const copy = isRecord(json.copy) && typeof json.copy.id === 'string' && typeof json.copy.at === 'string' ? json.copy as unknown as WorldCopy : null;
     return { worlds, copy, self: json.self, habits: isRecord(json.habits) ? json.habits as Record<string, string> : {}, gone: isRecord(json.gone) ? json.gone as Record<string, string> : {}, was: isRecord(json.was) ? Object.fromEntries(Object.entries(json.was).filter((e): e is [string, string[]] => Array.isArray(e[1]))) : {} };
   } catch { return null; }
 }
 
-/** What came of a code: the worlds that are here now for it, newest first, how many of them were here already, and how many
- *  the browser had no room for. Null for a text that carries none. */
-export interface Landed { ids: string[]; had: number; full: number }
+/** What came of a code: the worlds that are here now for it, newest first, how many of them were here already with all they brought, and how many
+ *  the browser had no room for. Null for a text that carries none. `short`: how many of their lands it had no room for; `stayed`: how many the link had no room for. */
+export interface Landed { ids: string[]; had: number; full: number; short?: number; stayed?: number }
+/** Whether each world that came is here with all its lands. */
+export const landsAllHere = ({ short, stayed }: Landed) => !short && !stayed;
+
+/** Nobody ever did anything in it, or it cannot be read. */
+const isBare = (land: unknown) => !isLand(land) || untouched(land as WorldSave);
+/** Put the lands that came with a world beside it, which is `id` here. A land that is here already stays, unless it is bare and the one that comes is not, or they all go `over`
+ *  what is here. What has no room is left out, and what stood in its place stands. `beside`: what has to stay free, so that the worlds can still be saved as they grow. */
+function landLands(id: string, lands: Lands, beside: number, over: boolean) {
+  let came = 0, short = 0;
+  for (const [name, land] of Object.entries(lands)) {
+    const stood = landText(id, name), stands = readLand(id, name), text = JSON.stringify(land);
+    if (stood === text || (!over && isLand(stands) && (!isBare(stands) || isBare(land)))) continue;
+    if (writeLandText(id, name, text) && (text.length <= (stood?.length ?? 0) || roomFor(Math.max(beside, ROOM + text.length * ROOM_SHARE)))) { came++; continue; }
+    if (stood === null) dropLand(id, name); else writeLandText(id, name, stood);
+    short++;
+  }
+  return { came, short };
+}
 
 /**
- * Bring a code's worlds in beside the ones that are here. Nothing here is written over. One that was carried before is the
+ * Bring a code's worlds in beside the ones that are here, each with its lands. Nothing here is written over. One that was carried before is the
  * world it became, unless the player asks for it `asItWas` (a file kept, a link pasted): then, where that has been played since, it
- * comes in beside it as another.
+ * comes in beside it as another. So does one that was the same when it left, where somebody did one thing in a land of it here and another there.
  * `again`: this text was opened here before and did not all fit. What landed then and is not on the list now was deleted here,
  * and stays so; and what comes in late stands behind what was played here since, for the first of the list is the one the title goes on with.
  * `moved`: from the address the game had before. What was set there holds here too where nothing was said yet, and a world that came from there
@@ -125,16 +157,24 @@ export async function landWorlds(text: string, { asItWas = false, again = false,
   // The last first: each one written goes to the head of the list, so the newest ends there. With room for some, those are
   // the ones to go: room is asked for from the newest.
   const got: { id: string; entry: WorldEntry; save: WorldSave }[] = [];
-  for (const { entry, save } of parcel.worlds) {
-    const became = before[asIt(entry.id, save.saved_at)];
-    const isIt = (id: string | undefined) => { const w = id ? readWorld(id) : null; return !!w && (w.saved_at === save.saved_at || (!asItWas && id === became)); };
+  const whose: { id: string; world: Packed; was: boolean; over: boolean }[] = [];
+  for (const world of parcel.worlds) {
+    const { entry, save, lands = {} } = world, became = before[asIt(entry.id, save.saved_at)];
+    const sameLands = (id: string) => Object.entries(lands).every(([name, land]) => { const stands = readLand(id, name); return isBare(stands) || isBare(land) || landText(id, name) === JSON.stringify(land); });
+    const isIt = (id: string | undefined) => { const w = id ? readWorld(id) : null; return !!w && ((w.saved_at === save.saved_at && sameLands(id!)) || (!asItWas && id === became)); };
     const it = [entry.id, became].find(isIt);
-    if (it) { landed.had++; landed.ids.push(it); continue; }
+    if (it) {
+      landed.had++;
+      landed.ids.push(it);
+      // One that nobody played since it came from the old address takes its lands as they are there: some had no room when it came.
+      whose.push({ id: it, world, was: true, over: moved && savedAt(it) === save.saved_at && standsAsItCame(it, entry) });
+      continue;
+    }
     if (again && became && !listWorlds().some((w) => w.id === became)) continue;
     const { id: _, ...meta } = entry, stands = moved ? earlier(entry, save) : undefined;
     if (stands) {
       const was = readWorld(stands.id)!;
-      if (writeWorld(stands.id, meta, { ...save, id: stands.id }, how) && roomBeside(save)) { landed.ids.push(stands.id); got.push({ id: stands.id, entry, save }); continue; }
+      if (writeWorld(stands.id, meta, { ...save, id: stands.id }, how) && roomBeside(save)) { landed.ids.push(stands.id); got.push({ id: stands.id, entry, save }); whose.push({ id: stands.id, world, was: false, over: true }); continue; }
       writeWorld(stands.id, stands, was, how);
       landed.full++;
       continue;
@@ -143,11 +183,21 @@ export async function landWorlds(text: string, { asItWas = false, again = false,
     if (!writeWorld(id, meta, { ...save, id }, how) || !roomBeside(save)) { deleteWorld(id); landed.full++; continue; }
     landed.ids.push(id);
     got.push({ id, entry, save });
+    whose.push({ id, world, was: false, over: true });
   }
   for (const { id, entry: { id: _, ...meta }, save } of got.toReversed()) writeWorld(id, meta, { ...save, id }, how);
   remember(got.map(({ id, entry, save }) => [asIt(entry.id, save.saved_at), id]));
   if (moved) { try { localStorage.setItem(CAME_KEY, JSON.stringify({ ...came(), ...Object.fromEntries(got.map(({ id, entry, save }) => [id, { from: entry.id, at: save.saved_at }])) })); } catch { /* full: a later state comes in beside it */ } }
   if (moved || (fresh && got.length)) takeHabits(parcel);
+  // The lands after all the worlds: no world is without room for another's land.
+  const beside = ROOM + ROOM_SHARE * Math.max(0, ...landed.ids.map((id) => worldText(id)?.length ?? 0));
+  for (const { id, world: { save, lands = {}, stay = {} }, was, over } of whose) {
+    const { came, short } = landLands(id, lands, beside, over), playedOn = savedAt(id) !== save.saved_at;
+    const stayed = Object.entries(stay).filter(([name, long]) => { const stands = landText(id, name)?.length; return stands === undefined || (!playedOn && stands !== long); }).length;
+    if (was && came) landed.had--;
+    if (short) landed.short = (landed.short ?? 0) + short;
+    if (stayed) landed.stayed = (landed.stayed ?? 0) + stayed;
+  }
   const copyOf = moved && parcel.copy && got.find((w) => w.entry.id === parcel.copy!.id);
   if (copyOf && (!worldCopy() || (worldCopy()!.id === copyOf.id && worldCopy()!.at < parcel.copy!.at)) && keepWorldCopy({ ...parcel.copy!, id: copyOf.id }) && !roomFor(ROOM)) dropWorldCopy();
   return landed;
@@ -156,11 +206,11 @@ export async function landWorlds(text: string, { asItWas = false, again = false,
 const CAME_KEY = 'crafty_worlds_came';
 type Came = Record<string, { from?: unknown; at?: unknown } | undefined>;
 const came = (): Came => { try { const v: unknown = JSON.parse(kept(CAME_KEY) ?? '{}'); return isRecord(v) ? v as Came : {}; } catch { return {}; } };
+/** Whether that world here came from this one there, and nobody has played it here since. */
+const standsAsItCame = (id: string, entry: WorldEntry) => { const it = came()[id]; return it?.from === entry.id && savedAt(id) === it.at; };
+const savedAt = (id: string) => readWorld(id)?.saved_at;
 /** The world here that is an earlier state of this one: it came from the same world there, and stands as it came. */
-const earlier = (entry: WorldEntry, save: WorldSave) => listWorlds().find((w) => {
-  const it = came()[w.id];
-  return it?.from === entry.id && String(it.at) < (save.saved_at ?? '') && readWorld(w.id)?.saved_at === it.at && (w.name ?? null) === (entry.name ?? null);
-});
+const earlier = (entry: WorldEntry, save: WorldSave) => listWorlds().find((w) => String(came()[w.id]?.at) < (save.saved_at ?? '') && standsAsItCame(w.id, entry) && (w.name ?? null) === (entry.name ?? null));
 /** What was set where the worlds came from, for a browser where nothing was. */
 export function takeHabits(parcel: Parcel) {
   takeHats(parcel);
