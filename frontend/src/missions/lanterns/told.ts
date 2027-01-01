@@ -42,8 +42,9 @@ export function makeTold({ getState, now, spot, players, sound }: Deps) {
   function trial(key: string, isle: Isle): Going | null {
     const t = () => { const at = getState().roadTold; return at?.key === key ? at : null; };
     if (!t()) return null;
-    if (of === key && ghost) return ghost;
-    of = key;
+    const one = `${key} ${isle.seed}`; // whoever leads again after a load counts their roads from the first
+    if (of === one && ghost) return ghost;
+    of = one;
     const lit = Array.from({ length: SONG.stones }, () => -Infinity), sings = isle.trial === 'song', ring = { x: 0, z: 0, full: 0, at: 0, trembles: 0 };
     let heard = t()!.rung?.[1] ?? 0;
     const hears = () => { const r = t()?.rung; if (r && r[1] !== heard) { heard = r[1]; lit[r[0]] = now(); const p = spot(singerAt(r[0], SONG.stones), 1.4); if (p) sound('lanternNote', p, RATES[r[0]], 60); } };

@@ -248,4 +248,16 @@ describe('friends on the road', () => {
       setNetRole('solo'); friend(null); clears(); setState({ missions: {}, roadTold: null });
     }
   });
+
+  it('see the star of the stone king fly', () => {
+    const [at, side] = where('volley'), says: unknown[] = [];
+    goUp(); put(at, side); setNetRole('host' as never); friend(spot(2, 2)); live(6);
+    live(12, () => { says.push(getState().roadTold); });
+    const { missions: records } = getState();
+    road.reset(); setNetRole('guest', vi.fn(() => true) as never);
+    setState({ missions: records, roadTold: says[0] as never }); setPlayerPoint(spot(0, 8));
+    let frames = 0, seen = 0;
+    live(12, () => { setState({ roadTold: says[frames++] as never }); if (road.trial()?.king!().star) seen++; });
+    expect(seen).toBeGreaterThan(50);
+  });
 });
