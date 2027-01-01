@@ -1,0 +1,20 @@
+ok   title (8 s played in 20 s) {} {"steps":233,"films":1}
+ok   first fight (36 s played in 39 s) {"weapon":"Tidepiercer","dug":0} {"steps":1088,"swings":26,"casts":13,"dodges":5,"roars":1,"jumps":5,"metres":214}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: crossed: "You lit it! I kept this fire for forty years" (spine-card) and the button "Dance" (dance-open)
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (79 s played in 17 s) {"level":4,"coins":78,"at":"12","left":16} {"steps":562,"metres":45}
+       133s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 7 s) {"stone":15,"bought":"goods:chest","weapon":"Tidepiercer"} {"steps":310,"metres":31}
+  ... powers, 45 s: 5553 steps, {"at":[3.9,53,0.7],"health":"265/265","alive":true,"level":4,"coins":81,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+  ... powers, 90 s: 7856 steps, {"at":[-0.6,53,0.2],"health":"100/265","alive":true,"level":4,"coins":81,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 1.8 m","zombie 2.3 m","zombie 2.7 m","zombie 4.1 m"],"panel":[]}
+ok   powers (1362 s played in 93 s) {"casts":1,"lit":1,"blows":1,"grown":2,"greats":1,"burst":4,"felled":0} {"steps":4901,"casts":1,"jumps":1,"metres":39}
+       1527s put away for 20 minutes in a fight, and all stood as it was left
+  the line cut 504 files, and 4 never came: /first-programs.bin, /fonts/alegreya-sans-500.woff2, /assets/block-texels-BKXaw9XF.bin, /fonts/alegreya-sans-700.woff2
+
+robot (phone, dice 2639, land 202824470382): 5 of 5 legs, 25 min of play in 2.9 min
