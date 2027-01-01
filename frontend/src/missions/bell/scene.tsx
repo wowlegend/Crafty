@@ -26,6 +26,7 @@ import { BELL_SOLIDS } from './hall.ts';
 import { CHAIN_AT, MOUTH_SOLIDS } from './mouth.ts';
 import { Burst } from '../Burst.tsx';
 import { bellPlan, ARCH, BOWL_H, BARS, BELLS, CHAIN_M, GATE, GRATE, GREAT_BELL, HALL_Z, HIGH, MID, POWER_CHEST, TREASURE, WATER, WELL_FACE, type BellKey } from './plan.ts';
+import { MURAL, muralLook } from './mural.ts';
 import { reef } from './reef.ts';
 import { RISE, type BellRun } from './run.ts';
 import { WARDEN } from './warden.ts';
@@ -176,20 +177,15 @@ function TideMarks() {
   ));
 }
 
-/** The island on the sanctum's wall, as steps of a hill, and its foot under the water. */
-const HILL = [[3.7, 2.68], [3.0, 3.1], [2.3, 3.55], [1.5, 4.0], [0.8, 4.4]], FOOT = [[5.4, 2.1], [6.4, 1.6], [5.2, 1.1]];
-const PANEL: Look = { kind: 'marble', color: '#3FB4C8', glow: '#1B7F98', glowing: 0.35 }, SAND: Look = { kind: 'marble', color: '#FFE2A0', glow: '#C98F3E', glowing: 0.3 }, DEEP: Look = { kind: 'marble', color: '#1F6F86' };
+const DEEP: Look = { kind: 'marble', color: '#1F6F86' };
 
-/** The sanctum's wall: an island on the sea, over it a light for each piece of the great ring (mend/arcs.ts), and an eye under the water. */
+/** The sanctum's wall: an island on the sea (mural.ts), over it a light for each piece of the great ring (mend/arcs.ts), and an eye under the water. */
 function Mural({ lit }: { lit: boolean }) {
   return (
     <group position={[0.5, 0, HALL_Z - 22.9]}>
-      <Block position={[0, 3.1, -0.02]} size={[8.6, 5.4, 0.12]} look={PANEL} />
+      <mesh position={[0, MURAL.middle, 0.05]} material={muralLook()} receiveShadow><planeGeometry args={[MURAL.wide, MURAL.tall]} /></mesh>
       {[0.42, 5.78].map((y) => <Block key={y} position={[0, y, 0.02]} size={[8.9, 0.2, 0.24]} look={GILT} />)}
       {[-4.35, 4.35].map((x) => <Block key={x} position={[x, 3.1, 0.02]} size={[0.2, 5.5, 0.24]} look={GILT} />)}
-      <Block position={[0, 2.4, 0.09]} size={[8.4, 0.1, 0.12]} look={{ ...GILT, glow: SEA_GLOW, glowing: 0.8 }} />
-      {HILL.map(([w, y]) => <Block key={y} position={[0, y, 0.09]} size={[w, 0.5, 0.2]} look={SAND} round={0.09} />)}
-      {FOOT.map(([w, y]) => <Block key={y} position={[0, y, 0.07]} size={[w, 0.54, 0.16]} look={DEEP} round={0.07} />)}
       <group position={[1.5, 1.6, 0.17]} scale={[1, 0.42, 0.3]}><Glow size={0.62} color="#FFB347" intensity={lit ? 2.6 : 1.2} /></group>
       {[-3, -1.8, -0.6, 0.6, 1.8, 3].map((x, i) => (
         <group key={x} position={[x, 5.15 + 0.22 * Math.cos(x * 0.6), 0.08]} scale={[1, 1, 0.4]}>
