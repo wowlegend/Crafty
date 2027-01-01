@@ -11,7 +11,7 @@ import { blightHeartSite } from './blightHeart.js';
 import { WATCHTOWER } from './hubLayout.ts';
 import { landBeforeMissions } from './heightAt.js';
 import { OCEAN_CONTINENT_THRESHOLD } from './oceanProfile.js';
-import { CARVED, FIRST_WORLD_SEED, resolveWorldSeed, says, SPRINGS, SPRINGS_CAME, STACKED } from './worldSeed.ts';
+import { CARVED, FIRST_WORLD_SEED, FROZEN, GROVED, HOLLOWED, resolveWorldSeed, says, SPRINGS, SPRINGS_CAME, STACKED, TERRACED } from './worldSeed.ts';
 import { columnSurface } from './columnSurface.ts';
 import { missionSites } from '../missions/sites.ts';
 import { seaPlace } from '../sea/seaColumn.js';
@@ -132,20 +132,26 @@ function builtOnOld(blocks: Cells, was: Noise, now: Noise): boolean {
  *  back, asked once: every save written since says `landAsked` (game/saveSchema.ts). Then, in whatever carved world it is, rocks rise out of the seas
  *  (seaStacks.ts) on the same terms, asked at every load: they wait until nobody's boat, house or feet are where one would stand. */
 export function savedSeed(saved: Saved, blocks: Cells, stood: Spot | null = null, begun?: string): { worldSeed: number; landKept: boolean } {
-  const whole = resolveWorldSeed(saved?.worldSeed), had = says(whole, STACKED), land = carvedSeed({ ...saved, worldSeed: had ? whole - STACKED : whole }, blocks, stood, begun);
-  if (had && says(land.worldSeed, CARVED)) return { ...land, worldSeed: land.worldSeed + STACKED };
-  if (had || land.landKept) return land;
-  const seed = land.worldSeed + STACKED, was = makeWorldNoise(land.worldSeed).noise2D, now = makeWorldNoise(seed).noise2D, seen = new Set<string>();
+  const whole = resolveWorldSeed(saved?.worldSeed), words = [STACKED, FROZEN, GROVED, TERRACED, HOLLOWED], had = words.filter((word) => says(whole, word));
+  const land = carvedSeed({ ...saved, worldSeed: had.reduce((seed, word) => seed - word, whole) }, blocks, stood, begun);
+  if (!says(land.worldSeed, CARVED)) return land;
+  let worldSeed = land.worldSeed;
+  for (const word of words) if (had.includes(word) || (word === STACKED && !land.landKept && free(worldSeed, word, saved, blocks, stood))) worldSeed += word;
+  return { ...land, worldSeed };
+}
+/** Whether what `word` raises out of a world's seas would stand where nobody's boat, house or feet are. */
+function free(from: number, word: number, saved: Saved, blocks: Cells, stood: Spot | null): boolean {
+  const was = makeWorldNoise(from).noise2D, now = makeWorldNoise(from + word).noise2D, seen = new Set<string>();
   const same = (x: number, z: number) => columnSurface(was, x, z).groundY === columnSurface(now, x, z).groundY;
   // A body and a boat want room about them.
-  for (const at of [stood, saved?.ship as Spot | null | undefined]) for (const [dx, dz] of at && Number.isFinite(at.x + at.z) ? ROOM : []) if (!same(Math.floor(at!.x) + dx, Math.floor(at!.z) + dz)) return land;
+  for (const at of [stood, saved?.ship as Spot | null | undefined]) for (const [dx, dz] of at && Number.isFinite(at.x + at.z) ? ROOM : []) if (!same(Math.floor(at!.x) + dx, Math.floor(at!.z) + dz)) return false;
   for (const [cell] of blocks) {
     const [x, , z] = cell.split('_').map(Number), column = `${x}_${z}`;
     if (seen.has(column)) continue;
     seen.add(column);
-    if (!same(x, z)) return land;
+    if (!same(x, z)) return false;
   }
-  return { worldSeed: seed, landKept: false };
+  return true;
 }
 const ROOM = [[0, 0], [12, 0], [-12, 0], [0, 12], [0, -12], [8, 8], [8, -8], [-8, 8], [-8, -8]] as const;
 

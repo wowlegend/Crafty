@@ -14,6 +14,7 @@ import type { PupSite } from './where.ts';
 import type { GameState } from '../../store/gameState.ts';
 import { blockingSurfaceUp } from '../../input/inputLive.ts';
 import { leadsWorld } from '../../net/role.js';
+import { SPRINGS } from '../../world/worldSeed.ts';
 import { me, players } from '../../net/players.js';
 import { groundForMover } from '../../game/mobFloor.js';
 import { getClimateSeed } from '../../world/climate.ts';
@@ -46,8 +47,10 @@ const MOTHER_MPS = 14;
 const GONE_MS = 90_000;
 /** The world (its seed) this browser's player has a part of the way home in, as somebody's friend: it outlives the page, until the story has ended and paid them. */
 const PART_KEY = 'crafty_pup_home';
-const hasPart = () => { try { return localStorage.getItem(PART_KEY) === String(getClimateSeed()); } catch { return false; } };
-const keepPart = (on: boolean) => { try { if (on) localStorage.setItem(PART_KEY, String(getClimateSeed())); else localStorage.removeItem(PART_KEY); } catch { /* storage blocked: this page only */ } };
+/** By the land alone, for a seed gains a word when a later game raises something in its seas (world/worldSeed.ts). */
+const part = () => (getClimateSeed() ?? 0) % SPRINGS;
+const hasPart = () => { try { return Number(localStorage.getItem(PART_KEY) ?? NaN) % SPRINGS === part(); } catch { return false; } };
+const keepPart = (on: boolean) => { try { if (on) localStorage.setItem(PART_KEY, String(part())); else localStorage.removeItem(PART_KEY); } catch { /* storage blocked: this page only */ } };
 const PUP_MS = 4000; // how long the pup is looked at, once it has come to the hand
 
 /** The way the wind blows over a leg: against whoever walks it, a little across. */

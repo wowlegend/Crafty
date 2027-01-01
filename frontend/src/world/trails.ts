@@ -32,19 +32,31 @@ function lay(): Trail[] {
   });
 }
 
+const laid = () => { const seed = getClimateSeed(); if (seed !== laidFor) { trails = lay(); laidFor = seed; } return trails; }; // where a stone stands is the world's: another has it under the sea
+/** How far (x, z) lies from the middle of a trail, metres, and how far along it that is; null past either of its ends. */
+function beside(t: Trail, x: number, z: number): { off: number; along: number } | null {
+  const dx = x - t.x, dz = z - t.z, along = dx * t.ux + dz * t.uz;
+  if (along < 0 || along > t.length) return null;
+  // It swings to either side of the straight line, and comes home at both ends.
+  const ease = Math.min(1, along / 14, (t.length - along) / 14);
+  const swing = (Math.sin(along * 0.083 + t.phase) * 3.4 + Math.sin(along * 0.19 + t.phase * 2) * 1.2) * ease;
+  return { off: Math.abs(dz * t.ux - dx * t.uz - swing) * 0.94, along };
+}
+/** How far the middle of the nearest trail is, metres: for what has to keep its place when trails are made wider or narrower. */
+export function fromTrail(x: number, z: number): number {
+  let least = Infinity;
+  if (Math.abs(x) <= REACH && Math.abs(z) <= REACH) for (const t of laid()) least = Math.min(least, beside(t, x, z)?.off ?? Infinity);
+  return least;
+}
+
 /** How trodden the ground at (x, z) is, 0 to 1. */
 export function trodden(x: number, z: number): number {
   if (Math.abs(x) > REACH || Math.abs(z) > REACH) return 0;
-  const seed = getClimateSeed(); // where a stone stands is the world's: another has it under the sea
-  if (seed !== laidFor) { trails = lay(); laidFor = seed; }
   let most = 0;
-  for (const t of trails) {
-    const dx = x - t.x, dz = z - t.z, along = dx * t.ux + dz * t.uz;
-    if (along < 0 || along > t.length) continue;
-    // It swings to either side of the straight line, and comes home at both ends.
-    const ease = Math.min(1, along / 14, (t.length - along) / 14);
-    const swing = (Math.sin(along * 0.083 + t.phase) * 3.4 + Math.sin(along * 0.19 + t.phase * 2) * 1.2) * ease;
-    const off = Math.abs(dz * t.ux - dx * t.uz - swing) * 0.94;
+  for (const t of laid()) {
+    const at = beside(t, x, z);
+    if (!at) continue;
+    const { off } = at;
     most = Math.max(most, 1 - Math.min(1, Math.max(0, (off - HALF) / FRAY)));
   }
   return most * most * (3 - 2 * most);
