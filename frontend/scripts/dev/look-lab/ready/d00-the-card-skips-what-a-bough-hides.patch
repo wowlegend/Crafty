@@ -15,7 +15,7 @@ index 0000000000..6ff6713d05
 +- One that crosses from level to level, one near the lens and one between the lens and the hero stay with the first program (`TreeField.tsx` `clear`).
 +- The great trees, the great mushrooms and dead trees with their rags keep it too: one sees their backs.
 diff --git a/frontend/scripts/perf/card-parts.mjs b/frontend/scripts/perf/card-parts.mjs
-index 040d3c8a04..9f104146d4 100644
+index 3c4f5e3d36..7bceac598a 100644
 --- a/frontend/scripts/perf/card-parts.mjs
 +++ b/frontend/scripts/perf/card-parts.mjs
 @@ -118,7 +118,7 @@ const CASES = {
@@ -69,10 +69,10 @@ index ce8e01fe36..12c1719c4f 100644
          painter.uniforms.tick.value = (painter.uniforms.tick.value + 1) % 64;
        } else for (const d of dealt) if (d.count > 0) want(d.shape, d.level); // grown while the leaves are on their way
 diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
-index e175c3b2a6..1c6e3f957c 100644
+index 9a011aa6db..9d4d972fc2 100644
 --- a/frontend/src/render/trees/growTree.ts
 +++ b/frontend/src/render/trees/growTree.ts
-@@ -840,6 +840,20 @@ export function growTree(kind: TreeKind, variant: number, level: number, apart =
+@@ -846,6 +846,20 @@ export function growTree(kind: TreeKind, variant: number, level: number, apart =
    sitting = sits;
    try { return grown(() => grow(level, variant), apart); } finally { sitting = false; }
  }
@@ -93,7 +93,7 @@ index e175c3b2a6..1c6e3f957c 100644
  /** What `grow` grows, as growTree gives it. */
  export function grown(grow: () => Tree, apart = false) {
    wantsTwigs = apart;
-@@ -847,5 +861,5 @@ export function grown(grow: () => Tree, apart = false) {
+@@ -853,5 +867,5 @@ export function grown(grow: () => Tree, apart = false) {
    wantsTwigs = false;
    let height = 0, reach = 0;
    for (let i = 0; i < a.place.length; i += 5) { height = Math.max(height, a.place[i + 1]); reach = Math.max(reach, Math.hypot(a.place[i], a.place[i + 2])); }

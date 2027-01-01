@@ -1,0 +1,85 @@
+diff --git a/frontend/src/render/sward/leafShaders.ts b/frontend/src/render/sward/leafShaders.ts
+index 8cda2904f4..aaf38f867a 100644
+--- a/frontend/src/render/sward/leafShaders.ts
++++ b/frontend/src/render/sward/leafShaders.ts
+@@ -127,15 +127,17 @@ const BUNCHES = ${BUNCHES}u; const NEEDLES = 8u; const SPRAY = 2.2;${lod > 1 ? '
+   let sort = me.sort & 255u; let kind = SORT[sort]; let stem = octed(unpack2x16snorm(me.stem)); let face = octed(unpack2x16snorm(me.face)); let right = cross(stem, face); let crown = octed(unpack2x16snorm(me.crown)); let paint = unpack4x8unorm(me.paint); let look = unpack2x16float(me.look);
+   // its bunch: how far along the twig, how far out to the side, how far before or behind
+   let b = k % BUNCHES; let bh = dice(vec3u(me.seed, b, 11u)); let h = dice(vec3u(me.seed, k, 5u)); let h2 = dice(vec3u(k, me.seed, 23u)); let along = .1 + .9 * (f32(b) + .25 + .5 * bh.x) / f32(BUNCHES); let half_ = select(mix(.5, .3, (along - .45) / .55), mix(.2, .5, along / .45), along < .45); let s = select(-1., 1., (b & 1u) == 0u);
+-  let comb = palm(sort); /* its leaves stand on the stalk itself */ let out = s * half_ * (.18 + .82 * bh.y) * stands(sort); let deep = ((bh.z - .5) * .5 + (h2.w - .5) * .16) * stands(sort) * puffs(sort); let down = vec3f(0., -1., 0.) - face * .35; let bunch = me.at + (stem * along + right * out + face * deep + down * me.bow * along * along) * me.size;
++  let comb = palm(sort); /* its leaves stand on the stalk itself */ let out = s * half_ * (.18 + .82 * bh.y) * stands(sort); let flat_ = select(1., .3, fir(sort)); /* a fir's boughs lie in sheets */ let deep = ((bh.z - .5) * .5 + (h2.w - .5) * .16) * stands(sort) * puffs(sort) * flat_; let down = vec3f(0., -1., 0.) - face * .35; let bunch = me.at + (stem * along + right * out + face * deep + down * me.bow * along * along) * me.size;
+   // and itself in it: they fan out, and lie as the light would have them
+-  let fan = (f32(k / BUNCHES) - 3.2 + (h.x - .5) * 1.1) * select(select(.66, .3, fir(sort) || stands(sort) < .5), .07, comb); let ahead = normalize(stem * .62 + right * s * select(.35 + .6 * bh.w, .95, comb)); let aside = cross(face, ahead); let dir = normalize(ahead * cos(fan) + aside * sin(fan) + face * select((h.y - .42) * .8, .16 + .14 * h.y, comb) + vec3f(0., -.22, 0.)); let lay = normalize(face + (vec3f(h.z, h.w, h2.x) - .5) * select(select(1.25, .8, fir(sort)), .5, sort == ${LADEN}u || comb)); let S = normalize(cross(dir, lay)); var N = cross(S, dir);
++  let fan = (f32(k / BUNCHES) - 3.2 + (h.x - .5) * 1.1) * select(select(.66, .3, fir(sort) || stands(sort) < .5), .07, comb); let ahead = normalize(stem * .62 + right * s * select(.35 + .6 * bh.w, .95, comb)); let aside = cross(face, ahead); let dir = normalize(ahead * cos(fan) + aside * sin(fan) + face * select((h.y - .42) * .8 * flat_, .16 + .14 * h.y, comb) + vec3f(0., -.22, 0.)); let lay = normalize(face + (vec3f(h.z, h.w, h2.x) - .5) * select(select(1.25, .8, fir(sort)), .5, sort == ${LADEN}u || comb)); let S = normalize(cross(dir, lay)); var N = cross(S, dir);
+   var L = kind.x * me.size * mix(.68, 1.22, h2.y) * look.y * clamp(me.many - f32(k), 0., 1.); let row = v / ${across}u; let t = select(f32(row) / ${rows}., 1., tip); let side = select(f32(v % ${across}u) / ${across - 1}. * 2. - 1., 0., tip);
+ ${lod > 1 ? '' : '  if (sort != NEEDLES) { L *= WHOLE[sort]; }\n'}  L *= smoothstep(.35, .95, distance(bunch, F.eye.xyz)); // none fills the lens
+   let w = select(max(L * kind.y * ${wide} * ${lod > 1 ? '' : 'select('}OUTLINE[sort * ${rows + 1}u + select(row, ${rows}u, tip)]${lod > 1 ? '' : ', select(1., SPRAY, fir(sort)), sort != NEEDLES)'}, step(1e-3, L) * distance(bunch, F.eye.xyz) / F.eye.w), 0., tip); /* a needle is a point wide at least */ let curl = (.2 + .35 * h2.z) * select(1., .5, fir(sort)); let wind = windAt(me.at.xz); let loose = (wind.z * .05 + .006) * t * L * 2.;
+   let P = bunch + dir * L * (.06 + t) + N * L * (-curl * t * t + abs(side) * kind.w * .5 * w / max(L, 1e-4)) + S * side * w * .5 + shiver(F.how.z, vec2f(h.x, h2.w)) * loose; let before = P - me.at + me.was + (shiver(F.was.x, vec2f(h.x, h2.w)) - shiver(F.how.z, vec2f(h.x, h2.w))) * loose;
+   N = normalize(N + dir * curl * 1.4 * t - S * side * kind.w * .8); N = select(N, -N, dot(N, P - F.eye.xyz) > 0.);
+   let flower = sort == ${BLOSSOM}u; /* of one tree they are all alike */ let tone = paint.rgb; var c = tone * tone * (1. + vec3f(.2, .02, -.2) * look.x) * (1. + vec3f(.36, .07, -.3) * (h.w - .5) * select(1.3, .2, flower)) * mix(.74, 1.26, select(h2.x, h2.x * .5 + .3, flower)) * me.value; if (flower) { c *= mix(vec3f(1.3, .74, .84), vec3f(1.), paint.w); } /* what light there is deep in the crown has been through others */ c = blossom(c, select(look.x, me.value * 3., F.wine.w > 2.), F.wine.w) * F.wine.xyz; c *= mix(1.16, .97, abs(side)) * mix(.92, 1.06, t);
++  // Under the skirts of a fir, and in by its mast, it is dark in any light: that is what parts them from twenty steps.
++  if (fir(sort)) { c *= mix(.3, 1.14, smoothstep(.12, .78, paint.w)); }
+   // rime on a spray as a whole, the more the opener it is above, and seen from over it: the snow itself lies on the bough (growTree.ts pillow), and what sticks out from under that is dark
+   let snow = select(0., smoothstep(-.05, .35, N.y) * smoothstep(-.1, .35, face.y) * smoothstep(.34, .6, dice(vec3u(me.seed, 77u, 3u)).x * .26 + paint.w * .66) * .22, sort == ${LADEN}u);${lod > 1 ? ' c = mix(c, SNOW, snow * .75);' : ''}
+   let sky = clamp(paint.w * (1. + deep * .7) * mix(.8, 1.08, abs(out) + .3), 0., 1.);
+diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
+index e175c3b2a6..9a011aa6db 100644
+--- a/frontend/src/render/trees/growTree.ts
++++ b/frontend/src/render/trees/growTree.ts
+@@ -275,7 +275,7 @@ export class Tree {
+       const fir = layer === LAYER.spray, n = Math.max(fir ? 3 : 2, Math.min(5, Math.round(width(0.5) * 2.2))); // near its top a fir has short boughs, and is as close as lower down
+       for (let j = 0; j <= n; j++) for (const s of j === n ? [0] : [-1, 1]) {
+         const t = j === n ? 0.8 : 0.16 + 0.7 * (j + 0.5 + s * 0.18) / n, at = along(pts, t), d = norm(sub(along(pts, Math.min(1, t + 0.05)), along(pts, t - 0.05))), w = norm(sub(wide, [d[0] * dot(wide, d), d[1] * dot(wide, d), d[2] * dot(wide, d)]));
+-        const stem = norm(add(add(d, w, s * 0.95), [0, -1, 0], 0.1)), up = norm(cross(w, d)), flatly = up[1] < 0 ? [-up[0], -up[1], -up[2]] : up, size = (width(t) + (fir ? 0.3 * Math.max(0, 1 - width(0.5)) : 0)) * (s === 0 ? 0.42 : 0.56) * (1.05 - 0.3 * t), p = add(at, stem, size * 0.5);
++        const stem = norm(add(add(d, w, s * 0.95), [0, -1, 0], 0.1)), up = norm(cross(w, d)), flatly = up[1] < 0 ? [-up[0], -up[1], -up[2]] : up, size = (width(t) + (fir ? 0.2 * Math.max(0, 1 - width(0.5)) : 0)) * (s === 0 ? 0.42 : 0.56) * (1.05 - 0.3 * t), p = add(at, stem, size * 0.5);
+         // A fir's shoots hang to either side of their bough like a roof: as flat as it grows, those over one's head were lines.
+         const face = fir ? norm(add(flatly, w, s * 0.42)) : flatly;
+         const shoot = { laden, at, stem, face: norm(sub(face, [stem[0] * dot(face, stem), stem[1] * dot(face, stem), stem[2] * dot(face, stem)])), size, bow: 0.16, col: colour(Math.min(1, t + 0.2), s), ao: ao(p, Math.min(1, t + 0.15), s), crown: normal(p, t, s, face), hue: this.r() - 0.5, layer, sway: [this.bend(p[1]), swing * (0.3 + 0.7 * t), 0, phase], through };
+@@ -670,27 +670,28 @@ function conifer(level: number, v: number, snow: boolean) {
+   // one's eyes were lines, and there the tree was a bare spike.
+   const sag = [0.34, 0.65, 0.34][level], leans = level === 2 ? 0.8 : 0;
+   const lean = [(r() - 0.5) * 0.5, (r() - 0.5) * 0.5];
+-  const line = t.trunk({ height: H * 0.97, r0: 0.3, r1: 0.03, lean, wander: 0.12, roots: 5, flare: 1.0, flareH: 0.045, sides: 9, rings: 9, colour: (p) => mix3(BARK.pine.colour, hex('#3B4438'), smooth(skirt, skirt + 2.5, p[1])) });
++  const line = t.trunk({ height: H * 0.97, r0: 0.3, r1: 0.03, lean, wander: 0.12, roots: 5, flare: 1.0, flareH: 0.045, sides: 9, rings: 9, colour: (p) => mix3(BARK.pine.colour, hex('#1C251D'), smooth(skirt, skirt + 2, p[1])) });
+   // The dark heart of the boughs: far off, where needles are finer than a pixel, it is what keeps the tree whole. Close by it was a mast painted green from a man's height up.
+   const heart = t.sits ? 0.15 : [0.1, 0.27, 0.44][level]!;
+   if (!wantsTwigs) t.tube([[lean[0] * 0.2, skirt + 0.5, lean[1] * 0.2], [lean[0] * 0.5, H * 0.55, lean[1] * 0.5], [lean[0] * 0.95, H * 0.97, lean[1] * 0.95]],
+-    (u: number) => W * heart * Math.pow(1 - u, 0.9) * smooth(-0.04, 0.16, u) + 0.02, { sides: 9, rings: 6, colour: (_p, u) => mix3(leaf.deep, leaf.body, 0.2 + 0.4 * u) });
++    (u: number) => W * heart * Math.pow(1 - u, 0.9) * smooth(-0.04, 0.16, u) + 0.02, { sides: 9, rings: 6, colour: (_p, u) => mix3(mix3(leaf.deep, [0, 0, 0], 0.55), leaf.deep, u) });
+   const whorls = Math.round((H - skirt) / [0.44, 0.66, 0.92][level]);
++  // Its boughs stand in skirts, one over the other, closer toward the top: each is widest at its hem, and under the next one's hem it lies in the dark. Without them it was a pillar of fluff from twenty steps.
++  const skirts = (H - skirt) / 1.55, hem = (k: number) => { const at = Math.pow(k, 0.86) * skirts; return at - Math.floor(at); };
+   for (let i = 0; i < whorls; i++) {
+     const k = i / (whorls - 1 || 1), y = lerp(skirt + 0.45, H * 0.965, 1 - Math.pow(1 - k, 1.12));
+     const c = along(line, 0.2 + 0.8 * (y / (H * 0.97)));
+-    // Uneven tiers: every few whorls reach further, so the outline steps like layered skirts.
+-    const tier = 0.86 + 0.2 * Math.sin(i * 1.9 + v * 2) + 0.1 * (r() - 0.5);
+-    const L = (W * Math.pow(1 - k, 0.82) * tier + 0.34) * (level === 2 ? 1.06 : 1);
++    const q = hem(k) * (level === 2 ? 0.4 : 1), tier = lerp(1.14, 0.66, Math.pow(q, 0.8)) + 0.1 * (r() - 0.5), dusk = lerp(1, 0.42, smooth(0.15, 0.95, q) * (1 - 0.5 * k));
++    const L = (W * Math.pow(1 - k, 0.9) * tier + lerp(0.34, 0.16, k)) * (level === 2 ? 1.06 : 1);
+     const n = Math.max(level === 2 ? 4 : 4, Math.round(lerp(9, 5, k) * [1, 0.85, 0.7][level])), off = i * 1.31 + r();
+     for (let j = 0; j < n; j++) {
+       const a = off + (j + (r() - 0.5) * 0.4) / n * TAU, o = [Math.cos(a), 0, Math.sin(a)], l = L * (0.84 + 0.3 * r());
+-      const drop = lerp(0.42, -0.35, smooth(0.35, 1, k)) * l + (snow ? 0.12 * l : 0), lift = l * 0.1;
++      const drop = lerp(0.42, -0.35, smooth(0.35, 1, k)) * l + (snow ? 0.12 * l : 0) + 0.1 * (1 - q) * (1 - k) * l, lift = l * 0.1;
+       const from = add(c, o, 0.05);
+       const pts = [from, add(from, [o[0] * l * 0.35, lift * 0.5 - drop * 0.18, o[2] * l * 0.35]), add(from, [o[0] * l * 0.7, -drop * 0.62, o[2] * l * 0.7]), add(from, [o[0] * l, -drop + l * 0.05, o[2] * l])];
+       const wide = [-o[2], (r() - 0.5) * 0.7 + (j % 2 ? leans : -leans), o[0]], ph = r(), shade = 0.86 + 0.14 * r();
+       const width = l * lerp(0.7, 0.85, k) * [1, 1.2, 1.55][level] + 0.2;
+-      const seen = (u: number) => clamp01((0.2 + 0.8 * Math.pow(u, 1.1)) * lerp(0.7, 1, k) * shade);
++      const seen = (u: number) => clamp01((0.2 + 0.8 * Math.pow(u, 1.1)) * lerp(0.78, 1, k) * shade * dusk);
+       // Its needles run together afar: there it is itself drawn to a point, or it stands on the sky as a bar with a round end, and the tree as a comb.
+       const broad = (u: number) => width * lerp([1, 1.15, 1.35][level]!, [1, 0.62, 0.3][level]!, u);
+       t.strip(pts, wide, broad, {
+@@ -707,6 +708,11 @@ function conifer(level: number, v: number, snow: boolean) {
+       }
+     }
+   }
++  // Its leader, a shoot that stands over the last whorl: without one it ended round, like a brush.
++  const tip = along(line, 0.985), up = [lean[0] * 0.06, 1, lean[1] * 0.06];
++  for (const wide of [[1, 0, 0.3], [-0.3, 0, 1]]) t.strip([0, 0.3, 0.62, 0.95].map((m) => add(tip, up, m * (0.7 + H * 0.02))), wide, (u: number) => lerp(0.34, 0.06, u), {
++    layer: LAYER.spray, laden: snow, rows: 3, fold: 0.1, phase: v, swing: 0.9, flutter: 0.4, through: 0.25, colour: (u) => mix3(leaf.body, leaf.tip, 0.5 * u), ao: () => 0.7, normal: (_p, _u, s2) => norm([wide[0] * s2, 0.5, wide[2] * s2]),
++  });
+   return t;
+ }
+ 

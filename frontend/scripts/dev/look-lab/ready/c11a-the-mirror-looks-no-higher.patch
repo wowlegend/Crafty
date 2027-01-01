@@ -1,5 +1,5 @@
 diff --git a/frontend/src/render/waterMaterial.ts b/frontend/src/render/waterMaterial.ts
-index 9aad3cecf9..76f6b3db7d 100644
+index 9f2d67e477..ce6c1c20b6 100644
 --- a/frontend/src/render/waterMaterial.ts
 +++ b/frontend/src/render/waterMaterial.ts
 @@ -130,10 +130,13 @@ export function waterVertex() {
@@ -13,7 +13,7 @@ index 9aad3cecf9..76f6b3db7d 100644
  export function createWaterMaterial({ wakes, tier = 'high', mirror = false }: { wakes: ReturnType<typeof createWakes>; tier?: Tier; mirror?: boolean }) {
    // In the mirror land (world/law.ts) it is all there is to see: no ripple, foam, ice or web of light, and what stands on it is looked for more finely, at the lowest tier too.
 -  const steps = mirror ? { high: 28, med: 14, low: 9 }[tier] : { high: 14, med: 7, low: 0 }[tier], stirred = mirror ? 0 : 1;
-+  const steps = mirror ? { high: 28, med: 14, low: 9 }[tier] : { high: 9, med: 6, low: 0 }[tier], stirred = mirror ? 0 : 1;
++  const steps = mirror ? { high: 28, med: 14, low: 9 }[tier] : { high: 12, med: 7, low: 0 }[tier], stirred = mirror ? 0 : 1;
    const plain = tier === 'low';
    const { centre, position, xz } = waterVertex();
  

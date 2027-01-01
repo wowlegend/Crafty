@@ -1,5 +1,5 @@
 diff --git a/frontend/src/render/waterMaterial.ts b/frontend/src/render/waterMaterial.ts
-index 76f6b3db7d..a76b4d684e 100644
+index ce6c1c20b6..c51c3969be 100644
 --- a/frontend/src/render/waterMaterial.ts
 +++ b/frontend/src/render/waterMaterial.ts
 @@ -1,6 +1,6 @@
@@ -89,7 +89,16 @@ index 76f6b3db7d..a76b4d684e 100644
      const streaks = smoothstep(0.5, 0.8, run.b).mul(smoothstep(0.5, 1.7, speed)).mul(0.5)
        .add(smoothstep(0.9, 2.2, speed).mul(float(1).sub(smoothstep(0.3, 3.2, shore))).mul(0.55));
      const still = smoothstep(0, 0.6, kind.z).mul(0.94).oneMinus().toVar(); // no wave ever breaks in a swamp
-@@ -358,7 +367,7 @@ export function createWaterMaterial({ wakes, tier = 'high', mirror = false }: {
+@@ -315,7 +324,7 @@ export function createWaterMaterial({ wakes, tier = 'high', mirror = false }: {
+       const near = float(1).sub(smoothstep(5, 14, dist)).toVar(), leaf = float(0).toVar(), own = float(0.5).toVar();
+       If(near.greaterThan(0), () => {
+         for (const cell of [p.mul(26), vec2(p.x.mul(0.8).sub(p.y.mul(0.6)), p.x.mul(0.6).add(p.y.mul(0.8))).mul(19)]) {
+-          const at = cell.toVar(), a = cellHash(at).toVar(), off = vec2(a, cellHash(at.add(31.7))).sub(0.5).mul(0.42), wide = a.mul(7.3).fract().mul(0.14).add(0.3);
++          const at = cell.toVar(), a = cellHash(at).toVar(), off = vec2(a, cellHash(at.add(31))).sub(0.5).mul(0.42), wide = a.mul(7.3).fract().mul(0.14).add(0.3);
+           const one = float(1).sub(smoothstep(wide.mul(0.72), wide, length(fract(at).sub(0.5).sub(off)))).toVar();
+           If(one.greaterThan(leaf), () => { leaf.assign(one); own.assign(a); });
+         }
+@@ -365,7 +374,7 @@ export function createWaterMaterial({ wakes, tier = 'high', mirror = false }: {
      // Nothing at all at the very edge, so the sheet never ends in a line. Far off the coarse land can lie lower than it
      // should: where the map says dry, that land shows.
      const edge = mix(smoothstep(0, 0.035, touch), smoothstep(-0.3, 0.5, shape.x), far);

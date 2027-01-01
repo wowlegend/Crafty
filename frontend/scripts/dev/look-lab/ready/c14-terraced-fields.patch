@@ -581,7 +581,7 @@ index 0000000000..c98f98d25b
 +  tell({ ...data, fields } satisfies FieldsThere, fields.flatMap(({ walls: w, ...f }) => [f.position, f.own, f.index, w.position, w.normal, w.own, w.index].map((a) => a.buffer)) as ArrayBuffer[]);
 +};
 diff --git a/frontend/src/world/groundLook.ts b/frontend/src/world/groundLook.ts
-index fc3dc14c8d..b67b580dc7 100644
+index 5ad9ebdd96..554264a7cd 100644
 --- a/frontend/src/world/groundLook.ts
 +++ b/frontend/src/world/groundLook.ts
 @@ -199,7 +199,9 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open

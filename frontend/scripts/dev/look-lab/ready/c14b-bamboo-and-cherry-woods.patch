@@ -215,79 +215,87 @@ index dca934c3f9..432a4f9a22 100644
        // Dynamic recursive raycasting audio occlusion calculations
        const activeSounds = activeSpatialSoundsRef.current;
 diff --git a/frontend/src/render/WaterSurface.tsx b/frontend/src/render/WaterSurface.tsx
-index f8b826e0c6..86262dfad2 100644
+index f8b826e0c6..5391399b98 100644
 --- a/frontend/src/render/WaterSurface.tsx
 +++ b/frontend/src/render/WaterSurface.tsx
-@@ -11,7 +11,8 @@ import { helper } from '../utils/helpers.ts';
+@@ -11,7 +11,7 @@ import { helper } from '../utils/helpers.ts';
  import { SEA_LEVEL } from '../world/oceanProfile.ts';
  import { WATER_MAP_SIZE, WATER_NEAR_STEP, WATER_FAR_STEP, waterMapOrigin } from '../world/waterMap.ts';
  import { WaterSight } from '../world/waterSight.ts';
 -import { getClimateSeed } from '../world/climate.ts';
-+import { blossomAt } from '../world/blossomWoods.ts';
 +import { climateNoise, getClimateSeed } from '../world/climate.ts';
  import { lawOf } from '../world/law.ts';
  import { sea } from '../world/seaFace.ts';
  import { openWaterHere } from '../world/openWater.ts';
-@@ -26,6 +27,7 @@ import { renderDistanceFor } from './tierGovernor.ts';
+@@ -26,6 +26,7 @@ import { renderDistanceFor } from './tierGovernor.ts';
  import { makeWarmUp } from './warmUp.ts';
  import { WIND_CALM, WIND_STORM, wind } from './wind.ts';
  import { clearIce } from './clearIce.ts';
-+import { fallen } from './fallenPetals.ts';
++import { strew } from './fallenPetals.ts';
  import { water } from './waterNodes.ts';
  import { createWakes, WAKE_MAX, type Stir } from './waterWakes.ts';
  import { createWaterMaterial } from './waterMaterial.js';
-@@ -184,6 +186,8 @@ function stir(n: number, key: object, x: number, y: number, z: number, delta: nu
+@@ -184,6 +185,7 @@ function stir(n: number, key: object, x: number, y: number, z: number, delta: nu
    return n + 1;
  }
  
 +/** Where trees in blossom are looked for round the eye, metres. */
-+const ROUND = [[0, 0], [24, 0], [-24, 0], [0, 24], [0, -24]] as const;
  /** Seconds with no water in sight before it is not drawn. */
  const DRY_S = 0.5;
  /** Its material follows the eye by `userData.centre` (render/waterMaterial.js waterVertex). */
-@@ -202,7 +206,7 @@ export function WaterSurface() {
-   const depths = useMemo(() => createDepthsMaterial(), []);
-   const maps = useRef<ReturnType<typeof createMaps> | null>(null);
-   const topRef = useRef<Sheet>(null), belowRef = useRef<Sheet>(null), depthsRef = useRef<THREE.Mesh>(null);
--  const player = useRef({}), warming = useMemo(() => makeWarmUp(), []), sight = useMemo(() => new WaterSight(), []), dry = useRef(0);
-+  const player = useRef({}), warming = useMemo(() => makeWarmUp(), []), sight = useMemo(() => new WaterSight(), []), dry = useRef(0), petals = useRef({ due: -1, much: 0 });
- 
-   useEffect(() => { maps.current = createMaps(sight); return () => { maps.current?.dispose(); maps.current = null; }; }, [sight]);
-   useEffect(() => () => sheet.dispose(), [sheet]);
-@@ -218,6 +222,9 @@ export function WaterSurface() {
+@@ -218,6 +220,7 @@ export function WaterSurface() {
      sea.storm = water.storm.value;
      if (sea.calm.far > 0) water.calm.value.set(sea.calm.x, sea.calm.z, sea.calm.near, sea.calm.far);
      writeWaterLight(skyFrameRef.current);
-+    const shed = petals.current, begins = shed.due < 0;
-+    if ((shed.due -= delta) <= 0) { shed.due = 1.1; shed.much = law === 'bloom' ? 1 : Math.max(...ROUND.map(([dx, dz]) => blossomAt(climateNoise(), x + dx, z + dz))); }
-+    fallen.value += (shed.much - fallen.value) * (begins ? 1 : Math.min(1, delta * 0.6));
++    strew(climateNoise(), x, z, law === 'bloom');
      water.dither.value = (water.dither.value + 0.618034) % 1;
      water.loaded.value = renderDistanceFor(tier, useGameStore.getState().renderDistancePin) * 16;
      // As the body and the sound have it (player/footing.ts): a cave, a room on the sea bed and a storm's trough are dry.
 diff --git a/frontend/src/render/fallenPetals.ts b/frontend/src/render/fallenPetals.ts
 new file mode 100644
-index 0000000000..0c11c722f2
+index 0000000000..c7af68253c
 --- /dev/null
 +++ b/frontend/src/render/fallenPetals.ts
-@@ -0,0 +1,25 @@
+@@ -0,0 +1,46 @@
 +// fallenPetals.ts: under trees in blossom (world/blossomWoods.ts) their petals lie about, on the grass's ground, on paths and sand, and on the water. Each is there near by,
 +// turned its own way; farther off they are a blush of the same strength.
-+import { cos, dot, float, fract, If, length, mix, sin, smoothstep, step, uniform, vec2, vec3 } from 'three/tsl';
++import { Vector2 } from 'three/webgpu';
++import { clamp, cos, dot, float, floor, fract, If, int, length, mix, renderGroup, sin, smoothstep, step, uniform, uniformArray, vec2, vec3 } from 'three/tsl';
++import { blossomAt } from '../world/blossomWoods.ts';
++import type { Noise } from '../world/worldNoise.ts';
 +import type { Float, Vec2, Vec3 } from '../types/nodes.ts';
 +import { hexLinear } from '../world/farPalette.ts';
 +import { cellHash } from './cellHash.ts';
 +
-+/** How much of a wood in blossom stands round the eye, 0 to 1 (WaterSurface.tsx says so). */
++/** A grid laid over the world round the eye, SIDE points a side and STEP metres apart: how much of a wood in blossom stands at each, and the first point of it. */
++const SIDE = 13, STEP = 12, woods = new Array<number>(SIDE * SIDE).fill(0), HALF = ((SIDE - 1) / 2) * STEP;
++const lots = uniformArray(woods, 'float').setGroup(renderGroup), first = uniform(new Vector2()).setGroup(renderGroup);
++/** The most of them, 0 to 1: with none about, nobody asks. */
 +export const fallen = uniform(0);
++const last = { of: null as Noise | null, all: false, i: NaN, j: NaN };
++/** The eye is at (x, z): once a step of its way the grid is laid again. `all`: petals lie everywhere (law.ts bloom). */
++export function strew(noise2D: Noise, x: number, z: number, all: boolean) {
++  const i = Math.round(x / STEP) - (SIDE - 1) / 2, j = Math.round(z / STEP) - (SIDE - 1) / 2;
++  if (last.of === noise2D && last.all === all && last.i === i && last.j === j) return;
++  Object.assign(last, { of: noise2D, all, i, j });
++  for (let k = 0; k < woods.length; k++) woods[k] = all ? 1 : blossomAt(noise2D, (i + (k % SIDE)) * STEP, (j + Math.floor(k / SIDE)) * STEP);
++  first.value.set(i, j); fallen.value = Math.max(...woods);
++}
++/** How much of one stands at a place in the world. */
++function woodAt(xz: Vec2): Float {
++  const at = clamp(xz.div(STEP).sub(first as unknown as Vec2), 0, SIDE - 1.001).toVar(), cell = floor(at).toVar(), k = fract(at).toVar();
++  const lot = (a: number, b: number) => lots.element(int(cell.x.add(a).add(cell.y.add(b).mul(SIDE)))) as unknown as Float;
++  return mix(mix(lot(0, 0), lot(1, 0), k.x), mix(lot(0, 1), lot(1, 1), k.x), k.y) as unknown as Float;
++}
 +/** Cells a metre of the two lays of them, and where the first ends and the blush has all of it, metres. */
 +const LAYS = [15, 11] as const, FROM = 9, GONE = 26;
 +
-+/** What lies at `on`, metres along a surface, `dist` from the eye, where `much` of it is covered: their colour, and how much of the surface they hide. */
-+export function petalsOn(on: Vec2, much: Float, dist: Float): { rgb: Vec3; covers: Float } {
-+  const one = float(0).toVar(), own = float(0.5).toVar(), near = smoothstep(GONE, FROM, dist).toVar();
++/** What lies at `xz` in the world, which is `on` along its surface, metres, `dist` from the eye, where in the midst of a wood `most` of it is covered: their colour, and how much of the surface they hide. */
++export function petalsOn(xz: Vec2, on: Vec2, most: Float, dist: Float): { rgb: Vec3; covers: Float } {
++  const much = most.mul(woodAt(xz)).mul(smoothstep(HALF - 2, HALF - 16, dist)).toVar(), one = float(0).toVar(), own = float(0.5).toVar(), near = smoothstep(GONE, FROM, dist).toVar();
 +  If(near.greaterThan(0), () => {
 +    for (const cell of [on.mul(LAYS[0]), vec2(dot(on, vec2(0.8, -0.6)), dot(on, vec2(0.6, 0.8))).mul(LAYS[1])]) {
-+      const at = cell.toVar(), a = cellHash(at).toVar(), b = cellHash(at.add(31.7)).toVar(), q = fract(at).sub(0.5).sub(vec2(a, b).sub(0.5).mul(0.5)).toVar(), turn = a.mul(40).toVar();
++      const at = cell.toVar(), a = cellHash(at).toVar(), b = cellHash(at.add(31)).toVar(), q = fract(at).sub(0.5).sub(vec2(a, b).sub(0.5).mul(0.5)).toVar(), turn = a.mul(40).toVar();
 +      const long = vec2(q.x.mul(cos(turn)).add(q.y.mul(sin(turn))), q.y.mul(cos(turn)).sub(q.x.mul(sin(turn))).mul(1.5));
 +      const is = smoothstep(0.3, 0.24, length(long)).mul(step(fract(b.mul(7.7)), much.mul(0.85))).toVar();
 +      If(is.greaterThan(one), () => { one.assign(is); own.assign(a); });
@@ -856,7 +864,7 @@ index 1e7f5012be..de02809d7c 100644
  import { BONES, type Bone, type sculpt } from './sculpt.ts';
  
 diff --git a/frontend/src/render/waterMaterial.ts b/frontend/src/render/waterMaterial.ts
-index a76b4d684e..289f56d782 100644
+index c51c3969be..14ebb43b94 100644
 --- a/frontend/src/render/waterMaterial.ts
 +++ b/frontend/src/render/waterMaterial.ts
 @@ -8,6 +8,7 @@ import {
@@ -867,14 +875,14 @@ index a76b4d684e..289f56d782 100644
  import {
    water, waterShape, waterKind, toWind, fromWind, swell, swellHeight, wash, washPhase, caustics, skyAlong, rainRings, onScreen, gradable,
  } from './waterNodes.ts';
-@@ -352,6 +353,12 @@ export function createWaterMaterial({ wakes, tier = 'high', mirror = false }: {
+@@ -359,6 +360,12 @@ export function createWaterMaterial({ wakes, tier = 'high', mirror = false }: {
        foam.mulAssign(ice.oneMinus());
      });
      lit.assign(mix(lit, foamLit, foam));
 +    // Under trees in blossom their petals lie on it, in drifts along the shore that the wind has laid.
-+    If(fallen.greaterThan(0.01).and(shore.lessThan(22)).and(dist.lessThan(90)), () => {
++    If(fallen.greaterThan(0.01).and(shore.lessThan(22)).and(dist.lessThan(70)), () => {
 +      const on = p.sub(drift.mul(1.4)).toVar(), lies = (k: number) => texture(water.webs, on.div(k)).grad(across.x.div(k), across.y.div(k)).a;
-+      const { rgb, covers } = petalsOn(on, smoothstep(0.38, 0.72, lies(23).mul(0.65).add(lies(5.3).mul(0.35)).add(smoothstep(9, 0, shore).mul(0.22))).mul(smoothstep(22, 8, shore)).mul(fallen).toVar(), dist);
++      const { rgb, covers } = petalsOn(p, on, smoothstep(0.38, 0.72, lies(23).mul(0.65).add(lies(5.3).mul(0.35)).add(smoothstep(9, 0, shore).mul(0.22))).mul(smoothstep(22, 8, shore)).toVar(), dist);
 +      lit.assign(mix(lit, rgb.mul(white).mul(0.86), covers.mul(0.94)));
 +    });
      // By night what lives in it shines where it is stirred: round whoever wades, along the rings they send out, and where a wave turns over: a blue line along the
@@ -962,7 +970,7 @@ index 0000000000..982a75f1d1
 +/** Whether a way through it runs there, some five metres wide: one of its own, or a trail from the village (trails.ts), by its line alone: a trail made narrower moves no cane. */
 +export const onWay = (noise2D: Noise, x: number, z: number, trail = fromTrail) => Math.abs(noise2D(x * 0.017 + 91.4, z * 0.017 - 27.6) + 0.1 * noise2D(x * 0.06, z * 0.06 + 5.1)) < 0.085 || trail(x, z) < 2.7;
 diff --git a/frontend/src/world/blooms.ts b/frontend/src/world/blooms.ts
-index 59ea9556cf..f11470f85c 100644
+index 59ea9556cf..53c4c22563 100644
 --- a/frontend/src/world/blooms.ts
 +++ b/frontend/src/world/blooms.ts
 @@ -8,6 +8,7 @@ import { smoothstep } from '../utils/maths.ts';
@@ -977,12 +985,14 @@ index 59ea9556cf..f11470f85c 100644
   *  along `z` from `x` as far as `reach` to both sides, `half` its width, metres. */
  const HOME = [{ x: 0, z: -66, reach: 125, half: 17 }, { x: 34, z: 21, reach: 32, half: 6.5 }];
  
+-/** What blooms at world (x, z), whose land is so much of each biome (`shares`, in BIOME_NAMES order). */
+-export function bloomAt(noise2D: Noise, shares: ArrayLike<number>, x: number, z: number, out: Bloom): Bloom {
 +/** What lies in the grass under trees in blossom (blossomWoods.ts), and how much of it at the most: petals, as thick as flowers stand. */
 +const PETAL = hexLinear('#FFB9D2'), PETALS = 0.75;
- /** What blooms at world (x, z), whose land is so much of each biome (`shares`, in BIOME_NAMES order). */
- export function bloomAt(noise2D: Noise, shares: ArrayLike<number>, x: number, z: number, out: Bloom): Bloom {
++/** What blooms at world (x, z), whose land is so much of each biome (`shares`, in BIOME_NAMES order) and so `high`, where one knows. */
++export function bloomAt(noise2D: Noise, shares: ArrayLike<number>, x: number, z: number, out: Bloom, high?: number): Bloom {
 +  riverAt(noise2D, shares, x, z, out);
-+  const petals = PETALS * blossomAt(noise2D, x, z), all = Math.max(out.share, petals);
++  const petals = PETALS * blossomAt(noise2D, x, z, high), all = Math.max(out.share, petals);
 +  if (petals <= 0) return out;
 +  const own = petals / (petals + out.share);
 +  for (let k = 0; k < 3; k++) out.rgb[k] += (PETAL[k] - out.rgb[k]) * own;
@@ -995,11 +1005,12 @@ index 59ea9556cf..f11470f85c 100644
    const law = lawAt(noise2D), more = law === 'bloom', rows = LAND_ROWS[law] ?? ROWS; if (more) v *= 0.42; // under the great bloom (law.ts) the rivers are lakes
 diff --git a/frontend/src/world/blossomWoods.test.ts b/frontend/src/world/blossomWoods.test.ts
 new file mode 100644
-index 0000000000..4ae7112392
+index 0000000000..59c881b0ee
 --- /dev/null
 +++ b/frontend/src/world/blossomWoods.test.ts
-@@ -0,0 +1,31 @@
+@@ -0,0 +1,45 @@
 +import { expect, it } from 'vitest';
++import { fallen, strew } from '../render/fallenPetals.ts';
 +import { blossomAt } from './blossomWoods.ts';
 +import { chunkOf } from './chunkLayout.ts';
 +import { climateNoise, seedClimate } from './climate.ts';
@@ -1030,12 +1041,25 @@ index 0000000000..4ae7112392
 +  expect(savedSeed(saved, [[`${tree.x}_40_${tree.z}`, 7]]).worldSeed).toBe(FIRST_WORLD_SEED - GROVED);
 +  expect(cherries(FIRST_WORLD_SEED - GROVED)).toEqual([]);
 +});
++it('is the same to whoever knows how high the ground is, and its petals lie where its trees are and nowhere else', () => {
++  seedClimate(FIRST_WORLD_SEED);
++  const noise2D = climateNoise(), eye = { x: -92, z: 30 };
++  let some = 0;
++  for (let x = -600; x < 600; x += 23) for (let z = -600; z < 600; z += 29) { const is = blossomAt(noise2D, x, z); if (is > 0) some++; expect(blossomAt(noise2D, x, z, columnSurface(noise2D, x, z).groundY)).toBe(is); }
++  expect(some).toBeGreaterThan(20);
++  strew(noise2D, eye.x, eye.z, false);
++  expect(fallen.value).toBeGreaterThan(0.4);
++  strew(noise2D, 8, -700, false);
++  expect(fallen.value).toBe(0);
++  strew(noise2D, 8, -700, true);
++  expect(fallen.value).toBe(1);
++});
 diff --git a/frontend/src/world/blossomWoods.ts b/frontend/src/world/blossomWoods.ts
 new file mode 100644
-index 0000000000..644c7eb6f4
+index 0000000000..a93412f630
 --- /dev/null
 +++ b/frontend/src/world/blossomWoods.ts
-@@ -0,0 +1,24 @@
+@@ -0,0 +1,29 @@
 +// WOODS IN BLOSSOM: along still water in the green lands cherry trees stand in flower (render/trees/cherry.ts), down to the shore, so that the lake has them
 +// too, with their petals in the grass (blooms.ts) and on the wind. In worlds whose seed says that woods have such kinds (worldSeed.ts GROVED). Pure.
 +import { bambooAt, canesMayStand } from './bambooWoods.ts';
@@ -1052,9 +1076,14 @@ index 0000000000..644c7eb6f4
 +export const cherriesMayStand = (block: number, flora: Flora) => flora !== 'jungle' && canesMayStand(block, flora);
 +/** Where along the shores they are, 0 to 1, whatever lies there. */
 +const shores = (noise2D: Noise, x: number, z: number) => smoothstep(0.02, 0.2, noise2D(x * 0.0052 + 311.7, z * 0.0052 - 154.2) * 0.84 + noise2D(x * 0.024 + 9.1, z * 0.024 - 61.3) * 0.16);
-+/** How much of a wood in blossom a place is, 0 to 1. */
-+export function blossomAt(noise2D: Noise, x: number, z: number) {
-+  if (!isGroved(noise2D) || lawAt(noise2D) === 'caps') return 0;
++const last = { of: null as Noise | null, x: NaN, z: NaN, is: 0 };
++/** How much of a wood in blossom a place is, 0 to 1. Whoever knows how high its ground is says so (`high`), and most of the land is asked nothing. A column's trees and its petals ask one after the other: it is worked out once. */
++export function blossomAt(noise2D: Noise, x: number, z: number, high = SEA_LEVEL) {
++  if (high > SEA_LEVEL + HIGH + 2 || !isGroved(noise2D) || lawAt(noise2D) === 'caps') return 0;
++  if (last.of !== noise2D || last.x !== x || last.z !== z) { last.is = flowers(noise2D, x, z); last.of = noise2D; last.x = x; last.z = z; }
++  return last.is;
++}
++function flowers(noise2D: Noise, x: number, z: number) {
 +  const much = shores(noise2D, x, z);
 +  if (much <= 0) return 0;
 +  const s = columnSurface(noise2D, x, z);
@@ -1074,7 +1103,7 @@ index 0f743eb9f5..d6e83db986 100644
  export const barkOf = (kind: TreeKind) => BARK[kind] ?? '#7a5a3c';
  
 diff --git a/frontend/src/world/coverTile.ts b/frontend/src/world/coverTile.ts
-index a7f4f55726..1001284b57 100644
+index a7f4f55726..27a004dba6 100644
 --- a/frontend/src/world/coverTile.ts
 +++ b/frontend/src/world/coverTile.ts
 @@ -1,6 +1,8 @@
@@ -1086,8 +1115,12 @@ index a7f4f55726..1001284b57 100644
  import { lawAt } from './law.ts';
  import { CHUNK_AREA, CHUNK_SIZE, columnIndex, voxelIndex } from './chunkLayout.ts';
  import { APRON, SPAN, groundHeight } from './smoothMesher.ts';
-@@ -33,9 +35,9 @@ const sealClear = (noise2D: Noise, x: number, z: number, landAt: LandAt = landBe
- function woodHeart(noise2D: Noise, shares: Float32Array, x: number, z: number) {
+@@ -30,12 +32,12 @@ import { woodland } from './treePlanting.ts';
+ const sealClear = (noise2D: Noise, x: number, z: number, landAt: LandAt = landBeforeMissions(noise2D)) => smoothstep(SEAL_M - 0.4, SEAL_M + 2.2, Math.min(sealDistance(noise2D, x, z, landAt), pupSealDistance(noise2D, x + 0.5, z + 0.5), coveStoneDistance(noise2D, x, z, landAt)));
+ 
+ /** How deep in a wood a column lies, 0 in the open to 1 where crowns close over it: grass is thin there, and moss, old leaves and ferns have the ground. */
+-function woodHeart(noise2D: Noise, shares: Float32Array, x: number, z: number) {
++function woodHeart(noise2D: Noise, shares: Float32Array, x: number, z: number, high: number) {
    // In open country only a copse's middle is one (world/treePlanting.ts WOODS says where trees stand close in each).
    const wooded = Math.min(1, shares[BIOME_ID.forest]! * 1.1 + shares[BIOME_ID.taiga]!), open = shares[BIOME_ID.plains]! + shares[BIOME_ID.meadow]!;
 -  if (wooded + open < 0.05) return 0;
@@ -1095,10 +1128,41 @@ index a7f4f55726..1001284b57 100644
 -  return Math.min(1, wooded * smoothstep(-0.2, 0.2, w) + open * smoothstep(0.4, 0.62, w));
 +  if (wooded + open + shares[BIOME_ID.jungle]! < 0.05) return 0;
 +  const canes = bambooAt(noise2D, x, z), w = woodland(noise2D, x, z);
-+  return Math.min(1, canes + 0.45 * blossomAt(noise2D, x, z) + wooded * smoothstep(-0.2, 0.2, w) + open * smoothstep(0.4, 0.62, w));
++  return Math.min(1, canes + 0.45 * blossomAt(noise2D, x, z, high) + wooded * smoothstep(-0.2, 0.2, w) + open * smoothstep(0.4, 0.62, w));
  }
  
  /** Young rice, sRGB: a blade's tip, and the water's edge it grows from. */
+@@ -165,7 +167,7 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
+         tip[o + k] = byte(g.tip[k] + (FROST[k] - g.tip[k]) * frost * 0.6);
+         root[o + k] = byte(g.ground[k] + (FROST[k] - g.ground[k]) * frost * 0.85);
+       }
+-      const deep = woodHeart(noise2D, shares, wx, wz) * (1 - shore) * (1 - frost);
++      const deep = woodHeart(noise2D, shares, wx, wz, h) * (1 - shore) * (1 - frost);
+       site.deep[i] = deep;
+       // Up to three quarters it is a country of woods; what is over that is the wood's own heart (world/groundLook.ts).
+       wild[o] = byte(0.75 * Math.min(1, shares[BIOME_ID.forest] + shares[BIOME_ID.taiga] * 0.85 + shares[BIOME_ID.jungle] + shares[BIOME_ID.swamp] * 0.7) * (1 - shore) + 0.25 * deep);
+@@ -185,7 +187,7 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
+         const much = bedColour(growthOf(noise2D, shares, wx, wz, SEA_LEVEL - h, growth), bedRgb);
+         if (much > 0) { for (let k = 0; k < 3; k++) root[o + k] = byte(Math.pow(bedRgb[k], 1 / 2.2)); mat[o + 1] = byte(mat[o + 1] / 255 * (1 - 0.8 * much)); }
+       }
+-      const { share, rgb } = bloomAt(noise2D, shares, wx, wz, flowers), blooms = (wet ? 0 : share) * (1 - shore) * (1 - frost) * smoothstep(0.7, 0.86, ny);
++      const { share, rgb } = bloomAt(noise2D, shares, wx, wz, flowers, h), blooms = (wet ? 0 : share) * (1 - shore) * (1 - frost) * smoothstep(0.7, 0.86, ny);
+       for (let k = 0; k < 3; k++) {
+         const c = Math.pow(rgb[k], 1 / 2.2);
+         bloom[o + k] = byte(c);
+diff --git a/frontend/src/world/farLevels.ts b/frontend/src/world/farLevels.ts
+index 2645259116..aa38d59f7b 100644
+--- a/frontend/src/world/farLevels.ts
++++ b/frontend/src/world/farLevels.ts
+@@ -116,7 +116,7 @@ export function farPoint(noise2D: Noise, x: number, z: number, cell: number, out
+   out.bare = block === STONE || (onStack(continent) && out.arid > 0.5) ? 1 : smooth(-8, 8, h - wanderedLine(ROCK_LINE, n));
+   out.conifer = climate[5];
+   // A river of flowers colours its hill as far as it can be seen, and thinner where a map's texel is wider than it.
+-  if (!block && h > SEA_LEVEL + 4 && bloomAt(noise2D, biomeShares(temperature, moisture, continent, shares), x, z, bloom).share > 0) {
++  if (!block && h > SEA_LEVEL + 4 && bloomAt(noise2D, biomeShares(temperature, moisture, continent, shares), x, z, bloom, h).share > 0) {
+     const k = Math.min(1, bloom.share * 1.6) * FLOWERY * (1 - smooth(ROCK_LINE - 30, ROCK_LINE, h));
+     out.r += (bloom.rgb[0] - out.r) * k; out.g += (bloom.rgb[1] - out.g) * k; out.b += (bloom.rgb[2] - out.b) * k;
+   }
 diff --git a/frontend/src/world/farTreeNodeMaterial.ts b/frontend/src/world/farTreeNodeMaterial.ts
 index 17b47b1e39..2d89ffdd07 100644
 --- a/frontend/src/world/farTreeNodeMaterial.ts
@@ -1143,7 +1207,7 @@ index f5ab422656..c34a8809e5 100644
  describe('terraced fields', () => {
    it('lie a few minutes from the Hearth in four new worlds of five, and in none from before', () => {
 diff --git a/frontend/src/world/terrainNodeMaterial.ts b/frontend/src/world/terrainNodeMaterial.ts
-index cc237226a7..a9af0c3855 100644
+index cc237226a7..644ab67f91 100644
 --- a/frontend/src/world/terrainNodeMaterial.ts
 +++ b/frontend/src/world/terrainNodeMaterial.ts
 @@ -17,6 +17,7 @@ import { FACE_ROLE, BLOCK_LAYER_COUNT, TEXTURE_LAYER_COUNT, faceLayerTable, type
@@ -1159,7 +1223,7 @@ index cc237226a7..a9af0c3855 100644
        // Nor is it darker there for being wet: the bed of a warm sea is as pale as its beach.
        found.albedo.mulAssign(mix(vec3(1), vec3(1.72, 1.7, 1.62), wet.mul(smoothstep(0.1, 1.4, sunk))));
 +      If(fallen.greaterThan(0.01).and(n.y.greaterThan(0.6)).and(far.lessThan(70)).and(sunk.lessThan(0)), () => {
-+        const { rgb, covers } = petalsOn(worldPos.xz, smoothstep(0.34, 0.66, patches.r).mul(0.8).add(0.12).mul(fallen).mul(vLand.x).mul(smoothstep(0.6, 0.8, n.y)).toVar(), far);
++        const { rgb, covers } = petalsOn(worldPos.xz, worldPos.xz, smoothstep(0.34, 0.66, patches.r).mul(0.8).add(0.12).mul(vLand.x).mul(smoothstep(0.6, 0.8, n.y)).toVar(), far);
 +        found.albedo.assign(mix(found.albedo, rgb, covers.mul(0.9)));
 +      });
        // In the slots and cracks of a cliff lies what no sun has dried.

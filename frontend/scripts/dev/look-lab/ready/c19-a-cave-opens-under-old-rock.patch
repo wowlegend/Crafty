@@ -1,18 +1,92 @@
 diff --git a/docs/superpowers/decisions.d/2027-01-01-a-cave-opens-under-old-rock.md b/docs/superpowers/decisions.d/2027-01-01-a-cave-opens-under-old-rock.md
 new file mode 100644
-index 0000000000..17fbce4759
+index 0000000000..34020ed252
 --- /dev/null
 +++ b/docs/superpowers/decisions.d/2027-01-01-a-cave-opens-under-old-rock.md
-@@ -0,0 +1,9 @@
+@@ -0,0 +1,10 @@
 +# A cave opens under old rock
 +
 +The first cave is a minute from every village, and its mouth was a hole in a bank of gravel. What grows there is `world/caves/mouthGreen.ts`'s; this is the rest.
 +
 +- **Stones** (`world/caves/porch.ts`): one on either side of the way in, one across them over its roof, smaller ones down the cut, moonbells at their feet that show the way by night. They are things of the land's cover, as
-+  boulders are, and the same on every screen. None stands where a body walks in, where a tree stands, or where somebody has built or dug (`world/caves/porchHere.ts`). The great ones, from twice a boulder's size on, no pick
-+  breaks: they reach over a chunk's edge, and each chunk they reach into holds its own part of what is solid.
++  boulders are, and the same on every screen. None stands where a body walks in, or where a tree stands (`world/caves/porchHere.ts`), and only a world made since has them: in one from before, a chest may
++  stand where one would close over it. The great ones, from twice a boulder's size on, no pick breaks, and each chunk they reach into holds its own part of what is solid; one whose middle is dug out or built through is gone. A server's
++  monsters go round them (`open/land.ts`).
 +- **The cut's floor counts as ground** (`coverTile.ts` `levelAt`): grass stands on it, a footpath runs down its middle, and its steep sides are rock and no bank of earth.
 +- **No smear at a lip** (`groundLook.ts` `facet`): where a corner's normal looks away from its face, the face itself says from which side its rock is seen. Before, one row of points was drawn out into streaks there, at every cut and cliff.
+diff --git a/frontend/src/open/land.ts b/frontend/src/open/land.ts
+index 8fe8c0471c..54d7ef2b00 100644
+--- a/frontend/src/open/land.ts
++++ b/frontend/src/open/land.ts
+@@ -1,7 +1,7 @@
+ // land.ts: the ground of a world that nobody's page holds, for the monsters a server walks. A page asks the mesh it draws; here there
+ // is none, so a column answers from what made it: the seed's own height, the tree or the cactus that grows there, a mission's rooms, the
+ // village's houses, and what players dug, felled and built. tests/net/open-land.test.js holds it to what the page's worker makes, column by column.
+-// Left out on purpose: boulders, which are no higher than a step or two, and what has no way in but a pick (the caves of the deep rock, the dungeons' halls).
++// Left out on purpose: boulders, which are no higher than a step or two, but for the great stones a cave opens under, and what has no way in but a pick (the caves of the deep rock, the dungeons' halls).
+ import { columnSurface } from '../world/columnSurface.ts';
+ import { CHUNK_HEIGHT, CHUNK_SIZE, chunkOf } from '../world/chunkLayout.ts';
+ import { landBeforeMissions } from '../world/heightAt.ts';
+@@ -16,6 +16,8 @@ import { hollowIn } from '../missions/maps/cave.ts';
+ import { villageColumns } from '../render/villageGeometry.ts';
+ import { seaPlace } from '../sea/seaColumn.ts';
+ import { wallsIn } from '../world/groundIndex.ts';
++import { inSolid } from '../world/coverSolids.ts';
++import { greatsOver } from '../world/caves/porchHere.ts';
+ import { cavesNear, floorAt, insideOf, type Cave } from '../world/caves/where.ts';
+ 
+ /** The most chunks kept: every land round two dozen players far apart. */
+@@ -27,8 +29,8 @@ const DEEP = 40;
+ interface Grown { x: number; y: number; z: number; cells: readonly (readonly [dx: number, dy: number, dz: number])[]; tall: number; tree?: { kind: TreeKind; seed: number } }
+ /** `tree`: whether one of the land's own has its trunk in that column, a sapling too, which stops nobody. */
+ interface Chunk { top: Float32Array; tree: Uint8Array; grown: Map<number, Grown> }
+-/** The widest trunk reaches so far from its middle, cells. */
+-const GIRTH = 2;
++/** What is changed in one column may change what stands this many cells off: a tree is down in all of its columns when enough of them are cut, and a great stone with what it stood on. */
++const STIRS = 5;
+ /** How far a trunk's flat sides are from its middle, of how far its edges are (world/treeSpots.ts withTrunks). */
+ const EIGHT_SIDED = Math.cos(Math.PI / 8);
+ 
+@@ -80,6 +82,7 @@ export function makeLand(seed: number) {
+     return 0.5 + (lattice(x, z) * (1 - u) + lattice(x + 1, z) * u) * (1 - v) + (lattice(x, z + 1) * (1 - u) + lattice(x + 1, z + 1) * u) * v;
+   }
+ 
++  const editAt = (x: number, y: number, z: number) => changed.get(`${x}_${z}`)?.get(y);
+   const isChanged = (x: number, y: number, z: number) => changed.get(`${x}_${z}`)?.has(y) === true;
+   /** How many cells of what grew there still stand, by the page worker's own rules for what falls when it is cut (world/treeCut.ts, cactusSpots.ts); a stump is one. */
+   function stands({ x, y, z, cells, tall, tree }: Grown) {
+@@ -107,16 +110,17 @@ export function makeLand(seed: number) {
+     /** Where a rock in the sea is worn right through, by the page worker's own measure (world/terrain.worker.ts). */
+     const worn = stacked && openWater(noise2D, (cx + 0.5) * CHUNK_SIZE, (cz + 0.5) * CHUNK_SIZE) ? holeAt(noise2D, x, z) : null, wornFrom = worn ? worn.from : Infinity, wornTo = worn ? Math.min(worn.to, surface - 6) : -1;
+     const made = madeBetween(noise2D, landAt, x, z), skull = hollowIn(sea, x, z);
++    const greats = greatsOver(noise2D, x + 0.5, z + 0.5, editAt), rock = (y: number) => greats.some((p) => inSolid(p, x + 0.5, y + 0.5, z + 0.5));
+     const bottom = Math.max(0, Math.floor(Math.min(surface - DEEP, made?.[0] ?? surface, wornFrom - 2, ...caves.map((c) => c.y0 - 1))));
+     let out: number[] = [];
+-    if (put || trunk || made || skull || worn || caves.length) {
+-      const top = Math.min(CHUNK_HEIGHT - 1, Math.max(surface, stem, made?.[1] ?? 0, ...(put?.keys() ?? [])) + 1);
++    if (put || trunk || made || skull || worn || caves.length || greats.length) {
++      const top = Math.min(CHUNK_HEIGHT - 1, Math.max(surface, stem, made?.[1] ?? 0, ...greats.map((p) => Math.ceil(p.y + p.scale * 1.1)), ...(put?.keys() ?? [])) + 1);
+       let above = false, airOf: Cave | undefined;
+       for (let y = top; y >= bottom; y--) {
+         const m0 = made && y >= made[0] && y <= made[1] ? madeAt(noise2D, landAt, x, y, z) : null, own = m0 === 'stone' ? undefined : put?.get(y), m = own === undefined ? m0 : null; // a mission's stone wins, as on every page
+         const cave = own === undefined && m === null ? hollow(y) : undefined;
+-        const solid = own !== undefined ? own > 0 : m !== null ? m !== 'air' : (y <= surface || y <= stem) && !cave && !skull?.(y) && !(y >= wornFrom && y <= wornTo);
+-        const bare = own === undefined && m === null;
++        const stone = rock(y), solid = stone || own !== undefined ? stone || own! > 0 : m !== null ? m !== 'air' : (y <= surface || y <= stem) && !cave && !skull?.(y) && !(y >= wornFrom && y <= wornTo);
++        const bare = own === undefined && m === null && !stone;
+         if (solid !== above) out.push(solid && bare && y === Math.max(surface, stem) && (y === surface || stump !== null) ? Math.max(lattice(x, z) + 0.5, stump ?? 0) : solid && airOf && bare ? floorAt(airOf, x + 0.5, y + 1.5, z + 0.5) : y + 1);
+         above = solid;
+         airOf = cave;
+@@ -149,8 +153,7 @@ export function makeLand(seed: number) {
+         const key = `${x}_${z}`, c = changed.get(key) ?? new Map<number, number>();
+         if (block === null) c.delete(y); else c.set(y, block);
+         if (c.size) changed.set(key, c); else changed.delete(key);
+-        // A tree is down in all its columns when it is cut in enough of them.
+-        if (faces.size) for (let dz = -2 * GIRTH; dz <= 2 * GIRTH; dz++) for (let dx = -2 * GIRTH; dx <= 2 * GIRTH; dx++) faces.delete(`${x + dx}_${z + dz}`);
++        if (faces.size) for (let dz = -STIRS; dz <= STIRS; dz++) for (let dx = -STIRS; dx <= STIRS; dx++) faces.delete(`${x + dx}_${z + dz}`);
+       }
+       rev += 1;
+     },
 diff --git a/frontend/src/world/breakThings.ts b/frontend/src/world/breakThings.ts
 index 5278d8def5..5cf397983c 100644
 --- a/frontend/src/world/breakThings.ts
@@ -165,24 +239,24 @@ index 0000000000..22a6aee737
 +}
 diff --git a/frontend/src/world/caves/porchHere.test.ts b/frontend/src/world/caves/porchHere.test.ts
 new file mode 100644
-index 0000000000..6900f2a14b
+index 0000000000..7768da53a7
 --- /dev/null
 +++ b/frontend/src/world/caves/porchHere.test.ts
-@@ -0,0 +1,40 @@
+@@ -0,0 +1,58 @@
 +import { expect, test } from 'vitest';
 +import { chunkOf } from '../chunkLayout.ts';
 +import { climateNoise, seedClimate } from '../climate.ts';
 +import { columnSurface } from '../columnSurface.ts';
 +import { COVER_KIND as K } from '../coverKinds.ts';
-+import { GREAT } from '../coverSolids.ts';
++import { GREAT, inSolid } from '../coverSolids.ts';
 +import { plantChunk } from '../treePlanting.ts';
-+import { FIRST_WORLD_SEED } from '../worldSeed.ts';
++import { FIRST_WORLD_SEED, TERRACED } from '../worldSeed.ts';
 +import { vegRandom } from '../worldNoise.ts';
-+import { porchIn } from './porchHere.ts';
++import { porchIn, porchStirred } from './porchHere.ts';
 +import { cavesNear } from './where.ts';
 +
 +test('a great stone by a cave is one thing to every chunk it reaches into, keeps off trees and houses, and stays when something is set against it', () => {
-+  let great = 0, across = 0, smaller = 0;
++  let great = 0, across = 0, smaller = 0, walled = 0, dug = 0;
 +  for (const seed of [FIRST_WORLD_SEED as number, FIRST_WORLD_SEED - 12345 + 777]) {
 +    seedClimate(seed);
 +    const noise = climateNoise();
@@ -201,30 +275,50 @@ index 0000000000..6900f2a14b
 +          expect(porchIn(noise, x, z, null, !mine)).toContain(p);
 +        }
 +        const with_ = (bx: number, by: number, bz: number, made: number) => porchIn(noise, chunkOf(p.x), chunkOf(p.z), (x, y, z) => (x === Math.floor(bx) && y === Math.floor(by) && z === Math.floor(bz) ? made : undefined)).includes(p);
-+        expect(with_(p.x, p.y + 1, p.z, 7), 'a wall where it would stand').toBe(false);
++        const through = (made: number) => porchIn(noise, chunkOf(p.x), chunkOf(p.z), (x, y, z) => (Math.abs(x + 0.5 - p.x) < 1 && Math.abs(z + 0.5 - p.z) < 1 && y < p.y + p.scale ? made : undefined)).includes(p);
++        if (!through(7)) walled++;
++        if (!through(0)) dug++;
 +        expect(with_(p.x + p.scale * 0.8, p.y + 1, p.z, 7), 'a block against it').toBe(true);
++        // What is set down on a face of it, or dug from beside it, has a corner outside: one at the most has its middle in the stone, and the stone stands.
++        for (let a = 0; a < 6.28; a += 0.4) {
++          const d = { x: Math.sin(a), z: Math.cos(a) };
++          let m = p.scale;
++          while (m > 0 && !inSolid(p, p.x + d.x * m, p.y + 1, p.z + d.z * m)) m -= 0.05;
++          for (const made of [0, 7]) expect(with_(p.x + d.x * (m + 0.05), p.y + 1, p.z + d.z * (m + 0.05), made), `${made} against its side`).toBe(true);
++        }
++        // Whoever takes its middle away has every chunk that holds a part of it made again.
++        const again = [-1, 0, 1].flatMap((i) => [-1, 0, 1].flatMap((j) => [0, 1, 2].flatMap((y) => porchStirred(noise, Math.floor(p.x) + i, Math.floor(p.y) + y, Math.floor(p.z) + j)))).map(String);
++        if (!through(7)) for (const [i, j] of round) if (porchIn(noise, i, j, null).includes(p) || porchIn(noise, i, j, null, true).includes(p)) expect(again).toContain(`${i},${j}`);
 +        expect(with_(p.x, columnSurface(noise, Math.floor(p.x), Math.floor(p.z)).surfaceY + 1, p.z, 0), 'the mark of something broken').toBe(true);
 +      }
 +    }
 +  }
++  // A world from before has none: a chest may stand where one would close over it.
++  seedClimate((FIRST_WORLD_SEED as number) - TERRACED);
++  const before = climateNoise();
++  expect(cavesNear(before, 0, 0, 420).flatMap(({ mouth }) => porchIn(before, chunkOf(mouth.x), chunkOf(mouth.z), null))).toEqual([]);
++  expect(walled, 'make way for a wall through their middle, all but the narrowest').toBeGreaterThan(great * 0.8);
++  expect(dug, 'fall where the rock in their middle is dug').toBeGreaterThan(great / 3);
 +  expect(great).toBeGreaterThan(20); expect(across).toBeGreaterThan(40); expect(smaller).toBeGreaterThan(20);
 +});
 diff --git a/frontend/src/world/caves/porchHere.ts b/frontend/src/world/caves/porchHere.ts
 new file mode 100644
-index 0000000000..f6ac5e468a
+index 0000000000..8e15b9576e
 --- /dev/null
 +++ b/frontend/src/world/caves/porchHere.ts
-@@ -0,0 +1,56 @@
+@@ -0,0 +1,79 @@
 +// porchHere.ts: the old rock round the caves' mouths (porch.ts) in the world as it is: what trees leave it room for, and what somebody has built or dug where it
-+// would stand. The terrain worker asks; what it says of a stone is the same from every chunk the stone reaches into, whatever was loaded first.
++// would stand. The terrain worker asks, and a server's monsters (open/land.ts); what it says of a stone is the same from every chunk the stone reaches into, whatever was
++// loaded first. A new world's alone: in one from before, somebody may have set a chest where a stone would close over it.
 +import { biomeShares } from '../coverBiomes.ts';
 +import { BIOME_ID } from '../biomeTable.ts';
 +import { chunkOf, CHUNK_SIZE } from '../chunkLayout.ts';
 +import { getClimateSeed } from '../climate.ts';
 +import { columnSurface } from '../columnSurface.ts';
-+import { GREAT } from '../coverSolids.ts';
++import { COVER_KIND as K } from '../coverKinds.ts';
++import { GREAT, inSolid } from '../coverSolids.ts';
 +import { plantChunk } from '../treePlanting.ts';
-+import { vegRandom, type Noise } from '../worldNoise.ts';
++import { isTerraced, vegRandom, type Noise } from '../worldNoise.ts';
 +import { caveTook, cavesNear, type Cave } from './where.ts';
 +import { PORCH_M, porchOf, type PorchPiece } from './porch.ts';
 +
@@ -247,27 +341,48 @@ index 0000000000..f6ac5e468a
 +  return all;
 +}
 +
-+/** Whether somebody's wall or pit lies in the middle of where a stone would stand: then it doesn't. What is set down against one that stands, or dug beside it, moves nothing. */
++/** A stone's core is what lies so many metres in from its sides: no cell that is set against one has its middle in there, and none that is dug beside it. */
++const CORE = 0.75;
++const isStone = (p: PorchPiece) => p.kind === K.boulderA || p.kind === K.boulderB;
++/** What was only said to be air is no pit: a broken thing's mark is such a cell (breakThings.ts). */
++const isMade = (noise2D: Noise, x: number, y: number, z: number, made: number | undefined) => made !== undefined && (made !== 0 || (y <= columnSurface(noise2D, x, z).surfaceY && !caveTook(noise2D, x, y, z)));
++/** Whether somebody's wall or pit lies in the core of a stone, or where a flower would stand: then it doesn't. What is set down against one that stands, or dug beside it, moves nothing. */
 +function builtInto(noise2D: Noise, p: PorchPiece, editAt: EditAt) {
-+  const r = Math.max(0.4, p.scale * 0.45);
-+  for (let x = Math.floor(p.x - r); x <= p.x + r; x++) for (let z = Math.floor(p.z - r); z <= p.z + r; z++) {
-+    if (Math.hypot(x + 0.5 - p.x, z + 0.5 - p.z) > r + 0.3) continue;
-+    for (let y = Math.max(0, Math.floor(p.y)); y <= p.y + p.scale * 0.75; y++) {
-+      const made = editAt(x, y, z);
-+      // A broken thing's mark is a cell of air said to be air (breakThings.ts): only what was rock has been dug.
-+      if (made !== undefined && (made !== 0 || (y <= columnSurface(noise2D, x, z).surfaceY && !caveTook(noise2D, x, y, z)))) return true;
-+    }
++  const stone = isStone(p), r = stone ? p.scale * 0.5 : 0;
++  for (let x = Math.floor(p.x - r); x <= p.x + r; x++) for (let z = Math.floor(p.z - r); z <= p.z + r; z++) for (let y = Math.max(0, Math.floor(p.y - r * 0.5)); y <= p.y + p.scale; y++) {
++    if (isMade(noise2D, x, y, z, editAt(x, y, z)) && (!stone || inSolid(p, x + 0.5, y + 0.5, z + 0.5, CORE))) return true;
 +  }
 +  return false;
 +}
 +
++/** Whether a stone's shape comes into a chunk. */
++const reaches = (p: PorchPiece, cx: number, cz: number, r = p.scale * 0.85) => p.x + r >= cx * CHUNK_SIZE && p.x - r <= (cx + 1) * CHUNK_SIZE && p.z + r >= cz * CHUNK_SIZE && p.z - r <= (cz + 1) * CHUNK_SIZE;
++
 +/** The pieces that stand in a chunk; with `greats`, instead, the great stones of its neighbours that reach into it. */
 +export function porchIn(noise2D: Noise, cx: number, cz: number, editAt: EditAt | null, greats = false): PorchPiece[] {
-+  const out: PorchPiece[] = [], x0 = cx * CHUNK_SIZE, z0 = cz * CHUNK_SIZE;
-+  for (const cave of cavesNear(noise2D, x0 + CHUNK_SIZE / 2, z0 + CHUNK_SIZE / 2, CHUNK_SIZE / 2 + PORCH_M)) for (const p of porchBy(noise2D, cave)) {
-+    const own = chunkOf(p.x) === cx && chunkOf(p.z) === cz, r = p.scale * 0.85;
-+    if (greats ? own || p.scale < GREAT || p.x + r < x0 || p.x - r > x0 + CHUNK_SIZE || p.z + r < z0 || p.z - r > z0 + CHUNK_SIZE : !own) continue;
++  const out: PorchPiece[] = [];
++  if (!isTerraced(noise2D)) return out;
++  for (const cave of cavesNear(noise2D, (cx + 0.5) * CHUNK_SIZE, (cz + 0.5) * CHUNK_SIZE, CHUNK_SIZE / 2 + PORCH_M)) for (const p of porchBy(noise2D, cave)) {
++    const own = chunkOf(p.x) === cx && chunkOf(p.z) === cz;
++    if (greats ? own || p.scale < GREAT || !isStone(p) || !reaches(p, cx, cz) : !own) continue;
 +    if (!editAt || !builtInto(noise2D, p, editAt)) out.push(p);
++  }
++  return out;
++}
++
++/** The great stones that stand over a point of the land. */
++export function greatsOver(noise2D: Noise, x: number, z: number, editAt: EditAt): PorchPiece[] {
++  return !isTerraced(noise2D) ? [] : cavesNear(noise2D, x, z, PORCH_M).flatMap((cave) => porchBy(noise2D, cave).filter((p) => isStone(p) && p.scale >= GREAT && Math.hypot(p.x - x, p.z - z) < p.scale && !builtInto(noise2D, p, editAt)));
++}
++
++/** The chunks that hold a part of a stone whose core a cell lies in: a change of that cell may take the stone away, or bring it back, and they are all made again. */
++export function porchStirred(noise2D: Noise, x: number, y: number, z: number): [cx: number, cz: number][] {
++  const out: [number, number][] = [];
++  if (!isTerraced(noise2D)) return out;
++  for (const cave of cavesNear(noise2D, x, z, PORCH_M)) for (const p of porchBy(noise2D, cave)) {
++    if (!isStone(p) || Math.abs(p.x - x) > p.scale || Math.abs(p.z - z) > p.scale || !inSolid(p, x + 0.5, y + 0.5, z + 0.5, CORE)) continue;
++    const cx = chunkOf(p.x), cz = chunkOf(p.z);
++    for (let i = cx - 1; i <= cx + 1; i++) for (let j = cz - 1; j <= cz + 1; j++) if (reaches(p, i, j)) out.push([i, j]);
 +  }
 +  return out;
 +}
@@ -326,7 +441,7 @@ index 154bdb922b..f9617ea0c4 100644
  
  /** Above the tide line: shells, driftwood, a few stones. */
 diff --git a/frontend/src/world/coverSolids.ts b/frontend/src/world/coverSolids.ts
-index 03e4424cd4..dd54c1c3ea 100644
+index 03e4424cd4..2e231210f9 100644
 --- a/frontend/src/world/coverSolids.ts
 +++ b/frontend/src/world/coverSolids.ts
 @@ -4,6 +4,7 @@
@@ -337,12 +452,29 @@ index 03e4424cd4..dd54c1c3ea 100644
  
  const SIDES = 8;
  /** Rings from foot to top as [height, half-width x, half-width z], metres at scale 1, and the least scale that is solid. */
-@@ -14,16 +15,20 @@ export const SOLIDS = [
+@@ -14,24 +15,39 @@ export const SOLIDS = [
    { kind: K.stump, least: 0, rings: [[-0.1, 0.42, 0.42], [0.42, 0.29, 0.29]] },
  ];
  
 +/** From this scale on a boulder is the land's own: no pick breaks it, and each chunk it reaches into holds its own part of it (caves/porchHere.ts). */
 +export const GREAT = 2;
++
++/** The way a thing that leans by (nx, nz) and is turned by `yaw` stands, as its model does (render/coverPropNodeMaterial.ts): its right, its up, and its front. */
++function stands(yaw: number, nx: number, nz: number) {
++  const ny = Math.sqrt(Math.max(1 - nx * nx - nz * nz, 0.05)), s = Math.sin(yaw), c = Math.cos(yaw), rl = Math.hypot(ny * c, nz * s - nx * c, ny * s);
++  const r = [(ny * c) / rl, (nz * s - nx * c) / rl, (-ny * s) / rl] as const;
++  return { r, ny, a: [r[1] * nz - r[2] * ny, r[2] * nx - r[0] * nz, r[0] * ny - r[1] * nx] as const };
++}
++/** Whether a point lies in a stone's solid, and so many metres in from its sides (`deep`). */
++export function inSolid(p: Pick<PorchPiece, 'kind' | 'x' | 'y' | 'z' | 'scale' | 'yaw' | 'nx' | 'nz'>, x: number, y: number, z: number, deep = 0) {
++  const rings = SOLIDS.find((s) => s.kind === p.kind)?.rings;
++  if (!rings) return false;
++  const { r, ny, a } = stands(p.yaw, p.nx, p.nz), dx = (x - p.x) / p.scale, dy = (y - p.y) / p.scale, dz = (z - p.z) / p.scale, up = dx * p.nx + dy * ny + dz * p.nz;
++  const k = rings.findIndex(([h]) => h! > up), lo = rings[k - 1], hi = rings[k];
++  if (!lo || !hi) return false;
++  const t = (up - lo[0]!) / (hi[0]! - lo[0]!), wide = (i: number) => Math.max(1e-6, lo[i]! + (hi[i]! - lo[i]!) * t - deep / p.scale);
++  return Math.hypot((dx * r[0] + dy * r[1] + dz * r[2]) / wide(1), (dx * a[0] + dy * a[1] + dz * a[2]) / wide(2)) < 1;
++}
 +
  /** A chunk's shapes reach less than half a cell past it (world/groundIndex.ts), so a boulder across the seam is cut there. */
  const inside = (v: number) => Math.min(CHUNK_SIZE + 0.45, Math.max(-0.45, v));
@@ -360,10 +492,19 @@ index 03e4424cd4..dd54c1c3ea 100644
 +    for (let n = starts[kind]; n < starts[kind + 1]; n++) all.push(data.subarray(n * PROP_STRIDE, n * PROP_STRIDE + 7));
 +    for (const [x, y, z, scale, yaw, nx, nz] of all as [number, number, number, number, number, number, number][]) {
        if (scale < least) continue;
-       // The same turn and lean as the model's (render/coverPropNodeMaterial.ts).
-       const ny = Math.sqrt(Math.max(1 - nx * nx - nz * nz, 0.05));
+-      // The same turn and lean as the model's (render/coverPropNodeMaterial.ts).
+-      const ny = Math.sqrt(Math.max(1 - nx * nx - nz * nz, 0.05));
+-      const s = Math.sin(yaw), c = Math.cos(yaw);
+-      const rl = Math.hypot(ny * c, nz * s - nx * c, ny * s);
+-      const r = [(ny * c) / rl, (nz * s - nx * c) / rl, (-ny * s) / rl];
+-      const a = [r[1] * nz - r[2] * ny, r[2] * nx - r[0] * nz, r[0] * ny - r[1] * nx];
+-      const first = base + p.length / 3;
++      const { r, ny, a } = stands(yaw, nx, nz), first = base + p.length / 3;
+       const put = (lx: number, ly: number, lz: number) => p.push(
+         inside(x - cx * CHUNK_SIZE + scale * (r[0] * lx + nx * ly + a[0] * lz)), y + scale * (r[1] * lx + ny * ly + a[1] * lz), inside(z - cz * CHUNK_SIZE + scale * (r[2] * lx + nz * ly + a[2] * lz)),
+       );
 diff --git a/frontend/src/world/coverTile.ts b/frontend/src/world/coverTile.ts
-index 1001284b57..684144c5b5 100644
+index 27a004dba6..8ce304cdec 100644
 --- a/frontend/src/world/coverTile.ts
 +++ b/frontend/src/world/coverTile.ts
 @@ -27,6 +27,7 @@ import { smoothstep } from '../utils/maths.ts';
@@ -374,7 +515,7 @@ index 1001284b57..684144c5b5 100644
  
  /** 0 on the bare round of a mission's great stone to 1 clear of it: its steps stand there, and grass grew up through them. */
  const sealClear = (noise2D: Noise, x: number, z: number, landAt: LandAt = landBeforeMissions(noise2D)) => smoothstep(SEAL_M - 0.4, SEAL_M + 2.2, Math.min(sealDistance(noise2D, x, z, landAt), pupSealDistance(noise2D, x + 0.5, z + 0.5), coveStoneDistance(noise2D, x, z, landAt)));
-@@ -104,6 +105,39 @@ function fromCave(columns: Columns, cave: Hollowed | undefined, x: number, z: nu
+@@ -104,6 +105,40 @@ function fromCave(columns: Columns, cave: Hollowed | undefined, x: number, z: nu
    return cave && top >= cave.y0 && top < cave.y1 ? -cave.inside[(top - cave.y0) * CHUNK_AREA + columnIndex(x, z)] : Infinity;
  }
  
@@ -399,7 +540,8 @@ index 1001284b57..684144c5b5 100644
 +/** Whether the floor of a cut is as the cave left it there: nobody has dug in it or built on it. */
 +function cutWhole(blocks: Uint8Array, ground: Uint8Array, x: number, z: number, level: number) {
 +  const y = Math.floor(level - 0.5);
-+  return y > 0 && isGround(ground, voxelIndex(x, y, z)) && blocks[voxelIndex(x, y + 2, z)] === 0;
++  const over = voxelIndex(x, y + 1, z);
++  return y > 0 && isGround(ground, voxelIndex(x, y, z)) && (blocks[over] === 0 || isGround(ground, over)) && blocks[voxelIndex(x, y + 2, z)] === 0;
 +}
 +/** How worn (x, z) is by those who go into a cave, 0 to 1: a footpath down the middle of the way, and grass on either side of it. */
 +function wornIn({ caves }: Hollowed, x: number, z: number) {
@@ -414,7 +556,7 @@ index 1001284b57..684144c5b5 100644
  /**
   * Per column, x fastest: `height` the ground's; `shape` its normal's x and z (0.5 is level), the grass height over GRASS_MAX and its
   *   density; `tip` the blade colour and how dry it is; `root` the land's own colour and how far the grass stands in tussocks.
-@@ -128,9 +162,12 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
+@@ -128,9 +163,12 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
      for (let x = 0; x < CHUNK_SIZE; x++) {
        const i = z * CHUNK_SIZE + x, o = i * 4;
        const wx = cx * CHUNK_SIZE + x, wz = cz * CHUNK_SIZE + z;
@@ -430,7 +572,7 @@ index 1001284b57..684144c5b5 100644
        const ny = 1 / Math.hypot(gx, 1, gz);
        height[i] = h;
        shape[o] = byte(-gx * ny * 0.5 + 0.5);
-@@ -160,6 +197,8 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
+@@ -160,6 +198,8 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
        if (columns.top[c] === 5 ? temperature < 0.3 : columns.top[c] === 1) mix4[0] = Math.max(mix4[0] * 0.5, cold);
        const room = Math.max(0, 1 - mix4[0]) / Math.max(1e-3, mix4[1] + mix4[2] + mix4[3]);
        if (room < 1) for (let k = 1; k < 4; k++) mix4[k] *= room;
@@ -439,7 +581,7 @@ index 1001284b57..684144c5b5 100644
        for (let k = 0; k < 4; k++) mat[o + k] = byte(mix4[k]);
        // Under snow the blades that still stand are frosted, and what lies on a stone there is snow and not moss.
        const frost = smoothstep(0.35, 0.9, mix4[0]);
-@@ -174,8 +213,8 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
+@@ -174,8 +214,8 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
        wild[o + 1] = byte(shares[BIOME_ID.savanna] * 0.35 + shares[BIOME_ID.desert] * 0.8 + shares[BIOME_ID.mesa] * (1 - shore));
        wild[o + 2] = byte(shares[BIOME_ID.mesa] * (1 - shore)); // no beach is rust
        // The way into a cave is worn to the earth: turf that no blade may stand on lay before it like a lawn.
@@ -450,7 +592,7 @@ index 1001284b57..684144c5b5 100644
        site.shares.set(shares, i * biomes);
        site.ny[i] = ny;
        site.clear[i] = wet || walled ? 0 : clear;
-@@ -195,10 +234,10 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
+@@ -195,10 +235,10 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
        }
        const stands = untouched(columns, blocks, ground, x, z, bog > 0.5);
        site.whole[i] = stands && lip > LIP.all ? 1 : 0;
@@ -464,7 +606,7 @@ index 1001284b57..684144c5b5 100644
        // A hollow holds water and grows tall; a crest is grazed short.
        const hollow = (columnHeight(columns, x + 2, z) + columnHeight(columns, x - 2, z) + columnHeight(columns, x, z + 2) + columnHeight(columns, x, z - 2)) / 4 - h;
 diff --git a/frontend/src/world/groundLook.ts b/frontend/src/world/groundLook.ts
-index b67b580dc7..f34b0809f1 100644
+index 554264a7cd..a63824d556 100644
 --- a/frontend/src/world/groundLook.ts
 +++ b/frontend/src/world/groundLook.ts
 @@ -13,7 +13,7 @@ import { pebbles } from './pebbles.ts';
@@ -497,27 +639,72 @@ index b67b580dc7..f34b0809f1 100644
      const share0 = max(sharp.div(max(sharp.x.add(sharp.y).add(sharp.z), 1e-4)).sub(cut), 0).toVar();
      const share = share0.div(max(share0.x.add(share0.y).add(share0.z), 1e-4)).toVar();
 diff --git a/frontend/src/world/terrain.worker.ts b/frontend/src/world/terrain.worker.ts
-index 684bbf0ebb..e70f4797b0 100644
+index 684bbf0ebb..40c61cf66c 100644
 --- a/frontend/src/world/terrain.worker.ts
 +++ b/frontend/src/world/terrain.worker.ts
 @@ -35,6 +35,7 @@ import { reliefRests, type Trunk } from './reliefRests.ts';
  import { trunkRadius } from './treeCut.ts';
  import { digest, forgetAllSent, forgetSent, forgetTrees, heldOf, holdsTrees, leaveOut } from './sentChunks.ts';
  import { withSolids } from './coverSolids.ts';
-+import { porchIn } from './caves/porchHere.ts';
++import { porchIn, porchStirred } from './caves/porchHere.ts';
  import { cactusRecord, plantCacti, standingCacti, settleCactus, type CactusRecord, type CactusSpot } from './cactusSpots.ts';
  import { generateMesh } from './mesher.ts';
  import { TREE_KIND, TREE_KINDS } from './treeKinds.ts';
-@@ -475,7 +476,7 @@ function postChunkMesh(cx: number, cz: number, key: string) {
+@@ -264,6 +265,7 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
+         if (groundChanged) for (const [ncx, ncz] of seamNeighbours(cx, cz, lx, lz)) drawn.set(`${ncx}_${ncz}`, [ncx, ncz]);
+       } else {
+         keepEdit(key, index, blockType, waits);
++        if (smoothGround) porchMoved(cx, cz, index); // it may be under what reaches into a chunk that is drawn
+       }
+     }
+     for (const key of remade) {
+@@ -277,7 +279,7 @@ self.onmessage = function({ data: { type, payload } }: MessageEvent<ToLand>) {
+     if (built.length) tell({ type: 'friend_built', payload: built });
+     for (const [cx, cz, index, was, grew] of were) {
+       const key = `${cx}_${cz}`, now = chunkBlocks(cx, cz, key)[index], ground = groundChunks.get(key);
+-      if (ground) lightMoved(cx, cz, index, was, now, grew || !!isGround(ground, index), waits);
++      if (ground) { lightMoved(cx, cz, index, was, now, grew || !!isGround(ground, index), waits); porchMoved(cx, cz, index); }
+     }
+     settleGrown('friend');
+     for (const [key, at] of seams) if (!drawn.has(key)) drawn.set(key, at);
+@@ -390,6 +392,10 @@ function lightMoved(cx: number, cz: number, index: number, was: number, now: num
+   const rooted = () => lampsRooted(cavesNear(noise2D, x0 + x, z0 + z, 1), x0 + x, y, z0 + z).map((l) => ({ x: l.x - x0, z: l.z - z0 }));
+   for (const [dx, dz] of litAgain(x, y, z, was, now, grew, waits, oreAt, rooted)) relit.set(`${cx + dx}_${cz + dz}`, [cx + dx, cz + dz]);
+ }
++/** A cell of a chunk changed: the chunks that hold a part of a great stone whose middle it is in are meshed again, for the stone may be gone by it or back (caves/porchHere.ts). */
++function porchMoved(cx: number, cz: number, index: number) {
++  for (const [nx, nz] of porchStirred(noise2D, cx * CHUNK_SIZE + index % CHUNK_SIZE, Math.floor(index / CHUNK_AREA), cz * CHUNK_SIZE + Math.floor(index / CHUNK_SIZE) % CHUNK_SIZE)) relit.set(`${nx}_${nz}`, [nx, nz]);
++}
+ /** Whether a chunk's cell is by ground so steep that a block there decides how the stone behind it is drawn (reliefRests.ts), in the next chunk too. */
+ function bySteep(cx: number, cz: number, key: string, x: number, y: number, z: number) {
+   const { scale, topY } = columnsOf(cx, cz, key);
+@@ -407,6 +413,7 @@ function writeVoxel(cx: number, cz: number, x: number, z: number, blocks: Uint8A
+   const ground = groundChunks.get(key), topY = ground ? surfaceOf(cx, cz).topY[columnIndex(x, z)] : 0;
+   const before = ground ? groundCode(ground, topY, blocks, index) : 0, stood = !isOpen(blocks[index]);
+   if (ground) lightMoved(cx, cz, index, blocks[index], blockType, !!isGround(ground, index), waits);
++  if (ground) porchMoved(cx, cz, index);
+   blocks[index] = blockType;
+   if (ground) clearGround(ground, index);
+   keepEdit(key, index, blockType, waits);
+@@ -468,14 +475,15 @@ function postChunkMesh(cx: number, cz: number, key: string) {
+   const payload: ChunkNews = { cx, cz, ...mesh, editSeq: lastEditSeq, kept: [], ores, cliffs };
+   const held = heldOf(key);
+   // What of the cover is solid (a boulder, a log) stands in the trees' trimesh, so a dug tuft alone rebuilds no collider.
+-  const props = cover ? digest([cover.props.data]) : 0;
++  const beside = cover ? porchIn(noise2D, cx, cz, editAt, true) : []; // the great stones of a cave's mouth that reach over the seam
++  const props = cover ? digest([cover.props.data, ...beside.map((p) => Float32Array.of(p.x, p.y, p.z))]) : 0;
+   const tile = cover ? digest([cover.tile.height, cover.tile.shape, cover.tile.tip, cover.tile.root, cover.tile.mat, cover.tile.wild, cover.tile.bloom]) : 0;
+   if (!held || held.tile !== tile || held.props !== props) payload.cover = cover; else payload.kept.push('cover');
+   if (holdsTrees(key)) payload.kept.push('trees'); else payload.trees = trees;
    if (holdsTrees(key) && held?.props === props) payload.kept.push('treeShape');
    else {
      const grown = withTrunks(shape ? generateMesh(cx, cz, shape, biomeChunks.get(key)) : null, trees, tall, cx, cz);
 -    const treeShape = cover ? withSolids(grown, cover.props, cx, cz) : grown;
-+    const treeShape = cover ? withSolids(grown, cover.props, cx, cz, porchIn(noise2D, cx, cz, editAt, true)) : grown;
++    const treeShape = cover ? withSolids(grown, cover.props, cx, cz, beside) : grown;
      payload.treeShape = treeShape ? { positions: treeShape.positions, indices: packIndices(treeShape.indices, treeShape.positions.length / 3) } : null;
    }
    leaveOut(payload, key, mesh, { tile, props });
-@@ -501,13 +502,16 @@ function treeFootY(cx: number, cz: number, key: string, rec: TreeRecord) {
+@@ -501,13 +509,16 @@ function treeFootY(cx: number, cz: number, key: string, rec: TreeRecord) {
    return groundHeight(columns.surface[c], columns.topY[c]) - 0.15;
  }
  
@@ -536,7 +723,7 @@ index 684bbf0ebb..e70f4797b0 100644
    return { tile: sent, props };
  }
 diff --git a/frontend/src/world/terrainNodeMaterial.ts b/frontend/src/world/terrainNodeMaterial.ts
-index a9af0c3855..18f537c7d3 100644
+index 644ab67f91..dabf3723b5 100644
 --- a/frontend/src/world/terrainNodeMaterial.ts
 +++ b/frontend/src/world/terrainNodeMaterial.ts
 @@ -96,14 +96,17 @@ export function createTerrainNodeMaterial() {
@@ -584,6 +771,61 @@ index c602f5511a..6b043c84cc 100644
  });
  
  it('no lily lies on the ice: a swamp\'s still water has its pads, and none where it freezes', () => {
+diff --git a/frontend/tests/net/open-land.test.js b/frontend/tests/net/open-land.test.js
+index 1389dc42ff..853498e5e0 100644
+--- a/frontend/tests/net/open-land.test.js
++++ b/frontend/tests/net/open-land.test.js
+@@ -17,7 +17,10 @@ import { TREE_KINDS, TREE_STRIDE } from '../../src/world/treeKinds.ts';
+ import { greatTreesNear } from '../../src/world/treePlanting.ts';
+ import { SEA_LEVEL } from '../../src/world/oceanProfile.ts';
+ import { vegRandom } from '../../src/world/worldNoise.ts';
+-import { CARVED, SPRINGS, STACKED } from '../../src/world/worldSeed.ts';
++import { porchIn } from '../../src/world/caves/porchHere.ts';
++import { cavesNear } from '../../src/world/caves/where.ts';
++import { GREAT, inSolid } from '../../src/world/coverSolids.ts';
++import { CARVED, FIRST_WORLD_SEED, SPRINGS, STACKED } from '../../src/world/worldSeed.ts';
+ import { holeAt } from '../../src/world/seaStacks.ts';
+ 
+ beforeAll(loadTerrainWorker);
+@@ -154,3 +157,38 @@ describe('a rock in the sea that is worn right through', () => {
+     expect(off.length, `${off.length} of ${through}\n${off.slice(0, 20).join('\n')}`).toBeLessThan(through / 20);
+   }, 60_000);
+ });
++
++describe('the great stones a cave opens under', () => {
++  it('stand in every chunk they reach into and before a server\'s monsters, and are gone from all of them once what they stood on is dug away', () => {
++    seedClimate(FIRST_WORLD_SEED);
++    const noise = climateNoise(), land = makeLand(FIRST_WORLD_SEED), page = createGroundIndex(), io = workerVerbIo({}), off = [], made = new Set();
++    const drawn = () => { for (const m of io.received.splice(0)) if (m.type === 'chunk_mesh') page.setChunk(m.payload.cx, m.payload.cz, m.payload); };
++    io.post({ type: 'init', payload: { seed: FIRST_WORLD_SEED, ground: 'smooth' } });
++    let over = 0, gone = 0;
++    for (const { mouth } of cavesNear(noise, 0, 0, 420).slice(0, 6)) {
++      const near = round(mouth, 2);
++      for (const [cx, cz] of near) if (!made.has(`${cx}_${cz}`)) { made.add(`${cx}_${cz}`); io.post({ type: 'generate', payload: { cx, cz } }); }
++      drawn();
++      for (const p of near.flatMap(([cx, cz]) => porchIn(noise, cx, cz, null)).filter((s) => s.scale >= GREAT)) {
++        // The columns that it takes from knee to head, half a metre in from its sides.
++        const columns = Array.from({ length: 81 }, (_, i) => [Math.floor(p.x) - 4 + (i % 9), Math.floor(p.z) - 4 + Math.floor(i / 9)]).filter(([x, z]) => [0.25, 0.45].every((up) => inSolid(p, x + 0.5, p.y + p.scale * up, z + 0.5, 0.4)));
++        const met = (by, half) => columns.filter(([x, z]) => { const y = p.y + p.scale * 0.35, f = (by.floor ?? by.floorAt)(x + half, z + half, y, 1.9, 0.5); return !(f < y - 0.5); }).length;
++        if (new Set(columns.map(([x, z]) => `${chunkOf(x)}_${chunkOf(z)}`)).size < 2) continue;
++        over++;
++        for (const [who, got] of [['the page', met(page, 0.5)], ['the server', met(land, 0.5)]]) if (got !== columns.length) off.push(`${who} has ${got} of ${columns.length} columns of the stone at ${p.x.toFixed(0)}, ${p.z.toFixed(0)}`);
++        const pit = []; // in its own chunk alone, so that nothing else tells the one beside it
++        for (let x = -1; x <= 1; x++) for (let z = -1; z <= 1; z++) for (let y = Math.floor(p.y) - 1; y <= p.y + p.scale; y++) if (chunkOf(Math.floor(p.x) + x) === chunkOf(p.x) && chunkOf(Math.floor(p.z) + z) === chunkOf(p.z)) pit.push([Math.floor(p.x) + x, y, Math.floor(p.z) + z]);
++        io.post({ type: 'edit_cells', payload: { id: over, blockType: 0, cells: pit.map(([x, y, z]) => ({ x, y, z })) } });
++        land.heard(pit.map((c) => [...c, 0]));
++        drawn();
++        const dug = new Set(pit.map(String)), stands = near.flatMap(([cx, cz]) => porchIn(noise, cx, cz, (x, y, z) => (dug.has(`${x},${y},${z}`) ? 0 : undefined))).some((s) => s.x === p.x && s.y === p.y);
++        if (stands) continue; // the one over the way in lies on no rock of its own
++        gone++;
++        const rest = columns.filter(([x, z]) => Math.abs(page.topAt(x + 0.5, z + 0.5) - page.topAt(x + 0.5, z + 0.5, true)) > p.scale * 0.5);
++        if (rest.length) off.push(`what is left of the stone at ${p.x.toFixed(0)}, ${p.z.toFixed(0)}: ${rest.join(' ')}`);
++      }
++    }
++    expect(off).toEqual([]);
++    expect(over).toBeGreaterThan(3); expect(gone).toBeGreaterThan(1);
++  }, 60_000);
++});
 diff --git a/frontend/tests/world/break-things.test.ts b/frontend/tests/world/break-things.test.ts
 index df71527752..c98787ebbc 100644
 --- a/frontend/tests/world/break-things.test.ts

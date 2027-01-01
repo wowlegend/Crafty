@@ -12,12 +12,15 @@ index 0000000000..e73e95762c
 +On such a slope the grass also stood in the naked stone, tuft by tuft, like hair out of a wall: blades are set until a slope is about 57 degrees (`world/coverTile.ts`), and the rock came through at 40. It comes
 +through at 46 now, and up to where the blades end moss and earth lie in the stone's hollows (`crept`). A few sums a point of steep ground, no read of a picture.
 diff --git a/frontend/src/world/groundLook.ts b/frontend/src/world/groundLook.ts
-index 54dddd84a9..c1168c2409 100644
+index 54dddd84a9..aaef4ae9d9 100644
 --- a/frontend/src/world/groundLook.ts
 +++ b/frontend/src/world/groundLook.ts
-@@ -130,7 +130,7 @@ const layFlat = (xz: N, dx: N, dy: N, layer: N, away: N, c: N, d: N) => {
+@@ -128,9 +128,9 @@ const layFlat = (xz: N, dx: N, dy: N, layer: N, away: N, c: N, d: N) => {
+ };
+ 
  export const SURFACE = {
-   litter: c3('#8E775B'), dirt: c3('#AD876A'), path: c3('#C6A582'), moss: c3('#7C9A3C'), sand: c3('#F4D5A6'), redSand: c3('#D9A074'),
+-  litter: c3('#8E775B'), dirt: c3('#AD876A'), path: c3('#C6A582'), moss: c3('#7C9A3C'), sand: c3('#F4D5A6'), redSand: c3('#D9A074'),
++  litter: c3('#8E775B'), dirt: c3('#AD876A'), path: c3('#E0C193'), moss: c3('#7C9A3C'), sand: c3('#F4D5A6'), redSand: c3('#D9A074'),
    snow: c3('#EAF2FF'), gravel: c3('#AFA595'), redGravel: c3('#CF9A6A'),
 -  grey: [c3('#96918B'), c3('#CAC5BC')], rust: [c3('#DEA06E'), c3('#F3D2A2')],
 +  grey: [c3('#87827A'), c3('#B4AFA4')], rust: [c3('#DEA06E'), c3('#F3D2A2')],

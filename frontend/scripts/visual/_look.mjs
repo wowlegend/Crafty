@@ -366,6 +366,11 @@ export const LOOK = {
     camera: (t, p) => ({ eye: inWorld(p, byWave(along([[-14, 24, 150], [-11, 25, 122], [-7, 22, 98], [-4, 13, 74]], t))), look: inWorld(p, byWave(along([[0, 22, 0], [0, 24, 0], [-4, 26, 0]], t))), fov: 60 }) },
   'wave-night': { size: [1280, 720], at: 0.7, weather: 'fair', seconds: 18, where: onWave, each: calm, wait: 16000,
     camera: (t, p) => ({ eye: inWorld(p, byWave(along([[-22, 2.2, 66], [4, 2.4, 38], [19, 3, 23]], t))), look: inWorld(p, byWave(along([[0, 26, 0], [-8, 30, 0], [-20, 32, -2]], t))), fov: 66 }) },
+  // Along the beach below the village under its cherry trees (world/blossomWoods.ts), before the frozen wave: a morning, and by night, when their petals hold a light.
+  cherries: { size: [1280, 720], at: 0.1875, weather: 'fair', seconds: 17, where: onWave, each: calm, wait: 16000,
+    camera: (t, p) => ({ eye: inWorld(p, along([[-105, 31.5, 82], [-106, 31.4, 62], [-105.5, 32.4, 42]], t)), look: inWorld(p, along([[-97, 35, 50], [-101, 37, 18], [-142, 48, -50]], t)), fov: 64 }) },
+  'cherries-night': { size: [1280, 720], at: 0.646, weather: 'fair', seconds: 17, where: onWave, each: calm, wait: 16000,
+    camera: (t, p) => ({ eye: inWorld(p, along([[-105.5, 32.4, 42], [-106, 31.4, 60], [-105, 31.5, 74]], t)), look: inWorld(p, along([[-142, 48, -50], [-108, 38, 18], [-98, 35.5, 44]], t)), fov: 64 }) },
   // For the evening it came live: as a newcomer first sees it, from the lane before the gate; the ship in its face; and up its back to the crest.
   'wave-first': { size: [1280, 720], at: 0.4875, weather: 'fair', seconds: 9, each: calm, wait: 16000,
     camera: (t) => ({ eye: [7 - ease(t) * 0.8, 1.1 + ease(t) * 3.5, 32.6 + ease(t) * 1.2], look: [-10 - ease(t) * 20, 60 + ease(t) * 1.5, 0], fov: 62 }) },
