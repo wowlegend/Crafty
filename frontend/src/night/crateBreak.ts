@@ -132,7 +132,7 @@ export function stepBroken(c: LootDrop) {
 
 /** Somebody near is after the player: what is in a crate is for a quiet moment. The store's `fightSize` is no word for it: that goes on for seven seconds after
  *  the last has fallen, for the music, and a new player's first crate took their blows as if it were a stone. */
-function hunted() {
+export function hunted() {
   const p = playerPoint(S().playerPosition);
   return mobsQuery.entities.some((e) => e.isAggro && !e.passive && !e.isAlly && e.health > 0 && Math.hypot(e.position.x - p.x, e.position.z - p.z) < HUNTED_M);
 }
@@ -166,11 +166,18 @@ export function layPlace(i: number, n: number): { side: number; ahead: number } 
 export function layCrates(drop: (at: Point, wait: number, away: number) => void): number {
   const s = S(), have = Math.min(LAID_MOST, Math.floor(s.inventory.blocks[CRATE] ?? 0)), p = playerPoint(s.playerPosition), e = s.gameCamera?.matrixWorld?.elements;
   if (!(have > 0) || !e) return 0;
-  const l = Math.hypot(e[8], e[10]) || 1, fx = -e[8] / l, fz = -e[10] / l;
-  const places = Array.from({ length: have }, (_, i) => layPlace(i, have)).flatMap(({ side, ahead }) => {
-    const x = p.x + fx * ahead - fz * side, z = p.z + fz * ahead + fx * side, y = s.getMobFloor?.(x, z, p.y + 0.6) ?? null;
-    return y !== null && Math.abs(y - (p.y - 0.9)) < 1.6 ? [{ x, y, z }] : [];
-  });
+  const way = Math.atan2(-e[8], -e[10]);
+  /** Before them, or else the nearest way to it that has ground for most of them: a shop's wall or a slope before their eyes is no reason to get none. */
+  let places: Point[] = [];
+  for (const off of [0, 0.7, -0.7, 1.4, -1.4, 2.3, -2.3, Math.PI]) {
+    const fx = Math.sin(way + off), fz = Math.cos(way + off);
+    const here = Array.from({ length: have }, (_, i) => layPlace(i, have)).flatMap(({ side, ahead }) => {
+      const x = p.x + fx * ahead - fz * side, z = p.z + fz * ahead + fx * side, y = s.getMobFloor?.(x, z, p.y + 0.6) ?? null;
+      return y !== null && Math.abs(y - (p.y - 0.9)) < 1.6 ? [{ x, y, z }] : [];
+    });
+    if (here.length > places.length) places = here;
+    if (places.length === have) break;
+  }
   if (!places.length) return 0;
   const blocks = { ...s.inventory.blocks }, left = (blocks[CRATE] ?? 0) - places.length;
   if (left > 0) blocks[CRATE] = left; else delete blocks[CRATE];

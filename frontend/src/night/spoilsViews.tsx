@@ -8,6 +8,7 @@ import type { LootDrop } from '../ecs/entity.ts';
 import { BREAKING, goesAfter } from '../game/crates.ts';
 import { tells } from './crateBreak.ts';
 import { mouth } from './crateBites.ts';
+import { EAGER } from './crateHops.ts';
 import { CRATE_RARITIES } from '../game/weapons.ts';
 import { CRATE_LIGHT, CrateModel, type CratePose } from '../render/CrateModel.tsx';
 import { heldBlade } from '../render/heldItems.ts';
@@ -29,13 +30,14 @@ const LIGHT = Object.fromEntries(Object.entries(RARITY_FILL).map(([k, v]) => [k,
 const ease = (u: number) => 1 - (1 - Math.min(1, Math.max(0, u))) ** 3;
 
 export const CrateDropRender = memo(({ entity }: { entity: LootDrop }) => {
-  const root = useRef<THREE.Group>(null), body = useRef<THREE.Group>(null);
+  const root = useRef<THREE.Group>(null), body = useRef<THREE.Group>(null), faces = useRef<THREE.Group>(null);
   const [weapon, setWeapon] = useState<string | null>(null);
   const pose = useMemo<CratePose>(() => ({ tongue: false, lid: 0, torn: -1, force: 0, light: CRATE_LIGHT.clone() }), []);
   useFrame(() => {
     const b = body.current, it = entity.strike;
     if (!root.current || !b) return;
     root.current.position.copy(entity.position);
+    if (faces.current) faces.current.rotation.y = (entity.spin ?? 0) + Math.PI;
     root.current.scale.setScalar(entity.age > 0 ? Math.min(1, 0.3 + entity.age * 3) : 0.001); // it comes out of something smaller
     const since = entity.landedAt === undefined ? -1 : entity.age - entity.landedAt;
     b.position.set(0, 0, 0);
@@ -65,8 +67,14 @@ export const CrateDropRender = memo(({ entity }: { entity: LootDrop }) => {
         b.rotation.set(-0.12 * kick, 0, 0);
         b.scale.set(1 + 0.2 * kick, 1 - 0.26 * kick, 1 + 0.2 * kick).multiplyScalar(CRATE_SCALE * Math.max(0.001, 1 - away));
       }
+    } else if (entity.hop) { // nose up, and nose down again
+      const k = Math.min(1, (entity.age - entity.hop.at) / EAGER.hopS);
+      b.rotation.set(0.34 * Math.cos(k * Math.PI), 0, 0.05 * Math.sin(k * 9));
+      pose.lid = 0.3 * Math.sin(k * Math.PI);
     } else {
-      const squash = since < LAND_S ? Math.sin((since / LAND_S) * Math.PI) * 0.26 * (1 - since / LAND_S) : 0;
+      pose.lid = 0;
+      const hopped = entity.age - (entity.hoppedAt ?? Infinity), down = hopped >= 0 ? Math.min(since, hopped) : since;
+      const squash = down < LAND_S ? Math.sin((down / LAND_S) * Math.PI) * 0.26 * (1 - down / LAND_S) : 0;
       b.scale.set(1 + squash * 0.6, 1 - squash, 1 + squash * 0.6).multiplyScalar(CRATE_SCALE);
       const into = since % RATTLE_EVERY_S - (RATTLE_EVERY_S - RATTLE_S);
       const shake = into > 0 ? Math.sin((into / RATTLE_S) * Math.PI) : 0;
@@ -76,7 +84,7 @@ export const CrateDropRender = memo(({ entity }: { entity: LootDrop }) => {
   });
   return (
     <group ref={root}>
-      <group rotation={[0, (entity.spin ?? 0) + Math.PI, 0]}><group ref={body} scale={CRATE_SCALE}><CrateModel made={entity.made} pose={pose} /></group></group>
+      <group ref={faces}><group ref={body} scale={CRATE_SCALE}><CrateModel made={entity.made} pose={pose} /></group></group>
       {weapon && <Rising name={weapon} entity={entity} />}
     </group>
   );

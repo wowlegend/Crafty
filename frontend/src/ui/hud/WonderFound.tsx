@@ -8,7 +8,7 @@ import { onTap } from '../../input/touchTap.ts';
 import { show } from '../../powers/stage.ts';
 import type { GameState } from '../../store/gameState.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
-import { inTrouble } from '../../store/words.ts';
+import { inTrouble, spokenTo, standsBack } from '../../store/words.ts';
 import { WonderPips, WonderSign } from '../crates/WonderCard.tsx';
 import { nameKey, whatKey } from '../crates/wonderWords.ts';
 import { useFriendNews } from '../friendNews.ts';
@@ -18,13 +18,13 @@ import { Icon } from '../primitives/index.ts';
 import { TIER_NUMERAL } from '../relicText.ts';
 import { useShownNotices } from '../useNotices.ts';
 import { useWonderNews } from '../wonderNews.ts';
-import { standsBack, useCratesWon } from '../../store/crateWon.ts';
+import { useCratesWon } from '../../store/crateWon.ts';
 import { useWonGear } from '../wonGear.ts';
 
 const SHOWN_S = 9, LOOK_MS = 200;
 /** Of its seconds, for the one that is up: a page opened over it takes the card down, and not its time. */
 let left = 0;
-const calm = (s: GameState) => !inTrouble() && !useWonGear.getState().up && !useCratesWon.getState().all.length && !useFriendNews.getState().up && useShownNotices.getState().notices.every((n) => n.type === 'loot') && !s.missionCard && !s.spineCard && !s.missionShot && !s.coach && !s.fishing;
+const calm = (s: GameState) => !inTrouble() && !useWonGear.getState().up && !useCratesWon.getState().all.length && !useFriendNews.getState().up && useShownNotices.getState().notices.every((n) => n.type === 'loot') && !spokenTo(s);
 
 /** Mounted for as long as the game is, pages and all: draws nothing. */
 export function WonderKeeper() {

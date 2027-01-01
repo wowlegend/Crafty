@@ -22,7 +22,7 @@ import { isAnyPanelOpen } from '../panelState.ts';
 import { ItemIcon } from '../panels/itemUi.tsx';
 import { Icon, Key, RarityPips } from '../primitives/index.ts';
 import { relicEffectText } from '../relicText.ts';
-import { inTrouble } from '../../store/words.ts';
+import { inTrouble, spokenTo } from '../../store/words.ts';
 import { useShownNotices } from '../useNotices.ts';
 import { useWonGear } from '../wonGear.ts';
 import { useFriendNews } from '../friendNews.ts';
@@ -65,7 +65,7 @@ export function wearPrize(): boolean {
 }
 
 /** Whether there is room for it now: nobody to fight, no words up, nothing else in the middle of the screen, no news but what was picked up. */
-const calm = (s: GameState) => !inTrouble() && !useFriendNews.getState().up && !useFriendNews.getState().waiting.length && !useCratesWon.getState().all.length && !useWonderNews.getState().up && !useWonderNews.getState().waiting.length && useShownNotices.getState().notices.every((n) => n.type === 'loot') && !s.missionCard && !s.spineCard && !s.missionShot && !s.coach && !s.fishing;
+const calm = (s: GameState) => !inTrouble() && !useFriendNews.getState().up && !useFriendNews.getState().waiting.length && !useCratesWon.getState().all.length && !useWonderNews.getState().up && !useWonderNews.getState().waiting.length && useShownNotices.getState().notices.every((n) => n.type === 'loot') && !spokenTo(s);
 
 export function PrizeCard() {
   const t = useT(), keys = useHudMode() === 'keys';

@@ -83,7 +83,7 @@ export function useNotices() {
     const won = useWonGear((s) => !!s.up), friend = useFriendNews((s) => !!s.up), wonder = useWonderNews((s) => !!s.up), crate = useCratesWon((s) => s.all.length > 0), prize = won || friend || wonder || crate;
     const calm = useGameStore(settled);
     useEffect(() => {
-        GameMethods.telling = () => useShownNotices.getState().notices.length > 0 || !!useWonGear.getState().up || !!useFriendNews.getState().up || !!useWonderNews.getState().up || !!useCratesWon.getState().all.length;
+        GameMethods.telling = () => useShownNotices.getState().notices.some((n) => n.type !== 'loot') || !!useWonGear.getState().up || !!useFriendNews.getState().up || !!useWonderNews.getState().up || !!useCratesWon.getState().all.length;
         return () => { delete GameMethods.telling; };
     }, []);
     useEffect(() => {

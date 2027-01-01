@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { secondKeys } from '../input/secondHands.ts';
 import { Button, Icon, Key } from './primitives/index.ts';
+import { ONBOARDING_TIPS } from '../game/onboardingTips.ts';
 import { KEY_MAP, KEY_GROUPS, KEY_GROUP_LABEL_KEYS, laysOn, type KeyRow } from '../game/keyMap.ts';
 import { hasPower, type TravelPower } from '../travel/powers.ts';
 import { useT, type Line } from '../i18n/i18n.ts';
@@ -68,6 +69,7 @@ export const ControlsPanel = ({ onClose }: { onClose: () => void }) => {
     <MenuPage testId="controls-panel" label={t('panel.controls')} onClose={onClose} fromSettings>
       {keys && <KeyWords asks={asks} ask={ask} />}
       <div className="menu-scroll controls" data-testid="controls-list">
+        <section className="controls-how" data-testid="controls-how">{ONBOARDING_TIPS.map(({ text }) => <p key={text}>{t(text)}</p>)}</section>
         {glass
           ? touchRows(view).map(([group, rows]) => (
             <section key={group}>
