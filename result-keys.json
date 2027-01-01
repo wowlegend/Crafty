@@ -1,0 +1,172 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 6,
+ "of": 6,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 4.62,
+   "real": 18.012099999999975,
+   "did": {
+    "steps": 140,
+    "films": 1
+   },
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-chrome/title-keys.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Tidepiercer",
+    "dug": 0
+   },
+   "game": 24.948,
+   "real": 54.58820000000007,
+   "did": {
+    "steps": 756,
+    "swings": 22,
+    "casts": 7,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 155
+   },
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-chrome/first-fight-keys.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 3,
+    "coins": 61,
+    "at": "12",
+    "left": 16
+   },
+   "game": 67.029,
+   "real": 7.609800000000047,
+   "did": {
+    "steps": 213,
+    "metres": 51
+   },
+   "said": [
+    "125s put away for 1 minutes on open ground, and all stood as it was left"
+   ],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-chrome/first-errand-keys.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Tidepiercer"
+   },
+   "game": 6.567,
+   "real": 6.963399999999907,
+   "did": {
+    "steps": 199,
+    "metres": 31
+   },
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-chrome/mine-and-forge-keys.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 28.532,
+   "did": {},
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-chrome/save-and-reload-keys.jpg"
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 5,
+      "crowd": 5,
+      "run": {
+       "page": 396,
+       "card": 393,
+       "cardMost": 417,
+       "models": 55
+      },
+      "dawn": {
+       "page": 410,
+       "card": 435,
+       "cardMost": 445,
+       "models": 65
+      }
+     },
+     {
+      "minutes": 7,
+      "crowd": 9,
+      "run": {
+       "page": 426,
+       "card": 461,
+       "cardMost": 494,
+       "models": 80
+      },
+      "dawn": {
+       "page": 443,
+       "card": 473,
+       "cardMost": 500,
+       "models": 85
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 11,
+      "run": {
+       "page": 446,
+       "card": 467,
+       "cardMost": 509,
+       "models": 87
+      },
+      "dawn": {
+       "page": 447,
+       "card": 480,
+       "cardMost": 509,
+       "models": 87
+      }
+     }
+    ],
+    "most": 509,
+    "mobs": 16
+   },
+   "game": 1073.16,
+   "real": 1153.5681000000002,
+   "did": {
+    "steps": 32520,
+    "swings": 900,
+    "casts": 123,
+    "dodges": 154,
+    "heavies": 13,
+    "roars": 9,
+    "jumps": 10,
+    "drinks": 3,
+    "films": 3,
+    "metres": 7431
+   },
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-chrome/long-haul-keys.jpg"
+  }
+ ],
+ "turned": []
+}
