@@ -55,7 +55,7 @@ export function PlusLook({ onSaid }: { onSaid: (ok: boolean, text: string) => vo
       </div></div>}
       {next
         ? <Button variant={pays ? 'primary' : 'secondary'} size="lg" className="w-full" onMouseDown={keepFocus} onClick={press} data-testid="plus-buy" {...ownPress(`plus ${weapon} ${next.to}`)}><Coin />{next.price} · {t('plus.do', { n: next.to })}</Button>
-        : <p className="look-text text-accent-raise" data-testid="plus-most">{t(plus >= TEMPER_MAX ? 'plus.end' : 'plus.most')}</p>}
+        : <p className="look-text text-accent-raise" data-testid="plus-most">{t(plus >= TEMPER_MAX ? 'plus.end' : away() ? 'plus.away' : 'plus.most')}</p>}
       <p className="look-text text-text-muted">{t('plus.other')}</p>
     </Panel>
   );
