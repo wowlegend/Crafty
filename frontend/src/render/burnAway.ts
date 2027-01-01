@@ -51,8 +51,8 @@ export function burnAway(body: THREE.Object3D, k: number, kind: keyof typeof COL
     somewhereOn(from, _at);
     const side = () => (Math.random() - 0.5) * 0.9;
     embers.spark(_at.x, _at.y, _at.z, side(), 0.5 + Math.random() * 1.3, side(), 0.05 + Math.random() * 0.07, 0.7 + Math.random() * 0.9, 'ember', 0.7, ember);
-    if (i > 0 || Math.random() > 0.16) continue;
-    const size = 0.5 + Math.random() * 0.4;
-    embers.spark(_at.x, _at.y + size * 0.42, _at.z, side() * 0.4, 0.7, side() * 0.4, size, 0.5, 'flame', 1.5, kind === 'physical' || kind === 'fireball' ? [1, 0, 0] : ember);
+    if (Math.random() > 0.34) continue;
+    const size = 0.22 + Math.random() * 0.3;
+    embers.spark(_at.x, _at.y + size * 0.42, _at.z, side() * 0.3, 0.9 + Math.random() * 0.5, side() * 0.3, size, 0.34 + Math.random() * 0.2, 'flame', 1.5, kind === 'physical' || kind === 'fireball' ? [1, 0, 0] : ember);
   }
 }
