@@ -55,7 +55,7 @@ function Face() {
   }, []);
   return (
     <>
-      <Worn geometry={face()} look={{ kind: 'rock', color: '#FFFFFF', shaded: true, tile: 3.4 }} />
+      <Worn geometry={face()} look={{ kind: 'rock', color: '#FFFFFF', shaded: true, tile: 3.4, weathered: true }} />
       <RigidBody type="fixed" colliders={false}><TrimeshCollider args={[points, faces]} /></RigidBody>
     </>
   );
