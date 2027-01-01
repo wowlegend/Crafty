@@ -1,10 +1,11 @@
 // glow.ts: the light of the Lantern Road's own things: soft round pictures, the stuff that only shines, and the shapes and materials its lanterns share.
+import { once } from '../../utils/once.ts';
 import * as THREE from 'three';
 import { PaintedTexture } from '../../render/paintedTexture.ts';
 import { seeded } from '../../utils/maths.ts';
 import { lanternShapes } from './look.ts';
 
-export const once = <T,>(make: () => T) => { let made: T | undefined; return () => (made ??= make()); };
+export { once };
 export const drawn = (w: number, h: number, paint: (c: CanvasRenderingContext2D) => void) => { const map = new PaintedTexture(w, h); if (map.ctx) paint(map.ctx); map.take(); map.anisotropy = 4; return map; };
 const soft = (inner: number) => drawn(128, 128, (c) => {
   const g = c.createRadialGradient(64, 64, 0, 64, 64, 63);

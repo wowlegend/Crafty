@@ -9,10 +9,11 @@ import { DRAGON_MOVES, fireballSource, launchFireball, stepFireball } from '../g
 import { mayLightHere } from '../net/gentle.ts';
 // Each fireball's light mounts with it: from the fixed light pool (render/lightPool.tsx).
 import { PooledLight } from '../render/lightPool.tsx';
-import { once } from '../missions/lanterns/glow.ts';
+import { once } from '../utils/once.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Point } from '../types/place.ts';
-import { markLook, rockLook, rockShape, trailLook, trailShape } from './burning.ts';
+import { rockLook, rockShape, trailLook, trailShape } from '../render/molten.ts';
+import { markLook } from './markLook.ts';
 import { DECAL_GEOMETRY, DECAL_LIFT, decalFor, placeDecal } from './marks.ts';
 import { spread } from './mouth.ts';
 import { finite, type Fireball, type Frame, type Self } from './self.ts';
