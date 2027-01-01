@@ -56,7 +56,7 @@ export function GroundMarks({ d }: { d: Self }) {
   return <>
     {/* Too small to see, until their programs are built: a first mark, and a first rock, that is not drawn is a blow out of nowhere. */}
     <group ref={first} position={d.at.current ?? undefined} scale={1e-4}>
-      {[...looks, lavaLook(), rockLook(), trailLook()].map((m) => <mesh key={m.name} args={[m === rockLook() ? rockShape() : m === trailLook() ? trailShape() : undefined, m]} frustumCulled={false}>{m !== rockLook() && m !== trailLook() && <ringGeometry args={DECAL_GEOMETRY.disc} />}</mesh>)}
+      {[...looks, lavaLook(), rockLook(), trailLook()].map((m, i) => <mesh key={i} args={[m === rockLook() ? rockShape() : m === trailLook() ? trailShape() : undefined, m]} frustumCulled={false}>{m !== rockLook() && m !== trailLook() && <ringGeometry args={DECAL_GEOMETRY.disc} />}</mesh>)}
     </group>
     {SHAPES.map((shape, i) => (
       <mesh key={shape} ref={(el: Mesh | null) => { d.marks[shape] = el as Glow | null; }} material={looks[i]} visible={false} renderOrder={2}>
