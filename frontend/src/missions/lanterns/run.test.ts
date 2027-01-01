@@ -173,6 +173,18 @@ describe('an island', () => {
     expect(livePaid({ day: 20818, lit: 5, far: 8 })?.most, 'a save from before').toBe(8);
   });
 
+  it('answers the key as the button says, by the lantern home with a star in the air too, and gives nobody a power before its stone has risen', () => {
+    const [at, side] = where('volley');
+    goUp(); put(at, side); live(11);
+    const b = road.back()!, stand = () => setPlayerPoint({ x: b.x, y: b.y + 1.6, z: b.z }), flies = () => { const star = road.trial()!.king!().star; return !!star && !star.goes && star.grows === undefined; };
+    stand(); for (let i = 0; i < 400 && !(flies() && road.offer() === 'act.lanterns.home'); i++) live(0.05, stand);
+    expect([flies(), road.use(), road.ride()?.lands]).toEqual([true, true, 'home']);
+    setState({ missions: {} }); road.reset(); live(1); goUp(); clears(); road.ask('lit', 0);
+    let rose = 0, took = 0;
+    live(6, () => { const o = road.offers()[1]; if (!o || took) return; rose ||= clock; setPlayerPoint({ x: o.x, y: o.y + 1.6, z: o.z + 3 }); road.use(); if (!road.offers().length) took = clock; });
+    expect(took - rose).toBeGreaterThan(650);
+  });
+
   it('whose stones sing helps one who cannot: after two wrong answers the next one glows', () => {
     const [at, side] = where('song');
     goUp(); put(at, side); live(8); clears();
