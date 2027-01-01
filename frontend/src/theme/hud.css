@@ -409,9 +409,10 @@ button.sea-map.cut { position: absolute; }
 .hud:not([data-hud='keys']) .prize-wear { min-height: 44px; padding: 8px 18px; background: rgb(var(--ui-ember) / 0.42); box-shadow: inset 0 0 0 1.5px rgb(var(--ui-accent)); }
 .prize-shut { position: absolute; right: 2px; top: 2px; display: grid; place-items: center; width: 40px; height: 40px; color: rgb(var(--ui-text) / 0.8); pointer-events: auto; }
 .hud[data-hud='tall'] .prize { top: calc(var(--t) + 210px); }
-.hud[data-hud='phone'] .prize { left: 50%; right: auto; top: calc(var(--t) + 150px); width: min(330px, calc(100vw - 24px)); transform: translateX(-50%); animation: none; background: radial-gradient(closest-side, rgb(var(--ui-ink) / 0.9), rgb(var(--ui-ink) / 0.76) 72%, transparent); }
-.hud[data-hud='short']:has(.prize) .objective { visibility: hidden; } /* it would show through the card */
-.hud[data-hud='short'] .prize { left: 50%; right: auto; top: calc(var(--t) + 40px); width: 330px; margin-left: -165px; padding-block: 8px; } .hud[data-hud='short'] .prize-art { width: 66px; height: 66px; }
+/* beside the view's button, which lies over it and took the press that was for its cross */
+.hud[data-hud='phone'] .prize { right: calc(env(safe-area-inset-right) + 78px); top: calc(var(--t) + 150px); width: min(330px, calc(100vw - 90px)); animation: none; background: radial-gradient(closest-side, rgb(var(--ui-ink) / 0.9), rgb(var(--ui-ink) / 0.76) 72%, transparent); }
+.hud[data-hud='short']:has(:is(.prize, .friend)) .objective { visibility: hidden; } /* it would show through the card */
+.hud[data-hud='short'] .prize { left: 50%; right: auto; top: calc(var(--t) + 40px); width: 330px; margin-left: -165px; padding-block: 8px; } .hud:is([data-hud='phone'], [data-hud='short']) .prize-art { width: 66px; height: 66px; }
 [data-calm] :is(.prize, .prize-beam) { animation: none; }
 
 /* ── A creature that has come, grown or been made of two (ui/hud/Friend.tsx) ── */
@@ -431,7 +432,10 @@ button.sea-map.cut { position: absolute; }
 .hud:is([data-hud='phone'], [data-hud='short']) .friend { top: 7%; } .hud:is([data-hud='phone'], [data-hud='short']) .friend-name { font-size: 32px; } .hud:is([data-hud='phone'], [data-hud='short']) .friend p { font-size: 16px; }
 .hud[data-hud='phone'] .friend { top: calc(var(--t) + 118px); } .hud[data-hud='phone'] .friend-art { --size: min(190px, 24vh); } .hud[data-hud='short'] .friend { grid-template-columns: auto auto; align-items: center; text-align: left; } .hud[data-hud='short'] .friend-told { justify-items: start; }
 .hud .friend[data-aside] { left: auto; right: 24px; top: 88px; width: auto; max-width: 330px; transform: none; grid-template-columns: auto auto; align-items: center; text-align: left; animation: friend-aside 320ms ease-out; } .hud .friend[data-aside] .friend-art { --size: 84px; }
-.friend[data-aside] .friend-told { justify-items: start; padding: 8px 14px 10px; margin: 0; } .friend[data-aside] .friend-name { font-size: 26px; } .friend[data-aside] :is(.friend-kind, .friend-title, .friend-told > p) { display: none; } .hud[data-hud='phone'] .friend[data-aside] { right: 12px; top: calc(var(--t) + 118px); }
+.friend[data-aside] .friend-told { justify-items: start; padding: 8px 14px 10px; margin: 0; } .friend[data-aside] .friend-name { font-size: 26px; } .friend[data-aside] :is(.friend-kind, .friend-title, .friend-told > p) { display: none; }
+/* on a phone it is small, and ui/touch/fightPad.ts ASIDE_AT says where: clear of the thumb's buttons */
+.hud:is([data-hud='phone'], [data-hud='short']) .friend[data-aside] .friend-art { --size: 66px; } .hud:is([data-hud='phone'], [data-hud='short']) .friend[data-aside] .friend-told { padding: 6px 12px; } .hud:is([data-hud='phone'], [data-hud='short']) .friend[data-aside] .friend-name { font-size: 20px; white-space: nowrap; }
+.hud:is([data-hud='phone'], [data-hud='short']) .friend[data-aside] .prize-wear { margin-top: 0; padding: 6px 12px; font-size: 16px; text-align: left; } .hud[data-hud='short'] .friend[data-aside] .friend-name { display: none; }
 @keyframes friend-aside { from { opacity: 0; transform: translateX(-60px) scale(1.25); } }
 .hud:has(.friend:not([data-aside])) .objective { visibility: hidden; } :root:has(.friend:not([data-aside])) .sight { opacity: 0; }
 [data-calm] :is(.friend, .friend-rays, .friend-is) { animation: none; } [data-calm] .friend-was { display: none; }

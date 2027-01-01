@@ -1,9 +1,12 @@
 // Where a phone's button stands that says what Talk would do (src/ui/touch/fightPad.ts ACT_AT). It lies over the touch layer and takes the tap, and the elements to
 // choose from stay up for seconds after a power is thrown: Fire and Frost came up under it. The same in a browser, for one of its sayings: tests/e2e/hud-at-rest.spec.js.
-// And where the line stands that says whose connection broke (MENDING_AT), which was written across that button.
+// And where the line stands that says whose connection broke (MENDING_AT), which was written across that button; and the card of a creature that went home, once it stands
+// aside (ASIDE_AT): that one lies under the touch layer, so where a thumb's button is over its own, the press is the thumb's.
 import { expect, it } from 'vitest';
 import { measureIn } from '../_support/fontWidths.ts';
-import { ACT_AT, FANS, FIGHT_PAD, MENDING_AT, petalAt } from '../../src/ui/touch/fightPad.ts';
+import { ACT_AT, ASIDE_AT, DRINK_LOW, FANS, FIGHT_PAD, MENDING_AT, petalAt } from '../../src/ui/touch/fightPad.ts';
+import { TOP_CLUSTER, viewButtonAt } from '../../src/ui/thumbCluster.ts';
+import { STRINGS } from '../../src/i18n/strings.ts';
 import { hudMode } from '../../src/ui/hudMode.ts';
 import { COOP_STRINGS } from '../../src/net/ui/coopStrings.ts';
 import { nameText } from '../../src/net/names.ts';
@@ -87,6 +90,27 @@ it('the line that says whose connection broke lies on none of them either, on no
       const line = { l: (w - size) / 2, r: (w + size) / 2, b, t: b + rows * 15 * 1.25 };
       // Three who drop at once on the lowest screens come up to whom one aims at.
       expect(onIt(line, others).filter((id) => id !== 'the fight' || names.length < 2), `"${text}" at ${w}x${h}: ${JSON.stringify(line)}`).toEqual([]);
+    }
+  }
+});
+
+it('the card of a creature that went home stands aside where none of the thumb\'s buttons lies over it, whoever stays at home for it', () => {
+  const all = Object.entries(STRINGS['en']).concat(Object.entries(STRINGS['zh-CN'])).filter(([key]) => /^mob\..*\.one$/.test(key)).map(([, name]) => name);
+  for (const phone of PHONES) {
+    const { w, h, mode, short, px, others } = screen(phone), at = ASIDE_AT[mode]!, low = h <= 372;
+    const view = viewButtonAt(mode), head = phone[4] ?? 0, drop = { '--view-x': low ? 214 : 12, '--view-y': low ? 0 : 56 };
+    for (const [id, s] of [['the view', view], ...Object.entries(TOP_CLUSTER)] as const) {
+      const ask = { w, side: phone[2]!, foot: phone[3]!, vars: short ? drop : {} }, r = measure(String(s.right), w, ask), t = measure(String(s.top).replace(/env\(safe-area-inset-top,\s*0px\)/g, `${head}px`), h, ask);
+      others.push({ id, l: w - r - 46, r: w - r, t: h - t, b: h - t - 46 });
+    }
+    if (short) { const r = px(DRINK_LOW.right, w), b = px(DRINK_LOW.bottom, h); Object.assign(others.find((o) => o.id === 'drink')!, { l: w - r - 48, r: w - r, b, t: b + 48 }); }
+    others.push({ id: 'sight', l: w / 2 - 18, r: w / 2 + 18, b: h / 2 - 18, t: h / 2 + 18 });
+    for (const locale of ['en', 'zh-CN'] as const) for (const name of [...all, 'Wwwwwwwwwwww']) {
+      // theme/hud.css: the picture, what stands round the words, and the creature's own name over them, which an upright phone has room for.
+      const most = px(at.maxWidth, w), rows = rowsOf(STRINGS[locale]['friend.along'].replace('{name}', name), wide16, most - 66 - 24 - 24), r = w - px(at.right, w), t = h - px(at.top, h);
+      const card = { l: r - most, r, t, b: t - Math.max(66, (short ? 12 : 35) + Math.max(44, rows * 16 + 12)) };
+      expect(card.l, 'on the glass').toBeGreaterThan(0);
+      expect(onIt(card, others), `"${name}" at ${w}x${h}: ${JSON.stringify(card)}`).toEqual([]);
     }
   }
 });

@@ -62,6 +62,13 @@ export const MENDING_AT: Readonly<Record<HudMode, CSSProperties>> = {
   short: { top: 'auto', bottom: 'calc(50% + 22px)', fontSize: 15, maxWidth: `calc(100vw - 2 * max(env(safe-area-inset-right, 0px) + ${RIGHT + 98 + 34 + 6}px, var(--l) + 230px))` },
 };
 
+/** The card of a creature that went home, once it stands aside (ui/hud/Friend.tsx). It has a button, and the thumb's own lie over it and would take the press: on its side a phone
+ *  has it left of the flask and the view, upright it has it left of the view. */
+export const ASIDE_AT: Partial<Record<HudMode, CSSProperties>> = {
+  short: { right: `calc(env(safe-area-inset-right, 0px) + ${RIGHT + 159 + 48 / 2 + 12}px)`, top: 'calc(var(--t) + 32px)', maxWidth: '280px' },
+  phone: { right: 'calc(env(safe-area-inset-right, 0px) + 78px)', top: 'calc(var(--t) + 150px)', maxWidth: 'min(330px, 100vw - 90px)' },
+};
+
 /** A thumb rests until it has gone this far. */
 export const REST_PX = 12;
 /** Off the way to the outermost of them by more than this, a thumb is not going to any. */

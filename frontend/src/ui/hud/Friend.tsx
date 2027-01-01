@@ -24,6 +24,7 @@ import { ONE_IN } from '../../game/starlit.ts';
 import { useHudMode } from '../hudLayout.ts';
 import { Portrait } from '../Portrait.tsx';
 import { Key } from '../primitives/index.ts';
+import { ASIDE_AT } from '../touch/fightPad.ts';
 import { useShownNotices } from '../useNotices.ts';
 import { useWonGear } from '../wonGear.ts';
 import { useWonderNews } from '../wonderNews.ts';
@@ -65,7 +66,7 @@ function along(): boolean {
 const calm = (s: GameState) => !inTrouble() && !useWonGear.getState().up && !useCratesWon.getState().all.length && !useWonderNews.getState().up && useShownNotices.getState().notices.every((n) => n.type === 'loot') && !spokenTo(s);
 
 export function FriendCard() {
-  const t = useT(), keys = useHudMode() === 'keys', { up } = useFriendNews();
+  const t = useT(), hud = useHudMode(), keys = hud === 'keys', { up } = useFriendNews();
   const home = useGameStore((s) => s.home), squad = useGameStore((s) => s.squad), binds = useGameStore((s) => s.binds);
   const [hidden, setHidden] = useState(inTrouble), [aside, setAside] = useState(false);
   useEffect(() => {
@@ -102,7 +103,7 @@ export function FriendCard() {
   const stays = up.home && squad.length >= squadCap(binds) ? squad[whoStays(squad)] : null;
   const kind = up.kind === 'grown' ? t('friend.grown', { from: t(`mob.${up.from}.one` as Line) }) : up.kind === 'fused' ? t('friend.fused') : c?.legend ? t('friend.legend') : up.starlit ? t('friend.starlit', { n: ONE_IN }) : t(up.home ? 'friend.home' : 'friend.joined');
   return (
-    <div data-testid="friend-card" data-friend={up.type} data-kind={up.kind} data-legend={c?.legend || up.starlit || undefined} data-aside={aside || undefined} className={`friend ${c ? `text-spell-${c.element}` : 'text-[rgb(var(--ui-magic))]'}`}>
+    <div data-testid="friend-card" data-friend={up.type} data-kind={up.kind} data-legend={c?.legend || up.starlit || undefined} data-aside={aside || undefined} className={`friend ${c ? `text-spell-${c.element}` : 'text-[rgb(var(--ui-magic))]'}`} style={aside ? ASIDE_AT[hud] : undefined}>
       <div className="friend-art">
         <i className="friend-rays" />
         {up.from && <div className="friend-was"><Portrait id={up.from} starlit={up.starlit} size={240} /></div>}
