@@ -1,0 +1,19 @@
+ok   title (7 s played in 14 s) {} {"steps":217,"films":1}
+ok   first fight (35 s played in 23 s) {"weapon":"Galewing Knives","dug":0} {"steps":1062,"swings":21,"casts":8,"dodges":6,"roars":3,"metres":212}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (87 s played in 16 s) {"level":4,"coins":68,"at":"12","left":16} {"steps":804,"swings":1,"casts":2,"dodges":1,"jumps":1,"metres":108}
+       127s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 6 s) {"stone":15,"bought":"goods:chest","weapon":"Galewing Knives"} {"steps":307,"metres":31}
+ok   works (21 s played in 8 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":3,"broken":3} {"steps":640,"metres":29}
+ok   watchtower (16 s played in 8 s) {"metres":187,"seconds":7.3,"health":265} {"steps":474,"jumps":4,"metres":232}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1296 s played in 34 s) {"casts":1,"lit":1,"blows":0,"grown":1,"greats":1,"burst":3,"felled":0} {"steps":2896,"casts":1,"jumps":1,"metres":250}
+       1520s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 1.8 min
