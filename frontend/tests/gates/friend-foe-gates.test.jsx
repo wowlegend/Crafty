@@ -227,7 +227,7 @@ describe('the NEUTRAL tier banks no Aspect power', () => {
     const killers = [];
     const off = on(EVENTS.mobKill, (_type, _at, source) => killers.push(source));
     for (const [id, touched] of [[9206, true], [9207, false]]) {
-      const captain = spawn({ id, type: 'zombie', pos: [0, 0, -2], elite: 'captain' });
+      const captain = spawn({ id, type: 'zombie', pos: [0, 0, -90], elite: 'captain' }); // near the player it would be left to them
       if (touched) GameMethods.damageMob(id, 1, 'physical', 'player');
       GameMethods.damageMob(id, 9999, 'physical', 'ally');
       expect(captain.health, 'SETUP: the ally did not kill it').toBeLessThanOrEqual(0);

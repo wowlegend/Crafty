@@ -90,7 +90,12 @@ export function aboard(p: { x: number; y: number; z: number }, slack = 0.9) {
 /** Whether a sailor at `p` can reach the wheel. */
 export const atWheel = (p: { x: number; y: number; z: number }) => Math.hypot(p.x - HELM.x, p.z - HELM.z) < 1.7 && p.z > WHEEL.z - 0.6 && Math.abs(p.y - DECK.quarter) < 1.2;
 
-/** Free places to stand for whoever comes aboard, the first by the wheel. */
+/** Where whoever fires the bow gun stands. */
+export const GUNNER = Object.freeze({ x: 0, z: -5.9 });
+/** Whether feet at `p` are within `near` of it, m. */
+export const atGun = (p: { x: number; y: number; z: number }, near = 1.5) => Math.hypot(p.x - GUNNER.x, p.z - GUNNER.z) < near && Math.abs(p.y - DECK.fore) < 1.2;
+
+/** Free places to stand for whoever comes aboard: the first by the wheel, and where a friend has that, the next by the gun. */
 export const PLACES = Object.freeze([
-  Object.freeze({ x: 0, z: 6.4 }), Object.freeze({ x: 1.5, z: 5.6 }), Object.freeze({ x: -1.5, z: 5.6 }), Object.freeze({ x: 0, z: 1 }),
+  Object.freeze({ x: 0, z: 6.4 }), Object.freeze({ x: 0, z: -5.1 }), Object.freeze({ x: 1.5, z: 5.6 }), Object.freeze({ x: -1.5, z: 5.6 }), Object.freeze({ x: 0, z: 1 }),
 ]);

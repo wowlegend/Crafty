@@ -160,7 +160,7 @@ export const SpawnerSystem = () => {
       if (seen.length) store.noteCreatures(seen, []);
       for (const { position: { x, y, z } } of starlitNear(mobsQuery.entities, playerX, playerZ, glittered)) {
         store.playSpatialSound?.('rareDrop', [x, y, z], 1.35, 60);
-        store.addNotification?.('notice.starlit', 'quest');
+        if (store.binds) store.addNotification?.('notice.starlit', 'quest', { vars: { key: 'X' } });
       }
       // Written only when it changes: the music subscribes to it. A load ends the fight of the world before.
       fightMem.size = store.fightSize;

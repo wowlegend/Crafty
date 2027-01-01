@@ -7,6 +7,7 @@ import { useActiveInput } from '../input/useActiveInput.ts';
 import type { AddNotification, GameState, NoticeKind, NoticeOptions } from '../store/gameState.ts';
 import { CRATE } from '../game/crates.ts';
 import { settled } from '../game/road.ts';
+import { leadsWorld } from '../net/company.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { inTrouble } from '../store/words.ts';
@@ -38,7 +39,9 @@ const prizeUp = () => (!!useWonGear.getState().up || !!useFriendNews.getState().
 /** Two lines are read, and a third sends the eye away from all of them: what is good news waits for its turn. What answers a press, or warns, is for now. */
 const MOST_SAID = 2, GOOD_NEWS: ReadonlySet<NoticeKind> = new Set(['quest', 'reward', 'achievement', 'success']);
 const full = (notices: readonly Notification[]) => notices.reduce((k, x) => k + Number(x.type !== 'loot'), 0) >= MOST_SAID;
-const tellLater = (n: Notification) => { const s = useGameStore.getState(); return waits(n, s.coach || s.missionCard || prizeUp(), !settled(s)) || spokenOver(n, s.spineCard) || (GOOD_NEWS.has(n.type) && !grave(n) && full(useShownNotices.getState().notices)); };
+/** Whether their own first night is still before them: in a friend's world nobody waits for it. */
+const early = (s: GameState) => !settled(s) && leadsWorld();
+const tellLater = (n: Notification) => { const s = useGameStore.getState(); return waits(n, s.coach || s.missionCard || prizeUp(), early(s)) || spokenOver(n, s.spineCard) || (GOOD_NEWS.has(n.type) && !grave(n) && full(useShownNotices.getState().notices)); };
 
 /** One a page: the quest log mounts it and publishes `addNotification` to the store, which is how everything else speaks. */
 export function useNotices() {
@@ -56,7 +59,7 @@ export function useNotices() {
     const addNotification: AddNotification = useCallback((message: string, type: NoticeKind = 'info', opts: NoticeOptions = {}) => {
         const n = toNotification(message, type, opts);
         const state = useGameStore.getState(), { coach, atTitle, gameStarted } = state;
-        if (hushed(n, coach, !settled(state))) return;
+        if (hushed(n, coach, early(state))) return;
         // One new thing to do at a time, for whoever is new.
         if (isInvite(n.key)) { const wait = inviteIn(state); if (wait) { setTimeout(() => useGameStore.getState().addNotification?.(message, type, opts), wait); return; } }
         const now = Date.now();

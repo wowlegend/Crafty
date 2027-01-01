@@ -3,6 +3,7 @@
 // set down beside the player again. For a parent with a child, or two on one sofa. Friends far away see it as any creature of the squad.
 import { blowLands, feetOf, feetUnderEye } from '../combat/blowPath.ts';
 import { playerBlow } from '../combat/damage.ts';
+import { byHand } from '../combat/damageSource.ts';
 import type { Ally, EntityId } from '../ecs/entity.ts';
 import { alliesQuery, mobsQuery } from '../ecs/world.ts';
 import { APART_M, besidePlayer } from '../game/beside.ts';
@@ -82,7 +83,10 @@ const DOES: Readonly<Record<Deed, (a: Ally, t: number) => void>> = {
   next() { const all = mine(), i = all.indexOf(now.a!); if (all.length > 1) take(all[(i + 1) % all.length]!); },
 };
 function strikes(id: EntityId, hurt: number, heavy: boolean) {
-  if (!GameMethods.damageMob?.(id, hurt, 'physical', 'ally')) return;
+  byHand.on = true;
+  const landed = GameMethods.damageMob?.(id, hurt, 'physical', 'ally');
+  byHand.on = false;
+  if (!landed) return;
   rumbleSecond(heavy ? 0.8 : 0.3, heavy ? 0.6 : 0.4, heavy ? 160 : 80);
   const foe = mobsQuery.entities.find((m) => m.id === id);
   if (!foe) return;

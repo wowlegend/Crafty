@@ -5,7 +5,7 @@ import { askFace, faceIsOn, onFace, spinFace, wakeFace } from '../../game/faceVi
 import { HEROES, useOwnHero } from '../../game/heroes.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
 import { useT, type Line } from '../../i18n/i18n.ts';
-import { FACES } from './HeroPicker.tsx';
+import { FACES } from './heroFaces.ts';
 
 /** A drag across the window turns them this far round. */
 const TURN = Math.PI * 1.5, KEY_TURN = 0.3, PAD_TURN = 0.004;

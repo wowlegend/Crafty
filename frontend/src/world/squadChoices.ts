@@ -63,6 +63,8 @@ export function goesHome(store: Store, one: Ally): boolean {
   fireBindCeremony(one.position);
   return true;
 }
+/** Whoever the body `id` became at home, if it went there lately. */
+export const sentHome = (id: Ally['id']): Member | undefined => lately.find((l) => l.id === id)?.entry;
 /** The body `id` was a friend's catch after all: whoever it became at home goes. False where none is there. */
 export function leavesHome(store: Store, id: Ally['id']): boolean {
   const at = lately.findIndex((l) => l.id === id), { home } = store.getState();

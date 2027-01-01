@@ -12,7 +12,7 @@ import { goToWorld } from '../../src/game/worldSwitch.js';
 vi.mock('../../src/game/pageReload.js', () => ({ reloadPage: () => {} }));
 
 const door = vi.hoisted(() => ({ found: null }));
-vi.mock('../../src/net/session.js', () => ({ joinWorld: async () => door.found, failJoin: () => {}, giveUp: () => {}, useCoop: () => ({}) }));
+vi.mock('../../src/net/session.js', () => ({ joinWorld: async () => door.found, failJoin: () => {}, giveUp: () => {}, useCoop: Object.assign(() => ({}), { getState: () => ({ card: { name: [0, 0] } }) }) }));
 
 /** A visit is played with the hero this tab's title showed, and "Go back to my world" goes back to them. */
 const S = () => useGameStore.getState();

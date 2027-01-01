@@ -8,7 +8,6 @@ import { fightLook } from '../fight/fightView.ts';
 import { playerFight } from '../fight/playerFight.ts';
 import { turnView } from '../fight/viewPick.ts';
 import { cancelHeavy } from '../game/heavyAttack.ts';
-import { BIND_LEVEL } from '../game/soulbind.ts';
 import { aimContext } from '../input/aimContext.ts';
 import { installPrimaryMouse } from '../input/compatMouse.ts';
 import { routeExpressVerb } from '../input/expressVerbs.ts';
@@ -69,7 +68,7 @@ export function installKeys(p: Self): () => void {
       else if (code === 'KeyL') look();
       else if (code === 'KeyR') GameMethods.powers?.awaken();
       else if (code === 'KeyZ' && !e.metaKey && !e.ctrlKey) drink();
-      else if (code === 'KeyX' && !useGameStore.getState().binds) notifyDenied('bind-shut', `${BIND_LEVEL}`);
+      else if (code === 'KeyX' && !useGameStore.getState().binds) notifyDenied('bind-shut');
     }
     if (code === 'KeyX') setIntent('snare', true);
     if (titleViewOn()) return;

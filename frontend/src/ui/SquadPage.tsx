@@ -7,7 +7,7 @@ import { secondKeys } from '../input/secondHands.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { CREATURES, isCreature } from '../game/creatures.ts';
 import { HYBRIDS, halfOf, readyIn, type Hybrid, type HybridId } from '../game/hybrids.ts';
-import { BIND_LEVEL, PLACES_AT, squadCap } from '../game/soulbind.ts';
+import { BIND_LEVEL, FIRST_PLACES, PLACES_AT, squadCap } from '../game/soulbind.ts';
 import { HYBRID_MODEL_URLS, loadCharacterModel } from '../render/characterModels.ts';
 import { beginFusion, comesAlong, letGo, letGoFromHome, stayHome } from '../world/squadChoices.ts';
 import { isTouchDevice } from '../input/touchDevice.ts';
@@ -21,8 +21,8 @@ import { Portrait } from './Portrait.tsx';
 
 const ALL: readonly Hybrid[] = Object.values(HYBRIDS);
 const nameOf = (type: string) => `mob.${type}.one` as Line;
-/** Every place a squad can have, and the level that brings it. */
-const PLACES = [BIND_LEVEL, ...PLACES_AT];
+/** Every place a squad can have, and the level that brings it: 0 for the first two, which the first morning brings. */
+const PLACES = [...Array<number>(FIRST_PLACES).fill(0), ...PLACES_AT.filter((level) => level > BIND_LEVEL)];
 
 /** What is looked at: a place of the squad by its number, one at home by its number there (`home 3`), or a hybrid by its name. */
 type Look = { at: number; one: Ally | null } | { hybrid: Hybrid } | { home: number; one: Ally };
@@ -53,7 +53,7 @@ export function SquadGrid({ picked, onPick }: { picked: string | null; onPick: (
           const one = squad[i], on = 'at' in now && now.at === i;
           return one
             ? <Card key={i} id={`${i}`} state="bound" name={one.name ?? kindName(t, one.type, one.starlit)} on={on} onPick={onPick}><Portrait id={one.type} starlit={one.starlit} size={84} /></Card>
-            : <Card key={i} id={`${i}`} state="unseen" name={i < binds ? t('squad.free') : t('hud.level', { level })} on={on} onPick={onPick}><Icon name={i < binds ? 'tether' : 'lock'} size={34} className="text-text-muted opacity-60" /></Card>;
+            : <Card key={i} id={`${i}`} state="unseen" name={i < binds ? t('squad.free') : level ? t('hud.level', { level }) : t('squad.first')} on={on} onPick={onPick}><Icon name={i < binds ? 'tether' : 'lock'} size={34} className="text-text-muted opacity-60" /></Card>;
         })}
       </div>
       {home.length > 0 && <>
@@ -73,7 +73,7 @@ export function SquadGrid({ picked, onPick }: { picked: string | null; onPick: (
 export const SquadCount = () => {
   const t = useT();
   const n = useGameStore((s) => s.squad.length), binds = useGameStore((s) => s.binds);
-  return <span className="menu-key" data-testid="squad-count">{binds > 0 ? t('squad.count', { n, most: Math.max(n, binds) }) : t('squad.soon', { level: BIND_LEVEL })}</span>;
+  return <span className="menu-key" data-testid="squad-count">{binds > 0 ? t('squad.count', { n, most: Math.max(n, binds) }) : t('squad.soon')}</span>;
 };
 
 /** A button that asks once more before it does what cannot be undone. */
@@ -109,8 +109,8 @@ export function SquadLook({ picked, onPick, onDone }: { picked: string | null; o
   const { one } = now, there = 'home' in now ? now.home : -1, at = 'home' in now ? -1 : now.at;
   if (!one) return (
     <Panel variant="base" className="look creature-look" data-testid="squad-look">
-      <div className="look-name">{at < binds ? t('squad.free') : t('hud.level', { level: PLACES[at] })}</div>
-      <p className="look-text">{at < binds ? t('squad.how') : t('squad.place', { level: PLACES[at] })}</p>
+      <div className="look-name">{at < binds ? t('squad.free') : PLACES[at] ? t('hud.level', { level: PLACES[at] }) : t('squad.first')}</div>
+      <p className="look-text">{at < binds ? t('squad.how') : PLACES[at] ? t('squad.place', { level: PLACES[at] }) : t('squad.soon')}</p>
     </Panel>
   );
   // Who stays behind if this one comes along.

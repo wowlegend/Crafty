@@ -1,5 +1,7 @@
-import React from 'react';
-import { useT } from '../../i18n/i18n.ts';
+import React, { useEffect } from 'react';
+import { useT, type Line } from '../../i18n/i18n.ts';
+import { choseHero, chooseHero, HEROES, useOwnHero } from '../../game/heroes.ts';
+import { FACES } from '../../ui/menu/heroFaces.ts';
 import { mergeStrings } from '../../night/nightStrings.js';
 import { Button, Icon } from '../../ui/primitives/index.ts';
 import { TitleBackdrop } from '../../ui/title/TitleBackdrop.tsx';
@@ -14,8 +16,24 @@ mergeStrings(COOP_STRINGS);
 
 const WAITING: Readonly<Partial<Record<Coop['status'], CoopLine>>> = { asking: 'coop.join.asking', linking: 'coop.join.linking', loading: 'coop.join.loading' };
 
+/** Who somebody new is to be. Left alone they came as the Warden, whom their host was too, and two who stood side by side couldn't tell who was who
+ *  (playtest, 1 Jan 2027): so it is another one who is chosen for them, by their colour. */
+function NewHero() {
+  const t = useT(), hero = useOwnHero((s) => s.hero), colour = useCoop((s) => s.card.colour);
+  useEffect(() => { if (!choseHero()) useOwnHero.setState({ hero: 1 + (colour % 2) }); }, [colour]);
+  return (
+    <div className="join-heroes" role="group" aria-label={t('coop.join.hero')}>
+      {HEROES.map(({ id }, i) => (
+        <button key={id} type="button" data-testid={`join-hero-${id}`} aria-pressed={hero === i} aria-label={t(`hero.${id}` as Line)} title={t(`hero.${id}` as Line)} onClick={() => chooseHero(i)}>
+          <img src={FACES[`../heroes/${id}.webp`]} alt="" draggable={false} />
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** What an invite opens, in front of the game: who you will be, the knock, and why it did not work when it did not. */
-export function JoinScreen({ open, onJoin, onHome }: { open: boolean; onJoin: () => void; onHome: () => void }) {
+export function JoinScreen({ open, fresh, onJoin, onHome }: { open: boolean; /** Somebody who has no world of their own in this browser. */ fresh: boolean; onJoin: () => void; onHome: () => void }) {
   const t = useT();
   const { status, problem, waits } = useCoop();
   const waiting = status !== 'asking' ? WAITING[status] : open ? 'coop.world.asking' : waits ? 'coop.why.back' : 'coop.join.asking';
@@ -36,8 +54,9 @@ export function JoinScreen({ open, onJoin, onHome }: { open: boolean; onJoin: ()
             <>
               <p className="title-note">{open ? t(toVillage ? 'coop.village.about' : 'coop.world.about') : `${t('coop.join.about')} ${t('coop.direct')}`} <a className="hero-link" href="/privacy.html" target="_blank" rel="noreferrer">{t('coop.kept')}</a></p>
               <CardPicker />
+              {fresh && <NewHero />}
               {problem && <p className="title-note friends-problem" role="alert" data-testid="join-problem">{sayWhy(t, problem, open)}</p>}
-              <Button variant="primary" size={null} className="title-play" onClick={onJoin} data-testid="join-knock">{t(open ? 'coop.world.go' : 'coop.join.go')}</Button>
+              <Button variant="primary" size={null} className="title-play" onClick={() => { if (fresh && !choseHero()) chooseHero(useOwnHero.getState().hero); onJoin(); }} data-testid="join-knock">{t(open ? 'coop.world.go' : 'coop.join.go')}</Button>
               <button type="button" className="title-line" onClick={() => { giveUp(); onHome(); }} data-testid="join-home"><Icon name="globe" size={22} className="flex-none" /><span>{t('coop.join.home')}</span></button>
             </>
           )}

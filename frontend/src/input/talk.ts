@@ -121,7 +121,7 @@ function holdIfNear(store: GameState): boolean {
 
 /** Whether the ship's word is the press's: on a shore she can be called from nearly everywhere, and she lies by the dock, so to look
  *  down at the water in reach of a cast is to mean the water, and to look up, or at her, is to mean her. */
-const shipFirst = (store: GameState): boolean => store.shipState === 'wheel' || store.shipState === 'near' || !GameMethods.fishing?.eyed();
+const shipFirst = (store: GameState): boolean => ['wheel', 'near', 'gun', 'man'].includes(store.shipState ?? '') || !GameMethods.fishing?.eyed();
 
 /** The nearest living villager within TALK_RANGE of `p`, read live from the ECS, or null. */
 function nearestVillager(p: Readonly<Point>): Mob | null {

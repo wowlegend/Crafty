@@ -200,11 +200,11 @@ describe('the notification channel', () => {
 
   it.each([['in one visit', false], ['when the page was closed in the night', true]])('what a level brings before the first night is over is taught after it, %s', (_how, closed) => {
     vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'setInterval', 'clearInterval'] });
-    useGameStore.setState({ isSpawnChunkLoaded: true, gameStarted: true, atTitle: false, isAlive: true, questSpine: { index: 2 }, spineTalk: () => null, level: 2, runeBook: newBook() });
+    useGameStore.setState({ isSpawnChunkLoaded: true, gameStarted: true, atTitle: false, isAlive: true, questSpine: { index: 2 }, spineTalk: () => null, level: 2, binds: 0, runeBook: newBook() });
     setActive(true);
     const open = () => { const log = renderHook(() => useQuestSystem()), end = giveLessons(); return () => { end(); log.unmount(); }; };
     let close = open();
-    act(() => { useGameStore.setState({ level: 5 }); emit(EVENTS.levelUp, 5); });
+    act(() => { useGameStore.setState({ level: 5 }); emit(EVENTS.levelUp, 5); useGameStore.setState({ binds: 2 }); });
     if (closed) { close(); close = open(); }
     const said = [], off = useShownNotices.subscribe((s, was) => { for (const n of s.notices) if (!was.notices.includes(n)) said.push(n.key); });
     const night = () => { for (let i = 0; i < 30; i++) act(() => { vi.advanceTimersByTime(1000); }); };

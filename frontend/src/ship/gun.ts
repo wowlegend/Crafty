@@ -1,4 +1,4 @@
-// gun.ts — the bow gun: it lays itself where whoever steers is looking, and its ball comes down there. Module state read
+// gun.ts — the bow gun: it lays itself where whoever steers is looking, or whoever stands at it, and its ball comes down there. Module state read
 // each frame. Where a ball lands is told to whoever asked (onBlast), beside the mobs it hurts.
 import * as THREE from 'three';
 import { GameMethods } from '../GameMethods';
@@ -9,7 +9,9 @@ import { SEA_LEVEL } from '../world/oceanProfile.js';
 import { surfaceBlockAt } from '../world/climate.js';
 import { seaFaceAt } from '../world/seaFace.ts';
 import { isTouchDevice } from '../input/touchDevice.ts';
-import { GUN } from './shipShape.js';
+import { GUNNER } from './deck.ts';
+import { DECK, GUN } from './shipShape.js';
+import { BODY_OVER_FEET_M, EYE_HEIGHT_M } from '../combat/swingOrigin.js';
 import { players } from '../net/players.ts';
 import { leadsWorld } from '../net/role.ts';
 import { wrapAngle } from '../utils/maths.ts';
@@ -63,26 +65,27 @@ const _g = new THREE.Vector3(), _f = new THREE.Vector3(), _q = new THREE.Vector3
 const PICK = 0.075, THUMB_PICK = 0.12, THUMB_HOLD = 0.14;
 let held: Target | null = null;
 
-/** What the look falls on: a mob near the line of it, else the ground or the water. */
-function aim(camera: THREE.PerspectiveCamera) {
+/** What the look falls on: a mob near the line of it, else the ground or the water. `astern`: how far behind her the view hangs, 0 for whoever looks with their own eyes. */
+function aim(camera: THREE.PerspectiveCamera, astern: number) {
   camera.getWorldDirection(_f);
   // The view hangs behind and over her (ship.ts film); the line is the one through the middle of that picture.
   const h = ship.hull();
   const flat = Math.hypot(_f.x, _f.z) || 1, sx = (-_f.z / flat) * gun.shoulder, sz = (_f.x / flat) * gun.shoulder;
-  _q.set(h.x + Math.sin(h.yaw) * 1.6 - _f.x * 19 + sx, SEA_LEVEL + 8.2 - _f.y * 19, h.z + Math.cos(h.yaw) * 1.6 - _f.z * 19 + sz);
+  if (astern) _q.set(h.x + Math.sin(h.yaw) * 1.6 - _f.x * astern + sx, SEA_LEVEL + 8.2 - _f.y * astern, h.z + Math.cos(h.yaw) * 1.6 - _f.z * astern + sz);
+  else ship.onShip(EYE, _q);
   const thumb = isTouchDevice();
   let best: Vec | null = null, off = thumb ? THUMB_PICK : PICK;
   for (const e of mobsQuery.entities as Iterable<{ position: Vec; health: number; isAlly?: boolean }>) {
     if (!(e.health > 0) || e.isAlly) continue;
     const dx = e.position.x - _q.x, dy = e.position.y - _q.y, dz = e.position.z - _q.z, d = Math.hypot(dx, dy, dz);
-    if (d > FAR_M + 19) continue;
+    if (d > FAR_M + astern) continue;
     const a = Math.acos(Math.min(1, (dx * _f.x + dy * _f.y + dz * _f.z) / d));
     if (a < off) { off = a; best = e.position; }
   }
   let led: Target | null = null;
   for (const t of targets) {
     const dx = t.x - _q.x, dy = t.y - _q.y, dz = t.z - _q.z, d = Math.hypot(dx, dy, dz);
-    if (d > FAR_M + 19) continue;
+    if (d > FAR_M + astern) continue;
     const kept = thumb && held !== null && (t === held || (t.x === held.x && t.z === held.z));
     const a = Math.acos(Math.min(1, (dx * _f.x + dy * _f.y + dz * _f.z) / d)) - (kept ? THUMB_HOLD : 0);
     if (a < off) { off = a; led = t; }
@@ -96,9 +99,9 @@ function aim(camera: THREE.PerspectiveCamera) {
   }
   if (best) { gun.mark.set(best.x, best.y, best.z); return; }
   // Down the line until it meets the land or the sea.
-  let d = 19 + NEAR_M;
+  let d = astern + NEAR_M;
   const step = 4;
-  for (; d < 19 + FAR_M; d += step) {
+  for (; d < astern + FAR_M; d += step) {
     const x = _q.x + _f.x * d, y = _q.y + _f.y * d, z = _q.z + _f.z * d;
     if (y < SEA_LEVEL + 0.4 || y < (surfaceBlockAt(x, z).groundY as number) + 0.5) break;
   }
@@ -112,13 +115,16 @@ let targets: readonly Target[] = [];
 /** Whoever owns them keeps the list, and may move what is in it. */
 export const setTargets = (list: readonly Target[]) => { targets = list; };
 
-/** `camera`: whoever mans it looks through it. */
-export function stepGun(dt: number, camera: THREE.PerspectiveCamera | null, manned: boolean) {
+const ASTERN_M = 19;
+/** The gunner's own eye, in her space. */
+const EYE = { x: GUNNER.x, y: DECK.fore + BODY_OVER_FEET_M + EYE_HEIGHT_M, z: GUNNER.z };
+/** `camera`: whoever mans it looks through it, from the wheel or `at` the gun itself. */
+export function stepGun(dt: number, camera: THREE.PerspectiveCamera | null, manned: boolean, at = false) {
   rest = Math.max(0, rest - dt);
   gun.recoil = Math.max(0, gun.recoil - dt / RECOIL_S);
   gun.aimed = manned;
   if (manned && camera) {
-    aim(camera);
+    aim(camera, at ? 0 : ASTERN_M);
     ship.onShip(GUN, _g);
     const dx = gun.mark.x - _g.x, dz = gun.mark.z - _g.z;
     const yaw = Math.atan2(-dx, -dz) - ship.hull().yaw, k = 1 - Math.exp(-14 * dt);

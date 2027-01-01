@@ -80,15 +80,17 @@ export function placesNow(s: GameState, seen: Seen, dark: readonly Place[]): Pla
 }
 const flat = ({ x, z }: Flat): Flat => ({ x, z });
 
-/** Why the light carries nobody now, or null when it does. Home it carries them also while the fire is under attack. */
+/** Why the light carries nobody now, or null when it does. Home it carries them also while the fire is under attack, and to a friend's side
+ *  (`way` 'friend', net/session.ts goTo). */
 export function heldBack(s: GameState, way: string): Line | null {
   if (way !== 'home' && !worldHears('missions')) return 'map.no.now'; // in a world of strangers one may stand at the foot of a pit
   if (s.lightCarried) return 'map.no.light';
   if (way === 'home' && !lightRunsHome(s)) return 'map.no.out';
   if (s.missions?.pup?.pet && !s.missions.pup.done) return 'map.no.pup'; // its story ends with the ride
   if (s.coach || s.journey || s.isAlive === false || !GameMethods.mission) return 'map.no.now';
-  if (riding() || s.shipState === 'wheel') return 'map.no.riding';
+  if (way === 'friend' && s.beastFormActive) return 'map.no.now';
+  if (riding() || s.shipState === 'wheel' || s.shipState === 'gun') return 'map.no.riding';
   if (s.bossActive || s.giantFight || s.riftPowers || !isCalm(getStance(), s.lastHurtAt, worldNow())) return 'map.no.fight';
-  return s.siege && !s.siege.broken && way !== 'home' ? 'map.no.siege' : null;
+  return s.siege && !s.siege.broken && way !== 'home' && way !== 'friend' ? 'map.no.siege' : null;
 }
 export const carriedTo = (way: string): boolean => GameMethods.mission?.ring.go(way) ?? false;

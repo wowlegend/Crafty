@@ -4,8 +4,7 @@ import { chooseHero, HEROES, useOwnHero } from '../../game/heroes.ts';
 import { useGameStore } from '../../store/useGameStore.tsx';
 import { Icon } from '../primitives/index.ts';
 import { Heading } from './MenuPage.jsx';
-
-export const FACES = import.meta.glob<string>('../heroes/*.webp', { query: '?url', import: 'default', eager: true });
+import { FACES } from './heroFaces.ts';
 
 /** A phone held upright has no room for a line under them (theme/menu.css). */
 const narrow = () => window.matchMedia?.('(max-width: 760px)').matches;

@@ -27,6 +27,8 @@ export const ownHero = () => HEROES[useOwnHero.getState().hero];
 export const CHILD = { deals: 0.55, leads: 1.8, lightM: 5.5, slows: 0.5, /** Her head beside a grown one's, about its joint, on a body of one height: how much larger a hat or a helm is made for her. */ head: 1.53 };
 export const childAt = (hero: number | undefined): boolean => !!HEROES[hero ?? 0]?.child;
 export const ownChild = () => ownHero().child;
+/** Whether they have said which one they are. */
+export const choseHero = () => { try { return localStorage.getItem(KEY) !== null; } catch { return true; } };
 /** What a link that carried worlds brought (worldArrival.ts) may have come after this file was read. */
 export const readHeroAgain = () => useOwnHero.setState({ hero: kept() });
 export function chooseHero(hero: number) {

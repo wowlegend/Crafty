@@ -766,6 +766,39 @@ const winging = ({ S, store, ms }) => {
   C.turn = (C.turn ?? 0) + (turn - (C.turn ?? 0)) * Math.min(1, dt * 1.5); cam.rotation.y += C.turn * dt;
 };
 
+/** The first minute's small dragon: from behind the village up over its roofs, on to the wave that never fell, and along its face (world/standingWave.ts). */
+const overTheRoofs = async ({ S, store, use, clock }) => {
+  const [{ mobsQuery, ecs }, { waveHere }, { fromWave }] = await Promise.all(['/src/ecs/world.ts', '/src/world/standingWaveHere.ts', '/src/world/standingWave.ts'].map(use)), rb = S().playerRigidBodyRef.current, cam = S().gameCamera;
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC && !e.passive) ecs.remove(e);
+  store.setState((s) => ({ ambientGroups: { place: () => null }, _spawnTime: 0, level: 5, ember: 100, activeSpell: 'fireball', controlsSeen: true, controlsCardDone: true, coach: null, hearthLit: true, hearthFlame: 1, questSpine: { ...s.questSpine, held: true } }));
+  for (let i = 0; i < 1200 && !waveHere(); i++) await clock.step(50);
+  const w = waveHere(), far = Math.hypot(w.x, w.z), x = (-w.x / far) * 26 - (w.z / far) * 4, z = 6 + (-w.z / far) * 26 + (w.x / far) * 4, yaw = Math.atan2(-w.x, -w.z), pass = [[-30, 62], [-6, 29], [80, 17]];
+  rb.setTranslation({ x, y: S().getMobGroundLevel(x, z) + 1.2, z }, true); rb.setLinvel?.({ x: 0, y: 0, z: 0 }, true);
+  cam.rotation.order = 'YXZ'; cam.rotation.set(-0.02, yaw, 0);
+  for (let i = 0; i < 20; i++) await clock.step(33);
+  window.__roofs = { keys: new Set(), ms: 0, said: [`wave ${JSON.stringify(w)} ${far.toFixed(0)} m`], way: pass.map(([a, b]) => fromWave(w, [a, 0, b])), turn: 0 };
+  window.__film.told = () => window.__roofs.said.join('\n');
+};
+const roofing = ({ S, ms }) => {
+  const C = window.__roofs, s = S(), cam = s.gameCamera, p = s.playerRigidBodyRef.current.translation(), dt = Math.min(0.1, Math.max(0, ms - C.ms) / 1000); C.ms = ms;
+  if (ms < 1) return;
+  const key = (code, on) => { if (on === C.keys.has(code)) return; if (on) C.keys.add(code); else C.keys.delete(code); document.body.dispatchEvent(new KeyboardEvent(on ? 'keydown' : 'keyup', { code, key: code === 'Space' ? ' ' : code.slice(-1), bubbles: true })); };
+  const ground = Math.max(s.getMobGroundLevel(p.x, p.z), 0), at = C.way[0], left = at ? Math.hypot(at[0] - p.x, at[2] - p.z) : 0;
+  if (Math.floor(ms / 1000) !== C.at) { C.at = Math.floor(ms / 1000); C.said.push(`${C.at} ${s.activeBeastForm} at ${p.x.toFixed(0)} ${p.y.toFixed(0)} ${p.z.toFixed(0)} over ${ground.toFixed(0)}, ${left.toFixed(0)} m to go`); }
+  key('KeyR', ms > 400 && ms < 600);
+  key('KeyW', ms > 2400);
+  const wants = ms < 8000 ? 19 : C.way.length > 1 ? 30 : 21;
+  C.ups = ms > 1400 && (C.ups ? p.y - ground < wants + 2 : p.y - ground < wants - 2);
+  key('Space', C.ups);
+  if (!at) return;
+  if (left < 26 && C.way.length > 1) C.way.shift();
+  const off = ((Math.atan2(-(at[0] - p.x), -(at[2] - p.z)) - cam.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI, most = 0.55;
+  C.turn += (Math.max(-most, Math.min(most, off * 1.1)) * (ms > 3600 ? 1 : 0) - C.turn) * Math.min(1, dt * 1.6);
+  cam.rotation.y += C.turn * dt;
+  const up = ms < 1500 ? -0.02 : ms < 7000 ? -0.24 : C.way.length > 2 ? -0.1 : C.way.length > 1 ? 0.04 : 0.1;
+  cam.rotation.x += (up - cam.rotation.x) * Math.min(1, dt * 1.3);
+};
+
 /** The sword a player wakes with, at dusk before the fire, as the dark makes it stronger: +4, and its four marks (game/plus.ts, render/BladeLife.tsx). */
 const marks = async ({ S, store, use, clock }) => {
   const [{ mobsQuery, ecs }, { HEARTH_BRAZIER: fire }] = await Promise.all(['/src/ecs/world.ts', '/src/world/homeAnchor.ts'].map(use)), rb = S().playerRigidBodyRef.current, cam = S().gameCamera, x = fire.x + 1.5, z = fire.z + 7;
@@ -863,6 +896,7 @@ export const SHOTS = {
   lockjaw: { size: [1280, 720], at: 0.1, weather: 'clear', seconds: 19, ready: String(chest).replace('wakes = false', 'wakes = true'), each: waking, begin: () => {}, wait: 7000 },
   evening: { size: [1280, 720], at: 0.12, weather: 'fair', seconds: 22, ready: evening, each: evenings, begin: () => {}, wait: 7000 },
   wings: { size: [1280, 720], at: 0.1, weather: 'fair', seconds: 31, ready: wings, each: winging, begin: () => {}, wait: 9000 },
+  roofs: { size: [1280, 720], at: 0.1, weather: 'fair', seconds: 26, ready: overTheRoofs, each: roofing, begin: () => {}, wait: 9000 },
   marks: { size: [1280, 720], at: 0.52, weather: 'clear', seconds: 17, ready: marks, each: marking, begin: () => {}, wait: 7000 },
   crates: { size: [1280, 720], at: 0.12, weather: 'clear', seconds: 18, ready: crates, each: breaking, begin: () => {}, wait: 7000 },
   wonders: { size: [1280, 720], at: 0.12, weather: 'clear', seconds: 40.8, ready: wonders, each: wondering, begin: () => {}, wait: 7000 },

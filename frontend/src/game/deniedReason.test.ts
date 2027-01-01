@@ -15,5 +15,5 @@ it('every refusal says why, in the player\'s language', () => {
 
 it('what comes later says at which level', () => {
   expect(deniedReason('element-shut', 5)).toBe('This element comes at level 5');
-  expect(deniedReason('bind-shut', 4)).toBe('Binding monsters comes at level 4');
+  expect(deniedReason('bind-shut')).toBe('Binding monsters comes with your first morning');
 });

@@ -138,7 +138,9 @@ describe('beating the blood moon\'s monsters', () => {
     expect(paid(), 'a kill the player had no hand in paid them').toEqual([0, 0]);
     const wounded = monster('bloodlord', [30, 0]);
     strike(wounded, 40);
+    stand(130, 0); // near enough to strike it themselves, their pet leaves it to them (systems/CombatSystem.tsx)
     strike(wounded, 999, 'ally'); // their pet ends what they fought
+    stand(0, 0);
     expect(paid(), 'a pet\'s last blow took the lord\'s crate from the player').toEqual([1, 1]);
     // A friend's kill beside the player arrives as the player's (net/mobSync.ts whose), on a mob another browser runs.
     act(() => { const shared = monster('bloodlord', [10, 0], 'zombie', { remote: true }); shared.health = 0; GameMethods.killMob(shared, 'player'); });

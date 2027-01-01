@@ -1,5 +1,4 @@
 import { useEffect, useRef, type ComponentProps, type CSSProperties } from 'react';
-import { settled } from '../game/road.ts';
 import { useGameStore } from '../store/useGameStore.jsx';
 import { heavyChargeLevel } from '../game/heavyAttack.ts';
 import { chargeRingDeg, cooldownFraction, CHARGE_SWEEPS } from '../input/touchHold.ts';
@@ -43,10 +42,10 @@ function paintRing(el: HTMLElement | null, deg: number, slot: Painted) {
 
 /** What the touch layer draws. What a finger lands on is TouchControls.tsx's, on the same rectangles. */
 export default function TouchControlsSurface() {
-  const binds = useGameStore((s) => s.binds > 0 && settled(s));
+  const binds = useGameStore((s) => s.binds > 0);
   const mode = useHudMode(), viewAt = viewButtonAt(mode);
   const hookAt = useHookButton(), view = useView(), open = useOpening(), hand = useHand();
-  const gun = useGameStore((s) => s.shipState === 'wheel'); // at the wheel this button fires the ship's gun
+  const gun = useGameStore((s) => s.shipState === 'wheel' || s.shipState === 'gun'); // at the wheel this button fires the ship's gun
   // A self-contained rAF reads getState() and writes to DOM refs, so there is no per-frame React state.
   const sweepRef = useRef<HTMLSpanElement>(null);
   const heavyRingRef = useRef<HTMLSpanElement>(null);
