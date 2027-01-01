@@ -13,7 +13,7 @@ import { DECAL_LIFT, DRAPE_STEP } from '../render/groundDrape.ts';
  *  not three's CircleGeometry fan, so the vertices they drape over the ground (placeDecal) lie inside them too. */
 const sector = (arc: number, segments: number) => [0, 1, segments, 8, -arc / 2, arc] as const;
 /** A lane's width over its length: a dash's reach to either side of its line. */
-const LANE = (DRAGON_MOVES.charge.touch * 2) / DRAGON_MOVES.charge.length;
+export const LANE = (DRAGON_MOVES.charge.touch * 2) / DRAGON_MOVES.charge.length;
 export const DECAL_GEOMETRY = {
   ring: [0.9, 1, 64, 1],
   disc: [0, 1, 40, 8],

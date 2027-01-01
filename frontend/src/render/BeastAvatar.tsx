@@ -1,8 +1,8 @@
-// BeastAvatar.tsx: the beast its player has become, mounted at the player's body (player/Player.tsx), and the three beats of the
-// change (game/beastMorph.js): a glow that grows while the roar is held, a flash that covers the swap, the beast growing out of
-// it. The body itself is render/BeastBody.tsx. Draws nothing while the player is themselves.
-import { useMemo, useRef } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+// BeastAvatar.tsx: the beast its player has become, mounted at the player's body (player/Player.tsx), and the two beats of the
+// change (game/beastMorph.ts): while the roar is held the hero turns to light and the element's own fire is drawn into them from all round; then it
+// bursts out along the ground, and the beast stands in it, light itself until it settles. The body itself is render/BeastBody.tsx.
+import { useEffect, useMemo, useRef } from 'react';
+import { createPortal, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { BeastBody, type BeastRead } from './BeastBody.tsx';
@@ -12,12 +12,35 @@ import { elementForSpell } from '../game/beasts.js';
 import { beastAct } from '../game/beastAct.ts';
 import { mayLight } from '../game/flashes.ts';
 import { deeds } from '../game/playerDeeds.js';
-import { realDelta } from '../game/worldClock.js';
+import { realDelta, worldDelta } from '../game/worldClock.js';
 import { PooledLight } from './lightPool.jsx';
 import { ANTICIPATION_SEC } from '../game/beastTransform.js';
-import { morphEntrance, burstFlash, chargeGlow } from '../game/beastMorph.js';
+import { bornLight, changing, chargeLight, morphEntrance } from '../game/beastMorph.ts';
+import { makeFire, PuffFire } from './puffFire.tsx';
+import type { Triple } from '../types/place.ts';
 
-const CHARGE_OPACITY = 0.85;
+const _hue = new THREE.Color();
+const tintOf = (el: keyof typeof ELEMENT_COLOR): Triple | undefined => { const { r, g, b } = _hue.set(ELEMENT_COLOR[el].glow); return el === 'fire' ? undefined : [r, g, b]; };
+type Fire = ReturnType<typeof makeFire>;
+/** One frame of the fire drawn in: from a ring about the feet at (x, y, z), up and round and into the chest. */
+function drawnIn(fire: Fire, { x, y, z }: THREE.Vector3, tint: Triple | undefined, dt: number, k: number) {
+  for (let n = Math.random() + dt * (110 + 120 * k); n >= 1; n--) {
+    const a = Math.random() * 6.283, r = 1.5 + Math.random() * 0.9, c = Math.cos(a), s = Math.sin(a), h = Math.random() * 2.1, v = 5 + Math.random() * 2;
+    fire.spark(x + c * r, y + h, z + s * r, (-c * 0.75 - s * 0.9) * v, (1.1 - h) * 3, (-s * 0.75 + c * 0.9) * v, 0.7 + 0.3 * k, 0.34, 'flame', 1.5, tint);
+    if (Math.random() < 0.6) fire.spark(x + c * r, y + h, z + s * r, -c * v, 2, -s * v, 0.07, 0.35, 'ember', 3, tint);
+  }
+}
+/** And let go: a ring of it along the ground, a crown of it over them, sparks and the dust of where they stood. `k`, how much of it. */
+function letGo(fire: Fire, { x, y, z }: THREE.Vector3, tint: Triple | undefined, k: number) {
+  for (let i = 0; i < 26 * k; i++) {
+    const a = (i + Math.random() * 0.7) / (26 * k) * 6.283, c = Math.cos(a), s = Math.sin(a), v = (7.5 + Math.random() * 3) * k;
+    fire.spark(x + c * 0.7, y + 0.35, z + s * 0.7, c * v, 0.5, s * v, 1.5, 0.55, 'flame', 2.5, tint);
+    if (i % 2) fire.spark(x + c * 1.2, y + 0.25, z + s * 1.2, c * v * 0.7, 0.8, s * v * 0.7, 2.2, 1.1, 'dust', 0.3);
+  }
+  fire.burst(x, y + 0.9, z, 16 * k, 6.5, 1.5, 0.5, 'flame', 2, tint);
+  fire.burst(x, y + 1, z, 30 * k, 9, 0.11, 1, 'ember', -8, tint);
+}
+
 const _feet = new THREE.Vector3();
 const _cam = new THREE.Vector3();
 
@@ -30,13 +53,11 @@ function fromWithin(group: THREE.Object3D, camera: THREE.Camera, reach: number) 
   return Math.hypot(x, _cam.y - _feet.y - EYE_LOCAL_Y, z) <= FIRST_PERSON_M || Math.hypot(x, _cam.y - _feet.y - 1, z) < reach;
 }
 
-const additive = { toneMapped: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false } as const;
-
 /** What the player is doing, for their beast: read off their body and their deeds each frame. */
 function makeReader() {
   let litAt = -Infinity; // when its last wound whitened it
   const deed = { speed: 0, ahead: 1, vy: 0, grounded: true, bornAt: 0, strikeAt: 0, hurtAt: 0, powerAt: 0 };
-  const out: BeastRead = { deed, side: 0, flash: 0 };
+  const out: BeastRead = { deed, side: 0, flash: 0, light: 0, colour: '#ffffff' };
   const m = { x: NaN, y: 0, z: 0, vx: 0, vz: 0, swings: deeds.swings, health: NaN }; // NaN: nothing is less than it, so the first look at either tells no blow and no leap
   return {
     out,
@@ -74,58 +95,47 @@ export function BeastAvatar() {
   // A bound legendary of this element lends it the colour it burns with (render/legendCrests.js, with the creature chunk).
   const legend = useGameStore((s) => (element ? (s.legendCrest?.(element, [...(s.fieldGuide?.bound ?? [])]) as string | null | undefined) ?? null : null));
   const chargeEl = charging && !active ? elementForSpell(spell) : null;
-  const group = useRef<THREE.Group>(null), grows = useRef<THREE.Group>(null), burst = useRef<THREE.Mesh>(null), charge = useRef<THREE.Mesh>(null);
-  const clock = useRef({ born: -1, charged: -1 }).current;
+  const here = useRef<THREE.Group>(null), group = useRef<THREE.Group>(null), grows = useRef<THREE.Group>(null);
+  const clock = useRef({ born: -1, charged: -1, was: null as keyof typeof ELEMENT_COLOR | null }).current, fire = useMemo(() => makeFire(200), []);
+  useEffect(() => () => { changing.light = 0; }, []);
   const reader = useMemo(makeReader, []);
-  const { camera } = useThree();
+  const { camera, scene } = useThree();
 
   useFrame((state, delta) => {
-    const now = state.clock.elapsedTime;
-    if (charge.current && chargeEl) {
+    const now = state.clock.elapsedTime, real = realDelta(delta);
+    here.current?.getWorldPosition(_feet);
+    if (chargeEl) {
       if (clock.charged < 0) clock.charged = now;
-      const glow = chargeGlow(Math.min(1, (now - clock.charged) / ANTICIPATION_SEC));
-      charge.current.scale.setScalar(glow.scale);
-      (charge.current.material as THREE.Material).opacity = CHARGE_OPACITY * (0.35 + 0.65 * glow.intensity);
-    } else clock.charged = -1;
+      const k = Math.min(1, (now - clock.charged) / ANTICIPATION_SEC);
+      changing.colour = ELEMENT_COLOR[chargeEl as keyof typeof ELEMENT_COLOR].glow; changing.light = chargeLight(k);
+      const dt = worldDelta(delta);
+      if (dt > 0) drawnIn(fire, _feet, tintOf(chargeEl as keyof typeof ELEMENT_COLOR), dt, k);
+    } else { clock.charged = -1; changing.light = Math.max(0, changing.light - real * 5); }
+    if (clock.was && !element) letGo(fire, _feet, tintOf(clock.was), 0.55); // themselves again
+    clock.was = element;
 
     const g = group.current;
     if (!element || !g || !grows.current) { clock.born = -1; return; }
     const ms = performance.now();
-    if (clock.born < 0) { clock.born = now; reader.born(ms); }
+    if (clock.born < 0) { clock.born = now; reader.born(ms); letGo(fire, _feet, tintOf(element), 1); }
     const yaw = camera.rotation.y;
     g.rotation.y = yaw + Math.PI; // the camera looks down -Z, the beast faces +Z
     g.getWorldPosition(_feet);
-    reader.step(_feet, yaw, realDelta(delta), ms, element);
+    reader.step(_feet, yaw, real, ms, element);
     const age = now - clock.born;
-    grows.current.scale.setScalar(morphEntrance(age).scale);
-    const b = burst.current;
-    if (b) {
-      const f = burstFlash(age);
-      b.visible = f.active && !followHoldsView();
-      if (f.active) { b.scale.setScalar(f.scale); (b.material as THREE.Material).opacity = f.opacity; }
-    }
+    grows.current.scale.setScalar(morphEntrance(age));
+    reader.out.light = bornLight(age); reader.out.colour = ELEMENT_COLOR[element].glow;
   });
 
   return (
     <group>
-      {chargeEl && (
-        <mesh ref={charge} position={[0, FEET_OFFSET + 1, 0]} renderOrder={3}>
-          <sphereGeometry args={[0.22, 14, 14]} />
-          <meshBasicMaterial color={ELEMENT_COLOR[chargeEl as keyof typeof ELEMENT_COLOR].glow} opacity={CHARGE_OPACITY} {...additive} />
-          <mesh>
-            <sphereGeometry args={[0.1, 10, 10]} />
-            <meshBasicMaterial color="#FFFFFF" {...additive} />
-          </mesh>
-        </mesh>
-      )}
+      <group ref={here} position={[0, FEET_OFFSET, 0]} />
+      {/* In the world and not on the player: what has left the hand does not turn with it. */}
+      {createPortal(<PuffFire fire={fire} />, scene)}
       {element && (
         <group ref={group} name="beast" position={[0, FEET_OFFSET, 0]}>
           <group ref={grows} position={[0, formLift(element), 0]}>
             <BeastBody own element={element} legend={legend} read={() => reader.out} seen={(cam) => !!group.current && !fromWithin(group.current, cam, BEASTS[element].reach)} />
-            <mesh ref={burst} position={BEASTS[element].heart as unknown as THREE.Vector3Tuple} renderOrder={4} visible={false}>
-              <sphereGeometry args={[0.8, 16, 16]} />
-              <meshBasicMaterial color={ELEMENT_COLOR[element].core} {...additive} />
-            </mesh>
             <PooledLight color={ELEMENT_COLOR[element].glow} intensity={5} distance={7} decay={2} position={BEASTS[element].heart as unknown as THREE.Vector3Tuple} lightsHands={false} />
           </group>
         </group>

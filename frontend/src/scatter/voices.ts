@@ -15,6 +15,7 @@ const MADE = {
   flowers: struck(523.25, 0.5, [[1, 0.75, 11], [3.01, 0.22, 26], [5.4, 0.08, 45]], 0.17, 0.1), // a thumb piano's
   frost: struck(1174.66, 0.7, [[1, 0.6, 9], [2.76, 0.4, 12], [5.4, 0.25, 18]], 0.1, 0.9),
   crystals: struck(659.25, 1.1, [[1, 0.6, 4.2], [2.0, 0.3, 5.5], [2.76, 0.28, 7], [5.4, 0.12, 12]], 0.14, 0.3),
+  stars: struck(1567.98, 1.2, [[1, 0.6, 5], [2.0, 0.22, 7], [3.01, 0.16, 11], [4.2, 0.08, 16]], 0.09, 0.15), // a music box's
   webs: struck(392, 0.45, [[1, 0.6, 13], [2, 0.45, 16], [3, 0.3, 20], [4, 0.2, 26]], 0.12, 0.2), // a string
   wisps: (ctx: BaseAudioContext) => synth(ctx, 0.8, (t, k) => (Math.sin(TAU * 392 * t + Math.sin(TAU * 5.5 * t) * 0.5) * 0.7 + noise() * 0.1) * Math.sin(Math.PI * k) ** 1.6 * 0.12, 0.12),
   dusk: (ctx: BaseAudioContext) => synth(ctx, 0.8, (t, k) => (Math.sin(TAU * 146.83 * t) * Math.exp(-t * 7) * 0.8 + (t > 0.14 ? Math.sin(TAU * 1760 * t) * Math.exp(-(t - 0.14) * 9) * 0.22 : 0)) * Math.min(1, t * 90) * Math.min(1, (1 - k) * 10) * 0.2, 0.2),
@@ -29,6 +30,6 @@ export const TREAD_VOICES = Object.fromEntries(Object.entries(MADE).map(([id, ma
 
 /** The way up the scale and down again, in half tones, of the kinds that have a note. */
 const RUN = [0, 4, 7, 9, 12, 16, 12, 9, 7, 4, 2, 7] as const;
-const TUNED: ReadonlySet<Step> = new Set(['flowers', 'frost', 'crystals', 'webs', 'wisps', 'dusk']);
+const TUNED: ReadonlySet<Step> = new Set(['flowers', 'frost', 'crystals', 'webs', 'wisps', 'dusk', 'stars']);
 /** How fast the voice of the `n`th step goes: its note, or for a kind that has none a little off the last. */
 export const noteOf = (step: Step, n: number, random: () => number = Math.random): number => (TUNED.has(step) ? 2 ** (RUN[n % RUN.length]! / 12) : 0.9 + random() * 0.2);

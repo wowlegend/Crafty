@@ -66,6 +66,13 @@ class Tuft {
     const e: P3[] = [[x + r, y, z], [x, y, z + r], [x - r, y, z], [x, y, z - r]];
     for (const v of [r * tall, -r]) for (let i = 0; i < 4; i++) this.face([e[i]!, e[(i + 1) % 4]!, [x, y + v, z]], [x, y, z], [c, c, c], way);
   }
+  /** A star of four long points and four short ones, standing, in two sheets across each other. */
+  star([x, y, z]: P3, r: number, core: Rgb, tip: Rgb, way: Way, turn = 0) {
+    for (const across of [turn, turn + TAU / 4]) {
+      const p = Array.from({ length: 16 }, (_, i): P3 => { const a = (i / 16) * TAU, w = r * (i % 4 === 0 ? 1 : i % 4 === 2 ? 0.42 : 0.2); return [x + Math.sin(a) * w * Math.cos(across), y + Math.cos(a) * w, z + Math.sin(a) * w * Math.sin(across)]; });
+      for (let i = 0; i < 16; i++) this.face([[x, y, z], p[i]!, p[(i + 1) % 16]!], [x, y, z], [core, tip, tip], way);
+    }
+  }
   done() {
     const g = new THREE.InstancedBufferGeometry();
     for (const [name, a, size] of [['position', this.at, 3], ['normal', this.n, 3], ['colour', this.c, 3], ['root', this.root, 3], ['way', this.way, 4]] as const) g.setAttribute(name, new THREE.Float32BufferAttribute(a, size));
@@ -147,6 +154,12 @@ const MADE: Readonly<Record<Step, (t: Tuft, r: () => number) => void>> = {
     t.plate([0, 0.012, -0.05], 0.14, 0.004, 9, night, edge, [0, 0, 0], { glow: 0.25 }, 0.1); // a wolf's print, and a night's sky in it
     for (let i = 0; i < 4; i++) { const a = -0.75 + i * 0.5; t.plate([Math.sin(a) * 0.2, 0.012, Math.cos(a) * 0.2 - 0.02], 0.055, 0.004, 7, night, edge, [0, 0, 0], { wait: 0.05 + i * 0.03, glow: 0.25 }); }
     for (const p of round(10, r, 0.02, 0.26)) t.spark([p[0], 0.04, p[2]], 0.009 + r() * 0.012, star, { wait: r() * 0.5, glow: 1.6, lift: 0.08 + r() * 0.2 });
+  },
+  stars(t, r) {
+    const gold = rgb('#ffb52e'), white = rgb('#fff6dc'), blue = rgb('#7fb4ff'), night = rgb('#2a2f7a');
+    for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU, d = i % 2 ? 0.17 : 0.31; t.streak([0, 0.014, 0], [Math.cos(a) * d, 0.014, Math.sin(a) * d], i % 2 ? 0.018 : 0.026, i % 2 ? blue : white, i % 2 ? night : rgb('#3f63d8'), { glow: 0.3 }); } // one has fallen there
+    for (const [i, p] of round(6, r, 0.05, 0.25).entries()) t.star([p[0], 0.1 + r() * 0.12, p[2]], 0.05 + r() * 0.05, white, i % 3 ? gold : blue, { wait: 0.04 + i * 0.05, glow: 1.5, lift: 0.05 + r() * 0.12 }, r() * TAU);
+    for (const p of round(7, r, 0.02, 0.28)) t.spark([p[0], 0.05, p[2]], 0.009 + r() * 0.008, gold, { wait: r() * 0.5, glow: 1.9, lift: 0.12 + r() * 0.24 });
   },
   lava(t, r) {
     const crust = rgb('#2b1a18'), hot = rgb('#d82a04'), core = rgb('#ff8c1a');

@@ -9,6 +9,7 @@ import { subscribeMobKill } from '../game/mobKillBus.ts';
 import { MOB_TYPES, mobEntity } from '../game/mobTypes.ts';
 import { RISES_M, SETTLES_MS, TURNS_MS, comesDown, hangs } from '../game/growing.ts';
 import { rosterOf } from '../game/squadRoster.ts';
+import { earnStep } from '../game/looks.ts';
 import { useWords } from '../store/words.ts';
 import { CREATURES, isCreature, evolutionAfter } from '../game/creatures.ts';
 import { EVENTS, emit, heard } from '../game/eventBus.ts';
@@ -37,6 +38,8 @@ function evolvedAlly(ally: Ally, next: CreatureId): Ally {
   return e;
 }
 
+/** How long after a starlit one has joined its player is told what else is theirs now: its own card comes first. */
+const TOLD_MS = 9000;
 /** How often it looks. */
 const LOOK_MS = 100;
 /** How long the new one is asked to grow into its size out of the size its elder had (render/MobModel.tsx). */
@@ -53,6 +56,7 @@ const tallOf = (type: string) => MOB_TYPES[type]?.bodySize?.[1] ?? 1;
 export function installCreatureEvolution(store: Pick<StoreApi<GameState>, 'getState' | 'setState'>, calm: () => boolean = () => isCalm(getStance(), store.getState().lastHurtAt, worldNow())) {
   const offBound = alliesQuery.onEntityAdded.subscribe((e) => {
     if (isCreature(e.type) && !e.riseFor) store.getState().noteCreatures?.([], [e.type], e.starlit ? [e.type] : []);
+    if (e.starlit && !e.riseFor && earnStep('starlit')) setTimeout(() => store.getState().addNotification?.('step.won.stars', 'quest'), TOLD_MS);
   });
   const own = () => alliesQuery.entities.filter((a) => a && a.health > 0 && !a.riseFor && isCreature(a.type));
   const offKill = subscribeMobKill((_type, _position, source) => {

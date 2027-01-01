@@ -21,11 +21,9 @@ import { makeSegmentProbe } from '../world/segmentProbe.js';
 import { groundUnderfoot } from '../world/underfoot.ts';
 import { DECAL_LIFT, SHEET_VERTS, sheetIndex, layDisc, layLane } from '../render/groundDrape.ts';
 import { makeHazardMarkMaterial, MARK_SLOTS, MARK_LOOK } from '../render/hazardMarkMaterial.ts';
-import { makeHazardPuffMaterial, PUFF } from '../render/hazardPuffMaterial.ts';
+import { lightOnPuffs, makeHazardPuffMaterial, PUFF, puffSheet, thick, writePuffAt } from '../render/hazardPuffMaterial.ts';
 import { debrisLaunch, debrisPose } from '../render/impactGrammar.js';
 import { makeLightRequest, registerPooledLight } from '../render/lightPool.jsx';
-import { skyFrameRef } from '../render/mood.js';
-import { eyeLight } from '../world/caves/eyeLight.ts';
 import type { Point, Triple } from '../types/place.ts';
 
 /** Past this from the player a strike is neither heard nor felt. */
@@ -74,7 +72,6 @@ function mobById(id: number) {
   return null;
 }
 
-type Attr = THREE.InstancedBufferAttribute & { array: Float32Array };
 type Sheets = THREE.BufferAttribute & { array: Float32Array };
 type Debris = ReturnType<typeof debrisLaunch>[number];
 /** One sheet of the marks' mesh and what lies on it; `t` is the ms since it was taken or let go. */
@@ -94,10 +91,7 @@ function makeStage() {
   marks.setAttribute('aCell', cell);
   marks.setIndex(new THREE.BufferAttribute(sheetIndex(MARK_SLOTS), 1));
 
-  const puffs = new THREE.PlaneGeometry(1, 1);
-  const numbers = () => new THREE.InstancedBufferAttribute(new Float32Array(PUFFS * 4), 4) as Attr;
-  const attr = { aFrom: numbers(), aMove: numbers(), aLook: numbers(), aTone: numbers() };
-  for (const [name, a] of Object.entries(attr)) puffs.setAttribute(name, a);
+  const { sheet: puffs, attr } = puffSheet(PUFFS);
   return {
     marks, place, cell, puffs, attr, attrs: Object.values(attr),
     markMat: makeHazardMarkMaterial(), puffMat: makeHazardPuffMaterial(),
@@ -110,17 +104,12 @@ function makeStage() {
   };
 }
 
-/** Puff `i`: what it is, where it starts, its speed and what pulls it, its size at both ends, its colour, and its life, seconds. */
+/** Puff `i` (render/hazardPuffMaterial.ts writePuffAt), born now if nothing else is said. */
 function writePuff(
   g: Stage, i: number, what: number, x: number, y: number, z: number, vx: number, vy: number, vz: number, pull: number,
   from: number, to: number, r: number, gr: number, b: number, life: number, born = g.clock,
 ) {
-  const { aFrom, aMove, aLook, aTone } = g.attr;
-  const o = i * 4;
-  aFrom.array[o] = x; aFrom.array[o + 1] = y; aFrom.array[o + 2] = z; aFrom.array[o + 3] = born;
-  aMove.array[o] = vx; aMove.array[o + 1] = vy; aMove.array[o + 2] = vz; aMove.array[o + 3] = pull;
-  aLook.array[o] = what; aLook.array[o + 1] = rnd() * 0.999; aLook.array[o + 2] = from; aLook.array[o + 3] = to;
-  aTone.array[o] = r; aTone.array[o + 1] = gr; aTone.array[o + 2] = b; aTone.array[o + 3] = life;
+  writePuffAt(g.attr, i, what, rnd(), x, y, z, vx, vy, vz, pull, from, to, r, gr, b, life, born);
   g.puffsUntil = Math.max(g.puffsUntil, born + life);
   g.dirty = true;
 }
@@ -131,8 +120,6 @@ function next(g: Stage) {
   g.nextPuff = (g.nextPuff + 1) % (PUFFS - RING_AT);
   return i;
 }
-/** Dust or smoke of thickness `k`, 0..1. */
-const thick = (k: number) => PUFF.matter + k * 0.9;
 /** Puff `i` is gone `left` seconds from now, if not before. */
 function cut(g: Stage, i: number, left: number) {
   const o = i * 4 + 3, life = g.attr.aTone.array;
@@ -373,17 +360,6 @@ function writeMarks(g: Stage) {
   return any;
 }
 
-/** What falls on a puff of dust: the sky's light and the key's, as a matte thing turned every way takes them. */
-function writeLight(out: THREE.Vector3) {
-  const f = skyFrameRef.current;
-  const key = f.keyIntensity * 0.55;
-  out.set(
-    f.ambient.r * f.ambientIntensity + f.hemiSky.r * f.hemiIntensity * 0.7 + f.keyColor.r * key,
-    f.ambient.g * f.ambientIntensity + f.hemiSky.g * f.hemiIntensity * 0.7 + f.keyColor.g * key,
-    f.ambient.b * f.ambientIntensity + f.hemiSky.b * f.hemiIntensity * 0.7 + f.keyColor.b * key,
-  ).multiplyScalar(eyeLight.open / Math.PI);
-}
-
 function writeChips(g: Stage) {
   const mesh = g.chipMesh;
   if (!mesh) return;
@@ -439,7 +415,7 @@ export function MobHazardSystem({ blocked = null }: { blocked?: Blocked | null }
     puffs.visible = g.clock < g.puffsUntil;
     if (puffs.visible) {
       g.puffMat.uniforms.uTime.value = g.clock;
-      writeLight(g.puffMat.uniforms.uLight.value);
+      lightOnPuffs(g.puffMat.uniforms.uLight.value);
     }
     if (g.dirty) { for (const a of g.attrs) a.needsUpdate = true; g.dirty = false; }
     writeChips(g);

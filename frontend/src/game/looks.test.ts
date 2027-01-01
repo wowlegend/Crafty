@@ -49,6 +49,8 @@ test('a lord of the night leaves its tread to whoever beats it, once; the flower
   expect(earnStep('zombie')).toBeNull();
   expect(earnStep('glacimane')).toBe('frost');
   expect([...stepsOwned()]).toEqual([1, 2, 7]);
+  expect(earnStep('starlit')).toBe('stars'); // whoever binds a starlit creature
+  expect([...stepsOwned()]).toEqual([1, 2, 7, 11]);
   // Every great body of the night has one to leave.
   expect(Object.values(BODIES).map((b) => b.type).filter((type) => !STEPS.some((s) => 'of' in s && s.of === type))).toEqual([]);
 });

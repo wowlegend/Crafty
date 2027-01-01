@@ -10,6 +10,7 @@ import { BEASTS, beastPose, faceWay, makeBeastPose, type BeastDeed, type Element
 import { makeLayers, stepLayers } from './clipLayers.ts';
 import { characterModel, loadCharacterModel } from './characterModels.js';
 import { drawAs } from './characterInstance.js';
+import { wearLight } from './feedbackGrammar.ts';
 import { wantPictures } from './nearPictures.ts';
 import { makeSprings, stepSprings } from './springBones.js';
 import { BodyGlowMaterial, MobRealMaterial } from './MobRealMaterial.jsx';
@@ -28,6 +29,8 @@ export interface BeastRead {
   deed: BeastDeed; side: number;
   /** How white a blow has it, 0 to 1. */
   flash: number;
+  /** How much of it is light, as it comes out of its player, 0 to 1, and in what colour. */
+  light?: number; colour?: string;
 }
 
 interface Model { gltf: GLTF; motion?: Motion | null }
@@ -67,7 +70,7 @@ function Body({ gltf, motion, element, read, seen, own, legend }: { gltf: GLTF; 
       return { mesh, part, like };
     });
     const springs = makeSprings(layers.root, gltf.scene.userData.springs);
-    return { layers, moves: motion && new BeastMotion(layers.root, motion, element), meshes, springs, loose: springs.map((s) => ({ bone: s.bone, q: s.bone.quaternion.clone() })), pose: makeBeastPose(), far: false, yaw: 0, lift: 0, pitch: 0, bank: 0, began: false };
+    return { layers, moves: motion && new BeastMotion(layers.root, motion, element), meshes, springs, loose: springs.map((s) => ({ bone: s.bone, q: s.bone.quaternion.clone() })), pose: makeBeastPose(), lit: false, far: false, yaw: 0, lift: 0, pitch: 0, bank: 0, began: false };
   }, [gltf, motion, element]);
 
   useEffect(() => () => { for (const { mesh } of it.meshes) mesh.skeleton.dispose(); }, [it]); // the card holds its bones as a picture
@@ -98,6 +101,8 @@ function Body({ gltf, motion, element, read, seen, own, legend }: { gltf: GLTF; 
     if (body.current) {
       const m = body.current.material as Rimmed;
       m.userData.rim.uFlash.value = now.flash;
+      const light = now.light ?? 0;
+      if (light > 0 || it.lit) { it.lit = light > 0; wearLight(m, now.colour ?? '#ffffff', light); }
     }
     if (glow.current) {
       const flicker = 1 + 0.08 * Math.sin(wnow * 0.006) + 0.05 * Math.sin(wnow * 0.017 + 1);

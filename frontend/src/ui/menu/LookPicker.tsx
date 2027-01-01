@@ -56,7 +56,7 @@ export function LookPicker() {
         <div className="hats" role="group" aria-label={t('look.step')}>
           <button type="button" aria-pressed={look.step === 0} aria-label={t('step.none')} title={t('step.none')} onClick={() => pick('step', 0)}><Icon name="void" size={30} /></button>
           {STEPS.map((s, i) => {
-            const has = treads.has(i + 1), from = 'of' in s ? t(`step.from.${s.id}`) : '', name = t(`step.${s.id}`), says = has ? name : t('step.win', { step: name, from });
+            const has = treads.has(i + 1), from = 'of' in s ? t(`step.from.${s.id}`) : '', name = t(`step.${s.id}`), says = has ? name : t(s.id === 'stars' ? 'step.win.stars' : 'step.win', { step: name, from });
             return (
               <button key={s.id} type="button" data-testid={`step-${s.id}`} aria-pressed={look.step === i + 1} aria-disabled={!has || undefined} aria-label={says} title={says} onClick={() => { if (has) pick('step', i + 1); else atTheEar('uiClose', 0.8); }}>
                 <img src={STEP_PICTURES[`../steps/${s.id}.webp`]} alt="" draggable={false} />

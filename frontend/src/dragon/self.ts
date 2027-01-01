@@ -7,7 +7,7 @@ import type { Flight } from '../game/dragonMoves.ts';
 import type { DragonHold } from '../render/lookbookState.ts';
 import type { Point, Triple } from '../types/place.ts';
 import type { DragonBody } from './Body.tsx';
-import { makeFire } from './Fire.tsx';
+import { makeFire } from '../render/puffFire.tsx';
 import type { Decal } from './marks.ts';
 import type { Flier } from './flight.ts';
 import type { DragonStepped } from './step.ts';
@@ -32,7 +32,7 @@ export function makeSelf(at: RefObject<Triple | null>) {
     /** Seconds it still flashes red for the last hit. */
     flash: 0,
     /** What burns: the breath, the fireballs' trails and bursts, the lava. */
-    fire: makeFire(),
+    fire: makeFire(520),
     /** One attacker may hurt a player twice a second (store/hero.ts damagePlayer), and the breath burns oftener: its licks take turns. */
     lick: 0,
 
@@ -42,8 +42,8 @@ export function makeSelf(at: RefObject<Triple | null>) {
 
     /** The rain of fire still to be let go. */
     rain: [] as { at: Point; due: number }[],
-    balls: drawn<Fireball, Mesh>(),
-    pools: drawn<Pool, Glow>(),
+    balls: drawn<Fireball, Group>(),
+    pools: drawn<Pool, Mesh>(),
     /** What the next of them is called: random names met in React's keys. */
     next: 0,
     /** The last bursts, for a spec to read. */

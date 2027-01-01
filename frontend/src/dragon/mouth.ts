@@ -32,10 +32,12 @@ export function stepBreath(d: Self, { delta }: Frame) {
   const hx = Math.sin(rec.yaw), hz = Math.cos(rec.yaw), mx = x + hx * 3 * DRAGON_GROWN, my = y + 1.3 * DRAGON_GROWN, mz = z + hz * 3 * DRAGON_GROWN;
   if (rec.strike === 'breath') {
     const m = DRAGON_MOVES.breath;
-    for (let n = Math.random() + delta * 230; n >= 1; n--) {
+    for (let n = Math.random() + delta * 130; n >= 1; n--) {
       const a = rec.yaw + (Math.random() - 0.5) * m.arc * 0.9, v = (m.reach / 0.48) * (0.75 + Math.random() * 0.35);
-      fire.spark(mx, my, mz, Math.sin(a) * v, -0.5 + spread(1.2), Math.cos(a) * v, 1.2 + Math.random() * 1.4, 0.62, 'breath', 3);
+      fire.spark(mx, my, mz, Math.sin(a) * v, -0.5 + spread(1.2), Math.cos(a) * v, 1.2 + Math.random() * 1.5, 0.62, 'breath', 3);
     }
+    if (Math.random() < delta * 45) { const a = rec.yaw + spread(m.arc * 0.5), v = m.reach * (0.9 + Math.random() * 0.8); fire.spark(mx, my, mz, Math.sin(a) * v, spread(3), Math.cos(a) * v, 0.12, 0.9, 'ember', -5); }
+    if (Math.random() < delta * 14) { const a = rec.yaw + spread(m.arc * 0.5), r = m.reach * (0.5 + Math.random() * 0.45); fire.spark(x + Math.sin(a) * r, my, z + Math.cos(a) * r, Math.sin(a) * 4, 2, Math.cos(a) * 4, 3.4, 1.5, 'smoke', 1.5); }
   } else if ((rec.move === 'breath' || rec.move === 'fireball' || rec.move === 'barrage') && Math.random() < delta * 40) {
     fire.spark(mx + spread(0.9), my + spread(0.7), mz + spread(0.9), -hx, 0.5, -hz, 1.5, 0.35, 'flame', 0);
   } else if (rec.move === 'rage' && Math.random() < delta * 90) {

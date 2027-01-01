@@ -65,6 +65,19 @@ describe('a squad creature evolving', () => {
     expect(s.noteCreatures.mock.calls).toEqual([[[], ['scorchnewt'], []], [[], ['slagrunner'], []]]);
   });
 
+  it('gives the stars in their steps to whoever has a first starlit one, and says so once', () => {
+    const kept = new Map();
+    vi.stubGlobal('localStorage', { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) });
+    const s = install();
+    s.addNotification = vi.fn();
+    ally('coilet', 'ally_1');
+    ally('coilet', 'ally_2', { starlit: true });
+    ally('runekit', 'ally_3', { starlit: true });
+    vi.advanceTimersByTime(20_000);
+    expect(s.addNotification.mock.calls).toEqual([['step.won.stars', 'quest']]);
+    vi.unstubAllGlobals();
+  });
+
   it('leaves a starlit one starlit, for its picture, its save and the guide', () => {
     const s = install();
     ally('scorchnewt', 'ally_1', { creatureWins: 9, starlit: true });

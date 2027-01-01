@@ -20,7 +20,7 @@ import { useGameStore } from '../store/useGameStore.tsx';
 import type { Triple } from '../types/place.ts';
 import { tellDeeds } from './deeds.ts';
 import { stepFall } from './fall.ts';
-import { DragonFire } from './Fire.tsx';
+import { PuffFire } from '../render/puffFire.tsx';
 import { flyAway, stepFlight, type Strength } from './fly.ts';
 import { GroundMarks, stepMark } from './GroundMarks.tsx';
 import { HOLD_RAMP, stepHeld } from './held.ts';
@@ -150,7 +150,7 @@ export const Dragon = React.memo(({ bossActive, dying = false, bossPositionRef, 
         <PooledLight color={phase.color} intensity={3.4} distance={21} />
       </group>
       <GroundMarks d={d} />
-      <DragonFire fire={d.fire} />
+      <PuffFire fire={d.fire} />
       <Fireballs d={d} />
       <Lava d={d} />
     </group>

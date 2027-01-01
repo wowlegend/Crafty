@@ -1,7 +1,6 @@
-// beastMorph.ts: how a beast form looks as it comes: a glow that grows while the roar is held, a flash that hides the swap of bodies, and the
-// beast popping into being. By seconds since; render/BeastAvatar.tsx keeps the clock.
+// beastMorph.ts: how a beast form looks as it comes: the hero turning to light while the roar is held, and the beast springing out of it, light itself at
+// first. By seconds since; render/BeastAvatar.tsx keeps the clock.
 const MORPH_SEC = 0.55; // the beast's entrance
-const BURST_SEC = 0.18; // the flash
 
 const clamp01 = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t);
 // Past 1 and back: the pop.
@@ -11,22 +10,12 @@ function easeOutBack(t: number) {
   return 1 + c3 * x * x * x + c1 * x * x;
 }
 
-/** The beast's size, half to a little over to whole, and its extra glow as it fades. */
-export function morphEntrance(elapsed: number): { scale: number; flash: number } {
-  if (elapsed >= MORPH_SEC) return { scale: 1, flash: 0 };
-  const p = clamp01(elapsed / MORPH_SEC);
-  return { scale: 0.5 + 0.5 * easeOutBack(p), flash: 1 - p };
-}
+/** The beast's size: half, a little over, whole. */
+export const morphEntrance = (elapsed: number) => elapsed >= MORPH_SEC ? 1 : 0.5 + 0.5 * easeOutBack(clamp01(elapsed / MORPH_SEC));
 
-/** The flash: it grows, fades and is gone. */
-export function burstFlash(elapsed: number): { active: boolean; scale: number; opacity: number } {
-  if (elapsed >= BURST_SEC) return { active: false, scale: 0, opacity: 0 };
-  const p = clamp01(elapsed / BURST_SEC);
-  return { active: true, scale: 0.5 + p * 2.5, opacity: 1 - p };
-}
-
-/** The glow of the held roar. */
-export function chargeGlow(chargeProgress: number): { scale: number; intensity: number } {
-  const p = clamp01(chargeProgress);
-  return { scale: 0.3 + 0.7 * p, intensity: p };
-}
+/** How much of whoever changes is light, 0 to 1, and its colour: the hero turns to light while the roar is held, and what comes out of that light is the beast.
+ *  Written each frame by render/BeastAvatar.tsx; the hero's own body (fight/FightHero.tsx) reads it. */
+export const changing = { light: 0, colour: '#ffffff' };
+const SETTLES_SEC = 0.7;
+export const chargeLight = (progress: number) => { const t = clamp01(progress); return t * t * (3 - 2 * t); };
+export const bornLight = (elapsed: number) => { const t = clamp01((elapsed - 0.06) / SETTLES_SEC); return (1 - t) * (1 - t); };
