@@ -1,0 +1,119 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 7.095,
+   "real": 14.950299999999988,
+   "did": {
+    "steps": 215,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Gravecleaver",
+    "dug": 0
+   },
+   "game": 23.694,
+   "real": 38.83529999999999,
+   "did": {
+    "steps": 718,
+    "swings": 15,
+    "casts": 7,
+    "dodges": 4,
+    "roars": 1,
+    "metres": 122
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 5,
+      "crowd": 6,
+      "run": {
+       "page": 351,
+       "card": 422,
+       "cardMost": 427,
+       "models": 58
+      },
+      "dawn": {
+       "page": 352,
+       "card": 469,
+       "cardMost": 472,
+       "models": 61
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 9,
+      "run": {
+       "page": 373,
+       "card": 523,
+       "cardMost": 524,
+       "models": 82
+      },
+      "dawn": {
+       "page": 385,
+       "card": 549,
+       "cardMost": 551,
+       "models": 86
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 7,
+      "run": {
+       "page": 396,
+       "card": 559,
+       "cardMost": 565,
+       "models": 88
+      },
+      "dawn": {
+       "page": 393,
+       "card": 559,
+       "cardMost": 568,
+       "models": 89
+      }
+     }
+    ],
+    "most": 568,
+    "mobs": 16
+   },
+   "game": 1009.2719999999999,
+   "real": 570.4516000000001,
+   "did": {
+    "steps": 30584,
+    "swings": 542,
+    "casts": 121,
+    "dodges": 105,
+    "heavies": 9,
+    "roars": 7,
+    "jumps": 16,
+    "drinks": 2,
+    "films": 3,
+    "metres": 6920
+   },
+   "said": [
+    "971s a blow dug the ground, at a emberhusk 1.9 m off, -1.1 m up, with 33 left"
+   ]
+  }
+ ],
+ "turned": []
+}
