@@ -140,6 +140,8 @@ it('the money comes back at one press for thirty days, the pack goes and the her
   vi.setSystemTime(Date.now() + 31 * DAY);
   await d.open();
   expect((await shop('refund', { session: again }, d)).error).toBe('late');
+  expect((await shop('refund', { session: page }, d)).owns).toEqual(['founder']); // the first one again, as if its answer had been lost: it says how things stand, and moves no money
+  expect(stripe.log.filter((l) => l.path === 'refunds').length).toBe(1);
 });
 
 it('money given back by hand or called back by a bank takes the pack along, and a won dispute brings it again', async () => {

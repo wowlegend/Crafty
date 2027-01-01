@@ -223,6 +223,7 @@ function founder() {
   const none = {};
   localStorage.setItem('crafty_kept_hero', JSON.stringify({ hero: '0'.repeat(16), rev: 1, worlds: none, away: none, left: none, sent: none, line: none, owns: ['founder'] }));
   localStorage.setItem('crafty.look', '0.0.0.0.0.0.0.0.0.0.1.1');
+  localStorage.setItem('crafty_shop', JSON.stringify({ welcome: 1 })); // thanked already: no page over the picture
 }
 /** And the crowd of the night by day, with powers thrown into it. */
 const SCENES = { ...TIMED, fight: {

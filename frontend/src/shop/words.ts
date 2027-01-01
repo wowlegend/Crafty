@@ -76,6 +76,7 @@ export const SHOP_WORDS = {
     'shop.why.late': 'The 30 days are over. Write to us, and we will see what we can do.',
     'shop.why.stripe': 'The payment page does not answer just now. Nothing was paid. Please try again in a while.',
     'shop.why.shut': 'The shop is closed just now.',
+    'shop.why.later': 'No answer came just now, so it is not known yet whether the money is on its way back. Press again: it goes back only once.',
   },
   'zh-CN': {
     'shop.title': '创始者礼包',
@@ -151,6 +152,7 @@ export const SHOP_WORDS = {
     'shop.why.late': '30 天已经过了。给我们写信，我们看看能做些什么。',
     'shop.why.stripe': '付款页面现在没有回应。没有付款，请过一会儿再试。',
     'shop.why.shut': '商店现在关着。',
+    'shop.why.later': '刚才没有得到回应，还不知道退款有没有开始。请再按一次：钱只会退一次。',
   },
 } as const;
 export type ShopLine = LinesOf<typeof SHOP_WORDS>;

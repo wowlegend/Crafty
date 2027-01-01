@@ -15,7 +15,7 @@ const AT = arg('at', 'http://localhost:8787'), STRIPE = arg('stripe', 'http://lo
 mkdirSync(OUT, { recursive: true });
 const mac = process.platform === 'darwin', browser = await chromium.launch(mac ? { channel: 'chromium', args: ['--use-angle=metal', '--ignore-gpu-blocklist'] } : softCard());
 /** What the game would have kept of this journey's great moments, each a picture of the running game (docs/media). */
-const KEPT = [['kindle', 'opening-night', 0, false], ['dawn.1', 'opening-day', 1, true], ['blood', 'blood-moon', 5, false]].map(([key, file, night, day]) => ({ key, night, day, jpeg: readFileSync(new URL(`../../../docs/media/${file}.jpg`, import.meta.url)).toString('base64') }));
+const KEPT = [['kindle', 'opening-night', 0, false], ['dawn.1', 'mend', 1, true], ['blood', 'blood-moon', 5, false]].map(([key, file, night, day]) => ({ key, night, day, jpeg: readFileSync(new URL(`../../../docs/media/${file}.jpg`, import.meta.url)).toString('base64') }));
 const PHONE = { width: 430, height: 880 }, LAPTOP = { width: 1280, height: 760 };
 
 /** A device of its own, with a hero whose journey is some nights long. */

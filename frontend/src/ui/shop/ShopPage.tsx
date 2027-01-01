@@ -82,7 +82,8 @@ export function ShopPage({ onClose }: { onClose: () => void }) {
   const last = bought.find((b) => b.state === 'paid' && b.until && b.until > Date.now()), till = last?.until ? new Date(last.until).toLocaleDateString(locale, { day: 'numeric', month: 'long' }) : '';
   const go = (key: Line, does: () => void, more: Partial<Parameters<typeof Button>[0]> & { 'data-first'?: boolean } = {}) => <Button data-testid={key.replaceAll('.', '-')} onClick={does} {...more}>{say(key)}</Button>;
   const toPack = go('shop.back', () => setAt('pack'), { variant: 'ghost' });
-  const trouble = why ?? null;
+  // That something was not paid is said where somebody is about to pay. Whoever owns it, or waits for a grown-up, is not told of a question that went unheard.
+  const trouble = ['pack', 'keep', 'who'].includes(at) ? why : at === 'refund' && why ? (why === 'offline' || why === 'stripe' ? 'later' as const : why) : null;
 
   let says: ReactNode;
   if (at === 'back' && back) says = {

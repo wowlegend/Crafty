@@ -124,8 +124,9 @@ export async function shop(request: Request, env: Env, limit: (who: string, cost
       }
       case 'refund': { // who came by a short code gives nothing of theirs away
         if (!await its.proved(me.session)) return no('prove', 403);
-        const it = (await its.bought()).find((b) => b.id === asked.session && b.state === 'paid');
-        if (!it) return no('unknown', 404);
+        const it = (await its.bought()).find((b) => b.id === asked.session);
+        if (it?.state === 'back') return reply(await mine()); // it was given back already, and that answer was lost on the way
+        if (it?.state !== 'paid') return no('unknown', 404);
         if (Date.now() > it.until!) return no('late', 410);
         const at = await stripeSession(env, it.id);
         if (at) { await giveBack(env, at); await its.settled(it.id, 'back', at.payment_intent?.id ?? ''); }
