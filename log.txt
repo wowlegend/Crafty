@@ -1,0 +1,20 @@
+ok   title (6 s played in 18 s) {} {"steps":193,"films":1}
+ok   first fight (44 s played in 41 s) {"weapon":"Emberbrand","dug":0} {"steps":1345,"swings":24,"casts":11,"dodges":2,"roars":1,"jumps":1,"metres":229}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: crossed: "Three stones rise for you. Look at each, and" (notification) and "You lit it! I kept this fire for forty years" (spine-card)
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (82 s played in 19 s) {"level":4,"coins":73,"at":"12","left":16} {"steps":655,"metres":78}
+       138s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 8 s) {"stone":15,"bought":"goods:chest","weapon":"Emberbrand"} {"steps":310,"metres":32}
+ok   works (22 s played in 13 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":4,"broken":4} {"steps":657,"metres":31}
+ok   watchtower (12 s played in 8 s) {"metres":116,"seconds":4.7,"health":265} {"steps":358,"metres":162}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+  ... powers, 45 s: 7679 steps, {"at":[0.3,53,2.6],"health":"133/265","alive":true,"level":4,"coins":75,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 0.9 m","zombie 1.3 m","zombie 3.1 m","zombie 9.6 m"],"panel":[]}
+ok   powers (1302 s played in 51 s) {"casts":2,"lit":2,"blows":1,"grown":3,"greats":1,"burst":1,"felled":1} {"steps":3090,"casts":2,"jumps":2,"metres":187}
+       1523s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 2.6 min
