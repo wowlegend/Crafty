@@ -115,7 +115,7 @@ export const quake = () => ({
   }),
 });
 
-/** A low wall of cold standing round the frost's front: tongues of it, licking up. */
+/** A low wall of cold standing round the front of the frost, tongues of it licking up. */
 export const cold = () => ({
   shape: strip(96, 4, (u, v) => [Math.cos(u * TAU) * (1 + 0.06 * v), v, Math.sin(u * TAU) * (1 + 0.06 * v)]),
   look: light('cold', (_u, v, left) => {
