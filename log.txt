@@ -1,0 +1,12 @@
+brave 159.0.8154.59 gives {"webgpu":"apple","webgl":"ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Unspecified Version)","largest":16384,"cores":3,"memory":4,"storage":"2048 MB","worker":true,"sound":48000,"clock":0.1,"canvas":"made up a little","agent":"Chrome/159.0.0.0 Safari/537.36"}
+ok   title (7 s played in 27 s) {} {"steps":218,"films":1}
+  ... first fight, 45 s: 649 steps, {"at":[11.2,50.2,43.8],"health":"190/190","alive":true,"level":2,"coins":38,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["skitterling 3.5 m","zombie 5.4 m","zombie 8.7 m","emberhusk 17.4 m"],"panel":[]}
+ok   first fight (28 s played in 71 s) {"weapon":"Galewing Knives","dug":0} {"steps":851,"swings":23,"casts":10,"dodges":8,"roars":2,"metres":202}
+ok   first errand (68 s played in 12 s) {"level":4,"coins":76,"at":"12","left":16} {"steps":237,"metres":60}
+       141s put away for 1 minutes on open ground, and all stood as it was left
+STOP mine and forge (17 s played in 8 s) {} {"steps":507,"films":1,"metres":25}
+::warning title=The robot stopped at "mine and forge" the first time (keys)::placing stone on open ground, on any side, did nothing | {"at":[18.3,53.4,-4.1],"health":"265/265","alive":true,"level":4,"coins":76,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":["showPupName"]}
+ok   mine and forge (10 s played in 14 s) {"stone":15,"bought":"goods:chest","weapon":"Galewing Knives"} {"steps":304,"jumps":3,"metres":41}
+ok   save and reload (20 s played in 27 s) {"moved":0} {}
+
+robot (keys, dice 1): 5 of 5 legs, 2 min of play in 2.5 min, "mine and forge" at the second try
