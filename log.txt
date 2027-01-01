@@ -1,0 +1,11 @@
+ok   title (0 s played in 4 s) {} {"steps":15}
+  ... anything goes, 45 s: 528 steps, {"at":[108.3,50.1,24.2],"health":"320/320","alive":true,"level":7,"coins":1422,"day":true,"night":3,"story":{"index":1,"held":true},"missionHere":"bell","goal":"mission.bell.go.ring","local":[-32.8,19.2,30.7],"record":{"tide":2,"heard":true,"seen":true,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":["emberhusk 5.6 m"],"panel":[]}
+  ... anything goes, 90 s: 2130 steps, {"at":[125.2,47.8,19.7],"health":"148/310","alive":true,"level":7,"coins":1425,"day":true,"night":3,"story":{"index":1,"held":true},"missionHere":"bell","goal":"mission.bell.go.ring","local":[-37.3,16.9,13.8],"record":{"tide":2,"heard":true,"seen":true,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":["emberhusk 0.7 m"],"panel":[]}
+  ... anything goes, 135 s: 5075 steps, {"at":[55.5,45.7,117.1],"health":"270/270","alive":true,"level":7,"coins":1461,"day":true,"night":3,"story":{"index":1,"held":true},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (208 s played in 151 s) {"where":"home","acts":378,"buttons":136,"panels":"BuildingTools Powers QuestLog LandMap FieldGuide Settings Inventory Controls Achievements Credits Picture","falls":0} {"steps":6314,"metres":705}
+       12s presses anything at home
+ok   save and reload (20 s played in 21 s) {"moved":0} {}
+  ... new world, 45 s: 605 steps, {"at":[0,53,0],"health":"170/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   new world (20 s played in 45 s) {"land":203692246896} {}
+
+robot (keys, dice 2628): 4 of 4 legs, 4 min of play in 3.7 min
