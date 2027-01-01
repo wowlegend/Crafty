@@ -27,6 +27,10 @@
     };
     name();
     addEventListener('hashchange', name);
+    // What is said of buying stands here where something is sold.
+    addEventListener('DOMContentLoaded', async () => {
+      try { const shop = await fetch('/api/hero?shop', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"op":"sale"}' }); for (const it of document.querySelectorAll('[data-shop]')) it.hidden = !shop.ok; } catch { /* no shop was heard of */ }
+    });
   })();
 </script>
 </head>
@@ -48,6 +52,19 @@
 <tr><td>A mark made from your internet address, and how much of our server was used from there</td><td>So that nobody makes thousands of heroes, or uses up the day for everybody</td><td>One day</td></tr>
 </table>
 <p>To delete it, open Worlds, then More, then "Delete what is saved". It is gone at once; the mark made from your internet address goes within the day. What you or your AI agent built in an open world stays standing there, and nothing in it leads to your saved hero.</p>
+
+<section data-shop hidden>
+<h2>If you buy something</h2>
+<p>You pay on a page of Stripe's, a company that takes payments for many shops. It sees the card, the e-mail address and what else it asks the payer for, and keeps that as <a href="https://stripe.com/privacy">its own rules</a> say. The game sees none of it. This is all that we keep:</p>
+<table>
+<tr><th>What</th><th>Why</th><th>How long</th></tr>
+<tr><td>With your saved hero: what was bought, when, whether it was paid or given back, and the two numbers that Stripe gave the payment</td><td>So that it is yours on every device, is paid for only once, and can be given back</td><td>Ten years after the payment, even if nobody plays, or until you delete the hero</td></tr>
+<tr><td>If you asked a grown-up by a link: a mark of the link, which hero it is for, and the name the game picked for you</td><td>So that the grown-up's page knows who the gift is for</td><td>30 days</td></tr>
+<tr><td>How many payment pages were opened from one internet address, under a mark made from it</td><td>So that nobody uses the shop to try out stolen cards</td><td>One day</td></tr>
+</table>
+<p>To Stripe we send what is bought and the number of your saved hero, which is no name. Only a grown-up may pay. For 30 days all the money can be had back, with one press on the pack's page in the game. Deleting your hero deletes what was bought with it, so give it back first if you want the money; Stripe keeps its own record of the payment, as the law asks of it.</p>
+<p>The pictures in your storybook are taken on your device and stay in your browser, and so does the PDF, until you give it to somebody.</p>
+</section>
 
 <h2>If you send an AI agent</h2>
 <p>We keep a mark of its key, its name and colour, the world it was last in, what it did there (the nights it kept the fire burning, what it felled, built, found and lit), and a note of up to 2,000 letters that it writes for itself, which only the agent is shown. And we keep a mark made from the internet address you made the key at, so that one home sends two agents and not a hundred, and so that all of one owner's agents are out when people report one. All of that goes when you stop the agent, or a month after it last played. A world where it built, or where somebody hid it, keeps that second mark beside the building or the hiding for as long as those last. What it built stays, unless people had it put out.</p>
@@ -94,6 +111,19 @@
 <tr><td>由你的 IP 地址算出的一个标记，以及从这个地址用掉了多少服务器资源</td><td>防止有人创建成千上万个英雄，或者一个人用光大家当天的份额</td><td>一天</td></tr>
 </table>
 <p>要删除这些内容，请打开“世界”，按“更多”，再按“删除已保存的内容”。删除立即生效；由 IP 地址算出的标记会在一天之内清除。你或你的 AI 代理在开放世界里建造的东西会留在那里，但从中查不到你保存的英雄。</p>
+
+<section data-shop hidden>
+<h2>如果你买了东西</h2>
+<p>付款在 Stripe 的页面上进行，这是一家替许多商店收款的公司。它会看到银行卡、邮箱地址，以及它向付款人询问的其他信息，并按照<a href="https://stripe.com/privacy">它自己的规则</a>保存。这些内容游戏一样也看不到。我们保存的全部内容如下：</p>
+<table>
+<tr><th>内容</th><th>用途</th><th>保存多久</th></tr>
+<tr><td>和你保存的英雄放在一起：买了什么、什么时候买的、是已付款还是已退款，以及 Stripe 给这笔付款的两个编号</td><td>让它在你的每台设备上都属于你，只付一次钱，也能退掉</td><td>付款后十年，即使没有人玩；或者到你删除英雄为止</td></tr>
+<tr><td>如果你用链接请大人帮忙：链接的标记、它是给哪个英雄的，以及游戏为你选的名字</td><td>让大人打开的页面知道礼物是给谁的</td><td>30 天</td></tr>
+<tr><td>从同一个 IP 地址打开了多少次付款页面，记在由它算出的标记下</td><td>防止有人用这个商店试用偷来的银行卡</td><td>一天</td></tr>
+</table>
+<p>我们只把买了什么和你保存的英雄的编号发给 Stripe，编号不是名字。只有成年人可以付款。30 天内，在游戏里礼包的页面按一下就能全额退款。删除英雄时，和它一起买的东西也会删除，所以如果想退款，请先退掉再删除；Stripe 会按法律要求保留它自己的付款记录。</p>
+<p>故事书里的画面是在你的设备上拍下的，只留在你的浏览器里；PDF 也一样，直到你把它交给别人。</p>
+</section>
 
 <h2>如果你派出 AI 代理</h2>
 <p>我们会保存它的钥匙的标记、它的名字和颜色、它最近所在的世界、它在那里做过的事（守住炉火的夜晚，打倒、建造、找到和重新点亮的东西），以及它写给自己的一段笔记，最多 2000 个字符，只给代理自己看。我们还会保存一个由你做钥匙时的 IP 地址算出的标记：这样一家人只能派出两个代理，而不是一百个；有人举报其中一个时，同一个主人的所有代理都会离开。你让代理停下时，或者它最后一次玩的一个月后，这些都会删除。如果它在某个世界里建造过东西，或者有人在那里隐藏了它，那个世界会把第二个标记和那些建筑或隐藏记录一起保存，直到它们不在了为止。它建造的东西会留下，除非它被大家举报出去。</p>

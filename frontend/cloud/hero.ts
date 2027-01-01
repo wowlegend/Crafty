@@ -1,12 +1,18 @@
-// hero.ts: one player's saved hero: its saves, the passkeys and the codes that open it, and who is signed in. No name, no e-mail, no
+// hero.ts: one player's saved hero: its saves, the passkeys and the codes that open it, who is signed in, and what was paid for it. No name, no e-mail, no
 // address. What has not been opened for a year and a half is gone, what was played on one day only after three months, and what its player deletes is gone at once.
+// One that something was paid for stays for ten years.
 import { DurableObject } from 'cloudflare:workers';
 import { A_HERO, BLOCK, dayOf } from './budget.ts';
+import { BACK_DAYS, type Bought, type Came, type Sold } from '../src/data/shop.ts';
 import type { Env } from './env.ts';
 
 const HOUR_MS = 3_600_000, DAY_MS = 24 * HOUR_MS, FORGOTTEN_MS = 550 * DAY_MS;
 /** One that was played on a single day and never again goes sooner: what is kept is paid for. */
 const TRIED_MS = 90 * DAY_MS;
+/** And one that somebody paid for is not forgotten because its player is away. */
+const BOUGHT_MS = 3650 * DAY_MS;
+/** The most payment pages a hero remembers that came to nothing. */
+const TRIES = 20;
 /** How long a sign-in lasts from its last use: longer than a school year. */
 export const SIGNED_IN_S = 400 * 86_400;
 const KEYS = 10, SESSIONS = 20, SHORT_CODES = 5;
@@ -23,6 +29,9 @@ const NEW_KEY_MS = 7 * DAY_MS;
 export interface Passkey { id: string; publicKey: ArrayBuffer; counter: number }
 export interface Kept { slot: string; rev: number; at: number; body: string }
 type Row = Record<string, SqlStorageValue>;
+/** One payment: Stripe's name for its page and for the money, and what came of it. 'twice' is one that was paid when the thing was owned already: its money is on its
+ *  way back. */
+type Paid = { session: string; item: Sold; state: Came | 'twice'; at: number; url: string; intent: string };
 
 export class Hero extends DurableObject<Env> {
   #sql = this.ctx.storage.sql;
@@ -32,7 +41,7 @@ export class Hero extends DurableObject<Env> {
   #rows<T extends Row>(query: string, ...values: SqlStorageValue[]): T[] { return this.#is ? this.#sql.exec<T>(query, ...values).toArray() : []; }
   #opened() {
     const now = Date.now(), { kv } = this.ctx.storage, tried = dayOf(kv.get<number>('made') ?? 0) === dayOf(now);
-    kv.put('till', Math.max(kv.get<number>('till') ?? 0, now + (tried ? TRIED_MS : FORGOTTEN_MS)));
+    kv.put('till', Math.max(kv.get<number>('till') ?? 0, now + (this.#owns().length ? BOUGHT_MS : tried ? TRIED_MS : FORGOTTEN_MS)));
     return this.#tidy();
   }
   /** What is over goes: a short code after its minutes, a sign-in nobody used for its days. Then the next that will be over is waited for. */
@@ -161,7 +170,40 @@ export class Hero extends DurableObject<Env> {
   }
   async load(slot: string): Promise<Kept | null> { return this.#rows<{ slot: string; rev: number; at: number; body: string }>('SELECT * FROM saves WHERE slot = ?', slot)[0] ?? null; }
   async about() {
-    return { ...this.#last(), agent: this.#is && this.ctx.storage.kv.get('agent') !== undefined, older: this.#rows<{ slot: string; rev: number; at: number }>("SELECT slot, rev, at FROM saves WHERE slot != 'now' ORDER BY rev DESC"), keys: this.#rows<{ made: number }>('SELECT made FROM keys ORDER BY made').map((k) => k.made) };
+    return { ...this.#last(), agent: this.#is && this.ctx.storage.kv.get('agent') !== undefined, owns: this.#owns(), due: (await this.pending()).length > 0, older: this.#rows<{ slot: string; rev: number; at: number }>("SELECT slot, rev, at FROM saves WHERE slot != 'now' ORDER BY rev DESC"), keys: this.#rows<{ made: number }>('SELECT made FROM keys ORDER BY made').map((k) => k.made) };
+  }
+
+  /* ---------- what was paid for it ---------- */
+
+  #paid(): Paid[] { return this.#is && this.ctx.storage.kv.get('shop') ? this.#rows<Paid>('SELECT * FROM paid ORDER BY at') : []; }
+  #owns(): Sold[] { return [...new Set(this.#paid().filter((p) => p.state === 'paid').map((p) => p.item))]; }
+  async owns() { return this.#owns(); }
+  /** A payment page was opened for this hero: only one that is written down here gives it anything. */
+  async begun(session: string, item: Sold, url: string): Promise<boolean> {
+    if (!this.#is) return false;
+    if (!this.ctx.storage.kv.get('shop')) {
+      this.#sql.exec('CREATE TABLE IF NOT EXISTS paid (session TEXT PRIMARY KEY, item TEXT, state TEXT, at INTEGER, url TEXT, intent TEXT) WITHOUT ROWID');
+      this.ctx.storage.kv.put('shop', 1);
+    }
+    this.#sql.exec("INSERT OR IGNORE INTO paid VALUES (?, ?, 'open', ?, ?, '')", session, item, Date.now(), url);
+    this.#sql.exec("DELETE FROM paid WHERE state = 'over' AND session NOT IN (SELECT session FROM paid WHERE state = 'over' ORDER BY at DESC LIMIT ?)", TRIES);
+    return true;
+  }
+  /** Payments whose end is not known yet: pages that are open, and money that is to go back. */
+  async pending() { return this.#paid().filter((p) => p.state === 'open' || p.state === 'twice').map((p) => p.session); }
+  /** Stripe says that `session` came to `state`. Said again, or late, or out of turn, it ends the same. 'none': nobody here asked for it, and money that was paid for it goes
+   *  back; 'twice': the thing was this hero's already, and so does that. */
+  async settled(session: string, state: Came, intent: string): Promise<'kept' | 'twice' | 'none'> {
+    const all = this.#paid(), it = all.find((p) => p.session === session);
+    if (!it) return 'none';
+    const twice = state === 'paid' && it.state !== 'paid' && all.some((p) => p !== it && p.item === it.item && p.state === 'paid'), now = twice ? 'twice' : state;
+    if (now !== it.state) this.#sql.exec('UPDATE paid SET state = ?, intent = ?, at = ? WHERE session = ?', now, intent, state === 'paid' && it.state === 'open' ? Date.now() : it.at, session);
+    if (now === 'paid' && it.state !== 'paid') await this.#opened();
+    return twice ? 'twice' : 'kept';
+  }
+  /** What its player is shown of them: what they have or had, and not the pages nobody paid on. */
+  async bought(): Promise<Bought[]> {
+    return this.#paid().filter((p) => p.state === 'paid' || p.state === 'back').map((p) => ({ id: p.session, item: p.item, at: p.at, state: p.state as Came, ...(p.state === 'paid' && { until: p.at + BACK_DAYS * DAY_MS }) }));
   }
 
   /** All of it, and every slip that leads here. */

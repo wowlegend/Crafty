@@ -6,7 +6,7 @@ import { create } from 'zustand';
 import { deleteWorld, listWorlds, mintWorldId, moveLands, readWorld, renameWorld, worldText, writeWorld, type WorldEntry } from '../game/worldSaves.ts';
 import { openParcel, packKept, roomBeside, takeHabits, takeHats, worthTaking, type Parcel } from '../game/worldCode.ts';
 import { readHeroAgain } from '../game/heroes.ts';
-import { readLookAgain } from '../game/looks.ts';
+import { readLookAgain, wearsPaid } from '../game/looks.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Card } from './messages.ts';
 import { KEPT, type OpenSelf, heroIs, heroIsOwn, heroLeaves, meetSelf, openSelf, readSelf } from './openSelf.ts';
@@ -42,6 +42,8 @@ interface Met {
   gone: Record<string, string>;
   /** Of a world that was played in two places at once: the other's, as it stands beside it here. */
   copies: Record<string, { id: string; at: string }>;
+  /** What of the shop is this hero's, as it was last heard. */
+  owns?: readonly string[];
   /** Opened here by a code, and with no passkey of this device's yet. */
   byCode?: boolean;
 }
@@ -84,10 +86,20 @@ interface KeptHero {
   agent: boolean;
   byCode: boolean;
   problem: HeroProblem | null;
+  /** Whether this site sells anything (shop/till.ts), what of it is this hero's, and whether a payment of theirs has yet to be asked after. */
+  shop: boolean;
+  owns: readonly string[];
+  due: boolean;
   /** Some worlds are only on the server, for want of room 'here', or only here, for want of room 'there'. */
   short: 'here' | 'there' | null;
 }
-export const useKeptHero = create<KeptHero>(() => ({ state: null, at: 0, agent: false, byCode: false, problem: null, short: null }));
+/** Whether a saved hero was ever open in this browser. */
+export const hadHero = () => !!met();
+export const useKeptHero = create<KeptHero>(() => ({ state: null, at: 0, agent: false, byCode: false, shop: false, owns: met()?.owns ?? [], due: false, problem: null, short: null }));
+/** What is worn of what was paid for follows from whose it is, also of who is no longer open here. */
+const dress = ({ owns }: KeptHero) => wearsPaid(owns.includes('founder'));
+dress(useKeptHero.getState());
+useKeptHero.subscribe(dress);
 /** It was told: a page that opens later says nothing of it. */
 export const problemTold = () => set({ problem: null });
 const set = (p: Partial<KeptHero>) => useKeptHero.setState(p);
@@ -95,18 +107,26 @@ const set = (p: Partial<KeptHero>) => useKeptHero.setState(p);
 /* ---------- the server ---------- */
 
 type Said = Record<string, unknown> & { status: number };
-async function ask(op: string, args: object = {}, ms = 20_000, signal?: AbortSignal): Promise<Said> {
-  const res = await fetch('/api/hero', { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ op, ...args }), signal: AbortSignal.any([AbortSignal.timeout(ms), ...(signal ? [signal] : [])]) });
+async function ask(op: string, args: object = {}, ms = 20_000, signal?: AbortSignal, door = ''): Promise<Said> {
+  const res = await fetch(`/api/hero${door}`, { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ op, ...args }), signal: AbortSignal.any([AbortSignal.timeout(ms), ...(signal ? [signal] : [])]) });
   return { ...(await res.json().catch(() => ({})) as object), status: res.status };
 }
 const num = (v: unknown) => (typeof v === 'number' ? v : 0);
+/** What was paid for is this hero's on every device, and on this one without a line too. */
+export function ownsNow(owns: readonly string[], due = false) {
+  const m = met();
+  if (m) meet({ ...m, owns });
+  set({ owns, due });
+}
 function heard(said: Said) {
   if (said.status !== 200) return;
   if (useKeptHero.getState().problem === 'offline') set({ problem: null });
-  if (said.signedIn === false) { leave(); set({ state: 'out', agent: false, byCode: false, at: 0 }); return; }
+  if (said.signedIn !== undefined) set({ shop: said.shop === true });
+  if (said.signedIn === false) { leave(); set({ state: 'out', agent: false, byCode: false, at: 0, owns: [], due: false }); return; }
   if (!said.signedIn) return;
   if (met()?.hero !== said.mark && !enter(String(said.mark))) set({ problem: 'room' }); // another hero, or one this browser forgot
   keepOn();
+  if (Array.isArray(said.owns)) ownsNow(said.owns.map(String), said.due === true);
   const m = met(), any = (v?: object) => Object.keys(v ?? {}).length > 0;
   set({ state: 'in', at: num(said.at), agent: said.agent === true, byCode: m?.byCode === true, short: any(m?.away) ? 'here' : any(m?.left) ? 'there' : null });
 }
@@ -161,6 +181,10 @@ async function surely(op: string, args: object = {}) {
   await usePasskey({ same: true });
   return must(await ask(op, args));
 }
+
+/** The till's door (shop/till.ts), which wants the same two things: who is signed in, and for what cannot be taken lightly, the passkey. */
+export const askTill = (op: string, args: object = {}) => ask(op, args, 20_000, undefined, '?shop');
+export const askTillSurely = async (op: string, args: object = {}) => { const said = await askTill(op, args); if (said.status !== 403 || said.error !== 'prove') return said; await usePasskey({ same: true }); return askTill(op, args); };
 
 /* ---------- the worlds ---------- */
 
@@ -349,7 +373,7 @@ async function push(): Promise<string[]> {
     if (!meet({ ...m, sent })) throw new Refused('room');
     const said = await ask('save', { from: m.rev, body: code, mark: m.hero }, 60_000);
     if (said.status === 409 && said.error !== 'other') { changed.push(...await pull()); continue; } // another device was quicker: its worlds come in, and then both go
-    if (said.status === 401) { leave(); set({ state: 'out' }); return changed; }
+    if (said.status === 401) { leave(); set({ state: 'out', owns: [] }); return changed; }
     if (said.status !== 200) refuse(said);
     const left = Object.fromEntries(ids.slice(n).map((id) => [id, here(id) ?? '']));
     meet({ ...m, told: self, byCode: met()?.byCode === true, rev: num(said.rev), worlds: now, left, sent: {}, line: Object.fromEntries(ids.map((id) => [id, id in now ? lineHere(m, id, now[id]) : m.line[id] ?? []])), gone: Object.fromEntries(Object.entries(gone).filter(([id]) => !(id in now)).slice(-200)) });
@@ -430,8 +454,8 @@ export const agentKey = (card: Card) => trying(async () => { const { key } = awa
 export const stopAgent = () => trying(async () => { await surely('agent', { make: false }); set({ agent: false }); return true; });
 /** Every other device, passkey, code and agent is out. */
 export const othersOut = () => trying(() => usePasskey({ out: true, same: true }));
-export const signOut = () => trying(async () => { await alone(push).catch(() => {}); await ask('out'); leave(); set({ state: 'out' }); return true; });
-export const forgetHero = () => trying(async () => { await surely('forget'); meet(null); heroLeaves(true); set({ state: 'out' }); return true; });
+export const signOut = () => trying(async () => { await alone(push).catch(() => {}); await ask('out'); leave(); set({ state: 'out', owns: [] }); return true; });
+export const forgetHero = () => trying(async () => { await surely('forget'); meet(null); heroLeaves(true); set({ state: 'out', owns: [] }); return true; });
 /** The saves from before the last one that the server still has, newest first. */
 export const olderSaves = () => trying(async () => (must(await ask('about')).older as { slot: string; at: number }[]));
 /** Bring one of them back: each world of it that is not here as it was then comes in beside the others. */

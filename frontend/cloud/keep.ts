@@ -8,6 +8,7 @@ import { AGENT_KEY, UNUSED_MS, type Pass } from './agents.ts';
 import type { Env } from './env.ts';
 import { PRICE } from './budget.ts';
 import { pay } from './purse.ts';
+import { isOpen } from './stripe.ts';
 import { BRAND } from '../src/theme/brand.ts';
 
 const ASK_MS = 5 * 60_000;
@@ -50,6 +51,17 @@ function seal(env: Env) {
   salted ??= env.SLIPS.get(env.SLIPS.idFromName('seal')).once(random(32)).then((s) => crypto.subtle.importKey('raw', new TextEncoder().encode(s), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']));
   salted.catch(() => { salted = null; });
   return async (text: string) => hex(await crypto.subtle.sign('HMAC', await salted!, new TextEncoder().encode(text)));
+}
+
+/** The same seal, for what else has to be kept under a name that says nothing (cloud/till.ts). */
+export const sealOf = (env: Env) => seal(env);
+
+/** The hero that whoever asks is signed in as on this device, with the mark of that sign-in, or null. */
+export async function signedIn(env: Env, request: Request): Promise<{ hero: string; session: string } | null> {
+  const [mine, secret] = (COOKIE_OF.exec(request.headers.get('cookie') ?? '') ?? []).slice(1);
+  if (!mine || !(await seal(env)(`hero ${mine.slice(0, 32)}`)).startsWith(mine.slice(32))) return null;
+  const session = await hash(secret);
+  return await env.HEROES.get(env.HEROES.idFromName(mine)).knows(session) ? { hero: mine, session } : null;
 }
 
 /** The body as text, or null when it is longer than `most`: any save. */
@@ -131,9 +143,9 @@ export async function houseOf(env: Env, caller: string) {
 /** Whether whoever asks is signed in as the hero of who keeps this site, whose word puts somebody out of an open world at once and whose hand takes
  *  down what was built. */
 export async function isKeeper(env: Env, request: Request): Promise<boolean> {
-  const [mine, secret] = (COOKIE_OF.exec(request.headers.get('cookie') ?? '') ?? []).slice(1), sign = seal(env);
-  if (!env.KEEPER || !mine || (await sign(`mark ${mine}`)).slice(0, 16) !== env.KEEPER || !(await sign(`hero ${mine.slice(0, 32)}`)).startsWith(mine.slice(32))) return false;
-  return !!await env.HEROES.get(env.HEROES.idFromName(mine)).knows(await hash(secret));
+  const [mine] = (COOKIE_OF.exec(request.headers.get('cookie') ?? '') ?? []).slice(1);
+  if (!env.KEEPER || !mine || (await seal(env)(`mark ${mine}`)).slice(0, 16) !== env.KEEPER) return false;
+  return !!await signedIn(env, request);
 }
 
 export async function keepHero(request: Request, env: Env, limit: (who: string, cost: number) => boolean, slowly: (who: string, cost: number) => boolean, caller: string): Promise<Response> {
@@ -167,7 +179,8 @@ export async function keepHero(request: Request, env: Env, limit: (who: string, 
   const session = ours ? await hash(secret) : '', known = ours ? await hero(mine).knows(session) : null, me = known ? mine : null;
   if (known === 'again') cookie = `${mine}.${secret}`;
 
-  const about = async (id: string) => ({ signedIn: true, mark: (await sign(`mark ${id}`)).slice(0, 16), ...await hero(id).about() });
+  const sells = isOpen(env) && { shop: true };
+  const about = async (id: string) => ({ signedIn: true, mark: (await sign(`mark ${id}`)).slice(0, 16), ...await hero(id).about(), ...sells });
   /** A sign-in for hero `id`, kept there by `keep`; the page has it when that answers true. */
   const signIn = async (id: string, keep: (session: string) => Promise<boolean>) => {
     const s = random(32), h = await hash(s);
@@ -186,7 +199,7 @@ export async function keepHero(request: Request, env: Env, limit: (who: string, 
   switch (op) {
     case 'about':
       if (!me && /hero_here=1|__Host-hero=/.test(request.headers.get('cookie') ?? '')) cookie = ''; // signed out from another device: the page need not wait for this again
-      return reply(me ? await about(me) : { signedIn: false });
+      return reply(me ? await about(me) : { signedIn: false, ...sells });
 
     case 'ask': { // for `make` (a new passkey: another for who is signed in, or, with `anew`, a hero of its own) or `open` (one there is)
       const make = asked.make === true, who = make && asked.anew !== true && me ? me : 'new', until = Date.now() + ASK_MS;

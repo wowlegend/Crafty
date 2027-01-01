@@ -8,5 +8,7 @@ export function readCard(): Card {
     const c = JSON.parse(localStorage.getItem(CARD_KEY) || 'null');
     if (c) return { name: cleanName(c.name), colour: isInt(c.colour) && COLOURS[c.colour] ? c.colour : 0 };
   } catch { /* unreadable: a new one */ }
-  return { name: randomName(), colour: Math.floor(Math.random() * COLOURS.length) };
+  const card = { name: randomName(), colour: Math.floor(Math.random() * COLOURS.length) };
+  try { localStorage.setItem(CARD_KEY, JSON.stringify(card)); } catch { /* another each time, then */ } // the storybook and a kept hero call them by it
+  return card;
 }

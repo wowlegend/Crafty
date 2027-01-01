@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<meta name="referrer" content="no-referrer" />
+<title>The Last Fire: a gift</title>
+<link rel="icon" type="image/png" href="/face-32.png" />
+<!-- For a grown-up whom a player sent a link (ui/shop/ShopPage.tsx): what it is, what it costs, whom it is for, and the way to Stripe's own page. It asks the till (cloud/till.ts `wished`, `treat`, `came`),
+     is told nothing of the player but the name the game gave them, and loads nothing of the game. The link's secret is after the #, which browsers send to nobody. -->
+<style>
+  @font-face { font-family: 'Grenze'; src: url('/fonts/grenze-600.woff2') format('woff2'); font-display: swap; }
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; background: radial-gradient(80% 60% at 40% 20%, #4a2612, #1a100c 60%, #0c0808) fixed; color: #f3e9d8; font: 18px/1.5 system-ui, -apple-system, 'Segoe UI', 'PingFang SC', sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: 18px 20px 60px; }
+  img { display: block; width: calc(100% + 40px); margin: 0 -20px 8px; height: auto; aspect-ratio: 5 / 3; }
+  h1 { margin: 0 0 10px; font: 600 clamp(30px, 7vw, 42px)/1.08 'Grenze', 'Songti SC', serif; text-wrap: balance; }
+  p { margin: 0 0 14px; text-wrap: pretty; } ul { margin: 0 0 16px; padding-left: 1.1em; } li { margin: 6px 0; } small { display: block; font-size: 15px; line-height: 1.45; color: #c9b9a3; }
+  button { display: block; width: 100%; margin: 20px 0 12px; padding: 16px 18px; border: 0; border-radius: 6px; font: 600 21px/1.2 'Grenze', 'Songti SC', serif; color: #2a1204; background: linear-gradient(180deg, #ffb56b, #f98a33 55%, #dd6620); cursor: pointer; }
+  button:disabled { opacity: 0.5; cursor: default; } button:focus-visible, a:focus-visible { outline: 3px solid #ffd9a8; outline-offset: 3px; } a { color: #ffb050; }
+  [role='alert'] { color: #ffc0b5; } [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main id="page" aria-live="polite"><p>…</p></main>
+<script type="module">
+  const WORDS = {
+    en: {
+      title: 'The Last Fire: a gift', for: '{name} would like the Founder’s Pack', what: 'The Last Fire is a game about a hero who keeps a village’s fire burning through the night. {name} plays it, and sent you this link. The pack holds:',
+      holds: ['a storybook of {name}’s own journey, painted from pictures of their game, which can be saved as a PDF and printed', 'an ember cape and a golden lantern for their hero', 'their name in gold on the village wall'],
+      fair: 'It is paid once. Nothing in it makes a player stronger, and everything else in the game stays free.',
+      pay: 'I am 18 or over and the card is mine to use: pay {price}', note: 'You pay on Stripe’s own page, and the game never sees the card. For 30 days all the money can be had back, with one press in the game’s shop page.', taxed: ' Stripe is the seller there, adds any tax and sends the receipt.', ask: ' Questions: {contact}',
+      privacy: 'What we keep of a payment', paid: 'Thank you', done: '{name} has the Founder’s Pack now. It is there the next time the game is opened.', plain: 'The Founder’s Pack is theirs now. It is there the next time the game is opened.', given: '{name} has it already', had: 'Somebody was quicker, or it was bought before. There is nothing to pay.',
+      waits: 'Asking whether the payment came', unheard: 'No word of the payment yet', late: 'If you paid, it is not lost: it reaches the game by itself in a few minutes. If it is paid for a second time, that money goes back by itself.', back: 'The money went back', twice: 'This payment gives nothing, because it was paid for already or the hero is gone. All of it is on its way back to the card.',
+      over: 'This link has ended', again: 'It works for 30 days. A new one can be made in the game.', trouble: 'The payment page does not answer just now. Nothing was paid. Please try again in a while.', shut: 'Nothing is sold here just now', quiet: 'Please try the link again another day.', nothing: 'Nothing was paid, and you can still do it here.', game: 'What game is this?',
+    },
+    zh: {
+      title: 'The Last Fire：一份礼物', for: '{name}想要创始者礼包', what: 'The Last Fire 是一款关于守护村庄火堆度过黑夜的游戏。{name}在玩它，并把这个链接发给了你。礼包里有：',
+      holds: ['一本写{name}自己旅程的故事书，用游戏里的画面画成，可以存成 PDF 并打印', '给英雄的余烬斗篷和金灯笼', '刻在村中墙上的金色名字'],
+      fair: '只付一次钱。里面没有任何东西会让玩家变强，游戏的其余部分始终免费。',
+      pay: '我已满 18 岁，这张卡归我使用：支付 {price}', note: '付款在 Stripe 自己的页面上进行，游戏看不到银行卡。30 天内，在游戏的商店页面按一下就能全额退款。', taxed: '卖方是 Stripe，由它计算税费并寄出收据。', ask: '有问题请联系：{contact}',
+      privacy: '关于付款，我们保存什么', paid: '谢谢你', done: '{name}现在有创始者礼包了，下次打开游戏就能看到。', plain: '创始者礼包已经送到，下次打开游戏就能看到。', given: '{name}已经有了', had: '有人先买了，或者以前就买过了。不用再付钱。',
+      waits: '正在确认付款', unheard: '还没有收到付款的消息', late: '如果你已经付了款，它不会丢：几分钟内会自动送到游戏里。如果重复付了款，多付的钱会自动退回。', back: '钱已退回', twice: '这笔付款没有换来任何东西，因为已经有人付过，或者英雄已不在。全额正在退回原卡。',
+      over: '这个链接已经失效', again: '链接 30 天内有效，可以在游戏里再做一个。', trouble: '付款页面现在没有回应。没有付款，请过一会儿再试。', shut: '现在这里不卖东西', quiet: '请改天再试这个链接。', nothing: '没有付款，你仍然可以在这里完成。', game: '这是什么游戏？',
+    },
+  };
+  const ask = new URLSearchParams(location.search), zh = ask.has('zh') || /^zh/i.test(navigator.language), w = WORDS[zh ? 'zh' : 'en'], page = document.getElementById('page');
+  const fill = (text, vars = {}) => text.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+  const put = (tag, text, more = {}) => Object.assign(document.createElement(tag), { textContent: text }, more);
+  const show = (...all) => page.replaceChildren(...all);
+  const till = async (op, args) => { const r = await fetch('/api/hero?shop', { method: 'POST', cache: 'no-store', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ op, zh, ...args }) }); return { status: r.status, ...(await r.json().catch(() => ({}))) }; };
+  const picture = () => put('img', '', { src: '/brand/gift.webp', alt: '', width: 1200, height: 720 });
+  const game = () => { const p = put('p', ''); p.append(put('a', w.game, { href: '/' })); return p; };
+  document.documentElement.lang = zh ? 'zh-CN' : 'en';
+  document.title = w.title;
+
+  /** Back from paying. Stripe may be a moment behind its own page, so it is asked a few times. */
+  async function came(session) {
+    show(put('h1', w.waits));
+    for (const wait of [0, 1500, 3000, 6000, 10_000]) {
+      await new Promise((ok) => { setTimeout(ok, wait); });
+      const said = await till('came', { session }).catch(() => ({}));
+      if (said.state === 'paid') return show(picture(), put('h1', w.paid), put('p', w.plain), game());
+      if (said.state === 'back') return show(put('h1', w.back), put('p', w.twice));
+      if (said.status === 404) break;
+    }
+    return show(put('h1', w.unheard), put('p', w.late));
+  }
+  async function gift(token) {
+    const said = await till('wished', { token }).catch(() => ({})), { name = '' } = said, sale = said.sale;
+    if (said.status === 404) return said.error === 'shut' ? show(put('h1', w.shut), put('p', w.quiet)) : show(put('h1', w.over), put('p', w.again), game());
+    if (said.given) return show(picture(), put('h1', fill(w.given, { name })), put('p', w.had), game());
+    if (!sale) return show(put('h1', w.shut), put('p', w.trouble));
+    const f = new Intl.NumberFormat(zh ? 'zh-CN' : navigator.language, { style: 'currency', currency: sale.currency }), price = f.format(sale.amount / 10 ** (f.resolvedOptions().maximumFractionDigits ?? 2));
+    const holds = put('ul', ''), why = put('p', ask.has('back') ? w.nothing : '', { role: 'alert', hidden: !ask.has('back') }), pay = put('button', fill(w.pay, { price }), { type: 'button' }), privacy = put('a', w.privacy, { href: `/privacy.html#${zh ? 'zh' : 'en'}` });
+    pay.dataset.testid = 'gift-pay';
+    holds.append(...w.holds.map((h) => put('li', fill(h, { name }))));
+    pay.onclick = async () => {
+      pay.disabled = true; why.hidden = true;
+      const to = await till('treat', { token, adult: true }).catch(() => ({}));
+      if (to.url) { location.assign(to.url); return; }
+      if (to.owned) { await gift(token); return; }
+      pay.disabled = false; why.hidden = false; why.textContent = w.trouble;
+    };
+    const note = put('small', w.note + (said.seller === 'stripe' ? w.taxed : '') + (said.contact ? fill(w.ask, { contact: said.contact }) : '') + ' ');
+    note.append(privacy);
+    return show(picture(), put('h1', fill(w.for, { name })), put('p', fill(w.what, { name })), holds, put('p', w.fair), why, pay, note);
+  }
+  const session = ask.get('paid'), token = location.hash.slice(1);
+  if (session) await came(session); else await gift(token);
+</script>
+</body>
+</html>

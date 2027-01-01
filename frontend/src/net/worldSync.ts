@@ -70,6 +70,7 @@ const SHAPES: { [K in keyof SharedState]?: (v: Record<string, unknown>) => boole
   siege: (v) => isInt(v.night) && Array.isArray(v.bearings) && Array.isArray(v.halfAngles) && Array.isArray(v.members),
   shrineHold: (v) => typeof v.key === 'string' && isNumber(v.x) && isNumber(v.z) && isNumber(v.startedAt) && isInt(v.wave) && isInt(v.left),
   dawnRush: (v) => isInt(v.night) && isNumber(v.startedAt),
+  keeper: (v) => Array.isArray(v.name) && v.name.length === 2 && v.name.every((n) => isInt(n)),
   lords: (v) => Array.isArray(v.marks) && v.marks.length < 100,
   vigil: (v) => isInt(v.held) && isInt(v.step) && Array.isArray(v.loads) && v.loads.length <= MOST_LOADS && v.loads.every((o) => isObject(o) && isInt(o.id) && isNumber(o.x) && isNumber(o.y) && isNumber(o.z)),
   carries: (v) => Object.keys(v).length <= MAX_CARRIES && Object.values(v).every((x) => isInt(x)),

@@ -23,4 +23,17 @@ export interface Env {
   KEEPER: string;
   /** 'yes' where a crowd tries a world, all of it from one address (scripts/cloud/crowd.mjs). Never where people play. */
   CROWD: string;
+  /** What is sold for money (cloud/till.ts). These five are secrets of the Worker, put there by scripts/shop/setup.mjs from its owner's own computer, so that nothing in this
+   *  repository opens the shop or says with what. 'yes' opens it, and with it "Save my hero", for what is bought hangs on a hero that is kept;
+   *  'shut' sells nothing more, and keeps what was bought. Only Kevin turns it on. */
+  SHOP?: string;
+  STRIPE_KEY?: string;
+  /** What Stripe signs its own calls with. */
+  STRIPE_HOOK?: string;
+  /** 'managed' where Stripe is the seller, and answers for tax and refunds; else whoever owns the account is. */
+  SHOP_SELLER?: string;
+  /** Where a buyer writes to. */
+  SHOP_CONTACT?: string;
+  /** Another Stripe than the real one: the one that is played here (scripts/shop/pretend.mjs). */
+  STRIPE_AT?: string;
 }

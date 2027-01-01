@@ -6,10 +6,14 @@ import type { HeroId } from './heroes.ts';
 
 /** What of a hero takes a colour, in the order a look says them: add at the end. The body's own are marked on the model
  * (scripts/art/sculpt/bake.py PART); the fire is what burns in their lantern and at the Hearth of their world (render/fireColour.ts), and the
- * hat, the style and the step no colour but one of armour.ts HATS, STYLES and STEPS. */
-export const PARTS = ['cloth', 'hair', 'skin', 'second', 'legs', 'leather', 'fire', 'hat', 'style', 'step'] as const;
+ * hat, the style and the step no colour but one of armour.ts HATS, STYLES and STEPS. The cape (render/cape.ts) and the lamp (render/lantern.ts) are the founder's, and come with the
+ * pack (data/shop.ts). */
+export const PARTS = ['cloth', 'hair', 'skin', 'second', 'legs', 'leather', 'fire', 'hat', 'style', 'step', 'cape', 'lamp'] as const;
 export type Part = (typeof PARTS)[number];
-export type BodyPart = Exclude<Part, 'fire' | 'hat' | 'style' | 'step'>;
+/** What no colour is picked for: a thing that is worn, or not. */
+const THINGS = ['hat', 'style', 'step', 'cape', 'lamp'] as const;
+export type BodyPart = Exclude<Part, 'fire' | (typeof THINGS)[number]>;
+export const isColoured = (p: Part): p is BodyPart | 'fire' => !(THINGS as readonly Part[]).includes(p);
 
 /** The heads of hair to choose from beside the hero's own (scripts/art/sculpt/cast/style.py makes each on every hero's head). */
 export const STYLES = ['shaven', 'crop', 'crest', 'long', 'twists', 'buns'] as const;
@@ -38,6 +42,8 @@ export const SWATCHES: Readonly<Record<Part, readonly string[]>> = {
   hat: HATS.map((h) => h.id),
   style: STYLES,
   step: STEPS.map((s) => s.id),
+  cape: ['founder'],
+  lamp: ['founder'],
 };
 
 /** A fire as it always burned. */
@@ -53,9 +59,9 @@ export const PAINTED: Readonly<Record<HeroId, Readonly<Record<Exclude<BodyPart, 
 
 /** For each part the colour chosen, by its place in SWATCHES counted from 1; 0 as they came. */
 export type Look = Readonly<Record<Part, number>>;
-export const AS_THEY_CAME: Look = { cloth: 0, hair: 0, skin: 0, second: 0, legs: 0, leather: 0, fire: 0, hat: 0, style: 0, step: 0 };
+export const AS_THEY_CAME: Look = { cloth: 0, hair: 0, skin: 0, second: 0, legs: 0, leather: 0, fire: 0, hat: 0, style: 0, step: 0, cape: 0, lamp: 0 };
 
-/** A look as friends and the browser's store are told it: "3.0.0.0.0.0.0.0.0.0". */
+/** A look as friends and the browser's store are told it: "3.0.0.0.0.0.0.0.0.0.0.0". */
 export const lookCode = (look: Look): string => PARTS.map((p) => look[p]).join('.');
 /** What a friend's page or an older visit says of one: whatever is no colour is as they came. */
 export function lookTold(of: unknown): Look {
@@ -68,13 +74,18 @@ const KEY = 'crafty.look';
 function kept(): Look {
   try { return lookTold(localStorage.getItem(KEY)); } catch { return AS_THEY_CAME; }
 }
-export const useOwnLook = create<{ look: Look }>(() => ({ look: kept() }));
+let chosen = kept(), paid = false;
+/** What was paid for is seen on whoever has it, and waits, chosen as it was, on who has not. */
+const shown = (): Look => (paid ? chosen : { ...chosen, cape: 0, lamp: 0 });
+export const useOwnLook = create<{ look: Look }>(() => ({ look: shown() }));
+/** Whether the founder's pack is this player's: the kept hero says so (net/keptHero.ts). */
+export function wearsPaid(yes: boolean) { if (yes !== paid) { paid = yes; useOwnLook.setState({ look: shown() }); } }
 /** What a link that carried worlds brought (worldArrival.ts) may have come after this file was read. */
-export const readLookAgain = () => useOwnLook.setState({ look: kept() });
+export const readLookAgain = () => { chosen = kept(); useOwnLook.setState({ look: shown() }); };
 export function chooseLook(part: Part, n: number) {
-  const look = lookTold(lookCode({ ...useOwnLook.getState().look, [part]: n }));
-  useOwnLook.setState({ look });
-  try { localStorage.setItem(KEY, lookCode(look)); } catch { /* this visit only */ }
+  chosen = lookTold(lookCode({ ...chosen, [part]: n }));
+  useOwnLook.setState({ look: shown() });
+  try { localStorage.setItem(KEY, lookCode(chosen)); } catch { /* this visit only */ }
 }
 
 const WON = 'crafty.hats';

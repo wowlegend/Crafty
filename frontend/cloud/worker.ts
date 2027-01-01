@@ -8,6 +8,8 @@ import { agentCall } from './agents.ts';
 import { DAY_USD, fullAgain, OWN, PRICE } from './budget.ts';
 import { agentKey, houseOf, isKeeper, keepHero, read } from './keep.ts';
 import { isShut, pay, shut } from './purse.ts';
+import { shop, stripeCalls } from './till.ts';
+import { wasOpen } from './stripe.ts';
 import { WORDS } from '../src/data/countWords.ts';
 
 export { Door } from './door.ts';
@@ -158,9 +160,12 @@ export default {
       return agentCall(request, env, env.CROWD === 'yes' ? () => true : limit, callerOf(request));
     }
     if (pathname === '/api/hero') {
-      if (env.HEROES_KEPT !== 'yes') return new Response(null, { status: 404, headers: { 'cache-control': 'no-store' } });
+      const free = env.CROWD === 'yes' ? () => true : null;
+      // The shop is by this door too: what is bought hangs on a kept hero, and the rules at Cloudflare's own know this door (scripts/cloud/flood-rules.mjs).
+      if (searchParams.has('stripe')) return stripeCalls(request, env);
+      if (env.HEROES_KEPT !== 'yes' && !wasOpen(env)) return new Response(null, { status: 404, headers: { 'cache-control': 'no-store' } });
       if (request.method !== 'POST' || !sameOrigin(request)) return new Response(null, { status: 403 });
-      return keepHero(request, env, env.CROWD === 'yes' ? () => true : limit, env.CROWD === 'yes' ? () => true : slowly, callerOf(request));
+      return searchParams.has('shop') ? shop(request, env, free ?? limit, callerOf(request)) : keepHero(request, env, free ?? limit, free ?? slowly, callerOf(request));
     }
     if (pathname.startsWith('/music/')) return music(callerOf(request), 1) ? part(request, env) : new Response(null, { status: 429, headers: { 'retry-after': '5' } });
     return new Response('Not found', { status: 404 });
