@@ -55,6 +55,9 @@ export const THIRST = Object.freeze({ firstMs: 13000, everyMs: 15000, walkMs: 16
 /** Any lord with nobody near it turns to the fire after this long. */
 export const ALONE = Object.freeze({ m: 42, ms: 12000 });
 const STEAL = Object.freeze({ after: 4, everyMs: 2700, holdMs: 26000 });
+/** So long in all a lord may be held still by blows, ice and holes, and then so long by none of them: a hero of twenty powers stood one still for a whole fight, and it
+ *  struck once. What its own trick does to it holds it all the same (reel). */
+export const HELD = Object.freeze({ mostMs: 1700, freeMs: 3400 });
 const RISE = Object.freeze({ liesMs: 2500, share: 0.45, lightM: 11 });
 
 /** What the body's own browser remembers of it. */
@@ -63,6 +66,8 @@ interface Own {
   readyFrom: number; angry: boolean; thrownAt: number; digAt: number; digEnd: number; rises: number; riseAt: number; bumped: boolean; free: Flat | null;
   litUntil: number; thirstAt: number; thirstEnd: number; sipAt: number; aloneAt: number;
   hits: Record<string, number>; stoleAt: number; tossAt: number; lamps: number; due: number;
+  /** How long it has been held of late, ms; till when nothing holds it; and till when its own trick does. */
+  held: number; freeUntil: number; reels: number;
 }
 /** A spell on its way back to this browser's player. */
 export interface Thrown extends Point { type: DamageKind; vx: number; vy: number; vz: number; born: number; from: Point; damage: number; key: string }
@@ -104,12 +109,21 @@ function ownOf(e: Mob, now: number): Own {
     own.set(e.id, (o = {
       at: now, openUntil: 0, brittleUntil: 0, chill: 0, wear: 0, fed: Number(e.missionFed) || 0, size: Number(e.missionSize) || 1, damage: e.damage,
       readyFrom: Math.max(now, e.staggerUntil ?? 0), angry: false, thrownAt: 0, digAt: now + DIG.firstMs, digEnd: 0, rises: 0, riseAt: 0, bumped: false, free: null,
-      litUntil: 0, thirstAt: now + THIRST.firstMs, thirstEnd: 0, sipAt: 0, aloneAt: 0, hits: {}, stoleAt: 0, tossAt: 0, lamps: Number(e.missionLamps) || 0, due: 0,
+      litUntil: 0, thirstAt: now + THIRST.firstMs, thirstEnd: 0, sipAt: 0, aloneAt: 0, hits: {}, stoleAt: 0, tossAt: 0, lamps: Number(e.missionLamps) || 0, due: 0, held: 0, freeUntil: 0, reels: 0,
     }));
   }
   return o;
 }
-const reel = (e: Mob, now: number, ms: number) => { e.staggerUntil = Math.max(e.staggerUntil ?? 0, now + ms); e.windupUntil = 0; };
+const reel = (e: Mob, now: number, ms: number) => { e.staggerUntil = Math.max(e.staggerUntil ?? 0, now + ms); e.windupUntil = 0; const o = own.get(e.id); if (o) o.reels = Math.max(o.reels, now + ms); };
+/** How far it may be held, and what of it is told to what moves it (game/mobStateSync.ts reads `downUntil`). */
+function holds(e: Mob, o: Own, now: number, dt: number) {
+  if ((e.staggerUntil ?? 0) > now && now > o.reels && now > o.readyFrom) {
+    o.held += dt * 1000;
+    if (now >= o.freeUntil && o.held > HELD.mostMs) { o.freeUntil = now + HELD.freeMs; if (iced(e, now)) { sound('freezeShatter', chest(e), 0.9, 0); show('shards', 'frost', chest(e), 620, 3); } }
+    if (now < o.freeUntil) { e.staggerUntil = now; if (iced(e, now)) e.frozenUntil = now; o.held = 0; }
+  } else o.held = Math.max(0, o.held - dt * 400);
+  e.downUntil = e.staggerUntil;
+}
 const swell = (e: Mob, o: Own) => { e.missionFed = Math.floor(o.fed); e.missionSize = Math.round(o.size * (1 + 0.055 * Math.floor(o.fed)) * 1000) / 1000; e.damage = Math.round(o.damage * (1 + 0.05 * Math.floor(o.fed))); };
 
 /** Send a spell of `type` at this browser's player from `from`. A guard raised in time turns it, as it does an arrow. */
@@ -226,6 +240,7 @@ const inTheLight = (e: Mob) => litLights(useGameStore.getState()).some((l) => l.
 
 /** Twenty times a second on the browser that runs it. */
 function step(e: Mob, o: Own, now: number, dt: number) {
+  holds(e, o, now, dt);
   const natures = naturesOf(e), has = (n: Nature) => natures.includes(n), reeling = (e.staggerUntil ?? 0) > now;
   if (e.missionGone === 'down') {
     if (now < o.riseAt) return;

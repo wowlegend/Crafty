@@ -12,7 +12,7 @@ import { fightLook } from './fightView.ts';
 
 /** What a number is written in, its top and its foot. */
 const INK = {
-  plain: ['#FFF8E9', '#DCCBA9'], big: ['#FFF0B8', '#FF7A2E'], perfect: ['#FFFFFF', '#7FE3D2'], counter: ['#FFE7A6', '#FFB04A'], cracked: ['#FFF6E2', '#CDB48A'], down: ['#FFF0B8', '#FF9A3E'],
+  plain: ['#FFF8E9', '#DCCBA9'], big: ['#FFF0B8', '#FF7A2E'], perfect: ['#FFFFFF', '#7FE3D2'], counter: ['#FFE7A6', '#FFB04A'], cracked: ['#FFF6E2', '#CDB48A'], down: ['#FFF0B8', '#FF9A3E'], soon: ['#FFE3D0', '#FF8A6A'], late: ['#FFE3D0', '#FF8A6A'],
   fireball: ['#FFD98A', '#F2542C'], iceball: ['#FFFFFF', '#6CC8F2'], lightning: ['#FFFFFF', '#A9C0FF'], arcane: ['#F3D6FF', '#A95BE8'],
 } as const;
 type Ink = keyof typeof INK;
@@ -61,7 +61,7 @@ function cellOf(word: string): Cell | null {
 
 /** Whoever it is taken from: a monster, or a place where nobody stands any more. */
 interface Body { position: Point; bodyTop?: number }
-export type Said = 'counter' | 'perfect' | 'cracked' | 'down';
+export type Said = 'counter' | 'perfect' | 'cracked' | 'down' | 'soon' | 'late';
 interface Mark {
   of: Body; type: string; amount: number; /** What it reads now, on its way up to `amount`. */ shown: number;
   big: boolean; /** What goes on hurting, and what others do: small, and by itself. */ small: boolean; /** A word, by itself or over its number. */ said: Said | null;
@@ -101,7 +101,8 @@ export function showNumber(of: Body, amount: number, { type = 'physical', big = 
 }
 export const showWord = (of: Body, said: Said) => { mark(of, { said }); };
 
-const wordOf = (said: Said) => t(said === 'perfect' ? 'combat.perfectDodge' : said === 'cracked' ? 'combat.cracked' : said === 'down' ? 'combat.down' : 'combat.counter');
+const SAYS = { perfect: 'combat.perfectDodge', cracked: 'combat.cracked', down: 'combat.down', counter: 'combat.counter', soon: 'combat.soon', late: 'combat.late' } as const;
+const wordOf = (said: Said) => t(SAYS[said]);
 const inkOf = (m: Mark): Ink => (m.type in INK ? m.type as Ink : m.big ? 'big' : 'plain');
 
 // Where a number may stand about a body, the first liked best: out to the side at the chest, lower, over the shoulder, on the other side, and over the name.

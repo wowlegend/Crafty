@@ -8,6 +8,8 @@ import { useHeldModel } from '../../render/playerRender.tsx';
 import { carve, kingFace, gearUrl, uncarve } from '../../night/lords/carved.ts';
 import { Bell, Block, BRONZE, IRON, OAK, Rock, type Look } from '../pieces.tsx';
 import { kit, light, pulse } from './glow.ts';
+import { me } from '../../net/players.ts';
+import { BELLS } from './bells.ts';
 import type { RoadRun } from './run.ts';
 import type { StoneKing, StormBell } from './trials.ts';
 
@@ -18,10 +20,13 @@ const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _s = new THREE.Vector3
 const swung = (ms: number) => (ms < 0 || ms > 6000 ? 0 : 0.5 * Math.sin(ms / 190) * Math.exp(-ms / 1500));
 const HANGS_M = 2.75;
 
-/** One bell in its frame of oak. Pale while it waits for the storm, gold once it has rung. */
+/** The old bronze of one that no hand has rung. */
+const GREEN: Look = { ...BRONZE, color: '#4E7568' };
+/** One bell in its frame of oak. Green and cold while it waits for the storm, with a ring round it as wide as the lightning may come down; gold and alight once it has rung, and no ring. */
 function StormBellView({ run, i, rung }: { run: RoadRun; i: number; rung: boolean }) {
-  const root = useRef<THREE.Group>(null), swing = useRef<THREE.Group>(null), shine = useRef<THREE.Mesh>(null), glow = useMemo(() => light(kit().halo, { color: rung ? '#FFB84A' : '#8FD8FF' }), [rung]);
+  const root = useRef<THREE.Group>(null), swing = useRef<THREE.Group>(null), shine = useRef<THREE.Mesh>(null), near = useRef<THREE.Mesh>(null), glow = useMemo(() => light(kit().halo, { color: rung ? '#FFB84A' : '#8FD8FF' }), [rung]), edge = useMemo(() => light(kit().ring, { color: '#9FE0FF' }), []);
   useEffect(() => () => glow.dispose(), [glow]);
+  useEffect(() => () => edge.dispose(), [edge]);
   useFrame(({ camera }) => {
     const at = run.bells()[i], b: StormBell | undefined = run.trial()?.bells?.()[i], g = root.current;
     if (!at || !g) return;
@@ -30,13 +35,17 @@ function StormBellView({ run, i, rung }: { run: RoadRun; i: number; rung: boolea
     if (swing.current) swing.current.rotation.x = swung(ms);
     glow.opacity = rung ? 0.35 + 0.65 * Math.max(0, 1 - ms / 1600) : 0.16 + 0.2 * pulse(worldNow(), 1500, i);
     shine.current?.quaternion.copy(camera.quaternion);
+    // The lens hangs behind a hero who stands under it: it is not drawn across the whole picture.
+    if (swing.current) swing.current.visible = Math.hypot(camera.position.x - at.x, camera.position.z - at.z) > 1.5;
+    if (near.current) { const p = me(), d = Math.hypot(p.x - at.x, p.z - at.z); near.current.visible = !rung; edge.opacity = d < BELLS.near ? 1 : 0.35 + 0.25 * pulse(worldNow(), 1100, i); }
   });
   return (
     <group ref={root} rotation={[0, 0, 0]}>
+      <mesh ref={near} material={edge} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.12, 0]} scale={BELLS.near * 2.12} renderOrder={4}><planeGeometry args={[1, 1]} /></mesh>
       {[-1.15, 1.15].map((x) => <group key={x}><Block position={[x, 1.5, 0]} size={[0.24, 3.1, 0.26]} look={OAK} /><Rock seed={i} position={[x, 0.1, 0]} scale={0.42} look={ROCK} /></group>)}
       <Block position={[0, 3, 0]} size={[2.9, 0.26, 0.3]} look={OAK} /><Block position={[0, HANGS_M + 0.05, 0]} size={[0.3, 0.3, 0.16]} look={IRON} />
       <mesh position={[0, 3.5, 0]} castShadow material={kit().brass}><coneGeometry args={[0.09, 0.9, 8]} /></mesh>
-      <group ref={swing} position={[0, HANGS_M, 0]}><group position={[0, -1.75, 0]}><Bell height={1.65} radius={0.86} look={rung ? RUNG : BRONZE} /><Rock position={[0, 0.02, 0]} scale={0.17} look={IRON} /></group></group>
+      <group ref={swing} position={[0, HANGS_M, 0]}><group position={[0, -1.75, 0]}><Bell height={1.65} radius={0.86} look={rung ? RUNG : GREEN} /><Rock position={[0, 0.02, 0]} scale={0.17} look={IRON} /></group></group>
       <mesh ref={shine} material={glow} position={[0, 1.9, 0]} scale={5.4} renderOrder={5}><planeGeometry args={[1, 1]} /></mesh>
     </group>
   );

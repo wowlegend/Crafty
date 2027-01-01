@@ -288,7 +288,7 @@ const EN = {
     'a11y.jump': 'Jump',
     'a11y.dodge': 'Dodge-roll', 'a11y.guard': 'Guard',
     'combat.perfectDodge': 'Perfect!',
-    'combat.counter': 'Counter!', 'combat.cracked': 'Cracked!', 'combat.down': 'Down!',
+    'combat.counter': 'Counter!', 'combat.cracked': 'Cracked!', 'combat.down': 'Down!', 'combat.soon': 'Too soon!', 'combat.late': 'Too late!',
     'a11y.pause': 'Pause',
     // Chest / storage transfer panel.
     'chest.backpackEmpty': 'Your bag is empty.',

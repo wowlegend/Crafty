@@ -126,7 +126,7 @@ function Reveal({ won }: { won: Won }) {
   const giant = giantOf(weapon.name);
   const hasGiant = useGameStore((s) => giant !== null && (s.equipment.weapon === giant || !!s.inventory.blocks[giant]));
   const tempered = useGameStore((s) => giant !== null && (s.weaponTemper?.[giant] ?? 0) >= TEMPER_MAX);
-  const note = isNew ? t('crate.new') : hasGiant && !tempered ? t('crate.temper') : copies === 2 && !hasGiant ? t('crate.pair') : t('crate.spare', { n: copies, price: weapon.resale });
+  const note = isNew ? t('crate.new') : hasGiant && !tempered ? t('crate.temper') : giant && !hasGiant ? t(copies === 2 ? 'crate.pair' : 'crate.more', { n: copies }) : t('crate.spare', { n: copies, price: weapon.resale });
   return (
     <div className={`crate-reveal text-rarity-${weapon.rarity}`} data-testid="crate-won" data-weapon={weapon.name} data-rarity={weapon.rarity} style={{ '--step': step }}>
       <div className="crate-light" aria-hidden />

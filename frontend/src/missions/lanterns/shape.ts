@@ -44,7 +44,7 @@ export const LANDS_AT = Object.freeze({ x: 0, z: 14 }), LAMP_AT = Object.freeze(
 export const wayAt = (side: number, two: boolean) => ({ x: two ? (side ? 1 : -1) * 6.4 : 0, z: two ? -14.2 : -14.6 });
 /** The stones that sing, from the lowest to the highest in a bow before whoever lands, so that a phone held upright has all of them in its picture. (Round the middle, two of
  *  the four sang behind the player's back.) */
-export const singerAt = (i: number, n: number) => { const a = (i - (n - 1) / 2) * 0.29; return { x: LANDS_AT.x + Math.sin(a) * 11, z: LANDS_AT.z - Math.cos(a) * 11 }; };
+export const singerAt = (i: number, n: number) => { const a = (i - (n - 1) / 2) * 0.4; return { x: LANDS_AT.x + Math.sin(a) * 11, z: LANDS_AT.z - Math.cos(a) * 11 }; };
 export const isLast = (at: number) => at === LAST;
 
 /** Over the trees of every island, and this far past the middle of the first before it goes down, metres. */

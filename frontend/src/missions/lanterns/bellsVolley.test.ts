@@ -11,7 +11,7 @@ let t = 0, bolts: { at: { x: number; z: number }; then?: (() => void) | undefine
 const hero = { x: 0, h: 1.6, z: 12, self: true, id: 7 }, friend = { x: 3, h: 1.6, z: 12, self: false, id: 8 };
 let who = [hero];
 const world = (trial: 'bells' | 'volley') => ({
-  isle: { land: 'meadow', trial, prize: 'coins', seed: 5 }, at: 1, many: 1, now: () => t, getState: () => ({ maxHealth: 200, triggerHitstop() {} }), players: () => who,
+  isle: { land: 'meadow', trial, prize: 'coins', seed: 5 }, at: 1, legs: 0, many: 1, now: () => t, getState: () => ({ maxHealth: 200, triggerHitstop() {} }), players: () => who,
   spot: (p: { x: number; z: number }, h = 0) => ({ x: p.x, y: h, z: p.z }), local: (p: { x: number; y: number; z: number }) => ({ x: p.x, h: p.y, z: p.z }), up: () => up, sound() {}, send: () => null, sky() {}, remove: (e: Mob) => { up = up.filter((o) => o !== e); },
   bolt: (at: { x: number; z: number }, then?: () => void) => { bolts.push({ at, then, due: t + 1150 }); },
 }) as unknown as IsleWorld;
@@ -53,6 +53,17 @@ describe('the stone king', () => {
     expect(early.king!().broken).toBe(1);
     const away = TRIALS.volley(world('volley'));
     runs(away, 5000, () => { away.struck!(hero, { x: 0, h: 0, z: 1 }); }); expect(away.king!().broken).toBe(0);
+  });
+  it('asks a blow less of whoever has missed it twice, and is not beaten by hammering at the key', () => {
+    const g = TRIALS.volley(world('volley')); let blows = 0, let2 = 0;
+    const was = g.struck!; g.struck = (a, b) => { const did = was(a, b); if (did) blows += 1; return did; };
+    // Each round of more than one blow is let go twice: three, two, one.
+    let broken = 0, missed = 0;
+    expect(runs(g, 90000, () => { const k = g.king!(); if (k.broken !== broken) { broken = k.broken; missed = 0; } if (hazards.length > let2) { let2 = hazards.length; missed += 1; } if (broken && missed < 2) return; strikes(g)(); })).toBe(true);
+    expect(blows).toBe(1 + 1 + 2);
+    clearHazards();
+    const keyed = TRIALS.volley(world('volley'));
+    runs(keyed, 12000, () => { keyed.used!(hero); }); expect(keyed.king!().broken, 'a key that is never let go').toBeLessThan(2); expect(hazards.length).toBeGreaterThan(0);
   });
   it('flies through whoever stands between', () => {
     const g = TRIALS.volley(world('volley')); up = [{ id: 3, maxHealth: 100, position: new Vector3(0, 1, 2) } as unknown as Mob];

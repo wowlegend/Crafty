@@ -40,7 +40,7 @@ export function bells(w: IsleWorld): Going {
         for (const e of w.up()) { w.sky(e.position); w.remove(e); }
         return true;
       }
-      if (t > comes && w.up().length < Math.ceil((2 + w.at) * w.many)) { comes = t + 2400 - w.at * 150; w.send(RAIDERS[w.isle.land], {}, 0.7); }
+      if (t > comes && w.up().length < Math.ceil((2 + w.at + w.legs) * w.many)) { comes = t + 2400 - w.at * 150 - Math.min(3, w.legs) * 200; w.send(RAIDERS[w.isle.land], {}, 0.7); }
       return false;
     },
     frame() {

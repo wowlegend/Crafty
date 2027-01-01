@@ -22,7 +22,7 @@ import { drawn, kit, light, once, pulse } from './glow.ts';
 import { bellAt, BELLS } from './bells.ts';
 import { DRESS, grassOf, groundOf, lampStrings, rockOf, shardsOf, solidOf, type Span, treesOf } from './look.ts';
 import type { RoadRun, Way } from './run.ts';
-import type { Singer } from './trials.ts';
+import { USED_M, type Singer } from './trials.ts';
 import { legsOf, ONCE, SONG, type Isle } from './rules.ts';
 import { groundAt, LAMP_AT, singerAt } from './shape.ts';
 
@@ -134,7 +134,7 @@ function Solid({ run }: RunProps) {
     <RigidBody key={here.key} type="fixed" colliders={false} position={[here.mid.x, here.mid.h, here.mid.z]}>
       <TrimeshCollider args={args} />
       {[-2.1, 2.1].map((x) => <CylinderCollider key={x} args={[4, 0.24]} position={[LAMP_AT.x + x, top + 4, LAMP_AT.z]} />)}
-      {here.isle.trial === 'bells' && Array.from({ length: BELLS.many }, (_, i) => { const p = bellAt(i); return <CylinderCollider key={i} args={[1.5, 0.8]} position={[p.x, (groundAt(here.isle, p.x, p.z) ?? 0) + 1.5, p.z]} />; })}
+      {here.isle.trial === 'bells' && Array.from({ length: BELLS.many }, (_, i) => { const p = bellAt(i); return [-1.15, 1.15].map((x) => <CylinderCollider key={`${i} ${x}`} args={[1.5, 0.16]} position={[p.x + x, (groundAt(here.isle, p.x, p.z) ?? 0) + 1.5, p.z]} />); /* its posts alone: with the bell itself solid the lens was pushed into the shoulder of whoever waited under it */ })}
       {here.isle.trial === 'song' && Array.from({ length: SONG.stones }, (_, i) => { const p = singerAt(i, SONG.stones); return <CylinderCollider key={i} args={[1.2, 0.55]} position={[p.x, (groundAt(here.isle, p.x, p.z) ?? 0) + 1.2, p.z]} />; })}
     </RigidBody>
   );
@@ -257,10 +257,12 @@ function Singers({ run }: RunProps) {
   useEffect(() => () => { for (const m of [...stuffs, ...halos]) m.dispose(); }, [stuffs, halos]);
   useFrame(() => {
     // They stand for as long as they can be walked into (Solid), whether or not there is a song left to play.
-    const stones = run.stones(), sung: readonly Singer[] = run.trial()?.singers?.() ?? [];
+    const stones = run.stones(), sung: readonly Singer[] = run.trial()?.singers?.() ?? [], p = me();
+    // The one that their hand would ring is lit a little.
+    let hand = -1, off: number = USED_M; stones.forEach((s, i) => { const d = Math.hypot(s.x - p.x, s.z - p.z); if (d < off) { off = d; hand = i; } });
     if (!!stones.length !== on) setOn(!!stones.length);
     stones.forEach((s, i) => {
-      const g = roots.current[i], lit = sung[i]?.lit ?? 0;
+      const g = roots.current[i], lit = Math.max(sung[i]?.lit ?? 0, i === hand && sung.length ? 0.22 : 0);
       if (!g) return;
       g.position.set(s.x, s.y, s.z); g.scale.setScalar(1 + 0.07 * lit);
       stuffs[i]!.emissiveIntensity = 0.16 + 2.4 * lit; halos[i]!.opacity = 0.1 + 0.9 * lit;
