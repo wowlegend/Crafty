@@ -97,6 +97,11 @@ let builds = () => false;
 export const buildsWhile = (yes: () => boolean) => { builds = yes; };
 /** Whether the last frame met something the card has no program for yet. */
 export const building = () => builds();
+let anew = false;
+/** A card that took a lost one's place has still to be given all its programs (render/nodePostFx.tsx), some seventy of them, and nobody sees the picture until it has them
+ *  (game/contextRecovery.ts). Built in the first frame, one after the other while the browser waited, they kept a slow machine from drawing anything for half a minute. */
+export const allNew = (yes: boolean) => { anew = yes; };
+export const isAllNew = () => anew;
 const LOOK_MS = 250, REST_LOOKS = 4;
 /** Once for a second nothing waited for its turn or for the card: for what is only there to be looked at (the title's moving meadow, which the title asks for
  *  when the world behind it stands, and a friend's door at once: no world is behind that). Never, once `off`. */

@@ -36,15 +36,15 @@ function fakeRenderer(canvas, webgpu) {
 /**
  * Mount `element` in an R3F root. Returns { store, three(), render(next), step(n, dt), unmount() }. `step` advances the root's clock by
  * `dt` seconds per frame (default 1/60) and runs `n` frames (default 1); every useFrame sees exactly that delta.
- * `webgpu: true` mounts it in a canvas whose renderer reads as three's WebGPURenderer.
+ * `webgpu: true` mounts it in a canvas whose renderer reads as three's WebGPURenderer; `gl` in one that draws with that renderer.
  */
-export async function mountR3F(element, { width = 800, height = 600, webgpu = false } = {}) {
+export async function mountR3F(element, { width = 800, height = 600, webgpu = false, gl } = {}) {
   const { createRoot, advance, act, extend } = await import('@react-three/fiber');
   extend(THREE);
   const canvas = document.createElement('canvas');
   const root = createRoot(canvas);
   await act(async () => {
-    await root.configure({ gl: () => fakeRenderer(canvas, webgpu), frameloop: 'never', size: { width, height, top: 0, left: 0 }, events: undefined });
+    await root.configure({ gl: () => gl ?? fakeRenderer(canvas, webgpu), frameloop: 'never', size: { width, height, top: 0, left: 0 }, events: undefined });
   });
   let store = null;
   await act(async () => { store = root.render(element); });

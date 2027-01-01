@@ -6,6 +6,7 @@ import type { GameState } from '../store/gameState.ts';
 import { markShadowWorldChanged } from '../render/shadowSchedule.js';
 import { comingBack } from '../render/letGo.ts';
 import { noteGraphicsLost } from '../render/quality.js';
+import { allNew, isAllNew } from '../utils/turns.ts';
 import { switchWorld, tabNote } from './worldBoot.js';
 
 /** What the recovery reads of three's renderer. */
@@ -28,6 +29,8 @@ let losses = 0, opening: Promise<boolean> | null = null;
 let tooHeavy = false;
 /** Frames drawn before the world shows again, or the time after the first on a slow machine: the clouds take twelve. */
 const SETTLE_FRAMES = 14, SETTLE_MS = 2500;
+/** The longest the picture waits for its programs: what has none by then joins it later, as anything new does. */
+const PROGRAMS_MS = 20_000;
 
 /**
  * GameScene's answer to lost graphics. The world stops where it is, `reopen` gives the renderer a new device, and it
@@ -61,11 +64,13 @@ export async function onDeviceLost({ gl, away = false, reopen, getState, doc = d
       }
       markShadowWorldChanged();
       await new Promise<void>((done) => {
-        let left = SETTLE_FRAMES, from = Infinity;
+        let left = SETTLE_FRAMES, from = Infinity, first = Infinity;
         const next = () => {
-          left -= 1;
-          from = Math.min(from, now());
-          if ((left > 0 || comingBack()) && now() - from < SETTLE_MS) whenDrawnAgain(gl, next, raf); else done();
+          const at = now();
+          first = Math.min(first, at);
+          if (isAllNew() && at - first < PROGRAMS_MS) from = at;
+          else { allNew(false); left -= 1; from = Math.min(from, at); }
+          if ((left > 0 || comingBack()) && at - from < SETTLE_MS) whenDrawnAgain(gl, next, raf); else done();
         };
         whenDrawnAgain(gl, next, raf);
       });
