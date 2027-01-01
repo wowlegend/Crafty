@@ -1,0 +1,119 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 7.227,
+   "real": 14.795800000000046,
+   "did": {
+    "steps": 219,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Tidepiercer",
+    "dug": 0
+   },
+   "game": 30.162,
+   "real": 35.93360000000009,
+   "did": {
+    "steps": 914,
+    "swings": 16,
+    "casts": 10,
+    "dodges": 4,
+    "roars": 1,
+    "metres": 200
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 7,
+      "crowd": 6,
+      "run": {
+       "page": 355,
+       "card": 439,
+       "cardMost": 441,
+       "models": 58
+      },
+      "dawn": {
+       "page": 357,
+       "card": 484,
+       "cardMost": 484,
+       "models": 63
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 12,
+      "run": {
+       "page": 376,
+       "card": 532,
+       "cardMost": 539,
+       "models": 79
+      },
+      "dawn": {
+       "page": 385,
+       "card": 555,
+       "cardMost": 558,
+       "models": 82
+      }
+     },
+     {
+      "minutes": 12,
+      "crowd": 4,
+      "run": {
+       "page": 394,
+       "card": 574,
+       "cardMost": 577,
+       "models": 87
+      },
+      "dawn": {
+       "page": 401,
+       "card": 575,
+       "cardMost": 578,
+       "models": 88
+      }
+     }
+    ],
+    "most": 578,
+    "mobs": 16
+   },
+   "game": 1481.205,
+   "real": 768.9808999999999,
+   "did": {
+    "steps": 44885,
+    "swings": 964,
+    "casts": 205,
+    "dodges": 179,
+    "heavies": 26,
+    "roars": 13,
+    "jumps": 125,
+    "drinks": 5,
+    "films": 5,
+    "metres": 8918
+   },
+   "said": [
+    "1004s walking to corner 1 (232, 2) took over 150 s | {\"at\":[79.3,37.3,13.4],\"health\":\"340/340\",\"alive\":true,\"level\":8,\"coins\":"
+   ]
+  }
+ ],
+ "turned": []
+}
