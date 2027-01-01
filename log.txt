@@ -1,0 +1,16 @@
+ok   title (6 s played in 14 s) {} {"steps":173,"films":1}
+ok   first fight (29 s played in 24 s) {"weapon":"Emberbrand","dug":0} {"steps":873,"swings":19,"casts":12,"dodges":6,"roars":1,"metres":202}
+  ... anything goes, 45 s: 3958 steps, {"at":[-92.6,34.2,-16.4],"health":"240/240","alive":true,"level":3,"coins":63,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 6638 steps, {"at":[-146.7,27.9,-33.9],"health":"240/240","alive":true,"level":3,"coins":63,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (227 s played in 102 s) {"where":"home","acts":373,"buttons":82,"panels":"Settings WorldManager BuildingTools Inventory FieldGuide LandMap QuestLog Powers Credits Achievements Controls","falls":0} {"steps":6874,"metres":1450}
+       54s presses anything at home
+ok   save and reload (20 s played in 18 s) {"moved":0} {}
+page.evaluate: Stuck: the game took the hero out of rock 4 times in 6 s: they are held | {"at":[-173.1,12.2,-17.8],"health":"240/240","alive":true,"level":3,"coins":63,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+    at fail (<anonymous>:5757:10)
+    at unheld (<anonymous>:5816:28)
+    at step (<anonymous>:5868:32)
+    at async Object.fight (<anonymous>:6112:6)
+    at async eval (eval at evaluate (:377:30), <anonymous>:1:15)
+    at async <anonymous>:388:23
+
+robot (touch, dice 2617, land 204518522784): 4 of 4 legs, 5 min of play in 2.6 min
