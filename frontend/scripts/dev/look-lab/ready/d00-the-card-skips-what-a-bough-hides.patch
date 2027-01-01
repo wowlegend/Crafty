@@ -69,10 +69,10 @@ index ce8e01fe36..12c1719c4f 100644
          painter.uniforms.tick.value = (painter.uniforms.tick.value + 1) % 64;
        } else for (const d of dealt) if (d.count > 0) want(d.shape, d.level); // grown while the leaves are on their way
 diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
-index f77771a1bc..92475d8aef 100644
+index f4fd2f58cc..a58d16ccdd 100644
 --- a/frontend/src/render/trees/growTree.ts
 +++ b/frontend/src/render/trees/growTree.ts
-@@ -871,6 +871,20 @@ export function growTree(kind: TreeKind, variant: number, level: number, apart =
+@@ -850,6 +850,20 @@ export function growTree(kind: TreeKind, variant: number, level: number, apart =
    sitting = sits;
    try { return grown(() => grow(level, variant), apart); } finally { sitting = false; }
  }
@@ -93,7 +93,7 @@ index f77771a1bc..92475d8aef 100644
  /** What `grow` grows, as growTree gives it. */
  export function grown(grow: () => Tree, apart = false) {
    wantsTwigs = apart;
-@@ -878,5 +892,5 @@ export function grown(grow: () => Tree, apart = false) {
+@@ -857,5 +871,5 @@ export function grown(grow: () => Tree, apart = false) {
    wantsTwigs = false;
    let height = 0, reach = 0;
    for (let i = 0; i < a.place.length; i += 5) { height = Math.max(height, a.place[i + 1]); reach = Math.max(reach, Math.hypot(a.place[i], a.place[i + 2])); }
@@ -321,7 +321,7 @@ index 044c21de88..f8acc45269 100644
    });
  });
 diff --git a/frontend/tests/render/trees.test.js b/frontend/tests/render/trees.test.js
-index 4eb7c9f718..b65bec7bef 100644
+index 4eb7c9f718..0fafe2c6fb 100644
 --- a/frontend/tests/render/trees.test.js
 +++ b/frontend/tests/render/trees.test.js
 @@ -221,6 +221,14 @@ it('the great trees in sight are looked for once: whoever flies over the land as
@@ -331,7 +331,7 @@ index 4eb7c9f718..b65bec7bef 100644
 +describe('a tree without its leaves', () => {
 +  it('is whole where all its wood faces outward, and then its back is never drawn', () => {
 +    const whole = Object.keys(VARIANTS).filter((kind) => [0, 1].every((level) => growTree(kind, 0, level, true).whole));
-+    expect(whole).toEqual(['oak', 'birch', 'maple', 'pine', 'jungle', 'acacia', 'willow', 'palm', 'sapling', 'coral', 'coralbare']);
++    expect(whole).toEqual(['oak', 'birch', 'maple', 'pine', 'jungle', 'acacia', 'willow', 'palm', 'sapling', 'bamboo', 'coral', 'coralbare']);
 +    expect(growTree('oak', 0, 0).whole, 'with its leaves on cards').toBe(false);
 +  });
 +});

@@ -1069,3 +1069,16 @@ index 2fbb60fe67..298f61205a 100644
      const now = made('2026-12-31T06:00:00.000Z'), later = load(now);
      expect(load({ ...buildSaveData(useGameStore.getState()), created_at: '2026-12-30T12:00:00.000Z' }), 'once it is said it stays').toBe(later);
      expect([seed, later].map((s) => load(joinedSave(now, worldPart(save(s)), { x: 0, y: 60, z: 0 }, 'slot')))).toEqual([seed, later]);
+diff --git a/frontend/tests/render/torrentsView.test.tsx b/frontend/tests/render/torrentsView.test.tsx
+index 6b2b3f835b..9fb4e808ed 100644
+--- a/frontend/tests/render/torrentsView.test.tsx
++++ b/frontend/tests/render/torrentsView.test.tsx
+@@ -8,7 +8,7 @@ const asked = vi.hoisted((): string[] => []);
+ vi.mock('@react-three/fiber', () => import('@react-three/fiber/dist/react-three-fiber.esm.js' as string));
+ vi.mock('../../src/utils/helpers.ts', () => ({ helper: () => ({
+   onmessage: null as ((e: unknown) => void) | null, onerror: null,
+-  postMessage(square: { cx: number; cz: number }) { asked.push(`${square.cx}_${square.cz}`); this.onmessage?.({ data: { ...square, fall: null } }); },
++  postMessage(square: { cx: number; cz: number }) { asked.push(`${square.cx}_${square.cz}`); this.onmessage?.({ data: { ...square, made: [] } }); },
+   terminate() {},
+ }) }));
+ vi.stubGlobal('Worker', class {});

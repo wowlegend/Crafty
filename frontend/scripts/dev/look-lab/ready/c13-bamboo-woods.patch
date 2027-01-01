@@ -1,0 +1,708 @@
+diff --git a/docs/superpowers/decisions.d/2027-01-01-bamboo-woods.md b/docs/superpowers/decisions.d/2027-01-01-bamboo-woods.md
+new file mode 100644
+index 0000000000..e56669ec68
+--- /dev/null
++++ b/docs/superpowers/decisions.d/2027-01-01-bamboo-woods.md
+@@ -0,0 +1,12 @@
++# Bamboo woods
++
++Every wood in the game was a wood of broad crowns or of firs. Here and there in the green lands there is now one of nothing but bamboo: canes as tall as an oak and no thicker than an arm, jade
++with a pale bloom under each joint, close together, with ways five metres wide winding through under a roof of light leaves. In the first world one lies on the trail from the village to the
++broken mountain, 120 metres out, so nobody misses it.
++
++- **A kind of tree like the others** (`render/trees/bamboo.ts`, grown by `growTree.ts`): one tree is a stool of four to six canes, so the forest draws, culls, fells and remembers it as it does any other. Near by
++  its leaves are real ones (`sward/twigs.ts` BAMBOO); from afar it wears the acacia's picture. No new picture is loaded.
++- **Where it stands** (`world/bambooWoods.ts`) is one slow noise over the green lands, some three in a hundred metres of them, and only in worlds whose seed says HOLLOWED. A saved world gets the
++  word when it is loaded, unless somebody built or dug where a wood or the island would stand (`worldMint.ts` `free`).
++- Old leaves lie under it in place of tall grass, leaves come down in it, and the canes knock together when the wind blows (`audio/drips.ts` KNOCKS).
++- `render/trees/vectors.ts` holds the arithmetic that `growTree.ts` and its neighbours share.
+diff --git a/frontend/src/audio/drips.ts b/frontend/src/audio/drips.ts
+index 885c3fb18f..9c7f1ab2d0 100644
+--- a/frontend/src/audio/drips.ts
++++ b/frontend/src/audio/drips.ts
+@@ -1,24 +1,24 @@
+-// drips.ts: water that falls from a cave's roof, now and then, near and far (render/SpatialAudioController.ts plays it, and the cave answers it).
++// drips.ts: what is heard now and then, near and far: water that falls from a cave's roof, and canes that knock together in a bamboo wood
++// (render/SpatialAudioController.ts plays them, and the cave answers).
+ import type { Point } from '../types/place.ts';
+ 
+-/** From one drop to the next, seconds, as it comes out over many: a drop is as likely at one moment as at any other, so two may fall together and
+- *  then none for half a minute. */
+-const MEAN_S = 7;
+-const NEAR_M = 3, FAR_M = 16, UNDER_EAR_M = 1;
++/** From one to the next, seconds, as it comes out over many: a drop is as likely at one moment as at any other, so two may fall together and
++ *  then none for half a minute. How far off and how high over the ear, metres; and how fast it is played. */
++export const DRIPS = { mean: 7, near: 3, far: 16, up: -1, slow: 1.1, quick: 2 }, KNOCKS: typeof DRIPS = { mean: 2.4, near: 3, far: 20, up: 3, slow: 0.72, quick: 1.3 };
+ /** How far off one is still whole: over a step of one's own near by, and hardly there at the far end. */
+ export const DROP_WHOLE_M = 2;
+ 
+ const drop = { at: { x: 0, y: 0, z: 0 }, rate: 1 };
+ /** Asked each frame, `dt` seconds on in a cave, with the ear at `ear`: the drop that falls now, the same object every time, or null. */
+-export function makeDrips(random = Math.random) {
+-  const gap = () => -MEAN_S * Math.log(1 - random());
++export function makeDrips(random = Math.random, { mean, near, far: most, up, slow, quick } = DRIPS) {
++  const gap = () => -mean * Math.log(1 - random());
+   let left = gap();
+   return (dt: number, ear: Readonly<Point>): Readonly<typeof drop> | null => {
+     if (!(dt > 0) || (left -= dt) > 0) return null;
+     left = gap();
+-    const way = random() * Math.PI * 2, far = NEAR_M + (FAR_M - NEAR_M) * random();
+-    Object.assign(drop.at, { x: ear.x + Math.cos(way) * far, y: ear.y - UNDER_EAR_M, z: ear.z + Math.sin(way) * far });
+-    drop.rate = 1.1 + 0.9 * random();
++    const way = random() * Math.PI * 2, far = near + (most - near) * random();
++    Object.assign(drop.at, { x: ear.x + Math.cos(way) * far, y: ear.y + up, z: ear.z + Math.sin(way) * far });
++    drop.rate = slow + (quick - slow) * random();
+     return drop;
+   };
+ }
+diff --git a/frontend/src/audio/synthVoices.ts b/frontend/src/audio/synthVoices.ts
+index 4b1f6b6457..f2a9a1e6e6 100644
+--- a/frontend/src/audio/synthVoices.ts
++++ b/frontend/src/audio/synthVoices.ts
+@@ -63,6 +63,11 @@ export const VOICES = {
+     const beat = (t: number, f: number, loud: number) => (t < 0 ? 0 : Math.sin(TAU * f * t) * Math.exp(-t * 22) * loud);
+     return synth(ctx, 0.45, (t) => (beat(t, 58, 0.85) + beat(t - 0.16, 52, 0.6)) * 0.7);
+   },
++  // Two canes of bamboo touch in the wind: hollow, and gone at once, and often once more.
++  cane: (ctx: BaseAudioContext) => {
++    const knock = (t: number, f: number, loud: number) => (t < 0 ? 0 : loud * Math.min(t * 900, 1) * (Math.sin(TAU * f * t) * Math.exp(-t * 26) + 0.5 * Math.sin(TAU * f * 2.74 * t) * Math.exp(-t * 48) + 0.22 * Math.sin(TAU * f * 5.2 * t) * Math.exp(-t * 90)));
++    return synth(ctx, 0.5, (t) => (knock(t, 430, 0.9) + knock(t - 0.13, 455, 0.45)) * 0.34);
++  },
+   // Three bells up a major chord.
+   dawnChime: (ctx: BaseAudioContext) => synth(ctx, 1, (time) => [C5, E5, G5].reduce((sum, f, n) => {
+     const t = time - n * 0.16;
+diff --git a/frontend/src/render/SkyLife.tsx b/frontend/src/render/SkyLife.tsx
+index f3e5472934..6d066d32f1 100644
+--- a/frontend/src/render/SkyLife.tsx
++++ b/frontend/src/render/SkyLife.tsx
+@@ -20,9 +20,10 @@ import { cloudMap } from './cloudMapNode.ts';
+ import { rangeOver } from './rangeLook.ts';
+ import type { Vec3 } from '../types/nodes.ts';
+ import { AirLife } from './airNode.ts';
++import { bambooAt, canesMayStand } from '../world/bambooWoods.ts';
+ import { climateNoise, lawHere, surfaceBlockAt } from '../world/climate.ts';
+ import { bloomOver, newBloom } from '../world/blooms.ts';
+-import type { BiomeName } from '../world/biomeTable.ts';
++import { BIOMES, type BiomeName } from '../world/biomeTable.ts';
+ import { LAIR_SITE } from '../world/heightAt.ts';
+ import { ruinsHere } from './trees/ruinsHere.ts';
+ 
+@@ -70,6 +71,8 @@ export function SkyLife() {
+         const much = kind === 'eldertree' || kind === 'temple' ? 1 - THREE.MathUtils.smoothstep(Math.hypot(x - camera.position.x, z - camera.position.z), 45, 110) : 0;
+         if (much > place.shed.much) place.shed = { much, colour: leaf };
+       }
++      const canes = canesMayStand(BIOMES[here.biome].flora) ? bambooAt(climateNoise(), camera.position.x, camera.position.z) : 0;
++      if (canes > 0) { place.leafy = 1; place.shed = { much: 0.45 * canes, colour: '#C6CE6A' }; }
+       if (lawLook.bloom.value) place.shed = { much: 1, colour: '#FFC2DA' };
+       if (lawHere() === 'caps') place.shed = { much: 0.6, colour: '#F0E2FF' }; // their spores
+       if (lawHere() === 'deep') place.shed = { much: 0.35, colour: '#DDFBF4' }; // what sinks through a sea
+diff --git a/frontend/src/render/SpatialAudioController.ts b/frontend/src/render/SpatialAudioController.ts
+index dca934c3f9..5e3e92435a 100644
+--- a/frontend/src/render/SpatialAudioController.ts
++++ b/frontend/src/render/SpatialAudioController.ts
+@@ -11,13 +11,15 @@ import { makeEar } from '../audio/ear.ts';
+ import { inTheDark } from '../world/caves/eyeLight.ts';
+ import { ROOF_M, easeShelter, feelShelter, shelter, type Shelter } from '../audio/shelter.ts';
+ import { inCave } from '../audio/biomeAmbience.ts';
+-import { DROP_WHOLE_M, makeDrips } from '../audio/drips.ts';
++import { DROP_WHOLE_M, KNOCKS, makeDrips } from '../audio/drips.ts';
+ import { wallsBetween } from '../audio/wallsBetween.ts';
+ import { whenMoved } from '../audio/whenMoved.ts';
+ import { playerPoint } from '../game/playerPoint.ts';
+ import { movesAbout } from '../game/movingGround.ts';
+ import { realDelta, worldDelta } from '../game/worldClock.ts';
+-import { surfaceBlockUnderfoot } from '../world/climate.ts';
++import { bambooAt } from '../world/bambooWoods.ts';
++import { climateNoise, surfaceBlockUnderfoot } from '../world/climate.ts';
++import { WIND_CALM, wind } from './wind.ts';
+ import { grownColliders } from '../world/chop.ts';
+ import type { PlaySpatial } from '../audio/voiceNames.ts';
+ import type { Point } from '../types/place.ts';
+@@ -53,7 +55,7 @@ const SpatialAudioController = () => {
+   const wetGainRef = useRef<GainNode | null>(null);
+   const activeSpatialSoundsRef = useRef<Playing[]>([]);
+   const playerRigidBodyRef = useGameStore(state => state.playerRigidBodyRef);
+-  const [dripsIn] = useState(makeDrips);
++  const [dripsIn] = useState(() => makeDrips()), [knocksIn] = useState(() => makeDrips(Math.random, KNOCKS));
+   const sheltered = useRef({ due: 0, to: { roof: 0, deep: 0, rings: 0 } as Shelter });
+   /** What is over the player's head. A tree is no roof, nor is a hull or a giant going by. */
+   const shelterAt = (ear: Readonly<Point>) => {
+@@ -211,6 +213,10 @@ const SpatialAudioController = () => {
+       const { missionHere, submerged, playSpatialSound } = useGameStore.getState();
+       const drop = inCave(shelter) && !submerged && !missionHere ? dripsIn(worldDelta(frameDelta), playerPoint(camera.position)) : null;
+       if (drop) playSpatialSound?.('nibble', drop.at, drop.rate, DROP_WHOLE_M);
++      // In a bamboo wood the canes knock together, oftener the harder it blows.
++      const noise = climateNoise(), canes = !submerged && !missionHere && !inCave(shelter) ? bambooAt(noise, camera.position.x, camera.position.z) : 0;
++      const knock = canes > 0 ? knocksIn(worldDelta(frameDelta) * canes * (wind.strength / WIND_CALM), playerPoint(camera.position)) : null;
++      if (knock) playSpatialSound?.('cane', knock.at, knock.rate, 3 * DROP_WHOLE_M);
+ 
+       // Dynamic recursive raycasting audio occlusion calculations
+       const activeSounds = activeSpatialSoundsRef.current;
+diff --git a/frontend/src/render/sward/leafShaders.ts b/frontend/src/render/sward/leafShaders.ts
+index c922a88a78..c871138f69 100644
+--- a/frontend/src/render/sward/leafShaders.ts
++++ b/frontend/src/render/sward/leafShaders.ts
+@@ -18,7 +18,8 @@ const SORTS: readonly (readonly [long: number, wide: number, many: number, fold:
+   [0.107, 0.68, 96, 0.3, OAK], [0.096, 0.6, 96, 0.35, OVAL], [0.076, 0.86, 126, 0.25, DELTA], [0.124, 1.05, 82, 0.3, LOBED], [0.114, 1.05, 86, 0.3, LOBED], [0.19, 0.46, 86, 0.4, LONG], [0.125, 0.44, 96, 0.2, LONG], [0.21, 0.2, 96, 0.3, SHOOT], [0.24, 0.05, 96, 0.1, NEEDLE],
+   [0.21, 0.2, 96, 0.3, SHOOT], // and a fir's in the snow (LADEN)
+   [0.19, 0.8, 11, 0.3, DELTA], [0.3, 0.2, 26, 0.3, LONG], // a vine's and a willow's (STRANDS)
+-  [0.92, 0.07, 26, 0.5, LONG], // and a palm's
++  [0.92, 0.07, 26, 0.5, LONG], // a palm's
++  [0.155, 0.17, 46, 0.3, LONG], // and bamboo's
+ ];
+ const SORT_TABLE = `const SORT = array<vec4f, ${SORTS.length}>(${SORTS.map((q) => `vec4f(${q.slice(0, 4).join(', ')})`).join(', ')});`;
+ const outlineAt = (o: readonly number[], t: number) => { const f = t * 6, i = Math.min(5, Math.floor(f)); return o[i] + (o[i + 1] - o[i]) * (f - i); };
+@@ -72,7 +73,7 @@ fn swayed(w: vec3f, t: f32, phase: f32, limb: f32, sway: vec2f) -> vec3f { let b
+ `;
+ 
+ /** How much longer a cut leaf is, by its sort, so that it covers what the uncut one a level further off does: a crown stays as full as you walk up to it. */
+-const WHOLE = [1.13, 1.03, 1.01, 1.24, 1.24, 1, 0.96, 1.2, 1, 1.2, 1.01, 1, 1];
++const WHOLE = [1.13, 1.03, 1.01, 1.24, 1.24, 1, 0.96, 1.2, 1, 1.2, 1.01, 1, 1, 1];
+ /** A leaf near enough to be seen as one (the first two levels): the strip it is drawn on is cut to its own outline, and it has ribs and veins.
+  *  `at` is across and along it, in its lengths. Answers how light its green is there, and nought where it ends. */
+ const SHAPED = /* wgsl */ `
+diff --git a/frontend/src/render/sward/twigs.ts b/frontend/src/render/sward/twigs.ts
+index 87c839a3de..3f19886855 100644
+--- a/frontend/src/render/sward/twigs.ts
++++ b/frontend/src/render/sward/twigs.ts
+@@ -8,6 +8,8 @@ export const LEAFY: readonly number[] = [LAYER.broad, LAYER.broad2, LAYER.birch,
+ export const LADEN = LEAFY.length;
+ /** And what hangs in strands: a vine's leaves, and a willow's; and a length of a palm's frond, a comb of long leaves. */
+ export const STRANDS: Readonly<Record<number, number>> = { [LAYER.vine]: LADEN + 1, [LAYER.willow]: LADEN + 2, [LAYER.frond]: LADEN + 3 };
++/** After the frond: bamboo's narrow leaves, for a twig that says so (`leaf`), whatever picture it wears from afar. */
++export const BAMBOO = LADEN + 4;
+ export const TWIG_WORDS = 9;
+ 
+ type V3 = readonly number[];
+@@ -20,6 +22,8 @@ export interface Twig {
+   sway: V3; through: number;
+   /** Whether snow lies on it. */
+   laden?: boolean;
++  /** Which leaves it has where that isn't said by its picture. */
++  leaf?: number;
+ }
+ 
+ const float = new Float32Array(1), bits = new Uint32Array(float.buffer);
+@@ -33,8 +37,8 @@ const byte = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 255);
+ const four = (a: number, b: number, c: number, d: number) => (byte(a) | (byte(b) << 8) | (byte(c) << 16) | (byte(d) << 24)) >>> 0;
+ const root = (v: number) => Math.sqrt(Math.max(v, 0));
+ 
+-export function twigWords(out: number[], { at, stem, face, size, bow, col, ao, crown, hue, layer, sway, through, laden }: Twig) {
++export function twigWords(out: number[], { at, stem, face, size, bow, col, ao, crown, hue, layer, sway, through, laden, leaf }: Twig) {
+   const [u, v] = oct(crown);
+   out.push(f32(at[0]), f32(at[1]), f32(at[2]), (half(size) | (half(bow) << 16)) >>> 0, octed(stem), octed(face), four(root(col[0]), root(col[1]), root(col[2]), ao),
+-    four(u * 0.5 + 0.5, v * 0.5 + 0.5, hue * 0.5 + 0.5, (laden ? LADEN : STRANDS[layer] ?? LEAFY.indexOf(layer)) / 255), four(sway[0], sway[1] / 2, sway[3], through / 1.5));
++    four(u * 0.5 + 0.5, v * 0.5 + 0.5, hue * 0.5 + 0.5, (leaf ?? (laden ? LADEN : STRANDS[layer] ?? LEAFY.indexOf(layer))) / 255), four(sway[0], sway[1] / 2, sway[3], through / 1.5));
+ }
+diff --git a/frontend/src/render/trees/bamboo.ts b/frontend/src/render/trees/bamboo.ts
+new file mode 100644
+index 0000000000..1273cc430a
+--- /dev/null
++++ b/frontend/src/render/trees/bamboo.ts
+@@ -0,0 +1,74 @@
++// A stool of bamboo: a handful of canes as tall as an oak and no thicker than an arm, ringed at every joint, that lean apart, bow over at their
++// tops and carry their leaves in light plumes from half their height up. PURE and seeded, grown by growTree.ts.
++import { BAMBOO } from '../sward/twigs.ts';
++import { LAYER } from './leafLayers.ts';
++import { TAU, add, along, clamp01, cross, hex, len, lerp, mix3, norm, smooth, sub, type V3 } from './vectors.ts';
++import type { Leaf, Tree } from './growTree.ts';
++
++const LEAVES: Leaf = { deep: hex('#35622A'), body: hex('#74A436'), tip: hex('#C3D263') };
++/** A cane's skin when it is young, grown and old; the bloom under a joint, and the joint. */
++const YOUNG = hex('#6FB062'), GROWN = hex('#8DB350'), OLD = hex('#C6B65E'), BLOOM = hex('#DDE8CF'), JOINT = hex('#4F6530');
++/** Of each stool: how tall its canes stand, metres. */
++const STOOLS: readonly (readonly number[])[] = [[12.6, 11.2, 13.4, 9.6, 12, 10.4], [13.8, 12.2, 10.6, 13, 11.6], [11.4, 12.8, 10.2, 13.6, 9, 12.1], [14.4, 11.8, 12.9, 10.8]];
++export const STOOL_KINDS = STOOLS.length;
++
++interface Cane { line: V3[]; girth: number; skin: V3; phase: number }
++
++/** The rings of a cane, from under the ground to its tip: at each joint a dark lip with a pale bloom below it, near by; from afar only its bow. */
++function cane(t: Tree, { line, girth, skin, phase }: Cane) {
++  const { m, level } = t, long = line.slice(1).reduce((l, p, i) => l + len(sub(p, line[i]!)), 0), sides = [6, 4, 3][level]!;
++  const rings: [at: number, wide: number, colour: V3][] = [[0, 1.05, skin]];
++  if (level === 2) for (const u of [0.35, 0.6, 0.82]) rings.push([u, 1, skin]);
++  else for (let up = 0.55, i = 0; up < long * 0.94; i++) {
++    const u = up / long, close = level === 0 && up < 5;
++    if (close) rings.push([u - 0.055 / long, 0.99, skin], [u - 0.022 / long, 1, mix3(skin, BLOOM, 0.75)]);
++    if (i % (level === 0 ? (up < 9 ? 1 : 2) : 3) === 0) rings.push([u, 1.17, mix3(JOINT, skin, 0.15)]);
++    up += lerp(0.27, 0.5, smooth(0, 3.5, up)) * lerp(1, 0.7, smooth(0.5, 1, u));
++  }
++  rings.push([1, 1, skin]);
++  const first = m.count;
++  let side: V3 = [1, 0, 0];
++  for (const [u, wide, colour] of rings) {
++    const c = along(line, u), d = norm(sub(along(line, Math.min(1, u + 0.01)), along(line, Math.max(0, u - 0.01)))), r = girth * wide * lerp(1, 0.12, u ** 1.5);
++    side = norm(sub(side, [d[0]! * dotOf(side, d), d[1]! * dotOf(side, d), d[2]! * dotOf(side, d)]));
++    const other = cross(d, side), sky = lerp(0.42, 1, t.sky(c, 0.5)) * lerp(0.62, 1, smooth(-0.1, 1.6, c[1]!));
++    for (let s = 0; s <= sides; s++) {
++      const a = (s % sides) / sides * TAU, out = [0, 1, 2].map((k) => side[k]! * Math.cos(a) + other[k]! * Math.sin(a));
++      m.vert(add(c, out, r), out, s / sides, u * long * 0.5, colour, clamp01(sky), [t.bend(c[1]!), 0.5 * u * u, 0, phase], LAYER.barkSmooth, 0, 0);
++    }
++  }
++  for (let i = 0; i + 1 < rings.length; i++) for (let s = 0; s < sides; s++) {
++    const a = first + i * (sides + 1) + s, b = a + sides + 1;
++    m.i.push(a, a + 1, b, a + 1, b + 1, b);
++  }
++}
++const dotOf = (a: V3, b: V3) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
++
++export function bamboo(t: Tree, v: number) {
++  const { r } = t, tall = STOOLS[v]!, off = r() * TAU;
++  t.H = Math.max(...tall);
++  const canes = tall.map((H, i): Cane => {
++    const a = off + (i * TAU) / tall.length + (r() - 0.5) * 0.7, d = i === 0 ? 0.06 : 0.3 + 0.26 * r(), x = Math.cos(a) * d, z = Math.sin(a) * d, b = a + (r() - 0.5) * 1.1, out = 0.7 + 1.3 * r(), age = r();
++    const on = (up: number, off_: number): V3 => [x + Math.cos(b) * off_, H * up, z + Math.sin(b) * off_];
++    return {
++      line: [[x, -0.5, z], on(0.02, 0), on(0.3, out * 0.05), on(0.56, out * 0.2), on(0.8, out * 0.56), on(0.95, out * 1.05), on(0.985, out * 1.6)],
++      girth: 0.05 + 0.028 * r(), skin: age < 0.3 ? mix3(YOUNG, GROWN, age * 2) : age < 0.82 ? mix3(YOUNG, GROWN, 0.6 + 0.4 * r()) : mix3(GROWN, OLD, 0.5 + 0.5 * r()), phase: r(),
++    };
++  });
++  for (const { line, phase } of canes) {
++    const n = 7, start = 0.4 + 0.12 * r(), turn = r() * TAU;
++    for (let i = 0; i < n; i++) {
++      // Its branches stand to one side and then to the other, longest a third of the way up its leaves.
++      const k = i / (n - 1), u = lerp(start, 0.985, k), p = along(line, u), a = turn + i * 2.6, reach = lerp(0.78, 0.12, k ** 1.4) * (0.8 + 0.4 * r()), q = lerp(0.86, 0.5, k) * (0.85 + 0.3 * r());
++      t.mass([p[0]! + Math.cos(a) * reach, p[1]! + 0.16 - 0.2 * k, p[2]! + Math.sin(a) * reach], [q, q * 0.66, q], 0.8);
++      const b = t.masses.at(-1)!;
++      b.hub = along(line, u - 0.03); b.phase = (phase + k * 0.3) % 1;
++      if (t.level === 0) t.tube([b.hub, add(mix3(b.hub, b.c, 0.5), [0, 0.1, 0]), b.c], (w) => lerp(0.013, 0.005, w), { sides: 3, rings: 2, swing: 0.6, phase: b.phase, colour: () => GROWN });
++    }
++  }
++  for (const c of canes) cane(t, c);
++  // From afar more and smaller cards than another tree's: on its own they made round heads of its plumes.
++  const far = t.level === 2;
++  t.crown({ layers: [LAYER.acacia], leaf: BAMBOO, ...LEAVES, per: 2.5, size: far ? 0.58 : 0.78, lift: 0.05, hang: 0.85, flat: 0.3, inner: 0.15, bendTo: 0.3, through: 1.35, swing: 1.5, vary: 0.6, wood: 0, each: far ? 6 : 4 });
++  return t;
++}
+diff --git a/frontend/src/render/trees/cutTree.ts b/frontend/src/render/trees/cutTree.ts
+index 3c0c7d1481..a896d549ea 100644
+--- a/frontend/src/render/trees/cutTree.ts
++++ b/frontend/src/render/trees/cutTree.ts
+@@ -11,7 +11,7 @@ type Rgb = readonly [number, number, number];
+ /** Fresh wood, linear: under the bark, and at the heart. */
+ const PALE: Rgb = [0.95, 0.68, 0.36], HEART: Rgb = [0.6, 0.34, 0.14];
+ const WOODS: Partial<Record<TreeKind, readonly [Rgb, Rgb]>> = {
+-  birch: [[0.8, 0.66, 0.42], [0.55, 0.38, 0.18]], snag: [[0.42, 0.34, 0.25], [0.2, 0.14, 0.09]], jungle: [[0.66, 0.4, 0.2], [0.34, 0.13, 0.06]],
++  birch: [[0.8, 0.66, 0.42], [0.55, 0.38, 0.18]], bamboo: [[0.7, 0.72, 0.4], [0.07, 0.06, 0.03]] /* hollow */, snag: [[0.42, 0.34, 0.25], [0.2, 0.14, 0.09]], jungle: [[0.66, 0.4, 0.2], [0.34, 0.13, 0.06]],
+   pine: [[0.78, 0.52, 0.22], [0.52, 0.24, 0.08]], snowpine: [[0.78, 0.54, 0.26], [0.5, 0.25, 0.1]], coral: [[0.8, 0.55, 0.45], [0.5, 0.25, 0.2]], coralbare: [[0.8, 0.55, 0.45], [0.5, 0.25, 0.2]],
+ };
+ const hash = (n: number) => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
+diff --git a/frontend/src/render/trees/forest.ts b/frontend/src/render/trees/forest.ts
+index 998c333af6..cd34178625 100644
+--- a/frontend/src/render/trees/forest.ts
++++ b/frontend/src/render/trees/forest.ts
+@@ -15,10 +15,10 @@ import { CARRIED, type CarriedTree } from './carriedTrees.ts';
+ export type TreeKind = keyof typeof VARIANTS;
+ const NATURE: Readonly<Record<TreeKind, readonly [lean: number, hue: number]>> = {
+   oak: [0.06, 0.55], birch: [0.05, 0.5], maple: [0.06, 0.6], pine: [0.025, 0.35], snowpine: [0.025, 0.25], jungle: [0.05, 0.45], acacia: [0.05, 0.4],
+-  willow: [0.04, 0.4], palm: [0.05, 0.4], snag: [0.08, 0.2], sapling: [0.08, 0.7], bigcap: [0.03, 0.5], stool: [0.05, 0.5], great: [0.01, 0.2], coral: [0.02, 0], coralbare: [0.02, 0],
++  willow: [0.04, 0.4], palm: [0.05, 0.4], snag: [0.08, 0.2], sapling: [0.08, 0.7], bigcap: [0.03, 0.5], stool: [0.05, 0.5], bamboo: [0.04, 0.3], great: [0.01, 0.2], coral: [0.02, 0], coralbare: [0.02, 0],
+ };
+ /** Roughly how tall and how wide a kind stands, for the first look at whether it can be seen (growTree.js measures the rest). */
+-const SPAN: Readonly<Record<TreeKind, readonly [tall: number, wide: number]>> = { oak: [10.8, 6.6], birch: [13, 4], maple: [9.2, 6], pine: [15.2, 4.8], snowpine: [15.2, 4.5], jungle: [18.2, 7.3], acacia: [8.8, 5.8], willow: [9.3, 5.6], palm: [10.7, 5.2], snag: [8.2, 4.2], sapling: [4.1, 2], bigcap: [10.8, 4.2], stool: [1.6, 1.8], great: [34.6, 18.4], coral: [9.6, 6.4], coralbare: [9.6, 6.4] };
++const SPAN: Readonly<Record<TreeKind, readonly [tall: number, wide: number]>> = { oak: [10.8, 6.6], birch: [13, 4], maple: [9.2, 6], pine: [15.2, 4.8], snowpine: [15.2, 4.5], jungle: [18.2, 7.3], acacia: [8.8, 5.8], willow: [9.3, 5.6], palm: [10.7, 5.2], snag: [8.2, 4.2], sapling: [4.1, 2], bigcap: [10.8, 4.2], stool: [1.6, 1.8], bamboo: [14.8, 4.8], great: [34.6, 18.4], coral: [9.6, 6.4], coralbare: [9.6, 6.4] };
+ 
+ /** One tree as the forest keeps it. */
+ export interface Tree extends Point {
+diff --git a/frontend/src/render/trees/growTree.ts b/frontend/src/render/trees/growTree.ts
+index f77771a1bc..f4fd2f58cc 100644
+--- a/frontend/src/render/trees/growTree.ts
++++ b/frontend/src/render/trees/growTree.ts
+@@ -8,32 +8,16 @@
+ // shuffled list, so a tree keeps its outline as it crosses from one to the next.
+ //
+ // PURE and seeded: a (kind, variant, level) is the same arrays every time. render/trees/treeModels.job.ts runs it.
++import { bamboo, STOOL_KINDS } from './bamboo.ts';
+ import { LAYER, rng } from './leafLayers.ts';
+ import { CAPS } from '../../world/caps.ts';
+ import { LEAFY, STRANDS, twigWords } from '../sward/twigs.ts';
++import { TAU, add, along, clamp01, cross, dot, hex, len, lerp, mix3, norm, smooth, sub, times, type V3 } from './vectors.ts';
+ 
+-const TAU = Math.PI * 2;
+-/** A place, a direction or a colour in linear light. */
+-export type V3 = readonly number[];
+ export type Leaf = { deep: V3; body: V3; tip: V3 };
+ type Bark = { layer: number; moss: number; colour: V3; tile: number; stretch: number; open?: number; heart?: V3 };
+ /** A round mass of leaves: its middle, its three radii, how thick it is, where its sway starts, and where its branches do. */
+ type Mass = { c: V3; r: V3; density: number; phase: number; hub?: V3 };
+-export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+-const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
+-const smooth = (a: number, b: number, v: number) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+-export const add = (a: V3, b: V3, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+-const sub = (a: V3, b: V3) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+-const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+-const cross = (a: V3, b: V3) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+-const len = (a: V3) => Math.hypot(a[0], a[1], a[2]);
+-export const norm = (a: V3) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+-const times = (a: V3, k: number) => [a[0] * k, a[1] * k, a[2] * k];
+-export const mix3 = (a: V3, b: V3, t: number) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+-
+-/** An sRGB hex as linear light. */
+-export const hex = (h: string) => [1, 3, 5].map((i: number) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+-
+ /** How a level thins the crown: the share of the cards it keeps, how much each grows to cover for the rest, and how many
+  *  leaf clusters a card then holds across, so a leaf is a leaf's size at every distance. */
+ export const LEVELS = Object.freeze([{ keep: 1, grow: 1, across: 1 }, { keep: 0.46, grow: 1.32, across: 1 }, { keep: 0.32, grow: 1.62, across: 2 }]);
+@@ -79,12 +63,6 @@ class Mesh {
+   }
+ }
+ 
+-/** A point along a list of points, `t` 0 to 1, with a soft curve through them (Catmull-Rom). */
+-export function along(pts: readonly V3[], t: number) {
+-  const n = pts.length - 1, f = clamp01(t) * n, i = Math.min(n - 1, Math.floor(f)), k = f - i;
+-  const a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[Math.min(n, i + 2)];
+-  return [0, 1, 2].map((x) => 0.5 * (2 * b[x] + (c[x] - a[x]) * k + (2 * a[x] - 5 * b[x] + 4 * c[x] - d[x]) * k * k + (3 * b[x] - a[x] - 3 * c[x] + d[x]) * k * k * k));
+-}
+ 
+ export class Tree {
+   m = new Mesh();
+@@ -183,9 +161,9 @@ export class Tree {
+    * tips); `lift` how far a twig turns up from its branch, `hang` how far it and its branch bow down, `flat` 1 for leaves
+    * held level.
+    */
+-  crown({ layers, deep, body, tip, per, size, lift = 0.25, hang = 0.3, flat = 0.45, inner = 0.42, bendTo = 0.4, through = 1, swing = 1, vary = 0.5, wood = 0.02, each = 6 }: Leaf & {
++  crown({ layers, deep, body, tip, per, size, lift = 0.25, hang = 0.3, flat = 0.45, inner = 0.42, bendTo = 0.4, through = 1, swing = 1, vary = 0.5, wood = 0.02, each = 6, leaf }: Leaf & {
+     layers: readonly number[]; per: number; size: number; lift?: number; hang?: number; flat?: number; inner?: number; bendTo?: number; through?: number;
+-    swing?: number; vary?: number; wood?: number; each?: number;
++    swing?: number; vary?: number; wood?: number; each?: number; /** Which leaves its twigs have, where their picture doesn't say (sward/twigs.ts). */ leaf?: number;
+   }) {
+     const { r } = this;
+     const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+@@ -235,7 +213,7 @@ export class Tree {
+       if (this.twigs && LEAFY.includes(c.layer)) {
+         const p = add(c.at, c.stem, c.size * 0.55), nb = norm([(p[0] - c.b.c[0]) / c.b.r[0] ** 2, (p[1] - c.b.c[1]) / c.b.r[1] ** 2, (p[2] - c.b.c[2]) / c.b.r[2] ** 2]), n3 = norm(add(mix3(nb, norm(sub(p, heart)), bendTo), c.face, 0.14));
+         const lit = clamp01(0.5 + 0.5 * n3[1]) * smooth(0.45, 1, c.k), ao = clamp01(sky);
+-        twigWords(this.twigs, { ...c, crown: n3, ao, col: mix3(mix3(deep, body, smooth(0.02, 0.4, ao)), tip, clamp01(lit * lit * smooth(0.35, 0.9, ao) * 0.62 + c.hue * 0.22 + 0.06)), sway: [this.bend(p[1]), swing * (0.35 + 0.65 * c.k), 0, (c.b.phase + c.phase * 0.12) % 1], through: through * lerp(0.45, 1, sky) });
++        twigWords(this.twigs, { ...c, leaf, crown: n3, ao, col: mix3(mix3(deep, body, smooth(0.02, 0.4, ao)), tip, clamp01(lit * lit * smooth(0.35, 0.9, ao) * 0.62 + c.hue * 0.22 + 0.06)), sway: [this.bend(p[1]), swing * (0.35 + 0.65 * c.k), 0, (c.b.phase + c.phase * 0.12) % 1], through: through * lerp(0.45, 1, sky) });
+         continue;
+       }
+       const first = this.m.count;
+@@ -616,6 +594,7 @@ const GROW: Record<TreeKind, (level: number, v: number) => Tree> = {
+     t.crown({ layers: [LAYER.broad2, LAYER.birch], ...LEAF.sapling, per: 5, size: 0.62, inner: 0.2, through: 1.15, swing: 1.6, wood: 0.012, each: 4 });
+     return t;
+   },
++  bamboo: (level: number, v: number) => bamboo(new Tree(level, 1201 + v * 67, BARK.jungle), v),
+   bigcap: (level: number, v: number) => mushroom('bigcap', level, v),
+   stool: (level: number, v: number) => mushroom('stool', level, v),
+   // The great tree: one in a valley, seen across it, old as the hills. The fourth is gold, and stands on the Isleback alone (world/islebackWood.ts).
+@@ -858,7 +837,7 @@ function threads(t: Tree, n: number, from: (a: number) => V3, longest: number, c
+ }
+ 
+ /** Every kind that can be grown, and how many trees of each there are. */
+-export const VARIANTS = Object.freeze({ oak: 4, birch: 4, maple: 4, pine: 4, snowpine: 4, jungle: 3, acacia: 3, willow: 3, palm: 3, snag: 3, sapling: 3, bigcap: 3, stool: 2, great: 3, coral: 2, coralbare: 2 });
++export const VARIANTS = Object.freeze({ oak: 4, birch: 4, maple: 4, pine: 4, snowpine: 4, jungle: 3, acacia: 3, willow: 3, palm: 3, snag: 3, sapling: 3, bigcap: 3, stool: 2, bamboo: STOOL_KINDS, great: 3, coral: 2, coralbare: 2 });
+ export type TreeKind = keyof typeof VARIANTS;
+ 
+ /** While true a tree grows its leafy twigs apart from its mesh. */
+diff --git a/frontend/src/render/trees/ruins.ts b/frontend/src/render/trees/ruins.ts
+index 4e7d5f0f22..2f92226a38 100644
+--- a/frontend/src/render/trees/ruins.ts
++++ b/frontend/src/render/trees/ruins.ts
+@@ -2,7 +2,8 @@
+ // crown the stone tree still wears, what found the bridge's deck, and ivy. Each is grown in its landmark's own frame and
+ // dressed for the land it stands in, by the same arithmetic and in the same leaves as the forest's trees (growTree.ts).
+ // The numbers are the stones' own, from scripts/art/build-landmark.py. PURE and seeded.
+-import { BARK, LEAF, Tree, add, along, grown, hang, hex, lerp, type Leaf, type V3 } from './growTree.ts';
++import { BARK, LEAF, Tree, grown, hang, type Leaf } from './growTree.ts';
++import { add, along, hex, lerp, type V3 } from './vectors.ts';
+ import { LAYER } from './leafLayers.ts';
+ import { DRESSES, type Dress, type RuinKind } from './ruinsHere.ts';
+ 
+diff --git a/frontend/src/render/trees/vectors.ts b/frontend/src/render/trees/vectors.ts
+new file mode 100644
+index 0000000000..339bd41072
+--- /dev/null
++++ b/frontend/src/render/trees/vectors.ts
+@@ -0,0 +1,25 @@
++// The arithmetic that trees are grown by: places, directions and colours as three numbers. PURE.
++export const TAU = Math.PI * 2;
++/** A place, a direction or a colour in linear light. */
++export type V3 = readonly number[];
++export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
++export const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
++export const smooth = (a: number, b: number, v: number) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
++export const add = (a: V3, b: V3, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
++export const sub = (a: V3, b: V3) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
++export const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
++export const cross = (a: V3, b: V3) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
++export const len = (a: V3) => Math.hypot(a[0], a[1], a[2]);
++export const norm = (a: V3) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
++export const times = (a: V3, k: number) => [a[0] * k, a[1] * k, a[2] * k];
++export const mix3 = (a: V3, b: V3, t: number) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
++
++/** An sRGB hex as linear light. */
++export const hex = (h: string) => [1, 3, 5].map((i: number) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
++
++/** A point along a list of points, `t` 0 to 1, with a soft curve through them (Catmull-Rom). */
++export function along(pts: readonly V3[], t: number) {
++  const n = pts.length - 1, f = clamp01(t) * n, i = Math.min(n - 1, Math.floor(f)), k = f - i;
++  const a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[Math.min(n, i + 2)];
++  return [0, 1, 2].map((x) => 0.5 * (2 * b[x] + (c[x] - a[x]) * k + (2 * a[x] - 5 * b[x] + 4 * c[x] - d[x]) * k * k + (3 * b[x] - a[x] - 3 * c[x] + d[x]) * k * k * k));
++}
+diff --git a/frontend/src/render/wanderer/garden.ts b/frontend/src/render/wanderer/garden.ts
+index 10f8352948..86d8f80feb 100644
+--- a/frontend/src/render/wanderer/garden.ts
++++ b/frontend/src/render/wanderer/garden.ts
+@@ -1,6 +1,7 @@
+ // garden.ts: what grows on the Wanderer (world/wanderer.ts): on its back a red tree and a small wood, on its brow a tuft and from its chin a beard, and what hangs over the edges of
+ // the land it carries. Grown as the forest's trees are (render/trees/growTree.ts), and stood on the turf of its own body (sculpt.ts). PURE and seeded: a helper runs it.
+-import { BARK, LEAF, Tree, grown, growTree, hang, hex, type Leaf, type TreeKind } from '../trees/growTree.ts';
++import { BARK, LEAF, Tree, grown, growTree, hang, type Leaf, type TreeKind } from '../trees/growTree.ts';
++import { hex } from '../trees/vectors.ts';
+ import { LAYER } from '../trees/leafLayers.ts';
+ import type { Grown } from '../trees/treeGeometry.ts';
+ import type { Bone, sculpt } from './sculpt.ts';
+diff --git a/frontend/src/render/wanderer/turf.ts b/frontend/src/render/wanderer/turf.ts
+index 1e7f5012be..de02809d7c 100644
+--- a/frontend/src/render/wanderer/turf.ts
++++ b/frontend/src/render/wanderer/turf.ts
+@@ -1,6 +1,7 @@
+ // turf.ts: the grass and the flowers of the garden the Wanderer carries, for whoever is up there: blades in tufts over its breast and its hips, as leaves of its own trees' material
+ // (garden.ts). From the ground its turf is painted (look.ts). PURE and seeded: a helper runs it.
+-import { grown, hex, lerp, mix3, norm, Tree, BARK, type V3 } from '../trees/growTree.ts';
++import { grown, Tree, BARK } from '../trees/growTree.ts';
++import { hex, lerp, mix3, norm, type V3 } from '../trees/vectors.ts';
+ import { LAYER } from '../trees/leafLayers.ts';
+ import { BONES, type Bone, type sculpt } from './sculpt.ts';
+ 
+diff --git a/frontend/src/world/bambooWoods.test.ts b/frontend/src/world/bambooWoods.test.ts
+new file mode 100644
+index 0000000000..3da3bd0d55
+--- /dev/null
++++ b/frontend/src/world/bambooWoods.test.ts
+@@ -0,0 +1,38 @@
++import { describe, expect, it } from 'vitest';
++import { bambooAt, onWay } from './bambooWoods.ts';
++import { chunkOf } from './chunkLayout.ts';
++import { climateNoise, seedClimate } from './climate.ts';
++import { columnSurface } from './columnSurface.ts';
++import { plantChunk, type PlantedTree } from './treePlanting.ts';
++import { savedSeed } from './worldMint.ts';
++import { vegRandom } from './worldNoise.ts';
++import { FIRST_WORLD_SEED, HOLLOWED } from './worldSeed.ts';
++
++/** What stands between two corners of a world. */
++function trees(seed: number, [x0, z0]: readonly [number, number], [x1, z1]: readonly [number, number]) {
++  seedClimate(seed);
++  const noise2D = climateNoise(), hash = (x: number, z: number, salt: number) => vegRandom(seed, x, z, salt), out: PlantedTree[] = [];
++  const surfaceAt = (x: number, z: number) => { const s = columnSurface(noise2D, x, z); return { y: s.surfaceY, block: s.surfaceBlock }; };
++  for (let cx = chunkOf(x0); cx <= chunkOf(x1); cx++) for (let cz = chunkOf(z0); cz <= chunkOf(z1); cz++) out.push(...plantChunk({ noise2D, hash, cx, cz, surfaceAt }));
++  return out;
++}
++
++describe('the bamboo wood on the way to the broken mountain', () => {
++  const here = [[-60, -240], [60, -120]] as const, wood = trees(FIRST_WORLD_SEED, ...here), noise2D = climateNoise(), heart = wood.filter((t) => t.kind !== 'great' && bambooAt(noise2D, t.x, t.z) > 0.9);
++  it('is canes and nothing else round its one great tree, close together', () => {
++    expect(heart.length).toBeGreaterThan(200);
++    expect(new Set(heart.map((t) => t.kind))).toEqual(new Set(['bamboo']));
++    for (const t of heart) for (const o of heart) if (t !== o) expect(Math.hypot(t.x - o.x, t.z - o.z)).toBeGreaterThan(2);
++  });
++  it('leaves its ways open, and the trail from the village', () => {
++    for (const t of wood) if (t.kind === 'bamboo') expect(onWay(noise2D, t.x, t.z), `${t.x}, ${t.z}`).toBe(false);
++  });
++  it('rises in a saved world too, but not where somebody built', () => {
++    const saved = { worldSeed: FIRST_WORLD_SEED - HOLLOWED }, cane = heart[40]!;
++    expect(savedSeed(saved, [['3_52_4', 7]], { x: 0, z: 9 }).worldSeed).toBe(FIRST_WORLD_SEED);
++    expect(savedSeed(saved, [[`${cane.x}_50_${cane.z}`, 7]]).worldSeed).toBe(FIRST_WORLD_SEED - HOLLOWED);
++  });
++  it('stands in no world whose seed does not say so', () => {
++    expect(trees(FIRST_WORLD_SEED - HOLLOWED, ...here).filter((t) => t.kind === 'bamboo')).toEqual([]);
++  });
++});
+diff --git a/frontend/src/world/bambooWoods.ts b/frontend/src/world/bambooWoods.ts
+new file mode 100644
+index 0000000000..9982f66869
+--- /dev/null
++++ b/frontend/src/world/bambooWoods.ts
+@@ -0,0 +1,16 @@
++// THE BAMBOO WOODS: here and there in the green lands a wood of nothing but tall canes (render/trees/bamboo.ts), with ways winding through it where
++// one walks under a roof of leaves. In worlds whose seed has the newest word (worldSeed.ts HOLLOWED): in an older one it could rise in somebody's
++// house. treePlanting.ts plants it, coverTile.ts lays old leaves under it. Pure.
++import { trodden } from './trails.ts';
++import { isHollowed, type Noise } from './worldNoise.ts';
++import { smoothstep } from '../utils/maths.ts';
++import type { Flora } from './biomeTable.ts';
++
++const SUITS: ReadonlySet<Flora> = new Set<Flora>(['forest', 'plains_tree', 'flowers', 'jungle']);
++export const canesMayStand = (flora: Flora) => SUITS.has(flora);
++/** How much of a bamboo wood a place is, 0 to 1, where the land suits one. */
++export const bambooAt = (noise2D: Noise, x: number, z: number) =>
++  isHollowed(noise2D) ? smoothstep(0.52, 0.62, noise2D(x * 0.0046 + 866.2, z * 0.0046 + 439.5) * 0.84 + noise2D(x * 0.021 - 3.3, z * 0.021 + 8.8) * 0.16) : 0;
++/** Whether a way through it runs there, some five metres wide: one of its own, or a trail from the village (trails.ts). */
++export const onWay = (noise2D: Noise, x: number, z: number) => Math.abs(noise2D(x * 0.017 + 91.4, z * 0.017 - 27.6) + 0.1 * noise2D(x * 0.06, z * 0.06 + 5.1)) < 0.085
++  || [-1, 0, 1].some((k) => trodden(x + k * 1.1, z + k * 0.5) > 0);
+diff --git a/frontend/src/world/chop.ts b/frontend/src/world/chop.ts
+index 0f743eb9f5..d6e83db986 100644
+--- a/frontend/src/world/chop.ts
++++ b/frontend/src/world/chop.ts
+@@ -63,7 +63,7 @@ export function saplingOnRay(from: Point, way: Point, reach: number, chunks: Rea
+ /** Which way the player drives what they chop. */
+ let driven = { x: 1, z: 0 };
+ 
+-const BARK: Partial<Record<TreeKind, string>> = { birch: '#d9d2c0', pine: '#8a5a38', snowpine: '#8a5a38', palm: '#9b8260', coral: '#c9a39a', coralbare: '#c9a39a' };
++const BARK: Partial<Record<TreeKind, string>> = { birch: '#d9d2c0', pine: '#8a5a38', snowpine: '#8a5a38', palm: '#9b8260', bamboo: '#8fae54', coral: '#c9a39a', coralbare: '#c9a39a' };
+ const PALE = '#dcb57c';
+ export const barkOf = (kind: TreeKind) => BARK[kind] ?? '#7a5a3c';
+ 
+diff --git a/frontend/src/world/coverTile.ts b/frontend/src/world/coverTile.ts
+index a28a0e0b30..543848d6b1 100644
+--- a/frontend/src/world/coverTile.ts
++++ b/frontend/src/world/coverTile.ts
+@@ -1,6 +1,7 @@
+ // A chunk's ground-cover tile: what the grass shader needs to know of each column (render/coverMap.ts puts the loaded
+ // chunks' tiles side by side in four small textures, and every blade reads them where it stands). Built in the terrain
+ // worker with the chunk's mesh, so an edit regrows its grass as generation grew it. Pure.
++import { bambooAt } from './bambooWoods.ts';
+ import { lawAt } from './law.ts';
+ import { CHUNK_AREA, CHUNK_SIZE, columnIndex, voxelIndex } from './chunkLayout.ts';
+ import { APRON, SPAN, groundHeight } from './smoothMesher.ts';
+@@ -32,9 +33,9 @@ const sealClear = (noise2D: Noise, x: number, z: number, landAt: LandAt = landBe
+ function woodHeart(noise2D: Noise, shares: Float32Array, x: number, z: number) {
+   // In open country only a copse's middle is one (world/treePlanting.ts WOODS says where trees stand close in each).
+   const wooded = Math.min(1, shares[BIOME_ID.forest]! * 1.1 + shares[BIOME_ID.taiga]!), open = shares[BIOME_ID.plains]! + shares[BIOME_ID.meadow]!;
+-  if (wooded + open < 0.05) return 0;
+-  const w = woodland(noise2D, x, z);
+-  return Math.min(1, wooded * smoothstep(-0.2, 0.2, w) + open * smoothstep(0.4, 0.62, w));
++  if (wooded + open + shares[BIOME_ID.jungle]! < 0.05) return 0;
++  const canes = bambooAt(noise2D, x, z), w = woodland(noise2D, x, z);
++  return Math.min(1, canes + wooded * smoothstep(-0.2, 0.2, w) + open * smoothstep(0.4, 0.62, w));
+ }
+ 
+ /** The tallest grass a tile's byte can hold, metres. */
+diff --git a/frontend/src/world/treeCut.ts b/frontend/src/world/treeCut.ts
+index b8093f3a9e..19f5b9c432 100644
+--- a/frontend/src/world/treeCut.ts
++++ b/frontend/src/world/treeCut.ts
+@@ -29,17 +29,17 @@ export const STUMP = 100;
+ /** The least and the most a kind is scaled by. */
+ export const SCALE: Readonly<Record<TreeKind, readonly [least: number, most: number]>> = {
+   oak: [0.82, 1.22], birch: [0.8, 1.18], maple: [0.8, 1.2], pine: [0.72, 1.24], snowpine: [0.7, 1.2], jungle: [0.8, 1.2], acacia: [0.85, 1.25],
+-  willow: [0.85, 1.2], palm: [0.8, 1.2], snag: [0.8, 1.3], sapling: [0.7, 1.35], bigcap: [0.8, 1.35], stool: [0.8, 1.2], great: [1.2, 1.38], coral: [1.22, 1.22], coralbare: [1.22, 1.22],
++  willow: [0.85, 1.2], palm: [0.8, 1.2], snag: [0.8, 1.3], sapling: [0.7, 1.35], bigcap: [0.8, 1.35], stool: [0.8, 1.2], bamboo: [0.84, 1.16], great: [1.2, 1.38], coral: [1.22, 1.22], coralbare: [1.22, 1.22],
+ };
+ /** Where a kind is cut, and how thick it is there, metres at scale 1 (render/trees/growTree.ts grows them so). */
+ export const CUT: Readonly<Record<TreeKind, readonly [height: number, radius: number]>> = {
+   oak: [0.75, 0.42], birch: [0.7, 0.17], maple: [0.7, 0.26], pine: [0.75, 0.28], snowpine: [0.75, 0.26], jungle: [0.95, 0.55], acacia: [0.65, 0.28],
+-  willow: [0.7, 0.4], palm: [0.65, 0.25], snag: [0.7, 0.37], sapling: [0.28, 0.06], bigcap: [0.8, 0.62], stool: [0.3, 0.19], great: [1.25, 1.9], coral: [0.7, 0.26], coralbare: [0.7, 0.26],
++  willow: [0.7, 0.4], palm: [0.65, 0.25], snag: [0.7, 0.37], sapling: [0.28, 0.06], bigcap: [0.8, 0.62], stool: [0.3, 0.19], bamboo: [0.6, 0.5], great: [1.25, 1.9], coral: [0.7, 0.26], coralbare: [0.7, 0.26],
+ };
+ /** Blows that fell a kind, and that clear its stump. */
+ export const BLOWS: Readonly<Record<TreeKind, readonly [fell: number, clear: number]>> = {
+   oak: [4, 2], birch: [3, 1], maple: [3, 2], pine: [4, 2], snowpine: [4, 2], jungle: [5, 3], acacia: [3, 2], willow: [4, 2], palm: [3, 1], snag: [2, 2],
+-  sapling: [1, 1], bigcap: [3, 1], stool: [1, 1], great: [12, 6], coral: [3, 2], coralbare: [3, 2],
++  sapling: [1, 1], bigcap: [3, 1], stool: [1, 1], bamboo: [2, 1], great: [12, 6], coral: [3, 2], coralbare: [3, 2],
+ };
+ 
+ const frac = (v: number) => v - Math.floor(v);
+diff --git a/frontend/src/world/treeKinds.ts b/frontend/src/world/treeKinds.ts
+index dabacb0dae..160793075b 100644
+--- a/frontend/src/world/treeKinds.ts
++++ b/frontend/src/world/treeKinds.ts
+@@ -1,7 +1,7 @@
+ // The trees of the world: which kinds stand in it, in the order the terrain worker numbers them in a chunk's `trees`
+ // array (world/treePlanting.ts plants them, render/trees draws them). The last two are never planted: they stand where the
+ // world was broken (missions/mend), bare until the place is mended and in coral leaf after.
+-export const TREE_KINDS = ['oak', 'birch', 'maple', 'pine', 'snowpine', 'jungle', 'acacia', 'willow', 'palm', 'snag', 'sapling', 'bigcap', 'stool', 'great', 'coral', 'coralbare'] as const;
++export const TREE_KINDS = ['oak', 'birch', 'maple', 'pine', 'snowpine', 'jungle', 'acacia', 'willow', 'palm', 'snag', 'sapling', 'bigcap', 'stool', 'bamboo', 'great', 'coral', 'coralbare'] as const;
+ export type TreeKind = (typeof TREE_KINDS)[number];
+ export type PlantedKind = Exclude<TreeKind, `coral${string}`>;
+ 
+diff --git a/frontend/src/world/treePlanting.ts b/frontend/src/world/treePlanting.ts
+index a6529fb42f..7368128ec3 100644
+--- a/frontend/src/world/treePlanting.ts
++++ b/frontend/src/world/treePlanting.ts
+@@ -5,6 +5,7 @@
+ // PURE: the caller passes the world's `noise2D`, its `hash(x, z, salt)` (world/worldNoise.ts) and the climate.
+ import { computeHeight } from './heightAt.ts';
+ import { capOf } from './caps.ts';
++import { bambooAt, canesMayStand, onWay } from './bambooWoods.ts';
+ import { columnSurface, aboveTreeLine } from './columnSurface.ts';
+ import { lawAt, sunkBy, WADES_M } from './law.ts';
+ import { BEACH_BAND_TOP, SEA_LEVEL } from './oceanProfile.ts';
+@@ -25,8 +26,10 @@ const smooth = (a: number, b: number, v: number) => { const t = clamp01((v - a)
+ 
+ /** No flora grows denser: the cheap first cut of the column hash. */
+ export const DENSEST = 0.075;
++/** But bamboo (bambooWoods.ts). */
++const THICKET = 0.16;
+ /** Trees keep this far apart, metres, trunk to trunk. */
+-const ROOM: Readonly<{ great: number } & Partial<Record<TreeKind, number>>> = { great: 18, jungle: 4, acacia: 7, willow: 5, bigcap: 7 };
++const ROOM: Readonly<{ great: number } & Partial<Record<TreeKind, number>>> = { great: 18, jungle: 4, acacia: 7, willow: 5, bigcap: 7, bamboo: 2 };
+ export const ROOM_MOST = 3;
+ /** Rise over the four metres round a trunk that nothing grows on. */
+ const STEEP = 3.4;
+@@ -78,6 +81,8 @@ const WOODS: Readonly<Partial<Record<Flora, Wood>> & Record<'swamp' | 'snow' | '
+   snow: { density: (w) => 0.003 + 0.045 * smooth(-0.25, 0.35, w), kind: (r) => pick(r, 0.965, 'snowpine', 1, 'snag') },
+   shore: { density: (w) => 0.003 + 0.022 * smooth(-0.1, 0.4, w), kind: () => 'palm' },
+ };
++const BAMBOO: Wood = { density: () => THICKET, kind: () => 'bamboo' };
++
+ const WARM: ReadonlySet<Flora> = new Set<Flora>(['jungle', 'savanna', 'cactus', 'plains_tree', 'flowers']);
+ 
+ /** Which wood a column belongs to, from the block on its top, its flora and its height, or null for bare ground. */
+@@ -94,7 +99,7 @@ function woodOf(block: number, flora: Flora, surfaceY: number): Wood | null {
+  *  its trees (world/farLevels.js). `block` is the column's top block, `flora` its biome's. */
+ export function woodDensity(noise2D: Noise, block: number, flora: Flora, surfaceY: number, x: number, z: number, continent = 0) {
+   const wood = woodOf(block, flora, surfaceY);
+-  return !wood ? 0 : onStack(continent) ? DENSEST : wood.density(woodland(noise2D, x, z));
++  return !wood ? 0 : onStack(continent) ? DENSEST : Math.max(wood.density(woodland(noise2D, x, z)), block === GRASS && canesMayStand(flora) ? THICKET * bambooAt(noise2D, x, z) : 0);
+ }
+ 
+ /** How far the ground climbs over the four metres round (x, z). */
+@@ -204,7 +209,7 @@ export function plantChunk({ noise2D, hash, cx, cz, surfaceAt, clear = treelessA
+   for (const t of titans) if (chunkOf(t.x) === cx && chunkOf(t.z) === cz && titanStands(noise2D, t, surfaceAt(t.x, t.z).block) && !clear(noise2D, t.x, t.z)) out.push({ kind: 'bigcap', x: t.x, z: t.z, seed: titanSeed(hash, t.x, t.z) });
+   for (let z = z0; z < z0 + CHUNK_SIZE; z++) for (let x = x0; x < x0 + CHUNK_SIZE; x++) {
+     const h = hash(x, z, 1);
+-    if (h >= DENSEST) continue;
++    if (h >= DENSEST && (h >= THICKET || giant || bambooAt(noise2D, x, z) <= 0.5)) continue;
+     const { y, block } = surfaceAt(x, z);
+     // A swamp's trees stand in the shallows too.
+     const drowned = block === SAND && y > SEA_LEVEL - WADES_M && y <= SEA_LEVEL && sunkBy(noise2D, x, z) > 0;
+@@ -213,7 +218,9 @@ export function plantChunk({ noise2D, hash, cx, cz, surfaceAt, clear = treelessA
+     if (greats.some((g) => Math.hypot(g.x - x, g.z - z) < ROOM.great)) continue;
+     const s = columnSurface(noise2D, x, z);
+     if (aboveTreeLine(y, s.n)) continue; // nothing grows above the tree line (world/columnSurface.ts)
+-    const wood = woodOf(drowned ? s.biome.surfaceBlock as number : block, s.biome.flora, y);
++    const own = woodOf(drowned ? s.biome.surfaceBlock as number : block, s.biome.flora, y), canes = own && block === GRASS && canesMayStand(s.biome.flora) && !giant ? bambooAt(noise2D, x, z) : 0;
++    if (canes > 0.5 && onWay(noise2D, x, z)) continue;
++    const wood = canes > 0.5 ? BAMBOO : own;
+     if (!wood) continue;
+     const lofty = onStack(s.continent), w = lofty ? HEART : woodland(noise2D, x, z);
+     if (!lofty && h >= wood.density(w)) continue;
+@@ -240,9 +247,9 @@ export function crowded(hash: ColumnHash, x: number, z: number, h: number, room:
+ 
+ // THE CELLS a tree is in the world's blocks: a trunk to walk into and to fell, and a knot of leaves at its head. The
+ // drawn crown (render/trees/growTree.js) is far wider and is passed through, as leaves are.
+-const TRUNK = { oak: [4, 3], birch: [6, 3], maple: [4, 2], pine: [6, 4], snowpine: [6, 4], jungle: [9, 4], acacia: [4, 2], willow: [4, 2], palm: [6, 3], snag: [4, 2], sapling: [2, 2], bigcap: [4, 1], stool: [1, 1], great: [15, 1] } as const satisfies Record<PlantedKind, readonly [least: number, span: number]>;
++const TRUNK = { oak: [4, 3], birch: [6, 3], maple: [4, 2], pine: [6, 4], snowpine: [6, 4], jungle: [9, 4], acacia: [4, 2], willow: [4, 2], palm: [6, 3], snag: [4, 2], sapling: [2, 2], bigcap: [4, 1], stool: [1, 1], bamboo: [7, 3], great: [15, 1] } as const satisfies Record<PlantedKind, readonly [least: number, span: number]>;
+ export type TreeKind = keyof typeof TRUNK;
+-const HEAD: Readonly<Record<TreeKind, readonly [reach: number, layers: number]>> = { oak: [1, 3], birch: [1, 2], maple: [2, 1], pine: [1, 3], snowpine: [1, 3], jungle: [2, 2], acacia: [2, 1], willow: [2, 2], palm: [1, 1], snag: [0, 0], sapling: [1, 1], bigcap: [0, 0], stool: [0, 0], great: [0, 0] };
++const HEAD: Readonly<Record<TreeKind, readonly [reach: number, layers: number]>> = { oak: [1, 3], birch: [1, 2], maple: [2, 1], pine: [1, 3], snowpine: [1, 3], jungle: [2, 2], acacia: [2, 1], willow: [2, 2], palm: [1, 1], snag: [0, 0], sapling: [1, 1], bigcap: [0, 0], stool: [0, 0], bamboo: [1, 2], great: [0, 0] };
+ 
+ type Offset = [dx: number, dy: number, dz: number];
+ /** The cells of a tree of `kind`, offsets from the cell its trunk stands on. A titan's stem is as thick as a great tree's, up to under its cap. */
+diff --git a/frontend/src/world/worldMint.ts b/frontend/src/world/worldMint.ts
+index 236d9dd531..0593660ac4 100644
+--- a/frontend/src/world/worldMint.ts
++++ b/frontend/src/world/worldMint.ts
+@@ -7,6 +7,7 @@
+ // board, and whoever leaps off it with their first kite stands on a hillside. Those worlds are drawn again. The tests of the sea read the
+ // continent alone, one noise call a sample, and rivers are left out on purpose: at most 28 m of water, a swim.
+ import { makeWorldNoise, type LandAt, type Noise } from './worldNoise.ts';
++import { bambooAt } from './bambooWoods.ts';
+ import { blightHeartSite } from './blightHeart.js';
+ import { WATCHTOWER } from './hubLayout.ts';
+ import { landBeforeMissions } from './heightAt.js';
+@@ -139,10 +140,10 @@ export function savedSeed(saved: Saved, blocks: Cells, stood: Spot | null = null
+   for (const word of words) if (had.includes(word) || (!land.landKept && (word === STACKED || says(worldSeed, STACKED)) && free(worldSeed, word, saved, blocks, stood))) worldSeed += word;
+   return { ...land, worldSeed };
+ }
+-/** Whether what `word` raises out of a world's seas would stand where nobody's boat, house or feet are. */
++/** Whether what `word` raises out of a world's seas, and the bamboo woods it plants (bambooWoods.ts), would stand where nobody's boat, house or feet are. */
+ function free(from: number, word: number, saved: Saved, blocks: Cells, stood: Spot | null): boolean {
+   const was = makeWorldNoise(from).noise2D, now = makeWorldNoise(from + word).noise2D, seen = new Set<string>();
+-  const same = (x: number, z: number) => columnSurface(was, x, z).groundY === columnSurface(now, x, z).groundY;
++  const same = (x: number, z: number) => columnSurface(was, x, z).groundY === columnSurface(now, x, z).groundY && bambooAt(was, x, z) === bambooAt(now, x, z);
+   // A body and a boat want room about them.
+   for (const at of [stood, saved?.ship as Spot | null | undefined]) for (const [dx, dz] of at && Number.isFinite(at.x + at.z) ? ROOM : []) if (!same(Math.floor(at!.x) + dx, Math.floor(at!.z) + dz)) return false;
+   for (const [cell] of blocks) {
