@@ -1,0 +1,148 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 7,
+ "of": 7,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.864,
+   "real": 14.275,
+   "did": {
+    "steps": 208,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Gravecleaver",
+    "dug": 1
+   },
+   "game": 37.983,
+   "real": 31.56270000000001,
+   "did": {
+    "steps": 1151,
+    "swings": 24,
+    "casts": 8,
+    "dodges": 4,
+    "roars": 2,
+    "jumps": 2,
+    "metres": 239
+   },
+   "said": []
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 4,
+    "coins": 67,
+    "at": "12",
+    "left": 16
+   },
+   "game": 65.313,
+   "real": 2.1913000000000173,
+   "did": {
+    "steps": 161,
+    "metres": 34
+   },
+   "said": [
+    "120s put away for 1 minutes on open ground, and all stood as it was left"
+   ]
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 16,
+    "bought": "goods:chest",
+    "weapon": "Gravecleaver"
+   },
+   "game": 6.6,
+   "real": 3.012299999999988,
+   "did": {
+    "steps": 200,
+    "metres": 32
+   },
+   "said": []
+  },
+  {
+   "name": "works",
+   "ok": true,
+   "error": null,
+   "out": {
+    "tree": "oak",
+    "chops": 4,
+    "wood": 3,
+    "dug": 8,
+    "built": 3,
+    "broken": 3
+   },
+   "game": 21.483,
+   "real": 8.205699999999982,
+   "did": {
+    "steps": 651,
+    "metres": 34
+   },
+   "said": []
+  },
+  {
+   "name": "watchtower",
+   "ok": true,
+   "error": null,
+   "out": {
+    "metres": 175,
+    "seconds": 7.3,
+    "health": 265
+   },
+   "game": 16.5,
+   "real": 14.695899999999964,
+   "did": {
+    "steps": 500,
+    "jumps": 5,
+    "metres": 223
+   },
+   "said": [],
+   "first": "walking to the end of the board (-13, 12) took over 15 s | {\"at\":[-18.2,86.9,-5.9],\"health\":\"265/265\",\"alive\":true,\"level\":4,\"coins\":70,\"day\":true,\"night\":0,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[],\"panel\":[]}"
+  },
+  {
+   "name": "powers",
+   "ok": true,
+   "error": null,
+   "out": {
+    "casts": 29,
+    "lit": 21,
+    "blows": 0,
+    "grown": 0,
+    "greats": 1,
+    "burst": 3,
+    "felled": 8
+   },
+   "game": 1405.788,
+   "real": 54.61920000000001,
+   "did": {
+    "steps": 6236,
+    "casts": 29,
+    "jumps": 6,
+    "falls": 1,
+    "films": 1,
+    "metres": 443
+   },
+   "said": [
+    "1336s put away for 20 minutes in a fight, and all stood as it was left",
+    "1419s fell: {\"at\":[-6.9,52.9,-13.2],\"health\":\"0/285\",\"alive\":false,\"level\":5,\"coins\":189,\"day\":false,\"night\":1,\"story\":{\"index\":2},\"missionHere\":null,\"foes\":[\"pyrehorn 1.9 m\"],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
