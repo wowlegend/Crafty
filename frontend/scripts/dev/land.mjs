@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * LAND. Say a PR is ready and the train takes it: .github/workflows/land.yml merges every ready PR onto main together,
- * checks the result once (ci.yml, about two minutes) and moves main. No lock, no queue to poll. LANDED IS NOT LIVE: main
+ * checks the result once (ci.yml, about five minutes) and moves main. No lock, no queue to poll. LANDED IS NOT LIVE: main
  * goes live once an hour at most (../ci/live.mjs). `go` and `status` say which commit the live address serves.
  *
  *   node scripts/dev/land.mjs go [--wait]   this branch's PR is ready. --wait polls up to 9 minutes in the one call:
@@ -18,7 +18,7 @@
  * merges the last car on the line (or main), pushes, reads its `ci ok` and fast-forwards main.
  */
 import { execFileSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { api, ciRuns, ciVerdict, cut, cutOff, failedJobs, git, jobs, notes, ownRed, replaced, sh, sleep, tryGit } from '../ci/_gh.mjs';
@@ -296,7 +296,8 @@ if (import.meta.main) {
   try {
     if (cmd === 'status') console.log([...landingLines(), await liveLine(), ...await lacks()].join('\n'));
     else if (cmd === 'go') process.exitCode = await go(rest.includes('--wait'), rest.includes('--first'), rest.includes('--now'));
-    else throw new Error(`unknown command ${cmd}`);
+    else if (/^(--)?help$/.test(cmd)) console.log(readFileSync(import.meta.filename, 'utf8').match(/\/\*\*\n([\s\S]*?)\n \*\//)[1].replace(/^ \* ?/gm, ''));
+    else throw new Error(`unknown command ${cmd}: land.mjs help`);
   } catch (e) {
     console.error(`land: ${String(e.stderr || e.message).trim()}`);
     process.exitCode = 1;

@@ -24,7 +24,7 @@ export const KNOWN = {
   'store > powers': 4, 'store > travel': 1, 'store > fishing': 1, 'store > pets': 1, 'store > missions': 1, 'store > net': 2,
   'speedTest > ui': 1, 'sea > missions': 4, 'sea > ship': 1, 'render > ui': 1, 'render > fight': 4, 'render > missions': 2,
   'render > night': 2, 'render > systems': 1, 'render > travel': 1, 'render > fishing': 1, 'quests > ui': 1, 'net > fight': 3,
-  'net > travel': 2, 'net > powers': 1, 'net > missions': 2, 'net > net/ui': 2, 'missions > ui': 3, 'input > arms': 1, 'input > ui': 3,
+  'net > travel': 2, 'net > missions': 2, 'net > net/ui': 2, 'missions > ui': 3, 'input > arms': 1, 'input > ui': 3,
   'input > night': 1, 'i18n > game': 3, 'i18n > store': 1, 'i18n > world': 1, 'game > net': 8, 'game > render': 4, 'game > store': 4,
   'game > world': 5, 'game > input': 3, 'data > game': 1, 'data > world': 1, 'audio > fight': 1, 'arms > ui': 2,
 };
@@ -58,7 +58,7 @@ if (import.meta.main) {
   const files = globSync('**/*.{ts,tsx}', { cwd: src }).filter((f) => !/\.test\.|\.d\.ts$/.test(f)).map((f) => [f, readFileSync(src + f, 'utf8')]);
   const { up, loose } = goingUp(files);
   let bad = 0;
-  for (const f of loose) { bad++; console.error(`src/${f} is in no layer: put it in a folder of .claude/rules/structure.md, or name its folder there and in scripts/dev/layers.mjs`); }
+  for (const f of loose) { bad++; console.error(`src/${f} is in no layer: put it in a folder of LAYERS in scripts/dev/layers.mjs, or name its folder there (.claude/rules/structure.md says what each layer is)`); }
   for (const [pair, asks] of Object.entries(up)) {
     const known = KNOWN[pair] ?? 0;
     if (asks.length <= known) continue;

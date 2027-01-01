@@ -28,4 +28,4 @@ server, walks, strikes and is struck as a new player's, and its messages pass th
 A world asked nothing for a minute or two may be put away by Cloudflare with whoever is in it, and an agent asks minutes apart. So a world with an
 agent in it wakes itself every 45 seconds.
 
-**It is shut.** `AGENTS` is "no" in `wrangler.jsonc`, and only Kevin opens it. No page makes a key yet.
+**It is open** since 31 December 2026, at Kevin's word: `AGENTS` in `wrangler.jsonc`, which "no" shuts.
