@@ -17,6 +17,7 @@ import { realDelta, worldDelta } from '../game/worldClock.js';
 import { PooledLight } from './lightPool.jsx';
 import { ANTICIPATION_SEC } from '../game/beastTransform.js';
 import { bornLight, changing, chargeLight, morphEntrance } from '../game/beastMorph.ts';
+import { me } from '../net/players.ts';
 import { makeFire, PuffFire } from './puffFire.tsx';
 import type { Triple } from '../types/place.ts';
 
@@ -114,7 +115,11 @@ export function BeastAvatar() {
   const here = useRef<THREE.Group>(null), group = useRef<THREE.Group>(null), grows = useRef<THREE.Group>(null);
   const clock = useRef({ born: -1, charged: -1, was: null as keyof typeof ELEMENT_COLOR | null }).current, fire = useMemo(() => makeFire(320), []);
   const rises = useRef({ sec: RISES_SEC, x: 0, z: 0 }).current;
-  useEffect(() => on(EVENTS.risen, (_kind, x, z) => { rises.sec = 0; rises.x = x; rises.z = z; }), [rises]);
+  useEffect(() => {
+    const up = (x = _feet.x, z = _feet.z) => { rises.sec = 0; rises.x = x; rises.z = z; };
+    const offs = [on(EVENTS.risen, (_kind, x, z) => { up(x, z); }), on(EVENTS.lifted, (who) => { if (who === me().id) up(); })]; // at a light, or where they lie by a friend's hand
+    return () => { for (const off of offs) off(); };
+  }, [rises]);
   useEffect(() => () => { changing.light = 0; }, []);
   const reader = useMemo(makeReader, []);
   const { camera, scene } = useThree();
