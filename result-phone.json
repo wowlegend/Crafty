@@ -1,0 +1,121 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.798,
+   "real": 14.599600000000006,
+   "did": {
+    "steps": 206,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Galewing Knives",
+    "dug": 0
+   },
+   "game": 24.981,
+   "real": 35.290199999999984,
+   "did": {
+    "steps": 757,
+    "swings": 19,
+    "casts": 6,
+    "dodges": 5,
+    "roars": 1,
+    "metres": 119
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 6,
+      "crowd": 8,
+      "run": {
+       "page": 353,
+       "card": 432,
+       "cardMost": 439,
+       "models": 58
+      },
+      "dawn": {
+       "page": 353,
+       "card": 476,
+       "cardMost": 476,
+       "models": 63
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 13,
+      "run": {
+       "page": 381,
+       "card": 540,
+       "cardMost": 548,
+       "models": 83
+      },
+      "dawn": {
+       "page": 388,
+       "card": 568,
+       "cardMost": 573,
+       "models": 86
+      }
+     },
+     {
+      "minutes": 7,
+      "crowd": 8,
+      "run": {
+       "page": 391,
+       "card": 577,
+       "cardMost": 587,
+       "models": 89
+      },
+      "dawn": {
+       "page": 397,
+       "card": 577,
+       "cardMost": 587,
+       "models": 90
+      }
+     }
+    ],
+    "most": 587,
+    "mobs": 14
+   },
+   "game": 1148.433,
+   "real": 720.8909999999998,
+   "did": {
+    "steps": 34801,
+    "swings": 935,
+    "casts": 158,
+    "dodges": 171,
+    "heavies": 29,
+    "roars": 12,
+    "jumps": 39,
+    "drinks": 9,
+    "falls": 1,
+    "films": 4,
+    "metres": 8533
+   },
+   "said": [
+    "655s a blow dug the ground, at a duskhound 2.3 m off, -4.5 m up, with 253 left",
+    "917s fell: {\"at\":[76.3,36,32.7],\"health\":\"0/340\",\"alive\":false,\"level\":8,\"coins\":538,\"day\":true,\"night\":2,\"story\":{\"index\":0,\"held\":true},\"missionHere\":\"bell\",\"goal\":\"mission.bell.go.dig\",\"local\":[-24.3,5.1,62.7],\"record\":{\"tide\":2,\"heard\":false,\"seen\":false,\"low\":false,\"power\":false,\"tolled\":false,\"warden\":false,\"done\":false},\"foes\":[\"oreheart 3.2 m\"],\"panel\":[]}"
+   ]
+  }
+ ],
+ "turned": []
+}
