@@ -197,17 +197,20 @@ class Cord(Made):
         self.cloth, self.colour, self.lines = cloth, colour, []
 
     def hemmed(self, at, half=0.0065, thick=0.0075, step=0.018, where=None):
-        self.lines.append((lambda _on: self._hem(at, where), half, thick, step))
+        self.lines.append((lambda _on: self._hem(at, where), half, thick, step, False))
         return self
 
-    def spiral(self, centre, r, half=0.0065, thick=0.0075, step=0.012, turns=2.1, ring_=1.28):
-        """Its middle (x, y), and how far out it runs; round it a ring, `ring_` times as wide."""
+    def spiral(self, centre, r, half=0.0065, thick=0.0075, step=0.012, turns=2.1, ring_=1.28, rays=0):
+        """Its middle (x, y), and how far out it runs; round it a ring, `ring_` times as wide, and rays about that, each second one long. It is
+        drawn taut from fold to fold: laid down into each of them it was a broken line from behind, where it is seen from."""
         a = np.linspace(0, 1, 90)
         w = 2 * np.pi * turns * a - np.pi / 2
-        q = r * (0.10 + 0.90 * a)
+        q = r * (0.13 + 0.87 * a)
         o = np.linspace(0, 2 * np.pi, 80)
-        for x, y in ((np.cos(w) * q, np.sin(w) * q), (np.cos(o) * r * ring_, np.sin(o) * r * ring_)):
-            self.lines.append((lambda on, x=x, y=y: [on(np.stack([centre[0] + x, centre[1] + y], 1))], half, thick, step))
+        out = [np.linspace(ring_ + 0.16, ring_ + (0.36 if i % 2 else 0.58), 12) * r for i in range(rays)]
+        for x, y in ((np.cos(w) * q, np.sin(w) * q), (np.cos(o) * r * ring_, np.sin(o) * r * ring_),
+                     *((np.cos(b) * d, np.sin(b) * d) for d, b in zip(out, np.linspace(0, 2 * np.pi, rays, endpoint=False) + np.pi / 2))):
+            self.lines.append((lambda on, x=x, y=y: [on(np.stack([centre[0] + x, centre[1] + y], 1))], half, thick, step, True))
         return self
 
     def _hem(self, at, where):
@@ -255,9 +258,9 @@ class Cord(Made):
             tree, flat = cKDTree(many), cKDTree(many[:, :2])
 
             def behind(xy):
-                near = flat.query_ball_point(xy, 0.004)
-                return np.array([many[i[int(np.argmin(many[i, 2]))]] if i else (np.nan,) * 3 for i in near])
-            for make, half, thick, step in self.lines:
+                near = flat.query_ball_point(xy, 0.016)
+                return np.array([(*p, many[i, 2].min()) if i else (np.nan,) * 3 for p, i in zip(xy, near)])  # its own place: the nearest corner's made the line shake
+            for make, half, thick, step, taut in self.lines:
                 for L in make(behind):
                     L = L[~np.isnan(L[:, 0])]
                     s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]
@@ -268,8 +271,11 @@ class Cord(Made):
                     P = np.stack([np.interp(at, np.linspace(0, s[-1], len(soft)), soft[:, i]) for i in range(3)], 1)
                     i = tree.query(P)[1]
                     face = fn[i // len(w)]
-                    P = P - face * ((P - many[i]) * face).sum(1, keepdims=True)
-                    N = norm[i] / np.linalg.norm(norm[i], axis=1, keepdims=True)
+                    if taut:
+                        norm_ = norm[tree.query(P, k=200)[1]].mean(1)
+                    else:
+                        P, norm_ = P - face * ((P - many[i]) * face).sum(1, keepdims=True), norm[i]
+                    N = norm_ / np.linalg.norm(norm_, axis=1, keepdims=True)
                     T = np.gradient(P, axis=0)
                     S = np.cross(N, T)
                     S /= np.linalg.norm(S, axis=1, keepdims=True)

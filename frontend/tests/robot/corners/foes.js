@@ -476,7 +476,7 @@ export const foes = [
   // ---- who gets the prize
   {
     id: 'foes-captain-by-ally', proves: ['foes-kill-relic-ally', 'foes-mix-captain-by-ally'], from: { time: 'night', night: 2, squad: ['zombie', 'zombie'] }, limit: 150,
-    does: 'the night\'s captain, struck by the hero and felled by the hero\'s own creature, pays its XP and its relic, and the sun rises',
+    does: 'the night\'s captain is worn down by the hero\'s own creatures and not felled by them: the last blow is left to the hero who stands near, pays its XP and its relic, and the sun rises',
     async play(_p, _s, t) {
       if (!t.ok(await t.soon(() => allies().length >= 2, 10), 'the squad never came')) return;
       besiege(t, 99);
@@ -490,10 +490,15 @@ export const foes = [
       for (let i = 0; i < 4 && e.health >= had; i++) { only(); t.lookAt(t.chest(e)); await t.strike(); await t.seconds(0.5); }
       if (!t.ok(e.health < had, 'the hero\'s own blow did not land on it')) return;
       const xp = S().totalXP, of = relics();
-      e.health = 5;
+      const left = Math.ceil(e.maxHealth * 0.12) + 1; // CombatSystem's LEFT_TO_THEM
+      e.health = left + 4;
       t.look(t.yaw() + Math.PI, 0);
-      const fell = await t.soon(() => { only(); return !t.up(e); }, 20);
-      if (!t.ok(fell, 'in twenty seconds no creature of the hero\'s struck it down')) return;
+      const worn = await t.soon(() => { only(); return e.health <= left || !t.up(e); }, 20);
+      if (!t.ok(worn, 'in twenty seconds no creature of the hero\'s struck it')) return;
+      await t.seconds(2);
+      if (!t.ok(t.up(e), 'a creature took the last blow, with the hero beside it')) return;
+      for (let i = 0; i < 12 && t.up(e); i++) { only(); t.lookAt(t.chest(e)); await t.strike(); await t.seconds(0.5); }
+      if (!t.ok(!t.up(e), 'the hero\'s own blows did not fell what was left of it')) return;
       t.ok(await t.soon(() => S().totalXP > xp, 4), 'its fall paid no XP');
       t.ok(await t.soon(() => relics() > of, 4), 'it left no relic');
       t.ok(await t.soon(() => S().isDay, 14), 'the sun did not rise on its fall');

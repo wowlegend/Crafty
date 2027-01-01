@@ -1,7 +1,7 @@
 """A settler met on the road (a villager by its rules): a tea pedlar of seventy-five, thin as his own walking pole and never in a hurry, with a white
 beard to his chest under a wide pointed hat of straw, an indigo robe crossed over and tied with a plum sash, and a shop of small drawers on his back."""
 from _village import *  # noqa: F401,F403
-from _village import LOOK, Folk, matter
+from _village import COMBED, LOOK, Folk, matter, worn_in
 
 SKIN, BLUSH, LIP, SHADE = '#D3A27A', '#C2785C', '#A8685A', '#8E5E40'
 HAIR, HAIR2, HAIR3, BROW = '#CFC9BC', '#E9E4D8', '#FBF8F0', '#D8D2C6'
@@ -33,16 +33,17 @@ def make():
         slit = (p[:, 2] > 0) & (np.abs(x - 0.075) < 0.30 * np.clip((A['hips'][1] - 0.29 - y) / 0.5, 0, 1)) & (y < A['hips'][1] - 0.29)  # from the knee: his thigh came through a longer one
         inner = (y < A['hips'][1] - 0.02) & (form(p) > 0.018)  # his body fills the bell at the hips
         return (y > hem) & (trunk.down(p) < 1.62) & neckline & ~vee & ~slit & ~(inner & (m.down(p) < 0)) & (y < f.neck + 0.020)
-    robe = drape(trunk, cut, ease=0.036, tight=lambda p: 0.26 * gauss(p[:, 1] - f.waist - 0.005, 0.035) * (m.down(p) < 0) - 0.03, pin=lambda p: 0.85 * np.clip((p[:, 1] - f.neck + 0.060) / 0.03, 0, 1), frames=46, stiff=1.5, form=form, neat=14, wear=[legs], slit=0.016, key='settc2')
-    f.wear('trousers', legs, TROUSER, tris=1000, follow=8, hide=covered(robe, above=A['shin_L'][1] + 0.02))
+    robe = drape(trunk, cut, ease=0.036, tight=lambda p: 0.26 * gauss(p[:, 1] - f.waist - 0.005, 0.060) * (m.down(p) < 0) - 0.03, pin=lambda p: 0.85 * np.clip((p[:, 1] - f.neck + 0.060) / 0.03, 0, 1), frames=46, stiff=1.5, form=form, neat=14, wear=[legs], slit=0.016, key='settc2')
+    f.wear('trousers', legs, TROUSER, relief=worn_in(m, legs, tucked=1.60), tris=1300, follow=8, hide=covered(robe, above=A['shin_L'][1] + 0.02))
     r = f.wear('robe', robe, ROBE, tris=3900, thick=0.008, follow=40, deep=9.0, folds=1.60, both=0.30)
     f.trim(r, 0.026, 0.013, ROBE2, THREAD, 'wave', radius=0.27, where=lambda p: p[:, 1] < f.waist)
     r.paint(Prim(lambda p: np.maximum(robe.cloud.near(p, robe.hem)[2] - 0.020, f.waist - p[:, 1]), (0, f.neck, 0), 0.7), LINEN, 0.002, 0.95)          # the lining, turned out at neck and sleeve
 
     lea = Straps(m, 'sash', f.falls, tris=1500, ao=0.8)
-    y = f.waist + 0.000
-    line, out = lea.round((0, y, 0), (0.02, 1, 0.05), 0.044, 0.009, SASH, off=0.003)
-    lea.round((0, y + 0.004, 0), (-0.05, 1, 0.08), 0.010, 0.007, SASH2, off=0.011)
+    y = f.waist + 0.022
+    close = lambda p: m.cloud.near(p)[0] < 0.024  # noqa: E731  a fold of the robe that stands off him does not hold it out
+    line, out = lea.round((0, y, 0), (0.02, 1, 0.05), 0.032, 0.009, SASH, off=0.002, keep=close)
+    lea.round((0, y + 0.004, 0), (-0.05, 1, 0.08), 0.010, 0.007, SASH2, off=0.011, keep=close)
     for sg in (1, -1):                                                      # what the drawers hang from
         a_, b_ = V(sg * 0.105, f.neck - 0.035, 0), V(sg * 0.120, f.waist + 0.055, 0)
         lea.round((a_ + b_) / 2, np.cross(b_ - a_, (0, 0, 1)), 0.015, 0.006, LEATHER, n=64, off=0.004, keep=lambda p: (p[:, 1] > f.waist + 0.05) & (p[:, 1] < f.neck + 0.04))
@@ -94,9 +95,9 @@ def make():
 
     scalp = f.scalp(line=0.082)
     f.cap(scalp, HAIR2)
-    f.add(Hair('hair', m, lambda p: scalp(p) * (p[:, 1] < mid[1] + 0.066), 150, 0.080, lambda p, t, root: np.stack([root[:, 0] * 5, -0.9 * t - 0.1, np.where(root[:, 2] > 0.03, -0.1, -0.7) + 0 * t], 1), (HAIR, HAIR2, HAIR3), width=0.017, steps=5, lift=0.35, stiff=0.5, weight=0.4, off=0.005, layers=3, wave=0.003, seed=5))
-    f.beard((HAIR, HAIR2, HAIR3), lambda p: 0.05 + 0.20 * np.exp(-(p[:, 0] / 0.030) ** 2), full=0.55, count=300, width=0.016, wave=0.004, wide=0.060)
-    f.moustache((HAIR2, HAIR3, HAIR3), length=0.095, droop=1.5, count=70)
+    f.add(Hair('hair', m, lambda p: scalp(p) * (p[:, 1] < mid[1] + 0.066), 230, 0.080, lambda p, t, root: np.stack([root[:, 0] * 5, -0.9 * t - 0.1, np.where(root[:, 2] > 0.03, -0.1, -0.7) + 0 * t], 1), (HAIR, HAIR2, HAIR3), width=0.0135, steps=6, lift=0.35, stiff=0.5, weight=0.4, off=0.005, layers=3, wave=0.003, seed=5))
+    f.beard((HAIR, HAIR2, HAIR3), lambda p: 0.05 + 0.20 * np.exp(-(p[:, 0] / 0.030) ** 2), full=0.55, count=420, width=0.0115, wave=0.004, wide=0.060, **COMBED)
+    f.moustache((HAIR2, HAIR3, HAIR3), length=0.095, droop=1.5, count=90, width=0.0085, **COMBED)
     f.eaves((HAIR2, HAIR3, HAIR3), length=0.036)
     # Straw, plaited round and round to a point.
     hat = Worn(m, 'hat', 0.0045, 2300, edge=0.0025)
@@ -115,7 +116,6 @@ def make():
     ring = at + R @ V(0, 0.002, 0)
     hat.add(torus(ring, rim - 0.003, 0.0075, axis=tuple(R @ V(0, 1, 0))), STRAW2, 'head', 0.003)
     hat.add(ell(at + R @ V(0, high + 0.004, 0), (0.022, 0.020, 0.022), R), STRAW2, 'head', 0.004)
-    hat.add(torus(at + R @ V(0, 0.022, 0), 0.104, 0.010, axis=tuple(R @ V(0, 1, 0))), CORD, 'head', 0.002)
     for sg in (1, -1):
         ear = mid + V(sg * 0.088, 0.045, 0.004)
         hat.add(curve([ear, mid + V(sg * 0.083, -0.050, 0.020), V(sg * 0.030, k['mouth'][1] - 0.055, k['mouth'][2] - 0.030)], (0.0035, 0.0035, 0.0035), 12), CORD, 'head', 0)

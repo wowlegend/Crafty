@@ -54,6 +54,9 @@ const AFTER_THE_NIGHT = new Set<Line | undefined>(['notice.rune', 'notice.bind',
 /** PURE. Whether it is told later instead, one every WAIT_MS: once the story has no words of its own up (`busy`: the first fight's line, a
  *  mission's card, what was just won), an errand done, a new power, a place to go; and once the first night is over (`early`), the powers past the first two. */
 export const waits = (n: Pick<Notification, 'type' | 'key'>, busy: unknown, early = false) => early && AFTER_THE_NIGHT.has(n.key) || !!busy && (n.type === 'quest' || n.type === 'reward' || /^(notice\.(element|bind|rune|emberSleeps)|mission\.)/.test(n.key ?? ''));
+/** PURE. What is of use this moment or never stands beside two that are up, and comes before whatever waits: what is called out in a mission ("run!" stood in line behind a
+ *  dance until the powder had blown up), a starlit creature that wanders on, what the crate just shut had in it, a step of the dark just held. */
+export const forNow = (n: Pick<Notification, 'key'>) => /\.said\.|^dark\.opened/.test(n.key ?? '') || n.key === 'notice.starlit' || n.key === 'crate.left';
 /** One is gone before the next comes: a new player had five at once, with a choice to make, and read none (29 Dec 2026). */
 export const WAIT_MS = TOAST_MS + 500;
 

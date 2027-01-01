@@ -25,11 +25,13 @@ def make():
 
     trunk = m.short(0.1)
 
+    opening = lambda p: 0.030 + 0.30 * np.maximum(0, p[:, 1] - f.neck + 0.17) + 0.45 * np.maximum(0, f.waist - 0.06 - p[:, 1])  # noqa: E731
+
     def cut(p):
         neckline = np.hypot(p[:, 0], (p[:, 2] - 0.012)) > 0.090 - 0.5 * np.maximum(0, f.neck - 0.05 - p[:, 1])
-        part = (np.abs(p[:, 0]) < 0.030 + 0.30 * np.maximum(0, p[:, 1] - f.neck + 0.17) + 0.45 * np.maximum(0, f.waist - 0.06 - p[:, 1])) & (p[:, 2] > 0.02)
+        part = (np.abs(p[:, 0]) < opening(p)) & (p[:, 2] > 0.02)
         return (p[:, 1] > A['hips'][1] - 0.05 + 0.06 * (p[:, 2] < 0)) & (trunk.down(p) < 0.02) & neckline & ~part & (p[:, 1] < f.neck + 0.01)
-    vest = drape(trunk, cut, ease=0.040, tight=lambda p: 0.0 * p[:, 0] - 0.01, pin=lambda p: 0.8 * (p[:, 1] > f.neck - 0.055), frames=40, stiff=1.8, wear=[linen.only(lambda p: m.down(p) < 0.12), legs], neat=12, key='merchant2')
+    vest = drape(trunk, cut, ease=0.040, tight=lambda p: 0.0 * p[:, 0] - 0.01, pin=lambda p: np.maximum(0.8 * (p[:, 1] > f.neck - 0.055), 0.75 * np.clip(1 - (np.abs(p[:, 0]) - opening(p)) / 0.07, 0, 1) * (p[:, 2] > 0.02)), frames=40, stiff=1.8, wear=[linen.only(lambda p: m.down(p) < 0.12), legs], neat=12, key='merchant2')
     f.wear('trousers', legs, TROUSER, relief=worn_in(m, legs), tris=1900, follow=6)
     f.wear('shirt', linen, SHIRT, tris=2400, hide=covered(vest, margin=0.03), folds=1.48)
     v = f.wear('vest', vest, VEST, tris=2400, thick=0.007)
@@ -37,8 +39,8 @@ def make():
     f.cuffs(SHIRT, at=1.44, thick=0.013)
     lea = Straps(m, 'sash', f.falls, tris=2000, ao=0.8)
     y = f.waist - 0.050
-    line, out = lea.round((0, y, 0), (0.04, 1, 0.10), 0.042, 0.009, SASH, off=0.004)
-    lea.round((0, y - 0.012, 0), (-0.07, 1, 0.06), 0.024, 0.012, SASH, off=0.007)
+    line, out = lea.round((0, y, 0), (0.04, 1, 0.10), 0.042, 0.009, SASH, off=0.011)
+    lea.round((0, y - 0.012, 0), (-0.07, 1, 0.06), 0.024, 0.012, SASH, off=0.014)
     for sg in (1, -1):                                                      # the pack's own straps
         a_ = V(sg * 0.135, f.neck - 0.06, 0)
         lea.round(a_ + V(sg * 0.012, -0.15, 0), (1, sg * 0.10, 0), 0.019, 0.007, LEATHER2, n=64, off=0.002, keep=lambda p: (p[:, 1] > f.waist + 0.02) & (p[:, 1] < f.neck + 0.03))

@@ -132,7 +132,7 @@ export const arms = [
       e.maxHealth = 9000;
       const big = await blows(e);
       t.ok([...small, ...big].every((n) => n > 0), 'a blow of it missed one 2 m off');
-      t.between(big[0] / small[0], 1.3, 1.4, 'times as much of the big one'); // a third harder, as its card says
+      t.between(Math.min(...big) / Math.min(...small), 1.3, 1.4, 'times as much of the big one'); // a third harder, as its card says; the least of each: one that sleeps by day takes the first at twice
       return { small, big };
     },
   },

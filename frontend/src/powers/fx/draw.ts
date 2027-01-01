@@ -186,8 +186,8 @@ export function makeFx(looks: Looks) {
   let nV = 0, nI = 0, stripped = false; // `stripped`: the card holds some
   const eye = new THREE.Vector3();
   const pts: number[] = [];
-  /** A strip through `pts` (x y z ...), `w(u)` metres to each side, `lit(u)` bright, turned to the eye. */
-  const ribbon = (w: (u: number) => number, lit: (u: number) => number, c: RGB) => {
+  /** A strip through `pts` (x y z ...), `w(u)` metres to each side, `lit(u)` bright, turned to the eye, and to each side no wider than `most` of its way from there. */
+  const ribbon = (w: (u: number) => number, lit: (u: number) => number, c: RGB, most = Infinity) => {
     const n = pts.length / 3;
     if (n < 2 || nV + n * 2 > STRIP || nI + (n - 1) * 6 > STRIP * 3) return;
     let along = 0;
@@ -197,7 +197,7 @@ export function makeFx(looks: Looks) {
       const ex = eye.x - pts[p], ey = eye.y - pts[p + 1], ez = eye.z - pts[p + 2];
       let sx = ty * ez - tz * ey, sy = tz * ex - tx * ez, sz = tx * ey - ty * ex;
       // Thinner right before the eye, or one end of it would cover the view.
-      const u = i / (n - 1), k = w(u) * Math.min(1, 0.12 + Math.hypot(ex, ey, ez) * 0.24) / (Math.hypot(sx, sy, sz) || 1);
+      const u = i / (n - 1), off = Math.hypot(ex, ey, ez), k = Math.min(w(u) * Math.min(1, 0.12 + off * 0.24), off * most) / (Math.hypot(sx, sy, sz) || 1);
       sx *= k; sy *= k; sz *= k;
       if (i) along += Math.hypot(pts[p] - pts[p - 3], pts[p + 1] - pts[p - 2], pts[p + 2] - pts[p - 1]);
       const l = lit(u), v = nV + i * 2;
@@ -209,11 +209,12 @@ export function makeFx(looks: Looks) {
     }
     nV += n * 2;
   };
-  /** Lightning from a to b: a path broken at many scales, with `forks` that leave it. */
+  const THREAD = 0.026;
+  /** Lightning from a to b: a path broken at many scales, with `forks` that leave it. Struck beside the eye it was a white beam across the view: a bolt is a thread from anywhere. */
   const lightning = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, w: number, lit: number, seed: number, c: RGB, forks = 2, rough = 0.13) => {
     const len = Math.hypot(bx - ax, by - ay, bz - az);
     if (len < 0.05) return;
-    const n = Math.min(26, Math.max(5, Math.round(len * 2.2)));
+    const n = Math.min(40, Math.max(10, Math.round(len * 5)));
     pts.length = 0;
     const amp = Math.min(1.5, len * rough);
     for (let i = 0; i <= n; i++) {
@@ -222,7 +223,7 @@ export function makeFx(looks: Looks) {
       pts.push(ax + (bx - ax) * u + j(1), ay + (by - ay) * u + j(2), az + (bz - az) * u + j(3));
     }
     const path = pts.slice();
-    ribbon((u) => w * (1 - u * 0.25) * Math.min(1, 0.3 + u * 9), () => lit, c);
+    ribbon((u) => w * (1 - u * 0.25) * Math.min(1, 0.3 + u * 9), () => lit, c, THREAD);
     for (let f = 0; f < forks; f++) {
       const i = 1 + Math.floor(h1(seed * 7 + f * 3.3) * (n - 3));
       const px = path[i * 3], py = path[i * 3 + 1], pz = path[i * 3 + 2], L = len * (0.16 + 0.2 * h1(seed + f)) + 0.3;
@@ -231,7 +232,7 @@ export function makeFx(looks: Looks) {
       dx /= d; dy /= d; dz /= d;
       pts.length = 0;
       for (let k = 0; k <= 5; k++) pts.push(px + dx * L * k / 5 + (h1(seed + f * 5 + k) - 0.5) * L * 0.2 * Math.min(1, k), py + dy * L * k / 5 + (h1(seed + f * 7 + k * 2) - 0.5) * L * 0.2 * Math.min(1, k), pz + dz * L * k / 5 + (h1(seed + f * 11 + k * 3) - 0.5) * L * 0.2 * Math.min(1, k));
-      ribbon((u) => w * 0.55 * (1 - u), (u) => lit * 0.75 * (1 - u * 0.5), c);
+      ribbon((u) => w * 0.55 * (1 - u), (u) => lit * 0.75 * (1 - u * 0.5), c, THREAD * 0.6);
     }
   };
 

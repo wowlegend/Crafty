@@ -2,9 +2,11 @@
 // (a blade, a bomb, a bubble: ../wonders.ts). Instanced draws
 // in the scene's own light, on either renderer.
 import * as THREE from 'three';
-import { MeshStandardNodeMaterial } from 'three/webgpu';
-import { opens } from '../../render/seeThroughNode.ts';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { worldNow } from '../../game/worldClock.ts';
+import { opens } from '../../render/seeThroughNode.ts';
+import { makeWarmUp } from '../../render/warmUp.ts';
+import { breakingWater, bubbleSkin, hotSteel, ripeIron, spikeIce, tornStone } from './matter.ts';
 import { idols, orbit, orbs, pillars } from '../fields.ts';
 import { bearer, inHandOf, stoneOf, theirs } from '../mirror.ts';
 import { hand, spikes } from '../spells.ts';
@@ -26,39 +28,40 @@ function crystal() {
   }
   const out = new THREE.BufferGeometry();
   out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  out.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([...a.getAttribute('uv').array, ...b.getAttribute('uv').array]), 2));
   out.computeVertexNormals();
   return out;
 }
-/** A torn stone about a metre through. */
+/** A torn stone about a metre through: broken off on fifteen sides, and worn a little where they meet. */
 function stone() {
-  const g = new THREE.IcosahedronGeometry(0.5, 1), pos = g.getAttribute('position');
+  const g = new THREE.IcosahedronGeometry(0.5, 7);
+  g.deleteAttribute('uv'); g.deleteAttribute('normal');
+  const out = mergeVertices(g, 1e-4), pos = out.getAttribute('position'), v = new THREE.Vector3();
+  const sides = Array.from({ length: 15 }, (_, i) => { const y = 1 - (i + 0.5) / 7.5, a = i * 2.4 + h1(i) * 0.9, r = Math.sqrt(1 - y * y); return [Math.cos(a) * r, y, Math.sin(a) * r, 0.36 + 0.15 * h1(i * 3.7)] as const; });
   for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), n = 0.78 + 0.42 * h1(Math.round(x * 9) * 1.3 + Math.round(y * 9) * 7.1 + Math.round(z * 9) * 3.7);
-    pos.setXYZ(i, x * n * 1.1, y * n * 0.86, z * n);
+    v.fromBufferAttribute(pos, i).normalize();
+    let soft = 0;
+    for (const [x, y, z, d] of sides) { const c = v.x * x + v.y * y + v.z * z; if (c > 0.05) soft += (c / d) ** 40; }
+    v.multiplyScalar(soft ** (-1 / 40) * (1 + 0.035 * Math.sin(v.x * 11 + v.y * 7) * Math.sin(v.z * 9 - v.y * 5)));
+    pos.setXYZ(i, v.x * 1.12, v.y * 0.88, v.z);
   }
-  g.computeVertexNormals();
-  return g;
+  out.computeVertexNormals();
+  return out;
 }
 
-/** A blade a metre long, point up: a narrow diamond, with the ridge down its middle. */
+/** A blade a metre long, point up. Its `uv` runs from one edge over the middle to the other, -1 to 1, and up it (matter.ts forges it). */
 function steel() {
-  const w = 0.085, d = 0.026, shoulder = 0.78, at = [[w, 0], [0, d], [-w, 0], [0, -d]] as const, pos: number[] = [];
-  for (let i = 0; i < 4; i++) {
-    const [x, z] = at[i], [u, v] = at[(i + 1) % 4];
-    const rows = [0, 0.3, 0.5, shoulder];
-    for (let r = 0; r < 3; r++) { const lo = rows[r], hi = rows[r + 1]; pos.push(x, lo, z, u, hi, v, u, lo, v, x, lo, z, x, hi, z, u, hi, v); }
-    pos.push(x, shoulder, z, 0, 1.06, 0, u, shoulder, v);
-  }
-  const g = new THREE.BufferGeometry(), tint = new Float32Array(pos.length), c = new THREE.Color(), hot = new THREE.Color('#FFAE3C'), dark = new THREE.Color('#4E5A68'), edge = new THREE.Color('#A9B6C4');
-  // Fresh out of the ground it is hot at its foot, dark up its middle, and bright at the point.
-  for (let i = 0; i < pos.length; i += 3) { const y = pos[i + 1]; c.copy(dark).lerp(y < 0.4 ? hot : edge, y < 0.1 ? 1 : y < 0.4 ? 0.35 : y < 0.6 ? 0 : 0.8); tint.set([c.r, c.g, c.b], i); }
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('color', new THREE.BufferAttribute(tint, 3));
+  const wide = (y: number) => 0.088 * (1 - 0.22 * y) * Math.min(1, ((1.06 - y) / 0.3) ** 0.72), at = [-1, -0.62, -0.2, 0.2, 0.62, 1], deep = [0, 0.8, 1, 1, 0.8, 0], rows = 20, pos: number[] = [], uv: number[] = [];
+  const corner = (side: number, k: number, r: number) => { const y = (r / rows) * 1.06, w = wide(y); pos.push(at[k]! * w * side, y, deep[k]! * 0.27 * w * side + 0); uv.push(at[k]!, y); };
+  for (const side of [1, -1]) for (let k = 0; k < 5; k++) for (let r = 0; r < rows; r++) for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 0], [1, 1], [0, 1]] as const) corner(side, k + a, r + b);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.computeVertexNormals();
   return g;
 }
 /** A bomb as a child draws one: a ball, a neck and a bit of cord. */
 function bomb() {
-  const parts = [new THREE.SphereGeometry(0.3, 18, 14), new THREE.CylinderGeometry(0.1, 0.12, 0.12, 12).translate(0, 0.31, 0), new THREE.CylinderGeometry(0.018, 0.018, 0.2, 5).rotateZ(-0.5).translate(0.05, 0.44, 0)].map((g) => g.toNonIndexed());
+  const parts = [new THREE.SphereGeometry(0.3, 28, 20), new THREE.CylinderGeometry(0.1, 0.12, 0.12, 12).translate(0, 0.31, 0), new THREE.CylinderGeometry(0.018, 0.018, 0.2, 5).rotateZ(-0.5).translate(0.05, 0.44, 0)].map((g) => g.toNonIndexed());
   const pos = new Float32Array(parts.flatMap((g) => [...g.getAttribute('position').array])), nor = new Float32Array(parts.flatMap((g) => [...g.getAttribute('normal').array])), g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
   return g;
@@ -66,21 +69,21 @@ function bomb() {
 
 /** A link of chain, 0.3 long. */
 const link = () => new THREE.TorusGeometry(0.085, 0.028, 6, 12).scale(1.55, 1, 1);
-/** A wave coming on, five metres wide and going the way of z: a back that rises, a lip that curls over, and foam on it. */
+/** A breaking wave five metres across, its crest thrown forward: its `uv` runs across it and from its back, over the crest, to its foot (matter.ts draws the water). */
 function breaker() {
-  const side = [[-2.1, 0], [-1.4, 0.24], [-0.8, 0.66], [-0.3, 1.14], [0.12, 1.46], [0.52, 1.5], [0.8, 1.28], [0.84, 1.02], [0.62, 0.98], [0.5, 1.12], [0.3, 1.02], [0.2, 0.7], [0.26, 0.34], [0.5, 0]] as const;
-  const across = 18, pos: number[] = [], tint: number[] = [], index: number[] = [], sea = new THREE.Color('#0F6C9A'), foam = new THREE.Color('#F2FCFF'), c = new THREE.Color();
+  const side = new THREE.CatmullRomCurve3([[-2.3, 0], [-1.4, 0.26], [-0.8, 0.66], [-0.3, 1.14], [0.12, 1.44], [0.52, 1.5], [0.86, 1.3], [0.98, 1], [0.84, 0.9], [0.62, 1.04], [0.36, 0.98], [0.22, 0.7], [0.28, 0.34], [0.56, 0]].map(([z, y]) => new THREE.Vector3(0, y, z))).getPoints(44);
+  const across = 48, pos: number[] = [], uv: number[] = [], index: number[] = [];
   for (let i = 0; i <= across; i++) {
-    const u = i / across, fall = Math.min(1, Math.sin(u * Math.PI) * 1.9) ** 0.6, x = (u - 0.5) * 5.2;
-    side.forEach(([z, y], k) => {
-      const wob = 1 + 0.05 * Math.sin(i * 1.7 + k * 0.6) * (y / 1.5);
-      pos.push(x, y * fall * wob, z * (0.55 + 0.45 * fall) - (1 - fall) * 0.9);
-      c.copy(sea).lerp(foam, k > 3 && k < 11 ? 0.62 + 0.36 * h1(i * 3 + k) : k === 3 ? 0.22 + 0.4 * h1(i * 5) : 0.04 + 0.12 * h1(i + k * 5)); tint.push(c.r, c.g, c.b);
+    const u = i / across, fall = Math.min(1, Math.sin(u * Math.PI) * 1.9) ** 0.6, x = (u - 0.5) * 5.2, bow = (Math.sin(x * 2.3) + Math.sin(x * 5.1 + 1) * 0.6) * 0.09;
+    side.forEach(({ y, z }, k) => {
+      const v = k / (side.length - 1), high = Math.max(0, y) / 1.5, lump = Math.sin(x * 7 + k * 0.5) * Math.sin(k * 0.9 - x * 3) * 0.045 * high;
+      pos.push(x, Math.max(0, y) * fall * (1 + bow * 0.7) + lump, z * (0.55 + 0.45 * fall) - (1 - fall) * 0.9 + bow * high * 1.6 + lump);
+      uv.push(u, v);
       if (i < across && k < side.length - 1) { const a = i * side.length + k, b = a + side.length; index.push(a, a + 1, b, a + 1, b + 1, b); }
     });
   }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3)); g.setIndex(index); g.computeVertexNormals();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(index); g.computeVertexNormals();
   return g;
 }
 
@@ -92,13 +95,15 @@ export function makeSolids() {
   const group = new THREE.Group();
   group.name = 'powers-solids';
   // What stands up out of the ground opens before the lens: the hero's own pillar hid whom they struck.
-  const ice = new THREE.InstancedMesh(crystal(), opens(new MeshStandardNodeMaterial({ color: '#BDE6FF', emissive: '#2A86C8', emissiveIntensity: 0.32, roughness: 0.14, metalness: 0, transparent: true, opacity: 0.86, flatShading: true })), ICE);
-  const rock = new THREE.InstancedMesh(stone(), opens(new MeshStandardNodeMaterial({ color: '#857A6D', roughness: 0.96, flatShading: true })), STONES);
-  const blade = new THREE.InstancedMesh(steel(), new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#5A3208', emissiveIntensity: 0.16, roughness: 0.34, metalness: 0.45, side: THREE.DoubleSide }), BLADES);
-  const ball = new THREE.InstancedMesh(bomb(), new THREE.MeshStandardMaterial({ color: '#23262E', emissive: '#20242E', emissiveIntensity: 0.3, roughness: 0.28, metalness: 0.2 }), FEW);
-  const film = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 28, 20), new THREE.MeshStandardMaterial({ color: '#CDF4FF', emissive: '#5FC8E8', emissiveIntensity: 0.22, roughness: 0.05, transparent: true, opacity: 0.26, depthWrite: false }), FEW);
+  const ice = new THREE.InstancedMesh(crystal(), opens(spikeIce()), ICE);
+  ice.geometry.setAttribute('aOwn', new THREE.InstancedBufferAttribute(Float32Array.from({ length: ICE }, (_, i) => h1(i + 0.5)), 1));
+  const rock = new THREE.InstancedMesh(stone(), opens(tornStone()), STONES);
+  const blade = new THREE.InstancedMesh(steel(), hotSteel(), BLADES);
+  const ball = new THREE.InstancedMesh(bomb(), ripeIron(), FEW);
+  const film = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 28, 20), bubbleSkin(), FEW);
   const links = new THREE.InstancedMesh(link(), new THREE.MeshStandardMaterial({ color: '#E9C77A', emissive: '#C47A12', emissiveIntensity: 0.4, roughness: 0.35, metalness: 0.3 }), LINKS);
-  const wave = new THREE.InstancedMesh(breaker(), new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#0E4B66', emissiveIntensity: 0.3, roughness: 0.18, transparent: true, opacity: 0.9, side: THREE.DoubleSide }), 4);
+  const wave = new THREE.InstancedMesh(breaker(), breakingWater(), 4);
+  const warm = makeWarmUp();
   const all = [ice, rock, blade, ball, film, links, wave];
   for (const m of all) { m.count = 0; m.visible = false; m.frustumCulled = false; group.add(m); }
   ice.receiveShadow = rock.castShadow = rock.receiveShadow = blade.castShadow = ball.castShadow = true;
@@ -155,7 +160,8 @@ export function makeSolids() {
         w.orbs.forEach((o, i) => { if (o.rock) { const q = orbit(at.body, i, w.orbs.length, o.since, now, true); stones(q.x, q.y, q.z, CIRCLES_M, now * 0.004, h1(o.since)); } });
         if (w.held?.rock && !inHandOf(w)) { const q = stoneOf(at); stones(q.x, q.y, q.z, 1.35 * Math.min(1, (now - w.held.from) / 200), now * 0.0012, 0.4); }
       }
-      for (const [m, n] of [[ice, nIce], [rock, nRock], [blade, nBlade], [ball, nBall], [film, nFilm], [links, nLinks], [wave, nWave]] as const) { m.count = n; m.visible = n > 0; if (n) m.instanceMatrix.needsUpdate = true; }
+      const warming = warm(); // the first ridge of ice stood in the air, unseen, while the card learnt to draw it
+      for (const [m, n] of [[ice, nIce], [rock, nRock], [blade, nBlade], [ball, nBall], [film, nFilm], [links, nLinks], [wave, nWave]] as const) { m.count = n; m.visible = n > 0 || (warming && m !== links); if (n) m.instanceMatrix.needsUpdate = true; }
     },
     dispose() { for (const m of all) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); m.dispose(); } },
   };

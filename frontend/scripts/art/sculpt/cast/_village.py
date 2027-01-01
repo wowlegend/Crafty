@@ -203,7 +203,7 @@ class Folk:
         self.sh[0].paint(Prim(lambda p: 0.004 - 0.008 * where(p), mo, 0.14), colours[0], 0.006, 0.55)
         return self.add(Hair('beard', m, where, count, length, go, colours, width=width, steps=6, lift=0.30, stiff=0.55, weight=0.30, off=0.004, layers=3, wave=wave, seed=seed, over=self.clear(0.012), **k))
 
-    def moustache(self, colours, length=0.060, droop=0.6, count=90, width=0.010, curl=0.0, seed=12):
+    def moustache(self, colours, length=0.060, droop=0.6, count=90, width=0.010, curl=0.0, seed=12, **k):
         q = self.k
         mo, no = q['mouth'], q['nose']
 
@@ -211,7 +211,7 @@ class Folk:
             x, y = np.abs(p[:, 0]), p[:, 1]
             return ((y > mo[1] + 0.0075) & (y < max(no[1] - 0.011, mo[1] + 0.017)) & (x < 0.030) & (x > 0.0012) & (p[:, 2] > mo[2] - 0.030)).astype(float)
         go = lambda p, t, root: np.stack([np.sign(root[:, 0]) * (1.0 - 0.35 * t), -droop * (0.35 + t) + curl * np.maximum(0, t - 0.45) * 5, 0.55 - 1.2 * t], 1)  # noqa: E731
-        return self.add(Hair('moustache', self.m, where, count, length, go, colours, width=width, steps=6, lift=0.35, stiff=0.7, weight=0.1, off=0.004, layers=2, wave=0.0006, seed=seed))
+        return self.add(Hair('moustache', self.m, where, count, length, go, colours, width=width, steps=6, lift=0.35, stiff=0.7, weight=0.1, off=0.004, layers=2, wave=0.0006, seed=seed, **k))
 
     def eaves(self, colours, length=0.022, count=90, width=0.0045, seed=14):
         """An old man's brows: they stand out from the bone over his eyes, and hang."""
