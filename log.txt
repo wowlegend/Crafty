@@ -1,0 +1,5 @@
+ok   title (7 s played in 16 s) {} {"steps":209,"films":1}
+  ... first fight, 45 s: 790 steps, {"at":[-1.4,53.4,-12.6],"health":"210/210","alive":true,"level":3,"coins":44,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["moss_brute 6.2 m"],"panel":[]}
+ok   first fight (28 s played in 54 s) {"weapon":"Gravecleaver","dug":0} {"steps":835,"swings":18,"casts":10,"dodges":3,"roars":1,"jumps":1,"metres":150}
+ok   first errand (66 s played in 4 s) {"level":3,"coins":61,"at":"7","left":16} {"steps":178,"metres":32}
+       111s put away for 1 minutes on open ground, and all stood as it was left
