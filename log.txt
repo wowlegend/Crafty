@@ -1,0 +1,2 @@
+  no picture giant-over-one: page.screenshot: Timeout 240000ms exceeded.
+  no picture giant-before-one: page.screenshot: Target page, context or browser has been closed
