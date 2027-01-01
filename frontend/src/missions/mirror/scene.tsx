@@ -17,6 +17,7 @@ import { Burst } from '../Burst.tsx';
 import { light, shaded } from '../glows.ts';
 import { mix, wrapAngle } from '../../utils/maths.ts';
 import { BLAZE } from './run.ts';
+import { BEAM_M, beamLook, beamShape, FLARE_M, flareLook } from './lightLook.ts';
 import { siteYaw, toLocal } from '../sites.ts';
 import { mirrorRoomAt } from './hall.ts';
 import { HallView } from '../halls/HallView.tsx';
@@ -51,12 +52,14 @@ function Rooms({ run }: RunProps) {
 const SEGMENTS = 28;
 const Z = new THREE.Vector3(0, 0, 1);
 
-/** The light, a bright core in a soft halo for each straight run of it. A fixed pool of runs, moved every frame. */
+/** The light, a cylinder of it for each straight run, and a burst where it meets a glass. A fixed pool of both, moved every frame. */
 function Beams({ run }: RunProps) {
-  const core = useRef<THREE.InstancedMesh>(null), halo = useRef<THREE.InstancedMesh>(null);
+  const beam = useRef<THREE.InstancedMesh>(null), flare = useRef<THREE.InstancedMesh>(null);
+  const [look, shape, burst, ball] = useMemo(() => [beamLook(), beamShape(SEGMENTS), flareLook(), new THREE.SphereGeometry(1, 20, 14)] as const, []);
+  useEffect(() => () => { for (const it of [look, shape, burst, ball]) it.dispose(); }, [look, shape, burst, ball]);
   const tmp = useMemo(() => ({ m: new THREE.Matrix4(), q: new THREE.Quaternion(), d: new THREE.Vector3(), p: new THREE.Vector3(), s: new THREE.Vector3() }), []);
   useFrame(() => {
-    if (!core.current || !halo.current) return;
+    if (!beam.current || !flare.current) return;
     let n = 0;
     for (const b of run.beams()) {
       for (const { from, to } of b.segments) {
@@ -65,25 +68,20 @@ function Beams({ run }: RunProps) {
         const len = tmp.d.length();
         if (len < 0.02) continue;
         tmp.q.setFromUnitVectors(Z, tmp.d.divideScalar(len));
-        tmp.p.set((from.x + to.x) / 2, (from.h + to.h) / 2, (from.z + to.z) / 2);
-        const throb = 1 + 0.08 * Math.sin(worldNow() / 260 + n);
-        core.current.setMatrixAt(n, tmp.m.compose(tmp.p, tmp.q, tmp.s.set(0.07, 0.07, len)));
-        halo.current.setMatrixAt(n, tmp.m.compose(tmp.p, tmp.q, tmp.s.set(0.24 * throb, 0.24 * throb, len)));
+        shape.getAttribute('along').setXYZ(n, tmp.d.x, tmp.d.y, tmp.d.z);
+        const wide = BEAM_M * (1 + 0.06 * Math.sin(worldNow() / 260 + n)), size = FLARE_M * (1 + 0.12 * Math.sin(worldNow() / 190 + n * 2));
+        beam.current.setMatrixAt(n, tmp.m.compose(tmp.p.set((from.x + to.x) / 2, (from.h + to.h) / 2, (from.z + to.z) / 2), tmp.q, tmp.s.set(wide, wide, len)));
+        flare.current.setMatrixAt(n, tmp.m.compose(tmp.p.set(to.x, to.h, to.z), tmp.q, tmp.s.setScalar(size)));
         n++;
       }
     }
-    for (const mesh of [core.current, halo.current]) { mesh.count = n; mesh.instanceMatrix.needsUpdate = true; }
+    for (const mesh of [beam.current, flare.current]) { mesh.count = n; mesh.instanceMatrix.needsUpdate = true; }
+    (shape.getAttribute('along') as THREE.BufferAttribute).needsUpdate = true;
   });
   return (
     <>
-      <instancedMesh ref={core} args={[undefined, undefined, SEGMENTS]} frustumCulled={false} renderOrder={5}>
-        <boxGeometry args={[1, 1, 1]} />
-        <meshBasicMaterial color="#FFFBE8" toneMapped={false} />
-      </instancedMesh>
-      <instancedMesh ref={halo} args={[undefined, undefined, SEGMENTS]} frustumCulled={false} renderOrder={5}>
-        <boxGeometry args={[1, 1, 1]} />
-        <meshBasicMaterial color={LIGHT} transparent opacity={0.28} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
-      </instancedMesh>
+      <instancedMesh ref={beam} args={[shape, look, SEGMENTS]} frustumCulled={false} renderOrder={5} />
+      <instancedMesh ref={flare} args={[ball, burst, SEGMENTS]} frustumCulled={false} renderOrder={5} />
     </>
   );
 }
