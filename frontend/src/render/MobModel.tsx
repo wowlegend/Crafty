@@ -208,8 +208,8 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
     mobLook(entity, performance.now(), wnow, useGameStore.getState().juiceIntensity ?? 1, look.seq, look);
     if (entity.missionLord) GameMethods.lords?.edge(entity, look);
     const was = look.within.hurt;
-    if (comes.current < 0 && !entity.dyingUntil) lightWithin(entity, performance.now(), useGameStore.getState().juiceIntensity ?? 1, look.within);
-    look.cracked = comes.current < 0 && !entity.dyingUntil && look.within.hurt + was > 0;
+    if (comes.current < 0) lightWithin(entity, performance.now(), useGameStore.getState().juiceIntensity ?? 1, look.within);
+    look.cracked = comes.current < 0 && look.within.hurt + was > 0;
     // Written into its materials before the pose: a dying mob's pose returns early, and the killing
     // blow is the one hit that must still show its contact. Uniforms only, never a colour or an emissive, so every part
     // keeps its authored tone.

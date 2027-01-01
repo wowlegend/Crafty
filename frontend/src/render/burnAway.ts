@@ -8,7 +8,7 @@ import { flatBonesOf } from './flatBones.ts';
 import { makeFire } from './puffFire.tsx';
 
 /** The embers of every body that burns, drawn in one (systems/SimplifiedNPCSystem.tsx). */
-export const embers = makeFire(900);
+export const embers = makeFire(600);
 /** A second, from a body of a common size. */
 const RATE = 75, MOST = 4;
 
@@ -43,6 +43,14 @@ function burnt(body: THREE.Object3D, k: number, ash: THREE.Color, falls: boolean
   });
   return skin;
 }
+/** How many bodies burnt in the last frame and how many have in this: together they give off no more than `WHOLE` of them would, so that a wave that falls at once is no wall of light. */
+const WHOLE = 3;
+let frame = -1, were = 0, are = 0;
+function share() {
+  if (frame !== embers.clock) { frame = embers.clock; were = are; are = 0; }
+  are += 1;
+  return Math.min(1, WHOLE / Math.max(were, are));
+}
 /** A whole number that is `want` over many frames. */
 const several = (want: number) => Math.floor(want) + (Math.random() < want % 1 ? 1 : 0);
 /** Embers and small flames off its skin, `rate` a second. */
@@ -63,7 +71,7 @@ export function burnAway(body: THREE.Object3D, k: number, kind: keyof typeof COL
   if (!(k > 0)) return;
   const ember = COLOURS[kind][1], skin = burnt(body, k, ASH[kind], true);
   if (!body.userData.burns) { body.userData.burns = true; fightLine.hear?.ash([body.position.x, body.position.y, body.position.z]); }
-  if (skin && dt > 0 && k < 0.94) sheds(skin, RATE * (0.5 + k), dt, ember, kind === 'physical' || kind === 'fireball' ? FIRE : ember);
+  if (skin && dt > 0 && k < 0.94) sheds(skin, RATE * (0.5 + k) * share(), dt, ember, kind === 'physical' || kind === 'fireball' ? FIRE : ember);
 }
 
 /** How long one of the night's takes to be all there, ms of the world. */
@@ -77,11 +85,12 @@ export function comesOut(body: THREE.Object3D, left: number, dt: number, tall: n
   if (!(left > 0) || !(dt > 0)) return;
   if (!body.userData.came) { body.userData.came = true; fightLine.hear?.dark([x, y, z]); }
   // Two arms of it wind up about where it will stand, from a ring at its feet, and are gone before it is whole.
+  const part = share();
   const big = Math.min(3, Math.max(0.7, tall / 1.9)), foot = y - 0.5, up = (1 - left) / 0.8;
-  for (let n = up < 1 ? several(WOUND * dt) : 0; n > 0; n--) {
+  for (let n = up < 1 ? several(WOUND * part * dt) : 0; n > 0; n--) {
     const low = Math.random() < 0.4, k = Math.min(1, up + Math.random() * 0.12), wide = (low ? 0.5 : 0.52 - k * 0.3) * big;
     const a = low ? Math.random() * 6.283 : k * 8 + (n % 2) * 3.14 + Math.random() * 0.3, c = Math.cos(a), s = Math.sin(a), size = (low ? 0.26 : 0.25) * (0.7 + Math.random() * 0.7) * big;
     embers.spark(x + c * wide, foot + size * 0.4 + (low ? 0 : k * tall * 0.82), z + s * wide, -s * 1.1, low ? 0.3 : 0.7, c * 1.1, size, 0.24 + Math.random() * 0.22, 'flame', 1.2, DARK_FIRE);
   }
-  if (skin) sheds(skin, RATE * left, dt, DARK_FIRE, DARK_FIRE);
+  if (skin) sheds(skin, RATE * left * part, dt, DARK_FIRE, DARK_FIRE);
 }

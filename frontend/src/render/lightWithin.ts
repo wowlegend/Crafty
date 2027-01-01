@@ -15,11 +15,24 @@ const COOLS_MS = 170;
 /** What a body shows of it: how far it is broken, 0 to 1, and its light. */
 export interface Within { hurt: number; light: THREE.Color }
 
+/** How bright it is with `left` of its health, `since` its last blow, ms. What is killed blazes, and goes dark as it lies there. */
+function shine(left: number, since: number, now: number, juice: number, out: Within, light: THREE.Color) {
+  out.hurt = left < FIRST ? Math.min(1, 1 - Math.max(0, left) / FIRST) : 0;
+  if (!out.hurt) return;
+  const beat = left <= 0 ? Math.exp(-since / 420) : left < 0.3 ? 0.5 + 0.5 * Math.sin(now / 130) ** 2 : 0.8;
+  out.light.copy(light).multiplyScalar((1.3 + out.hurt * 1.3) * beat + 4 * juice * Math.exp(-since / COOLS_MS));
+}
 /** Into `out`; `now` on the wall's clock, which blows are stamped on. */
 export function lightWithin(entity: Mob | Ally, now: number, juice: number, out: Within) {
-  const light = WITHIN[entity.type], left = entity.health / entity.maxHealth;
-  out.hurt = !light || entity.passive || entity.isAlly || entity.isCompanion || !(left < FIRST) ? 0 : Math.min(1, 1 - Math.max(0, left) / FIRST);
-  if (!out.hurt) return;
-  const since = entity.lastHit ? now - entity.lastHit : Infinity, beat = left < 0.3 ? 0.5 + 0.5 * Math.sin(now / 130) ** 2 : 0.8;
-  out.light.copy(light!).multiplyScalar((1.3 + out.hurt * 1.3) * beat + 4 * juice * Math.exp(-Math.max(0, since) / COOLS_MS));
+  const light = WITHIN[entity.type];
+  if (!light || entity.passive || entity.isAlly || entity.isCompanion) { out.hurt = 0; return; }
+  shine(entity.health / entity.maxHealth, entity.lastHit ? Math.max(0, now - entity.lastHit) : Infinity, now, juice, out, light);
+}
+
+const FIRE = new THREE.Color(1, 0.24, 0.03);
+/** The Shadow Dragon's own: the fire in it. Both on the world's clock. */
+export function fireWithin(body: THREE.Object3D, left: number, hitAt: number, now: number, out: Within) {
+  const was = out.hurt;
+  shine(left, Math.max(0, now - hitAt), now, 0.5, out, FIRE);
+  if (out.hurt || was) body.traverse((o) => { o.userData.burnt = -out.hurt; o.userData.ash = out.light; });
 }
