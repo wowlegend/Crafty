@@ -39,6 +39,6 @@ jobs:
         run: |
           cd frontend; mkdir -p heap-out
           timeout 2700 node --max-old-space-size=12000 tests/robot/run.mjs --hands phone --legs "title,first fight,long haul" --out heap-robot > heap-out/log.txt 2>&1 & play=$!
-          for _ in $(seq 100); do kill -0 $play 2>/dev/null || break; sleep 30; cp heap-out/log.txt "$RUNNER_TEMP/now.txt"; mkdir -p "$RUNNER_TEMP/pub"; cp "$RUNNER_TEMP/now.txt" "$RUNNER_TEMP/pub/log.txt"; [ $((_ % 6)) = 0 ] && sh "$RUNNER_TEMP/publish-ref.sh" "$RUNNER_TEMP/pub" "$REF" || true; done
+          for n in $(seq 100); do kill -0 $play 2>/dev/null || break; sleep 30; cp heap-out/log.txt "$RUNNER_TEMP/now.txt"; mkdir -p "$RUNNER_TEMP/pub"; cp "$RUNNER_TEMP/now.txt" "$RUNNER_TEMP/pub/log.txt"; [ $((n % 3)) = 0 ] && sh "$RUNNER_TEMP/publish-ref.sh" "$RUNNER_TEMP/pub" "$REF" || true; done
           cp heap-out/log.txt "$RUNNER_TEMP/pub/log.txt"; sh "$RUNNER_TEMP/publish-ref.sh" "$RUNNER_TEMP/pub" "$REF"
           tail -5 heap-out/log.txt | cut -c1-400

@@ -45,10 +45,12 @@ export function tell(r, { top = 70, least = 24 * 1024 } = {}) {
   let head = 0, tail = 0;
   const weak = etypes.indexOf('weak'), named = new Set(['property', 'context', 'element', 'internal', 'hidden', 'shortcut'].map((t) => etypes.indexOf(t)));
   from[0] = 0; line[tail++] = 0;
-  while (head < tail) {
+  // A table that only remembers a thing for as long as somebody else holds it, and the tools' own hand on it, say nothing: they come after every other way.
+  const shy = new Map(), isShy = (e) => { const t = etypes[edges[e * E + ET]]; if (t !== 'internal' && t !== 'hidden') return false; const v = edges[e * E + EN]; if (!shy.has(v)) shy.set(v, /part of key|DevTools/.test(strings[v] ?? '')); return shy.get(v); };
+  for (const late of [false, true]) for (head = 0; head < tail;) {
     const k = line[head++];
     for (let e = first[k]; e < first[k + 1]; e++) {
-      if (edges[e * E + ET] === weak) continue;
+      if (edges[e * E + ET] === weak || (!late && isShy(e))) continue;
       const to = edges[e * E + TO] / N;
       if (from[to] < 0) { from[to] = k; by[to] = e; line[tail++] = to; }
     }
