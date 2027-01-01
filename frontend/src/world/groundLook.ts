@@ -306,7 +306,8 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
           const m = colours.sample(select(big, grandly(uv, broad), f(uv))).depth(LAYER.cliff).grad(f(ux), f(uy)).toVar();
           mrel.assign(mix(m.rgb.mul(4), vec3(1), earth.mul(0.8))); mh.assign(m.w);
         });
-        If(close.greaterThan(0.01), () => {
+        // On the lesser tiers a roof has its hollows alone: they are fine enough there, and a phone in a great cave is at its limit.
+        If(close.greaterThan(0.01).and(fine.greaterThan(0.5).or(roof.not())), () => {
           const f = (q: N) => vec2(q.x, q.y.negate()).mul(CRAG);
           const kind: N = select(roof, float(LAYER.dirt), grit).toVar(), s = read(f(uv).add(select(roof, warp.mul(0.3), warp)), f(ux), f(uy), kind);
           mrel.mulAssign(mix(vec3(1), s.c.rgb.mul(4), close));
