@@ -25,6 +25,7 @@ import { leavesHome } from '../world/squadChoices.ts';
 import type { Flat, Point, Triple } from '../types/place.ts';
 import { ownChild } from '../game/heroes.ts';
 import { worldNow } from '../game/worldClock.ts';
+import { justCame } from '../game/justCame.ts';
 import { damageArgsForAttack } from '../game/mobDamage.ts';
 import { hops } from '../game/mobMoves.ts';
 import { retireMob } from '../game/retireMob.js';
@@ -99,7 +100,7 @@ const FACTS: { [K in keyof Mob]?: Check } = {
   trait: (v) => v === null || isTrait(v), affix: isAffix, passive: isFlag, starlit: isFlag, natural: isFlag, letGo: isFlag, calmed: isFlag, routed: isFlag, isStatic: isFlag, elite: (v) => typeof v === 'string' && Object.hasOwn(ELITE_RANKS, v), legMode: isText, baseType: isText,
   siegeRole: isText, holdKey: isText, siegeWave: between(0, 100), hunts: isFlag, marchX: isAlong, marchZ: isAlong,
   maxHealth: between(1, 60000), speed: between(0, 20), damage: between(0, 500),
-  nameKey: isLine, great: isText, warden: isFlag, keeper: isFlag, again: between(0, 1000), crusted: isFlag, warnAt: isTime, beatenUntil: isTime, waveAt: isTime, waveX: isAlong, waveZ: isAlong, missionRung: isTime,
+  nameKey: isLine, great: isText, warden: isFlag, keeper: isFlag, again: between(0, 1000), crusted: isFlag, warnAt: isTime, beatenUntil: isTime, waveAt: isTime, waveX: isAlong, waveZ: isAlong, missionRung: isTime, cameAt: isTime,
 };
 /** The leader's directors write these on whichever copy they hold, so the leader's word on them goes to the mob's runner. Any other
  *  is its runner's to write. */
@@ -109,7 +110,7 @@ const isRunners = (k: string) => !isLed(k);
 /** What only the leader's own missions put on a mob: nobody else makes a guardian. */
 const isGuardians = (k: string) => k.startsWith('mission') || k === 'keeper' || k === 'warden' || k === 'crusted' || k === 'again' || k === 'nameKey' || k === 'great' || k === 'isStatic';
 /** Moments on the world's clock. Each browser's clock is its own, so these travel as the leader's. */
-const TIMES = ['warnAt', 'waveAt', 'missionRung', 'beatenUntil'] as const satisfies (keyof Mob)[];
+const TIMES = ['warnAt', 'waveAt', 'missionRung', 'beatenUntil', 'cameAt'] as const satisfies (keyof Mob)[];
 const MARK = /^(quest|mission)[A-Za-z0-9]{0,24}$/;
 const fact = (k: string, v: unknown) => (Object.hasOwn(FACTS, k) ? FACTS[k as keyof typeof FACTS]!(v) : MARK.test(k) && (isText(v) || isFlag(v) || isAlong(v)));
 /** A mob's own fields, to read and write by the names above. */
@@ -125,6 +126,7 @@ const shift = (f: Facts, by: number) => {
 export function packMob(e: Mob): PackedMob {
   const f: Facts = {};
   for (const [k, v] of Object.entries(e)) if (fact(k, v)) f[k] = v;
+  if (!justCame(e.cameAt)) delete f.cameAt; // or it would be told again whenever the two clocks slip
   shift(f, leaderAhead());
   return { id: e.id, y: e.type, f };
 }

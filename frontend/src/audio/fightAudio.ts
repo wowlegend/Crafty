@@ -16,7 +16,7 @@ import { trimLead } from './recordedVoices.js';
 import { packedTakes } from './takes.ts';
 import { createFightMixer, type Desk, type FightMixer, type Grains, type Playing } from './fightMixer.ts';
 import {
-  burstSound, contactSound, dodgeSound, effortSound, fallSound, finishSound, gatherSound, huskSound, hurtSound, slashSound, staggerSound, swingSound, tellSound, wallSound,
+  ashSound, burstSound, darkSound, contactSound, dodgeSound, effortSound, fallSound, finishSound, gatherSound, huskSound, hurtSound, slashSound, staggerSound, swingSound, tellSound, wallSound,
   type Burst, type Grain, type Lit, type Voice, type Weapon, type Weight,
 } from './fightSound.ts';
 import type { Answer, BlowKind, Force, Material } from '../fight/types.ts';
@@ -66,6 +66,8 @@ export function createHearFight(mixer: FightMixer, clock: { readonly currentTime
     stagger: (at: At) => { mixer.play(staggerSound(), at); },
     finish: (part: 'drive' | 'pull', material: Material, at: At = null) => { mixer.play(finishSound(part, material), at); },
     fall: (force: Force, at: At, size = 1, ground: 'grass' | 'stone' | 'wood' = 'grass') => { mixer.play(fallSound(force, size, ground), at); },
+    dark: (at: At) => { mixer.play(darkSound(), at); },
+    ash: (at: At) => { mixer.play(ashSound(), at); },
     wall: (force: Force, at: At, size = 1) => { mixer.play(wallSound(force, size), at); },
     tell: (kind: 'quick' | 'heavy' | 'unguardable', at: At) => { mixer.play(tellSound(kind), at); },
     /** A great blow that is held for has reached a stage. */

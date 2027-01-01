@@ -6,7 +6,7 @@ import {
 } from 'three/tsl';
 import type { Float, Vec3, Vec4 } from '../types/nodes.ts';
 import { alive, matter } from './bodyLight.ts';
-import { BODY as SHAPE, MobRealNodeMaterial, type Edge } from './mobNodeMaterials.ts';
+import { BODY as SHAPE, COMMON, MobRealNodeMaterial, type Burn, type Edge } from './mobNodeMaterials.ts';
 import { gone } from './seeThroughNode.ts';
 import { hueTurned } from './hueTurn.ts';
 import { DYE_SPAN } from './ownLook.ts';
@@ -17,8 +17,8 @@ export const BODIES = 192, BONES = 7168;
  *  would else take it to the step below, where a body is all light. */
 export const THIN_AT = 16;
 /** Four numbers each: where its bones lie and lay a frame ago, its flash, its cloth's dye (ownLook.ts); its edge's colour and strength; its coat's wash and
- *  the edge's width; its glow and how much of the edge is its own colour. */
-export const BODY = 4;
+ *  the edge's width; its glow and how much of the edge is its own colour; what it burns away in, and how far it has (burnAway.ts). */
+export const BODY = 5;
 /** Where the bones of an even frame lie, and of an odd one: three rows of four numbers each. */
 export const BONES_AT = [BODIES * BODY, BODIES * BODY + BONES * 3] as const;
 
@@ -26,7 +26,7 @@ export const crowdNumbers = new StorageBufferAttribute(new Float32Array((BONES_A
 const numbers = storage(crowdNumbers, 'vec4').toReadOnly();
 const mine = (k: number) => numbers.element(instanceIndex.mul(BODY).add(k)) as unknown as Vec4;
 const passed = (k: number, name: string) => (varying as (v: Vec4, name: string) => unknown)(mine(k), name) as Vec4;
-const look = passed(0, 'vBodyLook'), rim = passed(1, 'vBodyRim'), coat = passed(2, 'vBodyCoat'), glow = passed(3, 'vBodyGlow');
+const look = passed(0, 'vBodyLook'), rim = passed(1, 'vBodyRim'), coat = passed(2, 'vBodyCoat'), glow = passed(3, 'vBodyGlow'), burn = passed(4, 'vBodyBurn');
 
 const joint = attribute('skinIndex', 'uvec4') as unknown as Vec4, weight = attribute('skinWeight', 'vec4') as unknown as Vec4;
 /** The three rows of the matrix that takes this vertex from its bind to the world, by the bones that lie from `at` on. */
@@ -72,5 +72,6 @@ export class CrowdNodeMaterial extends MobRealNodeMaterial {
   override customProgramCacheKey() { return `${super.customProgramCacheKey()}|crowd`; }
 
   override edge(): Edge { return { color: rim.xyz, power: coat.w, strength: rim.w, own: glow.w, flash: look.z.mod(THIN_AT).sub(1).max(0) }; }
+  override burns(): Burn { return { ...COMMON, k: burn.w, ash: burn.xyz }; }
   override opens() { return gone({ ...SHAPE, thin: look.z.div(THIN_AT).floor().div(THIN_AT) }); }
 }

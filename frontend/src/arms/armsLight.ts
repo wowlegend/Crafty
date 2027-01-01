@@ -120,7 +120,7 @@ export const cold = () => ({
   shape: strip(96, 4, (u, v) => [Math.cos(u * TAU) * (1 + 0.06 * v), v, Math.sin(u * TAU) * (1 + 0.06 * v)]),
   look: light('cold', (_u, v, left) => {
     const p = ground(), n = fbm(vec2(p.x.add(p.y).mul(1.3), v.mul(0.8).sub(clock.mul(1.1)))).mul(0.6).add(fbm(vec2(p.x.sub(p.y).mul(2.3), v.mul(1.5).sub(clock.mul(1.9)))).mul(0.4));
-    return smoothstep(0, 0.55, n.mul(1.25).sub(v.mul(0.85)).sub(0.12)).mul(float(1).sub(v)).mul(left).mul(0.9);
+    return smoothstep(0, 0.55, n.mul(1.25).sub(v.mul(0.85)).sub(0.12)).mul(float(1).sub(v)).mul(smoothstep(0, 0.14, v).mul(0.75).add(0.25)).mul(left);
   }),
 });
 

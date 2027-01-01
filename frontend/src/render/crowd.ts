@@ -143,6 +143,8 @@ export class Crowd {
         data[o + 4] = edge.r; data[o + 5] = edge.g; data[o + 6] = edge.b; data[o + 7] = rim.uRimStrength.value;
         data[o + 8] = color.r; data[o + 9] = color.g; data[o + 10] = color.b; data[o + 11] = rim.uRimPower.value;
         data[o + 12] = emissive.r * k; data[o + 13] = emissive.g * k; data[o + 14] = emissive.b * k; data[o + 15] = rim.uRimOwn.value;
+        const { burnt = 0, ash } = mesh.userData;
+        data[o + 16] = ash?.r ?? 0; data[o + 17] = ash?.g ?? 0; data[o + 18] = ash?.b ?? 0; data[o + 19] = burnt;
         p.at = bone; p.frame = now;
         bone += mesh.skeleton.bones.length;
         slot += 1;
@@ -166,7 +168,7 @@ export class Crowd {
     if (sun) _frustum.setFromProjectionMatrix(_view.multiplyMatrices(sun.projectionMatrix, sun.matrixWorldInverse), sun.coordinateSystem, sun.reversedDepth);
     pieces.count = 0;
     for (let i = 0, from = -1, shape = near; i <= placed.length; i++) {
-      const p = placed[i], as = p && !shade && p.near ? near : far, seen = !!p && _frustum.intersectsSphere(p.sphere);
+      const p = placed[i], as = p && !shade && p.near ? near : far, seen = !!p && !(shade && p.m.mesh.userData.burnt > 0.5) && _frustum.intersectsSphere(p.sphere); // no whole shadow of what is mostly holes
       if (seen) p.m.seen();
       if (from >= 0 && (!seen || as !== shape)) { drawPiece(pieces, shape, first + from, i - from); from = -1; }
       if (seen && from < 0) { from = i; shape = as; }

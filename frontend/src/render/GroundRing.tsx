@@ -3,19 +3,19 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { MeshBasicNodeMaterial } from 'three/webgpu';
+import { Fn, clamp, exp, float, materialColor, materialOpacity, mix, select, smoothstep, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { clock, fbm } from './molten.ts';
 import { useGameStore } from '../store/useGameStore';
 import { floorUnderPoint } from '../game/mobFloor.js';
 import { surfaceBlockAt } from '../world/climate.js';
 
 const STEP_M = 0.5;
-const STAKE_EVERY = 6;
-const WALL_M = 1.5;
-const EDGE_M = 0.45;
+const WALL_M = 1.6;
+const EDGE_M = 0.7;
 const LIFT_M = 0.12;
 /** Further than this from the land it was built on, what stands under the ring is a tree or a wall it passes through. */
 const LAND_M = 2.5;
-const EDGE = new THREE.Color('#FFB454');
-const TOP = new THREE.Color('#F2703A');
 
 const landAt = (x: number, z: number) => surfaceBlockAt(x, z).groundY + 0.5;
 /** The ground at (x, z) for a ring round someone whose feet are at `y`: what is dug or raised there, and a floor they built. `off`: they are
@@ -27,21 +27,20 @@ function groundAt(x: number, z: number, y: number, off: boolean): number {
   return g !== null && Number.isFinite(g) && (Math.abs(g - level) <= LAND_M || Math.abs(g - y) <= 1) ? g : level;
 }
 
-/** A bright line on the ground and a low fence of light, its stakes taller than what is between them, both walking the
- *  land's own height, about (x, z). An even sheet read as orange hills behind it. */
+/** A bright line on the ground and a low fence of light, both walking the land's own height, about (x, z). Each says how far up the fence it is (uv.y), and below 0
+ *  how far in from it along the ground; the card tears it into tongues. An even sheet read as orange hills behind it. */
 function ringGeometry([cx, y0, cz]: [number, number | null, number], radius: number): THREE.BufferGeometry {
-  const turns = Math.ceil((Math.PI * 2 * radius) / STEP_M / STAKE_EVERY) * STAKE_EVERY;
-  const pos: number[] = [], col: number[] = [], index: number[] = [];
+  const turns = Math.ceil((Math.PI * 2 * radius) / STEP_M);
+  const pos: number[] = [], spot: number[] = [], index: number[] = [];
   const cy = y0 ?? landAt(cx, cz), off = Math.abs(cy - landAt(cx, cz)) > LAND_M;
   for (let i = 0; i <= turns; i++) {
     const a = (i / turns) * Math.PI * 2;
     const x = Math.cos(a), z = Math.sin(a);
     const y = groundAt(cx + x * radius, cz + z * radius, cy, off);
-    const stake = i % STAKE_EVERY === 0;
     // inner edge, outer edge, then the fence's foot and top
-    for (const [r, up, c, alpha] of [[radius - EDGE_M, LIFT_M, EDGE, 0], [radius, LIFT_M, EDGE, 1], [radius, LIFT_M, TOP, stake ? 1 : 0.25], [radius, stake ? WALL_M : 0.5, TOP, 0]] as const) {
+    for (const [r, up, v] of [[radius - EDGE_M, LIFT_M, -1], [radius, LIFT_M, 0], [radius, LIFT_M, 0], [radius, WALL_M, 1]] as const) {
       pos.push(x * r, y + up, z * r);
-      col.push(c.r, c.g, c.b, alpha);
+      spot.push(a * radius, v);
     }
     if (i === turns) break;
     const b = i * 4, n = b + 4;
@@ -49,26 +48,37 @@ function ringGeometry([cx, y0, cz]: [number, number | null, number], radius: num
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(spot, 2));
   g.setIndex(index);
   g.computeBoundingSphere();
   return g;
 }
 
+function fence() {
+  const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+  m.colorNode = Fn(() => {
+    const at = varying(uv(), 'vFence'), v = at.y, n = fbm(vec2(at.x.mul(0.9), v.mul(0.7).sub(clock.mul(0.8)))).mul(0.6).add(fbm(vec2(at.x.mul(2.3).add(5), v.mul(1.5).sub(clock.mul(1.3)))).mul(0.4)).toVar();
+    const wall = smoothstep(0.02, 0.5, n.mul(1.45).sub(v.mul(0.8)).sub(0.14)).mul(float(1).sub(v)).mul(1.35), line = exp(v.mul(7)).mul(n.mul(1.6).add(0.35));
+    const lit = select(v.greaterThanEqual(0), wall, line);
+    return vec4(mix(vec3(1.25, 0.62, 0.16), vec3(1.1, 0.24, 0.07), clamp(v, 0, 1)).mul(materialColor).mul(lit), materialOpacity);
+  })();
+  m.name = 'ground ring';
+  return m;
+}
+
 /** The ring round (x, z) for someone whose feet are at `y`, null for on the land. `tint` colours it over its own embers. */
 export function GroundRing({ x, y, z, radius, tint = '#ffffff', name }: { x: number; y: number | null; z: number; radius: number; tint?: string; name: string }) {
-  const mesh = useRef<THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>>(null);
+  const mesh = useRef<THREE.Mesh<THREE.BufferGeometry, MeshBasicNodeMaterial>>(null);
   const born = useRef<number | null>(null);
   const geometry = useMemo(() => ringGeometry([x, y, z], radius), [x, y, z, radius]);
   useEffect(() => { born.current = null; return () => geometry.dispose(); }, [geometry]);
-  useFrame(({ clock }) => {
+  useFrame(({ clock: page }) => {
     if (!mesh.current) return;
-    const age = clock.elapsedTime - (born.current ??= clock.elapsedTime);
+    const age = page.elapsedTime - (born.current ??= page.elapsedTime);
     mesh.current.material.opacity = Math.min(1, age / 0.6) * (0.8 + 0.2 * Math.sin(age * 3));
   });
-  return (
-    <mesh ref={mesh} geometry={geometry} position={[x, 0, z]} renderOrder={7} name={name}>
-      <meshBasicMaterial color={tint} vertexColors transparent depthWrite={false} toneMapped={false} fog={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} />
-    </mesh>
-  );
+  const look = useMemo(fence, []);
+  look.color.set(tint);
+  useEffect(() => () => look.dispose(), [look]);
+  return <mesh ref={mesh} geometry={geometry} material={look} position={[x, 0, z]} renderOrder={7} name={name} />;
 }

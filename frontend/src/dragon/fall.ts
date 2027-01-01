@@ -7,6 +7,7 @@ import { bossCombat } from '../game/bossCombat.ts';
 import { DRAGON_DEATH_S, dragonFalls } from '../game/slowMo.ts';
 import { worldNow } from '../game/worldClock.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
+import { fireWithin } from '../render/lightWithin.ts';
 import { LANDED_Y } from './flight.ts';
 import { clearShots } from './shots.tsx';
 import { FELT_M } from './deeds.ts';
@@ -35,6 +36,9 @@ export function stepArrival(d: Self, now: number) {
   felled.at = now;
   if (k === 0) felled.whole = true;
 }
+
+/** The fire in it shows where its hide is broken: with `left` of its health. */
+export function stepWounds({ felled, group }: Self, left: number, now: number) { if (group && felled.whole) fireWithin(group, left, bossCombat.hitAt, now, felled.within); }
 
 /** The fire that leaves it, `k` of the way through: out of its back and its flanks, then up off all of it, with what is left of it in sparks. */
 function bleeds({ fire, felled }: Self, { x, y, z }: Vector3, dt: number, k: number) {
@@ -77,7 +81,8 @@ export function stepFall(d: Self) {
     s.playSpatialSound?.('slam', [x, floor, z], 0.5, DRAGON_HEARD_M);
   }
   const k = Math.min(1, Math.max(0, (since - BURNS_MS) / (GONE_MS - BURNS_MS)));
-  group.traverse((o) => { o.userData.burnt = k; });
+  if (k > 0) group.traverse((o) => { o.userData.burnt = k; delete o.userData.ash; });
+  else fireWithin(group, 0, bossCombat.hitAt, now, d.felled.within);
   group.visible = k < 1;
   if (k < 1) bleeds(d, group.position, Math.min(0.1, (now - d.felled.at) / 1000), k);
   d.felled.at = now;

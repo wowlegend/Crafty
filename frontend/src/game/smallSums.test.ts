@@ -12,10 +12,10 @@ it('what is worn adds to every stat it names, piece by piece', () => {
 });
 
 it('a body that dies stands as it is struck, lies whole once it has fallen, and is gone at the end', () => {
-  expect(dissolvePose(0)).toEqual({ scale: 1, tip: 0 });
+  expect(dissolvePose(0)).toEqual({ burnt: 0, tip: 0 });
   const fallen = dissolvePose(DEATH_FALL_MS / DEATH_DISSOLVE_MS);
-  expect([fallen.scale, fallen.tip]).toEqual([1, expect.closeTo(Math.PI / 2)]);
-  expect([dissolvePose(1).scale, dissolvePose(2).scale]).toEqual([0, 0]);
+  expect([fallen.burnt, fallen.tip]).toEqual([0, expect.closeTo(Math.PI / 2)]);
+  expect([dissolvePose(1).burnt, dissolvePose(2).burnt]).toEqual([1, 1]);
 });
 
 it('a quest is paid once, and only when it is done', () => {

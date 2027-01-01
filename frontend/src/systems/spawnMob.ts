@@ -38,6 +38,7 @@ import { landTop, riftCalmHere } from '../missions/rift/here.ts';
 import { lawHere, surfaceBlockAt } from '../world/climate.js';
 import { isDeep } from '../world/law.ts';
 import { net } from '../net/role.ts';
+import { worldNow } from '../game/worldClock.ts';
 import { spawnGroundAt } from '../game/mobFloor.ts';
 import { litLights, isWarded } from '../game/lights.ts';
 import { HEARTH_BRAZIER } from '../world/homeAnchor.js';
@@ -59,6 +60,8 @@ const LOG_SIZE = 64;
 export type SpawnSource = 'ambient' | 'boot' | 'siege' | 'kindle' | 'dungeon' | 'shrine' | 'mission' | 'legend';
 const NATURAL: ReadonlySet<SpawnSource | null> = new Set<SpawnSource>(['ambient', 'boot']);
 const UNBUDGETED: ReadonlySet<SpawnSource> = new Set<SpawnSource>(['boot', 'mission', 'kindle', 'legend']);
+/** Who comes out of the dark where the player may see it, and was not there before. */
+const COMES: ReadonlySet<SpawnSource | null> = new Set<SpawnSource>(['siege', 'kindle', 'shrine', 'ambient']);
 /** Who is placed where a mission or a sealed room has made a floor, whatever the land over it is. */
 const INDOORS: ReadonlySet<SpawnSource> = new Set<SpawnSource>(['mission', 'dungeon']);
 /** Whether a beast put down here would stand in more water than it wades. The mirror land (world/law.ts) is all a hand deep, and lived in. */
@@ -174,6 +177,7 @@ export function makeSpawnMob({ getState, add, liveCount, player, now = () => per
     if (opts?.tag) Object.assign(mob, opts.tag);
     // The Hearth's calm turns only the day's own hostiles away (night/hearthCalm.js), never the night's.
     if (NATURAL.has(source)) { mob.natural = true; if (isCreatureType(type) && bornStarlit(type, store.fieldGuide, rng())) mob.starlit = true; }
+    if (!config.passive && COMES.has(source) && (source !== 'ambient' || !store.isDay)) mob.cameAt = worldNow();
     add(mob);
     opts?.onAdd?.(mob);
     if (source) {

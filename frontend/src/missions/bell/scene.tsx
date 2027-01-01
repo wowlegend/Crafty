@@ -1,8 +1,9 @@
 // scene.tsx — what stands in the Sunken Bell beside its stone: the water, the bells and the stripes that say how high each
 // calls it, the bars, the gate, the chests, the drowned lights and the wall that shows what sleeps under the island. All of
 // it is drawn from the run (missions/bell/run.ts) and the plan's numbers; nothing here decides anything.
-import React, { useEffect, useMemo, useRef, type RefObject } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
+import { uniform } from 'three/tsl';
 import { useFrame } from '@react-three/fiber';
 import { RigidBody, CuboidCollider, CylinderCollider } from '@react-three/rapier';
 import { ShutDoor } from '../ShutDoor.tsx';
@@ -26,6 +27,9 @@ import { Burst } from '../Burst.tsx';
 import { bellPlan, ARCH, BOWL_H, BARS, BELLS, CHAIN_M, GATE, GRATE, GREAT_BELL, HALL_Z, HIGH, MID, POWER_CHEST, TREASURE, WATER, WELL_FACE, type BellKey } from './plan.ts';
 import { RISE, type BellRun } from './run.ts';
 import { WARDEN } from './warden.ts';
+import { wallLook, wallShape, washLook, washShape } from './wave.ts';
+import { quake } from '../../arms/armsLight.ts';
+import { makeWarmUp } from '../../render/warmUp.ts';
 import { sanitize } from './rules.ts';
 
 interface RunProps { run: BellRun }
@@ -190,34 +194,33 @@ function Mural({ lit }: { lit: boolean }) {
   );
 }
 
-type Band = THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
-/** The Warden's wave as it runs out over the floor, with the glow that warns of it. Drawn in the world, not the site's frame. */
+/** The Warden's wave as it runs out over the floor, with the ground that breaks under its stamp to warn of it. Drawn in the world, not the site's frame. */
 function Rings({ run }: RunProps) {
-  const wave = useRef<Band>(null), warn = useRef<Band>(null);
-  useFrame(() => {
-    const t = worldNow();
-    const show = (ref: RefObject<Band | null>, on: boolean, x: number, y: number, z: number, r: number, opacity: number) => {
-      if (!ref.current) return;
-      ref.current.visible = on;
-      if (!on) return;
-      ref.current.position.set(x, y, z);
-      ref.current.scale.set(r, 1, r);
-      ref.current.material.opacity = opacity;
-    };
-    const w = run.wave();
-    show(wave, !!w, w?.x ?? 0, (w?.y ?? 0) + 0.22, w?.z ?? 0, Math.max(0.1, w?.r ?? 0), 0.95);
+  const kit = useMemo(() => {
+    const root = new THREE.Group(), behind = uniform(0.6), crack = quake();
+    const one = (shape: THREE.BufferGeometry, look: THREE.Material) => { const m = new THREE.Mesh(shape, look); m.renderOrder = 4; m.frustumCulled = false; root.add(m); return m; };
+    crack.look.color.set('#FF6A3A').multiplyScalar(1.5);
+    return { root, behind, warn: one(crack.shape, crack.look), look: crack.look, wash: one(washShape(), washLook(behind)), wall: one(wallShape(), wallLook()), ready: makeWarmUp() };
+  }, []);
+  useEffect(() => () => { for (const m of [kit.warn, kit.wash, kit.wall]) { m.geometry.dispose(); m.material.dispose(); } }, [kit]);
+  useFrame(({ camera }) => {
+    const t = worldNow(), w = run.wave(), { warn, wash, wall, behind, look } = kit;
     let told: Mob | null = null;
     for (const e of mobsQuery.entities) if (e.warden && e.warnAt && e.health > 0) told = e;
-    const g = told?.warnAt ? (t - told.warnAt) / WARDEN.stampWarnMs : 0;
-    show(warn, !!told, told?.position.x ?? 0, (run.site()?.floor ?? 0) + 0.08, told?.position.z ?? 0, 1.2 + 2.2 * g, 0.35 + 0.45 * g);
+    const g = told?.warnAt ? Math.min(1, (t - told.warnAt) / WARDEN.stampWarnMs) : 0;
+    wall.visible = wash.visible = !!w;
+    warn.visible = !!told;
+    if (w) {
+      const r = Math.max(0.1, w.r), low = Math.min(1, r / 1.5, Math.max(0, (WARDEN.waveReach - r) / 2.5 + 0.2));
+      wall.position.set(w.x, w.y, w.z); wall.scale.set(r, 1.15 * low, r);
+      wash.position.set(w.x, w.y + 0.05, w.z); wash.scale.set(r * 0.945, 1, r * 0.945); // its edge is under the wall's foot
+      behind.value = Math.min(1, 3.4 / r);
+    }
+    if (told) { const r = 1.2 + 2.2 * g; warn.position.set(told.position.x, (run.site()?.floor ?? 0) + 0.08, told.position.z); warn.scale.set(r, 1, r); look.opacity = 0.55 + 0.45 * g; }
+    // Too small to see, until their programs are built: the first wave ran unseen.
+    if (kit.ready()) for (const m of [warn, wash, wall]) if (!m.visible) { m.visible = true; m.position.copy(camera.position); m.scale.setScalar(1e-4); }
   });
-  const ring = (ref: RefObject<Band | null>, inner: number, color: string, h: number) => (
-    <mesh ref={ref} visible={false} renderOrder={4}>
-      <cylinderGeometry args={[1, inner, h, 48, 1, true]} />
-      <meshBasicMaterial color={color} transparent opacity={0.8} depthWrite={false} side={THREE.DoubleSide} toneMapped={false} />
-    </mesh>
-  );
-  return <>{ring(wave, 0.93, SEA_GLOW, 0.6)}{ring(warn, 0.75, '#FF6A4A', 0.06)}</>;
+  return <primitive object={kit.root} />;
 }
 
 /** The way in, to be known from afar: a bell cut over its arch, sea lamps by the steps and light down the stair. */

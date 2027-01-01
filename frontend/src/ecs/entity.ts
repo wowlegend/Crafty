@@ -13,6 +13,7 @@ import type { EliteRank } from '../game/eliteRank.ts';
 import type { Flat, Point, Triple } from '../types/place.ts';
 import type { Line } from '../i18n/i18n.ts';
 import type { NeighbourRole } from '../world/hubLayout.ts';
+import type { DamageKind } from '../GameMethods.ts';
 
 export type EntityId = number | string;
 
@@ -92,6 +93,10 @@ interface Body extends Marks {
   fought?: boolean;
   /** Held in Everfrost's ice until then, world (game/frost.js). */
   frozenUntil?: number;
+  /** The night sent it then, world: it comes together where it stands (render/burnAway.ts). */
+  cameAt?: number;
+  /** What the blow that ended it was of: its body burns away in that colour (render/burnAway.ts). */
+  endedBy?: DamageKind;
   /** Its ice broke with it inside: the shards are the body. */
   inPieces?: boolean;
   /** Its model is still on its way: it is not drawn, and it holds still until it is. */

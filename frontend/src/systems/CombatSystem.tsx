@@ -221,6 +221,7 @@ export const CombatSystem = () => {
       showNumber(entity, damage, { type, big: isCrit && isPlayersBlow(source), small: !isPlayersBlow(source) });
 
       if (broken && entity.health <= (entity.remote ? 1 : 0)) entity.inPieces = true; // the shards are the body
+      if (!entity.dyingUntil && entity.health <= (entity.remote ? 1 : 0)) entity.endedBy = type;
       if (entity.health <= 0 && !entity.dyingUntil) killMob(entity, net.killed ? net.killed(entity, source) : source, !!told);
       return entity;
     };

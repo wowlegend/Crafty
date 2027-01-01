@@ -19,7 +19,7 @@ import { eyeOf } from '../render/playerEye.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import type { Triple } from '../types/place.ts';
 import { tellDeeds } from './deeds.ts';
-import { stepArrival, stepFall } from './fall.ts';
+import { stepArrival, stepFall, stepWounds } from './fall.ts';
 import { PuffFire } from '../render/puffFire.tsx';
 import { flyAway, stepFlight, type Strength } from './fly.ts';
 import { GroundMarks, stepMark } from './GroundMarks.tsx';
@@ -132,6 +132,7 @@ export const Dragon = React.memo(({ bossActive, dying = false, bossPositionRef, 
     f.camera = camera; f.tier = bossTier; f.phase = bossPhase; f.group = group;
     stepDragonFrame(d, f, phase);
     stepArrival(d, f.now);
+    stepWounds(d, bossHealth / fullHealth, f.now);
   });
 
   if (!(bossActive || dying) || !bossPositionRef.current) return null;
