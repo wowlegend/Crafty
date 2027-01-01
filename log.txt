@@ -1,0 +1,705 @@
+the yardstick: 643 ms
+the programs this Mac has built: 48 stores emptied
+the page before the game took 9.0 s to paint
+VISIT game-3d800f2571 1: start 1912 world 6657 film 4347 own 15082 stop 3338 lost 25380 people 18480 | 3338 ms 6.4 s after Start; 1741 ms on the title; 1456 ms on the title; 1438 ms on the title; 1271 ms 0.2 s after Start
+    Shader: 49 before the world shows (8 ms added up, -8.7 to 6.2 s), 89 after; RenderAsync: 30 before the world shows (85941 ms added up, -8.7 to 10.0 s), 48 after; ComputeAsync: 3 before the world shows (9687 ms added up, -8.7 to -1.9 s), 9 after; Render: 3 before the world shows (0 ms added up, -5.7 to -4.9 s), 0 after
+    the first program asked for at -8.7 s; the glow 1.6 to 3.5 s, the crowd 6.2 to 10.0 s, the held block 17.4 to Infinity s
+    built while the card waited: renderPipeline_TAAU.seed_33 at -5.7, mipmap-rgba8unorm-2d-array at -4.9, mipmap-rgba8unorm-srgb-2d-array at -4.9
+    the line carried 14.7 MB until the world showed, 22.1 MB in all
+    still: 766 at -12.4, 337 at -11.7, 1438 at -10.9, 372 at -9.2, 1741 at -8.7, 1456 at -7.0, 373 at -4.2, 816 at -3.8, 664 at -3.0, 317 at -2.3, 544 at -2.0, 650 at -1.5, 468 at -0.5, 1271 at 0.2, 690 at 1.4, 519 at 2.1, 327 at 3.0, 280 at 3.3, 508 at 4.3, 970 at 4.8, 604 at 5.8, 3338 at 6.4, 257 at 9.7, 369 at 10.0, 329 at 10.3, 389 at 10.7, 471 at 11.0, 383 at 11.5, 323 at 11.9, 362 at 13.4, 342 at 14.4, 426 at 14.7, 482 at 15.1, 337 at 15.6, 293 at 17.4, 1055 at 18.7, 343 at 19.7, 252 at 20.1, 321 at 20.3, 390 at 20.8
+the programs this Mac has built: 4 stores emptied
+the page before the game took 7.1 s to paint
+VISIT game-55ce92eb43 1: start 1616 world 5621 film 3813 own 15255 stop 2754 lost 25895 people 23777 | 2754 ms 5.2 s after Start; 2657 ms on the title; 1710 ms 2.9 s after Start; 1443 ms 8.0 s after Start; 1384 ms on the title
+    Shader: 51 before the world shows (13 ms added up, -10.3 to 3.1 s), 79 after; RenderAsync: 34 before the world shows (129372 ms added up, -10.3 to 6.6 s), 42 after; ComputeAsync: 6 before the world shows (34273 ms added up, -10.3 to 5.8 s), 3 after; Render: 1 before the world shows (0 ms added up, -7.4 to -7.4 s), 0 after
+    the first program asked for at -10.3 s; the glow 0.7 to 3.8 s, the crowd 8.5 to 10.3 s, the held block 16.8 to 24.0 s
+    built while the card waited: renderPipeline_TAAU.seed_36 at -7.4
+    the line carried 17.9 MB until the world showed, 23.0 MB in all
+    still: 359 at -11.7, 377 at -10.7, 1298 at -10.3, 2657 at -8.5, 1384 at -5.8, 354 at -4.4, 474 at -4.1, 366 at -3.1, 708 at -2.4, 331 at -1.7, 531 at -1.4, 303 at -0.8, 340 at 0.0, 289 at 0.4, 993 at 0.6, 944 at 1.6, 358 at 2.6, 1710 at 2.9, 572 at 4.6, 2754 at 5.2, 1443 at 8.0, 523 at 9.4, 585 at 10.4, 673 at 11.0, 351 at 11.6, 286 at 12.0, 383 at 12.4, 575 at 12.8, 367 at 13.3, 385 at 13.7, 309 at 14.1, 503 at 14.9, 264 at 15.4, 291 at 16.7, 268 at 17.0, 977 at 17.9, 382 at 19.4, 286 at 20.6
+the programs this Mac has built: 4 stores emptied
+the page before the game took 6.8 s to paint
+VISIT game-e4a9cb13dc 1: start 6216 world 7106 film 2201 own 12283 stop 3636 lost 23501 people -128 | 3636 ms 3.3 s after Start; 2322 ms on the title; 1730 ms on the title; 967 ms 2.0 s after Start; 926 ms on the title
+    Shader: 73 before the world shows (4 ms added up, -14.6 to 3.5 s), 80 after; RenderAsync: 46 before the world shows (128397 ms added up, -14.6 to 7.1 s), 45 after; ComputeAsync: 12 before the world shows (45032 ms added up, -14.6 to 7.9 s), 0 after; Render: 1 before the world shows (0 ms added up, -10.2 to -10.2 s), 0 after
+    the first program asked for at -14.6 s; the glow -3.3 to -0.7 s, the crowd -3.4 to 3.3 s, the held block 9.3 to 20.2 s
+    built while the card waited: renderPipeline_TAAU.seed_40 at -10.2
+    the line carried 20.8 MB until the world showed, 23.1 MB in all
+    still: 461 at -16.1, 368 at -15.6, 1502 at -15.1, 910 at -13.2, 2322 at -12.3, 331 at -10.0, 373 at -9.5, 290 at -9.1, 455 at -8.6, 313 at -8.1, 665 at -7.8, 267 at -6.0, 492 at -5.8, 926 at -5.3, 434 at -4.1, 835 at -3.3, 312 at -2.4, 1730 at -2.1, 842 at 0.3, 791 at 1.2, 967 at 2.0, 350 at 2.9, 3636 at 3.3, 363 at 6.9, 362 at 7.3, 279 at 7.6, 283 at 7.9, 404 at 8.2, 448 at 8.7, 271 at 13.0, 313 at 13.3, 444 at 17.3, 319 at 17.8, 291 at 18.5, 480 at 19.2, 538 at 19.7, 305 at 22.0
+the programs this Mac has built: 4 stores emptied
+the page before the game took 7.5 s to paint
+the server fell silent, and the visit is made again (page.waitForFunction: Timeout 45000ms exceeded. {"seen":"visible","focus":true,"at":45195,"title":false,"waking":false,"canvas":false,"marks":{"the card answers)
+the programs this Mac has built: 3 stores emptied
+the page before the game took 8.1 s to paint
+game-472e37a504 1: page.waitForFunction: Timeout 45000ms exceeded. {"seen":"visible","focus":true,"at":45275,"title":false,"waking":false,"canvas":false,"marks":{"the card answers":627.4000000000233,"its device is open"
+the programs this Mac has built: 4 stores emptied
+the page before the game took 8.0 s to paint
+VISIT game-510c2e1383 1: start 1953 world 5322 film 3211 own 15379 stop 4086 lost 24944 people 9928 | 4086 ms 5.8 s after Start; 2815 ms on the title; 1661 ms 3.0 s after Start; 1414 ms 0.9 s after Start; 1242 ms on the title
+    Shader: 51 before the world shows (14 ms added up, -10.8 to 3.9 s), 55 after; RenderAsync: 32 before the world shows (121601 ms added up, -10.8 to 10.4 s), 33 after; ComputeAsync: 3 before the world shows (20064 ms added up, -10.8 to -4.1 s), 6 after; Render: 3 before the world shows (0 ms added up, -5.9 to -4.3 s), 0 after
+    the first program asked for at -10.8 s; the glow 0.9 to 3.8 s, the crowd 10.4 to 12.1 s, the held block Infinity to -Infinity s
+    built while the card waited: renderPipeline_TAAU.seed_37 at -5.9, mipmap-rgba8unorm-2d-array at -4.3, mipmap-rgba8unorm-srgb-2d-array at -4.3
+    the line carried 13.2 MB until the world showed, 18.6 MB in all
+    still: 444 at -12.2, 379 at -11.8, 340 at -11.2, 1242 at -10.8, 271 at -9.5, 1114 at -9.2, 2815 at -8.1, 256 at -5.2, 567 at -5.0, 350 at -4.2, 288 at -3.6, 488 at -3.3, 421 at -2.8, 443 at -2.2, 260 at -1.8, 445 at -1.5, 435 at -1.1, 307 at -0.2, 1414 at 0.9, 679 at 2.3, 1661 at 3.0, 854 at 4.6, 305 at 5.5, 4086 at 5.8, 263 at 10.1, 608 at 10.7, 281 at 11.3, 345 at 11.6, 272 at 11.9, 266 at 12.2, 361 at 12.4, 981 at 13.9, 271 at 15.1, 374 at 15.4, 309 at 16.4, 404 at 17.5, 454 at 18.9
+the programs this Mac has built: 4 stores emptied
+the page before the game took 8.4 s to paint
+VISIT game-510c2e1383 2: start 2511 world 6970 film 2668 own 13612 stop 3167 lost 24186 people 7404 | 3167 ms 3.6 s after Start; 1752 ms on the title; 1709 ms on the title; 1392 ms on the title; 1076 ms on the title
+    Shader: 45 before the world shows (12 ms added up, -10.8 to 3.3 s), 74 after; RenderAsync: 29 before the world shows (116052 ms added up, -10.8 to 7.0 s), 40 after; ComputeAsync: 3 before the world shows (19597 ms added up, -10.8 to -4.1 s), 9 after; Render: 1 before the world shows (0 ms added up, -6.5 to -6.5 s), 0 after
+    the first program asked for at -10.8 s; the glow -0.5 to 3.8 s, the crowd 9.2 to 10.3 s, the held block 15.5 to 16.5 s
+    built while the card waited: renderPipeline_TAAU.seed_37 at -6.5
+    the line carried 13.2 MB until the world showed, 15.4 MB in all
+    still: 532 at -12.5, 513 at -12.0, 364 at -11.3, 454 at -11.0, 1040 at -10.5, 1392 at -9.0, 1709 at -7.6, 322 at -5.9, 274 at -5.6, 480 at -5.3, 274 at -4.6, 491 at -3.9, 373 at -3.1, 459 at -2.7, 302 at -1.9, 1076 at -1.6, 1752 at -0.5, 392 at 1.2, 647 at 1.6, 785 at 2.3, 561 at 3.1, 3167 at 3.6, 551 at 6.8, 303 at 7.6, 395 at 7.9, 429 at 8.3, 408 at 8.7, 438 at 9.3, 454 at 10.5, 559 at 10.9, 335 at 12.8, 390 at 13.7, 266 at 18.8, 594 at 19.1, 550 at 19.7, 355 at 20.2, 366 at 21.2
+the programs this Mac has built: 4 stores emptied
+the page before the game took 8.9 s to paint
+VISIT game-472e37a504 2: start 3318 world 5099 film 2125 own 15399 stop 4115 lost 23800 people 15481 | 4115 ms 4.8 s after Start; 2495 ms on the title; 1662 ms 1.7 s after Start; 1276 ms on the title; 1093 ms 3.4 s after Start
+    Shader: 57 before the world shows (9 ms added up, -11.0 to 4.9 s), 76 after; RenderAsync: 38 before the world shows (138601 ms added up, -11.0 to 10.0 s), 38 after; ComputeAsync: 6 before the world shows (30048 ms added up, -11.0 to 5.1 s), 6 after; Render: 1 before the world shows (0 ms added up, -6.6 to -6.6 s), 0 after
+    the first program asked for at -11.0 s; the glow -0.2 to 2.8 s, the crowd 3.8 to 10.0 s, the held block 18.3 to 19.2 s
+    built while the card waited: renderPipeline_TAAU.seed_40 at -6.6
+    the line carried 17.1 MB until the world showed, 23.0 MB in all
+    still: 848 at -13.1, 1375 at -11.6, 1012 at -9.7, 2495 at -8.7, 288 at -6.2, 308 at -5.9, 456 at -5.4, 1276 at -4.7, 355 at -3.4, 266 at -2.6, 298 at -1.5, 304 at -0.9, 346 at -0.6, 1017 at -0.3, 999 at 0.7, 1662 at 1.7, 1093 at 3.4, 364 at 4.5, 4115 at 4.8, 737 at 9.0, 286 at 9.7, 306 at 10.0, 433 at 10.3, 1009 at 10.8, 315 at 11.9, 453 at 12.6, 262 at 13.1, 449 at 13.3, 711 at 14.2, 253 at 15.2, 367 at 19.4
+the programs this Mac has built: 4 stores emptied
+the page before the game took 8.1 s to paint
+the server fell silent, and the visit is made again (page.waitForFunction: Timeout 45000ms exceeded. {"seen":"visible","focus":true,"at":45251,"title":false,"waking":false,"canvas":false,"marks":{"the card answers)
+the programs this Mac has built: 4 stores emptied
+the page before the game took 8.0 s to paint
+VISIT game-e4a9cb13dc 2: start 2597 world 3524 film 1153 own 12751 stop 3144 lost 21836 people 3242 | 3144 ms 3.7 s after Start; 1931 ms on the title; 1266 ms 1.8 s after Start; 1260 ms 17.1 s after Start; 1204 ms 6.8 s after Start
+    Shader: 55 before the world shows (5 ms added up, -11.2 to 0.6 s), 72 after; RenderAsync: 36 before the world shows (101633 ms added up, -11.2 to 7.4 s), 40 after; ComputeAsync: 6 before the world shows (25596 ms added up, -11.2 to 3.6 s), 6 after; Render: 1 before the world shows (0 ms added up, -7.5 to -7.5 s), 0 after
+    the first program asked for at -11.2 s; the glow -0.2 to 2.3 s, the crowd -0.2 to 7.4 s, the held block 12.5 to 13.5 s
+    built while the card waited: renderPipeline_TAAU.seed_40 at -7.5
+    the line carried 20.7 MB until the world showed, 26.0 MB in all
+    still: 332 at -12.5, 437 at -12.1, 1463 at -11.5, 1058 at -9.7, 1931 at -8.6, 294 at -6.5, 345 at -6.2, 307 at -5.8, 289 at -5.5, 267 at -5.2, 1018 at -5.0, 261 at -3.3, 396 at -2.3, 525 at -1.9, 285 at -0.5, 802 at -0.3, 397 at 0.6, 765 at 1.0, 1266 at 1.8, 652 at 3.0, 3144 at 3.7, 1204 at 6.8, 439 at 8.0, 254 at 8.5, 453 at 8.7, 303 at 9.2, 254 at 9.5, 287 at 9.7, 363 at 10.0, 492 at 10.6, 309 at 11.5, 436 at 12.0, 411 at 12.8, 308 at 13.7, 284 at 16.8, 1260 at 17.1
+the programs this Mac has built: 4 stores emptied
+the page before the game took 6.7 s to paint
+VISIT game-55ce92eb43 2: start 1653 world 5808 film 2948 own 13040 stop 1732 lost 21337 people 16449 | 1732 ms on the title; 1711 ms 3.9 s after Start; 1359 ms on the title; 1336 ms 0.4 s after Start; 1082 ms 13.7 s after Start
+    Shader: 55 before the world shows (63 ms added up, -10.3 to 4.7 s), 109 after; RenderAsync: 36 before the world shows (128914 ms added up, -10.3 to 7.4 s), 57 after; ComputeAsync: 6 before the world shows (25791 ms added up, -10.3 to 8.6 s), 6 after; Render: 1 before the world shows (0 ms added up, -6.5 to -6.5 s), 0 after
+    the first program asked for at -10.3 s; the glow -0.3 to 4.1 s, the crowd 7.3 to 9.9 s, the held block 21.2 to 23.4 s
+    built while the card waited: renderPipeline_TAAU.seed_36 at -6.5
+    the line carried 19.5 MB until the world showed, 23.3 MB in all
+    still: 1013 at -11.7, 1732 at -10.6, 965 at -8.4, 1359 at -7.5, 372 at -6.1, 281 at -5.7, 282 at -4.6, 294 at -4.1, 646 at -3.8, 365 at -3.2, 431 at -2.4, 253 at -1.7, 353 at -1.3, 335 at -0.8, 864 at -0.4, 1336 at 0.4, 587 at 1.8, 323 at 2.4, 389 at 2.7, 476 at 3.1, 305 at 3.6, 1711 at 3.9, 393 at 5.6, 475 at 6.1, 329 at 6.6, 434 at 7.3, 412 at 7.8, 323 at 8.3, 486 at 8.9, 315 at 9.5, 300 at 9.8, 357 at 10.1, 405 at 10.8, 453 at 12.4, 398 at 13.1, 1082 at 13.7, 281 at 16.3, 302 at 16.7, 352 at 17.7, 293 at 18.3, 413 at 18.9, 308 at 19.7
+the programs this Mac has built: 4 stores emptied
+the page before the game took 7.6 s to paint
+VISIT game-3d800f2571 2: start 1322 world 3849 film 886 own 11476 stop 1764 lost 17047 people 10983 | 1764 ms 1.0 s after Start; 1377 ms on the title; 1028 ms 2.8 s after Start; 699 ms on the title; 697 ms 6.9 s after Start
+    Shader: 71 before the world shows (6 ms added up, -8.5 to 0.8 s), 99 after; RenderAsync: 41 before the world shows (54107 ms added up, -8.5 to 3.9 s), 57 after; ComputeAsync: 3 before the world shows (3547 ms added up, -8.5 to -5.6 s), 9 after
+    the first program asked for at -8.5 s; the glow -4.5 to -2.7 s, the crowd -1.7 to -0.9 s, the held block 15.0 to 21.0 s
+    built while the card waited: 
+    the line carried 20.9 MB until the world showed, 25.6 MB in all
+    still: 490 at -11.3, 521 at -10.8, 1377 at -10.1, 320 at -8.1, 532 at -7.8, 353 at -7.2, 346 at -6.9, 337 at -6.3, 421 at -5.7, 379 at -5.3, 303 at -4.9, 301 at -4.6, 425 at -4.1, 361 at -3.4, 484 at -2.3, 296 at -1.4, 699 at -0.9, 263 at -0.2, 379 at 0.2, 254 at 0.8, 1764 at 1.0, 1028 at 2.8, 282 at 4.1, 434 at 4.4, 322 at 5.7, 406 at 6.2, 296 at 6.6, 697 at 6.9, 259 at 9.6, 397 at 15.5, 257 at 15.9, 395 at 18.7
+the programs this Mac has built: 4 stores emptied
+the page before the game took 8.0 s to paint
+VISIT game-3d800f2571 3: start 1690 world 6320 film 3539 own 12848 stop 1885 lost 20397 people 12684 | 1885 ms on the title; 1705 ms 4.5 s after Start; 1511 ms on the title; 1126 ms on the title; 868 ms 6.8 s after Start
+    Shader: 55 before the world shows (25 ms added up, -10.8 to 4.7 s), 125 after; RenderAsync: 33 before the world shows (115453 ms added up, -10.8 to 7.5 s), 71 after; ComputeAsync: 3 before the world shows (8615 ms added up, -10.7 to -3.2 s), 9 after; Render: 1 before the world shows (0 ms added up, -7.7 to -7.7 s), 0 after
+    the first program asked for at -10.8 s; the glow 1.7 to 4.6 s, the crowd 4.7 to 7.5 s, the held block 14.7 to 19.6 s
+    built while the card waited: renderPipeline_TAAU.seed_33 at -7.7
+    the line carried 17.9 MB until the world showed, 23.7 MB in all
+    still: 536 at -12.3, 558 at -11.8, 288 at -11.1, 1511 at -10.8, 374 at -9.0, 1126 at -8.6, 1885 at -7.5, 561 at -5.6, 294 at -5.0, 431 at -4.8, 363 at -4.1, 289 at -3.8, 614 at -3.3, 443 at -2.7, 442 at -2.2, 292 at -1.8, 308 at -1.5, 294 at -1.2, 373 at -0.9, 455 at -0.5, 321 at 0.1, 261 at 0.7, 684 at 0.9, 479 at 1.6, 814 at 2.1, 445 at 2.9, 690 at 3.4, 423 at 4.1, 1705 at 4.5, 455 at 6.2, 868 at 6.8, 286 at 7.6, 481 at 8.2, 303 at 8.8, 269 at 11.4, 327 at 13.2, 584 at 19.9, 332 at 20.6
+the programs this Mac has built: 4 stores emptied
+VISIT game-55ce92eb43 3: start 2052 world 1965 film 591 own 10862 stop 1930 lost 12945 people 10176 | 1930 ms 2.0 s after Start; 1096 ms on the title; 1057 ms on the title; 860 ms 0.8 s after Start; 710 ms 5.8 s after Start
+    Shader: 71 before the world shows (4 ms added up, -9.8 to 0.6 s), 134 after; RenderAsync: 45 before the world shows (65304 ms added up, -9.8 to 2.3 s), 73 after; ComputeAsync: 6 before the world shows (12493 ms added up, -9.8 to -0.1 s), 6 after
+    the first program asked for at -9.8 s; the glow -3.3 to -1.7 s, the crowd -1.1 to 0.6 s, the held block 13.8 to 21.3 s
+    built while the card waited: 
+    the line carried 17.6 MB until the world showed, 23.5 MB in all
+    still: 639 at -12.0, 1223 at -11.3, 1096 at -9.3, 1057 at -8.2, 354 at -5.8, 281 at -5.4, 304 at -5.1, 364 at -3.7, 408 at -3.3, 363 at -2.9, 331 at -0.5, 860 at 0.8, 324 at 1.6, 1930 at 2.0, 297 at 3.9, 375 at 5.3, 710 at 5.8, 442 at 7.3, 374 at 7.9, 307 at 8.4, 368 at 8.7
+the programs this Mac has built: 4 stores emptied
+VISIT game-e4a9cb13dc 3: start 2564 world 7973 film 3095 own 14754 stop 2376 lost 22758 people 6593 | 2376 ms 3.9 s after Start; 2187 ms on the title; 1471 ms 6.3 s after Start; 1378 ms on the title; 1066 ms on the title
+    Shader: 68 before the world shows (3 ms added up, -9.8 to 5.0 s), 98 after; RenderAsync: 45 before the world shows (98368 ms added up, -9.8 to 8.8 s), 53 after; ComputeAsync: 9 before the world shows (34280 ms added up, -9.8 to 8.8 s), 3 after; Render: 1 before the world shows (0 ms added up, -6.7 to -6.7 s), 0 after
+    the first program asked for at -9.8 s; the glow -1.4 to 1.1 s, the crowd -1.9 to 1.6 s, the held block 9.5 to 10.6 s
+    built while the card waited: renderPipeline_TAAU.seed_40 at -6.7
+    the line carried 21.8 MB until the world showed, 23.8 MB in all
+    still: 796 at -12.5, 1396 at -11.5, 443 at -9.6, 1066 at -8.9, 1378 at -7.8, 332 at -6.3, 443 at -5.8, 266 at -5.4, 308 at -4.9, 285 at -4.6, 272 at -3.1, 326 at -2.8, 281 at -1.7, 930 at -1.4, 2187 at -0.3, 808 at 1.9, 363 at 2.7, 390 at 3.1, 420 at 3.5, 2376 at 3.9, 1471 at 6.3, 714 at 8.1, 293 at 8.9, 344 at 11.4, 416 at 11.8, 311 at 12.2, 480 at 13.4, 402 at 13.9, 487 at 14.3, 268 at 14.8, 357 at 17.1, 344 at 17.6, 258 at 18.1, 328 at 18.5, 331 at 18.9, 261 at 20.7
+the programs this Mac has built: 4 stores emptied
+the page before the game took 7.2 s to paint
+VISIT game-472e37a504 3: start 2309 world 1826 film 727 own 11047 stop 2039 lost 15436 people -1656 | 2039 ms on the title; 1748 ms 1.9 s after Start; 1429 ms 3.6 s after Start; 776 ms 0.9 s after Start; 603 ms on the title
+    Shader: 70 before the world shows (18 ms added up, -10.8 to 1.2 s), 106 after; RenderAsync: 46 before the world shows (91879 ms added up, -10.8 to 5.1 s), 53 after; ComputeAsync: 9 before the world shows (20125 ms added up, -10.8 to 1.8 s), 3 after; Render: 3 before the world shows (0 ms added up, -7.5 to -6.9 s), 0 after
+    the first program asked for at -10.8 s; the glow -3.5 to -1.6 s, the crowd -1.6 to -0.4 s, the held block 14.2 to 19.9 s
+    built while the card waited: renderPipeline_TAAU.seed_40 at -7.5, mipmap-rgba8unorm-2d-array at -6.9, mipmap-rgba8unorm-srgb-2d-array at -6.9
+    the line carried 17.4 MB until the world showed, 24.9 MB in all
+    still: 689 at -12.3, 1190 at -11.4, 440 at -9.8, 2039 at -9.4, 258 at -6.2, 380 at -5.9, 299 at -5.6, 336 at -4.5, 603 at -3.6, 452 at -3.0, 276 at -0.1, 440 at 0.1, 289 at 0.6, 776 at 0.9, 1748 at 1.9, 1429 at 3.6, 323 at 5.5, 256 at 6.3, 291 at 8.4, 271 at 10.3, 345 at 10.7, 270 at 11.0, 291 at 15.2, 412 at 16.4
+the programs this Mac has built: 4 stores emptied
+VISIT game-510c2e1383 3: start 2318 world 3806 film 1563 own 10782 stop 1233 lost 14353 people -651 | 1233 ms on the title; 1225 ms 2.5 s after Start; 1088 ms on the title; 879 ms on the title; 668 ms 1.9 s after Start
+    Shader: 61 before the world shows (38 ms added up, -10.0 to 2.7 s), 85 after; RenderAsync: 38 before the world shows (89048 ms added up, -10.0 to 5.5 s), 45 after; ComputeAsync: 3 before the world shows (14392 ms added up, -10.0 to -5.2 s), 9 after; Render: 3 before the world shows (4 ms added up, -7.1 to -6.2 s), 1 after
+    the first program asked for at -10.0 s; the glow -2.8 to -1.0 s, the crowd 2.5 to 4.9 s, the held block 11.7 to 22.7 s
+    built while the card waited: renderPipeline_TAAU.seed_37 at -7.1, mipmap-rgba8unorm-2d-array at -6.3, mipmap-rgba8unorm-srgb-2d-array at -6.2, renderPipeline_gyre air_459 at 16.8
+    the line carried 14.6 MB until the world showed, 21.4 MB in all
+    still: 803 at -12.1, 311 at -10.6, 879 at -10.3, 576 at -8.8, 1233 at -8.2, 345 at -6.8, 417 at -6.5, 256 at -5.7, 324 at -5.4, 294 at -4.6, 403 at -4.3, 326 at -3.2, 1088 at -2.9, 252 at -1.8, 634 at -1.3, 534 at 0.6, 402 at 1.2, 289 at 1.6, 668 at 1.9, 1225 at 2.5, 304 at 4.0, 258 at 5.1, 451 at 6.5, 536 at 12.4, 264 at 12.9, 291 at 13.4, 364 at 13.8, 550 at 16.0
+SUM game-3d800f2571: world 3849/6320/6657  film 886/3539/4347  own 11476/12848/15082  stop 1764/1885/3338  lost 17047/20397/25380  people 10983/12684/18480
+SUM game-55ce92eb43: world 1965/5621/5808  film 591/2948/3813  own 10862/13040/15255  stop 1732/1930/2754  lost 12945/21337/25895  people 10176/16449/23777
+SUM game-e4a9cb13dc: world 3524/7106/7973  film 1153/2201/3095  own 12283/12751/14754  stop 2376/3144/3636  lost 21836/22758/23501  people -128/3242/6593
+SUM game-510c2e1383: world 3806/5322/6970  film 1563/2668/3211  own 10782/13612/15379  stop 1233/3167/4086  lost 14353/24186/24944  people -651/7404/9928
+SUM game-472e37a504: world 1826/5099  film 727/2125  own 11047/15399  stop 2039/4115  lost 15436/23800  people -1656/15481
+the programs this Mac has built: 4 stores emptied
+the page before the game took 7.0 s to paint
+TRACE /Users/runner/work/Crafty/Crafty/games/game-3d800f2571
+STOP 6.03 s, 2177 ms, CrRendererMain ThreadControllerImpl::RunTask {"chrome_task_annotator":{"delay_policy":"PRECISE","task_delay_us":3999},"src_file":"third_party/blink/renderer/core/scheduler/dom_timer.cc","src_func":"DOMTime
+    CrGpuMain: RasterDecoderImpl::DoWritePixelsINTERNAL 416, DeviceBase::APICreateRenderPipelineAsync 376, SkiaOutputDevice->ScheduleOverlays() 254, RasterDecoderImpl::DoEndRasterCHROMIUM::Flush 246, DeviceBase::APITick::IsDeviceIdle 178, CALayerTreeCoordinator::ApplyBackpressure::Metal 175, DeviceBase::APICreateShaderModule 169, WebGPUDecoderImpl::HandleDawnCommands 147, CommitPresentedFrameToCA 95, Queue::Submit 46, GpuChannel::ExecuteDeferredRequest 44, CommandBufferService:PutChanged 13, ThreadControllerImpl::RunTask 13, RasterDecoderImpl::DoBeginRasterCHROMIUM 9, SharedImageStub::OnCreateSharedImage 7, CARendererLayerTree::CommitScheduledCALayers 5
+          -38 +248 ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+            -38 +248 Scheduler::RunTask {}
+              -38 +248 GpuChannel::ExecuteDeferredRequest {}
+                -38 +248 RendererRasterWorker {}
+                  -38 +248 CommandBuffer::Flush {}
+                    -38 +248 CommandBufferStub::OnAsyncFlush {"put_offset":615}
+                      -38 +248 CommandBufferService:PutChanged {"handler":".RendererRasterWorker-0x13400953000","put_offset":615}
+                        -36 +246 RasterDecoderImpl::DoEndRasterCHROMIUM {}
+                          -36 +246 RasterDecoderImpl::DoEndRasterCHROMIUM::Flush {}
+          237 +176 ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+            237 +176 Scheduler::RunTask {}
+              237 +176 SkiaOutputSurfaceImplOnGpu::SwapBuffers {}
+                237 +176 Graphics.Pipeline {"chrome_graphics_pipeline":{"display_trace_id":5731472862047576000,"step":"STEP_BUFFER_SWAP_POST_SUBMIT"},"current_task":{"event_offset_from_task_start_time_us":243,"task_start_time_us":1018825541}}
+                  237 +176 ImageTransportSurfaceOverlayMac::Present {}
+                    237 +175 CALayerTreeCoordinator::ApplyBackpressure {}
+          550 +185 ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+            550 +185 Scheduler::RunTask {}
+              550 +185 GpuChannel::ExecuteDeferredRequest {}
+                550 +185 RendererMainThread {}
+                  550 +185 CommandBuffer::Flush {}
+                    550 +185 CommandBufferStub::OnAsyncFlush {"put_offset":191}
+                      550 +185 CommandBufferService:PutChanged {"handler":".RendererMainThread-0x13400953600","put_offset":191}
+                        550 +185 RasterDecoderImpl::DoWritePixelsINTERNAL {}
+          825 +268 ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+            825 +268 Scheduler::RunTask {}
+              825 +268 GpuChannel::ExecuteDeferredRequest {}
+                825 +267 WebGPU {}
+                  825 +267 CommandBuffer::Flush {}
+                    825 +267 CommandBufferStub::OnAsyncFlush {"put_offset":10414}
+                      825 +267 CommandBufferService:PutChanged {"handler":"WebGPUDecoderImpl","put_offset":10414}
+                        825 +267 DawnCommands {}
+                          825 +267 WebGPUDecoderImpl::HandleDawnCommands {"bytes":26968}
+                            873 +219 DeviceBase::APICreateRenderPipelineAsync {"label":"sward"}
+          1103 +252 ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+            1103 +252 Scheduler::RunTask {}
+              1103 +252 GpuChannel::ExecuteDeferredRequest {}
+                1103 +252 WebGPU {}
+                  1103 +252 CommandBuffer::Flush {}
+                    1103 +252 CommandBufferStub::OnAsyncFlush {"put_offset":10450}
+                      1103 +252 CommandBufferService:PutChanged {"handler":"WebGPUDecoderImpl","put_offset":10450}
+                        1103 +178 DawnCommands {}
+                          1103 +178 WebGPUDecoderImpl::HandleDawnCommands {"bytes":104}
+                            1103 +178 WebGPUDecoderImpl::PerformPollingWork {}
+                              1103 +178 DeviceBase::APITick::IsDeviceIdle {"isDeviceIdle":false}
+          1365 +278 ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+            1365 +278 Scheduler::RunTask {}
+              1365 +278 GpuChannel::ExecuteDeferredRequest {}
+                1365 +278 WebGPU {}
+                  1365 +278 CommandBuffer::Flush {}
+                    1365 +278 CommandBufferStub::OnAsyncFlush {"put_offset":10594}
+                      1365 +278 CommandBufferService:PutChanged {"handler":"WebGPUDecoderImpl","put_offset":10594}
+                        1365 +109 DawnCommands {}
+                          1365 +109 WebGPUDecoderImpl::HandleDawnCommands {"bytes":63496}
+                        1474 +169 DawnCommands {}
+                          1474 +169 WebGPUDecoderImpl::HandleDawnCommands {"bytes":54704}
+                            1474 +154 DeviceBase::APICreateRenderPipelineAsync {"label":"None"}
+          1644 +256 ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+            1644 +256 Scheduler::RunTask {}
+              1644 +256 SkiaOutputSurfaceImplOnGpu::SwapBuffers {}
+                1644 +256 Graphics.Pipeline {"chrome_graphics_pipeline":{"display_trace_id":5731472862047578000,"step":"STEP_BUFFER_SWAP_POST_SUBMIT"},"current_task":{"event_offset_from_task_start_time_us":16,"task_start_time_us":1020232557}}
+    CrRendererMain: CommandBufferProxyImpl::WaitForToken 2153, v8.callFunction 24, DawnClientSerializer::GetCommandSpace 0, CommandBufferProxyImpl::Flush 0, DawnClientSerializer::Flush 0, Release QoS Voucher 0, TimerFire 0, AsyncTask Run 0, CommandBufferHelper::Flush 0, ThreadControllerImpl::RunTask 0, TimerBase::run 0
+          0 +2177 ThreadControllerImpl::RunTask {"chrome_task_annotator":{"delay_policy":"PRECISE","task_delay_us":3999},"src_file":"third_party/blink/renderer/core/scheduler/dom_timer.cc","src_func":"DOMTimer","src_line":356}
+            0 +2177 TimerBase::run {}
+              0 +2177 TimerFire {"data":{"frame":"909C3E3B5F635012AAE7A28AD1489A21","timerId":255}}
+                0 +2177 AsyncTask Run {}
+                  0 +2177 v8.callFunction {"data":{"columnNumber":1942,"frame":"909C3E3B5F635012AAE7A28AD1489A21","functionName":"r","isolate":"124598464426194196","lineNumber":1,"sampleTraceId":1102045887320394,"scriptId":"31","url":"https:/
+                    21 +2153 DawnClientSerializer::GetCommandSpace {"bytes":1048648}
+                      21 +396 CommandBufferProxyImpl::WaitForToken {"end":1289,"start":1149}
+                      586 +155 CommandBufferProxyImpl::WaitForToken {"end":1289,"start":1183}
+                      741 +352 CommandBufferProxyImpl::WaitForToken {"end":1289,"start":1185}
+                      1092 +268 CommandBufferProxyImpl::WaitForToken {"end":1289,"start":1186}
+                      1360 +286 CommandBufferProxyImpl::WaitForToken {"end":1289,"start":1195}
+                      1646 +269 CommandBufferProxyImpl::WaitForToken {"end":1289,"start":1201}
+                      1942 +158 CommandBufferProxyImpl::WaitForToken {"end":1289,"start":1209}
+    VizCompositorThread: Graphics.Pipeline 79, DelayBasedBeginFrameSource::OnTimerTick 4, ThreadControllerImpl::RunTask 2, SimpleWatcher::OnHandleReady 1, Receive mojo message 1, DirectRenderer::DrawRenderPass 0, DirectRenderer::DrawFrame 0, SkiaRenderer::SwapBuffers 0, DisplayScheduler::ScheduleBeginFrameDeadline 0, DisplayScheduler::BeginFrame 0, DirectRenderer::DrawFrame ProcessForOverlays 0, DisplayScheduler::DrawAndSwap 0, Display::DrawAndSwap 0, DisplayScheduler::OnBeginFrameDeadline 0
+STOP 12.98 s, 717 ms, CrRendererMain ThreadControllerImpl::RunTask {"src_file":"cc/trees/proxy_impl.cc","src_func":"ScheduledActionSendBeginMainFrame","src_line":860}
+    CrGpuMain: RasterDecoderImpl::DoEndRasterCHROMIUM::Flush 325, WebGPUDecoderImpl::HandleDawnCommands 39, CommitPresentedFrameToCA 20, Queue::Submit 15, DeviceBase::APICreateShaderModule 4, CommandBufferService:PutChanged 4, SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass 2, Graphics.Pipeline 2, DawnServiceSerializer::Flush 2, ThreadControllerImpl::RunTask 1, SharedImageStub::OnDestroySharedImage 1, Scheduler::RunTask 1, CARendererLayerTree::CommitScheduledCALayers 0, CommandBufferStub::PerformWork 0, ImageTransportSurfaceOverlayMac::Present 0, GpuChannel::ExecuteDeferredRequest 0
+          50 +326 ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+            50 +326 Scheduler::RunTask {}
+              50 +326 GpuChannel::ExecuteDeferredRequest {}
+                50 +326 RendererRasterWorker {}
+                  50 +326 CommandBuffer::Flush {}
+                    50 +326 CommandBufferStub::OnAsyncFlush {"put_offset":108}
+                      50 +326 CommandBufferService:PutChanged {"handler":".RendererRasterWorker-0x13400953000","put_offset":108}
+                        50 +326 RasterDecoderImpl::DoEndRasterCHROMIUM {}
+                          50 +326 RasterDecoderImpl::DoEndRasterCHROMIUM::Flush {}
+          382 +41 ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+            382 +41 Scheduler::RunTask {}
+              382 +41 GpuChannel::ExecuteDeferredRequest {}
+                382 +41 WebGPU {}
+                  382 +41 CommandBuffer::Flush {}
+                    382 +41 CommandBufferStub::OnAsyncFlush {"put_offset":176}
+                      382 +41 CommandBufferService:PutChanged {"handler":"WebGPUDecoderImpl","put_offset":176}
+    CrRendererMain: FunctionCall 628, V8.GC_MC_INCREMENTAL 23, CommandBufferProxyImpl::Flush 20, V8.GC_HEAP_EMBEDDER_TRACING_EPILOGUE 19, V8.GC_MC_EVACUATE_UPDATE_POINTERS_TO_NEW_ROOTS 5, V8.GC_MC_EVACUATE_COPY_PARALLEL 5, ProxyMain::BeginMainFrame::commit 4, V8.GC_MC_CLEAR_MAPS 2, CanvasRenderingContext2D::FinalizeFrame 2, V8.GC_MARK_COMPACTOR 1, Document::recalcStyle 1, V8.GC_MC_CLEAR_WEAK_REFERENCES_TRIVIAL 1, V8.GC_MC_EVACUATE_UPDATE_POINTERS_PARALLEL 1, V8.GC_MC_EVACUATE_UPDATE_POINTERS_POINTER_TABLES 1, PaintArtifactCompositor::Update 0, V8.GC_MC_INCREMENTAL_EMBEDDER_TRACING 0
+          0 +717 ThreadControllerImpl::RunTask {"src_file":"cc/trees/proxy_impl.cc","src_func":"ScheduledActionSendBeginMainFrame","src_line":860}
+            0 +717 ProxyMain::BeginMainFrame {"begin_frame_id":2158,"main_frame_pipeline":{"main_frame_id":2433045844667385300,"step":"BEGIN_MAIN_FRAME"}}
+              0 +711 WebFrameWidgetImpl::BeginMainFrame {"frameTime":1025492312}
+                0 +711 Blink.Animate.UpdateTime {"preFCP":false}
+                  0 +711 PageAnimator::serviceScriptedAnimations {}
+                    0 +711 FrameRequestCallbackCollection::ExecuteFrameCallbacks {}
+                      0 +711 FireAnimationFrame {"data":{"frame":"909C3E3B5F635012AAE7A28AD1489A21","id":337}}
+                        0 +711 AsyncTask Run {}
+                          0 +711 v8.callFunction {"data":{"columnNumber":263070,"frame":"909C3E3B5F635012AAE7A28AD1489A21","functionName":"c","isolate":"124598464426194196","lineNumber":2,"sampleTraceId":1102045887317264,"scriptId":"48","url":"https
+                            0 +711 FunctionCall {"data":{"columnNumber":263070,"frame":"909C3E3B5F635012AAE7A28AD1489A21","functionName":"c","isolate":"124598464426194196","lineNumber":2,"sampleTraceId":1102045887317271,"scriptId":"48","url":"https
+                              91 +36 MajorGC {"type":"finalize incremental marking via stack guard","usedHeapSizeAfter":43533104,"usedHeapSizeBefore":49877668}
+                                91 +36 V8.GCFinalizeMC {}
+                                91 +36 V8.GC_MARK_COMPACTOR {"epoch":2366}
+    VizCompositorThread: DirectRenderer::DrawRenderPass 4, Graphics.Pipeline 2, Receive mojo message 0, DirectRenderer::DrawFrame 0, DelayBasedBeginFrameSource::OnTimerTick 0, SimpleWatcher::OnHandleReady 0, ThreadControllerImpl::RunTask 0, Surface::CommitFrame 0, Surface::ActivateFrame 0, DisplayScheduler::BeginFrame 0, DisplayScheduler::OnBeginFrameDeadline 0, DisplayScheduler::DrawAndSwap 0, Display::DrawAndSwap 0
+STOP 1.91 s, 668 ms, CrRendererMain ThreadControllerImpl::RunTask {"src_file":"third_party/blink/renderer/core/scheduler/dom_timer.cc","src_func":"DOMTimer","src_line":356}
+    CrGpuMain: SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass 1016, Scheduler::RunTask 6, ThreadControllerImpl::RunTask 0
+          -226 +1022 ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+            -226 +1022 Scheduler::RunTask {}
+              -226 +1016 SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass {}
+    CrRendererMain: v8.callFunction 431, Document::recalcStyle 128, FunctionCall 36, V8.GC_MC_EVACUATE_COPY 34, Document::rebuildLayoutTree 19, ResourceFetcher::requestResource 3, V8.GC_MC_INCREMENTAL 2, V8.GC_MC_CLEAR_JOIN_JOB 2, V8.GC_HEAP_EMBEDDER_TRACING_EPILOGUE 2, V8.GC_MC_EVACUATE_UPDATE_POINTERS_PARALLEL 1, LocalFrameView::performLayout 1, V8.GC_MC_EVACUATE_UPDATE_POINTERS_TO_NEW_ROOTS 1, V8.GC_MC_INCREMENTAL_EMBEDDER_TRACING 1, V8.GC_MC_EVACUATE_PROLOGUE 1, Document::updateStyleInvalidationIfNeeded 1, V8.GC_MC_EVACUATE_UPDATE_POINTERS_POINTER_TABLES 1
+          0 +668 ThreadControllerImpl::RunTask {"src_file":"third_party/blink/renderer/core/scheduler/dom_timer.cc","src_func":"DOMTimer","src_line":356}
+            0 +668 TimerBase::run {}
+              0 +668 TimerFire {"data":{"frame":"909C3E3B5F635012AAE7A28AD1489A21","timerId":150}}
+                0 +668 AsyncTask Run {}
+                  0 +668 v8.callFunction {"data":{"columnNumber":268863,"frame":"909C3E3B5F635012AAE7A28AD1489A21","functionName":"n","isolate":"124598464426194196","lineNumber":2,"sampleTraceId":1102045887309549,"scriptId":"19","url":"https
+                    0 +36 FunctionCall {"data":{"columnNumber":268863,"frame":"909C3E3B5F635012AAE7A28AD1489A21","functionName":"n","isolate":"124598464426194196","lineNumber":2,"sampleTraceId":1102045887309548,"scriptId":"19","url":"https
+                    276 +96 Document::UpdateStyleAndLayout {}
+                      276 +96 Blink.ForcedStyleAndLayout.UpdateTime {"preFCP":false}
+                        276 +96 LocalFrameView::UpdateStyleAndLayout {}
+                          276 +94 Blink.Style.UpdateTime {"preFCP":false}
+                            276 +94 UpdateLayoutTree {"beginData":{"frame":"909C3E3B5F635012AAE7A28AD1489A21"},"elementCount":469}
+                              276 +94 Document::updateStyle {"counters":{"baseStylesUsed":0,"customPropertiesApplied":0,"elementsStyled":469,"independentInheritedStylesPropagated":0,"matchedPropertyApply":0,"matchedPropertyCacheAdded":275,"matchedPropertyCache
+                                276 +75 Document::recalcStyle {}
+                    372 +44 MajorGC {"type":"finalize incremental marking via stack guard","usedHeapSizeAfter":36945312,"usedHeapSizeBefore":72597716}
+                      372 +44 V8.GCFinalizeMC {}
+                        372 +44 V8.GC_MARK_COMPACTOR {"epoch":1574}
+                          375 +39 V8.GC_MC_EVACUATE {}
+                            376 +34 V8.GC_MC_EVACUATE_COPY {}
+                    453 +49 Document::UpdateStyleAndLayout {}
+                      453 +49 Blink.ForcedStyleAndLayout.UpdateTime {"preFCP":false}
+                        453 +49 LocalFrameView::UpdateStyleAndLayout {}
+                          453 +48 Blink.Style.UpdateTime {"preFCP":false}
+                            453 +48 UpdateLayoutTree {"beginData":{"frame":"909C3E3B5F635012AAE7A28AD1489A21"},"elementCount":56}
+                              453 +48 Document::updateStyle {"counters":{"baseStylesUsed":0,"customPropertiesApplied":0,"elementsStyled":56,"independentInheritedStylesPropagated":0,"matchedPropertyApply":0,"matchedPropertyCacheAdded":1,"matchedPropertyCacheHit
+                                453 +48 Document::recalcStyle {}
+    VizCompositorThread: ThreadControllerImpl::RunTask 0, Surface::CommitFrame 0, SimpleWatcher::OnHandleReady 0, Receive mojo message 0, Graphics.Pipeline 0
+STOP 3.46 s, 1114 ms, CrGpuMain ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+    CrGpuMain: RasterDecoderImpl::DoEndRasterCHROMIUM::Flush 1068, DeviceBase::APICreateShaderModule 39, RasterDecoderImpl::DoBeginRasterCHROMIUM 6, RasterDecoderImpl::DoRasterCHROMIUM::Deserializing 1, Queue::Submit 1, GraphiteSharedContext::ForceSubmit 0, RasterDecoderImpl::DoEndRasterCHROMIUM 0, RasterDecoderImpl::DoRasterCHROMIUM 0, CommandBufferService:PutChanged 0, Scheduler::RunTask 0, CommandBufferStub::OnAsyncFlush 0, ThreadControllerImpl::RunTask 0, GpuChannel::ExecuteDeferredRequest 0, RendererRasterWorker 0, CommandBuffer::Flush 0
+          0 +1114 ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+            0 +1114 Scheduler::RunTask {}
+              0 +1114 GpuChannel::ExecuteDeferredRequest {}
+                0 +1114 RendererRasterWorker {}
+                  0 +1114 CommandBuffer::Flush {}
+                    0 +1114 CommandBufferStub::OnAsyncFlush {"put_offset":316}
+                      0 +1114 CommandBufferService:PutChanged {"handler":".RendererRasterWorker-0x13400953000","put_offset":316}
+                        7 +1107 RasterDecoderImpl::DoEndRasterCHROMIUM {}
+                          7 +1107 RasterDecoderImpl::DoEndRasterCHROMIUM::Flush {}
+    CrRendererMain: RasterImplementation::WritePixels 307, FunctionCall 199, BlinkScheduler_PerformMicrotaskCheckpoint 145, TimerBase::run 105, ThreadControllerImpl::RunTask 94, PageTimingMetricsSender::SendNow 41, Document::rebuildLayoutTree 38, ResourceFetcher::requestResource 37, Document::recalcStyle 35, v8.evaluateModule 12, CommandBufferProxyImpl::Flush 12, Blink.PrePaint.UpdateTime 10, v8.produceModuleCache 9, ResponseBodyLoader::OnStateChange 4, v8.callFunction 3, AsyncTask Run 1
+          -6 +154 ThreadControllerImpl::RunTask {"src_file":"cc/trees/proxy_impl.cc","src_func":"ScheduledActionSendBeginMainFrame","src_line":860}
+            -6 +154 ProxyMain::BeginMainFrame {"begin_frame_id":1571,"main_frame_pipeline":{"main_frame_id":2433045844667377700,"step":"BEGIN_MAIN_FRAME"}}
+              -6 +139 WebFrameWidgetImpl::BeginMainFrame {"frameTime":1015709370}
+                -6 +139 Blink.Animate.UpdateTime {"preFCP":false}
+                  -6 +139 PageAnimator::serviceScriptedAnimations {}
+                    -5 +139 FrameRequestCallbackCollection::ExecuteFrameCallbacks {}
+                      -5 +138 FireAnimationFrame {"data":{"frame":"909C3E3B5F635012AAE7A28AD1489A21","id":205}}
+                        -5 +138 AsyncTask Run {}
+                          -5 +138 v8.callFunction {"data":{"columnNumber":263070,"frame":"909C3E3B5F635012AAE7A28AD1489A21","functionName":"c","isolate":"124598464426194196","lineNumber":2,"sampleTraceId":1102045887310235,"scriptId":"48","url":"https
+                            -5 +138 FunctionCall {"data":{"columnNumber":263070,"frame":"909C3E3B5F635012AAE7A28AD1489A21","functionName":"c","isolate":"124598464426194196","lineNumber":2,"sampleTraceId":1102045887310234,"scriptId":"48","url":"https
+          282 +105 ThreadControllerImpl::RunTask {"chrome_task_annotator":{"delay_policy":"PRECISE","task_delay_us":3997},"src_file":"third_party/blink/renderer/core/scheduler/dom_timer.cc","src_func":"DOMTimer","src_line":356}
+            282 +105 TimerBase::run {}
+          396 +49 ThreadControllerImpl::RunTask {"src_file":"ipc/ipc_mojo_bootstrap.cc","src_func":"Accept","src_line":1158}
+          562 +131 ThreadControllerImpl::RunTask {"chrome_task_annotator":{"delay_policy":"PRECISE","task_delay_us":3999},"src_file":"third_party/blink/renderer/core/scheduler/dom_timer.cc","src_func":"DOMTimer","src_line":356}
+            562 +131 TimerBase::run {}
+              562 +131 TimerFire {"data":{"frame":"909C3E3B5F635012AAE7A28AD1489A21","timerId":180}}
+                562 +131 AsyncTask Run {}
+                  562 +130 v8.callFunction {"data":{"columnNumber":1942,"frame":"909C3E3B5F635012AAE7A28AD1489A21","functionName":"r","isolate":"124598464426194196","lineNumber":1,"sampleTraceId":1102045887310366,"scriptId":"31","url":"https:/
+                    562 +130 WebGPUMailboxTexture::FromStaticBitmapImage {}
+                      562 +130 RasterImplementation::WritePixels {}
+          762 +80 ThreadControllerImpl::RunTask {"chrome_task_annotator":{"delay_policy":"PRECISE","task_delay_us":4000},"src_file":"third_party/blink/renderer/core/scheduler/dom_timer.cc","src_func":"DOMTimer","src_line":356}
+            762 +80 TimerBase::run {}
+              762 +80 TimerFire {"data":{"frame":"909C3E3B5F635012AAE7A28AD1489A21","timerId":189}}
+                762 +80 AsyncTask Run {}
+                  762 +80 v8.callFunction {"data":{"columnNumber":1942,"frame":"909C3E3B5F635012AAE7A28AD1489A21","functionName":"r","isolate":"124598464426194196","lineNumber":1,"sampleTraceId":1102045887310733,"scriptId":"31","url":"https:/
+                    762 +79 WebGPUMailboxTexture::FromStaticBitmapImage {}
+                      762 +79 RasterImplementation::WritePixels {}
+          945 +49 BlinkScheduler_PerformMicrotaskCheckpoint {}
+          1088 +52 ThreadControllerImpl::RunTask {"chrome_task_annotator":{"delay_policy":"PRECISE","task_delay_us":4000},"src_file":"third_party/blink/renderer/core/scheduler/dom_timer.cc","src_func":"DOMTimer","src_line":356}
+            1088 +52 TimerBase::run {}
+              1088 +52 TimerFire {"data":{"frame":"909C3E3B5F635012AAE7A28AD1489A21","timerId":204}}
+                1088 +52 AsyncTask Run {}
+                  1088 +52 v8.callFunction {"data":{"columnNumber":1942,"frame":"909C3E3B5F635012AAE7A28AD1489A21","functionName":"r","isolate":"124598464426194196","lineNumber":1,"sampleTraceId":1102045887310859,"scriptId":"31","url":"https:/
+                    1088 +52 WebGPUMailboxTexture::FromStaticBitmapImage {}
+                      1088 +52 RasterImplementation::WritePixels {}
+    VizCompositorThread: DelayBasedBeginFrameSource::OnTimerTick 0, SimpleWatcher::OnHandleReady 0, ThreadControllerImpl::RunTask 0
+STOP 11.09 s, 575 ms, CrGpuMain ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+    CrGpuMain: RasterDecoderImpl::DoEndRasterCHROMIUM::Flush 565, DeviceBase::APICreateShaderModule 9, RasterDecoderImpl::DoRasterCHROMIUM::Deserializing 1, Queue::Submit 0, GraphiteSharedContext::ForceSubmit 0, RasterDecoderImpl::DoEndRasterCHROMIUM 0, DeviceBase::APICreateRenderPipelineAsync 0, CommandBufferService:PutChanged 0, GpuChannel::ExecuteDeferredRequest 0, ThreadControllerImpl::RunTask 0, RasterDecoderImpl::DoRasterCHROMIUM 0, CommandBufferStub::OnAsyncFlush 0, CommandBuffer::Flush 0, Scheduler::RunTask 0, RendererRasterWorker 0
+          0 +575 ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+            0 +575 Scheduler::RunTask {}
+              0 +575 GpuChannel::ExecuteDeferredRequest {}
+                0 +575 RendererRasterWorker {}
+                  0 +575 CommandBuffer::Flush {}
+                    0 +575 CommandBufferStub::OnAsyncFlush {"put_offset":27}
+                      0 +575 CommandBufferService:PutChanged {"handler":".RendererRasterWorker-0x13400953000","put_offset":27}
+                        1 +574 RasterDecoderImpl::DoEndRasterCHROMIUM {}
+                          1 +574 RasterDecoderImpl::DoEndRasterCHROMIUM::Flush {}
+    CrRendererMain: DawnClientSerializer::GetCommandSpace 86, FunctionCall 55, v8.callFunction 40, CommandBufferProxyImpl::WaitForToken 17, UpdateLayoutTree 8, ThreadControllerImpl::RunTask 8, FireAnimationFrame 7, LayerTreeHost::DoUpdateLayers 6, Paint 3, TimerFire 2, AsyncTask Run 2, CommandBufferProxyImpl::Flush 2, PageTimingMetricsSender::SendNow 1, ProxyMain::BeginMainFrame 1, BlinkScheduler_PerformMicrotaskCheckpoint 1, Blink.PrePaint.UpdateTime 1
+          98 +53 ThreadControllerImpl::RunTask {"src_file":"cc/trees/proxy_impl.cc","src_func":"ScheduledActionSendBeginMainFrame","src_line":860}
+            98 +53 ProxyMain::BeginMainFrame {"begin_frame_id":2052,"main_frame_pipeline":{"main_frame_id":2433045844667384300,"step":"BEGIN_MAIN_FRAME"}}
+              98 +46 WebFrameWidgetImpl::BeginMainFrame {"frameTime":1023725716}
+                98 +46 Blink.Animate.UpdateTime {"preFCP":false}
+                  98 +46 PageAnimator::serviceScriptedAnimations {}
+                    98 +46 FrameRequestCallbackCollection::ExecuteFrameCallbacks {}
+                      98 +46 FireAnimationFrame {"data":{"frame":"909C3E3B5F635012AAE7A28AD1489A21","id":302}}
+                        98 +46 AsyncTask Run {}
+                          98 +46 v8.callFunction {"data":{"columnNumber":263070,"frame":"909C3E3B5F635012AAE7A28AD1489A21","functionName":"c","isolate":"124598464426194196","lineNumber":2,"sampleTraceId":1102045887316440,"scriptId":"48","url":"https
+                            98 +46 FunctionCall {"data":{"columnNumber":263070,"frame":"909C3E3B5F635012AAE7A28AD1489A21","functionName":"c","isolate":"124598464426194196","lineNumber":2,"sampleTraceId":1102045887316447,"scriptId":"48","url":"https
+          557 +113 ThreadControllerImpl::RunTask {"chrome_task_annotator":{"delay_policy":"PRECISE","task_delay_us":4000},"src_file":"third_party/blink/renderer/core/scheduler/dom_timer.cc","src_func":"DOMTimer","src_line":356}
+            557 +113 TimerBase::run {}
+              557 +113 TimerFire {"data":{"frame":"909C3E3B5F635012AAE7A28AD1489A21","timerId":351}}
+                557 +113 AsyncTask Run {}
+                  557 +113 v8.callFunction {"data":{"columnNumber":1942,"frame":"909C3E3B5F635012AAE7A28AD1489A21","functionName":"r","isolate":"124598464426194196","lineNumber":1,"sampleTraceId":1102045887316572,"scriptId":"31","url":"https:/
+                    565 +103 DawnClientSerializer::GetCommandSpace {"bytes":1048648}
+    VizCompositorThread: Graphics.Pipeline 0, DelayBasedBeginFrameSource::OnTimerTick 0, ThreadControllerImpl::RunTask 0, Receive mojo message 0, DisplayScheduler::BeginFrame 0, SimpleWatcher::OnHandleReady 0, DisplayScheduler::DrawAndSwap 0, DisplayScheduler::OnBeginFrameDeadline 0, Display::DrawAndSwap 0
+STOP 4.86 s, 551 ms, CrGpuMain ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+    CrGpuMain: RasterDecoderImpl::DoEndRasterCHROMIUM::Flush 542, DeviceBase::APICreateShaderModule 4, RasterDecoderImpl::DoRasterCHROMIUM::Deserializing 2, DeviceBase::APICreateRenderPipelineAsync 2, Queue::Submit 1, RasterDecoderImpl::DoBeginRasterCHROMIUM 0, GraphiteSharedContext::ForceSubmit 0, RasterDecoderImpl::DoEndRasterCHROMIUM 0, CommandBufferService:PutChanged 0, RasterDecoderImpl::DoRasterCHROMIUM 0, ThreadControllerImpl::RunTask 0, CommandBufferStub::OnAsyncFlush 0, GpuChannel::ExecuteDeferredRequest 0, Scheduler::RunTask 0, RendererRasterWorker 0, CommandBuffer::Flush 0
+          0 +551 ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+            0 +551 Scheduler::RunTask {}
+              0 +551 GpuChannel::ExecuteDeferredRequest {}
+                0 +551 RendererRasterWorker {}
+                  0 +551 CommandBuffer::Flush {}
+                    0 +551 CommandBufferStub::OnAsyncFlush {"put_offset":370}
+                      0 +551 CommandBufferService:PutChanged {"handler":".RendererRasterWorker-0x13400953000","put_offset":370}
+                        2 +548 RasterDecoderImpl::DoEndRasterCHROMIUM {}
+                          2 +548 RasterDecoderImpl::DoEndRasterCHROMIUM::Flush {}
+    CrRendererMain: FunctionCall 212, BlinkScheduler_PerformMicrotaskCheckpoint 159, DawnClientSerializer::Flush 54, SimpleWatcher::OnHandleReady 35, ResourceFetcher::requestResource 22, ThreadControllerImpl::RunTask 5, Receive mojo reply 4, v8.callFunction 4, ResponseBodyLoader::DidFinishLoadingBody 4, CommandBufferProxyImpl::Flush 3, RasterImplementation::WritePixels 2, PageTimingMetricsSender::SendNow 1, Receive mojo message 1, TimerFire 0, DecompressionStream Inflate 0, AsyncTask Run 0
+          4 +69 ThreadControllerImpl::RunTask {"chrome_task_annotator":{"delay_policy":"FLEXIBLE_NO_SOONER","task_delay_us":23285},"src_file":"third_party/blink/renderer/core/scheduler/dom_timer.cc","src_func":"DOMTimer","src_line":358}
+            4 +69 TimerBase::run {}
+              4 +69 TimerFire {"data":{"frame":"909C3E3B5F635012AAE7A28AD1489A21","timerId":98}}
+                4 +69 AsyncTask Run {}
+                  4 +69 v8.callFunction {"data":{"columnNumber":62599,"frame":"909C3E3B5F635012AAE7A28AD1489A21","functionName":"","isolate":"124598464426194196","lineNumber":2,"sampleTraceId":1102045887311611,"scriptId":"210","url":"https:
+                    4 +46 FunctionCall {"data":{"columnNumber":62599,"frame":"909C3E3B5F635012AAE7A28AD1489A21","functionName":"","isolate":"124598464426194196","lineNumber":2,"sampleTraceId":1102045887311610,"scriptId":"210","url":"https:
+                    51 +22 ResourceFetcher::requestResource {"url":"https://localhost:49204/assets/creature-pyrehorn-Zn4JEdM9.glb"}
+          122 +57 ThreadControllerImpl::RunTask {"chrome_task_annotator":{"delay_policy":"PRECISE","task_delay_us":3999},"src_file":"third_party/blink/renderer/core/scheduler/dom_timer.cc","src_func":"DOMTimer","src_line":356}
+            122 +57 TimerBase::run {}
+              122 +57 TimerFire {"data":{"frame":"909C3E3B5F635012AAE7A28AD1489A21","timerId":222}}
+                122 +57 AsyncTask Run {}
+                  122 +57 v8.callFunction {"data":{"columnNumber":1942,"frame":"909C3E3B5F635012AAE7A28AD1489A21","functionName":"r","isolate":"124598464426194196","lineNumber":1,"sampleTraceId":1102045887311440,"scriptId":"31","url":"https:/
+                    123 +54 DawnClientSerializer::Flush {"bytes":152}
+          220 +119 ThreadControllerImpl::RunTask {"src_file":"mojo/public/cpp/system/simple_watcher.cc","src_func":"Notify","src_line":103}
+            220 +119 SimpleWatcher::OnHandleReady {"chrome_mojo_event_info":{"watcher_notify_interface_tag":"unknown interface"}}
+              220 +119 MessagePort::Accept {}
+                220 +119 v8.callFunction {"data":{"columnNumber":1344,"frame":"909C3E3B5F635012AAE7A28AD1489A21","functionName":"S","isolate":"124598464426194196","lineNumber":1,"sampleTraceId":1102045887311371,"scriptId":"20","url":"https:/
+                  220 +119 FunctionCall {"data":{"columnNumber":1344,"frame":"909C3E3B5F635012AAE7A28AD1489A21","functionName":"S","isolate":"124598464426194196","lineNumber":1,"sampleTraceId":1102045887311370,"scriptId":"20","url":"https:/
+          339 +24 ThreadControllerImpl::RunTask {"src_file":"mojo/public/cpp/system/simple_watcher.cc","src_func":"Notify","src_line":103}
+            339 +24 SimpleWatcher::OnHandleReady {"chrome_mojo_event_info":{"watcher_notify_interface_tag":"third_party/blink/renderer/platform/loader/fetch/data_pipe_bytes_consumer.cc"}}
+          363 +90 BlinkScheduler_PerformMicrotaskCheckpoint {}
+          501 +42 ThreadControllerImpl::RunTask {"chrome_task_annotator":{"delay_policy":"FLEXIBLE_NO_SOONER","task_delay_us":43895},"src_file":"third_party/blink/renderer/core/scheduler/dom_timer.cc","src_func":"DOMTimer","src_line":358}
+            501 +42 TimerBase::run {}
+              501 +42 TimerFire {"data":{"frame":"909C3E3B5F635012AAE7A28AD1489A21","timerId":101}}
+                501 +42 AsyncTask Run {}
+                  501 +42 v8.callFunction {"data":{"columnNumber":131593,"frame":"909C3E3B5F635012AAE7A28AD1489A21","functionName":"","isolate":"124598464426194196","lineNumber":2,"sampleTraceId":1102045887311820,"scriptId":"210","url":"https
+                    501 +42 FunctionCall {"data":{"columnNumber":131593,"frame":"909C3E3B5F635012AAE7A28AD1489A21","functionName":"","isolate":"124598464426194196","lineNumber":2,"sampleTraceId":1102045887311795,"scriptId":"210","url":"https
+          550 +60 BlinkScheduler_PerformMicrotaskCheckpoint {}
+    VizCompositorThread: 
+the programs this Mac has built: 4 stores emptied
+the page before the game took 6.2 s to paint
+TRACE /Users/runner/work/Crafty/Crafty/games/game-510c2e1383
+STOP 5.20 s, 2344 ms, CrRendererMain CanvasRenderingContext2D::FinalizeFrame {}
+    CrGpuMain: RasterDecoderImpl::DoEndRasterCHROMIUM::Flush 2374, CALayerTreeCoordinator::ApplyBackpressure::Metal 195, DeviceBase::APICreateShaderModule 66, Queue::Submit 56, WebGPUDecoderImpl::HandleDawnCommands 39, Graphics.Pipeline 30, SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass 25, IOSurfaceImageBacking::WaitForCommandsToBeScheduled::Dawn 20, CommitPresentedFrameToCA 19, Scheduler::RunTask 14, CommandBufferService:PutChanged 12, RasterDecoderImpl::DoBeginRasterCHROMIUM 12, SharedImageStub::OnCreateSharedImage 11, RasterDecoderImpl::DoRasterCHROMIUM::Deserializing 7, ThreadControllerImpl::RunTask 3, CARendererLayerTree::CommitScheduledCALayers 2
+          -119 +480 ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+            -119 +480 Scheduler::RunTask {}
+              -119 +480 GpuChannel::ExecuteDeferredRequest {}
+                -119 +480 RendererRasterWorker {}
+                  -119 +480 CommandBuffer::Flush {}
+                    -119 +480 CommandBufferStub::OnAsyncFlush {"put_offset":863}
+                      -119 +480 CommandBufferService:PutChanged {"handler":".RendererRasterWorker-0x11400af2a00","put_offset":863}
+                        -114 +475 RasterDecoderImpl::DoEndRasterCHROMIUM {}
+                          -114 +475 RasterDecoderImpl::DoEndRasterCHROMIUM::Flush {}
+          381 +466 ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+            381 +466 Scheduler::RunTask {}
+              381 +466 GpuChannel::ExecuteDeferredRequest {}
+                381 +466 RendererRasterWorker {}
+                  381 +466 CommandBuffer::Flush {}
+                    381 +466 CommandBufferStub::OnAsyncFlush {"put_offset":971}
+                      381 +466 CommandBufferService:PutChanged {"handler":".RendererRasterWorker-0x11400af2a00","put_offset":971}
+                        385 +462 RasterDecoderImpl::DoEndRasterCHROMIUM {}
+                          385 +462 RasterDecoderImpl::DoEndRasterCHROMIUM::Flush {}
+          849 +299 ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+            849 +299 Scheduler::RunTask {}
+              849 +299 GpuChannel::ExecuteDeferredRequest {}
+                849 +299 RendererRasterWorker {}
+                  849 +299 CommandBuffer::Flush {}
+                    849 +299 CommandBufferStub::OnAsyncFlush {"put_offset":1025}
+                      849 +299 CommandBufferService:PutChanged {"handler":".RendererRasterWorker-0x11400af2a00","put_offset":1025}
+                        850 +298 RasterDecoderImpl::DoEndRasterCHROMIUM {}
+                          850 +298 RasterDecoderImpl::DoEndRasterCHROMIUM::Flush {}
+          1404 +723 ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+            1404 +723 Scheduler::RunTask {}
+              1404 +723 GpuChannel::ExecuteDeferredRequest {}
+                1404 +723 RendererMainThread {}
+                  1404 +723 CommandBuffer::Flush {}
+                    1404 +723 CommandBufferStub::OnAsyncFlush {"put_offset":445}
+                      1404 +723 CommandBufferService:PutChanged {"handler":".RendererMainThread-0x11400af3000","put_offset":445}
+                        1416 +711 RasterDecoderImpl::DoEndRasterCHROMIUM {}
+                          1416 +711 RasterDecoderImpl::DoEndRasterCHROMIUM::Flush {}
+          2180 +149 ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+            2180 +148 Scheduler::RunTask {}
+              2180 +148 SkiaOutputSurfaceImplOnGpu::SwapBuffers {}
+                2180 +148 Graphics.Pipeline {"chrome_graphics_pipeline":{"display_trace_id":-8415486659754437000,"step":"STEP_BUFFER_SWAP_POST_SUBMIT"},"current_task":{"event_offset_from_task_start_time_us":15,"task_start_time_us":1068927264}}
+                  2180 +148 ImageTransportSurfaceOverlayMac::Present {}
+                    2180 +147 CALayerTreeCoordinator::ApplyBackpressure {}
+          2339 +442 ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+            2339 +442 Scheduler::RunTask {}
+              2339 +442 GpuChannel::ExecuteDeferredRequest {}
+                2339 +442 RendererRasterWorker {}
+                  2339 +442 CommandBuffer::Flush {}
+                    2339 +442 CommandBufferStub::OnAsyncFlush {"put_offset":1052}
+                      2339 +442 CommandBufferService:PutChanged {"handler":".RendererRasterWorker-0x11400af2a00","put_offset":1052}
+                        2340 +441 RasterDecoderImpl::DoEndRasterCHROMIUM {}
+                          2340 +441 RasterDecoderImpl::DoEndRasterCHROMIUM::Flush {}
+    CrRendererMain: CommandBufferProxyImpl::WaitForToken 2136, CommandBufferProxyImpl::WaitForGetOffset 207, CommandBufferProxyImpl::Flush 0, Release QoS Voucher 0, GPU backpressure via GL_COMMANDS_COMPLETED_CHROMIUM 0, RasterImplementation::RasterCHROMIUM 0, CanvasRenderingContext2D::FinalizeFrame 0, CommandBufferHelper::Finish 0, CommandBufferHelper::Flush 0, RasterImplementation::Finish 0, SharedContextRateLimiter::Tick 0
+          0 +2344 CanvasRenderingContext2D::FinalizeFrame {}
+            0 +2344 SharedContextRateLimiter::Tick {}
+              0 +2344 GPU backpressure via GL_COMMANDS_COMPLETED_CHROMIUM {}
+                0 +2136 CommandBufferProxyImpl::WaitForToken {"end":30,"start":26}
+                2137 +207 RasterImplementation::Finish {}
+                  2137 +207 CommandBufferHelper::Finish {}
+                    2137 +207 CommandBufferProxyImpl::WaitForGetOffset {"end":615,"start":615}
+    VizCompositorThread: DirectRenderer::DrawRenderPass 3, Graphics.Pipeline 3, DirectRenderer::DrawFrame 2, DelayBasedBeginFrameSource::OnTimerTick 1, ThreadControllerImpl::RunTask 1, Receive mojo message 1, SimpleWatcher::OnHandleReady 0, SkiaRenderer::FinishDrawingFrame 0, Surface::ActivateFrame 0, SkiaRenderer::SwapBuffers 0, DisplayScheduler::BeginFrame 0, DisplayScheduler::OnBeginFrameDeadline 0, DisplayScheduler::DrawAndSwap 0, Display::DrawAndSwap 0, Surface::CommitFrame 0
+STOP 8.46 s, 685 ms, CrRendererMain ThreadControllerImpl::RunTask {"src_file":"third_party/blink/renderer/core/scheduler/dom_timer.cc","src_func":"DOMTimer","src_line":356}
+    CrGpuMain: RasterDecoderImpl::DoEndRasterCHROMIUM::Flush 512, SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass 330, WebGPUDecoderImpl::HandleDawnCommands 96, DeviceBase::APICreateShaderModule 67, RasterDecoderImpl::DoWritePixelsINTERNAL 6, Queue::Submit 6, CommitPresentedFrameToCA 3, CommandBufferService:PutChanged 3, RasterDecoderImpl::DoRasterCHROMIUM::Deserializing 2, Graphics.Pipeline 2, SharedImageStub::OnCreateSharedImage 1, Scheduler::RunTask 1, DeviceBase::APICreateRenderPipelineAsync 1, WebGPUDecoderImpl::PerformPollingWork 0, ThreadControllerImpl::RunTask 0, GpuChannel::ExecuteDeferredRequest 0
+          -221 +331 ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+            -221 +331 Scheduler::RunTask {}
+              -221 +331 SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass {}
+          148 +74 ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+            148 +74 Scheduler::RunTask {}
+              148 +74 GpuChannel::ExecuteDeferredRequest {}
+                148 +74 WebGPU {}
+                  148 +74 CommandBuffer::Flush {}
+                    148 +74 CommandBufferStub::OnAsyncFlush {"put_offset":11604}
+                      148 +74 CommandBufferService:PutChanged {"handler":"WebGPUDecoderImpl","put_offset":11604}
+                        149 +73 DawnCommands {}
+                          149 +73 WebGPUDecoderImpl::HandleDawnCommands {"bytes":7392}
+          241 +569 ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+            241 +569 Scheduler::RunTask {}
+              241 +569 GpuChannel::ExecuteDeferredRequest {}
+                241 +569 RendererRasterWorker {}
+                  241 +569 CommandBuffer::Flush {}
+                    241 +569 CommandBufferStub::OnAsyncFlush {"put_offset":1146}
+                      241 +569 CommandBufferService:PutChanged {"handler":".RendererRasterWorker-0x11400af2a00","put_offset":1146}
+                        242 +568 RasterDecoderImpl::DoEndRasterCHROMIUM {}
+                          242 +568 RasterDecoderImpl::DoEndRasterCHROMIUM::Flush {}
+                            249 +52 DeviceBase::APICreateShaderModule {"label":"AnalyticRRectRenderStep"}
+    CrRendererMain: v8.callFunction 663, CanvasRenderingContext2D::FinalizeFrame 20, V8.GC_SCAVENGER_SCAVENGE_PARALLEL 1, GetImageData 0, V8.DeoptimizeCode 0, V8.GC_SCAVENGER_SCAVENGE 0, V8.GC_SCAVENGER_SCAVENGE_ROOTS 0, MinorGC 0, V8.GC_SCAVENGER_SCAVENGE_PARALLEL_PHASE 0, V8.GCScavenger 0, V8.GC_SCAVENGER 0, TimerFire 0, AsyncTask Run 0, ThreadControllerImpl::RunTask 0, TimerBase::run 0
+          0 +685 ThreadControllerImpl::RunTask {"src_file":"third_party/blink/renderer/core/scheduler/dom_timer.cc","src_func":"DOMTimer","src_line":356}
+            0 +685 TimerBase::run {}
+              0 +685 TimerFire {"data":{"frame":"799154E0E51A96451B138D7209BF38F5","timerId":387}}
+                0 +685 AsyncTask Run {}
+                  0 +685 v8.callFunction {"data":{"columnNumber":0,"frame":"799154E0E51A96451B138D7209BF38F5","functionName":"","isolate":"13771755210727716138","lineNumber":0,"sampleTraceId":1628542974726140,"scriptId":"0","url":""},"script
+    VizCompositorThread: Graphics.Pipeline 5, Surface::CommitFrame 2, DelayBasedBeginFrameSource::OnTimerTick 1, ThreadControllerImpl::RunTask 0, DirectRenderer::DrawRenderPass 0, Surface::ActivateFrame 0, Receive mojo message 0, SimpleWatcher::OnHandleReady 0, DirectRenderer::DrawFrame 0, DisplayScheduler::BeginFrame 0, SkiaRenderer::SwapBuffers 0, DisplayScheduler::OnBeginFrameDeadline 0, Display::DrawAndSwap 0, DisplayScheduler::DrawAndSwap 0
+STOP 2.41 s, 613 ms, CrRendererMain ThreadControllerImpl::RunTask {"chrome_task_annotator":{"delay_policy":"FLEXIBLE_NO_SOONER","task_delay_us":299998},"src_file":"third_party/blink/renderer/core/scheduler/dom_timer.cc","src_f
+    CrGpuMain: SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass 1127, IOSurfaceImageBacking::WaitForCommandsToBeScheduled::Dawn 2, Scheduler::RunTask 2, CommitPresentedFrameToCA 2, Queue::Submit 1, ThreadControllerImpl::RunTask 0, SkiaOutputSurfaceImplOnGpu::SwapBuffers 0, CommandBufferStub::PerformWork 0, GraphiteSharedContext::ForceSubmit 0, SkiaOutputDevice->ScheduleOverlays() 0, ImageTransportSurfaceOverlayMac::Present 0, Graphics.Pipeline 0, IOSurfaceImageBacking::WaitForCommandsToBeScheduled 0
+          -245 +645 ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+            -245 +645 Scheduler::RunTask {}
+              -245 +641 SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass {}
+          401 +487 ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+            401 +487 Scheduler::RunTask {}
+              401 +486 SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass {}
+    CrRendererMain: v8.callFunction 404, Document::recalcStyle 126, ResourceFetcher::requestResource 33, Document::rebuildLayoutTree 24, auto blink::FullscreenController::EnterFullscreen(LocalFrame &, const FullscreenOptions *, FullscreenRequestType)::(lambda)::operator()()::(lambda)::operator()(uint32_t) const 21, LocalFrameView::performLayout 2, FunctionCall 1, Document::updateStyleInvalidationIfNeeded 1, LocalFrameView::UpdateStyleAndLayout 0, InlineNode::ShapeTextIncludingFirstLine 0, UpdateLayoutTree 0, V8.DeoptimizeCode 0, Document::updateStyle 0, Blink.Layout.UpdateTime 0, StyleEngine::updateActiveStyleSheets 0, Layout 0
+          0 +613 ThreadControllerImpl::RunTask {"chrome_task_annotator":{"delay_policy":"FLEXIBLE_NO_SOONER","task_delay_us":299998},"src_file":"third_party/blink/renderer/core/scheduler/dom_timer.cc","src_func":"DOMTimer","src_line":356}
+            0 +613 TimerBase::run {}
+              0 +613 TimerFire {"data":{"frame":"799154E0E51A96451B138D7209BF38F5","timerId":298}}
+                0 +613 AsyncTask Run {}
+                  0 +613 v8.callFunction {"data":{"columnNumber":107821,"frame":"799154E0E51A96451B138D7209BF38F5","functionName":"n","isolate":"13771755210727716138","lineNumber":2,"sampleTraceId":1628542974730183,"scriptId":"12","url":"htt
+                    313 +148 Document::UpdateStyleAndLayout {}
+                      313 +148 Blink.ForcedStyleAndLayout.UpdateTime {"preFCP":false}
+                        313 +148 LocalFrameView::UpdateStyleAndLayout {}
+                          313 +147 Blink.Style.UpdateTime {"preFCP":false}
+                            313 +147 UpdateLayoutTree {"beginData":{"frame":"799154E0E51A96451B138D7209BF38F5"},"elementCount":502}
+                              314 +146 Document::updateStyle {"counters":{"baseStylesUsed":0,"customPropertiesApplied":0,"elementsStyled":502,"independentInheritedStylesPropagated":0,"matchedPropertyApply":0,"matchedPropertyCacheAdded":295,"matchedPropertyCache
+                                314 +122 Document::recalcStyle {}
+    VizCompositorThread: DirectRenderer::DrawRenderPass 1, Graphics.Pipeline 0, DelayBasedBeginFrameSource::OnTimerTick 0, DirectRenderer::DrawFrame 0, ThreadControllerImpl::RunTask 0, Receive mojo message 0, SimpleWatcher::OnHandleReady 0, DisplayScheduler::BeginFrame 0, DisplayScheduler::OnBeginFrameDeadline 0, Display::DrawAndSwap 0, DisplayScheduler::DrawAndSwap 0
+STOP 3.71 s, 606 ms, CrGpuMain ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+    CrGpuMain: RasterDecoderImpl::DoEndRasterCHROMIUM::Flush 545, DeviceBase::APICreateShaderModule 52, DeviceBase::APICreateRenderPipelineAsync 4, RasterDecoderImpl::DoBeginRasterCHROMIUM 3, RasterDecoderImpl::DoRasterCHROMIUM::Deserializing 1, Queue::Submit 0, GraphiteSharedContext::ForceSubmit 0, RasterDecoderImpl::DoEndRasterCHROMIUM 0, CommandBufferService:PutChanged 0, GpuChannel::ExecuteDeferredRequest 0, ThreadControllerImpl::RunTask 0, CommandBufferStub::OnAsyncFlush 0, RasterDecoderImpl::DoRasterCHROMIUM 0, RendererRasterWorker 0, CommandBuffer::Flush 0, Scheduler::RunTask 0
+          0 +606 ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+            0 +605 Scheduler::RunTask {}
+              0 +605 GpuChannel::ExecuteDeferredRequest {}
+                0 +605 RendererRasterWorker {}
+                  0 +605 CommandBuffer::Flush {}
+                    0 +605 CommandBufferStub::OnAsyncFlush {"put_offset":336}
+                      0 +605 CommandBufferService:PutChanged {"handler":".RendererRasterWorker-0x11400af2a00","put_offset":336}
+                        3 +602 RasterDecoderImpl::DoEndRasterCHROMIUM {}
+                          3 +602 RasterDecoderImpl::DoEndRasterCHROMIUM::Flush {}
+                            13 +46 DeviceBase::APICreateShaderModule {"label":"AnalyticRRectRenderStep"}
+    CrRendererMain: FunctionCall 524, Document::rebuildLayoutTree 34, LocalFrameView::performLayout 20, CommandBufferProxyImpl::Flush 19, Paint 13, Document::recalcStyle 12, v8.callFunction 12, ResourceFetcher::requestResource 6, Blink.PrePaint.UpdateTime 5, ThreadControllerImpl::RunTask 5, InlineNode::ShapeTextIncludingFirstLine 4, BlinkScheduler_PerformMicrotaskCheckpoint 3, SimpleWatcher::OnHandleReady 3, PaintArtifactCompositor::Update 2, v8.evaluateModule 2, PageAnimator::serviceScriptedAnimations 2
+          -51 +389 ThreadControllerImpl::RunTask {"src_file":"cc/trees/proxy_impl.cc","src_func":"ScheduledActionSendBeginMainFrame","src_line":860}
+            -51 +389 ProxyMain::BeginMainFrame {"begin_frame_id":1405,"main_frame_pipeline":{"main_frame_id":10458986877729022000,"step":"BEGIN_MAIN_FRAME"}}
+              -51 +298 WebFrameWidgetImpl::BeginMainFrame {"frameTime":1065057396}
+                -50 +298 Blink.Animate.UpdateTime {"preFCP":false}
+                  -50 +298 PageAnimator::serviceScriptedAnimations {}
+                    -49 +296 FrameRequestCallbackCollection::ExecuteFrameCallbacks {}
+                      -49 +296 FireAnimationFrame {"data":{"frame":"799154E0E51A96451B138D7209BF38F5","id":171}}
+                        -49 +296 AsyncTask Run {}
+                          -49 +296 v8.callFunction {"data":{"columnNumber":238056,"frame":"799154E0E51A96451B138D7209BF38F5","functionName":"m","isolate":"13771755210727716138","lineNumber":2,"sampleTraceId":1628542974727008,"scriptId":"46","url":"htt
+                            -49 +296 FunctionCall {"data":{"columnNumber":238056,"frame":"799154E0E51A96451B138D7209BF38F5","functionName":"m","isolate":"13771755210727716138","lineNumber":2,"sampleTraceId":1628542974727009,"scriptId":"46","url":"htt
+              248 +90 WebFrameWidgetImpl::UpdateLifecycle {}
+                248 +67 LocalFrameView::RunStyleAndLayoutLifecyclePhases {}
+                  248 +67 LocalFrameView::UpdateStyleAndLayout {}
+                    248 +42 Blink.Style.UpdateTime {"preFCP":false}
+                      248 +42 UpdateLayoutTree {"beginData":{"frame":"799154E0E51A96451B138D7209BF38F5"},"elementCount":554}
+                        248 +42 Document::updateStyle {"counters":{"baseStylesUsed":0,"customPropertiesApplied":0,"elementsStyled":554,"independentInheritedStylesPropagated":0,"matchedPropertyApply":0,"matchedPropertyCacheAdded":5,"matchedPropertyCacheHi
+                          256 +34 Document::rebuildLayoutTree {}
+          501 +214 ThreadControllerImpl::RunTask {"src_file":"mojo/public/cpp/system/simple_watcher.cc","src_func":"Notify","src_line":103}
+            501 +214 SimpleWatcher::OnHandleReady {"chrome_mojo_event_info":{"watcher_notify_interface_tag":"unknown interface"}}
+              501 +214 MessagePort::Accept {}
+                501 +214 v8.callFunction {"data":{"columnNumber":1343,"frame":"799154E0E51A96451B138D7209BF38F5","functionName":"ie","isolate":"13771755210727716138","lineNumber":1,"sampleTraceId":1628542974726472,"scriptId":"14","url":"http
+                  501 +214 FunctionCall {"data":{"columnNumber":1343,"frame":"799154E0E51A96451B138D7209BF38F5","functionName":"ie","isolate":"13771755210727716138","lineNumber":1,"sampleTraceId":1628542974726473,"scriptId":"14","url":"http
+    VizCompositorThread: 
+STOP 12.47 s, 391 ms, CrGpuMain ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"TryScheduleSequence","src_line":599}
+    CrGpuMain: WebGPUDecoderImpl::HandleDawnCommands 386, DeviceBase::APICreateShaderModule 2, DeviceBase::APICreateRenderPipelineAsync 1, CommandBufferService:PutChanged 1, Queue::Tick 0, DawnServiceSerializer::Flush 0, GpuChannel::ExecuteDeferredRequest 0, ThreadControllerImpl::RunTask 0, CommandBufferStub::OnAsyncFlush 0, Scheduler::RunTask 0, CommandBuffer::Flush 0, WebGPU 0, DawnCommands 0
+          0 +391 ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"TryScheduleSequence","src_line":599}
+            0 +391 Scheduler::RunTask {}
+              0 +391 GpuChannel::ExecuteDeferredRequest {}
+                0 +391 WebGPU {}
+                  0 +391 CommandBuffer::Flush {}
+                    0 +391 CommandBufferStub::OnAsyncFlush {"put_offset":912}
+                      0 +391 CommandBufferService:PutChanged {"handler":"WebGPUDecoderImpl","put_offset":912}
+                        38 +299 DawnCommands {}
+                          38 +299 WebGPUDecoderImpl::HandleDawnCommands {"bytes":49752}
+                        337 +39 DawnCommands {}
+                          337 +39 WebGPUDecoderImpl::HandleDawnCommands {"bytes":54592}
+    CrRendererMain: FunctionCall 403, BlinkScheduler_PerformMicrotaskCheckpoint 90, CommandBufferProxyImpl::Flush 28, DawnClientSerializer::Flush 1, Receive mojo reply 1, Receive mojo message 1, ThreadControllerImpl::RunTask 0, Document::recalcStyle 0, ProxyMain::BeginMainFrame 0, v8.callFunction 0, Blink.Paint.UpdateTime 0, FrameRequestCallbackCollection::ExecuteFrameCallbacks 0, PageAnimator::serviceScriptedAnimations 0, Paint 0, Blink.PrePaint.UpdateTime 0, LayerTreeHost::DoUpdateLayers 0
+          -118 +434 ThreadControllerImpl::RunTask {"src_file":"cc/trees/proxy_impl.cc","src_func":"ScheduledActionSendBeginMainFrame","src_line":860}
+            -118 +434 ProxyMain::BeginMainFrame {"begin_frame_id":1935,"main_frame_pipeline":{"main_frame_id":10458986877729026000,"step":"BEGIN_MAIN_FRAME"}}
+              -118 +433 WebFrameWidgetImpl::BeginMainFrame {"frameTime":1073890376}
+                -118 +433 Blink.Animate.UpdateTime {"preFCP":false}
+                  -118 +433 PageAnimator::serviceScriptedAnimations {}
+                    -118 +433 FrameRequestCallbackCollection::ExecuteFrameCallbacks {}
+                      -118 +433 FireAnimationFrame {"data":{"frame":"799154E0E51A96451B138D7209BF38F5","id":392}}
+                        -118 +433 AsyncTask Run {}
+                          -118 +433 v8.callFunction {"data":{"columnNumber":238056,"frame":"799154E0E51A96451B138D7209BF38F5","functionName":"m","isolate":"13771755210727716138","lineNumber":2,"sampleTraceId":1628542974734657,"scriptId":"46","url":"htt
+                            -118 +433 FunctionCall {"data":{"columnNumber":238056,"frame":"799154E0E51A96451B138D7209BF38F5","functionName":"m","isolate":"13771755210727716138","lineNumber":2,"sampleTraceId":1628542974734658,"scriptId":"46","url":"htt
+          318 +90 BlinkScheduler_PerformMicrotaskCheckpoint {}
+    VizCompositorThread: DirectRenderer::DrawRenderPass 12, Graphics.Pipeline 4, DisplayScheduler::BeginFrame 0, Surface::ActivateFrame 0, DelayBasedBeginFrameSource::OnTimerTick 0, Receive mojo message 0, DirectRenderer::DrawFrame 0, ThreadControllerImpl::RunTask 0, SimpleWatcher::OnHandleReady 0, DisplayScheduler::OnBeginFrameDeadline 0, DisplayScheduler::DrawAndSwap 0, Surface::CommitFrame 0, Display::DrawAndSwap 0
+STOP 4.32 s, 372 ms, CrGpuMain ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+    CrGpuMain: RasterDecoderImpl::DoEndRasterCHROMIUM::Flush 360, DeviceBase::APICreateRenderPipelineAsync 6, DeviceBase::APICreateShaderModule 3, RasterDecoderImpl::DoRasterCHROMIUM::Deserializing 1, Queue::Submit 1, RasterDecoderImpl::DoBeginRasterCHROMIUM 0, RasterDecoderImpl::DoRasterCHROMIUM::DeserializeFonts 0, RasterDecoderImpl::DoRasterCHROMIUM 0, RasterDecoderImpl::DoEndRasterCHROMIUM 0, CommandBufferService:PutChanged 0, GpuChannel::ExecuteDeferredRequest 0, ThreadControllerImpl::RunTask 0, CommandBufferStub::OnAsyncFlush 0, Scheduler::RunTask 0, RendererRasterWorker 0, CommandBuffer::Flush 0
+          0 +372 ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+            0 +372 Scheduler::RunTask {}
+              0 +372 GpuChannel::ExecuteDeferredRequest {}
+                0 +372 RendererRasterWorker {}
+                  0 +372 CommandBuffer::Flush {}
+                    0 +372 CommandBufferStub::OnAsyncFlush {"put_offset":421}
+                      0 +372 CommandBufferService:PutChanged {"handler":".RendererRasterWorker-0x11400af2a00","put_offset":421}
+                        2 +370 RasterDecoderImpl::DoEndRasterCHROMIUM {}
+                          2 +370 RasterDecoderImpl::DoEndRasterCHROMIUM::Flush {}
+    CrRendererMain: v8.callFunction 267, FunctionCall 219, V8.GC_SCAVENGER_SCAVENGE_PARALLEL 32, SimpleWatcher::OnHandleReady 24, ThreadControllerImpl::RunTask 20, V8.GC_SCAVENGER_SCAVENGE 12, V8.GC_SCAVENGER_SCAVENGE_ROOTS 6, BlinkScheduler_PerformMicrotaskCheckpoint 4, ResponseBodyLoader::DidFinishLoadingBody 2, V8.GC_SCAVENGER_TRACED_HANDLES_COMPUTE_WEAKNESS_PARALLEL 1, V8.GC_SCAVENGER_SCAVENGE_FINALIZE 1, TimerFire 0, AsyncTask Run 0, RasterImplementation::RasterCHROMIUM 0, HandlePostMessage 0, V8.GC_SCAVENGER_TRACED_HANDLES_RESET_PARALLEL 0
+          -108 +214 ThreadControllerImpl::RunTask {"src_file":"mojo/public/cpp/system/simple_watcher.cc","src_func":"Notify","src_line":103}
+            -108 +214 SimpleWatcher::OnHandleReady {"chrome_mojo_event_info":{"watcher_notify_interface_tag":"unknown interface"}}
+              -108 +214 MessagePort::Accept {}
+                -108 +214 v8.callFunction {"data":{"columnNumber":1343,"frame":"799154E0E51A96451B138D7209BF38F5","functionName":"ie","isolate":"13771755210727716138","lineNumber":1,"sampleTraceId":1628542974726472,"scriptId":"14","url":"http
+                  -108 +214 FunctionCall {"data":{"columnNumber":1343,"frame":"799154E0E51A96451B138D7209BF38F5","functionName":"ie","isolate":"13771755210727716138","lineNumber":1,"sampleTraceId":1628542974726473,"scriptId":"14","url":"http
+          110 +16 ThreadControllerImpl::RunTask {"src_file":"mojo/public/cpp/system/simple_watcher.cc","src_func":"Notify","src_line":103}
+            110 +16 SimpleWatcher::OnHandleReady {"chrome_mojo_event_info":{"watcher_notify_interface_tag":"third_party/blink/renderer/platform/loader/fetch/data_pipe_bytes_consumer.cc"}}
+          131 +51 ThreadControllerImpl::RunTask {"src_file":"v8/src/heap/minor-gc-job.cc","src_func":"void v8::internal::MinorGCJob::TryScheduleTask()","src_line":137}
+            131 +51 MinorGC {"type":"task","usedHeapSizeAfter":54860592,"usedHeapSizeBefore":78502132}
+              131 +51 V8.GCScavenger {}
+                131 +51 V8.GC_SCAVENGER {"epoch":859}
+                  131 +51 V8.GC_SCAVENGER_SCAVENGE {}
+                    143 +38 V8.GC_SCAVENGER_SCAVENGE_PARALLEL_PHASE {"UseBackgroundThreads":true}
+                      149 +32 V8.GC_SCAVENGER_SCAVENGE_PARALLEL {}
+          297 +256 ThreadControllerImpl::RunTask {"chrome_task_annotator":{"delay_policy":"PRECISE","task_delay_us":4000},"src_file":"third_party/blink/renderer/core/scheduler/dom_timer.cc","src_func":"DOMTimer","src_line":356}
+            297 +256 TimerBase::run {}
+              297 +256 TimerFire {"data":{"frame":"799154E0E51A96451B138D7209BF38F5","timerId":363}}
+                297 +256 AsyncTask Run {}
+                  297 +256 v8.callFunction {"data":{"columnNumber":13202,"frame":"799154E0E51A96451B138D7209BF38F5","functionName":"r","isolate":"13771755210727716138","lineNumber":7,"sampleTraceId":1628542974726302,"scriptId":"28","url":"http
+    VizCompositorThread: 
+the programs this Mac has built: 4 stores emptied
+the page before the game took 6.9 s to paint
+TRACE /Users/runner/work/Crafty/Crafty/games/game-510c2e1383
+STOP 2.67 s, 3105 ms, CrRendererMain CanvasRenderingContext2D::FinalizeFrame {}
+    CrGpuMain: RasterDecoderImpl::DoEndRasterCHROMIUM::Flush 3503, DeviceBase::APICreateShaderModule 58, CALayerTreeCoordinator::ApplyBackpressure::Metal 51, CommandBufferService:PutChanged 30, RasterDecoderImpl::DoBeginRasterCHROMIUM 26, WebGPUDecoderImpl::HandleDawnCommands 25, Queue::Submit 19, RasterDecoderImpl::DoRasterCHROMIUM::Deserializing 12, Scheduler::RunTask 8, RasterDecoderImpl::DoWritePixelsINTERNAL 5, DeviceBase::APICreateRenderPipelineAsync 4, CommitPresentedFrameToCA 3, SharedImageStub::OnCreateSharedImage 2, GpuChannel::ExecuteDeferredRequest 2, RasterDecoderImpl::DoEndRasterCHROMIUM 1, ThreadControllerImpl::RunTask 1
+          -653 +749 ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+            -653 +749 Scheduler::RunTask {}
+              -653 +749 GpuChannel::ExecuteDeferredRequest {}
+                -653 +749 RendererRasterWorker {}
+                  -653 +749 CommandBuffer::Flush {}
+                    -653 +749 CommandBufferStub::OnAsyncFlush {"put_offset":313}
+                      -653 +749 CommandBufferService:PutChanged {"handler":".RendererRasterWorker-0x12400b32a00","put_offset":313}
+                        -652 +748 RasterDecoderImpl::DoEndRasterCHROMIUM {}
+                          -652 +748 RasterDecoderImpl::DoEndRasterCHROMIUM::Flush {}
+          185 +1162 ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+            185 +1162 Scheduler::RunTask {}
+              185 +1162 GpuChannel::ExecuteDeferredRequest {}
+                185 +1162 RendererRasterWorker {}
+                  185 +1162 CommandBuffer::Flush {}
+                    185 +1162 CommandBufferStub::OnAsyncFlush {"put_offset":369}
+                      185 +1162 CommandBufferService:PutChanged {"handler":".RendererRasterWorker-0x12400b32a00","put_offset":369}
+                        191 +1156 RasterDecoderImpl::DoEndRasterCHROMIUM {}
+                          191 +1156 RasterDecoderImpl::DoEndRasterCHROMIUM::Flush {}
+          1425 +240 ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+            1425 +240 Scheduler::RunTask {}
+              1425 +240 GpuChannel::ExecuteDeferredRequest {}
+                1425 +240 RendererRasterWorker {}
+                  1425 +240 CommandBuffer::Flush {}
+                    1425 +240 CommandBufferStub::OnAsyncFlush {"put_offset":508}
+                      1425 +240 CommandBufferService:PutChanged {"handler":".RendererRasterWorker-0x12400b32a00","put_offset":508}
+                        1428 +237 RasterDecoderImpl::DoEndRasterCHROMIUM {}
+                          1428 +237 RasterDecoderImpl::DoEndRasterCHROMIUM::Flush {}
+          1696 +415 ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+            1696 +415 Scheduler::RunTask {}
+              1696 +415 GpuChannel::ExecuteDeferredRequest {}
+                1696 +415 RendererRasterWorker {}
+                  1696 +415 CommandBuffer::Flush {}
+                    1696 +415 CommandBufferStub::OnAsyncFlush {"put_offset":782}
+                      1696 +415 CommandBufferService:PutChanged {"handler":".RendererRasterWorker-0x12400b32a00","put_offset":782}
+                        1698 +413 RasterDecoderImpl::DoEndRasterCHROMIUM {}
+                          1698 +413 RasterDecoderImpl::DoEndRasterCHROMIUM::Flush {}
+          2121 +471 ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+            2121 +471 Scheduler::RunTask {}
+              2121 +471 GpuChannel::ExecuteDeferredRequest {}
+                2121 +471 RendererRasterWorker {}
+                  2121 +471 CommandBuffer::Flush {}
+                    2121 +471 CommandBufferStub::OnAsyncFlush {"put_offset":836}
+                      2121 +471 CommandBufferService:PutChanged {"handler":".RendererRasterWorker-0x12400b32a00","put_offset":836}
+                        2122 +470 RasterDecoderImpl::DoEndRasterCHROMIUM {}
+                          2122 +470 RasterDecoderImpl::DoEndRasterCHROMIUM::Flush {}
+          2594 +410 ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+            2594 +410 Scheduler::RunTask {}
+              2594 +410 GpuChannel::ExecuteDeferredRequest {}
+                2594 +410 RendererRasterWorker {}
+                  2594 +410 CommandBuffer::Flush {}
+                    2594 +410 CommandBufferStub::OnAsyncFlush {"put_offset":890}
+                      2594 +410 CommandBufferService:PutChanged {"handler":".RendererRasterWorker-0x12400b32a00","put_offset":890}
+                        2600 +403 RasterDecoderImpl::DoEndRasterCHROMIUM {}
+                          2600 +403 RasterDecoderImpl::DoEndRasterCHROMIUM::Flush {}
+    CrRendererMain: CommandBufferProxyImpl::WaitForToken 3071, CommandBufferProxyImpl::WaitForGetOffset 33, CommandBufferProxyImpl::Flush 0, RasterImplementation::RasterCHROMIUM 0, Release QoS Voucher 0, CanvasRenderingContext2D::FinalizeFrame 0, CommandBufferHelper::Finish 0, GPU backpressure via GL_COMMANDS_COMPLETED_CHROMIUM 0, SharedContextRateLimiter::Tick 0, CommandBufferHelper::Flush 0, RasterImplementation::Finish 0
+          0 +3105 CanvasRenderingContext2D::FinalizeFrame {}
+            0 +3104 SharedContextRateLimiter::Tick {}
+              0 +3104 GPU backpressure via GL_COMMANDS_COMPLETED_CHROMIUM {}
+                0 +3071 CommandBufferProxyImpl::WaitForToken {"end":41,"start":37}
+    VizCompositorThread: ThreadControllerImpl::RunTask 3, Graphics.Pipeline 2, DelayBasedBeginFrameSource::OnTimerTick 0, DirectRenderer::DrawRenderPass 0, DirectRenderer::DrawFrame 0, Receive mojo message 0, SimpleWatcher::OnHandleReady 0, DisplayScheduler::BeginFrame 0, Surface::ActivateFrame 0, SkiaRenderer::SwapBuffers 0, Surface::CommitFrame 0, Display::DrawAndSwap 0, DisplayScheduler::OnBeginFrameDeadline 0, DisplayScheduler::DrawAndSwap 0
+STOP 6.31 s, 439 ms, CrRendererMain ThreadControllerImpl::RunTask {"src_file":"cc/trees/proxy_impl.cc","src_func":"ScheduledActionSendBeginMainFrame","src_line":860}
+    CrGpuMain: CommitPresentedFrameToCA 8, WebGPUDecoderImpl::HandleDawnCommands 6, Queue::Submit 2, SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass 1, ThreadControllerImpl::RunTask 1, SkiaOutputDevice->ScheduleOverlays() 1, Scheduler::FinishTask 1, GpuChannel::ExecuteDeferredRequest 1, CommandBufferService:PutChanged 0, Graphics.Pipeline 0, DawnServiceSerializer::Flush 0, CommandBufferStub::OnAsyncFlush 0, Scheduler::RunTask 0, SharedImageStub::OnUpdateSharedImage 0, SkiaOutputSurfaceImplOnGpu::SwapBuffers 0, WebGPUDecoderImpl::PerformPollingWork 0
+    CrRendererMain: FunctionCall 407, CommandBufferProxyImpl::Flush 11, ProxyMain::BeginMainFrame::commit 7, Blink.Paint.UpdateTime 5, Document::recalcStyle 3, Document::updateStyle 2, SerializedScriptValueFactory::create 1, LocalFrameView::RunCompositingInputsLifecyclePhase 1, PaintArtifactCompositor::Update 0, ProxyMain::BeginMainFrame 0, UpdateLayoutTree 0, Blink.PrePaint.UpdateTime 0, V8.DeoptimizeCode 0, FrameRequestCallbackCollection::ExecuteFrameCallbacks 0, AnimationHost::UpdateAnimationState 0, PageAnimator::serviceScriptedAnimations 0
+          0 +439 ThreadControllerImpl::RunTask {"src_file":"cc/trees/proxy_impl.cc","src_func":"ScheduledActionSendBeginMainFrame","src_line":860}
+            0 +439 ProxyMain::BeginMainFrame {"begin_frame_id":1581,"main_frame_pipeline":{"main_frame_id":14770888110243926000,"step":"BEGIN_MAIN_FRAME"}}
+              0 +420 WebFrameWidgetImpl::BeginMainFrame {"frameTime":1121855124}
+                0 +420 Blink.Animate.UpdateTime {"preFCP":false}
+                  0 +420 PageAnimator::serviceScriptedAnimations {}
+                    0 +419 FrameRequestCallbackCollection::ExecuteFrameCallbacks {}
+                      0 +419 FireAnimationFrame {"data":{"frame":"D192C7969C2039D89101B68084CB8C1D","id":198}}
+                        0 +419 AsyncTask Run {}
+                          0 +419 v8.callFunction {"data":{"columnNumber":238056,"frame":"D192C7969C2039D89101B68084CB8C1D","functionName":"m","isolate":"6427904551456733592","lineNumber":2,"sampleTraceId":8088531723439334,"scriptId":"59","url":"http
+                            0 +419 FunctionCall {"data":{"columnNumber":238056,"frame":"D192C7969C2039D89101B68084CB8C1D","functionName":"m","isolate":"6427904551456733592","lineNumber":2,"sampleTraceId":8088531723439257,"scriptId":"59","url":"http
+    VizCompositorThread: Graphics.Pipeline 1, DelayBasedBeginFrameSource::OnTimerTick 0, ThreadControllerImpl::RunTask 0, DirectRenderer::DrawRenderPass 0, SimpleWatcher::OnHandleReady 0, DirectRenderer::DrawFrame 0, DisplayScheduler::DrawAndSwap 0, DisplayScheduler::OnBeginFrameDeadline 0, Display::DrawAndSwap 0
+STOP 0.70 s, 988 ms, CrGpuMain ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+    CrGpuMain: SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass 983, IOSurfaceImageBacking::WaitForCommandsToBeScheduled::Dawn 5, SkiaOutputSurfaceImplOnGpu::BeginAccessImages 0, Queue::Submit 0, CommitPresentedFrameToCA 0, GraphiteSharedContext::ForceSubmit 0, SkiaOutputSurfaceImplOnGpu::SwapBuffers 0, Scheduler::RunTask 0, SkiaOutputDevice->ScheduleOverlays() 0, ImageTransportSurfaceOverlayMac::Present 0, Graphics.Pipeline 0, IOSurfaceImageBacking::WaitForCommandsToBeScheduled 0, ThreadControllerImpl::RunTask 0
+          0 +988 ThreadControllerImpl::RunTask {"src_file":"gpu/command_buffer/service/scheduler.cc","src_func":"RunNextTask","src_line":812}
+            0 +988 Scheduler::RunTask {}
+              0 +983 SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass {}
+    CrRendererMain: ThreadControllerImpl::RunTask 254, FunctionCall 239, v8.callFunction 91, V8.GC_MC_INCREMENTAL 60, SimpleWatcher::OnHandleReady 46, Document::recalcStyle 36, ResourceFetcher::requestResource 21, InlineNode::ShapeTextIncludingFirstLine 18, EventDispatch 12, ResponseBodyLoader::DidFinishLoadingBody 12, V8.GC_MARK_COMPACTOR 12, BlinkScheduler_PerformMicrotaskCheckpoint 12, V8.GC_MC_INCREMENTAL_EMBEDDER_TRACING 10, V8.GC_MC_EVACUATE_COPY_PARALLEL 9, auto blink::FullscreenController::EnterFullscreen(LocalFrame &, const FullscreenOptions *, FullscreenRequestType)::(lambda)::operator()()::(lambda)::operator()(uint32_t) const 7, LocalFrameView::performLayout 3
+          -46 +63 ThreadControllerImpl::RunTask {"src_file":"cc/trees/proxy_impl.cc","src_func":"ScheduledActionSendBeginMainFrame","src_line":860}
+            -46 +63 ProxyMain::BeginMainFrame {"begin_frame_id":1235,"main_frame_pipeline":{"main_frame_id":14770888110243922000,"step":"BEGIN_MAIN_FRAME"}}
+              -46 +59 WebFrameWidgetImpl::BeginMainFrame {"frameTime":1116088688}
+                -46 +59 Blink.Animate.UpdateTime {"preFCP":false}
+                  -46 +59 PageAnimator::serviceScriptedAnimations {}
+                    -46 +59 FrameRequestCallbackCollection::ExecuteFrameCallbacks {}
+                      -45 +59 FireAnimationFrame {"data":{"frame":"D192C7969C2039D89101B68084CB8C1D","id":158}}
+                        -45 +59 AsyncTask Run {}
+                          -45 +59 v8.callFunction {"data":{"columnNumber":238056,"frame":"D192C7969C2039D89101B68084CB8C1D","functionName":"m","isolate":"6427904551456733592","lineNumber":2,"sampleTraceId":8088531723435162,"scriptId":"59","url":"http
+                            -45 +59 FunctionCall {"data":{"columnNumber":238056,"frame":"D192C7969C2039D89101B68084CB8C1D","functionName":"m","isolate":"6427904551456733592","lineNumber":2,"sampleTraceId":8088531723435165,"scriptId":"59","url":"http
+          50 +119 ThreadControllerImpl::RunTask {"src_file":"third_party/blink/renderer/core/scheduler/dom_timer.cc","src_func":"DOMTimer","src_line":356}
+            50 +119 TimerBase::run {}
+              50 +119 TimerFire {"data":{"frame":"D192C7969C2039D89101B68084CB8C1D","timerId":272}}
+                50 +119 AsyncTask Run {}
+                  50 +119 v8.callFunction {"data":{"columnNumber":107821,"frame":"D192C7969C2039D89101B68084CB8C1D","functionName":"n","isolate":"6427904551456733592","lineNumber":2,"sampleTraceId":8088531723436903,"scriptId":"34","url":"http
+          302 +184 ThreadControllerImpl::RunTask {"src_file":"v8/src/heap/cppgc-internal/sweeper.cc","src_func":"static Handle cppgc::internal::Sweeper::SweeperImpl::IncrementalSweepTask::Post(SweeperImpl &, const std::shared_ptr<cppgc::TaskRunner> 
+          579 +126 ThreadControllerImpl::RunTask {"src_file":"mojo/public/cpp/bindings/lib/connector.cc","src_func":"PostDispatchNextMessageFromPipe","src_line":521}
+            579 +126 MessagePort::Accept {}
+              579 +126 v8.callFunction {"data":{"columnNumber":1343,"frame":"D192C7969C2039D89101B68084CB8C1D","functionName":"ie","isolate":"6427904551456733592","lineNumber":1,"sampleTraceId":8088531723436329,"scriptId":"35","url":"https
+                579 +126 FunctionCall {"data":{"columnNumber":1343,"frame":"D192C7969C2039D89101B68084CB8C1D","functionName":"ie","isolate":"6427904551456733592","lineNumber":1,"sampleTraceId":8088531723436328,"scriptId":"35","url":"https
+    VizCompositorThread: SimpleWatcher::OnHandleReady 0, ThreadControllerImpl::RunTask 0
