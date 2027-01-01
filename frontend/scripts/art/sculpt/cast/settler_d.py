@@ -106,7 +106,7 @@ def make():
     scalp = f.scalp(line=0.070, back=-0.075)
     f.cap(scalp, HAIR)
     puff = lambda p: scalp(p) * (p[:, 1] < mid[1] + 0.085)  # noqa: E731
-    f.add(Hair('hair', m, puff, 520, 0.105, lambda p, t, root: np.stack([root[:, 0] * 11 + 0.5 * np.sin(root[:, 1] * 300 + t * 9), 0.3 - 1.5 * t + 0.4 * np.cos(root[:, 0] * 260 + t * 9), np.where(root[:, 2] > 0.03, 0.75, -0.8) - 0.1 * t], 1), (HAIR, HAIR2, HAIR3), width=0.0135, steps=8, lift=0.75, stiff=0.35, weight=0.35, off=0.010, layers=4, wave=0.012, curl=0.004, seed=6))
+    f.add(Hair('hair', m, puff, 560, 0.125, lambda p, t, root: np.stack([root[:, 0] * 11 + 0.5 * np.sin(root[:, 1] * 300 + t * 9), 0.3 - 1.5 * t + 0.4 * np.cos(root[:, 0] * 260 + t * 9), np.where(root[:, 2] > 0.03, 0.75, -0.8) - 0.1 * t], 1), (HAIR, HAIR2, HAIR3), width=0.0125, steps=11, lift=0.75, stiff=0.35, weight=0.35, off=0.010, layers=4, wave=0.004, curl=0.012, seed=6))
     # The cap: a soft crown that falls to one side, a band, and the feather swept back over it.
     cap = Worn(m, 'cap', 0.0046, 1500, edge=0.0025)
     R, at = rot(-16, 0, -9), mid + V(0.004, 0.088, -0.028)
