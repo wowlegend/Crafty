@@ -61,7 +61,7 @@ index a20ca76e00..3ca0be6924 100644
    const line = mesh(g, m, 4);
    let drawn = 0;
 diff --git a/frontend/src/render/cliffModels.ts b/frontend/src/render/cliffModels.ts
-index c8f87e886e..20ced53c68 100644
+index c8f87e886e..f6f4913851 100644
 --- a/frontend/src/render/cliffModels.ts
 +++ b/frontend/src/render/cliffModels.ts
 @@ -26,7 +26,8 @@ export const ivy = () => both((m, near) => {
@@ -69,8 +69,8 @@ index c8f87e886e..20ced53c68 100644
      card(m, [x, 0.07 + r() * 0.07, z], unit([aside, -0.03, 1]), unit([1, roll, -aside]), long, (near ? 0.6 : 1.05) * r.in(0.85, 1.15), near ? 5 : 2, LAYER.vine, mix3(deep, light, r.in(0.05, 0.3)), mix3(deep, light, r.in(0.5, 0.9)), { bow: 0.12, sway: 0.07 });
    }
 -  if (near) for (const { at } of ropes) tube(m, [at(0), at(0.3), at(0.6), at(0.92)], (t: number) => 0.022 * (1 - 0.7 * t), () => wood, { sides: 3 });
-+  // A stem comes out of a crack: its end stood over the leaves like a peg.
-+  if (near) for (const { at } of ropes) tube(m, [add(at(0.05), UP, -0.2), at(0.14), at(0.34), at(0.62), at(0.92)], (t: number) => 0.022 * (1 - 0.7 * t), () => wood, { sides: 3 });
++  // A stem is thin where it comes out from under the leaves: its end stood over them like a peg.
++  if (near) for (const { at } of ropes) tube(m, [add(at(0.15), UP, -0.06), at(0.24), at(0.42), at(0.66), at(0.92)], (t: number) => 0.019 * Math.min(1, 0.15 + t * 4) * (1 - 0.7 * t), () => wood, { sides: 3 });
    // The leaves themselves, each flat to the rock with its tip down, smaller and fewer toward the end of a rope.
    for (let k = 0; k < (near ? 74 : 16); k++) {
      const rope = ropes[k % ropes.length]!, t = r() ** 1.5, [px, , pz] = rope.at(t), a = r.in(-1, 1), way = unit([Math.sin(a), r.in(0.04, 0.4), Math.cos(a)]), s = (near ? 1 : 1.9) * (1 - 0.4 * t), lit = r();
@@ -122,7 +122,7 @@ index 9d8d8285a6..8e26e42d4f 100644
    material.maskNode = select(worn, texel.a.greaterThan(0.5).or(barked), cut.x.greaterThan(0));
    Object.assign(material.userData, { eye, kinds, leafy: true });
 diff --git a/frontend/src/render/heightFogNode.ts b/frontend/src/render/heightFogNode.ts
-index 736b20462a..cc5d22b5f2 100644
+index 736b20462a..be09c49aeb 100644
 --- a/frontend/src/render/heightFogNode.ts
 +++ b/frontend/src/render/heightFogNode.ts
 @@ -6,6 +6,8 @@ import type { Float, UniformOf, Vec3 } from '../types/nodes.ts';
@@ -147,7 +147,7 @@ index 736b20462a..cc5d22b5f2 100644
  };
  
  const FAIR = CLEAR[3];
-@@ -89,12 +94,20 @@ export const throughAirNode = Fn(([rgb, point, eye]: [Vec3, Vec3, Vec3]) => {
+@@ -89,16 +94,27 @@ export const throughAirNode = Fn(([rgb, point, eye]: [Vec3, Vec3, Vec3]) => {
      const through = exp(vec3(...AIR_BETA).mul(clear.negate()));
      const { glow, air: near } = airAlong(dir);
      // The farthest land is seen through nothing but air, so it ends as the very colour the dome has behind it: no edge.
@@ -170,6 +170,13 @@ index 736b20462a..cc5d22b5f2 100644
    });
    return throughDark(seen, eye, to.div(max(d, 0.001)), d);
  });
+ 
++/** `rgb` gone into the sky's own rim by `k`, where a fair hour leaves one to go into. */
++export const intoRim = (rgb: Vec3, dir: Vec3, k: Float) => mix(rgb, horizonAirNode(dir), k.mul(u.open)) as unknown as Vec3;
++
+ /** How far a wet country's breath reaches round the eye, metres; a swamp's lies no higher for being thicker. */
+ const BREATH_M = 90;
+ /** What stands kilometres off, past the farthest land, by the same air. `clean` is what a fair noon lets through of it, and
 diff --git a/frontend/src/world/caves/mouthGreen.test.ts b/frontend/src/world/caves/mouthGreen.test.ts
 new file mode 100644
 index 0000000000..7b0dfa30a2
@@ -322,6 +329,29 @@ index 0af38200e2..55d8d3f66b 100644
    for (let z = 0; z < CHUNK_SIZE; z++) {
      for (let x = 0; x < CHUNK_SIZE; x++) {
        const i = z * CHUNK_SIZE + x;
+diff --git a/frontend/src/world/farRange.ts b/frontend/src/world/farRange.ts
+index 5ff9385bad..edebd9d674 100644
+--- a/frontend/src/world/farRange.ts
++++ b/frontend/src/world/farRange.ts
+@@ -6,7 +6,7 @@
+ import * as THREE from 'three';
+ import { MeshBasicNodeMaterial, type Node } from 'three/webgpu';
+ import { attribute, cameraPosition, dot, float, max, min, mix, mrt, normalize, positionLocal, sin, smoothstep, step, texture, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
+-import { fromAfarNode, throughAirNode } from '../render/heightFogNode.ts';
++import { fromAfarNode, intoRim, throughAirNode } from '../render/heightFogNode.ts';
+ import { sendFrom } from '../render/goldWave.ts';
+ import type { Float, Vec3 } from '../types/nodes.ts';
+ import { cloths } from './farLandMaps.ts';
+@@ -78,7 +78,8 @@ function plain(key: Node<'vec3'>, sky: Node<'vec3'>) {
+   const wood = told(smoothstep(0.4, 0.6, broad.r.mul(0.6).add(mid.a.mul(0.4))), 0.6), lake = told(smoothstep(0.66, 0.7, broad.a.mul(0.75).add(mid.r.mul(0.25))), 0.08);
+   const land = mix(mix(c('#8FB04E'), c('#4C6E34'), wood).mul(mix(float(0.75), float(1.1), told(mid.g, 0.5))).mul(key.mul(0.62).add(sky)), sky.mul(1.1), lake);
+   const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
+-  material.colorNode = vec4(throughAirNode(land, at, cameraPosition), smoothstep(-0.033, -0.008, dir.y.negate()));
++  // The feet of the mountains stand in the sky's rim, and the plain runs out into the same: from a height its own haze was another colour there, in a line.
++  material.colorNode = vec4(intoRim(throughAirNode(land, at, cameraPosition), dir as unknown as Vec3, smoothstep(-0.06, -0.002, dir.y).mul(0.8) as unknown as Float), smoothstep(-0.033, -0.008, dir.y.negate()));
+   material.mrtNode = mrt({ velocity: vec4(0) });
+   material.name = 'far plain';
+   return Object.assign(new THREE.Mesh(g, material), { name: 'far-plain', renderOrder: -2, frustumCulled: false });
 diff --git a/frontend/src/world/farTreeNodeMaterial.ts b/frontend/src/world/farTreeNodeMaterial.ts
 index ff31e072e8..17b47b1e39 100644
 --- a/frontend/src/world/farTreeNodeMaterial.ts

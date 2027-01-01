@@ -31,4 +31,4 @@ jobs:
       - shell: bash --noprofile --norc {0}
         run: |
           sleep 15; set -- ${{ matrix.how }}; c="node scripts/perf/card-parts.mjs --screens $1 --tiers $2 --rounds 3"
-          for turn in 1 2 3; do for b in 1 0; do echo "== $1 $2 build-$b"; $c --build build-$b --places storm-field,marsh-night,reef-night,cave-mouth --cases "without water"; done; done
+          for turn in 1 2 3; do for b in 1 0; do echo "== $1 $2 build-$b"; $c --build build-$b --places storm-field,marsh-night,reef-night,cave-mouth,above-east --cases "without water"; done; done
