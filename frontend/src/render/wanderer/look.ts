@@ -21,15 +21,24 @@ const HEAD = BONES.indexOf('head');
 const RUNS = 17;
 const lin = (hex: string) => vec3(...new THREE.Color(hex).toArray());
 
-export function makeWandererBody(shape: Sculpted) {
-  const g = new THREE.BufferGeometry(), wide = 256, stones = shape.stones.length / STONE_FLOATS, high = Math.ceil((stones * 2) / wide);
-  g.setAttribute('position', new THREE.BufferAttribute(shape.place, 3));
-  g.setAttribute('facing', new THREE.BufferAttribute(shape.facing, 4, true));
-  g.setAttribute('near', new THREE.BufferAttribute(shape.near, 4, false));
-  g.setAttribute('told', new THREE.BufferAttribute(shape.told, 4, false));
-  const data = new Float32Array(wide * high * 4); data.set(shape.stones);
-  const table = new THREE.DataTexture(data, wide, high, THREE.RGBAFormat, THREE.FloatType);
+/** Texels across its table of stones, two to a stone. */
+const WIDE = 256;
+/** What it is made of, for the card: its skin, and the table of the stones in it. */
+function skinOf(shape: Sculpted) {
+  const skin = new THREE.BufferGeometry(), high = Math.ceil(((shape.stones.length / STONE_FLOATS) * 2) / WIDE), data = new Float32Array(WIDE * high * 4);
+  skin.setAttribute('position', new THREE.BufferAttribute(shape.place, 3));
+  skin.setAttribute('facing', new THREE.BufferAttribute(shape.facing, 4, true));
+  skin.setAttribute('near', new THREE.BufferAttribute(shape.near, 4, false));
+  skin.setAttribute('told', new THREE.BufferAttribute(shape.told, 4, false));
+  data.set(shape.stones);
+  const table = new THREE.DataTexture(data, WIDE, high, THREE.RGBAFormat, THREE.FloatType);
   table.needsUpdate = true;
+  return { skin, table };
+}
+type Skin = ReturnType<typeof skinOf>;
+
+export function makeWandererBody(shape: Sculpted) {
+  const first = skinOf(shape), skins = [first], stones = textureLoad(first.table);
   /** Its bones as they are, and as they were a picture ago. */
   const now = Array.from(BONES, () => new THREE.Matrix4()), was = Array.from(BONES, () => new THREE.Matrix4()), bones = uniformArray(now, 'mat4'), before = uniformArray(was, 'mat4');
   /** Seconds since each of its feet came down (left fist, right fist, left foot, right foot); how dark it is, 0 to 1. */
@@ -51,7 +60,7 @@ export function makeWandererBody(shape: Sculpted) {
   const stands = varying(given.xyz, 'vStands') as unknown as Vec3, turf0 = varying(given.w, 'vTurf') as unknown as Float, open = varying(told.y.div(255), 'vOpen') as unknown as Float;
   // How long ago the foot of the limb it is of came down, for the light that runs up from there: where that light is now, and how much is left of it.
   const limb = int(told.z.add(0.5)), ago = select(limb.equal(0), fell.x, select(limb.equal(1), fell.y, select(limb.equal(2), fell.z, fell.w))), up0 = told.w.mul(0.25), runs = varying(vec2(up0.sub(ago.mul(RUNS)), exp(up0.div(-34))), 'vRuns');
-  const stone = (i: Float) => { const k = int(i.add(0.5)).mul(2); return textureLoad(table, ivec2(k.mod(wide), k.div(wide))) as unknown as Vec4; };
+  const stone = (i: Float) => { const k = int(i.add(0.5)).mul(2); return stones.load(ivec2(k.mod(WIDE), k.div(WIDE))) as unknown as Vec4; };
 
   /** How far a point is from the nearest crack and from the nearest edge of its boulder, where the gold is, and which way the crack lies. */
   const seams = Fn(() => {
@@ -127,8 +136,15 @@ export function makeWandererBody(shape: Sculpted) {
   const sun = uniform(sunDirRef.current).onRenderUpdate(() => sunDirRef.current) as unknown as Vec3, cloud = cloudShadeNode(positionWorld, sun);
   m.receivedShadowNode = Fn(([shadow]: [Vec3]) => shadow.mul(cloud)) as unknown as () => Node; // called with the shadow
 
-  const mesh = new THREE.Mesh(g, m);
+  const mesh = new THREE.Mesh(first.skin, m);
   mesh.name = 'wanderer'; mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true;
-  return { mesh, now, was, fell, dark, time, sleeps, dispose() { g.dispose(); m.dispose(); table.dispose(); } };
+  return {
+    mesh, now, was, fell, dark, time, sleeps, first,
+    /** Another shape of it, finer or coarser. */
+    skin(of: Sculpted): Skin { const one = skinOf(of); skins.push(one); return one; },
+    /** It stands in `one` from now on. One mesh and one material wear them by turns: a second body would have a shader of its own, and be gone from the picture while that is written. */
+    wear({ skin, table }: Skin) { mesh.geometry = skin; stones.value = table; },
+    dispose() { m.dispose(); for (const { skin, table } of skins) { skin.dispose(); table.dispose(); } },
+  };
 }
 export type WandererBody = ReturnType<typeof makeWandererBody>;
