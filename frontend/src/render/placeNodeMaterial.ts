@@ -71,7 +71,7 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
   const sand = own('sand', 0);
   const moss = ownColour('moss', '#7F9E45');
   const leaves = ownColour('leaves', '#8FB24A'), grown = own('grown', 0);
-  const mended = own('mended', 0);
+  const mended = own('mended', 0), torn = own('torn', 0);
   const laidUp = ownFour('laid'), axis = ownFour('axis'), star = ownFour('star');
 
   const paint = varying(attribute('color', 'vec4'), 'vPaint');
@@ -221,6 +221,23 @@ export function createPlaceNodeMaterial({ lamps = false, opens: open = false, si
     const weather = blotches(p).toVar(), broad = weather.x, brush = weather.y.mul(mid).toVar();
     // The baked shade is half taken back: the sky's own light and the ambient pass find the corners too.
     const col = paint.rgb.mul(paint.rgb).mul(mix(vec3(1.55, 1.5, 1.32), vec3(1), paint.a)).mul(look.element(0)).toVar();
+    // GROUND TORN OUT OF THE GROUND (the hanging meadow): turf that hangs over its edge in rags, and under it earth in layers, with the stones and the roots that were in it.
+    if (!laidAt) If(torn.greaterThan(0).and(layer.equal(MOSS).or(layer.equal(CLIFF).and(paint.r.greaterThan(paint.b.mul(1.45))))), () => { // (the floor's stone is pale)
+      const strand = texture(cloths.cloth, vec2(p.x.add(p.z.mul(0.83)).div(3.1), p.y.div(19).add(p.z.div(7)))).toVar(), blades = texture(cloths.cloth, vec2(p.x.sub(p.z.mul(0.71)).div(0.83), p.y.div(4).add(p.x.add(p.z).div(2.3)))).toVar(), rag = up.add(strand.b.sub(0.5).mul(1.2)).add(blades.b.sub(0.5).mul(mix(float(0.3), float(1.1), near))).toVar();
+      const kept = smoothstep(0.3, 0.4, rag).mul(layer.equal(MOSS).select(1, 0)).toVar();
+      const bed = sin(p.y.mul(4.3).add(broad.mul(2.4)).add(strand.r.mul(3))).mul(0.5).add(0.5), soil = mix(vec3(0.15, 0.082, 0.042), vec3(0.52, 0.31, 0.155), bed.mul(0.55).add(brush.mul(0.25)).add(0.25).clamp(0, 1)).toVar();
+      const q = p.div(0.74).add(strand.r.mul(0.5)).toVar(), cell = q.floor().toVar(), one = hash3(cell).toVar(), other = hash3(cell.add(17)).toVar();
+      const off = q.sub(cell).sub(0.5).sub(vec3(other, one, other.mul(7).fract()).sub(0.5).mul(0.4)).toVar(), wide = one.mul(0.26).add(0.13), d = length(off.mul(vec3(1, 1.5, 1))).toVar();
+      const pebble = smoothstep(wide, wide.sub(0.07), d).mul(step(0.45, other)).mul(near).toVar();
+      soil.mulAssign(smoothstep(wide.add(0.12), wide, d).mul(step(0.45, other)).mul(near).mul(0.45).oneMinus());
+      soil.assign(mix(soil, mix(vec3(0.36, 0.3, 0.24), vec3(0.72, 0.65, 0.54), one.mul(9).fract()).mul(off.y.div(wide).mul(0.35).add(0.9)), pebble));
+      const root = smoothstep(0.03, 0.008, abs(strand.b.sub(0.47))).mul(near).mul(pebble.oneMinus()).mul(0.75);
+      soil.assign(mix(soil, vec3(0.62, 0.43, 0.24), root));
+      // (Dark where the turf hangs over it.)
+      soil.mulAssign(mix(float(0.5), float(1), smoothstep(0.3, 0.02, rag)));
+      col.assign(col.mul(mix(vec3(0.42, 0.5, 0.36), vec3(0.95, 0.98, 0.8), blades.r.mul(0.7).add(strand.r.mul(0.5)).sub(0.1).clamp(0, 1))));
+      col.assign(mix(soil.mul(mix(float(0.55), float(1), paint.a)).mul(look.element(0)), col, kept));
+    });
     // What grows on a landmark takes its land's colour, light where it was painted light.
     if (!laidAt) col.assign(mix(col, leaves.mul(dot(col, vec3(0.3, 0.6, 0.1)).mul(3.4)), step(0.01, fx.z).mul(step(14.5, layer)).mul(grown)));
     // Weather: broad patches lean warm or cool, and rain has drawn dark down the stone.
