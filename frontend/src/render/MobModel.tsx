@@ -16,6 +16,7 @@ import { heldByIce } from '../game/freeze.js';
 import { smallness, tossHeight } from '../game/mobSlide.js';
 import { swellOf } from '../game/growing.ts';
 import { dissolvePose, DEATH_DISSOLVE_MS } from '../game/deathFx';
+import { lightWithin, type Within } from './lightWithin.ts';
 import { burnAway, comesOut, COMES_MS } from './burnAway.ts';
 import { realDelta, worldDelta, worldNow } from '../game/worldClock.js';
 import { Panel, Icon } from '../ui/primitives/index.js';
@@ -34,7 +35,7 @@ import { settlerLine } from '../game/road.ts';
 // MobModel.tsx: one mob as it is drawn: its body (CharacterBody.tsx), its look this frame, its words.
 
 /** A mob's look this frame, as mobLook fills it, and what writes it into one of its meshes. */
-interface Look extends MobLook { seq: Contact; visit(child: THREE.Object3D): void }
+interface Look extends MobLook { seq: Contact; within: Within; cracked: boolean; visit(child: THREE.Object3D): void }
 
 /** How long a mob whose body came after it takes to rise out of the ground, seconds. */
 const RISE_S = 0.45;
@@ -65,8 +66,8 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
   // `visit` is made once, so the per-frame traverse allocates nothing.
   const look = useMemo(() => {
     const l: Look = {
-      seq: {}, phase: 'rest', telegraph: 0, flash: 0, squash: 0, chill: 0, blood: false, red: 0, light: 0, rim: new THREE.Color(),
-      visit: (child) => { const { material } = child as THREE.Mesh<THREE.BufferGeometry, THREE.Material>; if (material) applyMobLook(material, l); },
+      seq: {}, within: { hurt: 0, light: new THREE.Color() }, cracked: false, phase: 'rest', telegraph: 0, flash: 0, squash: 0, chill: 0, blood: false, red: 0, light: 0, rim: new THREE.Color(),
+      visit: (child) => { const { material } = child as THREE.Mesh<THREE.BufferGeometry, THREE.Material>; if (!material) return; applyMobLook(material, l); if (l.cracked) { child.userData.burnt = -l.within.hurt; child.userData.ash = l.within.light; } },
     };
     return l;
   }, []);
@@ -206,6 +207,9 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
     // squash, all by the feedback dial), else a stagger, else a windup heating the edge, else rest.
     mobLook(entity, performance.now(), wnow, useGameStore.getState().juiceIntensity ?? 1, look.seq, look);
     if (entity.missionLord) GameMethods.lords?.edge(entity, look);
+    const was = look.within.hurt;
+    if (comes.current < 0 && !entity.dyingUntil) lightWithin(entity, performance.now(), useGameStore.getState().juiceIntensity ?? 1, look.within);
+    look.cracked = comes.current < 0 && !entity.dyingUntil && look.within.hurt + was > 0;
     // Written into its materials before the pose: a dying mob's pose returns early, and the killing
     // blow is the one hit that must still show its contact. Uniforms only, never a colour or an emissive, so every part
     // keeps its authored tone.

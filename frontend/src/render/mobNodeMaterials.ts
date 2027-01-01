@@ -1,10 +1,10 @@
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, type Node, type NodeBuilder } from 'three/webgpu';
-import { Fn, If, materialReference, vec3, vec4, float, pow, dot, clamp, mix, step, normalize, normalView, positionViewDirection, lightTargetDirection, diffuseColor, min, positionGeometry, texture, uniform, vec2 } from 'three/tsl';
+import { Fn, If, materialReference, vec3, vec4, float, pow, dot, clamp, mix, step, normalize, normalView, positionViewDirection, lightTargetDirection, diffuseColor, min, positionGeometry, smoothstep, texture, uniform, vec2 } from 'three/tsl';
 import * as THREE from 'three';
 import { gone } from './seeThroughNode.ts';
 import { grain, SPAN } from './grain.ts';
 import { BodyLight } from './bodyLight.ts';
-import type { Float, Vec3 } from '../types/nodes.ts';
+import type { Float, Vec3, Vec4 } from '../types/nodes.ts';
 import { REAL_RIM, rimUniforms, type RimUniforms } from './characterStyle.ts';
 
 // What every body wears: a physically lit surface, with the two things a fight writes on it, the fresnel edge light and the contact
@@ -24,13 +24,18 @@ const thin = uniform(0).onObjectUpdate(({ object }) => object?.userData.thin ?? 
 /** The edge light and the flash as a shader reads them. */
 export interface Edge { color: Vec3; power: Float; strength: Float; own: Float; flash: Float }
 
-/** How far a body has burnt away, 0 to 1, and in what colour, on its mesh (burnAway.ts, dragon/fall.ts). What is left of it, over nought, by a grain that goes with the body. */
+/** How far a body has burnt away, 0 to 1, and in what colour, on its mesh (burnAway.ts, dragon/fall.ts); under 0, how far it is broken open, and the light in it (lightWithin.ts). What is left of it, over nought, by a grain that goes with the body. */
 const burnt = uniform(0).onObjectUpdate(({ object }) => object?.userData.burnt ?? 0);
 const EMBER = new THREE.Color(1.08, 0.13, 0.017);
 const ash = uniform(new THREE.Color()).onObjectUpdate(({ object }, self) => { self.value.copy(object?.userData.ash ?? EMBER); });
 /** What a body burns by: how far it is, in what colour, and how fine the grain is. */
 export interface Burn { k: Float; ash: Vec3; grit: number }
-const left = ({ k, grit }: Burn) => { const p = positionGeometry; return texture(grain(), vec2(p.x.add(p.y.mul(0.37)), p.z.mul(0.8).add(p.y.mul(0.9))).mul(grit).div(SPAN)).level(0).g.sub(0.14).div(0.72).sub(k.mul(1.25).sub(0.12)); };
+type Spot = Node<'vec2'>;
+const look = (by: Spot, grit: number) => texture(grain(), by.mul(grit).div(SPAN)).level(0) as unknown as Vec4;
+const SPOT: Spot = vec2(positionGeometry.x.add(positionGeometry.y.mul(0.37)), positionGeometry.z.mul(0.8).add(positionGeometry.y.mul(0.9)));
+/** Another lie of the grain: two that run the same way would draw stripes. */
+const ACROSS: Spot = vec2(positionGeometry.y.sub(positionGeometry.z.mul(0.6)), positionGeometry.x.mul(1.1).add(positionGeometry.z.mul(0.5)));
+const left = ({ k, grit }: Burn) => look(SPOT, grit).g.sub(0.14).div(0.72).sub(k.mul(1.25).sub(0.12));
 /** `open`, or burnt through. A body that does not burn never reads the grain. */
 const unburnt = (open: Node<'bool'>, of: Burn) => Fn(() => {
   const off = open.toVar();
@@ -43,6 +48,12 @@ const aglow = (out: Node<'vec4'>, of: Burn) => Fn(() => {
   If(k.greaterThan(0), () => {
     const edge = clamp(left(of).div(0.16), 0, 1).oneMinus().toVar(), hot = mix(ash.mul(1.2), ash.mul(1.6).add(vec3(1.5, 1.5, 0.6)), edge.mul(edge)).mul(edge.mul(edge).add(k.mul(0.35))).mul(clamp(k.mul(12), 0, 1));
     lit.assign(vec4(lit.rgb.mul(k.mul(0.8).oneMinus()).add(hot), lit.a));
+  }).ElseIf(k.lessThan(0), () => {
+    // More and more of it is cracked, each crack with a charred lip.
+    const hurt = k.negate(), by = look(ACROSS, of.grit * 0.8).toVar(), where = smoothstep(hurt.mul(-0.5).add(0.72), hurt.mul(-0.5).add(0.9), by.r);
+    const off = look(SPOT.add(vec2(by.g, by.r).mul(0.3)), of.grit * 1.5).b.toVar(), wide = where.mul(hurt.mul(0.06).add(0.07)).add(0.0001).toVar();
+    const crack = smoothstep(0, wide, off).oneMinus().mul(where), lip = smoothstep(wide, wide.mul(4), off).oneMinus().mul(where);
+    lit.assign(vec4(lit.rgb.mul(lip.mul(0.75).oneMinus()).add(ash.mul(crack.mul(crack).mul(1.5).add(lip.mul(0.14)))), lit.a));
   });
   return lit;
 })() as Node<'vec4'>;
