@@ -1,0 +1,10 @@
+ok   title (6 s played in 16 s) {} {"steps":195,"films":1}
+ok   first fight (29 s played in 28 s) {"weapon":"Gravecleaver","dug":0} {"steps":888,"swings":19,"casts":14,"dodges":7,"roars":1,"metres":206}
+  ... anything goes, 45 s: 3708 steps, {"at":[308.6,45.7,-140.9],"health":"123/240","alive":true,"level":3,"coins":65,"day":true,"night":0,"story":{"index":0},"missionHere":"pup","goal":"mission.pup.go.plain","record":{"heard":false,"seen":true,"found":false,"pack":false,"pet":false,"done":false,"way":1,"calm":0},"foes":["skitterling 1.2 m","skitterling 2.3 m","skitterling 2.6 m","emberhusk 4 m"],"panel":[]}
+  ... anything goes, 90 s: 5890 steps, {"at":[330.6,48.7,-166.3],"health":"236/260","alive":true,"level":4,"coins":80,"day":true,"night":0,"story":{"index":0},"missionHere":"pup","goal":"mission.pup.go.wind","record":{"heard":false,"seen":true,"found":false,"pack":false,"pet":false,"done":false,"way":3,"calm":0},"foes":["skitterling 2.9 m"],"panel":[]}
+  ... anything goes, 135 s: 8160 steps, {"at":[-8.3,31.5,-88.8],"health":"260/260","alive":true,"level":4,"coins":81,"day":true,"night":0,"story":{"index":0},"missionHere":"rift","goal":null,"record":{"heard":false,"seen":false,"best":0,"run":null},"foes":[],"panel":[]}
+ok   anything goes (279 s played in 149 s) {"where":"pup","acts":394,"buttons":77,"panels":"Settings QuestLog FieldGuide Achievements BuildingTools Powers Inventory LandMap Forge Credits Controls WorldManager","falls":0} {"steps":8450,"films":1,"metres":1898}
+       80s presses anything at pup
+ok   save and reload (20 s played in 9 s) {"moved":0} {}
+
+robot (touch, dice 2583, land 4991696897): 4 of 4 legs, 6 min of play in 3.4 min
