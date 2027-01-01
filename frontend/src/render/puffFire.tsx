@@ -6,6 +6,7 @@ import { useFrame } from '@react-three/fiber';
 import type { InstancedMesh } from 'three';
 import { makeWarmUp } from './warmUp.ts';
 import { worldDelta } from '../game/worldClock.ts';
+import { useGameStore } from '../store/useGameStore.tsx';
 import type { Triple } from '../types/place.ts';
 import { lightOnPuffs, makeHazardPuffMaterial, PUFF, puffSheet, thick, writePuffAt } from './hazardPuffMaterial.ts';
 
@@ -16,6 +17,8 @@ const KINDS: Readonly<Record<Kind, readonly [puff: number, kick: number, from: n
   dust: [thick(0.85), 1.7, 0.4, 0.3, 0.26, 0.23], smoke: [thick(0.5), 1.4, 0.35, 0.09, 0.08, 0.078], ember: [PUFF.ember, 1, 1, 1, 0.42, 0.1],
 };
 
+const THINNED: Readonly<Partial<Record<Kind, number>>> = { smoke: 0.5, dust: 0.5, breath: 0.35 };
+
 /** A fresh pool of `count`, and the way to light a spark in it: at a place, with a velocity, `size` metres across at its widest,
  *  for `life` seconds. `rise` is what lifts it, metres a second squared. A flame or an ember with a `tint` burns in that colour. */
 export function makeFire(count: number) {
@@ -24,6 +27,8 @@ export function makeFire(count: number) {
   return {
     sheet, attr, count, clock: 0, until: 0, dirty: false,
     spark(x: number, y: number, z: number, vx: number, vy: number, vz: number, size: number, life: number, kind: Kind = 'flame', rise = 1.5, tint?: Triple) {
+      // What is wide and see-through is what a slow card pays for: on one, half the clouds and a third of the breath go unlit.
+      if (kind in THINNED && useGameStore.getState().qualityTier === 'low' && Math.random() < THINNED[kind]!) return;
       const [puff, kick, from, ...own] = KINDS[kind], [r, g, b] = tint ?? own;
       writePuffAt(attr, next, puff, Math.random(), x, y, z, vx * kick, vy * kick, vz * kick, rise, size * from, kind === 'ember' ? size * 0.4 : size, r, g, b, life, this.clock);
       next = (next + 1) % count;
