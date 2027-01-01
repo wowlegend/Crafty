@@ -1,0 +1,5 @@
+ok   title (8 s played in 23 s) {} {"steps":245,"films":1}
+ok   first fight (35 s played in 41 s) {"weapon":"Galewing Knives","dug":0} {"steps":1074,"swings":14,"casts":7,"roars":1,"metres":165}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: crossed: "Three stones rise for you. Look at each, and" (notification) and "You lit it! I kept this fire for forty years" (spine-card)
