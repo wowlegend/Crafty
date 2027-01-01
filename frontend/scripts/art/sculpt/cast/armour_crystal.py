@@ -1,7 +1,6 @@
 """The diamond suit, the last a forge makes: night-blue steel set with cut stones as large as plates. A winged helm, a breastplate that is one great
 gem in a silver frame, shoulders with crystals standing on them, and a tall shield round a star."""
 from _armour import *  # noqa: F403
-from form_golem import crystal
 
 STEEL, NIGHT, SILVER, GEM, GEM2, PALE, LINING, HIDE, STRAP = '#46587C', '#2A3550', '#D9E3EC', '#7CC4EE', '#4E9BD8', '#CDEBFA', '#262B3A', '#7484AE', '#94735A'
 

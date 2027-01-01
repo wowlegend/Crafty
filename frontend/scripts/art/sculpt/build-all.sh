@@ -12,7 +12,7 @@ storm_pup:pet-storm-pup:1024:8500 storm_youth:pet-storm-youth:1024:8000 storm_gr
 dragon:boss-dragon:2048:42000 gloam:boss-gloam:1024:12500 storm_mother:pet-storm-mother:1024:5000 hero_warden:hero-warden:1536:30500 hero_wayfinder:hero-wayfinder:1536:29500 hero_spellblade:hero-spellblade:1536:29500 hero_tansy:hero-tansy:1536:29000
 armour_leather:armour-leather:1024:16000 armour_iron:armour-iron:1024:17600 armour_crystal:armour-crystal:1024:18900 armour_crown:armour-crown:512:4000 armour_dragon_crown:armour-dragon-crown:512:4000 armour_cinder:armour-cinder:1024:18000 armour_dusk:armour-dusk:1024:11300 armour_pale:armour-pale:1024:18300
 hat_straw:hat-straw:512:6000 hat_star:hat-star:512:6000 hat_frog:hat-frog:512:6000 hat_wreath:hat-wreath:512:7000 hat_captain:hat-captain:512:6000 hat_antlers:hat-antlers:512:6500
-form_comet:form-comet:1024:30000 form_bull:form-bull:1024:17500
+form_comet:form-comet:1024:30000 form_bull:form-bull:1024:16000
 form_hawk:form-hawk:1024:24000 form_golem:form-golem:1024:20000 tidewyrm:../../fishing/models/tidewyrm:1024:20000
 hand_r:hand-warden-right:1024:9000:warden hand_l:hand-warden-left:1024:9000:warden
 hand_r:hand-wayfinder-right:1024:9000:wayfinder hand_l:hand-wayfinder-left:1024:9000:wayfinder

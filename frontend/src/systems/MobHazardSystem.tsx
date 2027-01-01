@@ -13,7 +13,7 @@ import { worldDelta, worldNow } from '../game/worldClock.ts';
 import { mayLightHere } from '../net/gentle.ts';
 import { stance } from '../game/stanceState.js';
 import { BODY_OVER_FEET_M, EYE_HEIGHT_M } from '../combat/swingOrigin.ts';
-import { hazards, stepHazards, clearHazards, hazardKey, lobAt, MARK_CAP, FIRE_CAP } from '../game/mobHazards.ts';
+import { hazards, stepHazards, clearHazards, hazardKey, lobAt, LOB_CAP, MARK_CAP, FIRE_CAP } from '../game/mobHazards.ts';
 import type { Blocked, Hazard, HazardSink, HazardWorld } from '../game/mobHazards.ts';
 import type { FloorAt } from '../game/mobFloor.ts';
 import { thud } from '../fight/thuds.ts';
@@ -22,6 +22,10 @@ import { groundUnderfoot } from '../world/underfoot.ts';
 import { DECAL_LIFT, SHEET_VERTS, sheetIndex, layDisc, layLane } from '../render/groundDrape.ts';
 import { makeHazardMarkMaterial, MARK_SLOTS, MARK_LOOK } from '../render/hazardMarkMaterial.ts';
 import { lightOnPuffs, makeHazardPuffMaterial, PUFF, puffSheet, thick, writePuffAt } from '../render/hazardPuffMaterial.ts';
+import { flungStoneLook } from '../render/flungStone.ts';
+import { stone } from '../powers/fx/solids.ts';
+import { rockLook, rockShape, trailLook, trailShape } from '../render/molten.ts';
+import { makeWarmUp } from '../render/warmUp.ts';
 import { debrisLaunch, debrisPose } from '../render/impactGrammar.js';
 import { makeLightRequest, registerPooledLight } from '../render/lightPool.jsx';
 import type { Point, Triple } from '../types/place.ts';
@@ -32,10 +36,9 @@ const FLASH_MS = 360;
 const FADE_MS = 220;
 const FIRE_FADE_MS = 800;
 
-// The puffs' pool: each fire's tongues have their own places, so has each lob's ball, and the rest go round in a ring.
+// The puffs' pool: each fire's tongues have their own places, and the rest go round in a ring.
 const TONGUES = 18;
-const BALLS_AT = FIRE_CAP * TONGUES;
-const RING_AT = BALLS_AT + MARK_CAP;
+const RING_AT = FIRE_CAP * TONGUES;
 const PUFFS = RING_AT + 340;
 const CHIPS = 56;
 
@@ -64,6 +67,7 @@ const _at = new THREE.Vector3();
 const _s = new THREE.Vector3();
 const _c = new THREE.Color();
 const NOTHING = new THREE.Matrix4().makeScale(0, 0, 0);
+const _way = new THREE.Vector3(), _ahead = new THREE.Vector3(0, 0, 1);
 
 /** The mob of an id, walked and not searched with a closure: this runs each frame a slam is up. */
 function mobById(id: number) {
@@ -95,7 +99,7 @@ function makeStage() {
   return {
     marks, place, cell, puffs, attr, attrs: Object.values(attr),
     markMat: makeHazardMarkMaterial(), puffMat: makeHazardPuffMaterial(),
-    chip: new THREE.DodecahedronGeometry(0.62, 0), chipMat: new THREE.MeshLambertMaterial({ color: '#ffffff' }),
+    chip: stone(2).scale(1.3, 1.3, 1.3), chipMat: flungStoneLook(),
     slots: Array.from({ length: MARK_SLOTS }, (): Slot => ({ glare: 1, state: FREE, h: null, t: 0, fill: 0, length: 0, seed: 0 })),
     lights: Array.from({ length: MARK_SLOTS }, () => ({ ...makeLightRequest(), anchor: new THREE.Object3D() })),
     chips: Array.from({ length: CHIPS }, (): Chip => ({ d: null, born: 0, life: 0, x: 0, y: 0, z: 0, floor: 0 })),
@@ -146,10 +150,6 @@ function take(g: Stage, h: Hazard, floorAt: FloorAt | null) {
   g.place.needsUpdate = g.cell.needsUpdate = true;
   const born = g.clock - h.age / 1000;
   if (h.kind === 'lob') {
-    // The ball flies the rules' own arc: a parabola is a start, a speed and a pull.
-    const T = h.warnMs / 1000;
-    writePuff(g, BALLS_AT + slot, PUFF.ball, h.fx, h.fy, h.fz, (h.x - h.fx) / T, (h.y - h.fy + 4 * h.height) / T, (h.z - h.fz) / T,
-      (-8 * h.height) / (T * T), 0.95, 1.15, 1, 1, 1, T, born);
     play('ignite', [h.fx, h.fy, h.fz], 0.8, 14);
   } else if (h.kind === 'fire') {
     const n = Math.min(TONGUES, Math.round(5 + h.r * 5));
@@ -241,11 +241,11 @@ function embers(g: Stage, x: number, y: number, z: number, n: number, v: number)
 /** What a hazard gives off while it lives: a lob its trail, a fire its smoke and sparks, each at its own pace in world time. */
 function breathe(g: Stage, h: Hazard) {
   if (h.kind === 'lob') {
-    for (; h.trail <= Math.min(h.age, h.warnMs); h.trail += 20) {
+    for (; h.trail <= Math.min(h.age, h.warnMs); h.trail += 45) {
       const born = g.clock - (h.age - h.trail) / 1000;
       lobAt(h, h.trail / h.warnMs, _p);
-      writePuff(g, next(g), PUFF.burst, _p.x, _p.y, _p.z, (rnd() - 0.5) * 0.7, (rnd() - 0.5) * 0.7, (rnd() - 0.5) * 0.7, 0.6, 1.05, 0.5, 1, 1, 1, 0.42 + rnd() * 0.18, born);
-      if (rnd() < 0.3) writePuff(g, next(g), PUFF.ember, _p.x, _p.y, _p.z, (rnd() - 0.5) * 2, rnd(), (rnd() - 0.5) * 2, -4, 0.09, 0.03, 1, 0.42, 0.1, 0.6, born);
+      if (rnd() < air()) writePuff(g, next(g), thick(0.3), _p.x, _p.y, _p.z, (rnd() - 0.5) * 0.5, 0.3 + rnd() * 0.5, (rnd() - 0.5) * 0.5, 0.6, 0.35, 1.1, 0.1, 0.085, 0.08, 0.7 + rnd() * 0.4, born);
+      writePuff(g, next(g), PUFF.ember, _p.x, _p.y, _p.z, (rnd() - 0.5) * 2, rnd(), (rnd() - 0.5) * 2, -4, 0.09, 0.03, 1, 0.42, 0.1, 0.6, born);
     }
   } else if (h.kind === 'fire') {
     for (; h.trail <= Math.min(h.age, h.ttlMs - 500); h.trail += 150) {
@@ -292,7 +292,6 @@ function makeSink(g: Stage): HazardSink {
     landed(h, short) {
       seenTo(h);
       if (short) lobAt(h, Math.min(1, h.age / h.warnMs), _p); else { _p.x = h.x; _p.y = h.y; _p.z = h.z; }
-      if (h.slot >= 0) cut(g, BALLS_AT + h.slot, 0);
       letGo(g, h, short ? FADE : FLASH);
       burstLooks(g, h, _p.x, _p.y, _p.z);
     },
@@ -317,7 +316,6 @@ function step(g: Stage, ms: number, sink: HazardSink) {
     if (s.h && hazards.includes(s.h)) continue;
     // Taken out of the world without a word (clearHazards): so is everything of its own.
     if (i >= MARK_CAP) for (let k = 0; k < TONGUES; k++) cut(g, (i - MARK_CAP) * TONGUES + k, 0.3);
-    else cut(g, BALLS_AT + i, 0);
     s.state = FADE; s.t = 0; s.h = null;
   }
 }
@@ -360,6 +358,25 @@ function writeMarks(g: Stage) {
   return any;
 }
 
+/** What is flung is a burning rock with its flame behind it, along the rules' own arc. */
+const LOB_SIZE = 0.72;
+function writeLobs(rocks: THREE.InstancedMesh, flames: THREE.InstancedMesh, warming: boolean) {
+  let n = 0;
+  for (const h of hazards) {
+    if (h.kind !== 'lob' || !h.laid || n >= LOB_CAP) continue;
+    const k = Math.min(1, h.age / h.warnMs);
+    lobAt(h, k, _p); _at.set(_p.x, _p.y, _p.z);
+    lobAt(h, k + 0.01, _p); _way.set(_p.x, _p.y, _p.z).sub(_at).normalize();
+    // It leaves the hand small and is whole a moment later.
+    _m.compose(_at, _q.setFromUnitVectors(_ahead, _way), _s.setScalar(LOB_SIZE * Math.min(1, 0.35 + h.age / 180)));
+    rocks.setMatrixAt(n, _m); flames.setMatrixAt(n, _m);
+    n += 1;
+  }
+  const up = n > 0 || warming;
+  if (!n && warming) { rocks.setMatrixAt(0, NOTHING); flames.setMatrixAt(0, NOTHING); n = 1; }
+  for (const m of [rocks, flames]) { m.visible = up; m.count = n; if (up) m.instanceMatrix.needsUpdate = true; }
+}
+
 function writeChips(g: Stage) {
   const mesh = g.chipMesh;
   if (!mesh) return;
@@ -382,7 +399,8 @@ export function MobHazardSystem({ blocked = null }: { blocked?: Blocked | null }
   const { camera } = useThree();
   const g = useMemo(makeStage, []);
   const sink = useMemo(() => makeSink(g), [g]);
-  const markRef = useRef<THREE.Mesh>(null), puffRef = useRef<THREE.InstancedMesh>(null), chipRef = useRef<Chips>(null);
+  const markRef = useRef<THREE.Mesh>(null), puffRef = useRef<THREE.InstancedMesh>(null), chipRef = useRef<Chips>(null), rockRef = useRef<THREE.InstancedMesh>(null), flameRef = useRef<THREE.InstancedMesh>(null);
+  const warm = useMemo(() => makeWarmUp(), []);
 
   useLayoutEffect(() => {
     const chips = chipRef.current;
@@ -407,6 +425,8 @@ export function MobHazardSystem({ blocked = null }: { blocked?: Blocked | null }
     const ms = worldDelta(frameDelta) * 1000; // nothing fills, flies or burns through a hitstop
     const marks = markRef.current, puffs = puffRef.current;
     if (!marks || !puffs) return;
+    const warming = warm(); // a first rock that is not drawn is a blow out of nowhere
+    if (warming && hazards.length === 0 && rockRef.current && flameRef.current) writeLobs(rockRef.current, flameRef.current, true);
     if (hazards.length === 0 && !marks.visible && g.clock >= g.puffsUntil && g.clock >= g.chipsUntil) { puffs.visible = false; return; }
     readWorld(camera);
     world.blocked = blocked;
@@ -419,12 +439,15 @@ export function MobHazardSystem({ blocked = null }: { blocked?: Blocked | null }
     }
     if (g.dirty) { for (const a of g.attrs) a.needsUpdate = true; g.dirty = false; }
     writeChips(g);
+    if (rockRef.current && flameRef.current) writeLobs(rockRef.current, flameRef.current, warming);
   });
 
   return (
     <group>
       <mesh ref={markRef} args={[g.marks, g.markMat]} frustumCulled={false} renderOrder={2} visible={false} />
       <instancedMesh ref={chipRef} args={[g.chip, g.chipMat, CHIPS]} frustumCulled={false} visible={false} />
+      <instancedMesh ref={rockRef} args={[rockShape(), rockLook(), LOB_CAP]} frustumCulled={false} visible={false} />
+      <instancedMesh ref={flameRef} args={[trailShape(), trailLook(), LOB_CAP]} frustumCulled={false} renderOrder={3} visible={false} />
       <instancedMesh ref={puffRef} args={[g.puffs, g.puffMat, PUFFS]} frustumCulled={false} renderOrder={3} visible={false} />
     </group>
   );

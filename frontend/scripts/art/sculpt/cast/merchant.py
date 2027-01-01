@@ -110,7 +110,7 @@ def make():
     f.moustache((HAIR, HAIR2, HAIR3), 0.112, droop=0.42, curl=2.3, count=430, width=0.0062)
     f.brim('hat', HAT, mid + V(0, 0.080, -0.028), (0.104, 0.142), 0.168, 0.120, tilt=(-9, 0, -8), droop=0.10, curl=0.36, pinch=0.030, band_=HATBAND)
     f.trim(v, 0.018, 0.013, VEST2, SHIRT, 'diamond', radius=0.24)
-    return f.lived_in().done()
+    return f.lived_in().done(stout=0.06)
 
 
 MATTER = matter(skin=(SKIN, BLUSH, LIP, SHADE), wet=('#8A5A22',), hair=(HAIR, HAIR2, HAIR3, BROW), cloth=(SHIRT, VEST, VEST2, TROUSER, SASH, CANVAS, ROPE), wool=(ROLL1, ROLL2, ROLL3), leather=(HAT, HATBAND, BOOT, BOOT2, SOLE, LEATHER, LEATHER2), metal=(BRASS,), steel=(STEEL,), smooth=(GLASS,))

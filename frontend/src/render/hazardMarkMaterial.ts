@@ -140,8 +140,10 @@ export function makeHazardMarkMaterial(): HazardMaterial<MarkUniforms> {
       cover.assign(broken.cover);
       If(flash.greaterThan(0), () => {
         a.assign(smoothstep(0, 0.35, n.mul(0.8).add(flash.mul(1.1)).sub(0.72)).mul(flash.mul(0.65).add(0.35)));
-        color.assign(mix(vec3(1, 0.1, 0.02), vec3(1.2, 0.42, 0.08), flash).mul(flash.mul(1.4).add(0.95)));
-        cover.assign(0.6);
+        // The fire leaps up through the cracks, and the earth between them stays earth.
+        const open = clamp(broken.light.x.mul(0.8), 0, 1).toVar();
+        color.assign(broken.light.mul(flash.mul(1.9).add(1)).add(vec3(1.5, 0.95, 0.4).mul(open.mul(open)).mul(flash.mul(flash)).mul(1.5)).add(vec3(0.42, 0.11, 0.02).mul(flash.mul(flash)).mul(n.add(0.3))));
+        cover.assign(max(broken.cover, flash.mul(0.25).add(0.55)));
       });
     });
     a.assign(min(a, 1).mul(vMark.w).mul(mix(1, smoothstep(0.32, 0.74, length(vStep)), sight.w)));

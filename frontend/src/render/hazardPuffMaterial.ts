@@ -18,7 +18,7 @@ import { eyeLight } from '../world/caves/eyeLight.ts';
 
 /** What a puff is, the whole part of aLook.x; the part behind the point is how thick a puff of dust or smoke is, 0..0.9. A jet is a lick of flame drawn
  *  out along its own way, as out of a mouth: fire where its tone is red alone, and else the light of that tone. */
-export const PUFF = Object.freeze({ matter: 0, tongue: 1, ball: 2, burst: 3, ember: 4, jet: 5 });
+export const PUFF = Object.freeze({ matter: 0, tongue: 1, burst: 3, ember: 4, jet: 5 });
 
 /** What the system writes each frame: the hazards' clock, and what falls on dust and smoke. */
 interface PuffUniforms {

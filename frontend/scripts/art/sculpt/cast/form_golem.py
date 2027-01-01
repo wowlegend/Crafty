@@ -1,50 +1,25 @@
-"""What the arcane makes of the player: a mountain of violet stone bound in steel, with amethyst grown out of its back and
-shoulders and the same light running in its cracks. It stands on the Silt Warden's bones and moves as that does; it is seen
-mostly from behind, so that is where the crystals are."""
+"""What the arcane makes of the player: a mountain of grey stone bound in steel, split open at the heart like a geode, with
+amethyst grown out of its back and shoulders and the light of its heart running out in cracks. It stands on the Silt Warden's
+bones and moves as that does; it is seen mostly from behind, so that is where the crystals are."""
 import numpy as np
 
 import siltwarden as gate
+from _ice import Ice
 from build import Character
 from rig import rot
-from sdf import Shell, V, ball, box, cone, curve, ell, noise, plane
-from siltwarden import SIDES, hewn, rubble, skeleton, solid, tone
+from sdf import Prim, Shell, V, ball, both, box, cone, ell, noise, plane
+from siltwarden import SIDES, hewn, rubble, skeleton, tone
 
-STONE, LIT, DIM, DEEP = '#6B6286', '#9C93B4', '#4C4464', '#1B1530'
+STONE, LIT, DIM, DEEP = '#9A9CAB', '#CBCDD6', '#6E7085', '#17112B'
 STEEL, STEEL2 = '#8E969C', '#B9C1C6'
-AMETHYST, AMETHYST2, HOT = '#8E3BE8', '#C98BFF', '#F6E6FF'
-MATTER = {STEEL: 'steel', STEEL2: 'steel', '*': 'stone'}
+ROOT, AMETHYST, CLEAR, POINT = '#5B28B8', '#A25AF2', '#CFA6FF', '#F2E6FF'      # a crystal from the stone to its point
+AGATE, AGATE2 = '#DCD2EC', '#7A56B8'                                            # the bands about the heart
+EMBER, LIGHT, HOT = '#5A14B8', '#A95CFF', '#F3E4FF'                             # what glows, from its edge to its core
+MATTER = {STEEL: 'steel', STEEL2: 'steel', ROOT: 'ice', AMETHYST: 'ice', CLEAR: 'ice', POINT: 'ice', AGATE: 'smooth', AGATE2: 'smooth', '*': 'stone'}
 APART = True
+SHINE, GLOW_FINE = 2.4, 2
 RUN_MPS = 7.0
 vars(gate).update(STONE=STONE, LIT=LIT, DIM=DIM, DEEP=DEEP)     # its helpers paint with these
-
-
-class Gem(Shell):
-    """What burns has no shade of its own: each face of a crystal is painted by the way it looks."""
-
-    def attributes(self, p, bones):
-        c, W = super().attributes(p, bones)
-        n, _ = self.normal(p)
-        f = np.clip(.5 + .5 * (n @ V(-.45, .70, .30)), 0, 1)[:, None]
-        return np.clip(c * (.35 + 1.0 * f) + .10 * f ** 4, 0, 1), W
-
-
-def crystal(a, d, ln, w, turn=0.0):
-    """Six long sides and a point, standing on `a` along d."""
-    a, d = V(a), V(d) / np.linalg.norm(d)
-    x = np.cross(d, V(.31, .2, 1))
-    x /= np.linalg.norm(x)
-    y = np.cross(d, x)
-    q = np.radians(np.arange(6) * 60 + turn)
-    side = np.outer(np.cos(q), x) + np.outer(np.sin(q), y)
-    side += np.outer(.10 * np.cos(q * 2 + turn), d)
-    tip = side * .78 + d * np.array([.55, .72, .60, .80, .52, .68])[:, None]
-    N = np.vstack([side, tip, -d[None]])
-    N /= np.linalg.norm(N, axis=1, keepdims=True)
-    c = a + d * ln * .5
-    s = np.r_[np.full(6, w), (d * ln * .5) @ tip.T / np.linalg.norm(tip, axis=1), ln * .5]
-    out = solid(c, N, s, .004)
-    out.radius = ln * .5 + w
-    return out
 
 
 def make():
@@ -57,7 +32,7 @@ def make():
         for i, rk in enumerate(items):
             s.add(rk, STONE, bone, .010)
             tone(s, rk, len(bone) * 17 + i * 5)
-        s.paint(gate.Prim(lambda p: .20 - noise(p, .30, 17), r.at(bone), gate.BIG), DIM, .35, .40)
+        s.paint(Prim(lambda p: .20 - noise(p, .30, 17), r.at(bone), gate.BIG), DIM, .35, .40)
         sh.append(s)
         return s
 
@@ -102,50 +77,91 @@ def make():
     band_['hips'].add(cone((0, 1.33, .28), (0, 1.33, .36), .125, .105), STEEL, 'hips', .004)
     sh += band_.values()
 
-    # --- The light: crystals, and what runs in the cracks. Each is a groove in its stone with a bright cord laid along it.
-    gem = Gem('crystals', .012, 2600, 'glow', edge=.01)
+    # --- Amethyst: lit by the day like any stone, clear toward its points.
+    gem = Ice('crystals', .010, 4200, edge=.006, soft=.008)
     for bone, a, d, ln, w in (
-            ('lintel', (.05, 2.46, -.36), (.05, 1, -.42), 1.02, .125), ('lintel', (.30, 2.42, -.34), (.42, 1, -.38), .74, .098), ('lintel', (-.22, 2.42, -.36), (-.36, 1, -.42), .82, .105),
-            ('lintel', (.17, 2.30, -.46), (.22, .62, -1), .56, .082), ('lintel', (-.10, 2.24, -.48), (-.12, .45, -1), .60, .088), ('lintel', (-.42, 2.34, -.34), (-.85, .75, -.55), .50, .072),
-            ('pad_L', (.92, 2.52, -.06), (.30, 1, -.18), .68, .100), ('pad_L', (1.10, 2.44, .02), (.85, .85, .1), .50, .078), ('pad_L', (.86, 2.46, -.28), (.1, .7, -.8), .44, .070),
-            ('pad_R', (-.88, 2.48, -.06), (-.35, 1, -.15), .78, .110), ('pad_R', (-1.06, 2.40, .06), (-.9, .75, .2), .52, .080), ('pad_R', (-.80, 2.42, -.30), (-.1, .7, -.8), .48, .074),
-            ('fore_L', (1.24, 1.30, -.06), (1, .55, -.35), .40, .066), ('fore_L', (1.20, 1.14, -.14), (.8, .15, -.7), .32, .054), ('fore_R', (-1.24, 1.30, -.06), (-1, .55, -.35), .42, .068), ('fore_R', (-1.20, 1.14, -.14), (-.8, .15, -.7), .30, .052)):
-        c = crystal(V(a) - V(d) / np.linalg.norm(d) * .10, d, ln + .10, w, 100 * a[0])
-        gem.add(c, AMETHYST, bone, .002)
-        e = V(a) + V(d) / np.linalg.norm(d) * ln
-        gem.paint(ball(e, ln * .34), AMETHYST2, ln * .40)
-        gem.paint(ball(e, ln * .10), HOT, ln * .25)
-    sh.append(gem)
+            ('lintel', (.05, 2.46, -.36), (.05, 1, -.42), 1.02, .140), ('lintel', (.30, 2.42, -.34), (.42, 1, -.38), .74, .105), ('lintel', (-.22, 2.42, -.36), (-.36, 1, -.42), .82, .112),
+            ('lintel', (.17, 2.30, -.46), (.22, .62, -1), .56, .088), ('lintel', (-.10, 2.24, -.48), (-.12, .45, -1), .60, .094), ('lintel', (-.42, 2.34, -.34), (-.85, .75, -.55), .50, .078),
+            ('lintel', (.18, 2.50, -.30), (.16, 1, -.10), .46, .062), ('lintel', (-.08, 2.50, -.26), (-.12, 1, .0), .36, .054), ('lintel', (.44, 2.28, -.38), (.75, .5, -.8), .36, .058),
+            ('lintel', (.04, 2.10, -.48), (.1, .15, -1), .32, .060), ('lintel', (-.28, 2.16, -.46), (-.45, .2, -1), .36, .060), ('lintel', (.30, 2.12, -.46), (.5, .1, -1), .30, .052),
+            ('pad_L', (.92, 2.52, -.06), (.30, 1, -.18), .68, .108), ('pad_L', (1.10, 2.44, .02), (.85, .85, .1), .50, .084), ('pad_L', (.86, 2.46, -.28), (.1, .7, -.8), .44, .074),
+            ('pad_L', (1.02, 2.50, -.20), (.6, .9, -.5), .34, .052), ('pad_L', (.78, 2.54, .02), (-.1, 1, .2), .30, .048),
+            ('pad_R', (-.88, 2.48, -.06), (-.35, 1, -.15), .78, .118), ('pad_R', (-1.06, 2.40, .06), (-.9, .75, .2), .52, .086), ('pad_R', (-.80, 2.42, -.30), (-.1, .7, -.8), .48, .078),
+            ('pad_R', (-1.02, 2.44, -.22), (-.6, .8, -.6), .34, .052), ('pad_R', (-.74, 2.50, .04), (.1, 1, .25), .30, .046),
+            ('fore_L', (1.24, 1.30, -.06), (1, .55, -.35), .40, .072), ('fore_L', (1.20, 1.14, -.14), (.8, .15, -.7), .32, .058), ('fore_L', (1.20, 1.42, -.02), (.9, .9, .0), .24, .044),
+            ('fore_R', (-1.24, 1.30, -.06), (-1, .55, -.35), .42, .074), ('fore_R', (-1.20, 1.14, -.14), (-.8, .15, -.7), .30, .056), ('fore_R', (-1.20, 1.42, -.02), (-.9, .9, .0), .26, .044)):
+        gem.grow(bone, a, d, ln, w, 100 * a[0], base=ROOT, mid=AMETHYST, end=POINT)
+        gem.paint(ball(V(a) + V(d) / np.linalg.norm(d) * ln * .72, ln * .16), CLEAR, ln * .30)
 
-    light = Shell('light', .0085, 1700, 'glow', soft=.004, edge=.01)
+    # --- Its heart: the chest has split, and inside it is a geode, banded at the lip, every crystal pointing at the middle.
+    light = Shell('light', .0085, 2600, 'glow', soft=.004, edge=.008)
+    at, half = V(.01, 1.97, .50), V(.27, .25, .27)
+    torn = lambda p: ell(at, half, rot(0, 0, -16))(p) + .045 * noise(p, .16, 301) + .020 * noise(p, .05, 302)  # noqa: E731
+    front = plane((0, 0, .18), (0, 0, -1))
+    for off, colour in ((.075, AGATE2), (.055, AGATE), (.034, AGATE2), (.022, AGATE)):
+        chest.paint(both(Prim(lambda p, off=off: torn(p) - off, at, .6), front), colour, .008, .92)
+    chest.cut(Prim(torn, at, .6), .012, ROOT)
+    rng = np.random.default_rng(7)
+    for i in range(46):
+        h, a = 1 - (i + .5) / 46 * 1.05, i * 2.39996
+        n = V(np.cos(a) * np.sqrt(1 - min(1, h * h)), np.sin(a) * np.sqrt(1 - min(1, h * h)), -h)
+        root = at + half * n * .98
+        ln, w = rng.uniform(.09, .17), rng.uniform(.022, .036)
+        way = (at + V(0, 0, .10) - root) + rng.normal(0, .05, 3)
+        if h < .28:                                                         # the ones at the lip take the daylight
+            gem.grow('chest', root, way, ln * .8, w, 40 * i, base=ROOT, mid=AMETHYST, end=POINT)
+        else:
+            way = way / np.linalg.norm(way)
+            light.add(cone(root - way * .03, root + way * ln, w, w * .25), LIGHT, 'chest', .003)
+            light.paint(ball(root + way * ln, ln * .30), HOT, ln * .5)
+    light.add(ell(at - V(0, 0, .215), (.15, .14, .03)), EMBER, 'chest', .01)
 
-    def vein(s, bone, way, *pts, w=.017):
-        """A cord of light along the face of `s` that looks `way`."""
-        way, out = V(way) / np.linalg.norm(way), []
+    # --- And the light that runs from it, in cracks: each breaks at every step, forks, and dies away to a hair.
+    def crack(s, bone, way, a, b, w=.016, forks=2, seed=0):
+        """A crack in the face of `s` that looks `way`, from a to b."""
+        r_, way = np.random.default_rng(seed), V(way) / np.linalg.norm(way)
+        a, b = V(a), V(b)
+        ln = np.linalg.norm(b - a)
+        pts, j = [a, b], .17 * ln
+        while len(pts) < 9:
+            out = [pts[0]]
+            for q0, q1 in zip(pts, pts[1:]):
+                t = np.cross(way, q1 - q0)
+                out += [(q0 + q1) / 2 + t / (np.linalg.norm(t) + 1e-9) * r_.uniform(.35, 1) * r_.choice((-1, 1)) * j, q1]
+            pts, j = out, j * .55
+        on = []
         for p in pts:
             t = np.linspace(1.0, -1.0, 401)
-            f = s.field(V(p) + t[:, None] * way)
+            f = s.field(p + t[:, None] * way)
             if (f < 0).any():
-                out.append(V(p) + way * t[int(np.argmax(f < 0))])
-        fine = np.interp(np.linspace(0, 1, 6), [0, .25, .7, 1], [.45, 1, .8, .12])
-        s.cut(curve(out, tuple(w * 1.35 * fine), 5 * len(out)), .012, DEEP)
-        light.add(curve([q - way * w * .35 for q in out], tuple(w * fine), 5 * len(out)), AMETHYST2, bone, .003)
+                on.append(p + way * t[int(np.argmax(f < 0))])
+        on = [q for i, q in enumerate(on) if i == 0 or np.linalg.norm(q - on[i - 1]) < .5 * ln]
+        if len(on) < 3:
+            return
+        fine = np.linspace(1, .10, len(on)) * r_.uniform(.65, 1.15, len(on))
+        for q0, q1, w0, w1 in zip(on, on[1:], fine * w, fine[1:] * w):
+            s.cut(cone(q0, q1, w0 * 1.7, w1 * 1.7), .008, DEEP)
+            light.add(cone(q0 - way * w0 * .7, q1 - way * w1 * .7, w0, w1), LIGHT, bone, .002)
+        light.paint(ball(on[0], ln * .22), HOT, ln * .35, .9)
+        light.paint(ball(on[-1], ln * .18), EMBER, ln * .35, .9)
+        for i in range(forks):
+            k = r_.integers(2, len(on) - 2) if len(on) > 5 else 1
+            side = np.cross(way, b - a) * r_.choice((-1, 1))
+            crack(s, bone, way, pts[k], pts[k] + (b - a) * .30 + side * r_.uniform(.25, .5), w * .6, 0, seed + 50 + i)
+
     F, K = (0, .1, 1), (0, .15, -1)
-    for way in (F, K):
-        m = 1 if way is F else -1
-        vein(chest, 'chest', way, (.02 * m, 2.24, 0), (.05 * m, 2.10, 0), (-.04 * m, 2.00, 0), (.03 * m, 1.86, 0), (-.02 * m, 1.74, 0), (.03 * m, 1.62, 0), w=.026)
-        vein(chest, 'chest', way, (-.04 * m, 2.00, 0), (.12 * m, 2.03, 0), (.20 * m, 1.95, 0), (.34 * m, 2.02, 0), (.42 * m, 1.96, 0), (.54 * m, 2.02, 0))
-        vein(chest, 'chest', way, (.05 * m, 2.10, 0), (-.12 * m, 2.15, 0), (-.20 * m, 2.07, 0), (-.34 * m, 2.14, 0), (-.46 * m, 2.06, 0))
-        vein(chest, 'chest', way, (.03 * m, 1.86, 0), (-.12 * m, 1.83, 0), (-.20 * m, 1.90, 0), (-.32 * m, 1.82, 0), (-.44 * m, 1.86, 0))
-        vein(chest, 'chest', way, (.20 * m, 1.95, 0), (.24 * m, 1.84, 0), (.20 * m, 1.75, 0), (.30 * m, 1.66, 0), w=.013)
+    for i, (a, b, w) in enumerate((((.22, 2.08, 0), (.52, 2.24, 0), .020), ((.25, 1.90, 0), (.50, 1.74, 0), .016), ((-.22, 2.10, 0), (-.50, 2.20, 0), .018), ((-.22, 1.86, 0), (-.46, 1.66, 0), .020), ((.02, 1.74, 0), (.07, 1.56, 0), .018))):
+        crack(chest, 'chest', F, a, b, w, 2, 11 + i)
+    for i, (a, b, w) in enumerate((((.0, 2.12, 0), (.08, 1.60, 0), .026), ((.04, 1.98, 0), (.50, 2.08, 0), .019), ((-.02, 1.94, 0), (-.50, 2.02, 0), .019), ((.05, 1.80, 0), (.40, 1.66, 0), .016), ((.0, 1.84, 0), (-.40, 1.72, 0), .016))):
+        crack(chest, 'chest', K, a, b, w, 2, 31 + i)
     for side, x in SIDES:
         for z in (1, -1):
-            vein(pads[side], 'pad' + side, (0, .15, z), (x * .66, 2.42, 0), (x * .76, 2.35, 0), (x * .84, 2.39, 0), (x * .94, 2.28, 0), (x * 1.02, 2.32, 0), (x * 1.12, 2.22, 0))
-            vein(pads[side], 'pad' + side, (0, .15, z), (x * .84, 2.39, 0), (x * .87, 2.26, 0), (x * .81, 2.20, 0), (x * .86, 2.12, 0), w=.013)
-            vein(fores[side], 'fore' + side, (x * .5, 0, z), (x * .98, 1.42, 0), (x * 1.04, 1.34, 0), (x * .97, 1.27, 0), (x * 1.05, 1.18, 0), (x * 1.0, 1.10, 0), (x * 1.04, 1.02, 0))
-    vein(apron, 'apron', (0, 0, 1), (0, 1.09, .3), (.05, 1.01, .3), (-.03, .95, .3), (.04, .86, .3), (-.02, .79, .3), (.01, .72, .3), w=.014)
-    light.add(ball((0, 1.33, .36), .078), AMETHYST2, 'hips', 0)
+            crack(pads[side], 'pad' + side, (0, .15, z), (x * .84, 2.46, 0), (x * 1.06, 2.14, 0), .018, 2, 61 + z + x)
+            crack(fores[side], 'fore' + side, (x * .5, 0, z), (x * 1.10, 1.44, 0), (x * .96, 1.04, 0), .016, 2, 71 + z + x)
+    crack(apron, 'apron', (0, 0, 1), (.03, 1.10, .3), (-.02, .72, .3), .013, 1, 81)
+    light.add(ball((0, 1.33, .36), .078), LIGHT, 'hips', 0)
     light.paint(ball((0, 1.33, .43), .05), HOT, .04)
+    sh.append(gem)
     sh.append(light)
     eyes = Shell('eyes', .0075, 160, 'glow', edge=.01)
     for x in (.080, -.080):

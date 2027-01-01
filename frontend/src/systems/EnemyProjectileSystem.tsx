@@ -23,7 +23,7 @@ const FADE_SEC = 0.3;
 
 const _hitPoint = { x: 0, y: 0, z: 0 };
 const _ahead = new THREE.Vector3(0, 0, 1);
-const _dir = new THREE.Vector3();
+const _dir = new THREE.Vector3(), _across = new THREE.Vector3(), _up = new THREE.Vector3();
 const _turn = new THREE.Quaternion();
 const _size = new THREE.Vector3();
 const _m = new THREE.Matrix4();
@@ -49,7 +49,7 @@ export const EnemyProjectileSystem = ({ blocked = null }: { blocked?: Blocked | 
     arrow: arrowGeometry(),
     streak: streakGeometry(),
     // Lit like wood and bone, with enough of its own light that the pale head is seen at midnight.
-    wood: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, emissive: '#2e2a22' }),
+    wood: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, emissive: '#6e5c42' }),
     glow: new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }),
   }), []);
   useEffect(() => () => { for (const part of Object.values(look)) part.dispose(); }, [look]);
@@ -86,7 +86,11 @@ export const EnemyProjectileSystem = ({ blocked = null }: { blocked?: Blocked | 
       a.setMatrixAt(i, _m.compose(p.position, _turn, _size));
       if (stood < 0) {
         // The streak grows out of the bow, so none shows behind the archer.
-        s.setMatrixAt(flying++, _m.compose(p.position, _turn, _size.set(1, 1, Math.min(1, 0.15 + p.age * 4))));
+        // Its ribbon lies flat to the lens: _dir is the way it flies.
+        _across.setFromMatrixPosition(camera.matrixWorld).sub(p.position).cross(_dir);
+        if (_across.lengthSq() < 1e-6) _across.set(1, 0, 0);
+        _m.makeBasis(_across.normalize(), _up.crossVectors(_dir, _across), _dir).scale(_size.set(1, 1, Math.min(1, 0.15 + p.age * 4))).setPosition(p.position);
+        s.setMatrixAt(flying++, _m);
       }
     }
     a.count = list.length;
