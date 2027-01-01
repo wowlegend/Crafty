@@ -1,0 +1,10 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+  ... anything goes, 45 s: 605 steps, {"at":[175.7,55.2,-56.8],"health":"295/295","alive":true,"level":7,"coins":766,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 3198 steps, {"at":[343,59.5,-236.8],"health":"325/325","alive":true,"level":7,"coins":773,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":[],"panel":["showSettings"]}
+ok   anything goes (237 s played in 133 s) {"where":"mirror","acts":405,"buttons":144,"panels":"Powers Controls LandMap Settings FieldGuide BuildingTools Inventory PupName QuestLog Picture Achievements Credits Crates WorldManager","falls":0} {"steps":7171,"swings":5,"casts":1,"heavies":1,"jumps":2,"films":1,"metres":1160}
+       35s presses anything at mirror
+       77s taken out of rock at 253.5, 86.0, -117.0
+ok   save and reload (20 s played in 16 s) {"moved":0} {}
+ok   new world (20 s played in 38 s) {"land":66253293424} {}
+
+robot (keys, dice 2575): 4 of 4 legs, 5 min of play in 3.1 min
