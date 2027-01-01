@@ -8,7 +8,7 @@ import { isGround, type Columns } from './smoothChunk.ts';
 import type { LandAt, Noise } from './worldNoise.ts';
 import type { Hollowed } from './caves/carve.ts';
 import { BIOME_ID, BIOME_NAMES } from './biomeTable.ts';
-import { climateAt, landBeforeMissions } from './heightAt.ts';
+import { climateAt, fieldsAbout, landBeforeMissions } from './heightAt.ts';
 import { coveStoneDistance, seaKeepsWhole } from '../sea/seaColumn.ts';
 import { SEAL_M, sealDistance } from '../missions/sites.ts';
 import { pupSealDistance } from '../missions/pup/where.ts';
@@ -16,6 +16,7 @@ import { outpostDistance } from './homeAnchor.ts';
 import { SEA_LEVEL } from './oceanProfile.ts';
 import { builtClear } from './coverClear.ts';
 import { underIce } from './icefalls.ts';
+import { fieldAt, RICE } from './terraces.ts';
 import { takenAt } from './treeless.ts';
 import { trodden as troddenLane } from './villageWays.ts';
 import { trodden as troddenTrail } from './trails.ts';
@@ -36,6 +37,9 @@ function woodHeart(noise2D: Noise, shares: Float32Array, x: number, z: number) {
   const w = woodland(noise2D, x, z);
   return Math.min(1, wooded * smoothstep(-0.2, 0.2, w) + open * smoothstep(0.4, 0.62, w));
 }
+
+/** Young rice, sRGB: a blade's tip, and the water's edge it grows from. */
+const RICE_TIP = [0.66, 0.84, 0.3], RICE_ROOT = [0.3, 0.44, 0.16], RICE_M = 0.92;
 
 /** The tallest grass a tile's byte can hold, metres. */
 export const GRASS_MAX = 1.6;
@@ -115,8 +119,9 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
   const landAt = landBeforeMissions(noise2D);
   const biomes = BIOME_NAMES.length;
   const site = {
-    shares: new Float32Array(n * biomes), ny: new Float32Array(n), clear: new Float32Array(n), dry: new Float32Array(n), deep: new Float32Array(n), whole: new Uint8Array(n),
+    shares: new Float32Array(n * biomes), ny: new Float32Array(n), clear: new Float32Array(n), dry: new Float32Array(n), deep: new Float32Array(n), whole: new Uint8Array(n), kept: new Uint8Array(n),
   };
+  const fields = fieldsAbout(noise2D, (cx + 0.5) * CHUNK_SIZE, (cz + 0.5) * CHUNK_SIZE);
   for (let z = 0; z < CHUNK_SIZE; z++) {
     for (let x = 0; x < CHUNK_SIZE; x++) {
       const i = z * CHUNK_SIZE + x, o = i * 4;
@@ -139,7 +144,9 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
       const g = driftGrass(blendGrass(shares, shore, grass), noise2D, wx, wz);
       tip[o + 3] = byte(g.dry);
       root[o + 3] = byte(g.clump);
-      const trail = Math.max(troddenLane(wx + 0.5, wz + 0.5), troddenTrail(wx + 0.5, wz + 0.5));
+      // A terraced field has what was sown in it and nothing else; its banks are kept short, nothing hangs out of their walls, and the ways up through it are trodden.
+      const field = fields && fieldAt(noise2D, fields, wx, wz, h), wet = !!field && field.water > 0, rice = wet && field.kind === RICE, walled = !!field && field.wall > 0.02, kept = field ? smoothstep(0.5, 0.9, field.much) : 0;
+      const trail = Math.max(troddenLane(wx + 0.5, wz + 0.5), troddenTrail(wx + 0.5, wz + 0.5), field ? field.way : 0);
       const clear0 = smoothstep(0.2, 3.5, outpostDistance(wx + 0.5, wz + 0.5)) * builtClear(wx + 0.5, wz + 0.5) * sealClear(noise2D, wx, wz) * (shares[BIOME_ID.snow] > 0.5 && underIce(noise2D, wx, wz, takenAt, -1.5) ? 0 : 1), clear = clear0 * (1 - trail);
       // Blades stand in over a path's edge, thinning as the ground wears bare (world/groundLook.ts lays its earth from about here).
       const stand = clear0 * (1 - smoothstep(0.4, 0.85, trail));
@@ -169,7 +176,8 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
       wild[o + 3] = byte(Math.max(trail, 0.85 * (1 - smoothstep(0.1, 1.5, outpostDistance(wx + 0.5, wz + 0.5))), 0.85 * turf * (1 - smoothstep(LIP.middle, LIP.middle + 1.4, lip))));
       site.shares.set(shares, i * biomes);
       site.ny[i] = ny;
-      site.clear[i] = clear;
+      site.clear[i] = wet || walled ? 0 : clear;
+      site.kept[i] = kept > 0.1 ? 1 : 0;
       site.dry[i] = g.dry;
       // Under the sea what grows there gives the bed its colour, and mats the sand.
       if (SEA_LEVEL - h > 1.2 && columns.top[c] === SAND) {
@@ -177,7 +185,7 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
         const much = bedColour(growthOf(noise2D, shares, wx, wz, SEA_LEVEL - h, growth), bedRgb);
         if (much > 0) { for (let k = 0; k < 3; k++) root[o + k] = byte(Math.pow(bedRgb[k], 1 / 2.2)); mat[o + 1] = byte(mat[o + 1] / 255 * (1 - 0.8 * much)); }
       }
-      const { share, rgb } = bloomAt(noise2D, shares, wx, wz, flowers), blooms = share * (1 - shore) * (1 - frost) * smoothstep(0.7, 0.86, ny);
+      const { share, rgb } = bloomAt(noise2D, shares, wx, wz, flowers), blooms = (wet ? 0 : share) * (1 - shore) * (1 - frost) * smoothstep(0.7, 0.86, ny);
       for (let k = 0; k < 3; k++) {
         const c = Math.pow(rgb[k], 1 / 2.2);
         bloom[o + k] = byte(c);
@@ -194,8 +202,10 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
       const hollow = (columnHeight(columns, x + 2, z) + columnHeight(columns, x - 2, z) + columnHeight(columns, x, z + 2) + columnHeight(columns, x, z - 2)) / 4 - h;
       const tall = g.height * (1 + Math.max(-0.35, Math.min(0.5, hollow * 1.6))) * (0.45 + 0.55 * stand) * (1 - 0.6 * steep) * (1 - 0.42 * deep);
       const density = g.density * (1 - 0.7 * frost) * stone * Math.max(0, 1 - 1.1 * steep) * Math.min(1, stand * 1.6) * (1 - 0.6 * deep); // none on a wall of rock
-      shape[o + 2] = byte(tall / GRASS_MAX);
-      shape[o + 3] = byte(density);
+      if (rice) for (let k = 0; k < 3; k++) { tip[o + k] = byte(RICE_TIP[k]!); root[o + k] = byte(RICE_ROOT[k]!); }
+      const bank = kept * (1 - smoothstep(0.1, 0.5, trail)) * clear0;
+      shape[o + 2] = byte((rice ? RICE_M : tall + (Math.max(0.5, tall * 0.7) - tall) * bank) / GRASS_MAX);
+      shape[o + 3] = byte(rice ? 0.9 : wet || walled ? 0 : density + (1 - density) * bank);
       bloom[o + 3] = byte(blooms * Math.min(1, stand * 1.6));
       if (density > 0) any = true;
     }

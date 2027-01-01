@@ -7,7 +7,7 @@
 import { isLandmarkChunk } from '../landmarks.ts';
 import { CHUNK_SIZE, chunkOf } from '../chunkLayout.ts';
 import { DUNGEON_CENTRE_OFFSET, isDungeonChunk } from '../dungeonStamp.ts';
-import { computeHeight, LAIR_SITE, landBeforeMissions } from '../heightAt.ts';
+import { computeHeight, fieldsAbout, LAIR_SITE, landBeforeMissions } from '../heightAt.ts';
 import { hearthDistance } from '../homeAnchor.ts';
 import { missionGround, trailWithin } from '../../missions/ground.ts';
 import { OCEAN_CONTINENT_THRESHOLD } from '../oceanProfile.ts';
@@ -83,7 +83,7 @@ function landOf(noise2D: Noise): Land {
     },
     forget: () => heights.clear(),
     taken,
-    wet: (x, z) => seaAt(noise2D, Math.round(x), Math.round(z), landAt) !== null,
+    wet: (x, z) => seaAt(noise2D, Math.round(x), Math.round(z), landAt) !== null || fieldsAbout(noise2D, x, z) !== null,
     trail: (x, z) => trailWithin(noise2D, x, z, 12),
   };
 }
