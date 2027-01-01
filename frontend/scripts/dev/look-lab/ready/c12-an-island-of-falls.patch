@@ -61,7 +61,7 @@ index 6c9ca749ea..e90e5d7d8c 100644
  
  /** The way the wind blows over a leg: against whoever walks it, a little across. */
 diff --git a/frontend/src/render/TorrentsView.tsx b/frontend/src/render/TorrentsView.tsx
-index 209e1e2a24..dd90b02bde 100644
+index 209e1e2a24..95573e13ad 100644
 --- a/frontend/src/render/TorrentsView.tsx
 +++ b/frontend/src/render/TorrentsView.tsx
 @@ -13,9 +13,14 @@ import { createFallsBed, HEARD } from '../audio/fallsBed.ts';
@@ -110,9 +110,7 @@ index 209e1e2a24..dd90b02bde 100644
 -      let found: Found | null = null;
 -      if (fall) {
 -        const water = new THREE.Mesh(geometryOf(fall.water), kit.water), spray = new THREE.Mesh(geometryOf(fall.spray), kit.spray), stones = new THREE.Mesh(geometryOf(fall.stones), kit.stone), foot = fall.torrent.strands[0]!.at(-1)!;
-+      kit.cells.set(`${cx}_${cz}`, made.map(({ key, torrent, biome, ...m }): Found => {
-+        const water = new THREE.Mesh(geometryOf(m.water), kit.water), spray = new THREE.Mesh(geometryOf(m.spray), kit.spray), stones = new THREE.Mesh(geometryOf(m.stones), kit.stone), foot = torrent.strands[0]!.at(-1)!;
-         water.name = 'torrent'; spray.name = 'torrent-spray'; water.renderOrder = 1; spray.renderOrder = 3; water.receiveShadow = stones.receiveShadow = true; stones.name = 'torrent-stones';
+-        water.name = 'torrent'; spray.name = 'torrent-spray'; water.renderOrder = 1; spray.renderOrder = 3; water.receiveShadow = stones.receiveShadow = true; stones.name = 'torrent-stones';
 -        const beds = bedsOf(fall.torrent);
 -        for (const [key, bed] of beds) { const cover = loadedCover.chunks.get(key); if (cover && kit.seen.has(cover)) stand(key, washed(key, cover, bed)); }
 -        found = { torrent: fall.torrent, beds, group: new THREE.Group().add(water, spray, stones), spray, stones, foot: new THREE.Vector3(foot.x, foot.y, foot.z) };
@@ -120,6 +118,9 @@ index 209e1e2a24..dd90b02bde 100644
 -        falls.set(`${cx}_${cz}`, fall.torrent);
 -      }
 -      kit.cells.set(`${cx}_${cz}`, found);
++      kit.cells.set(`${cx}_${cz}`, made.map(({ key, torrent, biome, ...m }): Found => {
++        const water = new THREE.Mesh(geometryOf(m.water), kit.water), spray = new THREE.Mesh(geometryOf(m.spray), kit.spray), stones = new THREE.Mesh(geometryOf(m.stones), kit.stone), foot = torrent.strands[0]!.at(-1)!;
++        water.name = 'torrent'; spray.name = 'torrent-spray'; water.renderOrder = 1; spray.renderOrder = 3; water.receiveShadow = !torrent.ring; stones.receiveShadow = true; stones.name = 'torrent-stones';
 +        const beds = bedsOf(torrent);
 +        for (const [chunk, bed] of beds) { const cover = loadedCover.chunks.get(chunk); if (cover && kit.seen.has(cover)) stand(chunk, washed(chunk, cover, bed)); }
 +        const hung = m.hung.map(({ kind, x, y, z, yaw, size }): RuinHere => ({ kind, shape: ruinShape(kind, biome), leaf: leavesFromAfar(kind, biome), x, y: y - HEAD[kind] * size, z, yaw, size }));
@@ -182,9 +183,18 @@ index 209e1e2a24..dd90b02bde 100644
    return <group ref={group} name="torrents" />;
  }
 diff --git a/frontend/src/render/torrentLook.ts b/frontend/src/render/torrentLook.ts
-index 9dbd34d394..d2f1847e7e 100644
+index 9dbd34d394..9062940016 100644
 --- a/frontend/src/render/torrentLook.ts
 +++ b/frontend/src/render/torrentLook.ts
+@@ -2,7 +2,7 @@
+ // where it slides over rock; and the spray about its foot, in which a rainbow stands for whoever has the sun behind them.
+ import { MeshBasicNodeMaterial, MeshLambertNodeMaterial } from 'three/webgpu';
+ import {
+-  abs, acos, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, dot, exp, float, fract, length, max, mix, normalLocal, normalView, normalize, positionGeometry, positionLocal, positionViewDirection, pow,
++  Fn, If, abs, acos, attribute, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, clamp, dot, exp, float, fract, length, max, mix, normalLocal, normalView, normalize, positionGeometry, positionLocal, positionViewDirection, pow,
+   smoothstep, step, texture, uniform, uv, varying, vec2, vec3, vec4,
+ } from 'three/tsl';
+ import * as THREE from 'three';
 @@ -13,7 +13,7 @@ import { skyFrameRef } from './mood.ts';
  import type { Float, Vec3, Vec4 } from '../types/nodes.ts';
  
@@ -209,16 +219,44 @@ index 9dbd34d394..d2f1847e7e 100644
  }
  const time = u.time as unknown as Float;
  /** `world` on the picture, drawn a little nearer than it is: the far land is coarser than the rock the water was laid on. */
-@@ -77,7 +79,8 @@ export function sprayMaterial() {
-   const puff = exp(dot(at, at).mul(-2.6)).sub(0.075).max(0).mul(smoothstep(0.28, 0.66, wisps.r.mul(0.6).add(wisps.a.mul(0.4)))).mul(own.y).mul(born).mul(0.75);
-   const way = normalize(world.sub(cameraPosition)), off = acos(clamp(dot(way, (u.sun as unknown as Vec3).negate()), -1, 1)).mul(180 / Math.PI), t = off.sub(40.2).div(2.6).toVar();
-   const hump = (mid0: number, wide: number) => { const d = t.sub(mid0).div(wide); return exp(d.mul(d).negate()); };
+@@ -67,20 +69,27 @@ export function torrentMaterial() {
+ }
+ 
+ export function sprayMaterial() {
+-  const about = attribute<'vec4'>('about', 'vec4'), own = varying(attribute<'vec2'>('own', 'vec2')), at = varying(positionGeometry.xy);
+-  const life = fract(time.mul(0.11).add(attribute<'vec2'>('own', 'vec2').x.mul(9))), size = about.w.mul(life.mul(0.8).add(0.6)), mid = about.xyz.add(vec3(life.mul(1.2), life.mul(about.w).mul(0.75), 0));
++  const about = attribute<'vec4'>('about', 'vec4'), own0 = attribute<'vec2'>('own', 'vec2'), own = varying(own0), at = varying(positionGeometry.xy);
++  const life = fract(time.mul(0.11).add(own0.x.mul(9))), size = about.w.mul(life.mul(0.8).add(0.6)), mid = about.xyz.add(vec3(life.mul(1.2), life.mul(about.w).mul(0.75), 0));
+   const right = vec3(cameraViewMatrix.element(0).x, cameraViewMatrix.element(1).x, cameraViewMatrix.element(2).x), up = vec3(cameraViewMatrix.element(0).y, cameraViewMatrix.element(1).y, cameraViewMatrix.element(2).y);
+   const world = varying(mid.add(right.mul(positionGeometry.x).mul(size)).add(up.mul(positionGeometry.y).mul(size))) as unknown as Vec3;
+-  const wisps = texture(cloths.cloth, at.mul(0.17).add(vec2(own.x.mul(5), own.x.mul(3).sub(time.mul(0.02)))));
+   // It comes and goes softly, and is not there for an eye inside it.
+-  const born = varying(smoothstep(0, 0.2, life).mul(smoothstep(1, 0.45, life)).mul(smoothstep(2, 9, length(mid.sub(cameraPosition)))));
+-  const puff = exp(dot(at, at).mul(-2.6)).sub(0.075).max(0).mul(smoothstep(0.28, 0.66, wisps.r.mul(0.6).add(wisps.a.mul(0.4)))).mul(own.y).mul(born).mul(0.75);
+-  const way = normalize(world.sub(cameraPosition)), off = acos(clamp(dot(way, (u.sun as unknown as Vec3).negate()), -1, 1)).mul(180 / Math.PI), t = off.sub(40.2).div(2.6).toVar();
+-  const hump = (mid0: number, wide: number) => { const d = t.sub(mid0).div(wide); return exp(d.mul(d).negate()); };
 -  const bow = vec3(hump(0.95, 0.34), hump(0.55, 0.3), hump(0.12, 0.34)).mul(u.bow as unknown as Float).mul(u.key as unknown as Vec3).mul(0.75);
-+  const hues = vec3(hump(0.95, 0.34), hump(0.55, 0.3), hump(0.12, 0.34)).toVar();
-+  const bow = mix(hues, vec3(hues.r.add(hues.g).add(hues.b).mul(0.42)), u.pale as unknown as Float).mul(u.bow as unknown as Float).mul(u.key as unknown as Vec3).mul(0.75);
++  const born = varying(smoothstep(0, 0.2, life).mul(smoothstep(1, 0.45, life)).mul(smoothstep(2, 9, length(mid.sub(cameraPosition)))).mul(own0.y));
++  const lit = vec3(0.95, 0.98, 1).mul((u.key as unknown as Vec3).mul(0.5).add((u.sky as unknown as Vec3).mul(0.95))), air = varying(throughAirNode(lit, world, cameraPosition) as unknown as Vec3);
    const m = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
-   const lit = vec3(0.95, 0.98, 1).mul((u.key as unknown as Vec3).mul(0.5).add((u.sky as unknown as Vec3).mul(0.95)));
-   m.colorNode = vec4(throughAirNode(lit.add(bow), world, cameraPosition), puff.mul(0.8));
+-  const lit = vec3(0.95, 0.98, 1).mul((u.key as unknown as Vec3).mul(0.5).add((u.sky as unknown as Vec3).mul(0.95)));
+-  m.colorNode = vec4(throughAirNode(lit.add(bow), world, cameraPosition), puff.mul(0.8));
++  // Puff lies on puff, ten deep before an island full of falls (world/fallsIsle.ts): each works out no more than what shows of it.
++  m.colorNode = Fn(() => {
++    const round = exp(dot(at, at).mul(-2.6)).sub(0.075).mul(born).mul(0.6).toVar();
++    round.lessThan(0.004).discard();
++    const wisps = texture(cloths.cloth, at.mul(0.17).add(vec2(own.x.mul(5), own.x.mul(3).sub(time.mul(0.02))))), puff = round.mul(smoothstep(0.28, 0.66, wisps.r.mul(0.6).add(wisps.a.mul(0.4)))), colour = vec3(air).toVar();
++    If((u.bow as unknown as Float).greaterThan(0.001), () => {
++      const way = normalize(world.sub(cameraPosition)), off = acos(clamp(dot(way, (u.sun as unknown as Vec3).negate()), -1, 1)).mul(180 / Math.PI), t = off.sub(40.2).div(2.6).toVar();
++      const hump = (mid0: number, wide: number) => { const d = t.sub(mid0).div(wide); return exp(d.mul(d).negate()); };
++      const hues = vec3(hump(0.95, 0.34), hump(0.55, 0.3), hump(0.12, 0.34)).toVar();
++      colour.addAssign(mix(hues, vec3(hues.r.add(hues.g).add(hues.b).mul(0.42)), u.pale as unknown as Float).mul(u.bow as unknown as Float).mul(u.key as unknown as Vec3).mul(0.7));
++    });
++    return vec4(colour, puff);
++  })() as unknown as Vec3;
+   m.vertexNode = project(world);
+   m.name = 'spray';
+   return m;
 diff --git a/frontend/src/render/trees/ruins.ts b/frontend/src/render/trees/ruins.ts
 index 832f897d23..4e7d5f0f22 100644
 --- a/frontend/src/render/trees/ruins.ts
@@ -713,7 +751,7 @@ index 2156cb1af2..de18dc7ba4 100644
 +  tell({ ...data, made } satisfies FoundThere, made.flatMap(({ water, spray, stones }) => [water, spray, stones].flatMap((s) => [s.index.buffer, ...s.data.map(([, numbers]) => numbers.buffer)])) as ArrayBuffer[]);
  };
 diff --git a/frontend/src/world/torrents.ts b/frontend/src/world/torrents.ts
-index 3380638dc0..71bdc68fe3 100644
+index 3380638dc0..21f541e26a 100644
 --- a/frontend/src/world/torrents.ts
 +++ b/frontend/src/world/torrents.ts
 @@ -4,12 +4,13 @@
@@ -817,7 +855,7 @@ index 3380638dc0..71bdc68fe3 100644
    const place: number[] = [], about: number[] = [], own: number[] = [], index: number[] = [];
    spray.forEach((s, k) => {
 -    const many = Math.min(9, 3 + Math.round(s.size / 3));
-+    const many = Math.min(ring ? 6 : 9, 3 + Math.round(s.size / 3));
++    const many = Math.min(ring ? 4 : 9, 3 + Math.round(s.size / 3));
      for (let i = 0; i < many; i++) {
        const r = (n: number) => dice(k * 31.7 + i * 7.3 + n + s.x), a = r(1) * Math.PI * 2, far = Math.sqrt(r(2)) * s.size * 0.42, v = place.length / 3;
 -      for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) { place.push(x, y, 0); about.push(s.x + Math.cos(a) * far, s.y + s.size * 0.12, s.z + Math.sin(a) * far, s.size * (0.34 + r(3) * 0.3)); own.push(r(4), 0.55 + r(5) * 0.45); }

@@ -281,8 +281,21 @@ index 2edab766bc..04bd2ba511 100644
      trail: (x, z) => trailWithin(noise2D, x, z, 12),
    };
  }
+diff --git a/frontend/src/world/coverProps.ts b/frontend/src/world/coverProps.ts
+index 0af38200e2..a1301cbd0e 100644
+--- a/frontend/src/world/coverProps.ts
++++ b/frontend/src/world/coverProps.ts
+@@ -211,6 +211,8 @@ export function coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cact
+         if (COVER_KINDS[rule.k].casts && outpostDistance(wx + 0.5, wz + 0.5) < (SOLID.has(rule.k) ? 14 : 4)) continue;
+         if (trees && nearTree(trees, x, z, rule.k)) continue;
+         if (broken && SOLID.has(rule.k)) continue;
++        // Nobody leaves a stump in a field, nor lets a bush grow on its banks.
++        if (site.kept[i] && COVER_KINDS[rule.k].casts) continue;
+         while (n-- > 0) {
+           const stone = rule.rocky > 0;
+           const tint = stone ? stoneTint(site.shares, i) : rule.tint[Math.floor(next() * rule.tint.length) % rule.tint.length];
 diff --git a/frontend/src/world/coverTile.ts b/frontend/src/world/coverTile.ts
-index 543848d6b1..3ec1d0710f 100644
+index 543848d6b1..c62ade8ce9 100644
 --- a/frontend/src/world/coverTile.ts
 +++ b/frontend/src/world/coverTile.ts
 @@ -9,7 +9,7 @@ import { isGround, type Columns } from './smoothChunk.ts';
@@ -312,9 +325,12 @@ index 543848d6b1..3ec1d0710f 100644
  /** The tallest grass a tile's byte can hold, metres. */
  export const GRASS_MAX = 1.6;
  
-@@ -118,6 +122,7 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
+@@ -116,8 +120,9 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
+   const landAt = landBeforeMissions(noise2D);
+   const biomes = BIOME_NAMES.length;
    const site = {
-     shares: new Float32Array(n * biomes), ny: new Float32Array(n), clear: new Float32Array(n), dry: new Float32Array(n), deep: new Float32Array(n), whole: new Uint8Array(n),
+-    shares: new Float32Array(n * biomes), ny: new Float32Array(n), clear: new Float32Array(n), dry: new Float32Array(n), deep: new Float32Array(n), whole: new Uint8Array(n),
++    shares: new Float32Array(n * biomes), ny: new Float32Array(n), clear: new Float32Array(n), dry: new Float32Array(n), deep: new Float32Array(n), whole: new Uint8Array(n), kept: new Uint8Array(n),
    };
 +  const fields = fieldsAbout(noise2D, (cx + 0.5) * CHUNK_SIZE, (cz + 0.5) * CHUNK_SIZE);
    for (let z = 0; z < CHUNK_SIZE; z++) {
@@ -331,16 +347,17 @@ index 543848d6b1..3ec1d0710f 100644
        const clear0 = smoothstep(0.2, 3.5, outpostDistance(wx + 0.5, wz + 0.5)) * builtClear(wx + 0.5, wz + 0.5) * sealClear(noise2D, wx, wz) * (shares[BIOME_ID.snow] > 0.5 && underIce(noise2D, wx, wz, takenAt, -1.5) ? 0 : 1), clear = clear0 * (1 - trail);
        // Blades stand in over a path's edge, thinning as the ground wears bare (world/groundLook.ts lays its earth from about here).
        const stand = clear0 * (1 - smoothstep(0.4, 0.85, trail));
-@@ -170,7 +177,7 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
+@@ -170,7 +177,8 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
        wild[o + 3] = byte(Math.max(trail, 0.85 * (1 - smoothstep(0.1, 1.5, outpostDistance(wx + 0.5, wz + 0.5))), 0.85 * turf * (1 - smoothstep(LIP.middle, LIP.middle + 1.4, lip))));
        site.shares.set(shares, i * biomes);
        site.ny[i] = ny;
 -      site.clear[i] = clear;
 +      site.clear[i] = wet || walled ? 0 : clear;
++      site.kept[i] = kept > 0.1 ? 1 : 0;
        site.dry[i] = g.dry;
        // Under the sea what grows there gives the bed its colour, and mats the sand.
        if (SEA_LEVEL - h > 1.2 && columns.top[c] === SAND) {
-@@ -178,7 +185,7 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
+@@ -178,7 +186,7 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
          const much = bedColour(growthOf(noise2D, shares, wx, wz, SEA_LEVEL - h, growth), bedRgb);
          if (much > 0) { for (let k = 0; k < 3; k++) root[o + k] = byte(Math.pow(bedRgb[k], 1 / 2.2)); mat[o + 1] = byte(mat[o + 1] / 255 * (1 - 0.8 * much)); }
        }
@@ -349,7 +366,7 @@ index 543848d6b1..3ec1d0710f 100644
        for (let k = 0; k < 3; k++) {
          const c = Math.pow(rgb[k], 1 / 2.2);
          bloom[o + k] = byte(c);
-@@ -195,8 +202,10 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
+@@ -195,8 +203,10 @@ export function coverTile({ cx, cz, noise2D, columns, blocks, ground, cave }: {
        const hollow = (columnHeight(columns, x + 2, z) + columnHeight(columns, x - 2, z) + columnHeight(columns, x, z + 2) + columnHeight(columns, x, z - 2)) / 4 - h;
        const tall = g.height * (1 + Math.max(-0.35, Math.min(0.5, hollow * 1.6))) * (0.45 + 0.55 * stand) * (1 - 0.6 * steep) * (1 - 0.42 * deep);
        const density = g.density * (1 - 0.7 * frost) * stone * Math.max(0, 1 - 1.1 * steep) * Math.min(1, stand * 1.6) * (1 - 0.6 * deep); // none on a wall of rock

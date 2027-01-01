@@ -170,7 +170,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        what: [ready]
+        what: [isle]
     steps:
       - uses: actions/checkout@v7
       # A push that says `[instead]` times what those before it asked for: they give up their turn at the Mac.
@@ -241,6 +241,10 @@ jobs:
               for b in was now was now; do echo "== $b"
                 node scripts/perf/card-parts.mjs --build ../b/$b --screens phone --tiers low --places $at --rounds 6 --cases 'without the birds'
                 node scripts/perf/card-parts.mjs --build ../b/$b --screens laptop --tiers high --places $at --rounds 4 --cases 'without the birds'; done ;;
+            # What of the island of falls, the wave and its hall costs a laptop, part by part.
+            isle) for p in "$RUNNER_TEMP"/own/*.patch; do (cd .. && { git apply --exclude='*card-parts.mjs' "$p" || git apply -R --check "$p"; } && echo "with $(basename "$p")") || exit 1; done
+              npm run -s build | tail -1
+              node scripts/perf/card-parts.mjs --screens laptop --tiers high --places horseshoe,wave,hall --rounds 6 --cases 'without the waterfalls,without their sheets,without their spray,without their stones,without the wave,without land,without far land,without trees,without cover,without the clumps,without water,without shadows,no light on the air,no fog' ;;
             # The birds (world/birds.ts): the doves on the square, a flock in the meadow and those that sail in circles.
             birds) for p in "$RUNNER_TEMP"/own/*.patch; do (cd .. && { git apply --exclude='*card-parts.mjs' "$p" || git apply -R --check "$p"; } && echo "with $(basename "$p")") || exit 1; done
               npm run -s build | tail -1
