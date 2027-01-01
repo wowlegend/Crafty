@@ -79,6 +79,10 @@ describe('terraced fields', () => {
     const up = (p: Float32Array, i: Uint32Array, tri: number) => { const [a, b, c] = [0, 1, 2].map((k) => i[tri * 3 + k]! * 3) as [number, number, number]; return (p[b + 2]! - p[a + 2]!) * (p[c]! - p[a]!) - (p[b]! - p[a]!) * (p[c + 2]! - p[a + 2]!); };
     for (let tri = 0; tri < 400; tri++) expect(up(position, index, tri)).toBeGreaterThan(0);
     for (let tri = 2; tri < 400; tri += 8) expect(up(walls.position, walls.index, tri)).toBeGreaterThan(0);
+    // Afar they are a fraction of that, and go as far: whatever the near ones stand on, the far ones pass within a few steps.
+    expect(walls.far.length).toBeLessThan(walls.index.length / 4);
+    const posts = new Set(walls.far), stands = [...new Set(walls.index)].filter((v) => v % 5 === 0);
+    expect(stands.every((v) => [-15, -10, -5, 0, 5, 10, 15].some((k) => posts.has(v + k)))).toBe(true);
   });
 
   it('end before the sea and before anything that somebody built, and are whole', () => {

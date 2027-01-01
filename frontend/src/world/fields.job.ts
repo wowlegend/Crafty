@@ -62,5 +62,5 @@ export function waterOf(t: Terrace): FieldWater {
 export const job = (data: AskedFields, tell: Tell) => {
   seedClimate(data.seed);
   const fields = fieldsWithin(climateNoise(), data.x, data.z, data.m).map(waterOf);
-  tell({ ...data, fields } satisfies FieldsThere, fields.flatMap(({ walls: w, ...f }) => [f.position, f.own, f.index, w.position, w.normal, w.own, w.index].map((a) => a.buffer)) as ArrayBuffer[]);
+  tell({ ...data, fields } satisfies FieldsThere, fields.flatMap(({ walls: w, ...f }) => [f.position, f.own, f.index, w.position, w.normal, w.own, w.index, w.far].map((a) => a.buffer)) as ArrayBuffer[]);
 };

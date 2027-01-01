@@ -14,7 +14,7 @@ export const TIERS: Readonly<Record<Tier, {
   moteCount: number; ambient: boolean; grass: { blades: number; near: number; end: number };
   cover: { scale: number; share: number };
 }>> = {
-  low:  { godRays: false, godRaySamples: 0,   shadowMapSize: 512,  renderDistance: 2, dprCap: 1.25, budgetPx: 1.8e6, moteCount: 36,  ambient: false, grass: { blades: 40, near: 3.5, end: 30 }, cover: { scale: 0.45, share: 0.4 } },
+  low:  { godRays: false, godRaySamples: 0,   shadowMapSize: 1024, renderDistance: 2, dprCap: 1.25, budgetPx: 1.8e6, moteCount: 36,  ambient: false, grass: { blades: 40, near: 3.5, end: 30 }, cover: { scale: 0.45, share: 0.4 } },
   med:  { godRays: true,  godRaySamples: 60,  shadowMapSize: 1536, renderDistance: 3, dprCap: 1.5,  budgetPx: 2.8e6, moteCount: 80,  ambient: false, grass: { blades: 105, near: 4, end: 46 }, cover: { scale: 0.65, share: 0.6 } },
   high: { godRays: true,  godRaySamples: 60,  shadowMapSize: 2048, renderDistance: 4, dprCap: 1.75, budgetPx: 4.2e6, moteCount: 140, ambient: true,  grass: { blades: 185, near: 5.5, end: 70 }, cover: { scale: 1, share: 1 } },
 };
