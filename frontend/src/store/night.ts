@@ -36,6 +36,8 @@ export interface NightFields {
   takeLight: Published<() => boolean>;
   /** The night the fire last went out, or was out from dusk on; 0 for none. The village speaks of it the next day. Saved. */
   fireOutOn: number;
+  /** Whose name stands in the wall by the fire (render/KeepersStone.tsx): who leads this world and has the founder's pack, told by their own page each time (shop/ShopWatch.tsx) and kept in no save. */
+  keeper: { name: readonly [number, number] } | null;
   /** What the player has won from the blood moon that is up. */
   bloodTally: Tally;
   /** The day the seven stands last held this player up (missions/secrets/stands.ts), or null. */
@@ -130,6 +132,7 @@ export const night = (set: SetState, get: GetState) => ({
   hearthFlame: 1,
   // How many nights in a row the fire lived through, in a world open to strangers, which count it together (open/leader.ts).
   nightsHeld: 0,
+  keeper: null,
   kindleHearth: null,
   relightHearth: null,
   lightCarried: false,

@@ -11,7 +11,10 @@ import { EVENTS, emit } from '../../game/eventBus.ts';
 import { savePosition } from '../../game/saveSchema.ts';
 import { givenName, keptName, startWorld } from '../../game/newWorld.ts';
 import { mintWorldSeed } from '../../world/worldMint.ts';
+import { childAt, useOwnHero } from '../../game/heroes.ts';
+import { useKeptHero } from '../../net/keptHero.ts';
 import { inSession, net } from '../../net/role.ts';
+import { tell, wasTold } from '../../shop/offers.ts';
 import { ownPress } from '../../input/ownPress.ts';
 import { Icon, Modal } from '../primitives/index.ts';
 import { EndingPicture } from './EndingPicture.tsx';
@@ -95,6 +98,9 @@ export function EndingScreen() {
   // On a friend's page the world is not theirs to leave behind or to begin again: they stay, or go home (net/session.js).
   const [visiting] = useState(() => !!net.save);
   const [keep] = useState(() => keptName(t('ending.name.won')));
+  // Once, and never to a child's hero: that all this is a book now (ui/shop/ShopPage.tsx), where this site sells one.
+  const [book] = useState(() => { const k = useKeptHero.getState(); return k.shop && !k.owns.includes('founder') && !visiting && !wasTold('ending') && !childAt(useOwnHero.getState().hero); });
+  useEffect(() => { if (book) tell('ending'); }, [book]);
   const { awake, told } = useAwake();
   const [asked, setAsked] = useState<Way | null>(null);
   const [state, setState] = useState<'here' | 'leaving' | 'failed'>('here');
@@ -133,6 +139,7 @@ export function EndingScreen() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (useGameStore.getState().showShop) return; // its page is up over this one
       if (e.key === 'Escape') {
         e.preventDefault();
         if (asked && state !== 'leaving') back(); else if (!asked) stay();
@@ -158,6 +165,7 @@ export function EndingScreen() {
           <p className="ending-kicker">{t('ending.kicker')}</p>
           <h1 className="ending-title">{t('ending.title')}</h1>
           <p className="ending-line">{t('ending.line')}</p>
+          {book && awake && !asked && <button type="button" className="ending-book" data-testid="ending-book" onClick={() => useGameStore.getState().setShowShop(true, 'ending')}><Icon name="book" size={26} />{t('ending.book')}</button>}
         </header>
         <div className="ending-foot">
           <ul className="ending-facts" aria-label={t('ending.journey')}>{facts.map((f, i) => <FactTile key={f.id} fact={f} i={i} />)}</ul>

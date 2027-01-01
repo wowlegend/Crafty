@@ -29,6 +29,8 @@ import type { ShipLine } from '../ship/words.ts';
 import type { ArmsLine } from '../ui/crates/armsStrings.ts';
 import type { WonderLine } from '../ui/crates/wonderWords.ts';
 import type { EndingLine } from '../ui/ending/words.ts';
+import type { BookLine } from '../book/words.ts';
+import type { ShopLine } from '../shop/words.ts';
 import type { StoryLine } from '../night/storyWords.ts';
 import type { LordLine } from '../night/lords/words.ts';
 import type { VigilLine } from '../vigil/words.ts';
@@ -37,7 +39,7 @@ import type { SpeedLine } from '../speedTest/words.ts';
 
 /** Every line there is, the boot's and each chunk's: a key no table holds does not compile. A new table joins here. */
 export type Line = BootLine | MenuLine | PowerLine | CounterLine | CreatureLine | ArmsLine | WonderLine | FishingLine | ShipLine | CoopLine
-  | LinesOf<typeof NIGHT_STRINGS> | LinesOf<typeof DANCE_STRINGS> | MissionLine | BellLine | MirrorLine | PupLine | RiftLine | LanternLine | TowerLine | MapsLine | GiantLine | SecretLine | CaveLine | EndingLine | SpeedLine | StoryLine | BondLine | LordLine | DeepLine | VigilLine | LawLine;
+  | LinesOf<typeof NIGHT_STRINGS> | LinesOf<typeof DANCE_STRINGS> | MissionLine | BellLine | MirrorLine | PupLine | RiftLine | LanternLine | TowerLine | MapsLine | GiantLine | SecretLine | CaveLine | EndingLine | BookLine | ShopLine | SpeedLine | StoryLine | BondLine | LordLine | DeepLine | VigilLine | LawLine;
 
 /** What stands in a line's `{braces}`; `{game}` is the game's own name in any line. A name that is null would be read out as "null". */
 export type Vars = Readonly<Record<string, string | number>>;

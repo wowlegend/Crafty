@@ -27,14 +27,22 @@ async function draw(id: string): Promise<string> {
   return c.toDataURL();
 }
 
+const urlOf = (id: string, starlit: boolean) => { if (starlit && !made.has(id)) made.set(id, draw(id).catch(() => PORTRAITS[`./creatures/${id}.webp`]!)); return starlit ? made.get(id)! : PORTRAITS[`./creatures/${id}.webp`]; };
+/** The portrait of `id` to draw with, or null where there is none. */
+export async function portraitImage(id: string, starlit: boolean): Promise<HTMLImageElement | null> {
+  const img = new Image(), src = PORTRAITS[`./creatures/${id}.webp`] && await urlOf(id, starlit);
+  if (!src) return null;
+  img.src = src;
+  try { await img.decode(); return img; } catch { return null; }
+}
+
 /** The picture of a starlit `id`, or nothing till it is made. */
 function useStarlit(id: string, starlit: boolean): string | undefined {
   const [url, setUrl] = useState<{ id: string; url: string }>();
   useEffect(() => {
     if (!starlit) return undefined;
     let here = true;
-    if (!made.has(id)) made.set(id, draw(id).catch(() => PORTRAITS[`./creatures/${id}.webp`]!));
-    void made.get(id)!.then((it) => { if (here) setUrl({ id, url: it }); });
+    void Promise.resolve(urlOf(id, true)).then((it) => { if (here) setUrl({ id, url: it }); });
     return () => { here = false; };
   }, [id, starlit]);
   return url?.id === id ? url.url : undefined;

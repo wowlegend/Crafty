@@ -72,3 +72,5 @@ export const BossHealthBar = lazyPanel('BossHealthBar');
 export const FrameStats = lazyPanel('FrameStats');
 /** The friends' panel, with the friends' own code. */
 export const CoopPanel = makeLazyPanels(() => import('../../net/ui/CoopPanel.tsx'), said).lazyPanel('CoopPanel');
+/** The shop's page and the storybook, which most visits never ask for. */
+export const ShopPage = makeLazyPanels(() => import('../shop/ShopPage.tsx'), said).lazyPanel('ShopPage');

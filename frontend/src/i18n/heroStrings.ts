@@ -2,7 +2,7 @@
 
 export const HERO_STRINGS = {
   en: {
-    'hero.save': 'Save my hero', 'hero.what': 'All your worlds, on every device you play on. Your phone or computer asks for your face, finger or passcode, and tells us none of it. No name, no e-mail.',
+    'hero.save': 'Save my hero', 'hero.what': 'All your worlds, on every device you play on. Only what you did in the lands beyond the pale lantern stays where you did it. Your phone or computer asks for your face, finger or passcode, and tells us none of it. No name, no e-mail.',
     'hero.have': 'I saved one before', 'hero.haveCode': 'I have a code', 'hero.code': 'Your code', 'hero.open': 'Open',
     'hero.kept': 'Your hero is saved', 'hero.keptWhen': 'Last saved {when}', 'hero.device': 'Play on another device',
     'hero.deviceWhat': 'There, open Worlds, choose "I have a code" and type this. It works once, for ten minutes. Tell it to nobody.',
@@ -19,7 +19,7 @@ export const HERO_STRINGS = {
     'hero.older': 'Bring back an older save', 'hero.olderAsk': 'It comes in beside your worlds. Nothing is lost. From when?', 'hero.olderNone': 'There is no older save yet.', 'hero.olderSame': 'All of that is here already', 'hero.why.noPasskey': 'This browser cannot do it here. Try Safari or Chrome.',
   },
   'zh-CN': {
-    'hero.save': '保存我的英雄', 'hero.what': '你的所有世界，在你玩的每台设备上都有。手机或电脑会要求你的面容、指纹或密码，但不会把它们告诉我们。不用名字，也不用邮箱。',
+    'hero.save': '保存我的英雄', 'hero.what': '你的所有世界，在你玩的每台设备上都有。只有你在淡白的灯那头的土地上做过的事，会留在当时那台设备上。手机或电脑会要求你的面容、指纹或密码，但不会把它们告诉我们。不用名字，也不用邮箱。',
     'hero.have': '我以前保存过', 'hero.haveCode': '我有一个代码', 'hero.code': '你的代码', 'hero.open': '打开',
     'hero.kept': '你的英雄已保存', 'hero.keptWhen': '上次保存：{when}', 'hero.device': '在另一台设备上玩',
     'hero.deviceWhat': '在那台设备上打开“世界”，按“我有一个代码”，输入它。只能用一次，十分钟内有效。不要告诉别人。',

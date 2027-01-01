@@ -6,6 +6,7 @@ import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
 import { float, mix, normalView, positionLocal, sin, smoothstep, time, uniform, vec3 } from 'three/tsl';
 import { WARM_FIRE } from '../game/looks.ts';
 import { inFire } from './fireColour.ts';
+import { darkNow } from './mood.ts';
 import { skyLevel } from './skyLight.ts';
 
 /** Where its ring hangs from the hips, metres: on an iron hook at the left side, far enough out to be seen past a cloak. */
@@ -26,10 +27,37 @@ function tinted(g: THREE.BufferGeometry, colour: string, dim = 1) {
   g.deleteAttribute('uv');
   return g;
 }
-const BRASS = '#b98a45', IRON = '#4b4642', DARK = '#2a2624';
+const BRASS = '#b98a45', IRON = '#4b4642', DARK = '#2a2624', GOLD = '#f0b94e', DEEP = '#a8741f';
 
 /** Its frame, its glass and its flame, once for every hero there is. The ring is at the origin, and it hangs down. */
 let made: { frame: THREE.BufferGeometry; glass: THREE.BufferGeometry; flame: THREE.BufferGeometry; hook: THREE.BufferGeometry; metal: THREE.Material } | null = null;
+/** The founder's (data/shop.ts): a round glass in six ribs of gold, a crown over it and a drop under it. Made when the first one is worn, and it lights no further than the other. */
+let crowned: { frame: THREE.BufferGeometry; glass: THREE.BufferGeometry; flame: THREE.BufferGeometry } | null = null;
+function crown() {
+  if (crowned) return crowned;
+  const parts: THREE.BufferGeometry[] = [], round = (n: number, of: () => THREE.BufferGeometry, place: (g: THREE.BufferGeometry) => void, off = 0) => { for (let i = 0; i < n; i++) { const g = of(); place(g); g.rotateY((i + off) * Math.PI * 2 / n); parts.push(g); } };
+  const ring = tinted(new THREE.TorusGeometry(0.018, 0.0038, 8, 18).toNonIndexed(), GOLD);
+  ring.translate(0, -0.012, 0);
+  parts.push(ring,
+    turned([[0, -0.029], [0.008, -0.031], [0.0095, -0.037], [0.006, -0.042], [0.012, -0.047], [0.03, -0.056], [0.043, -0.069], [0.0455, -0.077], [0.0445, -0.083], [0.034, -0.088], [0, -0.088]], 18, GOLD),
+    turned([[0, -0.186], [0.03, -0.184], [0.039, -0.189], [0.041, -0.196], [0.036, -0.203], [0.02, -0.21], [0.011, -0.219], [0.014, -0.227], [0.0095, -0.236], [0.003, -0.244], [0, -0.252]], 18, GOLD),
+    turned([[0.012, -0.168], [0.019, -0.174], [0.023, -0.186]], 10, DEEP));
+  // The crown's points stand up from the rim of the cap and lean out, with a bead on each, tall and short by turns.
+  for (const [n, tall, off] of [[6, 0.034, 0], [6, 0.019, 0.5]] as const) {
+    round(n, () => tinted(new THREE.ConeGeometry(0.0072, tall, 4).toNonIndexed(), GOLD), (g) => { g.scale(1, 1, 0.42); g.translate(0, tall / 2, 0); g.rotateX(0.2); g.translate(0, -0.08, 0.0455); }, off);
+    round(n, () => tinted(new THREE.SphereGeometry(0.0036, 7, 5).toNonIndexed(), GOLD, 1.15), (g) => { g.translate(0, tall, 0); g.rotateX(0.2); g.translate(0, -0.08, 0.0455); }, off);
+  }
+  // Six ribs that follow the glass, and a belt about its middle.
+  const rib = () => tinted(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, -0.084, 0.034), new THREE.Vector3(0, -0.136, 0.069), new THREE.Vector3(0, -0.188, 0.032)), 10, 0.0029, 5).toNonIndexed(), GOLD);
+  round(6, rib, () => { /* where it is */ }, 0.5);
+  const belt = tinted(new THREE.TorusGeometry(0.0512, 0.0024, 6, 30).toNonIndexed(), DEEP); belt.rotateX(Math.PI / 2); belt.translate(0, -0.136, 0);
+  parts.push(belt);
+  const frame = mergeGeometries(parts)!, glass = new THREE.SphereGeometry(0.0495, 16, 12, 0, Math.PI * 2, 0.5, Math.PI - 1);
+  glass.scale(1, 1.06, 1); glass.translate(0, -0.136, 0);
+  const flame = new THREE.LatheGeometry([[0, -0.171], [0.011, -0.165], [0.0165, -0.154], [0.0145, -0.138], [0.008, -0.12], [0, -0.1]].map(([r, y]) => new THREE.Vector2(r, y)), 10);
+  frame.boundingSphere = glass.boundingSphere = flame.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, -0.12, 0), 0.17);
+  return (crowned = { frame, glass, flame });
+}
 function shapes() {
   if (made) return made;
   const ring = tinted(new THREE.TorusGeometry(0.017, 0.0034, 6, 14).toNonIndexed(), IRON);
@@ -73,9 +101,11 @@ export class Lantern {
   readonly object = new THREE.Group();
   private readonly hook: THREE.Mesh;
   private readonly flame: THREE.Mesh;
+  private readonly body: THREE.Mesh;
+  private readonly window: THREE.Mesh;
   /** What it lights the dark with. */
   readonly colour = new THREE.Color();
-  private burns = 0;
+  private burns = 0; private founders = false;
   private readonly burn = uniform(0);
   private readonly tint = uniform(new THREE.Color());
   private readonly mats: THREE.Material[];
@@ -98,7 +128,7 @@ export class Lantern {
     body.castShadow = true;
     body.name = 'lantern'; tongue.name = 'lantern-flame';
     window.renderOrder = 3;
-    this.flame = tongue;
+    this.flame = tongue; this.body = body; this.window = window;
     tongue.visible = false;
     this.object.add(body, tongue, window);
     this.object.position.copy(HANGS);
@@ -111,8 +141,16 @@ export class Lantern {
   /** The fire in it, by its place among the fires (game/looks.ts), 0 the warm one. */
   light(n: number) { this.tint.value.copy(inFire(n, WARM_FIRE, this.colour)); }
 
+  /** Which lantern it is: 0 the one every hero has, 1 the founder's. */
+  wear(n: number) {
+    this.founders = n > 0;
+    const { frame, glass, flame } = n ? crown() : shapes();
+    this.body.geometry = frame; this.window.geometry = glass; this.flame.geometry = flame;
+  }
+
   /** Each frame it is drawn in, near or far. */
   glow(dt: number, on: number) {
+    if (this.founders && darkNow() > 0.5) on = 1; // it burns all night, also under a moon that is light enough to do without
     if (this.burns !== on) this.burns += Math.sign(on - this.burns) * Math.min(Math.abs(on - this.burns), dt * 3);
     this.burn.value = this.burns;
     this.flame.visible = this.burns > 0.03;

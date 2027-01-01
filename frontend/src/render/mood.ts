@@ -14,6 +14,7 @@ import { afterglowAt, makeAfterglow, redden, type Afterglow } from './afterglow.
 import { eclipseNow } from './eclipse.ts';
 import { skyWeather } from './skyWeather.ts';
 import { RIM } from './characterStyle.js';
+import { skyLevel } from './skyLight.ts';
 
 /** The mood as it is now, on its way to moodTarget. Atmosphere writes it, and the refs below, once a frame. */
 export const moodRef = { current: 0 };
@@ -125,6 +126,8 @@ function greyToward(c: THREE.Color, a: number) {
 export const LEAF_BY_NIGHT = 0.62;
 /** 0 by day to 1 once the sun, whose direction is so high, is well down, or the moon stands before it. */
 export const nightAt = (sunY: number) => Math.max(THREE.MathUtils.smoothstep(-sunY, -0.06, 0.14), eclipseNow.dark);
+/** How dark it is where the player is: by night, for the sky's own light stays bright under this moon, and under a roof (skyLight.ts). What glows in the dark goes by it. */
+export const darkNow = () => Math.max(nightAt(sunDirRef.current.y), 1 - THREE.MathUtils.smoothstep(skyLevel.value, 0.12, 0.62));
 
 /**
  * The sky frame for a `mood` at a `cycle` fraction, written into `out` (a shared scratch when omitted: read it before the next call).

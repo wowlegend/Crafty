@@ -4,7 +4,7 @@ import { AnimatePresence } from 'framer-motion';
 import { useShallow } from 'zustand/react/shallow';
 import {
   AchievementsPanel, BuildingTools, ChestInventoryPanel, ControlsPanel, CoopPanel, CratePanel, CreditsScreen, DarkPage, FieldGuidePanel, ForgePanel, HomeScreenPage,
-  Inventory, LandMapPage, PicturePage, PowersPanel, PupNamePanel, QuestLog, SeaMapPanel, SettingsPanel, TradingInterface, WorldManager,
+  Inventory, LandMapPage, PicturePage, PowersPanel, PupNamePanel, QuestLog, SeaMapPanel, SettingsPanel, ShopPage, TradingInterface, WorldManager,
 } from './panels/lazyPanels.ts';
 import { Standstill } from './Standstill.tsx';
 import { PanelTabs } from './PanelTabs.tsx';
@@ -62,7 +62,7 @@ function enterPlay() {
   if (!gameStarted && hearthLit === false && !opened && playRecorded(audioGain(sfxVolume, masterMuted))) onceDrawn(enter); else enter();
 }
 /** Back to where a panel was opened from: the game, or the title before one has begun. */
-const leavePanel = () => { if (useGameStore.getState().gameStarted) enterPlay(); };
+const leavePanel = () => { const s = useGameStore.getState(); if (s.gameStarted && !s.endingPending) enterPlay(); }; // the storybook opens over the ending, which has its own way back
 const openFromTitle = (panel: 'worlds' | 'friends' | 'settings' | 'homeScreen') => {
   const s = useGameStore.getState();
   useGameStore.setState({ titleNotice: null });
@@ -132,6 +132,7 @@ export function MenuSystem({ showStats, setShowStats }: { showStats: boolean; se
         {panel('showFriends', (onClose) => <CoopPanel onClose={onClose} />)}
         {panel('showHomeScreen', (onClose) => <HomeScreenPage onClose={onClose} />)}
         {panel('showCredits', (onClose) => <CreditsScreen onClose={onClose} />)}
+        {panel('showShop', (onClose) => <ShopPage onClose={onClose} />)}
         {panel('showTradingInterface', (onClose) => <Trade onClose={onClose} />)}
       </AnimatePresence>
 

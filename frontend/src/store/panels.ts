@@ -17,6 +17,8 @@ export interface PanelsFields {
   activeChestCoords: string | null;
   /** What the picture page shows. */
   picture: Picture | null;
+  /** From where the shop's page was opened (ui/shop/ShopPage.tsx): the dawn after the third night held, the end of the game, the hero's clothes, or Stripe's own page. */
+  shopAt: 'dawn' | 'ending' | 'shelf' | 'back';
   /** Which creature of the squad, or of those at home, is given a name; null is the storm pup. */
   naming: { type: string; at: number; home?: boolean } | null;
   selectedVillager: { id: EntityId; type: string; role?: NeighbourRole; npcName?: string; position: Triple } | null;
@@ -45,6 +47,7 @@ export interface PanelsTakes {
   setShowLandMap: [show: boolean];
   setShowHomeScreen: [show: boolean];
   setShowPicture: [show: boolean];
+  setShowShop: [show: boolean, at?: PanelsFields['shopAt']];
 }
 
 export const panels = (set: SetState) => ({
@@ -91,6 +94,9 @@ export const panels = (set: SetState) => ({
   setShowHomeScreen: (show) => set({ showHomeScreen: !!show }),
   // The picture just taken (ui/PicturePage.tsx): it is let go with its page.
   showPicture: false,
+  // The Founder's Pack and the storybook.
+  showShop: false, shopAt: 'shelf',
+  setShowShop: (show, at = 'shelf') => set({ showShop: !!show, shopAt: at }),
   picture: null,
   setShowPicture: (show) => set(show ? { showPicture: true } : { showPicture: false, picture: null }),
   showFriends: false,

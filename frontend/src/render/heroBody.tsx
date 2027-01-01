@@ -10,6 +10,7 @@ import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { characterModel, fetchHero, loadCharacterModel } from './characterModels.js';
 import { drawAs } from './characterInstance.js';
 import { stanceOf } from '../motion/stance.ts';
+import { Cape } from './cape.ts';
 import { Cloak, type CloakSpec } from './cloak.ts';
 import { Stow } from './stow.ts';
 import { Lantern } from './lantern.ts';
@@ -163,7 +164,16 @@ export function makeHero(gltf: GLTF, colour: string | null, look: Look = AS_THEY
   const id = skin.name.replace('hero-', '') as HeroId, dye = dyeable(skin.geometry, colour ? id : null);
   // The body of every hero is one height, for one set of recorded moves; a child is drawn at her own.
   root.scale.setScalar(HEROES.find((h) => h.id === id)?.tall ?? 1);
-  const lantern = colour ? new Lantern(hips) : null, paint = (as: Look, cloth: string) => { dye.paint?.(as, cloth); lantern?.light(as.fire); };
+  const lantern = colour ? new Lantern(hips) : null;
+  // The founder's cape is made when it is first put on; what hangs down a hero's back of their own, a cloak or a coat's tails, is drawn up under it meanwhile.
+  const under = [...hung, ...(loose ?? []).flatMap(([n]) => (/^tail\d_/.test(n) ? [bone(n)] : []))];
+  let cape: Cape | null = null;
+  const caped = (on: boolean) => {
+    if (on === !!cape) return;
+    if (on) cape = new Cape(root, skin.skeleton); else { cape!.dispose(); cape = null; }
+    for (const b of under) b.scale.setScalar(on ? 0.001 : 1);
+  };
+  const paint = (as: Look, cloth: string) => { dye.paint?.(as, cloth); lantern?.light(as.fire); lantern?.wear(as.lamp); if (colour) caped(as.cape > 0); };
   if (colour) paint(look, colour);
 
   const turn = (p: Float32Array, j: number, out: THREE.Quaternion, x = 0) => out.setFromEuler(_e.set(p[j * 3] + x, p[j * 3 + 1], p[j * 3 + 2]));
@@ -174,7 +184,7 @@ export function makeHero(gltf: GLTF, colour: string | null, look: Look = AS_THEY
     root, skeleton: skin.skeleton, geometry: dye.geometry, paint, lantern, like: skin.material as THREE.MeshStandardMaterial,
     glow: 0.8 / Math.max(0.05, gltf.scene.userData.glow || 1),
     /** The page draws them no more. */
-    dispose() { skin.skeleton.dispose(); dye.free(); lantern?.dispose(); },
+    dispose() { caped(false); skin.skeleton.dispose(); dye.free(); lantern?.dispose(); },
     fistR: R.fist, fistL: L.fist, palm: L.grip, stow,
     /** What the frame says of it: seen from afar, whitened by a blow, dimmed while its player is away. */
     far: false, flash: 0, light: 1, hair: dye.hair,
@@ -183,6 +193,9 @@ export function makeHero(gltf: GLTF, colour: string | null, look: Look = AS_THEY
     /** What their eyes do: kept on what is ahead while they are busy, or on `watch`, a place in the world; and how far shut, 0 to 1. */
     intent: false, watch: null as THREE.Vector3 | null, shut: 0,
 
+    /** How bright what hangs on them is: as the body is. */
+    tone(by: number) { if (cape) cape.mesh.userData.tone = by; },
+
     /** Shuts both hands on a rod, the left one as far as `left`, 0 to 1. */
     clasp(left: number) { R.shut(FIST); if (left > 0.05) L.shut(EASY + (FIST - EASY) * left); },
 
@@ -190,6 +203,7 @@ export function makeHero(gltf: GLTF, colour: string | null, look: Look = AS_THEY
     loose(dt: number) {
       for (const s of springs) s.bone.quaternion.identity();
       for (const b of hung) b.quaternion.identity();
+      cape?.rest();
       if (gaze) {
         // Where the head was a frame ago is near enough.
         const to = this.watch && head.worldToLocal(_v.copy(this.watch)), side = to ? Math.atan2(to.x, to.z) : 9;
@@ -198,7 +212,7 @@ export function makeHero(gltf: GLTF, colour: string | null, look: Look = AS_THEY
       }
       root.updateWorldMatrix(true, true);
       stepSprings(springs, dt);
-      cloak?.step(dt);
+      if (cape) cape.step(dt); else cloak?.step(dt);
       lantern?.step(dt);
       this.worn?.shield?.step(dt, this.handsFull, this.guards);
     },
@@ -249,6 +263,7 @@ export function HeroBody({ hero, armour, weapon, mark, away }: { hero: Hero; /**
     lightHero(m);
     m.userData.rim.uFlash.value = hero.flash;
     m.color.setScalar(hero.light);
+    hero.tone(hero.light * (1 + 2 * hero.flash));
   });
   return (
     <>

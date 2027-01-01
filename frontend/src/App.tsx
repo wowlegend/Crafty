@@ -39,6 +39,7 @@ import { forgetInPlay, noteInPlay } from './net/dropped.ts';
 import { leadsWorld } from './net/role.ts';
 
 const DanceLayer = lazySlot(() => import('./ui/DanceLayer.tsx'));
+const ShopWatch = lazySlot(() => import('./shop/ShopWatch.tsx'));
 const CoopLayer = lazySlot(() => import('./net/ui/CoopLayer.tsx').then((m) => ({ default: m.CoopLayer })));
 
 loadTouchStrings(isTouchDevice());
@@ -235,6 +236,7 @@ function GameApp() {
 
       {withFriends && <CoopLayer />}
       {gameStarted && <DanceLayer />}
+      <ShopWatch />
 
     </div>
   );

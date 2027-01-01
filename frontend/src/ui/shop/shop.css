@@ -1,0 +1,36 @@
+/* The storybook on a table by firelight, and what is said of it beside it, or under it on a phone that is held upright (ui/shop/ShopPage.tsx). */
+.shop-page { --in: 18px; display: grid; outline: none; color: rgb(var(--ui-text));
+  padding: max(env(safe-area-inset-top, 0px), var(--in)) max(env(safe-area-inset-right, 0px), var(--in)) max(env(safe-area-inset-bottom, 0px), var(--in)) max(env(safe-area-inset-left, 0px), var(--in));
+  background: radial-gradient(70% 90% at 34% 46%, rgb(122 66 28 / 0.6), transparent 70%), linear-gradient(180deg, rgb(10 9 14 / 0.95), rgb(20 11 8 / 0.97)); }
+.shop { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 420px); gap: clamp(16px, 3vw, 52px); width: min(1420px, 100%); height: 100%; min-height: 0; margin: auto; }
+.shop-book { min-width: 0; min-height: 0; padding: clamp(0px, 2vmin, 22px) 0; }
+.shop-says { display: flex; flex-direction: column; justify-content: safe center; gap: 15px; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(var(--ui-line)) transparent; overscroll-behavior: contain; padding: 6px; }
+.shop-says > * { flex: none; }
+.shop-says h2 { font: 600 clamp(28px, 3.4vmin + 8px, 42px)/1.06 theme('fontFamily.display'); text-wrap: balance; }
+.shop-says p { font-size: 18px; line-height: 1.42; color: rgb(var(--ui-text) / 0.88); text-wrap: pretty; }
+.shop-says .shop-small { font-size: 15.5px; line-height: 1.4; color: rgb(var(--ui-text-muted)); }
+.shop-says .shop-why { color: #FFC0B5; }
+.shop-go { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 6px; } .shop-go .btn { min-height: 48px; white-space: normal; }
+.shop-holds { display: grid; gap: 15px; } .shop-holds li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 13px; align-items: start; }
+.shop-holds svg { margin-top: 2px; color: #FFB866; } .shop-holds b { display: block; font: 600 20px/1.15 theme('fontFamily.display'); } .shop-holds span { font-size: 16px; line-height: 1.35; color: rgb(var(--ui-text) / 0.78); }
+.shop-who { display: grid; gap: 12px; }
+.shop-who > button { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 2px 14px; padding: 16px 18px; cursor: pointer; text-align: left; } .shop-who > button:disabled { opacity: 0.5; }
+.shop-who svg { grid-row: 1 / span 2; margin-top: 2px; color: rgb(var(--ui-accent-raise)); } .shop-who b { font: 600 22px/1.15 theme('fontFamily.display'); } .shop-who span { font-size: 16px; line-height: 1.35; color: rgb(var(--ui-text) / 0.8); }
+.shop-link { display: block; padding: 12px 14px; font-size: 15px; line-height: 1.4; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; background: rgb(var(--ui-ink) / 0.6); box-shadow: inset 0 0 0 1px rgb(var(--ui-line)); }
+.shop-foot { display: grid; gap: 6px; margin-top: 10px; padding-top: 14px; border-top: 1px solid rgb(var(--ui-line) / 0.5); }
+.shop-foot .hero-link { cursor: pointer; text-decoration: underline; text-underline-offset: 3px; color: rgb(var(--ui-text)); min-height: 32px; }
+.shop-flame { color: #FFB04E; filter: drop-shadow(0 0 16px rgb(255 150 60 / 0.8)); animation: shop-glow 2.6s ease-in-out infinite; }
+@keyframes shop-glow { 50% { filter: drop-shadow(0 0 28px rgb(255 170 80 / 1)); } }
+.shop-wait { width: min(260px, 100%); height: 4px; overflow: hidden; background: rgb(var(--ui-line) / 0.5); } .shop-wait::after { content: ''; display: block; width: 40%; height: 100%; background: linear-gradient(90deg, transparent, #FFB04E, transparent); animation: shop-wait 1.3s linear infinite; }
+@keyframes shop-wait { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+.shop-close { position: absolute; top: max(env(safe-area-inset-top, 0px), 10px); right: max(env(safe-area-inset-right, 0px), 10px); display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; cursor: pointer; color: rgb(var(--ui-text)); background: rgb(var(--ui-ink) / 0.82); }
+.shop-close:hover, .shop-close:focus-visible { color: rgb(var(--ui-accent-raise)); }
+@media (max-aspect-ratio: 1/1) {
+  .shop { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1.15fr) minmax(0, 1fr); gap: 10px; max-width: 720px; }
+  .shop-says { justify-content: safe flex-start; padding-bottom: 10px; }
+  /* The cross has the corner to itself, and what is there to be pressed is seen however long the list above it is. */
+  .shop-book { padding-top: 34px; } .shop-says > .shop-go { position: sticky; bottom: -10px; margin: auto -6px -10px; padding: 16px 6px 12px; background: linear-gradient(180deg, transparent, rgb(19 11 9 / 0.96) 26%); }
+  .shop[data-at='own'] { grid-template-rows: minmax(0, 1fr) auto; } .shop[data-at='own'] .shop-says { max-height: 34vh; }
+}
+@media (max-height: 480px) { .shop-page { --in: 10px; } .shop { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 18px; } .shop-says { gap: 9px; padding-right: 50px; } .shop-says h2 { font-size: 25px; } .shop-says p { font-size: 16px; line-height: 1.3; } .shop-holds { gap: 9px; } .shop-holds b { font-size: 18px; } .shop-holds span { font-size: 15px; } .shop-who > button { padding: 10px 14px; } }
+[data-calm] :is(.shop-flame, .shop-wait::after) { animation: none; }

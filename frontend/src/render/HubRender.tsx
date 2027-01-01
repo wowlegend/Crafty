@@ -20,6 +20,7 @@ const loadHub = () => import('./HubModels.tsx');
 // Asked for with the scene's own code: once the page is at the first picture, each step of a download waits behind a long piece of that.
 void loadHub().catch(() => {});
 const HubModels = lazySlot(loadHub, null, 'picture');
+const KeepersStone = lazySlot(() => import('./KeepersStone.tsx'));
 
 /** The Hearth's flame, 0 to 1: nothing before the kindle, then as the night leaves it (night/hearthFlame.ts). */
 const hearthFlameOf = (s: Pick<GameState, 'hearthLit' | 'hearthFlame'>) => (s.hearthLit === false ? 0 : Math.max(0, Math.min(1, s.hearthFlame ?? 1)));
@@ -27,7 +28,7 @@ const hearthFlameOf = (s: Pick<GameState, 'hearthLit' | 'hearthFlame'>) => (s.he
 /** `index`: the ground as monsters read it (world/groundIndex.ts), which the houses are walls in. */
 export const HubRender = React.memo(({ index }: { index?: Pick<ReturnType<typeof createGroundIndex>, 'setWalls'> | null }) => {
   // A rare subscription: it changes at the kindle and at the flame's quarter steps.
-  const flame = useGameStore(hearthFlameOf), light = useRef<PointLight>(null);
+  const flame = useGameStore(hearthFlameOf), named = useGameStore((s) => s.keeper !== null), light = useRef<PointLight>(null);
   useFrame((_, delta) => {
     stepHearthFire(worldDelta(delta));
     // The drawn fire eases to its new height; the light steps, as the siege reads it.
@@ -45,6 +46,7 @@ export const HubRender = React.memo(({ index }: { index?: Pick<ReturnType<typeof
     <>
       <WorldPointLight ref={light} position={[HEARTH_BRAZIER.x, HEARTH_Y + 1 + HEARTH_FIRE.height, HEARTH_BRAZIER.z]} intensity={HEARTH_FIRE.intensity * flame} distance={HEARTH_FIRE.distance} color={HEARTH_FIRE.color} />
       <HubModels index={index} />
+      {named && <KeepersStone />}
     </>
   );
 });
