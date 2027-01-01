@@ -1,0 +1,15 @@
+name: price of a roof and of roots
+# For one measurement on this branch; it never lands. A cave roof on a phone, and the roots of trees, once more.
+on:
+  push:
+    branches: ['claude/project-thread-rrnlo8']
+    paths: ['.github/workflows/price-two.yml']
+permissions:
+  contents: read
+concurrency:
+  group: price-two-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  none:
+    runs-on: ubuntu-latest
+    steps: [{ run: "echo in price-three" }]

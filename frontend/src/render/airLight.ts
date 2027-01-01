@@ -92,18 +92,39 @@ export class AirLightNode extends Node {
       const air: N = mix(seen.mul(max(over.mul(DENSE).add(1), DARKEST).min(1)).mul((this._foot as N).mul(here.b.mul(SPOT).mul(roof)).add(1)), light, covers);
       return mix(air, max(air, this._colour as N), min(exp(here.a.mul(roof).negate()).oneMinus(), SHAFT_COVERS));
     };
+    const one: N = this._one, dual: N = one.mul(vec2(1, -1));
+    // A point of this small picture is some points of the finished one wide, and over the open sky it has a fifth of the air (SKY). Where the two meet the finished picture's own depth says
+    // which of them a point is: a dark spire before the night sky ended in a staircase.
+    const fitted = (own: N, four: readonly N[], at: N): N => {
+      const gs = four.map((v) => v.g), least: N = gs.reduce((a, b) => min(a, b)).toConst(), most: N = gs.reduce((a, b) => max(a, b)).toConst(), edge: N = least.lessThan(most.mul(0.45));
+      // How much air, and no more: the light in it and the beams stay as smooth as they were. And only where one of the four is open sky, or the leaves of a wood are strewn with bright tiles.
+      const much: N = float(1).toVar();
+      If(edge, () => {
+        const here: N = this._bare(at).toConst(), sky: N = [one, one.negate(), dual, dual.negate()].map((d) => this._bare(at.add(d))).reduce((a, b) => a.or(b));
+        much.assign(select(here, least, select(sky, most, own.g)).div(max(own.g, 0.0001)));
+      });
+      return vec4(own.rg.mul(much), own.ba);
+    };
+    const four = (at: N): N[] => [one, one.negate(), dual, dual.negate()].map((d) => from(at.add(d)).toConst());
+    // A phone takes it as it is: five looks a point in place of one were some 2 ms of its sixteen, and its moonlit air is too thin to show the steps.
     if (!this._still) return laid(this._seen.toConst(), this._seen.sample(vec2(0.5)).level(12).toConst());
     // The whole picture in one point is two dozen places in it, looked at once a corner of the screen and not once a point.
     const whole: N = vertexStage(Array.from({ length: 24 }, (_, i) => from(vec2((i % 6 + 0.5) / 6, (Math.floor(i / 6) + 0.5) / 4))).reduce((sum, one) => sum.add(one)).div(24) as N);
     return Fn(() => {
       const out: N = vec3(seen).toVar();
       If(this.shows.greaterThan(0), () => {
-        const at: N = uv(), d: N = this._one, e: N = d.mul(vec2(1, -1)).toConst();
-        out.assign(laid(from(at.add(d)).add(from(at.sub(d))).add(from(at.add(e))).add(from(at.sub(e))).div(4).toConst(), whole));
+        const at: N = uv(), near4 = four(at);
+        out.assign(laid(fitted(near4[0].add(near4[1]).add(near4[2]).add(near4[3]).div(4).toConst(), near4, at).toConst(), whole));
       });
       return out;
     })();
   }
+
+  /** Whether nothing stands at a place of the picture but the sky. */
+  private _bare = (at: N): N => Fn(([p]: N[], builder: NodeBuilder) => {
+    const d: N = this._depth.sample(p).level(0).r;
+    return (builder.renderer as N).reversedDepthBuffer === true ? d.lessThanEqual(1e-7) : d.greaterThanEqual(0.9999999);
+  })(at);
 
   /** `to` is the way to the light, `light` what it gives the air, `moon` whether it is the moon's, `shafts` 0 to 1 how much of a wood's roof is over the eye. R3F's default camera can change after the chain is made. */
   follow(camera: PerspectiveCamera, to: readonly number[], light: Color, moon: boolean, shafts = 0, seconds = 1) {

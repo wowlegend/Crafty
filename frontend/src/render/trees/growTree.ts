@@ -12,28 +12,14 @@ import { LAYER, rng } from './leafLayers.ts';
 import { CAPS } from '../../world/caps.ts';
 import { LEAFY, STRANDS, twigWords } from '../sward/twigs.ts';
 
-const TAU = Math.PI * 2;
-/** A place, a direction or a colour in linear light. */
-export type V3 = readonly number[];
+import { palmTrunk, roots } from './trunks.ts';
+import { TAU, add, along, clamp01, cross, dot, hex, len, lerp, mix3, norm, ringed, smooth, sub, times, type V3 } from './treeMaths.ts';
+export { add, along, hex, lerp, mix3, norm, type V3 } from './treeMaths.ts';
+
 export type Leaf = { deep: V3; body: V3; tip: V3 };
 type Bark = { layer: number; moss: number; colour: V3; tile: number; stretch: number; open?: number; heart?: V3 };
 /** A round mass of leaves: its middle, its three radii, how thick it is, where its sway starts, and where its branches do. */
 type Mass = { c: V3; r: V3; density: number; phase: number; hub?: V3 };
-export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
-const smooth = (a: number, b: number, v: number) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
-export const add = (a: V3, b: V3, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
-const sub = (a: V3, b: V3) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a: V3, b: V3) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const len = (a: V3) => Math.hypot(a[0], a[1], a[2]);
-export const norm = (a: V3) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-const times = (a: V3, k: number) => [a[0] * k, a[1] * k, a[2] * k];
-export const mix3 = (a: V3, b: V3, t: number) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
-
-/** An sRGB hex as linear light. */
-export const hex = (h: string) => [1, 3, 5].map((i: number) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
-
 /** How a level thins the crown: the share of the cards it keeps, how much each grows to cover for the rest, and how many
  *  leaf clusters a card then holds across, so a leaf is a leaf's size at every distance. */
 export const LEVELS = Object.freeze([{ keep: 1, grow: 1, across: 1 }, { keep: 0.46, grow: 1.32, across: 1 }, { keep: 0.32, grow: 1.62, across: 2 }]);
@@ -79,12 +65,6 @@ class Mesh {
   }
 }
 
-/** A point along a list of points, `t` 0 to 1, with a soft curve through them (Catmull-Rom). */
-export function along(pts: readonly V3[], t: number) {
-  const n = pts.length - 1, f = clamp01(t) * n, i = Math.min(n - 1, Math.floor(f)), k = f - i;
-  const a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[Math.min(n, i + 2)];
-  return [0, 1, 2].map((x) => 0.5 * (2 * b[x] + (c[x] - a[x]) * k + (2 * a[x] - 5 * b[x] + 4 * c[x] - d[x]) * k * k + (3 * b[x] - a[x] - 3 * c[x] + d[x]) * k * k * k));
-}
 
 export class Tree {
   m = new Mesh();
@@ -394,7 +374,7 @@ export const BARK = {
   jungle: { layer: LAYER.barkSmooth, moss: 1, colour: hex('#A79C8E'), tile: 1.5, stretch: 1.2 },
   acacia: { layer: LAYER.barkOak, moss: 0.1, colour: hex('#947E69'), tile: 0.7, stretch: 1.2 },
   willow: { layer: LAYER.barkOak, moss: 1, colour: hex('#7C726A'), tile: 0.95, stretch: 1 },
-  palm: { layer: LAYER.barkPalm, moss: 0.05, colour: hex('#AE9A80'), tile: 0.8, stretch: 1.4 },
+  palm: { layer: LAYER.barkOak, moss: 0.05, colour: hex('#A89A86'), tile: 0.5, stretch: 2.2 },
   snag: { layer: LAYER.barkOak, moss: 0.9, colour: hex('#A69D90'), tile: 0.9, stretch: 1.5 },
 };
 
@@ -418,8 +398,6 @@ export const LEAF = {
   moss: { deep: hex('#47652A'), body: hex('#74903A'), tip: hex('#AEBD58') },
 };
 
-const ringed = <T>(r: () => number, n: number, off: number, f: (a: number, i: number) => T) => Array.from({ length: n }, (_, i) => f(off + (i + (r() - 0.5) * 0.45) / n * TAU, i));
-
 /** Limbs from the trunk's line to the under-heart of each mass, where its branches start. */
 function carry(t: Tree, line: readonly V3[], { r = 0.16, from = [0.45, 0.95], sides = 6, rise = 0.35 } = {}) {
   for (const b of t.masses) {
@@ -441,6 +419,7 @@ function maple(level: number, v: number, seed: number, H: number, leaf: Leaf | n
   const line = t.trunk({ height: H * 0.82, r0: 0.3, r1: 0.07, lean, wander: 0.5, roots: 4, flare: 1.0 });
   carry(t, line, { r: 0.12, from: [0.26, 0.96], rise: 0.25 });
   if (leaf) t.crown({ layers: [LAYER.maple, LAYER.maple2], ...leaf, per: 2.3, size: 0.98, flat: 0.9, hang: 0.35, bendTo: 0.3, through: 1.15 });
+  roots(t, line, 0.34);
   return t;
 }
 
@@ -458,6 +437,7 @@ const GROW: Record<TreeKind, (level: number, v: number) => Tree> = {
     const line = t.trunk({ height: H * 0.72, r0: 0.46, r1: 0.17, lean, wander: 0.35, roots: 5, flare: 1.7, flareH: 0.055, sides: 15, rings: 12 });
     carry(t, line, { r: 0.2, from: [0.36, 0.95], sides: 8 });
     t.crown({ layers: [LAYER.broad, LAYER.broad2], ...(v === 2 ? LEAF.oakWarm : LEAF.oak), per: 2.3, size: 1.05, wood: 0.026 });
+    roots(t, line, 0.5, 4);
     return t;
   },
   // The birch: slim pale stems, a tall loose crown the sky shows through, its sprays hanging.
@@ -559,6 +539,7 @@ const GROW: Record<TreeKind, (level: number, v: number) => Tree> = {
       const y1 = Math.max(0.9, y0 - 2.4 - r() * 3.4);
       hang(t, [c[0] + Math.cos(a) * R, y0, c[2] + Math.sin(a) * R], a, y0 - y1, (level === 2 ? 2.4 : 1.35) * (0.85 + 0.3 * r()), LAYER.willow, LEAF.willow, 0.25);
     }
+    roots(t, line, 0.52);
     return t;
   },
   // The palm: a long bowed trunk and a fountain of fronds.
@@ -568,7 +549,7 @@ const GROW: Record<TreeKind, (level: number, v: number) => Tree> = {
     t.H = H;
     const top = [Math.cos(a) * bow, H, Math.sin(a) * bow];
     const line = [[-Math.cos(a) * 0.1, -0.6, -Math.sin(a) * 0.1], [0, 0, 0], [Math.cos(a) * bow * 0.22, H * 0.34, Math.sin(a) * bow * 0.22], [Math.cos(a) * bow * 0.6, H * 0.7, Math.sin(a) * bow * 0.6], top];
-    t.tube(line, (u: number) => lerp(0.23, 0.13, u) + 0.16 * Math.exp(-Math.max(0, along(line, u)[1]) / 0.4), { sides: 9, rings: 11 });
+    palmTrunk(t, line, BARK.palm.colour);
     const n = [24, 15, 9][level];
     for (let i = 0; i < n; i++) {
       const b = i * 2.39996 + r() * 0.3, k = i / n, up = lerp(2.3, -0.1, k), L = 3.5 * (0.85 + 0.3 * r());
@@ -741,6 +722,7 @@ function conifer(level: number, v: number, snow: boolean) {
       }
     }
   }
+  if (!snow) roots(t, line, 0.36); // under the snow its boughs hide them
   return t;
 }
 
@@ -756,6 +738,7 @@ function scots(level: number, v: number) {
   const line = t.trunk({ height: H * 0.93, r0: 0.34, r1: 0.09, lean, wander: 0.4, roots: 5, flare: 0.9, flareH: 0.045, sides: 11, rings: 11, colour: (p) => mix3(BARK.pine.colour, hex('#C07A48'), smooth(H * 0.3, H * 0.7, p[1])) });
   carry(t, line, { r: 0.09, from: [0.5, 0.98], rise: 0.15 });
   t.crown({ layers: [LAYER.clump], deep: hex('#123B2C'), body: hex('#34694A'), tip: hex('#83A857'), per: 2.3, size: 0.84, lift: 0.75, hang: 0, flat: 0.1, inner: 0.2, through: 0.35, swing: 0.7, wood: 0.018 });
+  roots(t, line, 0.4);
   return t;
 }
 
@@ -791,7 +774,7 @@ function mushroom(kind: 'bigcap' | 'stool', level: number, v: number) {
   t.H = top * 1.3;
   const girth = big ? 0.42 + wide * 0.06 : wide * 0.3, lean = [(r() - 0.5) * top * 0.09, (r() - 0.5) * top * 0.09], [cx, cz] = lean as [number, number], under = top - deep, off = r() * TAU, wave = r() * TAU;
   const dark = times(skin, 0.42);
-  t.tube([[0, -0.35, 0], [cx * 0.1 + 0.05, top * 0.3, cz * 0.1], [cx * 0.55, top * 0.62, cz * 0.55], [cx, top - deep * 0.42, cz]], (u) => girth * (1.5 - 0.75 * smooth(0, 1, u * 2.4) + 0.12 * smooth(0, 1, u * 3 - 2)), { sides: big ? 22 : 9, rings: big ? 12 : 8, colour: (p) => mix3(mix3(hex('#A98F66'), STEM.colour, smooth(0, 1, p[1]! / Math.max(1, top * 0.4))), gill, smooth(0.02, 0.4, p[1]! / under)) });
+  t.tube([[0, -0.35, 0], [cx * 0.1 + 0.05, top * 0.3, cz * 0.1], [cx * 0.55, top * 0.62, cz * 0.55], [cx, top - deep * 0.3, cz]], (u) => girth * (1.5 - 0.75 * smooth(0, 1, u * 2.4) + 0.12 * smooth(0, 1, u * 3 - 2) + (big ? 0.3 : 0) * smooth(0.84, 1, u)), { sides: big ? 22 : 9, rings: big ? 12 : 8, colour: (p) => mix3(mix3(hex('#A98F66'), STEM.colour, smooth(0, 1, p[1]! / Math.max(1, top * 0.4))), gill, smooth(0.02, 0.4, p[1]! / under)) });
   // Its gills light the stem under them, and light runs up it in a few veins.
   for (let i = 0; i < m.count; i++) {
     const x = m.p[i * 3]!, y = m.p[i * 3 + 1]!, z = m.p[i * 3 + 2]!, h = clamp01(y / under), vein = Math.max(0, Math.sin(Math.atan2(z - cz * h, x - cx * h) * 4 + y * 0.9 + wave)) ** 3;
@@ -806,10 +789,10 @@ function mushroom(kind: 'bigcap' | 'stool', level: number, v: number) {
     const thin = smooth(0.62, 1, u), line = level ? 1 : lerp(1, streaks[s]!, smooth(0.08, 0.4, u)) * (s % 2 ? 1 - thin * 0.16 : 1);
     return [times(mix3(mix3(dark, skin, smooth(0, 0.42, u)), rim, thin), line), lerp(1, 0.86, u), thin * thin * (s % 2 && !level ? 0.24 : 0.46)];
   }, S, R, { tile: 0.8 });
-  // Its gills, from the rim in to the stem: every other one is short, and between two it is deep and dark.
+  // Its gills, from the rim in to the stem and a little way down it, all to one height: every other one is short, and between two it is deep and dark.
   const n = [big ? 176 : 104, big ? 72 : 40, 16][level]!, from = dome(1, 0), hang = level === 2 ? 0 : wide * 0.05, rise = (under + deep * 0.62 - from[1] + 0.12 * deep) * 0.8;
   const edge = (u: number, s: number) => (level === 2 ? (s % 2 ? 0.25 : 0.75) : s % 2 ? 0 : s % 4 ? 1 - smooth(0.3, 0.55, u) : 1);
-  turned(t, cx, cz, (u, a, s) => { const [r0, y0] = dome(1, a); return [lerp(r0 * 0.985, girth * 0.78, u), y0 + smooth(0, 1, u * 1.6) * rise + hang * (0.45 - edge(u, s)) * smooth(0, 0.16, u)]; }, (u, s) => {
+  turned(t, cx, cz, (u, a, s) => { const [r0, y0] = dome(1, a); return [lerp(r0 * 0.985, girth * 0.78, u), lerp(y0, from[1], u) + (smooth(0, 1, u * 1.6) - 0.3 * smooth(0.66, 1, u)) * rise + hang * (0.45 - edge(u, s)) * smooth(0, 0.16, u)]; }, (u, s) => {
     const e = edge(u, s);
     return [mix3(times(gill, 0.42), gill, e), lerp(0.42, 0.92, e) * lerp(1, 0.7, u), lerp(0.3, lerp(0.66, 1, u * u), e)];
   }, n, [6, 4, 1][level]!, { inside: true, v: [(under + wide) / RUN, under / RUN] });
@@ -841,7 +824,7 @@ function mushroom(kind: 'bigcap' | 'stool', level: number, v: number) {
 
 /** Threads that hang from the rim of a cap at `from(angle)`, up to `longest` metres of them, each a strip that is seen from every side and a drop of light at its end. They go with the wind. */
 function threads(t: Tree, n: number, from: (a: number) => V3, longest: number, colour: V3, v: number) {
-  const { m, r, level } = t, wide = level ? 0.034 : 0.015, parts = level ? 2 : 4;
+  const { m, r, level } = t, wide = level ? 0.034 : 0.015, parts = level ? 2 : 3;
   let a = r() * TAU;
   for (let i = 0; i < n; i++) {
     // They come in companies, long in their middle.
@@ -852,8 +835,9 @@ function threads(t: Tree, n: number, from: (a: number) => V3, longest: number, c
       for (let k = 0; k <= parts; k++) { const u = k / parts, p: V3 = [top[0], top[1] - long * u, top[2]]; for (const d of [-1, 1]) m.vert(add(p, side, d), out, d, u * long, colour, 0.9, sway(u), LAYER.barkSmooth, 0, 0, lerp(0.25, 0.6, u)); }
       for (let k = 0; k < parts; k++) { const o = first + k * 2; m.i.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
     }
-    const size = (level ? 0.07 : 0.045) * (0.7 + 0.7 * r()), y = top[1] - long, first = m.count, ring = 4;
-    m.vert([top[0], y + size * 1.7, top[2]], [0, 1, 0], 0, v, colour, 1, sway(1), LAYER.barkSmooth, 0, 0, 1);
+    // The drop at its end, round from below: of four sides it was a small cube of light.
+    const size = (level ? 0.07 : 0.045) * (0.7 + 0.7 * r()), y = top[1] - long, first = m.count, ring = 6;
+    m.vert([top[0], y + size * 1.9, top[2]], [0, 1, 0], 0, v, colour, 1, sway(1), LAYER.barkSmooth, 0, 0, 1);
     for (let s = 0; s < ring; s++) { const b = (s / ring) * TAU; m.vert([top[0] + Math.cos(b) * size, y, top[2] + Math.sin(b) * size], [Math.cos(b), 0, Math.sin(b)], 0, v, colour, 1, sway(1), LAYER.barkSmooth, 0, 0, 1); }
     m.vert([top[0], y - size, top[2]], [0, -1, 0], 0, v, colour, 1, sway(1), LAYER.barkSmooth, 0, 0, 1);
     for (let s = 0; s < ring; s++) { const o = first + 1 + s, e = first + 1 + ((s + 1) % ring); m.i.push(first, e, o, first + ring + 1, o, e); }

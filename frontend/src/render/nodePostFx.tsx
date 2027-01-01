@@ -425,6 +425,8 @@ const AIR_SCALE = 0.6;
 const AIR_ALONE = 0.5;
 /** How bright air with the light on it is, a share of that light. */
 const AIR_LIT = 0.3;
+/** And by moonlight so much of that: as thick as by day it lay on a dark rock thirty metres off like milk. */
+const MOONLIT = 0.45;
 /** The light on the air (airLight.ts), its gate and its colour. */
 function airOf(world: WorldAndHandsPassNode, camera: THREE.PerspectiveCamera, still: boolean) {
   const on = uniform(0).setName('airOn'), colour = uniform(new THREE.Color());
@@ -436,6 +438,7 @@ export function driveAir({ on, colour, pass }: ReturnType<typeof airOf>, thick: 
   on.value = thick > 0.02 ? thick : 0;
   colour.value.copy(keyColor).multiplyScalar(keyIntensity * AIR_LIT);
   pass.follow(camera as THREE.PerspectiveCamera, keyDir, colour.value, keyIsMoon, shafts, seconds);
+  if (keyIsMoon) colour.value.multiplyScalar(MOONLIT); // (its beams keep theirs)
 }
 
 /** The chain's live values. */
