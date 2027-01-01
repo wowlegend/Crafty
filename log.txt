@@ -1,0 +1,19 @@
+[50s] starting iPhone 17 Pro Max, iOS 26.5
+[199s] iPhone 17 Pro Max simulator, iOS 26.5
+[241s] title-upright: a page of 440,796, 440,796 seen of a screen of 440,956, edges 0,0,0,0; nothing wrong
+[366s] in the world
+[367s] play-upright: a page of 440,796, 440,796 seen of a screen of 440,956, edges 0,0,0,0; nothing wrong
+[396s] turned sideways
+[407s] play-sideways: a page of 956,330, 956,330 seen of a screen of 440,956, edges 0,62,20,62; nothing wrong
+[434s] bag-sideways: a page of 956,330, 956,330 seen of a screen of 440,956, edges 0,62,20,62; nothing wrong
+[442s] before: WebContent 5682 (661 MB), MobileSafari 3891 (157 MB), GPU 3907 (87 MB), WebContent 6350 (20 MB), WebContent 5267 (11 MB), WebContent 3904 (10 MB)
+::error title=In an iPhone's Safari::went wrong in the page: request failed: 404 /api/hero
+[442s] the page is dropped, and loaded again
+[456s] it answers 14 s later: WebContent 5682 (989 MB), MobileSafari 3891 (194 MB), GPU 3907 (91 MB), WebContent 6350 (16 MB), WebContent 5267 (10 MB), WebContent 3904 (9 MB)
+[461s] Safari dropped the page, and the game went on 0.0 m from where the hero stood
+[465s] dropped-and-on: a page of 956,330, 956,330 seen of a screen of 440,956, edges 0,62,20,62; nothing wrong
+[472s] another app is in front for 20 s
+[598s] no answer; it last asked for something to do 118 s ago; MobileSafari 3891 (164 MB), GPU 3907 (26 MB), WebContent 3904 (7 MB)
+[721s] Safari let the page go meanwhile and shows its own start page
+
+1 wrong in an iPhone's Safari
