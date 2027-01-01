@@ -1,6 +1,6 @@
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import {
-  attribute, uniform, varying, uv, vec2, vec3, vec4, float, floor, fract, sin, cos, mix, max, abs, length, normalize, cross, smoothstep,
+  attribute, uniform, varying, uv, vec2, vec3, vec4, float, floor, fract, sin, cos, mix, max, abs, length, normalize, cross, smoothstep, fwidth,
   select, step, exp, positionGeometry, cameraPosition, cameraProjectionMatrix, cameraViewMatrix, screenSize, dot,
 } from 'three/tsl';
 import * as THREE from 'three';
@@ -237,11 +237,11 @@ function drifters(name: string, count: number, { box, size, drop, drift, sway = 
   const c = cos(spin);
   const n = sin(spin);
   const flip = tumble ? cos(spin.mul(1.7).add(seed.x.mul(9))).mul(0.8).add(0.25) : flap ? abs(sin(u.time.mul(flap).mul(seed2.x.mul(0.5).add(0.75)).add(seed.x.mul(50)))).mul(0.9).add(0.1) : float(1);
-  // A leaf turns over about its own length and thins to a line with a point at either end, and wings fold about the body: never about the screen's height.
-  const lie = tumble ? vec2(positionGeometry.x, positionGeometry.y.mul(flip)) : flap ? vec2(positionGeometry.x.mul(flip), positionGeometry.y) : positionGeometry.xy;
+  // A leaf turns over about its own length and thins to a line with a point at either end, and wings fold about the body, which is seen at any slant: never about the screen's height.
+  const lie = tumble ? vec2(positionGeometry.x, positionGeometry.y.mul(flip)) : flap ? vec2(positionGeometry.x.mul(flip), positionGeometry.y.mul(seed2.y.mul(0.55).add(0.45))) : positionGeometry.xy;
   const q = tumble || flap ? vec2(lie.x.mul(c).sub(lie.y.mul(n)), lie.x.mul(n).add(lie.y.mul(c))) : lie;
   const m = see(params);
-  m.vertexNode = project((gleam ? vec3(image.x, SEA_LEVEL + 0.06, image.y) : at).add(right.mul(q.x).mul(s)).add(up.mul(q.y).mul(s)));
+  m.vertexNode = project((gleam ? vec3(image.x, SEA_LEVEL + 0.06, image.y) : flap ? at.sub(vec3(0, flip.mul(0.05), 0)) : at).add(right.mul(q.x).mul(s)).add(up.mul(q.y).mul(s)));
   const vThere = varying(there.mul(amount), `v${name}`);
   const vSeed = varying(vec4(seed2.x, seed2.y, dot(toEye, normalize(u.sun)), flip), `s${name}`);
   m.colorNode = paint(uv().sub(0.5).mul(2), vThere, vSeed);
@@ -324,20 +324,23 @@ const embers = (count: number) => drifters('embers', count, {
 const lobe = (x: Float, y: Float, turn: number, long: number, wide: number, narrow: number) => {
   const u = x.mul(Math.cos(turn)).add(y.mul(Math.sin(turn))).div(long), v = y.mul(Math.cos(turn)).sub(x.mul(Math.sin(turn)));
   const half = u.max(0).pow(narrow).mul(float(1).sub(u.clamp(0, 1).pow(5)).max(0).sqrt()).mul(wide);
-  return { u, v: v.div(half.max(0.02)), there: smoothstep(1.06, 0.92, abs(v).div(half.max(0.02))).mul(step(0, u)).mul(step(u, 1)) };
+  const out = abs(v).div(half.max(0.02)).toVar();
+  return { u, v: v.div(half.max(0.02)), there: float(1).sub(out).div(fwidth(out).clamp(0.04, 1.2)).add(0.5).clamp(0, 1).mul(step(0, u)).mul(step(u, 1)) }; // its edge is a pixel wide, however far off it flies
 };
 const wings = (count: number) => drifters('wings', count, {
   box: [20, 20, 20], clear: [1, 2.4], size: [0.13, 0.08], drop: 0, drift: 0.12, sway: [1.5, 0.8], flap: 13, hug: [0.7, 2.2], wants: (s) => s.sunny * countryNow.wings,
   paint: (q, a, s) => {
-    const x = abs(q.x).toVar(), y = q.y, fore = lobe(x, y.sub(0.06), 0.66, 1.16, 0.5, 0.75), hind = lobe(x, y.add(0.02), -0.74, 0.9, 0.52, 0.6), body = length(vec2(q.x.div(0.055), y.sub(0.02).div(0.4)));
+    const x = abs(q.x).toVar(), y = q.y, fore = lobe(x, y.add(0.02), 0.62, 1.2, 0.6, 0.62), hind = lobe(x, y.add(0.02), -0.72, 0.84, 0.6, 0.5), body = length(vec2(q.x.div(0.055), y.sub(0.02).div(0.4)));
     const on = fore.there, out = mix(hind.u, fore.u, on), v = mix(hind.v, fore.v, on);
     // White, orange, blue and red ones.
     const orange = step(0.3, s.x), blue = step(0.55, s.x), red = step(0.8, s.x), hue = mix(mix(vec3(0.96, 0.94, 0.8), vec3(1, 0.42, 0.03), orange), mix(vec3(0.05, 0.36, 1), vec3(0.9, 0.12, 0.1), red), blue);
     // Dark along the edge and thinly down the veins, with a row of pale dots in the dark; a white one has only its tips dipped in grey.
     const rim = smoothstep(0.7, 0.9, out.max(abs(v).mul(0.86))), veins = smoothstep(0.2, 0.04, abs(fract(v.mul(1.9).add(0.5)).sub(0.5))).mul(smoothstep(0.25, 0.6, out)).mul(0.5), dots = smoothstep(0.2, 0.08, length(vec2(out.sub(0.87).mul(4), fract(v.mul(2.4)).sub(0.5))));
-    const dark = mix(smoothstep(0.72, 1, out).mul(on).mul(0.7), rim.max(veins), orange), bright = mix(hue.mul(0.62), hue, smoothstep(0, 0.5, out));
-    const tone = mix(mix(bright, vec3(0.035, 0.028, 0.03), dark), vec3(1, 0.96, 0.88), dots.mul(orange).mul(0.85));
-    return vec4(mix(tone, vec3(0.05, 0.04, 0.03), smoothstep(1, 0.7, body)).mul(u.air.mul(0.5).add(u.sunlight.mul(0.75))), fore.there.max(hind.there).max(smoothstep(1, 0.75, body)).mul(a));
+    // From where a wing is a few pixels its veins and dots are one tone: each drawn for itself, they were a ragged rim of black and white.
+    const near = smoothstep(0.24, 0.1, fwidth(q.y));
+    const dark = mix(smoothstep(0.72, 1, out).mul(on).mul(0.7), mix(smoothstep(0.5, 1.1, out).mul(0.5), rim.max(veins), near), orange), bright = mix(hue.mul(0.62), hue, smoothstep(0, 0.5, out));
+    const tone = mix(mix(bright, vec3(0.035, 0.028, 0.03), dark), vec3(1, 0.96, 0.88), dots.mul(orange).mul(0.85).mul(near));
+    return vec4(mix(tone, vec3(0.05, 0.04, 0.03), smoothstep(1, 0.7, body)).mul(u.air.mul(0.5).add(u.sunlight.mul(mix(0.25, 0.9, s.w)))), fore.there.max(hind.there).max(smoothstep(1, 0.75, body)).mul(a));
   },
 });
 // Lights over a swamp, that go out as one comes near. There by day too, hardly seen.
