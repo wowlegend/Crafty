@@ -471,6 +471,7 @@ const EN = {
     'deny.riftSheds': 'Nothing set down on the Rift\u2019s rock stays there.',
     'deny.roadSheds': 'The wind takes whatever is set down up here.',
     'deny.iceSheds': 'This ice is too smooth: nothing set down on it stays.',
+    'deny.iceHolds': 'No pick gets through this ice, or to what lies under it.',
     'credits.title': 'Credits',
     'credits.button': 'Credits',
     'credits.fonts_heading': 'Fonts',

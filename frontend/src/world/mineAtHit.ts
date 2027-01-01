@@ -11,6 +11,7 @@ import { notifyCommon, notifyDenied } from '../store/denyToast.ts';
 import { GameMethods } from '../GameMethods.ts';
 import { newTake, pay, recordTaken, undone, type TakeId } from './handPay.ts';
 import { net } from '../net/company.ts';
+import { waveOver } from './standingWaveHere.ts';
 import { holdBlock } from '../input/inHand.ts';
 import type { BuildRayHit } from './buildRay.ts';
 import type { EditCells } from './cellEdits.ts';
@@ -53,6 +54,8 @@ export function mineAtHit(h: Hit | null, { post, editCells, playBreak }: { post(
 
     if (net.common?.(tx, tz, h.onGrown || h.sapling ? undefined : ty)) { notifyCommon(tx, tz, true); return Promise.resolve(0); }
     if (ty <= 0) { notifyDenied('world-floor'); return Promise.resolve(0); }
+    // The pick's ray goes through what is drawn on the land, its ice too. A block somebody put there before it stood is theirs to take.
+    if (waveOver(tx, ty, tz) && !((store.worldBlocks?.get(h.targetCoords) ?? 0) > 0)) { notifyDenied('ice-holds'); return Promise.resolve(0); }
     // A mission's stone (missions/) never gives. A block the player put where its sand or its crust was is theirs to take.
     let ward = GameMethods.mission?.ward(tx, ty, tz);
     if (ward !== 'stone' && (store.worldBlocks?.get(h.targetCoords) ?? 0) > 0) ward = null;
