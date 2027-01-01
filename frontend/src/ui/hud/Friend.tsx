@@ -16,7 +16,7 @@ import { getInput } from '../../input/inputState.ts';
 import { onTap } from '../../input/touchTap.ts';
 import type { GameState } from '../../store/gameState.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
-import { inTrouble } from '../../store/words.ts';
+import { inTrouble, spokenTo } from '../../store/words.ts';
 import { comesAlong, named } from '../../world/squadChoices.ts';
 import { useFriendNews } from '../friendNews.ts';
 import { kindName } from '../../game/creatureName.ts';
@@ -60,7 +60,7 @@ function along(): boolean {
   return true;
 }
 
-const calm = (s: GameState) => !inTrouble() && !useWonGear.getState().up && !useCratesWon.getState().all.length && !useWonderNews.getState().up && useShownNotices.getState().notices.every((n) => n.type === 'loot') && !s.missionCard && !s.spineCard && !s.missionShot && !s.coach && !s.fishing;
+const calm = (s: GameState) => !inTrouble() && !useWonGear.getState().up && !useCratesWon.getState().all.length && !useWonderNews.getState().up && useShownNotices.getState().notices.every((n) => n.type === 'loot') && !spokenTo(s);
 
 export function FriendCard() {
   const t = useT(), keys = useHudMode() === 'keys', { up } = useFriendNews();

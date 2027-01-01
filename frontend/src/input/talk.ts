@@ -19,6 +19,7 @@ import { npcName } from '../i18n/npcName.js';
 import { t } from '../i18n/i18n.ts';
 import { landmarkAt } from '../world/shrines.js';
 import { SHRINE_START_M } from '../game/frontier.ts';
+import { pikeSays } from '../game/hearsay.ts';
 import { goalOf } from '../game/road.ts';
 import { nightAwaits, roadLine } from '../world/roadLine.ts';
 import { act, worldHears } from '../net/role.ts';
@@ -199,10 +200,13 @@ export function talkToNearest(store: GameState): Told | null {
   if (store.coach) return store.openNearbyChest?.() ? 'chest' : null; // a new player's first fight: nobody stops to chat
   if (asksHowDeep(store, playerPoint(store.gameCamera?.position))) { store.setShowDark(true); return 'deep'; }
   const villager = listens(store);
+  // One of their own creatures, nearer the middle of their view than any neighbour (pets/creaturePat.ts).
+  if (villager && GameMethods.mission?.pat?.use()) return 'mission';
   if (!villager) {
     if (store.openNearbyChest?.()) return 'chest';
     if (holdIfNear(store)) return 'hold';
     if (GameMethods.fishing?.use()) return 'fish';
+    if (GameMethods.mission?.pat?.use()) return 'mission';
     return GameMethods.shoulders?.use() ? 'carry' : null;
   }
   villager.speaksUntil = worldNow() + 2800;
@@ -232,7 +236,7 @@ export function talkToNearest(store: GameState): Told | null {
   if (villager.role === 'guide') {
     const goal = goalOf(store);
     if (goal === 'free') store.addNotification?.('notice.guideThanks', 'quest', { vars: { who }, each: true });
-    else store.addNotification?.('notice.guideHint', 'quest', { vars: { who, line: { key: roadLine(store) ?? (goal ? 'path.fire' : 'notice.tip.goal') } }, each: true });
+    else store.addNotification?.('notice.guideHint', 'quest', { vars: { who, line: { key: pikeSays(store, roadLine(store) ?? (goal ? 'path.fire' : 'notice.tip.goal')) } }, each: true });
     return 'hint';
   }
   store.setShowTradingInterface(true);
@@ -240,7 +244,7 @@ export function talkToNearest(store: GameState): Told | null {
 }
 
 /** `act` is what a press does, a mission's own word for it among them; `line` the words that say it, where it is no villager's. */
-interface Offer { act: string; line?: string; vars?: { boss: CallStone['name']; n: number }; role?: NeighbourRole; who?: string; id?: Mob['id'] }
+interface Offer { act: string; line?: string; vars?: { boss: CallStone['name']; n: number }; role?: NeighbourRole; who?: string; called?: string; id?: Mob['id'] }
 /** What a press would do from here, in talkToNearest's own order; null when it would do nothing. */
 export function actNear(store: GameState): Offer | null {
   const p = playerPoint(store.gameCamera?.position);
@@ -262,11 +266,12 @@ export function actNear(store: GameState): Offer | null {
   if (GameMethods.crateNear?.(true)) return { act: 'crate' };
   if (store.coach) return chestInReach(store.treasureChestsList, store.playerPosition) ? { act: 'chest' } : null;
   if (asksHowDeep(store, p)) return { act: 'deep' };
-  const v = listens(store);
-  if (v) return { act: 'talk', role: v.role, who: v.npcName, id: v.id };
+  const v = listens(store), called = GameMethods.mission?.pat?.offer(), pat: Offer | null = called ? { act: 'mate', line: 'act.mate', called } : null;
+  if (v) return pat ?? { act: 'talk', role: v.role, who: v.npcName, id: v.id };
   if (chestInReach(store.treasureChestsList, store.playerPosition)) return { act: 'chest' };
   if (!store.shrineHold && unlitShrineNear(p, store.litShrines)) return { act: 'hold' };
   if (store.fishPrompt) return { act: 'fish' };
+  if (pat) return pat;
   const mate = GameMethods.shoulders?.offer();
   if (mate) return { act: 'carry', ...mate };
   return atDoused(store) ? { act: 'kindle' } : null; // mid-fight, where a press says why not yet (talk below)
@@ -276,7 +281,7 @@ export function actNear(store: GameState): Offer | null {
 export const talkIsTaken = (store: GameState): boolean => {
   if (!playerPoint(store.gameCamera?.position)) return true;
   const a = actNear(store)?.act ?? 'fish';
-  return a === 'carry' ? !!GameMethods.shoulders?.full() : a !== 'fish'; // a friend beside them waits for the water as for a chest
+  return a === 'carry' ? !!GameMethods.shoulders?.full() : a !== 'fish' && a !== 'mate'; // a friend beside them, or a creature of theirs, waits for the water as for a chest
 };
 
 /** Whether talking opened a panel, which then has the input. */

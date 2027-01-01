@@ -33,6 +33,7 @@ import { climbOffer, climbOn } from '../pets/creatureRide.ts';
 import { installFriendFilm } from '../pets/friendFilm.ts';
 import { callFromHome, homeOffer } from '../pets/homeCreatures.ts';
 import { littleOffer, strokeLittle } from '../pets/littleOnes.ts';
+import { comesToHand, patMate, patOffer } from '../pets/creaturePat.ts';
 import { catOffer, forgetHens, installAnimals, strokeCat, swingAtHens } from '../pets/villageAnimals.ts';
 import { tansySees } from '../pets/villageChild.ts';
 import { familyOffer, forgetFamily, talkToFamily } from '../pets/villageFamily.ts';
@@ -160,6 +161,7 @@ export function makeMissions(deps: MissionDeps<GameState>) {
     use: () => !awake() ? pale.use() || secrets.own.use() || touchPet() || strokeLittle() || strokeCat() || callFromHome() || talkToFamily() || climbOn() : all.some((run) => run.use?.()) || pale.use() || again.use() || secrets.use() || (ring.onWay() && ring.use()) || touchPet() || strokeLittle() || strokeCat() || callFromHome() || talkToFamily() || climbOn() || ring.use(),
     /** What `use` would do, in its order. At a call stone nothing: its words name the boss, and input/talk.ts says them. */
     offer: () => { if (!awake()) return pale.offer() ?? secrets.own.offer() ?? petOffer() ?? littleOffer() ?? catOffer() ?? homeOffer() ?? familyOffer() ?? climbOffer(); for (const run of all) { const line = run.offer?.(); if (line) return line; } if (getState().callStone) return null; return pale.offer() ?? secrets.offer() ?? (ring.onWay() ? ring.offer() : null) ?? petOffer() ?? littleOffer() ?? catOffer() ?? homeOffer() ?? familyOffer() ?? climbOffer() ?? ring.offer(); },
+    pat: { offer: patOffer, use: patMate, comes: comesToHand },
     stones: again.stones,
     cast: (el, at, dir) => { if (!story.away) for (const run of all) run.cast?.(at, dir); secrets.cast(el, at, dir); },
     air: secrets.air, lift: secrets.lift, soft: secrets.soft, carry: (p) => pale.carry(p) ?? secrets.carry(p), leave: secrets.leave, slings: () => missionRuns().lanterns?.slings?.() ?? false,

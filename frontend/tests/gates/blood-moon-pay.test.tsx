@@ -3,6 +3,7 @@
 // WHAT A BLOOD MOON PAYS, through the real kill path, the real pickups and the real store: every coin and crate comes out
 // of a monster the player had a hand in, each lord's crate reaches the bag whatever happens to it, and a night spent
 // hiding pays nothing. The frames are stepped by hand, as in pools-with-lifetimes-gates.
+import { EAGER } from '../../src/night/crateHops.ts';
 import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from 'vitest';
 import React from 'react';
 import { render, renderHook, act, cleanup } from '@testing-library/react';
@@ -115,11 +116,14 @@ describe('beating the blood moon\'s monsters', () => {
     strike(lord);
     expect(keys()).toContain('notice.blood.lordFell');
     expect(lying()).toHaveLength(1);
-    run(3);
+    run(1.3);
     expect(voices.filter((v) => v === 'crateThud')).toHaveLength(1);
-    expect(lying(), 'the crate did not wait to be walked over').toHaveLength(1);
+    const far = Math.hypot(lying()[0].position.x, lying()[0].position.z);
+    run(8);
+    expect(lying(), 'the crate did not wait for a blow').toHaveLength(1);
     const at = lying()[0].position;
     expect(at.y).toBe(GROUND);
+    expect(Math.hypot(at.x, at.z), 'left lying, it hops to its player').toBeLessThan(Math.min(far, EAGER.nearM + 0.01));
     stand(at.x, at.z);
     run(0.2);
     expect([lying().length, bagged(), S().cratesOut], 'it was picked up by walking over it').toEqual([1, 0, 1]);

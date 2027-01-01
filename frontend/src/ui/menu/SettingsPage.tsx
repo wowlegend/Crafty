@@ -6,7 +6,6 @@ import { Button, Icon, Slider, Toggle } from '../primitives/index.ts';
 import type { IconName } from '../primitives/Icon.tsx';
 import { switchWorld, tabNote } from '../../game/worldBoot.ts';
 import { sessionStore } from '../../game/worldSwitch.ts';
-import { replayOnboardingTips } from '../../game/onboardingTips.ts';
 import { ViewRow } from '../viewChoice.tsx';
 import { setView, useView } from '../../fight/viewPick.ts';
 import { onGlass } from '../../input/hands.ts';
@@ -70,8 +69,7 @@ export const SettingsPanel = React.memo(({ onClose, showStats, setShowStats }: {
         <div className="menu-col settings-links" style={{ gap: 8 }}>
           <Button variant="primary" size="lg" className="w-full" onClick={onClose} data-testid="settings-resume">{t(s.playing ? 'ui.resume' : 'set.back')}</Button>
           {s.playing && link('camera', t('controls.picture'), () => void takePicture(), 'settings-picture')}
-          {link('keyboard', t('panel.controls'), () => openOnly('showControls'), 'settings-controls')}
-          {s.playing && link('compass', t('set.howTo'), () => { onClose(); replayOnboardingTips(useGameStore.getState().addNotification); }, 'settings-how')}
+          {link('keyboard', t('set.howTo'), () => openOnly('showControls'), 'settings-controls')}
           {s.playing && link('heart', t('menu.friends'), () => { openOnly(null); useGameStore.getState().setShowFriends(true); }, 'settings-friends')}
           {link('globe', t('menu.worlds'), () => openOnly('showWorldManager'), 'settings-worlds')}
           {link('scroll', t('credits.button'), () => openOnly('showCredits'), 'settings-credits')}

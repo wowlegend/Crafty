@@ -37,10 +37,12 @@ it('the cat can be stroked by who stands before it and looks at it, and is glad 
   stand(cat.x + 1.2, cat.z, -1, 0);
   run(0.1);
   expect(catOffer()).toBe('act.stroke');
-  // Somebody behind it, dead ahead, is who they mean; somebody to the side is not.
-  const at = { x: cat.x - 1.5, y: 52.5, z: cat.z + 0.01 }, bram = ecs.add({ id: 9001, type: 'villager', isMob: true, health: 10, role: 'merchant', position: at } as never);
+  // Somebody right by it, dead ahead, is who they mean; somebody to the side, or well behind it, is not.
+  const at = { x: cat.x - 0.4, y: 52.5, z: cat.z + 0.01 }, bram = ecs.add({ id: 9001, type: 'villager', isMob: true, health: 10, role: 'merchant', position: at } as never);
   stand(cat.x + 1.2, cat.z + 0.3, -1, 0);
   expect(catOffer()).toBe(null);
+  at.x = cat.x - 1.5;
+  expect(catOffer()).toBe('act.stroke');
   at.z = cat.z + 2.6;
   expect(catOffer()).toBe('act.stroke');
   ecs.remove(bram);

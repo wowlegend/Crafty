@@ -11,7 +11,7 @@ import { useWish } from './wish.ts';
 import { Compass, type CompassSources } from '../Compass.tsx';
 
 /** A line about a button of the mouse has its picture before it. */
-const BUTTON: Partial<Record<Line, string>> = { 'coach.strike': 'LMB', 'coach.cast': 'RMB' };
+const BUTTON: Partial<Record<Line, string>> = { 'coach.strike': 'LMB', 'coach.cast': 'RMB', 'coach.brute': 'Shift' };
 
 /** What to do now, one thing: in a run of the Rift or a new player's first fight, theirs; on the ground of a place that leads
  *  (game/road.ts ground), by the Rift's light, or in a place that is done and has to be got out of, its next step (missions/hud.tsx); else

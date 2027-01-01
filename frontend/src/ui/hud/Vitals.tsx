@@ -3,6 +3,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { settled } from '../../game/road.ts';
+import { entityName } from '../../game/creatureName.ts';
+import { EVENTS, on } from '../../game/eventBus.ts';
+import { whoStruck } from '../../game/whoStruck.ts';
 import { useGameStore } from '../../store/useGameStore.jsx';
 import { choicesNow } from '../../powers/book.ts';
 import { dryFor } from '../../powers/build.ts';
@@ -121,12 +124,34 @@ export const EarnedPowers = React.memo(function EarnedPowers() {
   ));
 });
 
+/** A blow that takes so much of the whole health says whose it was, for so long. A player who read everything lost a third of his at a time and never saw to whom (playtest, 31 Dec 2026). */
+const HEAVY = 0.14, SAID_MS = 2000;
+function HurtBy() {
+  const t = useT(), [by, setBy] = useState<{ who: string; at: number } | null>(null);
+  useEffect(() => {
+    let was = useGameStore.getState().playerHealth, lost = 0, id: ReturnType<typeof setTimeout> | undefined;
+    const offs = [
+      useGameStore.subscribe((s) => { if (s.playerHealth !== was) { lost = was - s.playerHealth; was = s.playerHealth; } }),
+      on(EVENTS.playerHurt, (key) => {
+        const it = lost >= useGameStore.getState().maxHealth * HEAVY ? whoStruck(key) : null;
+        if (!it) return;
+        setBy({ who: 'type' in it ? entityName(t, it) : t('boss.dragon'), at: performance.now() });
+        clearTimeout(id);
+        id = setTimeout(() => setBy(null), SAID_MS);
+      }),
+    ];
+    return () => { clearTimeout(id); for (const off of offs) off(); };
+  }, [t]);
+  return by && <div key={by.at} className="hurt-by halo" data-testid="hurt-by">{t('hud.hurtBy', { who: by.who })}</div>;
+}
+
 export const Vitals = () => {
   const { mana, maxMana, playerHealth, maxHealth } = useGameStore(useShallow((s) => ({ mana: s.mana, maxMana: s.maxMana, playerHealth: s.playerHealth, maxHealth: s.maxHealth })));
   const t = useT();
   const mode = useHudMode(), keys = mode === 'keys';
   return (
     <div data-testid="stat-stack" className="vitals">
+      <HurtBy />
       <EmberFire />
       <div className="vitals-bars">
         <div data-testid="powers" className="powers empty:hidden"><FrostCharge /><Elements keys={keys} /><EarnedPowers /></div>

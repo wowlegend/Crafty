@@ -647,6 +647,45 @@ const breaking = ({ S, store, ms }) => {
   C.said.push(`${Math.round(ms)} ${it.id} ${it.strike?.n ?? 0} ${it.strike?.won.weapon.name ?? ''}`);
 };
 
+/** What a new player's first evening holds: a crate won far off comes hopping to its player and is struck open, and a creature of theirs comes to the hand that waits for it. */
+const evening = async ({ S, store, use }) => {
+  const [{ mobsQuery, alliesQuery, cratesQuery, ecs }, { loadCreatures }, { GameMethods }] = await Promise.all(['/src/ecs/world.ts', '/src/creatures/creatureLoader.ts', '/src/GameMethods.ts'].map(use));
+  await loadCreatures();
+  for (const e of [...mobsQuery.entities]) if (!e.isNPC) ecs.remove(e);
+  store.setState((s) => ({ ambientGroups: { place: () => null }, _spawnTime: 0, level: 5, controlsSeen: true, controlsCardDone: true, squad: [{ type: 'jackalumen', wins: 3 }], inventory: { ...s.inventory, blocks: { ...s.inventory.blocks, 'Weapon Crate': 1 } }, crates: { opened: 4, gift: false, rare: 0, legendary: 0, mythic: 0, owed: ['legendary'] } }));
+  const rb = S().playerRigidBodyRef.current, cam = S().gameCamera, x = -1, z = 19;
+  rb.setTranslation({ x, y: S().getMobGroundLevel(x, z) + 1.2, z }, true); rb.setLinvel?.({ x: 0, y: 0, z: 0 }, true);
+  cam.rotation.order = 'YXZ'; cam.rotation.set(-0.1, 0, 0);
+  window.__evening = { mobs: mobsQuery, allies: alliesQuery, crates: cratesQuery, GameMethods, ecs, said: [] };
+  window.__film.told = () => JSON.stringify({ said: window.__evening.said, at: rb.translation(), allies: [...alliesQuery.entities].map((a) => [a.type, a.position.x, a.position.z]) });
+};
+const evenings = ({ S, ms }) => {
+  const C = window.__evening, s = S(), cam = s.gameCamera, p = s.playerRigidBodyRef.current.translation(), dt = Math.min(0.1, Math.max(0, ms - (C.ms ?? 0)) / 1000); C.ms = ms;
+  for (const e of [...C.mobs.entities]) if (!e.isNPC && !e.passive) C.ecs.remove(e);
+  if (ms < 1) return;
+  const look = (to, k = 2.4, pitch = -0.12, by = 0.3) => { const off = Math.atan2(-(to.x - p.x), -(to.z - p.z)) + by - cam.rotation.y, d = Math.atan2(Math.sin(off), Math.cos(off)); cam.rotation.y += d * Math.min(1, dt * k); cam.rotation.x += (pitch - cam.rotation.x) * Math.min(1, dt * k); return Math.abs(d); };
+  if (!C.laid && ms > 300) {
+    C.laid = true; C.said.push(`laid ${C.GameMethods.layCrates()}`);
+    for (const c of C.crates.entities) { c.position.x = p.x + 5; c.position.z = p.z - 9.5; c.position.y = s.getMobGroundLevel(p.x + 5, p.z - 9.5) + 1.4; }
+  }
+  if (C.down && ms > C.down + 60) { s.releasePrimary('mouse'); C.down = 0; }
+  const all = [...C.crates.entities], it = all[0], far = it && Math.hypot(it.position.x - p.x, it.position.z - p.z), burst = it?.strike?.burstAt !== undefined;
+  if (burst && !C.open) { C.open = ms; C.said.push(`open ${Math.round(ms)}`); }
+  if (!C.open || ms < C.open + 3800) {
+    if (!it) return;
+    const off = look(it.position);
+    if (burst || C.down || off > 0.3 || far > 2.7 || it.hop || ms < (C.next ?? 0)) return;
+    s.pressPrimary(0, 'mouse'); C.down = ms; C.next = ms + 620; C.said.push(`blow ${Math.round(ms)} ${far.toFixed(1)}`);
+    return;
+  }
+  const pal = [...C.allies.entities][0], offer = C.GameMethods.mission?.pat?.offer?.();
+  if (!pal) return;
+  look(pal.position, 2.4, -0.16, C.pat ? 0.3 : 0);
+  if (offer && !C.seen) { C.seen = ms; C.said.push(`offer ${Math.round(ms)}`); }
+  if (C.seen && ms > C.seen + 1100 && !C.pat) { C.pat = ms; document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyG', bubbles: true })); C.said.push(`pat ${Math.round(ms)}`); }
+  if (C.pat && ms > C.pat + 200 && !C.up) { C.up = true; document.body.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyG', bubbles: true })); }
+};
+
 /** One flight of the Lantern Road (missions/lanterns): up from the gate by the lantern's handle, the first island fought under the laws of that day, a power taken, and on
  *  through the air to the next. */
 const road = async ({ S, store, use, clock }) => {
@@ -758,6 +797,7 @@ export const SHOTS = {
   dark: { size: [1280, 720], at: 0.72, weather: 'clear', seconds: 33, keep: [[1, 9.4], [13, 18.4], [20.4, 32]], ready: dark, each: darkening, begin: () => {}, wait: 6000 },
   chest: { size: [1280, 720], at: 0.1, weather: 'clear', seconds: 9, ready: chest, each: opening, begin: () => {}, wait: 7000 },
   lockjaw: { size: [1280, 720], at: 0.1, weather: 'clear', seconds: 19, ready: String(chest).replace('wakes = false', 'wakes = true'), each: waking, begin: () => {}, wait: 7000 },
+  evening: { size: [1280, 720], at: 0.12, weather: 'fair', seconds: 22, ready: evening, each: evenings, begin: () => {}, wait: 7000 },
   crates: { size: [1280, 720], at: 0.12, weather: 'clear', seconds: 18, ready: crates, each: breaking, begin: () => {}, wait: 7000 },
   wonders: { size: [1280, 720], at: 0.12, weather: 'clear', seconds: 40.8, ready: wonders, each: wondering, begin: () => {}, wait: 7000 },
   road: { size: [1280, 720], query: '&road=20829', at: 0.1, weather: 'fair', seconds: 36, ready: road, each: flight, begin: () => {}, wait: 7000 },

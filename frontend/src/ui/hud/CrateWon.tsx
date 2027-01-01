@@ -30,6 +30,8 @@ const worth = (h: CrateHeld) => CRATE_RARITIES.indexOf(h.weapon.rarity) * 10 + (
 let left = 0;
 /** Not in a fight, and not over another card of the same place: a prize's or a new friend's that is up goes on, and then it comes. A wonder's stands back for it (crateWon.ts). */
 const waits = () => inTrouble() || !!useWonGear.getState().up || !!useFriendNews.getState().up;
+/** Somebody who has something to say waits for it (store/words.ts), and not for long. */
+const SPOKEN_S = 5;
 
 /** Mounted for as long as the game is, pages and all: draws nothing. */
 export function CrateKeeper() {
@@ -59,6 +61,8 @@ export function CrateWon() {
     const id = setInterval(() => {
       const wait = waits();
       setHidden(wait);
+      const { spineCard, missionCard } = useGameStore.getState();
+      if (spineCard || missionCard) left = Math.min(left, SPOKEN_S);
       if (!wait && useCratesWon.getState().all.length && (left -= LOOK_MS / 1000) <= 0) useCratesWon.setState({ all: [] });
     }, LOOK_MS);
     const key = (e: KeyboardEvent) => { if (keyOf(e) === 'KeyU' && !e.repeat && !waits() && isInputLive(useGameStore.getState(), getInput().active)) takesUp(); };

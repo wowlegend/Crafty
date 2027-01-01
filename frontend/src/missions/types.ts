@@ -5,7 +5,7 @@ import type { LawLantern } from './lanterns/lawLantern.ts';
 import type { Secrets } from './secrets/secrets.ts';
 import type { ComponentType } from 'react';
 import type { Quaternion, Vector3 } from 'three';
-import type { Mob } from '../ecs/entity.ts';
+import type { Ally, Mob } from '../ecs/entity.ts';
 import type { DeckPlace } from '../net/codec.ts';
 import type { Flat, Point } from '../types/place.ts';
 import type { makeRematches } from './rematch.ts';
@@ -180,6 +180,8 @@ export type PlacedBlocks = ReadonlyMap<string, number>;
 /** GameMethods.mission, the missions as the rest of the game asks them: the first with an answer gives it. */
 export interface MissionDoor extends Required<Pick<MissionRun, 'waterFace' | 'dropsAt' | 'struckBySpell' | 'clang' | 'use' | 'offer' | 'riseAt' | 'riseLate' | 'rose' | 'catches'>> {
   ward(x: number, y: number, z: number): Ward | null;
+  /** A pat for one of the player's own creatures (pets/creaturePat.ts): what it is called where one stands at the hand, and the pat. */
+  pat: { offer(): string | null; use(): boolean; /** Whom it is that comes to the hand now, and where that is. */ comes(look: Flat | null): (Flat & { id: Ally['id'] }) | null };
   /** Whether its stone or sand stands at this point. */
   fills(x: number, y: number, z: number): boolean;
   /** Whether the day waits for the players. */
