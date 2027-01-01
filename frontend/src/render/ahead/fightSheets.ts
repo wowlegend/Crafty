@@ -1,5 +1,5 @@
 // fightSheets.ts: the two sheets the lights of a fight, and the things that fly in it, are cut from (fight/quads.ts), seven cells side by side.
-export const CELL = 64, CELLS = 7;
+export const CELL = 128, CELLS = 7;
 export const GLOW = 0, LENS = 1, STAR = 2, RING = 3; // the sheet of lights
 export const STRAW = 0, SHRED = 1, DISC = 2, LEAF = 3, CLOD = 4, BLADE = 6; // the sheet of things
 /** `paint` says how thick a cell is at a place, and, in a pair, how bright. */
@@ -14,15 +14,29 @@ function sheet(paint: (cell: number, x: number, y: number) => number | readonly 
   return px;
 }
 const noise = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+/** Smooth noise round a ring, 0 to 1: `n` swells of it in a turn. */
+const round = (a: number, n: number, seed: number) => {
+  const t = (a / (Math.PI * 2) + 1) % 1 * n, i = Math.floor(t), f = t - i, k = f * f * (3 - 2 * f);
+  return noise(i % n, seed) * (1 - k) + noise((i + 1) % n, seed) * k;
+};
+/** The rays of a star: no two as long or as thick, and none at an even turn from the next. */
+const RAYS = Array.from({ length: 15 }, (_, k) => ({ a: k * 2.4 + noise(k, 3) * 0.7, long: k < 3 ? 0.98 - k * 0.08 : 0.3 + 0.5 * noise(k, 5) ** 1.5, wide: k < 3 ? 0.022 : 0.01 + 0.014 * noise(k, 7) }));
 export const fightLights = () => sheet((c, x, y) => {
   const r = Math.hypot(x, y), edge = Math.max(0, 1 - r);
   if (c === GLOW) return edge ** 2.2;
   if (c === LENS) { const w = Math.max(0, 1 - x * x) ** 1.6; return w <= 0 ? 0 : Math.max(0, 1 - Math.abs(y) / (0.36 * w + 0.02)) ** 1.4; }
   if (c === STAR) {
-    const ray = (a: number, sharp: number) => { const u = x * Math.cos(a) + y * Math.sin(a), v = -x * Math.sin(a) + y * Math.cos(a); return Math.max(0, 1 - Math.abs(u)) ** 1.5 * Math.exp(-Math.abs(v) * sharp); };
-    return ray(0.3, 34) + ray(0.3 + Math.PI / 2, 34) + 0.6 * ray(1.1, 48) + 0.6 * ray(1.1 + Math.PI / 2, 48) + edge ** 5;
+    let lit = edge ** 6 * 1.2;
+    for (const { a, long, wide } of RAYS) {
+      const u = (x * Math.cos(a) + y * Math.sin(a)) / long, v = Math.abs(y * Math.cos(a) - x * Math.sin(a));
+      if (u > 0 && u < 1) lit += Math.max(0, 1 - v / (wide * (1 - u) + 0.006)) * (1 - u) ** 0.7;
+    }
+    return lit;
   }
-  return Math.exp(-(((r - 0.8) / 0.07) ** 2)) * (1 - Math.max(0, r - 0.92) * 12);
+  // A shock in the air: torn, thick here and gone there, with streaks that trail in behind it. An even band was a hoop.
+  const a = Math.atan2(y, x), at = 0.8 + 0.07 * (round(a, 9, 1) - 0.5) + 0.035 * (round(a, 31, 2) - 0.5), thick = 0.016 + 0.05 * round(a, 13, 3) ** 1.6, here = Math.min(1, 0.12 + 1.5 * round(a, 11, 4) ** 1.5);
+  const front = Math.exp(-(((r - at) / thick) ** 2)), behind = r < at ? Math.exp(-(at - r) * (6 + 12 * round(a, 23, 5))) * round(a, 71, 6) ** 2 * 0.55 : 0;
+  return Math.min(1, front + behind) * here * (1 - Math.max(0, r - 0.92) * 12);
 });
 /** A clod or a chip: a lump cut flat on many sides, each side as bright as it faces the light. */
 const FACETS = [0, 1].map((c) => Array.from({ length: 11 }, (_, k) => {
