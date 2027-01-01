@@ -427,7 +427,7 @@ const EN = {
     'folk.0': 'a farmhand', 'folk.1': 'a market woman', 'folk.2': 'the tea pedlar', 'folk.3': 'the singer',
     'deny.bindCalm': 'It minds its own business: strike it first',
     'bind.now': 'It joins you',
-    'creature.starlit': 'Starlit {name}', 'friend.starlit': 'One in {n}, and it is yours', 'notice.starlit': 'Something glitters nearby: a creature born under falling stars. Bind it to keep it.',
+    'creature.starlit': 'Starlit {name}', 'friend.starlit': 'One in {n}, and it is yours', 'notice.starlit': 'A starlit creature is near. Bind it to keep it.',
     'friend.joined': 'It joins you', 'friend.home': 'It lives in your village now', 'friend.legend': 'A legend is yours', 'friend.grown': '{from} has grown', 'friend.fused': 'Two are one now',
     'friend.along': 'Take it along. {name} stays at home', 'friend.along.free': 'Take it along',
     'deny.elementShut': 'This element comes at level {level}', 'deny.bindShut': 'Binding monsters comes at level {level}',
