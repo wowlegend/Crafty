@@ -257,9 +257,19 @@ def wall_lantern(k, x, y, z):
 
 
 def lantern(k, x, y, z, s=1.0):
-    k.lathe([(0.10 * s, 0), (0.13 * s, 0.03 * s), (0.13 * s, 0.05 * s)], IRON, at=(x, y, z), seg=6)
-    k.lathe([(0.10 * s, 0.05 * s), (0.125 * s, 0.17 * s), (0.10 * s, 0.30 * s)], PANE, at=(x, y, z), seg=6)
-    k.lathe([(0.19 * s, 0.29 * s), (0.11 * s, 0.38 * s), (0.03 * s, 0.46 * s), (0.02 * s, 0.52 * s)], IRON, at=(x, y, z), seg=6)
+    """A globe of oiled paper in a cage of iron: five bars that bow with it and a hoop round its middle, under a hat with a ring. (Of six flat panes it was a lump of orange to whoever stood by it.)"""
+    count = k.count
+    heart = (k.at[0] @ Vector((x, y, z + 0.16 * s)) + k.at[1]).z  # the paper is palest where the flame stands, and deep amber where it is tied
+    tied, lit = np.array([0.6, 0.165, 0.03]), np.array([1.0, 0.64, 0.25])
+    belly = [(0.075, 0.05), (0.108, 0.09), (0.124, 0.145), (0.124, 0.2), (0.108, 0.255), (0.078, 0.3)]
+    k.lathe([(0.10 * s, 0), (0.13 * s, 0.03 * s), (0.13 * s, 0.05 * s)], IRON, at=(x, y, z), seg=10)
+    k.lathe([(q * s, h * s) for q, h in belly], PANE, at=(x, y, z), seg=12, colour=lambda p, _n: tied + (lit - tied) * smooth(0.0, 1.0, 1 - abs(p[2] - heart) / (0.17 * s)))
+    for i in range(5):
+        a = 2 * math.pi * (i + 0.5) / 5
+        k.tube([(x + math.cos(a) * (q + 0.008) * s, y + math.sin(a) * (q + 0.008) * s, z + h * s) for q, h in belly], 0.0075 * s, IRON, seg=3, caps=False, fine=True)
+    k.lathe([(0.129 * s, 0.163 * s), (0.136 * s, 0.1725 * s), (0.129 * s, 0.182 * s)], IRON, at=(x, y, z), seg=12, caps=False, fine=True)
+    k.lathe([(0.19 * s, 0.285 * s), (0.185 * s, 0.3 * s), (0.11 * s, 0.37 * s), (0.045 * s, 0.43 * s), (0.03 * s, 0.47 * s), (0.036 * s, 0.485 * s), (0.02 * s, 0.52 * s)], IRON, at=(x, y, z), seg=10)
+    k.count = count + 3  # what is built after a lantern keeps its own dice, however many parts one is made of
 
 
 def chimney(k, x, y, z0, z1, r=0.42):
