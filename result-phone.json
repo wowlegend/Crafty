@@ -1,0 +1,117 @@
+{
+ "hands": "phone",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 3,
+ "of": 3,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 7.062,
+   "real": 14.678099999999977,
+   "did": {
+    "steps": 214,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Emberbrand",
+    "dug": 0
+   },
+   "game": 24.882,
+   "real": 35.66329999999993,
+   "did": {
+    "steps": 754,
+    "swings": 13,
+    "casts": 11,
+    "dodges": 3,
+    "roars": 1,
+    "metres": 149
+   },
+   "said": []
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 7,
+      "crowd": 6,
+      "run": {
+       "page": 362,
+       "card": 445,
+       "cardMost": 447,
+       "models": 58
+      },
+      "dawn": {
+       "page": 360,
+       "card": 492,
+       "cardMost": 492,
+       "models": 65
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 9,
+      "run": {
+       "page": 386,
+       "card": 540,
+       "cardMost": 542,
+       "models": 82
+      },
+      "dawn": {
+       "page": 389,
+       "card": 571,
+       "cardMost": 573,
+       "models": 86
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 11,
+      "run": {
+       "page": 404,
+       "card": 579,
+       "cardMost": 582,
+       "models": 87
+      },
+      "dawn": {
+       "page": 396,
+       "card": 581,
+       "cardMost": 590,
+       "models": 88
+      }
+     }
+    ],
+    "most": 590,
+    "mobs": 16
+   },
+   "game": 1178.628,
+   "real": 753.9857999999999,
+   "did": {
+    "steps": 35716,
+    "swings": 911,
+    "casts": 172,
+    "dodges": 188,
+    "heavies": 13,
+    "roars": 11,
+    "jumps": 18,
+    "drinks": 4,
+    "films": 3,
+    "metres": 8037
+   },
+   "said": []
+  }
+ ],
+ "turned": []
+}
