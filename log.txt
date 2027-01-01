@@ -1,0 +1,262 @@
+ok   title (24 s played in 10 s) {} {"steps":737}
+       32s the opening film was not ready in time
+ok   first fight (29 s played in 18 s) {"weapon":"Twin Knives","dug":0} {"steps":883,"swings":18,"casts":8,"dodges":1,"heavies":1,"roars":1,"metres":145}
+HEAP before
+  265.1 MB in 1517610 things, 0.0 of it held by nobody: native 199.7, code 31.6, object 10.8, array 8.6, string 8.2, object shape 2.6, number 2.0, closure 1.5, concatenated string 0.3, regexp 0.0, sliced string 0.0, symbol 0.0, synthetic 0.0
+  the large pieces, 180.2 MB:
+      18.8 MB       1 of __asks./assets/rapier-BvNTOLp#.js.reactions_or_result.#.context.d.buffer.backing_store [system / JSArrayBufferData]
+      11.0 MB     117 of #.context.u.takes.#.buffer.backing_store [system / JSArrayBufferData]
+       5.0 MB       1 of #.#.context.k#.source.data.data.buffer.backing_store [system / JSArrayBufferData]
+       3.8 MB      15 of __threeScene.children.#((concatenated string)).geometry.attributes.skinIndex.array.buffer.backing_store [system / JSArrayBufferData]
+       3.3 MB      42 of qr.table.#.context.r.#.buffer.backing_store [system / JSArrayBufferData]
+       3.1 MB      33 of context.e.table.#.bins.#.tri.buffer.backing_store [system / JSArrayBufferData]
+       3.0 MB       1 of children.#.children.#(land).geometry.index.array.buffer.backing_store [system / JSArrayBufferData]
+       2.9 MB       9 of #.#.context.r#.table.# / part of key (On @#) -> value (Object @#) pair in WeakMap (table @#).corners.buffer.backing_store [system / JSArrayBufferData]
+       2.9 MB      15 of __threeScene.children.#((concatenated string)).geometry.attributes.position.array.buffer.backing_store [system / JSArrayBufferData]
+       2.3 MB       1 of children.#(trees).geometry.attributes.position.data.array.buffer.backing_store [system / JSArrayBufferData]
+       2.3 MB       1 of children.#(cover).geometry.attributes.position.data.array.buffer.backing_store [system / JSArrayBufferData]
+       2.2 MB      17 of context.previous.t.context.previous.previous.r.buffer.backing_store [system / JSArrayBufferData]
+       2.0 MB       9 of _drawingPipeline.things.#((concatenated string)).geometry.attributes.normal.array.buffer.backing_store [system / JSArrayBufferData]
+       2.0 MB       9 of _drawingPipeline.things.#((concatenated string)).geometry.attributes.position.array.buffer.backing_store [system / JSArrayBufferData]
+       2.0 MB       9 of _drawingPipeline.things.#((concatenated string)).geometry.attributes.color.array.buffer.backing_store [system / JSArrayBufferData]
+       2.0 MB       1 of children.#(hit-numbers).material.map.source.data.data.buffer.backing_store [system / JSArrayBufferData]
+       1.9 MB       1 of __asks./assets/rapier-BvNTOLp#.js.reactions_or_result.#.context.rt.__wbindgen_wasm_module.managed_native_module [system / CppGCManaged (WasmNativeModule)]
+       1.9 MB      15 of __threeScene.children.#((concatenated string)).geometry.attributes.color.array.buffer.backing_store [system / JSArrayBufferData]
+       1.9 MB       1 of #.children.#(land).geometry.attributes.position.array.buffer.backing_store [system / JSArrayBufferData]
+       1.9 MB       1 of #.children.#(land).geometry.attributes.normal.array.buffer.backing_store [system / JSArrayBufferData]
+       1.9 MB       1 of #.children.#(land).geometry.attributes.color.array.buffer.backing_store [system / JSArrayBufferData]
+       1.8 MB       1 of children.#(trees).geometry.attributes.facing.data.array.buffer.backing_store [system / JSArrayBufferData]
+       1.8 MB      15 of global_object.__threeScene.children.#((concatenated string)).geometry.index.array.buffer.backing_store [system / JSArrayBufferData]
+       1.7 MB       1 of #.value.context.Z.source.data.data.buffer.backing_store [system / JSArrayBufferData]
+       1.6 MB       5 of reactions_or_result.#.context.Z.#.share.buffer.backing_store [system / JSArrayBufferData]
+       1.6 MB      33 of context.e.table.#.bins.#.hi.buffer.backing_store [system / JSArrayBufferData]
+       1.5 MB      10 of #.#.value.context.L.table.#.reactions_or_result.backing_store [system / JSArrayBufferData]
+       1.5 MB      14 of _drawingPipeline.things.#.geometry.attributes.position.array.buffer.backing_store [system / JSArrayBufferData]
+       1.5 MB      14 of _drawingPipeline.things.#.geometry.attributes.normal.array.buffer.backing_store [system / JSArrayBufferData]
+       1.5 MB      27 of child.pendingProps.shapes.kinds.#.near.points.buffer.backing_store [system / JSArrayBufferData]
+       1.4 MB      13 of children.#.material.map.source.data.data.buffer.backing_store [system / JSArrayBufferData]
+       1.4 MB       1 of __craftyEyes.stars.context.gi.sunFlash.shared.script.source.# / backing_store [system / ExternalStringData]
+       1.3 MB       9 of _drawingPipeline.things.#((concatenated string)).geometry.attributes.uv.array.buffer.backing_store [system / JSArrayBufferData]
+       1.3 MB      10 of _drawingPipeline.things.#.geometry.attributes.color.array.buffer.backing_store [system / JSArrayBufferData]
+       1.2 MB       1 of qr.table.#.context.t.context.previous.r.backing_store [system / JSArrayBufferData]
+       1.2 MB       1 of children.#(forest).children.#(trees).geometry.index.array.buffer.backing_store [system / JSArrayBufferData]
+       1.2 MB      12 of table.#.parts.near.attributes.normal.array.buffer.backing_store [system / JSArrayBufferData]
+       1.2 MB      12 of table.#.parts.near.attributes.position.array.buffer.backing_store [system / JSArrayBufferData]
+       1.1 MB       1 of qr.table.#.context.t.context.previous.l.backing_store [system / JSArrayBufferData]
+       1.0 MB      15 of __threeScene.children.#((concatenated string)).geometry.attributes.uv.array.buffer.backing_store [system / JSArrayBufferData]
+       1.0 MB      15 of children.#((concatenated string)).geometry.attributes.normal.data.array.buffer.backing_store [system / JSArrayBufferData]
+       1.0 MB      15 of __threeScene.children.#((concatenated string)).geometry.attributes.skinWeight.array.buffer.backing_store [system / JSArrayBufferData]
+       0.9 MB       8 of #.children.#.geometry.attributes.position.array.buffer.backing_store [system / JSArrayBufferData]
+       0.9 MB      12 of t.table.#.parts.near.index.array.buffer.backing_store [system / JSArrayBufferData]
+       0.8 MB       8 of context.ze.table.#.attributes.normal.array.buffer.backing_store [system / JSArrayBufferData]
+       0.8 MB       8 of context.ze.table.#.attributes.position.array.buffer.backing_store [system / JSArrayBufferData]
+       0.8 MB       8 of memoizedState.next.memoizedState.#.index.array.buffer.backing_store [system / JSArrayBufferData]
+       0.8 MB       4 of #.children.#.geometry.attributes.color.array.buffer.backing_store [system / JSArrayBufferData]
+       0.8 MB       5 of reactions_or_result.#.context.Z.#.dots.buffer.backing_store [system / JSArrayBufferData]
+       0.8 MB       6 of context.ze.table.#.attributes.color.array.buffer.backing_store [system / JSArrayBufferData]
+       0.8 MB       1 of #.#.value.tops.source.data.data.buffer.backing_store [system / JSArrayBufferData]
+       0.7 MB       7 of #.children.#.geometry.attributes.normal.array.buffer.backing_store [system / JSArrayBufferData]
+       0.7 MB       1 of #(fight-hero).children.#.geometry.attributes.skinIndex.array.buffer.backing_store [system / JSArrayBufferData]
+       0.7 MB      18 of GPUCommandEncoder.prototype.beginRenderPass.context.texts.table.# / part of key (Object @#) -> value ( @#) pair in WeakMap (table @#).context.code [// Three.js r188 - Node System
+
+// globa]
+       0.7 MB       1 of global_object.__threeScene.fogNode.__proto__.constructor.shared.script.source.# / backing_store [system / ExternalStringData]
+       0.7 MB       1 of /assets/GameScene-CueQGP#a.js.reactions_or_result.#.context.ME.array.buffer.backing_store [system / JSArrayBufferData]
+       0.6 MB       1 of #.children.#(land).geometry.attributes.uv.array.buffer.backing_store [system / JSArrayBufferData]
+       0.6 MB       1 of #.children.#(land).geometry.attributes.aAO.array.buffer.backing_store [system / JSArrayBufferData]
+       0.6 MB       9 of __threeScene.children.#((concatenated string)).geometry.attributes._matter.array.buffer.backing_store [system / JSArrayBufferData]
+       0.6 MB       1 of #.# / V#PerContextData::context_.global_object.__craftyEyes.stars.shared.script.source.# / backing_store [system / ExternalStringData]
+       0.6 MB       1 of #.#.constructor.now.shared.script.source [(() => {
+      var CraftyRobot = (functi]
+       0.6 MB      17 of stars.context.K#.renderer._nodes.nodeBuilderCache.table.#.fragmentShader [// Three.js r188 - Node System
+
+// globa]
+       0.6 MB       1 of scene(cast).children.#(form-comet).geometry.attributes.skinIndex.array.buffer.backing_store [system / JSArrayBufferData]
+       0.6 MB       1 of children.#.material.normalMap.source.data.data.buffer.backing_store [system / JSArrayBufferData]
+       0.6 MB       1 of children.#.material.emissiveMap.source.data.data.buffer.backing_store [system / JSArrayBufferData]
+       0.6 MB       1 of children.#(scatter-light).material.map.source.data.data.buffer.backing_store [system / JSArrayBufferData]
+       0.5 MB       3 of _objects._renderObjects.table.#.attributes.#.array.buffer.backing_store [system / JSArrayBufferData]
+       0.5 MB       1 of context.vw.island.green.attributes.color.array.buffer.backing_store [system / JSArrayBufferData]
+       0.5 MB       1 of context.vw.island.green.attributes.normal.array.buffer.backing_store [system / JSArrayBufferData]
+       0.5 MB       1 of context.vw.island.green.attributes.position.array.buffer.backing_store [system / JSArrayBufferData]
+  the small ones:
+      15.3 MB   11327 of code system / InstructionStream
+      14.6 MB    7677 of native system / JSArrayBufferData
+       5.9 MB   68588 of array (object elements)
+       5.7 MB  336485 of string 
+       3.6 MB   25539 of code system / TrustedByteArray
+       2.9 MB   13302 of code system / BytecodeArray
+       2.9 MB  111227 of object Object
+       2.0 MB  174511 of number heap number
+       1.4 MB   35448 of object shape system / Map
+       1.3 MB   10239 of array 
+       1.3 MB   84652 of object Array
+       1.2 MB   25056 of object e
+       1.2 MB    8413 of code system / FeedbackVector
+       1.1 MB    2184 of native system / ExternalStringData
+       1.0 MB    9396 of object shape system / DescriptorArray
+       0.9 MB    2852 of code system / ProtectedFixedArray
+       0.8 MB   14278 of code system / ScopeInfo
+       0.8 MB   11356 of code system / Code
+       0.7 MB     251 of native blink::ScriptResource
+       0.7 MB   12011 of code (constant pool)
+       0.6 MB    6931 of native system / WeakArrayList
+       0.6 MB      48 of native blink::HeapHashTableBacking<blink::HashTable<std::pair<blink
+       0.5 MB   17737 of closure 
+       0.5 MB   12223 of code system / FeedbackMetadata
+       0.4 MB     998 of array (object properties)
+       0.4 MB   25772 of code system / FeedbackCell
+       0.4 MB    8125 of code system / ObjectBoilerplateDescription
+       0.4 MB    6515 of object Float32Array
+       0.4 MB    7161 of object ArrayBuffer
+       0.4 MB    3869 of object pr
+       0.3 MB   12431 of native system / PropertyArray
+       0.3 MB    5340 of native system / FunctionTemplateInfo
+       0.3 MB   16903 of concatenated string 
+       0.3 MB   13445 of object z
+       0.2 MB    5469 of code system / SharedFunctionInfo
+       0.2 MB    5185 of code system / WeakFixedArray
+       0.2 MB    1775 of object Ka
+       0.2 MB   12301 of code system / UncompiledDataWithoutPreparseData
+       0.2 MB    2664 of object cr
+       0.2 MB    2253 of object lo
+HEAP end
+  holds 253 MB and 661 MB on the card (661 at the most), with 50 models, before: 160.0 MB  30 of 1024x1024x1 rgba8unorm; 96.0 MB  18 of 1024x1024x1 rgba8unorm-srgb; 59.5 MB  1020 of buffer  small; 24.0 MB  2 of 1536x1536x1 rgba8unorm; 19.7 MB  15 of 512x512x1 rgba8unorm; 18.0 MB  6 of 768x768x1 rgba8unorm; 17.3 MB  1 of 512x512x13 rgba8unorm-srgb; 17.3 MB  1 of 512x512x13 rgba8unorm
+  ... long haul, 45 s: 4490 steps, {"at":[-130.6,31.6,-160.7],"health":"210/210","alive":true,"level":3,"coins":57,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["skeleton 18.7 m"],"panel":[]}
+  ... long haul, 90 s: 8614 steps, {"at":[67.6,33.8,-229.7],"health":"191/230","alive":true,"level":4,"coins":68,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["oreheart 1.4 m"],"panel":[]}
+  holds 312 MB and 880 MB on the card (880 at the most), with 67 models, round 1, after the run: 224.0 MB  42 of 1024x1024x1 rgba8unorm; 128.0 MB  24 of 1024x1024x1 rgba8unorm-srgb; 77.1 MB  1463 of buffer  small; 72.0 MB  24 of 768x768x1 rgba8unorm; 36.0 MB  12 of 768x768x1 rgba8unorm-srgb; 24.0 MB  2 of 1536x1536x1 rgba8unorm; 23.7 MB  18 of 512x512x1 rgba8unorm; 20.0 MB  15 of 512x512x1 rgba8unorm-srgb
+  ... long haul, 135 s: 11983 steps, {"at":[9,55.3,3.8],"health":"182/270","alive":true,"level":6,"coins":293,"day":false,"night":1,"story":{"index":0},"missionHere":null,"foes":["pyrehorn 2.1 m"],"panel":[]}
+  holds 285 MB and 873 MB on the card (880 at the most), with 67 models, round 1, at dawn: 224.0 MB  42 of 1024x1024x1 rgba8unorm; 128.0 MB  24 of 1024x1024x1 rgba8unorm-srgb; 73.2 MB  1438 of buffer  small; 72.0 MB  24 of 768x768x1 rgba8unorm; 36.0 MB  12 of 768x768x1 rgba8unorm-srgb; 24.0 MB  2 of 1536x1536x1 rgba8unorm; 23.7 MB  18 of 512x512x1 rgba8unorm; 20.0 MB  15 of 512x512x1 rgba8unorm-srgb
+  ... long haul, 180 s: 15486 steps, {"at":[-167.1,28.3,-90.4],"health":"270/270","alive":true,"level":6,"coins":394,"day":true,"night":1,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+  holds 306 MB and 922 MB on the card (923 at the most), with 70 models, round 2, after the run: 234.7 MB  44 of 1024x1024x1 rgba8unorm; 133.3 MB  25 of 1024x1024x1 rgba8unorm-srgb; 84.0 MB  28 of 768x768x1 rgba8unorm; 77.2 MB  1505 of buffer  small; 42.0 MB  14 of 768x768x1 rgba8unorm-srgb; 24.0 MB  2 of 1536x1536x1 rgba8unorm; 23.7 MB  18 of 512x512x1 rgba8unorm; 20.0 MB  15 of 512x512x1 rgba8unorm-srgb
+  ... long haul, 225 s: 19518 steps, {"at":[3.9,53,0.8],"health":"270/270","alive":true,"level":6,"coins":402,"day":true,"night":1,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+  ... long haul, 270 s: 22681 steps, {"at":[4.3,53,-12.6],"health":"230/290","alive":true,"level":7,"coins":527,"day":false,"night":2,"story":{"index":0,"held":true},"missionHere":null,"foes":["moss_brute 8.7 m"],"panel":[]}
+  holds 294 MB and 932 MB on the card (938 at the most), with 71 models, round 2, at dawn: 245.3 MB  46 of 1024x1024x1 rgba8unorm; 138.7 MB  26 of 1024x1024x1 rgba8unorm-srgb; 84.0 MB  28 of 768x768x1 rgba8unorm; 77.0 MB  1534 of buffer  small; 42.0 MB  14 of 768x768x1 rgba8unorm-srgb; 24.0 MB  2 of 1536x1536x1 rgba8unorm; 23.7 MB  18 of 512x512x1 rgba8unorm; 20.0 MB  15 of 512x512x1 rgba8unorm-srgb
+  ... long haul, 315 s: 26224 steps, {"at":[-208,27.8,-10.1],"health":"310/310","alive":true,"level":8,"coins":663,"day":true,"night":2,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+  holds 305 MB and 968 MB on the card (974 at the most), with 73 models, round 3, after the run: 266.7 MB  50 of 1024x1024x1 rgba8unorm; 149.3 MB  28 of 1024x1024x1 rgba8unorm-srgb; 84.0 MB  28 of 768x768x1 rgba8unorm; 80.2 MB  1574 of buffer  small; 42.0 MB  14 of 768x768x1 rgba8unorm-srgb; 24.0 MB  2 of 1536x1536x1 rgba8unorm; 23.7 MB  18 of 512x512x1 rgba8unorm; 20.0 MB  15 of 512x512x1 rgba8unorm-srgb
+  ... long haul, 360 s: 30364 steps, {"at":[3.9,53,0.9],"health":"310/310","alive":true,"level":8,"coins":677,"day":true,"night":2,"story":{"index":0,"held":true},"missionHere":null,"foes":[],"panel":[]}
+  ... long haul, 405 s: 33627 steps, {"at":[9.3,53.2,1.3],"health":"149/310","alive":true,"level":8,"coins":760,"day":false,"night":3,"story":{"index":0,"held":true},"missionHere":null,"foes":["spider 3.8 m"],"panel":[]}
+HEAP round 3, at dawn
+  332.9 MB in 1889243 things, 0.0 of it held by nobody: native 248.6, code 42.3, object 15.2, array 10.7, string 8.6, number 2.8, object shape 2.7, closure 1.7, concatenated string 0.4, sliced string 0.0, regexp 0.0, symbol 0.0, synthetic 0.0
+  the large pieces, 225.3 MB:
+      23.2 MB       1 of __asks./assets/rapier-BvNTOLp#.js.reactions_or_result.#.context.d.buffer.backing_store [system / JSArrayBufferData]
+      13.6 MB     162 of #.context.u.takes.#.buffer.backing_store [system / JSArrayBufferData]
+       7.9 MB      36 of __threeScene.children.#((concatenated string)).geometry.attributes.skinIndex.array.buffer.backing_store [system / JSArrayBufferData]
+       6.0 MB      36 of __threeScene.children.#((concatenated string)).geometry.attributes.position.array.buffer.backing_store [system / JSArrayBufferData]
+       5.0 MB       1 of #.#.context.k#.source.data.data.buffer.backing_store [system / JSArrayBufferData]
+       4.5 MB       1 of children.#(trees).geometry.attributes.position.data.array.buffer.backing_store [system / JSArrayBufferData]
+       4.4 MB       5 of _objects._renderObjects.table.#.vertexBuffers.#.array.buffer.backing_store [system / JSArrayBufferData]
+       4.0 MB      36 of __threeScene.children.#((concatenated string)).geometry.attributes.color.array.buffer.backing_store [system / JSArrayBufferData]
+       3.8 MB      36 of global_object.__threeScene.children.#((concatenated string)).geometry.index.array.buffer.backing_store [system / JSArrayBufferData]
+       3.8 MB      53 of qr.table.#.context.r.#.buffer.backing_store [system / JSArrayBufferData]
+       3.6 MB       1 of children.#(trees).geometry.attributes.facing.data.array.buffer.backing_store [system / JSArrayBufferData]
+       3.4 MB      27 of context.previous.t.context.previous.previous.r.buffer.backing_store [system / JSArrayBufferData]
+       3.4 MB      12 of #.#.context.r#.table.# / part of key (On @#) -> value (Object @#) pair in WeakMap (table @#).corners.buffer.backing_store [system / JSArrayBufferData]
+       3.3 MB      37 of context.e.table.#.bins.#.tri.buffer.backing_store [system / JSArrayBufferData]
+       3.0 MB       1 of children.#.children.#(land).geometry.index.array.buffer.backing_store [system / JSArrayBufferData]
+       2.4 MB       1 of children.#(forest).children.#(trees).geometry.index.array.buffer.backing_store [system / JSArrayBufferData]
+       2.3 MB       1 of children.#(cover).geometry.attributes.position.data.array.buffer.backing_store [system / JSArrayBufferData]
+       2.0 MB       9 of _drawingPipeline.things.#((concatenated string)).geometry.attributes.normal.array.buffer.backing_store [system / JSArrayBufferData]
+       2.0 MB       9 of _drawingPipeline.things.#((concatenated string)).geometry.attributes.position.array.buffer.backing_store [system / JSArrayBufferData]
+       2.0 MB       9 of _drawingPipeline.things.#((concatenated string)).geometry.attributes.color.array.buffer.backing_store [system / JSArrayBufferData]
+       2.0 MB       1 of children.#(hit-numbers).material.map.source.data.data.buffer.backing_store [system / JSArrayBufferData]
+       2.0 MB      36 of __threeScene.children.#((concatenated string)).geometry.attributes.uv.array.buffer.backing_store [system / JSArrayBufferData]
+       2.0 MB      36 of __threeScene.children.#((concatenated string)).geometry.attributes.skinWeight.array.buffer.backing_store [system / JSArrayBufferData]
+       2.0 MB      36 of children.#((concatenated string)).geometry.attributes.normal.data.array.buffer.backing_store [system / JSArrayBufferData]
+       2.0 MB       1 of __asks./assets/rapier-BvNTOLp#.js.reactions_or_result.#.context.rt.__wbindgen_wasm_module.managed_native_module [system / CppGCManaged (WasmNativeModule)]
+       1.9 MB      17 of children.#.material.map.source.data.data.buffer.backing_store [system / JSArrayBufferData]
+       1.9 MB       1 of #.children.#(land).geometry.attributes.position.array.buffer.backing_store [system / JSArrayBufferData]
+       1.9 MB       1 of #.children.#(land).geometry.attributes.normal.array.buffer.backing_store [system / JSArrayBufferData]
+       1.9 MB       1 of #.children.#(land).geometry.attributes.color.array.buffer.backing_store [system / JSArrayBufferData]
+       1.7 MB      15 of _drawingPipeline.things.#.geometry.attributes.position.array.buffer.backing_store [system / JSArrayBufferData]
+       1.7 MB       1 of #.value.context.Z.source.data.data.buffer.backing_store [system / JSArrayBufferData]
+       1.7 MB      37 of context.e.table.#.bins.#.hi.buffer.backing_store [system / JSArrayBufferData]
+       1.6 MB       5 of reactions_or_result.#.context.Z.#.share.buffer.backing_store [system / JSArrayBufferData]
+       1.5 MB      10 of #.#.context.L.table.#.reactions_or_result.backing_store [system / JSArrayBufferData]
+       1.5 MB      14 of _drawingPipeline.things.#.geometry.attributes.normal.array.buffer.backing_store [system / JSArrayBufferData]
+       1.5 MB      27 of child.pendingProps.shapes.kinds.#.near.points.buffer.backing_store [system / JSArrayBufferData]
+       1.5 MB      11 of _drawingPipeline.things.#.geometry.attributes.color.array.buffer.backing_store [system / JSArrayBufferData]
+       1.4 MB       1 of __craftyEyes.stars.context.gi.sunFlash.shared.script.source.# / backing_store [system / ExternalStringData]
+       1.3 MB       9 of _drawingPipeline.things.#((concatenated string)).geometry.attributes.uv.array.buffer.backing_store [system / JSArrayBufferData]
+       1.3 MB      14 of table.#.parts.near.attributes.normal.array.buffer.backing_store [system / JSArrayBufferData]
+       1.3 MB      14 of table.#.parts.near.attributes.position.array.buffer.backing_store [system / JSArrayBufferData]
+       1.2 MB       1 of qr.table.#.context.t.context.previous.r.backing_store [system / JSArrayBufferData]
+       1.2 MB       1 of #.onDispose.context.previous.b.index.array.buffer.backing_store [system / JSArrayBufferData]
+       1.1 MB       1 of qr.table.#.context.t.context.previous.l.backing_store [system / JSArrayBufferData]
+       1.1 MB       3 of #.blink::ThreadState::ThreadState(v#::Platform *, std::optional<cppgc::StackStartMarker>)@../../third_party/blink/renderer/platform/heap/thread_state.cc:#.#.buffer.backing_store [system / JSArrayBufferData]
+       1.0 MB      17 of __threeScene.children.#((concatenated string)).geometry.attributes._matter.array.buffer.backing_store [system / JSArrayBufferData]
+       1.0 MB      14 of t.table.#.parts.near.index.array.buffer.backing_store [system / JSArrayBufferData]
+       0.9 MB       8 of #.children.#.geometry.attributes.position.array.buffer.backing_store [system / JSArrayBufferData]
+       0.9 MB      10 of context.ze.table.#.attributes.normal.array.buffer.backing_store [system / JSArrayBufferData]
+       0.9 MB      10 of context.ze.table.#.attributes.position.array.buffer.backing_store [system / JSArrayBufferData]
+       0.8 MB       8 of current.context.r.#.index.array.buffer.backing_store [system / JSArrayBufferData]
+       0.8 MB       5 of reactions_or_result.#.context.Z.#.dots.buffer.backing_store [system / JSArrayBufferData]
+       0.8 MB      21 of table.#(idle).get turns.context.previous.n.turns.buffer.backing_store [system / JSArrayBufferData]
+       0.8 MB       6 of context.ze.table.#.attributes.color.array.buffer.backing_store [system / JSArrayBufferData]
+       0.8 MB       1 of #.#.value.tops.source.data.data.buffer.backing_store [system / JSArrayBufferData]
+       0.7 MB       1 of context.i.table.#.reactions_or_result.wall.position.buffer.backing_store [system / JSArrayBufferData]
+       0.7 MB       7 of #.children.#.geometry.attributes.normal.array.buffer.backing_store [system / JSArrayBufferData]
+       0.7 MB       1 of context.i.table.#.reactions_or_result.carved.position.buffer.backing_store [system / JSArrayBufferData]
+       0.7 MB       1 of #(fight-hero).children.#.geometry.attributes.skinIndex.array.buffer.backing_store [system / JSArrayBufferData]
+       0.7 MB      18 of GPUCommandEncoder.prototype.beginRenderPass.context.texts.table.# / part of key (Object @#) -> value ( @#) pair in WeakMap (table @#).context.code [// Three.js r188 - Node System
+
+// globa]
+       0.7 MB       1 of global_object.__threeScene.fogNode.__proto__.constructor.shared.script.source.# / backing_store [system / ExternalStringData]
+       0.7 MB       3 of #.children.#.geometry.attributes.color.array.buffer.backing_store [system / JSArrayBufferData]
+       0.7 MB       1 of /assets/GameScene-CueQGP#a.js.reactions_or_result.#.context.ME.array.buffer.backing_store [system / JSArrayBufferData]
+       0.6 MB       1 of #.children.#(land).geometry.attributes.uv.array.buffer.backing_store [system / JSArrayBufferData]
+       0.6 MB       1 of #.children.#(land).geometry.attributes.aAO.array.buffer.backing_store [system / JSArrayBufferData]
+       0.6 MB      19 of stars.context.K#.renderer._nodes.nodeBuilderCache.table.#.fragmentShader [// Three.js r188 - Node System
+
+// globa]
+       0.6 MB      10 of K#.createUniformBuffer.context.n.pages.#.bytes.buffer.backing_store [system / JSArrayBufferData]
+       0.6 MB       1 of #.# / V#PerContextData::context_.global_object.__craftyEyes.stars.shared.script.source.# / backing_store [system / ExternalStringData]
+       0.6 MB       1 of #.#.constructor.now.shared.script.source [(() => {
+      var CraftyRobot = (functi]
+       0.6 MB       1 of scene(cast).children.#(form-comet).geometry.attributes.skinIndex.array.buffer.backing_store [system / JSArrayBufferData]
+  the small ones:
+      21.8 MB   14817 of code system / InstructionStream
+      19.5 MB   15635 of native system / JSArrayBufferData
+       7.2 MB   86210 of array (object elements)
+       6.1 MB  420254 of string 
+       5.8 MB   33398 of code system / TrustedByteArray
+       4.5 MB  161430 of object Object
+       2.8 MB  242405 of number heap number
+       2.6 MB   10904 of code system / BytecodeArray
+       1.7 MB    4645 of code system / ProtectedFixedArray
+       1.6 MB  106258 of object Array
+       1.6 MB   33800 of object e
+       1.5 MB   11408 of array 
+       1.5 MB   10108 of code system / FeedbackVector
+       1.4 MB   37733 of object shape system / Map
+       1.2 MB    9949 of native system / WeakArrayList
+       1.2 MB    2452 of native system / ExternalStringData
+       1.0 MB    9898 of object shape system / DescriptorArray
+       1.0 MB   14867 of code system / Code
+       0.9 MB   15211 of code system / ScopeInfo
+       0.8 MB   14159 of object Float32Array
+       0.7 MB   14861 of object ArrayBuffer
+       0.6 MB   10242 of code (constant pool)
+       0.6 MB   20391 of closure 
+       0.5 MB    1295 of array (object properties)
+       0.4 MB   19039 of object z
+       0.4 MB    4695 of object pr
+       0.4 MB   15981 of native system / PropertyArray
+       0.4 MB      36 of native blink::HeapHashTableBacking<blink::HashTable<std::pair<blink
+       0.4 MB   10441 of code system / FeedbackMetadata
+       0.4 MB   26406 of code system / FeedbackCell
+       0.4 MB    2839 of object Ka
+       0.4 MB   19841 of concatenated string 
+       0.4 MB    7479 of code system / ObjectBoilerplateDescription
+       0.3 MB    5341 of native system / FunctionTemplateInfo
+       0.3 MB    7332 of code system / WeakFixedArray
+       0.3 MB   14535 of code system / UncompiledDataWithoutPreparseData
+       0.3 MB    2705 of native ArrayBuffer
+       0.3 MB    1774 of native GPUBuffer
+       0.3 MB   17291 of code system / LoadHandler
+       0.3 MB    3141 of object cr
+HEAP end
+  holds 306 MB and 968 MB on the card (974 at the most), with 74 models, round 3, at dawn: 266.7 MB  50 of 1024x1024x1 rgba8unorm; 149.3 MB  28 of 1024x1024x1 rgba8unorm-srgb; 84.0 MB  28 of 768x768x1 rgba8unorm; 79.6 MB  1579 of buffer  small; 42.0 MB  14 of 768x768x1 rgba8unorm-srgb; 24.0 MB  2 of 1536x1536x1 rgba8unorm; 23.7 MB  18 of 512x512x1 rgba8unorm; 20.0 MB  15 of 512x512x1 rgba8unorm-srgb
+ok   long haul (1068 s played in 420 s) {"rounds":[{"minutes":6,"crowd":8,"run":{"page":312,"card":880,"cardMost":880,"models":67},"dawn":{"page":285,"card":873,"cardMost":880,"models":67}},{"minutes":6,"crowd":8,"run":{"page":306,"card":922,"cardMost":923,"models":70},"dawn":{"page":294,"card":932,"cardMost":938,"models":71}},{"minutes":6,"crowd":10,"run":{"page":305,"card":968,"cardMost":974,"models":73},"dawn":{"page":306,"card":968,"cardMost":974,"models":74}}],"most":974,"mobs":16} {"steps":32361,"swings":700,"casts":116,"dodges":119,"heavies":14,"roars":8,"jumps":68,"drinks":4,"films":5,"metres":7370}
+
+robot (phone, dice 1): 3 of 3 legs, 19 min of play in 7.5 min
