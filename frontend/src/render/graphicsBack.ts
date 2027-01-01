@@ -4,6 +4,7 @@
 // starts its own bookkeeping afresh: every buffer, picture and pipeline goes up again in the next frame, and the world, the
 // fight and the players in it stand where they stood.
 import type { WebGPURenderer } from 'three/webgpu';
+import { allNew } from '../utils/turns.ts';
 import { whenGraphicsAreBack } from './pageSight.ts';
 
 /** three's renderer (r188), as far as this reaches into it. */
@@ -49,6 +50,7 @@ export async function bringGraphicsBack(renderer: WebGPURenderer, dress: (render
   delete inside._renderObjectDirect; // three's own again, for the game's to be put over
   dress(renderer);
   inside._isDeviceLost = false;
+  allNew(true);
   for (const again of redraws) again();
   return true;
 }
