@@ -4,7 +4,7 @@
 // chunk's cover tile (world/coverTile.ts), which holds each column's biomes and how clear of stonework it is.
 import { hash01 } from '../game/grassVariation.ts';
 import { CHUNK_SIZE, voxelIndex } from './chunkLayout.ts';
-import { BIOME_NAMES, type BiomeName } from './biomeTable.ts';
+import { BIOME_ID, BIOME_NAMES, type BiomeName } from './biomeTable.ts';
 import { SEA_LEVEL } from './oceanProfile.ts';
 import { brokenAt, COVER_KIND as K, COVER_KINDS, PROP_STRIDE } from './coverKinds.ts';
 import { smoothstep } from '../utils/maths.ts';
@@ -19,7 +19,9 @@ import { CLIFF_NY, cliffSide } from './cliffSide.ts';
 import { onStone } from './relief.ts';
 import type { Columns } from './smoothChunk.ts';
 import type { Noise } from './worldNoise.ts';
-import { computeHeight } from './heightAt.ts';
+import { computeHeight, landBeforeMissions } from './heightAt.ts';
+import { mouthGreen } from './caves/mouthGreen.ts';
+import { cavesNear } from './caves/where.ts';
 import type { TreeRecord } from './treeSpots.ts';
 import { outpostDistance } from './homeAnchor.ts';
 import { lawAt } from './law.ts';
@@ -83,6 +85,8 @@ const STONE_OF: Partial<Record<BiomeName, string>> = { desert: '#D8C4A6', mesa: 
 const STONE_TINT = BIOME_NAMES.map((n) => linear(STONE_OF[n] ?? '#CFC9BB'));
 
 const SOLID = new Set<number>([K.boulderA, K.boulderB, K.log, K.stump]);
+
+const MOUTH_GREENS = tints('#FFFFFF', '#E9F7C4', '#D6EFCF'), MOUTH_CRESS = linear('#EE7FC2');
 
 /** A scratch list that grows; one a worker. */
 let buf = new Float32Array(PROP_STRIDE * 1024);
@@ -151,6 +155,16 @@ export function coverProps({ cx, cz, noise2D, columns, blocks, tile, trees, cact
     const seed = hash01(cx * CHUNK_SIZE + c.x, cz * CHUNK_SIZE + c.z, 210);
     const share = hash01(cx * CHUNK_SIZE + c.x, cz * CHUNK_SIZE + c.z, 211);
     put(share < 0.24 ? K.saguaroOld : share < 0.5 ? K.saguaroYoung : K.saguaro, cx * CHUNK_SIZE + c.x + 0.5, height[c.z * CHUNK_SIZE + c.x] - 0.06, cz * CHUNK_SIZE + c.z + 0.5, c.cells / 2.5, seed * 6.283, 0, 0, seed, linear('#FFFFFF'), 0);
+  }
+  for (const cave of cavesNear(noise2D, (cx + 0.5) * CHUNK_SIZE, (cz + 0.5) * CHUNK_SIZE, CHUNK_SIZE / 2 + 4)) for (const g of mouthGreen(cave, landBeforeMissions(noise2D))) {
+    const x = Math.floor(g.x) - cx * CHUNK_SIZE, z = Math.floor(g.z) - cz * CHUNK_SIZE;
+    if (x < 0 || z < 0 || x >= CHUNK_SIZE || z >= CHUNK_SIZE) continue;
+    const at = (z * CHUNK_SIZE + x) * biomes, arid = site.shares[at + BIOME_ID.desert]! + site.shares[at + BIOME_ID.mesa]!, hangs = g.nx !== 0 || g.nz !== 0;
+    // Dug away, the rock it held on to has taken it along.
+    const bx = Math.floor(g.x - g.nx * 0.7) - cx * CHUNK_SIZE, bz = Math.floor(g.z - g.nz * 0.7) - cz * CHUNK_SIZE, by = Math.floor(g.y - (hangs ? 0.2 : 0.7));
+    if (bx >= 0 && bz >= 0 && bx < CHUNK_SIZE && bz < CHUNK_SIZE && blocks[voxelIndex(bx, by, bz)] === 0) continue;
+    if (arid > 0.5) { if (g.own < 0.4) put(K.dryshrub, g.x, g.y, g.z, g.scale, g.yaw, g.nx * 0.6, g.nz * 0.6, g.own, linear('#F2DFC0'), 0); continue; }
+    put(g.kind, g.x, g.y, g.z, g.scale, g.yaw, g.nx, g.nz, g.own, g.kind === K.cushion ? MOUTH_CRESS : MOUTH_GREENS[Math.floor(g.own * 3)]!, 0.9 * site.shares[at + SNOW]!);
   }
   for (let z = 0; z < CHUNK_SIZE; z++) {
     for (let x = 0; x < CHUNK_SIZE; x++) {
