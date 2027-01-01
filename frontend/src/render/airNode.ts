@@ -171,6 +171,8 @@ interface Drifter {
   sway?: readonly [metres: number, speed: number];
   /** Drawn out this many times along the wind. */
   stretch?: number;
+  /** Thinner than a pixel, it is fainter for it, and not a bar. */
+  fine?: boolean;
   tumble?: number;
   /** Wing beats: radians a second. */
   flap?: number;
@@ -194,7 +196,7 @@ interface Drifter {
  * A cloud of small things. `box` the space round the camera they fill, `size` [least, more] metres, `drop` their fall
  * (up when negative), `drift` how much of the wind they ride, `sway` [metres, speed], `paint` what one looks like.
  */
-function drifters(name: string, count: number, { box, size, drop, drift, sway = [0, 1], stretch = 0, tumble = 0, flap = 0, paint, ground = 'rest', above = null, hug = null, gleam = false, clear = [0.5, 1.8], params, wants, floor = 0.02 }: Drifter): Fall {
+function drifters(name: string, count: number, { box, size, drop, drift, sway = [0, 1], stretch = 0, fine = false, tumble = 0, flap = 0, paint, ground = 'rest', above = null, hug = null, gleam = false, clear = [0.5, 1.8], params, wants, floor = 0.02 }: Drifter): Fall {
   const amount = uniform(0);
   const b = vec3(...box);
   const wander = vec3(
@@ -216,13 +218,14 @@ function drifters(name: string, count: number, { box, size, drop, drift, sway = 
   else if (ground === 'rest') there = there.mul(step(g, at.y));
   if (gleam) there = there.mul(float(1).sub(smoothstep(0.02, 0.3, groundEasedNode(image).sub(SEA_LEVEL))));
   if (above) there = there.mul(float(1).sub(smoothstep(above[0], above[1], at.y.sub(g)))).mul(step(-100, g));
-  const s = max(seed2.w.mul(size[1]).add(size[0]), far.mul(0.0013), pixels(1.4, far)).toVar();
+  const own = seed2.w.mul(size[1]).add(size[0]), s = max(own, far.mul(0.0013), pixels(1.4, far)).toVar();
+  if (fine) there = there.mul(own.div(s).mul(0.8).add(0.2));
   const toEye = normalize(away);
   let right = normalize(cross(vec3(0, 1, 0), toEye));
   let up = cross(toEye, right);
   if (stretch) { // a grain drawn out along the wind
     const along = normalize(vec3(dirXZ.x, float(-drop * 0.02), dirXZ.y));
-    right = along.mul(stretch);
+    right = along.mul(fine ? own.mul(stretch).div(s) : stretch);
     up = normalize(cross(along, toEye));
   }
   if (gleam) {
@@ -255,13 +258,32 @@ const blizzard = (count: number) => drifters('gale', count, {
   paint: (q, a) => vec4(mix(u.air, vec3(1), 0.7), soft(q).mul(a).mul(0.5)),
 });
 const sand = (count: number) => drifters('sand', count, {
-  box: [40, 9, 40], size: [0.014, 0.03], drop: 0.4, drift: 2.4, sway: [0.3, 2], stretch: 16, wants: () => skyWeather.dust,
-  paint: (q, a) => vec4(u.air.mul(vec3(1.25, 1.12, 0.92)), soft(q).mul(a).mul(0.6)),
+  box: [40, 9, 40], size: [0.007, 0.012], drop: 0.4, drift: 2.4, sway: [0.3, 2], stretch: 60, fine: true, wants: () => skyWeather.dust,
+  paint: (q, a) => vec4(u.air.mul(vec3(1.3, 1.12, 0.84)), soft(q).mul(a).mul(0.8)),
 });
 const dustRolls = (count: number) => drifters('rolls', count, {
   box: [70, 12, 70], size: [6, 9], drop: 0, drift: 1.6, sway: [1.2, 0.4], ground: 'any', wants: () => skyWeather.dust,
-  paint: (q, a, s) => vec4(u.air.mul(s.x.mul(0.22).add(0.86)), soft(q, 2).mul(a).mul(0.2)),
+  paint: (q, a, s) => vec4(u.air.mul(vec3(1.06, 1, 0.9)).mul(s.x.mul(0.3).add(0.8)), soft(q, 2).mul(a).mul(0.26)),
 });
+/** Sand that a storm drives along the ground: long low sheets of it, combed by the wind, that stream over the crests one behind the other. */
+function driven(count: number): Fall {
+  const amount = uniform(0), box = vec3(64, 1, 64);
+  const { at, edge } = inBox(vec3(seed.x, 0, seed.z), box, vec3(u.blown.x.mul(2.1), 0, u.blown.y.mul(2.1)).mul(seed2.z.mul(0.5).add(0.8)));
+  const long = seed2.x.mul(9).add(9), tall = seed2.y.mul(1.1).add(0.7), up = positionGeometry.y.add(0.5);
+  const xz = at.xz.add(dirXZ.mul(positionGeometry.x.mul(long))).toVar(), foot = groundNode(xz);
+  // Its head leans on before its foot.
+  const p = vec3(xz.x, foot.sub(0.12).add(up.mul(tall)), xz.y).add(vec3(dirXZ.x, 0, dirXZ.y).mul(up.mul(tall).mul(0.8)));
+  const off = xz.sub(cameraPosition.xz), far = length(at.xz.sub(cameraPosition.xz)), endOn = abs(dot(normalize(off), dirXZ)); // from its end it is a line, and over a cliff's edge a string
+  const vA = varying(smoothstep(1.5, 5, far).mul(smoothstep(0.93, 0.7, endOn)).mul(smoothstep(0.8, 0.4, abs(groundNode(at.xz.add(dirXZ.mul(long.mul(0.5)))).sub(groundNode(at.xz.sub(dirXZ.mul(long.mul(0.5)))))).div(long))).mul(edge).mul(step(-60, foot)).mul(amount), 'vDriven'), vAt = varying(vec3(positionGeometry.x.mul(long), up.mul(tall), seed.w.mul(90)), 'vDrivenAt');
+  const m = see();
+  m.vertexNode = project(p);
+  const q = uv().sub(0.5).mul(2), run = vAt.x.sub(u.time.mul(7));
+  // Threads that lie along the wind and wave a little.
+  const thread = (k: number, w: number) => sin(vAt.y.mul(k).add(vAt.z).add(sin(run.mul(w).add(vAt.z)).mul(1.5))).mul(0.5).add(0.5);
+  const comb = thread(11, 0.5).mul(thread(23, 0.9)).mul(0.9).add(0.25), puff = sin(run.mul(0.7).add(vAt.z)).mul(0.3).add(0.7);
+  m.colorNode = vec4(u.air.mul(vec3(1.25, 1.1, 0.86)), float(1).sub(q.x.mul(q.x)).max(0).mul(float(1).sub(uv().y).pow(1.4)).mul(comb).mul(puff).mul(vA).mul(0.6));
+  return { mesh: mesh(quads('driven', count), m, 2), count, amount, wants: () => skyWeather.dust, floor: 0.2 };
+}
 // Motes that show where the sun comes through them: bright toward it, nearly nothing away.
 const lit = (s: Vec4) => smoothstep(-0.2, 0.95, s.z).mul(1.5).add(0.25);
 const pollen = (count: number) => drifters('pollen', count, {
@@ -471,7 +493,7 @@ const smooth = (a: number, b: number, x: number) => THREE.MathUtils.smoothstep(x
 export class AirLife {
   group = new THREE.Group();
   falls = [
-    rain(12000), veils(26), splashes(700), snow(9000), blizzard(4200), sand(4200), dustRolls(44), pollen(420), dandelions(40), leaves(90), petals(1100), embers(520), wings(44), wisps(22, false), wisps(22, true), glints(900), skims(700),
+    rain(12000), veils(26), splashes(700), snow(9000), blizzard(4200), sand(5200), dustRolls(44), driven(90), pollen(420), dandelions(40), leaves(90), petals(1100), embers(520), wings(44), wisps(22, false), wisps(22, true), glints(900), skims(700),
   ];
   birds = birds();
   bolt = bolt();
