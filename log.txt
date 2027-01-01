@@ -1,0 +1,6 @@
+ok   title (7 s played in 15 s) {} {"steps":201,"films":1}
+  ... first fight, 45 s: 950 steps, {"at":[-1.1,52.9,-6.6],"health":"210/210","alive":true,"level":3,"coins":53,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   first fight (27 s played in 47 s) {"weapon":"Gravecleaver","dug":0} {"steps":804,"swings":23,"casts":6,"dodges":2,"roars":1,"jumps":1,"metres":137}
+ok   first errand (67 s played in 5 s) {"level":3,"coins":63,"at":"7","left":16} {"steps":208,"metres":39}
+       109s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 5 s) {"stone":15,"bought":"goods:chest","weapon":"Gravecleaver"} {"steps":215,"metres":37}
