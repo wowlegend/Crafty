@@ -366,11 +366,12 @@ export function layGround({ p, n, dx, dy, far, small, mat, wild, turf, bed, open
   // WET ground is darker and shines; standing water gathers in the low places of the level. Not under grass: what the eye
   // sees there is blades, and a mirror among them throws the low sun back as a white sheet.
   const bladed = kept.mul(float(1).sub(bare)).mul(turf.a).toVar();
-  const pool = smoothstep(0.62, 0.78, wetland.mul(0.75).add(small.r.sub(0.5).mul(0.6)).sub(high.sub(0.5).mul(0.5))).mul(smoothstep(0.03, 0.008, slope)).mul(float(1).sub(max(snow, sand))).mul(smoothstep(0.7, 0.2, bladed)).toVar();
+  const pool = smoothstep(0.67, 0.75, wetland.mul(0.75).add(small.r.sub(0.5).mul(0.55)).add(broad.a.sub(0.5).mul(0.22)).sub(high.sub(0.5).mul(0.35))).mul(smoothstep(0.03, 0.008, slope)).mul(float(1).sub(max(snow, sand))).mul(smoothstep(0.7, 0.2, bladed)).toVar();
   // And a film of it runs over what is bare, on a slope as well: the sky lies in it.
   const film = wetland.mul(smoothstep(0.62, 0.4, high.mul(0.55).add(small.r.mul(0.45)))).mul(float(1).sub(max(snow, sand))).mul(bladed.oneMinus()).mul(smoothstep(0.35, 0.12, slope)).toVar();
   const soaked = max(wetland, pool).mul(float(1).sub(snow.mul(0.8))).toVar();
   albedo.mulAssign(mix(float(1), mix(float(0.6), float(1.05), blown.mul(sunk)), soaked)); // the sea's own sand is as pale as it is dry
+  albedo.mulAssign(float(1).sub(pool.mul(sunk.oneMinus()).mul(0.62))); // and what lies under standing water is darker still
   lean.mulAssign(float(1).sub(max(pool.mul(0.95), film.mul(0.6))));
 
   // Snow glitters: here and there a crystal faces the sun.
