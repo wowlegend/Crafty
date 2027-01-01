@@ -58,7 +58,11 @@ export function villageThings(ground: Ground, top: number) {
       // A stone in the path lies with the slope: level, its downhill edge would stand out of the grass.
       const up = new THREE.Vector3(ground(x - 0.5, z) - ground(x + 0.5, z), 1, ground(x, z - 0.5) - ground(x, z + 0.5)).normalize();
       const { matrix } = out[out.length - 1];
-      matrix.premultiply(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(Y, up))).setPosition(x, ground(x, z) + 0.03, z);
+      matrix.premultiply(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(Y, up)));
+      // The earth is not as flat as it is: it lies as high as the highest of that under its rim, or it would be half buried.
+      let over = 0;
+      for (let k = 0; k < 16; k++) { const r = k % 2 ? 0.62 : 0.3, dx = r * Math.cos(k * 0.3927), dz = r * Math.sin(k * 0.3927); over = Math.max(over, ground(x + dx, z + dz) - ground(x, z) + (up.x * dx + up.z * dz) / up.y); }
+      matrix.setPosition(x, ground(x, z) + 0.07 + Math.min(0.2, over), z);
     }
   }
   return out;
