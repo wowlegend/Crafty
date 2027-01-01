@@ -17,7 +17,9 @@ export const company = { role: 'solo' as Role, friends: 0,
   /** What a guest's title says instead of Continue: whose world it is, null where it is open to all, and who this player is in it. */
   visit: null as { to: string | null; as: string } | null,
   /** A guest who was in this world a moment ago and is stood where they were: on their feet somewhere, or aboard the ship, wherever she lies by now. */
-  cameBack: null as 'ashore' | 'aboard' | null };
+  cameBack: null as 'ashore' | 'aboard' | null,
+  /** A guest who comes in for the first time while the host is on the ship: she may be a hundred metres up, and a long way on by the time they are there. */
+  toShip: false };
 
 /** Whether this browser decides what happens to the shared world. False only for a guest. */
 export const leadsWorld = () => company.role !== 'guest';

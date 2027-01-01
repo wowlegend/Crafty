@@ -27,7 +27,7 @@ const TOLD: Readonly<Record<string, readonly [from: Source, always: boolean, fir
   'mission.tower.card.done': ['sky', false],
   'mission.cave.won': ['deep', false],
   'secret.loft.won': ['sky', true], 'secret.whale.won': ['sky', true], 'secret.isle.won': ['sky', true],
-  'secret.deeps.won': ['sea', true], 'secret.grotto.won': ['sea', true], 'secret.carp.won': ['sea', true],
+  'secret.deeps.won': ['sea', true], 'secret.grotto.won': ['sea', true], 'secret.carp.won': ['sea', true], 'secret.icebound.won': ['sea', true],
   'secret.skull.won': ['pirates', true],
 });
 

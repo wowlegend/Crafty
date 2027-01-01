@@ -1,6 +1,6 @@
 // Wake.tsx — what the ship does to the water: the foam that runs along her side, the trail she leaves, and the spray her
 // bow throws. All of it lies in the world and is worked out on the processor, a few hundred corners and drops, so one
-// standard material draws it on either renderer and the hour's own light is on it.
+// standard material draws it on either renderer and the hour's own light is on it. On the air she leaves the same trail, of light: it hangs where her keel was.
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -94,10 +94,10 @@ export function Wake() {
     return {
       foam, drop, trail: ribbon(TRAIL, TRAIL_COLS), side: ribbon(SIDE * 2 + 1, 3), trailMat: water(0.92), sideMat: water(1),
       dropMat: new THREE.MeshLambertMaterial({ map: drop, transparent: true, depthWrite: false }),
-      // Each drop: place, speed, age, life, size, and what it is made of (0 water, 1 smoke, 2 fire).
+      // Each drop: place, speed, age, life, size, and what it is made of (0 water, 1 smoke, 2 fire, 3 light).
       d: Array.from({ length: DROPS }, () => ({ x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, t: 9, life: 1, size: 0.2, kind: 0 })),
       // Where she has been: the middle of her wake, the way across it, when, and how hard she drove.
-      past: [] as { x: number; z: number; nx: number; nz: number; at: number; k: number; u: number }[],
+      past: [] as { x: number; y: number | null; z: number; nx: number; nz: number; at: number; k: number; u: number }[], // `y`: in the air, how high
       next: 0, owed: 0, run: 0, recoil: 0,
     };
   }, []);
@@ -120,7 +120,7 @@ export function Wake() {
     const near = Math.hypot(camera.position.x - h.x, camera.position.z - h.z) < 260;
     for (const m of [trailMesh.current, sideMesh.current, drops.current]) if (m) m.visible = near;
     if (!near || dt <= 0) { splashes.length = gun.landed.length = 0; return; }
-    const drive = clamp01(Math.abs(v) / 20), wet = h.air < 0.12 ? 1 : 0;
+    const drive = clamp01(Math.abs(v) / 20), wet = h.air < 0.12 ? 1 : 0, y = h.sky ? h.y - 0.9 : null, leaves = h.sky || wet;
     const fx = -Math.sin(h.yaw), fz = -Math.cos(h.yaw), rx = Math.cos(h.yaw), rz = -Math.sin(h.yaw);
 
     // --- The trail.
@@ -130,26 +130,28 @@ export function Wake() {
     if (!last || Math.hypot(sx - last.x, sz - last.z) > EVERY_M) {
       made.run += last ? Math.min(4, Math.hypot(sx - last.x, sz - last.z)) : 0;
       if (last && Math.hypot(sx - last.x, sz - last.z) > 12) past.length = 0; // she was put somewhere else
-      past.unshift({ x: sx, z: sz, nx: rx, nz: rz, at: now, k: drive * wet, u: made.run });
+      past.unshift({ x: sx, y, z: sz, nx: rx, nz: rz, at: now, k: drive * leaves, u: made.run });
       if (past.length > TRAIL - 1) past.pop();
     }
     // At rest there is none to see, and it was the dearest thing in the cove: seventy rows laid on the waves for nobody.
-    const trails = drive * wet > FAINT || past.some((p) => p.k > FAINT && now - p.at < LASTS_S);
+    const trails = drive * leaves > FAINT || past.some((p) => p.k > FAINT && now - p.at < LASTS_S);
     if (trailMesh.current) trailMesh.current.visible = trails;
     if (trails) {
       const P = made.trail.attributes.position as THREE.BufferAttribute, U = made.trail.attributes.uv as THREE.BufferAttribute, C = made.trail.attributes.color as THREE.BufferAttribute;
-      const head = { x: sx, z: sz, nx: rx, nz: rz, at: now, k: drive * wet, u: made.run + (last ? Math.hypot(sx - last.x, sz - last.z) : 0) };
+      const head = { x: sx, y, z: sz, nx: rx, nz: rz, at: now, k: drive * leaves, u: made.run + (last ? Math.hypot(sx - last.x, sz - last.z) : 0) };
       for (let r = 0; r < TRAIL; r++) {
         const p = r === 0 ? head : past[Math.min(past.length - 1, r - 1)] ?? head;
         const age = now - p.at, old = clamp01(age / LASTS_S), wide = 1.5 + 4.6 * Math.sqrt(old) * (0.5 + p.k * 0.8);
         const strong = p.k * (1 - old) * (r >= past.length ? 0 : 1);
         for (let c = 0; c < TRAIL_COLS; c++) {
           const t = (c / (TRAIL_COLS - 1)) * 2 - 1, i = r * TRAIL_COLS + c, x = p.x + p.nx * t * wide, z = p.z + p.nz * t * wide;
-          P.setXYZ(i, x, seaFaceAt(x, z) + LIFT, z);
-          U.setXY(i, t * wide * 0.2 + 0.5, p.u * 0.2);
+          P.setXYZ(i, x, p.y === null ? seaFaceAt(x, z) + LIFT : p.y + 0.5 * Math.sin(p.u * 0.21 + t * 1.3) * old, z);
+          // The lace of it drawn out long is silk, and no foam.
+          if (p.y === null) U.setXY(i, t * wide * 0.2 + 0.5, p.u * 0.2); else U.setXY(i, t * 1.6 + 0.5, p.u * 0.009);
           // Two bright edges where the bow waves run, and the churn of her keel between them, which goes first.
           const edge = Math.exp(-((Math.abs(t) - 0.74) ** 2) / 0.02), mid = Math.exp(-(t * t) / 0.16) * (1 - old) ** 1.5;
-          C.setXYZW(i, 1, 1, 1, Math.abs(t) > 0.98 ? 0 : clamp01((edge * 0.8 + mid * 1.3 + 0.12) * strong * 1.5));
+          if (p.y === null) C.setXYZ(i, 1, 1, 1); else C.setXYZ(i, 2.6 - old, 1.75 - 0.6 * old, 0.72 - 0.2 * old);
+          C.setW(i, Math.abs(t) > 0.98 ? 0 : p.y === null ? clamp01((edge * 0.8 + mid * 1.3 + 0.12) * strong * 1.5) : clamp01((edge * 0.7 + mid * 0.45) * p.k * (1 - old) ** 1.6 * (r >= past.length ? 0 : 1) * 0.9));
         }
       }
       P.needsUpdate = U.needsUpdate = C.needsUpdate = true;
@@ -185,6 +187,15 @@ export function Wake() {
         toss(x, seaFaceAt(x, z) + 0.15, z, h.vx * 0.62 + rx * hand * out, up, h.vz * 0.62 + rz * hand * out, 0.45 + Math.random() * 0.5, 0.16 + Math.random() * 0.34 * (0.6 + drive));
       }
     }
+    // On the air sparks of her light fall from her keel.
+    if (h.sky) {
+      made.owed += dt * (10 + 46 * drive);
+      while (made.owed >= 1) {
+        made.owed -= 1;
+        const z0 = -7 + Math.random() * 14, lx = (Math.random() - 0.5) * 1.6;
+        toss(h.x + rx * lx - fx * z0, h.y - 0.9 - Math.random() * 0.3, h.z + rz * lx - fz * z0, h.vx * 0.5 + (Math.random() - 0.5) * 2, -1 - Math.random() * 2.4, h.vz * 0.5 + (Math.random() - 0.5) * 2, 0.9 + Math.random() * 1.1, 0.07 + Math.random() * 0.13, 3);
+      }
+    }
     for (const s of splashes) {
       const n = s.kind === 'land' ? 46 : 22;
       for (let i = 0; i < n * s.power; i++) {
@@ -217,12 +228,12 @@ export function Wake() {
         if (d.t >= d.life) continue;
         const drag = d.kind === 0 ? 0.4 : 2.6;
         d.vx *= Math.exp(-drag * dt); d.vz *= Math.exp(-drag * dt);
-        d.vy += (d.kind === 0 ? -13 : 1.2) * dt;
+        d.vy += (d.kind === 0 ? -13 : d.kind === 3 ? 0.8 : 1.2) * dt;
         d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt;
-        const k = d.t / d.life, grow = d.kind === 0 ? 0.7 + k * 1.2 : 0.8 + k * 2.6, fade = d.kind === 0 ? 1 - k * k : 1 - k;
+        const k = d.t / d.life, grow = d.kind === 0 ? 0.7 + k * 1.2 : d.kind === 3 ? 1 : 0.8 + k * 2.6, fade = d.kind === 0 ? 1 - k * k : 1 - k;
         const size = d.size * grow * (0.35 + 0.65 * fade) * (k > 0.85 ? (1 - k) / 0.15 : 1);
         mesh.setMatrixAt(n, _m.compose(_p.set(d.x, d.y, d.z), _q, _s.set(size, size, size)));
-        mesh.setColorAt(n, d.kind === 2 ? _c.setRGB(4 * (1 - k), 1.7 * (1 - k), 0.4 * (1 - k)) : d.kind === 1 ? _c.setScalar(0.72 - k * 0.2) : _c.setRGB(0.94, 0.99, 1));
+        mesh.setColorAt(n, d.kind === 3 ? _c.setRGB(5, 3, 0.9) : d.kind === 2 ? _c.setRGB(4 * (1 - k), 1.7 * (1 - k), 0.4 * (1 - k)) : d.kind === 1 ? _c.setScalar(0.72 - k * 0.2) : _c.setRGB(0.94, 0.99, 1));
         n++;
       }
       mesh.count = n;

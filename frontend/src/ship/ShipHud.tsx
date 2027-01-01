@@ -6,8 +6,8 @@ import { useT } from '../i18n/i18n.js';
 import { isTouchDevice } from '../input/touchDevice.js';
 import { keyName, usePad } from '../input/pad.ts';
 
-const TAUGHT = { wheel: 'crafty_helm_taught', gun: 'crafty_gun_taught' }, TIMES = 3, SHOW_MS = { wheel: 16000, gun: 9000 };
-const SAYS = { wheel: ['ship.keys', 'ship.keys.pad', 'ship.keys.touch'], gun: ['ship.gun', 'ship.gun.pad', 'ship.gun.touch'] } as const;
+const TAUGHT = { wheel: 'crafty_helm_taught', gun: 'crafty_gun_taught', sky: 'crafty_sky_taught' }, TIMES = 3, SHOW_MS = { wheel: 16000, gun: 9000, sky: 14000 };
+const SAYS = { wheel: ['ship.keys', 'ship.keys.pad', 'ship.keys.touch'], gun: ['ship.gun', 'ship.gun.pad', 'ship.gun.touch'], sky: ['ship.sky', 'ship.sky.pad', 'ship.sky.touch'] } as const;
 const taught = (at: keyof typeof TAUGHT) => { try { return Number(localStorage.getItem(TAUGHT[at])) || 0; } catch { return 0; } };
 
 export function ShipHud() {
@@ -16,11 +16,12 @@ export function ShipHud() {
   const [teach, setTeach] = useState<keyof typeof TAUGHT | null>(null);
   useEffect(() => {
     if (state !== 'wheel' && state !== 'gun') { setTeach(null); return undefined; }
-    const n = taught(state);
+    // With the sail for it, how she goes up is the news.
+    const what = state === 'wheel' && useGameStore.getState().travelGear.skysail && taught('sky') < TIMES ? 'sky' : state, n = taught(what);
     if (n >= TIMES) return undefined;
-    try { localStorage.setItem(TAUGHT[state], String(n + 1)); } catch { /* storage blocked: taught again next time */ }
-    setTeach(state);
-    const id = setTimeout(() => setTeach(null), SHOW_MS[state]);
+    try { localStorage.setItem(TAUGHT[what], String(n + 1)); } catch { /* storage blocked: taught again next time */ }
+    setTeach(what);
+    const id = setTimeout(() => setTeach(null), SHOW_MS[what]);
     return () => clearTimeout(id);
   }, [state]);
   if (!teach) return null;

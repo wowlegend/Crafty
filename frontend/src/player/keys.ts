@@ -144,7 +144,7 @@ export function installKeys(p: Self): () => void {
   registerTestHook('readCompatMouse', () => ({ dropped: mouse.dropped(), presses: primary.presses(), verbs: primary.verbs() }));
   padPlay.heavy = (at) => { playerFight.hand.mean(); primary.pressKey(at); };
   padPlay.fight = playerFight;
-  padPlay.near = () => { const s = useGameStore.getState(); return s.fishing || !!actNear(s); };
+  padPlay.near = () => { const s = useGameStore.getState(), a = s.fishing ? null : actNear(s); return s.fishing || (!!a && a.line !== 'ship.word.sky'); }; // she would come from anywhere: a tap calls her, and the button held is still the squad's
   playerFight.shake.felt = rumble;
 
   /** Input is live while the pointer is locked: the one place the player's loop hears of the lock. */

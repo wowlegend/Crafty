@@ -119,9 +119,13 @@ function holdIfNear(store: GameState): boolean {
   return true;
 }
 
+/** In the air she is over somebody's head or comes from wherever she is, so nearly everywhere: whatever else a press there may be for, it is for that. */
+const shipLast = (store: GameState): boolean => store.shipState === 'sky' || store.shipState === 'aloft';
+/** And then it is hers, but not beside whoever has no word for them in a fight, nor at a fire that waits for its end: there a press says so. */
+const takesShip = (store: GameState): boolean => { const p = playerPoint(store.gameCamera?.position); return shipLast(store) && !atDoused(store) && !(p && nearestVillager(p)); };
 /** Whether the ship's word is the press's: on a shore she can be called from nearly everywhere, and she lies by the dock, so to look
  *  down at the water in reach of a cast is to mean the water, and to look up, or at her, is to mean her. */
-const shipFirst = (store: GameState): boolean => ['wheel', 'near', 'gun', 'man'].includes(store.shipState ?? '') || !GameMethods.fishing?.eyed();
+const shipFirst = (store: GameState): boolean => !shipLast(store) && (['wheel', 'near', 'gun', 'man'].includes(store.shipState ?? '') || !GameMethods.fishing?.eyed());
 
 /** The nearest living villager within TALK_RANGE of `p`, read live from the ECS, or null. */
 function nearestVillager(p: Readonly<Point>): Mob | null {
@@ -207,7 +211,7 @@ export function talkToNearest(store: GameState): Told | null {
     if (holdIfNear(store)) return 'hold';
     if (GameMethods.fishing?.use()) return 'fish';
     if (GameMethods.mission?.pat?.use()) return 'mission';
-    return GameMethods.shoulders?.use() ? 'carry' : null;
+    return GameMethods.shoulders?.use() ? 'carry' : takesShip(store) && GameMethods.ship?.hail() ? 'ship' : null;
   }
   villager.speaksUntil = worldNow() + 2800;
   const p = villager.position;
@@ -274,14 +278,15 @@ export function actNear(store: GameState): Offer | null {
   if (pat) return pat;
   const mate = GameMethods.shoulders?.offer();
   if (mate) return { act: 'carry', ...mate };
-  return atDoused(store) ? { act: 'kindle' } : null; // mid-fight, where a press says why not yet (talk below)
+  if (atDoused(store)) return { act: 'kindle' }; // mid-fight, where a press says why not yet (talk below)
+  return takesShip(store) ? { act: 'ship', line: store.shipState === 'sky' ? 'ship.word.sky' : 'ship.word.aloft' } : null;
 }
 
 /** Whether a press here is somebody's already, before the water's (fishing/fishing.ts). */
 export const talkIsTaken = (store: GameState): boolean => {
   if (!playerPoint(store.gameCamera?.position)) return true;
   const a = actNear(store)?.act ?? 'fish';
-  return a === 'carry' ? !!GameMethods.shoulders?.full() : a !== 'fish' && a !== 'mate'; // a friend beside them, or a creature of theirs, waits for the water as for a chest
+  return a === 'carry' ? !!GameMethods.shoulders?.full() : a !== 'fish' && a !== 'mate' && !(a === 'ship' && shipLast(store)); // a friend beside them, or a creature of theirs, waits for the water as for a chest
 };
 
 /** Whether talking opened a panel, which then has the input. */

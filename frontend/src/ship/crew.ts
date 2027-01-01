@@ -12,7 +12,7 @@ import { useGameStore } from '../store/useGameStore';
 import { act, inSession, isNumber, leadsWorld, onAct, type Actor } from '../net/role.ts';
 import { me, players } from '../net/players.ts';
 import { shareVessel, type VesselPose } from '../net/vessels.ts';
-import { SAIL, type Hull, type Way } from './sail.ts';
+import { SAIL, SKY, type Hull, type Way } from './sail.ts';
 
 export const NOBODY = -1;
 /** A pose older than this says nothing of where she is, seconds: she lies to until the next. */
@@ -21,7 +21,7 @@ const LOST_S = 2.5;
 const SILENT_MS = 4000;
 /** Faster than she sails on a gust, m/s, and how far off her place may be besides, in all: a friend's page may say anything, and she
  *  is nowhere she cannot have come to since she was last heard of. */
-const FASTEST_MPS = 40, SLACK_M = 40;
+const FASTEST_MPS = 50, SLACK_M = 40;
 /** Faster than she ever turns, radians a second. */
 const FASTEST_TURN = 2;
 /** From this far off a friend may ask for the wheel, m: what the leader has of them is a little old. */
@@ -42,13 +42,13 @@ export const guns = { shots: 0, x: 0, y: 0, z: 0 };
 /** The same as the gunner tells it, and when that came. */
 export const gunTold = { at: -Infinity, yaw: 0, pitch: 0, shots: 0, x: 0, y: 0, z: 0 };
 
-const WAY = ['x', 'z', 'yaw', 'vx', 'vz', 'spin', 'rudder', 'gust', 'set'] as const satisfies readonly (keyof Way)[];
+const WAY = ['x', 'z', 'yaw', 'vx', 'vz', 'spin', 'rudder', 'gust', 'set', 'sky', 'y', 'vy'] as const satisfies readonly (keyof Way)[];
 const COUNTS = ['leaps', 'bumps', 'shots'] as const;
 const LONG = WAY.length + 5 + COUNTS.length;
 /** Where whoever sails her has her, for a browser that does not; `fresh` until ship.ts has taken it up. */
 export const told = {
   fresh: false,
-  way: { x: 0, z: 0, yaw: 0, vx: 0, vz: 0, spin: 0, rudder: 0, gust: 0, set: 0 } as Way,
+  way: { x: 0, z: 0, yaw: 0, vx: 0, vz: 0, spin: 0, rudder: 0, gust: 0, set: 0, sky: 0, y: 0, vy: 0 } as Way,
   gunYaw: 0, gunPitch: 0, shot: { x: 0, y: 0, z: 0 }, leaps: 0, bumps: 0, shots: 0,
 };
 
@@ -92,7 +92,7 @@ interface Yard {
   /** Who stands at the gun and has it in hand, or NOBODY; and whether `by` may fire it for standing there. */
   gunner(): number;
   atGun(by: Actor): boolean;
-  call(by: Actor): void;
+  call(by: Actor, sky: boolean): void;
   /** Writes down where she lies, if that is news. */
   keep(): void;
 }
@@ -124,6 +124,8 @@ export function shareShip({ hull, gun, fly, flies, gunner, atGun, call, keep }: 
       way.rudder = within(way.rudder, -1, 1);
       way.gust = within(way.gust, 0, SAIL.gustS);
       way.set = within(way.set, 0, 1);
+      way.sky = way.sky > 0.5 ? 1 : 0;
+      way.y = within(way.y, 0, SKY.roof + 5); way.vy = within(way.vy, -20, 20);
       if (unseen()) Object.assign(hull, way);
       const [yaw, pitch, x, y, z, ...counts] = pose.slice(WAY.length);
       told.gunYaw = yaw; told.gunPitch = pitch;
@@ -165,6 +167,6 @@ export function shareShip({ hull, gun, fly, flies, gunner, atGun, call, keep }: 
     shotAt = now;
     fly(at, v, Math.min(5, Math.max(0, left)));
   });
-  onAct('ship.call', (_args, by) => call(by));
+  onAct('ship.call', (args, by) => call(by, args?.sky === true));
 }
 export const askWheel = (take: boolean) => act('ship.helm', { take });
