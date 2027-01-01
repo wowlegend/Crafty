@@ -50,6 +50,13 @@ describe('the land as one object', () => {
     expect(land.geometry).toBe(geometry);
   });
 
+  it('keeps a third less room on a tablet that sees as far, and that is enough for most mountains', () => {
+    const { vertices, indices } = roomForView(4, true), land = new LandMesh(new THREE.MeshBasicMaterial(), vertices, indices), { geometry } = land;
+    expect(vertices / roomForView(4).vertices).toBeLessThan(0.7);
+    for (let x = -5; x <= 5; x++) for (let z = -5; z <= 5; z++) land.setChunk(x, z, chunk(x % 2 ? 1300 : 2100)); // 6,900 corners on the mean
+    expect(land.geometry).toBe(geometry);
+  });
+
   it('grows both buffers in one go for a chunk that neither has room for', () => {
     const land = new LandMesh(new THREE.MeshBasicMaterial(), 200, 200), { build } = land;
     let stops = 0;

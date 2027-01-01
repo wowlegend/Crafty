@@ -13,6 +13,7 @@ export interface PictureFields {
   litAs: Tier | null;
   /** The best tier this device holds with room to spare (render/deviceTier.ts). */
   qualityCeiling: Tier;
+  /** On a touch screen, and on no other: the tier whose view it keeps (render/askDevice.ts). */
   renderDistancePin: Tier | null;
   /** Of the points it would shade, how many the world does while this machine is short of time (render/tierGovernor.ts governorEases). */
   pointsEased: number;
