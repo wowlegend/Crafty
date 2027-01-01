@@ -565,7 +565,7 @@ export function makeRoad(deps: MissionDeps<GameState>) {
       islebackDark.share += ((h ? 0 : 1) - islebackDark.share) * Math.min(1, stage.dt * 1.5);
       if (!h) return;
       dropThrown();
-      trial?.frame?.(stage.dt);
+      shown()?.frame?.(stage.dt); // a friend's page too: what the leader told it is heard and flies on there
       if (leadsWorld() && h.run.phase === 'trial') { laws.land(); laws.hurt(under()); }
       if (ride || !part) return;
       const l = localOf(p)!;
