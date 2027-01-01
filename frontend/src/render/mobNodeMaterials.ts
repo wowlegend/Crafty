@@ -1,5 +1,5 @@
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, type Node, type NodeBuilder } from 'three/webgpu';
-import { Fn, If, materialReference, vec3, vec4, float, pow, dot, clamp, mix, step, normalize, normalView, positionViewDirection, lightTargetDirection, diffuseColor, min, positionGeometry, smoothstep, texture, uniform, vec2 } from 'three/tsl';
+import { Fn, If, materialReference, vec3, vec4, float, pow, dot, clamp, mix, step, normalize, normalView, normalWorld, positionViewDirection, lightTargetDirection, diffuseColor, min, positionGeometry, smoothstep, texture, uniform, vec2 } from 'three/tsl';
 import * as THREE from 'three';
 import { gone } from './seeThroughNode.ts';
 import { grain, SPAN } from './grain.ts';
@@ -130,7 +130,9 @@ function ownEdge(): Edge {
 function withRim(builder: NodeBuilder, out: Node<'vec4'>, { color, power, strength, own, flash } = ownEdge()) {
   const rimDot = float(1).sub(clamp(dot(normalize(normalView), positionViewDirection), 0, 1));
   const rimOwn = mix(vec3(1), min(vec3(1), diffuseColor.rgb.mul(3).add(0.04)), own);
-  const lit = out.rgb.add(color.mul(pow(rimDot, power)).mul(strength).mul(rimOwn));
+  // At rest it is the sky's, and the sky is not under a chin.
+  const above = mix(float(1), smoothstep(-0.6, 0.15, normalWorld.y), own);
+  const lit = out.rgb.add(color.mul(pow(rimDot, power)).mul(strength).mul(rimOwn).mul(above));
   // The band facing the key light: the scene's first directional light. With none,
   // the whole surface flashes.
   const { lightsNode } = builder as NodeBuilder & { lightsNode?: { getLights(): THREE.Light[] } };
