@@ -170,6 +170,7 @@ export class AirLightNode extends Node {
         const k: N = float(i).add(first).div(STEPS).toConst(), t: N = pow(k, NEARER).mul(reach).toConst(), lit = litAt(there3(t).toConst());
         sum.addAssign(vec2(lit, 1).mul(pow(k, NEARER - 1)).mul(exp(t.mul(-THINS))));
       });
+      const bare: N = (mix(1, SKY, step(this._far.mul(0.98) as N, there.z.negate() as N) as N) as N).toConst();
       const spot: N = float(0).toVar(), beams: N = float(0).toVar();
       If(this._shafts.greaterThan(0.01), () => {
         // Along the light every shaft is one round hole in the leaves' plane, so there the look is a straight line past round holes: how long it is in each is known exactly.
@@ -191,18 +192,19 @@ export class AirLightNode extends Node {
           const h = hole(cell, g), t: N = dot(h.in, d).div(dd).toConst(), past: N = h.in.sub(d.mul(t)).toConst(), deep: N = h.wide.mul(h.wide).sub(dot(past, past)).toConst();
           If(deep.greaterThan(0).and(t.greaterThan(0)).and(t.lessThan(far)), () => {
             const p: N = eye.add(way.mul(t)).toConst(), metres: N = pow(deep, 1.5).div(h.wide.mul(h.wide)).mul(1.33).div(long);
+            // Whether leaves shade it is asked in its middle, which is one place of the shadow map all along it: asked where the look goes, a shaft by a crown's edge was cut into steps and dashes.
             // Leaves stand in the hole too: a shaft is a sheaf of thinner ones.
             const aside: N = past.x.mul(d.y).sub(past.y.mul(d.x)).div(long).toConst(), sheaf: N = sin(aside.mul(17).add(h.bright.mul(40))).mul(0.1).add(sin(aside.mul(7.3).add(h.bright.mul(90))).mul(0.2)).add(0.8);
-            beams.addAssign(min(metres, 3).mul(h.bright).mul(sheaf).mul(low(p.y)).mul(shaded(p)).mul(smoothstep(1.5, 6, t)).mul(smoothstep(REACH * 0.6, REACH * 0.3, t)).mul(smoothstep(0, 0.6, far.sub(t))));
+            beams.addAssign(min(metres, 3).mul(h.bright).mul(sheaf).mul(low(p.y)).mul(shaded(p.add(vec3(past.x, 0, past.y)))).mul(smoothstep(1.5, 6, t)).mul(smoothstep(REACH * 0.6, REACH * 0.3, t)).mul(smoothstep(0, 0.6, far.sub(t))));
           });
           If(next.x.lessThan(next.y), () => { gone.assign(next.x); next.x.addAssign(pace.x); cell.x.addAssign(turn.x); }).Else(() => { gone.assign(next.y); next.y.addAssign(pace.y); cell.y.addAssign(turn.y); });
         });
         const ground: N = over(there3(far)).toConst(), h = hole(ground.div(HOLES).floor(), ground);
         spot.assign(max(float(1).sub(dot(h.in, h.in).div(max(h.wide.mul(h.wide), 0.001))), 0).mul(low(there3(far).y)).mul(shaded(there3(far.sub(0.15)))).mul(smoothstep(REACH, REACH * 0.4, far)).mul(this._shafts));
-        beams.mulAssign(float(this._shafts as N).mul(SHAFT));
+        beams.mulAssign(float(this._shafts as N).mul(SHAFT).mul(bare));
       });
       const glow: N = pow(max(dot(way, this._to as N), 0), NARROW).mul(TOWARD).add(1);
-      const all: N = vec2(sum.mul(NEARER / STEPS).mul(reach.div(REACH)).mul(mix(1, FAR_SHARE, smoothstep(REACH, FAR_M, far) as N) as N).mul(glow).mul(mix(1, SKY, step(this._far.mul(0.98) as N, there.z.negate() as N) as N) as N)).toConst();
+      const all: N = vec2(sum.mul(NEARER / STEPS).mul(reach.div(REACH)).mul(mix(1, FAR_SHARE, smoothstep(REACH, FAR_M, far) as N) as N).mul(glow).mul(bare as N)).toConst();
       return vec4(all, spot, beams);
     })();
     this._walk.contextNode = context((builder as N).getSharedContext()) as N;
