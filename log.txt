@@ -1,0 +1,10 @@
+brave 159.0.8154.59 gives {"webgpu":"apple","webgl":"ANGLE (Apple, ANGLE Metal Renderer: Apple Paravirtual device, Unspecified Version)","largest":16384,"cores":3,"memory":8,"storage":"2048 MB","worker":true,"sound":48000,"clock":0.1,"canvas":"made up a little","agent":"Chrome/159.0.0.0 Safari/537.36"}
+ok   title (7 s played in 30 s) {} {"steps":223,"films":1}
+  ... first fight, 45 s: 920 steps, {"at":[-14.2,52.7,-2.6],"health":"210/210","alive":true,"level":3,"coins":53,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   first fight (25 s played in 50 s) {"weapon":"Tidepiercer","dug":0} {"steps":757,"swings":17,"casts":9,"dodges":4,"roars":1,"metres":154}
+ok   first errand (67 s played in 12 s) {"level":3,"coins":63,"at":"12","left":16} {"steps":212,"metres":49}
+       134s put away for 1 minutes on open ground, and all stood as it was left
+ok   mine and forge (7 s played in 8 s) {"stone":15,"bought":"goods:chest","weapon":"Tidepiercer"} {"steps":200,"metres":32}
+ok   save and reload (20 s played in 26 s) {"moved":0} {}
+
+robot (keys, dice 1): 5 of 5 legs, 2 min of play in 2.1 min
