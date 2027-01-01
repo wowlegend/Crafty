@@ -1,0 +1,21 @@
+ok   title (4 s played in 10 s) {} {"steps":132,"films":1}
+ok   first fight (28 s played in 27 s) {"weapon":"Emberbrand","dug":0} {"steps":843,"swings":24,"casts":9,"dodges":2,"roars":2,"metres":171}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: crossed: "You lit it! I kept this fire for forty years" (spine-card) and the button "Dance" (dance-open)
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (81 s played in 16 s) {"level":4,"coins":65,"at":"12","left":16} {"steps":626,"metres":70}
+       121s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (11 s played in 8 s) {"stone":15,"bought":"goods:chest","weapon":"Emberbrand"} {"steps":331,"metres":32}
+  ... powers, 45 s: 5585 steps, {"at":[3.8,53,0.7],"health":"265/265","alive":true,"level":4,"coins":73,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+  ... powers, 90 s: 8163 steps, {"at":[3.7,52.9,-2.8],"health":"21/265","alive":true,"level":4,"coins":79,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 5.2 m","zombie 5.5 m","zombie 6 m","emberhusk 14.4 m"],"panel":[]}
+ok   powers (1383 s played in 95 s) {"casts":4,"lit":4,"blows":0,"grown":4,"greats":0,"burst":2,"felled":2} {"steps":5543,"casts":4,"jumps":1,"falls":1,"metres":56}
+       1524s put away for 20 minutes in a fight, and all stood as it was left
+       1541s fell: {"at":[3.1,53,-3.7],"health":"0/265","alive":false,"level":4,"coins":85,"day":false,"night":1,"story":{"index":2},"missionHere":null,"foes":["zombie 0.7 m","zombie 2.4 m","zombie 3.5 m","emberhusk 7.2 m"],"panel":[]}
+  the line cut 508 files, and 4 never came: /first-programs.bin, /fonts/alegreya-sans-500.woff2, /assets/block-texels-BKXaw9XF.bin, /fonts/alegreya-sans-700.woff2
+
+robot (phone, dice 2685, land 4991696897): 5 of 5 legs, 25 min of play in 2.6 min
