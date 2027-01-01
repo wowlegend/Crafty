@@ -1,0 +1,4 @@
+ok   foes-settler-answers (6 s in 52) nobody can hurt a settler: three blows get three answers, and the fourth a few coins
+       5s fell: {"at":[10.5,53,10.5],"health":"306/315","alive":false,"level":8,"coins":596,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   foes-husk-slam (8 s in 13) a Husk has two blows: a swing, and a slam that costs far more and that a step back escapes {"falls":[17,12,10],"acts":["slam","lunge","close","swing"]}
+       11s fell: {"at":[131.5,47.7,83.7],"health":"410/410","alive":false,"level":12,"coins":5,"day":true,"night":1,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
