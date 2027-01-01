@@ -1,0 +1,21 @@
+ok   title (7 s played in 20 s) {} {"steps":202,"films":1}
+ok   first fight (44 s played in 45 s) {"weapon":"Galewing Knives","dug":2} {"steps":1323,"swings":26,"casts":7,"dodges":5,"roars":1,"jumps":1,"metres":216}
+  turned upright on open ground: nothing wrong, 1.87 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: nothing wrong, 1.87 dots a pixel
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (82 s played in 20 s) {"level":4,"coins":70,"at":"12","left":16} {"steps":665,"jumps":1,"metres":76}
+       139s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.87 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 8 s) {"stone":15,"bought":"goods:chest","weapon":"Galewing Knives"} {"steps":308,"metres":32}
+STOP works (29 s played in 16 s) {} {"steps":880,"jumps":1,"films":1,"metres":40}
+::warning title=The robot stopped at "works" the first time (touch)::touch-use at 1045,662 is covered by div[pup-name-panel].fixed inset-0 bg-ink/75 grid place-items-center z-50 select-%0AError: touch-use at 1045,662 is covered by div[pup-name-panel].fixed inset-0 bg-ink/75 grid place-items-center z-50 select-%0A    at reach (<anonymous>:3451:10)%0A    at tap (<anonymous>:3707:26)%0A    at Object.use (<anonymous>:3757:15)%0A    at Object.put (<anonymous>:5727:10)%0A    at async Object.play (<anonymous>:12742:7)%0A    at async Object.play (<anonymous>:12983:11)%0A    at async <anonymous>:388:23
+ok   works (23 s played in 16 s) {"tree":"oak","chops":4,"wood":3,"dug":14,"built":3,"broken":3} {"steps":695,"jumps":2,"metres":35}
+ok   watchtower (16 s played in 8 s) {"metres":172,"seconds":7.4,"health":265} {"steps":476,"jumps":4,"metres":220}
+  turned upright in a fight: nothing wrong, 1.87 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1294 s played in 42 s) {"casts":1,"lit":1,"blows":1,"grown":1,"greats":0,"burst":1,"felled":1} {"steps":2835,"casts":1,"jumps":4,"metres":239}
+       1348s put away for 20 minutes in a fight, and all stood as it was left
+
+robot (touch, dice 1): 7 of 7 legs, 25 min of play in 2.6 min, "works" at the second try
