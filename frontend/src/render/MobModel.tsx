@@ -16,7 +16,7 @@ import { heldByIce } from '../game/freeze.js';
 import { smallness, tossHeight } from '../game/mobSlide.js';
 import { swellOf } from '../game/growing.ts';
 import { dissolvePose, DEATH_DISSOLVE_MS } from '../game/deathFx';
-import { burnAway } from './burnAway.ts';
+import { burnAway, comesOut, COMES_MS } from './burnAway.ts';
 import { realDelta, worldDelta, worldNow } from '../game/worldClock.js';
 import { Panel, Icon } from '../ui/primitives/index.js';
 import { mobLook, applyMobLook, type Contact, type MobLook } from './feedbackGrammar.ts';
@@ -85,7 +85,8 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
   const bodyReady = !!bodyModel;
   const unmade = !bodyReady && !entity.missionBody;
   const risen = useRef(unmade ? 0 : 1); // of the way up; one whose model was here when it came simply stands there
-  if (bodyModel?.crawls || entity.passive) risen.current = 1; // its feet hold the ground they were put on (motion/crawl.ts), or it is no monster: it is simply there
+  const comes = useRef(entity.cameAt !== undefined && worldNow() - entity.cameAt < 5000 ? 0 : -1); // since when it has been coming, world; 0: not begun, under 0: it is there
+  if (bodyModel?.crawls || entity.passive || comes.current >= 0) risen.current = 1; // its feet hold the ground they were put on (motion/crawl.ts), or it is no monster: it is simply there
   const riseRef = useRef<THREE.Group>(null), wornRef = useRef<THREE.Group>(null);
   useLayoutEffect(() => {
     if (!unmade) return undefined;
@@ -149,6 +150,13 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
       const left = (1 - risen.current) ** 2;
       riseRef.current.position.y = -left * (bodyH + headH + 0.4);
       if (wornRef.current) wornRef.current.position.y = riseRef.current.position.y;
+    }
+
+    if (comes.current >= 0 && !unmade) {
+      comes.current ||= wnow;
+      const left = entity.dyingUntil ? 0 : 1 - (wnow - comes.current) / COMES_MS;
+      comesOut(groupRef.current, left, delta);
+      if (left <= 0) comes.current = -1;
     }
 
     if ('carries' in entity) entity.carries?.(state.camera);

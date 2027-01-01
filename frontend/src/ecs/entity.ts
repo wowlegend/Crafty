@@ -91,6 +91,8 @@ interface Body extends Marks {
   fought?: boolean;
   /** Held in Everfrost's ice until then, world (game/frost.js). */
   frozenUntil?: number;
+  /** The night sent it then, world: it comes together where it stands (render/burnAway.ts). */
+  cameAt?: number;
   /** What the blow that ended it was of: its body burns away in that colour (render/burnAway.ts). */
   endedBy?: DamageKind;
   /** Its ice broke with it inside: the shards are the body. */
