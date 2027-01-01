@@ -1,0 +1,78 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 2549,
+ "land": 67705360700,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 6.864,
+   "real": 19.574900000000024,
+   "did": {
+    "steps": 208,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Tidepiercer",
+    "dug": 2
+   },
+   "game": 43.263,
+   "real": 25.741300000000045,
+   "did": {
+    "steps": 1311,
+    "swings": 34,
+    "casts": 8,
+    "dodges": 2,
+    "heavies": 1,
+    "roars": 1,
+    "metres": 202
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "shrine",
+    "acts": 397,
+    "buttons": 66,
+    "panels": "Settings Powers FieldGuide Controls LandMap BuildingTools Inventory Credits QuestLog WorldManager Achievements",
+    "falls": 0
+   },
+   "game": 262.779,
+   "real": 122.6865,
+   "did": {
+    "steps": 7963,
+    "films": 1,
+    "metres": 1341
+   },
+   "said": [
+    "79s presses anything at shrine"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 10.058,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}
