@@ -1,0 +1,10 @@
+ok   title (7 s played in 22 s) {} {"steps":226,"films":1}
+ok   first fight (28 s played in 29 s) {"weapon":"Galewing Knives","dug":0} {"steps":844,"swings":22,"casts":7,"dodges":5,"roars":1,"metres":138}
+  ... anything goes, 45 s: 3383 steps, {"at":[277.5,87,6.5],"health":"240/240","alive":true,"level":3,"coins":59,"day":true,"night":0,"story":{"index":0},"missionHere":"mirror","goal":"mission.mirror.go.one","local":[6.5,0.1,12.5],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":true,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 4967 steps, {"at":[286.3,87,2.1],"health":"240/240","alive":true,"level":3,"coins":59,"day":true,"night":0,"story":{"index":0},"missionHere":"mirror","goal":"mission.mirror.go.one","local":[2.1,0.1,3.7],"record":{"turns":{"a":2,"b":0,"c":1,"d":2},"heard":false,"seen":true,"first":false,"hand":false,"power":false,"court":false,"keeper":false,"done":false},"foes":[],"panel":[]}
+  ... anything goes, 135 s: 7339 steps, {"at":[-36.6,31.7,-57.1],"health":"260/260","alive":true,"level":4,"coins":61,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (269 s played in 165 s) {"where":"mirror","acts":391,"buttons":80,"panels":"Inventory FieldGuide LandMap Powers Settings Achievements QuestLog Picture Controls BuildingTools WorldManager Credits","falls":0} {"steps":8161,"swings":2,"casts":1,"roars":1,"jumps":1,"metres":1436}
+       80s presses anything at mirror
+ok   save and reload (20 s played in 22 s) {"moved":0} {}
+
+robot (touch, dice 2589, land 4991696897): 4 of 4 legs, 5 min of play in 4.0 min
