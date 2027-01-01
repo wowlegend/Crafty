@@ -47,10 +47,10 @@ index ce8e01fe36..8534c4121e 100644
        if (dealt.length !== forest.draws.size) dealt = [...forest.draws.values()];
        if (painter) {
 diff --git a/frontend/src/render/sward/leafShaders.ts b/frontend/src/render/sward/leafShaders.ts
-index 7b42ea397b..d7903628bc 100644
+index 97dd524931..9f482cf3e1 100644
 --- a/frontend/src/render/sward/leafShaders.ts
 +++ b/frontend/src/render/sward/leafShaders.ts
-@@ -127,15 +127,17 @@ const BUNCHES = ${BUNCHES}u; const NEEDLES = 8u; const SPRAY = 2.2;${lod > 1 ? '
+@@ -129,15 +129,17 @@ const BUNCHES = ${BUNCHES}u; const NEEDLES = 8u; const SPRAY = 2.2;${lod > 1 ? '
    let sort = me.sort & 255u; let kind = SORT[sort]; let stem = octed(unpack2x16snorm(me.stem)); let face = octed(unpack2x16snorm(me.face)); let right = cross(stem, face); let crown = octed(unpack2x16snorm(me.crown)); let paint = unpack4x8unorm(me.paint); let look = unpack2x16float(me.look);
    // its bunch: how far along the twig, how far out to the side, how far before or behind
    let b = k % BUNCHES; let bh = dice(vec3u(me.seed, b, 11u)); let h = dice(vec3u(me.seed, k, 5u)); let h2 = dice(vec3u(k, me.seed, 23u)); let along = .1 + .9 * (f32(b) + .25 + .5 * bh.x) / f32(BUNCHES); let half_ = select(mix(.5, .3, (along - .45) / .55), mix(.2, .5, along / .45), along < .45); let s = select(-1., 1., (b & 1u) == 0u);

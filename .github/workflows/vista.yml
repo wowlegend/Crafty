@@ -129,7 +129,7 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: |
-          mkdir -p "$RUNNER_TEMP/own"; cp scripts/perf/card-parts.mjs "$RUNNER_TEMP/own/"; cp scripts/dev/look-lab/ready/*.patch "$RUNNER_TEMP/own/"
+          mkdir -p "$RUNNER_TEMP/own"; cp scripts/perf/card-parts.mjs "$RUNNER_TEMP/own/"; cp scripts/dev/look-lab/ready/ORDER scripts/dev/look-lab/ready/*.patch "$RUNNER_TEMP/own/"
           git fetch -q --depth 1 origin "$(cat scripts/dev/look-lab/ready/MADE-ON)"; git checkout -q -f FETCH_HEAD; git log -1 --format='%h %s'
           cp "$RUNNER_TEMP/own"/*.mjs scripts/perf/
       - run: npm install --no-audit --no-fund
@@ -141,7 +141,7 @@ jobs:
           mkdir -p ../b; npm run -s build | tail -1; mv build ../b/was; cp -R ../b/was ../b/twin
           for lot in $(echo "${only:-all}" | tr '|' ' '); do
             (cd .. && git checkout -q -- . && git clean -fdq docs memory frontend); cp "$RUNNER_TEMP/own"/*.mjs scripts/perf/
-            for p in "$RUNNER_TEMP"/own/*.patch; do n=$(basename "$p"); [ "$lot" = all ] || case ",$lot," in *",${n%%-*},"*) ;; *) continue ;; esac; (cd .. && git apply --exclude='*card-parts.mjs' "$p" && echo "$lot: with $n") || exit 1; done
+            for p in $(sed "s|.*|$RUNNER_TEMP/own/&.patch|" "$RUNNER_TEMP/own/ORDER"); do n=$(basename "$p"); [ "$lot" = all ] || case ",$lot," in *",${n%%-*},"*) ;; *) continue ;; esac; (cd .. && git apply --exclude='*card-parts.mjs' "$p" && echo "$lot: with $n") || exit 1; done
             npm run -s build | tail -1; mv build "../b/now-$lot"
           done
       - shell: bash --noprofile --norc {0}
@@ -183,7 +183,7 @@ jobs:
       # `[of main]`: main as the patches were made on it, timed by this branch's own places; the patches that wait (look-lab/ready) lie beside it.
       - if: contains(github.event.head_commit.message, '[of main]')
         run: |
-          mkdir -p "$RUNNER_TEMP/own"; cp scripts/perf/card-parts.mjs "$RUNNER_TEMP/own/"; cp scripts/dev/look-lab/ready/*.patch "$RUNNER_TEMP/own/"
+          mkdir -p "$RUNNER_TEMP/own"; cp scripts/perf/card-parts.mjs "$RUNNER_TEMP/own/"; cp scripts/dev/look-lab/ready/ORDER scripts/dev/look-lab/ready/*.patch "$RUNNER_TEMP/own/"
           git fetch -q --depth 1 origin "$(cat scripts/dev/look-lab/ready/MADE-ON)"; git checkout -q -f FETCH_HEAD; git log -1 --format='%h %s'
           cp "$RUNNER_TEMP/own"/*.mjs scripts/perf/
       - run: npm install --no-audit --no-fund
@@ -225,17 +225,17 @@ jobs:
             marsh) node scripts/perf/card-parts.mjs --screens phone --tiers low,med --places swamp,open,isle --rounds 4 --search '&grass=small' --cases 'without water,without trees'
               node scripts/perf/card-parts.mjs --screens laptop --tiers high --places swamp,open,isle --rounds 4 --cases 'without water,without trees' ;;
             # What the thick grass costs a phone at the lowest setting by night, and what would take some of it off again.
-            nightgrass) for p in "$RUNNER_TEMP"/own/*.patch; do (cd .. && { git apply --exclude='*card-parts.mjs' "$p" || git apply -R --check "$p"; } && echo "with $(basename "$p")") || exit 1; done
+            nightgrass) for p in $(sed "s|.*|$RUNNER_TEMP/own/&.patch|" "$RUNNER_TEMP/own/ORDER"); do (cd .. && { git apply --exclude='*card-parts.mjs' "$p" || git apply -R --check "$p"; } && echo "with $(basename "$p")") || exit 1; done
               npm run -s build | tail -1
               for i in 1 2 3; do node scripts/perf/card-parts.mjs --screens phone --tiers low --places night,crowd,lane --rounds 6 --search '&grass=small' --cases 'painted grass,coarser blades,a shorter meadow,both of those,no grass,without trees'; done ;;
             # The light on the air (render/airLight.ts), on a laptop.
-            air) for p in "$RUNNER_TEMP"/own/*.patch; do (cd .. && { git apply --exclude='*card-parts.mjs' "$p" || git apply -R --check "$p"; } && echo "with $(basename "$p")") || exit 1; done
+            air) for p in $(sed "s|.*|$RUNNER_TEMP/own/&.patch|" "$RUNNER_TEMP/own/ORDER"); do (cd .. && { git apply --exclude='*card-parts.mjs' "$p" || git apply -R --check "$p"; } && echo "with $(basename "$p")") || exit 1; done
               npm run -s build | tail -1
               node scripts/perf/card-parts.mjs --shots ../vista-out/air --screens laptop --tiers high --places rainforest,field,open --rounds 6 --cases 'no light on the air'
               node scripts/perf/card-parts.mjs --screens laptop --tiers high --places rainforest,field,open --rounds 6 --cases 'no light on the air' ;;
             # Main against main with all that waits, turn about, and main once more under another name for the machine's own noise.
             ready) mkdir -p ../b; mv build ../b/was; cp -R ../b/was ../b/twin
-              for p in "$RUNNER_TEMP"/own/*.patch; do (cd .. && { git apply --exclude='*card-parts.mjs' "$p" || git apply -R --check "$p"; } && echo "with $(basename "$p")") || exit 1; done
+              for p in $(sed "s|.*|$RUNNER_TEMP/own/&.patch|" "$RUNNER_TEMP/own/ORDER"); do (cd .. && { git apply --exclude='*card-parts.mjs' "$p" || git apply -R --check "$p"; } && echo "with $(basename "$p")") || exit 1; done
               npm run -s build | tail -1; mv build ../b/now
               case "$SAID" in *'[at '*) at=${SAID#*[at }; at=${at%%]*} ;; *) at=first,storm,night,spire ;; esac
               for b in was now was now; do echo "== $b"
@@ -268,7 +268,7 @@ jobs:
               node scripts/perf/card-parts.mjs --screens laptop --tiers high --places cave-mouth --rounds 4 --cases 'without cover,without land'
               node scripts/perf/card-parts.mjs --screens phone --tiers low --places cave-mouth --rounds 4 --cases 'without trees,without cover' ;;
             # The birds (world/birds.ts): the doves on the square, a flock in the meadow and those that sail in circles.
-            birds) for p in "$RUNNER_TEMP"/own/*.patch; do (cd .. && { git apply --exclude='*card-parts.mjs' "$p" || git apply -R --check "$p"; } && echo "with $(basename "$p")") || exit 1; done
+            birds) for p in $(sed "s|.*|$RUNNER_TEMP/own/&.patch|" "$RUNNER_TEMP/own/ORDER"); do (cd .. && { git apply --exclude='*card-parts.mjs' "$p" || git apply -R --check "$p"; } && echo "with $(basename "$p")") || exit 1; done
               npm run -s build | tail -1
               node scripts/perf/card-parts.mjs --screens phone --tiers low --places first,open --rounds 8 --cases 'without the birds'
               node scripts/perf/card-parts.mjs --screens laptop --tiers high --places first,open --rounds 8 --cases 'without the birds' ;;
@@ -300,14 +300,14 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: |
-          mkdir -p "$RUNNER_TEMP/own"; cp scripts/visual/arrivals.mjs scripts/dev/look-lab/ready/*.patch "$RUNNER_TEMP/own/"
+          mkdir -p "$RUNNER_TEMP/own"; cp scripts/visual/arrivals.mjs scripts/dev/look-lab/ready/ORDER scripts/dev/look-lab/ready/*.patch "$RUNNER_TEMP/own/"
           on=main; case "$SAID" in *'[with ready]'*) on=$(cat scripts/dev/look-lab/ready/MADE-ON) ;; esac; git fetch -q --depth 1 origin "$on"; git checkout -q -f FETCH_HEAD; git log -1 --format='%h %s'
           cp "$RUNNER_TEMP/own"/*.mjs scripts/visual/
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium chromium-headless-shell
       - run: |
           npm run -s build | tail -4; mkdir -p ../b; mv build ../b/was
-          for p in "$RUNNER_TEMP"/own/*.patch; do (cd .. && { git apply --exclude='*card-parts.mjs' "$p" || git apply -R --check "$p"; }); done # or main has it already
+          for p in $(sed "s|.*|$RUNNER_TEMP/own/&.patch|" "$RUNNER_TEMP/own/ORDER"); do (cd .. && { git apply --exclude='*card-parts.mjs' "$p" || git apply -R --check "$p"; }); done # or main has it already
           npm run -s build | tail -4; mv build ../b/now; sleep 20; uptime
           for turn in 1 2; do for b in was now; do echo "== $b"; node scripts/visual/arrivals.mjs ../vista-out/$b-laptop-$turn --build ../b/$b --seconds 35; done; done
           for b in was now; do echo "== $b"; node scripts/visual/arrivals.mjs ../vista-out/$b-phone --build ../b/$b --phone --seconds 35; done
@@ -341,13 +341,13 @@ jobs:
       - if: contains(github.event.head_commit.message, '[of main]')
         env: { SAID: '${{ github.event.head_commit.message }}' }
         run: |
-          mkdir -p "$RUNNER_TEMP/own"; cp scripts/visual/tour.mjs scripts/visual/_shots.mjs scripts/visual/_look.mjs scripts/dev/look-lab/ready/*.patch "$RUNNER_TEMP/own/"; cp scripts/dev/look-lab/door/*.patch "$RUNNER_TEMP/"
+          mkdir -p "$RUNNER_TEMP/own"; cp scripts/visual/tour.mjs scripts/visual/_shots.mjs scripts/visual/_look.mjs scripts/dev/look-lab/ready/ORDER scripts/dev/look-lab/ready/*.patch "$RUNNER_TEMP/own/"; cp scripts/dev/look-lab/door/*.patch "$RUNNER_TEMP/"
           on=main; case "$SAID" in *'[with ready]'*) on=$(cat scripts/dev/look-lab/ready/MADE-ON) ;; esac; git fetch -q --depth 1 origin "$on"; git checkout -q -f FETCH_HEAD; git log -1 --format='%h %s'
           cp "$RUNNER_TEMP/own"/*.mjs scripts/visual/
           (cd .. && git apply "$RUNNER_TEMP"/*.patch) # the tour asks whether the sky's clouds are whole, and main has no use for that
       # `[with ready]`: and with the patches that wait to land.
       - if: contains(github.event.head_commit.message, '[with ready]')
-        run: cd .. && for p in "$RUNNER_TEMP"/own/*.patch; do git apply --exclude='*card-parts.mjs' "$p" || git apply -R --check "$p"; done # or main has it already
+        run: cd .. && for p in $(sed "s|.*|$RUNNER_TEMP/own/&.patch|" "$RUNNER_TEMP/own/ORDER"); do git apply --exclude='*card-parts.mjs' "$p" || git apply -R --check "$p"; done # or main has it already
       - run: npm install --no-audit --no-fund
       - run: npx playwright install chromium chromium-headless-shell
       - run: npm run build
@@ -375,9 +375,9 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: |
-          mkdir -p "$RUNNER_TEMP/own"; cp scripts/dev/look-lab/ready/*.patch "$RUNNER_TEMP/own/"
+          mkdir -p "$RUNNER_TEMP/own"; cp scripts/dev/look-lab/ready/ORDER scripts/dev/look-lab/ready/*.patch "$RUNNER_TEMP/own/"
           git fetch -q --depth 1 origin "$(cat scripts/dev/look-lab/ready/MADE-ON)"; git checkout -q -f FETCH_HEAD; git log -1 --format='%h %s'
-          cd .. && [ ${{ matrix.with }} = main ] || for p in "$RUNNER_TEMP"/own/*.patch; do git apply --exclude='*card-parts.mjs' "$p"; done
+          cd .. && [ ${{ matrix.with }} = main ] || for p in $(sed "s|.*|$RUNNER_TEMP/own/&.patch|" "$RUNNER_TEMP/own/ORDER"); do git apply --exclude='*card-parts.mjs' "$p"; done
       - run: npm install --no-audit --no-fund
       - run: npm run --silent build
       - run: npx playwright install chromium

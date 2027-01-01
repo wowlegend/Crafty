@@ -29,7 +29,7 @@ index f6f4913851..d8a61c47e0 100644
    }
  });
 diff --git a/frontend/src/render/coverPropNodeMaterial.ts b/frontend/src/render/coverPropNodeMaterial.ts
-index 8e26e42d4f..08ae6283eb 100644
+index 5b8dae57ac..7bd0bb4396 100644
 --- a/frontend/src/render/coverPropNodeMaterial.ts
 +++ b/frontend/src/render/coverPropNodeMaterial.ts
 @@ -144,6 +144,8 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav

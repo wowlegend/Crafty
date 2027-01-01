@@ -59,7 +59,7 @@ index 0191577988..b769e9345f 100644
    const last = peakThrough(positionWorld.y).mul(mix(c3('#FF9A86'), c3('#FFD9C4'), fine.a)).mul(thin.mul(0.5).add(0.16)).mul(fine.a.mul(0.5).add(0.72)) as Vec3;
    const wave = sin(run.mul(0.13).add(windTime.mul(0.5)).add(broad.r.mul(9))).mul(0.5).add(0.5) as Float, lights = mix(c3('#19F2A6'), c3('#7E58FF'), smoothstep(0.35, 0.75, broad.b)).mul(wave.mul(wave).mul(0.5).add(0.1)).mul(fine.a.mul(0.8).add(0.3)).mul(auroraNow).mul(thin.mul(0.6).add(0.35));
 diff --git a/frontend/src/world/coverProps.ts b/frontend/src/world/coverProps.ts
-index f9617ea0c4..58a9923e5a 100644
+index 154bdb922b..42e10e24b6 100644
 --- a/frontend/src/world/coverProps.ts
 +++ b/frontend/src/world/coverProps.ts
 @@ -12,7 +12,7 @@ import { columnHeight, GRASS_MAX, type WholeTile } from './coverTile.ts';
@@ -71,7 +71,7 @@ index f9617ea0c4..58a9923e5a 100644
  import { columnSurface } from './columnSurface.ts';
  import { isSeaColumn } from './oceanProfile.ts';
  import { CLIFF_NY, cliffSide } from './cliffSide.ts';
-@@ -308,6 +308,7 @@ function shore(wx: number, wz: number, beach: number, cx: number, cz: number, x:
+@@ -300,6 +300,7 @@ function shore(wx: number, wz: number, beach: number, cx: number, cz: number, x:
  function waterside(wx: number, wz: number, h: number, cx: number, cz: number, x: number, z: number, noise2D: Noise, groundAt: GroundAt, site: WholeTile['site'], i: number, blocks: Uint8Array, broken: boolean) {
    const u = x + hash01(wx, wz, 840), v = z + hash01(wx, wz, 841), s = hash01(wx, wz, 842);
    const depth = SEA_LEVEL - h;

@@ -120,7 +120,7 @@ index 078d51f647..592f998222 100644
        body.mesh.castShadow = near;
        const pace = (walk.long / WALKS) * GAME_UNITS_PER_SECOND;
 diff --git a/frontend/src/render/sward/leafShaders.ts b/frontend/src/render/sward/leafShaders.ts
-index d7903628bc..9f482cf3e1 100644
+index c922a88a78..c5af0a1b7d 100644
 --- a/frontend/src/render/sward/leafShaders.ts
 +++ b/frontend/src/render/sward/leafShaders.ts
 @@ -10,8 +10,10 @@ export const TREES = SMALL ? 320 : 512, TWIGS = 256;
@@ -133,9 +133,9 @@ index d7903628bc..9f482cf3e1 100644
 +/** From this many points long a leaf has its own outline and a fold, and under it is three triangles. On a phone's glass a point is half as wide. */
 +const WHOLE_PX = SMALL ? '11.' : '6.';
  /** By the picture its twigs wore: how long a leaf is, metres, how wide for that, how many a twig carries, how it is folded, and its outline. */
- const ROUND = [0.3, 0.84, 1, 1, 0.9, 0.62, 0], OAK = [0.08, 0.42, 0.36, 0.8, 0.64, 0.92, 0], OVAL = [0.1, 0.74, 1, 0.94, 0.7, 0.38, 0], DELTA = [0.12, 0.98, 1, 0.78, 0.5, 0.24, 0], LOBED = [0.12, 0.66, 0.46, 1, 0.5, 0.44, 0], LONG = [0.07, 0.56, 0.9, 1, 0.8, 0.42, 0], SHOOT = [0.3, 1, 0.42, 0.95, 0.36, 0.7, 0], NEEDLE = [0.7, 1, 1, 1, 0.9, 0.7, 0];
+ const OAK = [0.08, 0.42, 0.36, 0.8, 0.64, 0.92, 0], OVAL = [0.1, 0.74, 1, 0.94, 0.7, 0.38, 0], DELTA = [0.12, 0.98, 1, 0.78, 0.5, 0.24, 0], LOBED = [0.12, 0.66, 0.46, 1, 0.5, 0.44, 0], LONG = [0.07, 0.56, 0.9, 1, 0.8, 0.42, 0], SHOOT = [0.3, 1, 0.42, 0.95, 0.36, 0.7, 0], NEEDLE = [0.7, 1, 1, 1, 0.9, 0.7, 0];
  const SORTS: readonly (readonly [long: number, wide: number, many: number, fold: number, outline: readonly number[]])[] = [ // twigs.ts LEAFY's order
-@@ -68,7 +70,7 @@ fn swayed(w: vec3f, t: f32, phase: f32, limb: f32, sway: vec2f) -> vec3f { let b
+@@ -65,7 +67,7 @@ fn swayed(w: vec3f, t: f32, phase: f32, limb: f32, sway: vec2f) -> vec3f { let b
    if (shut < .06) { return; } size *= shut;
    for (var k = 0; k < 4; k++) { if (dot(F.planes[k].xyz, middle) + F.planes[k].w < -size * .8) { return; } }
    let sort = u32(more.w * 255. + .5); let kind = SORT[sort]; let dist = max(length(middle - F.eye.xyz) - size * .4, .3); let px = kind.x * F.eye.w / dist * tree.at.w / sqrt(keep);
@@ -311,7 +311,7 @@ index c98f98d25b..9dd4936345 100644
 +  tell({ ...data, fields } satisfies FieldsThere, fields.flatMap(({ walls: w, ...f }) => [f.position, f.own, f.index, w.position, w.normal, w.own, w.index, w.far].map((a) => a.buffer)) as ArrayBuffer[]);
  };
 diff --git a/frontend/src/world/terraces.test.ts b/frontend/src/world/terraces.test.ts
-index c34a8809e5..e6f6363b9e 100644
+index f5ab422656..c6fdd0b42d 100644
 --- a/frontend/src/world/terraces.test.ts
 +++ b/frontend/src/world/terraces.test.ts
 @@ -79,6 +79,10 @@ describe('terraced fields', () => {

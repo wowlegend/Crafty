@@ -30,10 +30,10 @@ index 42b8031300..34ad519353 100644
      }
      for (let j = 0; j < 3; j++) {
 diff --git a/frontend/src/render/coverPropNodeMaterial.ts b/frontend/src/render/coverPropNodeMaterial.ts
-index 08ae6283eb..7bd0bb4396 100644
+index 8e26e42d4f..5b8dae57ac 100644
 --- a/frontend/src/render/coverPropNodeMaterial.ts
 +++ b/frontend/src/render/coverPropNodeMaterial.ts
-@@ -164,8 +164,8 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
+@@ -162,8 +162,8 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
        // Only what is green has tufts: snow and sand lie smooth. It is thick enough to throw a little shade on the stone at its edge.
        const grows = smoothstep(0.02, 0.12, here.g.sub(max(here.r, here.b))), clump = weave(world.mul(7.1).add(9)).toVar();
        const lump = smoothstep(-1.05, 0.5, weave(world.mul(17) as Vec3)).sub(0.62).mul(smoothstep(34, 18, away)).mul(0.62);

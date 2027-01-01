@@ -319,7 +319,7 @@ index c51345fb98..429e7506d1 100644
  /** How many times its own colour a petal at a world (x, z) gives this moment: for flowers seen from so far off that they are the ground's colour. */
  export const petalsGive = (xz: Vec2): Float => upAt(xz).mul(petalNight).mul(PETAL_LIGHT) as unknown as Float;
 diff --git a/frontend/src/render/sward/leafShaders.ts b/frontend/src/render/sward/leafShaders.ts
-index c922a88a78..7b42ea397b 100644
+index c5af0a1b7d..97dd524931 100644
 --- a/frontend/src/render/sward/leafShaders.ts
 +++ b/frontend/src/render/sward/leafShaders.ts
 @@ -1,4 +1,4 @@
@@ -328,9 +328,9 @@ index c922a88a78..7b42ea397b 100644
  import { BLOSSOM_WGSL } from '../lawLook.ts';
  import { FRAME, HASH, WENT, WIND, type Kind } from './swardShaders.ts';
  import { SMALL } from '../small.ts';
-@@ -13,12 +13,14 @@ export const TREE_WORDS = 20;
- export const LEAVES: Kind = { words: 4, most: SMALL ? 24576 : 49152, room: SMALL ? 3 << 16 : 1 << 18, slots: TREES * TWIGS, shift: 7, lods: [[6, 3, 1], [3, 3, 1], [2, 2, 1.1], [1, 2, 0.8]], get spots() { return SPOTS; } };
- 
+@@ -15,12 +15,14 @@ export const LEAVES: Kind = { words: 4, most: SMALL ? 24576 : 49152, room: SMALL
+ /** From this many points long a leaf has its own outline and a fold, and under it is three triangles. On a phone's glass a point is half as wide. */
+ const WHOLE_PX = SMALL ? '11.' : '6.';
  /** By the picture its twigs wore: how long a leaf is, metres, how wide for that, how many a twig carries, how it is folded, and its outline. */
 -const OAK = [0.08, 0.42, 0.36, 0.8, 0.64, 0.92, 0], OVAL = [0.1, 0.74, 1, 0.94, 0.7, 0.38, 0], DELTA = [0.12, 0.98, 1, 0.78, 0.5, 0.24, 0], LOBED = [0.12, 0.66, 0.46, 1, 0.5, 0.44, 0], LONG = [0.07, 0.56, 0.9, 1, 0.8, 0.42, 0], SHOOT = [0.3, 1, 0.42, 0.95, 0.36, 0.7, 0], NEEDLE = [0.7, 1, 1, 1, 0.9, 0.7, 0];
 +const ROUND = [0.3, 0.84, 1, 1, 0.9, 0.62, 0], OAK = [0.08, 0.42, 0.36, 0.8, 0.64, 0.92, 0], OVAL = [0.1, 0.74, 1, 0.94, 0.7, 0.38, 0], DELTA = [0.12, 0.98, 1, 0.78, 0.5, 0.24, 0], LOBED = [0.12, 0.66, 0.46, 1, 0.5, 0.44, 0], LONG = [0.07, 0.56, 0.9, 1, 0.8, 0.42, 0], SHOOT = [0.3, 1, 0.42, 0.95, 0.36, 0.7, 0], NEEDLE = [0.7, 1, 1, 1, 0.9, 0.7, 0];
@@ -345,7 +345,7 @@ index c922a88a78..7b42ea397b 100644
  ];
  const SORT_TABLE = `const SORT = array<vec4f, ${SORTS.length}>(${SORTS.map((q) => `vec4f(${q.slice(0, 4).join(', ')})`).join(', ')});`;
  const outlineAt = (o: readonly number[], t: number) => { const f = t * 6, i = Math.min(5, Math.floor(f)); return o[i] + (o[i + 1] - o[i]) * (f - i); };
-@@ -31,6 +33,7 @@ fn octed(v: vec2f) -> vec3f { let n = vec3f(v, 1. - abs(v.x) - abs(v.y)); let t
+@@ -33,6 +35,7 @@ fn octed(v: vec2f) -> vec3f { let n = vec3f(v, 1. - abs(v.x) - abs(v.y)); let t
  fn oct(n: vec3f) -> vec2f { let p = n.xy / (abs(n.x) + abs(n.y) + abs(n.z)); return select(p, (1. - abs(p.yx)) * select(vec2f(-1.), vec2f(1.), p >= vec2f(0.)), n.z < 0.); }
  fn palm(sort: u32) -> bool { return sort == ${LADEN + 3}u; }
  fn stands(sort: u32) -> f32 { return select(select(1., .3, sort == ${LADEN + 2}u), .03, palm(sort)); } // how far off its stalk a leaf stands: a willow's hang close along theirs, or its curtain is a cloud
@@ -353,7 +353,7 @@ index c922a88a78..7b42ea397b 100644
  fn fir(sort: u32) -> bool { return sort == 7u || sort == ${LADEN}u; }
  ${SORT_TABLE}
  `;
-@@ -41,7 +44,7 @@ const SPOTS = HASH + TWIG + /* wgsl */ `
+@@ -43,7 +46,7 @@ const SPOTS = HASH + TWIG + /* wgsl */ `
  struct Near { n: u32, a: u32, b: u32, c: u32, at: array<Twig> };
  fn spots(g: u32, k: u32) -> array<vec3f, 2> {
    let me = near.at[g]; let b = k % ${BUNCHES}u; let bh = dice(vec3u(me.seed, b, 11u)); let along = .1 + .9 * (f32(b) + .25 + .5 * bh.x) / ${BUNCHES}.; let stem = octed(unpack2x16snorm(me.stem)); let face = octed(unpack2x16snorm(me.face)); let side = cross(stem, face) * select(-1., 1., (b & 1u) == 0u);
@@ -362,7 +362,7 @@ index c922a88a78..7b42ea397b 100644
  }
  `;
  
-@@ -72,13 +75,18 @@ fn swayed(w: vec3f, t: f32, phase: f32, limb: f32, sway: vec2f) -> vec3f { let b
+@@ -74,13 +77,18 @@ fn swayed(w: vec3f, t: f32, phase: f32, limb: f32, sway: vec2f) -> vec3f { let b
  `;
  
  /** How much longer a cut leaf is, by its sort, so that it covers what the uncut one a level further off does: a crown stays as full as you walk up to it. */
@@ -382,7 +382,7 @@ index c922a88a78..7b42ea397b 100644
    let sort = select(which, select(5u, 2u, which == ${LADEN + 1}u), which > ${LADEN}u);
    let t = at.y; let x = abs(at.x); let clear = 1. - smoothstep(.02, .07, point); var edge = 0.; var rib = x; var vein = 1.;
    if (sort == 3u || sort == 4u) { // a maple's hand: five fingers from the foot of the leaf
-@@ -119,7 +127,7 @@ const BUNCHES = ${BUNCHES}u; const NEEDLES = 8u; const SPRAY = 2.2;${lod > 1 ? '
+@@ -121,7 +129,7 @@ const BUNCHES = ${BUNCHES}u; const NEEDLES = 8u; const SPRAY = 2.2;${lod > 1 ? '
    let sort = me.sort & 255u; let kind = SORT[sort]; let stem = octed(unpack2x16snorm(me.stem)); let face = octed(unpack2x16snorm(me.face)); let right = cross(stem, face); let crown = octed(unpack2x16snorm(me.crown)); let paint = unpack4x8unorm(me.paint); let look = unpack2x16float(me.look);
    // its bunch: how far along the twig, how far out to the side, how far before or behind
    let b = k % BUNCHES; let bh = dice(vec3u(me.seed, b, 11u)); let h = dice(vec3u(me.seed, k, 5u)); let h2 = dice(vec3u(k, me.seed, 23u)); let along = .1 + .9 * (f32(b) + .25 + .5 * bh.x) / f32(BUNCHES); let half_ = select(mix(.5, .3, (along - .45) / .55), mix(.2, .5, along / .45), along < .45); let s = select(-1., 1., (b & 1u) == 0u);
@@ -391,7 +391,7 @@ index c922a88a78..7b42ea397b 100644
    // and itself in it: they fan out, and lie as the light would have them
    let fan = (f32(k / BUNCHES) - 3.2 + (h.x - .5) * 1.1) * select(select(.66, .3, fir(sort) || stands(sort) < .5), .07, comb); let ahead = normalize(stem * .62 + right * s * select(.35 + .6 * bh.w, .95, comb)); let aside = cross(face, ahead); let dir = normalize(ahead * cos(fan) + aside * sin(fan) + face * select((h.y - .42) * .8, .16 + .14 * h.y, comb) + vec3f(0., -.22, 0.)); let lay = normalize(face + (vec3f(h.z, h.w, h2.x) - .5) * select(select(1.25, .8, fir(sort)), .5, sort == ${LADEN}u || comb)); let S = normalize(cross(dir, lay)); var N = cross(S, dir);
    var L = kind.x * me.size * mix(.68, 1.22, h2.y) * look.y * clamp(me.many - f32(k), 0., 1.); let row = v / ${across}u; let t = select(f32(row) / ${rows}., 1., tip); let side = select(f32(v % ${across}u) / ${across - 1}. * 2. - 1., 0., tip);
-@@ -127,7 +135,7 @@ ${lod > 1 ? '' : '  if (sort != NEEDLES) { L *= WHOLE[sort]; }\n'}  L *= smooths
+@@ -129,7 +137,7 @@ ${lod > 1 ? '' : '  if (sort != NEEDLES) { L *= WHOLE[sort]; }\n'}  L *= smooths
    let w = select(max(L * kind.y * ${wide} * ${lod > 1 ? '' : 'select('}OUTLINE[sort * ${rows + 1}u + select(row, ${rows}u, tip)]${lod > 1 ? '' : ', select(1., SPRAY, fir(sort)), sort != NEEDLES)'}, step(1e-3, L) * distance(bunch, F.eye.xyz) / F.eye.w), 0., tip); /* a needle is a point wide at least */ let curl = (.2 + .35 * h2.z) * select(1., .5, fir(sort)); let wind = windAt(me.at.xz); let loose = (wind.z * .05 + .006) * t * L * 2.;
    let P = bunch + dir * L * (.06 + t) + N * L * (-curl * t * t + abs(side) * kind.w * .5 * w / max(L, 1e-4)) + S * side * w * .5 + shiver(F.how.z, vec2f(h.x, h2.w)) * loose; let before = P - me.at + me.was + (shiver(F.was.x, vec2f(h.x, h2.w)) - shiver(F.how.z, vec2f(h.x, h2.w))) * loose;
    N = normalize(N + dir * curl * 1.4 * t - S * side * kind.w * .8); N = select(N, -N, dot(N, P - F.eye.xyz) > 0.);
@@ -401,7 +401,7 @@ index c922a88a78..7b42ea397b 100644
    let snow = select(0., smoothstep(-.05, .35, N.y) * smoothstep(-.1, .35, face.y) * smoothstep(.34, .6, dice(vec3u(me.seed, 77u, 3u)).x * .26 + paint.w * .66) * .22, sort == ${LADEN}u);${lod > 1 ? ' c = mix(c, SNOW, snow * .75);' : ''}
    let sky = clamp(paint.w * (1. + deep * .7) * mix(.8, 1.08, abs(out) + .3), 0., 1.);
 diff --git a/frontend/src/render/sward/swardMaterial.ts b/frontend/src/render/sward/swardMaterial.ts
-index c6ba77632e..501ea713e1 100644
+index 3c0cfc6451..c569ff552d 100644
 --- a/frontend/src/render/sward/swardMaterial.ts
 +++ b/frontend/src/render/sward/swardMaterial.ts
 @@ -7,11 +7,11 @@ import {
@@ -418,7 +418,7 @@ index c6ba77632e..501ea713e1 100644
  import { lawLook, SEAGRASS } from '../lawLook.ts';
  import { breathes, crownHue, drifts, landHue, living, livingAt, wakes } from '../livingLight.ts';
  
-@@ -55,7 +55,7 @@ export class SwardMaterial extends CoverNodeMaterial {
+@@ -56,7 +56,7 @@ export class SwardMaterial extends CoverNodeMaterial {
      this.depthNode = far;
      this.maskNode = far.lessThan(1);
      this.normalNode = normalize(cameraViewMatrix.mul(vec4(n, 0)).xyz);
@@ -1185,7 +1185,7 @@ index 17b47b1e39..2d89ffdd07 100644
    material.maskNode = paint.a.greaterThan(varying(mix(0.42, 0.26, smoothstep(80, 500, away)), 'vTreeCut'));
    material.normalNode = normalize(cameraViewMatrix.mul(vec4(n, 0)).xyz);
 diff --git a/frontend/src/world/terraces.test.ts b/frontend/src/world/terraces.test.ts
-index f5ab422656..c34a8809e5 100644
+index c6fdd0b42d..e6f6363b9e 100644
 --- a/frontend/src/world/terraces.test.ts
 +++ b/frontend/src/world/terraces.test.ts
 @@ -8,7 +8,7 @@ import { underLaw } from './law.ts';

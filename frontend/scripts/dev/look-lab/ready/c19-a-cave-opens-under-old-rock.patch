@@ -387,7 +387,7 @@ index 0000000000..8e15b9576e
 +  return out;
 +}
 diff --git a/frontend/src/world/coverProps.ts b/frontend/src/world/coverProps.ts
-index 154bdb922b..f9617ea0c4 100644
+index 42e10e24b6..58a9923e5a 100644
 --- a/frontend/src/world/coverProps.ts
 +++ b/frontend/src/world/coverProps.ts
 @@ -21,10 +21,12 @@ import type { Columns } from './smoothChunk.ts';

@@ -24,7 +24,7 @@ index 5ff7d1011f..c11f1e2c8d 100644
  export const wakes = (xz: Vec2): Float => {
    const d = length(xz.sub(vec2(heroX, heroZ))), ring = sin(d.mul(1.35).sub(windTime.mul(3.2))).mul(0.5).add(0.5);
 diff --git a/frontend/src/render/sward/swardMaterial.ts b/frontend/src/render/sward/swardMaterial.ts
-index 43a3af59c5..c6ba77632e 100644
+index c22e7a2e42..3c0cfc6451 100644
 --- a/frontend/src/render/sward/swardMaterial.ts
 +++ b/frontend/src/render/sward/swardMaterial.ts
 @@ -13,7 +13,7 @@ import { FASTEST, PETAL } from './swardShaders.ts';

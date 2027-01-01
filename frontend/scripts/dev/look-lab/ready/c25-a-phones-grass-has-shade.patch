@@ -27,7 +27,7 @@ index 5bdcc39fe2..f69ac9c04a 100644
  /** Which fields a draw takes: all, or for the price of a part of it only the leaves, none, or all with no point of theirs filled in. */
  const DRAWS: Record<'draw' | 'empty' | 'points' | 'leaves', [number, number]> = { draw: [0, 2], empty: [0, 0], points: [0, 2], leaves: [1, 2] };
 diff --git a/frontend/src/render/sward/swardMaterial.ts b/frontend/src/render/sward/swardMaterial.ts
-index 501ea713e1..c569ff552d 100644
+index 43a3af59c5..c22e7a2e42 100644
 --- a/frontend/src/render/sward/swardMaterial.ts
 +++ b/frontend/src/render/sward/swardMaterial.ts
 @@ -47,7 +47,8 @@ export class SwardMaterial extends CoverNodeMaterial {
