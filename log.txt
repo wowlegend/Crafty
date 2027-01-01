@@ -1,0 +1,20 @@
+ok   title (10 s played in 22 s) {} {"steps":300,"films":1}
+ok   first fight (27 s played in 33 s) {"weapon":"Gravecleaver","dug":1} {"steps":809,"swings":15,"casts":12,"dodges":7,"roars":2,"metres":188}
+  turned upright on open ground: nothing wrong, 1.88 dots a pixel
+  turned sideways on open ground: nothing wrong, 1.87 dots a pixel
+  turned upright while Old Pike talks: crossed: "You lit it! I kept this fire for forty years" (spine-card) and the button "Dance" (dance-open)
+  turned sideways while Old Pike talks: nothing wrong, 1.87 dots a pixel
+ok   first errand (79 s played in 18 s) {"level":4,"coins":68,"at":"12","left":16} {"steps":589,"metres":51}
+       130s put away for 1 minutes on open ground, and all stood as it was left
+  turned upright with the bag open: nothing wrong, 1.88 dots a pixel
+  turned sideways with the bag open: nothing wrong, 1.87 dots a pixel
+ok   mine and forge (10 s played in 8 s) {"stone":15,"bought":"goods:chest","weapon":"Gravecleaver"} {"steps":317,"metres":30}
+  ... powers, 45 s: 5063 steps, {"at":[4,53,0.5],"health":"265/265","alive":true,"level":4,"coins":76,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  ... powers, 90 s: 7272 steps, {"at":[4,53,0.5],"health":"265/265","alive":true,"level":4,"coins":76,"day":true,"night":0,"story":{"index":2},"missionHere":null,"foes":[],"panel":[]}
+  turned upright in a fight: nothing wrong, 1.88 dots a pixel
+  turned sideways in a fight: nothing wrong, 1.87 dots a pixel
+ok   powers (1382 s played in 119 s) {"casts":6,"lit":6,"blows":0,"grown":1,"greats":1,"burst":4,"felled":2} {"steps":5512,"swings":4,"casts":7,"dodges":1,"roars":1,"metres":68}
+       1531s put away for 20 minutes in a fight, and all stood as it was left
+  the line cut 498 files, and 4 never came: /first-programs.bin, /fonts/alegreya-sans-500.woff2, /assets/block-texels-BKXaw9XF.bin, /fonts/alegreya-sans-700.woff2
+
+robot (phone, dice 2603, land 202092732679): 5 of 5 legs, 25 min of play in 3.3 min
