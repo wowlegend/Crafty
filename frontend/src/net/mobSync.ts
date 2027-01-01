@@ -729,7 +729,8 @@ export function createMobSync({ host, self, send, friends, everyone, mends, led 
       if (isMine(e) && (!host || (canBind(e) && near(from, e.position)))) { emit(EVENTS.mobBound, id); retireMob(e); boundBy.set(id, by); if (e.fought) twins.strikes(e); twins.went(id, by); }
       else if (isMine(e) || (whose !== undefined && whose !== by)) send(from, { t: 'lost', id, ...(!host && { b: by }) });
     },
-    twin(_from, { id, b }) { if (!host && isInt(id) && isInt(b)) twins.went(id, b); },
+    // Given its twin they have it: what stands there till the leader's next roll says that it is gone is not to be bound as well.
+    twin(_from, { id, b }) { if (!host && isInt(id) && isInt(b) && twins.went(id, b)) forget(id); },
     lost(from, { id, b }) {
       if (!isInt(id) || bids.get(id) !== from) return;
       bids.delete(id);
