@@ -1,0 +1,11 @@
+ok   title (0 s played in 3 s) {} {"steps":15}
+  ... anything goes, 45 s: 876 steps, {"at":[-2.7,54.3,3.6],"health":"315/315","alive":true,"level":8,"coins":796,"day":true,"night":3,"story":{"index":3},"missionHere":"pup","goal":null,"record":{"heard":false,"seen":true,"found":true,"pack":true,"pet":true,"done":true,"way":7,"calm":3},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 2777 steps, {"at":[130.4,48.3,3.6],"health":"315/315","alive":true,"level":8,"coins":802,"day":true,"night":3,"story":{"index":3},"missionHere":"bell","goal":"mission.bell.go.plug","local":[-53.4,17.4,8.6],"record":{"tide":0,"heard":true,"seen":true,"low":true,"power":false,"tolled":false,"warden":false,"done":false},"foes":["spider 18.6 m"],"panel":["showFieldGuide"]}
+  ... anything goes, 135 s: 5560 steps, {"at":[132.7,51.3,-67.3],"health":"315/315","alive":true,"level":8,"coins":830,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (214 s played in 149 s) {"where":"home","acts":388,"buttons":139,"panels":"FieldGuide QuestLog Settings Achievements PupName BuildingTools Powers Inventory Crates Controls LandMap Picture","falls":0} {"steps":6492,"films":3,"metres":953}
+       5s presses anything at home
+ok   save and reload (20 s played in 19 s) {"moved":0} {}
+  ... new world, 45 s: 545 steps, {"at":[0,53,0],"health":"170/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   new world (20 s played in 47 s) {"land":31893555056} {}
+
+robot (keys, dice 2454): 4 of 4 legs, 4 min of play in 3.6 min
