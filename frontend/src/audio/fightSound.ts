@@ -194,6 +194,8 @@ export function hurtSound(force: Force, guarded = false): Sound {
 // ---- the ground, the walls, the last blow -------------------------------------------------------------------------------
 /** One of the night's comes out of its dark fire: the air drawn in, and something low under it. */
 export const darkSound = (): Sound => ({ layers: [layer('air:gust', -5, 0.55), layer('low', -9, 0.7, 40), layer('after:ember', -9, 0.6, 120)], room: -10 });
+/** One that bursts along its cracks: a dull break, its pieces, and the light let go. */
+export const breaksSound = (): Sound => ({ layers: [...BURST.frost.slice(0, 2).map((l) => ({ ...l, rate: l.rate * 0.72, db: l.db - 2 })), layer('low', 1, 0.9), layer('after:ember', -3, 1.1, 30)], room: -9 });
 /** A body that lies there takes light and goes up. */
 export const ashSound = (): Sound => ({ layers: [layer('after:ember', -3, 0.8), layer('air:gust', -12, 0.7, 30)], room: -14 });
 export function fallSound(force: Force, size = 1, ground: 'grass' | 'stone' | 'wood' = 'grass'): Sound {

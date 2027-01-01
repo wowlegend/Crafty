@@ -77,6 +77,20 @@ export function spills(body: THREE.Object3D, { hurt, light }: { hurt: number; li
   }
 }
 
+/** How long the pieces of one that bursts are in the air, ms of the world. */
+export const BURSTS_MS = 760;
+/** One frame of a body that bursts along its cracks, `t` of the way: in pieces with its light on their edges. */
+export function burstsApart(body: THREE.Object3D, t: number, within: { hurt: number; light: THREE.Color }) {
+  if (!body.userData.burns) {
+    body.userData.burns = true;
+    fightLine.hear?.breaks([body.position.x, body.position.y, body.position.z]);
+    for (let i = 0; i < 5; i++) spills(body, { hurt: 1, light: within.light });
+  }
+  const k = Math.min(1.999, 1.0001 + t), most = Math.max(within.light.r, within.light.g, within.light.b, 1e-3);
+  within.light.multiplyScalar(1.7 / most);
+  body.traverseVisible((o) => { if (o instanceof THREE.Mesh) { o.userData.burnt = k; o.userData.ash = within.light; } });
+}
+
 const FIRE: Triple = [1, 0, 0];
 /** One frame of it: `k` of the way gone, `dt` in the seconds of the world. */
 export function burnAway(body: THREE.Object3D, k: number, kind: keyof typeof COLOURS, dt: number) {

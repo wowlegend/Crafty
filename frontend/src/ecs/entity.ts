@@ -95,6 +95,8 @@ interface Body extends Marks {
   cameAt?: number;
   /** What the blow that ended it was of: its body burns away in that colour (render/burnAway.ts). */
   endedBy?: DamageKind;
+  /** A great blow ended it: it bursts along its cracks into glowing pieces (render/burnAway.ts). */
+  bursts?: boolean;
   /** Its ice broke with it inside: the shards are the body. */
   inPieces?: boolean;
   /** Its model is still on its way: it is not drawn, and it holds still until it is. */

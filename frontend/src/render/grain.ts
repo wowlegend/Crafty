@@ -4,9 +4,9 @@ import * as THREE from 'three';
 import { painted } from './ahead/ahead.ts';
 import { GRAIN_SIDE, SPAN } from './ahead/smoke.ts';
 
-export { SPAN };
+export { GRAIN_SIDE, SPAN };
 let made: THREE.DataTexture | null = null;
-/** Red: one layer of noise. Green: three of them, each finer and fainter. Blue: cracks. All by a place over `SPAN`. */
+/** Red: one layer of noise. Green: three of them, each finer and fainter. Blue: cracks. Alpha: the pieces between them. All by a place over `SPAN`. */
 export function grain(): THREE.DataTexture {
   if (made) return made;
   made = painted('grain', GRAIN_SIDE, GRAIN_SIDE);

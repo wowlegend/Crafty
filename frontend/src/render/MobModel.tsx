@@ -18,7 +18,7 @@ import { swellOf } from '../game/growing.ts';
 import { dissolvePose, DEATH_DISSOLVE_MS } from '../game/deathFx';
 import { lightWithin, type Within } from './lightWithin.ts';
 import { justCame } from '../game/justCame.ts';
-import { burnAway, comesOut, COMES_MS, spills } from './burnAway.ts';
+import { BURSTS_MS, burnAway, burstsApart, comesOut, COMES_MS, spills } from './burnAway.ts';
 import { realDelta, worldDelta, worldNow } from '../game/worldClock.js';
 import { Panel, Icon } from '../ui/primitives/index.js';
 import { mobLook, applyMobLook, type Contact, type MobLook } from './feedbackGrammar.ts';
@@ -91,6 +91,7 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
   const risen = useRef(unmade ? 0 : 1); // of the way up; one whose model was here when it came simply stands there
   const comes = useRef(justCame(entity.cameAt) && !entity.isAlly ? 0 : -1); // since when it has been coming, world; 0: not begun, under 0: it is there
   if (bodyModel?.crawls || entity.passive || comes.current >= 0) risen.current = 1; // its feet hold the ground they were put on (motion/crawl.ts), or it is no monster: it is simply there
+  const burst = useRef(0); // since when its pieces fly, world
   const spilt = useRef(entity.lastHit ?? 0); // the last blow that threw light out of it
   const riseRef = useRef<THREE.Group>(null), wornRef = useRef<THREE.Group>(null);
   useLayoutEffect(() => {
@@ -231,6 +232,12 @@ const MobModel = React.memo(({ entity }: { entity: Mob | Ally }) => {
         // clip; a box topples whole. Wins over flinch and windup.
         const dp = dissolvePose(windupRamp(performance.now(), entity.dyingUntil, DEATH_DISSOLVE_MS));
         modelRef.current.scale.setScalar(1);
+        if (entity.bursts) {
+          burst.current ||= wnow;
+          const t = (wnow - burst.current) / BURSTS_MS;
+          if (t < 1) burstsApart(groupRef.current, t, look.within); else modelRef.current.scale.setScalar(0.001);
+          return;
+        }
         burnAway(groupRef.current, dp.burnt, entity.endedBy && entity.endedBy !== 'physical' ? entity.endedBy : entity.passive ? 'beast' : 'physical', delta);
         modelRef.current.rotation.set(authored.current ? 0 : -dp.tip, 0, 0);
         return;
