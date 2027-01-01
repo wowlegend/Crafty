@@ -6,7 +6,7 @@ import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { worldNow } from '../../game/worldClock.ts';
 import { opens } from '../../render/seeThroughNode.ts';
 import { makeWarmUp } from '../../render/warmUp.ts';
-import { breakingWater, bubbleSkin, spikeIce, tornStone } from './matter.ts';
+import { breakingWater, bubbleSkin, hotSteel, spikeIce, tornStone } from './matter.ts';
 import { idols, orbit, orbs, pillars } from '../fields.ts';
 import { bearer, inHandOf, stoneOf, theirs } from '../mirror.ts';
 import { hand, spikes } from '../spells.ts';
@@ -49,19 +49,13 @@ function stone() {
   return out;
 }
 
-/** A blade a metre long, point up: a narrow diamond, with the ridge down its middle. */
+/** A blade a metre long, point up. Its `uv` runs from one edge over the middle to the other, -1 to 1, and up it (matter.ts forges it). */
 function steel() {
-  const w = 0.085, d = 0.026, shoulder = 0.78, at = [[w, 0], [0, d], [-w, 0], [0, -d]] as const, pos: number[] = [];
-  for (let i = 0; i < 4; i++) {
-    const [x, z] = at[i], [u, v] = at[(i + 1) % 4];
-    const rows = [0, 0.3, 0.5, shoulder];
-    for (let r = 0; r < 3; r++) { const lo = rows[r], hi = rows[r + 1]; pos.push(x, lo, z, u, hi, v, u, lo, v, x, lo, z, x, hi, z, u, hi, v); }
-    pos.push(x, shoulder, z, 0, 1.06, 0, u, shoulder, v);
-  }
-  const g = new THREE.BufferGeometry(), tint = new Float32Array(pos.length), c = new THREE.Color(), hot = new THREE.Color('#FFAE3C'), dark = new THREE.Color('#4E5A68'), edge = new THREE.Color('#A9B6C4');
-  // Fresh out of the ground it is hot at its foot, dark up its middle, and bright at the point.
-  for (let i = 0; i < pos.length; i += 3) { const y = pos[i + 1]; c.copy(dark).lerp(y < 0.4 ? hot : edge, y < 0.1 ? 1 : y < 0.4 ? 0.35 : y < 0.6 ? 0 : 0.8); tint.set([c.r, c.g, c.b], i); }
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('color', new THREE.BufferAttribute(tint, 3));
+  const wide = (y: number) => 0.088 * (1 - 0.22 * y) * Math.min(1, ((1.06 - y) / 0.3) ** 0.72), at = [-1, -0.62, -0.2, 0.2, 0.62, 1], deep = [0, 0.8, 1, 1, 0.8, 0], rows = 20, pos: number[] = [], uv: number[] = [];
+  const corner = (side: number, k: number, r: number) => { const y = (r / rows) * 1.06, w = wide(y); pos.push(at[k]! * w * side, y, deep[k]! * 0.27 * w * side + 0); uv.push(at[k]!, y); };
+  for (const side of [1, -1]) for (let k = 0; k < 5; k++) for (let r = 0; r < rows; r++) for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 0], [1, 1], [0, 1]] as const) corner(side, k + a, r + b);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.computeVertexNormals();
   return g;
 }
@@ -104,7 +98,7 @@ export function makeSolids() {
   const ice = new THREE.InstancedMesh(crystal(), opens(spikeIce()), ICE);
   ice.geometry.setAttribute('aOwn', new THREE.InstancedBufferAttribute(Float32Array.from({ length: ICE }, (_, i) => h1(i + 0.5)), 1));
   const rock = new THREE.InstancedMesh(stone(), opens(tornStone()), STONES);
-  const blade = new THREE.InstancedMesh(steel(), new THREE.MeshStandardMaterial({ vertexColors: true, emissive: '#5A3208', emissiveIntensity: 0.16, roughness: 0.34, metalness: 0.45, side: THREE.DoubleSide }), BLADES);
+  const blade = new THREE.InstancedMesh(steel(), hotSteel(), BLADES);
   const ball = new THREE.InstancedMesh(bomb(), new THREE.MeshStandardMaterial({ color: '#23262E', emissive: '#20242E', emissiveIntensity: 0.3, roughness: 0.28, metalness: 0.2 }), FEW);
   const film = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 28, 20), bubbleSkin(), FEW);
   const links = new THREE.InstancedMesh(link(), new THREE.MeshStandardMaterial({ color: '#E9C77A', emissive: '#C47A12', emissiveIntensity: 0.4, roughness: 0.35, metalness: 0.3 }), LINKS);
@@ -167,7 +161,7 @@ export function makeSolids() {
         if (w.held?.rock && !inHandOf(w)) { const q = stoneOf(at); stones(q.x, q.y, q.z, 1.35 * Math.min(1, (now - w.held.from) / 200), now * 0.0012, 0.4); }
       }
       const warming = warm(); // the first ridge of ice stood in the air, unseen, while the card learnt to draw it
-      for (const [m, n] of [[ice, nIce], [rock, nRock], [blade, nBlade], [ball, nBall], [film, nFilm], [links, nLinks], [wave, nWave]] as const) { m.count = n; m.visible = n > 0 || (warming && (m === ice || m === rock || m === film || m === wave)); if (n) m.instanceMatrix.needsUpdate = true; }
+      for (const [m, n] of [[ice, nIce], [rock, nRock], [blade, nBlade], [ball, nBall], [film, nFilm], [links, nLinks], [wave, nWave]] as const) { m.count = n; m.visible = n > 0 || (warming && (m === ice || m === rock || m === blade || m === film || m === wave)); if (n) m.instanceMatrix.needsUpdate = true; }
     },
     dispose() { for (const m of all) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); m.dispose(); } },
   };

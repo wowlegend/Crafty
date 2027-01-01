@@ -81,3 +81,18 @@ export function bubbleSkin() {
   m.name = 'powers bubble';
   return m;
 }
+
+/** A blade just forged under the ground: white hot at its foot and cooling as it goes up, scaled and hammered down its flats, ground bright along both edges. */
+export function hotSteel() {
+  const m = new MeshStandardNodeMaterial({ metalness: 0.55 });
+  const at = uv(), out = abs(at.x), up = at.y, n = normalView, v = positionViewDirection;
+  const scale = fbm(vec2(at.x.mul(2.2), up.mul(13))).toVar(), fine = fbm(vec2(at.x.mul(8), up.mul(50))).toVar(), ground = smoothstep(0.6, 0.66, out.add(scale.sub(0.5).mul(0.07))).toVar(), groove = smoothstep(0.2, 0.15, out).mul(smoothstep(0.8, 0.7, up)).toVar();
+  const heat = smoothstep(0.62, -0.05, up.add(scale.sub(0.5).mul(0.35))).toVar(), back = normalize(cameraWorldMatrix.mul(vec4(reflect(v.negate(), n), 0)).xyz) as unknown as Vec3;
+  m.colorNode = mix(mix(c3('#2B3038'), c3('#6E7885'), scale.mul(0.7).add(fine.mul(0.3))), c3('#B9C4D0'), ground).mul(groove.mul(0.55).oneMinus()).mul(heat.mul(0.9).oneMinus());
+  m.roughnessNode = mix(fine.mul(0.35).add(0.4), float(0.2), ground);
+  m.normalNode = bumpMap(scale.mul(0.6).add(fine.mul(0.4)).mul(ground.oneMinus()).add(groove.mul(-0.5)), float(1.8));
+  const glow = mix(mix(c3('#7A0D02'), c3('#FF5A0A'), smoothstep(0.12, 0.5, heat)), c3('#FFD27A'), smoothstep(0.55, 1, heat));
+  m.emissiveNode = glow.mul(heat.mul(heat).mul(2.4).mul(scale.mul(0.7).add(0.6))).add(skyAlong(back).mul(mix(float(0.1), float(0.42), ground)).mul(heat.oneMinus()));
+  m.name = 'powers blade';
+  return m;
+}
