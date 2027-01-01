@@ -144,6 +144,8 @@ export function createCoverPropNodeMaterial(textures: CoverMap['textures'], leav
     gone({ stands: true, short: 0, size: 0.45, cuts: true }).discard(); // a boulder between the lens and the hero opens, one they lie against too; one beside them stays stone
     const rib = select(leaf.z.lessThan(-4.5), vec3(0.66, 0.56, 0.36), albedo.mul(1.25).add(vec3(0.05, 0.07, 0.02))), dry = mix(vec3(1), vec3(0.95, 0.5, 0.28), max(cut.z.negate(), 0));
     const c = select(barked, barkPaint(albedo.mul(1.5), texel), select(worn, leafPaint(albedo, texel), mix(albedo.mul(cut.y), rib, max(cut.z, 0)).mul(dry))).toVar();
+    // A bush's heart, where its leaves leave it open, is more leaves in its own shade: one plain colour was a green ball in the grass.
+    If(leaf.x.lessThan(-0.01), () => { c.mulAssign(smoothstep(-1, 1.1, weave(world.mul(17).add(2)).add(weave(world.mul(43)).mul(0.7))).mul(0.95).add(0.12)); });
     If(stony, () => {
       const broad = mx_noise_float(world.mul(2.1));
       const streak = mx_noise_float(world.mul(vec3(9, 2.6, 9)));

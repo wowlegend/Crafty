@@ -141,7 +141,7 @@ function Props({ createMaterial, map, isShown, leaves, shapes }: Given & Made) {
         pool.placed.set(data.subarray(0, count * PROP_STRIDE), at * PROP_STRIDE);
         if (leafy) drawPiece(stand.pieces, shapes[k][2], at, leafy);
         if (count > leafy) drawPiece(stand.pieces, shapes[k][far], at + leafy, count - leafy);
-        if (kind.casts) drawPiece(cast.pieces, shapes[k][far], at, count);
+        if (kind.casts) drawPiece(cast.pieces, shapes[k][SMALL ? 1 : far], at, count); // a point of a phone's sun map is as wide as what the nearer shape has more
         at += count;
       }
     });

@@ -55,9 +55,11 @@ function planted({ place, look, index }: Grown, material: THREE.Material) {
 const GRASS_M = 75;
 /** And it is whole from this near. */
 const WHOLE_M = 230;
+/** From here on a stone of it is a few points wide, and a quarter of its triangles draw the same giant. */
+const DISTANT_M = { low: 400, med: 560, high: 800 } as const;
 
-async function loadWanderer(tier: string) {
-  const small = tier === 'low', [stones, grows, layers] = await Promise.all([make('small stones', true), make('small garden', true), foliageLayers()]);
+async function loadWanderer(tier: keyof typeof DISTANT_M) {
+  const small = tier === 'low', [stones, grows, distant, layers] = await Promise.all([make('small stones', true), make('small garden', true), make('distant stones', true), foliageLayers()]);
   const leaves = new TreeNodeMaterial(foliageTextures(layers, tier)), camp = makeCamp(), group = new THREE.Group(), ball = new THREE.Sphere(new THREE.Vector3(), 62 * SIZE), frustum = new THREE.Frustum(), seen = new THREE.Matrix4(), { gait } = wanderer;
   const body = makeWandererBody(stones), dressed = (skin: typeof body.first, green: typeof grows) => {
     const gardens = (['chest', 'pelvis', 'head'] as const).map((bone) => ({ mesh: planted(green[bone], leaves), bone: BONES.indexOf(bone) }));
@@ -69,7 +71,7 @@ async function loadWanderer(tier: string) {
   group.name = 'the-wanderer'; group.visible = false;
   group.add(body.mesh, camp.group);
   // Far off, where it is most of the time, and on a phone it is made of half the stones and a third of the leaves. The whole of it is made once one comes near.
-  const afar = dressed(body.first, grows), both = [afar];
+  const afar = dressed(body.first, grows), both = [afar], faint = body.skin(distant);
   let close: typeof afar | null = null, sent = small, gone = false;
   const fill = async () => {
     const [rock, green] = await Promise.all([make('stones', true), make('garden', true)]);
@@ -106,7 +108,7 @@ async function loadWanderer(tier: string) {
       wandererHeads.value.set(Math.sin(gait.heads), Math.cos(gait.heads));
       if (!group.visible) return;
       const shows = close && off < WHOLE_M ? close : afar;
-      body.wear(shows.skin);
+      body.wear(off > DISTANT_M[tier] ? faint : shows.skin);
       for (const one of both) for (const { mesh } of one.gardens) mesh.visible = one === shows;
       body.mesh.castShadow = near;
       const pace = (walk.long / WALKS) * GAME_UNITS_PER_SECOND;

@@ -18,8 +18,9 @@ const quad = new QuadMesh(new NodeMaterial()), size = new Vector2();
 const TURNS = [60, 300, 180, 240, 120, 0], STARTS = [0, 0.5, 0.25, 0.75]; // Activision's GTAO, over six and four frames
 /** The horizon's bits. */
 const BITS = 32;
-/** How far a point looks, as a share of the frame's width; how thick what it sees is taken to be, metres; how bright a bounce is; and the most it may be. */
-const REACH = 0.375, THICK = 1, BRIGHT = 10, MOST = 7;
+/** How far a point looks, as a share of the frame's width; how thick what it sees is taken to be, metres; how bright a bounce is; the most it may be, and the most that what it comes from
+ * counts for: one look in eight that met the sun on ice was a white dot, and the shade beside it was strewn with them. */
+const REACH = 0.375, THICK = 1, BRIGHT = 10, MOST = 1.2, BRIGHTEST = 3;
 /** What stands for the distance of the sky, where nothing was drawn: under the most a half float holds. */
 const SKY = 6e4;
 /** Smaller copies of the frame, and the texels a step may be long before it reads the next smaller one. */
@@ -125,7 +126,7 @@ export class AmbientLightNode extends Node {
     const g: N = this._depth.gather().sample(at).toConst();
     const nearest: N = reversed ? max(max(g.x, g.y), max(g.z, g.w)) : min(min(g.x, g.y), min(g.z, g.w));
     const there: N = getViewPosition(at, projectionDepth(nearest, this._near as N, this._far as N) as N, this._inverse);
-    paints(this._lay, builder, outputStruct(vec4(this._light.sample(at).rgb.min(64), select(reversed ? nearest.greaterThan(0) : nearest.lessThan(1), there.z.negate().min(5e4), float(SKY))), vec4(this._normal.sample(at).rgb.mul(0.5).add(0.5), 1)));
+    paints(this._lay, builder, outputStruct(vec4(this._light.sample(at).rgb.min(BRIGHTEST), select(reversed ? nearest.greaterThan(0) : nearest.lessThan(1), there.z.negate().min(5e4), float(SKY))), vec4(this._normal.sample(at).rgb.mul(0.5).add(0.5), 1)));
 
     const lit: N = texture(this._small.textures[0]!), facing: N = texture(this._small.textures[1]!);
     /** Where the point `p` of the frame stands, `z` metres ahead. */

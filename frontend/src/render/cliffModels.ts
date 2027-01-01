@@ -70,11 +70,11 @@ export const rockpine = () => both((m, near) => {
   for (const [t, x, z, wide] of pads) {
     const root = at(t), hub = add(root, [x, 0.12, z]);
     if (near && t < 1) tube(m, [root, add(root, [x * 0.5, 0.0, z * 0.5]), hub], (u) => 0.03 * (1 - u * 0.6), () => mul(bark, 0.85), { sides: 4, fx: () => [0.08, 0, 0, 0] });
-    const n = near ? 17 : 6;
+    const n = near ? 15 : 6;
     for (let k = 0; k < n; k++) {
       const a = k * 2.39996 + x * 5, out = Math.sqrt((k + 0.4) / n), d: V3 = [Math.cos(a), 0, Math.sin(a)], foot = add(add(hub, d, wide * 0.55 * out), UP, 0.16 * (1 - out * out) - 0.04), way = unit(add(add(d, UP, mix(1.5, 0.28, out)), r.way(), 0.25));
       const right = unit(cross(way, add(UP, r.way(), 0.6))), lit = smoothstep(0, 1, 0.35 + 0.4 * (1 - out) + r.in(-0.1, 0.25));
-      card(m, foot, way, right, (near ? 0.36 : 0.62) * r.in(0.85, 1.2), near ? 0.3 : 0.6, 1, LAYER.spray, mix3(dark, light, lit * 0.55), mix3(dark, light, lit), { sway: 0.12, bow: 0.03, sap: 0.5 });
+      card(m, foot, way, right, (near ? 0.52 : 0.74) * r.in(0.85, 1.2), near ? 0.52 : 0.78, 1, LAYER.clump, mix3(dark, light, lit * 0.55), mix3(dark, light, lit), { sway: 0.12, bow: 0.03, sap: 0.5 });
     }
   }
 });

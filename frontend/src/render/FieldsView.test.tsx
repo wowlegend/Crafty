@@ -44,6 +44,9 @@ it('goes from over a pit, and leaves a hole of one cell as a deeper pool; and a 
   await r.step(31);
   for (let x = t.x - 90; x < t.x + 90 && !bank[0]; x++) for (let z = t.z - 90; z < t.z + 90 && !bank[0]; z++) if (surfaceBlockAt(x, z).surfaceY === t.y + 8 && !wet(x, z) && has('field walls', x, z)) bank = [x, z];
   expect([has('field water', ...pit), has('field walls', ...bank)], 'SETUP').toEqual([true, true]);
+  camera.position.setX(t.x + 500); await r.step(1);
+  expect(has('field walls', ...bank), 'SETUP: from afar').toBe(true);
+  camera.position.setX(t.x);
   const digs = async (...cells: [x: number, y: number, z: number][]) => { useGameStore.setState(({ worldBlocks }) => ({ worldBlocks: new Map([...worldBlocks, ...cells.map(([x, y, z]): [string, number] => [`${x}_${y}_${z}`, 0])]) })); await r.step(31); };
   const top = surfaceBlockAt(...pit).surfaceY, before = part('field water').geometry.index!.count;
   await digs([pit[0], top, pit[1]]);
@@ -54,5 +57,7 @@ it('goes from over a pit, and leaves a hole of one cell as a deeper pool; and a 
   expect(part('field water').geometry.index!.count - before, 'two strips where there was one').toBe(6);
   await digs([bank[0], t.y + 8, bank[1]]);
   expect(has('field walls', ...bank)).toBe(false);
+  camera.position.setX(t.x + 500); await r.step(1);
+  expect(has('field walls', ...bank), 'nor from afar').toBe(false);
   expect(scene.getObjectsByProperty('name', 'field water')).toHaveLength(1);
 });

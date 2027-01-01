@@ -14,7 +14,8 @@ import { wind } from './wind.ts';
 
 interface Known { pod: Pod; all: ReturnType<typeof members> }
 /** Pods of a kind drawn at once. */
-const MOST = 3, REACH = 3;
+const MOST = 3, REACH = 3, NAMES = ['dolphin', 'orca'] as const;
+const _view = new THREE.Matrix4(), _frustum = new THREE.Frustum(), _round = new THREE.Sphere(), _at = new THREE.Vector3();
 
 /** The animals of a kind and the water they break, `most` of them at once; `led` when they keep by a ship. */
 export function kitOf(name: PodName, most = MOST * PODS[name].many, ...led: [now?: Led, was?: Led]) {
@@ -39,7 +40,7 @@ export function kitOf(name: PodName, most = MOST * PODS[name].many, ...led: [now
 export function Pods() {
   const kits = useMemo(() => ({ dolphin: kitOf('dolphin'), orca: kitOf('orca') }), []);
   useEffect(() => () => { for (const k of Object.values(kits)) k.drop(); }, [kits]);
-  const seen = useMemo(() => ({ seed: NaN as number | string, i: NaN, j: NaN, known: new Map<string, Known | null>(), due: 0, rises: new Map<string, number>() }), []);
+  const seen = useMemo(() => ({ seed: NaN as number | string, i: NaN, j: NaN, known: new Map<string, Known | null>(), due: 0, out: { dolphin: [] as Pod[], orca: [] as Pod[] }, rises: new Map<string, number>() }), []);
 
   useFrame(({ camera }) => {
     const { x, z } = camera.position, i0 = Math.round(x / POD_SQUARE_M - 0.5), j0 = Math.round(z / POD_SQUARE_M - 0.5), seed = getClimateSeed();
@@ -50,9 +51,13 @@ export function Pods() {
     if (seen.due < side * side) {
       const [di, dj] = ORDER[seen.due++]!, key = `${i0 + di} ${j0 + dj}`;
       if (!seen.known.has(key)) { const pod = podIn(i0 + di, j0 + dj, surfaceBlockUnderfoot); seen.known.set(key, pod && { pod, all: members(pod) }); }
-      if (seen.due === side * side) for (const name of ['dolphin', 'orca'] as const) stock(name);
+      if (seen.due === side * side) for (const name of NAMES) stock(name);
     }
-    for (const { meshes } of Object.values(kits)) for (const m of meshes) m.visible = (m.geometry as THREE.InstancedBufferGeometry).instanceCount > 0;
+    _frustum.setFromProjectionMatrix(_view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
+    for (const name of NAMES) {
+      const inView = seen.out[name].some((pod) => Math.hypot(pod.x - x, pod.z - z) < PODS[name].seen + pod.wide * 1.1 && _frustum.intersectsSphere(_round.set(_at.set(pod.x, SEA_LEVEL, pod.z), pod.wide * 1.1 + 12)));
+      for (const m of kits[name].meshes) m.visible = inView;
+    }
     listen(x, z);
   });
 
@@ -60,6 +65,7 @@ export function Pods() {
   function stock(name: PodName) {
     const { own, meshes } = kits[name], to = own.array as Float32Array, { many } = PODS[name];
     const near = ORDER.map(([di, dj]) => seen.known.get(`${seen.i + di} ${seen.j + dj}`)).filter((k) => k?.pod.name === name && !byRock(k.pod.x, k.pod.z, k.pod.wide * 1.1) && !underIce(k.pod.x, k.pod.z, k.pod.wide * 1.1)).slice(0, MOST) as Known[];
+    seen.out[name] = near.map(({ pod }) => pod);
     near.forEach(({ pod, all }, p) => all.forEach((m, k) => to.set([pod.x, pod.z, pod.wide, pod.turn, m.behind, m.beside, m.dice, m.size], (p * many + k) * POD_STRIDE)));
     for (const m of meshes) (m.geometry as THREE.InstancedBufferGeometry).instanceCount = near.length * many;
     own.needsUpdate = true;

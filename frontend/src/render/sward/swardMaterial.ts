@@ -47,7 +47,8 @@ export class SwardMaterial extends CoverNodeMaterial {
     // Afar it is one lawn with the ground it stands on, which has no such shade.
     const near = smoothstep(8, 40, view.z.negate()).oneMinus(), thick = high.oneMinus().mul(smoothstep(0.05, 0.5, tall)).mul(near), sunny = mix(exp(thick.mul(-1.2).div(max(sun.y, 0.3))), float(1), 0.28), open = mix(mix(float(1.25), float(1.45), near), float(0.72), pow(thick, 0.7)); // in the shade the sky alone draws the blades, so their tips take more of it
     const sees = clamp(lie.z, 0, 1); // a leaf: how much sky it sees through the crown
-    const fx = select(leaf, vec4(sap.mul(1.5), sees.mul(0.5), mix(float(0.62), float(1.3), sees), key.mul(sees.mul(0.7).add(0.3)).mul(0.06).add(shine.mul(living))), vec4(sap.mul(high.mul(0.9).add(0.35)), high.mul(high).mul(0.55), open, shine));
+    const lets = mix(float(1), uniform(1).onFrameUpdate((_, u) => { u.value = sward.set.open; }), near); // nor is there any afar, where it meets the painted lawn
+    const fx = select(leaf, vec4(sap.mul(1.5), sees.mul(0.5), mix(float(0.62), float(1.3), sees).mul(lets.mul(lets)), key.mul(sees.mul(0.7).add(0.3)).mul(0.06).add(shine.mul(living))), vec4(sap.mul(high.mul(0.9).add(0.35)), high.mul(high).mul(0.55), open.mul(lets), shine));
     // where this point of the blade was a picture ago: the filter over time looks for it there, and a meadow in the wind stays as sharp as one that stands still
     const e2 = went.xy.mul(255).sub(128).div(127), step = e2.mul(abs(e2)).mul(FASTEST * 2).div(vec2(textureSize(went)) as never).mul(view.z.negate());
     const was = world.sub(cameraWorldMatrix.mul(vec4(step.x.mul(cameraProjectionMatrixInverse.element(0).x), step.y.mul(cameraProjectionMatrixInverse.element(1).y), 0, 0)).xyz);
