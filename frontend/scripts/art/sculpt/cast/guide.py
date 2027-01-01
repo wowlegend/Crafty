@@ -1,7 +1,7 @@
 """Old Pike the Warden (hub NPC, role guide): the tallest in the square and thinnest, eighty, a long hollow face with a beak of a nose and pale
 eyes that look past you to the hills, a white beard to his belt, a hooded pine-green cloak gone soft with weather, and the pike he is named for."""
 from _village import *  # noqa: F401,F403
-from _village import LOOK, Folk, matter
+from _village import LOOK, Folk, matter, worn_in
 
 SKIN, BLUSH, LIP, SHADE = '#CFA083', '#B8664F', '#985848', '#744634'
 HAIR, HAIR2, HAIR3, BROW = '#CFCBC2', '#E4E1D8', '#F3F1EA', '#D8D4CA'
@@ -30,10 +30,13 @@ def make():
         neckline = np.hypot(p[:, 0], (p[:, 2] - 0.010)) > 0.078 - 0.5 * np.maximum(0, f.neck - 0.03 - p[:, 1])
         out = (p[:, 1] < A['hips'][1] - 0.04) & (form(p) > 0.003)
         return (p[:, 1] > hem) & (trunk.down(p) < 0.30) & neckline & ~slit & ~out & (p[:, 1] < f.neck + 0.03)
-    tunic = drape(trunk, cut, ease=0.022, tight=lambda p: 0.26 * gauss(p[:, 1] - f.waist, 0.026) - 0.01, frames=42, stiff=1.8, form=form, neat=14, wear=[linen, legs], key='guide')
-    f.wear('trousers', legs, TROUSER, tris=1300, follow=6, hide=covered(tunic, above=A['hips'][1] - 0.03))
+    # Drawn in softly, or the weave folds through itself over the belt. His cloak hangs as it always did, over one that is drawn in hard: cloth falls another way for a centimetre.
+    tunic, hard = (drape(trunk, cut, ease=0.022, tight=lambda p: tight * gauss(p[:, 1] - f.waist, wide) - 0.01, frames=42, stiff=1.8, form=form, neat=14, wear=[linen, legs], key='guide')
+                   for tight, wide in ((0.18, 0.036), (0.26, 0.026)))
+    cl = cape(m, length=1.18, half=112, flare=0.24, wear=[legs, linen, hard], key='guide', stiff=2.0)
+    f.wear('trousers', legs, TROUSER, relief=worn_in(m, legs, patch=0.0026), tris=1900, follow=6, hide=covered(tunic, above=A['hips'][1] - 0.03))
     f.wear('shirt', linen, SHIRT, tris=1900, hide=covered(tunic, margin=0.03), folds=1.88)
-    tu = f.wear('tunic', tunic, TUNIC, tris=2600, thick=0.007, follow=40, both=0.17)
+    tu = f.wear('tunic', tunic, TUNIC, tris=2600, thick=0.007, follow=40, both=0.17, hide=covered(cl, margin=0.07))
     lea = Straps(m, 'belts', f.falls, tris=1200, ao=0.8)
     line, out = lea.round((0, f.waist - 0.004, 0), (0.02, 1, 0.05), 0.022, 0.006, LEATHER)
     f.add(lea)
@@ -50,7 +53,6 @@ def make():
     f.add(gear, boots(m, BOOT, SOLE, BOOT2, top=1.26, strap=LEATHER2))
 
     # The cloak from his shoulders, and its hood, up: he has stood in every weather there is.
-    cl = cape(m, length=1.18, half=112, flare=0.24, wear=f.falls[:], key='guide', stiff=2.0)
     ck = f.wear('cloak', cl, CLOAK, tris=2600, thick=0.008, follow=60, deep=9.0, bone={'chest': 0.75, 'spine': 0.25})
     mid = k['mid']
     f.hood(CLOAK, apart=0.072)
