@@ -1,0 +1,77 @@
+{
+ "hands": "touch",
+ "skill": "steady",
+ "seed": 2603,
+ "land": 202092732679,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 5.874,
+   "real": 17.269600000000004,
+   "did": {
+    "steps": 178,
+    "films": 1
+   },
+   "said": []
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Galewing Knives",
+    "dug": 1
+   },
+   "game": 32.274,
+   "real": 30.104700000000012,
+   "did": {
+    "steps": 978,
+    "swings": 29,
+    "casts": 10,
+    "dodges": 5,
+    "roars": 1,
+    "jumps": 1,
+    "metres": 189
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "home",
+    "acts": 391,
+    "buttons": 61,
+    "panels": "Settings QuestLog WorldManager Achievements LandMap Controls Inventory FieldGuide Powers",
+    "falls": 0
+   },
+   "game": 263.241,
+   "real": 125.31190000000002,
+   "did": {
+    "steps": 7977,
+    "metres": 1472
+   },
+   "said": [
+    "57s presses anything at home"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 9.534,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

@@ -1,0 +1,9 @@
+ok   title (6 s played in 17 s) {} {"steps":178,"films":1}
+ok   first fight (32 s played in 30 s) {"weapon":"Galewing Knives","dug":1} {"steps":978,"swings":29,"casts":10,"dodges":5,"roars":1,"jumps":1,"metres":189}
+  ... anything goes, 45 s: 3506 steps, {"at":[-34.4,44.7,0.7],"health":"260/260","alive":true,"level":4,"coins":67,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 5390 steps, {"at":[-38.7,28.1,-78.9],"health":"260/260","alive":true,"level":4,"coins":69,"day":true,"night":0,"story":{"index":0},"missionHere":"rift","goal":null,"record":{"heard":false,"seen":false,"best":0,"run":null},"foes":[],"panel":[]}
+ok   anything goes (263 s played in 125 s) {"where":"home","acts":391,"buttons":61,"panels":"Settings QuestLog WorldManager Achievements LandMap Controls Inventory FieldGuide Powers","falls":0} {"steps":7977,"metres":1472}
+       57s presses anything at home
+ok   save and reload (20 s played in 10 s) {"moved":0} {}
+
+robot (touch, dice 2603, land 202092732679): 4 of 4 legs, 5 min of play in 3.0 min
