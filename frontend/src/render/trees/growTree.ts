@@ -634,7 +634,7 @@ const GROW: Record<TreeKind, (level: number, v: number) => Tree> = {
     ringed(r, 7, r() * TAU, (a, i) => {
       const R = 4.2 + r() * 2.6, h = 1.8 + r() * 1.6, s = (i % 2 ? 1 : -1) * 0.25;
       const on = (y: number, out: number, u: number, turn = 0): V3 => { const c = along(line, y / (H * 0.7)), d = skin(y) - thick(u) + out; return [c[0] + Math.cos(a + turn) * d, y, c[2] + Math.sin(a + turn) * d]; };
-      t.tube([on(h + 2.6, -0.12, 0, -s * 0.5), on(h + 1, 0.16, 0.2, -s * 0.2), on(h * 0.62, 0.62, 0.4), [Math.cos(a) * 2.9, h * 0.24, Math.sin(a) * 2.9], [Math.cos(a + s) * R * 0.82, 0.16, Math.sin(a + s) * R * 0.82], [Math.cos(a + s * 1.7) * R * 1.05, -0.7, Math.sin(a + s * 1.7) * R * 1.05]], thick, { sides: 8, rings: 11 });
+      t.tube([on(h + 2.6, -0.12, 0, -s * 0.5), on(h + 1, 0.16, 0.2, -s * 0.2), on(h * 0.62, 0.62, 0.4), [Math.cos(a) * 2.9, h * 0.24, Math.sin(a) * 2.9], [Math.cos(a + s) * R * 0.82, 0.16, Math.sin(a + s) * R * 0.82], [Math.cos(a + s * 1.7) * R * 1.05, -0.7, Math.sin(a + s * 1.7) * R * 1.05]], thick, { sides: 8, rings: 9 });
     });
     carry(t, line, { r: 0.42, from: [0.36, 0.97], sides: 9, rise: 0.4 });
     t.crown({ layers: [LAYER.broad, LAYER.broad2], ...(v === 3 ? LEAF.mapleGold : LEAF.great), per: 1.05, size: 1.7, inner: 0.5, wood: 0.035 });
