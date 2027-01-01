@@ -1,0 +1,10 @@
+ok   title (0 s played in 3 s) {} {"steps":15}
+  ... anything goes, 45 s: 484 steps, {"at":[158.3,49.6,92.9],"health":"320/320","alive":true,"level":7,"coins":1422,"day":true,"night":3,"story":{"index":1,"held":true},"missionHere":"bell","goal":"mission.bell.go.ring","local":[35.9,18.7,-19.3],"record":{"tide":2,"heard":true,"seen":true,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 3077 steps, {"at":[197,53.5,82.4],"health":"320/320","alive":true,"level":7,"coins":1422,"day":true,"night":3,"story":{"index":1,"held":true},"missionHere":"bell","goal":"mission.bell.go.ring","local":[25.4,22.6,-58],"record":{"tide":2,"heard":true,"seen":true,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":["showInventory"]}
+ok   anything goes (215 s played in 132 s) {"where":"home","acts":381,"buttons":131,"panels":"Inventory QuestLog Picture Powers FieldGuide Controls Settings BuildingTools Achievements LandMap WorldManager PupName","falls":0} {"steps":6500,"metres":819}
+       10s presses anything at home
+       85s taken out of rock at 178.9, 47.6, 112.4
+ok   save and reload (20 s played in 17 s) {"moved":0} {}
+ok   new world (20 s played in 41 s) {"land":31893555056} {}
+
+robot (keys, dice 2460): 4 of 4 legs, 4 min of play in 3.2 min
