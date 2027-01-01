@@ -26,8 +26,8 @@ export const ivy = () => both((m, near) => {
     const roll = r.in(-0.35, 0.35);
     card(m, [x, 0.07 + r() * 0.07, z], unit([aside, -0.03, 1]), unit([1, roll, -aside]), long, (near ? 0.6 : 1.05) * r.in(0.85, 1.15), near ? 5 : 2, LAYER.vine, mix3(deep, light, r.in(0.05, 0.3)), mix3(deep, light, r.in(0.5, 0.9)), { bow: 0.12, sway: 0.07 });
   }
-  // A stem comes out of a crack: its end stood over the leaves like a peg.
-  if (near) for (const { at } of ropes) tube(m, [add(at(0.05), UP, -0.2), at(0.14), at(0.34), at(0.62), at(0.92)], (t: number) => 0.022 * (1 - 0.7 * t), () => wood, { sides: 3 });
+  // A stem is thin where it comes out from under the leaves: its end stood over them like a peg.
+  if (near) for (const { at } of ropes) tube(m, [add(at(0.15), UP, -0.06), at(0.24), at(0.42), at(0.66), at(0.92)], (t: number) => 0.019 * Math.min(1, 0.15 + t * 4) * (1 - 0.7 * t), () => wood, { sides: 3 });
   // The leaves themselves, each flat to the rock with its tip down, smaller and fewer toward the end of a rope.
   for (let k = 0; k < (near ? 74 : 16); k++) {
     const rope = ropes[k % ropes.length]!, t = r() ** 1.5, [px, , pz] = rope.at(t), a = r.in(-1, 1), way = unit([Math.sin(a), r.in(0.04, 0.4), Math.cos(a)]), s = (near ? 1 : 1.9) * (1 - 0.4 * t), lit = r();
