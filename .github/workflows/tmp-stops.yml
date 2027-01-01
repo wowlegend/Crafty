@@ -12,13 +12,14 @@ jobs:
     runs-on: ubuntu-24.04
     strategy:
       matrix:
-        game: [3d800f2571, 55ce92eb43, e4a9cb13dc, 472e37a504, 510c2e1383]
+        game: [510c2e1383, now]
     steps:
       - uses: actions/checkout@v7
         with: { fetch-depth: 0, filter: 'blob:none' }
       - uses: actions/setup-node@v7
         with: { node-version: 24 }
-      - run: git checkout -q --detach ${{ matrix.game }} && cd frontend && npm install --no-audit --no-fund && npm run --silent build
+      - run: |
+          [ ${{ matrix.game }} = now ] || git checkout -q --detach ${{ matrix.game }}; cd frontend && npm install --no-audit --no-fund && npm run --silent build
       - uses: actions/upload-artifact@v7
         with: { name: "game-${{ matrix.game }}", path: frontend/build, retention-days: 1 }
   visit:
@@ -38,5 +39,5 @@ jobs:
       - run: npm install --no-audit --no-fund && npx playwright install chromium
       - run: |
           mkdir -p stops-out; B=$GITHUB_WORKSPACE/games
-          node tests/tmp/stops.mjs --builds "$B/game-3d800f2571,$B/game-55ce92eb43,$B/game-e4a9cb13dc,$B/game-472e37a504,$B/game-510c2e1383" --traced "$B/game-3d800f2571,$B/game-510c2e1383,$B/game-510c2e1383" --rounds 3 2>&1 | tee stops-out/log.txt || true
+          node tests/tmp/stops.mjs --builds "$B/game-510c2e1383,$B/game-now" --traced "$B/game-510c2e1383,$B/game-now,$B/game-now" --rounds 6 2>&1 | tee stops-out/log.txt || true
           scripts/ci/publish-ref.sh stops-out "refs/robot/${{ github.sha }}-stops"
