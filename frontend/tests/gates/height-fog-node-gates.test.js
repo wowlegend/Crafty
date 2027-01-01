@@ -28,8 +28,10 @@ describe('the hour\'s air', () => {
   });
 
   it('closes in under fog, a blizzard and a dust storm, and leaves a rainstorm the reach it has', () => {
-    const under = (w) => airOf(sampleMood(w.storm, 0.25), w.storm, makeAir(), { ...skyWeather, ...w }).clear;
-    expect(under(WEATHER.fog)).toBeLessThan(150);
+    const airIn = (w) => airOf(sampleMood(w.storm, 0.25), w.storm, makeAir(), { ...skyWeather, ...w }), under = (w) => airIn(w).clear;
+    // A fog is a haze as high as one can climb, and at least as much again lies as mist in the low ground.
+    expect(under(WEATHER.fog)).toBeLessThan(160);
+    expect(airIn(WEATHER.fog).mist * under(WEATHER.fog)).toBeGreaterThan(1);
     expect(under({ ...WEATHER.storm, rain: 0, snow: 1 })).toBeLessThan(100);
     expect(under({ ...WEATHER.storm, rain: 0, dust: 1 })).toBeLessThan(100);
     expect(under(WEATHER.storm)).toBeCloseTo(under({ storm: WEATHER.storm.storm }), 6);

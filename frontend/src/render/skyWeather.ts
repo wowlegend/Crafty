@@ -32,7 +32,7 @@ export const thunders = (w = skyWeather) => w.lightning > 0.45;
 export const strikeNow = { id: 0, bolt: false, x: 0, z: 0, ground: 0, dist: 0, flash: 0, sheet: { x: 0, y: 0.1, z: 1, flash: 0 } };
 
 /** The share of the light lost in each metre of fog, blown snow, blown sand and rain. */
-export const hazeOf = (w: SkyWeather) => w.fog * 0.0085 + Math.max(0, w.snow - 0.35) * 0.0195 + w.dust * 0.013 + w.rain * 0.0006;
+export const hazeOf = (w: SkyWeather) => w.fog * 0.0062 + Math.max(0, w.snow - 0.35) * 0.0195 + w.dust * 0.013 + w.rain * 0.0006;
 
 /** Fog, blown snow and blown sand on the hour's own air: `out` is render/colourScript.ts's frame. Nothing changes in fair weather. */
 export function weatherTheAir(out: ScriptFrame, w = skyWeather) {
