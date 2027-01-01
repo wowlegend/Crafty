@@ -1,0 +1,12 @@
+ok   title (2 s played in 9 s) {} {"steps":61,"films":1}
+  ... anything goes, 45 s: 547 steps, {"at":[39.5,46.3,199.1],"health":"295/295","alive":true,"level":7,"coins":766,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":[],"panel":[]}
+  ... anything goes, 90 s: 1584 steps, {"at":[52.3,44.4,428],"health":"315/315","alive":true,"level":8,"coins":788,"day":true,"night":3,"story":{"index":3},"missionHere":"pup","goal":null,"record":{"heard":false,"seen":true,"found":true,"pack":true,"pet":true,"done":true,"way":7,"calm":3},"foes":[],"panel":[]}
+  ... anything goes, 135 s: 4036 steps, {"at":[31.7,47.9,-136.6],"health":"315/315","alive":true,"level":8,"coins":790,"day":true,"night":3,"story":{"index":3},"missionHere":"rift","goal":null,"record":{"heard":true,"seen":false,"best":0,"run":null},"foes":[],"panel":[]}
+  ... anything goes, 180 s: 6781 steps, {"at":[11.3,46.2,-203.8],"health":"290/290","alive":true,"level":8,"coins":791,"day":true,"night":3,"story":{"index":3},"missionHere":null,"foes":["spider 17.9 m"],"panel":["showPowers"]}
+ok   anything goes (247 s played in 189 s) {"where":"pup","acts":378,"buttons":121,"panels":"QuestLog BuildingTools Inventory FieldGuide LandMap Settings Powers Picture Controls Achievements WorldManager Crates","falls":0} {"steps":7478,"swings":5,"casts":3,"dodges":2,"jumps":1,"films":1,"metres":1343}
+       47s presses anything at pup
+ok   save and reload (20 s played in 23 s) {"moved":0} {}
+  ... new world, 45 s: 252 steps, {"at":[0,53,0],"health":"170/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   new world (20 s played in 54 s) {"land":203692246896} {}
+
+robot (keys, dice 2663): 4 of 4 legs, 5 min of play in 4.6 min
