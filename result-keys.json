@@ -1,0 +1,172 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 1,
+ "land": null,
+ "reached": 6,
+ "of": 6,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 4.389,
+   "real": 21.66570000000001,
+   "did": {
+    "steps": 133,
+    "films": 1
+   },
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-chrome/title-keys.jpg"
+  },
+  {
+   "name": "first fight",
+   "ok": true,
+   "error": null,
+   "out": {
+    "weapon": "Stormcaller",
+    "dug": 0
+   },
+   "game": 26.103,
+   "real": 49.32059999999998,
+   "did": {
+    "steps": 791,
+    "swings": 18,
+    "casts": 9,
+    "dodges": 2,
+    "roars": 1,
+    "metres": 143
+   },
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-chrome/first-fight-keys.jpg"
+  },
+  {
+   "name": "first errand",
+   "ok": true,
+   "error": null,
+   "out": {
+    "level": 4,
+    "coins": 70,
+    "at": "12",
+    "left": 16
+   },
+   "game": 67.029,
+   "real": 7.392,
+   "did": {
+    "steps": 213,
+    "metres": 55
+   },
+   "said": [
+    "126s put away for 1 minutes on open ground, and all stood as it was left"
+   ],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-chrome/first-errand-keys.jpg"
+  },
+  {
+   "name": "mine and forge",
+   "ok": true,
+   "error": null,
+   "out": {
+    "stone": 15,
+    "bought": "goods:chest",
+    "weapon": "Stormcaller"
+   },
+   "game": 6.633,
+   "real": 7.541599999999977,
+   "did": {
+    "steps": 201,
+    "metres": 33
+   },
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-chrome/mine-and-forge-keys.jpg"
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 26.203,
+   "did": {},
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-chrome/save-and-reload-keys.jpg"
+  },
+  {
+   "name": "long haul",
+   "ok": true,
+   "error": null,
+   "out": {
+    "rounds": [
+     {
+      "minutes": 5,
+      "crowd": 7,
+      "run": {
+       "page": 384,
+       "card": 390,
+       "cardMost": 412,
+       "models": 55
+      },
+      "dawn": {
+       "page": 395,
+       "card": 420,
+       "cardMost": 431,
+       "models": 64
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 9,
+      "run": {
+       "page": 413,
+       "card": 462,
+       "cardMost": 486,
+       "models": 77
+      },
+      "dawn": {
+       "page": 416,
+       "card": 487,
+       "cardMost": 497,
+       "models": 82
+      }
+     },
+     {
+      "minutes": 6,
+      "crowd": 10,
+      "run": {
+       "page": 448,
+       "card": 466,
+       "cardMost": 519,
+       "models": 86
+      },
+      "dawn": {
+       "page": 443,
+       "card": 485,
+       "cardMost": 519,
+       "models": 87
+      }
+     }
+    ],
+    "most": 519,
+    "mobs": 16
+   },
+   "game": 1022.076,
+   "real": 904.8088,
+   "did": {
+    "steps": 30972,
+    "swings": 684,
+    "casts": 131,
+    "dodges": 113,
+    "heavies": 13,
+    "roars": 9,
+    "jumps": 23,
+    "drinks": 3,
+    "films": 3,
+    "metres": 7097
+   },
+   "said": [],
+   "picture": "/Users/runner/work/Crafty/Crafty/frontend/out-chrome/long-haul-keys.jpg"
+  }
+ ],
+ "turned": []
+}
