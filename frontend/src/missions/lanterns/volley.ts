@@ -10,6 +10,7 @@ import { show as cast } from '../../powers/stage.ts';
 import { addShake } from '../../game/cameraShakeChannel.ts';
 import type { Point } from '../../types/place.ts';
 import { RAIDERS } from './rules.ts';
+import { edgeOf } from './shape.ts';
 import type { Going, IsleWorld, Local, StoneKing } from './trials.ts';
 
 /** `rounds`: how often it is struck back before it cracks him. How fast it flies, and how much faster after each blow; how near a blade meets it, and so long before it is there a swing still does; how long he draws breath, and
@@ -145,7 +146,8 @@ export function volley(w: IsleWorld): Going {
       if (p && gone < leg.ms + (p.self ? (onItsWay() ? VOLLEY.hangsMs : 0) : 650)) return;
       if (p) {
         // It throws them towards the middle: thrown back each time, a boy stood among the trees at the island's edge in the end and saw no star come.
-        const at = w.spot(p), k = 1 + 0.8 / Math.max(1, Math.hypot(p.x, p.z)), from = w.spot({ x: p.x * k, z: p.z * k });
+        // From no farther out than halfway to the brim: past it there is no ground for the blow to be on, and it hurt nobody.
+        const at = w.spot(p), far = Math.hypot(p.x, p.z), out = Math.min(0.8, (edgeOf(w.isle, Math.atan2(p.x, p.z)) - far) / 2), k = 1 + Math.max(0, out) / Math.max(1, far), from = w.spot({ x: p.x * k, z: p.z * k });
         castHazard({ kind: 'slam', x: from.x, y: at.y, z: from.z, r: VOLLEY.r, warnMs: 1, damage: Math.round(w.health() * VOLLEY.hurts) });
         cast('burst', 'fire', { ...at, y: at.y + 0.8 }, 560, VOLLEY.r + 0.6); w.sound('fireworkBurst', at, 0.8, 60); w.sound('stoneLaugh', over(mouth()), 0.9, 70);
         if (p.self) plays.missed(at);

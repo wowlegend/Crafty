@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Vector3 } from 'three';
 import type { Mob } from '../../ecs/entity.ts';
 import { GameMethods } from '../../GameMethods.ts';
-import { clearHazards, hazards } from '../../game/mobHazards.ts';
+import { clearHazards, hazards, stepHazards } from '../../game/mobHazards.ts';
 import { bellAt, BELLS, bellsTold } from './bells.ts';
+import { edgeOf, groundAt } from './shape.ts';
 import { TRIALS, type Going, type IsleWorld } from './trials.ts';
 import { VOLLEY, volleyTold } from './volley.ts';
 
@@ -46,6 +47,18 @@ describe('the stone king', () => {
     const g = TRIALS.volley(world('volley'));
     expect(runs(g, 9000, () => { hero.x = Math.sin(t / 400) * 6; })).toBe(false); expect(hazards.length).toBeGreaterThan(1); expect(g.view().share).toBe(0);
     expect(hazards.every((h) => h.damage === Math.round(200 * VOLLEY.hurts))).toBe(true);
+  });
+  it('burns whoever stands at the very brim too, from the side of the brim, so that it throws them inward', () => {
+    const isle = { seed: 5 }, floorAt = (x: number, z: number) => groundAt(isle, x, z) ?? -60;
+    for (const [a, in2] of [[0, 0.1], [1.9, 0.5], [3.4, 4]] as const) {
+      const r = edgeOf(isle, a) - in2, hurt = vi.fn(), none = () => {};
+      Object.assign(hero, { x: Math.sin(a) * r, z: Math.cos(a) * r });
+      const g = TRIALS.volley(world('volley'));
+      for (let n = 0; !hazards.length && n < 1000; n++) runs(g, 16);
+      expect(Math.hypot(hazards[0]!.x, hazards[0]!.z)).toBeGreaterThan(r);
+      stepHazards(16, { feet: { x: hero.x, y: floorAt(hero.x, hero.z), z: hero.z }, now: t, mob: () => null, floorAt, blocked: null }, { hurt, struck: none, landed: none, ended: none });
+      expect(hurt, `${in2} m from the brim`).toHaveBeenCalledTimes(1);
+    }
   });
   it('is met by a swing a moment too soon, and not by one at the air behind', () => {
     const early = TRIALS.volley(world('volley')); let done = false;
