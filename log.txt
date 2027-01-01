@@ -1,0 +1,12 @@
+ok   title (0 s played in 3 s) {} {"steps":15}
+  ... anything goes, 45 s: 453 steps, {"at":[124,55.6,53.1],"health":"320/320","alive":true,"level":7,"coins":1422,"day":true,"night":3,"story":{"index":1,"held":true},"missionHere":"bell","goal":"mission.bell.go.ring","local":[-3.9,24.7,15],"record":{"tide":2,"heard":true,"seen":true,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+  ... anything goes, 90 s: 3161 steps, {"at":[89.5,50.7,-17.5],"health":"278/280","alive":true,"level":7,"coins":1422,"day":true,"night":3,"story":{"index":1,"held":true},"missionHere":"bell","goal":"mission.bell.go.ring","local":[-74.5,19.8,49.5],"record":{"tide":2,"heard":true,"seen":true,"low":false,"power":false,"tolled":false,"warden":false,"done":false},"foes":[],"panel":[]}
+  ... anything goes, 135 s: 5989 steps, {"at":[80.8,48,-94.9],"health":"96/280","alive":true,"level":7,"coins":1431,"day":true,"night":3,"story":{"index":1,"held":true},"missionHere":null,"foes":["zombie 1.3 m"],"panel":[]}
+ok   anything goes (206 s played in 138 s) {"where":"home","acts":371,"buttons":140,"panels":"Powers Inventory QuestLog Controls LandMap Picture FieldGuide BuildingTools Settings Achievements Credits WorldManager","falls":0} {"steps":6232,"metres":653}
+       10s presses anything at home
+       181s taken out of rock at 102.8, 45.3, -85.0
+ok   save and reload (20 s played in 43 s) {"moved":0} {}
+  ... new world, 45 s: 451 steps, {"at":[0,53,0],"health":"170/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   new world (20 s played in 48 s) {"land":31893555056} {}
+
+robot (keys, dice 2508): 4 of 4 legs, 4 min of play in 3.9 min
