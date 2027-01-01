@@ -41,7 +41,7 @@ const pick = (values: ByHour, s: number) => {
   return values[i] + (values[i + 1] - values[i]) * t * t * (3 - 2 * t);
 };
 
-export const makeAir = () => ({ clear: CLEAR[3], low: 1, shut: 0, mist: 0, color: new THREE.Color(), leeward: new THREE.Color(), sunward: new THREE.Color(), mistColor: new THREE.Color(), warmth: 0, floor: MIST_FLOOR, sunDir: new THREE.Vector3(0, 1, 0) });
+export const makeAir = () => ({ clear: CLEAR[3], low: 1, shut: 0, breath: 0, mist: 0, color: new THREE.Color(), leeward: new THREE.Color(), sunward: new THREE.Color(), mistColor: new THREE.Color(), warmth: 0, floor: MIST_FLOOR, sunDir: new THREE.Vector3(0, 1, 0) });
 
 export type Air = ReturnType<typeof makeAir>;
 
@@ -68,7 +68,7 @@ export function airOf(f: Pick<SkyFrame, 'daylight' | 'sunDir' | 'moonDir' | 'sun
   out.shut = Math.max(storm / STORM_CLEAR, hazeOf(weather)) * (1 - boss) + (1 / BOSS_CLEAR) * boss + blown.much / GALE_CLEAR;
   if (lawHere() === 'deep') out.shut += 1 / SEA_CLEAR; // it is water one looks through
   out.clear = 1 / (thin + breath * (1 - boss) + out.shut);
-  out.low = thin * out.clear;
+  out.low = thin * out.clear; out.breath = breath * (1 - boss);
   const hour = pick(rising ? MIST_DAWN : MIST_DUSK, s);
   const damp = country.mist * (1 - left);
   out.mist = MIST_FULL * (hour + damp * (0.5 + 0.5 * hour)) * (1 - boss) * (1 + storm * 0.5) * (lawHere() === 'mirror' || lawHere() === 'wind' || lawHere() === 'deep' ? 0.12 : 1); // nothing hides the half of the sky that lies below, and no mist lies in a great wind

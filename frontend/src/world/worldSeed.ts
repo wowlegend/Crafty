@@ -5,12 +5,14 @@
  * CARVED, its mountains are carved (carve.ts): a world made before that keeps its ground;
  * SPRINGS, warm springs are among its great ruins: in a world from before, what stood there stays, with all that was built round it;
  * STACKED, rocks stand in its seas (seaStacks.ts). The game before this one read the word already and showed the land without them.
+ * HOLLOWED, an island with a ring of waterfalls lies in them. No game says it yet: this one reads it and shows the land without.
  * And over all its words, by steps of 2^40, stands the law it is under, a winter that never ends for one (law.ts): a later game's too. Under a law it does not know this one shows the land as it is without.
  */
 export const DEFAULT_WORLD_SEED = 12345;
 export const CARVED = 0x100000000;
 export const SPRINGS = 2 * CARVED;
 export const STACKED = 4 * CARVED;
+export const HOLLOWED = 8 * CARVED;
 /** Every world had the warm springs for some hours, and those made in them keep theirs, which their seeds do not say. Asked once, too (`springsAsked`). */
 export const SPRINGS_CAME = Date.parse('2026-12-31T02:40:00Z');
 /** What one law more adds to a seed, and how many there may be. */
@@ -26,5 +28,5 @@ export const says = (seed: number, word: number) => Math.floor(seed / word) % 2 
 export function resolveWorldSeed(seed: unknown): number {
   if (typeof seed !== 'number' || !Number.isInteger(seed) || seed < 0 || seed >= LAWS_MOST * LAW_STEP) return DEFAULT_WORLD_SEED;
   const land = seed % LAW_STEP;
-  return land < 2 * STACKED && (land < CARVED || says(land, CARVED)) ? seed : DEFAULT_WORLD_SEED;
+  return land < 2 * HOLLOWED && (land < CARVED || says(land, CARVED)) ? seed : DEFAULT_WORLD_SEED;
 }
