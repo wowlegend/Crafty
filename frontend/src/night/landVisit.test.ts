@@ -5,6 +5,7 @@ import { buildSaveData } from '../game/saveSchema.ts';
 import { bootWorld } from '../game/worldBoot.ts';
 import * as saves from '../game/worldSaves.ts';
 import { goToWorld } from '../game/worldSwitch.ts';
+import { landWorlds, packWorlds } from '../game/worldCode.ts';
 import { story } from '../game/road.ts';
 import { net } from '../net/role.ts';
 import { lawOf } from '../world/law.ts';
@@ -103,6 +104,29 @@ describe('a flight to a land under a law, and home', () => {
     try { expect(goToWorld({ world: 'local_a' })).toBe('save.failed'); expect(roomFor('local_a', 'ember')).toBe(false); } finally { Storage.prototype.setItem = set; }
     expect(stored().progression.coins ?? stored().player_data.coins).toBe(45);
     expect(said).toHaveBeenCalledWith('save.failed', 'warning');
+  });
+
+  it('comes along to another browser with what they built and put away there', async () => {
+    vi.stubGlobal('Blob', class { of: BodyInit; constructor([of]: [BodyInit]) { this.of = of; } stream() { return new Response(this.of).body; } }); // jsdom's own cannot be streamed
+    fly('moon');
+    useGameStore.setState({ worldBlocks: new Map([['1_20_1', 3]]), chests: new Map([['2_20_2', { inventory: { diamond: 30 }, name: 'Wooden Chest' }]]) } as never);
+    fly();
+    const code = (await packWorlds(['local_a']))!;
+    localStorage.clear(); sessionStorage.clear();
+    expect(await landWorlds(code)).toEqual({ ids: ['local_a'], had: 0, full: 0 });
+    load();
+    fly('moon');
+    expect([[...S().worldBlocks], [...S().chests.values()].map((c) => c.inventory)]).toEqual([[['1_20_1', 3]], [{ diamond: 30 }]]);
+    vi.unstubAllGlobals();
+  });
+
+  it('is bare until something is done there, for the one that somebody built to take its place', () => {
+    fly('moon');
+    S().saveActiveWorld(AT);
+    expect(saves.untouched(saves.readLand('local_a', 'moon') as never)).toBe(true);
+    useGameStore.setState({ worldBlocks: new Map([['1_20_1', 0]]) });
+    S().saveActiveWorld(AT);
+    expect(saves.untouched(saves.readLand('local_a', 'moon') as never)).toBe(false);
   });
 
   it('goes with the world it belongs to', () => {

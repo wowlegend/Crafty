@@ -1,4 +1,5 @@
 // worldSaves.ts: the saved worlds in this browser's storage: an index, and a blob for each. Every read and write can be refused, and says so.
+import type { WorldPart } from '../net/guestSave.ts';
 import type { Stored } from './saveSchema.ts';
 import { UNPLAYED } from './startingBag.ts';
 
@@ -76,15 +77,17 @@ export const unnamed = (w: { name?: string | null | undefined } | null | undefin
 const count = (v: unknown) => (Array.isArray(v) ? v.length : v && typeof v === 'object' ? Object.keys(v).length : 0);
 /** More of anything in the bag than a new world gives. */
 const gathered = (bag: Readonly<Record<string, number>> = {}) => Object.entries(bag).some(([item, n]) => n > (UNPLAYED[item] ?? 0));
+/** Nothing was built, dug, put away or done in that world, or in that land of one. */
+export function untouched({ world_data, chests, game_state: g }: WorldSave) {
+  return !count(world_data?.blocks) && !count(chests) && !g?.gameWon && !((g?.bossState?.tier ?? 0) > 0) && !count(g?.shrines?.reached) && !count(g?.missions) && !g?.ship;
+}
 // Nothing earned in it. A save with no progression is from before there was any, and says nothing, so it is never empty.
 function holdsNothing(data: WorldSave | null) {
   const p = data && data.progression;
   if (!p || typeof p !== 'object') return false;
-  const g = data.game_state;
-  return !((p.level ?? 0) > 1) && !((p.totalXP ?? 0) > 0) && !((p.coins ?? 0) > 0) && !count(data.world_data?.blocks) && !count(data.chests)
-    && !g?.gameWon && !((g?.bossState?.tier ?? 0) > 0) && !count(data.questState?.completedQuestIds) && !count(g?.shrines?.reached)
+  return untouched(data) && !((p.level ?? 0) > 1) && !((p.totalXP ?? 0) > 0) && !((p.coins ?? 0) > 0) && !count(data.questState?.completedQuestIds)
     && !count(p.fishBook) && !(p.crates && p.crates.opened > 0) && !gathered(data.player_data?.inventory?.blocks) && !count(p.squad) && !count(p.home) && !p.pup
-    && !count(g?.missions) && !g?.ship && !Object.values(p.travelGear ?? {}).some(Boolean);
+    && !Object.values(p.travelGear ?? {}).some(Boolean);
 }
 
 /** One a plain visit passes over for a world that holds something. */
@@ -105,10 +108,16 @@ export function pruneEmptySlots(keepId: string | null = null, keep = KEEP_EMPTY_
   return gone;
 }
 
-/** The lands that the hero of a world flies to and comes home from (night/landVisit.ts): each by its name, beside the world it belongs to, in no list and gone with it. */
+/** The lands that the hero of a world flies to and comes home from (night/landVisit.ts): each by its name, beside the world it belongs to, in no list and gone with it; and taken
+ *  along with it to another browser (worldCode.ts). */
 const landKey = (id: string, name: string) => `crafty_land_${id}|${name}`;
-export const readLand = (id: string, name: string): unknown => { try { return JSON.parse(safeGet(landKey(id, name)) ?? 'null'); } catch { return null; } };
-export const writeLand = (id: string, name: string, part: unknown): boolean => safeSet(landKey(id, name), JSON.stringify(part));
+export const landText = (id: string, name: string) => safeGet(landKey(id, name));
+export const readLand = (id: string, name: string): unknown => { try { return JSON.parse(landText(id, name) ?? 'null'); } catch { return null; } };
+export const writeLandText = (id: string, name: string, text: string) => safeSet(landKey(id, name), text);
+export const writeLand = (id: string, name: string, part: unknown): boolean => writeLandText(id, name, JSON.stringify(part));
+export const dropLand = (id: string, name: string) => safeRemove(landKey(id, name));
+/** What a land needs to be played: anything else in it is checked as any save is, when it is loaded. */
+export const isLand = (part: unknown): part is WorldPart => { const p = part as Partial<WorldPart> | null; return !!p && typeof p === 'object' && Array.isArray(p.world_data?.blocks) && Array.isArray(p.chests) && typeof p.game_state === 'object' && p.game_state !== null; };
 export function landsOf(id: string): string[] {
   const first = landKey(id, '');
   try { return Object.keys(localStorage).filter((k) => k.startsWith(first)).map((k) => k.slice(first.length)); } catch { return []; }
@@ -125,7 +134,7 @@ export function renameWorld(id: string, name: string): boolean {
 export function deleteWorld(id: string) {
   saveIndex(listWorlds().filter((w) => w.id !== id));
   safeRemove(BLOB_PREFIX + id);
-  for (const name of landsOf(id)) safeRemove(landKey(id, name));
+  for (const name of landsOf(id)) dropLand(id, name);
   if (worldCopy()?.id === id) dropWorldCopy();
   if (getActiveWorldId() === id) setActiveWorldId(null);
 }

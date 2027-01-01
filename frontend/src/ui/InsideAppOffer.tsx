@@ -1,6 +1,6 @@
 // InsideAppOffer.tsx: the way out of another app's own browser (input/insideApp.ts), said on the title.
 import { useEffect, useState } from 'react';
-import { linkOf, packWorlds, toClipboard, worldsWorthTaking } from '../game/worldCode.ts';
+import { LINK_HOLDS as ANY_LINK_HOLDS, linkOf, packWorlds, toClipboard, worldsWorthTaking } from '../game/worldCode.ts';
 import { useT } from '../i18n/i18n.ts';
 import { outOf, type Inside } from '../input/insideApp.ts';
 import { Button, Icon } from './primitives/index.ts';
@@ -13,7 +13,7 @@ export function InsideAppOffer({ inside }: { inside: Inside; onClose?: () => voi
   const t = useT();
   const [up, setUp] = useState(true), [copied, setCopied] = useState<boolean | null>(null); // false: this browser gives no clipboard, so the link stands there to be marked
   const [link, setLink] = useState(() => `${location.origin}/`);
-  useEffect(() => { const ids = worldsWorthTaking(); if (ids.length) void packWorlds(ids).then((code) => { if (code) setLink(linkOf(code)); }, () => {}); }, []);
+  useEffect(() => { const ids = worldsWorthTaking(); if (ids.length) void packWorlds(ids, false, ANY_LINK_HOLDS).then((code) => { if (code) setLink(linkOf(code)); }, () => {}); }, []);
   if (!up) return null;
   const go = () => { const to = outOf(inside, link); if (inside === 'android' || !window.open(to, '_blank')) location.href = to; };
   const copy = () => { void toClipboard(link).then(setCopied); };

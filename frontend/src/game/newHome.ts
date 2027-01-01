@@ -14,7 +14,7 @@ import type { Line } from '../i18n/i18n.ts';
 export const HOME = new URL(BRAND.url).origin;
 /** The addresses it had; index.html asks early at the same ones. */
 const OLD = ['crafty-game.vercel.app', 'crafty-sand.vercel.app'];
-/** At an old address: that the worlds were taken from here once. At the new one: at which old one some still are, for want of room here. */
+/** At an old address: that the worlds were taken from here once. At the new one: at which old one some still are, or lands of theirs, for want of room here or in the link. */
 const TAKEN = 'crafty_moved', LEFT = 'crafty_left_behind';
 const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
 const write = (key: string, v: string | null) => { try { if (v === null) localStorage.removeItem(key); else localStorage.setItem(key, v); } catch { /* full or blocked */ } };
@@ -28,12 +28,13 @@ async function isOpen(): Promise<boolean | null> {
   return said ? said.open === true : null;
 }
 
-/** All that is kept here in as few links as it goes in, the newest world in the first; null when one of them is too long for any. */
+/** All that is kept here in as few links as it goes in, the newest world in the first; null when one of them is too long for any. One that is so only with its lands goes
+ *  without them, and the page it comes to says that they are still here. */
 export async function inLinks(ids: readonly string[], most = LINK_HOLDS): Promise<string[] | null> {
   const code = await packWorlds(ids, true);
   if (!code) return [];
   if (code.length <= most) return [code];
-  if (ids.length < 2) { const bare = await packWorlds(ids); return bare && bare.length <= most ? [bare] : null; }
+  if (ids.length < 2) { const bare = await packWorlds(ids, false, most); return bare && bare.length <= most ? [bare] : null; }
   const half = Math.ceil(ids.length / 2), first = await inLinks(ids.slice(0, half), most), rest = await inLinks(ids.slice(half), most);
   return first && rest && [...first, ...rest];
 }
@@ -72,7 +73,7 @@ export function nextTrip(search = location.search): string | null {
   return `https://${OLD[from]}/?${q}`;
 }
 
-/** The old address where some of the worlds still are, or null. */
+/** The old address where some of the worlds still are, or some of their lands; or null. */
 export const leftBehind = () => OLD[Number(read(LEFT) ?? -1)] ?? null;
 /** For what this page was sent with: how to note that not all of it landed. A first trip starts the note anew. */
 export function noteLeftBehind(search = location.search) {
