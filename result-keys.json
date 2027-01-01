@@ -1,0 +1,68 @@
+{
+ "hands": "keys",
+ "skill": "steady",
+ "seed": 2448,
+ "land": null,
+ "reached": 4,
+ "of": 4,
+ "legs": [
+  {
+   "name": "title",
+   "ok": true,
+   "error": null,
+   "game": 0.495,
+   "real": 1.5171000000000059,
+   "did": {
+    "steps": 15
+   },
+   "said": []
+  },
+  {
+   "name": "anything goes",
+   "ok": true,
+   "error": null,
+   "out": {
+    "where": "tower",
+    "acts": 414,
+    "buttons": 139,
+    "panels": "Inventory Settings LandMap BuildingTools QuestLog FieldGuide Picture Controls Powers Achievements Credits PupName",
+    "falls": 0
+   },
+   "game": 253.176,
+   "real": 136.04149999999998,
+   "did": {
+    "steps": 7672,
+    "jumps": 1,
+    "metres": 1380
+   },
+   "said": [
+    "35s presses anything at tower"
+   ]
+  },
+  {
+   "name": "save and reload",
+   "ok": true,
+   "error": null,
+   "out": {
+    "moved": 0
+   },
+   "game": 20.495,
+   "real": 16.998,
+   "did": {},
+   "said": []
+  },
+  {
+   "name": "new world",
+   "ok": true,
+   "error": null,
+   "out": {
+    "land": 31893555056
+   },
+   "game": 20.495,
+   "real": 36.47,
+   "did": {},
+   "said": []
+  }
+ ],
+ "turned": []
+}

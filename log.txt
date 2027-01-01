@@ -1,0 +1,10 @@
+ok   title (0 s played in 2 s) {} {"steps":15}
+  ... anything goes, 45 s: 701 steps, {"at":[-114.8,46.3,270.5],"health":"170/170","alive":true,"level":1,"coins":0,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":["zombie 17.3 m"],"panel":[]}
+  ... anything goes, 90 s: 2782 steps, {"at":[-117.1,45.8,305.6],"health":"186/200","alive":true,"level":1,"coins":4,"day":true,"night":0,"story":{"index":0},"missionHere":"tower","goal":"mission.tower.go.find","local":[-43.9,-13.1,82.4],"record":{"heard":false,"seen":false,"turned":false,"library":false,"works":false,"hall":false,"keeper":false,"done":false,"stone":{"ix":0,"iz":0},"turns":0,"from":"up"},"foes":["zombie 3.9 m"],"panel":["showPowers"]}
+  ... anything goes, 135 s: 7519 steps, {"at":[-192.8,27.7,78.2],"health":"275/275","alive":true,"level":2,"coins":40,"day":true,"night":0,"story":{"index":0},"missionHere":null,"foes":[],"panel":[]}
+ok   anything goes (253 s played in 136 s) {"where":"tower","acts":414,"buttons":139,"panels":"Inventory Settings LandMap BuildingTools QuestLog FieldGuide Picture Controls Powers Achievements Credits PupName","falls":0} {"steps":7672,"jumps":1,"metres":1380}
+       35s presses anything at tower
+ok   save and reload (20 s played in 17 s) {"moved":0} {}
+ok   new world (20 s played in 36 s) {"land":31893555056} {}
+
+robot (keys, dice 2448): 4 of 4 legs, 5 min of play in 3.2 min
