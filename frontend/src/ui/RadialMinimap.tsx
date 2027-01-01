@@ -100,9 +100,7 @@ export const RadialMinimap = React.memo(() => {
   const canvasRef = useRef<HTMLCanvasElement>(null), t = useT(), touch = isTouchDevice();
   useEffect(() => {
     const canvas = canvasRef.current;
-    // Drawn by the processor: small, and four times a second. Asked of the card, its first drawing stood in the line behind the programs of the world that was just
-    // coming in, and the page stood still until it was through, 2 to 3 s on a first visit.
-    const ctx = canvas?.getContext('2d', { willReadFrequently: true });
+    const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return undefined;
     const dpr = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
     canvas.width = canvas.height = SIZE * dpr;
