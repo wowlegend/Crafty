@@ -318,7 +318,7 @@ function dress(name: Stuff): THREE.Material {
     case 'glow': return plain('tower-glow', () => new THREE.MeshBasicMaterial({ vertexColors: true }));
     case 'pane': return plain('tower-pane', looks.paneMaterial);
     case 'heaven': return plain('tower-heaven', looks.heavenly);
-    case 'wall': return plain('tower-courses', () => looks.coursed(picture('trim', 'color'), picture('trim', 'normal')));
+    case 'wall': return plain('tower-courses', () => looks.coursed(picture('trim', 'color'), picture('rock', 'normal')));
     default: return surface(name, { vertexColors: true });
   }
 }

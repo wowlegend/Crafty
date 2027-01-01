@@ -106,7 +106,7 @@ function inRoomLight(gloss = 0): N {
 const sign1 = (v: N): N => pick(v.greaterThan(0), 1, -1);
 
 /** The rooms' walls: cut stone in courses (laidStone.ts). */
-const courses = (map: THREE.Texture, relief: THREE.Texture) => laidStone({ map, relief, at: own, faces: normalize(turned(normalWorldGeometry)), toEye: (n) => cameraViewMatrix.mul(vec4(vec4(n, 0).mul(toOwn).xyz, 0)).xyz });
+const courses = (map: THREE.Texture, relief: THREE.Texture) => laidStone({ map, relief, at: own, faces: normalize(turned(normalWorldGeometry)), toEye: (n) => cameraViewMatrix.mul(vec4(vec4(n, 0).mul(toOwn).xyz, 0)).xyz, cut: 0.5, chipped: 0.02 });
 
 /** A sky of blue stone, in the tower's own frame: drifts of paler and of violet stone, the pale way across it, two gold rings with their marks, and stars that glint one after another. */
 function heaven(): { colour: N; shining: N } {
