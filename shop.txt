@@ -1,0 +1,12 @@
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+browserType.launch: Failed to launch chromium because executable doesn't exist at /home/runner/.cache/ms-playwright/chromium-1260/chrome-linux64/chrome
+    at /home/runner/work/Crafty/Crafty/frontend/scripts/cloud/see-shop.mjs:16:69
+    at async node:internal/modules/esm/loader:647:26 {
+  log: [],
+  name: 'Error'
+}
+
+Node.js v24.22.3
