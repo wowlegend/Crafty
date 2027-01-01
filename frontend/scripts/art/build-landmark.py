@@ -20,6 +20,7 @@ import os
 import sys
 
 import bpy
+import bmesh
 import numpy as np
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
@@ -563,7 +564,18 @@ def guardian(k):
     """A knight of the First Kindlers on one knee behind its sword, keeping what lies before it."""
     y = 13.5
     seat(k, 0, y, 9.6, (1, 0.98), 0.9)
-    k.carved('kneeling-knight', (0, y, 0.9), 18.0, STATUE, 13000, sink=1.0)
+
+    def cloak(p, n):
+        """Its cloak falls in great folds, deeper toward the hem: the shape it was carved from has a back as plain as a sack."""
+        much = smooth(0.05, 0.45, n[1]) * smooth(1.72, 1.2, p[2]) * smooth(0.0, 0.12, p[2])
+        if much <= 0:
+            return 0, n
+        run, deep = 11 / (0.5 + 0.5 * smooth(1.75, 0.6, p[2])), 0.05 * much * (0.45 + 0.55 * smooth(1.5, 0.2, p[2]))
+        u = p[0] * run + 0.7 * math.sin(p[2] * 2.3) + 0.5 * math.sin(p[2] * 5.1 + p[0] * 4)
+        ridge, slope = abs(math.sin(u)), math.copysign(math.cos(u), math.sin(u))
+        m = np.array(n) - np.array([1, 0, 0]) * deep * slope * run * 1.5
+        return deep * (ridge - 0.55), m / np.linalg.norm(m)
+    k.carved('kneeling-knight', (0, y, 0.9), 18.0, STATUE, 13000, sink=1.0, drape=cloak)
     top = dais(k, 3.4, steps=2, blocks=14)
     altar(k, top)
     rubble(k, 11, 25, 20, (0.8, 2.6), keep=lambda x, q: abs(x) > 5 or q > 3)
@@ -941,6 +953,70 @@ EARTH = Mat('#A98662', '#6B5140', '#C49A6C', drift=0.6, patch=(1.8, 0.8), stone=
 LOFT = (40.0, 11.6, 0.56)  # how high its grass lies, how far out the middle of it is, and half the gap in it, radians
 
 
+def crumb(k, at, r, seed, R=None, squash=(1, 1, 1), sod=False, deep=1.35, tris=150, hangs=True):
+    """A piece of the hill as it broke off: flat faces that meet in edges, narrowing to where it tore; and with its own `sod`, a mat of turf thicker than a hand
+    that hangs over its edge in rags, and roots out of its underside. (A ball with a ball of turf in it was an acorn.)"""
+    d = lambda i: rnd(seed, i, 77)
+    faces = [((0, 0, 1), 0.6)]
+    for i in range(8):
+        a, up = 2 * math.pi * (i + 0.7 * d(i)) / 8, -0.5 + 0.55 * d(i + 20)
+        faces.append(((math.cos(a), math.sin(a), up), 0.74 + 0.26 * d(i + 40)))
+    for i in range(4):
+        a = 2 * math.pi * (i + d(i + 60)) / 4
+        faces.append(((math.cos(a) * 0.55, math.sin(a) * 0.55, -1), deep * (0.72 + 0.3 * d(i + 80))))
+    faces = [(Vector(n).normalized(), h) for n, h in faces]
+
+    def out(way):
+        """How far the rock goes that way: to the nearest face, its edges worn a little."""
+        q = sorted(h / max(1e-3, n.dot(way)) for n, h in faces if n.dot(way) > 0.05) + [9.0, 99.0]
+        return q[0] - 0.05 * max(0.0, 1 - (q[1] - q[0]) / 0.09)
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=4 if r > 2.2 else 3, radius=1.0)
+    for v in bm.verts:
+        w = v.co.normalized()
+        q = r * out(w) * (1 + 0.05 * n3(w * 2.6, 1.0, seed))
+        v.co = Vector((w.x * q * squash[0], w.y * q * squash[1], w.z * q * squash[2]))
+    me = bpy.data.meshes.new('crumb')
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new('crumb', me)
+    bpy.context.scene.collection.objects.link(ob)
+    m = ob.modifiers.new('d', 'DECIMATE')
+    m.ratio, m.use_collapse_triangulate = min(1.0, tris / len(me.polygons)), True
+    bm = bmesh.new()
+    bm.from_mesh(Kit._applied(ob))
+    bpy.data.objects.remove(ob)
+    M = R or Matrix.Identity(3)
+    k.add_bm(bm, EARTH, at, M, crease=24)
+    if not sod:
+        return
+    n, V, F = 15 if hangs else 12, [], []
+    rows = ((0.0, 0.12), (0.62, 0.11), (1.03, 0.02), (1.09, -0.12), (1.0, None))
+    for j, (t, h) in enumerate(rows):
+        for i in range(n):
+            a = 2 * math.pi * i / n
+            w = Vector((math.cos(a), math.sin(a), 0.62)).normalized()
+            rim = out(w) * w  # where its flat top ends
+            rag = 0.2 + 0.32 * d(200 + i) + (0.35 if d(240 + i) > 0.8 else 0)
+            z = rim.z + (h if h is not None else (-rag if j == 4 else -rag * 0.7))
+            bump = 0.05 * n3((math.cos(a) * t * 3, math.sin(a) * t * 3, seed), 1.0, 3) if j < 3 else 0
+            z = (0.6 + h + bump) if j < 2 else z
+            wide = t * (1 + 0.04 * math.sin(i * 2.4 + seed))
+            V.append((rim.x * wide * r * squash[0], rim.y * wide * r * squash[1], z * r * squash[2]))
+    for j in range(len(rows) - 1):
+        for i in range(n):
+            q = (i + 1) % n
+            F.append((j * n + i, j * n + q, (j + 1) * n + q, (j + 1) * n + i))
+    V = [tuple(M @ Vector(v) + Vector(at)) for v in V]
+    F = [f[::-1] for f in F]
+    k.add(V, F, TURF, crease=70, solid=False)
+    for i in range(4 if hangs else 0):
+        a, l = 2 * math.pi * d(300 + i), r * (0.7 + 0.9 * d(310 + i))
+        x, y, z = math.cos(a) * r * 0.45, math.sin(a) * r * 0.45, -r * 0.55 * squash[2]
+        way = [(x, y, z), (x * 1.3, y * 1.2, z - l * 0.4), (x * 1.1 + 0.2 * r * (d(320 + i) - 0.5), y * 1.3, z - l)]
+        k.tube([tuple(M @ Vector(p) + Vector(at)) for p in way], [0.055 * r, 0.035 * r, 0.01 * r], ROOT, seg=4, solid=False, fine=True)
+
+
 def loft(k):
     """A hill's head, torn off and hanging over where it stood: a crescent of turf and rock with a well of rising air through
     its middle, open toward the Hearth. What broke off with it hangs under it still."""
@@ -961,7 +1037,7 @@ def loft(k):
             for q in range(2):
                 b, w = a + 0.34 * (q - 0.5), mid + (2.8 if q else -2.2)
                 k.tube([(math.cos(b) * w, math.sin(b) * w, top - 2.5), (math.cos(b) * w, math.sin(b) * w, top - 5 - deep * 0.3 * (0.6 + rnd(i, q, a)))], [2.4, 0.3], EARTH, seg=6)
-    k.sculpt(rock, 0.55, 5200, EARTH, wear=0.75, wear_size=3.4, soften=1, courses=(2.6, 0.34))
+    k.sculpt(rock, 0.55, 3900, EARTH, wear=0.75, wear_size=3.4, soften=1, courses=(2.6, 0.34))
 
     def turf():
         for a, j, r, _ in lobes:
@@ -986,17 +1062,14 @@ def loft(k):
         x, y = math.cos(a) * w, math.sin(a) * w
         if y < 0 and abs(x) < 5.5:
             x += 7 if x >= 0 else -7
-        k.ball((x, y, z), r, EARTH, sub=2, squash=(1, 0.86, 1.25), lump=0.34, crease=30)
-        if r > 1.3:
-            k.ball((x, y, z + r * 0.72), r * 0.86, TURF, sub=2, squash=(1.05, 0.92, 0.42), lump=0.1, crease=50)
+        crumb(k, (x, y, z), r, i + 1, R=rot(x=(rnd(i, 35) - 0.5) * 34, y=(rnd(i, 36) - 0.5) * 34, z=360 * rnd(i, 37)), sod=r > 1.15, tris=170 if r > 1.6 else 80)
     # The hole it left: slabs of the ground heaved up round the Kindlers' floor, whose mark drives the wind.
     for i in range(17):
         a = -math.pi / 2 + 0.42 + (2 * math.pi - 0.84) * (i / 16)
         c, s, h = math.cos(a), math.sin(a), 2.2 + 3.4 * rnd(i, 41)
         w = 12.4 + 2.6 * rnd(i, 42)
         lean = rot(z=math.degrees(a) - 90) @ rot(x=-(26 + 18 * rnd(i, 45)), y=(rnd(i, 46) - 0.5) * 24)
-        k.ball((c * w, s * w, h * 0.3 - 0.5), 1.0, EARTH, sub=2, squash=(2.0 + 1.1 * rnd(i, 43), 1.0 + 0.5 * rnd(i, 44), h * 0.62 + 1.2), lump=0.22, R=lean, crease=30)
-        k.ball(tuple(Vector((c * w, s * w, h * 0.3 - 0.5)) + lean @ Vector((0, 0.35, h * 0.5 + 0.55))), 1.0, TURF, sub=2, squash=(1.7, 1.15, 0.42), lump=0.12, R=lean, crease=50)
+        crumb(k, (c * w, s * w, h * 0.42 - 0.2), 1.0, i + 101, R=lean, squash=(2.1 + 1.1 * rnd(i, 43), 1.15 + 0.5 * rnd(i, 44), h * 0.62 + 1.2), sod=True, deep=1.1, tris=120, hangs=False)
     dais(k, 5.2, steps=2)
     # Their watch on it, at the back of the turf: two horns that cup a light, one broken.
     y = mid + 0.6

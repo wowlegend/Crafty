@@ -5,7 +5,8 @@ import { playWings } from '../audio/wings.ts';
 import { cycleFraction } from '../game/dayPhase.ts';
 import { makeSeededRandom } from '../game/seededRandom.ts';
 import { worldDelta } from '../game/worldClock.ts';
-import { birdGeometry, flockMaterial, lightBirds, skyFlockMaterial } from '../render/birdLook.ts';
+import { flockMaterial, lightBirds, skyBird, skyFlockMaterial } from '../render/birdLook.ts';
+import { nearBird } from '../render/birdShape.ts';
 import { skyWeather } from '../render/skyWeather.ts';
 import { useGameStore } from '../store/useGameStore.tsx';
 import { shown } from '../utils/turns.ts';
@@ -27,7 +28,7 @@ const colour = new THREE.Color(), tone = (hex: string) => { colour.set(hex); ret
 interface Seat { flock: Flock | null; went: number; /** The ground it feeds on. */ y: number }
 
 export function makeBirds() {
-  const body = birdGeometry(), many = birdGeometry(4), flock = flockMaterial(), sky = skyFlockMaterial(), all = FLOCKS * IN_FLOCK;
+  const body = nearBird(), many = skyBird(), flock = flockMaterial(), sky = skyFlockMaterial(), all = FLOCKS * IN_FLOCK;
   const lists = Object.fromEntries((['home', 'off', 'look', 'tip'] as const).map((name) => {
     const list = new THREE.InstancedBufferAttribute(new Float32Array(all * 4), 4);
     body.setAttribute(name, list);

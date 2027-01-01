@@ -4,10 +4,10 @@ import { grown, hex, lerp, mix3, norm, Tree, BARK, type V3 } from '../trees/grow
 import { LAYER } from '../trees/leafLayers.ts';
 import { BONES, type Bone, type sculpt } from './sculpt.ts';
 
-const DEEP = hex('#5F8A24'), BODY = hex('#86AE33'), TIP = hex('#D3DE72'), HEART = hex('#FFC93A');
+const DEEP = hex('#3F6E1C'), BODY = hex('#6C9C2C'), TIP = hex('#B9D257'), HEART = hex('#FFC93A');
 const PETALS = ['#FFFFFF', '#FFF3C4', '#F48FC0', '#8FA2FF', '#FFFFFF', '#F7B733', '#C98BF0'].map(hex);
 /** Where it grows on each: the middle's place before the bone, half its width and its length, tufts and flowers, all in the bone's own space. */
-const BEDS: Readonly<Partial<Record<Bone, readonly [cz: number, rx: number, rz: number, tufts: number, flowers: number]>>> = { chest: [-3, 17.6, 15.6, 5200, 620], pelvis: [1, 10, 10, 1300, 150] };
+const BEDS: Readonly<Partial<Record<Bone, readonly [cz: number, rx: number, rz: number, tufts: number, flowers: number]>>> = { chest: [-3, 17.6, 15.6, 7600, 620], pelvis: [1, 10, 10, 1900, 150] };
 
 const CELL = 0.22, REACH = 20, SIDE = Math.ceil((REACH * 2) / CELL) + 1;
 /** How high a bone's own land stands over (x, z) as it is drawn, in its space, or null where there is none: a grid of it. (What the stones are run together from lies up to a metre under it.) */
@@ -37,7 +37,7 @@ export function turf(bone: 'chest' | 'pelvis', drawn: ReturnType<typeof sculpt>)
     t.H = 1e6;
     /** A place on the turf, thick in some spots and thin in others, or null at its edge. */
     const spot = (): V3 | null => {
-      const a = r() * Math.PI * 2, q = Math.sqrt(r()), x = Math.cos(a) * rx * q, z = cz + Math.sin(a) * rz * q, y = topOf(x, z);
+      const a = r() * Math.PI * 2, q = r() ** 0.62, x = Math.cos(a) * rx * q, z = cz + Math.sin(a) * rz * q, y = topOf(x, z);
       const e = 0.3, dx = topOf(x + e, z), dz = topOf(x, z + e);
       return y === null || dx === null || dz === null || Math.abs(dx - y) + Math.abs(dz - y) > 0.95 ? null : [x, y - 0.03, z];
     };
@@ -49,8 +49,8 @@ export function turf(bone: 'chest' | 'pelvis', drawn: ReturnType<typeof sculpt>)
     };
     for (let i = 0; i < tufts; i++) {
       const at = spot(); if (!at) continue;
-      const lush = 0.5 + 0.5 * Math.sin(at[0]! * 0.9 + Math.sin(at[2]! * 0.7) * 2), high = lerp(0.18, 0.42, lush) * (0.75 + 0.5 * r()), a0 = r() * 7, shade = 0.35 * r() * (1 - lush * 0.6);
-      for (let k = 0; k < 9; k++) blade([at[0]! + (r() - 0.5) * 0.34, at[1]!, at[2]! + (r() - 0.5) * 0.34], a0 + k * 0.71, high * (0.6 + 0.6 * r()), 0.009 + 0.008 * r(), high * (0.3 + 0.7 * r()), shade);
+      const lush = 0.5 + 0.5 * Math.sin(at[0]! * 0.9 + Math.sin(at[2]! * 0.7) * 2), high = lerp(0.2, 0.48, lush) * (0.75 + 0.5 * r()), a0 = r() * 7, shade = 0.35 * r() * (1 - lush * 0.6);
+      for (let k = 0; k < 9; k++) blade([at[0]! + (r() - 0.5) * 0.34, at[1]!, at[2]! + (r() - 0.5) * 0.34], a0 + k * 0.71, high * (0.6 + 0.6 * r()), 0.013 + 0.012 * r(), high * (0.3 + 0.7 * r()), shade);
     }
     for (let i = 0; i < flowers; i++) {
       const at = spot(); if (!at) continue;
